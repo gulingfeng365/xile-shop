@@ -7,7 +7,7 @@ import {WALKING_PRESENCE_MS} from './presence.mjs';
 
 export const formalQaPoliceEntry=Symbol('formal-qa-police-entry');
 const minted=new WeakSet();
-const PATH='/api/world/world63/society',FLAG='owner-approved-qa-police-v1';
+const PATH='/api/world/world63/society',FLAG='owner-approved-qa-police-v1',CALLER5_FLAG='owner-approved-qa-police-caller5-v1';
 const HOST=/^qa([1-6])\.xn--fjqs1p\.shop$/,UUID=/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
 const MAX_WINDOW=30*60*1000;
 const int=x=>Number.isSafeInteger(x)&&x>=0;
@@ -19,16 +19,17 @@ const validTime=(g,now)=>int(now)&&now>=g.startsAt&&now<g.expiresAt;
 const roleScope=(p,g)=>Array.isArray(g)&&g.length===2&&g[0]===p.generation&&g[1]===p.cid;
 const denied=(status=403)=>({handled:true,allowed:false,response:Response.json({error:'该独立警务验收未获准此项写入',code:'qa-police-scope-required'},{status,headers:{'Cache-Control':'private, no-store',Vary:'Cookie','X-Content-Type-Options':'nosniff'}})});
 function readGrant(env,now){
- if(env?.WORLD63_QA_POLICE_ACTIVE!==FLAG||!text(env.XILE_OWNER_UID))return null;
+ const mode=env?.WORLD63_QA_POLICE_ACTIVE,caller5=mode===CALLER5_FLAG;
+ if((mode!==FLAG&&!caller5)||!text(env.XILE_OWNER_UID))return null;
  try{
   const g=JSON.parse(env.WORLD63_QA_POLICE_SCOPE);
   if(!exact(g,['startsAt','expiresAt','caller','officer','scene','requests'])||!int(g.startsAt)||!int(g.expiresAt)||
-   g.expiresAt-g.startsAt>MAX_WINDOW||!validTime(g,now))return null;
+   g.expiresAt-g.startsAt>(caller5?5*60*1000:MAX_WINDOW)||!validTime(g,now))return null;
   const person=(p,officer)=>exact(p,officer?['host','uid','cid','generation','role']:['host','uid','cid','generation'])&&
    HOST.test(p.host)&&text(p.uid)&&text(p.cid)&&int(p.generation)&&p.generation>0&&p.uid!==env.XILE_OWNER_UID&&
    (!officer||int(p.role)&&p.role<=4);
-  if(!person(g.caller,false)||g.caller.host!=='qa1.xn--fjqs1p.shop'||
-   g.officer!==null&&(!person(g.officer,true)||g.caller.host===g.officer.host||g.caller.uid===g.officer.uid||g.caller.cid===g.officer.cid))return null;
+  if(!person(g.caller,false)||g.caller.host!==(caller5?'qa5.xn--fjqs1p.shop':'qa1.xn--fjqs1p.shop')||
+   caller5&&g.officer!==null||g.officer!==null&&(!person(g.officer,true)||g.caller.host===g.officer.host||g.caller.uid===g.officer.uid||g.caller.cid===g.officer.cid))return null;
   const a=g.scene;
   if(!exact(a,['x','y','radius'])||!sceneTile(a.x,a.y)||!int(a.radius)||a.radius>128)return null;
   const r=g.requests;
