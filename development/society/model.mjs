@@ -37,6 +37,7 @@ import {planDay,runErrands,prepareCityLife} from './daybook.mjs';
 import {visitVenue} from './world63-city-admission.mjs';
 import {applyContract} from './world63-city-contracts.mjs';
 import {pilotMap} from './world63-city-scene.mjs';
+import {signedCityLife,startCityLife,suspendCityLife} from './world63-city-runtime.mjs';
 import {attendance,finishShift,atWork} from './attendance.mjs';
 import {performFormalClinicCare,viewFormalClinicReceipts} from './world63-formal-clinic.mjs';
 import {noteFormalHospitalUse,operateFormalSanitation,viewFormalSanitation,ownFormalSanitation} from './world63-formal-sanitation.mjs';
@@ -354,8 +355,13 @@ export function advance(s,now,observers,formalMfgContext=null){
   s.casualPlayMigrated=true
  }
  check(Number.isSafeInteger(now)&&now>=s.now,'时钟回退');
- const cityLife=formalMfgContext?.cityLife===true&&!formalMfgContext.formalWorld63&&towns.length===63;
+ const mode=!formalMfgContext?.formalWorld63&&towns.length===63&&formalMfgContext?.cityLife;
+ // First activation and resumption begin at the current authority reading,
+ // after the base simulation has caught up. Never sell backdated tickets.
+ const starting=mode===signedCityLife&&(!s.cityLife||s.cityLife.suspendedAt!=null);
+ const cityLife=mode===true||mode===signedCityLife&&!starting;
  let from=s.now,shopping=cityLife&&!s.cityLife;
+ if(mode===false&&!formalMfgContext?.formalWorld63)shopping=suspendCityLife(s,from);
  if(cityLife)prepareCityLife(s,from,quote);
  if(!s.npcs[0]?.plan)planDay(s,s.now);
  const until=Math.floor(now/period);
@@ -377,6 +383,9 @@ export function advance(s,now,observers,formalMfgContext=null){
  shopping=runErrands(s,from,now,quote,cityLife)||shopping;
  progressRides(s,now,log);processSubcontracts(s,now,log);
  s.now=now;
+ if(starting){
+  startCityLife(s,now);prepareCityLife(s,now,quote);shopping=true;
+ }
  const drivers=progressDrivers(s,now);
  const outings=advanceOutings(s);
  const reported=progressReports(s);
@@ -441,7 +450,7 @@ export function act(s,id,a,payout,spot,peers=[],lifeRule=null,authorityClock=nul
   [delta,message]=finishShift(s,p,current,job,'absent',check);
  }else if(a.type==='culture')message=cultureAction(s,id,p,a,check);
  else if(a.type==='cityLife'){
-  check(!formalWorld63&&s.cityLife&&towns.length===63,'四城活动未开放');
+  check(!formalWorld63&&s.cityLife&&!s.cityLife.channel&&towns.length===63,'四城活动未开放');
   if(a.op==='visit')[delta,message]=visitVenue(s,p,a,spot,quote,check);
   else message=applyContract(s,id,a,pilotMap(s),check);
  }

@@ -23,7 +23,7 @@ export function cityReport(s,projected,focus,spot,viewer){
    const visit=local&&visitToday(projected.me,v.plot,s.now);
    signs.push({plot:v.plot,block:v.block,name:v.name,kind:v.kind,status,visits:v.visits,sales:v.sales,
     ...(local&&{live:live??{here:0,walking:0,waiting:0},nearby,available,licence:v.contract?.licence,
-      market:contractBoard(s,v,viewer),
+      ...(viewer&&{market:contractBoard(s,v,viewer)}),
       ...(visit&&{paidToday:visit.price})}),
     opens:v.opens,closes:v.closes,price,
     contract:v.contract?.type??v.status});
