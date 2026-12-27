@@ -1,0 +1,39 @@
+{
+  "module": "pop-formal-initial-simulation-runtime.mjs",
+  "encoding": "gzip+base64",
+  "runtimeBytes": 190963,
+  "runtimeSHA256": "9af293e7f0f2810528ef69d0c0a194366787e10f9c80c9c797ca72aebbd165c5",
+  "compressedBytes": 62763,
+  "compressedSHA256": "cd0952ddddf453254bb188bdd01472c34e7dd72e48e142dccfe47276b1e5d3c3",
+  "base64Characters": 83684,
+  "base64SHA256": "46f00c523b7da0fb163046fbfdfa1b03417160518d5957533b424b9e28182558",
+  "parts": [
+    {
+      "path": "world63-formal-initial-simulation-runtime.part1.txt",
+      "characters": 20000,
+      "sha256": "d54acbb8abba1c27650abfdcfddb65b90023d3328151d5ae32c1aa592afe50af"
+    },
+    {
+      "path": "world63-formal-initial-simulation-runtime.part2.txt",
+      "characters": 20000,
+      "sha256": "0b0d9a3a52d2224f5d2dd373db2fd9613ac31641e4e94bb9e204d04c1bb48e63"
+    },
+    {
+      "path": "world63-formal-initial-simulation-runtime.part3.txt",
+      "characters": 20000,
+      "sha256": "8fc85350021d5abc9721fd18855867de7c81047c7090734bdf9ccc91d7cd83db"
+    },
+    {
+      "path": "world63-formal-initial-simulation-runtime.part4.txt",
+      "characters": 20000,
+      "sha256": "1f12528c647d6f9bb6538fff3fefc64963e68e59456791e16efe5a900c2aa9f0"
+    },
+    {
+      "path": "world63-formal-initial-simulation-runtime.part5.txt",
+      "characters": 3684,
+      "sha256": "98fad22bb1809b312c9c9be84b42621dc0d2337d0152a1233991a0d3953a8e85"
+    }
+  ],
+  "sourceOnly": true,
+  "defaultOff": true
+}

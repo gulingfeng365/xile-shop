@@ -108,7 +108,7 @@ export function selectionBitmapForCanonical600k(plan,originDistrict,firstOrdinal
  return b;
 }
 export function createFormalPopulationStateInitializer({c38:C,readApprovedInitializationScope}={}){
- const busy=new Set();let active=0;
+ const busy=new Set();let active=0,groupActive=false;const preparationToken=Symbol("verified internal group preparation");
  async function activeSnapshot(env,q){
   if(!hasQ(q)||!C||!env?.XILE_DB?.batch)return null;const db=env.XILE_DB;
   // Fresh source archive verification, then one atomic local SQL read snapshot.
@@ -137,7 +137,7 @@ export function createFormalPopulationStateInitializer({c38:C,readApprovedInitia
     allowActivityPlanning:!reserved&&p.processedWorldMs>=p.initializationWorldMs,canonicalActualState:null,actualActiveResident:null,rightsAuthority:false};
   }catch{return null}
  }
- async function initialize(env,q,authority){
+ async function initialize(env,q,authority,prepared=null){
   if(authority!==formalPopulationStateAuthority||!hasQ(q)||!K(q.initializationApprovalId)||typeof readApprovedInitializationScope!=='function'||!C?.readFormalPopIdentityBatch||!C?.verifyFormalPopIdentityBatchReceipt||!env?.XILE_DB?.prepare)return f('independent-initialization-owner-required');
   if(active>=4||busy.has(q.receiptId))return f('initialization-busy');active++;busy.add(q.receiptId);
   let candidate=null,attempted=false;
@@ -146,7 +146,9 @@ export function createFormalPopulationStateInitializer({c38:C,readApprovedInitia
    const qx=checkQ(q,r),a=await row(db,approvalSQL,q.receiptId,q.initializationApprovalId),trusted=await readApprovedInitializationScope(env,qx),s=await validApproval(a,r,trusted);if(!s||!verifiedConfig(trusted,q))return f('initialization-approval-required');
    const old=await row(db,partitionSQL,q.receiptId);if(old){if(old.initialization_approval_hash!==s.approvalHash||!await validState(old,r,a)||!await activeSnapshot(env,q))return f('initialization-receipt-conflict');return {...f('existing'),ok:true,initializedSimulationActors:old.initialized_count,newInitializedSimulationActors:0,canonicalOverlayReserved:old.reserved_count,stateId:old.state_id,receiptId:q.receiptId,replayed:true,writes:0}}
    const h=await readCompactIdentityReviewLiveScope(env,q,r.origin_district,formalCompactIdentityReviewAuthority);if(!h||!same(h,q,pins)||h.worldVersion<r.admitted_world_version)return f('formal-state-source-unavailable');
-   const planned=receiptQuery(r,q,h),v=await C.readFormalPopIdentityBatch(env,planned,C.formalPopIdentityBatchAuthority);
+   const usePrepared=prepared?.token===preparationToken&&prepared.query?.receiptId===q.receiptId&&same(prepared.query,q,pins)&&prepared.query.worldVersion<=h.worldVersion&&prepared.result?.scope?.worldVersion<=h.worldVersion&&prepared.result?.scope?.worldMs>=h.processedMs;
+   if(prepared?.token===preparationToken&&!usePrepared)return f("initialization-group-source-stale");
+   const planned=usePrepared?prepared.planned:receiptQuery(r,q,h),v=usePrepared?prepared.result:await C.readFormalPopIdentityBatch(env,planned,C.formalPopIdentityBatchAuthority);
    const proof=await buildCompactIdentityReviewCommitment(C,v,planned,formalCompactIdentityReviewAuthority);if(!proof||proof.receiptId!==r.receipt_id||proof.scopeHash!==r.identity_scope_hash||proof.merkleRoot!==r.merkle_root||proof.reviewedCount!==r.reviewed_count)return f('current-identity-proof-mismatch');
    const n=r.reviewed_count,selected=bytes(a.selection_bitmap),init=blank(n),adult=blank(n),reserved=blank(n);
    for(let i=0;i<n;i++){if(!bit(selected,i))continue;const x=v.rows[i],age=x?.adultQualification;if(typeof x?.materialized!=='boolean'||!age||typeof age.adult!=='boolean'||age.source!=='verified-c38-current-birth'||age.worldMs!==v.scope.worldMs||!x.materialized&&x.lifeState!=='unknown'||s.targetKind==='canonical-first-600k'&&x.admissionSource!=='first-batch-range-v1')return f('selected-state-source-or-age-unverified');
@@ -159,12 +161,33 @@ export function createFormalPopulationStateInitializer({c38:C,readApprovedInitia
    const id=await sha(['formal-initial-simulation-state-id-v1',q.receiptId,s.approvalHash,s.policyId]);
    candidate={state_id:id,receipt_id:q.receiptId,initialization_approval_id:s.initializationApprovalId,initialization_approval_hash:s.approvalHash,policy_id:s.policyId,source_digest:proof.sourceBatchReceipt,observed_world_version:v.scope.worldVersion,observed_world_ms:v.scope.worldMs,initialization_world_version:h2.worldVersion,initialization_world_ms:h2.processedMs,initialized_bitmap:init,adult_bitmap:adult,reserved_overlay_bitmap:reserved,initialized_count:countBits(init),adult_count:countBits(adult),reserved_count:countBits(reserved)};candidate.state_hash=await stateHash(candidate,a);
    if(!await validState(candidate,r,a))return f('invalid-state-partition');
+   const finalApproval=await readApprovedInitializationScope(env,qx);if(!verifiedConfig(finalApproval,q)||!same(s,finalApproval,[...approvalKeys,'approvalHash']))return f('initialization-approval-changed-before-sink');
    const fields=Object.keys(candidate);attempted=true;
    try{await db.prepare('INSERT INTO world63_pop_initial_simulation_partition_v1('+fields.join(',')+') VALUES('+fields.map(()=>'?').join(',')+')').bind(...fields.map(k=>candidate[k])).run()}catch{return await reconcile(env,q,candidate)}
    const saved=await row(db,partitionSQL,q.receiptId);if(!saved||saved.state_hash!==candidate.state_hash||!await validState(saved,r,a))return f('initialization-result-unknown',{writes:null,quarantined:true});
    return {...f('initialized'),ok:true,receiptId:q.receiptId,stateId:id,initializedSimulationActors:candidate.initialized_count,newInitializedSimulationActors:candidate.initialized_count,canonicalOverlayReserved:candidate.reserved_count,replayed:false,writes:1};
   }catch{if(attempted&&candidate)return await reconcile(env,q,candidate);return f('initialization-source-unavailable')}
   finally{busy.delete(q.receiptId);active--}
+ }
+ // Batch fresh C38 reads across independently approved exact receipts. Each
+ // state partition remains independently committed and idempotent; no source
+ // traffic or writes if any preflight is unverified.
+ async function initializeGroup(env,qs,authority){
+  if(authority!==formalPopulationStateAuthority||!Array.isArray(qs)||qs.length<2||qs.length>3||groupActive||active||!C?.readFormalPopIdentityBatches||!qs.every(q=>hasQ(q)&&K(q.initializationApprovalId)))return f('initialization-group-not-authorized');
+  const db=env?.XILE_DB;if(!db?.batch||new Set(qs.map(q=>q.receiptId)).size!==qs.length||qs.some(q=>!same(q,qs[0],pins)))return f('initialization-group-invalid');
+  groupActive=true;
+  try{
+   const statements=qs.flatMap(q=>[db.prepare(activeAdmissionSQL).bind(q.receiptId),db.prepare(approvalSQL).bind(q.receiptId,q.initializationApprovalId),db.prepare(partitionSQL).bind(q.receiptId)]),p=await db.batch(statements);
+   if(p.length!==statements.length)return f('initialization-group-preflight');
+   const rs=qs.map((q,i)=>[p[i*3]?.results?.[0],p[i*3+1]?.results?.[0],p[i*3+2]?.results?.[0]]);
+   if(new Set(rs.map(x=>x[0]?.origin_district)).size!==qs.length||rs.some(x=>x[2]))return f('initialization-group-existing-or-invalid');
+   const prep=await Promise.all(qs.map(async(q,i)=>{const [r,a]=rs[i];if(!await admittedReceipt(r,q))return null;const t=await readApprovedInitializationScope(env,checkQ(q,r));if(!await validApproval(a,r,t)||!verifiedConfig(t,q))return null;const h=await readCompactIdentityReviewLiveScope(env,q,r.origin_district,formalCompactIdentityReviewAuthority);if(!h||!same(h,q,pins)||h.worldVersion<r.admitted_world_version)return null;return receiptQuery(r,q,h)}));
+   if(prep.some(x=>!x)||!await bridgeOK(C,env,qs[0]))return f('initialization-group-preflight');
+   const vv=await C.readFormalPopIdentityBatches(env,prep,C.formalPopIdentityBatchAuthority);
+   if(!Array.isArray(vv)||vv.length!==qs.length||vv.some(x=>!x?.ok))return f('initialization-group-source-unavailable');
+   const results=await Promise.all(qs.map((q,i)=>initialize(env,q,authority,{token:preparationToken,query:{...q,worldVersion:prep[i].worldVersion},planned:prep[i],result:vv[i]})));
+   return {...f(results.every(x=>x.ok)?'group-initialized':'group-incomplete'),ok:results.every(x=>x.ok),results,initializedSimulationActors:results.reduce((n,x)=>n+x.initializedSimulationActors,0),newInitializedSimulationActors:results.every(x=>Number.isSafeInteger(x.newInitializedSimulationActors))?results.reduce((n,x)=>n+x.newInitializedSimulationActors,0):null};
+  }catch{return f('initialization-group-unavailable')}finally{groupActive=false}
  }
  // Ambiguous commits never trigger a second write or source read. Read exact
  // persisted row and immutable alpha scope; no fabricated novelty after loss.
@@ -173,5 +196,5 @@ export function createFormalPopulationStateInitializer({c38:C,readApprovedInitia
    if(saved?.state_hash===candidate?.state_hash&&await admittedReceipt(r,q)&&await validState(saved,r,a))return {...f('initialized-durable-recovered-no-resubmit'),ok:true,stateId:saved.state_id,receiptId:q.receiptId,initializedSimulationActors:saved.initialized_count,newInitializedSimulationActors:null,canonicalOverlayReserved:saved.reserved_count,commitDisposition:'durable-recovered-no-resubmit',writes:null};
   }catch{}return f('initialization-result-unknown',{writes:null,quarantined:true});
  }
- return Object.freeze({initialize,readInitializedPartition,readState});
+ return Object.freeze({initialize,initializeGroup,readInitializedPartition,readState});
 }
