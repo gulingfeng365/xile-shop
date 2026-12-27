@@ -114,7 +114,7 @@ test('exact dedicated endpoint uses original signed auth and same two read-only 
  };
  const page=await req();assert.equal(page.status,200,await page.clone().text());assert.match(await page.text(),/src="\/occupation-national-catalog-demand\/panel.js"/);
  assert.match(page.headers.get('content-security-policy'),/default-src 'none'/);assert.equal(page.headers.get('vary'),'Cookie, '+exactDemandDistrictHeader);assert.equal(page.headers.get('cache-control'),'private, no-store');
- const js=await req('/panel.js');assert.equal(js.status,200);const script=await js.text();assert.match(script,/fetch\('\/occupation-national-catalog-demand\/api',\{cache:'no-store',headers:district\?/);assert.match(script,/get\(selected\)/);assert.ok(!script.includes('?view='));
+ const js=await req('/panel.js');assert.equal(js.status,200);const script=await js.text();assert.match(script,/fetch\('\/occupation-national-catalog-demand\/api',\{\.\.\.init,\.\.\.\(district===null\?/);assert.match(script,/get\(token,selected\)/);assert.match(script,/X-Xile-Catalog-District/);assert.ok(!script.includes('?view='));
  // Execute script compilation (not merely checking strings).
  assert.doesNotThrow(()=>new Function(script));
  const list=await req('/api');assert.equal(list.status,200);const data=await list.json();assert.equal(data.districts.length,296);assert.equal(new Set(data.districts.map(d=>d.city)).size,63);assert.equal(data.formal,false);assert.equal(data.synthetic,true);
