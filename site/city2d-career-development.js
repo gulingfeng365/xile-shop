@@ -1,0 +1,74 @@
+import {towns} from './city2d-jobs.js';
+
+// All prices, access decisions and questions come from the society response.
+// The map's action helper supplies its usual identity and replay protection.
+export function careerPanel({data,city,body,el,button,card,action,show}){
+ const {career,me,firms,account}=data;
+ if(!career)return;
+ const busy=!!(me.work||me.assignment||me.tram||me.ride);
+ const q=career.question,exhausted=(me.energy??70)<2;
+ const count=career.courses.filter(c=>c.earned).length;
+ const bio=card('我的履历',career.education+' · 完成 '+career.experience+' 班 · 已获 '+count+' 项资格');
+ el(bio,'small','同行业每完成 3 班，班薪增加 1，最多增加 2。高中学历和对口实训各加 1，岗位考核通过另加 1，持岗位所需资格加 2。');
+ if(towns.length>3)button(bio,'查看学业',()=>show(11));
+ button(bio,'查看招聘与班薪',()=>show(1));
+ if(busy||exhausted)el(bio,'p',busy?'下班或结束营运后可以进修。':'体力不足，先补充体力。');
+ if(q){
+  const box=card(q.label+' · 第 '+(q.passed+1)+' / '+q.total+' 题',q.title);
+  q.choices.forEach((label,answer)=>action(box,label,'career',
+   {op:'answer',ticket:q.ticket,answer},busy||exhausted));
+  el(box,'small','每次作答消耗 2 点体力，答错可重试，不再收取学费。');
+ }else{
+  el(body,'h3','职业进修');
+  for(const course of career.courses){
+   const f=firms[city*12+course.sector];
+   const box=card(course.label+(course.earned?' · 已取得':''),course.use);
+   if(course.earned){
+    const {provider,paid,attempts}=course.certificate;
+    el(box,'small',firms[provider].name+' · 作答 '+attempts+' 次 · 已付学费 '+paid+' 联邦币');
+    if(course.key==='driving')button(box,'前往车队',()=>show(9));
+    if(course.key==='english'&&towns.length>3)button(box,'参加社团',()=>show(12));
+    continue;
+   }
+   const available=f?.open&&!f.sealed;
+   const funded=account&&!account.frozen&&account.deposit>=course.price;
+   el(box,'small',(f?.name??'本地机构')+' · 两题考核 · 每次作答消耗 2 点体力');
+   action(box,'报名'+course.label+' · '+course.price+' 联邦币','career',
+    {op:'enroll',course:course.key,city,price:course.price},busy||exhausted||!available||!funded);
+   if(!available||!funded)el(box,'small',!available?'机构暂停招生。':'请先检查存款余额和账户状态。');
+  }
+ }
+ el(body,'h3',towns[city]+' · 产业升级');
+ const local=career.firms.filter(row=>firms[row.firm]?.city===city);
+ const own=local.filter(row=>firms[row.firm].mine);
+ if(!own.length){
+  const box=card('研发与转岗','经营零售、制造、物流或农业企业后，可投入研发。新岗位接替原岗位，在职员工可保留原职并进修。');
+  button(box,'查看企业',()=>show(2));
+ }
+ for(const row of own){
+  const {firm,industry,level,project,next}=row,f=firms[firm];
+  const box=card(f.name+' · '+industry,'已完成 '+level+' / 2 阶段，每批基础产量 '+(2+level)+' 份。');
+  if(level)el(box,'p','转岗方向 · '+row.roles.join('、'));
+  if(project){
+   el(box,'p',project.name+' · 研发进度 '+project.progress+' / '+project.effort);
+   const bar=el(box,'progress');bar.max=project.effort;bar.value=project.progress;
+   bar.setAttribute('aria-label',project.name+'研发进度');
+   el(box,'small','完成后新增'+project.title+'。停业或相关岗位罢工时暂停，复工后继续。');
+  }else if(next){
+   el(box,'p',next.name+' · 每批多产 1 份，'+next.oldTitle+'逐步转为'+next.title+'。');
+   el(box,'small','新岗需要'+next.skill+(next.level===2?'，并需高中毕业或同行业完成 3 班':'')+'。');
+   el(box,'small','每班推进 1 / '+next.effort+'，对口人才可加速。企业现有 '+f.cash+' 联邦币，需预留 '+next.reserve+'，收款方为'+firms[next.provider].name+'。');
+   action(box,'研发'+next.name+' · 企业支付 '+next.price,'career',
+    {op:'research',firm,level:next.level,provider:next.provider,price:next.price},f.cash<next.reserve+next.price);
+  }else el(box,'small',level===2?'已具备向本市同行提供技术服务的能力。':'企业或本市研发机构暂停营业。');
+  if(row.payments.length){
+   const history=el(box,'details');el(history,'summary','本轮经营的研发支出');
+   for(const p of row.payments)el(history,'p',p.name+' · 向'+firms[p.provider].name+'支付 '+p.price+' 联邦币');
+  }
+ }
+ const peers=local.filter(row=>!firms[row.firm].mine);
+ if(peers.length){
+  const box=card('本地产业动向',peers.length+' 家其他企业已完成技术升级。');
+  for(const r of peers)el(box,'small',firms[r.firm].name+' · '+r.industry+' · '+r.roles.join('、'));
+ }
+}
