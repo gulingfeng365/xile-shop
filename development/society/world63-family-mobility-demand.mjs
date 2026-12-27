@@ -102,15 +102,47 @@ function listingQuote(listing,model,now){
  return natural(total)&&total>0?total:null;
 }
 
+// Accept only an original GET /api/loan response obtained through the
+// authenticated host. Do not post, move money to deposit, or open credit.
+// Staged projections cannot be deserialised and resubmitted as quotes.
+const quotes=new WeakSet();
+export async function readVehicleLoanQuote({householdId,price,savings,cashReserve=0,weeks=12,now,readLoan}={}){
+ if(!key(householdId)||![price,savings,cashReserve,now].every(natural)||price<=0||
+   ![4,8,12].includes(weeks)||typeof readLoan!=='function')return null;
+ const cash=Math.max(0,savings-cashReserve),shortfall=price-cash;
+ if(shortfall<=0||shortfall>1000||price<=20)return null;
+ const principal=Math.max(shortfall,20);
+ let snapshot;
+ try{snapshot=await readLoan({principal,weeks})}catch{return null}
+ const q=snapshot?.quote,down=price-principal;
+ if(!q||snapshot.active!==null||!natural(snapshot.deposit)||snapshot.deposit<down||
+  !natural(q.maxPrincipal)||q.maxPrincipal!==snapshot.maxPrincipal||q.maxPrincipal>1000||
+  principal>q.maxPrincipal||q.principal!==principal||q.termWeeks!==weeks||q.apr!==.12||
+  !natural(q.periods)||q.periods<1||q.periods>weeks||!natural(q.installment)||!q.installment||
+  !natural(q.lastInstallment)||!q.lastInstallment||!natural(q.totalDue)||q.totalDue<principal||
+  q.totalDue!==(q.periods-1)*q.installment+q.lastInstallment||q.interest!==q.totalDue-principal||
+  !Number.isFinite(Date.parse(q.firstDueAt)))return null;
+ // At most five weekly payments in 31 days. Compare that reserve against
+ // a single game's monthly budget as a stress test, without changing clocks.
+ const peak=Math.min(q.totalDue,Math.max(5*q.installment,4*q.installment+q.lastInstallment));
+ const result=Object.freeze({householdId,price,down,principal,peak,termWeeks:weeks,totalDue:q.totalDue,now,
+  firstDueAt:q.firstDueAt,writes:0});
+ quotes.add(result);
+ return result;
+}
+
+export function familyDemand(input){return calculate(input,false)}
+export function familyVehicleTarget(input){return calculate(input,true)}
+
 // The same quantile follows an existing household when it moves or its real
 // resources change. A smaller desired count never produces a sell command.
-export function familyDemand({householdId,members,area,transit,spaces,initial,period,authority,
- offset,model,listing,now,owned,savings,loan,monthlyEssentials,monthlyParking=0,cashReserve=0}={}){
+function calculate({householdId,members,area,transit,spaces,initial,period,authority,
+ offset,model,listing,now,owned,savings,loan,monthlyEssentials,monthlyParking=0,cashReserve=0}={},targetOnly){
  if(!key(householdId)||!Array.isArray(members)||!members.length||
-  members.some(m=>!key(m?.cid)||!natural(m.age))||new Set(members.map(m=>m.cid)).size!==members.length||
+  members.some(m=>!key(m?.cid)||!natural(m.age)||m.age>130||m.age>=18&&typeof m.licensed!=='boolean')||new Set(members.map(m=>m.cid)).size!==members.length||
   typeof area!=='string'||!Object.hasOwn(benchmarks,area)||!Number.isFinite(offset?.[area]?.first)||!Number.isFinite(offset[area].second)||
   !Number.isFinite(transit)||transit<0||transit>1||
-  ![spaces,owned,now,monthlyParking,cashReserve].every(natural)||!passenger(model)||
+  ![spaces,now,monthlyParking,cashReserve].every(natural)||!targetOnly&&!natural(owned)||!passenger(model)||
   (monthlyEssentials!==undefined&&!natural(monthlyEssentials)))return null;
  const size=members.length,older=members.filter(m=>m.age>=14).length;
  const scale=equivalenceScale(older,size-older);
@@ -129,13 +161,15 @@ export function familyDemand({householdId,members,area,transit,spaces,initial,pe
  const first=logistic(offset[area].first+score),second=first*logistic(offset[area].second+score);
  const u=quantile(householdId);
  const desired=Math.min(drivers,spaces,u<second?2:u<first?1:0);
+ if(targetOnly)return {householdId,group:GROUPS[group],basis:actual?'observed':'initial',desired,
+  gap:null,intent:null,price,writes:0};
  const gap=Math.max(0,desired-owned);
  // A provision for insurance and one service each game year, not a bill.
  const upkeep=monthlyParking+Math.ceil((quote.insurance+quote.service)/12);
  const disposable=Math.max(0,income-(monthlyEssentials??0)-upkeep);
  const cash=natural(savings)?Math.max(0,savings-cashReserve):null;
- const finance=cash!==null&&natural(loan?.down)&&loan.down<price&&natural(loan.monthly)&&
-  loan.monthly>0&&loan.price===price&&cash>=loan.down&&loan.monthly<=Math.min(income*.2,disposable);
+ const finance=cash!==null&&quotes.has(loan)&&loan.householdId===householdId&&loan.now===now&&
+  loan.price===price&&cash>=loan.down&&loan.peak<=Math.min(income*.2,disposable);
  const canRent=drivers>0&&spaces>0&&!owned&&cash!==null&&cash>=quote.daily&&income-(monthlyEssentials??0)>=quote.daily;
  let intent=null;
  if(gap){
