@@ -126,3 +126,54 @@ test('invalid data never expose internal states or grant a button',async()=>{
  assert.equal(button(ui,'确认结束'),undefined);
  assert.equal(button(ui,'请求同行'),undefined);
 });
+
+// Regress a queued click from a detached previous target. The visible action
+// must be bound to the exact rendering, not interpreted against a newer view.
+test('a detached offer control cannot invite a newly selected role',async()=>{
+ const root=surface(),sent=[];let current=keyed('a');
+ const p=mountCommunityRequest(root,{context:()=>current,read:async()=>pass(null),
+  send:async(c,cmd)=>{sent.push([c.target,cmd]);return pass(state('pending',['withdraw'],{kind:'accompany',direction:'outgoing'}))},requestId:()=> 'browser-ref-55'});
+ await click(root,'刷新状态');const old=button(root,'请求同行');assert.ok(old);
+ current=keyed('b');p.contextChanged();await click(root,'刷新状态');
+ await old.click();assert.deepEqual(sent,[]);
+ await click(root,'请求同行');assert.equal(sent.length,1);assert.equal(sent[0][0],current.target);assert.equal(sent[0][1].kind,'accompany');
+});
+test('a detached response cannot consent to a different invitation or act after an A-B-A remount',async()=>{
+ const root=surface(),sent=[];let current=keyed('a');
+ const ticket=()=>current.target===keyed('a').target?'fixture-offer-A':'fixture-offer-B';
+ const p=mountCommunityRequest(root,{context:()=>current,read:async()=>pass(state('pending',['accept','decline'],{offer:ticket()})),
+  send:async(c,cmd)=>{sent.push([c.target,cmd]);return pass(state('active',['confirm','stop'],{offer:cmd.offer}))},requestId:()=> 'browser-ref-55'});
+ await click(root,'刷新状态');const oldA=button(root,'同意');assert.ok(oldA);
+ current=keyed('b');p.contextChanged();await click(root,'刷新状态');const oldB=button(root,'同意');assert.ok(oldB);
+ await oldA.click();assert.deepEqual(sent,[]);
+ current=keyed('a');p.contextChanged();await click(root,'刷新状态');
+ await oldA.click();await oldB.click();assert.deepEqual(sent,[]);
+ await click(root,'同意');assert.deepEqual(sent.map(([target,c])=>[target,c.op,c.offer]),[[current.target,'accept','fixture-offer-A']]);
+ p.destroy();await oldA.click();assert.equal(sent.length,1);
+});
+
+import {mountIsolatedSocialPanel} from '../development/society/world63-g10-social-isolated-client.mjs';
+test('an A-B-A scope change invalidates late isolated contact responses even if keys match again',async()=>{
+ let current=keyed('a'),adapter,calls=[];
+ const p=mountIsolatedSocialPanel(surface(),{context:()=>current,mount:(_root,x)=>{adapter=x;return {contextChanged:()=>x.context(),destroy(){}}},
+  fetcher:(_url,init)=>{const d=later();calls.push({init,...d});return d.promise}});
+ const response=(nearby)=>Response.json({ok:true,isolatedOnly:true,nearby,view:null});
+ const old=adapter.read(adapter.context());assert.equal(calls.length,1);
+ current=keyed('b');p.contextChanged();current=keyed('a');p.contextChanged();
+ const fresh=adapter.read(adapter.context());assert.equal(calls.length,2);
+ calls[1].release(response(false));assert.equal((await fresh).ok,true);assert.equal(adapter.context().nearby,false);
+ calls[0].release(response(true));assert.equal((await old).code,'scope-changed');assert.equal(adapter.context().nearby,false);
+});
+test('signed-result loss from an old isolated write or destroyed mount cannot update current proximity',async()=>{
+ let current=keyed('a'),adapter,calls=[];
+ const p=mountIsolatedSocialPanel(surface(),{context:()=>current,mount:(_root,x)=>{adapter=x;return {contextChanged:()=>x.context(),destroy(){}}},
+  fetcher:(_url,init)=>{const d=later();calls.push({init,...d});return d.promise}});
+ const cmd={op:'offer',request:'command-fixture-1',kind:'accompany'};
+ const old=adapter.send(adapter.context(),cmd);assert.equal(calls[0].init.method,'POST');
+ current=keyed('b');p.contextChanged();current=keyed('a');p.contextChanged();
+ const fresh=adapter.read(adapter.context());
+ calls[1].release(Response.json({ok:true,isolatedOnly:true,nearby:false,view:null}));assert.equal((await fresh).ok,true);
+ calls[0].release(Response.json({ok:true,isolatedOnly:true,nearby:true,view:null}));assert.equal((await old).code,'scope-changed');assert.equal(adapter.context().nearby,false);
+ const laterRead=adapter.read(adapter.context());p.destroy();calls[2].release(Response.json({ok:true,isolatedOnly:true,nearby:true,view:null}));
+ assert.equal((await laterRead).code,'scope-changed');assert.equal(adapter.context(),null);assert.equal(calls.filter(c=>c.init.method==='POST').length,1);
+});
