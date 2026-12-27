@@ -101,7 +101,7 @@ test('explicit private dispatch and stage actions use only call number, never in
   await h.find('完成现场处置记录').onclick();assert.equal(h.writes.at(-1).op,'resolveCall');
   await h.find('中断现场任务').onclick();assert.equal(h.writes.at(-1).op,'releaseCall');
   assert.deepEqual(h.writes.map(c=>Object.keys(c)),h.writes.map(()=>['type','op','number']));
-  assert.equal(h.checks(),5);
+  assert.equal(h.checks(),4,'explicit release does not request a fresh position');
   await h.refresh({...base,call:{...caller,status:'dispatch-completed',dispatchAt:110,departedAt:120,arrivedAt:130,resolvedAt:140}});
   assert.equal(h.get('world63PoliceFieldAssignment'),undefined);
   assert.match(h.get('world63PoliceReceipt').textContent,/不等于认定违法、立案或罚款/);
@@ -167,5 +167,22 @@ test('unconfirmed field position blocks stage changes but not ordinary calls or 
   h.positionError();await h.find('完成现场处置记录').onclick();
   assert.equal(h.writes.length,2);
   assert.match(h.get('world63PoliceStatus').textContent,/位置.*未提交/);
+ }finally{h.cleanup()}
+});
+
+test('explicit handover still works if position refresh would throw, for the current character only',async()=>{
+ const h=setup({...base,fieldAssignment:field});
+ try{
+  await h.open();
+  const handover=h.find('中断现场任务');
+  h.actor('replacement');await handover.onclick();
+  assert.equal(h.writes.length,0,'a detached button is not authority for another character');
+  h.actor('a');h.positionError();
+  await Promise.all([handover.onclick(),handover.onclick()]);
+  assert.deepEqual(h.writes,[{type:'legal',op:'releaseCall',number:11}]);
+  assert.equal(h.checks(),0,'an explicit release does not need to start a location request');
+  await h.refresh({...base,paused:true,fieldAssignment:field});
+  await h.find('中断现场任务').onclick();
+  assert.equal(h.writes.length,1,'paused world still blocks writes')
  }finally{h.cleanup()}
 });
