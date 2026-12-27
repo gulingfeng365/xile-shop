@@ -52,7 +52,7 @@ import {rideClockPhase,boardedBusShouldAlight,boardedAlightPoint,persistBoardedR
 import {clearDriveHull,sweptDriveGround,easingDriveHull,approachDriveFixture,driveSurface,driveSurfaceSpeed,vehicleDoor,pickupDoorPoint,waterHullClear,clearManualWaterHull,vehicleWaterExitPoint} from './city2d-drive-ground.js?v=w63owner2-r356-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34';
 import {outdoorFarmTrial,inOutdoorFarmTrial,farmPresenceSite} from './city2d-farm-sites.js?v=w63owner2-r149-pr71';
 import {farmCropStage,drawFarmCrop} from './city2d-farm-visual.js?v=w63owner2-r149-pr71';
-import {saveBusQueue,takeBusQueue,saveWalkIntent,takeWalkIntent,visualReturnMemory,streetReentryStatus,preferLocalPose,originPose} from './city2d-visual-return.js?v=w63owner2-r330-ruralDistrictShardV1';
+import {saveMetroApproach,takeMetroApproach,saveBusQueue,takeBusQueue,saveWalkIntent,takeWalkIntent,visualReturnMemory,streetReentryStatus,preferLocalPose,originPose} from './city2d-visual-return.js?v=w63owner2-r330-ruralDistrictShardV1-metro261-1d45b321fa39';
 import {drawCameras} from './city2d-road-camera.js?v=w63owner2-r356-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8';
 import {crossing,installation,instruction,vanPosition,departure} from './city2d-junction.js?v=w63owner2-r356-zebra-foot-4d0cf160bec8';
 import {streetDesk} from './city2d-traffic-desk.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8';
@@ -4460,6 +4460,18 @@ function rememberStreetView(force=false){
  }
  visualReturn.rememberPose(pose,force);
 }
+function metroWalkReady(pose,data){
+ const life=data?.me?.generation??data?.life?.generation;
+ if(!world63OwnerPlay||!Number.isSafeInteger(life)||life<=0||data?.life?.generation!=null&&life!==data.life.generation||
+    data?.visualReturnScope!==visualScope||data.me?.deceased||data.me?.lifeStatus==='deceased'||data.me?.ride||
+    !mapEntryPainted||!visualScope||visualScope!==society?.visualReturnScope()||
+    society.live()!==true||society.sessionRejected()||!data?.me||data.me.incident||data.me.railJourney||
+    data.me.metro2Journey||data.me.tram||inCustody(data.me.armory?.case)||
+    pose?.x!==x||pose.y!==y||busWait||streetTramRide||bridgeApproach||
+    passage||coastRide||silverRide||trainRide||bridgeRide||car||cycleRide||cab||roadTrip)return false;
+ if(pose.scene==='auto')return canPlanAtFeet()&&walkable(x,y,0);
+ return pose.scene==='indoor'&&inMetro()&&here()===pose.locationId&&floor===1&&walkable(x,y,1)
+}
 function hallWalkAllowed(pose){
  return mapEntryPainted&&visualScope&&visualScope===society?.visualReturnScope()&&
   !society.sessionRejected()&&!inCustody(society.tradeSnapshot()?.me?.armory?.case)&&
@@ -4480,6 +4492,9 @@ if(visualReturn){
     autoTrip?.state==='metro-platform'&&!path.length&&arrivedAtTransitPlatform(routeStop(autoTrip.from),'地铁');
    savePlatformWait(()=>sessionStorage,visualScope,pose,society?.tradeSnapshot()?.me,onGate?autoTrip:null);
   }
+  const approaching=(autoTrip?.state==='metro-approach'||autoTrip?.state==='metro-platform'&&path.length)&&
+   metroWalkReady(pose,society?.tradeSnapshot());
+  saveMetroApproach(()=>sessionStorage,visualScope,pose,approaching?autoTrip:null,metro?.name,running);
   const active=mapEntryPainted&&pose?.x===x&&pose.y===y&&visualScope===society?.visualReturnScope()&&
    !bridgeApproach&&!busWait&&canPlanAtFeet()&&personalWalkActive&&!streetTramRide;
   saveWalkIntent(()=>sessionStorage,visualScope,pose,active?waypoint:null,autoTrip,active&&running);
@@ -4569,6 +4584,20 @@ function revealStreetView(){
    if(queued.runAfterWait===true)setFootRunning(true);
    busHud.hidden=false;busCancel.hidden=false;busBoard.hidden=true;busLastWalk.hidden=true;
    busCaption.textContent='正在核对候车点「'+queued.leg.from+'」和实车班次。';
+  }
+  const approach=takeMetroApproach(()=>sessionStorage,visualScope,pose,metro?.name);
+  if(approach&&!readBoardedRide(sessionStorage,visualScope)&&!queued&&!target&&!hallGoal&&!autoTrip&&!waypoint&&!path.length&&!nav&&metroWalkReady(pose,data)){
+   const outside=approach.state==='metro-approach';
+   const gate=outside?metroStreetGate(approach.from):metro2Gate;
+   // Replan only the walk, from the independently restored position.
+   // The normal station flow still verifies the train, doors and ticket.
+   if(gate&&society.live()&&!society.boardingIssue()&&
+      (outside?startAutoWalk({...gate,name:approach.from},true):metroIndoorWalk({...gate,id:'service'}))){
+    autoTrip=approach;
+    if(approach.runToGate&&personalWalkActive)setFootRunning(true);
+    delete approach.runToGate;
+    tell('已恢复步行，正前往'+approach.from+'站'+(outside?'入口。':'站台。'));
+   }else tell('暂时无法恢复进站步行，请重新规划路线。');
   }
   if(target&&pose.x===x&&pose.y===y&&stableStreetView(data)&&data?.me&&!data.me.railJourney&&
      !autoTrip&&!waypoint&&!busWait&&canPlanAtFeet()&&walkable(x,y,0)){

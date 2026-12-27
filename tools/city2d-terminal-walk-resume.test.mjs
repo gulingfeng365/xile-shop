@@ -33,6 +33,8 @@ function page(local,session,patch={}){
  const data={visualReturnScope:scope,me:{generation:1},...patch.data};
  const society={tradeSnapshot:()=>data,visualReturnScope:()=>scope,sessionRejected:()=>!!patch.rejected,live:()=>true};
  const stub=()=>{},never=()=>false,here=()=>location,inMetro=()=>!!metro,indoor=inMetro,pois=()=>room;
+ const running=false,ruralTerrain=null,ruralInterior=null,roadTrip=null,streetTramRide=null,restoreHighwayJourney=stub;
+ let ruralRestoreCandidate=null;
  const car=false,cab=false,coastRide=null,bridgeRide=false,cycleRide=false,waypoint=null,busWait=null,
   silverRide=null,trainRide=null,bridgeApproach=null,personalWalkActive=false,world63OwnerPlay=true,
   document={hidden:false,body:{removeAttribute:stub},addEventListener:stub},canvas={parentElement:{removeAttribute:stub}},
@@ -152,12 +154,14 @@ function resumeApproach({connected=true,valid=true,hidden=false,clear=true,gap=8
   roadClockPaused:()=>false,sessionRejected:()=>false,visualReturnScope:()=>scope}};
  const run=new Function('env',`
  let {autoTrip,society,document,verifyBusConnector,valid,clear,gap}=env;
- const x=7893290,y=8346600,stop={x:x-gap,y:y+4},busHud={},calls=[];
+ const world={},canvas={dataset:{}},busCaption={},x=7893290,y=8346600,stop={x:x-gap,y:y+4},busHud={},calls=[];
  const canPlanAtFeet=()=>true,matchingBusLine=()=>valid,walkingSheetOpen=()=>false,footRoutePaused=()=>false,
  silverService={localState:()=>null,serves:()=>valid,wait:()=>{throw Error('premature boarding')}},
- apricotLocal={},civicFeeder={},transportStops=new Map([[autoTrip.leg.from,stop]]),transitPlatformPoint=p=>p,
+ apricotLocal={pendingRoute:()=>false},civicFeeder={},transportStops=new Map([[autoTrip.leg.from,stop]]),transitPlatformPoint=p=>p,
  walkingStationDistance=()=>clear?Math.hypot(gap,4):Infinity,newLongWalkingBudget=()=>()=>null,
  startAutoWalk=(point,exact)=>calls.push([point,exact]),tell=()=>{},cancelAutoTrip=()=>autoTrip=null;
+ const cross=null;
+ ${snippet('function routeStop(','function scopedCityBusBook(')}
  function run(){
  ${snippet(" if(autoTrip.state==='verify-wait'||"," if(autoTrip.state==='resume-connector')")}
  }
