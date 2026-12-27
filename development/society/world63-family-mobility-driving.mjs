@@ -115,6 +115,18 @@ export async function familyDriveCommand(db,q,command,authority){
  if(op==='grant'||op==='renew')body.expires=q.expires;
  const saved=await replay(db,q.uid,request,body);
  if(saved)return saved;
+ try{
+  return await transition(db,q,body);
+ }catch(error){
+  // Another connection can post this order during any asynchronous read,
+  // including before the family or world version checks.
+  const committed=await replay(db,q.uid,request,body);
+  if(committed)return committed;
+  throw error;
+ }
+}
+async function transition(db,q,body){
+ const {op,request}=body;
  const family=await readFamily(db,q);
  ok(family,'当前家庭名册不可用');
  const {state,version,previous}=await readState(db);
@@ -126,14 +138,8 @@ export async function familyDriveCommand(db,q,command,authority){
  let foot=null;
  const commit=async()=>{
   const receipt=familyReceipt(db,family,{uid:q.uid,request,command:body,foot});
-  try{
-   await db.batch([receipt,...batch,...writeState(db,state,version+1,previous),...after]);
-   return {ok:true,replayed:false,version:version+1};
-  }catch(err){
-   const result=await replay(db,q.uid,request,body);
-   if(result)return result;
-   throw err;
-  }
+  await db.batch([receipt,...batch,...writeState(db,state,version+1,previous),...after]);
+  return {ok:true,replayed:false,version:version+1};
  };
  // A pending pickup can be released even if one of the two members moved.
  // A moving vehicle is never recalled or released by this branch.
