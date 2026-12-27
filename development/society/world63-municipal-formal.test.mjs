@@ -44,7 +44,7 @@ test('actual model action routes and persists through existing formal state stor
  assert.equal(act(s,uid,command('municipal-submit',{kind:'identity-copy'}),null,counter,[],null,null,null,true),0);
  assert.equal(act(s,clerk,command('municipal-review',{caseId:1,revision:0}),null,desk,[],null,null,null,true),0);
  const native=new DatabaseSync(':memory:');native.exec('CREATE TABLE society_world(singleton INTEGER PRIMARY KEY,version INTEGER,body TEXT);CREATE TABLE society_entities(kind TEXT,entity_id TEXT,revision INTEGER,body TEXT,PRIMARY KEY(kind,entity_id));');
- const db={prepare(sql){const statement=native.prepare(sql);let params=[];return{bind(...p){params=p;return this},run(){return statement.run(...params)},all(){return{results:statement.all(...params)}}}}};
+ const db={prepare(sql){const statement=native.prepare(sql);let params=[];return{bind(...p){params=p;return this},run(){return statement.run(...params)},first(){return statement.get(...params)??null},all(){return{results:statement.all(...params)}}}}};
  for(const q of writeState(db,s,12))q.run();
  const loaded=await readState(db);assert.equal(loaded.version,12);assert.equal(municipalView(loaded.state,uid).ownCases[0].status,'accepted-for-review');assert.equal(municipalView(loaded.state,outsider).ownCases.length,0);native.close();
 });
