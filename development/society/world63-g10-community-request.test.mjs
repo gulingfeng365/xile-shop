@@ -13,10 +13,11 @@ function party(key,x,{room='street',generation=1,kind='player',at=START,record={
 }
 const player=()=>party('A',100);
 const resident=()=>party('B',145,{kind:'npc'});
-const proof=(actor,command,clock)=>({verified:true,actorKey:actor.actorKey,cid:actor.cid,generation:actor.generation,
+const proof=(actor,peer,command,clock)=>({verified:true,actorKey:actor.actorKey,cid:actor.cid,generation:actor.generation,actorKind:actor.kind,
+ peerActorKey:peer.actorKey,peerCid:peer.cid,peerGeneration:peer.generation,peerKind:peer.kind,
  source:actor.kind==='npc'?'npc-routine':'game-session',epochId:clock.epochId,epochAt:clock.epochAt,
  op:command.op,request:command.request,kind:command.kind,offer:command.offer,observedRealMs:clock.realMs});
-const plan=(a,q)=>planCommunityRequest(a,{...q,actor:{...q.actor,decision:proof(q.actor,q.command,q.clock)}});
+const plan=(a,q)=>planCommunityRequest(a,{...q,actor:{...q.actor,decision:proof(q.actor,q.peer,q.command,q.clock)}});
 const args=(count=10,current=clock())=>({actor:player(),peer:resident(),clock:current,
  command:{op:'offer',request:'op-ref-'+count,kind:'deescalate'},newOffer:'opaque-ticket-'+count});
 const offer=(option=args())=>{
@@ -79,7 +80,7 @@ test('walk-in range is inclusive and floor-bound; movement, stale samples, futur
  const differentFloor={...q,actor:party('A',100,{room:'district-0-1:1'}),peer:party('B',145,{room:'district-0-1:2'})};
  assertNone(plan(authority,differentFloor),'walking-peer-required');
  const opened=offer(q);
- assertNone(decide(opened,'accept',party('B',145,{room:'district-0-1:2'}),player()),'walking-peer-required');
+ assertNone(decide(opened,'accept',party('B',145,{room:'district-0-1:2',kind:'npc'}),player()),'walking-peer-required');
 });
 
 test('identity, generation, epoch, clocks and strict inputs never come from the command',()=>{
@@ -103,9 +104,9 @@ test('a reply requires the same participant decision, not merely a nearby NPC or
  const once=offer(),a=resident(),command={op:'accept',offer:once.offer,request:'npc-answer-10'},now=clock(300);
  const q={prior:once,actor:a,peer:player(),clock:now,command};
  assertNone(planCommunityRequest(authority,q),'decision-unverified');
- assertNone(planCommunityRequest(authority,{...q,actor:{...a,decision:{...proof(a,command,now),source:'game-session'}}}),'decision-unverified');
- assertNone(planCommunityRequest(authority,{...q,actor:{...a,decision:{...proof(a,command,now),offer:'other-offer-1'}}}),'decision-unverified');
- assertNone(planCommunityRequest(authority,{...q,actor:{...a,decision:{...proof(a,command,now),observedRealMs:now.realMs-5001}}}),'decision-unverified');
+ assertNone(planCommunityRequest(authority,{...q,actor:{...a,decision:{...proof(a,q.peer,command,now),source:'game-session'}}}),'decision-unverified');
+ assertNone(planCommunityRequest(authority,{...q,actor:{...a,decision:{...proof(a,q.peer,command,now),offer:'other-offer-1'}}}),'decision-unverified');
+ assertNone(planCommunityRequest(authority,{...q,actor:{...a,decision:{...proof(a,q.peer,command,now),observedRealMs:now.realMs-5001}}}),'decision-unverified');
  assert.equal(plan(authority,q).next.stage,'active');
  const corrupt={...once,stage:'active'};
  assert.equal(show(authority,corrupt,a,now),null);
@@ -158,7 +159,7 @@ test('one pending offer is enforced; closed or expired allows a different server
   command:{op:'accept',offer:closed.offer,request:'old-button-11'}});
  assertNone(stale,'offer-unavailable');
  const expired=plan(authority,{...c,prior,clock:clock(45_000),
-  actor:party('A',100,{at:START+45_000}),peer:party('B',145,{at:START+45_000})});
+  actor:party('A',100,{at:START+45_000}),peer:party('B',145,{at:START+45_000,kind:'npc'})});
  assert.equal(expired.changed,true);
 });
 
@@ -218,7 +219,7 @@ test('actual server adapter applies existing-receipt CAS in a local database; la
    if(!['a','b'].includes(session))return null;
    const raw=db.prepare('SELECT payload FROM draft WHERE slot=1').get();
    const owner=session==='a'?own:counterpart,peer=owner===own?counterpart:own;
-   return {actor:{...owner,decision:proof(owner,command,now)},peer,prior:raw?JSON.parse(raw.payload):null,
+   return {actor:{...owner,decision:proof(owner,peer,command,now)},peer,prior:raw?JSON.parse(raw.payload):null,
     clock:now,newOffer:'server-ticket-1',fence:'local-fixture-head'};
   };
   const commit=async r=>{
@@ -250,4 +251,32 @@ test('actual server adapter applies existing-receipt CAS in a local database; la
   assert.equal(writes,2);
   assert.equal(db.prepare('SELECT count(*) AS n FROM receipt').get().n,2);
  }finally{db.close()}
+});
+
+test('explicit independent NPC→NPC, NPC→player and player→NPC proofs bind exact counterpart; no provisional hint is authorization',()=>{
+ const npcA=party('N1',125,{kind:'npc'}),npcB=party('N2',145,{kind:'npc'}),human=player();
+ const pairs=[[npcA,npcB],[npcA,human],[human,npcB]];
+ for(let i=0;i<pairs.length;i++){
+  const [from,to]=pairs[i],q={actor:from,peer:to,clock:clock(),command:{op:'offer',request:'direction-req-'+i,kind:'accompany'},newOffer:'direction-offer-'+i};
+  const hint={candidateDecision:'offer',candidateOnly:true,decisionVerified:false,canCommit:false};
+  assertNone(planCommunityRequest(authority,{...q,actor:{...from,decision:hint}}),'decision-unverified');
+  const intended={...from,decision:proof(from,to,q.command,q.clock)},other=party('other-'+i,140,{kind:to.kind});
+  assertNone(planCommunityRequest(authority,{...q,actor:intended,peer:other}),'decision-unverified');
+  assertNone(planCommunityRequest(authority,{...q,actor:intended,peer:{...to,kind:to.kind==='npc'?'player':'npc'}}),'decision-unverified');
+  const issued=plan(authority,q);assert.equal(issued.code,'offered');
+  const pending=JSON.parse(JSON.stringify(issued.next));
+  const refused=decide(pending,'decline',to,from,'direction-refused-'+i);assert.equal(refused.next.stage,'declined');
+  assertNone(decide(refused.next,'accept',to,from,'late-direction-'+i),'offer-closed');
+  const opened=decide(pending,'accept',to,from,'direction-accepted-'+i).next;
+  const replay=decide(opened,'accept',to,from,'direction-accepted-'+i,clock(250));
+  assert.equal(replay.changed,false);assert.equal(replay.code,'already-recorded');
+  assertNone(decide(opened,'decline',to,from,'direction-accepted-'+i,clock(251)),'request-conflict');
+  const first=decide(opened,'confirm',from,to,'direction-first-'+i,clock(300)).next;
+  assert.deepEqual(first.confirmed,{from:true,to:false});
+  assert.equal(decide(first,'confirm',to,from,'direction-final-'+i,clock(400)).next.stage,'completed');
+  assertNone(decide(pending,'accept',to,from,'expiring-reply-'+i,clock(45000)),'offer-expired');
+  const replacement={...to,generation:2,record:{...to.record,generation:2},presence:{...to.presence,generation:2}};
+  assertNone(decide(pending,'accept',replacement,from,'replaced-reply-'+i),'scope-changed');
+  assert.equal(show(authority,pending,{...to,kind:to.kind==='npc'?'player':'npc'},clock(300)),null);
+ }
 });

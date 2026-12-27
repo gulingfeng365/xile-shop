@@ -27,9 +27,11 @@ function identity(subject){
 // A server observation does not substitute for a response. Player consent comes
 // from the authenticated action; NPC consent comes from the existing routine
 // authority, with neither permission inferred from proximity or job title.
-function decision(subject,id,cmd,clock){
+function decision(subject,id,peer,cmd,clock){
  const d=subject.decision;
- return plain(d)&&d.verified===true&&same(d,id)&&d.epochId===clock.epochId&&d.epochAt===clock.epochAt&&
+ return plain(d)&&d.verified===true&&same(d,id)&&d.actorKind===id.kind&&
+  d.peerActorKey===peer.actorKey&&d.peerCid===peer.cid&&d.peerGeneration===peer.generation&&d.peerKind===peer.kind&&
+  d.epochId===clock.epochId&&d.epochAt===clock.epochAt&&
   d.source===(id.kind==='npc'?'npc-routine':'game-session')&&d.op===cmd.op&&d.request===cmd.request&&
   (cmd.op==='offer'?d.kind===cmd.kind:d.offer===cmd.offer)&&nat(d.observedRealMs)&&
   d.observedRealMs<=clock.realMs&&clock.realMs-d.observedRealMs<=maxDecisionAge;
@@ -87,7 +89,8 @@ function validRecord(v){
  }
  return v.stage===stage&&v.confirmed.from===confirmed.from&&v.confirmed.to===confirmed.to;
 }
-const role=(v,actor)=>same(v.from,actor)?'from':same(v.to,actor)?'to':null;
+const sameParty=(p,id)=>same(p,id)&&p?.kind===id?.kind;
+const role=(v,actor)=>sameParty(v.from,actor)?'from':sameParty(v.to,actor)?'to':null;
 function currentClock(v,clock){
  return scope(clock)&&clock.epochId===v.epochId&&clock.epochAt===v.epochAt&&
    clock.worldMs>=v.lastWorldMs&&clock.realMs>=v.updatedAt;
@@ -128,11 +131,11 @@ export function planCommunityRequest(authority,{prior=null,actor,peer,clock,comm
  if(!ensureCommand(command))return fail('command-invalid');
  const from=identity(actor),to=identity(peer),{op,request}=command;
  if(!from||!to||from.actorKey===to.actorKey||from.cid===to.cid)return fail('identities-unverified');
- if(!decision(actor,from,command,clock))return fail('decision-unverified');
+ if(!decision(actor,from,to,command,clock))return fail('decision-unverified');
  if(prior!==null&&!validRecord(prior))return fail('prior-invalid');
  const side=prior&&role(prior,from);
  const previousPeer=side==='from'?prior?.to:side==='to'?prior?.from:null;
- if(prior&&(!currentClock(prior,clock)||!side||!same(previousPeer,to)))return fail('scope-changed');
+ if(prior&&(!currentClock(prior,clock)||!side||!sameParty(previousPeer,to)))return fail('scope-changed');
  const repeated=prior?.receipts.find(r=>r.side===side&&r.request===request);
  if(repeated){
   if(repeated.op!==op||(op==='offer'?command.kind!==prior.kind:command.offer!==prior.offer))

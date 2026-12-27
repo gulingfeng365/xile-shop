@@ -27,7 +27,8 @@ const fixture=(a)=>{const id={actorKey:'visible-fixture-user-'+a,cid:'private-fi
  return {...id,kind:a==='a'?'player':'npc',verified:true,record:{cid:id.cid,generation:1,health:100},
   presence:{...id,verified:true,room:'street',x:a==='a'?200:230,y:200,vehicle:false,observedRealMs:real}};
 };
-const decision=(a,c)=>({...a,decision:{actorKey:a.actorKey,cid:a.cid,generation:a.generation,verified:true,
+const decision=(a,p,c)=>({...a,decision:{actorKey:a.actorKey,cid:a.cid,generation:a.generation,actorKind:a.kind,verified:true,
+ peerActorKey:p.actorKey,peerCid:p.cid,peerGeneration:p.generation,peerKind:p.kind,
  source:a.kind==='npc'?'npc-routine':'game-session',epochId:clock.epochId,epochAt:clock.epochAt,
  op:c.op,request:c.request,kind:c.kind,offer:c.offer,observedRealMs:real}});
 const pass=view=>({ok:true,view});
@@ -38,7 +39,7 @@ test('two visible participants actually invoke the existing server adapter with 
  const actor=c=>c.session===keyed('a').session?a:b;
  const load=async(c,command)=>{
   const me=actor(c);
-  return {actor:decision(me,command),peer:me===a?b:a,clock,prior:state,fence:state?.revision??0,newOffer:'server-opaque-offer'};
+  return {actor:decision(me,me===a?b:a,command),peer:me===a?b:a,clock,prior:state,fence:state?.revision??0,newOffer:'server-opaque-offer'};
  };
  const commit=async({fence,next,request})=>{
   assert.equal(fence,state?.revision??0);committed.push(request);state=JSON.parse(JSON.stringify(next));
