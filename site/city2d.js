@@ -9672,6 +9672,19 @@ if(world63OwnerPlay){
  ground.title='忽略建筑屋顶，只选实际可走的地面';
  const controls=document.createElement('div');controls.id='findDestinationActions';controls.append(locateVehicle,mark,ground);
  $('tripIntro').before(controls);
+ const apartmentDetails=document.createElement('details'),apartmentSummary=document.createElement('summary'),apartmentBody=document.createElement('div');
+ apartmentSummary.textContent='住宅实际房号查询 · 仅物理户型';apartmentDetails.append(apartmentSummary,apartmentBody);controls.after(apartmentDetails);
+ let apartmentCatalogueMounted=false,apartmentCatalogueLoading=false;
+ apartmentDetails.addEventListener('toggle',async()=>{
+  if(!apartmentDetails.open||apartmentCatalogueMounted||apartmentCatalogueLoading)return;
+  apartmentCatalogueLoading=true;apartmentBody.textContent='正在加载实际住宅地址目录…';
+  try{
+   const ui=await import('./city2d-urban-apartment-panel.js?v=urbanApartmentAddressV1');apartmentBody.replaceChildren();
+   apartmentCatalogueMounted=!!ui.mountUrbanApartmentCataloguePanel(apartmentBody,{getMap:()=>world,getWorldPoint:finderWorldPoint,cityNames});
+   if(!apartmentCatalogueMounted)apartmentBody.textContent='住宅地址目录暂不可用，合上后重新打开可重试。';
+  }catch{apartmentBody.textContent='住宅地址目录暂不可用，合上后重新打开可重试。'}
+  finally{apartmentCatalogueLoading=false}
+ });
  $('vehicle').hidden=true;
  $('vehicle').title='在正式车门旁上车，或停车后下车';
  $('travel').querySelector('h2').textContent='找地点';
