@@ -7,6 +7,7 @@ import {spawn} from 'node:child_process';
 import {gzipSync} from 'node:zlib';
 import {once} from 'node:events';
 import pages from '../site/_worker.js';
+import {nationalMapAssets} from './national-map-assets.mjs';
 process.env.CITY_NATIONAL='1';
 const {sandbox,guest}=await import('../development/society/preview.mjs');
 const {world63OwnerEntry}=await import('../development/society/world63-owner-entry.mjs');
@@ -30,7 +31,10 @@ for(const name of readdirSync('site')){
       .replace("headers:{'Content-Type':'application/json'}","headers:{'Content-Type':'application/json','X-Xile-Map-Mode':'national-63'}");
  files['/'+name]=gzipSync(source).toString('base64');
 }
-const game=world63OwnerEntry(files);
+const assets=nationalMapAssets(files);
+assert.deepEqual(assets.changed,['/city2d-urban-apartment-catalogue.js']);
+assert.deepEqual(nationalMapAssets(assets.files).changed,[]);
+const game=world63OwnerEntry(assets.files);
 const env=sandbox(':memory:'),clockBase=1802480205842;
 let started=0;
 const owner=await guest(env.db),player=await guest(env.db);

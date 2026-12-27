@@ -16,9 +16,11 @@
 ```sh
 node tools/build-national-life.mjs --lab
 node tools/national-area-prices.mjs --check
-node --test --test-isolation=none tools/national-area-prices.test.mjs tools/national-lab-access.test.mjs
+node --test --test-isolation=none tools/national-area-prices.test.mjs tools/national-lab-access.test.mjs tools/national-map-assets.test.mjs
 node tools/national-game-check.mjs
 ```
+
+游戏资源走 63 城现有的压缩资源表。`nationalMapAssets(files)` 生成传给 `world63OwnerEntry` 的资源集合，会移除旧户型目录并核对其余模块没有依赖。对已有本地 Worker 制品，可运行 `node tools/national-map-assets.mjs 路径` 只读检查。集成方可调用 `composeNationalMapWorker(worker)` 取得 `candidate` 和 `report`，保留原制品作回退。脚本只改地图入口对应片段、入口缓存版本、预算面板和旧目录所在的四个资源位置，校验逆向恢复与原始文件完全相同，遇到并行改动冲突即停止。它不发布服务。旧的通用构建脚本预期较早的页面结构，不能用于此集成基线。
 
 单独复核离线开发页时可运行 `node tools/build-national-life.mjs`，默认输出 `national-life-dev-25m.html`。此文件和开发索引均不得放到公开静态目录。
 

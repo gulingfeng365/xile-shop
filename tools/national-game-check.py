@@ -66,6 +66,8 @@ def check(browser):
         expect(page.locator('#trip')).to_have_text('找地点')
         assert '/world63-assets/city2d-area-prices.js' not in requests
         assert not any('_labs' in p or p.startswith('/lab') for p in requests)
+        assert ctx.request.get(origin+'/world63-assets/city2d-urban-apartment-catalogue.js').status==404
+        assert ctx.request.get(origin+'/world63-assets/_labs/national-life').status==404
         page.locator('#trip').click()
         expect(page.locator('#travel')).to_be_visible()
         assert not page.locator('[data-urban-apartment-read-only]').count()
