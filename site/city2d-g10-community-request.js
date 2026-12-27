@@ -31,7 +31,7 @@ export function mountCommunityRequest(root,{context,read,send,requestId}={}){
   throw new TypeError('context, read, send and requestId are required');
  const doc=root.ownerDocument;
  const make=(tag,label)=>{const node=doc.createElement(tag);node.textContent=label;return node};
- let sequence=0,closed=false,active=null,loaded=false,latest=null,busy=null,hint='';
+ let sequence=0,renderVersion=0,closed=false,active=null,loaded=false,latest=null,busy=null,hint='';
  const get=()=>{
   let c;try{c=context()}catch{return null}
   if(c?.session==null||c.role==null||c.target==null||typeof c.nearby!=='boolean')return null;
@@ -48,6 +48,11 @@ export function mountCommunityRequest(root,{context,read,send,requestId}={}){
   if(closed)return;
   const c=get();
   if(!same(c,active))reset(c);
+  // A callback belonging to a detached render must never be interpreted as
+  // a choice about a newer target or invitation, even on an A→B→A switch.
+  const frame=++renderVersion,control=(label,func,disabled)=>button(label,()=>{
+   if(!closed&&renderVersion===frame&&same(c,get()))return func();
+  },disabled);
   const heading=make('h3',c?'与'+c.peerLabel+'互动':'附近互动');
   const feedback=make('p',hint||(!c?'请先在地图中选中一位真实角色。':
     !loaded?(busy?'读取中…':'先刷新互动状态。'):
@@ -56,13 +61,13 @@ export function mountCommunityRequest(root,{context,read,send,requestId}={}){
   feedback.setAttribute('aria-live','polite');
   const group=make('div','');
   if(c){
-   group.append(button('刷新状态',()=>refresh(),!!busy));
+   group.append(control('刷新状态',()=>refresh(),!!busy));
    if(loaded&&(!latest||done.has(latest.stage))){
-    for(const [kind,label] of Object.entries(categories))group.append(button(label,()=>action('offer',kind),!!busy||!c.nearby));
+    for(const [kind,label] of Object.entries(categories))group.append(control(label,()=>action('offer',kind),!!busy||!c.nearby));
    }
    if(loaded&&latest&&!done.has(latest.stage)){
     for(const op of latest.availableActions)
-     group.append(button(decisions[op],()=>action(op),!!busy||['accept','confirm'].includes(op)&&!c.nearby));
+     group.append(control(decisions[op],()=>action(op),!!busy||['accept','confirm'].includes(op)&&!c.nearby));
    }
   }
   root.replaceChildren(heading,feedback,group);
