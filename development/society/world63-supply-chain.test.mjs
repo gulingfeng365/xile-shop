@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createSupplyChain,advanceSupplyChain,checkSupplyChain,supplyChainTraffic} from './world63-supply-chain.mjs';
+import {createSupplyChain,advanceSupplyChain,checkSupplyChain,supplyChainTraffic,supplyChainLaneTotals} from './world63-supply-chain.mjs';
 
 const door = 'road-1', hour = 3600000, day = 24*hour;
 const deliveryAt = 3900000+4*hour+420000;
@@ -213,4 +213,86 @@ test('weather closures delay intercity pickup and respect an existing emergency 
  assert.equal(step(waiting,22*4*hour).sent,1);
  assert.equal(step(make(22),base,{demand}).sent,1);
  assert.deepEqual(step(step(waiting,20*4*hour),base+day),step(waiting,base+day));
+});
+
+test('lane counts track actual departures and unloading at absolute times, independent of rendering and catch-up size',()=>{
+  const base=Date.UTC(2026,11,27);
+  const first=step(start(w=>{w.now=base;}),base,{demand});
+  const counts=s=>Object.fromEntries(supplyChainLaneTotals(s).map(t=>[t.routeId,[t.departures,t.arrivals]]));
+  let split=restore(first);
+  assert.equal(split.sent,1);
+  assert.deepEqual(supplyChainLaneTotals(split).find(x=>x.routeId==='mill'),
+    {routeId:'mill',from:19,to:6,fromCity:1,toCity:0,departures:0,arrivals:0});
+  for(const [delta,mill,shop] of [
+    [299999,[0,0],[0,0]],[300000,[1,0],[0,0]],[3899999,[1,0],[0,0]],
+    [3900000,[1,1],[0,0]],[7500000,[1,1],[0,0]],[18599999,[1,1],[0,0]],
+    [18600000,[1,1],[1,0]],[18720000,[1,1],[1,1]],[day,[1,1],[1,1]]
+  ]){
+    split=step(restore(split),base+delta,{demand});
+    const before=restore(split);
+    for(let i=0;i<10;i++){
+      supplyChainTraffic(split);
+      assert.deepEqual(counts(split),{mill,shop});
+    }
+    assert.deepEqual(split,before);
+    assert.deepEqual(step(first,base+delta),split);
+  }
+  split.lanes[0].departures++;
+  assert.throws(()=>step(split,base+day),/lane reconciliation/);
+});
+
+test('a v1 snapshot with an active loaded trip preserves its next arrival, without inferring completed routes',()=>{
+  const snapshot=restore(step(step(start(),0,{demand}),18660000));
+  delete snapshot.laneHistoryOffset;
+  for(const lane of snapshot.lanes) { delete lane.departures; delete lane.arrivals; }
+  for(const v of snapshot.vehicles) if(v.trip) delete v.trip.departed;
+  const previous=supplyChainLaneTotals(snapshot);
+  const resumed=step(snapshot,snapshot.now);
+  assert.deepEqual(supplyChainLaneTotals(resumed),previous);
+  assert.equal(resumed.laneHistoryOffset,1);
+  const after=step(resumed,day);
+  const row=supplyChainLaneTotals(after).find(t=>t.routeId==='shop');
+  assert.deepEqual([row.departures,row.arrivals,after.arrived],[1,1,2]);
+  assert.equal(after.nodes[door].fulfilled,6);
+});
+
+test('a single finite last-mile shift cannot be stolen by a competing long trip',()=>{
+  const other='road-2';
+  const s=start((w,o)=>{
+    w.firms[30]={...w.firms[6],stock:2};
+    w.enterprises[other]={...w.enterprises[door]};
+    o.shops.push({door:other,city:0,target:0});
+    o.lanes.push({routeId:'other',from:30,to:other,km:158});
+    o.vehicles[1].until=20000000;
+    o.vehicles.push({carrier:8,id:'van-later',style:'van',capacity:2,availableAt:day});
+  });
+  const a=step(s,0,{demand:[...demand,{door:other,units:6,seq:1}]});
+  assert.equal(a.sent,1);
+  const b=step(restore(a),deliveryAt);
+  assert.equal(b.nodes[door].fulfilled,6);
+  assert.equal(b.nodes[other].shortage,6);
+  assert.ok(b.vehicles.every(v=>!v.booking));
+  const done=step(b,2*day);
+  assert.equal(done.nodes[other].fulfilled,6);
+  assert.equal(done.sent,3);
+  assert.deepEqual(done,step(a,2*day));
+  assert.ok(done.vehicles.every(v=>!v.booking&&!v.trip));
+});
+
+test('expired delivery shift releases a legacy production claim so the store can use another supplier',()=>{
+  const s=start((w,o)=>{
+    w.firms[6].material=1;
+    w.firms[18]={...w.firms[6],city:1,stock:2,material:0};
+    o.lanes.push({routeId:'backup',from:18,to:door,km:61});
+    o.vehicles[1].until=hour;
+    o.vehicles.push({carrier:20,id:'other',style:'van',capacity:2});
+  });
+  s.nodes[6].reservedFor=door;
+  s.nodes[door].supplier=6;
+  const done=step(step(s,0,{demand}),day);
+  assert.equal(done.nodes[door].fulfilled,6);
+  assert.equal(done.nodes[6].material,1);
+  assert.equal(done.nodes[6].reservedFor,undefined);
+  assert.equal(done.nodes[door].supplier,undefined);
+  assert.equal(done.sent,1);
 });

@@ -79,7 +79,7 @@ export function createSupplyChain(world, {shops, lanes, vehicles}) {
     return {id,style,carrier,capacity,availableAt,until};
   }).sort((a,b) => a.capacity-b.capacity || order(a.id,b.id));
   const state = {schema,simulationOnly:true,now:world.now,nodes,lanes:paths,vehicles:fleet,
-    sent:0,arrived:0,completedBatches:0,produced:0,extraPacks:0,output:0,tax:0};
+    sent:0,arrived:0,laneHistoryOffset:0,completedBatches:0,produced:0,extraPacks:0,output:0,tax:0};
   state.initial = inventory(state);
   return state;
 }
@@ -103,12 +103,21 @@ function serve(store) {
   store.shortage -= units;
   store.fulfilled += units;
 }
-function settle(state) {
+// Orders become road traffic at the end of loading. Mark that transition
+// exactly once even when a catch-up jumps straight past the return event.
+function countDeparture(t,lane) {
+  lane.departures = plus(lane.departures ?? 0,1);
+  t.departed = true;
+}
+function settle(state,lanes) {
   const {now,nodes} = state;
   for (const v of state.vehicles) {
     const t = v.trip;
     if (!t) continue;
+    if (!t.departed && !t.unloaded && t.departedAt <= now) countDeparture(t,lanes.get(t.routeId));
     if (t.due <= now && !t.unloaded) {
+      const lane = lanes.get(t.routeId);
+      lane.arrivals = plus(lane.arrivals ?? 0,1);
       const buyer = nodes[t.to];
       if (buyer.sector === 6) buyer.material++;
       else {
@@ -172,6 +181,19 @@ function schedule(state, incoming, fleet) {
   const {nodes,now} = state;
   let next = Infinity;
   const wake = at => { if (at > now && at < next) next = at; };
+  const booked = new Map();
+  for (const v of state.vehicles) if (v.booking) booked.set(v.booking.shop,v);
+  function release(shop) {
+    const v = booked.get(shop.id);
+    if (v) {
+      delete v.booking;
+      booked.delete(shop.id);
+    }
+    if (shop.supplier !== undefined) {
+      delete nodes[shop.supplier].reservedFor;
+      delete shop.supplier;
+    }
+  }
   function truckFor(lane,units,earliest=now,upstream=null) {
     const hub = nodes[lane.carrier];
     if (!hub.open) return;
@@ -184,32 +206,48 @@ function schedule(state, incoming, fleet) {
       let at = Math.max(earliest,v.availableAt,lane.readyAt,hub.readyAt,back);
       if (nodes[lane.from].city !== nodes[lane.to].city) at=openWindow(hub,at,lane.travelMs);
       if (!Number.isFinite(at)) continue;
-      if (v.until !== null && at+300000+2*lane.travelMs > v.until) continue;
-      if (at === now) return v;
+      const backAt = at+300000+2*lane.travelMs;
+      if (v.until !== null && backAt > v.until) continue;
+      // A shorter job may use a booked van if it can get back in time.
+      // Never promise the same finite last-mile shift to two bakeries.
+      if (v.booking && v.booking.shop !== lane.to && (earliest > now || backAt > v.booking.at)) continue;
+      if (at === now) return {vehicle:v,at};
       if (earliest === now) wake(at);
-      future ??= v;
+      if (!future || at < future.at) future = {vehicle:v,at};
     }
-    return earliest > now ? future : undefined;
+    return future;
   }
   // Check both legs before buying a batch. Do not reserve a mill's stock
   // when the only last-mile shift ends before processing can finish.
   function plan(bakery,lane) {
     if (bakery.waitForOwner || bakery.stock+(bakery.tuned ? 3 : 2) > bakery.capacity) return;
     if (bakery.material) {
-      if (bakery.cash >= 32 && truckFor(lane,2,now+shiftMs)) return {bakery};
+      const delivery = truckFor(lane,2,now+shiftMs);
+      if (bakery.cash >= 32 && delivery) return {bakery,delivery};
     } else if (bakery.cash >= 80) {
       for (const route of incoming.get(bakery.id) ?? []) {
         const mill = nodes[route.from];
         if (!mill.open || !mill.stock) continue;
-        const vehicle = truckFor(route,1);
-        if (!vehicle) continue;
-        const load = {bakery,route,vehicle};
-        if (truckFor(lane,2,now+300000+route.travelMs+shiftMs,load)) return load;
+        const first = truckFor(route,1);
+        if (first?.at !== now) continue;
+        const load = {bakery,route,vehicle:first.vehicle};
+        const delivery = truckFor(lane,2,now+300000+route.travelMs+shiftMs,load);
+        if (delivery) return {...load,delivery};
       }
     }
   }
   const stores = Object.values(nodes).filter(q => q.sector === 'shop')
     .sort((a,b) => (a.waitingSince ?? now)-(b.waitingSince ?? now) || order(a.id,b.id));
+  // A snapshot made before vehicle bookings may contain a reserved batch
+  // whose only courier has finished work. Release the association, not the
+  // inventory. Another shop or supplier can still make use of that stock.
+  for (const shop of stores) if (shop.supplier !== undefined) {
+    const q = nodes[shop.supplier];
+    if (q.bakeUntil || q.incoming) continue;
+    const earliest = q.stock >= 2 ? now : now+shiftMs;
+    if (!(incoming.get(shop.id) ?? []).some(l => l.from === q.id && truckFor(l,2,earliest)))
+      release(shop);
+  }
   for (const shop of stores) {
     if (!shop.open || shop.waitForOwner || shop.incoming || shop.stock > 18 ||
         shop.cash < 48 || shop.stock >= Math.max(shop.target,shop.shortage)) continue;
@@ -221,18 +259,17 @@ function schedule(state, incoming, fleet) {
           (shop.supplier !== undefined && shop.supplier !== bakery.id) ||
           bakery.incoming || bakery.bakeUntil) continue;
       if (bakery.stock >= 2) {
-        const v = truckFor(lane,2);
-        if (!v) continue;
-        dispatch(state,lane,v);
+        const offer = truckFor(lane,2);
+        if (offer?.at !== now) continue;
+        dispatch(state,lane,offer.vehicle);
         delete shop.waitingSince;
-        delete shop.supplier;
-        delete bakery.reservedFor;
+        release(shop);
         break;
       }
       fallback ??= plan(bakery,lane);
     }
     if (shop.incoming || !fallback) continue;
-    const {bakery,route,vehicle} = fallback;
+    const {bakery,route,vehicle,delivery} = fallback;
     if (route) dispatch(state,route,vehicle);
     else {
       bakery.material--;
@@ -242,6 +279,11 @@ function schedule(state, incoming, fleet) {
     }
     // Binding a production batch to its store avoids ordering twice if
     // stock becomes available elsewhere during the manufacturing shift.
+    release(shop);
+    if (delivery.vehicle.until !== null) {
+      delivery.vehicle.booking = {shop:shop.id,at:delivery.at};
+      booked.set(shop.id,delivery.vehicle);
+    }
     bakery.reservedFor = shop.id;
     shop.supplier = bakery.id;
   }
@@ -271,12 +313,16 @@ export function advanceSupplyChain(previous,{now,demand=[],output=[]}) {
   checkSupplyChain(previous);
   const state = structuredClone(previous);
   const incoming = group(state.lanes,'to'), fleet = group(state.vehicles,'carrier');
+  const lanes = new Map(state.lanes.map(l => [l.routeId,l]));
+  // Old v1 snapshots retain the global totals, but completed historical
+  // shipments cannot be assigned to any particular lane retrospectively.
+  state.laneHistoryOffset ??= state.arrived;
   while (state.now < now) {
-    settle(state);
+    settle(state,lanes);
     const next = schedule(state,incoming,fleet);
     state.now = Math.min(next,now);
   }
-  settle(state);
+  settle(state,lanes);
   for (const {door,seq,units} of demand) {
     const shop = state.nodes[door];
     requireValue(typeof door === 'string' && shop?.sector === 'shop' && shop.open, 'invalid demand');
@@ -332,7 +378,36 @@ export function checkSupplyChain(s) {
     t.flour+s.produced === s.initial.flour+s.output &&
     t.packs+2*s.completedBatches === s.initial.packs+2*s.produced+s.extraPacks &&
     t.meals+t.fulfilled === s.initial.meals+6*s.completedBatches, 'inventory reconciliation failed');
+  if (s.laneHistoryOffset !== undefined) {
+    let arrivals = plus(0,s.laneHistoryOffset);
+    const moving = new Map();
+    for (const {trip} of s.vehicles) if (trip && !trip.unloaded) {
+      requireValue(!!trip.departed === (trip.departedAt <= s.now), 'departure mismatch');
+      if (trip.departed) moving.set(trip.routeId,(moving.get(trip.routeId) ?? 0)+1);
+    }
+    for (const lane of s.lanes) {
+      arrivals = plus(arrivals,lane.arrivals ?? 0);
+      requireValue((lane.departures ?? 0) === plus(lane.arrivals ?? 0,moving.get(lane.routeId) ?? 0),
+        'lane reconciliation failed');
+      moving.delete(lane.routeId);
+    }
+    requireValue(!moving.size && arrivals === s.arrived,'arrival mismatch');
+  }
   return t;
+}
+
+// Cumulative loaded trips. Subtract two snapshots to feed utility windows.
+// Empty returns, dispatch reservations, and repeated scene reads add nothing.
+export function supplyChainLaneTotals(state) {
+  const legacy = new Map();
+  if (state.laneHistoryOffset === undefined) {
+    for (const {trip} of state.vehicles) if (trip && !trip.unloaded && trip.departedAt <= state.now)
+      legacy.set(trip.routeId,(legacy.get(trip.routeId) ?? 0)+1);
+  }
+  return state.lanes.map(({routeId,from,to,departures,arrivals}) => ({
+    routeId,from,to,fromCity:state.nodes[from].city,toCity:state.nodes[to].city,
+    departures:departures ?? legacy.get(routeId) ?? 0,arrivals:arrivals ?? 0
+  }));
 }
 
 // Anonymous route progress only. A caller must independently match routeId

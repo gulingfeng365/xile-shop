@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {advanceSupplyChain,checkSupplyChain,supplyChainTraffic} from './world63-supply-chain.mjs';
 
 const oldMode=process.env.CITY_NATIONAL;
 process.env.CITY_NATIONAL='1';
+const {advanceSupplyChain,checkSupplyChain,supplyChainTraffic}=await import('./world63-supply-chain.mjs');
 const {createNationalSupplyChain}=await import('./world63-supply-chain-network.mjs');
 const {address}=await import('../../site/city2d-jobs.js');
 const {streetTop}=await import('../../site/city2d-grid.js');
