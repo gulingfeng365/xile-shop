@@ -164,6 +164,10 @@ export function associationPanel({body,card,el,button,city,data,dialog,travel,sy
   const name=field(box,'社团名称',20);
   command(box,'成立社团','create',()=>({name:name.value,circle:+circle.value}));
   for(const g of local){
+   if(g.workplace!=null){
+    card(g.name,'单位工会 · '+(g.count+(g.npcCount??0))+' 位会员 · 在职职工请到劳资页办理');
+    continue
+   }
    const row=card(g.name,circles[g.circle]+' · '+g.count+' 人 · '+(g.legalName||'尚未登记法人')+(g.manager?' · 我是负责人':g.member?' · 已加入':''));
    if(!g.manager)command(row,g.member?'退出社团':'加入社团',g.member?'leave':'join',()=>({group:g.id}));
    if(g.manager&&g.count>1){
@@ -174,6 +178,7 @@ export function associationPanel({body,card,el,button,city,data,dialog,travel,sy
  }else if(page.index===1){
   if(!local.length)el(body,'p','本市尚无社团。先去社团名录成立一家。');
   for(const g of local){
+   if(g.workplace!=null)continue;
    const group=g.id;
    if(g.form==null){
     const box=card(g.name,g.manager?'登记时从个人账户转入法人账户 120 元。':'等待负责人登记法人');

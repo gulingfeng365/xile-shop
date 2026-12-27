@@ -277,6 +277,8 @@ function preparePrivateMotion(){
 }
 function prepareFormalEncounter(){
  if(!world63OwnerPlay||!national||!mapEntryPainted||!society?.visualReturnScope())return;
+ const routes=document.querySelector('meta[name="world63-optional"]');
+ if(routes&&!routes.content.split(' ').includes('formal-encounter'))return;
  if(formalEncounterView){formalEncounterView.refresh();return}
  if(formalEncounterLoad)return;formalEncounterLoad=true;
  void import("./city2d-formal-encounter.js?v=formal-motion-v7-pending").then(({installFormalEncounterUI})=>{formalEncounterView=installFormalEncounterUI({host:$('routes'),scope:()=>!society?.sessionRejected()&&mapEntryPainted?society?.visualReturnScope()??null:null,canEnter:()=>mapEntryPainted&&!document.hidden&&!paused()&&!indoor()&&!car&&!cab&&!cycleRide&&!roadTrip&&!bridgeRide&&!trainRide&&!passage&&!streetTramRide&&!silverRide&&!coastRide&&!autoTrip&&!busWait&&!path.length&&!walkingMarch&&!perspective&&!streetMovementInput(stick,down).some(Boolean),paint:paintPrivateMotionMap});formalEncounterView.refresh()}).catch(()=>{});
