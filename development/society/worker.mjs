@@ -3,6 +3,8 @@ import {highwayEnabled} from './highway-authority.mjs';
 import {farmAction,farmAllowed} from './world63-farm-trade.mjs';
 import {world63VisualReturnScope} from './world63-visual-return.mjs';
 import {homeMarketView} from './home-market.mjs';
+import {linkedAction,linkedEnabled,projectLinked} from './world63-linked-simulation.mjs';
+import {financeFacts,financeFence} from './world63-credit-market.mjs';
 import {keepOfficialPayEvidence} from './world63-official-pay-evidence.mjs';
 import {continuationBlocked,continuationBlockedMessage,world63LifePolicy} from './world63-life-policy.mjs';
 import {beginWorld63LifeCommit,finishWorld63LifeCommit} from './world63-life-growth-admission.mjs';
@@ -22,7 +24,7 @@ import {presence,walkingPresenceSince} from './presence.mjs';
 import {formalManufacturingPresenceEntry,captureManufacturingPresence,matchingManufacturingEntry,readManufacturingPresence} from './world63-manufacturing-presence.mjs';
 import {verifiedParkingResume} from './world63-vehicle-parking.mjs';
 import {readState,writeState} from './storage.mjs';
-import {create,advance,act,view,RuleError} from './model.mjs';
+import {create,advance as advanceWorld,act,view,RuleError} from './model.mjs';
 const reply=(data,status=200)=>Response.json(data,{status,headers:{'Cache-Control':'no-store'}});
 export async function hash(token){
  const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(token));
@@ -46,6 +48,11 @@ export async function sample(env){
  return {now:worldMs,paused,...(calendar?{calendar}:{})}
 }
 export async function processWorld(env,user=null,command=null,focus,policeFeed=false){
+ const linked=linkedEnabled(env,env[existingWorld63]===true);
+ // Bind this option once for the retry loop; preserve the existing clock,
+ // observers and any other simulation inputs.
+ const advance=linked?(s,now,observers,options)=>advanceWorld(s,now,observers,{...options,linked:true}):advanceWorld;
+ if(linkedAction(command)&&!linked)throw new RuleError('当前世界尚未开放这项服务');
  const lifeRule=env[existingWorld63]===true?world63LifePolicy:null;
  const cultureEnabled=env.SOCIETY==='sandbox'&&env.SOCIETY_CULTURE==='isolated';
  const homeMarketEnabled=env[existingWorld63]===true||env.SOCIETY==='sandbox'&&env.SOCIETY_HOME_MARKET==='isolated'&&!env[existingWorld63];
@@ -82,6 +89,11 @@ export async function processWorld(env,user=null,command=null,focus,policeFeed=f
   throw new RuleError('正式车辆须从实际车门上车。');
   if(continuationBlocked(lifeRule)&&command?.type==='continueLife')throw new RuleError(continuationBlockedMessage);
   const s=row.state??create(now),before=s.tick,shipments=s.shipments;
+  const linkedScope=linked&&user?(env[existingWorld63]===true?
+   await world63VisualReturnScope(db,user,s.people[user]):
+   await world63VisualReturnScope(db,user,s.people[user]??{},{request_id:'linked-play-only',world_ms:0})):null;
+  if(linkedAction(command)&&(!linkedScope||command.scope!==linkedScope))
+   throw new RuleError('当前角色已变化，请重新核对');
   const lifeBefore=lifeRule&&!paused?beginWorld63LifeCommit(s):null;
   if(!cultureEnabled&&command?.type==='association'&&command.op==='buy'&&
      s.associations?.find(g=>g.id===command.group)?.issues.some(q=>q.id===command.issue&&q.sourceEdition!=null))
@@ -105,6 +117,7 @@ export async function processWorld(env,user=null,command=null,focus,policeFeed=f
     if(at)person.armory.lastSpot={room:at.room,x:at.x,y:at.y,at:now};
    }
   }
+  let projectedVersion=row.version,creditFence;
   // An idle map may still send a pursuit heartbeat after the expiry deadline.
   const pursuitBefore=env[existingWorld63]===true&&command?.type==='armory'&&command.op==='police'
    ?s.people[user]?.armory?.case:null;
@@ -207,7 +220,7 @@ export async function processWorld(env,user=null,command=null,focus,policeFeed=f
        ORDER BY sequence DESC LIMIT 1`,user,archiveCutoff,command.resident,previousAppointment).first();
      if(row)archivedAppointment=JSON.parse(row.body);
     }
-    const formalEmployee=env[existingWorld63]===true&&command.type==='pay'?s.people[user]:null;
+    const formalEmployee=(env[existingWorld63]===true||linked)&&command.type==='pay'?s.people[user]:null;
     const formalBefore= formalEmployee?.work?{firm:formalEmployee.firm,role:formalEmployee.role,
      done:formalEmployee.work.done,elapsed:formalEmployee.work.elapsed,escrow:formalEmployee.work.escrow}:null;
     let railBoardReceipt=null;
@@ -229,9 +242,12 @@ export async function processWorld(env,user=null,command=null,focus,policeFeed=f
     const pursuitExpired=pursuitBefore&&['dispatch','pursuit'].includes(pursuitBefore.stage)&&
      at&&at.room===pursuitBefore.room&&now>=pursuitBefore.arrival&&
      !s.people[user].incident&&!s.people[user].armory?.case;
+    const facts=command.type==='finance'?await financeFacts(db,user,s,row.version):null;
     if(!pursuitExpired)delta=act(s,user,command,(actor,amount,offer)=>{payout={actor,amount,offer}},at,peers,lifeRule,clock,railBoardReceipt,env[existingWorld63]===true,homeMarketEnabled,
      env.WORLD63_VEHICLE_INSTANCE==='new-issues-v1'&&(env[existingWorld63]===true||env.SOCIETY==='sandbox'),
-     command.type==='highwayJourney'&&highwayEnabled(env,env[existingWorld63]===true)?{stamp:Date.now(),scope:env[existingWorld63]===true?await world63VisualReturnScope(db,user,s.people[user]):user}:null);
+     command.type==='highwayJourney'&&highwayEnabled(env,env[existingWorld63]===true)?{stamp:Date.now(),scope:env[existingWorld63]===true?await world63VisualReturnScope(db,user,s.people[user]):user}:null,
+     linked?{facts}:null);
+    if(facts)creditFence=financeFence(user,facts,command.op);
     if(formalBefore)keepOfficialPayEvidence(s.people[user],{command,before:formalBefore,amount:delta,worldMs:now});
     if(captureEvents)recordSocietyReceipt(s,{actor:user,command,delta,worldMs:now,previousJob,previousWork,previousAppointment,archivedAppointment,resale:payout?.offer,acceptedGift,previousDiplomas,previousFirmCount,previousLoan,archivedLoan,previousLife});
     // Pin the short-lived visual to the most recent presence sample, not
@@ -246,14 +262,15 @@ export async function processWorld(env,user=null,command=null,focus,policeFeed=f
    throw new RuleError('开发阶段不允许写入角色死亡、移除或替换，原有伤情和记录保持不变。');
   if(!paused&&(!row.version||before!==s.tick||courtChanged||s.shipments!==shipments||command&&!replay)){
    const version=(row?.version||0)+1;
-   const posted=command&&!replay;
+   const posted=command&&!replay,receiptFence=creditFence??parkingFence;
    try{
     await db.batch([
-     posted&&parkingFence?query('INSERT INTO society_receipts VALUES(?,?,?,?,CASE WHEN '+parkingFence.sql+' THEN ? ELSE -1 END,?)',user,command.request,JSON.stringify(command),delta,...parkingFence.bind,version,now):
+     posted&&receiptFence?query('INSERT INTO society_receipts VALUES(?,?,?,?,CASE WHEN '+receiptFence.sql+' THEN ? ELSE -1 END,?)',user,command.request,JSON.stringify(command),delta,...receiptFence.bind,version,now):
      query('INSERT INTO society_receipts VALUES(?,?,?,?,?,?)',posted?user:'',posted?command.request:crypto.randomUUID(),posted?JSON.stringify(command):'tick',delta,version,now),
      ...(payout?[query('INSERT INTO society_receipts VALUES(?,?,?,?,?,?)',payout.actor,'sale:'+version,'sale',payout.amount,version,now)]:[]),
      ...writeState(db,s,version,row.previous)
     ])
+    projectedVersion=version;
    }catch(e){
     if(/society_conflict|UNIQUE constraint/.test(e.message))continue;
     if(e.message.includes('society_bank'))throw new RuleError('请检查银行开户、冻结状态和存款余额');
@@ -288,6 +305,7 @@ export async function processWorld(env,user=null,command=null,focus,policeFeed=f
   if(highwayEnabled(env,env[existingWorld63]===true))projected.highwayToll={enabled:true,fee:2};
   if(farmAccess)projected.farmAccess=farmAccess;
   if(user&&homeMarketEnabled)projected.homeMarket=homeMarketView(s,user);
+  if(linkedScope)await projectLinked(db,projected,s,user,focus,linkedScope,projectedVersion);
   if(!cultureEnabled)for(const g of projected.associations.groups)for(const i of g.issues){
    delete i.reviews;delete i.ownReview;delete i.mayReview;
   }

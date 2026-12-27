@@ -1262,3 +1262,19 @@ body[data-world63-owner-play] .world:fullscreen #mapSpaceToggles{
   top:46px;max-width:min(52%,280px)
  }
 }
+
+/* Keep all World63 city-life tabs reachable in a short dialog. */
+#society nav.linkedTabs:not([hidden]){display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:4px}
+#society nav button[hidden]{display:none}
+#society nav.linkedTabs button{min-height:34px;font-size:13px;padding-inline:1px}
+#society .creditSummary{background:#164e47;color:#fffbec;line-height:1.55}
+#society .creditSummary b{color:#ffe19a}
+#society .creditReview{background:#fff9e9;border:1px solid #c69e4f;padding:11px;border-radius:12px;margin:8px 0}
+#society .creditReview button:last-child{background:#e0ebdf;color:#164e47}
+@media(max-width:490px){
+ #society nav.linkedTabs:not([hidden]){grid-template-columns:repeat(6,minmax(0,1fr))}
+}
+@media(max-height:600px){
+ #society:has(nav.linkedTabs) section{min-height:60px}
+ #society nav.linkedTabs:not([hidden]){max-height:76px;overflow-y:auto;flex-shrink:0}
+}

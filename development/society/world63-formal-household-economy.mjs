@@ -21,10 +21,11 @@ export const formalHouseholdSQL=`WITH
   AND e.kind='people' AND e.entity_id=?1 AND e.revision<=head.version AND json_valid(e.body)),
  own_receipts AS (
   SELECT r.world_ms AS at,r.version,r.delta AS amount,json_extract(r.command,'$.type') AS kind,json_extract(r.command,'$.op') AS op,
-   json_extract(r.command,'$.price') AS price
+   json_extract(r.command,'$.price') AS price,json_extract(r.command,'$.down') AS down,
+   json_extract(r.command,'$.advance') AS advance
   FROM society_receipts r,head,epoch WHERE r.actor=?1 AND r.version>epoch.version AND r.version<=head.version AND r.world_ms>=epoch.world_ms
    AND CASE WHEN json_valid(r.command) THEN json_extract(r.command,'$.type') IN
-    ('pay','dutyPay','homeMarket','lease','shop','produce','eat','eatServing','divideMeal','rest','study','clinic','shareMeal') ELSE 0 END
+    ('pay','dutyPay','homeMarket','lease','shop','produce','eat','eatServing','divideMeal','rest','study','clinic','shareMeal','finance','career') ELSE 0 END
   ORDER BY r.version DESC,r.request_id DESC LIMIT 64
  )
  SELECT head.version,json_extract(head.body,'$.tick') AS tick,json_extract(head.body,'$.now') AS now,epoch.world_ms AS epochStart,
@@ -32,7 +33,8 @@ export const formalHouseholdSQL=`WITH
   (SELECT CASE WHEN json_type(h.family_json)='array' THEN json_array_length(h.family_json) ELSE NULL END FROM player_homes h WHERE h.user_id=?1) AS profileContacts,
   EXISTS(SELECT 1 FROM xile_marriage_member_v1 m JOIN xile_marriage_certificate_v1 c ON c.id=m.certificate_id
    JOIN xile_marriage_app_v1 a ON a.id=c.id WHERE m.user_id=?1 AND a.state='issued' AND (a.proposer=?1 OR a.recipient=?1)) AS marriageRegistered,
-  (SELECT json_group_array(json_object('at',at,'version',version,'amount',amount,'kind',kind,'op',op,'price',price)) FROM own_receipts) AS receipts
+  (SELECT json_group_array(json_object('at',at,'version',version,'amount',amount,'kind',kind,'op',op,'price',price,
+   'down',down,'advance',advance)) FROM own_receipts) AS receipts
  FROM head CROSS JOIN epoch CROSS JOIN self LEFT JOIN bank_accounts b ON b.user_id=?1
  WHERE head.version>=epoch.version`;
 
@@ -54,6 +56,18 @@ function receiptCategory(r){
  const {kind,op,amount,price}=r;
  if(!Number.isSafeInteger(amount))return null;
  if(['pay','dutyPay'].includes(kind)&&amount>0)return 'paidWorkReceipt';
+ if(kind==='career'&&op==='enroll'&&amount<0&&price===-amount)return 'trainingPayment';
+ if(kind==='finance'&&safe(price)){
+  if(['save','saveFamily'].includes(op)&&amount<0&&-amount===price)return 'termDeposit';
+  if(op==='withdraw'&&amount>0&&amount===price)return 'termWithdrawal';
+  if(op==='repay'&&amount<0&&-amount===price)return 'loanRepayment';
+  if(op==='invest'&&amount<0&&-amount===price)return 'investment';
+  if(op==='redeem'&&amount===price)return 'redemption';
+  if(amount<0&&r.down===-amount&&safe(r.advance)&&r.advance+r.down===price){
+   if(op==='mortgage')return 'housingDownPayment';
+   if(op==='consumer')return 'storeDownPayment'
+  }
+ }
  if(kind==='lease'&&amount<0)return 'housingRent';
  if(kind==='homeMarket'&&safe(price)&&price===Math.abs(amount)){
   if(op==='rent'&&amount<0)return 'housingRent';
@@ -85,11 +99,17 @@ export function formalHouseholdProjection(row){
    status:'registry-not-proven',namedProfileContacts:safe(row.profileContacts)?row.profileContacts:null,
    marriageRegistered:row.marriageRegistered===1},
   residence:personalResidence(p,row.tick),
+  ...(p.finance?{finance:{
+   termPrincipal:safe(p.finance.term?.principal)?p.finance.term.principal:null,
+   investmentPrincipal:safe(p.finance.holding?.principal)?p.finance.holding.principal:null,
+   remaining:safe(p.finance.loan?.total)&&safe(p.finance.loan.paid)&&p.finance.loan.total>=p.finance.loan.paid?
+    p.finance.loan.total-p.finance.loan.paid:null
+  }}:{}),
   own:{deposit:safe(row.deposit)?row.deposit:null,accountStatus:safe(row.deposit)?row.frozen===0?'open':row.frozen===1?'frozen':'unknown':'missing',
    energy:safe(p.energy)&&p.energy<=100?p.energy:null,nutritionMeals:safe(p.bag?.[6])?p.bag[6]:null,servings:safe(p.servings)?p.servings:null},
   receipts:{scope:'account-recent-not-entire-household-or-generation',maximum:64,items:receipts,
-   recentVerifiedPay:wholeSum(['paidWorkReceipt']),recentHousingPayments:wholeSum(['housingRent','housingPurchase']),
-   recentProducePayments:wholeSum(['producePurchase']),recentStorePayments:wholeSum(['storePurchase'])},
+   recentVerifiedPay:wholeSum(['paidWorkReceipt']),recentHousingPayments:wholeSum(['housingRent','housingPurchase','housingDownPayment']),
+   recentProducePayments:wholeSum(['producePurchase']),recentStorePayments:wholeSum(['storePurchase','storeDownPayment'])},
   permissions:{sharedWallet:false,sharedHousing:false,automaticRenewal:false,automaticPay:false,transactionEntrypoint:'/open-world'}};
 }
 export async function readFormalHouseholdEconomy(db,actor){
@@ -106,6 +126,14 @@ function render(root,data){
  add('p','最近本人实收工作凭证 '+num(data.receipts.recentVerifiedPay)+'；住房支付 '+num(data.receipts.recentHousingPayments)+'；农贸购买 '+num(data.receipts.recentProducePayments)+'；商店购买 '+num(data.receipts.recentStorePayments)+' 联邦币。');
  add('p','凭证为账号最近最多64条（并非完整家庭账本，也不保证属于当前角色代际）；零条不等于历史没有发生。');
  const labels={paidWorkReceipt:'已收薪',housingRent:'租金',housingPurchase:'住房购买',housingSale:'住房出售',storePurchase:'商店购买',producePurchase:'农贸购买',trainingPayment:'进修',clinicPayment:'医疗',eat:'用餐',eatServing:'分餐食用',divideMeal:'分餐',rest:'休息',shareMeal:'分享餐食'};
+ if(data.finance){
+  const {termPrincipal,investmentPrincipal,remaining}=data.finance;
+  if(termPrincipal!=null)add('p','本人定期本金 '+num(termPrincipal)+' 联邦币');
+  if(investmentPrincipal!=null)add('p','本人投资本金 '+num(investmentPrincipal)+' 联邦币');
+  if(remaining!=null)add('p','本人待还本息 '+num(remaining)+' 联邦币')
+ }
+ Object.assign(labels,{termDeposit:'转入定期',termWithdrawal:'支取定期',loanRepayment:'偿还贷款',
+  investment:'投入企业',redemption:'投资结算',housingDownPayment:'购房首付',storeDownPayment:'购物首付'});
  for(const x of data.receipts.items.slice(0,12))add('p',(labels[x.category]??x.category)+' · '+(x.amount>0?'+':'')+x.amount+' 联邦币 · 世界时刻 '+x.worldMs);
 }
 async function mount(root,path){

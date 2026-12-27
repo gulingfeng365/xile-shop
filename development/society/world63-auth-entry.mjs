@@ -3,6 +3,7 @@ import {municipalDutyRequest,readAuthorizedMunicipalDutyCoverage,municipalDutyRe
 import {highwayEnabled} from './highway-authority.mjs';
 import {servicePageKind,serviceEndpoint} from './world63-occupation-service-entry-contract.mjs';
 import {homeMarketView} from './home-market.mjs';
+import {linkedEnabled,projectLinked} from './world63-linked-simulation.mjs';
 import {world63LifePolicy} from './world63-life-policy.mjs';
 // Independent namespaced release candidate. No origin proxy, mutable command,
 // player presence, account bootstrap, Cron, or new world state.
@@ -187,6 +188,7 @@ async function readWorldView(env,user,url,ownerCommunications,backpack,ownerFarm
  const visualReturnScope=ownerVisualReturn
   ?await world63VisualReturnScope(env.XILE_DB,user,state.people[user],epoch):null;
  if(visualReturnScope)projected.homeMarket=homeMarketView(state,user);
+ if(visualReturnScope&&linkedEnabled(env,true))await projectLinked(env.XILE_DB,projected,state,user,focus,visualReturnScope,version);
  const superWalk=ownerSuperWalk===true&&typeof env.XILE_OWNER_UID==='string'&&
   env.XILE_OWNER_UID.length>0&&user===env.XILE_OWNER_UID&&!authority.clock.paused&&
   !projected.me.suspended&&!projected.me.incident;
@@ -254,6 +256,10 @@ export function world63AuthEntry(files,{api='/api/world/society',presence=null,b
    const csp=`default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src ${connect}; frame-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'`;
    const bytes=Uint8Array.from(atob(packed),c=>c.charCodeAt(0));
    let body=request.method==='HEAD'?null:new Response(bytes).body.pipeThrough(new DecompressionStream('gzip'));
+   // This packaged owner routes no birth-trial page. Advertise only optional
+   // probes actually permitted for this response, without extending its CSP.
+   if(body&&page&&ownerCommunications)body=(await new Response(body).text()).replace('</head>',
+    '<meta name="world63-optional" content="'+(formalEncounterPage?'formal-encounter':'')+'"></head>');
    if(body&&page&&serviceKind)body=(await new Response(body).text()).replace(/<body(?=\s)/,'<body data-world63-pop-service-pilot="'+serviceKind+'"');
    if(body&&coastPilot&&page)body=(await new Response(body).text()).replace(
     /<body(?=\s)/,'<body data-world63-coast-pilot');

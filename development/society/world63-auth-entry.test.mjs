@@ -9,7 +9,7 @@ import {national} from '../../site/city2d-grid.js';
 
 const source=()=>execFileSync('python',[
  fileURLToPath(new URL('../../tools/build-city2d-worker.py',import.meta.url)),'--world63-auth-readonly'
-],{encoding:'utf8'});
+],{encoding:'utf8',maxBuffer:12_000_000});
 
 test('authenticated 63-city package resolves isolated map assets and rejects legacy routes and mutations',async()=>{
  const generated=source();
@@ -74,8 +74,15 @@ test('authenticated 63-city package resolves isolated map assets and rejects leg
    const response=await get('/world63-assets'+asset+'?v=w63r1','');
    assert.equal(response.status,200,asset);
    assert.equal(response.headers.get('x-city2d-version'),'world63-auth-r1');
-   for(const [,ref] of (await response.text()).matchAll(/(?:from\s*|import\s*\()\s*['"]([./a-z0-9-]+\.m?js)(?:\?[^'"]*)?['"]/g)){
+   const source=await response.text();
+   for(const [,ref] of source.matchAll(/(?:from\s*|import\s*\()\s*['"]([./a-z0-9-]+\.m?js)(?:\?[^'"]*)?['"]/g)){
     assert.ok(!ref.startsWith('/city2d'),ref);
+    if(asset==='/city2d.js'&&['./city2d-private-motion-ui.js','./city2d-isolated-lake-ui.js','./city2d-isolated-login-ui.js'].includes(ref)){
+     assert.match(source,/const privatePilotOptIn=world63OwnerPlay&&privatePilotRequested/);
+     assert.match(source,/function preparePrivateMotion\(\)\{\s*if\(!privatePilotOptIn\)return/);
+     assert.equal((await get('/world63-assets/'+ref.slice(2))).status,404,ref);
+     continue
+    }
     assert.ok(files['/'+ref.split('/').pop()],ref)
    }
   }

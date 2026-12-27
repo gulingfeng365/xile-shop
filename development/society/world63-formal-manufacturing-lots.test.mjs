@@ -35,3 +35,22 @@ test('fake/tampered inspection evidence cannot release or ship stock',()=>{const
 test('native existing society wage trigger credits exactly once after separate eligible formal full-shift settlement; escrow and batch unchanged by replay',()=>{const s=world(),lot=makeLot(s);assert.equal(inspectFormalLot(s,inspector,7,lot,16,opt).ok,true);const db=new DatabaseSync(':memory:');db.exec(`CREATE TABLE society_world(singleton INTEGER PRIMARY KEY,version INTEGER,body TEXT);CREATE TABLE bank_accounts(user_id TEXT PRIMARY KEY,deposit INTEGER,frozen INTEGER);CREATE TABLE society_receipts(actor TEXT,request_id TEXT,command TEXT,delta INTEGER,version INTEGER,world_ms INTEGER,PRIMARY KEY(actor,request_id));CREATE TRIGGER society_guard BEFORE INSERT ON society_receipts BEGIN SELECT RAISE(ABORT,'society_conflict') WHERE NEW.version!=COALESCE((SELECT version FROM society_world WHERE singleton=1),0)+1;SELECT RAISE(ABORT,'society_bank') WHERE NEW.delta!=0 AND NOT EXISTS(SELECT 1 FROM bank_accounts WHERE user_id=NEW.actor AND frozen=0 AND deposit+NEW.delta BETWEEN 0 AND 9007199254740991);END;CREATE TRIGGER society_post AFTER INSERT ON society_receipts WHEN NEW.delta!=0 BEGIN UPDATE bank_accounts SET deposit=deposit+NEW.delta WHERE user_id=NEW.actor;END;`);s.people[inspector].work.elapsed=4*3600000;db.prepare('INSERT INTO society_world VALUES(1,1,?)').run(JSON.stringify(s));db.prepare('INSERT INTO bank_accounts VALUES(?,100,0)').run(inspector);const pay=()=>{if(db.prepare('SELECT 1 FROM society_receipts WHERE actor=? AND request_id=?').get(inspector,'pay-1'))return 'replay';const row=db.prepare('SELECT * FROM society_world').get(),state=JSON.parse(row.body),p=state.people[inspector];assert.equal(p.work.done,true);assert.equal(p.work.elapsed,4*3600000);assert.equal(p.work.escrow,16);const earned=p.work.escrow;p.work=null;db.exec('BEGIN');db.prepare('INSERT INTO society_receipts VALUES(?,?,?,?,?,?)').run(inspector,'pay-1','pay',earned,row.version+1,state.now);db.prepare('UPDATE society_world SET version=?,body=?').run(row.version+1,JSON.stringify(state));db.exec('COMMIT');return earned};assert.equal(pay(),16);assert.equal(pay(),'replay');assert.equal(db.prepare('SELECT deposit FROM bank_accounts').get().deposit,116);const state=JSON.parse(db.prepare('SELECT body FROM society_world').get().body);assert.equal(state.firms[7].formalManufacturingLots[0].held,2);assert.equal(state.firms[7].cash,940);db.close()});
 
 test('public lot number is server assigned and never echoes the private command request identifier',()=>{const s=world(),lot=makeLot(s,'private-request-fixture');assert.ok(/^lot:7:10000:1$/.test(lot));assert.ok(!JSON.stringify(viewFormalManufacturingLots(s.firms[7])).includes('private-request-fixture'))});
+
+test('ordinary technology output is measured but never eligible as a certified lot, even if the count is three',()=>{
+ for(const level of [1,2]){
+  const s=world(),f=s.firms[7],raw=s.firms[8],p=s.people[id];
+  f.innovation={level};
+  const o={firmIndex:7,role:0,actor:{kind:'player',id},sourceIndex:8,ordinaryUpgradedLine:true};
+  const plan=prepareFormalLot(s,id,7,'ordinary',opt),before=captureFormalManufacturing(s,o);
+  const ordinary={operationId:'ordinary',expectedPay:12};
+  raw.stock--;raw.cash+=30;raw.orders++;f.cash-=32+12;
+  f.stock+=2+level;f.tuned=false;p.work.done=true;p.work.escrow=12;p.energy-=10;s.treasury+=2;
+  const after=captureFormalManufacturing(s,o),receipt=deriveFormalManufacturingReceipt(before,after,ordinary);
+  assert.equal(receipt.technologyOutput,level);assert.equal(receipt.output,2+level);
+  assert.equal(deriveFormalManufacturingReceipt(before,{...after,technologyOutput:0},ordinary),null);
+  assert.equal(reserveFormalLot(s,id,7,plan,receipt,opt).ok,false);
+  const certified=world();certified.firms[7].innovation={level};
+  makeLot(certified);
+  assert.equal(certified.firms[7].formalManufacturingLots[0].units,2)
+ }
+});

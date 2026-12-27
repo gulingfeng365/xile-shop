@@ -45,7 +45,7 @@ export function reserveFormalLot(s,id,firmId,prepared,receipt,{spot,atWork}={}){
  const a=rows(v.f),r=receipt;
  if(!a||a.length>=HISTORY_LIMIT||!r||!key(r.operationId)||r.formal!==true||r.schema!=='world63-formal-manufacturing-receipt-v1'||r.kind!=='production'||r.firmId!==firmId||
   r.actor?.sourceType!=='formal-society-player'||r.actor.sourceId!==id||!sameActor(v.p,r.actor)||
-  r.rawUsed!==1||!int(r.output,2,3)||v.f.stock!==prepared.stockBefore+r.output||
+  r.technologyOutput!=null||r.rawUsed!==1||!int(r.output,2,3)||v.f.stock!==prepared.stockBefore+r.output||
   r.wageEscrow!==v.p.work.escrow||!int(r.wageEscrow,1)||heldTotal(a)+r.output>HOLD_LIMIT||lotBy(a,prepared.lotId))return fail('measured-production-not-verified');
  const mode=r.rawPurchase===30&&int(r.partnerFirmId)?'local-stock':r.rawPurchase===0&&r.partnerFirmId===null?'received-material':null;
  if(!mode)return fail('raw-source-unverified');
@@ -91,7 +91,7 @@ export function stageFormalLotShipment(s,id,firmId,lotId,{spot,atWork}={}){
 export function finishFormalLotShipment(s,stage,receipt){
  const f=s?.firms?.[stage?.firmId],a=f&&rows(f),l=a&&lotBy(a,stage?.lotId);
  if(stage?.ok!==true||!l||l.status!=='passed'||l.held!==stage.heldBefore||!receipt||receipt.formal!==true||
-  receipt.schema!=='world63-formal-manufacturing-receipt-v1'||receipt.kind!=='shipment'||receipt.firmId!==stage.firmId||
+  receipt.schema!=='world63-formal-manufacturing-receipt-v1'||receipt.kind!=='shipment'||receipt.technologyOutput!=null||receipt.firmId!==stage.firmId||
   receipt.shipped!==1||receipt.salesRevenue!==30||receipt.buyerCost!==32||f.stock!==stage.beforeStock||f.cash!==stage.beforeCash+30)return fail('real-shipment-not-verified');
  l.held--;l.shipped++;l.lastShipment={at:s.now,sourceOperation:receipt.operationId,partnerFirmId:receipt.partnerFirmId,revenue:receipt.salesRevenue};
  if(l.held===0)l.status=l.released?'mixed':'shipped';

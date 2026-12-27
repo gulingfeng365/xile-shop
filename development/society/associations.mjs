@@ -12,7 +12,7 @@ const contains=(g,id)=>g.members.includes(id);
 const next=s=>s.nextAssociation=(s.nextAssociation||0)+1;
 export function associationView(s,id){
  const editionByNumber=new Map((s.cultureEditions??[]).map(e=>[e.number,e]));
- const groups=(s.associations||[]).map(({members,owner,cash,issues,dividends,...g})=>{
+ const groups=(s.associations||[]).map(({members,owner,cash,issues,dividends,program,...g})=>{
   const member=members.includes(id);
   return {...g,member,due:dividends.find(d=>d.id===id)?.amount||0,manager:owner===id,count:members.length,cash:member?cash:undefined,
    issues:issues.map(({buyers,content,bookReviews,...item})=>{
@@ -33,6 +33,7 @@ export function associations(s,id,a,spot,check){
  check(national,'需要全国城市服务');
  const groups=s.associations??=[],events=s.assemblies??=[];
  const g=groups.find(q=>q.id===a.group);
+ check(g?.workplace==null,'单位工会由在职职工在劳资页办理');
  const city=g?.city??a.city;
  const member=g&&contains(g,id),manager=g?.owner===id;
  const validCity=Number.isInteger(city)&&city>=0&&city<towns.length;
