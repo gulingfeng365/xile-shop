@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import {fileURLToPath} from 'node:url';
 import {resolve} from 'node:path';
 import {gzipSync} from 'node:zlib';
+import {statisticsHeadSQL,readStatisticsEvents} from './world63-statistics-events.mjs';
 import {createStatisticsCounter} from './world63-statistics-counter.mjs';
 import {copyFixture} from './world63-statistics-d1-fixture.mjs';
 
@@ -13,7 +14,7 @@ const {statisticsWebFixture,statisticsPath,statisticsOrigin,statisticsSession,ow
 
 test('packed source router verifies the session and returns all statistics from Workerd and D1', {timeout:180000}, async t=>{
   const {Miniflare,convertV4MiniflareOptions}=await import('miniflare'), {build}=await import('esbuild');
-  const {sqlite,clock}=await statisticsWebFixture({partitions:1322});
+  const {sqlite,clock}=await statisticsWebFixture({partitions:1322,choiceIndex:true});
   t.after(()=>sqlite.close());
   const compile=await build({
     stdin:{contents:`import {world63OwnerEntry} from './world63-owner-entry.mjs';
@@ -40,6 +41,12 @@ test('packed source router verifies the session and returns all statistics from 
   });
   const head=()=>db.prepare('SELECT version,(SELECT count(*) FROM society_pop_events) events,(SELECT count(*) FROM society_receipts) receipts FROM society_world').first();
   const initial=await head();
+  // Exercise the recursive exact-key path and selected-shift partial
+  // index in the D1 engine itself, even with a sparse test database.
+  const cursor=await db.prepare(statisticsHeadSQL).first();
+  const partial=await readStatisticsEvents(db,{...cursor,windows:[[1,16384,'YD-BC-01-D01']]},'hour',{exact:true});
+  assert.deepEqual([partial.covered,partial.housed,partial.onDuty,partial.travelled,partial.moving,partial.commuting],
+    [16384,3,1,3,2,1]);
   assert.equal((await get('','')).status,401);
   assert.equal((await get('&feed=x')).status,400);
   assert.equal((await get('',statisticsSession,{},'POST')).status,405);

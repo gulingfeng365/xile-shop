@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {statisticsFixture} from './world63-statistics-fixture.mjs';
+import {statisticsFixture,createSelectedChoiceIndex} from './world63-statistics-fixture.mjs';
 import {readStatisticsCohort} from './world63-statistics-cohort.mjs';
 import {populationIndexInfo} from './world63-pop-generated-index.mjs';
 import {readStatisticsEvents, emptyStatisticsEvents, sameStatisticsHead, eventReadLimit, motionReadLimit} from './world63-statistics-events.mjs';
@@ -128,7 +128,10 @@ test('large historical ledgers suppress only incomplete online totals; a read-on
     limited:['shifts','motion']});
   sqlite.exec('PRAGMA query_only=ON;BEGIN');
   assert.deepEqual(await readStatisticsEvents(db,scope,'hour',{offline:true}),actual);
-  sqlite.exec('ROLLBACK');
+  sqlite.exec('ROLLBACK;PRAGMA query_only=OFF');
+  // The actual post selection index skips the unrelated declined history.
+  createSelectedChoiceIndex(sqlite);
+  assert.deepEqual(await read(),{...actual,commuted:null,commuting:null,moving:null,travelled:null,limited:['motion']});
 });
 
 test('an empty verified sample reports zero rather than drawing from modeled schedules',async t=>{

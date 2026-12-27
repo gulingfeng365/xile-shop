@@ -18,6 +18,11 @@ const tables = name => source(name).match(/^CREATE TABLE [\s\S]*?^\);/gm).join('
 const sqlTable = (ddl, name) => ddl.find(q=>q.startsWith('CREATE TABLE '+name+'('));
 const hex = '1'.repeat(64);
 
+export function createSelectedChoiceIndex(sqlite) {
+  sqlite.exec(source('world63-formal-job-choice-candidate.sql')
+    .match(/CREATE UNIQUE INDEX world63_formal_job_choice_post_selection[^;]*;/)[0]);
+}
+
 export async function statisticsFixture(options={}) {
   const f = createCohortFixture({reserved:[1,2,3,4,5,3000],...options});
   const {db,sqlite,scope} = f;
@@ -41,6 +46,7 @@ export async function statisticsFixture(options={}) {
     ${sqlTable(formalNpcWorkCompletionDDL,'world63_npc_wage_reservations')};
     ${sqlTable(bakeryCommuteDDL,'world63_npc_bakery_commute_trips')};
     ${sqlTable(bakeryCommuteDDL,'world63_npc_bakery_commute_intents')};`);
+  if(options.choiceIndex)createSelectedChoiceIndex(sqlite);
   const n = sqlite.prepare('SELECT count(*) n FROM society_pop_members').get().n;
   insert('society_pop_registry_meta',...stamp,'44b6091f5789693b23c6cb6358d59ac4b2ae6cf23f225d2e548706f71130e7f6',25000000,n,n,0);
   sqlite.exec(`INSERT INTO society_pop_authority_proofs
