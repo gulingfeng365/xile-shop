@@ -62,19 +62,41 @@ export function classifyTrustedWater(proof={}){
  return labeled??'unknown';
 }
 
+// A current-life water receipt is written into both the scene hazard and the
+// legacy-compatible dedicated cursor. Never select different copies for read
+// and settlement: a partial old save can otherwise debit an interval twice.
+// A single older cursor remains supported. Missing optional old exposure or
+// training history is not reconstructed and cannot accrue retroactive loss.
+function waterCursor(actor){
+ const generation=actor?.generation??1,cid=typeof actor?.cid==='string'&&actor.cid?actor.cid:null;
+ if(!cid||!bounded(generation,1))return {ok:true,last:null};
+ const dedicated=actor.lakeExposure?.cid===cid&&actor.lakeExposure.generation===generation?actor.lakeExposure:null;
+ const nested=actor.sceneHazard?.cid===cid&&actor.sceneHazard.generation===generation?actor.sceneHazard.water:null;
+ const copies=[dedicated,nested].filter(x=>x!=null);
+ for(const mark of copies){
+  if(typeof mark!=='object'||Array.isArray(mark)||!bounded(mark.sequence,1)||!bounded(mark.at,0)||
+     mark.exposure!==undefined&&!bounded(mark.exposure,0)||mark.trained!==undefined&&typeof mark.trained!=='boolean')
+   return {ok:false,last:null};
+ }
+ if(copies.length===2){
+  const [a,b]=copies;
+  if(a.sequence!==b.sequence||a.at!==b.at||a.exposure!==b.exposure||a.trained!==b.trained||
+     a.zone!==undefined&&b.zone!==undefined&&a.zone!==b.zone)
+   return {ok:false,last:null};
+ }
+ return {ok:true,last:copies[0]??null};
+}
+
 export function readWaterExposure(actor){
  const generation=actor?.generation??1;
  const cid=typeof actor?.cid==='string'?actor.cid:null;
- const dedicated=actor?.lakeExposure;
- const nested=actor?.sceneHazard?.cid===cid&&actor.sceneHazard.generation===generation
-  ?actor.sceneHazard.water:null;
- const source=dedicated?.cid===cid&&dedicated.generation===generation?dedicated:nested;
+ const cursor=waterCursor(actor),source=cursor.last;
  const exposure=bounded(source?.exposure,0)?source.exposure:0;
  const trained=source?.trained===true;
  const sequence=bounded(source?.sequence,1)?source.sequence:0;
  const at=bounded(source?.at,0)?source.at:0;
  return {cid,generation,exposure,trained,sequence,at,
-  rescue:readWaterRescue(actor)};
+  ...(!cursor.ok?{conflict:true}:{}),rescue:readWaterRescue(actor)};
 }
 
 export function readWaterRescue(actor){
@@ -133,11 +155,6 @@ function matchingHazard(actor,generation){
  return prior?.cid===actor.cid&&prior.generation===generation?prior:null;
 }
 
-function matchingLakeExposure(actor,generation){
- const prior=actor.lakeExposure;
- return prior?.cid===actor.cid&&prior.generation===generation?prior:null;
-}
-
 // A clock already admitted by the Worker, never a player command. Water
 // thresholds use world time. Never substitute the transport motion phase.
 export function waterClockRunning(clock){
@@ -162,9 +179,9 @@ export function applyWorld63WaterHazard(actor,proof,clock,policy){
  const {health,natural,protection}=sceneVitals(actor);
  if(health===null||natural===null||(actor.vitals?.protection!=null&&protection===null))return reject('invalid-vitals');
  const current=matchingHazard(actor,generation);
- const lastWater=current?.water;
- const lastLake=matchingLakeExposure(actor,generation);
- const last=lastWater??(lastLake?{sequence:lastLake.sequence,at:lastLake.at,exposure:lastLake.exposure,trained:lastLake.trained}:null);
+ const cursor=waterCursor(actor);
+ if(!cursor.ok)return reject('water-cursor-conflict');
+ const last=cursor.last;
  if((current?.processedAt??0)>proof.at||last&&(proof.sequence<=last.sequence||proof.at<last.at))
   return reject('stale-or-replayed');
  if(!bounded(proof.from,0,proof.at-1)||proof.at-proof.from>world63WaterHazardRules.maxSampleMs||
