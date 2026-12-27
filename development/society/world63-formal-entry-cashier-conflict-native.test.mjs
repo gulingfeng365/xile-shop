@@ -1,0 +1,16 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {pathToFileURL} from 'node:url';
+import {readEntryCashierConflictingAssignment as conflict,formalEntryEmployerAuthority as A,entryEmployerApprovalBytes as bytes} from './world63-formal-entry-employer-owner.mjs';
+const x={epochId:'fixture',epochAt:123},j={firmKey:'402',ordinal:4,roleIndex:1};
+test('role-specific current conflict is a native D1 read, not a model vacancy',async t=>{
+ const {Miniflare}=process.env.MINIFLARE_MODULE?await import(pathToFileURL(process.env.MINIFLARE_MODULE).href):await import('miniflare');const mf=new Miniflare({host:'127.0.0.1',port:0,telemetry:{enabled:false},compatibilityDate:'2025-04-01',modules:true,script:"export default {fetch(){return new Response('fixture')}}",d1Databases:{DB:'cashier-conflict-fixture'}});t.after(()=>mf.dispose());const db=await mf.getD1Database('DB'),run=(s,...a)=>db.prepare(s).bind(...a).run();
+ await run('CREATE TABLE world63_formal_job_choice_receipts(epoch_id,epoch_at,firm_key,role_key,outcome,ordinal,cid,generation,employer_id)');await run('CREATE TABLE society_pop_members(epoch_id,epoch_at,ordinal,cid,generation,current_json)');
+ const choice=(ordinal,role='base:1',firm='402',outcome='candidate-selected')=>run('INSERT INTO world63_formal_job_choice_receipts VALUES(?,?,?,?,?,?,?,?,?)',x.epochId,x.epochAt,firm,role,outcome,ordinal,'fixture-cid-'+ordinal,1,'fixture-employer');const member=(ordinal,current)=>run('INSERT INTO society_pop_members VALUES(?,?,?,?,?,?)',x.epochId,x.epochAt,ordinal,'fixture-cid-'+ordinal,1,JSON.stringify(current));
+ assert.equal(await conflict(db,x,j,A),false);assert.equal(await conflict(db,x,j,Symbol()),null);assert.equal(await conflict(db,x,{...j,roleIndex:0},A),null);
+ await choice(1,'base:0');await choice(2,'base:1','414');await choice(3,'base:1','402','declined');await choice(4);assert.equal(await conflict(db,x,j,A),false);
+ await choice(5);assert.equal(await conflict(db,x,j,A),true);await member(5,{lifeState:'active'});assert.equal(await conflict(db,x,j,A),true);
+ await run('UPDATE society_pop_members SET current_json=? WHERE ordinal=5',JSON.stringify({occupation:{roleKey:'base:1',employerId:'fixture-employer'}}));assert.equal(await conflict(db,x,j,A),true);
+ await run('UPDATE society_pop_members SET current_json=? WHERE ordinal=5',JSON.stringify({occupation:null}));assert.equal(await conflict(db,x,j,A),false);
+ await run('UPDATE society_pop_members SET current_json=? WHERE ordinal=5',JSON.stringify({occupation:{roleKey:'base:0',employerId:'fixture-employer'}}));assert.equal(await conflict(db,x,j,A),false);
+ await run('DROP TABLE society_pop_members');assert.equal(await conflict(db,x,j,A),null);
+});
+test('legacy signature byte tuple stays identical; explicit cashier role is signed',()=>{const p={domain:'world63-formal-npc-entry-employer-v1',approvalId:'fixture',epochId:'fixture',epochAt:1,issuedRealMs:2,expiresRealMs:3,jobs:[{ordinal:4,firmKey:'402',shiftStart:5,shiftEnd:6,demandReceiptId:'fixture-sale',budgetMax:14}]};const old=JSON.stringify([p.domain,p.approvalId,p.epochId,p.epochAt,p.issuedRealMs,p.expiresRealMs,[[4,'402',5,6,'fixture-sale',14,'player-shop-ledger-v1']]]);assert.equal(new TextDecoder().decode(bytes(p)),old);assert.notEqual(new TextDecoder().decode(bytes({...p,jobs:[{...p.jobs[0],roleIndex:1}]})),old)});
