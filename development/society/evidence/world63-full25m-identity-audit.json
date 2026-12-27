@@ -1,0 +1,194 @@
+{
+  "scope": "read-only full theoretical population CID and C38 PN uniqueness; no formal admission, no source identities export",
+  "actualCidSweep": {
+    "generated": 25000000,
+    "duplicateFullSha256": 0,
+    "prefixCollisionGroups": 0,
+    "prefixCandidatesRehashed": 0,
+    "shards": 256,
+    "minShard": 96806,
+    "maxShard": 98573,
+    "exactRuntimeSamples": 1024,
+    "sampleMismatches": 0,
+    "existingNamespaceRows": 6,
+    "expectedExistingMatches": 0,
+    "unexpectedExistingCollisions": 0,
+    "missingExpectedExisting": 0,
+    "aggregateOrdinalSha256": "11c0e358c91cc7d77f3bfb01245a7329fac84547c3418419804293948306bef2",
+    "maxRssKiB": 297224,
+    "elapsedMs": 161438,
+    "writes": 0
+  },
+  "actualFormalBefore": {
+    "world": [
+      {
+        "version": 3591,
+        "format": 2,
+        "epoch_id": "national-initial-world.formal.v2",
+        "epoch_at": 1802479753842
+      }
+    ],
+    "policy": [
+      {
+        "epoch_id": "national-initial-world.formal.v2",
+        "epoch_at": 1802479753842,
+        "plan_hash": "12f1c79176423a8874467a3c2aa4b134a796c443cf9e6902801dc36e01dbb116",
+        "generated_count": 600000,
+        "linked_old_count": 0
+      }
+    ],
+    "counts": [
+      {
+        "source": "entities",
+        "total": 4109,
+        "with_cid": 10,
+        "generated_namespace": 0
+      },
+      {
+        "source": "legacy",
+        "total": 6,
+        "with_cid": 6,
+        "generated_namespace": 6
+      },
+      {
+        "source": "members",
+        "total": 0,
+        "with_cid": 0,
+        "generated_namespace": null
+      },
+      {
+        "source": "aliases",
+        "total": 0,
+        "with_cid": 0,
+        "generated_namespace": null
+      }
+    ],
+    "rangeCount": [
+      {
+        "shards": 296,
+        "intervals": 39328
+      }
+    ],
+    "membersColumns": [
+      "epoch_id",
+      "epoch_at",
+      "ordinal",
+      "population_ref",
+      "source_kind",
+      "source_key",
+      "source_revision",
+      "cid",
+      "generation",
+      "registration_request",
+      "admission_proof",
+      "registration_hash",
+      "world_version",
+      "revision",
+      "current_json",
+      "state_hash",
+      "last_world_ms",
+      "last_request"
+    ],
+    "legacyColumns": [
+      "epoch_id",
+      "epoch_at",
+      "source_key",
+      "source_revision",
+      "world_version",
+      "cid",
+      "generation",
+      "existing_cid",
+      "existing_generation",
+      "continuity_receipt",
+      "generation_approval_receipt",
+      "approval_id",
+      "request_id",
+      "proof_id",
+      "payload_hash"
+    ]
+  },
+  "actualRangeHash": {
+    "districtHash": "1c1873b80cec0e934974e302f41a791e9c64b2c4605d0c8762e89d91f02a0d9f",
+    "shards": 296,
+    "counts": 600000,
+    "intervals": 39328,
+    "expected": true
+  },
+  "namespaceSnapshotBefore": "2607f4b4c73c6c53e7d0aeef36c813ec1d0a1cd0c43a2e114a32b655b0d354f3",
+  "actualFormalAfterCid": {
+    "snapshotHash": "2607f4b4c73c6c53e7d0aeef36c813ec1d0a1cd0c43a2e114a32b655b0d354f3",
+    "unrelatedHash": "2607f4b4c73c6c53e7d0aeef36c813ec1d0a1cd0c43a2e114a32b655b0d354f3",
+    "rows": 6,
+    "expectedMemberAlias": 0,
+    "invalidExpected": 0,
+    "world": [
+      {
+        "version": 3591
+      }
+    ],
+    "policy": [
+      {
+        "epoch_id": "national-initial-world.formal.v2",
+        "epoch_at": 1802479753842,
+        "plan_hash": "12f1c79176423a8874467a3c2aa4b134a796c443cf9e6902801dc36e01dbb116",
+        "generated_count": 600000,
+        "linked_old_count": 0
+      }
+    ]
+  },
+  "actualPnBijection": {
+    "sourcePersons": 25000000,
+    "nonIncreasingOrDuplicatePn": 0,
+    "duplicateFormalOrdinal": 0,
+    "inverseMismatches": 0,
+    "old600kAdmitted": 600000,
+    "remainingTheoretical": 24400000,
+    "shards": 500,
+    "districts": 296,
+    "rangeHash": "1c1873b80cec0e934974e302f41a791e9c64b2c4605d0c8762e89d91f02a0d9f",
+    "allocationHash": "59e4ab46617ca965d1d56f30dd4df72fe3180b12827255346f39e5ff3bca7280",
+    "aggregateMappingSha256": "3cb3531062efb9e6386a276cfbd436a39b8d6a76707ca476948ac80a1f9dbc97",
+    "admittedMappingSha256": "e37db80319284a1c0c48f09fa642b9c3c7728075c356fe21da6f997e2070eb86",
+    "bitsetBytes": 3125000,
+    "maxRssKiB": 213628,
+    "elapsedMs": 468638,
+    "writes": 0
+  },
+  "actualFormalAfterFullAudit": {
+    "snapshotHash": "2607f4b4c73c6c53e7d0aeef36c813ec1d0a1cd0c43a2e114a32b655b0d354f3",
+    "unrelatedHash": "2607f4b4c73c6c53e7d0aeef36c813ec1d0a1cd0c43a2e114a32b655b0d354f3",
+    "rows": 6,
+    "incompatible": 0,
+    "expectedMemberAlias": 0,
+    "invalidExpected": 0,
+    "actualRangeHash": "1c1873b80cec0e934974e302f41a791e9c64b2c4605d0c8762e89d91f02a0d9f",
+    "rangeShards": 296,
+    "world": [
+      {
+        "version": 3591
+      }
+    ],
+    "policy": [
+      {
+        "epoch_id": "national-initial-world.formal.v2",
+        "epoch_at": 1802479753842,
+        "plan_hash": "12f1c79176423a8874467a3c2aa4b134a796c443cf9e6902801dc36e01dbb116",
+        "generated_count": 600000,
+        "linked_old_count": 0
+      }
+    ],
+    "rawSources": [
+      {
+        "total": 4109,
+        "with_cid": 10
+      }
+    ]
+  },
+  "formalPolicyUnchanged": true,
+  "formalRangeUnchanged": true,
+  "existingNamespaceUnchanged": true,
+  "officialGeneratedAdmitted": 600000,
+  "remainingTheoretical": 24400000,
+  "createdIdentities": 0,
+  "formalWrites": 0
+}
