@@ -47,19 +47,20 @@ const manifest={mode:'formal-national-pop-activity-control-v1',jobId:'owner-acti
 manifest.scopeDigest=await formalActivityOwnerScopeDigest(manifest);
 assert.ok(await parseFormalActivityOwnerScope(JSON.stringify(manifest)));
 assert.equal(formalActivityOwnerPlan().approvedCount,600000);assert.equal(formalActivityOwnerPlan().windows,319);
-const pin={verified:true,verifiedFormalDatabase:true,...manifest};
+const pin=Object.freeze({verified:true,verifiedFormalDatabase:true,...Object.fromEntries(['scopeDigest','jobId','formalDatabaseHash','migrationApprovalReceipt','activityApprovalReceipt','initializationJobId','initializationApprovalId','issuedRealMs','expiresRealMs'].map(k=>[k,manifest[k]]))});
+const slotProofs=formalActivityOwnerPlan().plan.map(([_,originDistrict,firstOrdinal,lastOrdinal],i)=>({originDistrict,firstOrdinal,lastOrdinal,receiptId:i===0?h('2'):(i+100).toString(16).padStart(64,'0'),approvalHash:i===0?h('7'):(i+2000).toString(16).padStart(64,'0')}));
 let clockReady=false;
 const control=createFormalNationalActivityOwnerControl({
  authorize:async (req)=>req.headers.get('X-Fixture-Owner'),
  stateInitializer:{readInitializedPartition:reader,readState:async()=>null},
  readClock:async()=>({worldMs:world,motionMs:world,protocol:'world63-dual-phase-v1',revision:1,paused:false,rate:1.5}),
  readProcessedClock:async()=>({source:'formal-committed-processed-clock-v1',...p,worldVersion:4,processedWorldMs:world,authoritativeWorldMs:world,readyForActualActivities:clockReady,paused:false}),
- readApprovedInitializationJob:async()=>({verified:true,jobId:'init',initializationApprovalId:'init',approvedCount:600000,sourcePlanDigest:manifest.sourcePlanDigest,...p}),
+ readApprovedInitializationJob:async()=>({verified:true,jobId:'init',initializationApprovalId:'init',approvedCount:600000,sourcePlanDigest:manifest.sourcePlanDigest,slotProofs,...p}),
  deploymentApproval:pin
 });
 const env={XILE_DB,XILE_OWNER_UID:'fixture-owner',WORLD63_OWNER_ROLLOUT:'owner-approved-v1',SOCIETY:'enabled',WORLD63_POP_FORMAL_ACTIVITY_CONTROL_SCOPE:JSON.stringify(manifest)};
-const url='https://fixture.invalid/api/world/world63/society?feed='+formalActivityOwnerFeed;
-const call=async(op='status',auth='fixture-owner',data={op})=>{const req=new Request(url,{method:op==='status'?'GET':'POST',headers:{'X-Fixture-Owner':auth,'Origin':'https://fixture.invalid','Sec-Fetch-Site':'same-origin','Content-Type':'application/json','X-Xile-Map-Mode':'national-63'},...(op==='status'?{}:{body:JSON.stringify(data)})});const r=await control(req,env);return [r.status,await r.json()]};
+const url='https://xn--fjqs1p.shop/api/world/world63/society?feed='+formalActivityOwnerFeed;
+const call=async(op='status',auth='fixture-owner',data={op})=>{const req=new Request(url,{method:op==='status'?'GET':'POST',headers:{'X-Fixture-Owner':auth,'Origin':'https://xn--fjqs1p.shop','Sec-Fetch-Site':'same-origin','Content-Type':'application/json','X-Xile-Map-Mode':'national-63'},...(op==='status'?{}:{body:JSON.stringify(data)})});const r=await control(req,env);return [r.status,await r.json()]};
 assert.equal((await call('status','not-owner'))[0],403);assert.equal((await call('next-wave','fixture-owner',{op:'next-wave',ordinal:1}))[0],400);
 let [code,result]=await call();assert.equal(code,200,JSON.stringify(result));assert.equal(result.approvedScopePeople,600000);assert.equal(result.eligiblePersistedPeople,512);assert.equal(result.initializedSimulationActors,512);assert.equal(result.distinctActorsAtLatestCommittedTicks,0);
 [code,result]=await call('next-wave');assert.equal(code,409,JSON.stringify(result));assert.equal(result.code,'ordinary-committed-world-clock-catchup-needed');
