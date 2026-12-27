@@ -6,6 +6,7 @@ import {national,coreX,coreY} from '../../site/city2d-grid.js';
 import {quoteCar,fleetPlate} from '../../site/city2d-fleet.js';
 import {legalRegisteredPark} from './world63-vehicle-parking.mjs';
 import {localFamily,testMembers,localFoot,familyWorldMs as now} from './world63-family-mobility-fixture.mjs';
+import {familyLookupSchema} from './world63-family-mobility-lookup.mjs';
 import {familyDriveSchema} from './world63-family-mobility-driving-schema.mjs';
 import {familyDriveAuthority as auth,familyDriveCommand,recordFamilyMotion,resumeFamilyDrive} from './world63-family-mobility-driving.mjs';
 import {requirements} from '../../site/city2d-schools.js';
@@ -39,7 +40,7 @@ export async function drivingScene(env){
    Object.assign(s.people[ids[index]],m);
   }
  }});
- for(const statement of familyDriveSchema)db.exec(statement);
+ for(const statement of [...familyLookupSchema,...familyDriveSchema])db.exec(statement);
  const {ids,head}=fixture;
  let stamp=Date.now(),worldMs=now;
  async function tick(elapsed){

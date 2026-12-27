@@ -14,6 +14,32 @@ import {planFamilyStop} from './world63-family-mobility-activities.mjs';
 import {readFamily} from './world63-family-mobility.mjs';
 import {address} from '../../site/city2d-jobs.js';
 
+test('distant duplicate titles and an overlapping parked body block borrowing without moving either car',async t=>{
+ const e=sandbox();t.after(()=>e.db.close());
+ const s=await drivingScene(e);
+ const body=e.db.prepare("SELECT body FROM society_entities WHERE kind='people' AND entity_id=?").get(s.ids[0]).body;
+ const car=JSON.parse(body).caravan;
+ const add=e.db.prepare("INSERT INTO society_entities VALUES('people',?,2,?)");
+ const remote=(i,change)=>add.run('window-'+i,JSON.stringify({caravan:{city:1,model:1,
+  vehicleParking:{status:'parked',revision:1,at:1,key:'distant-'+i,pose:{x:100000000+i*100,y:-300,angle:0}},
+  ...change}}));
+ for(let i=1;i<=300;i++)remote(i,{});
+ for(const field of ['vehicleInstanceId','plate']){
+  remote(0,{[field]:car[field]});
+  await assert.rejects(s.command('grant'),/冲突/);
+  e.db.exec("DELETE FROM society_entities WHERE entity_id='window-0'");
+ }
+ await s.command('grant');await s.anchor(1);await s.command('preparePickup');
+ remote(0,{vehicleParking:{...car.vehicleParking,key:'another',pose:{...start,x:start.x+12}}});
+ await s.drive(start);
+ await assert.rejects(s.command('depart'),/已被其他登记车辆/);
+ assert.equal((await s.resume()).stage,'reserved');
+ assert.equal(e.db.prepare("SELECT body FROM society_entities WHERE kind='people' AND entity_id=?").get(s.ids[0]).body,body);
+ e.db.exec("DELETE FROM society_entities WHERE entity_id='window-0'");
+ await s.command('depart');
+ assert.deepEqual((await s.resume()).pose,start);
+});
+
 test('one family member picks up the registered car, departs and refreshes at the door',async t=>{
  const e=sandbox();t.after(()=>e.db.close());
  const {anchor,drive,command,resume,step}=await drivingScene(e);
