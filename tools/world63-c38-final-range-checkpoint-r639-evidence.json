@@ -1,0 +1,129 @@
+{
+  "format": "world63-c38-r639-final-range-checkpoint-v1",
+  "baseline": "R639",
+  "sourceBase": "a7bf682b",
+  "module": "pop-c38-formal-runtime.mjs",
+  "sourcePath": "development/society/pop-c38-formal-runtime.mjs",
+  "oldSha256": "134c8f38baa05e1607362fcf28170a64f4c176e65a1c44e855e528c3971dd8d3",
+  "newSha256": "b5449c76767af3c7eaf058f42add380bf037e9362f8fba0f6fde6591d3d1a2c6",
+  "oldBytes": 89729,
+  "newBytes": 91889,
+  "approval": "source-only, not deploy authorization",
+  "changes": [
+    "Same exact signature, pre-archive revocation and independent archive checks; internal archive-only proof explicitly not a verified current manifest summary or identity receipt.",
+    "Same exact post-archive rangeHead SQL and validation moved to final atomic group checkpoint; extra manifest revocation denial in same batch; all lane scopes and collision/member snapshots retained.",
+    "Single-lane and general bridge permit still sequential; no private API, DDL, binding, group sizing, scope, assets, rights or identity admission change."
+  ],
+  "test": {
+    "command": "node tools/world63-c38-final-range-checkpoint-native-sqlite.mjs <exact-r639-old-module-path> <candidate-module-path>",
+    "runtime": "Node 24 SQLite in-memory transaction-backed D1-shaped adapter; synthetic archive RPC and source profile, independently generated Ed25519 manifest; no Workerd remote, no official identities or production records",
+    "actual": {
+      "actualNativeSQLite": true,
+      "syntheticOnly": true,
+      "actualRuntimeOldAndNew": true,
+      "actualVerifiedSignedManifest": true,
+      "fixtureArchiveRpc": true,
+      "actualRows": 1536,
+      "identicalReceipts": true,
+      "old": {
+        "ms": 1062.2790479999999,
+        "counts": {
+          "first": 4,
+          "batches": [
+            3,
+            3,
+            3,
+            6
+          ],
+          "bindings": 8,
+          "archiveCalls": 1,
+          "privateGroupCalls": 1
+        },
+        "phase": {
+          "contextClockMs": 0,
+          "bridgeCold": true,
+          "bridgeMs": 61,
+          "localPinMs": 13,
+          "initialScopeQueueMs": 0,
+          "initialScopeMs": 3,
+          "privateGroupQueueMs": 140,
+          "privateGroupMs": 148,
+          "initialCollisionQueueMs": 44,
+          "initialCollisionMs": 153,
+          "finalArchiveMs": 95,
+          "finalCheckpointQueueMs": 3,
+          "finalCheckpointMs": 174,
+          "formalGroupTotalMs": 1057
+        }
+      },
+      "new": {
+        "ms": 384.58198600000014,
+        "counts": {
+          "first": 3,
+          "batches": [
+            3,
+            3,
+            3,
+            7
+          ],
+          "bindings": 7,
+          "archiveCalls": 1,
+          "privateGroupCalls": 1
+        },
+        "phase": {
+          "contextClockMs": 0,
+          "bridgeCold": true,
+          "bridgeMs": 15,
+          "localPinMs": 3,
+          "initialScopeQueueMs": 0,
+          "initialScopeMs": 3,
+          "privateGroupQueueMs": 44,
+          "privateGroupMs": 67,
+          "initialCollisionQueueMs": 5,
+          "initialCollisionMs": 73,
+          "finalArchiveMs": 12,
+          "finalCheckpointQueueMs": 0,
+          "finalCheckpointMs": 59,
+          "formalGroupTotalMs": 384
+        }
+      },
+      "deniedAfterArchive": {
+        "consumed": true,
+        "registry": true,
+        "revocation": true,
+        "append-revocation": true,
+        "alias-collision": true,
+        "bad-archive": true
+      },
+      "ordinaryTickPreserved": true,
+      "twoLanes": 1024,
+      "singleLaneUnchanged": 512,
+      "preArchiveRevocationNoArchiveRpc": true,
+      "latencyModelMsPerBinding": 100,
+      "alternatingLocalLatencyModel": [
+        {
+          "old": 1063.1412799999998,
+          "new": 873.0934830000006
+        },
+        {
+          "old": 990.0830979999992,
+          "new": 853.5902349999997
+        },
+        {
+          "old": 1159.9148640000003,
+          "new": 988.7579530000003
+        },
+        {
+          "old": 1025.3203509999985,
+          "new": 1139.076718999997
+        }
+      ],
+      "productionReads": 0,
+      "productionWrites": 0,
+      "actualEmploymentAdded": 0
+    },
+    "latencyMeanPairedDifferenceMs": 95.98530075,
+    "warning": "Actual local timing is not production latency. Alternating latency-model run added 100ms per D1 binding, one of four paired comparisons slower; exact structural one-roundtrip reduction proven. No timings from phases treated as additive."
+  },
+  "rollout": "Candidate only: recheck exact current production baseline, preserve all other modules/versions/bindings and disabled scope. No new official campaign or deployment."
+}
