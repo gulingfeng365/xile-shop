@@ -43,6 +43,35 @@ test('all offline views are read-only, disjoint and equal to authenticated repor
   }
 });
 
+test('hour and day stay disjoint by person across the approved cohort and every 25M page boundary',async t=>{
+  const {pageSize}=await import('../development/society/world63-statistics-events-offline.mjs');
+  const {sqlite,db,clock,scope,walk}=await statisticsWebFixture({partitions:3,sample:false,reserved:[]});
+  t.after(()=>sqlite.close());
+  const n=1536, now=scope.worldMs;
+  // A traveler on either side of each complementary page. One has only a
+  // walk on the excluded lower hour boundary, one has two recent steps.
+  let pairs=0;
+  for(let last=n+pageSize;last<25000000;last+=pageSize){
+    await walk(last,[['walk',now-3600000]]);
+    await walk(last+1,[['walk',now-1000],['walk',now]]);
+    pairs++;
+  }
+  await walk(1,[['walk',now-2000],['hold',now]]);
+  await walk(25000000,[['walk',now]]);
+  sqlite.exec('PRAGMA query_only=ON;BEGIN');
+  const {reports}=await statisticsArchive(sqlite,{clock});
+  const {scheduled,index}=reports.YD.variants;
+  assert.deepEqual([scheduled.day.events.covered,scheduled.day.events.travelled,scheduled.hour.events.moving],[n,1,0]);
+  assert.deepEqual([index.hour.events.covered,index.hour.events.travelled,index.day.events.travelled,index.day.events.moving],
+    [25000000,pairs+2,2*pairs+2,pairs+1]);
+  sqlite.exec('ROLLBACK');
+  for(const period of ['hour','day']){
+    const live=await readStatisticsReport(db,{period,population:'index'},{clock});
+    assert.deepEqual(live.events,index[period].events);
+    assert.deepEqual(live.byArea,index[period].byArea);
+  }
+});
+
 test('local snapshot export neither changes its source nor overwrites a report nor includes private fields',async t=>{
   const dir=mkdtempSync(join(tmpdir(),'statistics-'));
   t.after(()=>rmSync(dir,{recursive:true,force:true}));
