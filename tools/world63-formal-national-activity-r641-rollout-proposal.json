@@ -186,7 +186,35 @@
     "exactPackedNativeD1": "PASS; 512 synthetic initialized actors actually committed on one durable receipt, no replay duplicate; 599488 pending, not claimed simulated",
     "standaloneFormalActivityD1": "PASS; 30720 eligible / 30719 committed synthetic activity actors, 1 canonical reserve, 60 receipts and 221176800000 person-ms",
     "historicalInitializerVerifier": "PASS local SQLite; exact immutable plan and receipt hashes; unresolved/blocked/revoked deny",
-    "combinedPackedInitializerClockActivityTest": "Pending: cloud execution environment disconnected during launch; no integrated test result claimed"
+    "combinedPackedInitializerClockActivityTest": {
+      "result": "PASS",
+      "nativeWorkerdD1": true,
+      "exactPackedInitAndActivityAndClock": true,
+      "testFile": "development/society/world63-pop-national-activity-rollout-native.test.mjs",
+      "durationMs": 126358.259766,
+      "miniflareVersion": "4.20260730.0",
+      "approvedScope": 600000,
+      "plannedPartitions": 1322,
+      "eligible": 1536,
+      "initialized": 1535,
+      "canonicalReserved": 1,
+      "activityActors": 1535,
+      "committedTicks": 3,
+      "personMs": 11052000000,
+      "elapsedWorldMs": 7200000,
+      "ordinaryFixtureClockAdvance": true,
+      "clockWriterOFF": true,
+      "writerCalls": 0,
+      "syntheticCanonicalMembersPreserved": 4,
+      "otherDomainsUnchanged": true,
+      "productionWrites": 0,
+      "exactPackedSHAs": {
+        "initialization": "9af293e7f0f2810528ef69d0c0a194366787e10f9c80c9c797ca72aebbd165c5",
+        "clock": "5eab3e264db43bcf1d137d8e37597b4cf77786007685611785e35b3b09d940f3",
+        "activity": "1b3d13fe0ee2054c616921647fd71db0754617e75a38c94ca7fdfc4b6c2293dc"
+      },
+      "note": "Fixture ordinary world cursor advance only. No actual production world processing, migration or deployment proved."
+    }
   },
   "schema": {
     "nativeWorkerdD1": true,
