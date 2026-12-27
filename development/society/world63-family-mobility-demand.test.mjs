@@ -2,7 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import proof from './world63-c38-income-projection-proof.json' with {type:'json'};
 import {initialIncomeForScore,actualIncomeReadAuthority} from './world63-c38-income-distribution.mjs';
-import {calibrateDemand,familyDemand,passenger} from './world63-family-mobility-demand.mjs';
+import {readFileSync} from 'node:fs';
+import {guest,sandbox} from './preview.mjs';
+import bank from '../../site/_worker.js';
+import {calibrateDemand,familyDemand,passenger,familyVehicleTarget,readVehicleLoanQuote} from './world63-family-mobility-demand.mjs';
 
 const {offset,scenarioExpected}=calibrateDemand(proof);
 const member={age:30,licensed:true,lifeState:'active'};
@@ -33,7 +36,7 @@ test('market choices use dealer quote and matching loan only',()=>{
  const {price,intent}=familyDemand(q);
  assert.equal(intent,'new');
  assert.equal(familyDemand({...q,savings:0}).intent,'save');
- assert.equal(familyDemand({...q,savings:10000,loan:{price,down:8000,monthly:1200}}).intent,'loan');
+ assert.equal(familyDemand({...q,savings:10000,loan:{price,down:8000,monthly:1200}}).intent,'save');
  assert.equal(familyDemand({...q,listing:{model:1,condition:70,deliveries:0,purchased:0,insuredUntil:2000,invoice:{retail:59800}}}).intent,'used');
 });
 test('separate GUS household and Eurostat person denominators, no stock assumption',()=>{
@@ -63,7 +66,7 @@ test('do not treat missing funds, operating costs or essential spending as avail
  assert.equal(familyDemand({...input,monthlyParking:7500}).intent,'save');
  const loan={price:familyDemand(input).price,down:2000,monthly:1000};
  assert.equal(familyDemand({...input,savings:3000,monthlyEssentials:6500,loan}).intent,'save');
- assert.equal(familyDemand({...input,savings:3000,monthlyEssentials:5000,loan}).intent,'loan');
+ assert.equal(familyDemand({...input,savings:3000,monthlyEssentials:5000,loan}).intent,'save');
  assert.equal(familyDemand({...input,householdId:'isolated-1'}).intent,'rent');
  assert.equal(familyDemand({...input,householdId:'isolated-1',spaces:0}).intent,null);
 });
@@ -76,4 +79,43 @@ test('same household moves; less parking, more transit or cost cannot increase d
   assert.ok(familyDemand({...q,area:'rural'}).desired>=a.desired);
   assert.equal(familyDemand({...q,owned:4}).intent,null);
  }
+});
+
+test('forecast keeps ownership, financial intent and opening balance unknown',()=>{
+ const without={...input,owned:undefined,savings:undefined};
+ const target=familyVehicleTarget(without);
+ assert.equal(target.desired,familyDemand(input).desired);
+ assert.equal(target.intent,null);assert.equal(target.gap,null);
+ assert.equal(familyDemand(without),null);
+ assert.equal(familyVehicleTarget({...without,members:[{cid:'a',age:22}]}),null);
+});
+
+test('original bank GET quote only, native limits, no loan, no debit or invented balance',async t=>{
+ const env=sandbox();t.after(()=>env.db.close());
+ const {db}=env;
+ db.exec(readFileSync(new URL('../../database/migrations/youdan-loans.sql',import.meta.url),'utf8'));
+ const price=familyDemand(input).price,savings=price-600;
+ const {token,id}=await guest(db,savings);
+ let reads=0;
+ const readLoan=async({principal,weeks})=>{
+  reads++;
+  const response=await bank.fetch(new Request('https://xn--fjqs1p.shop/api/loan?principal='+principal+'&weeks='+weeks,
+   {headers:{cookie:'__Host-xile_session='+token}}),env,{waitUntil(){},passThroughOnException(){}});
+  return response.ok?response.json():null;
+ };
+ const q={...input,price,savings,readLoan};
+ const loan=await readVehicleLoanQuote(q);
+ assert.deepEqual([loan.down,loan.principal,loan.peak,loan.totalDue],[savings,600,255,609]);
+ assert.equal(familyDemand({...q,loan}).intent,'loan');
+ assert.equal(familyDemand({...q,loan,monthlyEssentials:7200}).intent,'save');
+ assert.equal(familyDemand({...q,loan:{...loan}}).intent,'save');
+ assert.equal(familyDemand({...q,loan,now:1001}).intent,'save');
+ assert.equal(await readVehicleLoanQuote({...q,savings:1}),null);
+ assert.equal(await readVehicleLoanQuote({...q,weeks:16}),null);
+ assert.equal(reads,1);
+ assert.equal(db.prepare('SELECT count(*) n FROM bank_loans').get().n,0);
+ assert.equal(db.prepare('SELECT deposit FROM bank_accounts WHERE user_id=?').get(id).deposit,savings);
+ assert.equal(db.prepare('SELECT balance FROM users WHERE id=?').get(id).balance,0);
+ db.prepare('UPDATE bank_accounts SET frozen=1 WHERE user_id=?').run(id);
+ assert.equal(await readVehicleLoanQuote(q),null);
 });
