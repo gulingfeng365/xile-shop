@@ -1,0 +1,104 @@
+{
+  "status": "source-only-route-packing-candidate-default-off",
+  "gitBase": "c4d552b28075acc28e1095cbb3d5e868b7db6178",
+  "verifiedBaseDeps": {
+    "site/city2d-employment-data.js": "31a4ea45de800751f6a6ce88509f3b938e174534",
+    "site/city2d-nation-data.js": "c8292050da844932c2e6f6f5bbfe2bc1872494f2",
+    "site/city2d-grid.js": "cddbf6363768f7f649f90759a3458a46eca63b5e",
+    "site/city2d-territories.js": "c2c59f11d02a3af352c4090daadff0bbffcc36fd",
+    "site/city2d-jobs.js": "b9d89c93e0bea0663c36038a0b5fc228769fd23e",
+    "site/city2d-employment.js": "0b75dab9555de5af9cb7013a611036d0a0d223bc",
+    "development/society/world63-life-policy.mjs": "553994b7ac9e747a5dabcf13f1207646fe1de6ea",
+    "development/society/world63-visual-return.mjs": "d536e3315bae91f1bf29054e865f4fb4da4b1a41",
+    "development/society/world63-pop-generated-baseline-v1.mjs": "cd7c0e0a3e5578f67ef7cf7b751b953001f2137d",
+    "development/society/world63-pop-generated-index.mjs": "81fdb07f4300e40b34d92f268e40cb0b1389af31",
+    "development/society/world63-pop-formal-durable.mjs": "559ec20ccb5cd7cdc34ed621c577ada68f0ae656",
+    "development/society/world63-pop-compact-identity-review.mjs": "cbad2ce93d68777021c051ada3056f691423c05b",
+    "development/society/world63-pop-compact-simulation-admission.mjs": "0be6169a6e555b953562b373daff092924461561",
+    "development/society/world63-pop-formal-generated-admission.mjs": "3c8c70cf4116eb09de0766b87bb8b82985661b9e",
+    "development/society/world63-c38-append-tranche-resolver.mjs": "1899f953a0e530a630459488f87a1f340099d49d",
+    "development/society/world63-c38-full-complement-capacity.mjs": "dbc8aca461d62c800ce6c6212ea8296a31698691",
+    "development/society/world63-pop-append-tranche-store.mjs": "8cb770abce118c9737e7084b154b05f05d0e012e",
+    "development/society/world63-pop-unified-generated-admission.mjs": "8d57384c7db6af3f069141a0c84c5862090c6c92",
+    "development/society/world63-pop-formal-eligibility-entry-intake.mjs": "8d72a3fc0ed8d77bbaf961902712ff152c48a84a"
+  },
+  "all19DependencyBlobHashesMatch": true,
+  "build": {
+    "esbuild": "0.25.12",
+    "entry": "development/society/world63-pop-formal-eligibility-entry-intake.mjs",
+    "arguments": [
+      "--bundle",
+      "--minify",
+      "--format=esm",
+      "--platform=browser",
+      "--target=es2022",
+      "--legal-comments=none",
+      "--define:globalThis.process={\"env\":{\"CITY_NATIONAL\":\"1\"}}"
+    ],
+    "rebuildExact": true
+  },
+  "base": {
+    "release": "R638",
+    "workerVersion": "778d53da-e221-49ff-ab4c-518b666ff42b",
+    "deploymentId": "4d26caf8-6af9-4c08-bb3e-af2d2a6f0c8e",
+    "modules": 29,
+    "bindings": 63,
+    "mainSha256": "fe7f883b926b1fff3a4c3552bff8164d1ae578e26cc5df3c4733adb322a5c16c",
+    "originalEntryEmployerSha256": "9103b67debf3830d9053b099c8b1582501c9d960166585f2e79876d60e8ce90e",
+    "originalSchedulerAdmissionSha256": "0f8b2db1d79c08ed9bb7851916aaa9cff3f9e36551a4abc4e090ed2bf379c3bb"
+  },
+  "verifiedUndo": {
+    "staleMainSha256": "71ea2bcce5a06cddad2c4c4331d28b804008bb434ea6c20d2e7b3fe643984d5e",
+    "restoredR636MainSha256": "f319e8a7dcc2dac516879d6191882488131b746336506fd648a497427a2147c3"
+  },
+  "candidate": {
+    "defaultOffMainSha256": "babab572ed30a14d3486e476d0c9cd68c1cd14c2881031c82b70f475f25a3144",
+    "defaultOffMainBytes": 5444001,
+    "syntheticOnMainSha256": "84eadc575194576675c055edbe2366fe971d2f174fc6c70d20dcf9e92257edef",
+    "syntheticOnMainBytes": 5444464,
+    "moduleName": "pop-formal-eligibility-entry-intake-runtime.mjs",
+    "runtimeSha256": "ca2e5765e1dae6e2954a673e8237f159ef50ff8369a30431d2a862666d9f008d",
+    "runtimeBytes": 205976,
+    "gzipSha256": "5eaa5f202e953b23a01f13bfa69a635ddca353105422470b0361035cc14ba483",
+    "gzipBytes": 65772,
+    "parts": [
+      {
+        "path": "tools/world63-formal-eligibility-entry-intake-runtime-r638.part1.txt",
+        "base64Chars": 24000
+      },
+      {
+        "path": "tools/world63-formal-eligibility-entry-intake-runtime-r638.part2.txt",
+        "base64Chars": 24000
+      },
+      {
+        "path": "tools/world63-formal-eligibility-entry-intake-runtime-r638.part3.txt",
+        "base64Chars": 24000
+      },
+      {
+        "path": "tools/world63-formal-eligibility-entry-intake-runtime-r638.part4.txt",
+        "base64Chars": 15696
+      }
+    ]
+  },
+  "authorization": {
+    "actualCandidate": null,
+    "actualDemand": null,
+    "eligibleLane": {
+      "firstOrdinal": 1,
+      "lastOrdinal": 512,
+      "baselineDistrict": "YD-BC-01-D01",
+      "baselineCity": 33
+    },
+    "currentOldOwnerRoleAlreadyOccupied": true,
+    "requiredMigration": "development/society/world63-pop-formal-eligibility-entry-intake-candidate.sql",
+    "requiredMigrationSha256": "a46e65db56fad2501978daf6fd3cad4f2a47defda75d6da52876b1b0c0954991",
+    "formalDBObjectsAdded": 4,
+    "productionWrites": 0
+  },
+  "evidence": {
+    "exactRouteFragmentTests": "PASS 1/1",
+    "packedNativeTest": "running; separate evidence update required",
+    "actualProductionIdentityReads": 0,
+    "productionWrites": 0
+  }
+}
