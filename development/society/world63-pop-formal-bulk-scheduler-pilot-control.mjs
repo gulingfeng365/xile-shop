@@ -24,7 +24,15 @@ export async function formalBulkSchedulerPilotScopeDigest(s){
 export async function parseFormalBulkSchedulerPilotScope(raw,now=Date.now()){
  if(typeof raw!=='string'||raw.length>32768||raw==='disabled')return null;
  try{
-  const s=JSON.parse(raw),m=s?.manifest;if(!strict(s,sf)||s.mode!==mode||!strict(m,mf)||m.mode!=='formal-bulk-scheduler-eligibility-v1'||!K(m.jobId)||!H(m.formalDatabaseHash)||!K(m.migrationApprovalReceipt)||!K(m.bulkApprovalReceipt)||!K(s.identityReviewApprovalReceipt)||!K(s.simulationApprovalReceipt)||new Set([m.migrationApprovalReceipt,m.bulkApprovalReceipt,s.identityReviewApprovalReceipt,s.simulationApprovalReceipt]).size!==4||!N(m.issuedRealMs)||!N(m.expiresRealMs)||m.expiresRealMs<=m.issuedRealMs||m.expiresRealMs-m.issuedRealMs>maxTtl||!active(m,now)||!K(m.epochId)||!N(m.epochAt)||m.epochAt===0||!pins.slice(2).every(k=>H(m[k]))||!N(m.worldVersion)||m.worldVersion===0||!N(m.worldMs)||m.worldMs<m.epochAt||!Array.isArray(m.ranges)||m.ranges.length!==rangeCount||!H(s.scopeDigest))return null;
+  const wire=JSON.parse(raw);let s=wire;
+  // Compact Cloudflare binding envelope: only derived IDs are omitted. Expand
+  // exactly before any existing scope digest, pin or range validation.
+  if(strict(wire,[...sf,'rangeTriplets'])){
+   if(!strict(wire.manifest,mf.filter(k=>k!=='ranges'))||!Array.isArray(wire.rangeTriplets)||wire.rangeTriplets.length!==rangeCount||!K(wire.manifest.jobId)||wire.rangeTriplets.some(t=>!Array.isArray(t)||t.length!==3||typeof t[0]!=='string'||!N(t[1])||!N(t[2])))return null;
+   const {rangeTriplets,...base}=wire,m=wire.manifest;
+   s={...base,manifest:{...m,ranges:rangeTriplets.map(([originDistrict,firstOrdinal,lastOrdinal])=>({originDistrict,firstOrdinal,lastOrdinal,campaignId:m.jobId+'-review',approvalId:m.jobId+'-admit'}))}};
+  }
+  const m=s?.manifest;if(!strict(s,sf)||s.mode!==mode||!strict(m,mf)||m.mode!=='formal-bulk-scheduler-eligibility-v1'||!K(m.jobId)||!H(m.formalDatabaseHash)||!K(m.migrationApprovalReceipt)||!K(m.bulkApprovalReceipt)||!K(s.identityReviewApprovalReceipt)||!K(s.simulationApprovalReceipt)||new Set([m.migrationApprovalReceipt,m.bulkApprovalReceipt,s.identityReviewApprovalReceipt,s.simulationApprovalReceipt]).size!==4||!N(m.issuedRealMs)||!N(m.expiresRealMs)||m.expiresRealMs<=m.issuedRealMs||m.expiresRealMs-m.issuedRealMs>maxTtl||!active(m,now)||!K(m.epochId)||!N(m.epochAt)||m.epochAt===0||!pins.slice(2).every(k=>H(m[k]))||!N(m.worldVersion)||m.worldVersion===0||!N(m.worldMs)||m.worldMs<m.epochAt||!Array.isArray(m.ranges)||m.ranges.length!==rangeCount||!H(s.scopeDigest))return null;
   if(m.ranges.some((r,i)=>{const d=ds.get(r?.originDistrict);return !strict(r,rf)||!d||!N(r.firstOrdinal)||!N(r.lastOrdinal)||r.firstOrdinal<d.ordinalFirst||r.lastOrdinal>d.ordinalLast||r.lastOrdinal-r.firstOrdinal+1!==rangeSize||r.campaignId!==m.jobId+'-review'||r.approvalId!==m.jobId+'-admit'||(i>0&&m.ranges[i-1].originDistrict>=r.originDistrict)}))return null;
   const plan=makeBulkGroupPlan(m),manifestHash=await formalBulkManifestHash(m);if(plan.total!==total||plan.groups.length>30||await formalBulkSchedulerPilotScopeDigest(s)!==s.scopeDigest)return null;
   const manifest=Object.freeze({...m,ranges:Object.freeze(m.ranges.map(r=>Object.freeze({...r})))});
