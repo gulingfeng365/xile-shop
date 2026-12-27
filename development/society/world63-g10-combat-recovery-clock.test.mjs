@@ -4,7 +4,7 @@ import {DatabaseSync} from 'node:sqlite';
 import {dualPhaseV1} from './world-clock-contract.mjs';
 import {combatRecoverWorldMs,world63NpcCombatPolicy,world63LifeSnapshot,world63LifeUnchanged} from './world63-life-policy.mjs';
 import {readState,writeState} from './storage.mjs';
-import {bindWorld63CombatRecoveryClock,world63CombatRecoveryClockAuthority} from './world63-g10-combat-recovery-clock.mjs';
+import {bindWorld63CombatRecoveryClock,readWorld63OwnRecovery,world63CombatRecoveryClockAuthority} from './world63-g10-combat-recovery-clock.mjs';
 import {markWorld63CombatInjury,markWorld63NpcCombatInjury,progressWorld63CombatRescue,
  recoverWorld63Combatant} from './world63-combat.mjs';
 
@@ -120,3 +120,58 @@ test('normal recovery persists through existing SQLite state I/O for player and 
  assert.equal(world63LifeUnchanged(before,state),true);
  assert.equal(progressWorld63CombatRescue(state,world63NpcCombatPolicy,done),false);
 });
+
+const owner=c=>({verified:true,cid:c.cid,generation:c.generation??1});
+const ownAt=(c,clock,identity=owner(c))=>readWorld63OwnRecovery(c,clock.worldMs,seal(clock),identity);
+
+test('only a known owner and admitted motion can see their precise private countdown, and pause holds it',()=>{
+ const c=begin(character()),bytes=JSON.stringify(c),at4000=pp(world+6000,motion+4000);
+ assert.deepEqual(ownAt(c,pp(world,motion)),{state:'counting',remainingMs:10_000});
+ assert.deepEqual(ownAt(c,at4000),{state:'counting',remainingMs:6000});
+ const pausedA=pp(at4000.worldMs,at4000.motionMs,1.5,5,true);
+ const pausedB=pp(at4000.worldMs,at4000.motionMs,1.5,6,true);
+ assert.deepEqual(ownAt(c,pausedA),{state:'paused',remainingMs:6000});
+ assert.deepEqual(ownAt(c,pausedB),{state:'paused',remainingMs:6000});
+ assert.deepEqual(ownAt(clone(c),pp(at4000.worldMs+300_000-50,motion+9_999,50,7)),
+  {state:'counting',remainingMs:1});
+ for(const identity of [{...owner(c),verified:false},{...owner(c),cid:'other-life'},{...owner(c),generation:c.generation+1},null]){
+  assert.deepEqual(ownAt(c,at4000,identity),{state:'unknown',remainingMs:null});
+ }
+ assert.deepEqual(readWorld63OwnRecovery(c,at4000.worldMs,at4000,owner(c)),{state:'unknown',remainingMs:null});
+ assert.equal(JSON.stringify(c),bytes);
+});
+
+test('elapsed motion at zero still awaits commit and does not imply recovery or expose the private timer',()=>{
+ const c=begin(character()),elapsed=pp(world+15_000,motion+10_000),token=seal(elapsed);
+ const info=readWorld63OwnRecovery(c,elapsed.worldMs,token,owner(c));
+ assert.deepEqual(info,{state:'awaiting-commit',remainingMs:0});
+ assert.equal(c.health,1);
+ assert.deepEqual(Object.keys(info).sort(),['remainingMs','state']);
+ assert.equal(info.dueMotionMs,undefined);
+ assert.deepEqual(ownAt(c,pp(elapsed.worldMs,elapsed.motionMs,1.5,6,true)),{state:'awaiting-commit',remainingMs:0});
+ const committed=recoverWorld63Combatant(c,elapsed.worldMs,world63NpcCombatPolicy,token);
+ assert.equal(committed.applied,true);
+ assert.deepEqual(readWorld63OwnRecovery(committed.actor,elapsed.worldMs,token,owner(c)),{state:'inactive',remainingMs:null});
+});
+
+test('legacy keeps its separate rule and missing, regressed, terminal or malformed evidence stays unavailable',()=>{
+ const old=markWorld63CombatInjury(character(),world),sample=pp(world+30_000,motion+20_000);
+ assert.deepEqual(ownAt(old,sample),{state:'legacy-world-deadline',remainingMs:null});
+ const c=begin(character());
+ assert.deepEqual(ownAt(c,{...sample,revision:3}),{state:'unknown',remainingMs:null});
+ assert.deepEqual(ownAt(c,{...sample,motionMs:motion-1}),{state:'unknown',remainingMs:null});
+ assert.deepEqual(ownAt(c,{...sample,worldMs:world-1}),{state:'unknown',remainingMs:null});
+ assert.deepEqual(ownAt({...clone(c),deceased:true},sample),{state:'unknown',remainingMs:null});
+ assert.deepEqual(ownAt({...clone(c),generation:3},sample),{state:'unknown',remainingMs:null});
+ assert.deepEqual(ownAt({...clone(c),cid:'currently-owned-other-life'},sample),{state:'unknown',remainingMs:null});
+ assert.deepEqual(ownAt({...clone(c),health:0},sample),{state:'unknown',remainingMs:null});
+ const bad=clone(c);
+ bad.vitals.combatRecoveryClock.dueMotionMs++;
+ assert.deepEqual(ownAt(bad,sample),{state:'unknown',remainingMs:null});
+ const nope={...actorWithoutTimer(c),vitals:{natural:0},combatKnockdown:{until:null}};
+ assert.deepEqual(ownAt(nope,sample),{state:'unknown',remainingMs:null});
+});
+function actorWithoutTimer(actor){
+ const {combatRecoverAt,...rest}=actor;
+ return rest;
+}
