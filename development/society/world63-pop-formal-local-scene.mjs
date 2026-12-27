@@ -163,26 +163,43 @@ function pass(map,poly,p){
  const tile=map.at(...p);return !!tile&&!tile.lake&&!tile.water&&!tile.network?.tunnel
   &&pedestrianRoadPlace(tile,...p)===null&&!blocker('street',...p,map,true);
 }
-function link(map,poly,a,b){
- const n=Math.max(1,Math.ceil(d(a,b)/2));for(let i=0;i<=n;i++){const p=[a[0]+(b[0]-a[0])*i/n,a[1]+(b[1]-a[1])*i/n];if(!pass(map,poly,p))return false}return true;
-}
 function route(map,poly,a,b,topologyRevision){
  if(d(a,b)<10||d(a,b)>1100)return null;
  let cache=pathCache.get(map);if(!cache){cache=new Map();pathCache.set(map,cache)}
  const key=topologyRevision+':'+poly.id+':'+a.join(',')+'>'+b.join(',');
  if(cache.has(key))return cache.get(key);
+ // Recheck each exact coordinate at most once during this synchronous
+ // search, up to the cap. Never reuse point results on another route.
+ const points=new Map();
+ let count=0;
+ function legal(x,y){
+  const column=points.get(x);
+  if(column?.has(y))return column.get(y);
+  const ok=pass(map,poly,[x,y]);
+  if(count<24000){
+   const rows=column??new Map();
+   if(!column)points.set(x,rows);
+   rows.set(y,ok);count++;
+  }
+  return ok;
+ }
+ function edge(from,to){
+  const n=Math.max(1,Math.ceil(d(from,to)/2));
+  for(let i=0;i<=n;i++)if(!legal(from[0]+(to[0]-from[0])*i/n,from[1]+(to[1]-from[1])*i/n))return false;
+  return true;
+ }
  let pts=null;
- for(const p of [[a,b],[a,[a[0],b[1]],b],[a,[b[0],a[1]],b]])if(p.slice(1).every((q,i)=>link(map,poly,p[i],q))){pts=p;break}
+ for(const p of [[a,b],[a,[a[0],b[1]],b],[a,[b[0],a[1]],b]])if(p.slice(1).every((q,i)=>edge(p[i],q))){pts=p;break}
  // Strict same-side pedestrian projections only: no road or zebra occupancy
  // without an independent dynamic scene authority. Reuse existing route
  // search for a short local obstacle, with a deterministic finite node budget.
  if(!pts){
-  const raw=findFootPath(a,b,{width:map.w,cell:12,maxNodes:600,passable:(x,y)=>pass(map,poly,[x,y]),edgePassable:(x,y,u,v)=>link(map,poly,[x,y],[u,v]),costAt:(x,y)=>pedestrianWalkingPenalty(map.at(x,y),x,y)});
+  const raw=findFootPath(a,b,{width:map.w,cell:12,maxNodes:600,passable:legal,edgePassable:(x,y,u,v)=>edge([x,y],[u,v]),costAt:(x,y)=>pedestrianWalkingPenalty(map.at(x,y),x,y)});
   if(raw?.length)pts=[a,...raw,b];
  }
  const out=pts?.filter((p,i,l)=>!i||d(p,l[i-1])>1e-6);
  let value=null;
- if(out?.length>=2&&out.length<=480&&out.slice(1).every((p,i)=>link(map,poly,out[i],p))){
+ if(out?.length>=2&&out.length<=480&&out.slice(1).every((p,i)=>edge(out[i],p))){
   const len=[0];for(let i=1;i<out.length;i++)len.push(len.at(-1)+d(out[i-1],out[i]));
   if(len.at(-1)>=10&&len.at(-1)<=1800)value={pts:out,len,total:len.at(-1)}
  }

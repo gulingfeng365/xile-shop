@@ -1,4 +1,5 @@
 import {test} from 'node:test';import assert from 'node:assert/strict';import {DatabaseSync} from 'node:sqlite';
+import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';import {fileURLToPath} from 'node:url';import {join} from 'node:path';import {performance} from 'node:perf_hooks';
 import {region,simulate,width,originY} from '../../site/city2d-region.js';
 import {expand} from '../../site/city2d-roam.js';
@@ -37,6 +38,73 @@ function viewAt(w,a,worldMs){
  const tiles=[];for(const [u,v] of [[0,0],[1,0],[-1,0],[0,1],[0,-1],[-1,-1],[1,-1],[-1,1],[1,1]]){const t=w.at((a.i+u)*width+420,originY(a.j+v)+220);if(t&&!tiles.some(x=>x.key===t.key))tiles.push(t)}
  return {map:w,observer:{room:'street',city:a.city,position,worldVersion,worldMs,sceneRevision:1},visibleTiles:tiles,scope:scope(worldMs)};
 }
+test('first-city noon fixture keeps the original scene limit even when the draft asks for 48 identities',async t=>{
+ const native=new DatabaseSync(':memory:'),db=adapter(native);
+ t.after(()=>native.close());await init(native,db);
+ const changes=()=>native.prepare('SELECT total_changes() n').get().n;
+ const before=changes(),target=wards.find(a=>a.city===0),world=midnight+12*3600000;
+ let reference;
+ // Reuse the #723 map, clock and counting method. Its 42-plan snapshot
+ // depends on #720. This entry must keep its existing 12-identity cap.
+ for(const options of [{},{budget:48}]){
+  const w=map(),wrapper=Object.create(w);
+  let calls=0;
+  wrapper.at=(...args)=>{calls++;return w.at(...args)};
+  const view={...viewAt(wrapper,target,world),...options};
+  const result=await readLocalFormalPopScene(db,view,S);
+  assert.equal(result.ok,true);assert.equal(result.writes,0);
+  assert.equal(result.checkedIdentities,12);assert.equal(result.modelPlans.length,8);
+  if(reference)assert.deepEqual(result,reference);
+  else reference=result;
+  // Complete response of the unoptimized ea3c50d0 search (181,942 calls).
+  assert.equal(createHash('sha256').update(JSON.stringify(result)).digest('hex'),
+   'e566a86e088397ce37636628a7d4ab46a14915d2b929675e8a87b3ace60d8a7a');
+  assert.ok(calls>0&&calls<=90971,'noon map lookups: '+calls);
+  t.diagnostic(JSON.stringify({requested:options.budget??'default',checked:result.checkedIdentities,plans:result.modelPlans.length,calls}));
+ }
+ assert.equal(changes(),before);
+});
+test('per-search point caching preserves routes across independent cold maps without increasing the scene budget',async t=>{
+ const native=new DatabaseSync(':memory:'),db=adapter(native);
+ t.after(()=>native.close());await init(native,db);
+ const changes=()=>native.prepare('SELECT total_changes() n').get().n;
+ const before=changes(),hash=createHash('sha256');
+ let lookups=0;
+ for(const index of [0,1,30,60]){
+  const w=map(),v=viewAt(w,wards[index],midnight+8*3600000);
+  const at=w.at.bind(w);
+  w.at=(...args)=>{lookups++;return at(...args)};
+  const r=await readLocalFormalPopScene(db,v,S);
+  assert.equal(r.ok,true);assert.equal(r.writes,0);
+  assert.ok(r.checkedIdentities<=FORMAL_SCENE_LIMIT);
+  const paths=r.modelPlans.map(({ordinal,pathPoints,travelMs,departureLocalMs,returnLocalMs})=>
+   [ordinal,pathPoints,travelMs,departureLocalMs,returnLocalMs]);
+  hash.update(createHash('sha256').update(JSON.stringify(paths)).digest('hex'));
+  if(index===0){
+   // Flood a single interior sample of an existing edge. A topology change
+   // must invalidate both the plan and every previous walkability result.
+   const [ordinal,path]=paths[0];
+   const i=path.findIndex(([x,y],i)=>i>1&&i<path.length-1&&Math.hypot(x-path[i-1][0],y-path[i-1][1])>4);
+   assert.ok(i>1);
+   const [x,y]=path[i-1],dx=path[i][0]-x,dy=path[i][1]-y,n=Math.ceil(Math.hypot(dx,dy)/2);
+   let flooded=0;
+   w.at=(u,v)=>{
+    const tile=at(u,v);
+    if(u!==x+dx/n||v!==y+dy/n)return tile;
+    flooded++;return {...tile,water:true};
+   };
+   const changed=await readLocalFormalPopScene(db,{...v,scope:{...v.scope,topologyRevision:2}},S);
+   assert.equal(changed.ok,true);assert.equal(changed.writes,0);
+   assert.ok(flooded>0);
+   assert.notDeepEqual(changed.modelPlans.find(p=>p.ordinal===ordinal)?.pathPoints,path);
+  }
+ }
+ // The original ea3c50d0 path search used 476,208 map.at calls here.
+ // Pin path geometry and timing, leaving unrelated response fields flexible.
+ assert.equal(hash.digest('hex'),'9e1c9b0bfc6995615ad58c0bbc017f4fc126f75e2137652dc7d4b6046f553f54');
+ assert.ok(lookups>0&&lookups<238104,'cold map lookups: '+lookups);
+ assert.equal(changes(),before);
+});
 test('actual map geography, bounded formal cohort, full daily path samples and refresh equality without formal state writes',async t=>{
  const coverage=formalSceneGeographyCoverage();assert.equal(coverage.districts,296);assert.equal(coverage.withMappedSettlementCenters,63);assert.equal(coverage.unmappedDistricts.length,233);
  const native=new DatabaseSync(':memory:'),db=adapter(native);t.after(()=>native.close());await init(native,db);

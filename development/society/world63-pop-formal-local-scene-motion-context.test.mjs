@@ -68,7 +68,11 @@ test('server-only formal motion context uses real world, no presence row or clie
  assert.ok(selected,'actual real map public wait candidate near independently provided fixture motion position');
  const {c,observer,hit,list,at}=selected;assert.ok(list.length<=12);assert.equal(hit.actualPresence,false);assert.equal(hit.receiptIssued,false);assert.equal(hit.formalMotionPersisted,false);assert.ok(hit.position.every(Number.isSafeInteger));assert.equal(c.resolveDistrict(hit.position),hit.originDistrict);assert.ok(Math.hypot(hit.position[0]-observer.position[0],hit.position[1]-observer.position[1])<=420);
  const before=native.prepare('SELECT total_changes() n').get().n;
- assert.deepEqual(await readInitialSceneCandidate(env,c,{ordinal:hit.ordinal,observer},C),hit);
+ // Enumeration follows the visible routine. The single-ordinal read revalidates
+ // the fixed public origin even when the NPC is still waiting at that point.
+ assert.equal(hit.anchorBasis,'public-current-model-plan-point');
+ const fixed={...hit,anchorBasis:'fixed-approved-public-model-origin',confirmedHome:false,formalPresence:false,previewOnly:false};
+ assert.deepEqual(await readInitialSceneCandidate(env,c,{ordinal:hit.ordinal,observer},C),fixed);
  assert.equal(await readInitialSceneCandidate(env,c,{ordinal:hit.ordinal,observer},Symbol()),null);
  assert.deepEqual(await listInitialSceneCandidates(env,{...c},{observer},C),[]);
  assert.deepEqual(await listInitialSceneCandidates({XILE_DB:adapter(native)},c,{observer},C),[]);
@@ -80,7 +84,7 @@ test('server-only formal motion context uses real world, no presence row or clie
  // be proposed as a new spawn ONLY at its existing verified public anchor.
  const nightAt=midnight+23*3600000,night=await readFormalMotionContext(env,uid,auth(nightAt),C);assert.ok(night);
  const nightObserver={...observer,topologyHash:night.topologyHash},fallback=await readInitialSceneCandidate(env,night,{ordinal:hit.ordinal,observer:nightObserver},C);
- assert.ok(fallback);assert.equal(fallback.anchorBasis,'public-model-origin-new-spawn');assert.equal(fallback.actualPresence,false);assert.equal(fallback.receiptIssued,false);
+ assert.deepEqual(fallback,{...fixed,worldMs:nightAt});
  assert.deepEqual(fallback.position,hit.position);
  const direct=await readGeneratedAdmission(db,{epochId,epochAt,ordinal:hit.ordinal},A);assert.ok(direct&&!direct.materialized);
  const material={epochId,epochAt,ordinal:hit.ordinal,populationReference:direct.populationReference,sourceKind:'generated-npc',sourceKey:direct.populationReference,sourceRevision:0,cid:hit.cid,generation:1,worldVersion,requestId:'fixture-motion-materialized',proofId:'fixture-motion-proof'};
