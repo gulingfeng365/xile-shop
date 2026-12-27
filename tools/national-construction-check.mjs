@@ -7,7 +7,7 @@ import {streetPack} from './national-street-pack.mjs';
 import {prepareConstruction} from './national-construction-pack.mjs';
 import data from './national-snapshot.mjs';
 import {constructionMap} from '../development/society/national-life/construction-supply.js';
-import {compass,checkFrontage} from '../development/society/national-life/construction-roads.js';
+import {compass,checkFrontage,connectedRoad} from '../development/society/national-life/construction-roads.js';
 import {simulate,region,originY} from '../site/city2d-region.js';
 import {expand} from '../site/city2d-roam.js';
 import {blockCoords,national} from '../site/city2d-grid.js';
@@ -15,8 +15,11 @@ import {districtAtKm} from '../site/city2d-district-infill-geography.js';
 import {project} from '../site/city2d-nation.js';
 import {planUrbanFamilyOrStudios,urbanFamilyGeometryAuthority as auth} from '../site/city2d-urban-family-interiors.js';
 import {onRoad} from '../site/city2d-streets.js';
-const [dir='development/society/national-life/index',out,first='0',stride='1']=process.argv.slice(2);
-assert.ok(national && Number.isSafeInteger(+stride)&& +stride>0,'CITY_NATIONAL=1 is required');
+// --frontages realizes every building's map and checks its entry.
+const args=process.argv.slice(2);
+const full=args.includes('--frontages');
+const [dir='development/society/national-life/index',out,first='0',stride='1']=args.filter(a=>a!=='--frontages');
+assert.ok(national && Number.isSafeInteger(+first)&& +first>=0&& +first<63&& Number.isSafeInteger(+stride)&& +stride>0,'CITY_NATIONAL=1 is required');
 const geo=streetPack(data,dir);
 const base=expand(region(simulate(0)),0,()=>{});
 const results=[];
@@ -26,14 +29,14 @@ for(let city=+first;city<63;city+=Number(stride)){
  const map=constructionMap(base,[model]),{stats}=model;
  const districts=new Map(demand.rows.map(r=>[r.district+r.locality,{r,rental:0,units:[0,0,0,0]}]));
  const locations=new Set(),faces=new Set();
- let units=0,floors=0,probes=0,beds=0,rental=0;
+ let units=0,floors=0,probes=0,beds=0,rental=0,frontages=0;
  for(let j=0;j<stats.buildings;j++){
    const b=model.building(j);
    if(b.index!==j||b.first!==units||b.floors.length!==b.levels||b.mayEnter||b.maySignLease)assert.fail(b.door);
    const part=districts.get(b.district+b.locality);
    const sample=!locations.has(b.settlementId)||!faces.has(b.facing)||j===stats.buildings-1;
    let t,lot;
-   if(sample){
+   if(full||sample){
      const {i,j:y}=blockCoords(b.key),x=i*840+420,v=originY(y)+220;
      const source=base.at(x,v);
      t=map.at(x,v);
@@ -58,6 +61,8 @@ for(let city=+first;city<63;city+=Number(stride)){
      assert.ok(!onRoad(t,a,b0)&&onRoad(t,t.x+route.curb[0],t.y+route.curb[1]));
      assert.ok(onRoad(map.at(...t.initialRoad.to),...t.initialRoad.to));
      assert.equal(t.initialRoad.link,b.link);
+     if(full)assert.equal(connectedRoad(t,map),b.link,b.door);
+     frontages++;
      if(!faces.has(b.facing)){
        const altered={...source,lots:source.lots.slice()};
        altered.lots[b.slot]={...altered.lots[b.slot],use:'office'};
@@ -101,7 +106,9 @@ for(let city=+first;city<63;city+=Number(stride)){
  assert.equal(model.page(stats.units-1,64).rows.length,1);
  assert.equal(model.at(-1),null);assert.equal(model.at(units),null);
  assert.throws(()=>model.page(0,129));
- results.push({city,sites:locations.size,geometryProbes:probes,beds,rental,owned:units-rental,...stats});
+ if(full)assert.equal(frontages,stats.buildings);
+ results.push({city,sites:locations.size,geometryProbes:probes,beds,rental,owned:units-rental,...stats,
+   ...(full?{frontages,sha256:shard.sha256}:{})});
  console.log(city,units,locations.size,probes);
 }
 if(out)writeFileSync(developmentOutput(out),JSON.stringify(results,null,2)+'\n');

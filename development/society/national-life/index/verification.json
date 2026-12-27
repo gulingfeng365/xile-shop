@@ -1,8 +1,25 @@
 {
-  "base": "3ab58dd3d415b089be2563c40a66636da98572cd",
+  "version": 2,
   "scope": "initial construction in isolated developer world",
   "formal": false,
   "writes": 0,
+  "verifiedMapInputs": {
+    "site/city2d-grid.js": "0e557c0ef0b01c1e2603ff207a95dbedd1dcca157d4fc905ba22f7a7f99e46bb",
+    "site/city2d-geometry.js": "2de6ec4d17bd0c9903a72d5dcdb387b6fd8447d4f0c7b2d8edf805370e9d8b42",
+    "site/city2d-streets.js": "f96853f444975e070776a80975d22e4d69ae1e9563d152fa9efac1efae5c43ce",
+    "site/city2d-region.js": "675a93f5bf0fa0645d7d659301f29ba02ff0bf3e1470baff5b6cfec4c39d7f23",
+    "site/city2d-roam.js": "13e37ae76eca23eb5aca6e890d6627f9b3110fb02ea0f3c4a158a1a3a243cb4c",
+    "site/city2d-nation.js": "ac7181ed1161e354f50f929157a7dd4aaebbad807d462a7fa7fbde1e7d6a8749",
+    "site/city2d-drive-ground.js": "62e2932e4fcc1d9ec6cf9288fc06ff9bcb35dd56ed3af161d811ceb91b99acb9",
+    "site/city2d-district-infill-geography.js": "b338e24e51d684aa4745a09dda740e4d05905f76e92ac4d073fc53d0cbff5a17",
+    "site/city2d-residential-units.js": "e650de16c99424425c08dc57d6b1a7ef8cb59dacca8de16af7994a1d982434ae",
+    "site/city2d-urban-family-interiors.js": "d3011bb2b5783e4cb5b3cd4f5ee5b580b60a7d49a25239a08b9360eae2127c38",
+    "site/city2d-urban-independent-interiors.js": "bba213fbd42f9dce3153da10cf34b99e77250a8f5aba457a6ce981da8400b16c",
+    "development/society/national-life/construction-blocks.js": "4e35c99c85d99353a85c2be24e4d84de1ff5fe6130790d010f85f7c7d14e3f17",
+    "development/society/national-life/construction-supply.js": "6a65305a150c558fdd6ac59800a048945f4d4f780a0532786ddf4ea7e0a5b96e",
+    "development/society/national-life/construction-roads.js": "b2fecdcf862436960c2ff3b01e4cdf86e485d8f37b16fb069980b104b4373b0f"
+  },
+  "serviceSha": "9172b9e377b96704ca498f597c0c7561850fe493d8ee4969b4e809041c27c7b2",
   "summary": {
     "sites": 17943,
     "geometryProbes": 36342,
@@ -16,6 +33,7 @@
     "extended": 0,
     "eastLink": 590606,
     "westLink": 0,
+    "frontages": 1097739,
     "faces": [
       345840,
       354650,
@@ -43,7 +61,9 @@
         8452
       ],
       "eastLink": 46254,
-      "westLink": 0
+      "westLink": 0,
+      "frontages": 82816,
+      "sha256": "94c77c2aa05272109dd84419797fbda3eedaced83829653deeb83d2926670e59"
     },
     {
       "city": 1,
@@ -64,7 +84,9 @@
         3543
       ],
       "eastLink": 16483,
-      "westLink": 0
+      "westLink": 0,
+      "frontages": 31269,
+      "sha256": "bfde9b2de60968e090b1aad404689bc4d570b45493d1126e5f56349128e33252"
     },
     {
       "city": 2,
@@ -85,7 +107,9 @@
         2866
       ],
       "eastLink": 12906,
-      "westLink": 0
+      "westLink": 0,
+      "frontages": 24602,
+      "sha256": "be003de1369ddd96491b4af17762c39a37fbf2a2e2a028a7fbf74faa25502391"
     },
     {
       "city": 3,
@@ -106,7 +130,9 @@
         1848
       ],
       "eastLink": 7956,
-      "westLink": 0
+      "westLink": 0,
+      "frontages": 15520,
+      "sha256": "646f712a994bf7c856562dcc026c0aa058c6ab5e15b5f6e75fa8f913d5a4af20"
     },
     {
       "city": 4,
@@ -127,7 +153,9 @@
         1596
       ],
       "eastLink": 6734,
-      "westLink": 0
+      "westLink": 0,
+      "frontages": 13133,
+      "sha256": "ed33d4b8b13c3894402a2d89fc2c21688b4062dfa493abee3d11ecdbe348c917"
     },
     {
       "city": 5,
@@ -148,7 +176,9 @@
         891
       ],
       "eastLink": 3623,
-      "westLink": 0
+      "westLink": 0,
+      "frontages": 7156,
+      "sha256": "519442f33e2a162334c679d5903cb9a9c27795923b866066e6bdd4a82dfe3444"
     },
     {
       "city": 6,
@@ -169,7 +199,9 @@
         4424
       ],
       "eastLink": 27022,
-      "westLink": 0
+      "westLink": 0,
+      "frontages": 46342,
+      "sha256": "5b6c85cc5cb512f8bfa1ef70943b4ac36b18c89aae5eeac64309473ddfe24fb7"
     },
     {
       "city": 7,
@@ -190,7 +222,9 @@
         2658
       ],
       "eastLink": 12936,
-      "westLink": 0
+      "westLink": 0,
+      "frontages": 23960,
+      "sha256": "53c176a4e64172b2a8ce502d9098716b5f32333d8c3bce06b3084eeb7bb28b35"
     },
     {
       "city": 8,
@@ -211,7 +245,9 @@
         2212
       ],
       "eastLink": 10543,
-      "westLink": 0
+      "westLink": 0,
+      "frontages": 19442,
+      "sha256": "3eba05d25f85a7b81641a34b4abb674da4090db6ad14c0175c31ee81ba2182ed"
     },
     {
       "city": 9,
@@ -232,7 +268,9 @@
         1806
       ],
       "eastLink": 7924,
-      "westLink": 0
+      "westLink": 0,
+      "frontages": 15261,
+      "sha256": "44c11673be9906409b946c745200c427f8d2e8a19e9a423f02f45d1f8cfc1af3"
     },
     {
       "city": 10,
@@ -253,7 +291,9 @@
         1707
       ],
       "eastLink": 7345,
-      "westLink": 0
+      "westLink": 0,
+      "frontages": 14300,
+      "sha256": "9c96d7db6beddcd22d010f28792797faa501640f928e23ae6f418221e2715826"
     },
     {
       "city": 11,
@@ -274,7 +314,9 @@
         847
       ],
       "eastLink": 3446,
-      "westLink": 0
+      "westLink": 0,
+      "frontages": 6814,
+      "sha256": "f5f09a080d797e9d11efab83e568814e4879f1cf8ded974e8e87f23f2a0fbc4a"
     },
     {
       "city": 12,
@@ -295,7 +337,9 @@
         3651
       ],
       "eastLink": 19119,
-      "westLink": 0
+      "westLink": 0,
+      "frontages": 34675,
+      "sha256": "7104ee455ebec225c1d5518ea63a294083f6cc409d23412739521209b4e1950f"
     },
     {
       "city": 13,
@@ -316,7 +360,9 @@
         2066
       ],
       "eastLink": 9643,
-      "westLink": 0
+      "westLink": 0,
+      "frontages": 18177,
+      "sha256": "bb736a1267ff4fb1481cc877d64b196ee87cbb9706f10a699b8ff5ec03737570"
     },
     {
       "city": 14,
@@ -337,7 +383,9 @@
         1566
       ],
       "eastLink": 6894,
-      "westLink": 0
+      "westLink": 0,
+      "frontages": 13291,
+      "sha256": "c88ecff6fb10e17af6be4773dfe6a1c58728705b41e9b3fa726373f65171a1a2"
     },
     {
       "city": 15,
@@ -358,7 +406,9 @@
         1177
       ],
       "eastLink": 5340,
-      "westLink": 0
+      "westLink": 0,
+      "frontages": 10271,
+      "sha256": "df89fcbd81cd285a5c6b31aedbfccae28d3427c62556d8773519769194260ab6"
     },
     {
       "city": 16,
@@ -379,7 +429,9 @@
         696
       ],
       "eastLink": 2848,
-      "westLink": 0
+      "westLink": 0,
+      "frontages": 5618,
+      "sha256": "c826d3da1b7188ece3e93b8a390b2f4e62afd8a25415897a8775695536ddbf58"
     },
     {
       "city": 17,
@@ -400,7 +452,9 @@
         3139
       ],
       "eastLink": 15560,
-      "westLink": 0
+      "westLink": 0,
+      "frontages": 28550,
+      "sha256": "8f7c0ef2715d85c90ed78b91ac4903b30c58fbf9baa4ea4dbb98ddc3930a18d4"
     },
     {
       "city": 18,
@@ -421,7 +475,9 @@
         1567
       ],
       "eastLink": 7676,
-      "westLink": 0
+      "westLink": 0,
+      "frontages": 14267,
+      "sha256": "e2eb2ad52d05ccd1d95cb4b53e2d6695e2007213a5c890ce0bfcba3dfe2131fd"
     },
     {
       "city": 19,
@@ -442,7 +498,9 @@
         1170
       ],
       "eastLink": 5151,
-      "westLink": 0
+      "westLink": 0,
+      "frontages": 9902,
+      "sha256": "271d4b2f10518c2b0bd053a02e37165dabc480f8dfeead1db60fa9f05a3d561b"
     },
     {
       "city": 20,
@@ -463,7 +521,9 @@
         1146
       ],
       "eastLink": 4980,
-      "westLink": 0
+      "westLink": 0,
+      "frontages": 9612,
+      "sha256": "e1e7d0c63474921ba67efff7dc291d92505b24a6afa4f2e4a7a914296e0e8bd5"
     },
     {
       "city": 21,
@@ -484,7 +544,9 @@
         590
       ],
       "eastLink": 2409,
-      "westLink": 0
+      "westLink": 0,
+      "frontages": 4754,
+      "sha256": "0f270b6c1744bfa6eeca324dd724cdbdda1a872991c1f90657aaf74aecb9c152"
     },
     {
       "city": 22,
@@ -505,7 +567,9 @@
         4152
       ],
       "eastLink": 22066,
-      "westLink": 0
+      "westLink": 0,
+      "frontages": 40180,
+      "sha256": "82ca6ab84b91f64649a37c9e7039596a6ba6de7c85784cf3a8be69385941f87f"
     },
     {
       "city": 23,
@@ -526,7 +590,9 @@
         1930
       ],
       "eastLink": 9533,
-      "westLink": 0
+      "westLink": 0,
+      "frontages": 17745,
+      "sha256": "f457622e13d0aeb23941f10cd1128be62fb7e774236e3b8d0ad06407d3a21392"
     },
     {
       "city": 24,
@@ -547,7 +613,9 @@
         1913
       ],
       "eastLink": 8114,
-      "westLink": 0
+      "westLink": 0,
+      "frontages": 15735,
+      "sha256": "e92db5b6485069d4b3598ac6def559ae3f369edaa6f9fd035f7e3b30c67ac840"
     },
     {
       "city": 25,
@@ -568,7 +636,9 @@
         1655
       ],
       "eastLink": 7109,
-      "westLink": 0
+      "westLink": 0,
+      "frontages": 13963,
+      "sha256": "d603b2667127b4671004a66d613a06d1819ef9b092322a6b97dfbe8f90024670"
     },
     {
       "city": 26,
@@ -589,7 +659,9 @@
         719
       ],
       "eastLink": 3024,
-      "westLink": 0
+      "westLink": 0,
+      "frontages": 5967,
+      "sha256": "dc76b04a53c24a3fea8301afa5d7242b522b303680a1d06a826ba060fe157611"
     },
     {
       "city": 27,
@@ -610,7 +682,9 @@
         3194
       ],
       "eastLink": 16767,
-      "westLink": 0
+      "westLink": 0,
+      "frontages": 30509,
+      "sha256": "de37257101869b7c22ed2703b42cb59994522f2767a2e7a29fee4b30109ba93f"
     },
     {
       "city": 28,
@@ -631,7 +705,9 @@
         2455
       ],
       "eastLink": 11924,
-      "westLink": 0
+      "westLink": 0,
+      "frontages": 21952,
+      "sha256": "1ab1fe65c22d36b344d8f54835be4d95ca940df96d7cb8dedfc17f34a2983314"
     },
     {
       "city": 29,
@@ -652,7 +728,9 @@
         1975
       ],
       "eastLink": 9396,
-      "westLink": 0
+      "westLink": 0,
+      "frontages": 17528,
+      "sha256": "2e782b9c5a5dc0f8a914db8c42abcb7366a3772a7e69ccfeb1174df046460eed"
     },
     {
       "city": 30,
@@ -673,7 +751,9 @@
         1903
       ],
       "eastLink": 8282,
-      "westLink": 0
+      "westLink": 0,
+      "frontages": 16069,
+      "sha256": "c5c4e5fbf5b099c843dabd51e0da82b9efd52557a78cb896d3788cef1654de41"
     },
     {
       "city": 31,
@@ -694,7 +774,9 @@
         1591
       ],
       "eastLink": 6599,
-      "westLink": 0
+      "westLink": 0,
+      "frontages": 13052,
+      "sha256": "2b242c3b25b87c10276018b520fbb240e7b62e630c7c7f10f5385966adbbceba"
     },
     {
       "city": 32,
@@ -715,7 +797,9 @@
         719
       ],
       "eastLink": 2961,
-      "westLink": 0
+      "westLink": 0,
+      "frontages": 5845,
+      "sha256": "93f0e7c2f8de1debfd91c34eb1695f7b281f533cfd33fdd6e9384299e178817d"
     },
     {
       "city": 33,
@@ -736,7 +820,9 @@
         2665
       ],
       "eastLink": 13102,
-      "westLink": 0
+      "westLink": 0,
+      "frontages": 24272,
+      "sha256": "c40ae8b981a34d8f55c01bdf1ad59cac6084ee16f47e6c3c152a36848dae501e"
     },
     {
       "city": 34,
@@ -757,7 +843,9 @@
         1238
       ],
       "eastLink": 5323,
-      "westLink": 0
+      "westLink": 0,
+      "frontages": 10323,
+      "sha256": "c46fc4a3cc1ac44f4ef332b1ce80424956a8eba033e31a0f647fb86a01d2e3d1"
     },
     {
       "city": 35,
@@ -778,7 +866,9 @@
         992
       ],
       "eastLink": 4345,
-      "westLink": 0
+      "westLink": 0,
+      "frontages": 8436,
+      "sha256": "187d67a701e35aaaf633211c0355aca0d48093ecc0567f348b2a3c0ad0ab7c3b"
     },
     {
       "city": 36,
@@ -799,7 +889,9 @@
         433
       ],
       "eastLink": 1731,
-      "westLink": 0
+      "westLink": 0,
+      "frontages": 3413,
+      "sha256": "00379a39dd7c7efd92a8258ddead4244b01bf9d91effeeedc78f42f04bc184ed"
     },
     {
       "city": 37,
@@ -820,7 +912,9 @@
         2650
       ],
       "eastLink": 13711,
-      "westLink": 0
+      "westLink": 0,
+      "frontages": 24782,
+      "sha256": "6228aa0eecd508f4e5009203812bb7b1be4eef28a30c4a42ff6489901071dcc7"
     },
     {
       "city": 38,
@@ -841,7 +935,9 @@
         1607
       ],
       "eastLink": 7521,
-      "westLink": 0
+      "westLink": 0,
+      "frontages": 14180,
+      "sha256": "4920a7819305cf73dda4f965db73785452c664bf8b21dbec18756b494a54661c"
     },
     {
       "city": 39,
@@ -862,7 +958,9 @@
         1453
       ],
       "eastLink": 6320,
-      "westLink": 0
+      "westLink": 0,
+      "frontages": 12198,
+      "sha256": "afac3dd947657f4a794e2d09ffff281950c13f17c357017a1171668c39a8d352"
     },
     {
       "city": 40,
@@ -883,7 +981,9 @@
         1187
       ],
       "eastLink": 4967,
-      "westLink": 0
+      "westLink": 0,
+      "frontages": 9761,
+      "sha256": "2fc0e812356bf395ae236c1a60e9268da986e2a8708dfaca3dc4cd9adc21897f"
     },
     {
       "city": 41,
@@ -904,7 +1004,9 @@
         532
       ],
       "eastLink": 2260,
-      "westLink": 0
+      "westLink": 0,
+      "frontages": 4451,
+      "sha256": "23c7661d3ef7de68e9bdabee5266b7324f8a973f01c436fd2f685a81fbd1b415"
     },
     {
       "city": 42,
@@ -925,7 +1027,9 @@
         2756
       ],
       "eastLink": 15127,
-      "westLink": 0
+      "westLink": 0,
+      "frontages": 26996,
+      "sha256": "7c8678ee88292dad5e3bc92aaba2235a70159d5294db02310786c329ce7d7ada"
     },
     {
       "city": 43,
@@ -946,7 +1050,9 @@
         2065
       ],
       "eastLink": 9657,
-      "westLink": 0
+      "westLink": 0,
+      "frontages": 18329,
+      "sha256": "e568531f92311991b2028919a8ed7584e3a4517b8b48216dbaca95f4a989bf3c"
     },
     {
       "city": 44,
@@ -967,7 +1073,9 @@
         1536
       ],
       "eastLink": 6500,
-      "westLink": 0
+      "westLink": 0,
+      "frontages": 12716,
+      "sha256": "b13f69df157f27857ba1599113e4482ad3b25838b5485ce348d6412f7703d0a1"
     },
     {
       "city": 45,
@@ -988,7 +1096,9 @@
         1538
       ],
       "eastLink": 6702,
-      "westLink": 0
+      "westLink": 0,
+      "frontages": 12915,
+      "sha256": "a01294ef6fd5096d509edb71223167f16561cdd0773dfaacbf5b5ef6cfa85003"
     },
     {
       "city": 46,
@@ -1009,7 +1119,9 @@
         701
       ],
       "eastLink": 2905,
-      "westLink": 0
+      "westLink": 0,
+      "frontages": 5742,
+      "sha256": "fd7382bd6635d14bae951794a730228766a64636e6a4464bd3befc1d9a432b9f"
     },
     {
       "city": 47,
@@ -1030,7 +1142,9 @@
         2932
       ],
       "eastLink": 15904,
-      "westLink": 0
+      "westLink": 0,
+      "frontages": 28214,
+      "sha256": "c097532494868eeda4a55217493cb1115a12785f0679804966443a5ec74c0615"
     },
     {
       "city": 48,
@@ -1051,7 +1165,9 @@
         1734
       ],
       "eastLink": 8300,
-      "westLink": 0
+      "westLink": 0,
+      "frontages": 15328,
+      "sha256": "354079d6911a41beea9599be995458a67359f48a4c450a3ab6527a1842a73f9a"
     },
     {
       "city": 49,
@@ -1072,7 +1188,9 @@
         1612
       ],
       "eastLink": 6709,
-      "westLink": 0
+      "westLink": 0,
+      "frontages": 13165,
+      "sha256": "ab9e998c4e197e11788813f03a1133ea8e0bbfb8f0a6cb606aae465c5abb45a2"
     },
     {
       "city": 50,
@@ -1093,7 +1211,9 @@
         1121
       ],
       "eastLink": 5245,
-      "westLink": 0
+      "westLink": 0,
+      "frontages": 9977,
+      "sha256": "b6568ec1ce27b20565a66756ca970e98f17ef396a0b2b446e6287fcd73eaa183"
     },
     {
       "city": 51,
@@ -1114,7 +1234,9 @@
         606
       ],
       "eastLink": 2472,
-      "westLink": 0
+      "westLink": 0,
+      "frontages": 4881,
+      "sha256": "41845ca20ddde946d4bedc5a9b88fcde3fe8381b246baf11d87b05d859b73108"
     },
     {
       "city": 52,
@@ -1135,7 +1257,9 @@
         3842
       ],
       "eastLink": 24359,
-      "westLink": 0
+      "westLink": 0,
+      "frontages": 41240,
+      "sha256": "3d71b9e7877c4deb4ea01bccdcdba7b2a06e3e8268e6143b2028bc2657daf2dc"
     },
     {
       "city": 53,
@@ -1156,7 +1280,9 @@
         2608
       ],
       "eastLink": 12972,
-      "westLink": 0
+      "westLink": 0,
+      "frontages": 23846,
+      "sha256": "3ba35e0156a2f14dc50c5b99711d29d217fb70d0d5578441479035629a3c8caa"
     },
     {
       "city": 54,
@@ -1177,7 +1303,9 @@
         2269
       ],
       "eastLink": 11349,
-      "westLink": 0
+      "westLink": 0,
+      "frontages": 21088,
+      "sha256": "0e3853f682b9e1ada1ab83d16a0cad52f0b0e119e840dc5cc21510c9ec670c1a"
     },
     {
       "city": 55,
@@ -1198,7 +1326,9 @@
         1839
       ],
       "eastLink": 8144,
-      "westLink": 0
+      "westLink": 0,
+      "frontages": 15636,
+      "sha256": "c1b4e81ead063239afcd9929fb53295c867a65f5a4cef60dd6910ddada372468"
     },
     {
       "city": 56,
@@ -1219,7 +1349,9 @@
         1491
       ],
       "eastLink": 6549,
-      "westLink": 0
+      "westLink": 0,
+      "frontages": 12646,
+      "sha256": "176143f225e7c79e0acfd7cb471bf14b23174dcfc17b54fdaccb63dc6bfa64bd"
     },
     {
       "city": 57,
@@ -1240,7 +1372,9 @@
         933
       ],
       "eastLink": 3863,
-      "westLink": 0
+      "westLink": 0,
+      "frontages": 7622,
+      "sha256": "a4d1548e6ff5fb37c99ccc8aa64e4a3b69b919e55992f15d027656c0e576aaa3"
     },
     {
       "city": 58,
@@ -1261,7 +1395,9 @@
         2481
       ],
       "eastLink": 13896,
-      "westLink": 0
+      "westLink": 0,
+      "frontages": 24608,
+      "sha256": "9686b9121218fbdf30270964aa5046a32425052205203d9e6d6636880e26e7a6"
     },
     {
       "city": 59,
@@ -1282,7 +1418,9 @@
         1793
       ],
       "eastLink": 8187,
-      "westLink": 0
+      "westLink": 0,
+      "frontages": 15615,
+      "sha256": "def62ca7189b2c50023ef30878bc8d764ba47058e2cf76ee3e499e534a9049f1"
     },
     {
       "city": 60,
@@ -1303,7 +1441,9 @@
         1445
       ],
       "eastLink": 6374,
-      "westLink": 0
+      "westLink": 0,
+      "frontages": 12318,
+      "sha256": "b3ab414fd51d0071e8ae26c8dc1cec60e5dfb08689bb67d64350f0404d482b7d"
     },
     {
       "city": 61,
@@ -1324,7 +1464,9 @@
         1138
       ],
       "eastLink": 4843,
-      "westLink": 0
+      "westLink": 0,
+      "frontages": 9432,
+      "sha256": "e34e5aab0995b4a5edbb30238fa435abd7964fc9f178746083b56462d5b01adc"
     },
     {
       "city": 62,
@@ -1345,7 +1487,9 @@
         668
       ],
       "eastLink": 2702,
-      "westLink": 0
+      "westLink": 0,
+      "frontages": 5332,
+      "sha256": "0a12a98ec72a57e825e91daea11bc632f8208c2b99662760c7c30adc2ea8b822"
     }
   ]
 }
