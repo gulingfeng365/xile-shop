@@ -1,5 +1,6 @@
 import {national} from '../../site/city2d-grid.js';
-import {jobAt} from '../../site/city2d-jobs.js';
+import {cashStatement} from './world63-linked-budget.mjs';
+import {jobAt,shiftMs} from '../../site/city2d-jobs.js';
 import {careerAct,careerJob,careerView,advanceCareers,hasLanguageCertificate} from './world63-career-development.mjs';
 import {laborAct,laborView,laborPay,onStrike,advanceLabor,recordLaborCost} from './world63-labor-relations.mjs';
 import {communityActivitiesAct,activitiesView,advanceActivities} from './world63-community-activities.mjs';
@@ -67,6 +68,7 @@ export async function projectLinked(db,projected,s,id,focus,scope,version){
  if(p?.work&&jobs[p.firm])jobs[p.firm][p.role]=shiftJob(s,p,true);
  projected.linked={scope,jobs};
  projected.finance=financeView(s,id,cities,facts,projected.homeMarket);
+ projected.finance.statement=await cashStatement(db,id,version,s.now,42*shiftMs);
  projected.career=careerView(s,id,cities);
  projected.labor=laborView(s,id,cities);
  projected.activities=activitiesView(s,id,cities,{hasLanguageCertificate})

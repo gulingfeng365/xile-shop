@@ -1,6 +1,7 @@
 // All amounts are whole game yuan. There is still one spendable account:
 // society_post applies the returned delta with this exact snapshot. Contracts
 // describe claims, never wallets. No phone-bank or NPC identity is created.
+import {remainingBills,paymentWindow} from './world63-linked-budget.mjs';
 import {verifiedFamily,familySql} from './world63-household-deposits.mjs';
 import {isMarketStock,industries,towns,shiftMs} from '../../site/city2d-jobs.js';
 import {wards} from '../../site/city2d-atlas.js';
@@ -66,12 +67,11 @@ function repayment(loan,tick){
  const status=tick>=due+2*interval?'default':tick>due?'late':'current';
  return {payment,due,remaining,next,status}
 }
-export function advanceFinance(s){
- for(const p of Object.values(s.people)){
+function markDelinquency(p,tick){
   const m=p.finance,loan=m?.loan;
-  if(!loan)continue;
-  const {status}=repayment(loan,s.tick);
-  if(status==='current')continue;
+  if(!loan)return;
+  const {status}=repayment(loan,tick);
+  if(status==='current')return;
   if(!loan.late){
    loan.late=true;m.late=(m.late??0)+1;
    p.history.unshift('贷款已逾期，请在「金融」查看并补缴');p.history.length=Math.min(p.history.length,12)
@@ -80,7 +80,9 @@ export function advanceFinance(s){
    loan.defaulted=true;m.defaults=(m.defaults??0)+1;
    p.history.unshift('贷款违约，暂停新增信贷，补缴后可修复信用');p.history.length=Math.min(p.history.length,12)
   }
- }
+}
+export function advanceFinance(s){
+ for(const p of Object.values(s.people))markDelinquency(p,s.tick)
 }
 function rating(s,id,p,facts){
  const {account:a,paid=[]}=facts,m=p.finance??{};
@@ -92,7 +94,7 @@ function rating(s,id,p,facts){
  const score=verified?Math.min(100,Math.max(0,68+Math.min(12,wages.length*4)+Math.min(12,(m.onTime??0)*4)
   -(a.activeLoans?16:0)-Math.min(20,Math.ceil(a.cardDebt/10))-Math.min(30,(m.late??0)*6+(m.defaults??0)*13)
   -(current?.status==='late'?15:0))):null;
- const grade=!verified?null:m.loan?.defaulted||s.tick<(m.cooldown??0)||score<45?'D':score>=80?'A':score>=65?'B':'C';
+ const grade=!verified?null:m.loan?.defaulted||current?.status==='default'||s.tick<(m.cooldown??0)||score<45?'D':score>=80?'A':score>=65?'B':'C';
  const blocked=!ready?'需本人未冻结的银行账户':!verified?'原银行授信记录暂不可核实':m.loan?'请先结清当前分期':
   a.activeLoans?'请先结清银行已有借款':grade==='D'?'信用修复中，暂缓新增借款':null;
  return {ready,verified,score,grade,blocked,wageCount:wages.length,employed,
@@ -180,10 +182,14 @@ function quoteList(s,id,cities,facts,homes){
  }
  if(m.loan){
   const payment=repayment(m.loan,s.tick),bank=s.firms[m.loan.bank];
-  result.loan={...m.loan,...payment};
+  const bills=remainingBills(m.loan);
+  const weekAhead=paymentWindow(bills,s.tick,week,credit.ready?facts.account.deposit:null);
+  result.loan={...m.loan,...payment,bills,weekAhead};
   if(natural(bank?.cash)&&natural(bank.cash+payment.remaining)){
    offer('repay',{firm:m.loan.bank,price:payment.payment});
-   if(payment.remaining>payment.payment)offer('repay',{firm:m.loan.bank,price:payment.remaining})
+   if(payment.remaining>payment.payment)offer('repay',{firm:m.loan.bank,price:payment.remaining});
+   for(const bill of bills)if(bill.through>payment.payment&&bill.through<payment.remaining)
+    offer('repay',{firm:m.loan.bank,price:bill.through,through:bill.number})
   }
  }
  if(m.holding){
@@ -284,6 +290,9 @@ export function financeAct(s,id,a,check,facts,homesEnabled){
   message=(housing?'按揭购房':'分期购入'+industries[f.sector].product)+' · 首付 '+q.down+' 元，分 '+q.periods+' 期共还 '+q.total+' 元';break
  }
  case 'repay':{
+  // A feature may resume after the clock crossed a deadline. A repayment
+  // on that same tick must still reflect the missed payment exactly once.
+  markDelinquency(p,s.tick);
   const d=m.loan,interest=Math.max(0,q.price-Math.max(0,d.principal-d.paid));
   if(interest)recordOperations(f,{revenue:interest});
   f.cash+=q.price;d.paid+=q.price;

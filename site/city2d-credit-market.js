@@ -38,6 +38,14 @@ export function financePanel({data,city,body,card,button,el,action,show,unit}){
  el(intro,'p','待还本息 '+amount(loan?.remaining??0)+'　投资本金 '+amount(holding?.principal??0));
  if(family)el(intro,'small','家庭定期合计 '+amount(family.total)+' · '+family.members+' 位成员自愿计入，只有本人能支取自己的存单。');
  else el(intro,'small','仅显示本人存款。双方登记和现有角色均核实后，可选择将定期本金计入家庭合计。');
+ const flow=market.statement;
+ if(flow){
+  const detail=el(intro,'details');
+  el(detail,'summary','近七日收支 · 净变动 '+amount(flow.inflow-flow.outflow));
+  el(detail,'p','转入 '+amount(flow.inflow)+'，其中领薪 '+amount(flow.wages)+'、支取和投资结算 '+amount(flow.transfersIn)+'。');
+  el(detail,'p','转出 '+amount(flow.outflow)+'，其中还贷 '+amount(flow.repayments)+'、学习 '+amount(flow.training)+'、存定期和投资 '+amount(flow.transfersOut)+'。');
+  el(detail,'small','仅本人社会账本，'+(flow.limited?'展示最近 '+flow.count+' 笔，未覆盖全部记录。':'共 '+flow.count+' 笔，含资金转存。'))
+ }
  const rating=card(credit.grade?'信用评级 '+credit.grade+' · '+credit.score+' 分':'信用评级待核实',
   '近四周现岗位实收工资 '+credit.wageCount+' 班 · 按期结清 '+credit.onTime+' 笔 · 逾期 '+credit.late+' 笔 · 违约 '+credit.defaults+' 笔');
  if(credit.verified)el(rating,'small','原银行信用卡欠款 '+amount(credit.cardDebt)+' · 在贷 '+credit.activeLoans+' 笔。实际领薪和还款记录影响利率。');
@@ -50,8 +58,34 @@ export function financePanel({data,city,body,card,button,el,action,show,unit}){
   progress.setAttribute('aria-label','已还 '+loan.paid+'，合计 '+loan.total);
   el(row,'p','本金 '+amount(loan.principal)+' · 固定利息 '+amount(loan.total-loan.principal)+' · 已还 '+amount(loan.paid));
   el(row,'p','第 '+loan.next+' / '+loan.periods+' 期 · '+(d===0?'本班到期':d>0?'剩 '+during(d):'逾期 '+during(-d))+' · 本次应还 '+amount(loan.payment));
-  for(const q of offers('repay'))review(row,(q.price===loan.remaining?'结清 ':'还款 ')+amount(q.price),q,
+  if(loan.weekAhead){
+   const w=loan.weekAhead;
+   el(row,'p','未来七日及已到期共 '+w.count+' 期 · 需还 '+amount(w.required)+(w.overdue?'，其中逾期 '+w.overdue+' 期':''));
+   if(w.free!==null)el(row,'small',w.free<0?'活期还差 '+amount(-w.free)+'，定期需本人另行支取。':'按期还款后活期可用 '+amount(w.free)+'，未计未来工资。')
+  }
+  for(const q of offers('repay').filter(q=>!q.through))review(row,(q.price===loan.remaining?'结清 ':'还款 ')+amount(q.price),q,
    '汇给'+firms[loan.bank].name+'，还款后剩余 '+amount(loan.remaining-q.price)+'。提前结清按签约本息结算。');
+  if(loan.bills?.length){
+   const more=el(row,'details');
+   el(more,'summary','还款日历 · 还剩 '+loan.bills.length+' 期');
+   const choices=offers('repay').filter(q=>q.through);
+   if(choices.length){
+    const pick=el(more,'select');pick.setAttribute('aria-label','提前还至');
+    for(const q of choices)el(pick,'option','还至第 '+q.through+' 期 · 合计 '+amount(q.price)).value=q.through;
+    const detail=el(more,'div');
+    pick.onchange=()=>{
+     detail.replaceChildren();
+     const q=choices.find(x=>x.through===Number(pick.value));
+     if(q)review(detail,'提前还至第 '+q.through+' 期',q,'本次归还 '+amount(q.price)+'，之后还欠 '+amount(loan.remaining-q.price)+'。提前还款不减免固定利息。')
+    };
+    pick.onchange()
+   }
+   for(const bill of loan.bills){
+    const left=bill.due-tick;
+    const when=left>0?during(left)+'后':left<0?'逾期 '+during(-left):'本班到期';
+    el(more,'p','第 '+bill.number+' 期 · '+when+' · '+amount(bill.amount))
+   }
+  }
   el(row,'small','需手动还款。逾期满两个还款周期记一次违约。按揭结清后才能出售住房。');
  }
  if(holding){
