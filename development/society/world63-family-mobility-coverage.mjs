@@ -4,6 +4,7 @@ import {populationIndexInfo} from './world63-pop-generated-index.mjs';
 import {previousWindows,makeNationalQualificationRanges} from './world63-pop-national-600k-ranges.mjs';
 import {makeNationalInitializationRanges,makeInitializationPlan} from './world63-pop-initial-simulation-control.mjs';
 import {createFormalPopulationStateInitializer,formalPopulationStateAuthority} from './world63-pop-initial-simulation-state.mjs';
+import {activityScope,readCoverageActivity} from './world63-family-mobility-coverage-activity.mjs';
 import {GROUPS} from './world63-c38-income-distribution.mjs';
 import {vehicleInstanceId} from './world63-registered-vehicle-key.mjs';
 
@@ -171,7 +172,7 @@ export async function openFamilyCoverage({scope,c38,readMobility=null}={},author
   }
   return out;
  }
- async function resolve(env,{start,count,worldVersion,worldMs}={},token,owned=false){
+ async function resolve(env,{start,count,worldVersion,worldMs}={},token,owned=false,activity=null){
   if(token!==familyCoverageAuthority||!nat(start)||!positive(count)||count>3||
     start+count>slots.length||!positive(worldVersion)||!positive(worldMs))return fail('window');
   const window=slots.slice(start,start+count);
@@ -179,6 +180,8 @@ export async function openFamilyCoverage({scope,c38,readMobility=null}={},author
    const parts=await inspect(env,window,worldVersion,worldMs);
    if(!parts)return fail('unverified-partition');
    const groups=new Map(),seen=new Set(),summary=blank(start,count,worldVersion,worldMs);
+   const tick=activity?await readCoverageActivity(env,parts[0],pin,activity):null;
+   if(activity&&!tick)return fail('unverified-activity');
    async function gather(p,ordinals,linked=false){
     if(!ordinals.length)return;
     const {results}=await env.XILE_DB.prepare(rosterSQL).bind(JSON.stringify(ordinals),s.epochId,s.epochAt,
@@ -254,11 +257,16 @@ export async function openFamilyCoverage({scope,c38,readMobility=null}={},author
     if(!after||[...groups.keys()].some(id=>counts.get(id)!==latest.get(id))||
      parts.some((p,i)=>!same(p,after[i],['stateHash','currentOverlayDigest','worldVersion','processedWorldMs'])))
      return fail('changed-during-read');
+    if(tick){
+     const again=await readCoverageActivity(env,after[0],pin,activity);
+     if(again?.hash!==tick.hash)return fail('activity-changed-during-read');
+     summary.activity=tick.summary;
+    }
    }
    const result=finish(summary);
    if(result.ok&&owned){
     const receipts=parts.map(p=>[p.receiptId,p.stateHash+p.currentOverlayDigest]);
-    ownedReads.set(result,{row:structuredClone(result),receipts,seen});
+    ownedReads.set(result,{row:structuredClone(result),receipts,seen,activity});
    }
    return result;
   }catch{return fail('coverage-unavailable')}
@@ -268,19 +276,30 @@ export async function openFamilyCoverage({scope,c38,readMobility=null}={},author
   if(!q||q.count!==undefined&&q.count!==1)return fail('window');
   return resolve(env,{...q,count:1},token,true);
  }
+ async function readCommitted(env,q,token){
+  const scope=activityScope(q?.activity??{});
+  if(!scope||q.count!==undefined&&q.count!==1)return fail('activity-window');
+  return resolve(env,{...q,count:1},token,true,scope);
+ }
  // A job total needs every distinct partition from this reader at one head.
  // Never accept JSON totals, overlapping arbitrary windows or altered rows.
  function combineOwned(rows,token){
   if(token!==familyCoverageAuthority||!Array.isArray(rows)||rows.length!==slots.length)return fail('incomplete-job');
   const positions=new Set(),marks=new Map(),ids=new Set();
-  let total;
+  let total,activity;
   for(const value of rows){
    const record=ownedReads.get(value);
    if(!record||JSON.stringify(record.row)!==JSON.stringify(value))return fail('unverified-read');
    const {row,receipts,seen}=record;
    if(positions.has(row.start))return fail('duplicate-partition');
    positions.add(row.start);
-   total??=blank(0,slots.length,row.worldVersion,row.worldMs);
+   if(!total){
+    total=blank(0,slots.length,row.worldVersion,row.worldMs);
+    activity=record.activity;
+    if(activity)total.activity={...row.activity,activePeople:0,excludedPeople:0,personMs:0};
+   }
+   if(JSON.stringify(activity)!==JSON.stringify(record.activity))return fail('mixed-activity');
+   if(activity)for(const key of ['activePeople','excludedPeople','personMs'])total.activity[key]+=row.activity[key];
    if(!same(total,row,['worldVersion','worldMs']))return fail('mixed-head');
    for(const [id,mark] of receipts){
     if(marks.has(id)&&marks.get(id)!==mark)return fail('mixed-overlay');
@@ -293,9 +312,12 @@ export async function openFamilyCoverage({scope,c38,readMobility=null}={},author
    addSummary(total,row);
   }
   if(total.selectedPeople!==s.approvedCount)return fail('incomplete-job');
+  if(activity&&(total.activity.activePeople!==total.modelOnlyPeople||
+    total.activity.activePeople+total.activity.excludedPeople!==total.selectedPeople||
+    !nat(total.activity.personMs)))return fail('activity-conflict');
   return finish(total);
  }
- return Object.freeze({partitions:slots.length,read,readOwned,combineOwned});
+ return Object.freeze({partitions:slots.length,read,readOwned,readCommitted,combineOwned});
 }
 
 // Compose independently deployed #990 and #997 readers. No inferred UID, no

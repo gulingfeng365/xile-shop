@@ -12,6 +12,8 @@ import {generatedFormalCidProposal,formalPopDurableAuthority as civil,
  formalPopAdmissionProofDescriptor,formalPopEventProofDescriptor,
  materializeFormalPopMember,appendFormalPopEvent} from './world63-pop-formal-durable.mjs';
 import {populationIndexInfo,resolveGeneratedPopulation} from './world63-pop-generated-index.mjs';
+import {ACTIVITY_POLICY,formalPopulationActivityApprovalHash,createFormalPopulationActivityScheduler,
+ formalPopulationActivityAuthority} from './world63-pop-national-daily-activity.mjs';
 import {familyCoverageAuthority as token,mobilityCapacity,openFamilyCoverage,familyMobilityObservation} from './world63-family-mobility-coverage.mjs';
 
 const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
@@ -162,7 +164,7 @@ async function fixture(t,partitions=2){
   run('INSERT INTO world63_c38_initial_household_receipt_v1 VALUES(?,?,?,?,?,?,?,?,?)',p.epochId,p.epochAt,id,p.manifestId,d.district,worldVersion,roster.length,JSON.stringify(roster),hash(roster));
  }
  const open=readMobility=>openFamilyCoverage({scope,c38:C,readMobility},token);
- return {open,addFamily,addMember,env,run,sqlite,changes:()=>sqlite.prepare('SELECT total_changes() n').get().n};
+ return {open,addFamily,addMember,env,run,sqlite,scope,reader,plan,changes:()=>sqlite.prepare('SELECT total_changes() n').get().n};
 }
 
 test('verified partitions, whole cross-window households, unavailable titles and no data leakage',async t=>{
@@ -343,4 +345,128 @@ if(process.env.FAMILY_MOBILITY_INTEGRATION==='1')test('initialized partition →
  assert.equal(result.rentals,null);
  assert.equal(sqlite.prepare('SELECT count(*) n FROM society_entities').get().n,0);
  assert.equal(changes(),before);
+});
+
+// Commit authentic isolated activity rows via the owner's scheduler and
+// its own DDL before exercising our read-only aggregate.
+async function startActivities(f){
+ const {scope,plan,reader,sqlite,run,env}=f;
+ const next=worldMs+7200000,now=Date.now();
+ sqlite.exec(readFileSync(new URL('./world63-pop-national-daily-activity-candidate.sql',import.meta.url),'utf8'));
+ const {originDistrict,firstOrdinal,lastOrdinal}=scope.ranges[0];
+ const a={activityApprovalId:'fixture-activity',initializationApprovalId:init.jobId,approvalReceipt:'fixture-activity-only',
+  policyId:ACTIVITY_POLICY,...p,originDistrict,firstOrdinal,lastOrdinal,startWorldMs:worldMs,endWorldMs:next+7200000,
+  issuedRealMs:now-500,expiresRealMs:now+3600000};
+ a.approvalHash=await formalPopulationActivityApprovalHash(a);
+ run('INSERT INTO world63_pop_activity_approval_v1 VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',...Object.values(a));
+ let frame;
+ const owner=createFormalPopulationActivityScheduler({
+  readInitializedPartition:(e,q)=>reader.readInitializedPartition(e,q,formalPopulationStateAuthority),
+  readApprovedActivityScope:async()=>({...a,verified:true}),
+  readClock:async()=>({protocol:'world63-dual-phase-v1',worldMs:frame.worldMs,motionMs:frame.worldMs,
+   paused:false,rate:1.5,revision:frame.worldVersion})
+ });
+ async function commit(sequence=1,rows=plan){
+  const through=worldMs+7200000*sequence;
+  frame={worldMs:through,worldVersion:worldVersion+sequence,
+   activity:{activityApprovalId:a.activityApprovalId,sequence,fromWorldMs:through-7200000,throughWorldMs:through}};
+  run('UPDATE society_world SET version=?,body=? WHERE singleton=1',frame.worldVersion,JSON.stringify({format:2,now:through}));
+  const requests=rows.map(({receiptId})=>({...p,receiptId,activityApprovalId:a.activityApprovalId,expectedSequence:sequence-1}));
+  const r=await owner.advanceWave(env,requests,formalPopulationActivityAuthority);
+  assert.equal(r.ok,true,r.code);
+  return frame;
+ }
+ function revoke(){run('INSERT INTO world63_pop_activity_revocation_v1 VALUES(?,?,?)',a.activityApprovalId,'test-revoked',Date.now())}
+ return {commit,revoke};
+}
+
+test('committed activity joins the exact initialized window without counting a schedule as a car or journey',async t=>{
+ const f=await fixture(t);
+ await f.addFamily('spanning-current',[1,513]);
+ const {commit,revoke}=await startActivities(f);
+ const service=await f.open(),frame=await commit();
+ const read=(start,h=frame)=>service.readCommitted(f.env,{...h,start},token);
+ const changes=f.changes(),left=await read(0),right=await read(1);
+ assert.equal(left.ok,true,left.code);
+ assert.equal(right.ok,true,right.code);
+ const total=service.combineOwned([right,left],token);
+ assert.equal(total.ok,true,total.code);
+ assert.equal(total.selectedPeople,1024);assert.equal(total.verifiedHouseholds,1);
+ assert.equal(total.registered.vehicles,null);assert.equal(total.visible.vehicles,null);
+ assert.equal(total.demand.vehicles,null);assert.equal(total.authorizesAssets,false);
+ assert.deepEqual(total.activity,{simulationOnly:true,sequence:1,activePeople:1022,excludedPeople:2,
+  fromWorldMs:worldMs,throughWorldMs:worldMs+7200000,personMs:1022*7200000});
+ assert.equal(service.combineOwned([left,await service.readOwned(f.env,{...frame,start:1},token)],token).code,'mixed-activity');
+ assert.ok(!JSON.stringify(total).includes('fixture-activity'));
+ for(const patch of [{sequence:2},{throughWorldMs:worldMs+7100000},{activityApprovalId:'wrong'}]){
+  assert.equal((await read(0,{...frame,activity:{...frame.activity,...patch}})).ok,false);
+ }
+ assert.equal(f.changes(),changes);
+ const next=await commit(2);
+ const newer=await read(1,next);
+ assert.equal(newer.ok,true,newer.code);
+ assert.equal(service.combineOwned([left,newer],token).code,'mixed-activity');
+ assert.equal((await read(0,{...next,activity:frame.activity})).ok,false);
+ revoke();
+ assert.equal((await read(0,next)).code,'unverified-activity');
+});
+
+test('revocation inside the household read, a missing tick and post-commit civil changes fail closed',async t=>{
+ const f=await fixture(t,3);
+ await f.addFamily('current',[1]);
+ const {commit,revoke}=await startActivities(f);
+ const head=await commit(1,f.plan.slice(0,2));
+ const normal=await f.open();
+ assert.equal((await normal.readCommitted(f.env,{...head,start:2},token)).code,'unverified-activity');
+ await f.addFamily('changed',[521]);
+ assert.equal((await normal.readCommitted(f.env,{...head,start:1},token)).code,'unverified-activity');
+ const changed=await f.open(async()=>{revoke();return null});
+ assert.equal((await changed.readCommitted(f.env,{...head,start:0},token)).code,'activity-changed-during-read');
+});
+
+if(process.env.MINIFLARE_MODULE)test('isolated D1 consumes stored activity rows and binary selection masks without adding a single receipt',async t=>{
+ const {pathToFileURL}=await import('node:url');
+ const {Miniflare}=await import(pathToFileURL(process.env.MINIFLARE_MODULE).href);
+ const mf=new Miniflare({host:'127.0.0.1',port:0,telemetry:{enabled:false},compatibilityDate:'2025-04-01',
+  modules:true,script:'export default {fetch(){return new Response(null,{status:404})}}',
+  d1Persist:false,d1Databases:{DB:'coverage-test'}});
+ t.after(()=>mf.dispose());
+ const db=await mf.getD1Database('DB'),env={XILE_DB:db};
+ const f=await fixture(t);
+ await f.addFamily('spanning-committed',[1,513]);
+ const {commit}=await startActivities(f);
+ const frame=await commit();
+ // Transfer only the test's in-memory fixture. Do not JSON-convert bitmaps.
+ const schema=f.sqlite.prepare("SELECT type,name,sql FROM sqlite_schema WHERE sql IS NOT NULL AND name NOT LIKE 'sqlite_%' ORDER BY rowid").all();
+ const tables=schema.filter(x=>x.type==='table');
+ await db.batch(tables.map(x=>db.prepare(x.sql)));
+ const inserts=[];
+ for(const {name} of tables){
+  assert.match(name,/^[a-zA-Z0-9_]+$/);
+  for(const row of f.sqlite.prepare('SELECT * FROM '+name).all()){
+   const args=Object.values(row);
+   inserts.push(db.prepare('INSERT INTO '+name+' VALUES('+args.map(()=>'?').join(',')+')').bind(...args));
+  }
+ }
+ await db.batch(inserts);
+ await db.batch(schema.filter(x=>x.type!=='table').map(x=>db.prepare(x.sql)));
+ const stored=async()=>db.prepare(`SELECT (SELECT count(*) FROM world63_pop_activity_tick_v1) ticks,
+  (SELECT count(*) FROM society_receipts) receipts,(SELECT count(*) FROM society_pop_members) members,
+  (SELECT count(*) FROM society_entities) entities,(SELECT version FROM society_world) version`).first();
+ const before=await stored();
+ const reader=await f.open();
+ const rows=[];
+ for(let start=0;start<reader.partitions;start++){
+  const part=await reader.readCommitted(env,{...frame,start},token);
+  assert.ok(part.ok,part.code);rows.push(part);
+ }
+ const total=reader.combineOwned(rows,token);
+ assert.equal(total.activity.activePeople,1022);
+ assert.equal(total.activity.personMs,7358400000);
+ assert.equal(total.verifiedHouseholds,1);
+ assert.equal(total.registered.vehicles,null);
+ assert.deepEqual(await stored(),before);
+ await db.prepare('INSERT INTO world63_pop_activity_revocation_v1 VALUES(?,?,?)').bind(
+  frame.activity.activityApprovalId,'fixture-revoked',Date.now()).run();
+ assert.equal((await reader.readCommitted(env,{...frame,start:0},token)).code,'unverified-activity');
 });
