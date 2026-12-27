@@ -198,7 +198,7 @@ test('real firm lots require an installed door, the right city, an open business
     assert.equal(v.city,city);
     assert.equal(v.capacity,5);
     assert.equal(byKey(v,'base-4').title,'商超经理');
-    assert.equal(v.top,1);
+    assert.equal(v.top,2);
     const {approach,position}=v.entrance;
     assert.ok(pilotScenePath(workplaceSceneMap(local,id),'street',city,approach,position));
   }
