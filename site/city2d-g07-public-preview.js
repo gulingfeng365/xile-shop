@@ -1,0 +1,157 @@
+const game = document.getElementById('game');
+const controls = document.getElementById('action').parentElement;
+const clinic = {
+  plotId: 'district-0-4',
+  scope: 'g07-isolated-outpatient',
+  endpoint: '/api/world/society/g07-clinic',
+  title: '门诊挂号与候诊',
+  errors: {
+    closed: '门诊已结束当日服务。',
+    'duty-unverified': '排班缺少已核验的在岗记录。',
+    'registration-desk-required': '请先沿室内导航走到一楼导诊台。',
+    'already-registered': '已有挂号，请查看当前叫号。',
+    'no-receptionist': '当前没有在岗挂号人员。',
+    'waiting-area-full': '候诊区已满。',
+    'no-current-visit': '没有有效的挂号，请重新挂号。',
+    'waiting-area-required': '请到导诊台附近的候诊区。',
+    'wait-your-turn': '前面还有正在等待的患者。',
+    'no-consultation-capacity': '医生、护士、设备或药品暂时无法安排接诊。',
+    'call-required': '请先确认叫号。',
+    'consultation-desk-required': '请回到一楼导诊台旁的接诊点。',
+    'visit-in-progress': '接诊仍在进行，请稍后确认完成。',
+    'care-not-needed': '当前隔离角色无需再次护理。',
+    'care-unavailable': '原护理服务目前无法确认。'
+  },
+  lines(view) {
+    const {facility, capacity, activity, own} = view;
+    const lines = [
+      facility.name + ' · 1F · ' + facility.plotId,
+      '隔离试点 · 门诊每日 08:00–18:00（游戏时间）',
+      '候诊 ' + activity.waiting + '/' + capacity.waitingSeats + ' · 接诊中 ' + activity.inService +
+        ' · 可用接诊位 ' + (capacity.freeConsultations ?? '待核'),
+      '隔离在岗医生 ' + (capacity.duty?.doctor ?? '待核') + '、护士 ' + (capacity.duty?.nurse ?? '待核') +
+        ' · 检查设备 ' + capacity.examKits + ' · 护理库存 ' + capacity.treatmentStock,
+      '住院床位待核 · 已完成接诊 ' + activity.completed,
+      own ? '挂号 ' + own.number + ' 号 · ' + ({
+        waiting: '候诊中', called: '已叫号', completed: '已接诊', cancelled: '已取消', expired: '已过号'
+      })[own.status] : '到一楼导诊台可挂号。'
+    ];
+    if (own?.status === 'waiting') {
+      lines.push('前面还有 ' + own.ahead + ' 人 · 预计等待 ' +
+        (own.estimatedWaitMinutes === null ? '待定' : own.estimatedWaitMinutes + ' 游戏分钟'));
+    }
+    if (own?.status === 'called') {
+      lines.push('接诊还需 ' + Math.max(0, Math.ceil((own.readyAt - view.now) / 60_000)) + ' 游戏分钟');
+    }
+    if (own?.receipt) {
+      const r = own.receipt;
+      lines.push('接诊回执 · 等待 ' + r.observedWaitMinutes + ' 游戏分钟 · 健康 ' + r.healthBefore + ' → ' +
+        r.healthAfter + ' · 体力 ' + r.energyBefore + ' → ' + r.energyAfter + ' · 正式扣费 ' + r.officialCharge);
+    }
+    return lines;
+  },
+  actions(view) {
+    switch (view.own?.status) {
+      case 'waiting': return [['call', '确认叫号'], ['cancel', '取消挂号']];
+      case 'called': return [['complete', '确认接诊完成'], ['cancel', '取消挂号']];
+      default: return [['register', '挂号']];
+    }
+  }
+};
+
+function mount(spec) {
+  const button = document.createElement('button');
+  button.textContent = spec.title;
+  button.type = 'button';
+  button.hidden = true;
+  controls.append(button);
+
+  const dialog = document.createElement('dialog');
+  dialog.className = 'g07-public-pilot';
+  dialog.setAttribute('aria-label', spec.title);
+  const title = document.createElement('h2');
+  title.textContent = spec.title;
+  const details = document.createElement('div');
+  const status = document.createElement('p');
+  status.setAttribute('role', 'status');
+  const actions = document.createElement('div');
+  actions.className = 'g07-public-actions';
+  const close = document.createElement('button');
+  close.textContent = '关闭';
+  close.addEventListener('click', () => dialog.close());
+  dialog.append(title, details, status, actions, close);
+  document.body.append(dialog);
+  let busy = false;
+  let lastView;
+  let revision = 0;
+
+  function render() {
+    details.replaceChildren();
+    actions.replaceChildren();
+    if (lastView) {
+      for (const line of spec.lines(lastView)) {
+        const item = document.createElement('p');
+        item.textContent = line;
+        details.append(item);
+      }
+    }
+    const add = (label, handler) => {
+      const control = document.createElement('button');
+      control.type = 'button';
+      control.textContent = label;
+      control.disabled = busy;
+      control.addEventListener('click', handler);
+      actions.append(control);
+    };
+    add('刷新进度', () => void request());
+    if (lastView) for (const [action, label] of spec.actions(lastView)) {
+      add(label, () => void request({action, requestId: crypto.randomUUID()}));
+    }
+  }
+
+  async function request(command) {
+    if (busy) return;
+    const current = ++revision;
+    busy = true;
+    status.textContent = '正在核对隔离服务记录…';
+    render();
+    try {
+      const options = {cache: 'no-store'};
+      if (command) Object.assign(options, {
+        method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(command)
+      });
+      const result = await (await fetch(spec.endpoint, options)).json();
+      if (current !== revision) return;
+      if (result.view?.scope === spec.scope && result.view.official === false) lastView = result.view;
+      status.textContent = result.ok ? '' : spec.errors[result.reason] || result.error || '服务暂不可用。';
+    } catch {
+      if (current === revision) status.textContent = '连接中断，请刷新进度后重试。';
+    } finally {
+      if (current === revision) {
+        busy = false;
+        render();
+      }
+    }
+  }
+
+  button.addEventListener('click', () => {
+    if (button.hidden || dialog.open) return;
+    dialog.showModal();
+    void request();
+  });
+  dialog.addEventListener('close', () => {
+    revision++;
+    busy = false;
+    lastView = undefined;
+  });
+  function updateLocation() {
+    button.hidden = game.dataset.location !== spec.plotId || game.dataset.floor !== '1';
+    if (button.hidden && dialog.open) dialog.close();
+  }
+  new MutationObserver(updateLocation).observe(game, {
+    attributes: true, attributeFilter: ['data-location', 'data-floor']
+  });
+  updateLocation();
+}
+
+mount(clinic);

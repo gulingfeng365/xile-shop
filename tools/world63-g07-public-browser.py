@@ -1,0 +1,125 @@
+"""Use the original map's Find Place, street route, door and indoor controls."""
+import json
+import os
+import re
+import subprocess
+from pathlib import Path
+
+from playwright.sync_api import sync_playwright
+
+
+ROOT = Path(__file__).resolve().parents[1]
+CLINIC = "/api/world/society/g07-clinic"
+
+
+def enter_facility(page, name, plot_id):
+    page.wait_for_selector("body:not([data-world63-map-loading]) #game")
+    toggle = page.locator("#mapToolsToggle")
+    if toggle.is_visible() and toggle.get_attribute("aria-expanded") != "true":
+        toggle.tap()
+    page.locator("#trip").tap()
+    page.locator("#travel").get_by_text("只步行", exact=True).tap()
+    page.locator("#findMapDestination").fill(name)
+    choice = page.locator("#destinationSearchResults button").filter(has_text=name).first
+    choice.tap()
+    page.wait_for_function(
+        "id => game.dataset.near === id && game.dataset.route === 'idle'", arg=plot_id
+    )
+    assert page.locator("#game").get_attribute("data-location") == "street"
+    page.locator("#action").tap()
+    page.wait_for_selector(f'#game[data-location="{plot_id}"][data-floor="1"]')
+    page.locator("#places [data-place=service]").tap()
+    page.wait_for_function("game.dataset.near === 'service' && game.dataset.route === 'idle'")
+    # Wait for the normal authenticated walking heartbeat at the service desk.
+    page.wait_for_event(
+        "response", predicate=lambda response: response.url.endswith("/society/presence")
+        and response.ok and (response.request.post_data_json or {}).get("room") == plot_id + ":1"
+        and (response.request.post_data_json or {}).get("y", 1000) <= 270,
+    )
+
+
+def check_clinic(browser, url):
+    context = browser.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True)
+    request = context.request
+    assert request.get(url + CLINIC).status == 401
+    assert request.get(url + "/open-world").ok
+    admitted = request.get(url + "/api/world/society").json()
+    scope = admitted["visualReturnScope"]
+    assert re.fullmatch(r"[a-f0-9]{64}", scope)
+    stock = request.get(url + CLINIC).json()["view"]["capacity"]["treatmentStock"]
+    remote = request.post(url + CLINIC, headers={"Origin": url}, data={
+        "action": "register", "requestId": "remote-request",
+    })
+    assert remote.json()["reason"] == "registration-desk-required"
+
+    page = context.new_page()
+    page.set_default_timeout(35000)
+    problems = []
+    page.on("pageerror", lambda error: problems.append(str(error)))
+    # Start on the audited sidewalk, 160 map units from the entrance approach.
+    # Navigation, crossing the door and approaching the counter use map input.
+    key = "xile.world63.visual-return.v1:" + scope
+    pose = {"mode": "national-63", "version": 1, "scene": "street", "x": 7893528, "y": 8350760}
+    page.add_init_script(f"if (!localStorage.getItem({json.dumps(key)})) "
+                         f"localStorage.setItem({json.dumps(key)}, {json.dumps(json.dumps(pose))});")
+    page.goto(url + "/open-world", wait_until="domcontentloaded")
+    enter_facility(page, "喜乐城中心医院", "district-0-4")
+    print("Chromium 390×844 到达喜乐城中心医院一楼导诊台", flush=True)
+    page.get_by_role("button", name="门诊挂号与候诊", exact=True).tap()
+    panel = page.get_by_role("dialog", name="门诊挂号与候诊")
+
+    def action(label, expected):
+        panel.get_by_role("button", name=label, exact=True).tap()
+        panel.get_by_text(expected, exact=False).wait_for()
+
+    action("挂号", "1 号 · 候诊中")
+    action("确认叫号", "1 号 · 已叫号")
+    result = request.get(url + CLINIC).json()["view"]
+    remaining = result["own"]["readyAt"] - result["now"]
+    page.wait_for_timeout(max(0, remaining / 50) + 150)
+    with page.expect_response(lambda r: r.url.endswith(CLINIC) and r.request.method == "POST") as saved:
+        action("确认接诊完成", "接诊回执 · 等待")
+    response = saved.value
+    assert response.ok, response.text()
+    posted = response.request.post_data_json
+    repeat = request.post(url + CLINIC, headers={"Origin": url}, data=posted)
+    assert repeat.json()["replayed"] is True
+    panel.get_by_role("button", name="关闭", exact=True).tap()
+    page.reload(wait_until="domcontentloaded")
+    page.wait_for_selector('#game[data-location="district-0-4"][data-floor="1"]')
+    page.get_by_role("button", name="门诊挂号与候诊", exact=True).tap()
+    panel.get_by_text("健康 50 → 85 · 体力 40 → 80", exact=False).wait_for()
+    end = request.get(url + CLINIC).json()["view"]
+    assert (end["activity"]["completed"], end["capacity"]["treatmentStock"]) == (1, stock - 1)
+    assert request.get(url + "/api/world/society").json()["account"]["deposit"] == admitted["account"]["deposit"]
+    assert not problems, problems
+    print("医院挂号、候诊、叫号、接诊、同请求重试及刷新回执通过，隔离库存只减 1", flush=True)
+    context.close()
+
+
+def main():
+    env = {**os.environ, "CITY_NATIONAL": "1", "PORT": "0", "BIND_HOST": "127.0.0.1"}
+    with subprocess.Popen(
+        ["node", "tools/world63-g07-public-preview.mjs"],
+        cwd=ROOT, env=env, stdout=subprocess.PIPE, text=True,
+    ) as server:
+        try:
+            match = re.fullmatch(r"第 07 组隔离预检端口 (\d+)\n", server.stdout.readline())
+            assert match, "隔离预检未启动"
+            url = "http://127.0.0.1:" + match.group(1)
+            with sync_playwright() as playwright:
+                browser = playwright.chromium.launch(
+                    executable_path=os.environ.get("CHROMIUM_PATH", "/usr/bin/chromium"),
+                    args=["--no-sandbox"],
+                )
+                try:
+                    check_clinic(browser, url)
+                finally:
+                    browser.close()
+        finally:
+            server.terminate()
+            server.wait(timeout=10)
+
+
+if __name__ == "__main__":
+    main()
