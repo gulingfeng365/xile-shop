@@ -4,9 +4,9 @@
 
 ## 接入边界
 
-- readFamily 通过来源家庭回执的 ordinal、cid、generation 和未撤销的 C38 alias 读取当前人口记录。完整性不符返回 null，不能据此显示无车或收回资产。当前只覆盖初始回执仍匹配的整户，拆并户须接权威新名册。不得把正式 NPC 自动关联到同名 people。
+- readFamily 复用 readFormalPopMember 校验当前身份、代际、成员状态摘要和生效纪元，使用最近的正式 household 事件处理迁出与迁入。初始家庭凭据只证明 C38 来源。原成员缺席时须核验已迁户。来源序号、映射或当前身份不符返回 null，不显示无车、不收回资产。当前查询按 household 读取完整成员，生产调度前须由 #32 评估表达式索引及开销，不能全量按帧扫描。
 - familyGarage 只读经服务端分类的私人车主绑定。同车重复、同牌或同车位冲突中止。只向面板投影聚合值。传入当前可见、已核验的实车实例 Set 才能统计地图车辆，缺失保留 null。租赁单列。个人仍限原有一个 caravan，多名登记成员可组成多车家庭。
-- prepareFamilyTrade 用单次快照构造原车行命令与银行 CAS 批次。调用方必须核验会话、授权主体映射、有效世界头、时钟、在场车位和库存，整批提交，失败弃置快照。原生测试用两连接竞购。仅正式授权后才可接入实际 Worker。未额外生成资金或贷款，也未模拟报废、异地调车或无权车位分配。
+- prepareFamilyTrade 仅接受民事准入的 player 及其本人账户，禁止把 generated-npc 关联到同名 people 或银行账号。由持有方注入经授权的会话、世界头、实时时钟、地图、车型归类和周围实车。购车、租还、出售、保养使用 readVerifiedFormalObserver 验证本人位于交车位或本城车行柜台 120 地图单位内，投保可远程办理。整批提交时复核完整名册、原步行回执及原两秒期限，沿用银行及社会版本 CAS。失败弃置快照。转卖时车行库存保存去除前车主凭证的车位，过户保持车、牌、车位及递增版本。旧库存无可靠位置或满 12 辆不办理，避免另选位置或挤掉尚未出售的实车。接入共享入口前还需让其他通道遵循库存占位与排他检查。
 - familyTrip 仅接受服务端同一快照中的车主、驾驶人、有效授权、驾驶资格、活动目的与车位、现场步行凭证和运动采样。每次仅将返回值替换原车主的 caravan，需随版本、车门凭证及排他占用原子持久化。服务端私有行程不可直接序列化到公开视图。必须同时防止旧入口交易/占用绕开行程锁，未协调前不挂共享入口。途中无法核实安全车门时 resumeFamilyTrip 返回 null，禁止改在车行重生。
 - 通勤测试用车行工作目的地和隔离授权，在街道上逐点核验运动、拒绝跳点、重新读取序列化状态、停稳泊入。未接正式岗位班次或自动寻路。其他活动只接目的与目的地输入；步行、骑行、公交、出租车须由上游提供可用性。正式 60 万及全国户数、登记量、地图实车量均未测。
 
@@ -15,12 +15,12 @@
 从仓库根目录运行
 
 ```sh
-node --test development/society/{fleet,world63-family-mobility}.test.mjs
+node --test --test-concurrency=1 development/society/{fleet,world63-family-mobility,world63-pop-formal-durable}.test.mjs
 CITY_NATIONAL=1 node --test --test-concurrency=1 development/society/{world63-family-mobility,world63-national-plates,world63-registered-vehicle-key}.test.mjs tools/xl32-registered-parking-secure.test.mjs
-node tools/world63-family-mobility-browser.mjs
+CITY_NATIONAL=1 node tools/world63-family-mobility-browser.mjs
 ```
 
-默认模式 2/2 文件，全国模式 4/4 文件。SQLite 使用既有银行、世界、实体和回执表，人口关联表为隔离最小列夹具。覆盖冻结重复失败、重试、占位失败、保养、租还、转卖、二手抢购、共享和非家庭排除。Chromium 隔离面板 320×640、640×320、1280×820 刷新无横向溢出，登记变化不会推算地图数量。完整共享 UI 尚未集成。
+默认模式 3/3 文件，全国模式 4/4 文件，家庭用例 7/7。SQLite 使用既有银行、世界、实体、原生人口准入和事件、正式步行候选表。C38 来源表为最小列夹具，起点使用隔离测试锚点。覆盖冻结重复失败、重试、占位失败、保养、租还、转卖、二手抢购、共享和非家庭排除。Chromium 隔离面板 320×640、640×320、1280×820 点击确认购车后冻结失败，原单重试只扣一次。三尺寸刷新无横向溢出，登记变化不会推算地图数量。完整共享 UI 尚未集成。
 
 回退撤销本 PR 新增文件。无数据回退操作。
 
