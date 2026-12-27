@@ -8,6 +8,7 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {build} from 'esbuild';
+import {siteImports} from './world63-pop-site-imports.mjs';
 import {chromium} from 'playwright';
 import {householdAssetPath,householdBodyMarker,householdHook,integrateHouseholdHost} from './xl32-g10-household-host.mjs';
 import {createHouseholdWeekTrial} from './xl32-g10-household-week-trial.mjs';
@@ -39,7 +40,7 @@ export async function runWeekBrowser({interactive=false,limitedFunds=false}={}){
  const original=readFileSync(new URL('../site/city2d-society.js',import.meta.url),'utf8');
  assert.ok(integrateHouseholdHost(original).includes(householdHook));
  const compiled=await build({entryPoints:[fileURLToPath(new URL('./xl32-g10-household-week-entry.mjs',import.meta.url))],
-  platform:'browser',format:'esm',target:'es2022',bundle:true,write:false,metafile:true});
+  platform:'browser',format:'esm',target:'es2022',bundle:true,write:false,plugins:[siteImports],metafile:true});
  const inputs=Object.keys(compiled.metafile.inputs);
  assert.equal(compiled.outputFiles.length,1);
  assert.ok(inputs.every(f=>!/(?:fixture|preview|gateway|store|trial|worker)\.mjs/.test(f)));
@@ -62,7 +63,7 @@ export async function runWeekBrowser({interactive=false,limitedFunds=false}={}){
    if(u.origin===origin&&req.method()==='GET'){
     if(u.pathname==='/open-world')return send('text/html',html(Boolean(cap)&&u.href===url));
     if(u.pathname==='/mount.js')return send('text/javascript',mount);
-    if(cap&&installed()&&u.pathname===householdAssetPath&&u.search==='?v=xl32-household-v1')
+    if(cap&&installed()&&u.pathname===householdAssetPath&&u.search==='?v=xl32-household-v2')
      return send('text/javascript',panel);
    }
    errors.push('unexpected request '+u.pathname);return route.abort();
