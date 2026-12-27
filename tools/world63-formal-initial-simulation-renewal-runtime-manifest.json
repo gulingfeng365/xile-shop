@@ -1,0 +1,52 @@
+{
+  "module": "pop-formal-initial-simulation-runtime.mjs",
+  "replacesVerifiedRuntimeSHA256": "7d46255b98be565730310adf08a8d7f33d73037ac17bf6275e4b10edcb148528",
+  "encoding": "gzip+base64",
+  "runtimeBytes": 199373,
+  "runtimeSHA256": "df8122ef49cd13f40c01489b13a3c17fb29c568206782e424fc5a3653605b1ef",
+  "compressedBytes": 64518,
+  "compressedSHA256": "6f57de45ac9dc6094fa150b113b2fa35c7916c525eefa2d60dad08305286e1ca",
+  "base64Characters": 86024,
+  "base64SHA256": "bd7ec1007141bf85e4dae96e3418b5ae5a5c7f462c9c8abdc1e0c5d73e0d56ca",
+  "parts": [
+    {
+      "path": "world63-formal-initial-simulation-renewal-runtime.part1.txt",
+      "characters": 20000,
+      "sha256": "44ff2b1e83c5802deb4ad3fd0580ce0988f082b9b491152ac4504c4465a1adb4"
+    },
+    {
+      "path": "world63-formal-initial-simulation-renewal-runtime.part2.txt",
+      "characters": 20000,
+      "sha256": "d5ea38971b6ffd84ca884081a8a8643d6836527bb535e8f6143bbe054bd74052"
+    },
+    {
+      "path": "world63-formal-initial-simulation-renewal-runtime.part3.txt",
+      "characters": 20000,
+      "sha256": "c04acd3e4f5ef74d021b8b8f00e0d13b5d0334c7256856b390bacd3a695f9fd2"
+    },
+    {
+      "path": "world63-formal-initial-simulation-renewal-runtime.part4.txt",
+      "characters": 20000,
+      "sha256": "ee1ecef00a105bfc238ab0058f3d815e76a4c39fd07667389a69fa38bab8e281"
+    },
+    {
+      "path": "world63-formal-initial-simulation-renewal-runtime.part5.txt",
+      "characters": 6024,
+      "sha256": "2f8b06313f71ec5e62a30269a9544d1390ae74b29dff45ddd8fb43eb84f01484"
+    }
+  ],
+  "sourceOnly": true,
+  "defaultOff": true,
+  "requiresAdditionalRenewalSchema": true,
+  "preservesCompactLogicalManifestDigest": true,
+  "build": {
+    "esbuild": "0.25.12",
+    "command": "esbuild development/society/world63-pop-initial-simulation-control.mjs --bundle --minify --format=esm --platform=browser --target=es2022",
+    "gzipLevel": 9,
+    "partCharacters": 20000
+  },
+  "renewalDDL": "71966caa53e7f3942bff7898d47e4a2cf6172df764f3e1b9cd8013d7bf854207",
+  "requiresIndependentRenewalApproval": true,
+  "requiresRenewalFlag": "WORLD63_POP_INITIAL_SIMULATION_RENEWAL=owner-approved-renewal-v1",
+  "legacySchemaCompatible": true
+}

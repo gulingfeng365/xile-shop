@@ -10,7 +10,8 @@ const mode='formal-pop-initialization-control-v1',max=600000,host='https://xn--f
 const pins=['epochId','epochAt','manifestId','sourceIdentityRoot','allocationHash','baseRangePlanHash','appendTrancheId'];
 const rf=['originDistrict','firstOrdinal','lastOrdinal','campaignId','approvalId'];
 const mf=['mode','jobId','formalDatabaseHash','migrationApprovalReceipt','initializationApprovalReceipt','issuedRealMs','expiresRealMs',...pins,'approvedCount','ranges','scopeDigest'];
-const nationalWireKind='formal-init-national-600k-compact-v1',wireFields=[...mf.filter(k=>k!=='ranges'),'wireKind','rangeDigest'];
+const renewalFields=['priorScopeDigest','renewalApprovalReceipt'],immutableFields=mf.filter(k=>!['scopeDigest','issuedRealMs','expiresRealMs','ranges'].includes(k));
+const nationalWireKind='formal-init-national-600k-compact-v1',wireFields=m=>[...keys(m).filter(k=>k!=='ranges'),'wireKind','rangeDigest'];
 const pf=['verified','verifiedFormalDatabase','scopeDigest','jobId','formalDatabaseHash','migrationApprovalReceipt','initializationApprovalReceipt','issuedRealMs','expiresRealMs'];
 const N=x=>Number.isSafeInteger(x)&&x>=0,K=x=>typeof x==='string'&&/^[A-Za-z0-9:_./-]{1,128}$/.test(x),H=x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x),same=(a,b,k)=>k.every(x=>a?.[x]===b?.[x]),strict=(x,k)=>x&&Object.getPrototypeOf(x)===Object.prototype&&Object.keys(x).length===k.length&&k.every(f=>Object.hasOwn(x,f));
 const sha=async x=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(x)))),b=>b.toString(16).padStart(2,'0')).join(''),ds=new Map(populationIndexInfo().districts.map(d=>[d.district,d]));
@@ -18,6 +19,7 @@ const row=(db,s,...a)=>db.prepare(s).bind(...a).first();
 const bits={formalSimulationInitializationOnly:true,canonicalMemberWrites:0,actualActiveResidentsAdded:0,actualEmploymentAdded:0,lifeEventsAdded:0,assetWrites:0,occupancyWrites:0,rightsAuthority:false};
 const headers={'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','X-Frame-Options':'DENY',Vary:'Cookie'};
 const response=(v,status=200)=>Response.json({...v,...bits},{status,headers}),deny=(code,status=409,extra={})=>response({...extra,ok:false,code,continueAllowed:false},status);
+const isRenewal=m=>!!m&&renewalFields.every(k=>Object.hasOwn(m,k)),keys=m=>isRenewal(m)?[...mf,...renewalFields]:mf,pinKeys=m=>isRenewal(m)?[...pf,...renewalFields]:pf;
 const active=(m,t)=>N(t)&&m.issuedRealMs<=t&&t<m.expiresRealMs,cmp=(a,b)=>a.originDistrict<b.originDistrict?-1:a.originDistrict>b.originDistrict?1:a.firstOrdinal-b.firstOrdinal;
 export function makeNationalInitializationRanges(previousWindows,newRanges){
  if(!Array.isArray(previousWindows)||previousWindows.length!==23||!Array.isArray(newRanges)||newRanges.length!==296)throw Error('exact national union prerequisites');
@@ -35,24 +37,24 @@ function validateRanges(ranges,count){
  }
  if(total!==count||count===600000&&new Set(ranges.map(r=>r.originDistrict)).size!==296)throw Error('approved coverage mismatch');
 }
-export async function initializationScopeDigest(m){return sha([mode,...mf.filter(k=>!['mode','scopeDigest','ranges'].includes(k)).map(k=>m[k]),m.ranges.map(r=>rf.map(k=>r[k]))])}
+export async function initializationScopeDigest(m){return sha([mode,...mf.filter(k=>!['mode','scopeDigest','ranges'].includes(k)).map(k=>m[k]),m.ranges.map(r=>rf.map(k=>r[k])),...(isRenewal(m)?renewalFields.map(k=>m[k]):[])])}
 // Compact production Worker binding: range payload reconstructed from exact
 // #968 static source. Full historical logical manifest/digest unchanged.
 export async function nationalInitializationRangeDigest(ranges=makeNationalInitializationRanges(previousWindows,makeNationalQualificationRanges())){
  return sha(['formal-initial-national-600k-exact-union-v1',ranges.map(r=>rf.map(k=>r[k]))]);
 }
 export async function encodeNationalInitializationScope(m){
- if(!strict(m,mf)||m.approvedCount!==600000||await initializationScopeDigest(m)!==m.scopeDigest)throw Error('exact logical national initialization scope required');
+ if(!strict(m,keys(m))||m.approvedCount!==600000||await initializationScopeDigest(m)!==m.scopeDigest)throw Error('exact logical national initialization scope required');
  const expected=makeNationalInitializationRanges(previousWindows,makeNationalQualificationRanges()),rangeDigest=await nationalInitializationRangeDigest(expected);
  if(await nationalInitializationRangeDigest(m.ranges)!==rangeDigest||JSON.stringify(m.ranges.map(r=>rf.map(k=>r[k])))!==JSON.stringify(expected.map(r=>rf.map(k=>r[k]))))throw Error('exact national range union changed');
- const wire={...Object.fromEntries(mf.filter(k=>k!=='ranges').map(k=>[k,m[k]])),wireKind:nationalWireKind,rangeDigest};
+ const wire={...Object.fromEntries(keys(m).filter(k=>k!=='ranges').map(k=>[k,m[k]])),wireKind:nationalWireKind,rangeDigest};
  const scopeText=JSON.stringify(wire),scopeTextBytes=new TextEncoder().encode(scopeText).length;
  if(scopeTextBytes>5000)throw Error('compact Worker binding exceeds limit');
  return {scopeText,scopeTextBytes,rangeDigest};
 }
 export async function parseInitializationScope(raw,now=Date.now()){
  if(typeof raw!=='string'||raw.length>200000||raw==='disabled')return null;
- try{let m=JSON.parse(raw);if(m?.wireKind!==undefined){if(!strict(m,wireFields)||m.wireKind!==nationalWireKind||m.approvedCount!==600000||new TextEncoder().encode(raw).length>5000||!H(m.rangeDigest))return null;const ranges=makeNationalInitializationRanges(previousWindows,makeNationalQualificationRanges());if(await nationalInitializationRangeDigest(ranges)!==m.rangeDigest)return null;const wire=m;m=Object.fromEntries(mf.map(k=>[k,k==='ranges'?ranges:wire[k]]))}if(!strict(m,mf)||m.mode!==mode||!K(m.jobId)||!H(m.formalDatabaseHash)||!K(m.migrationApprovalReceipt)||!K(m.initializationApprovalReceipt)||m.migrationApprovalReceipt===m.initializationApprovalReceipt||!N(m.issuedRealMs)||!N(m.expiresRealMs)||m.expiresRealMs-m.issuedRealMs>6*3600000||!active(m,now)||!K(m.epochId)||!N(m.epochAt)||m.epochAt<1||!pins.slice(2).every(k=>H(m[k]))||!H(m.scopeDigest))return null;
+ try{let m=JSON.parse(raw);if(m?.wireKind!==undefined){if(!strict(m,wireFields(m))||m.wireKind!==nationalWireKind||m.approvedCount!==600000||new TextEncoder().encode(raw).length>5000||!H(m.rangeDigest))return null;const ranges=makeNationalInitializationRanges(previousWindows,makeNationalQualificationRanges());if(await nationalInitializationRangeDigest(ranges)!==m.rangeDigest)return null;const wire=m;m=Object.fromEntries(keys(wire).map(k=>[k,k==='ranges'?ranges:wire[k]]))}if(!strict(m,keys(m))||isRenewal(m)&&(!H(m.priorScopeDigest)||!K(m.renewalApprovalReceipt)||m.renewalApprovalReceipt===m.initializationApprovalReceipt||m.renewalApprovalReceipt===m.migrationApprovalReceipt)||m.mode!==mode||!K(m.jobId)||!H(m.formalDatabaseHash)||!K(m.migrationApprovalReceipt)||!K(m.initializationApprovalReceipt)||m.migrationApprovalReceipt===m.initializationApprovalReceipt||!N(m.issuedRealMs)||!N(m.expiresRealMs)||m.expiresRealMs-m.issuedRealMs>6*3600000||!active(m,now)||!K(m.epochId)||!N(m.epochAt)||m.epochAt<1||!pins.slice(2).every(k=>H(m[k]))||!H(m.scopeDigest))return null;
  validateRanges(m.ranges,m.approvedCount);if(await initializationScopeDigest(m)!==m.scopeDigest)return null;
  return Object.freeze({...m,ranges:Object.freeze(m.ranges.map(Object.freeze))})
  }catch{return null}
@@ -85,17 +87,40 @@ const safeStatus=(v)=>Object.fromEntries(Object.entries(v).filter(([k])=>!['next
 async function exactPost(r){try{const reader=r.body?.getReader();if(!reader)return null;let n=0,parts=[];for(;;){const v=await reader.read();if(v.done)break;n+=v.value.length;if(n>64){await reader.cancel();return null}parts.push(v.value)}const b=new Uint8Array(n);let pos=0;for(const v of parts){b.set(v,pos);pos+=v.length}const x=JSON.parse(new TextDecoder().decode(b));return strict(x,['op'])&&['status','start','next-wave','reconcile'].includes(x.op)?x.op:null}catch{return null}}
 function page(){const n=Array.from(crypto.getRandomValues(new Uint8Array(18)),x=>x.toString(16).padStart(2,'0')).join('');return new Response('<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>正式NPC模拟状态初始化</title><h1>正式NPC模拟状态初始化</h1><p>已准入与已初始化是不同统计。保留原正式成员；未取得准入回执的范围等待，不并行重复提交。网络结果不明即停。</p><button id="status">查询状态</button><button id="start" disabled>登记批次并开始</button><button id="next-wave" disabled>继续下一波</button><button id="reconcile" disabled>核证不明回执</button><button id="stop" disabled>停止接续</button><pre id="out"></pre><script nonce="'+n+'">const by=id=>document.getElementById(id);let running=false,stop=false;async function req(op){const r=await fetch("/api/world/world63/society?feed='+formalPopulationInitializationFeed+'",{method:"POST",credentials:"same-origin",cache:"no-store",headers:{"Content-Type":"application/json","X-Xile-Map-Mode":"national-63"},body:JSON.stringify({op})}),v=await r.json();if(v.formalSimulationInitializationOnly!==true||v.rightsAuthority!==false)throw Error("response");by("out").textContent=JSON.stringify(v,null,2);return v}async function act(op){if(running)return;running=true;stop=false;try{let v=await req(op);while(!stop&&["start","next-wave"].includes(op)&&v.ok&&v.continueAllowed){const prior=v.covered;v=await req("next-wave");if(v.ok&&v.covered<=prior)throw Error("no-progress")}by("start").disabled=!v.startAllowed;by("next-wave").disabled=!v.continueAllowed;by("reconcile").disabled=!v.reconcileAllowed}catch{by("out").textContent+=String.fromCharCode(10)+"结果不明：停止，不重试。"}finally{running=false;by("stop").disabled=true}}for(const op of ["status","start","next-wave","reconcile"])by(op).onclick=()=>{by("stop").disabled=!(op==="start"||op==="next-wave");act(op)};by("stop").onclick=()=>stop=true;act("status")</script></html>',{headers:{...headers,'Content-Type':'text/html;charset=utf-8','Content-Security-Policy':"default-src 'none'; script-src 'nonce-"+n+"'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"}})}
 export function createFormalPopulationInitializationControl({authorize,c38:C,deploymentApproval=null,now=()=>Date.now()}={}){
- const pin=Object.isFrozen(deploymentApproval)&&strict(deploymentApproval,pf)&&deploymentApproval.verified===true&&deploymentApproval.verifiedFormalDatabase===true?deploymentApproval:null;
- let cachedRaw,cached,slots,by,controller;const trusted=m=>!!pin&&m&&active(m,now())&&same(pin,m,pf.slice(2));
+ const pin=Object.isFrozen(deploymentApproval)&&strict(deploymentApproval,pinKeys(deploymentApproval))&&deploymentApproval.verified===true&&deploymentApproval.verifiedFormalDatabase===true?deploymentApproval:null;
+ let cachedRaw,cached,slots,by,controller;const trusted=m=>!!pin&&m&&active(m,now())&&same(pin,m,pinKeys(m).slice(2))&&isRenewal(pin)===isRenewal(m);
  async function getScope(raw){if(raw!==cachedRaw){cachedRaw=raw;cached=await parseInitializationScope(raw,now());slots=null;controller=null}if(!trusted(cached))return null;if(!slots){slots=await makeInitializationPlan(cached);by=new Map(slots.map(x=>[x.receiptId,x]));controller=createFormalPopulationStateInitializer({c38:C,readApprovedInitializationScope:async(env,q)=>{const a=by.get(q.receiptId);if(!trusted(cached)||!a||q.initializationApprovalId!==cached.jobId||!same(q,cached,pins)||q.originDistrict!==a.originDistrict||q.firstOrdinal!==a.firstOrdinal||q.count!==a.count||a.approvalId!==null&&a.approvalId!==q.eligibilityApprovalId)return null;
- const w=await row(env.XILE_DB,`SELECT w.wave_id FROM world63_pop_initial_simulation_wave_v1 w JOIN json_each(w.receipts_json) x ON x.value=?1 LEFT JOIN world63_pop_initial_simulation_wave_outcome_v1 o ON o.wave_id=w.wave_id WHERE w.job_id=?2 AND o.wave_id IS NULL`,q.receiptId,cached.jobId);return w&&trusted(cached)?a:null}})}return cached}
- const jobMatch=(j,m)=>j&&j.scope_digest===m.scopeDigest&&j.manifest_json===JSON.stringify(m)&&j.approved_count===m.approvedCount;
+ const journal=await hasRenewalJournal(env,cached);
+ const w=await row(env.XILE_DB,`SELECT w.wave_id FROM world63_pop_initial_simulation_wave_v1 w JOIN json_each(w.receipts_json) x ON x.value=?1 LEFT JOIN world63_pop_initial_simulation_wave_outcome_v1 o ON o.wave_id=w.wave_id JOIN world63_pop_initial_simulation_job_v1 j ON j.job_id=w.job_id WHERE w.job_id=?2 AND o.wave_id IS NULL AND ${journal?'NOT EXISTS(SELECT 1 FROM world63_pop_initial_simulation_termination_v1 t WHERE t.job_id=j.job_id) AND coalesce((SELECT z.scope_digest FROM world63_pop_initial_simulation_renewal_v1 z WHERE z.job_id=j.job_id ORDER BY z.issued_real_ms DESC LIMIT 1),j.scope_digest)=?3':'j.scope_digest=?3'}`,q.receiptId,cached.jobId,cached.scopeDigest);return w&&trusted(cached)?a:null}})}return cached}
+ const jobMatch=async(j,m)=>{if(!j)return false;let o;try{o=JSON.parse(j.manifest_json)}catch{return false}return !isRenewal(o)&&j.scope_digest===o.scopeDigest&&await initializationScopeDigest(o)===o.scopeDigest&&same(o,m,immutableFields)&&JSON.stringify(o.ranges)===JSON.stringify(m.ranges)&&j.approved_count===m.approvedCount};
+ // R643 may predate the additive journal. Only a verified absence allows its
+ // original queries. Once installed, the journal still fences stale scopes
+ // and terminated jobs even if permission to issue new renewals is removed.
+ const renewalEnabled=env=>env?.WORLD63_POP_INITIAL_SIMULATION_RENEWAL==='owner-approved-renewal-v1';
+ async function hasRenewalJournal(env,m){
+  if(isRenewal(m)&&!renewalEnabled(env))throw Error('renewal disabled');
+  const result=await env.XILE_DB.prepare(`SELECT name,type,tbl_name,sql FROM sqlite_master
+   WHERE name IN (?1,?2) OR name GLOB 'world63_pop_init_renewal_*' OR name GLOB 'world63_pop_init_termination_*'
+   ORDER BY name LIMIT 10`).bind('world63_pop_initial_simulation_renewal_v1','world63_pop_initial_simulation_termination_v1').all();
+  const rows=result?.results;
+  if(result?.success!==true||!Array.isArray(rows))throw Error('unverified renewal schema');
+  if(rows.length===0&&!isRenewal(m)&&!renewalEnabled(env))return false;
+  // SQLite schema records from world63-pop-initial-simulation-renewal-candidate.sql.
+  const ddl=rows.map(({name,type,tbl_name,sql})=>[name,type,tbl_name,sql.trim().replace(/;$/,'').replace(/\s+/g,' ')]);
+  if(ddl.length!==9||await sha(ddl)!=='015553a26565ae92fb56e1e0036ddbf1f315996f5b1303537682e38dbed31afb')throw Error('incomplete renewal schema');
+  return true;
+ }
+ const renewalHeadSQL='SELECT * FROM world63_pop_initial_simulation_renewal_v1 WHERE job_id=? ORDER BY issued_real_ms DESC LIMIT 1';
+ const renewalMatch=(r,m)=>r?.scope_digest===m.scopeDigest&&r.manifest_json===JSON.stringify(m)&&r.prior_scope_digest===m.priorScopeDigest&&r.renewal_approval_receipt===m.renewalApprovalReceipt;
+ const renewalRequired=(j,head,m)=>!!j&&isRenewal(m)&&m.priorScopeDigest===(head?.scope_digest??j.scope_digest)&&m.issuedRealMs>=(head?.expires_real_ms??JSON.parse(j.manifest_json).expiresRealMs)&&m.expiresRealMs>(head?.expires_real_ms??JSON.parse(j.manifest_json).expiresRealMs);
  async function status(env,m){
   const live=await readCompactIdentityReviewLiveScope(env,m,m.ranges[0].originDistrict,formalCompactIdentityReviewAuthority);if(!live||!same(live,m,pins))throw Error('current formal epoch/scope unavailable');
   const db=env.XILE_DB,plan=JSON.stringify(slots.map(s=>[s.receiptId,s.originDistrict,s.firstOrdinal,s.count,s.campaignId,s.approvalId,s.approvalHash]));if(plan.length>500000)throw Error('plan bound');
-  const batch=await db.batch([db.prepare(jobSQL).bind(m.jobId),db.prepare(globalRevocationSQL).bind(m.jobId,m.manifestId,m.appendTrancheId),db.prepare(unsettledSQL).bind(m.jobId),db.prepare(snapshotSQL).bind(plan,...pins.map(k=>m[k]),m.jobId),db.prepare('SELECT count(*) n FROM world63_pop_initial_simulation_wave_v1 WHERE job_id=?').bind(m.jobId)]);
-  if(batch.length!==5||!N(batch[1]?.results?.[0]?.n)||batch[3]?.results?.length!==slots.length||!N(batch[4]?.results?.[0]?.n))throw Error('state unverified');
-  const j=batch[0].results?.[0],revoked=batch[1].results[0].n!==0,unsettled=batch[2].results,sequence=batch[4].results[0].n,records=new Map(batch[3].results.map(r=>[r.receipt_id,r]));if(records.size!==slots.length||!Array.isArray(unsettled)||unsettled.length>1||j&&!jobMatch(j,m))throw Error('job conflict');
+  const journal=await hasRenewalJournal(env,m);
+  const batch=await db.batch([db.prepare(jobSQL).bind(m.jobId),db.prepare(globalRevocationSQL).bind(m.jobId,m.manifestId,m.appendTrancheId),db.prepare(unsettledSQL).bind(m.jobId),db.prepare(snapshotSQL).bind(plan,...pins.map(k=>m[k]),m.jobId),db.prepare('SELECT count(*) n FROM world63_pop_initial_simulation_wave_v1 WHERE job_id=?').bind(m.jobId),...(journal?[db.prepare(renewalHeadSQL).bind(m.jobId),db.prepare('SELECT count(*) n FROM world63_pop_initial_simulation_termination_v1 WHERE job_id=?').bind(m.jobId)]:[])]);
+  if(batch.length!==(journal?7:5)||batch.some(item=>item?.success!==true)||journal&&(!N(batch[6]?.results?.[0]?.n)||!Array.isArray(batch[5]?.results))||!N(batch[1]?.results?.[0]?.n)||batch[3]?.results?.length!==slots.length||!N(batch[4]?.results?.[0]?.n))throw Error('state unverified');
+  const j=batch[0].results?.[0],terminated=journal&&batch[6].results[0].n!==0,revoked=batch[1].results[0].n!==0,head=journal?batch[5].results[0]:null,unsettled=batch[2].results,sequence=batch[4].results[0].n,records=new Map(batch[3].results.map(r=>[r.receipt_id,r]));if(records.size!==slots.length||!Array.isArray(unsettled)||unsettled.length>1||j&&!await jobMatch(j,m)||!j&&isRenewal(m))throw Error('job conflict');
+  const registered=!!j&&(isRenewal(m)?renewalMatch(head,m):!head&&j.scope_digest===m.scopeDigest),needsRenewal=!!j&&!registered&&renewalRequired(j,head,m);if(j&&!registered&&!needsRenewal)throw Error('renewal head conflict');
   let eligible=0,initialized=0,reservedOverlay=0,covered=0,conflict=false;const next=[];
   for(const a of slots){const r=records.get(a.receiptId);if(!r||r.n!==a.count)throw Error('coverage conflict');
    if(r.eligibility_active===1)eligible+=a.count;else if(r.admitted||r.reviewed&&r.state_id)conflict=true;
@@ -103,8 +128,8 @@ export function createFormalPopulationInitializationControl({authorize,c38:C,dep
    else if(r.eligibility_active===1&&!r.init_approval_hash&&next.length<3&&!next.some(x=>x.originDistrict===a.originDistrict))next.push(a);
    else if(r.init_approval_hash&&!unsettled.length)conflict=true;
   }
-  const busy=unsettled.length>0,u=unsettled[0],quarantined=conflict||revoked||busy,complete=covered===m.approvedCount&&!quarantined&&eligible===m.approvedCount;
-  return {ok:!conflict,code:complete?'initialization-complete':quarantined?'initialization-quarantined':eligible===covered?'waiting-eligibility':'initialization-ready',approvedCount:m.approvedCount,eligible,initializedSimulationActors:initialized,canonicalOverlayReserved:reservedOverlay,covered,pendingEligibility:m.approvedCount-eligible,next,sequence,unsettled:u??null,countsAreHistoricalNotCurrentActive:true,complete,revoked,quarantined,startAllowed:!j&&!conflict&&!revoked&&!busy,continueAllowed:!!j&&!quarantined&&!complete&&next.length>0,reconcileAllowed:!!j&&!conflict&&!revoked&&u?.job_id===m.jobId&&!u?.state};
+  const busy=unsettled.length>0,u=unsettled[0],quarantined=conflict||revoked||terminated||busy,complete=covered===m.approvedCount&&!quarantined&&eligible===m.approvedCount&&registered;
+  return {ok:!conflict,code:complete?'initialization-complete':quarantined?'initialization-quarantined':eligible===covered?'waiting-eligibility':'initialization-ready',approvedCount:m.approvedCount,eligible,initializedSimulationActors:initialized,canonicalOverlayReserved:reservedOverlay,covered,pendingEligibility:m.approvedCount-eligible,next,sequence,unsettled:u??null,countsAreHistoricalNotCurrentActive:true,complete,revoked,terminated,renewalRequired:needsRenewal,quarantined,startAllowed:(!j&&!busy||needsRenewal)&&!conflict&&!revoked&&!terminated,continueAllowed:registered&&!quarantined&&!complete&&next.length>0,reconcileAllowed:registered&&!conflict&&!revoked&&!terminated&&u?.job_id===m.jobId&&!u?.state};
  }
  async function finish(env,m,w){
   let ids;try{ids=JSON.parse(w.receipts_json)}catch{return deny('wave-invalid',409,{quarantined:true})}
@@ -127,14 +152,18 @@ export function createFormalPopulationInitializationControl({authorize,c38:C,dep
   return finish(env,m,w);
  }
  return async function control(r,env){
-  const m=await getScope(env?.WORLD63_POP_INITIAL_SIMULATION_SCOPE);if(!m||!env?.XILE_DB?.batch||!env.XILE_DB.prepare||env.WORLD63_OWNER_ROLLOUT!=='owner-approved-v1'||env.SOCIETY!=='enabled'||env.WORLD63_POP_COMPACT_ISOLATED_PILOT_SCOPE||env.WORLD63_NPC_ECONOMY_ZERO_OPEN||env.WORLD63_POP_FORMAL_SIMULATION_ADMISSION_PILOT_SCOPE||env.WORLD63_POP_FORMAL_BULK_SCHEDULER_PILOT_SCOPE||typeof authorize!=='function'||!env.XILE_OWNER_UID)return deny('not-open',404);
+  const m=await getScope(env?.WORLD63_POP_INITIAL_SIMULATION_SCOPE);if(!m||isRenewal(m)&&!renewalEnabled(env)||!env?.XILE_DB?.batch||!env.XILE_DB.prepare||env.WORLD63_OWNER_ROLLOUT!=='owner-approved-v1'||env.SOCIETY!=='enabled'||env.WORLD63_POP_COMPACT_ISOLATED_PILOT_SCOPE||env.WORLD63_NPC_ECONOMY_ZERO_OPEN||env.WORLD63_POP_FORMAL_SIMULATION_ADMISSION_PILOT_SCOPE||env.WORLD63_POP_FORMAL_BULK_SCHEDULER_PILOT_SCOPE||typeof authorize!=='function'||!env.XILE_OWNER_UID)return deny('not-open',404);
   const u=new URL(r.url),q=u.searchParams;if(u.origin!==host||u.pathname!==path||q.get('feed')!==formalPopulationInitializationFeed||q.getAll('feed').length!==1)return deny('not-open',404);
   const get=r.method==='GET'&&q.get('view')==='control'&&q.getAll('view').length===1&&[...q.keys()].length===2,post=r.method==='POST'&&[...q.keys()].length===1&&r.headers.get('Origin')===host&&r.headers.get('X-Xile-Map-Mode')==='national-63'&&/^application\/json(?:\s*;|$)/i.test(r.headers.get('Content-Type')??'');
   if(!get&&!post||!['same-origin','none',''].includes(r.headers.get('Sec-Fetch-Site')??'')||(r.headers.get('Origin')!==null&&r.headers.get('Origin')!==host))return deny('invalid-owner-request',400);
-  let uid;try{uid=await authorize(r,env)}catch{return deny('owner-auth-unavailable',503)}if(uid!==env.XILE_OWNER_UID)return deny('not-authorized',get?404:403);if(get)return page();const op=await exactPost(r);if(!op)return deny('invalid-request',400);
+  let uid;try{uid=await authorize(r,env)}catch{return deny('owner-auth-unavailable',503)}if(uid!==env.XILE_OWNER_UID)return deny('not-authorized',get?404:403);if(get){
+   if(isRenewal(m))try{await hasRenewalJournal(env,m)}catch{return deny('initialization-control-result-unknown',503,{quarantined:true})}
+   return page();
+  }
+  const op=await exactPost(r);if(!op)return deny('invalid-request',400);
   try{const v=await status(env,m);if(op==='status')return response(safeStatus(v),v.ok?200:409);if(!trusted(m))return deny('not-open',404);if(op==='reconcile')return v.reconcileAllowed?finish(env,m,v.unsettled):deny('reconcile-not-authorized',409,safeStatus(v));if(op==='next-wave')return wave(env,m,v);if(!v.startAllowed)return deny('start-not-authorized',409,safeStatus(v));
    const bridge=await C?.readFormalC38Bridge(env),a=await bridge?.bridge?.readVerifiedManifestSummary(C.identityBridgeAuthority);if(!a||!same(a,m,['epochId','epochAt','manifestId','sourceIdentityRoot','allocationHash'])||a.rangePlanHash!==m.baseRangePlanHash||a.aliasOnly!==true||a.authorizesAssets!==false||a.authorizesEmployment!==false||!trusted(m))return deny('canonical-source-unavailable',503);
-   try{await env.XILE_DB.prepare('INSERT INTO world63_pop_initial_simulation_job_v1 VALUES(?,?,?,?,?)').bind(m.jobId,m.scopeDigest,JSON.stringify(m),m.approvedCount,now()).run()}catch{return deny('job-registration-unconfirmed',409,{quarantined:true})}
+   try{if(v.renewalRequired===true){await env.XILE_DB.prepare('INSERT INTO world63_pop_initial_simulation_renewal_v1 VALUES(?,?,?,?,?,?,?,?)').bind(m.jobId,m.scopeDigest,m.priorScopeDigest,m.renewalApprovalReceipt,JSON.stringify(m),m.issuedRealMs,m.expiresRealMs,now()).run()}else{await env.XILE_DB.prepare('INSERT INTO world63_pop_initial_simulation_job_v1 VALUES(?,?,?,?,?)').bind(m.jobId,m.scopeDigest,JSON.stringify(m),m.approvedCount,now()).run()}}catch{return deny('job-registration-unconfirmed',409,{quarantined:true})}
    const after=await status(env,m);return after.continueAllowed?wave(env,m,after):response(safeStatus(after));
   }catch{return deny('initialization-control-result-unknown',503,{quarantined:true})}
  }
