@@ -144,3 +144,56 @@ test('an unverified response can request an ordinary overview only from its orig
  for(const patch of [{world63OwnerPlay:false},{world63ReadOnly:true},{sessionRejected:true},{city:2},{visualReturnScope:null},
   {data:{...data,paused:true}},{data:{...data,me:null}}])assert.equal(get(patch).buttons.length,0)
 });
+
+function overviewAfterHeartbeat(legacy){
+ const overview={...data,me:{...data.me},life:{...data.life,generation:1}};
+ if(legacy){delete overview.me.cid;delete overview.me.generation}
+ const reads=[];
+ const {host,list,rows,calls}=directory(overview,0,h=>h.sync=(...args)=>reads.push(args));
+ const reload=list.children.find(el=>el.textContent==='刷新企业目录');
+ assert.ok(reload);assert.equal(reload.type,'button');assert.equal(reload.hidden,true);
+ reload.onclick();assert.deepEqual(reads,[]);
+ const {readOnly,visualReturnScope,worldVersion,...body}=overview;
+ host.data={...body,me:{...body.me},life:{...body.life},trafficClock:{...body.trafficClock}};
+ const links=rows.flatMap(row=>row.children[2].children);
+ return {host,list,calls,reads,reload,links,note:list.children[1]}
+}
+test('a pulse can make the open list stale without re-rendering. An explicit in-place GET never replays a selection',()=>{
+ for(const legacy of [false,true]){
+  const {host,list,calls,reads,reload,links,note}=overviewAfterHeartbeat(legacy);
+  assert.equal(links.length,8);
+  for(let i=0;i<2;i++){
+   host.busy=true;host.refreshDirectory();
+   assert.ok(links.every(b=>b.disabled));assert.equal(reload.disabled,true);
+   assert.match(note.textContent,/正在同步/);
+   links[0].onclick();reload.onclick();
+   host.busy=false;host.refreshDirectory();
+   assert.ok(links.every(b=>b.disabled));assert.equal(reload.hidden,false);
+   assert.equal(reload.disabled,false);assert.match(note.textContent,/刷新企业目录/);
+   assert.equal(list.open,true);assert.equal(host.tab,0);
+   for(const b of links)b.onclick();
+   assert.deepEqual(reads,[]);assert.deepEqual(calls,[]);
+  }
+  reload.onclick();assert.deepEqual(reads,[[]]);assert.deepEqual(calls,[]);
+  host.busy=true;host.refreshDirectory();reload.onclick();assert.deepEqual(reads,[[]]);
+  host.busy=false;list.isConnected=false;host.refreshDirectory();reload.onclick();
+  assert.deepEqual(reads,[[]]);assert.deepEqual(calls,[]);
+ }
+});
+test('a stale directory cannot refresh across an account, life, city, foreground, command or clock boundary',()=>{
+ for(const legacy of [false,true])for(const change of [
+  h=>h.busy=true,h=>h.pending={},h=>h.visualReturnPending=true,h=>h.sessionRejected=true,h=>h.world63ReadOnly=true,
+  h=>h.world63OwnerPlay=false,h=>h.document.hidden=true,h=>h.dialog.open=false,h=>h.trafficFocusEpoch++,
+  h=>h.sceneWakeEpoch++,h=>h.sceneAsleep=true,h=>h.sceneWakePending=true,h=>h.sceneClock.clear(),
+  h=>h.city=3,h=>h.tab=2,h=>h.visualReturnScope='c'.repeat(64),h=>h.data.me.cid='another',
+  h=>h.data.me.generation=2,h=>h.data.me.deceased=true,h=>h.data.me.lifeStatus='deceased',
+  h=>h.data.me.incident={stage:'dead'},h=>h.data.me=null,h=>h.data.paused=true,h=>h.data.preview=true,
+  h=>h.data.trafficClock.paused=true,h=>h.data.readOnly=false,h=>h.data.worldVersion=0,
+  h=>h.data.visualReturnScope=null,(_,list)=>list.open=false,(_,list)=>list.isConnected=false
+ ]){
+  const {host,list,reads,reload,calls}=overviewAfterHeartbeat(legacy);
+  host.refreshDirectory();assert.equal(reload.disabled,false);change(host,list);
+  reload.onclick();host.refreshDirectory();reload.onclick();
+  assert.deepEqual(reads,[],String(change));assert.deepEqual(calls,[]);
+ }
+});
