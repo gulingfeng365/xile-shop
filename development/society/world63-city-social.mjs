@@ -1,4 +1,4 @@
-import {routinePhase,delayAt,locate,gatheringSite,second} from '../../site/city2d-routine.js';
+import {routinePhase,delayAt,locate,gatheringSite,canReachMeeting,second} from '../../site/city2d-routine.js';
 import {inCustody} from '../../site/city2d-law.js';
 import {localDay} from '../../site/city2d-leisure.js';
 import {rememberOuting} from './social.mjs';
@@ -93,17 +93,18 @@ function invite(s,d,p,people,at,quote){
  }
  return true;
 }
-function respond(s,d,p,q,v,at,b,quote){
+function respond(s,map,d,p,q,v,at,b,quote){
  const n=s.npcs[p.index],other=s.npcs[q.index],message=other.phone.messages[0];
  if(message?.from!==p.id||message.at!==b.at)return false;
  message.readAt=at;
  const sale=offer(s,v,at+(856-748)*second,quote);
  const seat=reserveSeat(s,d,v,at);
  const yes=sale&&sale.price===b.price&&v.contract.licence===b.licence&&seat!==undefined&&
-  [p,q].every(person=>{
+  [p,q].every((person,index)=>{
    const actor=s.npcs[person.index];
    return canGo(s,person,at)&&phase(s,person,at).index===3&&actor.funds>=b.price&&
-    !(v.kind==='餐厅'&&actor.treated===localDay(at));
+    !(v.kind==='餐厅'&&actor.treated===localDay(at))&&
+    canReachMeeting(map,person,{plot:v.plot,block:v.block,seat:seat+index});
   });
  read(other,d,message.shared,at,p.id);
  send(n,q,at,yes?'好，门口见！':'今天不方便，改天再约。');
@@ -163,7 +164,7 @@ export function socialEvent(s,map,people,p,at,op,quote){
     back.licence!==b.licence||back.price!==b.price)return false;
  const venue=d.venues.find(v=>v.block===b.block);
  if(!venue)return false;
- if(op==='reply'&&b.status==='sent')return respond(s,d,p,q,venue,at,b,quote);
+ if(op==='reply'&&b.status==='sent')return respond(s,map,d,p,q,venue,at,b,quote);
  if((op==='meet'||op==='deadline')&&b.status==='accepted')
   return meet(s,map,d,p,q,venue,at,b,quote,op==='deadline');
  return false;

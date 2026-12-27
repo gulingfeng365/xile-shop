@@ -10,7 +10,7 @@ const {publish}=await import('./world63-city-government.mjs');
 const {cityReport}=await import('./world63-city-report.mjs');
 const {administer,pilotCities,offer}=await import('./world63-city-business.mjs');
 const {advanceFlows,cityJourneys}=await import('./world63-city-flow.mjs');
-const {identity,locate,routineScene,gatheringSite,second,nearbyRoutineReply}=await import('../../site/city2d-routine.js');
+const {identity,locate,routineScene,routinePhase,gatheringSite,canReachMeeting,second,nearbyRoutineReply}=await import('../../site/city2d-routine.js');
 const {simulate,region}=await import('../../site/city2d-region.js');
 const {expand}=await import('../../site/city2d-roam.js');
 const {blocker}=await import('../../site/city2d-geometry.js');
@@ -145,6 +145,60 @@ test('four distinct quarters use 24 actual retail parcels and separate places of
  assert.equal(new Set(pilotCities.map(city=>data.firms[city*12].cityVenues.map(v=>v.kind).join())).size,4);
  client.syncFronts(s.firms);
  assert.equal(client.venues.get(data.firms[0].cityVenues[0].plot).name,'文庙茶楼');
+});
+
+test('all 24 frontages have marked outbound walks and routes home for every block',()=>{
+ const client=world(),s=morning();to(s,72);
+ const {firms}=projection(s);client.syncFronts(firms);
+ let crossings=0;
+ for(const city of pilotCities){
+  const person=identity('civic-'+(city*60+11));
+  const start=routinePhase(person,0).time;
+  const crew=firms[person.firm].crew[person.slot];
+  for(const v of firms[city*12].cityVenues){
+   const site=gatheringSite(client,city,v.block);
+   assert.equal(new Set(site.places.map(p=>p[0])).size,4);
+   const meeting={plot:v.plot,block:v.block,name:v.name,seat:1};
+   // Each city has one common shopping stop and six existing homes.
+   for(let h=0;h<6;h++){
+    const resident=identity('civic-'+(city*60+h*10+1));
+    assert.ok(canReachMeeting(client,resident,meeting),v.name+' / '+resident.id);
+   }
+   crew.plan={visit:'visit',meeting};
+   for(const [begin,end] of [[766,834],[915,990]]){
+    let previous;
+    for(let t=begin;t<end;t+=.25){
+     const {room,x,y}=locate(client,person,(t-start+1728)*second,firms);
+     assert.equal(room,'street');
+     if(previous)assert.ok(Math.hypot(x-previous.x,y-previous.y)<32,v.name);
+     previous={x,y};
+     assert.ok(!blocker(room,x,y,client,true));
+     const tile=client.at(x,y),place=(dx,dy)=>pedestrianRoadPlace(tile,x+dx,y+dy);
+     if(place(0,0)==='zebra')crossings++;
+     if(place(0,0)!=='road')continue;
+     // A stripe terminates just short of the mathematical curb. The only
+     // allowed gap has an actual stripe opposite a pavement within 5 px.
+     assert.ok([[5,0],[-5,0],[0,5],[0,-5]].some(([dx,dy])=>
+      place(dx,dy)==='zebra'&&place(-dx,-dy)===null),v.name+' / '+t);
+    }
+   }
+  }
+ }
+ assert.ok(crossings>0);
+});
+
+test('a blocked departure declines the appointment before reserving any seats',async()=>{
+ const {socialEvent}=await import('./world63-city-social.mjs');
+ const s=morning(),client=world();to(s,162);
+ const people=s.npcs.map((_,i)=>identity('civic-'+i)),a=s.npcs[11],b=s.npcs[16];
+ const site=gatheringSite(client,0,3),tile=client.at(...site.places[0]);
+ tile.boxes.push([0,0,840,720]);
+ const funds=[a.funds,b.funds];
+ assert.ok(socialEvent(s,client,people,people[11],181*second,'reply',quote));
+ assert.equal(a.phone.booking.status,'declined');
+ assert.equal(b.phone.booking.status,'declined');
+ assert.ok(!a.plan.meeting&&!b.plan.meeting);
+ assert.deepEqual([a.funds,b.funds],funds);
 });
 
 test('sparse advancement reaches all six kinds; no duplicate inventory sale, cash creation or extra residents',()=>{
