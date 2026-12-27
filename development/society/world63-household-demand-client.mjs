@@ -5,9 +5,12 @@ export function householdExperienceClient({send=(...args)=>globalThis.fetch(...a
  let last,inFlight=false,pending;
  const request=async init=>{
   const response=await send(url,{credentials:'same-origin',cache:'no-store',redirect:'error',...init});
+  // A denied response may be an empty document. Discard the old household
+  // version before decoding so it cannot authorize another purchase.
+  if(response.status>=400&&response.status<500){last=null;pending=null}
   const result=await response.json();
   if(response.ok&&result.ok===true&&result.formal===false&&result.scope==='isolated-world63-household-demand-v1')return result;
-  if(response.status<500)pending=null;
+  if(response.status<500){last=null;pending=null}
   throw Error(result.code??'household-unavailable');
  };
  async function read(){

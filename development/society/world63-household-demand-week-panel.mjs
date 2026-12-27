@@ -133,7 +133,9 @@ details{border-bottom:1px solid #e1e1d4}
  button{padding:10px;font-size:14px}dd{font-size:15px}}
 `;
 
+const mounts=new WeakMap();
 export function mountHouseholdWeek(host,{admitted=false,isActive=()=>true,read,act,draw}={}){
+ mounts.get(host)?.remove();
  if(admitted!==true||!host?.ownerDocument||[read,act,draw,isActive].some(f=>typeof f!=='function'))return null;
  const add=(parent,tag,text='')=>{
   const element=host.ownerDocument.createElement(tag);
@@ -148,8 +150,13 @@ export function mountHouseholdWeek(host,{admitted=false,isActive=()=>true,read,a
  const refresh=add(header,'button','刷新');refresh.type='button';refresh.onclick=()=>update();
  const main=add(shadow,'main'),body=add(main,'div'),notice=add(main,'p'),actions=add(main,'div'),report=add(main,'div');
  notice.id='notice';notice.setAttribute('role','status');actions.id='actions';
- let busy=false,removed=false,current;
- const active=()=>!removed&&isActive()&&root.isConnected;
+ const doc=host.ownerDocument,life=new AbortController(),events={signal:life.signal};
+ let session=null,pending=null,current=null;
+ const active=()=>!life.signal.aborted&&!doc.hidden&&isActive()&&root.isConnected;
+ function clear(){
+  current=null;body.replaceChildren();actions.replaceChildren();report.replaceChildren();
+  for(const key of ['phase','version','day'])delete root.dataset[key];
+ }
  const row=parent=>{const r=add(parent,'div');r.className='row';return r};
  function history(q){
   const id=add(report,'section');id.id='history';
@@ -198,7 +205,7 @@ export function mountHouseholdWeek(host,{admitted=false,isActive=()=>true,read,a
   add(body,'p',guide(q));
   actions.className=['meal-offered','invited'].includes(q.visit)&&q.actions.length===2?'choice':'';
   for(const op of q.actions){
-   const b=add(actions,'button',title(q,op));b.type='button';b.dataset.action=op;b.onclick=()=>update(op);
+   const b=add(actions,'button',title(q,op));b.type='button';b.dataset.action=op;b.onclick=()=>{if(current===q)update(op)};
   }
   if(!expired){
    const dl=add(report,'dl');
@@ -217,8 +224,9 @@ export function mountHouseholdWeek(host,{admitted=false,isActive=()=>true,read,a
   Object.assign(root.dataset,{phase:q.phase,day:String(q.day),version:String(q.version),state:'ready'});
  }
  async function update(operation){
-  if(!active()||busy)return;
-  busy=true;root.dataset.state='loading';root.setAttribute('aria-busy','true');
+  if(!session||pending||!active())return;
+  const job=pending=session,live=()=>session===job&&active();
+  root.dataset.state='loading';root.setAttribute('aria-busy','true');
   for(const b of shadow.querySelectorAll('button'))b.disabled=true;
   notice.textContent=operation?'正在核实本次操作…':'正在读取家庭记录…';
   try{
@@ -226,7 +234,7 @@ export function mountHouseholdWeek(host,{admitted=false,isActive=()=>true,read,a
    const q=operation?await act({operation,requestId:permission?current.approvalRequestId:crypto.randomUUID(),expectedVersion:current.version,
     expectedWorldMs:current.worldMs,expectedHouseholdRevision:current.householdRevision,
     expectedLifecycleRevision:current.lifecycleRevision}):await read();
-   if(!active())return;
+   if(!live())return;
    if(q?.ok===false&&q.code==='personal-presence-required'){
     root.dataset.state='ready';notice.textContent='请保持本人的工作面板处于前台，再核对出勤。';return;
    }
@@ -234,24 +242,40 @@ export function mountHouseholdWeek(host,{admitted=false,isActive=()=>true,read,a
     root.dataset.state='ready';notice.textContent='请双方打开并刷新家庭面板，再确认这次操作。';return;
    }
    if(q?.ok===false&&['stale-world','action-unavailable'].includes(q.code)){
-    const actual=await read();if(!active())return;
+    const actual=await read();if(!live())return;
     show(actual);notice.textContent='家庭进度已更新，请核对后再操作。';return;
    }
    show(q);
   }catch{
-   if(!active())return;
-   current=null;body.replaceChildren();actions.replaceChildren();report.replaceChildren();
-   delete root.dataset.phase;root.dataset.state='error';
+   if(!live())return;
+   clear();root.dataset.state='error';
    // A missing acknowledgement never causes a second payment. Only read.
    notice.textContent='未能核实家庭记录。请刷新查看结果。';
   }finally{
-   busy=false;
-   if(active()){
+   if(pending===job)pending=null;
+   if(live()){
     for(const b of shadow.querySelectorAll('button'))b.disabled=false;
     root.removeAttribute('aria-busy');
    }
   }
  }
- update();
- return Object.freeze({remove(){removed=true;root.remove()}});
+ function pause(){
+  session=pending=null;clear();refresh.disabled=true;
+  root.removeAttribute('aria-busy');root.dataset.state='paused';
+  notice.textContent='已暂停，返回后重新核对。';
+ }
+ function resume(){
+  if(session||!active())return;
+  session={};update();
+ }
+ const panel=Object.freeze({remove(){
+  if(life.signal.aborted)return;
+  pause();life.abort();mounts.delete(host);root.remove();
+ }});
+ mounts.set(host,panel);
+ doc.addEventListener('visibilitychange',()=>doc.hidden?pause():resume(),events);
+ doc.defaultView.addEventListener('pagehide',pause,events);
+ doc.defaultView.addEventListener('pageshow',e=>{if(e.persisted)resume()},events);
+ if(doc.hidden)pause();else resume();
+ return panel;
 }

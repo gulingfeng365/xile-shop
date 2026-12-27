@@ -4,9 +4,11 @@ const stages={'at-work':'面包房 · 已下班','to-counter':'前往柜台','at
  purchased:'已取餐',returning:'步行回家',home:'已回到住宅',consumed:'已用餐'};
 const labels={counter:'步行去柜台',walk:'继续步行',checkout:'确认购买营养餐',return:'带餐回家',consume:'用餐'};
 
-export function mountHouseholdPilot(host,{admitted=false,isActive=()=>true,send=globalThis.fetch}={}){
+const mounts=new WeakMap();
+export function mountHouseholdPilot(host,{admitted=false,isActive=()=>true,send=(...args)=>globalThis.fetch(...args)}={}){
+ mounts.get(host)?.remove();
  if(admitted!==true||!host?.ownerDocument||typeof send!=='function'||typeof isActive!=='function')return null;
- const client=householdExperienceClient({send});
+ const doc=host.ownerDocument,life=new AbortController(),events={signal:life.signal};
  function add(parent,tag,text=''){
   const element=host.ownerDocument.createElement(tag);element.textContent=text;parent.append(element);return element;
  }
@@ -15,12 +17,18 @@ export function mountHouseholdPilot(host,{admitted=false,isActive=()=>true,send=
  add(root,'p','合成家庭演练，从已结薪的班次开始。使用试点资产和已核准的时钟采样，正式账号不受影响。');
  const stage=add(root,'strong','正在核对家庭授权…'),info=add(root,'div'),controls=add(root,'div');
  stage.setAttribute('role','status');
- let busy=false,removed=false;
- const active=()=>!removed&&isActive()&&root.isConnected;
+ let session=null,pending=null,display=null;
+ const active=()=>!life.signal.aborted&&!doc.hidden&&isActive()&&root.isConnected;
+ function clear(){
+  display=null;delete root.dataset.version;info.replaceChildren();controls.replaceChildren();
+  stage.textContent='已暂停，返回后重新核对。';root.dataset.operation='paused';
+ }
  const button=(label,fn)=>{
-  const el=add(controls,'button',label);el.type='button';el.onclick=fn;return el;
+  const frame=display,el=add(controls,'button',label);el.type='button';
+  el.onclick=()=>{if(display===frame)fn()};return el;
  };
- function show(v){
+ function show(v,client){
+  display={};
   const j=v.journey,offer=v.offers?.find(o=>o.kind==='shop'),op=v.next;
   if(!j||!Object.hasOwn(stages,j.phase)||!offer||v.formal!==false||
     !(op===null&&j.phase==='consumed'||Object.hasOwn(labels,op)))throw Error('unavailable');
@@ -49,20 +57,44 @@ export function mountHouseholdPilot(host,{admitted=false,isActive=()=>true,send=
   root.dataset.version=String(v.version);root.dataset.operation=op??'completed';
  }
  async function run(operation){
-  if(busy||!active())return;
-  busy=true;controls.replaceChildren();root.dataset.operation='loading';stage.textContent='正在核对…';
+  if(pending||!session||!active())return;
+  const job=pending=session,{client}=job;
+  display=null;controls.replaceChildren();root.dataset.operation='loading';stage.textContent='正在核对…';
   try{
    const v=operation?await client.act(operation):await client.view();
-   if(active())show(v);
-  }catch(error){
-   if(!active())return;
-   info.replaceChildren();controls.replaceChildren();root.dataset.operation='retry';
+   if(session===job&&active())show(v,client);
+  }catch{
+   if(session!==job||!active())return;
+   clear();display={};root.dataset.operation='retry';
    stage.textContent='当前状态未确认，请重新核对。';
-   if(operation&&!['read-first','stale-world','unapproved-step'].includes(error.message))
-    button('重试原操作',()=>run(operation));
+   if(operation&&client.pendingOperation()===operation)button('重试原操作',()=>run(operation));
    button('重新核对',()=>run());
-  }finally{busy=false}
+  }finally{
+   if(pending===job){pending=null;if(!active())clear()}
+  }
  }
- run();
- return Object.freeze({remove(){removed=true;root.remove()}});
+ function pause(){
+  session?.controller.abort();session=pending=null;clear();
+ }
+ function resume(){
+  if(session||!active())return;
+  const current=session={controller:new AbortController()};
+  current.client=householdExperienceClient({send:async(url,init)=>{
+   if(session!==current||!active())throw Error('inactive');
+   const response=await send(url,{...init,signal:current.controller.signal});
+   if(session!==current||!active())throw Error('inactive');
+   return response;
+  }});
+  run();
+ }
+ const panel=Object.freeze({remove(){
+  if(life.signal.aborted)return;
+  pause();life.abort();mounts.delete(host);root.remove();
+ }});
+ mounts.set(host,panel);
+ doc.addEventListener('visibilitychange',()=>doc.hidden?pause():resume(),events);
+ doc.defaultView.addEventListener('pagehide',pause,events);
+ doc.defaultView.addEventListener('pageshow',e=>{if(e.persisted)resume()},events);
+ if(doc.hidden)pause();else resume();
+ return panel;
 }

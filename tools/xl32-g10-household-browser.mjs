@@ -6,6 +6,7 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {build} from 'esbuild';
+import {siteImports} from './world63-pop-site-imports.mjs';
 import {chromium} from 'playwright';
 import {protectedHouseholdExperience,householdExperiencePath} from '../development/society/world63-household-demand-experience.mjs';
 import {householdTrial,nativeShift} from '../development/society/world63-household-demand-fixture.mjs';
@@ -32,7 +33,7 @@ button:disabled{background:#526c62}small{color:#875018}#error{color:#992014}p{fo
 <script src="/panel.js"></script></html>`;
 export async function runMobile(){
  const panel=(await build({entryPoints:[fileURLToPath(new URL('./xl32-g10-household-panel.mjs',import.meta.url))],
-  bundle:true,write:false,platform:'browser',format:'iife',target:'es2022'})).outputFiles[0].contents;
+  bundle:true,write:false,plugins:[siteImports],platform:'browser',format:'iife',target:'es2022'})).outputFiles[0].contents;
  const out=mkdtempSync(join(tmpdir(),'xl32-g10-mobile-'));
  const t=await householdTrial(),base='https://household.invalid';
  let owner=openHouseholdDemand(t,approvedHouseholdOwner),browser;
