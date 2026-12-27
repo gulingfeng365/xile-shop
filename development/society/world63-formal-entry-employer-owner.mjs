@@ -53,6 +53,12 @@ async function permit(env,ordinal,cleanup=false){
  const vk=await crypto.subtle.importKey('raw',key,'Ed25519',false,['verify']);if(!await crypto.subtle.verify('Ed25519',vk,unhex(p.signature),entryEmployerApprovalBytes(x)))return null;
  const j=x.jobs.find(j=>j.ordinal===ordinal);return j?{x,j,scopeHash:await hash([Array.from(entryEmployerApprovalBytes(x)),p.signature]),actor:'npc-entry-employer:'+j.firmKey}:null
 }
+// Server-only current cashier conflict check. A missing prior identity is
+// unknown, not a vacancy. Role0 and unrelated units cannot occupy this seat.
+export async function readEntryCashierConflictingAssignment(db,x,j,authority){
+ if(authority!==formalEntryEmployerAuthority||!db?.prepare||!K(x?.epochId)||!N(x.epochAt)||!K(j?.firmKey)||!N(j.ordinal)||entryRole(j)!==1)return null;
+ try{const occupied=await get(db,`SELECT 1 ok FROM world63_formal_job_choice_receipts z LEFT JOIN society_pop_members m ON m.epoch_id=z.epoch_id AND m.epoch_at=z.epoch_at AND m.ordinal=z.ordinal AND m.cid=z.cid AND m.generation=z.generation WHERE z.epoch_id=? AND z.epoch_at=? AND z.firm_key=? AND z.role_key='base:1' AND z.outcome='candidate-selected' AND z.ordinal<>? AND (m.ordinal IS NULL OR json_type(m.current_json,'$.occupation') IS NULL OR (json_extract(m.current_json,'$.occupation.roleKey')='base:1' AND json_extract(m.current_json,'$.occupation.employerId')=z.employer_id)) LIMIT 1`,x.epochId,x.epochAt,j.firmKey,j.ordinal);return occupied?.ok===1}catch{return null}
+}
 const headSQL="SELECT version,body FROM society_world WHERE singleton=1 AND json_extract(body,'$.format')=2";
 function free(w,city,from,until,role=0){const a=identity('civic-'+(city*60+30+role));if(!a)return false;let t=from;for(let i=0;i<32&&t<until;i++){const p=routinePhase(a,t,delayAt(w.routines?.[a.id],t));if([0,1].includes(p.index)||!Number.isFinite(p.remainingMs))return false;t+=Math.max(1,Math.ceil(p.remainingMs))}return t>=until}
 async function context(env,p,report){
@@ -112,7 +118,7 @@ async function context(env,p,report){
  // A still-live prior cashier assignment is not a vacancy even if its scheduled
  // shift ended. Missing member state also fails closed; only proven other/
  // cleared occupation allows the separate station to be considered.
- if(roleIndex===1){const occupied=await get(db,`SELECT 1 ok FROM world63_formal_job_choice_receipts z LEFT JOIN society_pop_members m ON m.epoch_id=z.epoch_id AND m.epoch_at=z.epoch_at AND m.ordinal=z.ordinal AND m.cid=z.cid AND m.generation=z.generation WHERE z.epoch_id=? AND z.epoch_at=? AND z.firm_key=? AND z.role_key='base:1' AND z.outcome='candidate-selected' AND z.ordinal<>? AND (m.ordinal IS NULL OR json_type(m.current_json,'$.occupation') IS NULL OR (json_extract(m.current_json,'$.occupation.roleKey')='base:1' AND json_extract(m.current_json,'$.occupation.employerId')=z.employer_id)) LIMIT 1`,x.epochId,x.epochAt,j.firmKey,j.ordinal);if(occupied?.ok===1)return denied('entry-role-occupied')}
+ if(roleIndex===1&&await readEntryCashierConflictingAssignment(db,x,j,formalEntryEmployerAuthority)!==false)return denied('entry-role-occupied');
  if(posts.some(s=>s.requestId!==postId&&(s.ordinal===j.ordinal||s.siteId===station.id)&&s.shiftStart<j.shiftEnd&&s.shiftEnd>j.shiftStart))return denied('entry-post-overlap');
  // Internal job-budget earmark; existing cash remains untouched. Other live
  // posts must have explicit earmarks; legacy spending is not locked and cash
