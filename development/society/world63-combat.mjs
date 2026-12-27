@@ -7,6 +7,7 @@ import {seconds} from '../../site/city2d-armory.js';
 import {magazineSize,resolveThrowLanding} from '../../site/city2d-combat-controls.js';
 import {grantCombatVehicle,sanitizeHandheldVehicles} from '../../site/city2d-combat-vehicles.js';
 import {combatRecoverWorldMs,npcCombatRecoverMs,npcTakesActualCombatDamage,world63NpcCombatPolicy} from './world63-life-policy.mjs';
+import {beginWorld63MotionRecovery,world63CombatRecoveryReady} from './world63-g10-combat-recovery-clock.mjs';
 
 const locations=new Set(['head','torso','chest','body','thigh','leg','legs','arm','arms','hand']);
 const rescueMs=combatRecoverWorldMs;
@@ -70,7 +71,7 @@ function shieldSpent(hit){
 
 // Called only with a trusted combat result. Never bypass a rejected hit
 // with raw HP subtraction. Armor-only hits count as contact too.
-export function commitWorld63CombatHit(person,now,hit,policy=world63NpcCombatPolicy){
+export function commitWorld63CombatHit(person,now,hit,policy=world63NpcCombatPolicy,recoveryClock=null){
  if(!hit?.applied||unavailable(person)||!Number.isSafeInteger(now))
   return {damage:0,health:0,shield:0,knockdown:false};
  const health=hit.absorbed.health,shield=shieldSpent(hit);
@@ -78,7 +79,7 @@ export function commitWorld63CombatHit(person,now,hit,policy=world63NpcCombatPol
  person.vitals=hit.actor.vitals;
  if(hit.actor.combatKnockdown)person.combatKnockdown=hit.actor.combatKnockdown;
  person.lastGameHit=now;
- markWorld63CombatInjury(person,now,policy);
+ markWorld63CombatInjury(person,now,policy,recoveryClock);
  return {damage:health+shield,health,shield,knockdown:hit.requiresCare||hit.lethalThreshold,injury:hit.injury,bars:hit.condition};
 }
 
@@ -109,21 +110,24 @@ export function previewWorld63NpcHit(target,strike,attacker,policy=world63NpcCom
  };
 }
 
-export function markWorld63CombatInjury(actor,now,policy=world63NpcCombatPolicy){
+export function markWorld63CombatInjury(actor,now,policy=world63NpcCombatPolicy,recoveryClock=null){
  if(!actor||!Number.isSafeInteger(now))return actor;
+ const motion=policy===world63NpcCombatPolicy?beginWorld63MotionRecovery(actor,now,recoveryClock):null;
+ if(motion)actor.vitals={...actor.vitals,combatRecoveryClock:motion};
  actor.combatInjuredAt=now;
  actor.combatRecoverAt=now+npcCombatRecoverMs(policy);
  if(actor.combatKnockdown)actor.combatKnockdown.until=actor.combatRecoverAt;
  return actor;
 }
 
-export function recoverWorld63Combatant(actor,now,policy=world63NpcCombatPolicy){
+export function recoverWorld63Combatant(actor,now,policy=world63NpcCombatPolicy,recoveryClock=null){
  if(!actor||typeof actor!=='object'||unavailable(actor))return {applied:false,actor};
  const due=actor.combatRecoverAt??actor.combatKnockdown?.until??
   (Number.isSafeInteger(actor.combatInjuredAt)?actor.combatInjuredAt+npcCombatRecoverMs(policy):null);
- if(!Number.isSafeInteger(now)||!Number.isSafeInteger(due)||now<due)return {applied:false,actor};
+ if(!world63CombatRecoveryReady(actor,now,due,recoveryClock))return {applied:false,actor};
  const {naturalMax}=sceneVitals({...actor,health:100});
  const vitals={...actor.vitals,natural:naturalMax};
+ delete vitals.combatRecoveryClock;
  if(vitals.armor)vitals.armor=restoreArmorBag(vitals.armor);
  if(vitals.protection&&Number.isSafeInteger(vitals.protection.max))
   vitals.protection={...vitals.protection,durability:vitals.protection.max};
@@ -147,16 +151,17 @@ function restoreArmorBag(armor){
  return next;
 }
 
-export function markWorld63NpcCombatInjury(npc,now,policy=world63NpcCombatPolicy){
- return markWorld63CombatInjury(npc,now,policy);
+export function markWorld63NpcCombatInjury(npc,now,policy=world63NpcCombatPolicy,recoveryClock=null){
+ return markWorld63CombatInjury(npc,now,policy,recoveryClock);
 }
 
-export function recoverWorld63NpcCombatant(npc,now,policy=world63NpcCombatPolicy){
+export function recoverWorld63NpcCombatant(npc,now,policy=world63NpcCombatPolicy,recoveryClock=null){
  if(!npc||typeof npc!=='object'||unavailable(npc))return {applied:false,actor:npc};
  const due=npc.combatRecoverAt??(Number.isSafeInteger(npc.combatInjuredAt)?npc.combatInjuredAt+npcCombatRecoverMs(policy):null);
- if(!Number.isSafeInteger(now)||!Number.isSafeInteger(due)||now<due)return {applied:false,actor:npc};
+ if(!world63CombatRecoveryReady(npc,now,due,recoveryClock))return {applied:false,actor:npc};
  const {naturalMax}=sceneVitals({...npc,health:100});
  const vitals={...npc.vitals,natural:naturalMax};
+ delete vitals.combatRecoveryClock;
  if(vitals.armor)vitals.armor=restoreArmorBag(vitals.armor);
  if(vitals.protection&&Number.isSafeInteger(vitals.protection.max))
   vitals.protection={...vitals.protection,durability:vitals.protection.max};
@@ -174,13 +179,13 @@ export function recoverWorld63NpcCombatant(npc,now,policy=world63NpcCombatPolicy
   message:'10秒后该街坊已恢复满护盾与生命，身份不变。'};
 }
 
-export function progressWorld63CombatRescue(state,policy=world63NpcCombatPolicy){
+export function progressWorld63CombatRescue(state,policy=world63NpcCombatPolicy,recoveryClock=null){
  if(!state||typeof state!=='object')return false;
  let changed=false;
  const now=state.now??0;
  for(const person of Object.values(state.people??{})){
   if(!person?.combatKnockdown&&!person?.combatRecoverAt&&!person?.combatInjuredAt)continue;
-  const recovered=recoverWorld63Combatant(person,now,policy);
+  const recovered=recoverWorld63Combatant(person,now,policy,recoveryClock);
   if(!recovered.applied)continue;
   Object.assign(person,recovered.actor);
   delete person.combatKnockdown;
@@ -192,7 +197,7 @@ export function progressWorld63CombatRescue(state,policy=world63NpcCombatPolicy)
  for(const person of Object.values(state.people??{})){
   for(const unit of person?.armory?.case?.units||[]){
    if(!unit?.combatRecoverAt&&!unit?.combatInjuredAt&&!unit?.combatKnockdown)continue;
-   const recovered=recoverWorld63NpcCombatant(unit,now,policy);
+   const recovered=recoverWorld63NpcCombatant(unit,now,policy,recoveryClock);
    if(!recovered.applied)continue;
    Object.assign(unit,recovered.actor);
    delete unit.combatKnockdown;
@@ -203,7 +208,7 @@ export function progressWorld63CombatRescue(state,policy=world63NpcCombatPolicy)
  }
  for(const npc of state.npcs??[]){
   if(!npc?.combatRecoverAt&&!npc?.combatInjuredAt&&!npc?.combatKnockdown)continue;
-  const recovered=recoverWorld63NpcCombatant(npc,now,policy);
+  const recovered=recoverWorld63NpcCombatant(npc,now,policy,recoveryClock);
   if(!recovered.applied)continue;
   const id=npc.cid??npc.id;
   Object.assign(npc,recovered.actor);
@@ -219,7 +224,7 @@ export function progressWorld63CombatRescue(state,policy=world63NpcCombatPolicy)
  }
  for(const [id,npc] of Object.entries(state.streetCombat??{})){
   if(!npc?.combatRecoverAt&&!npc?.combatInjuredAt&&!npc?.combatKnockdown)continue;
-  const recovered=recoverWorld63NpcCombatant(npc,now,policy);
+  const recovered=recoverWorld63NpcCombatant(npc,now,policy,recoveryClock);
   if(!recovered.applied)continue;
   state.streetCombat[id]={...recovered.actor,id};
   delete state.streetCombat[id].combatKnockdown;
