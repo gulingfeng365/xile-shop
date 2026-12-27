@@ -20,3 +20,21 @@ export function composeFormalInitialSimulationMain(source,expectedSHA,immutableA
  if(out.replace(own,'').replace(ownGet,'').replace(ownPost,'')!==source)throw Error('unrelated main mutation');
  return out;
 }
+
+// Replace only the exact existing initializer factory and two dispatch
+// insertions on a verified CURRENT source. Renewal scope/head proof and
+// physical DB verification remain independent publisher responsibilities.
+export function recomposeFormalInitialSimulationRenewalMain(source,expectedSHA,{previousCompiledApproval=null,priorDurableApproval,renewalApproval}={}){
+ if(typeof source!=='string'||!H(expectedSHA)||sha(source)!==expectedSHA||!Object.isFrozen(priorDurableApproval)||!Object.isFrozen(renewalApproval)||!renewalApproval||!priorDurableApproval)throw Error('exact baseline and independent durable renewal pins required');
+ if(!Object.hasOwn(renewalApproval,'renewalApprovalReceipt')||!Object.hasOwn(renewalApproval,'priorScopeDigest')||renewalApproval.priorScopeDigest!==priorDurableApproval.scopeDigest||renewalApproval.issuedRealMs<priorDurableApproval.expiresRealMs||renewalApproval.jobId!==priorDurableApproval.jobId||renewalApproval.formalDatabaseHash!==priorDurableApproval.formalDatabaseHash||renewalApproval.migrationApprovalReceipt!==priorDurableApproval.migrationApprovalReceipt||renewalApproval.initializationApprovalReceipt!==priorDurableApproval.initializationApprovalReceipt||renewalApproval.renewalApprovalReceipt===priorDurableApproval.renewalApprovalReceipt)throw Error('renewal does not extend same immutable prior job');
+ if(previousCompiledApproval!==null&&(!Object.isFrozen(previousCompiledApproval)||JSON.stringify(previousCompiledApproval)!==JSON.stringify(priorDurableApproval)))throw Error('compiled prior pin differs from durable prior scope');
+ const off=n=>'if(true||!o.'+n+'||o.'+n+'==="disabled")';
+ if(source.includes('XileFormalNationalActivityPromise')&&source.split(off('WORLD63_POP_FORMAL_ACTIVITY_CONTROL_SCOPE')).length!==3)throw Error('activity writer must be compiled OFF');
+ const factory='let XileFormalPopulationReviewInspectionPromise;const XileFormalPopulationReviewInspection=()=>XileFormalPopulationReviewInspectionPromise??=Promise.all([import("./pop-formal-population-review-inspection-runtime.mjs"),XileFormalC38()]).then(([M,C])=>M.createFormalPopulationReviewInspection({authorize:A2,readClock:m2,c38:C,populationIndexInfo:XileFormalPop657.populationIndexInfo}));';
+ const get='if(s&&r.method==="GET"&&i.searchParams.get("feed")==="occupation-population-review-inspection"&&i.searchParams.get("view")==="control"&&i.searchParams.getAll("feed").length===1&&i.searchParams.getAll("view").length===1&&[...i.searchParams.keys()].length===2){',post='const _xileOccupationFeeds=s?i.searchParams.getAll("feed"):[];';
+ const fixture=off('WORLD63_POP_FORMAL_SIMULATION_ADMISSION_PILOT_SCOPE').repeat(2)+off('WORLD63_POP_FORMAL_BULK_SCHEDULER_PILOT_SCOPE').repeat(2)+'/*renew-A*/'+factory+'/*renew-B*/'+get+'/*renew-C*/'+post+'/*renew-D*/';
+ const expanded=composeFormalInitialSimulationMain(fixture,sha(fixture),previousCompiledApproval),pieces=[expanded.split('/*renew-A*/')[1].split('/*renew-B*/')[0].replace(factory,''),expanded.split('/*renew-B*/')[1].split('/*renew-C*/')[0].replace(get,''),expanded.split('/*renew-C*/')[1].split('/*renew-D*/')[0].replace(post,'')];
+ let base=source;for(const x of pieces){if(!x||base.split(x).length!==2)throw Error('existing initializer exact anchor mismatch');base=base.replace(x,'')}
+ if(composeFormalInitialSimulationMain(base,sha(base),previousCompiledApproval)!==source)throw Error('existing exact initializer roundtrip mismatch');
+ return composeFormalInitialSimulationMain(base,sha(base),renewalApproval);
+}
