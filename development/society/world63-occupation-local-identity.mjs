@@ -2,7 +2,9 @@
 // A stable routine/address is not a verified civil registry entry, age,
 // citizenship or employment appointment. Never create a CID or increment POP.
 import {identity,routinePhase,locate} from '../../site/city2d-routine.js';
-import {areaAt} from '../../site/city2d-atlas.js';
+// Use the same atlas module instance as city2d-roam and city2d-routine.
+// Home and tile settlement checks below intentionally require the same object.
+import {areaAt} from '../../site/city2d-atlas.js?v=w63owner2-r149-pr71';
 import {blockResidentCount} from '../../site/city2d-settlement-population.js';
 import {region,simulate,width,originY} from '../../site/city2d-region.js';
 import {expand} from '../../site/city2d-roam.js';
