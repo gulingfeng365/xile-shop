@@ -209,12 +209,26 @@ export function createFamilyCheckout({readBasis}={},authority){
   const {type,reason,quote}=await select(db,q,readBasis);
   return quote?{type,quote}:hold(reason);
  }
+ // Collapse only simultaneous identical confirmations on this D1 binding.
+ // Another worker or a later retry always goes through the durable guard.
+ const ongoing=new WeakMap();
  async function confirm(db,q,input){
   const {uid,request,owner,householdId,epochId,epochAt}=q;
   ok(text(uid)&&text(request)&&text(owner?.cid)&&money(owner.generation)&&owner.generation>0&&q.consent===true);
   ok(input&&Object.getPrototypeOf(input)===Object.prototype&&Object.keys(input).length===1&&
     Object.hasOwn(input,'quoteRef')&&typeof input.quoteRef==='string'&&/^[0-9a-f]{64}$/.test(input.quoteRef),'报价字段不符');
   const {quoteRef}=input;
+  const key=JSON.stringify([epochId,epochAt,uid,owner.cid,owner.generation,householdId,
+   q.worldVersion,q.worldMs,request,quoteRef]);
+  if(!ongoing.has(db))ongoing.set(db,new Map());
+  const pending=ongoing.get(db);
+  if(pending.has(key))return {...await pending.get(key),replayed:true};
+  const result=settle(db,q,quoteRef);
+  pending.set(key,result);
+  try{return await result}finally{pending.delete(key)}
+ }
+ async function settle(db,q,quoteRef){
+  const {uid,request,owner,householdId,epochId,epochAt}=q;
   const posted=async()=>{
    const row=await read(db,`SELECT a.*,r.version,r.delta FROM ${audit} a
     JOIN society_receipts r USING(actor,request_id) WHERE actor=? AND request_id=?`,uid,request);
