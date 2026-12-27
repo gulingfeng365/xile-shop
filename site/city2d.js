@@ -10082,11 +10082,12 @@ function appendClinicGuide(saved,worldPoint,lookupOnly){
  }
  let ticket=0,reading=false;
  const visible=()=>panel.open&&panel.isConnected&&$('travel').open;
- function retry(){
+ const occupied='城市生活正在同步，请稍后刷新医院导诊。';
+ function retry(message='导诊资料需要重新核对。'){
   entries.replaceChildren();
   if(!visible())return;
   if(!afterCommand()&&!current()){text('地图状态已变化，请重新打开找地点。');return}
-  text('导诊资料需要重新核对。');
+  text(message);
   const reload=button('刷新医院导诊',()=>{
    if(reload.isConnected&&!reading&&visible())return show(++ticket)
   });
@@ -10096,8 +10097,21 @@ function appendClinicGuide(saved,worldPoint,lookupOnly){
  async function show(request){
   entries.replaceChildren();
   if(!visible())return;
+  if(reading)return retry(occupied);
+  const gate=society.clinicReadGate?.();
+  if(gate===null)return retry(occupied);
+  const ready=()=>request===ticket&&visible()&&(!gate||gate.ready());
+  if(gate?.wait){
+   reading=true;
+   text('正在等待城市生活同步，完成后核对导诊资料…');
+   let accepted=false;
+   try{accepted=await gate.wait}finally{reading=false}
+   if(request!==ticket||!visible())return;
+   if(!accepted||!ready())return retry(accepted?occupied:'本次同步未完成，请刷新医院导诊。');
+   entries.replaceChildren()
+  }
   let now=current();
-  if(!now&&afterCommand()&&!reading){
+  if(!now&&!gate?.overview&&afterCommand()&&ready()){
    reading=true;
    text('正在核对本市医院和诊所…');
    let fresh;
@@ -10107,10 +10121,12 @@ function appendClinicGuide(saved,worldPoint,lookupOnly){
    now=current();
    if(!fresh||now?.d!==fresh)return retry()
   }
+  if(!ready())return retry(occupied);
   if(!now)return retry();
+  const confirmed=()=>current()?.d===now.d&&(!gate||gate.ready());
   text(lookupOnly?'室内仅查看。走到街上后可从当前位置规划路线。':'选择地点查看路线。查询路线不会挂号或扣费。');
   row(target.name,()=>{
-   if(!current())return;
+   if(!confirmed())return;
    const entry=civicDestination(target,{lookup:(i,j)=>world.at(i*width,originY(j)),walkable:(u,v)=>walkable(u,v,0)});
    return entry&&entry.id===target.id&&!entry.approximate?{...entry,city}:null
   });
@@ -10121,7 +10137,7 @@ function appendClinicGuide(saved,worldPoint,lookupOnly){
    const id=place.key.slice(5),record=d.development?.[id];
    if(place.city!==city||place.name!=='社区诊所'||record?.kind!==2||record.phase!=='open')continue;
    row(place.name+' · '+place.detail,()=>{
-    const latest=current()?.d.development?.[id];
+    const latest=confirmed()&&d.development?.[id];
     if(latest?.kind!==2||latest.phase!=='open')return;
     const point=place.point();
     return point?{id,name:place.name+' · '+place.detail,city,point}:null
