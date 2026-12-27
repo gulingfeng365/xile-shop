@@ -26,6 +26,10 @@ test('one family member picks up the registered car, departs and refreshes at th
  await drive({...start,x:start.x+4});
  await step(0);
  assert.deepEqual((await resume()).pose,{...start,x:start.x+4});
+ const {detail}=e.db.prepare('SELECT detail FROM world63_family_vehicle_live_v1').get();
+ const {previousMotion,trip}=JSON.parse(detail);
+ assert.deepEqual([previousMotion.x,previousMotion.y],[start.x,start.y]);
+ assert.ok(previousMotion.seen<trip.motion.seen);
 });
 
 test('commute to the actual employer over the full surveyed street, park and verify ledger',async t=>{

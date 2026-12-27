@@ -386,6 +386,9 @@ export async function recordFamilyMotion(db,q,expected,authority){
  const angle=prior.pose.angle+turn/2;
  ok(Math.abs(dx*Math.sin(angle)-dy*Math.cos(angle))<=2+travel*.25,'驾驶方向与位移不一致');
  session.distance+=travel;
+ // Retain only the start of this segment for the regional occupancy
+ // reader. The title and the CAS-governed trip remain the sole authority.
+ session.previousMotion={x:prior.pose.x,y:prior.pose.y,seen:prior.seen};
  session.trip=next.familyTrip;
  const data=JSON.stringify(session);
  const result=await stmt(db,`UPDATE ${live} SET detail=?,seq=seq+1
