@@ -770,7 +770,15 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   const selected=city,area=pilot[selected],snapshot=data;
   if(!Number.isInteger(selected)||!area||towns[selected]!==area[0]||!Array.isArray(snapshot?.firms))return;
   const ticket=volunteerScope(),version=snapshot.worldVersion;
-  const current=()=>!world63ReadOnly&&volunteerCurrent(ticket)&&snapshot===data&&selected===city&&tab===0&&
+  // Original first-life players can have no CID. Authorize only directory
+  // navigation from their same signed-in, epoch- and life-scoped GET.
+  const legacyCurrent=()=>world63OwnerPlay&&ticket.generation===1&&roleGeneration(data)===1&&
+   ticket.cid===undefined&&data?.me&&typeof data.me==='object'&&!Array.isArray(data.me)&&!('cid' in data.me)&&
+   (!('generation' in data.me)||data.me.generation===1)&&!data.me.deceased&&data.me.lifeStatus!=='deceased'&&
+   data.me.incident?.stage!=='dead'&&typeof ticket.scope==='string'&&/^[a-f0-9]{64}$/.test(ticket.scope)&&
+   ticket.scope===visualReturnScope&&ticket.scene===sceneWakeEpoch&&ticket.traffic===trafficFocusEpoch&&
+   dialog.open&&!document.hidden&&!sessionRejected;
+  const current=()=>!world63ReadOnly&&snapshot===data&&selected===city&&tab===0&&(volunteerCurrent(ticket)||legacyCurrent())&&
    !sceneWakePending&&!sceneAsleep&&sceneClock.ready()&&snapshot.readOnly===true&&snapshot.preview===false&&
    snapshot.paused===false&&snapshot.trafficClock?.paused===false&&snapshot.visualReturnScope===ticket.scope&&
    Number.isSafeInteger(version)&&version>0&&snapshot.worldVersion===version;
