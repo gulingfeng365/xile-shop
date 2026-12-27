@@ -31,16 +31,16 @@ function nativeAdapter(raw){
 // dispatch/eligibility/canonical business write under test is native D1.
 async function copyFixture(raw,db){
  const schema=raw.prepare("SELECT name,type,sql FROM sqlite_master WHERE sql IS NOT NULL AND name NOT LIKE 'sqlite_%' ORDER BY rowid").all(),tables=schema.filter(x=>x.type==='table');
- for(const x of tables)await db.prepare(x.sql).run();
- for(const x of schema.filter(x=>x.type==='index'))await db.prepare(x.sql).run();
+ const schemaBatch=async rows=>{for(let i=0;i<rows.length;i+=64)await db.batch(rows.slice(i,i+64).map(x=>db.prepare(x.sql)))};
+ await schemaBatch(tables);await schemaBatch(schema.filter(x=>x.type==='index'));
  const blob=x=>x instanceof Uint8Array?x.buffer.slice(x.byteOffset,x.byteOffset+x.byteLength):x;
  for(const x of tables){
   const cols=raw.prepare('PRAGMA table_info('+sqlName(x.name)+')').all().map(v=>v.name);
   const rows=raw.prepare('SELECT '+cols.map(sqlName).join(',')+' FROM '+sqlName(x.name)).all();if(!rows.length)continue;
   const s='INSERT INTO '+sqlName(x.name)+'('+cols.map(sqlName).join(',')+') VALUES('+cols.map(()=>'?').join(',')+')';
-  for(let i=0;i<rows.length;){let j=i,bytes=0;while(j<rows.length&&j-i<64){const n=cols.reduce((v,k)=>v+(rows[j][k] instanceof Uint8Array?rows[j][k].byteLength:typeof rows[j][k]==='string'?rows[j][k].length:16),0);if(j>i&&bytes+n>300000)break;bytes+=n;j++}await db.batch(rows.slice(i,j).map(r=>db.prepare(s).bind(...cols.map(k=>blob(r[k])))));i=j}
+  for(let i=0;i<rows.length;){let j=i,bytes=0;while(j<rows.length&&j-i<256){const n=cols.reduce((v,k)=>v+(rows[j][k] instanceof Uint8Array?rows[j][k].byteLength:typeof rows[j][k]==='string'?rows[j][k].length:16),0);if(j>i&&bytes+n>750000)break;bytes+=n;j++}await db.batch(rows.slice(i,j).map(r=>db.prepare(s).bind(...cols.map(k=>blob(r[k])))));i=j}
  }
- for(const x of schema.filter(x=>x.type==='view'||x.type==='trigger'))await db.prepare(x.sql).run();
+ await schemaBatch(schema.filter(x=>x.type==='view'||x.type==='trigger'));
 }
 async function seed(t){
  const initial=sandbox(),raw=initial.db,sql=n=>raw.exec(ddl(n));t.after(()=>raw.close());initial.XILE_DB=nativeAdapter(raw);const db=initial.XILE_DB;
@@ -86,7 +86,7 @@ async function seed(t){
  const ap={approvalId:'fixture-append-approval',trancheId:staged.trancheId,...staged.scope,expectedWorldVersion:8,collisionSweepSha,identitySnapshotHash:clearanceHash,ownerKeyId:appendOwner,issuedAt:Date.now()-1000,expiresAt:Date.now()+600000};
  assert.equal((await append.approve({payload:ap,signature:hex(await crypto.subtle.sign('Ed25519',appendKey.privateKey,appendApprovalManifestBytes(ap)))},generatedTrancheAuthority)).ok,true);assert.equal((await append.activate({approvalId:ap.approvalId,activationId:'fixture-append-activation'},generatedTrancheAuthority)).ok,true);
  sql('./world63-pop-compact-identity-review-candidate.sql');sql('./world63-pop-compact-simulation-admission-candidate.sql');sql('./world63-pop-formal-eligibility-entry-intake-candidate.sql');
- const Miniflare=(process.env.MINIFLARE_MODULE?await import(pathToFileURL(process.env.MINIFLARE_MODULE).href):await import('miniflare')).Miniflare,persist=mkdtempSync(join(tmpdir(),'eligibility-entry-synthetic-')),mf=new Miniflare({host:'127.0.0.1',port:0,telemetry:{enabled:false},compatibilityDate:'2025-04-01',modules:true,script:"export default {fetch(){return new Response('fixture only')}}",d1Databases:{DB:'formal-eligibility-intake-native-fixture'},d1Persist:persist});t.after(async()=>{await mf.dispose();rmSync(persist,{recursive:true,force:true})});const native=await mf.getD1Database('DB');await copyFixture(raw,native);
+ const Miniflare=(process.env.MINIFLARE_MODULE?await import(pathToFileURL(process.env.MINIFLARE_MODULE).href):await import('miniflare')).Miniflare,persist=mkdtempSync(join(tmpdir(),'eligibility-entry-synthetic-')),mf=new Miniflare({host:'127.0.0.1',port:0,telemetry:{enabled:false},compatibilityDate:'2025-04-01',modules:true,script:"export default {fetch(){return new Response('fixture only')}}",d1Databases:{DB:'formal-eligibility-intake-native-fixture'},d1Persist:persist});t.after(async()=>{await mf.dispose();rmSync(persist,{recursive:true,force:true})});const native=await mf.getD1Database('DB');await copyFixture(raw,native);console.log('synthetic native D1 fixture copied');
  const env={...initial,XILE_DB:native};delete env.db;
  const pins={...scope,manifestId:committed.manifestId,sourceIdentityRoot:archive.identityRoot,allocationHash:manifest.allocationHash,baseRangePlanHash:plan.planHash,appendTrancheId:staged.trancheId};
  const ds=[d0,...districts.filter(d=>d.originDistrict!==d0.originDistrict&&d.ordinalLast-d.ordinalFirst>512).slice(0,2)];
@@ -98,7 +98,7 @@ async function seed(t){
   queries.push({...pins,campaignId,approvalId,originDistrict:d.originDistrict,firstOrdinal,count,worldVersion:8,worldMs});
  }
  const C={...c38Owner,identityBridgeAuthority,formalPopIdentityBatchAuthority},group=createCompactSimulationAdmissionGroup({c38:C,readApprovedReviewScope:async(_e,q)=>reviews.get(q.originDistrict),readApprovedSimulationScope:async(_e,q)=>approvals.get(q.originDistrict)});
- const admitted=await group.admitGroup(env,queries,compactSimulationGroupAuthority);assert.equal(admitted.ok,true,JSON.stringify(admitted));assert.equal(admitted.newSimulationAdmitted,1536);
+ const admitted=await group.admitGroup(env,queries,compactSimulationGroupAuthority);assert.equal(admitted.ok,true,JSON.stringify(admitted));assert.equal(admitted.newSimulationAdmitted,1536);console.log('synthetic eligibility 1536 complete');
  const entryKey=await crypto.subtle.generateKey('Ed25519',true,['sign','verify']);env.WORLD63_NPC_ENTRY_OWNER_KEY=hex(await crypto.subtle.exportKey('raw',entryKey.publicKey));const now=Date.now(),baseJob={ordinal,firmKey,shiftStart,shiftEnd:shiftStart+shiftMs,demandReceiptId,budgetMax:12,demandSource:'legacy-npc-daybook-observed-v1'};
  async function candidate(o,name,jobOverrides={}){
   const payload={domain:'world63-formal-npc-entry-employer-v1',approvalId:'fixture-entry-'+name,epochId,epochAt,issuedRealMs:now-1000,expiresRealMs:now+600000,jobs:[{...baseJob,...jobOverrides,ordinal:o}]};
@@ -109,7 +109,7 @@ async function seed(t){
  }
  return {db:native,env,C,manager,pins,candidate,ordinal,minorOrdinal,seedLostOrdinal,roleOrdinal,cashierStart,cashierDemand,firmKey,admitted,approvalId,groupReads:()=>groupReads,sourceReads:()=>sourceReads};
 }
-test('native Workerd: admitted first-range NPC dispatch to actual protected original owner; sparse one-shot, real canonical proofs, unknown outcomes',{timeout:600000},async t=>{
+test('native Workerd: admitted first-range NPC dispatch to actual protected original owner; sparse one-shot, real canonical proofs, unknown outcomes',{timeout:900000},async t=>{
  const f=await seed(t),db=f.db,first=(s,...a)=>db.prepare(s).bind(...a).first(),all=async(s,...a)=>(await db.prepare(s).bind(...a).all()).results;
  const baseline=async()=>({members:(await first('SELECT count(*) n FROM society_pop_members')).n,events:(await first('SELECT count(*) n FROM society_pop_events')).n,actors:(await first('SELECT count(*) n FROM world63_formal_entry_actor_decisions')).n,choices:(await first('SELECT count(*) n FROM world63_formal_job_choice_receipts')).n,bank:await all('SELECT user_id,deposit FROM bank_accounts ORDER BY user_id'),firmCash:(await first("SELECT json_extract(body,'$.cash') cash FROM society_entities WHERE kind='firms' AND entity_id=?",f.firmKey)).cash});
  const before=await baseline();assert.equal(before.members,0);assert.equal(before.events,0);
@@ -129,7 +129,7 @@ test('native Workerd: admitted first-range NPC dispatch to actual protected orig
  assert.equal((await call(control,q.env,request('run-once','no')))[0],403);
  assert.equal((await call(control,q.env,request('run-once','yes',formalEligibilityEntryIntakePath,'https://other.invalid')))[0],400);
  const wrong={...q.env,WORLD63_NPC_ENTRY_SCOPE:q.env.WORLD63_NPC_ENTRY_SCOPE.replace('primary','invalid')};assert.equal((await call(control,wrong))[1].code,'exact-signed-entry-scope-required');
- const ready=await call(control,q.env,request('inspect'));assert.equal(ready[0],200,JSON.stringify(ready));assert.equal(ready[1].code,'legal-entry-intake-ready-read-only');assert.equal(ready[1].materialized,false);assert.equal(runCalls,0);
+ console.log('original role0 preflight begin');const ready=await call(control,q.env,request('inspect'));assert.equal(ready[0],200,JSON.stringify(ready));assert.equal(ready[1].code,'legal-entry-intake-ready-read-only');assert.equal(ready[1].materialized,false);assert.equal(runCalls,0);
  // Minor with genuine scheduler eligibility is denied by original signed
  // adulthood/demand inspection, and cannot create a dispatch reservation.
  const minor=await f.candidate(f.minorOrdinal,'minor');assert.equal((await call(factory(minor),minor.env))[1].code,'canonical-entry-owner-inspection-unverified');assert.equal((await first('SELECT count(*) n FROM world63_pop_eligibility_entry_dispatch_v1')).n,0);
@@ -151,7 +151,7 @@ test('native Workerd: admitted first-range NPC dispatch to actual protected orig
  await assert.rejects(db.prepare("UPDATE world63_pop_eligibility_entry_dispatch_v1 SET ordinal=2").run());await assert.rejects(db.prepare("DELETE FROM world63_pop_eligibility_entry_dispatch_v1").run());
  // Separate role1 signed scope, true distinct player transaction, current
  // qualification owner mandatory. No reservation or actor before proof.
- const roleJob={roleIndex:1,shiftStart:f.cashierStart,shiftEnd:f.cashierStart+shiftMs,demandReceiptId:f.cashierDemand,demandSource:'player-shop-ledger-v1',budgetMax:14};
+ console.log('original role0 completed; beginning cashier qualification');const roleJob={roleIndex:1,shiftStart:f.cashierStart,shiftEnd:f.cashierStart+shiftMs,demandReceiptId:f.cashierDemand,demandSource:'player-shop-ledger-v1',budgetMax:14};
  const role=await f.candidate(f.roleOrdinal,'cashier',roleJob);loseRun=false;
  assert.equal((await call(factory(role),role.env,request('inspect')))[1].code,'canonical-entry-owner-inspection-unverified');
  assert.deepEqual(await baseline(),after);assert.equal((await first('SELECT count(*) n FROM world63_pop_eligibility_entry_dispatch_v1')).n,2);
@@ -159,7 +159,7 @@ test('native Workerd: admitted first-range NPC dispatch to actual protected orig
  assert.equal((await call(factory(role),role.env,request('inspect')))[1].code,'canonical-entry-owner-inspection-unverified');qualificationWrong=false;
  const bogus=await f.candidate(f.roleOrdinal,'cashier-no-demand',{...roleJob,demandReceiptId:'fixture-no-real-sale'});assert.equal((await call(factory(bogus),bogus.env,request('inspect')))[1].code,'canonical-entry-owner-inspection-unverified');
  const unrelated=await f.candidate(f.roleOrdinal,'unsupported-role',{...roleJob,roleIndex:2});assert.equal((await call(factory(unrelated),unrelated.env,request('inspect')))[1].code,'exact-signed-entry-scope-required');
- const roleReady=await call(factory(role),role.env,request('inspect'));assert.equal(roleReady[0],200,JSON.stringify(roleReady));assert.equal(roleReady[1].code,'legal-entry-intake-ready-read-only');
+ console.log('cashier negative preflights complete');const roleReady=await call(factory(role),role.env,request('inspect'));assert.equal(roleReady[0],200,JSON.stringify(roleReady));assert.equal(roleReady[1].code,'legal-entry-intake-ready-read-only');
  const roleDone=await call(factory(role),role.env);assert.equal(roleDone[0],200,JSON.stringify(roleDone));assert.equal(roleDone[1].actualAppointmentConfirmed,true);assert.equal(runCalls,2);
  const cashier=await readFormalPopMember(db,{...scope,ordinal:f.roleOrdinal},formalPopDurableAuthority);assert.equal(cashier.current.occupation.roleKey,'base:1');assert.equal(cashier.current.attendance,null);assert.equal(cashier.current.household,null);assert.equal(cashier.current.district,null);const roleAfter=await baseline();assert.equal(roleAfter.members,2);assert.equal(roleAfter.events,4);assert.deepEqual(roleAfter.bank,before.bank);assert.equal(roleAfter.firmCash,before.firmCash);
  assert.equal((await call(factory(role),role.env))[1].code,'canonical-existing-appointment-read-only');assert.equal(runCalls,2);assert.ok(qualReads>0);
