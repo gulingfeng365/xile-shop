@@ -40,15 +40,20 @@ export function reportArea(summary) {
 }
 
 // Reusable over a read-only offline transaction as well as an online
-// summary. Four audience/period batches suffice for all 372 territories.
-export async function readEventBreakdown(db,head,scope,area,population,period,options) {
+// summary. Each child is a disjoint union of origin districts.
+export async function readEventBreakdown(db,head,scope,area,population,period) {
   const indexed=population==='index';
   const audience=indexed ? {...head,windows:windows.get(area)} : scope;
-  const groups=await readStatisticsEventGroups(db,audience,period,options);
+  const groups=await readStatisticsEventGroups(db,audience,period);
+  return projectEventBreakdown(head,scope,population,period,groups);
+}
+
+export function projectEventBreakdown(head,scope,population,period,groups) {
+  const indexed=population==='index';
   function total(c) {
     const expected=indexed ? c.modelPopulation : c.admitted;
     const empty=emptyStatisticsEvents(period);
-    if (audience && expected===0) empty.covered=0;
+    if ((indexed || scope) && expected===0) empty.covered=0;
     if (!groups || !expected) return empty;
     const rows=windows.get(c.territoryId).map(([, ,id])=>groups.get(id)).filter(Boolean);
     const counts=sumStatisticsEvents(rows,period);

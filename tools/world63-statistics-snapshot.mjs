@@ -10,14 +10,17 @@ process.env.CITY_NATIONAL='1';
 const {statisticsHeadSQL,sameStatisticsHead}=await import('../development/society/world63-statistics-events.mjs');
 const {readStatisticsCohortTree}=await import('../development/society/world63-statistics-cohort.mjs');
 const {readOfflineStatisticsEconomy}=await import('../development/society/world63-statistics-economy-offline.mjs');
-const {readEventBreakdown,reportArea,statisticsStamp,reportSchema}=await import('../development/society/world63-statistics-report.mjs');
+const {readOfflineEventMatrix}=await import('../development/society/world63-statistics-events-offline.mjs');
+const {projectEventBreakdown,reportArea,statisticsStamp,reportSchema}=await import('../development/society/world63-statistics-report.mjs');
 
 // Do not open nested transactions. Every read uses the same SQLite snapshot.
 function connection(sqlite) {
+  const cache=new Map();
   return {
     prepare(sql) {
       if (!/^\s*(?:WITH|SELECT)\b/i.test(sql)) throw Error('read-only');
-      const stmt=sqlite.prepare(sql);
+      if(!cache.has(sql))cache.set(sql,sqlite.prepare(sql));
+      const stmt=cache.get(sql);
       function bind(...args) {
         const all=()=>({success:true,results:stmt.all(...args)});
         return {bind,all,first:()=>stmt.get(...args)};
@@ -41,9 +44,10 @@ export async function statisticsArchive(sqlite,{synthetic=false,clock}={}) {
   for (const [area,summary] of summaries) {
     reports[area]={...shared,section:'population',...reportArea(summary),variants:{scheduled:{},index:{}}};
   }
+  const matrix=await readOfflineEventMatrix(db,head,scope);
   for (const population of ['scheduled','index']) {
     for (const period of ['hour','day']) {
-      const breakdown=await readEventBreakdown(db,head,scope,'YD',population,period,{offline:true});
+      const breakdown=projectEventBreakdown(head,scope,population,period,matrix[population][period]);
       for (const [area,summary] of summaries)
         reports[area].variants[population][period]=breakdown(summary);
     }

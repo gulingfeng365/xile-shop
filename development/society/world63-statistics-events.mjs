@@ -23,7 +23,7 @@ export function sameStatisticsHead(a, b) {
 
 // Keep the SQL plan independent of the population size. Range scans use
 // society_pop_members(epoch_id,epoch_at,ordinal). No per-NPC D1/RPC calls.
-function checkedWindows(windows) {
+export function checkedWindows(windows) {
   if (!Array.isArray(windows) || !windows.length || windows.length > 2048) return null;
   if (windows.some(x=>!Array.isArray(x) || x.length!==3)) return null;
   let last = 0;
@@ -232,9 +232,10 @@ const onCommute = `EXISTS(SELECT 1 FROM world63_npc_bakery_commute_intents i
  AND length(t.origin_receipt)>0 AND length(t.approval_digest)=64)`;
 
 function motionSQL(flags) {
-  const {commute,indexed}=flags;
+  const {commute,indexed,both}=flags;
   return `${gates(true,flags)}, walks AS NOT MATERIALIZED (
   SELECT b.area, CAST(r.subject_key AS INTEGER) ordinal, r.world_ms=s.now AND r.request_id=h.last_request atHead,
+   ${both?'r.world_ms>s.now-3600000 withinHour,':''}
    ${commute ? onCommute : 'NULL'} commute
   FROM s CROSS JOIN b CROSS JOIN world63_formal_motion_heads h
   CROSS JOIN world63_formal_motion_receipts r ON r.epoch_id=h.epoch_id AND r.epoch_at=h.epoch_at
@@ -262,10 +263,13 @@ function motionSQL(flags) {
    AND NOT EXISTS(SELECT 1 FROM society_pop_members m WHERE m.epoch_id=s.eid AND m.epoch_at=s.origin
     AND m.ordinal=CAST(h.subject_key AS INTEGER) AND (m.cid<>h.cid OR m.generation<>h.generation OR m.source_kind<>'generated-npc'))
  ), travelers AS (
-  SELECT area, ordinal, max(atHead) moving, max(commute) commuted, max(atHead AND commute) commuting
+  SELECT area, ordinal,
+  ${both?'max(withinHour) walkedHour, max(withinHour AND commute) workHour,':''}
+  max(atHead) moving, max(commute) commuted, max(atHead AND commute) commuting
   FROM walks GROUP BY area,ordinal
  )
  SELECT areas.area,limited, count(ordinal) travelled, count(*) FILTER(WHERE moving) moving,
+ ${both?'count(*) FILTER(WHERE walkedHour) travelledHour, '+(commute?'count(*) FILTER(WHERE workHour)':'NULL')+' commutedHour,':''}
  ${commute ? 'count(*) FILTER(WHERE commuted)' : 'NULL'} commuted,
  ${commute ? 'count(*) FILTER(WHERE commuting)' : 'NULL'} commuting
  FROM guard CROSS JOIN areas LEFT JOIN travelers USING(area) GROUP BY areas.area`;
@@ -302,7 +306,7 @@ async function eventBatch(db,flags,bind) {
     }
     if (flags.motion) {
       reads.push(bind(motionSQL(flags)));
-      fields.push(Object.keys(emptyMotion));
+      fields.push([...Object.keys(emptyMotion),...(flags.both?['travelledHour','commutedHour']:[])]);
     }
     const rows=await db.batch(reads);
     if(rows.length!==reads.length)throw Error('missing statistics batch rows');
@@ -336,7 +340,8 @@ async function eventBatch(db,flags,bind) {
   }
 }
 
-export async function readStatisticsEventGroups(db,scope,period='hour',{offline=false}={}) {
+export async function readStatisticsEventGroups(db,scope,period='hour',{offline=false,both=false}={}) {
+  if (both && (!offline || period!=='day')) return null;
   const ranges=checkedWindows(scope?.windows);
   if (!ranges || !Object.hasOwn(statisticsPeriods,period) || !sameStatisticsHead(scope,scope)) return null;
   const {epochId,epochAt,worldVersion,worldMs}=scope;
@@ -345,7 +350,7 @@ export async function readStatisticsEventGroups(db,scope,period='hour',{offline=
     if (!schema.success) return null;
     const tables=new Set(schema.results.map(x=>x.name));
     const has=names=>names.every(n=>tables.has(n));
-    const flags={offline,indexed:tables.has(cidIndex),members:has(memberSources),motion:has(motionSources)&&has(identitySources),
+    const flags={offline,both,indexed:tables.has(cidIndex),members:has(memberSources),motion:has(motionSources)&&has(identitySources),
       housing:has(housingSources),shift:has(shiftSources),commute:has(commuteSources)};
     const bind=sql=>db.prepare(sql).bind(epochId,epochAt,worldVersion,worldMs,worldMs-statisticsPeriods[period],ranges.json);
     const {rows,fields}=await eventBatch(db,flags,bind);
