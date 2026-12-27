@@ -1,6 +1,7 @@
 // Isolated commercial concessions on existing frontages. No parcel is split,
 // no authority over a home, an entire building or a player firm is granted.
-import {towns} from '../../site/city2d-jobs.js';
+import {active,cash,publish} from './world63-city-government.mjs';
+import {advanceContract,operatorReady} from './world63-city-contracts.mjs';
 import {seats} from '../../site/city2d-nation-data.js';
 import {gatheringSite} from '../../site/city2d-routine.js';
 
@@ -11,23 +12,10 @@ const descriptions=[
  ['商场',6,0,4,8,22],['体育场',11,10,4,6,22],['KTV',11,20,2,12,26]
 ];
 const areas={金融:'商业中心',山地旅游:'文旅街',工业:'产业园',物流:'仓储区'};
-const cash=n=>Number.isSafeInteger(n)&&n>=0;
-const active=f=>f?.open&&!f.sealed&&!f.owner&&cash(f.cash);
 const hour=at=>Math.floor(at/3600000+8)%24;
 function withinHours(v,at){
  const h=hour(at);
  return (h>=v.opens&&h<v.closes)||h+24<v.closes;
-}
-function publish(s,d,at,venue,title,effect){
- d.bulletin={at,edition:++d.sequence,block:venue.block,title:venue.name+title,effect};
- s.news.unshift(towns[d.city]+' · '+d.bulletin.title);
- s.news.length=Math.min(24,s.news.length);
-}
-function service(s,d,sector){
- const office=s.firms[d.city*12+sector];
- if(!active(office)||d.spent>=d.budget||s.treasury<1)return false;
- d.spent++;s.treasury--;office.cash++;
- return true;
 }
 function establish(map,city){
  const area=areas[seats[city].industry];
@@ -44,45 +32,10 @@ function establish(map,city){
   const slot=block===park?1:block===1?park:block;
   const index=slot===1?1:mix[(mix.indexOf(slot)+offset)%mix.length];
   const [kind,sector,fee,capacity,opens,closes]=descriptions[index];
-  venues.push({block,plot:site.plot,kind,name:area+kind,sector,fee,capacity,opens,closes,
+  venues.push({city,block,plot:site.plot,kind,name:area+kind,sector,fee,capacity,opens,closes,
    status:'申请中',sales:0,visits:0});
  }
  return {city,area,venues,budget:12,spent:0,taxes:0,sequence:0,cases:[],registrations:0};
-}
-function register(s,d,v){
- const base=d.city*12,tenant=s.firms[base+v.sector],landlord=s.firms[base+9];
- const publicPark=v.kind==='公园';
- const buy=!publicPark&&v.kind==='商场'&&tenant.cash>=500;
- const amount=publicPark?0:buy?240:6;
- if(!active(tenant)||!publicPark&&!active(landlord)||tenant.cash<amount||!service(s,d,0))return;
- if(amount){tenant.cash-=amount;landlord.cash+=amount}
- v.contract={type:publicPark?'公共':buy?'购买':'租赁',paid:amount,registered:s.tick,
-  operator:base+v.sector,licence:++d.registrations,...(!publicPark&&!buy&&{due:s.tick+6})};
- v.status='营业';
-}
-function rent(s,d,v,at){
- const c=v.contract,tenant=s.firms[c.operator],landlord=s.firms[d.city*12+9];
- if(c.due==null||s.tick<c.due||!active(landlord))return;
- if(v.status==='争议中'){
-  const claim=d.cases.find(q=>q.licence===c.licence&&!q.result);
-  if(!claim||s.tick<=claim.filed||!service(s,d,2))return;
-  claim.closed=s.tick;
-  if(!active(tenant)||tenant.cash<claim.amount){
-   claim.result='解除租约';v.status='待招租';v.relist=s.tick+6;
-   delete v.contract;
-   publish(s,d,at,v,'租约解除，暂停营业',-1);
-   return;
-  }
-  claim.result='调解补缴';v.status='营业';
-  publish(s,d,at,v,'完成调解，恢复营业',1);
- }else if(!active(tenant)||tenant.cash<6){
-  v.status='争议中';
-  d.cases.unshift({licence:c.licence,plot:v.plot,filed:s.tick,amount:6});
-  d.cases.length=Math.min(12,d.cases.length);
-  publish(s,d,at,v,'欠租立案，暂停营业',-1);
-  return;
- }
- tenant.cash-=6;landlord.cash+=6;c.paid+=6;c.due=s.tick+6;
 }
 // Called once on admission and then at existing four-hour world boundaries.
 // The budget is a spending limit on the shared treasury, never new money.
@@ -93,14 +46,11 @@ export function administer(s,map,at){
   if(d.tick===s.tick)continue;
   d.tick=s.tick;
   const today=Math.floor((at+28800000)/86400000);
-  if(today!==d.day){d.day=today;d.spent=0}
-  for(const v of d.venues){
-   if(!v.contract&&!(v.relist>s.tick))register(s,d,v);
-   else if(v.contract)rent(s,d,v,at);
-  }
+  if(today!==d.day){d.day=today;d.spent=0;d.justice=0}
+  for(const v of d.venues)advanceContract(s,d,v,at,map);
   // A local event is published only if the newsroom is actually operating.
   if(d.bulletin?.at!==at&&d.publishedDay!==today&&active(s.firms[city*12+11])){
-   const open=d.venues.filter(v=>v.status==='营业'&&active(s.firms[v.contract.operator]));
+   const open=d.venues.filter(v=>v.status==='营业'&&operatorReady(s,v));
    if(open.length){
     publish(s,d,at,open[(today+city)%open.length],'今日开放，欢迎街坊结伴来访',1);
     d.publishedDay=today;
@@ -112,7 +62,7 @@ export function offer(s,v,at,quote,count=2){
  if(v?.status!=='营业'||!v.contract)return;
  if(!withinHours(v,at))return;
  const firm=s.firms[v.contract.operator];
- if(!active(firm))return;
+ if(!operatorReady(s,v))return;
  const goods=v.sector===6;
  if(goods&&(!cash(firm.stock)||firm.stock<count))return;
  const price=goods?quote(firm):v.fee;
@@ -124,10 +74,12 @@ export function recordSale(s,d,v,at,sale,count){
  const {price,goods,firm}=sale;
  const total=count*price,tax=Math.floor(total/10);
  if(!cash(total)||!cash(firm.cash+total-tax)||!cash(s.treasury+tax)||
-    !cash(d.taxes+tax)||!cash(v.sales+total)||!cash(v.visits+count))return false;
+    !cash(d.taxes+tax)||!cash(v.sales+total)||!cash(v.visits+count)||
+    v.contract.holder&&!cash(v.contract.revenue+total-tax))return false;
  if(goods){firm.stock-=count;firm.lastCustomer=s.tick}
  firm.cash+=total-tax;s.treasury+=tax;d.taxes+=tax;
  v.sales+=total;v.visits+=count;
+ if(v.contract.holder)v.contract.revenue+=total-tax;
  v.lastSale={at,guests:count,total,tax,licence:v.contract.licence};
  return true;
 }
@@ -147,7 +99,7 @@ export function admitPair(s,d,v,at,quote,guests,booking){
 
 export function venueStatus(s,v){
  const operator=s.firms[v.contract?.operator];
- if(v.status!=='营业'||!active(operator))return '休业';
+ if(v.status!=='营业'||!operatorReady(s,v))return '休业';
  if(!withinHours(v,s.now))return '打烊';
  return v.sector===6&&operator.stock<1?'售罄':'开放';
 }

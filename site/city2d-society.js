@@ -663,6 +663,51 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   tab=n;body.scrollTop=0;render()
  }
  function visit(c,k){dialog.close();travel(address(c,k))}
+ function shopMarket(root,venues){
+  el(root,'p','承接门面经营权。原租期结束时复核，获批后公司付款。租期一天，到期不自动续费。');
+  const firms=data.firms.flatMap((f,i)=>f.mine&&f.privateOwner&&f.open&&!f.sealed&&f.city===city?[i]:[]);
+  const sectors=new Set();
+  for(const v of venues){
+   const q=v.market;
+   if(!q)continue;
+   const row=el(root,'div');
+   row.dataset.shop=v.plot;
+   const hours=Math.ceil((q.due*shiftMs-data.now)/3600000);
+   el(row,'strong',v.kind+' · '+(q.due?'约 '+hours+' 小时后到期':'已购入'));
+   const ref={city,plot:v.plot,licence:v.licence,revision:q.revision};
+   if(q.operator!=null){
+    el(row,'small',data.firms[q.operator].name+' · 本期税后收入 '+q.revenue+' 元');
+    if(q.buyback){
+     const sell=button(row,'退回经营权 · 收回 '+q.buyback+' 元',()=>{
+      sell.hidden=true;
+      action(row,'确认退回'+v.kind,'cityLife',{...ref,op:'sell',firm:q.operator,price:q.buyback});
+     },data.paused);
+     continue;
+    }
+   }
+   if(q.application!=null){
+    el(row,'small',data.firms[q.application].name+' 已申请 · 到期复核 '+q.price+' 元');
+    action(row,'撤回申请','cityLife',{...ref,op:'withdraw',firm:q.application});
+   }else if(q.pending)el(row,'small','已有企业申请承接');
+   else{
+    const eligible=firms.filter(i=>data.firms[i].sector===q.sector);
+    if(!eligible.length){
+     el(row,'small',industries[q.sector].name+' · 日租 '+q.lease+' 元 · 买入 '+q.buy+' 元');
+     sectors.add(q.sector);
+    }
+    for(const i of eligible){
+     const f=data.firms[i];
+     el(row,'small',f.name+' · 公司余额 '+f.cash+' 元');
+     for(const [op,label] of [['lease','申请日租'],['buy','申请买入']])
+      action(row,label+' '+q[op]+' 元','cityLife',{...ref,op,firm:i,price:q[op],due:q.due},f.cash<q[op]);
+    }
+   }
+  }
+  for(const k of sectors)button(root,'创办'+industries[k].name+'企业',()=>{
+   at(data.firms[city*12+k]);show(2);
+   body.querySelector('input[placeholder="企业名称"]')?.scrollIntoView({block:'nearest'});
+  });
+ }
  function cityLifePanel(office,expanded){
   const summary=office.citySummary;
   const venue=office.cityVenues.find(v=>v.nearby);
@@ -716,7 +761,9 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   const stats=section('business','商铺经营与市政收支');
   for(const v of office.cityVenues)el(stats,'p',v.kind+' · '+v.contract+' · 累计收入 '+v.sales+' 元 · '+v.visits+' 人次');
   el(stats,'p','累计登记 '+summary.registrations+' 件，待处理租约争议 '+summary.disputes+' 件。');
-  el(stats,'p','今日行政与司法支出 '+summary.spent+' / '+summary.budget+' 元，累计消费税 '+summary.taxes+' 元。');
+  el(stats,'p','今日公共支出 '+summary.spent+' / '+summary.budget+' 元，其中司法办案 '+(summary.justice??0)+' 元。累计消费税 '+summary.taxes+' 元。');
+  for(const q of summary.cases??[])el(stats,'small',q.kind+' · '+q.licence+' 号执照 · 欠租 '+q.amount+' 元 · '+(q.result||'待处理'));
+  if(office.cityVenues.some(v=>v.market))shopMarket(section('contracts','商铺租售 · 经营权登记'),office.cityVenues);
   const travelLog=section('journeys','跨城往来 · 在城访客 '+summary.visitors+' 人');
   const net=summary.net<0?'净迁出 '+(-summary.net):'净迁入 '+summary.net;
   el(travelLog,'p','累计'+net+' 人，短期外出 '+summary.away+' 人。');

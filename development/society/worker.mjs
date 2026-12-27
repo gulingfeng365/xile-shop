@@ -289,7 +289,7 @@ export async function processWorld(env,user=null,command=null,focus,policeFeed=f
   const projected=view(s,user,focus);
   if(cityLife&&s.cityLife){
    const spot=await query('SELECT room,x,y FROM society_presence WHERE actor=? AND vehicle=0 AND seen>?',user,walkingPresenceSince()).first();
-   cityReport(s,projected,focus,spot);
+   cityReport(s,projected,focus,spot,user);
   }
   if(env[existingWorld63]===true&&s.people[user]?.caravan?.vehicleParking?.status==='driving'){
    const ownMotion=await query("SELECT json_extract(detail,'$.registeredMotion') AS motion FROM society_outfits WHERE actor=?",user).first();

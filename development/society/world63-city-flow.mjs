@@ -9,6 +9,7 @@ import {travelKm} from '../../site/city2d-nation.js';
 import {homeMarketView,homeTerm} from './home-market.mjs';
 import {wards} from '../../site/city2d-atlas.js';
 import {access} from './weather.mjs';
+import {operatorReady} from './world63-city-contracts.mjs';
 import {pilotCities} from './world63-city-business.mjs';
 
 function market(s,city,homes,quote){
@@ -83,8 +84,7 @@ function relocate(s,src,targets,quote){
 function depart(s,src,targets,purpose){
  const business=purpose==='出差';
  const attraction=t=>business?t.vacancies/Math.max(1,t.workers)*100:
-  t.d.venues.filter(v=>v.status==='营业'&&s.firms[v.contract.operator].open&&
-   !s.firms[v.contract.operator].sealed).length+(seats[t.city].industry.includes('旅游')?4:0);
+  t.d.venues.filter(v=>v.status==='营业'&&operatorReady(s,v)).length+(seats[t.city].industry.includes('旅游')?4:0);
  const routes=targets.map(t=>({t,km:distance(src,t),attraction:attraction(t)}))
   .filter(q=>q.attraction>0&&Number.isFinite(q.km)&&Number.isFinite(q.t.cost));
  const score=q=>q.attraction-q.t.cost*.1-q.km/200;

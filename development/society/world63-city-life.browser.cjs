@@ -4,11 +4,40 @@ const assert=require('node:assert/strict');
 const {CITY_URL,CHROMIUM_PATH,CITY_LIFE_CAPTURE}=process.env;
 assert.match(CITY_URL??'',/^http:\/\/127\.0\.0\.1:\d+$/);
 
+async function rentShop(page,box,click,mobile){
+ const contracts=box.locator('details[data-group="contracts"]');
+ const open=async()=>{
+  if(!await contracts.evaluate(el=>el.open))await click(contracts.locator('summary'));
+ };
+ await open();
+ await click(contracts.getByRole('button',{name:'创办传媒文旅企业'}));
+ const dialog=page.locator('#society');
+ const name=mobile?'绿荫剧社':'林间剧社';
+ await dialog.getByPlaceholder('企业名称').fill(name);
+ await click(dialog.getByRole('button',{name:'登记开业'}));
+ await dialog.locator('output').filter({hasText:'1500 元'}).waitFor();
+ await click(dialog.locator('nav').getByRole('button',{name:'全国'}));
+ await open();
+ const cinema=contracts.locator('[data-shop]').filter({hasText:'电影院'});
+ await click(cinema.getByRole('button',{name:'申请日租 6 元'}));
+ await cinema.getByText(name+' 已申请 · 到期复核 6 元').waitFor();
+ assert.equal(await contracts.evaluate(el=>el.scrollWidth<=el.clientWidth),true);
+ if(CITY_LIFE_CAPTURE)await page.screenshot({path:CITY_LIFE_CAPTURE+'-company-'+mobile+'.png'});
+ await click(cinema.getByRole('button',{name:'撤回申请'}));
+ await cinema.getByRole('button',{name:'申请买入 240 元'}).waitFor();
+ assert.match(await cinema.innerText(),/公司余额 500 元/);
+ assert.match(await dialog.locator('output').innerText(),/1500 元/);
+ console.log(mobile?'touch':'desktop','company / lease / withdrawal',name);
+}
+
 async function run(){
  const browser=await chromium.launch({executablePath:CHROMIUM_PATH||'/usr/bin/chromium',args:['--no-sandbox']});
  try{
   const errors=[];
-  const screens=process.argv.includes('--touch')?[true]:process.argv.includes('--desktop')?[false]:[false,true];
+  // A street conversation ends in real time. Run each screen in a fresh
+  // managed preview. The company form can be exercised sequentially.
+  const screens=process.argv.includes('--touch')?[true]:
+   process.argv.includes('--business')&&!process.argv.includes('--desktop')?[false,true]:[false];
   let previous=2;
   for(const mobile of screens){
    const page=await browser.newPage({viewport:mobile?{width:390,height:844}:{width:1240,height:840},isMobile:mobile,hasTouch:mobile});
@@ -19,8 +48,13 @@ async function run(){
    await click(page.locator('#civic'));
    const box=page.locator('#society article').filter({hasText:'朋友去哪儿'});
    await box.waitFor();
-   assert.equal(await box.locator('button').count(),6);
-   const cinema=box.getByRole('button',{name:/电影院/});
+   if(process.argv.includes('--business')){
+    await rentShop(page,box,click,mobile);
+    await page.close();
+    continue;
+   }
+   assert.equal(await box.locator('button[data-front]').count(),6);
+   const cinema=box.locator('button[data-front]').filter({hasText:'电影院'});
    assert.match(await cinema.innerText(),/在场 2 人/);
    assert.match(await cinema.innerText(),/15 元/);
    await click(box.locator('summary').filter({hasText:'商铺经营'}));
