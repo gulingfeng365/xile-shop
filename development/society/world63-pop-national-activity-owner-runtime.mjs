@@ -42,3 +42,5 @@ export function createFormalActivityOwnerRuntime({authorize,c38,readClock,readPr
  const readApprovedInitializationJob=createActivityInitializationJobVerifier({initializationDeploymentApproval});
  return createFormalNationalActivityOwnerControl({authorize,stateInitializer,readClock,readProcessedClock,readApprovedInitializationJob,deploymentApproval:activityDeploymentApproval,now});
 }
+// Exposed only for reproducible isolated packed-runtime parity tests.
+export {formalActivityOwnerFeed,formalActivityOwnerScopeDigest,parseFormalActivityOwnerScope,formalActivityOwnerPlan,createFormalNationalActivityOwnerControl} from './world63-pop-national-activity-owner-control.mjs';
