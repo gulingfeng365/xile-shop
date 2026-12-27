@@ -2,10 +2,11 @@ import {towns} from '../../site/city2d-jobs.js';
 import {pilotMap,crowdAtVenues} from './world63-city-scene.mjs';
 import {venueStatus} from './world63-city-business.mjs';
 import {cityJourneys} from './world63-city-flow.mjs';
+import {reservedSeats,atDoor,visitToday} from './world63-city-admission.mjs';
 
 // Publish only city totals and signs. The public roster already carries
 // current activity. Messages, readings, political views and peers stay private.
-export function cityReport(s,projected,focus){
+export function cityReport(s,projected,focus,spot){
  const rows=[],map=pilotMap(s);
  for(const d of Object.values(s.cityLife.districts)){
   const signs=[];
@@ -16,8 +17,12 @@ export function cityReport(s,projected,focus){
    const status=venueStatus(s,v);
    const price=v.sector===6?projected.firms[operator]?.price:v.fee;
    const live=counts?.get(v.plot);
+   const nearby=local&&atDoor(map,d,v,spot);
+   const available=local?Math.max(0,v.capacity-reservedSeats(s,d,v,s.now).size):undefined;
+   const visit=local&&visitToday(projected.me,v.plot,s.now);
    signs.push({plot:v.plot,block:v.block,name:v.name,kind:v.kind,status,visits:v.visits,sales:v.sales,
-    ...(local&&{live:live??{here:0,walking:0,waiting:0}}),
+    ...(local&&{live:live??{here:0,walking:0,waiting:0},nearby,available,licence:v.contract?.licence,
+      ...(visit&&{paidToday:visit.price})}),
     opens:v.opens,closes:v.closes,price,
     contract:v.contract?.type??v.status});
   }

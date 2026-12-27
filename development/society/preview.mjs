@@ -2,13 +2,14 @@ import {DatabaseSync} from 'node:sqlite';
 import {createServer} from 'node:http';
 import {readFileSync} from 'node:fs';
 import worker,{hash,processWorld} from './worker.mjs';
+import {memoryCityLife} from './world63-city-admission.mjs';
 const read=name=>readFileSync(new URL('../../'+name,import.meta.url),'utf8');
 export function sandbox(path=':memory:'){
  const db=new DatabaseSync(path);
  for(const file of ['schema','migrations/youdan-bank','migrations/city2d-society'])db.exec(read('database/'+file+'.sql'));
  db.exec('CREATE TABLE IF NOT EXISTS anchor(start INTEGER PRIMARY KEY); INSERT INTO anchor SELECT '+Date.now()+' WHERE NOT EXISTS(SELECT 1 FROM anchor)');
  const start=db.prepare('SELECT start FROM anchor').get().start;
- return {db,SOCIETY:'sandbox',WORLD_CLOCK:{fetch:()=>Response.json({worldMs:3600000+(Date.now()-start)*50,rate:50})},
+ return {db,[memoryCityLife]:path===':memory:',SOCIETY:'sandbox',WORLD_CLOCK:{fetch:()=>Response.json({worldMs:3600000+(Date.now()-start)*50,rate:50})},
  XILE_DB:{prepare(sql){
   const stmt=db.prepare(sql);
   return {bind(...args){return {first:()=>stmt.get(...args),all:()=>({results:stmt.all(...args)}),run:()=>stmt.run(...args)}},first:()=>stmt.get(),all:()=>({results:stmt.all()})}

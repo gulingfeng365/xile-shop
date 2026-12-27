@@ -665,6 +665,31 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
  function visit(c,k){dialog.close();travel(address(c,k))}
  function cityLifePanel(office,expanded){
   const summary=office.citySummary;
+  const venue=office.cityVenues.find(v=>v.nearby);
+  if(venue){
+   const receipt=venue.paidToday!=null;
+   const text=receipt?'今天已到访 · '+(venue.paidToday?'实付 '+venue.paidToday+' 元':'免费入场'):
+    venue.status!=='开放'?venue.status:!venue.available?'暂时满座，请稍后再来。':
+    '还可接待 '+venue.available+' 人，入场后保留半小时。每处每天限一次。';
+   const door=card('已到 · '+venue.name,text);
+   if(!receipt&&venue.available&&venue.status==='开放'){
+    const command={type:'cityLife',op:'visit',city,plot:venue.plot,price:venue.price,licence:venue.licence};
+    const visit=button(door,venue.price?'到店消费 · 支付 '+venue.price+' 元':'免费入场',async()=>{
+     visit.disabled=true;
+     try{
+      if(!await online.refresh()){notice.textContent='请在门口等候位置同步。';return}
+      // The six-second roster refresh may have redrawn the door card during
+      // the presence check. Bind the action to the quote, not the DOM node.
+      if(!dialog.open||tab!==0||city!==command.city)return;
+      const current=data?.firms[city*12]?.cityVenues?.find(v=>v.plot===command.plot);
+      if(current?.licence!==command.licence||current.price!==command.price){
+       notice.textContent='报价已变化，请重新确认。';return
+      }
+      if(current.paidToday==null)await sync(command);
+     }finally{visit.disabled=false}
+    },data.paused);
+   }
+  }
   const box=card(summary.area+' · 朋友去哪儿',summary.headline||'选择场所前往会面地点。');
   box.dataset.cityLife=String(city);
   const places=el(box,'div');places.className='sectors';
@@ -730,6 +755,11 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   body.replaceChildren();body.classList.remove("associationPage");
   const title=capitals[city].theme;
   if(tab===0||!data){
+   const office=data?.firms[city*12];
+   if(office?.citySummary){
+    cityLifePanel(office,expanded);
+    if(focusedFront)body.querySelector('[data-front="'+CSS.escape(focusedFront)+'"]')?.focus({preventScroll:true});
+   }
    if(towns.length>3&&data){
     const summary=totals(city,data.labour);
     const live=data.firms.filter(f=>f.city===city&&f.open&&!f.sealed);
@@ -750,11 +780,6 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    }else{
     button(r,'搭车到市中心',()=>visit(city,([0,9,10][city]??0)));
     button(r,'自驾导航',()=>{dialog.close();travel(address(city,([0,9,10][city]??0)),true)});
-   }
-   const office=data?.firms[city*12];
-   if(office?.citySummary){
-    cityLifePanel(office,expanded);
-    if(focusedFront)body.querySelector('[data-front="'+CSS.escape(focusedFront)+'"]')?.focus({preventScroll:true});
    }
    const grid=el(body,'div');grid.className='sectors';
    industries.forEach((s,k)=>{

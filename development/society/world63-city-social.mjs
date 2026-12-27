@@ -3,6 +3,7 @@ import {inCustody} from '../../site/city2d-law.js';
 import {localDay} from '../../site/city2d-leisure.js';
 import {rememberOuting} from './social.mjs';
 import {offer,admitPair} from './world63-city-business.mjs';
+import {reservedSeats} from './world63-city-admission.mjs';
 
 const conversations={
  '餐厅':['一起吃饭','这碗汤好鲜，你尝尝。','下次叫上大家一起来吧。'],
@@ -36,11 +37,7 @@ function read(n,news,at,via){
  n.civicApproval=Math.max(0,Math.min(100,(n.civicApproval??50)+news.effect*2));
 }
 function reserveSeat(s,d,v,at){
- const taken=new Set();
- for(const n of s.npcs.slice(d.city*60,d.city*60+60)){
-  const plan=n.plan?.meeting;
-  if(plan?.plot===v.plot&&n.phone?.booking?.expires>at)taken.add(plan.seat);
- }
+ const taken=reservedSeats(s,d,v,at);
  for(let seat=0;seat<v.capacity;seat+=2)if(!taken.has(seat)&&!taken.has(seat+1))return seat;
 }
 function invite(s,d,p,people,at,quote){

@@ -108,34 +108,40 @@ export function administer(s,map,at){
   }
  }
 }
-export function offer(s,v,at,quote){
+export function offer(s,v,at,quote,count=2){
  if(v?.status!=='营业'||!v.contract)return;
  if(!withinHours(v,at))return;
  const firm=s.firms[v.contract.operator];
  if(!active(firm))return;
  const goods=v.sector===6;
- if(goods&&(!cash(firm.stock)||firm.stock<2))return;
+ if(goods&&(!cash(firm.stock)||firm.stock<count))return;
  const price=goods?quote(firm):v.fee;
  if(cash(price))return {firm,price,goods};
 }
-// The caller resolves both actors and verifies co-presence. All monetary
-// changes are committed by the same society CAS as the two NPC records.
+// The caller supplies an offer recalculated in the current transaction.
+// A negative bank posting or both NPC debits commit with these same writes.
+export function recordSale(s,d,v,at,sale,count){
+ const {price,goods,firm}=sale;
+ const total=count*price,tax=Math.floor(total/10);
+ if(!cash(total)||!cash(firm.cash+total-tax)||!cash(s.treasury+tax)||
+    !cash(d.taxes+tax)||!cash(v.sales+total)||!cash(v.visits+count))return false;
+ if(goods){firm.stock-=count;firm.lastCustomer=s.tick}
+ firm.cash+=total-tax;s.treasury+=tax;d.taxes+=tax;
+ v.sales+=total;v.visits+=count;
+ v.lastSale={at,guests:count,total,tax,licence:v.contract.licence};
+ return true;
+}
 export function admitPair(s,d,v,at,quote,guests,booking){
  const sale=offer(s,v,at,quote);
  if(!sale||sale.price!==booking.price||v.contract.licence!==booking.licence||
-    guests.some(n=>!cash(n.funds)||n.funds<sale.price))return false;
- const {price,goods,firm}=sale;
- const total=2*price,tax=Math.floor(total/10);
- if(!cash(firm.cash+total-tax)||!cash(s.treasury+tax))return false;
+    guests.length!==2||guests[0]===guests[1]||
+    guests.some(n=>!cash(n.funds)||n.funds<sale.price)||!recordSale(s,d,v,at,sale,2))return false;
+ const {price}=sale;
  for(const n of guests){
   n.funds-=price;
   n.lastOuting={at,plot:v.plot,place:v.name,price,licence:v.contract.licence};
   n.energy=Math.min(100,(n.energy??75)+(v.kind==='餐厅'?16:5));
  }
- if(goods){firm.stock-=2;firm.lastCustomer=s.tick}
- firm.cash+=total-tax;s.treasury+=tax;d.taxes+=tax;
- v.sales+=total;v.visits+=2;
- v.lastSale={at,guests:2,total,tax,licence:v.contract.licence};
  return true;
 }
 
@@ -143,5 +149,5 @@ export function venueStatus(s,v){
  const operator=s.firms[v.contract?.operator];
  if(v.status!=='营业'||!active(operator))return '休业';
  if(!withinHours(v,s.now))return '打烊';
- return v.sector===6&&operator.stock<2?'售罄':'开放';
+ return v.sector===6&&operator.stock<1?'售罄':'开放';
 }

@@ -8,7 +8,9 @@ async function run(){
  const browser=await chromium.launch({executablePath:CHROMIUM_PATH||'/usr/bin/chromium',args:['--no-sandbox']});
  try{
   const errors=[];
-  for(const mobile of [false,true]){
+  const screens=process.argv.includes('--touch')?[true]:process.argv.includes('--desktop')?[false]:[false,true];
+  let previous=2;
+  for(const mobile of screens){
    const page=await browser.newPage({viewport:mobile?{width:390,height:844}:{width:1240,height:840},isMobile:mobile,hasTouch:mobile});
    page.setDefaultTimeout(18000);
    page.on('pageerror',e=>errors.push(e.message));
@@ -22,7 +24,7 @@ async function run(){
    assert.match(await cinema.innerText(),/在场 2 人/);
    assert.match(await cinema.innerText(),/15 元/);
    await click(box.locator('summary').filter({hasText:'商铺经营'}));
-   assert.match(await box.innerText(),/电影院 · 租赁 · 累计收入 30 元/);
+   assert.ok((await box.innerText()).includes('电影院 · 租赁 · 累计收入 '+previous*15+' 元'));
    const travel=box.locator('details[data-group="journeys"]');
    await click(travel.locator('summary'));
    assert.match(await travel.innerText(),/出差 · 喜乐城 →/);
@@ -54,9 +56,25 @@ async function run(){
      attendees:data.firms[0].cityVenues.find(v=>v.kind==='电影院').visits};
    });
    assert.equal(result.venue,'商业中心电影院');
-   assert.equal(result.attendees,2);
+   assert.equal(result.attendees,previous);
    assert.deepEqual(result.chat.sort(),['林青禾','许子涵'].sort());
    console.log(mobile?'touch':'desktop',result,await speech.jsonValue());
+   await click(page.locator('#civic'));
+   const door=page.locator('#society article').filter({hasText:'已到 · 商业中心电影院'});
+   try{
+    await click(door.getByRole('button',{name:'到店消费 · 支付 15 元'}));
+    await door.getByText(/今天已到访 · 实付 15 元/).waitFor();
+   }catch(error){
+    console.error('Payment',await page.locator('#society footer').textContent(),await door.allInnerTexts());
+    throw error;
+   }
+   assert.match(await page.locator('#society output').innerText(),/1985 元/);
+   assert.equal(await door.getByRole('button').count(),0);
+   previous++;
+   const after=await page.evaluate(()=>fetch('/api/world/society?crew=0').then(r=>r.json()));
+   assert.equal(after.account.deposit,1985);
+   assert.equal(after.firms[0].cityVenues.find(v=>v.kind==='电影院').visits,previous);
+   if(CITY_LIFE_CAPTURE)await page.screenshot({path:CITY_LIFE_CAPTURE+'-payment-'+mobile+'.png'});
    await page.close();
   }
   assert.deepEqual(errors,[]);

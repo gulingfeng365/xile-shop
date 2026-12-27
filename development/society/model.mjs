@@ -34,6 +34,7 @@ import {peerExchange,giftView} from './social.mjs';
 import {perform as dailyAction} from './life.mjs';
 import {leisureAction} from './leisure.mjs';
 import {planDay,runErrands,prepareCityLife} from './daybook.mjs';
+import {visitVenue} from './world63-city-admission.mjs';
 import {attendance,finishShift,atWork} from './attendance.mjs';
 import {performFormalClinicCare,viewFormalClinicReceipts} from './world63-formal-clinic.mjs';
 import {noteFormalHospitalUse,operateFormalSanitation,viewFormalSanitation,ownFormalSanitation} from './world63-formal-sanitation.mjs';
@@ -437,6 +438,10 @@ export function act(s,id,a,payout,spot,peers=[],lifeRule=null,authorityClock=nul
  if(w&&!w.done&&['pulse','duty','backup','handover','cancel'].includes(a.type)&&attendance(w,current,spot,s.now,formalWorld63&&policeFieldAttendance(s,id,spot))){
   [delta,message]=finishShift(s,p,current,job,'absent',check);
  }else if(a.type==='culture')message=cultureAction(s,id,p,a,check);
+ else if(a.type==='cityLife'){
+  check(!formalWorld63&&s.cityLife&&towns.length===63,'四城活动未开放');
+  [delta,message]=visitVenue(s,p,a,spot,quote,check);
+ }
  else if(a.type==='outing')[delta,message]=outingAction(s,p,a,spot,check,quote);
  else if(a.type==='social')message=peerExchange(s,p,a,spot,peers,check,person,id);
  else if(a.type==='daylife')[delta,message]=dailyAction(s,p,a,spot,check,s.now,p,id);
