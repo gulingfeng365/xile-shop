@@ -1,6 +1,7 @@
 // Only the existing city offices can issue licences and resolve claims.
 // Both departments draw on the daily ceiling and the shared treasury.
 import {towns} from '../../site/city2d-jobs.js';
+import {localDay} from '../../site/city2d-leisure.js';
 export const cash=n=>Number.isSafeInteger(n)&&n>=0;
 export const active=f=>f?.open&&!f.sealed&&!f.owner&&cash(f.cash);
 export const lease=6,term=6;
@@ -8,7 +9,8 @@ export const lease=6,term=6;
 export function publish(s,d,at,venue,title,effect){
  const item={at,edition:++d.sequence,block:venue.block,title:venue.name+title,effect};
  d.bulletin=item;
- d.headlines=[item,...(d.headlines??[])].slice(0,6);
+ d.publishedDay=localDay(at);
+ d.headlines=[{...item,direct:0,forwarded:0},...(d.headlines??[])].slice(0,6);
  s.news.unshift(towns[d.city]+' · '+item.title);
  s.news.length=Math.min(24,s.news.length);
 }

@@ -24,15 +24,24 @@ function canGo(s,p,at){
   !(n.knockedOutUntil>at||n.coverUntil>s.tick||s.routines?.[p.id]?.until>at)&&
   !inCustody(n.armory?.case)&&(n.health??100)>=85&&(n.energy??75)>=30;
 }
-function send(n,peer,at,text){
+// A forwarded story is the edition that was actually sent. Do not forward
+// a link to changing headlines, private reading history or the reader counts.
+function story({at,edition,block,title,effect}){
+ return {at,edition,block,title,effect};
+}
+const recent=(news,at)=>news&&news.at<=at&&at-news.at<86400000;
+function send(n,peer,at,text,article){
  const box=phone(n).messages;
- box.unshift({from:peer.id,at,text});
+ box.unshift({from:peer.id,at,text,...(article&&{shared:story(article)})});
  box.length=Math.min(6,box.length);
 }
-function read(n,news,at,via){
- if(!news||phone(n).article?.edition>=news.edition)return;
+function read(n,d,news,at,via){
+ if(!recent(news,at)||phone(n).article?.edition>=news.edition)return;
  const device=phone(n);
- device.article={...news,readAt:at,via};
+ device.article={...story(news),readAt:at,via};
+ const issue=d.headlines?.find(item=>item.edition===news.edition);
+ const channel=via==='本地新闻'?'direct':'forwarded';
+ if(issue)issue[channel]=(issue[channel]??0)+1;
  // A public-service headline affects civic approval, never a ballot.
  n.civicApproval=Math.max(0,Math.min(100,(n.civicApproval??50)+news.effect*2));
 }
@@ -42,39 +51,44 @@ function reserveSeat(s,d,v,at){
 }
 function invite(s,d,p,people,at,quote){
  const n=s.npcs[p.index],today=localDay(at);
+ // Alternate which shift partner takes the initiative. The role belongs to
+ // the invitation, even when the meeting straddles local midnight.
+ if(p.firm%2!==today%2)return false;
  if(!canGo(s,p,at)||n.plan.meeting||n.phone?.booking?.expires>at)return false;
  const device=phone(n);
  if(device.invitedDay===today)return false;
- read(n,d.bulletin,at,'本地新闻');
+ read(n,d,d.bulletin,at,'本地新闻');
+ const article=recent(device.article,at)?device.article:null;
  device.invitedDay=today;
- n.plan.phone='看手机新闻';
+ n.plan.phone=article?'看手机新闻':'查看手机';
  // Established friends first. Otherwise meet a fellow shift worker at
  // the common shopping stop, forming a contact only on a successful visit.
  const affinity=q=>n.social?.[q.id]?.affinity??0;
  const candidates=people.slice(p.city*60,p.city*60+60).filter(q=>{
-  if(!q||q.firm%2===0||q.slot!==p.slot||!canGo(s,q,at))return false;
+  if(!q||q.firm%2===p.firm%2||q.slot!==p.slot||!canGo(s,q,at))return false;
   const other=s.npcs[q.index],time=phase(s,q,at).time;
   return time>=700&&time<740&&!other.plan.meeting&&!(other.phone?.booking?.expires>at)&&
    ![n.social?.[q.id],other.social?.[p.id]].some(link=>link?.until>at||link?.cooldown>at);
  });
- candidates.sort((a,b)=>affinity(b)-affinity(a)||Math.abs(a.firm-p.firm-1)-Math.abs(b.firm-p.firm-1));
+ const partner=p.firm%2?p.firm-1:p.firm+1;
+ candidates.sort((a,b)=>affinity(b)-affinity(a)||Math.abs(a.firm-partner)-Math.abs(b.firm-partner));
  const q=candidates[0];
  if(!q)return true;
  const arrival=at+(856-722)*second;
  const venues=d.venues.filter(v=>v.kind!=='餐厅'||n.treated!==localDay(arrival));
- const preference=(p.firm/2+p.slot+today)%Math.max(1,venues.length);
+ const preference=(Math.floor(p.firm/2)+p.slot+today)%Math.max(1,venues.length);
  const ranked=venues.map((v,i)=>({v,weight:(i+venues.length-preference)%venues.length-
-  (v.block===device.article?.block&&p.slot%2===0?device.article.effect*venues.length:0)}));
+  (v.block===article?.block&&p.slot%2===0?article.effect*venues.length:0)}));
  for(const {v} of ranked.sort((a,b)=>a.weight-b.weight)){
   const sale=offer(s,v,arrival,quote);
   if(!sale||n.funds<sale.price||reserveSeat(s,d,v,at)===undefined)continue;
-  const booking={at,block:v.block,licence:v.contract.licence,price:sale.price,expires:at+300*second,status:'sent'};
+  const booking={at,host:p.index,block:v.block,licence:v.contract.licence,price:sale.price,expires:at+300*second,status:'sent'};
   device.booking={...booking,peer:q.index};
   const guest=s.npcs[q.index];
   phone(guest).booking={...booking,peer:p.index};
   n.plan.phone='发消息约朋友';
   guest.plan.phone='收到朋友邀约';
-  send(guest,p,at,'下班去'+v.name+'吗？'+(sale.price?'每人 '+sale.price+' 元。':'不用门票。'));
+  send(guest,p,at,'下班去'+v.name+'吗？'+(sale.price?'每人 '+sale.price+' 元。':'不用门票。'),article);
   return true;
  }
  return true;
@@ -91,7 +105,7 @@ function respond(s,d,p,q,v,at,b,quote){
    return canGo(s,person,at)&&phase(s,person,at).index===3&&actor.funds>=b.price&&
     !(v.kind==='餐厅'&&actor.treated===localDay(at));
   });
- read(other,n.phone.article,at,p.id);
+ read(other,d,message.shared,at,p.id);
  send(n,q,at,yes?'好，门口见！':'今天不方便，改天再约。');
  n.phone.messages[0].readAt=at;
  for(const [index,person] of [p,q].entries()){
@@ -131,7 +145,7 @@ function meet(s,map,d,p,q,v,at,b,quote,lastChance){
   if(!together){plan.line='没等到朋友，准备回去了。';continue}
   plan.metAt=at;
   plan.line=paid?lines[i]:'今天没能进去，下次再来吧。';
-  const news=device.article,shared=paid&&news?.block===v.block&&news.effect>0;
+  const news=device.article,shared=paid&&recent(news,at)&&news.block===v.block&&news.effect>0;
   rememberOuting(actor,peer.id,at,plan.line,shared);
   actor.memory='和'+peer.name+'在'+v.name+plan.activity+'。';
   (actor.daily??={}).last=actor.memory;
@@ -143,9 +157,9 @@ export function socialEvent(s,map,people,p,at,op,quote){
  const d=s.cityLife.districts[p.city];
  if(op==='invite')return invite(s,d,p,people,at,quote);
  const n=s.npcs[p.index],b=n.phone?.booking,q=people[b?.peer];
- if(!q||q.city!==p.city||b.at>=at||b.expires<=at)return false;
+ if(!q||b.host!==p.index||q.city!==p.city||b.at>=at||b.expires<=at)return false;
  const back=s.npcs[q.index]?.phone?.booking;
- if(back?.peer!==p.index||back.at!==b.at||back.status!==b.status||back.block!==b.block||
+ if(back?.peer!==p.index||back.host!==p.index||back.at!==b.at||back.status!==b.status||back.block!==b.block||
     back.licence!==b.licence||back.price!==b.price)return false;
  const venue=d.venues.find(v=>v.block===b.block);
  if(!venue)return false;

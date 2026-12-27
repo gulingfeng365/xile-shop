@@ -5,7 +5,8 @@ process.env.CITY_NATIONAL='1';
 const {create,advance,view,quote}=await import('./model.mjs');
 const {sandbox,guest}=await import('./preview.mjs');
 const {processWorld}=await import('./worker.mjs');
-const {readState}=await import('./storage.mjs');
+const {readState,writeState}=await import('./storage.mjs');
+const {publish}=await import('./world63-city-government.mjs');
 const {cityReport}=await import('./world63-city-report.mjs');
 const {administer,pilotCities,offer}=await import('./world63-city-business.mjs');
 const {advanceFlows,cityJourneys}=await import('./world63-city-flow.mjs');
@@ -296,15 +297,92 @@ test('forwarded local news changes the next outing, friendship and civic opinion
   const d=s.cityLife.districts[0];
   d.bulletin={...d.bulletin,block:1,title:effect>0?'公园增设树荫':'公园服务争议',effect};
   to(s,720);
-  const a=s.npcs[40],b=s.npcs[45];
+  const a=s.npcs[20],b=s.npcs[25];
   assert.equal(a.phone.article.via,'本地新闻');
-  assert.equal(b.phone.article.via,'civic-40');
+  assert.equal(b.phone.article.via,'civic-20');
   assert.equal(b.phone.article.title,d.bulletin.title);
   assert.equal(b.civicApproval,50+effect*2);
-  assert.equal(b.social['civic-40'].affinity,effect>0?2:1);
-  assert.equal(b.lastOuting.place,effect>0?'商业中心公园':'商业中心体育场');
-  assert.equal(b.lastOuting.price,effect>0?0:10);
+  assert.equal(b.social['civic-20'].affinity,effect>0?2:1);
+  assert.equal(b.lastOuting.place,effect>0?'商业中心公园':'商业中心电影院');
+  assert.equal(b.lastOuting.price,effect>0?0:15);
+  // News about the park makes it fill up. A later pair reads the same
+  // story, but only establishes a contact if they can actually get in.
+  const late=s.npcs[45];
+  assert.equal(late.phone.article.via,'civic-40');
+  assert.equal(late.phone.booking.status,effect>0?'declined':'visited');
+  assert.equal(late.lastOuting?.place,effect>0?undefined:'商业中心体育场');
+  assert.equal(late.social?.['civic-40']?.affinity,effect>0?undefined:1);
  }
+});
+
+test('the inbox keeps the sent edition across SQLite snapshots and counts each reader once without exposing them',async t=>{
+ const env=sandbox();t.after(()=>env.db.close());
+ env.SOCIETY_CITY_LIFE='isolated';
+ let now=72*second;
+ env.WORLD_CLOCK.fetch=()=>Response.json({worldMs:now,rate:50});
+ const user=await guest(env.db),db=env.XILE_DB;
+ const poll=()=>processWorld(env,user.id,null,[0]);
+ await poll();now=162*second;
+ const sent=(await poll()).firms[0].citySummary;
+ assert.equal(sent.headlines[0].forwarded,0);
+ assert.equal(sent.headlines[0].direct,sent.readership.readers);
+ const {state,version,previous}=await readState(db);
+ const d=state.cityLife.districts[0],saved=state.npcs[16].phone.messages[0].shared;
+ assert.deepEqual(Object.keys(saved).sort(),['at','block','edition','effect','title']);
+ assert.equal(saved.title,d.bulletin.title);
+ // Change both the publisher and the sender's screen before the guest opens
+ // their copy. No receipt or personal reading state should travel with it.
+ publish(state,d,now,d.venues[1],'临时休业',-1);
+ state.npcs[11].phone.article={...d.bulletin,via:'本地新闻',readAt:now};
+ await db.batch(writeState(db,state,version+1,previous));
+ now=185*second;
+ const [one,two]=await Promise.all([poll(),poll()]);
+ const info=one.firms[0].citySummary;
+ assert.deepEqual(info,two.firms[0].citySummary);
+ assert.equal(info.headlines[0].forwarded,0);
+ assert.equal(info.headlines[1].forwarded,4);
+ assert.deepEqual(info.readership,{sample:60,readers:8,approval:50.3});
+ const after=await readState(db),guestNpc=after.state.npcs[16];
+ assert.equal(guestNpc.phone.article.title,saved.title);
+ assert.equal(guestNpc.phone.article.via,'civic-11');
+ assert.equal(guestNpc.civicApproval,52);
+ assert.doesNotMatch(JSON.stringify(info),/messages|civic-|holder|readAt|civicApproval/);
+ assert.deepEqual((await poll()).firms[0].citySummary,info);
+ assert.equal((await readState(db)).version,after.version);
+});
+
+test('yesterday’s expired article is neither forwarded nor used for a new invitation',()=>{
+ const s=morning();to(s,72);
+ const d=s.cityLife.districts[0];
+ d.bulletin.at-=86400000;
+ to(s,185);
+ assert.equal(s.npcs[16].phone.messages[0].shared,undefined);
+ assert.equal(s.npcs[16].phone.article,undefined);
+ assert.equal(s.npcs[16].civicApproval,undefined);
+ assert.equal(projection(s).firms[0].citySummary.readership.readers,0);
+});
+
+test('friends can return an invitation the next day without a second charge or duplicate reply',()=>{
+ const s=morning(),a=s.npcs[11],b=s.npcs[16];
+ to(s,295);
+ assert.equal(a.phone.booking.host,11);
+ assert.equal(b.lastOuting.place,'商业中心电影院');
+ to(s,1728+162);
+ assert.equal(a.phone.booking.host,16);
+ assert.equal(a.phone.messages[0].from,'civic-16');
+ assert.equal(a.phone.messages[0].readAt,undefined);
+ to(s,1728+185);
+ assert.equal(a.phone.article.via,'civic-16');
+ assert.equal(a.phone.booking.status,'accepted');
+ assert.equal(b.phone.messages.filter(m=>m.at>=b.phone.booking.at).length,1);
+ to(s,1728+295);
+ assert.equal(b.lastOuting.place,'商业中心体育场');
+ assert.deepEqual(a.lastOuting,b.lastOuting);
+ assert.equal(a.social['civic-16'].affinity,2);
+ assert.equal(b.social['civic-11'].affinity,2);
+ const last=JSON.stringify([a.lastOuting,b.lastOuting,a.phone,b.phone]);
+ to(s,1728+340);
+ assert.equal(JSON.stringify([a.lastOuting,b.lastOuting,a.phone,b.phone]),last);
 });
 
 test('formal worlds ignore an accidentally supplied simulation option',()=>{

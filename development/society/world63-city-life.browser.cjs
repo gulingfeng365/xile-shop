@@ -57,6 +57,11 @@ async function run(){
    const cinema=box.locator('button[data-front]').filter({hasText:'电影院'});
    assert.match(await cinema.innerText(),/在场 2 人/);
    assert.match(await cinema.innerText(),/15 元/);
+   const news=box.locator('details[data-group="news"]');
+   await click(news.locator('summary'));
+   assert.match(await news.innerText(),/直接阅读 4 人 · 好友转发后阅读 4 人/);
+   assert.match(await news.innerText(),/公共服务评价均分 50.3/);
+   await click(news.locator('summary'));
    await click(box.locator('summary').filter({hasText:'商铺经营'}));
    assert.ok((await box.innerText()).includes('电影院 · 租赁 · 累计收入 '+previous*15+' 元'));
    const travel=box.locator('details[data-group="journeys"]');

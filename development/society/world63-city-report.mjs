@@ -36,7 +36,11 @@ export function cityReport(s,projected,focus,spot,viewer){
   office.citySummary.justice=d.justice;
   office.citySummary.cases=d.cases.slice(0,6).map(({plot,amount,result,licence})=>
    ({kind:d.venues.find(v=>v.plot===plot)?.kind,amount,result,licence}));
-  office.citySummary.headlines=d.headlines?.map(({at,title})=>({at,title}));
+  const residents=s.npcs.slice(d.city*60,d.city*60+60);
+  const sum=residents.reduce((n,r)=>n+(r.civicApproval??50),0);
+  office.citySummary.readership={sample:residents.length,approval:Math.round(sum*10/residents.length)/10,
+   readers:residents.filter(r=>r.phone?.article?.readAt>s.now-86400000).length};
+  office.citySummary.headlines=d.headlines?.map(({at,title,direct=0,forwarded=0})=>({at,title,direct,forwarded}));
   const moves=[d.lastArrival,d.lastDeparture].filter(Boolean).sort((a,b)=>b.tick-a.tick);
   office.citySummary.moves=moves.map(({fromCity,toCity,reason,sector,tick})=>({fromCity,toCity,reason,sector,tick}));
   office.citySummary.journeys=cityJourneys(s,d.city);

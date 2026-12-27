@@ -3,6 +3,7 @@
 import {active,cash,publish} from './world63-city-government.mjs';
 import {advanceContract,operatorReady} from './world63-city-contracts.mjs';
 import {seats} from '../../site/city2d-nation-data.js';
+import {localDay} from '../../site/city2d-leisure.js';
 import {gatheringSite} from '../../site/city2d-routine.js';
 
 export const pilotCities=[0,3,12,15];
@@ -45,15 +46,14 @@ export function administer(s,map,at){
   const d=life.districts[city]??=establish(map,city);
   if(d.tick===s.tick)continue;
   d.tick=s.tick;
-  const today=Math.floor((at+28800000)/86400000);
+  const today=localDay(at);
   if(today!==d.day){d.day=today;d.spent=0;d.justice=0}
   for(const v of d.venues)advanceContract(s,d,v,at,map);
   // A local event is published only if the newsroom is actually operating.
-  if(d.bulletin?.at!==at&&d.publishedDay!==today&&active(s.firms[city*12+11])){
+  if(d.publishedDay!==today&&active(s.firms[city*12+11])){
    const open=d.venues.filter(v=>v.status==='营业'&&operatorReady(s,v));
    if(open.length){
     publish(s,d,at,open[(today+city)%open.length],'今日开放，欢迎街坊结伴来访',1);
-    d.publishedDay=today;
    }
   }
  }

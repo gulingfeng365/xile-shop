@@ -758,6 +758,18 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    el(group,'summary',title);
    return group;
   };
+  if(summary.readership){
+   const {readers,sample,approval}=summary.readership;
+   const news=section('news','本地新闻 · '+readers+' 位街坊读过');
+   el(news,'p','近 24 小时，'+sample+' 位街坊中有 '+readers+' 人读了本地新闻。公共服务评价均分 '+approval+' / 100。');
+   if(!summary.headlines?.length)el(news,'small','暂无本地消息');
+   for(const item of summary.headlines??[]){
+    const age=Math.floor((data.now-item.at)/3600000);
+    const label=age<1?'刚刚':age<24?age+' 小时前':Math.floor(age/24)+' 天前';
+    el(news,'p',item.title);
+    el(news,'small',label+' · 直接阅读 '+item.direct+' 人 · 好友转发后阅读 '+item.forwarded+' 人');
+   }
+  }
   const stats=section('business','商铺经营与市政收支');
   for(const v of office.cityVenues)el(stats,'p',v.kind+' · '+v.contract+' · 累计收入 '+v.sales+' 元 · '+v.visits+' 人次');
   el(stats,'p','累计登记 '+summary.registrations+' 件，待处理租约争议 '+summary.disputes+' 件。');

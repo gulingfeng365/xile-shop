@@ -119,8 +119,8 @@ export function runErrands(s,start,end,quote,cityLife=false){
   const phase=routinePhase(p,start,delayAt(note,start));
   const elapsed=(end-start+delayAt(note,start)-delayAt(note,end))/second;
   const time=phase.time;
-  const host=cityLife&&p.firm%2===0&&s.cityLife.districts[p.city];
-  const cycle=p.firm%12===0?(host?civicSocialSchedule:civicSchedule):(host?socialSchedule:regularSchedule);
+  const local=cityLife&&s.cityLife.districts[p.city];
+  const cycle=p.firm%12===0?(local?civicSocialSchedule:civicSchedule):(local?socialSchedule:regularSchedule);
   for(const [offset,sector] of cycle){
    if(sector==='pickup'||sector==='delivery'){
     if(n.energy<30)continue;
