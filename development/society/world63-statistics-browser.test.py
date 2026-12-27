@@ -17,9 +17,17 @@ SERVER = """
 import {createInterface} from 'node:readline';
 import {statisticsWebFixture} from './world63-statistics-fixture.mjs';
 import {world63OwnerEntry} from './world63-owner-entry.mjs';
+import {authorizeWorld63} from './world63-auth-entry.mjs';
+import {readClock} from './worker.mjs';
+import {buildStatisticsModule} from '../../tools/compose-world63-statistics-main.mjs';
 const {env,sqlite}=await statisticsWebFixture({partitions:1322});
 sqlite.exec('PRAGMA query_only=ON');
 const app=world63OwnerEntry({});
+if(process.env.STATS_PACKED){
+  const {source}=await buildStatisticsModule();
+  const {fetchNationalStatistics}=await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
+  app.fetch=(request,env)=>fetchNationalStatistics(request,env,{authorize:authorizeWorld63,readClock});
+}
 for await(const line of createInterface({input:process.stdin,crlfDelay:Infinity})){
   const {url,headers}=JSON.parse(line);
   const r=await app.fetch(new Request(url,{headers}),env);
@@ -139,6 +147,30 @@ def run():
             fault = False
             page.locator('#refresh').click()
             expect(values).to_have_count(4)
+            if os.environ.get("STATS_ARCHIVE"):
+                # Use a local response. The archived page itself must never
+                # issue a request, even when changing district or topic.
+                snapshot = Path(os.environ["STATS_ARCHIVE"]).read_text()
+                before = len(requests)
+                page.route('https://archive.invalid/report', lambda r: r.fulfill(
+                    status=200, content_type='text/html; charset=utf-8', body=snapshot))
+                page.goto('https://archive.invalid/report')
+                expect(page.locator('.sample')).to_contain_text('合成数据')
+                expect(values).to_have_text(['2', '1', '1', '2'])
+                screenshot(page, 'example')
+                page.get_by_text('全部编号', exact=True).click()
+                page.get_by_text('近 24 小时', exact=True).click()
+                expect(values).to_have_text(['3', '1', '1', '4'])
+                page.set_viewport_size({'width': 390, 'height': 844})
+                check_width(page)
+                screenshot(page, 'example-mobile')
+                page.locator('select').first.select_option('YD-BC')
+                expect(page.locator('h1')).to_have_text('北辰州')
+                page.get_by_text('民生与经济', exact=True).click()
+                expect(page.locator('.financial')).to_have_count(8)
+                expect(page.locator('.hist')).to_have_count(1)
+                check_width(page)
+                assert before == len(requests)
             assert all(urlsplit(url).netloc == 'bureau.invalid' for url in requests)
             assert not errors, errors
             print('PASS statistics UI, mobile to desktop, same-origin reads', len(requests))
