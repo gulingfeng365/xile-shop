@@ -67,11 +67,14 @@ async function scenario(width,height){
    await wait('提前支取');
    await btn(/^提前支取/).click();await transact(/^确认提前支取/,'finance','withdraw');
    await wait('个人定期 100 元');
-   await btn(/^分期购买/).click();await transact(/^确认分期购买/,'finance','consumer');
+   await btn(/^分期购买/).click();
+   await wait('未来七日含已到期还需预留 15 元');await wait('留出还款后可用 9,980 元');
+   await transact(/^确认分期购买/,'finance','consumer');
    await wait('消费分期 · 正常');await shot('installment');
    await section.getByText(/还款日历/).first().click();
    await btn(/^提前还至第 2 期/).scrollIntoViewIfNeeded();await shot('calendar');
    await btn(/^提前还至第 2 期/).click();
+   await wait('未来七日含已到期还需预留 5 元');await wait('留出还款后可用 9,980 元');
    await transact(/^确认提前还至第 2 期/,'finance','repay');
    await wait('第 3 / 3 期');
    await btn(/^结清 /).click();await transact(/^确认结清 /,'finance','repay');
@@ -147,6 +150,7 @@ async function scenario(width,height){
    await reload();await tab('劳资');await wait('新班次每班加薪 2 元');
    await shot('labor');
    await btn('查看合同培训资格').click();await wait('集体合同 · 转岗培训');
+   await wait('预计每班多 4 元');await wait('约需 4 个加薪班次收回');
    await btn(/^用合同名额报名/).scrollIntoViewIfNeeded();await shot('training');
    await transact(/^用合同名额报名/,'career','sponsored');
    await transact('按标准抽检','career','answer');
@@ -175,7 +179,9 @@ async function scenario(width,height){
    await section.getByLabel('房源',{exact:true}).selectOption(String(offer.unit));
    await btn('查看住房按揭').click();
    assert.equal(await section.getByLabel('选择按揭房源').inputValue(),String(offer.unit));
-   await btn(/^按揭购房/).click();await wait('核对交易');await shot('mortgage');
+   await btn(/^按揭购房/).click();await wait('核对交易');
+   await wait('未来七日含已到期还需预留 '+offer.weekDue.toLocaleString('zh-CN')+' 元');
+   await shot('mortgage');
    await transact(/^确认按揭购房/,'finance','mortgage');await wait('住房按揭 · 正常');
    await tab('市集');await btn(/结清按揭后可售回/).click();
    await btn(/^结清 /).click();await transact(/^确认结清 /,'finance','repay');

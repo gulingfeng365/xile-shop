@@ -310,3 +310,30 @@ test('voluntary retraining requires actual paid practice, sufficient savings and
  assert.equal(careerJob(s,f,2,n).certificatePay,1);
  assert.equal(total(s),bank)
 });
+
+test('an incumbent keeps the old skill premium until all requirements for the senior role are met',()=>{
+ const s=setup(),i=s.firms.length-1,f=s.firms[i],p=s.people.worker;
+ Object.assign(p,{firm:i,role:1});f.staff.push('worker');
+ const old=careerJob(s,f,1,p);
+ assert.equal(profile(s).progress.extra,1);
+ qualify(s,'automation');
+ const trained=careerJob(s,f,1,p);
+ assert.equal(trained.pay,old.pay+1);assert.equal(profile(s).progress,undefined);
+ courseAction(s,quote(s),'founder');shifts(s,4);
+ courseAction(s,quote(s),'founder');
+ assert.equal(profile(s).progress.waiting,true);
+ assert.equal(profile(s).progress.extra,5);
+ assert.equal(profile(s).progress.breakEven,null);
+ shifts(s,4);
+ assert.equal(profile(s).progress.shifts,3);
+ assert.equal(profile(s).progress.waiting,false);
+ assert.equal(careerJob(s,f,1,p).title,'工程师');
+ assert.equal(careerJob(s,f,1,p).pay,trained.pay);
+ p.xp[7]=3;
+ assert.equal(profile(s).progress,undefined);
+ const converted=careerJob(s,f,1,p);
+ assert.equal(converted.title,'机器人集成师');
+ assert.equal(converted.pay,trained.pay+5+converted.experiencePay);
+ f.staff=[];
+ p.xp[7]=0;assert.equal(profile(s).progress,undefined)
+});

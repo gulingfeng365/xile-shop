@@ -10,6 +10,16 @@ export function careerPanel({data,city,body,el,button,card,action,show}){
  const count=career.courses.filter(c=>c.earned).length;
  const bio=card('我的履历',career.education+' · 完成 '+career.experience+' 班 · 已获 '+count+' 项资格');
  el(bio,'small','同行业每完成 3 班，班薪增加 1，最多增加 2。高中学历和对口实训各加 1，岗位考核通过另加 1，持岗位所需资格加 2。');
+ const path=career.progress;
+ if(path){
+  const needs=[];
+  if(path.waiting)needs.push('单位完成研发');
+  if(!path.held)needs.push(q?.course===path.course?'通过'+path.label+'考核':'取得'+path.label);
+  if(path.shifts)needs.push('高中毕业或同行业再做 '+path.shifts+' 班');
+  el(bio,'p',path.title+' · '+needs.join('、')+'后，预计每班多 '+path.extra+' 元。');
+  const recover=path.breakEven&&q?.course!==path.course?'自费学费约需 '+path.breakEven+' 个加薪班次收回。':'';
+  el(bio,'small',recover+'按当前合同与资历估算，在做的班次仍按原薪结算。')
+ }
  if(towns.length>3)button(bio,'查看学业',()=>show(11));
  button(bio,'查看招聘与班薪',()=>show(1));
  if(busy||exhausted)el(bio,'p',busy?'下班或结束营运后可以进修。':'体力不足，先补充体力。');
@@ -52,6 +62,11 @@ export function careerPanel({data,city,body,el,button,card,action,show}){
    const available=f?.open&&!f.sealed;
    const funded=account&&!account.frozen&&account.deposit>=course.price;
    el(box,'small',(f?.name??'本地机构')+' · 两题考核 · 每次作答消耗 2 点体力');
+   const liquid=data.finance?.loan?.weekAhead?.free;
+   if(available&&funded&&Number.isSafeInteger(liquid)&&liquid<course.price){
+    el(box,'p','自费后，未来七日含已到期还款还差 '+(course.price-liquid)+' 元。');
+    button(box,'查看还款日历',()=>show(14))
+   }
    action(box,(grant?.plan.course===course.key?'自费报名':'报名')+course.label+' · '+course.price+' 联邦币','career',
     {op:'enroll',course:course.key,city,price:course.price},busy||exhausted||!available||!funded);
    if(!available||!funded)el(box,'small',!available?'机构暂停招生。':'请先检查存款余额和账户状态。');

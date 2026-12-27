@@ -98,6 +98,14 @@ const electives={快递员:'driving',调度员:'driving',编辑:'english',酒店
 const electiveSectors=[7,8,11];
 const conversion=(f,role)=>paths[f.sector]?.steps.find(([slot],i)=>slot===role&&i<levelOf(f));
 
+function skillPremium(base,step){
+ const required=step?.[4]??licenseFor(base);
+ const course=required??electives[base.title];
+ return {course,value:required?2:course?1:0}
+}
+const seniorStep=(f,step)=>!!step&&step===paths[f.sector].steps[1];
+const techPremium=(f,step)=>step?(seniorStep(f,step)?4:2):0;
+
 // A quote, never proof of a vacancy or a payment. Existing exams, appointment
 // rules and the worker's locked shift wage still apply independently.
 export function careerJob(s,f,role,person,index=s.firms.indexOf(f)){
@@ -105,7 +113,7 @@ export function careerJob(s,f,role,person,index=s.firms.indexOf(f)){
  if(!base)return;
  const step=conversion(f,role),required=step?.[4]??licenseFor(base);
  const shifts=experience(s,person,f.sector),stage=education(person);
- const senior=step&&step===paths[f.sector].steps[1];
+ const senior=seniorStep(f,step);
  const missing=[];
  if(required&&!earned(person,required))missing.push(courses[required].label);
  if(senior&&stage<2&&shifts<3)missing.push('高中毕业或同行业完成 3 班');
@@ -115,15 +123,39 @@ export function careerJob(s,f,role,person,index=s.firms.indexOf(f)){
  const retain=incumbent&&missing.length>0;
  const job=step&&!retain?{...base,title:step[2],duty:step[3]}:base;
  const educationPay=Number(stage>=2)+Number(specialist(person,f.sector));
- const optional=!step&&electives[base.title];
+ const skill=skillPremium(base,retain?null:step);
  const certificatePay=Number(person?.certificates?.[index+'-'+role]===true)+
-  (required&&earned(person,required)?2:optional&&earned(person,optional)?1:0);
+  (skill.course&&earned(person,skill.course)?skill.value:0);
  const experiencePay=Math.min(2,Math.floor(shifts/3));
- const technologyPay=step&&!retain?(senior?4:2):0;
+ const technologyPay=retain?0:techPremium(f,step);
  return {...job,pay:job.pay+educationPay+certificatePay+experiencePay+technologyPay,
   blocked:missing.length&&!retain?'还需'+missing.join('、'):null,
   ...(step?{transition:retain?'保留原职，转为'+step[2]+'还需'+missing.join('、'):'原岗位为'+base.title}:{}),
   educationPay,certificatePay,experiencePay,technologyPay};
+}
+
+// Explain the next relevant choice using the existing appointment. Hold
+// general experience, diplomas and collective pay fixed for this comparison.
+// No forecast is posted as a wage, certificate, vacancy or credit evidence.
+function jobProgress(s,id,p){
+ if(!p||!natural(p.firm)||!natural(p.role)||p.suspended)return;
+ const f=s.firms[p.firm];
+ if(!open(f)||!f.staff.includes(id))return;
+ const base=jobAt(f,p.role);
+ if(!base)return;
+ const project=f.innovation?.project,planned=project&&paths[f.sector]?.steps[project.level-1];
+ const waiting=!!planned&&planned[0]===p.role;
+ const step=waiting?planned:conversion(f,p.role);
+ const {course,value}=skillPremium(base,step);
+ if(!course)return;
+ const held=earned(p,course);
+ const shifts=seniorStep(f,step)&&education(p)<2?Math.max(0,3-experience(s,p,f.sector)):0;
+ if(held&&!waiting&&!shifts)return;
+ const now=skillPremium(base,null);
+ const prior=now.course&&earned(p,now.course)?now.value:0;
+ const extra=techPremium(f,step)+value-prior;
+ return {firm:p.firm,role:p.role,title:step?.[2]??base.title,course,label:courses[course].label,
+  waiting,shifts,held,extra,breakEven:!held&&extra>0?Math.ceil(courses[course].price/extra):null}
 }
 
 // Stage the firm's existing P&L without installing the separate storefront
@@ -417,7 +449,7 @@ export function careerView(s,id,focus){
  return {
   driving:hasDrivingLicense(person),language:hasLanguageCertificate(person),
   education:stages[education(person)]??'暂无毕业记录',experience:experience(s,person),
-  question:paper(s,person,student?.pending),
+  question:paper(s,person,student?.pending),progress:jobProgress(s,id,person),
   training:person&&trainingOffer(s,s.firms[person.firm],person.firm,person.role,person,id),
   courses:Object.entries(courses).map(([key,{label,sector,price,use}])=>{
    const held=earned(person,key),course={key,label,sector,price,use,earned:held,

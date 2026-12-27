@@ -121,7 +121,11 @@ function loanTerms(kind,price,grade){
  const housing=kind==='mortgage',advance=Math.min(5400,Math.floor(price*3/4));
  const percent=({A:4,B:6,C:9})[grade]+(housing?0:2);
  const total=advance+Math.ceil(advance*percent/100);
- return {advance,down:price-advance,grade,percent,total,periods:housing?24:3,interval:housing?week:day}
+ const periods=housing?24:3,interval=housing?week:day;
+ // Quote the first seven days on the same cumulative schedule that will
+ // be posted after acceptance. The result is repriced with the other terms.
+ const weekDue=Math.ceil(total*Math.min(periods,Math.floor(week/interval))/periods);
+ return {advance,down:price-advance,grade,percent,total,periods,interval,weekDue}
 }
 function corporateGrade(f,tick){
  if(tick<(f.credit?.suspendedUntil??0)||f.reputation<40||f.violations)return 'D';

@@ -6,6 +6,17 @@ const during=n=>n%6?n+' 班':n/6+' 游戏日';
 const label={current:'正常',late:'逾期',default:'违约'};
 const statement=book=>book?'经营收入 '+amount(book.revenue)+' · 工资 '+amount(book.wages)+' · 成本 '+amount(book.costs)+' · 净额 '+amount(book.netProfit):'暂无经营记录';
 
+// All outputs are a preview of the signed quote. The server still decides
+// eligibility and the bank still posts the debit. Count prepaid bills once.
+export function previewLiquidity(deposit,loan,q){
+ if(!Number.isSafeInteger(deposit)||q.op==='business')return;
+ const incoming=q.op==='withdraw'||q.op==='redeem';
+ const after=deposit+(incoming?q.price:-(q.down??q.price));
+ const due=q.weekDue??loan?.weekAhead?.required??0;
+ const remaining=Math.max(0,due-(q.op==='repay'?q.price:0));
+ return {after,remaining,free:after-remaining}
+}
+
 // Local review is deliberately short lived. A refresh, changed quote or
 // account change drops it. Only a second, explicit click sends the offer.
 export function financePanel({data,city,body,card,button,el,action,show,unit}){
@@ -18,7 +29,7 @@ export function financePanel({data,city,body,card,button,el,action,show,unit}){
  let last;
  function review(host,text,q,detail){
   const expense=q.down??(['withdraw','redeem','business'].includes(q.op)?0:q.price);
-  const income=['withdraw','redeem'].includes(q.op)?q.price:0;
+  const plan=previewLiquidity(account?.deposit,loan,q);
   const blocked=!credit.ready||account?.frozen||!Number.isSafeInteger(account?.deposit)||expense>account.deposit;
   button(host,text,()=>{
    last?.remove();
@@ -26,7 +37,13 @@ export function financePanel({data,city,body,card,button,el,action,show,unit}){
    box.className='creditReview';
    el(box,'b','核对交易');
    el(box,'p',detail);
-   if(expense||income)el(box,'p','本人活期 '+amount(account.deposit)+' → '+amount(account.deposit+income-expense));
+   if(plan){
+    el(box,'p','本人活期 '+amount(account.deposit)+' → '+amount(plan.after));
+    if(plan.remaining){
+     el(box,'small','本次交易后，未来七日含已到期还需预留 '+amount(plan.remaining)+'。');
+     el(box,plan.free<0?'strong':'p',plan.free<0?'按时还款还差 '+amount(-plan.free):'留出还款后可用 '+amount(plan.free))
+    }
+   }
    const confirm=action(box,'确认'+text,'finance',{...q,tick,revision});
    button(box,'取消',()=>box.remove());
    box.scrollIntoView?.({block:'nearest'});confirm?.focus?.({preventScroll:true})

@@ -4,6 +4,8 @@ import {national} from '../../site/city2d-grid.js';
 import {shiftMs} from '../../site/city2d-jobs.js';
 import {remainingBills,paymentWindow,cashStatement} from './world63-linked-budget.mjs';
 import {fixture,financeCommand} from './world63-linked-fixture.mjs';
+import {previewLiquidity} from '../../site/city2d-credit-market.js';
+import {careerPanel} from '../../site/city2d-career-development.js';
 import {financeView,financeAct} from './world63-credit-market.mjs';
 
 test('rounded cumulative payments exactly clear every original principal and due date',()=>{
@@ -32,7 +34,11 @@ run('early partial payoff only accepts quoted installments, reconciles the real 
  const t=await fixture({count:2});ctx.after(()=>t.db.close());
  const v=await t.send(0),initial=v.account.deposit;
  const q=financeCommand(v,'consumer',o=>o.firm===6);
+ const preview=previewLiquidity(v.account.deposit,null,q);
+ await assert.rejects(t.send(0,{...q,weekDue:0}),/报价/);
  const bought=await t.send(0,q);
+ assert.equal(preview.after,bought.account.deposit);
+ assert.equal(preview.free,bought.finance.loan.weekAhead.free);
  const {loan,statement}=bought.finance;
  assert.equal(loan.weekAhead.required,q.total);
  assert.equal(loan.weekAhead.free,initial-q.down-q.total);
@@ -41,7 +47,10 @@ run('early partial payoff only accepts quoted installments, reconciles the real 
  assert.equal(command.price,Math.ceil(2*q.total/3));
  await assert.rejects(t.send(0,{...command,through:3}),/报价/);
  await assert.rejects(t.send(0,{...command,price:command.price-1}),/报价/);
+ const forecast=previewLiquidity(bought.account.deposit,loan,command);
  const partial=await t.send(0,command),replay=await t.send(0,command);
+ assert.equal(forecast.free,partial.finance.loan.weekAhead.free);
+ assert.equal(forecast.remaining,partial.finance.loan.weekAhead.required);
  assert.equal(replay.replay,true);assert.equal(replay.finance.statement.count,2);
  assert.equal(partial.finance.loan.next,3);
  assert.equal(partial.finance.loan.due,v.tick+18);
@@ -146,4 +155,33 @@ run('credit follows actual elapsed service, weekly limits, late cures and pre-ca
  facts.account.cardDebt=20;facts.account.activeLoans=1;
  assert.equal(view().credit.score,56);assert.equal(view().credit.factors.borrowing,-16);
  assert.equal(view().credit.factors.card,-2)
+});
+
+run('investment, voluntary savings and tuition previews reserve only existing personal payments',async ctx=>{
+ const t=await fixture({initial:130});ctx.after(()=>t.db.close());
+ const borrowed=await t.send(0,financeCommand(await t.send(0),'consumer',q=>q.firm===6));
+ const balance=borrowed.account.deposit;
+ const forecast=(v,cmd)=>previewLiquidity(v.account.deposit,v.finance.loan,cmd);
+ const invest=financeCommand(borrowed,'invest');
+ const projected=forecast(borrowed,invest);
+ assert.equal(projected.remaining,borrowed.finance.loan.total);
+ assert.equal(projected.free,balance-invest.price-projected.remaining);
+ assert.equal(projected.free,forecast(borrowed,financeCommand(borrowed,'save')).free);
+ assert.equal(forecast(borrowed,{op:'business',price:500}),undefined);
+ const v=await t.send(0,invest);
+ assert.equal(projected.free,v.finance.loan.weekAhead.free);
+ const text=[],actions=[];
+ const el=(_box,_tag,line)=>{if(line)text.push(line);return {setAttribute(){}}};
+ careerPanel({data:v,city:0,body:{},card:el,el,button:()=>{},
+  action:(_,label,type,args,disabled)=>{if(!disabled)actions.push({type,...args})}});
+ const study=actions.find(q=>q.course==='driving');
+ assert.ok(study);
+ const shortfall=study.price-projected.free;
+ assert.ok(shortfall>0);
+ assert.ok(text.some(line=>line.includes('还款还差 '+shortfall+' 元')));
+ // A forecast is not a debit or a ban on the worker's own choice.
+ assert.equal((await t.send(0)).account.deposit,v.account.deposit);
+ const enrolled=await t.send(0,{...study,scope:v.linked.scope});
+ assert.equal(enrolled.finance.loan.weekAhead.free,-shortfall);
+ assert.equal(enrolled.finance.statement.training,study.price)
 });

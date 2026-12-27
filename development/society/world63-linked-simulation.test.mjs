@@ -214,6 +214,8 @@ run('home credit needs a receipt from this job, pays the seller once and blocks 
  assert.equal(peer.homeMarket.quotes.some(([i])=>i===q.unit),true);
  await assert.rejects(t.send(0,{...q,homeRevision:q.homeRevision+1}),/409/);
  const bought=await t.send(0,q),s=await t.state();
+ assert.equal(q.weekDue,Math.ceil(q.total/q.periods));
+ assert.equal(q.weekDue,bought.finance.loan.weekAhead.required);
  assert.equal(bought.homeMarket.sale.mortgaged,true);
  assert.equal(bought.me.homeTitle.unit,q.unit);
  assert.equal(bought.account.deposit,paid.account.deposit-q.down);
@@ -472,7 +474,12 @@ async function signTraining(ctx,counter=false){
 run('a negotiated training seat survives a counteroffer, pays once and upgrades actual pay only after qualification',async ctx=>{
  const {t,firm,unit,employee,grant}=await signTraining(ctx,true);
  const sum=await audit(t),school=grant.plan.provider,before=await t.state();
+ assert.equal(employee.career.progress.title,'自助结算维护员');
+ assert.equal(employee.career.progress.waiting,true);
+ assert.equal(employee.career.progress.extra,4);
+ assert.equal(employee.career.progress.breakEven,4);
  const wrongRole=await t.send(1);
+ assert.equal(wrongRole.career.progress,undefined);
  assert.equal(wrongRole.career.training,undefined);
  assert.equal((await t.send(3)).career.training,undefined);
  await assert.rejects(t.send(1,{...grant,scope:wrongRole.linked.scope}),/条款/);
@@ -501,6 +508,7 @@ run('a negotiated training seat survives a counteroffer, pays once and upgrades 
   student=await t.send(2,command(student,'career',{op:'answer',ticket:question.ticket,answer:question.choices.indexOf(answer)}))
  }
  const fresh=student.linked.jobs[firm][role];
+ assert.equal(student.career.progress,undefined);
  assert.equal(fresh.title,'自助结算维护员');assert.equal(fresh.pay,old.pay+4);
  assert.equal(student.career.courses.find(c=>c.key==='automation').certificate.sponsor,firm);
  const actual=await t.send(2,{type:'start'});
