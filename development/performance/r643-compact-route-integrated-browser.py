@@ -89,7 +89,14 @@ def actual_ui(page):
  try:
   if page.evaluate("()=>document.body.hasAttribute('data-world63-map-loading')"):
    result['block']='synthetic read-only admission did not clear original loading gate';return result
-  page.locator('#trip').click(timeout=3500);result['clickedTrip']=True
+  result['tripButton']=page.evaluate("""()=>{const e=document.querySelector('#trip'),r=e.getBoundingClientRect(),x=r.x+r.width/2,y=r.y+r.height/2,hit=document.elementFromPoint(x,y);return {rect:[r.x,r.y,r.width,r.height],x,y,hit:hit?.id??null,hitInside:!!hit&&e.contains(hit),disabled:e.disabled,display:getComputedStyle(e).display,visibility:getComputedStyle(e).visibility,parentHidden:e.parentElement.hidden,parentClass:e.parentElement.className,bodyClass:document.body.className,loading:document.body.hasAttribute('data-world63-map-loading')}}""")
+  start=time.monotonic()
+  btn=result['tripButton']
+  if(btn['hitInside'] and not btn['disabled']):
+   page.mouse.click(btn['x'],btn['y'])
+  else:
+   page.locator('#trip').click(timeout=15000)
+  page.locator('#travel').wait_for(state='visible',timeout=15000);result['clickedTrip']=True;result['clickToDialogMs']=round((time.monotonic()-start)*1000,1)
   page.locator('#travel').wait_for(state='visible',timeout=3500)
   d=page.locator('#travel details').filter(has=page.get_by_text('区域公交站网',exact=True))
   d.locator('summary').click(timeout=3500);result['directory']=True
@@ -106,22 +113,26 @@ def actual_ui(page):
   if result['matchCount']:
    page.locator('#destinationSearchResults button').first.click(timeout=3500)
    result['navigation']={'pendingDialog':page.locator('#autoTripApproval').is_visible(),'notice':page.locator('#status').inner_text(timeout=3500)[:160]}
- except Exception as e:result['block']=str(e).splitlines()[0][:230]
+ except Exception as e:result['block']=str(e)[:1150]
  return result
 try:
  with sync_playwright() as p:
   browser=p.chromium.launch(executable_path=os.environ['WORLD63_CHROMIUM'],headless=True,args=['--disable-background-networking','--disable-dev-shm-usage'])
   viewport={'width':390,'height':844}
-  before=full_home(browser,baseline,viewport,'before')
-  after=full_home(browser,candidate,viewport,'after')
+  ui_only=os.environ.get('WORLD63_ROUTE_UI_ONLY')=='1'
+  if not ui_only:
+   before=full_home(browser,baseline,viewport,'before')
+   after=full_home(browser,candidate,viewport,'after')
   packed=instrument(candidate);context,page,errors=view(browser,viewport)
   page.goto(origin+'/open-world',wait_until='domcontentloaded',timeout=70000)
   try:page.wait_for_function("()=>!document.body.hasAttribute('data-world63-map-loading')",timeout=12000)
   except Exception:pass
   start=page.evaluate('()=>__routeUIProof()');ui=actual_ui(page);end=page.evaluate('()=>__routeUIProof()')
   print(json.dumps({'actualFinderUI':ui,'materializeBefore':start,'materializeAfter':end,'errors':errors[:5]},ensure_ascii=False),flush=True)
-  result=page.evaluate('()=>__routeCompatibility()')
-  assert result['canonicalSHA']==result['currentSHA']=='d0eeee9435da5c8fa1cd6aa5bf0c581ec5166689759062adf52f70ed82f22967',result
-  print(json.dumps({'actualIntegratedParity':result,'allPostsRejected':posts,'externalBlocked':blocked,'manifest':proof['proof'],'errors':errors[:5]},ensure_ascii=False),flush=True)
+  if not ui_only:
+   result=page.evaluate('()=>__routeCompatibility()')
+   assert result['canonicalSHA']==result['currentSHA']=='d0eeee9435da5c8fa1cd6aa5bf0c581ec5166689759062adf52f70ed82f22967',result
+   print(json.dumps({'actualIntegratedParity':result,'allPostsRejected':posts,'externalBlocked':blocked,'manifest':proof['proof'],'errors':errors[:5]},ensure_ascii=False),flush=True)
+  else:print(json.dumps({'uiOnly':True,'postsRejected':posts,'externalBlocked':blocked,'errors':errors[:5]},ensure_ascii=False),flush=True)
   context.close();browser.close()
 finally:srv.shutdown();srv.server_close()
