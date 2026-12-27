@@ -6,6 +6,7 @@ import {join} from 'node:path';
 import {sandbox} from './preview.mjs';
 import {localFamily,localFoot,testMembers as members,household,familyWorldMs as now} from './world63-family-mobility-fixture.mjs';
 import {readState} from './storage.mjs';
+import {familyFleetSnapshot} from './world63-family-mobility-state.mjs';
 import {national} from '../../site/city2d-grid.js';
 import {region,simulate} from '../../site/city2d-region.js';
 import {expand} from '../../site/city2d-roam.js';
@@ -131,6 +132,35 @@ test('one bank posting across concurrent duplicate requests, timeouts, later sal
  assert.equal(balance(),500000+original.delta+sold.delta);
 });
 
+test('short transactions read titles, the selected actors and their firms only',async t=>{
+ const env=sandbox(),{db,XILE_DB}=env;t.after(()=>db.close());
+ const {ids,head}=await localFamily(env);
+ const buy={type:'registerCar',city:0,model:1,price:quoteCar(1).total};
+ await settleFamilyTrade(XILE_DB,{...head(),uid:ids[0],request:'real-car',owner,world,kind,peers:[],
+  motion:await localFoot(env,ids[0],world)},buy,familyTradeAuthority);
+ const original=await readState(XILE_DB);
+ const old=original.state.people[ids[0]];
+ const read=await familyFleetSnapshot(XILE_DB,[ids[1]],[8]);
+ assert.equal(read.version,original.version);
+ assert.deepEqual(read.state.people[ids[1]],original.state.people[ids[1]]);
+ assert.deepEqual(read.state.people[ids[0]],{caravan:old.caravan});
+ assert.equal(read.state.people[ids[2]],undefined);
+ assert.equal(read.state.npcs,undefined);
+ assert.equal(read.state.cases,undefined);
+ assert.deepEqual(Object.keys(read.state.firms),['8']);
+ assert.deepEqual(read.state.firms[8],original.state.firms[8]);
+ assert.throws(()=>read.write(ids[0]),/主体/);
+ // A bystander projection is disposable. It can neither replace their
+ // full entity nor be posted as a second holder in a no-op write.
+ read.state.people[ids[0]].caravan.plate='not-a-plate';
+ assert.equal(read.write(ids[1]).length,1);
+ const row=db.prepare("SELECT revision,body FROM society_entities WHERE kind='people' AND entity_id=?").get(ids[0]);
+ assert.deepEqual(JSON.parse(row.body),old);
+ assert.equal(row.revision,original.version);
+ const mine=await familyFleetSnapshot(XILE_DB,[ids[0]]);
+ assert.deepEqual(Object.keys(mine.state.firms),['7','8']);
+});
+
 test('SQLite bank CAS, resale race, service, refresh, rental and family totals',async t=>{
  const dir=mkdtempSync(join(tmpdir(),'family-')),path=join(dir,'world.sqlite');
  t.after(()=>rmSync(dir,{recursive:true,force:true}));
@@ -175,8 +205,13 @@ test('SQLite bank CAS, resale race, service, refresh, rental and family totals',
  const damaged=familyImpact(original,{speed:200,severity:1});
  assert.ok(damaged.condition<100);
  a.db.prepare("UPDATE society_entities SET body=json_set(body,'$.caravan.condition',?) WHERE entity_id=?").run(damaged.condition,ids[0]);
+ const workshop=(await read()).firms[7],cash=balance(0);
  await trade(a,0,{type:'serviceCar',plate:original.plate,price:quoteCar(1).service});
- assert.equal((await read()).people[ids[0]].caravan.condition,100);
+ const repaired=await read();
+ assert.equal(repaired.people[ids[0]].caravan.condition,100);
+ assert.equal(repaired.firms[7].stock,workshop.stock-1);
+ assert.equal(repaired.firms[7].cash,workshop.cash+quoteCar(1).service);
+ assert.equal(balance(0),cash-quoteCar(1).service);
  await trade(a,0,{type:'sellCar',plate:original.plate,minimum:0});
  const listing=(await read()).districts[0].preowned[0];
  assert.deepEqual(listing.vehicleParking.pose,original.vehicleParking.pose);
