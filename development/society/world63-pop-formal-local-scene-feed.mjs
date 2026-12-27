@@ -229,7 +229,9 @@ export function createFormalLocalSceneRuntime(){
 }
 
 export async function readAuthorizedFormalLocalScene(env,user,authority,url,appendScene,refreshAuthority,committedC38){
- if(url.pathname!==api||url.searchParams.getAll('feed').length!==1||url.searchParams.get('feed')!==feed||[...url.searchParams.keys()].some(k=>k!=='feed'))return reply({error:'场景查询不接受坐标、角色或地区参数。'},400);
+ const requestedLayer=url.searchParams.get('layer'),committedOnly=requestedLayer==='committed-v1';
+ if(url.pathname!==api||url.searchParams.getAll('feed').length!==1||url.searchParams.get('feed')!==feed||url.searchParams.getAll('layer').length>1||requestedLayer!==null&&!committedOnly||[...url.searchParams.keys()].some(k=>!['feed','layer'].includes(k)))return reply({error:'场景查询不接受坐标、角色或地区参数。'},400);
+ if(committedOnly&&env.WORLD63_COMMITTED_LOCAL_SCENE_LAYER!=='committed')return absent('committed-layer-unavailable');
  if(!authority?.ok||authority.uid!==user||!N(authority.clock?.worldMs)||!N(authority.world?.version)||authority.world.version===0)return unavailable();
  if(authority.clock.paused)return absent('clock-paused');
  const db=env.XILE_DB;
@@ -267,7 +269,7 @@ export async function readAuthorizedFormalLocalScene(env,user,authority,url,appe
   if(!Number.isSafeInteger(scheduleOffsetMs)||!Number.isSafeInteger(first.clock.worldMs+scheduleOffsetMs)||first.clock.worldMs+scheduleOffsetMs<0)return absent('schedule-clock-unavailable');
   const scope={epochId:row.epochId,epochAt:row.epochAt,worldVersion:row.version,worldMs:first.clock.worldMs,sceneRevision:row.seen,topologyRevision,scheduleOffsetMs};
   const committedScene=env.WORLD63_COMMITTED_LOCAL_SCENE==='read-only-v1'&&committedC38?createCommittedLocalSceneReader({c38:committedC38}).open(env,scope,committedLocalSceneAuthority):null;
-  const scene=await readLocalFormalPopScene(db,{map,observer:{room:'street',city,position:[row.x,row.y],worldVersion:scope.worldVersion,worldMs:scope.worldMs,sceneRevision:scope.sceneRevision},visibleTiles:viewport(map,row),scope,appendScene,committedScene,publicVisual:true},formalPopSceneAuthority);
+  const scene=await readLocalFormalPopScene(db,{map,observer:{room:'street',city,position:[row.x,row.y],worldVersion:scope.worldVersion,worldMs:scope.worldMs,sceneRevision:scope.sceneRevision},visibleTiles:viewport(map,row),scope,appendScene,committedScene,publicVisual:true,committedOnly},formalPopSceneAuthority);
   if(!scene.ok)return absent(scene.code);
   const final=await readViewport(initial.authority);if(final.code)return absent(final.code);const {record:next,view:last}=final;
   if(!next||next.version<row.version||next.processedMs<row.processedMs||next.cid!==row.cid||next.generation!==row.generation||next.epochId!==row.epochId||next.epochAt!==row.epochAt||next.seen<row.seen||Math.hypot(next.x-row.x,next.y-row.y)>420||formalDistrictAtScene(next.x,next.y,city)!==district)return absent('viewport-changed');
@@ -285,6 +287,6 @@ export async function readAuthorizedFormalLocalScene(env,user,authority,url,appe
   const allowedIds=new Set(plans.map(p=>p.ordinal));
   return reply({ok:true,available:true,source:'formal-npc-visual-viewport-v1',viewportBasis:'authenticated-recent-presence-visual-hint',formalPresence:false,
    viewerScope,viewerCid:row.cid,viewerGeneration:row.generation,viewport:{city,district,x:row.x,y:row.y,seen:row.seen,radius:1500},
-   scope:finalScope,...(scene.sceneDensityMode?{sceneDensityMode:scene.sceneDensityMode}:{}),checkedIdentities:scene.checkedIdentities,districtReads:scene.districtReads,modelPlans:plans,entities:scope.worldMs===finalScope.worldMs?scene.entities.filter(q=>allowedIds.has(q.ordinal)&&q.positionAuthority==='model-visual-only'&&!q.formalPresence):[],writes:0,addedPopulation:0,actualAttendanceAdded:0});
+   scope:finalScope,...(committedOnly?{sceneLayer:'committed'}:{sceneLayer:'base',committedLayerAvailable:env.WORLD63_COMMITTED_LOCAL_SCENE_READ_EXTENSIONS==='verified-v1'}),...(scene.sceneDensityMode?{sceneDensityMode:scene.sceneDensityMode}:{}),checkedIdentities:scene.checkedIdentities,districtReads:scene.districtReads,modelPlans:plans,entities:scope.worldMs===finalScope.worldMs?scene.entities.filter(q=>allowedIds.has(q.ordinal)&&q.positionAuthority==='model-visual-only'&&!q.formalPresence):[],writes:0,addedPopulation:0,actualAttendanceAdded:0});
  }catch{return unavailable()}
 }
