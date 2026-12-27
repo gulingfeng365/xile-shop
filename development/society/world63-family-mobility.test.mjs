@@ -92,6 +92,40 @@ test('household change after quoting aborts the complete receipt batch without a
  assert.equal((await readState(XILE_DB)).state.people[ids[0]].caravan,undefined);
 });
 
+test('reuse an immutable matching roster only and retain the civil commit guard',async t=>{
+ const e=sandbox(),{XILE_DB:db}=e;
+ t.after(()=>e.db.close());
+ const {ids:[uid],head,event}=await localFamily(e);
+ const ctx={...head(),uid,request:'verified-short-transaction',owner,world,kind,peers:[],motion:await localFoot(e,uid,world)};
+ const buy={type:'registerCar',city:0,model:1,price:quoteCar(1).total};
+ const roster=await readFamily(db,ctx);
+ assert.throws(()=>roster.members.pop());
+ assert.throws(()=>roster.members[0].age=19);
+ await assert.rejects(prepareFamilyTrade(db,ctx,buy,structuredClone(roster)),/快照/);
+ await assert.rejects(prepareFamilyTrade({...db},ctx,buy,roster),/快照/);
+ await assert.rejects(prepareFamilyTrade(db,{...ctx,worldVersion:4},buy,roster),/快照/);
+ const statements=await prepareFamilyTrade(db,ctx,buy,roster);
+ await event(driver,'household',{householdId:'moved'});
+ assert.throws(()=>db.batch(statements),/NOT NULL/);
+ assert.equal(e.db.prepare('SELECT deposit FROM bank_accounts WHERE user_id=?').get(uid).deposit,500000);
+});
+
+test('a newer motion clock requires the matching committed cursor and never dates a posting in the future',async t=>{
+ const e=sandbox(),{XILE_DB:db}=e;t.after(()=>e.db.close());
+ const {ids:[uid],head}=await localFamily(e);
+ const motion=await localFoot(e,uid,world);
+ const ctx={...head(),uid,request:'current-cursor',owner,world,kind,peers:[],motion:{...motion,worldMs:now+60}};
+ const buy={type:'registerCar',city:0,model:1,price:quoteCar(1).total};
+ const clock={...head(),source:'formal-committed-processed-clock-v1',ok:true,paused:false,readyForActualActivities:true,
+  processedWorldMs:now,maxActualEventWorldMs:now,authoritativeWorldMs:now+60};
+ for(const processedClock of [undefined,{...clock,paused:true},{...clock,worldVersion:4},
+  {...clock,readyForActualActivities:false},{...clock,authoritativeWorldMs:now+61},{...clock,maxActualEventWorldMs:now+1}]){
+  await assert.rejects(prepareFamilyTrade(db,{...ctx,processedClock},buy),/时钟/);
+ }
+ await db.batch(await prepareFamilyTrade(db,{...ctx,processedClock:clock},buy));
+ assert.equal(e.db.prepare('SELECT world_ms FROM society_receipts WHERE actor=? AND request_id=?').get(uid,ctx.request).world_ms,now);
+});
+
 test('one bank posting across concurrent duplicate requests, timeouts, later sale and lost acknowledgement',async t=>{
  const dir=mkdtempSync(join(tmpdir(),'family-replay-')),path=join(dir,'world.sqlite');
  const a=sandbox(path),b=sandbox(path);
@@ -195,6 +229,10 @@ test('SQLite bank CAS, resale race, service, refresh, rental and family totals',
  assert.equal(familyGarage(family,[binding],world,new Set([original.vehicleInstanceId])).mapVehicles,1);
  assert.equal(familyGarage(family,[{...binding,kind:'enterprise'}],world).registered,0);
  assert.throws(()=>familyGarage(family,[binding,binding],world));
+ for(const flags of [{ownerId:'enterprise'},{owner:'institution'},{legacyPlateUnknown:true},{listing:1},
+  {rentedUntil:now+1000},{insuredUntil:0}]){
+  assert.throws(()=>familyGarage(family,[{...binding,caravan:{...original,...flags}}],world),/产权/);
+ }
  await assert.rejects(trade(a,0,buy,'retry'));
  assert.equal(balance(0),initial-buy.price);
  await assert.rejects(trade(a,2,buy),/占用/);
