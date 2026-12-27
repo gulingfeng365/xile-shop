@@ -70,7 +70,24 @@
     "formalWebsite": false,
     "isolation": true
   },
-  "nativeFullWorkerPending": true,
   "productionWrites": 0,
-  "productionDeployment": false
+  "productionDeployment": false,
+  "nativeExactSourceRuntime": {
+    "candidateMain": "a5e6969a8de2722640fcc64187906087e1f37a48eb883b98e5405ac8f85210f1",
+    "mainBytes": 5438285,
+    "pilotSha": "0c523b87806b466bb3d2266887cfeb465db5e31d1a041a83c877ab2ba3f56803",
+    "pilotBytes": 1288467,
+    "signedPage": true,
+    "signedSociety": true,
+    "actualStaticHashesAndSyntax": 5,
+    "priorMapShardRegression": 2,
+    "ownerRuralDefaultDenied": 404,
+    "linkedModules": [
+      "worker.js",
+      "pop-pilot-runtime.mjs"
+    ],
+    "accountUnchanged": true,
+    "productionWrites": 0,
+    "engine": "Node native SourceTextModule exact packed main and eager pilot auxiliary, not full Workerd all auxiliary routes"
+  }
 }
