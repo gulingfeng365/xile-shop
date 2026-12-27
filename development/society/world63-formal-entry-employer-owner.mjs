@@ -38,7 +38,8 @@ const entryRole=j=>j.roleIndex??0,entryRoleKey=j=>'base:'+entryRole(j),entryLega
 // The new cashier requires real, current independently verified qualification.
 // This private interface is constructor-injected, never an HTTP/body/env claim.
 // No current production provider is presumed or installed by this candidate.
-async function currentRoleQualification(p,c){
+export async function readEntryCurrentRoleQualification(p,c,authority){
+ if(authority!==formalEntryEmployerAuthority)return null;
  if(entryRole(p.j)===0)return {receiptId:'entry-qual:'+await hash([c.actorId]),basis:'existing-role-zero-exam'};
  const owner=p.qualificationOwner;if(typeof owner?.read!=='function'||typeof owner?.verify!=='function')return null;
  const q={epochId:p.x.epochId,epochAt:p.x.epochAt,ordinal:p.j.ordinal,cid:c.a.registeredCid,generation:1,firmKey:p.j.firmKey,roleIndex:1,roleKey:'base:1',sector:6,worldVersion:c.h.version,worldMs:c.w.now,qualificationCode:'sector6-base1-national-current-qualification-v1',requiredPass:requirements(c.f,1,{}).pass};
@@ -58,6 +59,14 @@ async function permit(env,ordinal,cleanup=false){
 export async function readEntryCashierConflictingAssignment(db,x,j,authority){
  if(authority!==formalEntryEmployerAuthority||!db?.prepare||!K(x?.epochId)||!N(x.epochAt)||!K(j?.firmKey)||!N(j.ordinal)||entryRole(j)!==1)return null;
  try{const occupied=await get(db,`SELECT 1 ok FROM world63_formal_job_choice_receipts z LEFT JOIN society_pop_members m ON m.epoch_id=z.epoch_id AND m.epoch_at=z.epoch_at AND m.ordinal=z.ordinal AND m.cid=z.cid AND m.generation=z.generation WHERE z.epoch_id=? AND z.epoch_at=? AND z.firm_key=? AND z.role_key='base:1' AND z.outcome='candidate-selected' AND z.ordinal<>? AND (m.ordinal IS NULL OR json_type(m.current_json,'$.occupation') IS NULL OR (json_extract(m.current_json,'$.occupation.roleKey')='base:1' AND json_extract(m.current_json,'$.occupation.employerId')=z.employer_id)) LIMIT 1`,x.epochId,x.epochAt,j.firmKey,j.ordinal);return occupied?.ok===1}catch{return null}
+}
+// Read the pre-existing actual consumption receipt; never mint a demand
+// record or infer one from model workload. This is a server-only owner read.
+export async function readEntryPlayerShopDemand(db,j,h,w,authority){
+ if(authority!==formalEntryEmployerAuthority||!db?.prepare||!K(j?.demandReceiptId)||!K(j.firmKey)||!N(h?.version)||!N(w?.now))return null;
+ try{const demands=(await db.prepare("SELECT command,delta,version,world_ms FROM society_receipts WHERE request_id=? AND delta<0 AND actor<>'' AND EXISTS(SELECT 1 FROM users u WHERE u.id=society_receipts.actor) AND json_valid(command) AND json_extract(command,'$.type')='shop' AND json_extract(command,'$.firm')=? LIMIT 2").bind(j.demandReceiptId,Number(j.firmKey)).all()).results,demand=demands.length===1?demands[0]:null,cmd=parse(demand?.command);
+ if(!cmd||cmd.request!==j.demandReceiptId||!N(cmd.price)||cmd.price<1||demand.delta!==-cmd.price||!N(demand.version)||!N(demand.world_ms)||demand.version>h.version||demand.world_ms>w.now||w.now-demand.world_ms>86400000)return null;
+ return {source:'player-shop-ledger-v1',reference:j.demandReceiptId,at:demand.world_ms,price:cmd.price}}catch{return null}
 }
 const headSQL="SELECT version,body FROM society_world WHERE singleton=1 AND json_extract(body,'$.format')=2";
 function free(w,city,from,until,role=0){const a=identity('civic-'+(city*60+30+role));if(!a)return false;let t=from;for(let i=0;i<32&&t<until;i++){const p=routinePhase(a,t,delayAt(w.routines?.[a.id],t));if([0,1].includes(p.index)||!Number.isFinite(p.remainingMs))return false;t+=Math.max(1,Math.ceil(p.remainingMs))}return t>=until}
@@ -96,9 +105,7 @@ async function context(env,p,report){
  const legacy=parse(n?.body);if(!legacy||legacy.coverUntil>w.tick)return denied('entry-legacy-cover');
  const demandSource=j.demandSource??'player-shop-ledger-v1';let demandProof;
  if(demandSource==='player-shop-ledger-v1'){
-  const demands=(await db.prepare("SELECT command,delta,version,world_ms FROM society_receipts WHERE request_id=? AND delta<0 AND actor<>'' AND EXISTS(SELECT 1 FROM users u WHERE u.id=society_receipts.actor) AND json_valid(command) AND json_extract(command,'$.type')='shop' AND json_extract(command,'$.firm')=? LIMIT 2").bind(j.demandReceiptId,Number(j.firmKey)).all()).results,demand=demands.length===1?demands[0]:null,cmd=parse(demand?.command);
-  if(!cmd||cmd.request!==j.demandReceiptId||!N(cmd.price)||cmd.price<1||demand.delta!==-cmd.price||demand.version>h.version||demand.world_ms>w.now||w.now-demand.world_ms>86400000)return denied('entry-demand-player');
-  demandProof={source:demandSource,reference:j.demandReceiptId,at:demand.world_ms,price:cmd.price};
+  demandProof=await readEntryPlayerShopDemand(db,j,h,w,formalEntryEmployerAuthority);if(!demandProof)return denied('entry-demand-player');
  }else{
   // Existing formal daybook shop() changes NPC funds, unit cash and stock
   // before writing this actual processed latest sale. It is a real demand
@@ -125,7 +132,7 @@ async function context(env,p,report){
  // is revalidated before appointment. This never grants a wage claim.
  const reserved=posts.filter(s=>s.requestId!==postId&&s.shiftEnd>w.now);if(reserved.some(s=>!N(s.budgetPlan?.amount))||reserved.reduce((v,s)=>v+s.budgetPlan.amount,0)+job.pay>f.cash)return denied('entry-budget-reserved');
  const employerId='formal-unit:'+await hash([x.epochId,x.epochAt,j.firmKey]),assignmentId='entry-assignment:'+await hash([postId,station.id]);
- const c={h,w,a,f,frow,city,job,station,postId,actorId,matching:matching[0]??null,employerId,assignmentId,demandProof,stable,roleIndex,roleKey};c.qualification=await currentRoleQualification(p,c);if(!c.qualification)return denied('entry-current-role-qualification-unverified');return c
+ const c={h,w,a,f,frow,city,job,station,postId,actorId,matching:matching[0]??null,employerId,assignmentId,demandProof,stable,roleIndex,roleKey};c.qualification=await readEntryCurrentRoleQualification(p,c,formalEntryEmployerAuthority);if(!c.qualification)return denied('entry-current-role-qualification-unverified');return c
 }
 async function readHistory(env,p,c){
  const b=await readFormalC38Bridge(env);if(!b||b.manifest.epochId!==p.x.epochId||b.manifest.epochAt!==p.x.epochAt)return null;
@@ -236,7 +243,7 @@ async function refreshSelectedDomain(env,p,c,history,m){
  const identityArgs=[c.a.originDistrict,p.x.epochId,p.x.epochAt,j.ordinal,m.registeredCid,m.overlayRevision,await stateDigest(m.current),c.a.rangeApprovalId,c.a.rangePlanHash,history.manifestId];
  const snap=await get(db,`SELECT w.version,w.body,f.revision firm_revision,f.body firm_body,n.body legacy_body FROM society_world w JOIN society_entities f ON f.kind='firms' AND f.entity_id=? JOIN society_entities n ON n.kind='npcs' AND n.entity_id=? WHERE w.singleton=1 AND json_extract(w.body,'$.format')=2 AND ${selectedIdentityGuard}`,j.firmKey,entryLegacyId(j),...identityArgs),clock=await readClock(env),w=parse(snap?.body),legacy=parse(snap?.legacy_body),routineId='civic-'+(c.city*60+30+entryRole(j));
  if(!w||!legacy||!N(snap.version)||snap.version<c.h.version||!N(w.now)||w.now<c.w.now||w.now>=j.shiftStart||j.shiftStart-w.now>86400000||clock.paused!==false||clock.worldMs<w.now||clock.worldMs-w.now>300000||ageFromC38Birth(history.birthMs,w.now)!==history.age||legacy.coverUntil>w.tick||!free(w,c.city,j.shiftStart,j.shiftEnd,entryRole(j))||!eq(w.works??{},c.w.works??{})||!eq(w.development??{},c.w.development??{})||!eq(w.routines?.[routineId]??null,c.w.routines?.[routineId]??null)||snap.firm_revision!==c.frow.revision||snap.firm_body!==c.frow.body||(await permit(env,j.ordinal))?.scopeHash!==p.scopeHash)return null;
- const current={...c,h:{version:snap.version,body:snap.body},w};const qualification=await currentRoleQualification(p,current);if(!qualification||qualification.receiptId!==c.qualification.receiptId)return null;return {...current,qualification,selectedIdentityArgs:identityArgs,selectedMapArgs:[entryLegacyId(j),w.works==null?null:JSON.stringify(w.works),w.development==null?null:JSON.stringify(w.development),'$.routines.'+routineId,w.routines?.[routineId]==null?null:JSON.stringify(w.routines[routineId]),legacy.coverUntil??null]};
+ const current={...c,h:{version:snap.version,body:snap.body},w};const qualification=await readEntryCurrentRoleQualification(p,current,formalEntryEmployerAuthority);if(!qualification||qualification.receiptId!==c.qualification.receiptId)return null;return {...current,qualification,selectedIdentityArgs:identityArgs,selectedMapArgs:[entryLegacyId(j),w.works==null?null:JSON.stringify(w.works),w.development==null?null:JSON.stringify(w.development),'$.routines.'+routineId,w.routines?.[routineId]==null?null:JSON.stringify(w.routines[routineId]),legacy.coverUntil??null]};
 }
 async function resumeSelected(env,p,c,selected){
  const db=env.XILE_DB,j=p.j;
