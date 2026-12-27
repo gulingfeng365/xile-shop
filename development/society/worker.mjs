@@ -2,6 +2,8 @@ import {municipalAction,municipalView} from './world63-municipal-formal.mjs';
 import {highwayEnabled} from './highway-authority.mjs';
 import {farmAction,farmAllowed} from './world63-farm-trade.mjs';
 import {world63VisualReturnScope} from './world63-visual-return.mjs';
+import {formalHighSpeedBoard} from './rail-life.mjs';
+import {hasRailwayRoleBinding,railwayRoleBinding,sameRailwayRole} from '../../site/city2d-rail-resume.js';
 import {homeMarketView} from './home-market.mjs';
 import {keepOfficialPayEvidence} from './world63-official-pay-evidence.mjs';
 import {continuationBlocked,continuationBlockedMessage,world63LifePolicy} from './world63-life-policy.mjs';
@@ -113,6 +115,23 @@ export async function processWorld(env,user=null,command=null,focus,policeFeed=f
   if(command){
    const receipt=await query('SELECT command,version FROM society_receipts WHERE actor=? AND request_id=?',user,command.request).first();
    if(receipt&&receipt.command!==JSON.stringify(command))throw new RuleError('请求编号已被使用');
+   // Authenticate the existing passage even for a repeated request. No client
+   // scope, new receipt or historical identity is manufactured on a replay.
+   const railActor=command.type==='railLife'&&!['lighter','matches','stock'].includes(command.op)?s.people[user]:null;
+   const newRail=!!railActor&&env[existingWorld63]===true&&!receipt&&formalHighSpeedBoard(command,clock);
+   const boundRail=hasRailwayRoleBinding(railActor?.railJourney)?railActor.railJourney:null;
+   const boundHistory=receipt&&railActor?.railHistory?.find(q=>hasRailwayRoleBinding(q)&&q.id===
+    (command.op==='board'?command.request:command.journey));
+   let railBinding=null;
+   if(newRail||boundRail||boundHistory){
+    const scope=env[existingWorld63]===true?await world63VisualReturnScope(db,user,railActor):null;
+    if(boundRail&&!sameRailwayRole(boundRail,railActor,scope)||boundHistory&&!sameRailwayRole(boundHistory,railActor,scope))
+     throw new RuleError('铁路行程不属于当前正式角色或世界，请重新同步。');
+    if(newRail){
+     railBinding=railwayRoleBinding(railActor,scope);
+     if(!railBinding)throw new RuleError('当前角色身份或正式世界尚未核实，请重新同步后检票。');
+    }
+   }
    if(receipt){if(row.version<receipt.version)continue;replay=true}
    else{
     if(env.SOCIETY==='sandbox'&&env.SOCIETY_WORLD_EVENTS==='isolated'&&env.SOCIETY_WORLD_EVENT_ARCHIVE==='auto-isolated'){
@@ -232,6 +251,12 @@ export async function processWorld(env,user=null,command=null,focus,policeFeed=f
     if(!pursuitExpired)delta=act(s,user,command,(actor,amount,offer)=>{payout={actor,amount,offer}},at,peers,lifeRule,clock,railBoardReceipt,env[existingWorld63]===true,homeMarketEnabled,
      env.WORLD63_VEHICLE_INSTANCE==='new-issues-v1'&&(env[existingWorld63]===true||env.SOCIETY==='sandbox'),
      command.type==='highwayJourney'&&highwayEnabled(env,env[existingWorld63]===true)?{stamp:Date.now(),scope:env[existingWorld63]===true?await world63VisualReturnScope(db,user,s.people[user]):user}:null);
+    if(railBinding){
+     const issued=s.people[user]?.railJourney;
+     if(!issued||issued.id!==command.request||issued.generation!==railBinding.generation)
+      throw new RuleError('未核对到本次正式铁路行程，未写入数据。');
+     Object.assign(issued,railBinding);
+    }
     if(formalBefore)keepOfficialPayEvidence(s.people[user],{command,before:formalBefore,amount:delta,worldMs:now});
     if(captureEvents)recordSocietyReceipt(s,{actor:user,command,delta,worldMs:now,previousJob,previousWork,previousAppointment,archivedAppointment,resale:payout?.offer,acceptedGift,previousDiplomas,previousFirmCount,previousLoan,archivedLoan,previousLife});
     // Pin the short-lived visual to the most recent presence sample, not

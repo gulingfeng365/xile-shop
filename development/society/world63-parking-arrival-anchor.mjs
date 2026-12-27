@@ -6,6 +6,8 @@ import {originY,width} from '../../site/city2d-region.js';
 import {blocker} from '../../site/city2d-geometry.js';
 import {pedestrianRoadPlace} from '../../site/city2d-streets.js';
 import {readAuthority} from './authority-read.mjs';
+import {hasRailwayRoleBinding,sameRailwayRole} from '../../site/city2d-rail-resume.js';
+import {world63VisualReturnScope} from './world63-visual-return.mjs';
 import {formalMotionContextAuthority,readFormalMotionContext} from './world63-pop-formal-local-scene-feed.mjs';
 const int=x=>Number.isSafeInteger(x)&&x>=0,validText=x=>typeof x==='string'&&x.length>0&&x.length<=128;
 export function resolveParkingRailExit(map,stationName,lineName,fromName){
@@ -34,6 +36,8 @@ export async function readParkingRailArrival(env,uid,{person,now,worldVersion}={
  if(command?.type!=='railLife'||command.op!=='arrive'||command.journey!==arrival.id||command.line!==arrival.line||command.request!==receipt.request_id)return null;
  const q=await readParkingCurrentMap(env,uid,person,worldVersion);
  if(!q||receipt.world_ms<q.epochAt)return null;
+ if(hasRailwayRoleBinding(arrival)&&(!int(arrival.confirmedMotion)||
+   !sameRailwayRole(arrival,person,await world63VisualReturnScope(db,uid,person,{request_id:q.epochId,world_ms:q.epochAt}))))return null;
  const exit=resolveParkingRailExit(q.map,arrival.to,arrival.line,arrival.from);
  if(!exit||car.city!==exit.city)return null;
  // The internal consumer uses this as an explicit station exit transition.

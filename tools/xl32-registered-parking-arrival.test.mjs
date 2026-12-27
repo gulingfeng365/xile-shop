@@ -21,7 +21,7 @@ import {waterIncidentAction} from '../development/society/world63-vehicle-water.
 import {connections,terminals} from '../site/city2d-hubs.js';
 import {blockKey} from '../site/city2d-grid.js';
 import {metro2Gate} from '../site/city2d-corridors.js';
-test('ordinary real rail arrival, legitimate station departure foot origin, no manual proof or gate expansion',async t=>{
+for(const oldDual of [false,true])test('ordinary real rail arrival '+(oldDual?'old unbound dual-phase ticket':'bound new ticket')+', legitimate station departure foot origin, no manual proof or gate expansion',async t=>{
  const env=sandbox();t.after(()=>env.db.close());const a=await guest(env.db,5000),b=await guest(env.db,5000);let now=3600000,motion=0;
  env.WORLD63_DUAL_PHASE='isolated-v1';env.WORLD_CLOCK.fetch=()=>Response.json({worldMs:now,rate:1.5,paused:false,revision:3,offsetMinutes:480,protocol:'world63-dual-phase-v1',motionMs:motion});
  for(const who of [a,b])await processWorld(env,who.id,{type:'stride',request:crypto.randomUUID(),run:false});
@@ -52,11 +52,26 @@ test('ordinary real rail arrival, legitimate station departure foot origin, no m
  await feed(b,room,420,499);await action(b,bs,other,'startArrivalFoot',409);
  await feed(a,'metro-'+blockKey(station.i,station.j)+':1',metro2Gate.x,metro2Gate.y);
  const board=await call(a,{type:'railLife',op:'board',line:line.name,from,to,request:crypto.randomUUID()});
- assert.ok(board.me.railJourney.id);motion=board.me.railJourney.arriveMotion+2000;now+=Math.round(line.seconds*1500)+5000;
+ assert.ok(board.me.railJourney.id);
+ assert.equal(board.me.railJourney.cid,identity.cid);assert.equal(board.me.railJourney.worldScope,as);
+ if(oldDual)assert.equal(env.db.prepare("UPDATE society_entities SET body=json_remove(body,'$.railJourney.cid','$.railJourney.worldScope') WHERE kind='people' AND entity_id=?").run(a.id).changes,1);
+ motion=board.me.railJourney.arriveMotion+2000;now+=Math.round(line.seconds*1500)+5000;
  const arrived=await call(a,{type:'railLife',op:'arrive',line:line.name,journey:board.me.railJourney.id,request:crypto.randomUUID()});
  assert.ok(arrived.me.railHistory[0].id);assert.equal(arrived.me.railJourney,undefined);
  await feed(a,room,420,440);await action(a,as,car,'startArrivalFoot',409);
  await feed(a,room,420,499);
+ const setHistory=entry=>env.db.prepare("UPDATE society_entities SET body=json_set(body,'$.railHistory[0]',json(?)) WHERE kind='people' AND entity_id=?").run(JSON.stringify(entry),a.id);
+ const receipt=arrived.me.railHistory[0],count=()=>env.db.prepare('SELECT count(*) AS n FROM society_receipts WHERE actor=?').get(a.id).n;
+ if(!oldDual){
+  const originalCount=count();
+  for(const extra of [{cid:'not-original-cid'},{cid:null},{worldScope:'a'.repeat(64)},{confirmedMotion:-1}]){
+   setHistory({...receipt,...extra});
+   await action(a,as,car,'startArrivalFoot',409);
+   assert.equal(count(),originalCount);
+   assert.equal((await own(a)).caravan.vehicleParking?.footHead,undefined);
+  }
+  setHistory(receipt);
+ }else{assert.equal(Object.hasOwn(receipt,'cid'),false);assert.equal(Object.hasOwn(receipt,'worldScope'),false);}
  const saved=await action(a,as,car,'startArrivalFoot');
  assert.ok(saved.me.caravan.vehicleParking.footHead);const pos=saved.me.caravan.vehicleParking.footHead.position;
  assert.deepEqual(saved.me.caravan.vehicleParking.pose,p);assert.equal(saved.me.balance,arrived.me.balance);
