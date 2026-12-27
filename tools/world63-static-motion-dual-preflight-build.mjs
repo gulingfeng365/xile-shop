@@ -69,7 +69,7 @@ return{ok:!!a&&!!b,publicFixtureOnly:true,old:points.map(p=>legal(oldMap,a,p)),n
 // approved first activation. Must use compatible old-map active/latest and
 // same release lease. A return indicating failure after write is recoverable:
 // inspect marker aggregate; never retry a write blindly.
-export async function buildStaticMotionInitialActivationCAS(oldSource,nextSource,{expectedWorldVersion,compatibleVersion,compatibleDeployment,stagedTargetVersion,stagedTargetETag,verifiedReleaseProof,verifiedQa2Uid=null}={}){
+export async function buildStaticMotionInitialActivationCAS(oldSource,nextSource,{expectedWorldVersion,compatibleVersion,compatibleDeployment,stagedTargetVersion,stagedTargetETag,verifiedReleaseProof,verifiedQa2UidHash=null}={}){
  const uuid=x=>typeof x==='string'&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(x);
  if(compatibleVersion!=='3b393f7a-992a-418d-8a71-94a18186263c'||compatibleDeployment!=='ed5ab074-2d15-4eb3-9286-13a1715cb8ec'||!uuid(stagedTargetVersion)||stagedTargetVersion===compatibleVersion||!/^[a-f0-9]{64}$/.test(stagedTargetETag)||!/^[a-f0-9]{64}$/.test(verifiedReleaseProof)||!Number.isSafeInteger(expectedWorldVersion)||expectedWorldVersion<1||await pHash(oldSource)!==oldPin||await pHash(nextSource)!==nextPin)throw Error('exact owner-approved activation pins required');
  let code=preflightReadOnly.toString(),once=(a,b)=>{if(code.split(a).length!==2)throw Error('activation code anchor drift');code=code.replace(a,b)};
@@ -126,7 +126,7 @@ export async function buildStaticMotionInitialActivationCAS(oldSource,nextSource
  let wrote=false;try{const result=await query(markerSql,args);wrote=result.length===1&&result[0].revision===1}catch{return {ok:false,reason:'activation-result-uncertain-inspect-marker',writes:null,authorizesAnyMotion:false}}
  if(!wrote)return closed('activation-cas-not-applied');
  let final;try{final=await query("SELECT count(*) n FROM world63_formal_motion_static_revision_v1 WHERE revision=1 AND static_map_revision='"+nextStatic+"' AND release_proof='"+proof+"'")}catch{return {ok:false,reason:'marker-written-confirmation-unavailable',writes:1,authorizesAnyMotion:false}};
- return{ok:final.length===1&&final[0].n===1,markerRevision:1,writes:1,scopeMatchesApprovedQA2: `+JSON.stringify(typeof verifiedQa2Uid==='string'&&verifiedQa2Uid.length>0?verifiedQa2Uid:null)+`===null?null:start.scope.uid===`+JSON.stringify(typeof verifiedQa2Uid==='string'&&verifiedQa2Uid.length>0?verifiedQa2Uid:null)+`,playersVerified:players.total,generatedHistoricalVerified:generatedNpc.total,generatedMotionGrantVerified:false,authorizesAnyMotion:false,requiresImmediateCompatibleTargetDeployment:true};
+ return{ok:final.length===1&&final[0].n===1,markerRevision:1,writes:1,scopeMatchesApprovedQA2: `+JSON.stringify(typeof verifiedQa2UidHash==='string'&&/^[a-f0-9]{64}$/.test(verifiedQa2UidHash)?verifiedQa2UidHash:null)+`===null?null:await shaText(start.scope.uid)===`+JSON.stringify(typeof verifiedQa2UidHash==='string'&&/^[a-f0-9]{64}$/.test(verifiedQa2UidHash)?verifiedQa2UidHash:null)+`,playersVerified:players.total,generatedHistoricalVerified:generatedNpc.total,generatedMotionGrantVerified:false,authorizesAnyMotion:false,requiresImmediateCompatibleTargetDeployment:true};
  `);
  return 'async()=>{'+closure(oldSource,'oldMap')+String.fromCharCode(10)+closure(nextSource,'newMap')+String.fromCharCode(10)+code+String.fromCharCode(10)+'return preflightReadOnly('+expectedWorldVersion+',oldMap,newMap)}';
 }
