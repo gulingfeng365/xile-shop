@@ -49,16 +49,41 @@ function mountRegionalProjection(root,path){
    line(compare,'城市现有库存',q.cityComparison.total?.food?.stock);line(compare,'按同一预算可购库存',q.cityComparison.total?.food?.withinBudget);
    line(compare,'在售租赁单元',q.cityComparison.total?.housing?.vacantOffers);view.append(compare);}
  }
- let busy=false;
- read.onclick=async()=>{if(busy)return;busy=true;read.disabled=true;view.replaceChildren();status.textContent='正在核对完整国模年、家庭授权与现有市场…';
-  try{const response=await globalThis.fetch(path,{credentials:'same-origin',cache:'no-store',redirect:'error',headers:{'X-Xile-Map-Mode':'national-63'}});
+ let active=null,suspended=doc.hidden;
+ const current=token=>token===active&&!suspended&&!doc.hidden;
+ function suspend(){
+  suspended=true;active?.abort();active=null;
+  read.disabled=true;view.replaceChildren();status.textContent='已暂停，返回后请重新读取。';
+ }
+ function resume(){
+  if(doc.hidden||!suspended)return;
+  suspended=false;read.disabled=false;status.textContent='请重新读取经过授权的合成地区需求。';
+ }
+ doc.addEventListener('visibilitychange',()=>doc.hidden?suspend():resume());
+ doc.defaultView.addEventListener('pagehide',suspend);
+ doc.defaultView.addEventListener('pageshow',event=>{if(event.persisted)resume()});
+ read.disabled=suspended;
+ read.onclick=async()=>{
+  if(active||suspended||doc.hidden)return;
+  const token=active=new AbortController();
+  read.disabled=true;view.replaceChildren();status.textContent='正在核对完整国模年、家庭授权与现有市场…';
+  try{
+   const response=await globalThis.fetch(path,{method:'GET',credentials:'same-origin',cache:'no-store',redirect:'error',
+    signal:token.signal,headers:{'X-Xile-Map-Mode':'national-63'}});
+   if(!current(token))return;
    if(!response.ok)throw Error('unavailable');
    const body=await response.json(),q=body.projection;
-   if(body.ok!==true||q?.formal!==false||q.synthetic!==true||q.projectionOnly!==true||q.charges!==0||q.orders!==0||q.populationWrites!==0||q.expectedWagesIncluded!==0||!Array.isArray(q.districts))
-    throw Error('unverified');
+   if(!current(token))return;
+   if(body.ok!==true||q?.formal!==false||q.synthetic!==true||q.projectionOnly!==true||q.charges!==0||
+      q.orders!==0||q.populationWrites!==0||q.expectedWagesIncluded!==0||!Array.isArray(q.districts)||
+      q.cities!==63||q.districtCount!==296||q.totals?.residents!==25000000)throw Error('unverified');
    render(q);status.textContent='已读取独立投影。口径与实际明细请勿重复累计。';
-  }catch{view.replaceChildren();status.textContent='当前地区需求不可核实；请检查授权、年末数据和报价版本后刷新。'}
-  finally{busy=false;read.disabled=false}
+  }catch{
+   if(!current(token))return;
+   view.replaceChildren();status.textContent='当前地区需求不可核实；请检查授权、年末数据和报价版本后刷新。';
+  }finally{
+   if(active===token){active=null;read.disabled=suspended||doc.hidden}
+  }
  };
 }
 export const regionalPanelJS='('+mountRegionalProjection.toString()+')(document.querySelector("#household-regional-root"),'+JSON.stringify(regionalPath)+');';
