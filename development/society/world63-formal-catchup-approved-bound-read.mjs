@@ -8,19 +8,22 @@ const N=x=>Number.isSafeInteger(x)&&x>=0,K=x=>typeof x==='string'&&x.length>0&&x
 const E=x=>new TextEncoder().encode(JSON.stringify(x)),sha=async x=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',E(x))),b=>b.toString(16).padStart(2,'0')).join('');
 export const formalApprovedCatchupBoundBytes=s=>E(keys.map(k=>s[k]));
 const denied=code=>({ok:false,code,verifiedSignedScope:false,receiptConfirmed:false,writes:0,worldClockWrites:0});
+// Same exact latest-candidate ordering and eligibility predicates, then one
+// global predecessor aggregate. The production schema has no version index;
+// the three old independent aggregates scanned the same receipt history.
 const sql=`WITH epoch AS (
  SELECT request_id epochId,world_ms epochAt FROM society_receipts WHERE actor='' AND command='initial-national-world' AND delta=0 AND request_id='national-initial-world.formal.v2' AND version=2
 ), head AS (
  SELECT w.version worldVersion,json_extract(w.body,'$.now') processedWorldMs,json_extract(w.body,'$.tick') tick,e.epochId,e.epochAt FROM society_world w CROSS JOIN epoch e WHERE w.singleton=1 AND json_extract(w.body,'$.format')=2
-), candidate AS (
+), candidate AS MATERIALIZED (
  SELECT r.request_id receipt,r.version settledWorldVersion,r.world_ms settledThroughWorldMs,h.* FROM society_receipts r CROSS JOIN head h
  WHERE r.actor='' AND r.command='tick' AND r.delta=0 AND r.request_id LIKE 'formal-idle-catchup:%' AND length(r.request_id)=84 AND r.version>=3 AND r.version<=h.worldVersion AND r.world_ms>=h.epochAt AND r.world_ms<=h.processedWorldMs AND r.world_ms<=?
  ORDER BY r.version DESC LIMIT 1
+), previous AS (
+ SELECT count(*) previousReceiptCount,min(world_ms) previousMinWorldMs,max(world_ms) previousMaxWorldMs
+ FROM society_receipts p WHERE p.version=(SELECT settledWorldVersion-1 FROM candidate)
 )
-SELECT c.*,(SELECT count(*) FROM society_receipts p WHERE p.version=c.settledWorldVersion-1) previousReceiptCount,
- (SELECT min(world_ms) FROM society_receipts p WHERE p.version=c.settledWorldVersion-1) previousMinWorldMs,
- (SELECT max(world_ms) FROM society_receipts p WHERE p.version=c.settledWorldVersion-1) previousMaxWorldMs
- FROM candidate c`;
+SELECT c.*,p.previousReceiptCount,p.previousMinWorldMs,p.previousMaxWorldMs FROM candidate c CROSS JOIN previous p`;
 export async function readFormalApprovedCatchupBound(env,{now=Date.now}={}){
  try{
   if(env?.SOCIETY!=='enabled'||env.WORLD63_DUAL_PHASE!=='cutover-v1'||env.WORLD63_OWNER_ROLLOUT!=='owner-approved-v1'||env.WORLD63_FORMAL_CATCHUP_MODE!==MODE||typeof now!=='function'||!env.XILE_DB?.prepare)return denied('manual-formal-catchup-not-open');
