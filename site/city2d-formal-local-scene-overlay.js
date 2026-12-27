@@ -1,4 +1,4 @@
-import {sampleFormalVisualPlan} from './city2d-formal-local-scene-render.js?v=formal-committed-scene-v1';
+import {sampleFormalVisualPlan} from './city2d-formal-local-scene-render.js?v=formal-committed-scene-density-v2';
 import {createCommittedSceneDensityBudget,COMMITTED_DENSITY_MODE,DENSE_PLAN_LIMIT} from './city2d-committed-scene-density.js?v=committed-density-v1';
 const path='/api/world/world63/society?feed=formal-local-scene';
 const N=x=>Number.isSafeInteger(x)&&x>=0,S=x=>typeof x==='string'&&x.length>0&&x.length<=128;
@@ -32,7 +32,7 @@ export function createFormalLocalSceneOverlay({fetcher=(...args)=>fetch(...args)
  }
  const accepted=(p,c)=>rejectReason(p,c)===null;
  return {update(input){
-  const c=viewerContext(input),stamp=now();if(!valid(c)){clear();return []}
+  const c=viewerContext(input),stamp=now();density.beginFrame();if(!valid(c)){clear();return []}
   if(!same(current,c)){density.reset();serial++;snapshot=null;nextAt=0;unavailable=false;diagnostic='scope-reset'}
   current={...c};
   if(!pending&&stamp>=nextAt){
@@ -40,7 +40,7 @@ export function createFormalLocalSceneOverlay({fetcher=(...args)=>fetch(...args)
    Promise.resolve().then(()=>fetcher(path,{method:'GET',credentials:'same-origin',cache:'no-store',headers:{'X-Xile-Map-Mode':'national-63'}})).then(async r=>r.ok?{p:await r.json()}:{http:Number.isInteger(r.status)&&r.status>=100&&r.status<=599?r.status:0}).then(({p,http})=>{
     if(ticket===serial&&same(request,current)){
      const reason=http?'http-'+http:rejectReason(p,request);
-     if(!reason&&Math.hypot(p.viewport.x-current.x,p.viewport.y-current.y)<=1000){snapshot={payload:p,context:request,until:now()+12000};unavailable=false;diagnostic='ready'}else{snapshot=null;unavailable=true;diagnostic=reason??'viewport-mismatch'}
+     if(!reason&&Math.hypot(p.viewport.x-current.x,p.viewport.y-current.y)<=1000){for(const plan of p.modelPlans){if(Array.isArray(plan.pathPoints)){for(const pt of plan.pathPoints)if(Array.isArray(pt))Object.freeze(pt);Object.freeze(plan.pathPoints)}Object.freeze(plan)}snapshot={payload:p,context:request,until:now()+12000};unavailable=false;diagnostic='ready'}else{snapshot=null;unavailable=true;diagnostic=reason??'viewport-mismatch'}
     }
    }).catch(()=>{if(ticket===serial&&same(request,current)){snapshot=null;unavailable=true;diagnostic='transport-or-json-unavailable'}}).finally(()=>{pending=false});
   }
@@ -50,8 +50,8 @@ export function createFormalLocalSceneOverlay({fetcher=(...args)=>fetch(...args)
   for(const plan of p.modelPlans){
    const q=sampleFormalVisualPlan(plan,clock);
    if(q&&!seen.has(q.registeredCid)&&Math.hypot(q.x-c.x,q.y-c.y)<=1500){seen.add(q.registeredCid);result.push(q)}
-  }return density.select(result,{x:c.x,y:c.y,viewportWidth:input.viewportWidth,viewportHeight:input.viewportHeight,stamp,dense:p.sceneDensityMode===COMMITTED_DENSITY_MODE});
- },clear,status:()=>({...density.status(),active:!!current,pending,ready:!!snapshot,unavailable,diagnostic,plans:snapshot?.payload?.modelPlans.length??0,appendPlans:snapshot?.payload?.modelPlans.filter(x=>x.admissionRange==='append').length??0,committedPlans:snapshot?.payload?.modelPlans.filter(x=>x.committedRoutine?.source==='formal-committed-routine-visual-v1').length??0,rangeKnown:!!snapshot&&snapshot.payload.modelPlans.every(x=>x.admissionRange==='append'||x.admissionRange==='first-batch')})};
+  }const selected=density.select(result,{x:c.x,y:c.y,viewportWidth:input.viewportWidth,viewportHeight:input.viewportHeight,stamp,dense:p.sceneDensityMode===COMMITTED_DENSITY_MODE});if(p.sceneDensityMode===COMMITTED_DENSITY_MODE)density.observeRenderCost(now()-stamp);return selected;
+ },observeRenderCost:ms=>density.observeRenderCost(ms),clear,status:()=>({...density.status(),active:!!current,pending,ready:!!snapshot,unavailable,diagnostic,plans:snapshot?.payload?.modelPlans.length??0,appendPlans:snapshot?.payload?.modelPlans.filter(x=>x.admissionRange==='append').length??0,committedPlans:snapshot?.payload?.modelPlans.filter(x=>x.committedRoutine?.source==='formal-committed-routine-visual-v1').length??0,rangeKnown:!!snapshot&&snapshot.payload.modelPlans.every(x=>x.admissionRange==='append'||x.admissionRange==='first-batch')})};
 }
 
 // A compact, explicitly model-only readout. Unknown or stale is not zero.

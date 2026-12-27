@@ -223,7 +223,7 @@ export async function readInitialSceneCandidate(env,context,{ordinal,observer}={
  if(!N(ordinal)||ordinal<1)return null;
  return readFixedInitialSceneCandidate(env,context,{ordinal,observer},capability);
 }
-export {blocker,pedestrianRoadPlace,footGait};
+export {blocker,pedestrianRoadPlace,footGait,readLocalFormalPopScene,formalPopSceneAuthority};
 export function createFormalLocalSceneRuntime(){
  return Object.freeze({readAuthorizedFormalLocalScene,formalMotionContextAuthority,readFormalMotionContext,listInitialSceneCandidates,readInitialSceneCandidate,readFixedInitialSceneCandidate,blocker,pedestrianRoadPlace,footGait});
 }
