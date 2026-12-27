@@ -5,7 +5,7 @@ import {streetPack} from './national-street-pack.mjs';
 import {constructionDemand} from '../development/society/national-life/construction-demand.js';
 import {housingMarket,quoteHome} from '../development/society/national-life/housing-market.js';
 
-const {streets}=streetPack(snapshot,process.argv[2]??'development/society/national-life/index');
+const {streets}=streetPack(snapshot,(import.meta.main&&!process.execArgv.includes('--test')?process.argv[2]:null)??'development/society/national-life/index');
 const all=[],expanded=[];
 function verify(row) {
   for(const k of ['households','shortage','rentalDemand','listings','leased','renewals','newLeases',

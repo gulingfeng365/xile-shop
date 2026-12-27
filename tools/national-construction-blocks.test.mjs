@@ -61,7 +61,7 @@ test('Empty sites, paired and odd studios, floor transitions, invalid ordinals a
 });
 
 test('Every unit across all cities round-trips to its building, floor and slot',()=>{
-  const geo=streetPack(snapshot,process.argv[2]??'development/society/national-life/index');
+  const geo=streetPack(snapshot,(import.meta.main&&!process.execArgv.includes('--test')?process.argv[2]:null)??'development/society/national-life/index');
   const totals={buildings:0,units:0,beds:0,floors:0};
   const limits=new Set();
   let n=0;

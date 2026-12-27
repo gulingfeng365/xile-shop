@@ -6,7 +6,7 @@ import {streetPack} from './national-street-pack.mjs';
 import {settlements} from '../development/society/national-life/city2d-national-homes.js';
 import {constructionDemand} from '../development/society/national-life/construction-demand.js';
 
-const geo=streetPack(snapshot,process.argv[2]??'development/society/national-life/index');
+const geo=streetPack(snapshot,(import.meta.main&&!process.execArgv.includes('--test')?process.argv[2]:null)??'development/society/national-life/index');
 const unpack=r=>JSON.parse(gunzipSync(Buffer.from(r.rows,'base64')));
 const sum=a=>a.reduce((n,x)=>n+x,0);
 const zero=()=>[0,0,0,0];
