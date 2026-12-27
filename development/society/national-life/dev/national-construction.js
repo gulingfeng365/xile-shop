@@ -1,4 +1,5 @@
 import {openConstruction,constructionMap} from '../construction-supply.js';
+import {serviceLayer} from '../service-buildings.js';
 import {supplyReport} from '../housing-cycle.js';
 import {head,numbers,cards,chip,fmt,el,linkCity,table} from './national-views.js';
 import {unpackGzip} from '../city2d-national-streets.js';
@@ -35,18 +36,21 @@ export function projectView({city,state,label,data,batchMessage}){
 }
 
 let loaded;
-async function cityLayer(ctx){
+export async function cityLayer(ctx){
  const city=ctx.city;
- if(loaded?.city===city)return loaded;
+ const homes=ctx.state.housing.builtOn[city]!==null;
+ const publicSites=ctx.state.serviceBuild?.builtOn[city]!=null;
+ if(loaded?.city===city&&loaded.homes===homes&&loaded.publicSites===publicSites)return loaded;
  const {demand,shard}=ctx.data.construction.projects[city];
- const model=openConstruction(demand,shard,await unpackGzip(shard.rows));
- const world=constructionMap(expand(region(simulate(0)),0,()=>{}),[model]);
- return loaded={city,model,world,index:0};
+ const model=homes?openConstruction(demand,shard,await unpackGzip(shard.rows)):null;
+ const facilities=publicSites?serviceLayer(ctx.data.cities[city],ctx.data.serviceStock.cities[city]):null;
+ const world=constructionMap(expand(region(simulate(0)),0,()=>{}),[model,facilities].filter(Boolean));
+ return loaded={city,homes,publicSites,model,facilities,world,index:0};
 }
 
 // Render the game's road surface, not a schematic grid. The roof fascia,
 // arrow, surveyed door and footway all use the same lot and stop coordinates.
-function drawMap(canvas,world,building){
+export function drawMap(canvas,world,building){
  const {i,j}=blockCoords(building.key);
  const c=canvas.getContext('2d');
  c.resetTransform();c.clearRect(0,0,canvas.width,canvas.height);
@@ -69,7 +73,7 @@ function drawMap(canvas,world,building){
    for(const [x,y] of t.trees||[]){
      point(x+5,y+5,15,'#98b38c');point(x,y,15,'#699276');
    }
-   for(const g of t.initialHousing??[]){
+   for(const g of t.initialHousing??t.initialServices??[]){
      const path=[...g.path,g.curb];
      wire(path,'#9e916b',31);wire(path,'#ffe3a8',24);
    }
@@ -78,11 +82,13 @@ function drawMap(canvas,world,building){
      const active=l.plotId===building.door;
      const x=l.u-l.w/2,y=l.v-l.footprint,w=l.w,h=l.footprint;
      rect(x+6,y+10,w,h,'#41554860');
-     rect(x,y,w,h,active?'#983914':l.initialResidence?'#0c544c':'#716f66');
-     rect(x+6,y+6,w-12,h-12,active?'#ed9654':l.initialResidence?'#438276':'#a49f8e');
-     rect(x+20,y+20,w-40,h-40,active?'#da763d':l.initialResidence?'#32695e':'#938f80');
+     const palette=active?['#983914','#ed9654','#da763d']:l.initialResidence?['#0c544c','#438276','#32695e']:
+       l.initialService?['#29486d','#78a6c4','#477698']:['#716f66','#a49f8e','#938f80'];
+     rect(x,y,w,h,palette[0]);
+     rect(x+6,y+6,w-12,h-12,palette[1]);
+     rect(x+20,y+20,w-40,h-40,palette[2]);
      const door=t.stops[l.plotId];
-     if(!door||!l.initialResidence)continue;
+     if(!door||!(l.initialResidence||l.initialService))continue;
      const [px,py]=[door[0]-t.x,door[1]-t.y];
      c.save();c.translate(px,py);c.rotate(({E:0,S:1,W:2,N:3})[l.facing]*Math.PI/2);
      const d=l.facing==='E'||l.facing==='W'?24:30;
@@ -110,7 +116,7 @@ export async function mountConstruction(ctx,floorDrawing){
  '<label>入口朝向<select id="face">'+Object.entries(names).map(([k,n])=>'<option value="'+k+'">朝'+n+'</option>').join('')+'</select></label>'+
  '<label>楼层<select id="newFloor"></select></label><button id="prevBlock">上一栋</button><button id="nextBlock">下一栋</button></div>'+
  '<div class="grid equal"><div class="stack"><canvas id="neighborhood" width="1670" height="1160" role="img" aria-label="现有街道与补建楼栋的俯视图"></canvas>'+
- '<small>上北下南。橙色为所选楼栋，绿色为同街区新增住宅，灰褐色为原建筑。屋顶箭头朝向正门，黄点标出入口，浅黄色表示入户步道。</small></div>'+
+   '<small>上北下南。橙色为所选楼栋，绿色为新增住宅，蓝色为补建学校与门诊，灰褐色为原建筑。屋顶箭头朝向正门，黄点标出入口，浅黄色表示入户步道。</small></div>'+
  '<div class="stack"><div id="roadResult"></div><details id="unitDetails"><summary>核验该层户型及估价</summary><div id="newLayout"></div></details></div></div>';
  const inspect=()=>{
    const b=model.building(a.index),f=b.floors[+el('newFloor').value-1];

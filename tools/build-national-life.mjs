@@ -7,9 +7,12 @@ import {readFileSync,writeFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {gzipSync} from 'node:zlib';
 import assert from 'node:assert/strict';
-import data from './national-snapshot.mjs';
-import {constructionPack} from './national-construction-pack.mjs';
-import {streetPack} from './national-street-pack.mjs';
+// The coordinate module selects its address space at first import.
+process.env.CITY_NATIONAL='1';
+const {default:data}=await import('./national-snapshot.mjs');
+const {constructionPack}=await import('./national-construction-pack.mjs');
+const {streetPack}=await import('./national-street-pack.mjs');
+const {servicePack}=await import('./national-service-pack.mjs');
 const [out='national-life-dev-25m.html',source='development/society/national-life/index',prebuilt]=process.argv.slice(2);
 // The only site target is the owner-gated Lab. Ordinary paths still go
 // through developmentOutput, including targets passed through symlinks.
@@ -18,7 +21,8 @@ if(admin&&(prebuilt||process.argv.length!==3))throw Error('实验室只使用仓
 const target=admin?labOutput():developmentOutput(out);
 const geo=streetPack(data,source);
 const construction=constructionPack(data,geo,source);
-const packed=gzipSync(JSON.stringify({...data,geo,construction}),{level:9}).toString('base64');
+const serviceStock=servicePack(data,source);
+const packed=gzipSync(JSON.stringify({...data,geo,construction,serviceStock}),{level:9}).toString('base64');
 const js=prebuilt?readFileSync(prebuilt,'utf8'):execFileSync('esbuild',
  ['development/society/national-life/dev/national-life.js','--bundle','--minify','--target=es2022'],{encoding:'utf8',maxBuffer:8000000});
 const html=readFileSync('development/society/national-life/dev/national-life.html','utf8');

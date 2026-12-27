@@ -1,3 +1,4 @@
+import {serviceBuildPanel,networkMetric,networkNames} from './national-service-build.js';
 import {cityServiceDetails} from './national-service-view.js';
 // The text and map coordinates rendered below come from bundled regional and
 // game catalogues. No personal data or imported text enters the markup.
@@ -90,7 +91,7 @@ export function overview(ctx){
  return cards([['常住人口',h.people,fmt(h.households)+' 户'],['餐食售出',m.sold,'满足 '+pct(m.sold,m.demand)+' 的需求'],
  ['已获学位',s.enrolled,'候学 '+fmt(s.waitingSchool)+' 人'],['今日接诊',s.treated,'候诊 '+fmt(s.waitingMedical)+' 人']])+
  '<div class="grid">'+heatMap(ctx)+'</div><article>'+head('近 90 天',chip(ctx.label))+
- '<div class="grid equal">'+trend(ctx,0,'餐食销售量')+trend(ctx,network==='mapped'?1:2,'候诊人数')+'</div></article>'+
+ '<div class="grid equal">'+trend(ctx,0,'餐食销售量')+trend(ctx,networkMetric[network],'候诊人数')+'</div></article>'+
  '<article>'+head(city===null?'各市日报':'各区日报',chip(ctx.networkName))+
  table([city===null?'城市':'辖区','人口','户数','餐食销量','餐食缺口','候学','候诊',...(city===null?['企业盈亏']:[])],rows)+'</article>';
 }
@@ -124,33 +125,59 @@ export function market(ctx){
  table(['收入组','户数','人数','收入','日常支出','其中租金','购餐','其他欠费','租金欠费','累计结余','未满足餐食'],rows)+
  '<p class="note">同一辖区、城乡和收入段内合并预算。租金按各收入组的模拟租住量计入支出，先付其他日常费用和租金，再购买餐食。每月 30 个模拟日，零头滚入后续日期。企业付现成本和家庭日常开支流向模型外部，未动用玩家余额。</p></article>';
 }
+// A large city can have over a thousand sites. Keep only the current
+// page of each directory in the DOM. Records stay in the current exercise.
+export function mountPages(ctx){
+ for(const {key,columns,rows} of ctx.pages??[]){
+   const node=el(key);
+   if(!node)continue;
+   const size=40,count=Math.ceil(rows.length/size);
+   let page=0;
+   function draw(){
+     node.innerHTML=table(columns,rows.slice(page*size,(page+1)*size))+
+      '<div class="row"><small>'+fmt(rows.length)+' 条 · 第 '+(page+1)+' / '+count+' 页</small>'+
+      '<button class="prev"'+(page?'':' disabled')+'>上一页</button>'+
+      '<button class="next"'+(page+1<count?'':' disabled')+'>下一页</button></div>';
+     node.querySelector('.prev').onclick=()=>{page--;draw()};
+     node.querySelector('.next').onclick=()=>{page++;draw()};
+   }
+   draw();
+ }
+}
 export function services(ctx){
+ const pageTable=(columns,rows)=>{
+   if(rows.length<=40)return table(columns,rows);
+   const key='directory-'+ctx.pages.length;
+   ctx.pages.push({columns,rows,key});
+   return '<div id="'+key+'" class="paged"></div>';
+ };
  const {data,state,city,network,service:s}=ctx;
  const rows=state[network].districts.filter(d=>city===null||d.city===city);
  const selected=state[network].facilities.filter(f=>city===null||f.city===city);
- const networks=['mapped','planned'].map(net=>{
+ const networks=['mapped','expanded','planned'].map(net=>{
    const a=reportFor(state,city,net).services;
-   return [net==='mapped'?'地图网点':'区级规划',a.schoolCapacity,a.enrolled,a.waitingSchool,a.medicalCapacity,a.medicalDemand,a.treated,a.waitingMedical,a.oldestWaitDays];
+   return [networkNames[net],a.schoolCapacity,a.enrolled,a.waitingSchool,a.medicalCapacity,a.medicalDemand,a.treated,a.waitingMedical,a.oldestWaitDays];
  });
  return cards([['6 至 17 岁',s.schoolDemand,'基础教育需求人数'],['在校推演',s.enrolled,'候学 '+fmt(s.waitingSchool)+' 人'],
    ['今日新增就医',s.medicalDemand,'昨日留队 '+fmt(s.previousWaitingMedical)+' 人'],['今日接诊',s.treated,'仍有 '+fmt(s.waitingMedical)+' 人候诊']])+
- cityServiceDetails(ctx,rows,selected,{head,chip,table,numbers,sum,fmt,tags})+
- '<article>'+head('两种服务情景',chip(ctx.label))+
+ serviceBuildPanel(ctx)+
+ cityServiceDetails(ctx,rows,selected,{head,chip,table:pageTable,numbers,sum,fmt,tags})+
+ '<article>'+head('三种服务情景',chip(ctx.label))+
  table(['情景','学位','入学','候学','日接诊上限','新增就医','接诊','候诊','最长候诊天数'],networks)+
- '<p class="note">两种情景使用同一份人口数据，分别计算队列。地图网点在市内按学段和机构容量服务，区级规划按本区服务中心指标计算，切换只改变视图。</p></article>'+
+ '<p class="note">原图与补建情景在同一城市内按学段、队列和容量分配名额。区级规划使用各区指标。三种情景各自计算，人数不可相加。</p></article>'+
  '<div class="grid equal"><article>'+head('学位安排',chip(ctx.networkName))+
  table(['学段','需求','学位','入学','候学'],s.stages.map(a=>[tags[a.stage],a.demand,a.capacity,a.enrolled,a.waiting]))+
  '<p class="note">在校学生优先保留本学段席位。名额变少时，超额人数进入队尾。6 至 11 岁、12 至 14 岁、15 至 17 岁分别对应小学、初中和高中。</p></article>'+
  '<article>'+head('门诊队列',chip('先到先服务'))+
- meter('今日处理',s.treated,s.previousWaitingMedical+s.medicalDemand)+trend(ctx,network==='mapped'?1:2,'日末候诊人数')+
+ meter('今日处理',s.treated,s.previousWaitingMedical+s.medicalDemand)+trend(ctx,networkMetric[network],'日末候诊人数')+
  '<p class="note">新就医率按年龄分别设定。每日每千人中，0 至 5 岁取 15 人，6 至 17 岁取 6 人，18 至 64 岁取 8 人，65 岁及以上取 22 人。</p></article></div>'+
  '<article>'+head('各区服务结果',chip(fmt(rows.length)+' 区'))+
- table(['城市','区','人口','学龄人数','候学','新增就医','接诊','候诊','最长等待天数'],rows.map(r=>{
+ pageTable(['城市','区','人口','学龄人数','候学','新增就医','接诊','候诊','最长等待天数'],rows.map(r=>{
    const c=data.cities[r.city],d=c.districts.find(x=>x.district===r.district);
    return [linkCity(c),d.name,r.population,r.schoolDemand,r.waitingSchool,r.medicalDemand,r.treated,r.waitingMedical,r.oldestWaitDays];
  }))+'</article>'+
- '<article>'+head(network==='mapped'?'地图上的学校与医院':'分区服务指标',chip(network==='mapped'?'分网点标注来源':'含共享网点'))+
- table(['城市','网点','类别','容量来源','容量','已用','余量','位置编号'],selected.map(f=>[linkCity(data.cities[f.city]),f.name,
+ '<article>'+head(network==='planned'?'分区服务指标':'地图上的学校与医院',chip(network==='planned'?'含共享网点':'分网点标注来源'))+
+ pageTable(['城市','网点','类别','容量来源','容量','已用','余量','位置编号'],selected.map(f=>[linkCity(data.cities[f.city]),f.name,
  f.kind==='school'?(tags[f.stage]??'学位'):'门诊',
- ({verified:'已核验',unverified:'未核验',trial:'单日推演',modeled:'模型估算',planned:'规划'})[f.source],f.capacity,f.used,f.capacity-f.used,f.serviceHub??f.id]))+'</article>';
+ ({verified:'已核验',unverified:'未核验',trial:'单日推演',modeled:'模型估算',planned:'规划','initial-service':'开发补建'})[f.source],f.capacity,f.used,f.capacity-f.used,f.serviceHub??f.id]))+'</article>';
 }

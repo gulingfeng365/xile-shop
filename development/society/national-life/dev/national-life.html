@@ -133,18 +133,22 @@ dialog::backdrop{background:#0c292a88}dialog p{margin:12px 0 20px}
 .quote-controls label:first-child{flex:2 1 235px}.quote-controls label:nth-child(2){min-width:138px}
 .quote-controls select,.quote-controls input,.audit-tools select,.audit-tools input{display:block;width:100%;margin-top:4px;color:var(--ink)}
 #quotation{border-top:1px solid var(--line);padding-top:16px;display:grid;gap:16px;grid-template-columns:100%}
-#neighborhood{width:100%;height:auto;display:block;border-radius:10px;border:1px solid var(--line);background:#dfe8d5}
+#neighborhood,#facilityMap{width:100%;height:auto;display:block;border-radius:10px;border:1px solid var(--line);background:#dfe8d5}
 .gold{color:#8b5316;background:#fcf1d7;padding:3px 6px;border-radius:5px;font-size:13px}
 .build-panel{background:#fffaf0;border-color:#ede0c9}
 .build-panel .kpi{background:#fffefa;color:var(--ink)}
 .build-panel .kpi small,.build-panel .kpi span{color:var(--muted)}
-#batchReport{color:var(--aqua);font-weight:650}
+#batchReport,#serviceProgress{color:var(--aqua);font-weight:650}
 @media(max-width:680px){.tabs{gap:0;justify-content:space-between}.tabs button{font-size:13px;padding:10px 1px}.quote-controls label:first-child{flex-basis:100%}.head h2{line-height:1.45}}
 @media(max-width:355px){.tabs button{font-size:12px}.tabs{padding:0}.scope{padding:8px;gap:8px}.kpi strong{font-size:16px}}
 #serviceTrial{margin-top:18px;border-top:1px solid var(--line);padding-top:12px}
 #serviceTrial label:first-child{flex-basis:235px}
 #trialReadout{border-left:3px solid var(--aqua);background:#e7f3ec;padding:12px;margin-top:14px}
 #serviceSchools details{margin-top:14px}
+#facilityMapPanel{display:grid;gap:16px;grid-template-columns:100%}
+#facilityMapPanel label:nth-child(2){flex:2 1 242px}
+.paged>.row{margin-top:10px;justify-content:flex-end;gap:8px}
+@media(max-width:420px){#facilityMapPanel label:nth-child(2){flex-basis:100%;order:3}.network button{padding-inline:6px}}
 </style></head>
 <body>
 <header>
@@ -162,7 +166,7 @@ dialog::backdrop{background:#0c292a88}dialog p{margin:12px 0 20px}
  <div id="app" hidden>
   <div class="bar">
    <div class="row"><select id="city" aria-label="查看地区"></select><span id="city-info"></span></div>
-   <div class="row"><small>公共服务</small><div class="network" role="group" aria-label="公共服务情景"><button data-network="mapped" aria-pressed="true">地图网点</button><button data-network="planned" aria-pressed="false">区级规划</button></div></div>
+   <div class="row"><small>公共服务</small><div class="network" role="group" aria-label="公共服务情景"><button data-network="mapped" aria-pressed="true">地图网点</button><button data-network="expanded" aria-pressed="false">补建网点</button><button data-network="planned" aria-pressed="false">区级规划</button></div></div>
   </div>
   <details class="settings">
    <summary>调整推演参数 <small id="effect">全国同步生效 · 下一天起</small></summary>
@@ -174,10 +178,10 @@ dialog::backdrop{background:#0c292a88}dialog p{margin:12px 0 20px}
   <footer>
     <div class="head"><h3>开发推演口径</h3><div class="row"><button id="export">导出 63 城日报</button><button id="save">保存推演</button><button id="restore">载入推演</button><input id="file" type="file" accept=".json" hidden></div></div>
     <p>人口来自 C38 历史档案，2,500 万人按地区和年龄组统计。13,227,834 户按城乡及收入分组核算。切换城市只改变查看范围。游戏内的人口准入、资产、岗位与地图均保持原状。</p>
-    <p>两个服务情景各自推进，互不累加。地图网点使用游戏中的地点，容量按学校 850 席、医院每日 60 人次估算。区级规划取各区学位与门诊指标。所有金额均为模拟联邦币。</p>
+    <p>三个服务情景共用同一组人口，队列分别推进。原图按每校 850 席、每家医院每日 60 人次估算。开发期补建在次日开放，区级规划使用各区指标。所有金额均为模拟联邦币。</p>
     <p>推演文件只记录参数、单日网点调整、天数及各市补建日期，载入时会重新计算。单轮最长 3,650 天。所有操作只影响当前开发页。</p>
   </footer>
  </div>
 </main>
-<dialog id="confirm"><h2>重置开发推演？</h2><p>将恢复第 1 天和基准参数，清空本页的历史走势。可选择带已建楼栋的初始世界，或回到补建前的街区。</p><div class="row"><button id="cancel">取消</button><button id="empty">从补建前开始</button><button id="restart" class="primary">恢复已补建世界</button></div></dialog>
+<dialog id="confirm"><h2>重置开发推演？</h2><p>将恢复第 1 天和基准参数，清空本页的历史走势及公共设施补建记录。可选择已补齐住宅的初始世界，或回到补建前的街区。</p><div class="row"><button id="cancel">取消</button><button id="empty">从补建前开始</button><button id="restart" class="primary">恢复已补建世界</button></div></dialog>
 <script type="module" src="./national-life.js"></script></body></html>

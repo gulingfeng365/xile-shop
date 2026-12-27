@@ -1,8 +1,10 @@
+import {mountServiceMap,networkNames} from './national-service-build.js';
+import {finishServices} from '../service-cycle.js';
 import {mountServiceTrial} from './national-service-view.js';
 import {serviceTrial} from '../city2d-national-services.js';
 import {startNation,advanceNation,reportFor,defaultSettings,settingsFor} from '../city2d-national-life.js';
 import {unpackGzip} from '../city2d-national-streets.js';
-import {overview,market,services,fmt,pct,el} from './national-views.js';
+import {overview,market,services,fmt,pct,el,mountPages} from './national-views.js';
 import {finishConstruction} from '../housing-cycle.js';
 import {property,mountProperty,propertyRows} from './national-property.js';
 import {housing,mountHousing} from './national-housing.js';
@@ -27,7 +29,8 @@ function render(){
  const {data,state,network,city,tab}=ctx;
  const r=reportFor(state,city,network),local=city===null?null:data.cities[city];
  ctx.label=local?.name??'全国';
- ctx.networkName=network==='mapped'?'地图网点':'区级规划';
+ ctx.networkName=networkNames[network];
+ ctx.pages=[];
  ctx.service=r.services;
  ctx.economy=r.economy;
  ctx.homes=local?.homes.summary??data.summary;
@@ -40,6 +43,8 @@ function render(){
  el('content').innerHTML=screens[tab](ctx);
  if(tab==='homes')mountHousing(ctx,reportError);
  if(tab==='services'){
+   mountPages(ctx);
+   mountServiceMap(ctx).catch(reportError);
    mountServiceTrial(ctx,trial=>advance([{days:1,values:settings,trial}]));
    if(el('runTrial'))el('runTrial').disabled=state.day>=maxDays;
  }
@@ -52,7 +57,7 @@ function recordDay(state,history){
  const values=Array.from({length:64},(_,i)=>{
    const market=i===63?state.economy:state.markets[i].totals;
    const pending=net=>(i===63?state[net].totals:state[net].cities[i]).waitingMedical;
-   return [market.sold,pending('mapped'),pending('planned'),market.profit];
+   return [market.sold,pending('mapped'),pending('planned'),market.profit,pending('expanded')];
  });
  history.push({day:state.day,values});
  if(history.length>90)history.shift();
@@ -69,21 +74,26 @@ function appendChange(changes,policy,trial){
  if(previous&&!previous.trial&&Object.keys(levers).every(k=>previous.values[k]===policy[k]))previous.days++;
  else changes.push({days:1,values:{...policy}});
 }
-async function advance(segments,reset=false,completion=null){
+async function advance(segments,reset=false,completion=null,serviceDates=null){
  if(busy)return;
  lock(true);
  try{
    let state=reset?startNation(ctx.data,{built:!completion}):ctx.state;
    const events=new Map();
-   for(const [city,date] of (completion??[]).entries()){
-     if(date===null)continue;
-     if(!events.has(date))events.set(date,[]);
-     events.get(date).push(city);
+   for(const [dates,finish] of [[completion,finishConstruction],[serviceDates,finishServices]]){
+     for(const [city,date] of (dates??[]).entries()){
+       if(date===null)continue;
+       if(!events.has(date))events.set(date,new Map());
+       const actions=events.get(date);
+       if(!actions.has(finish))actions.set(finish,[]);
+       actions.get(finish).push(city);
+     }
    }
    const applyBuild=s=>{
-     const list=events.get(s.day);
-     if(!list)return s;
-     return list.length===63?finishConstruction(s):list.reduce((next,c)=>finishConstruction(next,c),s);
+     for(const [finish,list] of events.get(s.day)??[]){
+       s=list.length===63?finish(s):list.reduce((next,c)=>finish(next,c),s);
+     }
+     return s;
    };
    state=applyBuild(state);
    ctx.batchMessage='';
@@ -123,7 +133,7 @@ function download(text,name,type){
  setTimeout(()=>URL.revokeObjectURL(url),5000);
 }
 function save(){
- const payload={schema:ctx.data.format,cutoff:ctx.data.cutoffWorldMs,changes:ctx.changes,builtOn:ctx.state.housing.builtOn};
+ const payload={schema:ctx.data.format,cutoff:ctx.data.cutoffWorldMs,changes:ctx.changes,builtOn:ctx.state.housing.builtOn,servicesBuiltOn:ctx.state.serviceBuild.builtOn};
  download(JSON.stringify(payload),'喜乐-开发推演-'+ctx.state.day+'.json','application/json');
 }
 async function restore(file){
@@ -146,9 +156,12 @@ async function restore(file){
    });
    const days=segments.reduce((n,s)=>n+s.days,0);
    if(!Number.isSafeInteger(days)||days>maxDays)throw Error('单次可回放最多 3,650 天');
-   if(!Array.isArray(p.builtOn)||p.builtOn.length!==63||!p.builtOn.every(x=>x===null||(Number.isInteger(x)&&x>=0&&x<=days)))
-      throw Error('补建记录与当前城市或日期不符');
-   await advance(segments,true,p.builtOn);
+   const servicesBuiltOn=Object.hasOwn(p,'servicesBuiltOn')?p.servicesBuiltOn:Array(63).fill(null);
+   for(const dates of [p.builtOn,servicesBuiltOn]){
+     if(!Array.isArray(dates)||dates.length!==63||!dates.every(x=>x===null||(Number.isInteger(x)&&x>=0&&x<=days)))
+       throw Error('补建记录与当前城市或日期不符');
+   }
+   await advance(segments,true,p.builtOn,servicesBuiltOn);
  }catch(e){reportError(e)}
 }
 function csvFile(rows,name){
@@ -158,13 +171,16 @@ function csvFile(rows,name){
 }
 function csv(){
  const rows=[['模拟日','城市','总人口','家庭户数','单人户','城镇地图候选','农村门牌','增建规划','日收入','餐食需求','餐食销售','预算不足','缺货','货架结存','企业盈亏',
-   '学龄需求','地图入学','地图候学','地图新增就医','地图接诊','地图候诊','规划入学','规划候学','规划新增就医','规划接诊','规划候诊','原物理缺口','已补建','补建后缺口','租住需求','租住供给','估算租出','空置','租金预算不足','家庭实付租金','租金欠费']];
+   '学龄需求','地图入学','地图候学','地图新增就医','地图接诊','地图候诊','规划入学','规划候学','规划新增就医','规划接诊','规划候诊','原物理缺口','已补建','补建后缺口','租住需求','租住供给','估算租出','空置','租金预算不足','家庭实付租金','租金欠费',
+   '设施补建日','补建情景入学','补建情景候学','补建情景新增就医','补建情景接诊','补建情景候诊']];
  for(const c of ctx.data.cities){
    const m=ctx.state.markets[c.city].totals,a=ctx.state.mapped.cities[c.city],b=ctx.state.planned.cities[c.city],g=ctx.data.geo.streets[c.city];
+   const e=ctx.state.expanded.cities[c.city];
    const h=ctx.state.housing.cities[c.city].totals,total=ctx.data.construction.projects[c.city].stats.units;
    rows.push([ctx.state.day,c.name,c.region.population,c.homes.summary.households,c.homes.summary.singleHouseholds,g.mix.units,
     g.rural.units,c.homes.summary.addedUnits,m.income,m.demand,m.sold,m.unaffordable,m.stockout,m.stock,m.profit,
-    a.schoolDemand,a.enrolled,a.waitingSchool,a.medicalDemand,a.treated,a.waitingMedical,b.enrolled,b.waitingSchool,b.medicalDemand,b.treated,b.waitingMedical,total,total-h.shortage,h.shortage,h.rentalDemand,h.listings,h.leased,h.vacant,h.unaffordable,m.rentPaid,m.rentArrears]);
+    a.schoolDemand,a.enrolled,a.waitingSchool,a.medicalDemand,a.treated,a.waitingMedical,b.enrolled,b.waitingSchool,b.medicalDemand,b.treated,b.waitingMedical,total,total-h.shortage,h.shortage,h.rentalDemand,h.listings,h.leased,h.vacant,h.unaffordable,m.rentPaid,m.rentArrears,
+    ctx.state.serviceBuild.builtOn[c.city]??'',e.enrolled,e.waitingSchool,e.medicalDemand,e.treated,e.waitingMedical]);
  }
  csvFile(rows,'63城日报');
 }
@@ -183,6 +199,11 @@ function setup(){
  });
  const choose=e=>{
    if(busy)return;
+   if(e.type==='click'&&e.target.id==='completeServices'){
+     ctx.state=finishServices(ctx.state,ctx.city);
+     ctx.network='expanded';
+     render();return;
+   }
    if(e.type==='click'&&e.target.id==='completeBuild'){
      const before=ctx.state;
      const next=finishConstruction(before,ctx.city);

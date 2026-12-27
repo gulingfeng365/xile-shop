@@ -12,8 +12,9 @@ export const clinicLimit=serviceSpec.clinicRoomsPerFloor*serviceSpec.clinicFloor
 const labels=['小学','初中','高中','门诊部'];
 const check=(ok,text)=>{if(!ok)throw Error('公共网点校验失败 · '+text)};
 export function footprint(code){
- const n=Math.floor(code/8),key=Math.floor(n/4),slot=n%4,{i,j}=blockCoords(key);
- check(Number.isSafeInteger(code)&&n>=40000&&n<2**32&&slot<2,'地块');
+ const n=Math.floor(code/8),key=Math.floor(n/4),slot=n%4,coords=blockCoords(key);
+ check(Number.isSafeInteger(code)&&n>=40000&&n<2**32&&slot<2&&coords,'地块');
+ const {i,j}=coords;
  return {key,slot,door:'road-'+n,i,j,facing:compass[(code%8)>>1],link:code%2?1:-1};
 }
 export const sameCampus=(first,next)=>Math.hypot((first.i-next.i)*840,
