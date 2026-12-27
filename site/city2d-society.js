@@ -1234,7 +1234,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     box.className='contact';
     el(box,'small',profileLine(residentProfile('civic-'+q.index,residentAgeTime())));
     const args={resident:q.index};
-    el(box,'blockquote',q.done?q.thanks:q.story);
+    el(box,'blockquote',q.done?'今天这件家事已经办妥。':q.story);
     if(!q.done){
      const trained={school:5,clinic:4,resume:11,garden:10,errand:8}[q.kind]===employer?.sector;
      action(box,trained?q.label.split(' · ')[0]+' · 专长 5 体力':q.label,'helpNeighbor',{...args,day:q.day,kind:q.kind})
