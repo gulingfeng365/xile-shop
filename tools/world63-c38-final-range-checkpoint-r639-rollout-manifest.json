@@ -466,7 +466,7 @@
     "controlPlaneReadOnly": true,
     "versionResourcesConfirmed": true,
     "currentOwnerAccess": "Existing owner A2 and XILE_OWNER_UID secret binding unchanged; owner review inspection remains disabled, former admission scope absent; no real authorization requests or browser operations performed.",
-    "nativeWorkerd": "Actual local-only run not yet complete at this checkpoint. Two startup config errors (unsupported public deny syntax, IP without CIDR), corrected to loopback /32 and deny external worker fetch. No actual test result yet. Prior #960 native SQLite proof remains actual; no new remote or external contact.",
+    "nativeWorkerd": "Not completed; no new pass. Installed local-only Miniflare/Workerd (telemetry disabled, loopback /32 and deny external egress worker) startup initially rejected network setting syntax, then ran but full individual-insert fixture was stopped for slow setup without outcome. Bounded batched synthetic fixture exited with TypeError: fetch failed; SocketError: other side closed (local RPC). No further retry of unavailable runner. Actual #960 Node SQLite proof remains valid, no production/real-source traffic.",
     "candidateTestSHA": "b5449c76767af3c7eaf058f42add380bf037e9362f8fba0f6fde6591d3d1a2c6"
   },
   "restrictions": [
