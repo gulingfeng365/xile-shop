@@ -1,5 +1,7 @@
 // Local-only synthetic walk, transfer preview and station reload. All
 // browser URLs are intercepted. No service, official user or token required.
+// Set TEST_OWNER_HTTP=1 to also check the in-memory Worker's headers and CSP.
+// Set TEST_CONTINUOUS_CLOCK=1 to advance both clocks through each reload.
 import assert from 'node:assert/strict';
 import {readFileSync,mkdirSync} from 'node:fs';
 import {createHash} from 'node:crypto';
@@ -23,6 +25,7 @@ assert.equal(createHash('sha256').update(source).digest('hex'),sha);
 const {default:owner}=await import(pathToFileURL(resolve(file)));
 const assets=new Map([...source.matchAll(/"(\/[\w.-]+\.(?:js|mjs|css|html))":"([A-Za-z0-9+/=]+)"/g)]
  .map(([,k,v])=>[k,gunzipSync(Buffer.from(v,'base64'))]));
+const http=process.env.TEST_OWNER_HTTP==='1',continuous=process.env.TEST_CONTINUOUS_CLOCK==='1';
 const map=region(simulate(0));
 map.at(...streetStops.home.slice(0,2)).stops={...streetStops};
 expand(map,0,()=>{});
@@ -41,8 +44,13 @@ async function run(kind){
  if(first)advance(s,shiftMs);
  s.people[a.id]=first?newBlankPlayer():{...newBlankPlayer(),cid:'isolated-entrance',generation:1};
  XILE_DB.batch([XILE_DB.prepare("INSERT INTO society_receipts VALUES('','national-initial-world.formal.v1','initial-national-world',0,1,?)").bind(0),...writeState(XILE_DB,s,1)]);
+ const started=performance.now();
  const clock={worldMs:s.now,rate:1.5,paused:false,revision:3,offsetMinutes:480,protocol:'world63-dual-phase-v1',motionMs:kind==='metro'?60000:0};
- Object.assign(env,{SOCIETY:'enabled',WORLD63_OWNER_ROLLOUT:'owner-approved-v1',WORLD63_DUAL_PHASE:'cutover-v1',WORLD_CLOCK:{fetch:()=>Response.json(clock)}});
+ Object.assign(env,{SOCIETY:'enabled',WORLD63_OWNER_ROLLOUT:'owner-approved-v1',WORLD63_DUAL_PHASE:'cutover-v1',WORLD_CLOCK:{fetch:()=>{
+  if(!continuous)return Response.json(clock);
+  const elapsed=Math.floor(performance.now()-started);
+  return Response.json({...clock,worldMs:clock.worldMs+Math.floor(elapsed*clock.rate),motionMs:clock.motionMs+elapsed})
+ }}});
  const request=(url,body,headers={})=>owner.fetch(new Request(url,{headers:{origin,'content-type':'application/json',
   'x-xile-map-mode':'national-63',...headers,cookie:'__Host-xile_session='+a.token},...(body?{method:'POST',body}:{})}),env);
  const response=await request(origin+api);
@@ -60,21 +68,33 @@ async function run(kind){
  const mobile=kind!=='transfer',viewport=mobile?{width:390,height:844}:{width:1280,height:800};
  const page=await browser.newPage({viewport,hasTouch:mobile,isMobile:mobile,serviceWorkers:'block'});
  const errors=[],posted=[],loaded=[];
+ if(http)page.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,116))});
  const shot=tag=>page.screenshot({path:join(out,kind+'-'+tag+'.png')});
  const click=locator=>mobile?locator.tap():locator.click();
  page.setDefaultTimeout(18000);
  page.on('pageerror',e=>errors.push(e.message.slice(0,120)));
  await page.route('**/*',async route=>{
   const req=route.request(),u=new URL(req.url());
-  if(u.origin!==origin)return route.abort();
+  if(u.origin!==origin){errors.push('external');return route.abort()}
   const path=u.pathname==='/open-world'?'/open-world.html':u.pathname.replace('/world63-assets','');
+  const versioned=['/city2d.js','/city2d-traffic-clock.js','/city2d-destination-search.js'].includes(path)&&
+   (u.search.includes('entry44-')||u.searchParams.get('v')==='w63owner2-bridge-walk');
+  if(req.method()==='POST'&&u.pathname===api)posted.push(req.postDataJSON()?.type);
+  if(http){
+   const r=await request(req.url(),req.postData(),req.headers());
+   if(!r.ok)errors.push(u.pathname+' '+r.status);
+   if(u.pathname==='/open-world'&&!r.headers.get('content-security-policy'))errors.push('Missing CSP');
+   if(versioned&&r.ok)loaded.push(path);
+   const body=Buffer.from(await r.arrayBuffer());
+   if(!page.isClosed())await route.fulfill({status:r.status,body,headers:Object.fromEntries(r.headers)});
+   return
+  }
   if(assets.has(path)){
-   if(['/city2d.js','/city2d-traffic-clock.js','/city2d-destination-search.js'].includes(path)&&u.search.includes('entry44-'))loaded.push(path);
+   if(versioned)loaded.push(path);
    return route.fulfill({body:assets.get(path),contentType:path.endsWith('html')?'text/html;charset=utf-8':
     path.endsWith('css')?'text/css':'application/javascript;charset=utf-8'});
   }
   if(u.pathname.startsWith(api)){
-   if(req.method()==='POST'&&u.pathname===api)posted.push(req.postDataJSON()?.type);
    const r=await request(req.url(),req.postData(),req.headers());
    if(!page.isClosed())return route.fulfill({status:r.status,body:await r.text(),contentType:'application/json'});
    return;
