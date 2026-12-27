@@ -1014,11 +1014,13 @@ export function installWorld63Phone({link,dialog,frame,scope,submit,refreshPosit
   const token=Symbol();posting=token;render();
   const n=sequence;let sent=false;
   try{
-   const position=await refreshPosition();
+   // The assigned officer can explicitly release away from the scene.
+   // Do not make that existing action wait for location synchronization.
+   const release=command.type==='legal'&&command.op==='releaseCall';
+   const position=release?null:await refreshPosition();
    if(!same(n))return;
-   // Phone callers may report without a location, and officers may
-   // release an assignment away from the scene. Other stages require
-   // a positively acknowledged refresh, not a previous presence sample.
+   // Stages requiring presence still need a positively acknowledged
+   // refresh. The ordinary call's location submission is unchanged.
    if(command.type==='legal'&&['reviewCall','finishCallReview','dispatchCall','departCall','arriveCall','resolveCall'].includes(command.op)&&position!==true){
     status.textContent='尚未确认当前位置，未提交本次勤务操作。请在所需地点重试。';
     return

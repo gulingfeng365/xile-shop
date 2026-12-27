@@ -1,13 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
 import {execFileSync} from 'node:child_process';
 import {gzipSync,gunzipSync} from 'node:zlib';
 import {createHash} from 'node:crypto';
 import {fileURLToPath} from 'node:url';
 import {composeG10PolicePhonePosition} from './world63-g10-police-phone-position-compose.mjs';
 const root=fileURLToPath(new URL('../',import.meta.url)),base='0e5e97363dc881b5111777e546f5bc9f1a7e62c5';
-const current=readFileSync(new URL('../site/city2d-pocket.js',import.meta.url),'utf8');
+// This compiler must reproduce the originally reviewed #1096 hunk,
+// independently of later changes to the same phone component.
+const current=execFileSync('git',['show','a4a7a9760bb3b4377baa569cfe51db031d9251a9:site/city2d-pocket.js'],{cwd:root,encoding:'utf8'});
 const old=execFileSync('git',['show',base+':site/city2d-pocket.js'],{cwd:root,encoding:'utf8'});
 const gzip=s=>gzipSync(s).toString('base64'),sha=s=>createHash('sha256').update(s).digest('hex');
 const cityJS="import {pocket,renderItem,installCompactMapTools,installWorld63Phone} from './city2d-pocket.js?v=other-release';\n// unrelated team";
