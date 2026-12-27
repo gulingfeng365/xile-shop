@@ -112,6 +112,10 @@ test('queue is limited to the same signed entrance and cannot reuse a blocked re
  ctx.roadWalkers.push({x:7843300,y:8347182,c:1,s:0,halfLength:16,halfWidth:14});
  assert.equal(ctx.startFootSegment(ctx.waypoint),null);
  assert.deepEqual(Array.from(ctx.path),[]);
+ assert.equal(ctx.queue.pending(ctx.job()),false,'no requeue in the same tick');
+ ctx.roadWalkers.length=0;
+ plan(ctx);
+ assert.ok(ctx.startFootSegment(ctx.waypoint)?.length,'the next retry computes a fresh route after the pedestrian leaves');
  const next=scene();plan(next);next.autoTrip.scope='b'.repeat(64);
  assert.equal(next.startFootSegment(next.waypoint),null);
 });

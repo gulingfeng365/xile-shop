@@ -50,6 +50,10 @@ function startFootSegment(target){
  const escapeContext=footEscapeContext(target);
  const queuedEscape=escapeEligible?footEscapeQueue.take(escapeContext):null;
  if(queuedEscape?.pending)return null;
+ // A completed result is single-use. A new pedestrian can invalidate it
+ // before the first step. Keep this result for the current tick so only
+ // the guide's normal delayed retry can start another bounded search.
+ if(metroApproach&&queuedEscape)footEscapeQueue.reset();
  if(queuedEscape?.path?.length){
   const p=queuedEscape.path;
   if(p.every((q,i)=>edgePassable(...(i?p[i-1]:from),...q)&&!pedestrianVehicleBlocked(roadWalkers.concat(outerCrossings),...(i?p[i-1]:from),...q))){
