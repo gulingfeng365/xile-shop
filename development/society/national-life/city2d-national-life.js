@@ -1,6 +1,7 @@
 // Isolated, deterministic, daily scenario. The caller owns its clock. Reading a
 // different city never changes the time, population, stock or waiting lists.
 import {createMarket,step as marketStep} from './city2d-national-market.js';
+import {restrictionAt,compareProduction} from './market-exercise.js';
 import {createHousing,advanceHousing} from './housing-cycle.js';
 import {stepServices} from './city2d-national-services.js';
 import {createServices,expandedServices} from './service-cycle.js';
@@ -48,10 +49,11 @@ export function advanceNation(previous,options={},venues={}){
  const day=previous.day+1;
  const housing=advanceHousing(previous.housing,day,settings.incomePct);
  const markets=previous.markets.map((m,i)=>{
-   const next=marketStep(m,settings,housing?.cities[i].bills);
+   const next=marketStep(m,settings,housing?.cities[i].bills,restrictionAt(previous.study,i,day));
    check(next.day===day&&next.city===i,'城市日期');
    return next;
  });
+ const study=compareProduction(previous.study,markets,settings,housing);
  const economy=marketTotals(markets);
  const before=previous.economy??marketTotals(previous.markets);
  if(housing){
@@ -71,7 +73,7 @@ export function advanceNation(previous,options={},venues={}){
    check(t.population===25000000&&t.schoolDemand===t.enrolled+t.waitingSchool,'学位');
    check(t.medicalDemand+t.previousWaitingMedical===t.waitingMedical+t.treated,'门诊');
  }
- return {day,settings,markets,economy,housing,mapped,planned,expanded,serviceBuild:previous.serviceBuild,
+ return {day,settings,markets,economy,housing,study,mapped,planned,expanded,serviceBuild:previous.serviceBuild,
    districts,cutoffWorldMs:previous.cutoffWorldMs,formal:false,writes:0};
 }
 

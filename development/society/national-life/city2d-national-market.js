@@ -135,8 +135,18 @@ function replenish(firms,orders) {
     // Sell existing stock under a deep discount, but suspend orders whose
     // marginal cost exceeds the proceeds of both units. Resume on recovery.
     const marginalCost = 1+(supplier?.price??0);
-    const runs = 2*f.price < marginalCost ? 0 : Math.ceil(Math.max(0,target-f.stock)/2);
-    f.plannedRuns = Math.min(runs,f.capacity/2,Math.floor(f.cash/marginalCost));
+    // The last batch may produce a spare unit. Each failed batch is
+    // explained by exactly one constraint, in order along the planning pass.
+    const wanted=Math.ceil(Math.max(0,target-f.stock)/2);
+    const economic=2*f.price<marginalCost?0:wanted;
+    const possible=Math.min(economic,f.capacity/2);
+    f.orders=orders;
+    f.target=target;
+    f.plannedRuns=Math.min(possible,Math.floor(f.cash/marginalCost));
+    f.requestedOutput=2*wanted;
+    f.marginLoss=2*(wanted-economic);
+    f.capacityLoss=2*(economic-possible);
+    f.cashLoss=2*(possible-f.plannedRuns);
     orders = f.plannedRuns;
   }
   for (let i=firms.length-1;i>=0;i--) {
@@ -146,12 +156,17 @@ function replenish(firms,orders) {
     f.inputUnits = supplier ? runs : 0;
     f.inputCost = supplier ? supplier.revenue : 0;
     f.produced = 2*runs;
+    f.inputLoss=2*(f.plannedRuns-runs);
+    if(f.requestedOutput!==f.produced+f.marginLoss+f.capacityLoss+f.cashLoss+f.inputLoss)
+      throw Error('生产计划未平衡');
     f.stock += f.produced;
     f.cash = count(f.cash-f.inputCost-runs,'production cash');
     f.operatingCosts = runs;
   }
   // Settle after all deliveries so each supplier includes today’s sales.
   for (const f of firms) {
+    f.unfilledOrders=count(f.orders-f.sold,'未交货数量');
+    if(f.startStock+f.produced!==f.sold+f.stock)throw Error('企业商品出入库未平衡');
     // Keep a day's purchasing float even when an outage creates arrears.
     // Fixed costs are deferred explicitly, never funded by hidden credit.
     const due = count(f.fixedCost+f.arrears,'firm bills');
@@ -161,17 +176,25 @@ function replenish(firms,orders) {
     f.operatingCosts += paid;
     f.costs = f.operatingCosts+f.inputCost;
     f.profit = f.revenue-f.costs; // cash basis, excludes unpaid arrears
+    if(f.cash-f.startCash!==f.profit)throw Error('企业现金未平衡');
   }
 }
 
 // Pass the returned value to step again. Percent controls apply only to
 // this day. Income enters from the wider economy; nonfood household bills
 // and operating costs leave it. Wholesale payments cancel between firms.
-export function step(state,{capacityPct=100,pricePct=100,incomePct=100}={},rents=null) {
+export function step(state,{capacityPct=100,pricePct=100,incomePct=100}={},rents=null,restriction=null) {
   for (const pct of [capacityPct,pricePct,incomePct]) count(pct,'percent',500);
+  if(restriction){
+    if(state.city!==restriction.city||!chain.includes(restriction.sector))throw Error('限产区域或行业无效');
+    count(restriction.availablePct,'可用产能',100);
+  }
   const day = count(state.day+1,'day');
-  const firms = state.firms.map(f=>({...f,sold:0,revenue:0,
-    capacity:2*Math.floor(f.baseCapacity*capacityPct/200)}));
+  const firms = state.firms.map(f=>{
+    const availablePct=f.sector===restriction?.sector?restriction.availablePct:100;
+    return {...f,sold:0,revenue:0,startStock:f.stock,startCash:f.cash,availablePct,
+      capacity:2*Math.floor(f.baseCapacity*capacityPct*availablePct/20000)};
+  });
   const shop = firms[0];
   shop.price = Math.max(1,Math.round(shop.basePrice*pricePct/100));
   if(rents!==null&&(!Array.isArray(rents)||rents.length!==state.groups.length))throw Error('rent groups');
@@ -184,6 +207,8 @@ export function step(state,{capacityPct=100,pricePct=100,incomePct=100}={},rents
     g.spent = g.sold*shop.price;
     g.cash -= g.spent;
     g.unmet = g.demand-g.sold;
+    g.unaffordable=g.demand-g.affordable;
+    g.stockout=g.affordable-g.sold;
   }
   sell(shop,sold);
   replenish(firms,orders);
