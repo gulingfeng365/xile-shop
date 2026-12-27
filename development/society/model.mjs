@@ -806,9 +806,12 @@ export function act(s,id,a,payout,spot,peers=[],lifeRule=null,authorityClock=nul
  return delta
 }
 function playerView(person,worldMs){
- const {formalSanitationClaim,formalSanitationReceipts,formalClinicReceipts,leasedHomeBuild,privatePaidShifts,serverDrive,vitals,wornArmor,swimming,lakeExposure,sceneHazard,verifiedNeighborRelationships:privateRelationships,incomingGift,outgoingGift,loanOfferIn,loanOfferOut,loanEscrow,loanCustody,cultureDrafts,cultureDraftSequence,cultureSaved,farmTrial,policeCall,municipalCases,offer,...visible}=person;
+ const {formalSanitationClaim,formalSanitationReceipts,formalClinicReceipts,leasedHomeBuild,privatePaidShifts,serverDrive,vitals,wornArmor,swimming,lakeExposure,sceneHazard,verifiedNeighborRelationships:privateRelationships,incomingGift,outgoingGift,loanOfferIn,loanOfferOut,loanEscrow,loanCustody,cultureDrafts,cultureDraftSequence,cultureSaved,farmTrial,policeCall,municipalCases,privatePoliceService,offer,...visible}=person;
  if(visible.caravan){const {vehicleInstanceId,...car}=visible.caravan;const parking=car.vehicleParking;if(parking){const {pickup,lastPickupProof,footHead,arrivalUsed,...status}=parking;car.vehicleParking={...status,...(pickup?{pickup:{id:pickup.id,expiresAtReal:pickup.expiresAtReal}}:{}),...(footHead?{footHead:{position:footHead.position,seq:footHead.seq}}:{})}}visible.caravan={...car,...(car.waterIncident?{waterIncident:publicVehicleIncident(car.waterIncident,worldMs)}:{})}}
- if(visible.work?.policeDispatch){const {policeDispatch,...work}=visible.work;visible.work=work}
+ if(visible.work&&(Object.hasOwn(visible.work,'policeDispatch')||Object.hasOwn(visible.work,'policeReturn'))){
+  const {policeDispatch,policeReturn,...work}=visible.work;
+  visible.work=work
+ }
  if(Array.isArray(formalClinicReceipts))visible.formalClinicReceipts=viewFormalClinicReceipts(person);
  if(Array.isArray(formalSanitationReceipts))visible.formalSanitationReceipts=ownFormalSanitation(person);
  visible.sceneCondition=sceneCondition(person,worldMs,true);
