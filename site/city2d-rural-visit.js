@@ -1,15 +1,27 @@
 import {blocker} from './city2d-geometry.js';
 import {pedestrianRoadPlace} from './city2d-streets.js';
-import {spaciousRuralVisitLayout} from './city2d-rural-visit-layout.js';
+import {ruralVisitLayout} from './city2d-rural-visit-layout.js?v=rural-visit-02';
 
 // Exact addresses already mounted by the verified rural feeder. Each entry
 // owns one building and one #101 dwelling. Its room IDs describe subspaces.
 const cottages = new Map([
   ['road-203880457#101', {district: 'YD-CG-02-D04', settlement: 'YD-CG-02/village/0153',
-    doorPoint: [10399916, 1761388], style: 'coastal'}],
+    doorPoint: [10399916, 1761388], style: 'coastal', profile: 'spacious', beds: 6}],
   ['road-597308753#101', {district: 'YD-BC-02-D01', settlement: 'YD-BC-02/village/0005',
-    doorPoint: [12530156, 5161228], style: 'inland'}],
+    doorPoint: [12530156, 5161228], style: 'inland', profile: 'spacious', beds: 6}],
+  ['road-128954805#101', {district: 'YD-HT-02-D05', settlement: 'YD-HT-02/village/0216',
+    doorPoint: [5240636, 1114108], style: 'coastal', profile: 'family', beds: 4}],
+  ['road-1433848788#101', {district: 'YD-XL2-05-D04', settlement: 'YD-XL2-05/village/0089',
+    doorPoint: [4986364, 12390588], style: 'upland', profile: 'compact', beds: 1}],
+  ['road-1433848789#101', {district: 'YD-XL2-05-D04', settlement: 'YD-XL2-05/village/0089',
+    doorPoint: [4986956, 12390588], style: 'upland', profile: 'compact', beds: 2}],
 ]);
+
+const physicalProfiles = {
+  spacious: {floorCount: 2, width: 192, depth: 160, name: 'rural-two-storey'},
+  family: {floorCount: 1, width: 192, depth: 160, name: 'rural-family'},
+  compact: {floorCount: 1, width: 144, depth: 132, name: 'rural-compact'},
+};
 
 const posePrefix = 'rural-visit/';
 const radius = 29;
@@ -37,18 +49,19 @@ function resolveCottage(map, home) {
   if (!tile || tile.lake || tile.water || tile.ruralFeeder?.source !== selected.settlement) return null;
   const lots = tile.lots?.filter(lot => lot.plotId === buildingId);
   const lot = lots?.[0];
+  const size = physicalProfiles[selected.profile];
   if (lots?.length !== 1 || lot !== map.venues?.get(buildingId) || lot.closed || lot.site ||
       lot.use !== 'residential' || lot.units !== 1 || lot.residentialRegistrationPending !== true ||
-      lot.ruralSettlement !== selected.settlement || lot.ruralHousingProfile !== 'spacious' ||
-      lot.levels !== 2 || lot.w !== 192 || lot.footprint !== 160) return null;
+      lot.ruralSettlement !== selected.settlement || lot.ruralHousingProfile !== selected.profile ||
+      lot.levels !== size.floorCount || lot.w !== size.width || lot.footprint !== size.depth) return null;
   const receipts = tile.ruralHousingCandidate?.receipts?.filter(r => r.home === home);
   const receipt = receipts?.[0];
   const doorPoint = tile.stops?.[buildingId]?.slice(0, 2);
   if (receipts?.length !== 1 || receipt.door !== buildingId || receipt.district !== selected.district ||
       receipt.floor !== 1 || receipt.room !== '101' || receipt.storeys !== lot.levels ||
-      receipt.actualBedPlaces !== 6 || !samePoint(doorPoint, receipt.doorPoint) ||
+      receipt.actualBedPlaces !== selected.beds || !samePoint(doorPoint, receipt.doorPoint) ||
       !samePoint(doorPoint, selected.doorPoint) || !clearApproach(map, tile, receipt.landing, doorPoint)) return null;
-  return {selected, tile, lot, receipt, doorPoint, buildingId};
+  return {selected, size, tile, lot, receipt, doorPoint, buildingId};
 }
 
 // This query reports mapped, walkable interior spaces and verified physical
@@ -56,18 +69,25 @@ function resolveCottage(map, home) {
 export function readRuralVisitResidence(map, home) {
   const resolved = resolveCottage(map, home);
   if (!resolved) return null;
-  const {receipt, doorPoint, buildingId} = resolved;
-  const floors = [1, 2].map(floor => {
-    const layout = spaciousRuralVisitLayout(floor);
-    return layout && {floor, access: floor === 1 ? 'exterior-entrance' : 'stairs',
-      bedPlaces: layout.fixtures.filter(f => f.kind === 'bed').length,
-      grossAreaM2: receipt.footprintM2, rooms: layout.zones.map(z => ({
-        id: `${home}/floor/${floor}/${z.id}`, kind: z.kind, name: z.name,
-      }))};
+  const {selected, size, receipt, doorPoint, buildingId} = resolved;
+  const floors = Array.from({length: size.floorCount}, (_, index) => {
+    const floor = index + 1;
+    const layout = ruralVisitLayout(selected.profile, floor, selected.beds);
+    if (!layout) return null;
+    const beds = layout.fixtures.filter(f => f.kind === 'bed');
+    return {floor, access: floor === 1 ? 'exterior-entrance' : 'stairs', bedPlaces: beds.length,
+      grossAreaM2: receipt.footprintM2, rooms: layout.zones.map(z => {
+        const [left, top, width, height] = z.bounds;
+        const floorFraction = width * height / (layout.bounds[2] * layout.bounds[3]);
+        const bedPlaces = beds.filter(({bounds: [x, y]}) =>
+          x >= left && x < left + width && y >= top && y < top + height).length;
+        return {id: `${home}/floor/${floor}/${z.id}`, kind: z.kind, name: z.name,
+          grossAreaM2: receipt.footprintM2 * floorFraction, bedPlaces};
+      })};
   });
   if (floors.some(f => !f) || floors.reduce((sum, f) => sum + f.bedPlaces, 0) !== receipt.actualBedPlaces) return null;
   return {buildingId, home, room: receipt.room, addressFloor: receipt.floor, name: receipt.name,
-    district: receipt.district, settlement: receipt.settlement, profile: 'rural-two-storey',
+    district: receipt.district, settlement: receipt.settlement, profile: size.name,
     entrance: {door: doorPoint.slice(), approach: receipt.landing.slice()},
     grossAreaM2: receipt.grossAreaM2, bedPlaces: receipt.actualBedPlaces, floors,
     physicalOnly: true};
@@ -94,7 +114,8 @@ export function restoreRuralVisit(map, saved, walkable) {
   const home = saved.locationId.slice(posePrefix.length);
   const site = ruralVisitDoor(map, home, [saved.streetX, saved.streetY], walkable);
   if (!site) return null;
-  const plan = spaciousRuralVisitLayout(saved.floor);
+  const selected = cottages.get(home);
+  const plan = ruralVisitLayout(selected.profile, saved.floor, selected.beds);
   const feet = [saved.x, saved.y];
   return plan?.canWalk(...feet) ? {...site, floor: saved.floor, feet} : null;
 }
@@ -113,14 +134,21 @@ const actions = {
 
 const surface = {bedroom: '#e6caa2', living: '#d8b28a', hall: '#d9ccb3', kitchen: '#d2ded8',
   bath: '#c2d9d7', storage: '#c7b49b', balcony: '#b9c9ad'};
+const palette = {
+  coastal: {ground: '#455e5d', wall: '#536b66', textile: '#769caa'},
+  inland: {ground: '#505744', wall: '#745840', textile: '#a68465'},
+  upland: {ground: '#53584b', wall: '#6f625b', textile: '#86948a'},
+};
 
 // Only an active visit creates a canvas or mutable furniture state. Neither
 // the template nor a previous visit's switches belong to a different home.
 export function makeRuralVisitView(lot, floor, doc = globalThis.document) {
   const home = `${lot?.plotId}#101`;
-  const style = cottages.get(home);
-  const layout = spaciousRuralVisitLayout(floor);
-  if (!style || !layout || !doc) return null;
+  const selected = cottages.get(home);
+  if (!selected || !doc) return null;
+  const layout = ruralVisitLayout(selected.profile, floor, selected.beds);
+  if (!layout) return null;
+  const colors = palette[selected.style];
 
   const art = doc.createElement('canvas');
   art.width = 840;
@@ -147,28 +175,28 @@ export function makeRuralVisitView(lot, floor, doc = globalThis.document) {
   };
 
   function draw() {
-    const coastal = style.style === 'coastal';
-    rect([0, 0, 840, 560], coastal ? '#455e5d' : '#505744');
-    rect([162, 82, 516, 436], coastal ? '#586969' : '#69533c');
+    const [left, top, width, height] = layout.bounds;
+    rect([0, 0, 840, 560], colors.ground);
+    rect([left - 8, top - 8, width + 16, height + 16], colors.wall);
     for (const z of layout.zones) {
       const [x, y, width, height] = z.bounds;
       rect(z.bounds, surface[z.kind]);
       for (let off = 20; off < height; off += 20) rect([x, y + off, width, 1], '#54463429');
       label(z.name, ...z.point);
     }
-    for (const wall of layout.walls) rect(wall, coastal ? '#536b66' : '#745840');
+    for (const wall of layout.walls) rect(wall, colors.wall);
     for (const [id, f] of fixtures) {
       const [x, y, w, h] = f.bounds;
       rect(f.bounds, '#634b3e');
       if (f.kind === 'bed') {
         rect([x + 4, y + 4, w - 8, 22], '#f3eedc');
-        rect([x + 4, y + 29, w - 8, h - 34], coastal ? '#769caa' : '#a68465');
+        rect([x + 4, y + 29, w - 8, h - 34], colors.textile);
       } else if (f.kind === 'stairs') {
         for (let offset = 8; offset < h; offset += 8) rect([x + 4, y + offset, w - 8, 2], '#e5cda2');
       } else {
-        const colors = {sofa: '#8e9a75', kitchen: '#abb6af', basin: '#edeee8', toilet: '#edeee8',
+        const furniture = {sofa: '#8e9a75', kitchen: '#abb6af', basin: '#edeee8', toilet: '#edeee8',
           tv: switches.has(id) ? '#83c5d8' : '#2c3534', wardrobe: switches.has(id) ? '#4b392b' : '#b9885a'};
-        rect([x + 4, y + 4, w - 8, h - 8], colors[f.kind] ?? '#b9885a');
+        rect([x + 4, y + 4, w - 8, h - 8], furniture[f.kind] ?? '#b9885a');
         if (f.kind === 'kitchen') {
           rect([x + 10, y + 9, 14, 22], '#394646');
           rect([x + 32, y + 10, 18, 18], '#dce5e1');

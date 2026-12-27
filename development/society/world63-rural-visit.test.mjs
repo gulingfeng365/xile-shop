@@ -3,11 +3,16 @@ import {test} from 'node:test';
 import {findFootPath} from '../../site/city2d-journey-guide.js';
 import {expand} from '../../site/city2d-roam.js';
 import {region, simulate} from '../../site/city2d-region.js';
-import {spaciousRuralVisitLayout} from '../../site/city2d-rural-visit-layout.js';
+import {ruralVisitLayout} from '../../site/city2d-rural-visit-layout.js';
 import {makeRuralVisitView, readRuralVisitResidence, restoreRuralVisit, ruralVisitDoor, ruralVisitPose}
   from '../../site/city2d-rural-visit.js';
 
 const homes = ['road-203880457#101', 'road-597308753#101'];
+const singleStorey = [
+  ['road-128954805#101', 'rural-family', 4, 192 * 160 / 576],
+  ['road-1433848788#101', 'rural-compact', 1, 33],
+  ['road-1433848789#101', 'rural-compact', 2, 33],
+];
 const map = expand(region(simulate(0)), 0, () => {});
 
 test('published feeder geometry resolves two distinct addresses and eleven rooms per dwelling', () => {
@@ -33,7 +38,8 @@ test('published feeder geometry resolves two distinct addresses and eleven rooms
 });
 
 test('normal walking path reaches every room and fixture while walls and furniture block feet', () => {
-  const plans = [1, 2].map(spaciousRuralVisitLayout);
+  const plans = [ruralVisitLayout('spacious', 1, 6), ruralVisitLayout('spacious', 2, 6),
+    ruralVisitLayout('family', 1, 4), ruralVisitLayout('compact', 1, 1), ruralVisitLayout('compact', 1, 2)];
   for (const plan of plans) {
     assert.ok(plan.canWalk(...plan.entry));
     for (const feature of [...plan.fixtures, ...plan.zones]) {
@@ -46,7 +52,7 @@ test('normal walking path reaches every room and fixture while walls and furnitu
     }
     assert.ok(!plan.canWalk(120, 80));
   }
-  const stairs = plans.map(p => p.fixtures.find(f => f.id === p.stairId));
+  const stairs = plans.slice(0, 2).map(p => p.fixtures.find(f => f.id === p.stairId));
   assert.deepEqual(stairs[0].bounds, stairs[1].bounds);
   assert.deepEqual(stairs[0].point, stairs[1].point);
 });
@@ -54,7 +60,7 @@ test('normal walking path reaches every room and fixture while walls and furnitu
 test('cold restore requires the same live entrance, walkable floor and original address', () => {
   const home = homes[0];
   const unit = readRuralVisitResidence(map, home);
-  const {point} = spaciousRuralVisitLayout(2).zones.find(z => z.kind === 'balcony');
+  const {point} = ruralVisitLayout('spacious', 2, 6).zones.find(z => z.kind === 'balcony');
   const pose = ruralVisitPose(home, 2, point, unit.entrance.approach);
   const cold = expand(region(simulate(0)), 0, () => {});
   const saved = restoreRuralVisit(cold, JSON.parse(JSON.stringify(pose)));
@@ -75,6 +81,31 @@ test('cold restore requires the same live entrance, walkable floor and original 
   const altered = {...tile, ruralHousingCandidate: {receipts: []}};
   const stale = {venues: cold.venues, at: () => altered};
   assert.equal(restoreRuralVisit(stale, pose), null);
+});
+
+test('family and compact homes each reconcile room areas and beds to one actual ground-floor address', () => {
+  for (const [home, profile, beds, area] of singleStorey) {
+    const unit = readRuralVisitResidence(map, home);
+    assert.equal(unit?.profile, profile);
+    assert.equal(unit.grossAreaM2, area);
+    assert.equal(unit.bedPlaces, beds);
+    assert.equal(unit.floors.length, 1);
+    const {floor, rooms} = unit.floors[0];
+    assert.equal(floor, 1);
+    assert.equal(rooms.length, 6);
+    assert.ok(rooms.some(r => r.kind === 'kitchen') && rooms.some(r => r.kind === 'bath'));
+    assert.equal(rooms.reduce((sum, room) => sum + room.bedPlaces, 0), beds);
+    assert.ok(Math.abs(rooms.reduce((sum, room) => sum + room.grossAreaM2, 0) - area) < 1e-8);
+    const cottage = ruralVisitDoor(map, home, unit.entrance.approach);
+    assert.equal(cottage?.lot.plotId, unit.buildingId);
+    assert.ok(!restoreRuralVisit(map, ruralVisitPose(home, 2, [420, 490], unit.entrance.approach)));
+  }
+  const near = readRuralVisitResidence(map, singleStorey[1][0]);
+  const next = readRuralVisitResidence(map, singleStorey[2][0]);
+  assert.notDeepEqual(near.entrance.door, next.entrance.door);
+  assert.equal(ruralVisitDoor(map, near.home, next.entrance.approach), null);
+  assert.equal(ruralVisitDoor(map, next.home, near.entrance.approach), null);
+  assert.equal(near.floors[0].rooms[0].id.includes(next.home), false);
 });
 
 test('interactive state belongs to one rendered interior and cannot be used at a distance', () => {
