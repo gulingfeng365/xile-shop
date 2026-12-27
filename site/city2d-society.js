@@ -284,6 +284,71 @@ function appendFormalEconomicPressure(host,{city,cityName,endpoint,active,indust
  return detail;
 }
 
+function districtSupplyNote({data,previous,scope,city,firm,crew,scene,traffic,now,towns,record}){
+ const natural=n=>Number.isSafeInteger(n)&&n>=0;
+ const key=v=>typeof v==='string'&&v.length>0&&v.length<=160;
+ const actor=data?.me;
+ if(!actor||typeof actor!=='object'||Array.isArray(actor)||actor.deceased||actor.lifeStatus==='deceased'||actor.incident?.stage==='dead')return null;
+ const legacy=previous?.generation===1&&previous.cid===undefined&&actor.cid===undefined&&!('cid' in actor)&&
+  (!('generation' in actor)||actor.generation===1);
+ if(!data||data.formal===false||data.simulationOnly||data.synthetic||data.readOnly!==true||data.preview!==false||data.paused!==false||
+    data.trafficClock?.paused!==false||!natural(data.worldVersion)||data.worldVersion===0||
+    !natural(data.tick)||data!==previous?.snapshot||scope!==previous.scope||scope!==data.visualReturnScope||
+    typeof scope!=='string'||!/^[a-f0-9]{64}$/.test(scope)||!legacy&&(actor.cid!==previous.cid||!key(previous.cid)||!previous.cid.trim())||
+    !natural(previous.generation)||previous.generation===0||
+    (actor.generation??data.life?.generation)!==previous.generation||data.life?.generation!=null&&data.life.generation!==previous.generation||
+    previous.city!==city||previous.crew!==crew||previous.scene!==scene||previous.traffic!==traffic||
+    !Number.isFinite(now)||!Number.isFinite(previous.at)||now<previous.at||now-previous.at>30000||
+    !natural(city)||city>=63||firm!==city*12+6||!Array.isArray(data.firms))return null;
+ // A fresh result may be captured for the local card. Human navigation
+ // can take longer than 750 ms. Never infer new facts from an older GET.
+ const explain=message=>{
+  if(now-previous.at<=750)return message;
+  if(record?.overview!==previous||record.tick!==data.tick||record.version!==data.worldVersion||record.message!==message)return null;
+  return '第 '+data.tick+' 班记录 · '+message;
+ };
+ const bakery=data.firms[firm];
+ if(bakery?.sector!==6||bakery.city!==city||bakery.open!==true||bakery.sealed||!natural(bakery.stock))return null;
+ const primary=(id,sector)=>{
+  const f=data.firms[id];
+  return natural(id)&&natural(f?.city)&&f.city<63&&id===f.city*12+sector&&f.sector===sector?f:null;
+ };
+ const receipts=q=>q?.formal===true&&q.transportEvidence==='existing-timed-freight'&&q.vehicleRouteVerified===false;
+ const order=bakery.freight;
+ const received=bakery.formalBatchFreight;
+ const row=!order&&receipts(received)&&Array.isArray(received.received)&&received.received.length<=32?
+  received.received.at(-1):null;
+ const sourceId=order?order.source:row?.sourceFirmId;
+ const source=primary(sourceId,7);
+ if(!source||source.city===city||!key(towns?.[source.city]))return null;
+ const origin=towns[source.city];
+ // Use the source recorded on the dispatch even if a later contract changed.
+ if(order){
+  const carrier=primary(order.carrier,8);
+  if(!carrier||![city,source.city].includes(carrier.city)||typeof order.delayed!=='boolean'||
+     !natural(order.due)||order.due<=data.tick)return null;
+  if(order.formalBatch==null)return explain('本批面粉从'+origin+'发出，到货后还需加工才能补充营养餐库存。');
+ }
+ const tag=order?.formalBatch??row;
+ const history=source.formalBatchFreight;
+ if(!key(tag?.lotId)||!receipts(history)||!Array.isArray(history.supplied)||history.supplied.length>32)return null;
+ const matched=history.supplied.filter(x=>x?.lotId===tag.lotId&&x.buyerFirmId===firm&&
+   (order?'freight:'+firm+':'+x.dispatchTick+':'+tag.lotId===tag.transferId:x.arrivalTick===row.arrivedTick));
+ if(matched.length!==1)return null;
+ const proof=matched[0];
+ if(proof.quantity!==1||proof.vehicleRouteVerified!==false||!natural(proof.dispatchTick)||proof.dispatchTick>data.tick)return null;
+ if(order){
+  if(tag.schema!=='world63-formal-batch-freight-v1'||tag.sourceFirmId!==sourceId||tag.buyerFirmId!==firm||
+     tag.quantity!==1||proof.status!=='in-transit'||proof.arrivalTick!==null)return null;
+  return explain('本批已检面粉从'+origin+'发出，到货后还需加工才能补充营养餐库存。');
+ }
+ if(row.vehicleRouteVerified!==false||!natural(row.arrivedTick)||row.arrivedTick<=proof.dispatchTick||
+    row.arrivedTick>data.tick||!natural(bakery.received)||bakery.received===0)return null;
+ const result=row.status==='received'&&proof.status==='arrived'&&natural(bakery.material)&&bakery.material>0?
+  '尚待加工':row.status==='consumed'&&proof.status==='consumed'?'已投入加工':null;
+ return result?explain(origin+'的已检面粉于第 '+row.arrivedTick+' 班到货，'+result+'。'):null;
+}
+
 export function world63RecentOverviewCanWait(v){
  // This only reorders a not-yet-sent optional read. It never cancels an
  // active read or gives an action a new permission.
@@ -509,6 +574,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
  let studentId='self',reading,endTimer,fleetGroup=0,offer;
  const commandQueue=[];
  let lastVerifiedOverview=null;
+ let bakeryReadRecord=null;
  let selectedStand,fieldMode=false,data,city=0,sector=0,tab=0,firm=0,busy=false,last=0,pending,syncAfterError=false;
  let ownerEquipmentLastRead=-Infinity,ownerEquipSeen=false;
  const ownerLease=createOwnerEquipmentLease({now:()=>performance.now(),hidden:()=>document.hidden,storage:()=>world63OwnerPlay?sessionStorage:null});
@@ -1575,6 +1641,12 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     const g=firms[f.contract];el(r,'p','供应商 '+g.name+' · '+(g.city===f.city?'同城交付':'跨城到货 '+(f.received||0)+' 批'));
    }
    if(f.freight)el(r,'p',firms[f.freight.carrier].name+' 承运 · '+(f.freight.delayed?'延误':'在途')+' · 预计 '+(f.freight.due-data.tick)+' 班后送达');
+   if(sector===6&&world63OwnerPlay&&!world63ReadOnly&&dialog.open&&!document.hidden&&
+      !sessionRejected&&!visualReturnPending&&!sceneAsleep&&!sceneWakePending&&sceneClock.ready()){
+    const note=districtSupplyNote({data,previous:lastVerifiedOverview,scope:visualReturnScope,city,firm,
+     crew:overviewCrew(),scene:sceneWakeEpoch,traffic:trafficFocusEpoch,now:performance.now(),towns,record:bakeryReadRecord});
+    if(note)el(r,'small',note);
+   }
    if(f.worksUntil>data.tick)el(r,'p','道路施工中，剩余 '+(f.worksUntil-data.tick)+' 班');
    if(f.sites?.length)f.sites.forEach((index,n)=>button(r,n?'分店 '+n:'前往总店',()=>{
     dialog.close();travel({...frontage(city,index),name:f.name})
@@ -1969,6 +2041,13 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     issuedInForeground&&effortClockAccepted&&Number.isSafeInteger(result.worldVersion)&&result.worldVersion>0&&
     readCity===city&&readCrew===overviewCrew()?{snapshot:data,scope:requestScope,generation:roleGeneration(data),cid:data.me.cid,
     city:readCity,crew:readCrew,scene:issuedSceneEpoch,traffic:requestEpoch,at:last}:null;
+   // Read-only label from this same ordinary GET. Never persist or replay.
+   bakeryReadRecord=null;
+   if(lastVerifiedOverview&&!world63ReadOnly&&!sessionRejected){
+    const message=districtSupplyNote({data,previous:lastVerifiedOverview,scope:visualReturnScope,city,firm:city*12+6,
+     crew:overviewCrew(),scene:sceneWakeEpoch,traffic:trafficFocusEpoch,now:performance.now(),towns});
+    if(message)bakeryReadRecord={overview:lastVerifiedOverview,version:data.worldVersion,tick:data.tick,message};
+   }
    effortClock=world63OwnerPlay||world63ReadOnly?strideClockAnchor(data,effortClockAccepted):null;
    clearTimeout(endTimer);
    cab.observe(data.me.tram);incident.observe(data);

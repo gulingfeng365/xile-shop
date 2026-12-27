@@ -52,7 +52,7 @@ import {rideClockPhase,boardedBusShouldAlight,boardedAlightPoint,persistBoardedR
 import {clearDriveHull,sweptDriveGround,easingDriveHull,approachDriveFixture,driveSurface,driveSurfaceSpeed,vehicleDoor,pickupDoorPoint,waterHullClear,clearManualWaterHull,vehicleWaterExitPoint} from './city2d-drive-ground.js?v=w63owner2-r356-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34';
 import {outdoorFarmTrial,inOutdoorFarmTrial,farmPresenceSite} from './city2d-farm-sites.js?v=w63owner2-r149-pr71';
 import {farmCropStage,drawFarmCrop} from './city2d-farm-visual.js?v=w63owner2-r149-pr71';
-import {saveBusQueue,takeBusQueue,saveWalkIntent,takeWalkIntent,visualReturnMemory,streetReentryStatus,preferLocalPose,originPose} from './city2d-visual-return.js?v=w63owner2-r330-ruralDistrictShardV1';
+import {saveMetroApproach,takeMetroApproach,saveBusQueue,takeBusQueue,saveWalkIntent,takeWalkIntent,visualReturnMemory,streetReentryStatus,preferLocalPose,originPose} from './city2d-visual-return.js?v=w63owner2-r330-ruralDistrictShardV1-metro261-1d45b321fa39';
 import {drawCameras} from './city2d-road-camera.js?v=w63owner2-r356-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8';
 import {crossing,installation,instruction,vanPosition,departure} from './city2d-junction.js?v=w63owner2-r356-zebra-foot-4d0cf160bec8';
 import {streetDesk} from './city2d-traffic-desk.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8';
@@ -4462,6 +4462,18 @@ function rememberStreetView(force=false){
  }
  visualReturn.rememberPose(pose,force);
 }
+function metroWalkReady(pose,data){
+ const life=data?.me?.generation??data?.life?.generation;
+ if(!world63OwnerPlay||!Number.isSafeInteger(life)||life<=0||data?.life?.generation!=null&&life!==data.life.generation||
+    data?.visualReturnScope!==visualScope||data.me?.deceased||data.me?.lifeStatus==='deceased'||data.me?.ride||
+    !mapEntryPainted||!visualScope||visualScope!==society?.visualReturnScope()||
+    society.live()!==true||society.sessionRejected()||!data?.me||data.me.incident||data.me.railJourney||
+    data.me.metro2Journey||data.me.tram||inCustody(data.me.armory?.case)||
+    pose?.x!==x||pose.y!==y||busWait||streetTramRide||bridgeApproach||
+    passage||coastRide||silverRide||trainRide||bridgeRide||car||cycleRide||cab||roadTrip)return false;
+ if(pose.scene==='auto')return canPlanAtFeet()&&walkable(x,y,0);
+ return pose.scene==='indoor'&&inMetro()&&here()===pose.locationId&&floor===1&&walkable(x,y,1)
+}
 function hallWalkAllowed(pose){
  return mapEntryPainted&&visualScope&&visualScope===society?.visualReturnScope()&&
   !society.sessionRejected()&&!inCustody(society.tradeSnapshot()?.me?.armory?.case)&&
@@ -4482,6 +4494,9 @@ if(visualReturn){
     autoTrip?.state==='metro-platform'&&!path.length&&arrivedAtTransitPlatform(routeStop(autoTrip.from),'地铁');
    savePlatformWait(()=>sessionStorage,visualScope,pose,society?.tradeSnapshot()?.me,onGate?autoTrip:null);
   }
+  const approaching=(autoTrip?.state==='metro-approach'||autoTrip?.state==='metro-platform'&&path.length)&&
+   metroWalkReady(pose,society?.tradeSnapshot());
+  saveMetroApproach(()=>sessionStorage,visualScope,pose,approaching?autoTrip:null,metro?.name,running);
   const active=mapEntryPainted&&pose?.x===x&&pose.y===y&&visualScope===society?.visualReturnScope()&&
    !bridgeApproach&&!busWait&&canPlanAtFeet()&&personalWalkActive&&!streetTramRide;
   saveWalkIntent(()=>sessionStorage,visualScope,pose,active?waypoint:null,autoTrip,active&&running);
@@ -4571,6 +4586,20 @@ function revealStreetView(){
    if(queued.runAfterWait===true)setFootRunning(true);
    busHud.hidden=false;busCancel.hidden=false;busBoard.hidden=true;busLastWalk.hidden=true;
    busCaption.textContent='正在核对候车点「'+queued.leg.from+'」和实车班次。';
+  }
+  const approach=takeMetroApproach(()=>sessionStorage,visualScope,pose,metro?.name);
+  if(approach&&!readBoardedRide(sessionStorage,visualScope)&&!queued&&!target&&!hallGoal&&!autoTrip&&!waypoint&&!path.length&&!nav&&metroWalkReady(pose,data)){
+   const outside=approach.state==='metro-approach';
+   const gate=outside?metroStreetGate(approach.from):metro2Gate;
+   // Replan only the walk, from the independently restored position.
+   // The normal station flow still verifies the train, doors and ticket.
+   if(gate&&society.live()&&!society.boardingIssue()&&
+      (outside?startAutoWalk({...gate,name:approach.from},true):metroIndoorWalk({...gate,id:'service'}))){
+    autoTrip=approach;
+    if(approach.runToGate&&personalWalkActive)setFootRunning(true);
+    delete approach.runToGate;
+    tell('已恢复步行，正前往'+approach.from+'站'+(outside?'入口。':'站台。'));
+   }else tell('暂时无法恢复进站步行，请重新规划路线。');
   }
   if(target&&pose.x===x&&pose.y===y&&stableStreetView(data)&&data?.me&&!data.me.railJourney&&
      !autoTrip&&!waypoint&&!busWait&&canPlanAtFeet()&&walkable(x,y,0)){
@@ -10022,6 +10051,68 @@ function fillNearbyDestinationShortcuts(shortcuts,ticket,lookupOnly,localCell,wo
   }
  }
 }
+// G08 wayfinding only. Use the official snapshot and the existing Finder.
+// A mapped seat does not attest attendance, a booking or a billable visit.
+function appendClinicGuide(saved,worldPoint,lookupOnly){
+ if(!world63OwnerPlay||!national||!mapEntryPainted||!worldPoint||document.hidden||!society)return;
+ const scope=society.visualReturnScope(),city=nearestSeat(...worldPoint);
+ if(typeof scope!=='string'||!/^[a-f0-9]{64}$/.test(scope)||!Number.isInteger(city)||!cityNames[city])return;
+ const target=address(city,4),index=city*12+4;
+ function current(){
+  const d=society.tradeSnapshot(),f=d?.firms?.[index],p=finderWorldPoint();
+  if(document.hidden||!p||nearestSeat(...p)!==city||!society.live()||society.sessionRejected()||
+     society.visualReturnPending()||!society.sceneClockReady()||(society.enterpriseDeliveryClock&&!society.enterpriseDeliveryClock().accepted)||
+     society.visualReturnScope()!==scope||d?.visualReturnScope!==scope||d.readOnly!==true||d.preview!==false||
+     d.paused!==false||d.trafficClock?.paused!==false||!d.me||!Number.isSafeInteger(d.worldVersion)||d.worldVersion<1||
+     f?.city!==city||f.sector!==4||f.sites?.length||typeof f.open!=='boolean'||!Number.isSafeInteger(f.stock)||f.stock<0)return;
+  return {d,f}
+ }
+ if(!current())return;
+ const panel=document.createElement('details'),title=document.createElement('summary'),entries=document.createElement('div');
+ panel.dataset.clinicGuide=String(city);panel.style.cssText='grid-column:1/-1;min-width:0;overflow-wrap:anywhere';
+ title.textContent=cityNames[city]+' · 医院导诊';title.style.cssText='line-height:44px;cursor:pointer;font-weight:600';
+ entries.style.cssText='display:grid;gap:8px;padding:0 0 8px';
+ panel.append(title,entries);saved.before(panel);
+ const text=label=>{const p=document.createElement('small');p.textContent=label;entries.append(p);return p};
+ function row(label,resolve){
+  const selected=resolve();
+  if(!selected)return;
+  if(lookupOnly){text(label);return}
+  const go=button(label,()=>{
+   if(!panel.isConnected||!panel.open||!$('travel').open||blockIndoorFinderRoute())return;
+   const live=resolve();
+   if(!live){go.disabled=true;go.textContent='入口已变化，请重新查询';return}
+   openDestinationFinder({selected:live,resolve});
+   $('civicDestinationChoice')?.scrollIntoView({block:'nearest'})
+  });
+  go.dataset.clinicDoor=selected.id;go.style.minHeight='44px';entries.append(go)
+ }
+ panel.ontoggle=()=>{
+  entries.replaceChildren();
+  if(!panel.open||!panel.isConnected)return;
+  const now=current();
+  if(!now){text('地图状态已变化，请重新打开找地点。');return}
+  text(lookupOnly?'室内仅查看。走到街上后可从当前位置规划路线。':'选择地点查看路线。查询路线不会挂号或扣费。');
+  row(target.name,()=>{
+   if(!current())return;
+   const entry=civicDestination(target,{lookup:(i,j)=>world.at(i*width,originY(j)),walkable:(u,v)=>walkable(u,v,0)});
+   return entry&&entry.id===target.id&&!entry.approximate?{...entry,city}:null
+  });
+  const {d,f}=now;
+  text(f.sealed?'医院查封中。':!f.open?'医院已停业。':f.stock===0?'护理物资暂缺。':
+   '进院后可用一楼的楼层图找导诊台、药房和候诊区。需要护理时，在「城市生活 → 市集」另行办理，每次 12 联邦币。');
+  for(const place of workplaceCommunity.rows()){
+   const id=place.key.slice(5),record=d.development?.[id];
+   if(place.city!==city||place.name!=='社区诊所'||record?.kind!==2||record.phase!=='open')continue;
+   row(place.name+' · '+place.detail,()=>{
+    const latest=current()?.d.development?.[id];
+    if(latest?.kind!==2||latest.phase!=='open')return;
+    const point=place.point();
+    return point?{id,name:place.name+' · '+place.detail,city,point}:null
+   })
+  }
+ };
+}
 function openDestinationFinder(shortcut=null){
   const finder=$('travel'),lookupOnly=world63OwnerPlay&&indoor();
   finder.toggleAttribute('data-finder-lookup-only',lookupOnly);
@@ -10107,6 +10198,7 @@ function openDestinationFinder(shortcut=null){
     const choice=destinationShortcut(id);if(choice)saved.append(choice)
    }
    $('lines').prepend(familiar,shortcuts,saved);
+   appendClinicGuide(saved,worldPoint,lookupOnly);
   }
   if(national){
     const city=nearestSeat(x,y),title=document.createElement('h3');
