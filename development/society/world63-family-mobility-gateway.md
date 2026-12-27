@@ -41,3 +41,5 @@ CITY_NATIONAL=1 node tools/world63-family-mobility-gateway-browser.mjs
 | 第三人接手原车 | 1 | 1 | 2 | 0 | 1/3 |
 
 全程核验同一车牌与车辆编号，库存不重复入户，租车单列。没有正式 NPC 登记与地图实车观测时两项维持未知。以上是隔离交易的测试结果。
+
+`createFamilySessionHandler` 提取同一会话、当前成员、时钟、地图、来源和响应前复核，供原购车与独立的共驾候选组合。购车仅接收 `quoteRef`，共驾分支 `/use` 仅接收 `actionRef`。两套请求不能互换。未挂载任一路由。

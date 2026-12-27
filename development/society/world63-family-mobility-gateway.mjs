@@ -20,7 +20,7 @@ const memberSQL=`SELECT ordinal,revision,state_hash stateHash,json_extract(curre
  AND cid=? AND generation=? AND json_extract(current_json,'$.lifeState')='active'
  AND EXISTS(SELECT 1 FROM society_world WHERE singleton=1 AND version=? AND json_extract(body,'$.now')=?)`;
 
-async function confirmation(request){
+async function confirmation(request,key){
  if(!request.body||request.headers.get('content-type')!=='application/json')return null;
  const length=request.headers.get('content-length');
  if(length!==null&&(!/^\d+$/.test(length)||Number(length)>512))return null;
@@ -36,8 +36,8 @@ async function confirmation(request){
   // One opaque reference. Reject duplicate keys, prices, coordinates
   // and any attempt to choose the actor, city, buyer or household.
   const raw=new TextDecoder('utf-8',{fatal:true}).decode(buf.subarray(0,n));
-  const match=/^\s*\{\s*"quoteRef"\s*:\s*"([a-f0-9]{64})"\s*\}\s*$/.exec(raw);
-  return match?{quoteRef:match[1]}:null;
+  const match=/^\s*\{\s*"(quoteRef|actionRef)"\s*:\s*"([a-f0-9]{64})"\s*\}\s*$/.exec(raw);
+  return match?.[1]===key?{[key]:match[2]}:null;
  }catch{return null}finally{reader.releaseLock()}
 }
 
@@ -70,15 +70,14 @@ function project(record,pin,access){
   modes:travelOptions(access.availableModes,!!total&&access.canDrive===true)};
 }
 
-// readAccess is issued by the rollout/rights owner, readRegistry by #1011.
-// Missing access closes the route. Missing financial approval leaves GET
-// available but cannot enable a transaction.
-export function createFamilyVehicleGateway({readAccess,readRegistry,readBasis}={},capability){
- if(capability!==familyGatewayAuthority||typeof readAccess!=='function'||typeof readRegistry!=='function')return null;
- const checkout=createFamilyCheckout({readBasis},familyCheckoutAuthority);
+// Both services are restricted to the same host, session and committed
+// world clock. Only server code supplies the verified internal callback.
+export function createFamilySessionHandler(operation,serve,capability){
+ if(capability!==familyGatewayAuthority||!['purchase','use'].includes(operation)||typeof serve!=='function')return null;
+ const driving=operation==='use',path=familyVehiclePath+(driving?'/use':'');
  return async function handle(request,env){
   const url=new URL(request.url),post=request.method==='POST';
-  if(url.pathname!==familyVehiclePath||env?.WORLD63_OWNER_ROLLOUT!=='owner-approved-v1')return blocked();
+  if(url.pathname!==path||env?.WORLD63_OWNER_ROLLOUT!=='owner-approved-v1')return blocked();
   if(!post&&request.method!=='GET')return blocked(405);
   if(url.search||request.headers.get('X-Xile-Map-Mode')!=='national-63')return blocked(400);
   if(url.protocol!=='https:'||['cross-site','same-site'].includes(request.headers.get('sec-fetch-site'))||
@@ -86,11 +85,31 @@ export function createFamilyVehicleGateway({readAccess,readRegistry,readBasis}={
   try{
    const uid=await authorizeWorld63(request,env);
    if(typeof uid!=='string')return blocked(uid?.status===401?401:503);
-   const input=post?await confirmation(request):null;
+   const input=post?await confirmation(request,driving?'actionRef':'quoteRef'):null;
    if(post&&!input)return blocked(400);
    const identity=await identify(env,uid);
    if(!identity)return blocked(409);
-   const {pin,subject,clock,motion}=identity;
+   const response=await serve(env,identity,input);
+   if(post||!response.ok)return response;
+   const {pin,subject}=identity;
+   // Confirm the same viewer still belongs to the household. Never send
+   // an account, a home bay, a title, a balance or mobility proof in JSON.
+   const current=await env.XILE_DB.prepare(memberSQL).bind(pin.epochId,pin.epochAt,uid,subject.cid,subject.generation,
+    pin.worldVersion,pin.worldMs).first();
+   if(!current||!same(subject,current))return blocked(409);
+   return response;
+  }catch{return blocked(post?409:503)}
+ };
+}
+
+// readAccess is issued by the rollout/rights owner, readRegistry by #1011.
+// Missing access closes the route. Missing financial approval leaves GET
+// available but cannot enable a transaction.
+export function createFamilyVehicleGateway({readAccess,readRegistry,readBasis}={},capability){
+ if(capability!==familyGatewayAuthority||typeof readAccess!=='function'||typeof readRegistry!=='function')return null;
+ const checkout=createFamilyCheckout({readBasis},familyCheckoutAuthority);
+ return createFamilySessionHandler('purchase',async (env,{pin,subject,clock,motion},input)=>{
+   const {uid}=subject;
    const access=await readAccess(env,subject);
    if(!same(access,subject)||access.verified!==true||access.canRead!==true||!Array.isArray(access.availableModes)||
     typeof access.manifestId!=='string'||!access.manifestId)return blocked();
@@ -102,19 +121,13 @@ export function createFamilyVehicleGateway({readAccess,readRegistry,readBasis}={
     count(city)&&city<63&&Array.isArray(peers);
    const q={...pin,manifestId,uid,owner:{cid:subject.cid,generation:subject.generation},
     city,peers,world:motion.map,motion,processedClock:clock,clockRunning:true,processedMs:motion.processedMs,kind:'private'};
-   if(post){
+   if(input){
     if(!eligible)return blocked(403);
     const request='family-purchase-'+input.quoteRef;
     const result=await checkout.confirm(env.XILE_DB,{...q,request,consent:true},input);
     return reply({ok:true,replayed:result.replayed});
    }
    const decision=eligible?await checkout.quote(env.XILE_DB,q):null;
-   // Confirm the same viewer still belongs to the household. Never send
-   // an account, a home bay, a title, a balance or mobility proof in JSON.
-   const current=await env.XILE_DB.prepare(memberSQL).bind(pin.epochId,pin.epochAt,uid,subject.cid,subject.generation,
-    pin.worldVersion,pin.worldMs).first();
-   if(!current||!same(subject,current))return blocked(409);
    return reply({summary,decision});
-  }catch{return blocked(post?409:503)}
- };
+ },capability);
 }

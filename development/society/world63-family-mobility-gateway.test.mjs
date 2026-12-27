@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {national} from '../../site/city2d-grid.js';
 import {quoteCar} from '../../site/city2d-fleet.js';
-import {createFamilyVehicleGateway,familyVehiclePath} from './world63-family-mobility-gateway.mjs';
+import {createFamilyVehicleGateway,createFamilySessionHandler,familyGatewayAuthority,familyVehiclePath} from './world63-family-mobility-gateway.mjs';
 import {endpoint,gatewayScene} from './world63-family-mobility-gateway-fixture.mjs';
 
 async function start(t){
@@ -10,6 +10,8 @@ async function start(t){
 }
 test('the family gateway is unmounted by default',async t=>{
  assert.equal(createFamilyVehicleGateway({}),null);
+ assert.equal(createFamilySessionHandler('use',()=>{}),null);
+ assert.equal(createFamilySessionHandler('unknown',()=>{},familyGatewayAuthority),null);
  const s=await start(t);
  const closed=await s.handle(new Request(endpoint),{...s.env,WORLD63_OWNER_ROLLOUT:undefined});
  assert.equal(closed.status,404);
@@ -30,7 +32,7 @@ if(national)test('real session, rollout, current household, clock and untrusted 
  const token={quoteRef:'a'.repeat(64)};
  assert.equal((await req(token,{origin:'https://another.invalid'})).status,403);
  assert.equal((await req(token,{'Content-Type':'text/plain'})).status,400);
- for(const body of [{...token,uid:s.uid},{...token,price:1},{...token,householdId:'another'},{...token,x:0,y:0},
+ for(const body of [{actionRef:token.quoteRef},{...token,uid:s.uid},{...token,price:1},{...token,householdId:'another'},{...token,x:0,y:0},
   JSON.stringify(token).replace('}',',"quoteRef":"'+token.quoteRef+'"}'),'{','x'.repeat(1024)]){
   assert.equal((await req(body)).status,400);
  }
