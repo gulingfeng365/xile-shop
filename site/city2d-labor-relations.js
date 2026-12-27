@@ -20,6 +20,14 @@ export function laborPanel({data,city,button,card,el,action,show}){
   const send=(label,op,fields={},disabled=false)=>action(box,label,'labor',
    {firm:u.firm,round:u.round,revision:u.revision,op,...fields},disabled);
   if(u.eligible)send(u.member?'退出工会':u.union?'加入工会':'组建并加入工会',u.member?'leave':'join');
+  const course=u.training??d?.training;
+  if(course){
+   el(box,'p','转岗培训 · '+course.title+' · '+course.label);
+   el(box,'small',course.usedAt!=null?'名额已使用，单位已向'+firms[course.provider].name+'支付 '+course.price+' 元。':
+    '限该岗位一人。实际报名时，单位从周转金外向'+firms[course.provider].name+'支付 '+course.price+' 元。还价仅调整工资。');
+   if(u.training&&course.usedAt==null&&data.me?.firm===u.firm&&data.me.role===course.role)
+    button(box,'查看合同培训资格',()=>show(15))
+  }
   if(u.bonus){
    el(box,'p','集体合同 · 新班次每班加薪 '+u.bonus+' 元，剩余 '+(u.until-tick)+' 班。');
    el(box,'small','本单位所有岗位适用，已接班的工资不变。')
@@ -43,7 +51,11 @@ export function laborPanel({data,city,button,card,el,action,show}){
   else if(u.member){
    if(u.canPropose){
     el(box,'p','发起即投赞成票。通过需 '+u.target+' 票。若未谈妥，赞成者停工三班。');
-    for(const raise of [1,2,4])send('提议每班 +'+raise+' 元','propose',{raise})
+    for(const raise of [1,2,4])send('提议每班 +'+raise+' 元','propose',{raise});
+    for(const plan of u.trainingPlans??[]){
+     el(box,'small',plan.title+'可申请一个培训名额，实际报名由单位付 '+plan.price+' 元。');
+     send('提议每班 +2 元并资助'+plan.label,'propose',{raise:2,training:plan})
+    }
    }else el(box,'p','至少需要 '+u.target+' 名会员才能提出加薪议案。')
   }
   if(u.last)el(box,'small','最近记录 · '+u.last)

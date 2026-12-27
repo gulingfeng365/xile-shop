@@ -13,8 +13,19 @@ export function careerPanel({data,city,body,el,button,card,action,show}){
  if(towns.length>3)button(bio,'查看学业',()=>show(11));
  button(bio,'查看招聘与班薪',()=>show(1));
  if(busy||exhausted)el(bio,'p',busy?'下班或结束营运后可以进修。':'体力不足，先补充体力。');
+ const grant=career.training;
+ if(grant){
+  const {plan,firm,round,from,until}=grant;
+  const box=card('集体合同 · 转岗培训',firms[firm].name+'为'+plan.title+'提供 1 个'+plan.label+'名额，剩余 '+(until-data.tick)+' 班。');
+  el(box,'small','由单位支付 '+plan.price+' 元给'+firms[plan.provider].name+'。报名后占用本期名额，仍须通过考核。');
+  if(grant.blocked)el(box,'p',grant.blocked);
+  action(box,'用合同名额报名 · 个人支付 0 元','career',
+   {op:'sponsored',firm,round,from,plan},busy||exhausted||!!grant.blocked);
+  button(box,'查看集体合同',()=>show(16))
+ }
  if(q){
   const box=card(q.label+' · 第 '+(q.passed+1)+' / '+q.total+' 题',q.title);
+  if(q.sponsor!=null)el(box,'small','学费已由'+firms[q.sponsor].name+'支付。');
   q.choices.forEach((label,answer)=>action(box,label,'career',
    {op:'answer',ticket:q.ticket,answer},busy||exhausted));
   el(box,'small','每次作答消耗 2 点体力，答错可重试，不再收取学费。');
@@ -24,8 +35,8 @@ export function careerPanel({data,city,body,el,button,card,action,show}){
    const f=firms[city*12+course.sector];
    const box=card(course.label+(course.earned?' · 已取得':''),course.use);
    if(course.earned){
-    const {provider,paid,attempts}=course.certificate;
-    el(box,'small',firms[provider].name+' · 作答 '+attempts+' 次 · 已付学费 '+paid+' 联邦币');
+    const {provider,paid,attempts,sponsor}=course.certificate;
+    el(box,'small',firms[provider].name+' · 作答 '+attempts+' 次 · '+(sponsor==null?'本人':firms[sponsor].name)+'已付学费 '+paid+' 元');
     if(course.key==='driving')button(box,'前往车队',()=>show(9));
     if(course.key==='english'&&towns.length>3)button(box,'参加社团',()=>show(12));
     continue;
@@ -33,7 +44,7 @@ export function careerPanel({data,city,body,el,button,card,action,show}){
    const available=f?.open&&!f.sealed;
    const funded=account&&!account.frozen&&account.deposit>=course.price;
    el(box,'small',(f?.name??'本地机构')+' · 两题考核 · 每次作答消耗 2 点体力');
-   action(box,'报名'+course.label+' · '+course.price+' 联邦币','career',
+   action(box,(grant?.plan.course===course.key?'自费报名':'报名')+course.label+' · '+course.price+' 联邦币','career',
     {op:'enroll',course:course.key,city,price:course.price},busy||exhausted||!available||!funded);
    if(!available||!funded)el(box,'small',!available?'机构暂停招生。':'请先检查存款余额和账户状态。');
   }

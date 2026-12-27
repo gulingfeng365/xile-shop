@@ -1,6 +1,7 @@
 // Each vote belongs to a current job, never to a planned post, an extra
 // payroll or a crowd count. One employee per role. The society transaction
 // persists these changes together with the actual work and bank receipts.
+import {trainingPlans,sameTraining,needsTraining} from './world63-career-development.mjs';
 import {operatingCash} from './world63-credit-market.mjs';
 import {industries,jobAt,shiftMs} from '../../site/city2d-jobs.js';
 
@@ -49,7 +50,7 @@ export function recordLaborCost(s,f,amount,npc,firm){
   if(g)reconcile(f,g,rowsOf(s,firm,g))
  }
 }
-function costs(s,f){
+function costs(s,f,training=f.labor?.dispute?.training){
  const m=f.labor,d=Math.floor(s.tick/day);
  const today=m?.day===d?m.cost:0;
  const previous=m?.day===d?m.yesterday:m?.day===d-1?m.cost:0;
@@ -57,8 +58,9 @@ function costs(s,f){
  // plus input, rent and next debt service. No reservation or debit here.
  const jobs=industries[f.sector].jobs;
  const ordinary=Math.ceil(day*jobs.reduce((n,j)=>n+j.pay,0)/jobs.length);
- const room=operatingCash(s,f)-Math.min(f.credit?.terms?.daily??110,f.debt??0)-(f.owner?12:0)-32-Math.max(ordinary,today,previous);
- return {today,previous,maximum:raises.filter(x=>room>=day*x).at(-1)??0}
+ const room=operatingCash(s,f)-(training?.price??0)-Math.min(f.credit?.terms?.daily??110,f.debt??0)-(f.owner?12:0)-32-Math.max(ordinary,today,previous);
+ const permitted=!training||trainingPlans(s,f).some(q=>sameTraining(q,training));
+ return {today,previous,maximum:permitted?(raises.filter(x=>room>=day*x).at(-1)??0):0}
 }
 function rowsOf(s,i,g){
  const f=s.firms[i],seats=new Map(),rows=[];
@@ -135,10 +137,12 @@ function close(s,f,message,log){
  return note(s,f,message,log)
 }
 function sign(s,f,bonus,log){
- f.labor.agreement={from:s.tick,until:s.tick+term,bonus};
+ const training=f.labor.dispute.training;
+ f.labor.agreement={from:s.tick,until:s.tick+term,bonus,...(training?{training}:{})};
  f.labor.sharedGains={net:f.pnl?.netProfit??0,wages:f.pnl?.wages??0,level:f.innovation?.level??0};
  finishDispute(s,f);
- return note(s,f,'集体合同生效，七天内新班次每班加薪 '+bonus+' 元',log)
+ return note(s,f,'集体合同生效，七天内新班次每班加薪 '+bonus+' 元'+
+  (training?'，另含一个'+training.label+'培训名额':''),log)
 }
 function stop(s,f,log){
  const d=f.labor.dispute;
@@ -183,13 +187,13 @@ function resolve(s,f,rows,log){
  if(s.tick>=d.until)return stop(s,f,log);
  return '等待单位答复'
 }
-function propose(s,f,rows,raise,id,log){
+function propose(s,f,rows,raise,id,log,training){
  const votes={};
  for(const x of rows)if(x.member){
   const yes=x.id?(x.id===id?true:null):raise<=2||x.needsRaise;
   votes[x.role]={proof:x.proof,yes};
  }
- f.labor.dispute={stage:'ballot',raise,until:s.tick+day,votes};
+ f.labor.dispute={stage:'ballot',raise,until:s.tick+day,votes,...(training?{training}:{})};
  bump(f.labor);
  return resolve(s,f,rows,log)
 }
@@ -206,7 +210,7 @@ export function laborAct(s,id,a,check,log){
  const {op,firm:i,raise}=a,f=s.firms[i];
  check(typeof id==='string'&&id&&Object.hasOwn(s.people,id)&&a.type==='labor'&&Number.isSafeInteger(i)&&i>=0&&open(f),'请核对营业中的用人单位');
  check(Object.keys(a).every(k=>['type','op','firm','request','scope','round','revision'].includes(k)||
-  k==='raise'&&['propose','counter'].includes(op)||k==='yes'&&op==='vote'),'劳资操作参数无效');
+  k==='raise'&&['propose','counter'].includes(op)||k==='yes'&&op==='vote'||k==='training'&&op==='propose'),'劳资操作参数无效');
  check(a.round===(f.round??0)&&a.revision===(f.labor?.revision??0),'劳资事项已变化，请刷新');
  const m=f.labor,g=union(s,i),rows=rowsOf(s,i,g),me=rows.find(x=>x.id&&x.id===id);
  const d=current(f,m)?m.dispute:null;
@@ -225,7 +229,9 @@ export function laborAct(s,id,a,check,log){
  }else if(op==='propose'){
   check(me?.member&&!d&&!(m.agreement?.until>s.tick)&&!(m.cooldown>s.tick),'需有会员资格，且不在合同、争议或冷静期内');
   check(raises.includes(raise)&&rows.filter(x=>x.member).length>=required(rows),'需有足额会员，并选择有效的加薪幅度');
-  message=propose(s,f,rows,raise,id,log);
+  const training=Object.hasOwn(a,'training')?trainingPlans(s,f).find(q=>sameTraining(q,a.training)):null;
+  check(!Object.hasOwn(a,'training')||training,'转岗培训岗位、费用或机构已变化');
+  message=propose(s,f,rows,raise,id,log,training);
  }else{
   check(d&&d.until>s.tick&&g,'没有待处理的协商');
   if(op==='vote'){
@@ -290,7 +296,8 @@ export function advanceLabor(s,log){
     for(const x of tally(m.dispute,rows).forAction)if(!x.id)x.p.activity='罢工'
    }
   }else if(open(f)&&!m.agreement&&!(m.cooldown>s.tick)&&s.tick%day===0&&willing.length>=required(rows)){
-   propose(s,f,rows,pressure(f)?4:2,null,log);
+   const training=trainingPlans(s,f).find(q=>rows.some(x=>x.role===q.role&&!x.id&&needsTraining(x.p,q)));
+   propose(s,f,rows,pressure(f)?4:2,null,log,training);
   }
  }
 }
@@ -333,9 +340,12 @@ export function laborView(s,id,focus){
    Object.assign(unit,{revision:m?.revision??0,round:f.round??0,total,target,workers:rows.length,
     last:active?m.last:null,cooldown,canPropose:member&&!d&&!bonus&&!cooldown&&total>=target,
     costs:owner?costs(s,f):null});
+   if(unit.canPropose)unit.trainingPlans=trainingPlans(s,f);
+   if(bonus&&m.agreement.training)unit.training={...m.agreement.training};
    if(d){
     const field=d.stage==='counter'?'accept':'yes',v=d.votes[me?.role];
     unit.dispute={stage:d.stage,raise:d.raise,offer:d.offer,until:d.until,
+     ...(d.training?{training:{...d.training}}:{}),
      canVote:member&&['ballot','counter'].includes(d.stage)&&v?.proof===me.proof&&v[field]==null};
     if(member&&['ballot','counter'].includes(d.stage)){
      const {yes,pending}=tally(d,rows,field);

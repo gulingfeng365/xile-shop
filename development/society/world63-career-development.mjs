@@ -111,6 +111,65 @@ function provider(s,city,sector){
  const index=city*12+sector,f=s.firms[index];
  return open(f)&&f.city===city&&f.sector===sector?index:null;
 }
+// Only a paid R&D project or an already converted role creates a bargaining
+// option. It belongs to the job slot, never to a name supplied by the client.
+export function trainingPlans(s,f){
+ const path=paths[f.sector];
+ if(!path||!open(f)||!f.innovation)return [];
+ const completed=levelOf(f);
+ const stages=completed+Number(f.innovation.project?.level===completed+1);
+ return path.steps.slice(0,stages).flatMap(([role,,title,,course],i)=>{
+  const spec=courses[course],school=provider(s,f.city,spec.sector);
+  if(school==null)return [];
+  return [{level:i+1,role,title,course,label:spec.label,price:spec.price,
+   provider:school,providerRound:s.firms[school].round??0}]
+ })
+}
+export function sameTraining(terms,quote){
+ return !!quote&&typeof quote==='object'&&!Array.isArray(quote)&&
+  Object.keys(terms).length===Object.keys(quote).length&&
+  Object.entries(terms).every(([k,v])=>v===quote[k])
+}
+export function needsTraining(person,plan){
+ return !earned(person,plan.course)&&!record(person)?.pending
+}
+function provision(s,f){
+ const m=f?.labor,a=m?.agreement;
+ if(!a?.training||a.training.usedAt!=null||a.from>s.tick||a.until<=s.tick||
+    m.owner!==f.owner||m.round!==(f.round??0)||s.firms[m.firm]!==f)return;
+ return a.training
+}
+// A funded seat is a term of employment, not a voucher the worker can move
+// or redeem for money. Actual enrollment also requires current attendance
+// evidence for a standby worker, with no named employee in the same seat.
+function trainingOffer(s,f,index,role,p,id){
+ if(!f||!open(f)||!p)return;
+ const plan=provision(s,f);
+ if(!plan||plan.role!==role||!needsTraining(p,plan))return;
+ if(id!=null){
+  if(f.owner===id||p.firm!==index||p.role!==role||!f.staff.includes(id)||s.people[id]!==p)return
+ }else{
+  const pos=5*index+role,paid=p.laborShift;
+  if(s.npcs[pos]!==p||f.founder===pos||f.staff.some(k=>s.people[k]?.role===role)||
+     !paid||!natural(paid.amount)||!paid.amount||paid.firm!==index||paid.round!==(f.round??0)||
+     !natural(paid.tick)||paid.tick>s.tick||s.tick-paid.tick>=18||
+     paid.cid!==(p.cid??p.id??null)||paid.generation!==generation(p))return
+ }
+ const agreement=f.labor.agreement;
+ const valid=trainingPlans(s,f).some(q=>sameTraining(q,plan));
+ const blocked=!valid?'原培训机构或岗位已发生变化':f.cash<researchReserve(f)+plan.price?'企业需补足周转金后才能支付':null;
+ return {firm:index,round:f.round??0,from:agreement.from,until:agreement.until,plan:{...plan},blocked}
+}
+function useTraining(s,p,offer){
+ if(!offer||offer.blocked)return false;
+ const {plan,firm}=offer,f=s.firms[firm],debit=posting(f,-plan.price);
+ if(!debit||!enroll(s,p,plan.course,f.city,false))return false;
+ Object.assign(f,debit);
+ f.labor.agreement.training.usedAt=s.tick;
+ f.labor.revision++;
+ p.career.pending.sponsor=firm;
+ return true
+}
 function enroll(s,p,course,city,npc){
  const spec=courses[course],index=provider(s,city,spec.sector);
  if(index==null||record(p)?.pending||earned(p,course))return false;
@@ -130,7 +189,7 @@ function paper(q){
  const spec=courses[q.course],row=spec.lessons[q.passed];
  return {ticket:q.ticket,course:q.course,label:spec.label,title:row[0],
   choices:[0,1,2].map(i=>row[1+(i-correctIndex(q)+3)%3]),
-  passed:q.passed,total:spec.lessons.length,attempts:q.attempts};
+  passed:q.passed,total:spec.lessons.length,attempts:q.attempts,...(q.sponsor!=null?{sponsor:q.sponsor}:{})};
 }
 function grade(s,p,answer){
  const q=p.career.pending,course=courses[q.course];
@@ -174,7 +233,7 @@ function startResearch(s,f,quote){
  const dest=s.firms[quote.provider];
  const debit=posting(f,-quote.price),credit=posting(dest,quote.price);
  // Keep one input purchase, payroll headroom and the next debt installment.
- if(!debit||!credit||debit.cash<researchReserve(f))return false;
+ if(!debit||!credit||debit.cash<researchReserve(f)+(provision(s,f)?.price??0))return false;
  Object.assign(f,debit);Object.assign(dest,credit);
  const record=f.innovation??={level:0,receipts:[]};
  record.project={...quote,paidAt:s.tick,through:s.tick,progress:0};
@@ -194,6 +253,14 @@ export function careerAct(s,id,a,check){
  }
  check(!p.work&&!p.assignment&&!p.tram&&!p.ride,'先完成当班工作或营运行程');
  check(p.energy>=2,'需要至少 2 点体力才能学习');
+ if(a.op==='sponsored'){
+  const offer=trainingOffer(s,s.firms[p.firm],p.firm,p.role,p,id);
+  check(offer&&a.firm===offer.firm&&a.round===offer.round&&a.from===offer.from&&
+   sameTraining(offer.plan,a.plan),'集体培训条款、岗位或名额已变化');
+  check(!offer.blocked,offer.blocked);
+  check(useTraining(s,p,offer),'请核对学校与企业账目');
+  return [0,'已报名'+offer.plan.label+'，由单位支付 '+offer.plan.price+' 元，无需个人缴费']
+ }
  if(a.op==='enroll'){
   check(typeof a.course==='string'&&Object.hasOwn(courses,a.course),'请选择已开设的课程');
   const course=courses[a.course];
@@ -211,9 +278,10 @@ function npcStudy(s,f,index,role,onStrike){
  if(!n||n.activity!=='在家休息'||!(n.energy>=30)||n.career?.studiedAt>=s.tick||
   n.tram||n.coverUntil>=s.tick||n.knockedOutUntil>s.tick*shiftMs||inCustody(n.armory?.case)||
   onStrike(s,f,role,n)||!(n.xp?.[index]>0))return;
- const key=record(n)?.pending?.course??conversion(f,role)?.[4]??licenseFor(jobAt(f,role));
+ const grant=trainingOffer(s,f,index,role,n);
+ const key=record(n)?.pending?.course??grant?.plan.course??conversion(f,role)?.[4]??licenseFor(jobAt(f,role));
  if(!key||earned(n,key))return;
- if(!record(n)?.pending&&!enroll(s,n,key,f.city,true))return;
+ if(!record(n)?.pending&&!(grant?useTraining(s,n,grant):enroll(s,n,key,f.city,true)))return;
  if(!natural(s.nextPaper+1))return;
  const q=n.career.pending;
  // Same questions and tuition. Practice improves the chance of passing;
@@ -253,7 +321,9 @@ export function advanceCareers(s,log,onStrike=()=>false){
    const q=researchQuote(s,f,market??=localTechnology(s));
    if(q)startResearch(s,f,q);
   }
-  if(levelOf(f)||f.sector===8||f.sector===11){
+  // Once the seat is used its term disappears from new offers. An enrolled
+  // worker must still be able to finish while the project is in progress.
+  if(levelOf(f)||f.innovation?.project||f.sector===8||f.sector===11){
    for(let role=0;role<5;role++)npcStudy(s,f,index,role,onStrike);
   }
  }
@@ -272,7 +342,7 @@ export function careerView(s,id,focus){
   if(mine){
    const q=r?.project;
    const quote=researchQuote(s,f,market??=localTechnology(s));
-   row.next=quote&&{...quote,reserve:researchReserve(f)};
+   row.next=quote&&{...quote,reserve:researchReserve(f)+(provision(s,f)?.price??0)};
    if(q)row.project={name:q.name,title:q.title,progress:q.progress,effort:q.effort};
    row.payments=[...(r?.receipts??[]),...(q?[q]:[])].filter(p=>p.round===round)
     .map(({provider,price,name,paidAt})=>({provider,price,name,paidAt}));
@@ -283,11 +353,12 @@ export function careerView(s,id,focus){
   driving:hasDrivingLicense(person),language:hasLanguageCertificate(person),
   education:stages[education(person)]??'暂无毕业记录',experience:experience(s,person),
   question:paper(student?.pending),
+  training:person&&trainingOffer(s,s.firms[person.firm],person.firm,person.role,person,id),
   courses:Object.entries(courses).map(([key,{label,sector,price,use}])=>{
    const held=earned(person,key),course={key,label,sector,price,use,earned:held};
    if(held){
-    const {provider,paid,attempts}=student.credentials[key];
-    course.certificate={provider,paid,attempts};
+    const {provider,paid,attempts,sponsor}=student.credentials[key];
+    course.certificate={provider,paid,attempts,...(sponsor!=null?{sponsor}:{})};
    }
    return course;
   }),firms

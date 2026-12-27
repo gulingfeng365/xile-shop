@@ -9,6 +9,7 @@ import {associationView} from './associations.mjs';
 import {readState,writeState} from './storage.mjs';
 import {sandbox} from './preview.mjs';
 import {laborAct,laborView,advanceLabor,recordLaborCost,leaveLabor,onStrike,roleOnStrike,laborPay} from './world63-labor-relations.mjs';
+import {advanceCareers,careerAct,careerView} from './world63-career-development.mjs';
 import {laborPanel} from '../../site/city2d-labor-relations.js';
 
 const owner='private-owner',a='private-first',b='private-second',c='private-third',other='private-observer';
@@ -271,4 +272,30 @@ test('membership requires the exact current worker, even on churn during the sam
  f.staff.push(b);
  assert.throws(()=>post(b,'join'));
  assert.equal(unit(owner).workers,0)
+});
+
+test('a recently paid standby can negotiate and use the one employer-paid seat on a rest shift',()=>{
+ const {s,i,f,pay,unit,post,step}=fixture([a]);
+ const n=pay(1),school=s.firms[5];
+ Object.assign(n,{activity:'在家休息',trust:86,skill:10,energy:60,xp:{[i]:1}});
+ const quote=careerView(s,owner,[0]).firms.find(o=>o.firm===i).next;
+ careerAct(s,owner,{type:'career',op:'research',firm:i,...quote},check);
+ post(a,'join');
+ const [training]=unit(a).trainingPlans;
+ post(a,'propose',{raise:2,training});
+ assert.equal(unit(owner).dispute.stage,'talk');
+ post(owner,'accept');
+ const before={cash:f.cash,school:school.cash,personal:n.funds};
+ n.activity='在岗';step();advanceCareers(s,()=>{});
+ assert.equal(n.career,undefined);
+ n.activity='在家休息';step();advanceCareers(s,()=>{});
+ assert.equal(n.career.pending.sponsor,i);
+ assert.equal(f.cash,before.cash-16);assert.equal(school.cash,before.school+16);
+ assert.equal(n.funds,before.personal);
+ assert.equal(unit(owner).training.usedAt,s.tick);
+ step();advanceCareers(s,()=>{});
+ assert.equal(n.career.credentials.automation.sponsor,i);
+ assert.equal(f.cash,before.cash-16);assert.equal(school.cash,before.school+16);
+ assert.equal(n.funds,before.personal);
+ assert.equal(f.pnl.costs,quote.price+16)
 });

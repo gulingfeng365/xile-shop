@@ -260,7 +260,7 @@ run('business rating, existing daily debt service and closure/reopening keep one
  assert.ok(!supported(reopened,'business'));assert.equal(before,await audit(t))
 });
 
-async function bargain(ctx){
+async function bargain(ctx,withTraining=false){
  const t=await harness(ctx,{count:4,time:4*shiftMs});
  const owner=await t.send(0,{type:'found',city:0,sector:6,name:'禾青食品'});
  const firm=owner.firms.length-1;
@@ -271,7 +271,15 @@ async function bargain(ctx){
   return t.send(index,command(v,'labor',{op,firm,round,revision,...extra}))
  };
  await cmd(1,'join');await cmd(2,'join');
- await cmd(1,'propose',{raise:2});
+ if(withTraining){
+  assert.deepEqual(unit(await t.send(1)).trainingPlans,[]);
+  const {price,provider,level,round,providerRound}=owner.career.firms.find(q=>q.firm===firm).next;
+  await t.send(0,command(owner,'career',{op:'research',firm,price,provider,level,round,providerRound}));
+  const [training]=unit(await t.send(1)).trainingPlans;
+  assert.equal(training.course,'automation');assert.equal(training.role,1);
+  await assert.rejects(cmd(1,'propose',{raise:2,training:{...training,price:0}}),/培训/);
+  await cmd(1,'propose',{raise:2,training})
+ }else await cmd(1,'propose',{raise:2});
  return {t,unit,cmd,firm}
 }
 
@@ -443,4 +451,85 @@ run('one sparse wake-up and individual shift boundaries agree on the same popula
    assert.deepEqual(b.npcs[i][k],a.npcs[i][k],'resident '+i+' '+k)
  }
  assert.deepEqual(b.associations,a.associations)
+});
+
+async function signTraining(ctx,counter=false){
+ const deal=await bargain(ctx,true),{t,cmd,unit,firm}=deal;
+ const open=await cmd(2,'vote',{yes:true});
+ assert.equal(unit(open).dispute.training.price,16);
+ const cash=open.firms[firm].cash;
+ if(counter){
+  await cmd(0,'counter',{raise:1});
+  await cmd(1,'vote',{yes:true});await cmd(2,'vote',{yes:true})
+ }else await cmd(0,'accept');
+ const employee=await t.send(2),{plan,round,from}=employee.career.training;
+ assert.equal(employee.firms[firm].cash,cash);
+ assert.equal(unit(employee).bonus,counter?1:2);
+ assert.equal(plan.course,'automation');
+ return {...deal,employee,grant:command(employee,'career',{op:'sponsored',firm,round,from,plan})}
+}
+
+run('a negotiated training seat survives a counteroffer, pays once and upgrades actual pay only after qualification',async ctx=>{
+ const {t,firm,unit,employee,grant}=await signTraining(ctx,true);
+ const sum=await audit(t),school=grant.plan.provider,before=await t.state();
+ const wrongRole=await t.send(1);
+ assert.equal(wrongRole.career.training,undefined);
+ assert.equal((await t.send(3)).career.training,undefined);
+ await assert.rejects(t.send(1,{...grant,scope:wrongRole.linked.scope}),/条款/);
+ for(const change of [{round:9},{from:-1},{plan:{...grant.plan,provider:3}},{plan:{...grant.plan,role:0}}])
+  await assert.rejects(t.send(2,{...grant,...change}),/条款/);
+ const cmd={...grant,request:'sponsored-course-1'};
+ const [a,b]=await Promise.all([t.send(2,cmd),t.send(2,cmd)]);
+ assert.equal([a,b].filter(v=>v.replay).length,1);
+ assert.equal(a.account.deposit,employee.account.deposit);
+ assert.equal(a.finance.statement.training,0);
+ assert.equal(a.career.training,undefined);assert.equal(a.career.question.sponsor,firm);
+ assert.equal(a.firms[firm].cash,before.firms[firm].cash-16);
+ assert.equal(a.firms[school].cash,before.firms[school].cash+16);
+ assert.equal(unit(a).training.usedAt,a.tick);
+ await assert.rejects(t.send(2,grant),/条款/);
+ const booked=await t.state();
+ assert.equal(booked.firms[firm].pnl.costs,before.firms[firm].pnl.costs+16);
+ assert.equal(booked.firms[school].pnl.revenue,before.firms[school].pnl.revenue+16);
+ assert.equal(await audit(t),sum);
+ await next(t,4);
+ let student=await t.send(2);
+ const role=1,old=student.linked.jobs[firm][role];
+ assert.equal(old.title,'收银员');
+ for(const answer of ['按标准抽检','核对量具校准记录']){
+  const question=student.career.question;
+  student=await t.send(2,command(student,'career',{op:'answer',ticket:question.ticket,answer:question.choices.indexOf(answer)}))
+ }
+ const fresh=student.linked.jobs[firm][role];
+ assert.equal(fresh.title,'自助结算维护员');assert.equal(fresh.pay,old.pay+4);
+ assert.equal(student.career.courses.find(c=>c.key==='automation').certificate.sponsor,firm);
+ const actual=await t.send(2,{type:'start'});
+ assert.equal(actual.me.work.terms.pay,fresh.pay);
+ assert.equal(actual.me.work.terms.title,fresh.title);
+ assert.equal(actual.account.deposit,employee.account.deposit);
+ assert.equal(await audit(t),sum)
+});
+
+run('a training seat is bound to the current role, employer and school, with no forced debit on lost funding or resignation',async ctx=>{
+ const {t,firm,grant,employee}=await signTraining(ctx);
+ const school=grant.plan.provider;
+ await update(t,s=>{s.firms[school].round=4});
+ await assert.rejects(t.send(2,grant),/培训机构/);
+ await update(t,s=>{s.firms[school].round=0;s.firms[firm].cash=88});
+ await assert.rejects(t.send(2,grant),/周转金/);
+ assert.equal((await t.state()).firms[firm].cash,88);
+ await t.send(0,{type:'invest',firm});
+ await t.send(2,{type:'quit'});
+ await assert.rejects(t.send(2,grant),/条款/);
+ const replacement=await hire(t,3,firm,1);
+ assert.ok(replacement.career.training);
+ await assert.rejects(t.send(3,grant),/角色/);
+ const started=await t.send(3,{type:'start'});
+ const application={...grant,scope:started.linked.scope};
+ await assert.rejects(t.send(3,application),/当班/);
+ await t.send(3,{type:'cancel'});
+ await update(t,s=>{s.firms[firm].labor.agreement.until=s.tick});
+ await assert.rejects(t.send(3,application),/条款/);
+ assert.equal((await t.send(2)).account.deposit,employee.account.deposit);
+ assert.equal((await t.state()).firms[school].cash,employee.firms[school].cash)
 });
