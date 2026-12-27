@@ -6,8 +6,9 @@ const {create,advance,view,quote}=await import('./model.mjs');
 const {sandbox,guest}=await import('./preview.mjs');
 const {processWorld}=await import('./worker.mjs');
 const {readState}=await import('./storage.mjs');
-const {administer,cityReport,pilotCities,offer}=await import('./world63-city-business.mjs');
-const {advanceFlows}=await import('./world63-city-flow.mjs');
+const {cityReport}=await import('./world63-city-report.mjs');
+const {administer,pilotCities,offer}=await import('./world63-city-business.mjs');
+const {advanceFlows,cityJourneys}=await import('./world63-city-flow.mjs');
 const {identity,locate,routineScene,gatheringSite,second,nearbyRoutineReply}=await import('../../site/city2d-routine.js');
 const {simulate,region}=await import('../../site/city2d-region.js');
 const {expand}=await import('../../site/city2d-roam.js');
@@ -202,11 +203,48 @@ test('move only from the actual seeking pool into a vacant job and available hou
   assert.equal(Object.values(d).reduce((a,v)=>a+v.net,0),0);
   if(block!=='none')continue;
   assert.deepEqual(new Set(s.cityLife.trips.map(t=>t.purpose)),new Set(['出差','旅游']));
+  assert.ok(cityJourneys(s,0).every(q=>q.stage==='去程'));
+  assert.equal(d[3].lastArrival.reason,'异地就业');
   s.tick=1;advanceFlows(s,quote);
   assert.ok(d[3].visitors>0);
+  assert.ok(cityJourneys(s,0).some(q=>q.to===3&&q.stage==='停留'));
+  s.tick=2;advanceFlows(s,quote);
+  assert.ok(cityJourneys(s,0).some(q=>q.to===3&&q.purpose==='出差'&&q.stage==='返程'));
+  assert.ok(cityJourneys(s,0).some(q=>q.to===3&&q.purpose==='旅游'&&q.stage==='停留'));
   s.tick=5;advanceFlows(s,quote);
+  assert.deepEqual(cityJourneys(s,0),[]);
   assert.ok(Object.values(d).every(v=>!v.visitors&&!v.away));
   assert.equal(d[3].net,1);
+ }
+});
+
+test('a working resident needs a real same-sector opening and sufficient savings over the lease',()=>{
+ for(const reason of ['no gain','high moving cost','carrier closed','no private job','eligible']){
+  const s=morning();administer(s,map,s.now);
+  const prices=f=>f.city!==0?quote(f):f.sector===8&&reason==='high moving cost'?1000:
+   f.sector===6&&reason!=='no gain'?24:quote(f);
+  if(reason==='carrier closed')s.firms[8].sealed=1;
+  for(const f of s.firms)if(f.city!==3||f.sector!==7&&f.sector!==0||reason==='no private job'&&f.sector!==0)f.hiring=false;
+  const counts=()=>pilotCities.map(i=>totals(i,s.labour).workers);
+  const before=counts(),money=cash(s);
+  advanceFlows(s,prices);
+  const district=s.cityLife.districts,move=district[0].lastDeparture;
+  assert.equal(cash(s),money);
+  if(reason!=='eligible'){
+   assert.equal(move,undefined,reason);assert.deepEqual(counts(),before);
+   continue;
+  }
+  assert.equal(move.reason,'同业换岗');
+  assert.equal(move.toCity,3);
+  assert.equal(move.sector,7);
+  assert.equal(move.prior,byCity[0].find(row=>row.sector===7).key);
+  assert.equal(s.labour[move.prior][1],-1);
+  assert.equal(s.labour[move.market][1],1);
+  assert.deepEqual(counts().map((n,i)=>n-before[i]),[-1,1,0,0]);
+  assert.deepEqual(district[3].lastArrival,move);
+  const report=projection(s).firms[3*12].citySummary;
+  assert.equal(report.moves[0].fromCity,0);
+  assert.equal(report.moves[0].prior,undefined);
  }
 });
 

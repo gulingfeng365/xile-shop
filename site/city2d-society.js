@@ -681,13 +681,28 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   }
   const waiting=office.cityVenues.filter(v=>v.live?.waiting);
   if(waiting.length)el(box,'small',waiting.map(v=>v.kind+'有 '+v.live.waiting+' 人在等朋友').join('，'));
-  const stats=el(box,'details');
-  stats.open=expanded;
-  el(stats,'summary','商铺经营与市政收支');
+  const section=(key,title)=>{
+   const group=el(box,'details');
+   group.dataset.group=key;
+   group.open=expanded.has(key);
+   el(group,'summary',title);
+   return group;
+  };
+  const stats=section('business','商铺经营与市政收支');
   for(const v of office.cityVenues)el(stats,'p',v.kind+' · '+v.contract+' · 累计收入 '+v.sales+' 元 · '+v.visits+' 人次');
   el(stats,'p','累计登记 '+summary.registrations+' 件，待处理租约争议 '+summary.disputes+' 件。');
   el(stats,'p','今日行政与司法支出 '+summary.spent+' / '+summary.budget+' 元，累计消费税 '+summary.taxes+' 元。');
-  el(stats,'p','累计净迁入 '+summary.net+' 人，在城访客 '+summary.visitors+' 人，短期外出 '+summary.away+' 人。');
+  const travelLog=section('journeys','跨城往来 · 在城访客 '+summary.visitors+' 人');
+  const net=summary.net<0?'净迁出 '+(-summary.net):'净迁入 '+summary.net;
+  el(travelLog,'p','累计'+net+' 人，短期外出 '+summary.away+' 人。');
+  for(const m of summary.moves??[]){
+   el(travelLog,'p',m.reason+' · '+towns[m.fromCity]+' → '+towns[m.toCity]+' · '+industries[m.sector].name);
+  }
+  const next={去程:'抵达',停留:'返程',返程:'回城'};
+  for(const q of summary.journeys??[]){
+   const hours=Math.ceil((q.until*shiftMs-data.now)/3600000);
+   el(travelLog,'p',q.purpose+' · '+towns[q.from]+' → '+towns[q.to]+' · '+q.stage+'，约 '+hours+' 小时后'+next[q.stage]);
+  }
  }
  async function loadMunicipalDuty(selectedCity,scope){
   if(sessionRejected||!world63OwnerPlay||!scope||scope!==visualReturnScope||city!==selectedCity||sector!==0||tab!==1||!dialog.open||document.hidden)return;
@@ -704,8 +719,10 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
  }
  function render(){
   citySelect.value=city;
-  const expanded=!!body.querySelector('[data-city-life="'+city+'"] details[open]');
-  const focusedFront=document.activeElement?.dataset.front;
+  const expanded=new Set();
+  if(data?.firms?.[city*12]?.citySummary)
+   for(const q of body.querySelectorAll('[data-city-life="'+city+'"] details[open]'))expanded.add(q.dataset.group);
+  const focusedFront=document.activeElement?.dataset?.front;
   [...tabs.children].forEach((b,i)=>b.setAttribute('aria-pressed',i===tab));
   const occupationFocus=document.activeElement?.closest?.('[data-occupation-directory]');
   const previousOccupationFocus=occupationFocus&&['INPUT','SELECT'].includes(document.activeElement.tagName)?{key:occupationFocus.dataset.occupationDirectory,tag:document.activeElement.tagName}:null;

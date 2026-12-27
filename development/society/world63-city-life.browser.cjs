@@ -21,8 +21,14 @@ async function run(){
    const cinema=box.getByRole('button',{name:/电影院/});
    assert.match(await cinema.innerText(),/在场 2 人/);
    assert.match(await cinema.innerText(),/15 元/);
-   await click(box.locator('summary'));
+   await click(box.locator('summary').filter({hasText:'商铺经营'}));
    assert.match(await box.innerText(),/电影院 · 租赁 · 累计收入 30 元/);
+   const travel=box.locator('details[data-group="journeys"]');
+   await click(travel.locator('summary'));
+   assert.match(await travel.innerText(),/出差 · 喜乐城 →/);
+   assert.match(await travel.innerText(),/旅游 · 喜乐城 →/);
+   await click(travel.locator('summary'));
+   await cinema.scrollIntoViewIfNeeded();
    assert.equal(await box.evaluate(el=>el.scrollWidth<=el.clientWidth),true);
    if(CITY_LIFE_CAPTURE)await page.screenshot({path:CITY_LIFE_CAPTURE+'-panel-'+mobile+'.png'});
    await click(cinema);

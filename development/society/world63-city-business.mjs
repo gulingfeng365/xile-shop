@@ -3,7 +3,6 @@
 import {towns} from '../../site/city2d-jobs.js';
 import {seats} from '../../site/city2d-nation-data.js';
 import {gatheringSite} from '../../site/city2d-routine.js';
-import {pilotMap,crowdAtVenues} from './world63-city-scene.mjs';
 
 export const pilotCities=[0,3,12,15];
 const descriptions=[
@@ -140,34 +139,9 @@ export function admitPair(s,d,v,at,quote,guests,booking){
  return true;
 }
 
-// Publish only city totals and signs. The public roster already carries
-// current activity. Messages, readings, political views and peers stay private.
-export function cityReport(s,projected,focus){
- const rows=[],map=pilotMap(s);
- for(const d of Object.values(s.cityLife.districts)){
-  const signs=[];
-  const local=!focus||focus.includes(d.city);
-  const counts=local?crowdAtVenues(s,projected.firms,d.city,map):null;
-  for(const v of d.venues){
-   const operator=v.contract?.operator;
-   const open=v.status==='营业'&&active(s.firms[operator]);
-   const status=!open?'休业':!withinHours(v,s.now)?'打烊':
-    v.sector===6&&s.firms[operator].stock<2?'售罄':'开放';
-   const price=v.sector===6?projected.firms[operator]?.price:v.fee;
-   const live=counts?.get(v.plot);
-   signs.push({plot:v.plot,block:v.block,name:v.name,kind:v.kind,status,visits:v.visits,sales:v.sales,
-    ...(local&&{live:live??{here:0,walking:0,waiting:0}}),
-    opens:v.opens,closes:v.closes,price,
-    contract:v.contract?.type??v.status});
-  }
-  const office=projected.firms[d.city*12];
-  office.cityVenues=signs;
-  office.citySummary={area:d.area,spent:d.spent,budget:d.budget,taxes:d.taxes,registrations:d.registrations,
-   disputes:d.cases.filter(c=>!c.result).length,net:d.net,visitors:d.visitors,away:d.away,headline:d.bulletin?.title};
-  if(!local)continue;
-  const popular=d.venues.filter(v=>v.visits).sort((a,b)=>b.lastSale.at-a.lastSale.at)[0];
-  const event=popular?popular.name+'累计接待 '+popular.visits+' 人次，营业额 '+popular.sales+' 元':d.bulletin?.title;
-  if(event)rows.push(towns[d.city]+' · '+event+' · 当前访客 '+d.visitors+' 人');
- }
- projected.news=[...rows,...projected.news].slice(0,24);
+export function venueStatus(s,v){
+ const operator=s.firms[v.contract?.operator];
+ if(v.status!=='营业'||!active(operator))return '休业';
+ if(!withinHours(v,s.now))return '打烊';
+ return v.sector===6&&operator.stock<2?'售罄':'开放';
 }
