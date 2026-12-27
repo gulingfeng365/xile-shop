@@ -33,24 +33,24 @@ async function exactSignedEntry(env,s){
  if(typeof raw!=='string'||raw.length>16384||await digest(raw)!==s.entryScopeDigest)return null;
  let e;try{e=JSON.parse(raw)}catch{return null}
  const p=e?.payload,job=p?.jobs?.[0];
- if(!strict(e,['payload','signature'])||!p||p.domain!=='world63-formal-npc-entry-employer-v1'||!Array.isArray(p.jobs)||p.jobs.length!==1||p.epochId!==s.epochId||p.epochAt!==s.epochAt||job?.ordinal!==s.ordinal||typeof e.signature!=='string'||!/^[a-f0-9]{128}$/.test(e.signature))return null;
+ if(!strict(e,['payload','signature'])||!p||p.domain!=='world63-formal-npc-entry-employer-v1'||!Array.isArray(p.jobs)||p.jobs.length!==1||p.epochId!==s.epochId||p.epochAt!==s.epochAt||job?.ordinal!==s.ordinal||Object.hasOwn(job,'roleIndex')&&(job.roleIndex!==1||(job.demandSource??'player-shop-ledger-v1')!=='player-shop-ledger-v1')||typeof e.signature!=='string'||!/^[a-f0-9]{128}$/.test(e.signature))return null;
  // Exact original owner canonical scope hash and operation IDs; no new event
  // identifiers. Existing owner still checks signature and every real domain fact.
- const bytes=enc.encode(JSON.stringify([p.domain,p.approvalId,p.epochId,p.epochAt,p.issuedRealMs,p.expiresRealMs,p.jobs.map(j=>[j.ordinal,j.firmKey,j.shiftStart,j.shiftEnd,j.demandReceiptId,j.budgetMax,j.demandSource??'player-shop-ledger-v1'])]));
+ const bytes=enc.encode(JSON.stringify([p.domain,p.approvalId,p.epochId,p.epochAt,p.issuedRealMs,p.expiresRealMs,p.jobs.map(j=>[j.ordinal,j.firmKey,j.shiftStart,j.shiftEnd,j.demandReceiptId,j.budgetMax,j.demandSource??'player-shop-ledger-v1',...(Object.hasOwn(j,'roleIndex')?[j.roleIndex]:[])])]));
  const businessScopeHash=await hash([Array.from(bytes),e.signature]);
- return Object.freeze({job:Object.freeze({...job}),businessScopeHash,actor:'npc-entry-employer:'+job.firmKey,postId:'entry-post:'+await hash([businessScopeHash,s.ordinal,job.firmKey,job.shiftStart,job.shiftEnd]),actorId:'entry-choice:'+await hash([businessScopeHash,s.ordinal])});
+ return Object.freeze({job:Object.freeze({...job}),roleKey:'base:'+(job.roleIndex??0),roleIndex:job.roleIndex??0,businessScopeHash,actor:'npc-entry-employer:'+job.firmKey,postId:'entry-post:'+await hash([businessScopeHash,s.ordinal,job.firmKey,job.shiftStart,job.shiftEnd]),actorId:'entry-choice:'+await hash([businessScopeHash,s.ordinal])});
 }
 async function priorCanonical(db,s,b,proof){
  const reservation=await get(db,'SELECT dispatch_id,business_scope_hash,entry_scope_digest FROM world63_pop_eligibility_entry_dispatch_v1 WHERE epoch_id=? AND epoch_at=? AND ordinal=? AND (business_scope_hash=? OR entry_scope_digest=?)',s.epochId,s.epochAt,s.ordinal,b.businessScopeHash,s.entryScopeDigest);
- const post=await get(db,'SELECT request_id,delta,json_extract(command,\'$.scopeHash\') scopeHash,json_extract(command,\'$.ordinal\') ordinal FROM society_receipts WHERE actor=? AND request_id=?',b.actor,b.postId);
+ const post=await get(db,'SELECT request_id,delta,json_extract(command,\'$.scopeHash\') scopeHash,json_extract(command,\'$.ordinal\') ordinal,json_extract(command,\'$.roleIndex\') roleIndex,json_extract(command,\'$.roleKey\') roleKey FROM society_receipts WHERE actor=? AND request_id=?',b.actor,b.postId);
  const decision=await get(db,'SELECT cid,generation,actor_receipt,post_receipt FROM world63_formal_entry_actor_decisions WHERE scope_hash=? AND ordinal=?',b.businessScopeHash,s.ordinal);
- const selected=await get(db,"SELECT request_id,cid,generation,post_receipt,site_id,firm_key,role_key,employer_id FROM world63_formal_job_choice_receipts WHERE epoch_id=? AND epoch_at=? AND ordinal=? AND post_receipt=? AND outcome='candidate-selected'",s.epochId,s.epochAt,s.ordinal,b.postId);
+ const selected=await get(db,"SELECT request_id,cid,generation,post_receipt,site_id,firm_key,role_key,role_index,employer_id FROM world63_formal_job_choice_receipts WHERE epoch_id=? AND epoch_at=? AND ordinal=? AND post_receipt=? AND outcome='candidate-selected'",s.epochId,s.epochAt,s.ordinal,b.postId);
  let actual=null;
- if(post?.delta===0&&post.scopeHash===b.businessScopeHash&&post.ordinal===s.ordinal&&decision?.cid===s.cid&&decision.generation===1&&decision.actor_receipt===b.actorId&&decision.post_receipt===b.postId&&selected?.cid===s.cid&&selected.generation===1&&selected.firm_key===b.job.firmKey&&selected.role_key==='base:0'&&selected.post_receipt===b.postId&&K(selected.site_id)){
+ if(post?.delta===0&&post.scopeHash===b.businessScopeHash&&post.ordinal===s.ordinal&&post.roleIndex===b.roleIndex&&post.roleKey===b.roleKey&&decision?.cid===s.cid&&decision.generation===1&&decision.actor_receipt===b.actorId&&decision.post_receipt===b.postId&&selected?.cid===s.cid&&selected.generation===1&&selected.firm_key===b.job.firmKey&&selected.role_key===b.roleKey&&selected.role_index===b.roleIndex&&selected.post_receipt===b.postId&&K(selected.site_id)){
   const assignmentId='entry-assignment:'+await hash([b.postId,selected.site_id]),eventId='appointment:'+await hash([b.actorId,selected.request_id]);
   const event=await get(db,"SELECT cid,generation,event_type,revision,json_extract(payload_json,'$.data.assignmentId') assignment_id FROM society_pop_events WHERE epoch_id=? AND epoch_at=? AND ordinal=? AND request_id=?",s.epochId,s.epochAt,s.ordinal,eventId);
   const occ=proof?.currentOccupation;
-  if(event?.cid===s.cid&&event.generation===1&&event.event_type==='appointment'&&event.assignment_id===assignmentId&&proof?.materialized===true&&proof.currentLifeState==='active'&&occ?.assignmentId===assignmentId&&occ?.employerId===selected.employer_id&&occ?.sector===6&&occ?.roleKey==='base:0')actual={appointmentReceipt:eventId,selectionReceipt:selected.request_id,assignmentId,postReceipt:b.postId};
+  if(event?.cid===s.cid&&event.generation===1&&event.event_type==='appointment'&&event.assignment_id===assignmentId&&proof?.materialized===true&&proof.currentLifeState==='active'&&occ?.assignmentId===assignmentId&&occ?.employerId===selected.employer_id&&occ?.sector===6&&occ?.roleKey===b.roleKey)actual={appointmentReceipt:eventId,selectionReceipt:selected.request_id,assignmentId,postReceipt:b.postId};
  }
  return {reserved:!!reservation,prior:!!(post||decision||selected),actual};
 }
@@ -102,7 +102,7 @@ export function createFormalEligibilityEntryIntakeControl({authorize,c38:C,entry
    // Read-only original owner signature + real adult history, current demand,
    // mapped site, role, budget, stock and vacancy inspection.
    inspection=await invokeOriginal(entryHandler,req,env,'inspect');
-   if(inspection?.ok!==true||inspection.adultVerified!==true||inspection.ordinal!==s.ordinal||inspection.firmKey!==b.job.firmKey||inspection.shiftStart!==b.job.shiftStart||inspection.shiftEnd!==b.job.shiftEnd||inspection.materialized!==d.materialized||inspection.authorizesPay!==false||inspection.writes!==0)return fail('canonical-entry-owner-inspection-unverified');
+   if(inspection?.ok!==true||inspection.adultVerified!==true||inspection.ordinal!==s.ordinal||inspection.firmKey!==b.job.firmKey||b.roleIndex===1&&(inspection.roleIndex!==1||inspection.roleKey!==b.roleKey)||inspection.shiftStart!==b.job.shiftStart||inspection.shiftEnd!==b.job.shiftEnd||inspection.materialized!==d.materialized||inspection.authorizesPay!==false||inspection.writes!==0)return fail('canonical-entry-owner-inspection-unverified');
    if(op==='inspect')return response({ok:true,code:'legal-entry-intake-ready-read-only',actualAppointmentConfirmed:false,actualCurrentLifeState:d.currentLifeState,materialized:d.materialized,newIntakeDispatched:false,requiresSeparateCanonicalOwnerRun:true});
    // Refresh exact proof and original signature pin after potentially slow
    // inspection. No life/location/demand claim comes from browser input.
