@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createCohortFixture } from './world63-statistics-cohort-fixture.mjs';
-import { readStatisticsCohort, readStatisticsCohortPage } from './world63-statistics-cohort.mjs';
+import { readStatisticsCohort, readStatisticsCohortPage, readStatisticsCohortTree } from './world63-statistics-cohort.mjs';
 import { formalActivityOwnerPlan } from './world63-pop-national-activity-owner-control.mjs';
 import { activityNames } from './world63-pop-national-daily-activity.mjs';
 import { populationIndexInfo } from './world63-pop-generated-index.mjs';
@@ -12,6 +12,8 @@ function setup(t, options) {
   return f;
 }
 const numbers = x => [x.reviewed, x.admitted, x.initialized, x.reserved, x.active];
+const fields = ['initializationCovered','initializedAdults','activityCovered','activityExcluded','activityPending'];
+const progress = x => fields.map(name=>x[name]);
 const sum = values => values.reduce((n,v)=>n+v,0);
 
 test('R641 full union counts latest committed actors once, never adds registered members or the 25M design baseline', async t=>{
@@ -30,6 +32,7 @@ test('R641 full union counts latest committed actors once, never adds registered
   assert.equal(s.modelPopulation,25000000);
   assert.equal(s.target,600000);
   assert.deepEqual(numbers(s),[600000,600000,599997,3,599997]);
+  assert.deepEqual(progress(s),[600000,599997,599997,0,0]);
   assert.equal(s.activePartitions,1322);
   assert.equal(s.throughMinMs,head.worldMs-3600000);
   assert.equal(s.throughMaxMs,s.throughMinMs);
@@ -57,6 +60,55 @@ test('R641 full union counts latest committed actors once, never adds registered
   assert.match(explain,/SEARCH z USING COVERING INDEX .*activity_tick.*state_id=/);
 });
 
+test('R643 and R645 reconcile the whole 599,999 + 1 cohort down to every district', async t=>{
+  const {db,sqlite}=setup(t,{partitions:1322,reserved:[1],nonAdults:[1,3,512,4097,24995485],historical:true});
+  const {summaries}=await readStatisticsCohortTree(db);
+  const s=summaries.get('YD');
+  assert.deepEqual(s,(await readStatisticsCohort(db)).summary);
+  assert.deepEqual(numbers(s),[600000,600000,599999,1,599999]);
+  assert.deepEqual(progress(s),[600000,599995,599999,0,0]);
+  assert.equal(s.initializedAdults,sqlite.prepare('SELECT SUM(adult_count) n FROM world63_pop_initial_simulation_partition_v1').get().n);
+  assert.equal(summaries.size,372);
+  for (const record of summaries.values()) {
+    assert.equal(record.initializationCovered,record.initialized+record.reserved);
+    assert.ok(record.initializedAdults<=record.initialized);
+    assert.equal(record.initialized,record.activityCovered+record.activityPending);
+    assert.equal(record.activityCovered,record.active+record.activityExcluded);
+    if (!record.children.length) continue;
+    for (const name of fields) assert.equal(sum(record.children.map(c=>c[name])),record[name]);
+  }
+});
+
+test('latest activity excludes only newly materialized actors in partitions with verified ticks', async t=>{
+  const {db,sqlite}=setup(t,{partitions:4,admitted:3,initialized:2,ticks:1,secondTick:true,
+    reserved:[1,4097],nonAdults:[1,2,4097,4100,512],materializedAfterInit:[2,8,512,4100]});
+  const {summary:s}=await readStatisticsCohort(db);
+  assert.deepEqual(numbers(s),[2048,1536,1022,2,508]);
+  // First lane starts with one reserve, then gains three canonical records.
+  // Ordinal 4100 belongs to the unticked lane and remains pending.
+  assert.deepEqual(sqlite.prepare('SELECT overlay_count FROM world63_pop_activity_tick_v1 ORDER BY sequence').all()
+    .map(row=>row.overlay_count),[1,4]);
+  assert.deepEqual(progress(s),[1024,1019,511,3,511]);
+  assert.deepEqual(progress(s.children.find(c=>c.territoryId==='YD-BC')),progress(s));
+  assert.equal(sum(Object.values(s.activities)),508);
+  sqlite.exec("INSERT INTO world63_pop_activity_revocation_v1 VALUES('fixture-activity','revoked',1)");
+  const {summary:revoked}=await readStatisticsCohort(db);
+  assert.deepEqual(revoked.issues,['activity-revoked']);
+  assert.equal(revoked.active,0);
+  assert.deepEqual(progress(revoked),[1024,1019,0,0,1022]);
+});
+
+test('a valid tick can cover every initialized actor with no remaining simulated activity', async t=>{
+  const originDistrict='YD-YL-05-D04';
+  const windows=[{originDistrict,firstOrdinal:24999999,lastOrdinal:25000000,campaignId:'last',approvalId:'last-admit'}];
+  const {db}=setup(t,{windows,reserved:[24999999],nonAdults:[25000000],materializedAfterInit:[25000000]});
+  const {summary:s}=await readStatisticsCohortPage(db,windows,originDistrict);
+  assert.equal(s.status,'ok');
+  assert.deepEqual(numbers(s),[2,2,1,1,0]);
+  assert.deepEqual(progress(s),[2,0,1,1,0]);
+  assert.deepEqual(Object.values(s.activities),Array(7).fill(0));
+});
+
 test('administrative hierarchy follows the existing directory, including XL and XL2', async t=>{
   const {db}=setup(t,{partitions:4,reserved:[1]});
   const {summary:s}=await readStatisticsCohort(db);
@@ -79,19 +131,24 @@ test('different stages, zero receipts, missing schemas and unreadable authority 
   const {db,sqlite}=setup(t,{partitions:4,admitted:3,initialized:2,ticks:1,reserved:[1]});
   const detailed=await readStatisticsCohort(db);
   assert.deepEqual(numbers(detailed.summary),[2048,1536,1023,1,511]);
+  assert.deepEqual(progress(detailed.summary),[1024,1023,511,0,512]);
   assert.equal(detailed.summary.status,'partial');
   assert.deepEqual(detailed.scope.windows,[[1,512,'YD-BC-01-D01'],[4097,5120,'YD-BC-01-D01']]);
   const empty=await readStatisticsCohort(db,'YD-XL');
   assert.deepEqual(numbers(empty.summary),[0,0,0,0,0]);
+  assert.deepEqual(progress(empty.summary),[0,0,0,0,0]);
   assert.equal(empty.summary.activities,null);
   assert.equal(empty.summary.throughMinMs,null);
   assert.deepEqual(empty.scope.windows,[]);
   sqlite.exec('DROP TABLE world63_pop_activity_tick_v1');
   const noActivity=await readStatisticsCohort(db);
   assert.deepEqual(numbers(noActivity.summary),[2048,1536,1023,1,null]);
+  assert.deepEqual(progress(noActivity.summary),[1024,1023,null,null,null]);
   assert.deepEqual(noActivity.summary.issues,['activity-unavailable']);
   sqlite.exec('DROP TABLE world63_pop_initial_simulation_partition_v1');
-  assert.deepEqual(numbers((await readStatisticsCohort(db)).summary),[2048,1536,null,null,null]);
+  const noState=await readStatisticsCohort(db);
+  assert.deepEqual(numbers(noState.summary),[2048,1536,null,null,null]);
+  assert.deepEqual(progress(noState.summary),[null,null,null,null,null]);
   sqlite.exec('DROP TABLE world63_pop_initial_simulation_approval_v1; DROP TABLE world63_pop_simulation_admission_v1');
   const noAdmission=await readStatisticsCohort(db);
   assert.deepEqual(numbers(noAdmission.summary),[2048,null,null,null,null]);
@@ -99,9 +156,23 @@ test('different stages, zero receipts, missing schemas and unreadable authority 
   const missing=await readStatisticsCohort(null);
   assert.equal(missing.summary.status,'unavailable');
   assert.deepEqual(numbers(missing.summary),[null,null,null,null,null]);
+  assert.deepEqual(progress(missing.summary),[null,null,null,null,null]);
   assert.equal(missing.summary.target,600000);
   assert.equal(missing.summary.modelPopulation,25000000);
   assert.equal(missing.scope,null);
+});
+
+test('no ticks means pending, corrupt ticks keep only proven coverage and cannot imply a gap', async t=>{
+  const empty=setup(t,{partitions:2,ticks:0,reserved:[1],nonAdults:[2,3]});
+  const read=async db=>(await readStatisticsCohort(db,'YD-BC-01-D01')).summary;
+  assert.deepEqual(progress(await read(empty.db)),[1024,1021,0,0,1023]);
+  const {db,sqlite,lanes}=setup(t,{partitions:2,reserved:[1],nonAdults:[2,3],materializedAfterInit:[2,4099]});
+  sqlite.exec('DROP TRIGGER world63_pop_activity_tick_no_update_v1');
+  sqlite.prepare("UPDATE world63_pop_activity_tick_v1 SET tick_hash=? WHERE receipt_id=?").run('0'.repeat(64),lanes[1].receiptId);
+  const mixed=await read(db);
+  assert.deepEqual(mixed.issues,['activity-invalid']);
+  assert.equal(mixed.active,510);
+  assert.deepEqual(progress(mixed),[1024,1021,511,1,null]);
 });
 
 test('revocations and district drift affect only the relevant authorized receipts', async t=>{
@@ -133,16 +204,19 @@ test('an invalid latest tick, revoked initialization or source change cannot reu
   assert.deepEqual(invalid.summary.issues,['activity-invalid']);
   assert.equal(invalid.summary.activePartitions,0);
   assert.equal(invalid.summary.active,null);
+  assert.deepEqual(progress(invalid.summary),[512,512,null,null,null]);
   assert.equal(invalid.summary.activities,null);
   sqlite.exec("INSERT INTO world63_pop_initial_simulation_revocation_v1 VALUES('fixture-init','test-init-revoke',1)");
   const revoked=await read();
   assert.deepEqual(revoked.summary.issues,['initialization-revoked']);
   assert.deepEqual(numbers(revoked.summary),[512,512,0,0,0]);
+  assert.deepEqual(progress(revoked.summary),[0,0,0,0,0]);
   sqlite.prepare('INSERT INTO world63_c38_allocation_revocations VALUES(?)').run(scope.manifestId);
   const unavailable=await read();
   assert.equal(unavailable.summary.status,'unavailable');
   assert.equal(unavailable.scope,null);
   assert.deepEqual(numbers(unavailable.summary),[null,null,null,null,null]);
+  assert.deepEqual(progress(unavailable.summary),[null,null,null,null,null]);
 });
 
 test('a revoked tranche, invalid world, wrong epoch or duplicate source cannot yield admitted windows', async t=>{
@@ -200,7 +274,11 @@ test('an incomplete optional schema preserves upstream results, transient storag
 test('tampered bitmaps cannot become valid initialization or legal join evidence', async t=>{
   const {sqlite,db}=setup(t,{partitions:1});
   const read=()=>readStatisticsCohort(db,'YD-BC-01-D01');
-  sqlite.exec('DROP TRIGGER world63_pop_initial_simulation_partition_no_update_v1; UPDATE world63_pop_initial_simulation_partition_v1 SET initialized_bitmap=zeroblob(64)');
+  sqlite.exec('DROP TRIGGER world63_pop_initial_simulation_partition_no_update_v1; SAVEPOINT changed; UPDATE world63_pop_initial_simulation_partition_v1 SET adult_bitmap=zeroblob(64)');
+  const brokenAdults=await read();
+  assert.deepEqual(brokenAdults.summary.issues,['initialization-invalid']);
+  assert.deepEqual(progress(brokenAdults.summary),[null,null,null,null,null]);
+  sqlite.exec('ROLLBACK TO changed; RELEASE changed; UPDATE world63_pop_initial_simulation_partition_v1 SET initialized_bitmap=zeroblob(64)');
   const brokenState=await read();
   assert.deepEqual(brokenState.summary.issues,['initialization-invalid']);
   assert.deepEqual(numbers(brokenState.summary),[512,512,null,null,null]);

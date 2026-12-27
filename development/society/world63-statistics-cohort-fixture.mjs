@@ -76,21 +76,21 @@ function adapter(sqlite, queries) {
   };
 }
 
-function insertMember(insert, ordinal) {
+function insertMember(insert, ordinal, worldVersion=3, worldMs=scope.epochAt) {
   const {populationReference, current} = resolveGeneratedPopulation(ordinal, scope);
   const cid = 'npc-cid-' + hash(['world63-pop-formal-generated-cid-v1', populationReference]);
   const state = {...current, lifeState: null, reason: 'formal-materialized-event-overlay'};
   const sortedState = Object.fromEntries(Object.entries(state).sort(([a], [b]) => a.localeCompare(b)));
   insert('society_pop_members', scope.epochId, scope.epochAt, ordinal, populationReference,
     'generated-npc', populationReference, 0, cid, 1, 'registered-' + ordinal, 'proof-' + ordinal,
-    hash(['fixture-registration', ordinal]), 3, 1, JSON.stringify(sortedState), hash(sortedState), scope.epochAt, null);
+    hash(['fixture-registration', ordinal]), worldVersion, 1, JSON.stringify(sortedState), hash(sortedState), worldMs, null);
   return [ordinal, cid, 1, 1, hash(sortedState)];
 }
 
 const activityId = 'fixture-activity', initializationId = 'fixture-init';
 const start = scope.epochAt + 100000, end = start + 7200000;
 const hex = x => Buffer.from(x).toString('hex');
-function seedState(insert, lane, overlay) {
+function seedState(insert, lane, overlay, nonAdults) {
   const {count, receiptId, mask, firstOrdinal} = lane;
   const approval = [initializationId, receiptId, 'test-init', ACTIVITY_STATE_POLICY, 'explicit-approved-national-range'];
   const approvalHash = hash(['formal-initial-simulation-approval-v1', ...approval, hex(mask), count]);
@@ -104,11 +104,20 @@ function seedState(insert, lane, overlay) {
     reserved[offset >> 3] |= bit;
   }
   const n = count - overlay.length;
-  const fields = [3, start, 3, start], counts = [n, n, overlay.length];
+  const adults = nonAdults.length ? base.slice() : base;
+  let adultCount = n;
+  for (const ordinal of nonAdults) {
+    const offset = ordinal - firstOrdinal;
+    if (offset < 0 || offset >= count) continue;
+    const bit = 1 << (offset & 7);
+    if (adults[offset >> 3] & bit) adultCount--;
+    adults[offset >> 3] &= ~bit;
+  }
+  const fields = [3, start, 3, start], counts = [n, adultCount, overlay.length];
   const stateHash = hash(['formal-initial-simulation-partition-v1', ...state, ...fields,
-    hex(base), hex(base), hex(reserved), ...counts, hex(mask)]);
-  insert('world63_pop_initial_simulation_partition_v1', ...state, stateHash, ...fields, base, base, reserved, ...counts);
-  return {...lane, stateId, stateHash, initializedBitmap: base, adultBitmap: base, reservedOverlayBitmap: reserved,
+    hex(base), hex(adults), hex(reserved), ...counts, hex(mask)]);
+  insert('world63_pop_initial_simulation_partition_v1', ...state, stateHash, ...fields, base, adults, reserved, ...counts);
+  return {...lane, stateId, stateHash, initializedBitmap: base, adultBitmap: adults, reservedOverlayBitmap: reserved,
     currentOverlayBitmap: reserved, sourceObservedWorldMs: start, overlay};
 }
 
@@ -129,6 +138,7 @@ function seedTick(insert, state, approvedRealMs, until, prior) {
 // the exact 600k national plan, including the 32,256 prior participants.
 export function createCohortFixture({
   partitions = 3, admitted = partitions, initialized = admitted, ticks = initialized, reserved = [],
+  nonAdults = [], materializedAfterInit = [],
   secondTick = false, historical = false, includeTables = 4, windows = ranges
 } = {}) {
   const sqlite = new DatabaseSync(':memory:');
@@ -182,13 +192,26 @@ export function createCohortFixture({
       if (lanes.length > admitted) continue;
       insert('world63_pop_simulation_admission_v1', receiptId, approvalId, approvalHash, 3, start);
       if (lanes.length > initialized) continue;
-      states.push(seedState(insert, lane, members.filter(([n]) => first <= n && n <= last)));
+      states.push(seedState(insert, lane, members.filter(([n]) => first <= n && n <= last), nonAdults));
     }
   }
   sqlite.prepare('UPDATE society_world SET version=4,body=?').run(JSON.stringify({format:2,now:end}));
-  for (const state of states.slice(0, ticks)) {
-    const prior = secondTick ? seedTick(insert, state, issued+1, start+3600000) : null;
-    seedTick(insert, state, issued+2, end, prior);
+  const selected = states.slice(0, ticks);
+  const prior = secondTick ? selected.map(state => seedTick(insert, state, issued+1, start+3600000)) : null;
+  // Materialize only after the optional first tick. The real insert guards
+  // check the complete overlay against the member table at each commit.
+  const later = materializedAfterInit.map(n => insertMember(insert, n, 4, end));
+  for (const [i, state] of selected.entries()) {
+    if (later.length) {
+      const added = later.filter(([n]) => state.firstOrdinal <= n && n <= state.lastOrdinal);
+      state.overlay = [...state.overlay, ...added].sort(([a],[b]) => a-b);
+      state.currentOverlayBitmap = state.reservedOverlayBitmap.slice();
+      for (const [ordinal] of added) {
+        const offset = ordinal - state.firstOrdinal;
+        state.currentOverlayBitmap[offset >> 3] |= 1 << (offset & 7);
+      }
+    }
+    seedTick(insert, state, issued+2, end, prior?.[i]);
   }
   const worldMs = historical ? end + 3600000 : end, worldVersion = historical ? 5 : 4;
   if (historical) sqlite.prepare('UPDATE society_world SET version=?,body=?').run(worldVersion, JSON.stringify({format:2,now:worldMs}));

@@ -10,7 +10,7 @@ import { copyFixture } from './world63-statistics-d1-fixture.mjs';
 
 test('Workerd uses the compact D1 receipts and never returns the server join window', {timeout:180000}, async t=>{
   const {Miniflare,convertV4MiniflareOptions}=await import('miniflare'), {build}=await import('esbuild');
-  const {sqlite,db:local}=createCohortFixture({partitions:1322,secondTick:true,reserved:[1],historical:true});
+  const {sqlite,db:local}=createCohortFixture({partitions:1322,secondTick:true,reserved:[1],nonAdults:[2,512],historical:true});
   t.after(()=>sqlite.close());
   const {outputFiles}=await build({
     stdin:{contents:`import {readStatisticsCohort} from './world63-statistics-cohort.mjs';
@@ -30,10 +30,18 @@ test('Workerd uses the compact D1 receipts and never returns the server join win
   t.diagnostic(JSON.stringify({runtimeBytes:outputFiles[0].contents.length,ms:performance.now()-start,status:data.status,issues:data.issues}));
   assert.equal(res.status,200);
   assert.equal(data.active,599999);
+  assert.equal(data.initializationCovered,600000);
+  assert.equal(data.initializedAdults,599997);
+  assert.equal(data.activityCovered,599999);
+  assert.equal(data.activityExcluded,0);
+  assert.equal(data.activityPending,0);
   assert.deepEqual(data,(await readStatisticsCohort(local)).summary);
   await db.prepare("INSERT INTO world63_pop_activity_revocation_v1 VALUES('fixture-activity','synthetic-revocation',1)").run();
   const revoked=await (await mf.dispatchFetch('http://localhost/')).json();
   assert.ok(revoked.issues.includes('activity-revoked'));
   assert.equal(revoked.active,0);
+  assert.equal(revoked.activityCovered,0);
+  assert.equal(revoked.activityExcluded,0);
+  assert.equal(revoked.activityPending,599999);
   assert.equal(revoked.admitted,600000);
 });

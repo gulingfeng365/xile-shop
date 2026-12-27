@@ -112,8 +112,30 @@ test('sparse receipts and unavailable activity stay sparse across all pages', as
   const {summary:s}=await readAll(db,queries);
   assert.equal(s.status,'partial');
   assert.deepEqual([s.reviewed,s.admitted,s.initialized,s.reserved,s.active],[2048,1536,1023,1,null]);
+  assert.deepEqual([s.initializationCovered,s.initializedAdults,s.activityCovered,s.activityExcluded,s.activityPending],
+    [1024,1023,null,null,null]);
   assert.deepEqual(s.issues,['activity-unavailable']);
   assert.equal(s.activities,null);
+});
+
+test('committed activity on one page and pending actors on the next reconcile once', async t=>{
+  const {db,sqlite,queries,lanes}=createCohortFixture({windows,partitions:pageLimit+1,ticks:pageLimit,
+    reserved:[1],nonAdults:[1,512],materializedAfterInit:[2]});
+  t.after(()=>sqlite.close());
+  sqlite.exec('PRAGMA query_only=ON');
+  const {summary:s}=await readAll(db,queries);
+  const initialized=lanes.reduce((total,lane)=>total+lane.count,0)-1;
+  const pending=lanes.at(-1).count;
+  assert.equal(s.status,'partial');
+  assert.equal(s.initializationCovered,initialized+1);
+  assert.equal(s.initializedAdults,initialized-1);
+  assert.equal(s.activityCovered,initialized-pending);
+  assert.equal(s.activityExcluded,1);
+  assert.equal(s.activityPending,pending);
+  assert.equal(s.active,s.activityCovered-1);
+  for (const name of ['initializationCovered','initializedAdults','activityCovered','activityExcluded','activityPending']) {
+    assert.equal(s.children.reduce((total,child)=>total+child[name],0),s[name]);
+  }
 });
 
 // Independent SQL reconciliation of the seeded checkpoint chain. Check
@@ -166,12 +188,15 @@ test('full 25M compact ledger over 296 districts, using guarded in-memory SQLite
   assert.equal(s.status,'ok');
   assert.deepEqual(s.issues,[]);
   assert.equal(s.children.length,12);
-  for (const field of ['modelPopulation','target','reviewed','admitted','initialized','active']) {
+  for (const field of ['modelPopulation','target','reviewed','admitted','initialized','initializationCovered',
+    'initializedAdults','activityCovered','active']) {
     assert.equal(s[field],25000000);
     assert.equal(s.children.reduce((n,x)=>n+x[field],0),s[field]);
   }
   for (const stage of ['reviewed','admitted','initialized','active']) assert.equal(s[stage+'Partitions'],partitionCount);
   assert.equal(s.reserved,0);
+  assert.equal(s.activityExcluded,0);
+  assert.equal(s.activityPending,0);
   assert.equal(activity.length,7);
   assert.deepEqual(Object.values(s.activities),activity);
   assert.equal(activity.reduce((n,x)=>n+x,0),s.active);

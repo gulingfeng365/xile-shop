@@ -23,7 +23,7 @@ const tables = [
 ].map(group => group.map(table => 'world63_pop_' + table + '_v1'));
 export const statisticsCohortTables = Object.freeze(tables.flat());
 const schemaSQL = "SELECT name FROM sqlite_master WHERE type='table' AND name IN (" +
-  tables.flat().map(name => "'" + name + "'").join(',') + ')';
+  statisticsCohortTables.map(name => "'" + name + "'").join(',') + ')';
 const maxPartitions = 1536;
 const nat = n => Number.isSafeInteger(n) && n >= 0;
 const digest = s => typeof s === 'string' && /^[a-f0-9]{64}$/.test(s);
@@ -185,7 +185,7 @@ async function checkState(q, data) {
       await hash(['formal-initial-simulation-state-id-v1',q.receiptId,approvalHash,policyId])!==stateId ||
       await hash(['formal-initial-simulation-partition-v1',stateId,q.receiptId,initializationApprovalId,approvalHash,
         policyId,sourceDigest,...fields,q.mask])!==stateHash) return null;
-  return {initializationApprovalId, stateId, stateHash, initialized, n, reserveCount};
+  return {initializationApprovalId, stateId, stateHash, initialized, n, adultCount, reserveCount};
 }
 
 // This is the latest durable tick at its own historical cutoff, not a claim
@@ -205,18 +205,20 @@ async function checkActivity(head, q, state, data) {
       await hash([ACTIVITY_POLICY,state.stateId,q.receiptId,state.stateHash,activityApprovalId,approvalHash,...fields])!==tickHash) return null;
   const overlays = JSON.parse(ordinals);
   if (!Array.isArray(overlays) || overlays.length!==overlayCount) return null;
-  let remaining=state.n, prior=q.firstOrdinal-1;
+  // The overlay also lists people reserved at initialization. Only bits
+  // that were actually initialized may leave the simulated activity count.
+  let excluded=0, prior=q.firstOrdinal-1;
   for (const ordinal of overlays) {
     if (!nat(ordinal) || ordinal<=prior || ordinal>q.lastOrdinal) return null;
     const offset=ordinal-q.firstOrdinal, pos=(offset>>3)*2;
-    if (parseInt(state.initialized.slice(pos,pos+2),16) & (1 << (offset&7))) remaining--;
+    if (parseInt(state.initialized.slice(pos,pos+2),16) & (1 << (offset&7))) excluded++;
     prior=ordinal;
   }
   const counts=JSON.parse(current), durations=JSON.parse(times);
   const conserved=(values,total)=>Array.isArray(values) && values.length===activityNames.length &&
     values.every(nat) && values.reduce((a,b)=>a+b,0)===total;
-  if (remaining!==n || !conserved(counts,n) || !conserved(durations,n*(throughMs-fromMs))) return null;
-  return {n, throughMs, counts};
+  if (state.n!==n+excluded || !conserved(counts,n) || !conserved(durations,n*(throughMs-fromMs))) return null;
+  return {n, excluded, throughMs, counts};
 }
 
 async function verify(row, lane, head, scopeHash, depth) {
@@ -352,6 +354,7 @@ function accumulate(territoryId, lanes, snapshot, previous) {
   const result = previous ?? {
     territoryId, modelPopulation:0, target:0, targetPartitions:0, reviewed:count(1), reviewedPartitions:count(1),
     admitted:count(2), admittedPartitions:count(2), initialized:count(3), reserved:count(3), initializedPartitions:count(3),
+    initializedAdults:count(3), activityCovered:count(4), activityExcluded:count(4),
     active:count(4), activePartitions:count(4), throughMinMs:null, throughMaxMs:null, activities:null, issues:new Set()
   };
   if (!previous) {
@@ -376,10 +379,15 @@ function accumulate(territoryId, lanes, snapshot, previous) {
     result.admittedPartitions++;
     if (checked.level<3) continue;
     result.initialized+=checked.state.n;
+    // Adult qualification is pinned to initialization, even after a later
+    // transfer to a canonical record.
+    result.initializedAdults+=checked.state.adultCount;
     result.reserved+=checked.state.reserveCount;
     result.initializedPartitions++;
     if (checked.level<4) continue;
-    const {throughMs,n,counts}=checked.tick;
+    const {throughMs,n,excluded,counts}=checked.tick;
+    result.activityCovered+=checked.state.n;
+    result.activityExcluded+=excluded;
     result.active+=n;
     result.activePartitions++;
     result.throughMinMs=Math.min(result.throughMinMs ?? throughMs, throughMs);
@@ -409,8 +417,14 @@ function finalize(result) {
     for (const metric of metrics.slice(invalid)) {
       if (!result[metric+'Partitions']) result[metric]=null;
     }
-    if (result.initialized===null) result.reserved=null;
+    if (result.initialized===null) result.reserved=result.initializedAdults=null;
+    if (result.active===null) result.activityCovered=result.activityExcluded=null;
   }
+  // R643 counts both initialization outcomes. R645 activity runs only on
+  // the initialized mask. Missing or revoked ticks leave that population
+  // pending. An unreadable log or damaged receipt cannot prove the gap.
+  result.initializationCovered=result.initialized===null ? null : result.initialized+result.reserved;
+  result.activityPending=invalid>=0 || result.activityCovered===null ? null : result.initialized-result.activityCovered;
   result.issues=[...issues];
   const complete = !issues.size && result.activePartitions===result.targetPartitions;
   result.status=result.reviewed===null ? 'unavailable' : complete ? 'ok' : 'partial';
