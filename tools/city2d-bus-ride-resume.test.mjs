@@ -71,3 +71,26 @@ test('a resumed ride never rewinds behind the last boarded phase, and a same-tab
  clearBoardedRide(storage,scope);
  assert.equal(readBoardedRide(storage,scope),null);
 });
+
+test('legacy ride without a verified arrival cannot alight for another route, moving bus or mismatched original run',()=>{
+ const legacy={key:'legacy-route',from:'甲',to:'乙',vehicleId:'existing-run',cycle:17};
+ const expected={route:legacy.key,atStop:legacy.to,stopped:true,vehicleId:legacy.vehicleId,cycle:legacy.cycle};
+ for(const wrong of [
+  {...expected,route:'other-route'},
+  {...expected,stopped:false},
+  {...expected,vehicleId:'other-run'},
+  {...expected,cycle:18},
+  {...expected,vehicleId:null},
+  {...expected,cycle:null}
+ ])assert.equal(boardedBusShouldAlight({ride:legacy,phase:1200,bus:wrong}),false);
+ assert.equal(boardedBusShouldAlight({ride:legacy,phase:1200,bus:expected}),true);
+});
+test('old unnumbered rides still accept a verified same-route stopped bus, or the existing authoritative arrival rules',()=>{
+ const legacy={key:'legacy-route',from:'甲',to:'乙'};
+ const bus={route:legacy.key,atStop:legacy.to,stopped:true};
+ assert.equal(boardedBusShouldAlight({ride:legacy,phase:1200,bus}),true);
+ assert.equal(boardedBusShouldAlight({ride:legacy,phase:1200,bus:{...bus,stopped:false}}),false);
+ assert.equal(boardedBusShouldAlight({ride:legacy,phase:1200,proof:{x:10,y:20}}),true);
+ assert.equal(boardedBusShouldAlight({ride:{...legacy,arrivalPhase:1300},phase:1200,proof:{x:10,y:20}}),false);
+ assert.equal(boardedBusShouldAlight({ride:{...legacy,arrivalPhase:1300},phase:1300,bus:null}),true);
+});
