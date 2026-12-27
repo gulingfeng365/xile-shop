@@ -37,10 +37,23 @@ function startFootSegment(target){
  // A continuous short finish avoids snapping to a cell outside the real
  // arrival radius. Use the same collision predicate, never a teleport.
  const remaining=Math.hypot(target.x-x,target.y-y);
- const escapeEligible=world63OwnerPlay&&(target.mode??waypoint?.mode)==='步行'&&!exactBusPoint&&remaining>320;
+ // A station frontage can exhaust every synchronous slice at the same
+ // fixed obstruction. Only the current verified metro entrance may use
+ // the resumable pavement search. This never changes the final gate.
+ const point=target.station?.point??target;
+ const gate=world63OwnerPlay&&exactBusPoint&&remaining>24&&remaining<=1350&&
+  typeof point.id==='string'&&point.id.startsWith('metro-')&&!point.walkingProof&&!target.walkingProof&&
+  autoTrip?.state==='metro-approach'&&autoTrip.metro&&autoTrip.from===target.name&&
+  autoTrip.scope&&autoTrip.scope===society?.visualReturnScope()&&!society.sessionRejected()&&metroStreetGate(autoTrip.from);
+ const metroApproach=gate&&gate.id===point.id&&gate.x===target.x&&gate.y===target.y;
+ const escapeEligible=world63OwnerPlay&&(target.mode??waypoint?.mode)==='步行'&&(!exactBusPoint&&remaining>320||metroApproach);
  const escapeContext=footEscapeContext(target);
  const queuedEscape=escapeEligible?footEscapeQueue.take(escapeContext):null;
  if(queuedEscape?.pending)return null;
+ // A completed result is single-use. A new pedestrian can invalidate it
+ // before the first step. Keep this result for the current tick so only
+ // the guide's normal delayed retry can start another bounded search.
+ if(metroApproach&&queuedEscape)footEscapeQueue.reset();
  if(queuedEscape?.path?.length){
   const p=queuedEscape.path;
   if(p.every((q,i)=>edgePassable(...(i?p[i-1]:from),...q)&&!pedestrianVehicleBlocked(roadWalkers.concat(outerCrossings),...(i?p[i-1]:from),...q))){
@@ -191,10 +204,12 @@ function startFootSegment(target){
   const side=frontageWalk(from,target,{roadPlace,clear:(a,b,u,v)=>
    edgePassable(a,b,u,v)&&!pedestrianVehicleBlocked(roadWalkers,a,b,u,v)});
   if(side){nav='';path=side;refresh();return path}
+ }
+ if(escapeEligible&&(!metroApproach||remaining>320||!edgePassable(x,y,target.x,target.y))){
   // Static wall/frontage traps need not have a directly aligned candidate.
   // Persist a local, swept search across movement ticks instead of
   // burning each 14ms deadline on the same straight-line candidates.
-  if(!queuedEscape&&footEscapeQueue.request(escapeContext,{passable:walkable,
+  if(!queuedEscape&&footEscapeQueue.request(escapeContext,{passable:walkable,metroApproach,
     edgePassable:(a,b,u,v)=>edgePassable(a,b,u,v)&&!pedestrianVehicleBlocked(roadWalkers.concat(outerCrossings),a,b,u,v),
     roadPlace,walkCost}))return null
  }
