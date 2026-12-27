@@ -113,3 +113,43 @@ test('Only this city’s existing seven-day offers and advertised meals are summ
  s.firms[9].open=false;
  assert.deepEqual(cityOffers(0,wards,homeMarketView(s,'test'),undefined),{homes:{count:0},meal:null});
 });
+
+test('Seven-day estimates compare visible rent bands and food without transferring a single unit',async()=>{
+ const {weekEstimate,cityOffers}=await import('../site/city2d-urban-apartment-panel.js');
+ const key=[...areaPrices.keys()][0];
+ const price=18,bakery={city:0,sector:6,open:true,price,stock:8};
+ const wards=[{city:0},{city:0},{city:1},{city:0},{city:0}];
+ const market={term:42,quotes:[[1,70,9000],[2,2,15],[3,85,7000],[4,70,9500],[0,55,7200]]};
+ const offers=cityOffers(0,wards,market,bakery,true);
+ assert.deepEqual(offers.homes.bands,[[55,1],[70,2],[85,1]]);
+ const view=(income,people=2,o=offers)=>weekEstimate(key,{people,income},o);
+ const blank=view(null),small=view(1000),large=view(4000);
+ assert.equal(blank.underRent,null);
+ assert.equal(blank.withinBudget,null);
+ assert.equal(small.underRent,3);
+ assert.equal(small.rentLimit,70);
+ assert.equal(small.weeklyIncome,233);
+ assert.equal(small.withinBudget,0);
+ assert.equal(large.underRent,4);
+ assert.equal(large.withinBudget,4);
+ assert.deepEqual(large.range,[55,85].map(x=>x+large.food+28));
+ assert.equal(large.short,large.meals-8);
+ assert.equal(view(0).underRent,0);
+ assert.equal(view(1000,5),null);
+ assert.equal(view(-1),null);
+ assert.equal(view(1000,2,{...offers,meal:null}).range,null);
+ assert.equal(view(1000,2,{...offers,meal:null}).underRent,3);
+ assert.equal(view(1000,2,{...offers,meal:{price:Number.MAX_SAFE_INTEGER,stock:7}}).range,null);
+ const closed=cityOffers(0,wards,{...market,quotes:[]},bakery,true);
+ assert.equal(view(1000,2,closed).withinBudget,null);
+ const out=cityOffers(0,wards,market,{...bakery,stock:0},true);
+ assert.equal(view(1000,2,out).short,blank.meals);
+ for(const bands of [[[55,4]],[[55,2],[55,1],[85,1]],[[55,-1],[85,5]],[[55,1],[85,1]]]){
+   assert.equal(view(1000,2,{...offers,homes:{...offers.homes,bands}}).range,null);
+ }
+ for(const k of areaPrices.keys())for(let people=1;people<=4;people++){
+   const x=weekEstimate(k,{people,income:1200},offers);
+   assert.ok(x.meals>0&&x.short>=0&&x.food===price*x.meals);
+   assert.ok(x.underRent===3&&x.withinBudget<=x.underRent);
+ }
+});

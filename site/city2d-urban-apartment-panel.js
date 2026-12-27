@@ -38,13 +38,14 @@ export function publicDestinations(city,point,{schools,address,originY}){
 
 // Reject the entire housing series on inconsistent terms, repeated units
 // or broken rows. Never use a buyback offer as a public listing.
-export function cityOffers(city,wards,market,bakery){
+export function cityOffers(city,wards,market,bakery,withBands=false){
  if(!valid(city,0,62))return null;
  const meal=bakery?.city===city&&bakery.sector===6&&bakery.open===true&&!bakery.sealed&&
   valid(bakery.stock,0,Number.MAX_SAFE_INTEGER)&&valid(bakery.price,1,Number.MAX_SAFE_INTEGER)
   ?{price:bakery.price,stock:bakery.stock}:null;
  const rows=market?.quotes,seen=new Set();
  if(market?.term!==42||!Array.isArray(rows)||rows.length>wards.length)return {meal,homes:null};
+ const bands=new Map();
  let count=0,minRent=Infinity,maxRent=0,minPrice=Infinity,maxPrice=0;
  for(const row of rows){
    if(!Array.isArray(row)||row.length!==3)return {meal,homes:null};
@@ -54,10 +55,45 @@ export function cityOffers(city,wards,market,bakery){
    seen.add(unit);
    if(wards[unit].city!==city)continue;
    count++;
+   if(withBands)bands.set(rent,(bands.get(rent)??0)+1);
    minRent=Math.min(minRent,rent);maxRent=Math.max(maxRent,rent);
    minPrice=Math.min(minPrice,price);maxPrice=Math.max(maxPrice,price);
  }
- return {meal,homes:count?{count,minRent,maxRent,minPrice,maxPrice}:{count:0}};
+ const homes=count?{count,minRent,maxRent,minPrice,maxPrice}:{count:0};
+ if(withBands)homes.bands=[...bands].sort(([a],[b])=>a-b);
+ return {meal,homes};
+}
+
+// A week of the player's visible offers. The income threshold is local
+// input. Do not assume a listing has a particular bed count, quality or
+// location, or that a week of food can be bought from today's inventory.
+export function weekEstimate(district,{people,income=null},{homes,meal}={}){
+ const area=areaPrices.get(district);
+ if(!area||!valid(people,1,4)||income!==null&&!valid(income,0,100000000))return null;
+ const meals=Math.round(7*people*area[3]/10000),essentials=7*(2+people);
+ const weeklyIncome=income===null?null:Math.floor(income*7/30);
+ const rentLimit=income===null?null:Math.floor(income*7/100);
+ const safe=n=>Number.isSafeInteger(n)&&n>=0;
+ const result={meals,essentials,weeklyIncome,rentLimit,food:null,short:null,range:null,underRent:null,withinBudget:null};
+ if(safe(meal?.price)&&meal.price>0&&safe(meal.stock)&&safe(meals*meal.price+essentials)){
+   result.food=meals*meal.price;
+   result.short=Math.max(0,meals-meal.stock);
+ }
+ if(!safe(homes?.count)||!Array.isArray(homes.bands))return result;
+ let last=0,total=0;
+ for(const b of homes.bands){
+   if(!Array.isArray(b)||b.length!==2||!safe(b[0])||!safe(b[1])||b[0]<=last||b[1]===0)return result;
+   last=b[0];total+=b[1];
+ }
+ if(total!==homes.count||!total||homes.minRent!==homes.bands[0][0]||homes.maxRent!==last)return result;
+ const count=limit=>homes.bands.reduce((n,[rent,qty])=>n+(rent<=limit?qty:0),0);
+ if(rentLimit!==null)result.underRent=count(rentLimit);
+ if(result.food===null)return result;
+ const other=essentials+result.food;
+ if(!safe(last+other))return result;
+ result.range=[homes.minRent+other,last+other];
+ if(weeklyIncome!==null)result.withinBudget=count(Math.min(rentLimit,weeklyIncome-other));
+ return result;
 }
 
 export function mountAreaBudget(container,{locate,cityNames,services,search}){
@@ -106,13 +142,38 @@ export function mountAreaBudget(container,{locate,cityNames,services,search}){
  const offers=make('div',null,'padding:9px 0 10px;color:#1a5344;border-bottom:1px solid #c8d9ce;line-height:1.6;font-size:14px');
  offers.id='area-offers';
  const range=(min,max)=>money(min)+(min===max?'':'–'+money(max));
+ const week=make('div',null,'margin:10px 0;padding:10px;background:#fff9eb;border:1px solid #e6d7b8;border-radius:8px;font-size:14px;line-height:1.6');
+ week.id='area-week';
+ let currentOffers={};
+ const showWeek=()=>{
+   const q=weekEstimate(start.district,{people:+people.value,income:income.validity.badInput?NaN:
+     income.value===''?null:income.valueAsNumber},currentOffers);
+   week.replaceChildren();
+   if(!q||!currentOffers.homes?.count&&!currentOffers.meal){week.hidden=true;return}
+   week.hidden=false;
+   week.append(make('strong','本市 7 天开支 · 按可见报价'));
+   const line=t=>week.append(make('div',t));
+   if(q.range)line('房租、餐食与日常开支合计约 '+range(...q.range)+' 联邦币。');
+   if(q.food!==null)line('餐食约 '+q.meals+' 份，共 '+money(q.food)+' 元。'+
+     (q.short?'当前现货还差 '+q.short+' 份。':'')+'其他日常开支约 '+money(q.essentials)+' 元。');
+   else line('暂缺餐食报价，无法合计本周开支。');
+   if(q.underRent!==null){
+     line('7 天折算收入 '+money(q.weeklyIncome)+' 元，按 30% 计算的租金预算为 '+money(q.rentLimit)+
+       ' 元，挂牌中有 '+q.underRent+' 套在租金预算内。');
+     if(q.withinBudget!==null)line('再计入餐食和日常开支，仍可负担 '+q.withinBudget+' 套。');
+   }else if(q.weeklyIncome===null&&currentOffers.homes?.count)line('填写月收入可估算有多少挂牌在预算内。');
+   week.append(make('small','仅按本市可见挂牌金额比较，不筛选户型或床位。餐价与库存可能变动。'));
+ };
  const refresh=({homes,meal}={})=>{
+   currentOffers={homes,meal};
+   showWeek();
    const listing=homes?.count?'本市可见挂牌 '+homes.count+' 套 · 7 天租金 '+range(homes.minRent,homes.maxRent)+
     ' 元，售价 '+range(homes.minPrice,homes.maxPrice)+' 元。':homes?'本市暂无向你展示的公寓挂牌。':'暂未收到本市公寓报价。';
    const food=meal?'面包房营养餐 '+money(meal.price)+' 元一份，'+(meal.stock?'现有 '+money(meal.stock)+' 份。':'暂时售罄。'):'面包房暂无公开报价。';
    offers.replaceChildren(make('div',listing),make('div',food));
  };
  const update=()=>{
+   showWeek();
    const n=+people.value;
    for(const opt of beds.options)opt.disabled=+opt.value<n;
    if(+beds.value<n)beds.value=n;
@@ -151,7 +212,7 @@ export function mountAreaBudget(container,{locate,cityNames,services,search}){
    });
    buttonRow.append(btn);
  }
- box.append(title,flag,offers,make('h4','片区月度估算 · 联邦币','margin:12px 0 4px'),form,results,message,timing,
+ box.append(title,flag,offers,make('h4','片区月度估算 · 联邦币','margin:12px 0 4px'),form,results,message,timing,week,
   make('h4','在本市找地点','margin:12px 0 4px'),buttonRow);
  container.append(box);update();refresh();
  return {city,refresh};

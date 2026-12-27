@@ -9689,7 +9689,7 @@ if(world63OwnerPlay){
   const request=areaRequest;
   areaBody.textContent='正在读取片区行情…';
   try{
-   const {mountAreaBudget,cityOffers}=await import('./city2d-urban-apartment-panel.js?v=localBudget2');
+   const {mountAreaBudget,cityOffers}=await import('./city2d-urban-apartment-panel.js?v=localBudget3');
    if(request!==areaRequest||!areaDetails.open||!finder.open||document.hidden)return;
    const panel=mountAreaBudget(areaBody,{cityNames,services:{schools,address,originY},
     locate(){
@@ -9721,7 +9721,7 @@ if(world63OwnerPlay){
      packet.preview===false&&packet.visualReturnScope===scope?packet:null;
     if(latest===previous)return;
     previous=latest;
-    panel.refresh(latest?cityOffers(panel.city,wards,latest.homeMarket,latest.firms?.[panel.city*12+6]):undefined);
+    panel.refresh(latest?cityOffers(panel.city,wards,latest.homeMarket,latest.firms?.[panel.city*12+6],true):undefined);
    };
    areaTimer=setInterval(updateMarket,500);
    updateMarket();
