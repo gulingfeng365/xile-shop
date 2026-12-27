@@ -1,0 +1,21 @@
+{
+  "module": "pop-formal-national-600k-runtime.mjs",
+  "rawBytes": 201868,
+  "rawSha256": "77f7e7640cbdb1aebd57bcb2affd46d5885e577feff19b0eb90ce0176e753173",
+  "gzipBytes": 65663,
+  "gzipSha256": "5732757c60b57ddfeb54574c9921b2794dd772261d8c3ae67fb6f61cd77c95cb",
+  "base64Chars": 87552,
+  "parts": [
+    "tools/world63-formal-national-600k-runtime.part1.txt",
+    "tools/world63-formal-national-600k-runtime.part2.txt",
+    "tools/world63-formal-national-600k-runtime.part3.txt",
+    "tools/world63-formal-national-600k-runtime.part4.txt",
+    "tools/world63-formal-national-600k-runtime.part5.txt"
+  ],
+  "esbuild": "0.25.12",
+  "sourceOnly": true,
+  "rangeDigest": "4ff6a92ceec823cb09967e40d1c93b5e7f42d64c95006341c3cafbf5340312e6",
+  "priorRequired": 32256,
+  "newCount": 567744,
+  "target": 600000
+}
