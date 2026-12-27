@@ -127,7 +127,7 @@ test('non-fullscreen default collapses verbose keys, keeps civic reachable, and 
 });
 
 test('source keeps dialogs, packaged HUD module, fullscreen clamp and live joystick sync',()=>{
- assert.match(js,/from '\.\/city2d-map-hud\.js'/);
+ assert.match(js,/from '\.\/city2d-map-hud\.js(?:\?v=[a-zA-Z0-9._-]+)?'/);
  assert.match(js,/readStickGeometry\(stickEl\)/);
  assert.match(js,/stickFromDelta\(dx,dy,geometry\)/);
  assert.match(js,/installStickViewportSync/);
