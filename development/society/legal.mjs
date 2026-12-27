@@ -34,6 +34,19 @@ const reviewLease=180000,shiftFreshness=600000,dispatchLease=1800000;
 const identity=p=>p&&Number.isSafeInteger(p.generation??1)&&(p.generation??1)>0&&
  (p.cid==null||typeof p.cid==='string'&&p.cid.length>0)?[p.generation??1,p.cid??null]:null;
 const sameIdentity=(p,scope)=>{const i=identity(p);return !!i&&Array.isArray(scope)&&i[0]===scope[0]&&i[1]===scope[1]};
+function scopedSubject(p,call){
+ const scope=call?.subjectScope;
+ return Array.isArray(scope)&&scope.length===2&&sameIdentity(p,scope);
+}
+function ownCall(p){
+ const call=p?.policeCall;
+ if(!call||typeof call!=='object'||!Number.isSafeInteger(call.at)||call.at<0)return null;
+ if(Object.hasOwn(call,'subjectScope'))return scopedSubject(p,call)?call:null;
+ // Only a first-generation role which still has no CID may see the old
+ // unbound summary. This compatibility path does not grant desk authority.
+ const current=identity(p);
+ return current?.[0]===1&&current[1]===null?call:null;
+}
 const finalDispatch=d=>!!(d?.resolvedAt!=null||d?.interruptedAt!=null);
 function deskCity(location){
  if(!national||location?.room!=='street'||![location.x,location.y].every(Number.isSafeInteger))return null;
@@ -193,9 +206,10 @@ export async function caseDesk(db,s,id,{worldMs,paused},formal=false){
  const presence=actor=>db.prepare('SELECT room,x,y,alias FROM society_presence WHERE actor=? AND vehicle=0 AND seen>?')
   .bind(actor,walkingPresenceSince()).first();
  const at=await presence(id);
- const clocked={...s,now:worldMs},law=codeView(s,Object.hasOwn(s.people,id)?s.people[id]:{});
- const own=Object.hasOwn(s.people,id)?s.people[id]?.policeCall:null;
- const incomingCity=formal?reviewLocation(own,worldMs):null;
+ const me=Object.hasOwn(s.people,id)?s.people[id]:null;
+ const clocked={...s,now:worldMs},law=codeView(s,me??{});
+ const own=ownCall(me),currentSubject=formal&&scopedSubject(me,own);
+ const incomingCity=currentSubject?reviewLocation(own,worldMs):null;
  const finished=incomingCity!=null&&finishedReview(own,worldMs);
  const activeField=formal?fieldFor(s,id,worldMs):null;
  const assigned=!finished&&activeReview(s,own,incomingCity,worldMs)&&
@@ -203,12 +217,12 @@ export async function caseDesk(db,s,id,{worldMs,paused},formal=false){
  const city=formal?reviewOfficer(s,id,worldMs,at??null):null;
  const queue=city==null?null:Object.entries(s.people).flatMap(([caller,p])=>{
   const q=p.policeCall;
-  if(caller===id||reviewLocation(q,worldMs)!==city||q.subjectScope&&!sameIdentity(p,q.subjectScope)||finishedReview(q,worldMs)||q.dispatch?.resolvedAt!=null||dispatchActive(s,caller,q,worldMs))return [];
+  if(caller===id||reviewLocation(q,worldMs)!==city||!scopedSubject(p,q)||finishedReview(q,worldMs)||q.dispatch?.resolvedAt!=null||dispatchActive(s,caller,q,worldMs))return [];
   const active=activeReview(s,q,city,worldMs);
   return !active||q.review.actor===id
    ?[{number:q.number,at:q.at,reason:helpKinds.get(q.kind),...(active?{mine:true}:{})}]:[];
  }).sort((a,b)=>Number(!!b.mine)-Number(!!a.mine)||a.at-b.at||a.number-b.number).slice(0,12);
- const d=formal&&sameIdentity(s.people[id],own?.subjectScope)?own?.dispatch:null;
+ const d=currentSubject?own.dispatch:null;
  const dispatchStatus=d?(d.resolvedAt!=null?'dispatch-completed':
   d.interruptedAt!=null||!dispatchActive(s,id,own,worldMs)?'dispatch-interrupted':
   d.arrivedAt!=null?'dispatch-arrived':d.departedAt!=null?'dispatch-departed':'dispatch-assigned'):null;
