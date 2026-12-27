@@ -133,6 +133,8 @@ export function createFormalPopulationActivityScheduler({readInitializedPartitio
    // live revocations in the same atomic wave. No automatic resubmission.
    const again=await parallelMap(prepared.filter(x=>x.r),x=>approved(env,x.p,{activityApprovalId:x.a.activityApprovalId}));
    if(again.some((x,i)=>!x||x.approvalHash!==rows[i].approval_hash))return deny('activity-scope-changed');
+   const commitClock=checkedClock(await readClock(env));
+   if(!commitClock||commitClock.revision!==clock.revision||commitClock.worldMs<clock.worldMs)return deny('authoritative-clock-changed-before-commit');
    let nominal=false;try{const results=await env.XILE_DB.batch(rows.map(r=>stmt(env.XILE_DB,r)));nominal=results?.length===rows.length&&results.every(v=>v?.success===true&&v.meta?.changes===1)}catch{}
    const found=await reconcile(env.XILE_DB,rows);if(!found)return deny('activity-wave-write-unconfirmed',{confirmedNewTicks:null,confirmedDurableTicks:null,noResubmit:true,attempted:rows.map(r=>({stateId:r.state_id,sequence:r.sequence,tickHash:r.tick_hash}))});
    return {ok:true,code:nominal?'activity-wave-committed':'activity-wave-durable-recovered-no-resubmit',confirmedNewTicks:nominal?rows.length:null,confirmedDurableTicks:found.length,activePeopleAtCommittedTicks:found.reduce((n,x)=>n+x.active_count,0),upToDate,ticks:found.map(frozenResult),...flags};
