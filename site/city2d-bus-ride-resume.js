@@ -36,7 +36,12 @@ export function boardedBusShouldAlight({ride,phase,proof,bus}={}){
  if(finite(arrival)&&phase<arrival)return false;
  if(proof&&point(proof))return true;
  if(finite(arrival)&&phase>=arrival)return true;
- return !!bus&&bus.atStop===ride.to&&(!finite(arrival)||phase>=arrival);
+ // Historical saves can lack an exact time. Only an actually stationary
+ // vehicle of this route may substitute; retain the original run identity
+ // whenever it was saved. Verified arrival evidence above is unaffected.
+ return !!bus&&bus.route===ride.key&&bus.atStop===ride.to&&bus.stopped===true&&
+  (ride.vehicleId==null||bus.vehicleId===ride.vehicleId)&&
+  (ride.cycle==null||bus.cycle===ride.cycle);
 }
 
 export function boardedAlightPoint({ride,proof,destinationCurb,bus}={}){
