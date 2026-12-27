@@ -38,7 +38,7 @@ test('faculty shifts, full lesson, homework, campus, training, defense and wage 
    assert.equal((await owner().act(q)).ok,false);assert.deepEqual(snapshot(),before);
   }finally{f.sql.exec('ROLLBACK TO fault; RELEASE fault')}
  }
- let r=good(await owner().view()),i=0;const counts={},tested=new Set();
+ let r=good(await owner().view()),i=0;const counts={},tested=new Set(),route=[];
  assert.equal((await owner().act({...f.cmd(r.next),score:100})).ok,false);
  assert.equal((await owner().act(f.cmd({...r.next,selection:faculty[3].localId}))).ok,false);
  while(r.next&&i++<280){
@@ -86,6 +86,12 @@ test('faculty shifts, full lesson, homework, campus, training, defense and wage 
    assert.equal((await owner().act({...q,action:'exam'})).ok,false);
   }
   r=good(await owner().view());
+  if(['student-start','student-step','walk-campus','walk-workshop'].includes(op)){
+   const {room,doors,walkedMetres}=r.student;
+   if(route.length)assert.ok(walkedMetres>=route.at(-1).walkedMetres,'student distance must not decrease');
+   if(room!==route.at(-1)?.room)route.push({room,doors,walkedMetres});
+   else route.at(-1).walkedMetres=walkedMetres;
+  }
   if(op==='mark'&&counts.mark===1)assert.equal(r.phase,'revise');
   if(op.startsWith('defense-')&&counts.exam===1){
    assert.equal(r.next?.action,'advance-work');
@@ -97,7 +103,14 @@ test('faculty shifts, full lesson, homework, campus, training, defense and wage 
  assert.equal(r.lesson.end-r.lesson.start,3600000);assert.equal(r.lesson.attended,true);
  assert.equal(r.student.doors,7);assert.equal(r.student.graduated,true);
  assert.equal(r.student.attempts,2);assert.equal(r.student.homework,100);assert.equal(r.student.score,84);
- assert.equal(r.student.walkedMetres>795,true);assert.equal(r.student.room,'road-907301348:2');
+ // The R488 path is 795.74 m and the current street route is 785.74 m.
+ // Require the same physical classrooms and all seven door transitions on either map.
+ assert.deepEqual(route.map(p=>[p.room,p.doors]),[
+  ['road-907218029:1',0],['street',1],['district-2-5:1',2],['district-2-5:2',3],
+  ['street',5],['road-907301348:1',6],['road-907301348:2',7]
+ ]);
+ assert.ok([79574,78574].includes(Math.round(r.student.walkedMetres*100)),JSON.stringify(route));
+ assert.equal(r.student.room,'road-907301348:2');assert.deepEqual(r.student.position,[420,250]);
  assert.equal(counts.exam,2);assert.equal(counts['repeat-practice'],1);
  assert.deepEqual(r.resources,{seats:0,notebooks:0,placements:0});
  assert.equal(sql("SELECT count(*) n FROM pop_pilot_academic_log WHERE op='archive'").n,1);

@@ -22,7 +22,7 @@ export const academicHostHook=`
   if(academicTeamPanel||academicTeamLoading)return;
   const current=()=>target===academicTeamTarget&&!sessionRejected&&dialog.open;
   target.textContent='正在加载教学试点…';
-  const pending=import('./city2d-academic-service-panel.js?v=xl32-academic-v1');academicTeamLoading=pending;
+  const pending=import('./city2d-academic-service-panel.js?v=xl32-academic-v2');academicTeamLoading=pending;
   pending.then(m=>{
    if(!current()||!target.isConnected)return;
    target.replaceChildren();academicTeamPanel=m.mountAcademicService(target,{admitted:true,isActive:current});

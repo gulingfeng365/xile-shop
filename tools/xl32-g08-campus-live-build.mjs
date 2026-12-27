@@ -1,6 +1,7 @@
 // Offline, additive candidate. No deployment, bindings or account access.
 // CITY_NATIONAL=1 node tools/xl32-g08-health-build.mjs NEW_DIR [PRIOR_MAIN MAIN_SHA256 SOCIETY_SHA256]
 import {createHash} from 'node:crypto';
+import {siteImports} from './world63-pop-site-imports.mjs';
 import {spawnSync} from 'node:child_process';
 import {readFileSync,writeFileSync,mkdirSync,mkdtempDisposableSync} from 'node:fs';
 import {join,dirname} from 'node:path';
@@ -19,7 +20,7 @@ export async function buildCampus(){
  const compiler=await import(process.env.XILE_SERVICE_ESBUILD_MODULE??process.env.ESBUILD_PACKAGE??'esbuild-service');
  if(compiler.version!=='0.28.2'||process.env.CITY_NATIONAL!=='1')throw Error('requires esbuild 0.28.2 and CITY_NATIONAL=1');
  const {sources,plugin}=sourceOverrides();
- const result=await compiler.build({plugins:[plugin],absWorkingDir:root,entryPoints:[gateway],bundle:true,write:false,metafile:true,
+ const result=await compiler.build({plugins:[plugin,siteImports],absWorkingDir:root,entryPoints:[gateway],bundle:true,write:false,metafile:true,
   platform:'browser',format:'esm',target:'es2022',charset:'utf8',minify:true,treeShaking:true,
   define:{'globalThis.process':'{"env":{"CITY_NATIONAL":"1"}}'}});
  if(result.outputFiles.length!==1||Object.values(result.metafile.outputs).some(x=>x.imports.length))throw Error('non-isolated bundle');
