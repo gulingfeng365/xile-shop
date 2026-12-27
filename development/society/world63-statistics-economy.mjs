@@ -86,21 +86,22 @@ async function modelIncome(head,{incomeEncoded,c38Summary:p}){
 
 function employmentPanel(e,c,limit){
  const scope='正式成年 NPC 中，近 7 游戏日提交申请且仍未任职的人数，除以这些人和已任职者的总人数。仅核对当前档案版本的申请，含被拒申请，按人去重。';
- const employed=nat(e?.expected)&&e.scanned===e.expected&&e.expected<=limit?e.employed:null;
- const seeking=nat(c?.scanned)&&c.scanned<=limit?c.seeking:null;
+ const employed=nat(e?.expected)&&nat(e.scanned)&&e.scanned<=limit&&(e.scanned===e.expected||e.recovered===1)?e.employed:null;
+ const seeking=nat(c?.scanned)&&(c.scanned<=limit||c.recovered===1)?c.seeking:null;
  const denominator=nat(employed)&&nat(seeking)?employed+seeking:null;
  const value=ratio(seeking,denominator);
  return {scope,unit:'ratio',value,numerator:seeking,denominator,employed,seeking,nationalUnemploymentRate:null,
-  reason:e?.expected>limit||c?.scanned>limit?overLimit:
+  reason:(e?.expected>limit&&employed===null)||(c?.scanned>limit&&seeking===null)?overLimit:
    denominator===null?'任职事件或求职回执不足，无法核验两类人数。':
    denominator===0?'尚无符合条件的任职或求职样本。':'申请记录不能证明仍在主动求职，全国实际失业率待核实。'};
 }
 
 function incomePanel(r,limit){
  const scope='近 7 游戏日正式 NPC 领薪账户的平均实领工资。按账户合并到账回执，仅含与雇主扣款相符的正额工资。';
- const unknown={...unavailable(scope,'联邦币',r?.scanned>limit?overLimit:missing),
+ const capped=r?.scanned>limit&&r.recovered!==1;
+ const unknown={...unavailable(scope,'联邦币',capped?overLimit:missing),
   recipients:null,payments:null,total:null,groups:null};
- if(!r||r.scanned>limit||![r.amount,r.payments,r.recipients].every(nat))return unknown;
+ if(!r||capped||![r.amount,r.payments,r.recipients].every(nat))return unknown;
  const groups=['1–11','12–23','24–47','48–95','96–191','192 及以上'].map((name,i)=>({name,count:r['tier'+i]}));
  return {scope,unit:'联邦币',value:r.recipients?r.amount/r.recipients:null,numerator:r.amount,denominator:r.recipients,
   recipients:r.recipients,payments:r.payments,total:r.amount,groups,reason:r.recipients?null:'期间没有核验通过的领薪账户。'};
@@ -183,9 +184,11 @@ export function economyReadPlan(scope,tables,sql=onlineSQL){
  if(has('society_pop_members','society_pop_events','society_pop_authority_proofs',
    'society_pop_legacy_identity','society_entities','society_pop_source_cid_idx')){
   if(has('society_pop_registry_meta'))add('employment',employmentSQL);
-  if(has('world63_formal_job_choice_receipts'))add('seeking',seekingSQL);
+  if(has('world63_formal_job_choice_receipts'))
+   add('seeking',has('society_pop_registry_meta')&&sql.boundedSeekingSQL?sql.boundedSeekingSQL:seekingSQL);
  }
- if(typed&&has('bank_accounts','bank_npc_principal_unique','society_npc_economic_authorizations'))add('income',incomeSQL);
+ if(typed&&has('bank_accounts','bank_npc_principal_unique','society_npc_economic_authorizations'))
+  add('income',has('society_bank_history')&&sql.bankIncomeSQL?sql.bankIncomeSQL:incomeSQL);
  return {queries,typed,hasAssignments,limits:sql.limits};
 }
 

@@ -5,15 +5,19 @@
 import {populationIndexVersion} from './world63-pop-generated-index.mjs';
 
 export const ledgerLimit=16384;
+// Optional recovery only for small current rosters. The historical row
+// budget stays unchanged, including across all recursive chains together.
+const rosterLimit=1024;
 export const firmLimit=2048;
 export const enterpriseLimit=252;
-const scope=`WITH s(epochId,epochAt,worldVersion,worldMs,tick) AS (VALUES(?,?,?,?,?)),`;
+const coordinates=`s(epochId,epochAt,worldVersion,worldMs,tick) AS (VALUES(?,?,?,?,?)),`;
+const scope='WITH '+coordinates;
 
 export const tablesSQL=`SELECT name FROM sqlite_master WHERE type IN ('table','index') AND name IN
  ('world63_residential_unit_registration_v1','world63_residential_family_assignment_v1',
  'society_entities','users','society_pop_members','society_pop_registry_meta',
  'society_pop_authority_proofs','society_pop_events','society_pop_legacy_identity','society_pop_source_cid_idx',
- 'world63_formal_job_choice_receipts',
+ 'world63_formal_job_choice_receipts','society_bank_history',
  'society_npc_economic_principals','society_npc_economic_authorizations','bank_accounts','society_npc_economic_housing','bank_npc_principal_unique')`;
 
 // SQLite json_set with bound D1 numbers can encode a whole millisecond as
@@ -76,12 +80,47 @@ export const currentAppointmentCount=`(SELECT count(DISTINCT m.ordinal)
  AND json_extract(e.payload_json,'$.data.${key}')=json_extract(m.current_json,'$.occupation.${key}')
  AND json_extract(e.next_state_json,'$.occupation.${key}')=json_extract(m.current_json,'$.occupation.${key}')`).join('')}))`;
 
-export const employmentSQL=scope+`
- meta AS (SELECT event_count FROM s CROSS JOIN society_pop_registry_meta r
-   WHERE r.epoch_id=s.epochId AND r.epoch_at=s.epochAt AND r.baseline_population=25000000),
- events AS MATERIALIZED (SELECT ordinal,revision,event_type FROM s CROSS JOIN meta CROSS JOIN society_pop_events
-   WHERE meta.event_count BETWEEN 0 AND ${ledgerLimit} AND epoch_id=s.epochId AND epoch_at=s.epochAt LIMIT ${ledgerLimit+1})
- SELECT (SELECT event_count FROM meta) expected,(SELECT count(*) FROM events) scanned,${currentAppointmentCount} employed`;
+// The append trigger consumes exactly one revision per event. Before using
+// any short path, reconcile every current member (including non-generated
+// ones) with all three registry counters. Missing or oversized rosters fail
+// closed. Apply the limit before deciding which adults qualify.
+const rosterSQL=when=>`meta AS MATERIALIZED (
+ SELECT event_count,materialized_count,generated_count FROM s CROSS JOIN society_pop_registry_meta r
+ WHERE r.epoch_id=s.epochId AND r.epoch_at=s.epochAt AND r.baseline_population=25000000),
+ roster AS MATERIALIZED (SELECT u.ordinal,u.revision,u.source_kind='generated-npc' generated,
+  json_type(u.current_json,'$.occupation') occupation,
+  json_extract(u.current_json,'$.lifeState')='active' AND json_extract(u.current_json,'$.age') BETWEEN 18 AND 130 adult
+ FROM s CROSS JOIN meta CROSS JOIN society_pop_members u
+ WHERE (${when}) AND meta.materialized_count BETWEEN 1 AND ${rosterLimit}
+ AND u.epoch_id=s.epochId AND u.epoch_at=s.epochAt LIMIT ${rosterLimit+1}),
+ audit AS MATERIALIZED (SELECT count(*)=(SELECT materialized_count FROM meta)
+  AND count(*) BETWEEN 1 AND ${rosterLimit} AND total(generated)=(SELECT generated_count FROM meta)
+  AND total(revision-1)=(SELECT event_count FROM meta) complete,
+  count(*) FILTER(WHERE generated AND adult AND occupation='object') occupied,
+  count(*) FILTER(WHERE generated AND adult AND occupation='null') potential FROM roster)`;
+
+// Large histories need not be reread if each occupied member has a recent
+// job change. Step back by the unique (epoch,ordinal,revision) key until the
+// first appointment OR leave. Never skip a gap, a leave or an invalid proof.
+export const employmentSQL=`WITH RECURSIVE ${coordinates}
+ ${rosterSQL('meta.event_count>'+ledgerLimit)},
+ recent(ordinal,revision,event_type) AS MATERIALIZED (
+  SELECT r.ordinal,r.revision,e.event_type FROM s CROSS JOIN audit CROSS JOIN roster r CROSS JOIN society_pop_events e
+  WHERE audit.complete AND r.generated AND r.adult AND r.occupation='object' AND e.epoch_id=s.epochId AND e.epoch_at=s.epochAt
+  AND e.ordinal=r.ordinal AND e.revision=r.revision
+  AND NOT EXISTS(SELECT 1 FROM society_pop_events later WHERE later.epoch_id=e.epoch_id AND later.epoch_at=e.epoch_at
+   AND later.ordinal=e.ordinal AND later.revision>r.revision)
+  UNION ALL
+  SELECT r.ordinal,e.revision,e.event_type FROM recent r CROSS JOIN s CROSS JOIN society_pop_events e
+  WHERE r.event_type NOT IN ('appointment','leave') AND r.revision>2 AND e.epoch_id=s.epochId AND e.epoch_at=s.epochAt
+  AND e.ordinal=r.ordinal AND e.revision=r.revision-1 LIMIT ${ledgerLimit+1}),
+ events AS MATERIALIZED (
+  SELECT * FROM recent UNION ALL
+  SELECT ordinal,revision,event_type FROM s CROSS JOIN meta CROSS JOIN society_pop_events
+  WHERE meta.event_count BETWEEN 0 AND ${ledgerLimit} AND epoch_id=s.epochId AND epoch_at=s.epochAt LIMIT ${ledgerLimit+1})
+ SELECT (SELECT event_count FROM meta) expected,(SELECT count(*) FROM events) scanned,
+  (SELECT complete AND occupied=(SELECT count(*) FROM recent WHERE event_type IN ('appointment','leave')) FROM audit) recovered,
+  ${currentAppointmentCount} employed`;
 
 // Only the separate trusted SQLite reader requests complete ledgers. D1
 // always uses materialized, bounded inputs before any join or aggregation.
@@ -90,21 +129,58 @@ export function buildEconomySQL(offline=false){
  const storage=offline?'NOT MATERIALIZED':'MATERIALIZED';
  const limits=offline?{ledger:Number.MAX_SAFE_INTEGER,firms:Number.MAX_SAFE_INTEGER,enterprises:Number.MAX_SAFE_INTEGER}:
   {ledger:ledgerLimit,firms:firmLimit,enterprises:enterpriseLimit};
- const seekingSQL=scope+`
+ // There is no applicant or time index. An incomplete receipt set can
+ // establish a total only when it positively proves *every* possible
+ // current applicant. Never infer a negative from an unseen application.
+ const choicesSQL=recover=>scope+`
   choices AS ${storage} (SELECT ordinal,cid,generation,member_revision,world_version,world_ms,choice,outcome
   FROM s CROSS JOIN world63_formal_job_choice_receipts
-  WHERE epoch_id=s.epochId AND epoch_at=s.epochAt ${cap(ledgerLimit)})
-  SELECT (SELECT count(*) FROM choices) scanned,count(DISTINCT m.ordinal) seeking
-  FROM s CROSS JOIN choices c CROSS JOIN society_pop_members m
-  WHERE c.choice='apply' AND c.outcome<>'declined' AND c.ordinal=m.ordinal AND c.cid=m.cid
-  AND c.generation=m.generation AND c.member_revision=m.revision AND c.world_version<=s.worldVersion
-  AND c.world_ms BETWEEN max(s.epochAt,s.worldMs-604800000) AND s.worldMs AND (${currentAdult})
-  AND json_type(m.current_json,'$.occupation')='null'`;
+  WHERE epoch_id=s.epochId AND epoch_at=s.epochAt ${cap(ledgerLimit)}),
+  eligible AS (SELECT ${offline?'':'DISTINCT'} ordinal,cid,generation,member_revision FROM s CROSS JOIN choices c
+   WHERE c.choice='apply' AND c.outcome<>'declined' AND c.world_version<=s.worldVersion
+   AND c.world_ms BETWEEN max(s.epochAt,s.worldMs-604800000) AND s.worldMs),
+  found AS (SELECT count(DISTINCT m.ordinal) seeking FROM s CROSS JOIN eligible c CROSS JOIN society_pop_members m
+   WHERE c.ordinal=m.ordinal AND c.cid=m.cid AND c.generation=m.generation AND c.member_revision=m.revision
+   AND (${currentAdult}) AND json_type(m.current_json,'$.occupation')='null')
+  ${recover?', '+rosterSQL('(SELECT count(*) FROM choices)>'+ledgerLimit):''}
+  SELECT (SELECT count(*) FROM choices) scanned,seeking
+  ${recover?', seeking>0 AND (SELECT complete AND potential=found.seeking FROM audit) recovered':''}
+  FROM found`;
 
  // A wage offer, authorisation or balance alone never proves a payment.
  // Joining the receipt by (actor,request_id) deduplicates any retry.
- const incomeSQL=scope+`
-  authorizations AS ${storage} (SELECT principal_key,request_id FROM society_npc_economic_authorizations ${cap(ledgerLimit)}),
+ // An authorization does not necessarily have a payment. If the global
+ // proof history is too long, start at this epoch's typed principals and
+ // their nonzero bank receipts. Reconcile the entire committed sequence,
+ // never assume version order proves timestamps of unexamined payments.
+ const payrollSQL=recover=>scope+`
+  proofs AS ${storage} (SELECT principal_key,request_id FROM society_npc_economic_authorizations ${cap(ledgerLimit)}),
+  ${recover?`holders AS MATERIALIZED (SELECT principal_key,actor_revision,created_world_ms,generation
+   FROM s CROSS JOIN society_npc_economic_principals p WHERE (SELECT count(*) FROM proofs)>${ledgerLimit}
+   AND p.epoch_id=s.epochId AND p.epoch_at=s.epochAt LIMIT ${rosterLimit+1}),
+  totals AS MATERIALIZED (SELECT total(actor_revision) revisions,count(*) BETWEEN 1 AND ${rosterLimit}
+   AND min(actor_revision)>=0 AND total(actor_revision) BETWEEN 1 AND ${ledgerLimit} bounded FROM holders),
+  payments AS MATERIALIZED (SELECT h.*,r.request_id,r.version,r.delta,r.world_ms,r.command
+   FROM totals CROSS JOIN holders h CROSS JOIN society_receipts r INDEXED BY society_bank_history
+   WHERE totals.bounded AND r.actor=h.principal_key AND r.delta!=0 LIMIT ${ledgerLimit+1}),
+  ordered AS (SELECT *,rank() OVER(PARTITION BY principal_key ORDER BY version DESC) pos,
+   count(*) OVER(PARTITION BY principal_key,version) sameVersion,
+   count(*) OVER(PARTITION BY principal_key) n FROM payments),
+  confirmed AS MATERIALIZED (SELECT z.principal_key,z.request_id FROM s CROSS JOIN ordered z
+   CROSS JOIN society_npc_economic_authorizations a CROSS JOIN bank_accounts b
+   WHERE z.n=z.actor_revision AND z.sameVersion=1 AND z.generation=1
+   AND b.npc_principal_key=z.principal_key AND b.user_id IS NULL
+   AND a.principal_key=z.principal_key AND a.request_id=z.request_id AND a.actor_revision=z.n-z.pos
+   AND a.world_version+1=z.version AND z.version<=s.worldVersion AND a.world_ms=z.world_ms
+   AND z.world_ms BETWEEN max(s.epochAt,z.created_world_ms) AND s.worldMs AND z.command=a.kind
+   AND typeof(z.delta)='integer' AND z.delta=a.delta
+   AND json_type(a.firm_old,'$.cash')='integer' AND json_type(a.firm_next,'$.cash')='integer'
+   AND json_extract(a.firm_old,'$.cash')-json_extract(a.firm_next,'$.cash')=a.delta),
+  reconciliation AS (SELECT bounded AND revisions=(SELECT count(*) FROM payments)
+   AND revisions=(SELECT count(*) FROM confirmed) complete FROM totals),
+  authorizations AS (SELECT * FROM proofs WHERE (SELECT count(*) FROM proofs)<=${ledgerLimit}
+   UNION ALL SELECT * FROM confirmed WHERE (SELECT complete FROM reconciliation)),`:
+   'authorizations AS (SELECT * FROM proofs),'}
   wages AS (SELECT p.principal_key,total(a.delta) amount,count(*) payments
   FROM s CROSS JOIN authorizations x CROSS JOIN society_npc_economic_authorizations a
   CROSS JOIN society_npc_economic_principals p CROSS JOIN society_receipts r CROSS JOIN bank_accounts b
@@ -118,7 +194,8 @@ export function buildEconomySQL(offline=false){
   AND json_type(a.firm_old,'$.cash')='integer' AND json_type(a.firm_next,'$.cash')='integer'
   AND json_extract(a.firm_old,'$.cash')-json_extract(a.firm_next,'$.cash')=a.delta
   GROUP BY p.principal_key)
-  SELECT (SELECT count(*) FROM authorizations) scanned,count(*) recipients,total(amount) amount,total(payments) payments,
+  SELECT (SELECT count(*) FROM proofs) scanned,count(*) recipients,total(amount) amount,total(payments) payments,
+  ${recover?'(SELECT complete FROM reconciliation) AND count(*)>0 recovered,':''}
   count(*) FILTER(WHERE amount<12) tier0,count(*) FILTER(WHERE amount>=12 AND amount<24) tier1,
   count(*) FILTER(WHERE amount>=24 AND amount<48) tier2,count(*) FILTER(WHERE amount>=48 AND amount<96) tier3,
   count(*) FILTER(WHERE amount>=96 AND amount<192) tier4,count(*) FILTER(WHERE amount>=192) tier5 FROM wages`;
@@ -278,6 +355,7 @@ export function buildEconomySQL(offline=false){
   AND a.world_ms BETWEEN s.epochAt AND s.worldMs AND a.member_count BETWEEN 1 AND r.verified_sleeping_places) assigned
   FROM s CROSS JOIN registered r LEFT JOIN assignments a ON r.home_id=a.home_id`;
 
- return {limits,seekingSQL,incomeSQL,housingSQL,publicHousingSQL,vehiclesSQL,businessSQL};
+ return {limits,seekingSQL:choicesSQL(false),incomeSQL:payrollSQL(false),housingSQL,publicHousingSQL,vehiclesSQL,businessSQL,
+  ...(!offline&&{boundedSeekingSQL:choicesSQL(true),bankIncomeSQL:payrollSQL(true)})};
 }
 export const onlineSQL=buildEconomySQL();

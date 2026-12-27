@@ -9,7 +9,8 @@ process.env.CITY_NATIONAL='1';
 const {readStatisticsEconomy:read}=await import('./world63-statistics-economy.mjs');
 const {readOfflineStatisticsEconomy:readOffline}=await import('./world63-statistics-economy-offline.mjs');
 const {seedEconomyEntities}=await import('./world63-statistics-economy-fixture.mjs');
-const {ledgerLimit,employmentSQL,onlineSQL:{seekingSQL,incomeSQL}}=await import('./world63-statistics-economy-sql.mjs');
+const {ledgerLimit,employmentSQL,onlineSQL:{seekingSQL,incomeSQL,boundedSeekingSQL,bankIncomeSQL}}=
+ await import('./world63-statistics-economy-sql.mjs');
 const {initialIncomeEncoded}=await import('./pop-formal-income-runtime.mjs');
 const {emptyPnl,postPnl}=await import('./enterprise.mjs');
 const {homeQuote}=await import('./home-market.mjs');
@@ -441,9 +442,9 @@ test('independent public registry projection counts assigned homes, not members 
 test('large population has indexed point reads and over-limit ledgers do not return partial totals',async t=>{
  const {db,sqlite,scope}=fixture(t,{population:true});
  const coords=[epochId,epochAt,scope.worldVersion,scope.worldMs,scope.tick];
- for(const query of [employmentSQL,seekingSQL,incomeSQL]){
+ for(const query of [employmentSQL,seekingSQL,boundedSeekingSQL,incomeSQL,bankIncomeSQL]){
   const plan=sqlite.prepare('EXPLAIN QUERY PLAN '+query).all(...coords).map(r=>r.detail).join('\n');
-  if(query!==incomeSQL){
+  if(query!==incomeSQL&&query!==bankIncomeSQL){
    assert.match(plan,/SEARCH m USING INDEX .*ordinal=\?/);
    assert.match(plan,/SEARCH old USING INDEX society_pop_source_cid_idx/);
    assert.match(plan,/SEARCH l USING COVERING INDEX .*cid=\?/);
@@ -451,6 +452,20 @@ test('large population has indexed point reads and over-limit ledgers do not ret
    assert.doesNotMatch(plan,/SCAN (?:old|l|m|ad)\b/);
   }
   else assert.match(plan,/SEARCH b USING INDEX bank_npc_principal_unique/);
+  if(query===employmentSQL){
+   assert.match(plan,/SEARCH later .*ordinal=\? AND revision>\?/);
+   assert.match(plan,/RECURSIVE STEP[\s\S]+SEARCH e .*ordinal=\? AND revision=\?/);
+   assert.doesNotMatch(plan,/SCAN (?:society_pop_events|e|later)\b/);
+  }
+  if(query===employmentSQL||query===boundedSeekingSQL){
+   assert.match(plan,/SEARCH u .*epoch_id=\? AND epoch_at=\?/);
+   assert.doesNotMatch(plan,/SCAN (?:society_pop_members|u)\b/);
+  }
+  if(query===bankIncomeSQL){
+   assert.match(plan,/SEARCH r USING INDEX society_bank_history \(actor=\?\)/);
+   assert.match(plan,/SEARCH a .*principal_key=\? AND request_id=\?/);
+   assert.doesNotMatch(plan,/SCAN (?:r|p|a|society_receipts)\b/);
+  }
  }
  sqlite.prepare('UPDATE society_pop_registry_meta SET event_count=?').run(ledgerLimit+1);
  const x=await read(db,scope);
@@ -477,19 +492,32 @@ if(process.env.MINIFLARE_PACKAGE)test('workerd D1 executes the full read-only ag
   modules:true,script:"export default {fetch(){return new Response('isolated')}}",d1Databases:{DB:'statistics-economy-fixture'}}));
  t.after(()=>server.dispose());
  const d1=await server.getD1Database('DB');
- const {sqlite,db,scope}=fixture(t,{population:true});
+ const {sqlite,db,scope}=await growthFixture(t);
  // Copy only the matching schema and isolated synthetic rows.
  const schema=sqlite.prepare("SELECT sql FROM sqlite_master WHERE type IN ('table','index') AND sql IS NOT NULL").all();
  for(const {sql} of schema)await d1.prepare(sql).run();
- for(const table of ['users','society_world','society_receipts','society_pop_registry_meta','society_entities']){
-  for(const row of sqlite.prepare('SELECT * FROM '+table).all()){
-   const values=Object.values(row);
-   await d1.prepare('INSERT INTO '+table+' VALUES('+values.map(()=>'?').join(',')+')').bind(...values).run();
+ for(const table of ['users','society_world','society_receipts','society_pop_registry_meta','society_entities',
+  'society_pop_members','society_pop_authority_proofs','society_pop_events','world63_formal_job_choice_receipts',
+  'society_npc_economic_principals','bank_accounts','society_npc_economic_authorizations']){
+  const source=sqlite.prepare('SELECT * FROM '+table);
+  const columns=source.columns().map((_,i)=>"json_extract(value,'$["+i+"]')");
+  const copy=d1.prepare('INSERT INTO '+table+' SELECT '+columns.join(',')+' FROM json_each(?)');
+  const chunk=[];
+  for(const row of source.iterate()){
+   chunk.push(Object.values(row));
+   if(chunk.length===256)await copy.bind(JSON.stringify(chunk.splice(0))).run();
   }
+  if(chunk.length)await copy.bind(JSON.stringify(chunk)).run();
  }
  const actual=await read(d1,scope,sources);
  assert.equal(actual.ok,true,actual.reason);
  assert.deepEqual(actual,await read(db,scope,sources));
+ assert.deepEqual([actual.employment.employed,actual.employment.seeking,actual.income.total],[1,1,17]);
+ await d1.prepare('UPDATE society_npc_economic_principals SET actor_revision=?').bind(ledgerLimit+1).run();
+ assert.equal((await read(d1,scope,sources)).income.total,null);
+ await d1.prepare('UPDATE society_npc_economic_principals SET actor_revision=2').run();
+ await d1.prepare("DELETE FROM society_receipts WHERE request_id='paid'").run();
+ assert.equal((await read(d1,scope,sources)).income.total,null);
 });
 
 test('offline reader requires the caller’s read-only transaction, rejects stale heads and leaves it open',async t=>{
@@ -590,4 +618,83 @@ test('bound SQLite clock numbers can be whole REALs, never fractional millisecon
    assert.equal((await read(db,scope)).ok,false);
    assert.equal((await read(db,{...scope,tick,worldMs:ms})).ok,false);
  }
+});
+
+// Long histories, few current people. Carry forward immutable observations
+// for the *unemployed* applicant. The worker's actual appointment is recent.
+async function growthFixture(t){
+ const f=await peopleFixture(t);
+ const {sqlite,scope,db,a,b}=f;
+ const job={assignmentId:'case-a',employerId:'formal-unit:'+hash([epochId,epochAt,'6']),roleKey:'base:0',sector:6};
+ await a.event('appointment',job);
+ const attendance={assignmentId:job.assignmentId,siteId:'fixture-site',duty:'off-duty'};
+ sqlite.exec('BEGIN');
+ manyObservations(sqlite,b.person);
+ sqlite.exec('COMMIT');
+ const p=await openFormalNpcPrincipal(db,a.person,economy);
+ for(const [index,requestId] of ['paid','paid-again'].entries()){
+  const attendanceReceipt=await a.event('attendance',attendance);
+  const verified={verified:true,principalKey:p.principalKey,memberRevision:p.memberRevision+index+1,proofId:'growth-payment-'+index,
+   firmKey:'6',firmRevision:scope.worldVersion,amount:9-index,completedWork:true,assignmentId:job.assignmentId,attendanceReceipt,
+   escrowReservedNotDebited:true};
+  const paid=await commitFormalNpcEconomicReceipt(db,{...a.person,kind:'npc-wage',requestId},
+   {verifyOwner:async()=>verified},economy);
+  assert.equal(paid.ok,true,paid.code);
+  scope.worldVersion=paid.worldVersion;
+ }
+ const request={...scope,...b.person,firmKey:'6',roleKey:'base:0',roleIndex:0,postReceipt:null,requestId:'application'};
+ const input={choice:'apply',choiceReceipt:'choice',qualificationReceipt:null,worksiteReceipt:null,budgetReceipt:null};
+ assert.equal((await issueFormalJobChoice(db,request,input,{},choice)).ok,true);
+ // Unpaid authorizations do not have matching receipts, even when the
+ // amount, change of firm cash and member details look plausible.
+ const ids=`WITH RECURSIVE ids(n) AS (SELECT 1 UNION ALL SELECT n+1 FROM ids WHERE n<${ledgerLimit})`;
+ sqlite.exec(`${ids} INSERT INTO society_npc_economic_authorizations
+ SELECT principal_key,'draft-'||n,'draft-'||n,kind,delta,world_version,world_ms,member_revision,member_hash,
+ actor_revision,actor_old,actor_next,firm_key,firm_revision,firm_old,firm_next
+ FROM ids CROSS JOIN society_npc_economic_authorizations WHERE request_id='paid';
+ ${ids} INSERT INTO world63_formal_job_choice_receipts
+ SELECT epoch_id,epoch_at,'application-'||n,ordinal,cid,generation,member_revision,admission_source,admission_approval,
+ world_version,world_ms,firm_key,firm_revision,city,sector,role_index,role_key,employer_id,
+ post_receipt,site_id,shift_start,shift_end,'choice-'||n,choice,outcome,wage_quote,observed_cash,
+ qualification_receipt,worksite_receipt,budget_receipt,payload_hash
+ FROM ids CROSS JOIN world63_formal_job_choice_receipts WHERE request_id='application';`);
+ return {...f,job,attendance};
+}
+
+test('bounded proofs recover exact current totals across old event, application and payroll histories',async t=>{
+ const f=await growthFixture(t);
+ const {sqlite,db,scope,a,job,attendance}=f;
+ const exact=await bothReaders(f);
+ assert.deepEqual([exact.employment.employed,exact.employment.seeking,exact.employment.value],[1,1,.5]);
+ assert.deepEqual([exact.income.recipients,exact.income.payments,exact.income.total],[1,2,17]);
+ assert.doesNotMatch(JSON.stringify(exact),/npc-economy:|npc-cid-|fixture|paid-again/);
+ const live=()=>read(db,scope);
+ f.state.now+=7*day+1;
+ f.save();
+ const expired=await live();
+ assert.deepEqual([expired.employment.employed,expired.employment.seeking,expired.income.total],[1,null,null]);
+ f.state.now-=7*day+1;
+ f.save();
+ sqlite.exec('UPDATE society_pop_registry_meta SET event_count=event_count+1');
+ const badMeta=await live();
+ assert.deepEqual([badMeta.employment.employed,badMeta.employment.seeking],[null,null]);
+ sqlite.exec('UPDATE society_pop_registry_meta SET event_count=event_count-1');
+ await a.event('leave',{assignmentId:job.assignmentId});
+ const unmatched=await live();
+ assert.deepEqual([unmatched.employment.employed,unmatched.employment.seeking,unmatched.employment.value],[0,null,null]);
+ const proof=await a.event('appointment',job);
+ const middle=await a.event('attendance',attendance);
+ await a.event('attendance',attendance);
+ assert.equal((await bothReaders(f)).employment.employed,1);
+ sqlite.prepare('UPDATE society_pop_authority_proofs SET consumed_request=NULL WHERE proof_id=?').run(proof);
+ assert.equal((await bothReaders(f)).employment.employed,0);
+ sqlite.prepare('DELETE FROM society_pop_events WHERE proof_id=?').run(middle);
+ assert.equal((await live()).employment.employed,null);
+ const index=sqlite.prepare("SELECT sql FROM sqlite_master WHERE name='society_bank_history'").get().sql;
+ sqlite.exec('DROP INDEX society_bank_history');
+ assert.equal((await live()).income.total,null);
+ sqlite.exec(index);
+ sqlite.exec("DELETE FROM society_receipts WHERE request_id='paid'");
+ const missing=await live();
+ assert.deepEqual([missing.income.total,missing.income.recipients,missing.income.payments],[null,null,null]);
 });
