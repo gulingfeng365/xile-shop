@@ -14,7 +14,7 @@ const K=x=>typeof x==='string'&&/^[A-Za-z0-9:_./-]{1,128}$/.test(x),H=x=>typeof 
 const sha=async x=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(x)))),b=>b.toString(16).padStart(2,'0')).join('');
 const headers={'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','X-Frame-Options':'DENY',Vary:'Cookie'};
 const bits={formalSchedulerEligibilityOnly:true,identityMembersAdded:0,actualActiveResidentsAdded:0,actualEmploymentAdded:0,lifeEventsAdded:0,domainEventsAdded:0,occupancyWrites:0,assetWrites:0,clockWrites:0,rightsAuthority:false};
-const response=(v,status=200)=>Response.json({...bits,...v},{status,headers}),deny=(code,status=409,extra={})=>response({ok:false,code,continueAllowed:false,...extra},status);
+const response=(v,status=200)=>Response.json({...bits,...v},{status,headers}),deny=(code,status=409,extra={})=>response({...extra,ok:false,code,continueAllowed:false},status);
 const row=(db,sql,...args)=>db.prepare(sql).bind(...args).first(),ds=new Map(populationIndexInfo().districts.map(v=>[v.district,v]));
 const active=(m,t)=>m&&N(t)&&m.issuedRealMs<=t&&t<m.expiresRealMs;
 export async function formalBulkSchedulerPilotScopeDigest(s){
@@ -66,9 +66,9 @@ export function createFormalBulkSchedulerPilotControl({authorize,c38:C,deploymen
  return createFormalBulkScheduler({manifest:m,deploymentApproval:pin,c38:C,readApprovedReviewScope:async(_env,q)=>bound(q,'review'),readApprovedSimulationScope:async(_env,q)=>bound(q,'simulation'),now})
  }
  async function state(env,cfg,bulk){const db=env.XILE_DB,m=cfg.manifest,[campaign,admission,job]=ids(m);
-  const p=await row(db,priorSQL,campaign,admission,job),z=await row(db,revSQL,campaign,admission,m.manifestId,m.appendTrancheId),lease=await row(db,'SELECT expires_real_ms FROM world63_pop_bulk_scheduler_lease_v1 WHERE singleton=1');
-  if(!p||!N(p.reviewCount)||!N(p.approvalCount)||!N(p.jobCount)||!N(z?.n))return deny('bulk-state-unverified',503);
-  const revoked=z.n!==0,busy=!!lease&&(!N(lease.expires_real_ms)||lease.expires_real_ms>now()),seeded=p.reviewCount===rangeCount&&p.approvalCount===rangeCount;
+  const p=await row(db,priorSQL,campaign,admission,job),z=await row(db,revSQL,campaign,admission,m.manifestId,m.appendTrancheId),lease=await row(db,'SELECT expires_real_ms FROM world63_pop_bulk_scheduler_lease_v1 WHERE singleton=1'),others=await row(db,"SELECT (SELECT count(*) FROM world63_pop_bulk_scheduler_group_v1 WHERE status='reserved' AND job_id<>?1) reserved,(SELECT count(*) FROM world63_pop_bulk_scheduler_job_v1 WHERE job_id<>?1 AND next_index<group_count) openJobs",job);
+  if(!p||!N(p.reviewCount)||!N(p.approvalCount)||!N(p.jobCount)||!N(z?.n)||!N(others?.reserved)||!N(others?.openJobs))return deny('bulk-state-unverified',503);
+  const revoked=z.n!==0,busy=!!(lease&&(!N(lease.expires_real_ms)||lease.expires_real_ms>now())||others.reserved||others.openJobs),seeded=p.reviewCount===rangeCount&&p.approvalCount===rangeCount;
   if(!p.jobCount){return response({ok:true,code:p.reviewCount||p.approvalCount?'bulk-seed-without-job-quarantined':'bulk-not-started',startAllowed:!revoked&&!busy&&!p.reviewCount&&!p.approvalCount,continueAllowed:false,reconcileAllowed:false,quarantined:revoked||!!(p.reviewCount||p.approvalCount),revoked,busy,approvedCount:total,nextIndex:0,confirmedHistoricalDurable:0,confirmedNewLowerBound:0,blockedCount:0,reservedCount:0,seedReviewRows:p.reviewCount,seedApprovalRows:p.approvalCount,complete:false})}
   if(p.jobCount!==1||!seeded)return deny('bulk-job-seed-mismatch',409,{quarantined:true});
   const r=await bulk.progress(env,compactBulkSchedulerAuthority);if(!r?.ok||r.approvedCount!==total||r.groupCount!==cfg.groupCount)return deny('bulk-job-state-unverified',409,{quarantined:true});
@@ -77,7 +77,7 @@ export function createFormalBulkSchedulerPilotControl({authorize,c38:C,deploymen
  async function wave(env,cfg,bulk){
   const before=await state(env,cfg,bulk),v=await before.json();if(!v.ok||v.continueAllowed!==true)return deny('bulk-next-wave-not-authorized',409,{...v,ok:false,continueAllowed:false});
   let w;try{w=await bulk.runWave(env,compactBulkSchedulerAuthority)}catch{return deny('bulk-wave-result-unknown',409,{quarantined:true})}
-  const out=await state(env,cfg,bulk),after=await out.json(),safe=w?.ok===true&&Array.isArray(w.wave)&&w.wave.length>=1&&w.wave.length<=2&&w.wave.every(x=>x?.ok===true)&&after.nextIndex>v.nextIndex&&after.blockedCount===0&&after.reservedCount===0&&!after.revoked;
+  const out=await state(env,cfg,bulk),after=await out.json(),safe=after?.ok===true&&w?.ok===true&&Array.isArray(w.wave)&&w.wave.length>=1&&w.wave.length<=2&&w.wave.every(x=>x?.ok===true)&&after.nextIndex>v.nextIndex&&after.blockedCount===0&&after.reservedCount===0&&!after.revoked;
   if(!safe)return deny('bulk-wave-stopped',409,{...after,ok:false,continueAllowed:false,quarantined:true,detailCode:typeof w?.code==='string'?w.code:'wave-unverified'});
   return response({...after,ok:true,waveCount:w.wave.length,code:after.complete?'bulk-complete':'bulk-wave-known-durable'});
  }
