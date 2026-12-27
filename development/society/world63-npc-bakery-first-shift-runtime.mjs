@@ -1,0 +1,73 @@
+// Owner-only one shift pilot, default disabled. No signing, schedule or data writes on load.
+import {region,simulate} from '../../site/city2d-region.js';
+import {expand} from '../../site/city2d-roam.js';
+import {address} from '../../site/city2d-jobs.js';
+import {workplaceSpace} from './world63-workplace-space.mjs';
+import {bakeryCommuteAuthority,bakeryCommuteBytes,createBakeryCommuteOwner,bakeryCommuteDDL,composeBakeryMotionGuard} from './world63-npc-bakery-commute-owner.mjs';
+import {bakeryWorkflowAuthority,bakeryWorkflowDDL,createBakeryWorkflow} from './world63-formal-npc-bakery-workflow.mjs';
+import {formalNpcWorkCompletionDDL} from './world63-formal-npc-work-completion-owner.mjs';
+import {formalNpcRetailProductionDDL} from './world63-formal-npc-retail-production-owner.mjs';
+export const formalBakeryFirstShiftPath='/api/world/world63/society/formal-npc-bakery-first-shift/control';
+export const formalBakeryFirstShiftMode='owner-approved-bakery-first-shift-v1';
+// An exact first-shift fiscal ceiling checked within the original production transaction.
+export const firstShiftQuoteDDL=["CREATE TRIGGER bakery_first_shift_exact_quote BEFORE INSERT ON world63_formal_npc_retail_production_tasks WHEN EXISTS(SELECT 1 FROM world63_npc_wage_reservations r WHERE r.reservation_id=NEW.reservation_id AND r.epoch_id='national-initial-world.formal.v2' AND r.epoch_at=1802479753842 AND r.ordinal=46 AND r.firm_key='402') BEGIN SELECT RAISE(ABORT,'bakery_first_shift_quote_changed') WHERE COALESCE(json_extract(NEW.activity_json,'$.firmIndex'),-1)!=402 OR COALESCE(json_extract(NEW.activity_json,'$.sourceIndex'),-1)!=403 OR COALESCE(json_extract(NEW.activity_json,'$.delivered'),-1)!=0 OR COALESCE(json_extract(NEW.activity_json,'$.inputUnits'),-1)!=1 OR COALESCE(json_extract(NEW.activity_json,'$.outputUnits'),-1)!=2 OR COALESCE(json_extract(NEW.activity_json,'$.firmCost'),-1)!=32 OR COALESCE(json_extract(NEW.activity_json,'$.sourceCredit'),-1)!=30 OR COALESCE(json_extract(NEW.activity_json,'$.treasuryCredit'),-1)!=2; END"];
+export const migrationParts=Object.freeze([formalNpcWorkCompletionDDL,formalNpcRetailProductionDDL,bakeryWorkflowDDL,bakeryCommuteDDL,firstShiftQuoteDDL]);
+export {composeBakeryMotionGuard};
+const EPOCH='national-initial-world.formal.v2',AT=1802479753842,O=46,FIRM='402',SITE='district-33-6:1/base-0',HASH='804140a52677750bcf5166c47b6c125f13a868de0cfaa278ca0a5a3ea625ba68',ORIGIN='https://xn--fjqs1p.shop';
+const F=(db,s,...a)=>db.prepare(s).bind(...a).first(),A=(db,s,...a)=>db.prepare(s).bind(...a).all(),H=x=>typeof x==='string'&&/^[0-9a-f]{64}$/.test(x),N=Number.isSafeInteger,X=(x,k)=>x&&typeof x==='object'&&!Array.isArray(x)&&Object.keys(x).length===k.length&&k.every(y=>Object.hasOwn(x,y)),hex=x=>Uint8Array.from(x.match(/../g),z=>parseInt(z,16)),sha=async a=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bakeryCommuteBytes(a))),z=>z.toString(16).padStart(2,'0')).join(''),rawHash=async a=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(a)))),z=>z.toString(16).padStart(2,'0')).join('');
+const headers={'Cache-Control':'private, no-store','Vary':'Cookie','X-Content-Type-Options':'nosniff'},reply=(r,s=200)=>Response.json(r,{status:s,headers});
+const stages=['reserve','begin','step','walk','on-duty','produce','off-duty','complete','pay'];
+const topologySQL=`SELECT w.version,json_extract(w.body,'$.now') worldMs,json_type(w.body,'$.works') worksType,json_extract(w.body,'$.works') works,json_type(w.body,'$.development') developmentType,json_extract(w.body,'$.development') development,(SELECT json_group_array(json_object('firm',CAST(f.entity_id AS INTEGER),'city',json_extract(f.body,'$.city'),'sector',json_extract(f.body,'$.sector'),'name',json_extract(f.body,'$.name'),'form',json_extract(f.body,'$.form'),'open',json_extract(f.body,'$.open'),'sealed',json_extract(f.body,'$.sealed'),'sites',json(json_extract(f.body,'$.sites')))) FROM society_entities f WHERE f.kind='firms' AND json_type(f.body,'$.sites')='array' AND json_array_length(f.body,'$.sites')>0) fronts FROM society_world w WHERE w.singleton=1 AND json_extract(w.body,'$.format')=2`;
+let cache;
+async function scene(db,q,record){
+ const row=await F(db,topologySQL);if(row?.version!==q.worldVersion||row.worldMs!==q.worldMs||![null,'object','array'].includes(row.worksType)||![null,'object'].includes(row.developmentType))return null;
+ const works=row.works?JSON.parse(row.works):{},development=row.development?JSON.parse(row.development):{},fronts=JSON.parse(row.fronts);if(!Array.isArray(fronts)||fronts.length>1200)return null;
+ const raw=JSON.stringify([q.epochId,q.epochAt,works,development,fronts]);if(raw.length>800000)return null;
+ if(cache?.raw!==raw){const topologyHash=await sha(['formal-motion-topology-v1',q.epochId,q.epochAt,works,development,[...fronts].sort((a,b)=>a.firm-b.firm)]),map=expand(region(simulate(0)),0,()=>{});map.syncWorks(works);map.syncSites(development);
+  if(fronts.length){const max=Math.max(...fronts.map(f=>f.firm));if(!N(max)||max>5000)return null;const list=Array.from({length:max+1},()=>({sites:[]}));for(const f of fronts){if(!N(f.firm)||!N(f.city)||f.city>=63||typeof f.name!=='string'||!Array.isArray(f.sites)||f.sites.length>200||f.sites.some(i=>!N(i)||i<0||i>50000))return null;list[f.firm]=f}map.syncFronts(list)}cache={raw,topologyHash,map}}
+ if(cache.topologyHash!==record.policy.topologyHash)return null;
+ const space=workplaceSpace(cache.map,address(33,6).id,1);if(!space||space.entrance.position.join(',')!==record.policy.path.at(-1).join(','))return null;
+ // Ordinary scene presence is used only as a conservative collision veto, not identity/location authority. No private positions returned.
+ const occupants=await F(db,'SELECT count(*) n FROM society_presence WHERE room=? AND seen>=?',space.room,Date.now()-8000);if(occupants?.n!==0)return null;
+ const otherIndoor=await F(db,'SELECT count(*) n FROM world63_npc_bakery_walks a JOIN world63_npc_bakery_walk_steps s USING(walk_id) WHERE a.room=? AND a.ordinal!=? AND s.arrived=1',space.room,O);if(otherIndoor?.n!==0)return null;
+ const path=record.policy.path;for(let i=1;i<path.length;i++){const a=path[i-1],b=path[i],loX=Math.min(a[0],b[0])-17,hiX=Math.max(a[0],b[0])+17,loY=Math.min(a[1],b[1])-17,hiY=Math.max(a[1],b[1])+17;const crowd=await F(db,"SELECT count(*) n FROM society_presence WHERE room='street' AND seen>=? AND x BETWEEN ? AND ? AND y BETWEEN ? AND ?",Date.now()-8000,loX,hiX,loY,hiY);if(crowd?.n!==0)return null;const formal=await F(db,"SELECT count(*) n FROM world63_formal_motion_heads WHERE epoch_id=? AND epoch_at=? AND NOT(subject_kind='generated-npc' AND subject_key='46') AND x BETWEEN ? AND ? AND y BETWEEN ? AND ?",q.epochId,q.epochAt,loX,hiX,loY,hiY);if(formal?.n!==0)return null;}
+ const latest=await F(db,topologySQL);if(JSON.stringify(latest)!==JSON.stringify(row))return null;
+ return {...q,source:'formal-current-workplace-scene-v1',topologyHash:cache.topologyHash,map:cache.map,others:[]};
+}
+async function scope(env){
+ const c=JSON.parse(env.WORLD63_FORMAL_BAKERY_FIRST_SHIFT_CONFIG??'null'),pkHex=env.WORLD63_FORMAL_BAKERY_FIRST_SHIFT_PUBKEY;
+ if(!H(pkHex)||!X(c,['scope','signature','trip'])||!/^[0-9a-f]{128}$/.test(c.signature))return null;const s=c.scope,p=c.trip?.policy;
+ if(!X(s,['domain','basis','approvalId','issuedAt','expiresAt','subjectHash','tripDigest','firmRevision','worldVersion','wage','productionCost','supplierCredit','treasuryCredit','inputUnits','outputUnits'])||s.domain!=='world63-bakery-first-shift-owner-v1'||s.basis!=='one-initial-placement-commute-original-production-and-single-earned-wage'||typeof s.approvalId!=='string'||s.approvalId.length<1||s.approvalId.length>200||s.subjectHash!==HASH||!H(s.tripDigest)||s.wage!==12||s.productionCost!==32||s.supplierCredit!==30||s.treasuryCredit!==2||s.inputUnits!==1||s.outputUnits!==2||!N(s.issuedAt)||!N(s.expiresAt)||s.expiresAt-s.issuedAt>86400000||Date.now()<s.issuedAt||Date.now()>=s.expiresAt||!N(s.firmRevision)||!N(s.worldVersion)||c.trip.approvalDigest!==s.tripDigest||c.trip.authorityVerified!==true||c.trip.revoked!==false||p?.subjectHash!==HASH||p.epochId!==EPOCH||p.epochAt!==AT||p.ordinal!==O||p.firmKey!==FIRM||p.siteId!==SITE||!Array.isArray(p.path)||p.path.length<2||p.path.length>400||!p.path.every(x=>Array.isArray(x)&&x.length===2&&x.every(N))||p.issuedAt<s.issuedAt||p.expiresAt>s.expiresAt||!N(p.shiftStart)||!N(p.shiftEnd)||p.shiftEnd-p.shiftStart!==14400000||!H(p.topologyHash)||!H(c.trip.approvalDigest)||!/^[0-9a-f]{128}$/.test(c.trip.signature))return null;
+ const pk=await crypto.subtle.importKey('raw',hex(pkHex),'Ed25519',false,['verify']);if(!await crypto.subtle.verify('Ed25519',pk,hex(c.signature),bakeryCommuteBytes(s))||!await crypto.subtle.verify('Ed25519',pk,hex(c.trip.signature),bakeryCommuteBytes(p))||await sha([p,c.trip.signature])!==c.trip.approvalDigest)return null;
+ return {s,p,trip:c.trip,pk};
+}
+export function createFormalBakeryFirstShiftRuntime({authorize,readClock}={}){
+ return async (r,env)=>{
+ if(env.WORLD63_FORMAL_BAKERY_FIRST_SHIFT_MODE!==formalBakeryFirstShiftMode)return reply({error:'not-open'},404);
+ const u=new URL(r.url);if(u.origin!==ORIGIN||u.pathname!==formalBakeryFirstShiftPath||u.search||!['GET','POST'].includes(r.method))return reply({error:'invalid-request'},400);
+ try{
+  if(typeof authorize!=='function'||typeof readClock!=='function')return reply({error:'owner-contract-unavailable'},503);
+  const uid=await authorize(r,env);if(typeof uid!=='string'||uid!==env.XILE_OWNER_UID)return reply({error:'not-authorized'},403);
+  const c=await scope(env);if(!c)return reply({error:'signed-current-single-shift-required'},403);
+  const db=env.XILE_DB,clock=await readClock(env),w=await F(db,"SELECT version,json_extract(body,'$.now') now FROM society_world WHERE singleton=1");if(clock?.paused!==false||!N(clock.worldMs)||clock.worldMs<w?.now||!N(w?.now))return reply({error:'official-clock-unavailable'},409);
+  const j=await F(db,"SELECT m.cid,m.generation,m.revision,json_extract(m.current_json,'$.occupation.assignmentId') assignment,j.request_id choice,j.firm_key,j.role_key,j.employer_id,j.site_id,j.wage_quote,j.shift_start,j.shift_end FROM society_pop_members m JOIN world63_formal_job_choice_receipts j ON j.epoch_id=m.epoch_id AND j.epoch_at=m.epoch_at AND j.ordinal=m.ordinal AND j.cid=m.cid AND j.generation=m.generation AND j.request_id=? AND j.outcome='candidate-selected' WHERE m.epoch_id=? AND m.epoch_at=? AND m.ordinal=? AND m.source_kind='generated-npc' AND json_extract(m.current_json,'$.lifeState')='active' AND json_extract(m.current_json,'$.occupation.employerId')=j.employer_id AND json_extract(m.current_json,'$.occupation.roleKey')=j.role_key",c.p.choiceId,EPOCH,AT,O);
+  if(!j||j.cid!==c.p.cid||j.generation!==c.p.generation||j.shift_start!==c.p.shiftStart||j.shift_end!==c.p.shiftEnd||j.assignment!==c.p.assignmentId||j.wage_quote!==12||j.site_id!==SITE||await rawHash([EPOCH,AT,O,j.cid,j.generation,j.assignment,j.choice,j.firm_key,j.role_key,j.employer_id])!==HASH)return reply({error:'exact-job-changed'},409);
+  const p=await F(db,'SELECT p.principal_key,b.deposit FROM society_npc_economic_principals p JOIN bank_accounts b ON b.npc_principal_key=p.principal_key AND b.user_id IS NULL WHERE p.epoch_id=? AND p.epoch_at=? AND p.ordinal=? AND p.cid=? AND p.generation=? AND b.frozen=0',EPOCH,AT,O,j.cid,j.generation);if(!p)return reply({error:'original-account-required'},409);
+  const res=await F(db,'SELECT reservation_id FROM world63_npc_wage_reservations WHERE principal_key=? AND choice_id=?',p.principal_key,j.choice);
+  const id='npc-wage-reservation:'+await rawHash([EPOCH,AT,j.choice,j.cid,j.generation,j.assignment]);if(id!==c.p.reservationId||res&&res.reservation_id!==id)return reply({error:'reservation-scope-mismatch'},409);
+  if(r.method==='GET')return reply({ok:true,scopeVerified:true,reservationExists:!!res,actualProcessedWorldMs:w.now,clockWorldMs:clock.worldMs,shiftStart:j.shift_start,shiftEnd:j.shift_end,authorizesPay:false});
+  if(r.headers.get('origin')!==ORIGIN||r.headers.get('content-type')!=='application/json'||r.headers.get('X-Xile-Map-Mode')!=='national-63')return reply({error:'invalid-request'},403);
+  const raw=await r.text();if(raw.length>80)return reply({error:'invalid-request'},400);const input=JSON.parse(raw);if(!X(input,['op'])||!stages.includes(input.op))return reply({error:'invalid-operation'},403);
+  const q={epochId:EPOCH,epochAt:AT,ordinal:O,choiceId:j.choice,reservationId:id};
+  const readScene=x=>scene(db,x,c.trip),budget=async x=>x.firmRevision===c.s.firmRevision&&x.worldVersion===c.s.worldVersion&&x.reservationId===id&&x.amount===12?{...x,approved:true,source:'formal-employer-cash-reservation-grant-v1',approvalId:c.s.approvalId}:null;
+  const workflow=createBakeryWorkflow(db,{readScene,readApprovedBudget:budget},bakeryWorkflowAuthority),commute=createBakeryCommuteOwner(db,{readScene,readApprovedTrip:async()=>c.trip,readTrustedIssuer:async(key,purpose)=>key===c.p.issuerKeyId&&purpose==='npc-bakery-commute-attendance'?{valid:true,purpose,publicKey:c.pk}:null},bakeryCommuteAuthority);
+  let out;const op=input.op;if(op==='reserve'){if(!res){if(w.now>=j.shift_start||p.deposit!==0)return reply({error:'first-shift-not-ready'},409);const head=await F(db,"SELECT count(*) n FROM world63_formal_motion_heads WHERE epoch_id=? AND epoch_at=? AND subject_kind='generated-npc' AND subject_key='46'",EPOCH,AT);if(head?.n!==0)return reply({error:'existing-location-preserved'},409);if(!await readScene({epochId:EPOCH,epochAt:AT,ordinal:O,cid:j.cid,generation:j.generation,worldVersion:w.version,worldMs:w.now,siteId:SITE}))return reply({error:'actual-scene-or-occupancy-changed'},409);}out=await workflow.reserve(q)}
+  else if(!res)return reply({error:'actual-reservation-required'},409);
+  else if(op==='begin'||op==='step')out=await commute[op](q);
+  else if(op==='on-duty'||op==='off-duty')out=await commute.attendance(q,op);
+  else if(op==='pay'){const z=await F(db,'SELECT completion_id FROM world63_npc_work_completion WHERE reservation_id=?',id);if(!z)return reply({error:'completed-work-required'},409);out=await workflow.pay({...q,completionId:z.completion_id,requestId:'npc-bakery-sole-wage:'+await rawHash([z.completion_id,HASH])})}
+  else out=await workflow[op](q);
+  return reply({ok:out?.ok===true,stage:op,code:out?.code??null,arrived:out?.arrived===true,replayed:out?.replayed===true,initialPlacement:out?.initialPlacement===true,receiptConfirmed:out?.ok===true,authorizesPay:false},out?.ok?200:409);
+ }catch{return reply({error:'workflow-source-or-schema-unavailable'},503)}
+ }
+}
