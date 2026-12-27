@@ -5,7 +5,7 @@ import {stageQaHelmet,postValidateQaHelmet,qaHelmetAuthority} from './world63-qa
 import {WALKING_PRESENCE_MS} from './presence.mjs';
 
 export const formalQaHelmetEntry=Symbol('formal-qa-helmet-entry');
-const minted=new WeakSet(),stages=new WeakMap();
+const minted=new WeakSet(),stages=new WeakMap(),commitChecks=new WeakMap();
 const PATH='/api/world/world63/society',HOST='qa1.xn--fjqs1p.shop',FLAG='owner-approved-qa-helmet-v1';
 const UUID=/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
 const MAX_WINDOW=5*60*1000,keys=['issue','stow','reequip'];
@@ -94,23 +94,29 @@ export async function checkQaHelmetCommand(db,proof,s,version,spot,replay,now=Da
  if(replay!==!!receipts[g.phase]||!await passiveCallMatches(actor,g))return null;
  const stage=stageQaHelmet({grant:g,uid,actor,command,receipts,worldVersion:version,worldMs:s.now,now:now(),spot},qaHelmetAuthority);
  if(!stage?.ok||stage.replay!==replay||!allowedTime(g,now()))return null;
- let sql="CAST(unixepoch('subsec')*1000 AS INTEGER)>=? AND CAST(unixepoch('subsec')*1000 AS INTEGER)<? AND EXISTS(SELECT 1 FROM sessions WHERE token_hash=? AND user_id=? AND julianday(expires_at)>julianday('now'))";
- const bind=[g.startsAt,g.expiresAt,proof.sessionHash,uid];
- sql+=" AND EXISTS(SELECT 1 FROM users u JOIN society_entities e ON e.kind='people' AND e.entity_id=u.id WHERE u.id=? AND u.username='xile_qa_01' AND NOT EXISTS(SELECT 1 FROM shop_admins a WHERE a.uid=u.id) AND json_extract(e.body,'$.cid')=? AND json_extract(e.body,'$.generation')=?";
- bind.push(uid,g.actor.cid,g.actor.generation);
- if(g.allowPassiveUnassignedCall){sql+=" AND json_extract(e.body,'$.policeCall')=json(?)";bind.push(JSON.stringify(actor.policeCall))}
- else sql+=" AND json_extract(e.body,'$.policeCall') IS NULL";
- sql+=')';
- sql+=" AND EXISTS(SELECT 1 FROM society_presence WHERE actor=? AND room=? AND x=? AND y=? AND vehicle=0 AND seen>CAST(unixepoch('subsec')*1000 AS INTEGER)-? AND seen<=CAST(unixepoch('subsec')*1000 AS INTEGER))";
- bind.push(uid,spot.room,spot.x,spot.y,WALKING_PRESENCE_MS);
- // Receipt records are native and immutable; confirm the exact known
- // predecessor/absence in the same original CAS, not a client phase.
+ // Keep the native CAS's exact SQL and bind order unchanged; retain the
+ // same conjuncts separately only to classify a rejected *completed* batch.
+ const checks=[];
+ const add=(kind,sql,bind)=>checks.push(Object.freeze({kind,sql,bind:Object.freeze(bind)}));
+ add('window',"CAST(unixepoch('subsec')*1000 AS INTEGER)>=? AND CAST(unixepoch('subsec')*1000 AS INTEGER)<?",[g.startsAt,g.expiresAt]);
+ add('session',"EXISTS(SELECT 1 FROM sessions WHERE token_hash=? AND user_id=? AND julianday(expires_at)>julianday('now'))",[proof.sessionHash,uid]);
+ let roleSql="EXISTS(SELECT 1 FROM users u JOIN society_entities e ON e.kind='people' AND e.entity_id=u.id WHERE u.id=? AND u.username='xile_qa_01' AND NOT EXISTS(SELECT 1 FROM shop_admins a WHERE a.uid=u.id) AND json_extract(e.body,'$.cid')=? AND json_extract(e.body,'$.generation')=?";
+ const roleBind=[uid,g.actor.cid,g.actor.generation];
+ if(g.allowPassiveUnassignedCall){roleSql+=" AND json_extract(e.body,'$.policeCall')=json(?)";roleBind.push(JSON.stringify(actor.policeCall))}
+ else roleSql+=" AND json_extract(e.body,'$.policeCall') IS NULL";
+ add('role',roleSql+')',roleBind);
+ add('presence',"EXISTS(SELECT 1 FROM society_presence WHERE actor=? AND room=? AND x=? AND y=? AND vehicle=0 AND seen>CAST(unixepoch('subsec')*1000 AS INTEGER)-? AND seen<=CAST(unixepoch('subsec')*1000 AS INTEGER))",[uid,spot.room,spot.x,spot.y,WALKING_PRESENCE_MS]);
+ // Receipt records are native and immutable; confirm exact known predecessors
+ // and absence in the same original CAS, not from a client phase.
  for(const step of keys){
   const r=receipts[step];
-  if(r){sql+=" AND EXISTS(SELECT 1 FROM society_receipts WHERE actor=? AND request_id=? AND command=? AND delta=0 AND version=? AND world_ms=?)";bind.push(uid,g.requests[step],r.command,r.version,r.world_ms)}
-  else{sql+=" AND NOT EXISTS(SELECT 1 FROM society_receipts WHERE actor=? AND request_id=?)";bind.push(uid,g.requests[step])}
+  if(r)add('receipt',"EXISTS(SELECT 1 FROM society_receipts WHERE actor=? AND request_id=? AND command=? AND delta=0 AND version=? AND world_ms=?)",[uid,g.requests[step],r.command,r.version,r.world_ms]);
+  else add('receipt',"NOT EXISTS(SELECT 1 FROM society_receipts WHERE actor=? AND request_id=?)",[uid,g.requests[step]]);
  }
- const fence=Object.freeze({sql,bind:Object.freeze(bind),stage});stages.set(fence,proof);return fence;
+ const sql=checks.map(c=>c.sql).join(' AND '),bind=checks.flatMap(c=>c.bind);
+ const fence=Object.freeze({sql,bind:Object.freeze(bind),stage});stages.set(fence,proof);
+ commitChecks.set(fence,Object.freeze({checks:Object.freeze(checks),version}));
+ return fence;
 }
 function other(p){const {armory,...rest}=p;return JSON.stringify(rest)}
 // Only the explicitly approved neutral empty-container preparation may
@@ -129,4 +135,23 @@ export function applyQaHelmetStage(fence,s,uid){
 export function validateQaHelmetResult(fence,s,uid,delta,payout){
  const proof=stages.get(fence);
  return !!proof&&proof.uid===uid&&!fence.stage.replay&&delta===0&&!payout&&postValidateQaHelmet(fence.stage,{actor:s.people[uid],delta,payout},qaHelmetAuthority)===true;
+}
+
+const conflictLabels=Object.freeze({window:'批准时段',session:'原会话',role:'角色或已核旧来电',presence:'实际步行凭证',receipt:'指定原生回执',version:'全局版本'});
+const rejectedUnknown='护具验收提交结果未确认：事务拒绝，未取得有效事后分类。请刷新本人记录核对，勿重复提交。';
+// For an exact minted QA fence only, after the original atomic transaction
+// has already failed. This is a read AFTER rollback, not proof of the cause
+// at the earlier commit instant. Never returns hashes, IDs, coordinates,
+// timestamps, receipt values, or actual version numbers. No writes or retry.
+export async function describeQaHelmetCommitConflict(db,fence){
+ const proof=stages.get(fence),data=commitChecks.get(fence);
+ if(!proof||!data||!Number.isSafeInteger(data.version)||!db?.prepare)return rejectedUnknown;
+ try{
+  const checks=[...data.checks,{kind:'version',sql:'COALESCE((SELECT version FROM society_world WHERE singleton=1),0)=?',bind:[data.version]}];
+  const cols=checks.map((c,i)=>'CASE WHEN ('+c.sql+') THEN 1 ELSE 0 END AS c'+i).join(', ');
+  const row=await db.prepare('SELECT '+cols).bind(...checks.flatMap(c=>c.bind)).first();
+  if(!row||!checks.every((_c,i)=>row['c'+i]===0||row['c'+i]===1))return rejectedUnknown;
+  const changed=[...new Set(checks.filter((_c,i)=>row['c'+i]===0).map(c=>conflictLabels[c.kind]))];
+  return '护具验收提交结果未确认：'+(changed.length?'事务回滚后不再满足 '+changed.join('、')+'（事后观察）':'事务回滚后各项仍匹配，具体提交瞬间原因未确认')+'。请刷新本人记录核对，勿重复提交。';
+ }catch{return rejectedUnknown}
 }
