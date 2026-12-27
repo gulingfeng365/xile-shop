@@ -166,6 +166,33 @@ test('exact packed initializer + clock inspect with writer OFF + activity owner,
 assert.equal(v.distinctActorsAtLatestCommittedTicks,1535);assert.equal(v.actorsWithMinimumCommittedDuration,1535);assert.equal(v.initializedSimulationActors,1535);assert.equal(v.eligiblePersistedPeople,1536);assert.equal(v.actualCurrentPhysicalPresence,null);if(historical){assert.equal(v.activityClockMode,'historical-first-cycle-committed');assert.equal(v.historicalFirstCycleOnly,true);assert.equal(v.currentContinuousSimulationProven,false);assert.equal(v.frozenActivityWindowEndWorldMs,target)}
  [code,v]=await callActivity('next-wave');assert.equal(code,200,JSON.stringify(v));assert.equal(v.confirmedNewTicks,0);assert.equal(v.distinctActorsAtLatestCommittedTicks,1535);assert.deepEqual(await all('SELECT COUNT(*) n,SUM(active_count*(through_world_ms-from_world_ms)) personMs FROM world63_pop_activity_tick_v1'),[{n:3,personMs:1535*duration}]);
  assert.deepEqual(await Promise.all(domainTables.map(s=>all('SELECT * FROM '+s))),unchanged);assert.equal((await all('SELECT * FROM society_pop_members')).length,4);assert.equal(writeAttempts,0);
+ // Same native persisted initialization and activity receipts power a local
+ // view, not merely an independently mocked scheduler response.
+ if(process.env.FORMAL_COMMITTED_SCENE_NATIVE==='1'){
+  const {createCommittedLocalSceneReader,committedLocalSceneAuthority,committedSceneOrdinals,annotateCommittedScenePlan}=await import('./world63-pop-committed-local-scene.mjs');
+  const {modelDailyActivity}=await import('./world63-pop-national-daily-activity.mjs');
+  const reader=createCommittedLocalSceneReader({c38:C}),sceneScope={epochId:p.epochId,epochAt:p.epochAt,worldVersion:secondClock.worldVersion??worldVersion+1,worldMs:officialWorld};
+  const d=populationIndexInfo().districts.find(x=>x.district===plan[0].originDistrict),origin={district:d.district,city:d.city,index:0,count:1,anchorKey:'fixture-public-tile',slot:0,slots:1};
+  const local=reader.open(e,sceneScope,committedLocalSceneAuthority);
+  assert.ok(local);assert.equal(reader.open(e,sceneScope,Symbol('untrusted')),null);
+  const ordinals=Array.from({length:20},(_,i)=>plan[0].firstOrdinal+i+1);
+  const ordinal=ordinals.find(o=>!['rest','self_care'].includes(modelDailyActivity(o,o%4!==0,worldMs,target).activity));assert.ok(ordinal);
+  const proof=await local.find(ordinal,origin);assert.ok(proof,JSON.stringify({ordinal,sceneScope,target,origin,activity:modelDailyActivity(ordinal,ordinal%4!==0,worldMs,target)}));
+  assert.equal(proof.cid,await generatedFormalCidProposal({...p,ordinal}));assert.equal(proof.asOfWorldMs,target);assert.equal(proof.formalPresence,false);assert.equal(proof.rightsAuthority,false);assert.equal(await local.stillActive(proof),true);
+  const annotated=annotateCommittedScenePlan({ordinal,registeredCid:proof.cid,registeredGeneration:1,originDistrict:origin.district,formalPresence:false,originAnchor:{type:'街区公共步行点',confirmedHome:false},destination:{confirmedAssignment:false,confirmedEnrollment:false,confirmedPurchase:false}},proof);assert.equal(annotated.committedRoutine.tickHash,proof.tickHash);assert.equal(annotated.committedRoutine.actualLocation,false);
+  assert.equal(await local.find(alreadyMaterialized,origin),null);assert.equal(await local.find(plan[0].lastOrdinal+1000000,origin),null);
+  assert.equal(local.stats().verifiedPartitions,1);
+  const fresh=reader.open(e,sceneScope,committedLocalSceneAuthority);assert.equal((await fresh.find(ordinal,origin)).cid,proof.cid);
+  await run('INSERT INTO society_pop_members VALUES(?,?,?,?,?,?,?,?)',proof.cid,p.epochId,p.epochAt,ordinal,1,3,'7'.repeat(64),'generated-npc');
+  assert.equal(await local.stillActive(proof),false);assert.equal(await reader.open(e,sceneScope,committedLocalSceneAuthority).find(ordinal,origin),null);
+  await run('DELETE FROM society_pop_members WHERE cid=?',proof.cid);
+  const doomed=reader.open(e,sceneScope,committedLocalSceneAuthority),beforeRevoke=await doomed.find(ordinal,origin);assert.ok(beforeRevoke);
+  await run('INSERT INTO world63_pop_activity_revocation_v1 VALUES(?,?,?)',scope.jobId,'fixture-activity-revoke',now);
+  assert.equal(await doomed.stillActive(beforeRevoke),false);
+  assert.equal(await reader.open(e,sceneScope,committedLocalSceneAuthority).find(ordinal,origin),null);
+  assert.equal(writeAttempts,0);assert.deepEqual(await Promise.all(domainTables.map(s=>all('SELECT * FROM '+s))),unchanged);
+  t.diagnostic(JSON.stringify({actualCommittedSceneReceipt:true,stableCid:true,notActualResidenceOrWork:true,canonicalAndActivityRevocationExcluded:true,readOnly:true,fixtureOrdinal:ordinal,activity:proof.activity,asOfWorldMs:proof.asOfWorldMs}));
+ }
  await run('INSERT INTO world63_pop_initial_simulation_revocation_v1 VALUES(?,?,?)',m.jobId,'fixture-revoke',now);assert.equal((await callActivity())[0],409);
  t.diagnostic(JSON.stringify({nativeWorkerdD1:true,exactPackedInitAndActivityAndClock:true,compactInitializerWire:compactWire,initializerWireBytes:Buffer.byteLength(e.WORLD63_POP_INITIAL_SIMULATION_SCOPE),durableInitializerFullManifestExact:true,approvedScope:600000,plannedPartitions:1322,eligible:1536,initialized:1535,canonicalReserved:1,activityActors:1535,committedTicks:3,personMs:1535*duration,elapsedWorldMs:duration,ordinaryFixtureClockAdvance:true,clockWriterOFF:!historical,historicalFirstCycle:historical,signedManualScopeRetained:historical,liveLagMs:officialWorld-settled,writerCalls:0,syntheticCanonicalMembersPreserved:4,otherDomainsUnchanged:true,productionWrites:0}));
 });

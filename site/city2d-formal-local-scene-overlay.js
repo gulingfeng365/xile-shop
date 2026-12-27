@@ -1,4 +1,4 @@
-import {sampleFormalVisualPlan} from './city2d-formal-local-scene-render.js?v=formal-scene-v5';
+import {sampleFormalVisualPlan} from './city2d-formal-local-scene-render.js?v=formal-committed-scene-v1';
 const path='/api/world/world63/society?feed=formal-local-scene';
 const N=x=>Number.isSafeInteger(x)&&x>=0,S=x=>typeof x==='string'&&x.length>0&&x.length<=128;
 export function createFormalLocalSceneOverlay({fetcher=(...args)=>fetch(...args),now=()=>performance.now()}={}){
@@ -49,13 +49,13 @@ export function createFormalLocalSceneOverlay({fetcher=(...args)=>fetch(...args)
    const q=sampleFormalVisualPlan(plan,clock);
    if(q&&!seen.has(q.registeredCid)&&Math.hypot(q.x-c.x,q.y-c.y)<=1500){seen.add(q.registeredCid);result.push(q)}
   }return result;
- },clear,status:()=>({active:!!current,pending,ready:!!snapshot,unavailable,diagnostic,plans:snapshot?.payload?.modelPlans.length??0,appendPlans:snapshot?.payload?.modelPlans.filter(x=>x.admissionRange==='append').length??0,rangeKnown:!!snapshot&&snapshot.payload.modelPlans.every(x=>x.admissionRange==='append'||x.admissionRange==='first-batch')})};
+ },clear,status:()=>({active:!!current,pending,ready:!!snapshot,unavailable,diagnostic,plans:snapshot?.payload?.modelPlans.length??0,appendPlans:snapshot?.payload?.modelPlans.filter(x=>x.admissionRange==='append').length??0,committedPlans:snapshot?.payload?.modelPlans.filter(x=>x.committedRoutine?.source==='formal-committed-routine-visual-v1').length??0,rangeKnown:!!snapshot&&snapshot.payload.modelPlans.every(x=>x.admissionRange==='append'||x.admissionRange==='first-batch')})};
 }
 
 // A compact, explicitly model-only readout. Unknown or stale is not zero.
-export function formatFormalLocalSceneStatus(v,visible=0,appendVisible=0){
+export function formatFormalLocalSceneStatus(v,visible=0,appendVisible=0,committedVisible=0){
  if(!v?.active)return '居民日程推演：当前街景定位未确认（只读）';
  if(!v.ready)return v.pending?'居民日程推演：正在核对当前街景':'居民日程推演：当前未获有效场景（不代表无人）';
  const range=v.rangeKnown?' · 追加范围可见 '+appendVisible+' / 计划 '+v.appendPlans:' · 范围来源暂未核对';
- return '居民日程推演：可见 '+visible+' / 计划 '+v.plans+range+'（非正式在场、住所或岗位）';
+ const committed=v.committedPlans>0?' · 已提交日程可见 '+committedVisible+' / 计划 '+v.committedPlans:''; return '居民日程推演：可见 '+visible+' / 计划 '+v.plans+range+committed+'（非正式在场、住所或岗位）';
 }
