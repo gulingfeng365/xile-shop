@@ -125,3 +125,59 @@ if(national&&process.env.MINIFLARE_MODULE)test('session through original registr
  const amount=quoteCar(1).total;
  assert.deepEqual(evidence,{deposit:500000-amount,delta:-amount,worldMs:s.head().worldMs,n:1});
 });
+
+// Run the actual #1032 read plan beside the gateway, without including the
+// statistics team's files in this branch or reading any live database.
+if(national&&(process.env.FAMILY_STATISTICS_MODULE||process.env.FAMILY_MOBILITY_INTEGRATION==='1'))
+test('one household, three people, dealer inventory, rentals and the same second-hand title agree with #1032',async t=>{
+ const {pathToFileURL}=await import('node:url');
+ const {economyReadPlan,projectStatisticsEconomy}=await import(process.env.FAMILY_STATISTICS_MODULE?
+  pathToFileURL(process.env.FAMILY_STATISTICS_MODULE):'./world63-statistics-economy.mjs');
+ const {readAuthority}=await import('./authority-read.mjs');
+ const {readFormalMotionContext,formalMotionContextAuthority}=await import('./world63-pop-formal-local-scene-feed.mjs');
+ const {readFormalProcessedClockContract}=await import('./world63-formal-world-catchup.mjs');
+ const {settleFamilyTrade,familyTradeAuthority}=await import('./world63-family-mobility.mjs');
+ const {secondHand}=await import('../../site/city2d-fleet.js');
+ const s=await start(t);
+ assert.ok(s.registry,'use the real registry from #1011');
+ const state=()=>JSON.parse(s.db.prepare('SELECT body FROM society_world').get().body);
+ async function compare(owned,rented,lots){
+  const scope={...s.head(),tick:state().tick};
+  const plan=economyReadPlan(scope,new Set(['users','society_entities']));
+  const get=({sql,args})=>s.db.prepare(sql).get(...args);
+  const rows={head:get(plan.queries.head),vehicles:get(plan.queries.vehicles)};
+  const report=await projectStatisticsEconomy(scope,{},plan,rows);
+  assert.ok(report.ok,report.code);
+  const v=report.vehicles;
+  assert.deepEqual([v.denominator,v.owned,v.rented,v.value,v.unverified,v.npcOwners,v.npcOwnershipRate,rows.vehicles.lots],
+   [3,owned,rented,owned/3,0,null,null,lots]);
+  const response=await s.req();
+  assert.equal(response.status,200);
+  const {summary}=await response.json();
+  assert.deepEqual([summary.registered,summary.rentals,summary.parked,summary.mapVehicles],
+   [owned,rented,owned+rented,null]);
+ }
+ await compare(0,0,0);
+ const first=await (await s.req()).json();
+ await s.atDealer();
+ assert.equal((await s.req({quoteRef:first.decision.quote.ref})).status,200);
+ const old=s.title();
+ await compare(1,0,0);
+ await s.atDealer();
+ const a=await readAuthority(s.env,s.uid);
+ const motion=await readFormalMotionContext(s.env,s.uid,a,formalMotionContextAuthority);
+ const processedClock=await readFormalProcessedClockContract(s.env,{readClock:async()=>a.clock});
+ const sale={...s.head(),uid:s.uid,owner:{cid:motion.actorCid,generation:motion.actorGeneration},
+  kind:'private',world:motion.map,motion,processedClock,peers:[],request:crypto.randomUUID()};
+ const trade=(q,order)=>settleFamilyTrade(s.env.XILE_DB,q,order,familyTradeAuthority);
+ await trade(sale,{type:'sellCar',plate:old.plate,minimum:0});
+ await compare(0,0,1);
+ await trade(await s.context(1),{type:'rentCar',model:1,city:1,price:quoteCar(1).daily});
+ await compare(0,1,1);
+ const row=state().districts[0].preowned[0];
+ await trade(await s.context(2),{type:'buyUsed',city:0,listing:row.listing,price:secondHand(row,s.head().worldMs).total});
+ await compare(1,1,0);
+ assert.equal(s.title(2).vehicleInstanceId,old.vehicleInstanceId);
+ assert.equal(s.title(2).plate,old.plate);
+ assert.equal(s.title(),undefined);
+});
