@@ -105,6 +105,34 @@ function observe(summary,family,observation,seen){
  }
 }
 
+// These counters contain no actor, title or household keys.
+function blank(start,count,worldVersion,worldMs){
+ return {ok:true,start,count,worldVersion,worldMs,selectedPeople:0,modelOnlyPeople:0,
+  overlayPeople:0,unresolvedPeople:0,verifiedHouseholds:0,verifiedMembers:0,
+  demand:tally(),byIncome:GROUPS.map(group=>({group,...tally()})),registered:tally(),rentals:0,visible:tally(),
+  writes:0,authorizesAssets:false};
+}
+function finish(summary){
+ summary.unresolvedPeople=summary.selectedPeople-summary.modelOnlyPeople-summary.verifiedMembers;
+ if(summary.unresolvedPeople<0)return fail('coverage-conflict');
+ // No coverage means unknown. Do not expose an apparent zero stock.
+ for(const key of ['demand','registered','visible']){
+  summary[key].unknownHouseholds=summary.verifiedHouseholds-summary[key].households;
+  if(!summary[key].households)summary[key].vehicles=null;
+ }
+ for(const group of summary.byIncome)if(!group.households)group.vehicles=null;
+ if(!summary.registered.households)summary.rentals=null;
+ return summary;
+}
+function addSummary(total,row){
+ const sum=(a,b)=>{for(const key of ['households','zero','one','multiple','vehicles'])a[key]+=b[key]??0};
+ for(const k of ['selectedPeople','modelOnlyPeople','overlayPeople','verifiedHouseholds','verifiedMembers','rentals'])
+  total[k]+=row[k]??0;
+ for(const k of ['demand','registered','visible'])sum(total[k],row[k]);
+ total.byIncome.forEach((v,i)=>sum(v,row.byIncome[i]));
+}
+const contains=(slot,n)=>n>=slot.firstOrdinal&&n<=slot.lastOrdinal;
+
 export async function openFamilyCoverage({scope,c38,readMobility=null}={},authority){
  if(authority!==familyCoverageAuthority||!c38||!scope||!pins.every(k=>scope[k]!=null)||
   (readMobility!==null&&typeof readMobility!=='function'))return null;
@@ -117,79 +145,157 @@ export async function openFamilyCoverage({scope,c38,readMobility=null}={},author
  let slots;
  try{slots=await makeInitializationPlan(s)}catch{return null}
  const reader=createFormalPopulationStateInitializer({c38});
- async function read(env,{start,count,worldVersion,worldMs}={},token){
+ // Keep only receipt ranges in this index. Household membership is read
+ // from its own receipt. Civil ordinals need not be adjacent or consecutive.
+ const byDistrict=new Map(),ownedReads=new WeakMap();
+ for(const slot of slots){
+  if(!byDistrict.has(slot.originDistrict))byDistrict.set(slot.originDistrict,[]);
+  byDistrict.get(slot.originDistrict).push(slot);
+ }
+ const pin=Object.fromEntries(pins.map(k=>[k,s[k]]));
+ async function inspect(env,selected,version,ms){
+  const out=[];
+  for(let i=0;i<selected.length;i+=3){
+   const block=selected.slice(i,i+3);
+   const queries=block.map(({receiptId})=>({...pin,receiptId}));
+   const rows=queries.length===1?[await reader.readInitializedPartition(env,queries[0],formalPopulationStateAuthority)]:
+    await reader.readInitializedPartitions(env,queries,formalPopulationStateAuthority);
+   if(!rows||rows.length!==block.length)return null;
+   for(const [j,p] of rows.entries()){
+    const slot=block[j];
+    if(!p||!same(p,slot,['receiptId','firstOrdinal','lastOrdinal','count','originDistrict','initializationApprovalId'])||
+      p.initializationApprovalHash!==slot.approvalHash||p.worldVersion!==version||p.processedWorldMs!==ms||
+      p.initializedSimulationActors+p.canonicalOverlayReservedAtInitialization!==slot.count)return null;
+    out.push(p);
+   }
+  }
+  return out;
+ }
+ async function resolve(env,{start,count,worldVersion,worldMs}={},token,owned=false){
   if(token!==familyCoverageAuthority||!nat(start)||!positive(count)||count>3||
     start+count>slots.length||!positive(worldVersion)||!positive(worldMs))return fail('window');
   const window=slots.slice(start,start+count);
-  const queries=window.map(({receiptId})=>({...Object.fromEntries(pins.map(k=>[k,s[k]])),receiptId}));
   try{
-   const inspect=async()=>count===1?[await reader.readInitializedPartition(env,queries[0],formalPopulationStateAuthority)]:
-    reader.readInitializedPartitions(env,queries,formalPopulationStateAuthority);
-   const parts=await inspect();
-   if(!parts||parts.length!==count)return fail('unverified-partition');
-   const groups=new Map(),seen=new Set();
-   const summary={ok:true,start,count,worldVersion,worldMs,selectedPeople:0,modelOnlyPeople:0,
-    overlayPeople:0,unresolvedPeople:0,verifiedHouseholds:0,verifiedMembers:0,
-    demand:tally(),byIncome:GROUPS.map(group=>({group,...tally()})),registered:tally(),rentals:0,visible:tally(),
-    writes:0,authorizesAssets:false};
-   for(const [i,p] of parts.entries()){
-    const slot=window[i];
-    if(!p||!same(p,slot,['receiptId','firstOrdinal','lastOrdinal','count','originDistrict','initializationApprovalId'])||
-      p.initializationApprovalHash!==slot.approvalHash||p.worldVersion!==worldVersion||p.processedWorldMs!==worldMs||
-      p.initializedSimulationActors+p.canonicalOverlayReservedAtInitialization!==slot.count)return fail('scope-or-head');
-    summary.selectedPeople+=slot.count;
-    summary.modelOnlyPeople+=p.activeSimulatedActors;
-    const ordinals=p.currentOverlayOrdinals;
-    summary.overlayPeople+=ordinals.length;
-    if(!ordinals.length)continue;
+   const parts=await inspect(env,window,worldVersion,worldMs);
+   if(!parts)return fail('unverified-partition');
+   const groups=new Map(),seen=new Set(),summary=blank(start,count,worldVersion,worldMs);
+   async function gather(p,ordinals,linked=false){
+    if(!ordinals.length)return;
     const {results}=await env.XILE_DB.prepare(rosterSQL).bind(JSON.stringify(ordinals),s.epochId,s.epochAt,
-      s.manifestId,p.originDistrict,worldVersion,worldMs).all();
-    if(!Array.isArray(results)||results.length>ordinals.length)return fail('roster');
+     s.manifestId,p.originDistrict,worldVersion,worldMs).all();
+    if(!Array.isArray(results)||results.length>ordinals.length)throw Error('roster');
     for(const r of results){
-     if(!bit(p.currentOverlayBitmap,r.ordinal-p.firstOrdinal)||!digest(r.stateHash))return fail('overlay');
+     if(!bit(p.currentOverlayBitmap,r.ordinal-p.firstOrdinal)||!digest(r.stateHash))throw Error('overlay');
      const expected=verifiedRoster(r);
      if(!expected)continue;
      const id=r.householdId;
+     if(linked&&!groups.has(id))continue;
      if(!groups.has(id))groups.set(id,{source:r.sourceDigest,roster:r.roster,expected,members:[]});
      const g=groups.get(id);
-     if(g.source!==r.sourceDigest||g.roster!==r.roster||g.members.some(m=>m.ordinal===r.ordinal))return fail('identity-conflict');
+     if(g.source!==r.sourceDigest||g.roster!==r.roster||g.members.some(m=>m.ordinal===r.ordinal))throw Error('identity-conflict');
      g.members.push({ordinal:r.ordinal,cid:r.cid,generation:r.generation,revision:r.revision,stateHash:r.stateHash,
       age:r.age,lifeState:r.lifeState});
     }
    }
-   const counts=new Map();
-   if(groups.size){
-    const {results}=await env.XILE_DB.prepare(memberCountSQL).bind(s.epochId,s.epochAt,JSON.stringify([...groups.keys()])).all();
-    for(const {id,n} of results)counts.set(id,n);
+   for(const p of parts){
+    summary.selectedPeople+=p.count;
+    summary.modelOnlyPeople+=p.activeSimulatedActors;
+    summary.overlayPeople+=p.currentOverlayOrdinals.length;
+    await gather(p,p.currentOverlayOrdinals);
    }
+   if(owned&&groups.size){
+    // Look up *only* the named missing members, inside this approved job.
+    // Extra partitions prove relationships, never expand our population.
+    const missing=new Map(),primary=window[0];
+    for(const {expected} of groups.values())for(const {ordinal} of expected){
+     if(contains(primary,ordinal))continue;
+     const slot=byDistrict.get(primary.originDistrict).find(v=>contains(v,ordinal));
+     if(!slot)continue;
+     if(!missing.has(slot))missing.set(slot,new Set());
+     missing.get(slot).add(ordinal);
+    }
+    const extra=[...missing.keys()];
+    const proof=await inspect(env,extra,worldVersion,worldMs);
+    if(!proof)return fail('unverified-linked-partition');
+    for(const [i,p] of proof.entries()){
+     const wanted=missing.get(extra[i]);
+     await gather(p,p.currentOverlayOrdinals.filter(n=>wanted.has(n)),true);
+    }
+    window.push(...extra);
+    parts.push(...proof);
+   }
+   const countMembers=async()=>{
+    const counts=new Map();
+    if(groups.size){
+     const {results}=await env.XILE_DB.prepare(memberCountSQL).bind(s.epochId,s.epochAt,JSON.stringify([...groups.keys()])).all();
+     for(const {id,n} of results)counts.set(id,n);
+    }
+    return counts;
+   };
+   const counts=await countMembers();
    for(const [householdId,g] of groups){
-    // A family interrupted by a partition boundary is unresolved until all
-    // of its records are verified together. Never count a partial household.
     if(g.members.length!==g.expected.length||counts.get(householdId)!==g.expected.length)continue;
-    summary.verifiedHouseholds++;summary.verifiedMembers+=g.members.length;
+    g.members.sort((a,b)=>a.ordinal-b.ordinal);
+    if(owned){
+     // People are tallied where selected. A complete family and its cars
+     // are tallied once, at the partition containing its minimum ordinal.
+     summary.verifiedMembers+=g.members.filter(m=>contains(window[0],m.ordinal)).length;
+     if(!contains(window[0],g.members[0].ordinal))continue;
+    }else summary.verifiedMembers+=g.members.length;
+    summary.verifiedHouseholds++;
     if(!readMobility)continue;
-    const family={epochId:s.epochId,epochAt:s.epochAt,worldVersion,worldMs,householdId,members:g.members};
+    const family={epochId:s.epochId,epochAt:s.epochAt,manifestId:s.manifestId,
+     worldVersion,worldMs,householdId,members:g.members};
     observe(summary,family,await readMobility(env,structuredClone(family)),seen);
    }
-   summary.unresolvedPeople=summary.selectedPeople-summary.modelOnlyPeople-summary.verifiedMembers;
-   if(summary.unresolvedPeople<0)return fail('coverage-conflict');
-   // A new overlay, receipt revocation or world advance while reading the
-   // household/vehicle rows invalidates the entire window, not just one row.
-   if(summary.overlayPeople){
-    const after=await inspect();
-    if(!after||parts.some((p,i)=>!after[i]||!same(p,after[i],['stateHash','currentOverlayDigest','worldVersion','processedWorldMs'])))
+   if(summary.overlayPeople||owned){
+    const latest=await countMembers();
+    const after=await inspect(env,window,worldVersion,worldMs);
+    if(!after||[...groups.keys()].some(id=>counts.get(id)!==latest.get(id))||
+     parts.some((p,i)=>!same(p,after[i],['stateHash','currentOverlayDigest','worldVersion','processedWorldMs'])))
      return fail('changed-during-read');
    }
-   // No coverage means unknown. Do not expose an apparent zero stock.
-   for(const key of ['demand','registered','visible']){
-    summary[key].unknownHouseholds=summary.verifiedHouseholds-summary[key].households;
-    if(!summary[key].households)summary[key].vehicles=null;
+   const result=finish(summary);
+   if(result.ok&&owned){
+    const receipts=parts.map(p=>[p.receiptId,p.stateHash+p.currentOverlayDigest]);
+    ownedReads.set(result,{row:structuredClone(result),receipts,seen});
    }
-   if(!summary.registered.households)summary.rentals=null;
-   return summary;
+   return result;
   }catch{return fail('coverage-unavailable')}
  }
- return Object.freeze({partitions:slots.length,read});
+ const read=(env,q,token)=>resolve(env,q,token);
+ async function readOwned(env,q,token){
+  if(!q||q.count!==undefined&&q.count!==1)return fail('window');
+  return resolve(env,{...q,count:1},token,true);
+ }
+ // A job total needs every distinct partition from this reader at one head.
+ // Never accept JSON totals, overlapping arbitrary windows or altered rows.
+ function combineOwned(rows,token){
+  if(token!==familyCoverageAuthority||!Array.isArray(rows)||rows.length!==slots.length)return fail('incomplete-job');
+  const positions=new Set(),marks=new Map(),ids=new Set();
+  let total;
+  for(const value of rows){
+   const record=ownedReads.get(value);
+   if(!record||JSON.stringify(record.row)!==JSON.stringify(value))return fail('unverified-read');
+   const {row,receipts,seen}=record;
+   if(positions.has(row.start))return fail('duplicate-partition');
+   positions.add(row.start);
+   total??=blank(0,slots.length,row.worldVersion,row.worldMs);
+   if(!same(total,row,['worldVersion','worldMs']))return fail('mixed-head');
+   for(const [id,mark] of receipts){
+    if(marks.has(id)&&marks.get(id)!==mark)return fail('mixed-overlay');
+    marks.set(id,mark);
+   }
+   for(const id of seen){
+    if(ids.has(id))return fail('duplicate-registration');
+    ids.add(id);
+   }
+   addSummary(total,row);
+  }
+  if(total.selectedPeople!==s.approvedCount)return fail('incomplete-job');
+  return finish(total);
+ }
+ return Object.freeze({partitions:slots.length,read,readOwned,combineOwned});
 }
 
 // Compose independently deployed #990 and #997 readers. No inferred UID, no
