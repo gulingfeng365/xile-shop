@@ -12,4 +12,30 @@ R639 站长已准许的仅汇总核验：三个正式 512 人区间共1536人，
 - 没有当前实际资格或当前真实独立消费/空缺时，无人应被选定或授权，保持旧角色独立能力；不要制造需求、清除原任命或更改真实账号/资产来创造条件。真实非本候选资格域与专业其他行业由后续专项授权实现。
 
 ## 测试证据
-原实际 R602 schema fixtures Workerd 6/6通过（1个无关打包 helper 测试因未提供原 packed runtime 跳过）；原签名 byte tuple、独立真实消费凭证/资格及岗位冲突校验 native 3/3通过（角色0、其他单位、拒绝申请、本次同人不构成收银员占岗；缺失未知、当前仍任职拒绝，明确已离职/其他职位通过，错误 fail-closed）。完整隔离 Workerd source fixture 第一次运行到600秒超时，第二次 D1 初始化批次发生本地 undici socket 连接关闭（347秒），均未完成，不算原生完整闭环验收。改为本地 SQLite 事务适配器复用完整同一合成 fixture，真实原用工 owner + 1536先前资格、1组旧角色0、1组收银员角色1，3条稀疏保留、2 NPC member、2 life、2 appointment，2 owner run、10 inspect、21合成C38读取；没有钱包/企业现金、位置、到岗及住房写入。SQLite 1/1通过，测试122886ms，runner127973ms，不是 Workerd 或官网验收；最终提取的真实消费/资格只读函数原生3/3已独立验收，最终整条 SQLite 重跑中。
+原实际 R602 schema fixtures Workerd 6/6通过（1个无关打包 helper 测试因未提供原 packed runtime 跳过）；原签名 byte tuple、独立真实消费凭证/资格及岗位冲突校验 native 3/3通过（角色0、其他单位、拒绝申请、本次同人不构成收银员占岗；缺失未知、当前仍任职拒绝，明确已离职/其他职位通过，错误 fail-closed）。完整隔离 Workerd source fixture 第一次运行到600秒超时，第二次 D1 初始化批次发生本地 undici socket 连接关闭（347秒），均未完成，不算原生完整闭环验收。改为本地 SQLite 事务适配器复用完整同一合成 fixture，真实原用工 owner + 1536先前资格、1组旧角色0、1组收银员角色1，3条稀疏保留、2 NPC member、2 life、2 appointment，2 owner run、10 inspect、21合成C38读取；没有钱包/企业现金、位置、到岗及住房写入。SQLite 1/1通过，测试122886ms，runner127973ms，不是 Workerd 或官网验收；最终提取的真实消费/资格只读函数原生3/3已独立验收，最终精确源码的完整 SQLite 合成闭环再次 PASS 1/1（136667.919074ms，runner 146570.751876ms），同样1536先前资格、3 sparse、2 member/life/appointment、2原owner run、10 inspect、21 archive reads、1 group read，角色0原合同未改；未增加现金、工资、实际到岗、位置、住房等记录。角色1合成资格证明来自独立测试签名 owner，仅合成测试，不作为实际正式资格。确切输出如下：
+
+```json
+{
+  "actualNativeWorkerd": false,
+  "sourceSQLiteOnly": true,
+  "packedRuntime": false,
+  "actualOriginalCanonicalEntryOwner": true,
+  "syntheticSourceOnly": true,
+  "priorEligibility1536": 1,
+  "sparseDispatches": 3,
+  "realCanonicalMember": 2,
+  "lifeEvents": 2,
+  "appointments": 2,
+  "role1RealSyntheticQualificationOwnerProof": true,
+  "originalRole0Unchanged": true,
+  "actualAttendance": null,
+  "actualPosition": null,
+  "actualHousing": null,
+  "walletAndFirmCashUnchanged": true,
+  "ownerRunCalls": 2,
+  "ownerInspections": 10,
+  "archiveBatchReads": 21,
+  "groupReads": 1,
+  "productionWrites": 0
+}
+```
