@@ -100,7 +100,21 @@ async function totals(db,s,w,tablePlan){
  if(!r||r.partitions!==plan.length||r.plan_count!==600000||![r.eligible,r.initialized,r.initialization_reserved,r.latest_tick_actors,r.minimum_duration_actors,r.ticked_partitions,r.duration_partitions,r.ready_partitions,r.outside_approved_window].every(x=>N(x))||r.initialized+r.initialization_reserved>r.eligible||r.latest_tick_actors>r.initialized||r.minimum_duration_actors>r.latest_tick_actors)return null;
  return {ok:true,jobId:s.jobId,approvedScopePeople:600000,eligiblePersistedPeople:r.eligible,initializedSimulationActors:r.initialized,canonicalReserveAtInitialization:r.initialization_reserved,distinctActorsAtLatestCommittedTicks:r.latest_tick_actors,actorsWithMinimumCommittedDuration:r.minimum_duration_actors,plannedPartitions:r.partitions,tickedPartitions:r.ticked_partitions,minimumDurationPartitions:r.duration_partitions,readyPartitions:r.ready_partitions,outsideApprovedWindowPartitions:r.outside_approved_window,worldVersion:w.worldVersion,processedWorldMs:w.processedWorldMs,minCommittedThroughWorldMs:r.min_through_world_ms,maxCommittedThroughWorldMs:r.max_through_world_ms,minimumActivityMs:n,countsAreDistinctPerPartition:true,actualCurrentPhysicalPresence:null,...outFlags};
 }
-export function createFormalNationalActivityOwnerControl({authorize,stateInitializer,readClock,readProcessedClock,readApprovedInitializationJob, deploymentApproval,now=Date.now}={}){
+// Ordinary current-time readiness retains the original <=5-minute #970
+// condition. Only a fully committed fixed first 2h historical scope may use
+// the already signed, actually settled manual catch-up bound. No world write,
+// calendar reset, cron, wider window or current physical assertion is granted.
+const historicalProofKeys=['approvalId','epochId','epochAt','throughWorldMs','issuedRealMs','expiresRealMs','settledThroughWorldMs','settledWorldVersion','receipt','worldVersion','processedWorldMs'];
+export function classifyFormalActivityClock(s,w,clock,bound=null,now=Date.now()){
+ if(clock?.source!=='formal-committed-processed-clock-v1'||clock.epochId!==s.epochId||clock.epochAt!==s.epochAt||clock.worldVersion!==w.worldVersion||clock.processedWorldMs!==w.processedWorldMs||clock.paused===true)return null;
+ if(clock.readyForActualActivities===true)return {mode:'live-processed-ready'};
+ const end=s.endWorldMs,lag=clock.authoritativeWorldMs-w.processedWorldMs;
+ if(s.minimumActivityMs!==ACTIVITY_MAX_STEP_MS||!N(w.worldVersion,1)||!N(w.processedWorldMs,end)||clock.ok!==true||clock.paused!==false||!N(clock.authoritativeWorldMs,w.processedWorldMs)||!N(clock.clockRevision)||!N(clock.tick)||clock.tick!==Math.floor(w.processedWorldMs/14400000)||clock.maxActualEventWorldMs!==w.processedWorldMs||!N(lag,300001)||clock.lagMs!==lag||clock.readyForActualActivities!==false)return null;
+ if(bound?.ok!==true||bound.source!=='formal-approved-catchup-bound-v1'||bound.verifiedSignedScope!==true||bound.allowScheduled!==false||bound.receiptConfirmed!==true||bound.worldClockWrites!==0||bound.writes!==0||bound.worldVersion!==w.worldVersion||bound.processedWorldMs!==w.processedWorldMs||(typeof bound.approvalId!=='string'||!bound.approvalId.length||bound.approvalId.length>160)||typeof bound.receipt!=='string'||!/^formal-idle-catchup:[a-f0-9]{64}$/.test(bound.receipt)||!same(bound,s,['epochId','epochAt'])||!N(bound.issuedRealMs)||!N(bound.expiresRealMs,bound.issuedRealMs+1)||now<bound.issuedRealMs||now>=bound.expiresRealMs||!N(bound.throughWorldMs,end)||!N(bound.settledThroughWorldMs,end,bound.throughWorldMs)||bound.settledThroughWorldMs>w.processedWorldMs||!N(bound.settledWorldVersion,1,w.worldVersion))return null;
+ return {mode:'historical-first-cycle-committed',proof:Object.freeze(Object.fromEntries(historicalProofKeys.map(k=>[k,bound[k]]))),clockRevision:clock.clockRevision,clockWorldMs:clock.authoritativeWorldMs}
+}
+const clockFlags=(mode,s,clock)=>({activityClockMode:mode.mode,historicalFirstCycleOnly:mode.mode==='historical-first-cycle-committed',frozenActivityWindowEndWorldMs:s.endWorldMs,authoritativeLagMs:N(clock.lagMs)?clock.lagMs:null,currentContinuousSimulationProven:false});
+export function createFormalNationalActivityOwnerControl({authorize,stateInitializer,readClock,readProcessedClock,readApprovedCatchupBound=null,readApprovedInitializationJob, deploymentApproval,now=Date.now}={}){
  const busy=new Set();
  return async function handler(request,env){
   const url=new URL(request.url);if(url.origin!==host||url.pathname!=='/api/world/world63/society'||url.searchParams.get('feed')!==formalActivityOwnerFeed||[...url.searchParams.keys()].some(k=>k!=='feed')||url.searchParams.getAll('feed').length!==1)return result(404,failure('not-found'));
@@ -123,10 +137,22 @@ export function createFormalNationalActivityOwnerControl({authorize,stateInitial
   try{
    if(now()-before>=budgetMs)return result(409,failure('wave-budget-spent-before-work'));
    const clock=await readProcessedClock(env);
-   if(clock?.source!=='formal-committed-processed-clock-v1'||clock.epochId!==s.epochId||clock.epochAt!==s.epochAt||clock.worldVersion!==w.worldVersion||clock.processedWorldMs!==w.processedWorldMs||clock.readyForActualActivities!==true||clock.paused===true)return result(409,{...status,code:'ordinary-committed-world-clock-catchup-needed',ok:false});
+   // Do not inspect approval/receipt evidence on the ordinary readiness path.
+   const proofBound=clock?.readyForActualActivities!==true&&typeof readApprovedCatchupBound==='function'?await readApprovedCatchupBound(env):null;
+   const mode=classifyFormalActivityClock(s,w,clock,proofBound,now());
+   if(!mode)return result(409,{...status,code:'ordinary-committed-world-clock-catchup-needed',ok:false});
+   const historical=mode.mode==='historical-first-cycle-committed';
+   const proofStillExact=async(e,commitClock=null)=>{
+    const current=await snapshot(db,s),live=await readProcessedClock(e);
+    if(!current||current.worldVersion!==w.worldVersion||current.processedWorldMs!==w.processedWorldMs)return false;
+    const signed=historical&&typeof readApprovedCatchupBound==='function'?await readApprovedCatchupBound(e):null,next=classifyFormalActivityClock(s,current,live,signed,now());
+    if(!next||next.mode!==mode.mode)return false;
+    if(historical&&(!same(next.proof,mode.proof,historicalProofKeys)||next.clockRevision!==mode.clockRevision||next.clockWorldMs<mode.clockWorldMs||commitClock&&(next.clockRevision!==commitClock.revision||next.clockWorldMs<commitClock.worldMs)))return false;
+    return true;
+   };
    const n=s.minimumActivityMs,selected=(await bound(db,readySQL,...baseArgs(s,tablePlan),n,n,w.processedWorldMs,n,s.endWorldMs,s.startWorldMs,maxWave).all()).results;
    if(!Array.isArray(selected)||selected.length>maxWave)return result(409,failure('planned-wave-unavailable'));
-   if(!selected.length)return result(200,{...status,code:status.outsideApprovedWindowPartitions?'activity-window-scope-incomplete':'no-ready-partitions',confirmedNewTicks:0,confirmedDurableTicks:0,waitingForEligibilityOrInitialization:status.eligiblePersistedPeople<600000||status.initializedSimulationActors+status.canonicalReserveAtInitialization<600000});
+   if(!selected.length)return result(200,{...status,...clockFlags(mode,s,clock),code:status.outsideApprovedWindowPartitions?'activity-window-scope-incomplete':'no-ready-partitions',confirmedNewTicks:0,confirmedDurableTicks:0,waitingForEligibilityOrInitialization:status.eligiblePersistedPeople<600000||status.initializedSimulationActors+status.canonicalReserveAtInitialization<600000});
    const allowed=new Map();
    for(const x of selected){
     const part=plan.find(p=>p[0]===x.wi&&p[1]===x.district&&p[2]===x.first&&p[3]===x.last),window=windows[x.wi];
@@ -143,13 +169,15 @@ export function createFormalNationalActivityOwnerControl({authorize,stateInitial
     readInitializedPartition:(e,q)=>stateInitializer.readInitializedPartition(e,q,formalPopulationStateAuthority),
     readPopulationState:(e,q)=>stateInitializer.readState(e,q,formalPopulationStateAuthority),
     readApprovedActivityScope:async(_e,q)=>{const p=allowed.get(q.receiptId);return p&&q.stateId===p.x.state_id&&q.firstOrdinal===p.x.first&&q.lastOrdinal===p.x.last&&q.initializationApprovalId===s.initializationApprovalId&&q.activityApprovalId===s.jobId&&same(q,s,pins)?p.a:null},
-    readClock,now
+    readClock,now,expectedProcessedHead:{worldVersion:w.worldVersion,processedWorldMs:w.processedWorldMs},expectedHistoricalClock:historical?{revision:mode.clockRevision,worldMs:mode.clockWorldMs}:null,firstCycleMaxMs:s.minimumActivityMs,verifyHistoricalHeadBeforeCommit:historical?proofStillExact:null
    });
    const q=selected.map(x=>({...canonicalPins(s),receiptId:x.receipt_id,activityApprovalId:s.jobId,expectedSequence:x.expected_sequence}));
    const r=await scheduler.advanceWave(env,q,formalPopulationActivityAuthority);
    const latest=await snapshot(db,s),next=latest&&await totals(db,s,latest,tablePlan);
    if(!next)return result(409,{...failure('postwave-status-unconfirmed'),noResubmit:true,confirmedNewTicks:r.confirmedNewTicks??null,confirmedDurableTicks:r.confirmedDurableTicks??null});
-   return result(r.ok?200:409,{...next,ok:r.ok,code:r.code,noResubmit:r.noResubmit===true||r.confirmedNewTicks===null,confirmedNewTicks:r.confirmedNewTicks,confirmedDurableTicks:r.confirmedDurableTicks??null,activePeopleAtCommittedWaveTicks:r.activePeopleAtCommittedTicks??0});
+   const consistentAfter=await proofStillExact(env);
+   if(!consistentAfter)return result(409,{...next,...clockFlags(mode,s,clock),ok:false,code:'clock-head-or-approval-changed-after-wave',noResubmit:true,confirmedNewTicks:r.confirmedNewTicks??null,confirmedDurableTicks:r.confirmedDurableTicks??null,activePeopleAtCommittedWaveTicks:r.activePeopleAtCommittedTicks??0});
+   return result(r.ok?200:409,{...next,...clockFlags(mode,s,clock),ok:r.ok,code:r.code,noResubmit:r.noResubmit===true||r.confirmedNewTicks===null,confirmedNewTicks:r.confirmedNewTicks,confirmedDurableTicks:r.confirmedDurableTicks??null,activePeopleAtCommittedWaveTicks:r.activePeopleAtCommittedTicks??0});
   }catch{return result(409,{...failure('wave-unconfirmed'),noResubmit:true})}finally{busy.delete(s.jobId)}
  };
 }
