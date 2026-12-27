@@ -1,4 +1,4 @@
-import {ruralInteriorPlan} from './city2d-rural-interior.js?v=rural-feeder-typed-ruralFeederTyped595v1';
+import {ruralInteriorPlan} from './city2d-rural-interior.js?v=rural-layout-ruralIndependent572v1-ruralFeederTyped595v1';
 // Read-only rural physical housing candidate. No ownership, tenancy or allocation writes.
 import {blockKey,national} from './city2d-grid.js';
 import {project,inland,roadTier} from './city2d-nation.js';
