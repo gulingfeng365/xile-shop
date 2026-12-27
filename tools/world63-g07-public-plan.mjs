@@ -1,12 +1,21 @@
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {publicServiceDistrictReport} from '../development/society/world63-g07-public-capacity.mjs';
-import {projectPublicServiceDemand} from '../development/society/world63-g07-public-demand.mjs';
+import {
+  allocatePublicServiceAreaDemand, projectPublicServiceDemand
+} from '../development/society/world63-g07-public-demand.mjs';
 import {readIncomeAggregate} from '../development/society/world63-c38-income-read-runtime.mjs';
 
 const root = new URL('../', import.meta.url);
 const read = async name => JSON.parse(await readFile(new URL(name, root), 'utf8'));
 const files = 'site/city2d-g07-public-assets/';
+const urbanSettlementTypes = new Set(['main', 'satellite', 'town']);
+const emptyTransportArea = () => ({residentsModeled: 0, residentsOverEightKm: 0, personKm: 0, builtKm2: 0});
+
+function transportProfile(area) {
+  const {personKm, residentsModeled, residentsOverEightKm} = area;
+  return {residentsModeled, residentsOverEightKm, meanRoadKm: residentsModeled ? personKm / residentsModeled : 0};
+}
 
 function feederDistanceByDistrict(districts, settlements, links) {
   const nodes = new Map(settlements.map(row => [row.id, row]));
@@ -45,15 +54,13 @@ function feederDistanceByDistrict(districts, settlements, links) {
     const district = regions.get(node.districtId);
     assert.ok(district && district.cityId === node.cityId);
     const kilometres = assignedLength(node.id);
-    const total = totals.get(node.districtId) ?? {residentsModeled: 0, residentsOverEightKm: 0, personKm: 0};
-    total.residentsModeled += node.population;
-    if (kilometres > 8) total.residentsOverEightKm += node.population;
-    total.personKm += kilometres * node.population;
+    const total = totals.get(node.districtId) ?? {urban: emptyTransportArea(), rural: emptyTransportArea()};
+    const area = total[urbanSettlementTypes.has(node.kind) ? 'urban' : 'rural'];
+    area.residentsModeled += node.population;
+    if (kilometres > 8) area.residentsOverEightKm += node.population;
+    area.personKm += kilometres * node.population;
+    area.builtKm2 += node.areaKm2;
     totals.set(node.districtId, total);
-  }
-  for (const total of totals.values()) {
-    total.meanRoadKm = total.residentsModeled ? total.personKm / total.residentsModeled : 0;
-    delete total.personKm;
   }
   return totals;
 }
@@ -94,16 +101,30 @@ export async function readNationalPublicServicePlan() {
     assert.equal(ages.city, incomes.city);
     assert.equal(incomes.urban.people + incomes.rural.people, row.population);
     const incomeGroups = incomes.urban.groups.map((group, i) => group.people + incomes.rural.groups[i].people);
-    const transport = feeders.get(row.id);
-    assert.equal(transport?.residentsModeled, row.population);
+    const area = feeders.get(row.id);
+    assert.equal(area?.urban.residentsModeled, row.urban);
+    assert.equal(area?.rural.residentsModeled, row.rural);
+    const nationalDesignTransport = transportProfile({
+      personKm: area.urban.personKm + area.rural.personKm,
+      residentsModeled: row.population,
+      residentsOverEightKm: area.urban.residentsOverEightKm + area.rural.residentsOverEightKm
+    });
+    const ageEvidence = {...ages, worldVersion: ageArchive.worldVersion, source: ageArchive.scope};
     const plan = projectPublicServiceDemand({
       ...row,
       populationSource: 'XL-GEO-1.0-rc1',
-      ageEvidence: {...ages, worldVersion: ageArchive.worldVersion, source: ageArchive.scope},
+      ageEvidence,
       incomeGroups,
-      transport
+      transport: nationalDesignTransport
     });
-    return {...publicServiceDistrictReport(plan, perDistrict.get(row.id) ?? []), name: row.name, stateId: row.stateId};
+    const areaInputs = Object.fromEntries(['urban', 'rural'].map(type => [type, {
+      population: row[type], builtKm2: area[type].builtKm2, transport: transportProfile(area[type]),
+      incomeGroups: incomes[type].groups.map(group => group.people)
+    }]));
+    return {
+      ...publicServiceDistrictReport(plan, perDistrict.get(row.id) ?? []),
+      name: row.name, stateId: row.stateId, settlementServices: allocatePublicServiceAreaDemand(plan, areaInputs, ageEvidence)
+    };
   });
   return {
     version: reports[0].version,

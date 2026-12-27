@@ -3,7 +3,9 @@ import {test} from 'node:test';
 import {
   effectivePublicFacilityCapacity, publicCapacityAuthority, publicServiceDistrictReport
 } from './world63-g07-public-capacity.mjs';
-import {projectPublicServiceDemand} from './world63-g07-public-demand.mjs';
+import {
+  allocatePublicServiceAreaDemand, projectPublicServiceDemand
+} from './world63-g07-public-demand.mjs';
 import {readNationalPublicServicePlan} from '../../tools/world63-g07-public-plan.mjs';
 
 const district = {
@@ -46,6 +48,27 @@ test('unavailable age, income or traffic evidence leaves specific estimates unkn
   assert.equal(plan.needs.hospital.resources.beds, null);
   assert.ok(plan.needs.hospital.capacity > 0);
   assert.equal(plan.needs.hospital.effectiveCurrentCapacity, null);
+});
+
+test('urban and rural demand uses separate access evidence and preserves each district total', () => {
+  const plan = projectPublicServiceDemand(district);
+  const areas = {
+    urban: {population: 80_000, builtKm2: 20, incomeGroups: [0, 0, 80_000, 0, 0, 0],
+      transport: {residentsModeled: 80_000, residentsOverEightKm: 0, meanRoadKm: 1}},
+    rural: {population: 20_000, builtKm2: 25, incomeGroups: [20_000, 0, 0, 0, 0, 0],
+      transport: {residentsModeled: 20_000, residentsOverEightKm: 15_000, meanRoadKm: 27}}
+  };
+  const sides = allocatePublicServiceAreaDemand(plan, areas, district.ageEvidence);
+  assert.equal(sides.urban.densityOnBuiltLand, 4000);
+  assert.equal(sides.rural.densityOnBuiltLand, 800);
+  assert.equal(sides.rural.transport.remoteShare, 0.75);
+  assert.equal(sides.urban.transport.remoteShare, 0);
+  assert.equal(sides.urban.demand['social-welfare'], 0);
+  assert.equal(sides.rural.demand['social-welfare'], plan.needs['social-welfare'].capacity);
+  for (const [kind, service] of Object.entries(plan.needs)) {
+    assert.equal(sides.urban.demand[kind] + sides.rural.demand[kind], service.capacity);
+  }
+  assert.throws(() => allocatePublicServiceAreaDemand(plan, {...areas, urban: null}), /人口或建成区/);
 });
 
 const clinic = {id: 'clinic-1', kind: 'hospital', planningDistrict: district.id, cityId: district.cityId};
@@ -111,6 +134,8 @@ test('national report consumes all 296 source districts without writing or expan
   assert.equal(out.districts.reduce((a, row) => a + row.evidence.age.admitted, 0), out.archivedAgeSample);
   assert.equal(out.districts.reduce((a, row) => a + row.evidence.income.modelPopulation, 0), 25_000_000);
   assert.ok(out.districts.every(row => row.evidence.transport.modeledResidents === row.population));
+  assert.equal(out.districts.reduce((a, row) => a + row.settlementServices.urban.population, 0), 19_289_129);
+  assert.equal(out.districts.reduce((a, row) => a + row.settlementServices.rural.population, 0), 5_710_871);
   assert.ok(out.districts.every(row => row.verifiedCoverage === null &&
     Object.values(row.services).every(service => service.effectiveCurrentCapacity === null)));
 });

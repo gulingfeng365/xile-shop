@@ -160,3 +160,43 @@ export function projectPublicServiceDemand(district) {
     needs
   };
 }
+
+/** Allocate district demand across the existing settlement types. */
+export function allocatePublicServiceAreaDemand(plan, input, ageEvidence) {
+  const sides = ['urban', 'rural'];
+  const profiles = Object.fromEntries(sides.map(area => {
+    const source = input[area];
+    const population = plan[area];
+    if (source?.population !== population || !number(source.builtKm2) ||
+        (population > 0 && source.builtKm2 === 0)) {
+      throw new TypeError('城乡服务范围人口或建成区口径不一致：' + area);
+    }
+    const projected = projectPublicServiceDemand({
+      id: plan.id, cityId: plan.cityId, population, ageEvidence,
+      urban: area === 'urban' ? population : 0, rural: area === 'rural' ? population : 0,
+      areaKm2: source.builtKm2 || 1, incomeGroups: source.incomeGroups, transport: source.transport
+    });
+    return [area, {
+      population, builtKm2: rounded(source.builtKm2), densityOnBuiltLand: projected.populationDensity,
+      income: projected.evidence.income, transport: projected.evidence.transport,
+      demand: Object.fromEntries(Object.entries(projected.needs).map(([kind, service]) => [kind, service.capacity])),
+      verifiedCoverage: null
+    }];
+  }));
+  for (const [kind, service] of Object.entries(plan.needs)) {
+    const districtCapacity = service.capacity;
+    if (districtCapacity === null) {
+      profiles.urban.demand[kind] = null;
+      profiles.rural.demand[kind] = null;
+      continue;
+    }
+    const urbanProjection = profiles.urban.demand[kind] ?? 0;
+    const ruralProjection = profiles.rural.demand[kind] ?? 0;
+    const forecast = urbanProjection + ruralProjection;
+    const share = forecast ? urbanProjection / forecast : plan.population ? plan.urban / plan.population : 0;
+    const urban = Math.round(share * districtCapacity);
+    profiles.urban.demand[kind] = urban;
+    profiles.rural.demand[kind] = districtCapacity - urban;
+  }
+  return profiles;
+}

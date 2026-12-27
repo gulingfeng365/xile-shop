@@ -8,6 +8,8 @@
 
 覆盖 16 类规划服务。基础门诊负担使用人口和学龄前、老年样本比例，收入分层和密度影响公立服务负担，城乡分配和接驳里程影响医疗网点、应急、消防、教室及养老的分布。学位和照护量使用对应年龄段。资源与岗位按候选单间教室、床位、检查设备、接诊或办事窗口负荷折算。就业输出为规划所需同时岗位，正式在岗独立核取。
 
+`settlementServices.urban` 与 `settlementServices.rural` 采用原六类聚居点聚合建成地密度、六档收入和接驳条件。年龄使用同一区的归档样本比例。城乡服务量按两类地区的相对需求分配，各项加总等于分区规划总量。共用设施的建设量留在地区层面，供财政与政策按服务区统筹。
+
 ## 调用合同
 
 `projectPublicServiceDemand(district)` 接收现有地区聚合数据。各类型返回容量单位、需求量、规划建筑、资源和岗位。调用方可将可追溯的现行运营输入交给 `publicServiceDistrictReport(plan, catalog, observation, publicCapacityAuthority)`。对应快照须由服务端 owner 验证，按同一时点核对同门牌、类别及当前班组。门诊有效值取医生、护士、接诊间、设备和库存的限制，按日比较需当日完整服务分钟。学校核对教室、座位与教师，养老核对床位、设备及护理岗位，消防核对班组、车辆位和设备。
@@ -20,4 +22,4 @@ node tools/world63-g07-public-plan.mjs YD-XL-XLC-YX
 CITY_NATIONAL=1 node --test --test-isolation=none development/society/world63-g07-public-planning.test.mjs development/society/world63-formal-public-service-planning.test.mjs development/society/world63-c38-income-distribution.test.mjs
 ```
 
-现有公开规划及归档文件可复算全部地区。只读脚本未取生产排班和到达凭证，实际容量及覆盖为空。12 项测试通过，包含 296 区守恒、原收入与正式公共服务查询、缺项与重复证据拒绝。可独立撤回规划模块及脚本，州分片和试点保留。正式接入与发布按 #32 执行。
+现有公开规划及归档文件可复算全部地区。只读脚本未取生产排班和到达凭证，实际容量及覆盖为空。13 项测试通过，包含 296 区、城乡与服务需求守恒、原收入与正式公共服务查询、缺项与重复证据拒绝。可独立撤回规划模块及脚本，州分片和试点保留。正式接入与发布按 #32 执行。
