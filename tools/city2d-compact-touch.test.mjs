@@ -27,8 +27,12 @@ test('at 320 and 390 viewport widths all 8 taps fit the same shallow tray with n
  }
 });
 test('desktop/fullscreen layout and all native map actions kept; visible footprint shrinks without shrinking targets',()=>{
- for(const id of ['zoomOut','zoomReset','zoomIn','turnLeft','north','turnRight','facadeFade','eyeToggle','stick','run','jump','everyday','quick','trip','mobility','vehicle'])
+ for(const id of ['zoomOut','zoomReset','zoomIn','turnLeft','north','turnRight','facadeFade','eyeToggle','stick','run','jump','everyday','quick','trip','streetBoard','vehicle'])
   assert.match(html,new RegExp('id="'+id+'"'));
+ // Owner mode uses the native street interaction, and hides the fixture menu.
+ const js=readFileSync(new URL('../site/city2d.js',import.meta.url),'utf8');
+ assert.match(js,/\$\('mobility'\)\.hidden=world63OwnerPlay/);
+ assert.match(js,/board\.textContent='下车'/);
  assert.ok(desktopLeft>=0&&desktopLeft<start);
  assert.match(mobile,/\.world:not\(\.eye-level\)\{--pad:72px\}/);
  assert.match(mobile,/#thumb :is\(#run,#jump,#everyday,#quick\)\{[\s\S]*?width:44px;height:44px;min-width:44px;min-height:44px;[\s\S]*?background-clip:content-box/);
