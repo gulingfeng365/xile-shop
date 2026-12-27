@@ -43,7 +43,7 @@ export function createFormalLocalSceneOverlay({fetcher=(...args)=>fetch(...args)
    }).catch(()=>{if(ticket===serial&&same(request,current)){snapshot=null;unavailable=true;diagnostic='transport-or-json-unavailable'}}).finally(()=>{pending=false});
   }
   if(!snapshot||stamp>=snapshot.until||!same(snapshot.context,c)){if(snapshot)diagnostic='snapshot-expired';snapshot=null;return []}
-  const p=snapshot.payload;if(!accepted(p,snapshot.context)||Math.hypot(p.viewport.x-c.x,p.viewport.y-c.y)>1000){snapshot=null;unavailable=true;diagnostic='snapshot-context-mismatch';return []}
+  const p=snapshot.payload;if(!accepted(p,snapshot.context)||p.scope.worldVersion<c.worldVersion||Math.hypot(p.viewport.x-c.x,p.viewport.y-c.y)>1000){snapshot=null;unavailable=true;diagnostic='snapshot-context-mismatch';return []}
   const clock={...p.scope,worldMs:Math.floor(Math.max(c.worldMs,p.scope.worldMs??c.worldMs)),worldVersion:Math.max(c.worldVersion,p.scope.worldVersion)},seen=new Set(),result=[];
   for(const plan of p.modelPlans){
    const q=sampleFormalVisualPlan(plan,clock);
