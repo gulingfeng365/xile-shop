@@ -3,6 +3,7 @@
 // are isolated snapshots in the original tables, not movement simulation.
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
+import {seedEconomyEntities} from './world63-statistics-economy-fixture.mjs';
 import {createCohortFixture} from './world63-statistics-cohort-fixture.mjs';
 import {formalPopDurableAuthority as owner, appendFormalPopEvent, formalPopEventProofDescriptor,
   generatedFormalCidProposal} from './world63-pop-formal-durable.mjs';
@@ -27,12 +28,13 @@ export async function statisticsFixture(options={}) {
   sqlite.exec(`${source('../../database/schema.sql')}
     CREATE TABLE bank_accounts(user_id TEXT PRIMARY KEY,deposit INTEGER, frozen INTEGER);
     CREATE TABLE society_entities(kind TEXT,entity_id TEXT,revision INTEGER,body TEXT,PRIMARY KEY(kind,entity_id));
-    UPDATE society_world SET body=json_set(body,'$.tick',12);
+    UPDATE society_world SET body=json_set(body,'$.tick',12,'$.labour',json('{}'),'$.seeking',json('{}'));
     ${source('world63-pop-formal-durable-candidate.sql')}
     ${tables('world63-residential-unit-registration-candidate.sql')}
     ${tables('world63-formal-job-choice-candidate.sql')}
     ${tables('world63-formal-motion-encounter-candidate.sql')}
     ${sqlTable(principalMigrationDDL,'society_npc_economic_principals')};
+    ${principalMigrationDDL.find(q=>q.startsWith('CREATE INDEX society_npc_economic_housing '))};
     ${sqlTable(formalNpcWorkCompletionDDL,'world63_npc_wage_reservations')};
     ${sqlTable(bakeryCommuteDDL,'world63_npc_bakery_commute_trips')};
     ${sqlTable(bakeryCommuteDDL,'world63_npc_bakery_commute_intents')};`);
@@ -105,6 +107,7 @@ export async function statisticsFixture(options={}) {
 
   if (options.sample !== false) {
     // 3000 is intentionally outside the first reviewed lanes.
+    for (const i of [1,2,3,4,5,3000]) await event(i,'life-state',{lifeState:'active',age:29},worldMs-7200000);
     for (const ordinal of [1,2,3000]) await home(ordinal);
     await job(1,worldMs-900000,worldMs+13500000);
     await duty(1,'on-duty',worldMs-900000);
@@ -120,4 +123,21 @@ export async function statisticsFixture(options={}) {
   }
   f.queries.length=0;
   return {...f,get,event,duty,home,job,walk,insert};
+}
+
+export const statisticsPath='/api/world/world63/society?feed=national-statistics';
+export const statisticsOrigin='https://bureau.invalid';
+export const statisticsSession='statistics-fixture';
+export const ownerId='fixture-economic-player-0';
+export async function statisticsWebFixture(options={}) {
+  const f=await statisticsFixture(options);
+  seedEconomyEntities(f.sqlite,{...f.scope,tick:12});
+  const clock={worldMs:f.scope.worldMs+120000,paused:false,rate:50,
+    calendar:{displayInstantMs:Date.UTC(2026,6,8,1,2),localIso:'2026-07-08T09:02:00.000+08:00',revision:'test'}};
+  for (const [i,token] of [statisticsSession,'fixture-reader'].entries()) {
+    f.insert('sessions',createHash('sha256').update(token).digest('hex'),'fixture-economic-player-'+i,'2999-01-01','2000-01-01');
+  }
+  const env={WORLD63_OWNER_ROLLOUT:'owner-approved-v1',SOCIETY:'enabled',XILE_DB:f.db,
+    XILE_OWNER_UID:ownerId,WORLD_CLOCK:{async fetch(){return Response.json(clock)}}};
+  return {...f,env,clock};
 }

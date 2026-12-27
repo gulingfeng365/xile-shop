@@ -1,0 +1,383 @@
+// Serialized into the dedicated document. Keep the browser entry self-contained,
+// including after Worker bundling. No HTML or URLs come from a statistic.
+export function installStatistics(archive) {
+  const byId=id=>document.getElementById(id);
+  const content=byId('content'), notice=byId('notice'), stamp=byId('stamp');
+  const download=byId('export'), refresh=byId('refresh'), auto=byId('auto');
+  const tabs=[...document.querySelectorAll('[data-section]')];
+  const fmt=new Intl.NumberFormat('zh-CN',{maximumFractionDigits:2});
+  const percent=new Intl.NumberFormat('zh-CN',{style:'percent',maximumFractionDigits:2});
+  const num=v=>Number.isFinite(v)?fmt.format(v):'—';
+  const rate=v=>!Number.isFinite(v)?'—':v>0&&v<.0001?'<0.01%':v<1&&v>.9999?'>99.99%':percent.format(v);
+  const people=v=>Number.isFinite(v)?num(v)+' 人':'未核验';
+  const count=v=>Number.isSafeInteger(v)&&v>=0;
+  const fraction=(n,d)=>count(n)&&count(d)&&d>0?n/d:null;
+  const duration=ms=>{
+    if(!count(ms))return '未知';
+    const t=Math.floor(ms/1000);
+    if(t>=86400 && t%86400===0)return t/86400+' 天';
+    if(t>=3600 && t%3600===0)return t/3600+' 小时';
+    if(t>=60 && t%60===0)return t/60+' 分钟';
+    return t>=86400 ? Math.floor(t/86400)+' 天 '+Math.floor(t%86400/3600)+' 小时' :
+      t>=3600 ? Math.floor(t/3600)+' 小时 '+Math.floor(t%3600/60)+' 分' :
+      t>=60 ? Math.floor(t/60)+' 分 '+t%60+' 秒' : t+' 秒';
+  };
+  const node=(tag,cls,...children)=>{
+    const n=document.createElement(tag);
+    if(cls)n.className=cls;
+    n.append(...children.filter(x=>x!=null));
+    return n;
+  };
+  const div=(cls,...items)=>node('div',cls,...items);
+  const small=t=>node('small','',t);
+  const label=(s,style='')=>node('span','flag '+style,s);
+  const note=(s,c='under')=>node('p',c,s);
+  const title=s=>node('h2','',s);
+  const head=(...xs)=>div('panelhead',...xs);
+  const panel=(...xs)=>node('section','panel',...xs);
+  const line=(s,v)=>div('statline',node('dt','',s),node('dd','',v));
+  const svg=(tag,attrs)=>{
+    const n=document.createElementNS('http://www.w3.org/2000/svg',tag);
+    for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));
+    return n;
+  };
+  const graphic=(box='0 0 24 24')=>svg('svg',{viewBox:box,'aria-hidden':true});
+  const icon=key=>{
+    const path={
+      home:'M3 11 12 3 21 11M5 10v11h5v-7h4v7h5V10',
+      work:'M3 7h18v13H3zM8 7V4h8v3M3 11l9 3 9-3M12 13v3',
+      commute:'M2 7h17l-4-4m4 4-4 4M22 17H5l4-4m-4 4 4 4',
+      walk:'M14 6a2 2 0 1 0 0-4 2 2 0 0 0 0 4ZM6 12l2-3 4-1 3 4 4 1M12 8l-2 7 4 2 1 5M10 15l-2 4-4 2'
+    };
+    const s=graphic();
+    s.append(svg('path',{d:path[key]}));
+    return s;
+  };
+  function track(value,color='#00786d') {
+    const s=svg('svg',{viewBox:'0 0 100 6',preserveAspectRatio:'none',class:'track','aria-hidden':true});
+    s.append(svg('rect',{width:100,height:6,fill:'#edf1f3'}));
+    if(Number.isFinite(value))s.append(svg('rect',{width:100*Math.max(0,Math.min(1,value)),height:6,fill:color}));
+    return s;
+  }
+
+  let current=null, pending=null;
+  function route() {
+    const p=new URLSearchParams(location.hash.slice(1));
+    if(p.get('section')==='economy' && tabs.length>1)return {section:'economy'};
+    const id=p.get('area');
+    return {section:'population',area:/^YD(?:-[A-Z0-9]+){0,3}$/.test(id)?id:'YD',
+      population:p.get('population')==='index'?'index':'scheduled',
+      period:p.get('period')==='day'?'day':'hour'};
+  }
+  function navigate(changes) {
+    const query=new URLSearchParams({...route(),...changes});
+    const hash='#'+query;
+    if(location.hash!==hash)location.hash=hash;
+  }
+  function button(text,cls,fn,key) {
+    const b=node('button',cls,text);
+    if(key)b.dataset.focus=key;
+    b.addEventListener('click',fn);
+    return b;
+  }
+  function segment(field,selected,values,aria) {
+    const bar=div('seg');
+    bar.setAttribute('role','group');
+    bar.setAttribute('aria-label',aria);
+    for(const [key,name] of values) {
+      const btn=button(name,'',()=>navigate({[field]:key}),field+'-'+key);
+      btn.setAttribute('aria-pressed',String(selected===key));
+      bar.append(btn);
+    }
+    return bar;
+  }
+  const drill=id=>navigate({area:id,section:'population'});
+  function chooseRegion(r) {
+    if(!r.children.length)return null;
+    const picker=node('select','region-picker');
+    const to={federal:'州',state:'城市',city:'区'}[r.trail.at(-1).tier];
+    const prompt='选择'+to;
+    picker.setAttribute('aria-label',prompt);
+    picker.dataset.focus='region-picker';
+    picker.append(new Option(prompt,''));
+    for(const c of r.children)picker.append(new Option(c.name,c.territoryId));
+    picker.addEventListener('change',()=>{if(picker.value)drill(picker.value)});
+    return picker;
+  }
+  function breadcrumbs(r) {
+    const t=byId('trail');
+    t.replaceChildren();
+    if(r.section==='economy'){
+      t.append('全国汇总　/　站长可见');
+      byId('heading').textContent='民生与经济';
+      return;
+    }
+    const last=r.trail.at(-1);
+    const name=last.tier==='federal'?'全国概览':last.name;
+    for(const item of r.trail.slice(0,-1)) {
+      t.append(button(item.tier==='federal'?'全国':item.name,'',()=>drill(item.id),item.id),' / ');
+    }
+    t.append('模型人口 '+people(r.cohort.modelPopulation));
+    byId('heading').textContent=name;
+  }
+
+  function eventPanel(r) {
+    const e=r.events, unit=r.period==='hour'?'近 1 小时':'近 24 小时';
+    const scope=segment('population',r.population,[['scheduled','本期准入'],['index','全部编号']],'统计人群');
+    const period=segment('period',r.period,[['hour','近 1 小时'],['day','近 24 小时']],'通勤及出行时间窗（游戏时间）');
+    const size=div('fine','查询范围 ',node('b','',num(e.covered)),count(e.covered)?' 人':'');
+    const metrics=node('dl','metrics');
+    function metric(key,name,value,caption) {
+      metrics.append(div('metric '+key,
+        node('dt','',node('span','symbol',icon(key)),name),
+        node('dd','',node('strong','big',num(value)),small(count(value)?'人':'待核验')),
+        small(caption)));
+    }
+    metric('home','已入住',e.housed,'居住记录与家庭分房匹配');
+    metric('work','当前在岗',e.onDuty,'已到岗且在有效班次内');
+    metric('commute','通勤人数',e.commuted,unit+' · 步行上班');
+    metric('walk','出行人数',e.travelled,unit+' · 实际步行');
+    const d=node('details','',node('summary','','查看事件依据与覆盖范围'),
+      note('每项按 NPC 去重。通勤已计入出行，各项人数可以重叠。0 表示未查到合格记录，横线表示证据不足或数据源尚未接入。地区按初始归属划分。',''),
+      note('已核实个人档案 '+people(e.materialized)+'，其中有当前居住记录 '+people(e.recordedHomes)+'。入住还需本人、家庭、房间与床位凭证相符。',''),
+      note('有任职记录 '+people(e.appointed)+'，持有效到岗记录 '+people(e.checkedIn)+'。当前在岗还须匹配工作地点与班次，已离岗或下班的人员不计。',''),
+      note('通勤目前只覆盖能与面包店上班行程、工资预留核对的步行。出行只计正式步行回执。原地停留、初始定位、预计路线和车辆行程不计。',''),
+      note('结算时点最后一条记录为步行的有 '+people(e.moving)+'，其中有通勤凭证 '+people(e.commuting)+'。时间窗以结算时点为终点。',''));
+    const result=panel(head(div('scope',scope,size),div('pair',small('游戏时间'),period)),metrics,d);
+    result.id='events';
+    if(e.excluded>0)result.append(note('另有 '+num(e.excluded)+' 份档案未通过身份或状态校验，已从入住和在岗统计中排除。'));
+    if([e.housed,e.onDuty,e.travelled,e.commuted].some(v=>v===null))
+      result.append(note(e.covered===0?'所选地区暂无已核验的准入人口，可切换到全部编号。':'带横线的项目暂无可核实的来源，无法确认人数。'));
+    return result;
+  }
+
+  function progress(c) {
+    const stages=node('dl','progress');
+    for(const [name,n,color] of [['身份已复核',c.reviewed,'#93aaba'],['模拟已准入',c.admitted,'#507393'],
+      ['已初始化',c.initialized,'#2b9390'],['有活动回执',c.active,'#00695f']]) {
+      const v=fraction(n,c.target);
+      const value=node('dd','',node('strong','',num(n)),node('em','',rate(v)));
+      stages.append(div('',div('statline',node('dt','',name),value),track(v,color)));
+    }
+    const result=panel(head(title('本期模拟进度'),label('目标 '+people(c.target),'blue')),
+      note('各阶段按本期目标计算，占比独立，人数有重叠。','fine intro'),stages,
+      note('已准入 '+num(c.admittedPartitions)+' / '+num(c.targetPartitions)+' 个分区。'+
+        (count(c.reserved)?'准入者中有 '+people(c.reserved)+' 由个人档案管理。':'')));
+    if(c.issues.length){
+      const stages={review:'身份复核',admission:'模拟准入',initialization:'初始化',activity:'活动',scope:'范围',source:'来源'};
+      const reasons={invalid:'存在未通过核验的回执',unavailable:'缺少可核验来源',revoked:'有回执已撤销'};
+      const messages=c.issues.map(item=>{
+        const [s,v]=item.split('-');
+        return (stages[s]||'统计')+(reasons[v]||'需复核');
+      });
+      result.append(note([...new Set(messages)].join('，')+'。'));
+    }
+    return result;
+  }
+
+  function activity(r) {
+    const c=r.cohort;
+    const result=panel(head(title('日常活动分布'),label('模拟记录','blue')),
+      note('按各分区最新回执统计，计划中的工作与采购不计入实际事件。','fine'));
+    if(!c.activities || !c.active) {
+      result.append(note(c.active===0?'本期暂无有效活动回执。':'当前无法核验已保存的活动回执。','empty'));
+      return result;
+    }
+    const categories=[
+      ['rest','休息','#236c70'],['self_care','个人照料','#6d9eb0'],['learning','学习','#7a73b2'],
+      ['livelihood_planning','生计规划','#385c92'],['provisioning_planning','采购规划','#d99c45'],
+      ['social','社交','#c66c55'],['leisure','休闲','#77ad94']
+    ];
+    const ring=graphic('0 0 200 200'), list=node('dl','legend');
+    let offset=0;
+    for(const [key,name,color] of categories){
+      const n=c.activities[key], size=100*n/c.active;
+      if(size>0)ring.append(svg('circle',{cx:100,cy:100,r:84,fill:'none',stroke:color,'stroke-width':25,
+        transform:'rotate(-90 100 100)',pathLength:100,'stroke-dasharray':size+' 100','stroke-dashoffset':-offset}));
+      offset+=size;
+      const dot=graphic('0 0 10 10');
+      dot.setAttribute('width',10);dot.setAttribute('height',10);
+      dot.append(svg('circle',{cx:5,cy:5,r:5,fill:color}));
+      list.append(line(div('',dot,name),num(n)));
+    }
+    const caption=node('figcaption','',node('strong','',num(c.active)),small('活动人数'));
+    const lag=r.asOf.worldMs-c.throughMinMs;
+    result.append(div('donut',node('figure','ring',ring,caption),list),
+      note('覆盖 '+num(c.activePartitions)+' 个分区。'+(lag>0?'最早一份回执距当前结算 '+duration(lag)+'。':'回执已同步至当前结算时点。')));
+    return result;
+  }
+
+  function regions(r) {
+    const parent=r.trail.at(-1);
+    if(!r.children.length)return null;
+    const level={federal:'州',state:'城市',city:'区'}[parent.tier];
+    const names=['地区','模型人口','本期目标','已准入','已初始化','有活动回执','活动占目标'];
+    const body=node('tbody');
+    const header=node('tr','',...names.map(n=>node('th','',n)));
+    const table=node('table','',node('thead','',header),body);
+    table.setAttribute('aria-label','分地区模拟统计');
+    for(const c of r.children) {
+      const b=button(c.name+'　›','linkbtn',()=>drill(c.territoryId),c.territoryId);
+      const x=fraction(c.active,c.target);
+      const progress=div('pair',track(x),rate(x));
+      const values=[b,num(c.modelPopulation),num(c.target),num(c.admitted),num(c.initialized),num(c.active),progress];
+      body.append(node('tr','',...values.map(v=>node('td','',v))));
+    }
+    return panel(head(div('pair',title('分地区统计'),small(r.children.length+' 个'+level)),chooseRegion(r)),
+      note('选择地区查看入住、在岗与出行。下表显示初始归属地的模型和本期模拟进度。','fine'),
+      div('tablewrap',table));
+  }
+
+  function population(r) {
+    const detail=byId('events')?.querySelector('details')?.open;
+    const events=eventPanel(r);
+    if(detail)events.querySelector('details').open=true;
+    const first=head(div('pair',title('已核实事件'),label('按人去重')),chooseRegion(r));
+    const rows=[first,events,div('grid2',progress(r.cohort),activity(r)),regions(r)].filter(Boolean);
+    content.replaceChildren(...rows);
+  }
+
+  function economy(r) {
+    const {employment:work,income:pay,housing:homes,vehicles:cars,business:firms,model}=r.economy;
+    function financial(name,metric,rows,kind='记录样本') {
+      const v=metric.unit==='ratio'?rate(metric.value):num(metric.value);
+      const tag=label(kind,metric.model?'blue':'');
+      const result=panel(head(node('h3','',name),tag),
+        node('strong','big',v,metric.unit==='ratio'?null:small(metric.unit)),
+        node('dl','',...rows.map(([k,n])=>line(k,num(n)))),
+        note(metric.scope,'fine'));
+      result.classList.add('financial');
+      if(metric.groups?.length) {
+        const hist=node('dl','hist');
+        for(const g of metric.groups){
+          hist.append(div('',node('dt','',g.name),track(fraction(g.count,metric.denominator),metric.model?'#426c99':'#16766e'),
+            node('dd','',num(g.count))));
+        }
+        result.append(hist);
+      }
+      if(metric.reason)result.append(note(metric.reason,'fine'));
+      return result;
+    }
+    const m=model.employment, inc=model.income,h=homes.public;
+    content.replaceChildren(
+      div('breakhead',title('实际记录与样本'),small('各项分母独立')),
+      div('grid2 eco',
+        financial('申请后未任职占比',work,[['已核实任职人数',work.employed],['近 7 游戏日申请且仍未任职',work.seeking]]),
+        financial('企业累计净盈亏',firms,[['已核验单位',firms.denominator],['盈利',firms.profitCount],['持平',firms.evenCount],['亏损',firms.lossCount],['未核验',firms.unverified],['营业收入',firms.revenue],['成本',firms.costs],['工资',firms.wages]]),
+        financial('近 7 游戏日账户平均实领工资',pay,[['领薪账户',pay.recipients],['入账笔数',pay.payments],['实领总额',pay.total]]),
+        financial('角色自有车辆占比',cars,[['核验角色',cars.denominator],['自有车辆角色',cars.owned],['租车角色',cars.rented],['无法核验',cars.unverified]]),
+        financial('挂牌住房登记空置率',homes,[['挂牌套数',homes.listed],['产权登记',homes.owned],['有效租约',homes.rented],['出生住房保留',homes.birthReserved],['无上述登记',homes.numerator]]),
+        financial('公共初始住房未分配率',h,[['已登记套数',h.registered],['已分配套数',h.assigned],['未分配套数',h.unassigned]])),
+      div('breakhead',title('全国模型'),small('独立展示模拟账与初始分布')),
+      div('grid2 eco',
+        financial('模型失业率',m,[['就业人数',m.employed],['求职人数',m.seeking],['未分类人口',m.unclassified]],'就业模型'),
+        financial('家庭等价月收入中位数',inc,[['覆盖人数',inc.people],['家庭数',inc.households]],'初始模型')));
+  }
+
+  function validate(r,q) {
+    if(!r?.ok || r.schema!=='world63-statistics-v1' || r.readOnly!==true || r.section!==q.section ||
+       !count(r.asOf?.worldMs) || !count(r.asOf.version))return false;
+    if(q.section==='economy')
+      return r.economy?.ok===true && r.economy.worldVersion===r.asOf.version && r.economy.worldMs===r.asOf.worldMs;
+    if(q.area!==r.area || q.area!==r.trail?.at(-1)?.id || q.population!==r.population || q.period!==r.period)return false;
+    const c=r.cohort,e=r.events;
+    const within=(n,d)=>n===null||count(n)&&count(d)&&n<=d;
+    return c.territoryId===q.area && e.period===q.period && count(c.modelPopulation) && count(c.target) &&
+      within(c.target,c.modelPopulation) && within(c.admitted,c.reviewed) && within(c.initialized,c.admitted) &&
+      within(c.active,c.initialized) && (e.covered===null || e.covered===(q.population==='scheduled'?c.admitted:c.modelPopulation)) &&
+      within(e.housed,e.materialized) && within(e.onDuty,e.checkedIn) && within(e.checkedIn,e.appointed) &&
+      within(e.travelled,e.covered) && within(e.commuted,e.travelled) && within(e.moving,e.travelled) &&
+      (!c.activities || Object.values(c.activities).reduce((a,b)=>a+b,0)===c.active);
+  }
+
+  function archived(q) {
+    if(q.section==='economy')return archive.economy;
+    const area=archive.reports[q.area];
+    if(!area)return null;
+    const {variants,...shared}=area;
+    return {...shared,...q,...variants[q.population][q.period]};
+  }
+  function showTime(t) {
+    const date=t.local?'游戏时间 '+t.local:'建档后 '+duration(t.elapsedMs);
+    const lag=t.lagMs>=1000?' · 结算滞后 '+duration(t.lagMs):'';
+    stamp.classList.toggle('paused',Boolean(t.paused||lag||archive));
+    stamp.replaceChildren(node('b','',date),(t.paused?'时钟暂停 · ':'')+'结算版本 '+num(t.version)+lag);
+  }
+  async function load() {
+    const q=route(), scroll=Boolean(current?.area!==q.area || current?.section!==q.section);
+    pending?.abort();
+    const controller=new AbortController();
+    pending=controller;
+    const timeout=setTimeout(()=>controller.abort(),30000);
+    content.setAttribute('aria-busy','true');
+    refresh.disabled=true;
+    download.disabled=true;
+    if(!current)notice.textContent='正在核对统计来源…';
+    try {
+      let r;
+      if(archive)r=archived(q);
+      else {
+        const params=new URLSearchParams({feed:'national-statistics',...q});
+        const res=await fetch(location.pathname+'?'+params,{headers:{Accept:'application/json','X-Xile-Map-Mode':'national-63'},
+          cache:'no-store',credentials:'same-origin',signal:controller.signal});
+        if(!res.ok)throw new Error(String(res.status));
+        r=await res.json();
+      }
+      if(pending!==controller)return;
+      if(!validate(r,q))throw new Error('invalid');
+      const focus=document.activeElement?.dataset.focus;
+      const x=content.querySelector('.tablewrap')?.scrollLeft;
+      breadcrumbs(r);
+      showTime(r.asOf);
+      if(q.section==='population')population(r);else economy(r);
+      notice.replaceChildren();
+      for(const tab of tabs) {
+        if(tab.dataset.section===q.section)tab.setAttribute('aria-current','page');
+        else tab.removeAttribute('aria-current');
+      }
+      if(scroll)window.scrollTo(0,0);
+      else {
+        if(x)content.querySelector('.tablewrap')?.scrollTo(x,0);
+        if(focus)[...document.querySelectorAll('[data-focus]')].find(b=>b.dataset.focus===focus)?.focus({preventScroll:true});
+      }
+      current=r;
+      download.disabled=false;
+    } catch(error) {
+      if(pending!==controller)return;
+      current=null;
+      content.replaceChildren();
+      stamp.replaceChildren();
+      byId('trail').replaceChildren();
+      byId('heading').textContent='全国统计局';
+      const message=error.message==='401'?'登录已失效，请返回官网重新登录。':error.message==='403'?
+        '当前账号无权查看这份报表。':'统计来源暂时无法核验。';
+      notice.replaceChildren(message,button('返回全国概览','',()=>{if(location.hash)location.hash='';else load()}));
+    } finally {
+      clearTimeout(timeout);
+      if(pending===controller){
+        pending=null;
+        content.setAttribute('aria-busy','false');
+        refresh.disabled=false;
+      }
+    }
+  }
+  download.addEventListener('click',()=>{
+    if(!current || pending)return;
+    const exported=archive?.synthetic?{...current,synthetic:true}:current;
+    const url=URL.createObjectURL(new Blob([JSON.stringify(exported,null,2)],{type:'application/json'}));
+    const a=document.createElement('a');
+    a.href=url;
+    a.download=(archive?.synthetic?'sample-':'')+'statistics-'+(current.area||'economy')+'-v'+current.asOf.version+'.json';
+    a.click();
+    setTimeout(()=>URL.revokeObjectURL(url),1000);
+  });
+  tabs.forEach(tab=>tab.addEventListener('click',()=>navigate({section:tab.dataset.section})));
+  refresh.addEventListener('click',load);
+  window.addEventListener('hashchange',load);
+  if(!archive) {
+    const update=()=>{if(auto.checked && !pending && document.visibilityState==='visible')load()};
+    setInterval(update,60000);
+    document.addEventListener('visibilitychange',update);
+  }
+  load();
+}

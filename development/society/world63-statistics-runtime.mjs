@@ -1,0 +1,49 @@
+// Only reached by the official world63 dispatcher. The map and the
+// statistics document share an origin and the existing session authority.
+import {readStatisticsReport,validStatisticsSelection} from './world63-statistics-report.mjs';
+import {statisticsPage} from './world63-statistics-page.mjs';
+
+export const statisticsFeed='national-statistics';
+const headers={'Cache-Control':'private, no-store','Vary':'Cookie, Accept, X-Xile-Map-Mode',
+  'X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','Cross-Origin-Resource-Policy':'same-origin'};
+const fail=(status,error,extra)=>Response.json({ok:false,error},{status,headers:{...headers,...extra}});
+
+export async function fetchNationalStatistics(request,env,{authorize,readClock,readIncome}={}) {
+  const {origin,pathname,searchParams:params}=new URL(request.url);
+  if (pathname!=='/api/world/world63/society' || env?.WORLD63_OWNER_ROLLOUT!=='owner-approved-v1'
+      || env.SOCIETY!=='enabled' || !params.getAll('feed').includes(statisticsFeed)) return fail(404,'未开放。');
+  if (request.method!=='GET') return fail(405,'统计局只提供查询。',{Allow:'GET'});
+  if (request.headers.has('Origin') && request.headers.get('Origin')!==origin) return fail(403,'请在本站查询。');
+  const html=request.headers.get('Accept')?.includes('text/html');
+  const keys=[...params.keys()];
+  const allowed=html ? ['feed'] : ['feed','section','area','population','period'];
+  if (keys.some(k=>!allowed.includes(k) || params.getAll(k).length!==1)
+    || params.get('section')==='economy' && keys.length!==2) return fail(400,'无效的统计参数。');
+  if (!html && request.headers.get('X-Xile-Map-Mode')!=='national-63') return fail(403,'地图运行模式不匹配。');
+  const selection=Object.fromEntries(params);
+  if (!validStatisticsSelection(selection)) return fail(400,'无效的统计范围。');
+  try {
+    const user=await authorize(request,env);
+    if (user instanceof Response) return user;
+    if (typeof user!=='string' || !user) return fail(401,'请先登录官网账号。');
+    // The economy includes potentially small player and business samples.
+    const owner=user===env.XILE_OWNER_UID;
+    if (html) {
+      const nonce=crypto.randomUUID().replaceAll('-','');
+      const csp="default-src 'none'; script-src 'nonce-"+nonce+"'; style-src 'nonce-"+nonce+
+        "'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'";
+      return new Response(statisticsPage(nonce,owner),{headers:{...headers,'Content-Type':'text/html; charset=utf-8',
+        'Content-Security-Policy':csp,'X-Frame-Options':'DENY'}});
+    }
+    if (selection.section==='economy' && !owner) return fail(403,'经济样本仅限站长查看。');
+    // Retry once if another world commit lands between independent reads.
+    for (let attempt=0;attempt<2;attempt++) {
+      const clock=await readClock(env);
+      if (!clock || typeof clock.paused!=='boolean') break;
+      const report=await readStatisticsReport(env.XILE_DB,selection,{clock,readIncome:()=>readIncome?.(env)});
+      if (report.ok) return Response.json(report,{headers});
+      if (!['world-changed','clock'].includes(report.code)) break;
+    }
+  } catch {}
+  return fail(503,'本次统计未能核验，请稍后刷新。');
+}

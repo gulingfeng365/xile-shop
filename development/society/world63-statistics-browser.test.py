@@ -1,0 +1,148 @@
+"""Real owner entry on synthetic memory D1 via stdio. No HTTP listener or live account."""
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import tempfile
+from urllib.parse import urlsplit
+
+from playwright.sync_api import sync_playwright, expect
+
+HERE = Path(__file__).resolve().parent
+ORIGIN = 'https://bureau.invalid'
+URL = ORIGIN + '/api/world/world63/society?feed=national-statistics'
+SNAPS = os.environ.get('STATS_SCREENSHOTS')
+SERVER = """
+import {createInterface} from 'node:readline';
+import {statisticsWebFixture} from './world63-statistics-fixture.mjs';
+import {world63OwnerEntry} from './world63-owner-entry.mjs';
+const {env,sqlite}=await statisticsWebFixture({partitions:1322});
+sqlite.exec('PRAGMA query_only=ON');
+const app=world63OwnerEntry({});
+for await(const line of createInterface({input:process.stdin,crlfDelay:Infinity})){
+  const {url,headers}=JSON.parse(line);
+  const r=await app.fetch(new Request(url,{headers}),env);
+  console.log(JSON.stringify({status:r.status,headers:Object.fromEntries(r.headers),body:await r.text()}));
+}
+sqlite.close();
+"""
+
+
+def run():
+    child = subprocess.Popen(['node', '--input-type=module', '-e', SERVER], cwd=HERE,
+                             text=True, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                             env={**os.environ, 'CITY_NATIONAL': '1'})
+    errors = []
+    requests = []
+    fault = False
+
+    def serve(route):
+        req = route.request
+        if req.url == ORIGIN + '/favicon.ico':
+            route.fulfill(status=204)
+            return
+        if req.method != 'GET' or not req.url.startswith(URL):
+            errors.append('Unexpected request ' + req.method + ' ' + req.url)
+            route.abort()
+            return
+        requests.append(req.url)
+        if fault:
+            route.fulfill(status=503, body='{}', content_type='application/json')
+            return
+        child.stdin.write(json.dumps({'url': req.url, 'headers': req.all_headers()}) + '\n')
+        child.stdin.flush()
+        result = json.loads(child.stdout.readline())
+        route.fulfill(**result)
+
+    def screenshot(page, name):
+        if SNAPS:
+            p = Path(SNAPS)
+            p.mkdir(exist_ok=True, parents=True)
+            page.screenshot(path=str(p / (name + '.png')), full_page=True)
+
+    def check_width(page):
+        assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+        assert page.locator('.metric').evaluate_all(
+            'xs=>xs.every(x=>x.scrollWidth<=x.clientWidth+1)')
+
+    try:
+        with sync_playwright() as p, tempfile.TemporaryDirectory() as folder:
+            browser = p.chromium.launch(headless=True,
+                                        executable_path=os.environ.get('CHROME_BIN') or shutil.which('chromium'))
+            context = browser.new_context(viewport={'width': 1440, 'height': 980}, locale='zh-CN',
+                                          accept_downloads=True)
+            context.add_cookies([{'url': ORIGIN + '/', 'name': '__Host-xile_session',
+                                  'value': 'statistics-fixture', 'httpOnly': True, 'secure': True}])
+            context.route('**/*', serve)
+            page = context.new_page()
+            page.on('pageerror', lambda error: errors.append(str(error)))
+            page.on('console', lambda msg: errors.append(msg.text)
+                    if 'Content Security Policy' in msg.text else None)
+            page.set_default_timeout(10000)
+            page.goto(URL)
+            values = page.locator('.metric .big')
+            expect(values).to_have_text(['2', '1', '1', '2'], timeout=20000)
+            expect(page.locator('tbody tr')).to_have_count(12)
+            expect(page.locator('#stamp')).to_contain_text('结算滞后')
+            check_width(page)
+            screenshot(page, 'desktop')
+            page.locator('#auto').uncheck()
+            page.get_by_text('近 24 小时', exact=True).click()
+            expect(values).to_have_text(['2', '1', '1', '3'])
+            page.get_by_text('全部编号', exact=True).click()
+            expect(values).to_have_text(['3', '1', '1', '4'])
+            expect(page.locator('.scope')).to_contain_text('25,000,000')
+            page.locator('summary').click()
+            page.locator('#refresh').click()
+            expect(page.locator('#content')).to_have_attribute('aria-busy', 'false')
+            expect(page.locator('details')).to_have_attribute('open', '')
+            page.locator('summary').click()
+            with page.expect_download() as dl:
+                page.locator('#export').click()
+            out = Path(folder) / 'readback.json'
+            dl.value.save_as(out)
+            data = json.loads(out.read_text())
+            assert data['period'] == 'day' and data['events']['travelled'] == 4
+            assert not any(key in out.read_text() for key in ['fixture-', 'windows', 'npc-cid-'])
+            for width in [820, 390, 320]:
+                page.set_viewport_size({'width': width, 'height': 844})
+                check_width(page)
+                if width == 390:
+                    screenshot(page, 'mobile')
+            page.set_viewport_size({'width': 390, 'height': 844})
+            for area, name in [('YD-BC', '北辰州'), ('YD-BC-01', '北辰市'), ('YD-BC-01-D01', '辰门区')]:
+                page.locator('select').first.select_option(area)
+                expect(page.locator('h1')).to_have_text(name)
+                check_width(page)
+            expect(page.locator('table')).to_have_count(0)
+            page.locator('#trail').get_by_text('全国', exact=True).click()
+            expect(page.locator('tbody tr')).to_have_count(12)
+            page.get_by_text('民生与经济', exact=True).click()
+            expect(page.locator('.financial')).to_have_count(8)
+            expect(page.locator('#content')).to_contain_text('50%')
+            check_width(page)
+            page.set_viewport_size({'width': 1280, 'height': 900})
+            screenshot(page, 'economy')
+            page.go_back()
+            expect(values).to_have_text(['3', '1', '1', '4'])
+            fault = True
+            page.locator('#refresh').click()
+            expect(page.locator('#notice')).to_contain_text('暂时无法核验')
+            expect(page.locator('#export')).to_be_disabled()
+            expect(values).to_have_count(0)
+            fault = False
+            page.locator('#refresh').click()
+            expect(values).to_have_count(4)
+            assert all(urlsplit(url).netloc == 'bureau.invalid' for url in requests)
+            assert not errors, errors
+            print('PASS statistics UI, mobile to desktop, same-origin reads', len(requests))
+            context.close()
+            browser.close()
+    finally:
+        child.stdin.close()
+        child.wait(timeout=20)
+
+
+if __name__ == '__main__':
+    run()
