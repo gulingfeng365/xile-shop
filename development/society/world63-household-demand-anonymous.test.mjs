@@ -184,3 +184,38 @@ test('optional composition keeps the current housing response usable and discard
  assert.equal(revoked.planningStatus,'verified-approved-original-scope');assert.equal(revoked.anonymousDemand,undefined);
  assert.deepEqual(await read(db,raw),revoked);
 });
+
+test('anonymous planning requires full read-only permissions and the approved housing source',async ctx=>{
+ const f=setup(ctx),housing=await f.housing(0),capacity=await f.capacity(),market=f.market();
+ const project=(h,c=capacity)=>planner.city({housing:h,capacity:c,market});
+ assert.equal(project(housing).writes,0);
+ for(const flag of ['allocation','transactions','mutations','personDetails']){
+  const changed={...housing,permissions:{...housing.permissions,[flag]:true}};
+  assert.throws(()=>project(changed),/unverified-full-housing/);
+ }
+ const planning={...housing.planning,sourceAggregateProof:'0'.repeat(64)};
+ assert.throws(()=>project({...housing,planning}),/unverified-full-housing/);
+ assert.throws(()=>project(housing,{...capacity,verified:'true'}),/unverified-capacity/);
+});
+
+test('a changed authorization or mutable stock snapshot at final read cannot inherit the previous projection',async ctx=>{
+ const f=setup(ctx);
+ const db={prepare(sql){
+  assert.match(sql,/^WITH /);const q=f.db.prepare(sql);
+  return {bind:(...args)=>({all:async()=>({results:q.all(...args)})})};
+ }};
+ const read=withAnonymousHouseholdDemand({encoded,readCommittedQuotes:f.market});
+ for(const field of ['allocation','transactions','stock']){
+  const latest=await f.housing(0);let calls=0;
+  const result=await read(db,async()=>{
+   if(++calls===2){
+    if(field==='stock'){
+     latest.stock.heldByRent++;latest.stock.offerableToEligibleUnhousedRole--;
+     latest.planning.minimumNewHomesIfEveryOfferLawfullyAllocated++;
+    }else latest.permissions[field]=true;
+   }
+   return latest;
+  });
+  assert.equal(calls,2);assert.ok(!Object.hasOwn(result,'anonymousDemand'));assert.deepEqual(result,latest);
+ }
+});

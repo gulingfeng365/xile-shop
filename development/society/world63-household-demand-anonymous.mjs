@@ -99,12 +99,19 @@ function indexArchive(data){
   keys.every(k=>sum(profiles,k)===national[k]),'households-not-conserved');
  return {cities,national:counts(national)};
 }
+// Full-scope basis pinned by the published housing-supply catalogue.
+const housingProof='c3c55fb914870b20445bd41330947842284da22d69fc43c30a0d588ce53aa05b';
+function approvedHousing(h){
+ return h?.ok===true&&h.readOnly===true&&h.formal===true&&h.source==='native-world63-city-housing-stock'&&
+  h.planningStatus==='verified-active-full-source-scope'&&h.planning?.sourceAggregateProof===housingProof&&
+  ['mutations','transactions','personDetails','allocation'].every(key=>h.permissions?.[key]===false);
+}
+// Capture an immutable comparison before awaiting other source owners. Never
+// include the private viewer object in the anonymous inputs or in this key.
+const housingState=h=>JSON.stringify([h.version,h.tick,h.city?.city,h.stock,h.planning]);
 function reconcileHousing(housing,profile,districts,national){
  const p=housing.planning,s=housing.stock;
- check(housing.ok&&housing.readOnly===true&&housing.formal===true&&housing.source==='native-world63-city-housing-stock'&&
-  housing.permissions?.mutations===false&&housing.permissions.personDetails===false&&
-  housing.planningStatus==='verified-active-full-source-scope'&&p?.national?.people===national.people&&
-  /^[0-9a-f]{64}$/.test(p.sourceAggregateProof)&&
+ check(approvedHousing(housing)&&p?.national?.people===national.people&&
   p.national.historicalHouseholds===national.households&&p.people===profile.people&&
   p.historicalHouseholds===profile.households&&p.currentHouseholdRelationshipsVerified===null&&
   p.currentResidentsVerified===null&&p.actualLegalDeficit===null&&p.formalHousingAssignedByPlan===0&&
@@ -170,7 +177,7 @@ export async function compileAnonymousHouseholdDemand(encoded){
   const id=housing?.city?.city;
   check(count(id,0,62)&&count(mealsPerPerson,1,3)&&count(rentTerms,1,5),'invalid-comparison');
   const {profile,districts}=cities[id],rent=reconcileHousing(housing,profile,districts,national);
-  check(capacity?.verified&&capacity.source==='existing-formal-society-entities'&&
+  check(capacity?.verified===true&&capacity.source==='existing-formal-society-entities'&&
    capacity.scope==='world63-economic-pressure-v1'&&capacity.epochId===pins.epoch_id&&capacity.epochAt===pins.epoch_at&&
    count(housing.version,1)&&capacity.worldVersion===housing.version&&count(housing.tick)&&capacity.window===housing.tick&&
    count(capacity.worldMs,pins.epoch_at)&&capacity.rows?.length===756&&capacity.writes===0&&capacity.formalChange===false,
@@ -215,7 +222,8 @@ export function withAnonymousHouseholdDemand({encoded,readCommittedQuotes}={}){
  let ready;
  return async function read(db,readHousing){
   const h=await readHousing();
-  if(h?.planningStatus!=='verified-active-full-source-scope')return h;
+  if(!approvedHousing(h))return h;
+  const initial=housingState(h);
   let anonymousDemand=null;
   try{
    const scope={scope:'world63-economic-pressure-v1',epochId:pins.epoch_id,epochAt:pins.epoch_at,
@@ -230,9 +238,7 @@ export function withAnonymousHouseholdDemand({encoded,readCommittedQuotes}={}){
    // projection cannot restore a planning estimate or report zero demand.
   }
   const latest=await readHousing();
-  if(!latest||latest.version!==h.version||latest.tick!==h.tick||latest.city?.city!==h.city.city||
-   latest.planningStatus!==h.planningStatus||JSON.stringify(latest.stock)!==JSON.stringify(h.stock)||
-   JSON.stringify(latest.planning)!==JSON.stringify(h.planning))return latest;
+  if(!approvedHousing(latest)||housingState(latest)!==initial)return latest;
   return {...latest,anonymousDemand};
  };
 }
