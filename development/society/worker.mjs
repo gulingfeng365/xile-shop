@@ -24,7 +24,7 @@ import {presence,walkingPresenceSince} from './presence.mjs';
 import {formalManufacturingPresenceEntry,captureManufacturingPresence,matchingManufacturingEntry,readManufacturingPresence} from './world63-manufacturing-presence.mjs';
 import {verifiedParkingResume} from './world63-vehicle-parking.mjs';
 import {readState,writeState} from './storage.mjs';
-import {create,advance,act,view,RuleError} from './model.mjs';
+import {create,advance as advanceWorld,act,view,RuleError} from './model.mjs';
 const reply=(data,status=200)=>Response.json(data,{status,headers:{'Cache-Control':'no-store'}});
 export async function hash(token){
  const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(token));
@@ -49,6 +49,9 @@ export async function sample(env){
 }
 export async function processWorld(env,user=null,command=null,focus,policeFeed=false){
  const linked=linkedEnabled(env,env[existingWorld63]===true);
+ // Bind this option once for the retry loop; preserve the existing clock,
+ // observers and any other simulation inputs.
+ const advance=linked?(s,now,observers,options)=>advanceWorld(s,now,observers,{...options,linked:true}):advanceWorld;
  if(linkedAction(command)&&!linked)throw new RuleError('当前世界尚未开放这项服务');
  const lifeRule=env[existingWorld63]===true?world63LifePolicy:null;
  const cultureEnabled=env.SOCIETY==='sandbox'&&env.SOCIETY_CULTURE==='isolated';
@@ -114,12 +117,12 @@ export async function processWorld(env,user=null,command=null,focus,policeFeed=f
     if(at)person.armory.lastSpot={room:at.room,x:at.x,y:at.y,at:now};
    }
   }
+  let projectedVersion=row.version,creditFence;
   // An idle map may still send a pursuit heartbeat after the expiry deadline.
   const pursuitBefore=env[existingWorld63]===true&&command?.type==='armory'&&command.op==='police'
    ?s.people[user]?.armory?.case:null;
-  const courtChanged=!paused&&advance(s,now,observers,{formalWorld63:env[existingWorld63]===true,linked});
-  let delta=0,replay=false,payout,receiptFence;
-  let projectedVersion=row.version;
+  const courtChanged=!paused&&advance(s,now,observers,{formalWorld63:env[existingWorld63]===true});
+  let delta=0,replay=false,payout,parkingFence;
   if(command){
    const receipt=await query('SELECT command,version FROM society_receipts WHERE actor=? AND request_id=?',user,command.request).first();
    if(receipt&&receipt.command!==JSON.stringify(command))throw new RuleError('请求编号已被使用');
@@ -149,7 +152,7 @@ export async function processWorld(env,user=null,command=null,focus,policeFeed=f
        const {readParkingFootProof,parkingHeadFence}=await import('./world63-parking-foot-proof.mjs');
        at.footAuthority=await readParkingFootProof(env,user,{resume:command.op==='depart'});at.serverNow=Date.now();
        const expiresAt=command.op==='depart'?s.people[user]?.caravan?.vehicleParking?.pickup?.expiresAtReal:null;
-       if(at.footAuthority&&(expiresAt===null||Number.isSafeInteger(expiresAt)))receiptFence=parkingHeadFence(at.footAuthority,expiresAt);
+       if(at.footAuthority&&(expiresAt===null||Number.isSafeInteger(expiresAt)))parkingFence=parkingHeadFence(at.footAuthority,expiresAt);
       }
       if(Number.isSafeInteger(at.x)&&Number.isSafeInteger(at.y)){const {results}=await query(`SELECT p.x,p.y,json_extract(o.detail,'$.style') AS style,json_extract(o.detail,'$.angle') AS angle FROM society_presence p LEFT JOIN society_outfits o ON o.actor=p.actor WHERE p.actor<>? AND p.room='street' AND p.vehicle=1 AND p.seen>? AND p.x BETWEEN ? AND ? AND p.y BETWEEN ? AND ? LIMIT 64`,user,Date.now()-5000,at.x-400,at.x+400,at.y-400,at.y+400).all();peers=results;}
      }
@@ -244,7 +247,7 @@ export async function processWorld(env,user=null,command=null,focus,policeFeed=f
      env.WORLD63_VEHICLE_INSTANCE==='new-issues-v1'&&(env[existingWorld63]===true||env.SOCIETY==='sandbox'),
      command.type==='highwayJourney'&&highwayEnabled(env,env[existingWorld63]===true)?{stamp:Date.now(),scope:env[existingWorld63]===true?await world63VisualReturnScope(db,user,s.people[user]):user}:null,
      linked?{facts}:null);
-    if(facts)receiptFence=financeFence(user,facts,command.op);
+    if(facts)creditFence=financeFence(user,facts,command.op);
     if(formalBefore)keepOfficialPayEvidence(s.people[user],{command,before:formalBefore,amount:delta,worldMs:now});
     if(captureEvents)recordSocietyReceipt(s,{actor:user,command,delta,worldMs:now,previousJob,previousWork,previousAppointment,archivedAppointment,resale:payout?.offer,acceptedGift,previousDiplomas,previousFirmCount,previousLoan,archivedLoan,previousLife});
     // Pin the short-lived visual to the most recent presence sample, not
@@ -259,7 +262,7 @@ export async function processWorld(env,user=null,command=null,focus,policeFeed=f
    throw new RuleError('开发阶段不允许写入角色死亡、移除或替换，原有伤情和记录保持不变。');
   if(!paused&&(!row.version||before!==s.tick||courtChanged||s.shipments!==shipments||command&&!replay)){
    const version=(row?.version||0)+1;
-   const posted=command&&!replay;
+   const posted=command&&!replay,receiptFence=creditFence??parkingFence;
    try{
     await db.batch([
      posted&&receiptFence?query('INSERT INTO society_receipts VALUES(?,?,?,?,CASE WHEN '+receiptFence.sql+' THEN ? ELSE -1 END,?)',user,command.request,JSON.stringify(command),delta,...receiptFence.bind,version,now):

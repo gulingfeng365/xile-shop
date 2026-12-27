@@ -785,14 +785,12 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   if(municipalDutySnapshot===ticket&&scope===visualReturnScope&&city===selectedCity&&sector===0&&tab===1&&dialog.open&&!document.hidden)render()
  }
  function render(){
-  citySelect.value=city;
   const linked=!!data?.linked?.scope&&towns.length>3;
   if(!linked&&tab>=14)tab=0;
   tabs.classList.toggle('linkedTabs',linked);
-  [...tabs.children].forEach((b,i)=>{
-   if(i>=14)b.hidden=!linked;
-   b.setAttribute('aria-pressed',i===tab)
-  });
+  for(const extra of tabs.querySelectorAll('[data-linked]'))extra.hidden=!linked;
+  citySelect.value=city;
+  [...tabs.children].forEach((b,i)=>b.setAttribute('aria-pressed',i===tab));
   const occupationFocus=document.activeElement?.closest?.('[data-occupation-directory]');
   const previousOccupationFocus=occupationFocus&&['INPUT','SELECT'].includes(document.activeElement.tagName)?{key:occupationFocus.dataset.occupationDirectory,tag:document.activeElement.tagName}:null;
   if(tab!==0)lifecyclePilotHost.detach();
@@ -1937,7 +1935,10 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
  towns.forEach((name,i)=>el(citySelect,'option',name).value=i);
  citySelect.onchange=()=>{selectedStand=undefined;fieldMode=false;city=Number(citySelect.value);firm=city*12+sector;show(tab>2&&tab<5?0:tab);if(towns.length>3)sync()};
  [towns.length>3?'全国':'三城','招聘','企业','我的','案件','市集','街坊','熟人','勤务','车队','法典',...(towns.length>3?['学业','结社']:[]),'交警'].forEach((name,i)=>button(tabs,name,()=>show(i)));
- if(towns.length>3)linkedNames.forEach((name,i)=>{button(tabs,name,()=>show(i+14)).hidden=true});
+ if(towns.length>3)linkedNames.forEach((name,i)=>{
+  const extra=button(tabs,name,()=>show(i+14));
+  extra.dataset.linked='';extra.hidden=true
+ });
  document.querySelector('#civic').onclick=()=>open();
  document.addEventListener('visibilitychange',()=>{
   if(!document.hidden&&!data?.me.incident&&(data?.me.work||data?.me.assignment)&&!data.paused)sync({type:'pulse'})

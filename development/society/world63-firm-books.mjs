@@ -26,6 +26,16 @@ export function observeTrading(s,enabled){
  }
 }
 
+// Retain each handler's return value and any extra schedule arguments.
+export function withTradingBooks(operation){
+ return (s,...args)=>{
+  const post=observeTrading(s,true);
+  const result=operation(s,...args);
+  post();
+  return result
+ }
+}
+
 export function operationsSummary(firm){
  const book=firm.pnl;
  return book?{revenue:book.revenue,wages:book.wages,costs:book.costs,netProfit:book.netProfit}:null;

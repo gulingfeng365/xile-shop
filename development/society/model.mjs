@@ -4,7 +4,7 @@ import {prepareFormalLot,reserveFormalLot,inspectFormalLot,stageFormalLotShipmen
 import {offerFormalBatchFreight,chooseFormalBatchFreight,dispatchFormalBatchFreight,markFormalBatchArrival,markFormalBatchMaterialConsumed,viewFormalBatchFreight} from './world63-formal-batch-freight.mjs';
 import {settleHome} from './home-market.mjs';
 import {buyStock,quote,serviceDebt,reservedDeposits,operatingCash} from './world63-credit-market.mjs';
-import {recordOperations,observeTrading} from './world63-firm-books.mjs';
+import {recordOperations,observeTrading,withTradingBooks} from './world63-firm-books.mjs';
 import {linkedAction,linkedAct,jobOffer,shiftJob,postLabor,beforeProduction,afterProduction} from './world63-linked-simulation.mjs';
 import {productionBonus,hasDrivingLicense} from './world63-career-development.mjs';
 import {roleOnStrike,onStrike,leaveLabor} from './world63-labor-relations.mjs';
@@ -373,7 +373,12 @@ function runPeriod(s,formalMfgContext=null){
  if(linked)afterProduction(s,log);
  return residents
 }
+const regularTrade={runErrands,marketDay};
+const recordedTrade={runErrands:withTradingBooks(runErrands),marketDay:withTradingBooks(marketDay)};
 export function advance(s,now,observers,formalMfgContext=null){
+ return advanceClock(s,now,observers,formalMfgContext,formalMfgContext?.linked?recordedTrade:regularTrade)
+}
+function advanceClock(s,now,observers,formalMfgContext,{runErrands,marketDay}){
  recruit(s);
  // Early preview attributed a meter to casual hand games. Keep the scores only.
  if(!s.casualPlayMigrated){
@@ -388,23 +393,16 @@ export function advance(s,now,observers,formalMfgContext=null){
   // Deliver before the weather and factory shift at the next boundary.
   // Sparse wake-ups must agree with a server that was continuously online.
   const end=(s.tick+1)*period-1;
-  const postSales=observeTrading(s,formalMfgContext?.linked);
   shopping=runErrands(s,from,end+1,quote)||shopping;
-  postSales?.();
   progressDrivers(s,end);
   from=end+1;
   progressRides(s,end,log);processSubcontracts(s,end,log);
   s.tick++;recoverObjects(s);advanceTrades(s);
   const residents=runPeriod(s,formalMfgContext);settleDrivers(s);
-  if(markets.length){
-   const postMarket=observeTrading(s,formalMfgContext?.linked);
-   marketDay(s);postMarket?.()
-  }
+  if(markets.length)marketDay(s);
   streetSales(s);commerceTick(s,residents);employmentTick(s);snapshot(s,s.tick*period)
  }
- const postSales=observeTrading(s,formalMfgContext?.linked&&from<now);
  shopping=runErrands(s,from,now,quote)||shopping;
- postSales?.();
  progressRides(s,now,log);processSubcontracts(s,now,log);
  s.now=now;
  const drivers=progressDrivers(s,now);
@@ -475,14 +473,14 @@ export function act(s,id,a,payout,spot,peers=[],lifeRule=null,authorityClock=nul
  const postTrade=observeTrading(s,trading);
  if(w&&!w.done&&['pulse','duty','backup','handover','cancel'].includes(a.type)&&attendance(w,current,spot,s.now,formalWorld63&&policeFieldAttendance(s,id,spot))){
   [delta,message]=finishShift(s,p,current,job,'absent',check);
- }else if(linkedAction(a))[delta,message]=linkedAct(s,id,a,check,log,linked,homeMarketEnabled);
- else if(a.type==='culture')message=cultureAction(s,id,p,a,check);
+ }else if(a.type==='culture')message=cultureAction(s,id,p,a,check);
  else if(a.type==='outing')[delta,message]=outingAction(s,p,a,spot,check,quote);
  else if(a.type==='social')message=peerExchange(s,p,a,spot,peers,check,person,id);
  else if(a.type==='daylife')[delta,message]=dailyAction(s,p,a,spot,check,s.now,p,id);
  else if(a.type==='leisure')message=leisureAction(s,p,a,spot,peers,check);
  else if(a.type==='legal')message=legalAction(s,id,p,a,spot,peers,check,log,formalWorld63,runningClock);
  else if(a.type==='armory')[delta,message]=armoryAction(s,p,a,spot,check,peers,actor=>s.people[actor]??=person(),id,runningClock);
+ else if(linkedAction(a))[delta,message]=linkedAct(s,id,a,check,log,linked,homeMarketEnabled);
  else if(a.type==='lesson')message=lessonAction(s,p,a,spot,check);
  else if(['setDown','pickUp','throwObject'].includes(a.type))message=moveObject(s,p,a,spot,check);
  else if(a.type==='counter')message=counterAction(s,p,a,check,log,id,spot);
