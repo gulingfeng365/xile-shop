@@ -1,0 +1,362 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {createHash} from 'node:crypto';
+import {DatabaseSync} from 'node:sqlite';
+import catalogue from './housing-supply/housing-supply-catalogue.json' with {type:'json'};
+
+process.env.CITY_NATIONAL='1';
+const {readStatisticsEconomy:read}=await import('./world63-statistics-economy.mjs');
+const {seedEconomyEntities}=await import('./world63-statistics-economy-fixture.mjs');
+const {ledgerLimit,employmentSQL,seekingSQL,incomeSQL}=await import('./world63-statistics-economy-sql.mjs');
+const {initialIncomeEncoded}=await import('./pop-formal-income-runtime.mjs');
+const {emptyPnl,postPnl}=await import('./enterprise.mjs');
+const {homeQuote}=await import('./home-market.mjs');
+const {readState}=await import('./storage.mjs');
+const {populationBaselineV1}=await import('./world63-pop-generated-baseline-v1.mjs');
+const {resolveGeneratedPopulation}=await import('./world63-pop-generated-index.mjs');
+const {byDoor}=await import('../../site/city2d-development.js');
+const {mapCities}=await import('../../site/city2d-cities.js');
+const {licences}=await import('../../site/city2d-enterprise.js');
+const {formalPopDurableAuthority:pop,generatedFormalCidProposal,formalPopAdmissionProofDescriptor,formalPopEventProofDescriptor,
+ materializeFormalPopMember,appendFormalPopEvent}=await import('./world63-pop-formal-durable.mjs');
+const {describeGeneratedAdmissionApproval,activateGeneratedAdmission,generatedAdmissionAuthority:admission}=await import('./world63-pop-formal-generated-admission.mjs');
+const {issueFormalJobChoice,formalJobActorChoiceAuthority:choice}=await import('./world63-formal-job-choice-owner.mjs');
+const {principalMigrationDDL,openFormalNpcPrincipal,commitFormalNpcEconomicReceipt,formalNpcEconomyPrincipalAuthority:economy}=
+ await import('./world63-formal-npc-economy-principal.mjs');
+
+const day=86400000;
+const epochId='national-initial-world.formal.v2',epochAt=1800000000000;
+const worldMs=epochAt+10*day;
+const base={epochId,epochAt,worldMs,worldVersion:7,tick:Math.floor(worldMs/14400000)};
+const c38Summary={epochId,epochAt,population:25000000,aliasOnly:true,authorizesAssets:false,authorizesEmployment:false,
+ manifestId:'abca3870754dc31f738a139ab1b95d921c3752bde5f2ddcd2156fb578ee28cde',
+ sourceCatalogManifest:'5c0037c5c05a28870e8263ede5f55529ed28695da7f8ecc482bdbcf2f24b054e',
+ sourceIdentityRoot:'4b2543b9ca21a0f1e83b4f0858cf6262a846521655faf325cd5a91aa592a0274',
+ allocationHash:catalogue.planningAllocationHash};
+const sources={c38Summary,incomeEncoded:initialIncomeEncoded};
+const hash=data=>createHash('sha256').update(JSON.stringify(data)).digest('hex');
+const sqlFile=file=>readFileSync(new URL(file,import.meta.url),'utf8');
+const bank='../../database/migrations/youdan-bank.sql';
+const society='../../database/migrations/city2d-society.sql';
+const sqlSources=['../../database/schema.sql',bank,society];
+const populationSources=['world63-pop-formal-durable-candidate.sql','world63-pop-formal-generated-admission-candidate.sql',
+ 'world63-pop-append-tranche-candidate.sql','world63-formal-job-choice-candidate.sql'];
+
+// Thin synchronous D1 binding over real SQLite, including transactional
+// batches. Named numbered parameters occur in upstream owner adapters.
+function adapter(db){
+ return {
+  prepare(sql){
+   const stmt=db.prepare(sql);
+   let args=[];
+   return {
+    bind(...a){args=/\?\d/.test(sql)?[Object.fromEntries(a.map((v,i)=>[String(i+1),v]))]:a;return this},
+    first:()=>stmt.get(...args)??null,all:()=>({success:true,results:stmt.all(...args)}),
+    run:()=>({success:true,meta:stmt.run(...args)})
+   }
+  },
+  batch(items){
+   db.exec('BEGIN');
+   try{
+    const results=items.map(item=>item.all());
+    db.exec('COMMIT');
+    return results;
+   }catch(e){db.exec('ROLLBACK');throw e}
+  }
+ };
+}
+
+function fixture(t,{population=false,seed=true}={}){
+ const sqlite=new DatabaseSync(':memory:');
+ t.after(()=>sqlite.close());
+ const db=adapter(sqlite),scope={...base};
+ for(const path of sqlSources)sqlite.exec(sqlFile(path));
+ const state={format:2,now:worldMs,tick:scope.tick,labour:{},seeking:{},districts:[]};
+ sqlite.prepare('INSERT INTO society_world VALUES(1,1,?)').run(JSON.stringify(state));
+ sqlite.prepare("INSERT INTO society_receipts VALUES('',?,'initial-national-world',0,2,?)").run(epochId,epochAt);
+ function save(){
+  scope.tick=state.tick;
+  scope.worldMs=state.now;
+  sqlite.prepare('UPDATE society_world SET version=?,body=? WHERE singleton=1').run(scope.worldVersion,JSON.stringify(state));
+ }
+ save();
+ if(seed)seedEconomyEntities(sqlite,scope);
+ if(population){
+  for(const file of [...populationSources,'world63-residential-unit-registration-candidate.sql'])sqlite.exec(sqlFile(file));
+  sqlite.prepare('INSERT INTO society_pop_registry_meta(epoch_id,epoch_at,baseline_sha,baseline_population) VALUES(?,?,?,25000000)')
+   .run(epochId,epochAt,'44b6091f5789693b23c6cb6358d59ac4b2ae6cf23f225d2e548706f71130e7f6');
+  for(const stmt of principalMigrationDDL)sqlite.exec(stmt);
+ }
+ return {sqlite,db,scope,state,save};
+}
+
+test('one persisted head, player-only ownership, one unit per listing and no personal contents or writes',async t=>{
+ const {db,sqlite,scope,state,save}=fixture(t);
+ const changes=()=>sqlite.prepare('SELECT total_changes() n').get().n;
+ const before=changes();
+ sqlite.exec('PRAGMA query_only=ON');
+ const x=await read(db,scope,sources);
+ assert.equal(x.ok,true,x.reason);
+ assert.deepEqual([x.worldMs,x.worldVersion,x.writes,changes()],[scope.worldMs,7,0,before]);
+ assert.deepEqual([x.housing.owned,x.housing.rented,x.housing.value],[1,1,1888/1890]);
+ assert.deepEqual([x.vehicles.owned,x.vehicles.rented,x.vehicles.value],[1,1,.5]);
+ assert.deepEqual([x.business.value,x.business.profitCount,x.business.wages,x.business.costs],[25,1,10,15]);
+ for(const value of [x.income.value,x.income.total,x.employment.value,x.employment.seeking,x.employment.nationalUnemploymentRate,
+  x.vehicles.npcOwners,x.vehicles.npcOwnershipRate,x.housing.actualVacancyRate,x.housing.public.value])assert.equal(value,null);
+ assert.doesNotMatch(JSON.stringify(x),/fixture|npc-economy:|de1a9753|road-|·0000|999999/);
+ for(const stale of [{epochAt:epochAt+1},{worldMs:worldMs+1},{tick:scope.tick+1},{worldVersion:8},{epochId:'national-initial-world.formal.v1'}])
+  assert.equal((await read(db,{...scope,...stale})).ok,false);
+ sqlite.exec('PRAGMA query_only=OFF');
+ state.tick+=42;
+ state.now+=7*day;
+ save();
+ const expired=await read(db,scope);
+ assert.deepEqual([expired.housing.rented,expired.housing.owned,expired.vehicles.owned,expired.vehicles.rented],[0,1,1,0]);
+});
+
+test('C38 initial income and conserved job model are independent of admissions, wages and active job applications',async t=>{
+ const {db,scope,state,save}=fixture(t,{seed:false});
+ const [district,,,[[key]]]=populationBaselineV1[0];
+ state.labour[key]=[0,-3];
+ state.seeking[district]=3;
+ save();
+ const x=await read(db,scope,sources);
+ assert.equal(x.model.employment.value,3/11791445);
+ assert.equal(x.model.employment.unclassified,13208555);
+ assert.deepEqual([x.model.income.value,x.model.income.households],[528,13227834]);
+ assert.equal(x.model.income.groups.reduce((n,row)=>n+row.count,0),25000000);
+ assert.equal(x.income.groups,null);
+ assert.equal(x.vehicles.value,null);
+ assert.equal(x.business.value,null);
+ assert.equal((await read(db,scope,{...sources,c38Summary:{...c38Summary,epochAt:123}})).model.income.value,null);
+ assert.equal((await read(db,scope,{...sources,incomeEncoded:'z'+initialIncomeEncoded.slice(1)})).model.income.value,null);
+ state.seeking[district]=4;
+ save();
+ assert.equal((await read(db,scope)).model.employment.value,null);
+ delete state.seeking;
+ save();
+ assert.equal((await read(db,scope)).model.employment.value,null);
+});
+
+test('duplicate or invalid titles fail closed and a birth reservation cannot consume an existing unit twice',async t=>{
+ const {db,sqlite,scope,state,save}=fixture(t);
+ const readPlayer=n=>JSON.parse(sqlite.prepare("SELECT body FROM society_entities WHERE kind='people' AND entity_id=?").get('fixture-economic-player-'+n).body);
+ const writePlayer=(n,p)=>sqlite.prepare("UPDATE society_entities SET body=? WHERE kind='people' AND entity_id=?").run(JSON.stringify(p),'fixture-economic-player-'+n);
+ const owner=readPlayer(0),renter=readPlayer(1);
+ owner.birthHome={home:owner.homeTitle.home};
+ const [,door]=catalogue.cities[0].listings[2];
+ renter.birthHome={door:'road-'+door};
+ writePlayer(0,owner);
+ writePlayer(1,renter);
+ assert.equal((await read(db,scope)).housing.birthReserved,1);
+ state.districts=[{preowned:[owner.caravan]}];
+ save();
+ const duplicate=await read(db,scope);
+ assert.deepEqual([duplicate.vehicles.unverified,duplicate.vehicles.owned],[1,0]);
+ state.districts=[];
+ save();
+ renter.lease.unit=owner.homeTitle.unit;
+ renter.caravan.plate=owner.caravan.plate;
+ writePlayer(1,renter);
+ const bad=await read(db,scope);
+ assert.equal(bad.housing.value,null);
+ assert.deepEqual([bad.vehicles.unverified,bad.vehicles.value],[2,null]);
+});
+
+
+test('registered and legacy enterprises, positive and negative net, no use of budgets or cash',async t=>{
+ const {sqlite,db,state,scope,save}=fixture(t);
+ const add=(key,pnl,fields={})=>sqlite.prepare("INSERT INTO society_entities VALUES('firms',?,7,?)")
+  .run(String(key),JSON.stringify({name:'fixture',city:0,sector:6,pnl,cash:50000,...fields}));
+ const books={pnl:emptyPnl()};
+ postPnl(books,{revenue:11,wages:31,tick:scope.tick-1});
+ postPnl(books,{costs:3,tick:scope.tick});
+ books.pnl.migrated=true;
+ add(6,books.pnl);
+ add(7,{...books.pnl,netProfit:-2});
+ add(8,emptyPnl());
+ add(9,undefined);
+ add(10,books.pnl,{publicOffice:true});
+ add(11,{...books.pnl,periods:[]});
+ const [door,parcel]=byDoor.entries().next().value;
+ const licence=licences[1],number=[mapCities[parcel.city].id,licence.office,door].join('/');
+ state.development={[door]:{kind:1,phase:'open'}};
+ const enterprise={number,kind:1,baselinePrice:licence.price,pnl:emptyPnl()};
+ postPnl(enterprise,{revenue:30,costs:15,wages:15,tick:scope.tick});
+ state.enterprises={[door]:enterprise};
+ save();
+ const {business:b}=await read(db,scope);
+ assert.deepEqual([b.value,b.profitCount,b.lossCount,b.evenCount,b.unverified,b.migrated],[2,1,1,1,4,1]);
+ assert.equal(b.value,b.revenue-b.costs-b.wages);
+ enterprise.number='unverified';
+ save();
+ assert.equal((await read(db,scope)).business.evenCount,0);
+});
+
+// Activate an isolated 600k range, then materialize only two real members
+// through the existing proof and immutable event APIs.
+async function peopleFixture(t){
+ const f=fixture(t,{population:true});
+ const {db,sqlite,scope}=f;
+ const q={...scope,operatorUid:'fixture-economic-player-0',approvalId:'fixture-approved-range'};
+ const d=await describeGeneratedAdmissionApproval(db,q,admission);
+ assert.ok(d);
+ sqlite.prepare('INSERT INTO society_pop_generated_approvals VALUES(?,?,?,?,?,?,?,?,0)')
+  .run(epochId,epochAt,q.approvalId,q.operatorUid,q.worldVersion,d.planJson,d.planHash,hash('synthetic collision clearance'));
+ const activated=await activateGeneratedAdmission(db,{...q,planHash:d.planHash},admission);
+ assert.equal(activated.ok,true,activated.code);
+ const [first]=JSON.parse(d.planJson).districts[0].ranges.find(([start,end])=>end>start);
+ function recordProof(p){
+  assert.ok(p);
+  sqlite.prepare('INSERT INTO society_pop_authority_proofs VALUES(?,?,?,?,?,?,?,?,?,?,?,NULL)')
+   .run(epochId,epochAt,p.proofId,p.kind,p.ordinal,p.cid,p.generation,p.expectedRevision,p.worldVersion,p.payloadHash,p.authorityDomain);
+ }
+ async function member(ordinal){
+  const cid=await generatedFormalCidProposal({...scope,ordinal});
+  const populationReference=resolveGeneratedPopulation(ordinal,scope).populationReference;
+  const person={epochId,epochAt,ordinal,cid,populationReference,generation:1};
+  const request={...scope,...person,requestId:'register-'+ordinal,proofId:'proof-'+ordinal,
+   sourceKind:'generated-npc',sourceKey:populationReference,sourceRevision:0};
+  recordProof(await formalPopAdmissionProofDescriptor(request,pop));
+  const admitted=await materializeFormalPopMember(db,request,pop);
+  assert.equal(admitted.ok,true,admitted.code);
+  let revision=1;
+  async function event(type,data){
+   const id='fixture-'+ordinal+'-'+revision;
+   const row={...scope,...person,type,data,expectedRevision:revision,requestId:id,proofId:'proof-'+id};
+   recordProof(await formalPopEventProofDescriptor(row,pop));
+   const result=await appendFormalPopEvent(db,row,pop);
+   assert.equal(result.ok,true,result.code);
+   revision++;
+   return row.proofId;
+  }
+  await event('life-state',{lifeState:'active',age:35});
+  return {person,event};
+ }
+ const a=await member(first),b=await member(first+1);
+ const firm={name:'fixture-payroll',city:0,sector:6,cash:200,staff:[],open:true,hiring:true};
+ sqlite.prepare("INSERT INTO society_entities VALUES('firms','6',7,?)").run(JSON.stringify(firm));
+ return {...f,a,b};
+}
+
+test('actual job choices, current appointment and banked wages are separately evidenced and deduplicated',async t=>{
+ const {db,sqlite,scope,state,save,a,b}=await peopleFixture(t);
+ const firmKey='6',roleKey='base:0';
+ for(const [i,actor] of [a,b,b].entries()){
+  const request={...scope,...actor.person,firmKey,roleKey,roleIndex:0,postReceipt:null,requestId:'request-'+i};
+  const input={choice:'apply',choiceReceipt:'application-'+i,qualificationReceipt:null,worksiteReceipt:null,budgetReceipt:null};
+  const outcome=await issueFormalJobChoice(db,request,input,{},choice);
+  assert.equal(outcome.ok,true,outcome.code);
+ }
+ const before=await read(db,scope);
+ assert.deepEqual([before.employment.employed,before.employment.seeking,before.income.recipients],[0,2,0]);
+ const assignmentId='fixture-assignment',employerId='formal-unit:'+hash([epochId,epochAt,firmKey]);
+ await a.event('appointment',{assignmentId,employerId,roleKey,sector:6});
+ let attendanceReceipt=await a.event('attendance',{assignmentId,siteId:'fixture-site',duty:'off-duty'});
+ const principal=await openFormalNpcPrincipal(db,a.person,economy);
+ assert.equal(principal.ok,true,principal.code);
+ let firmRevision=7;
+ for(const [i,amount] of [11,13].entries()){
+  const payload={...a.person,kind:'npc-wage',requestId:'fixture-wage-'+i};
+  const proof={verified:true,principalKey:principal.principalKey,memberRevision:principal.memberRevision+i,proofId:'work-'+i,
+   firmKey,firmRevision,amount,completedWork:true,assignmentId,attendanceReceipt,escrowReservedNotDebited:true};
+  const paid=await commitFormalNpcEconomicReceipt(db,payload,{verifyOwner:async()=>proof},economy);
+  assert.equal(paid.ok,true,paid.code);
+  scope.worldVersion=firmRevision=paid.worldVersion;
+  assert.equal((await commitFormalNpcEconomicReceipt(db,payload,{verifyOwner:async()=>proof},economy)).replayed,true);
+  if(!i)attendanceReceipt=await a.event('attendance',{assignmentId,siteId:'fixture-site',duty:'off-duty'});
+ }
+ const x=await read(db,scope);
+ assert.deepEqual([x.employment.employed,x.employment.seeking,x.employment.value],[1,1,.5]);
+ assert.equal(x.employment.nationalUnemploymentRate,null);
+ assert.deepEqual([x.income.total,x.income.value,x.income.recipients,x.income.payments],[24,24,1,2]);
+ assert.deepEqual(x.income.groups.map(g=>g.count),[0,0,1,0,0,0]);
+ assert.equal(sqlite.prepare('SELECT deposit FROM bank_accounts WHERE user_id IS NULL').get().deposit,24);
+ assert.doesNotMatch(JSON.stringify(x),/fixture|npc-economy|npc-cid-/);
+ // A real typed rent consumes one market unit. Its debit is not wages.
+ attendanceReceipt=await a.event('attendance',{assignmentId,siteId:'fixture-site',duty:'off-duty'});
+ const proof={verified:true,principalKey:principal.principalKey,memberRevision:principal.memberRevision+2,proofId:'work-2',
+  firmKey,firmRevision,amount:80,completedWork:true,assignmentId,attendanceReceipt,escrowReservedNotDebited:true};
+ const extra=await commitFormalNpcEconomicReceipt(db,{...a.person,kind:'npc-wage',requestId:'fixture-wage-2'},{verifyOwner:async()=>proof},economy);
+ assert.equal(extra.ok,true,extra.code);
+ scope.worldVersion=extra.worldVersion;
+ sqlite.prepare("INSERT INTO society_entities VALUES('firms','9',?,?)").run(scope.worldVersion,JSON.stringify({cash:100,open:true}));
+ const market=(await readState(db)).state;
+ const rent={...proof,proofId:'lease-consent',firmKey:'9',firmRevision:scope.worldVersion,amount:homeQuote(2,new Map([[0,2]])).rent,
+  actorRevision:3,worldState:market,unit:2,consent:true};
+ const leased=await commitFormalNpcEconomicReceipt(db,{...a.person,kind:'npc-rent',requestId:'fixture-rent'},{verifyOwner:async()=>rent},economy);
+ assert.equal(leased.ok,true,leased.code);
+ scope.worldVersion=leased.worldVersion;
+ const settled=await read(db,scope);
+ assert.deepEqual([settled.income.total,settled.housing.rented,settled.housing.npcHousingIncluded],[104,2,true]);
+ await a.event('leave',{assignmentId});
+ assert.equal((await read(db,scope)).employment.employed,0);
+ state.now+=7*day+1;
+ state.tick+=42;
+ save();
+ const aged=await read(db,scope);
+ assert.deepEqual([aged.income.value,aged.income.recipients,aged.employment.seeking,aged.employment.value],[null,0,0,null]);
+ assert.equal(aged.housing.rented,0);
+});
+
+
+test('independent public registry projection counts assigned homes, not members or physical presence',async t=>{
+ const {sqlite,db,scope}=fixture(t);
+ // Isolated historical read fixture, only the two original table definitions.
+ const ddl=sqlFile('world63-residential-unit-registration-candidate.sql');
+ for(const def of ddl.match(/CREATE TABLE [\s\S]*?;/g))sqlite.exec(def);
+ const put=(table,values)=>sqlite.prepare('INSERT INTO '+table+' VALUES('+values.map(()=>'?').join(',')+')').run(...values);
+ for(const n of [0,1]){
+  const door='road-'+n;
+  put('world63_residential_unit_registration_v1',[epochId,epochAt,door+'#201',door,2,'201',door+':2',n,1,2,0,'fixture-district',
+   'fixture-batch',7,hash('map'),hash('room'+n),'fixture-authority','decision-'+n,'grant-'+n,1,3,2,'a'.repeat(128),hash(n)]);
+ }
+ put('world63_residential_family_assignment_v1',[epochId,epochAt,'fixture-assignment','road-0#201','fixture-household',2,
+  '[{"ordinal":1},{"ordinal":2}]',hash('members'),'public-receipt','fixture-batch','fixture-authority','decision','grant',
+  1,3,2,7,worldMs,'b'.repeat(128),hash('grant')]);
+ const {housing}=await read(db,scope);
+ assert.deepEqual([housing.public.registered,housing.public.assigned,housing.public.unassigned,housing.public.value],[2,1,1,.5]);
+ assert.equal(housing.public.actualVacancyRate,null);
+ assert.equal(housing.denominator,1890);
+});
+
+test('large population has indexed point reads and over-limit ledgers do not return partial totals',async t=>{
+ const {db,sqlite,scope}=fixture(t,{population:true});
+ const coords=[epochId,epochAt,scope.worldVersion,scope.worldMs,scope.tick];
+ for(const query of [employmentSQL,seekingSQL,incomeSQL]){
+  const plan=sqlite.prepare('EXPLAIN QUERY PLAN '+query).all(...coords).map(r=>r.detail).join('\n');
+  if(query!==incomeSQL)assert.match(plan,/SEARCH m USING INDEX .*ordinal=\?/);
+  else assert.match(plan,/SEARCH b USING INDEX bank_npc_principal_unique/);
+ }
+ sqlite.prepare('UPDATE society_pop_registry_meta SET event_count=?').run(ledgerLimit+1);
+ const x=await read(db,scope);
+ assert.equal(x.employment.value,null);
+ assert.equal(x.employment.employed,null);
+ assert.match(x.employment.reason,/上限/);
+ assert.equal(x.vehicles.owned,1);
+});
+
+
+// Same JS API against actual workerd D1. As elsewhere in this tree,
+// MINIFLARE_PACKAGE points to the installed Miniflare entry point.
+if(process.env.MINIFLARE_PACKAGE)test('workerd D1 executes the full read-only aggregate batch',async t=>{
+ const {Miniflare,convertV4MiniflareOptions=options=>options}=await import(process.env.MINIFLARE_PACKAGE);
+ const server=new Miniflare(convertV4MiniflareOptions({host:'127.0.0.1',port:0,telemetry:{enabled:false},compatibilityDate:'2025-04-01',
+  modules:true,script:"export default {fetch(){return new Response('isolated')}}",d1Databases:{DB:'statistics-economy-fixture'}}));
+ t.after(()=>server.dispose());
+ const d1=await server.getD1Database('DB');
+ const {sqlite,db,scope}=fixture(t,{population:true});
+ // Copy only the matching schema and isolated synthetic rows.
+ const schema=sqlite.prepare("SELECT sql FROM sqlite_master WHERE type IN ('table','index') AND sql IS NOT NULL").all();
+ for(const {sql} of schema)await d1.prepare(sql).run();
+ for(const table of ['users','society_world','society_receipts','society_pop_registry_meta','society_entities']){
+  for(const row of sqlite.prepare('SELECT * FROM '+table).all()){
+   const values=Object.values(row);
+   await d1.prepare('INSERT INTO '+table+' VALUES('+values.map(()=>'?').join(',')+')').bind(...values).run();
+  }
+ }
+ const actual=await read(d1,scope,sources);
+ assert.equal(actual.ok,true,actual.reason);
+ assert.deepEqual(actual,await read(db,scope,sources));
+});
