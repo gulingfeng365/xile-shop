@@ -4257,6 +4257,56 @@ function resumeWorkplace(saved,{map,national,owner,schools,post,width,originY,bl
   return closest===id ? lot : null;
 }
 
+// Ordinary shops on generated blocks are absent from a cold venue cache.
+// undefined leaves the existing resolver in charge, null rejects this shop.
+// Resolve by the stable plot ID. A name or a local pose is never authority.
+function resumeOrdinaryRetail(saved,known){
+ const id=saved?.locationId,match=typeof id==='string'&&/^road-(0|[1-9]\d*)$/.exec(id);
+ if(!world63OwnerPlay||!national||!match||known&&known.use!=='retail')return;
+ const n=Number(match[1]),key=Math.floor(n/4),cell=blockCoords(key);
+ const data=society?.tradeSnapshot(),me=data?.me;
+ // Some first-life read views predate CIDs. Only an absent field on the
+ // same authenticated life may restore public camera geometry. This branch
+ // cannot issue actions, write identity, modify a stored pose or board.
+ const actor=me&&typeof me==='object'&&!Array.isArray(me);
+ const generation=me?.generation??data?.life?.generation;
+ const legacy=actor&&generation===1&&!('cid' in me)&&(!('generation' in me)||me.generation===1);
+ if(!Number.isSafeInteger(n)||!cell||typeof visualScope!=='string'||!/^[a-f0-9]{64}$/.test(visualScope)||
+    !actor||me.deceased||me.lifeStatus==='deceased'||document.hidden||
+    !Number.isSafeInteger(generation)||generation<1||
+    data.life?.generation!=null&&data.life.generation!==generation||
+    !legacy&&(typeof me.cid!=='string'||!me.cid.trim())||
+    society?.live()!==true||society.sessionRejected()||society.visualReturnScope()!==visualScope||
+    data.visualReturnScope!==visualScope||!stableStreetView(data)||me.railJourney||
+    saved.version!==2||saved.mode!=='national-63'||saved.scene!=='indoor')
+  return known?null:undefined;
+ // Keep the apartment, school, development and employer resolvers separate.
+ const tile=world.at(cell.i*width+420,originY(cell.j)+280);
+ const lot=world.venues.get(id);
+ if(lot?.use!=='retail')return known?null:undefined;
+ const door=tile?.stops?.[id],{streetX:u,streetY:v,x,y,floor}=saved;
+ if(tile?.key!==key||known&&known!==lot||tile.terminal||tile.lake||tile.network?.tunnel||
+    tile.lots?.filter(q=>q.plotId===id).length!==1||!tile.lots.includes(lot)||
+    lot.id!==n||lot.plotId!==id||lot.site||lot.closed||lot.rebuilt||lot.tower||lot.terminal||
+    lot.ruralSettlement||lot.residentialRegistrationPending||lot.officeCode||lot.firm!=null||
+    lot.sector!=null||lot.branch!=null||lot.schoolIndex!=null||byDoor.has(id)||
+    !Number.isSafeInteger(lot.levels)||!Number.isSafeInteger(floor)||floor<1||
+    floor>Math.min(lot.levels,2)||![u,v,x,y].every(Number.isFinite)||
+    !Array.isArray(door)||!lot.name||door[2]!==lot.name||door[3]!=='进入'+lot.name||
+    street[id]!==door||blocker(id+':'+floor,x,y,world,true))return null;
+ const [a,b]=door,dist=Math.hypot(a-u,b-v);
+ if(!(dist<29)||!streetEntry(world,{tile,door,facing:lot.facing})||
+    Object.entries(tile.stops).some(([k,p])=>k!==id&&Math.hypot(p[0]-u,p[1]-v)<=dist))return null;
+ // Both the remembered step and the normal exit must be on the same
+ // connected pedestrian approach. Never shift them to a nearby door.
+ const steps=Math.max(1,Math.ceil(dist));
+ for(let j=0;j<=steps;j++){
+  const px=u+(a-u)*j/steps,py=v+(b-v)*j/steps;
+  if(world.at(px,py)!==tile||!walkable(px,py,0)||pedestrianRoadPlace(tile,px,py)==='road')return null;
+ }
+ return lot;
+}
+
 function districtReturnLot(saved){
  const m=/^district-(0|[1-9]\d?)-(0|[1-9]|1[01])$/.exec(saved.locationId);
  if(!m||!national||!world63OwnerPlay||+m[1]>=63||!Number.isSafeInteger(saved.floor)||
@@ -4291,10 +4341,11 @@ function applySavedPose(saved){
     schools,post:workplacePost,width,originY,blocker,walkable,byDoor,builds,development,pedestrianRoadPlace,workplaceDoorApproach});
   const district=saved.locationId.startsWith('district-')||workplaceLot!==undefined;
   const known=!station&&(workplaceLot!==undefined?workplaceLot:district?districtReturnLot(saved):world.venues.get(saved.locationId));
-  const lot=workplaceLot===undefined&&!station&&/^road-/.test(saved.locationId)&&(!known||known.use==='residential')
+  const retail=!station&&workplaceLot===undefined?resumeOrdinaryRetail(saved,known):undefined;
+  const lot=retail!==undefined?retail:workplaceLot===undefined&&!station&&/^road-/.test(saved.locationId)&&(!known||known.use==='residential')
    ?restoreResidentialLot(world,saved):known;
   if(lot&&!lot.site&&!lot.closed){
-   if(district)lastSafeStreet={x:saved.streetX,y:saved.streetY};
+   if(district||retail)lastSafeStreet={x:saved.streetX,y:saved.streetY};
    enterFloor(lot,saved.floor||1);
    if(walkable(saved.x,saved.y)){x=saved.x;y=saved.y}
    else if(lot.use==='residential'&&officialHomeRead?.ordinary===room&&officialHomeRead.lot===lot)
