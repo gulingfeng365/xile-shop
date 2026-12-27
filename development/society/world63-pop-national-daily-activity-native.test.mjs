@@ -145,15 +145,16 @@ test('native D1 30720 eligible identities, initialized baseline and committed da
  assert.deepEqual(await all('SELECT count(*) n,sum(active_count) nActors FROM world63_pop_activity_tick_v1'),[{n:61,nActors:31229}]);
  t.diagnostic(JSON.stringify({syntheticNativeD1:true,distinctCommittedActivityActors:count,firstWaveTicks:ticks,personMs,elapsedMs:Math.round(performance.now()-start),secondTickAfterOverlay:510,productionWrites:0}));
 });
-test('600,000 nationally distributed identities, exact two-hour behavior conservation',()=>{
- const districts=populationIndexInfo().districts;let remaining=600000;
- const counts=districts.map(d=>Math.floor(d.population*600000/25000000));
- for(let i=0;i<districts.length;i++)remaining-=counts[i];
- const rank=districts.map((d,i)=>({i,r:d.population*600000%25000000})).sort((a,b)=>b.r-a.r);for(let i=0;i<remaining;i++)counts[rank[i].i]++;
- const from=Date.UTC(1995,0,2,0),through=from+7200000;
- let total=0,personMs=0,partitions=0;
- for(let j=0;j<districts.length;j++){const d=districts[j];for(let i=0;i<counts[j];i+=512){const n=Math.min(counts[j]-i,512),b=new Uint8Array(Math.ceil(n/8)),adult=new Uint8Array(b.length),none=new Uint8Array(b.length);for(let k=0;k<n;k++){b[k>>3]|=1<<(k&7);if((d.ordinalFirst+i+k)%4)adult[k>>3]|=1<<(k&7)}
- const m=measurePopulationPartition({firstOrdinal:d.ordinalFirst+i,count:n,initializedBitmap:b,adultBitmap:adult,reservedOverlayBitmap:none,currentOverlayBitmap:none,sourceObservedWorldMs:from},from,through);
+test('600,000 exact approved target ranges, two-hour behavior conservation',async()=>{
+ const {makeNationalQualificationRanges,previousWindows,nationalQualificationRangeDigest}=await import('./world63-pop-national-600k-ranges.mjs');
+ const newRanges=makeNationalQualificationRanges(),prior=previousWindows.map(([originDistrict,firstOrdinal,lastOrdinal])=>({originDistrict,firstOrdinal,lastOrdinal}));
+ assert.equal(await nationalQualificationRangeDigest(newRanges),'4ff6a92ceec823cb09967e40d1c93b5e7f42d64c95006341c3cafbf5340312e6');
+ const ranges=[...prior,...newRanges],sorted=[...ranges].sort((a,b)=>a.firstOrdinal-b.firstOrdinal),districts=populationIndexInfo().districts,map=new Map(districts.map(d=>[d.district,d]));
+ for(let i=0;i<sorted.length;i++){const r=sorted[i],d=map.get(r.originDistrict);assert.ok(r.firstOrdinal>=d.ordinalFirst&&r.lastOrdinal<=d.ordinalLast);if(i)assert.ok(sorted[i-1].lastOrdinal<r.firstOrdinal)}
+ assert.equal(prior.reduce((n,r)=>n+r.lastOrdinal-r.firstOrdinal+1,0),32256);assert.equal(newRanges.reduce((n,r)=>n+r.lastOrdinal-r.firstOrdinal+1,0),567744);
+ const from=Date.UTC(1995,0,2,0),through=from+7200000;let total=0,personMs=0,partitions=0;
+ for(const r of ranges){for(let first=r.firstOrdinal;first<=r.lastOrdinal;first+=512){const n=Math.min(r.lastOrdinal-first+1,512),b=new Uint8Array(Math.ceil(n/8)),adult=new Uint8Array(b.length),none=new Uint8Array(b.length);for(let k=0;k<n;k++){b[k>>3]|=1<<(k&7);if((first+k)%4)adult[k>>3]|=1<<(k&7)}
+ const m=measurePopulationPartition({firstOrdinal:first,count:n,initializedBitmap:b,adultBitmap:adult,reservedOverlayBitmap:none,currentOverlayBitmap:none,sourceObservedWorldMs:from},from,through);
  total+=m.activeCount;personMs+=m.activityMs.reduce((a,b)=>a+b,0);partitions++;}}
- assert.equal(total,600000);assert.equal(personMs,total*7200000);assert.equal(new Set(districts.map(d=>d.city)).size,63);assert.equal(districts.length,296);assert.ok(partitions<1500);
+ assert.equal(total,600000);assert.equal(personMs,total*7200000);assert.equal(new Set(ranges.map(r=>map.get(r.originDistrict).city)).size,63);assert.equal(new Set(ranges.map(r=>r.originDistrict)).size,296);assert.ok(partitions<1500);
 });
