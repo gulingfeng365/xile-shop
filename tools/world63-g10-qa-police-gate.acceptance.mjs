@@ -256,3 +256,35 @@ test('legacy blank role with genuinely absent health passes signed same-scene ga
  assert.equal(sqlType(),null);
  assert.deepEqual(env.db.prepare('SELECT * FROM bank_accounts ORDER BY user_id').all(),before);
 });
+
+
+test('new QA5-only alternate flag preserves original QA1 scope and permits at most one authentic new caller receipt',async t=>{
+ const {env,caller,officer,other,factory,grant,setGrant,req,post,command,here,ok,no,rows,read,scene}=await fixture(t);
+ const state=await read(),p=state.people[factory.id],mode='owner-approved-qa-police-caller5-v1';
+ const g={...grant,caller:{host:host(5),uid:factory.id,cid:p.cid,generation:p.generation},officer:null};
+ const help=()=>command('call',{kind:'help'});
+ const funds=env.db.prepare('SELECT * FROM bank_accounts ORDER BY user_id').all();
+ const priorCaller=structuredClone(state.people[caller.id].policeCall);
+ await no(post(qa(5),factory,help()),'also default off for alternate caller',[403]);
+ setGrant(g);await no(post(qa(5),factory,help()),'old exact flag remains QA1-only',[403]);
+ setGrant({...g,caller:grant.caller},mode);await no(post(qa(1),caller,help()),'new flag does not authorize QA1',[403]);
+ setGrant({...g,officer:grant.officer},mode);await no(post(qa(5),factory,help()),'new flag never accepts officer',[403]);
+ setGrant({...g,expiresAt:g.startsAt+300001},mode);await no(post(qa(5),factory,help()),'new flag limited to five minutes',[403]);
+ setGrant(g,mode);await no(post(qa(5),factory,help()),'no current street sample');
+ await ok(here(factory,'street',scene.x+200,scene.y),'wrong position fixture');
+ await no(post(qa(5),factory,help()),'wrong approved scene');
+ await ok(here(factory,'street',scene.x,scene.y),'actual same station synthetic walker');
+ for(const [origin,u,cmd] of [[qa(1),factory,help()],[qa(5),caller,help()],[qa(5),other,help()],[qa(5),factory,command('call',{kind:'property'})],[qa(5),factory,command('reviewCall',{number:1})],[qa(2),officer,command('reviewCall',{number:1})]])await no(post(origin,u,cmd),'alternate caller-only whitelist',[403]);
+ assert.equal(rows().length,0);
+ const docs=await Promise.all([ok(post(qa(5),factory,help()),'same one approved call'),ok(post(qa(5),factory,help()),'canonical replay')]);
+ assert.equal(docs.filter(x=>x.replay===true).length,1);const after=await read(),call=after.people[factory.id].policeCall;
+ assert.ok(call.number>0);assert.deepEqual(call.subjectScope,[p.generation,p.cid]);
+ assert.equal(rows().length,1);assert.equal(rows()[0].request_id,g.requests.call);assert.equal(rows()[0].delta,0);
+ assert.deepEqual(after.people[caller.id].policeCall,priorCaller);
+ // A separate request grant cannot replace this actual committed call.
+ setGrant({...g,requests:{...g.requests,call:crypto.randomUUID()}},mode);await no(post(qa(5),factory,help()),'existing legal call is never cleared or replaced');
+ assert.deepEqual((await read()).people[factory.id].policeCall,call);assert.equal(rows().length,1);
+ setGrant({...g,startsAt:Date.now()-60000,expiresAt:Date.now()-1},mode);await no(post(qa(5),factory,help()),'alternate expires',[403]);
+ setGrant(g,'off');await no(post(qa(5),factory,help()),'alternate explicitly off',[403]);
+ assert.deepEqual(env.db.prepare('SELECT * FROM bank_accounts ORDER BY user_id').all(),funds);
+});
