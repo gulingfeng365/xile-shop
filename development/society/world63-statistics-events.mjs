@@ -1,0 +1,239 @@
+// Read-only. The audience is a set of disjoint, server-owned ordinal
+// intervals, not the first N identities, current map sprites or job slots.
+import {populationIndexInfo, populationIndexVersion} from './world63-pop-generated-index.mjs';
+
+const districts = new Map(populationIndexInfo().districts.map(d => [d.district, d]));
+const integer = x => Number.isSafeInteger(x) && x >= 0;
+export const statisticsPeriods = Object.freeze({hour: 3600000, day: 86400000});
+export const statisticsHeadSQL = `SELECT w.version worldVersion, json_extract(w.body,'$.now') worldMs,
+ json_extract(w.body,'$.tick') tick, e.request_id epochId, e.world_ms epochAt
+ FROM society_world w CROSS JOIN (SELECT request_id,world_ms FROM society_receipts
+ WHERE actor='' AND delta=0 AND command='initial-national-world'
+ AND ((request_id='national-initial-world.formal.v1' AND version=1)
+ OR (request_id='national-initial-world.formal.v2' AND version=2)) ORDER BY version DESC LIMIT 1) e
+ WHERE w.singleton=1 AND w.version>0 AND json_extract(w.body,'$.format')=2`;
+
+export function sameStatisticsHead(a, b) {
+  return !!a && !!b && integer(a.worldVersion) && a.worldVersion > 0 && integer(a.worldMs) &&
+    ['national-initial-world.formal.v1','national-initial-world.formal.v2'].includes(a.epochId) &&
+    integer(a.epochAt) && a.epochAt <= a.worldMs &&
+    ['epochId','epochAt','worldVersion','worldMs'].every(k => a[k] === b[k]);
+}
+
+// Keep the SQL plan independent of the population size. Range scans use
+// society_pop_members(epoch_id,epoch_at,ordinal). No per-NPC D1/RPC calls.
+function checkedWindows(windows) {
+  if (!Array.isArray(windows) || !windows.length || windows.length > 2048) return null;
+  if (windows.some(x=>!Array.isArray(x) || x.length!==3)) return null;
+  let last = 0, size = 0;
+  const ranges = [];
+  const sorted = windows.slice().sort((a,b) => a[0] - b[0]);
+  for (const [lo, hi, id] of sorted) {
+    const d = districts.get(id);
+    if (!d || !integer(lo) || !integer(hi) || lo <= last || hi < lo ||
+        lo < d.ordinalFirst || hi > d.ordinalLast) return null;
+    size += hi - lo + 1;
+    if (ranges.length && last+1===lo) ranges.at(-1)[1]=hi;
+    else ranges.push([lo,hi]);
+    last = hi;
+  }
+  return {json: JSON.stringify(ranges), size};
+}
+
+const base = `WITH s AS MATERIALIZED (SELECT ? eid, ? origin, ? version, ? now, ? since),
+ b AS MATERIALIZED (SELECT json_extract(value,'$[0]') lo,json_extract(value,'$[1]') hi
+ FROM json_each(?))`;
+const memberSources = ['society_pop_members', 'society_pop_events', 'society_pop_authority_proofs',
+  'society_pop_legacy_identity', 'society_entities'];
+const housingSources = ['world63_residential_unit_registration_v1', 'world63_residential_family_assignment_v1'];
+const shiftSources = ['world63_formal_job_choice_receipts'];
+const motionSources = ['world63_formal_motion_heads', 'world63_formal_motion_receipts'];
+const commuteSources = ['world63_npc_bakery_commute_trips', 'world63_npc_bakery_commute_intents',
+  'world63_npc_wage_reservations'];
+const sources = [...memberSources, ...housingSources, ...shiftSources, ...motionSources, ...commuteSources];
+const schemaSQL = `SELECT name FROM sqlite_master WHERE type='table' AND name IN (${sources.map(() => '?').join(',')})`;
+
+// The current row is an overlay for the same person. Only the latest
+// committed event of each kind may support a fact. An old home or a
+// previous job cannot survive a move, leave or later off-duty event.
+const members = `, actors AS NOT MATERIALIZED (
+ SELECT m.ordinal, m.cid, m.generation, m.current_json, m.revision, m.epoch_id, m.epoch_at, m.last_world_ms,
+  json_extract(m.current_json,'$.homeId') home, json_extract(m.current_json,'$.district') district,
+  json_extract(m.current_json,'$.household') household, json_extract(m.current_json,'$.occupation.assignmentId') assignment,
+  json_extract(m.current_json,'$.attendance.siteId') site, json_extract(m.current_json,'$.attendance.duty') duty
+ FROM s CROSS JOIN b CROSS JOIN society_pop_members m
+ WHERE m.epoch_id=s.eid AND m.epoch_at=s.origin AND m.ordinal BETWEEN b.lo AND b.hi AND
+  m.source_kind='generated-npc' AND m.generation=1 AND m.source_revision=0 AND m.source_key=m.population_ref
+  AND m.population_ref='${populationIndexVersion}:'||s.eid||':'||m.epoch_at||':'||printf('%08d',m.ordinal)
+  AND m.cid GLOB 'npc-cid-*' AND length(m.cid)=72 AND substr(m.cid,9) NOT GLOB '*[^a-f0-9]*'
+  AND m.world_version<=s.version AND m.last_world_ms BETWEEN s.origin AND s.now
+  AND NOT EXISTS(SELECT 1 FROM society_pop_legacy_identity l WHERE l.epoch_id=s.eid AND l.epoch_at=s.origin AND l.cid=m.cid)
+  AND m.cid NOT IN (SELECT json_extract(body,'$.cid') FROM society_entities WHERE kind IN ('people','npcs')
+    AND json_type(body,'$.cid')='text')
+  AND EXISTS(SELECT 1 FROM society_pop_authority_proofs p WHERE p.epoch_id=s.eid AND p.epoch_at=s.origin
+    AND p.proof_id=m.admission_proof AND p.ordinal=m.ordinal AND p.cid=m.cid AND p.generation=m.generation
+    AND p.kind='admit' AND p.authority_domain='formal-generated-admission' AND p.world_version<=m.world_version
+    AND p.expected_revision=0 AND p.payload_hash=m.registration_hash AND p.consumed_request='admit:'||m.registration_request)
+  AND ((m.revision=1 AND m.last_request IS NULL) OR EXISTS(SELECT 1 FROM society_pop_events e
+    WHERE e.epoch_id=s.eid AND e.epoch_at=s.origin AND e.request_id=m.last_request
+    AND e.ordinal=m.ordinal AND e.cid=m.cid AND e.generation=m.generation AND e.revision=m.revision
+    AND e.world_version=m.world_version AND e.world_ms=m.last_world_ms
+    AND e.next_state_hash=m.state_hash AND e.next_state_json=m.current_json))
+)`;
+
+// Resolve a single revision by the member/revision index. Verify the
+// consumed proof, not just a client-visible copy of an appointment.
+function event(type, domain, extra) {
+  return `EXISTS(SELECT 1 FROM society_pop_events e
+   JOIN society_pop_authority_proofs p ON p.epoch_id=e.epoch_id AND p.epoch_at=e.epoch_at AND p.proof_id=e.proof_id
+    AND p.kind='event' AND p.authority_domain='formal-${domain}' AND p.ordinal=e.ordinal AND p.cid=e.cid
+    AND p.generation=e.generation AND p.world_version=e.world_version AND p.expected_revision=e.expected_revision
+    AND p.payload_hash=e.payload_hash AND p.consumed_request='event:'||e.request_id
+   WHERE e.epoch_id=a.epoch_id AND e.epoch_at=a.epoch_at AND e.ordinal=a.ordinal AND e.cid=a.cid
+    AND e.generation=a.generation AND e.event_type='${type}' AND e.revision<=a.revision
+    AND e.world_ms BETWEEN s.origin AND a.last_world_ms AND e.world_version<=s.version
+    AND e.revision=(SELECT z.revision FROM society_pop_events z WHERE z.epoch_id=a.epoch_id
+      AND z.epoch_at=a.epoch_at AND z.ordinal=a.ordinal AND z.event_type='${type}' ORDER BY z.revision DESC LIMIT 1)
+    AND ${extra})`;
+}
+const residenceMatch = `json_extract(e.next_state_json,'$.homeId')=a.home
+ AND json_extract(e.next_state_json,'$.district')=a.district`;
+const occupied = `${residenceMatch} AND EXISTS(
+ SELECT 1 FROM world63_residential_family_assignment_v1 f
+ JOIN world63_residential_unit_registration_v1 u ON u.epoch_id=f.epoch_id AND u.epoch_at=f.epoch_at AND u.home_id=f.home_id
+ WHERE f.epoch_id=a.epoch_id AND f.epoch_at=a.epoch_at AND f.home_id=a.home AND f.household_id=a.household
+ AND u.district=a.district AND u.world_version<=f.world_version AND u.verified_sleeping_places>=f.member_count
+ AND f.world_version=e.world_version AND f.world_ms=e.world_ms AND length(f.decision_receipt)>0
+ AND json_array_length(f.members_json)=f.member_count
+ AND (SELECT count(*) FROM json_each(f.members_json) j WHERE json_extract(j.value,'$.ordinal')=a.ordinal
+   AND json_extract(j.value,'$.cid')=a.cid AND json_extract(j.value,'$.generation')=a.generation
+   AND json_extract(j.value,'$.revision')=e.expected_revision AND json_extract(j.value,'$.stateHash')=e.prior_state_hash)=1)`;
+
+const matchesJob = `json_extract(e.next_state_json,'$.occupation.assignmentId')=a.assignment
+ AND json_extract(e.next_state_json,'$.occupation.employerId')=json_extract(a.current_json,'$.occupation.employerId')
+ AND json_extract(e.next_state_json,'$.occupation.roleKey')=json_extract(a.current_json,'$.occupation.roleKey')
+ AND NOT EXISTS(SELECT 1 FROM society_pop_events z WHERE z.epoch_id=a.epoch_id AND z.epoch_at=a.epoch_at
+   AND z.ordinal=a.ordinal AND z.revision>e.revision AND z.event_type='leave')`;
+const checkedIn = event('attendance','attendance',`e.proof_id=json_extract(a.current_json,'$.attendance.proofReceipt')
+ AND e.revision=json_extract(a.current_json,'$.attendance.revision') AND e.world_ms=json_extract(a.current_json,'$.attendance.worldMs')
+ AND json_extract(e.next_state_json,'$.attendance.duty')='on-duty'
+ AND json_extract(e.next_state_json,'$.attendance.siteId')=a.site
+ AND json_extract(e.next_state_json,'$.attendance.assignmentId')=a.assignment`);
+// No index on ordinal in the selection table. Restrict to live shifts once
+// before matching them to actual appointments.
+const shifts = `, shifts AS MATERIALIZED (
+ SELECT j.ordinal,j.cid,j.generation,j.member_revision,j.world_version,j.world_ms,j.site_id,
+   j.role_key,j.sector,j.employer_id
+ FROM s CROSS JOIN world63_formal_job_choice_receipts j
+ WHERE j.epoch_id=s.eid AND j.epoch_at=s.origin AND j.choice='apply' AND j.outcome='candidate-selected'
+ AND j.shift_start<=s.now AND s.now<j.shift_end AND j.world_version<=s.version)`;
+const duringShift = event('appointment','employment',`${matchesJob}
+ AND e.revision<json_extract(a.current_json,'$.attendance.revision')
+ AND (SELECT count(*) FROM shifts j
+  WHERE j.ordinal=a.ordinal AND j.cid=a.cid
+  AND j.generation=a.generation AND j.member_revision=e.expected_revision AND j.world_version<=e.world_version
+  AND j.site_id=a.site AND j.sector=json_extract(a.current_json,'$.occupation.sector')
+  AND j.role_key=json_extract(a.current_json,'$.occupation.roleKey')
+  AND j.employer_id=json_extract(a.current_json,'$.occupation.employerId')
+  AND j.world_ms<=e.world_ms)=1`);
+
+function memberSQL({housing, shift}) {
+  return `${base}${members}${shift ? shifts : ''}, facts AS MATERIALIZED (
+ SELECT a.ordinal, a.home IS NOT NULL AND ${event('residence','residence',residenceMatch)} recordedHome,
+  ${housing ? "a.home IS NOT NULL AND a.household IS NOT NULL AND " + event('residence','residence',occupied) : 'NULL'} housed,
+  a.assignment IS NOT NULL AND ${event('appointment','employment',matchesJob)} appointed,
+  a.duty='on-duty' AND a.site IS NOT NULL AND a.assignment=json_extract(a.current_json,'$.attendance.assignmentId')
+    AND coalesce(json_extract(a.current_json,'$.lifeState'),'') NOT IN ('incapacitated','deceased') AND ${checkedIn} present,
+  ${shift ? "a.duty='on-duty' AND " + duringShift : 'NULL'} inShift
+ FROM s CROSS JOIN actors a)
+ SELECT count(*) materialized, (SELECT count(*) FROM s CROSS JOIN b CROSS JOIN society_pop_members m
+ WHERE m.epoch_id=s.eid AND m.epoch_at=s.origin AND m.ordinal BETWEEN b.lo AND b.hi)-count(*) excluded,
+ count(*) FILTER(WHERE recordedHome) recordedHomes, ${housing ? 'count(*) FILTER(WHERE housed)' : 'NULL'} housed,
+ count(*) FILTER(WHERE appointed) appointed, count(*) FILTER(WHERE appointed AND present) checkedIn,
+ ${shift ? 'count(*) FILTER(WHERE appointed AND present AND inShift)' : 'NULL'} onDuty FROM facts`;
+}
+
+// A scheduled journey, a spawn position, an elapsed ETA or an arrival
+// without a walk is not motion. A person can take many steps. Count the
+// person only once per observation window, even after a later hold.
+const onCommute = `EXISTS(SELECT 1 FROM world63_npc_bakery_commute_intents i
+ JOIN world63_npc_bakery_commute_trips t USING(trip_id)
+ JOIN world63_npc_wage_reservations w ON w.reservation_id=t.reservation_id
+ WHERE i.request_id=r.request_id AND i.kind='walk' AND i.expected_seq=r.expected_seq
+ AND (i.world_ms,i.real_ms,i.world_version,i.x0,i.y0,i.x,i.y,i.source_receipt)=
+     (r.world_ms,r.real_ms,r.world_version,r.x0,r.y0,r.x,r.y,r.source_receipt)
+ AND (t.epoch_id,t.epoch_at,t.ordinal,t.cid,t.generation,t.topology_hash)=
+     (r.epoch_id,r.epoch_at,CAST(r.subject_key AS INTEGER),r.cid,r.generation,r.topology_hash)
+ AND (w.epoch_id,w.epoch_at,w.ordinal,w.cid,w.generation,w.assignment_id,w.site_id)=
+     (t.epoch_id,t.epoch_at,t.ordinal,t.cid,t.generation,t.assignment_id,t.site_id)
+ AND t.started_ms<=r.world_ms AND t.started_version<=r.world_version AND r.world_ms<w.shift_start
+ AND length(t.origin_receipt)>0 AND length(t.approval_digest)=64)`;
+
+function motionSQL({commute}) {
+  return `${base}, walks AS NOT MATERIALIZED (
+  SELECT CAST(r.subject_key AS INTEGER) ordinal, r.world_ms=s.now AND r.request_id=h.last_request atHead,
+   ${commute ? onCommute : 'NULL'} commute
+  FROM s CROSS JOIN world63_formal_motion_heads h
+  CROSS JOIN world63_formal_motion_receipts r ON r.epoch_id=h.epoch_id AND r.epoch_at=h.epoch_at
+   AND r.subject_kind=h.subject_kind AND r.subject_key=h.subject_key AND r.cid=h.cid
+   AND r.generation=h.generation AND r.topology_hash=h.topology_hash AND r.expected_seq<h.seq
+  WHERE h.epoch_id=s.eid AND h.epoch_at=s.origin AND h.subject_kind='generated-npc' AND h.generation=1
+   AND h.world_ms>s.since AND h.world_version<=s.version AND h.seq>0
+   AND EXISTS(SELECT 1 FROM b WHERE CAST(h.subject_key AS INTEGER) BETWEEN b.lo AND b.hi)
+   AND h.subject_key=CAST(CAST(h.subject_key AS INTEGER) AS TEXT)
+   AND h.cid GLOB 'npc-cid-*' AND length(h.cid)=72 AND substr(h.cid,9) NOT GLOB '*[^a-f0-9]*'
+   AND r.world_ms>s.since AND r.world_ms BETWEEN s.origin AND s.now AND r.world_version<=s.version
+   AND r.kind='walk' AND r.expected_seq>=0 AND (r.x=r.x0 OR r.y=r.y0)
+   AND abs(r.x-r.x0)+abs(r.y-r.y0) BETWEEN 1 AND 80 AND length(r.payload_hash)=64
+   AND (r.source_receipt='routine:'||r.request_id OR r.source_receipt='direction:'||
+     CASE WHEN r.x>r.x0 THEN 'east' WHEN r.x<r.x0 THEN 'west' WHEN r.y>r.y0 THEN 'south' ELSE 'north' END)
+   AND r.world_ms<=h.world_ms AND r.real_ms<=h.real_ms AND r.world_version<=h.world_version
+   AND EXISTS(SELECT 1 FROM world63_formal_motion_receipts z WHERE z.epoch_id=h.epoch_id AND z.epoch_at=h.epoch_at
+    AND z.subject_kind=h.subject_kind AND z.subject_key=h.subject_key AND z.request_id=h.last_request
+    AND (z.cid,z.generation,z.expected_seq+1,z.topology_hash,z.x,z.y,z.world_ms,z.world_version,z.real_ms)=
+        (h.cid,h.generation,h.seq,h.topology_hash,h.x,h.y,h.world_ms,h.world_version,h.real_ms))
+   AND NOT EXISTS(SELECT 1 FROM society_pop_members m WHERE m.epoch_id=s.eid AND m.epoch_at=s.origin
+    AND m.ordinal=CAST(h.subject_key AS INTEGER) AND (m.cid<>h.cid OR m.generation<>h.generation OR m.source_kind<>'generated-npc'))
+ ), travelers AS (
+  SELECT ordinal, max(atHead) moving, max(commute) commuted, max(atHead AND commute) commuting
+  FROM walks GROUP BY ordinal
+ )
+ SELECT count(*) travelled, count(*) FILTER(WHERE moving) moving,
+ ${commute ? 'count(*) FILTER(WHERE commuted)' : 'NULL'} commuted,
+ ${commute ? 'count(*) FILTER(WHERE commuting)' : 'NULL'} commuting
+ FROM travelers`;
+}
+
+const emptyMembers = {materialized:null, excluded:null, recordedHomes:null, housed:null, appointed:null, checkedIn:null, onDuty:null};
+const emptyMotion = {travelled:null, moving:null, commuted:null, commuting:null};
+export const emptyStatisticsEvents = period => ({...emptyMembers, ...emptyMotion, covered:null, period});
+const check = (row, keys, size) => keys.every(k => row[k] === null || integer(row[k]) && row[k] <= size);
+
+export async function readStatisticsEvents(db, scope, period='hour') {
+  const empty = emptyStatisticsEvents(period);
+  const ranges = checkedWindows(scope?.windows);
+  if (!ranges || !Object.hasOwn(statisticsPeriods,period) || !sameStatisticsHead(scope,scope)) return empty;
+  const {epochId,epochAt,worldVersion,worldMs} = scope;
+  try {
+    const schema = await db.prepare(schemaSQL).bind(...sources).all();
+    if (!schema.success) return empty;
+    const tables = new Set(schema.results.map(x => x.name));
+    const has = names => names.every(n => tables.has(n));
+    const flags = {housing:has(housingSources), shift:has(shiftSources), commute:has(commuteSources)};
+    const bind = sql => db.prepare(sql).bind(epochId,epochAt,worldVersion,worldMs,worldMs-statisticsPeriods[period],ranges.json);
+    const reads = [db.prepare(statisticsHeadSQL)];
+    if (has(memberSources)) reads.push(bind(memberSQL(flags)));
+    if (has(motionSources) && tables.has('society_pop_members')) reads.push(bind(motionSQL(flags)));
+    const rows = await db.batch(reads);
+    if (rows.length !== reads.length || rows.some(row => !row.success || row.results.length !== 1)
+        || !sameStatisticsHead(rows[0].results[0],scope)) return empty;
+    const result = {...empty, covered:ranges.size};
+    for (const {results:[row]} of rows.slice(1)) {
+      const keys = Object.hasOwn(row,'materialized') ? Object.keys(emptyMembers) : Object.keys(emptyMotion);
+      if (check(row,keys,ranges.size)) for (const k of keys) result[k] = row[k];
+    }
+    return result;
+  } catch {
+    return empty;
+  }
+}
