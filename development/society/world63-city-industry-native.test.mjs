@@ -14,12 +14,13 @@ test('real Workerd + in-memory D1 ordinary overview resolves sixteen directory e
  const {Miniflare,convertV4MiniflareOptions}=await import('miniflare'),{build}=await import('esbuild');
  const {db}=sandbox();t.after(()=>db.close());
  for(const migration of ['nutrition','practice-rounds'])db.exec(readFileSync(new URL('../../database/migrations/'+migration+'.sql',import.meta.url),'utf8'));
- const g=await guest(db),now=1700000000000,world=create(now);
+ const g=await guest(db),legacy=await guest(db),now=1700000000000,world=create(now);
  act(world,g.id,{type:'shop',firm:6,price:18});
+ act(world,legacy.id,{type:'shop',firm:6,price:18});
  Object.assign(world.people[g.id],{cid:'synthetic-local-viewer',generation:2});
  db.prepare("INSERT INTO society_receipts VALUES('','national-initial-world.formal.v1','initial-national-world',0,1,?)").run(now);
  db.prepare('INSERT INTO society_world VALUES(1,7,?)').run(JSON.stringify(world));
- db.prepare("INSERT INTO society_entities VALUES('people',?,7,?)").run(g.id,JSON.stringify(world.people[g.id]));
+ for(const actor of [g,legacy])db.prepare("INSERT INTO society_entities VALUES('people',?,7,?)").run(actor.id,JSON.stringify(world.people[actor.id]));
  const contents="import {world63OwnerEntry} from './world63-owner-entry.mjs';"+
   "const app=world63OwnerEntry({});export default {fetch(request,env){return app.fetch(request,{...env,WORLD_CLOCK:{fetch:()=>Response.json({worldMs:"+now+",paused:false,rate:50})}})}};";
  const result=await build({stdin:{contents,resolveDir:fileURLToPath(new URL('.',import.meta.url))},bundle:true,
@@ -44,10 +45,15 @@ test('real Workerd + in-memory D1 ordinary overview resolves sixteen directory e
   const d=await res.json();
   assert.equal(d.readOnly,true);assert.equal(d.preview,false);assert.match(d.visualReturnScope,/^[0-9a-f]{64}$/);
   assert.equal(d.ownerEquipment,undefined);
-  hits+=verifyDirectory(d,order);
+  const old=await get(order[0],legacy.token);assert.equal(old.status,200);
+  const first=await old.json();
+  assert.equal(Object.hasOwn(first.me,'cid'),false);assert.equal(first.life.generation,1);
+  assert.notEqual(first.visualReturnScope,d.visualReturnScope);
+  hits+=verifyDirectory(first,order);hits+=verifyDirectory(d,order);
+  if(process.env.CITY_PUBLIC_CLIENT)verifyDirectory(first,order,readFileSync(process.env.CITY_PUBLIC_CLIENT,'utf8'));
   if(process.env.CITY_PUBLIC_CLIENT)verifyDirectory(d,order,readFileSync(process.env.CITY_PUBLIC_CLIENT,'utf8'));
  }
- assert.equal(hits,16);
+ assert.equal(hits,32);
  const after=await state();assert.ok(JSON.stringify(before)===JSON.stringify(after),'all five synthetic tables unchanged');
- t.diagnostic(JSON.stringify({queries:4,anonymous:401,wrongMode:403,confirmedFirms:hits,actionChecks:hits*2,publicClientVerified:!!process.env.CITY_PUBLIC_CLIENT,unchangedTables:5}))
+ t.diagnostic(JSON.stringify({queries:8,origins:2,anonymous:401,wrongMode:403,confirmedFirms:hits,actionChecks:hits*2,publicClientVerified:!!process.env.CITY_PUBLIC_CLIENT,unchangedTables:5}))
 });

@@ -73,3 +73,24 @@ test('all sixteen sector doors resolve through the real national destination fin
  }
  assert.equal(points.size,16);t.diagnostic(JSON.stringify({mapped:points.size,approximate}))
 });
+test('only active first-life records with an absent CID and the same authoritative receipt may use legacy navigation',()=>{
+ const noId=()=>{const copy={...data,me:{...data.me},life:{...data.life,generation:1}};delete copy.me.cid;delete copy.me.generation;return copy};
+ const legacy=noId();
+ for(const order of pilotOrders)assert.equal(verifyDirectory(legacy,order),4);
+ for(const fields of [{cid:null},{cid:''},{cid:17},{generation:0},{generation:2},{generation:null},{lifeStatus:'deceased'},{deceased:true},{incident:{stage:'dead'}}]){
+  const d=noId();Object.assign(d.me,fields);assert.equal(directory(d,0).list,undefined,JSON.stringify(fields))
+ }
+ for(const fields of [{preview:true},{readOnly:false},{visualReturnScope:null},{visualReturnScope:'bad'},{worldVersion:0},{life:{generation:2}},{me:null}]){
+  assert.equal(directory({...legacy,...fields},0).list,undefined,JSON.stringify(fields))
+ }
+ for(const overrides of [{world63OwnerPlay:false},{world63ReadOnly:true},{sessionRejected:true},{sceneAsleep:true},{sceneWakePending:true},{visualReturnScope:'e'.repeat(64)}]){
+  assert.equal(directory(legacy,0,h=>Object.assign(h,overrides)).list,undefined)
+ }
+ const changes=[h=>h.sessionRejected=true,h=>h.world63OwnerPlay=false,h=>h.data.me.cid='another',h=>h.data.life.generation=2,
+  h=>h.sceneWakeEpoch++,h=>h.trafficFocusEpoch++,h=>h.visualReturnScope=null,h=>h.data.visualReturnScope=null,h=>h.data={...h.data},
+  h=>h.busy=true,h=>h.pending={},h=>h.visualReturnPending=true,h=>h.dialog.open=false,h=>h.document.hidden=true,h=>h.tab=2,h=>h.city=3];
+ for(const change of changes){
+  const {host,rows,calls}=directory(noId(),0);change(host);
+  for(const b of rows[0].children[2].children)b.onclick();assert.deepEqual(calls,[],String(change))
+ }
+});
