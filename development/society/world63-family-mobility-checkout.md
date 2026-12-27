@@ -7,7 +7,7 @@
 由经过认证的宿主创建 `createFamilyCheckout({readBasis},familyCheckoutAuthority)`。上下文沿用 #997 的当前玩家账户、家庭及人口版本、原产权主体、地图与交车区邻车。另需当前车行 city、clockRunning 和与 worldMs 相等的 processedMs。确认时必须有本人的 consent、request 和未过期的到店步行回执 motion。不得从页面接收账户、收入、位置或同意标记。无权使用另一户或家庭其他成员的存款。
 
 1. `quote(db,context)` 只读。消费方可用 `renderFamilyCheckout(root,summary,decision,post)` 显示脱敏总价、每月估算和提车说明。summary 的登记、租赁、停放与地图数需来自已有核验接口。不能把缺失的存量写成零。
-2. 页面确认只回传 `{quoteRef}`。服务端给该订单分配稳定 request，断网重试保留它。`confirm(db,context,{quoteRef})` 重算全部要素，旧报价变化时要求重新确认。本人同一报价及请求重放返回原单，即使之后已售出也不重新登记。
+2. 页面确认只回传 `{quoteRef}`。服务端给该订单分配稳定 request，断网重试保留它。同一个 D1 绑定中，仅同时在处理的相同人、代际、世界版本、请求和报价才会复用核验，失败立即释放。跨进程和晚到的重试仍查原数据库凭证。`confirm(db,context,{quoteRef})` 重算全部要素，旧报价变化时要求重新确认。本人同一报价及请求重放返回原单，即使之后已售出也不重新登记。
 3. 按 #32 审核后才可在原银行和交易所在库安装 `familyCheckoutSchema`。确认沿用 `prepareFamilyTrade`、`society_guard`、`society_post`、车行及交车位核验。扣款、车辆登记与购车凭证同批提交。账后余额、付款人、车行回执、实车及交车位不匹配会触发整批回滚。相同预算修订、同一需求期、同一份停车授权都只能成交一次。转让或报废后重购须有新的需求凭证、预算和车位授权。撤回先关调用，保留原车、凭证与账本。
 
 ## 收入和市场证据

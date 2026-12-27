@@ -254,7 +254,19 @@ async function stageTrade(db,context,body,input,selectionFamily){
  const {motion,world}=context;
  let foot=null;
  if(command.type!=='insureCar'){
-  check(motion&&motion.map===world&&['epochId','epochAt','worldVersion','worldMs'].every(k=>motion[k]===family[k]));
+  check(motion&&motion.map===world&&['epochId','epochAt','worldVersion'].every(k=>motion[k]===family[k])&&
+   motion.processedMs===family.worldMs&&Number.isSafeInteger(motion.worldMs)&&motion.worldMs>=family.worldMs);
+  // The official motion reader uses sampled clock time. Only an already
+  // committed cursor can date an asset transaction. For a clock ahead of
+  // the cursor require the formal clock owner's ready contract at this head.
+  const clock=context.processedClock;
+  if(motion.worldMs!==family.worldMs||clock!==undefined){
+   check(clock?.ok===true&&clock.source==='formal-committed-processed-clock-v1'&&
+    clock.readyForActualActivities===true&&clock.paused===false&&
+    ['epochId','epochAt','worldVersion'].every(k=>clock[k]===family[k])&&
+    clock.processedWorldMs===family.worldMs&&clock.maxActualEventWorldMs===family.worldMs&&
+    clock.authoritativeWorldMs===motion.worldMs,'处理时钟与到店凭证不符');
+  }
   foot=await readVerifiedFormalObserver(db,uid,motion,formalMotionEncounterAuthority);
   const counter=freightPickupCounter(world,'district-'+delivery.city+'-8')?.point;
   const {x,y}=delivery.vehicleParking.pose;

@@ -152,3 +152,20 @@ test('a move even without a clock tick prevents checkout on the old household ev
  assert.equal(title(),undefined);assert.equal(count(),0);assert.equal(balance(),500000);
  await assert.rejects(service.confirm(a.XILE_DB,q,token),/变化/);
 });
+
+test('only in-flight duplicates share verification, failures do not poison later retries',async t=>{
+ const {a,context,service,draft,change,balance,count}=await scene(t);
+ const q=await context(),input=await draft(q);
+ let calls=0;
+ const burst=()=>Promise.allSettled(Array.from({length:4},()=>service.confirm(a.XILE_DB,q,input)));
+ change(r=>{calls++;r.budget.protectedReserve=500000});
+ assert.ok((await burst()).every(v=>v.status==='rejected'));
+ assert.equal(calls,1);assert.equal(count(),0);
+ change(()=>{calls++});
+ const finished=await burst();
+ assert.equal(calls,2);
+ assert.deepEqual(finished.map(v=>v.value.replayed),[false,true,true,true]);
+ assert.equal(count(),1);assert.equal(balance(),500000-invoice.total);
+ const altered=await service.confirm(a.XILE_DB,q,input);
+ assert.equal(altered.replayed,true);assert.equal(calls,2);
+});
