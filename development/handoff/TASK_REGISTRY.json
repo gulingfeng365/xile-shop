@@ -877,7 +877,26 @@
       "pr": null,
       "evidence": [],
       "issues": "触屏单跑也曾超时，尚未判明采样、时钟、UI 各自影响。位置来自客户端，固定事件帧只含有限车辆。轨迹、排队、超速、违停和申诉不完整。",
-      "next": "通勤、多密度人流、目击反应和自主生活"
+      "next": "通勤、多密度人流、目击反应和自主生活",
+      "cityLife": {
+        "id": "XL-29-CITY-LIFE",
+        "owner": "Work / NPC 日程",
+        "base": "4babf327f6b0185ff94d163276c70fc5cd7f4257",
+        "branch": "work/city-life-social-29",
+        "scope": "四城隔离模拟，日程、商业租售、跨城客流、政务及手机传播",
+        "acceptance": "同一街坊邀约、步行、到场、结算与聊天，断线重放无重复，资金人口守恒，缺席、满座和停业不收费",
+        "state": "待验收",
+        "testedBase": "802fceb64bdf64bdeb6764611cb94dbad6bcfee6",
+        "commit": "8ca9648e8d2bdc927df8b8caabef68ee45cee4f1",
+        "evidence": [
+          "development/society/world63-city-life.md",
+          "Node 24.22.3 隔离测试 52/52，含四城专项 10 项、相关日程和街景 37 项、预览回收 5 项",
+          "Chromium 1240×840 和 390×844 触屏访问 /city2d，核对商业中心电影院门牌、2 人次和 30 元，按所在街区回读同一对街坊"
+        ],
+        "issues": "默认关闭。只模拟四城门面经营和统计客流，未接正式世界。通用构建在 802fceb 同样报视口模板不匹配和乡村地块模块缺失。",
+        "rollback": "关闭内存预览并移除 SOCIETY_CITY_LIFE，源码可回退本 PR，无数据库迁移。",
+        "next": "集成者按试点说明复验四城，核对正式商户权限、时钟和打包方式。"
+      }
     },
     {
       "id": "LIFE-03",
