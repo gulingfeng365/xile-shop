@@ -157,3 +157,47 @@ test('same receipt transaction atomically rolls back if original presence disapp
  await ok(post(qa(1),caller,command('call',{kind:'help'})),'caller only');
  assert.equal(rows().length,1);
 });
+
+test('actual commit clock expiry and newly elevated account roll back without a receipt; cross-role same client request cannot grant action',async t=>{
+ const {env,caller,officer,other,grant,setGrant,post,req,command,ok,no,rows,read,here,scene}=await fixture(t);
+ const original=command('call',{kind:'help'}),batch=env.XILE_DB.batch.bind(env.XILE_DB);
+ const {gateQaPoliceWrite}=await import('../development/society/world63-qa-police-write-gate.mjs');
+ const signed=req(qa(1),caller,original,'?crew=0,0');
+ setGrant();
+ assert.equal((await gateQaPoliceWrite(signed,env,authorizeWorld63,()=>grant.startsAt-1)).allowed,false);
+ assert.equal((await gateQaPoliceWrite(signed,env,authorizeWorld63,()=>grant.startsAt)).allowed,true);
+ assert.equal((await gateQaPoliceWrite(signed,env,authorizeWorld63,()=>grant.expiresAt)).allowed,false);
+ const expires=Date.now()+4000;
+ setGrant({...grant,startsAt:Date.now()-1000,expiresAt:expires});
+ let delayed=false;
+ env.XILE_DB.batch=async stmts=>{
+  if(!delayed){delayed=true;await new Promise(r=>setTimeout(r,Math.max(1,expires-Date.now()+40)))}
+  return batch(stmts);
+ };
+ await no(post(qa(1),caller,original),'commit occurs after real deadline',[409,503]);
+ assert.equal(delayed,true,'the original transaction reached its actual commit boundary');assert.equal(rows().length,0);
+ assert.equal((await read()).people[caller.id].policeCall,undefined);
+ env.XILE_DB.batch=batch;setGrant();
+ await ok(here(caller,'street',scene.x,scene.y),'fresh exact scene');
+ let elevated=false;
+ env.XILE_DB.batch=stmts=>{
+  if(!elevated){elevated=true;env.db.prepare('INSERT INTO shop_admins(uid) VALUES(?)').run(caller.id)}
+  return batch(stmts);
+ };
+ await no(post(qa(1),caller,original),'admin elevation after gate precheck',[409,503]);
+ assert.equal(elevated,true);assert.equal(rows().length,0);
+ assert.equal((await read()).people[caller.id].policeCall,undefined);
+ env.XILE_DB.batch=batch;
+ await no(post(qa(1),caller,original),'admin denied at gate entry',[403]);
+ env.db.prepare('DELETE FROM shop_admins WHERE uid=?').run(caller.id);
+ await ok(here(caller,'street',scene.x,scene.y),'fresh exact scene');
+ await ok(post(qa(1),caller,original),'first legal call');
+ const n=(await read()).people[caller.id].policeCall.number;
+ await no(post(qa(1),other,original),'exact caller request from wrong principal',[403]);
+ await no(post(qa(2),officer,original),'same request does not provide different role call authority',[403]);
+ await no(post(qa(2),other,{type:'legal',op:'reviewCall',number:n,request:original.request}),'copied caller request cannot impersonate designated reviewer',[403]);
+ const checkpoint=await readState(env.XILE_DB);checkpoint.state.people[caller.id].generation=3;
+ await env.XILE_DB.batch(writeState(env.XILE_DB,checkpoint.state,checkpoint.version+1,checkpoint.previous));
+ await no(post(qa(1),caller,original),'same exact request cannot resurrect prior CID generation',[403]);
+ assert.equal(rows().length,1);assert.equal((await read()).policeDeskSeq,n);
+});
