@@ -133,20 +133,20 @@ export function installStatistics(archive) {
         node('dd','',node('strong','big',num(value)),small(count(value)?'人':'待核验')),
         small(caption)));
     }
-    metric('home','已入住',e.housed,'居住记录与家庭分房匹配');
+    metric('home','登记入住',e.housed,'居住记录与家庭分房匹配');
     metric('work','当前在岗',e.onDuty,'已到岗且在有效班次内');
     metric('commute','通勤人数',e.commuted,unit+' · 步行上班');
     metric('walk','出行人数',e.travelled,unit+' · 实际步行');
     const d=node('details','',node('summary','','查看事件依据与覆盖范围'),
       note('每项按 NPC 去重。通勤已计入出行，各项人数可以重叠。0 表示未查到合格记录，横线表示证据不足或数据源尚未接入。地区按初始归属划分。',''),
-      note('已核实个人档案 '+people(e.materialized)+'，其中有当前居住记录 '+people(e.recordedHomes)+'。入住还需本人、家庭、房间与床位凭证相符。',''),
+      note('已核实个人档案 '+people(e.materialized)+'，其中有当前居住记录 '+people(e.recordedHomes)+'。登记入住要求本人、家庭、房间与床位凭证相符，未核实本人是否进入住宅。',''),
       note('有任职记录 '+people(e.appointed)+'，持有效到岗记录 '+people(e.checkedIn)+'。当前在岗还须匹配工作地点与班次，已离岗或下班的人员不计。',''),
       note('通勤目前只覆盖能与面包店上班行程、工资预留核对的步行。出行只计正式步行回执。原地停留、初始定位、预计路线和车辆行程不计。',''),
       note('结算时点最后一条记录为步行的有 '+people(e.moving)+'，其中有通勤凭证 '+people(e.commuting)+'。时间窗以结算时点为终点。',''));
     const limits=note('出行只计已记录的步行，其中可核实的通勤限于面包店上班行程。','fine coverage');
     const result=panel(head(div('scope',scope,size),div('pair',small('游戏时间'),period)),metrics,limits,d);
     result.id='events';
-    if(e.excluded>0)result.append(note('另有 '+num(e.excluded)+' 份档案未通过身份或状态校验，已从入住和在岗统计中排除。'));
+    if(e.excluded>0)result.append(note('另有 '+num(e.excluded)+' 份档案未通过身份或状态校验，已从登记入住和在岗统计中排除。'));
     if([e.housed,e.onDuty,e.travelled,e.commuted].some(v=>v===null))
       result.append(note(e.covered===0?'所选地区暂无已核验的准入人口，可切换到全部编号。':'带横线的项目暂无可核实的来源，无法确认人数。'));
     return result;
@@ -214,7 +214,7 @@ export function installStatistics(archive) {
     if(!r.children.length)return null;
     const level={federal:'州',state:'城市',city:'区'}[parent.tier];
     const actual=regionalView==='events';
-    const names=actual ? ['地区','查询范围','已入住','当前在岗','通勤人数','出行人数'] :
+    const names=actual ? ['地区','查询范围','登记入住','当前在岗','通勤人数','出行人数'] :
       ['地区','模型人口','本期目标','已准入','已初始化','有活动回执','活动占目标'];
     const body=node('tbody');
     const header=node('tr','',...names.map(n=>node('th','',n)));

@@ -36,7 +36,7 @@ async function hash(values) {
 // Same active allocation boundary as readCompactIdentityReviewLiveScope.
 // The generated policy and its complement authenticate the identity space.
 // Neither count is a simulation admission or a person-state observation.
-const liveSQL = `SELECT w.version worldVersion, json_extract(w.body,'$.now') worldMs,
+const liveSQL = `SELECT w.version worldVersion, json_extract(w.body,'$.now') worldMs, json_extract(w.body,'$.tick') tick,
   e.request_id epochId, e.world_ms epochAt, m.manifest_id manifestId,
   json_extract(m.manifest_json,'$.sourceIdentityRoot') sourceIdentityRoot, m.allocation_hash allocationHash,
   p.plan_hash baseRangePlanHash, t.tranche_id appendTrancheId, max(v.world_version,p.world_version) minVersion
@@ -302,7 +302,7 @@ function trackedHeadSQL(depth) {
 }
 
 function receiptCursor(scopeHash,head,depth) {
-  return JSON.stringify([scopeHash,head.minVersion,head.worldVersion,head.worldMs,depth,head.frontier]);
+  return JSON.stringify([scopeHash,head.minVersion,head.worldVersion,head.worldMs,head.tick,depth,head.frontier]);
 }
 
 async function snapshot(db, lanes, trackCursor=false) {
@@ -432,8 +432,8 @@ function admittedScope(lanes, {depth,head,checks}) {
     if (prior && prior[2]===district && prior[1]+1===first) prior[1]=last;
     else windows.push([first,last,district]);
   }
-  const {epochId,epochAt,worldVersion,worldMs}=head;
-  return {epochId,epochAt,worldVersion,worldMs,windows};
+  const {epochId,epochAt,worldVersion,worldMs,tick}=head;
+  return {epochId,epochAt,worldVersion,worldMs,tick,windows};
 }
 
 // For future expansion the server may run disjoint approved pages, each up

@@ -59,6 +59,20 @@ test('a registration or household label cannot substitute for a confirmed bed or
   assert.deepEqual(await read(),{...actual,housed:0,recordedHomes:1,onDuty:0,checkedIn:0,appointed:2,materialized:4,excluded:1});
 });
 
+test('a duplicate legacy CID invalidates the same person in registration and walk counts',async t=>{
+  const {read,sqlite}=await fixture(t);
+  const expected={...actual,materialized:4,excluded:1,housed:1,recordedHomes:1,appointed:2,
+    travelled:1,moving:0,commuted:0,commuting:0};
+  for(const kind of ['npcs','people']){
+    sqlite.prepare("INSERT INTO society_entities VALUES(?,'collision',1,(SELECT json_object('cid',cid) FROM society_pop_members WHERE ordinal=2))").run(kind);
+    assert.deepEqual(await read(),expected);
+    sqlite.exec("DELETE FROM society_entities WHERE entity_id='collision'");
+    assert.deepEqual(await read(),actual);
+  }
+  sqlite.exec('DROP INDEX society_pop_source_cid_idx');
+  assert.deepEqual(await read(),{...emptyStatisticsEvents('hour'),covered:1536});
+});
+
 test('an anchor, hold, unconfirmed intent, wrong CID, invalid direction or future record never proves travel',async t=>{
   const {read,sqlite,scope}=await fixture(t);
   sqlite.exec("DELETE FROM world63_npc_bakery_commute_intents WHERE kind='walk'");
@@ -112,6 +126,7 @@ test('full approved set and the entire frozen index use range searches and the s
     .map(q=>q.detail)).join('\n');
   assert.match(plan,/SEARCH m USING .*ordinal>\? AND ordinal<\?/);
   assert.match(plan,/SEARCH h USING .*subject_key>\? AND subject_key<\?/);
+  assert.equal(plan.match(/SEARCH c USING INDEX society_pop_source_cid_idx \(<expr>=\?\)/g)?.length,2);
   assert.match(plan,/SEARCH r USING .*subject_kind=\? AND subject_key=\?/);
   assert.doesNotMatch(plan,/SCAN (m|r|h)\b/);
 });

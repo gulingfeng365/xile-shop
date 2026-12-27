@@ -93,7 +93,7 @@ export async function readStatisticsReport(db,selection={}, {clock,readIncome}={
       part=economy.ok ? {ok:true,section:'economy',economy} : failure('economy');
     } else part=await populationReport(db,head,selection);
     const after=await readHead();
-    if (!sameStatisticsHead(head,after) || head.tick!==after.tick) return failure('world-changed');
+    if (!sameStatisticsHead(head,after)) return failure('world-changed');
     if (!part.ok) return part;
     return {schema:reportSchema,readOnly:true,asOf:statisticsStamp(head,clock),...part};
   } catch {

@@ -135,6 +135,24 @@ test('paused time is readable, absent sources stay unknown and no report can mix
   assert.equal((await get()).status,503);
 });
 
+test('a missing, fractional, boolean or mismatched tick cannot certify a report',async t=>{
+  const {get,sqlite,db}=await web(t);
+  const set=value=>sqlite.prepare("UPDATE society_world SET body=json_set(body,'$.tick',json(?))").run(value);
+  for(const v of ['null','1.5','-1','true','"12"']) {
+    set(v);
+    assert.equal((await get()).status,503);
+    assert.equal((await get('&section=economy')).status,503);
+  }
+  set('12.0');
+  assert.equal((await get()).status,200);
+  const racing={...db,async batch(statements){
+    const rows=await db.batch(statements);
+    set('13');
+    return rows;
+  }};
+  assert.equal((await readStatisticsReport(racing)).code,'world-changed');
+});
+
 test('a same-clock admission revocation between cohort and event batches cannot leak old totals',async t=>{
   const {db,lanes,sqlite,get}=await web(t);
   let revoked=false;

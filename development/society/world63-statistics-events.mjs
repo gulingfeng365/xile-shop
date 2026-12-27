@@ -7,17 +7,18 @@ const integer = x => Number.isSafeInteger(x) && x >= 0;
 export const statisticsPeriods = Object.freeze({hour: 3600000, day: 86400000});
 export const statisticsHeadSQL = `SELECT w.version worldVersion, json_extract(w.body,'$.now') worldMs,
  json_extract(w.body,'$.tick') tick, e.request_id epochId, e.world_ms epochAt
- FROM society_world w CROSS JOIN (SELECT request_id,world_ms FROM society_receipts
+ FROM society_world w CROSS JOIN (SELECT request_id,world_ms,version FROM society_receipts
  WHERE actor='' AND delta=0 AND command='initial-national-world'
  AND ((request_id='national-initial-world.formal.v1' AND version=1)
  OR (request_id='national-initial-world.formal.v2' AND version=2)) ORDER BY version DESC LIMIT 1) e
- WHERE w.singleton=1 AND w.version>0 AND json_extract(w.body,'$.format')=2`;
+ WHERE w.singleton=1 AND w.version>=e.version AND json_extract(w.body,'$.format')=2
+ AND json_type(w.body,'$.now') IN ('integer','real') AND json_type(w.body,'$.tick') IN ('integer','real')`;
 
 export function sameStatisticsHead(a, b) {
   return !!a && !!b && integer(a.worldVersion) && a.worldVersion > 0 && integer(a.worldMs) &&
     ['national-initial-world.formal.v1','national-initial-world.formal.v2'].includes(a.epochId) &&
-    integer(a.epochAt) && a.epochAt <= a.worldMs &&
-    ['epochId','epochAt','worldVersion','worldMs'].every(k => a[k] === b[k]);
+    integer(a.tick) && integer(a.epochAt) && a.epochAt <= a.worldMs &&
+    ['epochId','epochAt','worldVersion','worldMs','tick'].every(k => a[k] === b[k]);
 }
 
 // Keep the SQL plan independent of the population size. Range scans use
@@ -49,15 +50,23 @@ function checkedWindows(windows) {
 const base = `WITH s AS MATERIALIZED (SELECT ? eid, ? origin, ? version, ? now, ? since),
  b AS MATERIALIZED (SELECT json_extract(value,'$[0]') lo,json_extract(value,'$[1]') hi,
  json_extract(value,'$[2]') area FROM json_each(?)), areas AS (SELECT DISTINCT area FROM b)`;
-const memberSources = ['society_pop_members', 'society_pop_events', 'society_pop_authority_proofs',
-  'society_pop_legacy_identity', 'society_entities'];
+const identitySources = ['society_pop_members', 'society_pop_legacy_identity', 'society_entities', 'society_pop_source_cid_idx'];
+const memberSources = [...identitySources, 'society_pop_events', 'society_pop_authority_proofs'];
 const housingSources = ['world63_residential_unit_registration_v1', 'world63_residential_family_assignment_v1'];
 const shiftSources = ['world63_formal_job_choice_receipts'];
 const motionSources = ['world63_formal_motion_heads', 'world63_formal_motion_receipts'];
 const commuteSources = ['world63_npc_bakery_commute_trips', 'world63_npc_bakery_commute_intents',
   'world63_npc_wage_reservations'];
 const sources = [...memberSources, ...housingSources, ...shiftSources, ...motionSources, ...commuteSources];
-const schemaSQL = `SELECT name FROM sqlite_master WHERE type='table' AND name IN (${sources.map(() => '?').join(',')})`;
+const schemaSQL = `SELECT name FROM sqlite_master WHERE type IN ('table','index') AND name IN (${sources.map(() => '?').join(',')})`;
+
+// Unary + removes the column affinity so SQLite can use the partial
+// expression index for a CID point lookup, including unmaterialized walkers.
+const noCollision = cid => `NOT EXISTS(SELECT 1 FROM society_pop_legacy_identity l
+    WHERE l.epoch_id=s.eid AND l.epoch_at=s.origin AND l.cid=${cid})
+  AND NOT EXISTS(SELECT 1 FROM society_entities c INDEXED BY society_pop_source_cid_idx
+    WHERE c.kind IN ('people','npcs') AND json_type(c.body,'$.cid')='text'
+    AND json_extract(c.body,'$.cid')=+${cid})`;
 
 // The current row is an overlay for the same person. Only the latest
 // committed event of each kind may support a fact. An old home or a
@@ -73,9 +82,7 @@ const members = `, actors AS NOT MATERIALIZED (
   AND m.population_ref='${populationIndexVersion}:'||s.eid||':'||m.epoch_at||':'||printf('%08d',m.ordinal)
   AND m.cid GLOB 'npc-cid-*' AND length(m.cid)=72 AND substr(m.cid,9) NOT GLOB '*[^a-f0-9]*'
   AND m.world_version<=s.version AND m.last_world_ms BETWEEN s.origin AND s.now
-  AND NOT EXISTS(SELECT 1 FROM society_pop_legacy_identity l WHERE l.epoch_id=s.eid AND l.epoch_at=s.origin AND l.cid=m.cid)
-  AND m.cid NOT IN (SELECT json_extract(body,'$.cid') FROM society_entities WHERE kind IN ('people','npcs')
-    AND json_type(body,'$.cid')='text')
+  AND ${noCollision('m.cid')}
   AND EXISTS(SELECT 1 FROM society_pop_authority_proofs p WHERE p.epoch_id=s.eid AND p.epoch_at=s.origin
     AND p.proof_id=m.admission_proof AND p.ordinal=m.ordinal AND p.cid=m.cid AND p.generation=m.generation
     AND p.kind='admit' AND p.authority_domain='formal-generated-admission' AND p.world_version<=m.world_version
@@ -201,11 +208,14 @@ function motionSQL({commute}) {
    AND r.subject_kind=h.subject_kind AND r.subject_key=h.subject_key AND r.cid=h.cid
    AND r.generation=h.generation AND r.topology_hash=h.topology_hash AND r.expected_seq<h.seq
   WHERE h.epoch_id=s.eid AND h.epoch_at=s.origin AND h.subject_kind='generated-npc' AND h.generation=1
-   AND h.world_ms>s.since AND h.world_version<=s.version AND h.seq>0
+   AND h.world_ms>s.since AND h.world_ms<=s.now AND h.world_version<=s.version AND h.seq>0
    AND h.subject_key BETWEEN CAST(b.lo AS TEXT) AND CAST(b.hi AS TEXT)
    AND length(h.subject_key)=length(CAST(b.lo AS TEXT))
    AND h.subject_key=CAST(CAST(h.subject_key AS INTEGER) AS TEXT)
    AND substr(h.cid,1,8)='npc-cid-' AND length(h.cid)=72 AND substr(h.cid,9) NOT GLOB '*[^a-f0-9]*'
+   AND ${noCollision('h.cid')}
+   AND NOT EXISTS(SELECT 1 FROM society_pop_members p WHERE p.epoch_id=s.eid AND p.epoch_at=s.origin
+    AND p.cid=h.cid AND p.ordinal<>CAST(h.subject_key AS INTEGER))
    AND r.world_ms>s.since AND r.world_ms BETWEEN s.origin AND s.now AND r.world_version<=s.version
    AND r.kind='walk' AND r.expected_seq>=0 AND (r.x=r.x0 OR r.y=r.y0)
    AND abs(r.x-r.x0)+abs(r.y-r.y0) BETWEEN 1 AND 80 AND length(r.payload_hash)=64
@@ -261,7 +271,7 @@ export async function readStatisticsEventGroups(db,scope,period='hour') {
       reads.push(bind(memberSQL(flags)));
       fields.push(Object.keys(emptyMembers));
     }
-    if (has(motionSources) && tables.has('society_pop_members')) {
+    if (has(motionSources) && has(identitySources)) {
       reads.push(bind(motionSQL(flags)));
       fields.push(Object.keys(emptyMotion));
     }
