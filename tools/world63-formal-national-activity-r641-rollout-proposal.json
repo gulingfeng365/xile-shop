@@ -121,14 +121,15 @@
       "pop-catalog-staffing-runtime.mjs": "1a1675838d34b998dec827d0a0d6ba6be958d26f10a8998fd1cdb30e74196bcc",
       "pop-national-runtime.mjs": "c15034a59602231443c866a8591dafa4511a27d4b939a2ab63cc4fbff59d51ce",
       "pop-formal-bulk-scheduler-pilot-runtime.mjs": "ec3529aef9147141329eeba8aa8416261515f007e90592d2d72b46ff2e18db49",
-      "pop-formal-initial-simulation-runtime.mjs": "9af293e7f0f2810528ef69d0c0a194366787e10f9c80c9c797ca72aebbd165c5",
+      "pop-formal-initial-simulation-runtime.mjs": "d2d46ba65ca033b0dbf77fd9d85443394fc0cf5c1f18e95df44f94cbb67fda27",
       "pop-formal-world-catchup-runtime.mjs": "5eab3e264db43bcf1d137d8e37597b4cf77786007685611785e35b3b09d940f3",
       "pop-formal-national-activity-owner-runtime.mjs": "1b3d13fe0ee2054c616921647fd71db0754617e75a38c94ca7fdfc4b6c2293dc"
     },
     "previousWriterScopesClosed": true,
     "activityEnabled": false,
     "clockWriterEnabled": false,
-    "cronConfigurationChanged": false
+    "cronConfigurationChanged": false,
+    "compactInitializerAuxReplacement": true
   },
   "candidateFromProspectiveR641": {
     "compiledOff": true,
@@ -170,14 +171,15 @@
       "pop-national-runtime.mjs": "c15034a59602231443c866a8591dafa4511a27d4b939a2ab63cc4fbff59d51ce",
       "pop-formal-bulk-scheduler-pilot-runtime.mjs": "ec3529aef9147141329eeba8aa8416261515f007e90592d2d72b46ff2e18db49",
       "pop-formal-national-600k-runtime.mjs": "77f7e7640cbdb1aebd57bcb2affd46d5885e577feff19b0eb90ce0176e753173",
-      "pop-formal-initial-simulation-runtime.mjs": "9af293e7f0f2810528ef69d0c0a194366787e10f9c80c9c797ca72aebbd165c5",
+      "pop-formal-initial-simulation-runtime.mjs": "d2d46ba65ca033b0dbf77fd9d85443394fc0cf5c1f18e95df44f94cbb67fda27",
       "pop-formal-world-catchup-runtime.mjs": "5eab3e264db43bcf1d137d8e37597b4cf77786007685611785e35b3b09d940f3",
       "pop-formal-national-activity-owner-runtime.mjs": "1b3d13fe0ee2054c616921647fd71db0754617e75a38c94ca7fdfc4b6c2293dc"
     },
     "previousWriterScopesClosed": true,
     "activityEnabled": false,
     "clockWriterEnabled": false,
-    "cronConfigurationChanged": false
+    "cronConfigurationChanged": false,
+    "compactInitializerAuxReplacement": true
   },
   "runtime": {
     "name": "pop-formal-national-activity-owner-runtime.mjs",
@@ -214,6 +216,35 @@
         "activity": "1b3d13fe0ee2054c616921647fd71db0754617e75a38c94ca7fdfc4b6c2293dc"
       },
       "note": "Fixture ordinary world cursor advance only. No actual production world processing, migration or deployment proved."
+    },
+    "compactInitializationReplacement": {
+      "pr": 977,
+      "sourceMerge": "34593b7672de26d165d7a0d245b0ca92e4d9c663",
+      "runtimeBytes": 195321,
+      "runtimeSHA256": "d2d46ba65ca033b0dbf77fd9d85443394fc0cf5c1f18e95df44f94cbb67fda27",
+      "previousRuntimeSHA256": "9af293e7f0f2810528ef69d0c0a194366787e10f9c80c9c797ca72aebbd165c5",
+      "gzipSHA256": "f85d6cbef06ec808559ceb91d07df78f6c7b21aa3627c44312bc91bda014b82c",
+      "base64SHA256": "e5e41237a35577a3584fe885cdc175ad20589cc0f01e24bd1035a88aa96afeaa",
+      "result": "PASS native Workerd D1 joint exact packed compatibility",
+      "durationMs": 62439.269758,
+      "compactFixtureWireBytes": 1058,
+      "activityWorstAllowedWireBytes": 1825,
+      "durableInitializerFullManifestExact": true,
+      "approvedScope": 600000,
+      "plannedPartitions": 1322,
+      "eligible": 1536,
+      "initialized": 1535,
+      "canonicalReserved": 1,
+      "activityActors": 1535,
+      "committedTicks": 3,
+      "personMs": 11052000000,
+      "elapsedWorldMs": 7200000,
+      "clockWriterOFF": true,
+      "writerCalls": 0,
+      "syntheticCanonicalMembersPreserved": 4,
+      "otherDomainsUnchanged": true,
+      "productionWrites": 0,
+      "combinedMainSHAUnchanged": "a3d0a51af682972ae39ff17c766b0c6a495185a6c9bba034934970a382044814"
     }
   },
   "schema": {
