@@ -33,7 +33,7 @@ export function directory(data,city,alter=()=>{},source=client){
   cut(source,' const el=(root,tag',' const card=(name,detail)'),
   cut(source,' const at=f=>',' function show(n=tab)'),
   cut(source,' function visit(c,k)',' async function loadMunicipalDuty('),
-  'cityIndustryDirectory(root,expanded);'
+  'cityIndustryDirectory(root,expanded);this.refreshDirectory=()=>updateIndustryControls?.();'
  ].join('\n');
  runInNewContext(sourceBody,host);
  const [list]=root.children,rows=list?.children.filter(r=>r.dataset.industry)??[];
