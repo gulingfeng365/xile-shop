@@ -23,3 +23,21 @@ FAMILY_MOBILITY_INTEGRATION=1 CITY_NATIONAL=1 node development/society/world63-f
 ```
 
 独立 7/7，合跑 8/8。隔离 SQLite 最多使用五个各 512 人的原格式分区，复用原身份复核、准入、初始化和正式成员事件 SQL。家庭回执、别名与收入分数为测试输入。联合样本读取真实格式生成角色，没有开户或映射玩家。模型有结果，登记、租赁、可见数均保留未知。未写生产，不能据此声称正式 60 万进度或实际地图可见数量。回退撤回本 PR 新增文件，不改表。
+
+## 对接已提交的首期活动
+
+#1013 已提交活动的读取方可在同一受信快照上使用 `readCommitted(env, {start,worldVersion,worldMs,activity}, token)`。activity 由活动持有方提供同一任务的 activityApprovalId、sequence、fromWorldMs 和 throughWorldMs。不要从页面或最近一次可用记录猜测期次。每次请求限一个原分区。处理全部分区后，在同一读取器中调用 `combineOwned`。不能混用只有初始化凭证的结果。线上只读快照和批次执行由 #32 协调，不在一个公网请求内扫描全部分区。
+
+读取顺序如下。
+
+1. 沿用初始化持有方的批准范围、人口与当前民事覆盖检查。用原 `readPartitionHead` 验证已提交活动摘要、分区来源和最新序号。核验审批范围、审批摘要、提交时有效期和当前撤销状态。
+2. 复用 `measurePopulationPartition` 核对每类活动的总时长和人数守恒。当前已独立登记的人口不能重复记入模拟活动。读取家庭后复查相同活动头和民事覆盖。授权被撤销、头已推进、原覆盖变化或缺少分区均不能汇总。输出不包含个人、家庭、审批或车辆编号。
+3. `activity.activePeople`、`activity.excludedPeople`、`activity.personMs` 为已提交的模拟活动覆盖与人时，不能充当真实出勤、驾驶、购车或车辆占用。原有 demand、registered、visible 各自保留核验范围。已读取的统计只反映读取时刻，不具有后续处置权。
+
+原 60 万人、1,322 个分区的选取和初始化计划来自仓库统一接口。以下隔离验收只在小范围运行实际初始化、活动调度器与聚合，未查询正式个人档案或推算车辆总量。
+
+```sh
+CITY_NATIONAL=1 MINIFLARE_MODULE=/path/to/miniflare/dist/src/index.js node development/society/world63-family-mobility-coverage.test.mjs
+```
+
+在 #1003 基线上 10/10，其中原生 Workerd D1 测试读取真实二进制选择掩码，两个 512 人测试分区排除 2 名已独立登记的成员，1,022 人 × 7,200,000 毫秒，恰为 7,358,400,000 人毫秒。跨分区家庭计一次，登记车辆数未知，原回执、人口和世界版本无改动。另测错周期、不同批次、撤销、缺少活动以及读期间发生民事变更。
