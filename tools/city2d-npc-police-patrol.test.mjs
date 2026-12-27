@@ -3,13 +3,13 @@ import assert from 'node:assert/strict';
 import {create,view} from '../development/society/model.mjs';
 import {region,simulate,width,originY} from '../site/city2d-region.js';
 import {expand} from '../site/city2d-roam.js';
-import {identity,locate,routinePhase,routineScene,roomTile,invalidateRoutines,nearbyRoutineReply,second,day} from '../site/city2d-routine.js';
+import {sceneCompaniesFromCrew,identity,locate,routinePhase,routineScene,roomTile,invalidateRoutines,nearbyRoutineReply,second,day} from '../site/city2d-routine.js';
 import {address,towns} from '../site/city2d-jobs.js';
 import {blocker} from '../site/city2d-geometry.js';
 import {pedestrianRoadPlace} from '../site/city2d-streets.js';
 assert.equal(process.env.CITY_NATIONAL,'1');
 const map=()=>expand(region(simulate(0)),0,()=>{});
-const ledger=create(0),companies=view(ledger,'guest').firms;
+const ledger=create(0),companies=sceneCompaniesFromCrew(view(ledger,'guest').firms);
 const officer=city=>identity('civic-'+(city*60+6));
 const start=(p,at=180)=>(at-routinePhase(p,0).time+1728)%1728*second;
 const safe=(w,q)=>{
