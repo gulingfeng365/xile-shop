@@ -201,3 +201,58 @@ test('actual commit clock expiry and newly elevated account roll back without a 
  await no(post(qa(1),caller,original),'same exact request cannot resurrect prior CID generation',[403]);
  assert.equal(rows().length,1);assert.equal((await read()).policeDeskSeq,n);
 });
+
+test('legacy blank role with genuinely absent health passes signed same-scene gate without fabricating or refilling health; explicit invalid meters and injury markers fail',async t=>{
+ const {env,caller,grant,setGrant,post,req,command,ok,no,rows,read,here,scene}=await fixture(t);
+ const {newBlankPlayer}=await import('../development/society/player-shape.mjs');
+ const {sceneVitals,sceneCondition}=await import('../development/society/player-scene-condition.mjs');
+ const {gateQaPoliceWrite}=await import('../development/society/world63-qa-police-write-gate.mjs');
+ const original={...newBlankPlayer(),cid:grant.caller.cid,generation:grant.caller.generation};
+ assert.equal(Object.hasOwn(original,'health'),false);
+ assert.equal(sceneVitals(original).health,100);
+ assert.deepEqual(sceneCondition(original,1700000000000).health,{value:100,max:100});
+ const save=async p=>{
+  const previous=await readState(env.XILE_DB);
+  previous.state.people[caller.id]=structuredClone(p);
+  previous.state.firms[7].staff=previous.state.firms[7].staff.filter(id=>id!==caller.id);
+  await env.XILE_DB.batch(writeState(env.XILE_DB,previous.state,previous.version+1,previous.previous));
+ };
+ const sqlType=()=>env.db.prepare("SELECT json_type(body,'$.health') health FROM society_entities WHERE kind='people' AND entity_id=?").get(caller.id).health;
+ setGrant({...grant,officer:null});
+ const help=()=>command('call',{kind:'help'}),cases=[
+  {health:null},{health:0},{health:-1},{health:101},{health:1.5},{health:'100'},{health:{}},{health:false},
+  {combatKnockdown:{at:0,until:1000}},{combatInjuredAt:0},{combatRecoverAt:0},
+  {health:45,combatInjuredAt:0},{health:100,combatRecoverAt:0},{health:100,combatKnockdown:{at:0,until:1000}},
+  {sceneHazard:{rescue:{kind:'water',stage:'assisted-return'}}},{health:1,sceneHazard:{rescue:{kind:'water',stage:'assisted-return'}}},
+  {health:100,sceneHazard:{rescue:{kind:'water',stage:'assisted-return'}}},
+  {health:100,incident:{stage:'hospital'}},{incident:{stage:'dead'}},{deceased:true},{lifeStatus:'deceased'},{suspended:true}
+ ];
+ for(const p of cases){
+  await save({...original,...p});
+  const result=await gateQaPoliceWrite(req(qa(1),caller,help()),env,authorizeWorld63);
+  assert.equal(result.allowed,false,'rejected persisted input: '+JSON.stringify(p));
+  assert.equal(result.response.status,403);
+  assert.equal(rows().length,0);
+ }
+ // An actual explicit JSON null is not an absent JSON property. Prove both
+ // with real SQLite, not the SQL typeof(json_extract) ambiguity.
+ await save({...original,health:null});assert.equal(sqlType(),'null');assert.equal(sceneVitals({...original,health:null}).health,null);
+ await no(post(qa(1),caller,help()),'explicit malformed health through actual signed Owner',[403]);
+ assert.equal(rows().length,0);
+ await save({...original,health:75});
+ assert.equal(sceneVitals({...original,health:75}).health,75);
+ assert.equal((await gateQaPoliceWrite(req(qa(1),caller,help()),env,authorizeWorld63)).allowed,true,'existing real positive integer contract preserved');
+ await save(original);
+ assert.equal(sqlType(),null);assert.equal(Object.hasOwn((await read()).people[caller.id],'health'),false);
+ await ok(here(caller,'street',scene.x,scene.y),'actual fresh legal scene');
+ const before=env.db.prepare('SELECT * FROM bank_accounts ORDER BY user_id').all();
+ const first=await ok(post(qa(1),caller,help()),'exact absent-health actual Owner call');
+ const number=(await read()).people[caller.id].policeCall.number;assert.ok(number>0);
+ assert.equal(first.me.sceneCondition.health.value,100);
+ assert.equal(sqlType(),null,'gate and ordinary legal call must not create or refill health');
+ assert.equal(Object.hasOwn((await read()).people[caller.id],'health'),false);
+ const second=await ok(post(qa(1),caller,help()),'new client UUID replay of same server key');assert.equal(second.replay,true);
+ assert.equal((await read()).policeDeskSeq,number);assert.equal(rows().length,1);assert.equal(rows()[0].delta,0);
+ assert.equal(sqlType(),null);
+ assert.deepEqual(env.db.prepare('SELECT * FROM bank_accounts ORDER BY user_id').all(),before);
+});

@@ -40,7 +40,9 @@ function readGrant(env,now){
 }
 function activePerson(p,w,officer=false){
  return !!p&&p.cid===w.cid&&p.generation===w.generation&&
-  !p.deceased&&p.lifeStatus!=='deceased'&&Number.isFinite(p.health)&&p.health>0&&!p.suspended&&!p.incident&&
+  !p.deceased&&p.lifeStatus!=='deceased'&&!p.suspended&&!p.incident&&
+  !Object.hasOwn(p,'combatKnockdown')&&!Object.hasOwn(p,'combatInjuredAt')&&!Object.hasOwn(p,'combatRecoverAt')&&p.sceneHazard?.rescue==null&&
+  (!Object.hasOwn(p,'health')||Number.isSafeInteger(p.health)&&p.health>=1&&p.health<=100)&&
   (!officer||p.firm===1&&p.role===w.role&&p.work&&!p.work.done);
 }
 const nameOf=w=>'xile_qa_0'+HOST.exec(w.host)[1];
