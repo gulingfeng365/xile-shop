@@ -1,6 +1,5 @@
 // Source-only candidate, not imported by the Worker or client.
 // Existing authentication, transaction ordering, CSRF, CAS and nonce stay in force.
-import assert from 'node:assert/strict';
 
 export const FENCE_SCHEMA='world63-action-fence-v1';
 const int=x=>Number.isSafeInteger(x)&&x>0;
@@ -68,6 +67,7 @@ export function createFenceConsumer(){
 }
 
 export async function selfTest(){
+ const {default:assert}=await import("node:assert/strict");
  const scopeA='a'.repeat(64),scopeB='b'.repeat(64);
  const before={actor:'fiction-A',cid:'fixture-X',generation:1,epoch:'fixture-world-lifetime',version:17,processedMs:200};
  const after={...before,version:18,processedMs:250};
@@ -127,4 +127,4 @@ export async function selfTest(){
  return {native:'pass',newCAS:bridge.snapshotVersion,replayReceipt:replay.receiptVersion,replaySnapshot:replay.snapshotVersion,
   laterHeadWasRejected:true,forgedOrLegacyReceiptWasRejected:true,roleSwitchAndReconnectWasRejected:true,clockAndAdmissionWerePreservedInFixture:true,schedulerEnabled:false};
 }
-if(process.argv[1]?.endsWith('world63-action-fence-contract.mjs'))console.log(JSON.stringify(await selfTest()));
+if(typeof process==="object"&&process.argv[1]?.endsWith('world63-action-fence-contract.mjs'))console.log(JSON.stringify(await selfTest()));
