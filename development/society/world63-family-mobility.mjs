@@ -1,3 +1,4 @@
+import {deliverySpace} from './world63-family-mobility-lookup.mjs';
 import {familyFleetSnapshot} from './world63-family-mobility-state.mjs';
 import {fleetAct} from './fleet.mjs';
 import {readVerifiedFormalObserver,formalMotionEncounterAuthority} from './world63-formal-motion-encounter.mjs';
@@ -8,7 +9,7 @@ import {vehicleInstanceId} from './world63-registered-vehicle-key.mjs';
 import {legalRegisteredPark,registeredParkingMotion,vehicleParkingAction,verifiedParkingResume} from './world63-vehicle-parking.mjs';
 import {registeredOwner} from '../../site/city2d-registered-owner.js';
 import {catalog} from '../../site/city2d-catalog.js';
-import {readFamily,familyReceipt} from './world63-family-mobility-roster.mjs';
+import {readFamily,familyReceipt,verifiedTradeFamily} from './world63-family-mobility-roster.mjs';
 export {readFamily};
 import {fleet,specialPermit} from '../../site/city2d-fleet.js';
 import {reduceVehicleDurability} from '../../site/city2d-vehicle-durability.js';
@@ -234,19 +235,26 @@ export async function settleFamilyTrade(db,context,command,authority){
 // Compose private fleet changes with the existing receipt, bank and entity CAS.
 // Call only inside the authenticated host after checking current clock/epoch,
 // owner consent and authority. Use this variant to append host fences in one batch.
-export async function prepareFamilyTrade(db,context,command){
- return (await stageTrade(db,context,null,command)).batch;
+export async function prepareFamilyTrade(db,context,command,selectionFamily){
+ return (await stageTrade(db,context,null,command,selectionFamily)).batch;
 }
-async function stageTrade(db,context,body,input){
+async function stageTrade(db,context,body,input,selectionFamily){
  const {uid,request,worldVersion}=context;
  check(typeof request==='string'&&request.length>0&&request.length<=128&&uid);
- const family=await readFamily(db,context);
+ const family=selectionFamily===undefined?await readFamily(db,context):verifiedTradeFamily(db,context,selectionFamily);
  check(family?.members.some(m=>m.sourceKind==='player'&&m.sourceKey===uid&&same(m,context.owner)),
   '只接受当前家庭中已绑定的玩家账户');
  body??=tradeOrder(context,input);
  const command=body.order;
  const dealers=Number.isSafeInteger(command.city)?[command.city*12+8]:[];
- const {state,write,version}=await familyFleetSnapshot(db,[uid],dealers);
+ const {state,write,version}=await familyFleetSnapshot(db,[uid],dealers,s=>{
+  const {type,city,listing,model}=command;
+  if(!['registerCar','rentCar','buyUsed'].includes(type))return {};
+  const used=type==='buyUsed'?s.districts[city]?.preowned?.find(c=>c.listing===listing):null;
+  const delivery=deliverySpace(context.world,city,used?.model??model,used);
+  return {titles:used?[used]:[],spaces:delivery?[delivery]:[],deliveryCity:city,
+   issueCity:type==='buyUsed'?undefined:city};
+ });
  check(version===worldVersion&&state.now===context.worldMs,'家庭交易版本已变更');
  const car=state.people[uid]?.caravan;
  const delta=familyTrade(state,{...context,family},command);
@@ -254,14 +262,26 @@ async function stageTrade(db,context,body,input){
  const {motion,world}=context;
  let foot=null;
  if(command.type!=='insureCar'){
-  check(motion&&motion.map===world&&['epochId','epochAt','worldVersion','worldMs'].every(k=>motion[k]===family[k]));
+  check(motion&&motion.map===world&&['epochId','epochAt','worldVersion'].every(k=>motion[k]===family[k])&&
+   motion.processedMs===family.worldMs&&Number.isSafeInteger(motion.worldMs)&&motion.worldMs>=family.worldMs);
+  // The official motion reader uses sampled clock time. Only an already
+  // committed cursor can date an asset transaction. For a clock ahead of
+  // the cursor require the formal clock owner's ready contract at this head.
+  const clock=context.processedClock;
+  if(motion.worldMs!==family.worldMs||clock!==undefined){
+   check(clock?.ok===true&&clock.source==='formal-committed-processed-clock-v1'&&
+    clock.readyForActualActivities===true&&clock.paused===false&&
+    ['epochId','epochAt','worldVersion'].every(k=>clock[k]===family[k])&&
+    clock.processedWorldMs===family.worldMs&&clock.maxActualEventWorldMs===family.worldMs&&
+    clock.authoritativeWorldMs===motion.worldMs,'处理时钟与到店凭证不符');
+  }
   foot=await readVerifiedFormalObserver(db,uid,motion,formalMotionEncounterAuthority);
   const counter=freightPickupCounter(world,'district-'+delivery.city+'-8')?.point;
   const {x,y}=delivery.vehicleParking.pose;
   check(foot&&foot.city===delivery.city&&[[x,y],counter].some(p=>p&&
    Math.hypot(foot.position[0]-p[0],foot.position[1]-p[1])<=120),'请先本人到达该车行或原交车位');
  }
- const batch=[familyReceipt(db,family,{uid,request,command:body,delta,foot}),
+ const batch=[familyReceipt(db,family,{uid,request,command:body,delta,foot,title:delivery}),
   ...write(uid)];
  return {batch,delta,version:version+1};
 }

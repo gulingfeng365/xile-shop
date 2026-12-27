@@ -1,5 +1,6 @@
 // Private read of the canonical civil registry. The immutable first household
 // receipt is provenance, not authority to keep sharing after a household event.
+import {postingGuard} from './world63-family-mobility-lookup.mjs';
 import {formalPopDurableAuthority,readFormalPopMember} from './world63-pop-formal-durable.mjs';
 
 const fields=['epochId','epochAt','householdId','manifestId','worldVersion','worldMs'];
@@ -73,8 +74,19 @@ export async function readFamily(db,q){
   }
  }
  if((await readSnapshot(db,q)).value!==value)return null;
- const family={epochId,epochAt,householdId,manifestId,worldVersion,worldMs,members};
- snapshots.set(family,{value,args:tuple(q)});
+ // Let a short quote + purchase reuse this exact immutable read. The
+ // receipt below still compares the entire ordered roster at commit.
+ const family=Object.freeze({epochId,epochAt,householdId,manifestId,worldVersion,worldMs,
+  members:Object.freeze(members.map(m=>Object.freeze(m)))});
+ snapshots.set(family,{db,value,args:tuple(q)});
+ return family;
+}
+
+// Never accept a clone, a client projection, another D1 binding or an
+// authenticated read from an earlier world/household as a trade snapshot.
+export function verifiedTradeFamily(db,q,family){
+ const snapshot=snapshots.get(family);
+ if(snapshot?.db!==db||!tuple(q).every((x,i)=>x===snapshot.args[i]))throw Error('家庭快照已变化');
  return family;
 }
 
@@ -96,12 +108,12 @@ function freshFoot(family,uid,proof){
 
 // Use in the same atomic batch as writeState. A stale relation deliberately
 // fails the request_id NOT NULL check so neither a balance nor an entity changes.
-export function familyReceipt(db,family,{uid,request,command,delta=0,foot=null}){
+export function familyReceipt(db,family,{uid,request,command,delta=0,foot=null,title=null}){
  const snapshot=snapshots.get(family);
- const at=freshFoot(family,uid,foot);
- if(!snapshot||!valid(uid)||!valid(request)||!Number.isSafeInteger(delta)||
+ const at=freshFoot(family,uid,foot),unique=postingGuard(uid,title);
+ if(!snapshot||snapshot.db!==db||!valid(uid)||!valid(request)||!Number.isSafeInteger(delta)||
    !family.members.some(m=>m.sourceKind==='player'&&m.sourceKey===uid))throw Error('未核验的家庭主体');
  return db.prepare(`INSERT INTO society_receipts(actor,request_id,command,delta,version,world_ms)
-  VALUES(?,CASE WHEN (${snapshotSQL})=? AND (${at.sql}) THEN ? END,?,?,?,?)`).bind(uid,...snapshot.args,snapshot.value,...at.bind,
+  VALUES(?,CASE WHEN (${snapshotSQL})=? AND (${at.sql}) AND (${unique.sql}) THEN ? END,?,?,?,?)`).bind(uid,...snapshot.args,snapshot.value,...at.bind,...unique.bind,
    request,JSON.stringify(command),delta,family.worldVersion+1,family.worldMs);
 }
