@@ -7,8 +7,9 @@ import catalogue from './housing-supply/housing-supply-catalogue.json' with {typ
 
 process.env.CITY_NATIONAL='1';
 const {readStatisticsEconomy:read}=await import('./world63-statistics-economy.mjs');
+const {readOfflineStatisticsEconomy:readOffline}=await import('./world63-statistics-economy-offline.mjs');
 const {seedEconomyEntities}=await import('./world63-statistics-economy-fixture.mjs');
-const {ledgerLimit,employmentSQL,seekingSQL,incomeSQL}=await import('./world63-statistics-economy-sql.mjs');
+const {ledgerLimit,employmentSQL,onlineSQL:{seekingSQL,incomeSQL}}=await import('./world63-statistics-economy-sql.mjs');
 const {initialIncomeEncoded}=await import('./pop-formal-income-runtime.mjs');
 const {emptyPnl,postPnl}=await import('./enterprise.mjs');
 const {homeQuote}=await import('./home-market.mjs');
@@ -237,7 +238,7 @@ async function peopleFixture(t){
  const a=await member(first),b=await member(first+1);
  const firm={name:'fixture-payroll',city:0,sector:6,cash:200,staff:[],open:true,hiring:true};
  sqlite.prepare("INSERT INTO society_entities VALUES('firms','6',7,?)").run(JSON.stringify(firm));
- return {...f,a,b};
+ return {...f,a,b,member};
 }
 
 test('actual job choices, current appointment and banked wages are separately evidenced and deduplicated',async t=>{
@@ -290,6 +291,9 @@ test('actual job choices, current appointment and banked wages are separately ev
  scope.worldVersion=leased.worldVersion;
  const settled=await read(db,scope);
  assert.deepEqual([settled.income.total,settled.housing.rented,settled.housing.npcHousingIncluded],[104,2,true]);
+ sqlite.exec('PRAGMA query_only=ON; BEGIN');
+ assert.deepEqual(await readOffline(sqlite,scope),settled);
+ sqlite.exec('COMMIT; PRAGMA query_only=OFF');
  await a.event('leave',{assignmentId});
  assert.equal((await read(db,scope)).employment.employed,0);
  state.now+=7*day+1;
@@ -319,6 +323,9 @@ test('independent public registry projection counts assigned homes, not members 
  assert.deepEqual([housing.public.registered,housing.public.assigned,housing.public.unassigned,housing.public.value],[2,1,1,.5]);
  assert.equal(housing.public.actualVacancyRate,null);
  assert.equal(housing.denominator,1890);
+ sqlite.exec('PRAGMA query_only=ON; BEGIN');
+ assert.deepEqual((await readOffline(sqlite,scope)).housing,housing);
+ sqlite.exec('COMMIT');
 });
 
 test('large population has indexed point reads and over-limit ledgers do not return partial totals',async t=>{
@@ -359,4 +366,90 @@ if(process.env.MINIFLARE_PACKAGE)test('workerd D1 executes the full read-only ag
  const actual=await read(d1,scope,sources);
  assert.equal(actual.ok,true,actual.reason);
  assert.deepEqual(actual,await read(db,scope,sources));
+});
+
+test('offline reader requires the caller’s read-only transaction, rejects stale heads and leaves it open',async t=>{
+ const {sqlite,scope,db}=fixture(t);
+ const baseline=await read(db,scope,sources);
+ assert.equal((await readOffline(sqlite,scope)).ok,false);
+ sqlite.exec('BEGIN');
+ assert.equal((await readOffline(sqlite,scope)).ok,false);
+ sqlite.exec('COMMIT; PRAGMA query_only=ON');
+ assert.equal((await readOffline(sqlite,scope)).ok,false);
+ sqlite.exec('BEGIN');
+ assert.equal((await readOffline(sqlite,{...scope,worldVersion:99})).ok,false);
+ assert.deepEqual(await readOffline(sqlite,scope,sources),baseline);
+ assert.equal(sqlite.isTransaction,true);
+ sqlite.exec('COMMIT');
+});
+
+// Replay a sequence of identical active-life observations through the real
+// event triggers. Each observation has its own request, revision and proof.
+function manyObservations(sqlite,{ordinal}){
+ const stored=sqlite.prepare(`SELECT e.payload_json,m.revision FROM society_pop_events e
+ JOIN society_pop_members m USING(epoch_id,epoch_at,ordinal)
+ WHERE e.ordinal=? AND e.event_type='life-state'`).get(ordinal);
+ const payload=JSON.parse(stored.payload_json);
+ const proof=sqlite.prepare(`INSERT INTO society_pop_authority_proofs
+ SELECT epoch_id,epoch_at,?,'event',ordinal,cid,generation,revision,world_version,?,'formal-lifecycle',NULL
+ FROM society_pop_members WHERE epoch_id=? AND epoch_at=? AND ordinal=?`);
+ const append=sqlite.prepare(`INSERT INTO society_pop_events
+ SELECT epoch_id,epoch_at,ordinal,cid,generation,?,?,'life-state',world_version,last_world_ms,revision,revision+1,
+ ?,?,state_hash,current_json,state_hash FROM society_pop_members WHERE epoch_id=? AND epoch_at=? AND ordinal=?`);
+ for(let i=0;i<=ledgerLimit;i++){
+  payload.requestId='observation-'+i;
+  payload.proofId='life-'+i;
+  payload.expectedRevision=stored.revision+i;
+  const digest=hash(payload);
+  proof.run(payload.proofId,digest,epochId,epochAt,ordinal);
+  append.run(payload.requestId,payload.proofId,JSON.stringify(payload),digest,epochId,epochAt,ordinal);
+ }
+}
+
+test('offline full totals after online cutoff, including one job history longer than a page and sparse distant ordinals',async t=>{
+ const {db,sqlite,scope,a,b,member}=await peopleFixture(t);
+ const last=sqlite.prepare('SELECT ranges_json FROM society_pop_generated_ranges ORDER BY ordinal_first DESC LIMIT 1').get();
+ const c=await member(JSON.parse(last.ranges_json).at(-1)[1]);
+ assert.ok(c.person.ordinal>24000000);
+ for(const actor of [a,c])await actor.event('appointment',{assignmentId:'fixture-work-'+actor.person.ordinal,
+  employerId:'formal-unit:'+hash([epochId,epochAt,'6']),sector:6,roleKey:'base:0'});
+ const request={...scope,...b.person,firmKey:'6',roleKey:'base:0',roleIndex:0,postReceipt:null,requestId:'one-application'};
+ const input={choice:'apply',choiceReceipt:'one-choice',qualificationReceipt:null,worksiteReceipt:null,budgetReceipt:null};
+ assert.equal((await issueFormalJobChoice(db,request,input,{},choice)).ok,true);
+ sqlite.exec('BEGIN');
+ manyObservations(sqlite,a.person);
+ // A long application history from one person must still count once.
+ const insert=sqlite.prepare(`INSERT INTO world63_formal_job_choice_receipts
+ SELECT epoch_id,epoch_at,?,ordinal,cid,generation,member_revision,admission_source,admission_approval,
+ world_version,world_ms,firm_key,firm_revision,city,sector,role_index,role_key,employer_id,
+ post_receipt,site_id,shift_start,shift_end,?,choice,outcome,wage_quote,observed_cash,qualification_receipt,worksite_receipt,budget_receipt,?
+ FROM world63_formal_job_choice_receipts WHERE epoch_id=? AND epoch_at=? AND request_id='one-application'`);
+ for(let i=0;i<ledgerLimit;i++){
+  const id='choice-'+i;
+  insert.run(id,id,hash(id),epochId,epochAt);
+ }
+ sqlite.exec(`WITH RECURSIVE ids(n) AS (SELECT 1 UNION ALL SELECT n+1 FROM ids WHERE n<${ledgerLimit})
+ INSERT INTO users(id,username,password_salt,password_hash,created_at)
+ SELECT 'observer-'||n,'observer-'||n,'fixture','fixture','2026-01-01' FROM ids;
+ INSERT INTO society_entities SELECT 'people',id,7,json_object('cid','fixture-'||id,'generation',1)
+ FROM users WHERE id LIKE 'observer-%'; COMMIT`);
+ const limited=await read(db,scope);
+ assert.equal(limited.ok,true,limited.reason);
+ for(const panel of [limited.employment,limited.vehicles,limited.housing]){
+  assert.equal(panel.value,null);
+  assert.match(panel.reason,/上限/);
+ }
+ sqlite.exec('PRAGMA query_only=ON; BEGIN');
+ const full=await readOffline(sqlite,scope);
+ assert.equal(full.ok,true,full.reason);
+ assert.deepEqual([full.employment.employed,full.employment.seeking,full.employment.value],[2,1,1/3]);
+ assert.equal(full.housing.value,1888/1890);
+ assert.equal(full.vehicles.denominator,ledgerLimit+2);
+ assert.doesNotMatch(JSON.stringify(full),/fixture|observer|npc-cid|npc-economy:/);
+ assert.equal(sqlite.isTransaction,true);
+ sqlite.exec('COMMIT; PRAGMA query_only=OFF; UPDATE society_pop_registry_meta SET event_count=event_count+1; PRAGMA query_only=ON; BEGIN');
+ const corrupt=await readOffline(sqlite,scope);
+ assert.equal(corrupt.employment.employed,null);
+ assert.equal(corrupt.employment.value,null);
+ sqlite.exec('COMMIT');
 });

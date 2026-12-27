@@ -10,8 +10,7 @@ import {mapCities} from '../../site/city2d-cities.js';
 import {licences} from '../../site/city2d-enterprise.js';
 import {readIncomeAggregate} from './world63-c38-income-read-runtime.mjs';
 import {pickIncomeProjection} from './world63-c38-income-distribution.mjs';
-import {tablesSQL,headSQL,employmentSQL,seekingSQL,incomeSQL,housingSQL,publicHousingSQL,vehiclesSQL,businessSQL,
- ledgerLimit,firmLimit,enterpriseLimit} from './world63-statistics-economy-sql.mjs';
+import {tablesSQL,headSQL,employmentSQL,onlineSQL} from './world63-statistics-economy-sql.mjs';
 
 const listings=catalogue.cities.flatMap(c=>c.listings);
 const listedUnits=JSON.stringify(listings);
@@ -85,31 +84,31 @@ async function modelIncome(head,{incomeEncoded,c38Summary:p}){
   people:view.people,households:view.households,groups:view.groups.map(g=>({name:g.name,count:g.people})),reason:null};
 }
 
-function employmentPanel(e,c){
+function employmentPanel(e,c,limit){
  const scope='正式成年 NPC 中，近 7 游戏日提交申请且仍未任职的人数，除以这些人和已任职者的总人数。仅核对当前档案版本的申请，含被拒申请，按人去重。';
- const employed=nat(e?.expected)&&e.scanned===e.expected&&e.expected<=ledgerLimit?e.employed:null;
- const seeking=nat(c?.scanned)&&c.scanned<=ledgerLimit?c.seeking:null;
+ const employed=nat(e?.expected)&&e.scanned===e.expected&&e.expected<=limit?e.employed:null;
+ const seeking=nat(c?.scanned)&&c.scanned<=limit?c.seeking:null;
  const denominator=nat(employed)&&nat(seeking)?employed+seeking:null;
  const value=ratio(seeking,denominator);
  return {scope,unit:'ratio',value,numerator:seeking,denominator,employed,seeking,nationalUnemploymentRate:null,
-  reason:e?.expected>ledgerLimit||c?.scanned>ledgerLimit?overLimit:
+  reason:e?.expected>limit||c?.scanned>limit?overLimit:
    denominator===null?'任职事件或求职回执不足，无法核验两类人数。':
    denominator===0?'尚无符合条件的任职或求职样本。':'申请记录不能证明仍在主动求职，全国实际失业率待核实。'};
 }
 
-function incomePanel(r){
+function incomePanel(r,limit){
  const scope='近 7 游戏日正式 NPC 领薪账户的平均实领工资。按账户合并到账回执，仅含与雇主扣款相符的正额工资。';
- const unknown={...unavailable(scope,'联邦币',r?.scanned>ledgerLimit?overLimit:missing),
+ const unknown={...unavailable(scope,'联邦币',r?.scanned>limit?overLimit:missing),
   recipients:null,payments:null,total:null,groups:null};
- if(!r||r.scanned>ledgerLimit||![r.amount,r.payments,r.recipients].every(nat))return unknown;
+ if(!r||r.scanned>limit||![r.amount,r.payments,r.recipients].every(nat))return unknown;
  const groups=['1–11','12–23','24–47','48–95','96–191','192 及以上'].map((name,i)=>({name,count:r['tier'+i]}));
  return {scope,unit:'联邦币',value:r.recipients?r.amount/r.recipients:null,numerator:r.amount,denominator:r.recipients,
   recipients:r.recipients,payments:r.payments,total:r.amount,groups,reason:r.recipients?null:'期间没有核验通过的领薪账户。'};
 }
 
-function housingPanel(r,typed){
+function housingPanel(r,typed,limit){
  const scope='63 城挂牌登记空置率，每幢仅计挂牌的一套。扣除产权、有效租约和出生住房保留，未核验实际居住或可出租状态。';
- const capped=r?.players>ledgerLimit||r?.npcHousing>ledgerLimit;
+ const capped=r?.players>limit||r?.npcHousing>limit;
  const unknown={...unavailable(scope,'ratio',capped?overLimit:missing),listed:listings.length,owned:null,rented:null,
   birthReserved:null,npcHousingIncluded:typed,actualVacancyRate:null};
  if(!r||capped||r.listed!==listings.length||r.listed!==1890)return unknown;
@@ -120,9 +119,9 @@ function housingPanel(r,typed){
   reason:vacant===null?'房源权利记录冲突或缺失，暂停计算登记空置率。':null};
 }
 
-function publicHousingPanel(r,hasAssignments){
+function publicHousingPanel(r,hasAssignments,limit){
  const scope='公共初始住房登记未分配率。每份有效家庭分配占一套，分配记录不能证明实际入住。';
- const capped=r?.scanned>ledgerLimit||r?.claims>ledgerLimit;
+ const capped=r?.scanned>limit||r?.claims>limit;
  const unknown={...unavailable(scope,'ratio',capped?overLimit:missing),registered:null,assigned:null,unassigned:null,actualVacancyRate:null};
  if(!r||capped)return unknown;
  const {registered,assigned}=r;
@@ -133,9 +132,9 @@ function publicHousingPanel(r,hasAssignments){
   reason:registered?null:'当前世界没有登记的公共初始住房。'};
 }
 
-function vehiclePanel(r){
+function vehiclePanel(r,limit){
  const scope='关联账号的存活玩家角色中，自有车辆已登记的角色占比。按角色去重，租车不计入持车。缺失或重复车牌、车辆编号的记录排除。';
- const capped=r?.players>ledgerLimit||r?.lots>ledgerLimit;
+ const capped=r?.players>limit||r?.lots>limit;
  const unknown={...unavailable(scope,'ratio',capped?overLimit:missing),owned:null,rented:null,unverified:null,
   npcOwners:null,npcOwnershipRate:null};
  if(!r||capped)return unknown;
@@ -144,9 +143,9 @@ function vehiclePanel(r){
   unverified:r.active-denominator,reason:denominator?'缺少正式 NPC 车辆产权登记，无法核验全国持车率。':'没有可核验的持车样本。'};
 }
 
-function businessPanel(r){
+function businessPanel(r,limits){
  const scope='经营单位及已登记企业自建账起的累计已记净盈亏。仅计有收支且账目平衡的单位，机关和事业单位除外，迁移账从迁移时起算。';
- const capped=r?.firms>firmLimit||r?.enterprises>enterpriseLimit||r?.periods>ledgerLimit;
+ const capped=r?.firms>limits.firms||r?.enterprises>limits.enterprises||r?.periods>limits.ledger;
  const unknown={...unavailable(scope,'联邦币',capped?overLimit:missing),profitCount:null,lossCount:null,evenCount:null,
   revenue:null,costs:null,wages:null,unverified:null,migrated:null};
  if(!r||capped||![r.revenue,r.costs,r.wages,r.wages+r.costs].every(nat)||r.netProfit!==r.revenue-r.costs-r.wages)return unknown;
@@ -157,40 +156,61 @@ function businessPanel(r){
   profitCount,lossCount,evenCount,revenue,costs,wages,migrated,unverified,reason:'覆盖已入账收支，未入账业务及空账簿不计。'};
 }
 
+export function validEconomyScope(scope){
+ const {epochId,epochAt,worldVersion,worldMs,tick}=scope??{};
+ return ['national-initial-world.formal.v1','national-initial-world.formal.v2'].includes(epochId)
+  &&[epochAt,worldVersion,worldMs,tick].every(nat)&&worldMs>=epochAt&&worldVersion>0;
+}
+
+export function matchesEconomyHead(scope,head){
+ return ['epochId','epochAt','worldVersion','worldMs','tick'].every(key=>scope[key]===head?.[key]);
+}
+
+export function economyReadPlan(scope,tables,sql=onlineSQL){
+ const {epochId,epochAt,worldVersion,worldMs,tick}=scope;
+ const {seekingSQL,incomeSQL,housingSQL,publicHousingSQL,vehiclesSQL,businessSQL}=sql;
+ const has=(...keys)=>keys.every(k=>tables.has(k));
+ const queries={head:{sql:headSQL,args:[]}};
+ const add=(name,sql,...args)=>{queries[name]={sql,args:[epochId,epochAt,worldVersion,worldMs,tick,...args]}};
+ const typed=has('society_npc_economic_principals');
+ const hasAssignments=has('world63_residential_family_assignment_v1');
+ if(has('world63_residential_unit_registration_v1'))add('publicHousing',publicHousingSQL(hasAssignments));
+ if(has('society_entities')){
+  if(!typed||has('society_npc_economic_housing'))add('housing',housingSQL(typed),listedUnits);
+  if(has('users'))add('vehicles',vehiclesSQL,JSON.stringify(badges),fleet.length-1);
+  add('business',businessSQL,parcels,JSON.stringify(licences));
+ }
+ if(has('society_pop_members','society_pop_events')){
+  if(has('society_pop_registry_meta','society_pop_authority_proofs'))add('employment',employmentSQL);
+  if(has('world63_formal_job_choice_receipts'))add('seeking',seekingSQL);
+ }
+ if(typed&&has('bank_accounts','bank_npc_principal_unique','society_npc_economic_authorizations'))add('income',incomeSQL);
+ return {queries,typed,hasAssignments,limits:sql.limits};
+}
+
+export async function projectStatisticsEconomy(scope,sources,{typed,hasAssignments,limits},rows){
+ const {head}=rows;
+ const limit=limits.ledger;
+ if(!matchesEconomyHead(scope,head))return bad('世界时点已变化，请重新读取。');
+ return {ok:true,worldVersion:head.worldVersion,worldMs:head.worldMs,writes:0,
+  employment:employmentPanel(rows.employment,rows.seeking,limit),income:incomePanel(rows.income,limit),
+  housing:{...housingPanel(rows.housing,typed,limit),public:publicHousingPanel(rows.publicHousing,hasAssignments,limit)},
+  vehicles:vehiclePanel(rows.vehicles,limit),business:businessPanel(rows.business,limits),
+  model:{employment:modelEmployment(head),income:await modelIncome(head,sources)}};
+}
 
 // The schema probe discovers optional additive migrations. Every data query
 // including the source head executes in one read-only D1 transaction.
 export async function readStatisticsEconomy(db,scope={},sources={}){
- const {epochId,epochAt,worldVersion,worldMs,tick}=scope??{};
- if(!db?.prepare||!db.batch||!['national-initial-world.formal.v1','national-initial-world.formal.v2'].includes(epochId)
-  ||![epochAt,worldVersion,worldMs,tick].every(nat)||worldMs<epochAt||!worldVersion)return bad('经济统计缺少有效的世界时点。');
+ if(!db?.prepare||!db.batch||!validEconomyScope(scope))return bad('经济统计缺少有效的世界时点。');
  try{
   const tables=new Set((await db.prepare(tablesSQL).all()).results.map(r=>r.name));
-  const has=(...keys)=>keys.every(k=>tables.has(k));
-  const queries={head:db.prepare(headSQL)};
-  const add=(name,sql,...args)=>{queries[name]=db.prepare(sql).bind(epochId,epochAt,worldVersion,worldMs,tick,...args)};
-  const typed=has('society_npc_economic_principals');
-  const hasAssignments=has('world63_residential_family_assignment_v1');
-  if(has('world63_residential_unit_registration_v1'))add('publicHousing',publicHousingSQL(hasAssignments));
-  if(has('society_entities')){
-   if(!typed||has('society_npc_economic_housing'))add('housing',housingSQL(typed),listedUnits);
-   if(has('users'))add('vehicles',vehiclesSQL,JSON.stringify(badges),fleet.length-1);
-   add('business',businessSQL,parcels,JSON.stringify(licences));
-  }
-  if(has('society_pop_members','society_pop_events')){
-   if(has('society_pop_registry_meta','society_pop_authority_proofs'))add('employment',employmentSQL);
-   if(has('world63_formal_job_choice_receipts'))add('seeking',seekingSQL);
-  }
-  if(typed&&has('bank_accounts','bank_npc_principal_unique','society_npc_economic_authorizations'))add('income',incomeSQL);
-  const batch=await db.batch(Object.values(queries));
-  const rows=Object.fromEntries(Object.keys(queries).map((key,i)=>[key,batch[i]?.success===false?null:batch[i]?.results?.[0]]));
-  const head=rows.head;
-  if(head?.epochId!==epochId||head.epochAt!==epochAt||head.worldVersion!==worldVersion||head.worldMs!==worldMs||head.tick!==tick)
-   return bad('世界时点已变化，请重新读取。');
-  return {ok:true,worldVersion,worldMs,writes:0,
-   employment:employmentPanel(rows.employment,rows.seeking),income:incomePanel(rows.income),
-   housing:{...housingPanel(rows.housing,typed),public:publicHousingPanel(rows.publicHousing,hasAssignments)},
-   vehicles:vehiclePanel(rows.vehicles),business:businessPanel(rows.business),
-   model:{employment:modelEmployment(head),income:await modelIncome(head,sources)}};
+  const plan=economyReadPlan(scope,tables);
+  const batch=await db.batch(Object.values(plan.queries).map(({sql,args})=>{
+   const stmt=db.prepare(sql);
+   return args.length?stmt.bind(...args):stmt;
+  }));
+  const rows=Object.fromEntries(Object.keys(plan.queries).map((key,i)=>[key,batch[i]?.success===false?null:batch[i]?.results?.[0]]));
+  return await projectStatisticsEconomy(scope,sources,plan,rows);
  }catch{return bad('经济统计暂时无法核验。')}
 }

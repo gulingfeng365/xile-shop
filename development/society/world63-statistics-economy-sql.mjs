@@ -35,15 +35,7 @@ const currentAdult=`m.epoch_id=s.epochId AND m.epoch_at=s.epochAt AND m.source_k
  AND t.world_version<=s.worldVersion AND t.world_ms=m.last_world_ms AND t.revision=m.revision
  AND t.next_state_hash=m.state_hash AND t.next_state_json=m.current_json)`;
 
-export const employmentSQL=scope+`
- meta AS (SELECT event_count FROM s CROSS JOIN society_pop_registry_meta r
-   WHERE r.epoch_id=s.epochId AND r.epoch_at=s.epochAt AND r.baseline_population=25000000),
- events AS MATERIALIZED (SELECT request_id,event_type FROM s CROSS JOIN meta CROSS JOIN society_pop_events
-   WHERE meta.event_count BETWEEN 0 AND ${ledgerLimit} AND epoch_id=s.epochId AND epoch_at=s.epochAt LIMIT ${ledgerLimit+1})
- SELECT (SELECT event_count FROM meta) expected,(SELECT count(*) FROM events) scanned,count(DISTINCT m.ordinal) employed
- FROM s CROSS JOIN events a CROSS JOIN society_pop_events e CROSS JOIN society_pop_members m CROSS JOIN society_pop_authority_proofs p
- WHERE a.event_type='appointment' AND e.epoch_id=s.epochId AND e.epoch_at=s.epochAt AND e.request_id=a.request_id
- AND e.ordinal=m.ordinal AND e.cid=m.cid AND e.generation=m.generation AND e.revision<=m.revision
+export const appointmentEvidence=`e.ordinal=m.ordinal AND e.cid=m.cid AND e.generation=m.generation AND e.revision<=m.revision
  AND e.world_ms BETWEEN s.epochAt AND m.last_world_ms AND e.world_version<=s.worldVersion AND ${currentAdult}
  AND p.epoch_id=e.epoch_id AND p.epoch_at=e.epoch_at AND p.proof_id=e.proof_id AND p.kind='event'
  AND p.ordinal=e.ordinal AND p.cid=e.cid AND p.generation=e.generation AND p.expected_revision=e.expected_revision
@@ -55,190 +47,211 @@ export const employmentSQL=scope+`
  AND json_extract(e.payload_json,'$.data.sector')=json_extract(m.current_json,'$.occupation.sector')
  AND json_extract(e.payload_json,'$.data.roleKey')=json_extract(m.current_json,'$.occupation.roleKey')`;
 
-export const seekingSQL=scope+`
- choices AS MATERIALIZED (SELECT ordinal,cid,generation,member_revision,world_version,world_ms,choice,outcome
- FROM s CROSS JOIN world63_formal_job_choice_receipts
- WHERE epoch_id=s.epochId AND epoch_at=s.epochAt LIMIT ${ledgerLimit+1})
- SELECT (SELECT count(*) FROM choices) scanned,count(DISTINCT m.ordinal) seeking
- FROM s CROSS JOIN choices c CROSS JOIN society_pop_members m
- WHERE c.choice='apply' AND c.outcome<>'declined' AND c.ordinal=m.ordinal AND c.cid=m.cid
- AND c.generation=m.generation AND c.member_revision=m.revision AND c.world_version<=s.worldVersion
- AND c.world_ms BETWEEN max(s.epochAt,s.worldMs-604800000) AND s.worldMs AND ${currentAdult}
- AND json_type(m.current_json,'$.occupation')='null'`;
+export const employmentSQL=scope+`
+ meta AS (SELECT event_count FROM s CROSS JOIN society_pop_registry_meta r
+   WHERE r.epoch_id=s.epochId AND r.epoch_at=s.epochAt AND r.baseline_population=25000000),
+ events AS MATERIALIZED (SELECT request_id,event_type FROM s CROSS JOIN meta CROSS JOIN society_pop_events
+   WHERE meta.event_count BETWEEN 0 AND ${ledgerLimit} AND epoch_id=s.epochId AND epoch_at=s.epochAt LIMIT ${ledgerLimit+1})
+ SELECT (SELECT event_count FROM meta) expected,(SELECT count(*) FROM events) scanned,count(DISTINCT m.ordinal) employed
+ FROM s CROSS JOIN events a CROSS JOIN society_pop_events e CROSS JOIN society_pop_members m CROSS JOIN society_pop_authority_proofs p
+ WHERE a.event_type='appointment' AND e.epoch_id=s.epochId AND e.epoch_at=s.epochAt AND e.request_id=a.request_id
+ AND ${appointmentEvidence}`;
 
-// A wage offer, authorisation or balance alone never proves a payment.
-// Joining the receipt by (actor,request_id) deduplicates any retry.
-export const incomeSQL=scope+`
- authorizations AS MATERIALIZED (SELECT principal_key,request_id FROM society_npc_economic_authorizations LIMIT ${ledgerLimit+1}),
- wages AS (SELECT p.principal_key,total(a.delta) amount,count(*) payments
- FROM s CROSS JOIN authorizations x CROSS JOIN society_npc_economic_authorizations a
- CROSS JOIN society_npc_economic_principals p CROSS JOIN society_receipts r CROSS JOIN bank_accounts b
- WHERE a.principal_key=x.principal_key AND a.request_id=x.request_id AND a.kind='npc-wage'
- AND p.epoch_id=s.epochId AND p.epoch_at=s.epochAt AND p.principal_key=a.principal_key
- AND p.generation=1 AND a.actor_revision<p.actor_revision AND b.user_id IS NULL AND b.npc_principal_key=p.principal_key
- AND r.actor=a.principal_key AND r.request_id=a.request_id AND r.command=a.kind
- AND r.version=a.world_version+1 AND r.version<=s.worldVersion AND r.world_ms=a.world_ms
- AND r.world_ms BETWEEN max(p.created_world_ms,s.epochAt,s.worldMs-604800000) AND s.worldMs
- AND typeof(r.delta)='integer' AND r.delta=a.delta AND r.delta>0
- AND json_type(a.firm_old,'$.cash')='integer' AND json_type(a.firm_next,'$.cash')='integer'
- AND json_extract(a.firm_old,'$.cash')-json_extract(a.firm_next,'$.cash')=a.delta
- GROUP BY p.principal_key)
- SELECT (SELECT count(*) FROM authorizations) scanned,count(*) recipients,total(amount) amount,total(payments) payments,
- count(*) FILTER(WHERE amount<12) tier0,count(*) FILTER(WHERE amount>=12 AND amount<24) tier1,
- count(*) FILTER(WHERE amount>=24 AND amount<48) tier2,count(*) FILTER(WHERE amount>=48 AND amount<96) tier3,
- count(*) FILTER(WHERE amount>=96 AND amount<192) tier4,count(*) FILTER(WHERE amount>=192) tier5 FROM wages`;
+// Only the separate trusted SQLite reader requests complete ledgers. D1
+// always uses materialized, bounded inputs before any join or aggregation.
+export function buildEconomySQL(offline=false){
+ const cap=n=>offline?'':`LIMIT ${n+1}`;
+ const storage=offline?'NOT MATERIALIZED':'MATERIALIZED';
+ const limits=offline?{ledger:Number.MAX_SAFE_INTEGER,firms:Number.MAX_SAFE_INTEGER,enterprises:Number.MAX_SAFE_INTEGER}:
+  {ledger:ledgerLimit,firms:firmLimit,enterprises:enterpriseLimit};
+ const seekingSQL=scope+`
+  choices AS ${storage} (SELECT ordinal,cid,generation,member_revision,world_version,world_ms,choice,outcome
+  FROM s CROSS JOIN world63_formal_job_choice_receipts
+  WHERE epoch_id=s.epochId AND epoch_at=s.epochAt ${cap(ledgerLimit)})
+  SELECT (SELECT count(*) FROM choices) scanned,count(DISTINCT m.ordinal) seeking
+  FROM s CROSS JOIN choices c CROSS JOIN society_pop_members m
+  WHERE c.choice='apply' AND c.outcome<>'declined' AND c.ordinal=m.ordinal AND c.cid=m.cid
+  AND c.generation=m.generation AND c.member_revision=m.revision AND c.world_version<=s.worldVersion
+  AND c.world_ms BETWEEN max(s.epochAt,s.worldMs-604800000) AND s.worldMs AND ${currentAdult}
+  AND json_type(m.current_json,'$.occupation')='null'`;
 
-
-// home-market has one listed unit per surveyed building. A lease is
-// measured in shifts (tick), unlike a vehicle rental (milliseconds).
-const players=`people AS MATERIALIZED (SELECT body,entity_id,revision FROM society_entities
- WHERE kind='people' LIMIT ${ledgerLimit+1})`;
-const npcHousing=`SELECT actor_json body,epoch_id,epoch_at FROM society_npc_economic_principals
- INDEXED BY society_npc_economic_housing
- WHERE (json_type(actor_json,'$.lease')='object' OR json_type(actor_json,'$.homeTitle')='object')
- LIMIT ${ledgerLimit+1}`;
-
-export const housingSQL=typed=>scope+players+`,
- npc AS MATERIALIZED (${typed?npcHousing:'SELECT NULL body,NULL epoch_id,NULL epoch_at WHERE 0'}),
- occupants AS (SELECT body FROM people CROSS JOIN s WHERE revision BETWEEN 1 AND s.worldVersion
- UNION ALL SELECT body FROM npc CROSS JOIN s WHERE epoch_id=s.epochId AND epoch_at=s.epochAt),
- listed AS MATERIALIZED (SELECT json_extract(value,'$[0]') unit,'road-'||json_extract(value,'$[1]') door,
- 'road-'||json_extract(value,'$[1]')||'#'||json_extract(value,'$[2]')||'01' home FROM json_each(?)),
- holdings AS (
- SELECT 'title' kind,json_extract(body,'$.homeTitle.unit') unit,
- (json_type(body,'$.homeTitle.unit')='integer' AND json_type(body,'$.homeTitle.serial')='integer'
- AND json_type(body,'$.homeRevision')='integer' AND json_extract(body,'$.homeTitle.serial') BETWEEN 1 AND 9007199254740991
- AND json_extract(body,'$.homeTitle.serial')=json_extract(body,'$.homeRevision')) valid
- FROM occupants WHERE COALESCE(json_type(body,'$.homeTitle'),'null')<>'null'
- UNION ALL
- SELECT 'lease',json_extract(body,'$.lease.unit'),
- (json_type(body,'$.lease.unit')='integer' AND json_type(body,'$.lease.until')='integer')
- FROM occupants CROSS JOIN s WHERE COALESCE(json_type(body,'$.lease'),'null')<>'null'
- AND (json_type(body,'$.lease.until') IS NOT 'integer' OR json_extract(body,'$.lease.until')>s.tick)),
- held AS (SELECT unit,count(*) n,max(kind) kind,min(COALESCE(valid,0)) valid FROM holdings GROUP BY unit),
- births AS (SELECT DISTINCT COALESCE(json_extract(body,'$.birthHome.home'),json_extract(body,'$.birthHome.door')) ref
- FROM occupants WHERE COALESCE(json_type(body,'$.birthHome'),'null')<>'null')
- SELECT (SELECT count(*) FROM people) players,(SELECT count(*) FROM npc) npcHousing,
- (SELECT count(*) FROM people CROSS JOIN s WHERE revision NOT BETWEEN 1 AND s.worldVersion)
- +(SELECT count(*) FROM births WHERE typeof(ref)<>'text' OR ref='')
- +(SELECT count(*) FROM held WHERE unit IS NULL OR unit NOT IN (SELECT unit FROM listed) OR valid<>1 OR n<>1) invalid,
- count(*) listed,count(*) FILTER(WHERE h.valid=1 AND h.n=1 AND h.kind='title') owned,
- count(*) FILTER(WHERE h.valid=1 AND h.n=1 AND h.kind='lease') rented,
- count(*) FILTER(WHERE h.n IS NULL AND (l.home IN (SELECT ref FROM births) OR l.door IN (SELECT ref FROM births))) birthReserved
- FROM listed l LEFT JOIN held h ON l.unit=h.unit`;
-
-// Stored garage + used lots form the uniqueness domain in fleet.mjs.
-// A legacy plate alone is not a verified instance. Keep those cases
-// outside both sides of the observed ratio. Insurance expiry is not a sale.
-export const vehiclesSQL=scope+players+`,
- badges AS (SELECT key city,value badge FROM json_each(?)),
- garage AS MATERIALIZED (SELECT
-  (revision BETWEEN 1 AND s.worldVersion AND EXISTS(SELECT 1 FROM users WHERE id=p.entity_id)
-   AND json_type(body,'$.cid')='text' AND length(json_extract(body,'$.cid'))>0
-   AND COALESCE(json_type(body,'$.generation'),'null') IN ('null','integer')
-   AND COALESCE(json_extract(body,'$.generation'),1)>0 AND COALESCE(json_extract(body,'$.lifeStatus'),'')<>'deceased'
-   AND COALESCE(json_extract(body,'$.deceased'),0)=0 AND COALESCE(json_extract(body,'$.incident.stage'),'')<>'dead') active,
-   count(*) OVER(PARTITION BY json_extract(body,'$.cid')) sameCid,COALESCE(json_type(body,'$.caravan'),'null') kind,
-   CASE WHEN json_type(body,'$.caravan')='object' THEN json_extract(body,'$.caravan') END car
- FROM people p CROSS JOIN s),
- lots AS MATERIALIZED (SELECT 0 active,0 sameCid,'object' kind,lot.value car
- FROM society_world w,json_each(w.body,'$.districts') d,json_each(CASE WHEN d.type='object' THEN d.value END,'$.preowned') lot
- WHERE w.singleton=1 AND lot.type='object' LIMIT ${ledgerLimit+1}),
- titles AS (SELECT *,json_extract(car,'$.vehicleInstanceId') id,json_extract(car,'$.city') city,json_extract(car,'$.plate') plate,
- count(*) OVER(PARTITION BY json_extract(car,'$.vehicleInstanceId')) sameId,
- count(*) OVER(PARTITION BY json_extract(car,'$.plate')) samePlate
- FROM (SELECT * FROM garage UNION ALL SELECT * FROM lots)),
- verified AS (SELECT t.car,t.kind,s.worldMs,
- (sameId=1 AND samePlate=1 AND length(id)=36 AND substr(id,9,1)='-' AND substr(id,14,2)='-4'
- AND substr(id,19,1)='-' AND substr(id,20,1) GLOB '[89ab]' AND substr(id,24,1)='-'
- AND length(replace(id,'-',''))=32 AND replace(id,'-','') NOT GLOB '*[^0-9a-f]*'
- AND json_type(car,'$.model')='integer' AND json_extract(car,'$.model') BETWEEN 0 AND ?
- AND json_type(car,'$.purchased')='integer' AND json_extract(car,'$.purchased') BETWEEN 0 AND s.worldMs
- AND json_type(car,'$.city')='integer' AND t.city BETWEEN 0 AND 62
- AND CAST(substr(plate,instr(plate,'·')+1) AS INTEGER) BETWEEN 1 AND 9007199254740991
- AND plate=(SELECT badge FROM badges WHERE badges.city=t.city)||'·'||printf('%05d',CAST(substr(plate,instr(plate,'·')+1) AS INTEGER))) valid
- FROM titles t CROSS JOIN s WHERE active=1 AND sameCid=1)
- SELECT (SELECT count(*) FROM people) players,(SELECT count(*) FROM lots) lots,count(*) active,
- count(*) FILTER(WHERE kind='null') none,
- count(*) FILTER(WHERE valid AND json_type(car,'$.rentedUntil') IS NULL AND json_type(car,'$.insuredUntil')='integer'
- AND json_extract(car,'$.insuredUntil')>json_extract(car,'$.purchased')) owned,
- count(*) FILTER(WHERE valid AND json_type(car,'$.rentedUntil')='integer' AND json_extract(car,'$.rentedUntil')>worldMs) rented,
- count(*) FILTER(WHERE valid AND json_type(car,'$.rentedUntil')='integer' AND json_extract(car,'$.rentedUntil')<=worldMs
- AND json_extract(car,'$.rentedUntil')>json_extract(car,'$.purchased')) expired
- FROM verified`;
+ // A wage offer, authorisation or balance alone never proves a payment.
+ // Joining the receipt by (actor,request_id) deduplicates any retry.
+ const incomeSQL=scope+`
+  authorizations AS ${storage} (SELECT principal_key,request_id FROM society_npc_economic_authorizations ${cap(ledgerLimit)}),
+  wages AS (SELECT p.principal_key,total(a.delta) amount,count(*) payments
+  FROM s CROSS JOIN authorizations x CROSS JOIN society_npc_economic_authorizations a
+  CROSS JOIN society_npc_economic_principals p CROSS JOIN society_receipts r CROSS JOIN bank_accounts b
+  WHERE a.principal_key=x.principal_key AND a.request_id=x.request_id AND a.kind='npc-wage'
+  AND p.epoch_id=s.epochId AND p.epoch_at=s.epochAt AND p.principal_key=a.principal_key
+  AND p.generation=1 AND a.actor_revision<p.actor_revision AND b.user_id IS NULL AND b.npc_principal_key=p.principal_key
+  AND r.actor=a.principal_key AND r.request_id=a.request_id AND r.command=a.kind
+  AND r.version=a.world_version+1 AND r.version<=s.worldVersion AND r.world_ms=a.world_ms
+  AND r.world_ms BETWEEN max(p.created_world_ms,s.epochAt,s.worldMs-604800000) AND s.worldMs
+  AND typeof(r.delta)='integer' AND r.delta=a.delta AND r.delta>0
+  AND json_type(a.firm_old,'$.cash')='integer' AND json_type(a.firm_next,'$.cash')='integer'
+  AND json_extract(a.firm_old,'$.cash')-json_extract(a.firm_next,'$.cash')=a.delta
+  GROUP BY p.principal_key)
+  SELECT (SELECT count(*) FROM authorizations) scanned,count(*) recipients,total(amount) amount,total(payments) payments,
+  count(*) FILTER(WHERE amount<12) tier0,count(*) FILTER(WHERE amount>=12 AND amount<24) tier1,
+  count(*) FILTER(WHERE amount>=24 AND amount<48) tier2,count(*) FILTER(WHERE amount>=48 AND amount<96) tier3,
+  count(*) FILTER(WHERE amount>=96 AND amount<192) tier4,count(*) FILTER(WHERE amount>=192) tier5 FROM wages`;
 
 
-// Keep commercial firms separate from public services. Registered sites
-// must match the native licence, parcel and completed development. Inspect
-// raw books: the normal getter migrates missing figures to zero.
-const validPosting=b=>`json_type(${b},'$.revenue')='integer' AND json_type(${b},'$.wages')='integer'
- AND json_type(${b},'$.costs')='integer' AND json_type(${b},'$.netProfit')='integer'
- AND json_extract(${b},'$.revenue') BETWEEN 0 AND 9007199254740991
- AND json_extract(${b},'$.wages')>=0 AND json_extract(${b},'$.costs')>=0
- AND json_extract(${b},'$.wages')+json_extract(${b},'$.costs')<=9007199254740991
- AND json_extract(${b},'$.netProfit')=json_extract(${b},'$.revenue')-json_extract(${b},'$.wages')-json_extract(${b},'$.costs')`;
-export const businessSQL=scope+`
- firms AS MATERIALIZED (SELECT entity_id,revision,body FROM society_entities WHERE kind='firms' LIMIT ${firmLimit+1}),
- enterprises AS MATERIALIZED (SELECT j.key door,CASE WHEN j.type='object' THEN j.value END body
- FROM society_world w,json_each(w.body,'$.enterprises') j WHERE w.singleton=1 LIMIT ${enterpriseLimit+1}),
- permits AS (SELECT key door,value city FROM json_each(?)),
- licences AS (SELECT key kind,value license FROM json_each(?)),
- built AS (SELECT j.key door,CASE WHEN j.type='object' THEN j.value END site
- FROM society_world w,json_each(w.body,'$.development') j WHERE w.singleton=1 LIMIT ${enterpriseLimit+1}),
- units AS (SELECT 'firm:'||entity_id id,body,revision BETWEEN 1 AND s.worldVersion
-   AND json_type(body,'$.city')='integer' AND json_extract(body,'$.city') BETWEEN 0 AND 62
-   AND json_type(body,'$.sector')='integer' AND json_type(body,'$.name')='text' registered
- FROM firms CROSS JOIN s
- WHERE json_extract(body,'$.sector') BETWEEN 3 AND 11 AND COALESCE(json_extract(body,'$.publicOffice'),0)=0
- AND COALESCE(json_extract(body,'$.ownership'),'') NOT IN ('机关','事业单位')
- AND (json_extract(body,'$.sector') NOT IN (4,5,8) OR json_extract(body,'$.ownership') IN ('合作社','连锁分店','个体工商户','国有企业','私营企业'))
- UNION ALL
- SELECT 'site:'||e.door,e.body,
-   json_extract(b.site,'$.phase')='open' AND json_extract(b.site,'$.kind')=l.kind
-   AND json_extract(e.body,'$.number')=p.city||'/'||json_extract(l.license,'$.office')||'/'||e.door
-   AND json_extract(e.body,'$.baselinePrice')=json_extract(l.license,'$.price')
- FROM enterprises e LEFT JOIN permits p ON p.door=e.door LEFT JOIN built b ON b.door=e.door
- LEFT JOIN licences l ON l.kind=json_extract(e.body,'$.kind')),
- books AS MATERIALIZED (SELECT id,CASE WHEN registered AND json_type(body,'$.pnl')='object' THEN json_extract(body,'$.pnl') END b FROM units),
- closed AS MATERIALIZED (SELECT u.id,j.key seq,json_extract(u.b,'$.period') currentPeriod,CASE WHEN j.type='object' THEN j.value END posting
- FROM books u,json_each(u.b,'$.periods') j LIMIT ${ledgerLimit+1}),
- ordered AS (SELECT *,lag(json_extract(posting,'$.period'),1,-1) OVER(PARTITION BY id ORDER BY seq) prior FROM closed),
- history AS (SELECT id,count(*) FILTER(WHERE ${validPosting('posting')} AND json_type(posting,'$.period')='integer'
- AND json_extract(posting,'$.period')>prior AND json_extract(posting,'$.period')<currentPeriod) valid,
- total(json_extract(posting,'$.revenue')) revenue,total(json_extract(posting,'$.wages')) wages,total(json_extract(posting,'$.costs')) costs
- FROM ordered GROUP BY id),
- summary AS (SELECT u.id,json_extract(b,'$.revenue') revenue,json_extract(b,'$.wages') wages,
- json_extract(b,'$.costs') costs,json_extract(b,'$.netProfit') netProfit,json_extract(b,'$.migrated') migrated
- FROM books u LEFT JOIN history h ON h.id=u.id CROSS JOIN s
- WHERE ${validPosting('b')}
- AND (json_extract(b,'$.revenue')>0 OR json_extract(b,'$.wages')>0 OR json_extract(b,'$.costs')>0)
- AND ((json_type(b,'$.periods') IS NULL AND json_type(b,'$.current') IS NULL)
- OR (json_type(b,'$.periods')='array' AND json_type(b,'$.current')='object'
- AND (json_type(b,'$.period')='null' OR (json_type(b,'$.period')='integer' AND json_extract(b,'$.period') BETWEEN 0 AND s.tick))
- AND ${validPosting("CASE WHEN json_type(b,'$.current')='object' THEN json_extract(b,'$.current') END")}
- AND COALESCE(h.valid,0)=json_array_length(b,'$.periods')
- AND COALESCE(h.revenue,0)+json_extract(b,'$.current.revenue')=json_extract(b,'$.revenue')
- AND COALESCE(h.wages,0)+json_extract(b,'$.current.wages')=json_extract(b,'$.wages')
- AND COALESCE(h.costs,0)+json_extract(b,'$.current.costs')=json_extract(b,'$.costs'))))
- SELECT (SELECT count(*) FROM firms) firms,(SELECT count(*) FROM enterprises) enterprises,
- (SELECT count(*) FROM closed) periods,(SELECT count(*) FROM books) eligible,count(*) verified,
- count(*) FILTER(WHERE migrated=1) migrated,count(*) FILTER(WHERE netProfit>0) profitCount,
- count(*) FILTER(WHERE netProfit<0) lossCount,count(*) FILTER(WHERE netProfit=0) evenCount,
- total(revenue) revenue,total(costs) costs,total(wages) wages,total(netProfit) netProfit FROM summary`;
+ // home-market has one listed unit per surveyed building. A lease is
+ // measured in shifts (tick), unlike a vehicle rental (milliseconds).
+ const players=`people AS ${storage} (SELECT body,entity_id,revision FROM society_entities
+  WHERE kind='people' ${cap(ledgerLimit)})`;
+ const npcHousing=`SELECT actor_json body,epoch_id,epoch_at FROM society_npc_economic_principals
+  INDEXED BY society_npc_economic_housing
+  WHERE (json_type(actor_json,'$.lease')='object' OR json_type(actor_json,'$.homeTitle')='object')
+  ${cap(ledgerLimit)}`;
+
+ const housingSQL=typed=>scope+players+`,
+  npc AS ${storage} (${typed?npcHousing:'SELECT NULL body,NULL epoch_id,NULL epoch_at WHERE 0'}),
+  occupants AS ${storage} (SELECT body FROM people CROSS JOIN s WHERE revision BETWEEN 1 AND s.worldVersion
+  UNION ALL SELECT body FROM npc CROSS JOIN s WHERE epoch_id=s.epochId AND epoch_at=s.epochAt),
+  listed AS MATERIALIZED (SELECT json_extract(value,'$[0]') unit,'road-'||json_extract(value,'$[1]') door,
+  'road-'||json_extract(value,'$[1]')||'#'||json_extract(value,'$[2]')||'01' home FROM json_each(?)),
+  holdings AS (
+  SELECT 'title' kind,json_extract(body,'$.homeTitle.unit') unit,
+  (json_type(body,'$.homeTitle.unit')='integer' AND json_type(body,'$.homeTitle.serial')='integer'
+  AND json_type(body,'$.homeRevision')='integer' AND json_extract(body,'$.homeTitle.serial') BETWEEN 1 AND 9007199254740991
+  AND json_extract(body,'$.homeTitle.serial')=json_extract(body,'$.homeRevision')) valid
+  FROM occupants WHERE COALESCE(json_type(body,'$.homeTitle'),'null')<>'null'
+  UNION ALL
+  SELECT 'lease',json_extract(body,'$.lease.unit'),
+  (json_type(body,'$.lease.unit')='integer' AND json_type(body,'$.lease.until')='integer')
+  FROM occupants CROSS JOIN s WHERE COALESCE(json_type(body,'$.lease'),'null')<>'null'
+  AND (json_type(body,'$.lease.until') IS NOT 'integer' OR json_extract(body,'$.lease.until')>s.tick)),
+  held AS (SELECT unit,count(*) n,max(kind) kind,min(COALESCE(valid,0)) valid FROM holdings GROUP BY unit),
+  births AS (SELECT DISTINCT COALESCE(json_extract(body,'$.birthHome.home'),json_extract(body,'$.birthHome.door')) ref
+  FROM occupants WHERE COALESCE(json_type(body,'$.birthHome'),'null')<>'null')
+  SELECT (SELECT count(*) FROM people) players,(SELECT count(*) FROM npc) npcHousing,
+  (SELECT count(*) FROM people CROSS JOIN s WHERE revision NOT BETWEEN 1 AND s.worldVersion)
+  +(SELECT count(*) FROM births WHERE typeof(ref)<>'text' OR ref='')
+  +(SELECT count(*) FROM held WHERE unit IS NULL OR unit NOT IN (SELECT unit FROM listed) OR valid<>1 OR n<>1) invalid,
+  count(*) listed,count(*) FILTER(WHERE h.valid=1 AND h.n=1 AND h.kind='title') owned,
+  count(*) FILTER(WHERE h.valid=1 AND h.n=1 AND h.kind='lease') rented,
+  count(*) FILTER(WHERE h.n IS NULL AND (l.home IN (SELECT ref FROM births) OR l.door IN (SELECT ref FROM births))) birthReserved
+  FROM listed l LEFT JOIN held h ON l.unit=h.unit`;
+
+ // Stored garage + used lots form the uniqueness domain in fleet.mjs.
+ // A legacy plate alone is not a verified instance. Keep those cases
+ // outside both sides of the observed ratio. Insurance expiry is not a sale.
+ const vehiclesSQL=scope+players+`,
+  badges AS (SELECT key city,value badge FROM json_each(?)),
+  garage AS MATERIALIZED (SELECT
+   (revision BETWEEN 1 AND s.worldVersion AND EXISTS(SELECT 1 FROM users WHERE id=p.entity_id)
+    AND json_type(body,'$.cid')='text' AND length(json_extract(body,'$.cid'))>0
+    AND COALESCE(json_type(body,'$.generation'),'null') IN ('null','integer')
+    AND COALESCE(json_extract(body,'$.generation'),1)>0 AND COALESCE(json_extract(body,'$.lifeStatus'),'')<>'deceased'
+    AND COALESCE(json_extract(body,'$.deceased'),0)=0 AND COALESCE(json_extract(body,'$.incident.stage'),'')<>'dead') active,
+    count(*) OVER(PARTITION BY json_extract(body,'$.cid')) sameCid,COALESCE(json_type(body,'$.caravan'),'null') kind,
+    CASE WHEN json_type(body,'$.caravan')='object' THEN json_extract(body,'$.caravan') END car
+  FROM people p CROSS JOIN s),
+  lots AS MATERIALIZED (SELECT 0 active,0 sameCid,'object' kind,lot.value car
+  FROM society_world w,json_each(w.body,'$.districts') d,json_each(CASE WHEN d.type='object' THEN d.value END,'$.preowned') lot
+  WHERE w.singleton=1 AND lot.type='object' ${cap(ledgerLimit)}),
+  titles AS (SELECT *,json_extract(car,'$.vehicleInstanceId') id,json_extract(car,'$.city') city,json_extract(car,'$.plate') plate,
+  count(*) OVER(PARTITION BY json_extract(car,'$.vehicleInstanceId')) sameId,
+  count(*) OVER(PARTITION BY json_extract(car,'$.plate')) samePlate
+  FROM (SELECT * FROM garage UNION ALL SELECT * FROM lots)),
+  verified AS (SELECT t.car,t.kind,s.worldMs,
+  (sameId=1 AND samePlate=1 AND length(id)=36 AND substr(id,9,1)='-' AND substr(id,14,2)='-4'
+  AND substr(id,19,1)='-' AND substr(id,20,1) GLOB '[89ab]' AND substr(id,24,1)='-'
+  AND length(replace(id,'-',''))=32 AND replace(id,'-','') NOT GLOB '*[^0-9a-f]*'
+  AND json_type(car,'$.model')='integer' AND json_extract(car,'$.model') BETWEEN 0 AND ?
+  AND json_type(car,'$.purchased')='integer' AND json_extract(car,'$.purchased') BETWEEN 0 AND s.worldMs
+  AND json_type(car,'$.city')='integer' AND t.city BETWEEN 0 AND 62
+  AND CAST(substr(plate,instr(plate,'·')+1) AS INTEGER) BETWEEN 1 AND 9007199254740991
+  AND plate=(SELECT badge FROM badges WHERE badges.city=t.city)||'·'||printf('%05d',CAST(substr(plate,instr(plate,'·')+1) AS INTEGER))) valid
+  FROM titles t CROSS JOIN s WHERE active=1 AND sameCid=1)
+  SELECT (SELECT count(*) FROM people) players,(SELECT count(*) FROM lots) lots,count(*) active,
+  count(*) FILTER(WHERE kind='null') none,
+  count(*) FILTER(WHERE valid AND json_type(car,'$.rentedUntil') IS NULL AND json_type(car,'$.insuredUntil')='integer'
+  AND json_extract(car,'$.insuredUntil')>json_extract(car,'$.purchased')) owned,
+  count(*) FILTER(WHERE valid AND json_type(car,'$.rentedUntil')='integer' AND json_extract(car,'$.rentedUntil')>worldMs) rented,
+  count(*) FILTER(WHERE valid AND json_type(car,'$.rentedUntil')='integer' AND json_extract(car,'$.rentedUntil')<=worldMs
+  AND json_extract(car,'$.rentedUntil')>json_extract(car,'$.purchased')) expired
+  FROM verified`;
 
 
-// Separate physical-unit catalogue for initial public use. A signed family
-// assignment consumes one registered home irrespective of household size.
-export const publicHousingSQL=hasAssignments=>scope+`
- registered AS MATERIALIZED (SELECT home_id,verified_sleeping_places,world_version
- FROM s CROSS JOIN world63_residential_unit_registration_v1
- WHERE epoch_id=s.epochId AND epoch_at=s.epochAt LIMIT ${ledgerLimit+1}),
- assignments AS MATERIALIZED (${hasAssignments?`SELECT home_id,member_count,world_version,world_ms
- FROM s CROSS JOIN world63_residential_family_assignment_v1
- WHERE epoch_id=s.epochId AND epoch_at=s.epochAt LIMIT ${ledgerLimit+1}`:
- 'SELECT NULL home_id,NULL member_count,NULL world_version,NULL world_ms WHERE 0'})
- SELECT (SELECT count(*) FROM registered) scanned,(SELECT count(*) FROM assignments) claims,
- count(*) FILTER(WHERE r.world_version BETWEEN 1 AND s.worldVersion) registered,
- count(*) FILTER(WHERE r.world_version>0 AND a.world_version BETWEEN r.world_version AND s.worldVersion
- AND a.world_ms BETWEEN s.epochAt AND s.worldMs AND a.member_count BETWEEN 1 AND r.verified_sleeping_places) assigned
- FROM s CROSS JOIN registered r LEFT JOIN assignments a ON r.home_id=a.home_id`;
+ // Keep commercial firms separate from public services. Registered sites
+ // must match the native licence, parcel and completed development. Inspect
+ // raw books: the normal getter migrates missing figures to zero.
+ const validPosting=b=>`json_type(${b},'$.revenue')='integer' AND json_type(${b},'$.wages')='integer'
+  AND json_type(${b},'$.costs')='integer' AND json_type(${b},'$.netProfit')='integer'
+  AND json_extract(${b},'$.revenue') BETWEEN 0 AND 9007199254740991
+  AND json_extract(${b},'$.wages')>=0 AND json_extract(${b},'$.costs')>=0
+  AND json_extract(${b},'$.wages')+json_extract(${b},'$.costs')<=9007199254740991
+  AND json_extract(${b},'$.netProfit')=json_extract(${b},'$.revenue')-json_extract(${b},'$.wages')-json_extract(${b},'$.costs')`;
+ const businessSQL=scope+`
+  firms AS ${storage} (SELECT entity_id,revision,body FROM society_entities WHERE kind='firms' ${cap(firmLimit)}),
+  enterprises AS MATERIALIZED (SELECT j.key door,CASE WHEN j.type='object' THEN j.value END body
+  FROM society_world w,json_each(w.body,'$.enterprises') j WHERE w.singleton=1 ${cap(enterpriseLimit)}),
+  permits AS (SELECT key door,value city FROM json_each(?)),
+  licences AS (SELECT key kind,value license FROM json_each(?)),
+  built AS (SELECT j.key door,CASE WHEN j.type='object' THEN j.value END site
+  FROM society_world w,json_each(w.body,'$.development') j WHERE w.singleton=1 ${cap(enterpriseLimit)}),
+  units AS (SELECT 'firm:'||entity_id id,body,revision BETWEEN 1 AND s.worldVersion
+    AND json_type(body,'$.city')='integer' AND json_extract(body,'$.city') BETWEEN 0 AND 62
+    AND json_type(body,'$.sector')='integer' AND json_type(body,'$.name')='text' registered
+  FROM firms CROSS JOIN s
+  WHERE json_extract(body,'$.sector') BETWEEN 3 AND 11 AND COALESCE(json_extract(body,'$.publicOffice'),0)=0
+  AND COALESCE(json_extract(body,'$.ownership'),'') NOT IN ('机关','事业单位')
+  AND (json_extract(body,'$.sector') NOT IN (4,5,8) OR json_extract(body,'$.ownership') IN ('合作社','连锁分店','个体工商户','国有企业','私营企业'))
+  UNION ALL
+  SELECT 'site:'||e.door,e.body,
+    json_extract(b.site,'$.phase')='open' AND json_extract(b.site,'$.kind')=l.kind
+    AND json_extract(e.body,'$.number')=p.city||'/'||json_extract(l.license,'$.office')||'/'||e.door
+    AND json_extract(e.body,'$.baselinePrice')=json_extract(l.license,'$.price')
+  FROM enterprises e LEFT JOIN permits p ON p.door=e.door LEFT JOIN built b ON b.door=e.door
+  LEFT JOIN licences l ON l.kind=json_extract(e.body,'$.kind')),
+  books AS MATERIALIZED (SELECT id,CASE WHEN registered AND json_type(body,'$.pnl')='object' THEN json_extract(body,'$.pnl') END b FROM units),
+  closed AS ${storage} (SELECT u.id,j.key seq,json_extract(u.b,'$.period') currentPeriod,CASE WHEN j.type='object' THEN j.value END posting
+  FROM books u,json_each(u.b,'$.periods') j ${cap(ledgerLimit)}),
+  ordered AS (SELECT *,lag(json_extract(posting,'$.period'),1,-1) OVER(PARTITION BY id ORDER BY seq) prior FROM closed),
+  history AS (SELECT id,count(*) FILTER(WHERE ${validPosting('posting')} AND json_type(posting,'$.period')='integer'
+  AND json_extract(posting,'$.period')>prior AND json_extract(posting,'$.period')<currentPeriod) valid,
+  total(json_extract(posting,'$.revenue')) revenue,total(json_extract(posting,'$.wages')) wages,total(json_extract(posting,'$.costs')) costs
+  FROM ordered GROUP BY id),
+  summary AS (SELECT u.id,json_extract(b,'$.revenue') revenue,json_extract(b,'$.wages') wages,
+  json_extract(b,'$.costs') costs,json_extract(b,'$.netProfit') netProfit,json_extract(b,'$.migrated') migrated
+  FROM books u LEFT JOIN history h ON h.id=u.id CROSS JOIN s
+  WHERE ${validPosting('b')}
+  AND (json_extract(b,'$.revenue')>0 OR json_extract(b,'$.wages')>0 OR json_extract(b,'$.costs')>0)
+  AND ((json_type(b,'$.periods') IS NULL AND json_type(b,'$.current') IS NULL)
+  OR (json_type(b,'$.periods')='array' AND json_type(b,'$.current')='object'
+  AND (json_type(b,'$.period')='null' OR (json_type(b,'$.period')='integer' AND json_extract(b,'$.period') BETWEEN 0 AND s.tick))
+  AND ${validPosting("CASE WHEN json_type(b,'$.current')='object' THEN json_extract(b,'$.current') END")}
+  AND COALESCE(h.valid,0)=json_array_length(b,'$.periods')
+  AND COALESCE(h.revenue,0)+json_extract(b,'$.current.revenue')=json_extract(b,'$.revenue')
+  AND COALESCE(h.wages,0)+json_extract(b,'$.current.wages')=json_extract(b,'$.wages')
+  AND COALESCE(h.costs,0)+json_extract(b,'$.current.costs')=json_extract(b,'$.costs'))))
+  SELECT (SELECT count(*) FROM firms) firms,(SELECT count(*) FROM enterprises) enterprises,
+  (SELECT count(*) FROM closed) periods,(SELECT count(*) FROM books) eligible,count(*) verified,
+  count(*) FILTER(WHERE migrated=1) migrated,count(*) FILTER(WHERE netProfit>0) profitCount,
+  count(*) FILTER(WHERE netProfit<0) lossCount,count(*) FILTER(WHERE netProfit=0) evenCount,
+  total(revenue) revenue,total(costs) costs,total(wages) wages,total(netProfit) netProfit FROM summary`;
+
+
+ // Separate physical-unit catalogue for initial public use. A signed family
+ // assignment consumes one registered home irrespective of household size.
+ const publicHousingSQL=hasAssignments=>scope+`
+  registered AS ${storage} (SELECT home_id,verified_sleeping_places,world_version
+  FROM s CROSS JOIN world63_residential_unit_registration_v1
+  WHERE epoch_id=s.epochId AND epoch_at=s.epochAt ${cap(ledgerLimit)}),
+  assignments AS ${storage} (${hasAssignments?`SELECT home_id,member_count,world_version,world_ms
+  FROM world63_residential_family_assignment_v1
+  WHERE epoch_id=(SELECT epochId FROM s) AND epoch_at=(SELECT epochAt FROM s) ${cap(ledgerLimit)}`:
+  'SELECT NULL home_id,NULL member_count,NULL world_version,NULL world_ms WHERE 0'})
+  SELECT (SELECT count(*) FROM registered) scanned,(SELECT count(*) FROM assignments) claims,
+  count(*) FILTER(WHERE r.world_version BETWEEN 1 AND s.worldVersion) registered,
+  count(*) FILTER(WHERE r.world_version>0 AND a.world_version BETWEEN r.world_version AND s.worldVersion
+  AND a.world_ms BETWEEN s.epochAt AND s.worldMs AND a.member_count BETWEEN 1 AND r.verified_sleeping_places) assigned
+  FROM s CROSS JOIN registered r LEFT JOIN assignments a ON r.home_id=a.home_id`;
+
+ return {limits,seekingSQL,incomeSQL,housingSQL,publicHousingSQL,vehiclesSQL,businessSQL};
+}
+export const onlineSQL=buildEconomySQL();
