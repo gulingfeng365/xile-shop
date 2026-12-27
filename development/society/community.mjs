@@ -90,6 +90,23 @@ export function emergency(s,source,why,log){
  const kind=why==='破产'?'shelter':'kitchen';
  if(!topic(s,city,kind))add(s,city,kind,s.firms[source].name+why+'，员工请求援助',log,source)
 }
+// Reserve the existing volunteer's time even if the project finishes during this shift.
+export const communityVolunteerIndex=(x,tick)=>x.city*60+(x.id*13+tick*7)%60;
+export function associationHelpTarget(s,city,project){
+ return s.projects?.find(x=>x.city===city&&(project===undefined||x.id===project)&&
+  !x.finished&&!x.associationHelp&&x.start<=s.tick&&s.tick<x.due&&x.progress<x.goal)
+}
+// Only the server's group activity reducer calls this after three different
+// off-duty residents have contributed. No player volunteer or donor is added.
+export function contributeAssociationHelp(s,group,at,log){
+ const q=group?.program;
+ if(q?.kind!=='volunteer'||q.npcs!==3||!q.project||!s.associations?.includes(group))return false;
+ const x=associationHelpTarget(s,group.city,q.project);
+ if(!x)return false;
+ x.associationHelp=true;
+ contribute(s,x,1,'街坊志愿团整理了项目资料',log,at);
+ return true
+}
 export function advanceCommunity(s,log){
  initializeCommunity(s);
  for(let city=0;city<towns.length;city++){
@@ -111,7 +128,7 @@ export function advanceCommunity(s,log){
   if(x.finished)continue;
   if(x.due<=s.tick){finish(s,x,false,log);continue}
   // Nearby residents volunteer based on their own savings, energy and trust.
-  const n=x.city*60+(x.id*13+s.tick*7)%60,npc=s.npcs[n];
+  const n=communityVolunteerIndex(x,s.tick),npc=s.npcs[n];
   if(npc.trust+Math.floor((50-s.districts[x.city].support)/4)>=60&&npc.energy>=20){
    npc.energy-=5;npc.memory='帮忙'+definitions[x.kind].title;
    contribute(s,x,1,nameOf(n)+' 过来帮了一班',log)

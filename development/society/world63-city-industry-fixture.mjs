@@ -31,7 +31,9 @@ export function directory(data,city,alter=()=>{},source=client){
   cut(source,' const roleGeneration=',' const overviewGrace='),
   cut(source,' const volunteerScope=',' const volunteerPending='),
   cut(source,' const el=(root,tag',' const card=(name,detail)'),
-  cut(source,' const at=f=>',' function show(n=tab)'),
+  // Only capture the actual one-line selector. The linked panels between
+  // at() and show() have independent state and an optional mortgage unit.
+  cut(source,' const at=f=>','\n'),
   cut(source,' function visit(c,k)',' async function loadMunicipalDuty('),
   'cityIndustryDirectory(root,expanded);'
  ].join('\n');

@@ -3,6 +3,7 @@ import {municipalDutyRequest,readAuthorizedMunicipalDutyCoverage,municipalDutyRe
 import {highwayEnabled} from './highway-authority.mjs';
 import {servicePageKind,serviceEndpoint} from './world63-occupation-service-entry-contract.mjs';
 import {homeMarketView} from './home-market.mjs';
+import {linkedEnabled,projectLinked} from './world63-linked-simulation.mjs';
 import {world63LifePolicy} from './world63-life-policy.mjs';
 // Independent namespaced release candidate. No origin proxy, mutable command,
 // player presence, account bootstrap, Cron, or new world state.
@@ -187,6 +188,7 @@ async function readWorldView(env,user,url,ownerCommunications,backpack,ownerFarm
  const visualReturnScope=ownerVisualReturn
   ?await world63VisualReturnScope(env.XILE_DB,user,state.people[user],epoch):null;
  if(visualReturnScope)projected.homeMarket=homeMarketView(state,user);
+ if(visualReturnScope&&linkedEnabled(env,true))await projectLinked(env.XILE_DB,projected,state,user,focus,visualReturnScope,version);
  const superWalk=ownerSuperWalk===true&&typeof env.XILE_OWNER_UID==='string'&&
   env.XILE_OWNER_UID.length>0&&user===env.XILE_OWNER_UID&&!authority.clock.paused&&
   !projected.me.suspended&&!projected.me.incident;
@@ -218,6 +220,11 @@ async function hasCoastPilot(env,user,clock){
 
 export function world63AuthEntry(files,{api='/api/world/society',presence=null,backpack=null,homeBuild=null,ownerCommunications=false,ownerFarmRead=false,ownerVisualReturn=false,officialNutrition=false,ownerSuperWalk=false,ownerCoastPilot=false,ownerAk47=false}={}){
  const assets=new Map(Object.entries(files));
+ // The owner terrain loader uses fetch(), so script-src alone cannot load
+ // these verified data files. Name only entries packed into this Worker.
+ const terrainPaths=ownerCommunications&&assets.has('/city2d-rural-shard-index.js')&&assets.has('/city2d-rural-district-shard-loader.js')
+  ?[...assets.keys()].filter(k=>/^\/rural-parcel-shard-YD-(?:[A-Z0-9]+-){2,4}[A-Z0-9]+\.js$/.test(k)).sort().map(k=>root+k.slice(1))
+  :[];
  return {
   async fetch(request,env){
    const url=new URL(request.url);
@@ -251,9 +258,14 @@ export function world63AuthEntry(files,{api='/api/world/society',presence=null,b
    const same=url.origin;
    const pilotConnect=page&&url.searchParams.get('pop-pilot')==='1'&&env?.WORLD63_POP_PILOT_ACTIVE==='isolated-nonplayer-v1'?' '+same+'/api/world/world63/pop-pilot':'';
    const connect=page?`${same}${api}${presence?' '+same+presence:''}${backpack?' '+same+backpack:''}${homeBuild?' '+same+homeBuild:''}${ownerCommunications?' '+same+'/api/world/npc':''}${officialNutrition?' '+same+'/api/nutrition':''}${ak47Display?' '+same+ownerAk47DisplayPath:''}${pilotConnect}${serviceKind?' '+same+serviceEndpoint(serviceKind):''}${formalEncounterPage?' '+same+'/api/world/world63/society/formal-encounter':''}`:"'none'";
-   const csp=`default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src ${connect}; frame-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'`;
+   const terrainConnect=page?terrainPaths.map(p=>' '+same+p).join(''):'';
+   const csp=`default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src ${connect}${terrainConnect}; frame-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'`;
    const bytes=Uint8Array.from(atob(packed),c=>c.charCodeAt(0));
    let body=request.method==='HEAD'?null:new Response(bytes).body.pipeThrough(new DecompressionStream('gzip'));
+   // This packaged owner routes no birth-trial page. Advertise only optional
+   // probes actually permitted for this response, without extending its CSP.
+   if(body&&page&&ownerCommunications)body=(await new Response(body).text()).replace('</head>',
+    '<meta name="world63-optional" content="'+(formalEncounterPage?'formal-encounter':'')+'"></head>');
    if(body&&page&&serviceKind)body=(await new Response(body).text()).replace(/<body(?=\s)/,'<body data-world63-pop-service-pilot="'+serviceKind+'"');
    if(body&&coastPilot&&page)body=(await new Response(body).text()).replace(
     /<body(?=\s)/,'<body data-world63-coast-pilot');

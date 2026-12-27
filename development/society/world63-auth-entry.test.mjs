@@ -81,7 +81,7 @@ test('authenticated 63-city package resolves isolated map assets and rejects leg
      assert.doesNotMatch(html,/data-world63-private-motion-pilot|data-world63-owner-play/);
      assert.match(runtime,/const privatePilotOptIn=world63OwnerPlay&&privatePilotRequested/);
      const block=runtime.slice(runtime.indexOf('function preparePrivateMotion(){'),runtime.indexOf('const shared={host:',runtime.indexOf('function preparePrivateMotion(){')));
-     assert.match(block,/if\(!privatePilotOptIn\)return;/);
+     assert.match(block,/^function preparePrivateMotion\(\)\{\s*if\(!privatePilotOptIn\)return;/);
      assert.ok(block.includes("import('"+ref+"?"));
      assert.equal(runtime.split(ref).length,2);
      assert.ok(!files[ref.slice(1)]);

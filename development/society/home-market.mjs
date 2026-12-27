@@ -63,7 +63,8 @@ export function homeMarketView(s,id){
   }
  }
  return {quotes,revision:p.homeRevision||0,term:homeTerm,
-  sale:title?{unit:title.unit,serial:title.serial,price:buyback(title)}:null}
+  sale:title?{unit:title.unit,serial:title.serial,price:buyback(title),
+   ...(p.finance?.loan?.kind==='mortgage'?{mortgaged:true}:{})}:null}
 }
 
 // Returns the bank delta to the normal atomic society transaction.
@@ -80,6 +81,7 @@ export function settleHome(s,id,a,check=requireHome){
  const sale=a.op==='sell';
  let price;
  if(sale){
+  check(p.finance?.loan?.kind!=='mortgage','按揭未结清，暂不能售回住房');
   check(p.homeTitle?.unit===a.unit&&p.homeTitle.serial===a.serial&&revision===a.serial,'产权已变化，请重新核对');
   check(!(p.homeTitle.sharedUntil>s.tick),'客房仍在临时安置期内，暂不能售回');
   price=buyback(p.homeTitle);

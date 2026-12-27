@@ -277,6 +277,8 @@ function preparePrivateMotion(){
 }
 function prepareFormalEncounter(){
  if(!world63OwnerPlay||!national||!mapEntryPainted||!society?.visualReturnScope())return;
+ const routes=document.querySelector('meta[name="world63-optional"]');
+ if(routes&&!routes.content.split(' ').includes('formal-encounter'))return;
  if(formalEncounterView){formalEncounterView.refresh();return}
  if(formalEncounterLoad)return;formalEncounterLoad=true;
  void import("./city2d-formal-encounter.js?v=formal-motion-v7-pending").then(({installFormalEncounterUI})=>{formalEncounterView=installFormalEncounterUI({host:$('routes'),scope:()=>!society?.sessionRejected()&&mapEntryPainted?society?.visualReturnScope()??null:null,canEnter:()=>mapEntryPainted&&!document.hidden&&!paused()&&!indoor()&&!car&&!cab&&!cycleRide&&!roadTrip&&!bridgeRide&&!trainRide&&!passage&&!streetTramRide&&!silverRide&&!coastRide&&!autoTrip&&!busWait&&!path.length&&!walkingMarch&&!perspective&&!streetMovementInput(stick,down).some(Boolean),paint:paintPrivateMotionMap});formalEncounterView.refresh()}).catch(()=>{});
@@ -5262,6 +5264,18 @@ function desk(){
    $('body').textContent=corridorLabel(lot,floor);
    $('rides').replaceChildren();$('visit').hidden=true;modal.showModal();return
   }
+  // The police building is one employer. Its third-floor case page is not
+  // the personnel directory, so expose both distinct functions explicitly.
+  if(floor===3&&lot.sector===1&&Number.isInteger(lot.city)){
+   $('title').textContent=lot.name+' · 三楼办事台';
+   $('body').textContent='这里可以查询案件与本局岗位。实际接警和值班警员在一楼；请使用楼梯返回一楼值班台。';
+   $('visit').hidden=true;
+   $('rides').replaceChildren(
+    button('查询案件',()=>{modal.close();society.open(lot.city,1,lot.firm,4)}),
+    button('警局岗位与招聘',()=>{modal.close();society.open(lot.city,1,lot.firm,1)})
+   );
+   modal.showModal();return
+  }
   if(floor===3){society.open(lot.city,lot.sector,lot.firm,lot.sector<3?4:2);return}
   dialogAt('service');
   const add=(title,fn)=>$('rides').append(button(title,fn));
@@ -9787,18 +9801,93 @@ if(world63OwnerPlay){
  ground.title='忽略建筑屋顶，只选实际可走的地面';
  const controls=document.createElement('div');controls.id='findDestinationActions';controls.append(locateVehicle,mark,ground);
  $('tripIntro').before(controls);
- const apartmentDetails=document.createElement('details'),apartmentSummary=document.createElement('summary'),apartmentBody=document.createElement('div');
- apartmentSummary.textContent='住宅实际房号查询 · 仅物理户型';apartmentDetails.append(apartmentSummary,apartmentBody);controls.after(apartmentDetails);
- let apartmentCatalogueMounted=false,apartmentCatalogueLoading=false;
- apartmentDetails.addEventListener('toggle',async()=>{
-  if(!apartmentDetails.open||apartmentCatalogueMounted||apartmentCatalogueLoading)return;
-  apartmentCatalogueLoading=true;apartmentBody.textContent='正在加载实际住宅地址目录…';
+ const areaDetails=document.createElement('details'),areaSummary=document.createElement('summary'),areaBody=document.createElement('div');
+ areaDetails.id='localLivingCosts';
+ areaSummary.textContent='本区房价与生活预算';
+ areaSummary.style.cssText='cursor:pointer;color:#164f43;font-weight:700;padding:10px 0';
+ areaDetails.append(areaSummary,areaBody);controls.after(areaDetails);
+ let areaRequest=0,areaTimer,areaPanel;
+ const clearArea=()=>{
+  areaRequest++;clearInterval(areaTimer);
+  areaPanel?.dispose();areaPanel=null;areaBody.replaceChildren();
+ };
+ const closeArea=()=>{areaDetails.open=false;clearArea()};
+ finder.addEventListener('close',closeArea);
+ window.addEventListener('pagehide',closeArea);
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)closeArea()});
+ areaDetails.addEventListener('toggle',async()=>{
+  clearArea();
+  if(!areaDetails.open||!finder.open)return;
+  // Capture the account/lifetime BEFORE loading. An older promise or timer
+  // must never affect a later opening, even if its import failed.
+  const request=areaRequest,scope=society?.visualReturnScope();
+  let origin;
+  const locate=()=>{
+   const point=finderWorldPoint();
+   if(!point||!point.every(Number.isFinite))return null;
+   const [u,v]=point;
+   if(origin&&origin.point[0]===u&&origin.point[1]===v)return origin;
+   const tile=world.at(u,v);
+   if(!tile||tile.water||tile.lake||tile.area==='境外水域')return null;
+   return {point:[u,v],district:ruralDistrictAtKm(ruralProject(u,v)),
+    rural:!!(tile.rural||tile.wilderness||tile.ruralHousingCandidate||tile.ruralParcelCandidate)};
+  };
+  const active=()=>{
+   if(request!==areaRequest)return false;
+   if(!finder.open||!areaDetails.open||document.hidden||society?.sessionRejected()||scope!==society?.visualReturnScope()){
+    closeArea();return false;
+   }
+   const here=origin&&locate();
+   if(origin&&(here?.district!==origin.district||here?.rural!==origin.rural)){
+    closeArea();return false;
+   }
+   return true;
+  };
+  const failed=()=>{
+   if(request!==areaRequest)return;
+   clearArea();
+   areaBody.textContent='暂时无法读取本区行情，合上后重新打开可重试。';
+  };
   try{
-   const ui=await import('./city2d-urban-apartment-panel.js?v=urbanApartmentAddressV1');apartmentBody.replaceChildren();
-   apartmentCatalogueMounted=!!ui.mountUrbanApartmentCataloguePanel(apartmentBody,{getMap:()=>world,getWorldPoint:finderWorldPoint,cityNames});
-   if(!apartmentCatalogueMounted)apartmentBody.textContent='住宅地址目录暂不可用，合上后重新打开可重试。';
-  }catch{apartmentBody.textContent='住宅地址目录暂不可用，合上后重新打开可重试。'}
-  finally{apartmentCatalogueLoading=false}
+   if(!active())return;
+   areaBody.textContent='正在读取片区行情…';
+   const {mountAreaBudget,cityOffers}=await import('./city2d-urban-apartment-panel.js?v=localBudget4');
+   if(!active())return;
+   origin=locate();
+   const panel=mountAreaBudget(areaBody,{cityNames,services:{schools,address,originY},locate,active,
+    search(term){
+     closeArea();
+     resetDestinationSearch(term);
+     const input=$('findMapDestination');input?.focus({preventScroll:true});
+     input?.scrollIntoView({block:'nearest'});
+    }
+   });
+   if(!panel)return;
+   areaPanel=panel;
+   let previous=null,requested=false;
+   const updateMarket=()=>{
+    try{
+     if(!active())return;
+     const packet=society?.tradeSnapshot();
+     const ready=typeof scope==='string'&&/^[a-f0-9]{64}$/.test(scope)&&!society.visualReturnPending()&&
+      society.live()&&packet?.me&&packet.preview===false&&packet.paused===false&&packet.trafficClock?.paused===false&&
+      (society.budgetReadReady===undefined||society.budgetReadReady()===true);
+     const latest=ready&&packet.readOnly===true&&packet.visualReturnScope===scope&&
+      Number.isSafeInteger(packet.worldVersion)&&packet.worldVersion>0?packet:null;
+     // A write receipt has no read scope. Request at most one ordinary GET
+     // per opening. Never render the promise result or replay the command.
+     if(ready&&!requested&&packet.readOnly==null&&packet.visualReturnScope==null&&typeof society.refreshResidents==='function'){
+      requested=true;
+      void Promise.resolve(society.refreshResidents()).catch(()=>{});
+     }
+     if(latest===previous)return;
+     previous=latest;
+     panel.refresh(latest?cityOffers(panel.city,wards,latest.homeMarket,latest.firms?.[panel.city*12+6],true):undefined);
+    }catch{failed()}
+   };
+   areaTimer=setInterval(updateMarket,500);
+   updateMarket();
+  }catch{failed()}
  });
  $('vehicle').hidden=true;
  $('vehicle').title='在正式车门旁上车，或停车后下车';

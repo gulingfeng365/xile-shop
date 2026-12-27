@@ -6,6 +6,10 @@ import {courtReviewGuide,createJournalReader,formatLegalJournalRow} from './city
 import {createWorldSceneClock,readPublicClock,renderWorldCalendar,rentalTerms,rentalTimeText,homeLeaseTiming,homeLeaseTimingText} from './city2d-world-calendar.js';
 import {trafficDesk} from './city2d-traffic-desk.js';
 import {associationPanel} from './city2d-associations.js';
+import {financePanel} from './city2d-credit-market.js';
+import {careerPanel} from './city2d-career-development.js';
+import {laborPanel} from './city2d-labor-relations.js';
+import {activitiesPanel} from './city2d-community-activities.js';
 import {figure} from './city2d-art.js?v=r71';
 import {residentProfile,npcAgeElapsed,heightBand,builds,genders,hairstyles,outfits,profileLine,showHeights,toggleHeights} from './city2d-avatar.js';
 import {farmPanel} from './city2d-farm-panel.js';
@@ -51,6 +55,16 @@ export async function readSocietyResponse(response,command=false){
   throw Error('共享生活服务返回无法读取的响应（HTTP '+status+'，'+format+redirect+'）。'+
    (command?pendingCommandWarning:'未确认新的角色状态，请刷新记录。'))
  }
+}
+
+// POST replies carry linked data, but only the latest foreground GET can
+// confirm the formal actor. A selected city may still be waiting for its
+// projection when the previous request finishes.
+export function world63LinkedPanelState({snapshot,owner,readOnly,scope,rejected,awake,city}){
+ const linked=snapshot?.linked;
+ if(!linked?.scope||readOnly||(!owner&&snapshot.preview!==true))return 'off';
+ if(owner&&(rejected||!awake||scope!==linked.scope||!/^[a-f0-9]{64}$/.test(scope)))return 'verify';
+ return Array.isArray(linked.cities)&&linked.cities.includes(city)?'ready':'city'
 }
 
 // Use the clock from the same society response as its exertion record.
@@ -569,7 +583,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
  // A background page may miss a speed/pause change. Reuse the ordinary
  // society GET on return, even for a pedestrian with no active work/gear.
  // A GET already sent before hiding does not satisfy this read.
- const armSceneWake=()=>{sceneWakeEpoch++;sceneWakePending=true;sceneAsleep=true};
+ const armSceneWake=()=>{sceneWakeEpoch++;sceneWakePending=true;sceneAsleep=true;invalidateLinkedView()};
  const readSceneOnWake=()=>{
   if(sceneWakePending&&!sceneAsleep&&!document.hidden&&!busy)void sync()
  };
@@ -614,7 +628,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     link.href='/open-world/birth-trial';link.target='_blank';link.rel='noopener'
    };
    if(birth)offer();
-   else if(scope)fetch('/open-world/birth-trial?eligibility',{cache:'no-store'})
+   else if(scope&&document.querySelector('meta[name="world63-optional"]')?.content.split(' ').includes('birth-trial')!==false)fetch('/open-world/birth-trial?eligibility',{cache:'no-store'})
     .then(r=>r.ok?r.json():null).then(r=>{if(r?.eligible)offer()}).catch(()=>{})
   }
   const guide=visualReturnScope&&data?.visualReturnScope===visualReturnScope&&!document.hidden
@@ -823,7 +837,29 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   return true
  }
  const at=f=>{city=f.city;sector=f.sector;firm=data.firms.indexOf(f)};
- function show(n=tab){
+ const linkedPanels=[financePanel,careerPanel,laborPanel,activitiesPanel];
+ const linkedNames=['金融','成长','劳资','社群'];
+ let mortgageUnit,linkedScene=-1,linkedCityPending=false;
+ const linkedState=()=>towns.length>3?world63LinkedPanelState({snapshot:data,city,owner:world63OwnerPlay,
+  readOnly:world63ReadOnly,scope:visualReturnScope,rejected:sessionRejected,
+  awake:linkedScene===sceneWakeEpoch&&!document.hidden&&!sceneAsleep}):'off';
+ function invalidateLinkedView(){
+  linkedScene=-1;
+  if(!world63OwnerPlay||!data?.linked)return;
+  body.querySelector('[data-linked-personal]')?.remove();
+  if(dialog.open&&tab>=14)render()
+ }
+ function requestCity(){
+  if(busy&&data?.linked)linkedCityPending=true;
+  else void sync()
+ }
+ // The finder may ask for a fresh read after a successful POST. Never
+ // queue work across a user change, or retry a command of unknown outcome.
+ const budgetReadReady=()=>world63OwnerPlay&&!world63ReadOnly&&!!data?.me&&data.preview===false&&data.paused===false&&
+  typeof visualReturnScope==='string'&&/^[a-f0-9]{64}$/.test(visualReturnScope)&&
+  !busy&&!pending&&!sessionRejected&&!visualReturnPending&&!document.hidden&&!sceneWakePending&&!sceneAsleep&&!commandQueue.length;
+ function show(n=tab,unit){
+  mortgageUnit=unit;
   if(n!==tab)resetPersonalView();
   offer=null;
   tab=n;body.scrollTop=0;render()
@@ -900,6 +936,10 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   if(municipalDutySnapshot===ticket&&scope===visualReturnScope&&city===selectedCity&&sector===0&&tab===1&&dialog.open&&!document.hidden)render()
  }
  function render(){
+  const state=linkedState(),linked=state==='ready'||state==='city';
+  if(state==='off'&&tab>=14)tab=0;
+  tabs.classList.toggle('linkedTabs',linked);
+  for(const extra of tabs.querySelectorAll('[data-linked]'))extra.hidden=!linked;
   citySelect.value=city;
   [...tabs.children].forEach((b,i)=>b.setAttribute('aria-pressed',i===tab));
   const occupationFocus=document.activeElement?.closest?.('[data-occupation-directory]');
@@ -907,6 +947,11 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   if(tab!==0)lifecyclePilotHost.detach();
   const industryExpanded=tab===0&&!!body.querySelector('[data-city-industry="'+city+'"][open]');
   body.replaceChildren();body.classList.remove("associationPage");
+  if(tab>=14&&state!=='ready'){
+   const box=card(linkedNames[tab-14],state==='city'?'正在核对'+towns[city]+'的城市生活信息。':'请重新确认当前角色。');
+   button(box,'重新读取',()=>sync());
+   return
+  }
   const title=capitals[city].theme;
   if(tab===0||!data){
    if(towns.length>3&&data){
@@ -916,6 +961,12 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     el(box,'small','其中 '+live.length+' 家已逐店结算，逐店名单含新设企业。选招聘可查询各区单位。');
     button(box,'查看本市招聘',()=>show(1));
     cityIndustryDirectory(box,industryExpanded);
+    if(linked){
+     const summary=card('我的城市生活','信用 '+(data.finance.credit.grade??'待核实')+' · 从业 '+data.career.experience+' 班 · 资格 '+data.career.courses.filter(c=>c.earned).length+' 项');
+     summary.dataset.linkedPersonal='';
+     if(data.finance.loan)el(summary,'p','待还 '+data.finance.loan.remaining+' 元 · '+(data.finance.loan.due>=data.tick?'距下期 '+(data.finance.loan.due-data.tick)+' 班':'已逾期'));
+     ['家庭金融','技能与研发','工会与合同','社群活动'].forEach((name,i)=>button(summary,name,()=>show(i+14)))
+    }
     appendOccupation(box,false,previousOccupationFocus);
     appendOccupationPilot(box);
     appendOccupationServicePilot(box);
@@ -970,6 +1021,11 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    return
   }
   const {me,firms,cases}=data,employer=firms[me.firm],work=me.work;
+  if(linked&&tab>=14){
+   const scope=data.linked.scope;
+   const send=(root,label,type,args={},disabled=false)=>action(root,label,type,{...args,scope},disabled);
+   return linkedPanels[tab-14]({data,city,body,card,el,button,action:send,show,unit:mortgageUnit})
+  }
   if(tab===13||tab===11&&towns.length===3)return trafficDesk({data,card,el,button,sync});
   if(tab===12)return associationPanel({body,card,el,button,city,data,dialog,travel,sync,refresh:()=>show(12),page:associationPage,follow});
   if(tab===11)return schoolPanel({el,body,button,action,card,data,city,travel,dialog,show,person:studentId,setPerson:id=>studentId=id});
@@ -1093,10 +1149,11 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
      el(intro,'p','车行按原始裸车价、车龄、车况和接单次数估价。税费和保险不退。')
     }
     el(body,'p','签约后由车队自动执行，包括离线期间。每班更新货源，物流从业者节省两成时间。专用车辆还可承接本城公共委托。');
+    if(linked&&!data.career.driving)button(intro,'接单须持驾照 · 前往考取',()=>show(15));
     for(const q of data.rideBoard){
      const row=card(q.title+' · '+q.pay+' 元',(q.effect==='shuttle'?'交通枢纽 · '+q.seats+' 位乘客':firms[q.origin].name+' → '+firms[q.destination].name)+' · '+(q.service|| (q.boxes?q.boxes+' 箱':q.client+' 等 '+q.seats+' 人')));
      const fits=q.seats<=seats&&q.boxes<=boxes;
-     action(row,fits?'接单 · 约 '+Math.ceil(q.seconds*(employer?.sector===8?.8:1))+' 秒':'运力不足','acceptRide',{tick:q.tick,kind:q.kind,disruption:q.disruption},!fits||car.condition<10)
+     action(row,fits?'接单 · 约 '+Math.ceil(q.seconds*(employer?.sector===8?.8:1))+' 秒':'运力不足','acceptRide',{tick:q.tick,kind:q.kind,disruption:q.disruption},!fits||car.condition<10||linked&&!data.career.driving)
     }
    }else{
     const row=card(ride.title,ride.received?'已签收':ride.delayed?'天气影响，等待放行':'车队在途 · 预计 '+Math.max(0,Math.ceil((ride.due-data.now)/50000))+' 秒后签收');
@@ -1372,7 +1429,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    // Drop it on a balance, inventory, role or housing revision change.
    const signature=world63OwnerPlay&&visualReturnScope&&!document.hidden&&data.homeMarket&&
     !(me.lease?.until>data.tick)?JSON.stringify([visualReturnScope,city,data.homeMarket,data.account,me.homeTitle,me.homeTitle?[data.tick,me.energy,me.rested,!!work]:null,
-     data.paused,me.suspended,!!me.incident]):null;
+     data.paused,me.suspended,!!me.incident,linked]):null;
    if(signature&&currentListing?.signature===signature){
     body.append(currentListing.node)
    }else if(data.homeMarket&&(data.preview||world63OwnerPlay)){
@@ -1380,6 +1437,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     const market=card(data.preview?'公寓交易 · 隔离试玩':'公寓交易', (data.preview?'使用试玩账户结算。':'使用原耽银行存款结算。每栋仅挂牌所示的一户。')+'每名角色限租或购一套。租期为含当前班在内的 42 班，预付租金。营造社回购价为购入价的九折，取整到元。');
     if(!data.preview)currentListing=signature?{signature,node:market}:null;
     const marketScope=data.preview?null:visualReturnScope;
+    const mortgageAvailable=!!data.linked?.scope&&(data.preview||marketScope===data.linked.scope);
     const prompt=el(market,'div');
     const confirmOffer=(op,unit,price,serial)=>{
      prompt.replaceChildren();
@@ -1413,7 +1471,8 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
      if(typeof roomInfo==='function')el(market,'small',!sale&&!me.lease?.floor?'原有租约 · 1楼入口':roomInfo(home));
      button(market,'回公寓',()=>{dialog.close();travel(data.preview?home:{...home,kind:'rented-apartment'})});
      action(market,'休息','rest',{},!!work||me.rested===data.tick||me.energy>=100);
-     if(me.homeTitle?.sharedUntil>data.tick)el(market,'p','客房临时安置还剩 '+(me.homeTitle.sharedUntil-data.tick)+' 班，结束后可售回');
+     if(sale.mortgaged)button(market,'结清按揭后可售回 · 查看还款',()=>show(14),!mortgageAvailable);
+     else if(me.homeTitle?.sharedUntil>data.tick)el(market,'p','客房临时安置还剩 '+(me.homeTitle.sharedUntil-data.tick)+' 班，结束后可售回');
      else button(market,'售回 '+sale.price+' 元',()=>confirmOffer('sell',sale.unit,sale.price,sale.serial),data.paused)
     }else if(!data.preview&&me.lease?.until>data.tick&&homeTiming?.active!==true){
      // The ordinary GET can carry an older saved tick than its signed clock.
@@ -1438,7 +1497,12 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
       const [unit,rent,buy]=offer;
       if(typeof roomInfo==='function')el(detail,'p',roomInfo(apartment(unit)));
       button(detail,'租七天 '+rent+' 元',()=>confirmOffer('rent',unit,rent),data.paused);
-      button(detail,'购买 '+buy+' 元',()=>confirmOffer('buy',unit,buy),data.paused)
+      button(detail,'购买 '+buy+' 元',()=>confirmOffer('buy',unit,buy),data.paused);
+      if(mortgageAvailable)button(detail,'查看住房按揭',()=>{
+       const next=wards[unit].city;
+       if(city!==next){city=next;firm=city*12+sector;requestCity()}
+       show(14,unit)
+      })
      };
      region.onchange=()=>{
       list.replaceChildren();
@@ -1594,17 +1658,21 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
       queueMicrotask(()=>{if(current()&&!(municipalDutySnapshot?.city===selectedCity&&municipalDutySnapshot.scope===scope))void loadMunicipalDuty(selectedCity,scope)});
     }
     s.jobs.forEach((_,i)=>{
-     const j=jobAt(f,i);
+     const j=data.linked?.jobs[firm]?.[i]??jobAt(f,i);
      const mine=me.firm===firm&&me.role===i,occupied=f.staff.includes(i);
      const rule=requirements(f,i,me),passed=me.certificates?.[firm+'-'+i];
      const needs=!j.requires&&rule.pass&&!passed;
      const row=card(j.title+'　'+j.pay+' / 班',j.duty+' · '+(j.requires?'任命需 '+j.requires+' 班履历':passed?'考核已通过':needs?'须答对 '+rule.pass+' / '+rule.questions+' 题':'可直接应聘'));
      if(rule.threshold&&!j.requires)el(row,'p','原要求 '+rule.threshold+' 题 · 毕业院校减免 '+rule.bonus+' · 专业实训减免 '+rule.specialty+' · 履历减免 '+rule.practice+(rule.civil?' · 公务员至少答对一题':''));
+     if(j.transition)el(row,'p',j.transition+'。考核仍以基础岗位为准。');
+     if(linked&&j.educationPay!=null)el(row,'small','班薪已含学历与实训 +'+j.educationPay+' · 资历 +'+j.experiencePay+' · 资格 +'+j.certificatePay+' · 技术 +'+j.technologyPay+' · 合同 +'+j.contractPay);
+     if(j.blocked&&!mine&&!occupied)button(row,j.blocked+' · 去进修',()=>show(15));
      if(needs&&!mine&&!occupied){
       action(row,rule.civil?'公务员招考':'岗位考核','exam',{op:'begin',firm,role:i},!!me.exam||!f.hiring||!f.open||!!f.sealed);
       return
      }
      const npc=f.crew?.[i]??{...resident(firm,i),index:firm*5+i};
+     if(npc.jobTitle)el(row,'small',npc.name+' 已转岗为'+npc.jobTitle);
      el(row,'small','候补 '+npc.name+'　'+(npc.activity||'待命')+' · '+(npc.memory||'尚无记录'));
      el(row,'small',profileLine(residentProfile('civic-'+npc.index,residentAgeTime())));
      if(npc.study)el(row,'p',npc.study);
@@ -1619,7 +1687,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
      if(me.bag?.[6])action(row,'一起用餐 · 交情 '+(me.friends?.[index]?.trust||0),'shareMeal',{resident:index},me.friends?.[index]?.tick===data.tick);
      button(row,mine?'我的班次':occupied?'在职':j.requires?'申请任命':'应聘',()=>{
       if(mine)show(3);else sync({type:'apply',firm,role:i})
-     },!mine&&(data.paused||!f.open||!f.hiring||!!f.sealed||occupied||!!work||j.requires>(me.xp[firm]||0)+(me.training?.[firm]||0)))
+     },!mine&&(data.paused||!f.open||!f.hiring||!!f.sealed||occupied||!!work||!!j.blocked||npc.activity==='罢工'||j.requires>(me.xp[firm]||0)+(me.training?.[firm]||0)))
     });
    }else{
     el(r,'p','公司资金 '+f.cash+' · 贷款 '+f.debt+' · 信誉 '+f.reputation+' · '+f.branches+' 个网点');
@@ -1643,9 +1711,12 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     if(f.mine&&f.open){
      action(r,'注资 100','invest',{firm});action(r,'分红 50','draw',{firm});
      action(r,f.hiring?'停止招聘':'开放招聘','hiring',{firm});
-     action(r,'贷款 500','loan',{firm},!!f.debt);action(r,'增设网点 350','expand',{firm});
+     if(linked){
+      button(r,'融资与经营账目',()=>show(14));button(r,'企业研发',()=>show(15));button(r,'用工成本与合同',()=>show(16))
+     }else action(r,'贷款 500','loan',{firm},!!f.debt);
+     action(r,'增设网点 350','expand',{firm});
      action(r,'违规退税 20','evade',{firm},!!f.violations);
-     const suppliers=card('供货合同 · 已履约 '+f.contracts+' 批','每批 30，跨城另付运费 3，每日租金 12，贷款分五天每天还 110。');
+     const suppliers=card('供货合同 · 已履约 '+f.contracts+' 批','每批 30，跨城另付运费 3，每日租金 12。'+(linked?'借款期限与还款金额见金融页。':'贷款分五天每天还 110。'));
      firms.forEach((g,i)=>{if(g.sector===s.input&&g.open)
       action(suppliers,(f.contract===i?'已签约 ':'签约 ')+g.name,'contract',{firm,source:i},f.contract===i)})
     }
@@ -1662,6 +1733,11 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     }else el(body,'p','切换至金融、医疗等行业可注册企业。');
    }
   }else if(tab===3){
+   if(linked){
+    const account=card('个人与家庭','活期 '+(data.account?.deposit??'待核实')+' 元 · 待还 '+(data.finance.loan?.remaining??0)+' 元');
+    account.dataset.linkedPersonal='';
+    linkedNames.forEach((name,i)=>button(account,name,()=>show(i+14)))
+   }
    if(data.officialBackpackAvailable===true)renderOfficialShelf();
    if(journal)renderJournal();
    if(data.agenda){
@@ -1729,13 +1805,19 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     for(const entry of life.record.slice(0,4))el(box,'p',entry)
    }
    if(employer){
-    const j=jobAt(employer,me.role);
+    const j=data.linked?.jobs[me.firm]?.[me.role]??jobAt(employer,me.role);
     const box=card(employer.name+' · '+j.title,(me.xp[me.firm]||0)+' 班履历 · 每班 4 游戏小时，约 4 分 48 秒。离线暂停计时。');
     button(box,'去单位',()=>{
      if(!employer.sites)return visit(employer.city,employer.sector);
      dialog.close();travel({...frontage(employer.city,employer.sites[0]),name:employer.name})
     });
-    if(!work){action(box,'接班','start');action(box,'离职','quit')}
+    if(linked){
+     el(box,'p',(work?'本班约定工资 ':'下一班工资 ')+j.pay+' 元');
+     if(j.transition)el(box,'small',j.transition);
+     button(box,data.labor.meStrike?'正在罢工 · 查看协商':'工资与集体合同',()=>show(16));
+     button(box,'查看技能与转岗',()=>show(15))
+    }
+    if(!work){action(box,'接班','start',{},!!data.labor?.meStrike);action(box,'离职','quit')}
     else{
      el(box,'p','剩余约 '+Math.ceil((shiftMs-work.elapsed)/50000)+' 秒 · '+(work.done?'任务已完成':'待完成任务'));
      if(!work.done&&!work.event){
@@ -1895,7 +1977,12 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    if(res.status===401){strideSync.reset();effortDisplay.reset();effortShown=haltedEffort=null;officialNutritionAllowed=false;ambientRoadClock.observe(null,0);sceneClock.clear();journal?.reset();data=null;officialFarm=null;visualReturnScope=null;npcAgeOrigin=null;occupationPacket=null;officialShelf={state:'idle'};if(world63OwnerPlay)showCommunications(false);if(dialog.open)render()}
    const result=await readSocietyResponse(res,Boolean(command));responseDecoded=true;
    if(!command){boardingIssue=departureIssue(res.status,result);admissionReceived=true}
-   if(!res.ok){if(command&&!heartbeat&&res.status<500)pending=null;throw Error(result.error||'连接失败')}
+   if(!res.ok){
+    if(command&&!heartbeat&&res.status<500)pending=null;
+    if(command&&(res.status===403||res.status===409&&(command.type==='finance'||
+     command.scope&&result.error==='当前角色已变化，请重新核对')))invalidateLinkedView();
+    throw Error(result.error||'连接失败')
+   }
    if(!command&&result.me&&typeof result.visualReturnScope==='string')sessionRejected=false;
    if(!command&&result.occupationReadout)occupationPacket=result.occupationReadout;
    if((world63ReadOnly||world63OwnerPlay)&&!command){
@@ -1936,7 +2023,11 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    }
    if(command&&!heartbeat){pending=null;offer=null}
    if(world63OwnerPlay)showCommunications(Boolean(result.me)&&result.paused===false&&(command?communications:result.communications===true));
-   if(world63OwnerPlay&&!command){officialFarm=result.officialFarm??null;observePersonalScope(result.visualReturnScope??null)}
+   if(world63OwnerPlay&&!command){
+    officialFarm=result.officialFarm??null;observePersonalScope(result.visualReturnScope??null);
+    linkedScene=issuedInForeground&&result.linked?.scope===visualReturnScope?issuedSceneEpoch:-1
+   }
+   const linkedActorChanged=data?.linked?.scope!==result.linked?.scope;
    data=result;syncMap(data.firms,data.projects,data.districts,data.weather,data.development);last=performance.now();
    // Only the recently confirmed same-lifetime ordinary GET can suppress a
    // duplicate opening read; POST/boot/role change can never create this proof.
@@ -1972,20 +2063,20 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    }
    if(command&&!heartbeat){
     notice.textContent=data.me.history[0];
-    if(command.type==='homeMarket')clearListing();
+    if(command.type==='homeMarket'||command.type==='finance')clearListing();
     if(command.type==='avatar')drafting=null;
     if(['apply','found'].includes(command.type))tab=3;
     if(command.type==='introduce')tab=7;
     if(command.type==='reportIn')tab=8
    }
-   if(dialog.open&&(command||!body.querySelector('[data-farm-pending]'))&&!(tab===12&&!command&&body.querySelector('input,textarea')&&[...body.querySelectorAll('input,textarea')].some(x=>x.value||x===document.activeElement))&&(!command||command.type!=='pulse'||tab===3||tab===4||tab===8)){
+   if(dialog.open&&(command||!body.querySelector('[data-farm-pending]'))&&!(tab===12&&!command&&body.querySelector('input,textarea')&&[...body.querySelectorAll('input,textarea')].some(x=>x.value||x===document.activeElement))&&(!command||command.type!=='pulse'||tab===3||tab===4||tab===8||linkedActorChanged)){
     const y=body.scrollTop;render();body.scrollTop=command?.type==='apply'?0:y
    }
   return result
   }catch(e){
    if(world63OwnerPlay)showCommunications(false);
    if(!command){
-    observePersonalScope(null);npcAgeOrigin=null;
+    observePersonalScope(null);invalidateLinkedView();npcAgeOrigin=null;
     body.querySelector('[data-court-review]')?.remove();
     if(occupationPacket){
      occupationPacket=null;
@@ -2011,6 +2102,10 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    busy=false;
    if(command?.type!=='stride')flushPending();
    readSceneOnWake();overviewGrace.flush()
+   if(linkedCityPending&&!busy){
+    linkedCityPending=false;
+    if(dialog.open&&!document.hidden&&linkedState()==='city')void sync()
+   }
   }
  }
  function open(c,k,index,section=1,stand,outdoor=false){
@@ -2027,8 +2122,12 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   notice.textContent='';dialog.showModal();show(c!=null?section:data?.me.tram?9:data?.me.assignment?8:data?.me.work?3:0);overviewGrace.request()
  }
  towns.forEach((name,i)=>el(citySelect,'option',name).value=i);
- citySelect.onchange=()=>{selectedStand=undefined;fieldMode=false;city=Number(citySelect.value);firm=city*12+sector;show(tab>2&&tab<5?0:tab);if(towns.length>3)sync()};
+ citySelect.onchange=()=>{selectedStand=undefined;fieldMode=false;city=Number(citySelect.value);firm=city*12+sector;show(tab>2&&tab<5?0:tab);if(towns.length>3)requestCity()};
  [towns.length>3?'全国':'三城','招聘','企业','我的','案件','市集','街坊','熟人','勤务','车队','法典',...(towns.length>3?['学业','结社']:[]),'交警'].forEach((name,i)=>button(tabs,name,()=>show(i)));
+ if(towns.length>3)linkedNames.forEach((name,i)=>{
+  const extra=button(tabs,name,()=>show(i+14));
+  extra.dataset.linked='';extra.hidden=true
+ });
  document.querySelector('#civic').onclick=()=>open();
  document.addEventListener('visibilitychange',()=>{
   if(!document.hidden&&!data?.me.incident&&(data?.me.work||data?.me.assignment)&&!data.paused)sync({type:'pulse'})
@@ -2049,7 +2148,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   observed:(valid,code)=>{
    ownerEquipmentLastRead=performance.now();ownerEquipSeen=valid;
    if(code===401||code===403){
-    sessionRejected=true;workforceCapacityReadState.clear?.();observePersonalScope(null);showCommunications(false);occupationPacket=null;
+    sessionRejected=true;workforceCapacityReadState.clear?.();observePersonalScope(null);invalidateLinkedView();showCommunications(false);occupationPacket=null;
     if(dialog.open&&body.querySelector('[data-occupation-directory]')){const y=body.scrollTop;render();body.scrollTop=y}
    }
   }});
@@ -2116,7 +2215,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   journal.load(()=>{if(dialog.open&&tab===3&&data)render()});return true
  }
  return {open,openPersonalJournal,visit,exert,refreshResidents:()=>sync(),refreshOwnerEquipment,trade:()=>data?.me.trade,tradeSnapshot:()=>data,officialFarm:()=>officialFarm,visualReturnScope:()=>visualReturnScope,sessionRejected:()=>sessionRejected,ownerSuperWalkAllowed:()=>world63OwnerPlay&&ownerLease.valid(),
-  ownerSuperWalkIntended:()=>ownerLease.intended(),ownerSuperWalkEquipped:()=>ownerLease.equipped(),
+  budgetReadReady,ownerSuperWalkIntended:()=>ownerLease.intended(),ownerSuperWalkEquipped:()=>ownerLease.equipped(),
   ownerSuperWalkScope:()=>ownerLease.scope(),setOwnerSuperWalkIntent:(value,scope)=>ownerLease.set(value,scope),officialNutritionAllowed:()=>officialNutritionAllowed&&data?.paused!==true,visualReturnPending:()=>visualReturnPending,roadClockPaused:()=>ambientRoadClock.paused(),communicationsAllowed:()=>communications,compete:a=>!a&&busy?null:sync(a),canDrive,street:incident.street,sceneTime:incident.time,npcWorldTime,residentAgeTime,trafficTime,roadVisualTime,sceneClockReady:()=>sceneClock.ready(),sceneHour:()=>sceneClock.hour(performance.now()),sceneLightHour:()=>sceneClock.preciseHour(performance.now()),
   attempt:(model,city,location)=>sync({type:'attemptSpecial',model,city,...location}),dealership(model){
    fleetGroup=modelGroup(model);open();show(9);

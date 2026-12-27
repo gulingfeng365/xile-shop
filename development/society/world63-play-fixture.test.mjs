@@ -24,7 +24,7 @@ async function login(f){
 }
 
 test('fixture only accepts loopback, nationally compiled routes and the official-shaped synthetic cookie',async()=>{
- const code=execFileSync('python',[build,'--world63-play-fixture'],{encoding:'utf8'});
+ const code=execFileSync('python',[build,'--world63-play-fixture'],{encoding:'utf8',maxBuffer:12_000_000});
  const transformed=code.replace("'./world63-play-fixture.mjs'",JSON.stringify(new URL('./world63-play-fixture.mjs',import.meta.url).href));
  const {default:make}=await import('data:text/javascript;base64,'+Buffer.from(transformed).toString('base64'));
  assert.throws(()=>make({origin:'https://production.example'}));
@@ -93,4 +93,32 @@ test('fixture only accepts loopback, nationally compiled routes and the official
   assert.equal((await skipped.json()).paused,true);
   assert.deepEqual(paused.audit(),{users:1,world:0,receipts:0,positions:0});
  }finally{globalThis.fetch=external;f.close();paused.close()}
+});
+
+test('explicit isolated play shares the existing bank, market, jobs and actor-scoped quotes', {skip:!national},async()=>{
+ const {world63PlayFixture}=await import('./world63-play-fixture.mjs');
+ const f=world63PlayFixture({},{origin,linked:true});
+ const local=async()=>{
+  const r=await request(f,'/fixture-login'),cookie=r.headers.get('set-cookie');
+  assert.match(cookie,/^trial_id=[^;]+; HttpOnly; SameSite=Lax; Path=\/$/);
+  return cookie.split(';')[0]
+ };
+ try{
+  const issued=await local(),second=await local();
+  const read=async cookie=>{
+   const r=await request(f,api+'?crew=0',{issued:cookie});
+   const text=await r.text();assert.equal(r.status,200,text.slice(0,140));return JSON.parse(text)
+  };
+  const v=await read(issued),peer=await read(second);
+  assert.ok(v.finance.credit.verified&&v.homeMarket&&v.career&&v.labor&&v.activities);
+  assert.notEqual(v.linked.scope,peer.linked.scope);
+  const body={type:'finance',scope:v.linked.scope,tick:v.tick,revision:v.finance.revision,
+   ...v.finance.offers.find(q=>q.op==='save'),request:'local-term-001'};
+  assert.equal((await request(f,api,{issued:second,body})).status,409);
+  const response=await request(f,api,{issued,body});
+  assert.equal(response.status,200);
+  assert.equal((await read(issued)).account.deposit,1900);
+  assert.equal((await read(second)).account.deposit,2000);
+  assert.equal(f.audit().receipts,1)
+ }finally{f.close()}
 });

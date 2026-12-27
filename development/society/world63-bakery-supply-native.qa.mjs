@@ -21,11 +21,17 @@ function checkLabel(data,script){
   assert.ok(i>=0&&j>i,start);return script.slice(i,j);
  };
  const helper=cut('function districtSupplyNote(','export function world63RecentOverviewCanWait(');
- const verified=cut('   lastVerifiedOverview=!command','   enterpriseClockAccepted=effortClockAccepted;');
+ // The live client carries a separate enterprise clock assignment. The
+ // integrated source goes directly to the effort clock after this record.
+ const clock='   enterpriseClockAccepted=effortClockAccepted;';
+ const verified=cut('   lastVerifiedOverview=!command',script.includes(clock)?clock:'   effortClock=world63OwnerPlay');
+ assert.ok(verified.includes('bakeryReadRecord={overview:lastVerifiedOverview'));
  const start=cut(' const el=(root,tag',' let drafting;');
  const accepted=cut(' const overviewCrew=',' const overviewGrace=');
  const details=cut("   const select=el(body,'select');\n   firms.forEach((f,i)=>{if(f.city===city)","   if(f.sites?.length)f.sites.forEach");
- const selection=cut(' const at=f=>',' function show(n=tab)');
+ // Extract only the selector. Optional linked tabs can precede show().
+ const selection=cut(' const at=f=>','\n');
+ assert.ok(selection.includes('firm=data.firms.indexOf(f)'));
  const current=JSON.stringify(data),sceneClock=createWorldSceneClock();
  const now=100;
  assert.equal(sceneClock.observe(data.trafficClock,data.calendar,now),true);
@@ -90,7 +96,7 @@ test('real Workerd + in-memory D1 ordinary overview uses only existing authentic
  const d=await(await get(0)).json(),first=await(await get(0,legacy.token)).json();
  assert.equal(d.readOnly,true);assert.equal(d.preview,false);assert.match(d.visualReturnScope,/^[0-9a-f]{64}$/);
  assert.equal(Object.hasOwn(first.me,'cid'),false);assert.equal(first.life.generation,1);assert.notEqual(first.visualReturnScope,d.visualReturnScope);
- const source=readFileSync(process.env.BAKERY_PUBLIC_CLIENT,'utf8');
+ const source=readFileSync(process.env.BAKERY_PUBLIC_CLIENT||new URL('../../site/city2d-society.js',import.meta.url),'utf8');
  const labels=[checkLabel(first,source),checkLabel(d,source)];assert.deepEqual(labels[0],labels[1]);
  const after=await state();assert.ok(JSON.stringify(before)===JSON.stringify(after),'all five synthetic tables unchanged');
  t.diagnostic(JSON.stringify({queries:2,anonymous:401,wrongMode:403,labels,unchangedTables:5}));

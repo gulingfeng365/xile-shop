@@ -1,5 +1,5 @@
-import {activeHousing as verifiedHousing,matchesHomeAddress} from '../site/city2d-housing-return.js';
 import {homeLeaseTiming} from '../site/city2d-world-calendar.js';
+import {activeHousing as verifiedHousing,matchesHomeAddress} from '../site/city2d-housing-return.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
@@ -54,8 +54,8 @@ test('official bundle keeps the old map usable without a lease or home endpoint'
  const state={tick:19,paused:false,trafficClock:{worldMs:19*14400000,paused:false},me:{}};
  const society={live:()=>true,sessionRejected:()=>false,tradeSnapshot:()=>state,visualReturnScope:()=>'b'.repeat(64)};
  const ctx={
-  world63OwnerPlay:true,indoor:()=>true,floor:1,inStore:()=>false,inMetro:()=>false,inDetention:()=>false,
   x:ordinary.exit[0],y:ordinary.exit[1],verifiedHousing,matchesHomeAddress,
+  world63OwnerPlay:true,indoor:()=>true,floor:1,inStore:()=>false,inMetro:()=>false,inDetention:()=>false,
   society,wards:{[unit]:true},apartment,homeLeaseTiming,here:()=>roomId,roomKey:()=>roomId+':1',room:ordinary,document:{hidden:false},
   path:[],paused:()=>false,officialHomeRead:null,
   sameOfficialHome:()=>true,applyOfficialHome:()=>{changes++;return true},
@@ -71,8 +71,8 @@ test('official bundle keeps the old map usable without a lease or home endpoint'
  assert.equal(await run(lot,1,ordinary,ordinaryArt),false);
  assert.deepEqual({imports,requestCount,changes},{imports:0,requestCount:0,changes:0});
  state.me.lease.until=800;
- state.me.homeTitle={unit,city,serial:5};
- state.me.homeRevision=6;
+ // A stale title must not fall back to the still active legacy lease.
+ state.me.homeTitle={unit,city,serial:5};state.me.homeRevision=6;
  assert.equal(await run(lot,1,ordinary,ordinaryArt),false);
  assert.deepEqual({imports,requestCount,changes},{imports:0,requestCount:0,changes:0});
  delete state.me.homeTitle;

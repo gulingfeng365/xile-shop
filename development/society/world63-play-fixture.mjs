@@ -1,20 +1,25 @@
 // Local test factory only. This does not export a deployable Worker and cannot
 // take an external DB, user service, ticket service or production clock.
+import {readFileSync} from 'node:fs';
 import {national} from '../../site/city2d-grid.js';
 import worker,{hash} from './worker.mjs';
 import {guest,sandbox} from './preview.mjs';
 
 const root='/world63-assets/', api='/api/world/world63/society';
-const cookie='__Host-xile_session=';
 const headers={'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff','Vary':'Cookie'};
 const reply=(error,status)=>Response.json({error},{status,headers});
 const loopback=/^http:\/\/127\.0\.0\.1:[1-9]\d{0,4}$/;
 
-export function world63PlayFixture(files,{origin,paused=false}={}){
+export function world63PlayFixture(files,{origin,paused=false,linked=false}={}){
  if(!national||process.env.CITY_NATIONAL!=='1')throw Error('Fixture requires CITY_NATIONAL=1 before module load');
- if(typeof origin!=='string'||!loopback.test(origin)||new URL(origin).port===''||typeof paused!=='boolean')
+ if(typeof origin!=='string'||!loopback.test(origin)||new URL(origin).port===''||typeof paused!=='boolean'||typeof linked!=='boolean')
   throw Error('Fixture requires a canonical HTTP loopback address and an explicit test clock mode');
  const {db,XILE_DB}=sandbox(':memory:');
+ // Local mode can only reference the same ephemeral DB and its own cookie.
+ // No real-world session, data, test account, or binding can be imported.
+ const cookie=linked?'trial_id=':'__Host-xile_session=';
+ if(linked)for(const name of ['youdan-loans','youdan-credit'])
+  db.exec(readFileSync(new URL('../../database/migrations/'+name+'.sql',import.meta.url),'utf8'));
  const assets=new Map(Object.entries(files));
  const start=performance.now();
  const clock=()=>({worldMs:3600000+(paused?0:Math.floor((performance.now()-start)*50)),
@@ -23,6 +28,7 @@ export function world63PlayFixture(files,{origin,paused=false}={}){
   if(new URL(req.url).pathname!=='/api/world/clock')throw Error('Unexpected fixture clock path');
   return Response.json(clock())
  }}};
+ if(linked)Object.assign(env,{SOCIETY:'sandbox',SOCIETY_LINKED:'isolated',SOCIETY_HOME_MARKET:'isolated'});
  const field=sql=>db.prepare(sql).get()?.n??0;
  return {
   async fetch(request){
@@ -31,7 +37,7 @@ export function world63PlayFixture(files,{origin,paused=false}={}){
    if(url.pathname==='/fixture-login'&&request.method==='GET'){
     const {token}=await guest(db,2000);
     return new Response(null,{status:302,headers:{...headers,Location:'/open-world',
-     'Set-Cookie':cookie+token+'; Secure; HttpOnly; SameSite=Lax; Path=/'}});
+     'Set-Cookie':cookie+token+(linked?'':'; Secure')+'; HttpOnly; SameSite=Lax; Path=/'}});
    }
    if(url.pathname===api||url.pathname===api+'/presence'){
     if(request.headers.get('X-Xile-Map-Mode')!=='national-63')return reply('地图运行模式不匹配。',403);

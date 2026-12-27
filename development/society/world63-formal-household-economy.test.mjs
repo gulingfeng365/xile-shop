@@ -69,3 +69,29 @@ test('authenticated exact GET, no request-selected UID, no writes, origin and se
  const script=await fetcher(f.request(api+'/panel.js'),f.env,auth);assert.equal(script.status,200);const js=await script.text();assert.doesNotThrow(()=>new Function(js));
  assert.equal(f.changes(),before);
 });
+
+test('only posted down payments and personal term, debt, investment and study receipts are reported',async t=>{
+ const f=fixture();t.after(()=>f.db.close());
+ const person={...f.person,finance:{term:{principal:500,family:'hidden-certificate'},holding:{principal:100},
+  loan:{total:181,paid:61},private:'do-not-forward'}};
+ f.personSQL.run('people','self',20,JSON.stringify(person));
+ const add=f.db.prepare('INSERT INTO society_receipts VALUES(?,?,?,?,?,?)');
+ function post(version,op,price,amount,extra={},actor='self'){
+  add.run(actor,'tx-linked-'+version,JSON.stringify({type:op==='enroll'?'career':'finance',op,price,...extra}),amount,version,1999000+version)
+ }
+ post(11,'saveFamily',500,-500);post(12,'invest',100,-100);post(13,'repay',61,-61);
+ post(14,'consumer',18,-5,{down:5,advance:13});
+ post(15,'mortgage',220,-55,{down:55,advance:165});
+ post(16,'enroll',30,-30);post(17,'mortgage',220,-220,{down:55,advance:165});
+ post(18,'withdraw',500,501);post(19,'business',500,0);
+ post(20,'saveFamily',100,-100,{},'peer');
+ const before=f.changes(),snapshot=await readFormalHouseholdEconomy(f.binding,'self');
+ assert.deepEqual(snapshot.finance,{termPrincipal:500,investmentPrincipal:100,remaining:120});
+ assert.equal(snapshot.receipts.recentHousingPayments,54+55);
+ assert.equal(snapshot.receipts.recentStorePayments,18+5);
+ assert.deepEqual(snapshot.receipts.items.filter(r=>r.revision>=11).map(r=>[r.category,r.amount]),[
+  ['trainingPayment',-30],['housingDownPayment',-55],['storeDownPayment',-5],
+  ['loanRepayment',-61],['investment',-100],['termDeposit',-500]]);
+ assert.doesNotMatch(JSON.stringify(snapshot),/hidden-certificate|do-not-forward/);
+ assert.equal(f.changes(),before)
+});
