@@ -269,7 +269,7 @@ async function onRequestPost3({ request, env }) {
         WHERE w.singleton=1 AND w.version>=r.version AND typeof(r.world_ms)='integer'
           AND r.world_ms>=0 AND json_extract(w.body,'$.format')=2
           AND json_type(w.body,'$.now')='integer' AND json_extract(w.body,'$.now')>=r.world_ms
-       ) THEN json_set(?,'$.cid',?,'$.generation',1) ELSE ? END`)
+       ) THEN json_set(?,'$.cid',?,'$.generation',1,'$.health',100) ELSE ? END`)
        .bind(id,blankProfile,crypto.randomUUID(),blankProfile),
       db.prepare(`INSERT INTO wallet_ledger (id, user_id, amount, kind, reference_id, description, created_at)
         VALUES (?, ?, ?, 'welcome', ?, '\u65B0\u73A9\u5BB6\u6CE8\u518C\u5956\u52B1', ?)`).bind(crypto.randomUUID(), id, STARTING_BALANCE, id, createdAt)
