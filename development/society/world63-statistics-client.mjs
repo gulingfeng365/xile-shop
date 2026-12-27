@@ -147,7 +147,10 @@ export function installStatistics(archive) {
     const result=panel(head(div('scope',scope,size),div('pair',small('游戏时间'),period)),metrics,limits,d);
     result.id='events';
     if(e.excluded>0)result.append(note('另有 '+num(e.excluded)+' 份档案未通过身份或状态校验，已从登记入住和在岗统计中排除。'));
-    if([e.housed,e.onDuty,e.travelled,e.commuted].some(v=>v===null))
+    if(e.limited?.length) {
+      const names={members:'人员档案',shifts:'班次',motion:'步行'};
+      result.append(note(e.limited.map(k=>names[k]).join('、')+'记录超过在线查询上限，相关人数暂不显示。可缩小地区范围，或由站长查看离线全量报告。'));
+    } else if([e.housed,e.onDuty,e.travelled,e.commuted].some(v=>v===null))
       result.append(note(e.covered===0?'所选地区暂无已核验的准入人口，可切换到全部编号。':'带横线的项目暂无可核实的来源，无法确认人数。'));
     return result;
   }

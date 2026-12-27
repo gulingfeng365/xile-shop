@@ -41,10 +41,10 @@ export function reportArea(summary) {
 
 // Reusable over a read-only offline transaction as well as an online
 // summary. Four audience/period batches suffice for all 372 territories.
-export async function readEventBreakdown(db,head,scope,area,population,period) {
+export async function readEventBreakdown(db,head,scope,area,population,period,options) {
   const indexed=population==='index';
   const audience=indexed ? {...head,windows:windows.get(area)} : scope;
-  const groups=await readStatisticsEventGroups(db,audience,period);
+  const groups=await readStatisticsEventGroups(db,audience,period,options);
   function total(c) {
     const expected=indexed ? c.modelPopulation : c.admitted;
     const empty=emptyStatisticsEvents(period);

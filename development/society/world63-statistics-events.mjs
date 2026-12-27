@@ -48,30 +48,61 @@ function checkedWindows(windows) {
 }
 
 const base = `WITH s AS MATERIALIZED (SELECT ? eid, ? origin, ? version, ? now, ? since),
- b AS MATERIALIZED (SELECT json_extract(value,'$[0]') lo,json_extract(value,'$[1]') hi,
- json_extract(value,'$[2]') area FROM json_each(?)), areas AS (SELECT DISTINCT area FROM b)`;
-const identitySources = ['society_pop_members', 'society_pop_legacy_identity', 'society_entities', 'society_pop_source_cid_idx'];
+ ranges AS MATERIALIZED (SELECT json_extract(value,'$[0]') lo,json_extract(value,'$[1]') hi,
+ json_extract(value,'$[2]') area FROM json_each(?)), areas AS (SELECT DISTINCT area FROM ranges)`;
+const identitySources = ['society_pop_members', 'society_pop_legacy_identity', 'society_entities'];
 const memberSources = [...identitySources, 'society_pop_events', 'society_pop_authority_proofs'];
 const housingSources = ['world63_residential_unit_registration_v1', 'world63_residential_family_assignment_v1'];
 const shiftSources = ['world63_formal_job_choice_receipts'];
 const motionSources = ['world63_formal_motion_heads', 'world63_formal_motion_receipts'];
 const commuteSources = ['world63_npc_bakery_commute_trips', 'world63_npc_bakery_commute_intents',
   'world63_npc_wage_reservations'];
-const sources = [...memberSources, ...housingSources, ...shiftSources, ...motionSources, ...commuteSources];
+const cidIndex='society_pop_source_cid_idx';
+const sources = [cidIndex, ...memberSources, ...housingSources, ...shiftSources, ...motionSources, ...commuteSources];
 const schemaSQL = `SELECT name FROM sqlite_master WHERE type IN ('table','index') AND name IN (${sources.map(() => '?').join(',')})`;
+
+// The live reader never enumerates a whole historical ledger to answer a
+// foreground refresh. LIMIT and OFFSET stop on the first key over budget,
+// before JSON/proof joins. The gates and aggregates share one SQL snapshot.
+// A hit means "unknown" for this group of metrics, never a partial count.
+// The separate local reader uses an immutable, read-only SQLite transaction.
+export const eventReadLimit=16384;
+export const motionReadLimit=65536;
+function gates(motion,{indexed,offline,shift}) {
+  const exceeds=(from,limit=eventReadLimit)=>offline ? '0' :
+    'EXISTS(SELECT 1 FROM '+from+' LIMIT 1 OFFSET '+limit+')';
+  const actorRange=table=>`s CROSS JOIN ranges q CROSS JOIN ${table} v WHERE
+    v.epoch_id=s.eid AND v.epoch_at=s.origin AND v.ordinal BETWEEN q.lo AND q.hi`;
+  // Charge for keys visited by the lexical search even across digit widths.
+  const heads='s CROSS JOIN ranges q CROSS JOIN world63_formal_motion_heads g';
+  const activeRange=`WHERE g.epoch_id=s.eid AND g.epoch_at=s.origin AND g.subject_kind='generated-npc'
+    AND g.subject_key BETWEEN CAST(q.lo AS TEXT) AND CAST(q.hi AS TEXT)`;
+  const receipts=heads+` CROSS JOIN world63_formal_motion_receipts z ON z.epoch_id=g.epoch_id
+    AND z.epoch_at=g.epoch_at AND z.subject_kind=g.subject_kind AND z.subject_key=g.subject_key `+
+    activeRange+' AND length(g.subject_key)=length(CAST(q.lo AS TEXT)) AND g.world_ms>s.since';
+  const checks=[indexed ? '0' : exceeds("society_entities WHERE kind IN ('people','npcs')")];
+  if(motion) checks.push(exceeds(heads+' '+activeRange,motionReadLimit),exceeds(receipts,motionReadLimit));
+  else checks.push(exceeds(actorRange('society_pop_members')),exceeds(actorRange('society_pop_events')));
+  const choices=!motion && shift ? exceeds('s CROSS JOIN world63_formal_job_choice_receipts WHERE epoch_id=s.eid AND epoch_at=s.origin') : '0';
+  const overflow=offline?'0':'CASE '+checks.map(probe=>'WHEN '+probe+' THEN 1').join(' ')+' ELSE 0 END';
+  return base+`, guard AS MATERIALIZED (SELECT ${overflow} limited,${choices} shiftLimited),
+    b AS MATERIALIZED (SELECT ranges.* FROM guard CROSS JOIN ranges WHERE NOT limited)`;
+}
 
 // Unary + removes the column affinity so SQLite can use the partial
 // expression index for a CID point lookup, including unmaterialized walkers.
-const noCollision = cid => `NOT EXISTS(SELECT 1 FROM society_pop_legacy_identity l
+const noCollision = (cid,indexed) => `NOT EXISTS(SELECT 1 FROM society_pop_legacy_identity l
     WHERE l.epoch_id=s.eid AND l.epoch_at=s.origin AND l.cid=${cid})
-  AND NOT EXISTS(SELECT 1 FROM society_entities c INDEXED BY society_pop_source_cid_idx
+  AND ${indexed ? `NOT EXISTS(SELECT 1 FROM society_entities c INDEXED BY society_pop_source_cid_idx
     WHERE c.kind IN ('people','npcs') AND json_type(c.body,'$.cid')='text'
-    AND json_extract(c.body,'$.cid')=+${cid})`;
+    AND json_extract(c.body,'$.cid')=+${cid})` :
+    `${cid} NOT IN (SELECT json_extract(body,'$.cid') FROM society_entities
+      WHERE kind IN ('people','npcs') AND json_type(body,'$.cid')='text')`}`;
 
 // The current row is an overlay for the same person. Only the latest
 // committed event of each kind may support a fact. An old home or a
 // previous job cannot survive a move, leave or later off-duty event.
-const members = `, actors AS NOT MATERIALIZED (
+const members = indexed => `, actors AS NOT MATERIALIZED (
  SELECT b.area, m.ordinal, m.cid, m.generation, m.current_json, m.revision, m.epoch_id, m.epoch_at, m.last_world_ms,
   json_extract(m.current_json,'$.homeId') home, json_extract(m.current_json,'$.district') district,
   json_extract(m.current_json,'$.household') household, json_extract(m.current_json,'$.occupation.assignmentId') assignment,
@@ -82,7 +113,7 @@ const members = `, actors AS NOT MATERIALIZED (
   AND m.population_ref='${populationIndexVersion}:'||s.eid||':'||m.epoch_at||':'||printf('%08d',m.ordinal)
   AND m.cid GLOB 'npc-cid-*' AND length(m.cid)=72 AND substr(m.cid,9) NOT GLOB '*[^a-f0-9]*'
   AND m.world_version<=s.version AND m.last_world_ms BETWEEN s.origin AND s.now
-  AND ${noCollision('m.cid')}
+  AND ${noCollision('m.cid',indexed)}
   AND EXISTS(SELECT 1 FROM society_pop_authority_proofs p WHERE p.epoch_id=s.eid AND p.epoch_at=s.origin
     AND p.proof_id=m.admission_proof AND p.ordinal=m.ordinal AND p.cid=m.cid AND p.generation=m.generation
     AND p.kind='admit' AND p.authority_domain='formal-generated-admission' AND p.world_version<=m.world_version
@@ -148,8 +179,8 @@ const checkedIn = event('attendance','attendance',`e.proof_id=json_extract(a.cur
 const shifts = `, shifts AS MATERIALIZED (
  SELECT j.ordinal,j.cid,j.generation,j.member_revision,j.world_version,j.world_ms,j.site_id,
    j.role_key,j.sector,j.employer_id
- FROM s CROSS JOIN world63_formal_job_choice_receipts j
- WHERE j.epoch_id=s.eid AND j.epoch_at=s.origin AND j.choice='apply' AND j.outcome='candidate-selected'
+ FROM guard CROSS JOIN s CROSS JOIN world63_formal_job_choice_receipts j
+ WHERE NOT limited AND NOT shiftLimited AND j.epoch_id=s.eid AND j.epoch_at=s.origin AND j.choice='apply' AND j.outcome='candidate-selected'
  AND j.shift_start<=s.now AND s.now<j.shift_end AND j.world_version<=s.version)`;
 const duringShift = event('appointment','employment',`${matchesJob}
  AND e.revision<json_extract(a.current_json,'$.attendance.revision')
@@ -161,8 +192,9 @@ const duringShift = event('appointment','employment',`${matchesJob}
   AND j.employer_id=json_extract(a.current_json,'$.occupation.employerId')
   AND j.world_ms<=e.world_ms)=1`);
 
-function memberSQL({housing, shift}) {
-  return `${base}${members}${shift ? shifts : ''}, facts AS MATERIALIZED (
+function memberSQL(flags) {
+  const {housing,shift,indexed}=flags;
+  return `${gates(false,flags)}${members(indexed)}${shift ? shifts : ''}, facts AS MATERIALIZED (
  SELECT a.area, a.home IS NOT NULL AND ${event('residence','residence',residenceMatch)} recordedHome,
   ${housing ? "a.home IS NOT NULL AND a.household IS NOT NULL AND " + event('residence','residence',occupied) : 'NULL'} housed,
   a.assignment IS NOT NULL AND ${event('appointment','employment',matchesJob)} appointed,
@@ -177,10 +209,10 @@ function memberSQL({housing, shift}) {
  count(*) FILTER(WHERE recordedHome) recordedHomes, ${housing ? 'count(*) FILTER(WHERE housed)' : 'NULL'} housed,
  count(*) FILTER(WHERE appointed) appointed, count(*) FILTER(WHERE appointed AND present) checkedIn,
  ${shift ? 'count(*) FILTER(WHERE appointed AND present AND inShift)' : 'NULL'} onDuty FROM facts GROUP BY area)
- SELECT areas.area, coalesce(materialized,0) materialized, coalesce(n,0)-coalesce(materialized,0) excluded,
+ SELECT areas.area, limited, shiftLimited, coalesce(materialized,0) materialized, coalesce(n,0)-coalesce(materialized,0) excluded,
  coalesce(recordedHomes,0) recordedHomes, ${housing ? 'coalesce(housed,0)' : 'NULL'} housed,
  coalesce(appointed,0) appointed, coalesce(checkedIn,0) checkedIn, ${shift ? 'coalesce(onDuty,0)' : 'NULL'} onDuty
- FROM areas LEFT JOIN scanned USING(area) LEFT JOIN verified USING(area)`;
+ FROM guard CROSS JOIN areas LEFT JOIN scanned USING(area) LEFT JOIN verified USING(area)`;
 }
 
 // A scheduled journey, a spawn position, an elapsed ETA or an arrival
@@ -199,8 +231,9 @@ const onCommute = `EXISTS(SELECT 1 FROM world63_npc_bakery_commute_intents i
  AND t.started_ms<=r.world_ms AND t.started_version<=r.world_version AND r.world_ms<w.shift_start
  AND length(t.origin_receipt)>0 AND length(t.approval_digest)=64)`;
 
-function motionSQL({commute}) {
-  return `${base}, walks AS NOT MATERIALIZED (
+function motionSQL(flags) {
+  const {commute,indexed}=flags;
+  return `${gates(true,flags)}, walks AS NOT MATERIALIZED (
   SELECT b.area, CAST(r.subject_key AS INTEGER) ordinal, r.world_ms=s.now AND r.request_id=h.last_request atHead,
    ${commute ? onCommute : 'NULL'} commute
   FROM s CROSS JOIN b CROSS JOIN world63_formal_motion_heads h
@@ -213,7 +246,7 @@ function motionSQL({commute}) {
    AND length(h.subject_key)=length(CAST(b.lo AS TEXT))
    AND h.subject_key=CAST(CAST(h.subject_key AS INTEGER) AS TEXT)
    AND substr(h.cid,1,8)='npc-cid-' AND length(h.cid)=72 AND substr(h.cid,9) NOT GLOB '*[^a-f0-9]*'
-   AND ${noCollision('h.cid')}
+   AND ${noCollision('h.cid',indexed)}
    AND NOT EXISTS(SELECT 1 FROM society_pop_members p WHERE p.epoch_id=s.eid AND p.epoch_at=s.origin
     AND p.cid=h.cid AND p.ordinal<>CAST(h.subject_key AS INTEGER))
    AND r.world_ms>s.since AND r.world_ms BETWEEN s.origin AND s.now AND r.world_version<=s.version
@@ -232,10 +265,10 @@ function motionSQL({commute}) {
   SELECT area, ordinal, max(atHead) moving, max(commute) commuted, max(atHead AND commute) commuting
   FROM walks GROUP BY area,ordinal
  )
- SELECT areas.area,count(ordinal) travelled, count(*) FILTER(WHERE moving) moving,
+ SELECT areas.area,limited, count(ordinal) travelled, count(*) FILTER(WHERE moving) moving,
  ${commute ? 'count(*) FILTER(WHERE commuted)' : 'NULL'} commuted,
  ${commute ? 'count(*) FILTER(WHERE commuting)' : 'NULL'} commuting
- FROM areas LEFT JOIN travelers USING(area) GROUP BY areas.area`;
+ FROM guard CROSS JOIN areas LEFT JOIN travelers USING(area) GROUP BY areas.area`;
 }
 
 const emptyMembers = {materialized:null, excluded:null, recordedHomes:null, housed:null, appointed:null, checkedIn:null, onDuty:null};
@@ -252,10 +285,58 @@ export function sumStatisticsEvents(rows,period) {
     if (rows.every(x=>integer(x[key]) && x.period===period))
       result[key]=rows.reduce((n,x)=>n+x[key],0);
   }
+  const limited=[...new Set(rows.flatMap(row=>row.limited??[]))];
+  if (limited.length) result.limited=limited;
   return result;
 }
 
-export async function readStatisticsEventGroups(db,scope,period='hour') {
+// Detect field-level migration gaps only on a schema error. Each retry
+// starts a fresh, complete D1 batch containing its own save boundary.
+const missingSchema=error=>[error,error?.cause].some(e=>/no such (column|table|index):/i.test(e?.message??e?.error??e));
+async function eventBatch(db,flags,bind) {
+  const run=async()=>{
+    const reads=[db.prepare(statisticsHeadSQL)],fields=[null];
+    if (flags.members) {
+      reads.push(bind(memberSQL(flags)));
+      fields.push(Object.keys(emptyMembers));
+    }
+    if (flags.motion) {
+      reads.push(bind(motionSQL(flags)));
+      fields.push(Object.keys(emptyMotion));
+    }
+    const rows=await db.batch(reads);
+    if(rows.length!==reads.length)throw Error('missing statistics batch rows');
+    for(const row of rows)if(!row.success)throw Error(row.error??'statistics read failed');
+    return {rows,fields};
+  };
+  try {return await run()} catch(error) {
+    if(!missingSchema(error))throw error;
+    const usable=async sql=>{
+      try {
+        const probe=await bind('SELECT * FROM ('+sql+') LIMIT 0').all();
+        if (!probe.success) throw Error(probe.error??'statistics schema unavailable');
+        return true;
+      } catch(e) {
+        if(!missingSchema(e))throw e;
+        return false;
+      }
+    };
+    const baseFlags={...flags,housing:false,shift:false,commute:false};
+    if(flags.members){
+      flags.members=await usable(memberSQL(baseFlags));
+      if(flags.members)for(const part of ['housing','shift']){
+        if(flags[part])flags[part]=await usable(memberSQL({...baseFlags,[part]:true}));
+      }
+    }
+    if(flags.motion){
+      flags.motion=await usable(motionSQL(baseFlags));
+      if(flags.motion && flags.commute)flags.commute=await usable(motionSQL(flags));
+    }
+    return run();
+  }
+}
+
+export async function readStatisticsEventGroups(db,scope,period='hour',{offline=false}={}) {
   const ranges=checkedWindows(scope?.windows);
   if (!ranges || !Object.hasOwn(statisticsPeriods,period) || !sameStatisticsHead(scope,scope)) return null;
   const {epochId,epochAt,worldVersion,worldMs}=scope;
@@ -264,19 +345,11 @@ export async function readStatisticsEventGroups(db,scope,period='hour') {
     if (!schema.success) return null;
     const tables=new Set(schema.results.map(x=>x.name));
     const has=names=>names.every(n=>tables.has(n));
-    const flags={housing:has(housingSources),shift:has(shiftSources),commute:has(commuteSources)};
+    const flags={offline,indexed:tables.has(cidIndex),members:has(memberSources),motion:has(motionSources)&&has(identitySources),
+      housing:has(housingSources),shift:has(shiftSources),commute:has(commuteSources)};
     const bind=sql=>db.prepare(sql).bind(epochId,epochAt,worldVersion,worldMs,worldMs-statisticsPeriods[period],ranges.json);
-    const reads=[db.prepare(statisticsHeadSQL)], fields=[null];
-    if (has(memberSources)) {
-      reads.push(bind(memberSQL(flags)));
-      fields.push(Object.keys(emptyMembers));
-    }
-    if (has(motionSources) && has(identitySources)) {
-      reads.push(bind(motionSQL(flags)));
-      fields.push(Object.keys(emptyMotion));
-    }
-    const rows=await db.batch(reads);
-    if (rows.length!==reads.length || !rows[0].success || rows[0].results.length!==1 ||
+    const {rows,fields}=await eventBatch(db,flags,bind);
+    if (rows[0].results.length!==1 ||
         !sameStatisticsHead(rows[0].results[0],scope)) return null;
     const grouped=new Map();
     for (const [area,covered] of ranges.sizes) grouped.set(area,{...emptyStatisticsEvents(period),covered});
@@ -286,6 +359,14 @@ export async function readStatisticsEventGroups(db,scope,period='hour') {
       for (const row of results) {
         const bucket=grouped.get(row.area);
         if (!bucket || !check(row,fields[i],bucket.covered)) return null;
+        if (row.limited===1) {
+          (bucket.limited??=[]).push(fields[i].includes('materialized')?'members':'motion');
+          continue;
+        }
+        if (row.shiftLimited===1) {
+          (bucket.limited??=[]).push('shifts');
+          row.onDuty=null;
+        }
         for (const key of fields[i]) bucket[key]=row[key];
       }
     }
@@ -295,7 +376,7 @@ export async function readStatisticsEventGroups(db,scope,period='hour') {
   }
 }
 
-export async function readStatisticsEvents(db,scope,period='hour') {
-  const grouped=await readStatisticsEventGroups(db,scope,period);
+export async function readStatisticsEvents(db,scope,period='hour',options) {
+  const grouped=await readStatisticsEventGroups(db,scope,period,options);
   return grouped ? sumStatisticsEvents([...grouped.values()],period) : emptyStatisticsEvents(period);
 }

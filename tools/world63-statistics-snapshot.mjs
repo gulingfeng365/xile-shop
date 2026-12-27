@@ -43,7 +43,7 @@ export async function statisticsArchive(sqlite,{synthetic=false,clock}={}) {
   }
   for (const population of ['scheduled','index']) {
     for (const period of ['hour','day']) {
-      const breakdown=await readEventBreakdown(db,head,scope,'YD',population,period);
+      const breakdown=await readEventBreakdown(db,head,scope,'YD',population,period,{offline:true});
       for (const [area,summary] of summaries)
         reports[area].variants[population][period]=breakdown(summary);
     }

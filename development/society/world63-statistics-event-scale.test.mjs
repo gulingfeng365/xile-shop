@@ -51,13 +51,16 @@ test('dense receipt window over all 600k approved ordinals counts people, not st
       COMMIT;
       PRAGMA query_only=ON;`);
     queries.length=0;
-    const seeded=performance.now(),hour=await readStatisticsEvents(db,scope),mid=performance.now();
-    const day=await readStatisticsEvents(db,scope,'day'),end=performance.now();
+    const seeded=performance.now(),live=await readStatisticsEvents(db,scope),checked=performance.now();
+    assert.deepEqual(live.limited,['motion']);
+    assert.deepEqual([live.materialized,live.housed,live.commuted,live.travelled],[0,0,null,null]);
+    const hour=await readStatisticsEvents(db,scope,'hour',{offline:true}),mid=performance.now();
+    const day=await readStatisticsEvents(db,scope,'day',{offline:true}),end=performance.now();
     assert.deepEqual([hour.travelled,day.travelled,hour.moving,day.moving],[300000,450000,150000,150000]);
     assert.equal(day.commuted,0);
     assert.equal(hour.covered,600000);
-    assert.equal(queries.length,8);
+    assert.equal(queries.length,12);
     t.diagnostic(JSON.stringify({synthetic:true,heads:total,receipts:inserted.changes,
-      seedMs:Math.round(seeded-start),hourMs:Math.round(mid-seeded),dayMs:Math.round(end-mid),
+      seedMs:Math.round(seeded-start),guardedMs:Math.round(checked-seeded),hourMs:Math.round(mid-checked),dayMs:Math.round(end-mid),
       peakRssKiB:process.resourceUsage().maxRSS}));
 });

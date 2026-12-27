@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {statisticsFixture} from './world63-statistics-fixture.mjs';
 import {readStatisticsCohort} from './world63-statistics-cohort.mjs';
 import {populationIndexInfo} from './world63-pop-generated-index.mjs';
-import {readStatisticsEvents, emptyStatisticsEvents, sameStatisticsHead} from './world63-statistics-events.mjs';
+import {readStatisticsEvents, emptyStatisticsEvents, sameStatisticsHead, eventReadLimit, motionReadLimit} from './world63-statistics-events.mjs';
 
 async function fixture(t, options) {
   const f = await statisticsFixture(options);
@@ -70,7 +70,9 @@ test('a duplicate legacy CID invalidates the same person in registration and wal
     assert.deepEqual(await read(),actual);
   }
   sqlite.exec('DROP INDEX society_pop_source_cid_idx');
-  assert.deepEqual(await read(),{...emptyStatisticsEvents('hour'),covered:1536});
+  assert.deepEqual(await read(),actual);
+  sqlite.exec("INSERT INTO society_entities VALUES('npcs','collision',1,(SELECT json_object('cid',cid) FROM society_pop_members WHERE ordinal=2))");
+  assert.deepEqual(await read(),expected);
 });
 
 test('an anchor, hold, unconfirmed intent, wrong CID, invalid direction or future record never proves travel',async t=>{
@@ -93,6 +95,40 @@ test('omitted sources are null independently of valid zeros, with no migration o
   assert.deepEqual(await read(),{...actual,housed:null,onDuty:null,commuted:null,commuting:null,moving:null,travelled:null});
   sqlite.exec('DROP TABLE society_pop_authority_proofs; PRAGMA query_only=ON');
   assert.deepEqual(await read(),{...emptyStatisticsEvents('hour'),covered:1536});
+});
+
+test('an older optional table only disables the affected metrics, without a migration',async t=>{
+  const {read,sqlite}=await fixture(t);
+  sqlite.exec('ALTER TABLE world63_residential_unit_registration_v1 RENAME COLUMN verified_sleeping_places TO old_beds');
+  assert.deepEqual(await read(),{...actual,housed:null});
+  sqlite.exec('ALTER TABLE world63_npc_bakery_commute_intents RENAME COLUMN kind TO old_kind');
+  assert.deepEqual(await read(),{...actual,housed:null,commuted:null,commuting:null});
+  sqlite.exec('ALTER TABLE world63_formal_job_choice_receipts RENAME COLUMN shift_end TO old_end');
+  assert.deepEqual(await read(),{...actual,housed:null,onDuty:null,commuted:null,commuting:null});
+  sqlite.exec('ALTER TABLE society_pop_members RENAME COLUMN state_hash TO old_state');
+  assert.deepEqual(await read(),{...emptyStatisticsEvents('hour'),covered:1536,travelled:2,moving:1});
+});
+
+test('large historical ledgers suppress only incomplete online totals; a read-only copy remains exact',async t=>{
+  const {read,db,scope,sqlite}=await fixture(t);
+  // Fill immutable history with non-selected, expired choices.
+  const choices='world63_formal_job_choice_receipts',receipts='world63_formal_motion_receipts';
+  const append=(table,n,changes,where)=>{
+    const cols=sqlite.prepare('PRAGMA table_info('+table+')').all().map(x=>changes[x.name]??x.name);
+    sqlite.prepare('WITH RECURSIVE ids(i) AS (SELECT 1 UNION ALL SELECT i+1 FROM ids WHERE i<?) '+
+      'INSERT INTO '+table+' SELECT '+cols.join(',')+' FROM '+table+' CROSS JOIN ids WHERE '+where).run(n);
+  };
+  append(choices,eventReadLimit-3,{request_id:"'extra-'||i",choice_receipt:"'choice-'||i",
+    outcome:"'declined'",choice:"'decline'"},"ordinal=3");
+  assert.deepEqual(await read(),actual);
+  append(choices,1,{request_id:"'last'",choice_receipt:"'last'",outcome:"'declined'",choice:"'decline'"},"ordinal=1");
+  assert.deepEqual(await read(),{...actual,onDuty:null,limited:['shifts']});
+  append(receipts,motionReadLimit,{request_id:"'extra-'||i",kind:"'hold'"},"subject_key='4' AND kind='hold'");
+  assert.deepEqual(await read(),{...actual,onDuty:null,commuted:null,commuting:null,moving:null,travelled:null,
+    limited:['shifts','motion']});
+  sqlite.exec('PRAGMA query_only=ON;BEGIN');
+  assert.deepEqual(await readStatisticsEvents(db,scope,'hour',{offline:true}),actual);
+  sqlite.exec('ROLLBACK');
 });
 
 test('an empty verified sample reports zero rather than drawing from modeled schedules',async t=>{
