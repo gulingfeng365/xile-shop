@@ -9933,6 +9933,68 @@ function fillNearbyDestinationShortcuts(shortcuts,ticket,lookupOnly,localCell,wo
   }
  }
 }
+// G08 wayfinding only. Use the official snapshot and the existing Finder.
+// A mapped seat does not attest attendance, a booking or a billable visit.
+function appendClinicGuide(saved,worldPoint,lookupOnly){
+ if(!world63OwnerPlay||!national||!mapEntryPainted||!worldPoint||document.hidden||!society)return;
+ const scope=society.visualReturnScope(),city=nearestSeat(...worldPoint);
+ if(typeof scope!=='string'||!/^[a-f0-9]{64}$/.test(scope)||!Number.isInteger(city)||!cityNames[city])return;
+ const target=address(city,4),index=city*12+4;
+ function current(){
+  const d=society.tradeSnapshot(),f=d?.firms?.[index],p=finderWorldPoint();
+  if(document.hidden||!p||nearestSeat(...p)!==city||!society.live()||society.sessionRejected()||
+     society.visualReturnPending()||!society.sceneClockReady()||(society.enterpriseDeliveryClock&&!society.enterpriseDeliveryClock().accepted)||
+     society.visualReturnScope()!==scope||d?.visualReturnScope!==scope||d.readOnly!==true||d.preview!==false||
+     d.paused!==false||d.trafficClock?.paused!==false||!d.me||!Number.isSafeInteger(d.worldVersion)||d.worldVersion<1||
+     f?.city!==city||f.sector!==4||f.sites?.length||typeof f.open!=='boolean'||!Number.isSafeInteger(f.stock)||f.stock<0)return;
+  return {d,f}
+ }
+ if(!current())return;
+ const panel=document.createElement('details'),title=document.createElement('summary'),entries=document.createElement('div');
+ panel.dataset.clinicGuide=String(city);panel.style.cssText='grid-column:1/-1;min-width:0;overflow-wrap:anywhere';
+ title.textContent=cityNames[city]+' · 医院导诊';title.style.cssText='line-height:44px;cursor:pointer;font-weight:600';
+ entries.style.cssText='display:grid;gap:8px;padding:0 0 8px';
+ panel.append(title,entries);saved.before(panel);
+ const text=label=>{const p=document.createElement('small');p.textContent=label;entries.append(p);return p};
+ function row(label,resolve){
+  const selected=resolve();
+  if(!selected)return;
+  if(lookupOnly){text(label);return}
+  const go=button(label,()=>{
+   if(!panel.isConnected||!panel.open||!$('travel').open||blockIndoorFinderRoute())return;
+   const live=resolve();
+   if(!live){go.disabled=true;go.textContent='入口已变化，请重新查询';return}
+   openDestinationFinder({selected:live,resolve});
+   $('civicDestinationChoice')?.scrollIntoView({block:'nearest'})
+  });
+  go.dataset.clinicDoor=selected.id;go.style.minHeight='44px';entries.append(go)
+ }
+ panel.ontoggle=()=>{
+  entries.replaceChildren();
+  if(!panel.open||!panel.isConnected)return;
+  const now=current();
+  if(!now){text('地图状态已变化，请重新打开找地点。');return}
+  text(lookupOnly?'室内仅查看。走到街上后可从当前位置规划路线。':'选择地点查看路线。查询路线不会挂号或扣费。');
+  row(target.name,()=>{
+   if(!current())return;
+   const entry=civicDestination(target,{lookup:(i,j)=>world.at(i*width,originY(j)),walkable:(u,v)=>walkable(u,v,0)});
+   return entry&&entry.id===target.id&&!entry.approximate?{...entry,city}:null
+  });
+  const {d,f}=now;
+  text(f.sealed?'医院查封中。':!f.open?'医院已停业。':f.stock===0?'护理物资暂缺。':
+   '进院后可用一楼的楼层图找导诊台、药房和候诊区。需要护理时，在「城市生活 → 市集」另行办理，每次 12 联邦币。');
+  for(const place of workplaceCommunity.rows()){
+   const id=place.key.slice(5),record=d.development?.[id];
+   if(place.city!==city||place.name!=='社区诊所'||record?.kind!==2||record.phase!=='open')continue;
+   row(place.name+' · '+place.detail,()=>{
+    const latest=current()?.d.development?.[id];
+    if(latest?.kind!==2||latest.phase!=='open')return;
+    const point=place.point();
+    return point?{id,name:place.name+' · '+place.detail,city,point}:null
+   })
+  }
+ };
+}
 function openDestinationFinder(shortcut=null){
   const finder=$('travel'),lookupOnly=world63OwnerPlay&&indoor();
   finder.toggleAttribute('data-finder-lookup-only',lookupOnly);
@@ -10018,6 +10080,7 @@ function openDestinationFinder(shortcut=null){
     const choice=destinationShortcut(id);if(choice)saved.append(choice)
    }
    $('lines').prepend(familiar,shortcuts,saved);
+   appendClinicGuide(saved,worldPoint,lookupOnly);
   }
   if(national){
     const city=nearestSeat(x,y),title=document.createElement('h3');
