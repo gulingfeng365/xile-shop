@@ -34,15 +34,17 @@ export const headSQL=`WITH e AS (
 // admission proof. A schedule is not an admission to the formal registry.
 // Unary + removes column affinity so SQLite seeks the existing CID expression
 // index, even when the people / legacy NPC catalogue exceeds the page limit.
-const currentAdult=`m.epoch_id=s.epochId AND m.epoch_at=s.epochAt AND m.source_kind='generated-npc'
+// Keep the proof groups balanced. Workerd D1 enforces an expression
+// depth of 100, lower than the default SQLite build used by Node.
+const currentAdult=`(m.epoch_id=s.epochId AND m.epoch_at=s.epochAt AND m.source_kind='generated-npc'
  AND m.generation=1 AND m.source_revision=0 AND m.source_key=m.population_ref
  AND m.population_ref='${populationIndexVersion}:'||m.epoch_id||':'||m.epoch_at||':'||printf('%08d',m.ordinal)
  AND length(m.cid)=72 AND m.cid GLOB 'npc-cid-*' AND substr(m.cid,9) NOT GLOB '*[^a-f0-9]*'
- AND m.world_version<=s.worldVersion AND m.last_world_ms BETWEEN s.epochAt AND s.worldMs
- AND NOT EXISTS(SELECT 1 FROM society_pop_legacy_identity l
+ AND m.world_version<=s.worldVersion AND m.last_world_ms BETWEEN s.epochAt AND s.worldMs)
+ AND (NOT EXISTS(SELECT 1 FROM society_pop_legacy_identity l
   WHERE l.epoch_id=m.epoch_id AND l.epoch_at=m.epoch_at AND l.cid=m.cid)
  AND NOT EXISTS(SELECT 1 FROM society_entities old INDEXED BY society_pop_source_cid_idx
-  WHERE old.kind IN ('people','npcs') AND json_type(old.body,'$.cid')='text' AND json_extract(old.body,'$.cid')=+m.cid)
+  WHERE old.kind IN ('people','npcs') AND json_type(old.body,'$.cid')='text' AND json_extract(old.body,'$.cid')=+m.cid))
  AND EXISTS(SELECT 1 FROM society_pop_authority_proofs ad
   WHERE ad.epoch_id=m.epoch_id AND ad.epoch_at=m.epoch_at AND ad.proof_id=m.admission_proof
   AND ad.ordinal=m.ordinal AND ad.cid=m.cid AND ad.generation=m.generation AND ad.expected_revision=0
@@ -64,15 +66,15 @@ export const currentAppointmentCount=`(SELECT count(DISTINCT m.ordinal)
  CROSS JOIN society_pop_events e CROSS JOIN society_pop_members m CROSS JOIN society_pop_authority_proofs p
  WHERE e.epoch_id=s.epochId AND e.epoch_at=s.epochAt AND e.ordinal=j.ordinal AND e.revision=j.revision AND e.event_type='appointment'
  AND e.ordinal=m.ordinal AND e.cid=m.cid AND e.generation=m.generation AND e.revision<=m.revision
- AND e.world_ms BETWEEN s.epochAt AND m.last_world_ms AND e.world_version<=m.world_version AND ${currentAdult}
- AND p.epoch_id=e.epoch_id AND p.epoch_at=e.epoch_at AND p.proof_id=e.proof_id AND p.kind='event'
+ AND e.world_ms BETWEEN s.epochAt AND m.last_world_ms AND e.world_version<=m.world_version AND (${currentAdult})
+ AND (p.epoch_id=e.epoch_id AND p.epoch_at=e.epoch_at AND p.proof_id=e.proof_id AND p.kind='event'
  AND p.ordinal=e.ordinal AND p.cid=e.cid AND p.generation=e.generation AND p.expected_revision=e.expected_revision
  AND p.authority_domain='formal-employment' AND p.world_version=e.world_version
- AND p.payload_hash=e.payload_hash AND p.consumed_request='event:'||e.request_id
- AND json_extract(e.payload_json,'$.type')='appointment'
+ AND p.payload_hash=e.payload_hash AND p.consumed_request='event:'||e.request_id)
+ AND (json_extract(e.payload_json,'$.type')='appointment'
  ${['assignmentId','employerId','sector','roleKey'].map(key=>`
  AND json_extract(e.payload_json,'$.data.${key}')=json_extract(m.current_json,'$.occupation.${key}')
- AND json_extract(e.next_state_json,'$.occupation.${key}')=json_extract(m.current_json,'$.occupation.${key}')`).join('')})`;
+ AND json_extract(e.next_state_json,'$.occupation.${key}')=json_extract(m.current_json,'$.occupation.${key}')`).join('')}))`;
 
 export const employmentSQL=scope+`
  meta AS (SELECT event_count FROM s CROSS JOIN society_pop_registry_meta r
@@ -96,7 +98,7 @@ export function buildEconomySQL(offline=false){
   FROM s CROSS JOIN choices c CROSS JOIN society_pop_members m
   WHERE c.choice='apply' AND c.outcome<>'declined' AND c.ordinal=m.ordinal AND c.cid=m.cid
   AND c.generation=m.generation AND c.member_revision=m.revision AND c.world_version<=s.worldVersion
-  AND c.world_ms BETWEEN max(s.epochAt,s.worldMs-604800000) AND s.worldMs AND ${currentAdult}
+  AND c.world_ms BETWEEN max(s.epochAt,s.worldMs-604800000) AND s.worldMs AND (${currentAdult})
   AND json_type(m.current_json,'$.occupation')='null'`;
 
  // A wage offer, authorisation or balance alone never proves a payment.
