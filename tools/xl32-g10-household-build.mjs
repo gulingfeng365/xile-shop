@@ -1,6 +1,7 @@
 // Offline, additive candidate for #32. No deployment and no edits to the
 // existing Worker, world, bindings or shared sources. Pin both host digests.
 import {createHash} from 'node:crypto';
+import {siteImports} from './world63-pop-site-imports.mjs';
 import {spawnSync} from 'node:child_process';
 import {readFileSync,writeFileSync,mkdirSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
@@ -18,7 +19,7 @@ export async function buildHousehold(){
  if(compiler.version!=='0.28.2'||process.env.CITY_NATIONAL!=='1')throw Error('requires esbuild 0.28.2 and CITY_NATIONAL=1');
  const inputs=new Set();
  async function compile(file){
-  const result=await compiler.build({absWorkingDir:root,entryPoints:[name+file+'.mjs'],bundle:true,write:false,metafile:true,
+  const result=await compiler.build({plugins:[siteImports],absWorkingDir:root,entryPoints:[name+file+'.mjs'],bundle:true,write:false,metafile:true,
    platform:'browser',format:'esm',target:'es2022',charset:'utf8',minify:true,treeShaking:true,
    define:{'globalThis.process':'{"env":{"CITY_NATIONAL":"1"}}'}});
   if(result.outputFiles.length!==1||Object.values(result.metafile.outputs).some(o=>o.imports.length))throw Error('external dependency');
@@ -53,7 +54,7 @@ function once(s,anchor,replacement){
 function fresh(s,pattern){
  const matches=[...s.matchAll(pattern)];
  if(matches.length!==1)throw Error('ambiguous cache key');
- const token=matches[0][0];return once(s,token,token+'-xl32-household-v1');
+ const token=matches[0][0];return once(s,token,token+'-xl32-household-v2');
 }
 
 export function householdHostPatch(prior,expectedMain,expectedSociety,panel,expectedPanel){

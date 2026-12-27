@@ -1,3 +1,4 @@
+import {verifyServiceWeek} from './world63-household-demand-week.fixture.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {presence} from './presence.mjs';
@@ -57,6 +58,7 @@ test('retiree needs a confirmed, staffed, supplied game appointment, walks there
  const back=await travel(t,restored,'return');
  assert.equal(back.journey.crossedDoors,4);assert.equal(back.journey.phase,'home');
  assert.equal(cash(t,patient),88);assert.equal(back.medical.needed,1);
+ await verifyServiceWeek(t,'medical',12,0,patient);
  ctx.diagnostic(JSON.stringify({formal:false,doors:4,walkedMetres:back.journey.walkedMetres,
   energy:back.energy,received:12,stockUsed:1,clinicPhase:event.phase}));
 });

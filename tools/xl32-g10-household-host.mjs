@@ -18,7 +18,7 @@ function hook(){
   if(householdPanel||householdLoader)return;
   const live=()=>target===householdTarget&&!sessionRejected&&dialog.open&&target.isConnected;
   target.textContent='正在加载家庭试点…';
-  const pending=householdLoader=import('./city2d-household-pilot.js?v=xl32-household-v1');
+  const pending=householdLoader=import('./city2d-household-pilot.js?v=xl32-household-v2');
   pending.then(m=>{
    if(!live())return;
    target.replaceChildren();

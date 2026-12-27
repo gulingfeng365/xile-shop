@@ -61,10 +61,11 @@ export function confirmMembers(h){
   confirmed:true,allowDemand:true,shareIncome:true,allowOwnFood:m.actor===h.holder,
   protect:3,maxDailyFood:30,until:8*86400000};
 }
-export async function householdTrial({employed=true,deposit=66,market=false,campus=false,clinic=false}={}){
+export async function householdTrial({employed=true,deposit=66,market=false,campus=false,clinic=false,teaching=false}={}){
+ if(teaching)assert.ok(campus&&employed&&!clinic&&!market);
  const unit=market?176:660,ward=clinic?53:75,registered=campus||clinic;
  const a=clinic?{...wards[ward],i:10631,j:10692}:campus?wards[ward]:apartment(unit);
- const city=a.city,firm=city*12+(clinic?4:6);
+ const city=a.city,firm=city*12+(clinic?4:teaching?5:6);
  const districtId=clinic?'YD-XL-02-D01':campus?'YD-XL-03-D04':market?'YD-XL-06-D01':'YD-JH-01-D01';
  const dir=mkdtempSync(join(tmpdir(),'xile-household-')),file=join(dir,'isolated.sqlite');
  const clock={protocol:dualPhaseV1,rate:1.5,paused:false,worldMs:0,motionMs:43200000,revision:1};
@@ -97,7 +98,7 @@ export async function householdTrial({employed=true,deposit=66,market=false,camp
   const read=()=>readState(env.XILE_DB);
   const run=(command,id=actor)=>processWorld(env,id,command);
   if(!registered)await run({type:'homeMarket',op:'rent',unit,revision:0,price:homeQuote(unit,new Map()).rent,request:'lease'});
-  if(clinic&&employed){
+  if((clinic||teaching)&&employed){
    await run({type:'exam',op:'begin',firm,role:0,request:'exam'});
    const answers=[jobAt(s.firms[firm],0).duty,'25%','1/4'];
    for(const [n,answer] of answers.entries()){
@@ -137,7 +138,7 @@ export async function householdTrial({employed=true,deposit=66,market=false,camp
 export async function nativeShift(t,owner,afterDuty=()=>{}){
  const v=await owner.view(),j=v.journey;
  assert.equal(j?.phase,'at-work');
- assert.equal(j.room,address(t.h.city,6).id+':1');
+ assert.equal(j.room,address(t.h.city,t.firm%12).id+':1');
  assert.equal(j.x,420);assert.equal(j.y,250);
  const scheduled=v.roles[0].shiftStart;
  assert.ok(t.clock.worldMs<=scheduled);
