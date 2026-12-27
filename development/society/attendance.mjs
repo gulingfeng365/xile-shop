@@ -1,6 +1,7 @@
 import {address,frontage,resident,shiftMs} from '../../site/city2d-jobs.js';
 import {inCustody} from '../../site/city2d-law.js';
 import {profile} from '../../site/city2d-reactions.js';
+import {onStrike} from './world63-labor-relations.mjs';
 
 const second=50000;
 const grace=30*second;
@@ -29,7 +30,7 @@ function candidates(s,p){
  return indices.filter(i=>{
   const n=s.npcs[i];
   return n&&i%5!==p.role&&!busy.has(i%5)&&!inCustody(n.armory?.case)&&!(n.knockedOutUntil>s.now)&&
-   !(n.coverUntil>s.tick)&&(n.energy??75)>=22;
+   !(n.coverUntil>s.tick)&&(n.energy??75)>=22&&!onStrike(s,s.firms[p.firm],i%5,n);
  }).map(i=>{
   const n=s.npcs[i],bond=p.friends?.[i]?.trust||0,friction=p.strain?.[i]||0;
   const score=(n.energy??75)+n.trust*.35+bond*6-friction*15-profile({id:'civic-'+i}).impulse*20;

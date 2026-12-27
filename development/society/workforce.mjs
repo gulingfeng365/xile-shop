@@ -1,4 +1,5 @@
 import {schools} from '../../site/city2d-schools.js';
+import {closeDebtOnReopening} from './world63-credit-market.mjs';
 import {towns,baseFirms,fixedWorkers} from '../../site/city2d-jobs.js';
 import {routinePhase,identity,activityAt,delayAt} from '../../site/city2d-routine.js';
 import {inCustody} from '../../site/city2d-law.js';
@@ -36,6 +37,7 @@ export function reopen(s,i,buyer,collective,log){
  }else{
   f.cash+=plan.price;f.owner=buyer;f.collective=false
  }
+ closeDebtOnReopening(f,bank);
  bank.cash+=f.debt;f.cash-=f.debt;f.debt=0;
  delete f.founder;
  f.open=true;f.hiring=true;f.round=plan.round+1;
