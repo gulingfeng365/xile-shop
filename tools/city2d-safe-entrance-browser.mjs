@@ -149,10 +149,14 @@ async function run(kind){
    };
    await reload(true);
    await reload(false);
-   await page.waitForFunction(()=>{
-    const p=document.querySelector('#game').dataset;
-    return p.location==='metro-0'&&Math.hypot(+p.x-420,+p.y-220)<29&&p.route!=='walking';
-   },null,{timeout:28000});
+   // rememberPose throttles persistence to 250 ms. Both the visible
+   // platform and the independently saved first floor must have settled.
+   await page.waitForFunction(key=>{
+    const p=document.querySelector('#game').dataset,saved=JSON.parse(localStorage.getItem(key));
+    return p.location==='metro-0'&&Math.hypot(+p.x-420,+p.y-220)<29&&p.route!=='walking'&&
+     saved?.scene==='indoor'&&saved.locationId===p.location&&saved.floor===1&&
+     Math.hypot(+p.x-saved.x,+p.y-saved.y)<1&&saved.x===420&&saved.y===220;
+   },key,{timeout:28000});
    const p=await pose();
    assert.equal(p.locationId,verifiedGate);assert.equal(p.floor,1);
    assert.ok(Math.hypot(p.x-420,p.y-220)<29);

@@ -82,6 +82,21 @@ test('resumed metro approach bypasses the physical obstruction and walks to the 
  assert.equal(ctx.autoTrip.state,'metro-approach');
 });
 
+test('the resumed walk also leaves the far side of the station block below 320 units',{skip:!national},()=>{
+ const ctx=scene(),goal=ctx.waypoint;
+ // A more northerly route during traffic can end behind the same building.
+ ctx.x=7843613.163999951;ctx.y=8346968;
+ assert.equal(Math.round(Math.hypot(ctx.x-goal.x,ctx.y-goal.y)),199);
+ assert.equal(ctx.walkable(ctx.x,ctx.y),true);
+ plan(ctx);
+ for(let k=0;k<18&&Math.hypot(ctx.x-goal.x,ctx.y-goal.y)>=.15;k++){
+  const path=ctx.startFootSegment(goal);
+  assert.ok(path?.length);
+  follow(ctx,path);
+ }
+ assert.deepEqual([ctx.x,ctx.y],[goal.x,goal.y]);
+});
+
 test('queue is limited to the same signed entrance and cannot reuse a blocked result',{skip:!national},()=>{
  for(const modify of [
   c=>c.autoTrip.state='approach', c=>c.autoTrip.scope='b'.repeat(64),

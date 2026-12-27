@@ -718,10 +718,12 @@ export function markedDetour([x,y],target,{roadPlace,clear}){
 // infers traversability from a painted road. Each actual edge is collision-swept
 // by the caller; the result ends on verified dry non-carriageway ground and
 // makes strictly positive progress even if the first steps go sideways/back.
-export function* progressFootEscape(from,target,{passable,edgePassable,roadPlace,walkCost,cell=16,radius=960,maxNodes=2600,sliceMs=5,now=()=>performance.now()}={}){
+export function* progressFootEscape(from,target,{passable,edgePassable,roadPlace,walkCost,metroApproach=false,cell=16,radius=960,maxNodes=2600,sliceMs=5,now=()=>performance.now()}={}){
  if(!Array.isArray(from)||from.length!==2||![...from,target?.x,target?.y].every(Number.isFinite)||typeof passable!=='function'||typeof edgePassable!=='function'||typeof roadPlace!=='function'||typeof walkCost!=='function')return null;
- const [x,y]=from,d0=Math.hypot(target.x-x,target.y-y);if(d0<=320||!passable(x,y))return null;
- const gain=(a,b)=>d0-Math.hypot(target.x-a,target.y-b),desired=Math.min(220,Math.max(96,d0-80));
+ const [x,y]=from,d0=Math.hypot(target.x-x,target.y-y);if(d0<=(metroApproach?24:320)||!passable(x,y))return null;
+ // The last approach may be shorter than the usual 96-unit objective.
+ // Leave the exact gate to the regular final sweep, with no radius change.
+ const gain=(a,b)=>d0-Math.hypot(target.x-a,target.y-b),desired=Math.min(220,d0-8,Math.max(96,d0-80));
  // Local lattice relative to the actual starting point; no snap/identity
  // collision at nationwide coordinates. Keep only cardinal checked edges.
  const key=(i,j)=>(i+1024)*2049+(j+1024),coords=(i,j)=>[x+i*cell,y+j*cell];
