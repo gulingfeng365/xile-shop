@@ -11,7 +11,8 @@ import { formalInitializationApprovalHash } from './world63-pop-initial-simulati
 import { ACTIVITY_POLICY, ACTIVITY_STATE_POLICY, activityNames, formalPopulationActivityApprovalHash } from './world63-pop-national-daily-activity.mjs';
 
 const byId = new Map(territories.map(t => [t.id, t]));
-const districts = new Map(populationIndexInfo().districts.map(d => [d.district, d]));
+const cohortIndex = populationIndexInfo();
+const districts = new Map(cohortIndex.districts.map(d => [d.district, d]));
 const national = makeNationalInitializationRanges(previousWindows, makeNationalQualificationRanges());
 const stages = ['review', 'admission', 'initialization', 'activity'];
 const tables = [
@@ -264,31 +265,43 @@ function branchOf(id, ancestor) {
   return node?.id;
 }
 
+function validateRange(r, previous) {
+  const d=districts.get(r?.originDistrict);
+  if (!d || !nat(r.firstOrdinal) || !nat(r.lastOrdinal) || r.firstOrdinal<=previous ||
+      r.firstOrdinal<d.ordinalFirst || r.lastOrdinal>d.ordinalLast || r.lastOrdinal<r.firstOrdinal ||
+      (r.campaignId!=null && !key(r.campaignId)) || (r.approvalId!=null && !key(r.approvalId))) {
+    throw new RangeError('unsorted or overlapping cohort page');
+  }
+}
+
 function planFor(territoryId, ranges) {
   if (!byId.has(territoryId)) throw new RangeError('unknown territory');
   if (!Array.isArray(ranges) || ranges.length===0 || ranges.length>maxPartitions) throw new RangeError('invalid cohort page');
   const lanes = [];
   let previous = 0;
   for (const r of ranges) {
-    const d=districts.get(r?.originDistrict);
-    if (!d || !nat(r.firstOrdinal) || !nat(r.lastOrdinal) || r.firstOrdinal<=previous ||
-        r.firstOrdinal<d.ordinalFirst || r.lastOrdinal>d.ordinalLast || r.lastOrdinal<r.firstOrdinal ||
-        (r.campaignId!=null && !key(r.campaignId)) || (r.approvalId!=null && !key(r.approvalId))) {
-      throw new RangeError('unsorted or overlapping cohort page');
-    }
+    validateRange(r,previous);
     previous=r.lastOrdinal;
-    const branch=branchOf(d.district,territoryId);
+    const branch=branchOf(r.originDistrict,territoryId);
     if (!branch) continue;
     for (let first=r.firstOrdinal; first<=r.lastOrdinal; first+=512) {
       if (lanes.length===maxPartitions) throw new RangeError('cohort page too large');
-      lanes.push({originDistrict:d.district,firstOrdinal:first,lastOrdinal:Math.min(first+511,r.lastOrdinal),
+      lanes.push({originDistrict:r.originDistrict,firstOrdinal:first,lastOrdinal:Math.min(first+511,r.lastOrdinal),
         campaignId:r.campaignId,approvalId:r.approvalId,branch});
     }
   }
   return lanes;
 }
 
-async function snapshot(db, lanes) {
+// Only the offline rollup spans multiple batches. Its cursor also pins the
+// append-only receipt logs: a new revocation or tick need not move the world
+// clock. All four guarded schemas use implicit rowids and forbid edits.
+function trackedHeadSQL(depth) {
+  const latest=tables.slice(0,depth).flat().map(t=>'(SELECT max(rowid) FROM '+t+')');
+  return 'SELECT h.*,json_array('+latest.join(',')+') AS frontier FROM ('+liveSQL+') h';
+}
+
+async function snapshot(db, lanes, trackCursor=false) {
   const metadata = await db.prepare(schemaSQL).all();
   if (metadata.success===false) throw new Error('schema read failed');
   const present = new Set(metadata.results.map(r => r.name));
@@ -305,7 +318,7 @@ async function snapshot(db, lanes) {
   for (;;) {
     try {
       [heads, result] = await db.batch([
-        db.prepare(liveSQL), db.prepare(receiptSQL(depth)).bind(JSON.stringify(input))
+        db.prepare(trackCursor ? trackedHeadSQL(depth) : liveSQL), db.prepare(receiptSQL(depth)).bind(JSON.stringify(input))
       ]);
       break;
     } catch (error) {
@@ -324,19 +337,22 @@ async function snapshot(db, lanes) {
   for (let start=0; start<lanes.length; start+=64) {
     checks.push(...await Promise.all(rows.slice(start,start+64).map((r,i)=>verify(r,lanes[start+i],head,scopeHash,depth))));
   }
-  return {depth, head, checks};
+  const cursor=trackCursor && JSON.stringify([scopeHash,head.minVersion,head.worldVersion,head.worldMs,depth,head.frontier]);
+  return {depth, head, checks, cursor};
 }
 
-function summarize(territoryId, lanes, snapshot) {
+function accumulate(territoryId, lanes, snapshot, previous) {
   const {depth, checks, issue} = snapshot;
   const count = level => depth>=level ? 0 : null;
-  const result = {
+  const result = previous ?? {
     territoryId, modelPopulation:0, target:0, targetPartitions:0, reviewed:count(1), reviewedPartitions:count(1),
     admitted:count(2), admittedPartitions:count(2), initialized:count(3), reserved:count(3), initializedPartitions:count(3),
-    active:count(4), activePartitions:count(4), throughMinMs:null, throughMaxMs:null, activities:null
+    active:count(4), activePartitions:count(4), throughMinMs:null, throughMaxMs:null, activities:null, issues:new Set()
   };
-  for (const d of districts.values()) if (branchOf(d.district,territoryId)) result.modelPopulation+=d.population;
-  const issues = new Set();
+  if (!previous) {
+    for (const d of districts.values()) if (branchOf(d.district,territoryId)) result.modelPopulation+=d.population;
+  }
+  const {issues}=result;
   if (issue) issues.add(issue);
   else if (depth<stages.length) issues.add(stages[depth]+'-unavailable');
   for (let i=0; i<lanes.length; i++) {
@@ -366,6 +382,20 @@ function summarize(territoryId, lanes, snapshot) {
     result.activities ??= Object.fromEntries(activityNames.map(name=>[name,0]));
     activityNames.forEach((name,j)=>result.activities[name]+=counts[j]);
   }
+  return result;
+}
+
+function accumulateReport(territoryId, lanes, state, previous) {
+  const summary=accumulate(territoryId,lanes,state,previous);
+  const children=previous?.children;
+  summary.children=territories.filter(t=>t.parentId===territoryId)
+    .map((t,i)=>accumulate(t.id,lanes,state,children?.[i]));
+  return summary;
+}
+
+function finalize(result) {
+  result.children?.forEach(finalize);
+  const {issues}=result;
   // Revocation gives a known exclusion. Corrupt receipts make their
   // contribution unknown; report lower bounds only where valid rows exist.
   const metrics = ['reviewed','admitted','initialized','active'];
@@ -380,6 +410,10 @@ function summarize(territoryId, lanes, snapshot) {
   const complete = !issues.size && result.activePartitions===result.targetPartitions;
   result.status=result.reviewed===null ? 'unavailable' : complete ? 'ok' : 'partial';
   return result;
+}
+
+function summarize(territoryId, lanes, state) {
+  return finalize(accumulate(territoryId,lanes,state));
 }
 
 // Coalesce only adjoining, verified receipts within one origin district.
@@ -434,4 +468,92 @@ export async function readStatisticsCohortTree(db) {
 // target and routing keys only. Actual counts come from current receipts.
 export function readStatisticsCohort(db, territoryId='YD') {
   return readStatisticsCohortPage(db,national,territoryId);
+}
+
+// Offline expansion only. Keep the existing R641 receipt boundaries intact
+// and require named review and admission grants even for the added ranges.
+// Copy the compact manifest once, before reading any data.
+function approvedManifest(ranges) {
+  if (!Array.isArray(ranges) || !ranges.length || ranges.length>maxPartitions) {
+    throw new RangeError('invalid national cohort manifest');
+  }
+  let previous=cohortIndex.nationalOrdinalFirst-1, kept=0;
+  const manifest=[];
+  for (const r of ranges) {
+    validateRange(r,previous);
+    const {originDistrict, firstOrdinal, lastOrdinal, campaignId, approvalId}=r;
+    if (firstOrdinal!==previous+1 || !key(campaignId) || !key(approvalId)) {
+      throw new RangeError('national cohort gap or unnamed approval');
+    }
+    const current=national[kept];
+    if (current && lastOrdinal>=current.firstOrdinal) {
+      if (firstOrdinal!==current.firstOrdinal || lastOrdinal!==current.lastOrdinal ||
+          (current.campaignId && campaignId!==current.campaignId) ||
+          (current.approvalId && approvalId!==current.approvalId)) throw new RangeError('R641 plan mismatch');
+      kept++;
+    }
+    manifest.push({originDistrict,firstOrdinal,lastOrdinal,campaignId,approvalId});
+    previous=lastOrdinal;
+  }
+  if (previous!==cohortIndex.nationalOrdinalLast || kept!==national.length) throw new RangeError('national cohort incomplete');
+  return manifest;
+}
+
+function* nationalPages(manifest, size) {
+  let page=[], left=size;
+  for (const r of manifest) {
+    for (let first=r.firstOrdinal; first<=r.lastOrdinal;) {
+      const last=Math.min(r.lastOrdinal,first+left*512-1);
+      page.push({...r, firstOrdinal:first, lastOrdinal:last});
+      left-=Math.ceil((last-first+1)/512);
+      first=last+1;
+      if (left===0) {
+        yield page;
+        page=[];
+        left=size;
+      }
+    }
+  }
+  if (page.length) yield page;
+}
+
+// Trusted server job only. Never bind a manifest, cursor or page limit from
+// a request. One call reads at most one page, retaining only totals. A
+// changed source invalidates the whole run. No intermediate national totals
+// or range keys can be exported, resumed from a client or counted twice.
+export function createNationalCohortRollup(approvedRanges, partitionsPerPage=maxPartitions) {
+  if (!nat(partitionsPerPage) || !partitionsPerPage || partitionsPerPage>maxPartitions) {
+    throw new RangeError('invalid cohort page size');
+  }
+  const pages=nationalPages(approvedManifest(approvedRanges),partitionsPerPage);
+  let next=pages.next(), page=0, busy=false, closed=false, source, cursor, totals;
+  return Object.freeze({
+    async readNextPage(db) {
+      if (closed || busy) throw new Error('cohort rollup closed or in progress');
+      busy=true;
+      try {
+        if (page && db!==source) throw new Error('cohort database changed');
+        source=db;
+        const lanes=planFor('YD',next.value);
+        const state=await snapshot(db,lanes,true);
+        if (!state.cursor || typeof state.head?.frontier!=='string') throw new Error('cohort cursor unavailable');
+        if (page && state.cursor!==cursor) throw new Error('cohort cursor changed');
+        cursor=state.cursor;
+        totals=accumulateReport('YD',lanes,state,totals);
+        next=pages.next();
+        closed=next.done;
+        const result={done:closed, page:++page, partitions:lanes.length};
+        if (closed) {
+          const {worldVersion,worldMs}=state.head;
+          Object.assign(result,{worldVersion,worldMs,summary:finalize(totals)});
+        }
+        return result;
+      } catch (error) {
+        closed=true;
+        throw error;
+      } finally {
+        busy=false;
+      }
+    }
+  });
 }

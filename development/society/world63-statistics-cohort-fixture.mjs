@@ -132,6 +132,7 @@ export function createCohortFixture({
   secondTick = false, historical = false, includeTables = 4, windows = ranges
 } = {}) {
   const sqlite = new DatabaseSync(':memory:');
+  sqlite.exec('PRAGMA temp_store=MEMORY');
   const queries = [], statements = new Map(), lanes = [], states = [];
   const insert = (table, ...args) => {
     if (!statements.has(table)) statements.set(table, sqlite.prepare(
