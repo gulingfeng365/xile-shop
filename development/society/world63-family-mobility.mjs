@@ -130,10 +130,15 @@ export function familyTrade(state,{family,uid,owner,kind,world,peers},command){
   const bay=legalRegisteredPark(world,prior,prior.vehicleParking.pose);
   check(bay?.key===prior.vehicleParking.key&&(command.type==='insureCar'||bay?.kind==='depot'),'请先驾车返回车行');
  }
- if(command.type==='sellCar')check(prior.invoice&&(state.districts[prior.city].preowned?.length??0)<12,'二手库存已满或缺少原始购车记录');
+ if(command.type==='sellCar'){
+  check(!prior.loan&&!prior.lien&&!prior.lease&&!prior.impounded&&!prior.stolen&&!prior.waterIncident?.recoveryDeparturePending,
+   '车辆权属或使用受限，暂不能转让');
+  check(prior.invoice&&(state.districts[prior.city].preowned?.length??0)<12,'二手库存已满或缺少原始购车记录');
+ }
  if(command.type==='buyUsed'){
   const row=state.districts[command.city]?.preowned?.find(r=>r.listing===command.listing);
   check(row&&privatePassenger(row.model)&&vehicleInstanceId(row.vehicleInstanceId)&&row.condition>0&&
+   !row.lien&&!row.loan&&!row.lease&&!row.impounded&&!row.stolen&&!Object.hasOwn(row,'rentedUntil')&&
    parseFleetPlate(row.plate)?.city===command.city&&row.vehicleParking?.status==='parked'&&
    legalRegisteredPark(world,{...row,city:command.city},row.vehicleParking.pose)?.key===row.vehicleParking.key,
    '须核验二手实车、原牌与原车位');
@@ -168,15 +173,71 @@ export function familyTrade(state,{family,uid,owner,kind,world,peers},command){
  return delta;
 }
 
+const orderFields={
+ registerCar:['city','model','price'],rentCar:['city','model','price'],
+ buyUsed:['city','listing','price'],sellCar:['plate','minimum'],
+ insureCar:['plate'],serviceCar:['plate','price'],returnCar:['plate']
+};
+function tradeOrder(context,input){
+ const {uid,owner,request,epochId,epochAt}=context;
+ const valid=x=>typeof x==='string'&&x.length>0&&x.length<=128&&x.trim()===x;
+ check(valid(uid)&&valid(request)&&valid(epochId)&&Number.isSafeInteger(epochAt)&&epochAt>0&&
+  valid(owner?.cid)&&Number.isSafeInteger(owner.generation)&&owner.generation>0);
+ check(input&&Object.getPrototypeOf(input)===Object.prototype&&Object.hasOwn(input,'type')&&
+  typeof input.type==='string'&&Object.hasOwn(orderFields,input.type),'不支持的车行业务');
+ const order={type:input.type},fields=orderFields[order.type];
+ check(Object.keys(input).length===fields.length+1,'车行订单字段不符');
+ for(const field of fields){
+  const value=input[field];
+  check(Object.hasOwn(input,field)&&(field==='plate'?valid(value):Number.isSafeInteger(value)&&value>=0),
+   '车行订单字段不符');
+  order[field]=value;
+ }
+ return {type:'familyTrade',epochId,epochAt,owner:identity(owner),order};
+}
+export const familyTradeAuthority=Symbol('authenticated family fleet owner');
+
+// Only the authenticated owner host may post. The same actor and command may
+// recover a receipt even after the title has been transferred or the head moved.
+export async function settleFamilyTrade(db,context,command,authority){
+ check(authority===familyTradeAuthority,'须由家庭车行服务核验');
+ const {uid,request}=context;
+ const body=tradeOrder(context,command);
+ const posted=async()=>{
+  const row=await db.prepare('SELECT command,version,delta FROM society_receipts WHERE actor=? AND request_id=?')
+   .bind(uid,request).first();
+  if(!row)return null;
+  check(row.command===JSON.stringify(body),'该订单号已用于其他业务');
+  return {ok:true,version:row.version,delta:row.delta,replayed:true};
+ };
+ const prior=await posted();
+ if(prior)return prior;
+ try{
+  const {batch,delta,version}=await stageTrade(db,context,body);
+  await db.batch(batch);
+  return {ok:true,version,delta,replayed:false};
+ }catch(error){
+  // Another client can finish between the receipt lookup and any later read.
+  const row=await posted();
+  if(row)return row;
+  throw error;
+ }
+}
+
 // Compose private fleet changes with the existing receipt, bank and entity CAS.
 // Call only inside the authenticated host after checking current clock/epoch,
-// owner consent and authority. This module exposes no route or direct commit.
+// owner consent and authority. Use this variant to append host fences in one batch.
 export async function prepareFamilyTrade(db,context,command){
+ return (await stageTrade(db,context,null,command)).batch;
+}
+async function stageTrade(db,context,body,input){
  const {uid,request,worldVersion}=context;
  check(typeof request==='string'&&request.length>0&&request.length<=128&&uid);
  const family=await readFamily(db,context);
  check(family?.members.some(m=>m.sourceKind==='player'&&m.sourceKey===uid&&same(m,context.owner)),
   '只接受当前家庭中已绑定的玩家账户');
+ body??=tradeOrder(context,input);
+ const command=body.order;
  const {state,previous,version}=await readState(db);
  check(version===worldVersion&&state.now===context.worldMs,'家庭交易版本已变更');
  const car=state.people[uid]?.caravan;
@@ -192,6 +253,7 @@ export async function prepareFamilyTrade(db,context,command){
   check(foot&&foot.city===delivery.city&&[[x,y],counter].some(p=>p&&
    Math.hypot(foot.position[0]-p[0],foot.position[1]-p[1])<=120),'请先本人到达该车行或原交车位');
  }
- return [familyReceipt(db,family,{uid,request,command,delta,foot}),
+ const batch=[familyReceipt(db,family,{uid,request,command:body,delta,foot}),
   ...writeState(db,state,version+1,previous)];
+ return {batch,delta,version:version+1};
 }
