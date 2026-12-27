@@ -2,13 +2,14 @@ import {DatabaseSync} from 'node:sqlite';
 import {createServer} from 'node:http';
 import {readFileSync} from 'node:fs';
 import worker,{hash,processWorld} from './worker.mjs';
+import {memoryCityLife} from './world63-city-admission.mjs';
 const read=name=>readFileSync(new URL('../../'+name,import.meta.url),'utf8');
 export function sandbox(path=':memory:'){
  const db=new DatabaseSync(path);
  for(const file of ['schema','migrations/youdan-bank','migrations/city2d-society'])db.exec(read('database/'+file+'.sql'));
  db.exec('CREATE TABLE IF NOT EXISTS anchor(start INTEGER PRIMARY KEY); INSERT INTO anchor SELECT '+Date.now()+' WHERE NOT EXISTS(SELECT 1 FROM anchor)');
  const start=db.prepare('SELECT start FROM anchor').get().start;
- return {db,SOCIETY:'sandbox',WORLD_CLOCK:{fetch:()=>Response.json({worldMs:3600000+(Date.now()-start)*50,rate:50})},
+ return {db,[memoryCityLife]:path===':memory:',SOCIETY:'sandbox',WORLD_CLOCK:{fetch:()=>Response.json({worldMs:3600000+(Date.now()-start)*50,rate:50})},
  XILE_DB:{prepare(sql){
   const stmt=db.prepare(sql);
   return {bind(...args){return {first:()=>stmt.get(...args),all:()=>({results:stmt.all(...args)}),run:()=>stmt.run(...args)}},first:()=>stmt.get(),all:()=>({results:stmt.all()})}
@@ -25,6 +26,9 @@ export async function guest(db,deposit=2000){
  return {token,id}
 }
 if(import.meta.main){
+ const cityLife=process.env.SOCIETY_CITY_LIFE==='isolated';
+ if(cityLife&&(process.env.CITY_NATIONAL!=='1'||process.env.TRIAL_DB!==':memory:'))
+  throw Error('City life requires a fresh national memory-only preview');
  const env=sandbox(process.env.TRIAL_DB||(process.env.CITY_NATIONAL==='1'?'/tmp/xile-nation.sqlite':'/tmp/xile-society.sqlite'));
  if(process.env.SOCIETY_OFFICIAL_BACKPACK==='isolated'){
   env.SOCIETY_OFFICIAL_BACKPACK='isolated';
@@ -33,6 +37,15 @@ if(import.meta.main){
  const officialSkuFixture=process.env.TRIAL_OFFICIAL_SKU_FIXTURE==='1';
  if(officialSkuFixture&&(process.env.TRIAL_DB!==':memory:'||process.env.TRIAL_MANAGED!=='1'||
     env.SOCIETY_OFFICIAL_BACKPACK!=='isolated'))throw Error('Official inventory fixture requires a managed memory-only preview');
+ if(cityLife){
+  env.SOCIETY_CITY_LIFE='isolated';
+  // Run the morning in this disposable sandbox before the viewer opens
+  // the map. Nothing is seeded into the roster, shops or meeting ledger.
+  await processWorld(env);
+  const start=Date.now();
+  env.WORLD_CLOCK.fetch=()=>Response.json({worldMs:14750000+(Date.now()-start)*50,rate:50});
+  await processWorld(env);
+ }
  if(process.env.SOCIETY_CULTURE==='isolated')env.SOCIETY_CULTURE='isolated';
  if(process.env.SOCIETY_FARM==='isolated')env.SOCIETY_FARM='isolated';
  if(process.env.SOCIETY_WORLD_EVENTS==='isolated'){
@@ -53,6 +66,7 @@ if(import.meta.main){
     body:req.method==='POST'?Buffer.concat(chunks):undefined}),env);
    res.writeHead(response.status,Object.fromEntries(response.headers));res.end(await response.text());return
   }
+  if(cityLife&&file.startsWith('world63-assets/'))file=file.slice('world63-assets/'.length);
   if(file==='open-world/')file='open-world';
   if(file==='map')file='index';
   if(['index','open-world','life','city2d','phone'].includes(file))file+='.html';
@@ -70,7 +84,7 @@ if(import.meta.main){
   }
   try{const data=read('site/'+file);
    res.setHeader('Content-Type',({'html':'text/html',css:'text/css'}[file.split('.').pop()]||'text/javascript')+'; charset=utf-8');
-   res.end(file==='open-world.html'&&process.env.CITY_NATIONAL==='1'
+   res.end((file==='open-world.html'||file==='city2d.html'&&cityLife)&&process.env.CITY_NATIONAL==='1'
     ?data.replace('<html ','<html data-nation="63" '):data)
   }catch{res.writeHead(404);res.end()}
  }).listen(Number(process.env.PORT||3000),'127.0.0.1')

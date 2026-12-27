@@ -112,3 +112,16 @@ export function peerExchange(s,p,a,spot,peers,check,person,source){
  log.unshift(to.actor.social[from.id].message);log.length=Math.min(12,log.length);
  return result
 }
+
+// A successful outing updates the existing directional contact books once.
+// An unanswered invitation never earns affinity or replaces a live request.
+export function rememberOuting(actor,peer,at,message,agreed){
+ const link=side(actor,peer,at);
+ if(!link||link.until>at)return;
+ const today=localDay(at);
+ if(link.lastDay!==today){
+  link.affinity=Math.min(10,link.affinity+(agreed?2:1));
+  link.lastDay=today;
+ }
+ Object.assign(link,{at,message});
+}

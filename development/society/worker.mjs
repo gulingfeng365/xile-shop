@@ -1,3 +1,6 @@
+import {cityReport} from './world63-city-report.mjs';
+import {cityLifeMode} from './world63-city-runtime.mjs';
+import {memoryCityLife} from './world63-city-admission.mjs';
 import {municipalAction,municipalView} from './world63-municipal-formal.mjs';
 import {highwayEnabled} from './highway-authority.mjs';
 import {farmAction,farmAllowed} from './world63-farm-trade.mjs';
@@ -47,6 +50,9 @@ export async function sample(env){
 }
 export async function processWorld(env,user=null,command=null,focus,policeFeed=false){
  const lifeRule=env[existingWorld63]===true?world63LifePolicy:null;
+ const trialCommerce=env.SOCIETY==='sandbox'&&env[memoryCityLife]===true&&
+  !env[existingWorld63]&&env.SOCIETY_CITY_LIFE==='isolated';
+ if(command?.type==='cityLife'&&(!trialCommerce||!user))throw new RuleError('玩家到店和租售仅在隔离试玩中开放');
  const cultureEnabled=env.SOCIETY==='sandbox'&&env.SOCIETY_CULTURE==='isolated';
  const homeMarketEnabled=env[existingWorld63]===true||env.SOCIETY==='sandbox'&&env.SOCIETY_HOME_MARKET==='isolated'&&!env[existingWorld63];
  const farmEnabled=env.SOCIETY==='sandbox'&&env.SOCIETY_FARM==='isolated';
@@ -108,7 +114,9 @@ export async function processWorld(env,user=null,command=null,focus,policeFeed=f
   // An idle map may still send a pursuit heartbeat after the expiry deadline.
   const pursuitBefore=env[existingWorld63]===true&&command?.type==='armory'&&command.op==='police'
    ?s.people[user]?.armory?.case:null;
-  const courtChanged=!paused&&advance(s,now,observers,{formalWorld63:env[existingWorld63]===true});
+  const cityLife=cityLifeMode(env,row,trialCommerce);
+  const courtChanged=!paused&&advance(s,now,observers,{formalWorld63:env[existingWorld63]===true,cityLife});
+  if(command?.type==='cityLife'&&(!cityLife||!s.cityLife))throw new RuleError('四城活动尚未就绪');
   let delta=0,replay=false,payout,parkingFence;
   if(command){
    const receipt=await query('SELECT command,version FROM society_receipts WHERE actor=? AND request_id=?',user,command.request).first();
@@ -121,6 +129,8 @@ export async function processWorld(env,user=null,command=null,focus,policeFeed=f
      if(rotation.rotated)continue;
     }
     let at,peers;
+    if(command.type==='cityLife'&&command.op==='visit')
+     at=await query('SELECT room,x,y FROM society_presence WHERE actor=? AND vehicle=0 AND seen>?',user,walkingPresenceSince()).first();
     if(command.type==='vehicleWater')at=await query(`SELECT p.room,p.x,p.y,p.vehicle,p.seen,json_extract(o.detail,'$.style') AS style,json_extract(o.detail,'$.angle') AS angle FROM society_presence p LEFT JOIN society_outfits o ON o.actor=p.actor WHERE p.actor=? AND p.seen>?`,user,Date.now()-5000).first();
     if(command.type==='vehicleParking'){
      at=await query(`SELECT p.room,p.x,p.y,p.vehicle,p.seen,json_extract(o.detail,'$.style') AS style,json_extract(o.detail,'$.angle') AS angle,json_extract(o.detail,'$.registeredMotion') AS motion FROM society_presence p LEFT JOIN society_outfits o ON o.actor=p.actor WHERE p.actor=? AND p.seen>?`,user,Date.now()-5000).first();
@@ -279,6 +289,10 @@ export async function processWorld(env,user=null,command=null,focus,policeFeed=f
    }
   }
   const projected=view(s,user,focus);
+  if(cityLife&&s.cityLife&&s.cityLife.suspendedAt==null){
+   const spot=trialCommerce&&await query('SELECT room,x,y FROM society_presence WHERE actor=? AND vehicle=0 AND seen>?',user,walkingPresenceSince()).first();
+   cityReport(s,projected,focus,spot,trialCommerce?user:null);
+  }
   if(env[existingWorld63]===true&&s.people[user]?.caravan?.vehicleParking?.status==='driving'){
    const ownMotion=await query("SELECT json_extract(detail,'$.registeredMotion') AS motion FROM society_outfits WHERE actor=?",user).first();
    const resume=verifiedParkingResume(s.people[user].caravan,s.people[user],JSON.parse(ownMotion?.motion||'null'));

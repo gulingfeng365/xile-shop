@@ -2,7 +2,7 @@ import {extraFamilyPlans} from './city2d-family.js';
 import {openCulture} from './city2d-culture.js';
 import {coreX,coreY} from './city2d-grid.js';
 import {national} from './city2d-grid.js';
-import {campusCity,centerAt,campusAt,posting,course,clubs,eventAt,familyPlans} from './city2d-life.js';
+import {campusCity,centerAt,campusAt,posting,course,clubs,eventAt,familyPlans,streetInvite} from './city2d-life.js';
 import {cityNames} from './city2d-cities.js';
 import {localDay} from './city2d-leisure.js';
 import {hobbies,project,activeHobby} from './city2d-leisure.js';
@@ -16,6 +16,33 @@ const groups=[
  {name:'越轨行动',pair:['rude'],tip:'催促别人可能惹恼对方，影响交情。'},
  {name:'违法犯罪',contest:'conflict',tip:'可能引起旁人制止、物品纠纷或受伤。行动前会再次确认。'}
 ];
+
+// The public lines belong to adjacent seats at one actual meeting. Only
+// a pair visible together can speak. Reopening the map never restarts it.
+export function streetConversation(crowd,now,x,y,talking=[],me){
+ // A generic street invitation can repeat for up to 56 seconds. Allow
+ // friends to take their short turn alongside it, never over a reaction.
+ if(talking.length){
+  const host=talking[0];
+  if(talking.length!==1||!host.speech||host.witness||host.gesture||
+     streetInvite(host,me,now)?.line!==host.speech)return null;
+ }
+ let best=null,nearest=165;
+ for(const p of crowd){
+  const q=p.outing;
+  if(q?.stage!=='talking'||q.metAt>now||p.gesture||p.witness||!p.reply)continue;
+  const turn=Math.floor((now-q.metAt)/150000)%5;
+  if(turn!==q.seat%2)continue;
+  const distance=Math.hypot(p.x-x,p.y-y);
+  if(!(distance<nearest))continue;
+  const friend=crowd.find(n=>n.id!==p.id&&n.outing?.stage==='talking'&&
+    n.outing.plot===q.plot&&n.outing.metAt===q.metAt&&n.outing.seat===(q.seat^1)&&
+    !n.gesture&&!n.witness&&Math.hypot(n.x-p.x,n.y-p.y)<=30);
+  if(!friend)continue;
+  best={speaker:p,friend};nearest=distance;
+ }
+ return best;
+}
 
 export function everyday({follow,classNow,leaveClass,walkTo,contest,button,modal,tell,stop,clearInput,location,people,state,post,remember,sceneActions,meetResident,publicCabinetTools=false}){
  const el=id=>document.getElementById(id);
@@ -441,8 +468,20 @@ export function everyday({follow,classNow,leaveClass,walkTo,contest,button,modal
  function ambient(crowd,now,talking,t,x,y){
   if(!Number.isFinite(now))return;
   const secs=now/50000;
+  const chat=streetConversation(crowd,now,x,y,talking,talking.length?state?.()?.me:null);
+  if(chat){
+   const {speaker,friend}=chat;
+   speaker.dir=Math.sign(friend.x-speaker.x)||1;friend.dir=-speaker.dir;
+   speaker.gesture='direct';speaker.wave=Math.sin(t/180);
+   talking.unshift({...speaker,speech:speaker.reply});
+  }
   for(const p of crowd){
+   if(p.outing)continue;
    if(!p.activity||p.gesture||p.witness||p.hobby!=null||p.speech||!Number.isInteger(p.seed))continue;
+   if(p.checkingPhone){
+    p.gesture='call';p.wave=Math.sin(t/200);
+    continue
+   }
    const phase=secs+Math.abs(p.seed%83);
    if(phase%83>=4)continue;
    const moving=Math.abs(p.step||0)>.01;

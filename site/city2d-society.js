@@ -763,6 +763,149 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   tab=n;body.scrollTop=0;render()
  }
  function visit(c,k){dialog.close();travel(address(c,k))}
+ function shopMarket(root,venues){
+  el(root,'p','承接门面经营权。原租期结束时复核，获批后公司付款。租期一天，到期不自动续费。');
+  const firms=data.firms.flatMap((f,i)=>f.mine&&f.privateOwner&&f.open&&!f.sealed&&f.city===city?[i]:[]);
+  const sectors=new Set();
+  for(const v of venues){
+   const q=v.market;
+   if(!q)continue;
+   const row=el(root,'div');
+   row.dataset.shop=v.plot;
+   const hours=Math.ceil((q.due*shiftMs-data.now)/3600000);
+   el(row,'strong',v.kind+' · '+(q.due?'约 '+hours+' 小时后到期':'已购入'));
+   const ref={city,plot:v.plot,licence:v.licence,revision:q.revision};
+   if(q.operator!=null){
+    el(row,'small',data.firms[q.operator].name+' · 本期税后收入 '+q.revenue+' 元');
+    if(q.buyback){
+     const sell=button(row,'退回经营权 · 收回 '+q.buyback+' 元',()=>{
+      sell.hidden=true;
+      action(row,'确认退回'+v.kind,'cityLife',{...ref,op:'sell',firm:q.operator,price:q.buyback});
+     },data.paused);
+     continue;
+    }
+   }
+   if(q.application!=null){
+    el(row,'small',data.firms[q.application].name+' 已申请 · 到期复核 '+q.price+' 元');
+    action(row,'撤回申请','cityLife',{...ref,op:'withdraw',firm:q.application});
+   }else if(q.pending)el(row,'small','已有企业申请承接');
+   else{
+    const eligible=firms.filter(i=>data.firms[i].sector===q.sector);
+    if(!eligible.length){
+     el(row,'small',industries[q.sector].name+' · 日租 '+q.lease+' 元 · 买入 '+q.buy+' 元');
+     sectors.add(q.sector);
+    }
+    for(const i of eligible){
+     const f=data.firms[i];
+     el(row,'small',f.name+' · 公司余额 '+f.cash+' 元');
+     for(const [op,label] of [['lease','申请日租'],['buy','申请买入']])
+      action(row,label+' '+q[op]+' 元','cityLife',{...ref,op,firm:i,price:q[op],due:q.due},f.cash<q[op]);
+    }
+   }
+  }
+  for(const k of sectors)button(root,'创办'+industries[k].name+'企业',()=>{
+   at(data.firms[city*12+k]);show(2);
+   body.querySelector('input[placeholder="企业名称"]')?.scrollIntoView({block:'nearest'});
+  });
+ }
+ function localEmployers(root,industry){
+  // Only link to the mapped branch and the enterprise already present in
+  // this snapshot. A hiring flag alone does not prove that a job is free.
+  const labels={3:'写字楼',7:'工厂',8:'仓库',11:'传媒文旅'};
+  for(const k of new Set([industry,8,7,3,11])){
+   const f=data.firms[city*12+k],line=industries[k];
+   if(f?.city!==city||f.sector!==k||!labels[k])continue;
+   const row=el(root,'div');
+   row.dataset.industry=String(k);
+   const state=f.sealed?'查封中':!f.open?'停业':f.hiring?'招聘中':'暂停招聘';
+   el(row,'strong',labels[k]+' · '+f.name);
+   el(row,'small',state+' · 已供货 '+f.orders+' 批 · '+line.product+'库存 '+f.stock);
+   if(f.freight)el(row,'small',industries[line.input].product+(f.freight.delayed?'运输延误':'在途'));
+   button(row,'查看企业',()=>{at(f);show(2)});
+   button(row,'前往'+line.place,()=>visit(city,k));
+  }
+ }
+ function cityLifePanel(office,expanded){
+  const summary=office.citySummary;
+  const venue=office.cityVenues.find(v=>v.nearby);
+  if(venue){
+   const receipt=venue.paidToday!=null;
+   const text=receipt?'今天已到访 · '+(venue.paidToday?'实付 '+venue.paidToday+' 元':'免费入场'):
+    venue.status!=='开放'?venue.status:!venue.available?'暂时满座，请稍后再来。':
+    '还可接待 '+venue.available+' 人，入场后保留半小时。每处每天限一次。';
+   const door=card('已到 · '+venue.name,text);
+   if(!receipt&&venue.available&&venue.status==='开放'){
+    const command={type:'cityLife',op:'visit',city,plot:venue.plot,price:venue.price,licence:venue.licence};
+    const visit=button(door,venue.price?'到店消费 · 支付 '+venue.price+' 元':'免费入场',async()=>{
+     visit.disabled=true;
+     try{
+      if(!await online.refresh()){notice.textContent='请在门口等候位置同步。';return}
+      // The six-second roster refresh may have redrawn the door card during
+      // the presence check. Bind the action to the quote, not the DOM node.
+      if(!dialog.open||tab!==0||city!==command.city)return;
+      const current=data?.firms[city*12]?.cityVenues?.find(v=>v.plot===command.plot);
+      if(current?.licence!==command.licence||current.price!==command.price){
+       notice.textContent='报价已变化，请重新确认。';return
+      }
+      if(current.paidToday==null)await sync(command);
+     }finally{visit.disabled=false}
+    },data.paused);
+   }
+  }
+  const box=card(summary.area+' · 朋友去哪儿',summary.headline||'选择场所前往会面地点。');
+  box.dataset.cityLife=String(city);
+  const places=el(box,'div');places.className='sectors';
+  const clock=h=>h===24?'24时':h>24?'次日'+(h-24)+'时':h+'时';
+  for(const sign of office.cityVenues){
+   const target={...address(city,sign.block*2),id:sign.plot,name:sign.name};
+   const b=button(places,sign.kind,()=>{dialog.close();travel(target)});
+   const {live,status,price}=sign;
+   const cost=price===0?'免费':price+' 元';
+   const arrival=!live?'同步中':live.here?'在场 '+live.here+' 人':live.walking?live.walking+' 人赴约中':'暂时无人';
+   el(b,'small',arrival);
+   el(b,'small',status==='开放'?cost+' · '+clock(sign.closes)+'关':status==='打烊'?clock(sign.opens)+'开':status);
+   b.dataset.front=sign.plot;
+  }
+  const waiting=office.cityVenues.filter(v=>v.live?.waiting);
+  if(waiting.length)el(box,'small',waiting.map(v=>v.kind+'有 '+v.live.waiting+' 人在等朋友').join('，'));
+  const section=(key,title)=>{
+   const group=el(box,'details');
+   group.dataset.group=key;
+   group.open=expanded.has(key);
+   el(group,'summary',title);
+   return group;
+  };
+  if(summary.readership){
+   const {readers,sample,approval}=summary.readership;
+   const news=section('news','本地新闻 · '+readers+' 位街坊读过');
+   el(news,'p','近 24 小时，'+sample+' 位街坊中有 '+readers+' 人读了本地新闻。公共服务评价均分 '+approval+' / 100。');
+   if(!summary.headlines?.length)el(news,'small','暂无本地消息');
+   for(const item of summary.headlines??[]){
+    const age=Math.floor((data.now-item.at)/3600000);
+    const label=age<1?'刚刚':age<24?age+' 小时前':Math.floor(age/24)+' 天前';
+    el(news,'p',item.title);
+    el(news,'small',label+' · 直接阅读 '+item.direct+' 人 · 好友转发后阅读 '+item.forwarded+' 人');
+   }
+  }
+  const stats=section('business','商铺经营与市政收支');
+  for(const v of office.cityVenues)el(stats,'p',v.kind+' · '+v.contract+' · 累计收入 '+v.sales+' 元 · '+v.visits+' 人次');
+  el(stats,'p','累计登记 '+summary.registrations+' 件，待处理租约争议 '+summary.disputes+' 件。');
+  el(stats,'p','今日公共支出 '+summary.spent+' / '+summary.budget+' 元，其中司法办案 '+(summary.justice??0)+' 元。累计消费税 '+summary.taxes+' 元。');
+  for(const q of summary.cases??[])el(stats,'small',q.kind+' · '+q.licence+' 号执照 · 欠租 '+q.amount+' 元 · '+(q.result||'待处理'));
+  if(office.cityVenues.some(v=>v.market))shopMarket(section('contracts','商铺租售 · 经营权登记'),office.cityVenues);
+  localEmployers(section('industry',summary.area+' · 产业与招聘'),summary.industry);
+  const travelLog=section('journeys','跨城往来 · 在城访客 '+summary.visitors+' 人');
+  const net=summary.net<0?'净迁出 '+(-summary.net):'净迁入 '+summary.net;
+  el(travelLog,'p','累计'+net+' 人，短期外出 '+summary.away+' 人。');
+  for(const m of summary.moves??[]){
+   el(travelLog,'p',m.reason+' · '+towns[m.fromCity]+' → '+towns[m.toCity]+' · '+industries[m.sector].name);
+  }
+  const next={去程:'抵达',停留:'返程',返程:'回城'};
+  for(const q of summary.journeys??[]){
+   const hours=Math.ceil((q.until*shiftMs-data.now)/3600000);
+   el(travelLog,'p',q.purpose+' · '+towns[q.from]+' → '+towns[q.to]+' · '+q.stage+'，约 '+hours+' 小时后'+next[q.stage]);
+  }
+ }
  async function loadMunicipalDuty(selectedCity,scope){
   if(sessionRejected||!world63OwnerPlay||!scope||scope!==visualReturnScope||city!==selectedCity||sector!==0||tab!==1||!dialog.open||document.hidden)return;
   const ticket={city:selectedCity,scope,state:'loading',report:municipalDutySnapshot?.city===selectedCity&&municipalDutySnapshot.scope===scope?municipalDutySnapshot.report:null};
@@ -778,6 +921,10 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
  }
  function render(){
   citySelect.value=city;
+  const expanded=new Set();
+  if(data?.firms?.[city*12]?.citySummary)
+   for(const q of body.querySelectorAll('[data-city-life="'+city+'"] details[open]'))expanded.add(q.dataset.group);
+  const focusedFront=document.activeElement?.dataset?.front;
   [...tabs.children].forEach((b,i)=>b.setAttribute('aria-pressed',i===tab));
   const occupationFocus=document.activeElement?.closest?.('[data-occupation-directory]');
   const previousOccupationFocus=occupationFocus&&['INPUT','SELECT'].includes(document.activeElement.tagName)?{key:occupationFocus.dataset.occupationDirectory,tag:document.activeElement.tagName}:null;
@@ -785,6 +932,11 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   body.replaceChildren();body.classList.remove("associationPage");
   const title=capitals[city].theme;
   if(tab===0||!data){
+   const office=data?.firms[city*12];
+   if(office?.citySummary){
+    cityLifePanel(office,expanded);
+    if(focusedFront)body.querySelector('[data-front="'+CSS.escape(focusedFront)+'"]')?.focus({preventScroll:true});
+   }
    if(towns.length>3&&data){
     const summary=totals(city,data.labour);
     const live=data.firms.filter(f=>f.city===city&&f.open&&!f.sealed);
@@ -1940,7 +2092,8 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
  setInterval(()=>{if(syncAfterError){syncAfterError=false;sync();return}
   if(data?.me.incident&&!document.hidden){sync();return}
   if(data&&!document.hidden&&!data.paused&&!data.me.suspended&&(data.life?.meters?.length&&!data.me.armory?.case||(data.me.work||data.me.assignment)?.elapsed<shiftMs||data.me.work&&!data.me.work.done||cab.active()&&data.me.tram))sync({type:'pulse'});
-  else if(data&&dialog.open&&(tab===3||tab===4||tab===6||tab===8||tab===9||tab===10||tab===5&&!body.contains(document.activeElement)))sync()},6000);
+  else if(data&&dialog.open&&(tab===0&&!document.hidden&&data.firms[city*12]?.citySummary||
+   tab===3||tab===4||tab===6||tab===8||tab===9||tab===10||tab===5&&!body.contains(document.activeElement)))sync()},6000);
  setInterval(()=>{if((data||world63OwnerPlay)&&!document.hidden&&!dialog.open&&((!data?.me?.work&&!data?.me?.assignment)||ownerEquipSeen))sync()},30000);
  function clock(){return (data.now+(data.paused?0:(performance.now()-last)*50))/3600000+8}
  function exert(running,immediate=false){

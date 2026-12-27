@@ -240,7 +240,27 @@ export function expand(world,years,register,survey=false,fringe=null,activeVenue
   const shops=new Map(),cleared=new WeakSet();
   let busGroundRevision=0;
   world.busGroundRevision=()=>busGroundRevision;
+  // Optional signs on existing mixed-use parcels. A sign cannot create a
+  // door, change collision geometry or confer a tenancy on the viewer.
+  let districtSigns=new Map();
+  function syncSigns(firms){
+    const next=new Map();
+    for(let city=0;city<layouts.length;city++)for(const sign of firms[city*12]?.cityVenues??[]){
+      const point=layouts[city][sign.block];
+      if(point)next.set(blockKey(...point),{plot:sign.plot,kind:sign.kind,
+       name:sign.name+(sign.status==='休业'?' · 休业':'')});
+    }
+    const previous=districtSigns;districtSigns=next;
+    for(const key of new Set([...previous.keys(),...next.keys()])){
+      const old=cache.get(key);
+      if(!old||JSON.stringify(previous.get(key))===JSON.stringify(next.get(key)))continue;
+      cache.delete(key);register(old,false);
+      for(const lot of old.lots)world.venues.delete(lot.plotId);
+      at(old.x,old.y).changed=true;
+    }
+  }
   function syncFronts(firms){
+    if(national)syncSigns(firms);
     const next=new Map();
     for(const [firm,f] of firms.entries())for(const index of f.sites||[]){
       const {i,j,slot,id}=frontage(f.city,index),key=blockKey(i,j);
@@ -433,6 +453,14 @@ export function expand(world,years,register,survey=false,fringe=null,activeVenue
     const school=schoolSites.get(key);
     if(school&&plots[0].plot.plotId===school.id)
       plots[0].b={use:'education',name:school.name,city:school.city,height:110+school.stage*15+school.grade*8};
+    const sign=districtSigns.get(key);
+    if(sign&&place&&plots[3].plot.plotId===sign.plot&&plots[3].b?.use==='retail'){
+      const retail=plots[3];
+      retail.b.name=sign.name;
+      retail.variant=({餐厅:0,公园:1,电影院:2,商场:3,体育场:1,KTV:2})[sign.kind];
+      const uses={3:'写字楼',7:'工厂',8:'仓库'};
+      for(const {b} of plots.slice(0,2))if(uses[b?.sector])b.name+=' · '+uses[b.sector];
+    }
     if(record)replacePlots(plots,record);
     let tile=makeBlock(i,j,key,plots,probe?new Map():world.venues,plan,!!network?.spine);
     // Regrade local approaches after parcel and curb placement. Retain
