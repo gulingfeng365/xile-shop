@@ -6,7 +6,7 @@ import {expand} from '../site/city2d-roam.js';
 import {sceneCompaniesFromCrew,identity,locate,routinePhase,routineScene,roomTile,invalidateRoutines,nearbyRoutineReply,second,day} from '../site/city2d-routine.js';
 import {address,towns} from '../site/city2d-jobs.js';
 import {blocker} from '../site/city2d-geometry.js';
-import {pedestrianRoadPlace} from '../site/city2d-streets.js';
+import {layout,localFootwaySpan,parkingBays,pedestrianRoadPlace} from '../site/city2d-streets.js';
 assert.equal(process.env.CITY_NATIONAL,'1');
 const map=()=>expand(region(simulate(0)),0,()=>{});
 const ledger=create(0),companies=sceneCompaniesFromCrew(view(ledger,'guest').firms);
@@ -96,6 +96,45 @@ test('patrol is gated by the exact current fixed roster, real open police statio
  invalidateRoutines(w);
  assert.ok(get()?.patrol);
 });
+test('Yunbu existing patrol officer walks the actual same-station pavement and reload keeps phase',()=>{
+ const p=officer(1),at=start(p),w=map(),first=locate(w,p,at+2000,companies);
+ assert.equal(first?.patrol?.frontage,true,'Yunbu frontage should be used only after the usual anchors fail');
+ const {i,j}=address(1,1),tile=w.at(i*width,originY(j)),stop=tile.stops['district-1-1'];
+ assert.equal(routineScene(w,[tile],'street',companies,at+2000).filter(n=>n.id===p.id).length,1);
+ assert.equal(routineScene(w,[roomTile(w,'district-1-1:1')],'district-1-1:1',companies,at+2000)
+  .filter(n=>n.id===p.id).length,0,'never duplicate the visible officer indoors');
+ const side=Math.sign(stop[1]-tile.y-layout(tile).cy),bays=parkingBays(tile);
+ for(const elapsed of [250,2000,5000,150000,304500,307500]){
+  const q=locate(w,p,at+elapsed,companies);
+  assert.equal(q?.patrol?.station,'district-1-1:1');
+  assert.equal(q.patrol.dispatched,false);
+  assert.equal(w.at(q.x,q.y),tile,'stays on the existing station block');
+  const span=localFootwaySpan(tile,'horizontal',q.x-tile.x,side,bays);
+  assert.ok(span&&q.y-tile.y>=span[0]+3&&q.y-tile.y<=span[1]-3);
+  assert.equal(pedestrianRoadPlace(tile,q.x,q.y),null);
+  assert.ok(!blocker('street',q.x,q.y,w,true));
+ }
+ const fresh=locate(map(),p,at+2000,companies);
+ assert.deepEqual({x:fresh.x,y:fresh.y,patrol:fresh.patrol},{x:first.x,y:first.y,patrol:first.patrol},
+  'same roster and world time give the same safe location after a fresh map');
+ assert.equal(locate(w,p,at+8*60*1000,companies)?.room,'district-1-1:1','normal return to the existing station');
+ assert.equal(locate(w,p,at+8*3600000,companies)?.patrol,undefined,'outside the work phase');
+});
+
+test('Yunbu does not invent an outside patrol if the real pavement, duty identity, or station coverage is lost',()=>{
+ const p=officer(1),at=start(p)+2000,{i,j}=address(1,1);
+ const obstructed=map(),tile=obstructed.at(i*width,originY(j));
+ assert.ok(locate(obstructed,p,at,companies)?.patrol?.frontage,'the clear geometry is already cached');
+ tile.footwayRail=[...(tile.footwayRail??[]),()=>false];
+ assert.equal(locate(obstructed,p,at+1000,companies)?.patrol,undefined,'do not reuse a blocked painted route');
+ const without=mutate=>{const c=companies.slice(),f=companies[p.firm];c[p.firm]={...f,crew:f.crew.map((n,slot)=>mutate(n,slot))};return c;};
+ const replaced=without((n,slot)=>slot===1?{...n,id:'civic-67'}:n);
+ const alone=without((n,slot)=>slot===1?n:{...n,resting:true});
+ assert.equal(locate(map(),p,at,replaced)?.patrol,undefined);
+ assert.equal(locate(map(),p,at,alone)?.room,'district-1-1:1');
+ assert.equal(locate(map(),p,at,alone)?.patrol,undefined);
+});
+
 test('national roster samples route availability, without manufacturing NPCs where mapping is unsupported',t=>{
  const w=map(),available=[],unavailable=[];
  for(let city=0;city<towns.length;city++){
@@ -105,6 +144,6 @@ test('national roster samples route availability, without manufacturing NPCs whe
  }
  assert.equal(available.length+unavailable.length,63);
  assert.ok(available.includes(0));
- assert.ok(unavailable.includes(1),'known unsupported route stays in station');
+ assert.deepEqual(unavailable,[],'the measured Yunbu frontage closes the last current-map patrol gap');
  t.diagnostic('actual generated map availability '+available.length+'/63; unavailable cities '+unavailable.join(','));
 });
