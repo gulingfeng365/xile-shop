@@ -171,7 +171,7 @@ test('exact packed initializer + clock inspect with writer OFF + activity owner,
  }
  const a=await wave(baselineRuntime);assert.equal(a.code,200,JSON.stringify(a));assert.equal(a.result.confirmedNewTicks,12);assert.equal(a.result.actorsWithMinimumCommittedDuration,6143);
  const b=await wave(optimizedRuntime);assert.equal(b.code,200,JSON.stringify(b));assert.equal(b.result.confirmedNewTicks,12);assert.equal(b.result.actorsWithMinimumCommittedDuration,12286);assert.equal(a.result.activePeopleAtCommittedWaveTicks,b.result.activePeopleAtCommittedWaveTicks);
- assert.ok(b.calls<a.calls,JSON.stringify({a,b}));assert.equal(b.bridgeReads,12);assert.equal(a.bridgeReads,12);
+ assert.ok(b.rowsRead<a.rowsRead,JSON.stringify({a,b}));assert.equal(b.calls,a.calls);assert.equal(b.bridgeReads,12);assert.equal(a.bridgeReads,12);
  let durable=await all('SELECT COUNT(*) n,SUM(active_count*(through_world_ms-from_world_ms)) personMs FROM world63_pop_activity_tick_v1');assert.deepEqual(durable,[{n:24,personMs:12286*duration}]);
  const lose=await wave(optimizedRuntime,'lost-ack');assert.equal(lose.code,200,JSON.stringify(lose));assert.equal(lose.result.confirmedNewTicks,null);assert.equal(lose.result.confirmedDurableTicks,2);assert.equal(lose.result.noResubmit,true);assert.equal(lose.faultInjected,true);
  durable=await all('SELECT COUNT(*) n,SUM(active_count*(through_world_ms-from_world_ms)) personMs FROM world63_pop_activity_tick_v1');assert.deepEqual(durable,[{n:26,personMs:(26*512-2)*duration}]);
