@@ -140,6 +140,45 @@ def check_school(browser, url):
         context.close()
 
 
+def check_infill(browser, url):
+    places = [
+        ("云埠市社区幼儿园", "road-890980559", 8940090, 7699664, "座位 8"),
+        ("云埠市社会福利服务站", "road-891063874", 8939300, 7700384, "座位 4"),
+        ("澄岭市职业学校", "road-1057518358", 6653660, 9138784, "实训位 4"),
+        ("澄岭市社区医院", "road-1057435038", 6652810, 9138064, "床位 2"),
+        ("澄岭市养老院", "road-1057601662", 6651140, 9139504, "床位 4"),
+        ("澄岭市社区诊所", "road-1057518350", 6651990, 9138784, "设备 1"),
+        ("明渠市急救站", "road-1094185650", 8386570, 9455584, "设备 2"),
+        ("明渠市社区养老中心", "road-1094102339", 8388210, 9454864, "座位 6"),
+        ("明渠市公共安全服务中心", "road-1094268971", 8388210, 9456304, "座位 2"),
+    ]
+    for name, plot, x, y, capacity in places:
+        context = browser.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True)
+        request = context.request
+        assert request.get(url + "/open-world").ok
+        admission = request.get(url + "/api/world/society").json()
+        page, problems = open_nearby(context, url, admission, x, y)
+        enter_facility(page, name, plot)
+        assert page.locator("#game").get_attribute("data-g07-infill") == plot
+        assert page.locator('#places [data-place="stairs"]').count() == 0
+        page.locator("#action").tap()
+        panel = page.get_by_role("dialog", name="公共设施信息")
+        panel.get_by_role("heading", name=name).wait_for()
+        panel.get_by_text(capacity, exact=False).wait_for()
+        panel.get_by_role("button", name="关闭", exact=True).tap()
+        if name == "澄岭市养老院":
+            page.reload(wait_until="domcontentloaded")
+            page.wait_for_selector(f'#game[data-location="{plot}"][data-floor="1"]')
+            assert page.locator("#game").get_attribute("data-near") == "service"
+        page.locator('#places [data-place="exit"]').tap()
+        page.wait_for_function("game.dataset.near === 'exit' && game.dataset.route === 'idle'")
+        page.locator("#action").tap()
+        page.wait_for_selector('#game[data-location="street"]:not([data-floor])')
+        assert not problems, problems
+        print(name + "：原地图步行、进门、查看设施和退出通过", flush=True)
+        context.close()
+
+
 def main():
     env = {**os.environ, "CITY_NATIONAL": "1", "PORT": "0", "BIND_HOST": "127.0.0.1"}
     with subprocess.Popen(
@@ -156,8 +195,10 @@ def main():
                     args=["--no-sandbox"],
                 )
                 try:
-                    check_clinic(browser, url)
-                    check_school(browser, url)
+                    if os.environ.get("G07_BROWSER_CASE") != "infill":
+                        check_clinic(browser, url)
+                        check_school(browser, url)
+                    check_infill(browser, url)
                 finally:
                     browser.close()
         finally:

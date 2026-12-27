@@ -1,3 +1,5 @@
+import {publicInfillAt, publicInfillFixtures} from './city2d-g07-public-infill.js';
+
 const game = document.getElementById('game');
 const controls = document.getElementById('action').parentElement;
 const clinic = {
@@ -209,3 +211,62 @@ function mount(spec) {
 
 mount(clinic);
 mount(school);
+
+const infillButton = document.createElement('button');
+infillButton.type = 'button';
+infillButton.textContent = '设施信息';
+controls.append(infillButton);
+const infillDialog = document.createElement('dialog');
+infillDialog.className = 'g07-public-pilot';
+infillDialog.setAttribute('aria-label', '公共设施信息');
+const infillTitle = document.createElement('h2');
+const infillBody = document.createElement('div');
+const closeInfill = document.createElement('button');
+closeInfill.type = 'button';
+closeInfill.textContent = '关闭';
+closeInfill.onclick = () => infillDialog.close();
+infillDialog.append(infillTitle, infillBody, closeInfill);
+document.body.append(infillDialog);
+
+function currentInfill() {
+  const id = game.dataset.g07Infill;
+  return game.dataset.location === id && game.dataset.floor === '1' ? publicInfillAt(id) : null;
+}
+
+function updateInfill() {
+  infillButton.hidden = !currentInfill();
+  if (infillButton.hidden && infillDialog.open) infillDialog.close();
+}
+
+function openInfill() {
+  const candidate = currentInfill();
+  if (!candidate || infillDialog.open) return;
+  infillTitle.textContent = candidate.name;
+  infillBody.replaceChildren();
+  const {days, startMinute, endMinute} = candidate.hours;
+  const displayTime = minute => String(Math.floor(minute / 60)).padStart(2, '0') + ':' +
+    String(minute % 60).padStart(2, '0');
+  const counters = publicInfillFixtures(candidate.id);
+  const labels = {bed: '床位', seat: '座位', equipment: '设备', 'training-bench': '实训位'};
+  const furniture = Object.entries(counters).filter(([, number]) => number > 0)
+    .map(([kind, number]) => labels[kind] + ' ' + number).join(' · ');
+  for (const text of [
+    '扩建候选 · ' + candidate.id + ' · 1F',
+    '规划服务区 · ' + candidate.planningCatchment.name,
+    '规划开放 · ' + (days.length === 7 ? '每日 ' : '工作日 ') + displayTime(startMinute) + '–' + displayTime(endMinute),
+    candidate.service + ' · ' + furniture,
+    '实际在岗和有效服务容量待核验。'
+  ]) {
+    const line = document.createElement('p');
+    line.textContent = text;
+    infillBody.append(line);
+  }
+  infillDialog.showModal();
+}
+
+new MutationObserver(updateInfill).observe(game, {
+  attributes: true, attributeFilter: ['data-g07-infill', 'data-location', 'data-floor']
+});
+infillButton.addEventListener('click', openInfill);
+document.addEventListener('g07-open-infill', openInfill);
+updateInfill();

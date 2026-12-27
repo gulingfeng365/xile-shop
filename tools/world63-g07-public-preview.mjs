@@ -10,6 +10,7 @@ import {
 import {
   createSchoolPilot, schoolPilotPlot, schoolPilotScope
 } from '../development/society/world63-g07-public-school.mjs';
+import {attachPublicInfillPreview} from './world63-g07-public-infill-preview.mjs';
 
 if (process.env.CITY_NATIONAL !== '1') throw new Error('启动试点前设置 CITY_NATIONAL=1');
 const env = sandbox();
@@ -132,6 +133,7 @@ const server = createServer(async (req, res) => {
         .replace('</head>', '<link rel="stylesheet" href="/city2d-g07-public-pilot.css"></head>')
         .replace('</body>', '<script type="module" src="/city2d-g07-public-preview.js"></script></body>');
     }
+    if (file === 'city2d.js') data = attachPublicInfillPreview(data);
     return send(res, 200, data, contentTypes[file.split('.').pop()] + '; charset=utf-8');
   } catch (error) {
     if (error instanceof SyntaxError) return send(res, 400, {error: '操作参数无效。'});
