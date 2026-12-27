@@ -1,5 +1,6 @@
 // Private dealer adapter. No public endpoint, automatic retirement, residual
 // value, player transfer, new identity generator or migration runner.
+import {deliverySpace} from './world63-family-mobility-lookup.mjs';
 import {familyFleetSnapshot} from './world63-family-mobility-state.mjs';
 import {familyGarage,familyTrade,familyImpact,privatePassenger} from './world63-family-mobility.mjs';
 import {readFamily,familyReceipt} from './world63-family-mobility-roster.mjs';
@@ -119,15 +120,27 @@ export function createFamilyLifecycle({readTicket}={},authority){
   try{
    const family=await readFamily(db,q);
    check(family);
-   const {state,version,write}=await familyFleetSnapshot(db,[q.uid]);
-   check(version===q.worldVersion&&state.now===q.worldMs);
-   const {p,c,m}=verifiedHolder(state,family,q);
    check(q.motion?.map===q.world&&same(q.motion,q,['epochId','epochAt','worldVersion','worldMs']));
    const foot=await readVerifiedFormalObserver(db,q.uid,q.motion,formalMotionEncounterAuthority);
-   const {pose,key:bay,revision:parkingRevision}=c.vehicleParking;
-   check(foot&&foot.actorCid===m.cid&&foot.actorGeneration===m.generation&&foot.city===c.city&&
-    Math.hypot(foot.position[0]-pose.x,foot.position[1]-pose.y)<=120,'请由车主本人到交车位核验');
-   const proof=await readTicket(db,{uid:q.uid,ticket:q.ticket});
+   let proof;
+   const {state,version,write}=await familyFleetSnapshot(db,[q.uid],[],async current=>{
+    const {c,m}=verifiedHolder(current,family,q);
+    const {pose}=c.vehicleParking;
+    check(foot&&foot.actorCid===m.cid&&foot.actorGeneration===m.generation&&foot.city===c.city&&
+     Math.hypot(foot.position[0]-pose.x,foot.position[1]-pose.y)<=120,'请由车主本人到交车位核验');
+    proof=await readTicket(db,{uid:q.uid,ticket:q.ticket});
+    const spaces=[c.vehicleParking];
+    if(op!=='replace')return {spaces};
+    const next=deliverySpace(q.world,c.city,proof?.replacement?.model);
+    check(next,'待核验换车交付位置');
+    spaces.push(next);
+    return {spaces,issueCity:c.city,deliveryCity:c.city};
+   });
+   check(version===q.worldVersion&&state.now===q.worldMs);
+   // Check the old title and bay again with the actual conflicting
+   // positions, identifiers and plates loaded at this same version.
+   const {p,c,m}=verifiedHolder(state,family,q);
+   const {key:bay,revision:parkingRevision}=c.vehicleParking;
    const expected={epochId:q.epochId,epochAt:q.epochAt,worldVersion:version,worldMs:state.now,
     householdId:family.householdId,uid:q.uid,cid:m.cid,generation:m.generation,operation:op,
     vehicleInstanceId:c.vehicleInstanceId,plate:c.plate,purchased:c.purchased,model:c.model,city:c.city,
@@ -172,7 +185,7 @@ export function createFamilyLifecycle({readTicket}={},authority){
      detail.replacement={id:next.vehicleInstanceId,plate:next.plate,model:next.model,bay:next.vehicleParking.key,cost:-delta};
     }else check(proof.replacement==null);
    }
-   const receipt=familyReceipt(db,family,{uid:q.uid,request,command:body,delta,foot});
+   const receipt=familyReceipt(db,family,{uid:q.uid,request,command:body,delta,foot,title:p.caravan??c});
    const archive=db.prepare(`INSERT INTO ${ledger}
     (ticket,actor,request,operation,vehicle_id,plate,world_version,world_ms,detail)
     VALUES(?,?,?,?,?,?,?,?,?)`).bind(q.ticket,q.uid,request,op,c.vehicleInstanceId,c.plate,

@@ -10,7 +10,8 @@ import {familyLifecycleSchema,familyMaintenance,createFamilyLifecycle,familyLife
 import {readState} from './storage.mjs';
 import {region,simulate} from '../../site/city2d-region.js';
 import {expand} from '../../site/city2d-roam.js';
-import {quoteCar} from '../../site/city2d-fleet.js';
+import {familyLookupSchema} from './world63-family-mobility-lookup.mjs';
+import {quoteCar,fleetPlate} from '../../site/city2d-fleet.js';
 
 const world=expand(region(simulate(0)),0,()=>{}),price=quoteCar(1).total;
 const owner=testMembers[0],buy={type:'registerCar',model:1,city:0,price};
@@ -20,7 +21,7 @@ async function fixture(t,{rent=false}={}){
  const a=sandbox(file),b=sandbox(file);
  t.after(()=>{a.db.close();b.db.close();rmSync(temp,{recursive:true,force:true})});
  const {ids,head,event}=await localFamily(a);
- for(const statement of familyLifecycleSchema)a.db.exec(statement);
+ for(const statement of [...familyLookupSchema,...familyLifecycleSchema])a.db.exec(statement);
  const uid=ids[0],db=a.XILE_DB;
  const balance=()=>a.db.prepare('SELECT deposit FROM bank_accounts WHERE user_id=?').get(uid).deposit;
  const current=async()=> (await readState(b.XILE_DB)).state.people[uid].caravan;
@@ -89,6 +90,27 @@ test('replace is one original bank posting with recovery after freeze, occupied 
  assert.equal(replacement.vehicleParking.key,original.vehicleParking.key);
  assert.equal(f.count(),1);assert.equal(f.balance(),baseline-price);
  assert.equal(a.db.prepare("SELECT count(*) n FROM society_receipts WHERE request_id=?").get(action.proof.request).n,1);
+});
+
+test('replacement sees remote duplicate titles, exact prior bay and the largest valid issuer serial',async t=>{
+ const f=await fixture(t);
+ const {original,a}=f;
+ const statement=a.db.prepare("INSERT INTO society_entities VALUES('people',?,2,?)");
+ const insert=(id,change)=>statement.run(id,JSON.stringify({caravan:{city:1,
+  vehicleParking:{key:id,pose:{x:100000000,y:100}},...change}}));
+ for(let i=1;i<=300;i++)insert('far-'+i,{plate:fleetPlate(0,100000+i)});
+ const initial=f.balance();
+ for(const field of ['plate','vehicleInstanceId','vehicleParking']){
+  insert('conflict',{[field]:original[field]});
+  await assert.rejects((await f.order('replace')).execute(),/冲突/);
+  assert.equal(f.count(),0);assert.equal(f.balance(),initial);
+  assert.deepEqual(await f.current(),original);
+  a.db.exec("DELETE FROM society_entities WHERE entity_id='conflict'");
+ }
+ const action=await f.order('replace');
+ await action.execute();
+ assert.equal((await f.current()).plate,fleetPlate(0,100301));
+ assert.equal(f.count(),1);assert.equal(f.balance(),initial-price);
 });
 
 test('voluntary owner consent and private clear title only, no demographic or client-initiated disposal',async t=>{
