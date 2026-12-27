@@ -1,4 +1,4 @@
-import {readState,writeState} from './storage.mjs';
+import {familyFleetSnapshot} from './world63-family-mobility-state.mjs';
 import {fleetAct} from './fleet.mjs';
 import {readVerifiedFormalObserver,formalMotionEncounterAuthority} from './world63-formal-motion-encounter.mjs';
 import {chooseRegisteredDepotBay,freightPickupCounter} from '../../site/city2d-depot-bays.js';
@@ -238,7 +238,8 @@ async function stageTrade(db,context,body,input){
   '只接受当前家庭中已绑定的玩家账户');
  body??=tradeOrder(context,input);
  const command=body.order;
- const {state,previous,version}=await readState(db);
+ const dealers=Number.isSafeInteger(command.city)?[command.city*12+8]:[];
+ const {state,write,version}=await familyFleetSnapshot(db,[uid],dealers);
  check(version===worldVersion&&state.now===context.worldMs,'家庭交易版本已变更');
  const car=state.people[uid]?.caravan;
  const delta=familyTrade(state,{...context,family},command);
@@ -254,6 +255,6 @@ async function stageTrade(db,context,body,input){
    Math.hypot(foot.position[0]-p[0],foot.position[1]-p[1])<=120),'请先本人到达该车行或原交车位');
  }
  const batch=[familyReceipt(db,family,{uid,request,command:body,delta,foot}),
-  ...writeState(db,state,version+1,previous)];
+  ...write(uid)];
  return {batch,delta,version:version+1};
 }
