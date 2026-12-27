@@ -6,10 +6,11 @@ import {chooseRegisteredDepotBay,freightPickupCounter} from '../../site/city2d-d
 // clock, title or balance from a public command. Commit under the caller's head CAS.
 import {vehicleInstanceId} from './world63-registered-vehicle-key.mjs';
 import {legalRegisteredPark,registeredParkingMotion,vehicleParkingAction,verifiedParkingResume} from './world63-vehicle-parking.mjs';
+import {registeredOwner} from '../../site/city2d-registered-owner.js';
 import {catalog} from '../../site/city2d-catalog.js';
 import {readFamily,familyReceipt} from './world63-family-mobility-roster.mjs';
 export {readFamily};
-import {fleet,parseFleetPlate,specialPermit} from '../../site/city2d-fleet.js';
+import {fleet,specialPermit} from '../../site/city2d-fleet.js';
 import {reduceVehicleDurability} from '../../site/city2d-vehicle-durability.js';
 
 const check=(ok,message='家庭车辆凭证不完整')=>{if(!ok)throw Error(message)};
@@ -33,7 +34,9 @@ export function familyGarage(family,bindings,world,visibleInstances=null){
   if(kind!=='private'||!family.members.some(m=>same(m,owner))||!c)continue;
   if(!privatePassenger(c.model))continue;
   const id=c.vehicleInstanceId,q=c.vehicleParking;
-  check(vehicleInstanceId(id)&&!plates.has(c.plate)&&Number.isSafeInteger(c.city)&&parseFleetPlate(c.plate)?.city===c.city&&!ids.has(id)&&!owners.has(owner.cid));
+  const title=registeredOwner(c);
+  check(title&&['own','rental'].includes(title.role),'原产权与登记用途待核验');
+  check(vehicleInstanceId(id)&&!plates.has(c.plate)&&!ids.has(id)&&!owners.has(owner.cid));
   plates.add(c.plate);ids.add(id);owners.add(owner.cid);
   const verified=Number.isSafeInteger(q?.revision)&&q.revision>0&&Number.isSafeInteger(q.at)&&q.at>=0&&
    Number.isSafeInteger(q.pose?.x)&&Number.isSafeInteger(q.pose?.y)&&Number.isFinite(q.pose?.angle);
@@ -43,7 +46,7 @@ export function familyGarage(family,bindings,world,visibleInstances=null){
    bays.add(bay.key);
   }
   cars.push({householdId:family.householdId,owner:identity(owner),id,
-   tenure:Object.hasOwn(c,'rentedUntil')?'rental':'owned',bay:bay?.key??null,
+   tenure:title.role==='rental'?'rental':'owned',bay:bay?.key??null,
    location:bay?'parked':verified&&q.status==='driving'?'driving':'unverified'});
  }
  return {cars,registered:cars.filter(c=>c.tenure==='owned').length,
@@ -127,6 +130,8 @@ export function familyTrade(state,{family,uid,owner,kind,world,peers},command){
  check(purchase||['serviceCar','insureCar','returnCar','sellCar'].includes(command.type));
  if(!purchase){
   check(prior&&privatePassenger(prior.model)&&!prior.familyTrip&&!prior.vehicleParking?.pickup&&prior.vehicleParking?.status==='parked'&&vehicleInstanceId(prior.vehicleInstanceId));
+  const role=registeredOwner(prior)?.role;
+  check(role===(command.type==='returnCar'?'rental':'own'),'原产权与登记用途待核验');
   const bay=legalRegisteredPark(world,prior,prior.vehicleParking.pose);
   check(bay?.key===prior.vehicleParking.key&&(command.type==='insureCar'||bay?.kind==='depot'),'请先驾车返回车行');
  }
@@ -139,7 +144,7 @@ export function familyTrade(state,{family,uid,owner,kind,world,peers},command){
   const row=state.districts[command.city]?.preowned?.find(r=>r.listing===command.listing);
   check(row&&privatePassenger(row.model)&&vehicleInstanceId(row.vehicleInstanceId)&&row.condition>0&&
    !row.lien&&!row.loan&&!row.lease&&!row.impounded&&!row.stolen&&!Object.hasOwn(row,'rentedUntil')&&
-   parseFleetPlate(row.plate)?.city===command.city&&row.vehicleParking?.status==='parked'&&
+   registeredOwner(row,command.city)?.role==='stock'&&row.vehicleParking?.status==='parked'&&
    legalRegisteredPark(world,{...row,city:command.city},row.vehicleParking.pose)?.key===row.vehicleParking.key,
    '须核验二手实车、原牌与原车位');
  }
@@ -148,12 +153,14 @@ export function familyTrade(state,{family,uid,owner,kind,world,peers},command){
   // Keep physical continuity through the dealer's existing used lot. Never
   // carry a prior driver's foot receipt, pickup, private trip or credentials.
   const row=state.districts[prior.city].preowned[0],{key,kind,pose,revision}=prior.vehicleParking;
-  check(row.vehicleInstanceId===prior.vehicleInstanceId&&row.plate===prior.plate);
+  check(row.vehicleInstanceId===prior.vehicleInstanceId&&row.plate===prior.plate&&
+   registeredOwner(row,prior.city)?.role==='stock');
   row.vehicleParking={status:'parked',at:state.now,key,kind,pose:{...pose},revision:revision+1};
  }
  if(purchase){
   const c=p.caravan;
-  check(vehicleInstanceId(c.vehicleInstanceId)&&privatePassenger(c.model));
+  check(vehicleInstanceId(c.vehicleInstanceId)&&privatePassenger(c.model)&&
+   registeredOwner(c)?.role===(command.type==='rentCar'?'rental':'own'));
   const bay=chooseRegisteredDepotBay(world,c).pickup;
   check(bay,'无可用交车点');
   const saved=c.vehicleParking;

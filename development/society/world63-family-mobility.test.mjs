@@ -195,6 +195,10 @@ test('SQLite bank CAS, resale race, service, refresh, rental and family totals',
  assert.equal(familyGarage(family,[binding],world,new Set([original.vehicleInstanceId])).mapVehicles,1);
  assert.equal(familyGarage(family,[{...binding,kind:'enterprise'}],world).registered,0);
  assert.throws(()=>familyGarage(family,[binding,binding],world));
+ for(const flags of [{ownerId:'enterprise'},{owner:'institution'},{legacyPlateUnknown:true},{listing:1},
+  {rentedUntil:now+1000},{insuredUntil:0}]){
+  assert.throws(()=>familyGarage(family,[{...binding,caravan:{...original,...flags}}],world),/产权/);
+ }
  await assert.rejects(trade(a,0,buy,'retry'));
  assert.equal(balance(0),initial-buy.price);
  await assert.rejects(trade(a,2,buy),/占用/);
