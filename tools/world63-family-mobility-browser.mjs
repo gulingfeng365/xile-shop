@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {sandbox} from '../development/society/preview.mjs';
 import {localFamily,localFoot,testMembers} from '../development/society/world63-family-mobility-fixture.mjs';
 import {readState} from '../development/society/storage.mjs';
-import {familyGarage,prepareFamilyTrade,readFamily,travelOptions} from '../development/society/world63-family-mobility.mjs';
+import {familyGarage,settleFamilyTrade,familyTradeAuthority,readFamily,travelOptions} from '../development/society/world63-family-mobility.mjs';
 import {region,simulate} from '../site/city2d-region.js';
 import {expand} from '../site/city2d-roam.js';
 import {quoteCar,fleet} from '../site/city2d-fleet.js';
@@ -29,6 +29,7 @@ try{
  };
  const page=await browser.newPage({viewport:{width:320,height:640}});
  const errors=[];
+ let missed=false,replayed=false;
  page.on('pageerror',e=>errors.push(e.message));
  await page.route('**/*',async route=>{
   const path=new URL(route.request().url()).pathname;
@@ -36,8 +37,16 @@ try{
   if(path==='/summary')return route.fulfill({json:await summary()});
   if(path==='/confirm'&&route.request().method()==='POST'){
    const motion=await localFoot(env,id,world);
-   const batch=await prepareFamilyTrade(db,{...head(),owner,uid:id,kind:'private',world,peers:[],request:'buy',motion},cmd);
-   try{await db.batch(batch)}catch(e){
+   try{
+    const result=await settleFamilyTrade(db,{...head(),owner,uid:id,kind:'private',world,peers:[],request:'buy',motion},
+     cmd,familyTradeAuthority);
+    if(!missed){
+     assert.equal(result.replayed,false);
+     missed=true;
+     return route.abort('connectionreset');
+    }
+    replayed=result.replayed;
+   }catch(e){
     assert.match(e.message,/society_bank/);
     return route.fulfill({status:409,json:{error:'settlement'}});
    }
@@ -56,7 +65,12 @@ try{
  assert.equal(balance(),500000);
  freeze(0);
  await button.click();
+ await page.getByText('未能确认成交',{exact:false}).waitFor();
+ assert.equal(missed,true);
+ assert.equal(balance(),500000-cmd.price);
+ await button.click();
  await page.getByText('自有 1 辆',{exact:false}).waitFor();
+ assert.equal(replayed,true);
  assert.equal(balance(),500000-cmd.price);
  assert.equal(await button.count(),0);
  for(const [width,height] of [[320,640],[640,320],[1280,820]]){
