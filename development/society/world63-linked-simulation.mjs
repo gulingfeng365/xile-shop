@@ -26,8 +26,7 @@ export function beforeProduction(s,log){
  advanceFinance(s)
 }
 export function afterProduction(s,log){
- advanceCareers(s,log,onStrike);
- advanceActivities(s,log,{hasLanguageCertificate})
+ advanceCareers(s,log,onStrike,studying=>advanceActivities(s,log,{hasLanguageCertificate,studying}))
 }
 export function jobOffer(s,f,role,p,index){
  if(!f)return;

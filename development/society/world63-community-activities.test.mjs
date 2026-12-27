@@ -8,6 +8,8 @@ import {create,advance,act} from './model.mjs';
 import {newBlankPlayer} from './player-shape.mjs';
 import {communityVolunteerIndex,contributeAssociationHelp} from './community.mjs';
 import {communityActivitiesAct,activitiesView,advanceActivities} from './world63-community-activities.mjs';
+import {afterProduction} from './world63-linked-simulation.mjs';
+import {recordLaborCost} from './world63-labor-relations.mjs';
 import {careerAct,careerView} from './world63-career-development.mjs';
 import {activitiesPanel} from '../../site/city2d-community-activities.js';
 import {sandbox} from './preview.mjs';
@@ -339,5 +341,53 @@ test('driving and English coaches need matching live credentials, seats and ener
   submit('peer',answers[0]);
   assert.equal(student.energy,0);
   assert.equal(question('peer').hint,undefined);
+ }
+});
+
+test('a scheduled courier can use one reserved NPC seat for the actual exam, with no second shift',()=>{
+ for(const present of [true,false]){
+  const s=fixture(),teacher=s.people.starter,f=s.firms[8],courier=s.npcs[42];
+  careerAct(s,'starter',{op:'enroll',course:'driving',city:0,price:18},check);
+  for(const answer of ['停在停止线前','让行人先通过']){
+   const {ticket,choices}=careerView(s,'starter',[0]).question;
+   careerAct(s,'starter',{op:'answer',ticket,answer:choices.indexOf(answer)},check)
+  }
+  for(const n of s.npcs.slice(0,60))n.activity='在岗';
+  found(s,'volunteer');
+  const g=s.associations.at(-1),q=g.program;
+  perform(s,'starter','coach',{group:g.id,openedAt:q.openedAt});
+  assert.equal(q.npcs,0);assert.equal(q.coach,'driving');
+  assert.equal(teacher.communityPractice.reason,'coach');
+  s.now=++s.tick*shiftMs;
+  for(const n of s.npcs.slice(0,60))n.activity='在家休息';
+  Object.assign(courier,{activity:'在岗',energy:60,skill:11,loyalty:90,xp:{8:3}});
+  f.cash-=16;courier.funds+=16;recordLaborCost(s,f,16,courier,8);
+  afterProduction(s,()=>{});
+  assert.equal(q.npcs,5);
+  const school=f.cash,saved=courier.funds;
+  s.now=++s.tick*shiftMs;
+  if(present)courier.activity='在家休息';
+  afterProduction(s,()=>{});
+  if(present){
+   assert.equal(q.npcs,6);assert.equal(q.reasons.lesson,1);
+   assert.equal(courier.communityPractice.reviewed,true);
+   assert.equal(courier.career.studiedAt,undefined);
+   assert.equal(courier.career.pending.attempts,1);
+   assert.equal(courier.career.pending.assisted,1);
+   assert.equal(courier.energy,55);
+   assert.equal(f.cash,school+18);assert.equal(courier.funds,saved-18);
+   afterProduction(s,()=>{});
+   assert.equal(courier.career.pending.attempts,1);
+   assert.equal(q.npcs,6);assert.equal(courier.funds,saved-18)
+  }else{
+   assert.equal(q.npcs,5);
+   s.now=++s.tick*shiftMs;
+   afterProduction(s,()=>{});
+   assert.equal(q.npcs,6);assert.equal(q.reasons.lesson,undefined);
+   assert.equal(courier.career,undefined)
+  }
+  join(s,'peer',g.id);
+  perform(s,'peer','attend',{group:g.id,openedAt:q.openedAt});
+  assert.equal(q.players,2);assert.equal(q.npcs+q.players,8)
  }
 });

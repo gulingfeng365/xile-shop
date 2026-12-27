@@ -91,6 +91,11 @@ function experience(s,p,sector){
  return completed;
 }
 const licenseFor=job=>['公交司机','货车司机'].includes(job.title)?'driving':job.title==='导游'?'english':null;
+// Useful qualifications can raise wages even when a licence is not a
+// condition of employment. A converted post uses only its new requirements.
+const electives={快递员:'driving',调度员:'driving',编辑:'english',酒店经理:'english',
+ 质检员:'automation',维修员:'automation',工程师:'automation'};
+const electiveSectors=[7,8,11];
 const conversion=(f,role)=>paths[f.sector]?.steps.find(([slot],i)=>slot===role&&i<levelOf(f));
 
 // A quote, never proof of a vacancy or a payment. Existing exams, appointment
@@ -110,8 +115,9 @@ export function careerJob(s,f,role,person,index=s.firms.indexOf(f)){
  const retain=incumbent&&missing.length>0;
  const job=step&&!retain?{...base,title:step[2],duty:step[3]}:base;
  const educationPay=Number(stage>=2)+Number(specialist(person,f.sector));
+ const optional=!step&&electives[base.title];
  const certificatePay=Number(person?.certificates?.[index+'-'+role]===true)+
-  (required&&earned(person,required)?2:0);
+  (required&&earned(person,required)?2:optional&&earned(person,optional)?1:0);
  const experiencePay=Math.min(2,Math.floor(shifts/3));
  const technologyPay=step&&!retain?(senior?4:2):0;
  return {...job,pay:job.pay+educationPay+certificatePay+experiencePay+technologyPay,
@@ -302,23 +308,50 @@ export function careerAct(s,id,a,check){
  return [0,grade(s,p,a.answer)];
 }
 
-function npcStudy(s,f,index,role,onStrike){
+function electiveFor(s,f,index,role,n){
+ const key=electives[jobAt(f,role)?.title],paid=n.laborShift;
+ // Career prospects alone cannot spend a resident's last savings. Look for
+ // regular paid work in this same role, and two subsistence reserves.
+ if(!key)return;
+ // Electives add one yuan per paid shift. A worker with lower attachment
+ // first looks for a track record long enough to cover the tuition.
+ const price=courses[key].price;
+ const tenure=n.loyalty>=70?3:n.loyalty>=55?Math.ceil(price/2):price;
+ if(n.funds<130+price||!(n.xp?.[index]>=tenure)||
+    !paid||paid.firm!==index||paid.round!==(f.round??0)||paid.cid!==(n.cid??n.id??null)||
+    paid.generation!==generation(n)||!(paid.amount>0)||!natural(paid.tick)||
+    paid.tick>s.tick||s.tick-paid.tick>=18)return;
+ return key
+}
+function planStudy(s,f,index,role,onStrike,studying){
  const n=s.npcs[index*5+role];
+ const at=s.tick*shiftMs;
  if(!n||n.activity!=='在家休息'||!(n.energy>=30)||n.career?.studiedAt>=s.tick||
-  n.tram||n.coverUntil>=s.tick||n.knockedOutUntil>s.tick*shiftMs||inCustody(n.armory?.case)||
+  n.communityPractice?.at>=at||n.laborShift?.tick===s.tick||n.deceased||n.lifeStatus==='deceased'||
+  n.incident||n.suspended||(n.health??100)<60||n.work||n.assignment||n.railJourney||
+  n.outing?.until>at||n.leisure?.active?.until>at||n.tram||n.coverUntil>=s.tick||n.knockedOutUntil>s.tick*shiftMs||inCustody(n.armory?.case)||
   onStrike(s,f,role,n)||!(n.xp?.[index]>0))return;
  const grant=trainingOffer(s,f,index,role,n);
- const key=record(n)?.pending?.course??grant?.plan.course??conversion(f,role)?.[4]??licenseFor(jobAt(f,role));
+ const key=record(n)?.pending?.course??grant?.plan.course??conversion(f,role)?.[4]??
+  licenseFor(jobAt(f,role))??electiveFor(s,f,index,role,n);
  if(!key||earned(n,key))return;
  if(!record(n)?.pending&&!(grant?useTraining(s,n,grant):enroll(s,n,key,f.city,true)))return;
+ studying.set(n,index)
+}
+function finishStudy(s,n,index){
  if(!natural(s.nextPaper+1))return;
- const q=n.career.pending;
+ const q=n.career.pending,coached=!!practiceHint(s,n,q);
+ const group=n.communityPractice?.at===s.tick*shiftMs;
+ if(group&&!coached)return;
  // Same questions and tuition. Practice improves the chance of passing;
  // seeded skill alone never produces a certificate or work experience.
- const prepared=n.skill+Math.min(3,n.xp[index])+q.attempts*2+(practiceHint(s,n,q)?2:0)>=7+q.passed*2;
+ const prepared=n.skill+Math.min(3,n.xp[index])+q.attempts*2+(coached?2:0)>=7+q.passed*2;
  const answer=(correctIndex(q)+(prepared?0:1))%3;
- n.career.studiedAt=s.tick;
- n.memory=courses[key].label+' · '+grade(s,n,answer);
+ // A coached attempt is the exercise within this session. The resident
+ // has no second, independent study slot or additional work this shift.
+ if(group)n.communityPractice.reviewed=true;
+ else n.career.studiedAt=s.tick;
+ n.memory=(group?'社群带练 · ':'')+courses[q.course].label+' · '+grade(s,n,answer);
 }
 function progressResearch(s,f,index,onStrike,log){
  const r=f.innovation,q=r.project;
@@ -338,7 +371,8 @@ function progressResearch(s,f,index,onStrike,log){
  log(s,f.name+'完成'+q.name+'研发，新增'+q.title+'转岗机会');
 }
 
-export function advanceCareers(s,log,onStrike=()=>false){
+export function advanceCareers(s,log,onStrike=()=>false,arrangePractice){
+ const studying=new Map();
  let market;
  for(const [index,f] of s.firms.entries()){
   if(!open(f))continue;
@@ -350,12 +384,14 @@ export function advanceCareers(s,log,onStrike=()=>false){
    const q=researchQuote(s,f,market??=localTechnology(s));
    if(q)startResearch(s,f,q);
   }
-  // Once the seat is used its term disappears from new offers. An enrolled
-  // worker must still be able to finish while the project is in progress.
-  if(levelOf(f)||f.innovation?.project||f.sector===8||f.sector===11){
-   for(let role=0;role<5;role++)npcStudy(s,f,index,role,onStrike);
+  if(levelOf(f)||f.innovation?.project||electiveSectors.includes(f.sector)){
+   for(let role=0;role<5;role++)planStudy(s,f,index,role,onStrike,studying);
   }
  }
+ // No persistent queue. Resolve this shift against actual local coaches
+ // and seats before committing to a solo exam.
+ arrangePractice?.(studying);
+ for(const [n,index] of studying)finishStudy(s,n,index)
 }
 
 export function careerView(s,id,focus){
@@ -384,7 +420,8 @@ export function careerView(s,id,focus){
   question:paper(s,person,student?.pending),
   training:person&&trainingOffer(s,s.firms[person.firm],person.firm,person.role,person,id),
   courses:Object.entries(courses).map(([key,{label,sector,price,use}])=>{
-   const held=earned(person,key),course={key,label,sector,price,use,earned:held};
+   const held=earned(person,key),course={key,label,sector,price,use,earned:held,
+    optional:Object.keys(electives).filter(title=>electives[title]===key)};
    if(held){
     const {provider,paid,attempts,sponsor,assisted}=student.credentials[key];
     course.certificate={provider,paid,attempts,...(assisted?{assisted}:{}),...(sponsor!=null?{sponsor}:{})};

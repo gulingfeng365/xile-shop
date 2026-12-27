@@ -272,3 +272,41 @@ test('panel actions use server quotes and tickets without trusting actor, pass o
  courseAction(s,actions.find(x=>x.label===courses.driving[2]).args,'founder');
  assert.equal(profile(s,'founder').driving,true);
 });
+
+test('optional professional training pays only for an earned skill on a related job, without blocking entry',()=>{
+ for(const [course,sector,roles] of [['driving',8,[2,3]],['english',11,[1,4]],['automation',7,[1,2,3]]]){
+  const s=setup(),p=s.people.worker,f=s.firms[sector];
+  const pay=roles.map(role=>{
+   const offer=careerJob(s,f,role,p);
+   assert.equal(offer.blocked,null);assert.equal(offer.certificatePay,0);
+   return offer.pay
+  });
+  qualify(s,course);
+  roles.forEach((role,i)=>assert.equal(careerJob(s,f,role,p).pay,pay[i]+1));
+  assert.equal(careerJob(s,f,course==='driving'?4:0,p).certificatePay,0);
+  p.generation=2;
+  roles.forEach((role,i)=>assert.equal(careerJob(s,f,role,p).pay,pay[i]))
+ }
+});
+
+test('voluntary retraining requires actual paid practice, sufficient savings and a free rest shift',()=>{
+ const s=setup(),f=s.firms[7],n=s.npcs[7*5+2];
+ Object.assign(n,{activity:'在家休息',skill:11,energy:60,funds:145,loyalty:78,xp:{7:3}});
+ shifts(s,1);assert.equal(n.career,undefined);
+ n.laborShift={tick:s.tick,firm:7,round:0,generation:1,cid:null,amount:16};
+ shifts(s,1);assert.equal(n.career,undefined);
+ n.funds=146;n.laborShift.generation=2;
+ shifts(s,1);assert.equal(n.career,undefined);
+ n.laborShift.generation=1;n.work={};
+ shifts(s,1);assert.equal(n.career,undefined);
+ delete n.work;n.xp[7]=2;
+ shifts(s,1);assert.equal(n.career,undefined);
+ n.xp[7]=3;n.loyalty=40;
+ shifts(s,1);assert.equal(n.career,undefined);
+ n.loyalty=78;
+ const bank=total(s);
+ shifts(s,1);assert.equal(n.funds,130);
+ shifts(s,1);assert.equal(n.career.credentials.automation.paid,16);
+ assert.equal(careerJob(s,f,2,n).certificatePay,1);
+ assert.equal(total(s),bank)
+});

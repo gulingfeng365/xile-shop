@@ -127,6 +127,7 @@ function motivation(s,person,kind,group,projectId,tools){
  const {n,actor,interest}=person,spec=activities[kind];
  if((n.energy??75)<spec.cost+20)return;
  const lesson=peerLesson(n,kind);
+ if(tools.studying?.has(n))return lesson?.ticket&&group?.program?.coach===lesson.course?'lesson':undefined;
  if(lesson?.qualified&&(!active(group?.program,s.tick*shiftMs)||!group.program.coach))return 'coach';
  if(lesson?.ticket)return 'lesson';
  if(bilingual(kind,n,tools))return 'language';
@@ -141,6 +142,16 @@ function motivation(s,person,kind,group,projectId,tools){
  if(kind==='neighbors'&&n.familyVisit?.met)return 'family';
  if(kind==='volunteer'&&n.trust>=70)return 'help'
 }
+// Existing groups keep two player seats. When a certified coach joins,
+// leave one of the remaining NPC seats for a paid learner until the last
+// daytime invitation. Other members can take it once the window closes.
+function reserveLesson(q,at,tools){
+ if(!q.coach||q.reasons.lesson||q.npcs<seats(q)-3)return false;
+ let next=Math.floor(at/shiftMs)+1;
+ if(next%6>=4)next+=6-next%6;
+ if(active(q,next*shiftMs))return true;
+ return tools.learners?.some(({n})=>peerLesson(n,q.kind)?.ticket)??false
+}
 const priority=reason=>['coach','lesson'].includes(reason)?6:['favorite','project','language','neighbors'].includes(reason)?5:1;
 function invite(s,groups,residents,at,tools){
  const offers=groups.map(g=>({g,x:g.program.project&&associationHelpTarget(s,g.city,g.program.project)}));
@@ -152,6 +163,7 @@ function invite(s,groups,residents,at,tools){
    // Keep two places for players to join after the background decisions.
    if(available(q)<=0||q.npcs>=seats(q)-2)continue;
    const reason=motivation(s,person,q.kind,g,x&&!x.finished&&!x.associationHelp&&x.id,tools);
+   if(reason!=='lesson'&&reserveLesson(q,at,tools))continue;
    if(reason&&(!choice||priority(reason)>priority(choice.reason)))choice={g,reason}
   }
   if(choice)participate(s,choice.g,person.n,choice.reason,at,true,tools.log??noop)
@@ -194,7 +206,8 @@ function convene(s,groups,city,residents,at,tools){
   g.owner=null;g.members=[];g.since=at;
  }
  openProgram(s,g,offer.kind,at,true);
- invite(s,[g],[offer.host,...offer.members.filter(x=>x!==offer.host)],at,tools)
+ invite(s,[g],[offer.host,...offer.members.filter(x=>x!==offer.host)],at,tools);
+ return g
 }
 export function advanceActivities(s,log=noop,tools={}){
  // runPeriod advances tick before assigning s.now; sparse catch-up must make
@@ -210,8 +223,16 @@ export function advanceActivities(s,log=noop,tools={}){
   const mayStart=(city+1)%4===s.tick%6&&!open.length;
   if(!open.length&&!mayStart)continue;
   const residents=locals(s,city,at,busy);
-  if(mayStart)convene(s,groups,city,residents,at,{...tools,log});
-  else invite(s,open,residents,at,{...tools,log})
+  const learners=[],others=[];
+  for(const person of residents)(tools.studying?.has(person.n)?learners:others).push(person);
+  // Hold a scheduled student's rest slot for their course. If no teacher
+  // or seat is available, the original solo exam still goes ahead.
+  const invitations={...tools,log,learners};
+  if(mayStart){
+   const hosted=convene(s,groups,city,others,at,invitations);
+   if(hosted)open.push(hosted)
+  }else invite(s,open,others,at,invitations);
+  if(learners.length)invite(s,open.filter(g=>g.program.coach),learners,at,invitations)
  }
 }
 function eligible(p,g,id,s,op,tools){

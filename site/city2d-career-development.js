@@ -39,6 +39,7 @@ export function careerPanel({data,city,body,el,button,card,action,show}){
   for(const course of career.courses){
    const f=firms[city*12+course.sector];
    const box=card(course.label+(course.earned?' · 已取得':''),course.use);
+   if(course.optional?.length)el(box,'small',course.optional.join('、')+'可选修，持证每班另加 1 元。');
    if(course.earned){
     const {provider,paid,attempts,sponsor}=course.certificate;
     el(box,'small',firms[provider].name+' · 作答 '+attempts+' 次 · '+(sponsor==null?'本人':firms[sponsor].name)+'已付学费 '+paid+' 元');

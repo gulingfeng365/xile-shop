@@ -37,7 +37,17 @@ for(let step=1;step<=shifts;step++){
   }
   if(attended){
    participants.add(index);attendances++;
-   if(n.communityPractice.reason==='coach')coached.add(index)
+   if(n.communityPractice.reason==='coach')coached.add(index);
+   if(n.communityPractice.reviewed){
+    assert.equal(n.communityPractice.reason,'lesson');
+    const g=s.associations.find(g=>g.id===n.communityPractice.group);
+    assert.ok(g.program.coach);
+    assert.equal(g.program.openedAt,n.communityPractice.openedAt);
+    const ticket=n.communityPractice.lessonTicket;
+    const result=n.career.credentials[g.program.coach]??n.career.pending;
+    assert.ok(result.assisted>0);
+    assert.ok(result.issuedAt===step||result.ticket!==ticket)
+   }
   }
   for(const q of [n.career?.pending,...Object.values(n.career?.credentials??{})]){
    if(q?.sponsor!=null){
