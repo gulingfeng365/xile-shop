@@ -68,7 +68,7 @@ function adapter(db){
  };
 }
 
-function fixture(t,{population=false,seed=true}={}){
+function fixture(t,{population=false,seed=true,mapDDL=sql=>sql}={}){
  const sqlite=new DatabaseSync(':memory:');
  t.after(()=>sqlite.close());
  const db=adapter(sqlite),scope={...base};
@@ -84,13 +84,74 @@ function fixture(t,{population=false,seed=true}={}){
  save();
  if(seed)seedEconomyEntities(sqlite,scope);
  if(population){
-  for(const file of [...populationSources,'world63-residential-unit-registration-candidate.sql'])sqlite.exec(sqlFile(file));
+  for(const file of [...populationSources,'world63-residential-unit-registration-candidate.sql'])sqlite.exec(mapDDL(sqlFile(file)));
   sqlite.prepare('INSERT INTO society_pop_registry_meta(epoch_id,epoch_at,baseline_sha,baseline_population) VALUES(?,?,?,25000000)')
    .run(epochId,epochAt,'44b6091f5789693b23c6cb6358d59ac4b2ae6cf23f225d2e548706f71130e7f6');
-  for(const stmt of principalMigrationDDL)sqlite.exec(stmt);
+  for(const stmt of principalMigrationDDL)sqlite.exec(mapDDL(stmt));
  }
  return {sqlite,db,scope,state,save};
 }
+
+async function bothReaders({sqlite,db,scope}){
+ sqlite.exec('PRAGMA query_only=ON');
+ try{
+  const online=await read(db,scope);
+  assert.equal(online.ok,true,online.reason);
+  sqlite.exec('BEGIN');
+  assert.deepEqual(await readOffline(sqlite,scope),online);
+  return online;
+ }finally{
+  if(sqlite.isTransaction)sqlite.exec('ROLLBACK');
+  sqlite.exec('PRAGMA query_only=OFF');
+ }
+}
+
+const oldHousing=sql=>sql.replaceAll('verified_sleeping_places','old_capacity');
+test('older optional columns disable only the affected aggregates online and offline',async t=>{
+ const before=await bothReaders(fixture(t,{population:true}));
+ assert.deepEqual([before.housing.public.registered,before.income.recipients,before.employment.seeking],[0,0,0]);
+ const partial=await bothReaders(fixture(t,{population:true,mapDDL:oldHousing}));
+ assert.equal(partial.housing.public.registered,null);
+ assert.equal(partial.housing.value,1888/1890);
+ assert.equal(partial.vehicles.value,.5);
+ assert.equal(partial.business.value,25);
+ assert.deepEqual(partial.employment,before.employment);
+ const older=await bothReaders(fixture(t,{population:true,mapDDL:sql=>
+  oldHousing(sql).replace(/\bchoice\b/g,'old_choice').replace(/\bfirm_old\b/g,'prior_firm')}));
+ assert.deepEqual([older.employment.employed,older.employment.seeking,older.income.recipients],[0,null,null]);
+ assert.deepEqual(older.business,before.business);
+ assert.deepEqual(older.vehicles,before.vehicles);
+ assert.deepEqual(older.housing,partial.housing);
+});
+
+test('only a missing optional schema can trigger a retry and the mandatory cursor must still match',async t=>{
+ const {db,sqlite,scope}=fixture(t,{population:true,mapDDL:oldHousing});
+ let batches=0;
+ const unavailable={...db,batch(){batches++;throw Error('storage unavailable')}};
+ assert.equal((await read(unavailable,scope)).ok,false);
+ assert.equal(batches,1);
+ // As in D1, defer compilation until the batch runs. The world advances
+ // after the failed batch. No successful aggregate may cross the cursor.
+ let attempts=0;
+ const deferred={
+  prepare(sql){
+   let args=[];
+   return {bind(...values){args=values;return this},all(){return db.prepare(sql).bind(...args).all()}};
+  },
+  batch(items){
+   attempts++;
+   try{return db.batch(items)}
+   catch(error){
+    sqlite.exec('UPDATE society_world SET version=version+1');
+    throw Error('D1_ERROR',{cause:error});
+   }
+  }
+ };
+ const stale=await read(deferred,scope);
+ assert.equal(stale.ok,false);
+ assert.match(stale.reason,/时点/);
+ assert.equal(attempts,2);
+});
 
 test('one persisted head, player-only ownership, one unit per listing and no personal contents or writes',async t=>{
  const {db,sqlite,scope,state,save}=fixture(t);

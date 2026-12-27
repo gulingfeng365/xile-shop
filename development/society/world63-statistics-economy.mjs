@@ -110,7 +110,7 @@ function housingPanel(r,typed,limit){
  const scope='63 城挂牌登记空置率，每幢仅计挂牌的一套。扣除产权、有效租约和出生住房保留，未核验实际居住或可出租状态。';
  const capped=r?.players>limit||r?.npcHousing>limit;
  const unknown={...unavailable(scope,'ratio',capped?overLimit:missing),listed:listings.length,owned:null,rented:null,
-  birthReserved:null,npcHousingIncluded:typed,actualVacancyRate:null};
+  birthReserved:null,npcHousingIncluded:typed&&!!r,actualVacancyRate:null};
  if(!r||capped||r.listed!==listings.length||r.listed!==1890)return unknown;
  const {listed,owned,rented,birthReserved,invalid}=r;
  const occupied=owned+rented+birthReserved;
@@ -199,6 +199,49 @@ export async function projectStatisticsEconomy(scope,sources,{typed,hasAssignmen
   model:{employment:modelEmployment(head),income:await modelIncome(head,sources)}};
 }
 
+// A staged migration can expose the right table name with older columns.
+// Only schema errors can remove a panel. Never reinterpret a failed read,
+// a malformed value or a changed world as an empty ledger.
+export function missingEconomySchema(error){
+ return [error,error?.cause].some(e=>/no such (?:table|column|index):/i.test(e?.message??e?.error??e));
+}
+
+function statement(db,{sql,args},probe=false){
+ const stmt=db.prepare(probe?'SELECT * FROM ('+sql+') LIMIT 0':sql);
+ return args.length?stmt.bind(...args):stmt;
+}
+
+async function batchRows(db,queries){
+ const keys=Object.keys(queries);
+ const batch=await db.batch(keys.map(k=>statement(db,queries[k])));
+ return Object.fromEntries(keys.map((key,i)=>{
+  const row=batch[i];
+  if(row?.success===false)throw Error(row.error??'economy read failed');
+  return [key,row?.results?.[0]];
+ }));
+}
+
+async function onlineRows(db,queries){
+ try{return await batchRows(db,queries)}
+ catch(error){
+  if(!missingEconomySchema(error))throw error;
+  // D1 may report a preparation error only when executing the whole batch.
+  // Probe dependencies without reading data, then rerun one complete batch
+  // with the mandatory head. Never mix rows from different transactions.
+  const usable={head:queries.head};
+  for(const [name,q] of Object.entries(queries)){
+   if(name==='head')continue;
+   try{
+    const probe=await statement(db,q,true).all();
+    if(probe.success===false)throw Error(probe.error??'economy schema probe failed');
+    usable[name]=q;
+   }catch(e){if(!missingEconomySchema(e))throw e}
+  }
+  if(Object.keys(usable).length===Object.keys(queries).length)throw error;
+  return batchRows(db,usable);
+ }
+}
+
 // The schema probe discovers optional additive migrations. Every data query
 // including the source head executes in one read-only D1 transaction.
 export async function readStatisticsEconomy(db,scope={},sources={}){
@@ -206,11 +249,7 @@ export async function readStatisticsEconomy(db,scope={},sources={}){
  try{
   const tables=new Set((await db.prepare(tablesSQL).all()).results.map(r=>r.name));
   const plan=economyReadPlan(scope,tables);
-  const batch=await db.batch(Object.values(plan.queries).map(({sql,args})=>{
-   const stmt=db.prepare(sql);
-   return args.length?stmt.bind(...args):stmt;
-  }));
-  const rows=Object.fromEntries(Object.keys(plan.queries).map((key,i)=>[key,batch[i]?.success===false?null:batch[i]?.results?.[0]]));
+  const rows=await onlineRows(db,plan.queries);
   return await projectStatisticsEconomy(scope,sources,plan,rows);
  }catch{return bad('经济统计暂时无法核验。')}
 }

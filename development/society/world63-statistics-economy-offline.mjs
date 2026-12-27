@@ -2,7 +2,7 @@
 // connection and transaction. This module never opens a file, starts a
 // transaction, creates tables or changes D1.
 import {buildEconomySQL,appointmentEvidence,headSQL,tablesSQL} from './world63-statistics-economy-sql.mjs';
-import {validEconomyScope,matchesEconomyHead,economyReadPlan,projectStatisticsEconomy} from './world63-statistics-economy.mjs';
+import {validEconomyScope,matchesEconomyHead,economyReadPlan,projectStatisticsEconomy,missingEconomySchema} from './world63-statistics-economy.mjs';
 
 const fullSQL=buildEconomySQL(true);
 const step=32768;
@@ -54,7 +54,9 @@ export async function readOfflineStatisticsEconomy(sqlite,scope,sources={}){
   const plan=economyReadPlan(scope,tables,fullSQL);
   for(const [key,{sql,args}] of Object.entries(plan.queries)){
    if(key==='head')continue;
-   rows[key]=key==='employment'?readEmploymentShards(sqlite,scope):sqlite.prepare(sql).get(...args);
+   try{
+    rows[key]=key==='employment'?readEmploymentShards(sqlite,scope):sqlite.prepare(sql).get(...args);
+   }catch(e){if(!missingEconomySchema(e))throw e}
   }
   return await projectStatisticsEconomy(scope,sources,plan,rows);
  }catch{return failed('离线经济统计暂时无法核验。')}
