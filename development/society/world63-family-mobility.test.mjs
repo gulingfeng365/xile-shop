@@ -110,6 +110,22 @@ test('reuse an immutable matching roster only and retain the civil commit guard'
  assert.equal(e.db.prepare('SELECT deposit FROM bank_accounts WHERE user_id=?').get(uid).deposit,500000);
 });
 
+test('a newer motion clock requires the matching committed cursor and never dates a posting in the future',async t=>{
+ const e=sandbox(),{XILE_DB:db}=e;t.after(()=>e.db.close());
+ const {ids:[uid],head}=await localFamily(e);
+ const motion=await localFoot(e,uid,world);
+ const ctx={...head(),uid,request:'current-cursor',owner,world,kind,peers:[],motion:{...motion,worldMs:now+60}};
+ const buy={type:'registerCar',city:0,model:1,price:quoteCar(1).total};
+ const clock={...head(),source:'formal-committed-processed-clock-v1',ok:true,paused:false,readyForActualActivities:true,
+  processedWorldMs:now,maxActualEventWorldMs:now,authoritativeWorldMs:now+60};
+ for(const processedClock of [undefined,{...clock,paused:true},{...clock,worldVersion:4},
+  {...clock,readyForActualActivities:false},{...clock,authoritativeWorldMs:now+61},{...clock,maxActualEventWorldMs:now+1}]){
+  await assert.rejects(prepareFamilyTrade(db,{...ctx,processedClock},buy),/时钟/);
+ }
+ await db.batch(await prepareFamilyTrade(db,{...ctx,processedClock:clock},buy));
+ assert.equal(e.db.prepare('SELECT world_ms FROM society_receipts WHERE actor=? AND request_id=?').get(uid,ctx.request).world_ms,now);
+});
+
 test('one bank posting across concurrent duplicate requests, timeouts, later sale and lost acknowledgement',async t=>{
  const dir=mkdtempSync(join(tmpdir(),'family-replay-')),path=join(dir,'world.sqlite');
  const a=sandbox(path),b=sandbox(path);
