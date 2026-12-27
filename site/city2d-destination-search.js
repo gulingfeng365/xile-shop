@@ -79,6 +79,7 @@ export function bulkTransitModes(operable){
 
 // A blocked surveyed entrance can use a clearly labelled nearby ground
 // point. A missing anchor is different: never invent an area or station.
+// Arrival does not require centimetre or one-metre coincidence with the pin.
 export function destinationAccess(point,walkable,{approximate=false,maxRadius=432,safeArea=null}={}){
  // Area markers are often nominal road centres. A nearby destination
  // needs a foot-sized margin and a continuous approach from at least
@@ -98,15 +99,39 @@ export function destinationAccess(point,walkable,{approximate=false,maxRadius=43
  const exact=usableDestination(point,accept);
  if(exact)return {point:exact,approximate:false};
  if(!approximate||!finite(point))return null;
- const step=safeArea?12:48;
- for(let radius=step;radius<=Math.min(maxRadius,432);radius+=step){
+ if(!Number.isFinite(maxRadius)||maxRadius<=0)return null;
+ const limit=Math.min(maxRadius,432),step=safeArea?12:48;
+ for(let radius=step;radius<=limit;radius+=step){
   const count=radius<144?8:16;
   for(let n=0;n<count;n++){
    const angle=n/count*Math.PI*2,p=[point[0]+Math.cos(angle)*radius,point[1]+Math.sin(angle)*radius];
    if(accept(...p))return {point:p,approximate:true};
   }
  }
- return null;
+ // Ray samples can miss a walkable gap beside a real door. Search the same
+ // nearby band on a one-metre grid; still never invent a place without an anchor.
+ const grid=24,reach=Math.floor(limit/grid)*grid;
+ let best=null,bestGap=Infinity;
+ for(let dy=-reach;dy<=reach;dy+=grid)for(let dx=-reach;dx<=reach;dx+=grid){
+  const gap=Math.hypot(dx,dy);
+  if(gap<1||gap>limit||gap>=bestGap)continue;
+  const p=[point[0]+dx,point[1]+dy];
+  if(!accept(...p))continue;
+  best=p;bestGap=gap;
+ }
+ return best?{point:best,approximate:true}:null;
+}
+export function resolveSafeDestination(name,point,walkable,{approximate=true,safeArea=null}={}){
+ const access=destinationAccess(point,walkable,{approximate,safeArea});
+ if(!access)return null;
+ return {name:access.approximate&&typeof name==='string'&&!name.endsWith('（附近）')?name+'（附近）':name,
+  point:access.point,approximate:access.approximate};
+}
+export function unreachableDestinationCaption(name,reason='blank'){
+ const label=typeof name==='string'&&name?name:'这个地点';
+ if(reason==='restricted')return '「'+label+'」位于限制区域，无法开始自动导航。请另选开放入口。';
+ if(reason==='roadless')return '「'+label+'」附近没有核实可走的出入口，无法开始自动导航。请改选附近街道。';
+ return '没有核对到「'+label+'」的可步行入口。空白处不会生成新地点。请另选入口。';
 }
 export function* destinationSurveyCells(home,areas,maximum=48){
  const seen=new Set();
@@ -145,7 +170,7 @@ export function rentalDoorAccess(tile,id,walkable,streetPlace,preferred){
  return best?{point:best,approximate:false}:null
 }
 
-export function civicDestination(target,{lookup,walkable,streetPlace,approximate=false}){
+export function civicDestination(target,{lookup,walkable,streetPlace,approximate=false,nearbyGround=null}){
  if(!target?.name||!Number.isInteger(target.i)||!Number.isInteger(target.j))return null;
  const tile=lookup(target.i,target.j);
  if(!tile?.stops)return null;
@@ -158,7 +183,9 @@ export function civicDestination(target,{lookup,walkable,streetPlace,approximate
  }
  id??=tile.key?'stop'+tile.key:'bus';
  const result=target.kind==='rented-apartment'
-  ?rentalDoorAccess(tile,id,walkable,streetPlace):destinationAccess(tile.stops[id],walkable,{approximate});
+  ?rentalDoorAccess(tile,id,walkable,streetPlace):destinationAccess(tile.stops[id],walkable)||
+   (approximate&&explicit&&nearbyGround?destinationAccess(tile.stops[id],walkable,
+    {approximate:true,safeArea:(x,y)=>nearbyGround(tile,x,y)}):null);
  return result?{id,name:target.name,city:target.city,point:result.point,...(result.approximate?{approximate:true}:{})}:null;
 }
 
@@ -166,9 +193,17 @@ export function civicDestination(target,{lookup,walkable,streetPlace,approximate
 // Distinguish a disabled option from a completed search with no suitable bus.
 export function unboardedTripCaption(name,kind,busRequested){
  if(kind==='unavailable')return busRequested
-  ?'没找到能接到「'+name+'」的公交路线。你可以改为步行，人物会按可通行路段前进。'
-  :'未选择公交，也暂未核验从当前位置到「'+name+'」的全程步行路线。你仍可尝试沿可通行路段步行。';
+  ?'没找到能接到「'+name+'」的公交路线。全程步行也未核实，当前路线无解。可改选其他入口或尝试步行。'
+  :'未选择公交，也暂未核验从当前位置到「'+name+'」的全程步行路线。请另选入口或尝试步行。';
  return '步行到 '+name+'。'+(busRequested?'没有更合适且已运行的公交线路。':'未选择公交，按已核验的步行路线前往。')
+}
+export function partialTripCaption(name,plan){
+ const last=plan?.legs?.at(-1)?.to??plan?.lastStop??plan?.to;
+ if(!last)return '当前没有可确认的最后一站，暂不出发。';
+ const remaining=Number.isFinite(plan.remaining)&&plan.remaining>=0
+  ?'，距 '+name+' 约 '+Math.round(plan.remaining/24)+' 米（直线）':'';
+ // A distance-only candidate is not a proven walk. Recheck at the curb.
+ return '公共交通可到的最后一站是 '+last+remaining+'。下车后会再核对剩余步行路线，没有确认可走的路就留在站边。';
 }
 
 // Empty Finder results come from surveyed local cells, never default favourites.
