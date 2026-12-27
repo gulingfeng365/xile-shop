@@ -33,8 +33,8 @@ export async function fetchExactNationalCatalogDemand(req,env,authorize){
  try{
   if(suffix==='')body=exactly(body,'/occupation-national-pilot/panel.js?view=catalog-demand',exactDemandPath+'/panel.js');
   else if(suffix==='/panel.js'){
-   body=exactly(body,"async function get(path){const r=await fetch('/occupation-national-pilot/api?view=catalog-demand'+path,{cache:'no-store'})","async function get(district){const r=await fetch('"+exactDemandPath+"/api',{cache:'no-store',headers:district?{'"+exactDemandDistrictHeader+"':district}:{}})");
-   body=exactly(body,"get('&district='+encodeURIComponent(selected))",'get(selected)');
+   body=exactly(body,"const r=await fetch('/occupation-national-pilot/api?view=catalog-demand'+(district===null?'':'&district='+encodeURIComponent(district)),init);",
+    "const r=await fetch('"+exactDemandPath+"/api',{...init,...(district===null?{}:{headers:{'"+exactDemandDistrictHeader+"':district}})});");
   }else return hidden();
  }catch{return hidden()}
  return new Response(body,{status:200,headers});
