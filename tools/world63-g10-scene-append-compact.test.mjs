@@ -54,9 +54,17 @@ function fixture(change=()=>{}){
  put('INSERT INTO society_pop_append_tranche_approvals VALUES(?)',approval);
  put('INSERT INTO society_pop_append_tranche_activations VALUES(?,?,?,?,?,?)',tranche,E,AT,approval,activation,4);
  change(sqlite,put);
- let reads=0,fail=false;
- const db={prepare(sql){assert.match(sql,/^\s*(SELECT|WITH)\b/i);return{bind(...params){const stmt=sqlite.prepare(sql);return{first:async()=>{reads++;if(fail)throw Error('synthetic read failed');const r=stmt.get(...params);return r?{...r}:null},all:async()=>{reads++;if(fail)throw Error('synthetic read failed');return {results:stmt.all(...params).map(x=>({...x}))}}}}}}};
- return {db,close:()=>sqlite.close(),count:()=>reads,fail:()=>{fail=true}};
+ let reads=0,roundTrips=0,fail=false;
+ const take=()=>{reads++;if(fail)throw Error('synthetic read failed')};
+ const db={prepare(sql){assert.match(sql,/^\s*(SELECT|WITH)\b/i);return{bind(...params){const stmt=sqlite.prepare(sql);return{
+  first:async()=>{roundTrips++;take();const r=stmt.get(...params);return r?{...r}:null},
+  all:async()=>{roundTrips++;take();return {results:stmt.all(...params).map(x=>({...x}))}},
+  // Test-only D1-style prepared read, executed in one native transaction.
+  batchRows:()=>{take();return {success:true,results:stmt.all(...params).map(x=>({...x})),meta:{changes:0,changed_db:false}}}
+ }}}},async batch(statements){
+  roundTrips++;sqlite.exec('BEGIN');try{const result=statements.map(s=>s.batchRows());sqlite.exec('COMMIT');return result}catch(e){sqlite.exec('ROLLBACK');throw e}
+ }};
+ return {db,close:()=>sqlite.close(),count:()=>reads,roundTrips:()=>roundTrips,fail:()=>{fail=true}};
 }
 const oldCall=(db,ordinal)=>original.readUnifiedGeneratedAdmission(db,q(ordinal),original.unifiedGeneratedAdmissionAuthority);
 const newCall=(db,ordinal,opts={})=>compact.read(db,q(ordinal),opts.scope??scope,opts.old??old,opts.append??append,opts.token??authority);
@@ -129,3 +137,6 @@ test('snapshot and caller fences reject stale shard, C38 revocation, failed DB, 
  assert.equal(await call(true,null,null,{append:false}),'existingCompact');assert.equal(await call(false,null,null,{append:false}),'oldOwner');
  assert.equal(await call(true,null,async()=>'injected',{append:false}),'injected');
 });
+
+// Shared synthetic fixture for the subsequent bounded admission batch test.
+export {fixture,scope,old,append,q,resolvePopulation,cidProposal,readMember,memberAuthority,authority,districtInfo,epochSQL,compact};
