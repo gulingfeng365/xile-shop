@@ -4,6 +4,23 @@ import {isArmoredVehicle} from './city2d-gear-catalog.js';
 import {weaponConfiscated} from './city2d-law.js';
 
 const ownedCount=(armory,id)=>Number(armory?.gear?.owned?.[id]||0);
+const wornProjection=actor=>actor?.wornArmor??actor?.vitals;
+
+// The public owner snapshot explicitly lists what is worn and separately
+// reports the active shield detail. Neither local inventory nor the
+// catalog's default may fill an unverified durability value.
+export function armorPanelState(actor,spec){
+ const slot=spec?.id==='riotshield'?'riotShield':spec?.kind==='armor'?spec.slot:null;
+ const worn=wornProjection(actor);
+ const record=slot==='riotShield'?worn?.riotShield:
+  slot==='head'||slot==='torso'?worn?.armor?.[slot]:null;
+ if(!record||record.key!==spec.id)return {worn:false,durability:null};
+ const bar=actor?.sceneCondition?.shieldDetails?.[slot];
+ const durability=Number.isSafeInteger(bar?.max)&&bar.max>=1&&bar.max<=100&&
+  Number.isSafeInteger(bar.value)&&bar.value>=0&&bar.value<=bar.max
+  ?{value:bar.value,max:bar.max}:null;
+ return {worn:true,durability};
+}
 
 export function equippedSlots(armory,actor){
  const slots=[];
@@ -16,7 +33,7 @@ export function equippedSlots(armory,actor){
    action:held?'卸下':'空手',
   equipped:!!held
  });
- const helmet=actor?.vitals?.armor?.head;
+ const helmet=wornProjection(actor)?.armor?.head;
  slots.push({
   slot:'helmet',
   id:helmet?.key||null,
@@ -24,7 +41,7 @@ export function equippedSlots(armory,actor){
   action:'卸下',
   equipped:!!helmet?.key
  });
- const vest=actor?.vitals?.armor?.torso;
+ const vest=wornProjection(actor)?.armor?.torso;
  slots.push({
   slot:'vest',
   id:vest?.key||null,
@@ -48,8 +65,7 @@ function ownsItem(armory,actor,spec){
  if(spec.kind==='ammo')return Number(armory?.ammoByType?.[spec.ammo]||0)>0||ownedCount(armory,spec.id)>0;
  if(armory?.items?.[spec.id])return true;
  if(ownedCount(armory,spec.id)>0)return true;
- if(spec.kind==='armor'&&actor?.vitals?.armor?.[spec.slot]?.key===spec.id)return true;
- if(spec.id==='riotshield'&&actor?.vitals?.riotShield?.key==='riotshield')return true;
+ if(armorPanelState(actor,spec).worn)return true;
  return false;
 }
 
@@ -60,10 +76,10 @@ export function ownedEquipmentCards(armory,actor){
   if(!ownsItem(armory,actor,spec))continue;
   const vehicle=isArmoredVehicle(spec.id);
   const seized=weaponConfiscated(spec,armory);
+  const armor=spec.kind==='armor'||spec.id==='riotshield';
+  const state=armorPanelState(actor,spec);
   const worn=spec.kind==='immunity'?armory?.gear?.worn?.immunity===spec.id
-   :spec.kind==='armor'?actor?.vitals?.armor?.[spec.slot]?.key===spec.id
-   :spec.id==='riotshield'?actor?.vitals?.riotShield?.key==='riotshield'
-   :armory?.selected===spec.id;
+   :armor?state.worn:armory?.selected===spec.id;
   cards.push({
    id:spec.id,
    name:spec.name,
@@ -71,6 +87,7 @@ export function ownedEquipmentCards(armory,actor){
     ?(spec.ammo+' ×'+Number(armory?.ammoByType?.[spec.ammo]||0))
     :(spec.ammo||spec.category||''),
    status:seized?'已扣押':worn?'已装备':vehicle?'已拥有 · 载具':'已拥有',
+   ...(state.durability?{durability:state.durability}:{}),
    action:seized?'已扣押':vehicle?'去停靠点取车':worn?(spec.kind==='ammo'?'领取':'卸下'):(spec.kind==='consumable'?'使用':'装备'),
    vehicle,
    seized,
@@ -86,12 +103,15 @@ export function catalogEquipmentCards(armory,actor,{ownedOnly=true}={}){
  for(const spec of Object.values(catalogItems)){
   if(spec.id==='superwalk'||spec.id==='fists')continue;
   const owned=ownsItem(armory,actor,spec);
+  const armor=spec.kind==='armor'||spec.id==='riotshield';
+  const state=armorPanelState(actor,spec);
   cards.push({
    id:spec.id,
    name:spec.name,
    subtitle:spec.ammo||spec.category||'',
-   status:owned?(armory?.selected===spec.id||armory?.gear?.worn?.immunity===spec.id?'已装备':'已拥有'):'未拥有',
-   action:owned?(isArmoredVehicle(spec.id)?'去停靠点取车':'装备'):'领取',
+   status:owned?((armor?state.worn:armory?.selected===spec.id||armory?.gear?.worn?.immunity===spec.id)?'已装备':'已拥有'):'未拥有',
+   action:owned?(isArmoredVehicle(spec.id)?'去停靠点取车':state.worn?'卸下':'装备'):'领取',
+   ...(state.durability?{durability:state.durability}:{}),
    owned,
    tab:spec.kind==='ammo'?'ammo':isArmoredVehicle(spec.id)?'vehicle':spec.kind==='armor'||spec.kind==='immunity'||spec.id==='riotshield'?'armor':'weapon'
   });
