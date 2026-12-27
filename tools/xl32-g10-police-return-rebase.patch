@@ -30,12 +30,9 @@
   return '现场处理记录已完成；本回执不认定违法、不扣款。';
  }
  const reviewLocation=(call,now)=>Number.isSafeInteger(call?.number)&&call.number>0&&
-@@ -175,6 +183,7 @@
-   check(sameIdentity(target[1],call.subjectScope)&&identity(s.people[id]),'来电或警员身份已变化；请重新登记');
-   dispatchHistory(call,s.now);
-   call.dispatch={actor:id,actorScope:identity(s.people[id]),dispatchAt:s.now,until:s.now+dispatchLease};
-+  if(isolatedPoliceReturn)delete s.people[id].work.policeReturn;
+@@ -178,3 +186,4 @@
    s.people[id].work.policeDispatch={caller:target[0],number:call.number,at:s.now};
++  if(isolatedPoliceReturn)delete s.people[id].work.policeReturn;
    return '已分派本人的现场勤务，尚未出发。';
   }
 @@ -225,6 +234,7 @@

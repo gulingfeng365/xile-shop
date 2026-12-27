@@ -16,6 +16,7 @@ import {world63OwnerEntry} from './world63-owner-entry.mjs';
 import {installG10PoliceReturnFixture} from '../../tools/xl32-g10-police-return-local.mjs';
 
 const national=process.env.CITY_NATIONAL==='1',options={skip:!national,timeout:120000};
+const lateReviewFixture=process.env.G10_TEST_LATE_REVIEW==='1';
 const dir=mkdtempSync(join(tmpdir(),'g10-return-case-'));
 const local=national?installG10PoliceReturnFixture():null;
 after(()=>{local?.stop();rmSync(dir,{recursive:true,force:true})});
@@ -50,7 +51,7 @@ test('the existing workplace map resolves all 63 actual police lobbies',options,
   assert.equal(policeStation(-1),null);
 });
 
-async function fixture(t,legacy=false,{host=owner,active=true}={}) {
+async function fixture(t,legacy=false,{host=owner,active=true,lateReview=false}={}) {
   const database=join(dir,crypto.randomUUID()+'.sqlite');
   const clock={worldMs:base,motionMs:1000,paused:false,rate:1.5,protocol:'world63-dual-phase-v1',revision:3};
   const move=elapsed=>{clock.motionMs+=elapsed;clock.worldMs+=Math.floor(elapsed*clock.rate);};
@@ -110,7 +111,22 @@ async function fixture(t,legacy=false,{host=owner,active=true}={}) {
   await here(report,caller);
   await command(caller,'call',{kind:'help'});
   const number=(await desk()).reviewQueue[0].number;
+  if(lateReview){move(80000);await here(ground)}
   await command(officer,'reviewCall',{number});
+  if(lateReview){
+    move(40000);await here(report,caller);
+    const before=await readState(env.XILE_DB);
+    const receipts=env.db.prepare('SELECT count(*) n FROM society_receipts').get().n;
+    const denied=await command(caller,'call',{kind:'property'},409);
+    assert.match(denied.error,/正在核实/);
+    const after=await readState(env.XILE_DB);
+    assert.equal(after.version,before.version);
+    assert.equal(after.state.policeDeskSeq,before.state.policeDeskSeq);
+    assert.deepEqual(after.state.people[caller.id].policeCall,before.state.people[caller.id].policeCall);
+    assert.equal(env.db.prepare('SELECT count(*) n FROM society_receipts').get().n,receipts);
+    await here(ground);
+    assert.deepEqual((await desk()).reviewQueue[0],{number,at:base,reason:'请求协助',mine:true});
+  }
   await command(officer,'dispatchCall',{number});
   await here(entrance);
   await command(officer,'departCall',{number});
@@ -131,8 +147,9 @@ async function fixture(t,legacy=false,{host=owner,active=true}={}) {
     change,walk,restart,resolution};
 }
 
-test('resolved call to signed lobby return with persistence, one private receipt, CAS and no payment',options,async t=>{
-  const f=await fixture(t);
+test(lateReviewFixture?'late review retry preserves the original case through same-lobby return':
+  'resolved call to signed lobby return with persistence, one private receipt, CAS and no payment',options,async t=>{
+  const f=await fixture(t,false,{lateReview:lateReviewFixture});
   const {officer,peer,caller,number}=f;
   const before=await f.state();
   // If the new dispatcher is later disabled, its private metadata must
