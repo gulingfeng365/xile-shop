@@ -149,6 +149,11 @@ dialog::backdrop{background:#0c292a88}dialog p{margin:12px 0 20px}
 #facilityMapPanel label:nth-child(2){flex:2 1 242px}
 .paged>.row{margin-top:10px;justify-content:flex-end;gap:8px}
 @media(max-width:420px){#facilityMapPanel label:nth-child(2){flex-basis:100%;order:3}.network button{padding-inline:6px}}
+#productionReport{display:grid;grid-template-columns:100%;gap:12px;border-top:1px solid var(--line);padding-top:16px}
+#productionReport .scroll{margin-top:12px}#outputChart{max-width:760px;width:100%;margin:auto}
+#outputChart svg{display:block}#outputChart p{font-size:14px;margin-top:12px}
+.actualKey{color:#176357}.normalKey{color:#9b643b}
+#productionTest label:nth-child(2){flex-basis:172px}#productionTest label:first-child{flex-basis:168px}
 </style></head>
 <body>
 <header>
@@ -179,7 +184,7 @@ dialog::backdrop{background:#0c292a88}dialog p{margin:12px 0 20px}
     <div class="head"><h3>开发推演口径</h3><div class="row"><button id="export">导出 63 城日报</button><button id="save">保存推演</button><button id="restore">载入推演</button><input id="file" type="file" accept=".json" hidden></div></div>
     <p>人口来自 C38 历史档案，2,500 万人按地区和年龄组统计。13,227,834 户按城乡及收入分组核算。切换城市只改变查看范围。游戏内的人口准入、资产、岗位与地图均保持原状。</p>
     <p>三个服务情景共用同一组人口，队列分别推进。原图按每校 850 席、每家医院每日 60 人次估算。开发期补建在次日开放，区级规划使用各区指标。所有金额均为模拟联邦币。</p>
-    <p>推演文件只记录参数、单日网点调整、天数及各市补建日期，载入时会重新计算。单轮最长 3,650 天。所有操作只影响当前开发页。</p>
+    <p>推演文件只记录参数、网点调整、行业限产、天数及各市补建日期，载入时会重新计算。单轮最长 3,650 天。所有操作只影响当前开发页。</p>
   </footer>
  </div>
 </main>

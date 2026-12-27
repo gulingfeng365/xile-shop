@@ -1,3 +1,4 @@
+import {exercisePanel,orderDetails} from './national-market-view.js';
 import {serviceBuildPanel,networkMetric,networkNames} from './national-service-build.js';
 import {cityServiceDetails} from './national-service-view.js';
 // The text and map coordinates rendered below come from bundled regional and
@@ -113,6 +114,7 @@ export function market(ctx){
  });
  return cards([['家庭日收入',m.income,fmt(h.households)+' 户'],['日常开支',m.expenses,'含租金 '+fmt(m.rentPaid)],
    ['购买餐食',m.spent,fmt(m.sold)+' 份'],['企业净现金收益',m.profit,'营业额减已付成本']])+
+ exercisePanel(ctx)+
  '<div class="grid equal"><article>'+head('餐食需求',chip(ctx.label))+
  meter('已购买',m.sold,m.demand)+meter('预算不足',m.unaffordable,m.demand,true)+meter('有预算但缺货',m.stockout,m.demand,true)+
  '<p class="note">试试把产能调到 0%，推进两天观察库存。调回 100% 后，补货会在次日开售。</p></article>'+
@@ -121,6 +123,7 @@ export function market(ctx){
  '<article>'+head('供货链',chip('小麦 → 到站麦粮 → 面粉 → 营养餐'))+
  table(['商品','单价','日产能','期初','售出','投入原料','产出','期末','营收','付现成本','盈亏','待付费用'],chain.reverse())+
  '<p class="note">各市按四个行业汇总核算，投入 1 份原料产出 2 份商品。农场从农业产能收获小麦。期初库存和流动资金取模型设定，企业间结算不重复计入居民消费。</p></article>'+
+ orderDetails(ctx,markets)+
  '<article>'+head('家庭预算',chip(fmt(groups.length)+' 个城乡收入组'))+
  table(['收入组','户数','人数','收入','日常支出','其中租金','购餐','其他欠费','租金欠费','累计结余','未满足餐食'],rows)+
  '<p class="note">同一辖区、城乡和收入段内合并预算。租金按各收入组的模拟租住量计入支出，先付其他日常费用和租金，再购买餐食。每月 30 个模拟日，零头滚入后续日期。企业付现成本和家庭日常开支流向模型外部，未动用玩家余额。</p></article>';

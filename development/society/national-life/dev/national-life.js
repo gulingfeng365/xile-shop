@@ -1,3 +1,5 @@
+import {beginProductionTest,productionLimit} from '../market-exercise.js';
+import {mountProduction} from './national-market-view.js';
 import {mountServiceMap,networkNames} from './national-service-build.js';
 import {finishServices} from '../service-cycle.js';
 import {mountServiceTrial} from './national-service-view.js';
@@ -41,6 +43,7 @@ function render(){
  for(const b of all('[data-tab]'))b.setAttribute('aria-selected',b.dataset.tab===tab);
  for(const b of all('[data-network]'))b.setAttribute('aria-pressed',b.dataset.network===network);
  el('content').innerHTML=screens[tab](ctx);
+ if(tab==='market')mountProduction(ctx,(production,days)=>advance([{days,values:settings,production}]),maxDays);
  if(tab==='homes')mountHousing(ctx,reportError);
  if(tab==='services'){
    mountPages(ctx);
@@ -71,7 +74,7 @@ function lock(value){
 function appendChange(changes,policy,trial){
  if(trial){changes.push({days:1,values:{...policy},trial});return}
  const previous=changes.at(-1);
- if(previous&&!previous.trial&&Object.keys(levers).every(k=>previous.values[k]===policy[k]))previous.days++;
+ if(previous&&!previous.trial&&!previous.production&&Object.keys(levers).every(k=>previous.values[k]===policy[k]))previous.days++;
  else changes.push({days:1,values:{...policy}});
 }
 async function advance(segments,reset=false,completion=null,serviceDates=null){
@@ -107,10 +110,16 @@ async function advance(segments,reset=false,completion=null,serviceDates=null){
      const policy=settingsFor(segment.values);
      const trial=segment.trial===undefined?null:serviceTrial(segment.trial);
      if(trial&&segment.days!==1)throw Error('单次网点推演只适用一天');
+     const production=segment.production===undefined?null:productionLimit(segment.production,segment.days);
+     if(production){
+       if(trial)throw Error('限产和网点调整须分段推演');
+       state=beginProductionTest(state,production,segment.days);
+       changes.push({days:segment.days,values:{...policy},production});
+     }
      for(let day=0;day<segment.days;day++){
        state=applyBuild(advanceNation(state,policy,{trial}));
        recordDay(state,history);
-       appendChange(changes,policy,trial);
+       if(!production)appendChange(changes,policy,trial);
        if(performance.now()-last>60&&state.day<stop){
          el('clock').textContent=state.day+' / '+stop+' 天';
          await nextFrame();
@@ -148,6 +157,10 @@ async function restore(file){
        throw Error('进度参数不完整');
      const values=settingsFor(s.values);
      if(Object.values(values).some(value=>value>300||value%5!==0))throw Error('参数超出开发页可调范围');
+     if(s.production!==undefined){
+       if(p.schema!==ctx.data.format||s.trial!==undefined)throw Error('限产记录版本或参数不符');
+       return {days:s.days,values,production:productionLimit(s.production,s.days)};
+     }
      if(s.trial!==undefined){
        if(s.days!==1||p.schema!==ctx.data.format)throw Error('网点推演版本或时长不符');
        return {days:1,values,trial:serviceTrial(s.trial)};
