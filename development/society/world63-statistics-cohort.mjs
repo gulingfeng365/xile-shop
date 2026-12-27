@@ -21,6 +21,7 @@ const tables = [
   ['initial_simulation_partition', 'initial_simulation_approval', 'initial_simulation_revocation'],
   ['activity_tick', 'activity_approval', 'activity_revocation']
 ].map(group => group.map(table => 'world63_pop_' + table + '_v1'));
+export const statisticsCohortTables = Object.freeze(tables.flat());
 const schemaSQL = "SELECT name FROM sqlite_master WHERE type='table' AND name IN (" +
   tables.flat().map(name => "'" + name + "'").join(',') + ')';
 const maxPartitions = 1536;

@@ -58,7 +58,9 @@ const motionSources = ['world63_formal_motion_heads', 'world63_formal_motion_rec
 const commuteSources = ['world63_npc_bakery_commute_trips', 'world63_npc_bakery_commute_intents',
   'world63_npc_wage_reservations'];
 const cidIndex='society_pop_source_cid_idx';
-const sources = [cidIndex, ...memberSources, ...housingSources, ...shiftSources, ...motionSources, ...commuteSources];
+export const statisticsEventTables = Object.freeze([...memberSources,...housingSources,...shiftSources,...motionSources,...commuteSources]);
+const selectionIndex='world63_formal_job_choice_post_selection';
+const sources = [cidIndex,selectionIndex,...statisticsEventTables];
 const schemaSQL = `SELECT name FROM sqlite_master WHERE type IN ('table','index') AND name IN (${sources.map(() => '?').join(',')})`;
 
 // The live reader never enumerates a whole historical ledger to answer a
@@ -68,25 +70,36 @@ const schemaSQL = `SELECT name FROM sqlite_master WHERE type IN ('table','index'
 // The separate local reader uses an immutable, read-only SQLite transaction.
 export const eventReadLimit=16384;
 export const motionReadLimit=65536;
-function gates(motion,{indexed,offline,shift}) {
+function gates(motion,{indexed,offline,shift,exact,selected}) {
+  // For a bounded set of ordinals, probe by canonical TEXT keys. A decimal
+  // prefix such as "1" would otherwise also visit every key from "10" to
+  // "19999999" across the differing key widths.
+  const points=motion && exact;
+  const source=points?'points':'ranges';
+  const input=points?base+`, points(lo,hi,area) AS MATERIALIZED (
+    SELECT lo,hi,area FROM ranges UNION ALL SELECT lo+1,hi,area FROM points WHERE lo<hi)`:base;
   const exceeds=(from,limit=eventReadLimit)=>offline ? '0' :
     'EXISTS(SELECT 1 FROM '+from+' LIMIT 1 OFFSET '+limit+')';
   const actorRange=table=>`s CROSS JOIN ranges q CROSS JOIN ${table} v WHERE
     v.epoch_id=s.eid AND v.epoch_at=s.origin AND v.ordinal BETWEEN q.lo AND q.hi`;
   // Charge for keys visited by the lexical search even across digit widths.
-  const heads='s CROSS JOIN ranges q CROSS JOIN world63_formal_motion_heads g';
+  const heads='s CROSS JOIN '+source+' q CROSS JOIN world63_formal_motion_heads g';
   const activeRange=`WHERE g.epoch_id=s.eid AND g.epoch_at=s.origin AND g.subject_kind='generated-npc'
-    AND g.subject_key BETWEEN CAST(q.lo AS TEXT) AND CAST(q.hi AS TEXT)`;
+    AND g.subject_key ${points?'=CAST(q.lo AS TEXT)':'BETWEEN CAST(q.lo AS TEXT) AND CAST(q.hi AS TEXT)'}`;
   const receipts=heads+` CROSS JOIN world63_formal_motion_receipts z ON z.epoch_id=g.epoch_id
     AND z.epoch_at=g.epoch_at AND z.subject_kind=g.subject_kind AND z.subject_key=g.subject_key `+
     activeRange+' AND length(g.subject_key)=length(CAST(q.lo AS TEXT)) AND g.world_ms>s.since';
   const checks=[indexed ? '0' : exceeds("society_entities WHERE kind IN ('people','npcs')")];
-  if(motion) checks.push(exceeds(heads+' '+activeRange,motionReadLimit),exceeds(receipts,motionReadLimit));
+  if(motion) {
+    if (!points) checks.push(exceeds(heads+' '+activeRange,motionReadLimit));
+    checks.push(exceeds(receipts,motionReadLimit));
+  }
   else checks.push(exceeds(actorRange('society_pop_members')),exceeds(actorRange('society_pop_events')));
-  const choices=!motion && shift ? exceeds('s CROSS JOIN world63_formal_job_choice_receipts WHERE epoch_id=s.eid AND epoch_at=s.origin') : '0';
+  const eligible=selected?" INDEXED BY "+selectionIndex+" WHERE outcome='candidate-selected' AND ":" WHERE ";
+  const choices=!motion && shift ? exceeds('s CROSS JOIN world63_formal_job_choice_receipts'+eligible+'epoch_id=s.eid AND epoch_at=s.origin') : '0';
   const overflow=offline?'0':'CASE '+checks.map(probe=>'WHEN '+probe+' THEN 1').join(' ')+' ELSE 0 END';
-  return base+`, guard AS MATERIALIZED (SELECT ${overflow} limited,${choices} shiftLimited),
-    b AS MATERIALIZED (SELECT ranges.* FROM guard CROSS JOIN ranges WHERE NOT limited)`;
+  return input+`, guard AS MATERIALIZED (SELECT ${overflow} limited,${choices} shiftLimited),
+    b AS MATERIALIZED (SELECT ${source}.* FROM guard CROSS JOIN ${source} WHERE NOT limited)`;
 }
 
 // Unary + removes the column affinity so SQLite can use the partial
@@ -176,10 +189,10 @@ const checkedIn = event('attendance','attendance',`e.proof_id=json_extract(a.cur
  AND json_extract(e.next_state_json,'$.attendance.assignmentId')=a.assignment`);
 // No index on ordinal in the selection table. Restrict to live shifts once
 // before matching them to actual appointments.
-const shifts = `, shifts AS MATERIALIZED (
+const shifts = selected => `, shifts AS MATERIALIZED (
  SELECT j.ordinal,j.cid,j.generation,j.member_revision,j.world_version,j.world_ms,j.site_id,
    j.role_key,j.sector,j.employer_id
- FROM guard CROSS JOIN s CROSS JOIN world63_formal_job_choice_receipts j
+ FROM guard CROSS JOIN s CROSS JOIN world63_formal_job_choice_receipts j ${selected?'INDEXED BY '+selectionIndex:''}
  WHERE NOT limited AND NOT shiftLimited AND j.epoch_id=s.eid AND j.epoch_at=s.origin AND j.choice='apply' AND j.outcome='candidate-selected'
  AND j.shift_start<=s.now AND s.now<j.shift_end AND j.world_version<=s.version)`;
 const duringShift = event('appointment','employment',`${matchesJob}
@@ -194,7 +207,7 @@ const duringShift = event('appointment','employment',`${matchesJob}
 
 function memberSQL(flags) {
   const {housing,shift,indexed}=flags;
-  return `${gates(false,flags)}${members(indexed)}${shift ? shifts : ''}, facts AS MATERIALIZED (
+  return `${gates(false,flags)}${members(indexed)}${shift ? shifts(flags.selected) : ''}, facts AS MATERIALIZED (
  SELECT a.area, a.home IS NOT NULL AND ${event('residence','residence',residenceMatch)} recordedHome,
   ${housing ? "a.home IS NOT NULL AND a.household IS NOT NULL AND " + event('residence','residence',occupied) : 'NULL'} housed,
   a.assignment IS NOT NULL AND ${event('appointment','employment',matchesJob)} appointed,
@@ -243,7 +256,7 @@ function motionSQL(flags) {
    AND r.generation=h.generation AND r.topology_hash=h.topology_hash AND r.expected_seq<h.seq
   WHERE h.epoch_id=s.eid AND h.epoch_at=s.origin AND h.subject_kind='generated-npc' AND h.generation=1
    AND h.world_ms>s.since AND h.world_ms<=s.now AND h.world_version<=s.version AND h.seq>0
-   AND h.subject_key BETWEEN CAST(b.lo AS TEXT) AND CAST(b.hi AS TEXT)
+   AND h.subject_key ${flags.exact?'=CAST(b.lo AS TEXT)':'BETWEEN CAST(b.lo AS TEXT) AND CAST(b.hi AS TEXT)'}
    AND length(h.subject_key)=length(CAST(b.lo AS TEXT))
    AND h.subject_key=CAST(CAST(h.subject_key AS INTEGER) AS TEXT)
    AND substr(h.cid,1,8)='npc-cid-' AND length(h.cid)=72 AND substr(h.cid,9) NOT GLOB '*[^a-f0-9]*'
@@ -340,17 +353,22 @@ async function eventBatch(db,flags,bind) {
   }
 }
 
-export async function readStatisticsEventGroups(db,scope,period='hour',{offline=false,both=false}={}) {
+export async function readStatisticsSchema(db) {
+  const schema=await db.prepare(schemaSQL).bind(...sources).all();
+  if (!schema.success) throw Error('statistics schema unavailable');
+  return new Set(schema.results.map(x=>x.name));
+}
+
+export async function readStatisticsEventGroups(db,scope,period='hour',{offline=false,both=false,exact=false,tables:knownTables}={}) {
   if (both && (!offline || period!=='day')) return null;
   const ranges=checkedWindows(scope?.windows);
   if (!ranges || !Object.hasOwn(statisticsPeriods,period) || !sameStatisticsHead(scope,scope)) return null;
   const {epochId,epochAt,worldVersion,worldMs}=scope;
   try {
-    const schema=await db.prepare(schemaSQL).bind(...sources).all();
-    if (!schema.success) return null;
-    const tables=new Set(schema.results.map(x=>x.name));
+    if (exact && [...ranges.sizes.values()].reduce((n,x)=>n+x,0)>eventReadLimit) return null;
+    const tables=knownTables??await readStatisticsSchema(db);
     const has=names=>names.every(n=>tables.has(n));
-    const flags={offline,both,indexed:tables.has(cidIndex),members:has(memberSources),motion:has(motionSources)&&has(identitySources),
+    const flags={offline,both,exact,selected:tables.has(selectionIndex),indexed:tables.has(cidIndex),members:has(memberSources),motion:has(motionSources)&&has(identitySources),
       housing:has(housingSources),shift:has(shiftSources),commute:has(commuteSources)};
     const bind=sql=>db.prepare(sql).bind(epochId,epochAt,worldVersion,worldMs,worldMs-statisticsPeriods[period],ranges.json);
     const {rows,fields}=await eventBatch(db,flags,bind);

@@ -27,6 +27,20 @@ for (const {district,ordinalFirst,ordinalLast} of index.districts) {
   }
 }
 
+// Only full, frozen origin ranges leave this module for the authenticated
+// count reader. Return copies so a batch cannot mutate a future audience.
+export function statisticsAudience(area) {
+  const ranges=windows.get(area);
+  if (!ranges) return null;
+  const branch=new Map();
+  const list=ranges.map(([lo,hi,id])=>{
+    const path=lineage(id);
+    branch.set(id,path[path.findIndex(x=>x.id===area)+1]?.id??null);
+    return [lo,hi,id];
+  });
+  return {ranges:list,branch};
+}
+
 export function validStatisticsSelection({section='population',area='YD',population='scheduled',period='hour'}={}) {
   if (section==='economy') return area==='YD' && population==='scheduled' && period==='hour';
   return section==='population' && windows.has(area) && ['scheduled','index'].includes(population)
