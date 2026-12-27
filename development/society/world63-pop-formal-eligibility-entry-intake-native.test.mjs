@@ -15,7 +15,9 @@ import {createAppendTrancheStore,generatedTrancheAuthority,appendApprovalManifes
 import {createCompactSimulationAdmissionGroup,compactSimulationGroupAuthority} from './world63-pop-compact-simulation-admission-group.mjs';
 import {compactIdentityReviewCampaignHash,compactIdentityReviewScopeHash} from './world63-pop-compact-identity-review.mjs';import {compactSimulationAdmissionApprovalHash} from './world63-pop-compact-simulation-admission.mjs';
 import {entryEmployerApprovalBytes,createProtectedFormalEntryEmployer,formalEntryEmployerPath} from './world63-formal-entry-employer-owner.mjs';
-import {createFormalEligibilityEntryIntakeControl,formalEligibilityEntryIntakePath,formalEligibilityEntryScopeDigest} from './world63-pop-formal-eligibility-entry-intake.mjs';
+import * as sourceIntake from './world63-pop-formal-eligibility-entry-intake.mjs';
+const nativeIntake=process.env.ELIGIBILITY_ENTRY_PACKED_MODULE?await import(pathToFileURL(process.env.ELIGIBILITY_ENTRY_PACKED_MODULE).href):sourceIntake;
+const {createFormalEligibilityEntryIntakeControl,formalEligibilityEntryIntakePath,formalEligibilityEntryScopeDigest}=nativeIntake;
 const epochId='national-initial-world.formal.v2',epochAt=1800000000000,worldMs=epochAt+1000,scope={epochId,epochAt},host='https://xn--fjqs1p.shop';
 const hex=x=>Buffer.from(x).toString('hex'),H=x=>createHash('sha256').update(typeof x==='string'?x:JSON.stringify(x)).digest('hex');
 const ddl=n=>readFileSync(new URL(n,import.meta.url),'utf8');
@@ -142,5 +144,5 @@ test('native Workerd: admitted first-range NPC dispatch to actual protected orig
  await db.prepare('INSERT INTO world63_pop_simulation_admission_revocation_v1 VALUES(?,?,?)').bind(f.approvalId,'fixture-revocation',Date.now()).run();
  await assert.rejects(db.prepare("INSERT INTO world63_pop_eligibility_entry_dispatch_v1 SELECT ?,epoch_id,epoch_at,ordinal,cid,generation,origin_district,compact_receipt_id,identity_scope_hash,?, ?,dispatch_approval_receipt,checked_world_version,issued_real_ms,reserved_real_ms,expires_real_ms FROM world63_pop_eligibility_entry_dispatch_v1 LIMIT 1").bind(H('revoked-dispatch'),H('revoked-business'),H('revoked-entry')).run());
  assert.equal((await call(factory(q),q.env))[1].code,'fresh-eligible-first-range-proof-required');assert.deepEqual(await baseline(),after);assert.equal(runCalls,1);
- t.diagnostic(JSON.stringify({actualNativeWorkerd:true,actualOriginalCanonicalEntryOwner:true,syntheticSourceOnly:true,priorEligibility1536:1,sparseDispatches:2,realCanonicalMember:1,lifeEvents:1,appointments:1,actualAttendance:null,actualPosition:null,actualHousing:null,walletAndFirmCashUnchanged:true,ownerRunCalls:runCalls,ownerInspections:inspectCalls,archiveBatchReads:f.sourceReads(),groupReads:f.groupReads(),productionWrites:0}));
+ t.diagnostic(JSON.stringify({actualNativeWorkerd:true,packedRuntime:!!process.env.ELIGIBILITY_ENTRY_PACKED_MODULE,actualOriginalCanonicalEntryOwner:true,syntheticSourceOnly:true,priorEligibility1536:1,sparseDispatches:2,realCanonicalMember:1,lifeEvents:1,appointments:1,actualAttendance:null,actualPosition:null,actualHousing:null,walletAndFirmCashUnchanged:true,ownerRunCalls:runCalls,ownerInspections:inspectCalls,archiveBatchReads:f.sourceReads(),groupReads:f.groupReads(),productionWrites:0}));
 });
