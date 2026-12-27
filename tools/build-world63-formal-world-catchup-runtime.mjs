@@ -1,0 +1,9 @@
+// Build only the isolated catch-up controller. Formal deployed model and
+// snapshot/life guard functions are injected from exact existing main.
+import {pathToFileURL} from 'node:url';import {writeFile} from 'node:fs/promises';import {createHash} from 'node:crypto';
+const out=process.argv[2],es=process.env.ESBUILD_LIB;if(!out||!es)throw Error('output and ESBUILD_LIB required');const {build,version}=await import(pathToFileURL(es).href);if(version!=='0.25.12')throw Error('exact esbuild 0.25.12 required');
+const names={'model.mjs':['advance'],'storage.mjs':['readState','writeState'],'world63-boundary.mjs':['validWorld63'],'world63-life-growth-admission.mjs':['beginWorld63LifeCommit','finishWorld63LifeCommit'],'city2d-jobs.js':['shiftMs']};
+const plugin={name:'inject-exact-live-process-host',setup(build){build.onResolve({filter:/^\./},a=>{const n=a.path.split('/').at(-1);return Object.hasOwn(names,n)?{path:n,namespace:'formal-catchup-host'}:null});build.onLoad({filter:/.*/,namespace:'formal-catchup-host'},a=>({contents:names[a.path].map(k=>'export const '+k+'=host.'+k+';').join('\n'),loader:'js'}))}};
+const r=await build({entryPoints:['development/society/world63-formal-world-catchup.mjs'],bundle:true,write:false,format:'iife',globalName:'XileFormalCatchupBundle',platform:'browser',target:'es2022',minify:true,treeShaking:true,legalComments:'none',plugins:[plugin]});
+const source='export function createFormalWorldCatchupRuntime(host){\n'+r.outputFiles[0].text+'\nconst runtime=XileFormalCatchupBundle.createFormalWorldCatchupRuntime(host);return Object.freeze({...runtime,inspect:env=>XileFormalCatchupBundle.readFormalProcessedClockContract(env,{readClock:host.readClock})});\n}\n';
+await writeFile(out,source);console.log(JSON.stringify({bytes:Buffer.byteLength(source),sha:createHash('sha256').update(source).digest('hex')}));
