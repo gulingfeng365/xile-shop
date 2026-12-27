@@ -1,0 +1,215 @@
+--- a/development/society/legal.mjs
++++ b/development/society/legal.mjs
+@@ -1,3 +1,5 @@
++import {isolatedPoliceReturn} from './world63-g10-police-return-mode.mjs';
++import {beginPoliceReturn,returningOnFoot,acceptPoliceReturn,policeReturnView} from './world63-public-safety-return.mjs';
+ import {invitations,testify} from './testimony.mjs';
+ import {freshArmory,reportHealthIncident} from './armory-law.mjs';
+ import {codeView,enact,observeCase,openCaseRule,publicCases} from './statutes.mjs';
+@@ -88,9 +90,14 @@
+ // An active field response, linked to the exact same shift and person,
+ // is legitimate work only in its own city. Never produces pay or arrival.
+ export function policeHasFieldAssignment(s,id){return !!fieldFor(s,id,s.now)}
++export function policeReturnPulse(s,id,spot,clock,request){
++ const p=s.people[id];
++ if(isolatedPoliceReturn&&p?.work?.policeReturn)acceptPoliceReturn(p,policeEmployee(s,id,s.now),s.now,spot,clock,request,sameIdentity);
++}
+ export function policeFieldAttendance(s,id,spot){
+  const f=fieldFor(s,id,s.now);
+- if(!f||deskCity(spot)!==reviewLocation(f.call,s.now))return false;
++ if(!f)return isolatedPoliceReturn&&!!s.people[id]?.work?.policeReturn&&returningOnFoot(s.people[id],policeEmployee(s,id,s.now),s.now,spot,sameIdentity);
++ if(deskCity(spot)!==reviewLocation(f.call,s.now))return false;
+  const d=f.call.dispatch,target=f.call.location,city=reviewLocation(f.call,s.now);
+  if(d.departedAt==null)return atStationStreet(spot,city);
+  if(d.arrivedAt!=null)return Math.hypot(spot.x-target.x,spot.y-target.y)<=265;
+@@ -148,6 +155,7 @@
+  check(a.op==='resolveCall'&&d.arrivedAt!=null&&nearScene(spot,call.location,city),
+   '仅已到场的同一在岗警员可提交现场处理记录');
+  finishDispatch(s,id,call,'resolvedAt',s.now);
++ if(isolatedPoliceReturn)beginPoliceReturn(s.people[id],call,spot,clock,city,a.request);
+  return '现场处理记录已完成；本回执不认定违法、不扣款。';
+ }
+ const reviewLocation=(call,now)=>Number.isSafeInteger(call?.number)&&call.number>0&&
+@@ -175,6 +183,7 @@
+   check(sameIdentity(target[1],call.subjectScope)&&identity(s.people[id]),'来电或警员身份已变化；请重新登记');
+   dispatchHistory(call,s.now);
+   call.dispatch={actor:id,actorScope:identity(s.people[id]),dispatchAt:s.now,until:s.now+dispatchLease};
++  if(isolatedPoliceReturn)delete s.people[id].work.policeReturn;
+   s.people[id].work.policeDispatch={caller:target[0],number:call.number,at:s.now};
+   return '已分派本人的现场勤务，尚未出发。';
+  }
+@@ -225,6 +234,7 @@
+    status:dispatchStatus||(finished?'review-completed':assigned?'review-assigned':'awaiting-review'),locationAttached:!!own.location,
+    ...(dispatchStatus?stages:finished?{completedAt:own.review.finishedAt}:assigned?{assignedAt:own.review.at}:{})}}:{}),
+   ...(fieldAssignment?{fieldAssignment}:{}),
++  ...(formal&&isolatedPoliceReturn?await policeReturnView(db,s.people[id],id,policeEmployee(s,id,worldMs),worldMs,sameIdentity):{}),
+   ...(queue?{reviewQueue:queue}:{}),revision:law.revision,statutes:law.statutes};
+ }
+ const helpKinds=new Map([['hazard','现场险情'],['property','财物纠纷'],['help','请求协助']]);
+--- a/development/society/model.mjs
++++ b/development/society/model.mjs
+@@ -1,3 +1,4 @@
++import {policeReturnPulse} from './legal.mjs';
+ import {municipalAction,municipalFormalAct} from './world63-municipal-formal.mjs';
+ import {captureFormalManufacturing,deriveFormalManufacturingReceipt,appendFormalManufacturingReceipt,publicManufacturingEvidence} from './world63-formal-manufacturing.mjs';
+ import {prepareFormalLot,reserveFormalLot,inspectFormalLot,stageFormalLotShipment,finishFormalLotShipment,releaseFormalLot,viewFormalManufacturingLots} from './world63-formal-manufacturing-lots.mjs';
+@@ -663,6 +664,7 @@
+   check(shift);
+   const from=w?Math.max(shift.last,spot?.onlineSince??0):shift.last;
+   if(s.now>=from&&s.now-from<=12000*50)shift.elapsed=Math.min(period,shift.elapsed+s.now-from);
++  if(formalWorld63&&w?.policeReturn)policeReturnPulse(s,id,spot,runningClock,a.request);
+   shift.last=s.now;return 0
+  }
+  case 'backup':{
+--- a/development/society/presence.mjs
++++ b/development/society/presence.mjs
+@@ -1,3 +1,5 @@
++import {isolatedPoliceReturn} from './world63-g10-police-return-mode.mjs';
++import {observePoliceReturn} from './world63-public-safety-return-walk.mjs';
+ import {capture} from './traffic.mjs';
+ import {region,simulate} from '../../site/city2d-region.js';
+ import {expand} from '../../site/city2d-roam.js';
+@@ -44,7 +46,7 @@
+ 
+ // Positions are ephemeral visual hints, never authority for money or roles.
+ // The same formal map water contract is used by local driving and presence.
+-export async function presence(db,user,a,stamp=Date.now(),worldMs,recordCrossing,formalParking=false){
++export async function presence(db,user,a,stamp=Date.now(),worldMs,recordCrossing,formalParking=false,returnClock=null){
+  if(a.leave===true){
+   await db.prepare('UPDATE society_presence SET seen=0 WHERE actor=?').bind(user).run();
+   return {nearby:[]}
+@@ -55,6 +57,7 @@
+    y<(street?-north*height:0)||y>=(street?deep*height-offset:560))throw new RuleError('地点错误');
+  const own=await db.prepare(`SELECT json_extract(e.body,'$.armory.case') AS legal,
+   json_extract(e.body,'$.assembly') AS assembly,json_extract(e.body,'$.avatar') AS avatar,json_extract(e.body,'$.generation') AS generation,json_extract(e.body,'$.cid') AS cid,
++  ${isolatedPoliceReturn&&returnClock?"json_extract(e.body,'$.work.policeReturn') AS policeReturn,json_extract(o.detail,'$.policeTrace') AS policeTrace,":""}
+   json_extract(e.body,'$.social') AS social,json_extract(e.body,'$.caravan') AS caravan,p.seen,json_extract(o.detail,'$.drive') AS drive,json_extract(o.detail,'$.onlineSince') AS onlineSince,json_extract(o.detail,'$.registeredMotion') AS registeredMotion
+   FROM (SELECT ? AS actor) u
+   LEFT JOIN society_entities e ON e.kind='people' AND e.entity_id=u.actor
+@@ -97,6 +100,10 @@
+   if(motion)detail.registeredMotion=motion;
+  }
+  const crossing=detail.drive&&own?.seen>0&&capture(JSON.parse(own.drive||'null'),detail.drive);
++ if(isolatedPoliceReturn&&!vehicle&&returnClock&&own?.policeReturn){
++  const observed=observePoliceReturn(own,{room,x,y,vehicle},returnClock,stamp);
++  if(observed)detail.policeTrace=observed;
++ }
+  if(!vehicle&&street&&own?.assembly)detail.assembly=own.assembly;
+  if(!vehicle)detail.avatar=playerProfile(user,JSON.parse(own?.avatar||'null'),own?.generation,worldMs);
+  // This server sample starts a new interval after an explicit departure
+--- a/development/society/worker.mjs
++++ b/development/society/worker.mjs
+@@ -1,3 +1,5 @@
++import {isolatedPoliceReturn} from './world63-g10-police-return-mode.mjs';
++import {guardedReturnPulse} from './world63-public-safety-return.mjs';
+ import {municipalAction,municipalView} from './world63-municipal-formal.mjs';
+ import {highwayEnabled} from './highway-authority.mjs';
+ import {farmAction,farmAllowed} from './world63-farm-trade.mjs';
+@@ -109,7 +111,7 @@
+   const pursuitBefore=env[existingWorld63]===true&&command?.type==='armory'&&command.op==='police'
+    ?s.people[user]?.armory?.case:null;
+   const courtChanged=!paused&&advance(s,now,observers,{formalWorld63:env[existingWorld63]===true});
+-  let delta=0,replay=false,payout,parkingFence;
++  let delta=0,replay=false,payout,parkingFence,returnPulse;
+   if(command){
+    const receipt=await query('SELECT command,version FROM society_receipts WHERE actor=? AND request_id=?',user,command.request).first();
+    if(receipt&&receipt.command!==JSON.stringify(command))throw new RuleError('请求编号已被使用');
+@@ -149,7 +151,9 @@
+     if(command.type==='highway')at=await query('SELECT room,x,y,vehicle FROM society_presence WHERE actor=? AND seen>?',user,Date.now()-5000).first();
+     if(manufacturingPresence)at=await readManufacturingPresence(query,user,manufacturingPresence);
+     else if(['start','pulse','duty','backup','handover','cancel','deliver'].includes(command.type)){
+-     at=await query(`SELECT p.room,p.x,p.y,json_extract(o.detail,'$.onlineSince') AS onlineSince
++     const returnFields=isolatedPoliceReturn&&s.people[user]?.work?.policeReturn?
++      "p.vehicle,p.seen,json_extract(o.detail,'$.policeTrace') AS policeTrace,":'';
++     at=await query(`SELECT p.room,p.x,p.y,${returnFields}json_extract(o.detail,'$.onlineSince') AS onlineSince
+       FROM society_presence p LEFT JOIN society_outfits o ON o.actor=p.actor
+       WHERE p.actor=? AND p.seen>?`,user,Date.now()-5000).first();
+     }
+@@ -232,6 +236,9 @@
+     if(!pursuitExpired)delta=act(s,user,command,(actor,amount,offer)=>{payout={actor,amount,offer}},at,peers,lifeRule,clock,railBoardReceipt,env[existingWorld63]===true,homeMarketEnabled,
+      env.WORLD63_VEHICLE_INSTANCE==='new-issues-v1'&&(env[existingWorld63]===true||env.SOCIETY==='sandbox'),
+      command.type==='highwayJourney'&&highwayEnabled(env,env[existingWorld63]===true)?{stamp:Date.now(),scope:env[existingWorld63]===true?await world63VisualReturnScope(db,user,s.people[user]):user}:null);
++    if(isolatedPoliceReturn&&env[existingWorld63]&&command.type==='pulse'&&delta===0&&at?.policeTrace&&
++     s.people[user].privatePoliceService?.proof===command.request)
++     returnPulse=guardedReturnPulse(db,user,command,row.version+1,now,at,s.people[user].privatePoliceService);
+     if(formalBefore)keepOfficialPayEvidence(s.people[user],{command,before:formalBefore,amount:delta,worldMs:now});
+     if(captureEvents)recordSocietyReceipt(s,{actor:user,command,delta,worldMs:now,previousJob,previousWork,previousAppointment,archivedAppointment,resale:payout?.offer,acceptedGift,previousDiplomas,previousFirmCount,previousLoan,archivedLoan,previousLife});
+     // Pin the short-lived visual to the most recent presence sample, not
+@@ -250,7 +257,7 @@
+    try{
+     await db.batch([
+      posted&&parkingFence?query('INSERT INTO society_receipts VALUES(?,?,?,?,CASE WHEN '+parkingFence.sql+' THEN ? ELSE -1 END,?)',user,command.request,JSON.stringify(command),delta,...parkingFence.bind,version,now):
+-     query('INSERT INTO society_receipts VALUES(?,?,?,?,?,?)',posted?user:'',posted?command.request:crypto.randomUUID(),posted?JSON.stringify(command):'tick',delta,version,now),
++     returnPulse??query('INSERT INTO society_receipts VALUES(?,?,?,?,?,?)',posted?user:'',posted?command.request:crypto.randomUUID(),posted?JSON.stringify(command):'tick',delta,version,now),
+      ...(payout?[query('INSERT INTO society_receipts VALUES(?,?,?,?,?,?)',payout.actor,'sale:'+version,'sale',payout.amount,version,now)]:[]),
+      ...writeState(db,s,version,row.previous)
+     ])
+@@ -328,7 +335,8 @@
+     if(raw.length>800)return reply({},413);
+     a=JSON.parse(raw);
+     if(url.pathname.endsWith('/presence')){
+-     const clock=await sample(env);
++     const movement=isolatedPoliceReturn&&env[existingWorld63]===true?await readClock(env):null;
++     const clock=movement?{now:movement.worldMs,paused:movement.paused,...(movement.calendar?{calendar:movement.calendar}:{})}:await sample(env);
+      // Piggyback the already-authoritative clock sample on this room's normal
+      // presence response. The crop read is indexed by the authenticated actor.
+      let farmCrop;
+@@ -351,7 +359,7 @@
+      const view=await presence(env.XILE_DB,session.user_id,a,Date.now(),clock.now,async event=>{
+       const data=await processWorld(env,session.user_id,{type:'camera',request:crypto.randomUUID(),event});
+       return data.me.tickets?.find(t=>t.at===event.at&&t.key===event.key)
+-     },env[existingWorld63]===true);
++     },env[existingWorld63]===true,movement);
+      return reply({...view,...crop});
+     }
+     if(a?.type==='camera')return reply({error:'仅限路口自动抓拍'},403);
+--- a/site/city2d-pocket.js
++++ b/site/city2d-pocket.js
+@@ -853,6 +853,7 @@
+ 
+ // Unlike the legacy /life iframe, this uses the same scoped world and actor
+ // as the map. No phone number, target or asserted coordinates are submitted.
++import {normalizePoliceReturns,renderPoliceReturns} from '../development/society/world63-public-safety-return-phone.mjs';
+ export const mapPoliceReasons=Object.freeze({hazard:'现场险情',property:'财物纠纷',help:'请求协助'});
+ const policeTime=t=>Number.isSafeInteger(t)&&t>=0;
+ const policeAfter=(t,previous)=>policeTime(t)&&t>=previous;
+@@ -914,7 +915,8 @@
+  const own=call==null?null:{at:call.at,reason:call.reason,status:call.status,locationAttached:call.locationAttached};
+  if(own)for(const key of ['assignedAt','completedAt','dispatchAt','departedAt','arrivedAt','resolvedAt','interruptedAt'])
+   if(policeTime(call[key]))own[key]=call[key];
+- return {paused:data.paused,call:own,queue:queue?.map(({number,at,reason,mine})=>({number,at,reason,...(mine===true?{mine}: {})}))??null,fieldAssignment:field};
++ return {paused:data.paused,call:own,queue:queue?.map(({number,at,reason,mine})=>({number,at,reason,...(mine===true?{mine}: {})}))??null,fieldAssignment:field,
++  ...normalizePoliceReturns(data,field)};
+ }
+ export const mapPoliceRequest=kind=>typeof kind==='string'&&Object.hasOwn(mapPoliceReasons,kind)
+  ?{type:'legal',op:'call',kind}:null;
+@@ -936,9 +938,10 @@
+  const status=node('p','',{id:'world63PoliceStatus',role:'status'});
+  const receipt=node('p','',{id:'world63PoliceReceipt'});
+  const choices=node('div','',{id:'world63PoliceReasons'});
++ const service=node('section','',{id:'world63PoliceService',hidden:'','aria-label':'我的归队记录'});
+  const desk=node('section','',{id:'world63OnDutyReview',hidden:''});desk.hidden=true;
+  const refresh=button('刷新接警记录',()=>read());
+- panel.append(telecom,title,about,status,receipt,choices,desk,refresh);dialog.append(panel);
++ panel.append(telecom,title,about,status,receipt,choices,service,desk,refresh);dialog.append(panel);
+  let openedScope=null,sequence=0,posting=null,data=null;
+  const same=(n=sequence)=>dialog.open&&n===sequence&&!!openedScope&&openedScope===scope();
+  const clear=()=>{data=null;receipt.textContent='';receipt.hidden=true};
+@@ -948,6 +951,7 @@
+   const call=data?.call,field=data?.fieldAssignment,viewSequence=sequence;
+   receipt.hidden=!call;
+   receipt.textContent=call?call.reason+' · '+dispatchCallLabels[call.status]+' · '+(call.locationAttached?'已附游戏内位置':'未附游戏内位置'):'';
++  renderPoliceReturns(service,same()?data:null,{node,cityNames,industries});
+   desk.hidden=(!data?.queue&&!field)||!same();
+   desk.replaceChildren();
+   if(!desk.hidden){
+@@ -1006,7 +1010,8 @@
+   if(!projected){status.textContent=fallback||'接警台暂不可用，未核实任何新记录。';render();return false}
+   data=projected;
+   status.textContent=projected.paused?'正式世界已暂停，不能提交新请求。':
+-   fallback||(data.call?'可查看上一次提交的正式记录。':'暂无你的接警记录。');
++   fallback||(data.call?'可查看上一次提交的正式记录。':data.returnAssignment?'请步行返回原警局。':
++    data.returnReceipt?'归队凭证仅本人可见。':'暂无你的接警记录。');
+   render();return true
+  }
+  async function send(command){
