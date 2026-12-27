@@ -65,12 +65,18 @@ function validRide(ride,scope){
   [ride.lastPhase,ride.wallAt,ride.arrivalPhase,ride.boardedPhase].every(v=>v==null||finite(v)&&v>=0)&&
   (ride.boardedPhase==null||ride.arrivalPhase==null||ride.arrivalPhase>ride.boardedPhase)
 }
-function matchesItinerary(trip,ride,scope){
+function savedItinerary(trip,ride,scope){
+ // Match the queued journey limit and reject missing segments before
+ // serialization. A discarded connection leaves the accepted seat intact.
  if(!trip||trip.scope!==scope||!point(trip.destination)||!Array.isArray(trip.legs)||
-    !Number.isInteger(trip.index)||trip.index<0||trip.index>=trip.legs.length)return false;
+    trip.legs.length>192||!Number.isInteger(trip.index)||trip.index<0||trip.index>=trip.legs.length)return null;
  const leg=trip.legs[trip.index];
- return leg?.line?.mode==='公交'&&leg.line.route===ride.key&&leg.from===ride.from&&leg.to===ride.to&&
-  trip.legs.every(l=>validLeg(l)&&named(l.line?.route)&&['公交','地铁'].includes(l.line.mode))
+ if(leg?.line?.mode!=='公交'||leg.line.route!==ride.key||leg.from!==ride.from||leg.to!==ride.to)return null;
+ for(const l of trip.legs){
+  if(!validLeg(l)||!named(l.line?.route)||!['公交','地铁'].includes(l.line.mode))return null;
+ }
+ return {destination:trip.destination,legs:trip.legs,index:trip.index,
+  partial:trip.partial===true,longEgress:trip.longEgress===true,scope};
 }
 
 export function persistBoardedRide(storage,scope,ride,autoTrip=null){
@@ -82,10 +88,7 @@ export function persistBoardedRide(storage,scope,ride,autoTrip=null){
   serviceRevision:ride.serviceRevision??null,...(ride.routeGroundProof?{routeGroundProof:ride.routeGroundProof}:{}),silverStop:!!ride.silverStop,
   boardedPhase:ride.boardedPhase??ride.apricotStamp?.boardedPhase??null,
   apricotStamp:ride.apricotStamp??null,line:ride.line??null,
-  autoTrip:matchesItinerary(autoTrip,ride,scope)?{
-   destination:autoTrip.destination,legs:autoTrip.legs,index:autoTrip.index,
-   partial:!!autoTrip.partial,longEgress:!!autoTrip.longEgress,scope
-  }:null
+  autoTrip:savedItinerary(autoTrip,ride,scope)
  };
  try{storage.setItem(prefix+scope,JSON.stringify(payload));return true}
  catch{return false}
@@ -96,7 +99,7 @@ export function readBoardedRide(storage,scope){
  try{
   const value=JSON.parse(storage.getItem(prefix+scope));
   if(value?.version!==1||value.scope!==scope||!validRide(value,scope))return null;
-  if(value.autoTrip&&!matchesItinerary(value.autoTrip,value,scope))value.autoTrip=null;
+  value.autoTrip=savedItinerary(value.autoTrip,value,scope);
   return value;
  }catch{return null}
 }
