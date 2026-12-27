@@ -18,7 +18,10 @@ const take=(o,ks)=>Object.fromEntries(ks.map(k=>[k,o[k]]));
 const unique=a=>Array.isArray(a)&&new Set(a).size===a.length;
 const rectFor=s=>[Math.min(s.from[0],s.to[0])-RADIUS,Math.min(s.from[1],s.to[1])-RADIUS,Math.max(s.from[0],s.to[0])+RADIUS,Math.max(s.from[1],s.to[1])+RADIUS];
 const inRect=(p,b)=>p[0]>=b[0]&&p[0]<=b[2]&&p[1]>=b[1]&&p[1]<=b[3];
-const cellsFor=(map,b)=>{const keys=[];for(let i=column(b[0]);i<=column(b[2]);i++)for(let j=row(b[1]);j<=row(b[3]);j++){const t=map.at(i*width+width/2,originY(j)+220);if(!K(t?.key))return null;if(!keys.includes(t.key))keys.push(t.key);if(keys.length>9)return null}return keys.sort()};
+export function formalRegionalSweepCells(map,b){
+ if(!map?.at||!Array.isArray(b)||b.length!==4||!b.every(Number.isFinite)||b[0]>b[2]||b[1]>b[3])return null;
+ const keys=new Set();for(let i=column(b[0]);i<=column(b[2]);i++)for(let j=row(b[1]);j<=row(b[3]);j++){const t=map.at(i*width+width/2,originY(j)+220),key=Number.isSafeInteger(t?.key)&&t.key>=0?String(t.key):t?.key;if(!K(key)||keys.has(key))return null;keys.add(key);if(keys.size>9)return null}return [...keys].sort();
+}
 const validStep=(s,q)=>s&&xy(s.from)&&xy(s.to)&&same(s,q.scope,['epochId','epochAt','worldVersion','worldMs'])&&s.topologyHash===q.topologyHash&&H(s.topologyHash)&&N(s.ordinal,1)&&K(s.cid)&&s.generation===1&&N(s.expectedSeq)&&K(s.priorMotionReceipt)&&N(s.realMs)&&['hold','walk'].includes(s.kind)&&(s.from[0]===s.to[0]||s.from[1]===s.to[1])&&Math.abs(s.from[0]-s.to[0])+Math.abs(s.from[1]-s.to[1])<=80;
 const safePoint=(map,p)=>{try{const t=map.at(...p);return !!t&&!t.lake&&!t.water&&!t.network?.tunnel&&!blocker('street',...p,map,true)&&pedestrianRoadPlace(t,...p)===null}catch{return false}};
 function safeSegment(map,from,to){const n=Math.max(1,Math.ceil(Math.hypot(to[0]-from[0],to[1]-from[1])/2));for(let i=0;i<=n;i++){if(!safePoint(map,from.map((x,k)=>x+(to[k]-x)*i/n)))return false}return true}
@@ -64,7 +67,7 @@ export function createFormalRegionalSweepProvider({readMotionContext,readProcess
   const db=env.XILE_DB,stamp=now();if(stamp<s.realMs||stamp-s.realMs>MAX_GAP_MS)return null;
   const ctx=await readMotionContext(env,q.observerUid),clock=await readProcessedClock(env);
   if(!ctx||ctx.source!=='formal-motion-context-v1'||ctx.uid!==q.observerUid||ctx.clockRunning!==true||ctx.processedMs!==q.scope.worldMs||!same(ctx,q.scope,['epochId','epochAt','worldVersion'])||ctx.topologyHash!==q.topologyHash||ctx.resolveCity?.(s.from)!==q.city||ctx.resolveCity?.(s.to)!==q.city||!K(ctx.resolveDistrict?.(s.from))||ctx.resolveDistrict(s.from)!==ctx.resolveDistrict(s.to)||!safeSegment(ctx.map,s.from,s.to)||clock?.source!=='formal-committed-processed-clock-v1'||clock.ok!==true||clock.paused!==false||clock.readyForActualActivities!==true||!same(clock,q.scope,['epochId','epochAt','worldVersion'])||clock.processedWorldMs!==q.scope.worldMs||!N(clock.clockRevision))return null;
-  const rect=rectFor(s),cells=cellsFor(ctx.map,rect);if(!cells)return null;
+  const rect=rectFor(s),cells=formalRegionalSweepCells(ctx.map,rect);if(!cells)return null;
   const touched=[rect[0],rect[2],rect[1],rect[3]],r=await db.batch([db.prepare(worldSQL),db.prepare(selfSQL).bind(s.epochId,s.epochAt,String(s.ordinal)),...['player','generated-npc'].map(k=>db.prepare(headsSQL).bind(s.epochId,s.epochAt,k,...touched)),db.prepare(hintSQL).bind(...touched,stamp-18000)]);
   if(!Array.isArray(r)||r.length!==5||r.some(v=>v?.success===false||!Array.isArray(v?.results))||r[0].results.length!==1||r[1].results.length!==1)return null;
   const world=r[0].results[0],self=r[1].results[0],peers=[...r[2].results,...r[3].results],hints=r[4].results;
