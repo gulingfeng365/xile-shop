@@ -249,6 +249,10 @@ function recordPoliceCall(s,id,p,a,spot,check,formal){
  const subjectScope=identity(p),current=ownCall(p);
  check(subjectScope,'当前角色身份尚未确认');
  check(!dispatchActive(s,id,current,s.now),'现有出警任务尚未结束，请等待处理或由警员退回');
+ // Review leases can start late and outlive the original caller cooldown.
+ const inReview=scopedSubject(p,current)&&current.review?.actor!==id&&current.dispatch?.resolvedAt==null&&
+  !finishedReview(current,s.now)&&activeReview(s,current,reviewLocation(current,s.now),s.now);
+ check(!inReview,'现有来电正在核实，请等待本次处理结束后再登记新请求。');
  check(!current||s.now>=current.at+180000,'接警台已收到你的请求，请稍后再拨');
  // The caller can reach the in-game desk without a known offence. Location,
  // when present, is only a visual lead, not evidence or authority to dispatch.
