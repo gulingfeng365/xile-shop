@@ -70,7 +70,41 @@
     "formalWebsite": false,
     "isolation": true
   },
-  "nativeFullWorkerPending": true,
   "productionWrites": 0,
-  "productionDeployment": false
+  "productionDeployment": true,
+  "nativeExactSourceRuntime": {
+    "candidateMain": "a5e6969a8de2722640fcc64187906087e1f37a48eb883b98e5405ac8f85210f1",
+    "mainBytes": 5438285,
+    "pilotSha": "0c523b87806b466bb3d2266887cfeb465db5e31d1a041a83c877ab2ba3f56803",
+    "pilotBytes": 1288467,
+    "signedPage": true,
+    "signedSociety": true,
+    "actualStaticHashesAndSyntax": 5,
+    "priorMapShardRegression": 2,
+    "ownerRuralDefaultDenied": 404,
+    "linkedModules": [
+      "worker.js",
+      "pop-pilot-runtime.mjs"
+    ],
+    "accountUnchanged": true,
+    "productionWrites": 0,
+    "engine": "Node native SourceTextModule exact packed main and eager pilot auxiliary, not full Workerd all auxiliary routes"
+  },
+  "officialAcceptance": {
+    "release": "R635",
+    "worker": "670",
+    "workerVersion": "ee1b2c09-87d8-44f4-9a49-ae03e4dbd078",
+    "deployment": "9d6623f5-554b-47d8-9a3d-f735229e4f14",
+    "activePercent": 100,
+    "main": "a5e6969a8de2722640fcc64187906087e1f37a48eb883b98e5405ac8f85210f1",
+    "verifiedBy": "root official QA1",
+    "finder": true,
+    "actualRoom101": true,
+    "actualRoom102": true,
+    "invalidRoom104Rejected": true,
+    "ruralNoIndependent": "rural local had no independent units correctly",
+    "positionUnchanged": true,
+    "lifeShieldUnchanged": true,
+    "evidence": "https://github.com/gulingfeng365/xile-shop/issues/29#issuecomment-8107007578"
+  }
 }
