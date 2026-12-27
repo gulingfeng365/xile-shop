@@ -124,14 +124,23 @@ function createFormalC38IdentityBridge({allocation,districts,manifest,signature,
  // This is only a current formal allocation check, NOT archive verification.
  // The dedicated private batch RPC must independently verify the archive before
  // deriving any rows; the consumer then validates its exact scoped receipt.
- async function readVerifiedBatchLocalSummary(authority){
+ // Immutable signature and geometry only. Never source authorization:
+ // the per-group caller must verify live revocation and the full current
+ // range head atomically with initial scopes before private source access.
+ async function readVerifiedBatchInitialPinOnly(authority){
   if(authority!==identityBridgeAuthority)return null;
   try{const m=stableManifest,bytes=bridgeManifestBytes(m);if(!fit(/^[0-9a-f]{128}$/,signature)||m.issuedAt>now()||await allocationDigest!==m.allocationHash)return null;
    const owner=await readTrustedOwnerKey(m.ownerKeyId);if(!ownerValid(owner)||!await crypto.subtle.verify('Ed25519',owner.key,raw(signature),bytes))return null;
    const id=await bridgeHash([DOMAIN,'signed-manifest',...keys.map(x=>m[x])]);
-   const [revoked,live]=await Promise.all([readRevocation(id),readCurrentRange()]);
-   if(revoked!==false||live?.verified!==true||live.epochId!==m.epochId||live.epochAt!==m.epochAt||live.planHash!==m.rangePlanHash||live.admitted!==600000||live.linkedOld!==0||live.districtRangesHash!==await districtDigest)return null;
-   return {manifestId:id,epochId:m.epochId,epochAt:m.epochAt,rangePlanHash:m.rangePlanHash,allocationHash:m.allocationHash,sourceIdentityRoot:m.sourceIdentityRoot,localOnly:true,archiveVerified:false,aliasOnly:true,authorizesAssets:false,authorizesEmployment:false};
+   return Object.freeze({manifestId:id,epochId:m.epochId,epochAt:m.epochAt,rangePlanHash:m.rangePlanHash,allocationHash:m.allocationHash,sourceIdentityRoot:m.sourceIdentityRoot,districtRangesHash:await districtDigest,localOnly:true,archiveVerified:false,localHeadVerified:false,aliasOnly:true,authorizesAssets:false,authorizesEmployment:false});
+  }catch{return null}
+ }
+ async function readVerifiedBatchLocalSummary(authority){
+  try{const v=await readVerifiedBatchInitialPinOnly(authority);if(!v)return null;const m=stableManifest;
+   const [revoked,live]=await Promise.all([readRevocation(v.manifestId),readCurrentRange()]);
+   if(revoked!==false||live?.verified!==true||live.epochId!==m.epochId||live.epochAt!==m.epochAt||live.planHash!==m.rangePlanHash||live.admitted!==600000||live.linkedOld!==0||live.districtRangesHash!==v.districtRangesHash)return null;
+   // Retain the exact existing single-lane contract.
+   const {districtRangesHash,localHeadVerified,...result}=v;return result;
   }catch{return null}
  }
  async function readVerifiedManifestSummary(authority){
@@ -188,7 +197,7 @@ function createFormalC38IdentityBridge({allocation,districts,manifest,signature,
    const q=await pair(ctx,formalOrdinal);return q?.indexed?{ok:true,writes:1,addedPopulation:0}:{ok:false,writes:null,commitUnknown:true};
   }catch{return {ok:false,writes:0}}
  }
- return Object.freeze({lookup,lookupHistoricalAllocation,readVerifiedManifestSummary,readVerifiedBatchLocalSummary,readVerifiedBatchFinalArchiveOnly,ensureSparseIndex});
+ return Object.freeze({lookup,lookupHistoricalAllocation,readVerifiedManifestSummary,readVerifiedBatchLocalSummary,readVerifiedBatchInitialPinOnly,readVerifiedBatchFinalArchiveOnly,ensureSparseIndex});
 }
 
 return {identityBridgeAuthority,bridgeHash,bridgeManifestBytes,sparseAliasSchema,createFormalC38IdentityBridge};})();
@@ -563,8 +572,8 @@ async function readFormalPopIdentityBatches(env,queries,authority){
   const p=pinnedScope(env?.WORLD63_C38_ALIAS_SCOPE),prior=env?.XILE_DB?cached.get(env.XILE_DB):null;
   timing.bridgeCold=!(p&&prior&&prior.manifestId===p.manifestId&&prior.ownerKeyId===p.ownerKeyId&&prior.keyHex===p.publicKeyRawHex&&prior.origin===env.C38_FORMAL_ORIGIN);
   const bound=await measure('bridgeMs',()=>readFormalC38Bridge(env));if(!bound||!env.C38_FORMAL_ORIGIN?.readIdentityGroupsVerified||typeof env.XILE_DB?.batch!=='function')return null;
-  const m=bound.manifest,local=await measure('localPinMs',()=>bound.bridge.readVerifiedBatchLocalSummary(identityBridgeAuthority));
-  if(!local||local.localOnly!==true||local.archiveVerified!==false||local.manifestId!==bound.manifestId||local.manifestId!==q0.manifestId||local.epochId!==q0.epochId||local.epochAt!==q0.epochAt||local.rangePlanHash!==m.rangePlanHash||local.rangePlanHash!==q0.baseRangePlanHash||local.allocationHash!==m.allocationHash||local.allocationHash!==q0.allocationHash||local.sourceIdentityRoot!==m.sourceIdentityRoot||local.sourceIdentityRoot!==q0.sourceIdentityRoot||local.aliasOnly!==true||local.authorizesAssets!==false||local.authorizesEmployment!==false)return null;
+  const m=bound.manifest,local=await measure('localPinMs',()=>bound.bridge.readVerifiedBatchInitialPinOnly(identityBridgeAuthority));
+  if(!local||local.localOnly!==true||local.archiveVerified!==false||local.localHeadVerified!==false||local.districtRangesHash!==bound.batchDistrictRangesHash||local.manifestId!==bound.manifestId||local.manifestId!==q0.manifestId||local.epochId!==q0.epochId||local.epochAt!==q0.epochAt||local.rangePlanHash!==m.rangePlanHash||local.rangePlanHash!==q0.baseRangePlanHash||local.allocationHash!==m.allocationHash||local.allocationHash!==q0.allocationHash||local.sourceIdentityRoot!==m.sourceIdentityRoot||local.sourceIdentityRoot!==q0.sourceIdentityRoot||local.aliasOnly!==true||local.authorizesAssets!==false||local.authorizesEmployment!==false)return null;
   const allocation=bound.batchAllocation(),ds=queries.map(q=>bound.batchDistricts.get(q.originDistrict));if(ds.some((d,i)=>!d||queries[i].firstOrdinal<d.ordinalFirst||queries[i].firstOrdinal+queries[i].count-1>d.ordinalLast))return null;
   // The final archive check still checks live revocation before contacting
   // the archive. The exact post-archive range head is checked below, inside
@@ -583,7 +592,12 @@ async function readFormalPopIdentityBatches(env,queries,authority){
     return waits[i]
    };phases.push({cancel});return join
   };
-  const initialScope=phase('initialScope',stmts=>env.XILE_DB.batch(stmts));
+  // The same full local head/revocation proof as the initial bridge
+  // summary, now in the actual initial scope snapshot. Do not release any
+  // lane until both immutable pin and local head/revocation are verified.
+  const groupHeadStmt=()=>env.XILE_DB.prepare(headSQL+' AND NOT EXISTS(SELECT 1 FROM world63_c38_allocation_revocations r WHERE r.manifest_id=?)').bind(m.epochId,m.epochAt,bound.manifestId);
+  const groupHeadValid=hr=>{const h=hr?.results?.[0];return hr?.success===true&&hr.results.length===1&&!!h&&h.population===25000000&&h.admitted===600000&&h.linkedOld===0&&h.shards===296&&h.plan_hash===m.rangePlanHash&&nat(h.version)};
+  const initialScope=phase('initialScope',async stmts=>{const a=await env.XILE_DB.batch([...stmts,groupHeadStmt()]);if(!Array.isArray(a)||a.length!==queries.length+1||!groupHeadValid(a.at(-1)))return null;return a.slice(0,-1)});
   const privateGroup=phase('privateGroup',async ordinals=>{const rows=await bound.batchSource.readVerifiedSourceGroups(ordinals,m.sourceCutoffWorldMs);for(const k of ['archiveMs','catalogMs','privateTotalMs'])if(Number.isSafeInteger(rows?.phaseTimings?.[k]))timing[k==='privateTotalMs'?k:'private'+k[0].toUpperCase()+k.slice(1)]=rows.phaseTimings[k];return rows});
   const initialCollision=phase('initialCollision',stmts=>env.XILE_DB.batch(stmts));
   const finalCheckpoint=phase('finalCheckpoint',async lists=>{
@@ -591,9 +605,7 @@ async function readFormalPopIdentityBatches(env,queries,authority){
    // The same headSQL and checks as rangeHead(), now after the independent
    // final archive receipt in one atomic D1 snapshot. Recheck manifest
    // revocation in this snapshot as well; no read or output is retried.
-   const head=env.XILE_DB.prepare(headSQL+' AND NOT EXISTS(SELECT 1 FROM world63_c38_allocation_revocations r WHERE r.manifest_id=?)').bind(m.epochId,m.epochAt,bound.manifestId);
-   const a=await env.XILE_DB.batch([...lists.flat(),head]);if(!Array.isArray(a)||a.length!==queries.length*2+1)return null;
-   const hr=a.at(-1),h=hr?.results?.[0];if(hr?.success!==true||hr.results.length!==1||!h||h.population!==25000000||h.admitted!==600000||h.linkedOld!==0||h.shards!==296||h.plan_hash!==m.rangePlanHash||!nat(h.version))return null;
+   const a=await env.XILE_DB.batch([...lists.flat(),groupHeadStmt()]);if(!Array.isArray(a)||a.length!==queries.length*2+1||!groupHeadValid(a.at(-1)))return null;
    return queries.map((_,i)=>a.slice(i*2,i*2+2))
   });
   const arrive=i=>{if(stopped)return Promise.resolve(false);if(reached.has(i)){abort();return gate}reached.add(i);
