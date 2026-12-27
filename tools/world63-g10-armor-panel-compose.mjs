@@ -20,6 +20,15 @@ function onlySlot(src,path){
  return {start,encoded};
 }
 const imports=()=>/(\bfrom\s+['"])(\.\/[A-Za-z0-9._-]+\.js)(\?v=[A-Za-z0-9._-]+)?(?=['"])/g;
+// Practice #1098 updates only this existing dynamic import cache reference.
+// Canonical #1083 source contains the original r311 tag; preserve exactly
+// an independently approved practice suffix rather than undo its release.
+function practiceReference(source){
+ const matches=[...source.matchAll(/\bimport\(\s*(['"])(\.\/city2d-aim-practice\.js)\?v=(w63-r311(?:-g10-practice-[a-f0-9]{12})?)\1\s*\)/g)];
+ if(matches.length!==1)throw Error('unexpected dynamic practice reference');
+ const m=matches[0],tag=m[3],start=m.index+m[0].indexOf(tag);
+ return {tag,start,canonical:source.slice(0,start)+'w63-r311'+source.slice(start+tag.length)};
+}
 function normalized(source){
  const tags=new Map(),count=new Map();const plain=source.replace(imports(),(_,from,name,tag='')=>{
   if(tags.has(name)&&tags.get(name)!==tag)throw Error('inconsistent dependency tag '+name);tags.set(name,tag);count.set(name,(count.get(name)||0)+1);return from+name});
@@ -46,7 +55,8 @@ export async function composeG10ArmorPanel(main,{parentSHA,panel,armory}={}){
  for(const path of paths){
   const {start,encoded}=onlySlot(updated,path),before=await unpack(encoded),beforeSHA=await hash(before);let replacement;
   if(path===paths[0]||path===paths[1]){
-   const old=normalized(before);
+   const practice=path===paths[1]?practiceReference(before):null;
+   const old=normalized(practice?.canonical??before);
    if(await hash(old.plain)!==previous[path])throw Error('unexpected source content '+path);
    let override;
    if(path===paths[1]){
@@ -55,6 +65,11 @@ export async function composeG10ArmorPanel(main,{parentSHA,panel,armory}={}){
     override={name,tag:tag+'-g10armor-'+child.slice(0,12)};
    }
    replacement=reTag(candidates[path],old,override);
+   if(practice){
+    const nextPractice=practiceReference(replacement);
+    if(nextPractice.tag!=='w63-r311')throw Error('unexpected candidate practice cache');
+    replacement=replacement.slice(0,nextPractice.start)+practice.tag+replacement.slice(nextPractice.start+nextPractice.tag.length);
+   }
   }else if(path===paths[2])replacement=appendVersion(before,/\.\/city2d-armory-ui\.js\?v=[A-Za-z0-9._-]+(?=['"])/g,child);
   else{
    if(!before.includes('data-world63-owner-play'))throw Error('wrong player shell');

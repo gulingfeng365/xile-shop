@@ -38,3 +38,12 @@ test('wrong parent, altered candidate, changed source, duplicate asset, invalid 
   [fixture({city:"import './city2d-armory-ui.js?v=a';import './city2d-armory-ui.js?v=b';"}),/duplicate loader/]
  ])await assert.rejects(composeG10ArmorPanel(bad,{...direct,parentSHA:hash(bad)}),reason);
 });
+
+test('retains an already-applied approved practice-only dynamic cache reference; rejects other altered dynamic imports',async()=>{
+ const old=version(prior('city2d-armory-ui.js')),ref='city2d-aim-practice.js?v=w63-r311';
+ const marker='-g10-practice-0123456789ab';
+ const parent=fixture({armory:old.replace(ref,ref+marker)}),x=await composeG10ArmorPanel(parent,{...direct,parentSHA:hash(parent)});
+ assert.ok(decoded(x.main)['/city2d-armory-ui.js'].includes(ref+marker));assert.equal(x.rollback(x.main),parent);
+ const unrelated=fixture({armory:old.replace(ref,ref+'-unknown')});
+ await assert.rejects(composeG10ArmorPanel(unrelated,{...direct,parentSHA:hash(unrelated)}),/unexpected dynamic/);
+});
