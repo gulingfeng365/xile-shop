@@ -1,0 +1,60 @@
+{
+  "direct": {
+    "mainSha": "d3869ecf4218c736cc647c0b5dfe04c0ec37e394279c0e878a5d9df0b0772c10",
+    "oldMainSha": "a3d0a51af682972ae39ff17c766b0c6a495185a6c9bba034934970a382044814",
+    "assets": [
+      {
+        "name": "/city2d.js",
+        "old": "87cd9f61e454921f0b628b728e390dd870db51a58bf553b6a66bea9fc55346b7",
+        "new": "51d7da9c2f470e64c57235a516d2e4e8c2b9f48ada2bccba4cfda17f1052714e",
+        "bytes": 640820
+      },
+      {
+        "name": "/city2d-formal-local-scene-overlay.js",
+        "old": "9e7a7a8343a3f5025b7c8714c355c73e2c24d4d877b834115996a67679221102",
+        "new": "ba61aa08e07bcd25570c148a64e3b5ad8e137ac9482f22c85e87cdeaad2aeba7",
+        "bytes": 14389
+      },
+      {
+        "name": "/city2d-formal-local-scene-render.js",
+        "old": "d754859447f53992930b96cb53c69117e6f69ecc9212b7de163b656b2e818a4f",
+        "new": "01171a45c4df849bc8036d8e8da095a524ba75cb63d2ea6c4f3e809ae5da9ab5",
+        "bytes": 5973
+      },
+      {
+        "name": "/city2d-committed-scene-density.js",
+        "old": null,
+        "new": "bd2e6e613cb237decd3dd2a458a923e4d229ead099785d9e47d0f18a0429a727",
+        "bytes": 2162
+      }
+    ],
+    "enabled": true,
+    "expectedOldSceneModuleSHA": "7435b02296f4da74acd531fbbf51521c5a0814d0eb2b55e5c575012fe4bde1ee",
+    "expectedNewSceneModuleSHA": "8cf6ad026cff99a2035e5e2e1a44583d9f8b5bffa1b588aae51d7c7c7248048d",
+    "addedBindings": 0,
+    "otherModuleChanges": 0,
+    "productionWrites": 0
+  },
+  "fromPrior": {
+    "mainSha": "d3869ecf4218c736cc647c0b5dfe04c0ec37e394279c0e878a5d9df0b0772c10",
+    "oldMainSha": "c2d0e92c8f911f7356f46421d47bee0e5d4a41ab714fb65dbaca504be3d542a9",
+    "assets": [
+      {
+        "name": "/city2d-formal-local-scene-overlay.js",
+        "old": "5f2395fe6de45e6f0fb6cc5e50e57eff06cf693f8722e96b19db43a6223a096a",
+        "new": "ba61aa08e07bcd25570c148a64e3b5ad8e137ac9482f22c85e87cdeaad2aeba7",
+        "bytes": 14389
+      },
+      {
+        "name": "/city2d.js",
+        "old": "3bedd61efffff22bbfd3a91c53f675b76ecef149cc17dd625cfe152934375965",
+        "new": "51d7da9c2f470e64c57235a516d2e4e8c2b9f48ada2bccba4cfda17f1052714e",
+        "bytes": 640820
+      }
+    ],
+    "unchangedSceneModuleSHA": "8cf6ad026cff99a2035e5e2e1a44583d9f8b5bffa1b588aae51d7c7c7248048d",
+    "addedBindings": 0,
+    "otherModuleChanges": 0,
+    "productionWrites": 0
+  }
+}
