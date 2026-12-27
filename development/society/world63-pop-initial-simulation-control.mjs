@@ -2,6 +2,7 @@
 // bootstrap, legal/lifecycle facts, authority creation, or actual data writes
 // except separately approved immutable baseline and controller receipts.
 import {populationIndexInfo} from './world63-pop-generated-index.mjs';
+import {previousWindows,makeNationalQualificationRanges} from './world63-pop-national-600k-ranges.mjs';
 import {compactIdentityReviewScopeHash,readCompactIdentityReviewLiveScope,formalCompactIdentityReviewAuthority} from './world63-pop-compact-identity-review.mjs';
 import {createFormalPopulationStateInitializer,formalPopulationStateAuthority,formalInitializationApprovalHash,initialSimulationPolicyId} from './world63-pop-initial-simulation-state.mjs';
 export const formalPopulationInitializationFeed='occupation-population-formal-initial-simulation-control';
@@ -9,6 +10,7 @@ const mode='formal-pop-initialization-control-v1',max=600000,host='https://xn--f
 const pins=['epochId','epochAt','manifestId','sourceIdentityRoot','allocationHash','baseRangePlanHash','appendTrancheId'];
 const rf=['originDistrict','firstOrdinal','lastOrdinal','campaignId','approvalId'];
 const mf=['mode','jobId','formalDatabaseHash','migrationApprovalReceipt','initializationApprovalReceipt','issuedRealMs','expiresRealMs',...pins,'approvedCount','ranges','scopeDigest'];
+const nationalWireKind='formal-init-national-600k-compact-v1',wireFields=[...mf.filter(k=>k!=='ranges'),'wireKind','rangeDigest'];
 const pf=['verified','verifiedFormalDatabase','scopeDigest','jobId','formalDatabaseHash','migrationApprovalReceipt','initializationApprovalReceipt','issuedRealMs','expiresRealMs'];
 const N=x=>Number.isSafeInteger(x)&&x>=0,K=x=>typeof x==='string'&&/^[A-Za-z0-9:_./-]{1,128}$/.test(x),H=x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x),same=(a,b,k)=>k.every(x=>a?.[x]===b?.[x]),strict=(x,k)=>x&&Object.getPrototypeOf(x)===Object.prototype&&Object.keys(x).length===k.length&&k.every(f=>Object.hasOwn(x,f));
 const sha=async x=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(x)))),b=>b.toString(16).padStart(2,'0')).join(''),ds=new Map(populationIndexInfo().districts.map(d=>[d.district,d]));
@@ -34,9 +36,23 @@ function validateRanges(ranges,count){
  if(total!==count||count===600000&&new Set(ranges.map(r=>r.originDistrict)).size!==296)throw Error('approved coverage mismatch');
 }
 export async function initializationScopeDigest(m){return sha([mode,...mf.filter(k=>!['mode','scopeDigest','ranges'].includes(k)).map(k=>m[k]),m.ranges.map(r=>rf.map(k=>r[k]))])}
+// Compact production Worker binding: range payload reconstructed from exact
+// #968 static source. Full historical logical manifest/digest unchanged.
+export async function nationalInitializationRangeDigest(ranges=makeNationalInitializationRanges(previousWindows,makeNationalQualificationRanges())){
+ return sha(['formal-initial-national-600k-exact-union-v1',ranges.map(r=>rf.map(k=>r[k]))]);
+}
+export async function encodeNationalInitializationScope(m){
+ if(!strict(m,mf)||m.approvedCount!==600000||await initializationScopeDigest(m)!==m.scopeDigest)throw Error('exact logical national initialization scope required');
+ const expected=makeNationalInitializationRanges(previousWindows,makeNationalQualificationRanges()),rangeDigest=await nationalInitializationRangeDigest(expected);
+ if(await nationalInitializationRangeDigest(m.ranges)!==rangeDigest||JSON.stringify(m.ranges.map(r=>rf.map(k=>r[k])))!==JSON.stringify(expected.map(r=>rf.map(k=>r[k]))))throw Error('exact national range union changed');
+ const wire={...Object.fromEntries(mf.filter(k=>k!=='ranges').map(k=>[k,m[k]])),wireKind:nationalWireKind,rangeDigest};
+ const scopeText=JSON.stringify(wire),scopeTextBytes=new TextEncoder().encode(scopeText).length;
+ if(scopeTextBytes>5000)throw Error('compact Worker binding exceeds limit');
+ return {scopeText,scopeTextBytes,rangeDigest};
+}
 export async function parseInitializationScope(raw,now=Date.now()){
  if(typeof raw!=='string'||raw.length>200000||raw==='disabled')return null;
- try{const m=JSON.parse(raw);if(!strict(m,mf)||m.mode!==mode||!K(m.jobId)||!H(m.formalDatabaseHash)||!K(m.migrationApprovalReceipt)||!K(m.initializationApprovalReceipt)||m.migrationApprovalReceipt===m.initializationApprovalReceipt||!N(m.issuedRealMs)||!N(m.expiresRealMs)||m.expiresRealMs-m.issuedRealMs>6*3600000||!active(m,now)||!K(m.epochId)||!N(m.epochAt)||m.epochAt<1||!pins.slice(2).every(k=>H(m[k]))||!H(m.scopeDigest))return null;
+ try{let m=JSON.parse(raw);if(m?.wireKind!==undefined){if(!strict(m,wireFields)||m.wireKind!==nationalWireKind||m.approvedCount!==600000||new TextEncoder().encode(raw).length>5000||!H(m.rangeDigest))return null;const ranges=makeNationalInitializationRanges(previousWindows,makeNationalQualificationRanges());if(await nationalInitializationRangeDigest(ranges)!==m.rangeDigest)return null;const wire=m;m=Object.fromEntries(mf.map(k=>[k,k==='ranges'?ranges:wire[k]]))}if(!strict(m,mf)||m.mode!==mode||!K(m.jobId)||!H(m.formalDatabaseHash)||!K(m.migrationApprovalReceipt)||!K(m.initializationApprovalReceipt)||m.migrationApprovalReceipt===m.initializationApprovalReceipt||!N(m.issuedRealMs)||!N(m.expiresRealMs)||m.expiresRealMs-m.issuedRealMs>6*3600000||!active(m,now)||!K(m.epochId)||!N(m.epochAt)||m.epochAt<1||!pins.slice(2).every(k=>H(m[k]))||!H(m.scopeDigest))return null;
  validateRanges(m.ranges,m.approvedCount);if(await initializationScopeDigest(m)!==m.scopeDigest)return null;
  return Object.freeze({...m,ranges:Object.freeze(m.ranges.map(Object.freeze))})
  }catch{return null}
