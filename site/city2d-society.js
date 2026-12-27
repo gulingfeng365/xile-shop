@@ -799,6 +799,55 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   tab=n;body.scrollTop=0;render()
  }
  function visit(c,k){dialog.close();travel(address(c,k))}
+ // #1000, localEmployers only. Reuse the ordinary signed-in overview.
+ // No roster simulation, new request, business operation or admission.
+ function cityIndustryDirectory(root,expanded){
+  const pilot={0:['喜乐城','商业中心',3],3:['澄岭市','文旅街',11],12:['青岚市','产业园',7],15:['岚桥市','仓储区',8]};
+  const selected=city,area=pilot[selected],snapshot=data;
+  if(!Number.isInteger(selected)||!area||towns[selected]!==area[0]||!Array.isArray(snapshot?.firms))return;
+  const ticket=volunteerScope(),version=snapshot.worldVersion;
+  const current=()=>!world63ReadOnly&&volunteerCurrent(ticket)&&snapshot===data&&selected===city&&tab===0&&
+   !sceneWakePending&&!sceneAsleep&&sceneClock.ready()&&snapshot.readOnly===true&&snapshot.preview===false&&
+   snapshot.paused===false&&snapshot.trafficClock?.paused===false&&snapshot.visualReturnScope===ticket.scope&&
+   Number.isSafeInteger(version)&&version>0&&snapshot.worldVersion===version;
+  if(!current())return;
+  const labels={3:'写字楼',7:'工厂',8:'仓库',11:'传媒文旅'};
+  const count=n=>Number.isSafeInteger(n)&&n>=0;
+  const rows=[];
+  for(const k of new Set([area[2],8,7,3,11])){
+   const index=selected*12+k,f=snapshot.firms[index],line=industries[k];
+   if(f?.city!==selected||f.sector!==k||!line||typeof f.name!=='string'||!f.name.trim()||f.sites?.length||
+      typeof f.open!=='boolean'||typeof f.hiring!=='boolean'||!(typeof f.sealed==='boolean'||count(f.sealed)))continue;
+   const target=address(selected,k);
+   if(target?.id!=='district-'+selected+'-'+k||target.name!==area[0]+line.place)continue;
+   const state=f.sealed?'查封中':!f.open?'停业':f.hiring?'招聘中':'暂停招聘';
+   const stock=k!==3&&count(f.orders)&&count(f.stock)?' · 已供货 '+f.orders+' 批 · '+line.product+'库存 '+f.stock:'';
+   rows.push({index,k,f,line,state,stock});
+  }
+  if(!rows.length)return;
+  const list=el(root,'details');
+  list.dataset.cityIndustry=String(selected);list.open=expanded;
+  list.style.cssText='margin:.6rem 0;overflow-wrap:anywhere';
+  const head=el(list,'summary',area[1]+' · 产业与招聘');
+  head.style.cssText='min-height:44px;line-height:2.75rem;font-weight:600;cursor:pointer';
+  el(list,'small','按本次同步显示，岗位是否空缺请在招聘页确认。');
+  for(const {index,k,f,line,state,stock} of rows){
+   const row=el(list,'div');row.dataset.industry=String(k);
+   row.style.cssText='display:grid;gap:.3rem;padding:.65rem 0;border-top:1px solid #8297ab55';
+   el(row,'strong',labels[k]+' · '+f.name);
+   el(row,'small',state+stock);
+   const controls=el(row,'div');
+   controls.style.cssText='display:flex;flex-wrap:wrap;gap:.4rem';
+   const allowed=()=>list.isConnected&&list.open&&current()&&!busy&&!pending&&!visualReturnPending&&
+    snapshot.firms[index]===f&&f.city===selected&&f.sector===k;
+   const link=(label,select)=>{
+    const b=button(controls,label,()=>{if(allowed())select()});
+    b.type='button';b.style.minHeight='44px';b.setAttribute('aria-label',f.name+' · '+label)
+   };
+   link('查看企业',()=>{at(f);show(2)});
+   link('规划到'+line.place,()=>visit(selected,k));
+  }
+ }
  async function loadMunicipalDuty(selectedCity,scope){
   if(sessionRejected||!world63OwnerPlay||!scope||scope!==visualReturnScope||city!==selectedCity||sector!==0||tab!==1||!dialog.open||document.hidden)return;
   const ticket={city:selectedCity,scope,state:'loading',report:municipalDutySnapshot?.city===selectedCity&&municipalDutySnapshot.scope===scope?municipalDutySnapshot.report:null};
@@ -822,6 +871,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   const occupationFocus=document.activeElement?.closest?.('[data-occupation-directory]');
   const previousOccupationFocus=occupationFocus&&['INPUT','SELECT'].includes(document.activeElement.tagName)?{key:occupationFocus.dataset.occupationDirectory,tag:document.activeElement.tagName}:null;
   if(tab!==0)lifecyclePilotHost.detach();
+  const industryExpanded=tab===0&&!!body.querySelector('[data-city-industry="'+city+'"][open]');
   body.replaceChildren();body.classList.remove("associationPage");
   if(tab>=14&&state!=='ready'){
    const box=card(linkedNames[tab-14],state==='city'?'正在核对'+towns[city]+'的城市生活信息。':'请重新确认当前角色。');
@@ -836,6 +886,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     const box=card(towns[city]+' · 就业与经营',summary.units.toLocaleString()+' 家单位（模型估算） · 就业 '+summary.workers.toLocaleString()+' 人（模型） · 模型岗位 '+summary.slots.toLocaleString()+' 个');
     el(box,'small','其中 '+live.length+' 家已逐店结算，逐店名单含新设企业。选招聘可查询各区单位。');
     button(box,'查看本市招聘',()=>show(1));
+    cityIndustryDirectory(box,industryExpanded);
     if(linked){
      const summary=card('我的城市生活','信用 '+(data.finance.credit.grade??'待核实')+' · 从业 '+data.career.experience+' 班 · 资格 '+data.career.courses.filter(c=>c.earned).length+' 项');
      summary.dataset.linkedPersonal='';
