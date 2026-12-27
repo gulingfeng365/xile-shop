@@ -12,6 +12,8 @@ const K=v=>typeof v==='string'&&/^[A-Za-z0-9:_./-]{1,128}$/.test(v),H=v=>typeof 
 const strict=(o,ks)=>o&&Object.getPrototypeOf(o)===Object.prototype&&Object.keys(o).length===ks.length&&ks.every(k=>Object.hasOwn(o,k));
 const same=(a,b,ks)=>ks.every(k=>a?.[k]===b?.[k]);
 const sha=async v=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(v)))),b=>b.toString(16).padStart(2,'0')).join('');
+const previousScopes=['WORLD63_POP_COMPACT_ISOLATED_PILOT_SCOPE','WORLD63_NPC_ECONOMY_ZERO_OPEN','WORLD63_POP_FORMAL_SIMULATION_ADMISSION_PILOT_SCOPE','WORLD63_POP_FORMAL_BULK_SCHEDULER_PILOT_SCOPE','WORLD63_POP_FORMAL_NATIONAL_600K_SCOPE','WORLD63_POP_INITIAL_SIMULATION_SCOPE'];
+const previousWriterOpen=env=>previousScopes.some(k=>!!env[k]&&env[k]!=='disabled');
 const canonicalPins=s=>Object.fromEntries(pins.map(k=>[k,s[k]]));
 const windows=Object.freeze([...previousWindows.map(([originDistrict,firstOrdinal,lastOrdinal])=>({originDistrict,firstOrdinal,lastOrdinal})),...makeNationalQualificationRanges().map(({originDistrict,firstOrdinal,lastOrdinal})=>({originDistrict,firstOrdinal,lastOrdinal}))].sort((a,b)=>a.firstOrdinal-b.firstOrdinal).map(Object.freeze));
 const plan=Object.freeze(windows.flatMap((w,wi)=>{const out=[];for(let first=w.firstOrdinal;first<=w.lastOrdinal;first+=512)out.push(Object.freeze([wi,w.originDistrict,first,Math.min(first+511,w.lastOrdinal)]));return out}));
@@ -102,7 +104,7 @@ export function createFormalNationalActivityOwnerControl({authorize,stateInitial
  const busy=new Set();
  return async function handler(request,env){
   const url=new URL(request.url);if(url.origin!==host||url.pathname!=='/api/world/world63/society'||url.searchParams.get('feed')!==formalActivityOwnerFeed||[...url.searchParams.keys()].some(k=>k!=='feed')||url.searchParams.getAll('feed').length!==1)return result(404,failure('not-found'));
-  if(typeof authorize!=='function'||typeof readClock!=='function'||typeof readProcessedClock!=='function'||typeof readApprovedInitializationJob!=='function'||!stateInitializer?.readInitializedPartition||!stateInitializer?.readState||!env?.XILE_DB?.batch||typeof env.XILE_OWNER_UID!=='string'||!env.XILE_OWNER_UID||env.WORLD63_OWNER_ROLLOUT!=='owner-approved-v1'||env.SOCIETY!=='enabled'||env.WORLD63_POP_COMPACT_ISOLATED_PILOT_SCOPE||env.WORLD63_NPC_ECONOMY_ZERO_OPEN||env.WORLD63_POP_FORMAL_SIMULATION_ADMISSION_PILOT_SCOPE||env.WORLD63_POP_FORMAL_BULK_SCHEDULER_PILOT_SCOPE||env.WORLD63_POP_INITIAL_SIMULATION_SCOPE)return result(404,failure('unavailable'));
+  if(typeof authorize!=='function'||typeof readClock!=='function'||typeof readProcessedClock!=='function'||typeof readApprovedInitializationJob!=='function'||!stateInitializer?.readInitializedPartition||!stateInitializer?.readState||!env?.XILE_DB?.batch||typeof env.XILE_OWNER_UID!=='string'||!env.XILE_OWNER_UID||env.WORLD63_OWNER_ROLLOUT!=='owner-approved-v1'||env.SOCIETY!=='enabled'||previousWriterOpen(env))return result(404,failure('unavailable'));
   const s=await parseFormalActivityOwnerScope(env.WORLD63_POP_FORMAL_ACTIVITY_CONTROL_SCOPE,now());if(!s||!pinOK(s,deploymentApproval))return result(404,failure('unavailable'));
   let uid;try{uid=await authorize(request,env)}catch{}if(uid!==env.XILE_OWNER_UID)return result(403,failure('owner-required'));
   if(request.headers.get('Sec-Fetch-Site')==='cross-site')return result(400,failure('same-origin-required'));
