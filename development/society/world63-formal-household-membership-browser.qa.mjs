@@ -28,14 +28,42 @@ await new Promise(ok=>server.listen(0,'127.0.0.1',ok));origin='http://127.0.0.1:
 let browser;
 try{
  browser=await chromium.launch({headless:true,...(process.env.XILE_CHROMIUM?{executablePath:process.env.XILE_CHROMIUM}:{}),args:['--disable-gpu']});
- const errors=[],make=async(uid,width)=>{const c=await browser.newContext({viewport:{width,height:700},isMobile:true,hasTouch:true});await c.addCookies([{name:'qa-role',value:uid,url:origin}]);const p=await c.newPage();p.on('pageerror',e=>errors.push(e.message));await p.goto(origin+api+'/page');await p.getByText('已读取当前正式角色登记。',{exact:true}).waitFor();return p};
+ const errors=[],posts=[];
+ const login=(ctx,uid)=>ctx.addCookies([{name:'qa-role',value:uid,url:origin}]);
+ async function make(uid,width){
+  const ctx=await browser.newContext({viewport:{width,height:700},isMobile:true,hasTouch:true,serviceWorkers:'block'});
+  await ctx.route('**/*',route=>{
+   const r=route.request(),url=r.url();
+   if(r.method()==='GET'&&[api,api+'/page',api+'/panel.js'].some(path=>url===origin+path))return route.continue();
+   if(r.method()==='POST'&&url===origin+api){posts.push(r.postDataJSON().action);return route.continue()}
+   errors.push('unexpected network request');return route.abort();
+  });
+  await login(ctx,uid);
+  const page=await ctx.newPage();page.on('pageerror',e=>errors.push(e.message));
+  await page.goto(origin+api+'/page');await ready(page);return page;
+ }
+ const ready=p=>p.getByText('已读取当前正式角色登记。',{exact:true}).waitFor();
  const a=await make('a',320),b=await make('b',390),c=await make('c',320);
  const click=async(p,name)=>{await p.getByRole('button',{name,exact:true}).click();await p.getByText('本人登记操作已确认。',{exact:true}).waitFor()};
  const refresh=async p=>{await p.getByRole('button',{name:'刷新',exact:true}).click();await p.getByText('已读取当前正式角色登记。',{exact:true}).waitFor()};
  await click(a,'建立本人的家庭登记');await a.getByText('公开UID 100100（本人）',{exact:true}).waitFor();
  await a.locator('input').fill('100101');await click(a,'发出邀请');await a.getByText('已邀请公开UID 100101',{exact:true}).waitFor();
  await refresh(c);assert.equal(await c.getByRole('button',{name:'同意本人加入',exact:true}).count(),0);
- await refresh(b);await b.getByText('公开UID 100100 发来的邀请',{exact:true}).waitFor();await click(b,'同意本人加入');
+ await refresh(b);await b.getByText('公开UID 100100 发来的邀请',{exact:true}).waitFor();
+ // Return from a cached page in the third role while holding the old controls.
+ const suspend=()=>b.evaluate(()=>window.dispatchEvent(new PageTransitionEvent('pagehide',{persisted:true})));
+ const resume=async uid=>{
+  await login(b.context(),uid);
+  await b.evaluate(()=>window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true})));await ready(b);
+ };
+ const stale=await b.getByRole('button',{name:'建立本人的家庭登记'}).elementHandle();
+ await suspend();assert.equal(await b.getByText(/100100/).count(),0);await resume('c');
+ assert.equal(await b.getByRole('button',{name:'同意本人加入'}).count(),0);
+ await stale.evaluate(el=>el.click());await refresh(b);assert.deepEqual(posts,['create','invite']);
+ await suspend();await resume('b');
+ await b.addScriptTag({url:origin+api+'/panel.js'});await ready(b);
+ assert.equal(await b.getByRole('button',{name:'刷新'}).count(),1);
+ await click(b,'同意本人加入');
  await b.getByText('公开UID 100101（本人）',{exact:true}).waitFor();await refresh(a);await a.getByText('公开UID 100101',{exact:true}).waitFor();
  assert.equal(db.prepare("SELECT count(*) n FROM xile_household_member_v1 WHERE left_ms IS NULL").get().n,2);
  assert.equal(await a.getByRole('button',{name:'关闭自己的家庭登记（无其他有效成员才可关闭）'}).isDisabled(),true);
@@ -43,6 +71,6 @@ try{
  assert.equal(db.prepare("SELECT count(*) n FROM xile_household_member_v1 WHERE left_ms IS NULL").get().n,0);
  assert.equal(db.prepare('SELECT sum(deposit) n FROM bank_accounts').get().n,303);
  for(const p of [a,b,c])assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
- assert.deepEqual(errors,[]);
- console.log(JSON.stringify({actualBrowser:true,viewports:[320,390],separateLocalSessions:3,create:true,invite:true,recipientConsent:true,otherDenied:true,leave:true,close:true,activeAfter:0,bankUnchanged:true,errors:0}));
+ assert.deepEqual(errors,[]);assert.deepEqual(posts,['create','invite','accept','leave','close']);
+ console.log(JSON.stringify({actualBrowser:true,retiredOldControls:true,clearedOnSuspend:true,remount:true,posts,viewports:[320,390],separateLocalSessions:3,create:true,invite:true,recipientConsent:true,otherDenied:true,leave:true,close:true,activeAfter:0,bankUnchanged:true,errors:0}));
 }finally{await browser?.close();await new Promise(ok=>server.close(ok));db.close()}
