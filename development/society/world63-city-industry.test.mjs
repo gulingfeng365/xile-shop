@@ -1,3 +1,4 @@
+import {runInNewContext} from 'node:vm';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 process.env.CITY_NATIONAL='1';
@@ -92,5 +93,107 @@ test('only active first-life records with an absent CID and the same authoritati
  for(const change of changes){
   const {host,rows,calls}=directory(noId(),0);change(host);
   for(const b of rows[0].children[2].children)b.onclick();assert.deepEqual(calls,[],String(change))
+ }
+});
+
+test('busy reads visibly disable old buttons, settling a read never replays an intent',()=>{
+ for(const cid of [undefined,'fixture-confirmed']){
+  const d={...data,me:{...data.me},life:{...data.life,generation:1}};
+  if(cid===undefined){delete d.me.cid;delete d.me.generation}else d.me.cid=cid;
+  const {host,list,rows,calls}=directory(d,0,h=>h.busy=true);
+  const note=list.children[1],links=rows.flatMap(row=>row.children[2].children);
+  assert.equal(links.length,8);
+  assert.equal(note.role,'status');
+  for(const pending of [{busy:true},{busy:false,pending:{}},{pending:null,visualReturnPending:true}]){
+   Object.assign(host,pending);host.refreshDirectory();
+   assert.match(note.textContent,/正在同步/);
+   for(const b of links){assert.equal(b.disabled,true);b.onclick()}
+   assert.deepEqual(calls,[]);
+  }
+  host.visualReturnPending=false;host.refreshDirectory();
+  assert.deepEqual(calls,[]);
+  assert.match(note.textContent,/招聘页/);
+  assert.ok(links.every(b=>b.disabled===false));
+  links[0].onclick();
+  assert.deepEqual(calls.splice(0),[{tab:2,firm:3,sector:3,city:0}]);
+  host.trafficFocusEpoch++;host.refreshDirectory();
+  assert.match(note.textContent,/重新打开/);
+  for(const b of links){assert.equal(b.disabled,true);b.onclick()}
+  assert.deepEqual(calls,[]);
+ }
+});
+test('an unverified response can request an ordinary overview only from its original foreground',()=>{
+ const part=cut(client,'    if(!updateIndustryControls&&world63OwnerPlay','    appendOccupation(box,false,previousOccupationFocus)');
+ const get=(overrides={})=>{
+  const calls=[],buttons=[],m={world63OwnerPlay:true,world63ReadOnly:false,sessionRejected:false,
+   data,visualReturnScope:data.visualReturnScope,city:0,tab:0,sceneWakeEpoch:4,trafficFocusEpoch:2,
+   dialog:{open:true},document:{hidden:false},box:{isConnected:true},sceneWakePending:false,sceneAsleep:false,
+   updateIndustryControls:null,pending:null,busy:false,visualReturnPending:false,el:()=>({}),
+   button:(_,label,click)=>{const b={label,click};buttons.push(b);return b},
+   sync:(...args)=>calls.push(args),watchIndustryControls:()=>{},...overrides};
+  runInNewContext(part,m);
+  return {m,calls,buttons};
+ };
+ const ok=get();assert.equal(ok.buttons[0].type,'button');assert.equal(ok.buttons[0].label,'刷新企业目录');
+ assert.deepEqual(ok.calls,[]);ok.buttons[0].click();assert.deepEqual(ok.calls,[[]]);
+ for(const patch of [{busy:true},{pending:{}},{visualReturnPending:true},{trafficFocusEpoch:3},{sceneWakeEpoch:5},
+  {city:3},{tab:2},{sceneAsleep:true},{sceneWakePending:true},{sessionRejected:true},{visualReturnScope:'x'.repeat(64)},
+  {dialog:{open:false}},{box:{isConnected:false}},{document:{hidden:true}}]){
+  const {m,buttons,calls}=get();Object.assign(m,patch);buttons[0].click();assert.deepEqual(calls,[])
+ }
+ for(const patch of [{world63OwnerPlay:false},{world63ReadOnly:true},{sessionRejected:true},{city:2},{visualReturnScope:null},
+  {data:{...data,paused:true}},{data:{...data,me:null}}])assert.equal(get(patch).buttons.length,0)
+});
+
+function overviewAfterHeartbeat(legacy){
+ const overview={...data,me:{...data.me},life:{...data.life,generation:1}};
+ if(legacy){delete overview.me.cid;delete overview.me.generation}
+ const reads=[];
+ const {host,list,rows,calls}=directory(overview,0,h=>h.sync=(...args)=>reads.push(args));
+ const reload=list.children.find(el=>el.textContent==='刷新企业目录');
+ assert.ok(reload);assert.equal(reload.type,'button');assert.equal(reload.hidden,true);
+ reload.onclick();assert.deepEqual(reads,[]);
+ const {readOnly,visualReturnScope,worldVersion,...body}=overview;
+ host.data={...body,me:{...body.me},life:{...body.life},trafficClock:{...body.trafficClock}};
+ const links=rows.flatMap(row=>row.children[2].children);
+ return {host,list,calls,reads,reload,links,note:list.children[1]}
+}
+test('a pulse can make the open list stale without re-rendering. An explicit in-place GET never replays a selection',()=>{
+ for(const legacy of [false,true]){
+  const {host,list,calls,reads,reload,links,note}=overviewAfterHeartbeat(legacy);
+  assert.equal(links.length,8);
+  for(let i=0;i<2;i++){
+   host.busy=true;host.refreshDirectory();
+   assert.ok(links.every(b=>b.disabled));assert.equal(reload.disabled,true);
+   assert.match(note.textContent,/正在同步/);
+   links[0].onclick();reload.onclick();
+   host.busy=false;host.refreshDirectory();
+   assert.ok(links.every(b=>b.disabled));assert.equal(reload.hidden,false);
+   assert.equal(reload.disabled,false);assert.match(note.textContent,/刷新企业目录/);
+   assert.equal(list.open,true);assert.equal(host.tab,0);
+   for(const b of links)b.onclick();
+   assert.deepEqual(reads,[]);assert.deepEqual(calls,[]);
+  }
+  reload.onclick();assert.deepEqual(reads,[[]]);assert.deepEqual(calls,[]);
+  host.busy=true;host.refreshDirectory();reload.onclick();assert.deepEqual(reads,[[]]);
+  host.busy=false;list.isConnected=false;host.refreshDirectory();reload.onclick();
+  assert.deepEqual(reads,[[]]);assert.deepEqual(calls,[]);
+ }
+});
+test('a stale directory cannot refresh across an account, life, city, foreground, command or clock boundary',()=>{
+ for(const legacy of [false,true])for(const change of [
+  h=>h.busy=true,h=>h.pending={},h=>h.visualReturnPending=true,h=>h.sessionRejected=true,h=>h.world63ReadOnly=true,
+  h=>h.world63OwnerPlay=false,h=>h.document.hidden=true,h=>h.dialog.open=false,h=>h.trafficFocusEpoch++,
+  h=>h.sceneWakeEpoch++,h=>h.sceneAsleep=true,h=>h.sceneWakePending=true,h=>h.sceneClock.clear(),
+  h=>h.city=3,h=>h.tab=2,h=>h.visualReturnScope='c'.repeat(64),h=>h.data.me.cid='another',
+  h=>h.data.me.generation=2,h=>h.data.me.deceased=true,h=>h.data.me.lifeStatus='deceased',
+  h=>h.data.me.incident={stage:'dead'},h=>h.data.me=null,h=>h.data.paused=true,h=>h.data.preview=true,
+  h=>h.data.trafficClock.paused=true,h=>h.data.readOnly=false,h=>h.data.worldVersion=0,
+  h=>h.data.visualReturnScope=null,(_,list)=>list.open=false,(_,list)=>list.isConnected=false
+ ]){
+  const {host,list,reads,reload,calls}=overviewAfterHeartbeat(legacy);
+  host.refreshDirectory();assert.equal(reload.disabled,false);change(host,list);
+  reload.onclick();host.refreshDirectory();reload.onclick();
+  assert.deepEqual(reads,[],String(change));assert.deepEqual(calls,[]);
  }
 });

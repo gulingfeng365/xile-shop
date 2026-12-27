@@ -1,4 +1,5 @@
 // Read projection shared by the official scene and the trusted domain reducer.
+import {viewFormalClinicReceipts} from './world63-formal-clinic.mjs';
 const range=(n,lo,hi)=>Number.isSafeInteger(n)&&n>=lo&&n<=hi;
 const highestNaturalShield=40; // 20 + floor(100 / 5)
 function validPiece(worn){
@@ -68,6 +69,16 @@ export function sceneInjury(health){
  if(!range(health,1,100))return null;
  return health===1?'requires-care':health<=40?'major':health<100?'minor':'none';
 }
+// A real later clinic visit can heal a character without modifying their
+// historical water record. Do not turn that record into a fresh shore prompt
+// when unrelated damage later brings the same character back to the HP floor.
+function clinicSupersededWaterRescue(actor,rescueAt,worldMs){
+ return viewFormalClinicReceipts(actor).some(receipt=>
+  receipt.hospitalPresenceVerified===true&&receipt.careKind==='existing-hospital-care'&&
+  receipt.settlement==='existing-society-receipt'&&
+  range(receipt.worldMs,0,worldMs)&&receipt.worldMs>rescueAt&&
+  range(receipt.healthBefore,1,100)&&range(receipt.healthAfter,Math.max(2,receipt.healthBefore),100));
+}
 export function sceneCondition(actor,worldMs,ownEquipment=false){
  const parts=ownEquipment===true?{}:null;
  const {health,natural,naturalMax,armorPieces:extra}=sceneVitals(actor,parts);
@@ -84,7 +95,8 @@ export function sceneCondition(actor,worldMs,ownEquipment=false){
  const waterRescue=ownEquipment===true&&!terminal&&health===1&&typeof actor.cid==='string'&&actor.cid.length>0&&
   range(currentLife,1,Number.MAX_SAFE_INTEGER)&&hazard?.cid===actor.cid&&hazard.generation===currentLife&&
   rescue?.kind==='water'&&rescue.stage==='assisted-return'&&rescue.cid===actor.cid&&
-  rescue.generation===currentLife&&range(worldMs,0,Number.MAX_SAFE_INTEGER)&&range(rescue.at,0,worldMs)
+  rescue.generation===currentLife&&range(worldMs,0,Number.MAX_SAFE_INTEGER)&&range(rescue.at,0,worldMs)&&
+  !clinicSupersededWaterRescue(actor,rescue.at,worldMs)
   ?'assisted-return':null;
  return {health:health===null?null:{value:health,max:100},shield,swimTrained,
   ...(injury&&injury!=='none'?{injury}:{}),

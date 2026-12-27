@@ -1,5 +1,7 @@
 // Local-only synthetic walk, transfer preview and station reload. All
 // browser URLs are intercepted. No service, official user or token required.
+// Set TEST_OWNER_HTTP=1 to also check the in-memory Worker's headers and CSP.
+// Set TEST_CONTINUOUS_CLOCK=1 to advance both clocks through each reload.
 import assert from 'node:assert/strict';
 import {readFileSync,mkdirSync} from 'node:fs';
 import {createHash} from 'node:crypto';
@@ -21,8 +23,10 @@ const [file,sha,out,...cases]=process.argv.slice(2),source=readFileSync(file,'ut
 assert.equal(process.env.CITY_NATIONAL,'1');
 assert.equal(createHash('sha256').update(source).digest('hex'),sha);
 const {default:owner}=await import(pathToFileURL(resolve(file)));
-const assets=new Map([...source.matchAll(/"(\/[\w.-]+\.(?:js|mjs|css|html))":"([A-Za-z0-9+/=]+)"/g)]
+const assets=new Map([...source.matchAll(/"(\/[\w.-]+\.(?:js|mjs|css|html))":\s*"([A-Za-z0-9+/=]+)"/g)]
  .map(([,k,v])=>[k,gunzipSync(Buffer.from(v,'base64'))]));
+const http=process.env.TEST_OWNER_HTTP==='1',continuous=process.env.TEST_CONTINUOUS_CLOCK==='1';
+if(!http)assert.ok(assets.has('/open-world.html'),'missing /open-world.html in packed assets');
 const map=region(simulate(0));
 map.at(...streetStops.home.slice(0,2)).stops={...streetStops};
 expand(map,0,()=>{});
@@ -34,15 +38,20 @@ const origin='https://entrance.invalid',api='/api/world/world63/society';
 mkdirSync(out,{recursive:true,mode:0o700});
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM||'/usr/bin/chromium',args:['--no-sandbox']});
 async function run(kind){
- const first=kind.endsWith('-first'),firm=kind==='firm-first';
- const [x,y]=kind==='metro'?streetStops.home:firm?[7893670,8352920]:kind.startsWith('retail')?[7842116,8347788]:kind==='hall'?west:kind==='walk'?[palace[0]-144,palace[1]]:[7843370,8347130];
+ const book=kind==='book-first',first=kind.endsWith('-first'),firm=kind==='firm-first';
+ const [x,y]=kind==='metro'?streetStops.home:(book||firm)?[7893670,8352920]:kind.startsWith('retail')?[7842116,8347788]:kind.startsWith('hall')?west:kind==='walk'?[palace[0]-144,palace[1]]:[7843370,8347130];
  const env=sandbox(),a=await guest(env.db,100),{XILE_DB}=env;
  const s=create(first?0:3600000);
  if(first)advance(s,shiftMs);
  s.people[a.id]=first?newBlankPlayer():{...newBlankPlayer(),cid:'isolated-entrance',generation:1};
  XILE_DB.batch([XILE_DB.prepare("INSERT INTO society_receipts VALUES('','national-initial-world.formal.v1','initial-national-world',0,1,?)").bind(0),...writeState(XILE_DB,s,1)]);
+ const started=performance.now();
  const clock={worldMs:s.now,rate:1.5,paused:false,revision:3,offsetMinutes:480,protocol:'world63-dual-phase-v1',motionMs:kind==='metro'?60000:0};
- Object.assign(env,{SOCIETY:'enabled',WORLD63_OWNER_ROLLOUT:'owner-approved-v1',WORLD63_DUAL_PHASE:'cutover-v1',WORLD_CLOCK:{fetch:()=>Response.json(clock)}});
+ Object.assign(env,{SOCIETY:'enabled',WORLD63_OWNER_ROLLOUT:'owner-approved-v1',WORLD63_DUAL_PHASE:'cutover-v1',WORLD_CLOCK:{fetch:()=>{
+  if(!continuous)return Response.json(clock);
+  const elapsed=Math.floor(performance.now()-started);
+  return Response.json({...clock,worldMs:clock.worldMs+Math.floor(elapsed*clock.rate),motionMs:clock.motionMs+elapsed})
+ }}});
  const request=(url,body,headers={})=>owner.fetch(new Request(url,{headers:{origin,'content-type':'application/json',
   'x-xile-map-mode':'national-63',...headers,cookie:'__Host-xile_session='+a.token},...(body?{method:'POST',body}:{})}),env);
  const response=await request(origin+api);
@@ -53,28 +62,40 @@ async function run(kind){
   assert.equal('generation' in initial.me,false);
   assert.equal(initial.life.generation,1);
  }
- if(firm)map.syncFronts(initial.firms);
+ if(book||firm)map.syncFronts(initial.firms);
  assert.ok(street(x,y));
  assert.match(scope,/^[a-f0-9]{64}$/);
  const key='xile.world63.visual-return.v1:'+scope;
  const mobile=kind!=='transfer',viewport=mobile?{width:390,height:844}:{width:1280,height:800};
  const page=await browser.newPage({viewport,hasTouch:mobile,isMobile:mobile,serviceWorkers:'block'});
  const errors=[],posted=[],loaded=[];
+ if(http)page.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,116))});
  const shot=tag=>page.screenshot({path:join(out,kind+'-'+tag+'.png')});
  const click=locator=>mobile?locator.tap():locator.click();
  page.setDefaultTimeout(18000);
  page.on('pageerror',e=>errors.push(e.message.slice(0,120)));
  await page.route('**/*',async route=>{
   const req=route.request(),u=new URL(req.url());
-  if(u.origin!==origin)return route.abort();
+  if(u.origin!==origin){errors.push('external');return route.abort()}
   const path=u.pathname==='/open-world'?'/open-world.html':u.pathname.replace('/world63-assets','');
+  const versioned=['/city2d.js','/city2d-traffic-clock.js','/city2d-destination-search.js'].includes(path)&&
+   (u.search.includes('entry44-')||u.searchParams.get('v')==='w63owner2-bridge-walk');
+  if(req.method()==='POST'&&u.pathname===api)posted.push(req.postDataJSON()?.type);
+  if(http){
+   const r=await request(req.url(),req.postData(),req.headers());
+   if(!r.ok)errors.push(u.pathname+' '+r.status);
+   if(u.pathname==='/open-world'&&!r.headers.get('content-security-policy'))errors.push('Missing CSP');
+   if(versioned&&r.ok)loaded.push(path);
+   const body=Buffer.from(await r.arrayBuffer());
+   if(!page.isClosed())await route.fulfill({status:r.status,body,headers:Object.fromEntries(r.headers)});
+   return
+  }
   if(assets.has(path)){
-   if(['/city2d.js','/city2d-traffic-clock.js','/city2d-destination-search.js'].includes(path)&&u.search.includes('entry44-'))loaded.push(path);
+   if(versioned)loaded.push(path);
    return route.fulfill({body:assets.get(path),contentType:path.endsWith('html')?'text/html;charset=utf-8':
     path.endsWith('css')?'text/css':'application/javascript;charset=utf-8'});
   }
   if(u.pathname.startsWith(api)){
-   if(req.method()==='POST'&&u.pathname===api)posted.push(req.postDataJSON()?.type);
    const r=await request(req.url(),req.postData(),req.headers());
    if(!page.isClosed())return route.fulfill({status:r.status,body:await r.text(),contentType:'application/json'});
    return;
@@ -129,19 +150,55 @@ async function run(kind){
    };
    await reload(true);
    await reload(false);
-   await page.waitForFunction(()=>{
-    const p=document.querySelector('#game').dataset;
-    return p.location==='metro-0'&&Math.hypot(+p.x-420,+p.y-220)<29&&p.route!=='walking';
-   },null,{timeout:28000});
+   // rememberPose throttles persistence to 250 ms. Both the visible
+   // platform and the independently saved first floor must have settled.
+   await page.waitForFunction(key=>{
+    const p=document.querySelector('#game').dataset,saved=JSON.parse(localStorage.getItem(key));
+    return p.location==='metro-0'&&Math.hypot(+p.x-420,+p.y-220)<29&&p.route!=='walking'&&
+     saved?.scene==='indoor'&&saved.locationId===p.location&&saved.floor===1&&
+     Math.hypot(+p.x-saved.x,+p.y-saved.y)<1&&saved.x===420&&saved.y===220;
+   },key,{timeout:28000});
    const p=await pose();
    assert.equal(p.locationId,verifiedGate);assert.equal(p.floor,1);
    assert.ok(Math.hypot(p.x-420,p.y-220)<29);
    result.checkpoints=checkpoints;result.destination=[p.x,p.y];
    await shot('at-closed-gate');
-  }else if(firm||kind.startsWith('retail')){
-   const id=firm?'front-0-0':'road-966043045',name=firm?'陈安面包房':'麦香面包房',failed=kind==='retail-baseline',snapshots=[];
-   assert.equal(map.at(x,y).stops[id][2],name);
+  }else if(book||firm||kind.startsWith('retail')){
+   const id=book?'road-966543191':firm?'front-0-0':'road-966043045',name=book?'杏花书屋':firm?'陈安面包房':'麦香面包房',failed=kind==='retail-baseline',snapshots=[];
    const action=page.locator('#action:enabled');
+   if(book){
+    assert.equal(await action.textContent(),'进入陈安面包房');
+    await click(page.locator('#trip'));
+    const input=page.getByRole('searchbox',{name:'搜索目的地'});
+    await input.fill(name);
+    const choice=page.locator('#destinationSearchResults [data-destination="door:'+id+'"]');
+    await choice.waitFor();
+    assert.match(await choice.textContent(),/杏花书屋/);
+    await click(choice);
+    const approval=page.locator('#autoTripApproval');
+    const start=approval.getByRole('button',{name:'确认并开始'});
+    await start.waitFor({timeout:45000});
+    result.plan=await approval.locator('p').textContent();
+    assert.match(result.plan,/杏花书屋/);
+    assert.match(result.plan,/步行/);
+    await click(start);
+    await page.waitForFunction(({id,key})=>{
+     const root=document.querySelector('#game').dataset;
+     return root.near===id&&root.route!=='walking'&&JSON.parse(localStorage.getItem(key))?.scene==='street'&&!document.querySelector('#action').disabled;
+    },{id,key},{timeout:65000});
+    const step=await pose();
+    const tile=map.at(step.x,step.y),door=tile.stops[id];
+    assert.equal(door?.[2],name);
+    assert.ok(Math.hypot(door[0]-step.x,door[1]-step.y)<29);
+    assert.equal(await action.textContent(),'进入'+name);
+    result.step=[step.x,step.y];
+    assert.equal(pedestrianRoadPlace(tile,step.x,step.y),null);
+    assert.equal(onRoad(tile,step.x,step.y),false);
+    assert.ok(street(step.x,step.y));
+    await shot('arrival');
+   }
+   const [entryX,entryY]=result.step??[x,y];
+   assert.equal(map.at(entryX,entryY).stops[id][2],name);
    const waitForPose=async floor=>{
     await page.waitForFunction(({key,id,floor})=>{
      const game=document.querySelector('#game').dataset,saved=JSON.parse(localStorage.getItem(key));
@@ -157,18 +214,21 @@ async function run(kind){
    };
    const outside=async()=>{
     const p=await waitForPose(0);
-    assert.ok(Math.hypot(p.x-x,p.y-y)<1);
+    assert.ok(Math.hypot(p.x-entryX,p.y-entryY)<1);
+    if(book)assert.ok(street(p.x,p.y));
     assert.equal(await action.textContent(),'进入'+name);
     return {scene:p.scene,x:p.x,y:p.y};
    };
    await outside();await click(action);await waitForPose(1);
    await walkTo('stairs');
    assert.equal(await action.textContent(),'上楼');
-   await click(action);await waitForPose(2);await walkTo('service');
-   await page.waitForTimeout(10000);
+   await click(action);await waitForPose(2);
+   if(!book)await walkTo('service');
+   await page.waitForTimeout(book?25000:10000);
    const held=await waitForPose(2);
-   assert.ok(Math.hypot(held.x-420,held.y-250)<8);
-   assert.ok(Math.hypot(held.streetX-x,held.streetY-y)<1);
+   if(book)assert.ok(Math.hypot(held.x-420,held.y-490)<1);
+   else assert.ok(Math.hypot(held.x-420,held.y-250)<8);
+   assert.ok(Math.hypot(held.streetX-entryX,held.streetY-entryY)<1);
    await shot('upstairs');
    for(let n=0;n<(failed?1:2);n++){
     await page.reload({waitUntil:'commit'});await ready();
@@ -176,7 +236,7 @@ async function run(kind){
     else{
      const p=await waitForPose(2);
      assert.ok(Math.hypot(p.x-held.x,p.y-held.y)<1);
-     assert.ok(Math.hypot(p.streetX-x,p.streetY-y)<1);
+     assert.ok(Math.hypot(p.streetX-entryX,p.streetY-entryY)<1);
      assert.equal(await page.locator('#pin').textContent(),name+' · 2F');
      snapshots.push({scene:p.scene,locationId:p.locationId,floor:p.floor,x:p.x,y:p.y});
     }
@@ -189,6 +249,64 @@ async function run(kind){
     await click(action);await outside();await shot('exit');
    }
    Object.assign(result,{id,held:[held.x,held.y],snapshots,exit:!failed});
+  }else if(kind==='hall-gate'||kind==='hall-gate-first'){
+   const hall='metro-241469164',room=hall+':1',action=page.locator('#action:enabled');
+   const waitAt=async (location,u,v)=>{
+    await page.waitForFunction(({key,location,u,v})=>{
+     const game=document.querySelector('#game').dataset,saved=JSON.parse(localStorage.getItem(key));
+     return game.location===location&&game.route!=='walking'&&
+      (location==='street'?saved?.scene==='street':saved?.scene==='indoor'&&saved.locationId===location&&
+       saved.floor===1&&game.near==='service')&&Math.hypot(+game.x-u,+game.y-v)<2&&Math.hypot(saved.x-u,saved.y-v)<2;
+    },{key,location,u,v});
+    return pose()
+   };
+   let lastHeartbeat=0;
+   const presenceAt=async (location,u,v)=>{
+    for(let n=0;n<50;n++){
+     const row=env.db.prepare('SELECT room,x,y,seen,vehicle FROM society_presence WHERE actor=?').get(a.id);
+     if(row?.room===location&&row.vehicle===0&&row.seen>lastHeartbeat&&Math.hypot(row.x-u,row.y-v)<8){
+      lastHeartbeat=row.seen;return
+     }
+     await page.waitForTimeout(100)
+    }
+    assert.fail('No confirmed synthetic presence at '+location);
+   };
+   const signedRead=async()=>{
+    const response=await request(origin+api);
+    assert.equal(response.status,200);
+    const view=await response.json();
+    assert.equal(view.visualReturnScope,scope);assert.equal(view.account.deposit,100);
+    assert.equal(view.me.railJourney,undefined);assert.equal(view.me.metro2Journey,undefined);
+   };
+   await click(action.filter({hasText:/进入铁路候车厅/}));
+   await page.waitForFunction(hall=>document.querySelector('#game').dataset.location===hall,hall);
+   await click(page.locator('#places [data-place="service"]'));
+   const gate=await waitAt(hall,420,220);
+   assert.match(await page.locator('#pin').textContent(),/喜乐西站/);
+   assert.equal(await action.textContent(),'选择高铁');
+   await presenceAt(room,gate.x,gate.y);
+   await shot('gate');
+   for(let i=0;i<2;i++){
+    await page.reload({waitUntil:'commit'});await ready();
+    const held=await waitAt(hall,gate.x,gate.y);
+    await presenceAt(room,held.x,held.y);
+    assert.equal(held.floor,1);
+    assert.ok(Math.hypot(held.streetX-x,held.streetY-y)<2);
+    assert.match(await page.locator('#pin').textContent(),/喜乐西站/);
+    assert.equal(await action.textContent(),'选择高铁');
+    await signedRead()
+   }
+   await shot('gate-reload');
+   await click(page.locator('#places [data-place="exit"]'));
+   await page.waitForFunction(()=>document.querySelector('#game').dataset.near==='exit'&&!document.querySelector('#action').disabled);
+   assert.equal(await action.textContent(),'回到街道');
+   await click(action);
+   const outside=await waitAt('street',x,y);
+   await presenceAt('street',outside.x,outside.y);
+   await page.reload({waitUntil:'commit'});await ready();
+   await waitAt('street',outside.x,outside.y);await presenceAt('street',outside.x,outside.y);await signedRead();
+   await shot('street-reload');
+   Object.assign(result,{hall,gate:[gate.x,gate.y],street:[outside.x,outside.y],reloaded:3});
   }else if(kind==='hall'){
    await click(page.locator('#action:enabled').filter({hasText:/进入铁路候车厅/}));
    await page.waitForFunction(k=>JSON.parse(localStorage.getItem(k))?.locationId==='metro-241469164',key);
@@ -250,8 +368,8 @@ async function run(kind){
  }catch(e){
   await shot('failure');
   const p=await pose();
-  console.error({kind,errors,posted,loaded,scene:p?.scene,x:p?.x,y:p?.y,id:p?.locationId,
-   status:await page.locator('#status').textContent(),action:await page.locator('#action').textContent(),prompt:await page.locator('#autoTripApproval p').allTextContents(),
+  console.error({kind,errors,posted,loaded,game:await page.evaluate(()=>{const g=document.querySelector('#game')?.dataset;return g&&[g.near,g.location,g.x,g.y,g.route,g.floor]}),scene:p?.scene,x:p?.x,y:p?.y,id:p?.locationId,
+   status:await page.locator('#status').allTextContents(),action:await page.locator('#action').allTextContents(),prompt:await page.locator('#autoTripApproval p').allTextContents(),
    markers:await page.locator('#destinationSearchResults [data-destination]').evaluateAll(rows=>rows.slice(0,3).map(d=>d.dataset.destination))});
   throw e;
  }finally{await page.close();env.db.close()}

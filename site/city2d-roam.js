@@ -145,14 +145,18 @@ function repairWorkplaceFrontage(tile,development,world){
   [door[0],door[1]]=point;
   return 1;
 }
-function repairResidentialEntrances(tile){
- // Limit this pass to the fixed employment-neighborhood recipe, whose
- // residences are generated in makeBlock. Leave separately surveyed rental
- // apartment entrances, player rebuilding and ordinary cadastral lots alone.
- if(!Number.isInteger(tile.place?.n)||!Number.isInteger(tile.place?.city)||tile.place.area||tile.avenue||tile.network?.tunnel)return;
+function repairResidentialEntrances(tile,record){
+ // Also check completed residential replacements: makeBlock regenerates
+ // their original setback. Leave unrelated plots and surveyed rentals alone.
+ const neighborhood=Number.isInteger(tile.place?.n)&&Number.isInteger(tile.place?.city)&&!tile.place.area;
+ if((!neighborhood&&!record?.lots)||tile.avenue||tile.network?.tunnel)return;
  const localInside=(u,v,[x,y,w,h])=>u>=x-8&&u<=x+w+8&&v>=y-8&&v<=y+h+8;
- for(const lot of tile.lots){
-  if(lot.use!=='residential'||lot.site||lot.rebuilt||lot.tower)continue;
+ for(const [slot,lot] of tile.lots.entries()){
+  if(lot.use!=='residential'||lot.site||lot.tower)continue;
+  if(lot.rebuilt){
+   const job=record?.lots?.[slot];
+   if(job?.phase!=='done'||job.kind!=='residential'||job.door!==lot.plotId)continue;
+  }else if(!neighborhood)continue;
   const stop=tile.stops[lot.plotId];
   if(!stop||pedestrianRoadPlace(tile,stop[0],stop[1])!=='road')continue;
   const point=(face,d)=>[lot.u+(face==='E'?lot.w/2+d:face==='W'?-lot.w/2-d:0),
@@ -162,12 +166,13 @@ function repairResidentialEntrances(tile){
    !tile.boxes.some(b=>localInside(u,v,b[4]==='bus-sign'?[b[0]+20,b[1]+40,6,4]:b))&&
    !tile.streetLights?.some(q=>localInside(u,v,q.base))&&
    !tile.water;
-  // Keep the intended facade if there is sufficient room; otherwise try the
-  // parcel exterior away from its local vertical driving lane before
-  // the opposite courtyard and remaining sides.
+  // For rebuilt homes try the facing side and the two streets inside
+  // the block before the courtyard. A shorter setback can still clear
+  // both the curb and the original eight-unit collision margin.
   const opposite={N:'S',S:'N',E:'W',W:'E'}[lot.facing];
-  for(const face of [...new Set([lot.facing,lot.u<420?'W':'E',opposite,'N','E','W','S'])]){
-   const candidate=Array.from({length:6},(_,i)=>point(face,30-i*2)).find(clear);
+  const streets=lot.rebuilt?[lot.u<420?'E':'W','N']:[];
+  for(const face of new Set([lot.facing,...streets,lot.u<420?'W':'E',opposite,'N','E','W','S'])){
+   const candidate=Array.from({length:lot.rebuilt?10:6},(_,i)=>point(face,30-i*2)).find(clear);
    if(candidate){lot.facing=face;stop[0]=tile.x+candidate[0];stop[1]=tile.y+candidate[1];break}
   }
  }
@@ -518,7 +523,7 @@ export function expand(world,years,register,survey=false,fringe=null,activeVenue
       register(block,false);
       for(const lot of block.lots)world.venues.delete(lot.plotId);
     }
-    if(national){linkRoads(tile);repairResidentialEntrances(tile);repairWorkplaceFrontage(tile,development,world)}
+    if(national){linkRoads(tile);repairResidentialEntrances(tile,record);repairWorkplaceFrontage(tile,development,world)}
     // Candidate district expansion is restricted to independently surveyed
     // existing unbuilt parcels; do not touch any live work/site/business,
     // existing building, terminal, water, corridor or old named ward.

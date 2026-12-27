@@ -17,7 +17,7 @@ import {habits,lights} from './city2d-habits.js';
 import {illegalGoods,qualities} from './city2d-law.js';
 import {eventAt} from './city2d-life.js';
 import {capitals,cityNames} from './city2d-cities.js';
-import {residentLocation} from './city2d-crowd.js';
+import {publicCandidate,sceneCompaniesFromCrew} from './city2d-routine.js';
 import {describe} from './city2d-sport.js';
 import {challenges,createEffortDisplay} from './city2d-body.js';
 import {incidentDialog} from './city2d-incident.js';
@@ -27,7 +27,7 @@ import {permitted,specialPermit,modelGroup,fleet,colors,stockPaint,quoteCar,used
 import {branches,calls,post} from './city2d-service.js';
 import {resident} from './city2d-jobs.js';
 import {wards,villages,apartment} from './city2d-atlas.js';
-import {jobAt,industries,standby,towns,cities,fixedWorkers,shiftMs,address,frontage,isMarketStock} from './city2d-jobs.js';
+import {jobAt,industries,standby,towns,cities,shiftMs,address,frontage,isMarketStock} from './city2d-jobs.js';
 import {createOwnerEquipmentRead,createOwnerEquipmentLease,createOwnerEquipmentForeground} from './city2d-owner-equipment-refresh.js';
 const endpoint='/api/world/society';
 const world63ReadOnly=typeof document!=='undefined'&&document.body.hasAttribute('data-world63-auth-readonly');
@@ -133,6 +133,12 @@ export function appendFormalPhysicalWorksites(host,{city,cityName,endpoint,activ
  details.addEventListener('toggle',()=>{if(details.open)void load();else clear()});new MutationObserver(records=>{if(records.some(r=>r.oldValue!==null))clear()}).observe(details,{attributes:true,attributeOldValue:true,attributeFilter:['open']});btn.addEventListener('click',()=>void load());select.addEventListener('change',render);return {node:details,clear:()=>{clear();details.open=false}}
 }
 
+// A transfer can leave the viewer, city and firm index unchanged. Drop the
+// private panel's cache key as soon as the current snapshot stops claiming
+// ownership. The read endpoint still verifies the owner on each request.
+export function workforceOwnerFirmKey(city,index,firm){
+ return Number.isSafeInteger(index)&&index>=0&&firm?.mine===true&&firm.city===city?String(index):null;
+}
 export function appendFormalWorkforceCapacity(host,{city,cityName,endpoint,active,industries,firmKey=null,state={},fetcher=globalThis.fetch.bind(globalThis)}){
  const cacheKey=city+'|'+(firmKey??'');if(state.node&&state.key===cacheKey){if(state.node.parentNode!==host)host.append(state.node);return state.node;}state.clear?.();state.node?.remove?.();
  const doc=host.ownerDocument||document,make=(p,tag,t)=>{const n=doc.createElement(tag);if(t!==undefined)n.textContent=t;p.append(n);return n},fmt=x=>Number.isSafeInteger(x)&&x>=0?x.toLocaleString('zh-CN'):'尚无权威记录';
@@ -552,7 +558,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   if(group.open)open();
   if((world63OwnerPlay||world63ReadOnly)&&!sessionRejected)appendFormalEconomicPressure(host,{city:selectedCity,cityName:towns[selectedCity],endpoint,active:()=>dialog.open&&!sessionRejected&&city===selectedCity,industries});
   if((world63OwnerPlay||world63ReadOnly)&&!sessionRejected)appendFormalInitialIncome(host,{city:selectedCity,cityName:towns[selectedCity],endpoint,active:()=>dialog.open&&!sessionRejected&&city===selectedCity});
-  if((world63OwnerPlay||world63ReadOnly)&&!sessionRejected)appendFormalWorkforceCapacity(host,{city:selectedCity,cityName:towns[selectedCity],endpoint,active:()=>dialog.open&&!sessionRejected&&city===selectedCity,industries,firmKey:recruitment&&Number.isInteger(firm)?String(firm):null,state:workforceCapacityReadState});
+  if((world63OwnerPlay||world63ReadOnly)&&!sessionRejected)appendFormalWorkforceCapacity(host,{city:selectedCity,cityName:towns[selectedCity],endpoint,active:()=>dialog.open&&!sessionRejected&&city===selectedCity,industries,firmKey:workforceOwnerFirmKey(selectedCity,firm,currentFirm),state:workforceCapacityReadState});
  }
  const associationPage={index:0};
  let studentId='self',reading,endTimer,fleetGroup=0,offer;
@@ -565,11 +571,11 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
  let officialNutritionAllowed=false,officialShelf={state:'idle'},officialFarm=null,visualReturnScope=null,visualReturnPending=world63OwnerPlay,npcAgeOrigin=null;
  let sessionRejected=false,boardingIssue='正在同步正式世界状态，请稍候。';
  const ambientRoadClock=createTrafficClock();
- let trafficFocusEpoch=0,sceneWakeEpoch=0,sceneWakePending=false,sceneAsleep=false;
+ let trafficFocusEpoch=0,sceneWakeEpoch=0,sceneWakePending=false,sceneAsleep=false,enterpriseClockAccepted=false;
  // A background page may miss a speed/pause change. Reuse the ordinary
  // society GET on return, even for a pedestrian with no active work/gear.
  // A GET already sent before hiding does not satisfy this read.
- const armSceneWake=()=>{sceneWakeEpoch++;sceneWakePending=true;sceneAsleep=true};
+ const armSceneWake=()=>{sceneWakeEpoch++;sceneWakePending=true;sceneAsleep=true;enterpriseClockAccepted=false};
  const readSceneOnWake=()=>{
   if(sceneWakePending&&!sceneAsleep&&!document.hidden&&!busy)void sync()
  };
@@ -578,6 +584,20 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
  const sceneClock=createWorldSceneClock();
  const overviewCrew=()=>city+','+(localCity?.()??city);
  const roleGeneration=result=>result?.me?.generation??result?.life?.generation;
+ // Waiting never queues a command. The guide can only join an ordinary
+ // foreground GET, or await one pulse before its own explicit read.
+ let clinicFlight=null;
+ function clinicReadGate(){
+  const task=clinicFlight,scope=visualReturnScope,scene=sceneWakeEpoch,traffic=trafficFocusEpoch;
+  const generation=roleGeneration(data),crew=overviewCrew();
+  const current=()=>world63OwnerPlay&&!world63ReadOnly&&!sessionRejected&&!pending&&!commandQueue.length&&
+   !visualReturnPending&&!syncAfterError&&!document.hidden&&!sceneAsleep&&!sceneWakePending&&sceneClock.ready()&&
+   !!scope&&scope===visualReturnScope&&generation===roleGeneration(data)&&crew===overviewCrew()&&
+   scene===sceneWakeEpoch&&traffic===trafficFocusEpoch;
+  if(!current()||busy&&!task||task&&(task.scope!==scope||task.scene!==scene||task.traffic!==traffic))return null;
+  if(task&&!task.done)task.done=new Promise(resolve=>{task.release=resolve});
+  return {wait:task?.done,overview:task?.overview,ready:()=>!busy&&current()}
+ }
  const overviewGrace=createWorld63OverviewGrace({
   canWait:()=>world63RecentOverviewCanWait({owner:world63OwnerPlay,readOnly:world63ReadOnly,open:dialog.open,visible:!document.hidden,
    rejected:sessionRejected,busy,uncertain:!!pending||visualReturnPending,wakePending:sceneWakePending,asleep:sceneAsleep,clockReady:sceneClock.ready(),
@@ -829,6 +849,36 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   tab=n;body.scrollTop=0;render()
  }
  function visit(c,k){dialog.close();travel(address(c,k))}
+ // The action guard is also the visible state of the controls. A pending
+ // sync never schedules a navigation, even if the next GET succeeds.
+ let updateIndustryControls;
+ function industryRefresh(list,eligible){
+  const reload=button(list,'刷新企业目录',()=>{
+   if(list.open&&list.isConnected&&reload.isConnected&&!reload.hidden&&eligible()&&!busy&&!pending&&!visualReturnPending)
+    void sync()
+  });
+  reload.type='button';reload.style.minHeight='44px';
+  return {reload,eligible}
+ }
+ function watchIndustryControls(hint,controls,valid,readyText,refresh){
+  hint.setAttribute('role','status');
+  updateIndustryControls=()=>{
+   const waiting=busy||!!pending||visualReturnPending;
+   const ready=!waiting&&valid();
+   // A shift pulse can replace data without re-rendering this tab.
+   // Keep stale links inert and offer one explicit overview read in place.
+   const stale=refresh?.eligible()===true;
+   if(refresh){
+    refresh.reload.hidden=!stale;
+    refresh.reload.disabled=!stale||waiting;
+   }
+   const next=stale?(waiting?'正在同步，请稍后刷新企业目录。':'资料已更新，请刷新企业目录。'):
+    ready?readyText:waiting?'正在同步企业资料，完成后可操作。':'资料已更新，请重新打开全国页。';
+   if(hint.textContent!==next)hint.textContent=next;
+   for(const control of controls)control.disabled=!ready;
+  };
+  updateIndustryControls();
+ }
  // #1000, localEmployers only. Reuse the ordinary signed-in overview.
  // No roster simulation, new request, business operation or admission.
  function cityIndustryDirectory(root,expanded){
@@ -844,8 +894,9 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    data.me.incident?.stage!=='dead'&&typeof ticket.scope==='string'&&/^[a-f0-9]{64}$/.test(ticket.scope)&&
    ticket.scope===visualReturnScope&&ticket.scene===sceneWakeEpoch&&ticket.traffic===trafficFocusEpoch&&
    dialog.open&&!document.hidden&&!sessionRejected;
-  const current=()=>!world63ReadOnly&&snapshot===data&&selected===city&&tab===0&&(volunteerCurrent(ticket)||legacyCurrent())&&
-   !sceneWakePending&&!sceneAsleep&&sceneClock.ready()&&snapshot.readOnly===true&&snapshot.preview===false&&
+  const sameView=()=>!world63ReadOnly&&selected===city&&tab===0&&(volunteerCurrent(ticket)||legacyCurrent())&&
+   !sceneWakePending&&!sceneAsleep&&sceneClock.ready();
+  const current=()=>sameView()&&snapshot===data&&snapshot.readOnly===true&&snapshot.preview===false&&
    snapshot.paused===false&&snapshot.trafficClock?.paused===false&&snapshot.visualReturnScope===ticket.scope&&
    Number.isSafeInteger(version)&&version>0&&snapshot.worldVersion===version;
   if(!current())return;
@@ -868,7 +919,11 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   list.style.cssText='margin:.6rem 0;overflow-wrap:anywhere';
   const head=el(list,'summary',area[1]+' · 产业与招聘');
   head.style.cssText='min-height:44px;line-height:2.75rem;font-weight:600;cursor:pointer';
-  el(list,'small','按本次同步显示，岗位是否空缺请在招聘页确认。');
+  const hint=el(list,'small'),links=[];
+  const refresh=industryRefresh(list,()=>list.isConnected&&sameView()&&snapshot!==data&&
+   data?.me&&!data.me.deceased&&data.me.lifeStatus!=='deceased'&&data.me.incident?.stage!=='dead'&&
+   data.paused===false&&data.trafficClock?.paused===false&&data.preview===false&&
+   data.readOnly===undefined&&data.visualReturnScope===undefined&&data.worldVersion===undefined);
   for(const {index,k,f,line,state,stock} of rows){
    const row=el(list,'div');row.dataset.industry=String(k);
    row.style.cssText='display:grid;gap:.3rem;padding:.65rem 0;border-top:1px solid #8297ab55';
@@ -879,12 +934,15 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    const allowed=()=>list.isConnected&&list.open&&current()&&!busy&&!pending&&!visualReturnPending&&
     snapshot.firms[index]===f&&f.city===selected&&f.sector===k;
    const link=(label,select)=>{
-    const b=button(controls,label,()=>{if(allowed())select()});
+    const b=button(controls,label,()=>{if(allowed())select();else updateIndustryControls?.()});
+    links.push(b);
     b.type='button';b.style.minHeight='44px';b.setAttribute('aria-label',f.name+' · '+label)
    };
    link('查看企业',()=>{at(f);show(2)});
    link('规划到'+line.place,()=>visit(selected,k));
   }
+  watchIndustryControls(hint,links,()=>current()&&rows.every(({index,f})=>data.firms[index]===f),
+   '按本次同步显示，岗位是否空缺请在招聘页确认。',refresh);
  }
  async function loadMunicipalDuty(selectedCity,scope){
   if(sessionRejected||!world63OwnerPlay||!scope||scope!==visualReturnScope||city!==selectedCity||sector!==0||tab!==1||!dialog.open||document.hidden)return;
@@ -900,6 +958,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   if(municipalDutySnapshot===ticket&&scope===visualReturnScope&&city===selectedCity&&sector===0&&tab===1&&dialog.open&&!document.hidden)render()
  }
  function render(){
+  updateIndustryControls=null;
   citySelect.value=city;
   [...tabs.children].forEach((b,i)=>b.setAttribute('aria-pressed',i===tab));
   const occupationFocus=document.activeElement?.closest?.('[data-occupation-directory]');
@@ -916,6 +975,21 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     el(box,'small','其中 '+live.length+' 家已逐店结算，逐店名单含新设企业。选招聘可查询各区单位。');
     button(box,'查看本市招聘',()=>show(1));
     cityIndustryDirectory(box,industryExpanded);
+    // A pulse response is not a signed read-only overview. Let the user
+    // request a regular GET without requiring another city selection.
+    if(!updateIndustryControls&&world63OwnerPlay&&!world63ReadOnly&&[0,3,12,15].includes(city)&&
+       !sessionRejected&&data.me&&!data.me.deceased&&data.me.lifeStatus!=='deceased'&&
+       data.paused===false&&typeof visualReturnScope==='string'&&/^[a-f0-9]{64}$/.test(visualReturnScope)){
+     const scope=visualReturnScope,place=city,epoch=sceneWakeEpoch,focus=trafficFocusEpoch;
+     const valid=()=>dialog.open&&box.isConnected&&tab===0&&city===place&&scope===visualReturnScope&&
+      !document.hidden&&!sceneWakePending&&!sceneAsleep&&!sessionRejected&&epoch===sceneWakeEpoch&&focus===trafficFocusEpoch;
+     const note=el(box,'small');
+     const reload=button(box,'刷新企业目录',()=>{
+      if(valid()&&!busy&&!pending&&!visualReturnPending)void sync()
+     });
+     reload.type='button';
+     watchIndustryControls(note,[reload],valid,'请刷新后查看本市企业。');
+    }
     appendOccupation(box,false,previousOccupationFocus);
     appendOccupationPilot(box);
     appendOccupationServicePilot(box);
@@ -1604,19 +1678,14 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
       action(row,rule.civil?'公务员招考':'岗位考核','exam',{op:'begin',firm,role:i},!!me.exam||!f.hiring||!f.open||!!f.sealed);
       return
      }
-     const npc=f.crew?.[i]??{...resident(firm,i),index:firm*5+i};
-     el(row,'small','候补 '+npc.name+'　'+(npc.activity||'待命')+' · '+(npc.memory||'尚无记录'));
-     el(row,'small',profileLine(residentProfile('civic-'+npc.index,residentAgeTime())));
-     if(npc.study)el(row,'p',npc.study);
-     const index=npc.index;
-     const place=residentLocation(f,npc);
-     if(npc.index<fixedWorkers&&npc.index!==32){
-      el(row,'small',npc.detained?'暂时无法见面':npc.resting?'正在休养':npc.activity==='代班'?'正在帮同事完成任务':'体力 '+(npc.energy??75)+' · 按城市时钟出行');
-     }else
-     el(row,'small',({away:'暂不在岗',ginkgo:'银杏路家门口',home:'已回家',street:'单位门口',office:'三楼办公室',lobby:'一楼大厅'})[place]);
-     if(!me.friends?.[index])action(row,'打招呼','introduce',{resident:index});
-     else button(row,'联系'+npc.name,()=>show(7));
-     if(me.bag?.[6])action(row,'一起用餐 · 交情 '+(me.friends?.[index]?.trust||0),'shareMeal',{resident:index},me.friends?.[index]?.tick===data.tick);
+     const npc=publicCandidate(f.crew?.[i],firm,i);
+     if(npc){
+      el(row,'small','候补 '+npc.name+'　'+npc.activity);
+      const index=npc.index;
+      if(!me.friends?.[index])action(row,'打招呼','introduce',{resident:index});
+      else button(row,'联系'+npc.name,()=>show(7));
+      if(me.bag?.[6])action(row,'一起用餐 · 交情 '+(me.friends?.[index]?.trust||0),'shareMeal',{resident:index},me.friends?.[index]?.tick===data.tick);
+     }else el(row,'small','候补信息待确认');
      button(row,mine?'我的班次':occupied?'在职':j.requires?'申请任命':'应聘',()=>{
       if(mine)show(3);else sync({type:'apply',firm,role:i})
      },!mine&&(data.paused||!f.open||!f.hiring||!!f.sealed||occupied||!!work||j.requires>(me.xp[firm]||0)+(me.training?.[firm]||0)))
@@ -1881,6 +1950,9 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   const issuedSceneEpoch=sceneWakeEpoch,issuedInForeground=!document.hidden&&!sceneAsleep;
   if(!command&&issuedInForeground)sceneWakePending=false;
   busy=true;reading=!command||['pulse','stride'].includes(command.type);
+  const clinic=clinicFlight=world63OwnerPlay&&!world63ReadOnly&&(!command||command.type==='pulse')?
+   {overview:!command,scene:issuedSceneEpoch,traffic:trafficFocusEpoch,scope:visualReturnScope}:null;
+  updateIndustryControls?.();
   try{
    const payload=command&&JSON.stringify(command),heartbeat=['pulse','stride'].includes(command?.type);
    // An ambiguous financial response must survive unrelated heartbeats.
@@ -1937,7 +2009,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    if(command&&!heartbeat){pending=null;offer=null}
    if(world63OwnerPlay)showCommunications(Boolean(result.me)&&result.paused===false&&(command?communications:result.communications===true));
    if(world63OwnerPlay&&!command){officialFarm=result.officialFarm??null;observePersonalScope(result.visualReturnScope??null)}
-   data=result;syncMap(data.firms,data.projects,data.districts,data.weather,data.development);last=performance.now();
+   data=result;syncMap(sceneCompaniesFromCrew(data.firms),data.projects,data.districts,data.weather,data.development);last=performance.now();
    // Only the recently confirmed same-lifetime ordinary GET can suppress a
    // duplicate opening read; POST/boot/role change can never create this proof.
    lastVerifiedOverview=!command&&world63OwnerPlay&&result.me&&requestScope&&requestScope===visualReturnScope&&
@@ -1952,6 +2024,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
      crew:overviewCrew(),scene:sceneWakeEpoch,traffic:trafficFocusEpoch,now:performance.now(),towns});
     if(message)bakeryReadRecord={overview:lastVerifiedOverview,version:data.worldVersion,tick:data.tick,message};
    }
+   enterpriseClockAccepted=effortClockAccepted;
    effortClock=world63OwnerPlay||world63ReadOnly?strideClockAnchor(data,effortClockAccepted):null;
    clearTimeout(endTimer);
    cab.observe(data.me.tram);incident.observe(data);
@@ -1981,6 +2054,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    if(dialog.open&&(command||!body.querySelector('[data-farm-pending]'))&&!(tab===12&&!command&&body.querySelector('input,textarea')&&[...body.querySelectorAll('input,textarea')].some(x=>x.value||x===document.activeElement))&&(!command||command.type!=='pulse'||tab===3||tab===4||tab===8)){
     const y=body.scrollTop;render();body.scrollTop=command?.type==='apply'?0:y
    }
+  if(clinic)clinic.accepted=command?effortClockAccepted:lastVerifiedOverview?.snapshot===result;
   return result
   }catch(e){
    if(world63OwnerPlay)showCommunications(false);
@@ -2009,6 +2083,8 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   }finally{
    if(!command)visualReturnPending=false;
    busy=false;
+   clinicFlight=null;clinic?.release?.(clinic.accepted===true);
+   updateIndustryControls?.();
    if(command?.type!=='stride')flushPending();
    readSceneOnWake();overviewGrace.flush()
   }
@@ -2115,7 +2191,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   open();show(3);
   journal.load(()=>{if(dialog.open&&tab===3&&data)render()});return true
  }
- return {open,openPersonalJournal,visit,exert,refreshResidents:()=>sync(),refreshOwnerEquipment,trade:()=>data?.me.trade,tradeSnapshot:()=>data,officialFarm:()=>officialFarm,visualReturnScope:()=>visualReturnScope,sessionRejected:()=>sessionRejected,ownerSuperWalkAllowed:()=>world63OwnerPlay&&ownerLease.valid(),
+ return {open,openPersonalJournal,visit,exert,clinicReadGate,refreshResidents:()=>sync(),refreshOwnerEquipment,trade:()=>data?.me.trade,tradeSnapshot:()=>data,enterpriseDeliveryClock:()=>({clock:data?.trafficClock,receivedAt:last,accepted:world63OwnerPlay&&enterpriseClockAccepted&&!!data&&!sceneWakePending&&!sceneAsleep&&!document.hidden,hidden:document.hidden}),officialFarm:()=>officialFarm,visualReturnScope:()=>visualReturnScope,sessionRejected:()=>sessionRejected,ownerSuperWalkAllowed:()=>world63OwnerPlay&&ownerLease.valid(),
   ownerSuperWalkIntended:()=>ownerLease.intended(),ownerSuperWalkEquipped:()=>ownerLease.equipped(),
   ownerSuperWalkScope:()=>ownerLease.scope(),setOwnerSuperWalkIntent:(value,scope)=>ownerLease.set(value,scope),officialNutritionAllowed:()=>officialNutritionAllowed&&data?.paused!==true,visualReturnPending:()=>visualReturnPending,roadClockPaused:()=>ambientRoadClock.paused(),communicationsAllowed:()=>communications,compete:a=>!a&&busy?null:sync(a),canDrive,street:incident.street,sceneTime:incident.time,npcWorldTime,residentAgeTime,trafficTime,roadVisualTime,sceneClockReady:()=>sceneClock.ready(),sceneHour:()=>sceneClock.hour(performance.now()),sceneLightHour:()=>sceneClock.preciseHour(performance.now()),
   attempt:(model,city,location)=>sync({type:'attemptSpecial',model,city,...location}),dealership(model){

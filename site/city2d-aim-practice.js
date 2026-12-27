@@ -1,8 +1,14 @@
 import {aimZone,relativeAim} from './city2d-aim-gesture.js';
 import {fireJoystickIntent,weaponFireDelayMs} from './city2d-combat-controls.js';
 
+let activePractice=null;
 // This modal owns its timers and never reads or modifies the player's loadout.
 export function openAimPractice(){
+ if(activePractice?.dialog.open&&activePractice.dialog.isConnected){
+  activePractice.pad.focus({preventScroll:true});
+  return activePractice.dialog;
+ }
+ activePractice?.dispose();
  const make=(tag,text='',css='')=>{
   const node=document.createElement(tag);node.textContent=text;node.style.cssText=css;return node
  };
@@ -14,6 +20,7 @@ export function openAimPractice(){
  const canvas=make('canvas','','display:block;position:static;width:100%;height:auto;cursor:crosshair;touch-action:none;margin:10px auto;border-radius:12px');
  canvas.width=800;canvas.height=550;canvas.setAttribute('aria-label','圆靶练习区，点击圆靶射击');
  const ctx=canvas.getContext('2d');
+ if(!ctx)throw new Error('practice canvas unavailable');
  const btn=label=>{
   const el=make('button',label,'position:static;width:auto;min-height:42px;padding:7px 12px;background:#dbefe4;color:#123637;border:0;border-radius:10px;font:600 14px system-ui;touch-action:none;user-select:none;cursor:pointer');
   el.type='button';return el
@@ -22,7 +29,8 @@ export function openAimPractice(){
  const knob=make('span','开火','display:grid;place-items:center;background:#ffdc93;border-radius:50%;width:49px;height:49px;pointer-events:none');
  pad.replaceChildren(knob);pad.style.cssText+=';display:grid;place-items:center;width:96px;height:96px;padding:0;background:#285456;border:1px solid #85c8bb;border-radius:50%';
  const status=make('div','','font-size:14px;margin-bottom:5px;min-height:21px');
- const note=make('p','点击靶面或按 J 开火。轻拖摇杆瞄准，推到外圈开火，收回中心取消。连发模式下按住中心也可连续射击。练习不消耗弹药。','margin:8px 0 0;color:#b8cece;font-size:13px');
+ status.setAttribute('role','status');status.setAttribute('aria-atomic','true');
+ const note=make('p','可点击靶面、用键盘激活开火按钮，或按 J 开火。轻拖摇杆瞄准，推到外圈开火，收回中心取消。连发模式下按住中心也可连续射击。练习不消耗弹药。','margin:8px 0 0;color:#b8cece;font-size:13px');
  buttons.append(mode,reset,back,pad);dialog.append(head,canvas,status,buttons,note);
  const events=new AbortController();
  const on=(el,type,fn)=>el.addEventListener(type,fn,{capture:true,signal:events.signal});
@@ -92,13 +100,15 @@ export function openAimPractice(){
  }
  function aim(e){
   const r=canvas.getBoundingClientRect();
+  if(![e.clientX,e.clientY,r.left,r.top,r.width,r.height].every(Number.isFinite)||r.width<=0||r.height<=0)return false;
   point={x:(e.clientX-r.left)*800/r.width,y:(e.clientY-r.top)*550/r.height};
-  paint()
+  paint();return true
  }
  on(canvas,'pointermove',e=>{if(!gesture&&(e.pointerType==='mouse'||source===e.pointerId))aim(e)});
  on(canvas,'pointerdown',e=>{
   if(e.button!==0||gesture||source!==null)return;
-  e.preventDefault();canvas.setPointerCapture(e.pointerId);aim(e);start(e.pointerId)
+  if(!aim(e))return;
+  e.preventDefault();canvas.setPointerCapture(e.pointerId);start(e.pointerId)
  });
  for(const type of ['pointerup','pointercancel','lostpointercapture'])on(canvas,type,e=>{if(source===e.pointerId)stop()});
  on(pad,'pointerdown',e=>{
@@ -137,9 +147,26 @@ export function openAimPractice(){
   if(!e.repeat&&!gesture)start('J')
  });
  on(window,'keyup',e=>{if(e.code==='KeyJ'&&source==='J')stop()});
- on(window,'blur',clear);on(document,'visibilitychange',clear);
+ on(window,'blur',clear);
+ on(document,'visibilitychange',()=>{
+  clear();
+  if(document.hidden){cancelAnimationFrame(raf);raf=null}
+  else if(dialog.open)paint();
+ });
  mode.onclick=()=>{clear();auto=!auto;mode.textContent=auto?'连发':'单发';status.textContent='已切换至'+mode.textContent;paint()};
  reset.onclick=()=>{clear();until=total=hits=0;last=null;point={x:400,y:132};status.textContent='瞄准圆靶，进度条回满后可再次开火';paint()};
- back.onclick=()=>dialog.close();dialog.onclose=()=>{clear();events.abort();cancelAnimationFrame(raf);dialog.remove()};
- document.body.append(dialog);dialog.showModal();reset.onclick()
+ // Keyboard/assistive activation of the real button. Pointer events
+ // already handle this input; a later generated click must not count twice.
+ pad.onclick=e=>{if(e.detail===0)shoot()};
+ let disposed=false;
+ const dispose=()=>{
+  if(disposed)return;
+  disposed=true;clear();events.abort();cancelAnimationFrame(raf);dialog.remove();
+  if(activePractice?.dialog===dialog)activePractice=null;
+ };
+ back.onclick=()=>dialog.close();dialog.onclose=dispose;
+ document.body.append(dialog);
+ try{dialog.showModal()}catch(error){dispose();throw error}
+ activePractice={dialog,pad,dispose};reset.onclick();
+ return dialog
 }

@@ -1012,15 +1012,28 @@ export function installWorld63Phone({link,dialog,frame,scope,submit,refreshPosit
  async function send(command){
   if(!command||posting||data?.paused!==false||!same())return;
   const token=Symbol();posting=token;render();
-  const n=sequence;
+  const n=sequence;let sent=false;
   try{
-   await refreshPosition();
+   // The assigned officer can explicitly release away from the scene.
+   // Do not make that existing action wait for location synchronization.
+   const release=command.type==='legal'&&command.op==='releaseCall';
+   const position=release?null:await refreshPosition();
    if(!same(n))return;
+   // Stages requiring presence still need a positively acknowledged
+   // refresh. The ordinary call's location submission is unchanged.
+   if(command.type==='legal'&&['reviewCall','finishCallReview','dispatchCall','departCall','arriveCall','resolveCall'].includes(command.op)&&position!==true){
+    status.textContent='尚未确认当前位置，未提交本次勤务操作。请在所需地点重试。';
+    return
+   }
+   sent=true;
    const result=await submit(command);
    if(!same(n))return;
    await read(result?.error||(result?.me?'请求已提交，回执以接警台记录为准。':'未确认提交结果，请查看正式记录。'));
   }catch{
-   if(same(n))await read('未确认提交结果，请查看正式记录。');
+   if(same(n)){
+    if(sent)await read('未确认提交结果，请查看正式记录。');
+    else status.textContent='位置同步暂不可用，未提交请求。请稍后重试。'
+   }
   }finally{
    if(posting===token){posting=null;render()}
   }

@@ -62,7 +62,7 @@ import {advanceWeather,access,civilActions,respondToWeather,weatherReport} from 
 import {conversations,converse,network} from './neighbors.mjs';
 import {actions as reviewActions,intervene,findings,addProof as evidence,redacted} from './review.mjs';
 import {permissionReviewView,recordPermissionWitness} from './permission-review.mjs';
-import {recruit,settleWorkforce,succession,reopen,rosterEntry} from './workforce.mjs';
+import {recruit,settleWorkforce,succession,reopen,publicCrew} from './workforce.mjs';
 import {commonActions,initializeCommunity,advanceCommunity,emergency,communityAction,communityView} from './community.mjs';
 import {wards,apartment} from '../../site/city2d-atlas.js';
 import {industries as sectors,standby,address,resident,shiftMs as period} from '../../site/city2d-jobs.js';
@@ -806,7 +806,7 @@ export function act(s,id,a,payout,spot,peers=[],lifeRule=null,authorityClock=nul
  return delta
 }
 function playerView(person,worldMs){
- const {formalSanitationClaim,formalSanitationReceipts,formalClinicReceipts,leasedHomeBuild,privatePaidShifts,serverDrive,vitals,wornArmor,swimming,lakeExposure,sceneHazard,verifiedNeighborRelationships:privateRelationships,incomingGift,outgoingGift,loanOfferIn,loanOfferOut,loanEscrow,loanCustody,cultureDrafts,cultureDraftSequence,cultureSaved,farmTrial,policeCall,municipalCases,privatePoliceService,offer,...visible}=person;
+ const {formalSanitationClaim,formalSanitationReceipts,formalClinicReceipts,leasedHomeBuild,privatePaidShifts,serverDrive,vitals,wornArmor,swimming,lakeExposure,sceneHazard,waterRescue,verifiedNeighborRelationships:privateRelationships,incomingGift,outgoingGift,loanOfferIn,loanOfferOut,loanEscrow,loanCustody,cultureDrafts,cultureDraftSequence,cultureSaved,farmTrial,policeCall,municipalCases,privatePoliceService,offer,...visible}=person;
  if(visible.caravan){const {vehicleInstanceId,...car}=visible.caravan;const parking=car.vehicleParking;if(parking){const {pickup,lastPickupProof,footHead,arrivalUsed,...status}=parking;car.vehicleParking={...status,...(pickup?{pickup:{id:pickup.id,expiresAtReal:pickup.expiresAtReal}}:{}),...(footHead?{footHead:{position:footHead.position,seq:footHead.seq}}:{})}}visible.caravan={...car,...(car.waterIncident?{waterIncident:publicVehicleIncident(car.waterIncident,worldMs)}:{})}}
  if(visible.work&&(Object.hasOwn(visible.work,'policeDispatch')||Object.hasOwn(visible.work,'policeReturn'))){
   const {policeDispatch,policeReturn,...work}=visible.work;
@@ -815,6 +815,37 @@ function playerView(person,worldMs){
  if(Array.isArray(formalClinicReceipts))visible.formalClinicReceipts=viewFormalClinicReceipts(person);
  if(Array.isArray(formalSanitationReceipts))visible.formalSanitationReceipts=ownFormalSanitation(person);
  visible.sceneCondition=sceneCondition(person,worldMs,true);
+ {
+  // Only change the owner's case children. Existing client reference
+  // strings remain unchanged until a separately approved reference plan.
+  const ownCase=visible.armory?.case;
+  if(ownCase&&typeof ownCase==='object'&&!Array.isArray(ownCase)&&(Object.hasOwn(ownCase,'units')||Object.hasOwn(ownCase,'leadOfficer'))){
+   const sceneNumber=(value,min,max)=>Number.isSafeInteger(value)&&value>=min&&value<=max?value:null;
+   const ownUnit=raw=>{
+    if(!raw||typeof raw!=='object'||Array.isArray(raw))return null;
+    const condition=sceneCondition(raw,0);
+    const meter=condition.shield;
+    const shield=sceneNumber(meter?.value??raw.vitals?.natural,0,140);
+    const shieldMax=sceneNumber(meter?.max??30,0,140);
+    const recover=sceneNumber(raw.combatRecoverAt||raw.combatKnockdown?.until,0,Number.MAX_SAFE_INTEGER);
+    const publicUnit={health:sceneNumber(condition.health?.value,0,100),shield:shield!==null&&shieldMax!==null&&shield<=shieldMax?shield:null,shieldMax,
+     injury:['minor','major','requires-care'].includes(condition.injury)?condition.injury:null,down:!!(raw.down||raw.combatKnockdown),recoverAt:recover,recoverRealMs:10000};
+    if(typeof raw.id==='string')publicUnit.id=raw.id;
+    for(const axis of ['x','y'])if(Number.isFinite(raw[axis]))publicUnit[axis]=raw[axis];
+    for(const flag of ['armed','cruiser','hat'])if(typeof raw[flag]==='boolean')publicUnit[flag]=raw[flag];
+    if(['patrol','armed','tactical'].includes(raw.role))publicUnit.role=raw.role;
+    if(raw.kind==='police')publicUnit.kind=raw.kind;
+    if(raw.job==='警员')publicUnit.job=raw.job;
+    if(raw.color==='#365781')publicUnit.color=raw.color;
+    return publicUnit;
+   };
+   const projectedCase={...ownCase};
+   if(Object.hasOwn(ownCase,'units'))projectedCase.units=Array.isArray(ownCase.units)?ownCase.units.map(ownUnit).filter(Boolean):[];
+   if(Object.hasOwn(ownCase,'leadOfficer'))projectedCase.leadOfficer=ownUnit(ownCase.leadOfficer);
+   visible.armory={...visible.armory,case:projectedCase};
+  }
+ }
+
  // Only project recognized, removable equipment. Keep raw vitals private.
  const armor={};
  for(const slot of ['head','torso']){
@@ -848,7 +879,7 @@ export function view(s,id,focus){
  const occupied=Object.values(s.people).flatMap(p=>p.homeTitle?[p.homeTitle.unit]:p.lease?.until>s.tick?[p.lease.unit]:[]);
  const reunions=reunionAgenda(s,me);
  return {vehicleRescueBoard:vehicleRescueBoard(s,id),trafficRegister:localRegister(s,me),couriers:(s.couriers||[]).filter(r=>!r.cancelled),trafficOrders:publicOrders(s),associations:associationView(s,id),avatar:playerProfile(id,me.avatar,me.generation,s.now),bazaars:bazaars(s,focus),archive:archives(s,focus),works:s.works,stalls:stalls(s,id),labour:s.labour,enterprises:enterpriseView(s,id),development:s.development,schoolProjects:s.schoolProjects,routines:activeRoutines(s),reunions,agenda:personalAgenda(s,me,reunions),gifts:giftView(me,s.now),itemLoans:itemLoanView(me,s.now),invitations:invitations(s,id),law:codeView(s,me),legalEvents:[],...armoryView(s),lessons:s.lessons||{},lostObjects:s.lostObjects||[],...contestView(s,me),...incidentView(s,me,id),...communityView(s,id,focus),services:unitsView(s,id),weather:towns.map((_,i)=>weatherReport(s,i)),rideBoard:rideBoard(s,me),contacts:network(s,me,id),now:s.now,tick:s.tick,me:playerView(me,s.now),bargaining:true,offers,occupied,news:s.news,treasury:s.treasury,cases:cases.reverse().filter((c,i)=>!c.result||i<40),
-  firms:s.firms.map(({owner,staff,violations,dispatchReceipts,loanTool,manufacturingEvidence,formalManufacturingLots,formalReceivedBatches,formalSanitation,...f},i)=>({...f,...(f.sector===4?{formalSanitation:viewFormalSanitation(s.firms[i],me,id,i,s.now)}:{}),...(f.sector===7&&Array.isArray(manufacturingEvidence)?{manufacturingEvidence:publicManufacturingEvidence(manufacturingEvidence)}:{}),...(f.sector===7?{formalManufacturingLots:viewFormalManufacturingLots(s.firms[i])}:{}),...([6,7].includes(f.sector)?{formalBatchFreight:viewFormalBatchFreight(s.firms[i])}:{}),loanTool:!!loanTool,dispatchReceipts:ownerDispatches(dispatchReceipts,owner,id),supplied:!!canMake(f,supply(s,f)),price:quote(s.firms[i]),mine:owner===id,violations:owner===id?violations:undefined,
+  firms:s.firms.map(({formalPopPosts,owner,staff,violations,dispatchReceipts,loanTool,manufacturingEvidence,formalManufacturingLots,formalReceivedBatches,formalSanitation,...f},i)=>({...f,...(f.sector===4?{formalSanitation:viewFormalSanitation(s.firms[i],me,id,i,s.now)}:{}),...(f.sector===7&&Array.isArray(manufacturingEvidence)?{manufacturingEvidence:publicManufacturingEvidence(manufacturingEvidence)}:{}),...(f.sector===7?{formalManufacturingLots:viewFormalManufacturingLots(s.firms[i])}:{}),...([6,7].includes(f.sector)?{formalBatchFreight:viewFormalBatchFreight(s.firms[i])}:{}),loanTool:!!loanTool,dispatchReceipts:ownerDispatches(dispatchReceipts,owner,id),supplied:!!canMake(f,supply(s,f)),price:quote(s.firms[i]),mine:owner===id,violations:owner===id?violations:undefined,
    succession:succession(s,i),staff:staff.map(k=>s.people[k].role),
-   crew:focus&&!focus.includes(f.city)&&workplace?.city!==f.city?undefined:sectors[f.sector].jobs.map((j,r)=>rosterEntry(s,i,r))}))}
+   ...publicCrew(s,i,focus&&!focus.includes(f.city)&&workplace?.city!==f.city?null:sectors[f.sector].jobs)}))}
 }

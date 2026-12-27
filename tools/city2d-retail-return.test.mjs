@@ -7,6 +7,7 @@ import {blockCoords,national} from '../site/city2d-grid.js';
 import {streetStops,blocker} from '../site/city2d-geometry.js';
 import {pedestrianRoadPlace} from '../site/city2d-streets.js';
 import {inCustody} from '../site/city2d-law.js';
+import {rentalDoorAccess} from '../site/city2d-destination-search.js';
 import {byDoor} from '../site/city2d-development.js';
 import {restoreResidentialLot} from '../site/city2d-housing-return.js';
 import {visualReturnMemory} from '../site/city2d-visual-return.js';
@@ -34,7 +35,7 @@ function sample(){
  const society={tradeSnapshot:()=>data,visualReturnScope:()=>scope,live:()=>true,sessionRejected:()=>false};
  const walkable=(x,y)=>!blocker('street',x,y,world,true);
  const env={world,street,society,document:{hidden:false},byDoor,width,originY,inCustody,national,blockCoords,blocker,
-  pedestrianRoadPlace,walkable,visualScope:scope,world63OwnerPlay:true,restoreResidentialLot,
+  rentalDoorAccess,pedestrianRoadPlace,walkable,visualScope:scope,world63OwnerPlay:true,restoreResidentialLot,
   car:false,cycleRide:false,cab:false,passage:false,bridgeRide:false,silverRide:false,coastRide:false,indoor:()=>false};
  function lookup(p=saved){
   return Function(...Object.keys(env),pick('function stableStreetView(','function workplaceDoorApproach(')+
@@ -138,4 +139,74 @@ test('a CID may only be absent for a verified living first-generation actor in t
  }
  assert.equal(s.lookup()?.plotId,id);
  assert.deepEqual(s.me,{});assert.deepEqual(s.saved,baseline);
+});
+
+const bookId='road-966543191',book={...baseline,locationId:bookId,x:420,y:490,streetX:7893980,streetY:8352450};
+function firstBook(){
+ const s=sample();
+ delete s.me.cid;delete s.me.generation;s.data.life={generation:1};
+ return s;
+}
+test('the generated 杏花书屋 lobby has stairs despite its one-storey facade, on a verified walking approach',()=>{
+ for(const floor of [1,2]){
+  const s=firstBook(),pose={...book,floor};
+  assert.equal(s.world.venues.has(bookId),false);
+  const lot=s.lookup(pose);
+  assert.equal(lot?.name,'杏花书屋');
+  assert.equal(lot.levels,1);
+  const tile=s.world.at(pose.streetX,pose.streetY),door=tile.stops[bookId];
+  assert.equal(pedestrianRoadPlace(tile,...door),'road');
+  assert.equal(pedestrianRoadPlace(tile,pose.streetX,pose.streetY),null);
+  assert.equal(lot.address.area,tile.place.area);
+  assert.equal(lot.address.slot,3);
+  assert.equal(s.lookup(pose),lot);
+  assert.deepEqual(pose,{...book,floor});
+  assert.deepEqual(s.me,{});
+ }
+});
+test('ward return keeps actor, ground, door and operating status checks even for a one-storey facade',()=>{
+ const s=firstBook(),lot=s.lookup(book);
+ assert.equal(lot?.name,'杏花书屋');
+ const tile=s.world.at(book.streetX,book.streetY),door=tile.stops[bookId];
+ const reject=(target,key,value)=>{
+  const keyPresent=key in target,old=target[key];target[key]=value;
+  try{assert.equal(s.lookup(book),null,key)}
+  finally{if(keyPresent)target[key]=old;else delete target[key]}
+ };
+ for(const [k,v] of Object.entries({closed:true,rebuilt:true,site:'work',h:140,firm:0,levels:0,schoolIndex:0}))reject(lot,k,v);
+ reject(lot.address,'slot',2);reject(lot.address,'i',1);reject(lot.address,'area',{...lot.address.area});
+ reject(s.data,'visualReturnScope',other);reject(s.data.life,'generation',2);
+ reject(s.me,'cid',null);reject(s.me,'incident',{});reject(s.me,'railJourney',{});
+ reject(s.society,'live',()=>false);reject(s.env.document,'hidden',true);
+ reject(s.env,'blocker',(room,u,v,...args)=>room==='street'&&v===book.streetY+4?'stone':blocker(room,u,v,...args));
+ reject(s.env,'pedestrianRoadPlace',()=> 'road');
+ reject(s.env,'rentalDoorAccess',()=>null);
+ reject(tile.stops,'competitor',door);
+ for(const patch of [{floor:3},{floor:0},{x:10},{streetX:door[0],streetY:door[1]},
+   {streetX:7893959.5,streetY:8352440.327599881},{streetX:book.streetX+10},{streetY:book.streetY+6}]){
+  assert.equal(s.lookup({...book,...patch}),null,JSON.stringify(patch));
+ }
+ assert.equal(s.lookup(book),lot);
+});
+
+test('ordinary exits retain their existing resolver unless this map proves a safe ward-shop foot',()=>{
+ const s=firstBook(),lot=s.lookup(book);
+ assert.equal(lot?.name,'杏花书屋');
+ const old=[11,22],landings=[];
+ const controls={...s.env,lastSafeStreet:null,workplaceContinuity:{exit:(id,prior)=>{
+  assert.equal(prior,null);landings.push(id);return old;
+ }}};
+ const render=Function(...Object.keys(controls),pick('function streetEntry(','function workplaceDoorApproach(')+
+  pick('function wardShop(','function districtReturnLot(')+
+  'return (locationId,origin)=>{'+pick("   const marker=locationId.startsWith('road-')","   if(foot===null)")+'return foot}')(...Object.values(controls));
+ assert.deepEqual(render(bookId),[book.streetX,book.streetY]);
+ assert.deepEqual(landings,[]);
+ assert.deepEqual(render(bookId,[7,8]),[7,8]);
+ // A different generated bookshop shares the label, but its road-side
+ // marker has no surveyed pedestrian landing. Do not trap anyone inside.
+ const blocked='road-965710031',tile=s.world.at(7894130,8345296);
+ assert.equal(tile.stops[blocked][2],lot.name);
+ assert.equal(render(blocked),old);
+ assert.equal(render('metro-0'),old);
+ assert.deepEqual(landings,[blocked,'metro-0']);
 });

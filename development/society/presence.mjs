@@ -1,3 +1,4 @@
+import {publicCrewPause} from './public-crew-pause.mjs';
 import {capture} from './traffic.mjs';
 import {region,simulate} from '../../site/city2d-region.js';
 import {expand} from '../../site/city2d-roam.js';
@@ -32,7 +33,7 @@ export function localRoutines(notes,room,x,y,now){
    return sites?.some(([u,v])=>Math.abs(i-u)<=5&&Math.abs(j-v)<=4);
   }
   return false;
- }));
+ }).map(publicCrewPause));
 }
 const styles=new Set(['tram',...fleet.map(v=>v[4])]);
 // Walking actions used to require a 5s heartbeat. Mobile resume, first load,

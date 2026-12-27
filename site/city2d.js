@@ -38,8 +38,8 @@ import {twoWheelTypes,twoWheelProps,createTwoWheelRack,cycleCanMount,cycleAccess
 import {activeCounterTitle,activeDepotTitle,ownerVehiclePlate,registeredParkedLocations} from './city2d-depot-title.js?v=w63owner2-r149-pr71';
 import {chooseRegisteredDepotBay,freightApron,heavyFreightApronsAt,freightPickupCounter} from './city2d-depot-bays.js?v=w63owner2-r347-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34-heavyYard-d8a55aa1c993';
 import {lightModes,vehicleLights} from './city2d-vehicle-lights.js?v=w63owner2-r149-pr71';
-import {screenBearing,walkingSegmentBearing} from './city2d-waypoint.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-orbitBitmap-390eb59bf059';
-import {walkingOverlaySuspends,pocketFootRoute,pocketModalOpen,navigationFrameSlot,journeyGuide,markedDetour,frontageWalk,outwardFootSegment,nextFootSegment,findFootPath,roadsideWalkingPath,localMarkedCrossing,preferPedestrianPath,buildingDoorDetour,localFootObstacleDetour,streetMovementInput,footGait,createProgressFootQueue} from './city2d-journey-guide.js?v=w63owner2-r331-xl32bus507-7ebf1269b533-zebra-foot-4d0cf160bec8-progress-foot-r561';
+import {screenBearing,walkingSegmentBearing} from './city2d-waypoint.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-orbitBitmap-390eb59bf059-serviceWall514-920b72a37215';
+import {walkingOverlaySuspends,pocketFootRoute,pocketModalOpen,navigationFrameSlot,journeyGuide,markedDetour,frontageWalk,outwardFootSegment,nextFootSegment,findFootPath,roadsideWalkingPath,localMarkedCrossing,preferPedestrianPath,buildingDoorDetour,localFootObstacleDetour,streetMovementInput,footGait,createProgressFootQueue} from './city2d-journey-guide.js?v=w63owner2-r331-xl32bus507-7ebf1269b533-zebra-foot-4d0cf160bec8-progress-foot-r561-metro-80b261ec9a69';
 import {createPathBudget,UI_PATH_SLICE_MS} from './city2d-path-budget.js?v=w63owner2-r149-pr71';
 import {createGunshotPanic} from './city2d-traffic-panic.js?v=w63owner2-r149-pr71';
 import {applyImpactVitals,createImpactTracker,impactCaption,knockbackPerson,recoverImpactActor,vehiclePersonOverlap,streetImpactIdentity,createStreetImpactContinuity} from './city2d-vehicle-impact.js?v=w63owner2-r149-pr71-street-impact-continuity-v1';
@@ -48,7 +48,7 @@ import {sampleNpcStreetMobility,hijackSeatPose,tramPose,sidewalkSafeFromTraffic,
 import {applyStreetHit,createStreetCombatState,hitPartAlongShot,raycastStreetHit,streetCombatView,streetWeaponDamage} from './city2d-street-combat.js?v=w63owner2-r149-pr71';
 import {weaponClassOf} from './city2d-gear-catalog.js?v=w63owner2-r149-pr71';
 import {autoNavElapsedSeconds,integrateElapsedSteps} from './city2d-auto-nav-progress.js?v=w63owner2-r149-pr71';
-import {rideClockPhase,boardedBusShouldAlight,boardedAlightPoint,persistBoardedRide,readBoardedRide,clearBoardedRide,restoreBoardedRide} from './city2d-bus-ride-resume.js?v=w63owner2-r354-xl32bus507-7ebf1269b533';
+import {rideClockPhase,boardedBusShouldAlight,boardedAlightPoint,persistBoardedRide,readBoardedRide,clearBoardedRide,restoreBoardedRide} from './city2d-bus-ride-resume.js?v=w63owner2-r354-xl32bus507-7ebf1269b533-xl29-329-e50dd7b764cb';
 import {clearDriveHull,sweptDriveGround,easingDriveHull,approachDriveFixture,driveSurface,driveSurfaceSpeed,vehicleDoor,pickupDoorPoint,waterHullClear,clearManualWaterHull,vehicleWaterExitPoint} from './city2d-drive-ground.js?v=w63owner2-r356-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34';
 import {outdoorFarmTrial,inOutdoorFarmTrial,farmPresenceSite} from './city2d-farm-sites.js?v=w63owner2-r149-pr71';
 import {farmCropStage,drawFarmCrop} from './city2d-farm-visual.js?v=w63owner2-r149-pr71';
@@ -95,7 +95,7 @@ import {quay} from './city2d-quay.js?v=w63owner2-r149-pr71';
 import {errands} from './city2d-trades.js?v=w63owner2-r149-pr71';
 import {upright as stand,screenLift,coversPerson,groundPitch,createDrivingLook} from './city2d-projection.js?v=w63owner2-r149-pr71';
 import {sport} from './city2d-sport.js?v=w63owner2-r149-pr71';
-import {camera,rotate,streetBearing,wrap,streetscape,hitFace} from './city2d-orbit.js?v=w63owner2-r340-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-orbitBitmap-390eb59bf059';
+import {camera,rotate,streetBearing,wrap,streetscape,hitFace} from './city2d-orbit.js?v=w63owner2-r340-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-orbitBitmap-390eb59bf059-serviceWall514-920b72a37215';
 import {pickup} from './city2d-escort.js?v=w63owner2-r149-pr71';
 import {streetResponse,streetScene} from './city2d-incident.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8';
 import {avenues,rail,express,pavement,railClock} from './city2d-corridors.js?v=w63owner2-r149-pr71';
@@ -1156,7 +1156,7 @@ eyeToggle.onclick=async()=>{
  try{
   if(!realFullscreen())await worldViewport.requestFullscreen();
   if(!realFullscreen()||ticket!==eyeTicket)return;
-  const {perspectiveView}=await import('./city2d-perspective.js?v=w63owner2-r149-pr71-door533-314145bc5f-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-orbitBitmap-390eb59bf059');
+  const {perspectiveView}=await import('./city2d-perspective.js?v=w63owner2-r149-pr71-door533-314145bc5f-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-orbitBitmap-390eb59bf059-serviceWall514-920b72a37215');
   if(ticket!==eyeTicket||!realFullscreen())return;
   // This changes only the camera. The official guide still owns its path.
   if(!world63OwnerPlay)stop();
@@ -1573,7 +1573,11 @@ function interact(preferStall=false){
    const origin=officialRentalExit();
    const stationName=inMetro()?metro?.name:null;
    if(origin===null){tell('公寓出口暂时受阻，请稍后再试。');return}
-   const foot=origin??workplaceContinuity.exit(locationId,lastSafeStreet);
+   const marker=locationId.startsWith('road-')&&street[locationId];
+   const shopFoot=marker?wardShopFoot(world.at(marker[0],marker[1]),world.venues.get(locationId)):undefined;
+   // Only a proven replacement may override the ordinary exit. Leave
+   // unchanged doors with no such approach to their existing resolver.
+   const foot=origin??shopFoot??workplaceContinuity.exit(locationId,lastSafeStreet);
    if(foot===null){tell('门前暂时无法通行，请稍后再试。');return}
    officialHomeBuild=rentalEntryFoot=null;
    [x,y]=foot??street[locationId];locationId='street';world.syncFronts(companyList);
@@ -3682,7 +3686,9 @@ function draw(t){
   if(!yawAngle)for(const tile of blocks)if(tile.avenue?.bridge)footbridge(ctx,tile);
   if(!cab&&!indoor()){
    const tile=world.at(x,y),city=tile.place?.area?.city??tile.place?.city??(x<4000&&Math.abs(y)<4000?0:-1);
-   weatherLayer(ctx,weather[city]?.sky,t,w,h,d)
+   // Rain and fog share the accepted motion sample. A missing clock cannot drive them.
+   const weatherTime=world63OwnerPlay||world63ReadOnly?(Number.isFinite(ambientTime)?ambientTime:0):t;
+   weatherLayer(ctx,weather[city]?.sky,weatherTime,w,h,d)
   }
   if(bridgeRide||sports.active())drawPlayer();
   if(perspective){
@@ -4291,15 +4297,17 @@ function resumeOrdinaryRetail(saved,known){
     lot.ruralSettlement||lot.residentialRegistrationPending||lot.officeCode||lot.firm!=null||
     lot.sector!=null||lot.branch!=null||lot.schoolIndex!=null||byDoor.has(id)||
     !Number.isSafeInteger(lot.levels)||!Number.isSafeInteger(floor)||floor<1||
-    floor>Math.min(lot.levels,2)||![u,v,x,y].every(Number.isFinite)||
+    floor>(wardShop(tile,lot)?2:Math.min(lot.levels,2))||![u,v,x,y].every(Number.isFinite)||
     !Array.isArray(door)||!lot.name||door[2]!==lot.name||door[3]!=='进入'+lot.name||
     street[id]!==door||blocker(id+':'+floor,x,y,world,true))return null;
- const [a,b]=door,dist=Math.hypot(a-u,b-v);
- if(!(dist<29)||!streetEntry(world,{tile,door,facing:lot.facing})||
+ const foot=wardShopFoot(tile,lot);
+ if(foot===null)return null;
+ const [a,b]=foot??door,dist=Math.hypot(door[0]-u,door[1]-v);
+ if(!(dist<29)||!streetEntry(world,{tile,door,facing:lot.facing},[a,b])||
     Object.entries(tile.stops).some(([k,p])=>k!==id&&Math.hypot(p[0]-u,p[1]-v)<=dist))return null;
  // Both the remembered step and the normal exit must be on the same
  // connected pedestrian approach. Never shift them to a nearby door.
- const steps=Math.max(1,Math.ceil(dist));
+ const steps=Math.max(1,Math.ceil(Math.hypot(a-u,b-v)));
  for(let j=0;j<=steps;j++){
   const px=u+(a-u)*j/steps,py=v+(b-v)*j/steps;
   if(world.at(px,py)!==tile||!walkable(px,py,0)||pedestrianRoadPlace(tile,px,py)==='road')return null;
@@ -4307,6 +4315,45 @@ function resumeOrdinaryRetail(saved,known){
  return lot;
 }
 
+// In generated wards the fourth shop has a one-storey exterior. Its
+// actual enterFloor lobby has stairs to the same staff room as other shops.
+// Keep this exception tied to the current block recipe, not to a shop name.
+function wardShop(tile,lot){
+ const ref=lot?.address,id=lot?.plotId,door=tile?.stops?.[id];
+ return world63OwnerPlay&&national&&!!ref?.area&&ref.area===tile?.place?.area&&
+  ref.slot===3&&tile.lots?.[ref.slot]===lot&&lot.id===tile.key*4+ref.slot&&
+  tile.x===ref.i*width&&tile.y===originY(ref.j)&&id==='road-'+lot.id&&
+  !tile.lake&&!tile.terminal&&!tile.network?.tunnel&&world.venues.get(id)===lot&&
+  lot.use==='retail'&&lot.levels===1&&lot.h===94&&!lot.site&&!lot.closed&&!lot.rebuilt&&
+  !lot.tower&&!lot.terminal&&!lot.ruralSettlement&&!lot.residentialRegistrationPending&&
+  !lot.officeCode&&lot.firm==null&&lot.sector==null&&lot.branch==null&&lot.schoolIndex==null&&
+  !byDoor.has(id)&&Array.isArray(door)&&street[id]===door&&!!lot.name&&
+  door[2]===lot.name&&door[3]==='进入'+lot.name;
+}
+// Some ward markers lie in a traffic lane. Use the ordinary pedestrian
+// grid inside that same interaction disk. Never restore a saved lane step.
+function wardShopFoot(tile,lot){
+ if(!wardShop(tile,lot))return;
+ const id=lot.plotId,door=tile.stops[id],[a,b]=door;
+ if(pedestrianRoadPlace(tile,a,b)!=='road')return;
+ if(world.at(a,b)!==tile||!walkable(a,b,0))return null;
+ const clear=(u,v)=>world.at(u,v)===tile&&walkable(u,v,0);
+ const point=rentalDoorAccess(tile,id,clear,(u,v)=>pedestrianRoadPlace(tile,u,v))?.point;
+ if(!point||!streetEntry(world,{tile,door,facing:lot.facing},point))return null;
+ const [u,v]=point,distance=Math.hypot(u-a,v-b);
+ if(!(distance<29)||Object.entries(tile.stops).some(([k,p])=>
+  k!==id&&Math.hypot(p[0]-u,p[1]-v)<=distance))return null;
+ const steps=Math.max(1,Math.ceil(distance));
+ for(let j=1;j<steps;j++)if(!clear(a+(u-a)*j/steps,b+(v-b)*j/steps))return null;
+ return point;
+}
+function wardShopDestination(name,u,v){
+ if(!world63OwnerPlay||!national)return;
+ const tile=world.at(u,v);
+ const lot=tile?.lots?.[3],door=tile?.stops?.[lot?.plotId];
+ if(!door||door[0]!==u||door[1]!==v||door[2]!==name)return;
+ return wardShopFoot(tile,lot);
+}
 function districtReturnLot(saved){
  const m=/^district-(0|[1-9]\d?)-(0|[1-9]|1[01])$/.exec(saved.locationId);
  if(!m||!national||!world63OwnerPlay||+m[1]>=63||!Number.isSafeInteger(saved.floor)||
@@ -6874,10 +6921,23 @@ function startFootSegment(target){
  // A continuous short finish avoids snapping to a cell outside the real
  // arrival radius. Use the same collision predicate, never a teleport.
  const remaining=Math.hypot(target.x-x,target.y-y);
- const escapeEligible=world63OwnerPlay&&(target.mode??waypoint?.mode)==='步行'&&!exactBusPoint&&remaining>320;
+ // A station frontage can exhaust every synchronous slice at the same
+ // fixed obstruction. Only the current verified metro entrance may use
+ // the resumable pavement search. This never changes the final gate.
+ const point=target.station?.point??target;
+ const gate=world63OwnerPlay&&exactBusPoint&&remaining>24&&remaining<=1350&&
+  typeof point.id==='string'&&point.id.startsWith('metro-')&&!point.walkingProof&&!target.walkingProof&&
+  autoTrip?.state==='metro-approach'&&autoTrip.metro&&autoTrip.from===target.name&&
+  autoTrip.scope&&autoTrip.scope===society?.visualReturnScope()&&!society.sessionRejected()&&metroStreetGate(autoTrip.from);
+ const metroApproach=gate&&gate.id===point.id&&gate.x===target.x&&gate.y===target.y;
+ const escapeEligible=world63OwnerPlay&&(target.mode??waypoint?.mode)==='步行'&&(!exactBusPoint&&remaining>320||metroApproach);
  const escapeContext=footEscapeContext(target);
  const queuedEscape=escapeEligible?footEscapeQueue.take(escapeContext):null;
  if(queuedEscape?.pending)return null;
+ // A completed result is single-use. A new pedestrian can invalidate it
+ // before the first step. Keep this result for the current tick so only
+ // the guide's normal delayed retry can start another bounded search.
+ if(metroApproach&&queuedEscape)footEscapeQueue.reset();
  if(queuedEscape?.path?.length){
   const p=queuedEscape.path;
   if(p.every((q,i)=>edgePassable(...(i?p[i-1]:from),...q)&&!pedestrianVehicleBlocked(roadWalkers.concat(outerCrossings),...(i?p[i-1]:from),...q))){
@@ -7028,10 +7088,12 @@ function startFootSegment(target){
   const side=frontageWalk(from,target,{roadPlace,clear:(a,b,u,v)=>
    edgePassable(a,b,u,v)&&!pedestrianVehicleBlocked(roadWalkers,a,b,u,v)});
   if(side){nav='';path=side;refresh();return path}
+ }
+ if(escapeEligible&&(!metroApproach||remaining>320||!edgePassable(x,y,target.x,target.y))){
   // Static wall/frontage traps need not have a directly aligned candidate.
   // Persist a local, swept search across movement ticks instead of
   // burning each 14ms deadline on the same straight-line candidates.
-  if(!queuedEscape&&footEscapeQueue.request(escapeContext,{passable:walkable,
+  if(!queuedEscape&&footEscapeQueue.request(escapeContext,{passable:walkable,metroApproach,
     edgePassable:(a,b,u,v)=>edgePassable(a,b,u,v)&&!pedestrianVehicleBlocked(roadWalkers.concat(outerCrossings),a,b,u,v),
     roadPlace,walkCost}))return null
  }
@@ -7079,7 +7141,9 @@ function guideWalkingDestination(name,u,v,{allowBridge=true}={}){
   transitGuide.start({name:name+' · 经天桥',point},'步行',point,{retryObstructions:true});
   bridgeApproach.marker=waypoint;return;
  }
- if(!transitGuide?.start({name,point:{x:u,y:v,personalWalk:true}},'步行',{x:u,y:v},{retryObstructions:true}))
+ const shopFoot=wardShopDestination(name,u,v);
+ const target=shopFoot?{x:shopFoot[0],y:shopFoot[1],shopLanding:true}:{x:u,y:v};
+ if(!transitGuide?.start({name,point:{...target,personalWalk:true}},'步行',target,{retryObstructions:true}))
   tell('未能从当前地点开始步行，请重新选择入口。')
 }
 const autoNavKeepsMoving=()=>!!autoTrip||waypoint?.transit===true||!!silverRide;
@@ -7102,7 +7166,9 @@ const transitGuide=world63OwnerPlay?journeyGuide({
  atPlatform:(station,mode)=>{
   if(mode!=='步行')return arrivedAtTransitPlatform(station,mode);
   if(indoor())return false;
-  const point=station.point,exact=point.exactBusPoint||point.exactFootPoint;
+  // A narrow sidewalk needs an exact finish. Keep the ordinary walking
+  // planner for the whole approach, including lights, crossings and retries.
+  const point=station.point,exact=point.exactBusPoint||point.exactFootPoint||point.shopLanding;
   const distance=Math.hypot(x-point.x,y-point.y);
   // An idle pedestrian can already use this exact station entrance. Finish
   // the marker only, without stepping into a bumper or initiating a ride.
@@ -9968,17 +10034,33 @@ function appendClinicGuide(saved,worldPoint,lookupOnly){
  if(!world63OwnerPlay||!national||!mapEntryPainted||!worldPoint||document.hidden||!society)return;
  const scope=society.visualReturnScope(),city=nearestSeat(...worldPoint);
  if(typeof scope!=='string'||!/^[a-f0-9]{64}$/.test(scope)||!Number.isInteger(city)||!cityNames[city])return;
- const target=address(city,4),index=city*12+4;
- function current(){
-  const d=society.tradeSnapshot(),f=d?.firms?.[index],p=finderWorldPoint();
-  if(document.hidden||!p||nearestSeat(...p)!==city||!society.live()||society.sessionRejected()||
+ const target=address(city,4),index=city*12+4,epoch=travelEpoch;
+ const life=d=>d?.me?.generation??d?.life?.generation;
+ const generation=life(society.tradeSnapshot()),firstVersion=society.tradeSnapshot()?.worldVersion??1;
+ // The signed scope identifies the account, initialization and lifetime.
+ // A pulse replaces the overview. It may offer a new GET, never a route.
+ function frame(){
+  const d=society.tradeSnapshot(),p=finderWorldPoint();
+  if(epoch!==travelEpoch||document.hidden||!p||nearestSeat(...p)!==city||!society.live()||society.sessionRejected()||
      society.visualReturnPending()||!society.sceneClockReady()||(society.enterpriseDeliveryClock&&!society.enterpriseDeliveryClock().accepted)||
-     society.visualReturnScope()!==scope||d?.visualReturnScope!==scope||d.readOnly!==true||d.preview!==false||
-     d.paused!==false||d.trafficClock?.paused!==false||!d.me||!Number.isSafeInteger(d.worldVersion)||d.worldVersion<1||
+     society.visualReturnScope()!==scope||!d?.me||typeof d.me!=='object'||Array.isArray(d.me)||d.me.deceased||d.me.lifeStatus==='deceased'||d.me.incident?.stage==='dead'||
+     !Number.isSafeInteger(generation)||generation<1||life(d)!==generation||
+     d.preview!==false||d.paused!==false||d.trafficClock?.paused!==false)return;
+  return d
+ }
+ function current(){
+  const d=frame(),f=d?.firms?.[index];
+  if(d?.visualReturnScope!==scope||d.readOnly!==true||!Number.isSafeInteger(d.worldVersion)||d.worldVersion<1||
+     d.worldVersion<firstVersion||
      f?.city!==city||f.sector!==4||f.sites?.length||typeof f.open!=='boolean'||!Number.isSafeInteger(f.stock)||f.stock<0)return;
   return {d,f}
  }
- if(!current())return;
+ function afterCommand(){
+  const d=frame();
+  return d&&d.readOnly===undefined&&d.worldVersion===undefined&&d.visualReturnScope===undefined&&
+   typeof society.refreshResidents==='function'
+ }
+ if(!current()&&!afterCommand())return;
  const panel=document.createElement('details'),title=document.createElement('summary'),entries=document.createElement('div');
  panel.dataset.clinicGuide=String(city);panel.style.cssText='grid-column:1/-1;min-width:0;overflow-wrap:anywhere';
  title.textContent=cityNames[city]+' · 医院导诊';title.style.cssText='line-height:44px;cursor:pointer;font-weight:600';
@@ -9992,20 +10074,59 @@ function appendClinicGuide(saved,worldPoint,lookupOnly){
   const go=button(label,()=>{
    if(!panel.isConnected||!panel.open||!$('travel').open||blockIndoorFinderRoute())return;
    const live=resolve();
-   if(!live){go.disabled=true;go.textContent='入口已变化，请重新查询';return}
+   if(!live){retry();return}
    openDestinationFinder({selected:live,resolve});
    $('civicDestinationChoice')?.scrollIntoView({block:'nearest'})
   });
   go.dataset.clinicDoor=selected.id;go.style.minHeight='44px';entries.append(go)
  }
- panel.ontoggle=()=>{
+ let ticket=0,reading=false;
+ const visible=()=>panel.open&&panel.isConnected&&$('travel').open;
+ const occupied='城市生活正在同步，请稍后刷新医院导诊。';
+ function retry(message='导诊资料需要重新核对。'){
   entries.replaceChildren();
-  if(!panel.open||!panel.isConnected)return;
-  const now=current();
-  if(!now){text('地图状态已变化，请重新打开找地点。');return}
+  if(!visible())return;
+  if(!afterCommand()&&!current()){text('地图状态已变化，请重新打开找地点。');return}
+  text(message);
+  const reload=button('刷新医院导诊',()=>{
+   if(reload.isConnected&&!reading&&visible())return show(++ticket)
+  });
+  reload.style.minHeight='44px';entries.append(reload)
+ }
+ panel.ontoggle=()=>show(++ticket);
+ async function show(request){
+  entries.replaceChildren();
+  if(!visible())return;
+  if(reading)return retry(occupied);
+  const gate=society.clinicReadGate?.();
+  if(gate===null)return retry(occupied);
+  const ready=()=>request===ticket&&visible()&&(!gate||gate.ready());
+  if(gate?.wait){
+   reading=true;
+   text('正在等待城市生活同步，完成后核对导诊资料…');
+   let accepted=false;
+   try{accepted=await gate.wait}finally{reading=false}
+   if(request!==ticket||!visible())return;
+   if(!accepted||!ready())return retry(accepted?occupied:'本次同步未完成，请刷新医院导诊。');
+   entries.replaceChildren()
+  }
+  let now=current();
+  if(!now&&!gate?.overview&&afterCommand()&&ready()){
+   reading=true;
+   text('正在核对本市医院和诊所…');
+   let fresh;
+   try{fresh=await society.refreshResidents()}catch{}finally{reading=false}
+   if(request!==ticket||!visible())return;
+   entries.replaceChildren();
+   now=current();
+   if(!fresh||now?.d!==fresh)return retry()
+  }
+  if(!ready())return retry(occupied);
+  if(!now)return retry();
+  const confirmed=()=>current()?.d===now.d&&(!gate||gate.ready());
   text(lookupOnly?'室内仅查看。走到街上后可从当前位置规划路线。':'选择地点查看路线。查询路线不会挂号或扣费。');
   row(target.name,()=>{
-   if(!current())return;
+   if(!confirmed())return;
    const entry=civicDestination(target,{lookup:(i,j)=>world.at(i*width,originY(j)),walkable:(u,v)=>walkable(u,v,0)});
    return entry&&entry.id===target.id&&!entry.approximate?{...entry,city}:null
   });
@@ -10016,13 +10137,13 @@ function appendClinicGuide(saved,worldPoint,lookupOnly){
    const id=place.key.slice(5),record=d.development?.[id];
    if(place.city!==city||place.name!=='社区诊所'||record?.kind!==2||record.phase!=='open')continue;
    row(place.name+' · '+place.detail,()=>{
-    const latest=current()?.d.development?.[id];
+    const latest=confirmed()&&d.development?.[id];
     if(latest?.kind!==2||latest.phase!=='open')return;
     const point=place.point();
     return point?{id,name:place.name+' · '+place.detail,city,point}:null
    })
   }
- };
+ }
 }
 function openDestinationFinder(shortcut=null){
   const finder=$('travel'),lookupOnly=world63OwnerPlay&&indoor();

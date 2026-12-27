@@ -69,3 +69,17 @@ test('refuse a changed import boundary, an ambiguous dependency, or a non-player
  const html=imports[0];
  await assert.rejects(run(host({...files,[html]:pack(unpack(files[html]).replaceAll('data-world63-owner-play','data-static-map'))})),/player shell/);
 });
+
+test('routing uses of the player page are not entries in the asset table',async()=>{
+ const route='const player=enabled?"/open-world.html":"/", client="/city2d.js";\n';
+ const guard='\nif(url==="/open-world.html") serve(player);';
+ const parent=route+host(files)+guard+'\n';
+ const {main,rollback,report}=await run(parent);
+ assert.ok(main.startsWith(route)&&main.endsWith(guard+'\n'));
+ assert.equal(rollback(main),parent);
+ assert.equal(report.assets.length,5);
+ for(const bad of ['null','"not a gzip stream"','123']){
+  await assert.rejects(run(parent+'\nconst duplicate={"/open-world.html" : '+bad+'};'),/duplicate/);
+ }
+ await assert.rejects(run(route+host({...files,'/open-world.html':undefined})),/missing/);
+});

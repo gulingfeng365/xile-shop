@@ -11,10 +11,42 @@ import {address,industries,resident,layouts,fixedWorkers,jobAt} from './city2d-j
 import {areaAt} from './city2d-atlas.js?v=w63owner2-r149-pr71';
 import {blockCoords} from './city2d-grid.js?v=w63owner2-r149-pr71';
 import {findFootPath} from './city2d-journey-guide.js?v=w63owner2-r149-pr71-xl32bus507-7ebf1269b533-zebra-foot-4d0cf160bec8';
-import {pedestrianRoadPlace} from './city2d-streets.js?v=w63owner2-r149-pr71-zebra-foot-4d0cf160bec8';
+import {layout as streetLayout,localFootwaySpan,parkingBays,pedestrianRoadPlace} from './city2d-streets.js?v=w63owner2-r149-pr71-zebra-foot-4d0cf160bec8';
 import {inspectActivity,intentFromActivity} from './city2d-npc-activity.js?v=w63owner2-r149-pr71-zebra-foot-4d0cf160bec8';
 import {blockResidentCount,isStudentSlot,parseOccasionalId,occasionalSchedule,SCENE_RESIDENT_CAP,isWeekendAt,LEGACY_BLOCK_POPULATION,sceneResidentSlots,sceneOccasionalSlots} from './city2d-settlement-population.js?v=w63owner2-r361-legacy-street-density-v1';
 
+// Verify the same fixed resident, name and exact slot before restoring the
+// existing economic ID for the local renderer. No authority follows from this.
+const standardCrewActivities=new Set(['在岗','代班','通勤中','返家','外出','休息中','求职中','待命','暂不在场']);
+export function publicCandidate(entry,firm,slot){
+ if(!Number.isSafeInteger(firm)||firm<0||!Number.isSafeInteger(slot)||slot<0||slot>=5||
+    entry?.index!==firm*5+slot)return null;
+ const known=resident(firm,slot);
+ if(entry.name!==known.name||entry.id!==undefined&&entry.id!==known.id)return null;
+ return {index:entry.index,name:known.name,activity:standardCrewActivities.has(entry.activity)?entry.activity:'待命'};
+}
+export function sceneCompaniesFromCrew(firms){
+ return firms.map((f,i)=>{
+  if(!Array.isArray(f?.crew))return f;
+  if(f.crew.length!==5)return {...f,crew:undefined};
+  const crew=Array.from(f.crew,(entry,slot)=>{
+   const q=publicCandidate(entry,i,slot);
+   if(!q)return null;
+   const scene=f.sceneCrew?.[slot],hidden=scene?.unavailable===true||q.activity==='暂不在场'||
+    entry.detained===true||entry.resting===true;
+   const start=scene?.coverStart,until=scene?.coverUntil;
+   const cover=Number.isSafeInteger(start)&&start>=0&&Number.isSafeInteger(until)&&until>0&&Number.isSafeInteger(until*14_400_000)&&start<until*14_400_000;
+   const activity=q.activity==='通勤中'?'出门通勤':q.activity==='休息中'?'在家休息':
+    q.activity==='外出'&&scene?.shopWalk===true?'购买晚餐':q.activity;
+   return {...q,id:resident(i,slot).id,activity,
+    // The original street code suppresses resting slots. Do not disclose a reason.
+    ...(hidden?{resting:true}:{}),
+    ...(!hidden&&scene?.returnHome===true?{plan:{visit:'home'}}:{}),
+    ...(!hidden&&cover?{coverStart:start,coverUntil:until}:{})};
+  });
+  return {...f,crew:crew.every(Boolean)?crew:undefined};
+ });
+}
 export const populationPerBlock=19;
 export const sceneResidentCap=SCENE_RESIDENT_CAP;
 export const second=50000,day=86400000;
@@ -253,6 +285,29 @@ function precinctDoor(map,city,sector){
  // Only the actual mapped public destination of each known sector.
  return lot?.use===industries[sector].use&&!lot.closed?door(tile,lot):null
 }
+// The existing Yunbu station is separated from the longer public doors by
+// unchecked street crossings. Only its already painted same-side frontage
+// is eligible for this short fallback. It is not a new sidewalk or callout.
+function precinctFrontage(map,station){
+ const [x,y]=station.at,tile=map.at(x,y);
+ if(!tile?.key||tile.water||tile.network?.tunnel)return null;
+ const key='police-frontage:'+station.room+':'+station.at.join(','),paths=memo(map).commutes;
+ const rail=tile.footwayRail,lots=tile.lots,old=paths.get(key);
+ if(old?.tile===tile&&old.rail===rail&&old.lots===lots)return old.plan;
+ const remember=plan=>bounded(paths,key,{tile,rail,lots,plan},16).plan;
+ const v=y-tile.y,side=Math.sign(v-streetLayout(tile).cy),bays=parkingBays(tile);
+ const walkable=a=>{
+  const u=a-tile.x,span=localFootwaySpan(tile,'horizontal',u,side,bays);
+  return u>=14&&u<=width-14&&span&&v>=span[0]+3&&v<=span[1]-3&&map.at(a,y)===tile&&
+   pedestrianRoadPlace(tile,a,y)===null&&!blocker('street',a,y,map,true)&&
+   !rail?.some(clear=>!clear(u,v,8));
+ };
+ const total=128; // surveyed west segment; do not switch sides mid-appointment
+ for(let i=0;i<=total;i++)if(!walkable(x-i))return remember(null);
+ const at=[x-total,y];
+ return remember({checkpoint:{name:'警局外人行道',room:'street',at},
+  route:{pts:[station.at,at],lengths:[0,total],total}});
+}
 const patrolStarts=[180,420]; // two appointments within the existing on-duty phase, not extra work shifts
 const patrolWindow=20*60*1000,checkpointDwell=5*60*1000;
 // Local scheduled-scene decisions only; never a durable dispatch or actual
@@ -277,7 +332,7 @@ function patrolAt(map,p,f,n,phase,cover,addressBook,companies,now,changes){
  // A fixed public-service frontage is selected only when the actual pedestrian
  // path is verifiable. The city-0 bakery curb seam is the already surveyed
  // police-station→shop route used by civic-5, not a new blanket road exception.
- let checkpoint,route,surveyedWest=false;
+ let checkpoint,route,surveyedWest=false,frontage=false;
  for(const sector of [0,2,4,8,6]){
   const candidate=precinctDoor(map,p.city,sector);
   if(!candidate||candidate.room===station.room)continue;
@@ -288,7 +343,11 @@ function patrolAt(map,p,f,n,phase,cover,addressBook,companies,now,changes){
    checkpoint=candidate;route=path;surveyedWest=surveyed;break
   }
  }
- // No fallback to a visual-only sidewalk or a fabricated curb/checkpoint.
+ if(!route&&p.city===1){
+  const short=precinctFrontage(map,station);
+  if(short){checkpoint=short.checkpoint;route=short.route;frontage=true}
+ }
+ // No fallback to an imaginary sidewalk or an unverified crossing.
  if(!route)return null;
  const travel=route.total/commutePace*1000,total=2*travel+checkpointDwell;
  if(total>patrolWindow||elapsed>=total)return null;
@@ -318,10 +377,10 @@ function patrolAt(map,p,f,n,phase,cover,addressBook,companies,now,changes){
  if(back)pos.dir*=-1;
  const end=back?station:checkpoint,stage=atCheckpoint?'checkpoint':back?'return':'outbound';
  return {pos:{room:'street',...pos},end,origin:back?checkpoint:station,progress,moving:!atCheckpoint,
-  activity:atCheckpoint?'日常巡查停留':back?'日常巡逻后回岗':'日常步行巡逻',
+  activity:atCheckpoint?frontage?'警局门前巡查停留':'日常巡查停留':back?'日常巡逻后回岗':frontage?'警局门前短巡':'日常步行巡逻',
   // This is a reproducible scheduled scene position, not an authoritative
   // receipt from a police dispatcher or proof of response to a citizen.
-  evidence:{kind:'scheduled-patrol',stage,dispatched:false,surveyedWest,station:station.room,checkpoint:checkpoint.room,...(!deskAvailable?{deskCoverageLost:true}:{})}}
+  evidence:{kind:'scheduled-patrol',stage,dispatched:false,surveyedWest,station:station.room,checkpoint:checkpoint.room,...(frontage?{frontage:true}:{}),...(!deskAvailable?{deskCoverageLost:true}:{})}}
 }
 // The original scene convention has 1728 fixed sampling units per day;
 // worldMs already reflects the configured authority rate, including 1.5×.
