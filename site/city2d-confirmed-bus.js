@@ -35,11 +35,11 @@ function normalize(r){
 export function confirmedBusClient({endpoint,scope,render,request=fetch,recheckConflict=false}){
  if(typeof endpoint!=='string'||!/^\/[A-Za-z0-9/_-]+$/.test(endpoint)||endpoint.includes('//'))throw Error('same-origin path required');
  const owner=scope();
- let current=null,seat=null,paused=false,closed=false,controller=null,unplaced=false;
+ let current=null,seat=null,foot=null,paused=false,closed=false,controller=null,unplaced=false;
  const valid=()=>!closed&&str(owner)&&owner===scope();
  function clear(){
   if(closed)return;
-  closed=true;controller?.abort();current=seat=null;unplaced=false;render(null,'closed')
+  closed=true;controller?.abort();current=seat=foot=null;unplaced=false;render(null,'closed')
  }
  function emit(state,phase){
   if(!valid()){clear();return false}
@@ -93,6 +93,13 @@ export function confirmedBusClient({endpoint,scope,render,request=fetch,recheckC
    if(previous?.leaseId&&next.leaseId&&(['leaseId','vehicleId','cycle','route','from','to'].some(k=>previous[k]!==next[k])||previous.seatId&&previous.seatId!==next.seatId))
     return emit(null,'recheck');
    if(previous?.state==='awaiting-exit'&&next.state==='riding')return emit(null,'recheck');
+   // A committed foot cursor cannot rewind or name another point or wait
+   // intent at the same sequence. Retain it through retryable read failures
+   // and visibility changes, but not across a verified seat transition.
+   // Door state may change without any foot movement.
+   if(!next.leaseId&&foot&&(next.seq<foot.seq||next.seq===foot.seq&&
+    ['state','x','y','route','from','to'].some(k=>next[k]!==foot[k])))return emit(null,'recheck');
+   foot=next.leaseId?null:next;
    // Keep the last verified seat across failed reads, never the door permission.
    seat=next.leaseId?next:null;
    return emit(next,conflict?'blocked':'ready')

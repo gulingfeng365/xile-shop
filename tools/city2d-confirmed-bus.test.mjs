@@ -122,3 +122,27 @@ test('connection loss and repeated reads do not erase the original seat',async()
  const c=h.client;await c.read();c.suspend();assert.equal(await c.resume(),false);
  assert.equal(await c.read(),false);assert.equal(await c.read(),false);assert.ok(await c.read())
 });
+
+// The same life/foot sequence names one authoritative committed point and
+// waiting intent. Visibility changes and retryable errors are not new
+// ownership or a reason to rewind that observed motion sequence.
+test('same-scope foot recovery rejects older and equivocated sequence even after hide and failed read',async()=>{
+ const newer={...walk,x:31,seq:173};
+ const h=setup(walk,newer,()=>{throw Error('offline')},walk,{...newer,x:999},newer,{...newer,x:32,seq:174});
+ const c=h.client;
+ assert.ok(await c.read());assert.ok(await c.read());assert.equal(h.view.x,31);
+ c.suspend();assert.equal(await c.resume(),false);
+ assert.equal(await c.read(),false);assert.equal(h.view,null);assert.equal(c.step('east'),false);
+ assert.equal(await c.read(),false);assert.equal(h.view,null);assert.equal(c.step('east'),false);
+ assert.ok(await c.read());assert.equal(h.view.x,31);
+ assert.ok(await c.read());assert.equal(h.view.seq,174);
+ c.close();assert.deepEqual(h.log,['GET','GET','GET','GET','GET','GET','GET'])
+});
+test('same foot sequence can observe an open door but cannot substitute a waiting intent',async()=>{
+ const h=setup(wait,{...wait,doorOpen:true},{...wait,to:'陌生站'}, {...walk,seq:wait.seq}, {...walk,seq:wait.seq+1});
+ const c=h.client;assert.ok(await c.read());
+ assert.ok(await c.read());assert.equal(h.view.doorOpen,true);
+ assert.equal(await c.read(),false);assert.equal(c.boardFree(),false);
+ assert.equal(await c.read(),false);assert.equal(c.step('east'),false);
+ assert.ok(await c.read());assert.equal(h.view.state,'walking')
+});
