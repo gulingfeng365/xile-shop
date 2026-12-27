@@ -20,7 +20,19 @@ assert.ok(nearbyStart>=0&&nearbyEnd>nearbyStart);
 // Never require production content or credentials in a source-only check.
 const originalNear='function fixtureNear(results){return {'+presence.slice(nearbyStart,nearbyEnd)+'\n })}}';
 const packedNear='function fixtureNear(b){return {legalStage:f?.stage,nearby:b.map(({detail:E,scene:D,contest:v,carried:M,armory:T,leisure:R,...S})=>{let{onlineSince:j,drive:X,_deskPresenceProof:discardPrivateDeskProof,registeredMotion:discardPrivateRegisteredParkingMotion,policeTrace:_discardPoliceTrace,...W}=JSON.parse(E||"{}"),J={...S,...W};if(R&&!S.vehicle)J.hobby=1;return J})}}';
-const fixture=marker+packageMarkers+originalNear+'\n'+legal.slice(0,deskStart)+priorDesk+legal.slice(deskEnd);
+// This is the historical one-time #1087 installer. Its *exact* old identity
+// boundary is deliberately rejected on a newer packed source after #1143.
+// Keep its old test input pinned; do not relax the production composer.
+const currentPrefix=legal.slice(0,deskStart);
+const strictBoundary=identityBoundary.replace('Array.isArray(scope)&&i[0]','Array.isArray(scope)&&scope.length===2&&i[0]');
+const oldCount=currentPrefix.split(identityBoundary).length-1,strictCount=currentPrefix.split(strictBoundary).length-1;
+assert.equal(oldCount+strictCount,1,'the historical installer fixture accepts only the reviewed prior or strict successor boundary');
+const historicalPrefix=oldCount===1?currentPrefix:currentPrefix.replace(strictBoundary,()=>identityBoundary);
+const fixture=marker+packageMarkers+originalNear+'\n'+historicalPrefix+priorDesk+legal.slice(deskEnd);
+test('the old installer still rejects the newer exact scope guard rather than replacing it',()=>{
+ const successor=fixture.replace(identityBoundary,()=>strictBoundary);
+ assert.throws(()=>composeWorld63PoliceDeskRead(successor,sha(successor)),/prior #1061/);
+});
 test('one exact desk function is composed and byte-for-byte reversed without touching other main bytes',()=>{
  const candidate=composeWorld63PoliceDeskRead(fixture,sha(fixture));
  assert.equal(candidate.changedFunctions,1);
