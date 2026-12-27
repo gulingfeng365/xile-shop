@@ -51,7 +51,7 @@ import {autoNavElapsedSeconds,integrateElapsedSteps} from './city2d-auto-nav-pro
 import {rideClockPhase,boardedBusShouldAlight,boardedAlightPoint,persistBoardedRide,readBoardedRide,clearBoardedRide,restoreBoardedRide} from './city2d-bus-ride-resume.js?v=w63owner2-r354-xl32bus507-7ebf1269b533';
 import {clearDriveHull,sweptDriveGround,easingDriveHull,approachDriveFixture,driveSurface,driveSurfaceSpeed,vehicleDoor,pickupDoorPoint,waterHullClear,clearManualWaterHull,vehicleWaterExitPoint} from './city2d-drive-ground.js?v=w63owner2-r356-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34';
 import {outdoorFarmTrial,inOutdoorFarmTrial,farmPresenceSite} from './city2d-farm-sites.js?v=w63owner2-r149-pr71';
-import {farmCropStage,drawFarmCrop} from './city2d-farm-visual.js?v=w63owner2-r149-pr71';
+import {farmCropStage,drawFarmCrop,outdoorFarmView} from './city2d-farm-visual.js?v=w63owner2-r149-pr71-farm-73bc2290b7fb';
 import {saveBusQueue,takeBusQueue,saveWalkIntent,takeWalkIntent,visualReturnMemory,streetReentryStatus,preferLocalPose,originPose} from './city2d-visual-return.js?v=w63owner2-r330-ruralDistrictShardV1';
 import {drawCameras} from './city2d-road-camera.js?v=w63owner2-r356-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8';
 import {crossing,installation,instruction,vanPosition,departure} from './city2d-junction.js?v=w63owner2-r356-zebra-foot-4d0cf160bec8';
@@ -502,8 +502,12 @@ async function outdoorFarmDialog(){
  if(!outdoorFarmNearby()||paused()||path.length)return;
  stop();clearInput();
  const pending=await society.refreshResidents(),data=pending?.farmTrial?pending:society?.tradeSnapshot();
- if(data?.farmAccess&&outdoorFarmNearby()){society.open(0,10,undefined,5,undefined,true);return}
- if(!outdoorFarmNearby())return;
+ if(!outdoorFarmNearby()||paused()||path.length||modal.open)return;
+ // Existing test plots can be finished after the newer field panel was added.
+ // A scoped farm or an empty sandbox plot always keeps its normal panel.
+ const existingDemo=data?.preview===true&&data.farmAccess?.sandbox===true&&
+  data.farmTrial?.plot&&data.farmTrial.plotSite===outdoorFarmTrial.id;
+ if(data?.farmAccess&&!existingDemo){society.open(0,10,undefined,5,undefined,true);return}
  if(!data?.farmTrial){
   const observed=society.officialFarm();
   if(!observed)return;
@@ -518,27 +522,34 @@ async function outdoorFarmDialog(){
   $('body').textContent=growth+(observed.paused?' 世界时钟已暂停。':'')+' 正式地图暂不开放播种或收获。';
   modal.showModal();return
  }
- const trial=data.farmTrial,site=outdoorFarmTrial.id,crop=trial.plot;
+ const {message,command}=outdoorFarmView(pending?.preview===true?pending:null);
  $('title').textContent=outdoorFarmTrial.name;
  $('visit').hidden=true;$('visit').removeAttribute('href');
  $('rides').replaceChildren();
- const here=crop&&trial.plotSite===site,ready=here&&crop.readyAt<=data.now;
- $('body').textContent=crop&&!here?'这一批种在农场一楼的展示台旁，需回原处收获。':
-  here?(ready?'金黄色的麦穗已经成熟。':'小麦尚未成熟，可以关掉窗口看生长。'):
-  '一份真实库存中的小麦可在这里播种，12 游戏分钟后回到同一地点收获。';
- if(!crop||here){
-  const op=here?'harvest':'sow';
-  const action=button(here?'收获室外小麦':'播种一份小麦',async()=>{
-   action.disabled=true;
-   await online.refresh();
-   const result=await society.compete({type:'farmTrial',op,site});
-   if(result?.me){modal.close();tell(result.me.history[0]);return}
-   $('body').textContent=result?.error||'共享状态稍后再试。';
-   action.disabled=false;
+ $('body').textContent=message;
+ const refresh=button('刷新田地',()=>{modal.close();return outdoorFarmDialog()});
+ if(command){
+  const action=button(command.op==='harvest'?'收获室外小麦':'播种一份小麦',async()=>{
+   if(action.disabled)return;
+   action.disabled=refresh.disabled=true;
+   try{
+    const present=await online.refresh();
+    if(!action.isConnected||!modal.open)return;
+    if(!present||!outdoorFarmNearby()||paused()||path.length||society.tradeSnapshot()!==pending){
+     $('body').textContent='田地或位置已更新，请刷新。';return
+    }
+    const result=await society.compete(command);
+    if(!action.isConnected||!modal.open)return;
+    if(result?.me){modal.close();tell(result.me.history[0]);return}
+    $('body').textContent=result?.error||'请刷新田地核对结果。';
+   }catch{
+    if(action.isConnected&&modal.open)$('body').textContent='未能确认操作结果，请刷新田地。';
+   }finally{refresh.disabled=false}
   });
-  action.disabled=data.paused||(here?!ready:!trial.seed);
   $('rides').append(action);
  }
+ $('rides').append(refresh);
+ if(existingDemo)$('rides').append(button('查看农场田块',()=>{modal.close();society.open(0,10,undefined,5,undefined,true)}));
  $('rides').append(button('返回田边',()=>modal.close()));
  modal.showModal();
 }

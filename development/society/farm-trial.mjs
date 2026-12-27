@@ -33,6 +33,10 @@ export function fieldTrial(s,p,a,spot,check){
   return [0,'已播种一份小麦，12 游戏分钟后可回'+(site===c.id?'展示台旁':'该室外地块')+'收获'];
  }
  check(lot&&farmPlotSite(lot)===site,'请到这批小麦原来的示范田收获');
+ // Bind a freshly issued outdoor harvest request to the observed crop, not
+ // whichever mature crop happens to occupy the plot when a stale tab submits.
+ if(site===outdoorFarmTrial.id)
+  check(safe(a.plotStartedAt)&&a.plotStartedAt===lot.startedAt,'这批小麦已更新，请重新查看示范田');
  check(safe(lot.startedAt)&&lot.readyAt===lot.startedAt+c.cropMs&&safe(lot.readyAt)&&s.now>=lot.readyAt,'没有成熟的小麦可收');
  check(safe(owned+c.harvestUnits),'背包暂无法接收收成');
  p.bag[c.item]=owned+c.harvestUnits;

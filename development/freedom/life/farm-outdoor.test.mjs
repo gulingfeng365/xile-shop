@@ -36,7 +36,6 @@ test('the mapped edge is inclusive, while adjacent verge and vehicles are not a 
  const denied=async(who,cmd)=>assert.equal((await http(who,cmd)).status,409);
  const indoor={room:'district-0-10:1',x:420,y:250};
  const sow={type:'farmTrial',site:field.id,op:'sow',request:'outdoor-sow-wheat'};
- const take={type:'farmTrial',site:field.id,op:'harvest',request:'outdoor-take-wheat'};
  const base=await ok(a),price=base.firms[10].price;
  const bought=await ok(a,{type:'shop',firm:10,price,request:'outdoor-buy-seed'});
  assert.equal(bought.me.bag[10],1);
@@ -47,6 +46,7 @@ test('the mapped edge is inclusive, while adjacent verge and vehicles are not a 
  paused=true;await denied(a,sow);paused=false;
  await place(a);
  const planted=await ok(a,sow),plot=planted.farmTrial.plot;
+ const take={type:'farmTrial',site:field.id,op:'harvest',request:'outdoor-take-wheat',plotStartedAt:plot.startedAt};
  assert.equal(planted.farmTrial.plotSite,field.id);
  assert.equal(planted.me.bag[10],0);
  assert.equal(planted.account.deposit,bought.account.deposit);
@@ -92,4 +92,31 @@ test('the mapped edge is inclusive, while adjacent verge and vehicles are not a 
  const legacyCrop=await ok(a,{type:'farmTrial',op:'harvest',request:'outdoor-legacy-harvest'});
  assert.equal(legacyCrop.me.bag[10],4);
  assert.equal(legacyCrop.account.deposit,second.account.deposit);
+
+ // An old dialog with a fresh request id cannot harvest the next lot, even
+ // when the new lot is mature and the same account returned to the same plot.
+ await place(a);
+ const next=await ok(a,{...sow,request:'outdoor-next-sow'});
+ assert.notEqual(next.farmTrial.plot.startedAt,plot.startedAt);
+ now=next.farmTrial.plot.readyAt;
+ await place(a);
+ const oldRequest={...take,request:'outdoor-stale-new-request'};
+ await denied(a,oldRequest);
+ const {plotStartedAt:unused,...noProof}=oldRequest;
+ await denied(a,{...noProof,request:'outdoor-no-batch-proof'});
+ const unchanged=await ok(a);
+ assert.deepEqual(unchanged.farmTrial.plot,next.farmTrial.plot);
+ assert.equal(unchanged.me.bag[10],3);
+ assert.equal(unchanged.account.deposit,second.account.deposit);
+ assert.equal(env.db.prepare("SELECT count(*) n FROM society_receipts WHERE actor=? AND request_id IN (?,?)")
+  .get(a.id,oldRequest.request,'outdoor-no-batch-proof').n,0);
+ const current={...take,request:'outdoor-next-pick',plotStartedAt:next.farmTrial.plot.startedAt};
+ const final=await ok(a,current);
+ assert.equal(final.me.bag[10],5);
+ assert.equal(final.account.deposit,second.account.deposit);
+ assert.equal(final.farmTrial.plot,null);
+ assert.equal((await ok(a,current)).replay,true);
+ assert.equal(env.db.prepare("SELECT delta FROM society_receipts WHERE actor=? AND request_id=?")
+  .get(a.id,current.request).delta,0);
+
 });
