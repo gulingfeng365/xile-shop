@@ -5,6 +5,7 @@
 // location or clock) MUST invalidate/advance the persisted pilot head before
 // it is externally visible. The gateway must serialize owner publication;
 // otherwise D1 CAS cannot fence changes in other services.
+import {multiSceneVersion,roleWorkstation,readMultiSceneConfig} from './world63-occupation-pilot-scene-v2.mjs';
 import {readDutySceneMember,civicWorksite} from './world63-occupation-duty-scene.mjs';
 import {readOccupationServiceEvent} from './world63-occupation-service-event.mjs';
 import {blocker} from '../../site/city2d-geometry.js';
@@ -23,7 +24,7 @@ const headArgs=h=>[h.epochId,dutyD1Scope,h.worldVersion,h.sceneRevision,h.worldM
 const headValid=h=>h?.scope===dutyD1Scope&&S(h.epochId)&&h.epochId.startsWith('synthetic.')&&N(h.worldVersion,1)&&N(h.sceneRevision,1)&&N(h.worldMs)&&N(h.motionMs);
 const fullHead=(v,h)=>headValid(v)&&exact(v,h,stamp)&&v.paused===false;
 const scenePoint=p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite);
-export function openD1DutyPilot({authorization,db,scope,epochId,pilotId,map,readers}={}){
+export function openD1DutyPilot({authorization,db,scope,epochId,pilotId,map,readers,workplaceVersion='v1'}={}){
  if(authorization!==dutyD1Scope||scope!==dutyD1Scope||!db||typeof db.prepare!=='function'||typeof db.batch!=='function'||!S(pilotId)||!S(epochId)||!epochId.startsWith('synthetic.')||typeof map?.at!=='function'||
  ['readClock','readIdentity','readAssignment','readEmployer','readPresence','readCheckInEvidence','readHead'].some(k=>typeof readers?.[k]!=='function'))throw Error('explicit private D1 pilot binding and protected sources required');
  const first=(sql,...v)=>db.prepare(sql).bind(...v).first();
@@ -121,8 +122,12 @@ export function openD1DutyPilot({authorization,db,scope,epochId,pilotId,map,read
   if(!rid(requestId))return no('invalid-request');
   try{
    const p=await state(i);if(!p)return no('no-bound-assignment');const {h,k}=p;const replay=await persistedReplay(k,h,requestId,'checkin');if(replay)return replay;const v=await projected(k,h,false),r=await readers.readCheckInEvidence(k.id,k.q),m=r?.movement;
+   const oldDesk=workplaceVersion==='v1'&&k.e.desk?.source==='mapped-default-service-point'&&k.e.desk.position?.[0]===420&&k.e.desk.position?.[1]===250;
+   const cfg=workplaceVersion===multiSceneVersion?await readMultiSceneConfig(db,{pilotId,epoch:epochId,mode:'isolated-nonplayer-v1'}):null;
+   const desk=cfg?.employerId===k.e.id?roleWorkstation(map,k.e.site,k.a.roleKey):null;
+   const newDesk=desk&&k.e.desk?.source===desk.source&&scenePoint(k.e.desk.position)&&k.e.desk.position.every((x,i)=>x===desk.position[i]);
    if(v.state!=='arrived-not-checked-in'||r?.scope!==dutyD1Scope||r.source!=='protected-pilot-desk'||!exact(r,k.id,subject)||!exact(r,h,stamp)||r.assignmentId!==k.b.assignmentId||r.assignmentRevision!==k.b.assignmentRevision||r.employerId!==k.b.employerId||r.employerRevision!==k.b.employerRevision||r.shiftStart!==v.shiftStart||!rid(r.proofKey)||!scenePoint(r.position)||r.room!==v.room||r.city!==v.city||r.position[0]!==v.x||r.position[1]!==v.y||r.performedAt!==h.worldMs||
-     k.e.desk?.source!=='mapped-default-service-point'||k.e.desk.room!==v.room||k.e.desk.position?.[0]!==420||k.e.desk.position?.[1]!==250||Math.hypot(v.x-420,v.y-250)>28||blocker(v.room,v.x,v.y,map,true)||
+     (!oldDesk&&!newDesk)||k.e.desk.room!==v.room||Math.hypot(v.x-k.e.desk.position[0],v.y-k.e.desk.position[1])>(newDesk?4:28)||blocker(v.room,v.x,v.y,map,true)||
      m?.source!=='protected-scene-motion'||m.scope!==dutyD1Scope||!exact(m,k.id,subject)||!exact(m,h,stamp)||m.assignmentId!==k.b.assignmentId||m.assignmentRevision!==k.b.assignmentRevision||!rid(m.receiptId)||!['verified-interior-entry','verified-continuous-interior-presence'].includes(m.kind)||m.noTeleport!==true||m.room!==v.room||m.city!==v.city||!scenePoint(m.position)||m.position[0]!==v.x||m.position[1]!==v.y)return no('actual-desk-motion-unverified');
    return await save(h,k,makeReceipt(k,v,{requestId,proofKey:r.proofKey,referenceKey:'desk',performedAt:h.worldMs,kind:'checkin'}));
   }catch{return no('pilot-unavailable')}
