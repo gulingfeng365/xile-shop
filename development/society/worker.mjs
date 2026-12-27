@@ -87,7 +87,8 @@ export async function processWorld(env,user=null,command=null,focus,policeFeed=f
   if(continuationBlocked(lifeRule)&&command?.type==='continueLife')throw new RuleError(continuationBlockedMessage);
   const s=row.state??create(now),before=s.tick,shipments=s.shipments;
   const linkedScope=linked&&user?(env[existingWorld63]===true?
-   await world63VisualReturnScope(db,user,s.people[user]):'isolated'):null;
+   await world63VisualReturnScope(db,user,s.people[user]):
+   await world63VisualReturnScope(db,user,s.people[user]??{},{request_id:'linked-play-only',world_ms:0})):null;
   if(linkedAction(command)&&(!linkedScope||command.scope!==linkedScope))
    throw new RuleError('当前角色已变化，请重新核对');
   const lifeBefore=lifeRule&&!paused?beginWorld63LifeCommit(s):null;
