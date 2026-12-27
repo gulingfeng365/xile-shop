@@ -97,6 +97,22 @@ function pair(t){
  t.after(()=>{a.db.close();b.db.close();rmSync(dir,{recursive:true,force:true})});
  return {a,b};
 }
+test('two connections replay the same owner approval or pickup exactly once',async t=>{
+ const {a,b}=pair(t),s=await drivingScene(a);
+ const send=async(op,request)=>{
+  const pair=await Promise.all([s.command(op,1,request,a),s.command(op,1,request,b)]);
+  assert.equal(pair[0].version,pair[1].version);
+  assert.deepEqual(pair.map(r=>r.replayed).sort(),[false,true]);
+  assert.equal(b.db.prepare('SELECT count(*) n FROM society_receipts WHERE request_id=?').get(request).n,1);
+ };
+ await send('grant','one-use-1');
+ await s.anchor(1);
+ await send('preparePickup','same-pickup');
+ assert.equal(b.db.prepare('SELECT count(*) n FROM world63_family_vehicle_live_v1').get().n,1);
+ await assert.rejects(s.command('cancel',1,'same-pickup',b),/订单标识/);
+ assert.equal((await s.command('preparePickup',1,'same-pickup',b)).replayed,true);
+});
+
 test('competing borrowers, old sale channel and concurrent heartbeats cannot copy the title',async t=>{
  const {a,b}=pair(t),s=await drivingScene(a),{ids}=s;
  await s.command('grant',1);
