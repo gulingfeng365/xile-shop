@@ -169,7 +169,7 @@ function researchQuote(s,f,market){
  return {level,provider:index,price:(peer==null?90:75)*level,effort:4*level,
   name,oldTitle:jobAt(f,role).title,title,skill:courses[key].label};
 }
-const researchReserve=f=>80+(f.debt?Math.min(f.debt,110):0);
+const researchReserve=f=>80+(f.debt?Math.min(f.debt,f.credit?.terms?.daily??110):0);
 function startResearch(s,f,quote){
  const dest=s.firms[quote.provider];
  const debit=posting(f,-quote.price),credit=posting(dest,quote.price);

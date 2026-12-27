@@ -1,6 +1,7 @@
 // Formal manufacturing adapter: no new currency, inventory, identity, clock or database.
 // Call entirely inside the existing authoritative society transaction, never from
 // client JSON. Its receipts describe measured deltas; they do not make transfers.
+import {productionBonus} from './world63-career-development.mjs';
 const int=(v,min=0)=>Number.isSafeInteger(v)&&v>=min;
 const key=v=>typeof v==='string'&&v.length>0&&v.length<=160;
 const validFirm=f=>!!f&&f.open===true&&!f.sealed&&int(f.cash)&&int(f.stock);
@@ -42,7 +43,7 @@ function captureActor(s,firmIndex,role,actor,identityOf,attendanceOf){
  return {sourceType,sourceId,role,identity,confirmedDuty:presence===true,...form};
 }
 const firmFields=f=>({city:f.city,sector:f.sector,cash:f.cash,stock:f.stock,orders:numeric(f.orders),material:numeric(f.material),tuned:f.tuned===true});
-export function captureFormalManufacturing(s,{firmIndex,role,actor,sourceIndex=null,sourceMode='local-stock',identityOf,attendanceOf}={}){
+export function captureFormalManufacturing(s,{firmIndex,role,actor,sourceIndex=null,sourceMode='local-stock',identityOf,attendanceOf,ordinaryUpgradedLine=false}={}){
  const f=checkedFirm(s,firmIndex,7);if(!f||!int(s.now)||!int(s.tick)||!int(s.treasury)||!['local-stock','received-material','shipment'].includes(sourceMode))return null;
  const employee=captureActor(s,firmIndex,role,actor,identityOf,attendanceOf);if(!employee)return null;
  let source=null;
@@ -53,7 +54,10 @@ export function captureFormalManufacturing(s,{firmIndex,role,actor,sourceIndex=n
   // canonical deliver command; this capture only measures the actual buyer.
   source={id:sourceIndex,...firmFields(g)};
  }else if(sourceIndex!==null)return null;
- return {formal:true,worldMs:s.now,tick:s.tick,treasury:s.treasury,firm:{id:firmIndex,...firmFields(f)},sourceMode,source,actor:employee};
+ const line=sourceMode==='shipment'?s.firms[sourceIndex]:f;
+ const bonus=ordinaryUpgradedLine?productionBonus(line):0;
+ return {formal:true,worldMs:s.now,tick:s.tick,treasury:s.treasury,firm:{id:firmIndex,...firmFields(f)},sourceMode,source,actor:employee,
+  ...(bonus?{technologyOutput:bonus}:{})};
 }
 function sameContext(a,b){
  return a?.formal===true&&b?.formal===true&&same(a.worldMs,b.worldMs)&&same(a.tick,b.tick)&&
@@ -65,11 +69,12 @@ const measured=(a,b,name)=>b[name]-a[name];
 export function deriveFormalManufacturingReceipt(before,after,{operationId,expectedPay,kind='production'}={}){
  if(!sameContext(before,after)||!key(operationId)||!['production','shipment'].includes(kind)||!int(expectedPay))return null;
  const a=before,b=after,fa=a.firm,fb=b.firm;
+ if(a.technologyOutput!==b.technologyOutput||![0,1,2].includes(a.technologyOutput??0))return null;
  if(measured(a,b,'treasury')!==2)return null;
  let detail;
  if(kind==='production'){
   if(a.sourceMode==='shipment'||expectedPay<1)return null;
-  const output=fa.tuned?3:2;
+  const output=(fa.tuned?3:2)+(a.technologyOutput??0);
   if(measured(fa,fb,'stock')!==output||fb.tuned)return null;
   const local=a.sourceMode==='local-stock';
   if(measured(fa,fb,'cash')!==-(local?32+expectedPay:2+expectedPay))return null;
@@ -91,7 +96,7 @@ export function deriveFormalManufacturingReceipt(before,after,{operationId,expec
    factoryCashDelta:measured(fa,fb,'cash')};
  }else{
   if(a.sourceMode!=='shipment'||expectedPay!==0||!a.source||!b.source)return null;
-  const output=a.source.tuned?3:2;
+  const output=(a.source.tuned?3:2)+(a.technologyOutput??0);
   if(measured(fa,fb,'stock')!==-1||measured(fa,fb,'cash')!==30||
      measured(fa,fb,'orders')!==1||measured(a.source,b.source,'cash')!==-32||
      measured(a.source,b.source,'stock')!==output||b.source.tuned)return null;
@@ -104,7 +109,8 @@ export function deriveFormalManufacturingReceipt(before,after,{operationId,expec
   actor:{sourceType:a.actor.sourceType,sourceId:a.actor.sourceId,role:a.actor.role,
    cid:a.actor.identity?.cid??null,generation:a.actor.identity?.generation??null,
    identityVerified:!!a.actor.identity,physicalDutyVerified:a.actor.confirmedDuty&&b.actor.confirmedDuty},
-  ...detail,qualityVerified:false,qualityReason:'no-independent-formal-quality-receipt',currency:'联邦币'};
+  ...detail,...(a.technologyOutput?{technologyOutput:a.technologyOutput}:{}),
+  qualityVerified:false,qualityReason:'no-independent-formal-quality-receipt',currency:'联邦币'};
 }
 // Pure append; returns existing rows for duplicate requests. The sole owner of
 // the existing society revision may persist this alongside the measured

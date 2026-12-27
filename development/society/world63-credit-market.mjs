@@ -1,6 +1,7 @@
 // All amounts are whole game yuan. There is still one spendable account:
 // society_post applies the returned delta with this exact snapshot. Contracts
 // describe claims, never wallets. No phone-bank or NPC identity is created.
+import {verifiedFamily,familySql} from './world63-household-deposits.mjs';
 import {isMarketStock,industries,towns,shiftMs} from '../../site/city2d-jobs.js';
 import {wards} from '../../site/city2d-atlas.js';
 import {settleHome,homeMarketView} from './home-market.mjs';
@@ -15,31 +16,6 @@ const principal=100;
 const creditSql=`SELECT b.deposit,b.frozen,coalesce(c.debt,0) cardDebt,
  (SELECT count(*) FROM bank_loans l WHERE l.user_id=b.user_id AND l.closed_at IS NULL) activeLoans
  FROM bank_accounts b LEFT JOIN bank_credit_cards c ON c.user_id=b.user_id WHERE b.user_id=?`;
-// Two matching registry rows are required. A profile contact, shared address,
-// association or simulated family label gives no permission to see deposits.
-const familySql=`SELECT a.id certificate,a.proposer,a.recipient
- FROM xile_marriage_member_v1 me JOIN xile_marriage_certificate_v1 c ON c.id=me.certificate_id
- JOIN xile_marriage_app_v1 a ON a.id=c.id
- JOIN xile_marriage_member_v1 peer ON peer.certificate_id=c.id AND peer.user_id<>me.user_id
- WHERE me.user_id=? AND a.state='issued'
- AND ((me.user_id=a.proposer AND peer.user_id=a.recipient) OR (me.user_id=a.recipient AND peer.user_id=a.proposer))
- AND (SELECT count(*) FROM xile_marriage_member_v1 WHERE certificate_id=c.id)=2`;
-async function verifiedFamily(db,user,s){
- let row;
- try{row=await db.prepare(familySql).bind(user).first()}
- catch(e){if(/no such table: (?:main\.)?xile_marriage_/i.test(e.message))return null;throw e}
- if(!row?.certificate)return null;
- const a=s.people[row.proposer],b=s.people[row.recipient];
- if(![a,b].every(p=>p?.cid&&natural(p.generation)&&p.generation>0&&!p.deceased&&
-    p.lifeStatus!=='deceased'&&p.incident?.stage!=='dead')||a.cid===b.cid)return null;
- // A new certificate or character generation cannot inherit a disclosure.
- const identity=JSON.stringify([row.certificate,a.cid,a.generation,b.cid,b.generation]);
- const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(identity));
- const key=Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('');
- const terms=[a,b].map(p=>p.finance?.term).filter(t=>t?.family===key);
- return {...row,key,members:terms.length,total:terms.reduce((n,t)=>n+t.principal,0)}
-}
-
 // An old installation may not have the website credit migrations. Keep access
 // to existing repayments, but never assume a missing debt source is empty.
 export async function financeFacts(db,user,s,version){
@@ -287,7 +263,11 @@ export function financeAct(s,id,a,check,facts,homesEnabled){
   message='定期支取到账 '+q.price+' 元';break;
  case 'mortgage':case 'consumer':{
   const housing=q.op==='mortgage';
-  if(housing)settleHome(s,id,{type:'homeMarket',op:'buy',unit:q.unit,price:q.price,revision:q.homeRevision},check);
+  if(housing){
+   const seller=s.firms[f.city*12+9],before=seller.cash;
+   settleHome(s,id,{type:'homeMarket',op:'buy',unit:q.unit,price:q.price,revision:q.homeRevision},check);
+   recordOperations(seller,{revenue:seller.cash-before},before)
+  }
   else buyStock(f,p,q.price,check,true);
   // Credit goes straight to the original seller, never through a second
   // spendable balance. The bank delta is only the buyer's down payment.

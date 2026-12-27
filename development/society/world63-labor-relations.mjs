@@ -9,6 +9,15 @@ const current=(f,m)=>!!m&&m.round===(f.round??0)&&m.owner===f.owner;
 const automatic=f=>!f.owner||f.founder!=null||f.collective||f.registry&&f.owner==='registry:'+f.registry;
 const alive=p=>p&&!p.deceased&&p.lifeStatus!=='deceased'&&p.incident?.stage!=='dead';
 const pressure=f=>f.reputation<55||f.violations>0;
+// A newly productive line or a sustained surplus can motivate workers even
+// at a reputable firm. Count only completed, paid work since the last
+// agreement. Existing cash, capital subscriptions and loans are not profit.
+function gains(f){
+ const m=f.labor,baseline=current(f,m)&&m.sharedGains;
+ const net=(f.pnl?.netProfit??0)-(baseline?.net??0);
+ const wages=(f.pnl?.wages??0)-(baseline?.wages??0);
+ return wages>=60&&(f.innovation?.level>(baseline?.level??0)||net>=Math.max(90,Math.ceil(wages/4)))
+}
 const required=rows=>Math.max(2,Math.floor(rows.length/2)+1);
 const bump=m=>m.revision=(m.revision??0)+1;
 function union(s,i){
@@ -47,7 +56,7 @@ function costs(s,f){
  // plus input, rent and next debt service. No reservation or debit here.
  const jobs=industries[f.sector].jobs;
  const ordinary=Math.ceil(day*jobs.reduce((n,j)=>n+j.pay,0)/jobs.length);
- const room=f.cash-Math.min(110,f.debt??0)-(f.owner?12:0)-32-Math.max(ordinary,today,previous);
+ const room=f.cash-Math.min(f.credit?.terms?.daily??110,f.debt??0)-(f.owner?12:0)-32-Math.max(ordinary,today,previous);
  return {today,previous,maximum:raises.filter(x=>room>=day*x).at(-1)??0}
 }
 function rowsOf(s,i,g){
@@ -70,7 +79,7 @@ function rowsOf(s,i,g){
   const n=i*5+role,p=s.npcs[n],paid=p?.laborShift;
   if(!alive(p)||!paid||paid.firm!==i||paid.round!==(f.round??0)||paid.cid!==(p.cid??p.id??null)||paid.generation!==(p.generation??1)||
      paid.tick>s.tick||s.tick-paid.tick>=3*day||paid.amount<=0||f.founder===n||f.owner==='npc:'+n)continue;
-  const needsRaise=pressure(f)||p.funds<100;
+  const needsRaise=pressure(f)||p.funds<100||gains(f)&&p.xp?.[i]>=3;
   const member=needsRaise||p.trust>=60||p.loyalty<55;
   rows.push({p,role,proof:key(p,role,null),member,needsRaise})
  }
@@ -126,6 +135,7 @@ function close(s,f,message,log){
 }
 function sign(s,f,bonus,log){
  f.labor.agreement={from:s.tick,until:s.tick+term,bonus};
+ f.labor.sharedGains={net:f.pnl?.netProfit??0,wages:f.pnl?.wages??0,level:f.innovation?.level??0};
  finishDispute(s,f);
  return note(s,f,'集体合同生效，七天内新班次每班加薪 '+bonus+' 元',log)
 }
@@ -261,7 +271,8 @@ export function advanceLabor(s,log){
  const groups=new Map((s.associations??[]).filter(g=>g.circle===2&&g.workplace!=null).map(g=>[g.workplace,g]));
  for(const [i,f] of s.firms.entries()){
   let g=groups.get(i);
-  if(!g&&(!open(f)||!pressure(f)||s.tick%day))continue;
+  if(!g&&(!open(f)||s.tick%day||!pressure(f)&&!gains(f)&&
+     !s.npcs.slice(i*5,i*5+5).some(p=>p.funds<100)))continue;
   const rows=f.open?rowsOf(s,i,g):[];
   const willing=rows.filter(x=>!x.id&&x.member&&x.needsRaise);
   if(!g){

@@ -4,7 +4,7 @@ import {prepareFormalLot,reserveFormalLot,inspectFormalLot,stageFormalLotShipmen
 import {offerFormalBatchFreight,chooseFormalBatchFreight,dispatchFormalBatchFreight,markFormalBatchArrival,markFormalBatchMaterialConsumed,viewFormalBatchFreight} from './world63-formal-batch-freight.mjs';
 import {settleHome} from './home-market.mjs';
 import {buyStock,quote,serviceDebt} from './world63-credit-market.mjs';
-import {recordOperations} from './world63-firm-books.mjs';
+import {recordOperations,observeTrading} from './world63-firm-books.mjs';
 import {linkedAction,linkedAct,jobOffer,shiftJob,postLabor,beforeProduction,afterProduction} from './world63-linked-simulation.mjs';
 import {productionBonus,hasDrivingLicense} from './world63-career-development.mjs';
 import {roleOnStrike,onStrike,leaveLabor} from './world63-labor-relations.mjs';
@@ -102,7 +102,7 @@ function supplier(s,f){
  return s.firms.filter(g=>g.city===f.city&&g.sector===input&&validFirm(g)&&g.stock)
   .sort((a,b)=>b.stock-a.stock||Number(!!b.owner)-Number(!!a.owner))[0]
 }
-function produce(s,f,source,formalBatch=false,linked=false){
+function produce(s,f,source,formalBatch=false,linked=false,certified=false){
  check(validFirm(f)&&canMake(f,source),'原料尚未到货或已停业');
  if(linked){
   recordOperations(f,{costs:source.delivered?2:32});
@@ -111,7 +111,7 @@ function produce(s,f,source,formalBatch=false,linked=false){
  if(source.delivered){const prior=f.material;f.material--;if(formalBatch&&Array.isArray(f.formalReceivedBatches))markFormalBatchMaterialConsumed(s,s.firms.indexOf(f),prior)}
  else{transfer(f,source,30);source.stock--;source.orders++}
  // Certified manufacturing lots have their own measured 2/3-unit recipe.
- const units=(f.tuned?3:2)+(linked&&!(formalBatch&&f.sector===7)?productionBonus(f):0);
+ const units=(f.tuned?3:2)+(linked&&!certified?productionBonus(f):0);
  f.stock+=units;f.tuned=false;
  f.cash-=2;s.treasury+=2;
  return units
@@ -279,7 +279,8 @@ function beginFormalMfg(s,firmIndex,role,actor,source,context={},shipment=false)
   const sourceMode=shipment?'shipment':source?.delivered===true?'received-material':'local-stock';
   const sourceIndex=sourceMode==='received-material'?null:s.firms.indexOf(source);
   const captureState=context.npcPeriod?{...s,now:s.tick*period}:s;
-  const options={firmIndex,role,actor,sourceIndex,sourceMode,identityOf:context.identityOf,attendanceOf:context.attendanceOf};
+  const options={firmIndex,role,actor,sourceIndex,sourceMode,identityOf:context.identityOf,attendanceOf:context.attendanceOf,
+   ordinaryUpgradedLine:context.linked===true};
   const before=captureFormalManufacturing(captureState,options);
   return before&&{before,options,npcPeriod:context.npcPeriod===true};
  }
@@ -309,7 +310,9 @@ function runPeriod(s,formalMfgContext=null){
   npc.energy=Math.min(100,Math.max(0,(npc.energy??75)+(shift===0?25:-6)))
  }
  tickCases(s);
+ const billCommunity=observeTrading(s,linked);
  advanceCommunity(s,log);advanceServices(s,log);
+ billCommunity?.();
  const residents=settleWorkforce(s,log);
  if(linked)beforeProduction(s,log);
  if(markets.length)s.firms.forEach((f,i)=>campusDay(s,f,i,check));
@@ -384,16 +387,23 @@ export function advance(s,now,observers,formalMfgContext=null){
   // Deliver before the weather and factory shift at the next boundary.
   // Sparse wake-ups must agree with a server that was continuously online.
   const end=(s.tick+1)*period-1;
-  shopping=runErrands(s,from,end+1,quote,formalMfgContext?.linked?recordOperations:null)||shopping;
+  const postSales=observeTrading(s,formalMfgContext?.linked);
+  shopping=runErrands(s,from,end+1,quote)||shopping;
+  postSales?.();
   progressDrivers(s,end);
   from=end+1;
   progressRides(s,end,log);processSubcontracts(s,end,log);
   s.tick++;recoverObjects(s);advanceTrades(s);
   const residents=runPeriod(s,formalMfgContext);settleDrivers(s);
-  if(markets.length)marketDay(s);
+  if(markets.length){
+   const postMarket=observeTrading(s,formalMfgContext?.linked);
+   marketDay(s);postMarket?.()
+  }
   streetSales(s);commerceTick(s,residents);employmentTick(s);snapshot(s,s.tick*period)
  }
- shopping=runErrands(s,from,now,quote,formalMfgContext?.linked?recordOperations:null)||shopping;
+ const postSales=observeTrading(s,formalMfgContext?.linked&&from<now);
+ shopping=runErrands(s,from,now,quote)||shopping;
+ postSales?.();
  progressRides(s,now,log);processSubcontracts(s,now,log);
  s.now=now;
  const drivers=progressDrivers(s,now);
@@ -457,6 +467,11 @@ export function act(s,id,a,payout,spot,peers=[],lifeRule=null,authorityClock=nul
  if(p.effort?.running&&a.type!=='pulse')resolveEffort(p,s.now,false,runningClock);
  if(formalWorld63&&(['duty','backup'].includes(a.type)||a.type==='traffic'&&a.op!=='pay'))
   check(!policeHasFieldAssignment(s,id),'请先完成或退回当前现场勤务');
+ const trading=linked&&(['clinic','study','works','produce','daylife','outing','association','dispatch','homeMarket',
+  'roadworks','reroute','retain','acceptRide','abandonRide','rentCar','serviceCar'].includes(a.type)||
+  a.type==='enterprise'&&a.op==='order'||tradeActions.includes(a.type)||commonActions.includes(a.type)||
+  conversations.includes(a.type)||civilActions.includes(a.type));
+ const postTrade=observeTrading(s,trading);
  if(w&&!w.done&&['pulse','duty','backup','handover','cancel'].includes(a.type)&&attendance(w,current,spot,s.now,formalWorld63&&policeFieldAttendance(s,id,spot))){
   [delta,message]=finishShift(s,p,current,job,'absent',check);
  }else if(linkedAction(a))[delta,message]=linkedAct(s,id,a,check,log,linked,homeMarketEnabled);
@@ -700,8 +715,8 @@ export function act(s,id,a,payout,spot,peers=[],lifeRule=null,authorityClock=nul
   const lotPlan=formalWorld63===true&&a.op==='manufacturing-batch'?prepareFormalLot(s,id,p.firm,a.request,{spot,atWork}):null;
   if(lotPlan)check(lotPlan.ok,'需现有正式操作岗位、实际到岗及质检保留量余量');
   check(w&&!w.done&&validFirm(current)&&current.cash>=32+job.pay);
-  const source=supply(s,current), mfgRecord=formalWorld63===true?beginFormalMfg(s,p.firm,p.role,{kind:'player',id},source):null;
-  const produced=produce(s,current,source,formalWorld63===true,!!linked);
+  const source=supply(s,current), mfgRecord=formalWorld63===true?beginFormalMfg(s,p.firm,p.role,{kind:'player',id},source,{linked:!!linked&&!lotPlan}):null;
+  const produced=produce(s,current,source,formalWorld63===true,!!linked,!!lotPlan);
   current.cash-=job.pay;w.escrow=job.pay;w.done=true;p.energy=Math.max(0,p.energy-10);
   const productionReceipt=mfgRecord?finishFormalMfg(s,mfgRecord,lotPlan?a.request:'player-prod:'+p.firm+':'+id+':'+w.last+':'+s.now,job.pay):null;
   if(lotPlan){const reserved=reserveFormalLot(s,id,p.firm,lotPlan,productionReceipt,{spot,atWork});check(reserved.ok,'实际来源、产量或保留库存发生变化，未完成本次交易');message='独立批次已加工，产物进入质检保留';break;}
@@ -713,9 +728,9 @@ export function act(s,id,a,payout,spot,peers=[],lifeRule=null,authorityClock=nul
    f.city===current.city&&sectors[f.sector].input===current.sector&&
    (f.contract==null||f.contract===p.firm),'客户未下单或库存不足');
   check(f.stock<20*f.branches,'下游暂时不需要补货');
-  const mfgRecord=formalWorld63===true?beginFormalMfg(s,p.firm,p.role,{kind:"player",id},f,{},true):null;
+  const mfgRecord=formalWorld63===true?beginFormalMfg(s,p.firm,p.role,{kind:"player",id},f,{linked:!!linked&&!staged},true):null;
   const before={sourceCash:current.cash,sourceStock:current.stock,buyerCash:f.cash,buyerStock:f.stock};
-  produce(s,f,current,formalWorld63===true,!!linked);w.delivered=true;
+  produce(s,f,current,formalWorld63===true,!!linked,!!staged);w.delivered=true;
   const shippedReceipt=mfgRecord?finishFormalMfg(s,mfgRecord,staged?a.request:'player-ship:'+p.firm+':'+id+':'+w.last+':'+s.now,0,'shipment'):null;
   if(staged)check(finishFormalLotShipment(s,staged,shippedReceipt).ok,'实际交货账目变化，未完成本次交易');
   const moved=before.sourceStock-current.stock,received=current.cash-before.sourceCash,
@@ -826,6 +841,7 @@ export function act(s,id,a,payout,spot,peers=[],lifeRule=null,authorityClock=nul
  }
  default:throw new RuleError('未知操作')
  }
+ postTrade?.();
  // Count an escrow only once, even for inspected lots and backup shifts.
  // The existing settlement code refunds unearned wages. Mirror that refund
  // in costs, without posting another transaction to either actor.

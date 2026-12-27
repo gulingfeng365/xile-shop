@@ -33,14 +33,13 @@ function eligible(s,n,p,f,at){
  return open(f)&&f.stock>0&&f.lastCustomer!==s.tick&&f.city===p.city&&
   !inCustody(n.armory?.case)&&!(n.knockedOutUntil>at)&&!(n.coverUntil>s.tick);
 }
-function shop(s,p,n,at,sector,quote,post){
+function shop(s,p,n,at,sector,quote){
  const date=Math.floor((at+28800000)/day);
  const candidates=s.firms.filter(f=>f.sector===sector&&eligible(s,n,p,f,at));
  if(!candidates.length)return false;
  candidates.sort((a,b)=>quote(a)-quote(b)||b.stock-a.stock);
  const f=candidates[0],price=sector===4?12:quote(f);
  if(n.funds<price||sector===6&&n.treated===date)return false;
- post?.(f,{revenue:price});
  n.funds-=price;f.cash+=price;f.stock--;
  f.lastCustomer=s.tick;
  f.lastReceipt={at,price,name:p.name};
@@ -98,7 +97,7 @@ function knock(s,p,n,at){
 // Each interval is split at shift boundaries by advance().
 const regularSchedule=[[310,'work'],[714,6],[775,'call'],[834,4]];
 const civicSchedule=[...regularSchedule,[350,'pickup'],[360,'delivery']];
-export function runErrands(s,start,end,quote,post){
+export function runErrands(s,start,end,quote){
  if(end<=start)return false;
  let changed=false;
  const queue=[];
@@ -128,7 +127,7 @@ export function runErrands(s,start,end,quote,post){
  }
  queue.sort((a,b)=>a.at-b.at||a.p.index-b.p.index);
  for(const {at,p,n,sector} of queue){
-  const settled=typeof sector==='string'?decide(s,n,p,at,sector):sector===null?knock(s,p,n,at):shop(s,p,n,at,sector,quote,post);
+  const settled=typeof sector==='string'?decide(s,n,p,at,sector):sector===null?knock(s,p,n,at):shop(s,p,n,at,sector,quote);
   changed=changed||settled;
  }
  return changed;

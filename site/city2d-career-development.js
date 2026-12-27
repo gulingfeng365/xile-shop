@@ -47,7 +47,8 @@ export function careerPanel({data,city,body,el,button,card,action,show}){
  }
  for(const row of own){
   const {firm,industry,level,project,next}=row,f=firms[firm];
-  const box=card(f.name+' · '+industry,'已完成 '+level+' / 2 阶段，每批基础产量 '+(2+level)+' 份。');
+  const box=card(f.name+' · '+industry,'已完成 '+level+' / 2 阶段，普通生产每批基础产量 '+(2+level)+' 份。');
+  if(f.sector===7)el(box,'small','独立质检批次沿用原工艺与保留数量。');
   if(level)el(box,'p','转岗方向 · '+row.roles.join('、'));
   if(project){
    el(box,'p',project.name+' · 研发进度 '+project.progress+' / '+project.effort);
