@@ -1,0 +1,226 @@
+{
+  "schema": "world63-r643-compact-route-plan-proof-v1",
+  "scope": "isolated static route planning only; no player data, production access, deployment, or full map timing",
+  "workerLocalSha": "c904ca8a5a7c9dee103504228771bddadb63426b4ea1834b90a03e44aebb1c1b",
+  "sources": {
+    "/city2d.js": "87cd9f61e454921f0b628b728e390dd870db51a58bf553b6a66bea9fc55346b7",
+    "/city2d-crosstown.js": "de2a05abc5e0362a05bd812af75e515e05f58e2612e6287bde37eb047129b3c8",
+    "/city2d-crosstown-survey.js": "068132a0a1f302b4496e713985d4150cb5403a2bdb7cc1e90b19e3b82c5b1714"
+  },
+  "provenance": "Actual Chromium 158.0.8127.0 loopback-only recovered static assets; synthetic unavailable APIs; alternating cold one-shot per variant and viewport. Source input same national old book and station-name seed, not synthetic topology. Wide CPU contention, no absolute speed claim.",
+  "actual": [
+    {
+      "chromium": "158.0.8127.0",
+      "viewport": [
+        390,
+        844
+      ],
+      "localOnly": true,
+      "proof": {
+        "canonicalColdTaskMs": 2834.9000000003725,
+        "indexMs": 72,
+        "firstMs": 141.7999999988824,
+        "firstGap": 233.40000000000146,
+        "switchMs": 104.40000000037253,
+        "switchGap": 150,
+        "nationalRoutes": 1821,
+        "nationalSHA": "d0eeee9435da5c8fa1cd6aa5bf0c581ec5166689759062adf52f70ed82f22967",
+        "cities": 63,
+        "added": 90686,
+        "finders": 63,
+        "fringes": 3087,
+        "roads": 63,
+        "exactFinderNames": 90686,
+        "ownedKeys": 87060,
+        "bytes": 19064506,
+        "proof": "equal national book and checked routes, station entries, finder, fringe, stale-road negatives; isolated facade only"
+      },
+      "pilotGzip": 1254,
+      "realSeedBytes": 4524137,
+      "realSeedGzip": 340690,
+      "externalBlocked": []
+    },
+    {
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "pairedColdStage": {
+        "full": {
+          "parseMs": 287.69999999925494,
+          "importsMs": 992.5999999996275,
+          "pilotImportMs": 0,
+          "indexMs": 1877.800000000745,
+          "firstCityMs": 0.6999999992549419,
+          "coldStageMs": 1878.5,
+          "firstGap": 1916.6000000000004,
+          "switchMs": 0.2000000011175871,
+          "switchGap": 16.700000000000728,
+          "cityCountAfterFirst": 63,
+          "cityCountAfterSwitch": 63,
+          "firstCity": 0,
+          "switchCity": 62,
+          "firstSHA": "7e1a136718567a57d4d981d77f7554c932329dba194d6088ce2073f9e0fd093d",
+          "switchSHA": "de06ce1093a31ec530b6a5ac3b271dfa419fe25cac47939776511236c09ca5d4"
+        },
+        "lazy": {
+          "parseMs": 43.19999999925494,
+          "importsMs": 255.40000000037253,
+          "pilotImportMs": 168,
+          "indexMs": 51.5,
+          "firstCityMs": 124.79999999888241,
+          "coldStageMs": 176.2999999988824,
+          "firstGap": 183.40000000000146,
+          "switchMs": 40.69999999925494,
+          "switchGap": 50,
+          "cityCountAfterFirst": 1,
+          "cityCountAfterSwitch": 2,
+          "firstCity": 0,
+          "switchCity": 62,
+          "firstSHA": "7e1a136718567a57d4d981d77f7554c932329dba194d6088ce2073f9e0fd093d",
+          "switchSHA": "de06ce1093a31ec530b6a5ac3b271dfa419fe25cac47939776511236c09ca5d4"
+        }
+      }
+    },
+    {
+      "viewport": {
+        "width": 320,
+        "height": 568
+      },
+      "pairedColdStage": {
+        "lazy": {
+          "parseMs": 66.40000000037253,
+          "importsMs": 485.30000000074506,
+          "pilotImportMs": 129.40000000037253,
+          "indexMs": 55.09999999962747,
+          "firstCityMs": 148.40000000037253,
+          "coldStageMs": 203.5,
+          "firstGap": 216.60000000000036,
+          "switchMs": 16.40000000037253,
+          "switchGap": 16.700000000000728,
+          "cityCountAfterFirst": 1,
+          "cityCountAfterSwitch": 2,
+          "firstCity": 0,
+          "switchCity": 62,
+          "firstSHA": "7e1a136718567a57d4d981d77f7554c932329dba194d6088ce2073f9e0fd093d",
+          "switchSHA": "de06ce1093a31ec530b6a5ac3b271dfa419fe25cac47939776511236c09ca5d4"
+        },
+        "full": {
+          "parseMs": 39.69999999925494,
+          "importsMs": 207,
+          "pilotImportMs": 0,
+          "indexMs": 1785,
+          "firstCityMs": 1.199999999254942,
+          "coldStageMs": 1786.199999999255,
+          "firstGap": 1783.1999999999998,
+          "switchMs": 0.30000000074505806,
+          "switchGap": 16.600000000000364,
+          "cityCountAfterFirst": 63,
+          "cityCountAfterSwitch": 63,
+          "firstCity": 0,
+          "switchCity": 62,
+          "firstSHA": "7e1a136718567a57d4d981d77f7554c932329dba194d6088ce2073f9e0fd093d",
+          "switchSHA": "de06ce1093a31ec530b6a5ac3b271dfa419fe25cac47939776511236c09ca5d4"
+        }
+      }
+    },
+    {
+      "viewport": {
+        "width": 844,
+        "height": 390
+      },
+      "pairedColdStage": {
+        "full": {
+          "parseMs": 274.69999999925494,
+          "importsMs": 344.19999999925494,
+          "pilotImportMs": 0,
+          "indexMs": 2327.2999999988824,
+          "firstCityMs": 0.6000000014901161,
+          "coldStageMs": 2327.9000000003725,
+          "firstGap": 2333.2000000000007,
+          "switchMs": 2,
+          "switchGap": 16.599999999999454,
+          "cityCountAfterFirst": 63,
+          "cityCountAfterSwitch": 63,
+          "firstCity": 0,
+          "switchCity": 62,
+          "firstSHA": "7e1a136718567a57d4d981d77f7554c932329dba194d6088ce2073f9e0fd093d",
+          "switchSHA": "de06ce1093a31ec530b6a5ac3b271dfa419fe25cac47939776511236c09ca5d4"
+        },
+        "lazy": {
+          "parseMs": 37.59999999962747,
+          "importsMs": 256.7999999988824,
+          "pilotImportMs": 55.600000001490116,
+          "indexMs": 24.399999998509884,
+          "firstCityMs": 34.100000001490116,
+          "coldStageMs": 58.5,
+          "firstGap": 50,
+          "switchMs": 46.59999999962747,
+          "switchGap": 50,
+          "cityCountAfterFirst": 1,
+          "cityCountAfterSwitch": 2,
+          "firstCity": 0,
+          "switchCity": 62,
+          "firstSHA": "7e1a136718567a57d4d981d77f7554c932329dba194d6088ce2073f9e0fd093d",
+          "switchSHA": "de06ce1093a31ec530b6a5ac3b271dfa419fe25cac47939776511236c09ca5d4"
+        }
+      }
+    },
+    {
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      },
+      "pairedColdStage": {
+        "lazy": {
+          "parseMs": 94.5,
+          "importsMs": 332.19999999925494,
+          "pilotImportMs": 20.5,
+          "indexMs": 5.700000001117587,
+          "firstCityMs": 39.90000000037253,
+          "coldStageMs": 45.600000001490116,
+          "firstGap": 33.30000000000018,
+          "switchMs": 17.300000000745058,
+          "switchGap": 16.700000000000728,
+          "cityCountAfterFirst": 1,
+          "cityCountAfterSwitch": 2,
+          "firstCity": 0,
+          "switchCity": 62,
+          "firstSHA": "7e1a136718567a57d4d981d77f7554c932329dba194d6088ce2073f9e0fd093d",
+          "switchSHA": "de06ce1093a31ec530b6a5ac3b271dfa419fe25cac47939776511236c09ca5d4"
+        },
+        "full": {
+          "parseMs": 578.9000000003725,
+          "importsMs": 1217.699999999255,
+          "pilotImportMs": 0,
+          "indexMs": 5406.200000001118,
+          "firstCityMs": 0.3999999985098839,
+          "coldStageMs": 5406.5999999996275,
+          "firstGap": 5466.5,
+          "switchMs": 0.19999999925494194,
+          "switchGap": 16.700000000000728,
+          "cityCountAfterFirst": 63,
+          "cityCountAfterSwitch": 63,
+          "firstCity": 0,
+          "switchCity": 62,
+          "firstSHA": "7e1a136718567a57d4d981d77f7554c932329dba194d6088ce2073f9e0fd093d",
+          "switchSHA": "de06ce1093a31ec530b6a5ac3b271dfa419fe25cac47939776511236c09ca5d4"
+        }
+      }
+    },
+    {
+      "complete": true,
+      "externalBlocked": [],
+      "representativeNetwork": false,
+      "wholePageTiming": false
+    }
+  ],
+  "limitations": [
+    "Not a drop-in crosstown API; no shared map entry changes.",
+    "Original oldBook computation and regional planning still eager.",
+    "Index uses existing oldBook/survey, does not send duplicate seed to players; current diagnostic seed gzip is only test input.",
+    "Global station registry and regional directory callers must be scoped by real city and source topology before integration.",
+    "Four cold route task/RAF observations not representative network, whole-page load, official first frame or gameplay FPS.",
+    "No user, account, clock, road or player state changes."
+  ]
+}
