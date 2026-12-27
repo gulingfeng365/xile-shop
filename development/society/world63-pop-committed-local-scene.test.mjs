@@ -39,3 +39,14 @@ test('actual mapped settlement has a bounded fixed nonempty committed candidate 
  }
  assert.equal(seen.size,36);
 });
+
+test('graduated renderer keeps unique cap, normal legacy shape, and sheds overload',async()=>{
+ const {createCommittedSceneDensityBudget}=await import('../../site/city2d-committed-scene-density.js'),budget=createCommittedSceneDensityBudget();
+ const plans=Array.from({length:48},(_,i)=>({registeredCid:'fixture-'+i,x:i,y:i,formalPresence:false,solid:false,interactable:false,committedRoutine:{}}));
+ const get=(stamp,width=1280,height=800,dense=true)=>budget.select([...plans,plans[0]],{stamp,viewportWidth:width,viewportHeight:height,x:0,y:0,dense});
+ assert.equal(get(0).length,12);for(let i=1;i<160;i++)get(i*16.7);assert.equal(get(160*16.7).length,48);
+ assert.equal(get(161*16.7,390,844).length,24);
+ for(let i=162;i<220;i++)get(161*16.7+(i-161)*72,390,844);assert.equal(get(161*16.7+59*72,390,844).length,12);
+ assert.equal(get(0,1280,800,false).length,12);
+ assert.equal(new Set(get(0).map(x=>x.registeredCid)).size,get(0).length);
+});
