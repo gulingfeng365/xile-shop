@@ -2,6 +2,8 @@
 // coordinates and catalogues are bound parameters. No personal rows leave SQL.
 // Cap the unindexed ledgers *before* filtering or joining. A truncated ledger
 // is never reported as a total. The formal population is always point-read.
+import {populationIndexVersion} from './world63-pop-generated-index.mjs';
+
 export const ledgerLimit=16384;
 export const firmLimit=2048;
 export const enterpriseLimit=252;
@@ -10,7 +12,8 @@ const scope=`WITH s(epochId,epochAt,worldVersion,worldMs,tick) AS (VALUES(?,?,?,
 export const tablesSQL=`SELECT name FROM sqlite_master WHERE type IN ('table','index') AND name IN
  ('world63_residential_unit_registration_v1','world63_residential_family_assignment_v1',
  'society_entities','users','society_pop_members','society_pop_registry_meta',
- 'society_pop_authority_proofs','society_pop_events','world63_formal_job_choice_receipts',
+ 'society_pop_authority_proofs','society_pop_events','society_pop_legacy_identity','society_pop_source_cid_idx',
+ 'world63_formal_job_choice_receipts',
  'society_npc_economic_principals','society_npc_economic_authorizations','bank_accounts','society_npc_economic_housing','bank_npc_principal_unique')`;
 
 // SQLite json_set with bound D1 numbers can encode a whole millisecond as
@@ -27,38 +30,56 @@ export const headSQL=`WITH e AS (
  WHERE w.singleton=1 AND e.command='initial-national-world' AND e.version<=w.version
  AND json_extract(w.body,'$.format')=2 AND json_type(w.body,'$.now') IN ('integer','real') AND json_type(w.body,'$.tick') IN ('integer','real')`;
 
-// Count a formal employment only if the current assignment and latest
-// persisted state still match the immutable, consumed appointment.
+// Both sides of the sample require the same generated identity and consumed
+// admission proof. A schedule is not an admission to the formal registry.
+// Unary + removes column affinity so SQLite seeks the existing CID expression
+// index, even when the people / legacy NPC catalogue exceeds the page limit.
 const currentAdult=`m.epoch_id=s.epochId AND m.epoch_at=s.epochAt AND m.source_kind='generated-npc'
- AND m.generation=1 AND m.world_version<=s.worldVersion AND m.last_world_ms BETWEEN s.epochAt AND s.worldMs
+ AND m.generation=1 AND m.source_revision=0 AND m.source_key=m.population_ref
+ AND m.population_ref='${populationIndexVersion}:'||m.epoch_id||':'||m.epoch_at||':'||printf('%08d',m.ordinal)
+ AND length(m.cid)=72 AND m.cid GLOB 'npc-cid-*' AND substr(m.cid,9) NOT GLOB '*[^a-f0-9]*'
+ AND m.world_version<=s.worldVersion AND m.last_world_ms BETWEEN s.epochAt AND s.worldMs
+ AND NOT EXISTS(SELECT 1 FROM society_pop_legacy_identity l
+  WHERE l.epoch_id=m.epoch_id AND l.epoch_at=m.epoch_at AND l.cid=m.cid)
+ AND NOT EXISTS(SELECT 1 FROM society_entities old INDEXED BY society_pop_source_cid_idx
+  WHERE old.kind IN ('people','npcs') AND json_type(old.body,'$.cid')='text' AND json_extract(old.body,'$.cid')=+m.cid)
+ AND EXISTS(SELECT 1 FROM society_pop_authority_proofs ad
+  WHERE ad.epoch_id=m.epoch_id AND ad.epoch_at=m.epoch_at AND ad.proof_id=m.admission_proof
+  AND ad.ordinal=m.ordinal AND ad.cid=m.cid AND ad.generation=m.generation AND ad.expected_revision=0
+  AND ad.kind='admit' AND ad.authority_domain='formal-generated-admission' AND ad.world_version<=m.world_version
+  AND ad.payload_hash=m.registration_hash AND ad.consumed_request='admit:'||m.registration_request)
  AND json_extract(m.current_json,'$.lifeState')='active' AND json_type(m.current_json,'$.age')='integer'
  AND json_extract(m.current_json,'$.age') BETWEEN 18 AND 130 AND EXISTS(
  SELECT 1 FROM society_pop_events t WHERE t.epoch_id=m.epoch_id AND t.epoch_at=m.epoch_at
  AND t.request_id=m.last_request AND t.cid=m.cid AND t.ordinal=m.ordinal AND t.generation=m.generation
- AND t.world_version<=s.worldVersion AND t.world_ms=m.last_world_ms AND t.revision=m.revision
+ AND t.world_version=m.world_version AND t.world_ms=m.last_world_ms AND t.revision=m.revision
  AND t.next_state_hash=m.state_hash AND t.next_state_json=m.current_json)`;
 
-export const appointmentEvidence=`e.ordinal=m.ordinal AND e.cid=m.cid AND e.generation=m.generation AND e.revision<=m.revision
- AND e.world_ms BETWEEN s.epochAt AND m.last_world_ms AND e.world_version<=s.worldVersion AND ${currentAdult}
+// Pick the last job change *before* checking evidence. A leave or invalid
+// reappointment must never expose a matching older appointment. Group the
+// bounded event input once instead of re-reading each actor's job history.
+export const currentAppointmentCount=`(SELECT count(DISTINCT m.ordinal)
+ FROM s CROSS JOIN (SELECT ordinal,max(revision) revision FROM events
+   WHERE event_type IN ('appointment','leave') GROUP BY ordinal) j
+ CROSS JOIN society_pop_events e CROSS JOIN society_pop_members m CROSS JOIN society_pop_authority_proofs p
+ WHERE e.epoch_id=s.epochId AND e.epoch_at=s.epochAt AND e.ordinal=j.ordinal AND e.revision=j.revision AND e.event_type='appointment'
+ AND e.ordinal=m.ordinal AND e.cid=m.cid AND e.generation=m.generation AND e.revision<=m.revision
+ AND e.world_ms BETWEEN s.epochAt AND m.last_world_ms AND e.world_version<=m.world_version AND ${currentAdult}
  AND p.epoch_id=e.epoch_id AND p.epoch_at=e.epoch_at AND p.proof_id=e.proof_id AND p.kind='event'
  AND p.ordinal=e.ordinal AND p.cid=e.cid AND p.generation=e.generation AND p.expected_revision=e.expected_revision
  AND p.authority_domain='formal-employment' AND p.world_version=e.world_version
  AND p.payload_hash=e.payload_hash AND p.consumed_request='event:'||e.request_id
  AND json_extract(e.payload_json,'$.type')='appointment'
- AND json_extract(e.payload_json,'$.data.assignmentId')=json_extract(m.current_json,'$.occupation.assignmentId')
- AND json_extract(e.payload_json,'$.data.employerId')=json_extract(m.current_json,'$.occupation.employerId')
- AND json_extract(e.payload_json,'$.data.sector')=json_extract(m.current_json,'$.occupation.sector')
- AND json_extract(e.payload_json,'$.data.roleKey')=json_extract(m.current_json,'$.occupation.roleKey')`;
+ ${['assignmentId','employerId','sector','roleKey'].map(key=>`
+ AND json_extract(e.payload_json,'$.data.${key}')=json_extract(m.current_json,'$.occupation.${key}')
+ AND json_extract(e.next_state_json,'$.occupation.${key}')=json_extract(m.current_json,'$.occupation.${key}')`).join('')})`;
 
 export const employmentSQL=scope+`
  meta AS (SELECT event_count FROM s CROSS JOIN society_pop_registry_meta r
    WHERE r.epoch_id=s.epochId AND r.epoch_at=s.epochAt AND r.baseline_population=25000000),
- events AS MATERIALIZED (SELECT request_id,event_type FROM s CROSS JOIN meta CROSS JOIN society_pop_events
+ events AS MATERIALIZED (SELECT ordinal,revision,event_type FROM s CROSS JOIN meta CROSS JOIN society_pop_events
    WHERE meta.event_count BETWEEN 0 AND ${ledgerLimit} AND epoch_id=s.epochId AND epoch_at=s.epochAt LIMIT ${ledgerLimit+1})
- SELECT (SELECT event_count FROM meta) expected,(SELECT count(*) FROM events) scanned,count(DISTINCT m.ordinal) employed
- FROM s CROSS JOIN events a CROSS JOIN society_pop_events e CROSS JOIN society_pop_members m CROSS JOIN society_pop_authority_proofs p
- WHERE a.event_type='appointment' AND e.epoch_id=s.epochId AND e.epoch_at=s.epochAt AND e.request_id=a.request_id
- AND ${appointmentEvidence}`;
+ SELECT (SELECT event_count FROM meta) expected,(SELECT count(*) FROM events) scanned,${currentAppointmentCount} employed`;
 
 // Only the separate trusted SQLite reader requests complete ledgers. D1
 // always uses materialized, bounded inputs before any join or aggregation.

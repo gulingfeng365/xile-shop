@@ -1,7 +1,7 @@
 // For an existing local, read-only SQLite snapshot. The caller owns the
 // connection and transaction. This module never opens a file, starts a
 // transaction, creates tables or changes D1.
-import {buildEconomySQL,appointmentEvidence,headSQL,tablesSQL} from './world63-statistics-economy-sql.mjs';
+import {buildEconomySQL,currentAppointmentCount,headSQL,tablesSQL} from './world63-statistics-economy-sql.mjs';
 import {validEconomyScope,matchesEconomyHead,economyReadPlan,projectStatisticsEconomy,missingEconomySchema} from './world63-statistics-economy.mjs';
 
 const fullSQL=buildEconomySQL(true);
@@ -11,13 +11,10 @@ const failed=reason=>({ok:false,reason,writes:0});
 // Use the existing (epoch_id,epoch_at,ordinal,revision) event index. A
 // person and all their appointment history belong to exactly one shard.
 // Query only occupied ranges, even when the first event is at #25,000,000.
-const eventShardSQL=`WITH s(epochId,epochAt,worldVersion,worldMs,lo,hi) AS (VALUES(?,?,?,?,?,?))
- SELECT (SELECT count(*) FROM s CROSS JOIN society_pop_events v
- WHERE v.epoch_id=s.epochId AND v.epoch_at=s.epochAt AND v.ordinal BETWEEN s.lo AND s.hi) scanned,
- count(DISTINCT m.ordinal) employed
- FROM s CROSS JOIN society_pop_events e CROSS JOIN society_pop_members m CROSS JOIN society_pop_authority_proofs p
- WHERE e.epoch_id=s.epochId AND e.epoch_at=s.epochAt AND e.ordinal BETWEEN s.lo AND s.hi AND e.event_type='appointment'
- AND ${appointmentEvidence}`;
+const eventShardSQL=`WITH s(epochId,epochAt,worldVersion,worldMs,lo,hi) AS (VALUES(?,?,?,?,?,?)),
+ events AS NOT MATERIALIZED (SELECT v.ordinal,v.revision,v.event_type FROM s CROSS JOIN society_pop_events v
+ WHERE v.epoch_id=s.epochId AND v.epoch_at=s.epochAt AND v.ordinal BETWEEN s.lo AND s.hi)
+ SELECT (SELECT count(*) FROM events) scanned,${currentAppointmentCount} employed`;
 
 function readEmploymentShards(sqlite,{epochId,epochAt,worldVersion,worldMs}){
  const meta=sqlite.prepare(`SELECT event_count expected,baseline_population population FROM society_pop_registry_meta

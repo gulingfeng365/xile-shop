@@ -180,8 +180,9 @@ export function economyReadPlan(scope,tables,sql=onlineSQL){
   if(has('users'))add('vehicles',vehiclesSQL,JSON.stringify(badges),fleet.length-1);
   add('business',businessSQL,parcels,JSON.stringify(licences));
  }
- if(has('society_pop_members','society_pop_events')){
-  if(has('society_pop_registry_meta','society_pop_authority_proofs'))add('employment',employmentSQL);
+ if(has('society_pop_members','society_pop_events','society_pop_authority_proofs',
+   'society_pop_legacy_identity','society_entities','society_pop_source_cid_idx')){
+  if(has('society_pop_registry_meta'))add('employment',employmentSQL);
   if(has('world63_formal_job_choice_receipts'))add('seeking',seekingSQL);
  }
  if(typed&&has('bank_accounts','bank_npc_principal_unique','society_npc_economic_authorizations'))add('income',incomeSQL);

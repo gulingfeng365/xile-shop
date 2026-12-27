@@ -302,6 +302,55 @@ async function peopleFixture(t){
  return {...f,a,b,member};
 }
 
+test('employment and applications exclude revoked identity evidence and conflicting live character IDs',async t=>{
+ const f=await peopleFixture(t);
+ const {a,b,scope,db,sqlite}=f;
+ const roleKey='base:0',firmKey='6';
+ await a.event('appointment',{assignmentId:'source-job',employerId:'formal-unit:'+hash([epochId,epochAt,firmKey]),roleKey,sector:6});
+ const request={...scope,...b.person,firmKey,roleKey,roleIndex:0,postReceipt:null,requestId:'check-identity'};
+ const input={choice:'apply',choiceReceipt:'check-choice',qualificationReceipt:null,worksiteReceipt:null,budgetReceipt:null};
+ assert.equal((await issueFormalJobChoice(db,request,input,{},choice)).ok,true);
+ async function check(employed,seeking){
+  const x=await bothReaders(f);
+  assert.deepEqual([x.employment.employed,x.employment.seeking],[employed,seeking]);
+ }
+ await check(1,1);
+ // Simulate an incomplete historical export. Neither the current JSON nor
+ // a real application/appointment may replace a consumed admission proof.
+ sqlite.exec("UPDATE society_pop_authority_proofs SET consumed_request=NULL WHERE kind='admit'");
+ await check(0,0);
+ sqlite.exec(`UPDATE society_pop_authority_proofs AS p SET consumed_request='admit:'||(
+  SELECT registration_request FROM society_pop_members m WHERE m.admission_proof=p.proof_id)
+  WHERE p.kind='admit'`);
+ await check(1,1);
+ const conflict=sqlite.prepare('INSERT INTO society_entities VALUES(?,?,?,?)');
+ conflict.run('npcs','1',scope.worldVersion,JSON.stringify({cid:a.person.cid}));
+ await check(0,1);
+ conflict.run('people','duplicate',scope.worldVersion,JSON.stringify({cid:b.person.cid}));
+ await check(0,0);
+});
+
+test('a reused assignment cannot fall back to an earlier appointment after a leave or damaged evidence',async t=>{
+ const f=await peopleFixture(t);
+ const {a,sqlite}=f;
+ const job={assignmentId:'returning-job',employerId:'formal-unit:'+hash([epochId,epochAt,'6']),roleKey:'base:0',sector:6};
+ await a.event('appointment',job);
+ await a.event('leave',{assignmentId:job.assignmentId});
+ const proof=await a.event('appointment',job);
+ await a.event('attendance',{assignmentId:job.assignmentId,siteId:'returning-site',duty:'off-duty'});
+ const count=async()=> (await bothReaders(f)).employment.employed;
+ assert.equal(await count(),1);
+ const row=sqlite.prepare('SELECT request_id,next_state_json FROM society_pop_events WHERE proof_id=?').get(proof);
+ const consume=sqlite.prepare('UPDATE society_pop_authority_proofs SET consumed_request=? WHERE proof_id=?');
+ consume.run(null,proof);
+ assert.equal(await count(),0);
+ consume.run('event:'+row.request_id,proof);
+ sqlite.prepare("UPDATE society_pop_events SET next_state_json=json_set(next_state_json,'$.occupation.roleKey','other') WHERE proof_id=?").run(proof);
+ assert.equal(await count(),0);
+ sqlite.prepare("UPDATE society_pop_events SET next_state_json=?,event_type='leave' WHERE proof_id=?").run(row.next_state_json,proof);
+ assert.equal(await count(),0);
+});
+
 test('actual job choices, current appointment and banked wages are separately evidenced and deduplicated',async t=>{
  const {db,sqlite,scope,state,save,a,b}=await peopleFixture(t);
  const firmKey='6',roleKey='base:0';
@@ -394,7 +443,13 @@ test('large population has indexed point reads and over-limit ledgers do not ret
  const coords=[epochId,epochAt,scope.worldVersion,scope.worldMs,scope.tick];
  for(const query of [employmentSQL,seekingSQL,incomeSQL]){
   const plan=sqlite.prepare('EXPLAIN QUERY PLAN '+query).all(...coords).map(r=>r.detail).join('\n');
-  if(query!==incomeSQL)assert.match(plan,/SEARCH m USING INDEX .*ordinal=\?/);
+  if(query!==incomeSQL){
+   assert.match(plan,/SEARCH m USING INDEX .*ordinal=\?/);
+   assert.match(plan,/SEARCH old USING INDEX society_pop_source_cid_idx/);
+   assert.match(plan,/SEARCH l USING COVERING INDEX .*cid=\?/);
+   assert.match(plan,/SEARCH ad .*proof_id=\?/);
+   assert.doesNotMatch(plan,/SCAN (?:old|l|m|ad)\b/);
+  }
   else assert.match(plan,/SEARCH b USING INDEX bank_npc_principal_unique/);
  }
  sqlite.prepare('UPDATE society_pop_registry_meta SET event_count=?').run(ledgerLimit+1);
@@ -402,6 +457,14 @@ test('large population has indexed point reads and over-limit ledgers do not ret
  assert.equal(x.employment.value,null);
  assert.equal(x.employment.employed,null);
  assert.match(x.employment.reason,/上限/);
+ assert.equal(x.vehicles.owned,1);
+});
+
+test('no identity index means unknown employment without a people table scan',async t=>{
+ const f=fixture(t,{population:true,mapDDL:sql=>sql.replace(/CREATE INDEX IF NOT EXISTS society_pop_source_cid_idx [^;]*;/,'')});
+ const x=await bothReaders(f);
+ assert.deepEqual([x.employment.employed,x.employment.seeking,x.employment.value],[null,null,null]);
+ assert.equal(x.business.value,25);
  assert.equal(x.vehicles.owned,1);
 });
 
