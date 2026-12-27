@@ -153,6 +153,23 @@ test('a move even without a clock tick prevents checkout on the old household ev
  await assert.rejects(service.confirm(a.XILE_DB,q,token),/变化/);
 });
 
+test('a distant parked fleet permits checkout but late occupation of the future home bay stops the debit',async t=>{
+ const {a,b,service,context,balance,count,title,draft}=await scene(t);
+ a.db.exec(`WITH RECURSIVE rows(n) AS (SELECT 1 UNION ALL SELECT n+1 FROM rows WHERE n<400)
+  INSERT INTO society_entities(kind,entity_id,revision,body)
+  SELECT 'people','index-only-'||n,2,json_object('caravan',json_object('city',0,
+    'vehicleParking',json_object('key','far-'||n,'pose',json_object('x',100000000+n*100,'y',-100)))) FROM rows`);
+ const q=await context(),token=await draft(q);
+ const update=b.db.prepare("UPDATE society_entities SET body=json_set(body,'$.caravan.vehicleParking.pose',json(?)) WHERE entity_id='index-only-1'");
+ update.run(JSON.stringify({...privateBay,x:privateBay.x-1}));
+ assert.equal((await service.quote(a.XILE_DB,q)).quote,null);
+ await assert.rejects(service.confirm(a.XILE_DB,q,token));
+ assert.equal(count(),0);assert.equal(title(),undefined);assert.equal(balance(),500000);
+ update.run(JSON.stringify({x:100000100,y:-100}));
+ await service.confirm(a.XILE_DB,q,token);
+ assert.equal(count(),1);assert.equal(balance(),500000-invoice.total);
+});
+
 test('only in-flight duplicates share verification, failures do not poison later retries',async t=>{
  const {a,context,service,draft,change,balance,count}=await scene(t);
  const q=await context(),input=await draft(q);
