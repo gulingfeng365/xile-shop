@@ -102,9 +102,9 @@
     "actualRoom101": true,
     "actualRoom102": true,
     "invalidRoom104Rejected": true,
-    "ruralNoIndependent": "rural local had no independent units correctly",
     "positionUnchanged": true,
     "lifeShieldUnchanged": true,
-    "evidence": "https://github.com/gulingfeng365/xile-shop/issues/29#issuecomment-8107007578"
+    "evidence": "https://github.com/gulingfeng365/xile-shop/issues/29#issuecomment-8107007578",
+    "ruralLocalNoIndependentUnitsCorrectlyReported": true
   }
 }
