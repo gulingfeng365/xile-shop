@@ -28,3 +28,22 @@ export async function deriveStaticMotionTargetBindings(originalBindings,geo,expe
  if(JSON.stringify(inverse)!==JSON.stringify(originalBindings))throw Error('binding inverse failed');
  return {bindings,oldScopePreservedForRollback:raw,legacyHash:legacy,newTopologyHash:nextHash,staticRevision,scopeOnlyHashChanged:true,oneFlagAdded:true,verifiedWorldVersion:geo.version};
 }
+
+// Immediate deployment-failure rollback: target staged scope already v2.
+// Preserve every original scope field and existing flag, replace only hash
+// with the OLD static closure v2 digest, not the legacy v1 digest.
+export async function deriveStaticMotionRollbackBindings(targetBindings,geo,expectedWorldVersion){
+ if(!Array.isArray(targetBindings)||targetBindings.length!==65||new Set(targetBindings.map(x=>x.name)).size!==65||!geo||geo.version!==expectedWorldVersion||!sN(geo.epochAt)||!sI(geo.epochId))throw Error('rollback frame or bindings unverified');
+ const scoped=targetBindings.filter(x=>x.name==='WORLD63_FORMAL_ENCOUNTER_SCOPE'&&x.type==='plain_text'),flag=targetBindings.filter(x=>x.name==='WORLD63_STATIC_MOTION_ACTIVE'&&x.type==='plain_text'),active=targetBindings.filter(x=>x.name==='WORLD63_FORMAL_ENCOUNTER_ACTIVE'&&x.type==='plain_text');
+ if(scoped.length!==1||typeof scoped[0].text!=='string'||flag.length!==1||flag[0].text!=='owner-approved-static-motion-v2'||active.length!==1||active[0].text!=='owner-approved-formal-encounter-v1')throw Error('rollback gate unverified');
+ const scope=sScope(scoped[0].text);if(scope.epochId!==geo.epochId||scope.epochAt!==geo.epochAt)throw Error('rollback epoch drift');
+ const works=geo.works?JSON.parse(geo.works):{},development=geo.development?JSON.parse(geo.development):{},fronts=JSON.parse(geo.fronts);
+ if(!works||typeof works!=='object'||!development||typeof development!=='object'||Array.isArray(development)||!Array.isArray(fronts)||fronts.length>1200||fronts.some(x=>!x||typeof x!=='object'||Array.isArray(x)||!sN(x.firm))||new Set(fronts.map(x=>x.firm)).size!==fronts.length)throw Error('geometry unverified');
+ const tail=[geo.epochId,geo.epochAt,works,development,[...fronts].sort((a,b)=>a.firm-b.firm)];if(JSON.stringify(tail).length>800000)throw Error('geometry bound');
+ const newStatic='39c81bb241a8f8b56fddb70d152ba66f514e33b3cb52af97ab1c8e064ff1297c',oldStatic='a02a62d0f473275e79e419c174964cffbde1b755cc30ab21e37b527dff2b7b1a',priorHash=await sHash(['formal-motion-topology-v2',newStatic,...tail]),rollbackHash=await sHash(['formal-motion-topology-v2',oldStatic,...tail]),legacy=await sHash(['formal-motion-topology-v1',...tail]);if(scope.topologyHash!==priorHash||rollbackHash===legacy||rollbackHash===priorHash)throw Error('rollback scope mismatch');
+ const raw=scoped[0].text,pat=new RegExp('("topologyHash"\\s*:\\s*")'+priorHash+'(")','g');if([...raw.matchAll(pat)].length!==1)throw Error('rollback unique hash');
+ const nextRaw=raw.replace(pat,(_,a,b)=>a+rollbackHash+b),next=sScope(nextRaw);if(Object.keys(scope).some(k=>k!=='topologyHash'&&JSON.stringify(scope[k])!==JSON.stringify(next[k]))||next.topologyHash!==rollbackHash)throw Error('rollback scope widening');
+ const bindings=targetBindings.map(x=>x.name==='WORLD63_FORMAL_ENCOUNTER_SCOPE'?{...x,text:nextRaw}:x);
+ if(JSON.stringify(bindings.map(x=>x.name==='WORLD63_FORMAL_ENCOUNTER_SCOPE'?{...x,text:raw}:x))!==JSON.stringify(targetBindings))throw Error('rollback binding inverse');
+ return {bindings,priorHash,rollbackHash,legacy,staticRevision:oldStatic,scopeOnlyHashChanged:true,flagRetained:true,verifiedWorldVersion:geo.version};
+}
