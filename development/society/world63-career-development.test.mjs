@@ -43,7 +43,7 @@ function qualify(s,course){
 }
 function quote(s,index=s.firms.length-1,id='founder'){
  const q=profile(s,id).firms.find(row=>row.firm===index).next;
- return {op:'research',firm:index,price:q.price,level:q.level,provider:q.provider};
+ return {op:'research',firm:index,price:q.price,level:q.level,provider:q.provider,round:q.round,providerRound:q.providerRound};
 }
 function shifts(s,count,striking){
  for(let i=0;i<count;i++){s.tick++;advanceCareers(s,log,striking)}
@@ -143,7 +143,7 @@ test('original school and practical exam records unlock advanced technical work 
 
 test('stale research, insider impersonation, closed suppliers and insufficient cash do not spend',()=>{
  const s=setup(),f=s.firms.at(-1),q=quote(s);
- for(const mutation of [{price:0},{firm:'0'},{provider:0},{level:2},{firm:7},{firm:-1}]){
+ for(const mutation of [{round:1},{providerRound:1},{price:0},{firm:'0'},{provider:0},{level:2},{firm:7},{firm:-1}]){
   assert.throws(()=>courseAction(s,{...q,...mutation},'founder'));
  }
  assert.throws(()=>courseAction(s,q));

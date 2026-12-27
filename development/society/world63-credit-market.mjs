@@ -148,19 +148,26 @@ function investmentValue(s,h){
  const amount=Math.max(0,Math.min(h.principal+25,h.principal+Math.trunc(change/10)));
  return {ended:false,change,amount,redeemable:s.tick>=h.due&&open(f)&&f.cash>=amount+80}
 }
-function commitments(s){
- const reserved=new Map(),invested=new Set();
+// Derived from claims on the existing characters. A term is never the bank's
+// distributable surplus, payroll, input budget or lendable principal. Also
+// honour existing claims if an operator temporarily disables new contracts.
+export function reservedDeposits(s,invested){
+ const reserved=new Map();
  for(const p of Object.values(s.people)){
   const d=p.finance?.term,h=p.finance?.holding;
   if(d)reserved.set(d.bank,(reserved.get(d.bank)??0)+d.principal+d.interest);
-  if(h&&(s.firms[h.firm]?.round??0)===h.round)invested.add(h.firm)
+  if(invested&&h&&(s.firms[h.firm]?.round??0)===h.round)invested.add(h.firm)
  }
- return {reserved,invested}
+ return reserved
+}
+export function operatingCash(s,f,held){
+ const i=lender(f.city);
+ return f===s.firms[i]?Math.max(0,f.cash-((held??reservedDeposits(s)).get(i)??0)):f.cash
 }
 
 function quoteList(s,id,cities,facts,homes){
  const p=s.people[id]??{},m=p.finance??{},credit=rating(s,id,p,facts);
- const {reserved,invested}=commitments(s),offers=[];
+ const invested=new Set(),reserved=reservedDeposits(s,invested),offers=[];
  const offer=(op,fields)=>offers.push({op,...fields});
  const result={tick:s.tick,revision:m.revision??0,credit,offers,banks:[],companies:[],ventures:[]};
  if(facts.family)result.family={members:facts.family.members,total:facts.family.total};
@@ -187,7 +194,7 @@ function quoteList(s,id,cities,facts,homes){
  for(const city of cities){
   if(!natural(city)||!towns[city])continue;
   const i=lender(city),bank=s.firms[i];
-  const liquidity=open(bank)?Math.max(0,bank.cash-reserve-(reserved.get(i)??0)):0;
+  const liquidity=open(bank)?Math.max(0,operatingCash(s,bank,reserved)-reserve):0;
   result.banks.push({firm:i,liquidity,available:open(bank)});
   if(open(bank)&&!m.term&&liquidity>=5){
    for(const price of [100,500]){

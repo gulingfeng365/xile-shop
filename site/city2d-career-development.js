@@ -60,7 +60,8 @@ export function careerPanel({data,city,body,el,button,card,action,show}){
    el(box,'small','新岗需要'+next.skill+(next.level===2?'，并需高中毕业或同行业完成 3 班':'')+'。');
    el(box,'small','每班推进 1 / '+next.effort+'，对口人才可加速。企业现有 '+f.cash+' 联邦币，需预留 '+next.reserve+'，收款方为'+firms[next.provider].name+'。');
    action(box,'研发'+next.name+' · 企业支付 '+next.price,'career',
-    {op:'research',firm,level:next.level,provider:next.provider,price:next.price},f.cash<next.reserve+next.price);
+    {op:'research',firm,round:next.round,level:next.level,provider:next.provider,providerRound:next.providerRound,
+     price:next.price},f.cash<next.reserve+next.price);
   }else el(box,'small',level===2?'已具备向本市同行提供技术服务的能力。':'企业或本市研发机构暂停营业。');
   if(row.payments.length){
    const history=el(box,'details');el(history,'summary','本轮经营的研发支出');

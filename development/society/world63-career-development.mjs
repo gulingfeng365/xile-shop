@@ -166,7 +166,7 @@ function researchQuote(s,f,market){
  const index=peer??provider(s,f.city,5);
  if(index==null)return null;
  const [role,name,title,,key]=path.steps[level-1];
- return {level,provider:index,price:(peer==null?90:75)*level,effort:4*level,
+ return {level,round:f.round??0,provider:index,providerRound:s.firms[index].round??0,price:(peer==null?90:75)*level,effort:4*level,
   name,oldTitle:jobAt(f,role).title,title,skill:courses[key].label};
 }
 const researchReserve=f=>80+(f.debt?Math.min(f.debt,f.credit?.terms?.daily??110):0);
@@ -177,7 +177,7 @@ function startResearch(s,f,quote){
  if(!debit||!credit||debit.cash<researchReserve(f))return false;
  Object.assign(f,debit);Object.assign(dest,credit);
  const record=f.innovation??={level:0,receipts:[]};
- record.project={...quote,round:f.round??0,paidAt:s.tick,through:s.tick,progress:0};
+ record.project={...quote,paidAt:s.tick,through:s.tick,progress:0};
  return true;
 }
 export function careerAct(s,id,a,check){
@@ -187,7 +187,8 @@ export function careerAct(s,id,a,check){
   const firm=natural(a.firm)&&s.firms[a.firm];
   check(firm&&firm.owner===id&&open(firm),'只有正在营业的企业经营者能安排研发');
   const q=researchQuote(s,firm,localTechnology(s));
-  check(q&&q.level===a.level&&q.provider===a.provider&&q.price===a.price,'研发阶段或报价有变，请刷新');
+  check(q&&q.level===a.level&&q.provider===a.provider&&q.price===a.price&&q.round===a.round&&
+   q.providerRound===a.providerRound,'企业、研发阶段或报价有变，请刷新');
   check(startResearch(s,firm,q),'请核对研发双方账目，并留足周转金与下一期还款');
   return [0,firm.name+'投入 '+q.price+' 联邦币研发'+q.name];
  }

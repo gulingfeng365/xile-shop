@@ -5,6 +5,8 @@ import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
 import {pathToFileURL} from 'node:url';
 import {resolve} from 'node:path';
+import {shiftMs} from '../site/city2d-jobs.js';
+import {qualify} from '../development/society/test-applicant.mjs';
 import {fixture,origin,api} from '../development/society/world63-linked-fixture.mjs';
 
 const {chromium}=createRequire(import.meta.url)('playwright');
@@ -13,7 +15,7 @@ const {default:app}=await import(pathToFileURL(resolve(process.argv[2])).href);
 const browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_BIN||undefined});
 const output=process.env.LINKED_QA_OUTPUT;
 async function scenario(width,height){
- const t=await fixture({app});
+ const t=await fixture({app,count:3,initial:10000});
  const context=await browser.newContext({viewport:{width,height},serviceWorkers:'block',locale:'zh-CN'});
  const errors=[],failed=[],ops=[];
  try{
@@ -60,7 +62,7 @@ async function scenario(width,height){
    await shot('finance');
    await btn(/^个人定期 100 元$/).click();
    await wait('核对交易');
-   assert.equal(t.db.prepare('SELECT deposit FROM bank_accounts').get().deposit,8000);
+   assert.equal(t.db.prepare('SELECT deposit FROM bank_accounts').get().deposit,10000);
    await transact('确认个人定期 100 元','finance','save');
    await wait('提前支取');
    await btn(/^提前支取/).click();await transact(/^确认提前支取/,'finance','withdraw');
@@ -88,9 +90,75 @@ async function scenario(width,height){
      h:d.scrollHeight,inside:d.clientHeight,body:d.querySelector('section').clientHeight}));
     assert.ok(size.w<=size.visible+1&&size.h<=size.inside+1&&size.body>=80,JSON.stringify({label,...size}))
    }
-   const p=(await t.state()).people[t.users[0].id];
+   // Keep one browser and one authoritative DB. Two co-workers use the same
+   // authenticated Worker entry, with separate cookies, exams and requests.
+   const firm=(await t.send(1,{type:'found',city:0,sector:6,name:'麦香街面包房'})).firms.length-1;
+   const operator=(await t.send(0,{type:'found',city:0,sector:7,name:'青瓷加工厂'})).firms.length-1;
+   for(const [index,role] of [[0,0],[2,1]]){
+    const go=(type,args)=>t.send(index,{type,...args});
+    await qualify(await t.send(index),go,firm,role);
+    await go('apply',{firm,role})
+   }
+   const labor=async(i,op,options={})=>{
+    const v=await t.send(i),{round,revision}=v.labor.units.find(u=>u.firm===firm);
+    return t.send(i,{type:'labor',scope:v.linked.scope,firm,round,revision,op,...options})
+   };
+   const reload=async()=>{
+    await page.reload({waitUntil:'domcontentloaded'});
+    await page.locator('#world63Loading').waitFor({state:'hidden'});
+    await page.locator('#civic').click();await dialog.waitFor({state:'visible'})
+   };
+   await labor(2,'join');
+   const before=(await t.send(0)).linked.jobs[firm][0];
+   await reload();await tab('劳资');
+   await transact(/^加入工会$/,'labor','join');
+   await transact('提议每班 +2 元','labor','propose');await wait('会员表决');
+   await labor(2,'vote',{yes:true});await labor(1,'accept');
+   await reload();await tab('劳资');await wait('新班次每班加薪 2 元');
+   await shot('labor');
+   await tab('我的');await wait('下一班工资 '+(before.pay+2)+' 元');
+   await transact(/^接班$/,'start');
+   await transact(before.duty,'duty');await wait('任务已完成');
+   assert.equal((await t.state()).people[t.users[0].id].work.escrow,before.pay+2);
+   await transact(/^提前结算 /,'cancel');await wait('下一班工资');
+   // Complete a real authenticated shift before asking for housing. Close
+   // the map during the test clock jump, so it cannot submit extra pulses.
+   await page.goto('about:blank');
+   await t.send(0,{type:'start'});await t.send(0,{type:'duty'});
+   for(let pulse=0;pulse<24;pulse++){
+    t.clock.worldMs+=shiftMs/24;
+    await t.send(0,{type:'pulse'})
+   }
+   const paid=await t.send(0,{type:'pay'});
+   assert.equal(paid.finance.credit.wageCount,1);
+   const offer=paid.finance.offers.find(q=>q.op==='mortgage');
+   assert.ok(offer);
+   await page.goto(origin+'/open-world',{waitUntil:'domcontentloaded'});
+   await page.locator('#world63Loading').waitFor({state:'hidden'});
+   await page.locator('#civic').click();await tab('市集');
+   await section.getByLabel('房源',{exact:true}).selectOption(String(offer.unit));
+   await btn('查看住房按揭').click();
+   assert.equal(await section.getByLabel('选择按揭房源').inputValue(),String(offer.unit));
+   await btn(/^按揭购房/).click();await wait('核对交易');await shot('mortgage');
+   await transact(/^确认按揭购房/,'finance','mortgage');await wait('住房按揭 · 正常');
+   await tab('市集');await btn(/结清按揭后可售回/).click();
+   await btn(/^结清 /).click();await transact(/^确认结清 /,'finance','repay');
+   await wait('按期结清 2 笔');await tab('市集');
+   await btn(/^售回 /).click();
+   await transact('确认售回','homeMarket','sell');
+   await wait('查看住房按揭');
+   await tab('金融');await btn(/^企业融资 /).click();
+   await transact(/^确认企业融资 /,'finance','business');await wait('每日从公司扣还');
+   await tab('成长');await transact(/^研发数控加工/,'career','research');
+   await wait('数控加工 · 研发进度');
+   await section.getByText('数控加工 · 研发进度').scrollIntoViewIfNeeded();await shot('research');
+   const state=await t.state(),p=state.people[t.users[0].id];
+   assert.equal(state.firms[operator].debt,550);assert.equal(state.firms[operator].innovation.project.price,90);
+   assert.ok(state.firms[firm].pnl.wages>=before.pay+2);assert.equal(p.work,null);
+   assert.equal(p.homeTitle,undefined);
+   assert.equal(ops.filter(([type])=>type==='labor').length,2);
    assert.ok(p.career.credentials.driving);
-   assert.equal(p.finance.loan,undefined);assert.equal(p.finance.onTime,1);
+   assert.equal(p.finance.loan,undefined);assert.equal(p.finance.onTime,2);
    assert.ok(p.communityPractice);
    assert.deepEqual(failed,[]);assert.deepEqual(errors,[]);
    console.log('PASS',width,height,JSON.stringify(ops))
@@ -101,4 +169,4 @@ async function scenario(width,height){
   }
  }finally{await context.close();t.db.close()}
 }
-try{await scenario(1280,840);await scenario(390,844)}finally{await browser.close()}
+try{await scenario(1280,840);await scenario(390,844);await scenario(360,640)}finally{await browser.close()}

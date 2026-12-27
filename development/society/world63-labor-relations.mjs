@@ -1,6 +1,7 @@
 // Each vote belongs to a current job, never to a planned post, an extra
 // payroll or a crowd count. One employee per role. The society transaction
 // persists these changes together with the actual work and bank receipts.
+import {operatingCash} from './world63-credit-market.mjs';
 import {industries,jobAt,shiftMs} from '../../site/city2d-jobs.js';
 
 const day=6, raises=[1,2,4], term=7*day, stoppage=3;
@@ -56,7 +57,7 @@ function costs(s,f){
  // plus input, rent and next debt service. No reservation or debit here.
  const jobs=industries[f.sector].jobs;
  const ordinary=Math.ceil(day*jobs.reduce((n,j)=>n+j.pay,0)/jobs.length);
- const room=f.cash-Math.min(f.credit?.terms?.daily??110,f.debt??0)-(f.owner?12:0)-32-Math.max(ordinary,today,previous);
+ const room=operatingCash(s,f)-Math.min(f.credit?.terms?.daily??110,f.debt??0)-(f.owner?12:0)-32-Math.max(ordinary,today,previous);
  return {today,previous,maximum:raises.filter(x=>room>=day*x).at(-1)??0}
 }
 function rowsOf(s,i,g){

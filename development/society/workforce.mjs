@@ -1,5 +1,5 @@
 import {schools} from '../../site/city2d-schools.js';
-import {closeDebtOnReopening} from './world63-credit-market.mjs';
+import {closeDebtOnReopening,operatingCash,reservedDeposits} from './world63-credit-market.mjs';
 import {towns,baseFirms,fixedWorkers} from '../../site/city2d-jobs.js';
 import {routinePhase,identity,activityAt,delayAt} from '../../site/city2d-routine.js';
 import {inCustody} from '../../site/city2d-law.js';
@@ -50,7 +50,7 @@ export function reopen(s,i,buyer,collective,log){
  log(s,story);
  return collective?plan.relief:plan.price
 }
-export function settleWorkforce(s,log){
+export function settleWorkforce(s,log,held=reservedDeposits(s)){
  const locals=towns.map(()=>[]);
  for(const [i,f] of s.firms.entries()){
   const staff=roster(s,i);
@@ -68,7 +68,7 @@ export function settleWorkforce(s,log){
    }
   }else if(!f.sealed&&s.tick%6===0){
    // Distribute surplus, without drawing on private human capital.
-   const surplus=f.cash-(f.owner?650:6800);
+   const surplus=operatingCash(s,f,held)-(f.owner?650:6800);
    if(surplus>0&&(!f.owner||f.collective||f.founder!=null)){
     const amount=Math.min(20,Math.floor(surplus/5));
     for(const n of staff){n.funds+=amount;f.cash-=amount}

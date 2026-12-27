@@ -3,12 +3,12 @@ import assert from 'node:assert/strict';
 import {national} from '../../site/city2d-grid.js';
 import {jobAt,shiftMs} from '../../site/city2d-jobs.js';
 import {fixture,financeCommand,api} from './world63-linked-fixture.mjs';
-import {create,advance,act,view} from './model.mjs';
+import {create,advance} from './model.mjs';
 import {readState,writeState} from './storage.mjs';
 import {qualify} from './test-applicant.mjs';
 import {processWorld} from './worker.mjs';
 import {existingWorld63} from './world63-boundary.mjs';
-import {recordOperations} from './world63-firm-books.mjs';
+import {operatingCash,reservedDeposits} from './world63-credit-market.mjs';
 import {assertPnlBalanced} from './enterprise.mjs';
 
 const run=national?test:test.skip;
@@ -35,7 +35,6 @@ async function next(t,n=1){
  return processWorld({...t.bindings,[existingWorld63]:true},t.users[0].id,null,[0])
 }
 const supported=(v,op)=>v.finance.offers.some(x=>x.op===op);
-const linked=(s,id,a,spot)=>act(s,id,a,null,spot,[],null,null,null,false,true,false,null,{});
 const command=(v,type,fields)=>({type,scope:v.linked.scope,...fields});
 
 run('opt-in, scoped actor, pause, missing credit and old-world boundaries fail closed',async ctx=>{
@@ -335,8 +334,8 @@ run('qualified workers, paid R&D, sector supply and real output use the same slo
  const t=await harness(ctx,{count:2,time:0}),sum=await audit(t);
  const setup=await t.send(0,{type:'found',sector:6,city:0,name:'春风工房'});
  const firm=setup.firms.length-1,before=setup.firms.length;
- const {price,provider,level}=setup.career.firms.find(q=>q.firm===firm).next;
- const q=command(setup,'career',{op:'research',firm,price,provider,level});
+ const {price,provider,level,round,providerRound}=setup.career.firms.find(q=>q.firm===firm).next;
+ const q=command(setup,'career',{op:'research',firm,price,provider,level,round,providerRound});
  await assert.rejects(t.send(1,{...q,scope:(await t.send(1)).linked.scope}),/经营者/);
  const pending=await t.send(0,q);
  assert.equal(pending.firms[provider].cash,6000+price);
@@ -396,4 +395,52 @@ run('language and a live association expand capacity, preserve attendance barrie
  assert.equal(joined.activities.groups.find(g=>g.id===group.id).session.joined,false);
  assert.equal(joined.me.career,undefined);
  assert.ok(!JSON.stringify(joined).includes(t.users[0].id))
+});
+
+run('deposits are senior to lending, payroll and distributions, even while new business is paused',async ctx=>{
+ const t=await harness(ctx,{count:2});
+ const before=await audit(t);
+ const quote=await t.send(0);
+ const term=await t.send(0,financeCommand(quote,'save',q=>q.price===500));
+ await t.send(1,financeCommand(await t.send(1),'save',q=>q.price===100));
+ await update(t,s=>{
+  // Move the bank's free cash to its supplier. No change to the money supply.
+  s.firms[5].cash+=s.firms[3].cash-606;s.firms[3].cash=606;
+  s.firms[3].stock=0
+ });
+ assert.ok(!supported(await t.send(0),'consumer'));
+ const s=await t.state(),bank=s.firms[3];
+ assert.equal(reservedDeposits(s).get(3),606);
+ assert.equal(operatingCash(s,bank),0);
+ for(const linked of [false,true]){
+  advance(s,s.now+shiftMs,undefined,{linked});
+  assert.equal(bank.cash,606);
+  assert.equal(bank.stock,0)
+ }
+ assert.equal(wealth(s)+funded(t),before);
+ const mine=await t.send(0,financeCommand(term,'withdraw'));
+ assert.equal(mine.account.deposit,8000);
+ const remaining=await t.state();
+ assert.equal(remaining.firms[3].cash,106);
+ assert.equal(operatingCash(remaining,remaining.firms[3]),5);
+ assert.equal(await audit(t),before)
+});
+
+run('one sparse wake-up and individual shift boundaries agree on the same population and employer books',()=>{
+ const a=create(0),b=structuredClone(a),sum=wealth(a);
+ const context={formalWorld63:true,linked:true};
+ for(let i=1;i<=12;i++)advance(a,i*shiftMs,null,context);
+ advance(b,12*shiftMs,null,context);
+ assert.equal(wealth(a),sum);assert.equal(wealth(b),sum);
+ assert.equal(a.firms.length,b.firms.length);assert.equal(a.npcs.length,b.npcs.length);
+ for(let i=0;i<a.firms.length;i++){
+  const x=a.firms[i],y=b.firms[i];
+  for(const k of ['cash','stock','pnl','innovation','labor'])
+   assert.deepEqual(y[k],x[k],'employer '+i+' '+k)
+ }
+ for(let i=0;i<a.npcs.length;i++){
+  for(const k of ['funds','xp','career','communityPractice'])
+   assert.deepEqual(b.npcs[i][k],a.npcs[i][k],'resident '+i+' '+k)
+ }
+ assert.deepEqual(b.associations,a.associations)
 });

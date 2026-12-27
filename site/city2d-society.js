@@ -1273,7 +1273,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    // Drop it on a balance, inventory, role or housing revision change.
    const signature=world63OwnerPlay&&visualReturnScope&&!document.hidden&&data.homeMarket&&
     !(me.lease?.until>data.tick)?JSON.stringify([visualReturnScope,city,data.homeMarket,data.account,me.homeTitle,me.homeTitle?[data.tick,me.energy,me.rested,!!work]:null,
-     data.paused,me.suspended,!!me.incident]):null;
+     data.paused,me.suspended,!!me.incident,!!data.linked?.scope]):null;
    if(signature&&currentListing?.signature===signature){
     body.append(currentListing.node)
    }else if(data.homeMarket&&(data.preview||world63OwnerPlay)){
@@ -1314,7 +1314,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
      if(typeof roomInfo==='function')el(market,'small',!sale&&!me.lease?.floor?'原有租约 · 1楼入口':roomInfo(home));
      button(market,'回公寓',()=>{dialog.close();travel(data.preview?home:{...home,kind:'rented-apartment'})});
      action(market,'休息','rest',{},!!work||me.rested===data.tick||me.energy>=100);
-     if(sale.mortgaged)button(market,'结清按揭后可售回 · 查看还款',()=>show(14),!linked);
+     if(sale.mortgaged)button(market,'结清按揭后可售回 · 查看还款',()=>show(14),!data.linked?.scope);
      else if(me.homeTitle?.sharedUntil>data.tick)el(market,'p','客房临时安置还剩 '+(me.homeTitle.sharedUntil-data.tick)+' 班，结束后可售回');
      else button(market,'售回 '+sale.price+' 元',()=>confirmOffer('sell',sale.unit,sale.price,sale.serial),data.paused)
     }else if(me.lease?.until>data.tick){
@@ -1338,7 +1338,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
       if(typeof roomInfo==='function')el(detail,'p',roomInfo(apartment(unit)));
       button(detail,'租七天 '+rent+' 元',()=>confirmOffer('rent',unit,rent),data.paused);
       button(detail,'购买 '+buy+' 元',()=>confirmOffer('buy',unit,buy),data.paused);
-      if(linked)button(detail,'查看住房按揭',()=>{
+      if(data.linked?.scope)button(detail,'查看住房按揭',()=>{
        const next=wards[unit].city;
        if(city!==next){city=next;firm=city*12+sector;void sync()}
        show(14,unit)

@@ -3,7 +3,7 @@ import {captureFormalManufacturing,deriveFormalManufacturingReceipt,appendFormal
 import {prepareFormalLot,reserveFormalLot,inspectFormalLot,stageFormalLotShipment,finishFormalLotShipment,releaseFormalLot,viewFormalManufacturingLots} from './world63-formal-manufacturing-lots.mjs';
 import {offerFormalBatchFreight,chooseFormalBatchFreight,dispatchFormalBatchFreight,markFormalBatchArrival,markFormalBatchMaterialConsumed,viewFormalBatchFreight} from './world63-formal-batch-freight.mjs';
 import {settleHome} from './home-market.mjs';
-import {buyStock,quote,serviceDebt} from './world63-credit-market.mjs';
+import {buyStock,quote,serviceDebt,reservedDeposits,operatingCash} from './world63-credit-market.mjs';
 import {recordOperations,observeTrading} from './world63-firm-books.mjs';
 import {linkedAction,linkedAct,jobOffer,shiftJob,postLabor,beforeProduction,afterProduction} from './world63-linked-simulation.mjs';
 import {productionBonus,hasDrivingLicense} from './world63-career-development.mjs';
@@ -177,7 +177,7 @@ function examine(s,c){
   c.result='越权成立 · 停职调查，赔偿 '+payment;
  }
  if(violation){
-  const penalty=Math.min(400,f.cash);f.cash-=penalty;s.treasury+=penalty;
+  const penalty=Math.min(400,operatingCash(s,f));f.cash-=penalty;s.treasury+=penalty;
   f.violations=0;f.reputation=Math.max(0,f.reputation-15);
   if(!f.cash)close(s,f);
   c.result=(c.result?c.result+'，':'')+'违规成立 · 罚款 '+penalty
@@ -240,7 +240,7 @@ function localBusiness(s){
 }
 // Goods in transit have already left the supplier and been paid for.
 // Delays do not charge the consignee twice. A closed receiver retains its assets.
-function freight(s,f,formalBatch=false,linked=false){
+function freight(s,f,formalBatch=false,linked=false,held){
  const order=f.freight;
  if(order&&s.tick>=order.due){
   const carrier=s.firms[order.carrier];
@@ -254,7 +254,7 @@ function freight(s,f,formalBatch=false,linked=false){
  }
  const source=s.firms[f.contract],offered=formalBatch?chooseFormalBatchFreight(s,s.firms.indexOf(f)):null;
  if(!validFirm(f)||!validFirm(source)||source.city===f.city||(!source.stock&&!offered)||
-   f.freight||f.material>=2||f.cash<80||f.stock>=20*f.branches)return;
+   f.freight||f.material>=2||operatingCash(s,f,held)<80||f.stock>=20*f.branches)return;
  const carrier=source.city*12+8,truck=s.firms[carrier];
  if(!validFirm(truck)||truck.worksUntil>s.tick||!access(s,truck.city))return;
  const canonicalDispatch=()=>{
@@ -300,7 +300,8 @@ function runPeriod(s,formalMfgContext=null){
  if(s.tick%6===1)localBusiness(s);
  recruit(s);
  initializeCommunity(s);advanceWeather(s,log);planDay(s,s.tick*period);
- for(const f of s.firms)freight(s,f,formalMfgContext?.formalWorld63===true,linked);
+ const held=reservedDeposits(s);
+ for(const f of s.firms)freight(s,f,formalMfgContext?.formalWorld63===true,linked,held);
  for(const [n,npc] of s.npcs.entries()){
   passTime(npc,period);
   if(npc.health<100)npc.health=Math.min(100,npc.health+8);
@@ -313,7 +314,7 @@ function runPeriod(s,formalMfgContext=null){
  const billCommunity=observeTrading(s,linked);
  advanceCommunity(s,log);advanceServices(s,log);
  billCommunity?.();
- const residents=settleWorkforce(s,log);
+ const residents=settleWorkforce(s,log,held);
  if(linked)beforeProduction(s,log);
  if(markets.length)s.firms.forEach((f,i)=>campusDay(s,f,i,check));
  for(const [i,f] of s.firms.entries()){
@@ -350,7 +351,7 @@ function runPeriod(s,formalMfgContext=null){
   if(linked&&roleOnStrike(s,f,role))continue;
   const npc=s.npcs[who+role],job=linked?jobOffer(s,f,role,npc,i):jobAt(f,role);
   const source=supply(s,f);
-  if(!canMake(f,source)||f.cash<32+job.pay||f.stock>=(f.owner?4:20)*f.branches){
+  if(!canMake(f,source)||operatingCash(s,f,held)<32+job.pay||f.stock>=(f.owner?4:20)*f.branches){
    npc.memory='等待资金、原料或出货';continue
   }
   const mfgRecord=formalMfgContext?.formalWorld63===true?beginFormalMfg(s,i,role,{kind:"npc",index:who+role},source,{...formalMfgContext,npcPeriod:true}):null;
@@ -702,7 +703,7 @@ export function act(s,id,a,payout,spot,peers=[],lifeRule=null,authorityClock=nul
   shift.last=s.now;return 0
  }
  case 'backup':{
-  check(w&&!w.done&&validFirm(current)&&current.cash>=job.pay);
+  check(w&&!w.done&&validFirm(current)&&operatingCash(s,current)>=job.pay);
   check(!canMake(current,supply(s,current)),'原料已经到货，可恢复生产');
   w.done=true;w.maintenance=true;w.escrow=job.pay;current.cash-=job.pay;
   current.tuned=true;p.energy=Math.max(0,p.energy-10);
@@ -714,7 +715,7 @@ export function act(s,id,a,payout,spot,peers=[],lifeRule=null,authorityClock=nul
   if(formalWorld63===true&&a.op==='manufacturing-release'){const q=releaseFormalLot(s,id,p.firm,a.lotId,{spot,atWork});check(q.ok,'需实际到岗的质检员或厂长及已检批次');message=q.message;break;}
   const lotPlan=formalWorld63===true&&a.op==='manufacturing-batch'?prepareFormalLot(s,id,p.firm,a.request,{spot,atWork}):null;
   if(lotPlan)check(lotPlan.ok,'需现有正式操作岗位、实际到岗及质检保留量余量');
-  check(w&&!w.done&&validFirm(current)&&current.cash>=32+job.pay);
+  check(w&&!w.done&&validFirm(current)&&operatingCash(s,current)>=32+job.pay);
   const source=supply(s,current), mfgRecord=formalWorld63===true?beginFormalMfg(s,p.firm,p.role,{kind:'player',id},source,{linked:!!linked&&!lotPlan}):null;
   const produced=produce(s,current,source,formalWorld63===true,!!linked,!!lotPlan);
   current.cash-=job.pay;w.escrow=job.pay;w.done=true;p.energy=Math.max(0,p.energy-10);
@@ -724,7 +725,7 @@ export function act(s,id,a,payout,spot,peers=[],lifeRule=null,authorityClock=nul
  case 'deliver':{
   const staged=formalWorld63===true&&a.op==='manufacturing-ship'?stageFormalLotShipment(s,id,p.firm,a.lotId,{spot,atWork}):null;
   if(staged)check(staged.ok,'只有实际到岗且通过独立质检的批次可交货');
-  check(w?.done&&!w.delivered&&validFirm(current)&&validFirm(f)&&current.stock&&f.cash>=32&&
+  check(w?.done&&!w.delivered&&validFirm(current)&&validFirm(f)&&current.stock&&operatingCash(s,f)>=32&&
    f.city===current.city&&sectors[f.sector].input===current.sector&&
    (f.contract==null||f.contract===p.firm),'客户未下单或库存不足');
   check(f.stock<20*f.branches,'下游暂时不需要补货');
@@ -777,7 +778,7 @@ export function act(s,id,a,payout,spot,peers=[],lifeRule=null,authorityClock=nul
  case 'loan':{
   check(!linked,'请到金融页核对企业评级和还款金额');
   check(own&&validFirm(f)&&!f.debt);
-  const bank=s.firms[f.city*12+3];check(validFirm(bank));transfer(bank,f,500);f.debt=550;break
+  const bank=s.firms[f.city*12+3];check(validFirm(bank)&&operatingCash(s,bank)>=500,'企业资金不足');transfer(bank,f,500);f.debt=550;break
  }
  case 'expand':check(own&&validFirm(f));check(f.cash>=350);addSite(s,f);transfer(f,s.firms[f.city*12+9],350);f.branches++;break;
  case 'evade':check(own&&validFirm(f)&&s.treasury>=20&&!f.violations);
@@ -857,7 +858,7 @@ export function act(s,id,a,payout,spot,peers=[],lifeRule=null,authorityClock=nul
 function playerView(person,worldMs){
  const {finance,career,communityPractice,formalSanitationClaim,formalSanitationReceipts,formalClinicReceipts,leasedHomeBuild,privatePaidShifts,serverDrive,vitals,wornArmor,swimming,lakeExposure,sceneHazard,verifiedNeighborRelationships:privateRelationships,incomingGift,outgoingGift,loanOfferIn,loanOfferOut,loanEscrow,loanCustody,cultureDrafts,cultureDraftSequence,cultureSaved,farmTrial,policeCall,municipalCases,offer,...visible}=person;
  if(visible.caravan){const {vehicleInstanceId,...car}=visible.caravan;const parking=car.vehicleParking;if(parking){const {pickup,lastPickupProof,footHead,arrivalUsed,...status}=parking;car.vehicleParking={...status,...(pickup?{pickup:{id:pickup.id,expiresAtReal:pickup.expiresAtReal}}:{}),...(footHead?{footHead:{position:footHead.position,seq:footHead.seq}}:{})}}visible.caravan={...car,...(car.waterIncident?{waterIncident:publicVehicleIncident(car.waterIncident,worldMs)}:{})}}
- if(visible.work?.policeDispatch){const {policeDispatch,...work}=visible.work;visible.work=work}
+ if(visible.work){const {policeDispatch,costPosted,...work}=visible.work;visible.work=work}
  if(Array.isArray(formalClinicReceipts))visible.formalClinicReceipts=viewFormalClinicReceipts(person);
  if(Array.isArray(formalSanitationReceipts))visible.formalSanitationReceipts=ownFormalSanitation(person);
  visible.sceneCondition=sceneCondition(person,worldMs,true);

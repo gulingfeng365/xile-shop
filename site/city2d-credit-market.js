@@ -92,16 +92,20 @@ export function financePanel({data,city,body,card,button,el,action,show,unit}){
   if(homes.length){
    const pick=el(house,'select');pick.setAttribute('aria-label','选择按揭房源');
    const detail=el(house,'div');
+   if(unit!=null&&!homes.some(q=>q.unit===unit)){
+    el(pick,'option','原房源暂无报价，请重选').value='';
+   }
    for(const q of homes)el(pick,'option',apartment(q.unit).name+' · '+amount(q.price)).value=q.unit;
    if(homes.some(q=>q.unit===unit))pick.value=String(unit);
    pick.onchange=()=>{
     detail.replaceChildren();
-    const q=homes.find(x=>x.unit===Number(pick.value));
+    const q=pick.value!==''&&homes.find(x=>x.unit===Number(pick.value));
     if(q)draw(detail,q,apartment(q.unit).name)
    };
    pick.onchange()
   }else el(house,'small',!credit.employed||!credit.wageCount?'请先入职并完成领薪。':'暂无可办按揭的房源，请核对住房、评级和本市资金。');
-  button(house,'查看公寓交易',()=>show(5))
+  button(house,'查看公寓交易',()=>show(5));
+  if(unit!=null)house.scrollIntoView?.({block:'start'})
  }
  for(const c of market.companies.filter(local)){
   const f=firms[c.firm],q=offers('business').find(x=>x.firm===c.firm);
