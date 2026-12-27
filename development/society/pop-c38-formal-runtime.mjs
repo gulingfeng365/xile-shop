@@ -86,14 +86,30 @@ const b=(db,s,...a)=>db.prepare(s).bind(...a);
 function createFormalC38IdentityBridge({allocation,districts,manifest,signature,readTrustedOwnerKey,readArchive,readCurrentRange,readRevocation,readSource,readSourceOrdinalByPn,readFormalAdmission,db,now=Date.now}={}){
  if(![readTrustedOwnerKey,readArchive,readCurrentRange,readRevocation,readSource,readFormalAdmission,now].every(f=>typeof f==='function')||!db?.prepare||(readSourceOrdinalByPn!==undefined&&typeof readSourceOrdinalByPn!=='function'))throw Error('unconfigured');
  const stableAllocation=JSON.parse(JSON.stringify(allocation)),stableDistricts=JSON.parse(JSON.stringify(districts)),stableManifest=JSON.parse(JSON.stringify(manifest));const allocationDigest=bridgeHash(stableAllocation),districtDigest=bridgeHash(stableDistricts);let map=null;
- async function permit(){
+ // Keep the pre-archive live revocation check and the exact signed archive
+ // proof. Group-only callers may defer the post-archive current-range check
+ // to the same atomic D1 snapshot as final lane collision/member checks.
+ async function permitArchive(){
   try{const m=stableManifest,bytes=bridgeManifestBytes(m);if(!fit(/^[0-9a-f]{128}$/,signature)||m.issuedAt>now()||await allocationDigest!==m.allocationHash)return null;
    const owner=await readTrustedOwnerKey(m.ownerKeyId);if(!ownerValid(owner)||!await crypto.subtle.verify('Ed25519',owner.key,raw(signature),bytes))return null;
    const id=await bridgeHash([DOMAIN,'signed-manifest',...keys.map(x=>m[x])]);if(await readRevocation(id)!==false)return null;const archive=await readArchive(m.sourceArchiveManifest);if(!archiveValid(archive,m))return null;
-   const live=await readCurrentRange();if(live?.verified!==true||live.epochId!==m.epochId||live.epochAt!==m.epochAt||live.planHash!==m.rangePlanHash||live.admitted!==600000||live.linkedOld!==0)return null;
+   return {m,id,archive};
+  }catch{return null}
+ }
+ async function permit(){
+  try{const ctx=await permitArchive();if(!ctx)return null;const {m}=ctx,live=await readCurrentRange();if(live?.verified!==true||live.epochId!==m.epochId||live.epochAt!==m.epochAt||live.planHash!==m.rangePlanHash||live.admitted!==600000||live.linkedOld!==0)return null;
    // This binds the exact supplied district ranges, not merely a matching claimed string.
    if(live.districtRangesHash!==await districtDigest)return null;
-   if(!map)map=allocationResolver(stableAllocation,stableDistricts);return {m,id,map,archive};
+   if(!map)map=allocationResolver(stableAllocation,stableDistricts);return {...ctx,map};
+  }catch{return null}
+ }
+ // This intentionally incomplete object cannot be used as a manifest
+ // summary or a batch receipt. Its only consumer must validate the exact
+ // post-archive live head in the group checkpoint before returning any rows.
+ async function readVerifiedBatchFinalArchiveOnly(authority){
+  if(authority!==identityBridgeAuthority)return null;
+  try{const ctx=await permitArchive();if(!ctx)return null;const {m,id}=ctx;
+   return Object.freeze({manifestId:id,epochId:m.epochId,epochAt:m.epochAt,rangePlanHash:m.rangePlanHash,allocationHash:m.allocationHash,sourceIdentityRoot:m.sourceIdentityRoot,districtRangesHash:await districtDigest,archiveVerified:true,localHeadVerified:false,aliasOnly:true,authorizesAssets:false,authorizesEmployment:false});
   }catch{return null}
  }
  const projectSource=(r,m,ordinal)=>r?.ordinal===ordinal&&r?.profile?.cid===r.uid&&fit(PN,r.uid)&&r.uid==='PN'+String(r.profile.sourceIndex+1).padStart(9,'0')&&r.worldMs===m.sourceCutoffWorldMs;
@@ -172,7 +188,7 @@ function createFormalC38IdentityBridge({allocation,districts,manifest,signature,
    const q=await pair(ctx,formalOrdinal);return q?.indexed?{ok:true,writes:1,addedPopulation:0}:{ok:false,writes:null,commitUnknown:true};
   }catch{return {ok:false,writes:0}}
  }
- return Object.freeze({lookup,lookupHistoricalAllocation,readVerifiedManifestSummary,readVerifiedBatchLocalSummary,ensureSparseIndex});
+ return Object.freeze({lookup,lookupHistoricalAllocation,readVerifiedManifestSummary,readVerifiedBatchLocalSummary,readVerifiedBatchFinalArchiveOnly,ensureSparseIndex});
 }
 
 return {identityBridgeAuthority,bridgeHash,bridgeManifestBytes,sparseAliasSchema,createFormalC38IdentityBridge};})();
@@ -550,7 +566,10 @@ async function readFormalPopIdentityBatches(env,queries,authority){
   const m=bound.manifest,local=await measure('localPinMs',()=>bound.bridge.readVerifiedBatchLocalSummary(identityBridgeAuthority));
   if(!local||local.localOnly!==true||local.archiveVerified!==false||local.manifestId!==bound.manifestId||local.manifestId!==q0.manifestId||local.epochId!==q0.epochId||local.epochAt!==q0.epochAt||local.rangePlanHash!==m.rangePlanHash||local.rangePlanHash!==q0.baseRangePlanHash||local.allocationHash!==m.allocationHash||local.allocationHash!==q0.allocationHash||local.sourceIdentityRoot!==m.sourceIdentityRoot||local.sourceIdentityRoot!==q0.sourceIdentityRoot||local.aliasOnly!==true||local.authorizesAssets!==false||local.authorizesEmployment!==false)return null;
   const allocation=bound.batchAllocation(),ds=queries.map(q=>bound.batchDistricts.get(q.originDistrict));if(ds.some((d,i)=>!d||queries[i].firstOrdinal<d.ordinalFirst||queries[i].firstOrdinal+queries[i].count-1>d.ordinalLast))return null;
-  const valid=async()=>{const v=await bound.bridge.readVerifiedManifestSummary(identityBridgeAuthority);return !!v&&v.manifestId===bound.manifestId&&v.epochId===q0.epochId&&v.epochAt===q0.epochAt&&v.rangePlanHash===m.rangePlanHash&&v.allocationHash===m.allocationHash&&v.sourceIdentityRoot===m.sourceIdentityRoot&&v.aliasOnly===true&&v.authorizesAssets===false&&v.authorizesEmployment===false};
+  // The final archive check still checks live revocation before contacting
+  // the archive. The exact post-archive range head is checked below, inside
+  // the same D1 snapshot as all final collision and scope rows.
+  const valid=async()=>{const v=await bound.bridge.readVerifiedBatchFinalArchiveOnly(identityBridgeAuthority);return !!v&&v.archiveVerified===true&&v.localHeadVerified===false&&v.manifestId===bound.manifestId&&v.epochId===q0.epochId&&v.epochAt===q0.epochAt&&v.rangePlanHash===m.rangePlanHash&&v.allocationHash===m.allocationHash&&v.sourceIdentityRoot===m.sourceIdentityRoot&&v.districtRangesHash===bound.batchDistrictRangesHash&&v.aliasOnly===true&&v.authorizesAssets===false&&v.authorizesEmployment===false};
   let stopped=false,resolveGate;const reached=new Set(),gate=new Promise(r=>resolveGate=r),phases=[];
   const abort=()=>{if(!stopped){stopped=true;resolveGate(false);for(const p of phases)p.cancel()}};
   // Each phase collects exactly one internally prepared read from each lane,
@@ -567,7 +586,16 @@ async function readFormalPopIdentityBatches(env,queries,authority){
   const initialScope=phase('initialScope',stmts=>env.XILE_DB.batch(stmts));
   const privateGroup=phase('privateGroup',async ordinals=>{const rows=await bound.batchSource.readVerifiedSourceGroups(ordinals,m.sourceCutoffWorldMs);for(const k of ['archiveMs','catalogMs','privateTotalMs'])if(Number.isSafeInteger(rows?.phaseTimings?.[k]))timing[k==='privateTotalMs'?k:'private'+k[0].toUpperCase()+k.slice(1)]=rows.phaseTimings[k];return rows});
   const initialCollision=phase('initialCollision',stmts=>env.XILE_DB.batch(stmts));
-  const finalCheckpoint=phase('finalCheckpoint',async lists=>{if(lists.some(x=>!Array.isArray(x)||x.length!==2))return null;const a=await env.XILE_DB.batch(lists.flat());if(!Array.isArray(a)||a.length!==queries.length*2)return null;return queries.map((_,i)=>a.slice(i*2,i*2+2))});
+  const finalCheckpoint=phase('finalCheckpoint',async lists=>{
+   if(lists.some(x=>!Array.isArray(x)||x.length!==2))return null;
+   // The same headSQL and checks as rangeHead(), now after the independent
+   // final archive receipt in one atomic D1 snapshot. Recheck manifest
+   // revocation in this snapshot as well; no read or output is retried.
+   const head=env.XILE_DB.prepare(headSQL+' AND NOT EXISTS(SELECT 1 FROM world63_c38_allocation_revocations r WHERE r.manifest_id=?)').bind(m.epochId,m.epochAt,bound.manifestId);
+   const a=await env.XILE_DB.batch([...lists.flat(),head]);if(!Array.isArray(a)||a.length!==queries.length*2+1)return null;
+   const hr=a.at(-1),h=hr?.results?.[0];if(hr?.success!==true||hr.results.length!==1||!h||h.population!==25000000||h.admitted!==600000||h.linkedOld!==0||h.shards!==296||h.plan_hash!==m.rangePlanHash||!nat(h.version))return null;
+   return queries.map((_,i)=>a.slice(i*2,i*2+2))
+  });
   const arrive=i=>{if(stopped)return Promise.resolve(false);if(reached.has(i)){abort();return gate}reached.add(i);
    // Reverify only *after every private source read and initial collision
    // check completes*. Any earlier failed lane aborts all others.
