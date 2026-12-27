@@ -7,6 +7,9 @@ import {readRegisteredVehicleKey} from './world63-registered-vehicle-key.mjs';
 import {readVerifiedFormalObserver,formalMotionEncounterAuthority} from './world63-formal-motion-encounter.mjs';
 import {planFamilyStop} from './world63-family-mobility-activities.mjs';
 import {planLastLeg,continueLastLeg,returnPath,walkView} from './world63-family-mobility-walk.mjs';
+import {parkingMotionKey} from './world63-vehicle-parking.mjs';
+import {clearDriveHull} from '../../site/city2d-drive-ground.js';
+import {fleet} from '../../site/city2d-fleet.js';
 import {models} from '../../site/city2d-vehicles.js';
 import {inCustody} from '../../site/city2d-law.js';
 
@@ -377,6 +380,22 @@ export async function resumeFamilyDrive(db,q,authority){
  const {row,holder,p}=await active(db,q);
  const pose=row.stage==='driving'?resumeFamilyTrip(holder.caravan,p,q.map):null;
  return {stage:row.stage,sequence:row.seq,pose};
+}
+
+// Only the seated driver may restore the exact accepted motion. An
+// occupied lane can be driveable while offering no safe pedestrian exit.
+// This never issues a foot receipt, a pickup or permission to disembark.
+export async function resumeFamilyCabin(db,q,authority){
+ trusted(q,authority);
+ const {row,holder,p,session}=await active(db,q);
+ ok(row.stage==='driving','当前未在驾驶');
+ const car=holder.caravan,motion=session.trip?.motion,pose=motion?.pose;
+ const dims=models[fleet[car.model]?.[4]],key=parkingMotionKey(car,p);
+ ok(key&&motion?.key===key&&integer(motion.seen)&&dims&&car.condition>0&&car.insuredUntil>q.worldMs&&
+  Number.isSafeInteger(pose?.x)&&Number.isSafeInteger(pose?.y)&&Number.isFinite(pose?.angle)&&
+  q.map.at(pose.x,pose.y)&&clearDriveHull(q.map,dims,pose.x,pose.y,pose.angle),'原驾驶位置待复核');
+ const door=resumeFamilyTrip(car,p,q.map);
+ return {stage:'driving',sequence:row.seq,pose:{x:pose.x,y:pose.y,angle:pose.angle},hasDoor:!!door};
 }
 
 export async function recordFamilyMotion(db,q,expected,authority){

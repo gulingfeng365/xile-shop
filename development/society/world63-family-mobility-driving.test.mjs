@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {familyArrival,familyDriveAuthority as auth,familyDriveCommand,recordFamilyMotion,resumeFamilyDrive} from './world63-family-mobility-driving.mjs';
+import {familyArrival,familyDriveAuthority as auth,familyDriveCommand,recordFamilyMotion,resumeFamilyDrive,resumeFamilyCabin} from './world63-family-mobility-driving.mjs';
 import {processWorld} from './worker.mjs';
 import {presence} from './presence.mjs';
 import {sandbox} from './preview.mjs';
@@ -181,6 +181,16 @@ test('work entrance → private return walk → reauthorised pickup → '+(full?
   await s.drive(pose,1,200);
   try{await step(i)}catch(error){throw Error('return sample '+i+' '+JSON.stringify(pose),{cause:error})}
   if(i===35)assert.equal((await resume()).sequence,i+1);
+  if(i===36){
+   const original=await resume();
+   const cabin=await resumeFamilyCabin(b.XILE_DB,{...s.frame(),grant},auth);
+   assert.equal(cabin.sequence,i+1);
+   assert.equal(cabin.hasDoor,!!original.pose);
+   assert.deepEqual([cabin.pose.x,cabin.pose.y],[pose.x,pose.y]);
+   assert.ok(Math.abs(Math.sin(cabin.pose.angle-pose.angle))<1e-8);
+   // The production motion map is independently covered in the handoff suite.
+   if(!cabin.hasDoor)assert.equal(original.pose,null);
+  }
  }
  await s.drive(start,1,400);await step(back.length);
  assert.deepEqual((await resume()).pose,start);
@@ -331,6 +341,24 @@ test('jump, sideways motion, mixed topology, another driver and stale samples ar
  assert.equal(title.familyTrip,undefined);
  assert.ok(!JSON.stringify(title).includes(testMembers[1].cid));
  assert.equal(state.people[s.ids[1]].caravan,undefined);
+});
+
+test('cabin recovery never substitutes the departure point for an invalid position or a different occupant',async t=>{
+ const e=sandbox();t.after(()=>e.db.close());
+ const s=await drivingScene(e);
+ await s.command('grant');await s.anchor(1);await s.command('preparePickup');
+ await assert.rejects(resumeFamilyCabin(e.XILE_DB,s.frame(),auth));
+ await s.drive(start);await s.command('depart');
+ assert.deepEqual(await resumeFamilyCabin(e.XILE_DB,s.frame(),auth),{stage:'driving',sequence:0,pose:start,hasDoor:true});
+ await assert.rejects(resumeFamilyCabin(e.XILE_DB,{...s.frame(),uid:s.ids[0]},auth));
+ await assert.rejects(resumeFamilyCabin(e.XILE_DB,{...s.frame(),topologyHash:'f'.repeat(64)},auth));
+ const before=e.db.prepare('SELECT detail FROM world63_family_vehicle_live_v1').get().detail;
+ for(const change of [m=>m.key='invalid',m=>delete m.pose,m=>m.pose.x=Number.MAX_SAFE_INTEGER]){
+  const d=JSON.parse(before);change(d.trip.motion);
+  e.db.prepare('UPDATE world63_family_vehicle_live_v1 SET detail=?').run(JSON.stringify(d));
+  await assert.rejects(resumeFamilyCabin(e.XILE_DB,s.frame(),auth));
+ }
+ assert.equal(e.db.prepare('SELECT count(*) n FROM world63_family_vehicle_walk_v1').get().n,0);
 });
 
 test('expired consent leaves the same parked or moving title, renewal needs owner and driver',async t=>{
