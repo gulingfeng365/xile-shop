@@ -1,0 +1,41 @@
+{
+  "module": "pop-formal-initial-simulation-runtime.mjs",
+  "replacesVerifiedRuntimeSHA256": "9af293e7f0f2810528ef69d0c0a194366787e10f9c80c9c797ca72aebbd165c5",
+  "encoding": "gzip+base64",
+  "runtimeBytes": 193138,
+  "runtimeSHA256": "79191cd5446d75b2a0a11f049dc6bfae107af5f9f4d69362cbf52bbe31c9026c",
+  "compressedBytes": 63340,
+  "compressedSHA256": "0ef19ebc2511e3ec256afcf087daf12918bdf5c6435d1b6a6cc4b4763945cd9d",
+  "base64Characters": 84456,
+  "base64SHA256": "c05c64c27acd01398c918ad7ffb0c62cbd9f50d6fbfbfcca0a892e989de63484",
+  "parts": [
+    {
+      "path": "world63-formal-initial-simulation-renewal-runtime.part1.txt",
+      "characters": 20000,
+      "sha256": "ada0fbe2686517f3f74fec8394d02f1b7d96653960f86ef9e8b10d337a59b643"
+    },
+    {
+      "path": "world63-formal-initial-simulation-renewal-runtime.part2.txt",
+      "characters": 20000,
+      "sha256": "b9cd99a777507a9523502788e7570f894addddd0bea4dd015cb0683f220c322e"
+    },
+    {
+      "path": "world63-formal-initial-simulation-renewal-runtime.part3.txt",
+      "characters": 20000,
+      "sha256": "0fd992fd32eca81f465bff40c9e77de067f6a2c1b3aa9ef9ff748ff533d85570"
+    },
+    {
+      "path": "world63-formal-initial-simulation-renewal-runtime.part4.txt",
+      "characters": 20000,
+      "sha256": "e8d9a7482cc37f428161f660ad2c2f7fce0bcb9ec24be0f2a91b4bedfb086301"
+    },
+    {
+      "path": "world63-formal-initial-simulation-renewal-runtime.part5.txt",
+      "characters": 4456,
+      "sha256": "140d2b3f03dbadc60b65daa690caf7150b5e14cb60142800e8f6dac8dd85705b"
+    }
+  ],
+  "sourceOnly": true,
+  "defaultOff": true,
+  "requiresAdditionalRenewalSchema": true
+}
