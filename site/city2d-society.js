@@ -1295,7 +1295,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     box.className='contact';
     el(box,'small',profileLine(residentProfile('civic-'+q.index,residentAgeTime())));
     const args={resident:q.index};
-    el(box,'blockquote',q.done?q.thanks:q.story);
+    el(box,'blockquote',q.done?'今天这件家事已经办妥。':q.story);
     if(!q.done){
      const trained={school:5,clinic:4,resume:11,garden:10,errand:8}[q.kind]===employer?.sector;
      action(box,trained?q.label.split(' · ')[0]+' · 专长 5 体力':q.label,'helpNeighbor',{...args,day:q.day,kind:q.kind})
@@ -1479,6 +1479,9 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
      if(sale.mortgaged)button(market,'结清按揭后可售回 · 查看还款',()=>show(14),!repaymentAvailable);
      else if(me.homeTitle?.sharedUntil>data.tick)el(market,'p','客房临时安置还剩 '+(me.homeTitle.sharedUntil-data.tick)+' 班，结束后可售回');
      else button(market,'售回 '+sale.price+' 元',()=>confirmOffer('sell',sale.unit,sale.price,sale.serial),data.paused)
+    }else if(!data.preview&&me.lease?.until>data.tick&&homeTiming?.active!==true){
+     // The ordinary GET can carry an older saved tick than its signed clock.
+     el(market,'p',homeLeaseTimingText(homeTiming));
     }else if(me.lease?.until>data.tick){
      const home=apartment(me.lease.unit);
      el(market,'p','已租住 '+home.name+' · '+(data.preview?'剩余 '+(me.lease.until-data.tick)+' 班':homeLeaseTimingText(homeTiming)));

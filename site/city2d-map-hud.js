@@ -22,9 +22,12 @@ export function stickGeometry(width, height = width) {
 
 export function stickFromDelta(dx, dy, geometry) {
  const len = Math.hypot(dx, dy);
- if (!(len >= geometry.deadzone)) return {x: 0, y: 0, knobX: 0, knobY: 0, length: len};
- const denom = Math.max(len, geometry.maxTravel);
- const x = dx / denom, y = dy / denom;
+ const span = geometry.maxTravel - geometry.deadzone;
+ if (!Number.isFinite(len) || len <= geometry.deadzone || span <= 0)
+  return {x: 0, y: 0, knobX: 0, knobY: 0, length: len};
+ // 从死区边缘连续起步，避免小摇杆一碰边缘就跃升到约 28% 的速度。
+ const strength = Math.min(1, (len - geometry.deadzone) / span);
+ const x = dx / len * strength, y = dy / len * strength;
  return {x, y, knobX: x * geometry.visualTravel, knobY: y * geometry.visualTravel, length: len};
 }
 
