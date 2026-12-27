@@ -7,6 +7,9 @@ import {walkingPresenceSince} from '../development/society/presence.mjs';
 import {
   clinicPilotPlot, clinicPilotScope, createClinicPilot
 } from '../development/society/world63-g07-public-clinic.mjs';
+import {
+  createSchoolPilot, schoolPilotPlot, schoolPilotScope
+} from '../development/society/world63-g07-public-school.mjs';
 
 if (process.env.CITY_NATIONAL !== '1') throw new Error('启动试点前设置 CITY_NATIONAL=1');
 const env = sandbox();
@@ -15,7 +18,6 @@ const clockRate = 50;
 const worldStart = Date.UTC(2026, 11, 21, 1);
 const now = () => worldStart + Math.max(0, Date.now() - start) * clockRate;
 env.WORLD_CLOCK = {fetch: () => Response.json({worldMs: now(), rate: clockRate})};
-const clinicPath = '/api/world/society/g07-clinic';
 const worldPaths = new Set(['/api/world/society', '/api/world/society/presence']);
 const clinic = createClinicPilot({
   readDuty: at => ({
@@ -23,6 +25,14 @@ const clinic = createClinicPilot({
     onDuty: {receptionist: 1, doctor: 1, nurse: 1}
   })
 });
+const school = createSchoolPilot({
+  readDuty: at => ({scope: schoolPilotScope, plotId: schoolPilotPlot, at, teacher: 1, registrar: 1}),
+  readStudent: actor => ({scope: schoolPilotScope, id: 'isolated-child:' + actor, city: 0, age: 8})
+});
+const servicePaths = new Map([
+  ['/api/world/society/g07-clinic', clinic],
+  ['/api/world/society/g07-school', school]
+]);
 const contentTypes = {html: 'text/html', css: 'text/css', js: 'text/javascript', mjs: 'text/javascript'};
 const session = env.db.prepare('SELECT user_id FROM sessions WHERE token_hash=? AND expires_at>?');
 const presence = env.db.prepare('SELECT room,x,y FROM society_presence WHERE actor=? AND vehicle=0 AND seen>?');
@@ -55,10 +65,10 @@ async function signedIn(token) {
   return token && session.get(await hash(token), new Date().toISOString())?.user_id;
 }
 
-async function publicService(req, res, origin) {
+async function publicService(req, res, origin, service) {
   const actor = await signedIn(tokenFrom(req));
   if (!actor) return send(res, 401, {error: '请先进入隔离地图。'});
-  if (req.method === 'GET') return send(res, 200, {ok: true, view: clinic.view(actor, now())});
+  if (req.method === 'GET') return send(res, 200, {ok: true, view: service.view(actor, now())});
   if (req.method !== 'POST') return send(res, 405, {error: '操作方式无效。'});
   if (req.headers.origin !== origin || req.headers['content-type'] !== 'application/json') {
     return send(res, 403, {error: '请从同一试点页面操作。'});
@@ -69,7 +79,7 @@ async function publicService(req, res, origin) {
   if (!command || Object.keys(command).sort().join(',') !== 'action,requestId') {
     return send(res, 400, {error: '操作参数无效。'});
   }
-  const result = clinic.act(actor, command, {now: now(), spot: presence.get(actor, walkingPresenceSince())});
+  const result = service.act(actor, command, {now: now(), spot: presence.get(actor, walkingPresenceSince())});
   return send(res, result.ok ? 200 : 409, result);
 }
 
@@ -77,7 +87,8 @@ const server = createServer(async (req, res) => {
   try {
     const origin = getOrigin(req);
     const url = new URL(req.url, origin);
-    if (url.pathname === clinicPath) return await publicService(req, res, origin);
+    const service = servicePaths.get(url.pathname);
+    if (service) return await publicService(req, res, origin, service);
     if (worldPaths.has(url.pathname)) {
       const body = req.method === 'POST' ? await readBody(req) : undefined;
       if (body === null) return send(res, 413, {error: '操作超出长度限制。'});

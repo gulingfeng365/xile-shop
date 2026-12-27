@@ -59,6 +59,59 @@ const clinic = {
   }
 };
 
+const school = {
+  plotId: 'road-964043736',
+  scope: 'g07-isolated-primary-school',
+  endpoint: '/api/world/society/g07-school',
+  title: '小学入学与课堂',
+  errors: {
+    closed: '教务开放时间为周一至周五 08:00–16:00（游戏时间）。',
+    'duty-unverified': '排班缺少已核验的在岗记录。',
+    'registration-desk-required': '请先走到一楼服务台办理教务。',
+    'no-registrar': '当前没有在岗教务员。',
+    'student-eligibility-unverified': '无法核验本校服务范围内的学龄。',
+    'already-enrolled': '已登记学位。',
+    'no-school-seat': '当前学位已满或教师不足，已记录申请。',
+    'enrollment-required': '请先登记入学。',
+    'no-teacher': '当前没有在岗教师。',
+    'classroom-required': '请到一楼课堂服务点或座位。',
+    'already-taught-today': '当日已授课。',
+    'lesson-in-progress': '授课仍在进行，请稍后确认学业记录。',
+    'insufficient-class-time': '今日剩余时间不足，请下一个开放日到校。',
+    'lesson-required': '请先开始课堂。',
+    'student-energy-insufficient': '当前隔离学生体力不足。'
+  },
+  lines(view) {
+    const {facility, capacity, activity, own} = view;
+    const lines = [
+      facility.name + ' · 1F · ' + facility.plotId,
+      '隔离试点 · 周一至周五 08:00–16:00（游戏时间）',
+      '教室 ' + capacity.mappedClassrooms + ' · 座位 ' + capacity.mappedSeats +
+        ' · 剩余学位 ' + (capacity.freeStaffedSeats ?? '待核'),
+      '隔离在岗教师 ' + (capacity.duty?.teacher ?? '待核') + '、教务员 ' +
+        (capacity.duty?.registrar ?? '待核') + ' · 当前入学 ' + activity.enrolled + ' · 待学位 ' + activity.waitlisted
+    ];
+    if (!own) lines.push('隔离学生可在一楼教务台申请入学。');
+    if (own) {
+      lines.push(own.status === 'enrolled' ? '已入学' : '已退学');
+      lines.push('掌握度 ' + own.mastery + ' / 100 · 已上课 ' + own.attendance + ' 次');
+      if (own.lessonEndsAt !== null) {
+        lines.push('授课中 · 还需 ' + Math.max(0, Math.ceil((own.lessonEndsAt - view.now) / 60_000)) + ' 游戏分钟');
+      } else if (own.taughtToday) {
+        lines.push('当日已完成课程。');
+      }
+    }
+    return lines;
+  },
+  actions(view) {
+    if (view.own?.status !== 'enrolled') return [['enroll', '登记入学']];
+    const withdraw = ['withdraw', '退学并释放学位'];
+    if (view.own.lessonEndsAt !== null) return [['complete-lesson', '确认授课完成'], withdraw];
+    if (!view.own.taughtToday) return [['start-lesson', '开始课堂'], withdraw];
+    return [withdraw];
+  }
+};
+
 function mount(spec) {
   const button = document.createElement('button');
   button.textContent = spec.title;
@@ -155,3 +208,4 @@ function mount(spec) {
 }
 
 mount(clinic);
+mount(school);
