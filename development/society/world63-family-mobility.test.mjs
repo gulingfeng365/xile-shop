@@ -92,6 +92,24 @@ test('household change after quoting aborts the complete receipt batch without a
  assert.equal((await readState(XILE_DB)).state.people[ids[0]].caravan,undefined);
 });
 
+test('reuse an immutable matching roster only and retain the civil commit guard',async t=>{
+ const e=sandbox(),{XILE_DB:db}=e;
+ t.after(()=>e.db.close());
+ const {ids:[uid],head,event}=await localFamily(e);
+ const ctx={...head(),uid,request:'verified-short-transaction',owner,world,kind,peers:[],motion:await localFoot(e,uid,world)};
+ const buy={type:'registerCar',city:0,model:1,price:quoteCar(1).total};
+ const roster=await readFamily(db,ctx);
+ assert.throws(()=>roster.members.pop());
+ assert.throws(()=>roster.members[0].age=19);
+ await assert.rejects(prepareFamilyTrade(db,ctx,buy,structuredClone(roster)),/快照/);
+ await assert.rejects(prepareFamilyTrade({...db},ctx,buy,roster),/快照/);
+ await assert.rejects(prepareFamilyTrade(db,{...ctx,worldVersion:4},buy,roster),/快照/);
+ const statements=await prepareFamilyTrade(db,ctx,buy,roster);
+ await event(driver,'household',{householdId:'moved'});
+ assert.throws(()=>db.batch(statements),/NOT NULL/);
+ assert.equal(e.db.prepare('SELECT deposit FROM bank_accounts WHERE user_id=?').get(uid).deposit,500000);
+});
+
 test('one bank posting across concurrent duplicate requests, timeouts, later sale and lost acknowledgement',async t=>{
  const dir=mkdtempSync(join(tmpdir(),'family-replay-')),path=join(dir,'world.sqlite');
  const a=sandbox(path),b=sandbox(path);

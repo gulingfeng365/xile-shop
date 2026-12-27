@@ -8,7 +8,7 @@ import {vehicleInstanceId} from './world63-registered-vehicle-key.mjs';
 import {legalRegisteredPark,registeredParkingMotion,vehicleParkingAction,verifiedParkingResume} from './world63-vehicle-parking.mjs';
 import {registeredOwner} from '../../site/city2d-registered-owner.js';
 import {catalog} from '../../site/city2d-catalog.js';
-import {readFamily,familyReceipt} from './world63-family-mobility-roster.mjs';
+import {readFamily,familyReceipt,verifiedTradeFamily} from './world63-family-mobility-roster.mjs';
 export {readFamily};
 import {fleet,specialPermit} from '../../site/city2d-fleet.js';
 import {reduceVehicleDurability} from '../../site/city2d-vehicle-durability.js';
@@ -234,13 +234,13 @@ export async function settleFamilyTrade(db,context,command,authority){
 // Compose private fleet changes with the existing receipt, bank and entity CAS.
 // Call only inside the authenticated host after checking current clock/epoch,
 // owner consent and authority. Use this variant to append host fences in one batch.
-export async function prepareFamilyTrade(db,context,command){
- return (await stageTrade(db,context,null,command)).batch;
+export async function prepareFamilyTrade(db,context,command,selectionFamily){
+ return (await stageTrade(db,context,null,command,selectionFamily)).batch;
 }
-async function stageTrade(db,context,body,input){
+async function stageTrade(db,context,body,input,selectionFamily){
  const {uid,request,worldVersion}=context;
  check(typeof request==='string'&&request.length>0&&request.length<=128&&uid);
- const family=await readFamily(db,context);
+ const family=selectionFamily===undefined?await readFamily(db,context):verifiedTradeFamily(db,context,selectionFamily);
  check(family?.members.some(m=>m.sourceKind==='player'&&m.sourceKey===uid&&same(m,context.owner)),
   '只接受当前家庭中已绑定的玩家账户');
  body??=tradeOrder(context,input);
