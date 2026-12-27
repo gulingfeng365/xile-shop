@@ -60,6 +60,20 @@ function signal(s,spot,kind,extra={}){
  return key;
 }
 export function armoryAction(s,p,command,spot,check,peers,personFor,actor,clock=null){
+ const {op,model}=command;
+ if(op==='release'&&!p.armory?.case){
+  // The authoritative world pulse may have ended this actor's confinement
+  // just before dispatching the same request. Acknowledge only the exact
+  // automatic release record emitted at this world head by armory-law.
+  // Same-request retries at a later head use the normal server receipt.
+  const last=p.armory?.records?.[0];
+  const finished=Number.isSafeInteger(s.now)&&s.now>=0&&last?.at===s.now&&(
+   last.classification==='行政处置'&&last.label==='行政拘留期满，自动离所'||
+   last.classification==='刑事判决'&&last.label==='刑期届满，自动离所');
+  check(typeof actor==='string'&&s.people?.[actor]===p&&finished&&
+   p.deceased!==true&&p.lifeStatus!=='deceased'&&p.incident?.stage!=='dead','没有可确认的本次到期离所记录');
+  return [0,'期限已满，已自动办理离所'];
+ }
  const a=p.armory??=freshArmory();
  sanitizeHandheldVehicles(a);
  if(spot)a.lastSpot={room:spot.room,x:spot.x,y:spot.y,alias:spot.alias,at:s.now};
@@ -67,7 +81,6 @@ export function armoryAction(s,p,command,spot,check,peers,personFor,actor,clock=
   a.case.lastSeen=s.now;
   ensurePoliceUnits(s,p,actor,spot);
  }
- const {op,model}=command;
  const item=Object.hasOwn(models,model)?a.items[model]:null;
  const spec=Object.hasOwn(models,model)?models[model]:null;
  const police=a.case;
