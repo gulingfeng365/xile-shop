@@ -1,6 +1,7 @@
 // Production integration candidate: signed, explicit small cohort entry-level
 // retail hiring in an existing system-operated unit. No player account,
 // invoice, wage, cash debit, location, attendance or professional credential.
+import {entryDecisionTable,verifyFormalEntryRenewal} from './world63-formal-entry-renewal.mjs';
 import {address,jobAt,shiftMs} from '../../site/city2d-jobs.js';
 import {requirements} from '../../site/city2d-schools.js';
 import {identity,routinePhase,delayAt} from '../../site/city2d-routine.js';
@@ -38,14 +39,18 @@ async function permit(env,ordinal,cleanup=false){
  const x=p.payload;if(x.domain!==DOMAIN||!K(x.approvalId)||!K(x.epochId)||!N(x.epochAt)||!N(x.issuedRealMs)||!N(x.expiresRealMs)||x.issuedRealMs>now||(!cleanup&&x.expiresRealMs<=now)||x.expiresRealMs-x.issuedRealMs>86400000||!Array.isArray(x.jobs)||!x.jobs.length||x.jobs.length>32||new Set(x.jobs.map(j=>j.ordinal)).size!==x.jobs.length||new Set(x.jobs.map(j=>j.demandReceiptId)).size!==x.jobs.length)return null;
  for(const j of x.jobs)if(!exactKeys(j,'ordinal,firmKey,shiftStart,shiftEnd,demandReceiptId,budgetMax'+(Object.hasOwn(j,'demandSource')?',demandSource':''))||!['player-shop-ledger-v1','legacy-npc-daybook-observed-v1'].includes(j.demandSource??'player-shop-ledger-v1')||!N(j.ordinal)||j.ordinal<1||j.ordinal>25000000||!K(j.firmKey)||!/^(0|[1-9]\d{0,2})$/.test(j.firmKey)||Number(j.firmKey)%12!==6||Number(j.firmKey)>=756||!N(j.shiftStart)||!N(j.shiftEnd)||j.shiftEnd-j.shiftStart!==shiftMs||!K(j.demandReceiptId)||!N(j.budgetMax)||j.budgetMax<1)return null;
  const vk=await crypto.subtle.importKey('raw',key,'Ed25519',false,['verify']);if(!await crypto.subtle.verify('Ed25519',vk,unhex(p.signature),entryEmployerApprovalBytes(x)))return null;
- const j=x.jobs.find(j=>j.ordinal===ordinal);return j?{x,j,scopeHash:await hash([Array.from(entryEmployerApprovalBytes(x)),p.signature]),actor:'npc-entry-employer:'+j.firmKey}:null
+ const j=x.jobs.find(j=>j.ordinal===ordinal);if(!j)return null;const result={x,j,scopeHash:await hash([Array.from(entryEmployerApprovalBytes(x)),p.signature]),actor:'npc-entry-employer:'+j.firmKey};
+ // Original cleanup always retains its existing exact old-scope semantics; a
+ // renewal needs a separately verified voluntary consent bound to fresh scope.
+ if(!cleanup&&env.WORLD63_NPC_ENTRY_RENEWAL_SCOPE){result.renewal=await verifyFormalEntryRenewal(env,result,now);if(!result.renewal)return null}
+ return result
 }
 const headSQL="SELECT version,body FROM society_world WHERE singleton=1 AND json_extract(body,'$.format')=2";
 function free(w,city,from,until){const a=identity('civic-'+(city*60+30));if(!a)return false;let t=from;for(let i=0;i<32&&t<until;i++){const p=routinePhase(a,t,delayAt(w.routines?.[a.id],t));if([0,1].includes(p.index)||!Number.isFinite(p.remainingMs))return false;t+=Math.max(1,Math.ceil(p.remainingMs))}return t>=until}
 async function context(env,p,report){
  const denied=code=>{if(typeof report==='function')report(code);return null};
  const db=env.XILE_DB,j=p.j,x=p.x;
- const selectedSql=`SELECT w.version,w.body,EXISTS(SELECT 1 FROM world63_formal_job_choice_receipts c JOIN world63_formal_entry_actor_decisions d ON d.epoch_id=c.epoch_id AND d.epoch_at=c.epoch_at AND d.ordinal=c.ordinal AND d.cid=c.cid AND d.post_receipt=c.post_receipt WHERE c.epoch_id=? AND c.epoch_at=? AND c.ordinal=? AND c.firm_key=? AND c.outcome='candidate-selected' AND c.admission_source='first-batch-range-v1' AND d.scope_hash=?) stable FROM society_world w WHERE w.singleton=1 AND json_extract(w.body,'$.format')=2`;
+ const selectedSql=`SELECT w.version,w.body,EXISTS(SELECT 1 FROM world63_formal_job_choice_receipts c JOIN ${entryDecisionTable(p)} d ON d.epoch_id=c.epoch_id AND d.epoch_at=c.epoch_at AND d.ordinal=c.ordinal AND d.cid=c.cid AND d.post_receipt=c.post_receipt WHERE c.epoch_id=? AND c.epoch_at=? AND c.ordinal=? AND c.firm_key=? AND c.outcome='candidate-selected' AND c.admission_source='first-batch-range-v1' AND d.scope_hash=?) stable FROM society_world w WHERE w.singleton=1 AND json_extract(w.body,'$.format')=2`;
  let h=await get(db,selectedSql,x.epochId,x.epochAt,j.ordinal,j.firmKey,p.scopeHash),w=parse(h?.body),clock=h?.stable===1?null:await readClock(env);const stable=h?.stable===1;
 
  if(!w||!N(w.now)||!N(h.version)||!stable&&!N(clock?.worldMs))return denied('entry-clock-head-unverified');
@@ -54,7 +59,7 @@ async function context(env,p,report){
  if(!stable&&clock.worldMs-w.now>300000)return denied('entry-clock-lag');
  if(w.now>=j.shiftStart||j.shiftStart-w.now>86400000)return denied('entry-shift-window');
  const a=await readUnifiedGeneratedAdmission(db,{epochId:x.epochId,epochAt:x.epochAt,ordinal:j.ordinal,...(stable?{}:{worldVersion:h.version})},unifiedGeneratedAdmissionAuthority);
- if(!a?.formalRangeAdmitted||!a.materializationOpen||a.registeredGeneration!==1||a.baselineCity!==Math.floor(Number(j.firmKey)/12)){
+ if(!a?.formalRangeAdmitted||!a.materializationOpen||a.registeredGeneration!==1||a.baselineCity!==Math.floor(Number(j.firmKey)/12)||p.renewal&&a.registeredCid!==p.renewal.cid){
   if(typeof report==='function'){const later=await get(db,headSQL);if(N(later?.version)&&later.version>h.version)return denied('entry-admission-world-advanced')}
   return denied('entry-admission-unverified')
  }
@@ -130,15 +135,16 @@ async function post(env,p,c){
  return {ok:false,revalidate:absent&&N(h?.version)&&h.version>c.h.version&&f?.revision===c.frow.revision&&f.body===c.frow.body}
 }
 async function actorDecision(env,p,c,hist){
- const db=env.XILE_DB,existing=await get(db,'SELECT * FROM world63_formal_entry_actor_decisions WHERE scope_hash=? AND ordinal=?',p.scopeHash,p.j.ordinal);
+ const db=env.XILE_DB,existing=await get(db,`SELECT * FROM ${entryDecisionTable(p)} WHERE scope_hash=? AND ordinal=?`,p.scopeHash,p.j.ordinal);
  if(existing)return existing.cid===c.a.registeredCid&&existing.post_receipt===c.postId&&existing.age===hist.age?existing:null;
  const m=await readFormalPopMember(db,{...p.x,ordinal:p.j.ordinal},formalPopDurableAuthority);
  if(m&&(m.current?.occupation!=null||!['active',null].includes(m.current?.lifeState)))return null;
  // This is an authored simulation actor's actual own application event, not
  // a claim that an archival historical person has been observed alive today.
  const values=[p.scopeHash,p.x.epochId,p.x.epochAt,p.j.ordinal,c.a.registeredCid,1,c.postId,c.h.version,c.w.now,hist.age,hist.manifestId,c.job.pay,c.actorId];
- try{await db.prepare('INSERT INTO world63_formal_entry_actor_decisions VALUES('+values.map(()=>'?').join(',')+')').bind(...values).run()}catch{}
- return await get(db,'SELECT * FROM world63_formal_entry_actor_decisions WHERE scope_hash=? AND ordinal=?',p.scopeHash,p.j.ordinal)
+ if(p.renewal)values.push(p.renewal.oldLeaveRequest,p.renewal.consentDigest);
+ try{await db.prepare('INSERT INTO '+entryDecisionTable(p)+' VALUES('+values.map(()=>'?').join(',')+')').bind(...values).run()}catch{}
+ return await get(db,`SELECT * FROM ${entryDecisionTable(p)} WHERE scope_hash=? AND ordinal=?`,p.scopeHash,p.j.ordinal)
 }
 // Domain proof and canonical event are inserted in one guarded D1 batch.
 // A missing/changed business guard forces NOT NULL violation on the event;
@@ -171,7 +177,7 @@ export async function issueFormalEntryEvent(env,p,c,m,kind,data,decisionId,autho
  if(authority!==formalEntryEmployerAuthority||!['life-state','appointment'].includes(kind))return fail('owner-authority-required');
  const db=env.XILE_DB,requestId=kind+':'+await hash([c.actorId,decisionId]),proofId='entry-proof:'+await hash([requestId,c.h.version,m.overlayRevision]);
  const ev={epochId:p.x.epochId,epochAt:p.x.epochAt,ordinal:p.j.ordinal,populationReference:m.populationReference,cid:m.registeredCid,generation:1,requestId,proofId,expectedRevision:m.overlayRevision,worldMs:c.w.now,worldVersion:c.h.version,type:kind,data};
- let guard=`EXISTS(SELECT 1 FROM world63_formal_entry_actor_decisions WHERE scope_hash=? AND ordinal=? AND cid=? AND post_receipt=? AND actor_receipt=?)
+ let guard=`EXISTS(SELECT 1 FROM ${entryDecisionTable(p)} WHERE scope_hash=? AND ordinal=? AND cid=? AND post_receipt=? AND actor_receipt=?)
  AND EXISTS(SELECT 1 FROM society_world WHERE singleton=1 AND version=? AND json_extract(body,'$.now')=?)
  AND EXISTS(SELECT 1 FROM society_entities WHERE kind='firms' AND entity_id=? AND revision=? AND body=? AND json_extract(body,'$.cash')>=?)`;
  const gate=[p.scopeHash,p.j.ordinal,m.registeredCid,c.postId,c.actorId,c.h.version,c.w.now,p.j.firmKey,c.frow.revision,c.frow.body,c.job.pay];
@@ -225,7 +231,7 @@ async function resumeSelected(env,p,c,selected){
  // Reuse the already cryptographically verified canonical selected member.
  // One immutable receipt snapshot supplies every original actor/selection/
  // posting field; final domain read+CAS will revalidate the state itself.
- const r=await get(db,`SELECT c.*,d.cid _d_cid,d.generation _d_generation,d.epoch_id _d_epoch_id,d.epoch_at _d_epoch_at,d.actor_receipt _d_actor_receipt,d.post_receipt _d_post_receipt,d.age _d_age,d.manifest_id _d_manifest_id,d.wage_quote _d_wage_quote,r.command _p_command,r.delta _p_delta,r.version _p_version,r.world_ms _p_world_ms FROM world63_formal_job_choice_receipts c JOIN world63_formal_entry_actor_decisions d ON d.scope_hash=? AND d.ordinal=c.ordinal JOIN society_receipts r ON r.actor=? AND r.request_id=c.post_receipt WHERE c.epoch_id=? AND c.epoch_at=? AND c.ordinal=? AND c.post_receipt=? AND c.outcome='candidate-selected'`,p.scopeHash,p.actor,p.x.epochId,p.x.epochAt,j.ordinal,c.postId);
+ const r=await get(db,`SELECT c.*,d.cid _d_cid,d.generation _d_generation,d.epoch_id _d_epoch_id,d.epoch_at _d_epoch_at,d.actor_receipt _d_actor_receipt,d.post_receipt _d_post_receipt,d.age _d_age,d.manifest_id _d_manifest_id,d.wage_quote _d_wage_quote,r.command _p_command,r.delta _p_delta,r.version _p_version,r.world_ms _p_world_ms FROM world63_formal_job_choice_receipts c JOIN ${entryDecisionTable(p)} d ON d.scope_hash=? AND d.ordinal=c.ordinal JOIN society_receipts r ON r.actor=? AND r.request_id=c.post_receipt WHERE c.epoch_id=? AND c.epoch_at=? AND c.ordinal=? AND c.post_receipt=? AND c.outcome='candidate-selected'`,p.scopeHash,p.actor,p.x.epochId,p.x.epochAt,j.ordinal,c.postId);
  const actual=r&&Object.fromEntries(Object.entries(r).filter(([k])=>!k.startsWith('_d_')&&!k.startsWith('_p_'))),decision=r&&Object.fromEntries(Object.entries(r).filter(([k])=>k.startsWith('_d_')).map(([k,v])=>[k.slice(3),v])),posted=r&&Object.fromEntries(Object.entries(r).filter(([k])=>k.startsWith('_p_')).map(([k,v])=>[k.slice(3),v]));
  const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
  if(!m||!decision||decision.cid!==m.registeredCid||decision.generation!==1||decision.epoch_id!==p.x.epochId||decision.epoch_at!==p.x.epochAt||decision.actor_receipt!==c.actorId||decision.post_receipt!==c.postId||decision.age!==history.age||decision.manifest_id!==history.manifestId||decision.wage_quote!==c.job.pay||m.current?.lifeState!=='active'||m.current.age!==history.age||m.registeredGeneration!==1||m.registeredCid!==c.a.registeredCid||!actual||!eq(actual,selected)||selected.cid!==m.registeredCid||selected.generation!==1||selected.member_revision!==m.overlayRevision||selected.admission_approval!==c.a.rangeApprovalId||selected.firm_key!==j.firmKey||!N(selected.firm_revision)||!N(selected.world_version)||selected.firm_revision>c.frow.revision||selected.firm_revision>selected.world_version||selected.world_version>c.h.version||!N(selected.observed_cash)||selected.observed_cash<selected.wage_quote||selected.role_key!=='base:0'||selected.role_index!==0||selected.sector!==6||selected.city!==c.city||selected.employer_id!==c.employerId||selected.site_id!==c.station.id||selected.shift_start!==j.shiftStart||selected.shift_end!==j.shiftEnd||selected.wage_quote!==c.job.pay||selected.choice!=='apply'||selected.qualification_receipt!=='entry-qual:'+await hash([c.actorId])||selected.worksite_receipt!=='entry-site:'+await hash([c.actorId])||selected.budget_receipt!=='entry-budget:'+await hash([c.actorId])||!posted||posted.command!==JSON.stringify(postCommand(p,c))||posted.delta!==0||posted.world_ms!==c.matching.issuedAt||!N(posted.version)||posted.version>selected.firm_revision||posted.version>c.frow.revision)return fail('prior-selected-receipt-current-domain-mismatch');
@@ -255,7 +261,7 @@ export async function runFormalEntryEmployer(env,ordinal,authority){
  const previouslySelected=await selectedRow(env.XILE_DB,p,c);
  if(previouslySelected)return await resumeSelected(env,p,c,previouslySelected);
  let history=await readHistory(env,p,c);if(!history)return fail('signed-adult-birth-unavailable');
- if(await get(env.XILE_DB,"SELECT 1 FROM world63_formal_job_choice_receipts WHERE epoch_id=? AND epoch_at=? AND ordinal=? AND outcome='candidate-selected'",p.x.epochId,p.x.epochAt,ordinal))return fail('prior-selected-receipt-current-domain-mismatch');
+ if(!p.renewal&&await get(env.XILE_DB,"SELECT 1 FROM world63_formal_job_choice_receipts WHERE epoch_id=? AND epoch_at=? AND ordinal=? AND outcome='candidate-selected'",p.x.epochId,p.x.epochAt,ordinal))return fail('prior-selected-receipt-current-domain-mismatch');
  if((await permit(env,ordinal))?.scopeHash!==p.scopeHash)return fail('signed-cohort-approval-required');
  let posted=await post(env,p,c);
  if(!posted.ok&&posted.revalidate===true){
