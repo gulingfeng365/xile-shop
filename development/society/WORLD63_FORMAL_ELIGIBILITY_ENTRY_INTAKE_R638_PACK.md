@@ -19,4 +19,4 @@
 3. 统一发布锁、最新正式版本和全部模块/绑定复核，先回退点，装载精确候选，官网 owner 操作 inspect→run-once（一次）；实际原领域写入与 sparse reservation/正式结果只读核对，不确定不补发。正式关门、恢复全部原入口权限门禁及核实100%正式流量。不称已领薪、入住、位置、在岗或真实模拟全量。未完成本步骤不称正式交付。
 
 ## 验收状态
-精确 route fragment 测试真实执行 1/1 PASS（default OFF 不加载新 runtime，ON 旧两个外部入口硬 404，1–512 范围、pin、重复合成、OFF 恢复原 guard）。#954 原源码 native 已通过，新增精确 packed native 使用同一实际 Workerd synthetic D1 fixture，结果当前待测试回执。没有官网验收和生产写入。
+精确 route fragment 测试真实执行 1/1 PASS（default OFF 不加载新 runtime，ON 旧两个外部入口硬 404，1–512 范围、pin、重复合成、OFF 恢复原 guard）。#954 原源码 native 已通过，新增精确 packed native 使用同一实际 Workerd synthetic D1 fixture，真实 Workerd D1 **PASS 1/1（313533.236175ms；runner 318275.37466ms）**。精确 packed 执行 1536 资格、2 条稀疏保留（其中一条真实 D1 应答丢失保留后不 dispatch）、1 真正合成 NPC member、1 life 事件、1 appointment，实际原 owner run 仅1次；原 owner 成功后的响应丢失由只读原始回执恢复，拒绝重放。真实测试库现金不变、无住房入住、位置、在岗、工资；没有任何生产写。该运行时间包含独立 fixture 初始化，不是正式材料化吞吐量。没有官网验收和生产写入。
