@@ -2,6 +2,9 @@
 // mutation route, no political D1 writes, no source/asset/clock changes.
 import {bridgeHash,bridgeManifestBytes,createFormalC38IdentityBridge,identityBridgeAuthority} from './world63-c38-identity-bridge.mjs';
 import {allocationResolver} from './world63-c38-compact-allocation.mjs';
+import {createFormalPopIdentityBatchReader,formalPopIdentityBatchAuthority} from './world63-formal-pop-identity-batch.mjs';
+import {readClock} from './worker.mjs';
+export {formalPopIdentityBatchAuthority};
 import {createC38IdentitySourceClient} from './world63-c38-origin-identity-read.mjs';
 import {populationIndexInfo} from './world63-pop-generated-index.mjs';
 import {readGeneratedAdmission,generatedAdmissionAuthority} from './world63-pop-formal-generated-admission.mjs';
@@ -108,7 +111,7 @@ async function readPinned(db,p,origin){
   readSourceOrdinalByPn:async q=>q.archiveManifest===m.sourceArchiveManifest&&q.identityRoot===m.sourceIdentityRoot?source.resolveSourcePn(q.sourcePn,q.worldMs):null,
   readFormalAdmission:async q=>{const f=await readUnifiedGeneratedAdmission(db,q,unifiedGeneratedAdmissionAuthority);return f??null}
  });
- return {bridge,manifest:m,manifestId:p.manifestId,sourceScope:scope};
+ let batchMap;return {bridge,manifest:m,manifestId:p.manifestId,sourceScope:scope,batchAllocation:()=>batchMap??=allocationResolver(allocation,live.districts),batchDistricts:new Map(live.districts.map(d=>[d.originDistrict,d])),batchDistrictRangesHash:live.districtRangesHash,batchSource:source};
 }
 // Default off, no public route. Per request archive receipt and revocation
 // remain live; immutable exact allocation+district range geometry can be
@@ -120,6 +123,70 @@ export async function readFormalC38Bridge(env){
   const value=await readPinned(db,p,env.C38_FORMAL_ORIGIN);if(value)cached.set(db,{manifestId:p.manifestId,ownerKeyId:p.ownerKeyId,keyHex:p.publicKeyRawHex,origin:env.C38_FORMAL_ORIGIN,value});return value;
  }catch{return null}
 }
+const groupBatchContext=new WeakMap();
+const batchIdentityReader=createFormalPopIdentityBatchReader({resolveVerifiedContext:async(env,q)=>{
+ const group=groupBatchContext.get(q);if(group)return group.env===env?group.context:null;
+ const now=await readClock(env);if(!now||now.paused||!nat(now.worldMs)||q.worldMs>now.worldMs)return null;
+ const bound=await readFormalC38Bridge(env);if(!bound||!env.C38_FORMAL_ORIGIN?.readIdentityBatch)return null;
+ const district=bound.batchDistricts.get(q.originDistrict),m=bound.manifest;
+ const valid=async()=>{const v=await bound.bridge.readVerifiedManifestSummary(identityBridgeAuthority);return !!v&&v.manifestId===bound.manifestId&&v.epochId===q.epochId&&v.epochAt===q.epochAt&&v.rangePlanHash===m.rangePlanHash&&v.allocationHash===m.allocationHash&&v.sourceIdentityRoot===m.sourceIdentityRoot&&v.aliasOnly===true&&v.authorizesAssets===false&&v.authorizesEmployment===false};
+ const local=await bound.bridge.readVerifiedBatchLocalSummary(identityBridgeAuthority);
+ // Only the current local pin is established here. The private verified batch
+ // call must still perform archival authorization and return its receipt.
+ if(!district||!local||local.localOnly!==true||local.archiveVerified!==false||local.manifestId!==bound.manifestId||local.epochId!==q.epochId||local.epochAt!==q.epochAt||local.rangePlanHash!==m.rangePlanHash||local.allocationHash!==m.allocationHash||local.sourceIdentityRoot!==m.sourceIdentityRoot||local.aliasOnly!==true||local.authorizesAssets!==false||local.authorizesEmployment!==false)return null;const allocation=bound.batchAllocation();
+ return {verified:true,manifestId:bound.manifestId,baseRangePlanHash:m.rangePlanHash,allocationHash:m.allocationHash,districtRangesHash:bound.batchDistrictRangesHash,sourceIdentityRoot:m.sourceIdentityRoot,sourceCutoffWorldMs:m.sourceCutoffWorldMs,firstRangeDistrictCount:district.ranges.reduce((n,[a,b])=>n+b-a+1,0),clockWorldMs:now.worldMs,readCurrentClock:()=>readClock(env),fromFormal:allocation.fromFormal,fromSource:allocation.fromSource,readSourceBatch:bound.batchSource.readVerifiedSourceBatch,recheckVerifiedSource:valid};
+}});
+// Request-local group context. The WeakMap holds only fresh query objects
+// created inside this call and is cleared in finally; it is not an auth cache.
+export async function readFormalPopIdentityBatches(env,queries,authority){
+ if(authority!==formalPopIdentityBatchAuthority||!Array.isArray(queries)||queries.length<2||queries.length>3||typeof readClock!=='function')return null;
+ const ks=['epochId','epochAt','manifestId','sourceIdentityRoot','allocationHash','baseRangePlanHash','appendTrancheId'],q0=queries[0];
+ if(!q0||queries.some(q=>!q||ks.some(k=>q[k]!==q0[k])||!nat(q.worldVersion)||q.worldVersion<1||!nat(q.worldMs)||q.worldMs<q.epochAt||!key(q.originDistrict)||!nat(q.firstOrdinal)||q.firstOrdinal<1||!nat(q.count)||q.count<1||q.count>512)||new Set(queries.map(q=>q.originDistrict)).size!==queries.length)return null;
+ try{
+  const began=Date.now(),timing={},elapsed=t=>Math.max(0,Math.min(120000,Date.now()-t));
+  const measure=async(k,f)=>{const t=Date.now();try{return await f()}finally{timing[k]=elapsed(t)}};
+  const now=await measure('contextClockMs',()=>readClock(env));if(!now||now.paused||!nat(now.worldMs)||queries.some(q=>q.worldMs>now.worldMs))return null;
+  const p=pinnedScope(env?.WORLD63_C38_ALIAS_SCOPE),prior=env?.XILE_DB?cached.get(env.XILE_DB):null;
+  timing.bridgeCold=!(p&&prior&&prior.manifestId===p.manifestId&&prior.ownerKeyId===p.ownerKeyId&&prior.keyHex===p.publicKeyRawHex&&prior.origin===env.C38_FORMAL_ORIGIN);
+  const bound=await measure('bridgeMs',()=>readFormalC38Bridge(env));if(!bound||!env.C38_FORMAL_ORIGIN?.readIdentityGroupsVerified||typeof env.XILE_DB?.batch!=='function')return null;
+  const m=bound.manifest,local=await measure('localPinMs',()=>bound.bridge.readVerifiedBatchLocalSummary(identityBridgeAuthority));
+  if(!local||local.localOnly!==true||local.archiveVerified!==false||local.manifestId!==bound.manifestId||local.manifestId!==q0.manifestId||local.epochId!==q0.epochId||local.epochAt!==q0.epochAt||local.rangePlanHash!==m.rangePlanHash||local.rangePlanHash!==q0.baseRangePlanHash||local.allocationHash!==m.allocationHash||local.allocationHash!==q0.allocationHash||local.sourceIdentityRoot!==m.sourceIdentityRoot||local.sourceIdentityRoot!==q0.sourceIdentityRoot||local.aliasOnly!==true||local.authorizesAssets!==false||local.authorizesEmployment!==false)return null;
+  const allocation=bound.batchAllocation(),ds=queries.map(q=>bound.batchDistricts.get(q.originDistrict));if(ds.some((d,i)=>!d||queries[i].firstOrdinal<d.ordinalFirst||queries[i].firstOrdinal+queries[i].count-1>d.ordinalLast))return null;
+  const valid=async()=>{const v=await bound.bridge.readVerifiedManifestSummary(identityBridgeAuthority);return !!v&&v.manifestId===bound.manifestId&&v.epochId===q0.epochId&&v.epochAt===q0.epochAt&&v.rangePlanHash===m.rangePlanHash&&v.allocationHash===m.allocationHash&&v.sourceIdentityRoot===m.sourceIdentityRoot&&v.aliasOnly===true&&v.authorizesAssets===false&&v.authorizesEmployment===false};
+  let stopped=false,resolveGate;const reached=new Set(),gate=new Promise(r=>resolveGate=r),phases=[];
+  const abort=()=>{if(!stopped){stopped=true;resolveGate(false);for(const p of phases)p.cancel()}};
+  // Each phase collects exactly one internally prepared read from each lane,
+  // then executes one bounded RPC/atomic read-only D1 batch. An early failure
+  // releases every waiting phase; no per-group result survives cancellation.
+  const phase=(name,execute)=>{
+   let firstAt=null;const queued=new Map(),resolvers=new Map(),waits=queries.map((_,i)=>new Promise(r=>resolvers.set(i,r)));
+   const cancel=()=>{for(const r of resolvers.values())r(null)};
+   const join=(i,v)=>{if(stopped)return Promise.resolve(null);if(queued.has(i)){abort();return waits[i]}if(firstAt===null)firstAt=Date.now();queued.set(i,v);
+    if(queued.size===queries.length){timing[name+'QueueMs']=elapsed(firstAt);Promise.resolve().then(()=>measure(name+'Ms',()=>execute(queries.map((_,i)=>queued.get(i))))).then(out=>{if(!Array.isArray(out)||out.length!==queries.length||out.some(x=>x==null))abort();else if(!stopped)for(let i=0;i<out.length;i++)resolvers.get(i)(out[i])},abort)}
+    return waits[i]
+   };phases.push({cancel});return join
+  };
+  const initialScope=phase('initialScope',stmts=>env.XILE_DB.batch(stmts));
+  const privateGroup=phase('privateGroup',async ordinals=>{const rows=await bound.batchSource.readVerifiedSourceGroups(ordinals,m.sourceCutoffWorldMs);for(const k of ['archiveMs','catalogMs','privateTotalMs'])if(Number.isSafeInteger(rows?.phaseTimings?.[k]))timing[k==='privateTotalMs'?k:'private'+k[0].toUpperCase()+k.slice(1)]=rows.phaseTimings[k];return rows});
+  const initialCollision=phase('initialCollision',stmts=>env.XILE_DB.batch(stmts));
+  const finalCheckpoint=phase('finalCheckpoint',async lists=>{if(lists.some(x=>!Array.isArray(x)||x.length!==2))return null;const a=await env.XILE_DB.batch(lists.flat());if(!Array.isArray(a)||a.length!==queries.length*2)return null;return queries.map((_,i)=>a.slice(i*2,i*2+2))});
+  const arrive=i=>{if(stopped)return Promise.resolve(false);if(reached.has(i)){abort();return gate}reached.add(i);
+   // Reverify only *after every private source read and initial collision
+   // check completes*. Any earlier failed lane aborts all others.
+   if(reached.size===queries.length)Promise.resolve().then(()=>measure('finalArchiveMs',valid)).then(v=>{if(!v)abort();else if(!stopped)resolveGate(true)},abort);
+   return gate
+  };
+  const copies=queries.map(q=>Object.freeze({...q}));
+  for(let i=0;i<copies.length;i++)groupBatchContext.set(copies[i],{env,context:{verified:true,manifestId:bound.manifestId,baseRangePlanHash:m.rangePlanHash,allocationHash:m.allocationHash,districtRangesHash:bound.batchDistrictRangesHash,sourceIdentityRoot:m.sourceIdentityRoot,sourceCutoffWorldMs:m.sourceCutoffWorldMs,firstRangeDistrictCount:ds[i].ranges.reduce((n,[a,b])=>n+b-a+1,0),clockWorldMs:now.worldMs,readCurrentClock:()=>readClock(env),fromFormal:allocation.fromFormal,fromSource:allocation.fromSource,readSourceBatch:(ordinals,cutoff)=>cutoff===m.sourceCutoffWorldMs?privateGroup(i,ordinals):Promise.resolve(null),readGroupScope:stmt=>initialScope(i,stmt),readGroupCollision:stmt=>initialCollision(i,stmt),readGroupCheckpoint:stmts=>finalCheckpoint(i,stmts),recheckVerifiedSource:()=>arrive(i)}});
+  try{const results=await Promise.all(copies.map(q=>Promise.resolve(batchIdentityReader(env,q,formalPopIdentityBatchAuthority)).then(v=>{if(!v?.ok)abort();return v},()=>{abort();return fail('group-lane-failed')})));
+   // Do not return any verified rows/receipts from a partially failed group.
+   if(stopped||!results.every(v=>v?.ok===true))return null;timing.formalGroupTotalMs=elapsed(began);Object.defineProperty(results,'phaseTimings',{value:Object.freeze(timing),enumerable:false});return results;
+  }finally{for(const q of copies)groupBatchContext.delete(q)}
+ }catch{return null}
+}
+export const readFormalPopIdentityBatch=batchIdentityReader;
+export const verifyFormalPopIdentityBatchReceipt=(batch,q,authority)=>batchIdentityReader.verify(batch,q,authority);
+
 // Once approved, ensure the same signed historical alias is durably attached
 // before the first true generated business state write. Database trigger
 // prevents an older owner from skipping this prerequisite.

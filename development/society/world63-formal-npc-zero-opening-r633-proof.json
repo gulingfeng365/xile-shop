@@ -1,0 +1,210 @@
+{
+  "release": "R633",
+  "currentWorker": "20fd8606-277c-464d-959b-7edc126a4694",
+  "deployment": "4bae1588-1984-4d9d-81ae-a3d7341ab4b5",
+  "sourceGit": "6c3d78dfda2bcf0c7903c410b7a3ce09f5d82565",
+  "activePercent": 100,
+  "bindings": 63,
+  "modules": {
+    "worker.js": {
+      "sha256": "3473610a4ec0c09381bc8d8b853eaefbc85df58e7082a22b50b2298b1a3347ec",
+      "bytes": 5358313
+    },
+    "pop-c38-formal-runtime.mjs": {
+      "sha256": "33d93f8915b02d591e2543f6f44f94fcc5ea02e025d3fc2b78934583212ed105",
+      "bytes": 88061
+    },
+    "pop-formal-entry-employer-runtime.mjs": {
+      "sha256": "6d739a81a861eb69d96dbb4a6b6f8f40fa7a4524c663e293539a625749caeb9c",
+      "bytes": 61369
+    },
+    "pop-retail-pilot-runtime.mjs": {
+      "sha256": "bafb9515349e165291d41c397690e87177c732599d7ed5d600b0fecf584f141c",
+      "bytes": 1340193
+    },
+    "pop-service-pilot-runtime.mjs": {
+      "sha256": "b75ab454bd50ba5b6de41c10469e416e1abba01686db0af837e9c45f3ed34eb5",
+      "bytes": 1355787
+    },
+    "world63-owner-rural-rights-runtime.mjs": {
+      "sha256": "62f038ba6842c03cffe685eeee828eeab40961b923ed9260a7ef9bcfbcb3d375",
+      "bytes": 1621129
+    },
+    "formal-household-economy.mjs": {
+      "sha256": "15e918865659bf06a54f49478d3277cd7846d6061f66065b6a8210b147b4c906",
+      "bytes": 127545
+    },
+    "pop-formal-income-runtime.mjs": {
+      "sha256": "87cc3572b4438fb6e2ccadddc38a0d30a6d4dbc71451129e61e85a7cd5783f1f",
+      "bytes": 374889
+    },
+    "pop-formal-local-scene-runtime.mjs": {
+      "sha256": "7435b02296f4da74acd531fbbf51521c5a0814d0eb2b55e5c575012fe4bde1ee",
+      "bytes": 1163255
+    },
+    "pop-formal-workforce-capacity-runtime.mjs": {
+      "sha256": "c6daf503c7803eadc0cc17f6cc389a0752951da18a9de429031b920bff38e101",
+      "bytes": 33121
+    },
+    "world63-initial-housing-runtime.mjs": {
+      "sha256": "ea8edb37cd1f8bd8c679aca64d71ceac737fb9a1200d420f623fc3b76af97415",
+      "bytes": 1355237
+    },
+    "world63-rural-rights-catalogue-data.mjs": {
+      "sha256": "f64df535bed8d906aa0a7839c489f8824b70a826f5eea1c018bdbd2c2f5a98b6",
+      "bytes": 1704533
+    },
+    "world63-rural-rights-extension-data.mjs": {
+      "sha256": "54216e6b7ac79dc1b1deca50da6a33590e4960205a0156ef0d8b73d802d11cca",
+      "bytes": 2182667
+    },
+    "pop-formal-economic-pressure-runtime.mjs": {
+      "sha256": "1ffbf90e4908a2ca08ba14427cd52014e1506c25df5ecaf8ff8e7cf5709a01dc",
+      "bytes": 282914
+    },
+    "pop-formal-generated-runtime.mjs": {
+      "sha256": "9e3d465bee577c852747a48f0b8fa8444d8ed6d6c2d12ec8ddacf020a9ae7352",
+      "bytes": 122595
+    },
+    "pop-formal-physical-worksites-runtime.mjs": {
+      "sha256": "402533e10652f9c0290ae821f8cb4fc77b46ebf3e6a95a909ca0ea8034b84882",
+      "bytes": 12281
+    },
+    "pop-formal-population-review-inspection-runtime.mjs": {
+      "sha256": "2762b0daa21857ddf988cb50697d4b63ffc04cf110886ec22bb8f926d83fb3ad",
+      "bytes": 38256
+    },
+    "pop-lifecycle-pilot-runtime.mjs": {
+      "sha256": "c74c373a3909955635659e242eb1e3794d31e7b5c725e42ee78a0c1c8fdfb035",
+      "bytes": 967904
+    },
+    "pop-named-market-runtime.mjs": {
+      "sha256": "385ebef1ae9becbf3b7e5f912eff68d6734640e552c9e23468395d2d06a8baf8",
+      "bytes": 923069
+    },
+    "rescue-depot-bays-runtime.mjs": {
+      "sha256": "c86f8cfa650efe78c62211f8003bc14c48d42bd7288c2654bfe5dbd55b54bdb5",
+      "bytes": 309099
+    },
+    "vehicle-parking-runtime.mjs": {
+      "sha256": "83305e59461843b87eb7e9199151925621f103afb77494438665827e5395fe5c",
+      "bytes": 972035
+    },
+    "pop-catalog-staffing-runtime.mjs": {
+      "sha256": "1a1675838d34b998dec827d0a0d6ba6be958d26f10a8998fd1cdb30e74196bcc",
+      "bytes": 1189214
+    },
+    "pop-formal-append-scene-runtime.mjs": {
+      "sha256": "a46914b0c4b7a5b554b7cd0244146d4e69ac1b0878dd1e173d5894614accc96b",
+      "bytes": 7373
+    },
+    "pop-formal-legacy-runtime.mjs": {
+      "sha256": "c7cddd06ab523da80429735d64ca85be6ac44afec9909976956fe95ca3f1d918",
+      "bytes": 18898
+    },
+    "pop-formal-motion-encounter-runtime.mjs": {
+      "sha256": "4746f1ff240592f00a2d818ad584ca44727923d908251f1bd464fd3b0cd0962f",
+      "bytes": 49548
+    },
+    "pop-national-runtime.mjs": {
+      "sha256": "c15034a59602231443c866a8591dafa4511a27d4b939a2ab63cc4fbff59d51ce",
+      "bytes": 967072
+    },
+    "pop-pilot-runtime.mjs": {
+      "sha256": "0c523b87806b466bb3d2266887cfeb465db5e31d1a041a83c877ab2ba3f56803",
+      "bytes": 1288467
+    },
+    "public-services-runtime.mjs": {
+      "sha256": "59e295f94feb79dd0368dd0817b81de923a27be8bd63d0e155660e273908da36",
+      "bytes": 1234410
+    }
+  },
+  "candidate": {
+    "main": "09baadece6629ec05369553693a7a8e87c018a364770160d770369dd652280fc",
+    "entry": "9103b67debf3830d9053b099c8b1582501c9d960166585f2e79876d60e8ce90e",
+    "append": "1d25f7cb15dbc88df6cecc70e16200d6220b9d3e851d45f88264cc12196687c6",
+    "mainBytes": 5359838,
+    "entryBytes": 74738,
+    "edits": [
+      {
+        "offset": 1097769,
+        "oldSha": "5a7c4fac754412d79e70dbdf3758dfbe5a7da14578e3497dffd241bdacfba74b",
+        "newSha": "226a887d9e65bb9d48fb169b8b3ea92ff4796fadf69085da21e32b736b56aaec",
+        "oldLength": 497,
+        "newLength": 1165
+      },
+      {
+        "offset": 2399838,
+        "oldSha": "c804420b8428d9c8627167664bdc3d95ac7e5c3cd9e8682caaca97f7624ef9f6",
+        "newSha": "4b809ad3896dd863981fe3ed68b3132c9c397a16a398d5b132225403c650965c",
+        "oldLength": 35,
+        "newLength": 308
+      },
+      {
+        "offset": 2464212,
+        "oldSha": "51dd5a18b4beb4c4708c060447a926193098468969985bee249f657b05644541",
+        "newSha": "ebe493471b740768008094b9628a760ab9d8969c0241a27fd751faad807ab92a",
+        "oldLength": 140,
+        "newLength": 654
+      },
+      {
+        "offset": 2479583,
+        "oldSha": "75265d7e26c3c166d1b9e983f6bdb95ffdc04130b3566664e520c14cefcba3b9",
+        "newSha": "463c5aa5622ed543e4e091b94f23870959f146044e7bc61430dd6117c628a66e",
+        "oldLength": 125,
+        "newLength": 203
+      },
+      {
+        "offset": 2480741,
+        "oldSha": "0f4db711edd6d51363cc892f715f2a51fb7bd2541c01dd4c6efa817ba24f3ef6",
+        "newSha": "2796bc076d7ff3f088d6b25b19693837880510f9be3f510d894ca80c71ffea43",
+        "oldLength": 46,
+        "newLength": 42
+      },
+      {
+        "offset": 2482578,
+        "oldSha": "8ab9cb9ca7b348fc9029e016f94c0a83009f96677a6790959fa6449ca4229d84",
+        "newSha": "49e8a2ff8a4f81f3751f34c378de04b9dd8c43bf77e4238467681546d0f3a03a",
+        "oldLength": 50,
+        "newLength": 46
+      }
+    ]
+  },
+  "originalMainPatch": "R631 to R633 only #923 extra rural mode (43 bytes); exact current SHA verified",
+  "actualPacked": "PASS: actual original signed-cookie route plus isolated typed and original occupancy/settlement; relevant four modules evaluated",
+  "native": {
+    "pass": 3,
+    "fail": 0,
+    "durationMs": 22881.001244
+  },
+  "subject": {
+    "version": 5163,
+    "worldMs": 1804738168682,
+    "epoch_id": "national-initial-world.formal.v2",
+    "epoch_at": 1802479753842,
+    "ordinal": 46,
+    "generation": 1,
+    "revision": 3,
+    "source_kind": "generated-npc",
+    "life": "active",
+    "firm_key": "402",
+    "role_key": "base:0",
+    "firmRevision": 5126,
+    "sector": 6,
+    "cash": 5724,
+    "open": 1,
+    "stock": 6,
+    "appointments": 1,
+    "typedSchema": 0,
+    "subjectHash": "804140a52677750bcf5166c47b6c125f13a868de0cfaa278ca0a5a3ea625ba68"
+  },
+  "ddl": {
+    "statements": 26,
+    "sha": "143423e43d7f47dc02d9cde640c38775fec6466654e27ee320e8c2ba728515e3",
+    "rollbackStatements": 25,
+    "rollbackSha": "a8768cd20f2746afe978a39142feb89374bd8435a92153315b453481bc652e9e"
+  },
+  "mode": "absent (default OFF)",
+  "productionWrites": 0,
+  "requiresSeparateApproval": true
+}

@@ -25,6 +25,7 @@ import {populationIndexRequest,readAuthorizedPopulationIndex,confirmPublicPopula
 import {generatedAdmissionAuthority} from './world63-pop-formal-generated-admission.mjs';
 import {attachAdmittedPopulationIndex} from './world63-pop-formal-generated-lazy.mjs';
 import {readFormalC38Bridge} from './world63-c38-formal-allocation-owner.mjs';
+import {identityBridgeAuthority} from './world63-c38-identity-bridge.mjs';
 import {attachC38HistoricalPopulationIndex,resolveApprovedC38PnQuery} from './world63-c38-lifecycle-view.mjs';
 import {allowsOwnerAk47Config} from './world63-owner-cosmetic.mjs';
 
@@ -77,7 +78,7 @@ async function readWorldView(env,user,url,ownerCommunications,backpack,ownerFarm
  if(url.searchParams.get('feed')==='formal-local-scene'){
   const {readAuthorizedFormalLocalScene}=await import('./world63-pop-formal-local-scene-feed.mjs');
   const appendScene=await import('./pop-formal-append-scene-runtime.mjs').then(x=>x.createAppendSceneReadRuntime(()=>import('./world63-pop-unified-generated-admission.mjs'))).catch(()=>null);
-  return readAuthorizedFormalLocalScene(env,user,authority,url,appendScene,readAuthority)
+  return readAuthorizedFormalLocalScene(env,user,authority,url,appendScene,readAuthority,{readFormalC38Bridge,identityBridgeAuthority})
  }
  if(url.searchParams.get('feed')==='occupation-population-index'){
   const historical=await readFormalC38Bridge(env);

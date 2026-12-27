@@ -27,8 +27,8 @@ export async function openVerifiedResidentialGeometryCatalogue(raw,authority){
 }
 export const residentialGrantBytes=p=>bytes(p);
 const unitView=r=>({homeId:r.home_id,door:r.door_id,floor:r.floor,room:r.room,city:r.city,district:r.district,registeredPhysicalUnit:true,marketListed:false,legalTitle:null,currentVacancy:null,formalResidents:null,roomType:'independent-floor-template-v1',verifiedSleepingPlaces:r.verified_sleeping_places,verifiedAreaM2:null,commercialRentQuote:null});
-export function createResidentialRegistrationOwner({db,catalogue,readTrustedIssuer,readLiveGeometry,readLegalDecision,readAdmittedGenerated,quotaOwner,now=()=>Date.now()}={}){
- if(!db?.prepare||!db?.batch||typeof quotaOwner?.prepareQuotaUse!=='function'||catalogue?.proofSha!==residentialGeometryProofSha||typeof catalogue.get!=='function'||![readTrustedIssuer,readLiveGeometry,readLegalDecision,readAdmittedGenerated,now].every(x=>typeof x==='function'))throw Error('verified residential owner dependencies required');
+export function createResidentialRegistrationOwner({db,catalogue,readTrustedIssuer,readLiveGeometry,readLegalDecision,readAdmittedGenerated,quotaOwner,refreshAssignment=null,now=()=>Date.now()}={}){
+ if(!db?.prepare||!db?.batch||typeof quotaOwner?.prepareQuotaUse!=='function'||catalogue?.proofSha!==residentialGeometryProofSha||typeof catalogue.get!=='function'||![readTrustedIssuer,readLiveGeometry,readLegalDecision,readAdmittedGenerated,now].every(x=>typeof x==='function')||refreshAssignment!==null&&typeof refreshAssignment!=='function')throw Error('verified residential owner dependencies required');
  const verify=async(p,signature,kind)=>{
   if(!exact(p,kind==='register'?regKeys:assignKeys)||p.domain!==(kind==='register'?'world63-physical-unit-registration-v1':'world63-public-npc-family-occupancy-v1')||p.basis!==(kind==='register'?'formal-address-registration-only':'formally-authorized-public-occupancy-no-title')||![p.grantId,p.decisionReceipt,p.issuerKeyId,p.batchApprovalId,p.epochId,p.homeId].every(key)||!N(p.epochAt)||!N(p.worldVersion)||p.worldVersion<1||!N(p.issuedAt)||!N(p.expiresAt)||p.expiresAt<=p.issuedAt||p.expiresAt-p.issuedAt>3600000||!hex.test(p.geometrySha)||p.catalogueProofSha!==residentialGeometryProofSha||!sig.test(signature))return null;
   const issuer=await readTrustedIssuer(p.issuerKeyId,kind);if(!issuer?.valid||!issuer.publicKey||!await crypto.subtle.verify('Ed25519',issuer.publicKey,unhex(signature),residentialGrantBytes(p)))return null;
@@ -47,14 +47,32 @@ export function createResidentialRegistrationOwner({db,catalogue,readTrustedIssu
  }
  async function assign({grant:p,signature}={},authority){
   if(authority!==residentialRegistrationAuthority)return fail('owner-required');
-  try{const v=await verify(p,signature,'assign');if(!v||![p.assignmentId,p.householdId,p.publicAvailabilityReceipt].every(key)||!hex.test(p.memberDigest)||!N(p.worldMs)||p.worldMs<p.epochAt||!['main','satellite','town','village','hamlet','dispersed'].includes(p.settlementClass)||!['first','append'].includes(p.cohort)||p.quotaPlanSha!==urbanQuotaPlanSha)return fail('assignment-signature-invalid');
+  try{let v=await verify(p,signature,'assign');if(!v||![p.assignmentId,p.householdId,p.publicAvailabilityReceipt].every(key)||!hex.test(p.memberDigest)||!N(p.worldMs)||p.worldMs<p.epochAt||!['main','satellite','town','village','hamlet','dispersed'].includes(p.settlementClass)||!['first','append'].includes(p.cohort)||p.quotaPlanSha!==urbanQuotaPlanSha)return fail('assignment-signature-invalid');
    const prior=await readAssignment(db,p);if(prior)return prior.grant_hash===v.fingerprint?{ok:true,replayed:true,writes:0,homeId:prior.home_id,assignedMembers:prior.member_count,householdKind:prior.member_count===1?'single-person':'multi-person',kinshipVerified:null,currentStateVerified:false,historicalReceipt:true,legalTitle:null}:fail('assignment-replay-conflict');
    if(!active(p,v))return fail('assignment-expired');const r=await readUnit(db,p),row=await catalogue.get(p.homeId);if(!r||!row||r.geometry_sha!==row.geometrySha||p.geometrySha!==row.geometrySha)return fail('registered-live-home-required');const currentGeometry=await live(p,row);if(!currentGeometry)return fail('registered-live-home-required');
    const d=await readLegalDecision(p,'assign');if(d?.valid!==true||d.decisionReceipt!==p.decisionReceipt||d.homeId!==p.homeId||d.basis!==p.basis||d.worldVersion!==p.worldVersion||d.publicAvailabilityReceipt!==p.publicAvailabilityReceipt||d.householdId!==p.householdId||d.publicOccupancyAuthorized!==true)return fail('public-housing-right-unverified');
    const rows=await all(db,"SELECT ordinal,cid,generation,revision,state_hash FROM society_pop_members WHERE epoch_id=? AND epoch_at=? AND json_extract(current_json,'$.household')=? ORDER BY ordinal LIMIT 5",p.epochId,p.epochAt,p.householdId);if(!rows?.length||rows.length>4||rows.length!==p.householdSize||r.district!==p.district)return fail('household-not-confirmed-or-capacity');if(currentGeometry.sleepingPlacesVerified<rows.length||r.verified_sleeping_places<rows.length)return fail('actual-independent-beds-insufficient');
    const members=rows.map(x=>({ordinal:x.ordinal,cid:x.cid,generation:x.generation,revision:x.revision,stateHash:x.state_hash}));if(await hash(members)!==p.memberDigest)return fail('household-version-changed');
-   const writes=[];for(const m of members){const q={epochId:p.epochId,epochAt:p.epochAt,ordinal:m.ordinal},member=await readFormalPopMember(db,q,P),admitted=await readAdmittedGenerated(q);
+   const memberStates=[];for(const m of members){const q={epochId:p.epochId,epochAt:p.epochAt,ordinal:m.ordinal},member=await readFormalPopMember(db,q,P),admitted=await readAdmittedGenerated(q);
     if(!member?.materialized||member.sourceKind!=='generated-npc'||member.registeredCid!==m.cid||member.registeredGeneration!==m.generation||member.overlayRevision!==m.revision||member.current?.household!==p.householdId||member.current.homeId!=null||admitted?.formalRangeAdmitted!==true||admitted?.registeredCid!==m.cid||admitted?.registeredGeneration!==m.generation||admitted?.alive!==true||(admitted?.admissionSource==='first-batch-range-v1'?'first':admitted?.admissionSource==='append-only-tranche-v1'?'append':null)!==p.cohort||await hash(member.current)!==m.stateHash)return fail('current-member-unverified-or-housed');
+    memberStates.push({m,q,member});
+   }
+   // Existing write guard remains exact. Refresh only an already authorized,
+   // identical business grant immediately before forming the final event
+   // proofs; no earlier write has taken place. The callback is internal and
+   // default-off, never a public or generic authority.
+   if(refreshAssignment){
+    const z=await refreshAssignment(p,signature);
+    if(z){
+     const next=z.grant,mutable=new Set(['worldVersion','worldMs','issuedAt','expiresAt']);
+     if(!next||!exact(next,assignKeys)||!Object.keys(p).every(k=>mutable.has(k)||canonical(p[k])===canonical(next[k]))||!N(next.worldVersion)||next.worldVersion<p.worldVersion||!N(next.worldMs)||next.worldMs<p.worldMs)return fail('late-assignment-business-scope-changed');
+     const nv=await verify(next,z.signature,'assign');if(!nv||!active(next,nv))return fail('late-assignment-signature-invalid');
+     const freshGeometry=await live(next,row);if(!freshGeometry||freshGeometry.sleepingPlacesVerified<members.length)return fail('late-assignment-geometry-unverified');
+     const freshDecision=await readLegalDecision(next,'assign');if(freshDecision?.valid!==true||freshDecision.decisionReceipt!==next.decisionReceipt||freshDecision.homeId!==next.homeId||freshDecision.basis!==next.basis||freshDecision.worldVersion!==next.worldVersion||freshDecision.publicAvailabilityReceipt!==next.publicAvailabilityReceipt||freshDecision.householdId!==next.householdId||freshDecision.publicOccupancyAuthorized!==true)return fail('late-public-housing-right-unverified');
+     p=next;signature=z.signature;v=nv;
+    }
+   }
+   const writes=[];for(const {m,q,member} of memberStates){
     const h=await hash([p.assignmentId,m.ordinal,m.cid,m.generation]),e={...q,populationReference:member.populationReference,cid:m.cid,generation:m.generation,requestId:'residence-'+h,proofId:'residence-proof-'+h,expectedRevision:m.revision,worldMs:p.worldMs,worldVersion:p.worldVersion,type:'residence',data:{district:r.district,homeId:r.home_id}};
     const proof=await formalPopEventProofDescriptor(e,P);if(!proof||await hash(e)!==proof.payloadHash)return fail('residence-proof-unavailable');
     const next={...member.current,reason:'formal-materialized-event-overlay',district:r.district,homeId:r.home_id};

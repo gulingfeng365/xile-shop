@@ -31,7 +31,8 @@ test('bank search resolves the original physical doorway; nearby live stops have
   const q=stops.get(name),t=w.at(q.i*width,originY(q.j)),[x,y]=t.stops[t.key?'stop'+t.key:'bus'];
   return [name,walkingConnectionDistance({x,y},{x:bank[0],y:bank[1]},{width:w.w,walkable:open})];
  });
- assert.deepEqual(egress,[['银杏路',700],['大学路',811]]);
+ // Current surveyed University Road access includes a ten-unit turn.
+ assert.deepEqual(egress,[['银杏路',700],['大学路',821]]);
 });
 
 test('civic shortcuts keep the exact physical door, never generic station aliases',()=>{

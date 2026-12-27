@@ -1,0 +1,220 @@
+{
+  "module": "pop-formal-initial-simulation-runtime.mjs",
+  "replacesVerifiedRuntimeSHA256": "fcd141a0ecdd979f250f8b11cf793ce9f68b2424cd6a3793ade5710e4d4b7970",
+  "encoding": "gzip+base64",
+  "runtimeBytes": 196031,
+  "runtimeSHA256": "7d46255b98be565730310adf08a8d7f33d73037ac17bf6275e4b10edcb148528",
+  "compressedBytes": 63542,
+  "compressedSHA256": "d47a2245066bce1acda297ec9057184741ac845e6d94da8e58e82b33cb8119aa",
+  "base64Characters": 84724,
+  "base64SHA256": "638639cabbe9f87f5c52954c15be79afabfda5574b568bdede2818c83a4ec1aa",
+  "parts": [
+    {
+      "path": "world63-formal-initial-simulation-finish-group-runtime.part1.txt",
+      "characters": 20000,
+      "sha256": "212b7f087702b727515c750f8d7a20bbc8ab31dafa3a4b79b2f140759f06bcb3"
+    },
+    {
+      "path": "world63-formal-initial-simulation-finish-group-runtime.part2.txt",
+      "characters": 20000,
+      "sha256": "d0199a15e7f22df6fddc8ba2c3a67ed5c8361147e9cb85020bbeec42b5252cc2"
+    },
+    {
+      "path": "world63-formal-initial-simulation-finish-group-runtime.part3.txt",
+      "characters": 20000,
+      "sha256": "6748bc309aaa3fbde1cbae3cbc306def1a7616eb0e9896f505a9c59a2ffc93e1"
+    },
+    {
+      "path": "world63-formal-initial-simulation-finish-group-runtime.part4.txt",
+      "characters": 20000,
+      "sha256": "a4dba1476612ebd47703cca012f689d14955101578de85d49652cfe2abe7e1f3"
+    },
+    {
+      "path": "world63-formal-initial-simulation-finish-group-runtime.part5.txt",
+      "characters": 4724,
+      "sha256": "e05d351e1cf1b832e5113cd892f7ed3a4747b7e4799aedd279941c3736f6eeac"
+    }
+  ],
+  "sourceOnly": true,
+  "defaultOff": "existing main/pin gate unchanged; no new scope or approval",
+  "requiresAdditionalSchema": false,
+  "preservesLogicalManifestDigest": true,
+  "preservesRenderedScriptFix": true,
+  "build": {
+    "esbuild": "0.25.12",
+    "command": "esbuild development/society/world63-pop-initial-simulation-control.mjs --bundle --minify --format=esm --platform=browser --target=es2022",
+    "baselineReplaySHA256": "fcd141a0ecdd979f250f8b11cf793ce9f68b2424cd6a3793ade5710e4d4b7970"
+  },
+  "sourceFiles": [
+    {
+      "path": "development/society/world63-pop-initial-simulation-state.mjs",
+      "oldSHA256": "90138a242f40ab1dabaff1caeef20762c9f25a9af97250b15ac381f7baeed9f4",
+      "newSHA256": "5c7203f2ee260f1c496055e250c7bb26662829b12ff5c254c168d66e91e09018"
+    },
+    {
+      "path": "development/society/world63-pop-initial-simulation-control.mjs",
+      "oldSHA256": "b0de5a17097f41878c1a77b585960e8222e87cb823809f8cee6bd1ebd486a937",
+      "newSHA256": "8ca69bc63f5ab9d8504d53e13b7fd08c8158c290f7979796fedaa070f22e4006"
+    }
+  ],
+  "tests": {
+    "sqliteBothThreeLane": [
+      {
+        "actualNativeSQLite": true,
+        "syntheticSourceOnly": true,
+        "exactUnion": 1536,
+        "groupedWave": {
+          "ms": 1581.5961070000003,
+          "bridgeCalls": 8,
+          "dbBatches": 8
+        },
+        "singleProof": {
+          "ms": 169.25654099999974,
+          "bridgeCalls": 3,
+          "dbBatches": 3
+        },
+        "groupedProof": null,
+        "candidateGroup": false,
+        "samePartitionProjection": false,
+        "revokedDuringArchiveDenied": false,
+        "firstWavePeople": 1536,
+        "lateEligibility512": false,
+        "groupReads": 1,
+        "initialized": 1535,
+        "preservedCanonical": 1,
+        "ordinaryVersionAdvance": true,
+        "minorVerified": true,
+        "dynamicOverlay": true,
+        "revoked": true,
+        "reservationResponseLossNoSource": true,
+        "noOtherDomainChangesDuringInitialization": true,
+        "productionWrites": 0
+      },
+      {
+        "actualNativeSQLite": true,
+        "syntheticSourceOnly": true,
+        "exactUnion": 1536,
+        "groupedWave": {
+          "ms": 837.0581050000001,
+          "bridgeCalls": 6,
+          "dbBatches": 6
+        },
+        "singleProof": {
+          "ms": 147.64305600000034,
+          "bridgeCalls": 3,
+          "dbBatches": 3
+        },
+        "groupedProof": {
+          "ms": 139.0602859999999,
+          "bridgeCalls": 1,
+          "dbBatches": 1
+        },
+        "candidateGroup": true,
+        "samePartitionProjection": true,
+        "revokedDuringArchiveDenied": true,
+        "firstWavePeople": 1536,
+        "lateEligibility512": false,
+        "groupReads": 1,
+        "initialized": 1535,
+        "preservedCanonical": 1,
+        "ordinaryVersionAdvance": true,
+        "minorVerified": true,
+        "dynamicOverlay": true,
+        "revoked": true,
+        "reservationResponseLossNoSource": true,
+        "noOtherDomainChangesDuringInitialization": true,
+        "productionWrites": 0
+      }
+    ],
+    "sqliteCandidateLateEligibility": [
+      {
+        "actualNativeSQLite": true,
+        "syntheticSourceOnly": true,
+        "exactUnion": 1536,
+        "groupedWave": {
+          "ms": 1409.373268,
+          "bridgeCalls": 5,
+          "dbBatches": 6
+        },
+        "singleProof": {
+          "ms": 332.3204820000001,
+          "bridgeCalls": 3,
+          "dbBatches": 3
+        },
+        "groupedProof": {
+          "ms": 202.08062700000028,
+          "bridgeCalls": 1,
+          "dbBatches": 1
+        },
+        "candidateGroup": true,
+        "samePartitionProjection": true,
+        "revokedDuringArchiveDenied": true,
+        "firstWave1024": true,
+        "lateEligibility512": true,
+        "groupReads": 1,
+        "initialized": 1535,
+        "preservedCanonical": 1,
+        "ordinaryVersionAdvance": true,
+        "minorVerified": true,
+        "dynamicOverlay": true,
+        "revoked": true,
+        "reservationResponseLossNoSource": true,
+        "noOtherDomainChangesDuringInitialization": true,
+        "productionWrites": 0
+      }
+    ],
+    "nativeExactOldNewHybrid": [
+      {
+        "actualNativeD1": true,
+        "syntheticSourceOnly": true,
+        "exactUnion": 3072,
+        "oldFirstWave1536": true,
+        "resumedNewWave1536": true,
+        "oldReadsNewComplete": true,
+        "immutableOldPartitions": true,
+        "jobNotRecreated": true,
+        "oldWave": {
+          "ms": 6452.625305,
+          "bridgeCalls": 8,
+          "dbBatches": 8
+        },
+        "newWave": {
+          "ms": 5926.3265379999975,
+          "bridgeCalls": 5,
+          "dbBatches": 5
+        },
+        "singleProof": {
+          "ms": 986.266681000001,
+          "bridgeCalls": 3,
+          "dbBatches": 3
+        },
+        "groupedProof": {
+          "ms": 262.45307599999796,
+          "bridgeCalls": 1,
+          "dbBatches": 1
+        },
+        "revocationDuringArchiveDenied": true,
+        "htmlScriptParses": true,
+        "groupReads": 2,
+        "initialized": 3071,
+        "preservedCanonical": 1,
+        "ordinaryVersionAdvance": true,
+        "minorVerified": true,
+        "dynamicOverlay": true,
+        "revoked": true,
+        "reservationResponseLossNoSource": true,
+        "noOtherDomainChangesDuringInitialization": true,
+        "productionWrites": 0
+      }
+    ],
+    "nativeLocalOnly": true,
+    "productionReads": 0,
+    "productionWrites": 0,
+    "limitations": "Native Workerd D1 on synthetic source fixture; not official wall throughput prediction. Old start vs new continuation has an extra registration check; direct three partition read comparison is equivalent. Same job/pin resumed from durable old boundary; prior records immutable, no duplicate, old reads new."
+  },
+  "releaseConditions": [
+    "Source-only; preserve exact current official module map, bindings, worker main, active authorization pin, exact scope, approval, original time, and schema.",
+    "No hot swap while a reserved/unsettled wave exists. Only after root confirms durable wave boundary, same job/scope and authorization, exact unit replacement and rechecks runtime version. No new start/campaign/receipt generation beyond existing approved job.",
+    "Rollback exact prior aux/version only after completed boundary, preserve durable records; old reads new proven in native fixture. If any unknown outcome/revoke/expired scope, stop without re-submit."
+  ]
+}

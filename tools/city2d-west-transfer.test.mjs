@@ -155,7 +155,7 @@ import {findFootPath} from '../site/city2d-journey-guide.js';
 import {wards} from '../site/city2d-atlas.js';
 import {onRoad} from '../site/city2d-streets.js';
 import {destinationAccess} from '../site/city2d-destination-search.js';
-const survey=new Function('findFootPath',entry.slice(entry.indexOf('function* surveyBusWalks('),entry.indexOf('function offerAutomaticTrip('))+'return surveyBusWalks')(findFootPath);
+const survey=new Function('findFootPath',entry.slice(entry.indexOf('function* surveyBoardingWalk('),entry.indexOf('function offerAutomaticTrip('))+'return surveyBusWalks')(findFootPath);
 const area=wards.find(q=>q.name==='杏花旧坊'),block=world.at(area.i*width,originY(area.j));
 const safeArea=(u,v)=>{
  const tile=world.at(u,v);
@@ -191,8 +191,8 @@ test('a distant verified route can be previewed without spawning or boarding a l
  const regionals=regionalCityBuses({specs:[federalAvenueBus]});
  const local={services:()=>campus.services(world)};
  assert.equal(campus.state(world,goal.x,goal.y),'out-of-area');
- const choose=new Function('silverService','regionalBus','campusFederalValidation','world','regionalPlanningAccess',
-  entry.slice(entry.indexOf('function previewBusServices('),entry.indexOf('function offerAutomaticTrip('))+'return previewBusServices')(local,regionals,campus,world,1200);
+ const choose=new Function('silverService','regionalBus','campusFederalValidation','world','regionalPlanningAccess','cross',
+  entry.slice(entry.indexOf('function previewBusServices('),entry.indexOf('function offerAutomaticTrip('))+'return previewBusServices')(local,regionals,campus,world,1200,null);
  assert.deepEqual(choose(goal,old),[]);
  for(let n=0;n<2000&&campus.planningPending(world);n++)campus.pumpPlanning(world);
  const available=choose(goal,old);

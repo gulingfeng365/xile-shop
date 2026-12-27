@@ -1,0 +1,477 @@
+{
+  "format": "world63-c38-final-range-checkpoint-r639-rollout-v1",
+  "sourcePR": 960,
+  "sourceGit": "de656111",
+  "baseline": {
+    "release": "R639",
+    "worker": "a0b7b6d9-45b1-40a8-990c-44985ed38d5e",
+    "workerNumber": 678,
+    "deployment": "2eb23b88-6786-4847-b5c4-f2387a7f4c41",
+    "traffic": 100,
+    "mainSha256": "fe7f883b926b1fff3a4c3552bff8164d1ae578e26cc5df3c4733adb322a5c16c",
+    "bindingCount": 63,
+    "moduleCount": 29,
+    "inspection": "disabled",
+    "formalPilotScopePresent": false,
+    "bindings": [
+      {
+        "name": "C38_FORMAL_ORIGIN",
+        "type": "service"
+      },
+      {
+        "name": "POP_CATALOG_STAFFING_DB",
+        "type": "d1"
+      },
+      {
+        "name": "POP_CLEANING_PILOT_DB",
+        "type": "d1"
+      },
+      {
+        "name": "POP_CLINIC_PILOT_DB",
+        "type": "d1"
+      },
+      {
+        "name": "POP_LIFECYCLE_DB",
+        "type": "d1"
+      },
+      {
+        "name": "POP_MARKET_PILOT_DB",
+        "type": "d1"
+      },
+      {
+        "name": "POP_NATIONAL_DB",
+        "type": "d1"
+      },
+      {
+        "name": "POP_PILOT_DB",
+        "type": "d1"
+      },
+      {
+        "name": "POP_RETAIL_PILOT_DB",
+        "type": "d1"
+      },
+      {
+        "name": "SOCIETY",
+        "type": "plain_text"
+      },
+      {
+        "name": "WORLD_CLOCK",
+        "type": "service"
+      },
+      {
+        "name": "WORLD63_C38_ALIAS_SCOPE",
+        "type": "plain_text"
+      },
+      {
+        "name": "WORLD63_COAST_PILOT",
+        "type": "plain_text"
+      },
+      {
+        "name": "WORLD63_COAST_PILOT_AUDIENCE",
+        "type": "plain_text"
+      },
+      {
+        "name": "WORLD63_DUAL_PHASE",
+        "type": "plain_text"
+      },
+      {
+        "name": "WORLD63_FORMAL_ENCOUNTER_ACTIVE",
+        "type": "plain_text"
+      },
+      {
+        "name": "WORLD63_FORMAL_ENCOUNTER_SCOPE",
+        "type": "plain_text"
+      },
+      {
+        "name": "WORLD63_HIGHWAY_TOLL",
+        "type": "plain_text"
+      },
+      {
+        "name": "WORLD63_NPC_ENTRY_ACTIVE",
+        "type": "plain_text"
+      },
+      {
+        "name": "WORLD63_NPC_ENTRY_OWNER_KEY",
+        "type": "plain_text"
+      },
+      {
+        "name": "WORLD63_NPC_ENTRY_SCOPE",
+        "type": "secret_text"
+      },
+      {
+        "name": "WORLD63_OWNER_AK47_SCOPE",
+        "type": "secret_text"
+      },
+      {
+        "name": "WORLD63_OWNER_ROLLOUT",
+        "type": "plain_text"
+      },
+      {
+        "name": "WORLD63_POP_CATALOG_ACTIVE",
+        "type": "plain_text"
+      },
+      {
+        "name": "WORLD63_POP_CATALOG_EPOCH",
+        "type": "plain_text"
+      },
+      {
+        "name": "WORLD63_POP_CATALOG_ID",
+        "type": "plain_text"
+      },
+      {
+        "name": "WORLD63_POP_CATALOG_UID",
+        "type": "secret_text"
+      },
+      {
+        "name": "WORLD63_POP_CLEANING_ACTIVE",
+        "type": "plain_text"
+      },
+      {
+        "name": "WORLD63_POP_CLEANING_EPOCH",
+        "type": "plain_text"
+      },
+      {
+        "name": "WORLD63_POP_CLEANING_ID",
+        "type": "plain_text"
+      },
+      {
+        "name": "WORLD63_POP_CLEANING_UID",
+        "type": "secret_text"
+      },
+      {
+        "name": "WORLD63_POP_CLINIC_ACTIVE",
+        "type": "plain_text"
+      },
+      {
+        "name": "WORLD63_POP_CLINIC_EPOCH",
+        "type": "plain_text"
+      },
+      {
+        "name": "WORLD63_POP_CLINIC_ID",
+        "type": "plain_text"
+      },
+      {
+        "name": "WORLD63_POP_CLINIC_UID",
+        "type": "secret_text"
+      },
+      {
+        "name": "WORLD63_POP_LEGACY_ROLLOUT",
+        "type": "plain_text"
+      },
+      {
+        "name": "WORLD63_POP_LEGACY_SCOPE",
+        "type": "plain_text"
+      },
+      {
+        "name": "WORLD63_POP_LIFECYCLE_ACTIVE",
+        "type": "plain_text"
+      },
+      {
+        "name": "WORLD63_POP_LIFECYCLE_EPOCH",
+        "type": "plain_text"
+      },
+      {
+        "name": "WORLD63_POP_LIFECYCLE_ID",
+        "type": "plain_text"
+      },
+      {
+        "name": "WORLD63_POP_LIFECYCLE_UID",
+        "type": "secret_text"
+      },
+      {
+        "name": "WORLD63_POP_MARKET_ACTIVE",
+        "type": "plain_text"
+      },
+      {
+        "name": "WORLD63_POP_MARKET_EPOCH",
+        "type": "plain_text"
+      },
+      {
+        "name": "WORLD63_POP_MARKET_ID",
+        "type": "plain_text"
+      },
+      {
+        "name": "WORLD63_POP_MARKET_UID",
+        "type": "secret_text"
+      },
+      {
+        "name": "WORLD63_POP_NATIONAL_ACTIVE",
+        "type": "plain_text"
+      },
+      {
+        "name": "WORLD63_POP_NATIONAL_EPOCH",
+        "type": "plain_text"
+      },
+      {
+        "name": "WORLD63_POP_NATIONAL_ID",
+        "type": "plain_text"
+      },
+      {
+        "name": "WORLD63_POP_NATIONAL_UID",
+        "type": "secret_text"
+      },
+      {
+        "name": "WORLD63_POP_PILOT_ACTIVE",
+        "type": "plain_text"
+      },
+      {
+        "name": "WORLD63_POP_PILOT_EPOCH",
+        "type": "plain_text"
+      },
+      {
+        "name": "WORLD63_POP_PILOT_ID",
+        "type": "plain_text"
+      },
+      {
+        "name": "WORLD63_POP_PILOT_UID",
+        "type": "secret_text"
+      },
+      {
+        "name": "WORLD63_POP_RETAIL_ACTIVE",
+        "type": "plain_text"
+      },
+      {
+        "name": "WORLD63_POP_RETAIL_EPOCH",
+        "type": "plain_text"
+      },
+      {
+        "name": "WORLD63_POP_RETAIL_ID",
+        "type": "plain_text"
+      },
+      {
+        "name": "WORLD63_POP_RETAIL_UID",
+        "type": "secret_text"
+      },
+      {
+        "name": "WORLD63_POP_REVIEW_INSPECTION",
+        "type": "plain_text"
+      },
+      {
+        "name": "WORLD63_QA_MANUFACTURING_ACTIVE",
+        "type": "plain_text"
+      },
+      {
+        "name": "WORLD63_QA_MANUFACTURING_SCOPE",
+        "type": "secret_text"
+      },
+      {
+        "name": "WORLD63_VEHICLE_INSTANCE",
+        "type": "plain_text"
+      },
+      {
+        "name": "XILE_DB",
+        "type": "d1"
+      },
+      {
+        "name": "XILE_OWNER_UID",
+        "type": "secret_text"
+      }
+    ],
+    "modules": {
+      "world63-rural-rights-catalogue-data.mjs": "f64df535bed8d906aa0a7839c489f8824b70a826f5eea1c018bdbd2c2f5a98b6",
+      "pop-formal-entry-employer-runtime.mjs": "9103b67debf3830d9053b099c8b1582501c9d960166585f2e79876d60e8ce90e",
+      "pop-retail-pilot-runtime.mjs": "bafb9515349e165291d41c397690e87177c732599d7ed5d600b0fecf584f141c",
+      "formal-household-economy.mjs": "15e918865659bf06a54f49478d3277cd7846d6061f66065b6a8210b147b4c906",
+      "pop-compact-simulation-admission-pilot-runtime.mjs": "0f8b2db1d79c08ed9bb7851916aaa9cff3f9e36551a4abc4e090ed2bf379c3bb",
+      "pop-formal-local-scene-runtime.mjs": "7435b02296f4da74acd531fbbf51521c5a0814d0eb2b55e5c575012fe4bde1ee",
+      "pop-formal-workforce-capacity-runtime.mjs": "c6daf503c7803eadc0cc17f6cc389a0752951da18a9de429031b920bff38e101",
+      "pop-lifecycle-pilot-runtime.mjs": "c74c373a3909955635659e242eb1e3794d31e7b5c725e42ee78a0c1c8fdfb035",
+      "pop-named-market-runtime.mjs": "385ebef1ae9becbf3b7e5f912eff68d6734640e552c9e23468395d2d06a8baf8",
+      "pop-c38-formal-runtime.mjs": "134c8f38baa05e1607362fcf28170a64f4c176e65a1c44e855e528c3971dd8d3",
+      "public-services-runtime.mjs": "59e295f94feb79dd0368dd0817b81de923a27be8bd63d0e155660e273908da36",
+      "pop-formal-append-scene-runtime.mjs": "a46914b0c4b7a5b554b7cd0244146d4e69ac1b0878dd1e173d5894614accc96b",
+      "pop-formal-legacy-runtime.mjs": "c7cddd06ab523da80429735d64ca85be6ac44afec9909976956fe95ca3f1d918",
+      "pop-national-runtime.mjs": "c15034a59602231443c866a8591dafa4511a27d4b939a2ab63cc4fbff59d51ce",
+      "pop-pilot-runtime.mjs": "0c523b87806b466bb3d2266887cfeb465db5e31d1a041a83c877ab2ba3f56803",
+      "worker.js": "fe7f883b926b1fff3a4c3552bff8164d1ae578e26cc5df3c4733adb322a5c16c",
+      "world63-initial-housing-runtime.mjs": "ea8edb37cd1f8bd8c679aca64d71ceac737fb9a1200d420f623fc3b76af97415",
+      "pop-catalog-staffing-runtime.mjs": "1a1675838d34b998dec827d0a0d6ba6be958d26f10a8998fd1cdb30e74196bcc",
+      "pop-formal-economic-pressure-runtime.mjs": "1ffbf90e4908a2ca08ba14427cd52014e1506c25df5ecaf8ff8e7cf5709a01dc",
+      "pop-formal-generated-runtime.mjs": "9e3d465bee577c852747a48f0b8fa8444d8ed6d6c2d12ec8ddacf020a9ae7352",
+      "pop-formal-income-runtime.mjs": "87cc3572b4438fb6e2ccadddc38a0d30a6d4dbc71451129e61e85a7cd5783f1f",
+      "pop-formal-population-review-inspection-runtime.mjs": "2762b0daa21857ddf988cb50697d4b63ffc04cf110886ec22bb8f926d83fb3ad",
+      "pop-service-pilot-runtime.mjs": "b75ab454bd50ba5b6de41c10469e416e1abba01686db0af837e9c45f3ed34eb5",
+      "pop-formal-motion-encounter-runtime.mjs": "4746f1ff240592f00a2d818ad584ca44727923d908251f1bd464fd3b0cd0962f",
+      "pop-formal-physical-worksites-runtime.mjs": "402533e10652f9c0290ae821f8cb4fc77b46ebf3e6a95a909ca0ea8034b84882",
+      "world63-owner-rural-rights-runtime.mjs": "62f038ba6842c03cffe685eeee828eeab40961b923ed9260a7ef9bcfbcb3d375",
+      "rescue-depot-bays-runtime.mjs": "c86f8cfa650efe78c62211f8003bc14c48d42bd7288c2654bfe5dbd55b54bdb5",
+      "world63-rural-rights-extension-data.mjs": "54216e6b7ac79dc1b1deca50da6a33590e4960205a0156ef0d8b73d802d11cca",
+      "vehicle-parking-runtime.mjs": "83305e59461843b87eb7e9199151925621f103afb77494438665827e5395fe5c"
+    }
+  },
+  "candidate": {
+    "module": "pop-c38-formal-runtime.mjs",
+    "sourcePath": "development/society/pop-c38-formal-runtime.mjs",
+    "oldSha256": "134c8f38baa05e1607362fcf28170a64f4c176e65a1c44e855e528c3971dd8d3",
+    "newSha256": "b5449c76767af3c7eaf058f42add380bf037e9362f8fba0f6fde6591d3d1a2c6",
+    "oldBytes": 89729,
+    "newBytes": 91889,
+    "modules": {
+      "world63-rural-rights-catalogue-data.mjs": "f64df535bed8d906aa0a7839c489f8824b70a826f5eea1c018bdbd2c2f5a98b6",
+      "pop-formal-entry-employer-runtime.mjs": "9103b67debf3830d9053b099c8b1582501c9d960166585f2e79876d60e8ce90e",
+      "pop-retail-pilot-runtime.mjs": "bafb9515349e165291d41c397690e87177c732599d7ed5d600b0fecf584f141c",
+      "formal-household-economy.mjs": "15e918865659bf06a54f49478d3277cd7846d6061f66065b6a8210b147b4c906",
+      "pop-compact-simulation-admission-pilot-runtime.mjs": "0f8b2db1d79c08ed9bb7851916aaa9cff3f9e36551a4abc4e090ed2bf379c3bb",
+      "pop-formal-local-scene-runtime.mjs": "7435b02296f4da74acd531fbbf51521c5a0814d0eb2b55e5c575012fe4bde1ee",
+      "pop-formal-workforce-capacity-runtime.mjs": "c6daf503c7803eadc0cc17f6cc389a0752951da18a9de429031b920bff38e101",
+      "pop-lifecycle-pilot-runtime.mjs": "c74c373a3909955635659e242eb1e3794d31e7b5c725e42ee78a0c1c8fdfb035",
+      "pop-named-market-runtime.mjs": "385ebef1ae9becbf3b7e5f912eff68d6734640e552c9e23468395d2d06a8baf8",
+      "pop-c38-formal-runtime.mjs": "b5449c76767af3c7eaf058f42add380bf037e9362f8fba0f6fde6591d3d1a2c6",
+      "public-services-runtime.mjs": "59e295f94feb79dd0368dd0817b81de923a27be8bd63d0e155660e273908da36",
+      "pop-formal-append-scene-runtime.mjs": "a46914b0c4b7a5b554b7cd0244146d4e69ac1b0878dd1e173d5894614accc96b",
+      "pop-formal-legacy-runtime.mjs": "c7cddd06ab523da80429735d64ca85be6ac44afec9909976956fe95ca3f1d918",
+      "pop-national-runtime.mjs": "c15034a59602231443c866a8591dafa4511a27d4b939a2ab63cc4fbff59d51ce",
+      "pop-pilot-runtime.mjs": "0c523b87806b466bb3d2266887cfeb465db5e31d1a041a83c877ab2ba3f56803",
+      "worker.js": "fe7f883b926b1fff3a4c3552bff8164d1ae578e26cc5df3c4733adb322a5c16c",
+      "world63-initial-housing-runtime.mjs": "ea8edb37cd1f8bd8c679aca64d71ceac737fb9a1200d420f623fc3b76af97415",
+      "pop-catalog-staffing-runtime.mjs": "1a1675838d34b998dec827d0a0d6ba6be958d26f10a8998fd1cdb30e74196bcc",
+      "pop-formal-economic-pressure-runtime.mjs": "1ffbf90e4908a2ca08ba14427cd52014e1506c25df5ecaf8ff8e7cf5709a01dc",
+      "pop-formal-generated-runtime.mjs": "9e3d465bee577c852747a48f0b8fa8444d8ed6d6c2d12ec8ddacf020a9ae7352",
+      "pop-formal-income-runtime.mjs": "87cc3572b4438fb6e2ccadddc38a0d30a6d4dbc71451129e61e85a7cd5783f1f",
+      "pop-formal-population-review-inspection-runtime.mjs": "2762b0daa21857ddf988cb50697d4b63ffc04cf110886ec22bb8f926d83fb3ad",
+      "pop-service-pilot-runtime.mjs": "b75ab454bd50ba5b6de41c10469e416e1abba01686db0af837e9c45f3ed34eb5",
+      "pop-formal-motion-encounter-runtime.mjs": "4746f1ff240592f00a2d818ad584ca44727923d908251f1bd464fd3b0cd0962f",
+      "pop-formal-physical-worksites-runtime.mjs": "402533e10652f9c0290ae821f8cb4fc77b46ebf3e6a95a909ca0ea8034b84882",
+      "world63-owner-rural-rights-runtime.mjs": "62f038ba6842c03cffe685eeee828eeab40961b923ed9260a7ef9bcfbcb3d375",
+      "rescue-depot-bays-runtime.mjs": "c86f8cfa650efe78c62211f8003bc14c48d42bd7288c2654bfe5dbd55b54bdb5",
+      "world63-rural-rights-extension-data.mjs": "54216e6b7ac79dc1b1deca50da6a33590e4960205a0156ef0d8b73d802d11cca",
+      "vehicle-parking-runtime.mjs": "83305e59461843b87eb7e9199151925621f103afb77494438665827e5395fe5c"
+    },
+    "bindingChanges": 0,
+    "routeChanges": 0,
+    "assetsChanges": 0,
+    "scopeChanges": 0,
+    "formalRolloutIncludes959": false
+  },
+  "rollback": {
+    "restoreVersion": "a0b7b6d9-45b1-40a8-990c-44985ed38d5e",
+    "previousDeployment": "2eb23b88-6786-4847-b5c4-f2387a7f4c41",
+    "percent": 100,
+    "expectedModuleSha256": "134c8f38baa05e1607362fcf28170a64f4c176e65a1c44e855e528c3971dd8d3",
+    "bindings": 63,
+    "moduleCount": 29
+  },
+  "validation": {
+    "sourceEvidence": {
+      "command": "node tools/world63-c38-final-range-checkpoint-native-sqlite.mjs <exact-r639-old-module-path> <candidate-module-path>",
+      "runtime": "Node 24 SQLite in-memory transaction-backed D1-shaped adapter; synthetic archive RPC and source profile, independently generated Ed25519 manifest; no Workerd remote, no official identities or production records",
+      "actual": {
+        "actualNativeSQLite": true,
+        "syntheticOnly": true,
+        "actualRuntimeOldAndNew": true,
+        "actualVerifiedSignedManifest": true,
+        "fixtureArchiveRpc": true,
+        "actualRows": 1536,
+        "identicalReceipts": true,
+        "old": {
+          "ms": 1062.2790479999999,
+          "counts": {
+            "first": 4,
+            "batches": [
+              3,
+              3,
+              3,
+              6
+            ],
+            "bindings": 8,
+            "archiveCalls": 1,
+            "privateGroupCalls": 1
+          },
+          "phase": {
+            "contextClockMs": 0,
+            "bridgeCold": true,
+            "bridgeMs": 61,
+            "localPinMs": 13,
+            "initialScopeQueueMs": 0,
+            "initialScopeMs": 3,
+            "privateGroupQueueMs": 140,
+            "privateGroupMs": 148,
+            "initialCollisionQueueMs": 44,
+            "initialCollisionMs": 153,
+            "finalArchiveMs": 95,
+            "finalCheckpointQueueMs": 3,
+            "finalCheckpointMs": 174,
+            "formalGroupTotalMs": 1057
+          }
+        },
+        "new": {
+          "ms": 384.58198600000014,
+          "counts": {
+            "first": 3,
+            "batches": [
+              3,
+              3,
+              3,
+              7
+            ],
+            "bindings": 7,
+            "archiveCalls": 1,
+            "privateGroupCalls": 1
+          },
+          "phase": {
+            "contextClockMs": 0,
+            "bridgeCold": true,
+            "bridgeMs": 15,
+            "localPinMs": 3,
+            "initialScopeQueueMs": 0,
+            "initialScopeMs": 3,
+            "privateGroupQueueMs": 44,
+            "privateGroupMs": 67,
+            "initialCollisionQueueMs": 5,
+            "initialCollisionMs": 73,
+            "finalArchiveMs": 12,
+            "finalCheckpointQueueMs": 0,
+            "finalCheckpointMs": 59,
+            "formalGroupTotalMs": 384
+          }
+        },
+        "deniedAfterArchive": {
+          "consumed": true,
+          "registry": true,
+          "revocation": true,
+          "append-revocation": true,
+          "alias-collision": true,
+          "bad-archive": true
+        },
+        "ordinaryTickPreserved": true,
+        "twoLanes": 1024,
+        "singleLaneUnchanged": 512,
+        "preArchiveRevocationNoArchiveRpc": true,
+        "latencyModelMsPerBinding": 100,
+        "alternatingLocalLatencyModel": [
+          {
+            "old": 1063.1412799999998,
+            "new": 873.0934830000006
+          },
+          {
+            "old": 990.0830979999992,
+            "new": 853.5902349999997
+          },
+          {
+            "old": 1159.9148640000003,
+            "new": 988.7579530000003
+          },
+          {
+            "old": 1025.3203509999985,
+            "new": 1139.076718999997
+          }
+        ],
+        "productionReads": 0,
+        "productionWrites": 0,
+        "actualEmploymentAdded": 0
+      },
+      "latencyMeanPairedDifferenceMs": 95.98530075,
+      "warning": "Actual local timing is not production latency. Alternating latency-model run added 100ms per D1 binding, one of four paired comparisons slower; exact structural one-roundtrip reduction proven. No timings from phases treated as additive."
+    },
+    "controlPlaneReadOnly": true,
+    "versionResourcesConfirmed": true,
+    "currentOwnerAccess": "Existing owner A2 and XILE_OWNER_UID secret binding unchanged; owner review inspection remains disabled, former admission scope absent; no real authorization requests or browser operations performed.",
+    "nativeWorkerd": "Not completed; no new pass. Installed local-only Miniflare/Workerd (telemetry disabled, loopback /32 and deny external egress worker) startup initially rejected network setting syntax, then ran but full individual-insert fixture was stopped for slow setup without outcome. Bounded batched synthetic fixture exited with TypeError: fetch failed; SocketError: other side closed (local RPC). No further retry of unavailable runner. Actual #960 Node SQLite proof remains valid, no production/real-source traffic.",
+    "candidateTestSHA": "b5449c76767af3c7eaf058f42add380bf037e9362f8fba0f6fde6591d3d1a2c6"
+  },
+  "restrictions": [
+    "Preserve exactly all current other 28 modules and 63 binding resources from version-specific metadata, main OFF sha, routes, assets, compatibility and private services. No #959 bulk pilot modifications or authority changes.",
+    "Stage only when current active version and all module hashes rechecked; source-only manifest not execution authorization. No new D1, formal records, read campaign or deployment by preparer.",
+    "Restore exact prior version on rollback; no repeat approved campaign."
+  ]
+}

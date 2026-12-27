@@ -112,3 +112,69 @@ test('unreachable or restricted destinations stay explicit and do not invent a l
  assert.match(partialTripCaption('湖心',{to:'鹿鸣湖畔',remaining:24000,walkable:false}),/没有确认可走/);
  assert.equal(silverBusStops.includes('银杏路'),true);
 });
+
+import {readFileSync} from 'node:fs';
+import {findFootPath} from '../site/city2d-journey-guide.js';
+import {pedestrianRoadPlace,pedestrianWalkingPenalty,onRoad} from '../site/city2d-streets.js';
+
+const client=readFileSync(new URL('../site/city2d.js',import.meta.url),'utf8');
+function between(start,end){
+ const u=client.indexOf(start),v=client.indexOf(end,u);
+ assert.ok(u>=0&&v>u);
+ return client.slice(u,v);
+}
+
+test('a partial trip uses the last confirmed leg and never promotes a distance guess',()=>{
+ const cue=partialTripCaption('终点',{to:'未到站',lastStop:'旧站',remaining:2400,
+  legs:[{to:'甲站'},{to:'乙站'}],walkCandidate:true});
+ assert.match(cue,/最后一站是 乙站.*100 米（直线）.*再核对.*没有确认可走的路就留在站边/);
+ assert.doesNotMatch(cue,/旧站|未到站|已经抵达/);
+ assert.match(partialTripCaption('终点',{}),/没有可确认的最后一站/);
+});
+
+test('Finder re-evaluates the current point and never substitutes an adjacent block or disabled platform',()=>{
+ const tile={},neighbour={};
+ let place=neighbour;
+ const finder=Function('world','walkable','publicAreaGround','resolveSafeDestination',
+  between('function resolveMapAccess(','function openCivicRoute(')+'return finderEntrance')(
+  {at:(x,y)=>x===500&&y===500?tile:place},(x,y,f)=>f===0&&(x!==500||y!==500),()=>true,resolveSafeDestination);
+ const entry={key:'door:road-1',name:'门口',point:()=>[500,500]};
+ assert.equal(finder(entry),null);
+ place=tile;
+ const result=finder(entry);
+ assert.equal(result.approximate,true);
+ assert.match(result.name,/（附近）/);
+ for(const key of ['bus:route-1','door:bus','door:stop42','door:metro-1','door:tram-1']){
+  assert.equal(finder({...entry,key}),null,key);
+ }
+ assert.equal(finder({...entry,busSide:'e'}),null);
+ tile.lake=true;assert.equal(finder(entry),null);
+ tile.lake=false;tile.network={tunnel:true};assert.equal(finder(entry),null);
+ entry.point=()=>null;assert.equal(finder(entry),null);
+});
+
+test('the browser boarding survey sweeps the actual long walk and limits roadway exposure',()=>{
+ const survey=Function('findFootPath',
+  between('function* surveyBoardingWalk(','function* surveyBusWalks(')+'return surveyBoardingWalk')(findFootPath);
+ const start={x:7844220,y:8347169};
+ const proof=survey(start,palaceDest,{width:world.w,passable:walkable,
+  roadway:(x,y)=>pedestrianRoadPlace(world.at(x,y),x,y)==='road'?1:0,
+  walkCost:(x,y)=>pedestrianWalkingPenalty(world.at(x,y),x,y)});
+ let progress;
+ do progress=proof.next();while(!progress.done);
+ const {distance,points}=progress.value;
+ assert.deepEqual(points.at(-1),[palaceDest.x,palaceDest.y]);
+ let last=[start.x,start.y],travelled=0,road=0;
+ for(const point of points){
+  const dx=point[0]-last[0],dy=point[1]-last[1],length=Math.hypot(dx,dy);
+  const n=Math.max(1,Math.ceil(length/3));
+  for(let j=1;j<=n;j++){
+   const u=last[0]+dx*j/n,v=last[1]+dy*j/n;
+   assert.ok(walkable(u,v));
+   if(onRoad(world.at(u,v),u,v))road+=length/n;
+  }
+  travelled+=length;last=point;
+ }
+ assert.ok(Math.abs(distance-travelled)<1e-6);
+ assert.ok(distance>48000&&distance<52800&&road/distance<.35);
+});

@@ -1,0 +1,18 @@
+{
+  "module": "pop-formal-bulk-scheduler-pilot-runtime.mjs",
+  "rawBytes": 197614,
+  "rawSha256": "ec3529aef9147141329eeba8aa8416261515f007e90592d2d72b46ff2e18db49",
+  "gzipBytes": 64313,
+  "gzipSha256": "c888e158e66631f0602c504c6ee54e53c03f91fdff77d020e3cfbf6768fee38f",
+  "base64Chars": 85752,
+  "parts": [
+    "tools/world63-formal-bulk-scheduler-pilot-runtime-r639-compact.part1.txt",
+    "tools/world63-formal-bulk-scheduler-pilot-runtime-r639-compact.part2.txt",
+    "tools/world63-formal-bulk-scheduler-pilot-runtime-r639-compact.part3.txt",
+    "tools/world63-formal-bulk-scheduler-pilot-runtime-r639-compact.part4.txt",
+    "tools/world63-formal-bulk-scheduler-pilot-runtime-r639-compact.part5.txt"
+  ],
+  "composerUnchanged": true,
+  "esbuild": "0.25.12",
+  "sourceOnly": true
+}

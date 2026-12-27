@@ -1,5 +1,5 @@
 // Deterministic approved-source runtime factory. Keep existing formal POP CID and range runtime authoritative.
-export function createFormalC38PopulationRuntime(baselineImports,formalPopulationImports){
+export function createFormalC38PopulationRuntime(baselineImports,formalPopulationImports,{readClock}={}){
 if(typeof baselineImports?.populationIndexInfo!=='function'||typeof formalPopulationImports?.readGeneratedAdmission!=='function')throw Error('verified formal dependencies unavailable');
 const allocation=(()=>{
 // Compact proposed allocation. Never infer an existing same-person relation from ordinal equality.
@@ -86,14 +86,30 @@ const b=(db,s,...a)=>db.prepare(s).bind(...a);
 function createFormalC38IdentityBridge({allocation,districts,manifest,signature,readTrustedOwnerKey,readArchive,readCurrentRange,readRevocation,readSource,readSourceOrdinalByPn,readFormalAdmission,db,now=Date.now}={}){
  if(![readTrustedOwnerKey,readArchive,readCurrentRange,readRevocation,readSource,readFormalAdmission,now].every(f=>typeof f==='function')||!db?.prepare||(readSourceOrdinalByPn!==undefined&&typeof readSourceOrdinalByPn!=='function'))throw Error('unconfigured');
  const stableAllocation=JSON.parse(JSON.stringify(allocation)),stableDistricts=JSON.parse(JSON.stringify(districts)),stableManifest=JSON.parse(JSON.stringify(manifest));const allocationDigest=bridgeHash(stableAllocation),districtDigest=bridgeHash(stableDistricts);let map=null;
- async function permit(){
+ // Keep the pre-archive live revocation check and the exact signed archive
+ // proof. Group-only callers may defer the post-archive current-range check
+ // to the same atomic D1 snapshot as final lane collision/member checks.
+ async function permitArchive(){
   try{const m=stableManifest,bytes=bridgeManifestBytes(m);if(!fit(/^[0-9a-f]{128}$/,signature)||m.issuedAt>now()||await allocationDigest!==m.allocationHash)return null;
    const owner=await readTrustedOwnerKey(m.ownerKeyId);if(!ownerValid(owner)||!await crypto.subtle.verify('Ed25519',owner.key,raw(signature),bytes))return null;
    const id=await bridgeHash([DOMAIN,'signed-manifest',...keys.map(x=>m[x])]);if(await readRevocation(id)!==false)return null;const archive=await readArchive(m.sourceArchiveManifest);if(!archiveValid(archive,m))return null;
-   const live=await readCurrentRange();if(live?.verified!==true||live.epochId!==m.epochId||live.epochAt!==m.epochAt||live.planHash!==m.rangePlanHash||live.admitted!==600000||live.linkedOld!==0)return null;
+   return {m,id,archive};
+  }catch{return null}
+ }
+ async function permit(){
+  try{const ctx=await permitArchive();if(!ctx)return null;const {m}=ctx,live=await readCurrentRange();if(live?.verified!==true||live.epochId!==m.epochId||live.epochAt!==m.epochAt||live.planHash!==m.rangePlanHash||live.admitted!==600000||live.linkedOld!==0)return null;
    // This binds the exact supplied district ranges, not merely a matching claimed string.
    if(live.districtRangesHash!==await districtDigest)return null;
-   if(!map)map=allocationResolver(stableAllocation,stableDistricts);return {m,id,map,archive};
+   if(!map)map=allocationResolver(stableAllocation,stableDistricts);return {...ctx,map};
+  }catch{return null}
+ }
+ // This intentionally incomplete object cannot be used as a manifest
+ // summary or a batch receipt. Its only consumer must validate the exact
+ // post-archive live head in the group checkpoint before returning any rows.
+ async function readVerifiedBatchFinalArchiveOnly(authority){
+  if(authority!==identityBridgeAuthority)return null;
+  try{const ctx=await permitArchive();if(!ctx)return null;const {m,id}=ctx;
+   return Object.freeze({manifestId:id,epochId:m.epochId,epochAt:m.epochAt,rangePlanHash:m.rangePlanHash,allocationHash:m.allocationHash,sourceIdentityRoot:m.sourceIdentityRoot,districtRangesHash:await districtDigest,archiveVerified:true,localHeadVerified:false,aliasOnly:true,authorizesAssets:false,authorizesEmployment:false});
   }catch{return null}
  }
  const projectSource=(r,m,ordinal)=>r?.ordinal===ordinal&&r?.profile?.cid===r.uid&&fit(PN,r.uid)&&r.uid==='PN'+String(r.profile.sourceIndex+1).padStart(9,'0')&&r.worldMs===m.sourceCutoffWorldMs;
@@ -104,6 +120,28 @@ function createFormalC38IdentityBridge({allocation,districts,manifest,signature,
   // readSourceOrdinalByPn to avoid multiplying network requests.
   if(!fit(PN,pn))return null;const target=Number(pn.slice(2))-1;if(target<0||target>=37881356)return null;let lo=1,hi=25000000;
   while(lo<=hi){const i=(lo+hi)>>1,r=await readSource(i,ctx.m.sourceCutoffWorldMs);if(!projectSource(r,ctx.m,i))return null;if(r.profile.sourceIndex<target)lo=i+1;else if(r.profile.sourceIndex>target)hi=i-1;else return r.uid===pn?r:null}return null;
+ }
+ // This is only a current formal allocation check, NOT archive verification.
+ // The dedicated private batch RPC must independently verify the archive before
+ // deriving any rows; the consumer then validates its exact scoped receipt.
+ // Immutable signature and geometry only. Never source authorization:
+ // the per-group caller must verify live revocation and the full current
+ // range head atomically with initial scopes before private source access.
+ async function readVerifiedBatchInitialPinOnly(authority){
+  if(authority!==identityBridgeAuthority)return null;
+  try{const m=stableManifest,bytes=bridgeManifestBytes(m);if(!fit(/^[0-9a-f]{128}$/,signature)||m.issuedAt>now()||await allocationDigest!==m.allocationHash)return null;
+   const owner=await readTrustedOwnerKey(m.ownerKeyId);if(!ownerValid(owner)||!await crypto.subtle.verify('Ed25519',owner.key,raw(signature),bytes))return null;
+   const id=await bridgeHash([DOMAIN,'signed-manifest',...keys.map(x=>m[x])]);
+   return Object.freeze({manifestId:id,epochId:m.epochId,epochAt:m.epochAt,rangePlanHash:m.rangePlanHash,allocationHash:m.allocationHash,sourceIdentityRoot:m.sourceIdentityRoot,districtRangesHash:await districtDigest,localOnly:true,archiveVerified:false,localHeadVerified:false,aliasOnly:true,authorizesAssets:false,authorizesEmployment:false});
+  }catch{return null}
+ }
+ async function readVerifiedBatchLocalSummary(authority){
+  try{const v=await readVerifiedBatchInitialPinOnly(authority);if(!v)return null;const m=stableManifest;
+   const [revoked,live]=await Promise.all([readRevocation(v.manifestId),readCurrentRange()]);
+   if(revoked!==false||live?.verified!==true||live.epochId!==m.epochId||live.epochAt!==m.epochAt||live.planHash!==m.rangePlanHash||live.admitted!==600000||live.linkedOld!==0||live.districtRangesHash!==v.districtRangesHash)return null;
+   // Retain the exact existing single-lane contract.
+   const {districtRangesHash,localHeadVerified,...result}=v;return result;
+  }catch{return null}
  }
  async function readVerifiedManifestSummary(authority){
   if(authority!==identityBridgeAuthority)return null;const ctx=await permit();if(!ctx)return null;
@@ -159,7 +197,7 @@ function createFormalC38IdentityBridge({allocation,districts,manifest,signature,
    const q=await pair(ctx,formalOrdinal);return q?.indexed?{ok:true,writes:1,addedPopulation:0}:{ok:false,writes:null,commitUnknown:true};
   }catch{return {ok:false,writes:0}}
  }
- return Object.freeze({lookup,lookupHistoricalAllocation,readVerifiedManifestSummary,ensureSparseIndex});
+ return Object.freeze({lookup,lookupHistoricalAllocation,readVerifiedManifestSummary,readVerifiedBatchLocalSummary,readVerifiedBatchInitialPinOnly,readVerifiedBatchFinalArchiveOnly,ensureSparseIndex});
 }
 
 return {identityBridgeAuthority,bridgeHash,bridgeManifestBytes,sparseAliasSchema,createFormalC38IdentityBridge};})();
@@ -191,6 +229,7 @@ function validScope(s){
 function parseC38IdentitySourceScope(input){try{const s=typeof input==='string'?JSON.parse(input):input;return validScope(s)?Object.freeze({...s}):null}catch{return null}}
 const wanted=(q,s)=>q&&Object.keys(q).length===6&&q.manifestId===s.manifestId&&q.sourceArchiveManifest===s.sourceArchiveManifest&&q.sourceIdentityRoot===s.sourceIdentityRoot&&q.sourceCatalogManifest===s.sourceCatalogManifest&&q.sourceCutoffWorldMs===s.sourceCutoffWorldMs&&
  ((Object.hasOwn(q,'ordinal')&&int(q.ordinal,1,TARGET))||(Object.hasOwn(q,'sourcePn')&&pn(q.sourcePn)));
+const wantedBatch=(q,s)=>q&&Object.keys(q).length===6&&q.manifestId===s.manifestId&&q.sourceArchiveManifest===s.sourceArchiveManifest&&q.sourceIdentityRoot===s.sourceIdentityRoot&&q.sourceCatalogManifest===s.sourceCatalogManifest&&q.sourceCutoffWorldMs===s.sourceCutoffWorldMs&&Array.isArray(q.ordinals)&&q.ordinals.length>=1&&q.ordinals.length<=512&&Array.from(q.ordinals).every(o=>int(o,1,TARGET))&&new Set(q.ordinals).size===q.ordinals.length;
 function minimize(r,s,ordinal){
  const p=r?.profile,age=ageFromC38Birth(p?.birthMs,s.sourceCutoffWorldMs);
  if(r?.ordinal!==ordinal||r.worldMs!==s.sourceCutoffWorldMs||r.total!==TARGET||r.schema!=='c38-census-1'||!pn(r.uid)||p?.cid!==r.uid||
@@ -203,7 +242,7 @@ function minimize(r,s,ordinal){
 // allocation manifest and trusted archival receipt before making a request.
 function createC38OriginIdentityRead({source,approvedScope}={}){
  const s=typeof approvedScope==='string'?(()=>{try{return JSON.parse(approvedScope)}catch{return null}})():approvedScope;
- if(!validScope(s)||source?.pins?.schema!=='c38-census-1'||source.pins.total!==TARGET||source.pins.sourceCount!==37881356||source.pins.manifestDigest!==s.sourceCatalogManifest||source.pins.adapterSha256!==C38_CATALOG_ADAPTER||source.pins.purpose!=='signed-fictional-census-baseline-only'||source.pins.officialVoting!==false||source.pins.liveState!==false||typeof source.read!=='function')return Object.freeze({async readIdentity(){return null},async fetch(){return new Response(null,{status:404})}});
+ if(!validScope(s)||source?.pins?.schema!=='c38-census-1'||source.pins.total!==TARGET||source.pins.sourceCount!==37881356||source.pins.manifestDigest!==s.sourceCatalogManifest||source.pins.adapterSha256!==C38_CATALOG_ADAPTER||source.pins.purpose!=='signed-fictional-census-baseline-only'||source.pins.officialVoting!==false||source.pins.liveState!==false||typeof source.read!=='function')return Object.freeze({async readIdentity(){return null},async readIdentityBatch(){return null},async fetch(){return new Response(null,{status:404})}});
  const pinned=Object.freeze({...s}),read=o=>minimize(source.read(o,pinned.sourceCutoffWorldMs),pinned,o);
  async function readIdentity(q){
   if(!wanted(q,pinned))return null;
@@ -220,11 +259,18 @@ function createC38OriginIdentityRead({source,approvedScope}={}){
    return {domain:DOMAIN,scope:'identity-alias-only',archiveScope:C38_ARCHIVE_SCOPE,manifestId:pinned.manifestId,sourceArchiveManifest:pinned.sourceArchiveManifest,sourceIdentityRoot:pinned.sourceIdentityRoot,sourceCatalogManifest:pinned.sourceCatalogManifest,sourceCutoffWorldMs:pinned.sourceCutoffWorldMs,row,authorizesVoting:false,authorizesAssets:false,authorizesEmployment:false,liveState:false};
   }catch{return null}
  }
- return Object.freeze({readIdentity,async fetch(){return new Response(null,{status:404})}});
+ async function readIdentityBatch(q){
+  if(!wantedBatch(q,pinned))return null;
+  try{const rows=q.ordinals.map(read);if(rows.some(r=>!r))return null;
+   return {domain:DOMAIN,scope:'identity-alias-only',archiveScope:C38_ARCHIVE_SCOPE,manifestId:pinned.manifestId,sourceArchiveManifest:pinned.sourceArchiveManifest,sourceIdentityRoot:pinned.sourceIdentityRoot,sourceCatalogManifest:pinned.sourceCatalogManifest,sourceCutoffWorldMs:pinned.sourceCutoffWorldMs,rows,authorizesVoting:false,authorizesAssets:false,authorizesEmployment:false,liveState:false};
+  }catch{return null}
+ }
+ return Object.freeze({readIdentity,readIdentityBatch,async fetch(){return new Response(null,{status:404})}});
 }
 // Server-side formal consumer adapter. It accepts only a private service
 // binding with a minimal RPC method and exact signed-manifest scope. No
 // external URL, no public fetch, no voter enrollment or political authority.
+const validBatchArchiveReceipt=(a,s)=>a?.verified===true&&a.active===true&&a.permanent===true&&a.scope===C38_ARCHIVE_SCOPE&&a.namespace==='political-cid'&&a.population===TARGET&&a.registered===19176433&&a.manifest===s.sourceArchiveManifest&&a.identityRoot===s.sourceIdentityRoot&&a.catalogManifest===s.sourceCatalogManifest&&a.cutoffWorldMs===s.sourceCutoffWorldMs&&a.historicalOnly===true&&a.fence?.rule==='c38-adult-resident/2'&&a.fence.eventHighWater===0&&a.fence.birthHighWater===0&&Array.isArray(a.fence.districts)&&a.fence.districts.length===8&&a.fence.districts.every((d,i)=>d===i);
 function createC38IdentitySourceClient(binding,verifiedScope){
  if(!binding?.readIdentity||!validScope(verifiedScope))return null;
  const s=Object.freeze({...verifiedScope});
@@ -232,11 +278,138 @@ function createC38IdentitySourceClient(binding,verifiedScope){
   if(r?.domain!==DOMAIN||r.scope!==s.scope||r.archiveScope!==C38_ARCHIVE_SCOPE||r.manifestId!==s.manifestId||r.sourceArchiveManifest!==s.sourceArchiveManifest||r.sourceIdentityRoot!==s.sourceIdentityRoot||r.sourceCatalogManifest!==s.sourceCatalogManifest||r.sourceCutoffWorldMs!==s.sourceCutoffWorldMs||r.authorizesVoting!==false||r.authorizesAssets!==false||r.authorizesEmployment!==false||r.liveState!==false)return null;
   const row=minimize(r.row,s,r.row?.ordinal);return row&&(q.ordinal==null||row.ordinal===q.ordinal)&&(q.sourcePn==null||row.uid===q.sourcePn)?row:null;
  }catch{return null}};
- return Object.freeze({readSource:(ordinal,cutoff)=>cutoff===s.sourceCutoffWorldMs?get({ordinal}):null,resolveSourcePn:(sourcePn,cutoff)=>cutoff===s.sourceCutoffWorldMs?get({sourcePn}):null});
+ const getBatch=async (ordinals,withReceipt=false)=>{try{
+  const q={manifestId:s.manifestId,sourceArchiveManifest:s.sourceArchiveManifest,sourceIdentityRoot:s.sourceIdentityRoot,sourceCatalogManifest:s.sourceCatalogManifest,sourceCutoffWorldMs:s.sourceCutoffWorldMs,ordinals};
+  if(!wantedBatch(q,s)||typeof (withReceipt?binding.readIdentityBatchVerified:binding.readIdentityBatch)!=='function')return null;
+  const r=withReceipt?await binding.readIdentityBatchVerified(q):await binding.readIdentityBatch(q);
+  if(withReceipt&&!validBatchArchiveReceipt(r?.archiveReceipt,s))return null;
+  if(r?.domain!==DOMAIN||r.scope!==s.scope||r.archiveScope!==C38_ARCHIVE_SCOPE||r.manifestId!==s.manifestId||r.sourceArchiveManifest!==s.sourceArchiveManifest||r.sourceIdentityRoot!==s.sourceIdentityRoot||r.sourceCatalogManifest!==s.sourceCatalogManifest||r.sourceCutoffWorldMs!==s.sourceCutoffWorldMs||r.authorizesVoting!==false||r.authorizesAssets!==false||r.authorizesEmployment!==false||r.liveState!==false||!Array.isArray(r.rows)||r.rows.length!==ordinals.length)return null;
+  const rows=r.rows.map((row,i)=>minimize(row,s,ordinals[i]));return rows.every(Boolean)?rows:null;
+ }catch{return null}};
+ const getGroups=async groups=>{try{
+  const pins={manifestId:s.manifestId,sourceArchiveManifest:s.sourceArchiveManifest,sourceIdentityRoot:s.sourceIdentityRoot,sourceCatalogManifest:s.sourceCatalogManifest,sourceCutoffWorldMs:s.sourceCutoffWorldMs};
+  if(!Array.isArray(groups)||groups.length<2||groups.length>3||Array.from(groups).some(ordinals=>!wantedBatch({...pins,ordinals},s))||new Set(groups.flat()).size!==groups.flat().length||typeof binding.readIdentityGroupsVerified!=='function')return null;
+  const r=await binding.readIdentityGroupsVerified({...pins,mode:'owner-formal-group-v1',groups});
+  if(r?.mode!=='owner-formal-group-v1'||Object.keys(pins).some(k=>r[k]!==pins[k])||r.authorizesVoting!==false||r.authorizesAssets!==false||r.authorizesEmployment!==false||r.liveState!==false||!validBatchArchiveReceipt(r.archiveReceipt,s)||!Array.isArray(r.groups)||r.groups.length!==groups.length)return null;
+  const rows=r.groups.map((v,i)=>{
+   if(v?.domain!==DOMAIN||v.scope!==s.scope||v.archiveScope!==C38_ARCHIVE_SCOPE||Object.keys(pins).some(k=>v[k]!==pins[k])||v.authorizesVoting!==false||v.authorizesAssets!==false||v.authorizesEmployment!==false||v.liveState!==false||!Array.isArray(v.rows)||v.rows.length!==groups[i].length)return null;
+   const rs=v.rows.map((row,j)=>minimize(row,s,groups[i][j]));return rs.every(Boolean)?rs:null;
+  });
+  if(!rows.every(Boolean))return null;
+  const timing={};for(const k of ['archiveMs','catalogMs','privateTotalMs']){const v=r.phaseTimings?.[k];if(Number.isSafeInteger(v)&&v>=0&&v<=120000)timing[k]=v}
+  if(Object.keys(timing).length)Object.defineProperty(rows,'phaseTimings',{value:Object.freeze(timing),enumerable:false});
+  return rows
+ }catch{return null}};
+ return Object.freeze({readSource:(ordinal,cutoff)=>cutoff===s.sourceCutoffWorldMs?get({ordinal}):null,resolveSourcePn:(sourcePn,cutoff)=>cutoff===s.sourceCutoffWorldMs?get({sourcePn}):null,readSourceBatch:(ordinals,cutoff)=>cutoff===s.sourceCutoffWorldMs?getBatch(ordinals):null,readVerifiedSourceBatch:(ordinals,cutoff)=>cutoff===s.sourceCutoffWorldMs?getBatch(ordinals,true):null,readVerifiedSourceGroups:(groups,cutoff)=>cutoff===s.sourceCutoffWorldMs?getGroups(groups):null});
 }
 
 return {C38_CATALOG_MANIFEST,ageFromC38Birth,c38BirthDate,parseC38IdentitySourceScope,createC38OriginIdentityRead,createC38IdentitySourceClient};})();
-const approval=(()=>{const {bridgeHash,bridgeManifestBytes,createFormalC38IdentityBridge,identityBridgeAuthority}=identityBridge;const {allocationResolver}=allocation;const {createC38IdentitySourceClient}=originRead;const {populationIndexInfo}=baselineImports;const {readGeneratedAdmission,generatedAdmissionAuthority,ensureAdmittedGeneratedMember,generatedMaterializationAuthority,readUnifiedGeneratedAdmission,unifiedGeneratedAdmissionAuthority,ensureUnifiedGeneratedMember}=formalPopulationImports;
+const verifiedBatch=(()=>{const {resolveGeneratedPopulation,populationIndexInfo}=baselineImports;const {generatedFormalCidProposal,readFormalPopMember,formalPopDurableAuthority}=formalPopulationImports;const {ageFromC38Birth}=originRead;
+// Internal read-only formal population batch. No HTTP entry and no proof issuance.
+// Only the existing signed C38 allocation owner may supply the verified context.
+// A batch is one district, at most 512 consecutive ordinals; any inconsistency
+// fails the whole slice. Never convert historical birth/identity into real duty.
+const formalPopIdentityBatchAuthority=Symbol('private verified C38 formal batch reader');
+const nat=n=>Number.isSafeInteger(n)&&n>=0,H=x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x),S=x=>typeof x==='string'&&x.length>0&&x.length<=160;
+const districts=new Map(populationIndexInfo().districts.map(d=>[d.district,d])),fail=code=>({ok:false,code,writes:0,actualEmploymentAdded:0});
+const epochSQL=`SELECT request_id,world_ms FROM society_receipts WHERE actor='' AND command='initial-national-world' AND delta=0 AND ((request_id='national-initial-world.formal.v1' AND version=1) OR (request_id='national-initial-world.formal.v2' AND version=2)) ORDER BY version DESC LIMIT 1`;
+const batchScopeSQL=`SELECT w.version,json_extract(w.body,'$.now') processed_ms,e.request_id epoch_id,e.world_ms epoch_at,
+ p.plan_hash,p.generated_count,p.linked_old_count,p.world_version,m.manifest_id,m.allocation_hash,m.district_ranges_hash,
+ json_extract(m.manifest_json,'$.sourceIdentityRoot') identity_root,
+ t.tranche_id,t.bitmap_root,t.selected_count,t.total_admitted,v.activation_id,v.approval_id,
+ s.origin_district,s.ordinal_first,s.ordinal_last,s.selected_count shard_selected,
+ hex(substr(s.bitmap_blob,CAST((?4-s.ordinal_first)/8 AS INTEGER)+1,CAST((?5-s.ordinal_first)/8 AS INTEGER)-CAST((?4-s.ordinal_first)/8 AS INTEGER)+1)) selected_bytes
+ FROM society_world w CROSS JOIN (${epochSQL}) e
+ JOIN society_pop_generated_policy p ON p.epoch_id=e.request_id AND p.epoch_at=e.world_ms
+ JOIN world63_c38_allocation_manifest m ON m.epoch_id=p.epoch_id AND m.epoch_at=p.epoch_at AND m.range_plan_hash=p.plan_hash
+ JOIN society_pop_append_tranche_scope t ON t.c38_manifest_id=m.manifest_id AND t.old_allocation_hash=m.allocation_hash AND t.old_range_hash=m.district_ranges_hash AND t.old_range_plan_hash=p.plan_hash AND t.epoch_id=p.epoch_id AND t.epoch_at=p.epoch_at
+ JOIN society_pop_append_tranche_activations v ON v.tranche_id=t.tranche_id AND v.epoch_id=e.request_id AND v.epoch_at=e.world_ms
+ JOIN society_pop_append_tranche_approvals ap ON ap.approval_id=v.approval_id AND ap.tranche_id=t.tranche_id AND ap.expected_world_version=v.world_version
+ JOIN society_pop_append_tranche_shards s ON s.tranche_id=t.tranche_id
+ WHERE w.singleton=1 AND json_extract(w.body,'$.format')=2 AND e.request_id=?1 AND e.world_ms=?2 AND s.origin_district=?3
+ AND ?4>=s.ordinal_first AND ?5<=s.ordinal_last AND w.version>=?6 AND w.version>=p.world_version AND w.version>=v.world_version AND t.scope_kind='all-complement' AND t.selected_count=24400000 AND t.total_admitted=25000000
+ AND NOT EXISTS(SELECT 1 FROM world63_c38_allocation_revocations z WHERE z.manifest_id=m.manifest_id)
+ AND NOT EXISTS(SELECT 1 FROM society_pop_append_tranche_revocations z WHERE z.approval_id=v.approval_id OR z.tranche_id=t.tranche_id)`;
+const batchCollisionSQL=`WITH i AS (SELECT json_extract(value,'$.ordinal') ordinal,json_extract(value,'$.cid') cid,json_extract(value,'$.populationRef') population_ref,json_extract(value,'$.sourcePn') source_pn,json_extract(value,'$.sourceOrdinal') source_ordinal FROM json_each(?1))
+ SELECT i.ordinal,EXISTS(SELECT 1 FROM society_pop_members m WHERE m.epoch_id=?2 AND m.epoch_at=?3 AND m.ordinal=i.ordinal) stored,EXISTS(SELECT 1 FROM world63_c38_alias_index a WHERE a.manifest_id=?4 AND a.formal_cid=i.cid AND a.formal_ordinal=i.ordinal AND a.source_pn=i.source_pn AND a.source_ordinal=i.source_ordinal AND a.generation=1 AND a.origin_district=?5) AS alias_indexed,
+ (SELECT m.revision FROM society_pop_members m WHERE m.epoch_id=?2 AND m.epoch_at=?3 AND m.ordinal=i.ordinal) member_revision,
+ (SELECT m.state_hash FROM society_pop_members m WHERE m.epoch_id=?2 AND m.epoch_at=?3 AND m.ordinal=i.ordinal) member_state_hash,
+ (SELECT m.current_json FROM society_pop_members m WHERE m.epoch_id=?2 AND m.epoch_at=?3 AND m.ordinal=i.ordinal) member_current_json,
+ (SELECT m.last_request FROM society_pop_members m WHERE m.epoch_id=?2 AND m.epoch_at=?3 AND m.ordinal=i.ordinal) member_last_request,
+ (SELECT m.last_world_ms FROM society_pop_members m WHERE m.epoch_id=?2 AND m.epoch_at=?3 AND m.ordinal=i.ordinal) member_last_world_ms,
+ (SELECT e.next_state_hash FROM society_pop_members m JOIN society_pop_events e ON e.epoch_id=m.epoch_id AND e.epoch_at=m.epoch_at AND e.ordinal=m.ordinal AND e.request_id=m.last_request AND e.revision=m.revision AND e.world_ms=m.last_world_ms WHERE m.epoch_id=?2 AND m.epoch_at=?3 AND m.ordinal=i.ordinal) member_last_event_hash
+ FROM i WHERE NOT EXISTS(SELECT 1 FROM society_entities s WHERE s.kind IN ('people','npcs') AND json_type(s.body,'$.cid')='text' AND json_extract(s.body,'$.cid')=i.cid)
+ AND NOT EXISTS(SELECT 1 FROM society_pop_legacy_identity l WHERE l.cid=i.cid)
+ AND NOT EXISTS(SELECT 1 FROM society_pop_members m WHERE ((m.epoch_id=?2 AND m.epoch_at=?3 AND m.ordinal=i.ordinal) OR m.cid=i.cid) AND (m.epoch_id<>?2 OR m.epoch_at<>?3 OR m.ordinal<>i.ordinal OR m.cid<>i.cid OR m.generation<>1 OR m.source_kind<>'generated-npc' OR m.source_revision<>0 OR m.source_key<>i.population_ref OR m.population_ref<>i.population_ref))
+ AND NOT EXISTS(SELECT 1 FROM world63_c38_alias_index a WHERE (a.formal_cid=i.cid OR a.formal_ordinal=i.ordinal OR a.source_pn=i.source_pn OR a.source_ordinal=i.source_ordinal) AND (a.manifest_id<>?4 OR a.formal_cid<>i.cid OR a.formal_ordinal<>i.ordinal OR a.source_pn<>i.source_pn OR a.source_ordinal<>i.source_ordinal OR a.generation<>1 OR a.origin_district<>?5))
+ ORDER BY i.ordinal`;
+const get=(db,sql,...a)=>db.prepare(sql).bind(...a).first();
+function valid(q){const d=districts.get(q?.originDistrict);return d&&S(q.epochId)&&nat(q.epochAt)&&nat(q.worldVersion)&&q.worldVersion>0&&nat(q.worldMs)&&q.worldMs>=q.epochAt&&nat(q.firstOrdinal)&&nat(q.count)&&q.count>=1&&q.count<=512&&q.firstOrdinal>=d.ordinalFirst&&q.firstOrdinal+q.count-1<=d.ordinalLast?d:null}
+const scopeArgs=q=>[q.epochId,q.epochAt,q.originDistrict,q.firstOrdinal,q.firstOrdinal+q.count-1,q.worldVersion];
+async function scope(db,q,d,ctx){return checkedScope(await get(db,batchScopeSQL,...scopeArgs(q)),q,d,ctx)}
+function checkedScope(r,q,d,ctx){
+ if(!r||!nat(r.version)||r.version<q.worldVersion||!nat(r.processed_ms)||r.epoch_id!==q.epochId||r.epoch_at!==q.epochAt||r.generated_count!==600000||r.linked_old_count!==0||r.selected_count!==24400000||r.total_admitted!==25000000||r.origin_district!==q.originDistrict||r.ordinal_first!==d.ordinalFirst||r.ordinal_last!==d.ordinalLast||!H(r.plan_hash)||!H(r.manifest_id)||!H(r.allocation_hash)||!H(r.district_ranges_hash)||!H(r.identity_root)||!H(r.tranche_id)||!H(r.bitmap_root)||!S(r.activation_id)||!S(r.approval_id))return null;
+ if(r.manifest_id!==ctx.manifestId||r.plan_hash!==ctx.baseRangePlanHash||r.allocation_hash!==ctx.allocationHash||r.district_ranges_hash!==ctx.districtRangesHash||r.identity_root!==ctx.sourceIdentityRoot||r.shard_selected!==d.population-ctx.firstRangeDistrictCount)return null;
+ const startByte=Math.floor((q.firstOrdinal-r.ordinal_first)/8),endByte=Math.floor((q.firstOrdinal+q.count-1-r.ordinal_first)/8);
+ if(typeof r.selected_bytes!=='string'||r.selected_bytes.length!==2*(endByte-startByte+1)||!/^[0-9A-Fa-f]+$/.test(r.selected_bytes))return null;
+ return r;
+}
+function appendBit(r,q,ordinal){const startByte=Math.floor((q.firstOrdinal-r.ordinal_first)/8),offset=ordinal-r.ordinal_first,byte=Number.parseInt(r.selected_bytes.slice((Math.floor(offset/8)-startByte)*2,(Math.floor(offset/8)-startByte+1)*2),16);return !!(byte&(1<<(offset%8)))}
+function headSame(a,b){return !!a&&!!b&&b.version>=a.version&&b.processed_ms>=a.processed_ms&&['epoch_id','epoch_at','plan_hash','manifest_id','allocation_hash','district_ranges_hash','identity_root','tranche_id','bitmap_root','activation_id','approval_id','origin_district','ordinal_first','ordinal_last','shard_selected','selected_bytes'].every(k=>a[k]===b[k])}
+const sameChecked=(a,b)=>a.length===b.length&&a.every((r,i)=>['ordinal','stored','alias_indexed','member_revision','member_state_hash','member_current_json','member_last_request','member_last_world_ms','member_last_event_hash'].every(k=>r[k]===b[i][k]));
+const canonical=x=>Array.isArray(x)?'['+x.map(canonical).join(',')+']':x&&typeof x==='object'?'{'+Object.keys(x).sort().map(k=>JSON.stringify(k)+':'+canonical(x[k])).join(',')+'}':JSON.stringify(x);
+const digest=async x=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(canonical(x)))),n=>n.toString(16).padStart(2,'0')).join('');
+function createFormalPopIdentityBatchReader({resolveVerifiedContext}={}){
+ const issued=new WeakMap();
+ async function readFormalPopIdentityBatch(env,q,authority){
+  if(authority!==formalPopIdentityBatchAuthority||typeof resolveVerifiedContext!=='function')return fail('server-owner-required');
+  const d=valid(q);if(!d||!env?.XILE_DB?.prepare)return fail('invalid-batch');
+  const db=env.XILE_DB;
+  try{
+   const ctx=await resolveVerifiedContext(env,q);if(!ctx||ctx.verified!==true||typeof ctx.fromFormal!=='function'||typeof ctx.fromSource!=='function'||typeof ctx.readSourceBatch!=='function'||!H(ctx.manifestId)||!H(ctx.baseRangePlanHash)||!H(ctx.allocationHash)||!H(ctx.districtRangesHash)||!H(ctx.sourceIdentityRoot)||!nat(ctx.sourceCutoffWorldMs)||!nat(ctx.firstRangeDistrictCount)||!nat(ctx.clockWorldMs)||ctx.clockWorldMs<q.worldMs||typeof ctx.readCurrentClock!=='function')return fail('verified-batch-source-unavailable');
+   const before=typeof ctx.readGroupScope==='function'?checkedScope((await ctx.readGroupScope(db.prepare(batchScopeSQL).bind(...scopeArgs(q))))?.results?.[0],q,d,ctx):await scope(db,q,d,ctx);if(!before)return fail('batch-scope-unavailable');
+   const input=[];for(let i=0;i<q.count;i++){const ordinal=q.firstOrdinal+i,m=ctx.fromFormal(ordinal),base=resolveGeneratedPopulation(ordinal,q);
+    if(!m||m.formalOrdinal!==ordinal||m.originDistrict!==q.originDistrict||!nat(m.sourceOrdinal)||m.sourceOrdinal<1||m.sourceOrdinal>25000000||ctx.fromSource(m.sourceOrdinal)?.formalOrdinal!==ordinal||typeof m.admitted!=='boolean'||m.admitted===appendBit(before,q,ordinal)||!base||base.baselineDistrict!==q.originDistrict)return fail('identity-allocation-mismatch');
+    input.push({ordinal,sourceOrdinal:m.sourceOrdinal,admissionSource:m.admitted?'first-batch-range-v1':'append-only-tranche-v1',populationRef:base.populationReference});
+   }
+   const [sources,cids]=await Promise.all([ctx.readSourceBatch(input.map(x=>x.sourceOrdinal),ctx.sourceCutoffWorldMs),Promise.all(input.map(x=>generatedFormalCidProposal({...q,ordinal:x.ordinal})))]);
+   if(!Array.isArray(sources)||sources.length!==input.length||new Set(cids).size!==input.length)return fail('source-batch-unavailable');
+   for(let i=0;i<input.length;i++){const x=input[i],r=sources[i],birth=r?.profile?.birthMs,historicalAge=ageFromC38Birth(birth,ctx.sourceCutoffWorldMs);
+    if(r?.ordinal!==x.sourceOrdinal||r.worldMs!==ctx.sourceCutoffWorldMs||r.total!==25000000||r.schema!=='c38-census-1'||r.uid!==r.profile?.cid||r.uid!=='PN'+String(r.profile?.sourceIndex+1).padStart(9,'0')||!nat(r.profile?.sourceIndex)||r.profile.sourceIndex>37881355||historicalAge===null||r.profile.age!==historicalAge||r.profile.adult!==(historicalAge>=18)||!/^npc-cid-[a-f0-9]{64}$/.test(cids[i]))return fail('source-identity-or-age-mismatch');
+    x.sourcePn=r.uid;x.cid=cids[i];
+   }
+   if(new Set(input.map(x=>x.sourcePn)).size!==input.length)return fail('source-duplicate');
+   const collisionArgs=[JSON.stringify(input),q.epochId,q.epochAt,ctx.manifestId,q.originDistrict],collisionStmt=db.prepare(batchCollisionSQL).bind(...collisionArgs),checked=(await (typeof ctx.readGroupCollision==='function'?ctx.readGroupCollision(collisionStmt):collisionStmt.all()))?.results;if(!Array.isArray(checked))return fail('formal-collision-unavailable');
+   if(checked.length!==input.length||checked.some((r,i)=>r.ordinal!==input[i].ordinal||![0,1].includes(r.stored)||![0,1].includes(r.alias_indexed)||r.stored===1&&r.alias_indexed!==1))return fail('formal-identity-collision');
+   const rows=[];for(let i=0;i<input.length;i++){const x=input[i],stored=checked[i].stored===1,member=stored?await readFormalPopMember(db,{epochId:q.epochId,epochAt:q.epochAt,ordinal:x.ordinal},formalPopDurableAuthority):null;
+    if(stored&&(!member||member.registeredCid!==x.cid||member.registeredGeneration!==1||member.sourceKind!=='generated-npc'||member.populationReference!==x.populationRef||member.overlayRevision!==checked[i].member_revision||!H(checked[i].member_state_hash)||await digest(member.current)!==checked[i].member_state_hash||canonical(member.current)!==checked[i].member_current_json||member.overlayRevision===1&&checked[i].member_last_request!==null||member.overlayRevision>1&&checked[i].member_last_event_hash!==checked[i].member_state_hash))return fail('materialized-state-unverified');
+    const life=member?.current?.lifeState;rows.push({ordinal:x.ordinal,registeredCid:x.cid,generation:1,admissionSource:x.admissionSource,materialized:stored,lifeState:['active','injured','recovering','incapacitated'].includes(life)?life:'unknown',adultQualification:null,currentOccupation:member?.current?.occupation??null,currentQualification:null});
+   }
+   if(typeof ctx.recheckVerifiedSource!=='function'||!await ctx.recheckVerifiedSource(q))return fail('historical-source-revoked-or-changed');
+   // One actual SQLite batch snapshot observes current world head, immutable
+   // scope/bit window, and every candidate collision/member state together.
+   // An unrelated tick cannot invalidate a cohort. Actual changed member
+   // state or revoked range must still fail closed for this bounded slice.
+   const statements=[db.prepare(batchScopeSQL).bind(...scopeArgs(q)),db.prepare(batchCollisionSQL).bind(...collisionArgs)],checkpoints=await (typeof ctx.readGroupCheckpoint==='function'?ctx.readGroupCheckpoint(statements):db.batch(statements));if(!Array.isArray(checkpoints)||checkpoints.length!==2)return fail('batch-checkpoint-unavailable');
+   const after=checkedScope(checkpoints[0]?.results?.[0],q,d,ctx),finalRows=checkpoints[1]?.results;
+   if(!headSame(before,after))return {...fail('batch-scope-changed'),retryable:true};
+   if(!Array.isArray(finalRows)||!sameChecked(checked,finalRows))return {...fail('batch-member-changed'),retryable:true};
+   let observedMs=ctx.clockWorldMs;
+   if(observedMs<after.processed_ms){const clock=await ctx.readCurrentClock(q);if(!clock||clock.paused||!nat(clock.worldMs)||clock.worldMs<observedMs||clock.worldMs<after.processed_ms)return {...fail('batch-clock-behind'),retryable:true};observedMs=clock.worldMs}
+   for(let i=0;i<rows.length;i++){const age=ageFromC38Birth(sources[i].profile.birthMs,observedMs);if(age===null)return fail('current-age-unavailable');rows[i].adultQualification=Object.freeze({adult:age>=18,source:'verified-c38-current-birth',worldMs:observedMs});Object.freeze(rows[i]);}
+   const result={ok:true,contract:'formal-pop-identity-batch-v1',scope:Object.freeze({epochId:q.epochId,epochAt:q.epochAt,worldVersion:after.version,worldMs:observedMs,manifestId:ctx.manifestId,sourceIdentityRoot:ctx.sourceIdentityRoot,allocationHash:ctx.allocationHash,baseRangePlanHash:ctx.baseRangePlanHash,appendTrancheId:after.tranche_id}),originDistrict:q.originDistrict,firstOrdinal:q.firstOrdinal,count:q.count,rows:Object.freeze(rows),writes:0,actualEmploymentAdded:0};
+   const receipt=await digest(result);issued.set(result,receipt);result.batchReceipt=receipt;return Object.freeze(result);
+  }catch{return fail('batch-read-failed')}
+ }
+ readFormalPopIdentityBatch.verify=async(v,q,authority)=>{
+  if(authority!==formalPopIdentityBatchAuthority||!v||issued.get(v)!==v.batchReceipt||!H(v.batchReceipt)||v.scope?.epochId!==q?.epochId||v.scope?.epochAt!==q?.epochAt||v.scope.worldVersion<q.worldVersion||v.scope.worldMs<q.worldMs||v.originDistrict!==q.originDistrict||v.firstOrdinal!==q.firstOrdinal||v.count!==q.count)return null;
+  const {batchReceipt,...body}=v;return await digest(body)===batchReceipt?{ok:true,batchReceipt}:null;
+ };
+ return Object.freeze(readFormalPopIdentityBatch);
+}
+
+return {formalPopIdentityBatchAuthority,createFormalPopIdentityBatchReader};})();
+const approval=(()=>{const {createFormalPopIdentityBatchReader,formalPopIdentityBatchAuthority}=verifiedBatch;const {bridgeHash,bridgeManifestBytes,createFormalC38IdentityBridge,identityBridgeAuthority}=identityBridge;const {allocationResolver}=allocation;const {createC38IdentitySourceClient}=originRead;const {populationIndexInfo}=baselineImports;const {readGeneratedAdmission,generatedAdmissionAuthority,ensureAdmittedGeneratedMember,generatedMaterializationAuthority,readUnifiedGeneratedAdmission,unifiedGeneratedAdmissionAuthority,ensureUnifiedGeneratedMember}=formalPopulationImports;
 // New identity-only C38 allocation approval and read bridge. No public
 // mutation route, no political D1 writes, no source/asset/clock changes.
 const c38AllocationApprovalAuthority=Symbol('formal explicit owner C38 allocation approval');
@@ -258,12 +431,15 @@ async function rangeHead(db,m){const x=await get(db,headSQL,m.epochId,m.epochAt)
 async function actualDistricts(db,m){
  const head=await rangeHead(db,m);if(!head)return null;
  const rows=await all(db,'SELECT origin_district,ordinal_first,ordinal_last,ranges_json FROM society_pop_generated_ranges WHERE epoch_id=? AND epoch_at=? ORDER BY ordinal_first',m.epochId,m.epochAt);
+ const districts=validatedDistrictGeometry(rows);if(!districts)return null;const after=await rangeHead(db,m);if(!after||after.version<head.version)return null;
+ return {districts,districtRangesHash:await bridgeHash(districts),head:after};
+}
+function validatedDistrictGeometry(rows){
  const baseline=populationIndexInfo();if(rows?.length!==296||baseline.districts.length!==296)return null;let admitted=0;
  const districts=baseline.districts.map((d,i)=>{const r=rows[i];if(r.origin_district!==d.district||r.ordinal_first!==d.ordinalFirst||r.ordinal_last!==d.ordinalLast)throw Error('actual immutable district mismatch');
   const ranges=JSON.parse(r.ranges_json);let prior=d.ordinalFirst-1;for(const p of ranges){if(!Array.isArray(p)||p.length!==2||!nat(p[0])||!nat(p[1])||p[0]<=prior||p[1]<p[0]||p[1]>d.ordinalLast)throw Error('actual range invalid');admitted+=p[1]-p[0]+1;prior=p[1]}
   return {originDistrict:d.district,city:d.city,ordinalFirst:d.ordinalFirst,ordinalLast:d.ordinalLast,ranges}});
- if(admitted!==600000)return null;const after=await rangeHead(db,m);if(!after||after.version<head.version)return null;
- return {districts,districtRangesHash:await bridgeHash(districts),head:after};
+ return admitted===600000?districts:null;
 }
 const archiveOk=(a,m)=>a?.verified===true&&a.active===true&&a.permanent===true&&a.scope==='nationwide-referendum-only'&&a.namespace==='political-cid'&&a.population===25000000&&a.registered===19176433&&a.manifest===m.sourceArchiveManifest&&a.identityRoot===m.sourceIdentityRoot&&a.catalogManifest===m.sourceCatalogManifest&&a.cutoffWorldMs===m.sourceCutoffWorldMs;
 async function verifyManifest(manifest,signature,publicKeyRawHex){
@@ -323,10 +499,28 @@ function pinnedScope(rawScope){
 }
 const cached=new WeakMap();
 async function readPinned(db,p,origin){
- const r=await get(db,'SELECT * FROM world63_c38_allocation_manifest WHERE manifest_id=? AND owner_key_id=? AND public_key_raw_hex=?',p.manifestId,p.ownerKeyId,p.publicKeyRawHex);if(!r)return null;
+ // Cold only: one D1 atomic batch reads the signed manifest, its consumed
+ // range head and all 296 immutable ranges. Do not cache authorization:
+ // the bridge's per-request revocation/head/archive checks remain unchanged.
+ const pinSQL=`SELECT * FROM world63_c38_allocation_manifest m WHERE manifest_id=? AND owner_key_id=? AND public_key_raw_hex=?
+ AND NOT EXISTS(SELECT 1 FROM world63_c38_allocation_revocations r WHERE r.manifest_id=m.manifest_id)`;
+ const pinned=`WITH pinned AS (${pinSQL}) `;
+ const params=[p.manifestId,p.ownerKeyId,p.publicKeyRawHex];
+ if(typeof db.batch!=='function')return null;
+ const snapshot=await db.batch([
+  db.prepare(pinSQL).bind(...params),
+  db.prepare(pinned+headSQL.replace('m.epoch_id=? AND m.epoch_at=?','m.epoch_id=(SELECT epoch_id FROM pinned) AND m.epoch_at=(SELECT epoch_at FROM pinned)')).bind(...params),
+  db.prepare(pinned+'SELECT origin_district,ordinal_first,ordinal_last,ranges_json FROM society_pop_generated_ranges WHERE epoch_id=(SELECT epoch_id FROM pinned) AND epoch_at=(SELECT epoch_at FROM pinned) ORDER BY ordinal_first').bind(...params)
+ ]);
+ if(snapshot?.length!==3||snapshot.some(x=>x?.success!==true||!Array.isArray(x.results))||snapshot[0].results.length!==1||snapshot[1].results.length!==1)return null;
+ const [r]=snapshot[0].results,[head]=snapshot[1].results;
  const m=JSON.parse(r.manifest_json),allocation=JSON.parse(r.allocation_json),verified=await verifyManifest(m,r.signature_hex,p.publicKeyRawHex);
- if(!verified||verified.manifestId!==p.manifestId||await bridgeHash(allocation)!==r.allocation_hash)return null;
- const live=await actualDistricts(db,m);if(!live||live.districtRangesHash!==r.district_ranges_hash)return null;
+ if(!verified||verified.manifestId!==p.manifestId||r.epoch_id!==m.epochId||r.epoch_at!==m.epochAt||r.range_plan_hash!==m.rangePlanHash||await bridgeHash(allocation)!==r.allocation_hash||r.allocation_hash!==m.allocationHash)return null;
+ if(head.population!==25000000||head.admitted!==600000||head.linkedOld!==0||head.shards!==296||head.plan_hash!==m.rangePlanHash||!nat(head.version))return null;
+ const districts=validatedDistrictGeometry(snapshot[2].results);
+ if(!districts)return null;
+ const live={districts,districtRangesHash:await bridgeHash(districts),head};
+ if(live.districtRangesHash!==r.district_ranges_hash)return null;
  const scope={domain:DOMAIN,scope:'identity-alias-only',manifestId:p.manifestId,sourceArchiveManifest:m.sourceArchiveManifest,sourceIdentityRoot:m.sourceIdentityRoot,sourceCatalogManifest:m.sourceCatalogManifest,sourceCutoffWorldMs:m.sourceCutoffWorldMs};
  const source=createC38IdentitySourceClient(origin,scope);if(!source||typeof origin.readArchiveReceipt!=='function')return null;
  const archive=async manifest=>manifest===m.sourceArchiveManifest?await origin.readArchiveReceipt(scope):null;
@@ -339,7 +533,7 @@ async function readPinned(db,p,origin){
   readSourceOrdinalByPn:async q=>q.archiveManifest===m.sourceArchiveManifest&&q.identityRoot===m.sourceIdentityRoot?source.resolveSourcePn(q.sourcePn,q.worldMs):null,
   readFormalAdmission:async q=>{if(typeof readUnifiedGeneratedAdmission==='function'){const f=await readUnifiedGeneratedAdmission(db,q,unifiedGeneratedAdmissionAuthority);return f??null}const f=await readGeneratedAdmission(db,q,generatedAdmissionAuthority);return f?{...f,rangePlanHash:f.rangeId.split(':')[0]}:null}
  });
- return {bridge,manifest:m,manifestId:p.manifestId,sourceScope:scope};
+ let batchMap;return {bridge,manifest:m,manifestId:p.manifestId,sourceScope:scope,batchAllocation:()=>batchMap??=allocationResolver(allocation,live.districts),batchDistricts:new Map(live.districts.map(d=>[d.originDistrict,d])),batchDistrictRangesHash:live.districtRangesHash,batchSource:source};
 }
 // Default off, no public route. Per request archive receipt and revocation
 // remain live; immutable exact allocation+district range geometry can be
@@ -351,6 +545,86 @@ async function readFormalC38Bridge(env){
   const value=await readPinned(db,p,env.C38_FORMAL_ORIGIN);if(value)cached.set(db,{manifestId:p.manifestId,ownerKeyId:p.ownerKeyId,keyHex:p.publicKeyRawHex,origin:env.C38_FORMAL_ORIGIN,value});return value;
  }catch{return null}
 }
+const groupBatchContext=new WeakMap();
+const batchIdentityReader=createFormalPopIdentityBatchReader({resolveVerifiedContext:async(env,q)=>{
+ const group=groupBatchContext.get(q);if(group)return group.env===env?group.context:null;
+ if(typeof readClock!=='function'||typeof baselineImports.resolveGeneratedPopulation!=='function'||typeof formalPopulationImports.generatedFormalCidProposal!=='function'||typeof formalPopulationImports.readFormalPopMember!=='function')return null;
+ const now=await readClock(env);if(!now||now.paused||!nat(now.worldMs)||q.worldMs>now.worldMs)return null;
+ const bound=await readFormalC38Bridge(env);if(!bound||!env.C38_FORMAL_ORIGIN?.readIdentityBatch)return null;
+ const district=bound.batchDistricts.get(q.originDistrict),m=bound.manifest;
+ const valid=async()=>{const v=await bound.bridge.readVerifiedManifestSummary(identityBridgeAuthority);return !!v&&v.manifestId===bound.manifestId&&v.epochId===q.epochId&&v.epochAt===q.epochAt&&v.rangePlanHash===m.rangePlanHash&&v.allocationHash===m.allocationHash&&v.sourceIdentityRoot===m.sourceIdentityRoot&&v.aliasOnly===true&&v.authorizesAssets===false&&v.authorizesEmployment===false};
+ const local=await bound.bridge.readVerifiedBatchLocalSummary(identityBridgeAuthority);
+ // Only the current local pin is established here. The private verified batch
+ // call must still perform archival authorization and return its receipt.
+ if(!district||!local||local.localOnly!==true||local.archiveVerified!==false||local.manifestId!==bound.manifestId||local.epochId!==q.epochId||local.epochAt!==q.epochAt||local.rangePlanHash!==m.rangePlanHash||local.allocationHash!==m.allocationHash||local.sourceIdentityRoot!==m.sourceIdentityRoot||local.aliasOnly!==true||local.authorizesAssets!==false||local.authorizesEmployment!==false)return null;const allocation=bound.batchAllocation();
+ return {verified:true,manifestId:bound.manifestId,baseRangePlanHash:m.rangePlanHash,allocationHash:m.allocationHash,districtRangesHash:bound.batchDistrictRangesHash,sourceIdentityRoot:m.sourceIdentityRoot,sourceCutoffWorldMs:m.sourceCutoffWorldMs,firstRangeDistrictCount:district.ranges.reduce((n,[a,b])=>n+b-a+1,0),clockWorldMs:now.worldMs,readCurrentClock:()=>readClock(env),fromFormal:allocation.fromFormal,fromSource:allocation.fromSource,readSourceBatch:bound.batchSource.readVerifiedSourceBatch,recheckVerifiedSource:valid};
+}});
+// Request-local group context. The WeakMap holds only fresh query objects
+// created inside this call and is cleared in finally; it is not an auth cache.
+async function readFormalPopIdentityBatches(env,queries,authority){
+ if(authority!==formalPopIdentityBatchAuthority||!Array.isArray(queries)||queries.length<2||queries.length>3||typeof readClock!=='function')return null;
+ const ks=['epochId','epochAt','manifestId','sourceIdentityRoot','allocationHash','baseRangePlanHash','appendTrancheId'],q0=queries[0];
+ if(!q0||queries.some(q=>!q||ks.some(k=>q[k]!==q0[k])||!nat(q.worldVersion)||q.worldVersion<1||!nat(q.worldMs)||q.worldMs<q.epochAt||!key(q.originDistrict)||!nat(q.firstOrdinal)||q.firstOrdinal<1||!nat(q.count)||q.count<1||q.count>512)||new Set(queries.map(q=>q.originDistrict)).size!==queries.length)return null;
+ try{
+  const began=Date.now(),timing={},elapsed=t=>Math.max(0,Math.min(120000,Date.now()-t));
+  const measure=async(k,f)=>{const t=Date.now();try{return await f()}finally{timing[k]=elapsed(t)}};
+  const now=await measure('contextClockMs',()=>readClock(env));if(!now||now.paused||!nat(now.worldMs)||queries.some(q=>q.worldMs>now.worldMs))return null;
+  const p=pinnedScope(env?.WORLD63_C38_ALIAS_SCOPE),prior=env?.XILE_DB?cached.get(env.XILE_DB):null;
+  timing.bridgeCold=!(p&&prior&&prior.manifestId===p.manifestId&&prior.ownerKeyId===p.ownerKeyId&&prior.keyHex===p.publicKeyRawHex&&prior.origin===env.C38_FORMAL_ORIGIN);
+  const bound=await measure('bridgeMs',()=>readFormalC38Bridge(env));if(!bound||!env.C38_FORMAL_ORIGIN?.readIdentityGroupsVerified||typeof env.XILE_DB?.batch!=='function')return null;
+  const m=bound.manifest,local=await measure('localPinMs',()=>bound.bridge.readVerifiedBatchInitialPinOnly(identityBridgeAuthority));
+  if(!local||local.localOnly!==true||local.archiveVerified!==false||local.localHeadVerified!==false||local.districtRangesHash!==bound.batchDistrictRangesHash||local.manifestId!==bound.manifestId||local.manifestId!==q0.manifestId||local.epochId!==q0.epochId||local.epochAt!==q0.epochAt||local.rangePlanHash!==m.rangePlanHash||local.rangePlanHash!==q0.baseRangePlanHash||local.allocationHash!==m.allocationHash||local.allocationHash!==q0.allocationHash||local.sourceIdentityRoot!==m.sourceIdentityRoot||local.sourceIdentityRoot!==q0.sourceIdentityRoot||local.aliasOnly!==true||local.authorizesAssets!==false||local.authorizesEmployment!==false)return null;
+  const allocation=bound.batchAllocation(),ds=queries.map(q=>bound.batchDistricts.get(q.originDistrict));if(ds.some((d,i)=>!d||queries[i].firstOrdinal<d.ordinalFirst||queries[i].firstOrdinal+queries[i].count-1>d.ordinalLast))return null;
+  // The final archive check still checks live revocation before contacting
+  // the archive. The exact post-archive range head is checked below, inside
+  // the same D1 snapshot as all final collision and scope rows.
+  const valid=async()=>{const v=await bound.bridge.readVerifiedBatchFinalArchiveOnly(identityBridgeAuthority);return !!v&&v.archiveVerified===true&&v.localHeadVerified===false&&v.manifestId===bound.manifestId&&v.epochId===q0.epochId&&v.epochAt===q0.epochAt&&v.rangePlanHash===m.rangePlanHash&&v.allocationHash===m.allocationHash&&v.sourceIdentityRoot===m.sourceIdentityRoot&&v.districtRangesHash===bound.batchDistrictRangesHash&&v.aliasOnly===true&&v.authorizesAssets===false&&v.authorizesEmployment===false};
+  let stopped=false,resolveGate;const reached=new Set(),gate=new Promise(r=>resolveGate=r),phases=[];
+  const abort=()=>{if(!stopped){stopped=true;resolveGate(false);for(const p of phases)p.cancel()}};
+  // Each phase collects exactly one internally prepared read from each lane,
+  // then executes one bounded RPC/atomic read-only D1 batch. An early failure
+  // releases every waiting phase; no per-group result survives cancellation.
+  const phase=(name,execute)=>{
+   let firstAt=null;const queued=new Map(),resolvers=new Map(),waits=queries.map((_,i)=>new Promise(r=>resolvers.set(i,r)));
+   const cancel=()=>{for(const r of resolvers.values())r(null)};
+   const join=(i,v)=>{if(stopped)return Promise.resolve(null);if(queued.has(i)){abort();return waits[i]}if(firstAt===null)firstAt=Date.now();queued.set(i,v);
+    if(queued.size===queries.length){timing[name+'QueueMs']=elapsed(firstAt);Promise.resolve().then(()=>measure(name+'Ms',()=>execute(queries.map((_,i)=>queued.get(i))))).then(out=>{if(!Array.isArray(out)||out.length!==queries.length||out.some(x=>x==null))abort();else if(!stopped)for(let i=0;i<out.length;i++)resolvers.get(i)(out[i])},abort)}
+    return waits[i]
+   };phases.push({cancel});return join
+  };
+  // The same full local head/revocation proof as the initial bridge
+  // summary, now in the actual initial scope snapshot. Do not release any
+  // lane until both immutable pin and local head/revocation are verified.
+  const groupHeadStmt=()=>env.XILE_DB.prepare(headSQL+' AND NOT EXISTS(SELECT 1 FROM world63_c38_allocation_revocations r WHERE r.manifest_id=?)').bind(m.epochId,m.epochAt,bound.manifestId);
+  const groupHeadValid=hr=>{const h=hr?.results?.[0];return hr?.success===true&&hr.results.length===1&&!!h&&h.population===25000000&&h.admitted===600000&&h.linkedOld===0&&h.shards===296&&h.plan_hash===m.rangePlanHash&&nat(h.version)};
+  const initialScope=phase('initialScope',async stmts=>{const a=await env.XILE_DB.batch([...stmts,groupHeadStmt()]);if(!Array.isArray(a)||a.length!==queries.length+1||!groupHeadValid(a.at(-1)))return null;return a.slice(0,-1)});
+  const privateGroup=phase('privateGroup',async ordinals=>{const rows=await bound.batchSource.readVerifiedSourceGroups(ordinals,m.sourceCutoffWorldMs);for(const k of ['archiveMs','catalogMs','privateTotalMs'])if(Number.isSafeInteger(rows?.phaseTimings?.[k]))timing[k==='privateTotalMs'?k:'private'+k[0].toUpperCase()+k.slice(1)]=rows.phaseTimings[k];return rows});
+  const initialCollision=phase('initialCollision',stmts=>env.XILE_DB.batch(stmts));
+  const finalCheckpoint=phase('finalCheckpoint',async lists=>{
+   if(lists.some(x=>!Array.isArray(x)||x.length!==2))return null;
+   // The same headSQL and checks as rangeHead(), now after the independent
+   // final archive receipt in one atomic D1 snapshot. Recheck manifest
+   // revocation in this snapshot as well; no read or output is retried.
+   const a=await env.XILE_DB.batch([...lists.flat(),groupHeadStmt()]);if(!Array.isArray(a)||a.length!==queries.length*2+1||!groupHeadValid(a.at(-1)))return null;
+   return queries.map((_,i)=>a.slice(i*2,i*2+2))
+  });
+  const arrive=i=>{if(stopped)return Promise.resolve(false);if(reached.has(i)){abort();return gate}reached.add(i);
+   // Reverify only *after every private source read and initial collision
+   // check completes*. Any earlier failed lane aborts all others.
+   if(reached.size===queries.length)Promise.resolve().then(()=>measure('finalArchiveMs',valid)).then(v=>{if(!v)abort();else if(!stopped)resolveGate(true)},abort);
+   return gate
+  };
+  const copies=queries.map(q=>Object.freeze({...q}));
+  for(let i=0;i<copies.length;i++)groupBatchContext.set(copies[i],{env,context:{verified:true,manifestId:bound.manifestId,baseRangePlanHash:m.rangePlanHash,allocationHash:m.allocationHash,districtRangesHash:bound.batchDistrictRangesHash,sourceIdentityRoot:m.sourceIdentityRoot,sourceCutoffWorldMs:m.sourceCutoffWorldMs,firstRangeDistrictCount:ds[i].ranges.reduce((n,[a,b])=>n+b-a+1,0),clockWorldMs:now.worldMs,readCurrentClock:()=>readClock(env),fromFormal:allocation.fromFormal,fromSource:allocation.fromSource,readSourceBatch:(ordinals,cutoff)=>cutoff===m.sourceCutoffWorldMs?privateGroup(i,ordinals):Promise.resolve(null),readGroupScope:stmt=>initialScope(i,stmt),readGroupCollision:stmt=>initialCollision(i,stmt),readGroupCheckpoint:stmts=>finalCheckpoint(i,stmts),recheckVerifiedSource:()=>arrive(i)}});
+  try{const results=await Promise.all(copies.map(q=>Promise.resolve(batchIdentityReader(env,q,formalPopIdentityBatchAuthority)).then(v=>{if(!v?.ok)abort();return v},()=>{abort();return fail('group-lane-failed')})));
+   // Do not return any verified rows/receipts from a partially failed group.
+   if(stopped||!results.every(v=>v?.ok===true))return null;timing.formalGroupTotalMs=elapsed(began);Object.defineProperty(results,'phaseTimings',{value:Object.freeze(timing),enumerable:false});return results;
+  }finally{for(const q of copies)groupBatchContext.delete(q)}
+ }catch{return null}
+}
+const readFormalPopIdentityBatch=batchIdentityReader;
+const verifyFormalPopIdentityBatchReceipt=(batch,q,authority)=>batchIdentityReader.verify(batch,q,authority);
+
 // Once approved, ensure the same signed historical alias is durably attached
 // before the first true generated business state write. Database trigger
 // prevents an older owner from skipping this prerequisite.
@@ -383,7 +657,7 @@ async function ensureC38GeneratedMember(env,q,authority,recovery){
  return historical.admissionSource==='append-only-tranche-v1'?ensureUnifiedGeneratedMember(env.XILE_DB,q,generatedMaterializationAuthority):ensureAdmittedGeneratedMember(env.XILE_DB,q,generatedMaterializationAuthority);
 }
 
-return {c38AllocationApprovalAuthority,c38IdentityLifecycleAuthority,describeFormalC38AllocationApproval,commitFormalC38AllocationApproval,revokeFormalC38Allocation,readFormalC38Bridge,ensureC38GeneratedMember};})();
+return {c38AllocationApprovalAuthority,c38IdentityLifecycleAuthority,describeFormalC38AllocationApproval,commitFormalC38AllocationApproval,revokeFormalC38Allocation,readFormalC38Bridge,ensureC38GeneratedMember,formalPopIdentityBatchAuthority,readFormalPopIdentityBatch,readFormalPopIdentityBatches,verifyFormalPopIdentityBatchReceipt};})();
 const lifecycle=(()=>{const {ageFromC38Birth,c38BirthDate}=originRead;const {identityBridgeAuthority}=identityBridge;
 // Read-only lifecycle view of a separately approved historical identity
 // allocation. Historical source birth and archive eligibility are never

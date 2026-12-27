@@ -6,6 +6,7 @@ import {streetStops,blocker} from '../site/city2d-geometry.js';
 import {southwestCityBusSpecs} from '../site/city2d-city-bus-southwest.js';
 import {regionalCityBuses} from '../site/city2d-regional-bus.js';
 import {interlinedCityBus} from '../site/city2d-interlined-bus.js';
+import {planVerifiedPublicTrip} from '../site/city2d-traffic-clock.js';
 import {busFinderIdentity,searchDestinations} from '../site/city2d-destination-search.js';
 test('cold Finder in Joy finds both real Matsuze deer-lake stops, but no remote ride or actor',()=>{
  const world=region(simulate(0));
@@ -36,7 +37,17 @@ test('cold Finder in Joy finds both real Matsuze deer-lake stops, but no remote 
  assert.deepEqual(reg.services(world),[]);
  assert.equal(reg.at(world,1,actual.key),null);
  assert.deepEqual(reg.nearby(world,1,rows[0].near[0],rows[0].near[1]),[]);
- assert.deepEqual(reg.planningServices(world,{from:{x:joy[0],y:joy[1]},to:{x:rows[0].near[0],y:rows[0].near[1]},accessUnits:12000}),[]);
+ // The shortlist now includes either end of a transfer corridor. It
+ // never proves that a traveller in Joy can board the remote vehicle.
+ const from={x:joy[0],y:joy[1]},to={x:rows[0].near[0],y:rows[0].near[1]};
+ const shortlist=reg.planningServices(world,{from,to,accessUnits:12000});
+ assert.deepEqual(shortlist,services);
+ const plan=planVerifiedPublicTrip({from,destination:to,modes:new Set(['公交']),services:shortlist,
+  floorPoint:name=>reg.platform(world,name,actual.key),verifiedWalking:()=>null,verifiedLongWalking:()=>null});
+ assert.equal(plan.kind,'unavailable');
+ assert.deepEqual(reg.services(world),[]);
+ assert.equal(reg.at(world,1,actual.key),null);
+ assert.deepEqual(reg.planningServices(world,{from,to:from,accessUnits:12000}),[]);
  reg.requestFinder(world,'');
  assert.deepEqual(reg.finderServices(world),[]);
  assert.equal(reg.requestFinder(world,query),'ready','existing certificate reused');

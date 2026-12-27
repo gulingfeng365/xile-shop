@@ -1,0 +1,12 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';
+import {classifyFormalActivityClock} from './world63-pop-national-activity-owner-control.mjs';
+test('fixed historical first-cycle gate requires independently signed compatible durable bound, exact fresh cursor and no rewind/future',()=>{
+ const now=Date.now(),epochAt=1000000000,epochId='national-initial-world.formal.v2',end=epochAt+7200000,s={epochAt,epochId,endWorldMs:end,minimumActivityMs:7200000},w={worldVersion:10,processedWorldMs:end};
+ const clock={ok:true,source:'formal-committed-processed-clock-v1',epochAt,epochId,worldVersion:10,processedWorldMs:end,tick:Math.floor(end/14400000),authoritativeWorldMs:end+600000,clockRevision:1,paused:false,lagMs:600000,readyForActualActivities:false,maxActualEventWorldMs:end};
+ const bound={ok:true,source:'formal-approved-catchup-bound-v1',verifiedSignedScope:true,allowScheduled:false,epochId,epochAt,throughWorldMs:end,approvalId:'fixture',issuedRealMs:now-1000,expiresRealMs:now+1000,receiptConfirmed:true,settledThroughWorldMs:end,settledWorldVersion:10,worldVersion:10,processedWorldMs:end,receipt:'formal-idle-catchup:'+'a'.repeat(64),writes:0,worldClockWrites:0};
+ const f=(cc=clock,bb=bound,ss=s,ww=w,t=now)=>classifyFormalActivityClock(ss,ww,cc,bb,t);
+ assert.equal(f().mode,'historical-first-cycle-committed');assert.equal(f({...clock,readyForActualActivities:true},null).mode,'live-processed-ready');
+ for(const c of [{...clock,ok:false},{...clock,epochAt:epochAt+1},{...clock,worldVersion:9},{...clock,processedWorldMs:end-1},{...clock,paused:true},{...clock,authoritativeWorldMs:end-1},{...clock,lagMs:600001},{...clock,tick:clock.tick+1},{...clock,maxActualEventWorldMs:end+1},{...clock,clockRevision:null},{...clock,readyForActualActivities:undefined}])assert.equal(f(c),null);
+ for(const b of [null,{...bound,verifiedSignedScope:false},{...bound,allowScheduled:true},{...bound,receiptConfirmed:false},{...bound,receipt:'ordinary-tick'},{...bound,throughWorldMs:end-1},{...bound,settledThroughWorldMs:end-1},{...bound,settledThroughWorldMs:end+1},{...bound,worldVersion:9},{...bound,processedWorldMs:end-1},{...bound,settledWorldVersion:11},{...bound,worldClockWrites:1},{...bound,writes:1}])assert.equal(f(clock,b),null);
+ assert.equal(f(clock,bound,{...s,endWorldMs:end+1}),null);assert.equal(f(clock,bound,{...s,minimumActivityMs:1}),null);assert.equal(f(clock,bound,s,w,now+1001),null);
+});

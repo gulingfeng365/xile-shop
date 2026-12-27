@@ -546,8 +546,11 @@ export function longWalkingConnection(from,to,{width,walkable,roadway=null,walkC
   }
   return risk
  }):null;
+ // A kilometre-scale detour needs fewer nodes and swept edges. The
+ // collision checks below still sample every three ground units.
+ const distant=!budget&&span>24000;
  const search=(cell,costAt=null)=>{
-  const path=findFootPath(a,b,{width,cell,maxNodes:Math.min(budget?900:7200,1200+Math.ceil(span/cell)*(costAt?12:4)),passable,edgePassable:edge,costAt,lazySweep:!!budget&&!costAt,deadline:budget?.deadline??null});
+  const path=findFootPath(a,b,{width,cell,maxNodes:Math.min(budget?900:7200,1200+Math.ceil(span/cell)*(costAt?12:4)),passable,edgePassable:edge,costAt,lazySweep:!!budget&&!costAt||distant&&!!costAt,deadline:budget?.deadline??null});
   if(!path.length||!edge(...path.at(-1),...b))return null;
   const head=path[0],entry=edge(...a,...head)?[]:[[head[0],a[1]]];
   if(entry.length&&(!edge(...a,...entry[0])||!edge(...entry[0],...head)))return null;
@@ -581,8 +584,8 @@ export function longWalkingConnection(from,to,{width,walkable,roadway=null,walkC
  // A crossing remains legal. Discourage walking along live vehicle lanes
  // without treating a missing sidewalk as a wall.
  weighted=true;
- const cell=span<=900?12:span<=1700?24:span>9000?96:48;
- const roadAware=search(cell,(x,y)=>5*cell*walkCost(x,y));
+ const cell=span<=900?12:span<=1700?24:distant?240:span>9000?96:48;
+ const roadAware=search(cell,(x,y)=>(distant ? .4 : 5)*cell*walkCost(x,y));
  if(!roadAware||roadAware.distance+5*exposure(roadAware.points)>=baseline.distance+5*priorRisk)
   return baseline;
  // Never call a weighted cost metres or exaggerate savings against a route

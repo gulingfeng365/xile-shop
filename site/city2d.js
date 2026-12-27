@@ -1,9 +1,16 @@
-import {createFormalLocalSceneOverlay,formatFormalLocalSceneStatus} from './city2d-formal-local-scene-overlay.js?v=formal-scene-v7';
+import {configureRuralParcelShards,prepareRuralParcelDistrict,ruralParcelDistrictReady} from './city2d-rural-parcel-mount.js?v=rural-parcel-batch-ruralParcelBatch603v1-ruralParcel6504v1-ruralParcel16822v1-ruralDistrictShardV1-ruralLongFeeder10kmV1-ruralVerifiedTownChainV1';
+import {createRuralDistrictShardLoader} from './city2d-rural-district-shard-loader.js?v=ruralDistrictShardV1-ruralDistrictShardV1';
+import {createRuralTerrainGate} from './city2d-rural-terrain-gate.js?v=ruralDistrictShardV1-ruralDistrictShardV1';
+import {ruralDistrictShards} from './city2d-rural-shard-index.js?v=ruralDistrictShardV1-ruralDistrictShardV1-ruralLongFeeder10kmV1-ruralLongFeeder10kmBatch2V1-ruralVerifiedTownChainV1';
+import {districtAtKm as ruralDistrictAtKm} from './city2d-district-infill-geography.js';
+import {project as ruralProject} from './city2d-nation.js';
+import {streetInset as ruralStreetInset} from './city2d-grid.js';
+import {createFormalLocalSceneOverlay,formatFormalLocalSceneStatus} from './city2d-formal-local-scene-overlay.js?v=formal-committed-scene-layer-v3';
 import {sameRun,rideGroups,throughTrip,throughCandidates} from './city2d-through-service.js?v=w63owner2-r345';
 import {previousService,previousLines} from './city2d-apricot-previous.js?v=w63owner2-r328-xl32bus507-7ebf1269b533-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34';
 import {misplacedRailArrival,transitCabinLocation,checkpointRailArrival,confirmedPendingRailArrival,clearPendingRailArrival} from './city2d-rail-resume.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533';
 import {schools} from './city2d-schools.js?v=w63owner2-r149-pr71';
-import {busFinderIdentity,civicDestination,destinationAccess,rentalDoorAccess,destinationSurveyCells,destinationSearchTerm,searchDestinations,nearbyDestinations,usableDestination,destinationDistanceLabel,unboardedTripCaption,partialTripCaption,unreachableDestinationCaption,resolveSafeDestination,walkShortcutIds,bulkTransitModes} from './city2d-destination-search.js?v=w63owner2-r149-pr71';
+import {busFinderIdentity,civicDestination,destinationAccess,rentalDoorAccess,destinationSurveyCells,destinationSearchTerm,searchDestinations,nearbyDestinations,usableDestination,destinationDistanceLabel,unboardedTripCaption,partialTripCaption,unreachableDestinationCaption,resolveSafeDestination,walkShortcutIds,bulkTransitModes} from './city2d-destination-search.js?v=w63owner2-r149-pr71-entry44-d81d0588cce6';
 import {savePlatformWait,takePlatformWait,clearMetroWalk,rememberMetroWalk,resumeMetroWalk,metro2Name,metro2Stops,metro2Gate,metro2SampleAtMotion,installSilverMetro2Entrance,metro2AutoJourney} from './city2d-corridors.js?v=w63owner2-r149-pr71';
 import {createCoastFerry,coastFerryStops,coastFerryWater,coastSea,coastDeck,nearCoastFerry,paintCoastFerry,planCoastAutoTrip,coastBerthVisible,coastArrival,coastAutoBoard} from './city2d-coast-ferry.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8';
 import {apricotBoardingState,stampApricotBoarding,confirmedBusResumePhase,busSeatScope,armBusClockRetry,createBusVisualContinuity} from './city2d-bus-continuation.js?v=w63owner2-r149-pr71-xl32bus507-7ebf1269b533-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34';
@@ -26,7 +33,7 @@ import {apricotBus,apricotBusAt,apricotBusNextArrival,apricotSixSurvey,resolveSu
 import {federalAvenueBus} from './city2d-federal-bus.js?v=w63owner2-r149-pr71';
 import {campusFederalBus,campusFederalWalkLimit} from './city2d-campus-federal-bus.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8';
 import {xuelinBus,xuelinCivicBusRegistry,isXuelinFinderStop} from './city2d-xuelin-bus.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34';
-import {silverBusAt,silverBusStops,currentTripPlanner,walkingConnectionDistance,longWalkingConnection,nextProvenWalkingChunk,verifyBusConnector,verifyBusContinuation,publicTripModes} from './city2d-traffic-clock.js?v=w63owner2-r149-pr71-xl32bus507-7ebf1269b533-zebra-foot-4d0cf160bec8';
+import {silverBusAt,silverBusStops,currentTripPlanner,walkingConnectionDistance,longWalkingConnection,nextProvenWalkingChunk,verifyBusConnector,verifyBusContinuation,publicTripModes} from './city2d-traffic-clock.js?v=w63owner2-r149-pr71-xl32bus507-7ebf1269b533-zebra-foot-4d0cf160bec8-entry44-e16efe6909ed';
 import {twoWheelTypes,twoWheelProps,createTwoWheelRack,cycleCanMount,cycleAccessPoint,advanceCycle,cycleCanDismount,drawTwoWheel} from './city2d-two-wheel.js?v=w63owner2-r149-pr71';
 import {activeCounterTitle,activeDepotTitle,ownerVehiclePlate,registeredParkedLocations} from './city2d-depot-title.js?v=w63owner2-r149-pr71';
 import {chooseRegisteredDepotBay,freightApron,heavyFreightApronsAt,freightPickupCounter} from './city2d-depot-bays.js?v=w63owner2-r347-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34-heavyYard-d8a55aa1c993';
@@ -45,7 +52,7 @@ import {rideClockPhase,boardedBusShouldAlight,boardedAlightPoint,persistBoardedR
 import {clearDriveHull,sweptDriveGround,easingDriveHull,approachDriveFixture,driveSurface,driveSurfaceSpeed,vehicleDoor,pickupDoorPoint,waterHullClear,clearManualWaterHull,vehicleWaterExitPoint} from './city2d-drive-ground.js?v=w63owner2-r356-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34';
 import {outdoorFarmTrial,inOutdoorFarmTrial,farmPresenceSite} from './city2d-farm-sites.js?v=w63owner2-r149-pr71';
 import {farmCropStage,drawFarmCrop} from './city2d-farm-visual.js?v=w63owner2-r149-pr71';
-import {saveBusQueue,takeBusQueue,saveWalkIntent,takeWalkIntent,visualReturnMemory,streetReentryStatus,preferLocalPose,originPose} from './city2d-visual-return.js?v=w63owner2-r330';
+import {saveBusQueue,takeBusQueue,saveWalkIntent,takeWalkIntent,visualReturnMemory,streetReentryStatus,preferLocalPose,originPose} from './city2d-visual-return.js?v=w63owner2-r330-ruralDistrictShardV1';
 import {drawCameras} from './city2d-road-camera.js?v=w63owner2-r356-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8';
 import {crossing,installation,instruction,vanPosition,departure} from './city2d-junction.js?v=w63owner2-r356-zebra-foot-4d0cf160bec8';
 import {streetDesk} from './city2d-traffic-desk.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8';
@@ -73,7 +80,7 @@ import {railAxes,stationing,railProfile,coveredAt,hasOrdinaryRail,ordinaryRailGa
 import {g102CabinCarryPace,g102LuggageCarrying,g102NearbyWindow,g102WindowCamera,isG102CabinLeg,nextG102CabinYaw} from './city2d-g102-cabin.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533';
 import {flyover,stationSign,cabinScene,g102WindowFrame,g102WindowDark,terminalHall,terminalGuideSign,terminalWayfinding,terminalAccessStatus,hasTerminalGuide,cabFraming,followTrain,paintAlignment,tunnelRide,deckHeight,projectedHeight} from './city2d-terminal.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8';
 import {hobbies,activeHobby,favorite,drawHobby,cultureAt,addVenueActivity} from './city2d-leisure.js?v=w63owner2-r149-pr71-culture532-0bf2e4940e';
-import {errandChoice,fillScene,roomTile,identity,locate,nearbyRoutineReply,invalidateRoutines,npcSceneSample} from './city2d-routine.js?v=w63owner2-r361-xl32bus507-7ebf1269b533-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32frontage581-bd4dddcc83e0-xl32junction514-6058e30dfe09-districtInfill692-8e069f14-legacy-street-density-v1-ruralIndependent572v1-ruralFeederTyped595v1-ruralParcelBatch603v1';
+import {errandChoice,fillScene,roomTile,identity,locate,nearbyRoutineReply,invalidateRoutines,npcSceneSample} from './city2d-routine.js?v=w63owner2-r361-xl32bus507-7ebf1269b533-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32frontage581-bd4dddcc83e0-xl32junction514-6058e30dfe09-districtInfill692-8e069f14-legacy-street-density-v1-ruralIndependent572v1-ruralFeederTyped595v1-ruralParcelBatch603v1-ruralParcel6504v1-ruralParcel16822v1-ruralDistrictShardV1-ruralLongFeeder10kmV1-ruralVerifiedTownChainV1';
 import {confinement,custodyHoldsMovement,detention,detentionReleaseStop,detentionRoom,inCustody,nearestStreetFallback} from './city2d-law.js?v=w63owner2-r149-pr71';
 import {drawCombatBars,drawFloatingCombatText,hitLocationLabel} from './city2d-combat-fx.js?v=w63owner2-r149-pr71';
 import {armoryUI} from './city2d-armory-ui.js?v=w63owner2-r149-pr71';
@@ -119,7 +126,7 @@ import {wards,villages,apartment} from './city2d-atlas.js?v=w63owner2-r149-pr71'
 import {post as workplacePost} from './city2d-service.js?v=w63owner2-r149-pr71';
 import {address,frontage,counters,industries as products,jobAt as workplaceJob} from './city2d-jobs.js?v=w63owner2-r149-pr71';
 import {neighborhood,closeDialog,bindDialogDismiss,closeMapDialogs} from './city2d-online.js?v=w63owner2-r149-pr71-presenceAck-r591v1';
-import {dockLegacyRailConfirmation,cars,colors,lines as transportLines,stops as baseTransportStops,transitPlatformKind,tramPlatformAnchor,transport} from './city2d-transit.js?v=w63owner2-r354-xl32bus507-7ebf1269b533-xl32rail507-54fbdc7d3533-railqueryfix-30fec83c68cd-zebra-foot-4d0cf160bec8-xl32frontage581-bd4dddcc83e0-xl32junction514-6058e30dfe09-districtInfill692-8e069f14-ruralIndependent572v1-ruralFeederTyped595v1-ruralParcelBatch603v1';
+import {dockLegacyRailConfirmation,cars,colors,lines as transportLines,stops as baseTransportStops,transitPlatformKind,tramPlatformAnchor,transport} from './city2d-transit.js?v=w63owner2-r354-xl32bus507-7ebf1269b533-xl32rail507-54fbdc7d3533-railqueryfix-30fec83c68cd-zebra-foot-4d0cf160bec8-xl32frontage581-bd4dddcc83e0-xl32junction514-6058e30dfe09-districtInfill692-8e069f14-ruralIndependent572v1-ruralFeederTyped595v1-ruralParcelBatch603v1-ruralParcel6504v1-ruralParcel16822v1-ruralDistrictShardV1-ruralLongFeeder10kmV1-ruralVerifiedTownChainV1';
 import {connect} from './city2d-society.js?v=w63owner2-r477-pop-lifecycle-host-v2-pop-market-v2-pop-retail-v1-farm-cb3541c9a1-sync-ac19345df8-stock-fe30ede898-xl32bus507-7ebf1269b533-delivery-clock-v1-xl32rail507-54fbdc7d3533-catalog-e880d65296cf-catalog-response-15b835371515-zebra-foot-4d0cf160bec8-xl32pack533-b6d4bc03fb4c-outdoorfarm-964c8762cf8d-formalpop657v3-vehicleWater-80952aa7dd34-legacyregistry667v1-formal-clinic-v1-formal-sanitation-v1-formal-household-5afbbdb25913-vehicleRescue-2b2f26ac8c27-formal600k-admission-v1-vehiclePull-aeaea2a7d9ff-municipal649v2-vehicleHaul-6f5d13d80d7b-vehicleRepair-07b6f42e965f-c38-alias-domain-v1-formal-manufacturing-evidence-v1-formal-manufacturing-lots-v1-formal-batch-freight-v1-public-services707v1-formal-economic-pressure-v1-formal-response-diagnostic-v1-rescueAuto-febf80c1c409-formal-income-v1-formal-workforce-capacity-v1-workforce-guard-v2-physical-sites-v1';
 let weather=[],society,development={},companyList=[],streetEvents=[];
 function applyMeetings(){
@@ -156,7 +163,7 @@ function refreshMeetings(projects){
  applyMeetings();
  if(!indoor()){destinations();refresh()}
 }
-import {expand,districts,across,deep,speed} from './city2d-roam.js?v=w63owner2-r329-xl32rail507-54fbdc7d3533-inside-07fd2b062d-zebra-foot-4d0cf160bec8-xl32frontage581-bd4dddcc83e0-xl32junction514-6058e30dfe09-districtInfill692-8e069f14-ruralIndependent572v1-ruralFeederTyped595v1-ruralParcelBatch603v1';
+import {expand,districts,across,deep,speed} from './city2d-roam.js?v=w63owner2-r329-xl32rail507-54fbdc7d3533-inside-07fd2b062d-zebra-foot-4d0cf160bec8-xl32frontage581-bd4dddcc83e0-xl32junction514-6058e30dfe09-districtInfill692-8e069f14-ruralIndependent572v1-ruralFeederTyped595v1-ruralParcelBatch603v1-ruralParcel6504v1-ruralParcel16822v1-ruralDistrictShardV1-ruralLongFeeder10kmV1-ruralVerifiedTownChainV1';
 import {makeRuralInteriorView} from './city2d-rural-interior.js?v=rural-layout-ruralIndependent572v1-ruralFeederTyped595v1';
 import {superWalkPaces,sweepOwnerSteps} from './city2d-super-walk.js?v=w63owner2-r149-pr71';
 import {observers,speech,incidentSignal} from './city2d-witness.js?v=w63owner2-r149-pr71';
@@ -168,6 +175,45 @@ import {region,simulate,services,width,height,column,row,originY} from './city2d
 const world63ReadOnly=document.body.hasAttribute('data-world63-auth-readonly');
 import {crosstown} from './city2d-crosstown.js?v=w63owner2-r345';
 const world63OwnerPlay=document.body.hasAttribute('data-world63-owner-play');
+const ruralShardLoader=world63OwnerPlay&&national?createRuralDistrictShardLoader(ruralDistrictShards,{origin:location.origin,maxResident:8}):null;
+if(ruralShardLoader)configureRuralParcelShards(ruralShardLoader);
+const ruralDistrictCache=new Map();
+function ruralTileDistrict(u,v){const i=column(u),j=row(v),k=i+':'+j;if(ruralDistrictCache.has(k))return ruralDistrictCache.get(k);const d=ruralDistrictAtKm(ruralProject(i*width+width/2,originY(j)+280+ruralStreetInset(j)));if(ruralDistrictCache.size>=4096)ruralDistrictCache.delete(ruralDistrictCache.keys().next().value);ruralDistrictCache.set(k,d);return d}
+const ruralTerrain=ruralShardLoader?createRuralTerrainGate({loader:ruralShardLoader,prepareDistrict:prepareRuralParcelDistrict,districtAt:ruralTileDistrict,isReady:ruralParcelDistrictReady}):null;
+let ruralResumeWaiting=false,ruralRestoreCandidate=null,ruralViewKey='',ruralViewPoints=[],ruralViewDistricts=[],ruralPendingRoute=0;
+function ruralPointReady(u,v){return !ruralTerrain||ruralTerrain.guardPoint(u,v)}
+function ruralLoadingState(info){
+ const section=$('world63Loading'),note=$('world63LoadingText');if(!section||!note)return;
+ canvas.dataset.ruralShardState=info.state;canvas.dataset.ruralShardLoaded=String(ruralShardLoader?.metrics().resident.length??0);
+ if(info.state==='ready'){
+  if(document.body.hasAttribute('data-rural-map-loading')){document.body.removeAttribute('data-rural-map-loading');document.querySelector('#ruralMapRetry')?.remove();if(mapEntryPainted){section.setAttribute('hidden','');canvas.parentElement.removeAttribute('aria-busy')}}
+  return
+ }
+ document.body.setAttribute('data-rural-map-loading','');section.removeAttribute('hidden');canvas.parentElement.setAttribute('aria-busy','true');
+ const msg=info.state==='failed'?'乡村地图未载入，请重试。当前位置与存档均保留。':'正在核验附近乡村地图，完成后继续。';if(note.textContent!==msg)note.textContent=msg;
+ if(info.state==='failed'&&!document.querySelector('#ruralMapRetry')){
+  const b=document.createElement('button');b.id='ruralMapRetry';b.type='button';b.textContent='重试乡村地图';
+  b.onclick=()=>{b.remove();for(const e of info.errors||[])if(e.district)void ruralTerrain.retry(e.district);};note.after(b);
+ }
+}
+function ruralRegionReady(u,v,{view=false}={}){
+ if(!ruralTerrain||!Number.isFinite(u)||!Number.isFinite(v))return !ruralTerrain;
+ // Cover actual visible camera and one surrounding tile. Existing building
+ // footprints are admitted only after the entire needed shard verifies.
+ const dims=view?size:{w:840,h:720},base=Math.min(2.15,Math.max(dims.w/840,dims.h/560,.93)),s=Math.max(base*(view?zoom:1),Math.max(dims.w/1280,dims.h/960)),radius=Math.min(5,Math.max(1,Math.ceil((Math.hypot(dims.w,dims.h)/s/2+540)/Math.min(width,height))));
+ const i=column(u),j=row(v),key=i+':'+j+':'+radius+':'+(visualScope??'');
+ if(key!==ruralViewKey){ruralViewKey=key;ruralViewPoints=[];for(let a=-radius;a<=radius;a++)for(let b=-radius;b<=radius;b++){const px=(i+a)*width+width/2,py=originY(j+b)+height/2;if(px>=0&&py>=world.top&&px<world.w&&py<world.h)ruralViewPoints.push([px,py])}ruralViewPoints.push([u,v]);const vstate=ruralTerrain.viewport(ruralViewPoints);ruralViewDistricts=vstate.districts??vstate.missing??[]}
+ const info=ruralTerrain.statusDistricts(ruralViewDistricts);ruralLoadingState(info);return info.state==='ready'
+}
+function deferRuralRoute(name,u,v,action){
+ if(!ruralTerrain||ruralPointReady(u,v))return false;
+ const id=++ruralPendingRoute,from=[x,y],room=locationId;
+ tell('正在加载目的地区域地图，位置不变。');
+ void ruralTerrain.route([[u,v]],()=>{if(id!==ruralPendingRoute||x!==from[0]||y!==from[1]||locationId!==room)return;action()}).then(r=>{if(id===ruralPendingRoute&&r.state==='failed')tell('目的地区域地图未载入，请重试导航。')});
+ return true
+}
+function ruralHullReady(u,v,a){if(!ruralTerrain)return true;const [l,w]=drivenStreetModel(),c=Math.cos(a),s=Math.sin(a);for(const i of [-l,0,l])for(const j of [-w,0,w])if(!ruralPointReady(u+i*c-j*s,v+i*s+j*c))return false;return true}
+
 const formalLocalScene=createFormalLocalSceneOverlay(),formalSceneReadout=document.getElementById('formalSceneStatus');
 const transportStops=world63OwnerPlay&&national?new Map(baseTransportStops):baseTransportStops;
 const coastPilotEnabled=world63OwnerPlay&&document.body.hasAttribute('data-world63-coast-pilot');
@@ -273,6 +319,7 @@ const store={
 };
 const npc=shopStaff.map(([x,y],i)=>[x,y,[clerk,manager,customer][i],['#347554','#436790','#ab5949'][i]]);
 function walkable(x,y,i=+indoor()){
+ if(!i&&ruralTerrain&&!ruralPointReady(x,y))return false;
  if(i&&ruralInterior&&ruralInterior.room===room)return ruralInterior.view.canWalk(x,y);
  if(i&&officialHomeBuild&&officialHomeBuild.room===room)return officialHomeBuild.view.canWalk(x,y);
  if(!i&&coastService&&nearCoastFerry(x,y)){
@@ -381,6 +428,7 @@ function plan(k,tx,ty){
   const mapWalk=world63OwnerPlay&&!indoor()&&Number.isFinite(tx)&&Number.isFinite(ty);
   if(mapWalk&&!car&&!cab&&!passage){
    transitGuide?.cancel();
+   if(deferRuralRoute(k?(pois()[k][2]||'目的地'):'选定地点',tx,ty,()=>guideWalkingDestination(k?(pois()[k][2]||'目的地'):'选定地点',tx,ty)))return;
    if(!walkable(tx,ty)){stop();tell('这里走不通，试试门口的空地。');return}
    guideWalkingDestination(k?(pois()[k][2]||'目的地'):'选定地点',tx,ty);return
   }
@@ -885,7 +933,7 @@ function refresh(){
   canvas.dataset.location=here();canvas.dataset.near=k||'';canvas.dataset.route=path.length?'walking':'idle';
   canvas.dataset.x=Math.round(x);canvas.dataset.y=Math.round(y)
 }
-function stop(){path=[];nav='';refresh()}
+function stop(){if(ruralTerrain){ruralTerrain.cancelRoute();ruralPendingRoute++}path=[];nav='';refresh()}
 function dialogAt(id){
   const bus=id==='bus'||id.startsWith('stop');
   const [msg,link,label]={
@@ -2113,7 +2161,7 @@ function update(dt){
      if(wet?.stage==='wading'&&moving&&!braking&&!waterCommandPending){
       const desired=steerStreet(control,.1,heading,35,turn,reverse,0,0).heading,angle=heading+clamp(Math.atan2(Math.sin(desired-heading),Math.cos(desired-heading)),-.15,.15),len=20*(reverse?-1:1);
       const to={x:Math.round(x+Math.cos(angle)*len),y:Math.round(y+Math.sin(angle)*len),angle};
-      if(clearManualWaterHull(world,drivenStreetModel(),to.x,to.y,angle)&&!carContactAt(to.x,to.y,angle))void submitVehicleWater('step',to);
+      if(ruralHullReady(to.x,to.y,angle)&&clearManualWaterHull(world,drivenStreetModel(),to.x,to.y,angle)&&!carContactAt(to.x,to.y,angle))void submitVehicleWater('step',to);
      }
      return
     }
@@ -2164,6 +2212,7 @@ function update(dt){
        ?followLane(road,x-road.x,y-road.y,stepX,stepY):[stepX,stepY];
       const nx=x+dx,ny=y+dy;
       const hullAngle=world63OwnerPlay?heading+laneYaw:heading;
+      if(ruralTerrain&&!ruralHullReady(nx,ny,hullAngle)){throttle=0;break}
       if(!clearRoad(nx,ny,hullAngle,false,world63OwnerPlay,hullAngle)){
        if(world63OwnerPlay&&drivingRegistered&&!String(drivingRegistered).startsWith('combat:')&&!waterHullClear(world,drivenStreetModel(),nx,ny,hullAngle)&&clearManualWaterHull(world,drivenStreetModel(),nx,ny,hullAngle)&&!carContactAt(nx,ny,hullAngle)){
         throttle=0;void submitVehicleWater('enter',{x:Math.round(nx),y:Math.round(ny),angle:hullAngle});break
@@ -2508,6 +2557,7 @@ function draw(t){
    canvas.dataset.encounter=scene.escort>=0?'escort':scene.e.stage;
    canvas.dataset.x=Math.round(x);canvas.dataset.y=Math.round(y)
   }else{delete canvas.dataset.encounter;delete canvas.dataset.transfer}
+  if(ruralTerrain&&!indoor()&&!ruralRegionReady(x,y,{view:true}))return;
   const {w,h,d}=size,base=Math.min(2.15,Math.max(w/840,h/560,.93));
   const scale=Math.max(base*zoom,indoor()?Math.min(w/840,h/560):Math.max(w/1280,h/960));
   // Street camera look-ahead eases toward heading/speed. Collision still
@@ -3280,8 +3330,8 @@ function draw(t){
   // Registered identity, model-planned visual position only. Never joins the
   // interactive crowd, collision shapes, target subjects, witnesses or duties.
   const registeredScene=formalLocalScene.update({active:world63OwnerPlay&&national&&mapEntryPainted&&society?.live()&&!society?.sessionRejected()&&!document.hidden&&!indoor()&&!car&&!cab&&!bridgeRide&&!cycleRide&&!roadTrip&&!trainRide&&!passage&&!streetTramRide&&!silverRide&&!coastRide&&!data?.me?.suspended,
-   actorScope:society?.visualReturnScope(),readScope:data?.visualReturnScope,cid:data?.me?.cid,generation:data?.me?.generation,worldVersion:data?.worldVersion,worldMs:society?.npcWorldTime(),processedMs:data?.now,x,y,topology:world.busGroundRevision?.()});
-  let formalVisualCount=0,formalAppendVisualCount=0;
+   actorScope:society?.visualReturnScope(),readScope:data?.visualReturnScope,cid:data?.me?.cid,generation:data?.me?.generation,worldVersion:data?.worldVersion,worldMs:society?.npcWorldTime(),processedMs:data?.now,x,y,viewportWidth:canvas.clientWidth,viewportHeight:canvas.clientHeight,topology:world.busGroundRevision?.()});
+  let formalVisualCount=0,formalAppendVisualCount=0,formalCommittedVisualCount=0;
   for(const q of registeredScene){
    const tile=world.at(q.x,q.y);
    if(!tile||!walkable(q.x,q.y,0)||pedestrianRoadPlace(tile,q.x,q.y)==='road'||Math.hypot(q.x-x,q.y-y)<25||
@@ -3289,15 +3339,15 @@ function draw(t){
    const sx=cam.sx+((q.x-x)*Math.cos(cam.a)-(q.y-y)*Math.sin(cam.a))*scale;
    const sy=cam.sy+((q.x-x)*Math.sin(cam.a)+(q.y-y)*Math.cos(cam.a))*scale*cam.pitch;
    if(sx< -70*scale||sx>w+70*scale||sy< -10*scale||sy>h+80*scale)continue;
-   formalVisualCount++;if(q.admissionRange==='append')formalAppendVisualCount++;
+   formalVisualCount++;if(q.admissionRange==='append')formalAppendVisualCount++;if(q.committedRoutine)formalCommittedVisualCount++;
    actors.push({x:q.x,y:q.y,draw:()=>{
-    figure(ctx,q.x,q.y,q.color||'#617e72',q.step||0,false,q.dir,q);
+    const started=performance.now();figure(ctx,q.x,q.y,q.color||'#617e72',q.step||0,false,q.dir,q);
     ctx.save();ctx.translate(q.x,q.y);stand(ctx);ctx.fillStyle='#345346';ctx.font='bold 10px sans-serif';ctx.textAlign='center';
-    ctx.fillText((q.waiting?'日程推演 · 等候 ':'日程推演 · 步行 ')+q.ordinal,0,-47);ctx.restore()
+    ctx.fillText((q.committedRoutine?'已提交日程 · ': '日程推演 · ')+(q.waiting?'等候 ':'步行 ')+q.ordinal,0,-47);ctx.restore();formalLocalScene.observeRenderCost(performance.now()-started)
    }});
   }
-  canvas.dataset.formalLocalSceneCount=String(formalVisualCount);
-  const formalSceneStatus=formalLocalScene.status();canvas.dataset.formalSceneDiagnostic=formalSceneStatus.diagnostic;canvas.dataset.formalSceneProbePending=formalSceneStatus.pending?'yes':'no';canvas.dataset.formalLocalScenePlans=String(formalSceneStatus.plans);canvas.dataset.formalLocalSceneAppendPlans=formalSceneStatus.rangeKnown?String(formalSceneStatus.appendPlans):'';canvas.dataset.formalLocalSceneAppendCount=formalSceneStatus.rangeKnown?String(formalAppendVisualCount):'';if(formalSceneReadout){const enabled=world63OwnerPlay&&national&&mapEntryPainted&&!indoor()&&!car&&!cab&&!bridgeRide&&!cycleRide&&!roadTrip&&!trainRide&&!passage&&!streetTramRide&&!silverRide&&!coastRide;formalSceneReadout.hidden=!enabled;if(enabled){const label=formatFormalLocalSceneStatus(formalSceneStatus,formalVisualCount,formalAppendVisualCount);if(formalSceneReadout.textContent!==label)formalSceneReadout.textContent=label;}}
+  canvas.dataset.formalLocalSceneCount=String(formalVisualCount);canvas.dataset.formalCommittedLocalSceneCount=String(formalCommittedVisualCount);
+  const formalSceneStatus=formalLocalScene.status();canvas.dataset.formalSceneDiagnostic=formalSceneStatus.diagnostic;canvas.dataset.formalSceneProbePending=formalSceneStatus.pending?'yes':'no';canvas.dataset.formalLocalScenePlans=String(formalSceneStatus.plans);canvas.dataset.formalLocalSceneAppendPlans=formalSceneStatus.rangeKnown?String(formalSceneStatus.appendPlans):'';canvas.dataset.formalLocalSceneAppendCount=formalSceneStatus.rangeKnown?String(formalAppendVisualCount):'';if(formalSceneReadout){const enabled=world63OwnerPlay&&national&&mapEntryPainted&&!indoor()&&!car&&!cab&&!bridgeRide&&!cycleRide&&!roadTrip&&!trainRide&&!passage&&!streetTramRide&&!silverRide&&!coastRide;formalSceneReadout.hidden=!enabled;if(enabled){const label=formatFormalLocalSceneStatus(formalSceneStatus,formalVisualCount,formalAppendVisualCount,formalCommittedVisualCount);if(formalSceneReadout.textContent!==label)formalSceneReadout.textContent=label;}}
   canvas.dataset.people=visiblePeople;
   canvas.dataset.visitors=visibleVisitors;
   canvas.dataset.nearby=players.length;
@@ -4004,7 +4054,7 @@ canvas.onclick=e=>{
    const resolve=()=>mapPickDestination(a,b,hit,groundOnly,anchor);
    const selected=resolve();
    if(!selected){
-    const warning=groundOnly?'这个地面点不能步行到达。请另点街道、广场或岸边；不会自动移到附近。':hit?'没有核对到这栋建筑的安全入口，请改选附近可通行的街道。':'这里没有可用入口或通行道路。请改选建筑、路面，或用「只选地面」指定可走的空地。';
+    const warning=tile.network?.tunnel?unreachableDestinationCaption(anchor?.[2],'restricted'):groundOnly?'这个地面点不能步行到达。请另点街道、广场或岸边；不会自动移到附近。':hit?'没有核对到这栋建筑的安全入口，请改选附近可通行的街道。':'这里没有可用入口或通行道路。请改选建筑、路面，或用「只选地面」指定可走的空地。';
     if(mapPickSearch)mapPickSearch.hint=warning;
     tell(warning);return
    }
@@ -4265,16 +4315,23 @@ function applySavedPose(saved){
 }
 const coordStreet=(a,b)=>Number.isFinite(a)&&Number.isFinite(b);
 function resumeStreetView(){
+ ruralResumeWaiting=false;
  if(!visualReturn||!world)return true;
  const scope=society?.visualReturnScope()??null;
- const candidate=visualReturn.observe(scope);
+ if(scope!==visualScope){visualScope=scope;lastSafeStreet=null;ruralViewKey='';ruralRestoreCandidate=null;ruralTerrain?.setScope(scope)}
+ // Preflight only validated-scope stored coordinates. The original observe
+ // still performs real walkability and normal identity checks after loading.
+ if(ruralTerrain&&!mapEntryPainted&&!visualReturn.locked()){const p=visualReturn.geometryCandidate(scope);if(p){const u=p.scene==='indoor'?p.streetX:p.x,v=p.scene==='indoor'?p.streetY:p.y;if(Number.isFinite(u)&&Number.isFinite(v)&&!ruralRegionReady(u,v)){ruralResumeWaiting=true;return false}}}
+ let candidate=visualReturn.observe(scope);
  const saved=visualReturn.pose();
  if(visualReturn.locked())return false;
- if(scope!==visualScope){visualScope=scope;lastSafeStreet=null}
+ if(ruralTerrain&&!mapEntryPainted&&scope){if(candidate&&!saved)ruralRestoreCandidate={scope,pose:candidate};if(!candidate&&!saved&&ruralRestoreCandidate?.scope===scope)candidate=ruralRestoreCandidate.pose}
+ if(ruralTerrain&&!mapEntryPainted){const pose=saved||candidate;if(pose){const u=pose.scene==='indoor'?pose.streetX:pose.x,v=pose.scene==='indoor'?pose.streetY:pose.y;if(Number.isFinite(u)&&Number.isFinite(v)&&!ruralRegionReady(u,v)){ruralResumeWaiting=true;return false}}}
  if(!mapEntryPainted&&!readBoardedRide(sessionStorage,scope)&&stableStreetView(society.tradeSnapshot())){
   const packet=society.tradeSnapshot(),me=packet?.me;
   const arrival=confirmedPendingRailArrival(()=>sessionStorage,scope,me,transportLines);
   const station=arrival&&transportStops.get(arrival.to);
+  if(station&&ruralTerrain&&!ruralRegionReady(station.i*width+width/2,originY(station.j)+height/2)){ruralResumeWaiting=true;return false}
   const tile=station&&world.at(station.i*width,originY(station.j));
   const id=tile&&'metro-'+tile.key;
   // The original in-flight server receipt and actual destination hall must
@@ -4297,6 +4354,7 @@ function resumeStreetView(){
   if(birth&&!me.railJourney&&Number.isSafeInteger(birth.x)&&Number.isSafeInteger(birth.y)&&
      !readBoardedRide(sessionStorage,scope)){
    if(!saved&&!candidate||placeholder&&!applied){
+    if(ruralTerrain&&!ruralRegionReady(birth.x,birth.y)){ruralResumeWaiting=true;return false}
     const lot=world.at(birth.x,birth.y)?.lots?.find(q=>q.plotId===birth.door);
     if(lot&&[...residentialUnits(lot)].some(q=>q.home===birth.home&&q.floor===birth.floor&&q.room===birth.room)&&
        walkable(birth.x,birth.y,0)&&!occupiedLanding(roadBodies,birth.x,birth.y)){
@@ -4423,6 +4481,7 @@ function offerMisplacedRailExit(pose,scope){
  },250);
 }
 function revealStreetView(){
+ if(ruralTerrain&&document.body.hasAttribute('data-rural-map-loading'))return;
  if(mapEntryPainted)return;
  // Do not reveal the fallback home camera while the saved route compiles.
  // Keep running frame updates and leave recovery controls usable on timeout.
@@ -4431,7 +4490,7 @@ function revealStreetView(){
   if(note&&note.textContent!=='正在恢复公交位置和班次。')note.textContent='正在恢复公交位置和班次。';
   return
  }
- mapEntryPainted=true;
+ mapEntryPainted=true;ruralRestoreCandidate=null;
  $('world63Loading')?.setAttribute('hidden','');
  canvas.parentElement.removeAttribute('aria-busy');
  document.body.removeAttribute('data-world63-map-loading');
@@ -4461,9 +4520,9 @@ function revealStreetView(){
    busCaption.textContent='正在核对候车点「'+queued.leg.from+'」和实车班次。';
   }
   if(target&&pose.x===x&&pose.y===y&&stableStreetView(data)&&data?.me&&!data.me.railJourney&&
-     !autoTrip&&!waypoint&&!busWait&&canPlanAtFeet()&&walkable(x,y,0)&&world.at(target.x,target.y)&&walkable(target.x,target.y,0)){
-   guideWalkingDestination(target.name,target.x,target.y);
-   if(target.running&&personalWalkActive&&waypoint?.transit)setFootRunning(true);
+     !autoTrip&&!waypoint&&!busWait&&canPlanAtFeet()&&walkable(x,y,0)){
+   const resume=()=>{if(!world.at(target.x,target.y)||!walkable(target.x,target.y,0))return;guideWalkingDestination(target.name,target.x,target.y);if(target.running&&personalWalkActive&&waypoint?.transit)setFootRunning(true)};
+   if(!deferRuralRoute(target.name,target.x,target.y,resume))resume();
   }
  }
 }
@@ -4481,7 +4540,9 @@ function frame(t){
  // and reveals the canvas. A clock sample alone is not a usable admission.
  const state=streetReentryStatus({painted:mapEntryPainted,clockReady:society?.sceneClockReady?.(),
   pending:society?.visualReturnPending(),scope:society?.visualReturnScope(),locked:visualReturn?.locked()});
+ ruralResumeWaiting=false;
  const changed=state==='identity-changed'||state==='ready'&&!resumeStreetView();
+ if(ruralResumeWaiting){last=t;queueMainFrame();return}
  if(state==='ready'&&!changed)restorePersistedBusRide();
  if(state!=='ready'||changed){
   const note=$('world63LoadingText');
@@ -4503,7 +4564,9 @@ function frame(t){
   last=t;
   queueMainFrame();return
  }
+ if(ruralTerrain&&!indoor()&&!ruralRegionReady(x,y,{view:true})){last=t;queueMainFrame();return}
  const manual=streetMovementInput(stick,down).some(Boolean);
+ if(manual&&ruralTerrain){ruralTerrain.cancelRoute();ruralPendingRoute++}
  if(world63OwnerPlay)syncOfficialVehicleAction();
  if(sunnyShowcaseLit&&!sunnyLight.current(sunnyContext(80),t))setSunnyShowcaseLit(false);
  if(libraryReaderPage!==null&&(manual||libraryReader.current(libraryReaderContext())===null))closeLibraryReader();
@@ -5586,6 +5649,7 @@ function inTunnel(tile,u,v,angle){
  return !!tile?.network?.tunnel&&Math.abs(u-tile.x-420)<arterialHalf&&Math.abs(v-tile.y-rail.mid)<express.half&&Math.abs(Math.sin(angle))>.7
 }
 function clearRoad(u,v,a,parkingMove=false,drivingStep=false,prior=bodyYaw){
+  if(ruralTerrain&&!ruralHullReady(u,v,a))return false;
   const localTile=world.at(u,v);
   if(!world63OwnerPlay&&!onRoad(localTile,u,v)&&!parkingMove)return false;
   if(!localTile)return false;
@@ -5765,7 +5829,7 @@ function fillRoadGuide(){
  }));
  if(!world63OwnerPlay)box.append(button('路口车流演练',async()=>{
   try{
-   const {openRoadView}=await import('./city2d-road-view.js?v=w63-r308-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32roadview514-893fa9d3800b-xl32frontage581-bd4dddcc83e0-xl32junction514-6058e30dfe09-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34-districtInfill692-8e069f14-ruralIndependent572v1-ruralFeederTyped595v1-ruralParcelBatch603v1');
+   const {openRoadView}=await import('./city2d-road-view.js?v=w63-r308-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32roadview514-893fa9d3800b-xl32frontage581-bd4dddcc83e0-xl32junction514-6058e30dfe09-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34-districtInfill692-8e069f14-ruralIndependent572v1-ruralFeederTyped595v1-ruralParcelBatch603v1-ruralParcel6504v1-ruralParcel16822v1-ruralDistrictShardV1-ruralLongFeeder10kmV1-ruralVerifiedTownChainV1');
    if($('travel').open)openRoadView(city)
   }catch{tell('路口演练未能加载，请稍后重试。')}
  }));
@@ -6649,8 +6713,8 @@ function transitPlatformPoint(station,mode){
    return regional&&walkable(regional.x,regional.y,0)?{...regional,tile:world.at(regional.x,regional.y),checkpoint:null}:null;
   }
   const campus=campusFederalValidation.platform(world,station.name);
-  if(campus){
-   return walkable(campus.x,campus.y,0)?{...campus,tile:world.at(campus.x,campus.y),checkpoint:null}:null;
+  if(campus!==undefined){
+   return campus&&walkable(campus.x,campus.y,0)?{...campus,tile:world.at(campus.x,campus.y),checkpoint:null}:null;
   }
  }
  const tile=world.at(station.i*width,originY(station.j));
@@ -6922,6 +6986,7 @@ function guideWalkingDestination(name,u,v,{allowBridge=true}={}){
  if(manualLakeFooting()){tell('请先手动返回岸上，再继续导航。');return}
  if(indoor()){tell('请先走到街上，再开始全程步行。');return}
  stop();clearInput();bridgeApproach=null;
+ if(deferRuralRoute(name,u,v,()=>guideWalkingDestination(name,u,v,{allowBridge})))return;
  const tile=world.at(x,y),destination={name,x:u,y:v};
  const crossing=allowBridge&&canPlanAtFeet()&&tile===world.at(u,v)?footbridgeRoute(tile,{x,y},destination,{
   walkable,connection:(from,to)=>walkingConnectionDistance(from,to,{width:world.w,walkable})
@@ -6934,7 +6999,8 @@ function guideWalkingDestination(name,u,v,{allowBridge=true}={}){
   transitGuide.start({name:name+' · 经天桥',point},'步行',point,{retryObstructions:true});
   bridgeApproach.marker=waypoint;return;
  }
- transitGuide?.start({name,point:{x:u,y:v,personalWalk:true}},'步行',{x:u,y:v},{retryObstructions:true})
+ if(!transitGuide?.start({name,point:{x:u,y:v,personalWalk:true}},'步行',{x:u,y:v},{retryObstructions:true}))
+  tell('未能从当前地点开始步行，请重新选择入口。')
 }
 const autoNavKeepsMoving=()=>!!autoTrip||waypoint?.transit===true||!!silverRide;
 // Both the route controller and movement tick must agree. Boarding and
@@ -8258,9 +8324,9 @@ function* surveyBoardingWalk(a,b,{width,passable,roadway,walkCost=roadway,sliceM
  // with the actual edge length rather than the former fixed six units.
  // A coarse fallback is retained for genuinely long or constrained links.
  let points=[];
- for(const cell of gap(a,b)<=900?[12,24,48]:gap(a,b)<=1700?[24,48]:[48]){
+ for(const cell of gap(a,b)<=900?[12,24,48]:gap(a,b)<=1700?[24,48]:gap(a,b)>24000?[240,48]:[48]){
   points=yield* findFootPath([a.x,a.y],[b.x,b.y],{width,passable,cell,maxNodes:7200,
-   sliceMs,lazySweep:true,edgePassable:clear,costAt:(u,v)=>5*cell*walkCost(u,v)});
+   sliceMs,lazySweep:true,edgePassable:clear,costAt:(u,v)=>(cell===240 ? .4 : 5)*cell*walkCost(u,v)});
   if(points.length&&clear(...points.at(-1),b.x,b.y))break;
   points=[]
  }
@@ -8443,7 +8509,7 @@ function offerAutomaticTrip(name,px,py,allowedModes){
    tripSummary.textContent=(changed?'路线有变，已按当前位置重新规划。':'从当前位置出发。')+totalWalk+steps.join(' → ')+ending+' 本次这些班线不扣费。';
    return
   }
-  tripSummary.textContent=(changed?'路线有变，已按当前位置重新规划。':'从当前位置出发。')+totalWalk+(partial?partialTripCaption(name,plan,{changed:false}).replace(/^从当前位置出发。/, '')+' 本次不扣费。':bus?'步行到 '+plan.from+' → 等实车停稳开门 → 自动上 '+(typeof busNumber==='function'?busNumber(plan.line):plan.line.label)+' → 在 '+plan.to+' 下车 → 步行到 '+name+lastWalk+'。这条班线未接入票务，本次不扣费。':unboardedTripCaption(name,plan.kind,busRequested))
+  tripSummary.textContent=(changed?'路线有变，已按当前位置重新规划。':'从当前位置出发。')+totalWalk+(partial?'步行到 '+plan.from+'，候车并乘实车。'+partialTripCaption(name,plan)+' 本次不扣费。':bus?'步行到 '+plan.from+' → 等实车停稳开门 → 自动上 '+(typeof busNumber==='function'?busNumber(plan.line):plan.line.label)+' → 在 '+plan.to+' 下车 → 步行到 '+name+lastWalk+'。这条班线未接入票务，本次不扣费。':unboardedTripCaption(name,plan.kind,busRequested))
  }
  refreshTripPlanning=(changed=false)=>{
   if(openedSerial!==tripApprovalSerial||!tripApproval.open||!canPlanAtFeet())return;
@@ -8467,7 +8533,9 @@ function offerAutomaticTrip(name,px,py,allowedModes){
   if(plan.kind==='coast-ferry'){
    const scope=coastScope();if(!scope)return;
    autoTrip={coast:true,plan,scope,destination,state:'coast-approach'};
-   if(!startAutoWalk({...plan.board,exactFootPoint:true}))cancelAutoTrip();
+   if(!startAutoWalk({...plan.board,exactFootPoint:true})){
+    cancelAutoTrip();tell('未能步行到渡轮栈桥，请另选路线。');
+   }
    return
   }
   if(plan.kind==='metro2'||plan.legs?.[0]?.line?.mode==='地铁'){
@@ -8475,7 +8543,9 @@ function offerAutomaticTrip(name,px,py,allowedModes){
    const legs=plan.legs??[{from:plan.from,to:plan.to,line:{mode:'地铁',route:'metro2',label:metro2Name}}];
    const gate=plan.gate??metroStreetGate(legs[0].from);
    autoTrip={state:'metro-approach',metro:true,from:legs[0].from,to:legs[0].to,destination,longEgress:plan.longEgress,scope:society.visualReturnScope(),legs,index:1,leg:legs[0]};
-   if(!gate||!startAutoWalk({...gate,name:legs[0].from},true))cancelAutoTrip();
+   if(!gate||!startAutoWalk({...gate,name:legs[0].from},true)){
+    cancelAutoTrip();tell('未能步行到地铁入口，请另选路线。');
+   }
    return
   }
   if(!partial&&plan.kind!=='bus'){
@@ -8860,7 +8930,7 @@ function mapPickDestination(u,v,hit,groundOnly,anchor=street[hit]){
   if(!door||door[2]!==anchor[2])return null;
   const point=publicDoorPoint(tile,hit);
   const exact=resolveMapAccess(door[2],point,{approximate:false});
-  if(exact)return exact;
+  if(exact||/^(?:bus$|stop|metro|tram)/.test(hit))return exact;
   return resolveMapAccess(door[2],point,{safeArea:(a,b)=>world.at(a,b)===tile&&publicAreaGround(a,b)})
  }
  const tile=world.at(u,v);
@@ -8872,7 +8942,9 @@ function mapPickDestination(u,v,hit,groundOnly,anchor=street[hit]){
 }
 function selectFormalDestination(name,point){
  if(blockIndoorFinderRoute())return;
- const live=point&&Number.isFinite(point[0])&&Number.isFinite(point[1])?resolveMapAccess(name,point):null;
+ // Recheck the exact confirmed point. A stale bus platform, rental or
+ // ground pick must not be silently moved to a neighbouring address.
+ const live=resolveMapAccess(name,point,{approximate:false});
  if(!live){
   const message=unreachableDestinationCaption(name,point?'roadless':'blank');
   if($('tripIntro'))$('tripIntro').textContent=message;else tell(message);
@@ -8896,19 +8968,25 @@ function publicAreaGround(u,v){
  return !!tile&&!tile.lake&&!tile.network?.tunnel&&!pedestrianRoadPlace(tile,u,v)&&!onRoad(tile,u,v);
 }
 function resolveMapAccess(name,point,{approximate=true,safeArea=null}={}){
- return resolveSafeDestination(name,point,(u,v)=>walkable(u,v,0),{approximate,safeArea});
+ if(!Number.isFinite(point?.[0])||!Number.isFinite(point?.[1]))return null;
+ const tile=world.at(point[0],point[1]);
+ if(!tile)return null;
+ const exact=resolveSafeDestination(name,point,(u,v)=>walkable(u,v,0),{approximate:false,safeArea});
+ if(exact||!approximate||tile.lake||tile.network?.tunnel)return exact;
+ return resolveSafeDestination(name,point,(u,v)=>walkable(u,v,0),{approximate:true,
+  safeArea:(u,v)=>world.at(u,v)===tile&&publicAreaGround(u,v)&&(!safeArea||safeArea(u,v))});
 }
-function liveFormalDestination(name,point){
- const live=resolveMapAccess(name,point);
- if(live)return live;
- tell(unreachableDestinationCaption(name,point?'roadless':'blank'));
- return null;
+function finderEntrance(entry){
+ const station=entry.busSide||/^(bus:|door:(?:bus$|stop|metro|tram))/.test(entry.key);
+ return resolveMapAccess(entry.name,entry.point(),{approximate:!station,
+  safeArea:/^(area|center):/.test(entry.key)?publicAreaGround:null});
 }
 function openCivicRoute(target,driving=false){
  // Seed the regular Finder without moving, boarding, ejecting, or selecting
  // a generic shuttle origin. Resolve the exact endpoint again at selection.
  const resolve=()=>civicDestination(target,{lookup:(i,j)=>world.at(i*width,originY(j)),walkable:(u,v)=>walkable(u,v,0),
-  streetPlace:(u,v)=>pedestrianRoadPlace(world.at(u,v),u,v),approximate:true});
+  streetPlace:(u,v)=>pedestrianRoadPlace(world.at(u,v),u,v),approximate:true,
+  nearbyGround:(tile,u,v)=>world.at(u,v)===tile&&publicAreaGround(u,v)});
  const selected=resolve();
  if(!selected){tell('未核对到「'+(target?.name||'这个地点')+'」的可导航入口。');return}
  openDestinationFinder({selected,resolve,driving});
@@ -8955,6 +9033,44 @@ function publicDoorPoint(tile,key){
   return [u,v];
  }
  return door;
+}
+// Old landmark buttons and Finder text results use the same surveyed door.
+// Resolve lazily so cataloguing distant districts does not load their maps.
+function legacyDistrictDestination(index){
+ const district=districts[index];if(!district)return null;
+ const [name,i,j,,sight]=district,tile=destinationTile(i,j);
+ if(!tile)return null;
+ // The historic core is intentionally represented in the separate street
+ // registry, not tile.stops. Preserve its actual station entrance.
+ if(!tile.key&&sight==='银杏路站'){
+  const station=street.bus;
+  const access=destinationAccess(station,(u,v)=>walkable(u,v,0),{approximate:false});
+  return access?{name:name+' · '+sight,point:access.point}:null;
+ }
+ const dryFoot=(u,v)=>world.at(u,v)===tile&&walkable(u,v,0)&&!pedestrianRoadPlace(tile,u,v)&&!onRoad(tile,u,v)&&driveSurface(tile,u,v)!=='water';
+ const actual=Object.entries(tile.stops).filter(([id,p])=>p?.[2]===sight&&id!=='stop'+tile.key);
+ if(actual.length>1)return null;
+ if(actual.length===1){
+  const [id,p]=actual[0];
+  const point=publicDoorPoint(tile,id);
+  if(point&&dryFoot(point[0],point[1]))return {name:name+' · '+sight,point:[point[0],point[1]]};
+  for(let r=1;r<=12;r++)for(const [dx,dy] of [[0,1],[0,-1],[1,0],[-1,0]]){
+   const u=p[0]+dx*r,v=p[1]+dy*r;
+   if(dryFoot(u,v))return {name:name+' · '+sight,point:[u,v]};
+  }
+  return null;
+ }
+ const area=tile.stops[tile.key?'stop'+tile.key:'bus'];
+ const access=destinationAccess(area,(u,v)=>walkable(u,v,0),{approximate:true,safeArea:(u,v)=>world.at(u,v)===tile&&publicAreaGround(u,v)});
+ return access?{name:name+'（区域落点）',point:access.point}:null;
+}
+function selectLegacyDistrict(index,onFailure){
+ const district=districts[index];if(!district)return onFailure();
+ const [name,i,j]=district;
+ if(deferRuralRoute(name,i*width+420,originY(j)+360,()=>selectLegacyDistrict(index,onFailure)))return;
+ const live=legacyDistrictDestination(index);
+ if(!live)return onFailure();
+ selectFormalDestination(live.name,live.point);
 }
 function tileDestinationEntries(tile){
  if(!tile)return [];
@@ -9194,6 +9310,9 @@ function destinationEntries(){
   detail:cityNames[q.city]||'喜乐城 · 联邦大道',
   point:()=>publicDoorPoint(destinationTile(q.i,q.j),q.id)});
  for(const q of destinationAreas)place(q,q.village?'乡镇 · 区域落点':'街区 · 区域落点',cityNames[q.city]?[cityNames[q.city]+q.name]:[], 'area');
+ for(const [index,[name,i,j,,sight]] of districts.entries())rows.push({key:'legacy-district:'+i+':'+j,
+  name:name+' · '+sight,near:[i*width+420,originY(j)+360],detail:'旧地标 · 选择时核对真实入口',
+  aliases:[name,sight],legacyDistrictIndex:index,point:()=>legacyDistrictDestination(index)?.point});
  for(const [city,name] of cityNames.entries()){
   for(const [sector,product] of products.entries()){
    const q={...address(city,sector),city};
@@ -9415,18 +9534,12 @@ function installDestinationSearch(){
  };
  const select=entry=>{
   if(blockIndoorFinderRoute())return;
-  const access={approximate:!entry.key.startsWith('bus:'),safeArea:/^(area|center):/.test(entry.key)?publicAreaGround:null};
-  const resolve=()=>{
-   const point=entry.point();
-   if(!point)return null;
-   if(entry.key.startsWith('door:')&&!walkable(point[0],point[1],0)){
-    const tile=world.at(point[0],point[1]);
-    return resolveMapAccess(entry.name,point,{safeArea:(u,v)=>world.at(u,v)===tile&&publicAreaGround(u,v)})
-   }
-   return resolveMapAccess(entry.name,point,access)
-  };
+  if(Number.isInteger(entry.legacyDistrictIndex)){
+   selectLegacyDistrict(entry.legacyDistrictIndex,()=>{count.textContent='没有核对到可步行地标入口。你可改选附近的街道。'});return;
+  }
+  const resolve=()=>finderEntrance(entry);
   const live=resolve();
-  if(!live){count.textContent='没有核对到可步行入口。你可改选附近的街道。';return}
+  if(!live){count.textContent=unreachableDestinationCaption(entry.name,'roadless');return}
   if($('motorwayMode')?.checked&&Number.isInteger(entry.city)&&nearestSeat(x,y)!==entry.city){
    $('travel').close();beginRoad(entry.city,resolve);return
   }
@@ -9576,12 +9689,28 @@ if(world63OwnerPlay){
  ground.title='忽略建筑屋顶，只选实际可走的地面';
  const controls=document.createElement('div');controls.id='findDestinationActions';controls.append(locateVehicle,mark,ground);
  $('tripIntro').before(controls);
+ const apartmentDetails=document.createElement('details'),apartmentSummary=document.createElement('summary'),apartmentBody=document.createElement('div');
+ apartmentSummary.textContent='住宅实际房号查询 · 仅物理户型';apartmentDetails.append(apartmentSummary,apartmentBody);controls.after(apartmentDetails);
+ let apartmentCatalogueMounted=false,apartmentCatalogueLoading=false;
+ apartmentDetails.addEventListener('toggle',async()=>{
+  if(!apartmentDetails.open||apartmentCatalogueMounted||apartmentCatalogueLoading)return;
+  apartmentCatalogueLoading=true;apartmentBody.textContent='正在加载实际住宅地址目录…';
+  try{
+   const ui=await import('./city2d-urban-apartment-panel.js?v=urbanApartmentAddressV1');apartmentBody.replaceChildren();
+   apartmentCatalogueMounted=!!ui.mountUrbanApartmentCataloguePanel(apartmentBody,{getMap:()=>world,getWorldPoint:finderWorldPoint,cityNames});
+   if(!apartmentCatalogueMounted)apartmentBody.textContent='住宅地址目录暂不可用，合上后重新打开可重试。';
+  }catch{apartmentBody.textContent='住宅地址目录暂不可用，合上后重新打开可重试。'}
+  finally{apartmentCatalogueLoading=false}
+ });
  $('vehicle').hidden=true;
  $('vehicle').title='在正式车门旁上车，或停车后下车';
  $('travel').querySelector('h2').textContent='找地点';
 }
 function visit(index,city){
   bridgeRide=null;delete canvas.dataset.height;
+  if(world63OwnerPlay&&!city){
+   selectLegacyDistrict(index,()=>{$('tripIntro').textContent='没有核对到可步行地标入口。你可改选附近的街道。'});return;
+  }
   const [name,i,j]=city?[cityNames[city.city]??city.name,city.i,city.j]:districts[index];
   const tile=world.at(i*width,originY(j));
   const id=tile.key?'stop'+tile.key:'bus';
@@ -9698,8 +9827,13 @@ function fillNearbyDestinationShortcuts(shortcuts,ticket,lookupOnly,localCell,wo
    .sort((a,b)=>a.distance-b.distance||a.entry.key.localeCompare(b.entry.key))
    .slice(0,16)
    .map(row=>row.entry);
+  const names=new Map();
   const close=nearbyDestinations(ranked,worldPoint,{
-   resolve:q=>resolveMapAccess(q.name,q.point(),{approximate:!q.busSide})?.point??null
+   resolve:q=>{
+    const live=finderEntrance(q);
+    if(live)names.set(q,live.name);
+    return live?.point??null;
+   }
   });
   // Don't let dense storefronts crowd out every actual departure.
   const stops=[];
@@ -9711,8 +9845,10 @@ function fillNearbyDestinationShortcuts(shortcuts,ticket,lookupOnly,localCell,wo
   close.unshift(...stops);
   shortcuts.replaceChildren();
   for(const {entry,distance} of close){
-   const choice=button(entry.line?entry.line+' · '+entry.name:entry.name,()=>{
-    const current=resolveMapAccess(entry.name,entry.point(),{approximate:!entry.busSide});
+   const currentLabel=names.get(entry)??entry.name;
+   if(!currentLabel)continue;
+   const choice=button(entry.line?entry.line+' · '+currentLabel:currentLabel,()=>{
+    const current=finderEntrance(entry);
     if(current)selectFormalDestination(current.name,current.point);
     else $('tripIntro').textContent=unreachableDestinationCaption(entry.name,'roadless');
    });

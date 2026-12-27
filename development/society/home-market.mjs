@@ -18,9 +18,10 @@ export function housingAccess(person){
 const valid=unit=>Number.isSafeInteger(unit)&&unit>=0&&unit<wards.length;
 const active=(p,tick)=>p.lease&&p.lease.until>tick;
 const requireHome=(ok,text)=>{if(!ok)throw Error(text)};
+const housingOccupants=s=>Object.values(s.people).concat(s.formalNpcHousing??[]);
 export function homeInventory(state){
  const occupied=new Set(),demand=new Map();
- for(const person of Object.values(state.people)){
+ for(const person of housingOccupants(state)){
   const add=unit=>{
    requireHome(valid(unit)&&!occupied.has(unit),'房源记录冲突，请核验');
    const city=wards[unit].city;
@@ -47,7 +48,7 @@ function buyback(title){
 }
 export function homeMarketView(s,id){
  const p=s.people[id]||{},title=p.homeTitle,{occupied,demand}=homeInventory(s);
- const quotes=[],births=new Set(Object.values(s.people).flatMap(q=>q.birthHome?[q.birthHome.home??q.birthHome.door]:[]));
+ const quotes=[],births=new Set(housingOccupants(s).flatMap(q=>q.birthHome?[q.birthHome.home??q.birthHome.door]:[]));
  if(!title&&!active(p,s.tick)){
   for(let unit=0;unit<wards.length;unit++){
    if(occupied.has(unit))continue;
@@ -89,7 +90,7 @@ export function settleHome(s,id,a,check=requireHome){
   price=q[a.op]
  }
  const listed=listing(a.unit);
- check(!Object.values(s.people).some(q=>q.birthHome?.home===listed.home||
+ check(!housingOccupants(s).some(q=>q.birthHome?.home===listed.home||
    q.birthHome?.door===listed.door&&!q.birthHome.home),'该户已登记居住');
  check(a.price===price,'报价已变化，请重新确认');
  const delta=sale?price:-price;

@@ -1,0 +1,168 @@
+{
+  "gitBase": "c04a677d955fd903c2fe9859c62d9cd321248c6d",
+  "main": "f375f5b7c187afa163b13887af4f65a046bbfb97ae5a15e244bc670def603b45",
+  "moduleCount": 27,
+  "baseModules": {
+    "formal-household-economy.mjs": "15e918865659bf06a54f49478d3277cd7846d6061f66065b6a8210b147b4c906",
+    "pop-formal-entry-employer-runtime.mjs": "6d739a81a861eb69d96dbb4a6b6f8f40fa7a4524c663e293539a625749caeb9c",
+    "pop-formal-generated-runtime.mjs": "9e3d465bee577c852747a48f0b8fa8444d8ed6d6c2d12ec8ddacf020a9ae7352",
+    "pop-formal-population-review-inspection-runtime.mjs": "25eb5c228568cc02703b90c17f663fe920841dc9db12584fa5d7f43c6baf1213",
+    "pop-named-market-runtime.mjs": "385ebef1ae9becbf3b7e5f912eff68d6734640e552c9e23468395d2d06a8baf8",
+    "pop-service-pilot-runtime.mjs": "b75ab454bd50ba5b6de41c10469e416e1abba01686db0af837e9c45f3ed34eb5",
+    "vehicle-parking-runtime.mjs": "83305e59461843b87eb7e9199151925621f103afb77494438665827e5395fe5c",
+    "world63-initial-housing-runtime.mjs": "ea8edb37cd1f8bd8c679aca64d71ceac737fb9a1200d420f623fc3b76af97415",
+    "pop-formal-append-scene-runtime.mjs": "a46914b0c4b7a5b554b7cd0244146d4e69ac1b0878dd1e173d5894614accc96b",
+    "pop-formal-economic-pressure-runtime.mjs": "1ffbf90e4908a2ca08ba14427cd52014e1506c25df5ecaf8ff8e7cf5709a01dc",
+    "pop-formal-income-runtime.mjs": "87cc3572b4438fb6e2ccadddc38a0d30a6d4dbc71451129e61e85a7cd5783f1f",
+    "pop-formal-legacy-runtime.mjs": "c7cddd06ab523da80429735d64ca85be6ac44afec9909976956fe95ca3f1d918",
+    "pop-formal-local-scene-runtime.mjs": "7435b02296f4da74acd531fbbf51521c5a0814d0eb2b55e5c575012fe4bde1ee",
+    "public-services-runtime.mjs": "59e295f94feb79dd0368dd0817b81de923a27be8bd63d0e155660e273908da36",
+    "world63-owner-rural-rights-runtime.mjs": "f8dce4ae881584fe6444179732306a0b5a8312da9ae566553e7719f362d091c5",
+    "pop-formal-motion-encounter-runtime.mjs": "4746f1ff240592f00a2d818ad584ca44727923d908251f1bd464fd3b0cd0962f",
+    "pop-formal-workforce-capacity-runtime.mjs": "c6daf503c7803eadc0cc17f6cc389a0752951da18a9de429031b920bff38e101",
+    "pop-national-runtime.mjs": "c15034a59602231443c866a8591dafa4511a27d4b939a2ab63cc4fbff59d51ce",
+    "pop-pilot-runtime.mjs": "0c523b87806b466bb3d2266887cfeb465db5e31d1a041a83c877ab2ba3f56803",
+    "rescue-depot-bays-runtime.mjs": "c86f8cfa650efe78c62211f8003bc14c48d42bd7288c2654bfe5dbd55b54bdb5",
+    "worker.js": "f375f5b7c187afa163b13887af4f65a046bbfb97ae5a15e244bc670def603b45",
+    "world63-rural-rights-catalogue-data.mjs": "f64df535bed8d906aa0a7839c489f8824b70a826f5eea1c018bdbd2c2f5a98b6",
+    "pop-c38-formal-runtime.mjs": "101a550c8c1cecd5180f649d0dabf49bde3eb90cc15337c782e4d2ddeab482ed",
+    "pop-catalog-staffing-runtime.mjs": "1a1675838d34b998dec827d0a0d6ba6be958d26f10a8998fd1cdb30e74196bcc",
+    "pop-formal-physical-worksites-runtime.mjs": "402533e10652f9c0290ae821f8cb4fc77b46ebf3e6a95a909ca0ea8034b84882",
+    "pop-lifecycle-pilot-runtime.mjs": "c74c373a3909955635659e242eb1e3794d31e7b5c725e42ee78a0c1c8fdfb035",
+    "pop-retail-pilot-runtime.mjs": "bafb9515349e165291d41c397690e87177c732599d7ed5d600b0fecf584f141c"
+  },
+  "targetModules": {
+    "formal-household-economy.mjs": "15e918865659bf06a54f49478d3277cd7846d6061f66065b6a8210b147b4c906",
+    "pop-formal-entry-employer-runtime.mjs": "6d739a81a861eb69d96dbb4a6b6f8f40fa7a4524c663e293539a625749caeb9c",
+    "pop-formal-generated-runtime.mjs": "9e3d465bee577c852747a48f0b8fa8444d8ed6d6c2d12ec8ddacf020a9ae7352",
+    "pop-formal-population-review-inspection-runtime.mjs": "2762b0daa21857ddf988cb50697d4b63ffc04cf110886ec22bb8f926d83fb3ad",
+    "pop-named-market-runtime.mjs": "385ebef1ae9becbf3b7e5f912eff68d6734640e552c9e23468395d2d06a8baf8",
+    "pop-service-pilot-runtime.mjs": "b75ab454bd50ba5b6de41c10469e416e1abba01686db0af837e9c45f3ed34eb5",
+    "vehicle-parking-runtime.mjs": "83305e59461843b87eb7e9199151925621f103afb77494438665827e5395fe5c",
+    "world63-initial-housing-runtime.mjs": "ea8edb37cd1f8bd8c679aca64d71ceac737fb9a1200d420f623fc3b76af97415",
+    "pop-formal-append-scene-runtime.mjs": "a46914b0c4b7a5b554b7cd0244146d4e69ac1b0878dd1e173d5894614accc96b",
+    "pop-formal-economic-pressure-runtime.mjs": "1ffbf90e4908a2ca08ba14427cd52014e1506c25df5ecaf8ff8e7cf5709a01dc",
+    "pop-formal-income-runtime.mjs": "87cc3572b4438fb6e2ccadddc38a0d30a6d4dbc71451129e61e85a7cd5783f1f",
+    "pop-formal-legacy-runtime.mjs": "c7cddd06ab523da80429735d64ca85be6ac44afec9909976956fe95ca3f1d918",
+    "pop-formal-local-scene-runtime.mjs": "7435b02296f4da74acd531fbbf51521c5a0814d0eb2b55e5c575012fe4bde1ee",
+    "public-services-runtime.mjs": "59e295f94feb79dd0368dd0817b81de923a27be8bd63d0e155660e273908da36",
+    "world63-owner-rural-rights-runtime.mjs": "f8dce4ae881584fe6444179732306a0b5a8312da9ae566553e7719f362d091c5",
+    "pop-formal-motion-encounter-runtime.mjs": "4746f1ff240592f00a2d818ad584ca44727923d908251f1bd464fd3b0cd0962f",
+    "pop-formal-workforce-capacity-runtime.mjs": "c6daf503c7803eadc0cc17f6cc389a0752951da18a9de429031b920bff38e101",
+    "pop-national-runtime.mjs": "c15034a59602231443c866a8591dafa4511a27d4b939a2ab63cc4fbff59d51ce",
+    "pop-pilot-runtime.mjs": "0c523b87806b466bb3d2266887cfeb465db5e31d1a041a83c877ab2ba3f56803",
+    "rescue-depot-bays-runtime.mjs": "c86f8cfa650efe78c62211f8003bc14c48d42bd7288c2654bfe5dbd55b54bdb5",
+    "worker.js": "f375f5b7c187afa163b13887af4f65a046bbfb97ae5a15e244bc670def603b45",
+    "world63-rural-rights-catalogue-data.mjs": "f64df535bed8d906aa0a7839c489f8824b70a826f5eea1c018bdbd2c2f5a98b6",
+    "pop-c38-formal-runtime.mjs": "33d93f8915b02d591e2543f6f44f94fcc5ea02e025d3fc2b78934583212ed105",
+    "pop-catalog-staffing-runtime.mjs": "1a1675838d34b998dec827d0a0d6ba6be958d26f10a8998fd1cdb30e74196bcc",
+    "pop-formal-physical-worksites-runtime.mjs": "402533e10652f9c0290ae821f8cb4fc77b46ebf3e6a95a909ca0ea8034b84882",
+    "pop-lifecycle-pilot-runtime.mjs": "c74c373a3909955635659e242eb1e3794d31e7b5c725e42ee78a0c1c8fdfb035",
+    "pop-retail-pilot-runtime.mjs": "bafb9515349e165291d41c397690e87177c732599d7ed5d600b0fecf584f141c"
+  },
+  "changes": [
+    {
+      "name": "pop-c38-formal-runtime.mjs",
+      "old": "101a550c8c1cecd5180f649d0dabf49bde3eb90cc15337c782e4d2ddeab482ed",
+      "new": "33d93f8915b02d591e2543f6f44f94fcc5ea02e025d3fc2b78934583212ed105"
+    },
+    {
+      "name": "pop-formal-population-review-inspection-runtime.mjs",
+      "old": "25eb5c228568cc02703b90c17f663fe920841dc9db12584fa5d7f43c6baf1213",
+      "new": "2762b0daa21857ddf988cb50697d4b63ffc04cf110886ec22bb8f926d83fb3ad"
+    }
+  ],
+  "privateDependency": {
+    "pr": 921,
+    "sha": "3e1fb47c6feb388b5653e42dd8a36233dc5d082b60b96b50b3b48a6d37481e60",
+    "optionalBackwardCompatible": true
+  },
+  "bindingCount": 63,
+  "bindings": "inherit all default disabled; no added method scope/route",
+  "timing": "request-local nonnegative wall duration only, whitelist numeric/boolean, never auth proof or individual field",
+  "productionWrites": 0,
+  "proposalScope": {
+    "scope": {
+      "epochId": "national-initial-world.formal.v2",
+      "epochAt": 1802479753842,
+      "manifestId": "abca3870754dc31f738a139ab1b95d921c3752bde5f2ddcd2156fb578ee28cde",
+      "sourceIdentityRoot": "4b2543b9ca21a0f1e83b4f0858cf6262a846521655faf325cd5a91aa592a0274",
+      "allocationHash": "59e4ab46617ca965d1d56f30dd4df72fe3180b12827255346f39e5ff3bca7280",
+      "baseRangePlanHash": "12f1c79176423a8874467a3c2aa4b134a796c443cf9e6902801dc36e01dbb116",
+      "appendTrancheId": "e135e65668fae5e1834bf1f34ef31cd12dc18b66d5170c33c3b37549fbf18a62"
+    },
+    "samples": [
+      {
+        "originDistrict": "YD-BC-01-D01",
+        "city": 33,
+        "firstOrdinal": 513,
+        "count": 512
+      },
+      {
+        "originDistrict": "YD-XL-XLC-D05",
+        "city": 0,
+        "firstOrdinal": 17630513,
+        "count": 512
+      },
+      {
+        "originDistrict": "YD-YL-05-D04",
+        "city": 21,
+        "firstOrdinal": 24990749,
+        "count": 512
+      }
+    ],
+    "results": [
+      {
+        "sample": {
+          "originDistrict": "YD-BC-01-D01",
+          "city": 33,
+          "firstOrdinal": 513,
+          "count": 512
+        },
+        "verified": true,
+        "worldVersion": 5163,
+        "processedMs": 1804738168682,
+        "ordinalFirst": 1,
+        "ordinalLast": 415574
+      },
+      {
+        "sample": {
+          "originDistrict": "YD-XL-XLC-D05",
+          "city": 0,
+          "firstOrdinal": 17630513,
+          "count": 512
+        },
+        "verified": true,
+        "worldVersion": 5163,
+        "processedMs": 1804738168682,
+        "ordinalFirst": 17630001,
+        "ordinalLast": 17766005
+      },
+      {
+        "sample": {
+          "originDistrict": "YD-YL-05-D04",
+          "city": 21,
+          "firstOrdinal": 24990749,
+          "count": 512
+        },
+        "verified": true,
+        "worldVersion": 5163,
+        "processedMs": 1804738168682,
+        "ordinalFirst": 24990237,
+        "ordinalLast": 25000000
+      }
+    ]
+  },
+  "proof": {
+    "nativeSQLite": "{\"phaseTimings\":{\"routeScopeMs\":1,\"contextClockMs\":0,\"bridgeMs\":73,\"localPinMs\":5,\"initialScopeQueueMs\":0,\"initialScopeMs\":2,\"privateGroupQueueMs\":104,\"privateGroupMs\":333,\"privateArchiveMs\":60,\"privateCatalogMs\":12,\"privateTotalMs\":72,\"initialCollisionQueueMs\":9,\"initialCollisionMs\":55,\"finalArchiveMs\":75,\"finalCheckpointQueueMs\":0,\"finalCheckpointMs\":35,\"formalGroupTotalMs\":864,\"bridgeCold\":true,\"ownerGateMs\":0,\"wholeRequestMs\":914},\"nativeSQLite\":true,\"actualCatalog\":true,\"actualPackedC38\":true,\"actualPackedInspection\":true,\"syntheticOwnerAndSignedAllocation\":true,\"sourceGroupCalls\":1,\"archiveReads\":2,\"atomicReadPhases\":[3,3,3,6],\"identityReviewed\":1536,\"checkedAge\":1536,\"checkedAdults\":1189,\"completedLanes\":3,\"totalWallMs\":914,\"noPrivate\":true,\"noStoredChange\":true,\"replayDenied\":true,\"writes\":0,\"actualEmploymentAdded\":0,\"remoteProductionCalls\":0,\"warmDistinctIsolatedPhaseTimings\":{\"routeScopeMs\":2,\"contextClockMs\":1,\"bridgeMs\":0,\"localPinMs\":7,\"initialScopeQueueMs\":0,\"initialScopeMs\":4,\"privateGroupQueueMs\":53,\"privateGroupMs\":268,\"privateArchiveMs\":60,\"privateCatalogMs\":12,\"privateTotalMs\":72,\"initialCollisionQueueMs\":4,\"initialCollisionMs\":44,\"finalArchiveMs\":5,\"finalCheckpointQueueMs\":0,\"finalCheckpointMs\":39,\"formalGroupTotalMs\":476,\"bridgeCold\":false,\"ownerGateMs\":0,\"wholeRequestMs\":509},\"warmDistinctIsolatedCount\":1536,\"revocationAfterSourceDenied\":true,\"invalidGroupLaneDenied\":true,\"malformedReceiptDenied\":true,\"groupedExistingIdentityCollisionDenied\":true,\"failedAtomicFinalSnapshotDenied\":true,\"liveArchiveCallsPerSuccess\":2}\r\n",
+    "actualWorkerd": "{\"status\":0,\"stdout\":\"PARALLEL_READ_PASS 3 actual concurrent isolated lanes 1536; partial failure returns zero verified group, distinct district, wrong owner, replay/timeout lock, no private/writes\\nWORKERD_POP_REVIEW_PASS 512 aggregate; default off; signed wrong owner/token; wrong host/epoch/scope; concurrency and replay; revoke; timeout retained lock; no production writes; synthetic identity provider\\n\",\"stderr\":\"workerd/server/server.c++:6943: debug: [ TEST ] formal-pop-review-inspection-test\\nworkerd/server/server.c++:6957: debug: [ PASS ] formal-pop-review-inspection-test (361.535611ms)\\n\"}\n",
+    "privateWorkerd": "{\"status\":0,\"stdout\":\"EXACT_PRIVATE_GROUP_RPC_PASS 1536 one verified archive; seven invalid limits/duplicate/scope denied; revoked deny; group elapsed 102ms isolated with 60ms artificial archive delay\\nEXACT_PRIVATE_RPC_RECEIPT_PASS 512; 1 archive; five wrong scope/limit denied before read; revoked denied; old RPC unchanged; no production\\n\",\"stderr\":\"workerd/server/server.c++:6943: debug: [ TEST ] test\\nworkerd/server/server.c++:6957: debug: [ PASS ] test (450.323081ms)\\n\"}\n",
+    "sourceFixtureDelayMs": 250,
+    "privatePhaseNumbersSynthetic": true,
+    "actualRemote": "not performed; root approval distinct proposed windows only"
+  },
+  "baseline": "R631",
+  "workerVersion": "c591edd3-69e8-4a00-89fa-f511dbbc8fc8",
+  "deployment": "8c372c4c-4b96-4046-89a8-0efcac4177dc",
+  "rebaseProof": "Actual current source verified same old C38+inspection bytes as prior R629; candidate Git blob SHA re-hash exactly matches prior tested modules. Other 25 modules preserved, no redundant full test."
+}

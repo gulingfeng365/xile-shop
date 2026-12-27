@@ -1,0 +1,26 @@
+{
+  "scope": "Root actual isolated native Workerd D1; published geometry exact; no production write",
+  "initialHandler": {
+    "passed": true,
+    "actualMapAddresses": 1000,
+    "actualNativeD1": true,
+    "ownerGETOnly": true,
+    "redacted": true,
+    "warnWrongManifestDenied": true,
+    "actualNewRights": 0,
+    "productionWrites": 0
+  },
+  "canonical": {
+    "passed": true,
+    "actualR621DistrictMount": true,
+    "actualResidentialWorldGeometry": true,
+    "actualMapAddresses": 1000,
+    "actualNativeD1": true,
+    "existingTitleProtected": 1,
+    "publicEligibilityOnly": 999,
+    "newRights": 0,
+    "productionWrites": 0
+  },
+  "sourceRawSha": "fc60a9f0363b27e1c36eea50e2a053dbff379daf7f9c7f0edea640546ebeffbb",
+  "sourceStatus": "source only; no official route or new permissions activated"
+}

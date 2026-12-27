@@ -36,6 +36,9 @@ export function mountFormalPopulationPanel(host,{guard=()=>true,endpoint='/api/w
  const doc=host.ownerDocument,detail=add(doc,host,'details');detail.dataset.formalPopulationPanel='';
  detail.style.cssText='min-width:0;overflow-wrap:anywhere;margin:.55rem 0';
  const title=add(doc,detail,'summary','全国人口与编号查询');title.style.minHeight='2.75rem';
+ const bureau=add(doc,detail,'a','全国统计局 · 入住、在岗与出行 ↗');
+ bureau.href='/api/world/world63/society?feed=national-statistics';bureau.target='_blank';bureau.rel='noopener noreferrer';
+ bureau.style.cssText='display:inline-flex;align-items:center;min-height:2.75rem;font-weight:600;text-decoration:underline;text-underline-offset:.2em';
  const intro=add(doc,detail,'p','全国 2,500 万生成基础人口可逐个编号查询；正式存量身份、模型就业与实际在岗是不同口径。');
  const summary=add(doc,detail,'div');summary.setAttribute('aria-live','polite');
  const reload=add(doc,detail,'button','刷新全国统计');reload.type='button';reload.style.minHeight='2.75rem';

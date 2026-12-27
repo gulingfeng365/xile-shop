@@ -103,6 +103,22 @@ function produce(s,f,source,formalBatch=false){
  f.stock+=f.tuned?3:2;f.tuned=false;
  f.cash-=2;s.treasury+=2
 }
+// Server-side source-only NPC production adapter; no player actor, payroll,
+// path or authority inferred here. Outer formal owner validates assignment/site,
+// motion, accepted actual task, reserved cash and atomic original receipt.
+export function performFormalNpcRetailProduction(s,firmIndex,roleIndex){
+ const f=s.firms?.[firmIndex],job=jobAt(f,roleIndex);
+ check(Number.isInteger(firmIndex)&&roleIndex===0&&f?.sector===6&&job?.duty==='烘烤面包'&&validFirm(f),'正式岗位或任务不匹配');
+ check(Number.isSafeInteger(f.stock)&&Number.isSafeInteger(f.cash)&&f.cash>=32&&f.stock<20*Math.max(1,f.branches??1),'原料成本或库存容量不足');
+ const source=supply(s,f);check(canMake(f,source),'原料尚未到货或已停业');
+ const sourceIndex=source.delivered?null:s.firms.indexOf(source);
+ check(source.delivered||Number.isSafeInteger(sourceIndex)&&sourceIndex>=0&&sourceIndex!==firmIndex&&source.sector===sectors[f.sector].input,'供货源未核验');
+ const before={firmCash:f.cash,firmStock:f.stock,material:f.material??0,treasury:s.treasury,sourceCash:source.delivered?null:source.cash,sourceStock:source.delivered?null:source.stock};
+ produce(s,f,source,true);
+ const result={firmIndex,sourceIndex,delivered:source.delivered===true,inputUnits:source.delivered?before.material-f.material:before.sourceStock-source.stock,outputUnits:f.stock-before.firmStock,firmCost:before.firmCash-f.cash,sourceCredit:source.delivered?0:source.cash-before.sourceCash,treasuryCredit:s.treasury-before.treasury,sourceCashBefore:before.sourceCash,sourceCashAfter:source.delivered?null:source.cash,sourceStockBefore:before.sourceStock,sourceStockAfter:source.delivered?null:source.stock,materialBefore:before.material,materialAfter:f.material??0};
+ check(result.inputUnits===1&&[2,3].includes(result.outputUnits)&&result.firmCost===result.sourceCredit+result.treasuryCredit&&result.treasuryCredit===2,'生产账目变化，未完成');
+ return result;
+}
 // Capture only this confirmed staff delivery. The receipt contains measured
 // changes, not a forecast or a backfill of earlier NPC commerce.
 function keepDispatch(f,entry){
@@ -382,7 +398,18 @@ function collectFullShift(p,w,job,period,xp){
  p.xp[p.firm]=xp+1;p.work=null;
  return earned
 }
+// Only the existing three-field care command authorizes a debit. Other
+// services use their own routes. Check before accessing the firm or player.
+function formalClinicIntent(a){
+ const clean=Object.hasOwn(a,'op')&&['clean-start','clean-finish','clean-cancel'].includes(a.op);
+ check((clean||!('op' in a))&&['type','firm','request'].every(k=>Object.hasOwn(a,k))&&
+  Object.keys(a).every(k=>['type','firm','request','op'].includes(k))&&
+  Number.isSafeInteger(a.firm)&&a.firm>=0&&typeof a.request==='string'&&a.request.length>0&&a.request.length<=160,
+  '医院操作不匹配。请核对所选服务，导诊和转诊不能代替护理确认。');
+ return clean?'sanitation':'care'
+}
 export function act(s,id,a,payout,spot,peers=[],lifeRule=null,authorityClock=null,railBoardReceipt=null,formalWorld63=false,homeMarketEnabled=false,issueVehicleInstances=false,highwayContext=null){
+ const clinic=formalWorld63===true&&a.type==='clinic'?formalClinicIntent(a):null;
  if(a.type==='continueLife')check(!continuationBlocked(lifeRule),continuationBlockedMessage);
  const p=s.people[id]??=person(),f=s.firms[a.firm],own=f&&f.owner===id;
  const current=s.firms[p.firm],w=p.work,industry=sectors[current?.sector],job=jobAt(current,p.role);
@@ -473,7 +500,7 @@ export function act(s,id,a,payout,spot,peers=[],lifeRule=null,authorityClock=nul
  case 'clinic':{
   const studying=a.type==='study';
   if(!studying&&formalWorld63===true){
-   if(["clean-start","clean-finish","clean-cancel"].includes(a.op)){const clean=operateFormalSanitation(s,id,a.firm,a.op,a.request,{spot,atHospital:atWork});check(clean.ok,({"hospital-presence-required":"请先实际进入该医院。","identity-unavailable":"当前角色身份尚未核验。","no-real-cleaning-need":"医院当前没有真实使用产生的清洁需求。","work-claimed":"已有其他人领取。","work-not-complete":"请在同一医院区域实际整理两游戏分钟，并移动至另一处。","energy-insufficient":"体力不足。"})[clean.reason]||"当前无法执行义务清洁。");delta=clean.delta;message=clean.message;break;}
+   if(clinic==='sanitation'){const clean=operateFormalSanitation(s,id,a.firm,a.op,a.request,{spot,atHospital:atWork});check(clean.ok,({"hospital-presence-required":"请先实际进入该医院。","identity-unavailable":"当前角色身份尚未核验。","no-real-cleaning-need":"医院当前没有真实使用产生的清洁需求。","work-claimed":"已有其他人领取。","work-not-complete":"请在同一医院区域实际整理两游戏分钟，并移动至另一处。","energy-insufficient":"体力不足。"})[clean.reason]||"当前无法执行义务清洁。");delta=clean.delta;message=clean.message;break;}
    const care=performFormalClinicCare(s,id,a.firm,a.request,{recover,serverSpot:spot,atHospital:atWork});
    check(care.ok,({'hospital-presence-required':'请先实际到达医院并进入医疗建筑。','formal-identity-unavailable':'当前角色身份尚未核验。','hospital-unavailable':'医院未营业。','invalid-state-or-stock':'医院库存不足或角色状态异常。','care-not-needed':'当前无需护理。','request-conflict':'请求编号已被使用。'})[care.reason]||'护理暂不可用。');
    noteFormalHospitalUse(f,a.firm,care);

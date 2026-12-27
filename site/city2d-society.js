@@ -268,6 +268,74 @@ function appendFormalEconomicPressure(host,{city,cityName,endpoint,active,indust
  return detail;
 }
 
+export function world63RecentOverviewCanWait(v){
+ // This only reorders a not-yet-sent optional read. It never cancels an
+ // active read or gives an action a new permission.
+ return v.owner===true&&v.readOnly===false&&v.open===true&&v.visible===true&&
+  !v.rejected&&!v.busy&&!v.uncertain&&!v.wakePending&&!v.asleep&&v.clockReady===true&&
+  (v.tab===0||v.tab===6)&&v.snapshot===v.previous?.snapshot&&
+  v.previous?.scope===v.scope&&typeof v.scope==='string'&&/^[a-f0-9]{64}$/.test(v.scope)&&
+  Number.isSafeInteger(v.snapshot?.worldVersion)&&v.snapshot.worldVersion>0&&
+  Number.isSafeInteger(v.generation)&&v.generation>0&&v.generation===v.previous.generation&&
+  v.snapshot?.paused===false&&v.snapshot?.trafficClock?.paused===false&&
+  v.snapshot?.visualReturnScope===v.scope&&v.snapshot?.me&&typeof v.snapshot.me.cid==='string'&&
+  !!v.snapshot.me.cid.trim()&&v.snapshot.me.cid===v.previous.cid&&!v.snapshot.me.incident&&
+  !v.snapshot.me.deceased&&!v.snapshot.me.work&&!v.snapshot.me.assignment&&!v.snapshot.me.tram&&
+  !v.snapshot.me.caravan&&!v.snapshot.me.effort?.running&&
+  v.previous.city===v.city&&v.previous.crew===v.crew&&v.previous.scene===v.scene&&v.previous.traffic===v.traffic&&
+  Number.isFinite(v.now)&&Number.isFinite(v.previous.at)&&v.now>=v.previous.at&&v.now-v.previous.at<=750;
+}
+export function createWorld63OverviewGrace({canWait,active,busy,refresh,schedule=setTimeout,cancel=clearTimeout}){
+ let ticket=null;
+ const clear=()=>{if(ticket)cancel(ticket.timer);ticket=null;};
+ function flush(){
+  if(!ticket?.due)return;
+  if(!active()){clear();return;}
+  if(busy())return; // preserve original command/wake priority; next finally tries again
+  clear();refresh();
+ }
+ function request(){
+  if(!canWait()){clear();refresh();return false;}
+  if(ticket)return true; // don't extend the deadline on repeated opens
+  const q={due:false,timer:null};ticket=q;
+  q.timer=schedule(()=>{if(ticket===q){q.due=true;flush();}},250);
+  return true;
+ }
+ return Object.freeze({request,flush,clear});
+}
+export function createWorld63VolunteerPending({current}){
+ const rows=new Map();
+ const paint=(row,stage)=>{
+  const c=row.control;
+  if(!c?.button?.isConnected||!c.note?.isConnected||!current(row.scope))return;
+  const text=stage==='queued'?'同步队列繁忙，尚未发起本次操作。请勿重复点击。':stage==='sent'?'请求已发起，正在等待游戏确认。':'';
+  c.note.textContent=text;c.note.hidden=!text;
+  c.button.disabled=!!text||c.disabled;
+  c.button.setAttribute('aria-busy',String(!!text));
+ };
+ function existing(key){
+  const row=rows.get(key);
+  if(row&&!current(row.scope)){rows.delete(key);return null;}
+  return row??null;
+ }
+ function attach(key,control){
+  const row=existing(key);
+  if(row){row.control=control;paint(row,row.stage);}
+ }
+ function begin(key,command,scope,control){
+  if(existing(key)||!current(scope))return null;
+  const row={key,command,scope,control,stage:'queued'};rows.set(key,row);paint(row,'queued');return row;
+ }
+ function sent(command){
+  for(const row of rows.values())if(row.command===command&&current(row.scope)){row.stage='sent';paint(row,row.stage);}
+ }
+ function finish(row){
+  if(!row||rows.get(row.key)!==row)return;
+  rows.delete(row.key);paint(row,'');
+ }
+ return Object.freeze({attach,begin,sent,finish});
+}
+
 export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting,localCity,follow,unitAt){
  const dialog=document.querySelector('#society'),body=dialog.querySelector('section');
  const status=dialog.querySelector('output'),notice=dialog.querySelector('footer');
@@ -424,6 +492,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
  const associationPage={index:0};
  let studentId='self',reading,endTimer,fleetGroup=0,offer;
  const commandQueue=[];
+ let lastVerifiedOverview=null;
  let selectedStand,fieldMode=false,data,city=0,sector=0,tab=0,firm=0,busy=false,last=0,pending,syncAfterError=false;
  let ownerEquipmentLastRead=-Infinity,ownerEquipSeen=false;
  const ownerLease=createOwnerEquipmentLease({now:()=>performance.now(),hidden:()=>document.hidden,storage:()=>world63OwnerPlay?sessionStorage:null});
@@ -441,6 +510,21 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
  document.addEventListener("visibilitychange",()=>{trafficFocusEpoch++});
  const resumeScene=()=>{if(!document.hidden){sceneAsleep=false;readSceneOnWake()}};
  const sceneClock=createWorldSceneClock();
+ const overviewCrew=()=>city+','+(localCity?.()??city);
+ const roleGeneration=result=>result?.me?.generation??result?.life?.generation;
+ const overviewGrace=createWorld63OverviewGrace({
+  canWait:()=>world63RecentOverviewCanWait({owner:world63OwnerPlay,readOnly:world63ReadOnly,open:dialog.open,visible:!document.hidden,
+   rejected:sessionRejected,busy,uncertain:!!pending||visualReturnPending,wakePending:sceneWakePending,asleep:sceneAsleep,clockReady:sceneClock.ready(),
+   tab,snapshot:data,previous:lastVerifiedOverview,scope:visualReturnScope,generation:roleGeneration(data),city,crew:overviewCrew(),
+   scene:sceneWakeEpoch,traffic:trafficFocusEpoch,now:performance.now()}),
+  active:()=>dialog.open&&!document.hidden,busy:()=>busy,refresh:()=>void sync()});
+ const volunteerScope=()=>({scope:visualReturnScope,cid:data?.me?.cid,generation:roleGeneration(data),scene:sceneWakeEpoch,traffic:trafficFocusEpoch});
+ const volunteerCurrent=ticket=>world63OwnerPlay&&typeof ticket?.scope==='string'&&/^[a-f0-9]{64}$/.test(ticket.scope)&&
+  visualReturnScope===ticket.scope&&typeof ticket.cid==='string'&&!!ticket.cid&&data?.me?.cid===ticket.cid&&
+  Number.isSafeInteger(ticket.generation)&&roleGeneration(data)===ticket.generation&&sceneWakeEpoch===ticket.scene&&
+  trafficFocusEpoch===ticket.traffic&&dialog.open&&!document.hidden&&!sessionRejected;
+ const volunteerPending=createWorld63VolunteerPending({current:volunteerCurrent});
+ dialog.addEventListener('close',()=>overviewGrace.clear());
  const trafficTime=()=>ambientRoadClock.phase(performance.now());
  const roadVisualTime=()=>ambientRoadClock.visualPhase(performance.now());
  const npcWorldTime=()=>world63OwnerPlay||world63ReadOnly?sceneClock.worldMs(performance.now()):incident.time();
@@ -648,7 +732,23 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   automobile(ctx,90,85,.58,colors[stockPaint(i)],false,fleet[i][4],{time:320});
   row.prepend(canvas)
  }
- const action=(root,label,type,args={},disabled=false)=>button(root,label,()=>sync({type,...args}),disabled||data.paused);
+ const action=(root,label,type,args={},disabled=false)=>{
+  if(!world63OwnerPlay||tab!==6||type!=='volunteer')return button(root,label,()=>sync({type,...args}),disabled||data.paused);
+  const key=args.project,control={disabled:disabled||data.paused};
+  control.button=button(root,label,()=>{
+   const command={type,...args},ticket=volunteerScope(),row=volunteerPending.begin(key,command,ticket,control);
+   if(!row){
+    // Unknown identity retains the existing server path; duplicate protected
+    // clicks already have their own disabled current control.
+    if(!control.button.disabled&&!volunteerCurrent(ticket))return sync(command);
+    return
+   }
+   return sync(command).finally(()=>volunteerPending.finish(row))
+  },control.disabled);
+  control.note=el(root,'small','');control.note.hidden=true;control.note.setAttribute('role','status');
+  volunteerPending.attach(key,control);
+  return control.button
+ };
  const incident=incidentDialog(sync,q=>travel(q,false,'incident'),clear);
  const canDrive=i=>permitted(i,data?.me,data?.firms[data?.me.firm]);
  function restricted(row,model){
@@ -663,6 +763,63 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   tab=n;body.scrollTop=0;render()
  }
  function visit(c,k){dialog.close();travel(address(c,k))}
+ // #1000, localEmployers only. Reuse the ordinary signed-in overview.
+ // No roster simulation, new request, business operation or admission.
+ function cityIndustryDirectory(root,expanded){
+  const pilot={0:['喜乐城','商业中心',3],3:['澄岭市','文旅街',11],12:['青岚市','产业园',7],15:['岚桥市','仓储区',8]};
+  const selected=city,area=pilot[selected],snapshot=data;
+  if(!Number.isInteger(selected)||!area||towns[selected]!==area[0]||!Array.isArray(snapshot?.firms))return;
+  const ticket=volunteerScope(),version=snapshot.worldVersion;
+  // Original first-life players can have no CID. Authorize only directory
+  // navigation from their same signed-in, epoch- and life-scoped GET.
+  const legacyCurrent=()=>world63OwnerPlay&&ticket.generation===1&&roleGeneration(data)===1&&
+   ticket.cid===undefined&&data?.me&&typeof data.me==='object'&&!Array.isArray(data.me)&&!('cid' in data.me)&&
+   (!('generation' in data.me)||data.me.generation===1)&&!data.me.deceased&&data.me.lifeStatus!=='deceased'&&
+   data.me.incident?.stage!=='dead'&&typeof ticket.scope==='string'&&/^[a-f0-9]{64}$/.test(ticket.scope)&&
+   ticket.scope===visualReturnScope&&ticket.scene===sceneWakeEpoch&&ticket.traffic===trafficFocusEpoch&&
+   dialog.open&&!document.hidden&&!sessionRejected;
+  const current=()=>!world63ReadOnly&&snapshot===data&&selected===city&&tab===0&&(volunteerCurrent(ticket)||legacyCurrent())&&
+   !sceneWakePending&&!sceneAsleep&&sceneClock.ready()&&snapshot.readOnly===true&&snapshot.preview===false&&
+   snapshot.paused===false&&snapshot.trafficClock?.paused===false&&snapshot.visualReturnScope===ticket.scope&&
+   Number.isSafeInteger(version)&&version>0&&snapshot.worldVersion===version;
+  if(!current())return;
+  const labels={3:'写字楼',7:'工厂',8:'仓库',11:'传媒文旅'};
+  const count=n=>Number.isSafeInteger(n)&&n>=0;
+  const rows=[];
+  for(const k of new Set([area[2],8,7,3,11])){
+   const index=selected*12+k,f=snapshot.firms[index],line=industries[k];
+   if(f?.city!==selected||f.sector!==k||!line||typeof f.name!=='string'||!f.name.trim()||f.sites?.length||
+      typeof f.open!=='boolean'||typeof f.hiring!=='boolean'||!(typeof f.sealed==='boolean'||count(f.sealed)))continue;
+   const target=address(selected,k);
+   if(target?.id!=='district-'+selected+'-'+k||target.name!==area[0]+line.place)continue;
+   const state=f.sealed?'查封中':!f.open?'停业':f.hiring?'招聘中':'暂停招聘';
+   const stock=k!==3&&count(f.orders)&&count(f.stock)?' · 已供货 '+f.orders+' 批 · '+line.product+'库存 '+f.stock:'';
+   rows.push({index,k,f,line,state,stock});
+  }
+  if(!rows.length)return;
+  const list=el(root,'details');
+  list.dataset.cityIndustry=String(selected);list.open=expanded;
+  list.style.cssText='margin:.6rem 0;overflow-wrap:anywhere';
+  const head=el(list,'summary',area[1]+' · 产业与招聘');
+  head.style.cssText='min-height:44px;line-height:2.75rem;font-weight:600;cursor:pointer';
+  el(list,'small','按本次同步显示，岗位是否空缺请在招聘页确认。');
+  for(const {index,k,f,line,state,stock} of rows){
+   const row=el(list,'div');row.dataset.industry=String(k);
+   row.style.cssText='display:grid;gap:.3rem;padding:.65rem 0;border-top:1px solid #8297ab55';
+   el(row,'strong',labels[k]+' · '+f.name);
+   el(row,'small',state+stock);
+   const controls=el(row,'div');
+   controls.style.cssText='display:flex;flex-wrap:wrap;gap:.4rem';
+   const allowed=()=>list.isConnected&&list.open&&current()&&!busy&&!pending&&!visualReturnPending&&
+    snapshot.firms[index]===f&&f.city===selected&&f.sector===k;
+   const link=(label,select)=>{
+    const b=button(controls,label,()=>{if(allowed())select()});
+    b.type='button';b.style.minHeight='44px';b.setAttribute('aria-label',f.name+' · '+label)
+   };
+   link('查看企业',()=>{at(f);show(2)});
+   link('规划到'+line.place,()=>visit(selected,k));
+  }
+ }
  async function loadMunicipalDuty(selectedCity,scope){
   if(sessionRejected||!world63OwnerPlay||!scope||scope!==visualReturnScope||city!==selectedCity||sector!==0||tab!==1||!dialog.open||document.hidden)return;
   const ticket={city:selectedCity,scope,state:'loading',report:municipalDutySnapshot?.city===selectedCity&&municipalDutySnapshot.scope===scope?municipalDutySnapshot.report:null};
@@ -682,6 +839,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   const occupationFocus=document.activeElement?.closest?.('[data-occupation-directory]');
   const previousOccupationFocus=occupationFocus&&['INPUT','SELECT'].includes(document.activeElement.tagName)?{key:occupationFocus.dataset.occupationDirectory,tag:document.activeElement.tagName}:null;
   if(tab!==0)lifecyclePilotHost.detach();
+  const industryExpanded=tab===0&&!!body.querySelector('[data-city-industry="'+city+'"][open]');
   body.replaceChildren();body.classList.remove("associationPage");
   const title=capitals[city].theme;
   if(tab===0||!data){
@@ -691,6 +849,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     const box=card(towns[city]+' · 就业与经营',summary.units.toLocaleString()+' 家单位（模型估算） · 就业 '+summary.workers.toLocaleString()+' 人（模型） · 模型岗位 '+summary.slots.toLocaleString()+' 个');
     el(box,'small','其中 '+live.length+' 家已逐店结算，逐店名单含新设企业。选招聘可查询各区单位。');
     button(box,'查看本市招聘',()=>show(1));
+    cityIndustryDirectory(box,industryExpanded);
     appendOccupation(box,false,previousOccupationFocus);
     appendOccupationPilot(box);
     appendOccupationServicePilot(box);
@@ -1641,6 +1800,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    return new Promise(resolve=>{commandQueue.push({command,resolve})});
   }
   if(busy)return;
+  if(!command)overviewGrace.clear();
   let admissionReceived=false,effortClockAccepted=false,responseDecoded=false;
   const issuedGearEpoch=ownerLease.epoch();
   const issuedSceneEpoch=sceneWakeEpoch,issuedInForeground=!document.hidden&&!sceneAsleep;
@@ -1651,8 +1811,10 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    // An ambiguous financial response must survive unrelated heartbeats.
    const requestBody=()=>JSON.stringify({...command,request:command.type==='stride'?command.request??crypto.randomUUID():crypto.randomUUID()});
    if(command&&!heartbeat&&payload!==pending?.key)pending={key:payload,body:requestBody()};
+   const readCity=city,readCrew=overviewCrew();
    const url=towns.length>3?endpoint+'?crew='+city+','+(localCity?.()??city):endpoint;
    const requestAt=performance.now(),requestEpoch=trafficFocusEpoch,requestScope=document.hidden?null:visualReturnScope;
+   if(command)volunteerPending.sent(command);
    const res=await fetch(url,command?{method:'POST',headers:{'Content-Type':'application/json'},body:heartbeat?requestBody():pending.body,...(command.type==='stride'&&command.run===false?{keepalive:true}:{})}:{});
    if(res.status===401){sessionRejected=true;workforceCapacityReadState.clear?.();ownerLease.revoke();ownerEquipSeen=false;ownerEquipmentLastRead=-Infinity;boardingIssue=departureIssue(401);admissionReceived=true}
    if(res.status===401){strideSync.reset();effortDisplay.reset();effortShown=haltedEffort=null;officialNutritionAllowed=false;ambientRoadClock.observe(null,0);sceneClock.clear();journal?.reset();data=null;officialFarm=null;visualReturnScope=null;npcAgeOrigin=null;occupationPacket=null;officialShelf={state:'idle'};if(world63OwnerPlay)showCommunications(false);if(dialog.open)render()}
@@ -1701,6 +1863,13 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    if(world63OwnerPlay)showCommunications(Boolean(result.me)&&result.paused===false&&(command?communications:result.communications===true));
    if(world63OwnerPlay&&!command){officialFarm=result.officialFarm??null;observePersonalScope(result.visualReturnScope??null)}
    data=result;syncMap(data.firms,data.projects,data.districts,data.weather,data.development);last=performance.now();
+   // Only the recently confirmed same-lifetime ordinary GET can suppress a
+   // duplicate opening read; POST/boot/role change can never create this proof.
+   lastVerifiedOverview=!command&&world63OwnerPlay&&result.me&&requestScope&&requestScope===visualReturnScope&&
+    requestScope===result.visualReturnScope&&requestEpoch===trafficFocusEpoch&&issuedSceneEpoch===sceneWakeEpoch&&
+    issuedInForeground&&effortClockAccepted&&Number.isSafeInteger(result.worldVersion)&&result.worldVersion>0&&
+    readCity===city&&readCrew===overviewCrew()?{snapshot:data,scope:requestScope,generation:roleGeneration(data),cid:data.me.cid,
+    city:readCity,crew:readCrew,scene:issuedSceneEpoch,traffic:requestEpoch,at:last}:null;
    effortClock=world63OwnerPlay||world63ReadOnly?strideClockAnchor(data,effortClockAccepted):null;
    clearTimeout(endTimer);
    cab.observe(data.me.tram);incident.observe(data);
@@ -1759,7 +1928,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    if(!command)visualReturnPending=false;
    busy=false;
    if(command?.type!=='stride')flushPending();
-   readSceneOnWake()
+   readSceneOnWake();overviewGrace.flush()
   }
  }
  function open(c,k,index,section=1,stand,outdoor=false){
@@ -1773,7 +1942,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    if(towns[at]){city=at;firm=city*12+sector}
   }
   if(c!=null){city=c;sector=k;firm=index??city*12+sector}
-  notice.textContent='';dialog.showModal();show(c!=null?section:data?.me.tram?9:data?.me.assignment?8:data?.me.work?3:0);sync()
+  notice.textContent='';dialog.showModal();show(c!=null?section:data?.me.tram?9:data?.me.assignment?8:data?.me.work?3:0);overviewGrace.request()
  }
  towns.forEach((name,i)=>el(citySelect,'option',name).value=i);
  citySelect.onchange=()=>{selectedStand=undefined;fieldMode=false;city=Number(citySelect.value);firm=city*12+sector;show(tab>2&&tab<5?0:tab);if(towns.length>3)sync()};

@@ -1,0 +1,44 @@
+{
+  "candidateOnly": true,
+  "mainRouteNotMounted": true,
+  "defaultModeAbsent": true,
+  "modeForFutureAuthorization": "owner-approved-rural-rights-r634-new-v1",
+  "sourceMain": "347ae679d96d9abc879ca4bf86029b59bb151e4357fd637ab759e188d75244f1",
+  "priorRawSha": "488298312d6b3aca6263e744ec3b98cd61206d5e70802c8b22d765d2c5292223",
+  "priorExcludedHomes": 39561,
+  "newRawSha": "aa5814643c363fedc02a6c1ee3837268907d1e5c272cf27447ce93d6ac783d45",
+  "manifestSha": "a231796169929eef9725f30e04ea3e1716cd33fb1e025f7011b23537955ffb04",
+  "runtimeSha": "ce18e135279cd893534f44139a09dcef63eb0e74249c7460f826fe0f01416bb8",
+  "runtimeBytes": 1613269,
+  "dataSha": "ccf8733fe6ac7d7da38f62faa9cf0b1b0cf4b648d7d618b1ec3ec869e78056fa",
+  "dataBytes": 396550,
+  "actualPackedNativeD1": true,
+  "currentCanonicalMap": true,
+  "actualBrowser": false,
+  "checks": [
+    {
+      "group": 0,
+      "homes": 3000,
+      "beds": 9618,
+      "version": 101,
+      "rightsSnapshotStatements": 4
+    },
+    {
+      "group": 1,
+      "homes": 1021,
+      "beds": 3259,
+      "version": 101,
+      "rightsSnapshotStatements": 3
+    }
+  ],
+  "totalVerifiedHomes": 4021,
+  "totalVerifiedBeds": 12877,
+  "all5NewShards": true,
+  "oneVersionPerGroup": true,
+  "freshAuthPerRequest": true,
+  "prior39561VerifiedScopeNotRepeated": true,
+  "ordinaryTickAccepted": true,
+  "scopeAndNonOwnerDenied": true,
+  "actualNewRights": 0,
+  "productionWrites": 0
+}

@@ -1,0 +1,1320 @@
+{
+  "cities": 63,
+  "unique": 63,
+  "scope": "named urban wards actual exterior, family options alternatives, no rights",
+  "worldVersion": 4672,
+  "totals": {
+    "tiles": 272160,
+    "verifiedDoorBuildings": 436286,
+    "actualDwellingFloors": 1283890,
+    "familyOption2": 770738,
+    "familyOption3": 354420,
+    "familyOption4": 93950,
+    "maxFamily2": 416318,
+    "maxFamily3": 260470,
+    "maxFamily4": 93950,
+    "familyCapableFloors": 770738,
+    "studioSplitFloors": 644635,
+    "studioUnits": 1289270,
+    "familyAndStudioAlternativeFloors": 644635,
+    "maximumFamilyBedPlaces": 1989846
+  },
+  "workMs": 186015,
+  "citiesRows": [
+    {
+      "city": 0,
+      "counts": {
+        "tiles": 4320,
+        "verifiedDoorBuildings": 6114,
+        "actualDwellingFloors": 15934,
+        "familyOption2": 9078,
+        "familyOption3": 6230,
+        "familyOption4": 2221,
+        "maxFamily2": 2848,
+        "maxFamily3": 4009,
+        "maxFamily4": 2221,
+        "familyCapableFloors": 9078,
+        "studioSplitFloors": 8086,
+        "studioUnits": 16172,
+        "familyAndStudioAlternativeFloors": 8086,
+        "maximumFamilyBedPlaces": 26607
+      },
+      "ms": 4543
+    },
+    {
+      "city": 1,
+      "counts": {
+        "tiles": 4320,
+        "verifiedDoorBuildings": 6844,
+        "actualDwellingFloors": 15992,
+        "familyOption2": 6781,
+        "familyOption3": 4529,
+        "familyOption4": 838,
+        "maxFamily2": 2252,
+        "maxFamily3": 3691,
+        "maxFamily4": 838,
+        "familyCapableFloors": 6781,
+        "studioSplitFloors": 6072,
+        "studioUnits": 12144,
+        "familyAndStudioAlternativeFloors": 6072,
+        "maximumFamilyBedPlaces": 18929
+      },
+      "ms": 5037
+    },
+    {
+      "city": 2,
+      "counts": {
+        "tiles": 4320,
+        "verifiedDoorBuildings": 7968,
+        "actualDwellingFloors": 18656,
+        "familyOption2": 10339,
+        "familyOption3": 7653,
+        "familyOption4": 1558,
+        "maxFamily2": 2686,
+        "maxFamily3": 6095,
+        "maxFamily4": 1558,
+        "familyCapableFloors": 10339,
+        "studioSplitFloors": 9904,
+        "studioUnits": 19808,
+        "familyAndStudioAlternativeFloors": 9904,
+        "maximumFamilyBedPlaces": 29889
+      },
+      "ms": 5876
+    },
+    {
+      "city": 3,
+      "counts": {
+        "tiles": 4320,
+        "verifiedDoorBuildings": 8010,
+        "actualDwellingFloors": 21110,
+        "familyOption2": 12355,
+        "familyOption3": 6885,
+        "familyOption4": 1443,
+        "maxFamily2": 5470,
+        "maxFamily3": 5442,
+        "maxFamily4": 1443,
+        "familyCapableFloors": 12355,
+        "studioSplitFloors": 10589,
+        "studioUnits": 21178,
+        "familyAndStudioAlternativeFloors": 10589,
+        "maximumFamilyBedPlaces": 33038
+      },
+      "ms": 5598
+    },
+    {
+      "city": 4,
+      "counts": {
+        "tiles": 4320,
+        "verifiedDoorBuildings": 6627,
+        "actualDwellingFloors": 18958,
+        "familyOption2": 9857,
+        "familyOption3": 4440,
+        "familyOption4": 1324,
+        "maxFamily2": 5417,
+        "maxFamily3": 3116,
+        "maxFamily4": 1324,
+        "familyCapableFloors": 9857,
+        "studioSplitFloors": 8065,
+        "studioUnits": 16130,
+        "familyAndStudioAlternativeFloors": 8065,
+        "maximumFamilyBedPlaces": 25478
+      },
+      "ms": 4077
+    },
+    {
+      "city": 5,
+      "counts": {
+        "tiles": 4320,
+        "verifiedDoorBuildings": 8061,
+        "actualDwellingFloors": 20900,
+        "familyOption2": 12550,
+        "familyOption3": 8259,
+        "familyOption4": 1422,
+        "maxFamily2": 4291,
+        "maxFamily3": 6837,
+        "maxFamily4": 1422,
+        "familyCapableFloors": 12550,
+        "studioSplitFloors": 11091,
+        "studioUnits": 22182,
+        "familyAndStudioAlternativeFloors": 11091,
+        "maximumFamilyBedPlaces": 34781
+      },
+      "ms": 3656
+    },
+    {
+      "city": 6,
+      "counts": {
+        "tiles": 4320,
+        "verifiedDoorBuildings": 6060,
+        "actualDwellingFloors": 19722,
+        "familyOption2": 13089,
+        "familyOption3": 6248,
+        "familyOption4": 2985,
+        "maxFamily2": 6841,
+        "maxFamily3": 3263,
+        "maxFamily4": 2985,
+        "familyCapableFloors": 13089,
+        "studioSplitFloors": 11219,
+        "studioUnits": 22438,
+        "familyAndStudioAlternativeFloors": 11219,
+        "maximumFamilyBedPlaces": 35411
+      },
+      "ms": 3390
+    },
+    {
+      "city": 7,
+      "counts": {
+        "tiles": 4320,
+        "verifiedDoorBuildings": 5609,
+        "actualDwellingFloors": 20121,
+        "familyOption2": 12888,
+        "familyOption3": 4086,
+        "familyOption4": 1619,
+        "maxFamily2": 8802,
+        "maxFamily3": 2467,
+        "maxFamily4": 1619,
+        "familyCapableFloors": 12888,
+        "studioSplitFloors": 10269,
+        "studioUnits": 20538,
+        "familyAndStudioAlternativeFloors": 10269,
+        "maximumFamilyBedPlaces": 31481
+      },
+      "ms": 2968
+    },
+    {
+      "city": 8,
+      "counts": {
+        "tiles": 4320,
+        "verifiedDoorBuildings": 6630,
+        "actualDwellingFloors": 19619,
+        "familyOption2": 10834,
+        "familyOption3": 4721,
+        "familyOption4": 1274,
+        "maxFamily2": 6113,
+        "maxFamily3": 3447,
+        "maxFamily4": 1274,
+        "familyCapableFloors": 10834,
+        "studioSplitFloors": 9267,
+        "studioUnits": 18534,
+        "familyAndStudioAlternativeFloors": 9267,
+        "maximumFamilyBedPlaces": 27663
+      },
+      "ms": 2403
+    },
+    {
+      "city": 9,
+      "counts": {
+        "tiles": 4320,
+        "verifiedDoorBuildings": 6677,
+        "actualDwellingFloors": 19047,
+        "familyOption2": 9979,
+        "familyOption3": 4173,
+        "familyOption4": 1400,
+        "maxFamily2": 5806,
+        "maxFamily3": 2773,
+        "maxFamily4": 1400,
+        "familyCapableFloors": 9979,
+        "studioSplitFloors": 8267,
+        "studioUnits": 16534,
+        "familyAndStudioAlternativeFloors": 8267,
+        "maximumFamilyBedPlaces": 25531
+      },
+      "ms": 3309
+    },
+    {
+      "city": 10,
+      "counts": {
+        "tiles": 4320,
+        "verifiedDoorBuildings": 6701,
+        "actualDwellingFloors": 20165,
+        "familyOption2": 11460,
+        "familyOption3": 4697,
+        "familyOption4": 1386,
+        "maxFamily2": 6763,
+        "maxFamily3": 3311,
+        "maxFamily4": 1386,
+        "familyCapableFloors": 11460,
+        "studioSplitFloors": 9533,
+        "studioUnits": 19066,
+        "familyAndStudioAlternativeFloors": 9533,
+        "maximumFamilyBedPlaces": 29003
+      },
+      "ms": 2523
+    },
+    {
+      "city": 11,
+      "counts": {
+        "tiles": 4320,
+        "verifiedDoorBuildings": 6591,
+        "actualDwellingFloors": 21055,
+        "familyOption2": 13264,
+        "familyOption3": 4777,
+        "familyOption4": 1576,
+        "maxFamily2": 8487,
+        "maxFamily3": 3201,
+        "maxFamily4": 1576,
+        "familyCapableFloors": 13264,
+        "studioSplitFloors": 10789,
+        "studioUnits": 21578,
+        "familyAndStudioAlternativeFloors": 10789,
+        "maximumFamilyBedPlaces": 32881
+      },
+      "ms": 2067
+    },
+    {
+      "city": 12,
+      "counts": {
+        "tiles": 4320,
+        "verifiedDoorBuildings": 6518,
+        "actualDwellingFloors": 20335,
+        "familyOption2": 12669,
+        "familyOption3": 5475,
+        "familyOption4": 1519,
+        "maxFamily2": 7194,
+        "maxFamily3": 3956,
+        "maxFamily4": 1519,
+        "familyCapableFloors": 12669,
+        "studioSplitFloors": 10600,
+        "studioUnits": 21200,
+        "familyAndStudioAlternativeFloors": 10600,
+        "maximumFamilyBedPlaces": 32332
+      },
+      "ms": 2482
+    },
+    {
+      "city": 13,
+      "counts": {
+        "tiles": 4320,
+        "verifiedDoorBuildings": 7919,
+        "actualDwellingFloors": 20615,
+        "familyOption2": 12581,
+        "familyOption3": 8304,
+        "familyOption4": 1631,
+        "maxFamily2": 4277,
+        "maxFamily3": 6673,
+        "maxFamily4": 1631,
+        "familyCapableFloors": 12581,
+        "studioSplitFloors": 11271,
+        "studioUnits": 22542,
+        "familyAndStudioAlternativeFloors": 11271,
+        "maximumFamilyBedPlaces": 35097
+      },
+      "ms": 3135
+    },
+    {
+      "city": 14,
+      "counts": {
+        "tiles": 4320,
+        "verifiedDoorBuildings": 6649,
+        "actualDwellingFloors": 20764,
+        "familyOption2": 12952,
+        "familyOption3": 4905,
+        "familyOption4": 1191,
+        "maxFamily2": 8047,
+        "maxFamily3": 3714,
+        "maxFamily4": 1191,
+        "familyCapableFloors": 12952,
+        "studioSplitFloors": 10716,
+        "studioUnits": 21432,
+        "familyAndStudioAlternativeFloors": 10716,
+        "maximumFamilyBedPlaces": 32000
+      },
+      "ms": 2800
+    },
+    {
+      "city": 15,
+      "counts": {
+        "tiles": 4320,
+        "verifiedDoorBuildings": 6583,
+        "actualDwellingFloors": 20827,
+        "familyOption2": 13123,
+        "familyOption3": 4729,
+        "familyOption4": 1466,
+        "maxFamily2": 8394,
+        "maxFamily3": 3263,
+        "maxFamily4": 1466,
+        "familyCapableFloors": 13123,
+        "studioSplitFloors": 10272,
+        "studioUnits": 20544,
+        "familyAndStudioAlternativeFloors": 10272,
+        "maximumFamilyBedPlaces": 32441
+      },
+      "ms": 2225
+    },
+    {
+      "city": 16,
+      "counts": {
+        "tiles": 4320,
+        "verifiedDoorBuildings": 7835,
+        "actualDwellingFloors": 20856,
+        "familyOption2": 12903,
+        "familyOption3": 8479,
+        "familyOption4": 2104,
+        "maxFamily2": 4424,
+        "maxFamily3": 6375,
+        "maxFamily4": 2104,
+        "familyCapableFloors": 12903,
+        "studioSplitFloors": 11473,
+        "studioUnits": 22946,
+        "familyAndStudioAlternativeFloors": 11473,
+        "maximumFamilyBedPlaces": 36389
+      },
+      "ms": 3379
+    },
+    {
+      "city": 17,
+      "counts": {
+        "tiles": 4320,
+        "verifiedDoorBuildings": 6558,
+        "actualDwellingFloors": 20759,
+        "familyOption2": 13075,
+        "familyOption3": 5294,
+        "familyOption4": 1626,
+        "maxFamily2": 7781,
+        "maxFamily3": 3668,
+        "maxFamily4": 1626,
+        "familyCapableFloors": 13075,
+        "studioSplitFloors": 10957,
+        "studioUnits": 21914,
+        "familyAndStudioAlternativeFloors": 10957,
+        "maximumFamilyBedPlaces": 33070
+      },
+      "ms": 2031
+    },
+    {
+      "city": 18,
+      "counts": {
+        "tiles": 4320,
+        "verifiedDoorBuildings": 6607,
+        "actualDwellingFloors": 21339,
+        "familyOption2": 13516,
+        "familyOption3": 5004,
+        "familyOption4": 1373,
+        "maxFamily2": 8512,
+        "maxFamily3": 3631,
+        "maxFamily4": 1373,
+        "familyCapableFloors": 13516,
+        "studioSplitFloors": 10958,
+        "studioUnits": 21916,
+        "familyAndStudioAlternativeFloors": 10958,
+        "maximumFamilyBedPlaces": 33409
+      },
+      "ms": 2055
+    },
+    {
+      "city": 19,
+      "counts": {
+        "tiles": 4320,
+        "verifiedDoorBuildings": 6685,
+        "actualDwellingFloors": 21332,
+        "familyOption2": 13388,
+        "familyOption3": 4422,
+        "familyOption4": 1217,
+        "maxFamily2": 8966,
+        "maxFamily3": 3205,
+        "maxFamily4": 1217,
+        "familyCapableFloors": 13388,
+        "studioSplitFloors": 10276,
+        "studioUnits": 20552,
+        "familyAndStudioAlternativeFloors": 10276,
+        "maximumFamilyBedPlaces": 32415
+      },
+      "ms": 2573
+    },
+    {
+      "city": 20,
+      "counts": {
+        "tiles": 4320,
+        "verifiedDoorBuildings": 6503,
+        "actualDwellingFloors": 20979,
+        "familyOption2": 13390,
+        "familyOption3": 5443,
+        "familyOption4": 1872,
+        "maxFamily2": 7947,
+        "maxFamily3": 3571,
+        "maxFamily4": 1872,
+        "familyCapableFloors": 13390,
+        "studioSplitFloors": 11014,
+        "studioUnits": 22028,
+        "familyAndStudioAlternativeFloors": 11014,
+        "maximumFamilyBedPlaces": 34095
+      },
+      "ms": 1989
+    },
+    {
+      "city": 21,
+      "counts": {
+        "tiles": 4320,
+        "verifiedDoorBuildings": 7876,
+        "actualDwellingFloors": 20914,
+        "familyOption2": 12972,
+        "familyOption3": 8160,
+        "familyOption4": 1701,
+        "maxFamily2": 4812,
+        "maxFamily3": 6459,
+        "maxFamily4": 1701,
+        "familyCapableFloors": 12972,
+        "studioSplitFloors": 11683,
+        "studioUnits": 23366,
+        "familyAndStudioAlternativeFloors": 11683,
+        "maximumFamilyBedPlaces": 35805
+      },
+      "ms": 1948
+    },
+    {
+      "city": 22,
+      "counts": {
+        "tiles": 4320,
+        "verifiedDoorBuildings": 6509,
+        "actualDwellingFloors": 20929,
+        "familyOption2": 13314,
+        "familyOption3": 5014,
+        "familyOption4": 1222,
+        "maxFamily2": 8300,
+        "maxFamily3": 3792,
+        "maxFamily4": 1222,
+        "familyCapableFloors": 13314,
+        "studioSplitFloors": 10760,
+        "studioUnits": 21520,
+        "familyAndStudioAlternativeFloors": 10760,
+        "maximumFamilyBedPlaces": 32864
+      },
+      "ms": 2323
+    },
+    {
+      "city": 23,
+      "counts": {
+        "tiles": 4320,
+        "verifiedDoorBuildings": 6613,
+        "actualDwellingFloors": 21245,
+        "familyOption2": 13119,
+        "familyOption3": 4368,
+        "familyOption4": 1253,
+        "maxFamily2": 8751,
+        "maxFamily3": 3115,
+        "maxFamily4": 1253,
+        "familyCapableFloors": 13119,
+        "studioSplitFloors": 10103,
+        "studioUnits": 20206,
+        "familyAndStudioAlternativeFloors": 10103,
+        "maximumFamilyBedPlaces": 31859
+      },
+      "ms": 1951
+    },
+    {
+      "city": 24,
+      "counts": {
+        "tiles": 4320,
+        "verifiedDoorBuildings": 8004,
+        "actualDwellingFloors": 20994,
+        "familyOption2": 12756,
+        "familyOption3": 8321,
+        "familyOption4": 1575,
+        "maxFamily2": 4435,
+        "maxFamily3": 6746,
+        "maxFamily4": 1575,
+        "familyCapableFloors": 12756,
+        "studioSplitFloors": 11360,
+        "studioUnits": 22720,
+        "familyAndStudioAlternativeFloors": 11360,
+        "maximumFamilyBedPlaces": 35408
+      },
+      "ms": 2247
+    },
+    {
+      "city": 25,
+      "counts": {
+        "tiles": 4320,
+        "verifiedDoorBuildings": 6700,
+        "actualDwellingFloors": 19419,
+        "familyOption2": 10371,
+        "familyOption3": 4456,
+        "familyOption4": 1357,
+        "maxFamily2": 5915,
+        "maxFamily3": 3099,
+        "maxFamily4": 1357,
+        "familyCapableFloors": 10371,
+        "studioSplitFloors": 8904,
+        "studioUnits": 17808,
+        "familyAndStudioAlternativeFloors": 8904,
+        "maximumFamilyBedPlaces": 26555
+      },
+      "ms": 2330
+    },
+    {
+      "city": 26,
+      "counts": {
+        "tiles": 4320,
+        "verifiedDoorBuildings": 6757,
+        "actualDwellingFloors": 19592,
+        "familyOption2": 10605,
+        "familyOption3": 4210,
+        "familyOption4": 1023,
+        "maxFamily2": 6395,
+        "maxFamily3": 3187,
+        "maxFamily4": 1023,
+        "familyCapableFloors": 10605,
+        "studioSplitFloors": 8827,
+        "studioUnits": 17654,
+        "familyAndStudioAlternativeFloors": 8827,
+        "maximumFamilyBedPlaces": 26443
+      },
+      "ms": 2660
+    },
+    {
+      "city": 27,
+      "counts": {
+        "tiles": 4320,
+        "verifiedDoorBuildings": 6516,
+        "actualDwellingFloors": 21042,
+        "familyOption2": 12930,
+        "familyOption3": 4460,
+        "familyOption4": 1307,
+        "maxFamily2": 8470,
+        "maxFamily3": 3153,
+        "maxFamily4": 1307,
+        "familyCapableFloors": 12930,
+        "studioSplitFloors": 10499,
+        "studioUnits": 20998,
+        "familyAndStudioAlternativeFloors": 10499,
+        "maximumFamilyBedPlaces": 31627
+      },
+      "ms": 1880
+    },
+    {
+      "city": 28,
+      "counts": {
+        "tiles": 4320,
+        "verifiedDoorBuildings": 6538,
+        "actualDwellingFloors": 21103,
+        "familyOption2": 13435,
+        "familyOption3": 5279,
+        "familyOption4": 1609,
+        "maxFamily2": 8156,
+        "maxFamily3": 3670,
+        "maxFamily4": 1609,
+        "familyCapableFloors": 13435,
+        "studioSplitFloors": 10956,
+        "studioUnits": 21912,
+        "familyAndStudioAlternativeFloors": 10956,
+        "maximumFamilyBedPlaces": 33758
+      },
+      "ms": 2242
+    },
+    {
+      "city": 29,
+      "counts": {
+        "tiles": 4320,
+        "verifiedDoorBuildings": 6567,
+        "actualDwellingFloors": 21447,
+        "familyOption2": 13782,
+        "familyOption3": 4976,
+        "familyOption4": 1350,
+        "maxFamily2": 8806,
+        "maxFamily3": 3626,
+        "maxFamily4": 1350,
+        "familyCapableFloors": 13782,
+        "studioSplitFloors": 10957,
+        "studioUnits": 21914,
+        "familyAndStudioAlternativeFloors": 10957,
+        "maximumFamilyBedPlaces": 33890
+      },
+      "ms": 2154
+    },
+    {
+      "city": 30,
+      "counts": {
+        "tiles": 4320,
+        "verifiedDoorBuildings": 7974,
+        "actualDwellingFloors": 21065,
+        "familyOption2": 12876,
+        "familyOption3": 7844,
+        "familyOption4": 1682,
+        "maxFamily2": 5032,
+        "maxFamily3": 6162,
+        "maxFamily4": 1682,
+        "familyCapableFloors": 12876,
+        "studioSplitFloors": 11427,
+        "studioUnits": 22854,
+        "familyAndStudioAlternativeFloors": 11427,
+        "maximumFamilyBedPlaces": 35278
+      },
+      "ms": 2468
+    },
+    {
+      "city": 31,
+      "counts": {
+        "tiles": 4320,
+        "verifiedDoorBuildings": 6810,
+        "actualDwellingFloors": 19141,
+        "familyOption2": 9540,
+        "familyOption3": 3613,
+        "familyOption4": 965,
+        "maxFamily2": 5927,
+        "maxFamily3": 2648,
+        "maxFamily4": 965,
+        "familyCapableFloors": 9540,
+        "studioSplitFloors": 7386,
+        "studioUnits": 14772,
+        "familyAndStudioAlternativeFloors": 7386,
+        "maximumFamilyBedPlaces": 23658
+      },
+      "ms": 2591
+    },
+    {
+      "city": 32,
+      "counts": {
+        "tiles": 4320,
+        "verifiedDoorBuildings": 6597,
+        "actualDwellingFloors": 21088,
+        "familyOption2": 13276,
+        "familyOption3": 5428,
+        "familyOption4": 1626,
+        "maxFamily2": 7848,
+        "maxFamily3": 3802,
+        "maxFamily4": 1626,
+        "familyCapableFloors": 13276,
+        "studioSplitFloors": 10863,
+        "studioUnits": 21726,
+        "familyAndStudioAlternativeFloors": 10863,
+        "maximumFamilyBedPlaces": 33606
+      },
+      "ms": 2373
+    },
+    {
+      "city": 33,
+      "counts": {
+        "tiles": 4320,
+        "verifiedDoorBuildings": 6546,
+        "actualDwellingFloors": 20733,
+        "familyOption2": 13034,
+        "familyOption3": 5205,
+        "familyOption4": 1509,
+        "maxFamily2": 7829,
+        "maxFamily3": 3696,
+        "maxFamily4": 1509,
+        "familyCapableFloors": 13034,
+        "studioSplitFloors": 10819,
+        "studioUnits": 21638,
+        "familyAndStudioAlternativeFloors": 10819,
+        "maximumFamilyBedPlaces": 32782
+      },
+      "ms": 2016
+    },
+    {
+      "city": 34,
+      "counts": {
+        "tiles": 4320,
+        "verifiedDoorBuildings": 8005,
+        "actualDwellingFloors": 21059,
+        "familyOption2": 12845,
+        "familyOption3": 7531,
+        "familyOption4": 1401,
+        "maxFamily2": 5314,
+        "maxFamily3": 6130,
+        "maxFamily4": 1401,
+        "familyCapableFloors": 12845,
+        "studioSplitFloors": 11568,
+        "studioUnits": 23136,
+        "familyAndStudioAlternativeFloors": 11568,
+        "maximumFamilyBedPlaces": 34622
+      },
+      "ms": 3027
+    },
+    {
+      "city": 35,
+      "counts": {
+        "tiles": 4320,
+        "verifiedDoorBuildings": 6513,
+        "actualDwellingFloors": 21159,
+        "familyOption2": 13181,
+        "familyOption3": 4756,
+        "familyOption4": 1695,
+        "maxFamily2": 8425,
+        "maxFamily3": 3061,
+        "maxFamily4": 1695,
+        "familyCapableFloors": 13181,
+        "studioSplitFloors": 10329,
+        "studioUnits": 20658,
+        "familyAndStudioAlternativeFloors": 10329,
+        "maximumFamilyBedPlaces": 32813
+      },
+      "ms": 2605
+    },
+    {
+      "city": 36,
+      "counts": {
+        "tiles": 4320,
+        "verifiedDoorBuildings": 6566,
+        "actualDwellingFloors": 21029,
+        "familyOption2": 13149,
+        "familyOption3": 5173,
+        "familyOption4": 1593,
+        "maxFamily2": 7976,
+        "maxFamily3": 3580,
+        "maxFamily4": 1593,
+        "familyCapableFloors": 13149,
+        "studioSplitFloors": 10556,
+        "studioUnits": 21112,
+        "familyAndStudioAlternativeFloors": 10556,
+        "maximumFamilyBedPlaces": 33064
+      },
+      "ms": 4055
+    },
+    {
+      "city": 37,
+      "counts": {
+        "tiles": 4320,
+        "verifiedDoorBuildings": 7959,
+        "actualDwellingFloors": 20966,
+        "familyOption2": 12874,
+        "familyOption3": 8162,
+        "familyOption4": 1574,
+        "maxFamily2": 4712,
+        "maxFamily3": 6588,
+        "maxFamily4": 1574,
+        "familyCapableFloors": 12874,
+        "studioSplitFloors": 11450,
+        "studioUnits": 22900,
+        "familyAndStudioAlternativeFloors": 11450,
+        "maximumFamilyBedPlaces": 35484
+      },
+      "ms": 3953
+    },
+    {
+      "city": 38,
+      "counts": {
+        "tiles": 4320,
+        "verifiedDoorBuildings": 7972,
+        "actualDwellingFloors": 21327,
+        "familyOption2": 13135,
+        "familyOption3": 7440,
+        "familyOption4": 1523,
+        "maxFamily2": 5695,
+        "maxFamily3": 5917,
+        "maxFamily4": 1523,
+        "familyCapableFloors": 13135,
+        "studioSplitFloors": 11527,
+        "studioUnits": 23054,
+        "familyAndStudioAlternativeFloors": 11527,
+        "maximumFamilyBedPlaces": 35233
+      },
+      "ms": 3520
+    },
+    {
+      "city": 39,
+      "counts": {
+        "tiles": 4320,
+        "verifiedDoorBuildings": 6819,
+        "actualDwellingFloors": 20143,
+        "familyOption2": 10512,
+        "familyOption3": 3744,
+        "familyOption4": 948,
+        "maxFamily2": 6768,
+        "maxFamily3": 2796,
+        "maxFamily4": 948,
+        "familyCapableFloors": 10512,
+        "studioSplitFloors": 8299,
+        "studioUnits": 16598,
+        "familyAndStudioAlternativeFloors": 8299,
+        "maximumFamilyBedPlaces": 25716
+      },
+      "ms": 2889
+    },
+    {
+      "city": 40,
+      "counts": {
+        "tiles": 4320,
+        "verifiedDoorBuildings": 7794,
+        "actualDwellingFloors": 20842,
+        "familyOption2": 13026,
+        "familyOption3": 8545,
+        "familyOption4": 2214,
+        "maxFamily2": 4481,
+        "maxFamily3": 6331,
+        "maxFamily4": 2214,
+        "familyCapableFloors": 13026,
+        "studioSplitFloors": 11498,
+        "studioUnits": 22996,
+        "familyAndStudioAlternativeFloors": 11498,
+        "maximumFamilyBedPlaces": 36811
+      },
+      "ms": 2468
+    },
+    {
+      "city": 41,
+      "counts": {
+        "tiles": 4320,
+        "verifiedDoorBuildings": 7834,
+        "actualDwellingFloors": 20768,
+        "familyOption2": 12896,
+        "familyOption3": 8192,
+        "familyOption4": 1871,
+        "maxFamily2": 4704,
+        "maxFamily3": 6321,
+        "maxFamily4": 1871,
+        "familyCapableFloors": 12896,
+        "studioSplitFloors": 11594,
+        "studioUnits": 23188,
+        "familyAndStudioAlternativeFloors": 11594,
+        "maximumFamilyBedPlaces": 35855
+      },
+      "ms": 2321
+    },
+    {
+      "city": 42,
+      "counts": {
+        "tiles": 4320,
+        "verifiedDoorBuildings": 6495,
+        "actualDwellingFloors": 21147,
+        "familyOption2": 13473,
+        "familyOption3": 4613,
+        "familyOption4": 1344,
+        "maxFamily2": 8860,
+        "maxFamily3": 3269,
+        "maxFamily4": 1344,
+        "familyCapableFloors": 13473,
+        "studioSplitFloors": 11161,
+        "studioUnits": 22322,
+        "familyAndStudioAlternativeFloors": 11161,
+        "maximumFamilyBedPlaces": 32903
+      },
+      "ms": 2074
+    },
+    {
+      "city": 43,
+      "counts": {
+        "tiles": 4320,
+        "verifiedDoorBuildings": 7900,
+        "actualDwellingFloors": 20864,
+        "familyOption2": 12790,
+        "familyOption3": 8378,
+        "familyOption4": 1869,
+        "maxFamily2": 4412,
+        "maxFamily3": 6509,
+        "maxFamily4": 1869,
+        "familyCapableFloors": 12790,
+        "studioSplitFloors": 11340,
+        "studioUnits": 22680,
+        "familyAndStudioAlternativeFloors": 11340,
+        "maximumFamilyBedPlaces": 35827
+      },
+      "ms": 3345
+    },
+    {
+      "city": 44,
+      "counts": {
+        "tiles": 4320,
+        "verifiedDoorBuildings": 6791,
+        "actualDwellingFloors": 19519,
+        "familyOption2": 10422,
+        "familyOption3": 4485,
+        "familyOption4": 1064,
+        "maxFamily2": 5937,
+        "maxFamily3": 3421,
+        "maxFamily4": 1064,
+        "familyCapableFloors": 10422,
+        "studioSplitFloors": 8461,
+        "studioUnits": 16922,
+        "familyAndStudioAlternativeFloors": 8461,
+        "maximumFamilyBedPlaces": 26393
+      },
+      "ms": 2627
+    },
+    {
+      "city": 45,
+      "counts": {
+        "tiles": 4320,
+        "verifiedDoorBuildings": 6588,
+        "actualDwellingFloors": 20444,
+        "familyOption2": 12728,
+        "familyOption3": 5162,
+        "familyOption4": 1382,
+        "maxFamily2": 7566,
+        "maxFamily3": 3780,
+        "maxFamily4": 1382,
+        "familyCapableFloors": 12728,
+        "studioSplitFloors": 10312,
+        "studioUnits": 20624,
+        "familyAndStudioAlternativeFloors": 10312,
+        "maximumFamilyBedPlaces": 32000
+      },
+      "ms": 2402
+    },
+    {
+      "city": 46,
+      "counts": {
+        "tiles": 4320,
+        "verifiedDoorBuildings": 7983,
+        "actualDwellingFloors": 21078,
+        "familyOption2": 12867,
+        "familyOption3": 7358,
+        "familyOption4": 1545,
+        "maxFamily2": 5509,
+        "maxFamily3": 5813,
+        "maxFamily4": 1545,
+        "familyCapableFloors": 12867,
+        "studioSplitFloors": 11248,
+        "studioUnits": 22496,
+        "familyAndStudioAlternativeFloors": 11248,
+        "maximumFamilyBedPlaces": 34637
+      },
+      "ms": 2385
+    },
+    {
+      "city": 47,
+      "counts": {
+        "tiles": 4320,
+        "verifiedDoorBuildings": 6627,
+        "actualDwellingFloors": 19638,
+        "familyOption2": 11220,
+        "familyOption3": 4880,
+        "familyOption4": 1264,
+        "maxFamily2": 6340,
+        "maxFamily3": 3616,
+        "maxFamily4": 1264,
+        "familyCapableFloors": 11220,
+        "studioSplitFloors": 9244,
+        "studioUnits": 18488,
+        "familyAndStudioAlternativeFloors": 9244,
+        "maximumFamilyBedPlaces": 28584
+      },
+      "ms": 2260
+    },
+    {
+      "city": 48,
+      "counts": {
+        "tiles": 4320,
+        "verifiedDoorBuildings": 6494,
+        "actualDwellingFloors": 20766,
+        "familyOption2": 13176,
+        "familyOption3": 5340,
+        "familyOption4": 1712,
+        "maxFamily2": 7836,
+        "maxFamily3": 3628,
+        "maxFamily4": 1712,
+        "familyCapableFloors": 13176,
+        "studioSplitFloors": 10825,
+        "studioUnits": 21650,
+        "familyAndStudioAlternativeFloors": 10825,
+        "maximumFamilyBedPlaces": 33404
+      },
+      "ms": 2603
+    },
+    {
+      "city": 49,
+      "counts": {
+        "tiles": 4320,
+        "verifiedDoorBuildings": 6803,
+        "actualDwellingFloors": 19568,
+        "familyOption2": 10319,
+        "familyOption3": 4177,
+        "familyOption4": 974,
+        "maxFamily2": 6142,
+        "maxFamily3": 3203,
+        "maxFamily4": 974,
+        "familyCapableFloors": 10319,
+        "studioSplitFloors": 8585,
+        "studioUnits": 17170,
+        "familyAndStudioAlternativeFloors": 8585,
+        "maximumFamilyBedPlaces": 25789
+      },
+      "ms": 2503
+    },
+    {
+      "city": 50,
+      "counts": {
+        "tiles": 4320,
+        "verifiedDoorBuildings": 6767,
+        "actualDwellingFloors": 19319,
+        "familyOption2": 10295,
+        "familyOption3": 3989,
+        "familyOption4": 1007,
+        "maxFamily2": 6306,
+        "maxFamily3": 2982,
+        "maxFamily4": 1007,
+        "familyCapableFloors": 10295,
+        "studioSplitFloors": 8302,
+        "studioUnits": 16604,
+        "familyAndStudioAlternativeFloors": 8302,
+        "maximumFamilyBedPlaces": 25586
+      },
+      "ms": 2994
+    },
+    {
+      "city": 51,
+      "counts": {
+        "tiles": 4320,
+        "verifiedDoorBuildings": 6544,
+        "actualDwellingFloors": 21082,
+        "familyOption2": 13421,
+        "familyOption3": 5599,
+        "familyOption4": 1933,
+        "maxFamily2": 7822,
+        "maxFamily3": 3666,
+        "maxFamily4": 1933,
+        "familyCapableFloors": 13421,
+        "studioSplitFloors": 11168,
+        "studioUnits": 22336,
+        "familyAndStudioAlternativeFloors": 11168,
+        "maximumFamilyBedPlaces": 34374
+      },
+      "ms": 2302
+    },
+    {
+      "city": 52,
+      "counts": {
+        "tiles": 4320,
+        "verifiedDoorBuildings": 6627,
+        "actualDwellingFloors": 19407,
+        "familyOption2": 10850,
+        "familyOption3": 4648,
+        "familyOption4": 1133,
+        "maxFamily2": 6202,
+        "maxFamily3": 3515,
+        "maxFamily4": 1133,
+        "familyCapableFloors": 10850,
+        "studioSplitFloors": 8987,
+        "studioUnits": 17974,
+        "familyAndStudioAlternativeFloors": 8987,
+        "maximumFamilyBedPlaces": 27481
+      },
+      "ms": 3765
+    },
+    {
+      "city": 53,
+      "counts": {
+        "tiles": 4320,
+        "verifiedDoorBuildings": 6634,
+        "actualDwellingFloors": 20983,
+        "familyOption2": 13134,
+        "familyOption3": 5196,
+        "familyOption4": 1470,
+        "maxFamily2": 7938,
+        "maxFamily3": 3726,
+        "maxFamily4": 1470,
+        "familyCapableFloors": 13134,
+        "studioSplitFloors": 10751,
+        "studioUnits": 21502,
+        "familyAndStudioAlternativeFloors": 10751,
+        "maximumFamilyBedPlaces": 32934
+      },
+      "ms": 3956
+    },
+    {
+      "city": 54,
+      "counts": {
+        "tiles": 4320,
+        "verifiedDoorBuildings": 6763,
+        "actualDwellingFloors": 19410,
+        "familyOption2": 10072,
+        "familyOption3": 3558,
+        "familyOption4": 912,
+        "maxFamily2": 6514,
+        "maxFamily3": 2646,
+        "maxFamily4": 912,
+        "familyCapableFloors": 10072,
+        "studioSplitFloors": 8112,
+        "studioUnits": 16224,
+        "familyAndStudioAlternativeFloors": 8112,
+        "maximumFamilyBedPlaces": 24614
+      },
+      "ms": 5503
+    },
+    {
+      "city": 55,
+      "counts": {
+        "tiles": 4320,
+        "verifiedDoorBuildings": 6543,
+        "actualDwellingFloors": 20540,
+        "familyOption2": 12827,
+        "familyOption3": 5458,
+        "familyOption4": 1662,
+        "maxFamily2": 7369,
+        "maxFamily3": 3796,
+        "maxFamily4": 1662,
+        "familyCapableFloors": 12827,
+        "studioSplitFloors": 10705,
+        "studioUnits": 21410,
+        "familyAndStudioAlternativeFloors": 10705,
+        "maximumFamilyBedPlaces": 32774
+      },
+      "ms": 2468
+    },
+    {
+      "city": 56,
+      "counts": {
+        "tiles": 4320,
+        "verifiedDoorBuildings": 6429,
+        "actualDwellingFloors": 20476,
+        "familyOption2": 13106,
+        "familyOption3": 5480,
+        "familyOption4": 1930,
+        "maxFamily2": 7626,
+        "maxFamily3": 3550,
+        "maxFamily4": 1930,
+        "familyCapableFloors": 13106,
+        "studioSplitFloors": 10772,
+        "studioUnits": 21544,
+        "familyAndStudioAlternativeFloors": 10772,
+        "maximumFamilyBedPlaces": 33622
+      },
+      "ms": 3566
+    },
+    {
+      "city": 57,
+      "counts": {
+        "tiles": 4320,
+        "verifiedDoorBuildings": 6738,
+        "actualDwellingFloors": 19572,
+        "familyOption2": 10689,
+        "familyOption3": 4500,
+        "familyOption4": 1145,
+        "maxFamily2": 6189,
+        "maxFamily3": 3355,
+        "maxFamily4": 1145,
+        "familyCapableFloors": 10689,
+        "studioSplitFloors": 8659,
+        "studioUnits": 17318,
+        "familyAndStudioAlternativeFloors": 8659,
+        "maximumFamilyBedPlaces": 27023
+      },
+      "ms": 4386
+    },
+    {
+      "city": 58,
+      "counts": {
+        "tiles": 4320,
+        "verifiedDoorBuildings": 6600,
+        "actualDwellingFloors": 20730,
+        "familyOption2": 12942,
+        "familyOption3": 4691,
+        "familyOption4": 1418,
+        "maxFamily2": 8251,
+        "maxFamily3": 3273,
+        "maxFamily4": 1418,
+        "familyCapableFloors": 12942,
+        "studioSplitFloors": 10436,
+        "studioUnits": 20872,
+        "familyAndStudioAlternativeFloors": 10436,
+        "maximumFamilyBedPlaces": 31993
+      },
+      "ms": 2864
+    },
+    {
+      "city": 59,
+      "counts": {
+        "tiles": 4320,
+        "verifiedDoorBuildings": 7948,
+        "actualDwellingFloors": 21006,
+        "familyOption2": 12801,
+        "familyOption3": 8214,
+        "familyOption4": 1605,
+        "maxFamily2": 4587,
+        "maxFamily3": 6609,
+        "maxFamily4": 1605,
+        "familyCapableFloors": 12801,
+        "studioSplitFloors": 11401,
+        "studioUnits": 22802,
+        "familyAndStudioAlternativeFloors": 11401,
+        "maximumFamilyBedPlaces": 35421
+      },
+      "ms": 5066
+    },
+    {
+      "city": 60,
+      "counts": {
+        "tiles": 4320,
+        "verifiedDoorBuildings": 6554,
+        "actualDwellingFloors": 20843,
+        "familyOption2": 13107,
+        "familyOption3": 5419,
+        "familyOption4": 1636,
+        "maxFamily2": 7688,
+        "maxFamily3": 3783,
+        "maxFamily4": 1636,
+        "familyCapableFloors": 13107,
+        "studioSplitFloors": 10657,
+        "studioUnits": 21314,
+        "familyAndStudioAlternativeFloors": 10657,
+        "maximumFamilyBedPlaces": 33269
+      },
+      "ms": 2344
+    },
+    {
+      "city": 61,
+      "counts": {
+        "tiles": 4320,
+        "verifiedDoorBuildings": 6589,
+        "actualDwellingFloors": 21096,
+        "familyOption2": 13363,
+        "familyOption3": 5173,
+        "familyOption4": 1561,
+        "maxFamily2": 8190,
+        "maxFamily3": 3612,
+        "maxFamily4": 1561,
+        "familyCapableFloors": 13363,
+        "studioSplitFloors": 11127,
+        "studioUnits": 22254,
+        "familyAndStudioAlternativeFloors": 11127,
+        "maximumFamilyBedPlaces": 33460
+      },
+      "ms": 1971
+    },
+    {
+      "city": 62,
+      "counts": {
+        "tiles": 4320,
+        "verifiedDoorBuildings": 6651,
+        "actualDwellingFloors": 21312,
+        "familyOption2": 13437,
+        "familyOption3": 4472,
+        "familyOption4": 1341,
+        "maxFamily2": 8965,
+        "maxFamily3": 3131,
+        "maxFamily4": 1341,
+        "familyCapableFloors": 13437,
+        "studioSplitFloors": 10329,
+        "studioUnits": 20658,
+        "familyAndStudioAlternativeFloors": 10329,
+        "maximumFamilyBedPlaces": 32687
+      },
+      "ms": 2494
+    }
+  ],
+  "productionWrites": 0,
+  "nativeSample": {
+    "tests": "3/3 PASS",
+    "cities": 63,
+    "buildings": 1980,
+    "familyOptions": {
+      "2": 374,
+      "3": 353,
+      "4": 68
+    },
+    "maxFamily": {
+      "2": 21,
+      "3": 285,
+      "4": 68
+    },
+    "studioSplitFloors": 373,
+    "alternativeFloors": 373,
+    "leaseTitleAndPublicPreserved": true,
+    "legacyRightsUnconfirmedRejected": true
+  },
+  "actualLegalSnapshot": {
+    "version": 5102,
+    "geometryInputMatch": true,
+    "activeLeaseRecords": 1,
+    "validTitles": 0,
+    "unverifiedHeld": 0,
+    "registeredPhysicalUnits": 2,
+    "bedsAtRegistration": 2,
+    "publicAssignments": 1,
+    "assignedMembersAtReceipt": 1,
+    "actualPublicTenancies": null,
+    "actualVacancy": null,
+    "rowsWritten": 0,
+    "changed": false
+  }
+}

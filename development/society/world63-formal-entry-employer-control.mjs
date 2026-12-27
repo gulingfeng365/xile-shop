@@ -55,7 +55,12 @@ const stages={
  'leave-proof-invalid':'离任证明未核证',
  'contract-close-recoverable':'离任事件待核证',
  'contract-close-source-unavailable':'离任服务暂不可用',
- 'entry-employer-source-unavailable':'录用服务暂不可用'
+ 'entry-employer-source-unavailable':'录用服务暂不可用',
+ 'entry-event-runtime-contract-unavailable':'原子任用接口未正确接入',
+ 'entry-internal-subrequest-limit':'录用子请求达到运行限制',
+ 'entry-internal-db-error':'录用数据库操作异常',
+ 'entry-internal-remote-error':'人口授权远端服务异常',
+ 'entry-internal-type-error':'录用运行接口类型异常'
 };
 const safeResult=r=>({ok:r?.ok===true,
  ...(r?.ok!==true&&Object.hasOwn(stages,r?.code)?{stage:stages[r.code]}:{}),
@@ -65,7 +70,7 @@ const safeResult=r=>({ok:r?.ok===true,
  ...(r?.replayed===true?{replayed:true}:{}),
  authorizesPay:false
 });
-const errorCodes=new Set(['not-open','invalid-owner-request','auth-unavailable','not-authorized','invalid-request','invalid-op','operation-not-open','invalid-scope','scope-not-verified']);
+const errorCodes=new Set(['not-open','invalid-owner-request','auth-unavailable','not-authorized','invalid-request','invalid-op','operation-not-open','invalid-scope','scope-not-verified','scope-verification-unavailable']);
 export function createFormalEntryEmployerControl({authorize,enabled,api,apiPath}={}){
  return async (request,env)=>{
   if(!enabled(env)||typeof authorize!=='function'||typeof api!=='function')return reply('not-open',404);
@@ -76,10 +81,10 @@ export function createFormalEntryEmployerControl({authorize,enabled,api,apiPath}
    // pre-existing POST gate: same origin, content-type, map mode, real owner
    // authentication, signed cohort and all domain checks.
    let delegated;
-   try{delegated=await api(new Request(new URL(apiPath,u.origin),request),env)}catch{return reply('operation-unavailable',503)}
-   let raw;try{raw=await delegated.json()}catch{return reply('operation-unavailable',503)}
+   try{delegated=await api(new Request(new URL(apiPath,u.origin),request),env)}catch{return reply('operation-delegate-failed',503)}
+   let raw;try{raw=await delegated.json()}catch{return reply('operation-response-unreadable',503)}
    if(!delegated.ok)return reply(errorCodes.has(raw?.error)?raw.error:'operation-unavailable',delegated.status);
-   if(!Object.hasOwn(labels,raw?.op)||!Array.isArray(raw.results))return reply('operation-unavailable',503);
+   if(!Object.hasOwn(labels,raw?.op)||!Array.isArray(raw.results))return reply('operation-response-invalid',503);
    // Alpha controls never leak the API's operator-only identifiers, birth,
    // candidate receipts, price, site, scope, signed body, or proof metadata.
    return Response.json({ok:raw.ok===true,op:raw.op,results:raw.results.map(safeResult),authorizesPay:false},{headers:secureHeaders});
@@ -89,7 +94,7 @@ export function createFormalEntryEmployerControl({authorize,enabled,api,apiPath}
   const nonce=Array.from(crypto.getRandomValues(new Uint8Array(18)),n=>n.toString(16).padStart(2,'0')).join('');
   // The mode is a fixed server-side enum, never signed data or client input.
   const buttons=mode.actions.map(([op,label])=>'<button type="button" data-op="'+op+'">'+label+'</button>').join('');
-  const html='<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>站长 · 正式NPC录用控制</title><style nonce="'+nonce+'">*{box-sizing:border-box}body{margin:0;background:#f3f5f7;color:#162332;font:16px/1.6 system-ui,sans-serif}main{max-width:620px;margin:24px auto;padding:20px}section{background:white;border:1px solid #dce1e6;border-radius:14px;padding:18px}h1{font-size:23px;margin:0 0 8px}p{margin:8px 0}small{color:#566476}button{display:block;width:100%;margin:12px 0;padding:13px;border:1px solid #1e4b72;background:#245d8c;color:white;border-radius:9px;font:inherit;cursor:pointer}button:disabled{opacity:.6;cursor:wait}output{display:block;min-height:48px;padding:12px;margin-top:12px;border-radius:8px;background:#eef2f7;white-space:pre-wrap;overflow-wrap:anywhere}</style></head><body><main><section><h1>正式NPC录用控制</h1><p>当前模式：<strong>'+mode.name+'</strong></p><p><small>只处理已独立签署的范围。不会发放工资、改变人物位置或伪造出勤。仅点击按钮才发送请求。</small></p>'+buttons+'<output role="status" aria-live="polite">尚未执行</output></section></main><script nonce="'+nonce+'">const b=[...document.querySelectorAll("button[data-op]")],o=document.querySelector("output");let busy=false;function s(r){if(!r.ok)return "未完成："+(r.stage||"请站长核对当前条件");if(r.appointmentConfirmed)return "正式录用已确认";if(r.contractClosed)return "到期离任已确认";if(r.adultVerified)return "当前成年与岗位条件已核证（未写入）";return "已核对，未取得正式录用或离任证明"}async function go(op){if(busy)return;if(op!=="inspect"&&!confirm(op==="run"?"执行签署范围内的正式录用？":"结束签署范围内已到期的岗位？"))return;busy=true;b.forEach(x=>x.disabled=true);o.textContent="处理中…";try{const r=await fetch(location.pathname,{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json","X-Xile-Map-Mode":"national-63"},body:JSON.stringify({op})});const v=await r.json();if(!r.ok||v.ok!==true||!Array.isArray(v.results))throw Error("unavailable");o.textContent=v.results.map(s).join(String.fromCharCode(10))||"未取得有效回执"}catch{o.textContent="请求未完成；请核对授权及已提交记录，勿重复操作"}finally{busy=false;b.forEach(x=>x.disabled=false)}}b.forEach(x=>x.addEventListener("click",()=>go(x.dataset.op)));</script></body></html>';
+  const html='<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>站长 · 正式NPC录用控制</title><style nonce="'+nonce+'">*{box-sizing:border-box}body{margin:0;background:#f3f5f7;color:#162332;font:16px/1.6 system-ui,sans-serif}main{max-width:620px;margin:24px auto;padding:20px}section{background:white;border:1px solid #dce1e6;border-radius:14px;padding:18px}h1{font-size:23px;margin:0 0 8px}p{margin:8px 0}small{color:#566476}button{display:block;width:100%;margin:12px 0;padding:13px;border:1px solid #1e4b72;background:#245d8c;color:white;border-radius:9px;font:inherit;cursor:pointer}button:disabled{opacity:.6;cursor:wait}output{display:block;min-height:48px;padding:12px;margin-top:12px;border-radius:8px;background:#eef2f7;white-space:pre-wrap;overflow-wrap:anywhere}</style></head><body><main><section><h1>正式NPC录用控制</h1><p>当前模式：<strong>'+mode.name+'</strong></p><p><small>只处理已独立签署的范围。不会发放工资、改变人物位置或伪造出勤。仅点击按钮才发送请求。</small></p>'+buttons+'<output role="status" aria-live="polite">尚未执行</output></section></main><script nonce="'+nonce+'">const b=[...document.querySelectorAll("button[data-op]")],o=document.querySelector("output");let busy=false;function s(r){if(!r.ok)return "未完成："+(r.stage||"请站长核对当前条件");if(r.appointmentConfirmed)return "正式录用已确认";if(r.contractClosed)return "到期离任已确认";if(r.adultVerified)return "当前成年与岗位条件已核证（未写入）";return "已核对，未取得正式录用或离任证明"}async function go(op){if(busy)return;if(op!=="inspect"&&!confirm(op==="run"?"执行签署范围内的正式录用？":"结束签署范围内已到期的岗位？"))return;busy=true;b.forEach(x=>x.disabled=true);o.textContent="处理中…";try{const r=await fetch(location.pathname,{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json","X-Xile-Map-Mode":"national-63"},body:JSON.stringify({op})});const v=await r.json();if(!r.ok){const label={"auth-unavailable":"站长登录核证服务暂不可用","scope-verification-unavailable":"签名核证服务暂不可用","operation-delegate-failed":"录用委托服务异常","operation-response-unreadable":"录用回执不可读取","operation-response-invalid":"录用回执结构未核证","operation-not-open":"执行入口已关闭","scope-not-verified":"授权签名未核证","not-authorized":"站长身份未核证"}[v.error];if(label){o.textContent=label+"；请核对已提交记录，勿重复操作";return}throw Error("unavailable")}if(v.ok!==true||!Array.isArray(v.results))throw Error("unavailable");o.textContent=v.results.map(s).join(String.fromCharCode(10))||"未取得有效回执"}catch{o.textContent="请求未完成；请核对授权及已提交记录，勿重复操作"}finally{busy=false;b.forEach(x=>x.disabled=false)}}b.forEach(x=>x.addEventListener("click",()=>go(x.dataset.op)));</script></body></html>';
   return new Response(html,{headers:{...secureHeaders,'Content-Type':'text/html; charset=utf-8','Content-Security-Policy':"default-src 'none'; script-src 'nonce-"+nonce+"'; style-src 'nonce-"+nonce+"'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"}});
  };
 }

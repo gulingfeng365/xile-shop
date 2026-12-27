@@ -46,6 +46,19 @@ export function createFormalC38IdentityBridge({allocation,districts,manifest,sig
   if(!fit(PN,pn))return null;const target=Number(pn.slice(2))-1;if(target<0||target>=37881356)return null;let lo=1,hi=25000000;
   while(lo<=hi){const i=(lo+hi)>>1,r=await readSource(i,ctx.m.sourceCutoffWorldMs);if(!projectSource(r,ctx.m,i))return null;if(r.profile.sourceIndex<target)lo=i+1;else if(r.profile.sourceIndex>target)hi=i-1;else return r.uid===pn?r:null}return null;
  }
+ // This is only a current formal allocation check, NOT archive verification.
+ // The dedicated private batch RPC must independently verify the archive before
+ // deriving any rows; the consumer then validates its exact scoped receipt.
+ async function readVerifiedBatchLocalSummary(authority){
+  if(authority!==identityBridgeAuthority)return null;
+  try{const m=stableManifest,bytes=bridgeManifestBytes(m);if(!fit(/^[0-9a-f]{128}$/,signature)||m.issuedAt>now()||await allocationDigest!==m.allocationHash)return null;
+   const owner=await readTrustedOwnerKey(m.ownerKeyId);if(!ownerValid(owner)||!await crypto.subtle.verify('Ed25519',owner.key,raw(signature),bytes))return null;
+   const id=await bridgeHash([DOMAIN,'signed-manifest',...keys.map(x=>m[x])]);
+   const [revoked,live]=await Promise.all([readRevocation(id),readCurrentRange()]);
+   if(revoked!==false||live?.verified!==true||live.epochId!==m.epochId||live.epochAt!==m.epochAt||live.planHash!==m.rangePlanHash||live.admitted!==600000||live.linkedOld!==0||live.districtRangesHash!==await districtDigest)return null;
+   return {manifestId:id,epochId:m.epochId,epochAt:m.epochAt,rangePlanHash:m.rangePlanHash,allocationHash:m.allocationHash,sourceIdentityRoot:m.sourceIdentityRoot,localOnly:true,archiveVerified:false,aliasOnly:true,authorizesAssets:false,authorizesEmployment:false};
+  }catch{return null}
+ }
  async function readVerifiedManifestSummary(authority){
   if(authority!==identityBridgeAuthority)return null;const ctx=await permit();if(!ctx)return null;
   const historicalRegistered=xn(ctx.archive.registered,0,25000000)?ctx.archive.registered:null;
@@ -100,5 +113,5 @@ export function createFormalC38IdentityBridge({allocation,districts,manifest,sig
    const q=await pair(ctx,formalOrdinal);return q?.indexed?{ok:true,writes:1,addedPopulation:0}:{ok:false,writes:null,commitUnknown:true};
   }catch{return {ok:false,writes:0}}
  }
- return Object.freeze({lookup,lookupHistoricalAllocation,readVerifiedManifestSummary,ensureSparseIndex});
+ return Object.freeze({lookup,lookupHistoricalAllocation,readVerifiedManifestSummary,readVerifiedBatchLocalSummary,ensureSparseIndex});
 }
