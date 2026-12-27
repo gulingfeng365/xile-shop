@@ -10,6 +10,7 @@ import {commitSavedGreetingLife,formalPopEventProofDescriptor,formalPopDurableAu
 import {footGait} from '../../site/city2d-journey-guide.js';
 import {blocker} from '../../site/city2d-geometry.js';
 import {pedestrianRoadPlace} from '../../site/city2d-streets.js';
+import {staticMotionReleaseRuntime,checkStaticMotionFence} from './world63-static-motion-release-adapter.mjs';
 export const formalMotionEncounterAuthority=Symbol('verified formal server motion and encounter owner');
 const N=n=>Number.isSafeInteger(n)&&n>=0,S=s=>typeof s==='string'&&s.length>0&&s.length<=128&&s.trim()===s,H=s=>/^[0-9a-f]{64}$/.test(s),xy=p=>Array.isArray(p)&&p.length===2&&p.every(Number.isSafeInteger),no=code=>({ok:false,code});
 const hash=async x=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(x)))),b=>b.toString(16).padStart(2,'0')).join('');
@@ -25,7 +26,7 @@ function scopeOk(q){return q&&S(q.epochId)&&N(q.epochAt)&&q.epochAt>0&&N(q.world
 function sameScope(q,h){return h?.epoch_id===q.epochId&&h.epoch_at===q.epochAt&&h.topology_hash===q.topologyHash}
 function legalPoint(map,p){if(!xy(p))return false;const t=map.at(...p);return !!t&&!t.lake&&!t.water&&!t.network?.tunnel&&!blocker('street',...p,map,true)&&pedestrianRoadPlace(t,...p)!=='road'}
 function legalSegment(map,a,b){if(!legalPoint(map,a)||!legalPoint(map,b))return false;const n=Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/2);for(let i=1;i<n;i++){const p=[Math.round(a[0]+(b[0]-a[0])*i/n),Math.round(a[1]+(b[1]-a[1])*i/n)];if(!legalPoint(map,p))return false}return true}
-async function livePlayer(db,uid,q,monotonicWorld=false){if(!S(uid)||!scopeOk(q))return null;const p=await get(db,`SELECT u.id uid,json_extract(e.body,'$.cid') cid,json_extract(e.body,'$.generation') generation,json_extract(e.body,'$.armory.case.stage') legal,json_extract(e.body,'$.incident.stage') incident,json_extract(e.body,'$.tram') tram,json_extract(e.body,'$.railJourney') rail,json_extract(e.body,'$.suspended') suspended,json_extract(e.body,'$.deceased') deceased,json_extract(e.body,'$.lifeStatus') life,w.version,json_extract(w.body,'$.now') processedMs,ep.request_id epochId,ep.world_ms epochAt FROM users u JOIN society_entities e ON e.kind='people' AND e.entity_id=u.id CROSS JOIN society_world w CROSS JOIN (${epochSQL}) ep WHERE u.id=? AND w.singleton=1 AND json_extract(w.body,'$.format')=2`,uid);return p&&S(p.cid)&&N(p.generation)&&p.generation>0&&(monotonicWorld?p.version>=q.worldVersion&&p.processedMs>=q.processedMs:p.version===q.worldVersion&&p.processedMs===q.processedMs)&&p.epochId===q.epochId&&p.epochAt===q.epochAt&&!p.suspended&&!p.deceased&&p.life!=='deceased'&&!['dead','driving','intercept'].includes(p.incident)&&!['custody','criminalHold','sentence'].includes(p.legal)&&!p.tram&&!p.rail?p:null}
+async function livePlayer(db,uid,q,monotonicWorld=false){if(!S(uid)||!scopeOk(q)||!await checkStaticMotionFence(db,q))return null;const p=await get(db,`SELECT u.id uid,json_extract(e.body,'$.cid') cid,json_extract(e.body,'$.generation') generation,json_extract(e.body,'$.armory.case.stage') legal,json_extract(e.body,'$.incident.stage') incident,json_extract(e.body,'$.tram') tram,json_extract(e.body,'$.railJourney') rail,json_extract(e.body,'$.suspended') suspended,json_extract(e.body,'$.deceased') deceased,json_extract(e.body,'$.lifeStatus') life,w.version,json_extract(w.body,'$.now') processedMs,ep.request_id epochId,ep.world_ms epochAt FROM users u JOIN society_entities e ON e.kind='people' AND e.entity_id=u.id CROSS JOIN society_world w CROSS JOIN (${epochSQL}) ep WHERE u.id=? AND w.singleton=1 AND json_extract(w.body,'$.format')=2`,uid);return p&&S(p.cid)&&N(p.generation)&&p.generation>0&&(monotonicWorld?p.version>=q.worldVersion&&p.processedMs>=q.processedMs:p.version===q.worldVersion&&p.processedMs===q.processedMs)&&p.epochId===q.epochId&&p.epochAt===q.epochAt&&!p.suspended&&!p.deceased&&p.life!=='deceased'&&!['dead','driving','intercept'].includes(p.incident)&&!['custody','criminalHold','sentence'].includes(p.legal)&&!p.tram&&!p.rail?p:null}
 const response=h=>h?{seq:h.seq,position:[h.x,h.y],worldVersion:h.world_version,worldMs:h.world_ms,topologyHash:h.topology_hash,lastRequest:h.last_request}:null;
 async function commitMotion(db,q,p){
  const k=[q.epochId,q.epochAt,p.kind,p.id],fingerprint=await hash([q.epochId,q.epochAt,p.kind,p.id,p.cid,p.generation,p.requestId,p.expectedSeq,p.operation,p.sourceReceipt,p.from,p.to,q.topologyHash]);
@@ -37,12 +38,16 @@ async function commitMotion(db,q,p){
 }
 // Only an internal explicitly authorized owner may initialize a player anchor.
 // 'approved-test-anchor' is a test start, never evidence of completed travel.
-export async function initializeFormalPlayerMotion(env,{uid,requestId},q,{readApprovedAnchor},authority){
+export async function initializeFormalPlayerMotion(env,{uid,requestId},q,{readApprovedAnchor,refreshMotionContext},authority){
  if(authority!==formalMotionEncounterAuthority||!S(requestId)||!scopeOk(q)||typeof readApprovedAnchor!=='function')return no('owner-required');
  const db=env.XILE_DB,p=await livePlayer(db,uid,q);if(!p)return no('player-scope');
- const prior=await getHead(db,q,'player',uid);if(prior)return prior.cid===p.cid&&prior.generation===p.generation&&sameScope(q,prior)?{ok:true,replayed:true,head:response(prior)}:no('prior-identity-conflict');
+ const prior=await getHead(db,q,'player',uid);if(prior&&(prior.cid!==p.cid||prior.generation!==p.generation))return no('prior-identity-conflict');
+ if(prior&&sameScope(q,prior))return {ok:true,replayed:true,head:response(prior)};
+ if(prior&&q.source!=='formal-motion-context-v2')return no('prior-identity-conflict');
  const a=await readApprovedAnchor({uid,cid:p.cid,generation:p.generation,epochId:q.epochId,epochAt:q.epochAt,worldVersion:q.worldVersion});
- if(!a||!['approved-test-anchor','verified-arrival-anchor'].includes(a.kind)||!S(a.receiptId)||a.uid!==uid||a.cid!==p.cid||a.generation!==p.generation||a.epochId!==q.epochId||a.epochAt!==q.epochAt||a.worldVersion!==q.worldVersion||a.topologyHash!==q.topologyHash||!legalPoint(q.map,a.position))return no('no-trusted-anchor');
+ if(!a||!['approved-test-anchor','verified-arrival-anchor'].includes(a.kind)||!S(a.receiptId)||a.uid!==uid||a.cid!==p.cid||a.generation!==p.generation||a.epochId!==q.epochId||a.epochAt!==q.epochAt||a.worldVersion!==q.worldVersion||a.topologyHash!==q.topologyHash)return no('no-trusted-anchor');
+ if(prior){const r=await staticMotionReleaseRuntime.reanchor(env,uid,prior.seq,requestId,q,refreshMotionContext);if(!r.ok)return r;const next=await getHead(db,q,'player',uid);return sameScope(q,next)&&next.cid===p.cid&&next.generation===p.generation?{ok:true,replayed:r.replayed,head:response(next),reanchored:true,actualPositionChanged:false}:no('reanchor-receipt-unconfirmed')}
+ if(!legalPoint(q.map,a.position))return no('no-trusted-anchor');
  return commitMotion(db,q,{kind:'player',id:uid,cid:p.cid,generation:p.generation,requestId,expectedSeq:-1,operation:a.kind,sourceReceipt:a.receiptId,from:a.position,to:a.position});
 }
 // Direction only. Endpoint, pace, time and map are derived server-side.
@@ -50,7 +55,7 @@ export async function initializeFormalPlayerMotion(env,{uid,requestId},q,{readAp
 export async function stepFormalPlayerMotion(env,uid,input,q,authority){
  if(authority!==formalMotionEncounterAuthority||!exactRequest(input,['requestId','expectedSeq','direction'])||!S(input.requestId)||!N(input.expectedSeq)||!['north','south','east','west','hold'].includes(input.direction)||!scopeOk(q))return no('invalid-motion');
  const db=env.XILE_DB,p=await livePlayer(db,uid,q),h=await getHead(db,q,'player',uid);if(!p||!sameScope(q,h)||p.cid!==h.cid||p.generation!==h.generation)return no('motion-identity');
- const previous=await get(db,receiptSql,q.epochId,q.epochAt,'player',uid,input.requestId);if(previous)return previous.expected_seq===input.expectedSeq&&previous.source_receipt==='direction:'+input.direction?{ok:true,replayed:true,head:response(h)}:no('request-conflict');
+ const previous=await get(db,receiptSql,q.epochId,q.epochAt,'player',uid,input.requestId);if(previous)return (q.source!=='formal-motion-context-v2'||previous.topology_hash===q.topologyHash)&&previous.expected_seq===input.expectedSeq&&previous.source_receipt==='direction:'+input.direction?{ok:true,replayed:true,head:response(h)}:no('request-conflict');
  if(h.seq!==input.expectedSeq||q.nowMs<=h.real_ms||q.worldMs<h.world_ms)return no('stale-motion');
  const from=[h.x,h.y],delta=q.nowMs-h.real_ms,hold=input.direction==='hold';if(!hold&&(delta<100||delta>2000))return no('hold-required');
  const d={north:[0,-1],south:[0,1],east:[1,0],west:[-1,0],hold:[0,0]}[input.direction],pace=footGait({formal:true,outside:true}).walking,dist=hold?0:Math.floor(pace*delta/1000),to=[from[0]+d[0]*dist,from[1]+d[1]*dist];
@@ -67,9 +72,9 @@ export async function stepExplicitFormalDirection(env,uid,input,q,authority){
  const prior=await get(db,receiptSql,q.epochId,q.epochAt,'player',uid,input.requestId),prefix='direction-intent-v1:'+input.direction+':';
  const holdId='direction-atomic-hold:'+await hash([q.epochId,q.epochAt,uid,h.cid,h.generation,input.expectedSeq,input.requestId,input.direction]);
  if(prior){
-  if(prior.kind!=='walk'||prior.expected_seq!==input.expectedSeq+1||!prior.source_receipt.startsWith(prefix))return no('request-conflict');
+  if(prior.kind!=='walk'||prior.expected_seq!==input.expectedSeq+1||!prior.source_receipt.startsWith(prefix)||q.source==='formal-motion-context-v2'&&prior.topology_hash!==q.topologyHash)return no('request-conflict');
   const held=await get(db,receiptSql,q.epochId,q.epochAt,'player',uid,holdId);
-  return held?.kind==='hold'&&held.expected_seq===input.expectedSeq&&held.source_receipt===prior.source_receipt&&held.x===prior.x0&&held.y===prior.y0&&prior.real_ms>=held.real_ms&&prior.real_ms-held.real_ms<=2000?{ok:true,replayed:true,head:response(h)}:no('request-conflict');
+  return held?.kind==='hold'&&(q.source!=='formal-motion-context-v2'||held.topology_hash===q.topologyHash)&&held.expected_seq===input.expectedSeq&&held.source_receipt===prior.source_receipt&&held.x===prior.x0&&held.y===prior.y0&&prior.real_ms>=held.real_ms&&prior.real_ms-held.real_ms<=2000?{ok:true,replayed:true,head:response(h)}:no('request-conflict');
  }
  if(h.seq!==input.expectedSeq||q.worldMs<h.world_ms)return no('stale-motion');
  const duration=800,pace=footGait({formal:true,outside:true}).walking,dist=Math.floor(pace*duration/1000);
@@ -134,9 +139,12 @@ const dbEpochMs="CAST(unixepoch('subsec')*1000 AS INTEGER)";
 const frontsFenceSQL="(SELECT json_group_array(json_object('firm',CAST(f.entity_id AS INTEGER),'city',json_extract(f.body,'$.city'),'sector',json_extract(f.body,'$.sector'),'name',json_extract(f.body,'$.name'),'form',json_extract(f.body,'$.form'),'open',json_extract(f.body,'$.open'),'sealed',json_extract(f.body,'$.sealed'),'sites',json(json_extract(f.body,'$.sites')))) FROM society_entities f WHERE f.kind='firms' AND json_type(f.body,'$.sites')='array' AND json_array_length(f.body,'$.sites')>0)";
 const stableGeometry=x=>Array.isArray(x)?x.map(stableGeometry):x&&typeof x==='object'?Object.fromEntries(Object.keys(x).sort().map(k=>[k,stableGeometry(x[k])])):x;
 async function readAtomicTopologyFence(db,q,monotonicWorld=false){
+ if(!await checkStaticMotionFence(db,q))return null;
  const f=await get(db,"SELECT version,json_extract(body,'$.now') processed,json_extract(body,'$.works') works,json_extract(body,'$.development') development,"+frontsFenceSQL+" fronts FROM society_world WHERE singleton=1 AND json_extract(body,'$.format')=2");
  if(!f||!(monotonicWorld?f.version>=q.worldVersion&&f.processed>=q.processedMs:f.version===q.worldVersion&&f.processed===q.processedMs))return null;
- try{const fronts=JSON.parse(f.fronts);if(!Array.isArray(fronts)||await hash(stableGeometry(['formal-motion-topology-v1',q.epochId,q.epochAt,f.works?JSON.parse(f.works):{},f.development?JSON.parse(f.development):{},fronts.sort((a,b)=>a.firm-b.firm)]))!==q.topologyHash)return null;return f}catch{return null}
+ try{const fronts=JSON.parse(f.fronts);if(!Array.isArray(fronts))return null;const works=f.works?JSON.parse(f.works):{},development=f.development?JSON.parse(f.development):{};
+  const topology=q.source==='formal-motion-context-v2'?(await staticMotionReleaseRuntime.topology({staticMapRevision:q.staticMapRevision,epochId:q.epochId,epochAt:q.epochAt,works,development,fronts}))?.topologyHash:await hash(stableGeometry(['formal-motion-topology-v1',q.epochId,q.epochAt,works,development,fronts.sort((a,b)=>a.firm-b.firm)]));
+  return topology===q.topologyHash?f:null}catch{return null}
 }
 function unchangedInteractionContext(q,prior,uid){return scopeOk(q)&&q.uid===uid&&q.epochId===prior.epochId&&q.epochAt===prior.epochAt&&q.worldVersion===prior.worldVersion&&q.processedMs===prior.processedMs&&q.topologyHash===prior.topologyHash&&q.actorCid===prior.actorCid&&q.actorGeneration===prior.actorGeneration}
 const actorGateSQL="EXISTS(SELECT 1 FROM users u JOIN society_entities e ON e.kind='people' AND e.entity_id=u.id WHERE u.id=? AND json_extract(e.body,'$.cid')=? AND json_extract(e.body,'$.generation')=? AND COALESCE(json_extract(e.body,'$.deceased'),0)=0 AND COALESCE(json_extract(e.body,'$.suspended'),0)=0 AND COALESCE(json_extract(e.body,'$.lifeStatus'),'')<>'deceased' AND COALESCE(json_extract(e.body,'$.incident.stage'),'') NOT IN ('dead','driving','intercept') AND COALESCE(json_extract(e.body,'$.armory.case.stage'),'') NOT IN ('custody','criminalHold','sentence') AND COALESCE(json_extract(e.body,'$.tram'),0)=0 AND COALESCE(json_extract(e.body,'$.railJourney'),0)=0)";
@@ -161,7 +169,7 @@ export async function initializeFormalNpcScene(env,uid,input,q,{readFixedInitial
  if(authority!==formalMotionEncounterAuthority||!exactRequest(input,['ordinal','requestId'])||!N(input.ordinal)||!S(input.requestId)||!scopeOk(q)||typeof readFixedInitialSceneCandidate!=='function'||typeof q.resolveDistrict!=='function'||typeof refreshMotionContext!=='function')return no('owner-required');
  const db=env.XILE_DB,p=await livePlayer(db,uid,q),initial=await getHead(db,q,'player',uid);if(!p||!sameScope(q,initial)||initial.cid!==p.cid||initial.generation!==p.generation)return no('authoritative-player-position-required');
  const a=await readGeneratedAdmission(db,{epochId:q.epochId,epochAt:q.epochAt,ordinal:input.ordinal},generatedAdmissionAuthority),bridge=await readFormalC38Bridge(env);if(!a?.formalRangeAdmitted||!bridge)return no('approved-id-required');
- const old=await getHead(db,q,'generated-npc',String(input.ordinal));if(old)return old.cid===a.registeredCid&&old.generation===1&&sameScope(q,old)?{ok:true,replayed:true,head:response(old)}:no('npc-position-conflict');
+ const old=await getHead(db,q,'generated-npc',String(input.ordinal));if(old)return old.cid===a.registeredCid&&old.generation===1&&sameScope(q,old)?{ok:true,replayed:true,head:response(old)}:no(q.source==='formal-motion-context-v2'?'npc-static-position-reverification-required':'npc-position-conflict');
  if(a.materialized)return no('materialized-position-owner-required');
  const historical=await bridge.bridge.lookup({formalOrdinal:input.ordinal},identityBridgeAuthority);if(!historical?.admitted||historical.formalCid!==a.registeredCid)return no('historical-identity-unverified');
  const fresh=await refreshedInteractionContext(env,uid,q,initial,bridge.manifestId,refreshMotionContext);if(!fresh)return no('interaction-context-changed');q=fresh.q;
@@ -183,7 +191,12 @@ export async function initializeFormalNpcScene(env,uid,input,q,{readFixedInitial
  }catch{return {...no('atomic-placement-receipt-unavailable'),recoverable:true}}
 
 }
-export async function readFormalScenePosition(db,q,kind,id,authority){if(authority!==formalMotionEncounterAuthority||!scopeOk(q)||!['player','generated-npc'].includes(kind))return null;const h=await getHead(db,q,kind,String(id));return sameScope(q,h)?{...response(h),source:'authoritative-scene-read',formalPresence:true,cid:h.cid,generation:h.generation,positionAuthority:'formal-motion-owner'}:null}
+export async function readFormalScenePosition(db,q,kind,id,authority){if(authority!==formalMotionEncounterAuthority||!scopeOk(q)||!['player','generated-npc'].includes(kind)||!await checkStaticMotionFence(db,q))return null;const h=await getHead(db,q,kind,String(id));if(!sameScope(q,h))return null;
+ if(q.source==='formal-motion-context-v2'){const r=await get(db,receiptSql,q.epochId,q.epochAt,kind,String(id),h.last_request);if(!r||r.cid!==h.cid||r.generation!==h.generation||r.expected_seq+1!==h.seq||r.x!==h.x||r.y!==h.y||r.topology_hash!==q.topologyHash||!legalPoint(q.map,[h.x,h.y]))return null;}
+ return {...response(h),source:'authoritative-scene-read',formalPresence:true,cid:h.cid,generation:h.generation,positionAuthority:'formal-motion-owner'}}
+// Existing authorized target only: expose a historical-blocked label, never
+// its saved CID/position nor a replacement candidate.
+export async function readHistoricalGeneratedSceneStatus(db,q,ordinal,authority){if(authority!==formalMotionEncounterAuthority||q?.source!=='formal-motion-context-v2'||!scopeOk(q)||!N(ordinal)||ordinal<1||!await checkStaticMotionFence(db,q))return null;const h=await getHead(db,q,'generated-npc',String(ordinal));if(!h||sameScope(q,h))return null;const r=await get(db,receiptSql,q.epochId,q.epochAt,'generated-npc',String(ordinal),h.last_request);return r&&r.cid===h.cid&&r.generation===h.generation&&r.expected_seq+1===h.seq&&r.topology_hash===h.topology_hash&&r.x===h.x&&r.y===h.y?{status:'historical-position-reverification-required',historicalOnly:true,formalPresence:false,authorizesMotion:false}:null}
 const insertEncounter="INSERT INTO world63_formal_encounter_receipts(epoch_id,epoch_at,request_id,actor_uid,actor_cid,actor_generation,ordinal,npc_cid,npc_generation,player_motion_request,npc_motion_request,world_version,world_ms,real_ms,manifest_id,source_birth_ms,observed_age,proof_id,payload_hash) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)";
 export async function greetFormalNpc(env,uid,input,q,authority,{refreshMotionContext}={}){
  if(authority!==formalMotionEncounterAuthority||!scopeOk(q)||!exactRequest(input,['ordinal','requestId'])||!N(input.ordinal)||!S(input.requestId))return no('owner-required');
@@ -265,7 +278,7 @@ export async function readVerifiedFormalObserver(db,uid,q,authority,previewOnly=
  const p=await livePlayer(db,uid,q),h=await getHead(db,q,'player',uid);if(!p||!sameScope(q,h)||h.cid!==p.cid||h.generation!==p.generation||q.nowMs<h.real_ms||(!previewOnly&&q.nowMs-h.real_ms>2000)||!legalPoint(q.map,[h.x,h.y]))return null;
  const position=[h.x,h.y],city=q.resolveCity(position);if(!N(city)||city>=63)return null;
  const receipt=await get(db,receiptSql,q.epochId,q.epochAt,'player',uid,h.last_request);if(!receipt||receipt.cid!==p.cid||receipt.generation!==p.generation||receipt.expected_seq+1!==h.seq||receipt.x!==h.x||receipt.y!==h.y||receipt.topology_hash!==q.topologyHash)return null;
- return {source:previewOnly?'server-owned-motion-preview':'server-owned-motion-receipt',uid,actorCid:p.cid,actorGeneration:p.generation,epochId:q.epochId,epochAt:q.epochAt,worldVersion:q.worldVersion,topologyHash:q.topologyHash,room:'street',position,city,receiptRevision:h.seq,receiptId:h.last_request};
+ return {source:previewOnly?'server-owned-motion-preview':'server-owned-motion-receipt',uid,actorCid:p.cid,actorGeneration:p.generation,epochId:q.epochId,epochAt:q.epochAt,worldVersion:q.worldVersion,topologyHash:q.topologyHash,room:'street',position,city,receiptRevision:h.seq,receiptId:h.last_request,...(q.staticMotionFence?{staticMotionFence:q.staticMotionFence}:{})};
 }
 
 export async function readOwnEncounterRecovery(db,q,uid,ordinal,authority){

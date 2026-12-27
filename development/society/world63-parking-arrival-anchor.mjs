@@ -42,5 +42,5 @@ export async function readParkingRailArrival(env,uid,{person,now,worldVersion}={
  if(!exit||car.city!==exit.city)return null;
  // The internal consumer uses this as an explicit station exit transition.
  // This is not proof that someone already walked through the station.
- return {proof:{source:'server-committed-rail-arrival',uid,actorCid:q.actorCid,actorGeneration:q.actorGeneration,epochId:q.epochId,epochAt:q.epochAt,topologyHash:q.topologyHash,arrivalId:arrival.id,receiptId:receipt.request_id,receiptVersion:receipt.version,arrivedAt:arrival.arrivedAt,...exit},map:q.map}
+ return {proof:{source:'server-committed-rail-arrival',uid,actorCid:q.actorCid,actorGeneration:q.actorGeneration,epochId:q.epochId,epochAt:q.epochAt,topologyHash:q.topologyHash,arrivalId:arrival.id,receiptId:receipt.request_id,receiptVersion:receipt.version,arrivedAt:arrival.arrivedAt,...exit,...(q.staticMotionFence?{staticMotionFence:q.staticMotionFence}:{})},map:q.map}
 }

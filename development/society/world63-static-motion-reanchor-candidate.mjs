@@ -47,7 +47,7 @@ export async function proposeStaticMotionReanchorMigration(guard,apply,{verified
  const nextGuard=once(guard,"h.topology_hash=NEW.topology_hash","(h.topology_hash=NEW.topology_hash OR (NEW.kind=\'hold\' AND NEW.source_receipt=\'"+marker+"\'||NEW.request_id))");
  const nextApply=once(apply,"real_ms=excluded.real_ms,x=excluded.x","real_ms=excluded.real_ms,topology_hash=excluded.topology_hash,x=excluded.x");
  const tables=[
- `CREATE TABLE ${activeTable}(epoch_id TEXT NOT NULL,epoch_at INTEGER NOT NULL,revision INTEGER NOT NULL CHECK(revision>0),static_map_revision TEXT NOT NULL CHECK(length(static_map_revision)=64),topology_hash TEXT NOT NULL CHECK(length(topology_hash)=64),prior_topology_hash TEXT NOT NULL CHECK(length(prior_topology_hash)=64 AND prior_topology_hash<>topology_hash),release_proof TEXT NOT NULL CHECK(length(release_proof)=64),works TEXT,development TEXT,fronts TEXT NOT NULL,PRIMARY KEY(epoch_id,epoch_at,revision),UNIQUE(release_proof))`,
+ `CREATE TABLE ${activeTable}(epoch_id TEXT NOT NULL,epoch_at INTEGER NOT NULL,revision INTEGER NOT NULL CHECK(revision>0),static_map_revision TEXT NOT NULL CHECK(length(static_map_revision)=64),topology_hash TEXT NOT NULL CHECK(length(topology_hash)=64),prior_topology_hash TEXT NOT NULL CHECK(length(prior_topology_hash)=64 AND (revision>1 OR prior_topology_hash<>topology_hash)),release_proof TEXT NOT NULL CHECK(length(release_proof)=64),works TEXT,development TEXT,fronts TEXT NOT NULL,PRIMARY KEY(epoch_id,epoch_at,revision),UNIQUE(release_proof))`,
  `CREATE TABLE ${intentTable}(request_id TEXT PRIMARY KEY,epoch_id TEXT NOT NULL,epoch_at INTEGER NOT NULL,revision INTEGER NOT NULL,uid TEXT NOT NULL,cid TEXT NOT NULL,generation INTEGER NOT NULL,old_seq INTEGER NOT NULL,old_request TEXT NOT NULL,old_payload_hash TEXT NOT NULL,old_topology_hash TEXT NOT NULL,new_topology_hash TEXT NOT NULL,x INTEGER NOT NULL,y INTEGER NOT NULL,world_version INTEGER NOT NULL,world_ms INTEGER NOT NULL,payload_hash TEXT NOT NULL)`
  ];
  const immutable=[activeTable,intentTable].flatMap(table=>['UPDATE','DELETE'].map(op=>`CREATE TRIGGER ${table}_no_${op.toLowerCase()} BEFORE ${op} ON ${table} BEGIN SELECT RAISE(ABORT,'immutable static motion evidence'); END`));
@@ -81,7 +81,7 @@ const actor=(db,uid)=>get(db,actorSQL,uid);
 function contextOK(q,uid,revision){
  return q?.source==='formal-motion-context-v2'&&q.uid===uid&&S(q.actorCid)&&N(q.actorGeneration)&&q.actorGeneration>0&&S(q.epochId)&&N(q.epochAt)&&q.epochAt>0&&N(q.worldVersion)&&q.worldVersion>0&&N(q.processedMs)&&N(q.worldMs)&&q.worldMs>=q.processedMs&&q.processedMs>=q.epochAt&&N(q.nowMs)&&q.clockRunning===true&&q.staticMapRevision===revision&&H(q.topologyHash)&&typeof q.map?.at==='function';
 }
-const sameContext=(a,b)=>['uid','actorCid','actorGeneration','epochId','epochAt','worldVersion','processedMs','worldMs','staticMapRevision','topologyHash'].every(k=>a[k]===b[k])&&a.map===b.map;
+const sameContext=(a,b)=>['uid','actorCid','actorGeneration','epochId','epochAt','worldVersion','processedMs','staticMapRevision','topologyHash'].every(k=>a[k]===b[k])&&b.worldMs>=a.worldMs&&a.map===b.map;
 const sameActor=(q,p)=>p?.uid===q.uid&&p.cid===q.actorCid&&p.generation===q.actorGeneration;
 const sameHead=(x,y)=>!!x&&!!y&&['epoch_id','epoch_at','subject_kind','subject_key','cid','generation','seq','last_request','topology_hash','x','y','real_ms','world_ms','world_version'].every(k=>x[k]===y[k]);
 const matchedReceipt=(h,r)=>r?.cid===h.cid&&r.generation===h.generation&&r.expected_seq+1===h.seq&&r.request_id===h.last_request&&r.topology_hash===h.topology_hash&&r.x===h.x&&r.y===h.y&&r.real_ms===h.real_ms&&r.world_ms===h.world_ms&&r.world_version===h.world_version&&H(r.payload_hash);
@@ -106,7 +106,7 @@ const matchGeo=(a,g)=>a.works===g?.works&&a.development===g?.development&&a.fron
 // verify the static closure manifest, previous geometry and release proof;
 // this function never writes or pretends to issue a production activation.
 export async function describeStaticMotionActivation(env,q,{revision,priorTopologyHash,verifiedReleaseProof},authority){
- if(authority!==staticMotionReanchorAuthority||!contextOK(q,q?.uid,q?.staticMapRevision)||!H(q.staticMapRevision)||!N(revision)||revision<1||!H(priorTopologyHash)||!H(verifiedReleaseProof)||priorTopologyHash===q.topologyHash)return null;
+ if(authority!==staticMotionReanchorAuthority||!contextOK(q,q?.uid,q?.staticMapRevision)||!H(q.staticMapRevision)||!N(revision)||revision<1||!H(priorTopologyHash)||!H(verifiedReleaseProof)||revision===1&&priorTopologyHash===q.topologyHash)return null;
  const db=env?.XILE_DB;if(!db?.prepare)return null;
  const g=await readGeo(db,q),previous=await current(db,q);if(!g||revision!==(previous?.revision??0)+1||priorTopologyHash!==(previous?.topology_hash??g.legacyTopologyHash))return null;
  return {candidateOnly:true,requiresSeparateActivationApproval:true,epochId:q.epochId,epochAt:q.epochAt,revision,
@@ -135,11 +135,11 @@ export function createStaticMotionReanchorOwner({enabled=false,staticMapRevision
    if(classification!=='historical-reanchor-required'||h.seq!==request.expectedSeq||q.nowMs<=h.real_ms||q.worldMs<h.world_ms||q.worldVersion<h.world_version)return no('historical-head-not-reanchorable');
    const fresh=await readCurrentContext(env,uid),p2=await actor(db,uid),h2=await head(db,q,uid),a2=await current(db,q);
    if(!contextOK(fresh,uid,staticMapRevision)||!sameContext(q,fresh)||!sameActor(q,p2)||!sameHead(h,h2)||a2?.revision!==a.revision||a2?.topology_hash!==a.topology_hash||!legalStaticMotionPoint(fresh.map,[h.x,h.y])||now()-fresh.nowMs>2000||fresh.nowMs>now())return no('reanchor-context-changed');
-   const fingerprint=await hash(['formal-static-reanchor-v2',id,a.release_proof,a.revision,old.payload_hash,h.topology_hash,q.topologyHash,h.cid,h.generation,h.seq,h.x,h.y,q.worldVersion,q.worldMs]);
+   const fingerprint=await hash(['formal-static-reanchor-v2',id,a.release_proof,a.revision,old.payload_hash,h.topology_hash,q.topologyHash,h.cid,h.generation,h.seq,h.x,h.y,fresh.worldVersion,fresh.worldMs]);
    const intent=`INSERT INTO ${intentTable} VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`;
    const motion="INSERT INTO world63_formal_motion_receipts VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)";
-   const r=await db.batch([db.prepare(intent).bind(id,q.epochId,q.epochAt,a.revision,uid,h.cid,h.generation,h.seq,h.last_request,old.payload_hash,h.topology_hash,q.topologyHash,h.x,h.y,q.worldVersion,q.worldMs,fingerprint),
-    db.prepare(motion).bind(q.epochId,q.epochAt,'player',uid,h.cid,h.generation,id,h.seq,'hold',q.worldVersion,q.worldMs,fresh.nowMs,q.topologyHash,h.x,h.y,h.x,h.y,marker+id,fingerprint)]);
+   const r=await db.batch([db.prepare(intent).bind(id,q.epochId,q.epochAt,a.revision,uid,h.cid,h.generation,h.seq,h.last_request,old.payload_hash,h.topology_hash,q.topologyHash,h.x,h.y,fresh.worldVersion,fresh.worldMs,fingerprint),
+    db.prepare(motion).bind(q.epochId,q.epochAt,'player',uid,h.cid,h.generation,id,h.seq,'hold',fresh.worldVersion,fresh.worldMs,fresh.nowMs,q.topologyHash,h.x,h.y,h.x,h.y,marker+id,fingerprint)]);
    if(r.some(x=>x.success===false))return no('reanchor-cas-rejected');
    const final=await head(db,q,uid),saved=await receipt(db,q,uid,id);
    if(final?.last_request!==id||final.topology_hash!==q.topologyHash||final.x!==h.x||final.y!==h.y||final.seq!==h.seq+1||saved?.payload_hash!==fingerprint||!matchedReceipt(final,saved))return {...no('reanchor-receipt-unconfirmed'),recoverable:true};
