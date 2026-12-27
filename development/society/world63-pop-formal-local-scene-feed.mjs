@@ -285,6 +285,6 @@ export async function readAuthorizedFormalLocalScene(env,user,authority,url,appe
   const allowedIds=new Set(plans.map(p=>p.ordinal));
   return reply({ok:true,available:true,source:'formal-npc-visual-viewport-v1',viewportBasis:'authenticated-recent-presence-visual-hint',formalPresence:false,
    viewerScope,viewerCid:row.cid,viewerGeneration:row.generation,viewport:{city,district,x:row.x,y:row.y,seen:row.seen,radius:1500},
-   scope:finalScope,checkedIdentities:scene.checkedIdentities,districtReads:scene.districtReads,modelPlans:plans,entities:scope.worldMs===finalScope.worldMs?scene.entities.filter(q=>allowedIds.has(q.ordinal)&&q.positionAuthority==='model-visual-only'&&!q.formalPresence):[],writes:0,addedPopulation:0,actualAttendanceAdded:0});
+   scope:finalScope,...(scene.sceneDensityMode?{sceneDensityMode:scene.sceneDensityMode}:{}),checkedIdentities:scene.checkedIdentities,districtReads:scene.districtReads,modelPlans:plans,entities:scope.worldMs===finalScope.worldMs?scene.entities.filter(q=>allowedIds.has(q.ordinal)&&q.positionAuthority==='model-visual-only'&&!q.formalPresence):[],writes:0,addedPopulation:0,actualAttendanceAdded:0});
  }catch{return unavailable()}
 }

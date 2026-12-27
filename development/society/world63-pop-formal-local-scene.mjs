@@ -16,7 +16,7 @@ import {findFootPath} from '../../site/city2d-journey-guide.js';
 import {appearance} from '../../site/city2d-crowd.js';
 import {npcSceneSample,day} from '../../site/city2d-routine.js';
 import {COMMUTE_PACE,clampWalkSpeed} from '../../site/city2d-npc-activity.js';
-import {annotateCommittedScenePlan} from './world63-pop-committed-local-scene.mjs';
+import {annotateCommittedScenePlan,COMMITTED_DENSITY_MODE,DENSE_CANDIDATES} from './world63-pop-committed-local-scene.mjs';
 import {sampleFormalVisualPlan} from '../../site/city2d-formal-local-scene-render.js';
 export const formalPopSceneAuthority=Symbol('verified regional generated-NPC scene owner');
 export const FORMAL_SCENE_LIMIT=12,FORMAL_ORIGIN_LIMIT=12,FORMAL_TILE_CAP=4,FORMAL_DISTRICT_LIMIT=4;
@@ -290,11 +290,15 @@ export async function readLocalFormalPopScene(db,{map,observer,visibleTiles,scop
   }
  }
  const candidates=[...origins.values()].sort((a,b)=>d([a.i*width,originY(a.j)],observer.position)-d([b.i*width,originY(b.j)],observer.position)||String(a.tileKey).localeCompare(String(b.tileKey))).slice(0,FORMAL_ORIGIN_LIMIT);
- const shards=new Map(),appendShards=new Map(),entities=[],modelPlans=[],seen=new Set();let checked=0,missing=0,modelProjected=0,formalProjected=0;
+ const shards=new Map(),appendShards=new Map(),entities=[],modelPlans=[],seen=new Set(),denseProofs=new Map();
+ const dense=publicVisual&&committedScene?.dense===true,limit=dense?DENSE_CANDIDATES+FORMAL_SCENE_LIMIT:FORMAL_SCENE_LIMIT,planLimit=dense?DENSE_CANDIDATES:FORMAL_SCENE_LIMIT;
+ let checked=0,legacyChecked=0,missing=0,modelProjected=0,formalProjected=0;
+ const committedOriginOf=o=>o.legacyOrigin??(!o.publicOrigin?o:null);
  try{
   if(!await sceneHead(db,scope,publicVisual))return fail('stale-world-scope');
+  if(dense)await committedScene.prepare(candidates.map(committedOriginOf).filter(Boolean));
   for(const origin of candidates){
-   if(checked>=FORMAL_SCENE_LIMIT)break;
+   if(checked>=limit||modelPlans.length>=planLimit)break;
    if(!shards.has(origin.district)){if(shards.size>=FORMAL_DISTRICT_LIMIT)continue;shards.set(origin.district,await districtShard(db,scope,origin.district))}
    const oldShard=shards.get(origin.district);if(!oldShard){missing++;continue}
    if(!appendShards.has(origin.district))appendShards.set(origin.district,typeof appendScene?.readShard==='function'?await appendScene.readShard(db,scope,origin.district,oldShard,districts.get(origin.district),shardIntervals):null);
@@ -307,16 +311,23 @@ export async function readLocalFormalPopScene(db,{map,observer,visibleTiles,scop
    // bounding rectangle, which has hundreds of thousands of empty cells).
    // Every eligible visual identity has one immutable settlement/tile rank;
    // outside verified settlement geometry we conservatively omit this layer.
-   const committedOrigin=origin.legacyOrigin??(!origin.publicOrigin?origin:null);
+   const committedOrigin=committedOriginOf(origin);
    if(publicVisual&&committedScene&&newShard&&committedOrigin){for(const ordinal of committedScene.ordinals(committedOrigin)){
-    if(checked+combined.length>=FORMAL_SCENE_LIMIT||seen.has(ordinal)||rankOfOrdinal(newShard,ordinal)===null)continue;
+    if(checked+combined.length>=limit||seen.has(ordinal)||rankOfOrdinal(newShard,ordinal)===null)continue;
     const proof=await committedScene.find(ordinal,committedOrigin);if(proof){committedProofs.set(ordinal,proof);combined.push([ordinal,newShard])}
    }}
    for(let i=0;i<Math.max(oldCandidates.length,newCandidates.length);i++){if(i<oldCandidates.length)combined.push([oldCandidates[i],oldShard]);if(i<newCandidates.length)combined.push([newCandidates[i],newShard])}
    for(const [ordinal,shard] of combined){
-    if(checked>=FORMAL_SCENE_LIMIT)break;if(seen.has(ordinal))continue;seen.add(ordinal);checked++;
+    if(checked>=limit||modelPlans.length>=planLimit)break;if(seen.has(ordinal))continue;
+    const proof=committedProofs.get(ordinal);
+    if(dense&&!proof&&legacyChecked>=FORMAL_SCENE_LIMIT)continue;
+    if(!proof)legacyChecked++;seen.add(ordinal);checked++;
     const q={epochId:scope.epochId,epochAt:scope.epochAt,ordinal};
-    const p=shard.append?await appendScene.readAdmission(db,q):typeof readAdmission==='function'?await readAdmission(db,q,generatedAdmissionAuthority):await readGeneratedAdmission(db,q,generatedAdmissionAuthority);
+    // Dense committed lanes already passed exact C38, immutable initialization,
+    // eligible receipt and live overlay proof. Reuse that proof and the active
+    // append shard instead of 48 independent archive calls. No actual rights.
+    const base=dense&&proof?resolveGeneratedPopulation(ordinal,q):null;
+    const p=base&&base.baselineDistrict===origin.district?{...base,formalRangeAdmitted:true,materializationOpen:true,admissionSource:'append-only-tranche-v1',originDistrict:origin.district,rangeApprovalId:shard.approvalId,rangeId:shard.planHash+':'+origin.district,registeredCid:proof.cid,registeredGeneration:1,materialized:false,sourceKind:'generated-npc'}:shard.append?await appendScene.readAdmission(db,q):typeof readAdmission==='function'?await readAdmission(db,q,generatedAdmissionAuthority):await readGeneratedAdmission(db,q,generatedAdmissionAuthority);
     if(!p?.formalRangeAdmitted||shard.append&&(!p.materializationOpen||p.admissionSource!=='append-only-tranche-v1')||p.originDistrict!==origin.district||p.rangeApprovalId!==shard.approvalId||!p.rangeId?.startsWith(shard.planHash+':')||!S(p.registeredCid)||!N(p.registeredGeneration)||p.registeredGeneration<1||p.ordinal!==ordinal)continue;
     let e=null;
     if(p.materialized){
@@ -327,7 +338,7 @@ export async function readLocalFormalPopScene(db,{map,observer,visibleTiles,scop
      const street=publicVisual&&shard.append&&(committedProofs.has(ordinal)?committedOrigin:origin.publicOrigin);
      const plan=street?appendScene.publicPlan(map,street,p,scope,{poly:byDistrict.get(origin.district),candidates,route,distance:d,pace:clampWalkSpeed}):modelSchedule(map,origin,p,scope);
      if(plan){let dto=modelPlanDto(plan,origin,p,scope);const proof=committedProofs.get(ordinal);
-       if(proof){dto=annotateCommittedScenePlan(dto,proof);if(!dto||!await committedScene.stillActive(proof))continue}
+       if(proof){dto=annotateCommittedScenePlan(dto,proof);if(!dto||!dense&&!await committedScene.stillActive(proof))continue;if(dense)denseProofs.set(ordinal,proof)}
        modelPlans.push(dto);e=modelEntity(map,origin,scope,dto)}
     }
     if(e&&seenTiles.has(map.at(e.x,e.y)?.key)){
@@ -335,10 +346,11 @@ export async function readLocalFormalPopScene(db,{map,observer,visibleTiles,scop
     }
    }
   }
+  if(dense&&denseProofs.size){const valid=await committedScene.stillActiveMany([...denseProofs.values()]);for(let i=modelPlans.length-1;i>=0;i--)if(modelPlans[i].committedRoutine&&!valid.has(modelPlans[i].ordinal))modelPlans.splice(i,1);for(let i=entities.length-1;i>=0;i--)if(entities[i].committedRoutine&&!valid.has(entities[i].ordinal)){entities.splice(i,1);modelProjected--}}
   if(!await sceneHead(db,scope,publicVisual))return fail('scene-changed-during-read');for(const shard of appendShards.values())if(shard&&!await appendScene.stillActive(db,scope,shard))return fail('scene-changed-during-read');
  }catch{return fail('scene-read-unavailable')}
  return {ok:true,source:SOURCE,epochId:scope.epochId,epochAt:scope.epochAt,worldVersion:scope.worldVersion,worldMs:scope.worldMs,checkedIdentities:checked,origins:candidates.length,districtReads:shards.size,missingShards:missing,
-   modelProjected,formalProjected,modelPlans,entities,writes:0,addedPopulation:0,actualEmploymentAdded:0,actualAttendancesAdded:0};
+   modelProjected,formalProjected,modelPlans,entities,...(dense?{sceneDensityMode:COMMITTED_DENSITY_MODE}:{}),writes:0,addedPopulation:0,actualEmploymentAdded:0,actualAttendancesAdded:0};
 }
 // Conservatively merge a read-only visual overlay: existing formal roster and
 // authoritative bodies always take priority, and no projected ID is made
