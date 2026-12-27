@@ -6,6 +6,7 @@ import {readState,writeState} from './storage.mjs';
 import {validWorld63} from './world63-boundary.mjs';
 import {beginWorld63LifeCommit,finishWorld63LifeCommit} from './world63-life-growth-admission.mjs';
 import {shiftMs as period} from '../../site/city2d-jobs.js';
+import {wantsFormalCatchupHtml,formalCatchupOwnerHtml} from './world63-formal-catchup-owner-html.mjs';
 export const formalWorldCatchupAuthority=Symbol('approved existing formal world idle processing only');
 export const formalWorldCatchupPath='/api/world/world63/society/formal-world-catchup/control';
 export const formalWorldCatchupMode='owner-approved-formal-world-catchup-v1';
@@ -67,7 +68,7 @@ export function createFormalWorldCatchupRuntime({authorize,readClock}={}){
    if(env.WORLD63_FORMAL_CATCHUP_MODE!==formalWorldCatchupMode)return reply({error:'not-open'},404);
    const u=new URL(r.url);if(u.origin!==ORIGIN||u.pathname!==formalWorldCatchupPath||u.search||!['GET','POST'].includes(r.method))return reply({error:'invalid-request'},400);
    try{const owner=typeof authorize==='function'?await authorize(r,env):null;if(typeof owner!=='string'||owner!==env.XILE_OWNER_UID)return reply({error:'not-authorized'},403);
-    if(r.method==='GET'){const v=await readFormalProcessedClockContract(env,{readClock});return reply(v,v.ok?200:409)}
+    if(r.method==='GET'){if(wantsFormalCatchupHtml(r))return await formalCatchupOwnerHtml();const v=await readFormalProcessedClockContract(env,{readClock});return reply(v,v.ok?200:409)}
     if(r.headers.get('origin')!==ORIGIN||r.headers.get('content-type')!=='application/json'||r.headers.get('X-Xile-Map-Mode')!=='national-63')return reply({error:'invalid-request'},403);
     const raw=await r.text();if(raw.length>40)return reply({error:'invalid-request'},400);const input=JSON.parse(raw);if(!exact(input,['op'])||input.op!=='step')return reply({error:'invalid-operation'},403);
     const result=await step(env);return reply(result,result.ok?200:409)
