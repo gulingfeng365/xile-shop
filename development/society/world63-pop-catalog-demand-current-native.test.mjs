@@ -99,3 +99,45 @@ test('existing national route selector dispatch preserves original GET/page/scri
  assert.equal(nationalDemandPathMatches(new URL(site+'/unrelated?view=catalog-demand')),false);
  assert.equal(x.stats.writes,0);assert.equal(x.snapshot(),pre);
 });
+
+// Same-origin GET header adapter: no wildcard or query route, no new identity.
+// Reuse the original fixture and actual signed authorizeWorld63 implementation.
+import {fetchExactNationalCatalogDemand,exactDemandPath,exactDemandPathMatches,exactDemandDistrictHeader} from './world63-pop-catalog-demand-exact.mjs';
+test('exact dedicated endpoint uses original signed auth and same two read-only D1s; no query, wildcard or mutation route',async t=>{
+ const x=fixture(t),pre=x.snapshot();
+ const req=(suffix='',district,uid=nationalUid,method='GET',e=x.env)=>{
+  const h=new Headers(x.rawRequest(exactDemandPath+suffix,uid,method).headers);
+  if(Array.isArray(district))for(const v of district)h.append(exactDemandDistrictHeader,v);
+  else if(district!==undefined)h.set(exactDemandDistrictHeader,district);
+  const original=new Request(site+exactDemandPath+suffix,{method,headers:h});
+  return fetchExactNationalCatalogDemand(original,e,(actual,env)=>{assert.equal(actual,original);return authorizeWorld63(actual,env)});
+ };
+ const page=await req();assert.equal(page.status,200,await page.clone().text());assert.match(await page.text(),/src="\/occupation-national-catalog-demand\/panel.js"/);
+ assert.match(page.headers.get('content-security-policy'),/default-src 'none'/);assert.equal(page.headers.get('vary'),'Cookie, '+exactDemandDistrictHeader);assert.equal(page.headers.get('cache-control'),'private, no-store');
+ const js=await req('/panel.js');assert.equal(js.status,200);const script=await js.text();assert.match(script,/fetch\('\/occupation-national-catalog-demand\/api',\{cache:'no-store',headers:district\?/);assert.match(script,/get\(selected\)/);assert.ok(!script.includes('?view='));
+ // Execute script compilation (not merely checking strings).
+ assert.doesNotThrow(()=>new Function(script));
+ const list=await req('/api');assert.equal(list.status,200);const data=await list.json();assert.equal(data.districts.length,296);assert.equal(new Set(data.districts.map(d=>d.city)).size,63);assert.equal(data.formal,false);assert.equal(data.synthetic,true);
+ const former=await x.request(nationalDemandPath+'/api');assert.deepEqual(await former.json(),data);
+ for(const district of [catalogDistrict,data.districts.find(d=>!d.quoteAvailable).district]){
+  const a=await req('/api',district),b=await x.request(nationalDemandPath+'/api?district='+district);
+  assert.equal(a.status,200,await a.clone().text());assert.equal(a.headers.get('vary'),'Cookie, '+exactDemandDistrictHeader);
+  const actual=await a.json();assert.deepEqual(actual,await b.json());assert.equal(actual.roles.length,204);assert.equal(actual.formal,false);assert.equal(actual.synthetic,true);assert.equal(actual.commitAllowed,false);assert.equal(actual.paid,0);assert.equal(actual.formalWorkersChanged,0);
+ }
+ assert.equal((await req('/api',undefined,null)).status,404);
+ assert.equal((await req('/api',catalogDistrict,catalogUid)).status,404);
+ assert.equal((await req('/api',catalogDistrict,nationalUid,'POST')).status,405);
+ assert.equal((await req('/api',catalogDistrict,nationalUid,'HEAD')).status,405);
+ assert.equal((await req('/api',catalogDistrict,nationalUid,'GET',{...x.env,WORLD63_POP_NATIONAL_DEMAND_ACTIVE:'off'})).status,404);
+ for(const bad of ['', 'A,B','A B','a','A'.repeat(41), ['YD-XL-03-D04','YD-XL-03-D04']])assert.equal((await req('/api',bad)).status,400,JSON.stringify(bad));
+ assert.equal((await req('/api','NO-SUCH-DISTRICT')).status,404);
+ assert.equal((await req('',catalogDistrict)).status,404);
+ assert.equal((await req('/panel.js',catalogDistrict)).status,404);
+ assert.equal((await req('/api?district='+catalogDistrict)).status,404);
+ assert.equal((await req('/api?view=catalog-demand')).status,404);
+ assert.equal((await req('/api/extra')).status,404);
+ assert.equal(exactDemandPathMatches(new URL(site+nationalDemandPath)),false);
+ assert.equal(exactDemandPathMatches(new URL(site+exactDemandPath+'/extra')),false);
+ assert.equal(exactDemandPathMatches(new URL(site+exactDemandPath+'/api')),true);
+ assert.ok(x.stats.formalAuthReads>0);assert.equal(x.stats.writes,0);assert.equal(x.snapshot(),pre);
+});
