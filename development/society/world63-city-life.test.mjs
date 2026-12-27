@@ -1,0 +1,277 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+
+process.env.CITY_NATIONAL='1';
+const {create,advance,view,quote}=await import('./model.mjs');
+const {sandbox,guest}=await import('./preview.mjs');
+const {processWorld}=await import('./worker.mjs');
+const {readState}=await import('./storage.mjs');
+const {administer,cityReport,pilotCities,offer}=await import('./world63-city-business.mjs');
+const {advanceFlows}=await import('./world63-city-flow.mjs');
+const {identity,locate,routineScene,gatheringSite,second,nearbyRoutineReply}=await import('../../site/city2d-routine.js');
+const {simulate,region}=await import('../../site/city2d-region.js');
+const {expand}=await import('../../site/city2d-roam.js');
+const {blocker}=await import('../../site/city2d-geometry.js');
+const {pedestrianRoadPlace}=await import('../../site/city2d-streets.js');
+const {byCity,totals}=await import('../../site/city2d-employment.js');
+const {wards}=await import('../../site/city2d-atlas.js');
+const world=()=>expand(region(simulate(0)),0,()=>{});
+const map=world();
+const cash=s=>s.treasury+s.npcs.reduce((a,n)=>a+n.funds,0)+s.firms.reduce((a,f)=>a+f.cash,0);
+const morning=()=>create(72*second);
+const to=(s,t)=>advance(s,t*second,new Map(),{cityLife:true});
+function projection(s){
+ const data=view(s,'guest',pilotCities);
+ cityReport(s,data,pilotCities);
+ return data;
+}
+
+test('same two workers read, reply, walk, wait and pay exactly once at the mapped cinema',()=>{
+ const s=morning(),total=cash(s),p=identity('civic-11'),q=identity('civic-16');
+ const a=s.npcs[p.index],b=s.npcs[q.index];
+ to(s,162);
+ assert.equal(a.phone.booking.status,'sent');
+ assert.equal(b.phone.messages[0].readAt,undefined);
+ assert.equal(a.plan.meeting,undefined);
+ to(s,185);
+ assert.equal(b.phone.booking.status,'accepted');
+ assert.ok(b.phone.messages[0].readAt>b.phone.messages[0].at);
+ assert.equal(b.phone.article.via,p.id);
+ assert.equal(b.civicApproval,52);
+ const data=projection(s),client=world();
+ client.syncFronts(data.firms);
+ let prior;
+ for(let t=200;t<=270;t+=2){
+  const pos=locate(client,p,t*second,data.firms);
+  assert.equal(pos.room,'street');
+  assert.ok(!blocker(pos.room,pos.x,pos.y,client,true));
+  assert.equal(pos.destination,'商业中心电影院');
+  if(prior)assert.ok(Math.hypot(pos.x-prior.x,pos.y-prior.y)<120);
+  prior=pos;
+ }
+ assert.match(prior.activity,/等朋友/);
+ assert.equal(a.lastOuting,undefined);
+ to(s,288);
+ const taxes=()=>Object.values(s.cityLife.districts).reduce((sum,d)=>sum+d.taxes,0);
+ const funds=[a.funds,b.funds],firm=s.firms[11],before=[firm.cash,s.treasury,taxes()];
+ to(s,289);
+ assert.equal(a.phone.booking.status,'visited');
+ assert.deepEqual([a.funds,b.funds],funds.map(x=>x-15));
+ assert.equal(firm.cash,before[0]+27);
+ assert.equal(s.cityLife.districts[0].venues[2].lastSale.tax,3);
+ assert.equal(s.treasury-before[1],taxes()-before[2]);
+ assert.equal(a.lastOuting.at,b.lastOuting.at);
+ assert.equal(a.lastOuting.plot,b.lastOuting.plot);
+ assert.equal(a.social[q.id].affinity,1);
+ assert.equal(b.social[p.id].affinity,1);
+ assert.equal(cash(s),total);
+ const live=projection(s),tile=client.at(prior.x,prior.y);
+ const people=routineScene(client,[tile],'street',live.firms,s.now).filter(w=>[p.id,q.id].includes(w.id));
+ assert.equal(people.length,2);
+ assert.equal(new Set(people.map(w=>w.id)).size,2);
+ assert.ok(people.every(w=>w.activity==='聊电影'));
+ assert.notEqual(people[0].reply,people[1].reply);
+ assert.equal(nearbyRoutineReply(client,p,s.now,live.firms,{},people[0]),people[0].reply);
+ assert.equal(client.venues.get(a.lastOuting.plot).name,'商业中心电影院');
+ assert.equal(live.firms[2].crew[1].phone,undefined);
+ assert.equal(live.firms[2].crew[1].civicApproval,undefined);
+ const saved=JSON.stringify(s.cityLife);
+ to(s,289);
+ assert.equal(JSON.stringify(s.cityLife),saved);
+ assert.equal(cash(s),total);
+ const sparse=morning();to(sparse,289);
+ assert.deepEqual(sparse.cityLife,s.cityLife);
+ assert.deepEqual(sparse.npcs[11],a);
+});
+
+test('unavailable friend, insufficient funds, closure, repricing or a missed deadline cannot charge either friend',()=>{
+ for(const reason of ['decline','closed','short','price','absent','stock']){
+  const s=morning();
+  to(s,162);
+  const goods=['price','stock'].includes(reason),a=s.npcs[goods?21:11],b=s.npcs[goods?26:16];
+  if(reason==='decline')b.energy=1;
+  to(s,185);
+  if(reason==='decline'){
+   assert.equal(a.phone.booking.status,'declined');
+   assert.ok(!a.plan.meeting&&!b.plan.meeting);
+   continue;
+  }
+  to(s,goods?285:288); // Sample after any regular wages, just before arrival.
+  const vendor=s.firms[goods?6:11];
+  if(reason==='closed')vendor.sealed=101;
+  if(reason==='short')b.funds=1;
+  if(reason==='price')vendor.stock=2;
+  if(reason==='stock')vendor.stock=1;
+  if(reason==='absent')b.knockedOutUntil=340*second;
+  const before=[a.funds,b.funds,vendor.stock];
+  to(s,goods?287:335);
+  assert.deepEqual([a.funds,b.funds],before.slice(0,2),reason);
+  if(goods)assert.equal(vendor.stock,before[2]);
+  assert.equal(a.phone.booking.status,reason==='absent'?'missed':'unavailable');
+  assert.equal(a.lastOuting,undefined);
+  assert.equal(b.lastOuting,undefined);
+ }
+});
+
+test('four distinct quarters use 24 actual retail parcels and separate places off the road',()=>{
+ const s=morning();to(s,72);
+ const seen=new Set(),client=world(),data=projection(s);
+ client.syncFronts(data.firms);
+ for(const city of pilotCities){
+  const d=s.cityLife.districts[city];
+  assert.equal(d.venues.length,6);
+  assert.equal(d.registrations,6);
+  assert.ok(d.venues.some(v=>v.contract.type==='购买'));
+  assert.ok(d.venues.some(v=>v.contract.type==='租赁'));
+  for(const v of d.venues){
+   const site=gatheringSite(client,city,v.block);
+   assert.equal(site.plot,v.plot);
+   assert.ok(!seen.has(site.plot));seen.add(site.plot);
+   if(v.kind==='公园')assert.equal(site.scenery,'pocket-park');
+   assert.deepEqual(site.places,gatheringSite(map,city,v.block).places);
+   for(const [x,y] of site.places){
+    assert.equal(pedestrianRoadPlace(client.at(x,y),x,y),null);
+    assert.ok(!blocker('street',x,y,client,true));
+   }
+  }
+  const ktv=d.venues.find(v=>v.kind==='KTV');
+  assert.equal(ktv.capacity,2);
+  assert.equal(offer(s,ktv,17*3600000,quote).price,20); // 01:00
+  assert.equal(offer(s,ktv,18*3600000,quote),undefined);
+ }
+ assert.equal(seen.size,24);
+ assert.equal(new Set(pilotCities.map(city=>data.firms[city*12].cityVenues.map(v=>v.kind).join())).size,4);
+ client.syncFronts(s.firms);
+ assert.equal(client.venues.get(data.firms[0].cityVenues[0].plot).name,'文庙茶楼');
+});
+
+test('sparse advancement reaches all six kinds; no duplicate inventory sale, cash creation or extra residents',()=>{
+ const s=morning(),before=cash(s);
+ to(s,4*288);
+ const kinds=new Set();
+ for(const d of Object.values(s.cityLife.districts)){
+  for(const v of d.venues){
+   if(!v.visits)continue;
+   kinds.add(v.kind);
+   assert.equal(v.visits%2,0);
+   assert.ok(v.kind==='公园'?v.sales===0:v.sales>0);
+  }
+  assert.ok(d.spent<=d.budget);
+ }
+ assert.equal(kinds.size,6);
+ assert.equal(cash(s),before);
+ assert.equal(s.npcs.length,s.firms.length*5);
+});
+
+test('rent default suspends trading until a separately funded judicial decision; repeat tick is inert',()=>{
+ const s=morning();administer(s,map,s.now);
+ const d=s.cityLife.districts[0],v=d.venues.find(q=>q.kind==='餐厅');
+ const firm=s.firms[v.contract.operator];
+ firm.cash=0;s.tick=6;administer(s,map,s.tick*14400000);
+ assert.equal(v.status,'争议中');assert.equal(d.cases.length,1);
+ assert.equal(d.bulletin.effect,-1);assert.match(d.bulletin.title,/立案/);
+ assert.equal(offer(s,v,s.now,quote),undefined);
+ s.tick=7;s.firms[2].sealed=1;
+ administer(s,map,s.tick*14400000);
+ assert.equal(d.cases[0].result,undefined);
+ s.tick=8;s.firms[2].sealed=0;firm.cash=6;
+ const before=cash(s);
+ administer(s,map,s.tick*14400000);administer(s,map,s.tick*14400000);
+ assert.equal(d.cases[0].result,'调解补缴');
+ assert.equal(v.status,'营业');
+ assert.equal(firm.cash,0);
+ assert.equal(cash(s),before);
+ assert.ok(d.spent<=d.budget);
+});
+
+test('move only from the actual seeking pool into a vacant job and available housing; trips return without changing residency',()=>{
+ for(const block of ['housing','jobs','cost','none']){
+  const s=morning();administer(s,map,s.now);
+  const origin=byCity[0][0].id;
+  s.labour={};s.seeking={[origin]:1};
+  for(const f of s.firms)if(f.city!==3||block==='jobs')f.hiring=false;
+  if(block==='housing')wards.forEach(({city},unit)=>{if(city===3)s.people['test-'+unit]={lease:{unit,until:40}}});
+  const workers=()=>pilotCities.reduce((sum,i)=>sum+totals(i,s.labour).workers,0);
+  const before=workers();
+  const prices=f=>block==='cost'&&f.city===3?1000:quote(f);
+  advanceFlows(s,prices);advanceFlows(s,prices);
+  const d=s.cityLife.districts;
+  assert.equal(s.seeking[origin],block==='none'?0:1);
+  assert.equal(workers()+s.seeking[origin],before+1);
+  assert.equal(d[3].net,block==='none'?1:0);
+  assert.equal(Object.values(d).reduce((a,v)=>a+v.net,0),0);
+  if(block!=='none')continue;
+  assert.deepEqual(new Set(s.cityLife.trips.map(t=>t.purpose)),new Set(['出差','旅游']));
+  s.tick=1;advanceFlows(s,quote);
+  assert.ok(d[3].visitors>0);
+  s.tick=5;advanceFlows(s,quote);
+  assert.ok(Object.values(d).every(v=>!v.visitors&&!v.away));
+  assert.equal(d[3].net,1);
+ }
+});
+
+test('isolated SQLite reads preserve appointment and payment through concurrent refreshes and pause; default stays off',async t=>{
+ const env=sandbox();t.after(()=>env.db.close());
+ const user=await guest(env.db);
+ let now=72*second,paused=false;
+ env.WORLD_CLOCK.fetch=()=>Response.json({worldMs:now,rate:paused?0:50,paused});
+ const poll=()=>processWorld(env,user.id,null,[0]);
+ assert.equal((await poll()).firms[0].cityVenues,undefined);
+ env.SOCIETY_CITY_LIFE='isolated';
+ now=185*second;await poll();
+ const db=env.XILE_DB,read=()=>readState(db);
+ const saved=await read();
+ assert.equal(saved.state.npcs[11].phone.booking.status,'accepted');
+ paused=true;await poll();assert.equal((await read()).version,saved.version);
+ paused=false;now=295*second;
+ const [a,b]=await Promise.all([poll(),poll()]);
+ assert.equal(a.account.deposit,2000);
+ assert.deepEqual(a.firms[0].cityVenues,b.firms[0].cityVenues);
+ const after=await read();
+ assert.equal(after.state.cityLife.districts[0].venues[2].visits,2);
+ assert.equal(after.state.npcs[11].lastOuting.price,15);
+ assert.equal(after.state.npcs[11].social['civic-16'].affinity,1);
+ await poll();assert.equal((await read()).version,after.version);
+});
+
+
+test('rival invitations for a two-seat KTV admit one pair, with no charge to the others',()=>{
+ const s=morning();to(s,72);
+ const d=s.cityLife.districts[0],ktv=d.venues.find(v=>v.kind==='KTV');
+ ktv.opens=0;
+ for(const v of d.venues)if(v!==ktv)v.status='休业';
+ to(s,185);
+ const local=s.npcs.slice(0,60);
+ const accepted=local.filter(n=>n.phone?.booking?.status==='accepted');
+ const declined=local.filter(n=>n.phone?.booking?.status==='declined');
+ assert.equal(accepted.length,2);
+ assert.notEqual(accepted[0].plan.meeting.seat,accepted[1].plan.meeting.seat);
+ assert.ok(declined.length>=2);
+ to(s,355);
+ assert.equal(ktv.visits,2);assert.equal(ktv.sales,40);
+ assert.ok(declined.every(n=>!n.lastOuting&&!n.plan.meeting));
+});
+
+test('forwarded local news changes the next outing, friendship and civic opinion',()=>{
+ for(const effect of [1,-1]){
+  const s=morning();to(s,72);
+  const d=s.cityLife.districts[0];
+  d.bulletin={...d.bulletin,block:1,title:effect>0?'公园增设树荫':'公园服务争议',effect};
+  to(s,720);
+  const a=s.npcs[40],b=s.npcs[45];
+  assert.equal(a.phone.article.via,'本地新闻');
+  assert.equal(b.phone.article.via,'civic-40');
+  assert.equal(b.phone.article.title,d.bulletin.title);
+  assert.equal(b.civicApproval,50+effect*2);
+  assert.equal(b.social['civic-40'].affinity,effect>0?2:1);
+  assert.equal(b.lastOuting.place,effect>0?'商业中心公园':'商业中心体育场');
+  assert.equal(b.lastOuting.price,effect>0?0:10);
+ }
+});
+
+test('formal worlds ignore an accidentally supplied simulation option',()=>{
+ const s=morning();
+ advance(s,185*second,new Map(),{cityLife:true,formalWorld63:true});
+ assert.equal(s.cityLife,undefined);
+ assert.ok(s.npcs.every(n=>!n.phone?.booking&&!n.plan?.meeting));
+});

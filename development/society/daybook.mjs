@@ -3,7 +3,18 @@ import {indulge,recover,dependent,round} from './habits.mjs';
 import {region,simulate} from '../../site/city2d-region.js';
 import {expand} from '../../site/city2d-roam.js';
 import {locate} from '../../site/city2d-routine.js';
-let dailyMap;
+import {socialEvent,socialTimes} from './world63-city-social.mjs';
+import {advanceFlows} from './world63-city-flow.mjs';
+import {administer} from './world63-city-business.mjs';
+let dailyMap,cityMap;
+export function prepareCityLife(s,at,quote){
+ cityMap??=expand(region(simulate(0)),0,()=>{});
+ cityMap.syncWorks(s.works);
+ cityMap.syncSites(s.development);
+ cityMap.syncFronts(s.firms);
+ administer(s,cityMap,at);
+ advanceFlows(s,quote);
+}
 import {exchange} from './social.mjs';
 import {favorite} from '../../site/city2d-leisure.js';
 // Decisions made before leaving work remain fixed for the walk. Each sale
@@ -97,7 +108,9 @@ function knock(s,p,n,at){
 // Each interval is split at shift boundaries by advance().
 const regularSchedule=[[310,'work'],[714,6],[775,'call'],[834,4]];
 const civicSchedule=[...regularSchedule,[350,'pickup'],[360,'delivery']];
-export function runErrands(s,start,end,quote){
+const socialSchedule=[...regularSchedule,...socialTimes];
+const civicSocialSchedule=[...civicSchedule,...socialTimes];
+export function runErrands(s,start,end,quote,cityLife=false){
  if(end<=start)return false;
  let changed=false;
  const queue=[];
@@ -108,11 +121,12 @@ export function runErrands(s,start,end,quote){
   const phase=routinePhase(p,start,delayAt(note,start));
   const elapsed=(end-start+delayAt(note,start)-delayAt(note,end))/second;
   const time=phase.time;
-  const cycle=p.firm%12===0?civicSchedule:regularSchedule;
+  const host=cityLife&&p.firm%2===0&&s.cityLife.districts[p.city];
+  const cycle=p.firm%12===0?(host?civicSocialSchedule:civicSchedule):(host?socialSchedule:regularSchedule);
   for(const [offset,sector] of cycle){
    if(sector==='pickup'||sector==='delivery'){
     if(n.energy<30)continue;
-   }else if(typeof sector==='string'&&(p.index+Math.floor(start/shiftMs)+Math.floor(start/day))%6!==0)continue;
+   }else if((sector==='call'||sector==='work')&&(p.index+Math.floor(start/shiftMs)+Math.floor(start/day))%6!==0)continue;
    if(sector===4&&n.plan.visit==='home')continue;
    const wait=(offset-time+1728)%1728||1728;
    if(wait>elapsed)continue;
@@ -127,6 +141,11 @@ export function runErrands(s,start,end,quote){
  }
  queue.sort((a,b)=>a.at-b.at||a.p.index-b.p.index);
  for(const {at,p,n,sector} of queue){
+  if(cityLife&&sector===null&&n.plan.meeting)continue;
+  if(cityLife&&socialTimes.some(([,op])=>sector===op)){
+   changed=socialEvent(s,cityMap,people,p,at,sector,quote)||changed;
+   continue;
+  }
   const settled=typeof sector==='string'?decide(s,n,p,at,sector):sector===null?knock(s,p,n,at):shop(s,p,n,at,sector,quote);
   changed=changed||settled;
  }

@@ -706,6 +706,22 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     button(r,'搭车到市中心',()=>visit(city,([0,9,10][city]??0)));
     button(r,'自驾导航',()=>{dialog.close();travel(address(city,([0,9,10][city]??0)),true)});
    }
+   const office=data?.firms[city*12],summary=office?.citySummary;
+   if(summary){
+    const box=card(summary.area+' · 朋友去哪儿',summary.headline||'选择场所前往会面地点。');
+    const places=el(box,'div');places.className='sectors';
+    for(const sign of office.cityVenues){
+     const target={...address(city,sign.block*2),id:sign.plot,name:sign.name};
+     const b=button(places,sign.kind,()=>{dialog.close();travel(target)});
+     el(b,'small',sign.status+' · '+sign.visits+' 人次');
+    }
+    const stats=el(box,'details');
+    el(stats,'summary','商铺经营与市政收支');
+    for(const v of office.cityVenues)el(stats,'p',v.kind+' · '+v.contract+' · 累计收入 '+v.sales+' 元');
+    el(stats,'p','累计登记 '+summary.registrations+' 件，待处理租约争议 '+summary.disputes+' 件。');
+    el(stats,'p','今日行政与司法支出 '+summary.spent+' / '+summary.budget+' 元，累计消费税 '+summary.taxes+' 元。');
+    el(stats,'p','累计净迁入 '+summary.net+' 人，在城访客 '+summary.visitors+' 人，短期外出 '+summary.away+' 人。');
+   }
    const grid=el(body,'div');grid.className='sectors';
    industries.forEach((s,k)=>{
     const b=button(grid,s.place,()=>visit(city,k));

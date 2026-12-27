@@ -33,7 +33,7 @@ import {habitAction,heartbeat,passTime,recover} from './habits.mjs';
 import {peerExchange,giftView} from './social.mjs';
 import {perform as dailyAction} from './life.mjs';
 import {leisureAction} from './leisure.mjs';
-import {planDay,runErrands} from './daybook.mjs';
+import {planDay,runErrands,prepareCityLife} from './daybook.mjs';
 import {attendance,finishShift,atWork} from './attendance.mjs';
 import {performFormalClinicCare,viewFormalClinicReceipts} from './world63-formal-clinic.mjs';
 import {noteFormalHospitalUse,operateFormalSanitation,viewFormalSanitation,ownFormalSanitation} from './world63-formal-sanitation.mjs';
@@ -351,23 +351,27 @@ export function advance(s,now,observers,formalMfgContext=null){
   s.casualPlayMigrated=true
  }
  check(Number.isSafeInteger(now)&&now>=s.now,'时钟回退');
- let from=s.now,shopping=false;
+ const cityLife=formalMfgContext?.cityLife===true&&!formalMfgContext.formalWorld63&&towns.length===63;
+ let from=s.now,shopping=cityLife&&!s.cityLife;
+ if(cityLife)prepareCityLife(s,from,quote);
  if(!s.npcs[0]?.plan)planDay(s,s.now);
  const until=Math.floor(now/period);
  while(s.tick<until){
   // Deliver before the weather and factory shift at the next boundary.
   // Sparse wake-ups must agree with a server that was continuously online.
   const end=(s.tick+1)*period-1;
-  shopping=runErrands(s,from,end+1,quote)||shopping;
+  shopping=runErrands(s,from,end+1,quote,cityLife)||shopping;
   progressDrivers(s,end);
   from=end+1;
   progressRides(s,end,log);processSubcontracts(s,end,log);
   s.tick++;recoverObjects(s);advanceTrades(s);
   const residents=runPeriod(s,formalMfgContext);settleDrivers(s);
   if(markets.length)marketDay(s);
-  streetSales(s);commerceTick(s,residents);employmentTick(s);snapshot(s,s.tick*period)
+  streetSales(s);commerceTick(s,residents);employmentTick(s);
+  if(cityLife)prepareCityLife(s,from,quote);
+  snapshot(s,s.tick*period)
  }
- shopping=runErrands(s,from,now,quote)||shopping;
+ shopping=runErrands(s,from,now,quote,cityLife)||shopping;
  progressRides(s,now,log);processSubcontracts(s,now,log);
  s.now=now;
  const drivers=progressDrivers(s,now);

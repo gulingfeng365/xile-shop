@@ -1,3 +1,4 @@
+import {cityReport} from './world63-city-business.mjs';
 import {municipalAction,municipalView} from './world63-municipal-formal.mjs';
 import {highwayEnabled} from './highway-authority.mjs';
 import {farmAction,farmAllowed} from './world63-farm-trade.mjs';
@@ -47,6 +48,7 @@ export async function sample(env){
 }
 export async function processWorld(env,user=null,command=null,focus,policeFeed=false){
  const lifeRule=env[existingWorld63]===true?world63LifePolicy:null;
+ const cityLife=env.SOCIETY==='sandbox'&&!env[existingWorld63]&&env.SOCIETY_CITY_LIFE==='isolated';
  const cultureEnabled=env.SOCIETY==='sandbox'&&env.SOCIETY_CULTURE==='isolated';
  const homeMarketEnabled=env[existingWorld63]===true||env.SOCIETY==='sandbox'&&env.SOCIETY_HOME_MARKET==='isolated'&&!env[existingWorld63];
  const farmEnabled=env.SOCIETY==='sandbox'&&env.SOCIETY_FARM==='isolated';
@@ -108,7 +110,7 @@ export async function processWorld(env,user=null,command=null,focus,policeFeed=f
   // An idle map may still send a pursuit heartbeat after the expiry deadline.
   const pursuitBefore=env[existingWorld63]===true&&command?.type==='armory'&&command.op==='police'
    ?s.people[user]?.armory?.case:null;
-  const courtChanged=!paused&&advance(s,now,observers,{formalWorld63:env[existingWorld63]===true});
+  const courtChanged=!paused&&advance(s,now,observers,{formalWorld63:env[existingWorld63]===true,cityLife:cityLife&&validWorld63(s)});
   let delta=0,replay=false,payout,parkingFence;
   if(command){
    const receipt=await query('SELECT command,version FROM society_receipts WHERE actor=? AND request_id=?',user,command.request).first();
@@ -279,6 +281,7 @@ export async function processWorld(env,user=null,command=null,focus,policeFeed=f
    }
   }
   const projected=view(s,user,focus);
+  if(cityLife&&s.cityLife)cityReport(s,projected,focus);
   if(env[existingWorld63]===true&&s.people[user]?.caravan?.vehicleParking?.status==='driving'){
    const ownMotion=await query("SELECT json_extract(detail,'$.registeredMotion') AS motion FROM society_outfits WHERE actor=?",user).first();
    const resume=verifiedParkingResume(s.people[user].caravan,s.people[user],JSON.parse(ownMotion?.motion||'null'));

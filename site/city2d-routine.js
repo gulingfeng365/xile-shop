@@ -154,6 +154,35 @@ function district(map,firm){
   return {office,home:homes[slot%homes.length],visit,shop,clinic,school,city};
  }),192);
 }
+// A meeting uses the existing retail frontage. Its door may be in a traffic
+// lane, so look for a group of adjacent, unobstructed pavement positions.
+// Server settlement and the visible routine sample the same named parcel.
+const gatherings=new WeakMap();
+export function gatheringSite(map,city,block){
+ const coords=layouts[city]?.[block];
+ if(!coords)return;
+ const tile=tileAt(map,...coords),lot=tile?.lots?.[3];
+ const door=lot&&tile.stops[lot.plotId];
+ if(!door||lot.use!=='retail'||lot.closed||lot.site||lot.rebuilt)return;
+ if(gatherings.has(tile))return gatherings.get(tile);
+ const safe=([x,y])=>map.at(x,y)===tile&&pedestrianRoadPlace(tile,x,y)===null&&!blocker('street',x,y,map,true);
+ for(let radius=0;radius<=120;radius+=12)for(let a=0;a<24;a++){
+  const x=Math.round(door[0]+radius*Math.cos(a*Math.PI/12));
+  const y=Math.round(door[1]+radius*Math.sin(a*Math.PI/12));
+  for(const [u,v] of [[20,0],[0,20]]){
+   const places=[-1.5,-.5,.5,1.5].map(k=>[x+k*u,y+k*v]);
+   if(!places.every(safe)||!clear(map,places[0],places[3]))continue;
+   const site={plot:lot.plotId,places,scenery:tile.scenery};
+   gatherings.set(tile,site);
+   return site;
+  }
+ }
+}
+function gatheringStop(map,p,meeting){
+ const site=gatheringSite(map,p.city,meeting.block);
+ const at=site?.plot===meeting.plot&&site.places[meeting.seat];
+ if(at)return {room:'street',at,name:meeting.name};
+}
 const oldDoor=(key,room='street')=>({room,at:coreStops[key].slice(0,2),name:coreStops[key][2]});
 const old={home:{...oldDoor('home'),name:'银杏路小院'},office:{...oldDoor('bank'),name:'银行街口'},
  shop:{...oldDoor('shop','shop:1'),name:'喜乐超市'},visit:{...oldDoor('school'),name:'中学门前'},city:0};
@@ -359,6 +388,10 @@ export function activityAt(p,k,n,inactive,cover,note,now){
  if(cover)return '代班';
  if(note?.until>now)return note.label;
  if(inactive&&k<2)return k?'求职登记':'去求职';
+ if(k===3&&n?.plan?.phone)return n.plan.phone;
+ const meeting=n?.plan?.meeting;
+ if(meeting&&k===4)return '赴约 · '+meeting.name;
+ if(meeting&&k===5)return meeting.finished?meeting.activity:'在'+meeting.name+'等朋友';
  if(k>=4&&k<=6){
   if(n?.plan?.visit==='home')return k===4?(n.plan.rain?'避雨回家':'提早回家'):'在家休息';
   if(k===5&&n?.familyVisit&&now>=n.familyVisit.at&&now-n.familyVisit.at<120*second)
@@ -479,14 +512,21 @@ export function locate(map,p,now,companies,changes={},forDialogue=false,observed
  // an obsolete or closed venue. Branch relocation uses separate routing.
  if(national&&exactCivilianRoster(p,f,n)&&!inactive&&k<=1&&!civilianWorksite(map,p,f,addressBook))return;
  const cover=!inactive&&n?.coverStart!=null&&now>=n.coverStart&&now<n.coverUntil*14400000;
+ const meeting=k>=4&&k<=6&&n?.plan?.meeting;
+ const gathering=meeting&&gatheringStop(map,p,meeting);
+ if(meeting&&!gathering)return;
  const stop=stage=>{
   const key=routeKeys[stage];
   if(key==='office'&&inactive)return addressBook.school;
+  if(key==='visit'&&gathering)return gathering;
   if(key==='visit'&&n?.plan)return addressBook[n.plan.visit]||addressBook.visit;
   return addressBook[key];
  };
  const from=stop(k),to=stop(k+1);
  const moving=from!==to&&(from.room!==to.room||distance(from.at,to.at)>0);
+ // Do not turn a failed route into a paid visit on the next sample.
+ if(gathering&&(!sidewalk(map,addressBook.shop.at,gathering.at).total||
+    !sidewalk(map,gathering.at,addressBook.home.at).total))return;
  const activity=activityAt(p,k,n,inactive,cover,note,now);
  const west=cityCrew(p)?westernCorridor.get(p.index):null;
  const rostered=cityCrew(p)&&!inactive&&!cover&&n?.index===p.index;
@@ -508,7 +548,7 @@ export function locate(map,p,now,companies,changes={},forDialogue=false,observed
  if(verified&&(!trip||commuteRatio<0))pos={room:from.room,...insideStop(p,from)};
  else if(moving)pos={room:'street',...walk(map,from.at,to.at,trip?Math.min(1,commuteRatio):phase.f,p.seed,trip)};
  else if(to.room==='street'){
-  const spread=p.old&&national?0:1;
+  const spread=gathering||p.old&&national?0:1;
   pos={room:'street',x:to.at[0]+spread*(p.slot%3-1)*18,y:to.at[1]+spread*12,dir:1,step:0}
  }
  else pos={room:to.room,...insideStop(p,to)};
@@ -536,11 +576,12 @@ export function locate(map,p,now,companies,changes={},forDialogue=false,observed
  const speech=forDialogue?{
   delayed:note?.until>now,
   actuallyWalking:pos.room==='street'&&(patrol?patrol.moving:cover?coverRoute>0:verified?!!trip&&commuteRatio>=0:moving&&sidewalk(map,from.at,to.at).total>0),
+  ...(gathering&&!cover&&k<=5&&{venue:gathering.name}),
   publicShop:end===addressBook.shop,
   workplace:end===addressBook.office,
   ...(patrol&&{patrol:true})
  }:null;
- return {...p,...pos,...(speech&&{speech}),...(patrol&&{patrol:patrol.evidence}),recent:n?.recent,activity:label,hobby:patrol?null:n?.pastime?.until>now&&n.pastime.room===pos.room?n.pastime.index:pastime(p,k,note,now,cover||n?.familyVisit&&k===5),destination:end.name,door:end.at,entrance:end.room,remaining:phase.remaining,
+ return {...p,...pos,...(speech&&{speech}),...(patrol&&{patrol:patrol.evidence}),recent:n?.recent,activity:label,hobby:patrol||gathering?null:n?.pastime?.until>now&&n.pastime.room===pos.room?n.pastime.index:pastime(p,k,note,now,cover||n?.familyVisit&&k===5),destination:end.name,door:end.at,entrance:end.room,remaining:phase.remaining,
   color:p.color??uniforms[p.firm%12]??palette[mod(p.seed,6)],hair:p.hair??mod(p.seed,5),
   hat:p.hat??(p.index!=null?[1,7,8,9,10].includes(p.firm%12):p.seed%7===0),nurse:p.firm%12===4,
   worker:p.index!=null,foundItem:n?.foundItem,bag:k>=4&&k<=6,
@@ -550,7 +591,8 @@ export function locate(map,p,now,companies,changes={},forDialogue=false,observed
   phase:patrol?label:waiting?'准备出门':activity,origin:patrol?patrol.origin.name:from.name,home:addressBook.home.name,workplace:addressBook.office.name,
   progress:patrol?patrol.progress:moving?phase.f:1,role:p.student?'student':p.job,
   greeting:patrol?'我在做日常街面巡查。 · '+label:cover?'刚接到临时交接，我要赶去'+end.name+'帮忙。':(waiting?'我还没出门。':moving?'我正要去'+to.name+'。':'我在'+to.name+'。')+' · '+(waiting?'准备出门':activity),
-  reply:k===5&&n?.familyVisit&&now>=n.familyVisit.at&&now-n.familyVisit.at<120*second?n.familyVisit.story:
+  reply:gathering&&k===5&&!cover?meeting.line||'约好在这里碰面，我先等一会儿。':
+   k===5&&n?.familyVisit&&now>=n.familyVisit.at&&now-n.familyVisit.at<120*second?n.familyVisit.story:
    n?.receipt&&now>=n.receipt.at&&now-n.receipt.at<300*second?'刚去过'+n.receipt.place+'，花了 '+n.receipt.price+' 元。':inactive?'单位暂停营业，我在找新工作。':p.old?'我住在银杏路小院。干完活，常去中学门前接家里人。':'我在'+addressBook.office.name+'工作，住在'+addressBook.home.name+'。'};
 }
 // Answer only the person currently close enough to hear the question. Use
@@ -571,6 +613,7 @@ export function nearbyRoutineReply(map,p,now,companies,changes,observer){
  const {publicShop,workplace,actuallyWalking,delayed,patrol}=q.speech;
  if(delayed)return '我现在先在这儿待一会儿。';
  if(patrol)return '我在做日常街面巡查。';
+ if(q.speech.venue)return actuallyWalking?'我正要去'+q.speech.venue+'赴约。':q.reply;
  const doorId=q.entrance.split(':')[0],lot=map.venues?.get(doorId);
  // The core supermarket is a permanent legacy storefront. Everything else
  // needs its actual lot. No generic curb or NPC name is a public destination.
@@ -613,7 +656,7 @@ export function routineScene(map,tiles,room,companies,now,changes={},size=popula
   if(room==='street'&&!p.old){
    const phase=routinePhase(p,now,delayAt(changes[p.id],now));
    const f=companies[p.firm],n=f?.crew?.[p.slot];
-   if(phase.index%2&&phase.index!==3&&n?.coverStart==null&&!patrolWorker(p,f,n,phase))continue;
+   if(phase.index%2&&phase.index!==3&&!(phase.index===5&&n?.plan?.meeting)&&n?.coverStart==null&&!patrolWorker(p,f,n,phase))continue;
   }
   // Expanded slots are model residents with actual frontage anchors, not
   // registered new households. Do not conjure a house on a vacant plot.

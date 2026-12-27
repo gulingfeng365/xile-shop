@@ -23,17 +23,21 @@ test('Three-city commutes use walkable pavements and real doors in every shift',
 test('Same address, shift and location across clients, room transitions and tile seams',()=>{
  const a=city(),b=city(),p=identity('local-70-4-0');
  const tiles=[70,71].map(i=>a.at(i*width,originY(4)));
- let last,doors=0;
+ let last;const rooms=[];
  for(let t=0;t<1728;t+=3){
   const q=locate(a,p,t*second,[]);
   assert.deepEqual(q,locate(b,p,t*second,[]));
   const scene=routineScene(a,q.room==='street'?tiles:[roomTile(a,q.room)],q.room,[],t*second);
   assert.equal(scene.filter(v=>v.id===p.id).length,1);
-  if(last&&last.room!==q.room)doors++;
+  if(last?.room!==q.room)rooms.push(q.room);
   if(last&&last.room==='street'&&q.room==='street')assert.ok(Math.hypot(q.x-last.x,q.y-last.y)<120);
   last=q;
  }
- assert.equal(doors,8);
+ // Both the contact and dinner are now in this household's actual home.
+ // There is no second trip from the apartment to itself.
+ const [office,,shop,,home]=rooms;
+ assert.equal(new Set([office,shop,home,'street']).size,4);
+ assert.deepEqual(rooms,[office,'street',shop,'street',home,'street',office]);
  assert.deepEqual(routinePhase(p,0),routinePhase(p,day));
 });
 test('Old street routines respect protected roles and the fixed local contact',()=>{
