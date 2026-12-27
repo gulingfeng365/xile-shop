@@ -50,9 +50,10 @@ export function serviceTrial(value) {
   return trial;
 }
 
-function venues(rows, {day, scenario, snapshots, verifiedOnly, capacityPct, schoolPct, schools, address, trial}) {
+function venues(rows, {day, scenario, snapshots, verifiedOnly, capacityPct, schoolPct, schools, address, trial, extensions}) {
+  if (!Array.isArray(extensions)||(extensions.length&&scenario!=='expanded'))throw Error('未选择补建情景');
   if (trial!==null) {
-    if (scenario!=='mapped'||verifiedOnly||snapshots.length)throw Error('网点推演和已核验容量不可混用');
+    if (scenario==='planned'||verifiedOnly||snapshots.length)throw Error('网点推演和已核验容量不可混用');
     trial=serviceTrial(trial);
   }
   let applied=false;
@@ -125,6 +126,23 @@ function venues(rows, {day, scenario, snapshots, verifiedOnly, capacityPct, scho
   for (const city of active) mapped(address(city,4),city);
   if (supplied.size) throw Error('snapshot outside mapped venues');
   if (trial&&!applied)throw Error('推演网点未在本次地图范围内');
+  // New map sites are estimates. Never grant them the authority of a
+  // verified venue or count an extra seat above their building limits.
+  if(extensions.length){
+    const districts=new Map(rows.map(r=>[r.district,r.city]));
+    for(const f of extensions){
+      const {id,name,city,district,kind,stage,i,j,source,capacity}=f;
+      const medical=kind==='medical';
+      if(!active.has(city)||districts.get(district)!==city||ids.has(id)||!/^road-\d+$/.test(id)||
+        source!=='initial-service'||f.formal!==false||!Number.isInteger(i)||!Number.isInteger(j)||
+        (medical?stage!==undefined:kind!=='school'||!stages.includes(stage)))throw Error('补建网点无效');
+      ids.add(id);
+      if(verifiedOnly)continue;
+      const pct=Math.min(100,medical?capacityPct:schoolPct);
+      result.push({id,name,city,district,kind,i,j,source,designCapacity:capacity,used:0,
+        ...(medical?{}:{stage}),capacity:Math.floor(check(capacity,'补建容量')*pct/100)});
+    }
+  }
   return result;
 }
 
@@ -189,18 +207,6 @@ function districtRow(d, old, day) {
     previousWaitingMedical:old?.waitingMedical ?? 0,treated:0,verifiedSchoolCapacity:0,verifiedMedicalCapacity:0};
 }
 
-// City pools draw from real map IDs. Project loads proportional to site
-// capacity and split the verified portion of each pool across its districts.
-function reportUsage(rows, sites, getUsage, getCapacity, verifiedKey) {
-  const loads = split(sum(rows,getUsage),sites.map(f => f.capacity));
-  for (let i=0;i<sites.length;i++) sites[i].used = loads[i];
-  const verified = sum(sites,f => f.source === 'verified' ? f.capacity : 0);
-  if (verified) {
-    const shares = split(verified,rows.map(getCapacity));
-    rows.forEach((r,i) => { r[verifiedKey] += shares[i]; });
-  }
-}
-
 function handlePool(rows, sites, day, planned) {
   const byStage = stages.map(k => sites.filter(f => f.stage === k));
   const plan = sites.find(f => f.kind === 'school');
@@ -231,9 +237,11 @@ function handlePool(rows, sites, day, planned) {
   if (planned) plan.used = sum(rows[0].stages,c => c.enrolled);
   const clinics = sites.filter(f => f.kind === 'medical');
   const visits = sum(clinics,f => f.capacity);
+  const batches=rows.map(()=>[]);
   serve(rows.map(r => r.queue),visits,(i,n,served,since) => {
     const row = rows[i];
     row.treated += n;
+    if(!planned)batches[i].push({day:since,count:n});
     if (since === day) row.visits.sameDay += n;
     row.visits.waitDays += (day-since)*n;
     served.forEach((value,k) => { row.pending[k] -= value; row.visits.byAge[k] += value; });
@@ -242,9 +250,11 @@ function handlePool(rows, sites, day, planned) {
   // then share any unused capacity by population.
   const spare = split(visits-sum(rows,r => r.treated),rows.map(r => r.population));
   rows.forEach((r,i) => { r.medicalCapacity = r.treated+spare[i]; });
-  reportUsage(rows,clinics,r => r.treated,r => r.medicalCapacity,'verifiedMedicalCapacity');
-  if (!planned) placeVisits(rows,clinics);
-  else for(const r of rows)r.visits.fromQueue=r.treated-r.visits.sameDay;
+  if (!planned) placeVisits(rows,clinics,day,split,spare,batches);
+  else {
+    clinics[0].used=rows[0].treated;
+    rows[0].visits.fromQueue=rows[0].treated-rows[0].visits.sameDay;
+  }
   for (const r of rows) {
     r.schoolDemand = sum(r.stages,c => c.demand);
     r.schoolCapacity = sum(r.stages,c => c.capacity);
@@ -278,11 +288,11 @@ function aggregate(rows) {
  * required for medical venues. Percentages adjust only nonverified estimates.
  */
 export function stepServices({day,districts,scenario='mapped',snapshots=[],verifiedOnly=false,
-  capacityPct=100,schoolPct=100,schools=mapSchools,address=mapAddress,trial=null},previous) {
+  capacityPct=100,schoolPct=100,schools=mapSchools,address=mapAddress,trial=null,extensions=[]},previous) {
   check(day,'day',Number.MAX_SAFE_INTEGER);
   check(capacityPct,'capacityPct',500);
   check(schoolPct,'schoolPct',500);
-  if (!['mapped','planned'].includes(scenario) || (previous && previous.scenario !== scenario))
+  if (!['mapped','planned','expanded'].includes(scenario) || (previous && previous.scenario !== scenario))
     throw Error('invalid scenario or scenario change without reset');
   if (previous?.day === day) return previous;
   if (previous && previous.day+1 !== day) throw Error('expected next day');
@@ -292,7 +302,7 @@ export function stepServices({day,districts,scenario='mapped',snapshots=[],verif
       (previous && (old.size !== input.length || input.some(d => !old.has(d.district)))))
     throw Error('missing or duplicate districts');
   const rows = input.map(d => districtRow(d,old.get(d.district),day));
-  const facilities = venues(input,{day,scenario,snapshots,verifiedOnly,capacityPct,schoolPct,schools,address,trial});
+  const facilities = venues(input,{day,scenario,snapshots,verifiedOnly,capacityPct,schoolPct,schools,address,trial,extensions});
   const cityRows = [], residents = new Map(), locations = new Map();
   for (const r of rows) {
     if (!residents.has(r.city)) {

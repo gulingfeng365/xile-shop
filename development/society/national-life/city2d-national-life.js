@@ -3,6 +3,7 @@
 import {createMarket,step as marketStep} from './city2d-national-market.js';
 import {createHousing,advanceHousing} from './housing-cycle.js';
 import {stepServices} from './city2d-national-services.js';
+import {createServices,expandedServices} from './service-cycle.js';
 import {national} from '../../../site/city2d-grid.js';
 import {cities} from '../../../site/city2d-jobs.js';
 
@@ -27,7 +28,8 @@ export function startNation(data,{built=true}={}){
    return m;
  });
  check(total(markets,m=>m.people)===25000000&&total(markets,m=>m.households)===13227834,'人口与家庭');
- return {day:0,formal:false,writes:0,districts,markets,housing:createHousing(data,built),cutoffWorldMs:data.cutoffWorldMs};
+ return {day:0,formal:false,writes:0,districts,markets,housing:createHousing(data,built),
+   serviceBuild:createServices(data),cutoffWorldMs:data.cutoffWorldMs};
 }
 export function marketTotals(markets){
  const result={};
@@ -38,8 +40,8 @@ export function marketTotals(markets){
  return result;
 }
 
-// Mapped and planned service networks are two counterfactuals for the SAME
-// population. They have separate queues. Never add them to form a total.
+// The original map, expanded map and district plans are counterfactuals
+// for the same population. Never add the networks to form a total.
 export function advanceNation(previous,options={},venues={}){
  const settings=settingsFor(options);
  const {districts}=previous;
@@ -60,20 +62,23 @@ export function advanceNation(previous,options={},venues={}){
  check(economy.firmCash-before.firmCash===economy.profit&&economy.profit===economy.spent-economy.operatingCosts,'企业收支');
  check(before.stock+economy.produced-economy.sold===economy.stock,'商品库存');
  const params={day,districts,capacityPct:settings.clinicPct,schoolPct:settings.schoolPct};
- const mapped=stepServices({...params,scenario:'mapped',snapshots:venues.snapshots,verifiedOnly:venues.verifiedOnly,trial:venues.trial},previous.mapped);
+ const inputs={...params,snapshots:venues.snapshots,verifiedOnly:venues.verifiedOnly,trial:venues.trial};
+ const mapped=stepServices({...inputs,scenario:'mapped'},previous.mapped);
+ const expanded=expandedServices(previous,inputs,mapped);
  const planned=stepServices({...params,scenario:'planned'},previous.planned);
- for(const service of [mapped,planned]){
+ for(const service of [mapped,planned,expanded]){
    const t=service.totals;
    check(t.population===25000000&&t.schoolDemand===t.enrolled+t.waitingSchool,'学位');
    check(t.medicalDemand+t.previousWaitingMedical===t.waitingMedical+t.treated,'门诊');
  }
- return {day,settings,markets,economy,housing,mapped,planned,districts,cutoffWorldMs:previous.cutoffWorldMs,formal:false,writes:0};
+ return {day,settings,markets,economy,housing,mapped,planned,expanded,serviceBuild:previous.serviceBuild,
+   districts,cutoffWorldMs:previous.cutoffWorldMs,formal:false,writes:0};
 }
 
 export function reportFor(state,city=null,network='mapped'){
  check(state.day>0,'日期');
  check(city===null||Number.isInteger(city)&&city>=0&&city<63,'城市');
- check(network==='mapped'||network==='planned','服务范围');
+ check(['mapped','expanded','planned'].includes(network),'服务范围');
  const service=state[network];
  const local=city===null?service.totals:service.cities[city];
  const economy=city===null?state.economy:state.markets[city].totals;
