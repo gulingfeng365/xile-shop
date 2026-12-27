@@ -63,3 +63,41 @@ const base={epochId:'fixture',epochAt:1000,works:null,worksType:null,development
 const points=[[13561084,5643502],[13561084,5643628],[13561084,5643640]],legal=(s,m,[x,y])=>{const t=m.map.at(x,y);return !!t&&!t.lake&&!t.water&&!t.network?.tunnel&&!s.blocker('street',x,y,m.map,true)&&s.pedestrianRoadPlace(t,x,y)!=='road'};
 return{ok:!!a&&!!b,publicFixtureOnly:true,old:points.map(p=>legal(oldMap,a,p)),next:points.map(p=>legal(newMap,b,p)),noDataReads:true}}`;
 }
+
+// This builder is deliberately separate from the read-only entry. It creates
+// static code for the sole release integrator to use ONLY in the specifically
+// approved first activation. Must use compatible old-map active/latest and
+// same release lease. A return indicating failure after write is recoverable:
+// inspect marker aggregate; never retry a write blindly.
+export async function buildStaticMotionInitialActivationCAS(oldSource,nextSource,{expectedWorldVersion,compatibleVersion,compatibleDeployment,verifiedReleaseProof}={}){
+ const uuid=x=>typeof x==='string'&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(x);
+ if(!uuid(compatibleVersion)||!uuid(compatibleDeployment)||!/^[a-f0-9]{64}$/.test(verifiedReleaseProof)||!Number.isSafeInteger(expectedWorldVersion)||expectedWorldVersion<1||await pHash(oldSource)!==oldPin||await pHash(nextSource)!==nextPin)throw Error('exact owner-approved activation pins required');
+ let code=preflightReadOnly.toString(),once=(a,b)=>{if(code.split(a).length!==2)throw Error('activation code anchor drift');code=code.replace(a,b)};
+ once('const expectedVersion="261978f8-07f0-49a1-a25f-e3ca23f9e348",expectedDep="be13a05e-4138-4693-bbb7-be38f0532580";','const expectedVersion='+JSON.stringify(compatibleVersion)+',expectedDep='+JSON.stringify(compatibleDeployment)+';');
+ once("const start=await fence();if(!start)return closed('version-or-binding-drift');",`
+ const start=await fence();if(!start)return closed('version-or-binding-drift');
+ const artifact=await read(p+'/content/v2'),z=typeof artifact==='string'?artifact:new TextDecoder().decode(artifact),boundary=z.slice(0,z.indexOf('\\r\\n')),shaText=async s=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s))),x=>x.toString(16).padStart(2,'0')).join('');
+ const expectedModules={'worker.js':'551fed3ddcf2d02f5e72a20b06c13218c52c1b89748b1417dde0e5332b9936cd','pop-formal-local-scene-runtime.mjs':'12c5d9181bff64e39b9bb446e7fd65a97a90cae10343b713f80ba4807eadb71e','pop-formal-motion-encounter-runtime.mjs':'6e53d8bf24866563d46c088a53b0e945e6cc97415656931cb869ca686d3d91e3','vehicle-parking-runtime.mjs':'7bac5b3da17a6b20a2059d08c486877d764e86d6cebace0673872344e8bc75c2'};
+ const parts=z.split(boundary).slice(1,-1);if(parts.length!==36)return closed('compatible-artifact-module-count');const got=new Set();for(const part of parts){const i=part.indexOf('\\r\\n\\r\\n'),n=part.slice(0,i).match(/name="([^"]+)"/)?.[1];if(Object.hasOwn(expectedModules,n)){if(got.has(n)||await shaText(part.slice(i+4,-2))!==expectedModules[n])return closed('compatible-artifact-drift');got.add(n)}}if(got.size!==4)return closed('compatible-artifact-source-unverified');
+ `);
+ const a="return {ok:true,worldVersion:g.version,headsInspected:2,sameDynamicFrame:true,geometryAndHeadsStable:true,approvedScopeAndEpochVerified:true,scopeUnchanged:true,players,generatedNpc,generatedGrantTablesExist:gt[0]?.n===2,generatedMotionGrantVerified:false,generatedReanchorImplemented:false,authorizesAnyMotion:false,writes:0,allowMapPreflight:players.total===1&&players.identityEligible===1&&players.priorProofMatched===1&&players.legacyHashMatched===1&&players.originalScopeMatched===1&&players.bothLegal===1&&generatedNpc.total===1&&generatedNpc.priorProofMatched===1&&generatedNpc.legacyHashMatched===1&&generatedNpc.originalScopeMatched===1&&generatedNpc.bothLegal===1};";
+ once(a,`
+ const ready=players.total===1&&players.identityEligible===1&&players.priorProofMatched===1&&players.legacyHashMatched===1&&players.originalScopeMatched===1&&players.bothLegal===1&&generatedNpc.total===1&&generatedNpc.priorProofMatched===1&&generatedNpc.legacyHashMatched===1&&generatedNpc.originalScopeMatched===1&&generatedNpc.bothLegal===1;
+ if(!ready)return closed('head-legality-or-original-proof-failed');
+ const guards=await query("SELECT name,sql FROM sqlite_schema WHERE type='trigger' AND name IN ('world63_formal_motion_guard','world63_formal_motion_apply') ORDER BY name");
+ const gh={'world63_formal_motion_guard':'3c6e89d6fa3737344dd2f4ab7068dc68535ba062fa46e1171b4e8e58895d6771','world63_formal_motion_apply':'d8d4afd1c66c9cc03d343eda92f709160ef3e2508d7a6a3ce2e6bbe821337500'};if(guards.length!==2)return closed('migrated-guard-not-present');for(const k of guards){if(await shaText(k.sql)!==gh[k.name])return closed('migrated-guard-drift')}
+ const nextStatic='39c81bb241a8f8b56fddb70d152ba66f514e33b3cb52af97ab1c8e064ff1297c',proof=`+JSON.stringify(verifiedReleaseProof)+`;
+ const nextHash=await shaText(JSON.stringify(stable(['formal-motion-topology-v2',nextStatic,e,o,w,d,[...f].sort((u,v)=>u.firm-v.firm)])));
+ if(nextHash===legacy)return closed('first-static-revision-must-change');
+ // Same-worldVersion head can still change concurrently. Match the full
+ // bounded snapshot (including exact private headRows) inside the single SQL
+ // statement. The connector never emits or stores these bound values.
+ const markerSql='WITH latest AS ('+snapshot+') INSERT INTO world63_formal_motion_static_revision_v1(epoch_id,epoch_at,revision,static_map_revision,topology_hash,prior_topology_hash,release_proof,works,development,fronts) SELECT epochId,epochAt,1,?,?,?, ?,works,development,fronts FROM latest WHERE version=? AND processedMs=? AND epochId=? AND epochAt=? AND works IS ? AND worksType IS ? AND development IS ? AND developmentType IS ? AND fronts IS ? AND headCount=2 AND headRows IS ? AND NOT EXISTS(SELECT 1 FROM world63_formal_motion_static_revision_v1) AND NOT EXISTS(SELECT 1 FROM world63_formal_motion_static_reanchor_intent_v1) RETURNING revision';
+ const args=[...bound,nextStatic,nextHash,legacy,proof,g.version,g.processedMs,g.epochId,g.epochAt,g.works,g.worksType,g.development,g.developmentType,g.fronts,g.headRows];
+ let wrote=false;try{const result=await query(markerSql,args);wrote=result.length===1&&result[0].revision===1}catch{return {ok:false,reason:'activation-result-uncertain-inspect-marker',writes:null,authorizesAnyMotion:false}}
+ if(!wrote)return closed('activation-cas-not-applied');
+ const final=await query("SELECT count(*) n FROM world63_formal_motion_static_revision_v1 WHERE revision=1 AND static_map_revision='"+nextStatic+"' AND release_proof='"+proof+"'");
+ return{ok:final.length===1&&final[0].n===1,markerRevision:1,writes:1,playersVerified:players.total,generatedHistoricalVerified:generatedNpc.total,generatedMotionGrantVerified:false,authorizesAnyMotion:false,requiresImmediateCompatibleTargetDeployment:true};
+ `);
+ return 'async()=>{'+closure(oldSource,'oldMap')+'\\n'+closure(nextSource,'newMap')+'\\n'+code+'\\nreturn preflightReadOnly('+expectedWorldVersion+',oldMap,newMap)}';
+}
