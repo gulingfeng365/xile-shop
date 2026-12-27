@@ -1415,6 +1415,9 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
      action(market,'休息','rest',{},!!work||me.rested===data.tick||me.energy>=100);
      if(me.homeTitle?.sharedUntil>data.tick)el(market,'p','客房临时安置还剩 '+(me.homeTitle.sharedUntil-data.tick)+' 班，结束后可售回');
      else button(market,'售回 '+sale.price+' 元',()=>confirmOffer('sell',sale.unit,sale.price,sale.serial),data.paused)
+    }else if(!data.preview&&me.lease?.until>data.tick&&homeTiming?.active!==true){
+     // The ordinary GET can carry an older saved tick than its signed clock.
+     el(market,'p',homeLeaseTimingText(homeTiming));
     }else if(me.lease?.until>data.tick){
      const home=apartment(me.lease.unit);
      el(market,'p','已租住 '+home.name+' · '+(data.preview?'剩余 '+(me.lease.until-data.tick)+' 班':homeLeaseTimingText(homeTiming)));
