@@ -257,3 +257,123 @@ export function crosstown(old,stations){
   }
  }
 }
+
+/** City-scoped materialization. The original full builder remains available
+ * for parity and existing clients. Never use compact rows as route/ground
+ * proof: every dynamic API delegates to the original materialized adapter.
+ */
+export function lazyCrosstown(old,stations){
+ if(!(stations instanceof Map)||!Array.isArray(old?.list))throw TypeError('invalid crosstown inputs');
+ const groups=new Map(),rows=new Map(),stems=new Map(),sources=new Map(),materialized=new Map();
+ const retainedKeys=new Map(),retainedHubs=new Set();
+ for(const source of old.list){
+  const {city,number}=source,id=city+'|'+number;
+  if(sources.has(id))throw Error('duplicate city bus number '+id);
+  sources.set(id,source);
+  if(!groups.has(city))groups.set(city,[]);
+  groups.get(city).push(source);
+  if(!city&&(number===5||number>=7&&number<=13)){
+   for(const leg of source.legs)retainedKeys.set(leg.key,source);
+   retainedHubs.add(source.hub);continue
+  }
+  const [j,first,deltas]=survey[id]??[];
+  if(!Number.isSafeInteger(j)||!Number.isSafeInteger(first)||typeof deltas!=='string')throw Error('missing crosstown survey '+id);
+  let last=first;for(const v of deltas)last+=v.charCodeAt(0)-84;
+  const stem=source.hub.replace(/站$/u,'');
+  if(!rows.has(j))rows.set(j,[]);
+  rows.get(j).push({city,number,first,last,deltas});
+  if(!stems.has(stem))stems.set(stem,new Set());
+  stems.get(stem).add(city)
+ }
+ function prepare(city){
+  if(!groups.has(city))return null;
+  if(!materialized.has(city)){
+   // Real, separate Maps. Commit only a completely validated original
+   // factory result, with no partial station mutation or fake Map facade.
+   const staged=new Map(stations),adapter=crosstown({list:groups.get(city)},staged);
+   for(const [name,stop] of staged)if(!stations.has(name))stations.set(name,stop);
+   materialized.set(city,adapter)
+  }
+  return materialized.get(city)
+ }
+ const number=(city,n)=>{const source=sources.get(city+'|'+n);
+  if(!source)return undefined;
+  return prepare(source.city)?.book.numbers.get(city+'|'+n)};
+ function route(key){
+  if(typeof key!=='string')return null;
+  const match=/^ct329\/(\d+)\|(\d+)\/-?1\/\d+$/.exec(key);
+  const source=match&&sources.get(match[1]+'|'+match[2]);
+  if(!source)return null;
+  const adapter=prepare(source.city);
+  return adapter?.owns(key)?adapter:null
+ }
+ const entry=key=>retainedKeys.get(key)??route(key)?.book.byKey.get(key);
+ function lookup(name){
+  if(typeof name!=='string')return undefined;
+  const at=name.lastIndexOf('·');if(at<0)return undefined;
+  for(const city of stems.get(name.slice(0,at))??[]){
+   const found=prepare(city).lookup(name);if(found)return found
+  }
+ }
+ function station(name){
+  if(stations.has(name))return stations.get(name);
+  lookup(name);return stations.get(name)
+ }
+ function hub(name){
+  if(retainedHubs.has(name))return true;
+  const found=lookup(name);
+  return !!found&&prepare(found.city).book.hubs.has(name)
+ }
+ function fringe(i,j){
+  if(rows.has(j))return null;
+  for(const offset of [-1,1,-2,2])for(const row of rows.get(j+offset)??[]){
+   let col=row.first;
+   if(Math.abs(col-i)<=2)return {city:row.city,distance:Math.abs(offset)===1?.79:.92};
+   for(const v of row.deltas){
+    col+=v.charCodeAt(0)-84;
+    if(Math.abs(col-i)<=2)return {city:row.city,distance:Math.abs(offset)===1?.79:.92}
+   }
+  }
+  return null
+ }
+ function close(x,y,radius){
+  const out=[],j=Math.round((y-280)/720);
+  for(let a=j-radius;a<=j+radius;a++)for(const q of rows.get(a)??[]){
+   if(x>=(q.first-radius)*840&&x<=(q.last+1+radius)*840)out.push(number(q.city,q.number))
+  }
+  return out
+ }
+ const service=key=>route(key)?.service(key)??null;
+ function services(x,y,selected){
+  const set=new Set(close(x,y,3));if(selected?.id)set.add(selected);
+  return [...set].flatMap(e=>e.legs.map(l=>service(l.key)))
+ }
+ function nearby(w,t,x,y){
+  const ordered=close(x,y,3),cities=new Set(ordered.map(e=>e.city)),poses=new Map(),out=[];
+  for(const city of cities)for(const bus of prepare(city).nearby(w,t,x,y)){
+   const key=bus.route.endsWith('#rest')?bus.route.slice(0,-5):bus.route;
+   poses.set(key,bus)
+  }
+  for(const e of ordered)for(const leg of e.legs){const b=poses.get(leg.key);if(b)out.push(b)}
+  return out
+ }
+ function boardingStops(x,y,planning=false){
+  if(!Number.isFinite(x)||!Number.isFinite(y))return [];
+  const limit=(planning?3000:1200)*metre,ordered=close(x,y,Math.ceil(limit/720)+1);
+  const rank=new Map(ordered.map((e,i)=>[e,i])),cities=new Set(ordered.map(e=>e.city)),out=[];
+  for(const city of cities)for(const item of prepare(city).boardingStops(x,y,planning)){
+   const e=prepare(city).lookup(item.station.name);
+   out.push({item,rank:rank.get(e),side:item.station.d===1?0:1})
+  }
+  return out.sort((a,b)=>a.item.distance-b.item.distance||a.rank-b.rank||a.side-b.side)
+   .slice(0,planning?undefined:4).map(q=>q.item)
+ }
+ return {cities:[...groups.keys()],forCity:city=>prepare(city)?.book.list??[],materializedCount:()=>materialized.size,
+  entry,number,hub,station,fringe,service,services,nearby,boardingStops,point,lookup,
+  owns:key=>!!route(key),at:(w,t,key)=>route(key)?.at(w,t,key)??null,
+  next:(t,key,name)=>route(key)?.next(t,key,name)??null,
+  journey:(key,to)=>route(key)?.journey(key,to)??null,
+  rideIdentity:(w,ride,closures=[])=>route(ride?.key)?.rideIdentity(w,ride,closures)??null,
+  rideAt:(w,t,ride,closures=[])=>route(ride?.key)?.rideAt(w,t,ride,closures)??null,
+  arrived:(w,t,ride,closures=[])=>route(ride?.key)?.arrived(w,t,ride,closures)??null}
+}

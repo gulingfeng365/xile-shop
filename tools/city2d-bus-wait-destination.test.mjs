@@ -11,7 +11,7 @@ const planned={from:'甲站',to:'乙站'},destination={x:24000,y:0,name:'总统�
 function show({trip={state:'wait',leg:planned,destination},wait={from:'甲站',to:'乙站',route:'1',planned,line:{label:'1路',throughTo:'总站'}},issue='',board=false,menu=false,at=true,bus=null,x=0,y=0,enter=false}={}){
  const ctx={autoTrip:trip,busWait:wait,world63OwnerPlay:false,silverRide:null,
   busCaption:{textContent:''},busBoard:{},busCancel:{},busHud:{},x,y,metresFor,destinationDistanceLabel,
-  arrivedAtTransitPlatform:()=>at,transportStops:new Map(),silverTraffic:()=>bus,canEnterSilver:()=>board,
+  arrivedAtTransitPlatform:()=>at,routeStop:name=>ctx.transportStops.get(name),transportStops:new Map(),silverTraffic:()=>bus,canEnterSilver:()=>board,
   pocketModalOpen:()=>menu,$:{},enterSilverBus:()=>enter,
   stationWaitText:()=> ' · 预计等候 20 秒（现实时间）',
   society:{trafficTime:()=>100,boardingIssue:()=>issue},renderedBuses:new Map(),paused:()=>false,
