@@ -54,10 +54,10 @@ function compileUrbanParts(layout,kind,access){
  return partitionCandidateRectangles(bound,parts,hall,access,overlays);
 }
 // Shared C partition accounting for any already source-validated arrangement.
-export function partitionCandidateRectangles(bound,inputParts,hall,access,overlays=[]){
+export function partitionCandidateRectangles(bound,inputParts,hall,access,overlays=[],{reserveAdditionalCore=true}={}){
  const parts=inputParts.slice();
  if(!validRect(bound)||parts.some((p,i)=>!validRect(p.rect)||!within(p.rect,bound)||parts.slice(0,i).some(q=>overlaps(p.rect,q.rect))))return null;
- const core=coreCandidate(bound,parts,hall,access);
+ const core=reserveAdditionalCore?coreCandidate(bound,parts,hall,access):null;
  if(core)parts.push(core);
  const all=parts.concat(remainingRectangles(bound,parts));
  const total=all.reduce((n,p)=>n+p.areaM2,0),floorArea=area(bound);
