@@ -61,9 +61,9 @@ try{
  assert.equal((await post('activate-address-only',v,{}, {},wrongEnv)).status,503);assert.equal(count('world63_address_inventory_approval_v1'),0);
  let r=await post('activate-address-only',v);assert.equal(r.status,200);v=await r.json();assert(v.approved);assert.equal(v.registered,0);assert.equal(count('world63_address_inventory_approval_v1'),1);
  let stale=v;
- for(let i=0;i<8;i++){
+ for(let i=0;i<31;i++){
   let rb=reads,wb=writes;
-  r=await post('register-next-addresses',v);assert.equal(r.status,200,JSON.stringify(await r.clone().json()));const w=await r.json();assert(w.registered-v.registered>0&&w.registered-v.registered<=8);groups.push({step:i+1,registered:w.registered,readCalls:reads-rb,writeCalls:writes-wb});
+  r=await post('register-next-addresses',v);assert.equal(r.status,200,JSON.stringify(await r.clone().json()));const w=await r.json();assert(w.registered-v.registered>0&&w.registered-v.registered<=2);groups.push({step:i+1,registered:w.registered,readCalls:reads-rb,writeCalls:writes-wb});
   if(i===0){assert.equal((await post('register-next-addresses',stale)).status,409);assert.equal((await status()).registered,w.registered)}
   v=w;
  }
