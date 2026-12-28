@@ -16,7 +16,7 @@ import {legalRegisteredPark} from './world63-vehicle-parking.mjs';
 import {principalMigrationDDL} from './world63-formal-npc-economy-principal.mjs';
 import {familyFinanceAuthority,familyFinancePath,familyBankCarSchema,createFamilyFinance} from './world63-family-mobility-loans.mjs';
 const day=86400000;
-export async function loansFixture({principal=600,maximumInterest=9,weeks=12,wage=8000,finance=true}={}){
+export async function loansFixture({principal=600,maximumInterest=9,weeks=12,wage=8000,finance=true,extraReceipts=[]}={}){
  const s=await gatewayScene(),{db,uid,env,cookie}=s;
  const from=s.head().worldMs,worldMs=from+30*day,until=worldMs+day;
  const total=quoteCar(1).total,cashLimit=total-(finance?principal:0)+5000;
@@ -27,7 +27,13 @@ export async function loansFixture({principal=600,maximumInterest=9,weeks=12,wag
   ...familyDriveSchema,familyTrafficSchema[0],...familyRightsSchema,...familyMarketSchema,...familyBankCarSchema])db.exec(ddl);
  db.prepare("INSERT INTO society_receipts VALUES(?,?,?,?,?,?)")
   .run(uid,'test-wage',JSON.stringify({type:'pay',request:'test-wage'}),wage,3,from);
- db.prepare("UPDATE society_world SET version=3,body=json_set(body,'$.now',?,'$.tick',?)").run(worldMs,Math.floor(worldMs/shiftMs));
+ db.exec('UPDATE society_world SET version=3');
+ for(const [i,{type,amount}] of extraReceipts.entries()){
+  db.prepare('INSERT INTO society_receipts VALUES(?,?,?,?,?,?)')
+   .run(uid,'supplement-'+i,JSON.stringify({type}),amount,4+i,from);
+  db.exec('UPDATE society_world SET version=version+1');
+ }
+ db.prepare("UPDATE society_world SET body=json_set(body,'$.now',?,'$.tick',?)").run(worldMs,Math.floor(worldMs/shiftMs));
  Object.assign(s.clock,{worldMs:worldMs+125,motionMs:worldMs});
  const m=testMembers[0],q={...s.head(),worldMs,map:world};
  const issue=(office,evidence,extra)=>recordFamilyRight(env.XILE_DB,q,{...m,op:'issue',verified:true,prior:null,evidence,until,...extra},office);

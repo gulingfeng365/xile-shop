@@ -169,7 +169,7 @@ async function fixture(t,partitions=2,national=false){
   run('INSERT INTO world63_c38_initial_household_receipt_v1 VALUES(?,?,?,?,?,?,?,?,?)',p.epochId,p.epochAt,id,p.manifestId,d.district,worldVersion,roster.length,JSON.stringify(roster),hash(roster));
  }
  const open=readMobility=>openFamilyCoverage({scope,c38:C,readMobility},token);
- return {open,addFamily,addMember,env,run,sqlite,scope,reader,plan,changes:()=>sqlite.prepare('SELECT total_changes() n').get().n};
+ return {open,addFamily,addMember,env,run,sqlite,scope,c38:C,reader,plan,changes:()=>sqlite.prepare('SELECT total_changes() n').get().n};
 }
 
 test('verified partitions, whole cross-window households, unavailable titles and no data leakage',async t=>{
@@ -524,4 +524,35 @@ if(process.env.FAMILY_NATIONAL_SCAN==='1')test('national 600k original windows â
  assert.equal(f.changes(),before);
  assert.equal(reader.combineByOrigin(rows.slice(1),token).code,'incomplete-job');
  t.diagnostic(JSON.stringify({partitions:rows.length,cities:byCity.length,districts:byDistrict.length,people:summary.selectedPeople,registered:summary.allRegistered}));
+});
+
+if(process.env.FAMILY_MOBILITY_INTEGRATION==='1'&&process.env.CITY_NATIONAL==='1')
+test('original approved cross-window household passes through the same authority and projection adapter without an account or title',async t=>{
+ const {openNationalFamilyObservation,familyObservationAuthority}=await import('./world63-family-mobility-observe.mjs');
+ const {familyRightsSchema}=await import('./world63-family-mobility-rights.mjs');
+ const {default:projectionProof}=await import('./world63-c38-income-projection-proof.json',{with:{type:'json'}});
+ const {scope,c38,env,sqlite,changes,addFamily}=await fixture(t);
+ await addFamily('cross',[511,512]);
+ for(const sql of familyRightsSchema)sqlite.exec(sql);
+ let hits=0;
+ const readServices=q=>{
+  hits++;
+  assert.equal(q.members.length,2);
+  return {...q,sourceRef:'coverage-owner',verified:true,completeLicences:true,completeParking:true,
+   city:0,model:1,area:'urban',transit:1,initial:{sourceRef:'score-map',score:17,scoreIncome:new Map([[17,1200]])}};
+ };
+ const before=changes();
+ const service=await openNationalFamilyObservation(env,{...p,worldVersion,worldMs},{projectionProof,readServices},familyObservationAuthority);
+ assert.ok(service);
+ const reader=await service.openCoverage({scope,c38});
+ assert.ok(reader);
+ const read=start=>reader.readOwned(env,{start,worldVersion,worldMs},token);
+ const result=reader.combineByOrigin([await read(1),await read(0)],token);
+ assert.ok(result.ok,result.code);
+ const {summary}=result;
+ assert.equal(summary.verifiedHouseholds,1);
+ assert.equal(summary.verifiedMembers,2);
+ assert.equal(summary.demand.zero,1);assert.equal(summary.registered.vehicles,null);
+ assert.equal(summary.visible.vehicles,null);assert.equal(hits,1);
+ assert.equal(changes(),before);
 });

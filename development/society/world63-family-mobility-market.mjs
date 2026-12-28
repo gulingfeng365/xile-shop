@@ -1,5 +1,6 @@
 // The market owner records an already approved household decision. This
 // service neither signs a budget nor turns a C38 tendency into consent.
+import {readFamilyWagePeriod} from './world63-family-mobility-income.mjs';
 import {marketBays} from './world63-family-mobility-bay-fence.mjs';
 import {readFamily,familyCivilFence} from './world63-family-mobility-roster.mjs';
 import {privatePassenger} from './world63-family-mobility.mjs';
@@ -94,42 +95,6 @@ export async function cancelFamilyPurchase(db,{approval,evidence},authority){
  return !!row||!!await read(db,`SELECT 1 ok FROM ${withdrawals} WHERE approval=? AND evidence=?`,approval,evidence);
 }
 
-// Only receipts in a complete approved interval count. Household savings,
-// sale proceeds, trial budgets, transfers and loan principal are not wages.
-async function income(db,q,family,terms){
- const receipts=[];
- for(const m of family.members){
-  const npc=m.sourceKind==='generated-npc';
-  const actor=npc?(await read(db,`SELECT principal_key k FROM society_npc_economic_principals
-   WHERE epoch_id=? AND epoch_at=? AND ordinal=? AND cid=? AND generation=?`,
-   q.epochId,q.epochAt,m.ordinal,m.cid,m.generation))?.k:m.sourceKey;
-  ok(actor);
-  const changes=await read(db,`SELECT 1 changed FROM society_pop_events WHERE epoch_id=? AND epoch_at=?
-    AND ordinal=? AND event_type='household' AND world_ms>? LIMIT 1`,q.epochId,q.epochAt,m.ordinal,terms.from);
-  ok(!changes,'家庭构成在结算期内已变更');
-  const {results}=await db.prepare(`SELECT r.request_id,r.command,r.delta,r.version FROM society_receipts r
-    INDEXED BY world63_family_monthly_receipts_v1 WHERE actor=? AND world_ms>=? AND world_ms<?
-    AND version<=? AND delta<>0 ORDER BY world_ms,version LIMIT 2049`)
-   .bind(actor,terms.from,terms.closedAt,q.worldVersion).all();
-  ok(results.length<=2048);
-  for(const r of results){
-   if(r.delta<=0)continue;
-   if(npc){
-    if(r.command!=='npc-wage')continue;
-    ok(await read(db,`SELECT 1 ok FROM society_npc_economic_authorizations WHERE principal_key=? AND request_id=?
-      AND kind='npc-wage' AND delta=? AND world_version=?`,actor,r.request_id,r.delta,r.version-1));
-   }else{
-    let action;
-    try{action=JSON.parse(r.command)}catch{continue}
-    if(!['pay','handover','cancel'].includes(action?.type)&&!(action?.type==='quit'&&action.settle===true))continue;
-   }
-   receipts.push({id:JSON.stringify([m.ordinal,r.request_id]),cid:m.cid,generation:m.generation,
-    kind:'payroll',amount:r.delta,verified:true,committed:true});
-  }
- }
- return {unit:'game-month',periodComplete:true,closedAt:terms.closedAt,receipts};
-}
-
 export function marketFence(q,selection){
  const {approval,rights,terms,bays}=selection;
  const r=familyRightsFence(q,rights);
@@ -166,7 +131,7 @@ export async function readMarketSelection(db,q,approval,authority,finance){
  const driver=await readFamilyLicence(db,q,family.members.find(x=>x.ordinal===t.driverOrdinal));
  const right=await readFamilyParking(db,{...q,map:q.world,city:t.city},t.bayKey,t.model);
  ok(driver&&right&&right.monthlyCost===0,'驾驶或免费停车许可无效');
- const period=await income(db,q,family,t);
+ const period=await readFamilyWagePeriod(db,family,t);
  const readBasis=(_,scope)=>({...scope,payer:m,driver,period,verified:true,until:row.until_ms,fence:'world-head',
   budget:t.budget,need:t.need,offers:[{model:t.model,listing:t.listing,stockRef:t.stockRef,stockVerified:true,right,
    monthlyFuel:t.monthlyFuel,serviceVisitsPerYear:t.serviceVisitsPerYear,operatingEstimateRef:t.operatingEstimateRef}]});

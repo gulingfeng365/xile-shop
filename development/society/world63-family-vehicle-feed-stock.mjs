@@ -2,6 +2,7 @@
 // cursor input, account opening, guessed household, plate issue or write.
 import {vehicleInstanceId} from './world63-registered-vehicle-key.mjs';
 import {populationIndexInfo} from './world63-pop-generated-index.mjs';
+import {GROUPS} from './world63-c38-income-distribution.mjs';
 import {familyVehicleReadAuthority} from './world63-family-vehicle-feed-core.mjs';
 import {readIndexedFamilyVehicleFeed} from './world63-family-vehicle-feed.mjs';
 
@@ -34,6 +35,7 @@ const empty=()=>({households:0,members:0,reviewedEmptySlots:0,verifiedParked:0,p
  observedPrivateOwnedSlots:0,observedActiveRentalSlots:0,observedExpiredRentalSlots:0,
  verifiedFleets:0,registeredOwned:0,registeredRentals:0,knownVisibility:0,visible:0,
  verifiedZero:0,verifiedOne:0,verifiedMultiple:0,
+ targets:0,observedIncome:0,desiredZero:0,desiredOne:0,desiredMultiple:0,desiredVehicles:0,
  completeSlotHouseholds:0,incompleteSlotHouseholds:0,zeroOwnedSlots:0,oneOwnedSlot:0,multipleOwnedSlots:0});
 const keys=['unknownSlots','explicitEmptySlots','observedPrivateOwnedSlots',
  'observedActiveRentalSlots','observedExpiredRentalSlots'];
@@ -79,8 +81,21 @@ function reconcile(v,f,q){
   v.knownVisibility=1;v.visible=g.mapVehicles;
  }
 }
+function addTarget(v,f,q){
+ const t=f?.demand;
+ if(!t)return;
+ if(f.verified!==true||!['epochId','epochAt','worldVersion','worldMs','householdId'].every(k=>f[k]===q[k])||
+  t.householdId!==q.householdId||!GROUPS.includes(t.group)||!natural(t.desired)||t.desired>2||
+  !['initial','observed'].includes(t.basis)||t.writes!==0)throw Error('unverified demand');
+ v.targets=1;v.observedIncome=Number(t.basis==='observed');
+ v[t.desired===0?'desiredZero':t.desired===1?'desiredOne':'desiredMultiple']=1;
+ v.desiredVehicles=t.desired;
+}
 function report(v){
- return {...v,verifiedParked:v.parkingReads?v.verifiedParked:null,registeredOwned:v.verifiedFleets?v.registeredOwned:null,
+ const {targets,observedIncome,desiredZero,desiredOne,desiredMultiple,desiredVehicles,...stock}=v;
+ const demand=targets?{households:targets,observedIncome,initialIncome:targets-observedIncome,
+  zero:desiredZero,one:desiredOne,multiple:desiredMultiple,vehicles:desiredVehicles}:null;
+ return {...stock,...(demand?{demand}:{}),verifiedParked:v.parkingReads?v.verifiedParked:null,registeredOwned:v.verifiedFleets?v.registeredOwned:null,
   registeredRentals:v.verifiedFleets?v.registeredRentals:null,visible:v.knownVisibility?v.visible:null};
 }
 function add(a,b){for(const k of Object.keys(b))a[k]+=b[k]}
@@ -121,6 +136,7 @@ export async function openFamilyVehicleStock(db,input,authority,{readSlots=readI
     const registry=readRegistry?await readRegistry({XILE_DB:db},q):null;
     const slots=await readSlots(db,q,registry?.completeTitleRead?registry.garage?.cars:undefined);
     const v=count(slots,members,pin);
+    addTarget(v,registry,q);
     if(registry?.completeTitleRead&&v.completeSlotHouseholds){
      if(slots.matchedRegistry!==true)throw Error('wrong title');
      reconcile(v,registry,q);

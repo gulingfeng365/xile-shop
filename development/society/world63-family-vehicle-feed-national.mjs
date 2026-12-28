@@ -35,9 +35,11 @@ async function inspectTitle(db,q,car){
  return true;
 }
 
-export function createNationalVehicleRegister({manifestId,world}={},authority){
+export function createNationalVehicleRegister({manifestId,world,assessment=null}={},authority){
  if(authority!==familyVehicleReadAuthority||!world?.at||typeof manifestId!=='string'||!manifestId)return null;
- const readInputs=async(env,pin)=>{
+ if(assessment&&typeof assessment.read!=='function')return null;
+ const readInputs=async(env,pin,family)=>{
+  const inputs=assessment?await assessment.read(env,family):null;
   const members=[];
   for(const m of pin.members){
    const licence=await readFamilyLicence(env.XILE_DB,{...pin,manifestId},m);
@@ -45,9 +47,11 @@ export function createNationalVehicleRegister({manifestId,world}={},authority){
    // still has to match registeredOwner and the independent slot reader.
    members.push({...m,kind:'private',licensed:!!licence});
   }
-  return {...pin,members,verified:true};
+  return {...pin,members,verified:true,market:inputs?.market,visibleInstances:inputs?.visibleInstances};
  };
- const read=createFamilyRegistry({manifestId,world,reviewMissing:verifiedVacancy,inspectTitle,readInputs},familyRegistryAuthority);
+ const read=createFamilyRegistry({manifestId,world,reviewMissing:verifiedVacancy,inspectTitle,readInputs,
+  familyDemand:assessment?.familyDemand,familyVehicleTarget:assessment?.familyVehicleTarget,
+  offset:assessment?.offset},familyRegistryAuthority);
  const readRegistry=async(env,q)=>{
   if(q.manifestId!==manifestId)return null;
   const record=await read(env,q);

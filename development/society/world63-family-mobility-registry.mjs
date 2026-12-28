@@ -104,7 +104,9 @@ export function createFamilyRegistry({manifestId,world,readInputs,reviewMissing,
   const members=family.members.map(m=>take(m,[...identity,'age','lifeState']));
   const proofs=members.map((m,i)=>({...m,titleRevision:holders[i]?.revision??null,
    vehicleInstanceId:holders[i]?.caravan?.vehicleInstanceId??null}));
-  const data=await readInputs(env,{...pin,members:proofs});
+  // The third argument is the frozen original roster, only for the
+  // server-side source reader. Never include source keys in a projection.
+  const data=await readInputs(env,{...pin,members:proofs},family);
   if(!certified(data,pin))return null;
   const bindings=bindTitles(members,holders,data);
   if(!bindings)return null;

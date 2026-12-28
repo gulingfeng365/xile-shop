@@ -9,7 +9,8 @@ import {createFamilyFinance,familyFinanceAuthority,familyFinancePath} from './wo
 import {readFamilyLicence,licensedAssignment} from './world63-family-mobility-rights.mjs';
 import {assignedFamilyUse} from './world63-family-mobility-assignment.mjs';
 import {readFamily} from './world63-family-mobility-roster.mjs';
-import {createFamilyDispatch,familyDispatchAuthority} from './world63-family-mobility-dispatch.mjs';
+import {createFamilyDispatch,familyDispatchAuthority,readDispatchPin} from './world63-family-mobility-dispatch.mjs';
+import {openNationalFamilyObservation,familyObservationAuthority} from './world63-family-mobility-observe.mjs';
 import * as drive from './world63-family-mobility-driving.mjs';
 
 export const familyRuntimeAuthority=Symbol('approved national Worker assembly');
@@ -29,9 +30,10 @@ async function readPeers(env,q){
  return results;
 }
 
-export function createFamilyVehicleRuntime({site,bank=site,manifestId,readModes}={},authority){
+export function createFamilyVehicleRuntime({site,bank=site,manifestId,readModes,readFrame,readServices,projectionProof}={},authority){
  if(authority!==familyRuntimeAuthority||typeof site?.fetch!=='function'||typeof bank?.fetch!=='function'||typeof manifestId!=='string'||
-   !manifestId||manifestId.length>128||manifestId.trim()!==manifestId||readModes!=null&&typeof readModes!=='function')return null;
+   !manifestId||manifestId.length>128||manifestId.trim()!==manifestId||
+   [readModes,readFrame,readServices].some(f=>f!=null&&typeof f!=='function')||readServices&&!projectionProof)return null;
  const readAssignment=licensedAssignment(assignedFamilyUse(manifestId));
  const readAccess=async(env,subject)=>{
   const db=env.XILE_DB,q={...subject,manifestId};
@@ -44,7 +46,24 @@ export function createFamilyVehicleRuntime({site,bank=site,manifestId,readModes}
   return {...q,verified:true,canRead:true,canPurchase:false,availableModes:modes,
    canDrive:!!selection?.licence&&selection.driverOrdinal===q.ordinal&&selection.expires>q.worldMs};
  };
- const readRegistry=(env,q,world)=>createNationalVehicleRegister({manifestId,world},familyVehicleReadAuthority).readRegistry(env,q);
+ // Only the owner's private snapshot pass can request a demand projection.
+ // The signed map can receive a count for its own household, never a list
+ // of instance IDs, individual incomes or underwriting criteria.
+ const openObservation=(env,pin,planning)=>openNationalFamilyObservation(env,pin,{
+  readServices:planning&&readServices?scope=>readServices(env,scope):undefined,projectionProof,
+  readFrame:readFrame?scope=>readFrame(env,scope):undefined
+ },familyObservationAuthority);
+ const snapshot=async env=>{
+  const pin=await readDispatchPin(env,manifestId,familyDispatchAuthority);
+  return pin?openObservation(env,pin,true):null;
+ };
+ const readRegistry=async(env,q,world)=>{
+  if(readFrame){
+   const source=await openObservation(env,q,false);
+   return source?.readMobility(env,q)??null;
+  }
+  return createNationalVehicleRegister({manifestId,world},familyVehicleReadAuthority).readRegistry(env,q);
+ };
  const routes=new Map([
   [familyVehiclePath,createFamilyVehicleGateway({readAccess,readRegistry},familyGatewayAuthority)],
   [familyFinancePath,createFamilyFinance({manifestId,bank,readPeers},familyFinanceAuthority)],
@@ -75,5 +94,5 @@ export function createFamilyVehicleRuntime({site,bank=site,manifestId,readModes}
   if(path===familyVehiclePath&&request.method!=='GET')return denied(405);
   return handle(request,env);
  }});
- return Object.freeze({worker,step:dispatch.step});
+ return Object.freeze({worker,step:dispatch.step,snapshot});
 }
