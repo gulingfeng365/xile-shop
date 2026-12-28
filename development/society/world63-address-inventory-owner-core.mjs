@@ -129,30 +129,30 @@ export function createAddressInventoryOwner(deps,authority){
   }catch{return fail('scope-unavailable')}
  }
  async function registerGroup(env,context,{scope:s,offset,maxChildren=64}={}){
-  let added=0,priorCount=0;
+  let added=0,priorCount=0,phase='gate';
   const stop=code=>({...fail(code),registrationWrites:added,previouslyRegistered:priorCount,partial:added>0});
   try{
    if(!await gate(env,context)||!N(offset)||offset%64!==0||!N(maxChildren)||maxChildren<1||maxChildren>64)return stop('owner-or-active-scope-unverified');
-   const active=await verifiedStored(s);if(!active)return stop('owner-or-active-scope-unverified');
+   phase='stored-scope';const active=await verifiedStored(s);if(!active)return stop('owner-or-active-scope-unverified');
    const group=m.groups.find(g=>g.offset===offset);if(!group||group.count>64||group.candidateCount<1||group.candidateCount>64)return stop('group-outside-scope');
-   const frame=await resolveFrame(s);if(!frame)return stop('world-pin-or-geometry-changed');
+   phase='frame-witness';const frame=await resolveFrame(s);if(!frame)return stop('world-pin-or-geometry-changed');
    const pin=currentFrame?addressFramePin(s,frame):m.pin;
-   let journal=await readGroup(db,s,offset),tuples,frameSaved=false;
-   const current=await deps.readInventoryPreflight(env,{pin,offset,limit:group.count});
+   phase='read-group';let journal=await readGroup(db,s,offset),tuples,frameSaved=false;
+   phase='read-preflight';const current=await deps.readInventoryPreflight(env,{pin,offset,limit:group.count});
    if(!batchCurrent(current,s,group,pin))return stop('current-group-unverified');
    if(!journal){
-    if(!await verifyReview(s,offset,current,frame))return stop('group-digest-or-rights-changed');
+    phase='verify-review';if(!await verifyReview(s,offset,current,frame))return stop('group-digest-or-rights-changed');
     tuples=current.clearCandidates.map(tupleFor);const planHash=await sha([s.manifestSha,offset,tuples]);
-    if(!await saveFrame(s,frame)||!await activeFence(s,active.scope_hash,frame))return stop('scope-or-world-changed');frameSaved=true;
-    try{await db.prepare('INSERT INTO world63_address_inventory_group_v1 VALUES(?,?,?,?,?,?,?,?,?)').bind(s.epochId,s.epochAt,s.approvalId,offset,group.candidateDigest,tuples.length,canonical(tuples),planHash,clock()).run()}catch{}
+    phase='save-frame';if(!await saveFrame(s,frame)||!await activeFence(s,active.scope_hash,frame))return stop('scope-or-world-changed');frameSaved=true;
+    phase='write-group';try{await db.prepare('INSERT INTO world63_address_inventory_group_v1 VALUES(?,?,?,?,?,?,?,?,?)').bind(s.epochId,s.epochAt,s.approvalId,offset,group.candidateDigest,tuples.length,canonical(tuples),planHash,clock()).run()}catch{}
     journal=await readGroup(db,s,offset);
     if(!journal||journal.plan_hash!==planHash||journal.entries_json!==canonical(tuples))return stop('group-plan-cas-conflict');
    }
-   tuples=JSON.parse(journal.entries_json);
+   phase='verify-journal';tuples=JSON.parse(journal.entries_json);
    if(!Array.isArray(tuples)||journal.group_digest!==group.candidateDigest||journal.candidate_count!==group.candidateCount||tuples.length!==group.candidateCount||
     await sha(tuples)!==group.candidateDigest||journal.plan_hash!==await sha([s.manifestSha,offset,tuples]))return stop('journal-unverified');
    const pending=[];
-   const priorRows=await all(db,currentFrame?'SELECT '+registryFrameColumns+' FROM world63_residential_unit_registration_v1 r'+registryFrameJoin+' WHERE r.epoch_id=? AND r.epoch_at=? AND r.home_id IN (SELECT value FROM json_each(?))':"SELECT * FROM world63_residential_unit_registration_v1 WHERE epoch_id=? AND epoch_at=? AND home_id IN (SELECT value FROM json_each(?))",s.epochId,s.epochAt,JSON.stringify(tuples.map(t=>t[0])));
+   phase='prior-receipts';const priorRows=await all(db,currentFrame?'SELECT '+registryFrameColumns+' FROM world63_residential_unit_registration_v1 r'+registryFrameJoin+' WHERE r.epoch_id=? AND r.epoch_at=? AND r.home_id IN (SELECT value FROM json_each(?))':"SELECT * FROM world63_residential_unit_registration_v1 WHERE epoch_id=? AND epoch_at=? AND home_id IN (SELECT value FROM json_each(?))",s.epochId,s.epochAt,JSON.stringify(tuples.map(t=>t[0])));
    const priorByHome=new Map(priorRows.map(r=>[r.home_id,r]));
    for(const tuple of tuples){
     const r=priorByHome.get(tuple[0]);if(r&&r.world_version>pin.worldVersion)return stop('historical-frame-ahead');const checked=await existingReceipt(deps,s,r,tuple);
@@ -161,9 +161,9 @@ export function createAddressInventoryOwner(deps,authority){
    }
    if(!exactTuples(current.clearCandidates.map(tupleFor),pending)||current.clearCandidates.some(r=>r.approved!==false||r.legalVacancy!==null))return stop('pending-rights-changed');
    if(!pending.length)return {ok:true,replayed:true,registrationWrites:0,assignmentWrites:0,previouslyRegistered:priorCount,remaining:0};
-   const top=await deps.readWorldGeometry(env,pin);
+   phase='read-geometry';const top=await deps.readWorldGeometry(env,pin);
    if(!top||!same(top,pin,pinFields)||top.geometryDigest!==s.geometryDigest)return stop('geometry-or-world-changed');
-   const geometry=new Map(),wave=pending.slice(0,maxChildren);
+   phase='verify-geometry';const geometry=new Map(),wave=pending.slice(0,maxChildren);
    for(const [homeId,gsha,sleep] of wave){
     const row=await deps.catalogue.get(homeId);
     if(!row||row.geometrySha!==gsha)return stop('catalogue-changed');
@@ -171,9 +171,9 @@ export function createAddressInventoryOwner(deps,authority){
     if(!live?.verified||live.homeId!==homeId||live.geometrySha!==gsha||live.sleepingPlacesVerified!==sleep||live.worldVersion!==pin.worldVersion||live.epochId!==s.epochId||live.epochAt!==s.epochAt||live.currentlyResidential!==true||live.safeDoorAndStairs!==true)return stop('geometry-unverified');
     geometry.set(homeId,live);
    }
-   if((!frameSaved&&!await saveFrame(s,frame))||!await activeFence(s,active.scope_hash,frame))return stop('scope-or-world-changed');
+   phase='fence-before-child';if((!frameSaved&&!await saveFrame(s,frame))||!await activeFence(s,active.scope_hash,frame))return stop('scope-or-world-changed');
    let authorized=null;
-   const registry=deps.createRegistryOwner({
+   phase='registry-owner';const registry=deps.createRegistryOwner({
     db,catalogue:deps.catalogue,now:clock,
     quotaOwner:{prepareQuotaUse:()=>null},readAdmittedGenerated:async()=>null,
     readTrustedIssuer:(key,kind)=>key===s.issuerKeyId&&kind==='register'?deps.readTrustedIssuer(key,kind):null,
@@ -189,22 +189,28 @@ export function createAddressInventoryOwner(deps,authority){
     // callback and SQL trigger fence again before writing. Keep old flow's
     // pre-sign fence when the fixed-frame signer is used.
     if(!currentFrame&&!await activeFence(s,active.scope_hash,frame))return stop('scope-or-world-changed');
-    const existing=await existingReceipt(deps,s,await readRegistry(db,s,homeId,currentFrame),tuple);
+    phase='child-read-existing';const existing=await existingReceipt(deps,s,await readRegistry(db,s,homeId,currentFrame),tuple);
     if(existing===false)return stop('existing-registration-conflict');if(existing===true){priorCount++;continue;}
     const id=await childId(s,homeId),issuedAt=clock(),expiresAt=Math.min(s.expiresAt,issuedAt+3600000);
     if(issuedAt<s.issuedAt||expiresAt<=issuedAt)return stop('scope-expired');
     const child={domain:childDomain,basis,grantId:'address-reg-'+id,decisionReceipt:'address-decision-'+id,issuerKeyId:s.issuerKeyId,batchApprovalId:s.approvalId,epochId:s.epochId,epochAt:s.epochAt,worldVersion:pin.worldVersion,issuedAt,expiresAt,homeId,geometrySha:gsha,catalogueProofSha:s.catalogueProofSha};
-    const childBefore=canonical(child);const signed=await deps.signChildGrant(Object.freeze({...s}),Object.freeze({...child}),Object.freeze({...pin}));const signature=signed?.signature??signed;
+    phase='child-sign';const childBefore=canonical(child);const signed=await deps.signChildGrant(Object.freeze({...s}),Object.freeze({...child}),Object.freeze({...pin}));const signature=signed?.signature??signed;
     if(canonical(child)!==childBefore||!exact(child,childFields)||!await verifySignature(deps,s.issuerKeyId,'register',deps.registrationGrantBytes(child),signature))return stop('child-signature-unverified');
     authorized=child;
-    const result=await registry.register({grant:child,signature},deps.registryAuthority);
+    phase='child-register';const result=await registry.register({grant:child,signature},deps.registryAuthority);
     authorized=null;
-    const saved=await existingReceipt(deps,s,await readRegistry(db,s,homeId,currentFrame),tuple);
+    phase='child-readback';const saved=await existingReceipt(deps,s,await readRegistry(db,s,homeId,currentFrame),tuple);
     if(saved!==true)return stop(result?.code??'registration-result-unverified');
     if(result?.writes===1)added++;else priorCount++;
    }
    return {ok:true,registrationWrites:added,assignmentWrites:0,previouslyRegistered:priorCount,remaining:pending.length-wave.length,continuation:pending.length>wave.length,offset};
-  }catch{return stop('registration-unavailable')}
+  }catch(error){
+   // Only fixed stage/class identifiers reach the existing protected owner API.
+   // Never return raw exception, SQL, database data, actor, grant or signature.
+   const message=typeof error?.message==='string'?error.message:'';
+   const category=/too many (subrequests|sql|queries|variables)|limit exceeded/i.test(message)?'limit':/D1_TYPE_ERROR|unsupported type|bind.*parameter/i.test(message)?'bind':/D1_ERROR|SQLITE_|D1_EXEC_ERROR/i.test(message)?'database':/CPU time|timed? out|timeout/i.test(message)?'timeout':error?.name==='TypeError'?'type':error?.name==='ReferenceError'?'reference':'other';
+   return stop('registration-unavailable-'+phase+'-'+category);
+  }
  }
  async function revoke(env,context,{scope:s,grant,signature}={}){
   try{
