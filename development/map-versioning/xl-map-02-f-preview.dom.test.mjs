@@ -14,7 +14,11 @@ class Element{
  all(k){return this.children.flatMap(n=>[...(n.attrs.has(k)?[n]:[]),...n.all(k)]);}
 }
 test('generated inline script executes six districts, keyboard door details and layer resets in VM DOM',()=>{
- const data=previewData(),markup=renderQinglanInteractive(data);
+ const data=previewData();
+ data.districts[0].pinnedVisualLayer={visible:false,revision:2,digest:'synthetic-off-ui-regression'};
+ data.districts[1].pinnedVisualLayer={visible:true,revision:3,digest:'synthetic-color-ui-regression'};
+ data.districts[1].pavingColor='#517d65';
+ const markup=renderQinglanInteractive(data);
  const ids=new Map([...markup.matchAll(/<([a-z0-9]+)\b[^>]*id="([^"]+)"/g)].map(([,tag,id])=>[id,new Element(tag)]));
  ids.get('preview-data').textContent=markup.match(/<script id="preview-data" type="application\/json">([\s\S]*?)<\/script>/)[1];
  const script=markup.match(/<script>([\s\S]*?)<\/script>/)[1];
@@ -28,7 +32,9 @@ test('generated inline script executes six districts, keyboard door details and 
   const geometry=n=>n.all('data-block').map(q=>[q.getAttribute('data-block'),q.getAttribute('x'),q.getAttribute('y')]);
   assert.deepEqual(geometry(get('source')),geometry(get('candidate')));
   assert.equal(get('candidate').all('data-door').length,d.originalBlocks.flatMap(b=>b.geometry.lots).length);
-  assert.equal(get('candidate').all('data-paving').length,d.streetscape.blocks.flatMap(b=>b.paintPatches).length);
+  assert.equal(get('candidate').all('data-paving').length,d.pinnedVisualLayer?.visible===false?0:d.streetscape.blocks.flatMap(b=>b.paintPatches).length);
+  if(d.pinnedVisualLayer?.visible===false)assert.equal(get('candidate').all('data-tree-review').length,0);
+  if(d.pavingColor)assert.ok(get('candidate').all('data-paving').every(n=>n.getAttribute('fill')===d.pavingColor));
   assert.equal(get('source').all('data-paving').length,0);
   assert.equal(get('candidate').all('data-seam').length,12);
   const door=get('candidate').all('data-door')[0];

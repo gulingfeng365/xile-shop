@@ -58,13 +58,14 @@ function selectBlock(d,g){const b=d.streetscape.blocks.find(q=>q.blockKey===g.ke
 }
 function actionable(node,fn,name){node.setAttribute('tabindex','0');node.setAttribute('role','button');node.setAttribute('aria-label',name);node.addEventListener('click',fn);node.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();fn();}});}
 function draw(svg,d,candidate){
+ candidate=candidate&&d.pinnedVisualLayer?.visible!==false;
  svg.replaceChildren();const minX=Math.min(...d.originalBlocks.map(b=>b.geometry.x)),minY=Math.min(...d.originalBlocks.map(b=>b.geometry.y)),maxX=Math.max(...d.originalBlocks.map(b=>b.geometry.x+840)),maxY=Math.max(...d.originalBlocks.map(b=>b.geometry.y+720));
  const x=a=>a-minX,y=a=>a-minY,points=a=>a.map(([u,v])=>x(u)+','+y(v)).join(' ');
  svg.setAttribute('viewBox','-25 -25 '+(maxX-minX+50)+' '+(maxY-minY+130));
  for(const {geometry:g} of d.originalBlocks){const street=d.streetscape.blocks.find(b=>b.blockKey===g.key),localX=u=>x(g.x+u),localY=v=>y(g.y+v);
   const block=el('rect',{x:x(g.x),y:y(g.y),width:840,height:720,fill:'#f0eddc',stroke:'#a5ab9b','stroke-width':2,'data-block':g.key});actionable(block,()=>selectBlock(d,g),'街块 '+g.key);svg.append(block);
   for(const line of [g.horizontal,g.centerline])svg.append(el('polyline',{points:points(line),fill:'none',stroke:candidate?d.surfacePalette:'#9b9e93','stroke-width':52,'pointer-events':'none'}));
-  if(candidate&&$('paint').checked)for(const p of street.paintPatches){const [u,v,w,h]=p.localBounds;svg.append(el('rect',{x:localX(u),y:localY(v),width:w,height:h,fill:'#2a9d8f','data-paving':'true','pointer-events':'none'}));}
+  if(candidate&&$('paint').checked)for(const p of street.paintPatches){const [u,v,w,h]=p.localBounds;svg.append(el('rect',{x:localX(u),y:localY(v),width:w,height:h,fill:d.pavingColor??'#2a9d8f','data-paving':'true','pointer-events':'none'}));}
   for(const [i,[u,v,w,h]] of g.boxes.entries())svg.append(el('rect',{x:localX(u),y:localY(v),width:w,height:h,fill:candidate?d.rolePalette[i%3]:'#d1cbbb',stroke:'#666','stroke-width':2,'pointer-events':'none'}));
   if($('trees').checked){for(const p of street.existingTreeLocations)svg.append(el('circle',{cx:localX(p.localPoint[0]),cy:localY(p.localPoint[1]),r:10,fill:'#486d47','pointer-events':'none'}));
    if(candidate)for(const p of street.treeProposals){const n=el('rect',{x:localX(p.localPoint[0]-12),y:localY(p.localPoint[1]-12),width:24,height:24,stroke:'#ad7011',fill:'#d49b2f','stroke-width':3,'data-tree-review':'true'});n.append(el('title',{},'待审查植树点；非已植树 / '+p.knownBPathStatus));if(p.knownBPathStatus==='hold-known-path-proximity'){n.setAttribute('fill','none');n.setAttribute('stroke','#b32124');n.setAttribute('stroke-dasharray','5 4');}svg.append(n);}}
@@ -78,7 +79,7 @@ function render(){
  $('kpi').replaceChildren();for(const [k,v] of Object.entries(summarize(d))){const n=html('div','');n.append(html('b',v),html('span',k));$('kpi').append(n);}
  draw($('source'),d,false);draw($('candidate'),d,true);selectBlock(d,d.originalBlocks[4].geometry);
  $('sections').replaceChildren();for(const b of d.streetscape.blocks)for(const s of b.sections){const tr=html('tr','');for(const v of [b.blockKey,(s.axis==='horizontal'?'横':'纵')+' / '+s.sampleAlongWorldUnits,s.sampledContinuousRoadWidthM??'未知',(s.footwayWidthM.negative??'未知')+' / '+(s.footwayWidthM.positive??'未知')])tr.append(html('td',v));$('sections').append(tr);}
- $('evidence').textContent='A影子shard：'+(d.evidence.shardId??'未知')+'；导航修订：'+(d.evidence.navRevision??'未知')+'。B未取得局部边缘证据的门点：'+d.evidence.blocks.flatMap(b=>b.doors).filter(q=>q.status!=='local-road-edge').length+'；正式到场均未验证。';
+ $('evidence').textContent='A影子shard：'+(d.evidence.shardId??'未知')+'；导航修订：'+(d.evidence.navRevision??'未知')+'。B未取得局部边缘证据的门点：'+d.evidence.blocks.flatMap(b=>b.doors).filter(q=>q.status!=='local-road-edge').length+'；正式到场均未验证。'+(d.pinnedVisualLayer?' F视觉版本 '+d.pinnedVisualLayer.revision+' / '+d.pinnedVisualLayer.digest+'（'+(d.pinnedVisualLayer.visible?'候选可见':'关闭视觉层，原几何示意')+'）。':' 未绑定F视觉层版本。');
 }
 for(const id of ['district','doors','seams','paint','trees'])$(id).addEventListener('change',render);
 $('reset').addEventListener('click',()=>{for(const id of ['doors','seams','paint','trees'])$(id).checked=true;render();});
