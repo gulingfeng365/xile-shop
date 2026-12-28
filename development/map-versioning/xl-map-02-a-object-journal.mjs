@@ -132,6 +132,11 @@ export function openShadowObjectJournal({directory,manifest,baseSnapshot,verifyO
          return {receipt,journalPin,seq,replayed:false,activationEligible:false};
        }catch(e){if(db.isTransaction)db.exec('ROLLBACK');throw e;}
      },
+     planObjectDelta(q){return guardRead().store.planObjectDelta(q)},
+     validateObjectDelta(q){return guardRead().store.validateObjectDelta(q)},
+     readStageReceipt(id){return guardRead().store.readStageReceipt(id)},
+     archive(id){return guardRead().store.archive(id)},
+     rollbackReference(id){return guardRead().store.rollbackReference(id)},
      readObject(q){return guardRead().store.readObject(q)},
      readDistrict(q){return guardRead().store.readDistrict(q)},
      receipt(requestId){const {rows,store}=guardRead();const row=rows.find(x=>x.request_id===requestId);return row?store.readStageReceipt(JSON.parse(row.archive_text).payload.receipt.stageId):null},

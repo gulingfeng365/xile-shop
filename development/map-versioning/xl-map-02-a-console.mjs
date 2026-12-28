@@ -1,0 +1,137 @@
+// Candidate-only operator workflow. This module does not mount a production
+// route or grant ownership. Versions/owner candidates are explicit injection.
+const sha=x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x);
+const id=x=>typeof x==='string'&&/^[A-Za-z0-9][A-Za-z0-9._:/-]{0,159}$/.test(x);
+const fail=m=>{throw Error(m)};
+const clone=structuredClone;
+const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+const pinKeys=['world','revision','manifestDigest','registryDigest'];
+function checkedPin(p){if(!p||!id(p.world)||!id(p.revision)||!sha(p.manifestDigest)||!sha(p.registryDigest))fail('Invalid registry version pin');return Object.fromEntries(pinKeys.map(k=>[k,p[k]]));}
+
+// Existing editor's exact store protocol, backed by one caller-pinned local
+// SQLite journal. External CAS remains explicit; no silent head following.
+export function journalEditorStore(journal,{getExpectedJournalPin,onCommittedJournalPin}={}){
+ if(!journal||typeof getExpectedJournalPin!=='function'||typeof onCommittedJournalPin!=='function')fail('Explicit journal pin owner required');
+ const store={};
+ for(const key of ['planObjectDelta','validateObjectDelta','readObject','readDistrict','readStageReceipt','archive','rollbackReference']){
+   if(typeof journal[key]!=='function')fail('Journal capability missing');
+   store[key]=(...args)=>journal[key](...args);
+ }
+ store.stageObjectDelta=q=>{
+   const expectedJournalPin=getExpectedJournalPin();if(!sha(expectedJournalPin))fail('External journal pin required');
+   const result=journal.stage({...q,expectedJournalPin});onCommittedJournalPin(result.journalPin);return result.receipt;
+ };
+ return Object.freeze(store);
+}
+
+// CLI/GUI controller, with a strict finite command set. No generic HTTP,
+// raw operation, arbitrary URL, activate or mutable legal-rights command.
+export function createCandidateConsole({versions,currentVersion,call,authorizeOwner,listOwnerCandidates,loadOwnerCandidate}={}){
+ if(!Array.isArray(versions)||!versions.length||!id(currentVersion)||typeof call!=='function'||typeof authorizeOwner!=='function'||typeof listOwnerCandidates!=='function'||typeof loadOwnerCandidate!=='function')fail('Explicit candidate console providers required');
+ const byKey=new Map();
+ for(const v of versions){
+   if(!id(v.key)||byKey.has(v.key)||!sha(v.baseSnapshotDigest))fail('Invalid version entry');
+   byKey.set(v.key,{key:v.key,pin:checkedPin(v.pin),baseSnapshotDigest:v.baseSnapshotDigest});
+ }
+ if(!byKey.has(currentVersion))fail('Unknown current candidate version');
+ let version=byKey.get(currentVersion),selection=null,selectedObject=null,pending=null,choices=[],receipt=null,retry=null,epoch=0;
+ const view=()=>({scope:'isolated-national-candidate-console',version:version.key,readOnly:version.key!==currentVersion,districtId:selection?.districtId??null,
+  object:selectedObject?{kind:selectedObject.kind,id:selectedObject.id}:null,phase:pending?.phase??(receipt?'staged':'idle'),activationEligible:false});
+ const invalidate=()=>{epoch++;pending=null;retry=null;receipt=null;choices=[]};
+ const guard=e=>{if(e!==epoch)fail('Selection changed during request')};
+ const req=async(path,{query,body}={})=>{
+   const e=epoch,v=version,reply=await call(v.key,{path,query,body});guard(e);
+   if(!(reply instanceof Response))fail('Invalid candidate response');
+   if(reply.status!==200)fail('Candidate request rejected: '+reply.status);
+   const value=await reply.json();guard(e);if(value.activationEligible!==false&&path!=='/shadow-object/archive')fail('Unsafe candidate response');
+   return value;
+ };
+ const registry=(name,params={})=>req('/shadow-registry/'+name,{query:{...version.pin,...params}});
+ const ownerScope=()=>({version:version.key,pin:clone(version.pin),districtId:selection?.districtId,object:selectedObject?{kind:selectedObject.kind,id:selectedObject.id,recordDigest:selectedObject.recordDigest}:null});
+ const checkOwner=async(action,e)=>{if(await authorizeOwner(action,ownerScope())!==true)fail('Candidate owner permission denied');guard(e)};
+ const execute=async cmd=>{
+   if(!cmd||typeof cmd!=='object'||Array.isArray(cmd))fail('Invalid command');
+   const keys=Object.keys(cmd).sort().join('|'),allowed={
+    versions:'action',selectVersion:'action|key',districts:'action',selectDistrict:'action|districtId',objects:'action|kind|offset',selectObject:'action|id|kind',
+    candidates:'action',choose:'action|candidateId|requestId',validate:'action',stage:'action',retry:'action',cancel:'action',receipt:'action',archive:'action',rollback:'action',status:'action',
+    snapshotDistrict:'action|snapshotDigest',snapshotObject:'action|id|snapshotDigest',archiveById:'action|stageId',rollbackById:'action|stageId'};
+   if(!Object.hasOwn(allowed,cmd.action)||allowed[cmd.action]!==keys)fail('Unknown or invalid command');
+   switch(cmd.action){
+   case 'versions': return {versions:[...byKey.values()].map(v=>({key:v.key,pin:clone(v.pin),current:v.key===currentVersion})),activationEligible:false};
+   case 'selectVersion': {const v=byKey.get(cmd.key);if(!v)fail('Unknown version');invalidate();version=v;selection=null;selectedObject=null;return view();}
+   case 'districts': {
+      const value=await req('/shadow-map/manifest',{query:{world:version.pin.world,revision:version.pin.revision,manifestDigest:version.pin.manifestDigest}});
+      if(value.shards?.length!==296||value.scope!=='candidate-admin-index-only')fail('Incomplete source district index');
+      return {districts:value.shards.map(s=>({districtId:s.districtId,cityId:s.cityId,stateId:s.stateId})),activationEligible:false};
+   }
+   case 'selectDistrict': {if(!id(cmd.districtId))fail('Invalid district');invalidate();selection=null;selectedObject=null;
+     const value=await registry('district-pin',{districtId:cmd.districtId});selection=value;return clone(value);}
+   case 'objects': {
+     if(!selection||!id(cmd.kind)||!Number.isSafeInteger(cmd.offset)||cmd.offset<0)fail('Select district and kind first');
+     return registry('district',{districtId:selection.districtId,kind:cmd.kind,offset:cmd.offset,limit:100,expectedDistrictDigest:selection.districtDigest});
+   }
+   case 'selectObject': {
+     if(!selection||!id(cmd.kind)||!id(cmd.id))fail('Select district and public object kind/id');
+     invalidate();selectedObject=null;
+     const value=await registry('object',{kind:cmd.kind,id:cmd.id});
+     if(value.status!=='source-record'||!value.districtIds?.includes(selection.districtId))fail('Object outside selected district');
+     selectedObject=value;return clone(value);
+   }
+   case 'candidates': {
+     if(!selection)fail('Select district first');const e=epoch;await checkOwner('list',e);
+     const rows=await listOwnerCandidates(ownerScope());guard(e);
+     if(!Array.isArray(rows)||rows.some(r=>!id(r.candidateId)||!['B','C','D','F'].includes(r.owner)||!sha(r.evidenceDigest))||new Set(rows.map(r=>r.candidateId)).size!==rows.length)fail('Unverified candidate directory');
+     choices=rows.map(({candidateId,owner,evidenceDigest})=>({candidateId,owner,evidenceDigest}));
+     return {candidates:clone(choices),readOnly:version.key!==currentVersion,activationEligible:false};
+   }
+   case 'choose': {
+     if(version.key!==currentVersion||!selection||!id(cmd.requestId))fail('Historical version is read-only');
+     if(pending||retry||receipt)fail('Cancel or reselect before another candidate');
+     const chosen=choices.find(r=>r.candidateId===cmd.candidateId);if(!chosen)fail('Select existing owner candidate');
+     const e=epoch;await checkOwner('load',e);
+     const detail=await loadOwnerCandidate({...ownerScope(),...chosen});guard(e);
+     if(!detail||!same(detail.candidate,chosen)||!Array.isArray(detail.operations)||!detail.operations.length||
+       !Array.isArray(detail.declaredDistricts)||!detail.declaredDistricts.includes(selection.districtId))fail('Original owner candidate scope mismatch');
+     const common={requestId:cmd.requestId,expectedBaseDigest:version.baseSnapshotDigest,operations:clone(detail.operations),declaredDistricts:clone(detail.declaredDistricts)};
+     const plan=await req('/shadow-object/plan',{body:common});if(!sha(plan.planId))fail('Invalid plan receipt');
+     pending={common,plan,phase:'planned'};return clone(plan);
+   }
+   case 'validate': {
+     if(pending?.phase!=='planned')fail('Candidate plan required');
+     const validation=await req('/shadow-object/validate',{body:{...pending.common,expectedPlanId:pending.plan.planId}});
+     if(!sha(validation.validationDigest))fail('Invalid validation receipt');pending.validation=validation;pending.phase='validated';return clone(validation);
+   }
+   case 'stage':
+   case 'retry': {
+     if(cmd.action==='stage'&&pending?.phase!=='validated'||cmd.action==='retry'&&!retry)fail('Validated exact request required');
+     if(cmd.action==='stage')retry={...pending.common,expectedPlanId:pending.plan.planId,expectedValidationDigest:pending.validation.validationDigest};
+     const result=await req('/shadow-object/stage',{body:clone(retry)});
+     if(!sha(result.stageId)||!sha(result.candidateSnapshotDigest))fail('Invalid stage receipt');
+     receipt=result;pending=null;return clone(receipt);
+   }
+   case 'cancel': invalidate();return view(); // no deletion, formal undo or activation
+   case 'receipt': if(!receipt)fail('No confirmed receipt');return clone(receipt);
+   case 'archive': if(!receipt)fail('No confirmed receipt');return req('/shadow-object/archive',{query:{stageId:receipt.stageId}});
+   case 'rollback': if(!receipt)fail('No confirmed receipt');return req('/shadow-object/rollback-reference',{query:{stageId:receipt.stageId}});
+   case 'snapshotDistrict': if(!selection||!sha(cmd.snapshotDigest))fail('Select district and exact snapshot');
+     return req('/shadow-object/district',{query:{snapshotDigest:cmd.snapshotDigest,districtId:selection.districtId}});
+   case 'snapshotObject': if(!selection||!sha(cmd.snapshotDigest)||!id(cmd.id))fail('Select district and exact snapshot/object');
+     {const result=await req('/shadow-object/object',{query:{snapshotDigest:cmd.snapshotDigest,id:cmd.id}});
+      if(!result.value?.districtIds?.includes(selection.districtId))fail('Snapshot object outside selected district');
+      return result;}
+   case 'archiveById': case 'rollbackById':
+     if(!sha(cmd.stageId))fail('Exact stage ID required');
+     return req(cmd.action==='archiveById'?'/shadow-object/archive':'/shadow-object/rollback-reference',{query:{stageId:cmd.stageId}});
+   case 'status': return view();
+   }
+ };
+ let busy=null;
+ const command=async cmd=>{
+   // No cancellation while an actual commit may still be in flight; the
+   // operator must recover/retry the exact request if response was lost.
+   if(busy)fail('Candidate command in progress; await receipt before changing selection');
+   busy=cmd?.action??'invalid';
+   try{return await execute(cmd)}finally{busy=null}
+ };
+ return Object.freeze({command});
+}
