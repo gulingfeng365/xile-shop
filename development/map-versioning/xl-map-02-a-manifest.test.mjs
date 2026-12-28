@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {createHash} from 'node:crypto';
 import {ruralDistrictShards} from '../../site/city2d-rural-shard-index.js';
-import {createMapManifest,measureBuilding,measurePolygon,readMapShard,diffMapManifests,readAdministrativeSeams,planMapChange,validateMapChange,createShadowMapStore} from './xl-map-02-a-manifest.mjs';
+import {createMapManifest,measureBuilding,measurePolygon,readMapShard,diffMapManifests,readAdministrativeSeams,planMapChange,validateMapChange,createShadowMapStore,createMapManifestReader,readMapManifest} from './xl-map-02-a-manifest.mjs';
 const read=p=>JSON.parse(fs.readFileSync(new URL('../../design/world/'+p,import.meta.url)));
 const inputs={regions:read('regions.json'),boundaries:read('administrative-boundaries.geojson'),spatialIndex:read('spatial-index.json'),ruralIndex:ruralDistrictShards,revision:'df9f7d64ef055fa51ee71226381734b749f8b79e'};
 const manifest=createMapManifest(inputs);
@@ -139,4 +139,33 @@ test('bounded shadow store reuses exact unchanged shards and preserves base roll
  const stageStats=stageLimited.stats();
  assert.throws(()=>stageLimited.stageMapChange(otherPlan,other,{expectedBase,requestId:'two'}),/limit/);
  assert.deepEqual(stageLimited.stats(),stageStats);
+});
+
+test('national lightweight index with revision-pinned district and digest-only payload query',()=>{
+ const reader=createMapManifestReader(manifest);
+ const query={world:'YD',revision:manifest.sourceRevision,manifestDigest:manifest.manifestDigest};
+ const idx=reader.readMapManifest(query);
+ assert.equal(idx.selectedCount,296);
+ assert.equal(idx.shards.filter(s=>Object.hasOwn(s,'payload')).length,0);
+ assert.ok(idx.shards.every(s=>!Object.hasOwn(s,'tiles')&&!Object.hasOwn(s,'boundary')&&s.tileDependencies.length>0));
+ const bytes=value=>Buffer.byteLength(JSON.stringify(value),'utf8');
+ const fullBytes=bytes(manifest),indexBytes=bytes(idx);
+ assert.ok(indexBytes<fullBytes/4,`full=${fullBytes}, index=${indexBytes}`);
+ for(const shard of manifest.shards) {
+   const district=reader.readMapManifest({...query,districtId:shard.shardId});
+   assert.equal(district.selectedCount,1);
+   assert.equal(district.shards[0].digest,shard.digest);
+   assert.deepEqual(reader.readMapShard({...query,shardId:shard.shardId,digest:shard.digest}),shard.payload);
+   assert.equal(reader.readMapShard({...query,shardId:shard.shardId,digest:'bad'}),null);
+ }
+ const district=reader.readMapManifest({...query,districtId:manifest.shards[0].shardId});
+ console.log(JSON.stringify({fullBytes,indexBytes,districtIndexBytes:bytes(district),reductionPercent:(100*(1-indexBytes/fullBytes)).toFixed(2)}));
+ assert.deepEqual(readMapManifest(manifest,query),idx);
+ assert.equal(reader.readMapManifest({...query,revision:'stale'}),null);
+ assert.equal(reader.readMapManifest({...query,manifestDigest:'wrong'}),null);
+ assert.equal(reader.readMapManifest({...query,districtId:'unknown'}),null);
+ assert.equal(reader.readMapShard({...query,revision:'stale',shardId:manifest.shards[0].shardId,digest:manifest.shards[0].digest}),null);
+ idx.shards[0].tileDependencies.length=0;
+ assert.ok(reader.readMapManifest(query).shards[0].tileDependencies.length>0);
+ assert.equal(reader.readMapManifest(query).activationEligible,false);
 });

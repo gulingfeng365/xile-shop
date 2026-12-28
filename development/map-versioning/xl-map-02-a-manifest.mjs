@@ -342,3 +342,47 @@ export function createShadowMapStore(base,{expectedBase,maxStages=8,maxBytes=64*
     stats() { return {contentObjects:objects.size,contentBytes:bytes,stages:stages.size,requests:requests.size}; }
   });
 }
+
+// One-time validation of a process-local candidate before serving small
+// index projections. No formal route, permission, active-version claim or
+// per-player metadata. Keep large geometry/tile records at the shard URL
+// boundary (here a pure local read), not in every index response.
+export function createMapManifestReader(manifest) {
+  verifyShadowManifest(manifest);
+  const pin=snapshotPin(manifest),world=manifest.world;
+  const refs=manifest.shards.map(s=>({
+    shardId:s.shardId,districtId:s.districtId,cityId:s.cityId,stateId:s.stateId,
+    digest:s.digest,geometryRevision:s.geometryRevision,navRevision:null,
+    tileDependencies:[...s.payload.tileIds],
+    seamDependencies:s.payload.boundarySeams.map(x=>({seamId:x.seamId,revision:x.revision})),
+    ruralAsset:s.ruralAsset===null?null:{asset:s.ruralAsset.asset,sha256:s.ruralAsset.sha256,bytes:s.ruralAsset.bytes}
+  }));
+  const index=new Map(refs.map(s=>[s.shardId,s]));
+  // Cache serialized payload once to protect local snapshot from mutation.
+  const payloads=new Map(manifest.shards.map(s=>[s.shardId,JSON.stringify(s.payload)]));
+  const base={schema:'xl-map-02-shadow-index-v1',scope:'candidate-admin-index-only',world,pin,
+    stateCount:12,cityCount:63,districtCount:296,activationEligible:false};
+  function matches(query) {
+    return query?.world===world&&query.revision===pin.sourceRevision&&query.manifestDigest===pin.manifestDigest;
+  }
+  return Object.freeze({
+    readMapManifest(query) {
+      if(!matches(query)) return null;
+      const districtId=query.districtId??null;
+      const selected=districtId===null?refs:index.has(districtId)?[index.get(districtId)]:null;
+      return selected?structuredClone({...base,districtId,selectedCount:selected.length,shards:selected}):null;
+    },
+    readMapShard(query) {
+      if(!matches(query)||!index.has(query.shardId)) return null;
+      const shard=index.get(query.shardId);
+      if(shard.digest!==query.digest) return null;
+      const data=payloads.get(query.shardId);
+      return digest(data)===shard.digest?JSON.parse(data):null;
+    }
+  });
+}
+// Convenience one-shot reader for tooling. Reuse createMapManifestReader for
+// repeated local index/shard calls; don't repeatedly validate the whole input.
+export function readMapManifest(manifest,query) {
+  return createMapManifestReader(manifest).readMapManifest(query);
+}
