@@ -2,9 +2,11 @@
 // source and column schema, no substitute state, no original writes.
 import {checkpointLimit,parseBytes} from './world63-national-life-checkpoint.mjs';
 import {columns} from './offline-district-cycle/national-columns.mjs';
+import {child} from './offline-district-cycle/national-roster.mjs';
 import {policy} from './offline-district-cycle/national-editions.mjs';
 const check=(q,why)=>{if(!q)throw Error(why)};
-export async function unpackMobilityLifeDay(bytes,scope,row){
+export async function unpackMobilityLifeDay(bytes,scope,row,range=null){
+ if(range)check([range.fromHome,range.toHome,range.fromPerson,range.toPerson].every(Number.isSafeInteger)&&range.fromHome>=0&&range.toHome>range.fromHome&&range.toHome<=row.households&&range.toHome-range.fromHome<=32768&&range.fromPerson>=0&&range.toPerson>range.fromPerson&&range.toPerson<=row.population&&range.toPerson-range.fromPerson<=131072,'invalid-mobility-range');
  check(bytes instanceof Uint8Array&&bytes.length>=18&&bytes[0]===31&&bytes[1]===139,'invalid-life-state');
  const size=new DataView(bytes.buffer,bytes.byteOffset,bytes.length).getUint32(bytes.length-4,true),max=checkpointLimit(row);
  check(size>max-4*1024*1024&&size<=max,'bad-life-size');
@@ -22,13 +24,15 @@ export async function unpackMobilityLifeDay(bytes,scope,row){
    audit.counts.people===r.population&&audit.counts.households===r.households&&audit.counts.employed===r.employedNow,'mixed-life-scope');
   check(r.policy===policy&&new Uint8Array(new Uint16Array([1]).buffer)[0]===1,'checkpoint-version');
   const specs=[[Float64Array,r.households,'cash','self'],...columns(r),[Uint8Array,r.population,'flags','self'],[Uint8Array,r.population,'pressure','self']];
-  state={day:r.day,report:r,receipts:{}};let found=0;
+  state={day:r.day,report:r,receipts:{},...(range?{range:{...range,minorPrefix:0}}:{})};let found=0;
   fields=specs.map(([Type,len,k,owner='careers'])=>{
-   let target=null;
+   let target=null,copyStart=0,copyEnd=0,countMinorPrefix=false;
    if(owner==='self'&&(k==='cash'||k==='flags')||owner==='receipts'&&k==='periodIncome'){
-    const a=new Type(len);(owner==='self'?state:state.receipts)[k]=a;target=new Uint8Array(a.buffer);found++;
+    const local=range?(k==='flags'?[range.fromPerson,range.toPerson]:[range.fromHome,range.toHome]):[0,len];
+    const a=new Type(local[1]-local[0]);(owner==='self'?state:state.receipts)[k]=a;target=new Uint8Array(a.buffer);found++;
+    copyStart=Type.BYTES_PER_ELEMENT*local[0];copyEnd=Type.BYTES_PER_ELEMENT*local[1];countMinorPrefix=Boolean(range&&k==='flags');
    }
-   return {size:Type.BYTES_PER_ELEMENT*len,target};
+   return {size:Type.BYTES_PER_ELEMENT*len,target,copyStart,copyEnd,countMinorPrefix};
   });
   check(found===3&&start+fields.reduce((a,b)=>a+b.size,0)===size,'unexpected-life-column');header=null;
  }
@@ -48,7 +52,11 @@ export async function unpackMobilityLifeDay(bytes,scope,row){
     else{
      while(columnIndex<fields.length&&columnOffset===fields[columnIndex].size){columnIndex++;columnOffset=0}
      check(columnIndex<fields.length,'unexpected-life-column');const f=fields[columnIndex],take=Math.min(f.size-columnOffset,value.byteLength-at);
-     if(f.target)f.target.set(value.subarray(at,at+take),columnOffset);columnOffset+=take;seen+=take;at+=take;
+     if(f.target){const lo=Math.max(columnOffset,f.copyStart),hi=Math.min(columnOffset+take,f.copyEnd);
+      if(hi>lo)f.target.set(value.subarray(at+lo-columnOffset,at+hi-columnOffset),lo-f.copyStart);
+      if(f.countMinorPrefix){const end=Math.min(columnOffset+take,f.copyStart);for(let j=columnOffset;j<end;j++)state.range.minorPrefix+=Number((value[at+j-columnOffset]&child)!==0)}
+     }
+     columnOffset+=take;seen+=take;at+=take;
     }
    }
   }
