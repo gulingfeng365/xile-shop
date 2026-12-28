@@ -1,0 +1,87 @@
+{
+  "schema": "xile-school-release-source-contract-v1",
+  "scope": "isolated-nonplayer-v1",
+  "original": {
+    "pr": 635,
+    "ref": "abffa1481216aeab5ad8022575ea7a1cdc3b005a",
+    "archive": "development/releases/g08-campus-r515/",
+    "runtimeSha256": "34c6f29e6a5ac47beceebbc99aad24a97cdd47915d2e8b44838fad17ba9e7902"
+  },
+  "successor": {
+    "pr": 1242,
+    "sourceHead": "fbae3ab9050a6ba6b3fdff1050850777ef2bb5f2",
+    "runtimeStages": [
+      {
+        "module": "tools/compose-world63-g10-vocational-read-compact.mjs",
+        "sha256": "6f910cf0b3823b002c87b901f6efbff3a192d0463ce8dfe3d9eeb7704540ad6e"
+      },
+      {
+        "module": "tools/xl32-g08-campus-canonical-kindergarten.mjs",
+        "sha256": "6bf028eaf1696a51e483c913df6fdee884f777e88906a0b36f4daafdc66b1059"
+      }
+    ],
+    "composer": "tools/compose-world63-g10-six-campus.mjs",
+    "runtimeModule": "pop-campus-vocational-runtime.mjs",
+    "panelSource": "development/society/world63-academic-six-campus-panel.mjs",
+    "panelAsset": "/city2d-academic-vocational-panel.js",
+    "panelSha256": "25029acf5b9b7f7c394311947ea1de7e0dcd7c2e577946295556ac66983c4fee",
+    "gateSource": "development/society/world63-academic-six-campus-gate.js",
+    "gateSha256": "c0e3398fc1da1e5dbd12ca03c0b0061a84ae781fdc06296791476ce637b3df46",
+    "legacySinglePanel": "development/society/world63-academic-vocational-panel.mjs",
+    "legacySinglePanelSha256": "9cc6a88d6c11f04853cf4682c379b06134bf58da8dff4beeba4b17afb9b68a22"
+  },
+  "observedLive": {
+    "version": "bf36ecbd-12cc-47f9-9e9a-8738f0cf0b66",
+    "deployment": "3cef453f-d43b-4808-964b-4efbc30a34e3",
+    "mainSha256": "e5653ce278e84f4159760518b87ccf43121f7132812f81ecf77f281d9cca9a01",
+    "runtimeSha256": "6bf028eaf1696a51e483c913df6fdee884f777e88906a0b36f4daafdc66b1059",
+    "gateSha256": "c0e3398fc1da1e5dbd12ca03c0b0061a84ae781fdc06296791476ce637b3df46",
+    "staticAssets": 266,
+    "modules": 37,
+    "assets": {
+      "/city2d-academic-vocational-panel.js": "25029acf5b9b7f7c394311947ea1de7e0dcd7c2e577946295556ac66983c4fee",
+      "/city2d-society.js": "ba3cb910c23dce25fde9cc4d12345f069022590a4838978ce14f8fcb1fea5356",
+      "/city2d.js": "c60e5af6ed9a14280de15bf677865e7e611ca4e0d441bf8afdcbe55afe19e314",
+      "/open-world.html": "5e13aef5a4b863af9baef387e2b24f33205200a4b23ce120abc9d0570facfafa"
+    }
+  },
+  "seeds": {
+    "0": {
+      "path": "development/releases/g08-campus-r515/campus-0-canonical.json.gzip.b64.000.txt",
+      "gitBlob": "74e32505ebdb673a9766d87871c4a1eba8ad2d0e",
+      "sha256": "01b23636560096d2fdb5dd52d270b2c1552468f8db4a0b50606e442146bb15ee",
+      "ref": "fbae3ab9050a6ba6b3fdff1050850777ef2bb5f2"
+    },
+    "1": {
+      "sha256": "52393e0a26a6e853d4879527259728d9e0c4487d917756aad2fcafcddef4157a",
+      "path": "development/releases/g08-campus-r515/campus-1.json.gzip.b64.000.txt",
+      "gitBlob": "d8be067e49039f23c2f0e28c68d8f5c224dabde9",
+      "ref": "abffa1481216aeab5ad8022575ea7a1cdc3b005a"
+    },
+    "2": {
+      "sha256": "6e969b320ed5de1ad46bc2f83fa7f339ff263db44d10cb5ae4f5769f6fcf444b",
+      "path": "development/releases/g08-campus-r515/campus-2.json.gzip.b64.000.txt",
+      "gitBlob": "fc1720fc67711b222ef10348b4517c0d1a111ffd",
+      "ref": "abffa1481216aeab5ad8022575ea7a1cdc3b005a"
+    },
+    "3": {
+      "sha256": "1e2ef93ebbb36ade07394f1ee4f103f04b6cf5f18f00f1d43907bad3c54cb2d4",
+      "path": "development/releases/g08-campus-r515/campus-3.json.gzip.b64.000.txt",
+      "gitBlob": "7843f01a5bd158b1ede71d7e6f32ffa327077b4e",
+      "ref": "abffa1481216aeab5ad8022575ea7a1cdc3b005a"
+    },
+    "4": {
+      "sha256": "beb583669352f98b46f345c7d0d09c61c97f9d908b212245f309127f1ff9a991",
+      "path": "development/releases/g08-campus-r515/campus-4.json.gzip.b64.000.txt",
+      "gitBlob": "dd7ff54738c9963f76c385cb0da8517fa3c41a47",
+      "ref": "abffa1481216aeab5ad8022575ea7a1cdc3b005a"
+    },
+    "5": {
+      "sha256": "0c2c535103afc7d6839b3bc3737c1647755780eee0c1bd25dd4270669283c15c",
+      "path": "development/releases/g08-campus-r515/campus-5.json.gzip.b64.000.txt",
+      "gitBlob": "ea80295510ae7e4daeb56255aee665e4599d419d",
+      "ref": "abffa1481216aeab5ad8022575ea7a1cdc3b005a"
+    }
+  },
+  "authority": "Source reproduction only. Do not recreate/reseed deployed campus D1; no production writes, upload or route/binding changes. Current shared Worker must be pinned and composed separately. No live QA claim."
+}
