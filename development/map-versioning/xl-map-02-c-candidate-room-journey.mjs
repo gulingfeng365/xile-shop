@@ -13,20 +13,32 @@ export function readExactCandidateRoomPlan(map,review,group,floor,options={}){
  const wanted=group?.floors?.find(f=>f.floor===floor),c=wanted&&compareDoubleBankPlacement(map,review,floor,options);
  return c?.alternatives.find(a=>a.placement.candidateFloorDigest===wanted.candidateFloorDigest)??null;
 }
-export function buildCandidateRoomWalk(group,exact,homeId){
+export function buildCandidateRoomWalk(group,exact,homeId,{shadowFurniture=[]}={}){
  const floor=group?.floors?.find(f=>f.oldKeys.includes(homeId)),p=exact?.plan,w=exact?.placement;
  if(!floor||!p?.bankSourceValidated||w?.door!==group.door||w.floor!==floor.floor||w.candidateFloorDigest!==floor.candidateFloorDigest||!eq(w.floorWorld,floor.worldGeometry))return blocked('exact-candidate-floor-required');
  const room=p.parts.find(x=>x.kind==='private-studio'&&x.homeId===homeId),portal=p.parts.find(x=>x.kind==='door-portal'&&x.index===room?.index);
  if(!room||!portal||!inside(room.door,room.rect)||!inside(room.door,portal.rect))return blocked('target-door-unverified');
  const r=room.rect,fixtures=p.overlays.filter(x=>x.roomIndex===room.index);
  if(fixtures.length!==2||!fixtures.some(x=>x.kind==='bed')||!fixtures.some(x=>x.kind==='private-sanitary-zone')||fixtures.some(x=>!inside(x.rect,r)||!inside([x.rect[0]+x.rect[2],x.rect[1]+x.rect[3]],r)))return blocked('fixture-geometry-unverified');
- const layout={width:r[2],height:r[3],fixtures:fixtures.map(f=>({kind:f.kind,bounds:[f.rect[0]-r[0],f.rect[1]-r[1],f.rect[2],f.rect[3]]}))};
+ const overlap=(a,b)=>a[0]<b[0]+b[2]&&a[0]+a[2]>b[0]&&a[1]<b[1]+b[3]&&a[1]+a[3]>b[1];
+ // Explicit private candidate furniture only: no replacement/removal of
+ // source bed/bath, no wall/door/common-space edits, <=4 bounded overlays.
+ if(!Array.isArray(shadowFurniture)||shadowFurniture.length>4)return blocked('candidate-furniture-limit');
+ const extra=[];
+ for(const f of shadowFurniture){
+  const rr=f?.rect;
+  if(!['candidate-desk','candidate-storage'].includes(f?.kind)||!Array.isArray(rr)||rr.length!==4||!rr.every(Number.isFinite)||rr[2]<12||rr[3]<12||rr[2]>48||rr[3]>48||
+   !inside([rr[0]-8,rr[1]-8],r)||!inside([rr[0]+rr[2]+8,rr[1]+rr[3]+8],r)||[...fixtures,...extra].some(q=>overlap(rr,q.rect)))return blocked('candidate-furniture-placement-unverified');
+  extra.push({kind:f.kind,rect:rr.slice()});
+ }
+ const layout={width:r[2],height:r[3],fixtures:[...fixtures,...extra].map(f=>({kind:f.kind,bounds:[f.rect[0]-r[0],f.rect[1]-r[1],f.rect[2],f.rect[3]]}))};
  const walk=q=>canWalkIndependentStudio({layout},...local(q,r),urbanInteriorDesignAuthority);
  const d=room.door,n=[d[0]===r[0]?1:d[0]===r[0]+r[2]?-1:0,d[1]===r[1]?1:d[1]===r[1]+r[3]?-1:0];
  if(Math.abs(n[0])+Math.abs(n[1])!==1)return blocked('door-wall-orientation-unverified');
  // Door wall segment is the actual opening, width32 from plan. Only
  // approach normal to the exact verified portal center, then native walk.
  const entry=[d[0]+n[0]*8,d[1]+n[1]*8],opening=sample(d,entry);
+ if(extra.some(f=>opening.some(q=>inside(q,[f.rect[0]-6,f.rect[1]-6,f.rect[2]+12,f.rect[3]+12]))))return blocked('candidate-furniture-door-clearance');
  if(Math.min(portal.rect[2],portal.rect[3])!==8||Math.max(portal.rect[2],portal.rect[3])!==32||!walk(entry)||opening.some(q=>!inside(q,r)))return blocked('candidate-opening-blocked');
  const key=q=>q.join(','),queue=[entry],prev=new Map([[key(entry),null]]),points=new Map([[key(entry),entry]]),targets={};
  const dist=(q,b)=>Math.hypot(Math.max(b[0]-q[0],0,q[0]-b[0]-b[2]),Math.max(b[1]-q[1],0,q[1]-b[1]-b[3]));
@@ -48,7 +60,7 @@ export function buildCandidateRoomWalk(group,exact,homeId){
  if(steps.slice(1,-1).some(s=>s.path.some(q=>!walk(q)))||steps.slice(0,-1).some((s,i)=>!eq(s.path.at(-1),steps[i+1].path[0])))return blocked('candidate-room-path-unverified');
  const world=q=>[w.floorWorld.origin[0]+q[0],w.floorWorld.origin[1]+q[1]],worldDoor=world(d);
  if(!eq(floor.worldGeometry.parts.find(q=>q.homeId===homeId)?.door,worldDoor))return blocked('old-door-mismatch');
- const result={status:'candidate-room-walk-only',homeId,floor:floor.floor,candidateFloorDigest:floor.candidateFloorDigest,originalRoomDoor:worldDoor,steps:steps.map(s=>({...s,path:s.path.map(world)})),fixturesApproachable:true,...authority};
+ const result={status:'candidate-room-walk-only',homeId,floor:floor.floor,candidateFloorDigest:floor.candidateFloorDigest,originalRoomDoor:worldDoor,steps:steps.map(s=>({...s,path:s.path.map(world)})),fixturesApproachable:true,...(extra.length?{shadowFurniture:extra,shadowFurnitureOnly:true,actualFireEgressVerified:null}:{}),...authority};
  return {...result,roomWalkDigest:hash(result)};
 }
 export function candidateRoomWalkAt(walk,cursor){
