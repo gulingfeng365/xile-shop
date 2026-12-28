@@ -164,7 +164,10 @@ export function host({scenario,n,extend}){
    const next=mode(scenario,t-t0,duration);
    if(next!==stage){stage=next;enter(stage)}
    if(stage==='crossing'){
-    const arriving=Math.min(n,Math.ceil(n*(t-t0-duration/2)/(duration/6*.5)));
+    // Keep each interaction pair together while staggering pairs.
+    // A cell-wide translation is a contention test, not the physical
+    // route test. Leaving a pair in two cells would censor its turns.
+    const arriving=Math.min(n,2*Math.ceil((n/2)*(t-t0-duration/2)/(duration/6*.5)));
     for(let j=0;j<arriving;j++)if(!switched.has(j))cross(j,t);
    }
    if(stage==='npc'&&t>=npcAt){npcAt=t+200;sampleNPC(t)}

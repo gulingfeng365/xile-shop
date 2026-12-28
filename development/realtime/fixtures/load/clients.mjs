@@ -13,7 +13,7 @@ const {port,scenario,n,token,network,origin}=workerData;
 const roster=slots(scenario,n),rand=unit(2139);
 const byPhase=Object.fromEntries(phaseList(scenario).map(k=>[k,{
  ...metrics(['walking','driving','turnToPeer','turnToSelf','delivery','farInterval','acrossCity','crossCityTurn','recovery']),
- frames:0,near:0,far:0,inputs:0,turns:0,missed:0,maxPopulation:0}]));
+ frames:0,near:0,far:0,inputs:0,turns:0,missed:0,observed:0,unavailable:0,reset:0,cutoff:0,maxPopulation:0}]));
 const totals={connections:0,opens:0,full:0,disconnects:{},resets:{},errors:{},up:0,down:0,
  attempts:0,retransmit:0,peakBuffered:0,peakOnline:0,wireFrames:0,late:0};
 let start=0,duration=0,online=0,ending=false,ready=false;
@@ -63,10 +63,17 @@ function socket(i){
 function client(i){
  const role=roster[i],mate=code(i^1);
  let live=false,next=0,lastMode='',sample=null,farAt=0,offline=0,turn=null,oldInput=null,dropped=false;
+ function endTurn(reason){
+  if(turn&&!turn.remote){
+   const stage=byPhase[turn.stage];
+   stage[turn.eligible?reason:'unavailable']++;
+  }
+  turn=null;
+ }
  const ch=new Channel({open:()=>socket(i),authorized:()=>!ending,check:validView,now,rand,mode:'display',
   onReset(reason){
    if(live){online--;live=false;if(!ending)offline=now()}
-   sample=null;turn=null;oldInput=null;farAt=0;
+   endTurn('reset');sample=null;oldInput=null;farAt=0;
    if(!ending){
     issue(totals.disconnects,reason);
     issue(totals.resets,[start?step(now()):'warmup',ch.state,reason].join('/'));
@@ -100,8 +107,8 @@ function client(i){
      r.near++;
     }
     const other=clients[i^1]?.turn;
-    if(other&&!other.remote&&other.at<=at&&peer.vx===other.dx){
-     other.remote=true;r.turnToPeer.add(at-other.at);
+    if(other&&!other.remote&&other.stage===stage&&other.at<=q.at&&peer.vx===other.dx){
+     other.remote=true;r.observed++;r.turnToPeer.add(at-other.at);
      if(role==='control')r.crossCityTurn.add(at-other.at);
     }
    }else sample=null;
@@ -129,7 +136,7 @@ function client(i){
   // Packet phases differ across sessions. Keep each pair in sync and
   // leave all drops simultaneous for the reconnect-storm test.
   const cadence=kind==='drive'?80:140;
-  if(stage!==lastMode){lastMode=stage;sample=null;farAt=0;oldInput=null;turn=null;next=t+(Math.floor(i/2)*37%cadence)}
+  if(stage!==lastMode){lastMode=stage;sample=null;farAt=0;oldInput=null;endTurn('cutoff');next=t+(Math.floor(i/2)*37%cadence)}
   if(stage==='reconnect'&&!dropped&&t-start>duration*(4+.15)/6){
    dropped=true;ch.socket.drop();return;
   }
@@ -141,13 +148,14 @@ function client(i){
   if(!seq)return;
   phase.inputs++;
   if(action.dx!==undefined&&action.dx!==oldInput){
-   if(turn&&!turn.remote)phase.missed++;
-   turn={seq,at:now(),dx:action.dx,remote:false,local:false};phase.turns++;
+   endTurn('missed');
+   turn={seq,stage,at:now(),dx:action.dx,remote:false,local:false,
+    eligible:clients[i^1]?.ch.views.has(code(i))===true};phase.turns++;
    oldInput=action.dx;
   }
   totals.peakBuffered=Math.max(totals.peakBuffered,ch.socket.bufferedAmount);
  }
- return {ch,update,get turn(){return turn}};
+ return {ch,update,endTurn,get turn(){return turn}};
 }
 
 for(let i=0;i<n;i++)clients.push(client(i));
@@ -166,7 +174,11 @@ parentPort.on('message',q=>{
  if(q.type==='summary'){
   let min=Infinity,max=0,unresolved=0;
   for(const c of clients){
+   c.endTurn('cutoff');
    const k=countVisible(c.ch.views)+1;min=Math.min(min,k);max=Math.max(max,k);if(c.ch.pending)unresolved++;
+  }
+  for(const v of Object.values(byPhase)){
+   if(v.turns!==v.observed+v.missed+v.unavailable+v.cutoff+v.reset)throw Error('turn coverage');
   }
   parentPort.postMessage({type:'summary',report:JSON.parse(JSON.stringify({
    ...totals,online,unresolved,min,max,byPhase,cpuUs:process.threadCpuUsage()

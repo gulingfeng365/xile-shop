@@ -225,3 +225,9 @@ CITY_NATIONAL=1 node --test --test-isolation=none test/receipts.test.mjs ../soci
 接续 c9696b59。千人分散 72 秒首轮 999 人恢复，一名用户在切换驾驶角色时先收到换区消息。测试宿主现在等首帧发出后才送该消息，尚未建基线则走关闭重连。增加按阶段与握手状态区分的重置统计，各区峰值取最大。步行区将发布对齐至错开的 100ms 时钟，保留 10ms 碰撞、租约及跨格边界，单次观察只复制一次角色，客户端发送分散，同步断网不变。
 
 中途复测分散千人 1,000/1,000 恢复，无人数差、双控或残留。仍有 2 次握手超时，步行 101/194ms，中位及 P95。50 人、200 人同区短测分别为 100/111、101/115ms。此后又减少了位置复制和输入同峰，尚待当前提交 5 分钟冒烟与稳态实测。隔离协议吞吐不代表远端实际渲染。测试 node --test --test-isolation=none test/{step,interpolation,channel,gateway,region,interest,pressure,handoff,checkpoints,position,constraints,assembly,subscriptions,receipts,transit,bus-owner,driving,venue,workplace,response,routine-feed,traffic,plaza,membership}.test.mjs 83/83，含未跨界快照、10ms 积分与临界交接。
+
+## S5 · LIFE-10 场景转向核对 · 16:48 UTC
+
+接续 f67d8d5e。前版分散两人 300 秒换区段有 18 次转向未被观察到。脚本跨格平移请求按人错峰，把两名相互观察者分隔一整格，最长 12.5 秒超过 200 米。该结果保留，不能认定全部为丢包或全部为离开范围。现在按对错峰，每人仍有自己的所有权交接。对端须有不早于动作的权威帧，逐次分为已观察、发出时不可见、本人重置、测量截止、可见时被下一次转向取代。所有分项之和必须等于发出次数，最后的未决也不能丢弃。
+
+本目录 node fixtures/load/run.mjs spread 2 48 /tmp/xlrt_ws2c.json，RTT 60ms 注入。54 次转向全部观察到，其中换区段 12/12，对端协议 P95 162ms，两个客户端均恢复。仅为隔离短测。旧版五分钟矩阵按原提交继续采样，新版另做弱网和稳态，连续实际路径由 MASS-03 专项验证。
