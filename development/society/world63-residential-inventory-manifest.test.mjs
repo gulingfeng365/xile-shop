@@ -1,0 +1,15 @@
+import assert from 'node:assert/strict';import {DatabaseSync} from 'node:sqlite';
+import {inventoryRightsSQL} from './world63-residential-inventory-preflight-core.mjs';
+import {groupedInventoryRightsSQL} from './world63-residential-inventory-manifest.mjs';
+const db=new DatabaseSync(':memory:');db.exec(`CREATE TABLE society_world(singleton,version,body);CREATE TABLE society_receipts(actor,command,delta,request_id,version,world_ms);CREATE TABLE society_entities(kind,body);CREATE TABLE society_pop_members(epoch_id,epoch_at,current_json);CREATE TABLE society_npc_economic_principals(epoch_id,epoch_at,actor_json);CREATE TABLE world63_residential_unit_registration_v1(epoch_id,epoch_at,home_id,floor_key);CREATE TABLE world63_residential_family_assignment_v1(epoch_id,epoch_at,home_id);`);
+const epoch='national-initial-world.formal.v2';db.prepare('INSERT INTO society_world VALUES(1,20,?)').run(JSON.stringify({format:2,now:100,works:{'road-5':{}},development:{}}));db.prepare('INSERT INTO society_receipts VALUES(?,?,?,?,?,?)').run('','initial-national-world',0,epoch,2,10);
+const rows=Array.from({length:7},(_,i)=>['road-'+i+'#201','road-'+i+':2','road-'+i,0,i,2]);
+db.prepare('INSERT INTO world63_residential_unit_registration_v1 VALUES(?,?,?,?)').run(epoch,10,rows[0][0],rows[0][1]);db.prepare('INSERT INTO world63_residential_family_assignment_v1 VALUES(?,?,?)').run(epoch,10,rows[0][0]);
+db.prepare('INSERT INTO society_entities VALUES(?,?)').run('people',JSON.stringify({birthHome:{door:rows[1][2],floor:2}}));
+db.prepare('INSERT INTO society_npc_economic_principals VALUES(?,?,?)').run('older-epoch',5,JSON.stringify({homeTitle:{unit:2,floor:2}}));
+db.prepare('INSERT INTO society_pop_members VALUES(?,?,?)').run(epoch,10,JSON.stringify({homeId:rows[3][0]}));
+db.prepare('INSERT INTO society_entities VALUES(?,?)').run('npcs',JSON.stringify({lease:{door:rows[4][2]}}));
+const before=db.prepare('SELECT total_changes() n').get().n,args=[20,epoch,10,JSON.stringify(rows)];
+const a=db.prepare(inventoryRightsSQL).all(...args),b=db.prepare(groupedInventoryRightsSQL).all(...args);
+assert.deepEqual(a,b);assert.equal(b.filter(x=>x.registered||x.assigned||x.changed||x.legacy||x.typed||x.pop).length,6);
+assert.equal(db.prepare('SELECT total_changes() n').get().n,before);assert.equal(db.prepare(groupedInventoryRightsSQL).all(21,epoch,10,JSON.stringify(rows)).length,0);db.close();console.log('grouped rights SQL equals original exact guard, legacy/typed/POP/works/registered+assigned, zero writes / stale head rejected PASS');
