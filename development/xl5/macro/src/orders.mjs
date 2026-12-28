@@ -25,7 +25,7 @@ export function initialize(state,params){
     const wage=payroll(plan,plan.workers);
     const p=plan.price,stockValue=stock*plan.input;
     const z={...plan,baseInput:plan.input,normalUnits:units,stockValue,targetStock:stock,
-      weight:units*p,marketInput:plan.input,receipt:null};
+      weight:units*p,lifetimeRevenue:0,lifetimePayroll:0,lifetimeTaxes:0,receipt:null};
     Object.assign(e,{employees:plan.workers,productivity:plan.productivity,capacity:plan.capacity,
       cash:plan.working/100,price:p/100,debt:plan.debt/100,wage:wage/plan.workers/100,
       unitCost:plan.input/p,inventory:stock,fixedAssets:plan.fixed/100,liabilities:plan.debt/100,

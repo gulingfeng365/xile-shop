@@ -6,7 +6,7 @@ import {payroll,check,bps,rate,clamp,sectors} from './calibration.mjs';
 
 export function minor(value){
   const n=Math.round(value*100);
-  check(Number.isSafeInteger(n)&&Math.abs(value*100-n)<.01,'non-cent bridge '+value);
+  check(Number.isSafeInteger(n)&&Math.abs(value)<2**45&&n/100===value,'non-cent bridge '+value);
   return n;
 }
 export function orderPlan(e,demand){

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {withEngine,available} from '../src/engine.mjs';
 import {adaptEngine,replaceExact} from '../src/overlay.mjs';
 import {calibration,sectorKeys} from '../src/calibration.mjs';
-import {stockQuote,recordCosts,orderPlan} from '../src/firm-inputs.mjs';
+import {minor,stockQuote,recordCosts,orderPlan} from '../src/firm-inputs.mjs';
 import {initialize,positions,prepareOrders,shocks} from '../src/orders.mjs';
 
 const pinned={skip:available()?false:'fetch #26 for national engine tests'};
@@ -68,4 +68,10 @@ test('pinned national firms: verify all first-month stocks, exact paid payroll, 
       assert.equal(later.xl5.openingNet,positions(later));
     }
   },adaptEngine);
+});
+
+test('large cumulative receipts recover whole cents exactly without accepting half cents',()=>{
+  assert.equal(minor(1100820511903.84),110082051190384);
+  assert.equal(minor(-1100820511903.84),-110082051190384);
+  for(const v of [1.00001,1.005,2**45,NaN,Infinity])assert.throws(()=>minor(v));
 });

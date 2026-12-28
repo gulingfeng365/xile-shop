@@ -12,9 +12,17 @@ export function adaptEngine(dir){
   let text=readFileSync(economy,'utf8');
   const swap=(a,b)=>{text=replaceExact(text,a,b)};
   const injected=new URL('./firm-inputs.mjs',import.meta.url).href;
+  text="import {add as sumCents} from "+JSON.stringify(new URL('./money.mjs',import.meta.url).href)+";\n"+text;
   text="import {minor,orderPlan,stockQuote,recordCosts,recordClosure,sectorPressure} from "+JSON.stringify(injected)+";\n"+text;
   swap('const inventoryValue = e.inventory * e.price * e.unitCost;',
        'const inventoryValue = e.xl5.stockValue/100;');
+  swap('e.assets = round(Math.max(0, e.cash) + inventoryValue + Math.max(0, e.fixedAssets));',
+       'e.assets=sumCents(minor(e.cash),minor(inventoryValue),minor(e.fixedAssets))/100;');
+  swap('e.liabilities = round(Math.max(0, e.debt));','e.liabilities=e.debt;');
+  swap('e.equity = round(e.assets - e.liabilities);','e.equity=sumCents(minor(e.assets),-minor(e.liabilities))/100;');
+  swap('e.debt = round(e.debt - e.cash);','e.debt=sumCents(minor(e.debt),-minor(e.cash))/100;');
+  swap('e.lastProfit = round(profit);','e.lastProfit = profit;');
+  swap('e.lastRevenue = round(revenue);','e.lastRevenue = revenue;');
   swap('e.assets + EPS < e.liabilities + e.equity || e.assets - EPS > e.liabilities + e.equity',
        'minor(e.assets) !== minor(e.liabilities) + minor(e.equity)');
   swap('Math.max(0, Math.min(e.capacity, e.employees * e.productivity))',
@@ -37,7 +45,7 @@ export function adaptEngine(dir){
   swap('e.lastValueAdded = round(revenue - output * safePrice * clamp(e.unitCost, 0, 1.5));',
        'e.lastValueAdded=(r.grossOutput-r.material)/100;');
   for(const [k,v] of [['Revenue','revenue'],['Taxes','taxes'],['Payroll','payroll']])
-    swap('round(e.lifetime'+k+' + '+v+')','(minor(e.lifetime'+k+') + minor('+v+'))/100');
+    swap('round(e.lifetime'+k+' + '+v+')','(e.xl5.lifetime'+k+'=sumCents(e.xl5.lifetime'+k+',minor('+v+')))/100');
   swap('  return { output, sales, revenue, valueAdded: e.lastValueAdded,',
        '  recordClosure(e); updateBalanceSheet(e);\n  return { output, sales, revenue, valueAdded: e.lastValueAdded,');
   swap('const targetOutput = Math.min(e.capacity, demand / Math.max(price, 0.01));',
@@ -60,6 +68,8 @@ export function adaptEngine(dir){
        'round(Math.max(policy.priceFloor, e.price * (industry.priceIndex / Math.max(industry.previousPriceIndex, EPS))),2)');
   swap('return nonNegative(realised + householdDemand * 0.55 + previous * 0.45);',
        'return Math.min(householdDemand,nonNegative(realised + householdDemand * 0.55 + previous * 0.45));');
+  swap('const nominalGdp = sum(industries.map(i => i.valueAdded));','const nominalGdp=sum(industries.map(i=>minor(i.valueAdded)))/100;');
+  swap('nominalGdp: round(nominalGdp), realGdp: round(realGdp),','nominalGdp, realGdp,');
   swap('const realGdp = nominalGdp / Math.max(EPS, cpi / 100);',
        'const realGdp=sum(Object.values(next.enterprises).map(e=>e.lastPeriodKey===next.periodKey?(e.xl5.receipt.baseOutput-e.xl5.receipt.baseInputs):0))/100;');
   swap('const inventoryValue = sum(industries.map(i => i.inventory * i.priceIndex));',
