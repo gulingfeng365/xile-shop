@@ -144,7 +144,7 @@ export function ownerLeaseDirectory(storage,{bounds,actorKey,wall=Date.now,makeH
  }
  return {claim,refresh,revoke,current,live}
 }
-export function createOwnerGrantBridge({reader,directory,transport,wall=Date.now}){
+export function createOwnerGrantBridge({reader,directory,transport,wall=Date.now,afterConfirm=null}){
  if(!reader?.read||!reader?.revokeProof||typeof directory!=='function'||['open','confirm','revoke'].some(k=>typeof transport?.[k]!=='function'))throw Error('private owner and Area transport required');
  const status=(code)=>new Response(null,{status:code,headers:{'Cache-Control':'private, no-store'}});
  async function discard(dir,proof,lease=null,forceKnown=false){
@@ -184,7 +184,7 @@ export function createOwnerGrantBridge({reader,directory,transport,wall=Date.now
   try{
    if(!await dir.current(result.lease))return false;
    const reply=await transport.confirm(result.lease.key,result.lease.grant);
-   if(reply?.status===204)return true
+   if(reply?.status===204){if(typeof afterConfirm==='function'){try{await afterConfirm(request,env,p,result.lease)}catch{/* independent read-only observation cannot fail original movement */}}return true}
   }catch{}
   await discard(dir,p,result.lease);return false
  }
