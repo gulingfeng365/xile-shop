@@ -6,8 +6,8 @@ import {unpackMobilityLifeDay} from './world63-national-life-mobility-checkpoint
 import {validLifeClosure,validLifeProgress,validLifeCounts,validNationalCounts,lifeMetrics,publicLifeHash} from './world63-national-life-closure.mjs';
 import {selectLifeReport,lifeCalendar} from './world63-national-life-report.mjs';
 import {populationIndexInfo} from './world63-pop-generated-index.mjs';
-import {openingWallets} from './offline-district-cycle/national-wallets.mjs';
-import {child,workedFlag,dwelling} from './offline-district-cycle/national-roster.mjs';
+import {bandSizes} from './offline-district-cycle/national-wallets.mjs';
+import {child,workedFlag,dwelling,upper} from './offline-district-cycle/national-roster.mjs';
 import {GROUPS,groupOf,equivalenceScale,TARGET} from './world63-c38-income-distribution.mjs';
 
 export const mobilityOverlayAuthority=Symbol('verified sealed model-only mobility scenario');
@@ -71,7 +71,7 @@ export async function openSealedMobilityOverlay({scope,catalogueBytes,progressBy
 function mix(seed){
  let x=seed>>>0;x=Math.imul(x^(x>>>16),0x7feb352d);x=Math.imul(x^(x>>>15),0x846ca68b);return (x^(x>>>16))>>>0
 }
-function stock({group,settlement,housing,adults,seed}){
+function stock(group,settlement,housing,adults,seed){
  const p=mobilityOverlayPolicy,adjust=p.settlementAdjustment[settlement]+p.dwellingAdjustment[housing];
  const owns=mix(seed)%1000<bounded(p.incomeOwnershipPermille[group]+adjust,0,995);
  if(!owns)return 0;
@@ -96,21 +96,39 @@ function validateTotals(v){
   v.scenarioBusLegs===v.originalBusLegs-v.scenarioCarLegsFromExactBus&&v.scenarioWalkLegs===v.originalWalkLegs-v.scenarioCarLegsFromAggregateLongWalk&&
   v.originalWorked*2===v.originalCommuteLegs&&v.scenarioCarLegs<=v.scenarioOperableVehicles*2&&v.tenureUnknownHouseholds===v.households
 }
+// The original wallet band assignment orders each (urban/rural, size)
+// pool separately. Reuse its exact bandSizes and upper-bound functions,
+// but compute the index directly from source place prefix counts. No
+// opening wallet is fabricated or allocated; current sealed cash stays intact.
+const urban=kind=>kind==='main'||kind==='satellite'||kind==='town';
+function openingBandPlan(d,income){
+ const count=[[0,0,0,0],[0,0,0,0]];
+ for(const p of d.places){const side=+urban(p.kind);for(let i=0;i<4;i++)count[side][i]+=p.sizes[i]}
+ const pools=count.map((sizes,side)=>{const rows=bandSizes((side?income.urban:income.rural).groups,sizes);return sizes.map((total,i)=>{
+  let step=367;while(true){let a=step,b=total||1;while(b)[a,b]=[b,a%b];if(a===1)break;step+=2}
+  let end=0;const ends=rows.map(r=>end+=r[i]);check(end===total,'overlay-band-pool');
+  return {total,step,ends}
+ })});
+ const used=[[0,0,0,0],[0,0,0,0]],ranges=d.places.map(p=>{const side=+urban(p.kind),before=used[side].slice();for(let i=0;i<4;i++)used[side][i]+=p.sizes[i];return {side,before}});
+ check(used.every((a,side)=>a.every((n,i)=>n===pools[side][i].total)),'overlay-band-count');
+ return (place,size,within)=>{const {side,before}=ranges[place],pool=pools[side][size-1],index=((before[size-1]+within)*pool.step+17)%pool.total;const band=upper(pool.ends,index);
+  check(nat(band)&&band<6,'overlay-opening-band');return band};
+}
 function books(d,state){
- const {flags}=state,households=state.report.households,families=new Uint32Array(households+1),places=[];
+ const {flags}=state,households=state.report.households,places=[];
  check(flags.length===d.population&&state.cash.length===households,'overlay-household-shape');
  let person=0,home=0;
  for(const p of d.places){
   const first=person,from=home;
   check(Array.isArray(p.sizes)&&p.sizes.length===4&&p.sizes.every(nat),'overlay-source-sizes');
-  for(let i=0;i<4;i++)for(let n=0;n<p.sizes[i];n++){families[home++]=person;person+=i+1}
-  check(person-first===p.population,'overlay-place-population');places.push({first,home:from,end:home})
+  for(let i=0;i<4;i++){home+=p.sizes[i];person+=(i+1)*p.sizes[i]}
+  check(person-first===p.population,'overlay-place-population');places.push({first,home:from,end:home,last:person})
  }
- families[home]=person;
- check(person===d.population&&home===households,'overlay-household-count');return {families,places,flags}
+ check(person===d.population&&home===households,'overlay-household-count');return {places,flags}
 }
+const onBus=(bus,i)=>(bus[i>>>3]&(1<<(i&7)))!==0;
 function busAndLongWalk(state,d,book){
- const bus=new Uint8Array(d.population),long=new Uint32Array(d.places.length);
+ const bus=new Uint8Array(Math.ceil(d.population/8)),long=new Uint32Array(d.places.length);
  let totalBus=0,worked=0;
  for(const [k,p] of d.places.entries()){
   const place=state.report.places[k],{first}=book.places[k];
@@ -123,7 +141,7 @@ function busAndLongWalk(state,d,book){
    check(nat(i)&&i<left.length&&positive(trip.count)&&Array.isArray(trip.slots)&&trip.slots.length===trip.count&&left[i]>=trip.count,'overlay-bus-slots');
    left[i]-=trip.count;riders+=trip.count;
    for(const i of trip.slots){
-    check(nat(i)&&i>=first&&i<first+p.population&&!bus[i]&&(state.flags[i]&workedFlag),'overlay-bus-identity');bus[i]=1
+    check(nat(i)&&i>=first&&i<first+p.population&&!onBus(bus,i)&&(state.flags[i]&workedFlag),'overlay-bus-identity');bus[i>>>3]|=1<<(i&7)
    }
   }
   check(riders===place.busRiders&&place.walkOnly===place.worked-riders,'overlay-bus-conservation');
@@ -135,6 +153,52 @@ function busAndLongWalk(state,d,book){
 const ownedHousing=['house','low-rise','high-rise'];
 const settlements=Object.keys(mobilityOverlayPolicy.settlementAdjustment);
 function freezeTree(x){if(x&&typeof x==='object'&&!Object.isFrozen(x)){for(const v of Object.values(x))freezeTree(v);Object.freeze(x)}return x}
+function decisionOwner(pin,d,state,book,bus,row,income){
+ const openingBand=pin.completeMonth?null:openingBandPlan(d,income),policy=mobilityOverlayPolicy,seedBase=parseInt(pin.root.slice(0,8),16)^row.ordinalFirst;
+ const decision={},homeOffset=state.range?.fromHome??0,personOffset=state.range?.fromPerson??0;
+ function derive(p,k,h,first,size,within,rank){
+ const house=dwelling(p,h-book.places[k].home),housing=house.type;
+ check(house.tenure===null&&ownedHousing.includes(housing),'overlay-housing');
+ let adults=0,younger=0,working=0,riders=0;
+ for(let i=first;i<first+size;i++){
+  const f=state.flags[i-personOffset];
+  if(f&child){if((rank++*7)%18<14)younger++}else adults++;
+  if(f&workedFlag){working++;if(onBus(bus,i-personOffset))riders++}
+ }
+ check(adults>0&&working<=adults&&riders<=working,'overlay-household-commute');
+ const cash=state.cash[h-homeOffset],earned=state.receipts.periodIncome[h-homeOffset],daily=Math.floor(earned/pin.observedIncomeDays);
+ check(nat(cash)&&nat(earned),'overlay-income');
+ const reserve=Math.min(cash,Math.max(size*policy.minimumReservePerResident,daily*policy.reserveIncomeDays));
+ const allowance=Math.min(cash-reserve,Math.floor(daily*policy.dailyIncomeBudgetPermille/1000));
+ const group=pin.completeMonth?groupOf(earned/equivalenceScale(size-younger,younger),pin.referenceMedian):openingBand(k,size,within);
+ const count=stock(group,p.kind,housing,adults,seedBase^Math.imul(first+1,0x9e3779b9));
+ const operable=Math.min(count,Math.floor(allowance/policy.upkeepPerVehicleDay));
+ const room=Math.min(operable,working,Math.floor((allowance-operable*policy.upkeepPerVehicleDay)/(2*policy.variablePerLeg)));
+ const b=Math.min(room,riders),w=Math.min(room-b,working-riders);
+ decision.housing=housing;decision.adults=adults;decision.working=working;decision.riders=riders;decision.cash=cash;decision.earned=earned;
+ decision.reserve=reserve;decision.allowance=allowance;decision.group=group;decision.count=count;decision.operable=operable;decision.b=b;decision.w=w;
+ return rank
+}
+
+ return {decision,derive}
+}
+function aggregateDecision(v,decision,size,w,pin){
+ const policy=mobilityOverlayPolicy,{housing,adults,working,riders,cash,earned,reserve,allowance,group,count,operable,b,w:eligible}=decision;
+ check(w<=eligible,'overlay-walk-quota');
+ const upkeep=operable*policy.upkeepPerVehicleDay,variable=(b+w)*2*policy.variablePerLeg,cost=upkeep+variable;
+ check(cost<=allowance,'overlay-expense-conservation');
+ v.households=1;v.people=size;v.adults=adults;v.tenureUnknownHouseholds=1;
+ v.noCarHouseholds=Number(count===0);v.oneCarHouseholds=Number(count===1);v.twoCarHouseholds=Number(count===2);
+ v.scenarioVehicles=count;v.assumedCapitalValue=Math.round(pin.referenceMedian*policy.capitalMedianMonths[group]*count);
+ v.originalPeriodIncome=earned;v.originalClosingCash=cash;v.originalWorked=working;
+ v.originalBusLegs=2*riders;v.originalWalkLegs=2*(working-riders);v.originalCommuteLegs=2*working;
+ v.scenarioCarLegsFromExactBus=2*b;v.scenarioCarLegsFromAggregateLongWalk=2*w;v.scenarioCarLegs=2*(b+w);
+ v.scenarioBusLegs=2*(riders-b);v.scenarioWalkLegs=2*(working-riders-w);v.scenarioOperableVehicles=operable;
+ v.scenarioUpkeepAllocation=upkeep;v.scenarioVariableTripAllocation=variable;v.scenarioTransportAllocation=cost;
+ v.protectedCash=reserve;v.hypotheticalUnallocatedCash=cash-reserve-cost;v.unfundedUpkeepVehicles=count-operable;
+ v.longWalkAllocatedWorkers=w;
+ check(validateTotals(v),'overlay-household-invariant');return {housing,group};
+}
 export async function projectSealedMobilityDistrict(pin,{district,sourceBytes,checkpointBytes},authority){
  if(authority!==mobilityOverlayAuthority||!tokenIndex.has(pin))return null;
  try{
@@ -146,74 +210,32 @@ export async function projectSealedMobilityDistrict(pin,{district,sourceBytes,ch
   const state=await unpackMobilityLifeDay(checkpointBytes,closed,row);
   check(state.report.policy===catalogue.policy&&state.report.incomeDays===pin.observedIncomeDays&&state.receipts.periodIncome?.length===row.households&&
    (!('cash' in original)||state.report.cash===original.cash)&&state.report.worked===original.worked&&state.report.busRiders===original.busRiders&&state.report.commuteLegs===original.commuteLegs,'overlay-checkpoint-public-counts');
-  const book=books(d,state),{families}=book,{bus,long}=busAndLongWalk(state,d,book);
-  const openingBand=new Uint8Array(row.households);
-  if(!pin.completeMonth){
-   // Exact original opening-wallet stratification and income calibration,
-   // not extrapolated from an incomplete current month.
-   openingWallets(d,book,income,(h,side,band)=>{check(nat(band)&&band<6,'overlay-opening-band');openingBand[h]=band});
-  }
+  const book=books(d,state),{bus,long}=busAndLongWalk(state,d,book);
   const result=empty(),byIncome=groups(),byHousing=Object.fromEntries(ownedHousing.map(k=>[k,empty()])),bySettlement=Object.fromEntries(settlements.map(k=>[k,empty()]));
-  const cars=new Uint8Array(row.households),band=new Uint8Array(row.households),busWorkers=new Uint8Array(row.households),walkWorkers=new Uint8Array(row.households),
-   targetBus=new Uint8Array(row.households),targetWalk=new Uint8Array(row.households),activeCars=new Uint8Array(row.households),adultCount=new Uint8Array(row.households);
-  const policy=mobilityOverlayPolicy,seedBase=parseInt(pin.root.slice(0,8),16)^row.ordinalFirst;let minorRank=0;
-  const available=(h,size)=>{
-   const cash=state.cash[h],earned=state.receipts.periodIncome[h],daily=Math.floor(earned/pin.observedIncomeDays);
-   check(nat(cash)&&nat(earned),'overlay-income');
-   const reserve=Math.min(cash,Math.max(size*policy.minimumReservePerResident,daily*policy.reserveIncomeDays));
-   const allowance=Math.min(cash-reserve,Math.floor(daily*policy.dailyIncomeBudgetPermille/1000));
-   return {cash,earned,reserve,allowance}
-  };
+  const policy=mobilityOverlayPolicy;let minorRank=0;
+  // The first pass derives only one household's decision at a time and
+  // counts eligible walkers. The second pass recomputes exactly the same
+  // pure decision, allocates the bounded settlement quota, and discards
+  // the row after aggregating. No O(households) decision arrays.
+  const v=empty(),{decision,derive}=decisionOwner(pin,d,state,book,bus,row,income);
   for(const [k,p] of d.places.entries()){
-   const {home,end}=book.places[k];let eligibleWalk=0,localWorkers=0,localBus=0;
+   const place=book.places[k],startRank=minorRank;
+   let eligibleWalk=0,localWorkers=0,localBus=0,h=place.home,first=place.first;
    check(Object.hasOwn(policy.settlementAdjustment,p.kind),'overlay-settlement-kind');
-   for(let h=home;h<end;h++){
-    const first=families[h],last=families[h+1],size=last-first,house=dwelling(p,h-home);
-    check(size>=1&&size<=4&&house.tenure===null&&ownedHousing.includes(house.type),'overlay-housing');
-    let adults=0,younger=0,working=0,riders=0;
-    for(let i=first;i<last;i++){
-     const f=state.flags[i];
-     if(f&child){if((minorRank++*7)%18<14)younger++}else adults++;
-     if(f&workedFlag){working++;if(bus[i])riders++}
-    }
-    check(adults>0&&working<=adults&&riders<=working,'overlay-household-commute');
-    localWorkers+=working;localBus+=riders;
-    const budget=available(h,size),group=pin.completeMonth?groupOf(budget.earned/equivalenceScale(size-younger,younger),pin.referenceMedian):openingBand[h];
-    const stockCount=stock({group,settlement:p.kind,housing:house.type,adults,seed:seedBase^Math.imul(first+1,0x9e3779b9)});
-    const operable=Math.min(stockCount,Math.floor(budget.allowance/policy.upkeepPerVehicleDay));
-    const room=Math.min(operable,working,Math.floor((budget.allowance-operable*policy.upkeepPerVehicleDay)/(2*policy.variablePerLeg)));
-    const b=Math.min(room,riders),w=Math.min(room-b,working-riders);
-    cars[h]=stockCount;band[h]=group;busWorkers[h]=riders;walkWorkers[h]=working-riders;targetBus[h]=b;targetWalk[h]=w;activeCars[h]=operable;adultCount[h]=adults;
-    eligibleWalk+=w;
+   for(let size=1;size<=4;size++)for(let within=0;within<p.sizes[size-1];within++,h++,first+=size){
+    minorRank=derive(p,k,h,first,size,within,minorRank);
+    localWorkers+=decision.working;localBus+=decision.riders;eligibleWalk+=decision.w;
    }
-   check(localWorkers===state.report.places[k].worked&&localBus===state.report.places[k].busRiders,'overlay-place-worker-conservation');
-   // The original sealed flows prove only the number of long walk-only
-   // commuters in this settlement. Allocate a model scenario proportionally
-   // across eligible households, never claim the particular original walker.
-   const quota=Math.min(eligibleWalk,long[k]);let prefix=0,allocated=0;
-   for(let h=home;h<end;h++){
-    const size=families[h+1]-families[h],housing=dwelling(p,h-home).type,group=band[h],budget=available(h,size),count=cars[h],operable=activeCars[h],b=targetBus[h];
-    prefix+=targetWalk[h];const through=eligibleWalk?Math.floor(prefix*quota/eligibleWalk):0,w=through-allocated;allocated=through;
-    check(w<=targetWalk[h],'overlay-walk-quota');
-    const upkeep=operable*policy.upkeepPerVehicleDay,variable=(b+w)*2*policy.variablePerLeg,cost=upkeep+variable;
-    check(cost<=budget.allowance,'overlay-expense-conservation');
-    const v={households:1,people:size,adults:adultCount[h],tenureUnknownHouseholds:1,
-     noCarHouseholds:Number(count===0),oneCarHouseholds:Number(count===1),twoCarHouseholds:Number(count===2),
-     scenarioVehicles:count,assumedCapitalValue:Math.round(pin.referenceMedian*policy.capitalMedianMonths[group]*count),
-     originalPeriodIncome:budget.earned,originalClosingCash:budget.cash,originalWorked:busWorkers[h]+walkWorkers[h],
-     originalBusLegs:2*busWorkers[h],originalWalkLegs:2*walkWorkers[h],
-     scenarioCarLegsFromExactBus:2*b,scenarioCarLegsFromAggregateLongWalk:2*w,scenarioCarLegs:2*(b+w),
-     scenarioBusLegs:2*(busWorkers[h]-b),scenarioWalkLegs:2*(walkWorkers[h]-w),
-     originalCommuteLegs:2*(busWorkers[h]+walkWorkers[h]),scenarioOperableVehicles:operable,
-     scenarioUpkeepAllocation:upkeep,scenarioVariableTripAllocation:variable,scenarioTransportAllocation:cost,
-     protectedCash:budget.reserve,hypotheticalUnallocatedCash:budget.cash-budget.reserve-cost,unfundedUpkeepVehicles:count-operable,
-     longWalkAllocatedWorkers:w};
-    check(validateTotals(v),'overlay-household-invariant');add(result,v);add(byIncome[group],v);add(byHousing[housing],v);add(bySettlement[p.kind],v)
+   check(h===place.end&&first===place.last&&localWorkers===state.report.places[k].worked&&localBus===state.report.places[k].busRiders,'overlay-place-worker-conservation');
+   const quota=Math.min(eligibleWalk,long[k]);let prefix=0,allocated=0,rank=startRank;
+   h=place.home;first=place.first;
+   for(let size=1;size<=4;size++)for(let within=0;within<p.sizes[size-1];within++,h++,first+=size){
+    rank=derive(p,k,h,first,size,within,rank);
+    const eligible=decision.w;prefix+=eligible;const through=eligibleWalk?Math.floor(prefix*quota/eligibleWalk):0,w=through-allocated;allocated=through;
+    const {housing,group}=aggregateDecision(v,decision,size,w,pin);
+    add(result,v);add(byIncome[group],v);add(byHousing[housing],v);add(bySettlement[p.kind],v)
    }
-   check(allocated===quota,'overlay-settlement-allocation');
-   // Actual source quota is public aggregate; group rows retain only their
-   // assigned subset. Do not claim an individual walk-only long route.
-   check(quota<=long[k],'overlay-long-walk-source-cap');
+   check(rank===minorRank&&prefix===eligibleWalk&&allocated===quota&&quota<=long[k],'overlay-settlement-allocation');
   }
   check(validateTotals(result)&&result.households===row.households&&result.people===row.population&&result.originalWorked===original.worked&&
    result.originalBusLegs===original.busRiders*2&&result.originalCommuteLegs===original.commuteLegs&&result.originalClosingCash===state.report.cash&&
@@ -313,4 +335,194 @@ export async function closeSealedMobilityGroups(pin,groups,authority){
  const ordered=Array.from({length:37},(_,i)=>byGroup.get(i));
  if(ordered.some(x=>!x))return null;
  return nationalFromAggregate(pin,accumulate(ordered),ordered.flatMap(r=>r.districts))
+}
+
+// Bounded district range path. Every range is contained in exactly one
+// original place, at most 32768 households, no invented route or identity.
+// Two passes use verified original source/checkpoint and exact prefix quotas.
+const rangePlanTokens=new WeakMap(),rangeScanTokens=new WeakMap(),rangeQuotaTokens=new WeakMap(),rangeResultTokens=new WeakMap();
+const maxRangeHomes=32768;
+function rangePlaceBook(d,row){
+ const places=[];let home=0,first=0;
+ for(const p of d.places){check(Array.isArray(p.sizes)&&p.sizes.length===4&&p.sizes.every(nat),'range-source-sizes');const h=home,f=first;
+  for(let size=1;size<=4;size++){home+=p.sizes[size-1];first+=size*p.sizes[size-1]}
+  check(first-f===p.population,'range-source-population');places.push({home:h,first:f,end:home,last:first})}
+ check(home===row.households&&first===row.population&&places.length===row.settlements,'range-source-coverage');return {places}
+}
+function personAt(p,place,h){
+ check(h>=place.home&&h<=place.end,'range-home-index');let left=h-place.home,total=place.first;
+ for(let size=1;size<=4;size++){const n=Math.min(left,p.sizes[size-1]);total+=n*size;left-=n}
+ check(left===0,'range-person-index');return total
+}
+function makeRanges(d,book){
+ const ranges=[];for(const [place,q] of book.places.entries())for(let fromHome=q.home;fromHome<q.end;){
+  const toHome=Math.min(fromHome+maxRangeHomes,q.end),p=d.places[place],fromPerson=personAt(p,q,fromHome),toPerson=personAt(p,q,toHome);
+  ranges.push({index:ranges.length,place,fromHome,toHome,fromPerson,toPerson});fromHome=toHome
+ }return ranges
+}
+async function verifiedRangeSource(pin,district,sourceBytes){
+ const {catalogue,closed,report}=tokenIndex.get(pin),i=catalogue.rows.findIndex(r=>r.district===district),row=catalogue.rows[i],entry=closed.entries[i],original=report.rows[i];
+ check(row&&entry?.district===district&&validLifeCounts(original),'range-scope');
+ const {d,income}=await exact(sourceBytes,row.digest,4*1024*1024);
+ check(matched(d,row,['district','city','population'])&&income.district===district&&d.places.length===row.settlements,'range-source');
+ const book=rangePlaceBook(d,row),ranges=makeRanges(d,book);
+ return {row,entry,original,d,income,book,ranges,closed,catalogue}
+}
+export async function openMobilityDistrictRanges(pin,{district,sourceBytes},authority){
+ if(authority!==mobilityOverlayAuthority||!tokenIndex.has(pin))return null;
+ try{const x=await verifiedRangeSource(pin,district,sourceBytes);
+  const body=freezeTree({sourceRoot:pin.root,sourceSeal:pin.sourceSeal,sourceDay:pin.sourceDay,policy:pin.policy,district,sourceDistrictDigest:x.row.digest,
+   sourceCheckpoint:x.entry.hash,people:x.row.population,households:x.row.households,ranges:x.ranges,modelOnly:true,formal:false,authorizesAssets:false});
+  const out=freezeTree({...body,planDigest:await fingerprint(encode(body))});rangePlanTokens.set(out,{pin,...x});return out
+ }catch{return null}
+}
+function rangeBus(x,state,r){
+ const p=x.d.places[r.place],place=state.report.places[r.place],frame=x.book.places[r.place],bus=new Uint8Array(Math.ceil((r.toPerson-r.fromPerson)/8));
+ check(place?.id===p.id&&nat(place.worked)&&nat(place.busRiders)&&Array.isArray(place.flows)&&Array.isArray(place.rides??[]),'range-source-journeys');
+ let fromFlows=0,riders=0,local=0;
+ const left=place.flows.map(f=>{check(Array.isArray(f)&&positive(f[3])&&nat(f[2]),'range-flow');fromFlows+=f[3];return f[3]});
+ check(fromFlows===place.worked,'range-work-flow-count');
+ for(const trip of place.rides??[]){
+  const i=trip.flowIndex;check(nat(i)&&i<left.length&&positive(trip.count)&&Array.isArray(trip.slots)&&trip.slots.length===trip.count&&left[i]>=trip.count,'range-bus-slots');left[i]-=trip.count;riders+=trip.count;
+  for(const slot of trip.slots){check(nat(slot)&&slot>=frame.first&&slot<frame.last,'range-bus-position');
+   if(slot<r.fromPerson||slot>=r.toPerson)continue;
+   const j=slot-r.fromPerson;check(!onBus(bus,j)&&(state.flags[j]&workedFlag),'range-bus-identity');bus[j>>>3]|=1<<(j&7);local++
+  }
+ }
+ check(riders===place.busRiders&&place.walkOnly===place.worked-riders,'range-bus-conservation');
+ const long=left.reduce((n,count,i)=>n+(place.flows[i][2]>=mobilityOverlayPolicy.longWalkMinutes?count:0),0);
+ return {bus,local,long,worked:place.worked,riders}
+}
+function forRange(x,r,visit){
+ const p=x.d.places[r.place],place=x.book.places[r.place];let home=place.home,first=place.first,seen=0;
+ for(let size=1;size<=4;size++){
+  const n=p.sizes[size-1],h0=Math.max(home,r.fromHome),h1=Math.min(home+n,r.toHome);
+  for(let h=h0;h<h1;h++){const within=h-home;visit(p,h,first+within*size,size,within);seen++}
+  home+=n;first+=n*size
+ }
+ check(seen===r.toHome-r.fromHome,'range-visit-count')
+}
+async function prepareRange(plan,index,checkpointBytes){
+ const x=rangePlanTokens.get(plan),r=x?.ranges[index],{pin,row,entry,closed,original,catalogue}=x??{};
+ check(r&&index===r.index&&bytes(checkpointBytes)&&await fingerprint(checkpointBytes)===entry.hash,'range-checkpoint');
+ const state=await unpackMobilityLifeDay(checkpointBytes,closed,row,r);
+ check(state.report.policy===catalogue.policy&&state.report.incomeDays===pin.observedIncomeDays&&state.report.cash>=0&&
+  state.report.worked===original.worked&&state.report.busRiders===original.busRiders&&state.report.commuteLegs===original.commuteLegs&&
+  state.cash.length===r.toHome-r.fromHome&&state.receipts.periodIncome.length===state.cash.length&&state.flags.length===r.toPerson-r.fromPerson,'range-source-counts');
+ const sourceBus=rangeBus(x,state,r),owner=decisionOwner(pin,x.d,state,x.book,sourceBus.bus,row,x.income);return {x,r,state,sourceBus,...owner}
+}
+function scanPrepared(p,visit=null){
+ const {x,r,state,sourceBus,decision,derive}=p;let rank=state.range.minorPrefix,eligibleWalk=0,worked=0,bus=0,cash=0,earned=0;
+ forRange(x,r,(place,h,first,size,within)=>{
+  rank=derive(place,r.place,h,first,size,within,rank);eligibleWalk+=decision.w;worked+=decision.working;bus+=decision.riders;cash+=decision.cash;earned+=decision.earned;
+  if(visit)visit(place,size,decision)
+ });
+ check(bus===sourceBus.local,'range-local-rider-count');return {eligibleWalk,worked,bus,originalClosingCash:cash,originalPeriodIncome:earned,longCapacity:sourceBus.long,placeWorked:sourceBus.worked,placeBus:sourceBus.riders,
+  districtCash:state.report.cash,districtPeriodIncome:state.report.periodIncome}
+}
+export async function scanMobilityRange(plan,index,checkpointBytes,authority){
+ if(authority!==mobilityOverlayAuthority||!rangePlanTokens.has(plan)||!Number.isSafeInteger(index))return null;
+ try{const p=await prepareRange(plan,index,checkpointBytes),summary=scanPrepared(p),body=freezeTree({planDigest:plan.planDigest,index,range:p.r,...summary,modelOnly:true,formal:false});
+  const v=freezeTree({...body,scanDigest:await fingerprint(encode(body))});rangeScanTokens.set(v,plan);return v
+ }catch{return null}
+}
+export async function closeMobilityRangeQuota(plan,rows,authority){
+ if(authority!==mobilityOverlayAuthority||!rangePlanTokens.has(plan)||!Array.isArray(rows)||rows.length!==plan.ranges.length||rows.some(v=>rangeScanTokens.get(v)!==plan))return null;
+ try {
+  const x=rangePlanTokens.get(plan),ordered=plan.ranges.map((r,i)=>rows.find(v=>v.index===i));check(ordered.every(Boolean),'range-scan-coverage');
+  check(ordered.every(v=>v.districtCash===ordered[0].districtCash&&v.districtPeriodIncome===ordered[0].districtPeriodIncome)&&
+   sum(ordered,'originalClosingCash')===ordered[0].districtCash&&sum(ordered,'originalPeriodIncome')===ordered[0].districtPeriodIncome&&
+   sum(ordered,'worked')===x.original.worked&&sum(ordered,'bus')===x.original.busRiders,'range-scan-district');
+  const quotas=[];for(let place=0;place<x.book.places.length;place++){
+   const batch=ordered.filter(v=>v.range.place===place);check(batch.length>0,'range-empty-place');
+   const {longCapacity,placeWorked,placeBus}=batch[0];
+   check(batch.every(v=>v.longCapacity===longCapacity&&v.placeWorked===placeWorked&&v.placeBus===placeBus)&&sum(batch,'worked')===placeWorked&&sum(batch,'bus')===placeBus,'range-scan-place');
+   const eligible=sum(batch,'eligibleWalk'),quota=Math.min(eligible,longCapacity);let prefix=0;
+   for(const v of batch){quotas.push({index:v.index,scanDigest:v.scanDigest,scanEligibleWalk:v.eligibleWalk,prefix,eligible,quota,sourceLongWalkCapacityWorkers:v===batch[0]?longCapacity:0});prefix+=v.eligibleWalk}
+   check(prefix===eligible,'range-quota-prefix');
+  }
+  const body=freezeTree({planDigest:plan.planDigest,ranges:quotas,modelOnly:true,formal:false});
+  const out=freezeTree({...body,quotaDigest:await fingerprint(encode(body))});rangeQuotaTokens.set(out,{plan,ordered});return out
+ }catch{return null}
+}
+export async function projectMobilityRange(plan,quota,index,checkpointBytes,authority){
+ if(authority!==mobilityOverlayAuthority||rangeQuotaTokens.get(quota)?.plan!==plan||!Number.isSafeInteger(index))return null;
+ try{const p=await prepareRange(plan,index,checkpointBytes),q=quota.ranges.find(r=>r.index===index),scan=rangeQuotaTokens.get(quota).ordered[index],pin=p.x.pin;
+  check(q&&scan?.scanDigest===q.scanDigest,'range-quota-source');
+  const totals=empty(),byIncome=groups(),byHousing=Object.fromEntries(ownedHousing.map(k=>[k,empty()])),bySettlement=Object.fromEntries(settlements.map(k=>[k,empty()])),v=empty();
+  let prefix=q.prefix,allocated=q.eligible?Math.floor(q.prefix*q.quota/q.eligible):0;
+  const start=allocated,summary=scanPrepared(p,(place,size,decision)=>{
+   prefix+=decision.w;const through=q.eligible?Math.floor(prefix*q.quota/q.eligible):0,w=through-allocated;allocated=through;
+   const {housing,group}=aggregateDecision(v,decision,size,w,pin);add(totals,v);add(byIncome[group],v);add(byHousing[housing],v);add(bySettlement[place.kind],v)
+  });
+  check(Object.keys(summary).every(k=>summary[k]===scan[k])&&prefix===q.prefix+scan.eligibleWalk&&allocated-start===totals.longWalkAllocatedWorkers&&
+   validateTotals(totals)&&totals.households===p.r.toHome-p.r.fromHome&&totals.people===p.r.toPerson-p.r.fromPerson,'range-projection-conservation');
+  const body=freezeTree({planDigest:plan.planDigest,quotaDigest:quota.quotaDigest,index,range:p.r,...totals,sourceLongWalkCapacityWorkers:q.sourceLongWalkCapacityWorkers,
+   byIncome:byIncome.map((v,i)=>({group:GROUPS[i],...v})),byHousing,bySettlement,modelOnly:true,formal:false});
+  const out=freezeTree({...body,rangeDigest:await fingerprint(encode(body))});rangeResultTokens.set(out,quota);return out
+ }catch{return null}
+}
+export async function closeMobilityDistrictRanges(plan,quota,rows,authority){
+ if(authority!==mobilityOverlayAuthority||rangeQuotaTokens.get(quota)?.plan!==plan||!Array.isArray(rows)||rows.length!==plan.ranges.length||rows.some(v=>rangeResultTokens.get(v)!==quota))return null;
+ try{const x=rangePlanTokens.get(plan),{row,entry,original,pin}=x,ordered=plan.ranges.map((r,i)=>rows.find(v=>v.index===i));
+  check(ordered.every(Boolean),'range-projection-coverage');
+  const a=accumulate(ordered),{sourceLongWalkCapacityWorkers,byIncome,byHousing,bySettlement,...result}=a;
+  check(validateTotals(result)&&result.households===row.households&&result.people===row.population&&result.originalWorked===original.worked&&
+   result.originalBusLegs===original.busRiders*2&&result.originalCommuteLegs===original.commuteLegs&&result.longWalkAllocatedWorkers<=sourceLongWalkCapacityWorkers&&
+   result.originalClosingCash===rangeQuotaTokens.get(quota).ordered[0].districtCash&&result.originalPeriodIncome===rangeQuotaTokens.get(quota).ordered[0].districtPeriodIncome,'range-district-conservation');
+  const body=freezeTree({...noAuthority,source:'sealed-household-mobility-district-overlay-v1',district:plan.district,city:row.city,sourceRoot:pin.root,sourceDay:pin.sourceDay,
+   sourceSeal:pin.sourceSeal,sourceCheckpoint:entry.hash,sourceDistrictDigest:row.digest,policy:pin.policy,incomeBasis:pin.incomeBasis,
+   completeMonth:pin.completeMonth,monthlyStockAvailable:pin.completeMonth,observedIncomeDays:pin.observedIncomeDays,referenceMedian:pin.referenceMedian,
+   capitalBasis:'assumed-opening-stock-scenario-no-cash-debit',moneyUnit:'legacy-model-unit',originalCashUnchanged:true,
+   ...result,sourceLongWalkCapacityWorkers,byIncome,byHousing,bySettlement,
+   originalWalkInference:'settlement-flow-quota-not-individual-route',scenarioTransportRecipient:'hypothetical-mobility-business-not-original-firm'});
+  const out=freezeTree({...body,overlayDigest:await fingerprint(encode(body))});rowIndex.set(out,pin);return out
+ }catch{return null}
+}
+
+const rangeKeys=['index','place','fromHome','toHome','fromPerson','toPerson'];
+export async function restoreMobilityRangeScan(plan,v,verifyOwner,authority){
+ if(authority!==mobilityOverlayAuthority||!rangePlanTokens.has(plan)||!v||typeof verifyOwner!=='function')return null;
+ try{
+  const expected=plan.ranges[v.index],{scanDigest,...body}=v;
+  if(!expected||!matched(v.range,expected,rangeKeys)||v.planDigest!==plan.planDigest||v.modelOnly!==true||v.formal!==false||
+   !['eligibleWalk','worked','bus','originalClosingCash','originalPeriodIncome','longCapacity','placeWorked','placeBus','districtCash','districtPeriodIncome'].every(k=>nat(v[k]))||
+   v.eligibleWalk>v.worked||v.bus>v.worked||v.worked>expected.toPerson-expected.fromPerson||v.placeBus>v.placeWorked||
+   v.bus>v.placeBus||v.worked>v.placeWorked||v.eligibleWalk>v.worked-v.bus||v.originalClosingCash>v.districtCash||v.originalPeriodIncome>v.districtPeriodIncome||
+   !sha(scanDigest)||await fingerprint(encode(body))!==scanDigest||await verifyOwner(v)!==true)return null;
+  v=freezeTree(v);rangeScanTokens.set(v,plan);return v
+ }catch{return null}
+}
+export async function restoreMobilityRangeQuota(plan,v,scan,verifyOwner,authority){
+ if(authority!==mobilityOverlayAuthority||rangeScanTokens.get(scan)!==plan||!v||typeof verifyOwner!=='function')return null;
+ try{
+  const {quotaDigest,...body}=v;
+  if(v.planDigest!==plan.planDigest||v.modelOnly!==true||v.formal!==false||!Array.isArray(v.ranges)||v.ranges.length!==plan.ranges.length||
+   !sha(quotaDigest)||await fingerprint(encode(body))!==quotaDigest||await verifyOwner(v)!==true)return null;
+  let prefix=0,place=-1,eligible=0,quota=0,prior=null;
+  for(const [i,q] of v.ranges.entries()){
+   const r=plan.ranges[i];if(q.index!==i||!sha(q.scanDigest)||!['scanEligibleWalk','prefix','eligible','quota','sourceLongWalkCapacityWorkers'].every(k=>nat(q[k]))||q.quota>q.eligible)return null;
+   if(r.place!==place){
+    if(prior&&prefix!==eligible)return null;
+    place=r.place;prefix=0;eligible=q.eligible;quota=q.quota;
+    if(quota!==Math.min(eligible,q.sourceLongWalkCapacityWorkers))return null;
+   }else if(q.sourceLongWalkCapacityWorkers!==0)return null;
+   if(q.prefix!==prefix||q.eligible!==eligible||q.quota!==quota||q.scanEligibleWalk>r.toPerson-r.fromPerson)return null;
+   prefix+=q.scanEligibleWalk;prior=q;
+  }
+  if(prefix!==eligible)return null;
+  const q=v.ranges[scan.index];if(!q||q.scanDigest!==scan.scanDigest||q.scanEligibleWalk!==scan.eligibleWalk)return null;
+  const ordered=[];ordered[scan.index]=scan;v=freezeTree(v);rangeQuotaTokens.set(v,{plan,ordered});return v
+ }catch{return null}
+}
+export async function restoreMobilityRangeResult(plan,quota,v,verifyOwner,authority){
+ if(authority!==mobilityOverlayAuthority||rangeQuotaTokens.get(quota)?.plan!==plan||!v||typeof verifyOwner!=='function')return null;
+ try{
+  const q=quota.ranges[v.index],r=plan.ranges[v.index],{rangeDigest,...body}=v;
+  if(!q||!r||!matched(v.range,r,rangeKeys)||v.planDigest!==plan.planDigest||v.quotaDigest!==quota.quotaDigest||v.modelOnly!==true||v.formal!==false||
+   !validPartitions(v)||v.households!==r.toHome-r.fromHome||v.people!==r.toPerson-r.fromPerson||v.sourceLongWalkCapacityWorkers!==q.sourceLongWalkCapacityWorkers||
+   v.longWalkAllocatedWorkers!==(q.eligible?Math.floor((q.prefix+q.scanEligibleWalk)*q.quota/q.eligible)-Math.floor(q.prefix*q.quota/q.eligible):0)||
+   !sha(rangeDigest)||await fingerprint(encode(body))!==rangeDigest||await verifyOwner(v)!==true)return null;
+  v=freezeTree(v);rangeResultTokens.set(v,quota);return v
+ }catch{return null}
 }
