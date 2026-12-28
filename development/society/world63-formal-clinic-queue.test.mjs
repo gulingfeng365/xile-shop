@@ -218,6 +218,7 @@ test('actual concurrent queue change never exposes mixed own tickets and counts 
  assert.equal(current.worldVersion,1);assert.equal(current.queueRevision,1);
  assert.equal(current.waiting,1);assert.equal(current.ownTickets.length,1);
  assert.equal(current.registrationReadiness,'active-ticket');
+ assert.equal((await f.queue.view('a',16)).registrationReadiness,'active-ticket');
 });
 test('capacity unknown is not zero or ready; verified counts still require real current arrival',async t=>{
  const f=fixture();t.after(f.close);
