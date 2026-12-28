@@ -74,8 +74,12 @@ test('actual legacy fixed police original appointment + same original motion led
  const env={XILE_DB:db,WORLD63_FORMAL_INTERIOR_FIXTURE:MARK,WORLD63_FIXED_LEGACY_FIXTURE:fixedLegacyMark};
  assert.equal((await seedIsolatedFixedOrigin({env,db,query:q(),map,topologyHash,staticMapRevision,requestId:'wrong-fixed',approveIndex:index+1},A)).ok,false);
  const origin=await seedIsolatedFixedOrigin({env,db,query:q(),map,topologyHash,staticMapRevision,requestId:'fixed-fixture-origin',approveIndex:index},A);assert.ok(origin.ok,JSON.stringify(origin));assert.equal(origin.formalArrival,false);
- const scheduler=Symbol('fixture fixed scheduler'),t0=Date.now();let worldMs=start,seq=0;
- const advanceClock=()=>{worldMs=start+Math.floor((Date.now()-t0)*1.5)};
+ const scheduler=Symbol('fixture fixed scheduler');let clockBase=start,clockReal=Date.now(),worldMs=start,seq=0;
+ const advanceClock=()=>{worldMs=clockBase+Math.floor((Date.now()-clockReal)*1.5)};
+ const jumpFixtureClock=async now=>{
+  clockBase=worldMs=now;clockReal=Date.now();const next=q().expectedWorldVersion+1;
+  await db.batch([db.prepare("INSERT INTO society_receipts VALUES('',?,'tick',0,?,?)").bind('fixture-world-clock-'+next,next,worldMs),db.prepare('INSERT OR REPLACE INTO society_world VALUES(1,?,?)').bind(next,worldBody(worldMs))]);
+ };
  const persistTime=async()=>{advanceClock();const next=q().expectedWorldVersion+1;
   await db.batch([db.prepare("INSERT INTO society_receipts VALUES('',?,'tick',0,?,?)").bind('fixture-world-tick-'+next,next,worldMs),db.prepare('INSERT OR REPLACE INTO society_world VALUES(1,?,?)').bind(next,worldBody(worldMs))]);
  };
@@ -95,9 +99,9 @@ test('actual legacy fixed police original appointment + same original motion led
  };
  const owner=I.createIsolatedFormalInteriorOwner({env,db,authority:I.isolatedInteriorAuthority,approveSubjects:[origin.subject],authorize:async()=>null,schedulerCapability:scheduler,readCurrentContext,
   readPhysicalScene:async({context})=>({scope:MARK,complete:true,receipt:'fixture-complete-real-map-scene',epochId,epochAt,worldVersion:context.worldVersion,topologyHash,staticMapRevision,realMs:Date.now(),others:[]}),
-  readVenueAssignment:async({context,roleRevision,plotId,stationId})=>{
+  readVenueAssignment:async({context,roleRevision,plotId,stationId,purpose})=>{
    const actual=await planAt(context),m=await readFormalPopMember(db,{epochId,epochAt,ordinal},formalPopDurableAuthority);
-   return {scope:MARK,active:actual.ok===true&&actual.appointmentVerified&&actual.scheduled&&context.worldMs>=actual.shiftStart&&context.worldMs<actual.shiftEnd&&actual.siteId===stationId&&actual.room===plotId+':1'&&m.overlayRevision===roleRevision,
+   return {scope:MARK,active:actual.ok===true&&actual.appointmentVerified&&(purpose==='departure'||actual.scheduled&&context.worldMs>=actual.shiftStart&&context.worldMs<actual.shiftEnd)&&actual.siteId===stationId&&actual.room===plotId+':1'&&m.overlayRevision===roleRevision,
     assignmentReceipt:actual.assignmentId,roleKey:actual.roleKey,cid:actual.registeredCid,generation:actual.registeredGeneration,worldVersion:context.worldVersion,roleRevision,plotId,assignmentId:actual.assignmentId,employerId:actual.employerId};
   }});
  assert.ok(owner);
@@ -164,8 +168,8 @@ test('actual legacy fixed police original appointment + same original motion led
  assert.equal((await duty.claim(scheduler,{...env},q(),'bad-env')).ok,false);
  const terminal=createIsolatedFixedPatrolTerminal({env,db,authority:A,schedulerCapability:scheduler,approvedIndex:index});
  assert.ok(terminal);
- const activeId='actual-fixed-patrol-2',readClaim=()=>sql.prepare("SELECT * FROM isolated_fixed_legacy_patrol_v1 WHERE claim_id=?").get(activeId);
- const original=readClaim(),sameHead=head(),before=q();
+ let activeId='actual-fixed-patrol-2';const readClaim=()=>sql.prepare("SELECT * FROM isolated_fixed_legacy_patrol_v1 WHERE claim_id=?").get(activeId);
+ let original=readClaim(),sameHead=head();const before=q();
  assert.equal((await terminal.terminateIfInvalid(Symbol('wrong'),env,q(),activeId)).ok,false);
  assert.equal((await terminal.terminateIfInvalid(scheduler,env,{...q(),index:index+1},activeId)).ok,false);
  assert.equal((await terminal.terminateIfInvalid(scheduler,env,{...q(),expectedWorldVersion:q().expectedWorldVersion-1},activeId)).ok,false);
@@ -196,6 +200,28 @@ test('actual legacy fixed police original appointment + same original motion led
  assert.equal((await duty.claim(scheduler,env,q(),'not-actually-new-shift')).ok,false);
  sql.exec('ROLLBACK TO shift_branch; RELEASE shift_branch');
  assert.deepEqual(readClaim(),original);
+ // Now actually advance the isolated world, terminate the old claim, then
+ // use the original role's lawful indoor egress and original off-duty owner.
+ // No claim timeout is treated as a return or as a new attendance.
+ await jumpFixtureClock(original.shift_end+1000);
+ const realExpired=await terminal.terminateIfInvalid(scheduler,env,q(),activeId);assert.ok(realExpired.ok&&realExpired.kind==='shift-ended',JSON.stringify(realExpired));check('shift-ended');
+ assert.equal((await duty.offDuty(scheduler,env,q())).ok,false,'at old station not actual departure');
+ await sleep(150);await ok('release',undefined,false);await indoorWalk('exit');
+ await persistTime();await sleep(150);await ok('hold',undefined,false);
+ const offDuty=await duty.offDuty(scheduler,env,q());assert.ok(offDuty.ok&&offDuty.offDutyConfirmed,JSON.stringify(offDuty));
+ assert.equal((await readFormalPopMember(db,{epochId,epochAt,ordinal},formalPopDurableAuthority)).current.attendance.duty,'off-duty');
+ // Locate the next genuine scheduled window in original roster. The fixture
+ // clock jumps ahead as explicit native synthetic tick (not real runtime).
+ let nextShift=null;
+ for(let n=q().worldMs+60000;n<q().worldMs+86400000;n+=60000){const p=routinePhase(identity('civic-'+index),n);if(p.index===1&&p.remainingMs>300000){nextShift=n;break}}
+ assert.ok(nextShift);await jumpFixtureClock(nextShift);
+ assert.equal((await duty.claim(scheduler,env,q(),'no-new-actual-attendance')).ok,false);
+ await indoorWalk(siteId);await persistTime();await sleep(150);await ok('lease',siteId,false);
+ const nextAttendance=await duty.attendance(scheduler,env,q());assert.ok(nextAttendance.ok&&nextAttendance.attendanceConfirmed,JSON.stringify(nextAttendance));
+ await sleep(150);await ok('release',undefined,false);await sleep(150);await ok('lease',siteId,false);
+ const nextClaim=await duty.claim(scheduler,env,q(),'actual-fixed-patrol-next-shift');assert.ok(nextClaim.ok,JSON.stringify(nextClaim));
+ assert.equal(readClaim().terminal_kind,'shift-ended');assert.equal(readClaim().end_receipt,null);
+ activeId='actual-fixed-patrol-next-shift';original=readClaim();sameHead=head();assert.ok(original.shift_start>plan.shiftStart);
  // Real durable employment owner leaves actual synthetic assignment. No
  // locally invented authority field or receipt, and no formal DB.
  const prior=await readFormalPopMember(db,{epochId,epochAt,ordinal},formalPopDurableAuthority);
