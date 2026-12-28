@@ -204,7 +204,10 @@ export class Interest{
   }
   const aggregates=new Map();
   for(const [id,g] of groups){
-   g.vx=Math.sign(g.vx);g.vy=Math.sign(g.vy);
+   // Public tiles are shared and already normalized. A private cell
+   // may carry an unnormalized sum until all of its members are known.
+   if(Math.abs(g.vx)>1)g.vx=Math.sign(g.vx);
+   if(Math.abs(g.vy)>1)g.vy=Math.sign(g.vy);
    const prior=this.aggregates.get(id);
    // A count change bypasses the cosmetic cadence, so promotions, removals
    // and access revocation can never leave an extra member in the old cell.
@@ -238,12 +241,16 @@ export function regionalView({bounds,visible,priority,publicStreet,maxDetail,act
   }
   return view.project(c.actor,actors,at,budget(c));
  };
+ let coarse=false;
  if(batched&&!neighbours&&!feed)project.prepare=members=>{
+  // Opt-in per-area hysteresis. Never widen the observer scope or any
+  // interaction radius. Losing the common audience forces per-view filtering.
+  coarse=publicStreet?.mergeTiles===true&&members.size>=(coarse?192:320);
   if(members.size<96)return null;
   const combined=localActors?new Map(members):members;
   if(localActors)for(const [k,v] of localActors())if(!v.closed&&!combined.has(k))combined.set(k,v);
   if(publicStreet&&members.size>=192)return new PublicFloor(combined,bounds.metre,members,
-   publicStreet.admit,publicStreet.contacts);
+   publicStreet.admit,publicStreet.contacts,coarse);
   return new Plaza(combined,bounds.metre);
  };
  return {project,same:sameView,release:c=>feed?.forget(c)};

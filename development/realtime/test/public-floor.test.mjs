@@ -112,3 +112,49 @@ test('rank pruning agrees with an exhaustive ten-metre scan across movement, tie
   }
  }
 });
+
+test('authorized busy streets compact only density and retain exact recipients across both thresholds',()=>{
+ const {pool,self,publicStreet}=plaza();
+ const coarse=regionalView({bounds,publicStreet:{...publicStreet,mergeTiles:true},maxDetail:6});
+ const normal=regionalView({bounds,publicStreet,maxDetail:6});
+ const reference={...self};
+ const audience=[...pool],width=bounds.metre*20;
+ let at=0;
+ for(const [size,wide] of [[319,false],[320,true],[1000,true],[275,true],[192,true],[191,false],[300,false],[500,true]]){
+  const group=new Map(audience.slice(0,size));
+  const a=coarse.project(self,group,at,false,coarse.project.prepare(group));
+  const b=normal.project(reference,group,at,false,normal.project.prepare(group));
+  assert.equal(countVisible(a),size-1);
+  const people=view=>[...view.values()].filter(row=>row.tier!==3);
+  assert.deepEqual(people(a),people(b));
+  const tiles=[...a.values()].filter(row=>row.tier===3);
+  assert.ok(tiles.length>0&&tiles.every(t=>t.alias.startsWith('rt-density.20m.')===wide));
+  if(wide){
+   const want=new Map();
+   for(const [key,{actor:p}] of group){
+    if(p===self.actor||a.has(key))continue;
+    const x=Math.floor(p.x/width),y=Math.floor(p.y/width);
+    const id='rt-density.20m.'+x+'.'+y;
+    const t=want.get(id)??{x:(x+.5)*width,y:(y+.5)*width,count:0,vx:0,vy:0};
+    t.count++;t.vx+=Math.sign(p.vx);t.vy+=Math.sign(p.vy);
+    want.set(id,t);
+   }
+   for(const t of tiles){
+    const expected=want.get(t.alias);
+    assert.deepEqual([t.count,t.x,t.y,t.vx,t.vy],[expected.count,expected.x,expected.y,Math.sign(expected.vx),Math.sign(expected.vy)]);
+   }
+   assert.equal(tiles.length,want.size);
+   assert.ok(a.size<b.size);
+  }
+  at+=1000;
+ }
+ const batch=coarse.project.prepare(pool);
+ const gone=pool.get('a900');gone.closed=true;pool.delete('a900');
+ const view=coarse.project(self,pool,at,false,batch);
+ assert.equal(countVisible(view),998);assert.equal(view.has('a900'),false);
+ assert.ok([...view.keys()].every(name=>!name.startsWith('rt-density.20m.')));
+ pool.get('a500').actor.allowed=false;
+ const shaded=coarse.project.prepare(pool);
+ assert.equal(shaded.public,false);
+ assert.equal(countVisible(coarse.project(self,pool,at+1,false,shaded)),997);
+});

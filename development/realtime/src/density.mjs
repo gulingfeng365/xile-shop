@@ -5,10 +5,11 @@ export function drawDensity(ctx,tiles,cam,metre,stand,time){
  if(![cam?.left,cam?.right,cam?.top,cam?.bottom,metre,time].every(Number.isFinite)||
    cam.left>=cam.right||cam.top>=cam.bottom||metre<=0)return 0;
  let represented=0;
- for(const {x,y,count,vx,vy,kind} of tiles){
+ for(const {x,y,count,vx,vy,kind,alias} of tiles){
+  const half=alias?.startsWith('rt-density.20m.')?10:5;
   if(kind!=='density'||!Number.isSafeInteger(count)||count<1||![x,y].every(Number.isFinite)||
-    x<cam.left-5*metre||x>cam.right+5*metre||y<cam.top-5*metre||y>cam.bottom+5*metre)continue;
-  const n=Math.min(count,12),radius=metre*Math.min(4.25,.7*Math.sqrt(count));
+    x<cam.left-half*metre||x>cam.right+half*metre||y<cam.top-half*metre||y>cam.bottom+half*metre)continue;
+  const n=Math.min(count,12),radius=metre*Math.min(.85*half,.7*Math.sqrt(count));
   const seed=Math.floor(Math.abs(x+3*y))%37;
   ctx.save();
   ctx.translate(x,y);

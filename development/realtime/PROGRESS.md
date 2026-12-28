@@ -313,3 +313,11 @@ CITY_NATIONAL=1 node --test --test-isolation=none test/load-summary.test.mjs 4/4
 src/public-floor.mjs 把同一轮内已核准的坐标连续存储，先取全部直接互动，再用保留偏好计算最优可达距离。只有严格落在候选队尾之后才跳过比较。仍按原别名排序、十米范围与可见范围计数。关闭或非共用视野保留逐人校验，不跨轮复用视角。test/public-floor.test.mjs 以 1,000 人、18 帧、34 个视角和 6 种预算逐个对比穷举，含同坐标、优先级及授权撤销。
 
 CITY_NATIONAL=1 node --test --test-isolation=none test/{public-floor,plaza,interest,region,pressure}.test.mjs 21/21。另验 test/subscriptions.test.mjs 所在组合 23/23，500 人转向、暂停、2,000 次换区和 5 次重连，38 订阅全部释放。无业务或共享入口修改。下一步减少热点重复分组与消息体积并实测回环，原稳态继续保留。
+
+## S5 · MASS-01/02/04/09 人群显示与压缩 · 19:12 UTC
+
+接续 f916702d。该提交千人热点 60 秒的私有回环短测，纯步行 P50/P95 为 102/156ms，驾驶中位 108ms，换区步行 P95 206ms，62 次超时。收尾 1,000 在线，双主、人数差与残留为 0。各阶段没有全部达到门槛。
+
+src/{public-floor,interest,density}.mjs 与 fixtures/load/host.mjs 增加原区域可选的匿名合格计数。显式启用 mergeTiles 的公开街面到 320 人起将 10 米人群格合为 20 米，低于 192 人退出。两档保留同一批近身角色、10 米近场索引、全部直接互动及其优先级，计数扣除本人和所有独立人物。场地非共用、乘客、跨代、不同房间、撤权与中途离开均退回逐人过滤。没有变更协议字段、业务人数、命中、通行或正式服务。关闭该选项可回到原格。
+
+CITY_NATIONAL=1 node --test --test-isolation=none test/{public-floor,plaza,interest,region,pressure}.test.mjs 22/22，含八次不同人数的双向切换，每格人数和方向核对。XLRT_REAL=1 下原 test/map-crowd.test.mjs Chromium 1/1，原合成画布的千人、300 人及散场复验，未作为新档的千连接证据。下一步对照同一档位的广播耗时、下行量、峰值与握手超时。

@@ -73,7 +73,7 @@ export function host({scenario,n,extend,storm=false,retain=true}){
     return {world:p.world,epoch:p.epoch,trip:p.trip,seatVersion:p.seatVersion,number:(p.vehicleFrame??0)+1,
      pose:{x:p.x,y:p.y,angle:p.angle},speed:0,brake:true,at};
    }});
-  const v=regionalView({bounds,publicStreet:{admit:a=>a.allowed,contacts:a=>[a.mate]},
+  const v=regionalView({bounds,publicStreet:{admit:a=>a.allowed,contacts:a=>[a.mate],mergeTiles:true},
    maxDetail:scenario==='hot'?6:scenario==='gathering'?10:36,localActors:()=>npcs});
   const region=new Region({key,bounds,now,...v,extend,
    current:a=>owners.get(a.slot)?.current(a)===true,
