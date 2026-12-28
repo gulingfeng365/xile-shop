@@ -5781,12 +5781,19 @@ async function submitVehicleWater(op,to){
  const from={x:Math.round(x),y:Math.round(y),angle:bodyYaw};
  waterCommandPending=true;throttle=0;
  try{
-  await online.refresh();
+  const refreshed=await online.refresh();
   if(!car||drivingRegistered!==key||society?.visualReturnScope()!==scope)return false;
+  if(op==='stop'&&!refreshed){tell('涉水状态未刷新，请保留当前车辆后重试。');return false}
   const result=await society.compete({type:'vehicleWater',op,plate:title.plate,purchased:title.purchased,revision:title.waterIncident?.revision??0,from,to,scope});
   if(!result?.me){tell(result?.error||'涉水记录未确认，请刷新核对');return false}
-  const q=result.me.caravan?.waterIncident;
+  const returned=result.me.caravan,q=returned?.waterIncident;
   if(!q||drivingRegistered!==key||society?.visualReturnScope()!==scope)return false;
+  // The existing server stop action advances exactly one incident revision
+  // and acknowledges a stalled vehicle with the same registered title.
+  if(op==='stop'&&(returned.plate!==title.plate||returned.purchased!==title.purchased||
+    q.stage!=='stalled'||!Number.isSafeInteger(title.waterIncident?.revision)||q.revision!==title.waterIncident.revision+1)){
+   tell('涉水停机回执未确认，请保留当前车辆后刷新重试。');return false
+  }
   if(op!=='stop'){x=q.pose.x;y=q.pose.y;heading=bodyYaw=q.pose.angle;laneYaw=0;wheelTurn=0;garage.distance+=Math.hypot(x-from.x,y-from.y)}
   if(op==='departRecovered'&&result.me.caravan?.vehicleParking?.status==='driving'&&!specialPermit(garage.selected)){
    registeredParkingReady=key;await online.refresh()
@@ -6561,7 +6568,14 @@ function setCar(on,direction=0,revoked=false,confirmed=false){
  const normalExit=!on&&car&&confirmed&&world63OwnerPlay&&society?.tradeSnapshot()?.me?.caravan?.vehicleParking?.status==='parked'&&drivingRegistered&&!String(drivingRegistered).startsWith('combat:')?
   pickupDoorPoint({x,y,heading:bodyYaw},x,y,pickupGuard()):null;
  if(on&&world63OwnerPlay&&wet){tell('登记车辆涉水熄火，不能继续驾驶；请到干岸申请救援。');return}
- if(!on&&car&&wet?.stage==='wading'&&!revoked&&!confirmed&&!waterCommandPending){void submitVehicleWater('stop').finally(()=>{if(car)setCar(false,0,false,true)});return}
+ if(!on&&car&&wet?.stage==='wading'&&!revoked&&!confirmed&&!waterCommandPending){
+  const key=drivingRegistered,scope=society?.visualReturnScope();
+  if(!scope||!key)return;
+  void submitVehicleWater('stop').then(ok=>{
+   if(ok&&car&&drivingRegistered===key&&society?.visualReturnScope()===scope)setCar(false,0,false,true);
+  },()=>{if(car&&drivingRegistered===key&&society?.visualReturnScope()===scope)tell('涉水停机操作未确认，请重试。')});
+  return
+ }
  if(waterCommandPending&&!on&&!revoked&&!confirmed)return;
  let wetExit=null;
  if(!on&&car&&world63OwnerPlay&&wet){
