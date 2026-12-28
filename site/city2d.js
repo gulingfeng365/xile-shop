@@ -7649,18 +7649,34 @@ function clearBusLabel(y,x,w,h,occupied){
 let signCache=null;
 function drawBusSigns(c,view,zoom,markerLift=null){
  const now=performance.now(),revision=world.busGroundRevision?.();
+ // The renderer only paints signs inside this visible envelope. Keep a
+ // 400-unit look-ahead so normal walking will not force a rebuild each frame;
+ // a pan, rotation or zoom which escapes the envelope invalidates it.
+ const visible={left:view.left-100,right:view.right+100,top:view.top-100,bottom:view.bottom+220};
+ const within=(box,p)=>p.x>=box.left&&p.x<=box.right&&p.y>=box.top&&p.y<=box.bottom;
+ const covers=box=>box&&visible.left>=box.left&&visible.right<=box.right&&visible.top>=box.top&&visible.bottom<=box.bottom;
  if(!signCache||signCache.world!==world||signCache.rev!==revision||now>=signCache.until||
-    Math.hypot(x-signCache.x,y-signCache.y)>400){
-  const stops=new Map(),lines=new Map();
+    Math.hypot(x-signCache.x,y-signCache.y)>400||!covers(signCache.coverage)){
+  const coverage={left:visible.left-400,right:visible.right+400,top:visible.top-400,bottom:visible.bottom+400};
+  const stops=new Map(),lines=new Map(),seen=new Set();
   for(const {from,line} of silverService.services()){
    lines.set(line.route,busNumber(line));
-   if(stops.has(from))continue;
+   if(seen.has(from))continue;
+   seen.add(from);
    const station=routeStop(from);
    if(station&&(Math.abs(station.i-column(x))>12||Math.abs(station.j-row(y))>12))continue;
+   // A national crosstown platform uses this exact surveyed point in
+   // transitPlatformPoint. Off-screen points cannot emit a sign; avoid
+   // loading their tiles and checking walkability on every 500 ms refresh.
+   // All other platform types retain their original resolution.
+   if(station?.crosstown&&cross){
+    const point=cross.point(station);
+    if(Number.isFinite(point?.x)&&Number.isFinite(point?.y)&&!within(coverage,point))continue;
+   }
    const p=transitPlatformPoint(station,'公交');
    if(p)stops.set(from,{x:p.x,y:p.y});
   }
-  signCache={world,rev:revision,x,y,until:now+500,stops,lines};
+  signCache={world,rev:revision,x,y,until:now+500,coverage,stops,lines};
  }
  const {stops,lines}=signCache;
  const occupied=[],angle=c.orbit||0,cs=Math.cos(angle),sn=Math.sin(angle);
