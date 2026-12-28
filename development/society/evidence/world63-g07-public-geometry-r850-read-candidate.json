@@ -1,0 +1,156 @@
+{
+  "definition": "g07-public-geometry-r850-source-hook-independent-qa-v1",
+  "base": "df9f7d64ef055fa51ee71226381734b749f8b79e",
+  "previousQA": "98c9c0ca99c1a1370974805cd42a8a942660f07a",
+  "originalPr": 1108,
+  "originalHead": "eefc7650b9874d536a11469c44bc7b790a9b9e10",
+  "responsibility": "G07 original owner retained; independent QA checkpoint only",
+  "scope": "Static map facility geometry catalog; no identity, duty, opening hours, actual service capacity, financial, dispatch, traffic coverage or dynamic development claims.",
+  "newFiles": [
+    {
+      "path": "development/society/world63-g07-public-geometry-read.mjs",
+      "blob": "fa6da9509a204ad7aca58dd06de9acea126190c3"
+    },
+    {
+      "path": "development/society/world63-g07-public-geometry-read.native.test.mjs",
+      "blob": "ee30c7c76fff071d1245f3220d1c8c3177c2a254"
+    },
+    {
+      "path": "site/city2d-g07-public-geometry-panel.js",
+      "blob": "af14452da6ab65ec23a6067d4bf7eb99a4332281"
+    },
+    {
+      "path": "tools/compose-world63-g07-public-geometry-hooks.mjs",
+      "blob": "10effe29379b754f449ade00e01e66a00f0964aa"
+    },
+    {
+      "path": "tools/world63-g07-public-geometry-signed.qa.mjs",
+      "blob": "5b12e145dae155e37773684bb269ee1e6ff46e75"
+    }
+  ],
+  "existingCatalogFiles": "All 22 original #1108 files as R849-recertified; corrected yd-xl JSON blob 73862d6f679a1116fc92a27960a626ccc46e79c3; previous proof preserved.",
+  "native": {
+    "node": "v24.24.0",
+    "command": "CITY_NATIONAL=1 node --test --test-isolation=none development/society/world63-g07-public-geometry-read.native.test.mjs",
+    "pass": 5,
+    "fail": 0,
+    "cities": 63,
+    "states": 12,
+    "verifiedDoors": 1387,
+    "verifiedFloors": 4035,
+    "counterRoutes": 4035,
+    "stairRoutes": 2648,
+    "unverifiedArchiveFacilities": 0,
+    "medianCityMs": 228.1756609999975,
+    "p95CityMs": 341.0844150000012,
+    "maxCityMs": 1946.2262199999986,
+    "staleSourceAndMapRefusal": true,
+    "privateFieldsExcluded": true,
+    "notWorkerCapacity": true
+  },
+  "signedBackend": {
+    "command": "CITY_NATIONAL=1 G07_BACKEND_ONLY=1 XILE_ESBUILD_JS=/path/to/esbuild@0.25.12/lib/main.js node --test tools/world63-g07-public-geometry-signed.qa.mjs",
+    "tests": 1,
+    "pass": 1,
+    "fail": 0,
+    "esbuild": "0.25.12",
+    "sourceHookProof": {
+      "development/society/world63-formal-public-service-planning.mjs": {
+        "before": "31a7203b64a8abede7d8e91ec0b7731b953bbe57765ba0482bbcad8dc40b1169",
+        "after": "b2dbdc9f9a07d7b8154c6bdce667cde22f6e80c125c5abcbccf8bf337625a092",
+        "uniquePatches": 2,
+        "reversible": true
+      },
+      "development/society/world63-formal-public-service-feed.mjs": {
+        "before": "1d8075b60aca302f1527b8766c873e95e8e236ad947e918b2382ff1599bab96a",
+        "after": "da55a0064439b9951a16895e8484ba706108dbfe494da2428ea44a3f22423c6f",
+        "uniquePatches": 3,
+        "reversible": true
+      },
+      "site/city2d-public-service-panel.js": {
+        "before": "6560e21d61b3b2172b62ad762388b01526222fc04d985ec0472e4a068a5b360e",
+        "after": "90b65096e4f8507d7b8d62f7b6275bc4c0412c11d4986523312c9976d8209c26",
+        "uniquePatches": 2,
+        "reversible": true
+      }
+    },
+    "sourceBundleOriginal": {
+      "sha": "37bedb6a0d5149bd0c4de3762f1c7372dceed7b22207be8e095492faea172359",
+      "rawBytes": 1705946,
+      "gzipBytes": 480222
+    },
+    "sourceBundleComposed": {
+      "sha": "c2945a0a7640cd9650db308c4ca750af63d57752ea1d4f35a8916c7f34195f3d",
+      "rawBytes": 2741082,
+      "gzipBytes": 540888
+    },
+    "negativeHTTP": [
+      401,
+      400,
+      400,
+      405
+    ],
+    "databaseChanges": 0,
+    "existingFormalFieldsIdentical": true,
+    "baselineReadMs": 149.85675899999842,
+    "catalogCity0": 23,
+    "actualServiceCapacity": null,
+    "notOfficialArtifactOrAcceptance": true,
+    "backendSignedRead": true,
+    "elapsedMs": [
+      0.3658140000006824,
+      1.0206799999978102,
+      383.7716939999991
+    ],
+    "chromiumPending": true
+  },
+  "browser": {
+    "performed": false,
+    "script": "CITY_NATIONAL=1 XILE_ESBUILD_JS=/path/to/esbuild@0.25.12/lib/main.js CHROMIUM_PATH=/path/to/actual/chromium node --test tools/world63-g07-public-geometry-signed.qa.mjs",
+    "viewsPending": [
+      1280,
+      320,
+      390
+    ],
+    "blocker": "System Chromium wrapper resolves to missing /usr/lib/chromium/chromium. Isolated Playwright headless shell download returned HTTP403; stopped. No browser or official acceptance claimed."
+  },
+  "actualOfficialRead": {
+    "active": {
+      "id": "40dce4cb-15ae-4ac2-98df-ff7ccbcff470",
+      "versions": [
+        {
+          "version_id": "d4aa88ac-1245-489f-9188-4ae794feb1ec",
+          "percentage": 100
+        }
+      ]
+    },
+    "moduleCount": 43,
+    "mainSha": "884241e8a791df49a3da105ae9573b6a3e4d1567caae771f7c14dfb625946c47",
+    "runtime": {
+      "sha": "a677da67f78877e55e8f7fb2d1dd0c564ef7200dd56b26e5845b668f00b0e442",
+      "bytes": 1245247,
+      "formalPublicServicesFeed": true,
+      "newGeometryCatalog": false
+    },
+    "panel": {
+      "sha": "59f4b8303188956c5a99f702d88fdd84b6293ee5bbe578e3e3ff11a53cde75f1",
+      "bytes": 21501,
+      "existingFeed": true,
+      "newGeometryCatalog": false
+    },
+    "mainHasExistingGet": true,
+    "newGeometryAsset": false,
+    "productionWrites": 0
+  },
+  "buildNote": "Pinned esbuild0.25.12 original R850 source build initially hit ENAMETOOLONG on two cache-query imports; the independent QA build resolver splits the local path and preserves the ESM suffix exactly, same for baseline and candidate. No shared build or source file was modified.",
+  "publicationPreconditions": [
+    "Do not directly replace deployed public-services-runtime.mjs or city2d-public-service-panel.js with source-built files. Exact R850 deployed bytes differ from the current Git-built baseline; official runtime has 1,245,247 bytes vs source bundle 1,705,946, and packed active panel has 21,501 bytes vs source panel 4,436 characters.",
+    "G07/shared entry owner should use the three exact reversible source hooks as intended behavior, independently reconcile all existing active runtime and panel differences, and compose a byte-pinned candidate preserving other owner changes. Re-pin official version and all affected asset imports/cache chain; only one existing authenticated GET feed, no additional API route or production DB binding/writer.",
+    "Add new read-only geometry panel module and same-version adapter/12-shard data to approved runtime. Verify existing signed/static resources are unchanged and validate exact reverse restoration, current real browser, latency/CPU, and #32 release/rollback before any deployment.",
+    "Actual formal staffing, service capacity, opening hours, work, traffic coverage and dynamic developments remain null/not covered; do not infer them from archived geometry."
+  ],
+  "productionWrites": 0,
+  "deployed": false,
+  "officialBrowserAccepted": false,
+  "rollback": "Discard independent QA checkpoint; its shared source files are untouched. Composer inverses verified exact."
+}

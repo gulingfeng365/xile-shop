@@ -1,0 +1,85 @@
+{
+  "version": "world63-public-facilities-map-v1",
+  "geometry": "XL-GEO-1.0-rc1",
+  "scope": "existing-map-geometry",
+  "cities": 63,
+  "mappedFacilities": 1387,
+  "mappedFloors": 4035,
+  "verifiedCounterRoutes": 4035,
+  "verifiedStairRoutes": 2648,
+  "withoutPlanningDistrict": 0,
+  "kinds": {
+    "hospital": 63,
+    "public-university": 63,
+    "police-station": 63,
+    "fire-station": 63,
+    "primary-school": 189,
+    "lower-secondary-school": 190,
+    "upper-secondary-school": 189,
+    "university": 189,
+    "graduate-school": 189,
+    "doctoral-school": 189
+  },
+  "shards": [
+    {
+      "state": "YD-BC",
+      "path": "yd-bc.json",
+      "count": 88
+    },
+    {
+      "state": "YD-CG",
+      "path": "yd-cg.json",
+      "count": 132
+    },
+    {
+      "state": "YD-FY",
+      "path": "yd-fy.json",
+      "count": 110
+    },
+    {
+      "state": "YD-HT",
+      "path": "yd-ht.json",
+      "count": 132
+    },
+    {
+      "state": "YD-JC",
+      "path": "yd-jc.json",
+      "count": 132
+    },
+    {
+      "state": "YD-JH",
+      "path": "yd-jh.json",
+      "count": 110
+    },
+    {
+      "state": "YD-QL",
+      "path": "yd-ql.json",
+      "count": 110
+    },
+    {
+      "state": "YD-SY",
+      "path": "yd-sy.json",
+      "count": 110
+    },
+    {
+      "state": "YD-XL",
+      "path": "yd-xl.json",
+      "count": 133
+    },
+    {
+      "state": "YD-XL2",
+      "path": "yd-xl2.json",
+      "count": 110
+    },
+    {
+      "state": "YD-YJ",
+      "path": "yd-yj.json",
+      "count": 110
+    },
+    {
+      "state": "YD-YL",
+      "path": "yd-yl.json",
+      "count": 110
+    }
+  ]
+}
