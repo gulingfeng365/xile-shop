@@ -145,7 +145,7 @@ export function createRegionalChoiceReader({readActorContext,readRegionAuthority
     const ownerInput={domain:s.domain,scope:current.scope,query:s.query,id:picked.originalId,version:picked.version};
     const r=await reader.validateSelection(ownerInput,choiceReadAuthority);
     const after=await pin(picked.regionId,s.domain,s.query,ctx),latest=await context();
-    if(n!==serial||session!==s||!contextSame(latest,ctx)||!pinEqual(after,current)||r?.ok!==true||r.option?.source!==picked.source||r.option.expiresAt!==picked.expiresAt||r.option.expiresMotionMs!==picked.expiresMotionMs||r.option.fulfillment!==picked.fulfillment||
+    if(n!==serial||session!==s||!contextSame(latest,ctx)||!pinEqual(after,current)||r?.ok!==true||r.option?.source!==picked.source||r.option.expiresAt!==picked.expiresAt||r.option.expiresMotionMs!==picked.expiresMotionMs||r.option.fulfillment!==picked.fulfillment||r.option.routeStatus!==picked.routeStatus||
       JSON.stringify(r.option?.metrics)!==JSON.stringify(picked.metrics)||JSON.stringify(r.option?.orderLines)!==JSON.stringify(picked.orderLines))return denied('regional-selection-stale');
     return {ok:true,ownerInput,option:r.option,requiresOriginalOwnerConfirmation:true,authorizesWrite:false};
    }catch{return denied('regional-selection-unverified')}

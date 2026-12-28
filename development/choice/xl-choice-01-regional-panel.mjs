@@ -38,6 +38,7 @@ export function mountRegionalChoiceSection(root,{api,limit=25}={}){
    for(const o of r.options){
     const card=el('article',null,{class:'choice-card'});
     card.append(el('h4',o.regionName+' · '+o.label),el('p',o.availability==='available'?'当前原候选已核，仍须原区复核':o.availability==='unknown'?'未知／未核':'不可用'),el('p','原ID '+o.originalId+'；版本 '+o.version));
+    if(o.routeStatus)card.append(el('p','路线证据：'+({'unverified':'未核','static-only':'仅原静态路径，实际通行未知','current-verified':'原当前动态通行已核，未实际到场'})[o.routeStatus]));
     for(const [k,[name]] of Object.entries(choiceDomains[base.domain].metrics))card.append(el('p',name+'：'+(o.metrics[k]??'未知')));
     if(Array.isArray(o.reasons))for(const reason of o.reasons)card.append(el('small',(choiceDomains[base.domain].metrics[reason.metric]?.[0]??reason.metric)+' 权重 '+reason.weight+'；贡献 '+(reason.contribution==null?'未知':reason.contribution.toFixed(2))));
     card.append(button('自主选择此原区候选','multi-select-'+o.id,()=>{picked=o;verified=null;message='本人选择原区 '+o.regionId+'；仍需原区复核';render()}));grid.append(card)

@@ -2,14 +2,14 @@
 // may supply a scope-bound snapshot; a recommendation is never a transaction.
 export const choiceReadAuthority = Symbol('xl-choice-01 owner read only');
 const domains = Object.freeze({
-  shopping: {totalCost:'min', goodsSubtotal:'min', deliveryFee:'min', taxCost:'min', mandatoryFees:'min', metres:'min', deliveryMs:'min', quality:'max'},
-  jobs: {wage:'max', netIncome:'max', workMs:'min', commuteMs:'min'},
-  housing: {totalCost:'min', areaM2:'max', metres:'min'},
-  transport: {durationMs:'min', totalCost:'min', transfers:'min', walkingMetres:'min', rideMetres:'min'}
+  shopping: {totalCost:'min', goodsSubtotal:'min', deliveryFee:'min', taxCost:'min', mandatoryFees:'min', metres:'min', deliveryMs:'min', quality:'max',staticRouteMetres:'min'},
+  jobs: {wage:'max', netIncome:'max', workMs:'min', commuteMs:'min',commuteMetres:'min',staticRouteMetres:'min'},
+  housing: {totalCost:'min', areaM2:'max', metres:'min',staticRouteMetres:'min'},
+  transport: {durationMs:'min', totalCost:'min', transfers:'min', walkingMetres:'min', rideMetres:'min',staticRouteMetres:'min'}
 });
 const key = x => typeof x === 'string' && x.trim()===x && x.length>0 && x.length<=180;
 const nat = x => Number.isSafeInteger(x)&&x>=0;
-const physicalMetrics = new Set(['metres','walkingMetres','rideMetres','areaM2']);
+const physicalMetrics = new Set(['metres','walkingMetres','rideMetres','areaM2','commuteMetres','staticRouteMetres']);
 const metricValue=(k,v)=>physicalMetrics.has(k)?Number.isFinite(v)&&v>=0&&v<=Number.MAX_SAFE_INTEGER:nat(v);
 const states = ['available','unavailable','unknown'];
 const validScope = s => key(s?.epochId)&&nat(s.worldVersion)&&nat(s.worldMs)&&key(s.regionId)&&(s.actorScope===undefined||key(s.actorScope))&&((s.motionMs===undefined&&s.clockRevision===undefined)||(nat(s.motionMs)&&nat(s.clockRevision)));
@@ -52,7 +52,7 @@ function normalized(row,domain,scope) {
   }
   return {id:row.id,version:row.version,source:row.source,label:row.label,availability:state,
     reason,
-    updatedAt:row.updatedAt,expiresAt:row.expiresAt,...(row.expiresMotionMs!==undefined?{expiresMotionMs:row.expiresMotionMs}:{}),...(order??{}),metrics};
+    updatedAt:row.updatedAt,expiresAt:row.expiresAt,...(row.expiresMotionMs!==undefined?{expiresMotionMs:row.expiresMotionMs}:{}),...(order??{}),...(['unverified','static-only','current-verified'].includes(row.routeStatus)?{routeStatus:row.routeStatus}:{}),metrics};
 }
 function rank(rows,fields,preferences) {
   const ranges=Object.fromEntries(Object.keys(preferences).map(k=>{
