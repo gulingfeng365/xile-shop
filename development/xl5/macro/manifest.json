@@ -58,7 +58,17 @@
     "source": "0523f66c4c7d7b49d6604ff8b61d81350c189adb",
     "worldWrites": false,
     "unit": "cent-v2",
-    "publicOutput": false
+    "publicOutput": false,
+    "calculationRules": {
+      "document": "./AGENTS.md",
+      "reference": "PLN",
+      "shifts": 44,
+      "hoursPerShift": 4,
+      "minimumGrossCents": 480600,
+      "nationalMedianGrossCents": 757476,
+      "legacyFallback": false,
+      "missingRate": "reject"
+    }
   },
   "tests": "node --test --test-concurrency=1 development/xl5/macro/test/*.test.mjs"
 }
