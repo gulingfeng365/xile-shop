@@ -2,6 +2,7 @@
 // separate from the employment ledger and the anonymous live scene feed.
 import {lifeDigest,publicCounts,publicLifeHash,lifeMetrics,validLifeCounts,validNationalCounts,validLifeClosure,validLifeProgress} from './world63-national-life-closure.mjs';
 export {publicCounts,lifeMetrics};
+import {lifeFamilyMode,publicModelHousehold} from './world63-national-life-family.mjs';
 import {readLifeStreet} from './world63-national-life-street.mjs';
 import {populationIndexInfo} from './world63-pop-generated-index.mjs';
 
@@ -77,7 +78,7 @@ export async function readSealedLifeReport(archive,scope,p,active,district=null)
  return selected;
 }
 
-export async function attachLifeReport(env,result){
+export async function attachLifeReport(env,result,query){
  try{
   const approved=()=>env?.SOCIETY==='enabled'&&env.WORLD63_OWNER_ROLLOUT==='owner-approved-v1'&&
    env.WORLD63_DUAL_PHASE==='cutover-v1'&&env.WORLD63_NATIONAL_LIFE_VIEW===lifeReportMode;
@@ -92,6 +93,25 @@ export async function attachLifeReport(env,result){
   const p=await readLifeObject(archive,prefix+'progress',2048,null,active);
   if(p?.day!==day+1||p.offset!==0)return result;
   const modelDay=await readSealedLifeReport(archive,scope,p,active,result.district?.district??null);
-  return modelDay&&active()?{...result,modelDay}:result;
+  if(!modelDay||!active())return result;
+  const reader=env.WORLD63_NATIONAL_LIFE_READER;
+  const permitted=()=>active()&&env.WORLD63_NATIONAL_LIFE_HOUSEHOLDS===lifeFamilyMode&&
+   reader===env.WORLD63_NATIONAL_LIFE_READER&&typeof reader?.readHousehold==='function';
+  if(!query)return {...result,modelDay:result.district&&permitted()?{...modelDay,householdLookup:true}:modelDay};
+  if(!result.district||!permitted()||query.day!==day)return result;
+  const {place,local}=query,row=modelDay.places.find(r=>r.id===place);
+  if(!row||!nat(local)||local<1||local>row.population)return result;
+  const {district}=modelDay,closedHash=p.closedHash;
+  const answer=await reader.readHousehold({epochId,epochAt,root,closedHash,day,district,place,local});
+  if(!permitted()||answer?.root!==root||answer.closedHash!==closedHash||
+   answer.epochAt!==epochAt||answer.epochId!==epochId)return result;
+  const household=publicModelHousehold(answer.family,{day,district,place,local,population:row.population});
+  if(!household)return result;
+  // A late reply must not appear under a newly opened or revoked day.
+  const now=await readLifeObject(archive,prefix+'progress',2048,null,permitted);
+  if(!permitted()||!validLifeProgress(now,scope)||now.day!==p.day||now.offset!==0||
+   now.closedHash!==closedHash||now.reportHash!==p.reportHash)return result;
+  const {places,...summary}=modelDay;
+  return {...result,modelDay:{...summary,household}};
  }catch{return result}
 }

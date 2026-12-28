@@ -16,6 +16,8 @@ test('Worker settles all residents by district, restarts, seals groups and balan
  assert.equal(createHash('sha256').update(catalogue).digest('hex'),root);
  const manifest=JSON.parse(read('manifest.json'));
  assert.equal(JSON.parse(catalogue).kernelSha,manifest.kernelSha);
+ const owner=read(manifest.owner);
+ assert.equal(createHash('sha256').update(owner).digest('hex'),manifest.ownerSha256);
  const {Miniflare}=await import(pathToFileURL(process.env.MINIFLARE_PACKAGE));
  const epochAt=Math.floor((1700000000000+28800000)/86400000)*86400000-28800000-86400000;
  const epochId='national-initial-world.formal.v2';
@@ -25,6 +27,7 @@ test('Worker settles all residents by district, restarts, seals groups and balan
   try{
    const [op,d,x]=new URL(request.url).pathname.slice(1).split('/');
    const input=new Uint8Array(await request.arrayBuffer()),day=Number(d);
+   if(op==='family')return Response.json(await env.FAMILY.readHousehold(JSON.parse(new TextDecoder().decode(input))));
    const cfg={root:'${root}',catalogue,archive:env.TEST_ONLY,enabled:true,
     allowProgress:['advance','seal','close'].includes(op),loadSource:async()=>input};
    if(op==='wrong-build'){
@@ -72,14 +75,23 @@ test('Worker settles all residents by district, restarts, seals groups and balan
   }catch(e){return Response.json({error:e.message,reason:e.stack?.slice(0,700)},{status:409})}
  }};`;
  const mf=new Miniflare({host:'127.0.0.1',port:0,telemetry:{enabled:false},compatibilityDate:'2025-04-01',
-  r2Buckets:['TEST_ONLY'],modulesRoot:dir,modules:[
-   {type:'ESModule',path:join(dir,'entry.mjs'),contents:entry},
-   {type:'ESModule',path:join(dir,'national-life.mjs'),contents:code.toString()}
-  ]});
+  workers:[{
+   name:'driver',compatibilityDate:'2025-04-01',r2Buckets:{TEST_ONLY:'model',INPUTS:'inputs'},modulesRoot:dir,
+   serviceBindings:{FAMILY:{name:'reader',entrypoint:'NationalLifeHouseholds'}},
+   modules:[{type:'ESModule',path:join(dir,'entry.mjs'),contents:entry},
+    {type:'ESModule',path:join(dir,'national-life.mjs'),contents:code.toString()}]
+  },{
+   name:'reader',compatibilityDate:'2025-04-01',r2Buckets:{WORLD63_NATIONAL_LIFE_ARCHIVE:'model',WORLD63_NATIONAL_LIFE_INPUTS:'inputs'},
+   bindings:{SOCIETY:'enabled',WORLD63_OWNER_ROLLOUT:'owner-approved-v1',WORLD63_DUAL_PHASE:'cutover-v1',
+    WORLD63_NATIONAL_LIFE_VIEW:'owner-approved-model-aggregate-v1',WORLD63_NATIONAL_LIFE_HOUSEHOLDS:'owner-approved-model-households-v1',
+    WORLD63_NATIONAL_LIFE_SOURCE:root},
+   modulesRoot:dir,modules:[{type:'ESModule',path:join(dir,manifest.owner),contents:owner.toString()},
+    {type:'ESModule',path:join(dir,'national-life.mjs'),contents:code.toString()}]
+  }]});
  t.after(()=>mf.dispose());
- const call=async(path,district,negative=false)=>{
+ const call=async(path,district,negative=false,query)=>{
   const response=await mf.dispatchFetch('https://life.invalid/'+path,{method:'POST',
-   body:district?read('districts/'+district+'.json'):''});
+   body:query?JSON.stringify(query):district?read('districts/'+district+'.json'):''});
   const raw=await response.text();
   assert.equal(response.status,negative?409:200,path+' '+raw.slice(0,800));
   return JSON.parse(raw);
@@ -106,7 +118,7 @@ test('Worker settles all residents by district, restarts, seals groups and balan
   assert.ok(both.every(x=>x.ok&&x.offset===1),JSON.stringify(both));
   assert.equal(both.filter(x=>x.recovered).length,1);
   assert.equal((await call('step/0/rewind')).code,'clock-behind-simulation');
-  const bucket=await mf.getR2Bucket('TEST_ONLY');
+  const bucket=await mf.getR2Bucket('TEST_ONLY','driver');
   const key='national-life-v1/'+epochId+'/'+epochAt+'/'+root+'/reports/1';
   for(let i=1;i<rows.length;i++){
    const response=await call('step/0/ready',rows[i].district);
@@ -146,7 +158,38 @@ test('Worker settles all residents by district, restarts, seals groups and balan
   }
   assert.equal(places.size,18138);
   t.diagnostic('verified '+places.size+' distinct public street groups in 296 districts');
+  // Exercise the private, read-only RPC against the same two R2 buckets.
+  // Check both ends of the largest settlement and the last national slot.
+  const family=payload=>call('family',null,false,payload);
+  const inputStore=await mf.getR2Bucket('INPUTS','driver'),samples=[];
+  const inputs='national-life-inputs/'+root+'/';
+  await inputStore.put(inputs+'catalogue.json',catalogue);
+  for(const id of [first,busiest,last]){
+   const file='districts/'+id+'.json';
+   await inputStore.put(inputs+file,read(file));
+   const {places:list}=JSON.parse(await (await bucket.get(prefix+streetPath(id))).text());
+   for(const p of [list[0],list.at(-1)])for(const local of [1,p.population]){
+    const query={epochId,epochAt,root,day:1,district:id,place:p.id,local,closedHash:report.customMetadata.digest};
+    assert.equal(await family(query),null);
+    query.closedHash=JSON.parse(raw).closedHash;
+    const answer=await family(query);
+    assert.ok(answer,'missing family '+JSON.stringify(query));
+    assert.equal(answer.closedHash,query.closedHash);
+    assert.equal(answer.family.place,p.id);
+    assert.equal(answer.family.local,local);
+    assert.ok(answer.family.members.some(m=>m.local===local));
+    assert.doesNotMatch(JSON.stringify(answer),/"(?:cid|slot|partnerBuyer|vehicleId|seat|employer|door|worldMs|coordinates)":/);
+    assert.equal(await family({...query,local:p.population+1}),null);
+    samples.push({query,answer});
+   }
+  }
+  assert.equal(samples.at(-1).answer.family.members.length,4);
+  assert.equal(samples.at(-1).answer.family.members.filter(m=>m.openingOccupation).length,2);
+  const example=samples[0].query;
+  for(const patch of [{day:2},{district:last},{place:'../escape'},{epochAt:epochAt-1},{root:'0'.repeat(64)}])
+   assert.equal(await family({...example,...patch}),null);
   if(process.env.NATIONAL_LIFE_SAVE_REPORT){
+   writeFileSync(process.env.NATIONAL_LIFE_SAVE_REPORT+'.families.json',JSON.stringify(samples),{flag:'wx'});
    const objects={};
    for(const path of ['progress','reports/1','national-life/'+root+'/1/complete',streetPath(first),streetPath(busiest)]){
     const file=await bucket.get(prefix+path),body=await file.text();

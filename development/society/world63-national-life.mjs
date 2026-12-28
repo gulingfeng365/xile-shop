@@ -3,6 +3,7 @@
 // service host supplies a dedicated immutable object namespace and a trusted
 // source catalogue. Nothing in this module registers a fetch or cron route.
 import {publicCounts,publicLifeHash,validLifeClosure} from './world63-national-life-closure.mjs';
+import {householdProjection} from './world63-national-life-family.mjs';
 import {readLifeStreet} from './world63-national-life-street.mjs';
 import {publicTrips} from './offline-district-cycle/national-public-trips.mjs';
 import {foodCollection} from './offline-district-cycle/national-commute.mjs';
@@ -196,13 +197,22 @@ export async function createNationalLife(options,authority){
   const {hash,totals,audit}=await complete(day);
   return {formal:false,hash,totals,audit};
  }
- async function openDistrict(day,district){
+ async function openDistrict(day,district,closedHash){
   check(day===0||validDay(day),'invalid-life-day');
+  const closed=day?await complete(day):null;
+  check(closedHash===undefined||closed?.hash===closedHash,'different-life-close');
   const row=byId.get(district),{d,book,income}=await source(row);
-  const state=day?await read(row,await complete(day)):null;
+  const state=closed?await read(row,closed):null;
+  check(enabled(),'inactive-life');
   const reader=districtReader(d,book,row.ordinalFirst,state,state?null:initialSavings(d,book,income));
   return Object.freeze({...reader,formal:false,day,district,summary:state?summary(state.report):structuredClone(row),
-   streetGroups:()=>structuredClone(state?.report.places??[])});
+   streetGroups:()=>structuredClone(state?.report.places??[]),
+   familyAt(place,local){
+    const k=d.places.findIndex(p=>p.id===place);
+    if(!state||k<0||!Number.isSafeInteger(local)||local<1||local>d.places[k].population)return null;
+    return householdProjection(reader,row.ordinalFirst+book.places[k].first,
+     {day,district,place,local,population:d.places[k].population});
+   }});
  }
  const groupDistricts=group=>ids(group).map(r=>r.district);
  function districtOf(slot){

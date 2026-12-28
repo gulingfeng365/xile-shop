@@ -3,6 +3,7 @@
 import {markets,scaleOf,establishmentForWorker} from '../../site/city2d-employment.js';
 import {industries,jobAt} from '../../site/city2d-jobs.js';
 import {readWorld63Epoch} from './world63-visual-return.mjs';
+import {validModelPlace} from './world63-national-life-family.mjs';
 import {populationBaselineV1} from './world63-pop-generated-baseline-v1.mjs';
 const nat=n=>Number.isSafeInteger(n)&&n>=0;
 const validDistrict=x=>typeof x==='string'&&/^[A-Z0-9-]{3,40}$/.test(x);
@@ -109,6 +110,15 @@ export function openingOccupationSlot(ordinal){
 export function populationIndexRequest(url){
  const resident=url.searchParams.getAll('resident'),district=url.searchParams.getAll('district');
  const detail=url.searchParams.getAll('opening');
+ const model=['modelPlace','modelResident','modelDay'].map(k=>url.searchParams.getAll(k));
+ if(model.some(a=>a.length)){
+  const [[place],[local],[day]]=model;
+  if(!model.every(a=>a.length===1)||district.length!==1||!byDistrict.has(district[0])||
+   [...url.searchParams.keys()].some(k=>!['feed','district','modelPlace','modelResident','modelDay'].includes(k))||
+   !validModelPlace(place)||!strictDecimal(local)||Number(local)>byDistrict.get(district[0]).population||
+   !strictDecimal(day))return {ok:false};
+  return {ok:true,district:district[0],modelFamily:{place,local:Number(local),day:Number(day)}};
+ }
  if(detail.length&&(!resident.length||detail.length!==1||detail[0]!=='1'))return {ok:false};
  if([...url.searchParams.keys()].some(k=>!['feed','resident','district','opening'].includes(k))||resident.length>1||district.length>1||resident.length&&district.length)return {ok:false};
  if(resident.length){let n=Number(resident[0]);return strictDecimal(resident[0])&&n<=25000000?{ok:true,resident:n,...(detail.length?{opening:true}:{})}:{ok:false}}

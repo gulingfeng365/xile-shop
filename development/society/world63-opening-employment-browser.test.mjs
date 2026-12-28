@@ -5,6 +5,7 @@ import {readFileSync} from 'node:fs';
 import {guest,sandbox} from './preview.mjs';
 import {create,act} from './model.mjs';
 import {writeState} from './storage.mjs';
+import {lifeFamilyMode} from './world63-national-life-family.mjs';
 import {lifeReportMode,lifeNamespace} from './world63-national-life-report.mjs';
 import {world63OwnerEntry} from './world63-owner-entry.mjs';
 
@@ -17,6 +18,8 @@ test('signed population panel shows occupied opening slots before any hiring and
  const now=1700000000000,epochId='national-initial-world.formal.v2';
  const body=process.env.NATIONAL_LIFE_REPORT?readFileSync(process.env.NATIONAL_LIFE_REPORT):null;
  const objects=body?JSON.parse(body):null;
+ const samples=objects?JSON.parse(readFileSync(process.env.NATIONAL_LIFE_REPORT+'.families.json')):[];
+ const calls=[];
  const published=objects?JSON.parse(Object.entries(objects).find(([key])=>key.endsWith('/reports/1'))[1]):null;
  const epochAt=published?.epochAt??now-1000;
  db.prepare('INSERT INTO society_world VALUES(1,1,?)').run(JSON.stringify({now,format:2}));
@@ -29,6 +32,11 @@ test('signed population panel shows occupied opening slots before any hiring and
  const reads=[];
  if(published)Object.assign(env,{WORLD63_DUAL_PHASE:'cutover-v1',
   WORLD_CLOCK:{fetch:()=>Response.json({protocol:'world63-dual-phase-v1',worldMs:now+1000,motionMs:now+1000,rate:1.5,revision:2,paused:false})},
+  WORLD63_NATIONAL_LIFE_HOUSEHOLDS:lifeFamilyMode,
+  WORLD63_NATIONAL_LIFE_READER:{readHousehold:async q=>{
+   calls.push(q);
+   return samples.find(s=>Object.keys(q).every(k=>s.query[k]===q[k]))?.answer??null;
+  }},
   WORLD63_NATIONAL_LIFE_SOURCE:published.root,WORLD63_NATIONAL_LIFE_VIEW:lifeReportMode,
   WORLD63_NATIONAL_LIFE_ARCHIVE:{get:async key=>{
    reads.push(key);
@@ -108,12 +116,37 @@ test('signed population panel shows occupied opening slots before any hiring and
      if(move==='bus')assert.match(counts,/乘车[1-9]/);
     }
     assert.notEqual(await scene.evaluate(c=>c.toDataURL()),night);
+    const selected=samples.find(s=>s.query.place===main.id&&s.query.local===main.population).answer.family;
+    await control('resident').fill(String(main.population));
+    await control('lookup').click();
+    await control('budget').waitFor({timeout:6000});
+    assert.equal(await control('member').count(),selected.members.length);
+    assert.equal(await control('next').isDisabled(),true);
+    const text=await control('family').innerText();
+    for(const member of selected.members){
+     if(member.openingOccupation)assert.ok(text.includes(member.openingOccupation));
+    }
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+    if(i&&process.env.NATIONAL_LIFE_SCREEN)
+     await page.locator('[data-life-street]').screenshot({path:process.env.NATIONAL_LIFE_SCREEN+'-family-'+width+'.png'});
+    await control('close').click();
+    await control('resident').fill('1');
+    await control('resident').press('Enter');
+    await control('budget').waitFor({timeout:6000});
+    assert.equal(await control('prev').isDisabled(),true);
+    await control('close').click();
+    assert.equal(await control('member').count(),0);
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
     if(i&&process.env.NATIONAL_LIFE_SCREEN)
      await page.locator('[data-life-street]').screenshot({path:process.env.NATIONAL_LIFE_SCREEN+'-'+width+'.png'});
     const at=Number(await minute.inputValue());
+    // An element screenshot can still be restoring scroll when the page is
+    // taller than the phone viewport. Centre the control before tapping it.
+    await control('play').evaluate(p=>p.scrollIntoView({block:'center',behavior:'instant'}));
+    assert.equal(await control('play').getAttribute('aria-pressed'),'false');
     await control('play').click();
-    await page.waitForFunction(x=>Number(document.querySelector('[data-street="minute"]').value)!==x,at,{timeout:3000});
+    assert.equal(await control('play').getAttribute('aria-pressed'),'true');
+    await page.waitForFunction(x=>Number(document.querySelector('[data-street="minute"]').value)!==x,at,{timeout:5000,polling:100});
     await streetLink.click();
     await page.locator('[data-life-street]').waitFor({state:'detached',timeout:3000});
    }
@@ -125,7 +158,11 @@ test('signed population panel shows occupied opening slots before any hiring and
  if(published){
   const prefix=lifeNamespace({epochId,epochAt},published.root);
   const series=['progress','reports/1','national-life/'+published.root+'/1/complete'].map(k=>prefix+k);
-  const one=[...series,...views.flatMap(v=>[...series,prefix+'national-life/'+published.root+'/1/street/'+v.district])];
+  const one=[...series,...views.flatMap(v=>{
+   const district=[...series,prefix+'national-life/'+published.root+'/1/street/'+v.district];
+   return [...district,...district,prefix+'progress',...district,prefix+'progress'];
+  })];
+  assert.equal(calls.length,8);
   assert.deepEqual(reads,[...one,...one]);
  }
  assert.equal(db.prepare('SELECT total_changes() n').get().n,before);

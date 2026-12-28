@@ -27,7 +27,7 @@ function showOpening(doc,node,r,district=null){
  for(const s of a.sectors)add(doc,detail,'p',s.name+' · 已就业 '+text(s.employed)+' 人 · 空缺 '+text(s.jobs-s.employed)+' 个');
  add(doc,node,'small','开局人数已包含在基础人口中。正式任职和当天出勤另行核验。');
 }
-function showDailyLife(doc,node,r,district=null){
+function showDailyLife(doc,node,r,district=null,readHousehold=null){
  const q=r.modelDay,opening=r.openingEmployment;
  if(!q||q.source!=='national-settled-model-v1'||q.modelOnly!==true||q.actualAssignment!==false||
   q.district!==district||q.population!==(district?r.district:r.index)?.population||q.employed!==opening?.employed||
@@ -60,11 +60,12 @@ function showDailyLife(doc,node,r,district=null){
    const {mountNationalLifeStreet}=await import('./city2d-national-life-street.js');
    if(token!==revision||!detail.open||!detail.isConnected)return;
    view.replaceChildren();
-   dispose=mountNationalLifeStreet(view,q.day,q.places);
+   dispose=mountNationalLifeStreet(view,q.day,q.places,q.householdLookup===true?readHousehold:null);
   }catch{
    if(token===revision&&detail.isConnected)view.textContent='街面回放暂不可用。';
   }
  };
+ return ()=>{revision++;dispose?.();dispose=null};
 }
 function showOpeningJob(doc,node,r,p,ext){
  const a=r.openingOccupation,q=p.initialOccupation,extra=r.unifiedGeneratedAdmission?.resident;
@@ -148,9 +149,10 @@ export function mountFormalPopulationPanel(host,{guard=()=>true,endpoint='/api/w
  const district=add(doc,detail,'select');district.setAttribute('aria-label','按地区查询人口');district.style.cssText='width:100%;min-width:0;min-height:2.75rem;box-sizing:border-box';
  add(doc,district,'option','选择地区…').value='';
  const lookup=add(doc,detail,'div');lookup.setAttribute('aria-live','polite');
- let snapshot,searchRequest,pending=false,loaded=false;
+ let snapshot,searchRequest,clearStreet,pending=false,loaded=false;
  const active=()=>detail.isConnected&&detail.open&&!doc.hidden&&guard();
  const reset=()=>{
+  clearStreet?.();clearStreet=null;
   snapshot?.abort();searchRequest?.abort();pending=false;loaded=false;
   summary.replaceChildren();lookup.replaceChildren();inp.value='';pnInput.value='';
   pnForm.hidden=true;pnForm.style.display='none';
@@ -163,6 +165,7 @@ export function mountFormalPopulationPanel(host,{guard=()=>true,endpoint='/api/w
  };
  const beginSearch=()=>{
   if(!active()){reset();return null}
+  clearStreet?.();clearStreet=null;
   searchRequest?.abort();lookup.replaceChildren();searchRequest=new AbortController();
   return searchRequest.signal;
  };
@@ -298,7 +301,18 @@ export function mountFormalPopulationPanel(host,{guard=()=>true,endpoint='/api/w
    if(!validIndex(r)||r.district?.district!==v||!nat(r.district.population)){lookup.textContent='地区统计暂不可核验。';return}
    lookup.replaceChildren();add(doc,lookup,'h4',v+' · 基准人口');metrics(doc,lookup,[['人口',r.district.population]]);
    showOpening(doc,lookup,r,v);
-   showDailyLife(doc,lookup,r,v);
+   const family=async(place,local,request)=>{
+    if(!current(signal)||request.aborted)return null;
+    const day=r.modelDay.day;
+    const reply=await get(request,'occupation-population-index',{district:v,modelPlace:place,modelResident:String(local),modelDay:String(day)});
+    if(!current(signal)||request.aborted||district.value!==v)return null;
+    const answer=reply?.populationIndex,m=answer?.modelDay;
+    if(!validIndex(answer)||answer.district?.district!==v||answer.epochId!==r.epochId||answer.epochAt!==r.epochAt||
+      answer.worldVersion<r.worldVersion||m?.source!==r.modelDay.source||m.modelOnly!==true||m.actualAssignment!==false||
+      m.district!==v||m.day!==day||m.through!==r.modelDay.through||m.household?.modelOnly!==true)return null;
+    return m.household;
+   };
+   clearStreet=showDailyLife(doc,lookup,r,v,family);
    const u=r.unifiedGeneratedAdmission,d=u?.district;if(validUnified(u)&&d?.originDistrict===v&&validUnifiedCounts(d,r.district.population))metrics(doc,lookup,[['正式范围准入（含保留）',d.registeredRangeTotal],['新增范围准入',d.appendRangeAdmitted],['当前允许新物化范围',d.activeRangeTotal],['实际物化',d.rawGeneratedMaterializedRows]]);
    if(validAggregate(r.currentAggregate))metrics(doc,lookup,[['模型就业',r.currentAggregate.employed],['模型求职池',r.currentAggregate.seeking],['未分类',r.currentAggregate.unclassified]]);
    else add(doc,lookup,'small','现行就业模型暂不可核验。');

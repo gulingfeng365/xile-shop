@@ -4,6 +4,7 @@ import {createHash} from 'node:crypto';
 import {populationIndexInfo} from './world63-pop-generated-index.mjs';
 import {attachLifeReport,selectLifeReport,lifeReportMode,lifeNamespace,lifeCalendar,lifeMetrics} from './world63-national-life-report.mjs';
 import {publicLifeHash,validLifeClosure} from './world63-national-life-closure.mjs';
+import {lifeFamilyMode} from './world63-national-life-family.mjs';
 import {policy} from './offline-district-cycle/national-editions.mjs';
 const unit=86400000,epochAt=1700000000000;
 const hash=q=>createHash('sha256').update(JSON.stringify(q)).digest('hex');
@@ -225,4 +226,45 @@ test('an interrupted publication reuses the earlier immutable report and confirm
  assert.equal(objects.get(publication),first);
  assert.equal((await host.step()).code,'current');
  assert.equal((await attachLifeReport(env,{...query,worldVersion:clock.worldVersion})).modelDay.day,1);
+});
+
+test('household reading rechecks the exact district seal, permissions and day after the private service replies',async()=>{
+ const district=result.index.districts.at(-1),input={...result,index:undefined,district},place='YD-TEST/main/0001';
+ const query={place,local:1,day:3};
+ const q=await fixture(),row=q.street.places[0];
+ row.id=row.flows[0][4]=place;
+ q.closed.entries.at(-1).streetHash=hash(q.street);q.link();
+ const family={...query,first:1,modelOnly:true,district:district.district,homeType:'house',
+  closingCash:2,pantry:0,earned:0,served:1,receipt:{openingCash:2,openingPantry:1,spent:0,bought:0,
+   benefit:0,donated:0,received:0,incoming:0,joint:null},members:[
+    {local:1,ageGroup:'retired',labourStatus:'retired',occupation:null,openingOccupation:null,event:null,
+     earned:0,paidShifts:0,servings:1,buyer:false,daysWithoutFood:0,timeline:[[0,1440,'retired','home']]}]};
+ let calls=0,last,alter=()=>{};
+ const env=environment(q);
+ env.WORLD63_NATIONAL_LIFE_READER={readHousehold:async request=>{
+  calls++;last=request;
+  const out={...request,family:structuredClone(family)};
+  out.family.extraneousId='secret';alter(out);
+  return out;
+ }};
+ assert.equal((await attachLifeReport(env,input)).modelDay.householdLookup,undefined);
+ assert.equal(await attachLifeReport(env,input,query),input);
+ env.WORLD63_NATIONAL_LIFE_HOUSEHOLDS=lifeFamilyMode;
+ assert.equal((await attachLifeReport(env,input)).modelDay.householdLookup,true);
+ for(const bad of [{local:row.population+1},{local:0},{local:1.5},{place:'YD-X/main/0001'},{day:2}]){
+  assert.equal(await attachLifeReport(env,input,{...query,...bad}),input);
+ }
+ assert.equal(calls,0);
+ const {modelDay}=await attachLifeReport(env,input,query);
+ assert.deepEqual(last,{epochId:scope.epochId,epochAt,root,closedHash:q.progress.closedHash,district:district.district,...query});
+ assert.deepEqual(modelDay.household,family);
+ assert.equal(modelDay.places,undefined);
+ for(alter of [a=>a.root='f'.repeat(64),a=>a.closedHash='f'.repeat(64),a=>a.epochAt++,
+  a=>a.family.local++,a=>a.family.closingCash++,a=>a.family.district='other',a=>a.family.day++,
+  ()=>{throw Error('service offline')},()=>{env.WORLD63_NATIONAL_LIFE_HOUSEHOLDS='off'},
+  ()=>{q.progress.offset++}]){
+  env.WORLD63_NATIONAL_LIFE_HOUSEHOLDS=lifeFamilyMode;
+  assert.equal(await attachLifeReport(env,input,query),input,String(alter));
+ }
+ assert.equal(calls,11);
 });

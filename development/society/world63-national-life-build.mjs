@@ -92,12 +92,22 @@ export async function buildNationalLife(out){
   Object.entries(inputs).some(([key,v])=>key.endsWith(name+'.mjs')&&v.bytesInOutput>0)),'missing-processed-clock');
  mkdirSync(out);mkdirSync(join(out,'districts'));
  const save=(name,data)=>writeFileSync(join(out,name),data,{flag:'wx'});
+ // Only a named internal service binding can invoke the household API.
+ // The default export still has no network-facing fetch entry.
+ const owner=new TextEncoder().encode(`import {WorkerEntrypoint} from 'cloudflare:workers';
+import {readNationalFamily,nationalFamilyAuthority} from './national-life.mjs';
+export {default} from './national-life.mjs';
+export class NationalLifeHouseholds extends WorkerEntrypoint {
+ async readHousehold(query){return readNationalFamily(this.env,query,nationalFamilyAuthority)}
+}
+`);
  const sha256=await fingerprint(code);
  const {catalogue,root}=await prepareNationalInputs((id,data)=>save('districts/'+id+'.json',data),kernelSha);
  const manifest={root,policy,kernelSha,districts:catalogue.rows.length,bytes:code.length,gzip:gzipSync(code).length,
-  sha256,formal:false};
+  sha256,owner:'national-life-owner.mjs',ownerSha256:await fingerprint(owner),formal:false};
  save('catalogue.json',textBytes(catalogue));
  save('national-life.mjs',code);
+ save(manifest.owner,owner);
  save('manifest.json',JSON.stringify(manifest,null,2)+'\n');
  return manifest;
 }
