@@ -10769,9 +10769,23 @@ function setupNpcDialog(){
   const choices=[...$('npcWho').querySelectorAll('button')];
   const admitted=()=>!world63OwnerPlay||society?.communicationsAllowed()===true;
   let controller,session=0,ready=false,busy=false,recipient=clerk;
+  let openedScope=null,pendingScope=null;
   const pending=new Map();
+  const verifiedScope=()=>world63OwnerPlay&&admitted()?society?.npcCommunicationScope?.()??null:null;
+  const sameScope=()=>!world63OwnerPlay||!!openedScope&&openedScope===verifiedScope();
+  function observeScope(){
+    if(!world63OwnerPlay)return;
+    const next=verifiedScope();
+    // Retain only an opaque retry token for a transient loss of the same scope.
+    // A different verified identity cannot see or reuse the earlier token.
+    if(next&&next!==pendingScope){pending.clear();pendingScope=next}
+    if(talk.open&&(!next||next!==openedScope)){
+      clear();openedScope=null;talk.close()
+    }
+  }
+  if(world63OwnerPlay)window.addEventListener('xile-npc-communication-scope',observeScope);
   const text=()=>message.value.normalize('NFC').replace(/\s+/gu,' ').trim();
-  const current=id=>id===session&&talk.open;
+  const current=id=>id===session&&talk.open&&sameScope();
   function state(){
     const n=Array.from(text()).length;
     count.textContent=n+' / 240';
@@ -10779,7 +10793,7 @@ function setupNpcDialog(){
     message.readOnly=busy;
     message.setAttribute('aria-invalid',String(n>240));
     count.style.color=n>240?'#a1371b':'';
-    send.disabled=!admitted()||!ready||busy||!n||n>240;
+    send.disabled=!admitted()||!sameScope()||!ready||busy||!n||n>240;
     send.textContent=busy?'正在发送…':n>240?'请缩短至 240 字以内':'发送给'+recipient.name
   }
   function show(s){reply.textContent=s;reply.hidden=!s}
@@ -10806,6 +10820,7 @@ function setupNpcDialog(){
     status.textContent=problem[code]||(posting?'暂时无法确认是否送达。可用原文重试。':'暂时连不上对话服务，仍可继续逛街。')
   }
   async function call(id,payload){
+    if(!current(id)){observeScope();return}
     if(!admitted()){fail(403,!!payload);return}
     const ctrl=new AbortController();controller=ctrl;
     const timer=setTimeout(()=>ctrl.abort(),12000);
@@ -10847,6 +10862,7 @@ function setupNpcDialog(){
     }
   }
   function connect(){
+    if(!sameScope()){observeScope();return}
     const draft=message.value;
     clear();message.value=draft;
     status.textContent='正在联系'+recipient.name+'…';
@@ -10871,6 +10887,7 @@ function setupNpcDialog(){
   };
   talkTo=key=>{
     if(!admitted()||talk.open||modal.open||!Object.hasOwn(residents,key))return;
+    if(world63OwnerPlay){observeScope();openedScope=verifiedScope();if(!openedScope)return}
     clearInput();talk.showModal();select(key)
   };
   open.onclick=()=>talkTo('desk');
@@ -10882,7 +10899,8 @@ function setupNpcDialog(){
   message.addEventListener('input',state);
   form.onsubmit=async e=>{
     e.preventDefault();state();
-    if(!talk.open||send.disabled)return;
+    if(!current(session)){observeScope();return}
+    if(send.disabled)return;
     const id=session,value=text();busy=true;state();status.textContent='正在发送…';
     try{
       // Keep only an ephemeral digest and nonce after an ambiguous response;
