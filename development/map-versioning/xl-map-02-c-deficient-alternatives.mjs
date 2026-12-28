@@ -87,6 +87,7 @@ const publicChoice=a=>a?{strategy:a.strategy,balance:a.balance,envelope:a.envelo
 export function surveyDeficientAlternativeBuildings(map,regions,records,library,options={}){
  const batches=new Map(regions.filter(d=>d.tier==='district').map(d=>[d.id,[]])),seen=new Set;
  for(const r of records){if(!batches.has(r.district)||seen.has(r.review.door))throw Error('source district or building mismatch');seen.add(r.review.door);batches.get(r.district).push(r);}
+ if(options.retainDistrictRows===false&&typeof options.onDistrictArchive!=='function')throw Error('district archive sink required');
  const districts=[];let witness=null;
  for(const [district,source] of batches){
   const counts={district,sourceBuildings:source.length,sourceDeficientBuildings:0,sourceDeficientFloors:0,verifiedMappingBuildings:0,verifiedMappingFloors:0,oldAddressCount:0,unknownMappingFloors:0,rectanglesScreened:0,rectanglesNeighborClear:0,rectanglesFullReviewed:0,rectanglesNoObserved:0,unionsScreened:0,unionsNeighborClear:0,unionsFullReviewed:0,unionsNoObserved:0,chosenNeighborClearBuildings:0,chosenNoObservedBuildings:0,chosenObservedConflictBuildings:0,chosenStrictBoundaryBuildings:0,chosenRectilinearBuildings:0,chosenAsymmetricRectBuildings:0,actualAvailable:null},rows=[];
@@ -100,13 +101,13 @@ export function surveyDeficientAlternativeBuildings(map,regions,records,library,
    const row={id:r.door,district,sourceDeficientFloors:r.sourceDeficientFloors,oldAddressCount:4*r.sourceDeficientFloors,originalRect:r.sourceRect,originalDoorPoint:r.originalDoorPoint,mappingDigest:r.mappingDigest,rectanglesScreened:r.rectanglesScreened,rectanglesNeighborClear:r.rectanglesNeighborClear,rectanglesFullReviewed:r.rectanglesFullReviewed,unionsScreened:r.unionsScreened,unionsNeighborClear:r.unionsNeighborClear,unionsFullReviewed:r.unionsFullReviewed,bestRect:publicChoice(r.bestRect),bestUnion:publicChoice(r.bestUnion),chosen:publicChoice(r.chosen),actualLandRights:null,mayActivate:false};
    rows.push(row);witness??=row;
   }
-  rows.sort((a,b)=>a.id.localeCompare(b.id));const districtDigest=hash([counts,rows]);districts.push({district,counts,rows,districtDigest});if(typeof options.onDistrict==='function')options.onDistrict(counts);
+  rows.sort((a,b)=>a.id.localeCompare(b.id));const districtDigest=hash([counts,rows]);const archived={district,counts,rows,districtDigest};if(typeof options.onDistrictArchive==='function')options.onDistrictArchive(archived);districts.push(options.retainDistrictRows===false?{district,counts,rowCount:rows.length,districtDigest}:archived);if(typeof options.onDistrict==='function')options.onDistrict(counts);
  }
  return {scope:'public-original-deficit-alternative-summary-v1',sourceCoverage:'original-national-sample-only',districts,witness,...auth};
 }
 export function readDeficientAlternativeDistrictPage(report,district,{expectedDigest,offset=0,limit=100}={}){
  if(!Number.isSafeInteger(offset)||offset<0||!Number.isSafeInteger(limit)||limit<1||limit>200)return null;
- const d=report?.districts?.find(r=>r.district===district);if(!d||d.districtDigest!==expectedDigest||hash([d.counts,d.rows])!==expectedDigest||offset>d.rows.length)return null;
+ const d=report?.districts?.find(r=>r.district===district);if(!d||!Array.isArray(d.rows)||d.districtDigest!==expectedDigest||hash([d.counts,d.rows])!==expectedDigest||offset>d.rows.length)return null;
  const rows=d.rows.slice(offset,offset+limit);return {scope:report.scope,district,districtDigest:expectedDigest,total:d.rows.length,offset,rows,nextOffset:offset+rows.length<d.rows.length?offset+rows.length:null,...auth};
 }
 export function readDeficientAlternativeMapping(result,floor,oldHomeId){
