@@ -96,13 +96,35 @@
     "productionWrites": 0
   },
   "browser": {
-    "status": "attempted-blocked-before-page",
-    "exit": 127,
-    "reason": "/usr/lib/chromium/chromium absent",
-    "intendedViewport": [
+    "status": "PASS-isolated-actual-Chromium",
+    "version": "158.0.8127.0",
+    "viewport": [
       390,
       844
-    ]
+    ],
+    "actualPatchedClientModules": 2,
+    "actualExtractedCallOwner": true,
+    "actualExtractedOwnDesk": true,
+    "deterministicHTTPResponseHold": true,
+    "httpPosts": 3,
+    "syntheticCallWrites": 2,
+    "deniedPosts": 1,
+    "serverDispatchCreated": false,
+    "productionWrites": 0,
+    "tests": [
+      "explicit denial",
+      "cross-entry lock",
+      "real authorized normal call and own receipt",
+      "slow pending",
+      "role change before submit",
+      "network uncertainty",
+      "both phone buttons/no removed-iframe exception"
+    ],
+    "priorAttempt": [
+      "chromium launcher missing target exit127",
+      "400ms response timing assertion raced browser inspector"
+    ],
+    "officialCandidateTest": false
   },
   "officialCandidateTest": false
 }
