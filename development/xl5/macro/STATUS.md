@@ -305,3 +305,9 @@ node fixtures/industry.mjs 3 和 node --test --test-isolation=none test/pl-techn
 [全年分行业](evidence/industry-continuing.json) 与 [空项目开局](evidence/industry-start.json) 首月产出、收入、消费、工资、行业量价和买方余额起点一致。次月资本成交从 328.50 亿升至 889.12 亿，解释原降幅 76.11%，在职人数增加 1,143,040。全年现价增加值 2,370,226,773,706.82 联邦币，人均 94,953.35。年末就业 11,763,366 人，营业 1,184 家。该模型未收产品税，也未模拟存量股东收款。不可把基本价格指标直接当波兰市场价 GDP。
 
 node fixtures/industry.mjs 12 baseline continuing。CITY_NATIONAL=1 node --test --test-concurrency=1 test/{pipeline,liquidity,pl-technology}.test.mjs 11/11。剩余约 176 亿资本成交下降仍须拆分税费和未成交额。后续验证长期、冲击和实际工资账。
+
+## P0-PLN · 资本成交下降逐分归因 · 17:41 UTC
+
+接续 686aad30。[两组各三月资金流](evidence/capital-bridge.json)。分期空项目开局首月资本成交 106,513,150,499.69，次月 32,849,828,375.91。接续项目后次月 88,911,857,574.63。剩余降幅按相同订单算法逐项替换。第一期计划按税前余款，结算后按税后余款。18,762,465,746.06 联邦币企业税进入公共资金，按 91% 余额动用率、余额与入流 7 比 3 权重，使次月资本订单减少 17,580,430,404.05。另有产销差 20,850,230.57、上月结转 −1,951.87 及未成交变动 14,242.31，合计 17,601,292,925.06。公共资金回款已核对，不得重复计税或把所得税当产品税。
+
+node fixtures/capital-bridge.mjs 实跑 6 月。node --test --test-isolation=none test/capital-bridge.test.mjs 1/1，含篡改前期流入、期初、订单和成交。下一步调整开局资本与公共采购预算，约束资金合计和现有企业税率不变。

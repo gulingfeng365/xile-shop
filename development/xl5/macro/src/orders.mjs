@@ -105,6 +105,10 @@ export function businessFunding(eco,policy){
   }
 }
 
+export function cashOrder(balance,previous,i){
+  check(Number.isInteger(i)&&i>=0&&i<useRates.length,'buyer index');
+  return Math.min(requireInt(balance),prorate(bps(balance,useRates[i])*7+requireInt(previous)*3,1,10));
+}
 export function prepareOrders(eco,shock,householdLimit=null){
   const s=eco.xl5;
   verifyWorkPeriod(eco);
@@ -112,7 +116,7 @@ export function prepareOrders(eco,shock,householdLimit=null){
   const month=eco.periodIndex+1,active=month>=shock.start&&month<=shock.end;
   const apply=k=>active?shock[k]:10000;
   const values=s.balances.map((value,i)=>{
-    const order=Math.min(value,prorate(bps(value,useRates[i])*7+s.inflows[i]*3,1,10));
+    const order=cashOrder(value,s.inflows[i],i);
     // A household demand cut carries unspent funds to future months.
     return bps(order,i===0||i===3?apply('demand'):10000);
   });
