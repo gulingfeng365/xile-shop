@@ -1,16 +1,16 @@
 // Standalone demo controls. Save only isolated signed candidate receipts;
 // no player save key, actual position, role, lease or other state is used.
-const BASE='/xl-map-02-c-demo',STORAGE='xl_map_02_c_isolated_candidate_cursor_v1';
+const BASE='/xl-map-02-c-demo',STORAGE='xl_map_02_c_isolated_candidate_cursor_v1',FURNITURE_STORAGE='xl_map_02_c_isolated_floor_furniture_v1';
 export function installCandidateDemoUI(document,{fetchImpl=globalThis.fetch,storage=globalThis.sessionStorage}={}){
  const get=id=>document.getElementById(id);
  const revision=document.body.dataset.revision;
  const el=Object.fromEntries(['districtId','buildingSelect','loadBuildings','openCandidate','floorSelect','floorPreview','preview','doorOverlay','walkMarker','furnitureMarker','furnitureRect','furniturePlan','furnitureRevert','roomSelect','qualification','startRoute','advanceRoute','roomStart','roomAdvance','returnOutside','status'].map(id=>[id,get(id)]));
- let ctx=null,cursor=null,openSerial=0,shadow=null;
+ let ctx=null,cursor=null,openSerial=0,shadow=null,editSerial=0;
  const label=text=>{el.status.textContent=text};
  const opt=(value,text)=>{const o=document.createElement('option');o.value=value;o.textContent=text;return o;};
  const select=(node,values)=>{node.replaceChildren(...values.map(v=>opt(v.value,v.label)));if(values.length)node.value=values[0].value;else node.value='';};
  const clearShadow=()=>{shadow=null;el.furnitureMarker.hidden=true;};
- const clear=()=>{cursor=null;el.walkMarker.hidden=true;clearShadow();try{storage?.removeItem(STORAGE)}catch{}};
+ const clear=()=>{cursor=null;el.walkMarker.hidden=true;clearShadow();try{storage?.removeItem(STORAGE);storage?.removeItem(FURNITURE_STORAGE)}catch{}};
  const save=()=>{try{if(cursor?.receipt)storage?.setItem(STORAGE,JSON.stringify({revision,district:ctx.district,building:ctx.building,receipt:cursor.receipt,...(cursor.roomCursor?{roomCursor:true}:{})}));}catch{}};
  async function request(path,body=null){
   const response=await fetchImpl(BASE+path,body===null?{credentials:'same-origin'}:{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({revision,...body}),credentials:'same-origin'});
@@ -48,7 +48,7 @@ export function installCandidateDemoUI(document,{fetchImpl=globalThis.fetch,stor
  }
  async function openCandidate(district=el.districtId.value,building=el.buildingSelect.value,{restore=false}={}){
   const serial=++openSerial;if(!restore){clear();ctx=null;}const r=await request('/candidate',{district,building});if(serial!==openSerial)return false;
-  ctx={district,building,floors:r.floors,graphDigest:r.graphDigest,sourcePinDigest:r.sourcePinDigest,outside:r.originalOutsideSelector,floorRequestSerial:0,assets:new Map()};
+  ctx={district,building,floors:r.floors,graphDigest:r.graphDigest,sourcePinDigest:r.sourcePinDigest,outside:r.originalOutsideSelector,floorRequestSerial:0,assets:new Map(),furnitureSessions:new Map()};
   el.districtId.value=district;if(restore)select(el.buildingSelect,[{value:building,label:building+' · 已恢复候选'}]);el.buildingSelect.value=building;
   select(el.floorSelect,r.floors.map(f=>({value:String(f.floor),label:f.floor+'层候选'+(f.observedConflict?'（观察冲突）':'（权利/完整路网待核）')})));
   await floorDoors(false);if(serial!==openSerial)return false;label('隔离候选已打开；旧房号仅门点，不授予入室权。');return true;
@@ -71,20 +71,35 @@ export function installCandidateDemoUI(document,{fetchImpl=globalThis.fetch,stor
  async function advance(){
   if(!ctx||!cursor||cursor.roomCursor)throw Error('candidate-cursor-required');const owner=ctx,receipt=cursor.receipt,r=await request('/advance',{...fields(),receipt,expectedCursor:cursor.cursor});if(ctx===owner&&cursor?.receipt===receipt)showState(r);
  }
- async function furniturePlan(){
+ function saveFurniture(){
+  try{storage?.setItem(FURNITURE_STORAGE,JSON.stringify({revision,district:ctx.district,building:ctx.building,sourcePinDigest:ctx.sourcePinDigest,sessions:[...ctx.furnitureSessions]}));}catch{}
+ }
+ function applyFurnitureView(r,restore=false){
+  ctx.furnitureSessions.delete(r.floor);ctx.furnitureSessions.set(r.floor,{receipt:r.sessionReceipt,revision:r.revision});while(ctx.furnitureSessions.size>2)ctx.furnitureSessions.delete(ctx.furnitureSessions.keys().next().value);
+  saveFurniture();clearShadow();if(r.marker){for(const key of ['left','top','width','height'])el.furnitureMarker.style[key]=r.marker[key]+'%';el.furnitureMarker.hidden=!el.preview.src;shadow={candidateId:r.selected?.candidateId};}
+  if(restore)label('候选家具已恢复 · '+r.editedUnitCount+'室编辑 · 版本 '+r.revision+' · 非正式资产。');
+ }
+ async function furnitureEdit(operation){
   if(!ctx||!cursor?.complete||cursor.roomCursor)throw Error('candidate-room-door-required');
-  const relative=el.furnitureRect.value.split(',').map(x=>Number(x.trim())),owner=ctx,receipt=cursor.receipt,selector=el.roomSelect.value;
-  clearShadow();const r=await request('/furniture-plan',{...fields(),receipt,selector,relative});
-  if(ctx!==owner||cursor?.receipt!==receipt||el.roomSelect.value!==selector)return;
-  shadow={receipt:r.shadowReceipt,selector};const m=r.marker;
-  for(const key of ['left','top','width','height'])el.furnitureMarker.style[key]=m[key]+'%';
-  el.furnitureMarker.hidden=!el.preview.src;label('候选家具可保原门和床/卫浴侧路径；真实消防仍未知，未写正式资产。');
+  const relative=el.furnitureRect.value.split(',').map(x=>Number(x.trim())),owner=ctx,receipt=cursor.receipt,selector=el.roomSelect.value,floor=Number(el.floorSelect.value),session=ctx.furnitureSessions.get(floor);
+  if(operation==='undo'&&!session)throw Error('candidate-furniture-shadow-required');
+  const requestId=globalThis.crypto?.randomUUID?.()??'isolated-'+Date.now()+'-'+(++editSerial),r=await request('/floor-furniture-edit',{...fields(),receipt,selector,floor,sessionReceipt:session?.receipt,expectedRevision:session?.revision??0,requestId,operation,...(operation==='set'?{relative}:{})});
+  if(ctx!==owner||cursor?.receipt!==receipt||el.roomSelect.value!==selector||ctx.furnitureSessions.get(floor)!==session)return;
+  applyFurnitureView(r);label((operation==='set'?'候选家具可保原门和床/卫浴侧路径；':'候选家具已回退；')+' '+r.editedUnitCount+'室编辑 · 版本 '+r.revision+' · 真实消防未知，未写正式资产。');
  }
- async function furnitureRevert(){
-  if(!ctx||!shadow||!cursor?.complete||cursor.roomCursor)throw Error('candidate-furniture-shadow-required');
-  const owner=ctx,prior=shadow,r=await request('/furniture-revert',{...fields(),receipt:cursor.receipt,selector:prior.selector,shadowReceipt:prior.receipt});
-  if(ctx===owner&&shadow===prior&&r.reverted){clearShadow();label('候选家具已回退到精确原室，不影响正式资产。');}
+ async function restoreFurniture(){
+  let prior;try{prior=JSON.parse(storage?.getItem(FURNITURE_STORAGE)??'null');}catch{}
+  if(!prior||prior.revision!==revision||prior.district!==ctx.district||prior.building!==ctx.building||prior.sourcePinDigest!==ctx.sourcePinDigest){try{storage?.removeItem(FURNITURE_STORAGE)}catch{};return;}
+  const owner=ctx;
+  for(const [floor,v] of (Array.isArray(prior.sessions)?prior.sessions.slice(0,2):[])){
+   if(!ctx.floors.some(f=>f.floor===floor))continue;
+   const current=cursor?.complete&&!cursor.roomCursor&&cursor.candidateFloor===floor&&el.roomSelect.value;
+   const r=await request('/floor-furniture-read',{...fields(),floor,sessionReceipt:v.receipt,...(current?{receipt:cursor.receipt,selector:el.roomSelect.value}:{})});
+   if(ctx!==owner)return;applyFurnitureView(r,!!current);
+  }
  }
+ async function furniturePlan(){return furnitureEdit('set');}
+ async function furnitureRevert(){return furnitureEdit('undo');}
  async function roomStart(){
   if(!ctx||!cursor?.complete||cursor.roomCursor)throw Error('candidate-room-door-required');
   const owner=ctx,receipt=cursor.receipt,r=await request('/room-start',{...fields(),receipt,selector:el.roomSelect.value});if(ctx===owner&&cursor?.receipt===receipt)showState(r);
@@ -96,7 +111,7 @@ export function installCandidateDemoUI(document,{fetchImpl=globalThis.fetch,stor
  async function resume(){
   let old;try{old=JSON.parse(storage?.getItem(STORAGE)??'null');}catch{clear();return false;}
   if(!old)return false;if(old.revision!==revision){clear();return false;}
-  try{if(!await openCandidate(old.district,old.building,{restore:true}))return false;const owner=ctx,r=await request(old.roomCursor?'/room-resume':'/resume',{...fields(),receipt:old.receipt});if(ctx!==owner)return false;showState(r);if(r.roomCursor){el.floorSelect.value=String(r.candidateFloor);await floorDoors(true);}return true;}catch(e){clear();ctx=null;label('候选刷新恢复拒绝：'+e.message);return false;}
+  try{if(!await openCandidate(old.district,old.building,{restore:true}))return false;const owner=ctx,r=await request(old.roomCursor?'/room-resume':'/resume',{...fields(),receipt:old.receipt});if(ctx!==owner)return false;showState(r);if(r.roomCursor||r.complete&&r.currentLabel.endsWith('室门')){el.floorSelect.value=String(r.candidateFloor);await floorDoors(true);if(!r.roomCursor){const selected=[...el.roomSelect.children].find(o=>o.textContent.startsWith(r.currentLabel+'（'));if(selected)el.roomSelect.value=selected.value;}}await restoreFurniture();return true;}catch(e){clear();ctx=null;label('候选刷新恢复拒绝：'+e.message);return false;}
  }
  const bind=(node,event,fn)=>node.addEventListener(event,()=>{let pending;try{pending=fn();}catch(e){pending=Promise.reject(e);}const serial=openSerial;return Promise.resolve(pending).catch(e=>{if(serial!==openSerial)return;if(e.status===403||e.status===409){clear();ctx=null;openSerial++;el.preview.src='';el.doorOverlay.replaceChildren();select(el.roomSelect,[]);}label('候选拒绝：'+e.message+'；未恢复正式位置。');});});
  bind(el.loadBuildings,'click',loadBuildings);bind(el.openCandidate,'click',()=>openCandidate());bind(el.floorSelect,'change',()=>floorDoors(false));bind(el.roomSelect,'change',clearShadow);bind(el.floorPreview,'click',previewFloor);
