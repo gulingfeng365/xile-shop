@@ -23,7 +23,7 @@
     "current station receipt and lease re-read with recreated owner; old object brand rejected",
     "old street owner write while indoor denied",
     "arbitrary input coordinate, remote station, stale sequence, other room, stale clock, incompatible scene body and active lease movement denied",
-    "identity/session/assignment/topology/world changes invalidate isolated proof",
+    "foreign session denied; role revision, assignment, topology and world change invalidate isolated proof",
     "all local extension rows matched original receipt, no society receipt changes"
   ],
   "officialWrites": 0,
