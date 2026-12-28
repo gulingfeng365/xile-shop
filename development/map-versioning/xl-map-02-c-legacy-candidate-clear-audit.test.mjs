@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync,writeFileSync} from 'node:fs';
+import {resolve,dirname} from 'node:path';import {tmpdir} from 'node:os';
 import {region,simulate} from '../../site/city2d-region.js';
 import {expand} from '../../site/city2d-roam.js';
 import {ruralDistrictShards} from '../../site/city2d-rural-shard-index.js';
@@ -31,6 +32,9 @@ test('historical worldwide compact candidate clear reference uses actual origina
  assert.equal(verifyLegacyCompactCandidateClearAudit({...report,actualAvailable:0},report.summaryDigest,archiveDigest),false);
  assert.equal(verifyLegacyCompactCandidateClearAudit(report,'0'.repeat(64),archiveDigest),false);
  assert.ok(!JSON.stringify(report).includes('homeId')&&!JSON.stringify(report).includes('road-947021813'));
+ // Optional private isolated handoff to follow-on mathematical candidate test.
+ // Never write private old keys/polygons into the repository or a serving index.
+ if(process.env.XL_MAP_C_HISTORICAL_CANDIDATE_ARCHIVE_EXPORT){const p=resolve(process.env.XL_MAP_C_HISTORICAL_CANDIDATE_ARCHIVE_EXPORT);if(dirname(p)!==resolve(tmpdir()))throw Error('private archive must be isolated temporary file');writeFileSync(p,JSON.stringify(archive),{flag:'wx',mode:0o600});}
  if(process.env.XL_MAP_C_LEGACY_CLEAR_EXPORT)writeFileSync(process.env.XL_MAP_C_LEGACY_CLEAR_EXPORT,JSON.stringify(report,null,2));
  console.log({summaryDigest:report.summaryDigest,archiveDigest,totals:report.totals});
 });
