@@ -1,5 +1,7 @@
 // Public statistics only. The immutable, epoch-specific daily result is
 // separate from the employment ledger and the anonymous live scene feed.
+import {lifeDigest,publicCounts,publicLifeHash,lifeMetrics,validLifeCounts,validNationalCounts,validLifeClosure,validLifeProgress} from './world63-national-life-closure.mjs';
+export {publicCounts,lifeMetrics};
 import {populationIndexInfo} from './world63-pop-generated-index.mjs';
 
 export const lifeReportMode='owner-approved-model-aggregate-v1';
@@ -16,15 +18,6 @@ export function lifeNamespace({epochId,epochAt},root){
  if(!/^national-initial-world\.formal\.v[12]$/.test(epochId)||!nat(epochAt)||!sha(root))return null;
  return 'national-life-v1/'+epochId+'/'+epochAt+'/'+root+'/';
 }
-export const lifeMetrics=Object.freeze(['population','households','employed','employedNow','temporary','worked',
- 'resting','underfunded','unreachable','jobseekers','students','inactive','minor','retired',
- 'commuteLegs','busRiders','shoppers','earned','spent','hungry']);
-export const publicCounts=row=>Object.fromEntries(lifeMetrics.map(k=>[k,row[k]]));
-const valid=r=>r&&lifeMetrics.every(k=>nat(r[k]))&&r.employedNow+r.temporary===r.worked+r.resting+r.underfunded+r.unreachable&&
- r.employedNow+r.temporary+r.jobseekers+r.students+r.inactive+r.minor+r.retired===r.population&&
- r.commuteLegs===r.worked*2&&r.busRiders<=r.worked&&r.shoppers<=r.households&&r.households<=r.population&&
- r.hungry<=r.population&&r.employed<=r.population;
-
 export function selectLifeReport(report,scope,district=null){
  const {epochId,epochAt,worldVersion,processedWorldMs,root}=scope;
  const clock=lifeCalendar(epochAt,processedWorldMs);
@@ -32,12 +25,12 @@ export function selectLifeReport(report,scope,district=null){
   report.epochId!==epochId||report.epochAt!==epochAt||!nat(report.worldVersion)||!report.worldVersion||
   report.worldVersion>worldVersion||report.modelOnly!==true||!sha(report.closedHash)||
   report.day!==clock.days||!clock.days||report.through!==clock.start+clock.days*dayMs||
-  !Array.isArray(report.rows)||report.rows.length!==296||!valid(report.totals))return null;
+  !Array.isArray(report.rows)||report.rows.length!==296||!validNationalCounts(report.totals))return null;
  const original=populationIndexInfo().districts,totals=Object.fromEntries(lifeMetrics.map(k=>[k,0]));
  let chosen=district===null?report.totals:null;
  for(const [i,r] of report.rows.entries()){
   const d=original[i];
-  if(!valid(r)||r.district!==d?.district||r.population!==d.population||r.employed!==d.baselineEmployed)return null;
+  if(!validLifeCounts(r)||r.district!==d?.district||r.population!==d.population||r.employed!==d.baselineEmployed)return null;
   for(const key of lifeMetrics)totals[key]+=r[key];
   if(district===d.district)chosen=r;
  }
@@ -45,23 +38,51 @@ export function selectLifeReport(report,scope,district=null){
  return {source:'national-settled-model-v1',modelOnly:true,actualAssignment:false,district,
   day:report.day,through:report.through,...publicCounts(chosen)};
 }
+// Never turn an orphan report into a public result. All three archive
+// objects must agree. No individual checkpoint data is needed by auth.
+async function readLifeObject(archive,key,limit,expected,active){
+ if(!active())return null;
+ const file=await archive.get(key);
+ if(!active()||!nat(file?.size)||!file.size||file.size>limit||!sha(file.customMetadata?.digest)||
+  expected&&file.customMetadata.digest!==expected)return null;
+ const bytes=await file.arrayBuffer();
+ if(!active()||bytes.byteLength!==file.size)return null;
+ const hash=await lifeDigest(bytes);
+ if(!active()||hash!==file.customMetadata.digest||expected&&hash!==expected)return null;
+ return JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));
+}
+
+export async function readSealedLifeReport(archive,scope,p,active,district=null){
+ if(!validLifeProgress(p,scope))return null;
+ const day=p.day-1,prefix=lifeNamespace(scope,scope.root),through=lifeCalendar(scope.epochAt,scope.processedWorldMs);
+ const head=lifeCalendar(scope.epochAt,p.processedWorldMs);
+ if(!prefix||!through||!head||day<1||p.worldVersion>scope.worldVersion||
+  p.processedWorldMs>scope.processedWorldMs||day+Number(p.offset>0)>head.days)return null;
+ const report=await readLifeObject(archive,prefix+'reports/'+day,512*1024,p.reportHash,active);
+ if(!report||report.closedHash!==p.closedHash||report.worldVersion>p.worldVersion)return null;
+ const selected=selectLifeReport(report,{...scope,processedWorldMs:through.start+day*dayMs},district);
+ if(!selected)return null;
+ const closed=await readLifeObject(archive,prefix+'national-life/'+scope.root+'/'+day+'/complete',4*1024*1024,p.closedHash,active);
+ if(!validLifeClosure(closed,{root:scope.root,day})||!lifeMetrics.every(k=>closed.totals[k]===report.totals[k])||
+  await publicLifeHash(report.totals,report.rows)!==closed.publicHash||!active())return null;
+ return selected;
+}
+
 export async function attachLifeReport(env,result){
  try{
-  if(!result?.readOnly||result.resident||(!result.index&&!result.district)||
-   env?.SOCIETY!=='enabled'||env.WORLD63_OWNER_ROLLOUT!=='owner-approved-v1'||env.WORLD63_DUAL_PHASE!=='cutover-v1'||
-   env.WORLD63_NATIONAL_LIFE_VIEW!==lifeReportMode)return result;
+  const approved=()=>env?.SOCIETY==='enabled'&&env.WORLD63_OWNER_ROLLOUT==='owner-approved-v1'&&
+   env.WORLD63_DUAL_PHASE==='cutover-v1'&&env.WORLD63_NATIONAL_LIFE_VIEW===lifeReportMode;
+  if(result?.readOnly!==true||result.resident||!!result.index===!!result.district||
+   result.district&&typeof result.district.district!=='string'||!approved())return result;
   const root=env.WORLD63_NATIONAL_LIFE_SOURCE,archive=env.WORLD63_NATIONAL_LIFE_ARCHIVE;
+  const active=()=>approved()&&archive===env.WORLD63_NATIONAL_LIFE_ARCHIVE&&root===env.WORLD63_NATIONAL_LIFE_SOURCE;
   const {epochId,epochAt,worldVersion,asOfWorldMs:processedWorldMs}=result;
   const scope={epochId,epochAt,worldVersion,processedWorldMs,root},prefix=lifeNamespace(scope,root);
   const day=lifeCalendar(epochAt,processedWorldMs)?.days;
   if(!day||!prefix||!archive?.get)return result;
-  const file=await archive.get(prefix+'reports/'+day);
-  if(!file||file.size<1||file.size>512*1024||!sha(file.customMetadata?.digest))return result;
-  const bytes=await file.arrayBuffer();
-  const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),n=>n.toString(16).padStart(2,'0')).join('');
-  if(hash!==file.customMetadata.digest||file.size!==bytes.byteLength||archive!==env.WORLD63_NATIONAL_LIFE_ARCHIVE||
-   root!==env.WORLD63_NATIONAL_LIFE_SOURCE||env.WORLD63_NATIONAL_LIFE_VIEW!==lifeReportMode)return result;
-  const modelDay=selectLifeReport(JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes)),scope,result.district?.district??null);
-  return modelDay?{...result,modelDay}:result;
+  const p=await readLifeObject(archive,prefix+'progress',2048,null,active);
+  if(p?.day!==day+1||p.offset!==0)return result;
+  const modelDay=await readSealedLifeReport(archive,scope,p,active,result.district?.district??null);
+  return modelDay&&active()?{...result,modelDay}:result;
  }catch{return result}
 }
