@@ -1,3 +1,4 @@
+import {mountRegionalChoiceSection} from './xl-choice-01-regional-panel.mjs';
 import {mountChoiceRegionPicker} from './xl-choice-01-region-panel.mjs';
 import {mountSplitSection} from './xl-choice-01-split-panel.mjs';
 import {choiceDomains,createChoiceInteraction} from './xl-choice-01-interaction.mjs';
@@ -26,6 +27,8 @@ export function mountChoicePanel(root,dependencies){
  const statusName=o=>({available:'当前已核可供选择，仍需确认',unknown:'未知／未验证',unavailable:'不可用'})[o.availability];
  const reasonLabels={'expired-or-unbounded':'报价过期或有效期未知','independent-vacancy-and-qualification-required':'尚无独立空缺及资格证明','independent-applicant-review-required':'需申请人独立核验','review-only-writer-not-connected':'业务写入尚未接入','static-approach-only-dynamic-coverage-required':'仅静态路径，动态通行未核验','proposed':'原餐柜已核验候选','verified-nonbinding-application-only':'资格、工作点及预算收据已核；仅可提交非绑定申请候选，未录用、未到岗、未发薪','qualification-not-verified':'原资格条件未核验','worksite-reservation-not-verified':'原工作点预留未核验','wage-budget-proof-changed':'原工资／预算证明有变化','paid-waiting-quote':'原等待意图对应的单段票价及当前门控；票与座仍须原原子事务确认','paid-waiting-frame-unknown':'已有等待票价，动态门／座未核验','paid-waiting-full':'当前原座位门控已满','virtual-order-only-no-physical-stock':'仅原虚拟商品账户结算，不代表实体库存、自取或配送','virtual-owner-exact-lines-unavailable':'原目录有价；逐行原子确认尚未接入，禁止直接提交','catalogue-no-stock-or-fulfillment':'原目录仅提供商品价，物理库存和履约费用未知','physical-quote-complete':'原同规格数量、库存、营业及必要费用已核；仍需原业务确认','original-single-market-pickup':'原摊前可买单份食材，不代表精确总库存或送货上门','no-original-bulk-or-consumer-delivery':'原摊位没有整篮购买或消费配送接口','actual-market-counter-not-verified':'尚未核验实际摊前位置'};
  let controller;
+ const multiRoot=dependencies.regionalSearch?el('section',null,{class:'choice-region','aria-label':'跨区智能选择'}):null;
+ const multi=multiRoot?mountRegionalChoiceSection(multiRoot,dependencies.regionalSearch):null;
  const regionRoot=typeof dependencies.api.readRegions==='function'?el('section',null,{class:'choice-region','aria-label':'原公开行政范围选择'}):null;
  const regionPicker=regionRoot?mountChoiceRegionPicker(regionRoot,{readRegions:parent=>dependencies.api.readRegions(parent),onChoose:id=>controller.configure({focusRegionId:id})}):null;
  const splitRoot=dependencies.split?el('section',null,{class:'choice-split','aria-label':'跨商家自主选择'}):null;
@@ -112,8 +115,8 @@ export function mountChoicePanel(root,dependencies){
   if(s.last)history.append(button('重新检索上次选择 '+s.last.query+(s.last.focusRegionId?' · '+s.last.focusRegionId:''),()=>controller.revisit(s.last),{disabled:disabled(s),key:'revisit'}));
   const favorites=el('div',null,{class:'choice-actions'});for(let i=0;i<s.favorites.length;i++){const x=s.favorites[i];favorites.append(button(x.query+' · '+x.id+(x.focusRegionId?' · '+x.focusRegionId:''),()=>controller.revisit(x),{disabled:disabled(s),key:'saved-'+i}))}
   history.append(favorites);
-  regionPicker?.setState({disabled:disabled(s),focusRegionId:s.focusRegionId});
-  root.replaceChildren(title,domainNav,modes,...(regionRoot?[regionRoot]:[]),f,profile,notice,results,comp,selection,history,...(splitRoot&&s.domain==='shopping'?[splitRoot]:[]));
+  regionPicker?.setState({disabled:disabled(s),focusRegionId:s.focusRegionId});multi?.update(s,disabled(s));
+  root.replaceChildren(title,domainNav,modes,...(regionRoot?[regionRoot]:[]),f,profile,notice,results,comp,selection,history,...(multiRoot?[multiRoot]:[]),...(splitRoot&&s.domain==='shopping'?[splitRoot]:[]));
   if(focused){for(const x of root.querySelectorAll('[data-choice-focus]'))if(x.dataset.choiceFocus===focused&&!x.disabled){x.focus({preventScroll:true});break}}
  }
  controller=createChoiceInteraction({...dependencies,onChange:render});render(controller.getState());

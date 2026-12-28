@@ -74,6 +74,36 @@ function rank(rows,fields,preferences) {
     (a.score===null)-(b.score===null)||(b.score??0)-(a.score??0)||cmp(a.id,b.id));
 }
 const hash = async v => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(v)))),b=>b.toString(16).padStart(2,'0')).join('');
+// Shared authorized pure read projection; regional sessions reuse exactly
+// these scope, expiry, fees, hard-condition and ranking semantics.
+export function projectScopedChoiceSnapshot({domain,scope,query,snapshot}={},auth){
+ if(auth!==choiceReadAuthority||!Object.hasOwn(domains,domain??'')||!validScope(scope)||!key(query)||snapshot?.authorized!==true||!same(snapshot.scope,scope)||snapshot.query!==query||!key(snapshot.version)||!Array.isArray(snapshot.options)||snapshot.options.length>4096)return deny('source-snapshot-unverified');
+ const rows=snapshot.options.map(r=>normalized(r,domain,scope));
+ if(rows.some(r=>!r)||new Set(rows.map(r=>r.id)).size!==rows.length)return deny('malformed-or-duplicate-option');
+ return {ok:true,rows,version:snapshot.version,complete:snapshot.complete===true};
+}
+export function evaluateScopedChoices({domain,rows,preferences={},filters={},mode='recommended',sortMetric=null,complete=false}={},auth){
+ if(auth!==choiceReadAuthority||!Object.hasOwn(domains,domain??'')||!Array.isArray(rows)||rows.length>16384||!['recommended','self'].includes(mode))return deny('invalid-scope');
+ const metrics=domains[domain];
+ if(sortMetric!==null&&(typeof sortMetric!=='string'||!Object.hasOwn(metrics,sortMetric)))return deny('invalid-sort-metric');
+ if(!preferences||!filters||Object.entries(preferences).some(([k,v])=>!Object.hasOwn(metrics,k)||!nat(v)||v>100)||Object.entries(filters).some(([k,v])=>!Object.hasOwn(metrics,k)||!metricValue(k,v)))return deny('invalid-preferences');
+ if(new Set(rows.map(r=>r.id)).size!==rows.length)return deny('duplicate-ranked-option');
+ const meetsKnown=(r,k,v)=>r.metrics[k]===null||(metrics[k]==='min'?r.metrics[k]<=v:r.metrics[k]>=v);
+ const possible=rows.filter(r=>Object.entries(filters).every(([k,v])=>meetsKnown(r,k,v)));
+ const filtered=possible.filter(r=>Object.keys(filters).every(k=>r.metrics[k]!==null));
+ const unresolved=possible.filter(r=>r.availability!=='unavailable'&&(r.availability==='unknown'||Object.keys(filters).some(k=>r.metrics[k]===null)));
+ const weights=Object.keys(preferences).length?Object.fromEntries(Object.entries(preferences).sort()):domain==='shopping'?{totalCost:1}:{[Object.keys(metrics)[0]]:1};
+ const sorted=sortMetric!==null?filtered.sort((a,b)=>{
+  const av=a.metrics[sortMetric],bv=b.metrics[sortMetric];
+  return (a.availability!=='available')-(b.availability!=='available')||(av===null)-(bv===null)||
+      (av===null||bv===null?0:metrics[sortMetric]==='min'?av-bv:bv-av)||cmp(a.id,b.id);
+ }):mode==='recommended'?rank(filtered,metrics,weights):filtered.sort((a,b)=>cmp(a.id,b.id));
+ const sort=sortMetric!==null?{kind:'single-metric',metric:sortMetric,direction:metrics[sortMetric]}:{kind:mode==='recommended'?'weighted':'stable-id'};
+ const eligible=filtered.filter(r=>r.availability==='available'),costs=eligible.map(r=>r.metrics.totalCost);
+ const min=costs.length&&costs.every(nat)?Math.min(...costs):null;
+ const lowestTotalCost=complete===true&&min!==null&&!unresolved.some(r=>r.metrics.totalCost===null||r.metrics.totalCost<min)?min:null;
+ return {ok:true,sorted,sort,weights,unresolved,uncertainFilterCount:possible.length-filtered.length,lowestTotalCost,knownAvailableSubsetMin:min};
+}
 // The source must return the complete selected scope (or honestly incomplete).
 // Cap prevents an unbounded scan; caller must use original indexed source.
 export function createChoiceReader({readSnapshot,readCurrentOption},authority) {
@@ -90,29 +120,15 @@ export function createChoiceReader({readSnapshot,readCurrentOption},authority) {
     const snapshot=await readSnapshot({domain,scope,query,signal});
     if(signal?.aborted)return deny('query-cancelled');
     if(snapshot?.authorized!==true||!same(snapshot.scope,scope)||snapshot.query!==query||!key(snapshot.version)||!Array.isArray(snapshot.options)||snapshot.options.length>4096)return deny('source-snapshot-unverified');
-    const rows=snapshot.options.map(r=>normalized(r,domain,scope));
-    if(rows.some(r=>!r)||new Set(rows.map(r=>r.id)).size!==rows.length)return deny('malformed-or-duplicate-option');
-    const meetsKnown=(r,k,v)=>r.metrics[k]===null||(metrics[k]==='min'?r.metrics[k]<=v:r.metrics[k]>=v);
-    const possible=rows.filter(r=>Object.entries(filters).every(([k,v])=>meetsKnown(r,k,v)));
-    const filtered=possible.filter(r=>Object.keys(filters).every(k=>r.metrics[k]!==null));
-    const unresolved=possible.filter(r=>r.availability!=='unavailable'&&(r.availability==='unknown'||Object.keys(filters).some(k=>r.metrics[k]===null)));
-    const weights=Object.keys(preferences).length?Object.fromEntries(Object.entries(preferences).sort()):domain==='shopping'?{totalCost:1}:{[Object.keys(metrics)[0]]:1};
-    const sorted=sortMetric!==null?filtered.sort((a,b)=>{
-     const av=a.metrics[sortMetric],bv=b.metrics[sortMetric];
-     return (a.availability!=='available')-(b.availability!=='available')||(av===null)-(bv===null)||
-       (av===null||bv===null?0:metrics[sortMetric]==='min'?av-bv:bv-av)||cmp(a.id,b.id);
-    }):mode==='recommended'?rank(filtered,metrics,weights):filtered.sort((a,b)=>cmp(a.id,b.id));
-    const sort=sortMetric!==null?{kind:'single-metric',metric:sortMetric,direction:metrics[sortMetric]}:{kind:mode==='recommended'?'weighted':'stable-id'};
+    const projected=projectScopedChoiceSnapshot({domain,scope,query,snapshot},authority);if(!projected.ok)return projected;
+    const evaluated=evaluateScopedChoices({domain,rows:projected.rows,preferences,filters,mode,sortMetric,complete:projected.complete},authority);if(!evaluated.ok)return evaluated;
+    const {sorted,sort,weights,unresolved,uncertainFilterCount,lowestTotalCost}=evaluated;
     const stamp=await hash([domain,scope,query,snapshot.version,snapshot.complete===true,weights,Object.entries(filters).sort(),mode,sortMetric,sorted,unresolved]);
     if(signal?.aborted)return deny('query-cancelled');
     const offset=cursor===null?0:cursor?.stamp===stamp&&nat(cursor.offset)&&cursor.offset<sorted.length?cursor.offset:null;
     if(offset===null)return deny('cursor-stale');
     const next=offset+limit;
-    const eligible=filtered.filter(r=>r.availability==='available');
-    const costs=eligible.map(r=>r.metrics.totalCost);
-    const min=costs.length&&costs.every(nat)?Math.min(...costs):null;
-    const lowestTotalCost=snapshot.complete===true&&min!==null&&!unresolved.some(r=>r.metrics.totalCost===null||r.metrics.totalCost<min)?min:null;
-    return {ok:true,scope,query,mode,sort,complete:snapshot.complete===true,matched:sorted.length,uncertainFilterCount:possible.length-filtered.length,lowestTotalCost,
+    return {ok:true,scope,query,mode,sort,complete:snapshot.complete===true,matched:sorted.length,uncertainFilterCount,lowestTotalCost,
        options:sorted.slice(offset,next),nextCursor:next<sorted.length?{stamp,offset:next}:null,authorizesWrite:false};
    }catch{return deny('source-unavailable')}
   },
