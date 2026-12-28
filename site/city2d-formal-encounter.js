@@ -1,6 +1,113 @@
 // Opt-in, protected official-world motion interaction control. The ordinary
 // map never supplies coordinates or target CIDs to the server. All displayed
 // positions come from the authoritative owner receipt; only tested role sees it.
+const createObservedClient=(()=>{
+// XL-RT-01. Frames contain no actor ID, destination, raw position or client time.
+const VERSION=1,PATH='/api/world/world63/realtime',MAX_UP=1024,MAX_DOWN=524288;
+const LEASE_MS=12000,HELLO_MS=3000,PING_MS=2500;
+const ascii=/^[a-zA-Z0-9_.-]{1,88}$/;
+const label=x=>typeof x==='string'&&ascii.test(x);
+const natural=x=>Number.isSafeInteger(x)&&x>=0;
+const positive=x=>natural(x)&&x>0;
+const unit=x=>Number.isFinite(x)&&x>=-1&&x<=1;
+const validRoom=r=>typeof r==='string'&&/^(street|[a-z0-9-]{1,64}:(?:[1-9]|[12][0-9]|3[0-6]))$/.test(r);
+const encoder=new TextEncoder();
+function decode(data,max=MAX_UP){
+ if(typeof data!=='string'||data.length>max||encoder.encode(data).length>max)throw Error('size');
+ let o;
+ try{o=JSON.parse(data)}catch{throw Error('format')}
+ if(!o||Array.isArray(o)||typeof o!=='object')throw Error('format');
+ return o;
+}
+const exact=(q,fields)=>Object.keys(q).length===fields.length&&fields.every(k=>Object.hasOwn(q,k));
+const hello=['type','version','last'],control=['type','generation','last','nonce'];
+const common=['type','generation','last','seq'],walk=[...common,'dx','dy','run'],drive=[...common,'throttle','steer','brake'];
+function parseFrame(data,extension){
+ const q=decode(data);
+ if(!natural(q.last))throw Error('format');
+ if(q.type==='hello'||q.type==='resume'){
+  if(!exact(q,hello)||q.version!==VERSION||q.type==='hello'&&q.last!==0)throw Error('version');
+ }else{
+  if(!label(q.generation))throw Error('format');
+  switch(q.type){
+   case 'input':
+    if(!positive(q.seq)||!(exact(q,walk)&&unit(q.dx)&&unit(q.dy)&&typeof q.run==='boolean'||
+      exact(q,drive)&&unit(q.throttle)&&unit(q.steer)&&typeof q.brake==='boolean'))throw Error('format');
+    break;
+   case 'resync':case 'ping':case 'pong':
+    if(!exact(q,control)||!natural(q.nonce))throw Error('format');
+    break;
+   default:if(!extension?.(q))throw Error('format');
+  }
+ }
+ return q;
+}
+// A token bucket per caller and per owning region. Backwards time cannot refill it.
+class Budget{
+ constructor(now,rate,burst=rate){
+  this.at=now;this.rate=rate;this.burst=burst;this.tokens=burst;
+ }
+ take(now,cost=1){
+  if(now>this.at){
+   this.tokens=Math.min(this.burst,this.tokens+(now-this.at)*this.rate/1000);
+   this.at=now;
+  }
+  if(this.tokens<cost)return false;
+  this.tokens-=cost;return true;
+ }
+}
+const generation=()=>crypto.randomUUID();
+
+// Optional XL-RT-01 proof-only observation side channel. Existing navigation,
+// business commands, ordinary HTTP peer frames and renderer remain authoritative.
+const observedPath='/api/world/world63/realtime/observed';
+const check=p=>p&&label(p.alias)&&Number.isSafeInteger(p.x)&&Number.isSafeInteger(p.y)&&p.vehicle===false&&natural(p.seq)&&['player','npc'].includes(p.kind)&&Object.keys(p).length===6;
+function createObservedClient({fetcher=fetch,now=()=>performance.now(),scope,eligible,onShadow=()=>{},onClear=()=>{},timer=(f,n)=>setTimeout(f,n),cancel=id=>clearTimeout(id),interval=300}={}){
+ if([fetcher,now,scope,eligible,onShadow,onClear,timer,cancel].some(f=>typeof f!=='function'))throw Error('scope required');
+ let running=false,run=0,current=null,active=null,timeout=null,frame=null,views=new Map(),until=0,backoff=0;
+ const drop=reason=>{frame=null;views.clear();until=0;onClear(reason)};
+ const invalidate=reason=>{run++;active?.abort();active=null;drop(reason)};
+ const enter=()=>{const k=scope();if(k!==current){current=k;invalidate('scope')};return eligible()===true&&typeof k==='string'&&k.length>0};
+ function schedule(ms){if(timeout!==null)cancel(timeout);if(running)timeout=timer(tick,ms)}
+ function stop(reason='disabled'){running=false;if(timeout!==null)cancel(timeout);timeout=null;invalidate(reason)}
+ function isCurrent(){if(!enter()||!frame||now()>=until){if(frame)drop('expired');return false}return true}
+ function snapshot(){return isCurrent()?{source:'formal-positive-only',complete:false,displayAuthority:false,scope:current,views:[...views.values()],self:frame.self,number:frame.number}:null}
+ function merge(q,prior,t0,t1){
+  if(q.source!=='formal-positive-only'||q.complete!==false||q.displayAuthority!==false||q.version!==VERSION||!label(q.generation)||!label(q.epoch)||!positive(q.number)||!natural(q.base)||q.ack!==0||!safeTime(q.at)||!safeTime(q.until)||q.until<=q.at||q.until-q.at>500||!check(q.self)||!Array.isArray(q.up)||!Array.isArray(q.remove)||q.up.length>24||q.remove.length>24)return false;
+  const full=q.type==='full';
+  if(full?(q.base!==0||q.number!==1||q.remove.length):(q.type!=='delta'||!prior||q.generation!==prior.generation||q.epoch!==prior.epoch||q.base!==prior.number||q.number!==prior.number+1||q.at<prior.at||q.self.alias!==prior.self.alias||q.self.seq<prior.self.seq))return false;
+  const next=full?new Map():new Map(views),seen=new Set();
+  for(const a of q.remove){if(!label(a)||seen.has(a)||!next.delete(a))return false;seen.add(a)}
+  for(const u of q.up){const before=next.get(u?.alias);if(!check(u)||seen.has(u.alias)||u.alias===q.self.alias||before&&(u.kind!==before.kind||u.seq<before.seq||(u.seq===before.seq&&(u.x!==before.x||u.y!==before.y))))return false;seen.add(u.alias);next.set(u.alias,u)}
+  if(next.size>24)return false;
+  const budget=q.until-q.at-(t1-t0);if(budget<=0)return false;
+  views=next;frame=q;until=t1+budget;onShadow(snapshot());return true
+ }
+ function safeTime(v){return Number.isSafeInteger(v)&&v>=0}
+ async function tick(){
+  timeout=null;
+  if(!running)return;
+  if(!enter()){drop('access');schedule(interval);return}
+  if(active)return;
+  const prior=isCurrent()?frame:null,index=run,controller=new AbortController();active=controller;
+  const t0=now();
+  try{
+   const r=await fetcher(observedPath,{method:'POST',credentials:'same-origin',mode:'same-origin',redirect:'error',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify({version:VERSION,generation:prior?.generation??null,last:prior?.number??0}),signal:controller.signal});
+   if(index!==run||!running||!enter())return;
+   if(r.status===403){stop('owner-refused');return}if(r.status===409){drop('owner-changed');backoff=Math.min(4,backoff+1);return}
+   if(!r.ok)throw Error('transport');
+   const text=await r.text();if(index!==run||!running||!enter())return;
+   const t1=now();if(!merge(decode(text,MAX_DOWN),prior,t0,t1)){drop('frame-order');backoff=Math.min(4,backoff+1);return}
+   backoff=0;
+  }catch{if(index===run){drop('offline');backoff=Math.min(4,backoff+1)}}
+  finally{if(active===controller){active=null;schedule(interval*2**backoff)}}
+ }
+ function start(){if(running)return false;running=true;current=null;schedule(0);return true}
+ return {start,stop,tick,snapshot,scopeChanged(){if(running){enter();schedule(0)}}}
+}
+
+return createObservedClient;
+})();
 const endpoint='/api/world/world63/society/formal-encounter';
 const requestOptions={credentials:'same-origin',mode:'same-origin',redirect:'manual',cache:'no-store',headers:{'X-Xile-Map-Mode':'national-63'}};
 const labels={north:'北 ↑',south:'南 ↓',west:'西 ←',east:'东 →'};
@@ -18,13 +125,30 @@ export function installFormalEncounterUI({host,scope,canEnter,paint,request=glob
  const select=el('select');select.style.cssText='max-width:100%;min-height:44px';select.setAttribute('aria-label','附近已登记居民');
  const place=el('button','明确将居民加入场景'),greet=el('button','打招呼'),refresh=el('button','核对当前场景'),retry=el('button','重试未确认的同一动作'),retryAccess=el('button','重新核对正式互动权限与状态'),close=el('button','关闭互动（保留服务器位置）');
  for(const b of [place,greet,refresh,retry,retryAccess,close])b.type='button';
- controls.append(select,place,greet,refresh,retry,retryAccess,close);dialog.append(title,note,canvas,status,notice,postEvidence,controls);doc.body.append(dialog);
+ const observeToggle=el('button','实时在场观察（只读）');observeToggle.type='button';observeToggle.hidden=true;observeToggle.setAttribute('aria-pressed','false');
+ const observeStatus=el('output');observeStatus.setAttribute('aria-label','正式实时在场观察');observeStatus.style.cssText='display:block;min-height:1.3em';
+ controls.append(select,place,greet,refresh,retry,retryAccess,observeToggle,close);dialog.append(title,note,canvas,status,observeStatus,notice,postEvidence,controls);doc.body.append(dialog);
  let checked=null,approved=false,authorized=false,probe=null,busy=false,state=null,target=null,held=null,timer=null,pending=null,completedRequest=null,recheckAt=0,transientRetries=0;
  const clearHeld=()=>{held=null;if(timer!==null){clearTimeout(timer);timer=null}};
+ let observeRequested=false,observation=null;
+ const eligibleObservation=()=>observeRequested&&approved&&dialog.open&&!doc.hidden&&checked===scope()&&point(state?.position?.position);
+ function drawObserved(p,preferred){
+  if(!observeRequested)return;const snapshot=observation?.snapshot();if(!eligibleObservation()||!snapshot||snapshot.self.x!==p.position[0]||snapshot.self.y!==p.position[1]||snapshot.self.seq!==p.seq){observeStatus.textContent='等待当前正式脚点的同步证据…';return}
+  const c=canvas.getContext('2d'),w=canvas.width,h=canvas.height;let count=0;c.save();c.lineWidth=2;
+  for(const peer of snapshot.views){const sx=w/2+(peer.x-p.position[0])*.75,sy=h/2+(peer.y-p.position[1])*.75;if(sx<0||sy<0||sx>w||sy>h)continue;
+   count++;if(preferred&&point(preferred.position)&&peer.kind==='npc'&&peer.x===preferred.position[0]&&peer.y===preferred.position[1])continue;
+   c.fillStyle=peer.kind==='npc'?'#ad6d26':'#5b43a5';c.strokeStyle='#fff';c.beginPath();c.arc(sx,sy,5,0,Math.PI*2);c.fill();c.stroke();
+  }c.restore();observeStatus.textContent='当前画面正式在场已核实 '+count+' 人（部分覆盖）';
+ }
+ function repaintObserved(){const p=state?.position;if(!p||!point(p.position))return;const preferred=target==null?null:(state?.npcs??[]).find(x=>x.ordinal===target);paint(canvas,{x:p.position[0],y:p.position[1],state:'walking',npc:preferred&&point(preferred.position)?{x:preferred.position[0],y:preferred.position[1]}:null});drawObserved(p,preferred)}
+ function stopObservation(reason='disabled'){observeRequested=false;observeToggle.setAttribute('aria-pressed','false');observeToggle.textContent='实时在场观察（只读）';observation?.stop(reason);observeStatus.textContent='';}
+ observation=createObservedClient({fetcher:(url,options)=>request(new URL(url,doc.location.origin).href,{...options,headers:{...options.headers,'X-Xile-Map-Mode':'national-63'}}),scope:()=>checked===scope()&&approved?scope():null,eligible:eligibleObservation,onShadow:()=>repaintObserved(),onClear:reason=>{if(reason==='owner-refused'){observeRequested=false;observeToggle.setAttribute('aria-pressed','false');observeToggle.textContent='实时在场观察（只读）';observeStatus.textContent='当前正式位置未获同步授权';}else observeStatus.textContent='';repaintObserved()}});
+ observeToggle.onclick=()=>{if(observeRequested){stopObservation();repaintObserved();return}if(!approved||!dialog.open||doc.hidden||!point(state?.position?.position))return;observeRequested=true;observeToggle.setAttribute('aria-pressed','true');observeToggle.textContent='停止实时在场观察';observation.start();};
  function render(v=state){state=v;const p=v?.position,near=v?.npcs??[],candidates=v?.candidates??[];if(p&&point(p.position)){
   const preferred=target==null?null:near.find(x=>x.ordinal===target);paint(canvas,{x:p.position[0],y:p.position[1],state:'walking',npc:preferred&&point(preferred.position)?{x:preferred.position[0],y:preferred.position[1]}:null});
-  canvas.dataset.x=String(p.position[0]);canvas.dataset.y=String(p.position[1]);status.textContent='服务器脚点已确认 · 步进 '+p.seq+(preferred?' · 与居民距离 '+(Math.hypot(p.position[0]-preferred.position[0],p.position[1]-preferred.position[1])/24).toFixed(1)+' 米':'');
+  drawObserved(p,preferred);canvas.dataset.x=String(p.position[0]);canvas.dataset.y=String(p.position[1]);status.textContent='服务器脚点已确认 · 步进 '+p.seq+(preferred?' · 与居民距离 '+(Math.hypot(p.position[0]-preferred.position[0],p.position[1]-preferred.position[1])/24).toFixed(1)+' 米':'');
  }else{paint(canvas,null);delete canvas.dataset.x;delete canvas.dataset.y;status.textContent='尚未建立服务器验收位置。'}
+ observeToggle.hidden=!approved||!p;observeToggle.disabled=!approved||!p||!dialog.open||doc.hidden;if(observeRequested&&(!approved||!dialog.open||doc.hidden||scope()!==checked))stopObservation();
  const current=target;select.replaceChildren(el('option','选择附近居民'));select.options[0].value='';
  for(const item of [...near,...candidates]){if(!Number.isSafeInteger(item.ordinal))continue;const option=el('option',(item.formalPresence?'正式在场 · ':'合法场景候选 · ')+item.ordinal);option.value=String(item.ordinal);select.append(option)}
  target=[...near,...candidates].some(x=>x.ordinal===current)?current:null;select.value=target==null?'':String(target);
@@ -86,7 +210,7 @@ export function installFormalEncounterUI({host,scope,canEnter,paint,request=glob
  }
  select.onchange=()=>{target=select.value===''?null:Number(select.value);render()};
  start.onclick=()=>void post({op:'start',requestId:id()});hold.onclick=()=>{if(state?.position)void post({op:'step',requestId:id(),expectedSeq:state.position.seq,direction:'hold'})};const confirmedNearbyAction=async op=>{const h=state?.position,ordinal=target;if(!approved||!dialog.open||doc.hidden||!h||!Number.isSafeInteger(ordinal)||pending||busy)return;notice.textContent='服务器将在同一次操作中核对脚点并确认请求。';await post({op,requestId:id(),ordinal})};place.onclick=()=>void confirmedNearbyAction('place-npc');greet.onclick=()=>void confirmedNearbyAction('greet');
- refresh.onclick=()=>void refreshState();retryAccess.onclick=()=>void refreshState();retry.onclick=()=>{if(pending)void post(pending,true)};close.onclick=()=>dialog.close();dialog.addEventListener('close',()=>{clearHeld();render()});doc.addEventListener('visibilitychange',()=>{if(doc.hidden)clearHeld();render()});
+ refresh.onclick=()=>void refreshState();retryAccess.onclick=()=>void refreshState();retry.onclick=()=>{if(pending)void post(pending,true)};close.onclick=()=>dialog.close();dialog.addEventListener('close',()=>{clearHeld();stopObservation();render()});doc.addEventListener('visibilitychange',()=>{if(doc.hidden){clearHeld();stopObservation('hidden')}render()});
  entry.onclick=()=>{if(!authorized||!canEnter())return;dialog.showModal();void refreshState();render()};
  return {refresh:()=>void check(),active:()=>dialog.open,close:()=>dialog.close(),entry,dialog,inspect:()=>({approved,authorized,position:state?.position??null,candidates:state?.candidates?.length??0,npcs:state?.npcs?.length??0})};
 }
