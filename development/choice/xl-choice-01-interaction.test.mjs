@@ -82,3 +82,13 @@ test('DOM mount wired controls, accessible status, explicit selection and disabl
  assert.equal(button('domain-shopping').attrs['aria-pressed'],'false');
  const css=await readFile(new URL('./xl-choice-01-panel.css',import.meta.url),'utf8');assert.match(css,/@media\(max-width:480px\)/);assert.match(css,/min-height:44px/);
 });
+test('superseded search propagates abort to owner HTTP adapter and cannot clear current result',async t=>{
+ const f=await fixture(t);let aborted=false,started;
+ const oldReady=new Promise(r=>started=r);
+ const api={...f.deps.api,searchOptions:async(q,{signal}={})=>{
+  if(q.domain==='shopping'){assert(signal);started();return new Promise((resolve,reject)=>signal.addEventListener('abort',()=>{aborted=true;reject(Error('aborted'))},{once:true}))}
+  return f.deps.api.searchOptions(q);
+ }};
+ const c=f.create({api}),old=c.search();await oldReady;c.setDomain('housing');await c.search();await old;
+ assert(aborted);assert.equal(c.getState().domain,'housing');assert(c.getState().result.options.length);assert.equal(c.getState().error,null);
+});

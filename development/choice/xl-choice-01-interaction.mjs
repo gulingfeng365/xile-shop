@@ -27,7 +27,7 @@ export function createChoiceInteraction({api,storage,storageKey,limit=10,initial
  const saved=readSaved(storage,storageKey),start='shopping';
  const s={domain:start,mode:'recommended',query:initialQueries[start]??'',filters:{},preferences:{},result:null,selected:null,checked:null,comparison:[],
   busy:false,status:'尚未检索',error:null,uncertainOutcome:false,confirmed:false,canConfirm:false};
- let serial=0;
+ let serial=0,searchAbort=null;
  const snapshot=()=>copy({...s,canRecoverReceipt:!!pendingReceiptReview&&typeof api.readExactBasketReceipt==='function',favorites:saved[s.domain]?.favorites??[],last:saved[s.domain]?.last??null});
  const emit=()=>{onChange(snapshot())};
  const save=()=>{try{storage?.setItem(storageKey,JSON.stringify(saved))}catch{}};
@@ -37,8 +37,8 @@ export function createChoiceInteraction({api,storage,storageKey,limit=10,initial
  const begin=status=>{s.busy=true;s.error=null;s.status=status;emit();return ++serial};
  const active=n=>n===serial;
  const finish=(n,status,error=null)=>{if(!active(n))return;s.busy=false;s.status=status;s.error=error;emit()};
- const cancel=()=>{serial++;s.busy=false};
- const readRequest=async(cursor,scope)=>api.searchOptions({domain:s.domain,scope,query:s.query,mode:s.mode,filters:s.filters,preferences:s.preferences,limit,cursor});
+ const cancel=()=>{searchAbort?.abort();searchAbort=null;serial++;s.busy=false};
+ const readRequest=async(cursor,scope,signal)=>api.searchOptions({domain:s.domain,scope,query:s.query,mode:s.mode,filters:s.filters,preferences:s.preferences,limit,cursor},{signal});
  const inputValid=(o,weights)=>o&&typeof o==='object'&&!Array.isArray(o)&&Object.entries(o).every(([k,v])=>Object.hasOwn(choiceDomains[s.domain].metrics,k)&&typeof v==='number'&&Number.isFinite(v)&&v>=0&&(weights?Number.isSafeInteger(v)&&v<=100:true));
  let pendingOwner=false,pendingReceiptReview=null;
  async function search({append=false}={}){
@@ -47,14 +47,15 @@ export function createChoiceInteraction({api,storage,storageKey,limit=10,initial
   const cursor=append?s.result?.nextCursor:null;
   if(append&&!cursor)return;
   if(append&&s.result?.snapshotStale)return;
+  searchAbort?.abort();const controller=new AbortController();searchAbort=controller;
   const previous=append?s.result:null,n=begin('正在读取原来源…');
   if(!append)reset();
   try{
-   const scope=await api.readScope(s.domain);
+   const scope=await api.readScope(s.domain,{signal:controller.signal});
    if(!active(n))return;
    if(!scope||!key(scope.regionId)||!key(scope.epochId))throw Error('scope');
    if(previous&&!same(previous.scope,scope)){reset();finish(n,'数据版本已变化','请重新检索，不拼接旧页');return}
-   const r=await readRequest(cursor,scope);
+   const r=await readRequest(cursor,scope,controller.signal);
    if(!active(n))return;
    if(r?.ok!==true||!same(r.scope,scope)||r.query!==s.query||r.mode!==s.mode||!Array.isArray(r.options)||!r.options.every(isOption)||r.authorizesWrite!==false){
     reset();finish(n,'不能读取当前选项',r?.code==='cursor-stale'?'结果已更新，请重新检索':'原来源暂不可核验');return
@@ -63,7 +64,8 @@ export function createChoiceInteraction({api,storage,storageKey,limit=10,initial
    if(new Set(options.map(o=>o.id)).size!==options.length){reset();finish(n,'结果已更新','分页出现重复选项，请重新检索');return}
    s.result={...r,options};clearSelection();
    finish(n,options.length?'请选择和比较选项':'当前检索范围无匹配选项');
-  }catch{reset();finish(n,'读取失败','网络中断或来源不可用；未提交任何交易')}
+  }catch{if(active(n)){reset();finish(n,'读取失败','网络中断或来源不可用；未提交任何交易')}}
+  finally{if(searchAbort===controller)searchAbort=null}
  }
  async function validate(){
   if(!s.selected||!s.result||pendingOwner||s.uncertainOutcome||s.selected.availability!=='available')return;

@@ -69,13 +69,15 @@ const hash = async v => Array.from(new Uint8Array(await crypto.subtle.digest('SH
 export function createChoiceReader({readSnapshot,readCurrentOption},authority) {
  if(authority!==choiceReadAuthority||typeof readSnapshot!=='function'||typeof readCurrentOption!=='function') throw Error('authorized choice sources required');
  return Object.freeze({
-  async search({domain,scope,query,preferences={},filters={},mode='recommended',limit=25,cursor=null}={},auth){
+  async search({domain,scope,query,preferences={},filters={},mode='recommended',limit=25,cursor=null,signal}={},auth){
    if(auth!==authority||!Object.hasOwn(domains,domain??'')||!validScope(scope)||!key(query)||!['recommended','self'].includes(mode)||!nat(limit)||limit<1||limit>100)return deny('invalid-scope');
    const metrics=domains[domain];
    if(!preferences||!filters||Object.entries(preferences).some(([k,v])=>!Object.hasOwn(metrics,k)||!nat(v)||v>100)||
       Object.entries(filters).some(([k,v])=>!Object.hasOwn(metrics,k)||!metricValue(k,v))) return deny('invalid-preferences');
    try{
-    const snapshot=await readSnapshot({domain,scope,query});
+    if(signal?.aborted)return deny('query-cancelled');
+    const snapshot=await readSnapshot({domain,scope,query,signal});
+    if(signal?.aborted)return deny('query-cancelled');
     if(snapshot?.authorized!==true||!same(snapshot.scope,scope)||snapshot.query!==query||!key(snapshot.version)||!Array.isArray(snapshot.options)||snapshot.options.length>4096)return deny('source-snapshot-unverified');
     const rows=snapshot.options.map(r=>normalized(r,domain,scope));
     if(rows.some(r=>!r)||new Set(rows.map(r=>r.id)).size!==rows.length)return deny('malformed-or-duplicate-option');
@@ -86,6 +88,7 @@ export function createChoiceReader({readSnapshot,readCurrentOption},authority) {
     const weights=Object.keys(preferences).length?Object.fromEntries(Object.entries(preferences).sort()):domain==='shopping'?{totalCost:1}:{[Object.keys(metrics)[0]]:1};
     const sorted=mode==='recommended'?rank(filtered,metrics,weights):filtered.sort((a,b)=>cmp(a.id,b.id));
     const stamp=await hash([domain,scope,query,snapshot.version,snapshot.complete===true,weights,Object.entries(filters).sort(),mode,sorted,unresolved]);
+    if(signal?.aborted)return deny('query-cancelled');
     const offset=cursor===null?0:cursor?.stamp===stamp&&nat(cursor.offset)&&cursor.offset<sorted.length?cursor.offset:null;
     if(offset===null)return deny('cursor-stale');
     const next=offset+limit;
