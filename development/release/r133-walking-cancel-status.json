@@ -1,0 +1,60 @@
+{
+  "release": "R133",
+  "type": "exact-reversible-release-delta",
+  "base": {
+    "release": "R132",
+    "versionId": "6677a8f3-8c03-4543-ae24-ccdbbf28efc5",
+    "deploymentId": "afabf41d-3c0f-4aa8-a0ff-529c6fd902a9",
+    "workerSha256": "f992ab993b39f39f7571eb2162ab0c0a4938f72440b7b799c2944974b0cd38c2"
+  },
+  "sourceCheckpoint": "c4086f1d259acfbd688f1dee76739708b0d65384",
+  "active": {
+    "versionId": "49e03fdc-2abe-4f03-8420-0c094d5233e3",
+    "deploymentId": "23561107-13c9-4369-be77-582a1e536618",
+    "workerSha256": "29657e9e2d63b0a2d0a21879cf2c86c1962542e6a4d5f4c0765abcfefa8aff4b"
+  },
+  "checked": {
+    "bindingsSame": true,
+    "runtimeSame": true,
+    "handlersSame": true
+  },
+  "assets": [
+    {
+      "path": "/city2d.js",
+      "beforeSha256": "f989cb243b37934cfc3cd17c306308893a7a606673935aed41ba4456119d572a",
+      "afterSha256": "9ce1f3a736dc4761ba516c66c8c7844a0f98815ff9732c86fcde10261fe6043e",
+      "hunks": [
+        {
+          "before": "  if(e.code==='Escape'){\n   if(passage?.windowSide?.())passage.window(0);\n   else{\n    const cancelled=transitGuide?.cancel();\n    // An unstarted reload intent has no journey job or marker to cancel yet.\n    if(!cancelled&&pedestrianResume&&!checkedPedestrianResume&&firstStreetFoot&&\n       !path.length&&!waypoint&&!autoTrip&&!busWait&&stableStreetView(society?.tradeSnapshot())){",
+          "after": "  if(e.code==='Escape'){\n   if(passage?.windowSide?.())passage.window(0);\n   else{\n    const ownedWalkNotice=path.length&&waypoint?.transit===true&&waypoint.mode==='步行'&&\n     !autoTrip&&!busWait&&!journeyHud.hidden&&canPlanAtFeet()?journeyStatus.textContent:'';\n    const cancelled=transitGuide?.cancel();\n    if(cancelled&&ownedWalkNotice&&$('status').textContent===ownedWalkNotice)tell('已停止步行导航。');\n    // An unstarted reload intent has no journey job or marker to cancel yet.\n    if(!cancelled&&pedestrianResume&&!checkedPedestrianResume&&firstStreetFoot&&\n       !path.length&&!waypoint&&!autoTrip&&!busWait&&stableStreetView(society?.tradeSnapshot())){"
+        }
+      ]
+    },
+    {
+      "path": "/open-world.html",
+      "beforeSha256": "55e9c915891aa24e13b3bb84ab766191f05498339e601b43c04896c764abfbb1",
+      "afterSha256": "7b66cfb8e24ee74368ad1248cca8340bee184364aef63fd92997826cbef7bc41",
+      "hunks": [
+        {
+          "before": "/world63-assets/city2d.js?v=w63owner2-bridge-walk\"",
+          "after": "/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1\""
+        }
+      ]
+    }
+  ],
+  "officialAcceptance": {
+    "mode": "dedicated ordinary test role, real production Worker",
+    "test": "Find places > walk only > presidential palace > active navigation > Escape",
+    "precondition": "visible active walking status and direction, straight line 1.94 km",
+    "result": "已停止步行导航。",
+    "markerHidden": true,
+    "postStopCoordinatesUnchanged": true,
+    "scriptVersion": "w63owner2-bridge-walk-c4086f1",
+    "notAsserted": [
+      "boarding or transit",
+      "early logout or pending role read",
+      "mobile Esc input",
+      "unchanged dependent alerts in production (covered by isolated preflight)"
+    ]
+  }
+}

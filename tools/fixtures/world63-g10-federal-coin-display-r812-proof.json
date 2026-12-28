@@ -1,0 +1,117 @@
+{
+  "parent": {
+    "version": "0fe1b7a5-58e9-4c30-8cf2-6abeea9b93a0",
+    "main": "9610b86cb273d00aac46024f84ba1043cd426134738a020c9c59747b28868a48",
+    "assets": {
+      "/open-world.html": "82716cf02912815fbfa79ef5aeb0dc9c446788eb07ab095cc4e19faa983e8143",
+      "/city2d-enterprise.js": "71d517ce151be1bfa41fd60d65c691657416d22c5bacd66ec5fd4821fb237de8",
+      "/city2d-employment.js": "8b20699aea5f23aea6e64d0dd87659ef5b8f764b02cdca10758e2f5fb20da8a2",
+      "/city2d.js": "3569941305d87bc092c9bf6c96438020e85d482a40d7fd2ea946640ff7bce0c2",
+      "/city2d-area-budget.js": "47dde2be3ce01f515249718c3b252d89935ce3a7370e26d9f4222ae1bf4bbe1f",
+      "/city2d-traffic-desk.js": "3f51eb02a93d42c32f9c14c504ada4acaee31bea09bffdb246fa93a021f20603",
+      "/city2d-society.js": "20d45967fb81f30df70fc73aa7d4f9e0fe1a190ca45b33385ead58ebbbaaedce",
+      "/city2d-personal-journal.js": "3f9ab18fabb52cb337033205ead16ab474bab819c6d652d635373c7148e84456"
+    }
+  },
+  "dep": "4006a439-c1b9-4384-a270-a8597bef12d4",
+  "candidate": "0b5b4156a09ed9a015966bbb01b3d584a2b138e09110dc9eadfb7acfc9c32083",
+  "changes": [
+    {
+      "name": "/city2d-enterprise.js",
+      "oldSHA256": "71d517ce151be1bfa41fd60d65c691657416d22c5bacd66ec5fd4821fb237de8",
+      "newSHA256": "a7ec638ee5143ad55a3b3dae596047f85be80c6eeb0038867d5b14d1529b6aeb",
+      "directLabels": 16,
+      "fleetSuffixAdapter": false,
+      "cacheDependencies": []
+    },
+    {
+      "name": "/city2d-employment.js",
+      "oldSHA256": "8b20699aea5f23aea6e64d0dd87659ef5b8f764b02cdca10758e2f5fb20da8a2",
+      "newSHA256": "0473fe8c0d78aa326dcd4b4e6ab1a7e573e7eca83af1ecc649af8c540c7d983e",
+      "directLabels": 1,
+      "fleetSuffixAdapter": false,
+      "cacheDependencies": []
+    },
+    {
+      "name": "/city2d-area-budget.js",
+      "oldSHA256": "47dde2be3ce01f515249718c3b252d89935ce3a7370e26d9f4222ae1bf4bbe1f",
+      "newSHA256": "afb495fb717d497b51aa7f9f2cdbc6e01cedc6010fe206c4f801c830a3c07271",
+      "directLabels": 7,
+      "fleetSuffixAdapter": false,
+      "cacheDependencies": []
+    },
+    {
+      "name": "/city2d-traffic-desk.js",
+      "oldSHA256": "3f51eb02a93d42c32f9c14c504ada4acaee31bea09bffdb246fa93a021f20603",
+      "newSHA256": "937781edd5ecbbb09c7fd3bef8baf10b819929fe1134213de844734f60a8bfeb",
+      "directLabels": 6,
+      "fleetSuffixAdapter": false,
+      "cacheDependencies": []
+    },
+    {
+      "name": "/city2d-personal-journal.js",
+      "oldSHA256": "3f9ab18fabb52cb337033205ead16ab474bab819c6d652d635373c7148e84456",
+      "newSHA256": "f0d3e72f346a5a3050443b0ea58532de4978fdcb10732903d6cb935f73a2044d",
+      "directLabels": 1,
+      "fleetSuffixAdapter": false,
+      "cacheDependencies": []
+    },
+    {
+      "name": "/city2d-society.js",
+      "oldSHA256": "20d45967fb81f30df70fc73aa7d4f9e0fe1a190ca45b33385ead58ebbbaaedce",
+      "newSHA256": "b98e93584c59b15f0c51452bc79770e0326158e23bf46f2c3067cf3c198a744d",
+      "directLabels": 39,
+      "fleetSuffixAdapter": true,
+      "cacheDependencies": [
+        "city2d-employment.js",
+        "city2d-traffic-desk.js",
+        "city2d-personal-journal.js"
+      ]
+    },
+    {
+      "name": "/city2d.js",
+      "oldSHA256": "3569941305d87bc092c9bf6c96438020e85d482a40d7fd2ea946640ff7bce0c2",
+      "newSHA256": "a9b388b76ef19e6c0ae8829348fe0739a7a588f6d2260b3c87056e41cdb146ae",
+      "directLabels": 7,
+      "fleetSuffixAdapter": false,
+      "cacheDependencies": [
+        "city2d-traffic-desk.js",
+        "city2d-enterprise.js",
+        "city2d-society.js",
+        "city2d-area-budget.js"
+      ]
+    },
+    {
+      "name": "/open-world.html",
+      "oldSHA256": "82716cf02912815fbfa79ef5aeb0dc9c446788eb07ab095cc4e19faa983e8143",
+      "newSHA256": "f93c7227f138f3d2fc47680b1ab1bfddd0fa266c5ef383ddd582284aacaf0ec9",
+      "directLabels": 0,
+      "fleetSuffixAdapter": false,
+      "cacheDependencies": [
+        "city2d.js"
+      ]
+    }
+  ],
+  "staticMapUnchanged": 66,
+  "exactInverse": true,
+  "native": {
+    "sourceHashes8": "PASS",
+    "nativeModuleParse14": "PASS",
+    "integerTokensIdentical": true,
+    "packedInverse": true,
+    "oldWorldEpochRetained": true,
+    "fleetSuffixSameNumberAndThousands": true,
+    "actualSmallUiESMwithSyntheticDOM": "PASS",
+    "shopButtons": 9,
+    "simulatedPaymentPayloadIdentical": true,
+    "trafficAmount": 60,
+    "budgetMealAmount": 21,
+    "personalJournalFineAmount": 60,
+    "productionRequests": 0,
+    "browserAttempt": "blocked before browser launch; installed wrapper target and Playwright browser bundle absent",
+    "officialQA": "pending unified release"
+  },
+  "totalPackedKeys": 267,
+  "directCurrencyLabels": 77,
+  "fleetFormatterCallsRetain": 22
+}

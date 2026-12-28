@@ -13,8 +13,9 @@ const tiles=[...blocks.values()],lakes=tiles.filter(t=>t.lake),ponds=tiles.filte
 assert.equal(tiles.length,2206);assert.equal(lakes.length,1);assert.equal(ponds.length,4);
 assert.ok(ponds.every(t=>t.place.pond&&(t.place.area?.city??t.place.city)===2&&t.stops['pond-'+t.key]));
 assert.ok(tiles.filter(t=>!t.lake&&!t.water).every(t=>!t.stops['pond-'+t.key]));
-const greens=new Map(tiles.filter(t=>t.place?.city===2&&!t.water&&!t.avenue).map(t=>[t.place.cover,t]));
+const greens=new Map(tiles.filter(t=>(t.place?.area?.city??t.place?.city)===2&&!t.water&&!t.avenue&&t.place?.cover!=null).map(t=>[t.place.cover,t]));
 assert.deepEqual([...greens.keys()].sort(),[0,1,2,3]);
+assert.ok(new Set(tiles.map(t=>t.scenery||t.place?.scenery).filter(Boolean)).size>=4);
 
 // Run the actual painter on all four dry tiles and the real pond; record its
 // ground primitives (no separate Chromium preview).

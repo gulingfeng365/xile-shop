@@ -22,13 +22,18 @@ export function reviewRelease(m, paths) {
   note(actor(m.developer) && actor(m.reviewer) &&
        m.developer.toLowerCase() !== m.reviewer.toLowerCase(), 'independent reviewer required');
   note(Array.isArray(paths) && paths.length > 0, 'empty changes cannot enter production queue');
-  if (Array.isArray(paths) && paths.length && paths.every(p => typeof p === 'string' && /\.md$/i.test(p)))
-    return { disposition: 'no-production-release', errors };
+  note(['irreversible', 'productionData', 'sharedInterface', 'requiresPhysicalDevice'].every(k => typeof m[k] === 'boolean'), 'explicit risk and device disclosures required');
+  note(['low','medium','high','critical'].includes(m.risk), 'explicit recognized risk required');
+  if (Array.isArray(paths) && paths.length && paths.every(p => typeof p === 'string' && /\.md$/i.test(p))) {
+    // A document handoff cannot silently report success on malformed
+    // metadata or stand in for an actual data/irreversible operation.
+    note(m.productionData === false && m.irreversible === false, 'document-only handoff cannot authorize a production data operation');
+    return { disposition: errors.length ? 'blocked' : 'no-production-release', errors };
+  }
   const risk = m.irreversible === true || m.productionData === true ? 'critical'
     : m.sharedInterface === true || !Array.isArray(paths) || paths.some(p => typeof p !== 'string' || highPaths.test(p))
       ? 'high' : paths.length && paths.every(p => lowFiles.has(p)) ? 'low'
         : paths.length && paths.every(p => lowFiles.has(p) || mediumFiles.has(p)) ? 'medium' : 'high';
-  note(['irreversible', 'productionData', 'sharedInterface'].every(k => typeof m[k] === 'boolean'), 'explicit risk disclosures required');
   note(['low','medium','high','critical'].indexOf(m.risk) >= ['low','medium','high','critical'].indexOf(risk),
        'risk cannot be lower than code/data floor');
   const effective = ['low','medium','high','critical'].includes(m.risk) ? m.risk : risk;

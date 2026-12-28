@@ -26,3 +26,27 @@ test('only the actual two signed station entrances qualify; strict mode and veri
  const unit=metro2Sample(25000);assert.equal(unit.from,metro2Stops[0]);assert.equal(unit.to,metro2Stops[1]);assert.equal(unit.doors,1);
  assert.equal(metro2Sample(unit.depart+1).docked,false);
 });
+
+import {readFileSync} from 'node:fs';
+import {runInNewContext} from 'node:vm';
+import {column,row} from '../site/city2d-region.js';
+
+test('mixed search retains a verified local metro when citywide planning exhausts the slice',()=>{
+ const source=readFileSync(new URL('../site/city2d.js',import.meta.url),'utf8');
+ const sample=source.slice(source.indexOf('function sampleAutomaticTrip('),source.indexOf('const sameAutoPlan='));
+ const from={x:7893780,y:8350049},start={x:7894042,y:8350032},end={x:7843645,y:8347164};
+ const plan=(blocked=false,bus=null,modes=['公交','地铁'])=>{
+  let spent=false;
+  const ctx={...from,metro2AutoJourney,column,row,cross:false,canPlanAtFeet:()=>true,
+   metroStreetGate:name=>name===metro2Stops[1]?start:end,
+   walkingStationDistance:(a,b)=>spent||blocked?null:Math.hypot(a.x-b.x,a.y-b.y),
+   newLongWalkingBudget:()=>null,tripPlanner:{sample(){spent=true;return {from,plan:bus??{kind:'pending'}}}},
+   planCoastAutoTrip:()=>null,coastService:null,coastScope:()=>null,society:null};
+  return runInNewContext(sample+';sampleAutomaticTrip',ctx)(end,new Set(modes)).plan;
+ };
+ assert.equal(plan().kind,'metro2');
+ assert.equal(plan(true).kind,'pending');
+ assert.equal(plan(false,null,['公交']).kind,'pending');
+ const shorter={kind:'bus',walkingDistance:26,accessProof:{distance:16},lastWalkDistance:10};
+ assert.equal(plan(false,shorter),shorter);
+});

@@ -1,0 +1,26 @@
+{
+  "priorActual": "https://github.com/gulingfeng365/xile-shop/pull/829",
+  "priorCandidate": "https://github.com/gulingfeng365/xile-shop/pull/855",
+  "nativeReuse": {
+    "exit": 0,
+    "proof": "HTTP &city=0 200 formal-physical-worksites-read-v1\r\nHTTP unauthenticated 401 \r\nHTTP wrong-mode 403 \r\nHTTP POST 405 read-only\r\nHTTP duplicate 400 query\r\nHTTP private-firm-query 400 query\r\nHTTP invalid-city 400 query\r\nHTTP &city=62 200 formal-physical-worksites-read-v1\r\nPERF {\"cold\":2105.436563999996,\"warm\":92.90270099999907}\r\nPASS exact 24-module native signed HTTP with 819-unit fixture and no writes; physical capacity/authority\r\n"
+  },
+  "chromiumReuse": {
+    "chunk_id": "8de49b",
+    "wall_time_seconds": 0.000029446,
+    "exit_code": 0,
+    "original_token_count": 96,
+    "output": "PASS 1280 800 national/city scope, 401 clears, delayed invalidated, duplicate sector rejected, recovery, no overflow/JS/network\nPASS 390 844 national/city scope, 401 clears, delayed invalidated, duplicate sector rejected, recovery, no overflow/JS/network\nPASS 320 568 national/city scope, 401 clears, delayed invalidated, duplicate sector rejected, recovery, no overflow/JS/network\n"
+  },
+  "actualR607ModuleVerification": {
+    "main": "a04e987b0675b2746faa253e0e6a07cac5ae40ef5ad7daba3d0ab8b97452d45c",
+    "changed": [
+      {
+        "name": "formal-household-economy.mjs",
+        "sha": "15e918865659bf06a54f49478d3277cd7846d6061f66065b6a8210b147b4c906",
+        "bytes": 127545
+      }
+    ]
+  },
+  "unchangedRelevant": "Same exact candidate main 91ccc56e…, physical aux 402533e…, society UI48a2d7af…, current scene, public-services map and all auth route unchanged. Only unrelated formal-household-economy aux changed; no rerun or new live validation claim."
+}

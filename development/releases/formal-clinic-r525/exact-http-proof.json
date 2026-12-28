@@ -1,0 +1,57 @@
+{
+  "sourceBase": "fce8c59c78671bd06f640ef01aff0f98f723d48c",
+  "sourceCandidate": "d13c266c33316a846cfb754743e48750417eb09c",
+  "base": "f00acd4e0d64c0b9b0dd7c16766b9614c4ab69640ffefc5dbec87538de5e1bda",
+  "main": "c9db8d0a907d67325440e94e5a226687ff452021714eecfa04f0f4a8005d72b9",
+  "modules": {
+    "worker.js": "c9db8d0a907d67325440e94e5a226687ff452021714eecfa04f0f4a8005d72b9",
+    "pop-catalog-staffing-runtime.mjs": "1a1675838d34b998dec827d0a0d6ba6be958d26f10a8998fd1cdb30e74196bcc",
+    "pop-named-market-runtime.mjs": "385ebef1ae9becbf3b7e5f912eff68d6734640e552c9e23468395d2d06a8baf8",
+    "pop-national-runtime.mjs": "c15034a59602231443c866a8591dafa4511a27d4b939a2ab63cc4fbff59d51ce",
+    "pop-retail-pilot-runtime.mjs": "bafb9515349e165291d41c397690e87177c732599d7ed5d600b0fecf584f141c",
+    "pop-service-pilot-runtime.mjs": "b75ab454bd50ba5b6de41c10469e416e1abba01686db0af837e9c45f3ed34eb5",
+    "pop-formal-legacy-runtime.mjs": "c7cddd06ab523da80429735d64ca85be6ac44afec9909976956fe95ca3f1d918",
+    "pop-lifecycle-pilot-runtime.mjs": "c74c373a3909955635659e242eb1e3794d31e7b5c725e42ee78a0c1c8fdfb035",
+    "pop-pilot-runtime.mjs": "0c523b87806b466bb3d2266887cfeb465db5e31d1a041a83c877ab2ba3f56803"
+  },
+  "method": "read-only exact current Cloudflare recomposition; gzip each module into local native Node24 VM SourceTextModule, verify SHA-256 prior to evaluation; synthetic signed session via repository original SQLite sandbox and actual host Request.fetch",
+  "assertions": {
+    "unauthenticated": 401,
+    "crossOrigin": 403,
+    "noHospitalPresence": 409,
+    "hospitalCare": 200,
+    "replay": 200,
+    "selfReceiptPrivacy": true,
+    "otherReceiptAbsent": true,
+    "oldCIDUnchanged": true,
+    "oldGenerationAbsent": true,
+    "receiptGeneration": 1,
+    "health": [
+      50,
+      85
+    ],
+    "energy": [
+      40,
+      80
+    ],
+    "hospitalStock": [
+      2,
+      1
+    ],
+    "hospitalCash": [
+      100,
+      112
+    ],
+    "bankDeposit": [
+      100,
+      88
+    ],
+    "ownReceipts": 1,
+    "unchangedAfterReplay": true,
+    "nativeSQLiteUnit": 8,
+    "nativeSQLitePass": 8
+  },
+  "deployment": false,
+  "officialWebsiteAccepted": false,
+  "limitations": "actual isolated signed native HTTP (not a network deployment or official browser); onsite presence initialized to fixture verified hospital address; not a real patient/doctor roster or measured trajectory"
+}

@@ -1,0 +1,70 @@
+{
+  "oldSha": "1e6b189fae097374ee8a9ea4bd7ec7e855527d10c5bc9855d822aa54151d639b",
+  "newSha": "4db0d545503c19d9503c711e0e3bdddc5c48a788bb81ca22c33bd9ecffc8221c",
+  "oldBytes": 1347197,
+  "newBytes": 1353316,
+  "splices": [
+    {
+      "offset": 1082302,
+      "anchor": "formalPopDurableAuthority:u,readFormalPopMember:x,formalPopEventProofDescriptor:Y}=n,G=Symbol(\"approved initial C38 household domain owner\")",
+      "replacement": "formalPopDurableAuthority:u,readFormalPopMember:x,formalPopEventProofDescriptor:Y,formalPopAdmissionProofDescriptor:housingAdmissionDescriptor,resolveGeneratedPopulation:housingResolveBase}=n,G=Symbol(\"approved initial C38 household domain owner\")"
+    },
+    {
+      "offset": 1085032,
+      "anchor": "let W=[],o4=null,l4=null;for(let n4=L;n4<=R;n4++)",
+      "replacement": "let W=[],historicalAliases=[],o4=null,l4=null;for(let n4=L;n4<=R;n4++)"
+    },
+    {
+      "offset": 1087171,
+      "anchor": "W.push({formalOrdinal:J.formalOrdinal,formalCid:J.formalCid,generation:1,sourceOrdinal:n4,ageAtInitialWorld:p4,rangeApprovalId:F.rangeApprovalId,materialized:F.materialized===!0})",
+      "replacement": "W.push({formalOrdinal:J.formalOrdinal,formalCid:J.formalCid,generation:1,sourceOrdinal:n4,ageAtInitialWorld:p4,rangeApprovalId:F.rangeApprovalId,materialized:F.materialized===!0});if(typeof J.indexed===\"boolean\"&&J.indexed===e4.indexed)historicalAliases.push({manifestId:J.manifestId,sourcePn:J.sourcePn,sourceOrdinal:n4,formalCid:J.formalCid,formalOrdinal:J.formalOrdinal,generation:1,originDistrict:J.originDistrict,indexed:J.indexed})"
+    },
+    {
+      "offset": 1087799,
+      "anchor": "memberCount:W.length,members:W,sourceHouseholdClosureVerified:!0",
+      "replacement": "memberCount:W.length,members:W,historicalAliases,sourceHouseholdClosureVerified:!0"
+    },
+    {
+      "offset": 1091101,
+      "anchor": "let i4=[\"domain\",\"basis\",\"grantId\",\"batchApprovalId\",\"decisionReceipt\",\"issuerKeyId\",\"epochId\",\"epochAt\",\"worldVersion\",\"worldMs\",\"anchorOrdinal\"",
+      "replacement": "// Existing signed C38 household owner only. A newly authorized append\n// resident is created inside the very same household transaction, not by\n// a remote reread of an already verified source at a stale heartbeat.\n// The H generated state and proof descriptor are existing shared\n// exports. Alias/admission/household/event trigger guards all remain active.\nconst appendHousingAdmissionProofSQL=`INSERT INTO society_pop_authority_proofs(epoch_id,epoch_at,proof_id,kind,ordinal,cid,generation,expected_revision,world_version,payload_hash,authority_domain)\n SELECT ?,?,?,?,?,?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM society_world w WHERE singleton=1 AND w.version=? AND json_extract(w.body,'$.format')=2 AND json_extract(w.body,'$.now')=?)\n AND EXISTS(SELECT 1 FROM (${P}) e WHERE e.request_id=? AND e.world_ms=?)\n AND EXISTS(SELECT 1 FROM society_pop_append_tranche_scope t JOIN society_pop_append_tranche_activations v USING(tranche_id)\n JOIN society_pop_append_tranche_approvals z ON z.approval_id=v.approval_id AND z.tranche_id=t.tranche_id\n JOIN society_pop_append_tranche_shards s ON s.tranche_id=t.tranche_id\n JOIN world63_c38_allocation_manifest f ON f.manifest_id=t.c38_manifest_id AND f.epoch_id=t.epoch_id AND f.epoch_at=t.epoch_at AND f.range_plan_hash=t.old_range_plan_hash AND f.allocation_hash=t.old_allocation_hash\n WHERE t.epoch_id=? AND t.epoch_at=? AND v.epoch_id=t.epoch_id AND v.epoch_at=t.epoch_at AND v.approval_id=? AND f.manifest_id=? AND s.origin_district=?\n AND ? BETWEEN s.ordinal_first AND s.ordinal_last AND ((instr('0123456789ABCDEF',substr(hex(substr(s.bitmap_blob,CAST((?-s.ordinal_first)/8 AS INTEGER)+1,1)),CASE WHEN ((?-s.ordinal_first)%8)<4 THEN 2 ELSE 1 END,1))-1)>>(((?-s.ordinal_first)%8)%4))&1=1\n AND NOT EXISTS(SELECT 1 FROM society_pop_append_tranche_revocations k WHERE k.approval_id=v.approval_id) AND NOT EXISTS(SELECT 1 FROM world63_c38_allocation_revocations k WHERE k.manifest_id=f.manifest_id))`;\nasync function prepareAtomicAppendHousingMember(db,p,h,m){\n const a=h.historicalAliases?.find(x=>x.formalOrdinal===m.formalOrdinal);\n if(p.cohort!=='append'||m.materialized||!a||h.historicalAliases.filter(x=>x.formalOrdinal===m.formalOrdinal).length!==1||a.manifestId!==p.manifestId||a.sourceOrdinal!==m.sourceOrdinal||a.formalCid!==m.formalCid||a.generation!==1||a.originDistrict!==p.district||!v(a.sourcePn)||typeof a.indexed!=='boolean'||!v(m.rangeApprovalId))return null;\n const b=housingResolveBase(m.formalOrdinal,{epochId:p.epochId,epochAt:p.epochAt});\n if(!b||b.baselineDistrict!==p.district||b.ordinal!==m.formalOrdinal||!v(b.populationReference)||!b.current||b.current.household!=null||b.current.ownership!=null||b.current.homeId!=null)return null;\n const unique=await j(['world63-c38-initial-housing-append-admit-v1',p.epochId,p.epochAt,p.grantId,p.worldVersion,m.formalOrdinal,m.rangeApprovalId]);\n const admission={epochId:p.epochId,epochAt:p.epochAt,ordinal:m.formalOrdinal,populationReference:b.populationReference,sourceKind:'generated-npc',sourceKey:b.populationReference,sourceRevision:0,cid:m.formalCid,generation:1,worldVersion:p.worldVersion,requestId:'housing-admit-'+unique,proofId:'housing-admit-proof-'+unique};\n const ap=await housingAdmissionDescriptor(admission,u);if(!ap||ap.payloadHash!==await j(admission))return null;\n const current={...b.current,lifeState:null,reason:'formal-materialized-event-overlay'},stateHash=await j(current),stmts=[];\n if(!a.indexed)stmts.push(db.prepare('INSERT INTO world63_c38_alias_index(manifest_id,source_pn,source_ordinal,formal_cid,formal_ordinal,generation,origin_district) VALUES(?,?,?,?,?,?,?)').bind(a.manifestId,a.sourcePn,a.sourceOrdinal,a.formalCid,a.formalOrdinal,1,a.originDistrict));\n stmts.push(db.prepare(appendHousingAdmissionProofSQL).bind(ap.epochId,ap.epochAt,ap.proofId,ap.kind,ap.ordinal,ap.cid,ap.generation,ap.expectedRevision,ap.worldVersion,ap.payloadHash,ap.authorityDomain,p.worldVersion,p.worldMs,p.epochId,p.epochAt,p.epochId,p.epochAt,m.rangeApprovalId,p.manifestId,p.district,m.formalOrdinal,m.formalOrdinal,m.formalOrdinal,m.formalOrdinal));\n stmts.push(db.prepare('INSERT INTO society_pop_members(epoch_id,epoch_at,ordinal,population_ref,source_kind,source_key,source_revision,cid,generation,registration_request,admission_proof,registration_hash,world_version,revision,current_json,state_hash,last_world_ms,last_request) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,1,?,?,?,NULL)').bind(admission.epochId,admission.epochAt,admission.ordinal,admission.populationReference,admission.sourceKind,admission.sourceKey,admission.sourceRevision,admission.cid,admission.generation,admission.requestId,admission.proofId,ap.payloadHash,admission.worldVersion,H(current),stateHash,admission.epochAt));\n return {statements:stmts,member:{...b,materialized:true,sourceKind:'generated-npc',registeredCid:m.formalCid,registeredGeneration:1,overlayRevision:1,current}};\n}\nlet i4=[\"domain\",\"basis\",\"grantId\",\"batchApprovalId\",\"decisionReceipt\",\"issuerKeyId\",\"epochId\",\"epochAt\",\"worldVersion\",\"worldMs\",\"anchorOrdinal\""
+    },
+    {
+      "offset": 1091564,
+      "anchor": "ensureMember:t4=d,now:d4=()=>Date.now()}={})",
+      "replacement": "ensureMember:t4=d,allowAtomicAppend:housingAllowAtomic=()=>!1,now:d4=()=>Date.now()}={})"
+    },
+    {
+      "offset": 1091656,
+      "anchor": "![Z,V,q,t4,d4].every(M=>typeof M==\"function\")",
+      "replacement": "![Z,V,q,t4,housingAllowAtomic,d4].every(M=>typeof M==\"function\")"
+    },
+    {
+      "offset": 1093846,
+      "anchor": "return D(\"initial-household-authority-missing\");for(let J of W.members)",
+      "replacement": "return D(\"initial-household-authority-missing\");const atomicAppend=M.cohort===\"append\"&&M.householdSize===1&&await housingAllowAtomic(M,W)===true;for(let J of W.members)"
+    },
+    {
+      "offset": 1094287,
+      "anchor": "for(let J of W.members)if(!J.materialized&&(B=!0,",
+      "replacement": "for(let J of W.members)if(!J.materialized&&!atomicAppend&&(B=!0,"
+    },
+    {
+      "offset": 1094596,
+      "anchor": "let l4=[],g4=[];for(let J of W.members){let e4={epochId:M.epochId,epochAt:M.epochAt,ordinal:J.formalOrdinal},F=await x(a4,e4,u);",
+      "replacement": "let l4=[],g4=[],initialWrites=[];for(let J of W.members){let e4={epochId:M.epochId,epochAt:M.epochAt,ordinal:J.formalOrdinal};let F;if(!J.materialized&&atomicAppend){const prepared=await prepareAtomicAppendHousingMember(a4,M,W,J);if(!prepared)return D(\"atomic-housing-append-source-proof-unavailable\");initialWrites.push(...prepared.statements);F=prepared.member}else F=await x(a4,e4,u);"
+    },
+    {
+      "offset": 1097433,
+      "anchor": "try{await a4.batch([b4,...g4])}catch{}",
+      "replacement": "try{if(initialWrites.length)B=!0;await a4.batch([...initialWrites,b4,...g4])}catch{}"
+    },
+    {
+      "offset": 1065309,
+      "anchor": "verifyBatchDecision:p=>bo.decision(p,l),readClosure:async(_env,q,authority)",
+      "replacement": "verifyBatchDecision:p=>bo.decision(p,l),allowAtomicAppend:(p,h)=>!!stage&&stage.r.v.homeId===U9[1]&&stage.r.v.householdId===p.householdId&&stage.r.v.sourceDigest===p.sourceDigest&&stage.r.anchor.formalOrdinal===p.anchorOrdinal&&p.batchApprovalId===scope.approvalId&&p.worldVersion===stage.base.worldVersion&&p.worldMs===stage.worldMs&&p.cohort===\"append\"&&p.householdSize===1&&h===stage.r.f,readClosure:async(_env,q,authority)"
+    }
+  ],
+  "requiredMainInjection": "Existing trusted XileFormalPop657.resolveGeneratedPopulation must be included only in housing P factory input.",
+  "apply": "Replace exact anchors once descending UTF16 offset, verify UTF8 SHA256 input/output."
+}

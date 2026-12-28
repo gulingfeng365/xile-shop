@@ -1,0 +1,78 @@
+{
+  "baselineGit": "0ddc960f38c1f57e2c781dce672b383ae7c9813b",
+  "manifest": {
+    "base": "b9af50bd7ccf4eb0a80281e26f5dad8a7159e3667687a1ec957d690be83a331e",
+    "main": "05bf3539c085dc95fbe2aafa6b367551add50d5e8f8c2518c28adc73758c2dfd",
+    "stats": {
+      "/city2d-society.js": {
+        "old": "c79631aee5cbc21ffd37f96a81538a8657b8dd99cd2b0e5367f6d7028cc30913",
+        "new": "0d42e459df6a66a93f730a09b84eafe567dae1137db59cb651e6d9364bae597e"
+      },
+      "/city2d.js": {
+        "old": "03d57e7b730d3077e97f7e20cefdd8e3e1dc047cf1ca69afef22ed6a78082721",
+        "new": "8b073fdf6dc5a1837dc4811945ea6de69920bcb3a5fc5b4eee8ea96a5629050f"
+      },
+      "/open-world.html": {
+        "old": "580b461479eebfdfeb5e0e8c476e96fa84b9b0593eae635f47290dffe3b769ae",
+        "new": "fea12efa0fe97aca0c24a5b42593b39186a663131dc91996c3644bff42bdb4ad"
+      }
+    },
+    "edits": [
+      [
+        4061855,
+        64343,
+        65207
+      ],
+      [
+        3071102,
+        271463,
+        271483
+      ],
+      [
+        2491733,
+        9053,
+        9069
+      ]
+    ],
+    "modules": [
+      "pop-pilot-runtime.mjs",
+      "pop-formal-local-scene-runtime.mjs",
+      "pop-lifecycle-pilot-runtime.mjs",
+      "pop-named-market-runtime.mjs",
+      "pop-service-pilot-runtime.mjs",
+      "formal-household-economy.mjs",
+      "pop-catalog-staffing-runtime.mjs",
+      "pop-formal-generated-runtime.mjs",
+      "rescue-depot-bays-runtime.mjs",
+      "worker.js",
+      "pop-formal-economic-pressure-runtime.mjs",
+      "pop-formal-legacy-runtime.mjs",
+      "pop-formal-motion-encounter-runtime.mjs",
+      "pop-national-runtime.mjs",
+      "pop-retail-pilot-runtime.mjs",
+      "public-services-runtime.mjs",
+      "pop-c38-formal-runtime.mjs"
+    ]
+  },
+  "sourceHelperBlob": "1187fddfe454c11984e7b3463b5a1f77fb81755d",
+  "tests": {
+    "chunk_id": "bdc88a",
+    "wall_time_seconds": 0.381421233,
+    "exit_code": 0,
+    "original_token_count": 131,
+    "output": "✔ successful and explicit server-denied JSON replies retain their original objects (12.7695ms)\n✔ non-JSON write response exposes safe status, content class and redirect only (5.414976ms)\n✔ malformed JSON, empty bodies and scalar JSON fail closed without claiming a denied mutation (4.643008ms)\n✔ source retains original exact map fetch, stable pending ID and auth rejection before parse (0.769765ms)\nℹ tests 4\nℹ suites 0\nℹ pass 4\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 44.062299\n"
+  },
+  "syntax": {
+    "chunk_id": "a9822c",
+    "wall_time_seconds": 0.12125952,
+    "exit_code": 0,
+    "original_token_count": 12,
+    "output": "PASS exact packed society asset module syntax\r\n"
+  },
+  "notes": [
+    "Reuses existing reviewed Git helper; deployed packed asset was missing it. Only cache reference markers change source.",
+    "R556 and R558 exact three asset old/new hashes match, tests on exact same candidate asset are reusable; all other modules and bindings untouched.",
+    "Actual initial QA1 R554 symptom was HTTP edge denial mislabeled 当前仅可搭车游览; R556/R557 scoped exam and hire now actually passed but this diagnostic preserves future proper distinction.",
+    "Browser gameplay unaffected by candidate not yet published. No production data/privacy, no auth or WAF changes."
+  ]
+}

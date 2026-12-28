@@ -1,0 +1,96 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {sandbox,guest} from '../development/society/preview.mjs';
+import {processWorld} from '../development/society/worker.mjs';
+import {world63OwnerEntry} from '../development/society/world63-owner-entry.mjs';
+const app=world63OwnerEntry({});
+import {existingWorld63} from '../development/society/world63-boundary.mjs';
+import {world63VisualReturnScope} from '../development/society/world63-visual-return.mjs';
+import {readState} from '../development/society/storage.mjs';
+import {readAuthority} from '../development/society/authority-read.mjs';
+import {readFormalMotionContext,formalMotionContextAuthority} from '../development/society/world63-pop-formal-local-scene-feed.mjs';
+import {initializeFormalPlayerMotion,stepFormalPlayerMotion,formalMotionEncounterAuthority} from '../development/society/world63-formal-motion-encounter.mjs';
+import {parkingHeadFence,readParkingFootProof} from '../development/society/world63-parking-foot-proof.mjs';
+import {fleet,quoteCar} from '../site/city2d-fleet.js';
+import {region,simulate} from '../site/city2d-region.js';
+import {expand} from '../site/city2d-roam.js';
+import {chooseRegisteredDepotBay} from '../site/city2d-depot-bays.js';
+import {legalRegisteredPark,registeredParkingMotion,verifiedParkingResume} from '../development/society/world63-vehicle-parking.mjs';
+import {waterIncidentAction} from '../development/society/world63-vehicle-water.mjs';
+test('real signed source Worker: direct heartbeat cannot authorize pickup; real formal foot receipt, one-use permit, immediate resume, actual park/foot/head and reboard',async t=>{
+ const env=sandbox();t.after(()=>env.db.close());const a=await guest(env.db,5000),b=await guest(env.db,5000);let now=3600000,motion=0;
+ env.WORLD63_DUAL_PHASE='isolated-v1';env.WORLD_CLOCK.fetch=()=>Response.json({worldMs:now,rate:1.5,paused:false,revision:3,offsetMinutes:480,protocol:'world63-dual-phase-v1',motionMs:motion});
+ for(const who of [a,b])await processWorld(env,who.id,{type:'stride',request:crypto.randomUUID(),run:false});
+ env.db.prepare("UPDATE society_receipts SET request_id='national-initial-world.formal.v1',command='initial-national-world',actor='' WHERE version=1").run();
+ // Explicit disposable local identities only; the real source motion ledger
+ // and triggers—not a fake observer response—issue the legitimate proof.
+ for(const [who,cid]of [[a,'fixture-a-cid'],[b,'fixture-b-cid']])assert.equal(env.db.prepare("UPDATE society_entities SET body=json_set(body,'$.cid',?,'$.generation',1) WHERE kind='people' AND entity_id=?").run(cid,who.id).changes,1);
+ env.db.exec(readFileSync(new URL('../development/society/world63-pop-formal-durable-candidate.sql',import.meta.url),'utf8'));
+ env.db.exec(readFileSync(new URL('../development/society/world63-pop-formal-generated-admission-candidate.sql',import.meta.url),'utf8'));
+ env.db.exec(readFileSync(new URL('../development/society/world63-c38-formal-allocation-candidate.sql',import.meta.url),'utf8'));
+ env.db.exec(readFileSync(new URL('../development/society/world63-formal-motion-encounter-candidate.sql',import.meta.url),'utf8'));
+ Object.assign(env,{SOCIETY:'enabled',WORLD63_OWNER_ROLLOUT:'owner-approved-v1',WORLD63_DUAL_PHASE:'cutover-v1',WORLD63_VEHICLE_INSTANCE:'new-issues-v1'});env[existingWorld63]=true;
+ const origin='https://registered-parking-proof.invalid';
+ const call=async(who,body,status=200,suffix='')=>{
+  const r=await app.fetch(new Request(origin+'/api/world/world63/society'+suffix,{headers:{origin,'Content-Type':'application/json','X-Xile-Map-Mode':'national-63',cookie:'__Host-xile_session='+who.token},...(body?{method:'POST',body:JSON.stringify(body)}:{})}),env);
+  const data=await r.json();assert.equal(r.status,status,JSON.stringify({error:data.error,op:body?.op}));return data
+ };
+ const model=fleet.findIndex(m=>m[4]==='v-bean'),rent=who=>call(who,{type:'rentCar',model,city:0,price:quoteCar(model).daily,request:crypto.randomUUID()});
+ const ar=await rent(a),br=await rent(b),car=ar.me.caravan,other=br.me.caravan;
+ const own=async who=>(await readState(env.XILE_DB)).state.people[who.id],scope=async who=>world63VisualReturnScope(env.XILE_DB,who.id,await own(who));
+ const as=await scope(a),bs=await scope(b),identity=await own(a),originalTitle=identity.caravan;
+ const world=expand(region(simulate(0)),0,()=>{}),bay=chooseRegisteredDepotBay(world,{city:0,model}).pickup,p={x:Math.round(bay.x),y:Math.round(bay.y),angle:bay.heading};
+ const q={x:p.x+8,y:p.y,angle:p.angle},door={x:Math.round(bay.door.x),y:Math.round(bay.door.y)};
+ assert.ok(legalRegisteredPark(world,{city:0,model},q));assert.ok(typeof originalTitle.vehicleInstanceId==='string');
+ const action=(who,sc,c,op,status=200,extra={})=>call(who,{type:'vehicleParking',op,scope:sc,plate:c.plate,purchased:c.purchased,request:crypto.randomUUID(),...extra},status);
+ const fresh=async(who,pos,vehicle=true)=>{now+=300;motion+=10000;return call(who,{room:'street',...pos,vehicle,style:vehicle?'v-bean':'',driving:vehicle,parkingDriving:vehicle},200,'/presence')};
+ await fresh(a,p);await action(a,as,car,'depart',409);assert.equal((await own(a)).caravan.vehicleParking,undefined);
+ await fresh(b,door,false);await new Promise(r=>setTimeout(r,300));await fresh(b,door,false);await action(b,bs,other,'preparePickup',409);assert.equal((await own(b)).caravan.vehicleParking,undefined);
+ const getContext=async()=>readFormalMotionContext(env,a.id,await readAuthority(env,a.id),formalMotionContextAuthority);
+ let ctx=await getContext();assert.ok(ctx,'actual motion context');env.WORLD63_FORMAL_ENCOUNTER_ACTIVE='owner-approved-formal-encounter-v1';
+ env.WORLD63_FORMAL_ENCOUNTER_SCOPE=JSON.stringify({approvalId:'local-fixture-only',uid:a.id,cid:ctx.actorCid,generation:ctx.actorGeneration,epochId:ctx.epochId,epochAt:ctx.epochAt,anchorPosition:[door.x,door.y],topologyHash:ctx.topologyHash,targetOrdinal:1});
+ let start=await initializeFormalPlayerMotion(env,{uid:a.id,requestId:'fixture-approved-actual-door'},ctx,{readApprovedAnchor:async subject=>({...subject,topologyHash:ctx.topologyHash,kind:'approved-test-anchor',receiptId:'isolated-actual-legal-door',position:[door.x,door.y]})},formalMotionEncounterAuthority);assert.equal(start.ok,true,JSON.stringify(start));
+ const hold=async()=>{const c=await getContext(),h=await stepFormalPlayerMotion(env,a.id,{requestId:crypto.randomUUID(),expectedSeq:start.head.seq,direction:'hold'},c,formalMotionEncounterAuthority);assert.equal(h.ok,true,JSON.stringify(h));start=h;return c};
+ await fresh(a,door,false);await hold();await fresh(a,door,false);
+ const prep=await action(a,as,car,'preparePickup');const permit=prep.me.caravan.vehicleParking.pickup.id;assert.ok(permit);assert.equal(prep.me.caravan.vehicleParking.pickup.proof,undefined);assert.equal(prep.me.caravan.vehicleParking.pickup.title,undefined);
+ assert.equal((await own(a)).caravan.vehicleParking.pickup.proof.receiptId,start.head.lastRequest);
+ await fresh(a,p);await action(a,as,car,'depart',409);
+ const dep=await action(a,as,car,'depart',200,{pickupId:permit});assert.equal(dep.me.caravan.vehicleParking.status,'driving');assert.equal(dep.me.caravan.vehicleParking.pickup,undefined);
+ // No post-depart movement sample has been sent, yet restore the legitimate
+ // committed departure anchor. Never restore a raw client position.
+ const immediate=await call(a);assert.deepEqual(immediate.me.verifiedVehicleResume,p);
+ await action(a,as,car,'depart',409,{pickupId:permit});
+ await fresh(a,p);await new Promise(r=>setTimeout(r,200));await fresh(a,q);
+ await action(a,as,car,'park',409);
+ await new Promise(r=>setTimeout(r,350));await fresh(a,q);
+ assert.deepEqual((await call(a)).me.verifiedVehicleResume,q);
+ const peer=await fresh(b,{x:q.x+120,y:q.y},false);assert.equal(JSON.stringify(peer).includes('registeredMotion'),false);
+ await fresh(a,q);
+ const parked=await action(a,as,car,'park');assert.equal(parked.me.caravan.vehicleParking.status,'parked');
+ const foot=parked.me.caravan.vehicleParking.footHead;assert.ok(foot&&foot.seq===0);assert.equal(foot.title,undefined);
+ assert.deepEqual(parked.me.caravan.vehicleParking.pose,q);assert.equal((await own(a)).caravan.vehicleInstanceId,originalTitle.vehicleInstanceId);
+ assert.equal(parked.account.deposit,ar.account.deposit);
+ await fresh(a,{x:foot.position[0]+100,y:foot.position[1]},false);await action(a,as,car,'preparePickup',409);
+ await fresh(a,{x:foot.position[0],y:foot.position[1]},false);
+ await action(a,as,car,'footStep',409,{expectedSeq:0,direction:'east',x:0});
+ const held=await action(a,as,car,'footStep',200,{expectedSeq:0,direction:'hold'});assert.equal(held.me.caravan.vehicleParking.footHead.seq,1);
+ await action(a,as,car,'footStep',409,{expectedSeq:0,direction:'east'});
+ await fresh(a,{x:foot.position[0],y:foot.position[1]},false);const prep2=await action(a,as,car,'preparePickup');
+ await fresh(a,q);const sameCar=await action(a,as,car,'depart',200,{pickupId:prep2.me.caravan.vehicleParking.pickup.id});
+ assert.equal(sameCar.me.caravan.vehicleParking.status,'driving');assert.deepEqual(sameCar.me.caravan.vehicleParking.pose,q);assert.equal(sameCar.account.deposit,ar.account.deposit);
+ assert.equal((await own(a)).caravan.vehicleInstanceId,originalTitle.vehicleInstanceId);
+ console.log('secure actual parking',JSON.stringify({directHeartbeatRejected:true,rawFootRejected:true,actualReceipt:true,immediateResume:p,parked:q,door:foot.position,reboard:q,originalIdentity:true,unchangedBalance:true,privateProof:true,footSeq:1}));
+});
+test('recovered ordinary vehicle invalidates the old anchor and does not revive a malformed or wrong-identity receipt',()=>{
+ const model=fleet.findIndex(m=>m[4]==='v-bean'),world=expand(region(simulate(0)),0,()=>{}),bay=chooseRegisteredDepotBay(world,{city:0,model}).pickup,p={x:bay.x,y:bay.y,angle:bay.heading},q={x:bay.x+8,y:bay.y,angle:bay.heading};
+ const car={model,city:0,plate:'fixture',purchased:1,condition:100,rentedUntil:9999999,vehicleInstanceId:'fixture-instance',vehicleParking:{status:'driving',pose:p,revision:5,at:5},waterIncident:{stage:'cleared',recoveryDeparturePending:true,repairedAt:3600000,pose:q,revision:4}},person={cid:'fixture-cid',generation:2,caravan:car},state={now:3600100,firms:{}};
+ const check=(v,msg)=>{if(!v)throw Error(msg)};
+ const old={key:JSON.stringify([person.cid,person.generation,car.vehicleInstanceId,car.plate,car.purchased,car.model,car.city,5]),seen:100,pose:p};
+ waterIncidentAction(state,person,{op:'departRecovered',plate:car.plate,purchased:car.purchased,revision:4},{...q,room:'street',vehicle:true,style:'v-bean'},check,world);
+ assert.equal(car.vehicleParking.revision,6);assert.deepEqual(car.vehicleParking.pose,q);assert.deepEqual(verifiedParkingResume(car,person,null,world),q);
+ assert.deepEqual(verifiedParkingResume(car,person,old,world),q);
+ assert.equal(verifiedParkingResume(car,person,{...old,key:'corrupt'},world),null);
+ assert.equal(verifiedParkingResume(car,{...person,generation:3},old,world),null);
+});
+

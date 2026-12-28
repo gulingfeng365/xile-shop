@@ -1,0 +1,167 @@
+{
+  "approvedScope": "formal additive schema+one epoch metadata only; first six mapping authorized separately through guarded owner route after activation",
+  "exactSqlSha": "d0f3f9624837b29e424c3fb04c884205560f1f7fffdc16d6d53aec2b233f9ce0",
+  "backupAcquired": true,
+  "backupTimeUtc": "2026-12-26T12:23:43.394Z",
+  "statements": 17,
+  "ddl": {
+    "tables": 6,
+    "views": 1,
+    "triggers": 6,
+    "indexes": 3
+  },
+  "insertedMetaRows": 1,
+  "before": {
+    "world": {
+      "version": 3591,
+      "fmt": 2,
+      "now": 1804657137952
+    },
+    "epoch": {
+      "request_id": "national-initial-world.formal.v2",
+      "world_ms": 1802479753842
+    },
+    "objects": 0,
+    "sourceRows": 6,
+    "sourceHash": "6c4d72087f8592f747f2a85e740a4c12fe96f705dfbd52626ebb0191a55d9fc9",
+    "entityCounts": [
+      {
+        "kind": "firms",
+        "n": 819
+      },
+      {
+        "kind": "npcs",
+        "n": 4095
+      },
+      {
+        "kind": "people",
+        "n": 14
+      },
+      {
+        "kind": "projects",
+        "n": 533
+      }
+    ]
+  },
+  "after": {
+    "world": {
+      "version": 3591,
+      "fmt": 2,
+      "now": 1804657137952
+    },
+    "epoch": {
+      "request_id": "national-initial-world.formal.v2",
+      "world_ms": 1802479753842
+    },
+    "objects": [
+      {
+        "name": "society_pop_event_member_rev",
+        "type": "index"
+      },
+      {
+        "name": "society_pop_members_scope",
+        "type": "index"
+      },
+      {
+        "name": "society_pop_source_cid_idx",
+        "type": "index"
+      },
+      {
+        "name": "society_pop_authority_proofs",
+        "type": "table"
+      },
+      {
+        "name": "society_pop_events",
+        "type": "table"
+      },
+      {
+        "name": "society_pop_legacy_identity",
+        "type": "table"
+      },
+      {
+        "name": "society_pop_legacy_proofs",
+        "type": "table"
+      },
+      {
+        "name": "society_pop_members",
+        "type": "table"
+      },
+      {
+        "name": "society_pop_registry_meta",
+        "type": "table"
+      },
+      {
+        "name": "society_pop_admit_consume",
+        "type": "trigger"
+      },
+      {
+        "name": "society_pop_admit_guard",
+        "type": "trigger"
+      },
+      {
+        "name": "society_pop_event_commit",
+        "type": "trigger"
+      },
+      {
+        "name": "society_pop_event_guard",
+        "type": "trigger"
+      },
+      {
+        "name": "society_pop_legacy_admit_commit",
+        "type": "trigger"
+      },
+      {
+        "name": "society_pop_legacy_admit_guard",
+        "type": "trigger"
+      },
+      {
+        "name": "society_pop_legacy_current",
+        "type": "view"
+      }
+    ],
+    "sourceHash": "6c4d72087f8592f747f2a85e740a4c12fe96f705dfbd52626ebb0191a55d9fc9",
+    "entityCounts": [
+      {
+        "kind": "firms",
+        "n": 819
+      },
+      {
+        "kind": "npcs",
+        "n": 4095
+      },
+      {
+        "kind": "people",
+        "n": 14
+      },
+      {
+        "kind": "projects",
+        "n": 533
+      }
+    ],
+    "meta": [
+      {
+        "epoch_id": "national-initial-world.formal.v2",
+        "epoch_at": 1802479753842,
+        "baseline_sha": "44b6091f5789693b23c6cb6358d59ac4b2ae6cf23f225d2e548706f71130e7f6",
+        "baseline_population": 25000000,
+        "materialized_count": 0,
+        "generated_count": 0,
+        "event_count": 0
+      }
+    ],
+    "rows": {
+      "legacy": 0,
+      "legacyProofs": 0,
+      "proofs": 0,
+      "members": 0,
+      "events": 0,
+      "currentLegacy": 0
+    }
+  },
+  "sourcePreserved": true,
+  "worldPreserved": true,
+  "entityTotalsPreserved": true,
+  "productionLegacyMappings": 0,
+  "productionWebsiteActivation": false,
+  "rollback": "disable new route/scope, preserve ledger; backup bookmark privately retained, no automatic full restoration"
+}

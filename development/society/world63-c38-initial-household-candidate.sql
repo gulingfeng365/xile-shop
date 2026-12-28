@@ -1,0 +1,22 @@
+-- Additive candidate only. No household preseed, player or wallet change.
+CREATE TABLE world63_c38_initial_household_receipt_v1(
+ epoch_id TEXT NOT NULL,epoch_at INTEGER NOT NULL,household_id TEXT NOT NULL,manifest_id TEXT NOT NULL,source_digest TEXT NOT NULL CHECK(length(source_digest)=64),district TEXT NOT NULL,cohort TEXT NOT NULL CHECK(cohort IN('first','append')),
+ member_count INTEGER NOT NULL CHECK(member_count BETWEEN 1 AND 4),members_json TEXT NOT NULL CHECK(json_valid(members_json) AND json_type(members_json)='array' AND json_array_length(members_json)=member_count),
+ batch_approval_id TEXT NOT NULL,decision_receipt TEXT NOT NULL,grant_id TEXT NOT NULL,issuer_key_id TEXT NOT NULL,world_version INTEGER NOT NULL,world_ms INTEGER NOT NULL,registered_at INTEGER NOT NULL,signature_hex TEXT NOT NULL CHECK(length(signature_hex)=128),grant_hash TEXT NOT NULL CHECK(length(grant_hash)=64),
+ PRIMARY KEY(epoch_id,epoch_at,household_id),UNIQUE(epoch_id,epoch_at,source_digest),UNIQUE(epoch_id,epoch_at,decision_receipt),UNIQUE(epoch_id,epoch_at,grant_id),UNIQUE(grant_hash)
+);
+CREATE TRIGGER world63_c38_initial_household_guard_v1 BEFORE INSERT ON world63_c38_initial_household_receipt_v1 BEGIN
+ SELECT RAISE(ABORT,'initial_household_world_or_members_conflict') WHERE
+ NOT EXISTS(SELECT 1 FROM society_world w WHERE w.singleton=1 AND w.version=NEW.world_version AND json_extract(w.body,'$.format')=2 AND json_extract(w.body,'$.now')=NEW.world_ms)
+ OR NOT EXISTS(SELECT 1 FROM (SELECT request_id,world_ms FROM society_receipts WHERE actor='' AND command='initial-national-world' AND delta=0 AND ((request_id='national-initial-world.formal.v1' AND version=1) OR (request_id='national-initial-world.formal.v2' AND version=2)) ORDER BY version DESC LIMIT 1) e WHERE e.request_id=NEW.epoch_id AND e.world_ms=NEW.epoch_at)
+ OR NEW.member_count<>(SELECT count(DISTINCT json_extract(value,'$.ordinal')) FROM json_each(NEW.members_json))
+ OR EXISTS(SELECT 1 FROM json_each(NEW.members_json) j WHERE NOT EXISTS(
+ SELECT 1 FROM society_pop_members p JOIN world63_c38_allocation_manifest m ON m.epoch_id=p.epoch_id AND m.epoch_at=p.epoch_at AND m.manifest_id=NEW.manifest_id JOIN world63_c38_alias_index a ON a.manifest_id=m.manifest_id AND a.formal_ordinal=p.ordinal AND a.formal_cid=p.cid AND a.generation=p.generation
+ WHERE p.epoch_id=NEW.epoch_id AND p.epoch_at=NEW.epoch_at AND p.ordinal=json_extract(j.value,'$.ordinal') AND p.cid=json_extract(j.value,'$.cid') AND p.generation=json_extract(j.value,'$.generation') AND p.revision=json_extract(j.value,'$.revision') AND p.state_hash=json_extract(j.value,'$.stateHash') AND a.source_ordinal=json_extract(j.value,'$.sourceOrdinal') AND a.origin_district=NEW.district AND p.source_kind='generated-npc' AND p.generation=1
+ AND json_extract(p.current_json,'$.homeId') IS NULL AND json_extract(p.current_json,'$.household') IS NULL AND json_extract(p.current_json,'$.ownership') IS NULL
+ AND NOT EXISTS(SELECT 1 FROM world63_c38_allocation_revocations v WHERE v.manifest_id=m.manifest_id)
+ AND ((NEW.cohort='first' AND EXISTS(SELECT 1 FROM society_pop_generated_ranges r,json_each(r.ranges_json) v WHERE r.epoch_id=p.epoch_id AND r.epoch_at=p.epoch_at AND p.ordinal BETWEEN json_extract(v.value,'$[0]') AND json_extract(v.value,'$[1]')))
+ OR (NEW.cohort='append' AND EXISTS(SELECT 1 FROM society_pop_append_tranche_scope t JOIN society_pop_append_tranche_activations v USING(tranche_id) JOIN society_pop_append_tranche_approvals z ON z.approval_id=v.approval_id AND z.tranche_id=t.tranche_id JOIN society_pop_append_tranche_shards s USING(tranche_id) WHERE t.c38_manifest_id=m.manifest_id AND t.epoch_id=p.epoch_id AND t.epoch_at=p.epoch_at AND v.epoch_id=t.epoch_id AND v.epoch_at=t.epoch_at AND p.ordinal BETWEEN s.ordinal_first AND s.ordinal_last AND ((instr('0123456789ABCDEF',substr(hex(substr(s.bitmap_blob,CAST((p.ordinal-s.ordinal_first)/8 AS INTEGER)+1,1)),CASE WHEN ((p.ordinal-s.ordinal_first)%8)<4 THEN 2 ELSE 1 END,1))-1)>>(((p.ordinal-s.ordinal_first)%8)%4))&1=1 AND NOT EXISTS(SELECT 1 FROM society_pop_append_tranche_revocations k WHERE k.approval_id=v.approval_id))))));
+END;
+CREATE TRIGGER world63_c38_initial_household_immutable_update_v1 BEFORE UPDATE ON world63_c38_initial_household_receipt_v1 BEGIN SELECT RAISE(ABORT,'immutable initial household'); END;
+CREATE TRIGGER world63_c38_initial_household_immutable_delete_v1 BEFORE DELETE ON world63_c38_initial_household_receipt_v1 BEGIN SELECT RAISE(ABORT,'immutable initial household'); END;

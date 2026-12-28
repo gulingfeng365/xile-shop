@@ -1,0 +1,73 @@
+{
+  "sourceBase": "8c08eaa45b908cccc05ca7486f81061f704adc46",
+  "sourceCandidate": "4251064f78b50dff4214b906b6da5705e5546ebb",
+  "actualR538": "1ccdd675b2bdec8761f68e5802cd879d0c296af133eb8e421394c2a04a98751f",
+  "candidate": "12e81d622270867e9f1d20444a9c72ef0ee7d973a513fc9dcf7bccd9af6cb465",
+  "modules": {
+    "worker.js": "12e81d622270867e9f1d20444a9c72ef0ee7d973a513fc9dcf7bccd9af6cb465",
+    "pop-named-market-runtime.mjs": "385ebef1ae9becbf3b7e5f912eff68d6734640e552c9e23468395d2d06a8baf8",
+    "pop-national-runtime.mjs": "c15034a59602231443c866a8591dafa4511a27d4b939a2ab63cc4fbff59d51ce",
+    "pop-retail-pilot-runtime.mjs": "bafb9515349e165291d41c397690e87177c732599d7ed5d600b0fecf584f141c",
+    "rescue-depot-bays-runtime.mjs": "258d829306cc719be027bcbe623533357d645419b546ee99cd45ded8d9fed3d7",
+    "formal-household-economy.mjs": "c8d9e57c0488ec5138598fe3a19ddc66bce724e699911614d0295385b4073a36",
+    "pop-catalog-staffing-runtime.mjs": "1a1675838d34b998dec827d0a0d6ba6be958d26f10a8998fd1cdb30e74196bcc",
+    "pop-formal-generated-runtime.mjs": "aa21e0f2f959ab3a7ae349f0c4c8f10a6f3e540665652517afff2e2b3945f751",
+    "pop-formal-local-scene-runtime.mjs": "7915d536c3b2d7c5fac4868ccaa06cdce908d574b6d5bb767736e7ad030812ef",
+    "pop-lifecycle-pilot-runtime.mjs": "c74c373a3909955635659e242eb1e3794d31e7b5c725e42ee78a0c1c8fdfb035",
+    "pop-pilot-runtime.mjs": "0c523b87806b466bb3d2266887cfeb465db5e31d1a041a83c877ab2ba3f56803",
+    "pop-service-pilot-runtime.mjs": "b75ab454bd50ba5b6de41c10469e416e1abba01686db0af837e9c45f3ed34eb5",
+    "pop-c38-formal-runtime.mjs": "6728631129f4fe706545f6e85b7f5e2233b53e328b182b5b4d0568fb6f7dbef9",
+    "pop-formal-legacy-runtime.mjs": "c7cddd06ab523da80429735d64ca85be6ac44afec9909976956fe95ca3f1d918"
+  },
+  "fixtureRepositoryCommit": "503730eae27db3cf2de090a95f8094b395b0e1d4",
+  "method": "exact actual R538 packed host read-only recompose; all 14 original modules SHA verified before native Node24 VM SourceTextModule evaluation, actual signed Request.fetch and repository SQLite sandbox",
+  "assertions": {
+    "batch": 200,
+    "pendingShip": 409,
+    "selfInspect": 409,
+    "independentInspector": 200,
+    "ship": 200,
+    "release": 200,
+    "produced": 2,
+    "held": [
+      2,
+      1,
+      0
+    ],
+    "ordinaryStock": [
+      5,
+      5,
+      5,
+      6
+    ],
+    "sourceCashDelta": 30,
+    "sourceStockDelta": -1,
+    "productionCashDelta": -44,
+    "productionTreasuryDelta": 2,
+    "operatorEscrow": 12,
+    "inspectorEscrow": 16,
+    "inspectorCashDelta": -16,
+    "inspectorEnergy": [
+      80,
+      70
+    ],
+    "operatorBank": 100,
+    "inspectorBank": 100,
+    "shipFactoryCashDelta": 30,
+    "shipBuyerCashDelta": -32,
+    "shipBuyerStockDelta": 2,
+    "shipTreasuryDelta": 2,
+    "releasedUnits": 1,
+    "upstreamBatchId": null,
+    "upstreamBatchVerified": false,
+    "publicLotNumberNoRequest": true,
+    "publicPrivateIdentityExcluded": true,
+    "replayUnchanged": true,
+    "unchangedUnitPass": 16,
+    "unchangedUnitTotal": 16
+  },
+  "deployment": false,
+  "websiteAcceptance": false,
+  "developerApproval": "22:28 local explicit scope; root unified publish only",
+  "limitations": "Isolated signed fixture existing actual-shape employment and room position samples, not actual official commuting or lab quality/transport route. No direct wallet writes or production operations."
+}

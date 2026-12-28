@@ -1,6 +1,7 @@
 // Display only the last accepted server projection. No local refill, wear,
 // damage, health prediction or new write is allowed on this surface.
-const allowed=Object.freeze({health:100,shield:140,protection:100});
+// Three armor slots and one equipped shield can each contribute up to 100.
+const allowed=Object.freeze({health:100,shield:140,protection:400});
 const injuryLabels=new Map([['minor','轻伤'],['major','重伤'],['requires-care','需要救助']]);
 function reading(snapshot,key){
  const bar=Object.hasOwn(allowed,key)&&snapshot?.[key];
@@ -29,6 +30,8 @@ export function bindSceneCondition(panel){
    const value=bar?.value??0,text=bar?bar.value+'/'+bar.max:'';
    if(meter.value!==value)meter.value=value;
    if(count&&count.textContent!==text)count.textContent=text;
+   if(show&&meter.style&&key==='shield')meter.style.accentColor='#6ec8ff';
+   if(show&&meter.style&&key==='health')meter.style.accentColor='#7ee08a';
   }
   if(injury){
    const health=reading(snapshot,'health');
@@ -43,7 +46,22 @@ export function bindSceneCondition(panel){
 
 // The backpack reads the same authorized condition as the HUD; worn gear is
 // not a shop or cabinet item. No local comparison invents a wear event.
-export function bindWornProtection(row){
+function describeShield(parts,bar){
+ const valid=(v,limit)=>Number.isSafeInteger(v?.value)&&Number.isSafeInteger(v.max)&&
+  v.value>=0&&v.value<=v.max&&v.max>0&&v.max<=limit;
+ if(!bar||!valid(parts?.base,40))return '';
+ const lines=['基础护盾 '+parts.base.value+'/'+parts.base.max];
+ let sum=0,capacity=0;
+ for(const [slot,name] of [['head','头部'],['torso','躯干'],['legs','腿部'],['riotShield','防暴盾']]){
+  if(!Object.hasOwn(parts,slot))continue;
+  const piece=parts[slot];
+  if(!valid(piece,100))return '';
+  sum+=piece.value;capacity+=piece.max;
+  lines.push(name+' '+piece.value+'/'+piece.max);
+ }
+ return sum===bar.value&&capacity===bar.max?lines.join(' · ')+'。护具按部位生效。':'';
+}
+export function bindWornProtection(row,details){
  let withheld,previous,previousScope;
  function update(snapshot,scope){
   if(snapshot===previous&&scope===previousScope)return;
@@ -55,6 +73,11 @@ export function bindWornProtection(row){
    (bar.value===0?' · 已耗尽，不再提供额外护盾':''):'';
   if(row.textContent!==value)row.textContent=value;
   if(row.hidden!==!value)row.hidden=!value;
+  if(details){
+   const text=bar?describeShield(snapshot.me.sceneCondition.shieldDetails,bar):'';
+   if(details.textContent!==text)details.textContent=text;
+   if(details.hidden!==!text)details.hidden=!text;
+  }
  }
  const clear=()=>update(null,null);
  return {update,clear,suspend(snapshot){withheld=snapshot;clear()}};

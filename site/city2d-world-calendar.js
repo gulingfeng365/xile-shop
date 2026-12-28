@@ -50,7 +50,13 @@ export function createWorldSceneClock(){
    const offset=Number.isSafeInteger(candidateOffset)?candidateOffset:sample?.offset??0;
    const instant=clock.worldMs+offset;
    if(!Number.isSafeInteger(instant))return false;
-   const floorWorldMs=next.epoch!==null?clockWorldMs(receivedAt)??next.worldMs:next.worldMs;
+   // A local projection is only a monotonic floor within the same running
+   // revision. While a tab sleeps the server may pause or change rate:
+   // projecting the old interval to receipt would invent game time and
+   // disagree with a fresh page observing exactly the same official anchor.
+   const sameRun=next.epoch!==null&&sample?.epoch===next.epoch&&
+    !next.paused&&!sample.paused&&sample.revision===next.revision&&sample.rate===next.rate;
+   const floorWorldMs=sameRun?clockWorldMs(receivedAt):next.worldMs;
    sample={...next,offset,floorWorldMs,receivedAt};
    return true;
   },

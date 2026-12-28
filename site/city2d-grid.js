@@ -7,6 +7,12 @@ export const west=10080,north=national?0:3930,across=national?20829:west,deep=na
 
 export const speed=660,cruiseKmh=99,pixelsPerKm=speed*3600/cruiseKmh;
 export const metre=pixelsPerKm/1000;
+// Ambient street traffic used to crawl one 35 m block per 10 s signal cycle
+// (12.6 km/h), matching a running pedestrian. Pace the shared motion clock so
+// neighbourhood cars average a realistic street speed while signals stay in
+// step with the same accelerated phase.
+export const streetTrafficPace=2.5;
+export const streetMotionMs=t=>Number.isFinite(t)?t*streetTrafficPace:t;
 // Free-flow tunnels use the same sampled clock, with a faster road cadence.
 export const expressTrafficPace=2.4;
 export const localLane=3*metre;

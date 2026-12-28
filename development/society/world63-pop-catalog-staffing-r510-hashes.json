@@ -1,0 +1,116 @@
+{
+  "formalDeployment": false,
+  "baseline": "08ca5e6e16f9172b03ad1aeab7c005365466971eac49ecd958e5312f9dd64620",
+  "priorModules": {
+    "pop-lifecycle-pilot-runtime.mjs": "c74c373a3909955635659e242eb1e3794d31e7b5c725e42ee78a0c1c8fdfb035",
+    "pop-named-market-runtime.mjs": "385ebef1ae9becbf3b7e5f912eff68d6734640e552c9e23468395d2d06a8baf8",
+    "pop-pilot-runtime.mjs": "0c523b87806b466bb3d2266887cfeb465db5e31d1a041a83c877ab2ba3f56803",
+    "pop-retail-pilot-runtime.mjs": "bafb9515349e165291d41c397690e87177c732599d7ed5d600b0fecf584f141c",
+    "pop-service-pilot-runtime.mjs": "b75ab454bd50ba5b6de41c10469e416e1abba01686db0af837e9c45f3ed34eb5"
+  },
+  "main": "8584ed543f11e8e4a8019633de254ca2360c8c7ff4ada3e75c599bed18179e0e",
+  "runtime": "1a1675838d34b998dec827d0a0d6ba6be958d26f10a8998fd1cdb30e74196bcc",
+  "esbuild": "0.28.2",
+  "dependencySha256": {
+    "development/society/world63-career-mobility.mjs": "88ea5509246aec618ce761786519c2efed0cff201d67f870287381a1711d4a33",
+    "development/society/world63-occupation-economy-contract.mjs": "fa744ac60e73363d83daa82ba8b0a01eb5b6b194ed31e753109451b870a90a2b",
+    "development/society/world63-occupation-local-identity.mjs": "c68329953cd8a118a1384b5781484e1bdcd80576a76d15e8950d61b4d589ac43",
+    "development/society/world63-occupation-market-economy-d1.mjs": "c417cec135dd69f92f0adefd47e62cba53b64d5ceec6d7b7a7cb636762f33bc9",
+    "development/society/world63-occupation-named-market.mjs": "44bcb63887ea2b208e534073df67c34f314349c9ab14658e113b9102c8351e8c",
+    "development/society/world63-occupation-payroll-evidence.mjs": "c9e2ab6c9ff550aa8ee4d50b47e64e42275bdc24059637b6cabf7b3750dfda77",
+    "development/society/world63-occupation-pilot-gateway.mjs": "40e74e7c2a6b51b808972469baaf9c766e00b7b99cd4d2cca19c82354274f066",
+    "development/society/world63-occupation-pilot-identity-d1.mjs": "86f9aa0a90118b3ce53a66aabe3b0c4129c0404798b21d5ede6b82e890bb287f",
+    "development/society/world63-occupation-roster.mjs": "74c04a37d81460674dadac67fc9a1419adc616b683c908c50f58dd1003cde087",
+    "development/society/world63-pop-catalog-staffing-bridge.mjs": "3b5ff5517babaecc24c584e21228e246883e35d982fd9b568501410bf31615b4",
+    "development/society/world63-pop-catalog-staffing-gateway.mjs": "c5c255c3fd87b6734947f73754106f85dd17f9b29a05ed6dae752664657898ff",
+    "site/city-lab-engine.mjs": "6594b4df24c45dd82f11d6ea728c27a76cb0023da0dcc3b5c1d92dda6fc17ea9",
+    "site/city2d-alignment.js": "0bef27961626009c5b53a36b806b84e9da9d26d3ab0f442f88446d1fa3f54bef",
+    "site/city2d-atlas.js": "32595e8d29ad41687dae8e6953a7f3bdaf665d2d609b9f4216bb9330cf35e185",
+    "site/city2d-avatar.js": "b21b06d7fb2e2e74ddf9f53c2b01b243d5456cbde91fb733a9cb82e5bccd1940",
+    "site/city2d-body.js": "bcc33a18a8625c2e8fb46a095b7744d1098319c58b91c81f073ea9f9b0127e2d",
+    "site/city2d-cities.js": "760e59c2559e6a53ecddb1bd4b7931431ed3fb1464e797565277bd4f4e3c8f12",
+    "site/city2d-corridors.js": "0513a146ab6a017f2857aedd7754015decc82a2d0d89c4977ab301032e735018",
+    "site/city2d-crowd.js": "a77e72b5b490edb417a8e9267bd0f7c18469bd3e76ce4e0e1ae70d791bb21542",
+    "site/city2d-development.js": "7a36938fd7909c738af4d8fe56e6411a04bb1690f99bd02c1aa634e6b06cab2d",
+    "site/city2d-employment-data.js": "47d3a2392e238c0fabdc59d658e47bcf398fa2d6a0984c01d19282243f67fc1f",
+    "site/city2d-employment.js": "19385347adaa20afe76c0deaf22a1f17e30e89c1d55a9883b7a971b6e01ad2cf",
+    "site/city2d-farm-sites.js": "3b12927176c541157797a0f38335246514705d3dae7f5ea1b139d5c57ce77245",
+    "site/city2d-footfall.js": "7c8a0dd6e4d1e87299cff21dc85189293e05dd048a11084bf7e8a19e92dc55f9",
+    "site/city2d-g102-cabin.js": "07c319b0163c7674c691d02acf31f3738de59df959c46804f996ae3ec6ac93bc",
+    "site/city2d-geometry.js": "2de6ec4d17bd0c9903a72d5dcdb387b6fd8447d4f0c7b2d8edf805370e9d8b42",
+    "site/city2d-grid.js": "0e557c0ef0b01c1e2603ff207a95dbedd1dcca157d4fc905ba22f7a7f99e46bb",
+    "site/city2d-hubs.js": "2bf106a0ad2dfab1328cc0db1ed0a4784c9e8a14efbb1f435b66c2edafda9ffc",
+    "site/city2d-institutions.js": "067e666e35ef2ef31fb7edd1bc99f1c3212ba14650bb8e44b2f8b6490c76a575",
+    "site/city2d-jobs.js": "5e21b822ba176d6f751ec7434e1ea9669013202bb4c2deb3f3470847411bf127",
+    "site/city2d-journey-guide.js": "23d1d4ce8ac4de053f7e9b45da1e20b720a5fb88f79c5e863630122d71e46efb",
+    "site/city2d-landscape.js": "2337267730ceaf1b5671a1f36013078fd3a48fcfc4b14523c5b379130080411b",
+    "site/city2d-law.js": "8f6ab2fc557c29f113adef8009ff58ac292cf6c0bbc4dd8442f4c73c87ece2b3",
+    "site/city2d-leisure.js": "0bf2e4940eaeee086a2b05273e468be0feb1c2472f1ac533d5d09bc94410f7b9",
+    "site/city2d-market.js": "51162e41edbbe793abb93be4bacce8c4e74615980e4707cac27de98102294a99",
+    "site/city2d-nation-data.js": "f03f315e689ac55a465bfed49b6f756333d48d391833a642e3583d81fc3f2604",
+    "site/city2d-nation.js": "ac7181ed1161e354f50f929157a7dd4aaebbad807d462a7fa7fbde1e7d6a8749",
+    "site/city2d-national-cover.js": "6d890aa6b85e1fbdcc94a2e31ab449dc02d18b68e25c45538e90a7b6963b3929",
+    "site/city2d-network.js": "e985e8eb715fb16607a59d1673c931462c82e21fd8fc461808448dcc9214a3b2",
+    "site/city2d-npc-activity.js": "414eb95d838c102dc7629398bc8a644dfc69c7834f0c0c8e139cbe6a6d5ff12e",
+    "site/city2d-occupation-catalog.js": "600bfcbd53ffa0791def964343f66928c2c5e7f26421fb72936285fb0f16d031",
+    "site/city2d-parcels.js": "f04798e06030ad85568359136c6596a68b7af146659bb89148da6e5df4559b54",
+    "site/city2d-projection.js": "88b07da187a700c6285675c24e9e002bda2d97ce2222a88465ec62804affd293",
+    "site/city2d-rail-cover.js": "1d35cb35d738a3e1d4984a37fdb828c4962bc6203984e4ba8041ee903919af96",
+    "site/city2d-rail-land.js": "10b870419bf80350296eed20fc187068f598f130837705274b5d481685b74a88",
+    "site/city2d-rail-resume.js": "2075fc6fd9ecbf95479a46efd79c091136d54bc97de096f6fedf4df7b72ca656",
+    "site/city2d-rail-time.js": "053c8f1eca278950e07b8bd2f167013a6a3b271a0076d62cc599a4b945f94775",
+    "site/city2d-reading.js": "095165c3ba84f5f2c8604d6a5a375253a8c5540fab41f1b859deb6dacd608107",
+    "site/city2d-region.js": "675a93f5bf0fa0645d7d659301f29ba02ff0bf3e1470baff5b6cfec4c39d7f23",
+    "site/city2d-region.js?v=r71": "675a93f5bf0fa0645d7d659301f29ba02ff0bf3e1470baff5b6cfec4c39d7f23",
+    "site/city2d-roam.js": "58c85bce1287b48ae14000fd0f17260bf1d48558a27c2f68fb181a940778e512",
+    "site/city2d-routine.js": "cba84fcaabf02306e8eaf56e910c573ff8738955350abdbfc517c8505842e2a1",
+    "site/city2d-schools.js": "e35385c22eaecc977997023b28953a9b747e23864aba0242fb58ec015a7aca9e",
+    "site/city2d-service.js": "8a83d7317ff3a4ac11b0df9b233443a7f9089981e83b900138fd918457730466",
+    "site/city2d-settlement-population.js": "8b014f1e856a3bd9765fbac103705c0cd480049514adf0a123d3f995a222bc97",
+    "site/city2d-streets.js": "530f4eb3e432f755e27b0a40426f0f0ffa2edd6d64d304acf467279ade06cd97",
+    "site/city2d-territories.js": "3a3a3507fdbfd5d65d56899d886e83e88e400c6d5bc96cd36f331c2596561d7e",
+    "site/city2d-towers.js": "43d11d5f6b8b23ff6311a03f563b44e4a4330db1ba467b3da59f0af2f95c6728",
+    "site/city2d-works.js": "a83676c6910780819c5b20793008d3f92f4bde2c1056025001dccb24eba1155a"
+  },
+  "assets": {
+    "formalDeployment": false,
+    "sourceSha256": "08ca5e6e16f9172b03ad1aeab7c005365466971eac49ecd958e5312f9dd64620",
+    "outputSha256": "8584ed543f11e8e4a8019633de254ca2360c8c7ff4ada3e75c599bed18179e0e",
+    "originalAssets": 187,
+    "newAssets": 188,
+    "changedAssets": {
+      "open-world.html": {
+        "before": "83a6d4ec838b59085359ab65af9fc762b70cb696002460133eef49f506e521da",
+        "after": "2500e47777b3e93ab7ab565055d8279ebd4fa70a59fb71c33a1005795fc40337"
+      },
+      "city2d.js": {
+        "before": "08d100fda95bac63a1e7a2ee089e2b052e70b50025e6841a7df0d888ceaee5bc",
+        "after": "2c469d2249edc64a4bbc0c8b3360f8ec83fca977a8656a94b7ce791025001175"
+      },
+      "city2d-society.js": {
+        "before": "d467a7a13e30c656d160ce71187f5f064b7b0ef8fda83f5a99f0a93420008a9c",
+        "after": "e880d65296cfc265b8ec7bd4da17fccb9079233c66c4b6b65d81a972a3e71cbd"
+      },
+      "world63-pop-catalog-staffing-ui.js": {
+        "before": null,
+        "after": "aea82c8ee879fc519b6efb5be43068af18504cd3efdf3cea738c231996608388"
+      }
+    },
+    "unchangedAssets": 184,
+    "versions": {
+      "society→panel": {
+        "old": null,
+        "new": "world63-pop-catalog-staffing-ui.js?v=catalog-staffing-v1-catalog-aea82c8ee879",
+        "provisional": "world63-pop-catalog-staffing-ui.js?v=catalog-staffing-v1"
+      },
+      "city→society": {
+        "old": "city2d-society.js?v=w63owner2-r477-pop-lifecycle-host-v2-pop-market-v2-pop-retail-v1-farm-cb3541c9a1-sync-ac19345df8-stock-fe30ede898-xl32bus507-7ebf1269b533-delivery-clock-v1-xl32rail507-54fbdc7d3533",
+        "new": "city2d-society.js?v=w63owner2-r477-pop-lifecycle-host-v2-pop-market-v2-pop-retail-v1-farm-cb3541c9a1-sync-ac19345df8-stock-fe30ede898-xl32bus507-7ebf1269b533-delivery-clock-v1-xl32rail507-54fbdc7d3533-catalog-e880d65296cf"
+      },
+      "HTML→city": {
+        "old": "city2d.js?v=w63owner2-r477-pop-lifecycle-host-v2-pop-market-v2-pop-retail-v1-farm-cb3541c9a1-sync-ac19345df8-rooms-517127a2ca2c-rescue-91381c77e0a9-community-39f005c43465-stock-fe30ede898-inquiry-69f0767df52f-entry-00b48fd73480-firefloor-74e9f130e646-art514-bddcf359f1-xl32bus507-7ebf1269b533-delivery-clock-v1-culture532-8c25f0a8fd-door533-83faef5130-xl32rail507-54fbdc7d3533-railqueryfix-30fec83c68cd-home532-7580c114a7-inside-08d100fda9",
+        "new": "city2d.js?v=w63owner2-r477-pop-lifecycle-host-v2-pop-market-v2-pop-retail-v1-farm-cb3541c9a1-sync-ac19345df8-rooms-517127a2ca2c-rescue-91381c77e0a9-community-39f005c43465-stock-fe30ede898-inquiry-69f0767df52f-entry-00b48fd73480-firefloor-74e9f130e646-art514-bddcf359f1-xl32bus507-7ebf1269b533-delivery-clock-v1-culture532-8c25f0a8fd-door533-83faef5130-xl32rail507-54fbdc7d3533-railqueryfix-30fec83c68cd-home532-7580c114a7-inside-08d100fda9-catalog-2c469d2249ed"
+      }
+    }
+  }
+}

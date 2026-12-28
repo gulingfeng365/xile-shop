@@ -23,6 +23,24 @@ export const g102CabinWindows=g102Rows.flatMap(({seats})=>[231,622].map(x=>[x,se
 export const g102CabinFixtures=g102Racks.concat(g102Rows.flatMap(row=>row.seats.map(seat=>seat.box)));
 export const g102CabinRiders=[[272,115],[g102JourneyNeighbor.x,g102JourneyNeighbor.y],[539,286],[487,440],[591,487]];
 export const g102RestMarker=[g102RestSeat.x,401];
+// Stand in the vestibule footwell in front of a real rack, not on the cabinet.
+export const g102LuggageCooldown=1500;
+export const g102LuggageCarryPace=0.78;
+export const g102LuggageRelief=2;
+export const g102RackApproaches=g102Racks.map(([x,y,w,h],rack)=>({
+ rack,x:x+w/2,y:y+h+10,radius:28
+}));
+export function g102NearbyRack(leg,x,y){
+ if(!isG102CabinLeg(leg)||!Number.isFinite(x)||!Number.isFinite(y))return null;
+ return g102RackApproaches.find(p=>Math.hypot(p.x-x,p.y-y)<=p.radius)??null
+}
+export function g102LuggageCarrying(journey){
+ if(journey?.line!=='G102')return false;
+ return journey.cabinLuggage?.stowed!==true&&journey.cabinLuggage?.carrying!==false
+}
+export function g102CabinCarryPace(inCabin,journey){
+ return inCabin&&g102LuggageCarrying(journey)?g102LuggageCarryPace:1
+}
 
 // Stand in a row's open footwell, not on a seat or through the outer wall.
 // Each approach derives from the same window as the cabin painter.

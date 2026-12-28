@@ -1,0 +1,48 @@
+{
+  "baseSha": "05bf3539c085dc95fbe2aafa6b367551add50d5e8f8c2518c28adc73758c2dfd",
+  "targetSha": "7206993946e81379da2a67e13f066f7f284cefcdb124887fd293fc5aea3a428e",
+  "baseBytes": 4355386,
+  "targetBytes": 4358230,
+  "assetsBefore": 198,
+  "assetsAfter": 198,
+  "records": [
+    {
+      "path": "/city2d.js",
+      "oldPackedSha": "f166ec9eeca696dfea78f8b500d0868f5bdf97a89b83ebd8e0859cb29ec3f78d",
+      "newPackedSha": "d313f4f855cf9a502901785d07fef24270fede65c5d19be6cd62f51e12330943",
+      "oldSourceSha": "8b073fdf6dc5a1837dc4811945ea6de69920bcb3a5fc5b4eee8ea96a5629050f",
+      "newSourceSha": "1673556ff4dc20a2cfe1ffc7427b62108c86b86dbb581ce7f17dbe4790de9cfd",
+      "parts": [
+        "development/society/evidence/world63-progress-foot-r560-parts/city2d-js.0.b64",
+        "development/society/evidence/world63-progress-foot-r560-parts/city2d-js.1.b64",
+        "development/society/evidence/world63-progress-foot-r560-parts/city2d-js.2.b64",
+        "development/society/evidence/world63-progress-foot-r560-parts/city2d-js.3.b64",
+        "development/society/evidence/world63-progress-foot-r560-parts/city2d-js.4.b64",
+        "development/society/evidence/world63-progress-foot-r560-parts/city2d-js.5.b64"
+      ],
+      "packedLength": 271992
+    },
+    {
+      "path": "/city2d-journey-guide.js",
+      "oldPackedSha": "a00538f469473be1753cfaa76d3a91b39ea580685e0b8eed049406ebf85badb0",
+      "newPackedSha": "53e956ff199645c1874662112af5f6bcd247f7dd4e5d6b4f63e50866b45a8410",
+      "oldSourceSha": "407e58c76a9a1450d3af34dcc7d29a1e2fb2564f81dcf08c88e993ddaea2e1e9",
+      "newSourceSha": "ef1b42beb7337c8db238bcb83b9d0f42cb2f96700294302a2da1d7a0e8efb4dc",
+      "parts": [
+        "development/society/evidence/world63-progress-foot-r560-parts/city2d-journey-guide-js.0.b64"
+      ],
+      "packedLength": 18072
+    },
+    {
+      "path": "/open-world.html",
+      "oldPackedSha": "ecd813365a72bd2c2cd90995722c0a228a9d98ba77564d27ee233ca9b2471dfb",
+      "newPackedSha": "3b031bbd94830b365202165bc18b14f5da1b8c1338449b62d4abff618e0d1601",
+      "oldSourceSha": "fea12efa0fe97aca0c24a5b42593b39186a663131dc91996c3644bff42bdb4ad",
+      "newSourceSha": "b4ff3015c12d85608a9886c67e6aa2d47b1703892174c3a487bf683854d82271",
+      "parts": [
+        "development/society/evidence/world63-progress-foot-r560-parts/open-world-html.0.b64"
+      ],
+      "packedLength": 9056
+    }
+  ]
+}

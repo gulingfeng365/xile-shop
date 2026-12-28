@@ -32,7 +32,7 @@ test('an ordinary driver approaching holds outside the real busy crossing and re
  }
  assert.ok(held.y>60&&held.brake,JSON.stringify(held));assert.ok(legacy.y<0,JSON.stringify(legacy));
  const again=m([ordinary(-25)],1050,opts)[0];
- assert.ok(again.y<held.y&&again.y>=held.y-13.01);
+ assert.ok(again.y<held.y&&again.y>=held.y-32.01);
 });
 test('new conflicting nominal entries cannot spawn into the corridor; an already observed body may leave it',()=>{
  const f=createTransitPriority(2500),m=createAmbientMotion(),b=bus(-380);
@@ -53,14 +53,16 @@ test('future body crossing another level does not delay the existing surface dri
 });
 
 
-test('same-lane or opposed forecasts do not invent a right-of-way stop in this crossing-only repair',()=>{
+test('parallel conflict defers a new spawn but never freezes a previously observed driver',()=>{
  const f=createTransitPriority(2500),b=bus(-380);
  const opts={world:env.world,footprint:foot,solid:[foot(b)]};
  const priority=f([b],0,env);
  assert.ok(priority[0].some(q=>stationaryRoadOverlap(q,foot(ordinary(5,{angle:0})))));
  for(const angle of [0,Math.PI]){
   const m=createAmbientMotion(),road=(x)=>({x,y:5,angle,route:'parallel',shape:'compact'});
-  assert.equal(m([road(0)],0,{...opts,busPriority:priority})[0].x,0);
+  assert.deepEqual(createAmbientMotion()([road(0)],0,{...opts,busPriority:priority}),[]);
+  // The car was already visible before the certified forecast became available.
+  assert.equal(m([road(0)],0,opts)[0].x,0);
   const x=angle===0?9:-9;
   assert.equal(m([road(x)],50,{...opts,busPriority:priority})[0].x,x);
  }

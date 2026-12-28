@@ -1,0 +1,69 @@
+{
+  "actualPackedNativeWorkerd": {
+    "passed": true,
+    "exitCode": 0,
+    "groups": [
+      {
+        "group": 0,
+        "homes": 3000,
+        "beds": 9160,
+        "sameRightsVersionWithinGroup": true
+      },
+      {
+        "group": 1,
+        "homes": 3000,
+        "beds": 8449,
+        "sameRightsVersionWithinGroup": true
+      },
+      {
+        "group": 2,
+        "homes": 3000,
+        "beds": 9144,
+        "sameRightsVersionWithinGroup": true
+      },
+      {
+        "group": 3,
+        "homes": 3000,
+        "beds": 9142,
+        "sameRightsVersionWithinGroup": true
+      },
+      {
+        "group": 4,
+        "homes": 3000,
+        "beds": 8704,
+        "sameRightsVersionWithinGroup": true
+      },
+      {
+        "group": 5,
+        "homes": 2298,
+        "beds": 6708,
+        "sameRightsVersionWithinGroup": true
+      }
+    ],
+    "totalVerifiedHomes": 17298,
+    "totalVerifiedBeds": 51307,
+    "actualCurrentR628CanonicalMap": true,
+    "all18Shards": true,
+    "freshAuthPerRequest": true,
+    "oldSingleShardRegression": true,
+    "ordinaryTickAccepted": true,
+    "scopeNonOwnerDenied": true,
+    "actualNewRights": 0,
+    "productionWrites": 0
+  },
+  "actualPackedChromium": {
+    "passed": true,
+    "viewport": "390x844",
+    "explicitClicks": 1,
+    "requests": 1,
+    "newRights": 0
+  },
+  "oldScopeOnly": "Published immutable R615 catalogue 17,298 only; does not include new R628 11,810 homes",
+  "oldRuntime": "78d1ee7fbff948e08714baac849257f31cc3809e6be4b9086113044219d2e0d4",
+  "newRuntime": "f8dce4ae881584fe6444179732306a0b5a8312da9ae566553e7719f362d091c5",
+  "newBytes": 1618166,
+  "unchangedDataSha": "f64df535bed8d906aa0a7839c489f8824b70a826f5eea1c018bdbd2c2f5a98b6",
+  "oldMain": "c879f7c2abdf1b5219a4ab370adc830ef9a34e4654c28afb23af7c7c93ef026c",
+  "newMain": "04664de1b66737aa4c87b516161e34343701b9d49298dde40649ab5e8b1e2c1b",
+  "status": "actual packed isolated all18 and browser pass; official grouped read pending"
+}

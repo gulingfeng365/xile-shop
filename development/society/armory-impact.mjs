@@ -1,5 +1,5 @@
 import {fillScene,roomTile} from '../../site/city2d-routine.js';
-import {blocker,isClassroom,metroRiders,shopStaff} from '../../site/city2d-geometry.js';
+import {blocker,isClassroom,metroRiders,projectileBlocker,shopStaff} from '../../site/city2d-geometry.js';
 import {classmates} from '../../site/city2d-lesson.js';
 import {outsideCrowd,indoorCrowd,rosterPeople} from '../../site/city2d-crowd.js';
 import {column,row,originY,width,region,simulate} from '../../site/city2d-region.js';
@@ -9,8 +9,12 @@ import {blockCoords} from '../../site/city2d-grid.js';
 import {expand} from '../../site/city2d-roam.js';
 import {inCustody} from '../../site/city2d-law.js';
 import {seconds} from '../../site/city2d-armory.js';
+import {combatRecoverWorldMs,world63NpcCombatPolicy} from './world63-life-policy.mjs';
 import {profile} from '../../site/city2d-reactions.js';
 import {rosterEntry} from './workforce.mjs';
+import {applyWorld63CombatHit,combatFeedbackLine,hitLocationLabel,markWorld63CombatInjury,commitWorld63CombatHit,npcHitFeedbackLabel,previewWorld63NpcHit} from './world63-combat.mjs';
+import {policeCombatant,policeUnitsNear} from './police-combat.mjs';
+import {weaponClassOf} from '../../site/city2d-gear-catalog.js';
 
 let world;
 const safetyWindow=2.4*seconds;
@@ -62,7 +66,7 @@ function scenePeople(s,spot,map,range){
  return floor===2?people.slice(0,3):populate(people);
 }
 function wallAt(spot,x,y,map){
- return blocker(spot.room,x,y,map);
+ return projectileBlocker(spot.room,x,y,map);
 }
 function firstWall(spot,dx,dy,map){
  const steps=Math.ceil(Math.hypot(dx,dy)/3);
@@ -84,6 +88,32 @@ function hitCircle(spot,dx,dy,target,radius){
  return Math.max(0,centre-Math.sqrt((radius*radius-cross2)/length2));
 }
 const roleProtected=p=>p.child||p.nurse||p.attendant||/医生|医师|护士|药师/.test(p.job||'');
+function inferHitLocation(spot,body){
+ const dy=(body?.y??0)-(spot?.y??0),dx=(body?.x??0)-(spot?.x??0);
+ if(dy<-10)return 'head';
+ if(dy>12)return 'thigh';
+ if(Math.abs(dx)>Math.abs(dy)*1.6)return 'arm';
+ return 'torso';
+}
+export function combatantFor(s,id,kind='npc'){
+ if(kind==='police'||String(id).startsWith('police-'))return policeCombatant(s,id);
+ const civic=/^civic-(\d+)$/.exec(id);
+ if(civic){
+  const citizen=s.npcs[civic[1]];
+  if(citizen){
+   citizen.health??=100;
+   citizen.fitness??=50;
+   citizen.vitals??={natural:30};
+   return citizen;
+  }
+ }
+ s.streetCombat??={};
+ const stored=s.streetCombat[id]??={id,health:100,fitness:50,vitals:{natural:30}};
+ stored.health??=100;
+ stored.fitness??=50;
+ stored.vitals??={natural:30};
+ return stored;
+}
 const firmSector=n=>n.firm%12;
 const material=n=>firmSector(n)===5?'paper':firmSector(n)===3?'metal':'wood';
 
@@ -99,16 +129,7 @@ function moveProp(target,shotX,shotY,spot,map,length){
  target.body.x=x;target.body.y=y;
  return {x,y};
 }
-function bruise(person,now,value){
- const health=person.health??100;
- const after=Math.max(0,health-value);
- if(after===health)return 0;
- person.health=after;
- person.lastGameHit=now;
- return health-after;
-}
-
-export function resolveArmoryImpact(s,spot,dx,dy,value,peers,personFor){
+export function resolveArmoryImpact(s,spot,dx,dy,value,peers,personFor,combat={}){
  const map=currentMap(s);
  const wall=firstWall(spot,dx,dy,map);
  const people=scenePeople(s,spot,map,255);
@@ -127,7 +148,8 @@ export function resolveArmoryImpact(s,spot,dx,dy,value,peers,personFor){
  for(const o of s.armoryDrops||[]){
   if(o.room===spot.room&&o.expires>s.now)test(o,'metal','drop:'+o.key,13);
  }
- for(const npc of people)test(npc,'npc',npc.id,npc.child?8:10);
+ for(const npc of people)test(npc,'npc',npc.id,npc.child?10:12);
+ for(const officer of policeUnitsNear(s,spot))test(officer,'police',officer.id,14);
 
  let impact;
  if(target){
@@ -137,28 +159,64 @@ export function resolveArmoryImpact(s,spot,dx,dy,value,peers,personFor){
    const person=personFor(body.actor);
    const immune=person.incident||person.tram||inCustody(person.armory?.case)||
     s.firms[person.firm]?.sector===4||person.unit?.branch===2||(person.lastGameHit??-Infinity)+safetyWindow>s.now;
-   const damage=immune?0:bruise(person,s.now,value);
+   const strike={weapon:combat.weapon||weaponClassOf(combat.model)||'pistol',location:combat.location||'torso',
+    frontal:combat.frontal===true,damage:combat.damage,at:s.now};
+   const hit=immune?{damage:0}:commitWorld63CombatHit(person,s.now,applyWorld63CombatHit(person,strike,combat.attacker));
+   const damage=hit.damage;
    impact.kind=damage?'player':'protected';
    if(damage){
     impact.damage=damage;
-    if(person.health===0){
+    impact.health=hit.health;
+    impact.shield=hit.shield;
+    impact.injury=hit.injury;
+    impact.bars=hit.bars;
+    if(hit.knockdown||person.health<=1){
      impact.down=true;
-     const number=s.nextIncident=(s.nextIncident||0)+1;
-     person.incident={number,stage:'dead',cause:'shooting',start:s.now,detail:'角色在枪击事件中死亡。'};
-     (person.recordLife??=[]).unshift('在枪击事件中死亡');
-     person.recordLife.length=Math.min(person.recordLife.length,12);
+     person.health=Math.max(1,person.health??1);
+     person.combatKnockdown??={at:s.now,until:s.now+combatRecoverWorldMs,reason:'emergency-rescue'};
+     markWorld63CombatInjury(person,s.now);
     }
    }
-  }else if(kind==='npc'){
-   const index=/^civic-(\d+)$/.exec(id)?.[1],citizen=index==null?null:s.npcs[index];
+  }else if(kind==='npc'||kind==='police'){
+   const citizen=combatantFor(s,id,kind);
    if(roleProtected(body)||(citizen?.lastGameHit??-Infinity)+safetyWindow>s.now)impact.kind='protected';
    else if(citizen){
-    impact.damage=bruise(citizen,s.now,value);
-    if(citizen.health===0){
-     citizen.knockedOutUntil=s.now+25*seconds;
-     impact.down=true;
-     citizen.memory='我在枪击中失去意识，恢复后再回到工作。';
-    }else citizen.memory='刚才被击中，我得先缓一缓。';
+    const location=combat.location||inferHitLocation(spot,body);
+    const strike={weapon:combat.weapon||weaponClassOf(combat.model)||'pistol',location,
+     frontal:combat.frontal===true,damage:combat.damage,at:s.now};
+    const preview=previewWorld63NpcHit(citizen,{...strike,at:s.now},combat.attacker,combat.npcPolicy||world63NpcCombatPolicy);
+    const theoretical=preview.theoretical;
+    impact.kind=kind==='police'?'npc':'npc';
+    impact.police=kind==='police';
+    impact.feedback={...preview.feedback,location:hitLocationLabel(location)};
+    impact.location=hitLocationLabel(location);
+    impact.injury=preview.feedback.injury;
+    impact.label=preview.feedback.label;
+    impact.theoretical={
+     health:theoretical.actor?.health,shield:theoretical.condition?.shield,
+     injury:theoretical.injury,lethal:preview.feedback.lethal,
+     absorbed:theoretical.absorbed
+    };
+    impact.npcDamage=preview.mutate?'applied':'feedback-only';
+    if(preview.mutate){
+     const hit=commitWorld63CombatHit(citizen,s.now,theoretical,preview.policy);
+     impact.damage=hit.damage;
+     impact.health=hit.health;
+     impact.shield=hit.shield;
+     impact.injury=hit.injury||preview.feedback.injury;
+     impact.label=npcHitFeedbackLabel(theoretical);
+     impact.line=combatFeedbackLine({...theoretical,location,shield:hit.shield,health:citizen.health});
+     impact.bars={health:citizen.health??100,shield:hit.bars.shield.value};
+     if(hit.knockdown||citizen.health<=1){
+      citizen.health=Math.max(1,citizen.health??1);
+      citizen.knockedOutUntil=citizen.combatRecoverAt;
+      citizen.combatKnockdown={at:s.now,until:citizen.combatRecoverAt,reason:'incapacitated'};
+      impact.down=true;
+      impact.label='倒地';
+      impact.line='倒地 · '+hitLocationLabel(location);
+      citizen.memory='我被击倒了，10秒后会恢复，身份不变。';
+     }else citizen.memory='刚才被击中，'+(impact.label||'轻伤')+'，稍后会恢复。';
+    }
    }
   }else impact.to=moveProp(target,dx,dy,spot,map,Math.hypot(dx,dy));
  }else if(wall.kind){

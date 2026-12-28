@@ -1,0 +1,71 @@
+{
+  "release": "R134",
+  "type": "exact-reversible-release-delta",
+  "base": {
+    "release": "R133",
+    "versionId": "49e03fdc-2abe-4f03-8420-0c094d5233e3",
+    "deploymentId": "23561107-13c9-4369-be77-582a1e536618",
+    "workerSha256": "29657e9e2d63b0a2d0a21879cf2c86c1962542e6a4d5f4c0765abcfefa8aff4b"
+  },
+  "sourceCheckpoint": "cd0f13fa1bf0a8fdf4e889c27ad039a9662258bc",
+  "active": {
+    "versionId": "8df4bb65-d4c8-44bb-b099-ae6bb970d1b5",
+    "deploymentId": "f14006f7-9c88-4bc0-88ae-522d9685e0e4",
+    "workerSha256": "7192b3eebd1c511a7475a215294c252d2c6de50747202ef7362b888912536492"
+  },
+  "checked": {
+    "bindingsSame": true,
+    "runtimeSame": true,
+    "handlersSame": true
+  },
+  "assets": [
+    {
+      "path": "/open-world.html",
+      "beforeSha256": "7b66cfb8e24ee74368ad1248cca8340bee184364aef63fd92997826cbef7bc41",
+      "afterSha256": "a8cd2fd9df394152ad2e6178e80239bee2b94ef739453398eb6cfabe7a6ca863",
+      "hunks": [
+        {
+          "before": "/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1\"",
+          "after": "/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit\""
+        }
+      ]
+    },
+    {
+      "path": "/city2d-everyday.js",
+      "beforeSha256": "b702f99c37c589a829655dea517c733fcb0511951914e08377f7662b564911bc",
+      "afterSha256": "4b805d920dab0952ec6749858f54eebb84341bf7e30c70fff9cc4c73b60f354d",
+      "hunks": [
+        {
+          "before": "   show('城市兼职','每个游戏日可结算一单，消耗 4 体力。报酬 '+((book.reputation||0)>0?10:8)+' 元。\\n'+",
+          "after": "   show('城市兼职','每个游戏日可结算一单，消耗 4 体力。报酬 '+((book.reputation||0)>0?10:8)+' 联邦币。\\n'+"
+        }
+      ]
+    },
+    {
+      "path": "/city2d.js",
+      "beforeSha256": "9ce1f3a736dc4761ba516c66c8c7844a0f98815ff9732c86fcde10261fe6043e",
+      "afterSha256": "a4d1aeffb815ffa0804b44e6e533c416c73b424dac63dbaceaae1018f0cb6856",
+      "hunks": [
+        {
+          "before": "'./city2d-everyday.js?v=w63owner2-bridge-walk'",
+          "after": "'./city2d-everyday.js?v=w63owner2-bridge-walk-dayjob-unit'"
+        }
+      ]
+    }
+  ],
+  "officialAcceptance": {
+    "executor": "QA2 dedicated ordinary site acceptance",
+    "time": "2026-12-19T03:03:25+08:00",
+    "viewportCssWidth": 1363,
+    "steps": "Formal map > 动作 > 场景行动 > 城市兼职 > read preview > close",
+    "baselineText": "报酬 8 元",
+    "actualText": "报酬 8 联邦币。",
+    "scriptVersion": "w63owner2-bridge-walk-c4086f1-dayjob-unit",
+    "noOrderOrBalanceAction": true,
+    "notAsserted": [
+      "10-unit preview on production",
+      "payout receipt",
+      "full-map currency conversion"
+    ]
+  }
+}

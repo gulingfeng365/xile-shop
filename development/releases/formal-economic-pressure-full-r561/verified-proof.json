@@ -1,0 +1,72 @@
+{
+  "actualNativeWorkerdD1": {
+    "passed": 1,
+    "failed": 0,
+    "elapsedMs": 192817.101293,
+    "signedFixtureHttp": 200,
+    "guest": 401,
+    "wrongMethod": 405,
+    "wrongMap": 403,
+    "badQuery": 400,
+    "nationalRegistered": 25000000,
+    "oldFirst": 600000,
+    "append": 24400000,
+    "selectedCity": 3000000,
+    "cityFirst": 72000,
+    "cityAppend": 2928000,
+    "cityDistricts": 6,
+    "fixtureMealStock": 3,
+    "fixtureCityGap": 2999997,
+    "industryRows": 12,
+    "threeUnitsNational": 75000000,
+    "sourcePackedEqual": true,
+    "revokedRetains25M": true,
+    "zeroWrites": true,
+    "fixtureC38SummaryCallback": true
+  },
+  "actualChromium": {
+    "version": "158.0.8127.0",
+    "viewports": [
+      {
+        "width": 1280,
+        "height": 800,
+        "requests": 2
+      },
+      {
+        "width": 390,
+        "height": 844,
+        "requests": 2
+      }
+    ],
+    "source": "actual native D1 fixture response",
+    "national": 25000000,
+    "city": 3000000,
+    "districts": 6,
+    "actualReceiptEvidenceShown": true,
+    "actualConsumptionUnknown": true,
+    "noOverflow": true
+  },
+  "actualProductionReadOnlySeparateSnapshots": {
+    "world3686": {
+      "farmDeliverySale": {
+        "receipts": 17,
+        "units": 71,
+        "amount": 215
+      },
+      "farmSeedPaid": {
+        "receipts": 16,
+        "units": 16,
+        "amount": 121
+      },
+      "currency": "联邦币"
+    },
+    "world3716": {
+      "firmRows": 819,
+      "citySectorGroups": 756,
+      "invalidUnits": 0
+    },
+    "managementMultiReadRace": "candidate refused head-version race during independent official QA activity; not claimed actual deployed HTTP acceptance"
+  },
+  "productionWrites": 0,
+  "productionWebsiteAcceptance": false
+}

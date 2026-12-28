@@ -40,20 +40,35 @@ const uses=[['retail','education','civic','office','civic','healthcare'],
  ['retail','healthcare','office','office','civic','retail'],
  ['retail','education','residential','retail','retail','healthcare']];
 const sectors=[[6,5,5,3,11,4],[6,4,8,7,8,10],[6,5,11,10,10,4]];
+const dryScenes=['plaza','pocket-park','courtyard','commercial-green','civic-square','meadow'];
+function wardScenery({village,quay,pond,canal,city,seed,distance,plots}){
+ if(pond)return 'pond';
+ if(canal)return 'canal';
+ if(quay)return seed%2?'quay-green':'plaza';
+ if(village)return seed%2?'courtyard':'pocket-park';
+ const civic=plots.some(p=>['civic','education','healthcare'].includes(p.b?.use));
+ const retail=plots.some(p=>p.b?.use==='retail');
+ if(distance<2&&civic)return 'civic-square';
+ const pool=civic?['civic-square','plaza','courtyard','pocket-park']
+  :retail?['commercial-green','plaza','courtyard','pocket-park']
+  :city===2?['pocket-park','courtyard','meadow','plaza']
+  :city===1?['plaza','commercial-green','quay-green','courtyard']
+  :dryScenes;
+ return pool[seed%pool.length]
+}
 export function districtPlan(i,j,area,plots,seed){
  const {name,village}=area,city=regionStyle(area.city),extra=expansion[area.city-3];
  const dx=i-area.i,dy=j-area.j;
  const distance=Math.hypot(dx,dy);
  const waterfront=extra?(j-extra.top)%extra.water===0:j%4===0;
  const quay=city===1&&(waterfront||village);
- const lake=city===2&&Math.sin(i/3)+Math.cos(j/4)>.42;
  // A humid/hill scene is not a body of water. The national map reserves
  // the old 松泽 lake-side reference at named ward centres instead of
  // repeating its artificial pond across every city with the same style.
  const pond=national&&area.city===2&&!village&&dx===0&&dy===0&&[0,1,6].includes(area.n);
  const cover=national?((seed>>>9)^(area.city*13))&3:undefined;
  const bend=extra?Math.round(extra.curve*Math.sin((j-extra.top)*Math.PI/extra.wavelength+(i-extra.left)*.45)):Math.round((city===0?15:city===1?28:54)*Math.sin(i*.8+j*.43));
- const kind=village?3:quay?1:lake?2:city===0?0:4;
+ const kind=village?3:quay?1:pond?2:city===0?0:4;
  const trade=seed%6,base=name.slice(0,2);
  const promenade=city===0?i%3===1:city===1?i%6===1:i%4!==0;
  const canal=city===1&&!village&&waterfront;
@@ -63,7 +78,7 @@ export function districtPlan(i,j,area,plots,seed){
   const district=area.name.replace(/市$/,'');
   plots[0].b={use:style,name:district+extra.shops[trade],height:104+seed%38};
   plots[1].b={use:tower?'office':'residential',name:district+['里','园','庭','苑'][seed%4],height:tower?234:113+seed%64};
-  plots[2].b=lake&&!village?null:{use:'residential',name:district+'家园',height:94};
+  plots[2].b=pond&&!village?null:{use:'residential',name:district+'家园',height:94};
   plots[3].b=quay||village?null:{use:'retail',name:district+extra.shops[0],height:94};
   if(city===1&&(extra.j-extra.top)%extra.water===0&&i===extra.i&&j===extra.j+1)plots[3].b={use:'healthcare',name:extra.name+'中心医院',height:94};
   if(i===extra.i&&j===extra.j){
@@ -73,17 +88,19 @@ export function districtPlan(i,j,area,plots,seed){
    plots[3].b=quay?null:{use:'healthcare',name:extra.name+'中心医院',height:94}
   }
   for(const p of plots)p.plot.terrain=village||city===2?'farmland':'urban';
-  return {walkSide:promenade,promenade:false,canal,city:kind,bend,n:seed%6,area,kind,pond,cover,street:base+['街','南路','旧巷','大街'][seed%4]}
+  const scenery=wardScenery({village,quay,pond,canal,city,seed,distance,plots});
+  return {walkSide:promenade,promenade:false,canal,city:kind,bend,n:seed%6,area,kind,pond,cover,scenery,street:base+['街','南路','旧巷','大街'][seed%4]}
  }
  const house=(use,name,height)=>({use,name,height});
  plots[0].b={...house(uses[city][trade],base+shops[city][trade],tower?178+seed%56:104+seed%44),
   sector:sectors[city][trade],city};
  plots[1].b=house(tower?'office':'residential',base+['里','庭','公馆','苑'][seed%4],tower?244:112+seed%76);
- plots[2].b=lake&&!village?null:house('residential',base+['人家','小筑','花园'][city],94);
+ plots[2].b=pond&&!village?null:house('residential',base+['人家','小筑','花园'][city],94);
  plots[3].b=quay||village||city===2&&seed%3===0?null:house('retail',base+['书屋','商行','茶室'][city],94);
  for(const p of plots)p.plot.terrain=village||city===2?'farmland':'urban';
  if(canal)for(const p of plots.slice(0,2))p.b.height=Math.min(p.b.height,140);
- return {walkSide:promenade,promenade:false,canal,city:kind,bend,n:seed%6,area,kind,pond,cover,street:base+['东街','南街','西路','北路'][seed%4]}
+ const scenery=wardScenery({village,quay,pond,canal,city,seed,distance,plots});
+ return {walkSide:promenade,promenade:false,canal,city:kind,bend,n:seed%6,area,kind,pond,cover,scenery,street:base+['东街','南街','西路','北路'][seed%4]}
 }
 // A household has an immutable address. Workers commute within the same
 // catchment. Inverse mapping permits direct lookup without scanning a city.

@@ -73,5 +73,6 @@ test('both rendered cabins draw the exact fixture collision rectangles and prese
   assert.ok(!labels.some(label=>label.includes('G102')||label.includes(leg.to)));
   assert.ok(labels.includes('小憩位'));
   assert.ok(labels.includes('同车乘客'));
+  assert.ok(labels.includes('大件行李'));
  }
 });

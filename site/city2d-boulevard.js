@@ -1,5 +1,5 @@
 import {metro2Name,metro2Stops,metro2Platform} from './city2d-corridors.js';
-import {expressTrafficPace} from './city2d-grid.js';
+import {expressTrafficPace,streetMotionMs} from './city2d-grid.js';
 import {connections} from './city2d-hubs.js';
 import {upright as stand,groundPitch,screenLift} from './city2d-projection.js';
 import {streetCar} from './city2d-fleet.js';
@@ -37,6 +37,7 @@ function track(c,x,y,width){
 }
 export function boulevard(c,tile,flat=false){
  const {avenue:road}=tile,{tram,city,station,bridge}=road;
+ const barShift=tram&&tile.network?.spine?roadSignalGround(tile).bars[0]-109:0;
  const halfRoad=tram?rail.half:express.half,extra=halfRoad-140;
  c.save();c.lineJoin='round';c.lineCap='butt';
  rect(c,0,0,840,720,['#adcb70','#a4c27d','#9cbc66'][city%3]);
@@ -65,7 +66,7 @@ export function boulevard(c,tile,flat=false){
   }
   if(!road.edge){
    for(const lane of tram?[rail.inner,rail.outer]:express.lanes){
-    const x=420-140*d,y=rail.mid+lane*d;
+    const x=420-(140+barShift)*d,y=rail.mid+lane*d;
     line(c,x-d*11,y,x+d*9,y,cream,3);
     line(c,x+d*9,y,x+d*3,y-5,cream,2.7);line(c,x+d*9,y,x+d*3,y+5,cream,2.7)
    }
@@ -79,7 +80,7 @@ export function boulevard(c,tile,flat=false){
   const crossingY=boulevardSideZebraY(road,d);
   for(let n=0;n<14;n++)rect(c,352+n*10,crossingY-24,6,48,cream);
   rect(c,420+(d<0?-66:2),crossingY+d*30,64,3,cream);
-  const x=420+d*86;
+  const x=420+d*(86+barShift);
   if(!bridge)for(let k=0;k<halfRoad/5;k++)rect(c,x-10,rail.mid-137-extra+k*10,20,5.5,'#f4edd2');
   rect(c,x+d*22,d<0?rail.mid+3:rail.mid-138-extra,3,135+extra,cream)
  }
@@ -165,12 +166,16 @@ export function laneMotion(seconds,lane,dir,free=false,stopBefore=0){
  const cycle=Math.floor((seconds+5)/10),t=seconds-cycle*10;
  const reaction=.12+.19*lane+(dir<0?.14:0);
  const halt=-3.38+.21*lane,go=-2.5+reaction,cross=go+1.25;
- const stop=-Math.max(159+8*lane,stopBefore);
+ // A long coach on a short approach can have almost no braking space
+ // inside this cycle. Limit the Hermite tangent to three times the
+ // secant so the trajectory never overshoots and reverses at the bar.
+ const stop=-Math.min(420,Math.max(159+8*lane,stopBefore));
+ const entrySpeed=Math.min(84,3*(420+stop)/(halt+5));
  function segment(a,b,u,v,start,end){
   const f=(t-a)/(b-a),g=1-f;
   return u+(v-u)*f*f*(3-2*f)+(b-a)*f*g*(g*start-f*end)
  }
- const x=free?84*t:t<halt?segment(-5,halt,-420,stop,84,0):t<go?stop:
+ const x=free?84*t:t<halt?segment(-5,halt,-420,stop,entrySpeed,0):t<go?stop:
   t<cross?segment(go,cross,stop,0,0,190):
   t<cross+1?segment(cross,cross+1,0,158,190,102):segment(cross+1,5,158,420,102,84);
  return {cycle,x,braking:!free&&t>=halt-.48&&t<go,stopped:!free&&t>=halt&&t<go}
@@ -179,7 +184,7 @@ export function corridorFlow(tile,t,vehicle){
  const q=tile.avenue,rows=[];
  for(const d of [-1,1])for(const [k,lane] of (q.tram?[rail.inner,rail.outer]:express.lanes).entries()){
   const free=!!tile.network?.tunnel;
-  const seconds=t*(free?expressTrafficPace:1)/1000;
+  const seconds=streetMotionMs(t)*(free?expressTrafficPace:1)/1000;
   const slot=q.n-d*Math.floor((seconds+5)/10);
   if((slot+4*k+d)%3===0)continue;
   const vehicleSpec=streetCar(slot*37+q.j*59+k*11+d,

@@ -1,0 +1,164 @@
+{
+  "contract": "committed-local-scene-density-rollout-source-only-v1",
+  "actualR643ActiveMainSHA": "96424faf2d4d07d325a649164d72b0e859d72bd628be1326174d32428dde256f",
+  "expectedClosedMainSHA": "a3d0a51af682972ae39ff17c766b0c6a495185a6c9bba034934970a382044814",
+  "priorModules": 34,
+  "expectedBindings": 63,
+  "moduleName": "pop-formal-local-scene-runtime.mjs",
+  "moduleSHA": "2d26a93e4539599a8285aca3299dbcc7e0867d815d8844c7e3d0d554926af88c",
+  "moduleBytes": 1548553,
+  "oldModuleSHA": "7435b02296f4da74acd531fbbf51521c5a0814d0eb2b55e5c575012fe4bde1ee",
+  "proofs": [
+    {
+      "mainSha": "9fe304ca4f7802c3d79c0c91aae5de65fa639e0ed354a8464027c12f93241f46",
+      "oldMainSha": "a3d0a51af682972ae39ff17c766b0c6a495185a6c9bba034934970a382044814",
+      "assets": [
+        {
+          "name": "/city2d.js",
+          "old": "87cd9f61e454921f0b628b728e390dd870db51a58bf553b6a66bea9fc55346b7",
+          "new": "07b242252f58700e6a779b9f7e8354d37d05c9617db57734c32b0463d0f9919b",
+          "bytes": 640817
+        },
+        {
+          "name": "/city2d-formal-local-scene-overlay.js",
+          "old": "9e7a7a8343a3f5025b7c8714c355c73e2c24d4d877b834115996a67679221102",
+          "new": "0086cd18cef78af0c40ff548e80d9bf2f180329e1654c4f47fdddcddee91d5d9",
+          "bytes": 7559
+        },
+        {
+          "name": "/city2d-formal-local-scene-render.js",
+          "old": "d754859447f53992930b96cb53c69117e6f69ecc9212b7de163b656b2e818a4f",
+          "new": "01171a45c4df849bc8036d8e8da095a524ba75cb63d2ea6c4f3e809ae5da9ab5",
+          "bytes": 5973
+        },
+        {
+          "name": "/city2d-committed-scene-density.js",
+          "old": null,
+          "new": "bd2e6e613cb237decd3dd2a458a923e4d229ead099785d9e47d0f18a0429a727",
+          "bytes": 2162
+        }
+      ],
+      "enabled": false,
+      "expectedOldSceneModuleSHA": "7435b02296f4da74acd531fbbf51521c5a0814d0eb2b55e5c575012fe4bde1ee",
+      "expectedNewSceneModuleSHA": "2d26a93e4539599a8285aca3299dbcc7e0867d815d8844c7e3d0d554926af88c",
+      "addedBindings": 0,
+      "otherModuleChanges": 0,
+      "productionWrites": 0
+    },
+    {
+      "mainSha": "d1523f0f3f425bcd745e86ae9970f47592621bbd2f8bdcdca3f982dd72fcc22f",
+      "oldMainSha": "a3d0a51af682972ae39ff17c766b0c6a495185a6c9bba034934970a382044814",
+      "assets": [
+        {
+          "name": "/city2d.js",
+          "old": "87cd9f61e454921f0b628b728e390dd870db51a58bf553b6a66bea9fc55346b7",
+          "new": "07b242252f58700e6a779b9f7e8354d37d05c9617db57734c32b0463d0f9919b",
+          "bytes": 640817
+        },
+        {
+          "name": "/city2d-formal-local-scene-overlay.js",
+          "old": "9e7a7a8343a3f5025b7c8714c355c73e2c24d4d877b834115996a67679221102",
+          "new": "0086cd18cef78af0c40ff548e80d9bf2f180329e1654c4f47fdddcddee91d5d9",
+          "bytes": 7559
+        },
+        {
+          "name": "/city2d-formal-local-scene-render.js",
+          "old": "d754859447f53992930b96cb53c69117e6f69ecc9212b7de163b656b2e818a4f",
+          "new": "01171a45c4df849bc8036d8e8da095a524ba75cb63d2ea6c4f3e809ae5da9ab5",
+          "bytes": 5973
+        },
+        {
+          "name": "/city2d-committed-scene-density.js",
+          "old": null,
+          "new": "bd2e6e613cb237decd3dd2a458a923e4d229ead099785d9e47d0f18a0429a727",
+          "bytes": 2162
+        }
+      ],
+      "enabled": true,
+      "expectedOldSceneModuleSHA": "7435b02296f4da74acd531fbbf51521c5a0814d0eb2b55e5c575012fe4bde1ee",
+      "expectedNewSceneModuleSHA": "2d26a93e4539599a8285aca3299dbcc7e0867d815d8844c7e3d0d554926af88c",
+      "addedBindings": 0,
+      "otherModuleChanges": 0,
+      "productionWrites": 0
+    }
+  ],
+  "initializerAuxMustUseVerifiedLiveBindingNotGenericContent": true,
+  "allOtherModuleHashesPreserved": true,
+  "sourceOnly": true,
+  "officialAcceptance": false,
+  "tests": {
+    "nativeCommittedReceipts": {
+      "accepted": 24,
+      "partitions": 3,
+      "archiveChecks": 1,
+      "domainWrites": 0
+    },
+    "packedMappedGeometry": {
+      "candidatePlans": 48,
+      "visibleTileModels": 35,
+      "maxColdPerFeed": 6,
+      "syntheticReceiptProvider": true,
+      "allLegalPublicPaths": true
+    },
+    "chromiumComponent": {
+      "desktop": {
+        "viewport": [
+          1280,
+          800
+        ],
+        "baselinePeak": 12,
+        "densePeak": 28,
+        "medianRenderMs": [
+          2.5,
+          3.3
+        ],
+        "p95RenderMs": [
+          15,
+          18.6
+        ],
+        "medianFrameMs": [
+          16.7,
+          16.7
+        ]
+      },
+      "mobile": {
+        "viewport": [
+          390,
+          844
+        ],
+        "baselinePeak": 12,
+        "densePeak": 24,
+        "medianRenderMs": [
+          3,
+          5.2
+        ],
+        "p95RenderMs": [
+          28,
+          29.9
+        ],
+        "medianFrameMs": [
+          33.3,
+          33.3
+        ]
+      },
+      "syntheticPerformanceFixture": true
+    },
+    "pureTests": 4,
+    "productionWrites": 0
+  },
+  "deploymentPrerequisites": [
+    "current initializer/activity and earlier writers fully closed",
+    "current exact main/module/binding hashes verified in unified release queue",
+    "recompose if any unrelated active version changes",
+    "official viewport plus existing action synchronization and mobile loading comparison",
+    "rollback to previous exact verified Worker/modules"
+  ],
+  "packedArtifact": {
+    "path": "tools/world63-committed-local-scene-density-runtime.mjs.gz.b64",
+    "encoding": "gzip-base64",
+    "encodedBytes": 596712,
+    "encodedSHA256": "8504e6422b92857cedfe5717fadff49a85bf37cef46d4fe06c3fffc862e7069a",
+    "runtimeSHA256": "2d26a93e4539599a8285aca3299dbcc7e0867d815d8844c7e3d0d554926af88c",
+    "runtimeBytes": 1548553
+  }
+}

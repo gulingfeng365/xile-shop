@@ -471,6 +471,11 @@ function g102CabinScene(c,leg,t){
   }
   cabinLabel(c,x+w/2,y+h+8,'大件行李',8,'#304e58');
  }
+ if(leg.cabinLuggage?.stowed===true&&Number.isInteger(leg.cabinLuggage.rack)&&g102Racks[leg.cabinLuggage.rack]){
+  const [x,y,w]=g102Racks[leg.cabinLuggage.rack];
+  box(c,x+w-28,y+6,22,16,'#c9844a',3);
+  box(c,x+w-20,y+4,6,3,'#e8d3b0',1);
+ }
  for(const {number,seats} of g102Rows){
   for(const {letter,box:footprint} of seats){
    const [x,y,w,h]=footprint;

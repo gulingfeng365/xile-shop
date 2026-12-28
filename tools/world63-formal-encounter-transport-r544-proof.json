@@ -1,0 +1,80 @@
+{
+  "base": "d8745ff9b6dcbb4cba93ff135474d063b6ed04691842af52dfcfb331c8b6ef0e",
+  "target": "e9cb720ac528834a80241a6e9a7d4b3f991fac4f0a304b6312d6e114a1b4fd04",
+  "targetLength": 4328596,
+  "baseModules": {
+    "pop-named-market-runtime.mjs": "385ebef1ae9becbf3b7e5f912eff68d6734640e552c9e23468395d2d06a8baf8",
+    "pop-service-pilot-runtime.mjs": "b75ab454bd50ba5b6de41c10469e416e1abba01686db0af837e9c45f3ed34eb5",
+    "rescue-depot-bays-runtime.mjs": "258d829306cc719be027bcbe623533357d645419b546ee99cd45ded8d9fed3d7",
+    "worker.js": "d8745ff9b6dcbb4cba93ff135474d063b6ed04691842af52dfcfb331c8b6ef0e",
+    "pop-c38-formal-runtime.mjs": "3f74c14262f851a33b56b71908a2f3b8f1b4f0379139b4e92c43712ba36b06b8",
+    "pop-catalog-staffing-runtime.mjs": "1a1675838d34b998dec827d0a0d6ba6be958d26f10a8998fd1cdb30e74196bcc",
+    "pop-formal-generated-runtime.mjs": "aa21e0f2f959ab3a7ae349f0c4c8f10a6f3e540665652517afff2e2b3945f751",
+    "pop-national-runtime.mjs": "c15034a59602231443c866a8591dafa4511a27d4b939a2ab63cc4fbff59d51ce",
+    "pop-pilot-runtime.mjs": "0c523b87806b466bb3d2266887cfeb465db5e31d1a041a83c877ab2ba3f56803",
+    "pop-formal-legacy-runtime.mjs": "c7cddd06ab523da80429735d64ca85be6ac44afec9909976956fe95ca3f1d918",
+    "pop-formal-motion-encounter-runtime.mjs": "542db17145218d3b256afaf53a180d06e5565ce933aec556a35e1bedc5bf50d2",
+    "pop-lifecycle-pilot-runtime.mjs": "c74c373a3909955635659e242eb1e3794d31e7b5c725e42ee78a0c1c8fdfb035",
+    "pop-retail-pilot-runtime.mjs": "bafb9515349e165291d41c397690e87177c732599d7ed5d600b0fecf584f141c",
+    "formal-household-economy.mjs": "8c0b4d9458e6f6d9b981b59e98c27353785b9e848378c7ec2c6b9af2a22f09c1",
+    "pop-formal-local-scene-runtime.mjs": "bb849a916ea70e1ea261437f46e3a5ba688422c5fcca1a5a1fcd86e9d5927bc3"
+  },
+  "targetModules": {
+    "pop-named-market-runtime.mjs": "385ebef1ae9becbf3b7e5f912eff68d6734640e552c9e23468395d2d06a8baf8",
+    "pop-service-pilot-runtime.mjs": "b75ab454bd50ba5b6de41c10469e416e1abba01686db0af837e9c45f3ed34eb5",
+    "rescue-depot-bays-runtime.mjs": "258d829306cc719be027bcbe623533357d645419b546ee99cd45ded8d9fed3d7",
+    "worker.js": "e9cb720ac528834a80241a6e9a7d4b3f991fac4f0a304b6312d6e114a1b4fd04",
+    "pop-c38-formal-runtime.mjs": "3f74c14262f851a33b56b71908a2f3b8f1b4f0379139b4e92c43712ba36b06b8",
+    "pop-catalog-staffing-runtime.mjs": "1a1675838d34b998dec827d0a0d6ba6be958d26f10a8998fd1cdb30e74196bcc",
+    "pop-formal-generated-runtime.mjs": "aa21e0f2f959ab3a7ae349f0c4c8f10a6f3e540665652517afff2e2b3945f751",
+    "pop-national-runtime.mjs": "c15034a59602231443c866a8591dafa4511a27d4b939a2ab63cc4fbff59d51ce",
+    "pop-pilot-runtime.mjs": "0c523b87806b466bb3d2266887cfeb465db5e31d1a041a83c877ab2ba3f56803",
+    "pop-formal-legacy-runtime.mjs": "c7cddd06ab523da80429735d64ca85be6ac44afec9909976956fe95ca3f1d918",
+    "pop-formal-motion-encounter-runtime.mjs": "542db17145218d3b256afaf53a180d06e5565ce933aec556a35e1bedc5bf50d2",
+    "pop-lifecycle-pilot-runtime.mjs": "c74c373a3909955635659e242eb1e3794d31e7b5c725e42ee78a0c1c8fdfb035",
+    "pop-retail-pilot-runtime.mjs": "bafb9515349e165291d41c397690e87177c732599d7ed5d600b0fecf584f141c",
+    "formal-household-economy.mjs": "8c0b4d9458e6f6d9b981b59e98c27353785b9e848378c7ec2c6b9af2a22f09c1",
+    "pop-formal-local-scene-runtime.mjs": "bb849a916ea70e1ea261437f46e3a5ba688422c5fcca1a5a1fcd86e9d5927bc3"
+  },
+  "edits": [
+    {
+      "label": "/city2d-formal-encounter.js",
+      "offset": 3332869,
+      "length": 5808,
+      "oldSha": "fc29a0d8728b2aadc389dc69448b6a0ed39fb39ccbf65aa4511a737258be19e1",
+      "newSha": "23529f8baabbe2a2cbf85289fcf6f5c6612639cf9e717a370e8c29fa0d806113",
+      "oldSourceSha": "b0a7548e0d6f1fce35efa75e38b64a5786d58fd14dd5eb604ea07826601f200d",
+      "newSourceSha": "5fb2e8f7f3693b0fd8503701b9dca5691bbb1f73685d8ab00f58fe6072949d11"
+    },
+    {
+      "label": "/city2d.js",
+      "offset": 3057403,
+      "length": 271200,
+      "oldSha": "7dd75c1376cc1114944eaa516246db57aee06bf97602bd5730daec050241a3b7",
+      "newSha": "832d505d2f8674e80b75ab6489983fbe48eec107cea2adbe5f1a95d12d03adb3",
+      "oldSourceSha": "3b3a17dfc99216cf89070109694d6bbff4a3db6c6f1d7ffbd8be281614c751ab",
+      "newSourceSha": "347a7734028a4492d000de52b7cfdb87e99ba05b4f20f69771d2153bfc55b89f"
+    },
+    {
+      "label": "/open-world.html",
+      "offset": 2482925,
+      "length": 8968,
+      "oldSha": "495cca451c4a30969d3d53575a55aa87f443488d38942916cbbfe53aabda6f5d",
+      "newSha": "d4dbca4f9721a29e1f83e620fd7bc9b477d2cbf220522562acedec3e0a2a6a67",
+      "oldSourceSha": "5eb775cb05375f66dce9670ace60575e4fb147c4ef182b585e8de791c34f1d19",
+      "newSourceSha": "e5ffbedf1472db2b43b4468e8a04f12d469d2085ed42680eed3cdf15c2afdabf"
+    }
+  ],
+  "uiSha": "5fb2e8f7f3693b0fd8503701b9dca5691bbb1f73685d8ab00f58fe6072949d11",
+  "allOldModulesPreserved": true,
+  "allServerCodeUnchanged": true,
+  "browserRegression": {
+    "realChromium": 2,
+    "realNativeHTTP": true,
+    "noInjectedRequest": true,
+    "manualRedirectObserved": true,
+    "followedRedirects": 0,
+    "validSameOrigin200": true,
+    "noPost": true
+  }
+}

@@ -25,11 +25,12 @@ test('the official touch disclosure folds only camera controls; desktop keyboard
  for(const id of ['stick','thumb','run','jump','everyday','quick','bearing','trip','vehicle','pocket','zoom','orbit','eyeToggle','pin']){
   assert.ok(map.includes('id="'+id+'"'),id);
  }
- assert.match(script,/viewToggle\.setAttribute\('aria-controls','zoom orbit eyeToggle'\)/);
+ assert.match(script,/viewToggle\.setAttribute\('aria-controls','zoom orbit eyeToggle(?: mapPresentationEnter)?'\)/);
  assert.match(script,/viewToggle\.setAttribute\('aria-expanded',String\(open\)\)/);
  assert.match(script,/set\(false,true\)/);
- assert.match(style,/#viewToolsToggle\{display:none\}[\s\S]*@media \(max-width:680px\)/);
- assert.match(style,/\.world:not\(\.eye-level\):not\(\[data-view-tools-open\]\) :is\(#zoom,#orbit,#eyeToggle\)\{display:none\}/);
+ assert.match(style,/#viewToolsToggle,#mapToolsToggle\{display:none\}[\s\S]*@media \(max-width:680px\)/);
+ assert.match(style,/\.world:not\(\.eye-level\):not\(\[data-view-tools-open\]\) :is\(#zoom,#orbit\)\{display:none\}/);
+ assert.match(map,/<div id="tools">[\s\S]*id="eyeToggle"/);
  assert.doesNotMatch(style,/not\(\[data-view-tools-open\]\)[^{}]*#(?:stick|bearing|quick|run|trip)/);
  const ordinary=readFileSync(new URL('../site/city2d.js',import.meta.url),'utf8');
  assert.match(ordinary,/worldViewport\.classList\.add\('eye-level'\)/);

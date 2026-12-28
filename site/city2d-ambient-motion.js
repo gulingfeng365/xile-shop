@@ -1,17 +1,63 @@
-import {roadVehicleContact,stationaryRoadOverlap,verticalLaneInterpolator} from './city2d-traffic.js';
+import {ordinaryApproachGuard,curvedQueuePose,roadVehicleContact,stationaryRoadOverlap,verticalLaneInterpolator,followingVehicleEnvelope,rollWheelSpin} from './city2d-traffic.js';
+import {sweptDriveGround,clearDriveHull} from './city2d-drive-ground.js';
+import {rampSpeed,TRAFFIC_ACCEL,TRAFFIC_CRUISE} from './city2d-traffic-panic.js';
+
+import {express,rail} from './city2d-corridors.js';
+import {localLane,coreX,coreY} from './city2d-grid.js';
+import {roadSignalGround,roadCenter,throughLane} from './city2d-streets.js';
+
+// A stalled queue may use spare lane width, never the platform. Compare
+// with the surveyed centre, not the previous pose (already displaced).
+function creepInLane(world,car,b){
+ const tile=world?.at?.(b.x,b.y);
+ if(!tile||car.bus||Math.abs(car.d)!==1)return false;
+ const horizontal=car.axis===0&&/^h\d/.test(car.route);
+ const vertical=car.axis===1&&/^v\d/.test(car.route);
+ if(!horizontal&&!vertical)return false;
+ const projected=horizontal?Math.abs(b.s)*b.halfLength+Math.abs(b.c)*b.halfWidth:
+  Math.abs(b.c)*b.halfLength+Math.abs(b.s)*b.halfWidth;
+ const offset=horizontal?b.y-tile.y-throughLane(tile,b.x-tile.x,car.d):
+  b.x-tile.x-roadCenter(tile,b.y-tile.y)+car.d*localLane/2;
+ return Math.abs(offset)+projected<=localLane/2;
+}
 
 const angleBetween=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
 const radius=b=>b.halfLength+b.halfWidth;
 const near=(a,b,pad=0)=>Math.abs(a.x-b.x)<radius(a)+radius(b)+pad&&Math.abs(a.y-b.y)<radius(a)+radius(b)+pad;
 const overlap=(a,b)=>near(a,b)&&stationaryRoadOverlap(a,b);
+const padded=(mover,moverBody,other)=>followingVehicleEnvelope(mover,moverBody,other)??other;
+// Along a taper, two headings differ until the rear axle has cleared
+// the split. Measure headway along the road rather than the yaw of a
+// long bus or the front car. Keep fully parallel lanes independent.
+export function taperConflict(b,q){
+ if(!b?.route||!q?.route||b.level!==q.level||b.c*q.c+b.s*q.s<.72)return false;
+ const a=b.route[0],z=q.route[0];
+ if((a!=='h'&&a!=='v')||(z!=='h'&&z!=='v'))return false;
+ // A turning vehicle keeps its original route ID. Once it aligns
+ // with the receiving street, measure the taper on that street.
+ const h=Math.abs(b.c)>Math.abs(b.s);
+ if(h!==(Math.abs(q.c)>Math.abs(q.s)))return false;
+ const side=h?'y':'x',u=h?'x':'y',dir=h?'c':'s',yaw=h?'s':'c';
+ if(Math.abs(b[side]-q[side])>=localLane||
+    Math.max(Math.abs(b[yaw]),Math.abs(q[yaw]))<.045)return false;
+ const along=(q[u]-b[u])*Math.sign(b[dir]);
+ if(along<=0||along>b.halfLength+q.halfLength+65)return false;
+ const extent=v=>Math.abs(v[dir])*v.halfLength+Math.abs(v[yaw])*v.halfWidth;
+ return along<extent(q)+extent(b)+24
+}
 const crossing=(a,b)=>Math.abs(a.c*b.c+a.s*b.s)<.59;
 
 // Read the *published* moving bus poses, never amend their clock or dwell.
 // Cache coarse future samples across render frames, retaining an exact current body.
 export function createTransitPriority(horizon=3600,stepMs=180){
- let scope=null,memo=new Map();
+ if(!Number.isFinite(stepMs)||stepMs<=0||!Number.isFinite(horizon)||horizon<0)
+  throw RangeError('Invalid transit priority interval');
+ let scope=null,memo=new Map(),lastPhase=null;
  return (buses,phase,{world,sample,footprint,view}={})=>{
-  if(world!==scope){scope=world;memo=new Map()}
+  if(world!==scope||!Number.isFinite(phase)||lastPhase!==null&&phase<lastPhase){
+   scope=world;memo.clear()
+  }
+  lastPhase=phase;
   if(!Number.isFinite(phase)||typeof sample!=='function'||typeof footprint!=='function')return [];
   const groups=[],live=new Set();
   for(const bus of buses){
@@ -19,29 +65,48 @@ export function createTransitPriority(horizon=3600,stepMs=180){
    live.add(bus.route);
    const first=footprint(bus);
    if(!first)continue;
-   const key=Math.ceil(phase/stepMs)*stepMs,revision=bus.groundRevision??world?.busGroundRevision?.()??0;
+   // The loop advances once before sampling. Anchor to the previous grid
+   // boundary so a render just after a tick cannot skip the next bus pose.
+   const key=Math.floor(phase/stepMs)*stepMs,revision=bus.groundRevision??world?.busGroundRevision?.()??0;
    const prior=memo.get(bus.route),prev=prior?.revision===revision&&prior.vehicleId===bus.vehicleId?prior:null,samples=[];
    let last=first,lastTime=phase;
-   for(let t=key+stepMs;t<=phase+horizon;t+=stepMs){
+   // Allow for a 9s dwell. At the campus crossing a 240-unit bus at
+   // 70 units/s needs another 1.5s to clear its rear. Extra samples
+   // apply only to long crossing vehicles, never to parallel spawns.
+   const end=phase+horizon;
+   const dwell=bus.atStop&&bus.stopped;
+   const extra=bus.route==='campus-federal:02'?1500:0;
+   let until=end+(dwell?9000:extra),departed=false;
+   for(let t=key+stepMs;t<=until;t+=stepMs){
     let b=prev?.samples.get(t);
     if(!b){
      const q=sample(bus.route,t);
-     if(!q?.bus||q.route!==bus.route||q.vehicleId!==bus.vehicleId)break;
+     if(!q?.bus||q.route!==bus.route||q.vehicleId!==bus.vehicleId||
+        (q.groundRevision!=null&&q.groundRevision!==revision))break;
      b=footprint(q)
     }
-    if(!b||b.level!==first.level||Math.hypot(b.x-last.x,b.y-last.y)>(t-lastTime)*.26+2||
+    if(!b||b.level!==first.level||Math.hypot(b.x-last.x,b.y-last.y)>(t-lastTime)*.64+2||
        Math.abs(Math.atan2(last.c*b.s-last.s*b.c,last.c*b.c+last.s*b.s))>.55)break;
+    if(!departed&&Math.hypot(b.x-first.x,b.y-first.y)>1){
+     departed=true;until=Math.min(until,t+horizon+extra);
+    }
     samples.push([t,b]);last=b;lastTime=t;
    }
    memo.set(bus.route,{vehicleId:bus.vehicleId,revision,samples:new Map(samples)});
-   if(!samples.some(([,b])=>Math.hypot(b.x-first.x,b.y-first.y)>1))continue;
-   const bodies=samples.map(([,b],i)=>{
+   if(!departed)continue;
+   if(bus.stopped&&bus.atStop){
+    const moving=samples.findIndex(([,b])=>b.x!==first.x||b.y!==first.y||b.c!==first.c||b.s!==first.s);
+    if(moving>0)samples.splice(0,moving);
+   }
+   const spawnEnd=dwell?samples[0][0]+horizon:end;
+   const bodies=samples.map(([t,b],i)=>{
     const prev=i?samples[i-1][1]:first;
     const dx=b.x-prev.x,dy=b.y-prev.y,dyaw=Math.abs(Math.atan2(prev.c*b.s-prev.s*b.c,prev.c*b.c+prev.s*b.s));
     // A padded envelope bridges each sampled interval without just testing pixel
     // endpoints or trusting a straight guessed route down another road.
     const along=Math.abs(dx*b.c+dy*b.s),across=Math.abs(dy*b.c-dx*b.s),turn=radius(b)*dyaw+2;
-    return {...b,x:(b.x+prev.x)/2,y:(b.y+prev.y)/2,
+    return {...b,departureOnly:t>end,longCrossing:t<=end+extra,extended:extra>0&&t>spawnEnd,
+     x:(b.x+prev.x)/2,y:(b.y+prev.y)/2,
      halfLength:b.halfLength+along/2+turn,halfWidth:b.halfWidth+across/2+turn}
    });
    if(bodies.length)groups.push(bodies);
@@ -71,23 +136,194 @@ function passing(moverFrom,moverTo,otherFrom,otherTo){
  return !!roadVehicleContact([body],moverFrom,relative,{allowSeparatingTurn:true});
 }
 
+// Only the surveyed westbound berths. A person in the lane just beyond
+// the stop can strand a long vehicle across the passenger door. Hold new
+// entries upstream, leaving existing actors free to clear the approach.
+function blockedBerths(berths,solid){
+ const boxes=[];
+ for(const {x,y} of berths){
+  const lane=y+40;
+  const crossingFoot=solid.some(p=>p.kind==='pedestrian'&&p.level==='surface'&&
+   (p.roadPlace==='road'||p.roadPlace==='zebra')&&p.x>=x-360&&p.x<x&&Math.abs(p.y-lane)<36);
+  // A 240-unit bus centred 36 units east of the door. If its rear
+  // reaches the junction, leave the entire crossing unobstructed.
+  const left=x-84,right=x+156,cross=Math.floor(x/840)*840+420;
+  const limit=right>=cross-80&&right<cross+80?cross+80:right;
+  boxes.push({signalProbe:crossingFoot?null:x,x:(left+limit)/2,y:lane,c:1,s:0,halfLength:(limit-left)/2,halfWidth:30,level:'surface'});
+ }
+ return boxes;
+}
+
 // Ordinary traffic's physical street pose, shared by rendering *and* the
 // local pedestrian/car collision solver. A timetable/clock provides targets;
 // no overlapping pose is published just because it appears in that sample.
 // Never use a viewer-local pose for injury, ownership, fines, or a shared
 // transit vehicle. Shared transit/remote players can only be obstacles here.
+function ambientLimit(car,world){
+ return !car.bus&&car.route?.startsWith('a')&&world?.at?.(car.x,car.y)?.network?.tunnel?504:245
+}
+// The park interrupts both axes. Turn at the last junction instead
+// of building a permanent queue at the water. Keep the same route ID
+// and advance only the distance accepted by the collision solver.
+function parkApproach(world,car){
+ if(!/^[hv][0-9]/.test(car.route)||car.parkTurn)return;
+ const far=
+    Math.abs(car.x-coreX-1260)>1280||Math.abs(car.y-coreY-1000)>1180;
+ if(far&&car.axis!==1)return;
+ const t=world?.at?.(car.x,car.y);
+ if(!t||t.lake||t.fourLane||t.avenue||t.place?.bend)return;
+ const {axis,d}=car,x=t.x+420,y=t.y+280+t.dy;
+ if(!(axis===1&&t.network?.closed===d)&&(far||!world.at(axis?x:x+840*d,axis?y+720*d:y)?.lake))return;
+ const at=(axis?car.y-y:car.x-x)*d;
+ return {axis,d,x,y,at,radius:t.network?.closed?48:84}
+}
+export function parkTurnStep(turn,car,dt){
+ const {axis,d,x,y}=turn,rx=axis?-d:0,ry=axis?0:d,fx=ry,fy=-rx;
+ const r=turn.radius??84,side=localLane/2,begin=-side-r;
+ const u=(car.x-x)*fx+(car.y-y)*fy,v=(car.x-x)*rx+(car.y-y)*ry;
+ const progress=Math.atan2(u-begin,side+r-v);
+ const a=Math.max(0,Math.min(Math.PI/2,progress+Math.min(dt*1.9,0.25)));
+ const along=begin+r*Math.sin(a),across=side+r*(1-Math.cos(a));
+ const exit=a>=Math.PI/2;
+ return {x:x+along*fx+across*rx,y:y+along*fy+across*ry,angle:Math.atan2(fy,fx)+a,
+  axis:exit?1-axis:axis,d:exit&&axis?-d:d,outer:false,lane:0,parkTurn:turn}
+}
+const streetRoute=/^(?:[hv][0-9]+\/-?[0-9]+|a[0-9]+\/-?[0-9]+\/[0-9]+)\/-?1$/;
 export function createAmbientMotion(){
  const previous=new Map();
  let lastTime=null,scope=null;
- return (actors,now,{world,footprint,solid=[],busPriority=[],canAdvance=()=>true,isVisible=()=>false}={})=>{
+ return (actors,now,{world,footprint,solid=[],busPriority=[],canAdvance=()=>true,isVisible=()=>false,panic=null,aidStops=null,berths=[],resumeGround=null}={})=>{
   if(world!==scope){previous.clear();lastTime=null;scope=world}
   if(!Number.isFinite(now)||typeof footprint!=='function')return [];
   const dt=lastTime===null?0:Math.max(0,Math.min(.20,(now-lastTime)/1000));
   lastTime=now;
+  // Keep the front and rear of a vertical vehicle on the lower deck
+  // while either end is beneath the expressway. Only ambient pairs
+  // use this projection. Render visibility still uses the centre.
+  const bodyAt=car=>{
+   const b=footprint(car);
+   if(!b||!/^v[0-9]/.test(car.route)||Math.abs(b.s)<.98)return b;
+   const t=world?.at?.(b.x,b.y);
+   if(!t?.network?.tunnel||!t.avenue||t.avenue.tram||
+      Math.abs(b.x-t.x-420)>=2*localLane)return b;
+   const reach=Math.abs(b.s)*b.halfLength+Math.abs(b.c)*b.halfWidth;
+   if(Math.abs(b.y-t.y-rail.mid)>=express.half+reach)return b;
+   return {...b,portal:true}
+  };
+  // A vertical queue is continuous across the portal. A crossing
+  // express lane never shares the portal, even for a long vehicle.
+  const adjacent=(b,o)=>{
+   if(!o||!b||!(b.portal||o.portal))return o;
+   const other=b.portal?o:b;
+   if(/^a[0-9]/.test(other.route)&&Math.abs(other.c)>.98)return {...o,level:'separate'};
+   if(/^v[0-9]/.test(other.route)&&Math.abs(other.s)>.98&&b.level!==o.level)return {...o,level:b.level};
+   return o
+  };
+  const neighbor=(b,o)=>padded(b,b,adjacent(b,o));
+  const boxes=blockedBerths(berths,solid);
   const pending=new Map(),output=[];
   for(const wanted of actors){
    if(!wanted.route){output.push(wanted);continue}
+   // Clearance extrapolates when a timetable ends. For a visible
+   // street vehicle use its last rendered pose below, and never
+   // introduce an extrapolated vehicle that was not on screen.
+   if(resumeGround&&wanted.unscheduled&&streetRoute.test(wanted.route)&&!previous.has(wanted.route))continue;
+   if(!previous.has(wanted.route)&&parkApproach(world,wanted)?.at>=-120)continue;
    if(!pending.has(wanted.route))pending.set(wanted.route,wanted)
+  }
+  // A real impact holds the last rendered pose, even when the timetable
+  // sample has moved offscreen. Keep the hull in the normal obstacle list.
+  if(aidStops?.size)for(const [key,entry] of previous){
+   if(aidStops.has(key)&&!entry.car.bus)pending.set(key,entry.car);
+  }
+  // Continue a delayed street queue after its last timetable sample.
+  const clearing=new Set();
+  if(resumeGround)for(const [key,entry] of previous){
+   const {car,body}=entry;
+   const turn=car.parkTurn||parkApproach(world,car);
+   const divert=turn&&turn.at>=-localLane/2-turn.radius;
+   if((pending.has(key)&&!pending.get(key).unscheduled&&!divert)||Math.abs(car.d)!==1||!isVisible(car)||
+      !streetRoute.test(key)||
+      (body.level!=='surface'&&!(body.level==='underpass'&&car.axis===1&&world?.at?.(car.x,car.y)?.network?.tunnel)))continue;
+   // Timetable IDs can be negative. Keep delayed, visible traffic rolling
+   // even after its nominal sample has left the loaded blocks.
+   clearing.add(key);
+   const along=car.axis?'y':'x',pos=car[along]+car.d*Math.min(30,dt*245);
+   const pose=curvedQueuePose(world,car,pos)??{[along]:pos,angle:car.axis?car.d*Math.PI/2:car.d>0?0:Math.PI};
+   const next=divert&&car.axis===turn.axis?parkTurnStep(turn,car,dt):pose;
+   const target={...car,...next,brake:false,stopped:false};
+   // The legacy straight-only callback rejects every bend. The surveyed
+   // continuation now has a heading and a fresh full hull sweep there.
+   const before=world?.at?.(car.x,car.y),after=world?.at?.(target.x,target.y);
+   const surveyed=(before?.place?.bend||after?.place?.bend||before?.avenue||after?.avenue);
+   const pass=dt>0&&(surveyed?sweptDriveGround({...car,heading:car.angle},{...target,heading:target.angle},(x,y,a)=>{
+    const t=world.at(x,y);
+    // At a grade separation only the perpendicular spine runs below
+    // ground. The horizontal express lanes continue on the surface.
+    const deck=car.axis===0&&/^a[0-9]/.test(key)&&t?.avenue&&!t.avenue.tram&&
+     Math.abs(Math.sin(a))<.1&&Math.abs(y-t.y-rail.mid)+body.halfWidth<=express.half;
+    const below=car.axis===1&&/^v[0-9]/.test(key)&&t?.network?.tunnel&&t.network.spine&&
+     Math.abs(Math.sin(a))>.98&&Math.abs(x-t.x-420)+body.halfWidth<=2*localLane;
+    return t&&!t.lake&&(!t.network?.tunnel||deck||below)&&
+     clearDriveHull(world,[body.halfLength,body.halfWidth],x,y,a)
+   }):resumeGround(car,target,body));
+   pending.set(key,pass?target:{...car,stopped:true,brake:true});
+  }
+  // Unlit T junctions have no entry in the signal map. Give traffic
+  // already in the junction priority without inventing a light cycle.
+  const giveWay=new Map();
+  function approach(car){
+   if(!car?.route||!world?.at||!(/^[hv][0-9]/.test(car.route)))return canAdvance;
+   let t=world.at(car.x,car.y);
+   if(!t?.network?.closed){
+    // A coach can reach the give-way bar while its centre is still
+    // in the previous block. Check the next tile before the crossing.
+    if(!t||car.axis!==1||car.parkTurn||Math.abs(car.d)!==1)return canAdvance;
+    const edge=t.y+(car.d>0?560+t.dy:0);
+    if((edge-car.y)*car.d>92)return canAdvance;
+    const next=world.at(car.x,edge+car.d);
+    if(next?.network?.closed!==car.d)return canAdvance;
+    t=next
+   }
+   if(!giveWay.has(t)){
+    const node={signal:true,x:t.x+420,y:t.y+280+t.dy,bars:[232,158],widths:[72,72]};
+    // A continuous stream on the main road can otherwise starve
+    // the terminating lane. Leave one gap after a three-second wait.
+    // On a short link from a tracked busy crossing, protect the
+    // first four units of the side street's launch. Otherwise a slow
+    // first step can restart its three-second wait every cycle.
+    const trackedFeeder=()=>{
+     const dir=t.network.closed;
+     const upstream=world.at(node.x,t.y+(dir<0?561+(t.dy||0):-1));
+     if(!upstream?.avenue?.tram&&!upstream?.fourLane)return false;
+     const bar=roadSignalGround(upstream);
+     if(!isVisible(bar))return false;
+     // At an ordinary four-lane junction only reserve a launch when
+     // both the feeder and the upstream approach are being tracked.
+     return upstream.avenue?.tram||isVisible(node)&&
+      isVisible({x:bar.x,y:bar.y-dir*bar.bars[1]})
+    };
+    const waiting=[...previous.values()].some(({car:c,body,heldSince})=>{
+     if(c.axis!==1||c.d!==t.network.closed||c.parkTurn||Math.abs(c.x-node.x)>72)return false;
+     const front=(c.y-node.y)*c.d+body.halfLength;
+     return front>=-node.bars[1]-12&&front<=-node.bars[1]&&
+      (heldSince!=null&&now-heldSince>=3000||front > -node.bars[1]-4+1e-6&&trackedFeeder())
+    });
+    // When a through vehicle cannot obtain a full-length exit gap
+    // between right turners, leave it one turn. The three-second
+    // yield above remains in force for a waiting side street.
+    const mainWaiting=!waiting&&[...previous.values()].some(({car:c,body,heldSince})=>{
+     // Outside the tracked area an ordinary timetable slot can expire
+     // before it takes the gap. Never hold the feeder for such a slot.
+     if(!c.bus&&(!isVisible(c)||!isVisible(node)))return false;
+     if(c.axis!==0||c.d!==-t.network.closed||c.parkTurn||
+        heldSince==null||now-heldSince<6000||Math.abs(c.y-node.y)>72)return false;
+     const front=(c.x-node.x)*c.d+body.halfLength;
+     return front>=-node.bars[0]-12&&front<=-node.bars[0]
+    });
+    giveWay.set(t,ordinaryApproachGuard(new Map([[t,{node,lights:[waiting?0:2,mainWaiting?0:2]}]])))
+   }
+   return giveWay.get(t)
   }
   const committed=[],unmoved=new Map();
   for(const [key,entry] of previous){
@@ -103,60 +339,160 @@ export function createAmbientMotion(){
   for(const [key,wanted] of sample){
    const entry=previous.get(key),current=entry?.car;
    unmoved.delete(key);
-   const wantedBody=footprint(wanted);
+   const wantedBody=bodyAt(wanted);
    if(!wantedBody)continue;
+   const rule=approach(current??wanted);
+   const keepClear=boxes.length&&wanted.axis===0&&wanted.d===-1&&/^h[0-9]/.test(key)
+    ?boxes.filter(box=>!entry||box.signalProbe===null&&entry.body.x-entry.body.halfLength>box.x+box.halfLength):[];
+   // The bus sweeps across the eastbound lane before joining the
+   // northbound lane. Hold only approaching bumpers outside that turn.
+   for(const q of berths){
+    if(!q.campusEast||!q.turn||wantedBody.level!=='surface')continue;
+    const b=entry?.body??wantedBody;
+    const east=wanted.axis===0&&wanted.d===1&&/^h[0-9]/.test(key)&&Math.abs(b.y-q.y-112)<34;
+    const north=wanted.axis===1&&wanted.d===-1&&/^v[0-9]/.test(key)&&Math.abs(b.x-q.x+164)<34;
+    if(east&&(!entry||b.x+b.halfLength<q.x-320)||north&&(!entry||b.y-b.halfLength>q.y+148))
+     keepClear.push({signalProbe:null,x:q.x-200,y:q.y+24,c:1,s:0,halfLength:120,halfWidth:124,level:'surface'});
+   }
    if(!entry){
+    // A missed timetable slot must wait outside the crossing.
+    // No signal guard exists for the two decks of an overpass.
+    if(previous.size&&isVisible(wanted)&&/^[av][0-9]/.test(key)){
+     const b=wantedBody;
+     const extent=wanted.axis?Math.abs(b.s)*b.halfLength+Math.abs(b.c)*b.halfWidth:
+      Math.abs(b.c)*b.halfLength+Math.abs(b.s)*b.halfWidth;
+     let t=world?.at?.(b.x,b.y);
+     // A coach can straddle the next block while its rear remains
+     // in the crossing. Check either end near a block boundary.
+     if(wanted.axis&&t&&!t.network?.tunnel){
+      if(b.y-t.y<extent)t=world.at(b.x,b.y-extent);
+      else if(b.y+extent>=t.y+560+(t.dy||0))t=world.at(b.x,b.y+extent)
+     }
+     if(t?.network?.tunnel&&t.avenue&&!t.avenue.tram){
+      const n=roadSignalGround(t);
+      if(Math.abs(wanted.axis?b.y-n.y:b.x-n.x)<n.bars[wanted.axis]+extent)continue
+     }
+    }
+    // A long vehicle may first be sampled in its curb dwell, too close
+    // to pass the waiting pedestrian. Admit it once back in its lane.
+    if(wanted.bus&&wantedBody.level==='surface'&&wanted.axis===0&&wanted.d===-1&&/^h[0-9]/.test(key)&&
+       berths.some(q=>q.campusNorthwest&&Math.abs(wantedBody.x-q.x)<520&&
+        wantedBody.y>q.y+10&&wantedBody.y<q.y+39))continue;
+    // Keep new traffic out of the final two westbound blocks while
+    // the scheduled bus approaches. Existing vehicles keep moving.
+    if(wantedBody.level==='surface'&&wanted.axis===0&&wanted.d===-1&&/^h[0-9]/.test(key)&&
+       berths.some(q=>(q.campusEast||q.campusNorthwest)&&q.arriving&&wantedBody.x>=q.x-200&&wantedBody.x<q.x+1600&&
+        Math.abs(wantedBody.y-q.y-40)<34))continue;
     // A not-yet-visible nominal actor may wait to spawn; a rendered actor
     // below is never moved backward or removed to make space.
-    if(solid.some(b=>overlap(wantedBody,b))||
-       busPriority.some(group=>group.some(b=>crossing(wantedBody,b)&&overlap(wantedBody,b)))||
-       [...unmoved.values()].some(b=>stationaryRoadOverlap(wantedBody,b))||
-       committed.some(q=>passing(wantedBody,wantedBody,q.from,q.to)))continue;
-    output.push(wanted);committed.push({from:wantedBody,to:wantedBody});
-    nextFrame.set(key,{car:wanted,body:wantedBody,since:now,held:false});continue
+    // A delayed queue sample may first appear at a red light with
+    // its tail across the door. Probe the westbound bumper path
+    // past the stop bar. Never relocate an already rendered vehicle.
+    const blocked=keepClear.some(box=>{
+     if(!overlap(wantedBody,box))return false;
+     if(box.signalProbe===null)return true;
+     const front={...wantedBody,x:box.signalProbe+156,halfLength:0,halfWidth:0};
+     return !canAdvance(wanted,front,{...front,x:box.signalProbe-200});
+    });
+    // A coach may reach a side street before the tail has cleared the
+    // preceding signal. The local give-way rule is additional, never a
+    // substitute for the signal's full-length entry reservation.
+    const arriving=previous.size>0&&isVisible(wanted);
+    const obstaclesAtEntry=[...solid,...unmoved.values()];
+    if(blocked||
+       rule.admit&&!rule.admit(wanted,wantedBody,obstaclesAtEntry,committed,arriving)||
+       rule!==canAdvance&&canAdvance.admit&&!canAdvance.admit(wanted,wantedBody,obstaclesAtEntry,committed,arriving)||
+       [...unmoved.values()].some(b=>taperConflict(wantedBody,b)||taperConflict(b,wantedBody))||
+       committed.some(q=>taperConflict(wantedBody,q.to)||taperConflict(q.to,wantedBody))||
+       solid.some(b=>overlap(wantedBody,neighbor(wantedBody,b)))||
+       busPriority.some(group=>group.some(b=>!b.extended&&(!b.departureOnly||!crossing(wantedBody,b))&&overlap(wantedBody,b)))||
+       [...unmoved.values()].some(b=>overlap(wantedBody,neighbor(wantedBody,b)))||
+       committed.some(q=>passing(wantedBody,wantedBody,q.from,neighbor(wantedBody,q.to))))continue;
+    const spawned={...wanted,spin:Number.isFinite(wanted.spin)?wanted.spin:0};
+    output.push(spawned);committed.push({from:wantedBody,to:wantedBody});
+    nextFrame.set(key,{car:spawned,body:wantedBody,since:now,held:false,speed:wanted.stopped?0:Math.max(130,ambientLimit(wanted,world))});continue
+   }
+   if(aidStops?.has(key)&&!current.bus){
+    const car={...current,stopped:true,brake:true,hazard:true};
+    output.push(car);committed.push({from:entry.body,to:entry.body});
+    nextFrame.set(key,{...entry,car,held:true,heldSince:now,speed:0});
+    continue;
    }
    const dx=wanted.x-current.x,dy=wanted.y-current.y,da=angleBetween(current.angle,wanted.angle);
    // No snap to a newly clipped queue or a far-away nominal position.
    const back=dx*entry.body.c+dy*entry.body.s;
-   const ratio=Math.min(1,dt*260/Math.max(1e-7,Math.hypot(dx,dy)),dt*2.4/Math.max(1e-7,Math.abs(da)));
+   const nominal=Math.hypot(wanted.x-(entry.wx??current.x),wanted.y-(entry.wy??current.y))/Math.max(dt,1e-6);
+   const scare=typeof panic==='function'?panic(current,now):null;
+   const street=/^[hva][0-9]/.test(key);
+   // The resumed target is relative to the current pose. Differencing
+   // consecutive targets feeds the last slow step back as a speed cap.
+   const freeSpeed=clearing.has(key)&&!wanted.parkTurn&&!world?.at?.(current.x,current.y)?.network?.closed?210:70;
+   const cruise=Math.min(ambientLimit(wanted,world),Math.max(street&&back>45?230:freeSpeed,nominal||130))*(scare?.scale||1);
+   const resume=!!entry.held||(entry.speed??0)<cruise;
+   const speed=resume?rampSpeed(entry.held?0:(entry.speed??0),cruise,dt,scare?TRAFFIC_ACCEL*1.35:street?270:TRAFFIC_ACCEL):cruise;
+   const ratio=Math.min(1,dt*speed/Math.max(1e-7,Math.hypot(dx,dy)),dt*2.4/Math.max(1e-7,Math.abs(da)));
    const wantedStep=dt===0||back<-.01?0:ratio;
-   const lane=verticalLaneInterpolator(world,current,wanted);
+   const lane=wanted.parkTurn?null:verticalLaneInterpolator(world,current,wanted);
    const at=f=>{
     if(f===0)return current;
     if(f===1)return wanted;
-    return {...wanted,x:current.x+f*dx,y:current.y+f*dy,angle:current.angle+f*da,...lane?.(f),
-     spin:Number.isFinite(current.spin)&&Number.isFinite(wanted.spin)?current.spin+f*(wanted.spin-current.spin):wanted.spin}
+    return {...wanted,...(wanted.parkTurn?{axis:current.axis,d:current.d}:{}),x:current.x+f*dx,y:current.y+f*dy,angle:current.angle+f*da,...lane?.(f)}
    };
-   let accepted=wantedStep,pose=at(accepted),body=footprint(pose)??entry.body;
-   const obstacles=[...solid,...unmoved.values()];
+   let accepted=wantedStep,pose=at(accepted),body=bodyAt(pose)??entry.body;
+   const obstacles=[...solid,...keepClear,...unmoved.values()];
    // A driver already occupying the certified path must be able to clear
    // it, rather than being frozen in front of the approaching bus.
-   const reserving=busPriority.map(group=>group.filter(b=>near(entry.body,b,55)&&crossing(entry.body,b)))
+   const longBus=current.bus&&entry.body.halfLength>=110;
+   const reserving=busPriority.map(group=>group.filter(b=>
+    (!b.departureOnly||longBus&&b.longCrossing)&&near(entry.body,b,55)&&crossing(entry.body,b)))
     .filter(group=>group.length&&!group.some(b=>overlap(entry.body,b)));
-   const clear=b=>canAdvance(wanted,entry.body,b)&&!roadVehicleContact(obstacles,entry.body,b)&&
-    !reserving.some(group=>group.some(q=>passing(entry.body,b,q,q)))&&
-    !committed.some(q=>passing(entry.body,b,q.from,q.to));
+   const signalActor=clearing.has(key)&&wanted.bus?{...wanted,bus:false}:wanted;
+   const clear=b=>{
+    if(obstacles.some(o=>taperConflict(b,o))||committed.some(q=>taperConflict(b,q.to)))return false;
+    const paddedObstacles=obstacles.map(o=>neighbor(b,o));
+    return rule(signalActor,entry.body,b,obstacles,committed)&&!roadVehicleContact(paddedObstacles,entry.body,b)&&
+     !reserving.some(group=>group.some(q=>passing(entry.body,b,q,q)))&&
+     !committed.some(q=>passing(entry.body,b,q.from,neighbor(b,q.to)));
+   };
    // Leave a little bumper gap on contact. Bounded search with no tunneling
    // and collision consumers use precisely this accepted pose this frame.
    if(accepted>0&&!clear(body)){
     let lo=0,hi=accepted;
     for(let k=0;k<7;k++){
-     const mid=(lo+hi)/2,probe=footprint(at(mid));
+     const mid=(lo+hi)/2,probe=bodyAt(at(mid));
      if(probe&&clear(probe))lo=mid;else hi=mid
     }
-    accepted=lo;pose=at(accepted);body=footprint(pose)??entry.body;
+    accepted=lo;pose=at(accepted);body=bodyAt(pose)??entry.body;
    }
-   const held=accepted+1e-7<wantedStep||wantedStep===0&&dt>0&&Math.hypot(dx,dy)>.1;
-   const car=held?{...pose,brake:true}:pose;
+   const travel=Math.hypot(pose.x-current.x,pose.y-current.y);
+   let held=accepted+1e-7<wantedStep||wantedStep===0&&dt>0&&Math.hypot(dx,dy)>.1||travel<1e-4&&(wanted.stopped||wanted.brake);
+   const stuckFor=held?now-(entry.heldSince??entry.since??now):0;
+   // Ambient deadlock breaker: after 7s behind a non-signal stall, creep
+   // sideways or ease forward. Scheduled red-light stops stay untouched.
+   if(held&&!/^[hva][0-9]/.test(key)&&!clearing.has(key)&&stuckFor>=7000&&!wanted.stopped){
+    const bodyNow=bodyAt(pose)??entry.body;
+    let freed=null;
+    for(const side of [1,-1,0]){
+     const creep=side===0
+      ?{...pose,x:pose.x+bodyNow.c*10,y:pose.y+bodyNow.s*10}
+      :{...pose,x:pose.x-bodyNow.s*side*12,y:pose.y+bodyNow.c*side*12};
+     const probe=footprint(creep);
+     if(probe&&creepInLane(world,wanted,probe)&&clear(probe)){freed={pose:creep,body:probe};break}
+    }
+    if(freed){pose=freed.pose;body=freed.body;held=false}
+   }
+   const spin=rollWheelSpin(current.spin,current,pose);
+   const stopped=!!wanted.stopped||held&&Math.hypot(pose.x-current.x,pose.y-current.y)<1e-4;
+   const car=held?{...pose,brake:true,spin,stopped,hazard:!!scare,panicCue:scare?.cue}:{...pose,spin,stopped:!!wanted.stopped&&Math.hypot(pose.x-current.x,pose.y-current.y)<1e-4,hazard:!!scare,panicCue:scare?.cue,brake:!!wanted.brake};
    output.push(car);committed.push({from:entry.body,to:body});
-   nextFrame.set(key,{car,body,held:held||accepted<1,since:held?entry.since:now})
+   nextFrame.set(key,{car,body,clearing:clearing.has(key),held:!!held,since:held?(entry.held?entry.since:now):now,heldSince:held?(entry.heldSince??entry.since??now):null,cruise,speed:held?0:speed,wx:wanted.x,wy:wanted.y})
   }
   // A blocked, visible vehicle doesn't vanish just because its nominal
   // clock position left the pane. It remains occupied, stopped, and can
   // rejoin if its route sample becomes reachable again.
   for(const [key,body] of unmoved){
    const e=previous.get(key);
-   if(e.held&&isVisible(e.car)){output.push(e.car);nextFrame.set(key,{...e,body})}
+   if(e.held&&isVisible(e.car)){output.push({...e.car,brake:true,stopped:true});nextFrame.set(key,{...e,car:{...e.car,brake:true,stopped:true},body})}
   }
   previous.clear();for(const [key,entry] of nextFrame)previous.set(key,entry);
   return output;

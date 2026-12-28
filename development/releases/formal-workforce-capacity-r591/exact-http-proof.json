@@ -1,0 +1,4 @@
+{
+  "exit": 0,
+  "output": "HTTP &city=0 200 formal-workforce-capacity-read-v1\r\nHTTP unauthenticated 401 \r\nHTTP wrong-mode 403 \r\nHTTP POST 405 read-only\r\nHTTP duplicate 400 query\r\nHTTP not-owner 403 owner-proof-unavailable\r\nHTTP &firm=0 200 formal-workforce-capacity-read-v1\r\nPASS exact 23-module native signed HTTP with 819-unit fixture and no writes; aggregate/owner boundaries\r\n"
+}

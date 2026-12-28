@@ -69,8 +69,9 @@ test('civilian fare, military duty, flight dynamics and fleet permits',()=>{
  ctrl.control('left');ctrl.control('slow');ctrl.control('up');ctrl.step(1);
  assert.equal(ctrl.state.altitude,400);assert.equal(ctrl.state.throttle,.9);
  assert(!ctrl.state.auto);ctrl.control('auto');assert(ctrl.step(100));
- for(let i=fleet.length-4;i<fleet.length;i++){
-  assert(!permitted(i,{}));assert(permitted(i,s.people[id]))
+ for(const style of ['v-fieldclinic','v-signal','v-shelter','v-fieldbus']){
+  const i=fleet.findIndex(q=>q[4]===style);
+  assert.ok(i>=0);assert(!permitted(i,{}));assert(permitted(i,s.people[id]))
  }
  assert.equal(terminals.filter(q=>q.mode==='航空').length,20);
  for(const {city} of capitals)if(terminalFor(city,'航空')&&city)

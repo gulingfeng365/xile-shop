@@ -1,0 +1,95 @@
+{
+  "candidate": "bbf754c1cca5d2afff8d4d21fad2076570522f44585138793d37081526d96e08",
+  "rebasedCandidate": "b61ce0488a509acac31658687ee1fa8ef5e24b840f17227b7a54635c5176390b",
+  "scope": "exact R574/R576 candidate public static assets (all 204 byte-identical), actual source-built isolated gateway authentication; exact packed R574 20-module signed GET independently passed",
+  "sourceGatewayIsOlder": true,
+  "isolatedOnly": true,
+  "productionWrites": 0,
+  "out": [
+    {
+      "viewport": {
+        "width": 1280,
+        "height": 820
+      },
+      "door": "road-996202520",
+      "beds": 1,
+      "actualInitialShoulder": [
+        7649164,
+        8608452
+      ],
+      "actualEntry": [
+        7649164,
+        8608448
+      ],
+      "walked": [
+        {
+          "id": "rural-bed-1",
+          "x": 320,
+          "y": 230
+        }
+      ],
+      "actualExit": [
+        7649164,
+        8608448
+      ],
+      "rendered": {
+        "width": 1264,
+        "height": 603,
+        "colors": 82
+      },
+      "screenshotSHA256": {
+        "outdoor": "ced314676bbfc667f078310fa861c1c49f5ba8a16be0cabf7b920f253916def3",
+        "interior": "d4e65793a9f3b166a6b994dab7b8b13416ec7dd112c396cb4543db3d8da455d3"
+      },
+      "balanceUnchanged": true,
+      "realTitleUnchanged": true,
+      "errors": [],
+      "fixtureRequestFailures": []
+    },
+    {
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "door": "road-996202521",
+      "beds": 2,
+      "actualInitialShoulder": [
+        7649756,
+        8608452
+      ],
+      "actualEntry": [
+        7649756,
+        8608447
+      ],
+      "walked": [
+        {
+          "id": "rural-bed-1",
+          "x": 320,
+          "y": 230
+        },
+        {
+          "id": "rural-bed-2",
+          "x": 520,
+          "y": 230
+        }
+      ],
+      "actualExit": [
+        7649756,
+        8608447
+      ],
+      "rendered": {
+        "width": 374,
+        "height": 678,
+        "colors": 70
+      },
+      "screenshotSHA256": {
+        "outdoor": "6ca2a08f73317bd04e2a2a889c1b300c9bc7a3629c82ce6f04d3663f80101ca4",
+        "interior": "382298dc4bda9507c5417e42b6b47780b9a0f8afd3cf3d9583321d8ba469141c"
+      },
+      "balanceUnchanged": true,
+      "realTitleUnchanged": true,
+      "errors": [],
+      "fixtureRequestFailures": []
+    }
+  ]
+}

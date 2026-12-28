@@ -1,0 +1,96 @@
+{
+  "baseDeployment": "2658d8c9-007f-41b3-ad83-2c7036392cf3",
+  "baseVersion": "8e02ec5e-94de-41c9-b0b5-d2f7d9e4c30e",
+  "baseModules": {
+    "pop-catalog-staffing-runtime.mjs": "1a1675838d34b998dec827d0a0d6ba6be958d26f10a8998fd1cdb30e74196bcc",
+    "pop-formal-legacy-runtime.mjs": "c7cddd06ab523da80429735d64ca85be6ac44afec9909976956fe95ca3f1d918",
+    "pop-lifecycle-pilot-runtime.mjs": "c74c373a3909955635659e242eb1e3794d31e7b5c725e42ee78a0c1c8fdfb035",
+    "pop-named-market-runtime.mjs": "385ebef1ae9becbf3b7e5f912eff68d6734640e552c9e23468395d2d06a8baf8",
+    "pop-national-runtime.mjs": "c15034a59602231443c866a8591dafa4511a27d4b939a2ab63cc4fbff59d51ce",
+    "pop-retail-pilot-runtime.mjs": "bafb9515349e165291d41c397690e87177c732599d7ed5d600b0fecf584f141c",
+    "formal-household-economy.mjs": "c8d9e57c0488ec5138598fe3a19ddc66bce724e699911614d0295385b4073a36",
+    "pop-c38-formal-runtime.mjs": "6728631129f4fe706545f6e85b7f5e2233b53e328b182b5b4d0568fb6f7dbef9",
+    "pop-formal-generated-runtime.mjs": "aa21e0f2f959ab3a7ae349f0c4c8f10a6f3e540665652517afff2e2b3945f751",
+    "pop-formal-local-scene-runtime.mjs": "7915d536c3b2d7c5fac4868ccaa06cdce908d574b6d5bb767736e7ad030812ef",
+    "pop-pilot-runtime.mjs": "0c523b87806b466bb3d2266887cfeb465db5e31d1a041a83c877ab2ba3f56803",
+    "pop-service-pilot-runtime.mjs": "b75ab454bd50ba5b6de41c10469e416e1abba01686db0af837e9c45f3ed34eb5",
+    "rescue-depot-bays-runtime.mjs": "258d829306cc719be027bcbe623533357d645419b546ee99cd45ded8d9fed3d7",
+    "worker.js": "12e81d622270867e9f1d20444a9c72ef0ee7d973a513fc9dcf7bccd9af6cb465"
+  },
+  "baseModuleBytes": {
+    "pop-catalog-staffing-runtime.mjs": 1189214,
+    "pop-formal-legacy-runtime.mjs": 18898,
+    "pop-lifecycle-pilot-runtime.mjs": 967904,
+    "pop-named-market-runtime.mjs": 923069,
+    "pop-national-runtime.mjs": 967072,
+    "pop-retail-pilot-runtime.mjs": 1340193,
+    "formal-household-economy.mjs": 11859,
+    "pop-c38-formal-runtime.mjs": 49632,
+    "pop-formal-generated-runtime.mjs": 48588,
+    "pop-formal-local-scene-runtime.mjs": 1145842,
+    "pop-pilot-runtime.mjs": 1288467,
+    "pop-service-pilot-runtime.mjs": 1355787,
+    "rescue-depot-bays-runtime.mjs": 304382,
+    "worker.js": 4314693
+  },
+  "targetMain": "389b0bf68f1d4648954bc50eafa0e0c694a66f3d9ed86c1f876801edafd5c5ef",
+  "targetBytes": 4320801,
+  "assetsBefore": 196,
+  "assetsAfter": 197,
+  "changedAssets": [
+    "/open-world.html",
+    "/city2d.js"
+  ],
+  "newAsset": "/city2d-formal-encounter.js",
+  "oldAssetsUnchanged": 194,
+  "deltaSha": "8c118e35ff59335784ce886129f3713b9eca6cb33b602fd99a727a2a74df1aab",
+  "deltaBytes": 288002,
+  "encodedLength": 289160,
+  "reversible": true,
+  "replaceModules": {
+    "pop-c38-formal-runtime.mjs": "3f74c14262f851a33b56b71908a2f3b8f1b4f0379139b4e92c43712ba36b06b8",
+    "pop-formal-local-scene-runtime.mjs": "bb849a916ea70e1ea261437f46e3a5ba688422c5fcca1a5a1fcd86e9d5927bc3"
+  },
+  "newModule": "pop-formal-motion-encounter-runtime.mjs",
+  "newModuleSha": "542db17145218d3b256afaf53a180d06e5565ce933aec556a35e1bedc5bf50d2",
+  "newModuleBytes": 27324,
+  "newUiSha": "de2a1163b4021bba322c801857a38f656f72d1b9405a8436f381dd532b31a4e1",
+  "patches": [
+    {
+      "label": "/city2d-formal-encounter.js",
+      "offset": 3317856,
+      "length": 1702,
+      "oldSha": "e972d3d9b1596cb03b2703432765c8ee3d7d6d27627f8abe790cfb6ca59b60d4",
+      "newSha": "d80cc3b2fecefe3247128984b787c37a189516b6e41141bdb94475ad1a4eab4f"
+    },
+    {
+      "label": "/city2d.js",
+      "offset": 3044610,
+      "length": 270715,
+      "oldSha": "4986f95f02bf9e86ac17bf1ac5320f9a6da98197809662604ae73ef6068e64ca",
+      "newSha": "cdc471237ccbd285e0473bf1250d7e9a995f7bccde8a86fa9a4b0dde777fb008"
+    },
+    {
+      "label": "/open-world.html",
+      "offset": 2470162,
+      "length": 8953,
+      "oldSha": "9825981e7bd34570e21b9a1d65e52aa59b51070e8174c2f69f4455f30f213117",
+      "newSha": "68ede962ce2d863ed83f66a1fc8142508b921184341dbb56aa28621772306761"
+    },
+    {
+      "label": "protected exact society subroute",
+      "offset": 2428555,
+      "length": 57,
+      "oldSha": "7b855acce91f6f055ac93a293ba0ed8dc9ec3057963079fa53c59b798201d14a",
+      "newSha": "d2c72a766469e15207a35575af7872e4f1b707ba823e7e6908b9a37c924f8fe3"
+    },
+    {
+      "label": "formal motion encounter factory",
+      "offset": 2376243,
+      "length": 34,
+      "oldSha": "1a70c97c48c8e649d7346ff08397f00840802983bdf67f305248a07aff90ef28",
+      "newSha": "01032d5687fd499c06bb9ef0a5d5ec8bc486c48a8abe0bed0fcc3377e08d724f"
+    }
+  ],
+  "formalHoldRefinement": "explicit place/greet old owner position renews stationary hold under same current scope/CID; prior actual walking receipt required; no new world/identity state"
+}

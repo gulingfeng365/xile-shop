@@ -1,0 +1,27 @@
+{
+  "baseline": "8dfbd1c76bf0f1e232c51b5715c81b8f54e303b914a42c1eb7edba476fe26f56",
+  "candidate": "dbe65d81eab5a15349132f313a432d226d37ccc3505fa71d97e31b6906058c53",
+  "oldAssets": 204,
+  "assets": 208,
+  "changed": {
+    "/city2d-rural-feeder.js": "8f6745abc1dee7c2ef00bc5200c1b964ce5d7485984f0711b543d0d1d0c42c8d",
+    "/city2d-rural-feeder-mount.js": "d9d84c87b3b3cea101e6e36c465057770f5ecad553aad044a2855cbfc986646f",
+    "/city2d-rural-feeder-manifest.js": "6275441c5f7ec6995ff243a18f2844bf99bbe8bbd4fcbd11810cfebfd34fa61d",
+    "/city2d-rural-housing.js": "81adf4f8fc03fe50317a5fe425d6b38fc49a0dc89b7dae2e37ae3fdb1aecdc4d",
+    "/city2d-rural-interior.js": "f076942a14dc5f869d210e7223f709f58422a70fec4080d183d8f730bc64286e",
+    "/city2d-rural-family-interior.js": "c72514d1f0256eb28539f5dbef3004279cb2d37468074e12c8d387a37b8582a7",
+    "/city2d.js": "f978522a1ce151c714a8cfe7e940b0bb7a4528a22e805d99a77a47ece176b6b7",
+    "/city2d-roam.js": "92a5443c8fa4746cfec73bd14ffdc10306bb8cec92bbbe0c5ba8bd40b1ca77fe",
+    "/city2d-rural-housing-mount.js": "d161530709f636818962382dba8565379dc52a57dcb82cd4e7a0d5392df55eb6",
+    "/city2d-birth-trial.js": "8517c47b7e39218c2960d41d11dbe637b4d85986cdd05a949835b6fb3af20493",
+    "/open-world.html": "4d0eb5d9e46ee660d4edc29945bbef3823262b2d0046d198b88afd915c2160c7",
+    "/city2d-footfall.js": "0dfb39f7e247c765470fe5da7d35c16c9398a777a9cdc01c0f9101a2435feef6",
+    "/city2d-road-view.js": "a49bdc148b24215ce80a07617ce9d4a2fcf3e24964e66776ad519f7e6e597b17",
+    "/city2d-transit.js": "f0eb05ee0e79dbdb666d24eebe7804645230a3054d78528071071fa29b56d8d7",
+    "/city2d-routine.js": "edc13c1accad664284595fde6aa43659e8efba5835fb7118a778b220491f2661"
+  },
+  "deltaCount": 12,
+  "unchanged": 193,
+  "newAssets": 4,
+  "serverChanged": false
+}

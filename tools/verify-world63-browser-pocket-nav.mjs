@@ -79,32 +79,56 @@ try{
  await call('Page.navigate',{url:origin+'/open-world'});
  const home=await until(async()=>{const p=await getMap();return p&&(p.clock.includes('50 倍')||p.clock.includes('50倍'))&&p},'Running view failed '+JSON.stringify(exceptions));
 
- const el=id=>evalIn('document.getElementById('+JSON.stringify(id)+').click(); true');
+ const tap=async selector=>{
+  const p=await evalIn(`(()=>{
+   const b=document.querySelector(${JSON.stringify(selector)});if(!b)return;
+   b.scrollIntoView({block:'center'});
+   const r=b.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2;
+   return {x,y,hit:b.contains(document.elementFromPoint(x,y))}
+  })()`);
+  assert.ok(p?.hit,selector+JSON.stringify(p));
+  await call('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:p.x,y:p.y,id:1}]});
+  await call('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]})
+ };
+ // Current Finder fills nearby destinations asynchronously.
+ await tap('#trip');await tap('#walkTrip');
+ const destination=await until(()=>evalIn("[...document.querySelectorAll('#destinationShortcuts button')].find(b=>b.textContent.includes('松庭公寓'))?.dataset.destination"),'nearby apartment not found',5000);
+ await tap('#destinationShortcuts button[data-destination="'+destination+'"]');
  const sample=()=>getMap();
- const choose=await evalIn(`(()=>{
- document.querySelector('#trip').click();document.querySelector('#walkTrip').click();
- const input=document.querySelector('#findMapDestination');
- input.value='银杏';input.dispatchEvent(new Event('input'));
- const list=[...document.querySelectorAll('#destinationSearchResults button')];
- const target=list.find(q=>q.textContent.includes('地铁'))||list.find(q=>q.textContent.includes('公交'));
- if(!target)return list.map(q=>q.textContent);target.click();return true
- })()`);
- assert.equal(choose,true);
- const walk=await until(async()=>{const p=await sample();return p?.guide?.includes('导航中')&&p.bearing&&Math.hypot(p.x-home.x,p.y-home.y)>8&&p},'walk did not start',5000);
- await el('pocket');
- assert.equal(await evalIn("document.querySelector('#inventory').open"),true);
- const whileOpen=await until(async()=>{const p=await sample();return p?.guide?.includes('导航中')&&p.bearing&&Math.hypot(p.x-walk.x,p.y-walk.y)>20&&p},'navigation stopped after opening inventory',5000);
+ const movingFrom=async (from,threshold,msg)=>until(async()=>{
+  const p=await sample();
+  return p?.guide?.includes('松庭公寓 · 步行导航中')&&p.bearing&&Math.hypot(p.x-from.x,p.y-from.y)>threshold&&p
+ },msg,4000).catch(async error=>{console.error({from,last:await sample(),exceptions});throw error});
+ const walk=await movingFrom(home,8,'walk did not start');
+ await tap('#mapToolsToggle');await tap('#pocket');
+ const packOpen=()=>evalIn("document.querySelector('#armory').open&&!document.querySelector('#kitTools').hidden");
+ assert.equal(await packOpen(),true);
+ const opened=await sample();
+ const whileOpen=await movingFrom(opened,20,'navigation stopped after opening the unified backpack');
+ assert.equal(await packOpen(),true);
  const visibility=hidden=>evalIn(`(()=>{Object.defineProperties(document,{hidden:{configurable:true,value:${hidden}},visibilityState:{configurable:true,value:${JSON.stringify(hidden?'hidden':'visible')}}});document.dispatchEvent(new Event('visibilitychange'));return true})()`);
  await visibility(true);await sleep(350);
  const hidden=await sample();
  await visibility(false);
- assert.equal(await evalIn("document.querySelector('#inventory').open"),true);
- const resumedWithPack=await until(async()=>{const p=await sample();return p?.guide?.includes('导航中')&&p.bearing&&Math.hypot(p.x-hidden.x,p.y-hidden.y)>15&&p},'opened inventory blocked foreground recovery',5000);
- await evalIn("document.querySelector('#inventory').close();true");
- for(let i=0;i<4;i++)await el('turnRight');
+ assert.equal(await packOpen(),true);
+ const resumedWithPack=await movingFrom(hidden,15,'opened backpack blocked foreground recovery');
+ // Equipment pages in the same dialog should still pause walking.
+ await tap('#kitCategoryTabs [data-kit-tab=armor]');
+ assert.equal(await evalIn("document.querySelector('#armory').open&&document.querySelector('#kitTools').hidden"),true);
+ const paused=await sample();await sleep(400);
+ const still=await sample();assert.deepEqual([still.x,still.y],[paused.x,paused.y]);
+ await tap('#kitCategoryTabs [data-kit-tab=pocket]');
+ const returned=await movingFrom(still,8,'switching back to backpack failed to resume');
+ await tap('#armory [aria-label="关闭背包"]');
+ assert.equal(await evalIn("document.querySelector('#armory').open"),false);
+ await evalIn("for(let i=0;i<4;i++)document.getElementById('turnRight').click(); true");
  const closed=await until(async()=>{const p=await sample();return p?.guide?.includes('导航中')&&p.bearing&&p.bearing.charAt(0)!==walk.bearing.charAt(0)&&p.bearing.split(' · ')[1]!==walk.bearing.split(' · ')[1]&&p},'bearing or distance failed after closing inventory',5000).catch(async error=>{console.error(JSON.stringify({walk,whileOpen,hidden,resumedWithPack,last:await sample(),exceptions}));throw error});
  assert.ok(Math.hypot(closed.x-hidden.x,closed.y-hidden.y)<180,'unexpected teleport');
- console.log(JSON.stringify({walk,whileOpen,hidden,resumedWithPack,closed,exceptions}));
+ const arrived=await until(async()=>{
+  const p=await sample();return p?.guide?.includes('松庭公寓 · 已到目的地')&&p
+ },'did not reach apartment after closing backpack',18000).catch(async error=>{console.error({last:await sample(),exceptions});throw error});
+ assert.equal(arrived.passenger,undefined);
+ console.log(JSON.stringify({walk,opened,whileOpen,hidden,resumedWithPack,paused,returned,closed,arrived,exceptions}));
  assert.deepEqual(exceptions,[]);
 }finally{
  sock?.close();child.kill('SIGTERM');await sleep(300);child.kill('SIGKILL');

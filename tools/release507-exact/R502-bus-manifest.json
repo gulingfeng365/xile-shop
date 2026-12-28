@@ -1,0 +1,85 @@
+{
+  "base": "253d2ffca3eaed85d55eec6148277d541fc72c2b6f163c5e42892c56f7b94da1",
+  "candidate": "2eed37db1b8933d9378daf89e73a193e13488daa01f9ed3b1bdaf9006d9201f1",
+  "bytes": 3181075,
+  "assets": 186,
+  "changed": [
+    {
+      "name": "/city2d-bus-continuation.js",
+      "old": "e8ad2b055ce71182dd148e2d52489c1850e43a4bf6ade7fb6d08ee6de1344c0e",
+      "new": "02f755e9c26d9f6525b88a388d20b62dbcc7fe9288ff7cade8851cdb1af67870"
+    },
+    {
+      "name": "/city2d-bus-ride-resume.js",
+      "old": "967f6b79e12322f1f2a08662629548fdc161e8f04f55d608a7e116e23504eb4b",
+      "new": "06f4e1c52d888d093f6322403ca05c200eec7a2a4744daf29c6bc66bd8597a5f"
+    },
+    {
+      "name": "/city2d-journey-guide.js",
+      "old": "77a6498771550e51b9a89e3d7aed7339e08a5ebcb8f2d5e17d3f7cb2e3830e77",
+      "new": "23168144c72e28fad1a1160cfed247afe96aa39c8c6a7391389ef46d12fbead4"
+    },
+    {
+      "name": "/city2d-bus-shared-timetable.js",
+      "old": "c6cd2b84b46f60f2a01fcf357a584209f15562f7a7ee65b42150044d5e744e78",
+      "new": "f85f099ede30bd7c5312b982dca5688c9fd44b984cc3c6f7ee85042a2fa6f249"
+    },
+    {
+      "name": "/city2d-routine.js",
+      "old": "da4d87d3933237be80af16f75fbe31590a55d7ff2a995170d14982471b1f297f",
+      "new": "9839a0d08654386d24413599eb42af84163e1e354e77c89ad732be717942d13e"
+    },
+    {
+      "name": "/city2d.js",
+      "old": "bddcf359f1f62e0a9d8f33ef12f58f28bf318e3cd6452227c54a99bb9c49569f",
+      "new": "07758b94d1179e116ccb8e6eb95bd5cf107d7d0e7d4559ec524b1fd631869de1"
+    },
+    {
+      "name": "/city2d-traffic-clock.js",
+      "old": "b24d157191cf04a9bb56b5f118d23dec16bd49def2d2c19b19204298e6619256",
+      "new": "7209bfc153a0668a04322ef5e6711be9a54328f962c098efde1f4f960cbfcdd5"
+    },
+    {
+      "name": "/city2d-bus-schedule.js",
+      "old": "abe5251f5e697e0334d5710dc96c6d6e1750d6a24bbd1c1adbab19f09823ed9f",
+      "new": "738ba3dc6cc827bb0e88db71cbcc33fd6e21e1c3dab9bc461c62e2b8b006a36b"
+    },
+    {
+      "name": "/city2d-apricot-short-bus.js",
+      "old": "6ee7d55404f45827890fd8781dea4edf2f674ad24c1e19ee26fc9bd0b36412cd",
+      "new": "5e197d65542919e6932b5d978ace65e5697f034764dcac9f0b5fec32a859117e"
+    },
+    {
+      "name": "/city2d-transit.js",
+      "old": "a42ca7c5018991b52d8d083b02e6d9f22b1d9d595717e0c560f6f15a7609710c",
+      "new": "bf2d052a820f39d8ee68bd357c114ceee0d598580a3b19a96237efd04c80e096"
+    },
+    {
+      "name": "/city2d-society.js",
+      "old": "fe30ede89892d7e5f50eb9ec22adf8e49b3a79cb20d9b8d56cf341848bcbca4d",
+      "new": "5869631ba0b6e94522c96236652c322c13713821fb7fd9f3b81579fab0e374bf"
+    },
+    {
+      "name": "/open-world.html",
+      "old": "e7111812f296e9fb7e1bde08395562ae29bfca17edde723c8b64107e8403a0ac",
+      "new": "3b5f1ba2d344f6f5937aaafc5c0438419d96100fe749653f137873bb2f9d3186"
+    },
+    {
+      "name": "/city2d-apricot-network.js",
+      "old": "a427438ce22c2f3ccb203d1ce8b53899407145c717cb0ceb84ba5d946394ed21",
+      "new": "5763530ebfd52ff3645731e904dd702f310af3930658646a8ebf098e13ef5ef4"
+    },
+    {
+      "name": "/city2d-apricot-transfer.js",
+      "old": "a09fbbac0407e0ec47d4b1601579a52e7f854bcc408b0ac64d7ae4900d835201",
+      "new": "c29c17841c60002c767b682f6e230abb5facb8bbb2dd3c1e8b55048dfa49f278"
+    },
+    {
+      "name": "/city2d-apricot-previous.js",
+      "old": "63b2c835ffc08327427376329b5abc76841a1253ae39e479ed5bdf66ef2bfbd2",
+      "new": "1ea9f9d2b61701177543cd535719cd31c9d98766d117c4d0c6ca2567d6cf2e0b"
+    }
+  ],
+  "unchanged": 171,
+  "suffix": "-xl32bus507-7ebf1269b533"
+}

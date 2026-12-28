@@ -7,6 +7,29 @@ export const detention = {
 export const detentionRoom=city=>'detention-'+city;
 export const confinement=file=>file?.stage==='criminalHold'||file?.stage==='sentence';
 export const inCustody=file=>file?.stage==='custody'||confinement(file);
+export const custodyExpired=(file,now)=>!!file&&(file.stage==='custody'||file.stage==='sentence')&&Number.isFinite(file.until)&&Number.isFinite(now)&&now>=file.until;
+export const custodyHoldsMovement=(file,now)=>file?.stage==='custody'&&!custodyExpired(file,now);
+const finitePoint=point=>Array.isArray(point)&&Number.isFinite(point[0])&&Number.isFinite(point[1]);
+export function detentionReleaseStop(station,lookup){
+ if(!station||!Number.isFinite(station.i)||!Number.isFinite(station.j)||!station.id||typeof lookup!=='function')return null;
+ try{
+  const stop=lookup(station);
+  return finitePoint(stop)?[stop[0],stop[1]]:null;
+ }catch{
+  return null;
+ }
+}
+export function nearestStreetFallback(candidates){
+ for(const point of candidates||[])if(finitePoint(point))return [point[0],point[1]];
+ return null;
+}
+export function weaponConfiscated(spec,armory){
+ if(!spec||!['firearm','melee','throwable'].includes(spec.kind))return false;
+ if(armory?.items?.[spec.id])return false;
+ if(Array.isArray(armory?.confiscated)&&armory.confiscated.includes(spec.id))return true;
+ if(Array.isArray(armory?.case?.seized)&&armory.case.seized.includes(spec.id))return true;
+ return false;
+}
 export const illegalGoods={
  a:{name:'毒品 A',form:'扁匣',color:'#a474a6',buy:90,sell:65,difficulty:35,risk:'一般'},
  b:{name:'毒品 B',form:'封签瓶',color:'#4e9b83',buy:145,sell:100,difficulty:52,risk:'剧毒'},

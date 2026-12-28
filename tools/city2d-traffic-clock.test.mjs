@@ -21,3 +21,11 @@ test('fresh running sample changes new entry phase and interpolates only after r
  a.observe({worldMs:0,paused:'yes'},2000);
  assert.equal(a.phase(9999),null);
 });
+test('large running clock deltas blend instead of snapping the visual phase',()=>{
+ const clock=createTrafficClock();
+ clock.observe({worldMs:1000000,paused:false,rate:50,revision:1,epoch:1},0);
+ const before=clock.visualPhase(100);
+ clock.observe({worldMs:1000000+200000,paused:false,rate:50,revision:1,epoch:1},100);
+ const after=clock.visualPhase(100);
+ assert.ok(Math.abs(after-before)<200000/50,'visual phase must not hard-snap a large delta');
+});

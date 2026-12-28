@@ -1,3 +1,4 @@
+import {housingAccess} from './home-market.mjs';
 import {authorizeWorld63} from './world63-auth-entry.mjs';
 import {readAuthority} from './authority-read.mjs';
 import {readState} from './storage.mjs';
@@ -26,12 +27,12 @@ class BadLayout extends Error {
 }
 
 function derivedHome(snapshot,uid,clock,policy){
- const state=snapshot.state,person=state?.people?.[uid],lease=person?.lease;
+ const state=snapshot.state,person=state?.people?.[uid],lease=housingAccess(person);
  // The site home-profile and arena-lot tables do not grant a map apartment.
  if(!plain(person)||person.suspended||person.incident||
     world63LifeSnapshot({people:{[uid]:person}}).people.get(uid)?.terminal||
     !count(state.tick)||!count(lease?.unit)||!wards[lease.unit]||
-    !count(lease.until)||lease.until<=Math.max(state.tick,Math.floor(clock.worldMs/shiftMs)))return null;
+    (!person.homeTitle&&(!count(lease.until)||lease.until<=Math.max(state.tick,Math.floor(clock.worldMs/shiftMs)))))return null;
  const native=typeof person.cid==='string'&&!!person.cid.trim()&&person.cid.length<=128&&
    Number.isSafeInteger(person.generation)&&person.generation>=1;
  const legacy=policy===world63LifePolicy&&policy.revision==='development-nonlethal-v1'&&
@@ -39,7 +40,7 @@ function derivedHome(snapshot,uid,clock,policy){
  if(!native&&!legacy)return null;
  const home=apartment(lease.unit);
  if(home.city!==lease.city||!/^road-\d+$/.test(home.id))return null;
- return {person,lease,native,unit:home.id+':1',city:home.city}
+ return {person,lease,native,unit:home.id+':'+(lease.floor??1),city:home.city}
 }
 
 async function boundedBody(request){

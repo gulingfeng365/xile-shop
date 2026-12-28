@@ -8,6 +8,8 @@ import {streetStops,blocker} from '../site/city2d-geometry.js';
 import {compileApricotBus,compilePhysicalBus,resolveSurveyedBusCurb} from '../site/city2d-physical-bus.js';
 import {civicFeeder,clockedCivicFeeder} from '../site/city2d-apricot-civic-bus.js';
 import {civicFeederPhasePolicy} from '../site/city2d-apricot-civic-geometry.js';
+import {campusFederalBus} from '../site/city2d-campus-federal-bus.js';
+import {federalAvenueBus} from '../site/city2d-federal-bus.js';
 import {xuelinBus,xuelinCivicBusRegistry} from '../site/city2d-xuelin-bus.js';
 import {planVerifiedPublicTrip,walkingConnectionDistance} from '../site/city2d-traffic-clock.js';
 import {visibleStreetBusBoarding,roadVehicleFootprint} from '../site/city2d-traffic.js';
@@ -30,7 +32,7 @@ const actual=name=>{
  assert.ok(start>=0&&end>=start,name);
  return source.slice(start,end+2)+'\n'+name;
 };
-const platformGate=actual('canEnterSilver'),autoRunner=actual('updateAutoTrip');
+const platformGate=actual('canEnterSilver'),autoRunner=actual('needsCurbApproach')+';'+actual('updateAutoTrip');
 
 test('formal planner finds both Xuelin directions; its actual automatic approach and gate use only the selected physical bus',()=>{
  for(const leg of services){
@@ -47,12 +49,14 @@ test('formal planner finds both Xuelin directions; its actual automatic approach
   assert.notEqual(planVerifiedPublicTrip({...options,services:[],modes:new Set(['公交'])}).kind,'bus');
   const actualLeg=plan.legs[0];
   const autoTrip={state:'approach',leg:actualLeg};
+  let here=from;
   const base={document:{hidden:false},canvas:{dataset:{}},autoTrip,
-   walkingSheetOpen:()=>false,transportStops:stations,transitPlatformPoint:s=>floorPoint(s?.name),
-   arrivedAtTransitPlatform:()=>true,silverService:{wait:q=>q===actualLeg},
+   walkingSheetOpen:()=>false,blockedFootApproach:false,cross:null,apricotLocal:{},campusFederalBus,federalAvenueBus,routeStop:name=>stations.get(name),transportStops:stations,transitPlatformPoint:s=>floorPoint(s?.name),
+   arrivedAtTransitPlatform:()=>Math.hypot(here.x-a.x,here.y-a.y)<29,silverService:{wait:q=>q===actualLeg},
    transitGuide:{cancel(){}},tell() {},journeyHud:{hidden:true},journeyStatus:{textContent:''}};
-  vm.runInNewContext(autoRunner+'()', {...base,x:from.x,y:from.y});
+  vm.runInNewContext(autoRunner+'()', {...base,x:a.x+40,y:a.y});
   assert.equal(autoTrip.state,'approach','never initializes formal waiting away from physical curb');
+  here=a;
   vm.runInNewContext(autoRunner+'()', {...base,x:a.x,y:a.y});
   assert.equal(autoTrip.state,'wait');
   const phase=registry.nextArrival(world,1000,leg.line.route,leg.from)+10;

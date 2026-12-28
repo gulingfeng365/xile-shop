@@ -52,3 +52,22 @@ test('identity, billing, deploy workflows and actual data always stay on manual 
 test('documentation-only records do not request a production release',()=>{
  assert.equal(verify({}, ['development/qa/PROCEDURE.md']), 'no-production-release');
 });
+
+test('document-only must not report successful intake with malformed metadata or an unrepresented data action',()=>{
+ const doc=['development/qa/PROCEDURE.md'];
+ for(const d of [{base:null},{reviewer:'DEV-TEAM'},{rollbackVersion:null},{risk:undefined},{productionData:true},{irreversible:true},{requiresPhysicalDevice:undefined}])
+  assert.equal(verify(d,doc),'blocked');
+ assert.equal(verify({},doc),'no-production-release');
+});
+test('a physical device evidence claim cannot silently replace explicit device requirement disclosure',()=>{
+ const physical={...qa,device:'physical'};
+ for(const v of [undefined,null,'false',0])
+  assert.equal(verify({risk:'medium',requiresPhysicalDevice:v,qa:physical},medium),'blocked');
+ assert.equal(verify({risk:'medium',requiresPhysicalDevice:true,qa:physical},medium),'queue-candidate');
+});
+test('unknown risk and data disclosures fail closed even in an explicitly reviewed lane',()=>{
+ for(const v of [undefined,'critical-plus','high-risk',null])
+  assert.equal(verify({risk:v}),'blocked');
+ for(const flag of ['sharedInterface','productionData','irreversible'])
+  assert.equal(verify({[flag]:null}),'blocked');
+});

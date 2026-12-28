@@ -1,0 +1,163 @@
+{
+  "deployment": "e5a74dea-016d-405f-a34e-8d085acc0a80",
+  "activeVersion": "3cbd00e0-5f6e-4313-968f-c307f14331ab",
+  "base": {
+    "formal-household-economy.mjs": "c8d9e57c0488ec5138598fe3a19ddc66bce724e699911614d0295385b4073a36",
+    "pop-formal-generated-runtime.mjs": "aa21e0f2f959ab3a7ae349f0c4c8f10a6f3e540665652517afff2e2b3945f751",
+    "pop-formal-legacy-runtime.mjs": "c7cddd06ab523da80429735d64ca85be6ac44afec9909976956fe95ca3f1d918",
+    "pop-named-market-runtime.mjs": "385ebef1ae9becbf3b7e5f912eff68d6734640e552c9e23468395d2d06a8baf8",
+    "pop-pilot-runtime.mjs": "0c523b87806b466bb3d2266887cfeb465db5e31d1a041a83c877ab2ba3f56803",
+    "pop-service-pilot-runtime.mjs": "b75ab454bd50ba5b6de41c10469e416e1abba01686db0af837e9c45f3ed34eb5",
+    "worker.js": "83bcfb51f72621cd962a1da2bb189e856c505faec6e752b2bcfec6a26de1d6fb",
+    "pop-catalog-staffing-runtime.mjs": "1a1675838d34b998dec827d0a0d6ba6be958d26f10a8998fd1cdb30e74196bcc",
+    "pop-lifecycle-pilot-runtime.mjs": "c74c373a3909955635659e242eb1e3794d31e7b5c725e42ee78a0c1c8fdfb035",
+    "pop-national-runtime.mjs": "c15034a59602231443c866a8591dafa4511a27d4b939a2ab63cc4fbff59d51ce",
+    "pop-retail-pilot-runtime.mjs": "bafb9515349e165291d41c397690e87177c732599d7ed5d600b0fecf584f141c"
+  },
+  "main": "bc74a1c30dbb7f2ebf970e53408b1655492d0676ca835c44dd34503314c9d105",
+  "oldAssets": 189,
+  "newAssets": 190,
+  "changedAssets": [
+    "/open-world.html",
+    "/city2d.js",
+    "/city2d-society.js",
+    "/city2d-municipal-panel.js"
+  ],
+  "unchangedAssets": 186,
+  "sourceBytes": 4215456,
+  "targetBytes": 4236993,
+  "reversible": true,
+  "patches": [
+    {
+      "label": "/city2d-society.js",
+      "offset": 3929251,
+      "length": 59739,
+      "oldSha": "1b7cdd7ea5184f914fe70e202901580c3a43f609b63c316aad089085601b2ee8",
+      "newSha": "76459a112cd4ff3272a84081d394316297d698385737a6848037edf709b248b8"
+    },
+    {
+      "label": "/city2d.js",
+      "offset": 2994872,
+      "length": 269535,
+      "oldSha": "02e271787bffa5dc9b7f72e5de517c2dbb890267309e11a11f17ce51f320c208",
+      "newSha": "beb33daeacd31f9d6b70818b00bf8d5d5fa86bd73bb13a2af1b948033d7b4b07"
+    },
+    {
+      "label": "/open-world.html",
+      "offset": 2422436,
+      "length": 8809,
+      "oldSha": "e909a3b1fa6616fcf0ddaec253e1de4b6d2ec3bddc18c263de425dbdbfcfbb36",
+      "newSha": "213fb7d49fd009e8492209df488d836ec72b52d1eb732e6da4808a39e88e4507"
+    },
+    {
+      "label": "one new static asset existing route wildcard",
+      "offset": 2413667,
+      "length": 8,
+      "oldSha": "d5ba630f57fd9f70455b5d7dcdc393c77fae1abdbe677efa19eeaafb9956be95",
+      "newSha": "b160483640c12fa75f1b5aae608083c062c1fae4e09ba350c3dd585d0e049de5"
+    },
+    {
+      "label": "formal isolated host factory",
+      "offset": 2413602,
+      "length": 64,
+      "oldSha": "683ebe9732be6d48270d1b15540d6852deb3ae128182fde8d5f8206e28106886",
+      "newSha": "1fc257ace0a01850f492f06fc56a737914e121d918b5c6b5c611c2d128b682ac"
+    },
+    {
+      "label": "GET-only exact route guard",
+      "offset": 2405145,
+      "length": 61,
+      "oldSha": "564637d7e9ac10f16261ea5229bd48d54502d7906833029bcb3b1acbf22530e4",
+      "newSha": "ccb2113b4fceae185b5c8fb5faebfe7361b85943093b13515bff0919023b63cd"
+    },
+    {
+      "label": "signed GET projected cases",
+      "offset": 2352755,
+      "length": 49,
+      "oldSha": "492cfa9f38de619c25028a192989dbedd7c1f56be02c26e1908a5f174c2ddc8d",
+      "newSha": "3f970534204aa41525dcc239ec81dd3f4d97180d178fd9b109b4103dca61c489"
+    },
+    {
+      "label": "signed sibling municipal feed; retain population/other feeds",
+      "offset": 2352211,
+      "length": 117,
+      "oldSha": "7d7d3ca0a857b29dfef9591157fde1fc8318e4c75cc181f457255bdde2d1d014",
+      "newSha": "1af2a8699fb1c25ec3fdccc6ee19e0810a040d10b28816b395238f0cd5c31841"
+    },
+    {
+      "label": "signed POST projected cases",
+      "offset": 2219403,
+      "length": 48,
+      "oldSha": "e2becaa1e30bc175c63a13a0ccf5d8cb76a956e3e78938765e3d3c9628d3029a",
+      "newSha": "72502a5e6e8bb988792d1dcd5ddef8218bff8aafa86e0af2b286ae5c233fc992"
+    },
+    {
+      "label": "same existing formal scope",
+      "offset": 2209132,
+      "length": 34,
+      "oldSha": "164c96c97decee750254db4ce4dc3579fc424b983478de297da2945bb7e62763",
+      "newSha": "c782efd865038f9deaec8649696f9c4d942e67c58bd99b1e529c1da9a810575b"
+    },
+    {
+      "label": "private cases stripped from generic public projection",
+      "offset": 2153159,
+      "length": 40,
+      "oldSha": "41b51041406c762dfd5aa5689e4548c13bb2d5a3b121c831f017e2e807e4c8e2",
+      "newSha": "ceb033912e92f47c8cf928c79ba6d1cfb55835d3d20bf133356ff40baef4ddb5"
+    },
+    {
+      "label": "formal model action only",
+      "offset": 2139667,
+      "length": 38,
+      "oldSha": "65d648b9733dc941c6a174afca6413c13364999fb436a5ee8871c86828b4ea13",
+      "newSha": "d1a48ea3b92eeadcf4880a3fa654957fbe46dbdf955ac57f49a955b6b6331dae"
+    }
+  ],
+  "sourceGit": "cac5d375dcfcbe7c87e214f506b2f30168b5ecd1",
+  "deltaEncoding": "gzip-base64 concatenated UTF16 patch JSON",
+  "deltaChars": 354908,
+  "parts": [
+    {
+      "path": "development/releases/municipal-r531/delta-00.b64",
+      "chars": 80000
+    },
+    {
+      "path": "development/releases/municipal-r531/delta-01.b64",
+      "chars": 80000
+    },
+    {
+      "path": "development/releases/municipal-r531/delta-02.b64",
+      "chars": 80000
+    },
+    {
+      "path": "development/releases/municipal-r531/delta-03.b64",
+      "chars": 80000
+    },
+    {
+      "path": "development/releases/municipal-r531/delta-04.b64",
+      "chars": 34908
+    }
+  ],
+  "test": {
+    "exactPackedVM": "PASS",
+    "modules": 11,
+    "signedGET": true,
+    "signedPOST": true,
+    "registeredReceipt": "accepted-for-review",
+    "unverifiedNpcDuty": null,
+    "allBalancesUnchanged": true,
+    "formalNpcEvents": 0,
+    "privacy": true,
+    "asset": 200,
+    "nationalPopulationFeedPreserved": true,
+    "sourceTargetedPassed": 10,
+    "sourceOptionalNativeD1Skipped": 1,
+    "priorSourceAcceptance": "9/9",
+    "productionAcceptance": false
+  },
+  "release": "R532 candidate (not deployed)",
+  "bindingsUnchanged": 53,
+  "addModules": 0,
+  "addBindings": 0,
+  "addRoutes": 0
+}

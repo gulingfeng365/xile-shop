@@ -1,0 +1,252 @@
+{
+  "sourcePR": {
+    "number": 1082,
+    "head": "f3008ca77df3e49831e19b9d2b43987897d5b3f6",
+    "base": "0e5e97363dc881b5111777e546f5bc9f1a7e62c5",
+    "originalLayoutBlob": "b43f0797daaf85b94800da91a33549068335e091",
+    "originalVisitBlob": "ff8251ee406b835af3edd450413a7ae8b7e145b4",
+    "historicalAuthorEvidence": "Original PR reports Node 4/4, isolated Chromium 156 desktop 1280x800/mobile390x844 2 complete visits; not this candidate or website verification"
+  },
+  "pin": {
+    "main": "c8048762bb51d2e6df1b4b24d6c54a3be9e660f3ab6b407f45cbf0c7591653b8",
+    "moduleCount": 36,
+    "assets": 263,
+    "city": "e931e923744b91e84fb8d72027d2cde8c6a6073c7d24c44d24ff1272d7210c8c",
+    "shell": "ceaf0799bcfb1ed11b6f76464515b95ddf0dcbc60c326167c24b9f99a6875b0e",
+    "interior": "f076942a14dc5f869d210e7223f709f58422a70fec4080d183d8f730bc64286e"
+  },
+  "isolatedPacked": {
+    "before": "c8048762bb51d2e6df1b4b24d6c54a3be9e660f3ab6b407f45cbf0c7591653b8",
+    "after": "d02704127fdb961e7ed58806c658a15ceac5d7ef1961100cf0b9ebf5fd583e4d",
+    "inverse": "c8048762bb51d2e6df1b4b24d6c54a3be9e660f3ab6b407f45cbf0c7591653b8",
+    "oldAssets": 263,
+    "newAssets": 265,
+    "unchangedAssets": 261,
+    "unchangedModules": 35,
+    "changed": [
+      {
+        "path": "/city2d.js",
+        "before": "e931e923744b91e84fb8d72027d2cde8c6a6073c7d24c44d24ff1272d7210c8c",
+        "after": "ead8cd31d5bfb41af52a46074c2f9323ade71b4820bd23bda861fcb0e34de464"
+      },
+      {
+        "path": "/open-world.html",
+        "before": "ceaf0799bcfb1ed11b6f76464515b95ddf0dcbc60c326167c24b9f99a6875b0e",
+        "after": "1536738312a95412f6340c5794159be2dcbfb484b85460b5a743f6561fee01ea"
+      },
+      {
+        "path": "/city2d-rural-visit-layout.js",
+        "before": null,
+        "after": "6017579e01308aef30f618ae7957f7873bf28b08a561e2ea114c7cec03a2f0b8"
+      },
+      {
+        "path": "/city2d-rural-visit.js",
+        "before": null,
+        "after": "db32b7b5cd3b3d598df6a69eb1d1b5a98e746b7fcc275f2c4d30d7d9e5c73af6"
+      }
+    ],
+    "mode": "isolated-ui-candidate-not-website-acceptance",
+    "formalWrites": 0,
+    "exteriorStaticMapChanged": false
+  },
+  "actualCurrentPublicFeederReceipts": [
+    {
+      "spec": {
+        "source": "YD-CG-02/village/0153",
+        "kind": "village",
+        "district": "YD-CG-02-D04",
+        "name": "潮市区新村31",
+        "link": "F/YD-CG-02/village/0153",
+        "path": [
+          [
+            433.326598,
+            73.403928
+          ],
+          [
+            433.34275369014085,
+            73.36759013521126
+          ]
+        ],
+        "profile": "spacious"
+      },
+      "proof": {
+        "source": "YD-CG-02/village/0153",
+        "district": "YD-CG-02-D04",
+        "rightsAssigned": false
+      },
+      "receipt": [
+        "road-203880457",
+        [
+          10399916,
+          1761388
+        ],
+        [
+          10399916,
+          1761412
+        ],
+        [
+          [
+            10399811,
+            1761198
+          ],
+          [
+            10400021,
+            1761198
+          ],
+          [
+            10400021,
+            1761365
+          ],
+          [
+            10399811,
+            1761365
+          ]
+        ],
+        "spacious",
+        106.66666666666667,
+        6,
+        6,
+        2
+      ]
+    },
+    {
+      "spec": {
+        "source": "YD-BC-02/village/0005",
+        "kind": "village",
+        "district": "YD-BC-02-D01",
+        "name": "辰湾区新村9",
+        "link": "F/YD-BC-02/village/0005",
+        "path": [
+          [
+            522.080744,
+            215.067934
+          ],
+          [
+            522.02199908,
+            215.05591832434783
+          ]
+        ],
+        "profile": "spacious"
+      },
+      "proof": {
+        "source": "YD-BC-02/village/0005",
+        "district": "YD-BC-02-D01",
+        "rightsAssigned": false
+      },
+      "receipt": [
+        "road-597308753",
+        [
+          12530156,
+          5161228
+        ],
+        [
+          12530156,
+          5161252
+        ],
+        [
+          [
+            12530051,
+            5161038
+          ],
+          [
+            12530261,
+            5161038
+          ],
+          [
+            12530261,
+            5161205
+          ],
+          [
+            12530051,
+            5161205
+          ]
+        ],
+        "spacious",
+        106.66666666666667,
+        6,
+        6,
+        2
+      ]
+    }
+  ],
+  "isolatedUnit": {
+    "mode": "isolated candidate layout and controller unit test with synthetic tile objects from exact current public feeder receipts; no live map runtime or browser",
+    "actualRoomsPerHouse": 11,
+    "actualBedsPerHouse": 6,
+    "layoutFixtures": 19,
+    "connectedFeaturePaths": 30,
+    "collisionCentersRejected": 37,
+    "homeRows": [
+      {
+        "home": "road-203880457#101",
+        "door": [
+          10399916,
+          1761388
+        ],
+        "landing": [
+          10399916,
+          1761412
+        ],
+        "rooms": 11,
+        "beds": 6,
+        "restoreSameFloor": true,
+        "invalidFloorDoorFallback": true,
+        "crossHomeRejected": true,
+        "blockedOrRemovedDoorRejected": true,
+        "privateFixtureState": true
+      },
+      {
+        "home": "road-597308753#101",
+        "door": [
+          12530156,
+          5161228
+        ],
+        "landing": [
+          12530156,
+          5161252
+        ],
+        "rooms": 11,
+        "beds": 6,
+        "restoreSameFloor": true,
+        "invalidFloorDoorFallback": true,
+        "crossHomeRejected": true,
+        "blockedOrRemovedDoorRejected": true,
+        "privateFixtureState": true
+      }
+    ],
+    "formalWrites": 0,
+    "oldGenericRestoreUntouched": true
+  },
+  "isolatedController": {
+    "negativeScopeOrTransportDenied": 17,
+    "validScope": true,
+    "sameHomeRestored": true,
+    "moduleFailureDoorFallback": true,
+    "unknownOrBlockedDoorRejected": true,
+    "oldGenericBranchContinues": true,
+    "formalWrites": 0
+  },
+  "scope": "Existing localStorage visual camera state, not server position, assets or ownership. No exterior static changes. Generic old rural indoor and old pose restoration unchanged. No new registered dwellings/real inhabitants.",
+  "blockers": [
+    "Actual current candidate native map/browser regression pending: environment offline; do not use prior #1082 browser evidence as current acceptance. Original exact #1082 PR base mismatch/cache drift; G02 approval and shared-source integration needed. No formal publish."
+  ],
+  "isolatedExecutedTests": [
+    {
+      "name": "layout every room & fixture reachable; every wall/furniture center blocks",
+      "pass": true
+    },
+    {
+      "name": "synthetic tile fixture from the exact two public feeder receipts, scoped local pose/door fallback and furniture",
+      "pass": true
+    },
+    {
+      "name": "actual new controller gate excludes account scope changes and active rides",
+      "pass": true
+    },
+    {
+      "name": "actual new namespace branch fails closed, generic old indoor continues unchanged",
+      "pass": true
+    }
+  ],
+  "isolatedExecutedTestsEnvironment": "V8 hosted JS; exact 4 source tests with assertion shim and synthetic tile fixtures; native Node package and browser not available this turn."
+}

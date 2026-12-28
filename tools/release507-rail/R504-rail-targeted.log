@@ -1,0 +1,37 @@
+✔ only the existing old-rail button moves on mobile or orientation change; it never clicks by itself (5.966253ms)
+✔ legacy mobile confirmation is below the map in existing interactions, never duplicated in formal markup (46.253263ms)
+✔ reverse G102 external coach camera follows live rail motion without moving the rider (2.233488ms)
+✔ the map frame does not leave the exterior for passive gear or an old path (4.172652ms)
+✔ the production G102 paint callbacks preserve rider coordinates and one authorized train phase between aisle, coach window and exterior (17.573871ms)
+✔ completed rail history distinguishes K102, G102 and unknown legacy services without reordering (13.794506ms)
+✔ G102 mounts a non-modal map overlay rather than a second route card or control set (4.488797ms)
+✔ touch layout remains out of the map grid and every expanded control is reachable (5.40053ms)
+✔ narrow train and map option trays cannot overlap or change the underlying controls (0.918356ms)
+✔ the actual G102 view switch is first in visual and keyboard order and remains a full touch target (8.233225ms)
+✔ every published mode requires the exact named station and its mode checkpoint (2.940714ms)
+✔ through riders may stay on the same service; line changes cannot ride through (411.145932ms)
+✔ built official entry connects the route plan, shuttles and booking to physical gates (4.998715ms)
+✖ the exact Android screenshot route is entirely planning, while both actual Silver directions are visible (5.957487ms)
+✔ an operating first leg is preserved without inventing or auto-boarding the graph continuation (271.461825ms)
+✔ partial travel gets measurably closer without claiming a guaranteed last-mile path (2.882999ms)
+✔ rail retains its physical gate while unauthorised scheduled airport supply remains hidden (1.860427ms)
+✔ generic stop fallback uses verified walk distance from current feet and no synthetic route (1.191409ms)
+ℹ tests 18
+ℹ suites 0
+ℹ pass 17
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 6984.198392
+
+✖ failing tests:
+
+test at tools/city2d-transit-presentation.test.mjs:6:1
+✖ the exact Android screenshot route is entirely planning, while both actual Silver directions are visible (5.957487ms)
+  TypeError [Error]: Cannot read properties of undefined (reading 'path')
+      at TestContext.<anonymous> (file:///tmp/xl32504-rail-exact/tools/city2d-transit-presentation.test.mjs:7:64)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at Test.start (node:internal/test_runner/test:1292:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:358:17)

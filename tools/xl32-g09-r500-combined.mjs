@@ -1,0 +1,34 @@
+// Exact #592 and #598 composition. Build and prove rollback; never upload.
+import {readFileSync,writeFileSync} from 'node:fs';
+import {gunzipSync} from 'node:zlib';
+import assert from 'node:assert/strict';
+import {continuityPatch} from './xl32-g09-reentry.mjs';
+import {fireFloor} from './xl32-g09-fire-floor.mjs';
+import {cityAssetPatch,sha} from './xl32-g09-host.mjs';
+const [input,expectedMain,output,deltaFile]=process.argv.slice(2);
+assert.ok(input&&/^[a-f0-9]{64}$/.test(expectedMain)&&output);
+const before=readFileSync(input,'utf8');assert.equal(sha(before),expectedMain);
+const unpack=s=>new Map([...s.matchAll(/"(\/[\w.-]+\.(?:js|mjs|css|html))":"([A-Za-z0-9+/=]+)"/g)].map(([,k,v])=>[k,v]));
+const a=unpack(before);
+const city='69f0767df52f5932bb26df46f2ce443815aa4b8d4cd12b7082c17268e0345765';
+const page='90a81bca582d12d2bf9bb75cb8a3392d941b533a501c7011dda3a8942f6ee558';
+assert.equal(sha(gunzipSync(Buffer.from(a.get('/city2d.js'),'base64'))),city);
+assert.equal(sha(gunzipSync(Buffer.from(a.get('/open-world.html'),'base64'))),page);
+const first=continuityPatch(before,{main:expectedMain,city,page});
+const second=cityAssetPatch(first.body,{main:first.report.worker,city:first.report.city,page:first.report.page},'firefloor',fireFloor);
+const b=unpack(second.body);
+assert.deepEqual([...a.keys()],[...b.keys()]);
+const affected=[...a.keys()].filter(k=>a.get(k)!==b.get(k));
+assert.deepEqual([...affected].sort(),['/city2d.js','/open-world.html']);
+const deltas=affected.map(k=>{
+ const old=JSON.stringify(k)+':'+JSON.stringify(a.get(k));
+ const after=JSON.stringify(k)+':'+JSON.stringify(b.get(k));
+ assert.equal(before.split(old).length,2);
+ const offset=before.indexOf(old);
+ return [offset,old.length,after];
+}).sort((a,b)=>b[0]-a[0]);
+let replay=before;for(const [offset,len,after] of deltas)replay=replay.slice(0,offset)+after+replay.slice(offset+len);
+assert.equal(replay,second.body);
+writeFileSync(output,replay,{flag:'wx',mode:0o600});
+if(deltaFile)writeFileSync(deltaFile,JSON.stringify(deltas),{flag:'wx',mode:0o600});
+console.log(JSON.stringify({original:expectedMain,continuity:first.report,fire:second.report,affected,all:a.size,bytes:Buffer.byteLength(replay)}));

@@ -33,8 +33,10 @@ export function routeEdges(a,b){
  return list
 }
 
-export function motorway(x,y,destination,{surveyOnly=false}={}){
- const from=nearestSeat(x,y),steps=routeEdges(from,destination);
+export function motorway(x,y,destination,{surveyOnly=false,expressId}={}){
+ const from=nearestSeat(x,y);
+ const direct=expressId&&graph[from]?.find(e=>e.id===expressId&&e.to===destination&&alignments.get(e.id)?.level===3);
+ const steps=expressId?(direct?[{...direct,from}]:[]):routeEdges(from,destination);
  if(!steps.length)return;
  const line=[];
  function add([u,v],edge){
@@ -82,7 +84,79 @@ export function motorway(x,y,destination,{surveyOnly=false}={}){
   const edge=path[hi].edge;
   return {x:a+dx*offset-dy*side,y:b+dy*offset+dx*side,heading:Math.atan2(dy,dx),edge}
  }
- return {x,y,from,destination,steps,length,point,at:0,side:56,cruise:false,speed:0}
+ return {x,y,from,destination,gates:roadGates(steps),steps,length,point,at:0,side:56,cruise:false,speed:0}
+}
+// Distance in street units, dt in real seconds. Integrate the partial
+// interval before reaching the cap (or zero) even on a slow frame.
+export function roadMotion(v,dt,gas,brake,top,accel){
+ // Responsive launch and low-speed parking, then the original power
+ // curve at cruising speed. Split the frame exactly at the speed knee.
+ const cap=Math.max(0,top),knee=Math.min(180,cap);
+ let speed=Math.max(0,Math.min(v,cap)),distance=0,left=Math.max(0,dt);
+ const segment=(a,end)=>{
+  if(!left||!a)return;
+  const elapsed=Math.max(0,Math.min(left,(end-speed)/a));
+  const next=elapsed===left?speed+a*elapsed:end;
+  distance+=(speed+next)*.5*elapsed;
+  left-=elapsed;
+  speed=next
+ };
+ if(brake)segment(-340,0);
+ else if(gas){
+  if(speed<knee)segment(accel*.44,knee);
+  segment(accel*.28,cap)
+ }else{
+  if(speed>knee)segment(-85,knee);
+  segment(-124,0)
+ }
+ return {speed:Math.max(0,Math.min(cap,speed)),distance:distance+left*speed}
+}
+export function roadGates(steps){
+ const gates=[];
+ let start=0;
+ for(const edge of steps){
+  if(edge.level===3){
+   const at=start+Math.min(2400,(edge.end-start)/3);
+   gates.push({at,id:edge.id,from:edge.from,to:edge.to,fee:2,paid:false})
+  }
+  start=edge.end
+ }
+ return gates
+}
+export function passGate(q,gate,method){
+ if(!gate||gate.paid||!q.gates.includes(gate)||q.at<gate.at-1||q.at>gate.at+1||
+    (method==='ETC'?(!q.etc||q.speed>134):method!=='人工'||q.speed>0))return false;
+ if(!q.issue?.(gate,method))return false;
+ gate.paid=true;
+ q.receipt={gate,method};
+ return true
+}
+export function roadAccount(store,key){
+ const empty=()=>({etc:false,balance:100,log:[]});
+ function read(){
+  try{
+   const data=JSON.parse(store.getItem(key));
+   if(typeof data?.etc==='boolean'&&Number.isSafeInteger(data.balance)&&data.balance>=0&&data.balance<=100&&Array.isArray(data.log))return data
+  }catch{}
+  return empty()
+ }
+ function save(data){
+  try{store.setItem(key,JSON.stringify(data));return true}catch{return false}
+ }
+ return {read,enable:etc=>save({...read(),etc}),refill:()=>save({...read(),balance:100}),
+  issue(g,method){
+   const d=read();
+   if(method==='ETC'&&!d.etc||d.balance<g.fee)return false;
+   d.balance-=g.fee;
+   d.log=[{id:g.id,from:g.from,to:g.to,method,fee:g.fee,at:Date.now()},...d.log].slice(0,20);
+   return save(d)
+  }}
+}
+export function roadClass(edge){
+ return ['联络道','州内公路','市际公路','高速公路'][edge.level]+' '+edge.id
+}
+export function expressLinks(){
+ return roads.filter(r=>alignments.get(r[3])?.level===3).map(([from,to,km,id])=>({from,to,km,id}))
 }
 export function drive(q,dt,gas,steer,brake,reverse,top,accel){
  if(brake||reverse){
@@ -90,14 +164,36 @@ export function drive(q,dt,gas,steer,brake,reverse,top,accel){
  }
  const moving=q.cruise||gas;
  const remaining=(q.stopAt??q.length)-q.at;
- const max=reverse?Math.min(156,top):q.pullOver?Math.min(top,Math.max(35,Math.sqrt(1800*remaining))):top;
- q.speed=Math.max(0,Math.min(max,q.speed+dt*(brake?-1450:moving?accel:-630)));
- const distance=q.speed*dt*(reverse?-1:1);
+ const gate=q.gates?.find(g=>!g.paid);
+ const gap=gate?gate.at-q.at:Infinity;
+ if(q.failedGate&&(q.failedGate!==gate||gap>0))delete q.failedGate;
+ const target=q.etc?unit*20/3600:0;
+ const limit=[40,60,90,120][q.point(q.at).edge.level]??90;
+ const max=reverse?Math.min(156,top):Math.min(top,limit*unit/3600,
+  q.pullOver?Math.max(35,Math.sqrt(360*Math.max(0,remaining))):Infinity,
+  gate?Math.max(12,Math.sqrt(target*target+360*Math.max(0,gap))):Infinity);
+ const motion=roadMotion(q.speed,dt,moving,brake,max,accel);
+ q.speed=motion.speed;
  const last=q.at;
- q.at=Math.max(0,Math.min(q.stopAt??q.length,last+distance));
- if(!q.at&&reverse)q.speed=0;
+ q.at=Math.max(q.official?(q.entryAt??0):0,Math.min(q.stopAt??q.length,gate?.at??Infinity,last+motion.distance*(reverse?-1:1)));
+ if(gate&&q.at===gate.at&&!reverse){
+  q.speed=Math.min(target,q.speed);
+  if(q.failedGate===gate||!passGate(q,gate,'ETC')){
+   if(q.official&&q.etc&&q.waitingGate!==gate)q.resumeCruise=q.cruise;
+   q.speed=0;q.cruise=false;q.failedGate=gate;q.waitingGate=gate
+  }
+ }
+ if(reverse||q.waitingGate?.paid)delete q.waitingGate;
+ const distance=q.at-last;
+ if(q.at===(q.official?(q.entryAt??0):0)&&reverse)q.speed=0;
  const lanes=laneCount(q.point(q.at).edge.level);
- if(!q.pullOver)q.side=Math.max(44,Math.min(lanes*78-8,q.side+Math.abs(distance)*steer*.26));
+ if(!q.pullOver){
+  // Fine corrections around centre, with full travel for parking.
+  const axis=Math.min(1,Math.max(-1,steer));
+  const steering=axis*(.6+.4*Math.abs(axis));
+  const gain=.32-.12*Math.min(1,q.speed/500);
+  q.side=Math.max(44,Math.min(lanes*78-8,q.side+Math.abs(distance)*steering*gain))
+ }
  if(q.pullOver){
   q.side=Math.min(lanes*78+42,q.side+Math.abs(distance)*.35);
   if(q.at>=q.stopAt){q.speed=0;q.cruise=false}
@@ -109,7 +205,10 @@ function laneCount(level){return level>=3?3:level===2?2:1}
 export function roadLabel(q){
  if(q.pullOver)return (q.pullOver==='exit'?'距下一出口 ':'应急靠边 ')+Math.ceil((q.stopAt-q.at)/24)+' 米';
  const edge=q.point(q.at).edge;
- return edge.id+' → '+cityNames[edge.to]+' '+(Math.max(0,edge.end-q.at)/unit).toFixed(1)+' km · 全程余 '+((q.length-q.at)/unit).toFixed(1)+' km'
+ const g=q.gates?.find(g=>!g.paid);
+ if(q.receipt&&q.at>=q.receipt.gate.at&&q.at-q.receipt.gate.at<1800)return q.receipt.method+' 已扣 2 '+(q.official?'联邦币':'点')+' · 放行';
+ if(g&&g.at-q.at<12000)return g.id+' 收费站 '+Math.ceil((g.at-q.at)/24)+' 米 · '+(q.etc?'ETC 20 km/h':'人工停车')+' · 2 '+(q.official?'联邦币':'点');
+ return roadClass(edge)+' → '+cityNames[edge.to]+' '+(Math.max(0,edge.end-q.at)/unit).toFixed(1)+' km · 全程余 '+((q.length-q.at)/unit).toFixed(1)+' km'
 }
 
 const palettes=[
@@ -206,6 +305,30 @@ export function paintRoad(c,q,w,h,zoom,angle,t,vehicle,stamp){
    c.font='16px sans-serif';c.fillText(center.edge.id+'  '+(Math.max(0,center.edge.end-at)/unit).toFixed(1)+' km',0,-88)
   })
  }
+ for(const g of q.gates??[]){
+  if(g.at<from-260||g.at>to+260)continue;
+  const at=g.at+124,open=g.paid;
+  ribbon(124,224,'#245f60',at-175,at+164);
+  for(let i=0;i<3;i++){
+   const side=54+78*i;
+   ribbon(side-39,10,'#e6b952',at-145,at+136);
+   ribbon(side,62,open?'#82eab4':'#fff5db',at-67,at-60);
+   if(!open)for(let j=0;j<6;j++)ribbon(side-30+j*12,12,j%2?'#f7f7ed':'#ce4b39',at-8,at+2);
+   upright(at,side-36,()=>{
+    c.fillStyle='#163f48';c.fillRect(-8,-60,16,60);
+    c.fillStyle='#fff0c6';c.fillRect(-6,-39,12,14);
+    c.fillStyle=open?'#76fbc6':'#ff7154';c.fillRect(-5,-55,10,10)
+   })
+  }
+  upright(at,132,()=>{
+   c.save();c.fillStyle='#103d41';c.fillRect(-131,-116,262,58);
+   c.fillStyle='#c6ede2';c.fillRect(-131,-116,262,4);
+   c.textAlign='center';c.font='bold 17px sans-serif';c.fillStyle='#fff';
+   c.fillText(g.id+' · '+cityNames[g.from]+'收费站',0,-91);
+   c.fillStyle=open?'#8cfac7':'#ffe19a';c.font='bold 15px sans-serif';
+   c.fillText(open?'已缴费  ↑  放行':q.etc?'ETC  ↓  20 km/h':'人工收费  ·  停车缴费',0,-68);c.restore()
+  })
+ }
  // Vehicles are anchored to a lane and shared clock. Passing traffic has
  // a continuous position even when it enters the frame around a bend.
  for(let lane=0;lane<lanes;lane++){
@@ -256,12 +379,21 @@ export function stopPanel(root,choose){
 
 // Only the short connection to the nearest surveyed entry may enter the
 // ribbon. The national graph alone does not prove a drivable local ramp.
-export function verifiedRoadMouth(route,position,sweptClear,{maxDistance=64}={}){
+export function verifiedRoadMouth(route,position,sweptClear,{maxDistance=64,canEnter}={}){
  if(!route?.steps?.length||typeof route.point!=='function')return {state:'no-road'};
  // Surveyed on the formal Joy City → Yunbu eastbound lane (T0087).
  // If the permanent road geometry changes, fall back to the real first point.
  const surveyed=route.from===0&&route.destination===1&&route.steps[0].id==='T0087'&&route.length>704?route.point(680,route.side):null;
- const at=surveyed&&Math.hypot(surveyed.x-7894119.913,surveyed.y-8349506.093)<.5?680:0;
+ let at=surveyed&&Math.hypot(surveyed.x-7894119.913,surveyed.y-8349506.093)<.5?680:0;
+ if(canEnter){
+  const last=Math.min(2120,route.length-24);
+  const safe=d=>canEnter(route.point(d,route.side))&&canEnter(route.point(d+24,route.side));
+  if(!safe(at)){
+   at=0;
+   while(at<=last&&!safe(at))at+=24;
+   if(at>last)return {state:'no-entry'}
+  }
+ }
  const target=route.point(at,route.side);
  if(![target?.x,target?.y,target?.heading,position?.x,position?.y,position?.heading].every(Number.isFinite))return {state:'no-entry'};
  if(Math.hypot(target.x-position.x,target.y-position.y)>maxDistance)return {state:'before-entry',target,at};

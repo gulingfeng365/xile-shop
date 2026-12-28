@@ -1,0 +1,9 @@
+{
+  "nativeVerified25ModuleSHA": true,
+  "fullExactNative": "CONTROL default-disabled-no-map-header 404\r\nCONTROL ordinary-user 404\r\nCONTROL tampered-user 404\r\nCONTROL cross-site 404\r\nCONTROL duplicate-view 403\r\nCONTROL owner-direct-navigation 200\r\nHTTP default-disabled 404 not-open\r\nHTTP wrong-signed-account 403 not-authorized\r\nHTTP tampered-session 403 not-authorized\r\nHTTP wrong-origin 400 invalid-owner-request\r\nHTTP wrong-mode 403 undefined\r\nHTTP duplicate-query 400 invalid-owner-request\r\nHTTP wrong-method 400 invalid-owner-request\r\nHTTP out-of-config-sample 400 invalid-sample\r\nHTTP unverified-scope 409 scope-unverified\r\nHTTP expired 404 not-open\r\nFULL_NATIVE_GATE_PASS 25 no writes\r\n",
+  "actualWorkerd": "{\"status\":0,\"stdout\":\"WORKERD_POP_REVIEW_PASS 512 aggregate; default off; signed wrong owner/token; wrong host/epoch/scope; concurrency and replay; revoke; timeout retained lock; no production writes; synthetic identity provider\\n\",\"stderr\":\"workerd/server/server.c++:6943: debug: [ TEST ] formal-pop-review-inspection-test\\nworkerd/server/server.c++:6957: debug: [ PASS ] formal-pop-review-inspection-test (151.305024ms)\\n\"}\n",
+  "priorPositiveCombinedActualCatalog": "#875 identical C38 and POST behavior exact linked fixture native 512/512,390 adults,122 underage, no private data/changes,1379ms isolated; not production",
+  "actualBrowser": "not yet executed",
+  "productionWrites": 0,
+  "actualEmploymentAdded": 0
+}

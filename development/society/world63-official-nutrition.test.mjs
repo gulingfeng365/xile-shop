@@ -35,7 +35,7 @@ test('map uses real official food ownership, receipts and nutrition only, with s
   if(options.method==='POST')headers.set('Origin',origin);
   if(path===api)headers.set('X-Xile-Map-Mode','national-63');
   const req=new Request(origin+path,{...options,headers});
-  return path===officialNutritionURL?official.fetch(req,env,{waitUntil(){}}):map.fetch(req,env);
+  return map.fetch(req,env);
  };
  const auth=await deliver(a,account);assert.equal(auth.status,200);
  assert.match(auth.headers.get('Content-Security-Policy'),/connect-src[^;]+https:\/\/xn--fjqs1p.shop\/api\/nutrition(?:[ ;]|$)/);

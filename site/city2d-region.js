@@ -65,6 +65,39 @@ export function parcelSize(use,u,v,n,dy,place,spine){
  const back=n>=2?dy+280+localLane+14:place?.canal?102:12;
  return {w,depth:Math.floor(Math.min(depth*metre,v-back))}
 }
+const dryScenes=['plaza','pocket-park','courtyard','commercial-green','civic-square','meadow'];
+export function blockScenery(place){
+ if(!place)return;
+ if(place.scenery)return place.scenery;
+ if(place.pond)return 'pond';
+ if(place.canal)return 'canal';
+ return dryScenes[((place.n||0)+(place.area?.city??place.city??0))%dryScenes.length]
+}
+function keepSouthEntrance(lot,n){
+ return n<2||lot.officeCode||lot.use==='education'||lot.branch!=null||String(lot.plotId||'').startsWith('metro-')
+}
+function doorPoint(lot,facing){
+ const fp=lot.footprint||0;
+ if(facing==='N')return [lot.u,lot.v-fp-30];
+ if(facing==='E')return [lot.u+lot.w/2+30,lot.v-fp/2];
+ if(facing==='W')return [lot.u-lot.w/2-30,lot.v-fp/2];
+ return [lot.u,lot.v+30]
+}
+function streetFacing(lot,n,dy,placeInfo){
+ if(keepSouthEntrance(lot,n))return 'S';
+ // South parcels sit below the east-west street, so their main door faces
+ // that interior street or the nearer north-south street beside the lot.
+ const fp=lot.footprint||0,cx=420+(placeInfo?.bend||0),cy=280+dy;
+ const northGap=(lot.v-fp)-cy;
+ const sideGap=n%2?(lot.u-lot.w/2)-cx:cx-(lot.u+lot.w/2);
+ const prefer=sideGap<northGap?(n%2?'W':'E'):'N';
+ const order=[prefer,prefer==='N'?(n%2?'W':'E'):'N','S'];
+ for(const facing of order){
+  const [du,dv]=doorPoint(lot,facing);
+  if(du>=16&&du<=824&&dv>=16&&dv<=704)return facing
+ }
+ return 'S'
+}
 // Render geometry, doors and collision shapes come from the same four parcels.
 export function makeBlock(i,j,key,plots,venues,placeInfo,spine=false){
   const x=i*width,y=originY(j),dy=streetInset(j);
@@ -100,14 +133,20 @@ export function makeBlock(i,j,key,plots,venues,placeInfo,spine=false){
       if(b?.officeCode)lot.officeCode=b.officeCode;
       if(b?.sector!=null)Object.assign(lot,{city:b.city??placeInfo.city,sector:b.sector,firm:b.firm,form:b.form,closed:b.closed});
       if(b?.branch!=null)Object.assign(lot,{city:b.city,branch:b.branch});
+      lot.facing=streetFacing(lot,n,dy,placeInfo);
       block.lots.push(lot);
       if(b){
         const box=[u-w/2-9,v-depth,w+18,depth+7];
         block.boxes.push(box);
-        place(plot.plotId,u,v+30,name,site?'查看建设进度':'进入'+name,box);
+        const [du,dv]=doorPoint(lot,lot.facing);
+        place(plot.plotId,du,dv,name,site?'查看建设进度':'进入'+name,box);
         venues.set(plot.plotId,lot);
       }else if(['wetland','waterfront'].includes(plot.terrain))block.boxes.push([u-116,v-124,232,128]);
-      for(const side of [-1,1])block.trees.push([u+side*(w/2+42),v-15-(id*43+side*21+100)%70,(id+side+3)%3]);
+      for(const side of [-1,1]){
+        const doorSide=lot.facing==='E'&&side===1||lot.facing==='W'&&side===-1;
+        const tv=doorSide?v-(lot.footprint||0)+18:v-15-(id*43+side*21+100)%70;
+        block.trees.push([u+side*(w/2+(doorSide?58:42)),tv,(id+side+3)%3])
+      }
       if(!b&&plot.terrain==='forest')for(let k=0;k<8;k++)block.trees.push([u-90+k%4*59,v-20-80*(k>>2),k%3]);
     }
   }
@@ -122,7 +161,8 @@ export function makeBlock(i,j,key,plots,venues,placeInfo,spine=false){
   }
   if(placeInfo){
     const {city,bend}=placeInfo;
-    const pond=national?placeInfo.pond===true:city===2;
+    const pond=placeInfo.pond===true||!national&&city===2;
+    block.scenery=blockScenery(placeInfo);
     if(placeInfo.canal){
       block.boxes.push([0,0,339,91],[501,0,339,91]);
       block.trees=block.trees.filter(([,y])=>y>126)
@@ -146,6 +186,7 @@ export function makeBlock(i,j,key,plots,venues,placeInfo,spine=false){
     }
   }
   if(placeInfo){
+    block.scenery??=blockScenery(placeInfo);
     // The crown may overhang a lane. Trunks must clear its whole width,
     // including the curve back to the centre at the street boundary.
     for(const tree of block.trees){
@@ -158,7 +199,8 @@ export function makeBlock(i,j,key,plots,venues,placeInfo,spine=false){
   const sy=block.lake?628:dy+189;
   const stopX=spine?242:300+Math.min(0,placeInfo?.bend||0);
   block.boxes.push([stopX-18,sy-43,48,43,'bus-sign']);
-  place('stop'+key,stopX,sy+20,'公交站','查看公交站牌',[stopX-18,sy-43,48,43]);
+  // University Road: clear the national lane while staying below the sign.
+  place('stop'+key,stopX,sy+(national&&key===1?12:20),'公交站','查看公交站牌',[stopX-18,sy-43,48,43]);
   if(spine)block.trees=block.trees.filter(([u])=>u>=12&&u<=828);
   for(const [a,b] of block.trees)block.boxes.push([a-11,b-12,22,16]);
   return block

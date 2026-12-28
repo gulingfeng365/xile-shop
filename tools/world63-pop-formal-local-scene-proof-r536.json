@@ -1,0 +1,110 @@
+{
+  "baseDeployment": "3387ba20-a736-497a-914c-de6b59061312",
+  "baseVersion": "5346cc28-477f-48ae-a8c0-0de535ff0b30",
+  "modules": {
+    "pop-catalog-staffing-runtime.mjs": "1a1675838d34b998dec827d0a0d6ba6be958d26f10a8998fd1cdb30e74196bcc",
+    "pop-formal-generated-runtime.mjs": "aa21e0f2f959ab3a7ae349f0c4c8f10a6f3e540665652517afff2e2b3945f751",
+    "pop-formal-legacy-runtime.mjs": "c7cddd06ab523da80429735d64ca85be6ac44afec9909976956fe95ca3f1d918",
+    "pop-lifecycle-pilot-runtime.mjs": "c74c373a3909955635659e242eb1e3794d31e7b5c725e42ee78a0c1c8fdfb035",
+    "pop-named-market-runtime.mjs": "385ebef1ae9becbf3b7e5f912eff68d6734640e552c9e23468395d2d06a8baf8",
+    "pop-pilot-runtime.mjs": "0c523b87806b466bb3d2266887cfeb465db5e31d1a041a83c877ab2ba3f56803",
+    "pop-service-pilot-runtime.mjs": "b75ab454bd50ba5b6de41c10469e416e1abba01686db0af837e9c45f3ed34eb5",
+    "formal-household-economy.mjs": "c8d9e57c0488ec5138598fe3a19ddc66bce724e699911614d0295385b4073a36",
+    "pop-national-runtime.mjs": "c15034a59602231443c866a8591dafa4511a27d4b939a2ab63cc4fbff59d51ce",
+    "pop-retail-pilot-runtime.mjs": "bafb9515349e165291d41c397690e87177c732599d7ed5d600b0fecf584f141c",
+    "rescue-depot-bays-runtime.mjs": "258d829306cc719be027bcbe623533357d645419b546ee99cd45ded8d9fed3d7",
+    "worker.js": "991e4f48588aabdc5e1db60eae03dac666617339d76c9b30d50d1fde016912ef",
+    "pop-c38-formal-runtime.mjs": "6728631129f4fe706545f6e85b7f5e2233b53e328b182b5b4d0568fb6f7dbef9"
+  },
+  "moduleBytes": {
+    "pop-catalog-staffing-runtime.mjs": 1189214,
+    "pop-formal-generated-runtime.mjs": 48588,
+    "pop-formal-legacy-runtime.mjs": 18898,
+    "pop-lifecycle-pilot-runtime.mjs": 967904,
+    "pop-named-market-runtime.mjs": 923069,
+    "pop-pilot-runtime.mjs": 1288467,
+    "pop-service-pilot-runtime.mjs": 1355787,
+    "formal-household-economy.mjs": 11859,
+    "pop-national-runtime.mjs": 967072,
+    "pop-retail-pilot-runtime.mjs": 1340193,
+    "rescue-depot-bays-runtime.mjs": 304382,
+    "worker.js": 4287783,
+    "pop-c38-formal-runtime.mjs": 49632
+  },
+  "targetMain": "5d209a5e061af2dfb4aa8a02cd2b2e12d1f46a6010d362a46459418af0784787",
+  "targetBytes": 4292533,
+  "newModule": "pop-formal-local-scene-runtime.mjs",
+  "runtimeSha": "5bb675670bed1b247e0ad9df44bfa2f8835bfb3fc898689c0e028869d65561d8",
+  "assetsBefore": 194,
+  "changed": [
+    "/city2d.js",
+    "/open-world.html"
+  ],
+  "added": [
+    "/city2d-formal-local-scene-render.js",
+    "/city2d-formal-local-scene-overlay.js"
+  ],
+  "unchanged": 192,
+  "deltaSha": "8da0edefdea996495e89c408d252390c1afbcb7de57482f227d0a92f550f245e",
+  "encodedLength": 285216,
+  "reversible": true,
+  "patches": [
+    {
+      "label": "exact city2d independent visual-layer and two new assets",
+      "offset": 3023942,
+      "length": 269839,
+      "oldSha": "3b61c0a0f04f9cfdf4b34e4fc86bd70de6a0f353e156c2bfdaf54bcfd2acc9b4",
+      "nextSha": "e89740dbebdfd11eb6e46c87a7dd40d7093ee3baaed9f0bd70487773a1189b82"
+    },
+    {
+      "label": "exact open-world cache-bust",
+      "offset": 2449538,
+      "length": 8909,
+      "oldSha": "5d80303cfbcd5f5b4934316931bbff41ac187db0617846606d1d144d20637f81",
+      "nextSha": "b3edc91897c8f3de6d428863f7092bf2db27f18f727213581ff129d81dd691fc"
+    },
+    {
+      "label": "owner GET-only, single feed guard",
+      "offset": 2412924,
+      "length": 51,
+      "oldSha": "542560741e8f8525b128c7ec6fbaf782097c306eb6fc69a2a4775a3d39552ee5",
+      "nextSha": "8e426812651855bca15fbbfb92e2d4cafb7c91b8210f16f14028016e04c35161"
+    },
+    {
+      "label": "signed existing GET feed dispatch",
+      "offset": 2356023,
+      "length": 63,
+      "oldSha": "ebd467eeecfad2f2c8693386a0e96031a0bd2baac06803d80f9e2673ad6551af",
+      "nextSha": "5390d1f0e329865fe6491462e1817bcc0b5d0c1f396e05ed59b9d0ba5db2fe62"
+    }
+  ],
+  "newAssetSha": {
+    "/city2d.js": "14eea6d31f13902bafec700f9d5ce1f6ba17b7f849b4dca82cd7e37b487ba743",
+    "/open-world.html": "6b7433fbe76b470c8808595b45b4ab4d70514c024978973d65db879fc73400e3",
+    "/city2d-formal-local-scene-render.js": "ea73f4326d39effc5aed58ce4c1d4c707467a0aef479e5526a19854a8cf02f13",
+    "/city2d-formal-local-scene-overlay.js": "243cf637782aa8aae3cb0309181347259fc3a726fd0341fe7a732fdd9d2fe6ca"
+  },
+  "baseGit": "65268b41df899c7050744105fa587412fb50ccf2",
+  "bindings": 55,
+  "modulesAfter": 14,
+  "assetsAfter": 196,
+  "runtimeBytes": 1145040,
+  "runtimeParts": [
+    "tools/world63-pop-formal-local-scene-runtime-r536.part1.txt",
+    "tools/world63-pop-formal-local-scene-runtime-r536.part2.txt",
+    "tools/world63-pop-formal-local-scene-runtime-r536.part3.txt",
+    "tools/world63-pop-formal-local-scene-runtime-r536.part4.txt",
+    "tools/world63-pop-formal-local-scene-runtime-r536.part5.txt",
+    "tools/world63-pop-formal-local-scene-runtime-r536.part6.txt"
+  ],
+  "deltaParts": [
+    "tools/world63-pop-formal-local-scene-delta-r536.part1.txt",
+    "tools/world63-pop-formal-local-scene-delta-r536.part2.txt",
+    "tools/world63-pop-formal-local-scene-delta-r536.part3.txt",
+    "tools/world63-pop-formal-local-scene-delta-r536.part4.txt"
+  ],
+  "encoding": "concat trimmed parts → base64 → gzip → UTF-8",
+  "candidateOnly": true,
+  "superseded": true,
+  "releaseBlocked": "prior target no public wait behavior; scene visual actual Chromium incomplete. Do not activate before new exact candidate and visible test."
+}

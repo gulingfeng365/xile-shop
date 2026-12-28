@@ -1,0 +1,92 @@
+{
+  "release": "R139",
+  "scope": "Current-character evidence and UI only. No movement coefficients, health, assets, accounts or lifecycle mutation.",
+  "code": "a5a49203da903b12592cb094672d173e4c1d9952",
+  "baseGit": "11de6102ecb5e9ed87b9fbc6a841523074e3bd11",
+  "base": {
+    "version": "27efe3b1-0af4-4424-87c1-084dc7b28824",
+    "deployment": "85ff505e-c678-416e-9c90-ee28110fbe23",
+    "workerSHA256": "cd920eb69edb902c920b25f3ee15447d1931e741bf2118d7058b69c969c4fad3"
+  },
+  "active": {
+    "version": "f6a3cf84-fa07-47d4-9ea2-262317dae559",
+    "deployment": "cc250991-f117-4db0-bb67-1172a7e136c1",
+    "workerSHA256": "f35abb64860adbf3fb76734ce65de8728174b59441fdbdf8020db89676c6aec9",
+    "bytes": 2338554
+  },
+  "pack": {
+    "engine": "Web CompressionStream gzip; replace exact original gzip literals for rollback",
+    "changedOnly": [
+      {
+        "path": "/city2d.js",
+        "original": "c9c7a55ea469d3fdeba540a20bebb40dbf1b9b246f064d73fbfebd7a4163c6e4",
+        "final": "dcffb09ed491641336a04122df3e27025c32ad75715a3460c86c305a950828e8",
+        "originalGzip": "ece57f26bb3dae0f6036bd63eed2f9c1da03906f38d0a69c31ae37f6b444c4a4",
+        "finalGzip": "6ec0dccac8a493abbc1c427e25c34333950609885fe0c7b9cce9cf2d8db47f8b"
+      },
+      {
+        "path": "/open-world.html",
+        "original": "54b194eae45624b23634b35e5199cc40dcce1eeab9f51a70b72e495f93c17da1",
+        "final": "0a9e43f78ffd2517230cd1bb251a142283a64e1f47b1e42f186c593dda75f408",
+        "originalGzip": "3d1e89a77e012aa680e920004d0cd25525490f429ab0a9b865f8d9a0186b2dfe",
+        "finalGzip": "024e949b4eeacaf5e10e830075b8d475c4305354607b565dd8e6d85eb0d19053"
+      }
+    ],
+    "exactEdits": [
+      {
+        "path": "/city2d.js",
+        "edits": [
+          [
+            "function swimTraining(){return society?.tradeSnapshot()?.me?.sceneCondition?.swimTrained===true}",
+            "// Only existing server evidence can certify this role. A missing, rejected, or\n// false legacy projection means unknown; no explicit negative source is connected.\nfunction lakeSwimAssessment(){\n const snapshot=society?.tradeSnapshot(),me=snapshot?.me,identity=society?.pedestrianIntentIdentity?.();\n const scope=society?.visualReturnScope(),generation=me?.generation===undefined?1:me.generation;\n if(snapshot?.readOnly!==true||!scope||snapshot.visualReturnScope!==scope||\n    society?.sessionRejected()||!identity?.cid||identity.scope!==scope||identity.cid!==me?.cid||\n    !Number.isSafeInteger(generation)||generation<1)return 'unknown';\n // Worker certifies actorCid and generation together before projecting this field.\n return me.sceneCondition?.swimTrained===true?'trained':'unknown';\n}\n// Keep the existing movement coefficient separate from the new evidence label.\n// This patch does not rebalance unknown or trained water movement.\nfunction legacySwimPaceTraining(){return society?.tradeSnapshot()?.me?.sceneCondition?.swimTrained===true}"
+          ],
+          [
+            " const label=footing.kind==='shore'?'湖边浅水':swimTraining()?'湖中深水 · 已具备游泳能力':'湖中深水 · 未确认游泳能力，建议回岸';",
+            " const label=footing.kind==='shore'?'湖边浅水':lakeSwimAssessment()==='trained'?'湖中深水 · 已核验游泳资格':'湖中深水 · 游泳资格未核实，建议回岸';"
+          ],
+          [
+            "  const waterPace=fast.manual*lakePace(waterBefore,swimTraining());",
+            "  const waterPace=fast.manual*lakePace(waterBefore,legacySwimPaceTraining());"
+          ],
+          [
+            "   else tell(swimTraining()?'湖中深水 · 正在游泳。':'湖中深水 · 未确认游泳能力，请靠近岸边。');",
+            "   else tell(lakeSwimAssessment()==='trained'?'湖中深水 · 已核验游泳资格，正在游泳。':'湖中深水 · 游泳资格未核实，请靠近岸边。');"
+          ]
+        ]
+      },
+      {
+        "path": "/open-world.html",
+        "edits": [
+          [
+            "-federal-market-card-db0e20e-intercity-e6e2d98\"",
+            "-federal-market-card-db0e20e-intercity-e6e2d98-swim-evidence-a5a4920\""
+          ]
+        ]
+      }
+    ],
+    "reversesOriginal": true,
+    "unchangedBindingsAndRuntime": true,
+    "singleCacheSuffix": "-swim-evidence-a5a4920"
+  },
+  "officialQA": {
+    "time": "2026-12-19T13:03:00+08:00",
+    "account": "existing ordinary QA (no private identifiers)",
+    "viewport": "1363x936 desktop Chromium",
+    "before": "R137 original deep-water unconfirmed-capability wording and live return",
+    "after": [
+      "fresh load confirmed cache suffix",
+      "shore indication on actual shallow portion",
+      "manual input reached actual deep boundary, label 游泳资格未核实",
+      "clicked original 辅助回岸, avatar returned to shore and lake panel hid",
+      "100 life and 30 shield remained before, in water and after"
+    ],
+    "notCovered": [
+      "positive live certificate with already-certified normal account",
+      "damage or rescue written to production",
+      "real player or NPC succession",
+      "mobile physical touch"
+    ]
+  },
+  "independentPreflight": "Native Node syntax + 14 tests from full exact decoded map files and exact certificate function",
+  "queue": "https://github.com/gulingfeng365/xile-shop/issues/32#issuecomment-7861245691"
+}

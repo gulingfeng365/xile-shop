@@ -1,4 +1,4 @@
-import {placeBlock,coreX,coreY} from './city2d-grid.js';
+import {placeBlock,coreX,coreY,streetMotionMs} from './city2d-grid.js';
 import {localLane} from './city2d-grid.js';
 import {expansion} from './city2d-cities.js';
 // One cross-section shared by vehicle centres, ballast, boarding and collision.
@@ -91,15 +91,27 @@ export function section(road,u){
  return {mid:440+(rail.mid-440)*f,half:localLane+((road.tram?rail.half:express.half)-localLane)*f,mix:f}
 }
 export function railClock(t,dir=1){
- const phase=((t/1000+(dir<0?7:0))%16+16)%16;
- return {phase,waiting:phase<4,next:phase<4?0:Math.ceil(16-phase)}
+ const seconds=streetMotionMs(t)/1000+(dir<0?7:0);
+ const phase=((seconds%16)+16)%16;
+ return {phase,cycle:Math.floor(seconds/16),waiting:phase<4,next:phase<4?0:Math.ceil(16-phase)}
 }
 
 // 2号线首开两站。时间源是正式世界；线路没有单独启动时间。
 export const metro2Name='喜乐 2 号线';
 export const metro2Stops=Object.freeze(['银杏路','喜乐市政厅']);
 export const metro2Gate=Object.freeze({x:420,y:220,radius:29});
-export const metro2Dwell=200000,metro2Run=250000;
+// Formal station centres are 2.103 km apart (24,000 world units/km).
+// 150 physical seconds gives a mean running speed of about 50.5 km/h.
+// A 20 s station dwell allows real clients time to confirm actual doors.
+export const metro2LegacyRun=250000,metro2Dwell=1000000,metro2Run=7500000;
+// Old accepted 5-second journeys retain their saved arrival anchor.
+// A new service ID cannot alias a legacy timetable cycle even if due matches.
+export function metro2JourneyDuration(journey){
+ if(!journey||!metro2Link(journey.from,journey.to)||
+  !Number.isSafeInteger(journey.depart)||journey.depart<0||!Number.isSafeInteger(journey.until))return null;
+ const duration=journey.until-journey.depart;
+ return duration===metro2LegacyRun||duration===metro2Run?duration:null;
+}
 export const metro2Cycle=2*(metro2Dwell+metro2Run);
 export function metro2Link(from,to){
  return metro2Stops.includes(from)&&metro2Stops.includes(to)&&from!==to
@@ -116,7 +128,7 @@ export function metro2Sample(now){
  const due=start+n*leg,elapsed=now-due,from=metro2Stops[n],to=metro2Stops[1-n];
  const depart=due+metro2Dwell,until=depart+metro2Run;
  const doors=Math.max(0,Math.min(1,elapsed/25000,(metro2Dwell-elapsed)/25000));
- return {id:metro2Name+':'+due,from,to,due,depart,until,docked:elapsed<metro2Dwell,doors,
+ return {id:metro2Name+':v2:'+due,from,to,due,depart,until,docked:elapsed<metro2Dwell,doors,
    fraction:Math.max(0,Math.min(1,(now-depart)/metro2Run))};
 }
 // Call only after world.expand has installed the national collision bounds.
@@ -146,13 +158,109 @@ export function metro2AutoJourney({from,to,modes,gate,walk,longWalk}){
   const dst=metro2Stops.find(other=>other!==src),start=gate(src),end=gate(dst);
   if(!start||!end)continue;
   const a=gap(from,start),b=gap(end,to);
-  if(!Number.isFinite(a+b)||a>750||a+b+36>=gap(from,to))continue;
+  if(!Number.isFinite(a+b)||a+b>=gap(from,to))continue;
   const access=walk(from,start);
-  if(!Number.isFinite(access)||access<a-1e-6||access>750)continue;
+  const accessProof=!Number.isFinite(access)||access>1700?longWalk?.(from,start):null;
+  const walkedAccess=Number.isFinite(access)&&access<=1700?access:accessProof?.distance;
+  if(!Number.isFinite(walkedAccess)||walkedAccess<a-1e-6)continue;
   const proof=b>1700?longWalk?.(end,to):null;
   const exit=proof?.points?.length?proof.distance:walk(end,to);
-  if(!Number.isFinite(exit)||exit<b-1e-6||(b>1700&&!proof?.points?.length)||access+exit+36>=gap(from,to))continue;
-  if(!best||access+exit<best.score)best={kind:'metro2',from:src,to:dst,gate:start,longEgress:!!proof,score:access+exit};
+  if(!Number.isFinite(exit)||exit<b-1e-6||(b>1700&&!proof?.points?.length)||walkedAccess+exit>=gap(from,to))continue;
+  if(!best||walkedAccess+exit<best.score)best={kind:'metro2',from:src,to:dst,gate:start,longEgress:!!proof,score:walkedAccess+exit};
  }
  return best
+}
+
+// This tab remembers route intent, never a seat, position or arrival.
+// The caller must have already resumed a server-confirmed metro journey.
+const metroWalkKey='xile.world63.metro-walk.v1';
+function metroWalkIdentity(scope,me){
+ const ride=me?.metro2Journey;
+ if(!/^[a-f0-9]{64}$/.test(scope??'')||!ride||ride.generation!==(me.generation??0)||
+    !metro2Link(ride.from,ride.to)||typeof ride.id!=='string'||!ride.id)return null;
+ return JSON.stringify([scope,ride.generation,ride.id,ride.from,ride.to]);
+}
+export function clearMetroWalk(storage){
+ try{storage().removeItem(metroWalkKey)}catch{}
+}
+// Copy only the identifiers used to look up live bus lines. The planner
+// permits six boardings in all, including the currently accepted metro.
+function remainingBuses(legs){
+ if(!Array.isArray(legs)||!legs.length||legs.length>5)return null;
+ const result=[],seen=new Set();
+ for(const leg of legs){
+  const {from,to,line}=leg??{};
+  if(line?.mode!=='公交'||from===to||seen.has(line.route)||
+     ![from,to,line.route,line.name].every(v=>typeof v==='string'&&v.trim()&&v.length<=160))return null;
+  seen.add(line.route);
+  result.push({from,to,line:{mode:'公交',route:line.route,name:line.name}});
+ }
+ return result;
+}
+export function rememberMetroWalk(storage,me,trip){
+ clearMetroWalk(storage);
+ const key=metroWalkIdentity(trip.scope,me),ride=me?.metro2Journey;
+ if(!key||trip.service!==ride.id||trip.from!==ride.from||trip.to!==ride.to||
+    trip.state!=='metro-riding')return;
+ let buses;
+ if(trip.legs!=null){
+  if(!Array.isArray(trip.legs)||!Number.isInteger(trip.index)||trip.index<1||trip.index>trip.legs.length)return;
+  if(trip.index<trip.legs.length){
+   buses=remainingBuses(trip.legs.slice(trip.index));
+   if(!buses)return;
+  }
+ }
+ const {name,x,y}=trip.destination;
+ try{storage().setItem(metroWalkKey,JSON.stringify({key,name,x,y,buses}))}catch{}
+}
+export function resumeMetroWalk(storage,scope,me){
+ const key=metroWalkIdentity(scope,me);
+ if(!key)return null;
+ try{
+  const saved=JSON.parse(storage().getItem(metroWalkKey));
+  if(saved?.key!==key||typeof saved.name!=='string'||!saved.name||saved.name.length>160||
+     !Number.isFinite(saved.x)||!Number.isFinite(saved.y))return null;
+  const legs=saved.buses===undefined?undefined:remainingBuses(saved.buses);
+  if(legs===null)return null;
+  const {id,from,to}=me.metro2Journey;
+  return {metro:true,state:'metro-riding',service:id,scope,from,to,
+   ...(legs?{legs,index:0}:{}),
+   destination:{name:saved.name,x:saved.x,y:saved.y}};
+ }catch{return null}
+}
+
+// A pending platform wait is a one-shot instruction, never a train ticket.
+const platformKey='xile.world63.metro-platform.v1';
+function platformIdentity(scope,pose,me){
+ if(!/^[a-f0-9]{64}$/.test(scope??'')||!me||me.metro2Journey||me.ride||me.tram||me.incident||
+    me.railJourney||pose?.scene!=='indoor'||pose.floor!==1||!/^metro-\d+$/.test(pose.locationId)||
+    ![pose.x,pose.y,pose.at].every(Number.isFinite)||
+    Math.hypot(pose.x-metro2Gate.x,pose.y-metro2Gate.y)>=metro2Gate.radius)return null;
+ return JSON.stringify([scope,me.generation??0,pose.locationId,pose.at,pose.x,pose.y]);
+}
+export function savePlatformWait(storage,scope,pose,me,trip){
+ try{
+  storage().removeItem(platformKey);
+  const key=platformIdentity(scope,pose,me);
+  if(!key||trip?.scope!==scope||trip.state!=='metro-platform'||!metro2Link(trip.from,trip.to)||
+     !Number.isInteger(trip.index)||!Array.isArray(trip.legs)||trip.index<1||trip.index>trip.legs.length)return;
+  const left=trip.legs.slice(trip.index),buses=left.length?remainingBuses(left):undefined;
+  if(buses===null)return;
+  const {x,y,name}=trip.destination;
+  storage().setItem(platformKey,JSON.stringify({key,from:trip.from,to:trip.to,x,y,name,buses}));
+ }catch{}
+}
+export function takePlatformWait(storage,scope,pose,me){
+ try{
+  const raw=storage().getItem(platformKey);
+  storage().removeItem(platformKey);
+  const key=platformIdentity(scope,pose,me),p=JSON.parse(raw);
+  if(!key||p?.key!==key||!metro2Link(p.from,p.to)||typeof p.name!=='string'||!p.name.trim()||p.name.length>160||
+     ![p.x,p.y].every(Number.isFinite))return null;
+  const buses=p.buses===undefined?[]:remainingBuses(p.buses);
+  if(!buses)return null;
+  const {from,to,x,y,name}=p;
+  return {scope,metro:true,from,to,state:'metro-platform',index:1,destination:{x,y,name},
+   legs:[{from,to,line:{mode:'地铁'}},...buses]};
+ }catch{return null}
 }
