@@ -81,3 +81,13 @@ export function verifySevereCurrentClearScreenSummary(summary,expectedDigest,exp
  }
  return eq(totals,summary.totals)&&sourceBuildings===summary.sourceBuildings&&sourceAlternatives===summary.sourceAlternatives&&remainingBuildings===summary.remainingBuildings&&remainingAlternatives===summary.remainingAlternatives&&reviewed===summary.reviewedSourceDistricts;
 }
+// Validate a complete new bounded national wave using only public summaries.
+// The exact original C48 source pin and old review-digest prefix must be
+// unchanged; this never substitutes for actual new checkpoint screening.
+export function verifySevereCurrentClearContinuation(previous,next,{previousDigest,nextDigest,expectedC48Digest,maxNewBuildingsPerDistrict}={}){
+ if(!Number.isSafeInteger(maxNewBuildingsPerDistrict)||maxNewBuildingsPerDistrict<1||maxNewBuildingsPerDistrict>16||!verifySevereCurrentClearScreenSummary(previous,previousDigest,expectedC48Digest)||!verifySevereCurrentClearScreenSummary(next,nextDigest,expectedC48Digest)||!eq(previous.pin,next.pin))return false;
+ for(let i=0;i<previous.rows.length;i++){const a=previous.rows[i],b=next.rows[i],n=Math.min(maxNewBuildingsPerDistrict,a.remainingBuildings);
+  if(a.districtId!==b.districtId||a.sourceC48RowDigest!==b.sourceC48RowDigest||a.sourceBuildings!==b.sourceBuildings||a.sourceAlternatives!==b.sourceAlternatives||a.sourceMarkerFailureC49SeparateBuildings!==b.sourceMarkerFailureC49SeparateBuildings||b.stats.reviewedBuildings-a.stats.reviewedBuildings!==n||!eq(b.reviewDigests.slice(0,a.reviewDigests.length),a.reviewDigests)||b.reviewDigests.length!==a.reviewDigests.length+Number(n>0)||fields.some(k=>b.stats[k]<a.stats[k]))return false;
+ }
+ return next.totals.reviewedBuildings>=previous.totals.reviewedBuildings&&next.remainingBuildings<=previous.remainingBuildings&&next.remainingAlternatives<=previous.remainingAlternatives;
+}
