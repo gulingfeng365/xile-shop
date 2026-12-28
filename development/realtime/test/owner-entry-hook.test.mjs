@@ -1,0 +1,25 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+const PATH='/api/world/world63/realtime';
+const hook=readFileSync(new URL('../src/owner-entry-hook.mjs',import.meta.url),'utf8');
+const strip=s=>s.replace(/^import .*?;\s*/gm,'').replace(/\bexport\s+function/g,'function');
+const {wrapFormalRealtimeOwnerEntry}=new Function('PATH','createBoundFormalRealtimeOwner',strip(hook)+'\nreturn {wrapFormalRealtimeOwnerEntry};')(PATH,()=>null);
+const calls=[];let active=false,allow=true,failOpen=false,responseObject=null;
+const realtime={async open(){calls.push('open');if(failOpen)throw Error('offline');return new Response('shadow',{status:200})},async refresh(){calls.push('refresh');return true},async revoke(){calls.push('revoke');return true}};
+const base={async fetch(req){calls.push('original');const body=req.method==='POST'?await req.text():'';responseObject=new Response(body,{status:allow?200:403});return responseObject}};
+const entry=wrapFormalRealtimeOwnerEntry(base,{bind(){calls.push('bind');return active?realtime:null}});
+const r=(path,body=null)=>new Request('https://game.invalid'+path,{method:body===null?'GET':'POST',headers:{Origin:'https://game.invalid','Content-Type':'application/json'},...(body===null?{}:{body})});
+const formal='/api/world/world63/society/formal-encounter',presence='/api/world/world63/society/presence';
+const checks=[];async function check(name,work){calls.length=0;try{await work();checks.push({name,pass:true})}catch(e){checks.push({name,pass:false,error:e.message})}}
+await check('default off original path preserved',async()=>{active=false;assert.equal(await entry.fetch(r(PATH),{}),responseObject);assert.deepEqual(calls,['bind','original'])});
+await check('unrelated owner read does not inspect binding',async()=>{active=true;assert.equal(await entry.fetch(r('/untouched'),{}),responseObject);assert.deepEqual(calls,['original'])});
+await check('ordinary HTTP presence body and status unchanged',async()=>{const q=r(presence,'{"x":100}'),res=await entry.fetch(q,{});assert.equal(res,responseObject);assert.equal(await res.text(),'{"x":100}');assert.deepEqual(calls,['bind','original'])});
+await check('formal committed step queues private refresh without altering response',async()=>{const tasks=[],q=r(formal,'{"op":"step"}'),res=await entry.fetch(q,{}, {waitUntil:p=>tasks.push(p)});assert.equal(res,responseObject);assert.equal(tasks.length,1);await Promise.all(tasks);assert.deepEqual(calls,['bind','original','refresh'])});
+await check('rejected formal action never refreshes',async()=>{allow=false;const res=await entry.fetch(r(formal,'{"op":"step"}'),{});assert.equal(res.status,403);assert.deepEqual(calls,['bind','original']);allow=true});
+await check('nonmovement formal action and malformed body not hooked',async()=>{await entry.fetch(r(formal,'{"op":"greet"}'),{});await entry.fetch(r(formal,'{'),{});assert.deepEqual(calls,['bind','original','bind','original'])});
+await check('oversize body does not hang or consume original payload',async()=>{const body='x'.repeat(3000),res=await entry.fetch(r(formal,body),{});assert.equal(await res.text(),body);assert.deepEqual(calls,['bind','original'])});
+await check('explicit successful leave revokes same-session lease only after original response',async()=>{await entry.fetch(r(presence,'{"leave":true}'),{});assert.deepEqual(calls,['bind','original','revoke'])});
+await check('failed leave no revoke',async()=>{allow=false;await entry.fetch(r(presence,'{"leave":true}'),{});assert.deepEqual(calls,['bind','original']);allow=true});
+await check('opt-in upgrade only new path and failure preserves legacy owner',async()=>{const res=await entry.fetch(r(PATH),{});assert.equal(await res.text(),'shadow');assert.deepEqual(calls,['bind','open']);failOpen=true;assert.equal((await entry.fetch(r(PATH),{})).status,503);failOpen=false});
+console.log(JSON.stringify({checks,pass:checks.filter(x=>x.pass).length}));
+if(checks.some(q=>!q.pass))process.exitCode=1;
