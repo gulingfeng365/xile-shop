@@ -1,0 +1,50 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
+import {createServer} from 'node:http';
+import {readFileSync} from 'node:fs';
+import {createPlanningDashboardHandler,createResidentialDashboardSource} from './xl-map-02-e-planning-dashboard.mjs';
+import {createSpecializedObservationSource,createSpecializedSpaceProjection} from './xl-map-02-e-specialized-overlay.mjs';
+const h=x=>createHash('sha256').update(x).digest('hex');
+test('real owner archive HTTP preview, scoped authorization, ETag, and stale pins', {skip:!process.env.XL_MAP_E_DASHBOARD_FIXTURES},async()=>{
+ const f=JSON.parse(process.env.XL_MAP_E_DASHBOARD_FIXTURES),baseProofJson=readFileSync(f.proof,'utf8'),proof=JSON.parse(baseProofJson),manifestJson=readFileSync(f.dDir+'/manifest.json','utf8'),summary=JSON.parse(readFileSync(f.dDir+'/specialized-summary.json','utf8')),exported=JSON.parse(readFileSync(f.cExport,'utf8'));
+ const {readDistrictArchive}=await import('./xl-map-02-d-plan-archive.mjs');
+ const {verifyCandidateCapacityExport}=await import('./xl-map-02-c-candidate-archive.mjs');
+ const c=createResidentialDashboardSource({verifyCandidateCapacityExport});
+ let change=c.refresh(exported,f.expectedC);assert.equal(change.changed.length,296);
+ change=c.refresh(exported,f.expectedC);assert.equal(change.unchanged.length,296);assert.equal(change.changed.length,0);
+ assert.throws(()=>c.refresh(exported,'0'.repeat(64)),/pin/);
+ const src=createSpecializedObservationSource({manifestJson,manifestDigest:f.expectedD,summary,readArchive:q=>readFileSync(f.dDir+'/'+q.districtId+'.json','utf8'),decodeDistrictArchive:readDistrictArchive});
+ const r=createSpecializedSpaceProjection({baseProofJson,baseProofDigest:f.expectedBase,revision:proof.revision});
+ const loaded=await r.refresh({sourceRevision:proof.revision,refs:src.listReferences(),readDistrictObservation:src.readDistrictObservation});assert.equal(loaded.changed.length,296);assert.deepEqual(loaded.blocked,[]);
+ const pin={revision:proof.revision,mapManifestDigest:proof.mapManifestDigest,baseProofDigest:f.expectedBase,specializedManifestDigest:f.expectedD,residentialExportDigest:f.expectedC};
+ const id=proof.districts[0].districtId,other=proof.districts[1].districtId;let current=pin,allowed=true,reads=0,rotate=false;
+ const handler=createPlanningDashboardHandler({authorize:(req,scope)=>allowed&&req.headers.get('Authorization')==='Bearer isolated'&&scope.districtId===id,readCurrentPin:()=>current,readDistrict:(key)=>{reads++;if(rotate)current={...pin,mapManifestDigest:'1'.repeat(64)};return r.readDistrict(key)},readResidential:c.readResidential});
+ const server=createServer(async(req,res)=>{const r=await handler(new Request('http://127.0.0.1'+req.url,{method:req.method,headers:req.headers}));res.writeHead(r.status,Object.fromEntries(r.headers));res.end(await r.text())});
+ await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+ try{
+ const url='http://127.0.0.1:'+server.address().port+'/candidate-planning-capacity',query=new URLSearchParams({districtId:id,...pin}),headers={Authorization:'Bearer isolated'};
+ const get=(extra='',q=query,head=headers)=>fetch(url+extra+'?'+q,{headers:head});
+ assert.equal((await get('',query,{})).status,403);assert.equal(reads,0);
+ const wrong=new URLSearchParams(query);wrong.set('districtId',other);assert.equal((await get('',wrong)).status,403);assert.equal(reads,0);
+ const stale=new URLSearchParams(query);stale.set('baseProofDigest','0'.repeat(64));assert.equal((await get('',stale)).status,409);assert.equal(reads,0);
+ const response=await get();assert.equal(response.status,200);const etag=response.headers.get('etag'),v=await response.json();assert.equal(v.districtId,id);assert.equal(v.sections.model.modelPopulation,r.readDistrict(id).base.metrics.modelPopulation);assert.equal(v.sections.formal.formalResidents,null);assert.equal(v.activationEligible,false);assert.ok(v.residentialReview);
+ const cached=await get('',query,{...headers,'If-None-Match':etag});assert.equal(cached.status,304);
+ const preview=await get('/preview');assert.equal(preview.status,200);assert.notEqual(preview.headers.get('etag'),etag);const html=await preview.text();assert.match(html,/正式容量与实际缺口/);assert.match(html,/未知/);assert.doesNotMatch(html,/<script/);
+ allowed=false;assert.equal((await get('',query,{...headers,'If-None-Match':etag})).status,403);
+ allowed=true;rotate=true;assert.equal((await get()).status,409);
+ console.log(JSON.stringify({district:id,httpStatuses:[200,304,403,409],verifiedC:change.unchanged.length,verifiedD:loaded.changed.length,sourceReads:src.stats().archiveReads,previewBytes:Buffer.byteLength(html)}));
+ } finally {await new Promise(resolve=>server.close(resolve))}
+});
+test('handler requires injected authorization and source readers',()=>assert.throws(()=>createPlanningDashboardHandler({}),/owner/));
+test('default authorization and version guards run before any district read',async()=>{
+ const pin={revision:'a'.repeat(40),mapManifestDigest:'b'.repeat(64),baseProofDigest:'c'.repeat(64),specializedManifestDigest:'d'.repeat(64),residentialExportDigest:'e'.repeat(64)};
+ const q=new URLSearchParams({districtId:'YD-TEST-01',...pin}),url='http://localhost/candidate-planning-capacity?'+q;
+ let current=pin,auth=false,reads=0;
+ const handler=createPlanningDashboardHandler({authorize:()=>auth,readCurrentPin:()=>current,readDistrict:()=>{reads++;return null},readResidential:()=>null});
+ assert.equal((await handler(new Request(url))).status,403);assert.equal(reads,0);
+ auth=true;current={...pin,baseProofDigest:'f'.repeat(64)};assert.equal((await handler(new Request(url))).status,409);assert.equal(reads,0);
+ assert.equal((await handler(new Request(url+'&districtId=YD-OTHER'))).status,400);
+ assert.equal((await handler(new Request(url,{method:'POST'}))).status,405);
+ current=pin;assert.equal((await handler(new Request(url))).status,404);assert.equal(reads,1);
+});
