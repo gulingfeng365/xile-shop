@@ -9,6 +9,8 @@ const domains = Object.freeze({
 });
 const key = x => typeof x === 'string' && x.trim()===x && x.length>0 && x.length<=180;
 const nat = x => Number.isSafeInteger(x)&&x>=0;
+const physicalMetrics = new Set(['metres','walkingMetres','areaM2']);
+const metricValue=(k,v)=>physicalMetrics.has(k)?Number.isFinite(v)&&v>=0&&v<=Number.MAX_SAFE_INTEGER:nat(v);
 const states = ['available','unavailable','unknown'];
 const validScope = s => key(s?.epochId)&&nat(s.worldVersion)&&nat(s.worldMs)&&key(s.regionId);
 const same = (a,b) => ['epochId','worldVersion','worldMs','regionId'].every(k=>a?.[k]===b?.[k]);
@@ -21,7 +23,7 @@ function normalized(row,domain,scope) {
   const metrics = {};
   for(const k of Object.keys(domains[domain])) {
     const v=row.metrics?.[k];
-    if(v!=null&&!nat(v)) return null;
+    if(v!=null&&!metricValue(k,v)) return null;
     metrics[k]=v??null;
   }
   const state=row.expiresAt===null||row.expiresAt<=scope.worldMs?'unknown':row.availability;
@@ -58,23 +60,27 @@ export function createChoiceReader({readSnapshot,readCurrentOption},authority) {
    if(auth!==authority||!Object.hasOwn(domains,domain??'')||!validScope(scope)||!key(query)||!['recommended','self'].includes(mode)||!nat(limit)||limit<1||limit>100)return deny('invalid-scope');
    const metrics=domains[domain];
    if(!preferences||!filters||Object.entries(preferences).some(([k,v])=>!Object.hasOwn(metrics,k)||!nat(v)||v>100)||
-      Object.entries(filters).some(([k,v])=>!Object.hasOwn(metrics,k)||!nat(v))) return deny('invalid-preferences');
+      Object.entries(filters).some(([k,v])=>!Object.hasOwn(metrics,k)||!metricValue(k,v))) return deny('invalid-preferences');
    try{
     const snapshot=await readSnapshot({domain,scope,query});
     if(snapshot?.authorized!==true||!same(snapshot.scope,scope)||snapshot.query!==query||!key(snapshot.version)||!Array.isArray(snapshot.options)||snapshot.options.length>4096)return deny('source-snapshot-unverified');
     const rows=snapshot.options.map(r=>normalized(r,domain,scope));
     if(rows.some(r=>!r)||new Set(rows.map(r=>r.id)).size!==rows.length)return deny('malformed-or-duplicate-option');
-    const filtered=rows.filter(r=>Object.entries(filters).every(([k,v])=>r.metrics[k]!==null&&(metrics[k]==='min'?r.metrics[k]<=v:r.metrics[k]>=v)));
+    const meetsKnown=(r,k,v)=>r.metrics[k]===null||(metrics[k]==='min'?r.metrics[k]<=v:r.metrics[k]>=v);
+    const possible=rows.filter(r=>Object.entries(filters).every(([k,v])=>meetsKnown(r,k,v)));
+    const filtered=possible.filter(r=>Object.keys(filters).every(k=>r.metrics[k]!==null));
+    const unresolved=possible.filter(r=>r.availability!=='unavailable'&&(r.availability==='unknown'||Object.keys(filters).some(k=>r.metrics[k]===null)));
     const weights=Object.keys(preferences).length?Object.fromEntries(Object.entries(preferences).sort()):domain==='shopping'?{totalCost:1}:{[Object.keys(metrics)[0]]:1};
     const sorted=mode==='recommended'?rank(filtered,metrics,weights):filtered.sort((a,b)=>cmp(a.id,b.id));
-    const stamp=await hash([domain,scope,query,snapshot.version,snapshot.complete===true,weights,Object.entries(filters).sort(),mode,sorted]);
+    const stamp=await hash([domain,scope,query,snapshot.version,snapshot.complete===true,weights,Object.entries(filters).sort(),mode,sorted,unresolved]);
     const offset=cursor===null?0:cursor?.stamp===stamp&&nat(cursor.offset)&&cursor.offset<sorted.length?cursor.offset:null;
     if(offset===null)return deny('cursor-stale');
     const next=offset+limit;
     const eligible=filtered.filter(r=>r.availability==='available');
     const costs=eligible.map(r=>r.metrics.totalCost);
-    const lowestTotalCost=snapshot.complete===true&&costs.length&&costs.every(nat)&&!filtered.some(r=>r.availability==='unknown')?Math.min(...costs):null;
-    return {ok:true,scope,query,mode,complete:snapshot.complete===true,matched:sorted.length,lowestTotalCost,
+    const min=costs.length&&costs.every(nat)?Math.min(...costs):null;
+    const lowestTotalCost=snapshot.complete===true&&min!==null&&!unresolved.some(r=>r.metrics.totalCost===null||r.metrics.totalCost<min)?min:null;
+    return {ok:true,scope,query,mode,complete:snapshot.complete===true,matched:sorted.length,uncertainFilterCount:possible.length-filtered.length,lowestTotalCost,
        options:sorted.slice(offset,next),nextCursor:next<sorted.length?{stamp,offset:next}:null,authorizesWrite:false};
    }catch{return deny('source-unavailable')}
   },

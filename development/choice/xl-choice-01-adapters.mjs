@@ -43,5 +43,5 @@ export function readLastMileChoice({scope,plan,version,expiresAt}){
     !s.pts.every(p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite))||!s.len.every((v,i)=>Number.isFinite(v)&&v>=0&&(!i||v>=s.len[i-1]))||
     !s.len.slice(1).every((v,i)=>Math.abs(v-s.len[i]-Math.hypot(s.pts[i+1][0]-s.pts[i][0],s.pts[i+1][1]-s.pts[i][1]))<1e-6))return null;
  return {id:s.journeyId,version,source:'occupation-last-mile-plan',label:'步行至工作地点入口',scope,updatedAt:scope.worldMs,expiresAt,
-  availability:'unknown',reason:'static-approach-only-dynamic-coverage-required',metrics:{walkingMetres:Math.ceil(s.len.at(-1)/24)}};
+  availability:'unknown',reason:'static-approach-only-dynamic-coverage-required',metrics:{walkingMetres:s.len.at(-1)/24}};
 }

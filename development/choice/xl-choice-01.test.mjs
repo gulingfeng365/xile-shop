@@ -84,3 +84,10 @@ test('all 63 city existing workplace door last-mile owner: route adapters never 
  }
  console.log({mapped,nonzero,attempted:63});assert.equal(mapped,63);assert.equal(nonzero,63);
 });
+test('unknown hard filter candidate with potentially cheaper cost blocks minimum; known exclusion does not',async()=>{
+ complete=true;options=[option('a',{totalCost:20,metres:100.25}),option('b',{totalCost:1,metres:null}),option('c',{totalCost:2,metres:150.125})];
+ const q={filters:{metres:150}};
+ const a=await search(q);assert.equal(a.matched,1);assert.equal(a.uncertainFilterCount,1);assert.equal(a.lowestTotalCost,null);
+ options[1].metrics.totalCost=30;assert.equal((await search(q)).lowestTotalCost,20);
+ const b=await search({filters:{metres:100.24}});assert.equal(b.matched,0);assert.equal(b.lowestTotalCost,null);
+});
