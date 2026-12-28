@@ -9,7 +9,7 @@ import {ruralDistrictShards} from '../../site/city2d-rural-shard-index.js';
 import {collectResidentialSurveyRecords} from './xl-map-02-c-national-source.mjs';
 import {compareDoubleBankPlacement} from './xl-map-02-c-double-bank.mjs';
 import {reviewResidentialOwnerPlacement} from './xl-map-02-c-placement.mjs';
-import {createResidentialCandidateArchive,readDistrictCandidateArchive,candidateCapacityRows,groupCompactBuildingCandidates} from './xl-map-02-c-candidate-archive.mjs';
+import {createResidentialCandidateArchive,readDistrictCandidateArchive,candidateCapacityRows,groupCompactBuildingCandidates,createCandidateCapacityExport,verifyCandidateCapacityExport} from './xl-map-02-c-candidate-archive.mjs';
 import {surveyCandidateNavigation} from './xl-map-02-c-candidate-navigation.mjs';
 import {publicResidentialBuildingDirectory} from './xl-map-02-c-public-directory.mjs';
 import {createARegistryDistrictReader,createCandidateDemoIndex,createCandidateDemoHandler} from './xl-map-02-c-candidate-demo.mjs';
@@ -72,6 +72,11 @@ test('source archive groups original exterior and aligned vertical reserve, dist
  assert.equal(navStats.sourceBuildings,records.length);if(demoIndexStats){assert.equal(demoIndexStats.candidateBuildings,navStats.graphBuildings);assert.equal(demoIndexStats.candidateEntryBuildings,navStats.entryBuildings);}assert.equal(navStats.sourceBuildings,navStats.graphBuildings+navStats.noCandidateBuildings);
  assert.ok(navStats.reachableRoomDoors>0);assert.equal(nav.actualArrivalVerified,null);
  const rows=candidateCapacityRows(archive),totals=rows.reduce((a,d)=>({floors:a.floors+d.reviewOnlyCandidateFloors,rooms:a.rooms+d.candidateOldAddressCount,beds:a.beds+d.candidateBedPlaces,conflict:a.conflict+d.conflictFloors,zero:a.zero+d.zeroObservedConflictFloors,buildings:a.buildings+d.consistentBuildings,inconsistent:a.inconsistent+d.inconsistentBuildings}),{floors:0,rooms:0,beds:0,conflict:0,zero:0,buildings:0,inconsistent:0});
+ const capExport=createCandidateCapacityExport(archive);assert.equal(verifyCandidateCapacityExport(capExport),true);
+ assert.deepEqual(capExport.rows.map(x=>x.summary),rows);
+ const tamperedExport=structuredClone(capExport);tamperedExport.rows[0].summary.candidateBedPlaces++;
+ assert.equal(verifyCandidateCapacityExport(tamperedExport),false);
+ if(process.env.XL_MAP_C_CAPACITY_EXPORT_PATH)writeFileSync(process.env.XL_MAP_C_CAPACITY_EXPORT_PATH,JSON.stringify(capExport,null,2));
  if(process.env.XL_MAP_C_CAPACITY_ROWS_PATH)writeFileSync(process.env.XL_MAP_C_CAPACITY_ROWS_PATH,JSON.stringify({archiveDigest:archive.manifest.digest,sourcePins,rows},null,2));
  assert.ok(totals.floors>0);assert.equal(totals.rooms,totals.beds);assert.equal(totals.floors,totals.conflict+totals.zero);assert.ok(rows.every(d=>d.actualAvailable===null));
  for(const d of archive.districts)for(const g of d.data.buildings){
@@ -99,5 +104,5 @@ test('source archive groups original exterior and aligned vertical reserve, dist
   assert.equal(groupCompactBuildingCandidates(source,broken).status,'no-common-envelope-or-core');
   if(process.env.XL_MAP_C_DISTRICT_ARCHIVE_PATH)writeFileSync(process.env.XL_MAP_C_DISTRICT_ARCHIVE_PATH,JSON.stringify(readback,null,2));
  }
- console.log(JSON.stringify({sourcePins,archiveDigest:archive.manifest.digest,...totals,publicDirectory:{mapped:publicDirectory.rows.length,unverified:publicDirectory.unverified.length},demoIndexStats,navStats,actualAvailable:null,witness:g?{door:g.door,floors:g.floors.map(f=>f.floor),core:g.commonCoreWorld,allDwellingFloorsCandidate:g.allDwellingFloorsCandidate,unreviewedDwellingFloors:g.unreviewedDwellingFloors,candidateRect:g.candidateRect}:null}));
+ console.log(JSON.stringify({sourcePins,archiveDigest:archive.manifest.digest,capacityExportDigest:capExport.exportDigest,...totals,publicDirectory:{mapped:publicDirectory.rows.length,unverified:publicDirectory.unverified.length},demoIndexStats,navStats,actualAvailable:null,witness:g?{door:g.door,floors:g.floors.map(f=>f.floor),core:g.commonCoreWorld,allDwellingFloorsCandidate:g.allDwellingFloorsCandidate,unreviewedDwellingFloors:g.unreviewedDwellingFloors,candidateRect:g.candidateRect}:null}));
 });
