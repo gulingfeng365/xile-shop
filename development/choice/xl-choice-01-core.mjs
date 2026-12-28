@@ -5,31 +5,33 @@ const domains = Object.freeze({
   shopping: {totalCost:'min', metres:'min', deliveryMs:'min', quality:'max'},
   jobs: {wage:'max', netIncome:'max', workMs:'min', commuteMs:'min'},
   housing: {totalCost:'min', areaM2:'max', metres:'min'},
-  transport: {durationMs:'min', totalCost:'min', transfers:'min', walkingMetres:'min'}
+  transport: {durationMs:'min', totalCost:'min', transfers:'min', walkingMetres:'min', rideMetres:'min'}
 });
 const key = x => typeof x === 'string' && x.trim()===x && x.length>0 && x.length<=180;
 const nat = x => Number.isSafeInteger(x)&&x>=0;
-const physicalMetrics = new Set(['metres','walkingMetres','areaM2']);
+const physicalMetrics = new Set(['metres','walkingMetres','rideMetres','areaM2']);
 const metricValue=(k,v)=>physicalMetrics.has(k)?Number.isFinite(v)&&v>=0&&v<=Number.MAX_SAFE_INTEGER:nat(v);
 const states = ['available','unavailable','unknown'];
-const validScope = s => key(s?.epochId)&&nat(s.worldVersion)&&nat(s.worldMs)&&key(s.regionId);
-const same = (a,b) => ['epochId','worldVersion','worldMs','regionId'].every(k=>a?.[k]===b?.[k]);
+const validScope = s => key(s?.epochId)&&nat(s.worldVersion)&&nat(s.worldMs)&&key(s.regionId)&&(s.actorScope===undefined||key(s.actorScope))&&((s.motionMs===undefined&&s.clockRevision===undefined)||(nat(s.motionMs)&&nat(s.clockRevision)));
+const same = (a,b) => ['epochId','worldVersion','worldMs','regionId','actorScope','motionMs','clockRevision'].every(k=>a?.[k]===b?.[k]);
 const deny = code => ({ok:false,code,options:[],authorizesWrite:false});
 const cmp = (a,b)=>a<b?-1:a>b?1:0;
 function normalized(row,domain,scope) {
   if(!key(row?.id)||!key(row.version)||!key(row.source)||!key(row.label)||!states.includes(row.availability)||
     !same(row.scope,scope)||!nat(row.updatedAt)||row.updatedAt>scope.worldMs||
-    !(row.expiresAt===null||nat(row.expiresAt)&&row.expiresAt>row.updatedAt)) return null;
+    !(row.expiresAt===null||nat(row.expiresAt)&&row.expiresAt>row.updatedAt)||
+    (row.expiresMotionMs!==undefined&&(!nat(scope.motionMs)||!nat(row.expiresMotionMs)||row.expiresAt!==null))) return null;
   const metrics = {};
   for(const k of Object.keys(domains[domain])) {
     const v=row.metrics?.[k];
     if(v!=null&&!metricValue(k,v)) return null;
     metrics[k]=v??null;
   }
-  const state=row.expiresAt===null||row.expiresAt<=scope.worldMs?'unknown':row.availability;
+  const expired=row.expiresMotionMs!==undefined?row.expiresMotionMs<=scope.motionMs:row.expiresAt===null||row.expiresAt<=scope.worldMs;
+  const state=expired?'unknown':row.availability;
   return {id:row.id,version:row.version,source:row.source,label:row.label,availability:state,
     reason:state!==row.availability?'expired-or-unbounded':key(row.reason)?row.reason:null,
-    updatedAt:row.updatedAt,expiresAt:row.expiresAt,metrics};
+    updatedAt:row.updatedAt,expiresAt:row.expiresAt,...(row.expiresMotionMs!==undefined?{expiresMotionMs:row.expiresMotionMs}:{}),metrics};
 }
 function rank(rows,fields,preferences) {
   const ranges=Object.fromEntries(Object.keys(preferences).map(k=>{

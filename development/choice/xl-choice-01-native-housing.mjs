@@ -7,7 +7,7 @@ import catalogue from '../society/housing-supply/housing-supply-catalogue.json' 
 export const choiceNativeHousingAuthority=Symbol('original housing market and rights readers');
 const key=x=>typeof x==='string'&&x.trim()===x&&x.length>0&&x.length<=180;
 const nat=x=>Number.isSafeInteger(x)&&x>=0;
-const same=(a,b)=>['epochId','worldVersion','worldMs','regionId'].every(k=>a?.[k]===b?.[k]);
+const same=(a,b)=>['epochId','worldVersion','worldMs','regionId','actorScope','motionMs','clockRevision'].every(k=>a?.[k]===b?.[k]);
 const deny=()=>({ok:false,complete:false,options:[],authorizesLease:false,authorizesTitle:false});
 export function projectNativeHousing({scope,state,owner,verifiedRights,city,operation,expiresAt}={},authority){
  if(authority!==choiceNativeHousingAuthority||!key(scope?.epochId)||!nat(scope.worldVersion)||!nat(scope.worldMs)||!key(scope.regionId)||

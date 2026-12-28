@@ -4,11 +4,15 @@ export const choiceDomains=Object.freeze({
  shopping:{label:'购物',queryLabel:'商品及规格',metrics:{totalCost:['总价（联邦币）','max'],metres:['距离（米）','max'],deliveryMs:['到货耗时（毫秒）','max'],quality:['品质（原来源尺度）','min']}},
  jobs:{label:'求职',queryLabel:'职业及岗位',metrics:{wage:['工资（联邦币，原报价周期）','min'],netIncome:['净收入（联邦币，原报价周期）','min'],workMs:['工时（毫秒）','max'],commuteMs:['通勤耗时（毫秒）','max']}},
  housing:{label:'租购住房',queryLabel:'住房类型及租售条件',metrics:{totalCost:['总价（联邦币，同一报价周期）','max'],areaM2:['使用面积（平方米）','min'],metres:['距离（米）','max']}},
- transport:{label:'出行',queryLabel:'起点与目的地',metrics:{durationMs:['耗时（毫秒）','max'],totalCost:['总费用（联邦币）','max'],transfers:['换乘次数','max'],walkingMetres:['步行距离（米）','max']}}
+ transport:{label:'出行',queryLabel:'起点与目的地',metrics:{durationMs:['耗时（毫秒）','max'],totalCost:['总费用（联邦币）','max'],transfers:['换乘次数','max'],walkingMetres:['步行距离（米）','max'],rideMetres:['已核单段车程（米）','max']}}
 });
 const key=x=>typeof x==='string'&&x.trim()===x&&x.length>0&&x.length<=180;
 const copy=x=>structuredClone(x);
-const same=(a,b)=>['epochId','worldVersion','worldMs','regionId'].every(k=>a?.[k]===b?.[k]);
+const same=(a,b)=>['epochId','worldVersion','worldMs','regionId','actorScope','motionMs','clockRevision'].every(k=>a?.[k]===b?.[k]);
+// A changing clock is normal. Explicit revalidation still reads current original
+// authority and exact option version; never demand the clock stand still.
+const sameLogical=(a,b)=>a&&b&&['epochId','regionId','actorScope'].every(k=>a[k]===b[k])&&a.worldVersion>=b.worldVersion&&a.worldMs>=b.worldMs&&
+ ((a.motionMs===undefined&&b.motionMs===undefined)||(Number.isSafeInteger(a.motionMs)&&Number.isSafeInteger(b.motionMs)&&a.clockRevision>=b.clockRevision&&(a.clockRevision>b.clockRevision||a.motionMs>=b.motionMs)));
 const isOption=x=>key(x?.id)&&key(x.version)&&key(x.label)&&['available','unknown','unavailable'].includes(x.availability)&&x.metrics&&typeof x.metrics==='object';
 const savedEntry=x=>key(x?.id)&&key(x.query);
 function readSaved(storage,k){
@@ -26,6 +30,7 @@ export function createChoiceInteraction({api,storage,storageKey,limit=10,initial
  const snapshot=()=>copy({...s,favorites:saved[s.domain]?.favorites??[],last:saved[s.domain]?.last??null});
  const emit=()=>{onChange(snapshot())};
  const save=()=>{try{storage?.setItem(storageKey,JSON.stringify(saved))}catch{}};
+ const markStale=scope=>{if(s.result&&!same(scope,s.result.scope)){s.result.snapshotStale=true;s.result.nextCursor=null;s.comparison=[]}};
  const clearSelection=()=>{s.selected=null;s.checked=null;s.confirmed=false;s.canConfirm=false};
  const reset=()=>{s.result=null;s.comparison=[];clearSelection();s.error=null};
  const begin=status=>{s.busy=true;s.error=null;s.status=status;emit();return ++serial};
@@ -40,6 +45,7 @@ export function createChoiceInteraction({api,storage,storageKey,limit=10,initial
   if(!key(s.query)){s.error='请填写明确的检索条件';emit();return}
   const cursor=append?s.result?.nextCursor:null;
   if(append&&!cursor)return;
+  if(append&&s.result?.snapshotStale)return;
   const previous=append?s.result:null,n=begin('正在读取原来源…');
   if(!append)reset();
   try{
@@ -65,7 +71,8 @@ export function createChoiceInteraction({api,storage,storageKey,limit=10,initial
   try{
    const scope=await api.readScope(s.domain);
    if(!active(n))return;
-   if(!same(scope,prior)){reset();finish(n,'数据版本已变化','请重新检索并选择');return}
+   if(!sameLogical(scope,prior)){reset();finish(n,'角色或世界范围已变化','请重新检索并选择');return}
+   markStale(scope);
    const r=await api.validateSelection({domain:s.domain,scope,query:s.query,id:picked.id,version:picked.version});
    if(!active(n))return;
    if(r?.ok!==true||r.authorizesWrite!==false||r.requiresOriginalOwnerConfirmation!==true||!isOption(r.option)||r.option.id!==picked.id||r.option.version!==picked.version||r.option.availability!=='available'||
@@ -77,7 +84,7 @@ export function createChoiceInteraction({api,storage,storageKey,limit=10,initial
     }else clearSelection();
     finish(n,'原条件无法确认','价格、资格或版本可能改变；请检查新条件并主动重新核验');return
    }
-   s.checked={scope,id:picked.id,version:picked.version};s.canConfirm=typeof api.confirmSelection==='function';
+   s.selected=r.option;s.checked={scope,id:picked.id,version:picked.version};s.canConfirm=typeof api.confirmSelection==='function';
    finish(n,s.canConfirm?'已重新核验，请自行确认交给原业务入口':'已重新核验；本预览不提供交易或申请');
   }catch{finish(n,'核验失败','网络中断；未提交任何交易')}
  }
@@ -88,7 +95,8 @@ export function createChoiceInteraction({api,storage,storageKey,limit=10,initial
   const n=begin('再次核验后交给原业务入口…');let submitted=false;
   try{
    const scope=await api.readScope(domain);
-   if(!same(scope,checked.scope)){reset();finish(n,'数据版本已变化','未提交，请重新检索');return}
+   if(!sameLogical(scope,checked.scope)){reset();finish(n,'角色或世界范围已变化','未提交，请重新检索');return}
+   markStale(scope);
    const r=await api.validateSelection({domain,scope,query,id:checked.id,version:checked.version});
    if(r?.ok!==true||r.authorizesWrite!==false||r.requiresOriginalOwnerConfirmation!==true||!isOption(r.option)||r.option.id!==checked.id||
       r.option.version!==checked.version||r.option.availability!=='available'||JSON.stringify(r.option.metrics)!==JSON.stringify(picked.metrics)){
@@ -119,8 +127,8 @@ export function createChoiceInteraction({api,storage,storageKey,limit=10,initial
    cancel();Object.assign(s,{query:query.trim(),mode,filters:copy(filters),preferences:copy(preferences)});reset();s.status='条件已更新，等待检索';emit();return true
   },
   search,more:()=>search({append:true}),
-  select(id){if(pendingOwner||s.uncertainOutcome||s.busy)return;const row=s.result?.options.find(o=>o.id===id);if(!row)return;clearSelection();s.selected=copy(row);saved[s.domain].last={id:row.id,query:s.query};save();s.status='已选择；需要原来源再次核验';emit()},
-  compare(id){if(pendingOwner||s.uncertainOutcome||s.busy)return;const row=s.result?.options.find(o=>o.id===id);if(!row)return;const i=s.comparison.findIndex(o=>o.id===id);if(i>=0)s.comparison.splice(i,1);else if(s.comparison.length<3)s.comparison.push(copy(row));emit()},
+  select(id){if(pendingOwner||s.uncertainOutcome||s.busy||s.result?.snapshotStale)return;const row=s.result?.options.find(o=>o.id===id);if(!row)return;clearSelection();s.selected=copy(row);saved[s.domain].last={id:row.id,query:s.query};save();s.status='已选择；需要原来源再次核验';emit()},
+  compare(id){if(pendingOwner||s.uncertainOutcome||s.busy||s.result?.snapshotStale)return;const row=s.result?.options.find(o=>o.id===id);if(!row)return;const i=s.comparison.findIndex(o=>o.id===id);if(i>=0)s.comparison.splice(i,1);else if(s.comparison.length<3)s.comparison.push(copy(row));emit()},
   favorite(id){if(pendingOwner||s.uncertainOutcome||s.busy)return;const row=s.result?.options.find(o=>o.id===id);if(!row)return;const list=saved[s.domain].favorites,i=list.findIndex(o=>o.id===id&&o.query===s.query);if(i>=0)list.splice(i,1);else if(list.length<100)list.push({id:row.id,query:s.query});save();emit()},
   async revisit(entry){
    if(pendingOwner||s.uncertainOutcome||!savedEntry(entry))return;
@@ -132,7 +140,8 @@ export function createChoiceInteraction({api,storage,storageKey,limit=10,initial
    try{
     const scope=await api.readScope(s.domain);
     if(!active(n))return;
-    if(!same(scope,prior)){reset();finish(n,'数据版本已变化','请重新检索');return}
+    if(!sameLogical(scope,prior)){reset();finish(n,'角色或世界范围已变化','请重新检索');return}
+    markStale(scope);
     const r=await api.getOptionDetails({domain:s.domain,scope,query:s.query,id:entry.id});
     if(!active(n))return;
     if(r?.ok!==true||r.authorizesWrite!==false||!same(r.scope,scope)||r.query!==s.query||!isOption(r.option)||r.option.id!==entry.id){

@@ -14,7 +14,7 @@ export function mountChoicePanel(root,dependencies){
  const line=(name,value)=>{const x=el('div',null,{class:'choice-line'});return add(x,el('span',name),el('strong',value??'未知'))};
  const disabled=s=>s.busy||s.uncertainOutcome;
  const statusName=o=>({available:'当前已核可供选择，仍需确认',unknown:'未知／未验证',unavailable:'不可用'})[o.availability];
- const reasonLabels={'expired-or-unbounded':'报价过期或有效期未知','independent-vacancy-and-qualification-required':'尚无独立空缺及资格证明','independent-applicant-review-required':'需申请人独立核验','review-only-writer-not-connected':'业务写入尚未接入','static-approach-only-dynamic-coverage-required':'仅静态路径，动态通行未核验','proposed':'原餐柜已核验候选','verified-nonbinding-application-only':'资格、工作点及预算收据已核；仅可提交非绑定申请候选，未录用、未到岗、未发薪','qualification-not-verified':'原资格条件未核验','worksite-reservation-not-verified':'原工作点预留未核验','wage-budget-proof-changed':'原工资／预算证明有变化'};
+ const reasonLabels={'expired-or-unbounded':'报价过期或有效期未知','independent-vacancy-and-qualification-required':'尚无独立空缺及资格证明','independent-applicant-review-required':'需申请人独立核验','review-only-writer-not-connected':'业务写入尚未接入','static-approach-only-dynamic-coverage-required':'仅静态路径，动态通行未核验','proposed':'原餐柜已核验候选','verified-nonbinding-application-only':'资格、工作点及预算收据已核；仅可提交非绑定申请候选，未录用、未到岗、未发薪','qualification-not-verified':'原资格条件未核验','worksite-reservation-not-verified':'原工作点预留未核验','wage-budget-proof-changed':'原工资／预算证明有变化','paid-waiting-quote':'原等待意图对应的单段票价及当前门控；票与座仍须原原子事务确认','paid-waiting-frame-unknown':'已有等待票价，动态门／座未核验','paid-waiting-full':'当前原座位门控已满'};
  let controller;
  function render(s){
   if(!controller)return;
@@ -31,7 +31,7 @@ export function mountChoicePanel(root,dependencies){
   const filters={},weights={};
   for(const [metric,[label,dir]] of Object.entries(choiceDomains[s.domain].metrics)){
    const row=el('div',null,{class:'choice-field'});
-   const filter=el('input',null,{type:'number',min:'0',step:['metres','areaM2','walkingMetres'].includes(metric)?'any':'1',id:'choice-filter-'+metric,placeholder:'不限'});
+   const filter=el('input',null,{type:'number',min:'0',step:['metres','areaM2','walkingMetres','rideMetres'].includes(metric)?'any':'1',id:'choice-filter-'+metric,placeholder:'不限'});
    const weight=el('input',null,{type:'number',min:'0',max:'100',step:'1',id:'choice-weight-'+metric,placeholder:'默认'});
    filter.value=s.filters[metric]??'';weight.value=s.preferences[metric]??'';filter.dataset.choiceFocus='filter-'+metric;weight.dataset.choiceFocus='weight-'+metric;
    filters[metric]=filter;weights[metric]=weight;
@@ -46,12 +46,12 @@ export function mountChoicePanel(root,dependencies){
   const results=el('section',null,{'aria-label':'检索结果'});
   if(s.result){
    const r=s.result;
-   results.append(el('p','范围：'+r.scope.regionId+'；世界版本 '+r.scope.worldVersion+'；数据时间 '+r.scope.worldMs+' 游戏毫秒。'+(r.complete?'本范围来源已声明完整。':'本范围来源不完整，不代表全国最低价。')));
-   results.append(el('p','当前匹配 '+r.matched+' 项；硬条件未核验 '+(r.uncertainFilterCount??0)+' 项。'+(['shopping','housing','transport'].includes(s.domain)?'本范围最低总价：'+(r.lowestTotalCost==null?'未知':r.lowestTotalCost+' 联邦币'):'') ));
+   results.append(el('p','范围：'+r.scope.regionId+'；世界版本 '+r.scope.worldVersion+'；数据时间 '+r.scope.worldMs+' 游戏毫秒。'+(r.snapshotStale?'当前列表已是旧快照；仅刚核验的已选项有效，请刷新后再选择其他项。':r.complete?'本范围来源已声明完整。':'本范围来源不完整，不代表全国最低价。')));
+   results.append(el('p','当前匹配 '+r.matched+' 项；硬条件未核验 '+(r.uncertainFilterCount??0)+' 项。'+(['shopping','housing','transport'].includes(s.domain)?(r.snapshotStale?'旧快照最低总价：':'本范围最低总价：')+(r.lowestTotalCost==null?'未知':r.lowestTotalCost+' 联邦币'):'') ));
    const grid=el('div',null,{class:'choice-grid'});
    for(const o of r.options){
     const card=el('article',null,{class:'choice-card','aria-label':o.label});
-    add(card,el('h3',o.label),el('p',statusName(o)),el('small','来源：'+o.source+'；更新 '+o.updatedAt+'；有效至 '+(o.expiresAt??'未知')+' 游戏毫秒。'));
+    add(card,el('h3',o.label),el('p',statusName(o)),el('small','来源：'+o.source+'；更新 '+o.updatedAt+'；有效至 '+(o.expiresMotionMs!==undefined?o.expiresMotionMs+' 原运动毫秒':(o.expiresAt??'未知')+' 游戏毫秒')+'。'));
     if(o.reason)card.append(el('p',reasonLabels[o.reason]??o.reason,{class:'choice-muted'}));
     for(const [metric,[label]] of Object.entries(choiceDomains[s.domain].metrics))card.append(line(label,o.metrics[metric]??'未知'));
     if(s.mode==='recommended'){
@@ -61,8 +61,8 @@ export function mountChoicePanel(root,dependencies){
     }
     const actions=el('div',null,{class:'choice-actions'});
     const sameId=s.selected?.id===o.id,compared=s.comparison.some(x=>x.id===o.id),favorite=s.favorites.some(x=>x.id===o.id&&x.query===s.query);
-    add(actions,button(sameId?'已选择':'选择',()=>controller.select(o.id),{disabled:disabled(s),key:'select-'+o.id,pressed:sameId}),
-      button(compared?'移出对比':'加入对比',()=>controller.compare(o.id),{disabled:disabled(s)||(!compared&&s.comparison.length>=3),key:'compare-'+o.id,pressed:compared}),
+    add(actions,button(sameId?'已选择':'选择',()=>controller.select(o.id),{disabled:disabled(s)||r.snapshotStale,key:'select-'+o.id,pressed:sameId}),
+      button(compared?'移出对比':'加入对比',()=>controller.compare(o.id),{disabled:disabled(s)||r.snapshotStale||(!compared&&s.comparison.length>=3),key:'compare-'+o.id,pressed:compared}),
       button(favorite?'取消收藏':'收藏',()=>controller.favorite(o.id),{disabled:disabled(s),key:'favorite-'+o.id,pressed:favorite}));
     card.append(actions);grid.append(card);
    }

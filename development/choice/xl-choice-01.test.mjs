@@ -91,3 +91,10 @@ test('unknown hard filter candidate with potentially cheaper cost blocks minimum
  options[1].metrics.totalCost=30;assert.equal((await search(q)).lowestTotalCost,20);
  const b=await search({filters:{metres:100.24}});assert.equal(b.matched,0);assert.equal(b.lowestTotalCost,null);
 });
+test('motion-clock expiry is not world-time converted and scope proof includes exact role/frame',async()=>{
+ const a={...scope,motionMs:25,clockRevision:2,actorScope:'opaque-role-a'},b={...a,motionMs:30};
+ const reader=createChoiceReader({readSnapshot:async({scope,query})=>({authorized:true,scope,query,complete:true,version:'v1',options:[option('ticket',{totalCost:3},{scope,expiresAt:null,expiresMotionMs:30})]}),readCurrentOption:async()=>({authorized:true,option:option('ticket',{totalCost:3},{scope:a,expiresAt:null,expiresMotionMs:30})})},choiceReadAuthority);
+ const q={domain:'transport',query:'leg',scope:a};const fresh=await reader.search(q,choiceReadAuthority);assert.equal(fresh.options[0].availability,'available');assert.equal(fresh.options[0].expiresAt,null);assert.equal(fresh.options[0].expiresMotionMs,30);
+ const old=await reader.search({...q,scope:b},choiceReadAuthority);assert.equal(old.options[0].availability,'unknown');assert.equal(old.lowestTotalCost,null);
+ assert.equal((await reader.validateSelection({...q,scope:{...a,actorScope:'other'},id:'ticket',version:'r1'},choiceReadAuthority)).code,'selection-unverified');
+});
