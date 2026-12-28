@@ -1358,3 +1358,40 @@ body[data-world63-owner-play] .world:fullscreen #mapSpaceToggles{
   width:68px;min-height:44px;padding:0 6px
  }
 }
+
+/* G10 direct equipment access and compact status: retain all actual data and
+   role gates, separate normal left stick from the paired/fullscreen pad. */
+body[data-world63-owner-play] #tools:has(#equipmentShortcut) #mapToolsToggle{display:none}
+body[data-world63-owner-play] .world:not([data-map-tools-open]) #tools:has(#equipmentShortcut) #pocket:not([hidden]){display:inline-flex;align-items:center;justify-content:center}
+body[data-world63-owner-play] #tools #equipmentShortcut:not([hidden]){display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;flex:0 0 auto}
+body[data-world63-owner-play] #equipmentShortcut[hidden],body[data-world63-auth-readonly] #equipmentShortcut{display:none!important}
+body[data-world63-owner-play] .world:not([data-stick-expanded]) #stick{width:var(--stick-pad,var(--pad));height:var(--stick-pad,var(--pad))}
+body[data-world63-owner-play] .world:not([data-stick-expanded]) #lever{bottom:calc(var(--base) + var(--stick-pad,var(--pad)) + 9px)}
+body[data-world63-owner-play] .world:not(.eye-level):not(.onHighway):not(.flying) .pin{
+ top:6px;left:8px;max-width:min(56%,240px);padding:3px 7px;min-height:27px;line-height:17px;font-size:12px;gap:5px;border-radius:10px
+}
+body[data-world63-owner-play] .world:not(.eye-level):not(.onHighway):not(.flying) #world63Condition:not([hidden]){
+ top:38px;left:8px;min-width:0;padding:3px 6px;font-size:11px;line-height:13px;border-radius:7px
+}
+body[data-world63-owner-play] .world:not(.eye-level):not(.onHighway):not(.flying) #world63Condition label:not([hidden]){gap:3px;min-height:13px}
+body[data-world63-owner-play] .world:not(.eye-level):not(.onHighway):not(.flying) #world63Condition meter{width:54px;height:9px}
+body[data-world63-owner-play] .world:not(.eye-level):not(.onHighway):not(.flying) #world63Condition [data-vital-value]{min-width:5ch}
+/* Task and walking cancel are still reachable. When one is visible, keep
+   the three exact condition values beneath it instead of overlapping. */
+body[data-world63-owner-play] .world:not(.eye-level):not(.onHighway):not(.flying):has(>#task:not([hidden])) #world63Condition:not([hidden]){top:102px}
+body[data-world63-owner-play] .world:not(.eye-level):not(.onHighway):not(.flying):has(>#bearing[data-walking]:not([hidden])) #world63Condition:not([hidden]){top:56px}
+@media(max-width:680px),(orientation:landscape) and (max-height:500px){
+ body[data-world63-owner-play] .world:not(.eye-level):not(.onHighway):not(.flying):has(>#bearing:not([hidden]):not([data-walking])) #world63Condition:not([hidden]){top:101px}
+ body[data-world63-owner-play] .world:not(.eye-level):not(.onHighway):not(.flying):has(>#bearing[data-walking]:not([hidden])) #world63Condition:not([hidden]){top:56px}
+}
+
+/* At very short landscape heights, shift existing condition values just to
+   the right of the stick instead of shrinking the ring or hiding values. */
+@media (orientation:landscape) and (max-height:320px){
+ body[data-world63-owner-play] .world:not([data-stick-expanded]):not(.eye-level):not(.onHighway):not(.flying) #world63Condition:not([hidden]){
+  left:calc(var(--inset) + var(--stick-pad,var(--pad)) + 8px)
+ }
+}
+/* A real task card has priority over the walking layout if both are active. */
+body[data-world63-owner-play] .world:not(.eye-level):not(.onHighway):not(.flying):has(>#task:not([hidden])) #world63Condition:not([hidden]){top:102px}
+

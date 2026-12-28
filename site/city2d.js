@@ -117,8 +117,8 @@ import {models,beams,transitVehicle,tramGroundBody,tramLength} from './city2d-ve
 const manageQueues=junctionTraffic();
 import {occupiedLanding,flows,drawTraffic,visibleStreetBusBoarding,streetBusStandingPoint,ordinaryApproachGuard,responseTraffic,junctionTraffic,roadVehicleFootprint,busOcclusionBounds,pedestrianVehicleBlocked,roadVehicleContact,stationaryRoadOverlap,createRoadClearance,createRoadContactEpisodes,inspectableRoadVehicle} from './city2d-traffic.js?v=w63owner2-r350-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8';
 import {createAmbientMotion,createTransitPriority} from './city2d-ambient-motion.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34';
-import {pocket,renderItem,installCompactMapTools,installWorld63Phone} from './city2d-pocket.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32pack533-b6d4bc03fb4c';
-import {readStickGeometry,stickFromDelta,installStickViewportSync,installCompactMapSpace} from './city2d-map-hud.js?v=w63owner2-r149-pr71';
+import {pocket,renderItem,installCompactMapTools,installWorld63Phone} from './city2d-pocket.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32pack533-b6d4bc03fb4c-g10-direct-gear-hud-v1';
+import {readStickGeometry,stickFromDelta,installStickViewportSync,installCompactMapSpace} from './city2d-map-hud.js?v=w63owner2-r149-pr71-g10-direct-gear-hud-v1';
 import {bindSceneCondition} from './city2d-scene-condition.js?v=w63owner2-r149-pr71';
 let gear;
 import {everyday,cabinet,parcel} from './city2d-everyday.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8';
@@ -1005,7 +1005,7 @@ function syncTouchKeysPanel(){
  const keys=$('keys');if(!keys)return;
  const touch=matchMedia('(pointer:coarse)').matches||matchMedia('(max-width:680px)').matches||matchMedia('(orientation:landscape) and (max-height:500px)').matches;
  keys.textContent=touch
-  ?'点地图步行 · 拖动摇杆移动 · 点互动/动作 · 点上车或下车 · 点工具打开背包 · 点街坊交谈'
+  ?'点地图步行 · 拖动摇杆移动 · 点互动/动作 · 点上车或下车 · 点背包或装备 · 点街坊交谈'
   :'长按重叠建筑选门口 · Q / C 旋转 · X 回正 · 方向键移动 · Shift 加速 · V 驾驶 · 空格跳跃 · E 互动 · 点街坊接委托';
 }
 syncTouchKeysPanel();
