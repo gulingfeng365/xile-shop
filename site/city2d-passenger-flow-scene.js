@@ -92,3 +92,38 @@ export function passengerVehicleLoads(scene,{nowMs,vehicles,legacy=[]}){
  }
  return {loads,legacy:legacy.filter(p=>!(p.npcMobility==='transit'&&matched.has(p.vehicle)))};
 }
+
+// Real reported occupancy is a separate channel from the visual model above.
+// This projection is display-only, not permission to board or pay. The caller
+// must supply the same authenticated owner's committed run stamp, never a
+// crosstown timetable or render NPC list. Missing/mismatched authority is null.
+export function projectConfirmedVehicleLoad(authority,frame){
+ if(!authority?.ok||authority.protocol!=='confirmed-owner-seat-readout-v1'||
+    !['confirmed-seat-records-only','sealed-owner-inventory'].includes(authority.status)||!frame)return null;
+ const r=authority.serviceRun;
+ const keys=['vehicleId','route','cycle','revision','motionMs','worldVersion'];
+ if(!r||keys.some(k=>r[k]!==frame[k])||typeof r.vehicleId!=='string'||typeof r.route!=='string'||
+    keys.slice(2).some(k=>!Number.isSafeInteger(r[k])||r[k]<0))return null;
+ const count=n=>Number.isSafeInteger(n)&&n>=0;
+ if(![authority.confirmedSameRun,authority.confirmedCarryoverHeld,authority.waitingAtRoutePlatform].every(count))return null;
+ const capacity=authority.physicalSeatCapacity,external=authority.externalOccupiedSeatCount,
+       held=authority.knownHeldSeatCount,reserved=authority.unverifiedScheduledReservations,
+       actualAvailable=authority.availableConfirmedCapacity,gateAvailable=authority.boardableSeatCount;
+ if(capacity!==null){
+   if(![capacity,external,held,reserved].every(count)||capacity<1||
+      held!==authority.confirmedSameRun+authority.confirmedCarryoverHeld+external||
+      held>capacity||external>capacity||reserved>capacity||
+      actualAvailable!==(reserved===0?capacity-held:null)||
+      gateAvailable!==null&&(!count(gateAvailable)||gateAvailable>capacity-held))return null;
+ }else if([external,held,reserved,actualAvailable,gateAvailable].some(v=>v!==null))return null;
+ if(!['space','full','not-open','unavailable'].includes(authority.boardingGate)||
+    authority.boardingGate==='space'&&!(gateAvailable>0)||
+    authority.boardingGate==='full'&&gateAvailable!==0||
+    ['not-open','unavailable'].includes(authority.boardingGate)&&gateAvailable!==null)return null;
+ return {kind:'confirmed-owner-seat-readout',vehicleId:r.vehicleId,route:r.route,cycle:r.cycle,
+   observedConfirmedSameRun:authority.confirmedSameRun,previousCycleSeatHolds:authority.confirmedCarryoverHeld,
+   externalPhysicalSeatHolds:external,registeredPhysicalSeatCapacity:capacity,
+   unverifiedScheduledReservations:reserved,availableConfirmedCapacity:actualAvailable,
+   allocationGateAvailableSeats:gateAvailable,waitingForRouteNotAssignedCycle:authority.waitingAtRoutePlatform,
+   fullAtCurrentGate:authority.boardingGate==='full'};
+}
