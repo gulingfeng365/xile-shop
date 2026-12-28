@@ -104,5 +104,26 @@ export function createOriginalPlayerJobsReader({readOwnerSnapshot,readCommutePro
   const final=readTerms(latest,scope);if(signal?.aborted||!final||!eq({...first,complete:final.complete},final))return null;
   return {authorized:true,scope,query,complete:target===null&&first.complete&&final.complete,version:await hash([r.version,first.indices,scope,query]),options};
  }
- return Object.freeze({reader:createChoiceReader({readSnapshot:collect,readCurrentOption:async q=>{const r=await collect(q,q.id);return r?{authorized:true,option:r.options.find(o=>o.id===q.id)}:null}},choiceReadAuthority)});
+ const current=async q=>{const r=await collect(q,q.id);return r?{authorized:true,option:r.options.find(o=>o.id===q.id)}:null};
+ return Object.freeze({reader:createChoiceReader({readSnapshot:collect,readCurrentOption:current},choiceReadAuthority),readJobsSnapshot:(q,auth)=>auth===authority?collect(q):null,readJobsOption:(q,auth)=>auth===authority?current(q):null});
 }
+
+// Shared original guard-relevant private national frame. Do not retain
+// unrelated contacts, histories, raw enterprise docs, NPC posts or identities.
+// All five native player slots are evaluated by the SAME original G29 guard.
+const pick=(x,fields)=>Object.fromEntries(fields.filter(k=>x?.[k]!==undefined).map(k=>[k,x[k]]));
+export async function projectOriginalNationalJobsFrame(frame,authority){
+ if(authority!==playerJobsAuthority||baseFirms!==756||frame?.source!=='original-authenticated-national-player-jobs-frame-v1'||frame.authorized!==true||!key(frame.context?.actorScope)||!Array.isArray(frame.packet?.firms)||frame.packet.firms.length<baseFirms||frame.packet.firms.length>65536||frame.totalFirmCount!==frame.packet.firms.length)return null;
+ const p=frame.packet,me=p.me;
+ if(!me)return null;
+ const packet={...pick(p,['now','preview']),firms:p.firms.map(f=>f?pick(f,['city','sector','name','form','positions','privateOwner','registry','collective','ownership','sites','open','hiring','sealed','cash','staff','reputation']):null),
+  me:{...pick(me,['cid','generation','firm','role','certificates','xp','training','suspended']),work:me.work===null?null:me.work&&typeof me.work==='object'?{}:me.work,review:Array.isArray(me.review)?me.review.map(()=>true):me.review,
+   students:{self:{diplomas:Array.isArray(me.students?.self?.diplomas)?me.students.self.diplomas.map(d=>pick(d,['school','major','practice'])):me.students?.self?.diplomas??[]}},effort:{running:me.effort?.running===true},incident:!!me.incident,armory:{case:pick(me.armory?.case,['stage'])}},
+  cases:Array.isArray(p.cases)?p.cases.map(c=>({...pick(c,['id','boss','agent']),result:c.result==null?null:!!c.result})):p.cases};
+ const context=pick(frame.context,['epochId','worldVersion','worldMs','actorScope','motionMs','clockRevision']);
+ const reduced=structuredClone({...pick(frame,['authorized','source','ownerReceipt','version','originId','expiresAt','totalFirmCount','complete']),context,packet,role:pick(frame.role,['kind','authorityVerified','sessionVerified','actorScope','originalActorId','cid','generation'])});
+ const scope={...context,regionId:cities[0].id},r={...reduced,source:'original-player-recruitment-packet-v1',scope,city:0,firmIndices:packet.firms.flatMap((f,i)=>f?.city===0?[i]:[])};
+ if(!scopeValid(r,scope))return null;
+ return {frame:reduced,digest:await hash(reduced)};
+}
+export function originalPlayerJobDoorIds(f,index,authority){return authority===playerJobsAuthority&&f&&nat(index)&&nat(f.city)&&cities[f.city]&&nat(f.sector)&&f.sector<12?firmDoors(f,index):null}
