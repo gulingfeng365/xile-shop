@@ -1,0 +1,234 @@
+{
+  "actualR833Deployment": "8c7b236b-d492-4fcf-95af-0e0744e496a9",
+  "version": "53e78880-f529-43c8-9c55-c56833548c44",
+  "packedMainBefore": "0d2f79b637b2896d848279dec72312b1b1c717485af8cc8128a2531d8f732e6e",
+  "packedMainAfter": "c703ff7d37c1daeb509c0aaaff3f5647f6ed263e8fe4743e113acb876d9b493e",
+  "assets": 266,
+  "assetEqual": true,
+  "inverse": true,
+  "moduleCount": 37,
+  "originalHousingSha": "a2a257f1cc127e025b15efcf83b19cda7f074ad1a8817e342308f6700d8dfca3",
+  "manifestSha": "c1c4e67e047f6046d7b0060ca3ae3f965d0608f35b48ae64f8bad418d8217ee3",
+  "pin": {
+    "epochId": "national-initial-world.formal.v2",
+    "epochAt": 1802479753842,
+    "worldVersion": 6560,
+    "worldMs": 1804905320899
+  },
+  "native": {
+    "patchedHousingSha": "d0ce9bdb39c2ddb0e3d21ad33f24b3b8b3f06ac079249a5d64220d4c8b3ec106",
+    "moduleHashes": {
+      "./world63-address-inventory-runtime.mjs": "c6ea3ee362a309070ef197ff32c3d285d1a393400cb15a0075ea17a7cb2e862a",
+      "./world63-address-inventory-control.mjs": "ab319986537d2a24a881defea271b4aacb3c73dfb9095ba9a485440cf06e7426",
+      "./world63-address-inventory-owner-core.mjs": "a97345ce03d53757167b7d68826eac51f46e645d273e868fecd3e5dd1456711b",
+      "./world63-residential-inventory-preflight-core.mjs": "a1f713c034781f9ef02aa07ba7ebb966b93fb05ab0554af284b77e500fb798bc",
+      "./world63-residential-inventory-manifest.mjs": "91a9962dc4e43dc8171bd95aad4977d9e9ecdd0fd4a52118b89108fce1c4799c"
+    },
+    "pass": true,
+    "actualPackedServices": true,
+    "actualPackedGeometry": true,
+    "actualOriginalRegistryDDL": true,
+    "actualProtectedHttpRequests": true,
+    "actualPanelSyntax": true,
+    "oldOwnerDefault404Preserved": true,
+    "normalAuthFixture": true,
+    "registrationCount": 62,
+    "assignmentCount": 0,
+    "groups": [
+      {
+        "step": 1,
+        "registered": 2,
+        "readCalls": 37,
+        "writeCalls": 3
+      },
+      {
+        "step": 2,
+        "registered": 4,
+        "readCalls": 35,
+        "writeCalls": 2
+      },
+      {
+        "step": 3,
+        "registered": 6,
+        "readCalls": 35,
+        "writeCalls": 2
+      },
+      {
+        "step": 4,
+        "registered": 8,
+        "readCalls": 35,
+        "writeCalls": 2
+      },
+      {
+        "step": 5,
+        "registered": 10,
+        "readCalls": 35,
+        "writeCalls": 2
+      },
+      {
+        "step": 6,
+        "registered": 12,
+        "readCalls": 35,
+        "writeCalls": 2
+      },
+      {
+        "step": 7,
+        "registered": 14,
+        "readCalls": 35,
+        "writeCalls": 2
+      },
+      {
+        "step": 8,
+        "registered": 16,
+        "readCalls": 35,
+        "writeCalls": 2
+      },
+      {
+        "step": 9,
+        "registered": 18,
+        "readCalls": 35,
+        "writeCalls": 2
+      },
+      {
+        "step": 10,
+        "registered": 20,
+        "readCalls": 35,
+        "writeCalls": 2
+      },
+      {
+        "step": 11,
+        "registered": 22,
+        "readCalls": 35,
+        "writeCalls": 2
+      },
+      {
+        "step": 12,
+        "registered": 24,
+        "readCalls": 35,
+        "writeCalls": 2
+      },
+      {
+        "step": 13,
+        "registered": 26,
+        "readCalls": 35,
+        "writeCalls": 2
+      },
+      {
+        "step": 14,
+        "registered": 28,
+        "readCalls": 35,
+        "writeCalls": 2
+      },
+      {
+        "step": 15,
+        "registered": 30,
+        "readCalls": 35,
+        "writeCalls": 2
+      },
+      {
+        "step": 16,
+        "registered": 32,
+        "readCalls": 35,
+        "writeCalls": 2
+      },
+      {
+        "step": 17,
+        "registered": 34,
+        "readCalls": 35,
+        "writeCalls": 2
+      },
+      {
+        "step": 18,
+        "registered": 36,
+        "readCalls": 35,
+        "writeCalls": 2
+      },
+      {
+        "step": 19,
+        "registered": 38,
+        "readCalls": 35,
+        "writeCalls": 2
+      },
+      {
+        "step": 20,
+        "registered": 40,
+        "readCalls": 35,
+        "writeCalls": 2
+      },
+      {
+        "step": 21,
+        "registered": 42,
+        "readCalls": 35,
+        "writeCalls": 2
+      },
+      {
+        "step": 22,
+        "registered": 44,
+        "readCalls": 35,
+        "writeCalls": 2
+      },
+      {
+        "step": 23,
+        "registered": 46,
+        "readCalls": 35,
+        "writeCalls": 2
+      },
+      {
+        "step": 24,
+        "registered": 48,
+        "readCalls": 35,
+        "writeCalls": 2
+      },
+      {
+        "step": 25,
+        "registered": 50,
+        "readCalls": 35,
+        "writeCalls": 2
+      },
+      {
+        "step": 26,
+        "registered": 52,
+        "readCalls": 35,
+        "writeCalls": 2
+      },
+      {
+        "step": 27,
+        "registered": 54,
+        "readCalls": 35,
+        "writeCalls": 2
+      },
+      {
+        "step": 28,
+        "registered": 56,
+        "readCalls": 35,
+        "writeCalls": 2
+      },
+      {
+        "step": 29,
+        "registered": 58,
+        "readCalls": 35,
+        "writeCalls": 2
+      },
+      {
+        "step": 30,
+        "registered": 60,
+        "readCalls": 35,
+        "writeCalls": 2
+      },
+      {
+        "step": 31,
+        "registered": 62,
+        "readCalls": 35,
+        "writeCalls": 2
+      }
+    ],
+    "zeroPublicRoutes": true,
+    "fixtureSigner": true
+  },
+  "scopeExactlySame5743": true,
+  "productionWrites": 0,
+  "actualWorkerdStage": false,
+  "actualCloudflareCPU": false,
+  "actualBrowser": false,
+  "formalScopeSignaturePresent": false
+}
