@@ -4,16 +4,26 @@ import http from 'node:http';
 import {pathToFileURL} from 'node:url';
 import {readFileSync} from 'node:fs';
 import {createFVisualDraftManager,createFVisualDraftHttpHandler} from './xl-map-02-f-draft-manager.mjs';
+import {bindFSceneRegistry} from './xl-map-02-f-scene-registry.mjs';
+import {buildPublicSpaceReview} from './xl-map-02-f-public-space.mjs';
 import {fDraftUIData,renderFVisualDraftUI} from './xl-map-02-f-draft-ui.mjs';
-export function createFLocalDraftServer({a,b,aBoundary,aObjects,delta,aEditor,aJournal,journalTestFault,authorize}={}){
- const manager=createFVisualDraftManager({a,b,aBoundary,aObjects,delta,aEditor,aJournal,journalTestFault,authorize});
- const data=fDraftUIData({a,b}),handler=createFVisualDraftHttpHandler(manager,{sourceProvider:id=>data.districts.find(d=>d.id===id)}),page=renderFVisualDraftUI(data);
+export function createFLocalDraftServer({a,b,aBoundary,aObjects,delta,aEditor,aJournal,journalTestFault,registry=null,registryApi=null,getCurrentRegistry,authorize}={}){
+ const publicSceneReview=buildPublicSpaceReview({a,b,aBoundary,aObjects});
+ const sceneRegistry=registry?bindFSceneRegistry(publicSceneReview,{registry,registryApi,getCurrentRegistry}):null;
+ const manager=createFVisualDraftManager({a,b,aBoundary,aObjects,delta,aEditor,aJournal,journalTestFault,publicSceneReview,sceneRegistry,authorize});
+ const data=fDraftUIData({a,b,publicSceneReview}),handler=createFVisualDraftHttpHandler(manager,{sourceProvider:id=>data.districts.find(d=>d.id===id)});
  const server=http.createServer(async(req,res)=>{
   try{
    // This server is intended to bind only 127.0.0.1; enforce local socket as
    // a second guard even if caller accidentally binds another interface.
    if(req.socket.remoteAddress!=='127.0.0.1'&&req.socket.remoteAddress!=='::ffff:127.0.0.1'){res.writeHead(403);res.end();return;}
-   if(req.url==='/'&&req.method==='GET'){res.writeHead(200,{'content-type':'text/html; charset=utf-8','cache-control':'no-store'});res.end(page);return;}
+   const url=new URL(req.url,'http://127.0.0.1');
+   if(url.pathname==='/'&&req.method==='GET'){
+    if([...url.searchParams.keys()].some(k=>!['district','scene'].includes(k)||url.searchParams.getAll(k).length!==1)){res.writeHead(400);res.end();return;}
+    const district=url.searchParams.get('district'),scene=url.searchParams.get('scene');
+    if(district&&!data.districts.some(d=>d.id===district)||scene&&(!district||scene.length>160||!/^xl-map-f\/[A-Za-z0-9._:/-]+$/.test(scene))){res.writeHead(400);res.end();return;}
+    res.writeHead(200,{'content-type':'text/html; charset=utf-8','cache-control':'no-store'});res.end(renderFVisualDraftUI(data,{initialDistrict:district,initialScene:scene}));return;
+   }
    let size=0;const chunks=[];for await(const chunk of req){size+=chunk.length;if(size>16384){res.writeHead(413);res.end();return;}chunks.push(chunk);}
    const body=chunks.length?Buffer.concat(chunks):undefined;
    const response=await handler(new Request('http://127.0.0.1'+req.url,{method:req.method,headers:req.headers,body}));

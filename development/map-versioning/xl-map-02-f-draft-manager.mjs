@@ -21,12 +21,19 @@ function exactScope(base,after,declared){
     !same(base.objects.filter(o=>o.layer==='physical'),after.objects.filter(o=>o.layer==='physical')))invalid(500,'physical-preservation-failed');
  if(!same(base.shards.filter(s=>!declared.includes(s.districtId)),after.shards.filter(s=>!declared.includes(s.districtId))))invalid(500,'other-district-preservation-failed');
 }
-export function createFVisualDraftManager({a,b,aBoundary,aObjects,delta,aEditor,aJournal=null,journalTestFault,authorize,maxRevisions=12}={}){
+export function createFVisualDraftManager({a,b,aBoundary,aObjects,delta,aEditor,aJournal=null,journalTestFault,publicSceneReview=null,sceneRegistry=null,authorize,maxRevisions=12}={}){
  if(!a||!b||!aBoundary||!aObjects||!delta||typeof aEditor?.createShadowObjectEditor!=='function'||typeof authorize!=='function'||!Number.isSafeInteger(maxRevisions)||maxRevisions<2||maxRevisions>32)
   throw Error('explicit owner candidate dependencies and authorization required');
  const initialPack=createVisualLayerPackage({a,b});
  const review=buildOccupancyReview({a,b,aBoundary});
  const exp=exportFObjectDependencies(initialPack,review);
+ if(publicSceneReview){
+  const {reviewDigest,...sceneBody}=publicSceneReview;
+  if(sha(sceneBody)!==reviewDigest||!same(publicSceneReview.aPin,initialPack.aPin)||publicSceneReview.activationEligible!==false||
+    publicSceneReview.rows?.length!==6||publicSceneReview.rows.some(r=>initialPack.layers.find(l=>l.districtId===r.districtId)?.sourceDigest!==r.sourceDigest))
+   throw Error('public scene source pin mismatch');
+ }
+
  const manifest=a.createMapManifest({regions:read('regions.json'),boundaries:read('administrative-boundaries.geojson'),
   spatialIndex:read('spatial-index.json'),ruralIndex:ruralDistrictShards,revision:initialPack.aPin.sourceRevision});
  const pin={world:manifest.world,revision:manifest.sourceRevision,manifestDigest:manifest.manifestDigest};
@@ -322,12 +329,32 @@ export function createFVisualDraftManager({a,b,aBoundary,aObjects,delta,aEditor,
   // current reference immediately before disclosing selected geometry.
   journalGuard(current);
   if(current.ref!==q.reference||!same(pinned.value,current.snapshot.shards.find(x=>x.districtId===id)))invalid(409,'stale-a-district-read');
+  const scene=publicSceneReview?.rows.find(r=>r.districtId===id);
+  let registryEvidence=null;
+  if(sceneRegistry){try{registryEvidence=sceneRegistry.read(id);}catch{invalid(409,'stale-scene-registry-pin');}}
+  let sceneEvidence=null;
+  if(scene){
+   if(scene.sourceDigest!==l.sourceDigest||scene.shardDigest!==l.shardDigest||
+     !scene.geometryBlocks.every(g=>l.sourceBlocks.some(s=>s.blockKey===g.key&&sha(g)===s.geometryDigest)))invalid(409,'public-scene-source-mismatch');
+   const candidates=scene.candidates.map(c=>{
+    if(!l.sourceBlocks.some(b=>b.blockKey===c.blockKey&&b.geometryDigest===c.geometryDigest)||
+       !l.retainedDoorIds.includes(c.serviceDoor.id))invalid(409,'scene-service-identity-mismatch');
+    const t=c.targetSegment,s=t?l.segments.find(s=>s.blockKey===t.blockKey&&s.axis===t.axis&&s.side===t.side&&s.start===t.start):null;
+    if(t&&!s)invalid(409,'scene-street-segment-identity-mismatch');
+    return {id:c.id,blockKey:c.blockKey,geometryDigest:c.geometryDigest,scenery:c.scenery,groundRectangle:c.groundRectangle,
+     groundAreaM2:c.groundAreaM2,serviceDoor:c.serviceDoor,doorPath:c.doorPath,streetPath:c.streetPath,targetSegmentId:s?.id??null,
+     lawfulPublicParcel:null,maintenanceOwner:null,formalCapacity:null,formalConstructionEligible:false};
+   });
+   sceneEvidence={reviewDigest:publicSceneReview.reviewDigest,candidates,sourceDevelopmentSites:scene.sourceDevelopmentSites,
+    sourceSceneryTags:scene.blocks.filter(b=>b.sceneryScope==='existing-source-scenery-tag').length,
+    scope:'read-only-source-static-scene-review',registryEvidence};
+  }
   return {schema:'xl-map-02-f-selected-district-v1',scope:'candidate-only-selected-district',districtId:id,
    reference:current.ref,snapshotDigest:q.snapshotDigest,packageDigest:q.packageDigest,layerDigest:l.layerDigest,sourceDigest:l.sourceDigest,
    aShardDigest:l.shardDigest,aVisualDigest:pinned.value.visualDigest,visible:current.visible[id],
    sourceGeometry:{id,name:source.name,blocks:structuredClone(source.blocks),objects:structuredClone(source.objects),segments:structuredClone(source.segments)},
    rejectedPhysical:rejectedByDistrict.get(id).map(x=>({candidateSlotId:x.candidateSlotId,alternativeKind:x.alternativeKind,reasons:x.geometryReasons})),
-   geometryOnlyBenchCount:benchesByDistrict.get(id).length,activationEligible:false};
+   geometryOnlyBenchCount:benchesByDistrict.get(id).length,publicScene:sceneEvidence,activationEligible:false};
  }
  return Object.freeze({
   async read(authority){await permit(authority,'read',null);journalGuard(current);return response(current);},

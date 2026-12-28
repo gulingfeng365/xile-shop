@@ -67,6 +67,26 @@ test('local auth, two-step real A plan/validate/stage through actual F UI, close
   get('token').value='fixture-local-visual-01';get('original').checked=false;await get('load').emit('click');assert.equal(get('district').children.length,6);
   const target=start.districts[0];assert.equal(get('district').value,target.districtId);
   assert.equal(get('current').all('data-visual').length,target.visualCount);assert.ok(get('rejected').children.length>0);
+  const scenes=only.publicScene.candidates;assert.equal(scenes.length,1);
+  assert.equal(get('scene-node').children.length,1);assert.ok(get('scene-details').textContent.includes('维护者'));
+  assert.equal(get('current').all('data-scene-node').length,1);
+  assert.equal(get('draft').all('data-scene-path').length,2);
+  let sceneCount=0;
+  for(const d of start.districts){
+   get('district').value=d.districtId;await get('district').emit('change');
+   const nodes=get('current').all('data-scene-node');sceneCount+=nodes.length;
+   for(const n of nodes){
+    await n.emit('click');const selected=n.getAttribute('data-scene-node');
+    assert.equal(get('scene-node').value,selected);
+    const links=get('draft').all('data-selected-link');assert.equal(links.length,2);
+    for(const link of links){await link.emit('click');assert.equal(get('scene-node').value,selected);}
+   }
+  }
+  assert.equal(sceneCount,11);get('district').value=target.districtId;await get('district').emit('change');
+  const detailMarkup=await (await req('/?'+new URLSearchParams({district:target.districtId,scene:scenes[0].id}))).text();
+  assert.ok(detailMarkup.includes(JSON.stringify(scenes[0].id)));const deepIndex=JSON.parse(detailMarkup.match(/<script id="draft-data" type="application\/json">([\s\S]*?)<\/script>/)[1]);assert.equal(deepIndex.initialScene,scenes[0].id);assert.ok(deepIndex.districts.every(d=>!d.blocks&&!d.candidates));
+  assert.equal((await req('/?district=not-real')).status,400);
+
   get('zoom').value='2';await get('zoom').emit('input');assert.equal(get('current').getAttribute('viewBox'),'630 540 1260 1080');
   await get('fit').emit('click');assert.equal(get('current').getAttribute('viewBox'),'0 0 2520 2160');
   get('original').checked=true;await get('original').emit('input');assert.equal(get('current').all('data-visual').length,0);assert.equal(get('current').all('data-block').length,9);get('original').checked=false;await get('original').emit('input');assert.equal(get('current').all('data-visual').length,target.visualCount);
