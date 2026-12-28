@@ -43,8 +43,8 @@ test('direct official tool row does not collapse item entry; old shell keeps dis
  const old=toolFixture({direct:false});assert.equal(old.toggle.hidden,false);old.events.click();assert.equal(old.attrs.has('data-map-tools-open'),true);old.events.click();assert.equal(old.attrs.has('data-map-tools-open'),false);
 });
 test('normal viewport ring uses actual map dimensions and neutral pointer geometry; fullscreen still uses existing expanded pad',()=>{
- const examples=[[1363,700,false,120],[390,620,true,103],[320,310,true,96],[844,260,true,120],[568,180,true,72]];
- for(const [w,h,compact,want]of examples){const f=vp(w,h);let r=hud.syncStickViewport({...f,win:{},compact});assert.equal(r.expanded,false);assert.equal(r.pad,want);assert.equal(f.vars.get('--stick-pad'),want+'px');assert.equal(f.stick.dataset.radius,String(want/2));
+ const examples=[[1363,700,false,120],[390,620,true,103],[320,310,true,96],[844,260,true,120],[568,180,true,72],[568,84,true,72],[568,52,true,44]];
+ for(const [w,h,compact,want]of examples){const f=vp(w,h);let r=hud.syncStickViewport({...f,win:{},compact});assert.equal(r.expanded,false);assert.equal(r.pad,want);assert.equal(f.vars.get('--stick-pad'),want+'px');assert.equal(f.stick.dataset.radius,String(want/2));const bottom=Math.min(compact?63:18,Math.max(4,h-want-4));assert.ok(bottom>=4&&bottom+want<=h-4,'ring must fit inside actual world box');
  assert.deepEqual(hud.stickFromDelta(0,0,r.geometry),{x:0,y:0,knobX:0,knobY:0,length:0});const edge=hud.stickFromDelta(r.geometry.maxTravel,0,r.geometry);assert.equal(edge.x,1);assert.equal(edge.y,0);assert.ok(edge.knobX<=r.geometry.radius*.5);
  f.doc.fullscreenElement=f.world;r=hud.syncStickViewport({...f,win:{},compact});assert.equal(r.expanded,true);assert.equal(f.vars.has('--stick-pad'),false);assert.equal(r.pad,hud.fullscreenStickPad({viewportWidth:w,viewportHeight:h,compact}));assert.equal(f.stick.dataset.radius,String(r.pad/2));
  f.doc.fullscreenElement=null;r=hud.syncStickViewport({...f,win:{},compact});assert.equal(r.expanded,false);assert.equal(r.pad,want)}
@@ -57,7 +57,7 @@ test('actual shell and stylesheet retain old condition/controls and new direct r
  assert.match(cssSource,/#tools #equipmentShortcut:not\(\[hidden\]\)\{[^}]*min-width:44px;min-height:44px/);
  assert.match(cssSource,/#world63Condition meter\{width:54px;height:9px\}/);
  assert.match(cssSource,/#world63Condition \[data-vital-value\]\{min-width:5ch\}/);
- assert.match(cssSource,/#stick\{width:var\(--stick-pad,var\(--pad\)\);height:var\(--stick-pad,var\(--pad\)\)\}/);
+ assert.ok(cssSource.includes("body[data-world63-owner-play] .world:not([data-stick-expanded]) #stick{width:var(--stick-pad,var(--pad));height:var(--stick-pad,var(--pad));bottom:min(var(--base),max(4px,calc(100% - var(--stick-pad,var(--pad)) - 4px)))}"),'exact normal-world stick vertical safe clamp');
  assert.match(cssSource,/body\[data-world63-auth-readonly\] #equipmentShortcut\{display:none!important\}/);
  // Browser layout and interaction are separate official acceptance.
 });

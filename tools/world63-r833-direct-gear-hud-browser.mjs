@@ -9,7 +9,7 @@ import {createHash} from 'node:crypto';
 import {pathToFileURL} from 'node:url';
 import path from 'node:path';
 import assert from 'node:assert/strict';
-import {R833_DIRECT_GEAR_HUD_PINS} from './world63-r833-direct-gear-hud.mjs';
+import {R833_SHORT_STICK_PINS} from './world63-r833-short-stick-clamp.mjs';
 const require=createRequire(import.meta.url);
 const sha=s=>createHash('sha256').update(s,'utf8').digest('hex');
 const assetNames=['city2d-pocket.js','city2d-map-hud.js','city2d.css','city2d.js','open-world.html'];
@@ -17,7 +17,7 @@ const one=(s,a,b)=>{const i=s.indexOf(a);assert.ok(i>=0&&s.indexOf(a,i+1)<0);con
 export async function runDirectGearHudBrowser({files,chromiumExecutable,exactPacked=false,playwright}={}){
  const {chromium}=playwright??require('playwright');
  if(!files||!assetNames.every(n=>typeof files[n]==='string'))throw Error('Missing actual local candidate assets');
- if(exactPacked)for(const a of R833_DIRECT_GEAR_HUD_PINS.assets)assert.equal(sha(files[a.name.slice(1)]),a.after);
+ if(exactPacked)for(const a of R833_SHORT_STICK_PINS.assets)assert.equal(sha(files[a.name.slice(1)]),a.after);
  const shell=files['open-world.html'].replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,'').replace(/<link\b[^>]*>/gi,'');
  const pocket=files['city2d-pocket.js'],entry=one(pocket," const equipmentShortcut=byId('equipmentShortcut');"," for(const [item,name,hint] of [...items"),install=one(pocket,'export function installCompactMapTools','').replace('export function','function');
  const hudURL='data:text/javascript;base64,'+Buffer.from(files['city2d-map-hud.js']).toString('base64');
@@ -59,6 +59,7 @@ export async function runDirectGearHudBrowser({files,chromiumExecutable,exactPac
     });
     const checked=new Set();for(const name of ['pocket','gear','trip','vehicle']){const b=measured[name];assert.ok(b.shown&&b.width>=44&&b.height>=38&&b.x>=0&&b.y>=0&&b.x+b.width<=width&&b.y+b.height<=height,JSON.stringify({width,height,name,b}));if(name==='pocket'||name==='gear'){assert.ok(b.height>=44&&measured.hits[name],JSON.stringify({width,height,name,b,hits:measured.hits}));checked.add(name)}}
     assert.ok(measured.stick.width>=72&&measured.stick.height===measured.stick.width&&measured.hits.stick,JSON.stringify({width,height,measured}));
+    assert.ok(measured.stick.x>=measured.world.x&&measured.stick.y>=measured.world.y&&measured.stick.x+measured.stick.width<=measured.world.x+measured.world.width&&measured.stick.y+measured.stick.height<=measured.world.y+measured.world.height,'stick outside painted world');
     if(height>=390)assert.ok(measured.stick.width>=96,JSON.stringify({width,height,measured}));
     assert.deepEqual(measured.values.map(a=>a[0]),['100','40','10']);assert.ok(measured.values.every(a=>a[1]>0&&a[2]==='visible'));
     const tap=async b=>{if(touch)await page.touchscreen.tap(b.x+b.width/2,b.y+b.height/2);else await page.mouse.click(b.x+b.width/2,b.y+b.height/2)};

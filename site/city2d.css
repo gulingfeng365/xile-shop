@@ -1366,7 +1366,7 @@ body[data-world63-owner-play] #tools:has(#equipmentShortcut) #mapToolsToggle{dis
 body[data-world63-owner-play] .world:not([data-map-tools-open]) #tools:has(#equipmentShortcut) #pocket:not([hidden]){display:inline-flex;align-items:center;justify-content:center}
 body[data-world63-owner-play] #tools #equipmentShortcut:not([hidden]){display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;flex:0 0 auto}
 body[data-world63-owner-play] #equipmentShortcut[hidden],body[data-world63-auth-readonly] #equipmentShortcut{display:none!important}
-body[data-world63-owner-play] .world:not([data-stick-expanded]) #stick{width:var(--stick-pad,var(--pad));height:var(--stick-pad,var(--pad))}
+body[data-world63-owner-play] .world:not([data-stick-expanded]) #stick{width:var(--stick-pad,var(--pad));height:var(--stick-pad,var(--pad));bottom:min(var(--base),max(4px,calc(100% - var(--stick-pad,var(--pad)) - 4px)))}
 body[data-world63-owner-play] .world:not([data-stick-expanded]) #lever{bottom:calc(var(--base) + var(--stick-pad,var(--pad)) + 9px)}
 body[data-world63-owner-play] .world:not(.eye-level):not(.onHighway):not(.flying) .pin{
  top:6px;left:8px;max-width:min(56%,240px);padding:3px 7px;min-height:27px;line-height:17px;font-size:12px;gap:5px;border-radius:10px
