@@ -59,6 +59,10 @@ export function createFunctionalPolicyCatalog(policies=spec){
 // Read each district archive once for all applicable policies. Explicit
 // evidence reader may return separately verified equipment/compliance records;
 // absent evidence remains null, never becomes zero or an operating capacity.
+function boundFunctionalDistrict(row,manifestDigest){
+ const core={scope:'functional-district-source-binding-v1',districtId:row.districtId,revision:row.revision,archiveKind:row.archiveKind,policyDigest:row.policyDigest,manifestDigest,archiveDistrictDigest:row.archiveDistrictDigest,sourceDigest:row.sourceDigest,rowDigest:row.digest};
+ return {row:structuredClone(row),sourceBinding:{...core,bindingDigest:h(core)}};
+}
 export function createFunctionalCapacitySource({manifestJson,manifestDigest,catalog,readArchive,decodeDistrictArchive,readEvidence=null,evidenceRefs=[]}={}){
  if(typeof manifestJson!=='string'||!hex(manifestDigest)||sha(manifestJson)!==manifestDigest||!hex(catalog?.digest)||typeof catalog?.policies!=='function'||typeof catalog.forProgramme!=='function'||typeof readArchive!=='function'||typeof decodeDistrictArchive!=='function')throw Error('owner policy/archive required');
  const m=JSON.parse(manifestJson),kind=m.archiveKind??'base',refs=new Map(m.districts.map(x=>[x.districtId,x]));
@@ -67,8 +71,8 @@ export function createFunctionalCapacitySource({manifestJson,manifestDigest,cata
  const policies=catalog.policies().filter(p=>p.archiveKind===kind);
  const districtSource=r=>h([kind,r.digest,catalog.digest,evidencePins.get(r.districtId)??null]);
  const references=()=>[...refs.values()].map(r=>({districtId:r.districtId,sourceDigest:districtSource(r)}));
- let archiveReads=0;
- return Object.freeze({
+ let archiveReads=0;const verifiedRows=new Map();
+ const api=Object.freeze({
   kind,revision:m.mapRevision,manifestDigest,policyDigest:catalog.digest,references,
   async readDistrict({districtId,revision,sourceDigest,policyDigest}={}){
    const ref=refs.get(districtId);if(!ref||revision!==m.mapRevision||policyDigest!==catalog.digest||sourceDigest!==districtSource(ref))return null;
@@ -111,11 +115,18 @@ export function createFunctionalCapacitySource({manifestJson,manifestDigest,cata
      t.completeAreaScenarioUnits=t.matchedBuildings>0&&t.knownAreaBuildings===t.matchedBuildings?t.areaScenarioUnits:null;
     }
     const core={scope:'functional-room-capacity-district-v1',districtId,cityId:a.cityId,revision,archiveKind:kind,archiveDistrictDigest:ref.digest,evidenceDigest:evidencePins.get(districtId)??null,policyDigest:catalog.digest,sourceDigest,sourceBuildings:a.plans.length-skippedLegacy,legacyInteractionOnly:skippedLegacy,unconfiguredBuildings:noPolicy.size,totals,sectorPolicies,formalCapacity:null,formalWriteAuthorized:false};
-    return {...core,digest:h(core)};
+    const result={...core,digest:h(core)};verifiedRows.set(districtId,h(result));return result;
    }catch{return null}
   },
+  bindVerifiedDistrict(row,{expectedManifestDigest}={}){
+   const verified=verifiedRows.get(row?.districtId);if(expectedManifestDigest!==manifestDigest||!verified||verified!==h(row))return null;
+   return boundFunctionalDistrict(row,manifestDigest);
+  },
+  verifyBoundDistrict(value,{districtId,expectedManifestDigest}={}){
+   const row=value?.row,actual=row?.districtId===districtId?api.bindVerifiedDistrict(row,{expectedManifestDigest}):null;return actual!==null&&h(actual)===h(value);
+  },
   stats:()=>({archiveReads})
- });
+ });return api;
 }
 
 // Cache only exact per-district observations. A source manifest update can
@@ -177,6 +188,12 @@ export function createFunctionalCapacityProjection({revision,kind,policyDigest}=
    const core={scope:'functional-room-capacity-cohort-rollup-v1',id,revision,archiveKind:kind,policyDigest,districtCount:g.districtCount,readDistrictCount:g.refs.size,unknownSourceDistrictCount:g.districtCount-g.refs.size,sourceBuildings:g.sourceBuildings,legacyInteractionOnly:g.legacyInteractionOnly,unconfiguredBuildings:g.unconfiguredBuildings,sourceDigest:h([...g.refs].sort(([a],[b])=>a.localeCompare(b))),policies,formalCapacity:null,formalWriteAuthorized:false};
    const result={...core,digest:h(core)};groupCache.set(id,result);return structuredClone(result);
   },
+  readBoundDistrict(id,expectedManifestDigest){
+   const row=api.readDistrict(id,expectedManifestDigest);return row&&hex(expectedManifestDigest)?boundFunctionalDistrict(row,expectedManifestDigest):null;
+  },
+  verifyBoundDistrict(value,{districtId,expectedManifestDigest}={}){
+   const actual=api.readBoundDistrict(districtId,expectedManifestDigest);return actual!==null&&h(actual)===h(value);
+  },
   readBoundScope(id,expectedManifestDigest){
    const group=api.readScope(id,expectedManifestDigest);if(!group||!hex(expectedManifestDigest))return null;
    const body={scope:'functional-cohort-source-binding-v1',id,revision,archiveKind:kind,policyDigest,manifestDigest:activeManifestDigest,groupDigest:group.digest,groupSourceDigest:group.sourceDigest};
@@ -193,9 +210,10 @@ const esc=x=>String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const headers={'Cache-Control':'private, no-store','Vary':'Authorization, Cookie','Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'",'X-Content-Type-Options':'nosniff'};
 const deny=status=>new Response(null,{status,headers});
 const equal=(a,b)=>pins.every(k=>a?.[k]===b?.[k]);
-function visible(row,id,pin,kind){
- if(!row||row.scope!=='functional-room-capacity-district-v1'||row.districtId!==id||row.revision!==pin.revision||row.policyDigest!==pin.policyDigest||row.archiveKind!==kind||row.formalCapacity!==null||row.formalWriteAuthorized!==false)return null;
- const {digest,...core}=row;if(h(core)!==digest)return null;
+function visible(bound,id,pin,kind){
+ const row=bound?.row,binding=bound?.sourceBinding,expected=kind==='base'?pin.baseManifestDigest:pin.specializedManifestDigest;
+ if(!row||row.scope!=='functional-room-capacity-district-v1'||row.districtId!==id||row.revision!==pin.revision||row.policyDigest!==pin.policyDigest||row.archiveKind!==kind||row.formalCapacity!==null||row.formalWriteAuthorized!==false||binding?.scope!=='functional-district-source-binding-v1'||binding.districtId!==id||binding.revision!==pin.revision||binding.archiveKind!==kind||binding.policyDigest!==pin.policyDigest||binding.manifestDigest!==expected||binding.rowDigest!==row.digest||binding.archiveDistrictDigest!==row.archiveDistrictDigest||binding.sourceDigest!==row.sourceDigest)return null;
+ const {digest,...core}=row,{bindingDigest,...bc}=binding;if(h(core)!==digest||h(bc)!==bindingDigest)return null;
  const policies=Object.values(row.totals).map(t=>({policyId:t.policy.policyId,programme:t.policy.programme,roomUse:t.policy.roomUse,unit:t.policy.unit,source:t.policy.source,minimumAreaM2PerUnit:t.policy.minimumAreaM2PerUnit,maxUnitsPerRoom:t.policy.maxUnitsPerRoom,requiredEquipmentKinds:t.policy.requiredEquipmentKinds,matchedBuildings:t.matchedBuildings,matchedRooms:t.matchedRooms,knownAreaBuildings:t.knownAreaBuildings,evidencePinPresentBuildings:t.evidencePinPresentBuildings,evidenceRecordMatchedBuildings:t.evidenceRecordMatchedBuildings,areaScenarioUnits:t.areaScenarioUnits,completeAreaScenarioUnits:t.completeAreaScenarioUnits,equipmentScenarioUnits:t.equipmentScenarioUnits,complianceScenarioUnits:t.complianceScenarioUnits,fullyCheckedScenarioUnits:t.fullyCheckedScenarioUnits,formalCapacity:null}));
  return {kind,archiveDistrictDigest:row.archiveDistrictDigest,sourceDigest:row.sourceDigest,digest,sourceBuildings:row.sourceBuildings,legacyInteractionOnly:row.legacyInteractionOnly,unconfiguredBuildings:row.unconfiguredBuildings,policies,formalCapacity:null};
 }
@@ -205,7 +223,7 @@ function page(v){
  const policies=(g,title)=>'<section><h2>'+title+'</h2>'+table({原档案样本:g.sourceBuildings,未配置政策建筑:g.unconfiguredBuildings,原交互标记非物理楼面:g.legacyInteractionOnly,正式容量:null})+g.policies.map(p=>'<article><h3>'+esc(p.programme+' · '+p.roomUse)+ '</h3><p>'+esc(p.source)+'</p><p>已核面积建筑覆盖（非运营）：'+p.knownAreaBuildings+'/'+p.matchedBuildings+'</p><div class="track"><span style="width:'+(p.matchedBuildings?100*p.knownAreaBuildings/p.matchedBuildings:0).toFixed(3)+'%"></span></div>'+table({单位:p.unit,每单位面积:p.minimumAreaM2PerUnit,单房最多情景单位:p.maxUnitsPerRoom,已匹配建筑:p.matchedBuildings,已匹配功能房间:p.matchedRooms,面积情景已知建筑:p.knownAreaBuildings,面积情景数:p.areaScenarioUnits,完整该政策样本情景:p.completeAreaScenarioUnits,设备已核情景:p.equipmentScenarioUnits,合规已核情景:p.complianceScenarioUnits,全部已核情景:p.fullyCheckedScenarioUnits,正式运营容量:null})+'</article>').join('')+'</section>';
  return '<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>功能房间容量情景</title><style>body{font:16px system-ui;background:#f5f7fb;color:#16283a;max-width:840px;margin:auto;padding:16px}section,article{background:white;padding:12px;margin:12px 0}article{border:1px solid #ddd}table{width:100%;table-layout:fixed;border-collapse:collapse}td,th{text-align:left;overflow-wrap:anywhere;padding:6px;border-bottom:1px solid #ddd}p,h1,h3{overflow-wrap:anywhere}.track{height:12px;background:#e5e7eb}.track span{display:block;height:12px;background:#2a6a9b}</style><h1>功能房间容量情景 · '+esc(v.districtId)+'</h1><p>逐房间面积设计假设，仅候选。不同政策单位不得相加；基础与专项样本可能重叠，不得累计为实际设施。任何未配置、设备、人员、权利或运营均未知。</p><section><h2>原模型供需</h2>'+table(v.model)+'</section><section><h2>原地图已核站点/床位下界</h2>'+table(v.mappedLowerBounds)+'</section>'+policies(v.specialized,'专项功能模板政策')+policies(v.base,'基础兼容和交通情景')+'<section><h2>正式运营容量</h2><p>未知，不据此开放、入学、挂号、雇用、交易或生产。</p></section></html>';
 }
-export function createFunctionalCapacityPreviewHandler({authorize,readCurrentPin,readFunctionalDistrict,readBaseProjection}={}){
+export function createFunctionalCapacityPreviewHandler({authorize,readCurrentPin,readFunctionalDistrict,readBaseProjection,readBoundFunctionalDistrict=null,readBoundBaseProjection=null,verifyFunctionalDistrict=null,verifyBaseProjection=null}={}){
  if([authorize,readCurrentPin,readFunctionalDistrict,readBaseProjection].some(f=>typeof f!=='function'))throw Error('owner readers required');
  return async req=>{
   const u=new URL(req.url),preview=u.pathname===route+'/preview';if(!preview&&u.pathname!==route)return deny(404);if(req.method!=='GET')return deny(405);
@@ -213,13 +231,16 @@ export function createFunctionalCapacityPreviewHandler({authorize,readCurrentPin
   if([...u.searchParams.keys()].length!==keys.length||keys.some(k=>u.searchParams.getAll(k).length!==1)||!/^YD-[A-Z0-9-]+$/.test(id??'')||!/^[0-9a-f]{40}$/.test(pin.revision)||pins.slice(1).some(k=>!hex(pin[k])))return deny(400);
   try{
    if(await authorize(req,{districtId:id,pin})!==true)return deny(403);if(!equal(pin,await readCurrentPin()))return deny(409);
-   const [f,view]=await Promise.all([readFunctionalDistrict(id,pin),readBaseProjection(id,pin)]);
+   if([readBoundFunctionalDistrict,readBoundBaseProjection,verifyFunctionalDistrict,verifyBaseProjection].some(x=>typeof x!=='function'))return deny(503);
+   const [f,view]=await Promise.all([readBoundFunctionalDistrict(id,pin),readBoundBaseProjection(id,pin)]);
    if(!equal(pin,await readCurrentPin()))return deny(409);if(await authorize(req,{districtId:id,pin})!==true)return deny(403);if(!equal(pin,await readCurrentPin()))return deny(409);
-   const s=visible(f?.specialized,id,pin,'specialized-additive'),b=visible(f?.base,id,pin,'base'),row=view?.base;
-   if(!s||!b||row?.districtId!==id||row.revision!==pin.revision||row.formalWriteAuthorized!==false||view.formalActualCapacity!==null)return deny(404);
-   const {digest,...core}=row;if(h(core)!==digest)return deny(503);
+   const s=visible(f?.specialized,id,pin,'specialized-additive'),b=visible(f?.base,id,pin,'base'),row=view?.base,bp=view?.sourceBinding;
+   if(!s||!b||row?.districtId!==id||row.revision!==pin.revision||row.formalWriteAuthorized!==false||bp?.scope!=='base-model-proof-source-binding-v1'||bp.id!==id||bp.revision!==pin.revision||bp.baseProofDigest!==pin.baseProofDigest||bp.baseDigest!==row.digest||bp.baseContentDigest!==h(row))return deny(503);
+   const {digest,...core}=row,{bindingDigest,...binding}=bp;
+   if(h(core)!==digest||h(binding)!==bindingDigest||await verifyFunctionalDistrict(f,{districtId:id,pin})!==true||await verifyBaseProjection(view,{districtId:id,pin})!==true)return deny(503);
+   if(!equal(pin,await readCurrentPin()))return deny(409);if(await authorize(req,{districtId:id,pin})!==true)return deny(403);if(!equal(pin,await readCurrentPin()))return deny(409);
    const pick=keys=>Object.fromEntries(keys.map(k=>[k,row.metrics[k]??null]));
-   const payload={scope:'functional-capacity-preview-v1',districtId:id,pin,model:pick(['modelPupilDemand','modelSchoolSeats','modelEmployed','modelJobs','modelClinicDailyDemand','modelClinicDailyCapacity']),mappedLowerBounds:pick(['namedSchoolMappedClassroomsLowerBound','namedSchoolMappedSeatsLowerBound','mappedRoleStationsLowerBound','mappedClinicWaitingStationsLowerBound','mappedClinicProviderStationsLowerBound','mappedSleepingPlacesLowerBound']),specialized:s,base:b,formalCapacity:null,formalWriteAuthorized:false};
+   const payload={scope:'functional-capacity-preview-v1',districtId:id,pin,model:pick(['modelPupilDemand','modelSchoolSeats','modelEmployed','modelJobs','modelClinicDailyDemand','modelClinicDailyCapacity']),mappedLowerBounds:pick(['namedSchoolMappedClassroomsLowerBound','namedSchoolMappedSeatsLowerBound','mappedRoleStationsLowerBound','mappedClinicWaitingStationsLowerBound','mappedClinicProviderStationsLowerBound','mappedSleepingPlacesLowerBound']),specialized:s,base:b,sourceBindings:{specialized:f.specialized.sourceBinding,base:f.base.sourceBinding,model:view.sourceBinding},formalCapacity:null,formalWriteAuthorized:false};
    return new Response(preview?page(payload):JSON.stringify(payload),{headers:{...headers,'Content-Type':preview?'text/html; charset=utf-8':'application/json; charset=utf-8'}});
   }catch{return deny(503)}
  };

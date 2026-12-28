@@ -34,7 +34,13 @@ test('actual nationwide D archives, exact functional room scenario HTTP and brow
  const again=await projS.refresh({source:s,expectedManifestDigest:f.specializedDigest});assert.deepEqual(again.changed,[id]);assert.deepEqual(projS.readDistrict(id),target);
  const projection=createSpecializedSpaceProjection({baseProofJson,baseProofDigest:f.expectedProof,revision});
  const pin={revision,baseProofDigest:f.expectedProof,specializedManifestDigest:f.specializedDigest,baseManifestDigest:f.baseDigest,policyDigest:catalog.digest};let current=pin,reads=0;
- const handler=createFunctionalCapacityPreviewHandler({authorize:(req,q)=>req.headers.get('Authorization')==='Bearer scoped'&&q.districtId===id,readCurrentPin:()=>current,readFunctionalDistrict:(d)=>{reads++;return {specialized:projS.readDistrict(d,pin.specializedManifestDigest),base:projB.readDistrict(d,pin.baseManifestDigest)}},readBaseProjection:d=>projection.readDistrict(d)});
+ const oldBound={specialized:projS.readBoundDistrict(id,pin.specializedManifestDigest),base:projB.readBoundDistrict(id,pin.baseManifestDigest)},oldProof=projection.readBoundBaseScope(id,pin.baseProofDigest);let staleBinding=false;
+ const handler=createFunctionalCapacityPreviewHandler({authorize:(req,q)=>req.headers.get('Authorization')==='Bearer scoped'&&q.districtId===id,readCurrentPin:()=>current,readFunctionalDistrict:d=>({specialized:projS.readDistrict(d),base:projB.readDistrict(d)}),readBaseProjection:d=>projection.readDistrict(d),
+  readBoundFunctionalDistrict:(d,q)=>{reads++;return staleBinding?oldBound:{specialized:projS.readBoundDistrict(d,q.specializedManifestDigest),base:projB.readBoundDistrict(d,q.baseManifestDigest)}},
+  readBoundBaseProjection:(d,q)=>staleBinding?oldProof:projection.readBoundBaseScope(d,q.baseProofDigest),
+  verifyFunctionalDistrict:(v,{districtId,pin:q})=>projS.verifyBoundDistrict(v.specialized,{districtId,expectedManifestDigest:q.specializedManifestDigest})&&projB.verifyBoundDistrict(v.base,{districtId,expectedManifestDigest:q.baseManifestDigest}),
+  verifyBaseProjection:(v,{districtId,pin:q})=>projection.verifyBoundBaseScope(v,{id:districtId,expectedProofDigest:q.baseProofDigest})
+ });
  const server=createServer(async(req,res)=>{const r=await handler(new Request('http://localhost'+req.url,{headers:req.headers,method:req.method}));res.writeHead(r.status,Object.fromEntries(r.headers));res.end(await r.text());});await new Promise(r=>server.listen(0,'127.0.0.1',r));
  try{
  const origin='http://127.0.0.1:'+server.address().port,q=new URLSearchParams({districtId:id,...pin}),url=origin+'/candidate-functional-capacity?'+q,headers={Authorization:'Bearer scoped'};
@@ -47,7 +53,10 @@ test('actual nationwide D archives, exact functional room scenario HTTP and brow
   assert.ok(await page.getByText('原模型供需',{exact:true}).isVisible());assert.ok(await page.getByText('原地图已核站点/床位下界',{exact:true}).isVisible());assert.ok(await page.getByText('专项功能模板政策',{exact:true}).isVisible());assert.ok(await page.getByText('基础兼容和交通情景',{exact:true}).isVisible());assert.equal(await page.locator('.track').count(),38);assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));await page.close();
  }}finally{await browser.close()}
  }
- current={...pin,policyDigest:'0'.repeat(64)};assert.equal((await fetch(url,{headers})).status,409);
+ for(const key of ['specializedManifestDigest','baseManifestDigest','baseProofDigest']){
+  current={...pin,[key]:'0'.repeat(64)};staleBinding=true;const q=new URLSearchParams({districtId:id,...current});assert.equal((await fetch(origin+'/candidate-functional-capacity?'+q,{headers})).status,503,key);
+ }
+ staleBinding=false;current={...pin,policyDigest:'0'.repeat(64)};assert.equal((await fetch(url,{headers})).status,409);
  }finally{await new Promise(r=>server.close(r));}
  console.log(JSON.stringify({policies:catalog.policies().length,specializedDistricts:sResult.changed.length,baseDistricts:bResult.changed.length,initialMs:elapsed,specializedReads:s.stats().archiveReads,baseReads:b.stats().archiveReads,changedEvidenceDistrictOnly:delta.changed,report}));
 });

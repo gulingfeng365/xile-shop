@@ -66,7 +66,7 @@ export function createSpecializedObservationSource({manifestJson,manifestDigest,
  }
  let reads=0;
  return Object.freeze({
-  revision,listReferences:()=>[...sources.values()].map(s=>({districtId:s.districtId,specializedDigest:s.sourceDigest})),
+  revision,manifestDigest,listReferences:()=>[...sources.values()].map(s=>({districtId:s.districtId,specializedDigest:s.sourceDigest})),
   async readDistrictObservation(q){
    const expected=sources.get(q?.districtId);
    if(!expected||q.revision!==revision||q.digest!==expected.sourceDigest)return null;
@@ -167,25 +167,45 @@ export function createSpecializedSpaceProjection({baseProofJson,baseProofDigest,
   const base=structuredClone(source),core={scope:'base-model-proof-source-binding-v1',id,revision,baseProofDigest,baseDigest:base.digest,baseContentDigest:hash(base)};
   return {base,sourceBinding:{...core,bindingDigest:hash(core)}};
  }
+ let boundManifestDigest=null,boundRefs=new Map(),generation=0;
+ async function refreshCore({sourceRevision,refs,readDistrictObservation}={},run){
+  if(sourceRevision!==revision||!Array.isArray(refs)||typeof readDistrictObservation!=='function'||new Set(refs.map(x=>x.districtId)).size!==refs.length||
+   refs.some(x=>!idSet.has(x.districtId)||!hex(x.specializedDigest)))throw Error('wrong specialization refs');
+  let reads=0;const changed=[],unchanged=[],blocked=[];
+  for(const r of refs){
+   const previous=overlay.get(r.districtId)?.sourceDigest;
+   if(previous===r.specializedDigest){unchanged.push(r.districtId);continue}
+   try{reads++;const data=await readDistrictObservation({districtId:r.districtId,revision,digest:r.specializedDigest});
+    if(run!==generation||data?.sourceDigest!==r.specializedDigest||(overlay.get(r.districtId)?.sourceDigest)!==previous)throw Error('stale source');
+    apply(data);changed.push({districtId:r.districtId,groups:ancestry(r.districtId)});
+   }catch{blocked.push(r.districtId)}
+  }
+  return {changed,unchanged,blocked,sourceReads:reads,formalWriteAuthorized:false};
+ }
+ function readDistrict(districtId){if(!rows.has(districtId))return null;const base=rows.get(districtId),s=overlay.get(districtId);
+  return {scope:'base-plus-specialized-district-view-v1',districtId,revision,base:structuredClone(base),specialized:s?structuredClone(s):null,formalActualCapacity:null,formalWriteAuthorized:false};}
+ function boundDistrict(districtId,pin){
+  if(pin?.revision!==revision||pin.baseProofDigest!==baseProofDigest||pin.mapManifestDigest!==proof.mapManifestDigest||!hex(proof.mapManifestDigest)||pin.specializedManifestDigest!==boundManifestDigest||!hex(boundManifestDigest))return null;
+  const view=readDistrict(districtId);
+  if(!view?.specialized||view.specialized.sourceDigest!==boundRefs.get(districtId))return null;
+  const core={scope:'district-base-and-specialized-source-binding-v1',districtId,revision,baseProofDigest,mapManifestDigest:proof.mapManifestDigest,specializedManifestDigest:boundManifestDigest,
+   baseDistrictDigest:view.base.digest,specializedSourceDigest:view.specialized.sourceDigest,specializedArchiveDistrictDigest:view.specialized.archiveDistrictDigest,viewContentDigest:hash(view)};
+  return {view,sourceBinding:{...core,bindingDigest:hash(core)}};
+ }
  return Object.freeze({
   readBoundBaseScope:boundBaseScope,
   verifyBoundBaseScope(value,{id,expectedProofDigest}={}){const expected=boundBaseScope(id,expectedProofDigest);return expected!==null&&hash(expected)===hash(value)},
-  async refresh({sourceRevision,refs,readDistrictObservation}={}){
-   if(sourceRevision!==revision||!Array.isArray(refs)||typeof readDistrictObservation!=='function'||new Set(refs.map(x=>x.districtId)).size!==refs.length||
-      refs.some(x=>!idSet.has(x.districtId)||!hex(x.specializedDigest)))throw Error('wrong specialization refs');
-   let reads=0;const changed=[],unchanged=[],blocked=[];
-   for(const r of refs){
-    const previous=overlay.get(r.districtId)?.sourceDigest;
-    if(previous===r.specializedDigest){unchanged.push(r.districtId);continue}
-    try{reads++;const data=await readDistrictObservation({districtId:r.districtId,revision,digest:r.specializedDigest});
-     if(data?.sourceDigest!==r.specializedDigest||(overlay.get(r.districtId)?.sourceDigest)!==previous)throw Error('stale source');
-     apply(data);changed.push({districtId:r.districtId,groups:ancestry(r.districtId)});
-    }catch{blocked.push(r.districtId)}
-   }
-   return {changed,unchanged,blocked,sourceReads:reads,formalWriteAuthorized:false};
+  async refresh(input){const run=++generation;boundManifestDigest=null;boundRefs=new Map();return refreshCore(input,run)},
+  async refreshBound({source,expectedManifestDigest}={}){
+   if(source?.revision!==revision||!hex(expectedManifestDigest)||source.manifestDigest!==expectedManifestDigest||typeof source.listReferences!=='function'||typeof source.readDistrictObservation!=='function')throw Error('wrong owner specialty manifest pin');
+   const refs=source.listReferences();if(refs.length!==296)throw Error('incomplete bound district references');
+   const run=++generation;boundManifestDigest=null;boundRefs=new Map();
+   const result=await refreshCore({sourceRevision:revision,refs,readDistrictObservation:source.readDistrictObservation},run);
+   if(run===generation){boundManifestDigest=expectedManifestDigest;boundRefs=new Map(refs.map(r=>[r.districtId,r.specializedDigest]));}
+   return result;
   },
-  readDistrict(districtId){if(!rows.has(districtId))return null;const base=rows.get(districtId),s=overlay.get(districtId);
-   return {scope:'base-plus-specialized-district-view-v1',districtId,revision,base:structuredClone(base),specialized:s?structuredClone(s):null,formalActualCapacity:null,formalWriteAuthorized:false};},
+  readDistrict,
+  readBoundDistrict:boundDistrict,
+  verifyBoundDistrict(value,{districtId,pin}={}){const expected=boundDistrict(districtId,pin);return expected!==null&&hash(expected)===hash(value)},
   readCity:id=>cities.some(c=>c.id===id)?{base:structuredClone(baseGroups.get(id)),specialized:group(id),formalWriteAuthorized:false}:null,readState:id=>states.some(s=>s.id===id)?{base:structuredClone(baseGroups.get(id)),specialized:group(id),formalWriteAuthorized:false}:null,readNational:()=>({base:structuredClone(proof.national),specialized:group('YD'),formalWriteAuthorized:false})
- });
-}
+ });}
