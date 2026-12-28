@@ -25,6 +25,17 @@ test('generated inline script executes six districts, keyboard door details and 
  const get=id=>ids.get(id),document={getElementById:get,querySelector:s=>get(s.slice(1)),createElement:t=>new Element(t),createElementNS:(_,t)=>new Element(t)};
  vm.runInNewContext(script,{document},{timeout:5000});
  assert.equal(get('district').children.length,6);
+ assert.equal(get('overview').all('data-overview-district').length,6);
+ assert.equal(get('overview').all('data-overview-block').length,54);
+ assert.equal(get('overview').all('data-model-centre').length,436);
+ assert.equal(get('overview').all('data-planned-route').length,33);
+ assert.equal(get('overview').all('data-water').length,2);
+ get('overview').all('data-overview-district')[5].emit('click');
+ assert.equal(get('district').value,data.districts[5].id);
+ for(const [id,attr] of [['overview-settlements','data-model-centre'],['overview-routes','data-planned-route'],['overview-water','data-water']]){
+  get(id).checked=false;get(id).emit('change');assert.equal(get('overview').all(attr).length,0);
+ }
+ get('reset').emit('click');assert.equal(get('overview').all('data-model-centre').length,436);
  for(const d of data.districts){
   get('district').value=d.id;get('district').emit('change');
   assert.ok(get('district-name').textContent.includes(d.name));
@@ -33,14 +44,15 @@ test('generated inline script executes six districts, keyboard door details and 
   assert.deepEqual(geometry(get('source')),geometry(get('candidate')));
   assert.equal(get('candidate').all('data-door').length,d.originalBlocks.flatMap(b=>b.geometry.lots).length);
   assert.equal(get('candidate').all('data-paving').length,d.pinnedVisualLayer?.visible===false?0:d.streetscape.blocks.flatMap(b=>b.paintPatches).length);
-  if(d.pinnedVisualLayer?.visible===false)assert.equal(get('candidate').all('data-tree-review').length,0);
+  if(d.pinnedVisualLayer?.visible===false){assert.equal(get('candidate').all('data-tree-review').length,0);assert.equal(get('candidate').all('data-proposed-segment').length,0);}
+  else{assert.equal(get('candidate').all('data-proposed-segment').length,3);const s=get('candidate').all('data-proposed-segment')[0];s.emit('click');assert.ok(get('details').textContent.includes('1m纯视觉带'));}
   if(d.pavingColor)assert.ok(get('candidate').all('data-paving').every(n=>n.getAttribute('fill')===d.pavingColor));
   assert.equal(get('source').all('data-paving').length,0);
   assert.equal(get('candidate').all('data-seam').length,12);
   const door=get('candidate').all('data-door')[0];
   door.emit('keydown',{key:'Enter'});
   assert.ok(get('details').textContent.includes(door.getAttribute('data-door')));
-  for(const [id,attr] of [['doors','data-door'],['paint','data-paving'],['seams','data-seam'],['trees','data-tree-review']]){
+  for(const [id,attr] of [['doors','data-door'],['paint','data-paving'],['seams','data-seam'],['trees','data-tree-review'],['segments','data-proposed-segment']]){
    get(id).checked=false;get(id).emit('change');assert.equal(get('candidate').all(attr).length,0);
   }
   get('reset').emit('click');assert.equal(get('candidate').all('data-seam').length,12);

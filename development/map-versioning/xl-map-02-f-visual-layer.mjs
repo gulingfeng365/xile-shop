@@ -4,6 +4,7 @@ import {createHash} from 'node:crypto';
 import {buildQinglanPlan} from './xl-map-02-f-qinglan.mjs';
 import {buildStreetscapeCandidate,reviewTreePointsAgainstB} from './xl-map-02-f-streetscape.mjs';
 import {composeQinglanRead} from './xl-map-02-f-composition.mjs';
+import {buildStreetSegmentLayouts} from './xl-map-02-f-segments.mjs';
 import {previewData,renderQinglanInteractive} from './xl-map-02-f-preview.mjs';
 const hash=x=>createHash('sha256').update(JSON.stringify(x)).digest('hex');
 const fail=s=>{throw Error(s)};
@@ -29,7 +30,7 @@ function tileObjectIds(district,block){
  return out;
 }
 const sourceLayer=d=>({districtId:d.districtId,shardDigest:d.shardDigest,
- sourceBlocks:d.sourceBlocks,retainedDoorIds:d.retainedDoorIds,objects:d.objects});
+ sourceBlocks:d.sourceBlocks,retainedDoorIds:d.retainedDoorIds,objects:d.objects,segments:d.segments});
 const sealLayer=layer=>({...layer,layerDigest:hash(layer)});
 const sealPackage=pack=>({...pack,packageDigest:hash(pack)});
 function bareLayer(layer){const {layerDigest,...bare}=layer;return bare;}
@@ -50,20 +51,23 @@ function assertPackage(pack){
        l.sourceBlocks.some(b=>b.blockKey===o.blockKey&&b.geometryDigest===o.geometryDigest)&&
        (o.kind==='paving-visual-only'?o.physicalOccupancyChanged===false&&o.localBounds.length===4:
         o.kind==='tree-review-point-not-planted'&&o.formalPlantingEligible===false&&o.localPoint.length===2))||
+     !Array.isArray(l.segments)||l.segments.length!==3||new Set(l.segments.map(s=>s.id)).size!==3||
+     !l.segments.every(s=>s.id.startsWith('xl-map-f/'+l.districtId+'/'+s.blockKey+'/street-segment/')&&s.geometryChanged===false&&s.obstacleAdded===false&&l.sourceBlocks.some(b=>b.blockKey===s.blockKey&&b.geometryDigest===s.geometryDigest))||
      l.sourceDigest!==hash(sourceLayer(l)))fail('invalid district visual layer '+l.districtId);
  }
 }
 export function createVisualLayerPackage({a,b=null}={}){
  const p=buildQinglanPlan(),proof=composeQinglanRead({a,b});
  if(proof.ownerStatus.a!=='shadow-index-read'||proof.coverage.verifiedAIndexBlocks!==54)fail('A shadow pin required');
- const street=reviewTreePointsAgainstB(buildStreetscapeCandidate(p),proof);
+ const street=reviewTreePointsAgainstB(buildStreetscapeCandidate(p),proof),layouts=buildStreetSegmentLayouts(p);
  const layers=p.rows.map(row=>{
   const id=row.districtId,verified=proof.rows.find(q=>q.districtId===id),s=street.rows.find(r=>r.districtId===id);
   if(!verified.shardDigest||verified.shardId!==id)fail('missing district shadow pin');
   const layer={schema:'xl-map-02-f-visual-district-v1',districtId:id,shardId:id,shardDigest:verified.shardDigest,
    sourceBlocks:s.blocks.map(b=>({blockKey:b.blockKey,geometryDigest:b.geometryDigest})),
    retainedDoorIds:s.blocks.flatMap(b=>b.retainedDoorIds),
-   objects:s.blocks.flatMap(b=>tileObjectIds(id,b)),style:{role:row.visualCandidate.role,
+   objects:s.blocks.flatMap(b=>tileObjectIds(id,b)),
+   segments:layouts.rows.find(q=>q.districtId===id).selected.map(s=>({...s,id:idFor(id,s.blockKey,'street-segment',[s.axis,s.side,s.start].join('-'))})),style:{role:row.visualCandidate.role,
      facadePalette:row.visualCandidate.facadePalette,surfacePalette:row.visualCandidate.surfacePalette,pavingColor:'#2a9d8f'},
    geometryChanged:false,rightsChanged:false,revision:1,previousLayerDigest:null};
   return sealLayer({...layer,sourceDigest:hash(sourceLayer(layer))});
@@ -111,7 +115,7 @@ export async function readDistrictVisualLayer(pack,{expectedPackageDigest,distri
  return {schema:'xl-map-02-f-visual-layer-read-v1',districtId,visualLayerDigest:l.layerDigest,revision:l.revision,
    aSourcePin:{...pack.aPin,shardId:l.shardId,shardDigest:l.shardDigest},sourceBlocks:structuredClone(l.sourceBlocks),
    retainedDoorIds:structuredClone(l.retainedDoorIds),
-   visual:visible?{style:structuredClone(l.style),objects:structuredClone(l.objects)}:null,
+   visual:visible?{style:structuredClone(l.style),objects:structuredClone(l.objects),segments:structuredClone(l.segments)}:null,
    sourceGeometryRestored:!visible,activationEligible:false,formalValidationComplete:false};
 }
 
@@ -133,6 +137,7 @@ export async function renderPinnedVisualPreview(pack,{a,b=null,readA,expectedPac
    d.rolePalette=read.visual.style.facadePalette;
    d.surfacePalette=read.visual.style.surfacePalette;
    d.pavingColor=read.visual.style.pavingColor;
+   d.streetSegments.selected=read.visual.segments;
   }
  }
  return renderQinglanInteractive(data);

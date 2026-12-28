@@ -17,6 +17,7 @@ const next=reviseDistrictVisualStyle(pack,{expectedPackageDigest:pack.packageDig
  expectedLayerDigest:target.layerDigest,style:{pavingColor:'#517d65'}});
 test('679 paving,65 review object identities stable through one district style revision',()=>{
  assert.equal(ids.length,744);assert.equal(new Set(ids).size,744);
+ const segmentIds=pack.layers.flatMap(l=>l.segments.map(s=>s.id));assert.equal(segmentIds.length,18);assert.equal(new Set(segmentIds).size,18);assert.deepEqual(next.layers.flatMap(l=>l.segments.map(s=>s.id)),segmentIds);
  assert.deepEqual(next.layers.flatMap(l=>l.objects.map(o=>o.id)),ids);
  assert.equal(next.layers[0].revision,2);assert.equal(next.layers[0].previousLayerDigest,target.layerDigest);
  assert.equal(next.layers[0].shardDigest,target.shardDigest);assert.equal(next.layers[0].sourceDigest,target.sourceDigest);
@@ -36,12 +37,12 @@ test('six district actual authorized loopback A manifest/shard reads, off restor
  await new Promise((r,j)=>{server.once('error',j);server.listen(0,'127.0.0.1',r)});
  try{
   const origin='http://127.0.0.1:'+server.address().port;
-  const readA=path=>fetch(origin+path,{headers:{authorization:'Bearer local-f-fixture'}});
+  const readA=path=>fetch(origin+path,{headers:{authorization:'Bearer local-f-fixture',connection:'close'}});
   for(const l of next.layers){
    const opts={readA,expectedPackageDigest:next.packageDigest,districtId:l.districtId,expectedLayerDigest:l.layerDigest};
    const on=await readDistrictVisualLayer(next,opts),off=await readDistrictVisualLayer(next,{...opts,visible:false});
    assert.deepEqual(on.sourceBlocks,off.sourceBlocks);assert.deepEqual(on.retainedDoorIds,off.retainedDoorIds);
-   assert.deepEqual(on.visual.objects,l.objects);assert.equal(off.visual,null);assert.equal(off.sourceGeometryRestored,true);
+   assert.deepEqual(on.visual.objects,l.objects);assert.deepEqual(on.visual.segments,l.segments);assert.equal(off.visual,null);assert.equal(off.sourceGeometryRestored,true);
    assert.equal(on.activationEligible,false);
   }
   assert.equal(calls,24);
