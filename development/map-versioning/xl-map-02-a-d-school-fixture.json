@@ -1,0 +1,15 @@
+{
+  "sourceDCommit": "025961aeeabdd789c3e0b16f415252e9f1035378",
+  "sourceRevision": "df9f7d64ef055fa51ee71226381734b749f8b79e",
+  "id": "road-964043736",
+  "districtId": "YD-XL-XLC-YX",
+  "tileKey": 241010934,
+  "originalRectWorld": [7899380.5,8330424,312,282],
+  "originalMarkerWorld": [7899536.5,8330736],
+  "proposedRectWorld": [7899368.5,8330286,336,420],
+  "candidateFloorDigest": "a57c69c326b32214dbae34b1337ee342156fa13bf6ec7daa309bdd4fba0ded88",
+  "requestDigest": "1e2d4d0aebc452f7235d758765e936551db472737abec6b40ae82637acfccefe",
+  "rightsRevision": "unavailable-planning-only",
+  "roadRevision": "unavailable-planning-only",
+  "activationEligible": false
+}
