@@ -147,7 +147,49 @@ export function mountMacro(content,projection,scenario=null){
       select('家庭类型',profiles,group,x=>{group=x;render()}));
     render();
   }
-  const options=enabled?[['全国推演',projectionView],['63 城与购买力',burden],['月结来源',monthly]]:[['月结来源',monthly]];
+  function salaryView(){
+    const {banks,regions}=scenario.banking;
+    const brands=new Map(banks.map(row=>[row[0],row]));
+    const tiers={national:'全国性商业银行',state:'州银行',city:'城市银行',cooperative:'地方合作银行'};
+    const options=Object.entries(tiers);
+    const choose=div('xm-place');
+    let current=regions[0],tier='national',bank='yuandan';
+    const row=(name,txt)=>div('xm-line',label(name),el('b','',txt));
+    const money=x=>x>=1e10?n(x/1e10)+' 亿':cash(x);
+    function render(){
+      const [id,name,branches,all,records]=current;
+      const q=records.find(r=>r[0]===bank);
+      const [,title,,branchesAll,source]=brands.get(bank);
+      const share=100*q[4]/all[4];
+      const progress=el('progress','xm-pct');
+      progress.setAttribute('aria-label',title+'占本地区模拟净薪比例');
+      progress.max=100;progress.value=share;
+      const area=div('xm-city',el('h3','',name+' · 30 个游戏日'),
+        row('领薪人数',n(all[1])),row('税前工资',money(all[2])),
+        row('代扣款',money(all[3])),row('实际出勤净薪',money(all[4])),
+        label('联邦币 · 此情景按工资总额代扣 20%'));
+      const note=source==='existing-account'?'原有收款行':source==='directory-only'?'原名录品牌，未开通代发':'候选机构，未开通代发';
+      const detail=div('xm-city',el('h3','',title+' · '+tiers[tier]),
+        row('全国估计网点',n(branchesAll)),row(name+'估计领薪人数',n(q[1])),
+        row('估计净薪',money(q[4])),row('占当地净薪',n(share)+'%'),progress,label(note));
+      body.replaceChildren(div('xm-columns',area,detail),
+        el('p','xm-bank-note',name+'有 '+n(branches)+' 个候选网点，覆盖 '+n(records.length)+' 家银行。中央银行另列。'),
+        label('隔离推演 · 工资按出勤核算。收款行按原网点岗位分布估计，不代表已开户或已跨行支付。'));
+    }
+    function bankSelect(){
+      const choices=current[4].map(r=>brands.get(r[0])).filter(r=>r[2]===tier);
+      bank=choices[0][0];
+      choose.replaceChildren(select('银行名称',choices.map(r=>r.slice(0,2)),bank,k=>{bank=k;render()}));
+      render();
+    }
+    controls.replaceChildren(select('银行地区',regions.map(r=>r.slice(0,2)),current[0],k=>{
+      current=regions.find(r=>r[0]===k);
+      bankSelect();
+    }),select('银行类型',options,tier,k=>{tier=k;bankSelect()}),choose);
+    bankSelect();
+  }
+  const options=enabled?[['全国推演',projectionView],['63 城与购买力',burden],
+    ...(scenario.banking?[['工资与银行',salaryView]]:[]),['月结来源',monthly]]:[['月结来源',monthly]];
   function show(active){
     for(const [i,b] of [...tabs.children].entries())b.setAttribute('aria-pressed',String(i===active));
     options[active][1]();
@@ -169,6 +211,8 @@ export const macroStyles=`
 .xm-head{gap:12px}.xm-stamp{color:#885012;background:#fff1d8;font-size:12px;font-weight:650;padding:4px 9px;border-radius:5px}
 .xm-tabs{gap:5px}.xm-tabs button{font-weight:600;font-size:14px;padding:8px 14px;border-radius:6px;color:var(--muted)}
 .xm-tabs button[aria-pressed=true]{color:white;background:#11695f}
+.xm-pct{display:block;width:100%;height:9px;margin:2px 0 12px;accent-color:#11695f}
+.xm-bank-note{font-size:14px;margin:12px 0 3px}
 .xm-tools{margin:16px 0 20px;gap:10px 22px}
 .xm-field{gap:8px}.xm-field select{max-width:100%;padding:6px 7px;border:1px solid #becfd4;color:var(--ink);border-radius:6px;font-size:14px;background:white}
 .xm-body>small{display:block;margin-top:12px}

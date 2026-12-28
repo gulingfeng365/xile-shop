@@ -189,3 +189,9 @@ fixtures/payroll-bank.mjs 只打开原 preview 的内存库，复用 society_gua
 接续 56bc601c。按用户要求加入银行分层规则，复查 dot/bank-directory-v1 的 fdecacaf、R849 央行、金融部门和工资账户。沿用 3 家既有品牌，暂按州、市、区分别估计 12、63、296 家主体，央行另列。原名录的合作品牌和地方合作制分开。7,488 个标为银行的工作单位只归属一次，197,568 个已在岗人员和 212,470 个岗位不变。估计名录、接线与波兰对照见 evidence/banks.md。尚未授权任何新收款渠道。
 
 CITY_NATIONAL=1 node fixtures/bank-market.mjs 全量，node --test --test-isolation=none test/bank-market.test.mjs 2/2。验证全区覆盖、身份唯一、乱序、缺源、冻结和换代，不接受客户端改行或空账户。原机构和银行服务没有改动。下一步核对各层级的合成工资流，按实际银行能力与假设分列。
+
+## P0-PLN · 按城市与银行核对首月工资 · 15:33 UTC
+
+接续 cd7be010。沿用原行回执、出勤及原就业单位，估计候选行覆盖。296 区逐区核对 1,184 家雇主和 19,176,433 名成人，12,531,590 名领薪者的 69,677,604,570.46 联邦币净薪按 374 行、4 类、63 市分别加总完全一致。63 市均覆盖四类。工资归属为模拟估计，不能用来指定居民账户。无新增开户、存款或正式清算。
+
+复算和结果见 [工资与银行](evidence/banks.md)。配置本地 Playwright、Chromium 后运行 `node --test --test-concurrency=1 test/{bank-market,bank-payroll,page}.test.mjs`，6/6。统计入口 1280×800 和 390×844 两档均 9 个请求、额外写入和横向溢出各 0，复核权限、切换、重试和关闭。下一步更新十年情景复算数据。

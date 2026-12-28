@@ -2,6 +2,9 @@
 // file tree stay unchanged. An integrator installs the named hooks in source.
 import {readFileSync} from 'node:fs';
 import {gunzipSync} from 'node:zlib';
+import network from '../evidence/bank-market.json' with {type:'json'};
+import payroll from '../evidence/bank-payroll.json' with {type:'json'};
+import posted from '../evidence/payroll-posted.json' with {type:'json'};
 import impact from '../evidence/impact.json' with {type:'json'};
 import {referenceTable} from '../src/pl-household.mjs';
 import {mountMacro,macroStyles} from '../ui/panel.mjs';
@@ -40,7 +43,22 @@ export function comparisonFixture(){
     return {name,id,incomes,nominal:number(r.nominal),perCapita:number(r.realPerPerson),employed:number(r.employed)};
   });
   if(areas.length!==63||new Set(areas.map(c=>c.id)).size!==63)throw Error('missing city');
-  return {synthetic:true,scenarios,areas,
+  if(payroll.formal!==false||network.formal!==false||posted.formal!==false||
+    payroll.offices!==network.officeDigest||payroll.attendance!==posted.digest||
+    payroll.total.gross!==posted.total.debited||payroll.total.net!==posted.total.net||
+    payroll.total.charges!==posted.total.charges)throw Error('bank evidence mismatch');
+  const banks=network.banks.map(({id,name,tier,branches,source})=>[id,name,tier,branches,source]);
+  const view=({id,workers,gross,charges,net})=>[id,workers,gross,charges,net];
+  const banking={banks,regions:[['YD','全国',network.totals.reduce((s,r)=>s+r.branches,0),
+    view({...payroll.total,id:'YD'}),payroll.banks.map(view)]]};
+  for(const c of areas){
+    const r=payroll.cities.find(r=>r.id===c.id);
+    const b=network.cities.find(b=>b.id===c.id);
+    if(!r||!b||r.workers<=0||r.gross!==r.charges+r.net||r.rows.length!==b.represented)
+      throw Error('missing bank region');
+    banking.regions.push([c.id,c.name,b.branches,view(r),r.rows.map(view)]);
+  }
+  return {synthetic:true,scenarios,areas,banking,
     wages:[pay.minimum.gross,pay.minimum.net,pay.median.gross,pay.median.net]};
 }
 
