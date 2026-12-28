@@ -254,6 +254,28 @@ export function streetBusStandingPoint(bus,door=streetBusAccess(bus,busMode(bus)
  const shift=Math.max(0,reach+.75-margin);
  return {x:curbX-shift*s,y:curbY+shift*c};
 }
+// Passenger visuals and the physical gate share the same open right-side
+// aperture and cleared standing point. A terminal unloading hold is evidence
+// for drawing/alighting only: it can never become a boarding stop.
+export function streetBusPassengerDoor(bus){
+ if(!bus?.bus||bus.doors!=null&&(!Number.isFinite(bus.doors)||bus.doors<.6))return null;
+ let witness=bus,alightOnly=bus.alightOnly===true;
+ const held=bus.passengerLayover;
+ if(held&&!(Number.isFinite(held.elapsed)&&held.elapsed>=2400&&
+    bus.alightOnly===true&&bus.stopped===true&&bus.atStop)){
+  if(![held.elapsed,held.x,held.y,held.footX,held.footY,held.doorX,held.doorY,
+       bus.x,bus.y,bus.angle].every(Number.isFinite)||held.elapsed<0||held.elapsed>=2400||
+     typeof held.name!=='string'||!held.name||![1,-1].includes(held.d)||
+     Math.hypot(bus.x-held.x,bus.y-held.y)>.01||Math.abs(Math.sin(bus.angle))>.002||
+     Math.cos(bus.angle)*held.d<.999)return null;
+  witness={...bus,stopped:true,atStop:held.name,footX:held.footX,footY:held.footY,
+   doorX:held.doorX,doorY:held.doorY};
+  alightOnly=true;
+ }
+ const door=streetBusAccess(witness,busMode(bus));
+ const standing=streetBusStandingPoint(witness,door);
+ return door&&standing?{door,standing,alightOnly}:null;
+}
 // Keep the boarding gate anchored to exactly the same aperture/ground
 // projection used by drawTraffic. The curb marker alone is not proof that
 // the two physical metres from curb to vehicle have remained passable.
@@ -262,8 +284,10 @@ export function visibleStreetBusBoarding(bus,rendered,x,y,{walkable,bodies=[]}={
     rendered.route!==bus.route||rendered.vehicleId!==bus.vehicleId||rendered.cycle!==bus.cycle||
     rendered.atStop!==bus.atStop||rendered.nextStop!==bus.nextStop||
     rendered.groundRevision!==bus.groundRevision||bus.alightOnly||rendered.alightOnly)return false;
- const mode=busMode(bus),door=streetBusAccess(bus,mode),shown=streetBusAccess(rendered,busMode(rendered));
- if(!door||!shown||door.side!==shown.side||
+ const access=streetBusPassengerDoor(bus),painted=streetBusPassengerDoor(rendered);
+ if(!access||!painted||access.alightOnly||painted.alightOnly)return false;
+ const mode=busMode(bus),{door}=access,shown=painted.door;
+ if(door.side!==shown.side||
     Math.hypot(door.thresholdX-shown.thresholdX,door.thresholdY-shown.thresholdY)>.01||
     Math.hypot(door.curbX-shown.curbX,door.curbY-shown.curbY)>.01||
     Math.hypot(x-bus.doorX,y-bus.doorY)>=44||!walkable(x,y))return false;
@@ -275,7 +299,7 @@ export function visibleStreetBusBoarding(bus,rendered,x,y,{walkable,bodies=[]}={
   return true
  };
  const {thresholdX:u,thresholdY:v}=door;
- const {x:a,y:b}=streetBusStandingPoint(bus,door);
+ const {x:a,y:b}=access.standing;
  const surface=bodies.filter(q=>q&&q.level!=='underpass');
  // Walking may escape an existing overlap. Boarding must start from a
  // clear platform, even if the approach is zero length at the exact curb.
@@ -299,8 +323,7 @@ export function drawTraffic(c,vehicles,t,{lowBeam=false}={}){
    const mode=busMode(a),[length,width]=transitSize[mode];
    if(lowBeam)beams(c,a.x,a.y,a.angle,[length/2,width/2],'low');
    c.save();c.translate(a.x,a.y);
-   const door=streetBusAccess(a,mode);
-   const standing=streetBusStandingPoint(a,door);
+   const access=streetBusPassengerDoor(a),door=access?.door,standing=access?.standing;
    if(door){
     // Ground paint uses map coordinates, not the side facing the camera.
     c.strokeStyle='#fbcd76';c.lineWidth=2.6;c.beginPath();
@@ -313,7 +336,7 @@ export function drawTraffic(c,vehicles,t,{lowBeam=false}={}){
     c.strokeStyle='#254635';c.lineWidth=1.4;c.stroke();
     c.beginPath();c.moveTo(0,-4);c.lineTo(0,-35);c.stroke();
     c.fillStyle='#254635';c.beginPath();c.roundRect(-24,-53,48,18,6);c.fill();
-    c.font='bold 11px system-ui';c.textAlign='center';c.fillStyle='#ffeaaf';c.fillText(a.alightOnly?'下车侧':'车门侧',0,-40)
+    c.font='bold 11px system-ui';c.textAlign='center';c.fillStyle='#ffeaaf';c.fillText(access.alightOnly?'下车侧':'车门侧',0,-40)
    }
    c.restore()
   }else{
