@@ -113,3 +113,9 @@ G4 宏观经济周期 · Codex（本对话唯一执行者） · v1.0.0 · `feat/
 - 接续 `92f09c47`。新增 [manifest.json](manifest.json) 及 Worker 只读入口 `src/index.mjs`。开关 `xl5_macro_enabled` 默认关闭，仅布尔 true 生效。未授权、版本回退、源缺失、撤权、世界视图改变时不附加数据。统计页只可由原站长会话查看。临时世界只返回标记 test 的 preview。公开需要已批准的全国活动汇总、独立授权摘要、同一世界代次及可核实回执，不自动发布。
 - 原 `CITY_NATIONAL=1 node --test --test-isolation=none ../../society/world63-statistics-runtime.test.mjs` 7/7。本组 `node --test --test-isolation=none test/{revisions,observations,service}.test.mjs` 12/12。复用 R849 原所有者路由与其内存测试库，仅调用查询，接入前后总写次数一致。原样本 7 日工资 12 元及累计利润 25 元保持各自期间，不转换为月度 GDP。初次装配因导入地图早于全国模式设置报错，已改为先设测试环境后加载原入口。
 - 下一步在临时副本挂载原经济页，验证桌面、窄屏、空数据、无权限、异常后恢复和关闭回退。官方月结源及公开授权均未启用。
+
+## 统计页 · 隔离浏览器
+
+- 接续 `80dc8580`。在内存装配 R849 的统计文档和接口，保留原 nonce、权限、CSP 和错误处理。新增 [站长月结来源](evidence/xl5_macro_1280_source.png)、[全国情景与冲击](evidence/xl5_macro_390_chart.png)、[63 城和波兰家庭参照](evidence/xl5_macro_1280_household.png)。末两项仅在隔离环境且显式提供情景时可见。所有图中世界时间和原统计记录均来自测试夹具，非线上。
+- 仓库根设置 `PLAYWRIGHT_MODULE` 和 `CHROMIUM_PATH` 后运行 `node --test --test-concurrency=1 development/xl5/macro/test/page.test.mjs`，3/3。首次因刷新到相同片段时复用了已经无权的旧会话页导致超时，已由测试在变更账号后重新载入文档。1280×800、390×844 各 9 个同源请求，额外数据库写入 0、横向溢出 0。原经济统计保留，验证空月、无权限、503 清空后重试、站长撤权、重登及关停还原。
+- 原宿主文件、正文生成器和入口均未修改。下一步交付字段口径、唯一接线与迁移回退步骤，执行全组回归。
