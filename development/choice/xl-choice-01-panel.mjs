@@ -17,7 +17,7 @@ export function mountChoicePanel(root,dependencies){
   if(pressed!==null)b.setAttribute('aria-pressed',String(pressed));b.addEventListener('click',act);return b;
  };
  const line=(name,value)=>{const x=el('div',null,{class:'choice-line'});return add(x,el('span',name),el('strong',value??'未知'))};
- const disabled=s=>s.busy||s.uncertainOutcome;
+ const disabled=s=>s.busy||s.uncertainOutcome||counterBusy;
  const metricText=(o,k)=>o.fulfillment==='virtual-inventory'&&['deliveryFee','deliveryMs','metres'].includes(k)?'不适用（虚拟到账）':o.metrics[k]??'未知';
  const orderView=o=>{
   if(!o.fulfillment||!Array.isArray(o.orderLines))return null;
@@ -29,6 +29,10 @@ export function mountChoicePanel(root,dependencies){
  const statusName=o=>({available:'当前已核可供选择，仍需确认',unknown:'未知／未验证',unavailable:'不可用'})[o.availability];
 
  let controller;
+ const counterBuilder=typeof dependencies.counterQuery?.build==='function'?dependencies.counterQuery.build:null;
+ let counterDraft={quantity:1,fulfillment:'pickup'},counterSerial=0,counterBusy=false,counterError=null,lastCounterQuery=null;
+ const counterSelections=new Map();if(counterBuilder&&dependencies.initialQueries?.shopping)counterSelections.set(dependencies.initialQueries.shopping,{...counterDraft});
+ const counterName=key=>{const x=counterSelections.get(key);return x?'原简餐 '+x.quantity+'份 · '+(x.fulfillment==='pickup'?'自取':'配送'):'原商品规格（需重新核验）'};
  const coverageRoot=typeof dependencies.api.readIntercityCoverage==='function'?el('section',null,{class:'choice-region','aria-label':'原跨城来源覆盖'}):null;
  const coveragePanel=coverageRoot?mountIntercityCoverageSection(coverageRoot,{readCoverage:()=>dependencies.api.readIntercityCoverage()}):null;
  const multiRoot=dependencies.regionalSearch?el('section',null,{class:'choice-region','aria-label':'跨区智能选择'}):null;
@@ -47,7 +51,18 @@ export function mountChoicePanel(root,dependencies){
   for(const [mode,name] of [['recommended','推荐'],['self','自主选择']])modes.append(button(name,()=>{controller.configure({mode,sortMetric:null});if(s.query)controller.search()},{disabled:disabled(s),key:'mode-'+mode,pressed:s.mode===mode}));
   const f=el('form',null,{class:'choice-query'}),queryLabel=el('label',choiceDomains[s.domain].queryLabel,{for:'choice-query'}),query=el('input',null,{id:'choice-query',type:'search',name:'query',maxlength:'180',required:''});
   query.value=s.query;query.disabled=disabled(s);query.dataset.choiceFocus='query';
-  add(f,queryLabel,query);
+  const counterMode=!!counterBuilder&&s.domain==='shopping';
+  if(counterMode){
+   if(s.query!==lastCounterQuery){lastCounterQuery=s.query;counterDraft={...(counterSelections.get(s.query)??{quantity:'',fulfillment:'pickup'})};}
+   query.type='hidden';query.required=false;f.append(query);
+   const count=el('input',null,{id:'choice-counter-quantity',type:'number',min:'1',max:'20',step:'1',required:''}),fulfil=el('select',null,{id:'choice-counter-fulfillment'});
+   count.value=String(counterDraft.quantity);count.disabled=disabled(s)||counterBusy;count.dataset.choiceFocus='counter-quantity';
+   for(const [v,name] of [['pickup','原柜台自取'],['delivery','配送（原消费者接口未知）']]){const opt=el('option',name);opt.value=v;fulfil.append(opt)}fulfil.value=counterDraft.fulfillment;fulfil.disabled=disabled(s)||counterBusy;fulfil.dataset.choiceFocus='counter-fulfillment';
+   count.addEventListener('input',()=>{counterDraft.quantity=count.value;counterSerial++;counterError=null});
+   fulfil.addEventListener('change',()=>{counterDraft.fulfillment=fulfil.value;counterSerial++;counterError=null});
+   add(f,el('p','原食品柜台简餐 · 原单份规格（未提供克重）'),el('label','数量（份）',{for:count.id}),count,el('label','履约方式',{for:fulfil.id}),fulfil,el('small','原柜台只支持单份原交易；多份、配送及逐行原子结算未核时不会提交。'));
+   if(counterError)f.append(el('p',counterError,{role:'alert'}));
+  }else add(f,queryLabel,query);
   const sort=el('select',null,{id:'choice-sort','aria-label':'排序方式'});
   for(const [id,name] of [['','按当前模式（多权重或稳定ID）'],...Object.entries(choiceDomains[s.domain].metrics).map(([k,[label,dir]])=>[k,label+' · '+(dir==='max'?'从小到大':'从大到小')])]){const option=el('option',name);option.value=id;sort.append(option)}
   sort.value=s.sortMetric??'';sort.disabled=disabled(s);sort.dataset.choiceFocus='sort-metric';f.append(el('label','单项排序（可选）',{for:'choice-sort'}),sort,el('small','单项排序暂不应用多权重；硬条件始终生效。'));
@@ -66,10 +81,23 @@ export function mountChoicePanel(root,dependencies){
    add(row,el('label',label+' · '+(dir==='max'?'不超过':'不少于'),{for:filter.id}),filter,el('label','推荐权重 0–100',{for:weight.id}),weight);fields.append(row);
   }
   f.append(fields);
-  const controls=el('div',null,{class:'choice-actions'}),search=el('button','检索当前范围',{type:'submit'});search.disabled=disabled(s);search.dataset.choiceFocus='search';
-  controls.append(search,button('清除筛选和权重',()=>{controller.configure({query:query.value,filters:{},preferences:{},sortMetric:null,routeFilter:'any'});if(query.value.trim())controller.search()},{disabled:disabled(s),key:'clear'}));f.append(controls);
-  f.addEventListener('submit',event=>{event.preventDefault();const values=x=>Object.fromEntries(Object.entries(x).filter(([,v])=>v.value!=='').map(([k,v])=>[k,Number(v.value)]));
-   if(controller.configure({query:query.value,sortMetric:sort.value||null,routeFilter:routeFilter.value,filters:values(filters),preferences:values(weights)}))controller.search()});
+  const controls=el('div',null,{class:'choice-actions'}),search=el('button','检索当前范围',{type:'submit'});search.disabled=disabled(s)||counterMode&&counterBusy;search.dataset.choiceFocus='search';
+  controls.append(search,button('清除筛选和权重',()=>{controller.configure({query:query.value,filters:{},preferences:{},sortMetric:null,routeFilter:'any'});if(!counterMode&&query.value.trim())controller.search()},{disabled:disabled(s),key:'clear'}));f.append(controls);
+  f.addEventListener('submit',async event=>{event.preventDefault();const values=x=>Object.fromEntries(Object.entries(x).filter(([,v])=>v.value!=='').map(([k,v])=>[k,Number(v.value)]));
+   const settings={sortMetric:sort.value||null,routeFilter:routeFilter.value,filters:values(filters),preferences:values(weights)};
+   let queryValue=query.value;
+   if(counterMode){
+    if(counterBusy)return;
+    const quantity=Number(counterDraft.quantity),fulfillment=counterDraft.fulfillment;
+    if(!Number.isSafeInteger(quantity)||quantity<1||quantity>20||!['pickup','delivery'].includes(fulfillment)){counterError='请选择1到20份和明确履约方式';render(controller.getState());return}
+    const serial=++counterSerial;counterBusy=true;counterError=null;render(controller.getState());
+    try{const built=await counterBuilder({quantity,fulfillment});if(serial!==counterSerial||controller.getState().domain!=='shopping')return;
+     if(typeof built?.queryKey!=='string'||!/^basket:[a-f0-9]{64}$/.test(built.queryKey)||built.quantity!==quantity||built.fulfillment!==fulfillment)throw Error('query');
+     queryValue=built.queryKey;counterSelections.set(queryValue,{quantity,fulfillment});
+    }catch{if(serial===counterSerial)counterError='原商品规格或数量暂不能核验';return}
+    finally{counterBusy=false;render(controller.getState())}
+   }
+   if(controller.configure({query:queryValue,...settings}))controller.search()});
   const profile=el('div',null,{class:'choice-actions','aria-label':'本人偏好保存'});
   profile.append(button('保存当前本人偏好',()=>{const values=x=>Object.fromEntries(Object.entries(x).filter(([,v])=>v.value!=='').map(([k,v])=>[k,Number(v.value)]));if(controller.configure({sortMetric:sort.value||null,routeFilter:routeFilter.value,filters:values(filters),preferences:values(weights)}))controller.savePreferences()},{disabled:disabled(s),key:'save-preference'}),
    button('应用已保存偏好',()=>{if(controller.applyPreferences()&&s.query)controller.search()},{disabled:disabled(s)||!s.savedProfile,key:'apply-preference'}),button('删除已保存偏好',()=>controller.clearSavedPreferences(),{disabled:disabled(s)||!s.savedProfile,key:'delete-preference'}));
@@ -125,8 +153,8 @@ export function mountChoicePanel(root,dependencies){
    if(s.uncertainOutcome&&s.canRecoverReceipt)selection.append(button('仅查询原订单回执（不重提）',()=>controller.recoverExactReceipt(),{disabled:s.busy,key:'recover-receipt'}));
   }else selection.append(el('p','先手动选择一个候选。推荐不会自动购买、申请、签约或出发。'));
   const history=el('section',null,{'aria-label':'收藏及上次选择'});history.append(el('h3','收藏和上次选择'));
-  if(s.last)history.append(button('重新检索上次选择 '+s.last.query+(s.last.focusRegionId?' · '+s.last.focusRegionId:''),()=>controller.revisit(s.last),{disabled:disabled(s),key:'revisit'}));
-  const favorites=el('div',null,{class:'choice-actions'});for(let i=0;i<s.favorites.length;i++){const x=s.favorites[i];favorites.append(button(x.query+' · '+x.id+(x.focusRegionId?' · '+x.focusRegionId:''),()=>controller.revisit(x),{disabled:disabled(s),key:'saved-'+i}))}
+  if(s.last)history.append(button('重新检索上次选择 '+(counterMode?counterName(s.last.query):s.last.query)+(s.last.focusRegionId?' · '+s.last.focusRegionId:''),()=>controller.revisit(s.last),{disabled:disabled(s),key:'revisit'}));
+  const favorites=el('div',null,{class:'choice-actions'});for(let i=0;i<s.favorites.length;i++){const x=s.favorites[i];favorites.append(button((counterMode?counterName(x.query):x.query)+' · '+x.id+(x.focusRegionId?' · '+x.focusRegionId:''),()=>controller.revisit(x),{disabled:disabled(s),key:'saved-'+i}))}
   history.append(favorites);
   regionPicker?.setState({disabled:disabled(s),focusRegionId:s.focusRegionId});multi?.update(s,disabled(s));coveragePanel?.update(disabled(s));
   root.replaceChildren(title,domainNav,modes,...(regionRoot?[regionRoot]:[]),f,profile,notice,results,comp,selection,history,...(s.domain==='transport'&&coverageRoot?[coverageRoot]:[]),...(multiRoot?[multiRoot]:[]),...(splitRoot&&s.domain==='shopping'?[splitRoot]:[]));
