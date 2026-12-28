@@ -42,7 +42,8 @@ export function host({scenario,n,extend,storm=false,retain=true}){
    [k,{...metrics(['broadcast','tick','loopGap']),broadcasts:0,delivered:0,bytes:0}]))};
  function grant(i,phase,owner=1){
   const role=roles[i],where=location(scenario,i,role,phase),driver=roleAt(role,i,phase)==='drive';
-  return member(code(i),{...where,owner,version:owner,slot:i,mate:code(i^1),role,
+  const sign=role==='march'&&where.zone===0?{flag:'procession',placard:'assembly'}:{};
+  return member(code(i),{...where,...sign,owner,version:owner,slot:i,mate:code(i^1),role,
    expires:Date.now()+3600000*2,vehicle:driver,canRide:driver,angle:0,speed:0,
    trip:'trip'+i,seat:driver?'driver':null,seatVersion:owner});
  }
@@ -74,6 +75,7 @@ export function host({scenario,n,extend,storm=false,retain=true}){
      pose:{x:p.x,y:p.y,angle:p.angle},speed:0,brake:true,at};
    }});
   const v=regionalView({bounds,publicStreet:{admit:a=>a.allowed,contacts:a=>[a.mate],mergeTiles:true},
+   activityVisible:(a,b)=>a.role==='march'&&b.role==='march'&&a.zone===0&&b.zone===0,
    maxDetail:scenario==='hot'?6:scenario==='gathering'?10:36,localActors:()=>npcs});
   const region=new Region({key,bounds,now,...v,extend,
    current:a=>owners.get(a.slot)?.current(a)===true,

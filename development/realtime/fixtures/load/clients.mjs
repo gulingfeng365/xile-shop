@@ -7,6 +7,7 @@ import {Channel} from '../../src/channel.mjs';
 import {validView,countVisible} from '../../src/interest.mjs';
 import {PATH} from '../../src/protocol.mjs';
 import {transport} from './transport.mjs';
+import {auditAudience} from './audience.mjs';
 import {purchases} from './purchases.mjs';
 import {code,index,mixes,slots,roleAt,input,mode,phaseList,now,metrics,unit} from './scenarios.mjs';
 
@@ -26,6 +27,7 @@ const step=t=>mode(scenario,t-start,duration);
 const run=t=>start&&t>=start&&t<start+duration;
 function issue(o,k){o[k]=(o[k]||0)+1}
 const transit=()=>transport(network,rand,totals);
+const audience=mixes[scenario]?auditAudience(scenario,n):null;
 const business=mixes[scenario]?purchases({scenario,roster,port,token,origin,transit}):null;
 function socket(i){
  const begin=now(),band=!start?'warmup':run(begin)?step(begin):'drain',stats=handshakes[band];
@@ -180,11 +182,13 @@ const loop=setInterval(()=>{
  if(run(t)){
   for(const c of clients)c.update(t);
   business?.update(t,step(t),duration,clients);
+  audience?.sample(clients,t-start,duration,step(t));
  }else if(start&&t>=start+duration)business?.check(t,clients);
 },10);
 parentPort.on('message',q=>{
  if(q.type==='start'){start=q.at;duration=q.duration}
  if(q.type==='summary'){
+  audience?.sample(clients,duration,duration,'final');
   let min=Infinity,max=0,unresolved=0;
   for(const c of clients){
    c.endTurn('cutoff');
@@ -194,7 +198,7 @@ parentPort.on('message',q=>{
    if(v.turns!==v.observed+v.missed+v.unavailable+v.cutoff+v.reset)throw Error('turn coverage');
   }
   parentPort.postMessage({type:'summary',report:JSON.parse(JSON.stringify({
-   ...totals,handshakes,online,unresolved,min,max,byPhase,commerce:business?.summary(),cpuUs:process.threadCpuUsage()
+   ...totals,handshakes,online,unresolved,min,max,byPhase,commerce:business?.summary(),audience:audience?.report(),cpuUs:process.threadCpuUsage()
   }))});
  }
  if(q.type==='end'){

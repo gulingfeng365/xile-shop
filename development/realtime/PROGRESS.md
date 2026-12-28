@@ -345,3 +345,9 @@ node --test --test-isolation=none test/load-summary.test.mjs 7/7。只归档实�
 接续 ea3c3822。两个新反例复现了静止时间超过 720 毫秒后新按键也被阻挡、首次新方向必须等完 100 毫秒的问题。src/interpolation.mjs 仅允许已确认的静止点预测新按键。src/step.mjs 增加显式 promptStart 以便近场首个子步完成时发布。首次对所有场景提前处理会破坏低频区域以 10Hz 运行的既有断言，已将该项限定到 fixtures/terrain.mjs 的原地图联合试验。未改变移动总量、区域分组频率、碰撞和权限，原服务仍可关闭实时显示。
 
 [正常与首组弱网](evidence/NETWORK.md)各 6 个动作。正常 60ms 的按键至对端画面 P95 由 304.35 降至 265.97ms，输入生成至对端画面 P95 降至 236.53ms。150ms 丢包 1% 组为 345.71 / 304.47ms。每次含一次断线，新代次恢复且停步偏差和未决数为零。XLRT_REAL=1 下试验变量 XLRT_WALK_NETWORK=normal、150-1 的 test/map-walk.test.mjs 各 1/1。test/{interpolation,step,channel,region,load-wave,map-network-evidence}.test.mjs 27/27。待补 150ms 丢包 3% 和 300ms 两组。
+
+## S5 · LIFE-05、MASS-01/02/04/05/09 逐端人数与权限检查 · 19:25 UTC
+
+接续 6ed02cf7。原回环测试仅比较全局收尾数字和每阶段可见人数峰值，漏掉了静止者收到的最后视野。fixtures/load/{audience,clients,host,summary}.mjs 在两套混合负载中按既定角色及地理分组独立检查每个连接。活动期间 500 名队员中的直接互动标志和旁观者分开，不能从接近推断报名。只统计投影数、匿名合计、错差、越区、标志、掉线和重复。入散场的分批切换及额外一秒传输缓冲单报过渡次数，结束后无条件再核验全部连接，包含无新位置包的观察者。原热区协议与业务系统均未改动。
+
+CITY_NATIONAL=1 node --test --test-isolation=none test/{load-audience,load-summary,load-wave,public-floor}.test.mjs 17/17。合成受控视野覆盖每阶段 1,000 份，注入外来别名、错层、漏数、重影、串组及未重连均能标记。前批 8621fb1c 无逐端采样，继续按原证据解读。待在后续混合测试实测此项，退回前一测试版本不影响正式服务。
