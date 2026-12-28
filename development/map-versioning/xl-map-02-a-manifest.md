@@ -198,3 +198,34 @@ A26最终串行普通原D叠层/全国空间审查/R858交接目标3/3，精确�
 - 实际全296原D区档逐一读取（含空区，不把空owner候选说原区无真实建筑），实际63有源区1417原public source building+door证据、low1417 source / 2835候选栋/2835层，stack1261 source / 2523候选栋/5550层(2019双层、504三层)；全部8385逐层A public lazy floor read/原owner floor digest/原block stable IDs/原楼面outline geometry面积实际复核，原低/叠digest互斥link精确，未把不同替代楼面总和或屋顶/通道计楼面。156 D原notApplicable record reason均no-original-functional-group-spans-multiple-levels，原低层source pin连接exact；adaptDOriginalCampusNotApplicable输出明确不适用/实际未知，叠层无可读floor，禁止补0/造候选，实际390原source UI仅低层卡与楼层，不适用原因可读。
 - 实际全国auditDigest c04934305fd8fa3a2b1e00d6c38df514773c3a2c6c24df975579b285db9236ff（两次独立相同），296 district Loads/592原archive reads，53,672,447实际JSON原字节，peak同区双archive raw912,811B（上限2MiB，非整个进程RSS或服务器负载），1417 source bundle builds/8385 floorReads、cached district1/bundle≤1（最后空区为0）。同区并发重复查询只load1区/2档，权限拒绝前不读取；第一轮8385全过但错误测试断言最后空区bundle要求1失败，改正确≤1并加并发/撤权负例，后续全国1/1 20.60s、A34原C37 helper+D及A35代表+全国A36最终4/4 27.94s。全国源接口测量段17.62s本机，不是生产性能。
 - 复现 CITY_NATIONAL=1 CHROMIUM_PATH=/tmp/chromium XL_MAP_A_NATIONAL_CAMPUS_FIXTURE='{"directory":"/tmp/xl-map-02-a-registry-bus14-DGQz8c","archiveDigest":"99613386ee742d8094fa3558c6e755792e4258933e85a37be793e3b2b9409772","lowDirectory":"/tmp/ho-d-campus-boundary-exact","stackedDirectory":"/tmp/ho-d-stacked-campus-exact","campusReader":"<D644 exact root>/development/map-versioning/xl-map-02-d-multiparcel-campus.mjs","dFloorValidator":"<D644 exact root>/development/map-versioning/xl-map-02-d-floorplan.mjs"}' node --test development/map-versioning/xl-map-02-a-building-campus-national.test.mjs。无正式土地、建设、容量、旧存档、资产、签署/线上发布写入；A原已知registry/both owner artifact保持只读且原历史证据不改。
+
+### A37 — dirty overlay indices, exact old snapshot contract
+
+The shadow object store now builds the candidate district index from the immutable
+parent snapshot. Only the previous/new dependency districts and affected
+physical/visual layers are updated; untouched references and their digests are
+reused. The global canonical metadata digest is still recomputed, and initial
+base/archive recovery still validates the complete source. No public plan,
+receipt, snapshot or archive field changes. Diagnostic counters are separate
+from the versioned data. An omitted old loading dependency fails closed.
+
+The independent H benchmark (original 252 development sources, 296 districts,
+actual F visual overlay and two isolated geometry exercises, five repetitions
+per case) returned identical source, candidate, rollback and archive hashes
+against the old full rebuild and the full independent oracle. Dirty districts:
+1/1/2; unchanged districts: 295/295/294. Candidate snapshots respectively
+`3e0f47b9bf17e9462b0a36e6ef98c990cf76cbf6b404054ded11f8de2a672426`,
+`36787e5795b179b93c06cd71de52be622a97943b4ff62345123559242ca00097`,
+`73f8e10d501099d63e90166f5b17e2da0fcde2b7e7f7af4852cfe2c6dc43a068`;
+archive digests respectively `49e308364bf98b7a1487e3532d7c75ae3e6681c2fcbf8b91001b8b6cb0ad694f`,
+`4a0705196fd1a17120bad95995a41fbaa62c00c3bfad2467999169368ea26eab`,
+`c4d9b1f651f43c7891a5a491e46ab66a787ccd51981a7f8d7fca399c36dbccd3`.
+Local median plan times were 8.93→4.23, 11.60→5.25, 9.59→4.21 ms;
+stage 11.41→5.62, 10.85→5.25, 10.11→3.25 ms. This is a bounded local
+metadata benchmark, not a production throughput or whole-world geometry claim.
+
+Targeted object/dirty/component tests: 10/10, including real C/B historical
+conflict evidence and removal of an old dependency. Actual editor/journal/
+registry binding and Chromium 1100/390/320 regressions: 11/11, including
+two independent processes, disk denial, lost response and rollback. Source
+and visual/physical separation are unchanged. No live activation.

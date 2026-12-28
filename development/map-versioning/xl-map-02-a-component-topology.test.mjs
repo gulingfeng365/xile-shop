@@ -48,7 +48,7 @@ test('atomic cross-shard candidate uses existing plan/validate/stage/archive, tw
  assert.throws(()=>store.stageObjectDelta({...req,expectedPlanId:'wrong'}),/validation mismatch/);
  assert.equal(store.stats().stages,0);
  const receipt=store.stageObjectDelta({...req,expectedPlanId:plan.planId,expectedValidationDigest:validated.validationDigest});
- assert.equal(receipt.changes.length,2);assert.equal(receipt.unchangedDistricts.length,294);assert.deepEqual(receipt.componentSet,plan.componentSet);
+ assert.equal(receipt.changes.length,2);assert.equal(receipt.unchangedDistricts.length,294);assert.equal(store.dirtyDiagnostics().lastDirtyWork.dirtyDistricts,2);assert.equal(store.dirtyDiagnostics().lastDirtyWork.physicalLayers,2);assert.equal(store.dirtyDiagnostics().lastDirtyWork.visualLayers,0);assert.deepEqual(receipt.componentSet,plan.componentSet);
  for(const s of base.shards){
    assert.deepEqual(store.readDistrict({snapshotDigest:receipt.rollbackSnapshotDigest,districtId:s.districtId}),s);
    if(!districts.includes(s.districtId))assert.deepEqual(store.readDistrict({snapshotDigest:receipt.candidateSnapshotDigest,districtId:s.districtId}),s);

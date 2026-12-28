@@ -105,6 +105,7 @@ test('actual F visual color revision and explicit candidate removal preserve all
  const change={operation:'replace-visual',id:visual.id,expectedObjectDigest:original.objectDigest,record:revised};
  const result=next.stageObjectDelta({expectedBaseDigest:snapshot.snapshotDigest,requestId:'f-recolor',operations:[change],declaredDistricts:[f.districtId]});
  assert.deepEqual(result.changes.map(c=>[c.districtId,c.physicalChanged,c.visualChanged]),[[f.districtId,false,true]]);
+ assert.equal(next.dirtyDiagnostics().lastDirtyWork.layerDigestComputations,1);assert.equal(next.dirtyDiagnostics().lastDirtyWork.physicalLayers,0);assert.equal(next.dirtyDiagnostics().lastDirtyWork.reusedDistricts,295);
  for(const s of snapshot.shards)assert.equal(next.readDistrict({snapshotDigest:result.candidateSnapshotDigest,districtId:s.districtId}).physicalDigest,s.physicalDigest);
  const colored=next.readObject({snapshotDigest:result.candidateSnapshotDigest,id:visual.id});
  assert.equal(colored.geometryDigest,original.geometryDigest);assert.notEqual(colored.appearanceDigest,original.appearanceDigest);

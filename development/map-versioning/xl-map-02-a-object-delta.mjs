@@ -122,10 +122,49 @@ function buildSnapshot(ctx,records){
    return {districtId,baseShardDigest:ctx.index.get(districtId).digest,physical,visual,
      physicalDigest:digest(physical),visualDigest:digest(visual),indexDigest:digest({physical,visual})};
  });
- const objects=[...byId.values()].sort((a,b)=>a.id.localeCompare(b.id));
+ return finishSnapshot(ctx,[...byId.values()],shards);
+}
+function finishSnapshot(ctx,records,shards){
+ // Keep exact existing v1 global digest/serialization. All records and shard
+ // references remain part of this whole-snapshot content digest even when
+ // only dirty overlay layers are recomputed.
+ const objects=records.sort((a,b)=>a.id.localeCompare(b.id));
  const body={schema:'xl-map-02-shadow-object-index-v1',pin:{...ctx.pin},objects,shards,
    scope:'candidate-object-overlay-only',activationEligible:false,formalRights:null};
  return {...body,snapshotDigest:digest(body)};
+}
+function buildDirtyCandidateSnapshot(ctx,base,objects,dirty){
+ let dirtyDistricts=0,physicalLayers=0,visualLayers=0,reusedDistricts=0,reusedLayers=0,layerDigestComputations=0,indexDigestComputations=0;
+ function layer(old,changes){
+   if(!changes){reusedLayers++;return null}
+   const refs=new Map(old.map(r=>[r.id,r]));
+   for(const r of changes.remove){
+     if(refs.get(r.id)?.digest!==r.digest)fail('Old object shard reference mismatch');
+     refs.delete(r.id);
+   }
+   for(const r of changes.add){
+     if(refs.has(r.id))fail('Duplicate dirty object shard reference');
+     refs.set(r.id,r);
+   }
+   const rows=[...refs.values()].sort((a,b)=>a.id.localeCompare(b.id));layerDigestComputations++;
+   return {rows,digest:digest(rows)};
+ }
+ const shards=base.shards.map(s=>{
+   const edit=dirty.get(s.districtId);
+   if(!edit){reusedDistricts++;reusedLayers+=2;return s}
+   dirtyDistricts++;
+   const p=layer(s.physical,edit.physical),v=layer(s.visual,edit.visual);
+   if(p)physicalLayers++;
+   if(v)visualLayers++;
+   const physical=p?.rows??s.physical,visual=v?.rows??s.visual;
+   indexDigestComputations++;
+   return {districtId:s.districtId,baseShardDigest:s.baseShardDigest,physical,visual,physicalDigest:p?.digest??s.physicalDigest,visualDigest:v?.digest??s.visualDigest,indexDigest:digest({physical,visual})};
+ });
+ if(dirtyDistricts!==dirty.size)fail('Dirty object index references unknown district');
+ const candidate=finishSnapshot(ctx,[...objects.values()],shards);
+ const dirtyWork={dirtyDistricts,physicalLayers,visualLayers,reusedDistricts,reusedLayers,layerDigestComputations,indexDigestComputations,
+   globalSnapshotDigestComputations:1,totalDistricts:base.shards.length};
+ return {candidate,dirtyWork};
 }
 export function createShadowObjectIndex({manifest,records,verifyOwnerRecord}={}){
  const ctx=createContext(manifest,verifyOwnerRecord);
@@ -140,7 +179,7 @@ function verifyBase(snapshot,ctx){
 }
 function computePlan(base,ctx,operations,declaredDistricts){
  if(!Array.isArray(operations)||!operations.length)fail('Missing candidate operations');
- const declared=uniqueIds(declaredDistricts),objects=new Map(base.objects.map(x=>[x.id,x])),seen=new Set(),affected=new Set(),edits=[],componentRecords=[];
+ const declared=uniqueIds(declaredDistricts),objects=new Map(base.objects.map(x=>[x.id,x])),seen=new Set(),affected=new Set(),edits=[],componentRecords=[],dirty=new Map();
  for(const op of operations){
    if(!exactKeys(op,['operation','id','expectedObjectDigest','record'])||!isId(op.id)||seen.has(op.id))fail('Repeated or malformed object operation');
    seen.add(op.id);
@@ -176,7 +215,15 @@ function computePlan(base,ctx,operations,declaredDistricts){
      try{verified=ctx.verifyOwnerRecord(null,{pin:{...ctx.pin},operation:kind,previous:structuredClone(previous)})===true;}catch{}
      if(!verified)fail('Visual removal owner evidence unavailable');
    }else fail('Unsupported candidate operation');
-   for(const record of [previous,replacement])for(const d of record?.dependencies??[])affected.add(d.districtId);
+   // Only the old/new owner dependency districts and affected layer need
+   // reference changes. Other district indexes and untouched layers retain
+   // their original immutable arrays/digests. Do not rescan global objects
+   // to reconstruct those local shard references.
+   for(const [record,action] of [[previous,'remove'],[replacement,'add']])for(const d of record?.dependencies??[]){
+     affected.add(d.districtId);
+     const entry=dirty.get(d.districtId)??{},layer=entry[record.layer]??{remove:[],add:[]};
+     layer[action].push({id:record.id,digest:record.objectDigest});entry[record.layer]=layer;dirty.set(d.districtId,entry);
+   }
    if(replacement?.geometry.type==='owner-rectilinear-components')componentRecords.push(replacement);
    if(replacement)objects.set(op.id,replacement);else objects.delete(op.id);
    edits.push({operation:kind,id:op.id,beforeObjectDigest:previous?.objectDigest??null,afterObjectDigest:replacement?.objectDigest??null,
@@ -204,7 +251,7 @@ function computePlan(base,ctx,operations,declaredDistricts){
      declaredGeometryDistricts:geometryDistricts,dependencyDistricts:p.declaredDistricts,componentAreaM2:p.componentAreaM2,crossDistrictSeamEvidence:p.crossDistrictSeamEvidence,
      adjacencyOnly:true,activationEligible:false};
  }
- const candidate=buildSnapshot(ctx,[...objects.values()]),after=new Map(candidate.shards.map(s=>[s.districtId,s]));
+ const {candidate,dirtyWork}=buildDirtyCandidateSnapshot(ctx,base,objects,dirty),after=new Map(candidate.shards.map(s=>[s.districtId,s]));
  const changes=base.shards.filter(s=>s.indexDigest!==after.get(s.districtId).indexDigest).map(s=>{
    const r=after.get(s.districtId);
    return {districtId:s.districtId,physicalChanged:s.physicalDigest!==r.physicalDigest,visualChanged:s.visualDigest!==r.visualDigest,
@@ -214,17 +261,17 @@ function computePlan(base,ctx,operations,declaredDistricts){
  const report={schema:'xl-map-02-shadow-object-plan-v1',baseSnapshotDigest:base.snapshotDigest,candidateSnapshotDigest:candidate.snapshotDigest,
    declaredDistricts:declared,edits,changes,unchangedDistricts:base.shards.filter(s=>!affected.has(s.districtId)).map(s=>s.districtId),
    ...(componentSet?{componentSet}:{}),activationEligible:false,formalRights:null};
- return {plan:{...report,planId:digest(report)},candidate};
+ return {plan:{...report,planId:digest(report)},candidate,dirtyWork};
 }
 export function createShadowObjectStore({manifest,baseSnapshot,verifyOwnerRecord,maxStages=8,maxArchiveBytes=64*1024*1024}={}){
  if(!Number.isSafeInteger(maxStages)||maxStages<1||!Number.isSafeInteger(maxArchiveBytes)||maxArchiveBytes<1)fail('Invalid object store limits');
  const ctx=createContext(manifest,verifyOwnerRecord),base=verifyBase(baseSnapshot,ctx);
- const stages=new Map(),requests=new Map();
+ const stages=new Map(),requests=new Map();let successfulPlanComputations=0,lastDirtyWork=null;
  const bounded=text=>{if(Buffer.byteLength(text,'utf8')>maxArchiveBytes)fail('Object archive budget exceeded')};
  function prepare({expectedBaseDigest,requestId,operations,declaredDistricts}={}){
    if(expectedBaseDigest!==base.snapshotDigest)fail('Stale object snapshot');
    if(!isId(requestId))fail('Invalid object request ID');
-   return computePlan(base,ctx,operations,declaredDistricts);
+   const result=computePlan(base,ctx,operations,declaredDistricts);successfulPlanComputations++;lastDirtyWork=result.dirtyWork;return result;
  }
  function validation(plan){
    return {schema:'xl-map-02-shadow-object-validation-v1',planId:plan.planId,baseSnapshotDigest:plan.baseSnapshotDigest,
@@ -279,7 +326,8 @@ export function createShadowObjectStore({manifest,baseSnapshot,verifyOwnerRecord
    readStageReceipt(stageId){const receipt=stages.get(stageId)?.receipt;return receipt?structuredClone(receipt):null},
    rollbackReference(stageId){return stages.has(stageId)?base.snapshotDigest:null},
    archive(stageId){return stages.get(stageId)?.serialized??null},
-   stats(){return {stages:stages.size,requests:requests.size,baseObjects:base.objects.length}}
+   stats(){return {stages:stages.size,requests:requests.size,baseObjects:base.objects.length}},
+   dirtyDiagnostics(){return {successfulPlanComputations,lastDirtyWork:lastDirtyWork?structuredClone(lastDirtyWork):null}}
  });
 }
 export function objectArchivePin(serialized){
