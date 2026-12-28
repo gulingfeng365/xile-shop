@@ -5253,6 +5253,26 @@ function openSunnyShowcase(){
  addVenueActivity(ui,'showcase','晴日商场');
  clearInput();modal.showModal();
 }
+// Only same-door verified business data may replace a map catalogue display.
+function officialRetailDesk(lot,floor,owner,development,snapshot,notice){
+ if(!owner||floor!==1||lot?.use!=='retail'||lot.site)return null;
+ const id=lot.plotId;
+ if(lot.id===240&&id==='plot-ginkgo-241'&&lot.name==='东湖花市'&&lot.sector==null&&lot.firm==null&&!lot.closed)
+  return {mode:'flowers',id};
+ const record=development?.[id];
+ if(record?.phase==='open'&&record.kind===1&&!lot.closed)
+  return {mode:'licensed-food',id,body:'本址食品经营柜台入口。实际登记、营业、库存及报价以营业执照与柜台中已同步的账目为准。'};
+ if(!lot.closed&&snapshot?.me&&lot.sector===6&&Array.isArray(snapshot.firms)){
+  const q=notice(lot,id,snapshot.firms);
+  if(q&&q.id===id&&q.sector===6&&q.city===lot.city&&Number.isSafeInteger(q.index)&&q.index>=0){
+   const stock=Number.isSafeInteger(q.stock)&&q.stock>=0?'库存 '+q.stock+' 份':'库存待核实';
+   const price=Number.isSafeInteger(q.price)&&q.price>0?'报价 '+q.price+' 联邦币/份':'报价待核实';
+   const state=q.open===true?'营业':q.sealed?'查封中':'停业';
+   return {mode:'firm-food',id,index:q.index,city:q.city,body:'本址正式营养餐供应点 · 最近同步：'+state+' · '+stock+' · '+price+'。请在对应正式企业记录核对，未提交交易。'};
+  }
+ }
+ return {mode:'display',id,body:'当前仅能确认本址地图陈列或导览；尚未核实本址正式经营柜台、商品库存和报价，不能在此购买或出售商品。'};
+}
 function desk(){
   const lot=world.venues.get(here());
   if(world63OwnerPlay&&sunnyMallFloor(lot,floor)&&room['mall-showcase']&&near()==='service'){
@@ -5312,6 +5332,25 @@ function desk(){
   if(floor===3){society.open(lot.city,lot.sector,lot.firm,lot.sector<3?4:2);return}
   dialogAt('service');
   const add=(title,fn)=>$('rides').append(button(title,fn));
+  const retailScope=world63OwnerPlay&&floor===1&&lot.use==='retail'&&society?.live()&&!society.sessionRejected()&&!document.hidden?society.visualReturnScope():null;
+  const retailSnapshot=()=>retailScope&&retailScope===society.visualReturnScope()&&society.live()&&!society.sessionRejected()&&!document.hidden?society.tradeSnapshot():null;
+  const retail=officialRetailDesk(lot,floor,world63OwnerPlay,development,retailSnapshot(),shopDoorNotice);
+  if(retail&&retail.mode!=='flowers'){
+   $('title').textContent=lot.name+' · '+(retail.mode==='licensed-food'?'食品经营柜台入口':retail.mode==='firm-food'?'正式食品供货点':'一楼导览');
+   $('body').textContent=retail.body;
+   if(retail.mode==='firm-food'){
+    const origin=roomKey();
+    add('查看本店正式经营记录',()=>{
+     const currentLot=world.venues.get(here());
+     const current=officialRetailDesk(currentLot,floor,world63OwnerPlay,development,retailSnapshot(),shopDoorNotice);
+     if(!modal.open||!indoor()||inStore()||near()!=='service'||path.length||roomKey()!==origin||
+        current?.mode!=='firm-food'||current.id!==retail.id||current.index!==retail.index){
+      $('body').textContent='本址位置、连接或企业登记已变化，请回到本址服务台重新查看。';return
+     }
+     modal.close();society.open(current.city,6,current.index,2);
+    })
+   }
+  }
   if(!officialHomeBuild&&officialHomeBinding()){
    add('读取公寓装修',()=>{
     const seed=room,art=roomArt,n=floor;modal.close();
@@ -5424,7 +5463,7 @@ function desk(){
 })({address,read,add,title:$('title'),body:$('body')});
   }
   if(lot.sector===1&&society.live())add('联合勤务',()=>{modal.close();society.open(lot.city,1,undefined,8)});
-  if(lot.sector!=null)add('岗位与企业',()=>{modal.close();society.open(lot.city,lot.sector,lot.firm)});
+  if(lot.sector!=null&&(!retail||lot.sector!==6))add('岗位与企业',()=>{modal.close();society.open(lot.city,lot.sector,lot.firm)});
   if(room.produce0)add(society?.tradeSnapshot()?.farmAccess?'种植与收购 · 逛菜市场':'逛菜市场',()=>{modal.close();society.open(lot.city,10,undefined,5)});
   if(lot.plotId==='school'&&floor===1){
    add('校门公告',()=>{$('body').textContent='银杏中学 · 一楼教室，二楼课外活动室，三楼图书馆。'});
@@ -5447,7 +5486,7 @@ function desk(){
     }));
     return
   }
-  if(lot.use==='retail'){
+  if(lot.use==='retail'&&(!world63OwnerPlay||retail?.mode==='flowers')){
     add('买花 · 5 联邦币',()=>{
       if(book.credit<5)return note('联邦币不足，可去楼上帮忙');
       book.flowers++;changeCredit(-5);note('买到鲜花，点街坊可以送花')
@@ -5470,7 +5509,7 @@ function desk(){
       book.home={id:lot.plotId,x:a,y:b,name:lot.name};changeCredit(-20);note('已租住，可用地点导航回家')
     })
   }
-  add('上楼帮忙',()=>{modal.close();plan('stairs')})
+  if(!retail||retail.mode==='flowers')add('上楼帮忙',()=>{modal.close();plan('stairs')})
 }
 
 let race=null,waypoint=null;
