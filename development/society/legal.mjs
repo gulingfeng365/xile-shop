@@ -120,6 +120,28 @@ function finishDispatch(s,id,call,stage,now){
  const ref=s.people[id]?.work?.policeDispatch;
  if(ref?.number===call.number&&ref.at===d.dispatchAt)delete s.people[id].work.policeDispatch;
 }
+// Project only actually stored, terminal historical milestones from the
+// authenticated caller's same case. These are not fresh positions or grants.
+function previousDispatches(call,now){
+ if(!Array.isArray(call?.dispatchHistory)||call.location?.room!=='street'||Object.hasOwn(call,'intakeRoute')||
+  !Number.isSafeInteger(call.at))return [];
+ const valid=t=>Number.isSafeInteger(t)&&t>=call.at&&t<=now;
+ return call.dispatchHistory.slice(-5).flatMap(d=>{
+  const scope=d?.actorScope;
+  if(!d||typeof d.actor!=='string'||!d.actor||!Array.isArray(scope)||scope.length!==2||
+   !Number.isSafeInteger(scope[0])||scope[0]<1||(scope[1]!==null&&(typeof scope[1]!=='string'||!scope[1]))||
+   !valid(d.dispatchAt)||!Number.isSafeInteger(d.until)||d.until-d.dispatchAt!==dispatchLease)return [];
+  let last=d.dispatchAt;
+  if(d.departedAt!=null){if(!valid(d.departedAt)||d.departedAt<last)return [];last=d.departedAt}
+  if(d.arrivedAt!=null){if(d.departedAt==null||!valid(d.arrivedAt)||d.arrivedAt<last)return [];last=d.arrivedAt}
+  if(d.resolvedAt!=null&&(d.interruptedAt!=null||d.arrivedAt==null)||d.resolvedAt==null&&d.interruptedAt==null)return [];
+  const terminal=d.resolvedAt??d.interruptedAt;
+  if(!valid(terminal)||terminal<last||terminal>d.until||d.resolvedAt!=null&&terminal===d.until)return [];
+  return [{status:d.resolvedAt!=null?'dispatch-completed':'dispatch-interrupted',dispatchAt:d.dispatchAt,
+   ...(d.departedAt!=null?{departedAt:d.departedAt}:{}),...(d.arrivedAt!=null?{arrivedAt:d.arrivedAt}:{}),
+   ...(d.resolvedAt!=null?{resolvedAt:d.resolvedAt}:{interruptedAt:d.interruptedAt})}];
+ });
+}
 function dispatchHistory(call,now){
  const d=call.dispatch;
  if(!d)return;
@@ -231,6 +253,7 @@ export async function caseDesk(db,s,id,{worldMs,paused},formal=false){
  const stages=d?{dispatchAt:d.dispatchAt,...(d.departedAt!=null?{departedAt:d.departedAt}:{}),
   ...(d.arrivedAt!=null?{arrivedAt:d.arrivedAt}:{}),...(d.resolvedAt!=null?{resolvedAt:d.resolvedAt}:{}),
   ...(dispatchStatus==='dispatch-interrupted'?{interruptedAt:d.interruptedAt??Math.min(worldMs,d.until)}:{})}:{};
+ const previous=currentSubject&&Number.isSafeInteger(own.number)&&own.number>0?previousDispatches(own,worldMs):[];
  const field=activeField?.call,fd=field?.dispatch;
  const fieldAssignment=formal&&field&&fd?{number:field.number,at:field.at,reason:helpKinds.get(field.kind),
   stage:fd.arrivedAt!=null?'arrived':fd.departedAt!=null?'departed':'assigned',city:reviewLocation(field,worldMs),
@@ -238,6 +261,7 @@ export async function caseDesk(db,s,id,{worldMs,paused},formal=false){
   ...(fd.departedAt!=null?{departedAt:fd.departedAt}:{}),...(fd.arrivedAt!=null?{arrivedAt:fd.arrivedAt}:{})}:null;
  return {paused,atScene:!!at,invitations:invitations(clocked,id),reports:publicCases(clocked,at,195),
   ...(own&&helpKinds.has(own.kind)?{call:{at:own.at,reason:helpKinds.get(own.kind),
+   ...(previous.length?{previousDispatches:previous}:{}),
    status:dispatchStatus||(finished?'review-completed':assigned?'review-assigned':'awaiting-review'),locationAttached:!!own.location,
    ...(dispatchStatus?stages:finished?{completedAt:own.review.finishedAt}:assigned?{assignedAt:own.review.at}:{})}}:{}),
   ...(fieldAssignment?{fieldAssignment}:{}),
