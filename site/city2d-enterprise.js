@@ -13,7 +13,7 @@ export function shopDoorNotice(lot,id,firms){
  return {id,index,city:lot.city,sector:lot.sector,name:lot.name,open:firm.open===true&&!firm.sealed,
   sealed:!!firm.sealed,product:industries[lot.sector].product,
   stock:Number.isSafeInteger(firm.stock)&&firm.stock>=0?firm.stock:null,
-  price:Number.isSafeInteger(firm.price)&&firm.price>=0?firm.price:null};
+  price:Number.isSafeInteger(firm.price)&&firm.price>0?firm.price:null};
 }
 
 // Only registered, open and supplied peers of the same retail trade are
@@ -132,7 +132,9 @@ export function shopCounter({id,kind,society,button,title,body,actions,modal}){
    const knownStock=Number.isSafeInteger(shop.stock)&&shop.stock>=0;
    text.push(shop.number,licence.benefit+' · 库存 '+(foodShop&&!knownStock?'待核实':shop.stock+' 份'));
    if(foodShop)text.push(retailStockNotice(shop));
-   if(shop.open&&(foodShop?knownStock&&shop.stock>0:shop.stock))add(licence.service+' · '+shop.price+' 元','buy',shop.price);
+   const foodQuoteKnown=Number.isSafeInteger(shop.price)&&shop.price>=1&&shop.price<=200;
+   if(foodShop&&shop.open&&knownStock&&shop.stock>0&&!foodQuoteKnown)text.push('现行报价待核实，请刷新账目。');
+   if(shop.open&&(foodShop?knownStock&&shop.stock>0&&foodQuoteKnown:shop.stock))add(licence.service+' · '+shop.price+' 元','buy',shop.price);
    if(shop.mine){
     text.push('企业余额 '+shop.cash+' 元 · 累计成交 '+shop.sales+' 次');
     const books=shop.pnl;
