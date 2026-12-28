@@ -1,10 +1,10 @@
 // A paid cover shift occupies an existing post only during its holder's
 // rest day. It cannot create an appointment or replace the holder tomorrow.
 import {attributes,eligible,preference,wage} from './national-careers.mjs';
-import {child,senior,check} from './national-roster.mjs';
+import {child,senior,check,resting} from './national-roster.mjs';
 
 const supply=[6,7,8,10],output=[12,16,32,24];
-export const resting=(origin,i,day)=>(origin+i+day)%7===0;
+export {resting};
 
 export function assignRelief({day,origin,book:b,careers:c,prior,cash,pressure,assignment,events,commitment}){
  const relief=new Uint32Array(b.capacity);

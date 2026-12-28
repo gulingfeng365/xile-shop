@@ -89,3 +89,15 @@ test('winning an internal competition closes applications to a preferred externa
  assert.deepEqual(s.holders,[0,3,0]);
  assert.deepEqual([...s.commitment],[18,0]);
 });
+
+test('a review that falls on weekly rest can be taken once on the next workday',()=>{
+ const row={employees:[52],roles:[2,3],demand:60};
+ for(const day of [31,45]){
+  assert.ok(resting(1,52,day));
+  assert.deepEqual(fixture({...row,day}).holders,[53,0]);
+  assert.deepEqual(fixture({...row,day:day+1}).holders,[0,53]);
+  assert.deepEqual(fixture({...row,day:day+2}).holders,[53,0]);
+  assert.deepEqual(fixture({...row,day:day+1,fixed:[0]}).holders,[53,0]);
+  assert.deepEqual(fixture({...row,day:day+1,employees:[2]}).holders,[3,0]);
+ }
+});

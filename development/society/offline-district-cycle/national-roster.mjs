@@ -4,6 +4,7 @@ import {markets,establishment} from '../../../site/city2d-employment.js';
 import {jobAt} from '../../../site/city2d-jobs.js';
 
 export const child=1, senior=2, employedFlag=4, workedFlag=8;
+export const resting=(origin,i,day)=>(origin+i+day)%7===0;
 export const sum=(rows,key)=>rows.reduce((s,r)=>s+r[key],0);
 export function check(condition,reason='invalid-national-workday'){
  if(!condition)throw Error(reason);
@@ -108,7 +109,7 @@ export function dwelling(p,h){
 
 export function openingRoster(d,{legacyRoles=false}={}){
  const book=jobBook(d,legacyRoles),{posts,capacity}=book,step=stride(posts);
- const flags=Buffer.alloc(d.population),assignment=new Int32Array(d.population).fill(-1);
+ const flags=new Uint8Array(d.population),assignment=new Int32Array(d.population).fill(-1);
  const households=d.places.reduce((s,p)=>s+p.sizes.reduce((a,b)=>a+b,0),0);
  const families=new Uint32Array(households+1),places=[];
  let i=0,worker=0,head=0;

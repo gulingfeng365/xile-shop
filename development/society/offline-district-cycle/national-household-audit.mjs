@@ -1,4 +1,4 @@
-// Read-only reconciliation of local v5–v8 receipts. No clock advance, action
+// Read-only reconciliation of local v5–v9 receipts. No clock advance, action
 // replay or reuse of checkout / payroll / provision implementations.
 import {populationIndexInfo} from '../world63-pop-generated-index.mjs';
 import {industries,shiftMs} from '../../../site/city2d-jobs.js';
@@ -166,13 +166,13 @@ function employers(book,state,prior,windows,retailShifts,returnSlots){
 export function auditDistrict(d,book,state,before={}){
  const {report:r,flags,events,pressure,cash,pantry,careers,receipts}=state;
  const {families,places,units,capacity}=book,n=d.population,homes=families.length-1;
- const cooperative=r.policy==='c38-local-day-v8';
+ const cooperative=['c38-local-day-v8','c38-local-day-v9'].includes(r.policy);
  const hasCover=cooperative||['c38-local-day-v6','c38-local-day-v7'].includes(r.policy);
  verify((hasCover||r.policy==='c38-local-day-v5')&&r.district===d.district&&r.city===d.city&&
   nat(r.day)&&r.day>0&&(state.day===undefined||state.day===r.day)&&r.population===n&&
   r.households===homes&&r.units===units&&r.jobs===capacity&&r.employed===book.posts&&
   r.places.length===places.length&&d.places.length===places.length&&families[0]===0&&
-  families[homes]===n&&receipts,'v5–v8 scope');
+  families[homes]===n&&receipts,'v5–v9 scope');
  if(hasCover){
   vector(careers.relief,Uint32Array,capacity);
   vector(careers.experience,Uint8Array,n);

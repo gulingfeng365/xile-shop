@@ -2,8 +2,7 @@
 // employment rights are issued. Money can move only inside the model.
 import {industries} from '../../../site/city2d-jobs.js';
 import {proposeOccupationStaffing,staffingInputScope} from '../world63-occupation-economy-planning.mjs';
-import {resting} from './national-relief.mjs';
-import {child,senior,check,restoreV3Ranks} from './national-roster.mjs';
+import {child,senior,check,resting,restoreV3Ranks} from './national-roster.mjs';
 
 const total=a=>a.reduce((s,x)=>s+x,0);
 const salary=industries.map(q=>q.jobs.map(j=>j.pay));
@@ -140,8 +139,11 @@ function candidate(links,key,traits,sector,old,b){
 }
 
 function willing(b,c,i,rank,day,origin){
- return !b.fixed[rank]&&day>=8&&c.experience[i]>=6&&!resting(origin,i,day)&&
-  (mix(i,origin)+day)%14===0;
+ if(b.fixed[rank]||day<8||c.experience[i]<6||resting(origin,i,day))return false;
+ // A fourteen-day review can coincide with every seventh-day rest.
+ // Keep exactly one opportunity per period, on the next working day.
+ const phase=(mix(i,origin)+day)%14;
+ return phase===0||phase===1&&day>8&&resting(origin,i,day-1);
 }
 
 // Reconsider the unit with one incumbent leaving their old seat. The
