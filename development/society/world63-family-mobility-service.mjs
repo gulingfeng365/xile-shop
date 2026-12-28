@@ -37,6 +37,22 @@ export function bindFamilySource(kind,reader,office){
  sources.set(handle,{kind,reader});
  return handle;
 }
+// The existing service can still be used in isolated office-specific tests.
+// An official household-owner mount must instead possess all distinct original
+// office capabilities. A string, HTTP input, duplicate handle or mere count is
+// never evidence of an implemented source.
+export function reviewFamilySources(channels,authority){
+ if(authority!==familyServiceAuthority||!Array.isArray(channels)||channels.length>offices.size)return null;
+ const kinds=new Set();
+ for(const handle of channels){
+  if(!handle||typeof handle!=='object')return null;
+  const source=sources.get(handle);
+  if(!source||kinds.has(source.kind))return null;
+  kinds.add(source.kind);
+ }
+ const missing=[...offices.keys()].filter(kind=>!kinds.has(kind));
+ return Object.freeze({ready:missing.length===0,missing:Object.freeze(missing),bound:kinds.size});
+}
 async function memberScope(db,pin,ordinal,topologyHash){
  const row=await read(db,`SELECT json_extract(current_json,'$.household') householdId FROM society_pop_members
   WHERE epoch_id=? AND epoch_at=? AND ordinal=?`,pin.epochId,pin.epochAt,ordinal);
