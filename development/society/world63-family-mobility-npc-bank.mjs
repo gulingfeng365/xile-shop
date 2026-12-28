@@ -1,5 +1,6 @@
 // Reviewable compatibility delta for #929. No automatic installer.
 // The original bank, receipts and typed actor remain the sole sources.
+import {familyDealerCreditSchema,dealerPayment} from './world63-family-mobility-credit-schema.mjs';
 import {principalMigrationDDL} from './world63-formal-npc-economy-principal.mjs';
 import {familyNpcWindowIndexes} from './world63-family-mobility-lookup.mjs';
 
@@ -7,15 +8,16 @@ export const familyNpcBankReview=Symbol('typed NPC vehicle compatibility review'
 const orders='world63_family_npc_orders_v1';
 const actor='society_npc_economic_principals';
 const purchase="NEW.actor LIKE 'npc-economy:%' AND NEW.command='npc-vehicle-buy'";
+const vehicleMoney='('+purchase+') OR ('+dealerPayment+')';
 const original=name=>principalMigrationDDL.find(sql=>sql.startsWith('CREATE TRIGGER '+name+' '));
 const nextActor=(old,car)=>`json_set(${old},'$.caravan',json(${car}))`;
 const names=['society_guard','society_post','npc_economic_actor_guard'];
 function extend(name){
  const sql=original(name);
  if(name==='society_guard')return sql.replace(' ON society_receipts BEGIN',
-  ' ON society_receipts WHEN NOT ('+purchase+') BEGIN');
+  ' ON society_receipts WHEN NOT ('+vehicleMoney+') BEGIN');
  if(name==='society_post')return sql.replace('WHEN NEW.delta!=0 BEGIN',
-  'WHEN NEW.delta!=0 AND NOT ('+purchase+') BEGIN');
+  'WHEN NEW.delta!=0 AND NOT ('+vehicleMoney+') BEGIN');
  const anchor="SELECT RAISE(ABORT,'npc_actor_ledger') WHERE NEW.actor_revision!=OLD.actor_revision+1 OR NOT EXISTS";
  return sql.replace(anchor,anchor.slice(0,-'NOT EXISTS'.length)+`NOT EXISTS(
   SELECT 1 FROM ${orders} o JOIN society_receipts r ON r.actor=o.principal_key AND r.request_id=o.request_id
@@ -40,7 +42,7 @@ function protect(event){
   BEGIN SELECT RAISE(ABORT,'npc_vehicle_occupied') WHERE ${conflict(actor,'actor_json','NEW.body','')}; END`;
 }
 const tables=[
- ...familyNpcWindowIndexes,
+ ...familyNpcWindowIndexes,...familyDealerCreditSchema,
  `CREATE TABLE ${orders}(
   principal_key TEXT NOT NULL REFERENCES ${actor}(principal_key),request_id TEXT NOT NULL,
   approval TEXT NOT NULL UNIQUE,world_version INTEGER NOT NULL,world_ms INTEGER NOT NULL,

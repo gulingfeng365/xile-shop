@@ -170,8 +170,8 @@ export async function readMarketSelection(db,q,approval,authority,finance){
   budget:t.budget,need:t.need,offers:[{model:t.model,listing:t.listing,stockRef:t.stockRef,stockVerified:true,right,
    monthlyFuel:t.monthlyFuel,serviceVisitsPerYear:t.serviceVisitsPerYear,operatingEstimateRef:t.operatingEstimateRef}]});
  const context={...q,uid,owner:m,kind:'private',city:t.city};
- ok(!!t.finance===!!finance,'贷款须有明确批准和本人确认');
- const funding=finance?args=>finance({...args,terms:t.finance,approval}):null;
+ ok(!t.finance||typeof finance==='function','贷款须有明确批准和本人确认');
+ const funding=t.finance?args=>finance({...args,terms:t.finance,approval}):null;
  const result=await selectFamilyOffer(db,context,readBasis,{npc,vacancy,finance:funding},familyCheckoutAuthority);
  ok(result?.quote&&result.quote.total<=t.maxPrice,result?.reason??'车价超出授权范围');
  const rights=[driver.evidence,right.ref,...(vacancy?[vacancy]:[])];

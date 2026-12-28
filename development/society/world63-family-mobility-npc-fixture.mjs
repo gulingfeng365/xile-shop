@@ -20,10 +20,10 @@ import {generatedFormalCidProposal} from './world63-pop-formal-durable.mjs';
 import {openFormalNpcPrincipal,commitFormalNpcEconomicReceipt,principalMigrationDDL,
  formalNpcEconomyPrincipalAuthority as economy} from './world63-formal-npc-economy-principal.mjs';
 const day=86400000;
-export async function npcFixture(t,{amount=150000,remote=false,install=true,finance,city=0,pose=privateBay,ordinal=1}={}){
+export async function npcFixture(t,{amount=150000,remote=false,install=true,finance,dealerFunds,cashLimit=amount,city=0,pose=privateBay,ordinal=1}={}){
  const e=sandbox(),{db,XILE_DB:store}=e;
  t.after(()=>db.close());
- const base=await localFamily(e,{members:[],initialize:s=>{s.firms[0].cash=amount+500000}});
+ const base=await localFamily(e,{members:[],initialize:s=>{s.firms[0].cash=amount+500000;if(dealerFunds!==undefined)s.districts[city].dealer=dealerFunds}});
  const initial=base.head(),{epochId,epochAt,worldMs:from}=initial;
  const cid=await generatedFormalCidProposal({epochId,epochAt,ordinal});
  const topologyHash='c'.repeat(64);
@@ -63,7 +63,7 @@ export async function npcFixture(t,{amount=150000,remote=false,install=true,fina
  const proof={...base.head(),worldMs,...m,verified:true,consent:true,budgetApproved:true,stockVerified:true,travelVerified:true,completePeriod:true,
   approval:'approved-decision',driverOrdinal:ordinal,city,model:1,stockRef:'dealer-1',bayKey:legalRegisteredPark(world,{city,model:1},pose).key,
   operatingEstimateRef:'running-1',monthlyFuel:120,serviceVisitsPerYear:1,from,closedAt:worldMs,until,maxPrice:quoteCar(1).total,
-  budget:{basisRef:'official-month',revision:1,monthlyEssential:1400,cashLimit:amount,protectedReserve:5000,monthlyFleetCost:0},
+  budget:{basisRef:'official-month',revision:1,monthlyEssential:1400,cashLimit,protectedReserve:5000,monthlyFleetCost:0},
   need:{serviceRef:'approved-month',slot:'work',requiredTrips:30,tripsCoveredByCurrentFleet:0,tripsCoveredByAlternatives:4,
    monthlyAlternativeCost:360},finance};
  await approveFamilyPurchase(store,scope,proof,familyMarketOffice);
