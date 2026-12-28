@@ -1,6 +1,7 @@
 // Browser-only isolated adapter for original public renderers. No world writes,
 // no new sprite placement, no authoritative runtime route. Local server maps
 // these imports to the exact original site sources.
+import {buildFrontagePatternPlan,facadePatternLine} from './xl-map-02-f-frontage-pattern.mjs';
 import {originalWaterfrontTile,originalWaterfrontPoint} from './xl-map-02-f-waterfront-source.mjs';
 import {buildMicrospaceVisualDesign} from './xl-map-02-f-microspace-design.mjs';
 import {blockArt,cityBackdrops,frontStamp,treeStamp,trees} from '../../site/city2d-art.js';
@@ -50,6 +51,33 @@ function tintStamp(lot,style,design,allowed,stats){
  }
  ctx.putImageData(pixels,0,0);if(changed){stats.stamps.add(lot.plotId);stats.tintedPixels+=changed;}
  return image;
+}
+function patternedStamp(lot,pattern,stats){
+ const image=frontStamp(lot),r=pattern.rows.find(r=>r.id===lot.plotId);if(!r?.originalStampSupported)return image;
+ const ctx=image.getContext('2d',{willReadFrequently:true}),{width:w,height:h}=image,pixels=ctx.getImageData(0,0,w,h),d=pixels.data,ink=hex(pattern.profile.ink);let changed=0;
+ const low=Math.floor(h*.16),high=Math.floor(h*.56),left=Math.ceil(w*.07),right=w-left;
+ for(let y=low;y<high;y++)for(let x=left;x<right;x++){
+  const i=(y*w+x)*4,[a,b,c]=[d[i],d[i+1],d[i+2]];
+  if(d[i+3]!==255||a<110||b<90||c<65||a<b-7||b<c-9||a-c<10||!facadePatternLine(pattern.profile.shape,(x-left)/(right-left),(y-low)/(high-low),r.bayCount))continue;
+  for(let k=0;k<3;k++)d[i+k]=Math.round(d[i+k]*.32+ink[k]*.68);changed++;
+ }
+ if(changed){ctx.putImageData(pixels,0,0);stats.patternedIds.add(r.id);stats.patternPixels+=changed;}
+ return image;
+}
+function paintDirectionMarks(ctx,pattern,stats){
+ ctx.save();ctx.strokeStyle=pattern.profile.ink;ctx.lineWidth=2.3;
+ for(const r of pattern.rows){const m=r.visualDirectionMark;if(!m)continue;const [x,y]=m.centre,[dx,dy]=m.outward,px=-dy,py=dx;ctx.beginPath();ctx.moveTo(x-dx*4,y-dy*4);ctx.lineTo(x+dx*5,y+dy*5);ctx.moveTo(x+dx*2+px*3,y+dy*2+py*3);ctx.lineTo(x+dx*5,y+dy*5);ctx.lineTo(x+dx*2-px*3,y+dy*2-py*3);ctx.stroke();
+  // Distinct source-use pictogram behind the outward direction, never an
+  // official wayfinding sign or a new physical door.
+  const u=x-dx*5,v=y-dy*5;ctx.beginPath();if(m.glyph==='residential-circle')ctx.arc(u,v,2.6,0,Math.PI*2);
+  else if(m.glyph==='retail-square')ctx.rect(u-2.5,v-2.5,5,5);
+  else if(m.glyph==='office-diamond'){ctx.moveTo(u-3,v);ctx.lineTo(u,v-3);ctx.lineTo(u+3,v);ctx.lineTo(u,v+3);ctx.closePath();}
+  else if(m.glyph==='education-triangle'){ctx.moveTo(u,v-3);ctx.lineTo(u-3,v+2.5);ctx.lineTo(u+3,v+2.5);ctx.closePath();}
+  else if(m.glyph==='healthcare-cross'){ctx.moveTo(u-3,v);ctx.lineTo(u+3,v);ctx.moveTo(u,v-3);ctx.lineTo(u,v+3);}
+  else if(m.glyph==='civic-hexagon'){for(let k=0;k<6;k++){const a=k*Math.PI/3;k?ctx.lineTo(u+3*Math.cos(a),v+3*Math.sin(a)):ctx.moveTo(u+3*Math.cos(a),v+3*Math.sin(a));}ctx.closePath();}
+  ctx.stroke();stats.directionMarks++;
+ }
+ ctx.restore();
 }
 function paintedGround(ctx,geometry,tiles,style,stats){
  const byKey=new Map(tiles.map(b=>[b.key,b]));ctx.save();
@@ -170,17 +198,18 @@ function originalResources(tiles,frontage){
  sourceResources={key,ground,common,draw:streetscape({...common,frontStamp})};
  return {data:sourceResources,reused:false};
 }
-function framePair({geometry,frontage,tiles,blockKey,angle,scale,style,visible,width,height,reviewOverlay,focus}){
+function framePair({geometry,frontage,tiles,blockKey,angle,scale,style,visible,width,height,reviewOverlay,focus,frontagePattern=null}){
  const target=tiles.find(b=>b.key===blockKey);if(!target)throw Error('original selected block missing');
  const x=focus?.point[0]??target.x+420,y=focus?.point[1]??target.y+280,cam=camera(angle,x,y,width,height,scale,0,0);
  // Draw all nine authenticated source blocks at the same exact world coords.
  const base=originalResources(tiles,frontage),cached=base.data.ground;
- const allowed=new Set(frontage.facades.map(f=>f.id)),stats={stamps:new Set(),tintedPixels:0,pavement:0,reviewTreeMarks:0,sections:0};
- const original=base.data.draw,candidate=streetscape({...base.data.common,frontStamp:lot=>visible?tintStamp(lot,style,frontage.design,allowed,stats):frontStamp(lot)});
+ const allowed=new Set(frontage.facades.map(f=>f.id)),stats={stamps:new Set(),tintedPixels:0,pavement:0,reviewTreeMarks:0,sections:0,patternedIds:new Set(),patternPixels:0,directionMarks:0};
+ const original=base.data.draw,candidate=streetscape({...base.data.common,frontStamp:lot=>frontagePattern?patternedStamp(lot,frontagePattern,stats):visible?tintStamp(lot,style,frontage.design,allowed,stats):frontStamp(lot)});
  const one=(output,draw,decorative,step)=>{const ctx=output.getContext('2d');ctx.resetTransform();ctx.fillStyle='#d8e5d4';ctx.fillRect(0,0,width,height);ctx.save();cam.apply(ctx);
   for(const [b,img] of cached)ctx.drawImage(img,b.x,b.y,840,560+b.dy);
   if(decorative&&visible)paintedGround(ctx,geometry,tiles,style,stats);
   if(decorative&&reviewOverlay)paintSurveyReview(ctx,reviewOverlay);
+  if(decorative&&frontagePattern)paintDirectionMarks(ctx,frontagePattern,stats);
   const hits=draw(ctx,tiles,cam,x,y,false,width,height,[],step);
   ctx.restore();return hits;
  };
@@ -191,13 +220,14 @@ function pixelStats(a,b){
  for(let i=0;i<x.length;i+=4){if(x[i]!==y[i]||x[i+1]!==y[i+1]||x[i+2]!==y[i+2])changed++;if(x[i+3]!==y[i+3])alphaChanges++;}
  return {changed,alphaChanges,total:x.length/4};
 }
-export function renderOriginalEngineComparison({geometry,frontage,blockKey,angle=Math.PI/4,scale=.63,style,visible=true,width=760,height=520,surveyReview=null,surveyDesign=false,surveyMarkersVisible=true,focusMicrospace=false,bFootwayEvidence=null}={}){
+export function renderOriginalEngineComparison({geometry,frontage,blockKey,angle=Math.PI/4,scale=.63,style,visible=true,width=760,height=520,surveyReview=null,surveyDesign=false,surveyMarkersVisible=true,focusMicrospace=false,bFootwayEvidence=null,frontagePattern=null}={}){
  if(![Math.PI/4,Math.PI/2,Math.PI*3/4].includes(angle)||![.28,.45,.63,.9].includes(scale)||!Number.isInteger(width)||!Number.isInteger(height)||width<300||height<200||width>1000||height>800)throw Error('unsupported local preview view');
- if(surveyReview&&visible||surveyDesign&&(!surveyReview||!surveyMarkersVisible)||focusMicrospace&&!surveyReview||bFootwayEvidence&&!surveyReview)throw Error('unplaced survey cannot be mixed with actual visual candidate');
+ if(surveyReview&&visible||surveyDesign&&(!surveyReview||!surveyMarkersVisible)||focusMicrospace&&!surveyReview||bFootwayEvidence&&!surveyReview||frontagePattern&&(surveyReview||visible))throw Error('unplaced survey cannot be mixed with actual visual candidate');
  const start=performance.now(),tiles=readTiles(geometry,frontage),before=JSON.stringify(sourceProjection(tiles)),source=canvas(width,height),proposal=canvas(width,height),reviewProof=reviewDrawing({survey:surveyReview,geometry,frontage,tiles,designRequested:surveyDesign,bFootwayEvidence}),reviewOverlay=surveyMarkersVisible?reviewProof:null;
  const microFocus=focusMicrospace?reviewProof?.micro.find(m=>m.blockKey===blockKey):null;
  const focus=microFocus?{kind:'verified-source-microspace-centre',sourceSampleId:microFocus.id,point:[microFocus.rect[0]+microFocus.rect[2]/2,microFocus.rect[1]+microFocus.rect[3]/2]}:null;
- const r=framePair({geometry,frontage,tiles,blockKey,angle,scale,style,visible,width,height,reviewOverlay,focus});
+ if(frontagePattern){const {patternDigest,...p}=frontagePattern;if(!same(buildFrontagePatternPlan({world,frontage}),p))throw Error('original front-face pattern not source derived');}
+ const r=framePair({geometry,frontage,tiles,blockKey,angle,scale,style,visible,width,height,reviewOverlay,focus,frontagePattern});
  const prepMs=performance.now()-start;let hitsA,hitsB;const frames=[];
  for(let step=0;step<3;step++){
   const t=performance.now();hitsA=r.one(source,r.original,false,0);hitsB=r.one(proposal,r.candidate,true,0);
@@ -207,9 +237,9 @@ export function renderOriginalEngineComparison({geometry,frontage,blockKey,angle
   if(!same(hitsA,hitsB))throw Error('candidate original render hit faces changed');
  }
  if(before!==JSON.stringify(sourceProjection(tiles)))throw Error('original geometry, doors or planting changed');
- const pixels=pixelStats(source,proposal);if(pixels.alphaChanges||!visible&&!reviewOverlay&&pixels.changed)throw Error('original renderer coverage changed');
+ const pixels=pixelStats(source,proposal);if(pixels.alphaChanges||!visible&&!reviewOverlay&&!frontagePattern&&pixels.changed)throw Error('original renderer coverage changed');
  return {source,proposal,metrics:{...r.view,blockKey,focus:focus??{kind:focusMicrospace?'source-block-centre-microspace-unavailable':'source-block-centre',sourceSampleId:null,point:[r.view.x,r.view.y]},prepMs,frames,reusedSourceResources:r.reusedSourceResources,sourceGroundRasterBytes:r.sourceGroundRasterBytes,timingScope:'isolated-paired-canvas-draw-with-readback-ms-not-fps',pixels,hitFaces:hitsA.length,identicalHitFaces:true,unchangedSourceGeometry:true,
-  tintedOriginalStampIds:[...r.stats.stamps],tintedPixels:r.stats.tintedPixels,paintedPavementPerFrame:r.stats.pavement/3,treeReviewMarksPerFrame:r.stats.reviewTreeMarks/3,paintedSectionsPerFrame:r.stats.sections/3,groundCountsAreSubmittedSourceObjectsNotVisiblePixels:true,reviewOverlay:reviewOverlay?{scope:'original-sample-markers-not-stage',surveyDigest:reviewOverlay.surveyDigest,narrowStationMarkers:reviewOverlay.narrow.length,localBEndpointMarkers:reviewOverlay.edges.length,microspaceOutlineMarkers:reviewOverlay.micro.length,staticDoorPathMarkers:reviewOverlay.micro.length,completeNarrowVisualRuns:reviewOverlay.fullyLinkedNarrowRuns,verifiedB31PointPaths:reviewOverlay.pointProofs.length,unknownB31Requests:reviewOverlay.unknownPointRequests,pointEvidenceStatus:reviewOverlay.pointEvidenceStatus,wholeRunTraversabilityVerified:false,verifiedB32NativeSubruns:reviewOverlay.nativeChains.length,B32IndependentSubrunMetres:reviewOverlay.nativeEvidence?.totalIndependentMetres??0,B32InterRunBridgeVerified:false,B32WholeStreetTraversabilityVerified:false,actualPlacements:0,microspaceColourDesign:reviewOverlay.design?{scope:reviewOverlay.design.scope,status:reviewOverlay.design.status,profileId:reviewOverlay.design.profile?.id??null,pattern:reviewOverlay.design.profile?.pattern??null,sourceSamples:reviewOverlay.design.sourceSamples,colourCells:reviewOverlay.design.colourCells,colourAreaM2:reviewOverlay.design.colourAreaM2,protectedCells:reviewOverlay.design.protectedCells,actualMaterial:null,actualNetWalkingWidthM:null,actualPlacements:0}:null}:null,actualTreePlacements:0,formal:false}};
+  tintedOriginalStampIds:[...r.stats.stamps],tintedPixels:r.stats.tintedPixels,paintedPavementPerFrame:r.stats.pavement/3,treeReviewMarksPerFrame:r.stats.reviewTreeMarks/3,paintedSectionsPerFrame:r.stats.sections/3,groundCountsAreSubmittedSourceObjectsNotVisiblePixels:true,reviewOverlay:reviewOverlay?{scope:'original-sample-markers-not-stage',surveyDigest:reviewOverlay.surveyDigest,narrowStationMarkers:reviewOverlay.narrow.length,localBEndpointMarkers:reviewOverlay.edges.length,microspaceOutlineMarkers:reviewOverlay.micro.length,staticDoorPathMarkers:reviewOverlay.micro.length,completeNarrowVisualRuns:reviewOverlay.fullyLinkedNarrowRuns,verifiedB31PointPaths:reviewOverlay.pointProofs.length,unknownB31Requests:reviewOverlay.unknownPointRequests,pointEvidenceStatus:reviewOverlay.pointEvidenceStatus,wholeRunTraversabilityVerified:false,verifiedB32NativeSubruns:reviewOverlay.nativeChains.length,B32IndependentSubrunMetres:reviewOverlay.nativeEvidence?.totalIndependentMetres??0,B32InterRunBridgeVerified:false,B32WholeStreetTraversabilityVerified:false,actualPlacements:0,microspaceColourDesign:reviewOverlay.design?{scope:reviewOverlay.design.scope,status:reviewOverlay.design.status,profileId:reviewOverlay.design.profile?.id??null,pattern:reviewOverlay.design.profile?.pattern??null,sourceSamples:reviewOverlay.design.sourceSamples,colourCells:reviewOverlay.design.colourCells,colourAreaM2:reviewOverlay.design.colourAreaM2,protectedCells:reviewOverlay.design.protectedCells,actualMaterial:null,actualNetWalkingWidthM:null,actualPlacements:0}:null}:null,frontagePattern:frontagePattern?{scope:frontagePattern.scope,patternId:frontagePattern.profile.id,shape:frontagePattern.profile.shape,originalStampSupported:frontagePattern.summary.originalFrontStampSupported,patternedOriginalStampIds:[...r.stats.patternedIds],patternPixels:r.stats.patternPixels,directionMarksSubmitted:r.stats.directionMarks/3,actualIndustrialModelCount:frontagePattern.summary.actualIndustrialModelCount,actualNewSigns:0,actualNewBuildings:0}:null,actualTreePlacements:0,formal:false}};
 }
 
 // Independent original tile witness selected by the authenticated directory

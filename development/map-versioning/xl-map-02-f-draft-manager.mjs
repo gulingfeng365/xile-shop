@@ -1,6 +1,7 @@
 // F-only local candidate manager. All changes go through the injected A
 // shadow object store; no formal endpoint, route, data or activation exists.
 import {readFileSync,mkdirSync,existsSync,lstatSync,realpathSync} from 'node:fs';
+import {buildFrontagePatternPlan} from './xl-map-02-f-frontage-pattern.mjs';
 import {buildOriginalWaterfrontReview} from './xl-map-02-f-waterfront-review.mjs';
 import {buildQinglanPlan} from './xl-map-02-f-qinglan.mjs';
 import {buildOriginalAlternativeSurveyRow} from './xl-map-02-f-alternative-survey.mjs';
@@ -349,6 +350,13 @@ export function createFVisualDraftManager({a,b,aBoundary,aObjects,delta,aEditor,
   // current reference immediately before disclosing selected geometry.
   journalGuard(current);
   if(current.ref!==q.reference||!same(pinned.value,current.snapshot.shards.find(x=>x.districtId===id)))invalid(409,'stale-a-district-read');
+  if(q.frontagePattern){
+   if(q.frontagePattern!=='1'||!frontageReview)invalid(409,'original-frontage-pattern-source-unavailable');
+   const f=frontageReview.rows.find(x=>x.districtId===id);let pattern;
+   try{if(!f||f.sourceDigest!==l.sourceDigest)throw Error('frontage mismatch');const plan=buildFrontagePatternPlan({world:map,frontage:f});pattern={...plan,patternDigest:sha(plan)};}catch{invalid(409,'original-frontage-pattern-source-unverified');}
+   journalGuard(current);if(current!==captured)invalid(409,'stale-original-frontage-pattern-reference');await permit(authority,'geometry-read',id);journalGuard(current);if(current!==captured)invalid(409,'stale-original-frontage-pattern-reference');
+   return {schema:'xl-map-02-f-selected-frontage-pattern-v1',districtId:id,reference:captured.ref,snapshotDigest:q.snapshotDigest,packageDigest:q.packageDigest,layerDigest:l.layerDigest,sourceDigest:l.sourceDigest,pattern,activationEligible:false};
+  }
   if(q.waterfront){
    if(q.waterfront!=='1')invalid(400,'invalid-original-waterfront-query');
    let waterfront;try{waterfront=waterfrontRows.get(id);if(!waterfront){waterfrontPlan??=buildQinglanPlan();waterfront=buildOriginalWaterfrontReview({world:map,boundary:aBoundary.createCandidateBoundaryLocator(manifest),plan:waterfrontPlan,layer:{...initialPack.layers.find(x=>x.districtId===id),aPin:initialPack.aPin},districtId:id});waterfrontRows.set(id,waterfront);}}catch{invalid(409,'original-waterfront-source-unverified');}
@@ -539,11 +547,11 @@ export function createFVisualDraftHttpHandler(manager,{sourceProvider}={}){
  return async req=>{
   const u=new URL(req.url);
   try{
-   if(['/f-draft/geometry','/f-draft/scene-plan','/f-draft/scene-paths','/f-draft/architecture-floor','/f-draft/frontage','/f-draft/engine-snapshot','/f-draft/alternatives','/f-draft/waterfront'].includes(u.pathname)&&req.method==='GET'){
+   if(['/f-draft/geometry','/f-draft/scene-plan','/f-draft/scene-paths','/f-draft/architecture-floor','/f-draft/frontage','/f-draft/engine-snapshot','/f-draft/alternatives','/f-draft/waterfront','/f-draft/frontage-pattern'].includes(u.pathname)&&req.method==='GET'){
     const required=['districtId','reference','snapshotDigest','packageDigest','layerDigest',...(u.pathname==='/f-draft/scene-plan'?['planId','planDigest']:[]),...(u.pathname==='/f-draft/scene-paths'?['reviewDigest','pathDigests',...(u.searchParams.has('planId')||u.searchParams.has('planDigest')?['planId','planDigest']:[])]:[]),...(u.pathname==='/f-draft/architecture-floor'?['buildingId','registryRecordDigest','archiveManifestDigest','archiveDigest','placement','level']:[])];
     if([...u.searchParams.keys()].some(k=>!required.includes(k)||u.searchParams.getAll(k).length!==1)||required.some(k=>!u.searchParams.get(k)))return json({error:'invalid-geometry-query'},400);
     if(typeof sourceProvider!=='function')return json({error:'source-geometry-unavailable'},404);
-    const q=Object.fromEntries(u.searchParams);if(u.pathname==='/f-draft/frontage')q.frontage='1';if(u.pathname==='/f-draft/engine-snapshot')q.engineSnapshot='1';if(u.pathname==='/f-draft/alternatives')q.alternatives='1';if(u.pathname==='/f-draft/waterfront')q.waterfront='1';const value=await manager.readDistrictGeometry(req,q,sourceProvider(q.districtId));
+    const q=Object.fromEntries(u.searchParams);if(u.pathname==='/f-draft/frontage')q.frontage='1';if(u.pathname==='/f-draft/engine-snapshot')q.engineSnapshot='1';if(u.pathname==='/f-draft/alternatives')q.alternatives='1';if(u.pathname==='/f-draft/waterfront')q.waterfront='1';if(u.pathname==='/f-draft/frontage-pattern')q.frontagePattern='1';const value=await manager.readDistrictGeometry(req,q,sourceProvider(q.districtId));
     const bytes=JSON.stringify(value),etag='"'+sha(value)+'"';
     const headers={'content-type':'application/json','cache-control':'private, no-store','x-content-type-options':'nosniff','vary':'Authorization','etag':etag};
     // Every conditional read already passed current F authorization and A
