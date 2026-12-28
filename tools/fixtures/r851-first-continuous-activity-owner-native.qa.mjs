@@ -1,0 +1,27 @@
+// Read authorized candidate module from explicit local artifact, no I/O beyond it.
+import {readFileSync} from 'node:fs';
+import {createHash} from 'node:crypto';
+import vm from 'node:vm';
+import assert from 'node:assert/strict';
+const src=readFileSync(process.argv[2],'utf8'),digest=createHash('sha256').update(src).digest('hex');
+assert.equal(digest,'c877d9336905288bd8208fb6c0095936659966479ab013c0ece174144e130177');
+const m=new vm.SourceTextModule(src);await m.link(()=>{throw Error('unexpected external packed import')});await m.evaluate();const x=m.namespace;
+assert.equal(typeof x.createFormalSelectedCompactSceneActivityReader,'function');
+assert.equal(typeof x.createFormalActivityOwnerRuntime,'function');assert.equal(typeof x.createActivityInitializationJobVerifier,'function');
+console.log('PASS exact packed old exports and full native evaluation '+digest);
+const q=x.createFormalIncrementalActivityOwnerRuntime();
+assert.equal((await q.status({},x.formalIncrementalActivityQueueAuthority)).ok,false);
+assert.equal((await q.register({},x.formalIncrementalActivityQueueAuthority)).ok,false);
+assert.equal((await q.runDue({},x.formalIncrementalActivityQueueAuthority)).ok,false);
+console.log('PASS no config rejects three original queue entrypoints');
+let reads=0;const env={SOCIETY:'enabled',WORLD63_OWNER_ROLLOUT:'owner-approved-v1',XILE_DB:{prepare(){reads++;throw Error('unexpected')}}};
+assert.equal((await x.readFrozenContinuationPreflight(env,{originDistrict:'YD-BC-01-D01'},Symbol())).ok,false);
+assert.equal((await x.createFormalIncrementalActivityDueDirectory()({},null,x.formalActivityDueDirectoryAuthority)).ok,false);
+assert.equal(reads,0);console.log('PASS no authority directory/preflight fail closed');
+const H='a'.repeat(64),s={mode:'formal-pop-activity-incremental-queue-v1',jobId:'synthetic-next',priorActivityApprovalId:'synthetic-prior',initializationJobId:'synthetic-init',initializationApprovalId:'synthetic-init',formalDatabaseHash:H,sourcePlanDigest:H,migrationApprovalReceipt:'synthetic-migration',activityApprovalReceipt:'synthetic-activity',originDistrict:'YD-BC-01-D01',startWorldMs:3600000,endWorldMs:10800000,issuedRealMs:1000,expiresRealMs:2000,maxClaimsHour:3,approvedCount:2,epochId:'fixture-epoch',epochAt:1,manifestId:H,sourceIdentityRoot:H,allocationHash:H,baseRangePlanHash:H,appendTrancheId:H,entries:[{receiptId:H,approvalHash:H,firstOrdinal:1,lastOrdinal:2}],scopeDigest:null};
+s.scopeDigest=await x.incrementalActivityScopeDigest(s);
+assert.equal((await x.parseIncrementalActivityScope(JSON.stringify(s),1500)).approvedCount,2);
+assert.equal(await x.parseIncrementalActivityScope(JSON.stringify(s),2000),null);
+assert.equal(await x.parseIncrementalActivityScope(JSON.stringify({...s,approvedCount:3}),1500),null);
+console.log('PASS packed real population index parser valid/expired/tampered');
+console.log('all four native packed gate groups passed; no production I/O or writes');

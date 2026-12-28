@@ -1,0 +1,42 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {DatabaseSync} from 'node:sqlite';
+import {createFirstContinuousActivityOwnerHandler,firstContinuousOwnerFeed} from './world63-pop-first-continuous-owner-control.mjs';
+const H=n=>n.toString(16).padStart(64,'0'),A=Symbol('queue'),P=Symbol('preflight'),path='https://xn--fjqs1p.shop/api/world/world63/society?feed='+firstContinuousOwnerFeed;
+const pins={epochId:'fixture-epoch',epochAt:1,manifestId:H(10),sourceIdentityRoot:H(11),allocationHash:H(12),baseRangePlanHash:H(13),appendTrancheId:H(14)};
+const entries=[0,1,2].map(n=>({receiptId:H(100+n),approvalHash:H(200+n),firstOrdinal:1+n*512,lastOrdinal:(n+1)*512}));
+const scope={...pins,jobId:'fixture-next',initializationApprovalId:'fixture-init',initializationJobId:'fixture-init',priorActivityApprovalId:'fixture-prior',scopeDigest:H(1),formalDatabaseHash:H(2),migrationApprovalReceipt:'fixture-migration',activityApprovalReceipt:'fixture-activity',issuedRealMs:1000,expiresRealMs:10000,originDistrict:'fixture-district',approvedCount:1536,entries,startWorldMs:7200001,endWorldMs:14400001,sourcePlanDigest:H(15)};
+const pin=Object.freeze({verified:true,verifiedFormalDatabase:true,...Object.fromEntries(['scopeDigest','jobId','formalDatabaseHash','migrationApprovalReceipt','activityApprovalReceipt','issuedRealMs','expiresRealMs'].map(k=>[k,scope[k]]))});
+const clock={...pins,ok:true,source:'formal-committed-processed-clock-v1',readyForActualActivities:true,paused:false,worldVersion:7,processedWorldMs:14410000,authoritativeWorldMs:14410000,clockRevision:2,lagMs:0,maxActualEventWorldMs:14410000,tick:1};
+const preview={...scope,ok:true,worldVersion:clock.worldVersion,processedWorldMs:clock.processedWorldMs,requiresFreshApproval:true,authorizesQueueRegistration:false};
+const init={...scope,jobId:scope.initializationApprovalId,approvedCount:600000,verified:true,slotProofs:[...entries.map(e=>({...e,originDistrict:scope.originDistrict})),...Array.from({length:1319},(_,n)=>({receiptId:H(n+1000),originDistrict:'other'}))]};
+const ddl=`CREATE TABLE world63_pop_activity_approval_v1(activity_approval_id TEXT NOT NULL, initialization_approval_id TEXT NOT NULL, approval_receipt TEXT NOT NULL, policy_id TEXT NOT NULL CHECK(policy_id='formal-population-daily-activity-v1'), epoch_id TEXT NOT NULL, epoch_at INTEGER NOT NULL CHECK(epoch_at>0), manifest_id TEXT NOT NULL,source_identity_root TEXT NOT NULL, allocation_hash TEXT NOT NULL, base_range_plan_hash TEXT NOT NULL, append_tranche_id TEXT NOT NULL,origin_district TEXT NOT NULL, first_ordinal INTEGER NOT NULL CHECK(first_ordinal>=1), last_ordinal INTEGER NOT NULL CHECK(last_ordinal>=first_ordinal AND last_ordinal<=25000000),start_world_ms INTEGER NOT NULL CHECK(start_world_ms>=epoch_at), end_world_ms INTEGER NOT NULL CHECK(end_world_ms>start_world_ms),issued_real_ms INTEGER NOT NULL, expires_real_ms INTEGER NOT NULL CHECK(expires_real_ms>issued_real_ms AND expires_real_ms-issued_real_ms<=21600000),approval_hash TEXT NOT NULL UNIQUE CHECK(length(approval_hash)=64),PRIMARY KEY(activity_approval_id,origin_district,first_ordinal))`;
+function fixture(overrides={}){const raw=new DatabaseSync(':memory:');raw.exec(ddl);const stats={writes:0,register:0,wave:0,reads:0};let registered=false;
+ const db={prepare(sql){return {bind(...v){return {sql,v,all:async()=>{stats.reads++;return {success:true,results:raw.prepare(sql).all(...v)}}}}}},async batch(xs){stats.writes++;if(overrides.lost==='before')throw Error('transport');raw.exec('BEGIN');try{for(const x of xs)raw.prepare(x.sql).run(...x.v);raw.exec('COMMIT')}catch(e){raw.exec('ROLLBACK');throw e}if(overrides.lost==='after')throw Error('transport');return xs.map(()=>({success:true}))}};
+ const env={SOCIETY:'enabled',WORLD63_OWNER_ROLLOUT:'owner-approved-v1',WORLD63_POP_ACTIVITY_INCREMENTAL_SCOPE:'fixture-raw',XILE_OWNER_UID:'fixture-owner',XILE_DB:db};
+ const queue={async status(_e,a){assert.equal(a,A);return {ok:true,registered,code:'status'}},async register(_e,a){assert.equal(a,A);stats.register++;assert.equal(raw.prepare('SELECT count(*) n FROM world63_pop_activity_approval_v1').get().n,1);registered=true;return {ok:true,code:'queue-registered',slots:3,people:1536}},async runDue(_e,a){assert.equal(a,A);stats.wave++;return overrides.waveResult??{ok:true,code:'committed',confirmedNewTicks:3,confirmedDurableTicks:3,activePeopleAtCommittedTicks:1536}}};
+ const handler=createFirstContinuousActivityOwnerHandler({authorize:async req=>req.headers.get('X-Fixture-User'),deploymentApproval:pin,parseScope:async(raw,now)=>raw==='fixture-raw'&&now<scope.expiresRealMs?scope:null,queue,queueAuthority:A,readPreflight:async(_e,sel,a)=>{assert.equal(a,P);assert.deepEqual(sel,{originDistrict:scope.originDistrict,afterOrdinal:0,limit:3});return overrides.preview??preview},preflightAuthority:P,readApprovedInitializationJob:async()=>overrides.init??init,readProcessedClock:async()=>overrides.clock??clock,activityApprovalHash:async()=>H(10000),now:()=>2000,...overrides.options});
+ const call=async(op=null,opts={})=>{const method=op?'POST':'GET',r=new Request(opts.path??path,{method,headers:{'X-Fixture-User':opts.user??'fixture-owner',...(op?{'Content-Type':'application/json','Origin':opts.origin??'https://xn--fjqs1p.shop','X-Xile-Map-Mode':'national-63'}:{}),...(opts.headers??{})},...(op?{body:JSON.stringify(opts.body??{op})}:{})});return handler(r,env)};
+ return {call,raw,env,stats};}
+test('real SQLite approval row exactly once; GET read only; original queue methods invoked only after approved scope',async()=>{
+ const f=fixture();assert.equal((await f.call()).status,200);assert.equal(f.stats.writes,0);
+ let r=await f.call('register');assert.equal(r.status,200);assert.equal((await r.json()).people,1536);assert.equal(f.stats.writes,1);assert.equal(f.stats.register,1);
+ const a=f.raw.prepare('SELECT * FROM world63_pop_activity_approval_v1').get();assert.equal(a.activity_approval_id,scope.jobId);assert.equal(a.first_ordinal,1);assert.equal(a.last_ordinal,1536);assert.equal(a.approval_hash,H(10000));
+ r=await f.call('register');assert.equal((await r.json()).code,'queue-registration-existing');assert.equal(f.stats.writes,1);assert.equal(f.stats.register,1);
+ r=await f.call('next-wave');assert.equal((await r.json()).confirmedNewTicks,3);assert.equal(f.stats.wave,1);
+});
+test('owner, exact path, same-origin, extra fields, absent compiled pin and old writer rejected before approval',async()=>{
+ for(const [f,op,opts] of [[fixture(),'register',{user:'other'}],[fixture(),'register',{origin:'https://other.example'}],[fixture(),'register',{path:path+'&x=1'}],[fixture(),'register',{body:{op:'register',scope:'forged'}}],[fixture({options:{deploymentApproval:null}}),'register',{}]]){assert.ok((await f.call(op,opts)).status>=400);assert.equal(f.stats.writes,0)}
+ const f=fixture();f.env.WORLD63_POP_FORMAL_ACTIVITY_CONTROL_SCOPE='active';assert.equal((await f.call('register')).status,404);assert.equal(f.stats.writes,0);
+});
+test('changed or unverified preview, clock and initializer deny before seed',async()=>{
+ for(const options of [{preview:{...preview,entries:[...entries].reverse()}},{clock:{...clock,readyForActualActivities:false}},{init:{...init,verified:false}},{init:{...init,slotProofs:init.slotProofs.slice(1)}}]){
+  const f=fixture(options),r=await f.call('register');assert.equal(r.status,409);assert.equal(f.stats.writes,0);assert.equal(f.stats.register,0);
+ }
+});
+test('lost approval reply readback guards unknown write; no automatic re-submit',async()=>{
+ const f=fixture({lost:'before'}),r=await f.call('register');assert.equal(r.status,409);assert.equal((await r.json()).noResubmit,true);assert.equal(f.stats.writes,1);assert.equal(f.stats.register,0);
+ const g=fixture({lost:'after'}),q=await g.call('register');assert.equal(q.status,200);assert.equal(g.stats.writes,1);assert.equal(g.stats.register,1);
+});
+test('unknown queue wave result noResubmit; secured HTML UI has explicit registration/stop',async()=>{
+ const f=fixture({waveResult:{ok:false,code:'queue-wave-unconfirmed-no-resubmit'}}),r=await f.call('next-wave');assert.equal(r.status,409);assert.equal((await r.json()).noResubmit,true);
+ const page=await f.call(null,{headers:{Accept:'text/html'}});assert.equal(page.status,200);const h=await page.text();assert.match(h,/登记批准的队列/);assert.match(h,/停止后续/);assert.match(page.headers.get('Content-Security-Policy'),/frame-ancestors 'none'/);assert.equal(f.stats.writes,0);
+});
