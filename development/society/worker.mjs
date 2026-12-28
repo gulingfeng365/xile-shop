@@ -353,7 +353,7 @@ export default {
     if(raw.length>800)return reply({},413);
     a=JSON.parse(raw);
     if(url.pathname.endsWith('/presence')){
-     const clock=await sample(env);
+     let clock=await sample(env);
      // Piggyback the already-authoritative clock sample on this room's normal
      // presence response. The crop read is indexed by the authenticated actor.
      let farmCrop;
@@ -372,6 +372,15 @@ export default {
       head=await env.XILE_DB.prepare("SELECT json_extract(body,'$.now') AS world_ms FROM society_world WHERE singleton=1").first();
      }catch(cause){throw new Error('state',{cause})}
      if(env[existingWorld63]&&!head)throw new RuleError('全国世界尚未建立，未写入位置');
+     // Formal presence only: a real concurrent world advance may land between the
+     // first authoritative clock sample and the one-row head read. Resample once
+     // and re-read that same head before the unchanged existing writer.
+     if(env[existingWorld63]===true&&head&&Number.isSafeInteger(head.world_ms)&&head.world_ms>clock.now&&!farmCrop){
+      clock=await sample(env);
+      if(clock.paused)return reply({nearby:[],paused:true,...crop});
+      head=await env.XILE_DB.prepare("SELECT json_extract(body,'$.now') AS world_ms FROM society_world WHERE singleton=1").first();
+      if(!head)throw new RuleError('全国世界尚未建立，未写入位置');
+     }
      if(head&&(!Number.isSafeInteger(head.world_ms)||head.world_ms>clock.now))throw new Error('clock behind persisted world');
      const view=await presence(env.XILE_DB,session.user_id,a,Date.now(),clock.now,async event=>{
       const data=await processWorld(env,session.user_id,{type:'camera',request:crypto.randomUUID(),event});
