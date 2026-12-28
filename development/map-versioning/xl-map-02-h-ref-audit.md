@@ -8,3 +8,25 @@
 运行 `node development/map-versioning/xl-map-02-h-ref-audit.mjs config.json`；0 = 本地源码范围检查通过，2 = 存在越界、冲突、特殊模式或非共同基线，1 = 输入/读取错误。path 所有权为精确文件、目录或带 -/. 边界的 stem；Git NUL 记录解析，移动拆为原路径删除及新路径新增，两个方向均审。任何符号链接或 gitlink 变化需单独审核。输出已解析实际 SHA，逐组文件列表、状态、重叠及 claim 冲突；源码范围通过不代表实际合并无语义冲突。
 
 实际 **R850 df9f7d64** 基线本地 refs 样本：A e1b35be6 3文件；B 41d90f73 7文件；C 3f7d4689 6文件；D e755b125 4文件；E c910ece1 2文件；F d0112fd9 2文件；G 9b792a8c 6文件；共30不同路径，0越界、0重叠、0 claim冲突，均为共同基线后代。这是指定refs的快照，不自动推断未来head或实际环境。H工具测试 `node --test development/map-versioning/xl-map-02-h-ref-audit.test.mjs` 3/3（合成 Git refs，含迁移、重复、符号链接、分叉、越界）。源码、候选运行、正式制品与正式浏览器状态分列，服务器负载/真机帧时间未测；独立组合测试由集成方另做。
+
+## 当前集成基线的真实组合文件逐字节检查
+
+`xl-map-02-h-composition-audit.mjs` 复用上述归属审计，不生成地图/业务接口、不改变任何Git ref。准备截至指定时刻的精确本地Git对象、**独占且静止**的隔离worktree（HEAD等于最新集成、index干净，候选文件只在working tree），然后：
+
+```json
+{"repo":"/path/to/local/git","worktree":"/path/to/disposable-composition","base":"<candidate common parent>","formal":"<actual latest integration SHA>","claims":[{"owner":"A","ref":"<exact remote A head>","paths":["development/map-versioning/xl-map-02-a"]}]}
+```
+
+```sh
+node development/map-versioning/xl-map-02-h-composition-audit.mjs config.json
+node --test development/map-versioning/xl-map-02-h-{ref,composition}-audit.test.mjs
+```
+
+除了归属/重叠，再核当前集成相对原起点的路径变化；即使候选和集成新文件恰好同字节也禁止重叠。直接比较所有原集成与候选相应Git blob（包括二进制）、文件模式、删除与额外未忽略路径；符号链接/特殊模式拒绝，不沿链接读数据。只核本地源码文件，忽略依赖、缓存等Git-ignore运行产物；不提供并发写入快照保证，不等同集成测试、部署制品、签名、安全验收或线上运行。退出0=源码组合验证通过；2=不符；1=无法读取/非法输入。
+
+实际 **R855 7b5add7f5389245cbb232af33870de453426e3ab** （原共同起点 R850 df9f7d64ef055fa51ee71226381734b749f8b79e）：
+- 精确8个已推源head：A d2368d0df090312418250491efc7a2a25d4aee80（50），B 7b2f596d1cb5c7e844b3f167ccb866b456775cff（62），C f0034936f6a27af237f8f0796bbdd0c5170c52f0（55），D 32cd875ced5f4866dddada81f41b2aa28590694e（25），E b8821c11f0de86dfd5fca86a844869180d29adbb（27），F c5429934eca8730abaf19fb6c658531192f66f57（44），G 02233e633991b740fcae025f691050e1e5d8aad4（57），H 7a7d7f9ffe4aca4f5cbf9b2d5e51623fffb315aa（3）。G所有权明确包括原选择接口，以及其两份大写文件名的任务说明文档。
+- R850→R855 正式集成31路径变化，候选323文件无重叠、无越界。正式4631文件逐字节和文件模式未改；候选323精确blob，全4954文件166341048字节；组成摘要 `dd04dc5053b1e4bb411a8733e780759c9061a311f5eba7f04a464f9c672f3488`。首次窄path配置将两份G文档标为越界，核实责任范围后明确加入两条准确路径、重跑通过，非放宽所有目录。
+- 独立合成Git回归7/7，检测正式文件变化、候选篡改、额外路径、模式、删除、symlink、staged index、错误HEAD和集成重叠；隔离工作树未修改正式Git分支、原档或签名。
+
+实际R853兼容组合的上一批候选分别通过A原E/B/D评审和真实Chromium只读交接、B原archive405边界完整复验2/2（24,160原门；184静态已知边、368方向均缺可证两端接续，0全程）、C原252地块源候选/真实浏览器、D原3机构地标未放置候选、E 296区372层级滚动和真Chromium、F原6区14栋9层原SVG真Chromium。具体10项均为隔离候选，未认定正式容量、权限、导航到场或R853正式制品。后续head变动需要按依赖增量核验，不以快照冒称最新PR已经测试。
