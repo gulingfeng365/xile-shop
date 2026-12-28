@@ -128,7 +128,9 @@ export async function readSealedPopulationVehiclePlanning(env,result,query,autho
    return output;
   }
   const output=immutable(aggregate);
-  sealed.set(output,{kind:'aggregate',epochId:result.epochId,epochAt:result.epochAt,worldVersion:result.worldVersion,asOfWorldMs:result.asOfWorldMs,db:env.XILE_DB});
+  sealed.set(output,{kind:'aggregate',epochId:result.epochId,epochAt:result.epochAt,worldVersion:result.worldVersion,asOfWorldMs:result.asOfWorldMs,db:env.XILE_DB,
+   result:immutable({epochId:result.epochId,epochAt:result.epochAt,worldVersion:result.worldVersion,asOfWorldMs:result.asOfWorldMs,readOnly:true,
+    ...(aggregate.scope==='district'?{district:{district:aggregate.district}}:{index:true})})});
   return output;
  }catch{return null}
 }
@@ -182,7 +184,7 @@ async function formalState(env,q){
  return {db,q:{...q},hash:r.hash,currentDistrict,originDistrict:r.originDistrict};
 }
 export async function readFormalC38VehicleDistrictContext(env,q,authority){
- if(authority!==popVehiclePlanningAuthority||!q||Object.hasOwn(q,'local')||Object.hasOwn(q,'place')||Object.hasOwn(q,'modelSlot'))return null;
+ if(authority!==popVehiclePlanningAuthority||!q||Object.keys(q).length!==8||!['epochId','epochAt','worldVersion','worldMs','formalOrdinal','registeredCid','generation','manifestId'].every(k=>Object.hasOwn(q,k)))return null;
  try{
   const state=await formalState(env,q);
   if(!state)return null;
@@ -199,6 +201,11 @@ export async function joinDistrictMobilityPlanningContext(env,anchor,modelAggreg
   a.currentDistrict!==modelAggregate.district||a.db!==env?.XILE_DB||a.db!==b.db||a.q.epochId!==b.epochId||
   a.q.epochAt!==b.epochAt||a.q.worldVersion!==b.worldVersion||a.q.worldMs!==b.asOfWorldMs)return null;
  try{
+  // The sealed private archive may be revoked or its pointer superseded without
+  // mutating the formal world row. Re-read using the exact immutable scope,
+  // then re-check formal identity/household/residence after that async read.
+  const fresh=await readSealedPopulationVehiclePlanning(env,b.result,undefined,authority);
+  if(!fresh||JSON.stringify(fresh)!==JSON.stringify(modelAggregate))return null;
   const now=await formalState(env,a.q);
   if(!now||now.hash!==a.hash||now.currentDistrict!==a.currentDistrict)return null;
   return immutable({source:'formal-district-model-context-only-v1',district:a.currentDistrict,formalHouseholdContextVerified:true,
