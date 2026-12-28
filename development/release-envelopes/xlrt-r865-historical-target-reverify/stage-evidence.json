@@ -1,0 +1,16 @@
+{
+  "pinnedOfficial": "R865 f5e31219-b794-4557-9ca6-bf6db46a5482",
+  "priorGuard": "eca81934b187335fe6e99325ab0f76131d306883181c0ebcb34d23311232a0d3",
+  "targetOnlyGuard": "0cf29462c855a29ec5d59a8ff143a879490d2d3187810272e148b3981c925b1b",
+  "newMotion": "d9d3cc11af3d6849034234c0f4853919951b7c2477387c9d77bb79ee6a94cafc",
+  "newOwner": "f054b375d4ef2fe7b91b5a56251655de9bc32ace067852aec2388744287f49c8",
+  "priorUI": "b3a4cba6c8ba2c71c92cb22c325ca3ead2bce385d3b31402c23e5b5e721dcf47",
+  "newUI": "0cc96ffa0de65cabd7272f4f1d112c8734bdf6689c658d75174819c1264ab71c",
+  "scopeUnchangedHash": "bb360d8e74a6bd611479b398de85335e853eed61e37f5b367f44c254262f8251",
+  "nativeTests": 11,
+  "uiTests": 1,
+  "fixtureReadPlayerSeq": 15,
+  "fixtureReadNpcSeq": 1,
+  "originalNearbyReturned": 1,
+  "productionWrites": 0
+}
