@@ -1,11 +1,13 @@
 // Candidate-only operator workflow. This module does not mount a production
 // route or grant ownership. Versions/owner candidates are explicit injection.
+import {createHash} from 'node:crypto';
 import {resolvePinnedShardDependencies} from './xl-map-02-a-shard-client.mjs';
 const sha=x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x);
 const id=x=>typeof x==='string'&&/^[A-Za-z0-9][A-Za-z0-9._:/-]{0,159}$/.test(x);
 const fail=m=>{throw Error(m)};
 const clone=structuredClone;
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+const hash=x=>createHash('sha256').update(JSON.stringify(x)).digest('hex');
 const pinKeys=['world','revision','manifestDigest','registryDigest'];
 function checkedPin(p){if(!p||!id(p.world)||!id(p.revision)||!sha(p.manifestDigest)||!sha(p.registryDigest))fail('Invalid registry version pin');return Object.fromEntries(pinKeys.map(k=>[k,p[k]]));}
 
@@ -27,14 +29,15 @@ export function journalEditorStore(journal,{getExpectedJournalPin,onCommittedJou
 
 // CLI/GUI controller, with a strict finite command set. No generic HTTP,
 // raw operation, arbitrary URL, activate or mutable legal-rights command.
-export function createCandidateConsole({versions,currentVersion,call,authorizeOwner,listOwnerCandidates,loadOwnerCandidate,ownerReviews=null,registryBinding=null,activationHandoff=null,handoffPackages=null,spatialReview=null,spatialComparison=null,buildingAreaReview=null,readMapHttp=null}={}){
- if(!Array.isArray(versions)||!versions.length||!id(currentVersion)||typeof call!=='function'||typeof authorizeOwner!=='function'||typeof listOwnerCandidates!=='function'||typeof loadOwnerCandidate!=='function'||readMapHttp!==null&&typeof readMapHttp!=='function')fail('Explicit candidate console providers required');
+export function createCandidateConsole({versions,currentVersion,call,authorizeOwner,listOwnerCandidates,loadOwnerCandidate,ownerReviews=null,registryBinding=null,activationHandoff=null,handoffPackages=null,spatialReview=null,spatialComparison=null,buildingAreaReview=null,readMapHttp=null,readLayerLifecycle=null,readLayerSourcePin=null}={}){
+ if(!Array.isArray(versions)||!versions.length||!id(currentVersion)||typeof call!=='function'||typeof authorizeOwner!=='function'||typeof listOwnerCandidates!=='function'||typeof loadOwnerCandidate!=='function'||readMapHttp!==null&&typeof readMapHttp!=='function'||readLayerLifecycle!==null&&typeof readLayerLifecycle!=='function'||readLayerSourcePin!==null&&typeof readLayerSourcePin!=='function')fail('Explicit candidate console providers required');
  const byKey=new Map();
  for(const v of versions){
-   if(!id(v.key)||byKey.has(v.key)||!sha(v.baseSnapshotDigest))fail('Invalid version entry');
-   byKey.set(v.key,{key:v.key,pin:checkedPin(v.pin),baseSnapshotDigest:v.baseSnapshotDigest});
+   if(!id(v.key)||byKey.has(v.key)||!sha(v.baseSnapshotDigest)||v.registryArchiveDigest!==undefined&&!sha(v.registryArchiveDigest))fail('Invalid version entry');
+   byKey.set(v.key,{key:v.key,pin:checkedPin(v.pin),baseSnapshotDigest:v.baseSnapshotDigest,registryArchiveDigest:v.registryArchiveDigest??null});
  }
  if(!byKey.has(currentVersion))fail('Unknown current candidate version');
+ if(readLayerLifecycle&&!readLayerSourcePin||(readLayerLifecycle||readLayerSourcePin)&&[...byKey.values()].some(v=>v.registryArchiveDigest===null))fail('Independent archived registry and object pins required for lifecycle-bound layer selection');
  let version=byKey.get(currentVersion),selection=null,selectedObject=null,pending=null,choices=[],receipt=null,retry=null,binding=null,epoch=0,shardScope=null,scopeSerial=0;
  const view=()=>({scope:'isolated-national-candidate-console',version:version.key,readOnly:version.key!==currentVersion,districtId:selection?.districtId??null,
   object:selectedObject?{kind:selectedObject.kind,id:selectedObject.id}:null,ownerReviewsAvailable:!!ownerReviews,registryBindingAvailable:!!registryBinding,activationHandoffAvailable:!!activationHandoff,handoffPackagesAvailable:!!handoffPackages,spatialReviewAvailable:!!spatialReview,spatialComparisonAvailable:!!spatialComparison,buildingAreaReviewAvailable:!!buildingAreaReview,shardClientAvailable:!!readMapHttp,bindingDigest:binding?.bindingDigest??null,bindingStatus:binding?.status??null,phase:pending?.phase??(receipt?'staged':'idle'),activationEligible:false});
@@ -51,6 +54,32 @@ export function createCandidateConsole({versions,currentVersion,call,authorizeOw
  const registry=(name,params={})=>req('/shadow-registry/'+name,{query:{...version.pin,...params}});
  const ownerScope=()=>({version:version.key,pin:clone(version.pin),districtId:selection?.districtId,object:selectedObject?{kind:selectedObject.kind,id:selectedObject.id,recordDigest:selectedObject.recordDigest}:null});
  const checkOwner=async(action,e)=>{if(await authorizeOwner(action,ownerScope())!==true)fail('Candidate owner permission denied');guard(e)};
+ // The selected immutable source, candidate object receipt and independently
+ // observed candidate pointer are distinct references, not one active map.
+ const readLayerPin=async()=>{
+   const e=epoch,v=version,r=receipt,b=binding;
+   let pointer=null;
+   if(readLayerSourcePin){
+     const exact=await readLayerSourcePin({version:v.key,registryArchiveDigest:v.registryArchiveDigest});
+     if(!exact||exact.archiveDigest!==v.registryArchiveDigest||!same(checkedPin(exact.registryPin),v.pin)||exact.baseObjectSnapshotDigest!==v.baseSnapshotDigest)fail('Selected registry/archive/object source pin mismatch');
+   }
+   if(readLayerLifecycle){
+     const p=await readLayerLifecycle({version:v.key,pin:clone(v.pin),registryArchiveDigest:v.registryArchiveDigest});
+     if(!p||!sha(p.archiveDigest)||!sha(p.lifecyclePin)||!Number.isSafeInteger(p.seq)||p.seq<0||p.activationEligible!==false||p.formalPublishAuthorized!==false)fail('Invalid independent candidate lifecycle pointer');
+     pointer={archiveDigest:p.archiveDigest,lifecyclePin:p.lifecyclePin,seq:p.seq};
+   }
+   guard(e);if(v!==version||r!==receipt||b!==binding)fail('Candidate layers changed during read');
+   const source={...v.pin,registryArchiveDigest:v.registryArchiveDigest,baseObjectSnapshotDigest:v.baseSnapshotDigest};
+   const staged=r?{stageId:r.stageId,snapshotDigest:r.candidateSnapshotDigest}:null;
+   const selectedBinding=b&&sha(b.bindingDigest)?{bindingDigest:b.bindingDigest,status:typeof b.status==='string'?b.status:null}:null;
+   const body={source,independentSelectedSourcesVerified:!!readLayerSourcePin,stagedCandidate:staged,selectedBinding,observedCandidatePointer:pointer,
+      pointerMatchesSelectedArchive:pointer&&v.registryArchiveDigest!==null?pointer.archiveDigest===v.registryArchiveDigest:null,
+      activationEligible:false,formalPublishAuthorized:false};
+   return {...body,layerPinDigest:hash(body)};
+ };
+ const requireCurrentCandidateLayer=async()=>{
+   const p=await readLayerPin();if(p.pointerMatchesSelectedArchive===false)fail('Selected archive is not current candidate pointer; reselect exact version');
+ };
  const execute=async cmd=>{
    if(!cmd||typeof cmd!=='object'||Array.isArray(cmd))fail('Invalid command');
    const keys=Object.keys(cmd).sort().join('|'),allowed={
@@ -80,12 +109,14 @@ export function createCandidateConsole({versions,currentVersion,call,authorizeOw
      if(!readMapHttp||!selection||cmd.destinationDistrictId!==null&&!id(cmd.destinationDistrictId))fail('Select original district and optional destination first');
      const e=epoch,destinationDistrictId=cmd.destinationDistrictId;
      if(await authorizeOwner('map-shard-client',{...ownerScope(),destinationDistrictId})!==true){dropShardScope();fail('Candidate map owner permission denied')}guard(e);
-     if(shardScope?.epoch===e&&shardScope.destinationDistrictId===destinationDistrictId)return clone(shardScope.public);
+     let layerPin;try{layerPin=await readLayerPin()}catch(error){dropShardScope();throw error}guard(e);
+     if(shardScope?.epoch===e&&shardScope.destinationDistrictId===destinationDistrictId&&same(shardScope.public.layerPin,layerPin))return clone(shardScope.public);
      dropShardScope();
      const value=await req('/shadow-map/manifest',{query:{world:version.pin.world,revision:version.pin.revision,manifestDigest:version.pin.manifestDigest}});
      const sourcePin={world:version.pin.world,sourceRevision:version.pin.revision,sourceGeometryVersion:value.pin?.sourceGeometryVersion??null,manifestDigest:version.pin.manifestDigest};
      const {refs,dependencyDistrictIds}=await resolvePinnedShardDependencies(value,sourcePin,{districtId:selection.districtId,destinationDistrictId});guard(e);
-     const publicScope={pin:sourcePin,districtId:selection.districtId,destinationDistrictId,dependencyDistrictIds,accessEpoch:String(e)+':'+String(scopeSerial)+':'+(destinationDistrictId??''),activationEligible:false};
+     if(!same(await readLayerPin(),layerPin))fail('Candidate layers changed during scope setup');guard(e);
+     const publicScope={pin:sourcePin,layerPin,districtId:selection.districtId,destinationDistrictId,dependencyDistrictIds,accessEpoch:String(e)+':'+String(scopeSerial)+':'+(destinationDistrictId??''),activationEligible:false};
      shardScope={epoch:e,destinationDistrictId,public:publicScope,abort:new AbortController(),refs:new Map(dependencyDistrictIds.map(id=>[id,refs.byId.get(id).digest]))};
      return clone(publicScope);
    }
@@ -109,7 +140,7 @@ export function createCandidateConsole({versions,currentVersion,call,authorizeOw
    }
    case 'choose': {
      if(version.key!==currentVersion||!selection||!id(cmd.requestId))fail('Historical version is read-only');
-     if(pending||retry||receipt)fail('Cancel or reselect before another candidate');
+     if(pending||retry||receipt)fail('Cancel or reselect before another candidate');await requireCurrentCandidateLayer();
      const chosen=choices.find(r=>r.candidateId===cmd.candidateId);if(!chosen)fail('Select existing owner candidate');
      const e=epoch;await checkOwner('load',e);
      const detail=await loadOwnerCandidate({...ownerScope(),...chosen});guard(e);
@@ -127,10 +158,11 @@ export function createCandidateConsole({versions,currentVersion,call,authorizeOw
    case 'stage':
    case 'retry': {
      if(cmd.action==='stage'&&pending?.phase!=='validated'||cmd.action==='retry'&&!retry)fail('Validated exact request required');
+     await requireCurrentCandidateLayer();
      if(cmd.action==='stage')retry={...pending.common,expectedPlanId:pending.plan.planId,expectedValidationDigest:pending.validation.validationDigest};
      const result=await req('/shadow-object/stage',{body:clone(retry)});
      if(!sha(result.stageId)||!sha(result.candidateSnapshotDigest))fail('Invalid stage receipt');
-     receipt=result;pending=null;return clone(receipt);
+     receipt=result;pending=null;dropShardScope();return clone(receipt);
    }
    case 'cancel': invalidate();return view(); // no deletion, formal undo or activation
    case 'receipt': if(!receipt)fail('No confirmed receipt');return clone(receipt);
@@ -191,15 +223,15 @@ export function createCandidateConsole({versions,currentVersion,call,authorizeOw
      return activationHandoff.review({stageId:cmd.stageId,bindingDigest:cmd.bindingDigest,expectedLifecyclePin:cmd.expectedLifecyclePin,expectedReportDigest:cmd.expectedReportDigest});
    case 'prepareRegistryBinding': {
      if(!registryBinding||!receipt||version.key!==currentVersion)fail('Confirmed original stage and binding provider required');
-     binding=await registryBinding.prepare({stageId:receipt.stageId});return clone(binding);
+     await requireCurrentCandidateLayer();binding=await registryBinding.prepare({stageId:receipt.stageId});dropShardScope();return clone(binding);
    }
    case 'commitRegistryBinding': {
      if(!registryBinding||version.key!==currentVersion||!sha(cmd.bindingDigest))fail('Exact temporary binding confirmation required');
-     binding=await registryBinding.commit({bindingDigest:cmd.bindingDigest});return clone(binding);
+     binding=await registryBinding.commit({bindingDigest:cmd.bindingDigest});dropShardScope();return clone(binding);
    }
    case 'readRegistryBinding': {
      if(!registryBinding||!sha(cmd.bindingDigest))fail('Exact binding reference required');
-     binding=await registryBinding.read({bindingDigest:cmd.bindingDigest});return clone(binding);
+     binding=await registryBinding.read({bindingDigest:cmd.bindingDigest});dropShardScope();return clone(binding);
    }
    case 'boundRegistryDistrict': case 'boundRegistryReview': case 'boundRegistryReviewRead': {
      if(!registryBinding||!sha(cmd.bindingDigest)||!id(cmd.districtId)||!['candidate','base'].includes(cmd.side))fail('Exact bound district required');
@@ -243,6 +275,8 @@ export function createCandidateConsole({versions,currentVersion,call,authorizeOw
    if(!readMapHttp||!current||current.epoch!==e||!selection||current.public.districtId!==selection.districtId)fail('No exact selected source scope');
    if(await authorizeOwner('map-shard-client',{...ownerScope(),destinationDistrictId:current.destinationDistrictId,sourceShardId})!==true){if(current===shardScope)dropShardScope();fail('Candidate map owner permission denied')}
    guard(e);if(current!==shardScope||current.abort.signal.aborted)fail('Candidate shard scope changed');
+   let layerPin;try{layerPin=await readLayerPin()}catch(error){if(current===shardScope)dropShardScope();throw error}guard(e);
+   if(current!==shardScope||!same(current.public.layerPin,layerPin)){if(current===shardScope)dropShardScope();fail('Candidate map layers changed')}
    return current;
  };
  const readShardSourcePin=async()=>clone((await currentShardScope()).public);

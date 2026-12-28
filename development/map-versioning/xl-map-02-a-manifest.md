@@ -379,3 +379,50 @@ during delayed authorization before source-object lookup. Candidate-only
 performance/safety, no production throughput or runtime claim.
 
 Final A41 actual cancellation/console/HTTP/Chromium/national shard client regression: 17/17 in 34.9s.
+
+### A42 — selected source layers and independent candidate pointer
+
+The existing console scope now pins selected source revision/manifest,
+public registry digest and optional exact registry archive digest,
+original object base snapshot, independent staged candidate receipt,
+selected binding reference and observed temporary lifecycle pointer
+as distinct fields. These produce an explicit combined layer digest.
+An injected lifecycle must be accompanied by an independent selected
+archive/registry/object-pin verifier; an archive label mismatched to
+the original registry or object base is rejected before a source read.
+Without those providers, verification/pointer fields remain explicitly
+unknown, never treated as formal authority. The selected archived
+source remains readable historically when the separately observed pointer
+moves; a current-candidate edit cannot be initiated against a mismatched
+archive. Pointer/owner verification and exact layer digest are rechecked
+for each selected source request; stage, bind, reselect and cancel
+withdraw old source scopes. No automatic pointer switch or active map.
+
+Actual original A31 archive
+`7219b57a3feeedb36b7204480e771646fc5ac04bd4fe47d8527bad3de6215088`
+and A32 archive
+`99613386ee742d8094fa3558c6e755792e4258933e85a37be793e3b2b9409772`
+have identical original administrative manifest
+`f3650edd84f62293298d85b7b6a5efb2d315c417bad084a09e5a6995775d5044`
+and different registry digests b2efafb2…/baf6128e…. The test uses their
+original content-addressed public bytes in a disposable directory, real
+SQLite candidate pointer CAS, and independently pinned current/archive
+readers. At actual Chromium 390px an unchanged shard and map digest
+could not return cached content after the registry pointer advanced;
+explicit old historical read revalidated, current A32 selected separately.
+An actual F original visual-only stage in the existing SQLite object
+journal produced snapshot
+`3e0f47b9bf17e9462b0a36e6ef98c990cf76cbf6b404054ded11f8de2a672426`
+with zero physical district changes and unchanged public registry pointer;
+the new combined scope was not treated as the old cache. Fixed-request
+combined pins:
+old `8020fd5a39d3269ceb876e223577555d5959630d934b7f58ab897f418f8b797b`,
+current `d1d6eb31fc970bc0a671a36fbb0175bfbffe217041a1a3639c32fad792038337`,
+staged visual `67991ceec8c186fbded8e03c0a1101e39c7e43b7c966aa3962d99ef4bb070a2d`.
+Explicit cancel restores only the selected source view, preserving original
+visual receipt. A32 pointer, archive and original base remain intact.
+
+Actual combined original console/Chromium/CLI suite 9/9, final
+scope-cancellation plus layer test 3/3; fixed-request actual layer test
+1/1. The next owner integration can consume this exact combined pin.
+No actual legal property, traffic, capacity, construction or publication.

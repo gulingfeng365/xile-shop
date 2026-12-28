@@ -23,13 +23,14 @@ function renderShardScope(value){
  $('shardRows').replaceChildren(...(value?.shards??[]).map(row=>{
    const el=document.createElement('li');el.textContent=row.districtId;el.dataset.digest=row.digest;return el
  }));
+ $('shardLayerPin').textContent=value?JSON.stringify(expectedShardScope?.layerPin??null,null,2):'';
  $('shardStatus').textContent=value?'已读取 '+value.shards.length+' 个原分片；版本 '+value.pin.sourceRevision+'；实际导航未知':'尚未读取。';
 }
 const shardClient=createPinnedShardClient({
  readHeaders:()=>({authorization:'Bearer '+$('token').value}),
  readCurrentPin:async()=>{
    const r=await fetch('/api/shard-source-pin',{headers:{authorization:'Bearer '+$('token').value},cache:'no-store'});
-   if(!r.ok)throw Error('原分片授权或选定版本已变化');const v=await r.json();if(!expectedShardScope||v.accessEpoch!==expectedShardScope.accessEpoch||v.districtId!==expectedShardScope.districtId||v.destinationDistrictId!==expectedShardScope.destinationDistrictId)throw Error('原分片选择已变化');shardScopeEpoch=v.accessEpoch;return v.pin;
+   if(!r.ok)throw Error('原分片授权或选定版本已变化');const v=await r.json();if(!expectedShardScope||v.accessEpoch!==expectedShardScope.accessEpoch||v.districtId!==expectedShardScope.districtId||v.destinationDistrictId!==expectedShardScope.destinationDistrictId||v.layerPin?.layerPinDigest!==expectedShardScope.layerPin?.layerPinDigest)throw Error('原分片选择已变化');shardScopeEpoch=v.accessEpoch;return v.pin;
  },
  readAccessEpoch:()=>shardScopeEpoch,
  onChange:renderShardScope
@@ -79,7 +80,7 @@ click('readReview',async()=>output('ownerReview',await command('ownerReview',{li
 click('listCandidates',async()=>{const r=await command('candidates');fill('candidate',r.candidates.map(c=>({label:c.owner+' / '+c.candidateId+' / '+c.evidenceDigest,value:c.candidateId})))});
 click('plan',async()=>{if(!$('requestId').value)$('requestId').value='ui-'+crypto.randomUUID();output('candidatePlan',await command('choose',{candidateId:$('candidate').value,requestId:$('requestId').value}));$('confirm').checked=false});
 click('validate',async()=>output('candidatePlan',await command('validate')));
-for(const action of ['stage','retry'])click(action,async()=>{if(!$('confirm').checked)throw Error('必须明确确认临时候选暂存');showReceipt(await command(action,{},true));$('confirm').checked=false});
+for(const action of ['stage','retry'])click(action,async()=>{if(!$('confirm').checked)throw Error('必须明确确认临时候选暂存');clearShardScope();showReceipt(await command(action,{},true));notifyScopeChange();$('confirm').checked=false});
 click('cancel',async()=>{clearShardScope();await command('cancel');notifyScopeChange();clearSelection();$('requestId').value=''});
 click('snapshotDistrict',async()=>output('review',await command('snapshotDistrict',{snapshotDigest:$('snapshot').value})));
 click('snapshotObject',async()=>output('review',await command('snapshotObject',{snapshotDigest:$('snapshot').value,id:$('snapshotId').value})));
@@ -87,9 +88,9 @@ click('archive',async()=>output('review',await command('archiveById',{stageId:$(
 click('rollback',async()=>output('review',await command('rollbackById',{stageId:$('stageId').value})));
 
 function showBinding(value){$('overlayBinding').value=value.bindingDigest;$('handoffBinding').value=value.bindingDigest;if(value.receipt)$('handoffPin').value=value.receipt.lifecyclePin;$('bindingDigest').value=value.bindingDigest;output('bindingReview',value)}
-click('prepareBinding',async()=>{showBinding(await command('prepareRegistryBinding'));$('confirmBinding').checked=false});
-click('commitBinding',async()=>{if(!$('confirmBinding').checked)throw Error('必须明确确认临时候选公共引用');showBinding(await command('commitRegistryBinding',{bindingDigest:$('bindingDigest').value},true));$('confirmBinding').checked=false});
-click('readBinding',async()=>showBinding(await command('readRegistryBinding',{bindingDigest:$('bindingDigest').value})));
+click('prepareBinding',async()=>{clearShardScope();showBinding(await command('prepareRegistryBinding'));notifyScopeChange();$('confirmBinding').checked=false});
+click('commitBinding',async()=>{if(!$('confirmBinding').checked)throw Error('必须明确确认临时候选公共引用');clearShardScope();showBinding(await command('commitRegistryBinding',{bindingDigest:$('bindingDigest').value},true));notifyScopeChange();$('confirmBinding').checked=false});
+click('readBinding',async()=>{clearShardScope();showBinding(await command('readRegistryBinding',{bindingDigest:$('bindingDigest').value}));notifyScopeChange()});
 const bindingQuery=()=>({bindingDigest:$('bindingDigest').value,districtId:$('bindingDistrict').value||$('district').value,side:$('bindingSide').value});
 click('bindingPage',async()=>output('bindingReview',await command('boundRegistryDistrict',bindingQuery())));
 click('bindingReviews',async()=>{const value=await command('boundRegistryReview',bindingQuery());fill('bindingOwnerLink',value.links.map(x=>({label:x.owner+' / '+x.label,value:x.linkId})));output('bindingReview',value)});
