@@ -1,0 +1,7 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {cabLegs} from '../site/city2d-cab-route.js';import {pilotCabRoadWorld,proveCabCorridor,cabPhysicalDoor} from '../site/city2d-cab-road-proof.js';import {cabDoorGeometry,cabStopPose} from '../site/city2d-cab-physical.js';import {clearDriveHull,vehicleDoor} from '../site/city2d-drive-ground.js';import {models} from '../site/city2d-vehicles.js';import {blocker} from '../site/city2d-geometry.js';
+test('both existing curb markers are not sedan doors; current map supplies a real near-by safe side door and whole physical path',()=>{
+ const w=pilotCabRoadWorld({firms:[],works:[],development:{}}),proof=proveCabCorridor(w);assert.equal(proof?.length,2);
+ const found=cabLegs.map((leg,index)=>{const p=cabPhysicalDoor(w,index);assert.ok(p);assert.equal(cabDoorGeometry(index,leg.point),false);assert.equal(cabPhysicalDoor(w,index,leg.point),null);assert.notDeepEqual(p,leg.point);assert.ok(Math.hypot(p.x-leg.point.x,p.y-leg.point.y)<29);assert.deepEqual(cabPhysicalDoor(w,index,p),p);
+ const stop=cabStopPose(index);assert.ok(vehicleDoor(stop,p.x,p.y,{halfWidth:models.sedan[1],walkable:(x,y)=>!blocker('street',x,y,w,true),clear:(x,y,a)=>clearDriveHull(w,models.sedan,x,y,a)}));return {name:leg.name,x:p.x,y:p.y,fromMarker:Math.hypot(p.x-leg.point.x,p.y-leg.point.y)};});
+ console.log('CAB_REAL_DOOR '+JSON.stringify(found));
+});
