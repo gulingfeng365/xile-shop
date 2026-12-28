@@ -4,7 +4,7 @@ import {roads,routes,seats} from './city2d-nation-data.js';
 import {national,pixelsPerKm as unit} from './city2d-grid.js';
 import {nearestSeat,project,streetPoint} from './city2d-nation.js';
 import {cityNames} from './city2d-cities.js';
-import {automobile,beams} from './city2d-vehicles.js';
+import {automobile,beams} from './city2d-vehicles.js?v=w63owner2-r338-r849-transport-qa-v1';
 import {groundPitch} from './city2d-projection.js';
 
 const graph=seats.map(()=>[]),alignments=new Map();
