@@ -1,0 +1,57 @@
+{
+  "checks": [
+    {
+      "n": "real native identity/receipt grants connect two sealed actual Region sockets",
+      "pass": true
+    },
+    {
+      "n": "one original formal receipt source query produces identical positive NPC to two sockets",
+      "pass": true
+    },
+    {
+      "n": "same area concurrent source request coalesced before expensive source read",
+      "pass": true
+    },
+    {
+      "n": "bad seal, cross-cell and browser-supplied snapshot rejected",
+      "pass": true
+    },
+    {
+      "n": "next actual source change produces ordered shared delta; no per-viewer D1 read",
+      "pass": true
+    },
+    {
+      "n": "client extension ordering, measured transit expiry and no renderer escalation",
+      "pass": true
+    },
+    {
+      "n": "expiry sends observed-off and ordinary socket remains usable; no model actor substituted",
+      "pass": true
+    },
+    {
+      "n": "shadow Channel cannot switch renderer or send input; disconnected reset",
+      "pass": true
+    }
+  ],
+  "passed": 8,
+  "actualOriginalRegionAndSealedArea": true,
+  "actualOriginalAuthReceiptReaders": true,
+  "nativeSqlite": true,
+  "simulatedWebSocketPair": true,
+  "realCloudflareWorkerd": false,
+  "benchmark": {
+    "syntheticConnections": 1000,
+    "positiveFixturePeers": 20,
+    "delivered": 1000,
+    "elapsedMs": 123.374777,
+    "cpuUserMs": 118.386,
+    "cpuSystemMs": 16.763,
+    "fanoutBytes": 2132698,
+    "unchangedPumpMs": 3.6302840000003016,
+    "unchangedPumpCpuMs": 3.642,
+    "unchangedSkipped": 1,
+    "sourceReads": 1,
+    "productionWrites": 0
+  },
+  "production": false
+}
