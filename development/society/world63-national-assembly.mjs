@@ -1,0 +1,30 @@
+// Internal assembly only. The host supplies pinned source modules and
+// independent domain owners. There is deliberately no HTTP or cron entry.
+import {createNationalScheduler,nationalSchedulerAuthority,readSchedulerClock} from './world63-national-scheduler.mjs';
+import {createNationalWorkIntents,nationalWorkIntentAuthority} from './world63-national-work-intents.mjs';
+
+export const nationalAssemblyAuthority=Symbol('compose verified national work owners');
+const readers={
+ household:'readGeneratedNpcHousehold',daily:'scheduleFormalNpcDay',
+ assessment:'evaluateFormalJobAssessmentBatch',funded:'createFormalFundedVacancyProviders',
+ queue:'createIncrementalActivityQueue',directory:'createIncrementalDueDirectory',
+ regional:'createFormalRegionalSweepProvider'
+};
+
+export function assembleNationalWork(env,modules,options,authority){
+ if(authority!==nationalAssemblyAuthority||options?.enabled!==true||
+    env?.SOCIETY!=='enabled'||env.WORLD63_OWNER_ROLLOUT!=='owner-approved-v1'||
+    env.WORLD63_DUAL_PHASE!=='cutover-v1'||!options.workOwners||
+    !Object.entries(readers).every(([name,fn])=>typeof modules?.[name]?.[fn]==='function'))return null;
+ const scheduler=createNationalScheduler(env,modules,options,nationalSchedulerAuthority);
+ const work=createNationalWorkIntents(env,modules,options.workOwners,nationalWorkIntentAuthority);
+ if(!scheduler||!work)return null;
+ // Surface evidence is optional and is never an approval for movement.
+ // Use the same processed clock for regional checks and queue inspection.
+ const m=options.motionOwners;
+ const regional=m&&['readMotionContext','readRegionalCoverage','verifyRegionalCoverage','verifyRegionalLease']
+  .every(k=>typeof m[k]==='function')?modules.regional.createFormalRegionalSweepProvider({
+   ...m,readProcessedClock:readSchedulerClock,now:options.now??Date.now
+  }):null;
+ return Object.freeze({scheduler,work,regional});
+}
