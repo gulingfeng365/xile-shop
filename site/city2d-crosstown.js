@@ -146,7 +146,6 @@ export function crosstown(old,stations){
     ride.line?.throughVehicle!=null&&ride.line.throughVehicle!==vehicleId)return null;
   const revision=w.busGroundRevision?.()??0;
   const identity={vehicleId,cycle,start:r.start+cycle*headway,arrivalPhase:ride.arrivalPhase};
-  if(ride.serviceRevision===revision&&!ride.routeGroundProof&&!ride.routeGroundNeedsProof)return identity;
   // Event closures are time-varying and must not be hidden by the
   // static ground-proof cache. The map passes its current public closure set.
   const a=point(r.p),b=point(r.q),y=localY(r.p.j),d=r.p.d;
@@ -154,6 +153,9 @@ export function crosstown(old,stations){
   const low=y+Math.min(-26*d,140*d),high=y+Math.max(-26*d,140*d);
   if(!Array.isArray(closures)||closures.some(c=>!c||![c.l,c.r,c.t,c.b].every(Number.isFinite)||
      c.l>c.r||c.t>c.b||c.l<right&&c.r>left&&c.t<high&&c.b>low))return null;
+  // The same-document fast path may reuse static ground only, never
+  // dynamic closure state (which can change without a ground revision).
+  if(ride.serviceRevision===revision&&!ride.routeGroundProof&&!ride.routeGroundNeedsProof)return identity;
   const routeGroundProof=checkedRouteGround(w,r,revision);
   if(!routeGroundProof)return null;
   // A through ride must prove each subsequent segment independently.
