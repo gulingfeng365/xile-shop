@@ -1,6 +1,7 @@
 // Owner-side statistical read model. Only verified aggregates are returned.
 // The caller supplies its authenticated, persisted world/epoch coordinates;
 // clock extrapolation and client-provided coordinates are not evidence.
+import {addLivingQueries,projectLiving} from './world63-statistics-living.mjs';
 import catalogue from './housing-supply/housing-supply-catalogue.json' with {type:'json'};
 import {populationBaselineV1} from './world63-pop-generated-baseline-v1.mjs';
 import {scaleOf} from '../../site/city2d-employment.js';
@@ -189,6 +190,7 @@ export function economyReadPlan(scope,tables,sql=onlineSQL){
  }
  if(typed&&has('bank_accounts','bank_npc_principal_unique','society_npc_economic_authorizations'))
   add('income',has('society_bank_history')&&sql.bankIncomeSQL?sql.bankIncomeSQL:incomeSQL);
+ addLivingQueries(add,has,sql.limits.ledger);
  return {queries,typed,hasAssignments,limits:sql.limits};
 }
 
@@ -196,9 +198,11 @@ export async function projectStatisticsEconomy(scope,sources,{typed,hasAssignmen
  const {head}=rows;
  const limit=limits.ledger;
  if(!matchesEconomyHead(scope,head))return bad('世界时点已变化，请重新读取。');
- return {ok:true,worldVersion:head.worldVersion,worldMs:head.worldMs,writes:0,
-  employment:employmentPanel(rows.employment,rows.seeking,limit),income:incomePanel(rows.income,limit),
-  housing:{...housingPanel(rows.housing,typed,limit),public:publicHousingPanel(rows.publicHousing,hasAssignments,limit)},
+ const employment=employmentPanel(rows.employment,rows.seeking,limit),income=incomePanel(rows.income,limit);
+ const units=publicHousingPanel(rows.publicHousing,hasAssignments,limit);
+ return {ok:true,worldVersion:head.worldVersion,worldMs:head.worldMs,writes:0,employment,income,
+  observed:projectLiving(rows,employment,income,units.registered,limit),
+  housing:{...housingPanel(rows.housing,typed,limit),public:units},
   vehicles:vehiclePanel(rows.vehicles,limit),business:businessPanel(rows.business,limits),
   model:{employment:modelEmployment(head),income:await modelIncome(head,sources)}};
 }
