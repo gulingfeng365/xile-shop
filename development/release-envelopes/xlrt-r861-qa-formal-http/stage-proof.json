@@ -1,0 +1,109 @@
+{
+  "originalVersion": "9ede33e0-c15c-4fbd-bf51-9fc7d9e20c82",
+  "oldMain": "711fa1cfd3296938b8160ea6b0a934e20c92768009fb9ff52996f1ca0d837b2f",
+  "candidateMain": "c2a9ee5e12fb4c9f3ea22934ef3e203b20f4fcf2b54f5cbd28bec56d9adb5747",
+  "unchangedOriginalModules": 51,
+  "originalModuleCount": 52,
+  "newModuleCount": 57,
+  "added": [
+    {
+      "name": "xlrt-observed-protocol.mjs",
+      "sha": "a999cc1b9b035565144661cb38add90c973d9a9289548228925dc13b8f321d01"
+    },
+    {
+      "name": "xlrt-observed-access.mjs",
+      "sha": "e753c31ccda1fc2903f620e531de10148d011c52d73b75eb12cbcb7505ca7f29"
+    },
+    {
+      "name": "xlrt-observed-stream.mjs",
+      "sha": "c5ef3fcdc89f610a61d8a8007a1562a8f4c74e0f98cf5c58f06c06633a3eb786"
+    },
+    {
+      "name": "xlrt-observed-host.mjs",
+      "sha": "518bd0b915e5e5ef5bc6ce6332731aa28455aee77246dd9d4abddb696dcc91d8"
+    },
+    {
+      "name": "xlrt-qa-formal-proof.mjs",
+      "sha": "2f2e0cf3a3ab51443955707c6c28100891e779108f2c64003a6b83790614f0b6"
+    }
+  ],
+  "assetCount": 267,
+  "unchangedAssets": 264,
+  "differences": {
+    "/city2d-formal-encounter.js": {
+      "before": "ecee0e94f3ab6aa28fb0445110ff914420add6dce6574b137425fc186f41c581",
+      "after": "9459b7f76a9bb552496d20a613088ab3f87630fa3417d6be74b5e0e16e71c700"
+    },
+    "/city2d.js": {
+      "before": "a22029e5896d2965923e68fb66b9164fd1645627b09565b9a12bec696441cddd",
+      "after": "6c7c2e9588799b52c22baf1ed723fb551f7f5bbe6e247f93f7cc955050763f98"
+    },
+    "/open-world.html": {
+      "before": "b6a7bc9119326504111b02db32f8348ddf75e9d9c61e1eaf7d5a07761b762129",
+      "after": "50a2ac4a798048ec211afed2564d5f31b9963fffb5b68d0550b9f06ee8ad0430"
+    }
+  },
+  "exactReversal": true,
+  "sourceOnly": true,
+  "productionWrites": 0,
+  "flagsRequired": [
+    "WORLD63_REALTIME_OBSERVED_READ=owner-reviewed-observed-qa-v1",
+    "WORLD63_REALTIME_ACTIVE=owner-approved-realtime-v1",
+    "existing WORLD63_OWNER_ROLLOUT=owner-approved-v1",
+    "existing WORLD63_FORMAL_ENCOUNTER_ACTIVE and exact approved scope",
+    "WORLD63_REALTIME_ORIGIN=same official origin",
+    "private XLRT_GRANT_SECRET >=32"
+  ],
+  "newDurableBindingsRequired": false,
+  "stagePlan": {
+    "qaOrigin": "https://qa2.xn--fjqs1p.shop",
+    "originalBindings": 76,
+    "newBindings": [
+      {
+        "name": "WORLD63_REALTIME_OBSERVED_READ",
+        "type": "plain_text"
+      },
+      {
+        "name": "WORLD63_REALTIME_ACTIVE",
+        "type": "plain_text"
+      },
+      {
+        "name": "WORLD63_REALTIME_ORIGIN",
+        "type": "plain_text"
+      },
+      {
+        "name": "XLRT_GRANT_SECRET",
+        "type": "secret_text"
+      }
+    ],
+    "inheritOnlyVerifiedLatest": true,
+    "defaultDisabled": true,
+    "existingFormalScopeUnchanged": true,
+    "cspOrigin": "request origin only",
+    "newBindingCount": 80,
+    "protectedModuleHashes": [
+      [
+        "world63-pop-approved-national-jobset.mjs",
+        "04abe67f8a998e3f92a1f1ac0d446a7a8ca2f3db3c7aee61777b9975e4dc4eed"
+      ],
+      [
+        "pop-formal-motion-encounter-runtime.mjs",
+        "770e7464d54a6b35817dc7015464609f2c65cdb4ea65d97b8c2ffad7d5d93106"
+      ],
+      [
+        "world63-pop-national-continuous-owner-host.mjs",
+        "bbf7d68ec8761323518e64902a730ba64b53f2337e3184e01d70c54b1f1514da"
+      ],
+      [
+        "pop-formal-local-scene-runtime.mjs",
+        "ffe6f9765828f7090b7cbbe890af758e189f6557fe13e617f84ae77bc7b053e7"
+      ]
+    ],
+    "settingsPreserved": [
+      "compatibility_date",
+      "compatibility_flags",
+      "usage_model"
+    ],
+    "productionMutation": false
+  }
+}

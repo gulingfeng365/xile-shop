@@ -1,0 +1,20 @@
+{
+  "passed": 13,
+  "total": 13,
+  "realNativeSqlite": true,
+  "loopbackHttp": true,
+  "originalAuthAndMotionReaders": true,
+  "exactPackedFive": true,
+  "exactUI": true,
+  "officialDeployment": false,
+  "officialBrowser": false,
+  "localHttpRequests": 60,
+  "remoteFixtureHeads": 6000,
+  "p50Ms": 12.286946,
+  "p95Ms": 19.057154,
+  "maxMs": 32.282328,
+  "cpuUserMs": 759.6,
+  "cpuSystemMs": 79.911,
+  "fixtureWrites": 180,
+  "productionWrites": 0
+}
