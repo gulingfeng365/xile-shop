@@ -122,6 +122,13 @@ export function reviewResidentialExpansionPlacement(map,review,floor,options={})
 }
 // Reuse anchored world inspection for another already validated candidate
 // geometry. This adapter is read-only, not a geometry or rights issuer.
+// Ephemeral per-building memo for one synchronous pinned candidate survey.
+// The source map is never mutated during this scan; no cross-map or live
+// owner reuse is allowed. Keep ground/road samples once for repeated floors.
+const envelopeMemos=new WeakMap(),freezeEnvelopeMemo=x=>{if(x&&typeof x==='object'&&!Object.isFrozen(x)){for(const v of Object.values(x))freezeEnvelopeMemo(v);Object.freeze(x);}return x;};
+export function createCandidateEnvelopeReviewMemo(map){
+ const memo=Object.freeze({scope:'synchronous-candidate-envelope-review-memo'});envelopeMemos.set(memo,{map,building:null,entries:new Map(),road:null,boundaryLocator:null,localDoorAccess:null});return memo;
+}
 export function reviewCandidateEnvelope(map,review,floor,expansion,options={}){
  const f=find(map,review.door),r=review.floors.find(f=>f.floor===floor),keys=r?.legacyRoomKeys;
  if(!f||!keys||!expansion?.mappingComplete||!same(expansion.representedRoomKeys,keys)||expansion.mayActivate!==false||expansion.physicalMapVerified!==false)
@@ -130,10 +137,17 @@ export function reviewCandidateEnvelope(map,review,floor,expansion,options={}){
  if(!actual||!same(actual.legacyRoomKeys,keys)||actual.rectangleM2!==r.rectangleM2)return {door:review.door,floor,status:'stale-source-floor-review',actualLandRights:null,mayActivate:false};
  const {t,lot}=f,source=ground(t,lot),envelope=anchorExpansionEnvelope(source,lot.facing,expansion.width,expansion.depth);
  if(!envelope)return {door:review.door,floor,status:'unverified-anchor',actualLandRights:null,mayActivate:false};
- const result=inspectAnchoredEnvelope(map,t,lot,envelope,options);
- const administrativeBoundary=typeof options.boundaryLocator?.checkRectangle==='function'?
-   options.boundaryLocator.checkRectangle({rectangle:envelope,declaredDistricts:result.dependencyDistrictIds}):null;
- const originalRoadEdge=typeof options.localDoorAccess==='function'?options.localDoorAccess(map,t,lot.plotId):null;
+ const m=envelopeMemos.get(options.envelopeMemo),memo=m?.map===map?m:null;
+ if(memo&&(memo.building!==lot.plotId||memo.boundaryLocator!==options.boundaryLocator||memo.localDoorAccess!==options.localDoorAccess)){memo.building=lot.plotId;memo.boundaryLocator=options.boundaryLocator;memo.localDoorAccess=options.localDoorAccess;memo.entries.clear();memo.road=null;}
+ const memoKey=JSON.stringify([source,envelope,lot.facing,t.stops[lot.plotId]?.slice(0,2),options.sampleStep??12]);
+ let cached=memo?.entries.get(memoKey);
+ if(!cached){
+  const result=inspectAnchoredEnvelope(map,t,lot,envelope,options);
+  const administrativeBoundary=typeof options.boundaryLocator?.checkRectangle==='function'?options.boundaryLocator.checkRectangle({rectangle:envelope,declaredDistricts:result.dependencyDistrictIds}):null;
+  cached={result,administrativeBoundary};if(memo){freezeEnvelopeMemo(cached);memo.entries.set(memoKey,cached);}
+ }
+ const {result,administrativeBoundary}=cached;
+ const originalRoadEdge=typeof options.localDoorAccess==='function'?(memo?(memo.road??=freezeEnvelopeMemo(options.localDoorAccess(map,t,lot.plotId))):options.localDoorAccess(map,t,lot.plotId)):null;
  const world=worldFloor(expansion,envelope,lot.facing),candidateFloorDigest=hash([review.door,floor,keys,world]);
  return {door:review.door,floor,oldKeys:keys,candidateFloorDimensions:[expansion.width,expansion.depth],floorWorld:world,candidateFloorDigest,
   ...result,administrativeBoundary,originalRoadEdge,crossDistrictOrBoundaryReviewRequired:administrativeBoundary?administrativeBoundary.strictContainmentVerified!==true:true,status:'await-owner-land-and-network-review',actualAvailable:null};
