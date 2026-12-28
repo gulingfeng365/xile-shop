@@ -71,7 +71,7 @@ export async function localFamily(env,{members=testMembers,initialize=()=>{}}={}
  async function addGenerated(ordinal){
   const m={ordinal,generation:1,age:33,lifeState:'active',cid:await generatedFormalCidProposal({...stamp,ordinal})};
   await admit(m,null);
-  db.prepare('INSERT INTO world63_c38_alias_index VALUES(?,?,?,?,?,?)').run(household.manifestId,ordinal,m.cid,1,ordinal,'YD-XL-XLC-YX');
+  db.prepare('INSERT INTO world63_c38_alias_index VALUES(?,?,?,?,?,?)').run(household.manifestId,ordinal,m.cid,1,ordinal,resolveGeneratedPopulation(ordinal,stamp).baselineDistrict);
   return m;
  }
  for(const [i,m] of members.entries())await admit(m,ids[i]);

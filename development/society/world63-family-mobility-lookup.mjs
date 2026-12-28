@@ -28,6 +28,16 @@ export const familyLookupSchema=Object.freeze([
  indexed('grid',gx+','+gy,located),indexed('missing',city,missing),indexed('invalid','kind',invalid)
 ]);
 
+// The same window predicates over typed principal JSON. Instance,
+// plate and bay already come from the national vehicle register.
+const npcExpression=expression=>expression.replaceAll("kind='people' AND ",'').replaceAll('body','actor_json');
+const typedIndex=(name,keys,predicate)=>'CREATE INDEX world63_family_vehicle_npc_'+name+
+ '_v1 ON society_npc_economic_principals('+npcExpression(keys)+') WHERE '+npcExpression(predicate);
+export const familyNpcWindowIndexes=Object.freeze([
+ typedIndex('number',prefix+','+serial+' DESC',validNumber),
+ typedIndex('grid',gx+','+gy,located),typedIndex('missing',city,missing),typedIndex('invalid','1',invalid)
+]);
+
 // The parking SAT permits a 2-unit gap on either axis. Two circumscribed
 // hulls plus the gap provide a conservative bound even for rotated buses.
 export const hullRadius=Math.ceil(2*Math.max(...Object.values(models).map(([a,b])=>Math.hypot(a+2,b+2))));
@@ -65,7 +75,7 @@ function windows(spaces){
 
 // Return original rows for the fleet / parking reducers. Restrict only the
 // search space. Original price, serial, title and hull decisions stay there.
-export async function readFleetWindow(db,version,actors,{titles=[],spaces=[],issueCity,deliveryCity}={}){
+export async function readFleetWindow(db,version,actors,{titles=[],spaces=[],issueCity,deliveryCity}={},typed=false){
  const args=[],queries=[];
  const param=value=>{args.push(value);return '?'+args.length};
  const rows=where=>'SELECT entity_id FROM society_entities WHERE '+where;
@@ -98,7 +108,11 @@ export async function readFleetWindow(db,version,actors,{titles=[],spaces=[],iss
  // each group below the limit even for all six lookup predicates.
  const half=queries.splice(0,3);
  const more=queries.length?' UNION ALL SELECT entity_id FROM ('+queries.join(' UNION ALL ')+')':'';
- const sql=`WITH matches AS (${half.join(' UNION ALL ')}${more}),
+ // Let SQLite flatten the projection and use the original expression
+ // indexes. These rows are bystanders only and never reach writeState.
+ const source=typed?`society_entities(kind,entity_id,revision,body) AS NOT MATERIALIZED (
+  SELECT 'people',principal_key,actor_revision,actor_json FROM society_npc_economic_principals),`:'';
+ const sql=`WITH ${source} matches AS (${half.join(' UNION ALL ')}${more}),
   picked AS (SELECT DISTINCT entity_id FROM matches WHERE entity_id NOT IN
     (SELECT value FROM json_each(${except})) LIMIT ${limit+1})
   SELECT 'head' kind,'' id,version revision,NULL body FROM society_world WHERE singleton=1

@@ -52,6 +52,17 @@ export async function familyFleetSnapshot(db,uids,firmIds=[],select){
   const titles=Object.values(state.people).map(p=>p.caravan).filter(Boolean);
   const matches=await readFleetWindow(db,version,ids,{...scope,titles:[...titles,...(scope?.titles??[])]});
   matches.forEach(accept);
+  const typed=await db.prepare("SELECT 1 enabled FROM sqlite_schema WHERE type='table' AND name='world63_family_npc_orders_v1'").first();
+  if(typed){
+   const peers=await readFleetWindow(db,version,ids,{...scope,titles:[...titles,...(scope?.titles??[])]},true);
+   for(const peer of peers){
+    if(!peer.id.startsWith('npc-economy:')||state.people[peer.id]||!Number.isSafeInteger(peer.revision)||peer.revision<0)
+     throw Error('非登录主体车辆不明确');
+    const caravan=JSON.parse(peer.body);
+    if(!caravan||typeof caravan!=='object'||Array.isArray(caravan))throw Error('非登录主体车辆不完整');
+    state.people[peer.id]={caravan};
+   }
+  }
  }
  // Append-only entities omitted from writeState are untouched. Even a
  // mutated bystander projection can never be written over its full record.

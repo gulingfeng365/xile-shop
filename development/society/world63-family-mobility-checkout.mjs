@@ -136,22 +136,36 @@ function periodIncome(family,period){
  return money(income?.disposableIncome)?income.disposableIncome:null;
 }
 
-async function select(db,q,readBasis){
+// Private integration only. Selection cannot post money or issue a title.
+export async function selectFamilyOffer(db,q,readBasis,options,authority){
+ if(authority!==familyCheckoutAuthority)return null;
+ return select(db,q,readBasis,options);
+}
+async function select(db,q,readBasis,{npc,vacancy,finance}={}){
  const {uid,owner,city,world,peers,epochId,epochAt,householdId,worldVersion,worldMs}=q;
  if(!money(city)||city>=63||!world?.at||!Array.isArray(peers)||q.kind!=='private'||q.clockRunning!==true||
   q.processedMs!==worldMs)return hold('unverified-context');
  const family=await readFamily(db,q);
- const member=family?.members.find(m=>m.sourceKind==='player'&&m.sourceKey===uid&&same(m,owner)&&
+ const member=family?.members.find(m=>(npc?m.sourceKind==='generated-npc'&&m.ordinal===npc.ordinal&&npc.principalKey===uid&&
+  same(m,npc)&&npc.memberRevision===m.revision&&npc.memberHash===m.stateHash:m.sourceKind==='player'&&m.sourceKey===uid)&&same(m,owner)&&
   m.lifeState==='active'&&m.age>=18);
  if(!member||family.members.some(m=>!money(m.age)))return hold('unverified-payer');
  const context={uid,city,epochId,epochAt,householdId,worldVersion,worldMs};
  const evidence=readBasis(db,{...context,members:structuredClone(family.members)});
  const [account,snapshot,basis]=await Promise.all([
-  read(db,'SELECT deposit,frozen FROM bank_accounts WHERE user_id=?',uid),
-  familyFleetSnapshot(db,[uid],[city*12+8],async state=>marketWindow(state,q,await evidence)),evidence
+  npc?read(db,'SELECT deposit,frozen FROM bank_accounts WHERE user_id IS NULL AND npc_principal_key=?',uid):
+   read(db,'SELECT deposit,frozen FROM bank_accounts WHERE user_id=?',uid),
+  familyFleetSnapshot(db,[uid],[city*12+8],async state=>({...marketWindow(state,q,await evidence),issueCity:npc?city:undefined})),evidence
  ]);
  if(account?.frozen!==0||!money(account.deposit))return hold('unavailable-payer-balance');
- const {state,version}=snapshot,payer=state.people[uid];
+ const {state,version}=snapshot;
+ if(npc){
+  if(state.people[uid]||!npc.nativeMarketAccount||npc.deposit!==account.deposit||!npc.actor||
+   npc.worldVersion!==worldVersion||npc.worldMs!==worldMs)return hold('unverified-principal');
+  state.people[uid]={...npc.actor,cid:npc.cid,generation:npc.generation};
+ }
+ const payer=state.people[uid];
+ if(vacancy&&payer&&!Object.hasOwn(payer,'caravan'))payer.caravan=null;
  if(version!==worldVersion||state.now!==worldMs||!same(payer,member)||payer.caravan!==null||payer.ride||
   payer.incident||payer.suspended||payer.deceased)return hold('ineligible-payer');
  // Only a provider whose evidence is invalidated on a world version change
@@ -195,7 +209,7 @@ async function select(db,q,readBasis){
  if(consumed)return hold('already-settled');
  const quote={ref:chosen.quoteRef,condition:chosen.condition,total:chosen.total,monthlyCost:plan.monthlyCost,
   name:(chosen.condition==='new'?'新车 · ':'二手车 · ')+fleet[chosen.model][0]};
- return {type:plan.type,quote,chosen,plan,service:need.serviceRef,deposit:account.deposit,family};
+ return {type:plan.type,quote,chosen,plan,service:need.serviceRef,deposit:account.deposit,family,state,basis};
 }
 
 // A zero-row INSERT SELECT would silently commit the debit. Force a NOT

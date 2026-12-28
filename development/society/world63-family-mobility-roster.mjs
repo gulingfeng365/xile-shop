@@ -118,3 +118,11 @@ export function familyReceipt(db,family,{uid,request,command,delta=0,foot=null,t
   VALUES(?,CASE WHEN (${snapshotSQL})=? AND (${at.sql}) AND (${unique.sql}) AND (${fence.sql}) THEN ? END,?,?,?,?)`).bind(uid,...snapshot.args,snapshot.value,...at.bind,...unique.bind,...fence.bind,
    request,JSON.stringify(command),delta,family.worldVersion+1,family.worldMs);
 }
+
+// Use only with the original typed principal and the independently
+// authorized bank extension. No player alias or zero-delta NPC action.
+export function familyCivilFence(db,family){
+ const s=snapshots.get(family);
+ if(!s||s.db!==db)throw Error('未绑定原始家庭');
+ return {sql:'('+snapshotSQL+')=?',bind:[...s.args,s.value]};
+}
