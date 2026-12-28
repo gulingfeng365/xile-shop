@@ -16,7 +16,7 @@ const designs={
  'YD-QL-01-D05':{pattern:'subcentre-horizontal-glass-tone',zh:'现代次中心：浅色层间线与清晰原服务门标识',rhythmM:3.0,band:'horizontal',accent:1},
  'YD-QL-01-D06':{pattern:'wetland-low-band-earth',zh:'生态生活街：浅土色与低位绿带，不新增树木或滨水构筑',rhythmM:2.5,band:'low-horizontal',accent:2}
 };
-function roadCross(t,axis,along){
+export function roadCross(t,axis,along){
  const c=axis==='horizontal'?layout(t).cy:roadCenter(t,along);
  const at=(q)=>axis==='horizontal'?[t.x+along,t.y+q]:[t.x+q,t.y+along];
  if(!finite(c)||!onRoad(t,...at(c)))return null;

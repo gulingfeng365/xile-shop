@@ -45,6 +45,21 @@ function grid(lo,hi){const values=[];for(let q=lo;q<=hi;q++)values.push(q);if(va
 // Hypothetical 1.2m *contiguous* free passage guard; this is a conservative
 // game design assumption, not a building code or the claim of a real sidewalk.
 const minWidthM=1.2,padding=8;
+// Reuse the original F physical exclusion geometry for an alternate existing
+// open-ground review. This is only a source-clearance sample, no furniture,
+// title, real operating public space or occupancy operation is created.
+export function inspectOriginalOpenGroundExclusions(t,g,rectangle,doorProofs){
+ const reasons=[],guarded=expanded(rectangle,padding),worldRect=toWorld(guarded,t);
+ const water=t.water||(t.lake?parkLakeSurface:null),intersection=water?waterHits(guarded,t.lake?parkLakeSurface:water):false;
+ if(water&&intersection===null||!water&&(t.scenery==='waterfront'||t.scenery==='wetland'||t.landscape?.kind==='wetland'))reasons.push('water-geometry-unknown');if(intersection===true)reasons.push('source-water-intersection');
+ if((t.trees??[]).some(([x,y])=>pointDistance([x,y],guarded)<72))reasons.push('retained-tree-clearance');
+ if(g.lots.some(l=>[l.door,l.approach].filter(Boolean).some(([x,y])=>pointDistance([x-t.x,y-t.y],rectangle)<48)))reasons.push('mapped-door-or-approach-proximity');
+ for(const proof of doorProofs){
+  if(proof.status!=='local-road-edge'||!proof.path?.length)continue;const points=[proof.origin,...proof.path];
+  if(points.slice(1).some((p,i)=>segmentHits(points[i],p,worldRect))){reasons.push('existing-B-local-door-path-intersection');break;}
+ }
+ return reasons;
+}
 function inspectOccupancy(world,t,g,rectangle,kind,doors,locator,district){
  const reasons=[];
  if(!boxValid(rectangle))throw Error('invalid candidate rectangle');

@@ -1,6 +1,7 @@
 // F-only local candidate manager. All changes go through the injected A
 // shadow object store; no formal endpoint, route, data or activation exists.
 import {readFileSync,mkdirSync,existsSync,lstatSync,realpathSync} from 'node:fs';
+import {buildOriginalAlternativeSurveyRow} from './xl-map-02-f-alternative-survey.mjs';
 import {canonicalAObjectEvidence,validateEngineStageProjection} from './xl-map-02-f-engine-stage.mjs';
 import {createHash,randomBytes} from 'node:crypto';
 import {ruralDistrictShards} from '../../site/city2d-rural-shard-index.js';
@@ -345,6 +346,15 @@ export function createFVisualDraftManager({a,b,aBoundary,aObjects,delta,aEditor,
   // current reference immediately before disclosing selected geometry.
   journalGuard(current);
   if(current.ref!==q.reference||!same(pinned.value,current.snapshot.shards.find(x=>x.districtId===id)))invalid(409,'stale-a-district-read');
+  if(q.alternatives){
+   if(q.alternatives!=='1'||!publicSceneReview)invalid(409,'original-alternative-source-unavailable');
+   let survey;try{survey=buildOriginalAlternativeSurveyRow({world:map,review:publicSceneReview,pack:initialPack,b,boundary:aBoundary.createCandidateBoundaryLocator(manifest),districtId:id});}catch{invalid(409,'original-alternative-source-unverified');}
+   if(survey.sourceDigest!==l.sourceDigest||survey.shardDigest!==l.shardDigest)invalid(409,'original-alternative-source-pin-mismatch');
+   journalGuard(current);if(current!==captured)invalid(409,'stale-original-alternative-reference');
+   await permit(authority,'geometry-read',id);journalGuard(current);if(current!==captured)invalid(409,'stale-original-alternative-reference');
+   return {schema:'xl-map-02-f-selected-alternatives-v1',districtId:id,reference:captured.ref,snapshotDigest:q.snapshotDigest,packageDigest:q.packageDigest,
+    layerDigest:l.layerDigest,sourceDigest:l.sourceDigest,survey,activationEligible:false};
+  }
   if(q.engineSnapshot){
    if(q.engineSnapshot!=='1')invalid(400,'invalid-original-engine-snapshot');
    const realCurrent=!!(captured.parent&&captured.journalHandle),refs=pinned.value.visual;
@@ -515,11 +525,11 @@ export function createFVisualDraftHttpHandler(manager,{sourceProvider}={}){
  return async req=>{
   const u=new URL(req.url);
   try{
-   if(['/f-draft/geometry','/f-draft/scene-plan','/f-draft/scene-paths','/f-draft/architecture-floor','/f-draft/frontage','/f-draft/engine-snapshot'].includes(u.pathname)&&req.method==='GET'){
+   if(['/f-draft/geometry','/f-draft/scene-plan','/f-draft/scene-paths','/f-draft/architecture-floor','/f-draft/frontage','/f-draft/engine-snapshot','/f-draft/alternatives'].includes(u.pathname)&&req.method==='GET'){
     const required=['districtId','reference','snapshotDigest','packageDigest','layerDigest',...(u.pathname==='/f-draft/scene-plan'?['planId','planDigest']:[]),...(u.pathname==='/f-draft/scene-paths'?['reviewDigest','pathDigests',...(u.searchParams.has('planId')||u.searchParams.has('planDigest')?['planId','planDigest']:[])]:[]),...(u.pathname==='/f-draft/architecture-floor'?['buildingId','registryRecordDigest','archiveManifestDigest','archiveDigest','placement','level']:[])];
     if([...u.searchParams.keys()].some(k=>!required.includes(k)||u.searchParams.getAll(k).length!==1)||required.some(k=>!u.searchParams.get(k)))return json({error:'invalid-geometry-query'},400);
     if(typeof sourceProvider!=='function')return json({error:'source-geometry-unavailable'},404);
-    const q=Object.fromEntries(u.searchParams);if(u.pathname==='/f-draft/frontage')q.frontage='1';if(u.pathname==='/f-draft/engine-snapshot')q.engineSnapshot='1';const value=await manager.readDistrictGeometry(req,q,sourceProvider(q.districtId));
+    const q=Object.fromEntries(u.searchParams);if(u.pathname==='/f-draft/frontage')q.frontage='1';if(u.pathname==='/f-draft/engine-snapshot')q.engineSnapshot='1';if(u.pathname==='/f-draft/alternatives')q.alternatives='1';const value=await manager.readDistrictGeometry(req,q,sourceProvider(q.districtId));
     const bytes=JSON.stringify(value),etag='"'+sha(value)+'"';
     const headers={'content-type':'application/json','cache-control':'private, no-store','x-content-type-options':'nosniff','vary':'Authorization','etag':etag};
     // Every conditional read already passed current F authorization and A

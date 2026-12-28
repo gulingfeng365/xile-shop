@@ -3,6 +3,7 @@
 import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {pathToFileURL} from 'node:url';
+import {inspectOriginalOpenGroundExclusions} from './xl-map-02-f-occupancy.mjs';
 import {createScenePathCatalogue} from './xl-map-02-f-path-catalogue.mjs';
 import {buildQinglanPlan} from './xl-map-02-f-qinglan.mjs';
 import {buildStreetSegmentLayouts} from './xl-map-02-f-segments.mjs';
@@ -39,19 +40,19 @@ function isOpen(world,t,u,v){
  return world.at(x,y)?.key===t.key&&!blocker('street',x,y,world,true)&&!onRoad(t,x,y)&&
    !pedestrianRoadPlace(t,x,y)&&!footway(t,u,v);
 }
-function openRectangles(world,t,g,door){
+function openRectangles(world,t,g,door,sizes=[[96,96],[72,72],[48,48]]){
  const out=[];
  // Conservative collision-box margin, no use of display names/painted
  // polygon as ownership proof. Sample candidate ground densely only after
  // cheap source rectangle + coarse probes.
- for(const width of [96,72,48])for(let u=24;u+width<=816;u+=24)for(let v=24;v+width<=layout(t).end-24;v+=24){
-  const rectangle=[u,v,width,width];
-  if(t.boxes.some(b=>touches([u-8,v-8,width+16,width+16],b)))continue;
-  if(![ [u,v],[u+width,v],[u,v+width],[u+width,v+width],[u+width/2,v+width/2] ].every(([x,y])=>isOpen(world,t,x,y)))continue;
+ for(const [width,height] of sizes)for(let u=24;u+width<=816;u+=24)for(let v=24;v+height<=layout(t).end-24;v+=24){
+  const rectangle=[u,v,width,height];
+  if(t.boxes.some(b=>touches([u-8,v-8,width+16,height+16],b)))continue;
+  if(![ [u,v],[u+width,v],[u,v+height],[u+width,v+height],[u+width/2,v+height/2] ].every(([x,y])=>isOpen(world,t,x,y)))continue;
   const c=center(rectangle),target=at(door.door,t);
   // Bound each proof to this actual source block and a nearby original door.
   if(dist(c,target)>600)continue;
-  out.push({rectangle,score:width*3-dist(c,target)});
+  out.push({rectangle,score:Math.sqrt(width*height)*3-dist(c,target)});
  }
  out.sort((a,b)=>b.score-a.score||a.rectangle[0]-b.rectangle[0]||a.rectangle[1]-b.rectangle[1]);
  return out;
@@ -84,6 +85,28 @@ function provePath(world,from,to,keys,{excluded=[]}={}){
  }
  return {status:'original-static-pedestrian-sample',path:[from,...path.points],distanceM:round(distance/metre),
   zebraSamples:crossings,sampleStepWorldUnits:1,formalArrivalVerified:false,publicAccessVerified:false};
+}
+// Additional original 10–15m² rectangles, with existing original static path
+// and A boundary tests. Default original eleven samples remain unchanged.
+export function inspectOriginalMicrospaceAlternatives({world,tile,geometry,door,doorProofs,boundary,districtId,windowKeys}={}){
+ if(!door||!doorProofs.some(p=>p.id===door.id&&p.status==='local-road-edge'))return {status:'no-verified-B-service-door',coarseCandidates:0,checked:0,rejected:{},sample:null};
+ const sizes=[[72,96],[96,72],[60,96],[96,60],[84,96],[96,84],[72,120],[120,72]],options=openRectangles(world,tile,geometry,door,sizes),rejected={};let checked=0;
+ const deny=reasons=>{for(const reason of reasons)rejected[reason]=(rejected[reason]??0)+1;};
+ for(const option of options.slice(0,20)){
+  checked++;const r=option.rectangle;
+  if(!denseOpen(world,tile,r)){deny(['original-dense-ground-clearance-unverified']);continue;}
+  const exclusions=inspectOriginalOpenGroundExclusions(tile,geometry,r,doorProofs);
+  if(exclusions.length){deny(exclusions);continue;}
+  const rect=toWorld(r,tile),admin=boundary.checkRectangle({rectangle:rect,declaredDistricts:[districtId]});
+  if(admin.strictContainmentVerified!==true){deny(['source-A-strict-boundary-unknown']);continue;}
+  const path=provePath(world,center(rect),door.door,windowKeys);
+  if(path.status!=='original-static-pedestrian-sample'){deny([path.status]);continue;}
+  return {status:'verified-source-rectangle-and-static-door-path-review-only',coarseCandidates:options.length,checked,rejected,sample:{
+   id:'xl-map-f/'+districtId+'/'+geometry.key+'/microspace-review/'+r.join('-'),blockKey:geometry.key,sourceGeometryDigest:sha(geometry),
+   originalRectangleWorld:rect,sourceAreaM2:round(rect[2]*rect[3]/metre**2),sourceServiceDoorId:door.id,sourceDoorPath:path,
+   strictAdministrativeRectangle:true,formalOwnership:null,formalPublicAccess:null,formalPlacementEligible:false,activationEligible:false}};
+ }
+ return {status:options.length>checked?'bounded-source-search-unverified':'no-verified-source-microspace-in-sampled-grid',coarseCandidates:options.length,checked,rejected,sample:null};
 }
 export function buildPublicSpaceReview({a,b,aBoundary,aObjects}={}){
  if(!a||!b||!aBoundary||!aObjects)throw Error('explicit A/B source owners required');

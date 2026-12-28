@@ -60,6 +60,7 @@ function corridor(t,world,geometry,axis,side){
    doorExclusionM:2,geometryChanged:false,obstacleAdded:false};
  });
 }
+export {corridor as inspectOriginalVisualCorridor};
 const roleDesign={
  'old-centre-mixed-use':{principle:'historical-commercial-scale-and-daily-life',feature:'retain-mixed-frontage-and-add-visual-pavement',palette:'#b48d68'},
  'modern-subcentre':{principle:'public-service-and-local-transport-node',feature:'visual-wayfinding-within-existing-footway',palette:'#8ba6a8'},
