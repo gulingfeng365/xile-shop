@@ -47,12 +47,11 @@ export async function buildNationalLife(out){
  const {build}=process.env.ESBUILD_MODULE?await import(pathToFileURL(process.env.ESBUILD_MODULE)):await import('esbuild');
  const marker='national-life-kernel-digest-placeholder';
  const sources={name:'national-geometry',setup(builder){
-  // The kitchen calls only the pure quote function. Keep unrelated
-  // player actions and their module initialization out of this worker.
-  builder.onResolve({filter:/^\.{1,2}\//},({importer,path,resolveDir})=>{
-   if(importer.endsWith('/society/model.mjs'))return {path:join(resolveDir,path.split('?')[0]),sideEffects:false};
-  });
-  builder.onResolve({filter:/^\.{1,2}\/.*\.m?js\?v=/},({path,resolveDir})=>({path:join(resolveDir,path.split('?')[0])}));
+  // The owner consumes named imports only. Always resolve a shared module
+  // with the same sideEffects flag, whichever importer is visited first.
+  // This strips unrelated HTTP handlers, traffic generation and map assets.
+  builder.onResolve({filter:/^\.{1,2}\/.*\.m?js(?:\?v=.*)?$/},({path,resolveDir})=>
+   ({path:join(resolveDir,path.split('?')[0]),sideEffects:false}));
   // The worker always requires a verified per-district road graph. Keep
   // only the intercity freight graph and hub lookup in the shared bundle.
   builder.onResolve({filter:/\/(rural-links|regions|transport-network)\.json$/},({importer,path})=>{
@@ -75,7 +74,7 @@ export async function buildNationalLife(out){
    contents:JSON.stringify(settlements.filter(p=>p.kind==='main')),loader:'json'
   }));
  }};
- const output=await build({plugins:[sources],entryPoints:[fileURLToPath(new URL('world63-national-life-host.mjs',import.meta.url))],
+ const output=await build({plugins:[sources],entryPoints:[fileURLToPath(new URL('world63-national-life-service.mjs',import.meta.url))],
   bundle:true,platform:'browser',format:'esm',target:'es2022',minify:true,metafile:true,write:false,
   define:{'globalThis.process.env.CITY_NATIONAL':'"1"',__NATIONAL_LIFE_KERNEL__:JSON.stringify(marker)}});
  check(output.outputFiles.length===1&&Object.values(output.metafile.outputs).every(o=>!o.imports.length),'external-import');
@@ -84,7 +83,13 @@ export async function buildNationalLife(out){
  const template=output.outputFiles[0],kernelSha=await fingerprint(template.contents);
  check(template.text.split(marker).length===2,'missing-code-binding');
  const code=new TextEncoder().encode(template.text.replace(marker,kernelSha));
- if(process.env.NATIONAL_LIFE_PROFILE)console.log(Object.entries(Object.values(output.metafile.outputs)[0].inputs).sort((a,b)=>b[1].bytesInOutput-a[1].bytesInOutput).slice(0,18));
+ const inputs=Object.values(output.metafile.outputs)[0].inputs;
+ check(!output.warnings.some(w=>w.id==='ignored-bare-import')&&
+  !Object.keys(inputs).some(k=>k.endsWith('/city2d-rail-land.js')),'unexpected-life-dependency');
+ // The owner must use the real dual-clock admission and processed-clock
+ // contract. Unrelated domains from the shared HTTP entry must tree-shake.
+ check(['worker','world63-formal-world-catchup','world-clock-contract'].every(name=>
+  Object.entries(inputs).some(([key,v])=>key.endsWith(name+'.mjs')&&v.bytesInOutput>0)),'missing-processed-clock');
  mkdirSync(out);mkdirSync(join(out,'districts'));
  const save=(name,data)=>writeFileSync(join(out,name),data,{flag:'wx'});
  const sha256=await fingerprint(code);

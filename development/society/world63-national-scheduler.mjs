@@ -2,7 +2,7 @@
 // submit one prepared wave to the original, registered #1021 queue.
 // Directory hints are never scope or appointment proofs.
 import {readClock} from './worker.mjs';
-import {readFormalProcessedClockContract} from './world63-formal-world-catchup.mjs';
+import {readSchedulerClock} from './world63-national-life-binding.mjs';
 import {createActivityInitializationJobVerifier} from './world63-pop-national-activity-owner-runtime.mjs';
 import {createFormalPopulationStateInitializer,formalPopulationStateAuthority} from './world63-pop-initial-simulation-state.mjs';
 import {createFormalPopulationActivityScheduler,formalPopulationActivityAuthority} from './world63-pop-national-daily-activity.mjs';
@@ -82,7 +82,7 @@ async function attendanceOnly(db,p,head,digest,proofs){
  return matched===changes.length&&await overlayHash(p.receiptId,before)===digest&&await overlayHash(p.receiptId,after)===p.currentOverlayDigest;
 }
 
-export const readSchedulerClock=env=>readFormalProcessedClockContract(env,{readClock});
+export {readSchedulerClock};
 
 export function createNationalScheduler(env,modules,options={},authority){
  const db=env?.XILE_DB,{directory,queue}=modules??{};
