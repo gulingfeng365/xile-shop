@@ -34,6 +34,9 @@ function mount(mountFollow,read=(...args)=>fetch(...args)){
   $('homePrev').disabled=x.householdFirst===1;
   $('homeNext').disabled=x.householdFirst+x.members.length>25000000;
   $('homePlace').textContent=x.label+' · '+x.district;
+  $('sameTrip').hidden=!x.movement;
+  $('nextTraveler').disabled=false;
+  $('nextTraveler').onclick=()=>load({place:x.place,group:x.movement,after:x.selected});
   $('homeClock').textContent=clock(x.minute);
   const u=x.home;
   $('homeUnit').textContent='第 '+x.day+' 天 · '+kind[u.type]+' '+u.building+' 栋 '+u.level+' 层 '+u.door+' 号 · '+x.members.length+' 人户';
@@ -51,7 +54,7 @@ function mount(mountFollow,read=(...args)=>fetch(...args)){
     else{
      clearTimeout(update);pending?.abort();
      $('familyMessage').textContent='';
-     render({...x,selected:p.slot});
+     render({...x,selected:p.slot,movement:null});
      $('members').querySelector('[aria-pressed=true]').focus({preventScroll:true});
     }
    };
@@ -122,6 +125,7 @@ function mount(mountFollow,read=(...args)=>fetch(...args)){
   url.search=new URLSearchParams({...query,minute:moment.value});
   $('familyMessage').textContent='读取记录中…';
   $('jumpHome').disabled=true;
+  $('nextTraveler').disabled=true;
   try{
    const r=await read(url,{signal:request.signal,cache:'no-store',credentials:'omit'});
    if(!r.ok)throw Error();
@@ -131,19 +135,27 @@ function mount(mountFollow,read=(...args)=>fetch(...args)){
    $('familyMessage').textContent='';
   }catch{
    if(pending!==request||request.signal.aborted)return;
+   if(query.group&&query.after&&household?.selected===query.after){
+    render(household);
+    $('nextTraveler').disabled=true;
+    $('familyMessage').textContent='这一组没有更多可核对的行人或乘客。';
+    return;
+   }
    $('familyBody').hidden=true;
    $('homePrev').disabled=$('homeNext').disabled=true;
    $('familyMessage').textContent=query.opening?'没有可核实的开局岗位。未分类编号不能用于查询居民。':'未找到当前模拟日的家庭记录。请检查编号和存档日期。';
   }
  }
- $('inspect').onclick=()=>{
+ function inspect(group){
   if($('play').textContent==='暂停')$('play').click();
   $('familyBody').hidden=true;
   $('homePrev').disabled=$('homeNext').disabled=true;
   moment.value=$('clock').value;
   dialog.showModal();
-  load({place:$('place').dataset.id});
- };
+  load({place:$('place').dataset.id,...(group?{group,after:0}:{})});
+ }
+ $('inspect').onclick=()=>inspect();
+ $('stage')?.addEventListener('inspect-resident',event=>inspect(event.detail));
  $('familyClose').onclick=()=>dialog.close();
  dialog.onclose=()=>{clearTimeout(update);pending?.abort();follow.stop()};
  $('openingFind').onclick=()=>{if(f.reportValidity())load({opening:f.value})};
@@ -168,7 +180,7 @@ function mount(mountFollow,read=(...args)=>fetch(...args)){
 }
 
 export function withFamilyPanel(html,{portable=false}={}){
- const button='<button id="inspect">查家庭</button>';
+ const button='<button id="inspect" data-pick="true">查家庭</button>';
  const panel=`<dialog id="family" aria-labelledby="familyTitle">
 <div class="line"><h2 id="familyTitle">家庭工作日</h2><button id="familyClose" aria-label="关闭家庭查询">关闭</button></div>
 <small>编号范围 1 至 25,000,000。开局编号仅查同一岗位，不对应正式角色身份。</small>
@@ -176,6 +188,7 @@ export function withFamilyPanel(html,{portable=false}={}){
 <button type="submit">查居民</button><button type="button" id="openingFind">按开局编号查岗位</button><button type="button" id="homePrev">上一户</button><button type="button" id="homeNext">下一户</button></form>
 <p id="familyMessage" role="status"></p>
 <div id="familyBody" hidden>
+<div id="sameTrip" hidden><span>同一时刻、同一出行组</span> <button id="nextTraveler">下一位同行居民</button></div>
 <b id="homePlace"></b><p id="homeUnit"></p>
 <div class="line"><output id="homeClock" for="familyTime"></output>
 <input type="range" id="familyTime" aria-label="家庭活动时刻" min="0" max="1439" step="1">
@@ -189,6 +202,8 @@ export function withFamilyPanel(html,{portable=false}={}){
 #family{color:#193834;border:none;border-radius:18px;padding:22px;width:min(1050px,96vw);max-height:94dvh;overflow:auto}
 #family::backdrop{background:#10292377}#family input{font-size:16px}
 #family small{display:block;margin:4px 0}#family p{margin:6px 0}
+#sameTrip{background:#eff5f0;padding:7px 12px;margin-bottom:10px;border-radius:10px}
+#sameTrip span{font-size:13px}#nextTraveler{color:#105749;background:white}
 #family h3{font-size:16px;margin:12px 0 5px}
 #family .line,#findHome,#members,.buttons{display:flex;align-items:center;gap:7px}
 #findHome{margin:16px 0}#findHome input,#familyTime{flex:1;width:0}

@@ -43,6 +43,21 @@ test('read-only national street and family browser across the full checkpoint',
   page.setDefaultTimeout(12000);
   await page.goto(app.url);
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+  await page.locator('[data-quick="0"]').click();
+  await page.locator('#stage').press('Enter');
+  await page.locator('#sameTrip').waitFor();
+  const firstTraveller=Number(await page.locator('#findSlot').inputValue());
+  assert.ok(firstTraveller>=1);
+  assert.match(await page.locator('#members button[aria-pressed=true] span').innerText(),/上班途中/);
+  await page.locator('#nextTraveler').click();
+  await page.waitForFunction(first=>Number(document.querySelector('#findSlot').value)>first||
+   document.querySelector('#familyMessage').innerText.includes('没有更多'),firstTraveller);
+  await page.locator('#familyClose').click();
+  await page.locator('[data-quick="2"]').click();
+  await page.locator('#stage').press('Enter');
+  await page.locator('#sameTrip').waitFor();
+  assert.match(await page.locator('#members button[aria-pressed=true] span').innerText(),/采买|下班途中/);
+  await page.locator('#familyClose').click();
   await page.locator('#inspect').click();
   await page.locator('#familyBody').waitFor();
   const query=async n=>{
@@ -56,6 +71,21 @@ test('read-only national street and family browser across the full checkpoint',
   assert.equal(await page.locator('#homeNext').isDisabled(),true);
   await page.locator('#members button').nth(2).click();
   assert.match(await page.locator('#familyJob').innerText(),/开局任职于/);
+  const original=await page.locator('#comparison').innerText();
+  const number=original.match(/开局编号 (\d+)/)?.[1];
+  assert.ok(number);
+  await page.locator('#findSlot').fill(number);
+  const result=page.waitForResponse(r=>r.url().includes('opening='+number)&&r.status()===200);
+  await page.locator('#openingFind').click();
+  await result;
+  await page.waitForFunction(()=>document.querySelector('#findSlot').value==='24999999');
+  assert.equal(await page.locator('#comparison').innerText(),original);
+  const trace=page.waitForResponse(r=>r.url().includes('trace?slot=24999999')&&r.status()===200);
+  await page.locator('#follow').click();
+  await trace;
+  await page.waitForFunction(()=>document.querySelector('#members span')?.textContent==='切换跟随');
+  await page.locator('#follow').click();
+  await page.waitForFunction(()=>document.querySelector('#members span')?.textContent!=='切换跟随');
   assert.match(await page.locator('#familyMoney').innerText(),/早间余额/);
   assert.equal(await page.locator('#family').evaluate(e=>e.scrollWidth<=e.clientWidth),true);
   if(process.env.NATIONAL_VIEWER_CAPTURES)await page.screenshot({path:process.env.NATIONAL_VIEWER_CAPTURES+'-'+width+'.png'});

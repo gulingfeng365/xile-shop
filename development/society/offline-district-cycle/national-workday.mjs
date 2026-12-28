@@ -260,9 +260,10 @@ export async function openNationalWorkday(file,options={}){
  const openingPosition=slot=>positions(slot).describe(slot);
  const slotForOpening=n=>positions(n).toSlot(n);
  const dayTrace=slot=>lookup(slot,0).dayTrace(slot);
+ const onStreet=(slot,m,group,after)=>lookup(slot,m).onStreet(slot,m,group,after);
  const resident=(slot,minute=0)=>lookup(slot,minute).person(slot,minute);
  const household=(slot,minute=0)=>lookup(slot,minute).household(slot,minute);
- return {advance,opening,snapshot,audit,resident,household,openingPosition,slotForOpening,dayTrace,close:()=>{recent=null;reference=null;store.close();cache.clear()}};
+ return {advance,opening,snapshot,audit,resident,household,openingPosition,slotForOpening,dayTrace,onStreet,close:()=>{recent=null;reference=null;store.close();cache.clear()}};
 }
 if(import.meta.main){
  const [, ,file,target,html]=process.argv;

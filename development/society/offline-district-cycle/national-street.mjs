@@ -1,4 +1,6 @@
 // Self-contained offline observer. The browser receives only aggregate rows.
+import {districtCommute,foodCollection} from './national-commute.mjs';
+import {national} from '../../../site/city2d-grid.js';
 import territories from '../../../design/world/territories.json' with {type:'json'};
 import settlements from '../../../design/world/settlements.json' with {type:'json'};
 const territory=new Map(territories.map(t=>[t.id,t.name]));
@@ -84,6 +86,7 @@ function publicRow(row,ids){
 // Draw in CSS pixels at the device scale. Recompose geometry for narrow screens
 // so labels and the distance between doors remain readable.
 function paint(canvas,minute,motion,buses,withStops){
+ const markers=[];
  const w=canvas.clientWidth,h=canvas.clientHeight,ratio=Math.min(window.devicePixelRatio||1,2);
  if(!w||!h)return;
  if(canvas.width!==Math.round(w*ratio)||canvas.height!==Math.round(h*ratio)){
@@ -180,6 +183,7 @@ function paint(canvas,minute,motion,buses,withStops){
    const y=ground+(h*.91-ground)*(.38+.205*(index%3)+Math.sin(index*43)*.052);
    const size=Math.max(.69,Math.min(1.15,h/255))*(.92+Math.cos(index*23)*.09);
    const step=Math.sin(minute*2+index)*2.3;
+   markers.push({x,y:y-7,w:14,h:21,group:r.group});
    c.save();c.translate(x,y);c.scale(size*r.direction,size);
    dot(0,5,5,'#1d243b29');
    rect(-3+step,0,2,6,'#203342');rect(2-step,0,2,6,'#203342');
@@ -196,6 +200,7 @@ function paint(canvas,minute,motion,buses,withStops){
  // One icon for groups sharing the same departure and arrival thresholds.
  for(const bus of buses.values()){
   const x=doors[0]+bus.fraction*(doors[2]-doors[0]),s=Math.min(1.3,w/410,h/207);
+  markers.push({x,y:h*.96-17*s,w:47*s,h:20*s,group:bus.group});
   c.save();c.translate(x,h*.96);c.scale(s*bus.direction,s);
   rect(-47,-34,94,31,'#0a5b64');
   rect(-43,-38,83,4,'#e3efdc');
@@ -210,6 +215,7 @@ function paint(canvas,minute,motion,buses,withStops){
   for(const a of [-30,27]){dot(a,-4,7,'#22333a');dot(a,-4,3,'#abbac0')}
   c.restore();
  }
+ return markers;
 }
 
 function runStreet(paint){
@@ -234,20 +240,41 @@ function runStreet(paint){
    return box;
   }));
  }
+ const stage=$('stage'),picker=$('inspect')?.dataset?.pick==='true';
+ let markers=[];
+ function choose(item){
+  if(item?.group)stage.dispatchEvent(new CustomEvent('inspect-resident',{detail:item.group}));
+ }
+ if(picker){
+  stage.tabIndex=0;
+  stage.title='点击行人或公交，查看同一时刻出行的居民。按回车选择第一组。';
+  stage.setAttribute('aria-label',stage.title);
+  stage.setAttribute('role','button');
+  stage.onclick=e=>{
+   const rect=stage.getBoundingClientRect(),x=e.clientX-rect.left,y=e.clientY-rect.top;
+   const distance=p=>((p.x-x)/p.w)**2+((p.y-y)/p.h)**2;
+   const hit=markers.filter(p=>Math.abs(p.x-x)<=p.w&&Math.abs(p.y-y)<=p.h).sort((a,b)=>distance(a)-distance(b))[0];
+   choose(hit);
+  };
+  stage.onkeydown=e=>{
+   if(e.key==='Enter'||e.key===' '){e.preventDefault();choose(markers[0])}
+  };
+ }
  function draw(){
   const m=Number(clock.value),motion=[];
   $('time').textContent=time(m);
   let atWork=0,out=0,back=0,shopping=0;
-  for(const [start,end,walk,n,,walkers] of flows){
+  for(const [start,end,walk,n,dest,walkers] of flows){
+   const group=['walk',start,end,walk,dest].join(':');
    if(m>=start&&m<end)atWork+=n;
    if(!walkers)continue;
    if(m>=start-walk&&m<start){
     out+=walkers;
-    motion.push({n:walkers,direction:1,fraction:(m-start+walk)/walk});
+    motion.push({group,n:walkers,direction:1,fraction:(m-start+walk)/walk});
    }
    if(m>=end&&m<end+walk){
     back+=walkers;
-    motion.push({n:walkers,direction:-1,fraction:(end+walk-m)/walk});
+    motion.push({group,n:walkers,direction:-1,fraction:(end+walk-m)/walk});
    }
   }
   let entering=0,waiting=0,riding=0,leaving=0,early=0;
@@ -258,28 +285,30 @@ function runStreet(paint){
    const direction=m<start?1:-1;
    const [depart,queue,board,alight,arrive]=direction===1?outgoing:returning;
    const pos=f=>direction===1?f:1-f;
+   const pick=mode=>['ride',mode,board,alight].join(':');
    if(m<queue){
     entering+=n;
-    motion.push({n,direction,fraction:pos(.25*(m-depart)/(queue-depart))});
+    motion.push({group:pick('enter'),n,direction,fraction:pos(.25*(m-depart)/(queue-depart))});
    }else if(m<board){
     waiting+=n;
-    motion.push({n,direction,station:true,fraction:pos(.25)});
+    motion.push({group:pick('waiting'),n,direction,station:true,fraction:pos(.25)});
    }else if(m<alight){
     riding+=n;
     const key=[direction,board,alight].join('/');
-    if(!buses.has(key))buses.set(key,{n:0,direction,fraction:pos(.25+.5*(m-board)/(alight-board))});
+    if(!buses.has(key))buses.set(key,{group:pick('bus'),n:0,direction,fraction:pos(.25+.5*(m-board)/(alight-board))});
     buses.get(key).n+=n;
    }else if(m<arrive){
     leaving+=n;
-    motion.push({n,direction,fraction:pos(.75+.25*(m-alight)/(arrive-alight))});
+    motion.push({group:pick('exit'),n,direction,fraction:pos(.75+.25*(m-alight)/(arrive-alight))});
    }else early+=n;
   }
   const legacyWindow=m>=quick[2]&&m<quick[2]+60;
   for(const [start,n] of local.visits??[[quick[2],local.shoppers??0]]){
    if(m<start||m>=start+60||!n)continue;
    shopping+=n;
-   const phase=(m-start)/60;
-   motion.push({shop:true,n,direction:phase<.5?1:-1,fraction:1-Math.abs(phase*2-1)});
+   const elapsed=m-start,walk=local.shopWalk??30;
+   if(!walk||Math.min(elapsed,60-elapsed)>=walk)continue;
+   motion.push({group:'shop:'+start,shop:true,n,direction:elapsed<30?1:-1,fraction:Math.min(elapsed,60-elapsed)/walk});
   }
   $('activity').textContent='在岗 '+fmt(atWork)+' 人';
   $('out').textContent=(local.rides?'步行上班 ':'上班途中 ')+fmt(out);
@@ -291,7 +320,11 @@ function runStreet(paint){
   $('riding').textContent='车上 '+fmt(riding);
   $('leaving').textContent='出站 '+fmt(leaving);
   $('early').textContent='候岗 '+fmt(early);
-  paint($('stage'),m,motion,buses,local.busRiders>0);
+  markers=paint(stage,m,motion,buses,local.busRiders>0)??[];
+  if(picker){
+   stage.style.cursor=markers.length?'pointer':'default';
+   stage.setAttribute('aria-disabled',String(!markers.length));
+  }
  }
  function setMinute(m){clock.value=m;draw()}
  function details(){
@@ -361,6 +394,7 @@ function runStreet(paint){
   quick=[start-Math.ceil(walk/2),end+Math.floor(walk/2),r.visits?.[0]?.[0]??last];
   $('duration').textContent=(r.legacy?'估算单程 ':'步行单程 ')+(max?(min===max?max:min+'–'+max)+' 分钟':'—');
   $('scale').textContent='按居住地统计 · 匿名示意，非实际路网。'+(r.visits?'采购按到家时间分批。':r.legacy?'旧版按半小时估算。':'采购按最迟返家时间估算。');
+  if(picker)$('scale').textContent='按居住地分组，点击行人或公交查看同行居民。进入店内后不画行人。';
   details();
   if(reset)setMinute(quick[0]);else draw();
  }
@@ -418,10 +452,30 @@ function runStreet(paint){
  window.addEventListener('resize',draw);
 }
 
+// Reconstruct the same pickup path as districtReader, including for v7
+// snapshots that already have a visit schedule but no on-street duration.
+let pickups;
+function pickupMinutes(){
+ if(pickups)return pickups;
+ const grouped=new Map(),out=new Map();
+ for(const p of settlements){
+  if(!grouped.has(p.districtId))grouped.set(p.districtId,[]);
+  grouped.get(p.districtId).push(p);
+ }
+ for(const [district,places] of grouped){
+  const routes=districtCommute({district,places});
+  for(const [k,p] of places.entries())out.set(p.id,foodCollection(routes.plan(k,6,0,0,k))?.walk??0);
+ }
+ return pickups=out;
+}
 export function streetHtml(rows){
  if(!Array.isArray(rows)||!rows.length)throw new TypeError('missing settlement rows');
  const ids=new Set();
- const payload=JSON.stringify(rows.map(row=>publicRow(row,ids))).replaceAll('<','\\u003c');
+ const payload=JSON.stringify(rows.map(row=>{
+  const result=publicRow(row,ids);
+  if(row.visits&&national&&rows.length===18138)result.shopWalk=pickupMinutes().get(row.id);
+  return result;
+ })).replaceAll('<','\\u003c');
  return `<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>全国居民工作日 · 街面模拟</title>
 <style>

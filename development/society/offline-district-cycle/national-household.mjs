@@ -151,5 +151,50 @@ export function districtReader(d,book,origin,state,reserves){
   }
   return daily;
  }
- return {person,household,dayTrace};
+ // Pick a member of a visible movement group. Positions come from the
+ // same schedule used for playback. Never map a decorative icon to a home.
+ function onStreet(slot,minute,group,after=0){
+  if(!state||old)return null;
+  const h=upper(families,slot-origin)-1,local=book.places.findIndex(p=>p.end>h);
+  const {first,end}=book.places[local],length=families[end]-first;
+  const offset=after?after+1-origin-first:0;
+  if(offset<0||offset>length)return null;
+  const p=state.report.places[local];
+  if(group.startsWith('ride:')){
+   const riders=(p.rides??[]).flatMap(t=>t.slots).sort((a,b)=>a-b);
+   for(const i of riders){
+    if(i<first+offset)continue;
+    const trip=passengerTrip(p,i),at=trip.at(minute);
+    if(!at.position||!['outbound','returning'].includes(at.activity))continue;
+    const leg=at.activity==='outbound'?trip.bus.outbound:trip.bus.inbound;
+    if(minute*60000>=leg.arriveMs)continue;
+    const edge=t=>Math.ceil(t/60000);
+    const mode=at.mode==='walk'?(minute*60000<leg.boardMs?'enter':'exit'):at.mode;
+    if(group===['ride',mode,edge(leg.boardMs),edge(leg.alightMs)].join(':'))return i+origin;
+   }
+   return null;
+  }
+  if(group.startsWith('shop:')){
+   for(let i=first+offset;i<first+length;i++)if(state.events[i]&buyer){
+    const s=schedule(origin+i);
+    if(group!=='shop:'+s.buyAt)continue;
+    const point=s.at(minute);
+    if(point.mode==='walk'&&point.activity==='shopping'&&point.position)return origin+i;
+   }
+   return null;
+  }
+  const [kind,a,b,w,destination]=group.split(':');
+  const start=+a,endAt=+b,walk=+w;
+  if(kind!=='walk'||!(minute>=start-walk&&minute<start||minute>=endAt&&minute<endAt+walk))return null;
+  const riders=new Set((p.rides??[]).flatMap(t=>t.slots));
+  for(let i=first+offset;i<first+length;i++){
+   if(!(state.flags[i]&workedFlag)||riders.has(i))continue;
+   const r=ranks[i],dutySlot=careers.holders[r]-1;
+   if(480+dutySlot%4*60!==start||d.places[book.sites[r]].id!==destination)continue;
+   const route=routeFor(book,local,r,dutySlot,state.events[i]&second);
+   if(route.reachable&&route.walkMinutes===walk&&route.end===endAt)return origin+i;
+  }
+  return null;
+ }
+ return {person,household,dayTrace,onStreet};
 }

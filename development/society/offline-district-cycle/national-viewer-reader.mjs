@@ -43,10 +43,18 @@ export function familyReader(run,day,places){
  if(first!==25000001||byPlace.size!==18138)throw Error('full-snapshot-required');
  return q=>{
   const m=q.get('minute');
-  if(q.size!==2||!/^(0|[1-9][0-9]{0,3})$/.test(m)||+m>=1440)return null;
+  const movement=q.get('group');
+  if(q.size!==(movement===null?2:4)||!/^(0|[1-9][0-9]{0,3})$/.test(m)||+m>=1440)return null;
   const raw=q.get('slot')??q.get('opening')??String(byPlace.get(q.get('place'))?.last);
   if(!/^[1-9][0-9]{0,7}$/.test(raw)||!valid(+raw))return null;
   let slot=+raw;
+  if(movement!==null){
+   const loc=byPlace.get(q.get('place')),after=q.get('after');
+   if(!loc||!run.onStreet||!/^(0|[1-9][0-9]{0,7})$/.test(after)||+after&&(+after<loc.first||+after>loc.last)||
+    !/^(walk:\d{1,4}:\d{1,4}:\d{1,3}:[A-Za-z0-9_\/-]{1,64}|ride:(enter|exit|bus|waiting):\d{1,4}:\d{1,4}|shop:\d{1,4})$/.test(movement))return null;
+   slot=run.onStreet(loc.first,+m,movement,+after);
+   if(!valid(slot)||slot<loc.first||slot>loc.last||slot<=+after)return null;
+  }
   if(q.has('opening')){
    if(!openingOccupationSlot(slot)||!run.slotForOpening||!run.openingPosition)return null;
    slot=run.slotForOpening(slot);
@@ -55,6 +63,12 @@ export function familyReader(run,day,places){
   const family=run.household(slot,+m),location=byPlace.get(family.place);
   if(!location||family.day!==day||slot<location.first||slot>location.last)throw Error('day-changed');
   const body={...family,selected:slot,label:location.name,canTrace:typeof run.dayTrace==='function'};
+  if(movement!==null){
+   const selected=body.members.find(p=>p.slot===slot);
+   if(!selected?.position||!['outbound','returning','shopping'].includes(selected.activity)||
+    !['walk','waiting','bus'].includes(selected.travelMode))return null;
+   body.movement=movement;
+  }
   if(run.openingPosition)body.members=family.members.map(p=>({...p,seat:openingSeat(run,p.slot)}));
   return body;
  };
