@@ -22,6 +22,14 @@ export function createFLocalDraftServer({a,b,aBoundary,aObjects,delta,aEditor,aJ
    // a second guard even if caller accidentally binds another interface.
    if(req.socket.remoteAddress!=='127.0.0.1'&&req.socket.remoteAddress!=='::ffff:127.0.0.1'){res.writeHead(403);res.end();return;}
    const url=new URL(req.url,'http://127.0.0.1');
+   if(req.method==='GET'&&url.pathname.startsWith('/f-engine/')){
+    const file=url.pathname.startsWith('/f-engine/site/')?url.pathname.slice('/f-engine/site/'.length):'';
+    const module=url.pathname==='/f-engine/development/map-versioning/xl-map-02-f-engine-preview.mjs'?new URL('./xl-map-02-f-engine-preview.mjs',import.meta.url):
+     (/^city2d-[a-z0-9.-]+\.js$/.test(file)||file==='city-lab-engine.mjs')?new URL('../../site/'+file,import.meta.url):null;
+    if(!module){res.writeHead(404);res.end();return;}
+    try{const data=readFileSync(module);res.writeHead(200,{'content-type':'text/javascript; charset=utf-8','cache-control':'private, max-age=0, must-revalidate'});res.end(data);}
+    catch{res.writeHead(404);res.end();}return;
+   }
    if(url.pathname==='/'&&req.method==='GET'){
     if([...url.searchParams.keys()].some(k=>!['district','scene'].includes(k)||url.searchParams.getAll(k).length!==1)){res.writeHead(400);res.end();return;}
     const district=url.searchParams.get('district'),scene=url.searchParams.get('scene');
