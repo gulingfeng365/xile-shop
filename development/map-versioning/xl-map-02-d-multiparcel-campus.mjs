@@ -27,34 +27,51 @@ groups.set('terminal',{type:'rail-passenger-campus',classify:r=>r.use==='waiting
 groups.set('airport',{type:'air-passenger-campus',classify:r=>r.use==='waiting'?'passenger-hall':'checkin-baggage-support'});
 const selectedFloors=p=>p.existingEnvelopeGeometryFits?p.existingPlateFloorPlans:p.unplacedAlternative?.levelPlans;
 function originalProgramme(p){return specializedProgrammes[p.programme]??programmes[p.programme]}
-function createCampusDesign(p){
+// Stacked hospital alternative retains the original two source levels in
+// separate patient/clinical and clinical-support buildings. Patient-service
+// vertical access, clinical adjacency and emergency evacuation remain unknown.
+const campusGroup=(p,g,r,stacked)=>stacked&&p.programme==='hospital-outpatient-and-ward'?(['service-access','nurse-station','clean-utility','dirty-utility'].includes(r.use)?'clinical-support':'patient-and-clinical'):g.classify(r);
+function createCampusDesign(p,stacked=false){
  const g=groups.get(p.programme),source=selectedFloors(p),spec=originalProgramme(p);
  if(!g||!source?.length||!spec||p.actualOperatingCapacity!==null||p.constructionEligible!==false)return null;
  const genuineRooms=source.flatMap(f=>f.rooms.filter(r=>r.use!=='equipment').map(r=>({...r,sourceLevel:f.level}))).sort((a,b)=>a.sourceLevel-b.sourceLevel||a.sourceIndex-b.sourceIndex);
  if(!genuineRooms.length||new Set(genuineRooms.map(r=>r.candidateRoomId)).size!==genuineRooms.length)return null;
  const sourceFunctionalM2=sum(genuineRooms,r=>r.areaM2),sourceEquipmentM2=sum(source,f=>f.equipmentM2),sourceCommonM2=sum(source,f=>f.commonM2),sourceGrossM2=sum(source,f=>f.grossM2),templateCommonM2=sum(spec,f=>f.commonM2);
  if(!close(sourceFunctionalM2+sourceEquipmentM2+sourceCommonM2,sourceGrossM2))return null;
- const banks=new Map();for(const r of genuineRooms){const key=g.classify(r);banks.set(key,[...(banks.get(key)??[]),r]);}
+ const banks=new Map();for(const r of genuineRooms){const key=campusGroup(p,g,r,stacked);banks.set(key,[...(banks.get(key)??[]),r]);}
  if(banks.size<2)return null;
  let offset=GAP;const buildings=[],mappings=[];
  for(const [key,rooms] of [...banks].sort(([a],[b])=>a.localeCompare(b))){
-  const virtualId='xl-cand-campus:'+p.id+':'+key,levels=[];
-  for(let i=0;i<rooms.length;i+=7){
-   const chunk=rooms.slice(i,i+7),fraction=sum(chunk,r=>r.areaM2)/sourceFunctionalM2,equipmentM2=sourceEquipmentM2*fraction,commonM2=templateCommonM2*fraction;
+  const virtualId=(stacked?'xl-cand-campus-stacked:':'xl-cand-campus:')+p.id+':'+key,levels=[],chunks=[];
+  const sourceGroups=stacked?[...new Set(rooms.map(r=>r.sourceLevel))].map(level=>rooms.filter(r=>r.sourceLevel===level)):[rooms];
+  for(const bank of sourceGroups)for(let i=0;i<bank.length;i+=7)chunks.push(bank.slice(i,i+7));
+  for(const chunk of chunks){
+   const fraction=sum(chunk,r=>r.areaM2)/sourceFunctionalM2,equipmentM2=sourceEquipmentM2*fraction,commonM2=templateCommonM2*fraction;
    const spaces=chunk.map(r=>({use:r.use,areaM2:r.areaM2,basis:r.basis,reference:r.reference??null}));
    levels.push({level:levels.length+1,spaces,commonM2,equipmentM2,grossM2:sum(spaces,r=>r.areaM2)+commonM2+equipmentM2});
   }
-  const design=createExplicitProgrammeFloorPlan({id:virtualId,doorMapped:false},{key:p.programme+':campus:'+key,specs:levels,logisticsCorridor:g.logistics===true});
+  let design=createExplicitProgrammeFloorPlan({id:virtualId,doorMapped:false},{key:p.programme+':campus:'+key,specs:levels,logisticsCorridor:g.logistics===true}),equipmentDistribution='proportional-functional-area';
+  // A small residual equipment room may be impossible to partition on a
+  // narrow stacked upper floor. Preserve the group's total reserved area,
+  // test a separate explicit ground-floor concentration, never assert
+  // installed services or shared shafts.
+  if(stacked&&!design?.unplacedAlternative&&levels.length>1){
+   const totalEquipment=sum(levels,f=>f.equipmentM2),revised=levels.map((f,i)=>({...f,equipmentM2:i===0?totalEquipment:0,grossM2:f.grossM2-f.equipmentM2+(i===0?totalEquipment:0)}));
+   design=createExplicitProgrammeFloorPlan({id:virtualId,doorMapped:false},{key:p.programme+':campus:'+key+':ground-equipment-reserve',specs:revised,logisticsCorridor:g.logistics===true});
+   equipmentDistribution='group-ground-floor-equipment-reserve';
+  }
   const alternative=design?.unplacedAlternative;if(!alternative||alternative.levelPlans.some(f=>!validateFloorGeometry(f)))return null;
   const rectangle=[offset,SPINE+GAP,alternative.widthM,alternative.depthM],door=[offset+alternative.levelPlans[0].entry.x,SPINE+GAP];
   const route=[[0,SPINE/2],[door[0],SPINE/2],door];
   for(const f of alternative.levelPlans)for(const r of f.rooms.filter(r=>r.use!=='equipment')){
-   const sourceRoom=rooms[(f.level-1)*7+r.sourceIndex];if(!sourceRoom||sourceRoom.use!==r.use||!close(sourceRoom.areaM2,r.areaM2))return null;
+   const sourceRoom=chunks[f.level-1]?.[r.sourceIndex];if(!sourceRoom||sourceRoom.use!==r.use||!close(sourceRoom.areaM2,r.areaM2))return null;
    mappings.push({sourceCandidateRoomId:sourceRoom.candidateRoomId,campusCandidateRoomId:r.candidateRoomId,buildingId:virtualId,sourceLevel:sourceRoom.sourceLevel,candidateLevel:f.level,use:r.use,areaM2:r.areaM2});
   }
-  buildings.push({candidateBuildingId:virtualId,functionalGroup:key,localFootprintM:rectangle,localEntranceM:door,localInternalRouteM:route,levelPlans:alternative.levelPlans,actualPlacement:null,actualVerticalRouteVerified:null});
+  const stackReference=stacked?{equipmentDistribution,roofReference:{localRoofPlateM:rectangle,roofPlateM2:area(rectangle),notAnAdditionalStorey:true,actualRoofStructure:null,actualRoofAccess:null,actualRoofEquipment:null},verticalCoreReference:{reserveByLevel:alternative.levelPlans.map(f=>({level:f.level,localCoreRectM:f.verticalLink?.reservedRect??null,coreReserveM2:f.verticalLink?f.verticalLink.reservedRect.w*f.verticalLink.reservedRect.h:null,actualInstalledStairs:null,actualLift:null,actualServiceShaft:null})),verticalAlignmentGeometricallyChecked:alternative.levelPlans.length>1&&alternative.levelPlans.every(f=>JSON.stringify(f.verticalLink?.reservedRect)===JSON.stringify(alternative.levelPlans[0].verticalLink?.reservedRect)),actualVerticalRouteVerified:null},levelAreaReference:alternative.levelPlans.map(f=>({level:f.level,grossM2:f.grossM2,functionalM2:f.roomM2,equipmentM2:f.equipmentM2,commonM2:f.commonM2}))}:null;
+  buildings.push({candidateBuildingId:virtualId,functionalGroup:key,localFootprintM:rectangle,localEntranceM:door,localInternalRouteM:route,levelPlans:alternative.levelPlans,...(stacked?{stackReference}:{}),actualPlacement:null,actualVerticalRouteVerified:null});
   offset+=alternative.widthM+GAP;
  }
+ if(stacked&&!buildings.some(b=>b.levelPlans.length>1))return null;
  if(mappings.length!==genuineRooms.length||new Set(mappings.map(m=>m.sourceCandidateRoomId)).size!==genuineRooms.length)return null;
  const W=offset,H=Math.max(...buildings.map(b=>b.localFootprintM[1]+b.localFootprintM[3]))+GAP;
  // Internal walk/emergency reserve is a candidate strip, not a public street.
@@ -65,7 +82,7 @@ function createCampusDesign(p){
  const floorPlans=buildings.flatMap(b=>b.levelPlans),candidateFunctionalM2=sum(floorPlans,f=>f.roomM2),candidateEquipmentM2=sum(floorPlans,f=>f.equipmentM2),candidateCommonM2=sum(floorPlans,f=>f.commonM2),candidateGrossM2=sum(floorPlans,f=>f.grossM2);
  const buildingGroundM2=sum(boxes,area),internalAccessM2=area(spine)+sum(accessNecks,area),unallocatedLocalReserveM2=W*H-buildingGroundM2-internalAccessM2;
  if(!close(candidateFunctionalM2,sourceFunctionalM2)||!close(candidateEquipmentM2,sourceEquipmentM2)||!close(candidateFunctionalM2+candidateEquipmentM2+candidateCommonM2,candidateGrossM2)||unallocatedLocalReserveM2<-EPS)return null;
- const core={scope:'unplaced-multi-building-campus-design-v1',sourceBuildingId:p.id,sourceProgramme:p.programme,campusType:g.type,localCampusRectangleM:[0,0,W,H],
+ const core={scope:'unplaced-multi-building-campus-design-v1',...(stacked?{alternativeMode:'stacked-by-original-function-floor',verticalRouteRequiresIndependentOwner:true,mutuallyExclusiveWithLowRise:true}:{}),sourceBuildingId:p.id,sourceProgramme:p.programme,campusType:g.type,localCampusRectangleM:[0,0,W,H],
   buildings,roomMappings:mappings,localAccessSpineM:spine,localAccessNecksM:accessNecks,localExternalEntrancesM:[{candidateId:'primary-local-entry',point:[0,SPINE/2],originalDoorMappingRequiresOwner:true},{candidateId:'secondary-local-entry',point:[W,SPINE/2],originalRoadConnectionRequiresOwner:true}],
   sourceReference:{functionalM2:sourceFunctionalM2,equipmentReserveM2:sourceEquipmentM2,commonM2:sourceCommonM2,grossM2:sourceGrossM2,templateRequiredCommonM2:templateCommonM2},
   campusCandidate:{functionalM2:candidateFunctionalM2,equipmentReserveM2:candidateEquipmentM2,buildingCommonM2:candidateCommonM2,buildingGrossM2:candidateGrossM2,buildingGroundM2,internalAccessM2,unallocatedLocalReserveM2,campusEnvelopeM2:W*H,additionalBuildingCommonM2:candidateCommonM2-sourceCommonM2},
@@ -135,10 +152,12 @@ export function inspectCampusComponentTopology(candidate,{localOriginWorld:origi
  const verified=topology?.candidateTopologyVerified===true&&topology.pin?.revision===core.sourceRevision&&topology.pin?.manifestDigest===core.boundaryManifestDigest&&topology.originalDoorPreserved===true&&topology.formalTopologyVerified===false;
  return {scope:'campus-component-frame-inspection-only-v1',candidateDigest:digest,components,externalEntrances,originalDoorPreserved,candidateTopologyVerified:verified,topology,originalFootprintReplacementRequiresOwner:true,actualLandRights:null,actualRoadAccess:null,placement:null,constructionEligible:false,formalWriteAuthorized:false};
 }
-export async function buildCampusCandidateIndex({map,survey,revision,baseManifestJson,baseManifestDigest,specializedManifestJson,specializedManifestDigest,readArchive,boundaryLocator,writeDistrict}={}){
+export async function buildCampusCandidateIndex({map,survey,revision,baseManifestJson,baseManifestDigest,specializedManifestJson,specializedManifestDigest,readArchive,boundaryLocator,writeDistrict,stackedReference=null}={}){
  const base=manifest(baseManifestJson,baseManifestDigest,revision,'baseline'),special=manifest(specializedManifestJson,specializedManifestDigest,revision,'specialized-additive');
  if(boundaryLocator&&(!hex(boundaryLocator.manifestDigest)||boundaryLocator.revision!==revision))throw Error('boundary owner pin mismatch');
  if(!survey||survey.districts?.length!==296||typeof readArchive!=='function')throw Error('original survey missing');
+ const stacked=stackedReference!==null;
+ if(stacked&&(!hex(stackedReference.expectedManifestDigest)||stackedReference.manifest?.digest!==stackedReference.expectedManifestDigest||stackedReference.manifest?.baseManifestDigest!==baseManifestDigest||stackedReference.manifest?.specializedManifestDigest!==specializedManifestDigest||stackedReference.manifest?.boundaryManifestDigest!==(boundaryLocator?.manifestDigest??null)||typeof stackedReference.readDistrict!=='function'))throw Error('low-rise reference pin required');
  const districts=[];
  for(const d of survey.districts){
   const refs=[['baseline',base.get(d.district)],['specialized-additive',special.get(d.district)]],plans=new Map();
@@ -147,21 +166,39 @@ export async function buildCampusCandidateIndex({map,survey,revision,baseManifes
    if(!a||a.districtId!==d.district||a.mapRevision!==revision||a.plans.length!==ref.buildingCount+(ref.legacyInteractionCount??0))throw Error('district archive mismatch '+d.district);
    for(const p of a.plans)if(groups.has(p.programme))plans.set(p.id,p);
   }
-  const byId=new Map(d.buildings.map(r=>[r.id,r])),candidates=[],unresolved=[],fitExisting=[];
+  let lowRise=null;
+  if(stacked){
+   const raw=await stackedReference.readDistrict(d.district);
+   const reference=readCampusCandidateDistrict({manifest:stackedReference.manifest,expectedManifestDigest:stackedReference.expectedManifestDigest,districtId:d.district,json:raw});
+   if(!reference)throw Error('old campus district reference invalid');
+   lowRise=new Map(reference.candidates.map(c=>[c.sourceBuildingId,c]));
+  }
+  const byId=new Map(d.buildings.map(r=>[r.id,r])),candidates=[],unresolved=[],fitExisting=[],notApplicable=[];
   for(const p of plans.values()){
    if(p.existingEnvelopeGeometryFits===true){fitExisting.push(p.id);continue}
    const rect=p.sourceFootprintRectWorld,sourceRecord=byId.get(p.id)??(p.sourceKind==='supplemental-original-registry'&&rect?{id:p.id,tileKey:p.sourceTileKey,footprintRectWorld:rect,originalDoorWorld:p.originalMarkerWorld,i:column(rect[0]+rect[2]/2),j:row(rect[1]+rect[3]/2)}:null);
-   const design=createCampusDesign(p),context=design&&nearbySource(map,p,sourceRecord,boundaryLocator);
+   if(stacked){
+    const source=selectedFloors(p),g=groups.get(p.programme),levelsByGroup=new Map();
+    for(const f of source??[])for(const room of f.rooms.filter(r=>r.use!=='equipment')){const k=campusGroup(p,g,room,true),a=levelsByGroup.get(k)??new Set();a.add(f.level);levelsByGroup.set(k,a);}
+    if(![...levelsByGroup.values()].some(v=>v.size>1)){notApplicable.push({sourceBuildingId:p.id,programme:p.programme,reason:'no-original-functional-group-spans-multiple-levels'});continue;}
+   }
+   const design=createCampusDesign(p,stacked),context=design&&nearbySource(map,p,sourceRecord,boundaryLocator);
    if(!design||!context){unresolved.push({sourceBuildingId:p.id,programme:p.programme,reason:design?'original-source-context-unverified':'multi-building-programme-packing-unverified'});continue}
-   const {digest,...fields}=design,core={...fields,sourceRevision:revision,sourceDistrictId:d.district,boundaryManifestDigest:boundaryLocator?.manifestDigest??null,sourceArchivePins:refs.map(([kind,r])=>({kind,digest:r.digest})),sourceContext:context};
+   let comparison=null;
+   if(stacked){
+    const low=lowRise.get(p.id);
+    if(!low||!close(low.sourceReference.functionalM2,design.sourceReference.functionalM2)||!close(low.sourceReference.equipmentReserveM2,design.sourceReference.equipmentReserveM2)||JSON.stringify(low.roomMappings.map(r=>r.sourceCandidateRoomId).sort())!==JSON.stringify(design.roomMappings.map(r=>r.sourceCandidateRoomId).sort())){unresolved.push({sourceBuildingId:p.id,programme:p.programme,reason:'low-rise-source-reference-mismatch'});continue;}
+    comparison={lowRiseCandidateDigest:low.digest,lowRiseBuildingGroundM2:low.campusCandidate.buildingGroundM2,lowRiseCampusEnvelopeM2:low.campusCandidate.campusEnvelopeM2,lowRiseCandidateGrossM2:low.campusCandidate.buildingGrossM2,buildingGroundDeltaM2:design.campusCandidate.buildingGroundM2-low.campusCandidate.buildingGroundM2,campusEnvelopeDeltaM2:design.campusCandidate.campusEnvelopeM2-low.campusCandidate.campusEnvelopeM2,candidateGrossDeltaM2:design.campusCandidate.buildingGrossM2-low.campusCandidate.buildingGrossM2,alternativesMutuallyExclusive:true,actualLandAvailability:null};
+   }
+   const {digest,...fields}=design,core={...fields,...(stacked?{lowRiseComparison:comparison}:{}),sourceRevision:revision,sourceDistrictId:d.district,boundaryManifestDigest:boundaryLocator?.manifestDigest??null,sourceArchivePins:refs.map(([kind,r])=>({kind,digest:r.digest})),sourceContext:context};
    const candidate={...core,digest:h(core)};
    candidates.push(candidate);
   }
-  const core={scope:'campus-candidate-district-v1',districtId:d.district,cityId:d.city,sourceRevision:revision,formalWriteAuthorized:false,candidates,unresolved,fitExisting,actualAvailableLand:null,actualCapacity:null};
+  const core={scope:'campus-candidate-district-v1',districtId:d.district,cityId:d.city,sourceRevision:revision,formalWriteAuthorized:false,candidates,unresolved,fitExisting,...(stacked?{notApplicable}:{}),actualAvailableLand:null,actualCapacity:null};
   const digest=h(core);await writeDistrict?.({...core,digest});
-  districts.push({districtId:d.district,cityId:d.city,digest,sourceFacilities:plans.size,candidateCount:candidates.length,unresolvedCount:unresolved.length,existingEnvelopeFitCount:fitExisting.length,byType:Object.fromEntries([...new Set(candidates.map(c=>c.campusType))].map(t=>[t,candidates.filter(c=>c.campusType===t).length])),actualAvailableLand:null,actualCapacity:null});
+  districts.push({districtId:d.district,cityId:d.city,digest,sourceFacilities:plans.size,candidateCount:candidates.length,unresolvedCount:unresolved.length,existingEnvelopeFitCount:fitExisting.length,...(stacked?{stackedNotApplicableCount:notApplicable.length}:{}),byType:Object.fromEntries([...new Set(candidates.map(c=>c.campusType))].map(t=>[t,candidates.filter(c=>c.campusType===t).length])),actualAvailableLand:null,actualCapacity:null});
  }
- const core={scope:'campus-candidate-national-index-v1',revision,baseManifestDigest,specializedManifestDigest,boundaryManifestDigest:boundaryLocator?.manifestDigest??null,districts,formalWriteAuthorized:false,actualAvailableLand:null,actualCapacity:null};
+ const core={scope:'campus-candidate-national-index-v1',revision,baseManifestDigest,specializedManifestDigest,boundaryManifestDigest:boundaryLocator?.manifestDigest??null,...(stacked?{alternativeMode:'stacked-by-original-function-floor',lowRiseManifestDigest:stackedReference.expectedManifestDigest,mutuallyExclusiveWithLowRise:true}:{}),districts,formalWriteAuthorized:false,actualAvailableLand:null,actualCapacity:null};
  return {...core,digest:h(core)};
 }
 export function renderCampusAlternativeSvg(c){
