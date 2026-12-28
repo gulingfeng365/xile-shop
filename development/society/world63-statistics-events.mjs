@@ -2,6 +2,8 @@
 // intervals, not the first N identities, current map sprites or job slots.
 import {populationIndexInfo, populationIndexVersion} from './world63-pop-generated-index.mjs';
 
+import {transportTable,transportMetrics,workWalk,vehicleSQL,modeProjection} from './world63-statistics-transport.mjs';
+
 const districts = new Map(populationIndexInfo().districts.map(d => [d.district, d]));
 const integer = x => Number.isSafeInteger(x) && x >= 0;
 export const statisticsPeriods = Object.freeze({hour: 3600000, day: 86400000});
@@ -58,7 +60,7 @@ const motionSources = ['world63_formal_motion_heads', 'world63_formal_motion_rec
 const commuteSources = ['world63_npc_bakery_commute_trips', 'world63_npc_bakery_commute_intents',
   'world63_npc_wage_reservations'];
 const cidIndex='society_pop_source_cid_idx';
-export const statisticsEventTables = Object.freeze([...memberSources,...housingSources,...shiftSources,...motionSources,...commuteSources]);
+export const statisticsEventTables = Object.freeze([...memberSources,...housingSources,...shiftSources,...motionSources,...commuteSources,transportTable]);
 const selectionIndex='world63_formal_job_choice_post_selection';
 const sources = [cidIndex,selectionIndex,...statisticsEventTables];
 const schemaSQL = `SELECT name FROM sqlite_master WHERE type IN ('table','index') AND name IN (${sources.map(() => '?').join(',')})`;
@@ -97,7 +99,7 @@ export async function readBatchShiftKeys(db,head,windows,tables) {
   return result.entries;
 }
 
-function gates(motion,{indexed,offline,shift,exact,selected,shiftKeys}) {
+function gates(motion,{transport,indexed,offline,shift,exact,selected,shiftKeys}) {
   // For a bounded set of ordinals, probe by canonical TEXT keys. A decimal
   // prefix such as "1" would otherwise also visit every key from "10" to
   // "19999999" across the differing key widths.
@@ -120,6 +122,7 @@ function gates(motion,{indexed,offline,shift,exact,selected,shiftKeys}) {
   if(motion) {
     if (!points) checks.push(exceeds(heads+' '+activeRange,motionReadLimit));
     checks.push(exceeds(receipts,motionReadLimit));
+    if(transport)checks.push(exceeds(actorRange(transportTable),motionReadLimit));
   }
   else checks.push(exceeds(actorRange('society_pop_members')),exceeds(actorRange('society_pop_events')));
   const choices=!motion && shift && !shiftKeys ? exceeds('s CROSS JOIN '+selectionFrom(selected)) : '0';
@@ -272,11 +275,13 @@ const onCommute = `EXISTS(SELECT 1 FROM world63_npc_bakery_commute_intents i
  AND length(t.origin_receipt)>0 AND length(t.approval_digest)=64)`;
 
 function motionSQL(flags) {
-  const {commute,indexed,both}=flags;
+  const {commute,indexed,both,transport}=flags;
+  const purpose=[...(commute?[onCommute]:[]),...(transport?[workWalk]:[])].join(' OR ')||'NULL';
+  const modes=transport?modeProjection(both):null;
   return `${gates(true,flags)}, walks AS NOT MATERIALIZED (
   SELECT b.area, CAST(r.subject_key AS INTEGER) ordinal, r.world_ms=s.now AND r.request_id=h.last_request atHead,
    ${both?'r.world_ms>s.now-3600000 withinHour,':''}
-   ${commute ? onCommute : 'NULL'} commute
+   ${purpose} commute${transport?", 'walk' mode":''}
   FROM s CROSS JOIN b CROSS JOIN world63_formal_motion_heads h
   CROSS JOIN world63_formal_motion_receipts r ON r.epoch_id=h.epoch_id AND r.epoch_at=h.epoch_at
    AND r.subject_kind=h.subject_kind AND r.subject_key=h.subject_key AND r.cid=h.cid
@@ -302,16 +307,17 @@ function motionSQL(flags) {
         (h.cid,h.generation,h.seq,h.topology_hash,h.x,h.y,h.world_ms,h.world_version,h.real_ms))
    AND NOT EXISTS(SELECT 1 FROM society_pop_members m WHERE m.epoch_id=s.eid AND m.epoch_at=s.origin
     AND m.ordinal=CAST(h.subject_key AS INTEGER) AND (m.cid<>h.cid OR m.generation<>h.generation OR m.source_kind<>'generated-npc'))
+  ${transport?vehicleSQL(both,noCollision('v.cid',indexed)):''}
  ), travelers AS (
   SELECT area, ordinal,
   ${both?'max(withinHour) walkedHour, max(withinHour AND commute) workHour,':''}
-  max(atHead) moving, max(commute) commuted, max(atHead AND commute) commuting
+  max(atHead) moving, max(commute) commuted, max(atHead AND commute) commuting${modes?.grouped??''}
   FROM walks GROUP BY area,ordinal
  )
  SELECT areas.area,limited, count(ordinal) travelled, count(*) FILTER(WHERE moving) moving,
- ${both?'count(*) FILTER(WHERE walkedHour) travelledHour, '+(commute?'count(*) FILTER(WHERE workHour)':'NULL')+' commutedHour,':''}
- ${commute ? 'count(*) FILTER(WHERE commuted)' : 'NULL'} commuted,
- ${commute ? 'count(*) FILTER(WHERE commuting)' : 'NULL'} commuting
+ ${both?'count(*) FILTER(WHERE walkedHour) travelledHour, '+(commute||transport?'count(*) FILTER(WHERE workHour)':'NULL')+' commutedHour,':''}
+ ${commute||transport ? 'count(*) FILTER(WHERE commuted)' : 'NULL'} commuted,
+ ${commute||transport ? 'count(*) FILTER(WHERE commuting)' : 'NULL'} commuting${modes?.counted??''}
  FROM guard CROSS JOIN areas LEFT JOIN travelers USING(area) GROUP BY areas.area`;
 }
 
@@ -325,7 +331,9 @@ const check = (row, keys, size) => keys.every(k => row[k] === null || integer(ro
 export function sumStatisticsEvents(rows,period) {
   const result=emptyStatisticsEvents(period);
   if (!rows.length) return result;
-  for (const key of [...Object.keys(emptyMembers),...Object.keys(emptyMotion),'covered']) {
+  const extra=rows.some(row=>Object.hasOwn(row,'walked'))?transportMetrics:[];
+  for(const key of extra)result[key]=null;
+  for (const key of [...Object.keys(emptyMembers),...Object.keys(emptyMotion),...extra,'covered']) {
     if (rows.every(x=>integer(x[key]) && x.period===period))
       result[key]=rows.reduce((n,x)=>n+x[key],0);
   }
@@ -346,7 +354,7 @@ async function eventBatch(db,flags,bind) {
     }
     if (flags.motion) {
       reads.push(bind(motionSQL(flags)));
-      fields.push([...Object.keys(emptyMotion),...(flags.both?['travelledHour','commutedHour']:[])]);
+      fields.push([...Object.keys(emptyMotion),...(flags.transport?modeProjection(flags.both).names:[]),...(flags.both?['travelledHour','commutedHour']:[])]);
     }
     const rows=await db.batch(reads);
     if(rows.length!==reads.length)throw Error('missing statistics batch rows');
@@ -395,7 +403,7 @@ export async function readStatisticsEventGroups(db,scope,period='hour',{offline=
     if (exact && [...ranges.sizes.values()].reduce((n,x)=>n+x,0)>eventReadLimit) return null;
     const tables=knownTables??await readStatisticsSchema(db);
     const has=names=>names.every(n=>tables.has(n));
-    const flags={offline,both,exact,shiftKeys,selected:tables.has(selectionIndex),indexed:tables.has(cidIndex),members:has(memberSources),motion:has(motionSources)&&has(identitySources),
+    const flags={offline,both,exact,shiftKeys,transport:tables.has(transportTable)&&has(memberSources),selected:tables.has(selectionIndex),indexed:tables.has(cidIndex),members:has(memberSources),motion:has(motionSources)&&has(identitySources),
       housing:has(housingSources),shift:has(shiftSources),commute:has(commuteSources)};
     const bind=sql=>db.prepare(sql).bind(epochId,epochAt,worldVersion,worldMs,worldMs-statisticsPeriods[period],
       ranges.json,...(sql.includes('?7')?[shiftKeys]:[]));
@@ -404,6 +412,7 @@ export async function readStatisticsEventGroups(db,scope,period='hour',{offline=
         !sameStatisticsHead(rows[0].results[0],scope)) return null;
     const grouped=new Map();
     for (const [area,covered] of ranges.sizes) grouped.set(area,{...emptyStatisticsEvents(period),covered});
+    if(flags.transport)for(const row of grouped.values())for(const key of transportMetrics)row[key]=null;
     for (let i=1;i<rows.length;i++) {
       const {success,results}=rows[i];
       if (!success || results.length!==grouped.size || new Set(results.map(x=>x.area)).size!==grouped.size) return null;
