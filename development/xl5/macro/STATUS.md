@@ -323,3 +323,9 @@ node fixtures/industry.mjs 12 baseline operating。CITY_NATIONAL=1 node --test -
 接续 5e7b6eec。在已校准的经营情景按同一份家庭预算盘点结果拆到出资人。只在第一期按原家庭开局权重分一次，之后读回上期实际入账后的个人存款，消费从各成年人现有余额分摊，税后工资只进本人账户。未成年不出资，养老金与补助另列。R849 原银行每区每期独立内存副本。返回金额先核对本区已扣款，超出则报错，不向其他地区自动融资。跨期校验出勤摘要、地区、户序、年龄分类与个人余额摘要，只输出城市汇总和全区核验结果。
 
 node --test --test-isolation=none test/{pay-account,payroll-bank,funded-families,household-cash}.test.mjs 13/13，覆盖误换人员、错误重分、越月和冻结。全国实测命令为 CITY_NATIONAL=1 node fixtures/payroll-continuity.mjs "$LIFE_REPO" "$MONTH1" "$MONTH2" "$MONTH3"。正在执行，未标记全年或季度到账通过。
+
+## P0-PLN · 全国统筹原银行清分 · 17:49 UTC
+
+接续 a3abdf36。首月先验检查拦下 14 个本区代扣少于本区养老金与补助的地区。#26 实际只有全国缴费返还上限，逐区强制自给与原模型不符。改在同一批次内组合有结余的区和有缺口的区，沿用原 R849 代扣回执，按原净薪、支出和应返金额分到个人。仅用于控制隔离数据库的内存，未设立新财政账户或银行。工资逐区落实到原 4 家企业，未互相代发。终态按原区序读回存款，覆盖区数与真实事务数分列。资金总额不足直接失败。
+
+node --test --test-isolation=none test/{pool,payroll-bank,pay-account}.test.mjs 9/9。多区合计、雇主冻结整批回滚、重复支付、跨月、重户及全国不足均有验证。季度全量按上条命令重跑，待记录结果。

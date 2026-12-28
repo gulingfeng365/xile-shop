@@ -1,6 +1,6 @@
 // Isolated replay through the original society_guard / society_post triggers.
 // No file, production binding, externally supplied bank or new ledger.
-// One district per throwaway preview, one closed period per replay.
+// One funded group per throwaway preview, one closed period per replay.
 import {createHash} from 'node:crypto';
 import {check,sectorKeys,sum,calibration} from '../src/calibration.mjs';
 import {add,requireInt} from '../src/money.mjs';
@@ -18,7 +18,7 @@ const withheld='xl5_macro_withheld';
 const merchant='xl5_macro_sellers';
 function seal(q){
   const hash=createHash('sha256');
-  hash.update(JSON.stringify([q.period,q.worldMs,q.district,q.firms,q.records.length]));
+  hash.update(JSON.stringify([q.period,q.worldMs,q.district,q.firms,q.records.length,q.pool]));
   for(const column of [q.flags,q.records,q.opening,q.charges])hash.update(column);
   if(q.spend){hash.update(q.spend);hash.update(q.returned)}
   return hash.digest('hex');
@@ -43,9 +43,12 @@ export async function bankPreview(q,visit){
     const extended=spend!==undefined||returned!==undefined;
     if(extended)check([spend,returned].every(a=>a instanceof Uint32Array&&a.length===records.length),
       'missing expense or transfer');
+    const areas=q.pool??[q.district];
+    check(Array.isArray(areas)&&areas.length>0&&areas.length<=296&&areas.every(v=>typeof v==='string'&&v.length>0)&&
+      new Set(areas).size===areas.length&&areas[0]===q.district,'district pool');
     check(flags instanceof Uint8Array&&records instanceof Uint32Array&&
       [opening,charges].every(v=>v instanceof Uint32Array)&&[flags,opening,charges].every(v=>v.length===records.length)&&
-      records.length>0&&firms.length===4&&requireInt(worldMs,1)>0,'payroll columns');
+      records.length>0&&firms.length===4*areas.length&&requireInt(worldMs,1)>0,'payroll columns');
     const tag=seal(q);
     const user=db.prepare("INSERT INTO users VALUES(?,?,'','',0,'')");
     const account=db.prepare("INSERT INTO bank_accounts VALUES(?,?,?,0,'')");
