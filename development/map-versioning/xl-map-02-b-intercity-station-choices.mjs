@@ -35,7 +35,7 @@ export function createIntercityStationChoices(world,{index,registry,registryPin,
   return {...local,line:linePin(l),fromStopIndex,toStopIndex,fromStation:{id:a.id,name:a.name,recordDigest:a.recordDigest},toStation:{id:b.id,name:b.name,recordDigest:b.recordDigest},road,stationPagePins:stationPagePins.map(p=>({districtId:p.districtId,districtDigest:p.districtDigest})),lineShardPins:l.shardPins,expectedBaseDigest,registryDigest:registryPin.registryDigest};
  }
  function walkingEnd(door,station){
-  if(door.districtId!==station.districtId||!adjacent(world.at(...door.point),world.at(...station.point)))return null;
+  if(door.id===station.id||eq(door.point,station.point)||door.districtId!==station.districtId||!adjacent(world.at(...door.point),world.at(...station.point)))return null;
   const key=hash([door.id,door.entranceRecordDigest,station.id,station.recordDigest,sourcePin,registryPin.registryDigest]);
   if(!approaches.has(key)){while(approaches.size>=maxCachedApproaches)approaches.delete(approaches.keys().next().value);approaches.set(key,proveOriginalDoorToMappedStation(world,{station,door,cityId:station.cityId,maxNodes,allowAdjacent:true}));}
   return approaches.get(key);
@@ -54,7 +54,7 @@ export function createIntercityStationChoices(world,{index,registry,registryPin,
   const fromWalk=walkingEnd(home,a),toWalk=walkingEnd(destination,b);
   const sourceLine={...q.line,passengerSourceCatalogue:true,stationOrderOnly:true,completePhysicalRouteVerified:false,originalTransitionCount:l.transitions.length,unverifiedTransitionCount:l.unverifiedTransitionCount??null,unknownSourceSegments:l.unknown.length,roadOwnerPin:road,railAlignmentSourceOnly:railModes.has(l.mode),operationAuthority:null};
   const sourceStations={origin:a,destination:b};
-  if(!fromWalk||!toWalk)return failure('original-door-to-station-marker-connection-unverified',{originWalkVerified:!!fromWalk,destinationWalkVerified:!!toWalk,sourceLine,sourceStations});
+  if(!fromWalk||!toWalk||!(fromWalk.distanceMetres>0)||!(toWalk.distanceMetres>0))return failure('original-door-to-station-marker-connection-unverified',{originWalkVerified:!!fromWalk,destinationWalkVerified:!!toWalk,sourceLine,sourceStations});
   const end=current(q),latest=end?.transit.lines.find(x=>x.lineId===q.line.lineId);
   if(!end||!latest||!eq(linePin(latest),q.line)||l.shardPins.some(p=>end.index.shards.find(s=>s.districtId===p.districtId)?.digest!==p.digest))return failure('original-line-or-candidate-base-pin-changed');
   const reverse=[...toWalk.path].reverse();
@@ -74,7 +74,7 @@ export function createIntercityStationChoices(world,{index,registry,registryPin,
 export function scanIntercityStationChoices(world,{transit,sourceDirectory,service,maxPairsPerLine=4,onProgress=null}={}){
  if(transit?.lines?.length!==199||sourceDirectory?.scope!=='original-A-public-source-pages-only'||!service?.query||!Number.isSafeInteger(maxPairsPerLine)||maxPairsPerLine<1||maxPairsPerLine>8)throw Error('national original passenger source sample required');
  const homes=new Map(),destinations=new Map();for(const [rows,g] of [[sourceDirectory.homes,homes],[sourceDirectory.destinations,destinations]])for(const r of rows){const a=g.get(r.districtId)??[];a.push(r);g.set(r.districtId,a)}
- function nearby(rows,station){const t=world.at(...station.point);return rows.map(r=>({...r,lowerBound:dist(r.point,station.point)})).sort((a,b)=>a.lowerBound-b.lowerBound||a.id.localeCompare(b.id)).filter(r=>r.lowerBound<=1800&&adjacent(world.at(...r.point),t)&&service.doorGround(r));}
+ function nearby(rows,station){const t=world.at(...station.point);return rows.map(r=>({...r,lowerBound:dist(r.point,station.point)})).sort((a,b)=>a.lowerBound-b.lowerBound||a.id.localeCompare(b.id)).filter(r=>r.id!==station.id&&!eq(r.point,station.point)&&r.lowerBound<=1800&&adjacent(world.at(...r.point),t)&&service.doorGround(r));}
  const chosen=new Map();function choose(l,i,station,role,rows){
   const key=station.id+'\0'+station.recordDigest+'\0'+role;
   if(chosen.has(key))return chosen.get(key);

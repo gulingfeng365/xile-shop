@@ -79,10 +79,10 @@ function walk(world,station,door,cityId,maxNodes,allowAdjacent=false){
 export function proveOriginalDoorToMappedStation(world,{station,door,cityId,maxNodes=1600,allowAdjacent=true}={}){
  if(!station||!door||!point(station.point)||!point(door.point)||!Number.isSafeInteger(maxNodes)||maxNodes<1||maxNodes>5000)return null;
  const a=world.at(...station.point),b=world.at(...door.point),m=a?.stops?.[station.id];
- const bus=station.id==='stop'+a?.key&&m?.[2]==='公交站'&&m?.[3]==='查看公交站牌',rail=station.id==='metro-'+a?.key&&['进入高铁候车厅','进入铁路候车厅'].includes(m?.[3]);
- if(!a||!b||a.key!==station.tileKey||b.key!==door.tileKey||(!bus&&!rail)||!same(m.slice(0,2),station.point)||!b.lots?.some(l=>l.plotId===door.id&&l.use)||!same(b.stops?.[door.id]?.slice(0,2),door.point)||district(station.point)!==door.districtId||cityByDistrict.get(door.districtId)!==cityId)return null;
+ const bus=station.id==='stop'+a?.key&&m?.[2]==='公交站'&&m?.[3]==='查看公交站牌',rail=station.id==='metro-'+a?.key&&['进入高铁候车厅','进入铁路候车厅'].includes(m?.[3]),air=station.id==='metro-'+a?.key&&m?.[3]==='进入航站楼';
+ if(!a||!b||a.key!==station.tileKey||b.key!==door.tileKey||(!bus&&!rail&&!air)||!same(m.slice(0,2),station.point)||!b.lots?.some(l=>l.plotId===door.id&&l.use)||!same(b.stops?.[door.id]?.slice(0,2),door.point)||district(station.point)!==door.districtId||cityByDistrict.get(door.districtId)!==cityId)return null;
  const r=walk(world,station,door,cityId,maxNodes,allowAdjacent);
- return r?{...r,sourceStationKind:bus?'original-mapped-bus-stop-marker':'original-mapped-rail-terminal-gate',stationMarkerOnly:true,boardingBerthVerified:false,indoorAdmission:null,actualAccessPermission:null}:null;
+ return r?{...r,sourceStationKind:bus?'original-mapped-bus-stop-marker':air?'original-mapped-airport-terminal-gate':'original-mapped-rail-terminal-gate',stationMarkerOnly:true,boardingBerthVerified:false,indoorAdmission:null,actualAccessPermission:null}:null;
 }
 export function createDoorBusComposition(world,{index,registry,registryPin,expectedBaseDigest,readCurrentPins,maxCompilerWork=30000,maxNodes=1600,maxCachedRoutes=32}={}){
  if(index?.shards?.length!==296||!registry?.summary(registryPin)||registryPin.revision!==index.pin.sourceRevision||registryPin.manifestDigest!==index.pin.manifestDigest||!sha(expectedBaseDigest)||typeof readCurrentPins!=='function'||!Number.isSafeInteger(maxCompilerWork)||maxCompilerWork<1||maxCompilerWork>80000||!Number.isSafeInteger(maxNodes)||maxNodes<1||maxNodes>5000||!Number.isSafeInteger(maxCachedRoutes)||maxCachedRoutes<1||maxCachedRoutes>64)throw Error('exact A source/base pins and bounded work required');
