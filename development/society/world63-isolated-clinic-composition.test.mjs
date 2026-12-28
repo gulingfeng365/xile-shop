@@ -79,9 +79,13 @@ test('actual two-person interior movement + registered isolated seat and equipme
  async function advance(i,space,target){
   const to=target==='exit'?space.landing:space.stations.find(s=>s.id===target).position;
   for(let j=0;j<35;j++){
-   await delay(1450);
+   await delay(900);
    let v=await act(i,'walk',space.plotId,target);
-   if(v.code==='fresh-hold-required'){await ok(i,'hold',space.plotId);await delay(1100);v=await act(i,'walk',space.plotId,target)}
+   // Keep original strict <=2s movement gate; retry only explicit stale
+   // rejection (no write) using real stationary renewals, never catch up.
+   for(let retry=0;v.code==='fresh-hold-required'&&retry<4;retry++){
+    await delay(125);await ok(i,'hold',space.plotId);await delay(750);v=await act(i,'walk',space.plotId,target);
+   }
    assert.equal(v.ok,true,JSON.stringify(v));
    if(v.position[0]===to[0]&&v.position[1]===to[1])return v;
   }throw Error('actual mapped route did not converge');
@@ -107,7 +111,7 @@ test('actual two-person interior movement + registered isolated seat and equipme
   sql.prepare('INSERT INTO isolated_clinic_attendance VALUES(?,?,?,?,?,?,?,?,?)').run('player-a','player-cid',1,4,0,2,epochAt,epochAt,'isolated-actual-role-attendance');
   const keys=await Promise.all([crypto.subtle.generateKey('Ed25519',true,['sign','verify']),crypto.subtle.generateKey('Ed25519',true,['sign','verify'])]);
   const adapter=await createIsolatedClinicComposition({authority:isolatedClinicAuthority,env,db,interiorOwner:owner,patientRequest:other,providerRequest:own,capacityKeys:keys[0],positionKeys:keys[1],
-   getVerifiedMap:async p=>({epochId,epochAt,worldVersion:2,worldMs:epochAt,map}),workplaceSpace});
+   getVerifiedMap:async p=>({epochId,epochAt,worldVersion:sql.prepare('SELECT version FROM society_world').get().version,worldMs:epochAt,map}),workplaceSpace});
   assert.ok(adapter);
   const reg=await adapter.command('patient',{op:'register',request:'actual-reg'});assert.equal(reg.ok,true,JSON.stringify(reg));
   const call=await adapter.command('provider',{op:'call',request:'actual-call',ticket:reg.ticket.ticket,revision:reg.ticket.revision});assert.equal(call.ok,true,JSON.stringify(call));
@@ -121,5 +125,17 @@ test('actual two-person interior movement + registered isolated seat and equipme
   sql.exec('BEGIN IMMEDIATE');try{receipt();sql.prepare(l.link.sql).run(...l.link.bind);sql.prepare("UPDATE society_entities SET revision=3,body=? WHERE kind='people' AND entity_id='player-other'").run(JSON.stringify(p));sql.prepare("UPDATE society_entities SET revision=3,body=? WHERE kind='firms' AND entity_id='4'").run(JSON.stringify(f));sql.exec('UPDATE society_world SET version=3');sql.exec('COMMIT')}catch(e){sql.exec('ROLLBACK');throw e}
   assert.equal(p.health,85);assert.equal(f.stock,9);assert.equal(sql.prepare('SELECT deposit FROM bank_accounts').get().deposit,88);assert.equal(sql.prepare('SELECT COUNT(*) n FROM clinic_queue_care_links').get().n,1);
   assert.throws(receipt);assert.equal(sql.prepare('SELECT deposit FROM bank_accounts').get().deposit,88);
+  // The committed care advanced canonical world. Old interior leases cannot
+  // authorize completion. Renew each through actual original hold and lease.
+  assert.equal((await adapter.command('provider',{op:'complete',request:'complete-old-frame',ticket:reg.ticket.ticket,revision:call.ticket.revision})).ok,false);
+  await delay(Math.max(150,Math.max(pp.leaseUntilRealMs,dp.leaseUntilRealMs)-Date.now()+150));
+  await ok(0,'hold',clinic.plotId);await ok(2,'hold',clinic.plotId);await delay(130);
+  await ok(0,'lease',clinic.plotId,clinic.room+'/base-0');await delay(130);await ok(2,'lease',clinic.plotId,clinic.room+'/service');
+  const pp2=await owner.readOwnEvidence(other,env),dp2=await owner.readOwnEvidence(own,env);assert.ok(pp2&&dp2);
+  assert.equal(pp2.worldVersion,3);assert.equal(dp2.worldVersion,3);
+  sql.prepare("UPDATE isolated_clinic_resource_head SET world_version=3,registry_revision=2,receipt=?,lease_id=?,expires=? WHERE firm=4").run('registry-fixture-v2','resource-lease-fixture-v2',Math.min(pp2.leaseUntilRealMs,dp2.leaseUntilRealMs));
+  const complete=await adapter.command('provider',{op:'complete',request:'actual-completion',ticket:reg.ticket.ticket,revision:call.ticket.revision});
+  assert.equal(complete.ok,true,JSON.stringify(complete));assert.equal(sql.prepare('SELECT status FROM clinic_queue_tickets').get().status,'completed');
+  assert.equal(sql.prepare('SELECT deposit FROM bank_accounts').get().deposit,88);assert.equal(sql.prepare('SELECT COUNT(*) n FROM clinic_queue_care_links').get().n,1);
  }finally{sql.close()}
 });
