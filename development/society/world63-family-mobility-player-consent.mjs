@@ -28,7 +28,7 @@ export function familyConsentScope(identity,manifestId){
  return Object.freeze({...pick(s,basis),manifestId,sourceKind:'player',memberRevision:s.revision});
 }
 function verifiedOffer(raw,q){
- if(!raw||!same(raw,q)||raw.verified!==true||raw.completePeriod!==true||raw.stockVerified!==true||
+ if(!raw||!same(raw,q)||raw.verified!==true||raw.offerApproved!==true||raw.consent===true||raw.personalConfirmation===true||raw.completePeriod!==true||raw.stockVerified!==true||
   raw.budgetApproved!==true||raw.travelVerified!==true||raw.modelOnly===true||raw.automaticPurchaseApproved===true||
   !code(raw.approval)||!code(raw.sourceReceipt)||!privatePassenger(raw.model)||!nat(raw.city)||raw.city>=63||
   !nat(raw.maxPrice)||raw.maxPrice<=0||!nat(raw.until)||raw.until<=q.worldMs||
