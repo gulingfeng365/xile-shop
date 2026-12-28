@@ -2,6 +2,8 @@
 // below are conservative game-planning assumptions per named functional room.
 // No capacity is derived from a building name, floor count or gross floor area.
 import {createHash} from 'node:crypto';
+import {address,industries} from '../../site/city2d-jobs.js';
+import {mapCities} from '../../site/city2d-cities.js';
 import {evaluateCandidateCapacity} from './xl-map-02-e-candidate-capacity.mjs';
 const h=x=>createHash('sha256').update(JSON.stringify(x)).digest('hex');
 const sha=s=>createHash('sha256').update(s).digest('hex');
@@ -75,7 +77,7 @@ export function createFunctionalCapacitySource({manifestJson,manifestDigest,cata
     const a=decodeDistrictArchive(raw,ref.digest);
     if(!a||a.districtId!==districtId||a.cityId!==ref.cityId||a.mapRevision!==revision||(a.archiveKind??'base')!==kind||a.formalWriteAuthorized!==false||new Set(a.plans?.map(x=>x.id)).size!==a.plans?.length)return null;
     const totals=Object.fromEntries(policies.map(p=>[p.policyId,{policy:p,matchedBuildings:0,matchedRooms:0,knownAreaBuildings:0,evidencePinPresentBuildings:0,evidenceRecordMatchedBuildings:0,areaScenarioUnits:null,equipmentScenarioUnits:null,complianceScenarioUnits:null,fullyCheckedScenarioUnits:null,formalCapacity:null}]));
-    let skippedLegacy=0;const noPolicy=new Set();
+    let skippedLegacy=0;const noPolicy=new Set(),sectorPolicies=[];const cityIndex=mapCities.findIndex(c=>c.id===a.cityId);
     for(const plan of a.plans){
      if(plan.sourceDistrictId!==districtId||plan.actualOperatingCapacity!==null||plan.constructionEligible!==false)return null;
      if(plan.sourceKind==='legacy-interaction-box-only'){skippedLegacy++;continue;}
@@ -93,6 +95,10 @@ export function createFunctionalCapacitySource({manifestJson,manifestDigest,cata
       if(!result?.rows.length)continue;
       t.matchedRooms+=result.rows.length;t.knownAreaBuildings++;
       t.areaScenarioUnits=(t.areaScenarioUnits??0)+result.areaScenarioUnits;
+      const sector=plan.classification?.source==='original-fixed-worksite-sector-registry'?plan.classification.sector:null;
+      if(kind==='specialized-additive'&&Number.isSafeInteger(sector)&&sector>=0&&sector<industries.length&&cityIndex>=0&&address(cityIndex,sector).id===plan.id){
+       sectorPolicies.push({sector,siteId:plan.id,policyId:p.policyId,unit:p.unit,matchedRooms:result.rows.length,areaScenarioUnits:result.areaScenarioUnits,equipmentScenarioUnits:result.equipmentScenarioUnits,complianceScenarioUnits:result.complianceScenarioUnits,formalCapacity:null});
+      }
       // Evidence is tracked independently, with completeness counters.
       for(const k of ['equipmentScenarioUnits','complianceScenarioUnits','fullyCheckedScenarioUnits']){
        const count=k+'KnownBuildings';t[count]??=0;if(result[k]!==null){t[count]++;t[k]=(t[k]??0)+result[k];}
@@ -103,7 +109,7 @@ export function createFunctionalCapacitySource({manifestJson,manifestDigest,cata
      for(const k of ['equipmentScenarioUnits','complianceScenarioUnits','fullyCheckedScenarioUnits'])if((t[k+'KnownBuildings']??0)!==t.matchedBuildings)t[k]=null;
      t.completeAreaScenarioUnits=t.matchedBuildings>0&&t.knownAreaBuildings===t.matchedBuildings?t.areaScenarioUnits:null;
     }
-    const core={scope:'functional-room-capacity-district-v1',districtId,cityId:a.cityId,revision,archiveKind:kind,archiveDistrictDigest:ref.digest,evidenceDigest:evidencePins.get(districtId)??null,policyDigest:catalog.digest,sourceDigest,sourceBuildings:a.plans.length-skippedLegacy,legacyInteractionOnly:skippedLegacy,unconfiguredBuildings:noPolicy.size,totals,formalCapacity:null,formalWriteAuthorized:false};
+    const core={scope:'functional-room-capacity-district-v1',districtId,cityId:a.cityId,revision,archiveKind:kind,archiveDistrictDigest:ref.digest,evidenceDigest:evidencePins.get(districtId)??null,policyDigest:catalog.digest,sourceDigest,sourceBuildings:a.plans.length-skippedLegacy,legacyInteractionOnly:skippedLegacy,unconfiguredBuildings:noPolicy.size,totals,sectorPolicies,formalCapacity:null,formalWriteAuthorized:false};
     return {...core,digest:h(core)};
    }catch{return null}
   },
