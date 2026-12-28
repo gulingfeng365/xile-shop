@@ -1,0 +1,41 @@
+{
+  "scope": "current-C45-original-drive-sidewalk-durable-source-observation-v1",
+  "sourcePin": {
+    "sourceRevision": "df9f7d64ef055fa51ee71226381734b749f8b79e",
+    "manifestDigest": "f3650edd84f62293298d85b7b6a5efb2d315c417bad084a09e5a6995775d5044",
+    "registryDigest": "baf6128e58af88093a407b9948e7b3b1cd4a6fa31915c3ab5369bb6b5cc260fa"
+  },
+  "sourceC45Commit": "12bbd50cdaf4a5343da1b5d20b0860e51552f364",
+  "sourceC45RawSha256": "7dfe54ada71c0799497fbb7cc82cbb2c20d879b21f72db0e0c4582b61661f716",
+  "originalNewAlternativeCount": 36,
+  "cNewWitnessOccurrences": 3293,
+  "cOldBaseWitnessOccurrences": 34,
+  "historicalB25GroundResultsChanged": false,
+  "actualOriginalMapChanged": false,
+  "sourceOnly": true,
+  "candidateOnly": true,
+  "actualLandRights": null,
+  "actualRoadClearance": null,
+  "actualVehicleSafety": null,
+  "actualPedestrianClearance": null,
+  "completeWalkVerified": false,
+  "fullRoadClearanceVerified": false,
+  "formalWriteAuthorized": false,
+  "activationEligible": false,
+  "constructionEligible": false,
+  "reviewDigest": "86a492e925800e33bcdfda89e7daa1174131150b3db7ed4c49e7dbf56176ef11",
+  "rawSourceReviewDigest": "86a492e925800e33bcdfda89e7daa1174131150b3db7ed4c49e7dbf56176ef11",
+  "cWitnessColumns": [
+    "x",
+    "y",
+    "tileKey",
+    "horizontalDistanceWorldUnits",
+    "verticalDistanceWorldUnits"
+  ],
+  "cWitnessConstants": {
+    "vehicleClassificationBranch": "original-local-vehicle-sidewalk-band",
+    "horizontalLimitWorldUnits": 123,
+    "verticalLimitWorldUnits": 94,
+    "vehicleSpeedMultiplier": 0.42
+  }
+}
