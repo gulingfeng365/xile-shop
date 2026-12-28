@@ -39,15 +39,16 @@ const hubs=districts.map(d=>{
  return {district:d.id,city,population:d.population,length:link.length};
 });
 
+function openForTrip(now,city){
+ for(let tick=Math.floor(now/shiftMs);tick<=Math.floor((now+shiftMs)/shiftMs);tick++)
+  if(!access({tick},city))return false;
+ return true;
+}
 function roadTable(now){
  const distance=cities.map((_,a)=>cities.map((_,b)=>a===b?0:Infinity));
  // No presumed weather clearance. Both end cities and any intermediate
  // cities must be open for the simulated evening round trip.
- const clear=cities.map((_,city)=>{
-  for(let tick=Math.floor(now/shiftMs);tick<=Math.floor((now+shiftMs)/shiftMs);tick++)
-   if(!access({tick},city))return false;
-  return true;
- });
+ const clear=cities.map((_,city)=>openForTrip(now,city));
  for(const {a,b,length} of roads)if(clear[a]&&clear[b])
   distance[a][b]=distance[b][a]=Math.min(distance[a][b],length);
  for(let k=0;k<cities.length;k++)for(const row of distance)if(Number.isFinite(row[k]))
@@ -78,13 +79,14 @@ function canDeliver(from,to,km,now){
  return true;
 }
 
-function availability(r,hub,day){
+function availability(r,hub,day,restock){
  check(r&&r.day===day&&r.city===hub.city&&r.population===hub.population,hub.district);
  const shifts=r.tasks?.[8],payroll=r.earned===undefined?0:r.earned;
  check(Array.isArray(shifts)&&shifts.length===5&&
   [r.inventory,r.produced,r.businessCash,r.soldOut,r.bought,payroll,...shifts].every(natural),hub.district);
  const transport=shifts.reduce((n,v)=>n+v,0)*32;
  check(natural(transport),hub.district);
+ if(restock)return replenishment(r,hub,transport,payroll);
  // Use the unscheduled fraction of logistics only, with one return trip
  // per freight-driver shift. No local production or new truck is credited.
  const spare=Math.max(0,transport-r.produced);
@@ -99,6 +101,86 @@ function availability(r,hub,day){
  };
 }
 
+// Worker summaries carry channel totals, SQLite also carries the edition.
+// An upgrade can leave an earlier district in a partially closed day.
+const hasKitchens=r=>r?.policy==='c38-local-day-v13'||(!r?.policy&&r?.kitchenPacks!==undefined);
+function replenishment(r,hub,transport,payroll){
+ const {inventory,produced,businessCash,minor}=r;
+ const {kitchenPacks,homeCooked,produceCrates}=hasKitchens(r)?r:
+  {kitchenPacks:0,homeCooked:0,produceCrates:0};
+ check([minor,kitchenPacks,homeCooked,produceCrates,produced+produceCrates,
+  r.bought+kitchenPacks+r.soldOut].every(natural)&&minor<=hub.population&&
+  homeCooked<=2*hub.population-minor,hub.district);
+ // Today's output is a forecast for tomorrow, never dispatchable stock.
+ // Home cooking already met part of the need. A store and a kitchen
+ // draw from the same shelf and a missed order is counted just once.
+ const daily=Math.max(Math.ceil((2*hub.population-minor-homeCooked)/2),
+  r.bought+kitchenPacks+r.soldOut);
+ const gap=Math.max(0,daily-produced);
+ const reserve=gap+Math.ceil(daily/2);
+ check(natural(reserve),hub.district);
+ const orders=n=>Math.ceil(Math.max(0,n-inventory)/batch);
+ const affordable=Math.min(Math.floor(Math.max(0,businessCash-payroll)/orderCost),
+  Math.floor((Number.MAX_SAFE_INTEGER-inventory)/batch));
+ return {...hub,
+  supply:r.soldOut?0:Math.min(Math.floor(Math.max(0,inventory-reserve)/batch),
+   Math.floor((Number.MAX_SAFE_INTEGER-businessCash)/orderCost)),
+  targets:[Math.max(0,Math.ceil((hub.population-homeCooked)/2)-produced),gap,reserve]
+   .map(n=>Math.min(orders(n),affordable)),
+  received:0,trucks:r.tasks[8][1],capacity:Math.floor(Math.max(0,transport-produced-produceCrates)/batch)};
+}
+
+// One driver shift covers a single round trip. Its free places can only
+// be filled on this same lane in a later priority pass. Both the seller's
+// delivery and the buyer's collection use one district's finite fleet.
+function load(district,requested,already){
+ const empty=(truckBatches-already%truckBatches)%truckBatches;
+ const n=Math.min(requested,district.capacity,district.trucks*truckBatches+empty);
+ district.trucks-=Math.ceil(Math.max(0,n-empty)/truckBatches);
+ district.capacity-=n;
+ return n;
+}
+
+function restockDistricts(rows,now){
+ const sellers=rows.filter(r=>r.supply),buyers=rows.filter(r=>r.targets[2]);
+ if(!sellers.length||!buyers.length)return [];
+ const paths=roadTable(now),lanes=[];
+ // Before a predicted closure, prefer to bring goods across the city
+ // boundary while it is still open and keep nearby stores for tomorrow.
+ // This forecast never overrides a blocked road on the current trip.
+ const closing=cities.map((_,city)=>Number(!openForTrip(now+dayMs,city)));
+ for(const buyer of buyers)for(const source of sellers){
+  if(!(source.trucks&&source.capacity||buyer.trucks&&buyer.capacity))continue;
+  const km=(source.length+paths[source.city][buyer.city]+buyer.length)/1e6;
+  const risk=closing[source.city]-closing[buyer.city];
+  if(300000+2*Math.ceil(km*60000)<=shiftMs)lanes.push({source,buyer,km,risk,pickup:0,delivery:0});
+ }
+ lanes.sort((a,b)=>a.risk-b.risk||a.km-b.km);
+ // First servings everywhere precede full-day demand, then the half-day
+ // buffer. The wholesale price, weather and round-trip time are identical
+ // for unloaded outbound vs unloaded return travel on these two-way roads.
+ for(let priority=0;priority<3;priority++)for(const lane of lanes){
+  const {source,buyer,km}=lane;
+  const requested=Math.min(source.supply,buyer.targets[priority]-buyer.received);
+  if(!requested)continue;
+  lane.open??=canDeliver(source.city,buyer.city,km,now);
+  if(!lane.open)continue;
+  // Save the receiving fleet for suppliers without a spare lorry.
+  const delivery=load(source,requested,lane.delivery);
+  const pickup=load(buyer,requested-delivery,lane.pickup);
+  lane.pickup+=pickup;
+  lane.delivery+=delivery;
+  source.supply-=pickup+delivery;
+  buyer.received+=pickup+delivery;
+ }
+ const result=[];
+ for(const {source,buyer,km,pickup,delivery} of lanes){
+  const n=pickup+delivery;
+  if(n)result.push({from:source.district,to:buyer.district,meals:n*batch,price:n*orderCost,km,pickup:pickup*batch});
+ }
+ return result;
+}
+
 // Call once on a complete closing snapshot. Persist the whole plan before
 // updating any district. Recomputing from a mixed-day snapshot is rejected.
 export function planSupply(reports){
@@ -107,7 +189,9 @@ export function planSupply(reports){
  check(byId.size===hubs.length,'duplicate district');
  const day=reports[0]?.day, now=natural(day)?(day-1)*dayMs+19*3600000:NaN;
  check(day>0&&natural(now+dayMs),'invalid day');
- const rows=hubs.map(h=>availability(byId.get(h.district),h,day));
+ const restock=reports.some(hasKitchens);
+ const rows=hubs.map(h=>availability(byId.get(h.district),h,day,restock));
+ if(restock)return restockDistricts(rows,now);
  const sources=rows.filter(r=>r.supply&&r.trucks&&r.creditLimit),buyers=rows.filter(r=>r.demand);
  if(!sources.length||!buyers.length)return [];
  const paths=roadTable(now),lanes=[];
