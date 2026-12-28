@@ -16,7 +16,7 @@ export function assess(used, proposed={}, fraction=.8){
   if(!used||typeof used!=="object"||Array.isArray(used)||!proposed||typeof proposed!=="object"||Array.isArray(proposed))throw Error("Expected usage and proposed objects");
   if(!Number.isFinite(fraction)||fraction<=0||fraction>1)throw Error("Invalid budget fraction");
   const valid=x=>typeof x==="number"&&Number.isFinite(x)&&x>=0&&x<=Number.MAX_SAFE_INTEGER;
-  for(const k of Object.keys(proposed)){if(!(k in LIMITS)||!valid(proposed[k]))throw Error("Invalid estimate: "+k)}
+  for(const k of Object.keys(proposed)){if(!Object.hasOwn(LIMITS,k)||!valid(proposed[k]))throw Error("Invalid estimate: "+k)}
   const rows=Object.entries(LIMITS).map(([metric,included])=>{
     const budget=Math.floor(included*fraction),current=used[metric],next=proposed[metric]??0;
     if(!valid(current))return {metric,included,budget,used:null,proposed:next,remaining:null,status:"unknown"};
@@ -34,7 +34,10 @@ function selfTest(){
   let threw=false;try{assess(zero,{d1_rows_written:-1})}catch(e){threw=true}if(!threw)throw Error("invalid input");
   threw=false;try{assess(zero,{untracked:1})}catch(e){threw=true}if(!threw)throw Error("unknown metric");
   if(!assess({...zero,worker_requests:7000000}).rows.some(r=>r.status==="warning"))throw Error("warning threshold");
-  return "7 checks passed";
+  for(const spoof of [JSON.parse('{"constructor":1}'),JSON.parse('{"__proto__":1}')]){
+    threw=false;try{assess(zero,spoof)}catch(e){threw=true}if(!threw)throw Error("inherited metric");
+  }
+  return "9 checks passed";
 }
 if(process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href){
   if(process.argv[2]==="--self-test"){console.log(selfTest());}
