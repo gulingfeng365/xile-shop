@@ -138,7 +138,7 @@ export async function commitIsolatedScene(env,{key,version,states,groundSignatur
    if(old.key.epoch!==key.epoch||old.key.revision>key.revision||
       old.key.worldVersion>key.worldVersion||old.key.motionMs>=key.motionMs||old.key.worldMs>key.worldMs)return false
   }
-  const collisionStates=collisionView(r.roster,old,states,key,groundSignature);
+  const collisionStates=collisionView(r.roster,old,states,key,groundSignature,ownerEvidence);
   if(!collisionStates)return false;
   const current=await clockAndGround(env,key);
   if(!current||current.signature!==groundSignature)return false;

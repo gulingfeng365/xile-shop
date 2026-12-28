@@ -141,6 +141,11 @@ test('only an enrolled segment can bridge a background gap and its entire span s
  const next=pose(key);
  assert.equal(next[0].state,'parked');
  assert.equal(collisionView([car],old,next,key,'road')[0].body.halfLength,60);
+ const foot={seq:3,lease:null,x:50,y:0,transit:[]};
+ assert.equal(collisionView([car],old,next,key,'road',foot),null);
+ const rider={...foot,lease:'seat'};
+ assert.ok(collisionView([car],old,next,key,'road',rider));
+ assert.equal(collisionView([car],old,next,key,'road',{...rider,transit:[{...body,x:50}]}),null);
  next[0].body.x++;
  assert.equal(collisionView([car],old,next,key,'road'),null);
 });

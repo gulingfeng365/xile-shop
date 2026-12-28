@@ -81,7 +81,7 @@ function scheduledPose(entry,key,signature){
   return {id,kind,state,body};
 }
 
-export function collisionView(roster,old,states,key,signature){
+export function collisionView(roster,old,states,key,signature,owner){
  const scheduled=new Set();
  for(const entry of roster){
   if(!Object.hasOwn(entry,'segment'))continue;
@@ -92,5 +92,15 @@ export function collisionView(roster,old,states,key,signature){
   if(!matches(states,key,signature)||old&&!matches(old.states,old.key,old.groundSignature))return null;
   scheduled.add(entry.id);
  }
- return sceneInterval(old?.states??[],states,key.motionMs-(old?.key.motionMs??key.motionMs),scheduled);
+ const view=sceneInterval(old?.states??[],states,key.motionMs-(old?.key.motionMs??key.motionMs),scheduled);
+ if(!view||!owner?.transit)return view;
+ // The fleet/foot owner projects its own bodies separately. Test them here
+ // before persistence, without duplicating a seated passenger on the road.
+ const occupied=[...owner.transit];
+ if(owner.seq!=null&&owner.lease==null){
+  if(!Number.isFinite(owner.x)||!Number.isFinite(owner.y))return null;
+  occupied.push({x:owner.x,y:owner.y,c:1,s:0,halfLength:8.25,halfWidth:8.25,level:'surface'});
+ }
+ if(view.some(s=>s.body&&occupied.some(b=>stationaryRoadOverlap(s.body,b))))return null;
+ return view;
 }
