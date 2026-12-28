@@ -57,3 +57,22 @@ test('identical slots and distance ties, priority bypass and density transitions
  const withNeighbours=regionalView({...opts,neighbours:()=>new Map()});
  assert.equal(withNeighbours.project.prepare,undefined);
 });
+
+test('one displacement map is shared by the sweep, bands stay private and aliases never borrow a predecessor',()=>{
+ const opt={metre:24,visible:()=>true,priority:(a,b)=>a.target===b.alias,maxDetail:2};
+ const a=member('a',{target:'x'}),b=member('b',{target:'z'});
+ const group=keys=>new Map(keys.map(k=>[k,{actor:member(k)}]));
+ const first=new Plaza(group(['x','y','z']),24);
+ const left=new Interest(opt),right=new Interest(opt);
+ left.project(a,null,0,{},first);right.project(b,null,0,{},first);
+ const changed=new Plaza(group(['z','other','x']),24);
+ const mapping=changed.order(first.roster);
+ assert.deepEqual([...mapping],[2,-1,0]);
+ assert.equal(changed.order(first.roster),mapping);
+ left.project(a,null,100,{},changed);right.project(b,null,100,{},changed);
+ assert.notEqual(left.bands,right.bands);
+ assert.ok(left.cache.get('x').high);assert.ok(right.cache.get('z').high);
+ assert.ok(!left.cache.has('y')&&!right.cache.has('y'));
+ const stable=new Plaza(group(['z','other','x']),24);
+ assert.equal(stable.order(changed.roster),null);
+});

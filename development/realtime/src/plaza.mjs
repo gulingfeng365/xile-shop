@@ -23,9 +23,22 @@ export class Plaza{
    cell[i]=g;vx[i]=Math.sign(p.vx||0);vy[i]=Math.sign(p.vy||0);
   }
   this.roster={aliases,slots};
+  // All viewers in a sweep usually share the preceding roster. Compute
+  // the alias permutation once for each distinct previous roster. The
+  // bands themselves remain strictly per connection.
+  this.orders=new WeakMap();
   this.cell=cell;this.cells=cells;this.people=people;this.vx=vx;this.vy=vy;
   this.heap=new Int32Array(n);this.rank=new Float64Array(n);
   this.count=new Int32Array(cells.length);this.horizontal=new Int32Array(cells.length);this.vertical=new Int32Array(cells.length);
+ }
+ order(previous){
+  if(this.orders.has(previous))return this.orders.get(previous);
+  const {aliases}=this.roster;
+  let same=aliases.length===previous.aliases.length;
+  if(same)for(let i=0;i<aliases.length;i++)if(previous.aliases[i]!==aliases[i]){same=false;break}
+  const order=same?null:Int32Array.from(aliases,key=>previous.slots.get(key)??-1);
+  this.orders.set(previous,order);
+  return order;
  }
  // Max-heap of the nearest authorized non-interacting people. Ties use
  // exactly the same alias order and previous-detail bias as Interest.
@@ -34,12 +47,9 @@ export class Plaza{
   count.fill(0);horizontal.fill(0);vertical.fill(0);
   const {aliases}=roster,m=view.metre,reach=40000*m*m;
   const last=view.bands,prior=view.roster,n=people.length;
-  const bits=last?.length===n?last:new Uint8Array(n);
-  // Reuse the previous bands only if indices are stable. A member leaving
-  // must not donate their hysteresis or their retention bias to a successor.
-  let same=!!last&&bits===last;
-  if(same)for(let i=0;i<n;i++)if(prior.aliases[i]!==aliases[i]){same=false;break}
-  const next=!same&&last===bits?new Uint8Array(n):bits;
+  const order=prior?this.order(prior):null;
+  const same=!!last&&order===null;
+  const next=same?last:new Uint8Array(n);
   const worse=(i,j)=>rank[i]>rank[j]||rank[i]===rank[j]&&aliases[i]>aliases[j];
   const add=i=>{
    const g=cell[i];count[g]++;horizontal[g]+=vx[i];vertical[g]+=vy[i];
@@ -47,14 +57,10 @@ export class Plaza{
   let length=0,eligible=0;
   for(let i=0;i<n;i++){
    const c=people[i],p=c.actor;
-   let prev=same?last[i]:0;
-   if(!same){
-    const index=prior?.slots.get(aliases[i]);
-    if(index!==undefined)prev=last[index];
-    else{
-     const a=view.cache.get(aliases[i]);
-     if(a)prev=(a.tier+1)|(a.item?8:0);
-    }
+   let prev=same?last[i]:order?(last[order[i]]??0):0;
+   if(!last&&view.cache.size){
+    const a=view.cache.get(aliases[i]);
+    if(a)prev=(a.tier+1)|(a.item?8:0);
    }
    next[i]=0;
    if(c.closed||!inScope(viewer,p))continue;
