@@ -1,0 +1,34 @@
+{
+  "mode": "source-only isolated Native SQLite / actual workplace map closure",
+  "base": "ddb62df911036faf9e032a4dba24887927d9899e",
+  "sourceSHA256": "56833dc4f9c7c69af35f9504040f7246044e916c4726abd201025a59a1a4e696",
+  "testSHA256": "6289fa221fab39ab117905e5ebc490a8148e4324d345ff1045b834552e478ad5",
+  "originalMotionSQLSHA256": "28a70b58c13f2ab72649bb57406beb604682e65ece67b83a8da629bfceb93941",
+  "canonicalWorkplaceSpaceSHA256": "4e16bc356936307ec3cbc034e7e5f229b3348567a35bbdd8bdea0b832a9bb6d3",
+  "native": {
+    "results": [
+      {
+        "name": "original native motion receipt order, real workplace map, player plus registered NPC interior/lease/exit",
+        "pass": true
+      }
+    ],
+    "modules": 123,
+    "actualMapSources": 92,
+    "auth": "synthetic session/role/clock/scene grant, exact original motion SQL, actual canonical workplace geometry and map assets; no production evidence"
+  },
+  "verified": [
+    "mapped police, clinic and named primary school",
+    "player original current arrival anchor > actual approach walk > police room > staff station > isolated lease > release > same door exit",
+    "registered generated NPC original C38/range guard > explicit hold > actual approach walk > clinic room > staff station > lease > release > same door exit",
+    "current station receipt and lease re-read with recreated owner; old object brand rejected",
+    "old street owner write while indoor denied",
+    "arbitrary input coordinate, remote station, stale sequence, other room, stale clock, incompatible scene body and active lease movement denied",
+    "foreign session denied; role revision, assignment, topology and world change invalidate isolated proof",
+    "all local extension rows matched original receipt, no society receipt changes"
+  ],
+  "officialWrites": 0,
+  "formalMutationEligible": false,
+  "productionMigration": false,
+  "productionRoute": false,
+  "deployment": false
+}
