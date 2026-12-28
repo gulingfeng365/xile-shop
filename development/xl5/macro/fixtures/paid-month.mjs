@@ -4,7 +4,7 @@ import {readFileSync,lstatSync,realpathSync} from 'node:fs';
 import {join,resolve,dirname,basename} from 'node:path';
 import {tmpdir} from 'node:os';
 import {createHash} from 'node:crypto';
-import {lifePin,monthEnd,visitMonth} from './life-sample.mjs';
+import {payPeriod,visitMonth} from './life-sample.mjs';
 import {pin} from '../src/engine.mjs';
 import {minimum} from '../src/basket.mjs';
 import {check,sum,weightedMedian} from '../src/calibration.mjs';
@@ -15,13 +15,13 @@ const n=13227834;
 const histAdd=(q,value)=>q.set(value,(q.get(value)??0)+1);
 const mid=m=>weightedMedian([...m],q=>q[0],q=>q[1]);
 const grossPay=(bytes,index)=>bytes[index]>>>6;
-function assertProvenance(report,source){
-  check(report?.formal===false&&report.reference===lifePin&&report.calibration===pin&&
-    report.unit==='cent-v2'&&report.period==='first 30 game days'&&report.parts.length===296&&
-    report.days.length===30&&report.days.at(-1).digest===monthEnd&&
+function assertProvenance(report,source,period){
+  check(report?.formal===false&&report.reference===period.revision&&report.calibration===pin&&
+    report.unit==='cent-v2'&&report.period===period.label&&report.parts.length===296&&
+    report.days.length===30&&report.days.at(-1).digest===period.digest&&
     new Set(report.days.map(x=>x.digest)).size===30,'pay origin');
   for(const [index,r] of report.days.entries()){
-    check(r.day===index+1&&/^[0-9a-f]{64}$/.test(r.digest)&&r.people>0&&r.people<=source.verified.coverage.workingAge&&
+    check(r.day===period.offset+index+1&&/^[0-9a-f]{64}$/.test(r.digest)&&r.people>0&&r.people<=source.verified.coverage.workingAge&&
       r.paidShifts>=r.people&&r.paidShifts<=2*r.people&&requireInt(r.gross,1)&&
       requireInt(r.legacyMajor,1)&&requireInt(r.temporary)<=r.people,'daily payroll');
   }
@@ -29,7 +29,8 @@ function assertProvenance(report,source){
     sum(report.days,d=>d.paidShifts)===source.totals.shifts&&
     sum(report.days,d=>d.gross)===sum(report.parts,d=>d.gross),'days do not reconcile');
 }
-export async function readPaidMonth(repo,path,{lastDuty=false}={}){
+export async function readPaidMonth(repo,path,{lastDuty=false,month=1}={}){
+  const period=payPeriod(month);
   const root=resolve(path);
   check(dirname(root)===realpathSync(tmpdir())&&/^xl5_macro_[A-Za-z0-9_-]+$/.test(basename(root))&&
     lstatSync(root).isDirectory(),'private replay path');
@@ -47,7 +48,7 @@ export async function readPaidMonth(repo,path,{lastDuty=false}={}){
     working:new Uint8Array(n),gross:new Uint32Array(n),cashWeight:new Uint16Array(n),city:new Uint8Array(n)};
   const cities=[];
   return visitMonth(repo,join(root,'xl5_macro_sim.db'),source=>{
-    assertProvenance(report,source);
+    assertProvenance(report,source,period);
     const verifyLast=()=>check(!current||current.slot===current.people,'incomplete family roster');
     function district(d,b,state){
       verifyLast();
@@ -88,15 +89,15 @@ export async function readPaidMonth(repo,path,{lastDuty=false}={}){
     function finish(){
       verifyLast();
       const totals=Object.fromEntries(['active','population','payees','shifts','gross'].map(k=>[k,sum(rows,r=>r[k])]));
-      check(seen.size===296&&cities.length===63&&i===n&&amount===totals.gross&&open===source.totals.opening&&
+      check(seen.size===296&&cities.length===63&&i===n&&amount===totals.gross&&open===source.initialWeight&&
         legacy===source.totals.income&&totals.shifts===source.totals.shifts,'pay coverage');
-      const receipt={formal:false,schema:'xl5_macro_attendance_v1',unit:'cent-v2',month:1,sourceDays:30,
-        hoursPerShift:4,shiftsPerMonth:44,digest:monthEnd,rows,...totals};
+      const receipt={formal:false,schema:'xl5_macro_attendance_v1',unit:'cent-v2',month,sourceDays:30,
+        hoursPerShift:4,shiftsPerMonth:44,digest:period.digest,...(month===1?{}:{previous:period.prior}),rows,...totals};
       const fingerprint=sha(JSON.stringify(receipt));
       const verify=r=>r===receipt&&sha(JSON.stringify(r))===fingerprint;
       return {receipt,verify,slots,adultShare:source.adultShare,days:report.days,cities,homes,statistics:{medianActual:mid(earned),medianEquivalent:mid(fte),
         minimumFullMonth:minimum,pooledFloor:shiftPay(minimum,totals.shifts)}};
     }
     return {district,home,finish};
-  });
+  },month);
 }

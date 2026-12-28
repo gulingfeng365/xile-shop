@@ -52,7 +52,8 @@ const rounded=n=>Math.floor((n+22)/44);
 // A single pass over original occupied posts. This disposable accumulator
 // has no balance, player identifiers, transfers, issue or persistence API.
 // Reject malformed, duplicated or out-of-order input before changing totals.
-export function monthWages(rates,size){
+export function monthWages(rates,size,offset=0){
+  requireInt(offset);check(offset%30===0&&Number.isSafeInteger(offset+30),'invalid month boundary');
   requireInt(size,1);
   check(rates instanceof Uint32Array&&rates.length===grades*grouping.length&&
     rates.every(n=>n>=minimum&&n*60<=0xffffffff),'missing PLN rate');
@@ -62,7 +63,7 @@ export function monthWages(rates,size){
   function day(book,state){
     const {report,flags,events,careers:{holders,relief}}=state;
     const {sector,role}=book;
-    check(report.day===last+1&&report.day<=30&&holders.length===role.length&&sector.length===role.length&&
+    check(report.day===offset+last+1&&last<30&&holders.length===role.length&&sector.length===role.length&&
       relief.length===role.length&&flags.length===size&&events.length===size,'invalid payroll day');
     counts.fill(0);
     let people=0,temporary=0,paidShifts=0;
@@ -89,7 +90,7 @@ export function monthWages(rates,size){
       shifts[i]+=counts[i];units[i]=next[i];
     }
     last++;gross+=cents;paid+=paidShifts;
-    return {day:last,gross:cents,people,paidShifts,temporary};
+    return {day:offset+last,gross:cents,people,paidShifts,temporary};
   }
   function close(consume){
     check(last===30,'incomplete payroll');

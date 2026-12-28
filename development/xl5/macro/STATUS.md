@@ -225,3 +225,9 @@ CITY_NATIONAL=1 node fixtures/bank-market.mjs 全量，node --test --test-isolat
 接续 cd56cf80，上一版根目录 83/83。#1316 的 v17 独立 Worker 月报 79767f53 与 SQLite 相符。复用既有工资档、转移支付和 #26 首月实付消费，不发企业留存。13,227,834 户的当期收入比消费少 1,537,391,138.60 联邦币。两种支付能力分摊各自核平到分。全租压力下仍有 10,920 户缺少必付资金。未写个人交易，静态外推不作跨期通过。
 
 [资金口径及复算命令](evidence/payroll.md)。运行 CITY_NATIONAL=1 node fixtures/household-orders.mjs 与 node --test --test-concurrency=1 test/{household-orders,household-cash,paid-households,paid-report,payroll-bank,shift-wages}.test.mjs，16/16。下一步让原引擎按可用家庭资金约束后期订单，核实供需反馈与存款变化，不把留存计作已发工资。
+
+## P0-PLN · 次月工资接续与防重 · 16:43 UTC
+
+接续 754368e3。#29 与 #32 及远端复核未发现任务书或正式基线变化。复用 #1316 的第 30、60 天隔离存档和 42f117b0 的后 60 日日表，从只读 SQLite 快照复制至独立临时目录。不能用首月班次或原始储蓄充当第二个月收入。工资按绝对日检查，月内累积小数，在下一月重新计班次。原 #26 检查点内保存连续摘要，拒绝断链和重付。
+
+执行 node --test --test-concurrency=1 test/{shift-wages,work-bridge,paid-report,paid-households,household-cash,household-orders}.test.mjs 16/16，含原引擎从首月检查点进入合成第二月。两条 296 区实算分别已核到第 31、61 日。运行 CITY_NATIONAL=1 node fixtures/pay-replay.mjs "$LIFE_REPO" 2 "$DAY30" 及末两个参数改为 3 "$DAY60"。尚未完成所有 90 日按班核薪或三月连续资金核验。

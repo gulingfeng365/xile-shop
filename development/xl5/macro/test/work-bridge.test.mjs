@@ -41,6 +41,19 @@ test('settled shifts replace the forecast in #26 payroll, output capacity and fo
     }
     assert.ok(ctx.api.advanceNationalState(result.state,ctx.clock(0)).replayed);
     assert.throws(()=>prepareOrders(result.state.economy,shocks.baseline),/attendance/);
+    const second={...q,month:2,previous:q.digest,digest:'b'.repeat(64)};
+    const checkpoint=ctx.api.createNationalCheckpoint(result.state);
+    const resumed=ctx.api.restoreNationalCheckpoint(JSON.parse(JSON.stringify(checkpoint)));
+    for(const previous of [null,undefined,'c'.repeat(64)])
+      assert.throws(()=>bindAttendance(resumed.economy,p,{...second,previous},()=>true),/unverified/);
+    assert.throws(()=>bindAttendance(resumed.economy,p,{...second,digest:q.digest},()=>true),/unverified/);
+    bindAttendance(resumed.economy,p,second,()=>true);
+    const opts2=prepareOrders(resumed.economy,shocks.baseline);
+    const after=ctx.api.advanceNationalState(resumed,ctx.clock(1),opts2);
+    assert.deepEqual(after.state.economy.xl5.workHeads,[q.digest,second.digest]);
+    assert.equal(after.state.economy.xl5.flows.wages,q.gross);
+    assert.equal(after.periods.length,1);
+    assert.ok(ctx.api.advanceNationalState(after.state,ctx.clock(1)).replayed);
     t.diagnostic(JSON.stringify({shifts:q.shifts,gross:q.gross,profit:country.profit,nominal:country.nominal}));
   },adaptEngine);
 });

@@ -53,3 +53,23 @@ test('only actual shifts are valued, rests, substitutes and repeated days reconc
   assert.deepEqual(sums,{gross:debits,workers:2,paid:82});
   assert.deepEqual(received,[[0,0],[shiftPay(median+1,52),52],[shiftPay(minimum,30),30]]);
 });
+
+test('later month uses the next absolute game day, never a second copy of day one',async()=>{
+  const {payPeriod,isolatedSnapshot}=await import('../fixtures/life-sample.mjs');
+  const table=districtRates(params).get('test');
+  const book={sector:[0],role:[0]};
+  const row=day=>({report:{day,worked:1,temporary:0,paidShifts:1},
+    flags:[12],events:[0],careers:{holders:[1],relief:[0]}});
+  for(const n of [2,3]){
+    const p=payPeriod(n),pay=monthWages(table,1,p.offset);
+    assert.equal(p.prior,payPeriod(n-1).digest);
+    assert.throws(()=>pay.day(book,row(1)));
+    assert.throws(()=>pay.day(book,row(p.offset)));
+    for(let d=p.offset+1;d<=p.end;d++)assert.equal(pay.day(book,row(d)).day,d);
+    assert.equal(pay.close(()=>{}).gross,shiftPay(minimum,30));
+    assert.throws(()=>pay.day(book,row(p.end+1)));
+  }
+  for(const n of [-1,0,1.5,4,undefined])assert.throws(()=>payPeriod(n));
+  for(const n of [-30,1,29,31,Number.MAX_SAFE_INTEGER])assert.throws(()=>monthWages(table,1,n));
+  assert.throws(()=>isolatedSnapshot('fixtures/pay-replay.mjs'));
+});

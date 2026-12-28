@@ -37,6 +37,8 @@ export function bindAttendance(eco,params,receipt,verify){
     receipt.formal===false&&receipt.unit==='cent-v2'&&receipt.month===eco.periodIndex+1&&
     receipt.sourceDays===30&&receipt.hoursPerShift===4&&receipt.shiftsPerMonth===44&&
     typeof receipt.digest==='string'&&/^[a-f0-9]{64}$/.test(receipt.digest)&&
+    (q.workHeads?.length??0)===receipt.month-1&&
+    (receipt.month===1?receipt.previous===undefined:q.workHeads.at(-1)===receipt.previous)&&
     !q.workHeads?.includes(receipt.digest)&&typeof verify==='function'&&verify(receipt)===true,
     'unverified attendance');
   const byId=new Map(receipt.rows.map(r=>[r.district,r]));
