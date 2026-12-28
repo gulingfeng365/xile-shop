@@ -126,7 +126,7 @@ async function slots(db,pin,members,deps,indexed){
 export function createFamilyVehicleFeed(deps,authority,mode){
  const indexed=mode===indexedFamilyVehicleRead;
  if(authority!==familyVehicleReadAuthority||!['readMember','readNpc','registeredOwner','vehicleInstanceId','privatePassenger'].every(k=>typeof deps?.[k]==='function'))return null;
- return async function readFamilyVehicleFeed(db,pin){
+ return async function readFamilyVehicleFeed(db,pin,expected){
   try{
    if(!db?.prepare||!valid(pin?.epochId)||!positive(pin.epochAt)||!valid(pin.householdId)||!valid(pin.manifestId)||!positive(pin.worldVersion)||!positive(pin.worldMs)||pin.worldMs<pin.epochAt)return null;
    const sparse=indexed?null:await read(db,sparseSQL,pin.epochId,pin.epochAt);
@@ -136,9 +136,26 @@ export function createFamilyVehicleFeed(deps,authority,mode){
    const after=await roster(db,pin,deps,indexed);
    if(!after||after.value!==family.value||after.first!==family.first||JSON.stringify(after.members)!==JSON.stringify(family.members)||
       JSON.stringify(await slots(db,pin,after.members,deps,indexed))!==JSON.stringify(observed))return null;
+   // Compare inside the private reader so aggregate outputs never carry
+   // identifiers. Equal counts alone cannot prove the same vehicle.
+   let matchedRegistry;
+   if(expected!==undefined){
+    const seen=new Set();
+    matchedRegistry=Array.isArray(expected)&&observed.every((slot,i)=>{
+     if(slot.status==='explicit-empty-slot')return true;
+     const tenure=slot.status==='observed-private-owned-slot'?'owned':
+      ['observed-active-rental-slot','observed-expired-rental-slot'].includes(slot.status)?'rental':null;
+     if(!tenure)return false;
+     const id=JSON.parse(slot.raw).vehicleInstanceId;
+     if(seen.has(id))return false;
+     seen.add(id);
+     return expected.some(c=>c.id===id&&c.tenure===tenure&&c.householdId===pin.householdId&&
+      same(c.owner,family.members[i],['cid','generation']));
+    })&&seen.size===expected.length;
+   }
    const total=k=>observed.filter(v=>v.status===k).length;
    const empty=total('explicit-empty-slot'),owned=total('observed-private-owned-slot'),rental=total('observed-active-rental-slot'),expired=total('observed-expired-rental-slot');
-   return {ok:true,scope:'private-current-formal-household-registered-caravan-slots',worldVersion:pin.worldVersion,worldMs:pin.worldMs,
+   return {ok:true,...(expected===undefined?{}:{matchedRegistry}),scope:'private-current-formal-household-registered-caravan-slots',worldVersion:pin.worldVersion,worldMs:pin.worldMs,
     members:family.members.length,explicitEmptySlots:empty,observedPrivateOwnedSlots:owned,observedActiveRentalSlots:rental,observedExpiredRentalSlots:expired,
     unknownSlots:family.members.length-empty-owned-rental-expired,completeSlotRead:family.members.length===empty+owned+rental+expired,
     householdOwnedVehicles:null,householdRentalVehicles:null,wholeFleetCoverage:false,parkingOccupancy:null,mapVisibleVehicles:null,licensedDrivers:null,grantsDriving:false};

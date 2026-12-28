@@ -1,3 +1,4 @@
+import {openFamilyVehicleStock} from './world63-family-vehicle-feed-stock.mjs';
 import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
 import test from 'node:test';
@@ -198,4 +199,174 @@ if(process.env.MINIFLARE_MODULE)test('Workerd D1 household and duplicate lookups
  assert.ok(await measure(16384)<=start+8);
  await db.prepare("UPDATE society_npc_economic_principals SET actor_json=json_set(actor_json,'$.caravan.plate',?) WHERE principal_key=?").bind(car.plate,16384).run();
  assert.equal((await feed(traced,pin)).unknownSlots,1);
+});
+
+
+function stockSource(t){
+ const f=fixture(),{db,api,actor,deps}=f;
+ t.after(()=>db.close());
+ for(const ddl of [...playerTitlePrerequisites,...familyFeedIndexCandidates])db.exec(ddl);
+ db.exec('CREATE TABLE society_pop_registry_meta(epoch_id,epoch_at,baseline_population,materialized_count,event_count,generated_count)');
+ db.prepare('INSERT INTO society_pop_registry_meta VALUES(?,?,25000000,6,6,0)').run(pin.epochId,pin.epochAt);
+ actor(1,'player',30,{caravan:car});
+ actor(2,'player',31,{caravan:{...car,vehicleInstanceId:car.vehicleInstanceId.slice(0,-1)+'2',plate:'杏·00002'}});
+ actor(3,'player',32,{caravan:null});
+ actor(4,'player',33,{caravan:{...car,vehicleInstanceId:car.vehicleInstanceId.slice(0,-1)+'4',plate:'杏·00004',rentedUntil:110}});
+ actor(5);
+ actor(6);
+ function move(ordinal,id){
+  db.prepare("UPDATE society_pop_members SET current_json=json_set(current_json,'$.household',?) WHERE ordinal=?").run(id,ordinal);
+  db.prepare("UPDATE society_pop_events SET next_state_json=json_set(next_state_json,'$.household',?) WHERE ordinal=?").run(id,ordinal);
+ }
+ move(3,'empty');move(4,'rent');move(5,'legacy');move(6,null);
+ const adapter={prepare(sql){return {bind(...args){return {
+  ...api.prepare(sql).bind(...args),all:()=>({results:db.prepare(sql).all(...args)})
+ }}}}};
+ const slots=createFamilyVehicleFeed(deps,familyVehicleReadAuthority,indexedFamilyVehicleRead);
+ return {db,adapter,slots,open:()=>openFamilyVehicleStock(adapter,pin,familyVehicleReadAuthority,{readSlots:slots})};
+}
+test('keyset pages use current households only, separate incomplete slots and preserve unknown national totals',async t=>{
+ const {db,adapter,open}=stockSource(t);
+ assert.equal(await openFamilyVehicleStock(adapter,pin,Symbol()),null);
+ const n=()=>db.prepare('SELECT total_changes() n').get().n;
+ const before=n();
+ const read=await open();
+ assert.equal((await read.advance(0)).ok,false);
+ const first=read.advance(1);
+ assert.equal((await read.advance()).ok,false);
+ assert.deepEqual(await first,{ok:true,done:false,processed:1,writes:0,authorizesAssets:false});
+ assert.equal((await read.advance(2)).done,false);
+ const result=await read.advance(1);
+ assert.equal(result.done,true);
+ assert.equal(result.byCity.length,63);
+ assert.equal(result.byDistrict.length,296);
+ assert.deepEqual(result.linked,{households:4,members:5,unknownSlots:1,explicitEmptySlots:1,
+  observedPrivateOwnedSlots:2,observedActiveRentalSlots:1,observedExpiredRentalSlots:0,
+  completeSlotHouseholds:3,incompleteSlotHouseholds:1,zeroOwnedSlots:2,oneOwnedSlot:0,multipleOwnedSlots:1,
+  verifiedFleets:0,registeredOwned:null,registeredRentals:null,knownVisibility:0,visible:null,
+  verifiedZero:0,verifiedOne:0,verifiedMultiple:0});
+ assert.equal(result.unmaterializedPeople,24999994);
+ assert.equal(result.unlinkedPeople,1);
+ assert.equal(result.nationwideOwnedVehicles,null);assert.equal(result.mapVehicles,null);
+ assert.equal((await read.advance()).ok,false);
+ assert.deepEqual(await (await open()).advance(32),result);
+ assert.equal(n(),before);
+ assert.doesNotMatch(JSON.stringify(result),/fixture-user|private-fixture|杏·|cid-|vehicleInstanceId/);
+});
+test('same-world household events, revocation and clock changes invalidate the entire national read',async t=>{
+ for(const sql of ['UPDATE society_pop_registry_meta SET event_count=7',
+  'UPDATE society_world SET version=version+1',
+  "INSERT INTO world63_c38_allocation_revocations VALUES('fixture-manifest')",
+  'DROP INDEX world63_family_vehicle_household_v1']){
+  const {db,open}=stockSource(t);
+  const reader=await open();
+  assert.equal((await reader.advance(1)).done,false);
+  db.exec(sql);
+  const r=await reader.advance(1);
+  assert.equal(r.ok,false);assert.equal(r.linked,undefined);
+  assert.equal((await reader.advance()).ok,false);
+ }
+});
+test('only a matching complete registry contributes to verified household and map totals',async t=>{
+ const {adapter,slots}=stockSource(t);
+ const readRegistry=async(_env,q)=>{
+  const cars=(q.householdId==='empty'?[]:q.householdId==='rent'?[4]:[1,2]).map(i=>({
+   id:car.vehicleInstanceId.slice(0,-1)+i,owner:{cid:'cid-'+i,generation:1},tenure:i===4?'rental':'owned'}));
+  return {...q,verified:true,completeTitleRead:true,garage:{cars:cars.map(c=>({...c,householdId:q.householdId})),
+   registered:cars.filter(c=>c.tenure==='owned').length,mapVehicles:cars.length?1:0}};
+ };
+ const scan=async read=> (await openFamilyVehicleStock(adapter,pin,familyVehicleReadAuthority,
+  {readSlots:slots,readRegistry:read})).advance(8);
+ const r=await scan(readRegistry);
+ assert.equal(r.linked.verifiedFleets,3);
+ assert.equal(r.linked.verifiedZero,2);
+ assert.equal(r.linked.verifiedMultiple,1);
+ assert.equal(r.linked.registeredOwned,2);
+ assert.equal(r.linked.registeredRentals,1);
+ assert.equal(r.linked.visible,2);
+ assert.equal(r.nationwideOwnedVehicles,null);
+ const conflict=await scan(async(...args)=>({...await readRegistry(...args),worldVersion:99}));
+ assert.equal(conflict.ok,false);
+ for(const change of [{id:crypto.randomUUID()},{owner:{cid:'cid-1',generation:2}}]){
+  const wrong=await scan(async(...args)=>{
+   const v=await readRegistry(...args);
+   if(v.garage.cars.length)Object.assign(v.garage.cars[0],change);
+   return v;
+  });
+  assert.equal(wrong.ok,false);
+ }
+});
+
+if(process.env.MINIFLARE_MODULE)test('Workerd D1 reads all current household keys once and stops on a changed civil head',async t=>{
+ const {Miniflare}=await import(process.env.MINIFLARE_MODULE);
+ const mf=new Miniflare({host:'127.0.0.1',port:0,telemetry:{enabled:false},compatibilityDate:'2025-04-01',
+  modules:true,script:'export default {fetch(){return new Response(null,{status:404})}}',
+  d1Persist:false,d1Databases:{DB:'family-stock'}});
+ t.after(()=>mf.dispose());
+ const db=await mf.getD1Database('DB'),f=stockSource(t);
+ const schema=f.db.prepare("SELECT name,sql FROM sqlite_master WHERE type='table'").all();
+ await db.batch(schema.map(r=>db.prepare(r.sql)));
+ const inserts=[];
+ for(const {name} of schema)for(const row of f.db.prepare('SELECT * FROM '+name).all()){
+  const args=Object.values(row);
+  inserts.push(db.prepare('INSERT INTO '+name+' VALUES('+args.map(()=>'?').join(',')+')').bind(...args));
+ }
+ await db.batch(inserts);
+ await db.batch([...playerTitlePrerequisites,...familyFeedIndexCandidates].map(sql=>db.prepare(sql)));
+ const scan=()=>openFamilyVehicleStock(db,pin,familyVehicleReadAuthority,{readSlots:f.slots});
+ const reader=await scan();
+ assert.equal((await reader.advance(2)).done,false);
+ const total=await reader.advance(2);
+ assert.deepEqual(total,await (await f.open()).advance(4));
+ const stale=await scan();
+ assert.equal((await stale.advance(1)).done,false);
+ await db.prepare('UPDATE society_pop_registry_meta SET event_count=event_count+1').run();
+ assert.equal((await stale.advance(1)).code,'unverified-snapshot');
+});
+
+if(process.env.FAMILY_MOBILITY_INTEGRATION==='1')test('original civil registry and dealer → two purchases, move, resale and intact title counts',async t=>{
+ const {sandbox}=await import('./preview.mjs');
+ const {localFamily,localFoot,testMembers,household}=await import('./world63-family-mobility-fixture.mjs');
+ const {prepareFamilyTrade}=await import('./world63-family-mobility.mjs');
+ const {expand}=await import('../../site/city2d-roam.js');
+ const {region,simulate}=await import('../../site/city2d-region.js');
+ const {quoteCar}=await import('../../site/city2d-fleet.js');
+ const {principalMigrationDDL}=await import('./world63-formal-npc-economy-principal.mjs');
+ const {createFamilyRegistry,familyRegistryAuthority}=await import('./world63-family-mobility-registry.mjs');
+ const {readFileSync}=await import('node:fs');
+ const env=sandbox(),{db,XILE_DB}=env;
+ t.after(()=>db.close());
+ const {ids,head,event}=await localFamily(env);
+ db.exec(readFileSync(new URL('./world63-residential-unit-registration-candidate.sql',import.meta.url),'utf8'));
+ for(const sql of [...principalMigrationDDL,...playerTitlePrerequisites,...familyFeedIndexCandidates])db.exec(sql);
+ const world=expand(region(simulate(0)),0,()=>{});
+ const readRegistry=createFamilyRegistry({world,manifestId:household.manifestId,
+  readInputs:async(_,q)=>({...q,verified:true,members:q.members.map(m=>({...m,kind:'private',licensed:true}))})
+ },familyRegistryAuthority);
+ const scan=async()=>{
+  const source=await openFamilyVehicleStock(XILE_DB,head(),familyVehicleReadAuthority,{readRegistry});
+  const r=await source.advance(4);
+  assert.ok(r.done,r.code);
+  assert.equal(r.nationwideOwnedVehicles,null);
+  return r.linked;
+ };
+ const trade=async(i,cmd)=>{
+  const uid=ids[i],motion=await localFoot(env,uid,world,i);
+  await XILE_DB.batch(await prepareFamilyTrade(XILE_DB,{...head(),world,uid,owner:testMembers[i],
+   request:crypto.randomUUID(),kind:'private',peers:[],motion},cmd));
+ };
+ assert.equal((await scan()).verifiedZero,1);
+ for(const city of [0,1]){
+  await trade(city,{type:'registerCar',city,model:1,price:quoteCar(1).total});
+  assert.equal((await scan()).registeredOwned,city+1);
+ }
+ assert.equal((await scan()).verifiedMultiple,1);
+ await event(testMembers[1],'household',{householdId:'new-home'});
+ assert.equal((await scan()).verifiedOne,2);
+ const plate=db.prepare("SELECT json_extract(body,'$.caravan.plate') plate FROM society_entities WHERE kind='people' AND entity_id=?").get(ids[0]).plate;
+ await trade(0,{type:'sellCar',plate});
+ const final=await scan();
+ assert.equal(final.registeredOwned,1);
+ assert.equal(final.verifiedOne,1);
+ assert.equal(final.verifiedZero,1);
 });
