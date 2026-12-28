@@ -2,7 +2,7 @@
 // credentials, occupancy, allocation or scope-signing endpoint.
 export const addressInventoryPath='/api/world/world63/owner-address-inventory';
 export const addressInventoryMode='owner-approved-address-inventory-v1';
-export const addressInventoryWaveCap=8;
+export const addressInventoryWaveCap=2;
 const ORIGIN='https://xn--fjqs1p.shop',CONFIRM='register-addresses-only-no-occupancy';
 const H=/^[a-f0-9]{64}$/,SIG=/^[a-f0-9]{128}$/,N=x=>Number.isSafeInteger(x)&&x>=0;
 const exact=(o,ks)=>!!o&&typeof o==='object'&&!Array.isArray(o)&&Object.keys(o).length===ks.length&&ks.every(k=>Object.hasOwn(o,k));
