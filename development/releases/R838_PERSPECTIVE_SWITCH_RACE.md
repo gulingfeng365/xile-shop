@@ -6,7 +6,7 @@ Defect one: old asynchronous first-person import/fullscreen catch always called 
 
 Actual exact R838 old/new host block V8 execution, with controlled synthetic DOM/fullscreen/import promises (dependency seam only; no live browser): old active=false/disposes=1/notice=1 after newest success then stale reject, new active=true/disposes=0/notice=0; old active=true after leave/reenter pending, new active=false; existing explicit board close pending, current failure and normal return to overhead all preserved. In all ten old/new scenarios official map route stop() calls zero. This is a reproducible view race fix, not a claim every device supports fullscreen or every camera/transport issue is fixed.
 
-Native reproducible test saved, not run in this agent's unavailable environment:
+Actual Native Node24.24.0 isolation now PASS 3/3 duration39.433ms after regular cloud attach; verified local exact R838 city asset, applied three anchors to same candidate SHA, executed saved test through read-only stdin. Synthetic DOM/module controlled test, not browser. Reproduce:
 ```sh
 node --test tools/city2d-perspective-switch-race.test.mjs
 ```
