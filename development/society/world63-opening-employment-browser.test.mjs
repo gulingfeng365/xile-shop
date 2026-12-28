@@ -93,8 +93,8 @@ test('signed population panel shows occupied opening slots before any hiring and
    await page.getByText('本区生活模拟 · 第 1 天',{exact:true}).waitFor({timeout:5000});
    const local=await page.locator('dl').filter({hasText:'当天出勤'}).last().innerText();
    assert.ok(local.includes(published.rows[0].worked.toLocaleString('zh-CN')));
-   assert.equal(views.length,2);
-   for(const [i,view] of views.entries()){
+   assert.equal(views.length,3);
+   for(const [i,view] of views.slice(0,2).entries()){
     if(i)await page.getByLabel('按地区查询人口').selectOption(view.district);
     const streetLink=page.getByText('查看本区 '+view.places.length+' 个聚居点的街面回放',{exact:true});
     await streetLink.click({timeout:6000});
@@ -149,6 +149,10 @@ test('signed population panel shows occupied opening slots before any hiring and
     const text=await control('family').innerText();
     for(const member of selected.members){
      if(member.openingOccupation)assert.ok(text.includes(member.openingOccupation));
+     if(member.work){
+      assert.ok(text.includes(member.work.name)&&text.includes(member.work.duty));
+      assert.ok(text.includes('每班 '+member.work.pay+' 联邦币'));
+     }
     }
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
     if(i&&process.env.NATIONAL_LIFE_SCREEN)
@@ -174,6 +178,24 @@ test('signed population panel shows occupied opening slots before any hiring and
     await streetLink.click();
     await page.locator('[data-life-street]').waitFor({state:'detached',timeout:3000});
    }
+   const finder=page.getByLabel('全国模拟居民序号',{exact:true});
+   const called=calls.length;
+   await finder.fill('25000001');await finder.press('Enter');
+   await page.getByText('请输入 1 到 25000000 之间的整数。',{exact:true}).waitFor({timeout:3000});
+   assert.equal(calls.length,called);
+   await finder.fill('25000000');await finder.press('Enter');
+   const end=views.at(-1),last=end.places.at(-1);
+   await page.locator('[data-street="budget"]').waitFor({timeout:6000});
+   const selected=page.locator('[data-street="member"][data-selected="true"]');
+   assert.equal(await selected.getAttribute('data-local'),String(last.population));
+   assert.equal(await page.getByLabel('按地区查询人口').inputValue(),end.district);
+   assert.equal(await page.getByLabel('选择聚居点').inputValue(),last.id);
+   assert.equal(await page.locator('[data-street="member"]').count(),4);
+   assert.equal(await page.locator('[data-street="work"]').count(),2);
+   assert.equal(await page.locator('[data-street="next"]').isDisabled(),true);
+   assert.ok((await page.getByText(/全国模拟居民 25,000,000/).innerText()).includes('本地序号'));
+   if(process.env.NATIONAL_LIFE_SCREEN)
+    await page.locator('[data-life-street]').screenshot({path:process.env.NATIONAL_LIFE_SCREEN+'-last-'+width+'.png'});
   }
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
   assert.deepEqual(errors,[]);
@@ -182,11 +204,12 @@ test('signed population panel shows occupied opening slots before any hiring and
  if(published){
   const prefix=lifeNamespace({epochId,epochAt},published.root);
   const series=['progress','reports/1','national-life/'+published.root+'/1/complete'].map(k=>prefix+k);
-  const one=[...series,...views.flatMap(v=>{
+  const last=[...series,prefix+'national-life/'+published.root+'/1/street/'+views.at(-1).district];
+  const one=[...series,...views.slice(0,2).flatMap(v=>{
    const district=[...series,prefix+'national-life/'+published.root+'/1/street/'+v.district];
    return [...district,...Array.from({length:4},()=>[...district,prefix+'progress']).flat()];
-  })];
-  assert.equal(calls.length,16);
+  }),...last,...last,prefix+'progress'];
+  assert.equal(calls.length,18);
   assert.deepEqual(reads,[...one,...one]);
  }
  assert.equal(db.prepare('SELECT total_changes() n').get().n,before);

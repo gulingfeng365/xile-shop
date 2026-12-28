@@ -39,7 +39,7 @@ export function selectLifeReport(report,scope,district=null){
  }
  if(!chosen||!lifeMetrics.every(k=>totals[k]===report.totals[k]))return null;
  return {source:'national-settled-model-v1',modelOnly:true,actualAssignment:false,district,
-  day:report.day,through:report.through,...publicCounts(chosen)};
+  day:report.day,through:report.through,seal:report.closedHash,...publicCounts(chosen)};
 }
 // Never turn an orphan report into a public result. All three archive
 // objects must agree. No individual checkpoint data is needed by auth.
@@ -98,7 +98,7 @@ export async function attachLifeReport(env,result,query){
   const reader=env.WORLD63_NATIONAL_LIFE_READER;
   const permitted=()=>active()&&env.WORLD63_NATIONAL_LIFE_HOUSEHOLDS===lifeFamilyMode&&
    reader===env.WORLD63_NATIONAL_LIFE_READER&&typeof reader?.readHousehold==='function';
-  if(!query)return {...result,modelDay:result.district&&permitted()?{...modelDay,householdLookup:true}:modelDay};
+  if(!query)return {...result,modelDay:permitted()?{...modelDay,householdLookup:true}:modelDay};
   if(!result.district||!permitted()||query.day!==day)return result;
   const {place,group,minute,after}=query,row=modelDay.places.find(r=>r.id===place);
   const moving=query.local===undefined;
@@ -113,6 +113,8 @@ export async function attachLifeReport(env,result,query){
   const household=publicModelHousehold(answer.family,{day,district,place,local,population:row.population});
   if(!household||(moving?answer.journey?.group!==group||answer.journey.minute!==minute||
    answer.journey.after!==after||!followsJourney(household,query):answer.journey!==undefined))return result;
+  const destinations=new Set(modelDay.places.map(r=>r.id));
+  if(household.members.some(m=>m.work&&!destinations.has(m.work.destination)))return result;
   // A late reply must not appear under a newly opened or revoked day.
   const now=await readLifeObject(archive,prefix+'progress',2048,null,permitted);
   if(!permitted()||!validLifeProgress(now,scope)||now.day!==p.day||now.offset!==0||

@@ -226,7 +226,7 @@ test('Worker settles all residents by district, restarts, seals groups and balan
   if(process.env.NATIONAL_LIFE_SAVE_REPORT){
    writeFileSync(process.env.NATIONAL_LIFE_SAVE_REPORT+'.families.json',JSON.stringify([...samples,...journeys]),{flag:'wx'});
    const objects={};
-   for(const path of ['progress','reports/1','national-life/'+root+'/1/complete',streetPath(first),streetPath(busiest)]){
+   for(const path of ['progress','reports/1','national-life/'+root+'/1/complete',streetPath(first),streetPath(busiest),streetPath(last)]){
     const file=await bucket.get(prefix+path),body=await file.text();
     assert.equal(createHash('sha256').update(body).digest('hex'),file.customMetadata.digest);
     objects[prefix+path]=body;
@@ -263,12 +263,14 @@ test('Worker settles all residents by district, restarts, seals groups and balan
   assert.equal(q.commuteLegs,q.worked*2);
   if(reference){
    const x=reference.find(v=>v.day===day);
+   assert.ok(x,'missing national reference for day '+day);
+   assert.equal(x.policy,manifest.policy);
    for(const [key,value] of Object.entries(q))assert.equal(value,x[key],key);
    assert.equal(result.audit.counts.longHungry,x.longHungry);
   }
   const h=await call('inspect/'+day+'/25000000',last);
   assert.equal(h.places,rows.at(-1).settlements);
   assert.equal(h.household.members.length,4);
-  t.diagnostic(JSON.stringify({day,hash:result.hash,employed:q.employedNow,worked:q.worked,paid:q.earned,spent:q.spent,hungry:q.hungry}));
+  t.diagnostic(JSON.stringify({day,hash:result.hash,employed:q.employedNow,worked:q.worked,retailSupport:q.retailSupport,paid:q.earned,spent:q.spent,hungry:q.hungry}));
  }
 });

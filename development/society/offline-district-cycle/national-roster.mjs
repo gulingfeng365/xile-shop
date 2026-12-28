@@ -181,6 +181,6 @@ export function postInfo(book,rank){
  check(Number.isInteger(rank)&&rank>=0&&rank<book.capacity);
  const sector=book.sector[rank],role=book.role[rank],row=book.rows[sector];
  const n=book.unit[rank]-book.firstUnit[sector],workplace=establishment(row.key,n);
- return {rank,sector,role,initialVacancy:rank>=book.posts,reserved:!!book.fixed[rank],
+ return {rank,sector,role,unitIndex:n,initialVacancy:rank>=book.posts,reserved:!!book.fixed[rank],
   workplace,...jobAt(workplace,role)};
 }
