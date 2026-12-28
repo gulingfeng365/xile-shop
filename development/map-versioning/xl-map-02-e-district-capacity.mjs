@@ -26,9 +26,10 @@ export function districtCapacityPlanning(regions){
      const demand=number(r[m.demand]),supply=number(r[m.supply]);
      return [k,{unit:m.unit,modelDemand:demand,modelSupply:supply,modelShortfall:deficit(demand,supply),formalDemand:null,formalCapacity:null,formalShortfall:null}];
    }));
-   return {districtId:d.id,cityId:city.id,stateId:city.parentId,modelPopulation:number(r.population),modelHousingUnits:number(r.housingUnits),indicators};
+   return {districtId:d.id,cityId:city.id,stateId:city.parentId,modelPopulation:number(r.population),modelHousingUnits:number(r.housingUnits),modelFacilityCounts:Object.fromEntries(['shop','supermarket','mall','school','college','vocational','research','clinic','hospital','civic','office','workshop','railStation'].map(k=>[k,number(r.facilities?.[k])])),indicators};
  });
  const aggregate=(id,members)=>({id,districtCount:members.length,modelPopulation:total(members.map(d=>d.modelPopulation)),
+   modelFacilityCounts:Object.fromEntries(Object.keys(members[0].modelFacilityCounts).map(k=>[k,total(members.map(d=>d.modelFacilityCounts[k]))])),
    indicators:Object.fromEntries(Object.entries(dimensions).map(([key,m])=>{
      const rows=members.map(d=>d.indicators[key]),demand=total(rows.map(i=>i.modelDemand)),supply=total(rows.map(i=>i.modelSupply));
      return [key,{unit:m.unit,modelDemand:demand,modelSupply:supply,modelNetShortfall:deficit(demand,supply),districtGrossShortfall:total(rows.map(i=>i.modelShortfall)),formalDemand:null,formalCapacity:null,formalShortfall:null}];
@@ -71,4 +72,38 @@ export function projectOwnerWorkforceCity(snapshot,expected){
    observedCurrentReceiptLinkedAppointments:number(c?.currentReceiptLinkedAppointments),
    actualVacancy:null,actualOnDuty:null,districtAllocation:null,authorizesEmployment:false
  }));
+}
+// Eggregate D's purely conditional building programme checks at district/city
+// scale, keeping the planning catalogue and physical sample counts separate.
+export function summarizeCandidateProgrammes(planning,programmeDistricts){
+ if(planning?.scope!=='design-world-regions-planning-model-only'||!Array.isArray(programmeDistricts)||programmeDistricts.length!==296)return null;
+ const map=new Map(programmeDistricts.map(r=>[r.district,r]));
+ if(map.size!==296)return null;
+ const rows=planning.districts.map(d=>{
+   const r=map.get(d.districtId);
+   if(!r||r.city!==d.cityId||!Array.isArray(r.programmeRows)||!valid(r.observedBuildings)||r.programmeRows.length>r.observedBuildings)return null;
+   const counts={};
+   for(const p of r.programmeRows){
+     if(p.scope!=='candidate-space-programme-only'||p.actualOperatingCapacity!==null||p.actualFunctionalFit!==null||
+         typeof p.programme!=='string'||!['boolean','object'].includes(typeof p.candidateGroundEnvelopeInsufficient)||
+         (p.candidateGroundEnvelopeInsufficient!==null&&typeof p.candidateGroundEnvelopeInsufficient!=='boolean'))return null;
+     const c=counts[p.programme]??={sampled:0,scenarioEnvelopeShortfall:0,unknownGeometry:0};
+     c.sampled++;c.scenarioEnvelopeShortfall+=Number(p.candidateGroundEnvelopeInsufficient===true);
+     c.unknownGeometry+=Number(p.candidateGroundEnvelopeInsufficient===null);
+   }
+   return {...d,observedMappedBuildings:r.observedBuildings,candidateProgrammeCounts:counts};
+ });
+ if(rows.includes(null))return null;
+ const aggregate=(id,rs)=>{
+  const counts={};
+  for(const r of rs)for(const [k,v] of Object.entries(r.candidateProgrammeCounts)){
+   const c=counts[k]??={sampled:0,scenarioEnvelopeShortfall:0,unknownGeometry:0};
+   for(const key of Object.keys(c))c[key]+=v[key];
+  }
+  return {id,observedMappedBuildings:total(rs.map(r=>r.observedMappedBuildings)),candidateProgrammeCounts:counts,actualCapacity:null,actualShortfall:null};
+ };
+ return {scope:'candidate-programme-sample-summary-with-model-context',districts:rows,
+ cities:planning.cities.map(c=>aggregate(c.id,rows.filter(d=>d.cityId===c.id))),
+ states:planning.states.map(s=>aggregate(s.id,rows.filter(d=>d.stateId===s.id))),
+ national:aggregate('YD',rows),formalWriteAuthorized:false};
 }

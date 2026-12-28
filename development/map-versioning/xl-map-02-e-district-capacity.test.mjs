@@ -42,3 +42,15 @@ test('workforce owner projection is same-frame city-only additional evidence; no
  assert.equal(cities[0].actualVacancy,null);assert.equal(cities[0].districtAllocation,null);
  assert.equal(projectOwnerWorkforceCity(snapshot,{...expected,worldVersion:3}),null);
 });
+import {summarizeCandidateProgrammes} from './xl-map-02-e-district-capacity.mjs';
+test('conditional footprint scenario can be aggregated without turning model facility numbers into observations',()=>{
+ const p=buildDistrictCapacityPlanning();
+ const sample=p.districts.map(d=>({district:d.districtId,city:d.cityId,observedBuildings:1,programmeRows:[{programme:'school',scope:'candidate-space-programme-only',candidateGroundEnvelopeInsufficient:true,actualOperatingCapacity:null,actualFunctionalFit:null}]}));
+ const r=summarizeCandidateProgrammes(p,sample);
+ assert.equal(r.national.candidateProgrammeCounts.school.sampled,296);
+ assert.equal(r.national.candidateProgrammeCounts.school.scenarioEnvelopeShortfall,296);
+ assert.equal(r.national.actualCapacity,null);
+ assert.equal(r.districts[0].modelFacilityCounts.school,p.districts[0].modelFacilityCounts.school);
+ sample[0].programmeRows[0].actualOperatingCapacity=500;
+ assert.equal(summarizeCandidateProgrammes(p,sample),null);
+});
