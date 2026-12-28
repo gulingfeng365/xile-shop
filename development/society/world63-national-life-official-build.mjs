@@ -16,9 +16,10 @@ const plugin={name:'original-model-boundary',setup(b){
  b.onResolve({filter:/^\.{1,2}\/.*\.m?js(?:\?v=.*)?$/},({path,resolveDir})=>({path:join(resolveDir,path.split('?')[0]),sideEffects:false}));
 }};
 const entry=`import {WorkerEntrypoint} from 'cloudflare:workers';
-import host,{readOfficialLifeFamily} from './world63-national-life-official-host.mjs';
+import host,{readOfficialLifeFamily,stepOfficialLife} from './world63-national-life-official-host.mjs';
 import {nationalFamilyAuthority} from './world63-national-life-service.mjs';
 export default host;
+export {stepOfficialLife};
 export class NationalLifeHouseholds extends WorkerEntrypoint {
  async readHousehold(q){return readOfficialLifeFamily(this.env,q,nationalFamilyAuthority)}
 }`;
