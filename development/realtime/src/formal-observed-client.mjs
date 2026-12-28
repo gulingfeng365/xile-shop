@@ -33,9 +33,9 @@ export function createObservedClient({fetcher=fetch,now=()=>performance.now(),sc
   const prior=isCurrent()?frame:null,index=run,controller=new AbortController();active=controller;
   const t0=now();
   try{
-   const r=await fetcher(observedPath,{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify({version:VERSION,generation:prior?.generation??null,last:prior?.number??0}),signal:controller.signal});
+   const r=await fetcher(observedPath,{method:'POST',credentials:'same-origin',mode:'same-origin',redirect:'error',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify({version:VERSION,generation:prior?.generation??null,last:prior?.number??0}),signal:controller.signal});
    if(index!==run||!running||!enter())return;
-   if(r.status===403||r.status===409){drop('owner-refused');backoff=Math.min(4,backoff+1);return}
+   if(r.status===403){stop('owner-refused');return}if(r.status===409){drop('owner-changed');backoff=Math.min(4,backoff+1);return}
    if(!r.ok)throw Error('transport');
    const text=await r.text();if(index!==run||!running||!enter())return;
    const t1=now();if(!merge(decode(text,MAX_DOWN),prior,t0,t1)){drop('frame-order');backoff=Math.min(4,backoff+1);return}

@@ -32,7 +32,7 @@ const rows=`h.subject_key,h.cid,h.generation,h.seq,h.x,h.y,h.last_request,h.real
 export const observedPlayerSQL=`SELECT ${rows},p.alias,p.seen FROM world63_formal_motion_heads h INDEXED BY ${index} ${joins}
  JOIN society_entities e ON e.kind='people' AND e.entity_id=h.subject_key AND json_extract(e.body,'$.cid')=h.cid AND json_extract(e.body,'$.generation')=h.generation
  JOIN society_presence p ON p.actor=h.subject_key AND p.room='street' AND p.vehicle=0 AND p.x=h.x AND p.y=h.y
- WHERE h.subject_kind='player' AND ${common} AND p.seen BETWEEN ? AND ?
+ WHERE h.subject_kind='player' AND ${common} AND p.seen BETWEEN ? AND ? AND EXISTS(SELECT 1 FROM sessions live WHERE live.user_id=h.subject_key AND live.expires_at>?)
  AND COALESCE(json_extract(e.body,'$.deceased'),0)=0 AND COALESCE(json_extract(e.body,'$.lifeStatus'),'')<>'deceased'
  AND COALESCE(json_extract(e.body,'$.incident.stage'),'') NOT IN ('dead','driving','intercept') AND COALESCE(json_extract(e.body,'$.suspended'),0)=0 AND json_extract(e.body,'$.armory.case') IS NULL AND json_extract(e.body,'$.tram') IS NULL AND json_extract(e.body,'$.railJourney') IS NULL
  ORDER BY h.subject_key LIMIT 25`;
@@ -56,7 +56,7 @@ export function createFormalObservedStream({ownerReader,readContext,readVerified
     o.receiptRevision!==p.version||o.position?.[0]!==p.x||o.position?.[1]!==p.y||!same(o,q,['epochId','epochAt','worldVersion','topologyHash'])||
     !same(w,q,['epochId','epochAt','worldVersion','processedMs'])||q.resolveCity?.([p.x,p.y])==null)return null;
   const args=[q.epochId,q.epochAt,q.topologyHash,q.worldVersion,p.x-maxRect,p.x+maxRect,p.y-maxRect,p.y+maxRect,at-age+1,at];
-  const [players,npcs,legalNpcs]=await Promise.all([read(db,observedPlayerSQL,...args,at-7000,at),read(db,observedNpcSQL,...args),readNearbyFormalNpcs(db,q.uid,q)]);
+  const [players,npcs,legalNpcs]=await Promise.all([read(db,observedPlayerSQL,...args,at-7000,at,new Date(at).toISOString()),read(db,observedNpcSQL,...args),readNearbyFormalNpcs(db,q.uid,q)]);
   if(!Array.isArray(players)||!Array.isArray(npcs)||!Array.isArray(legalNpcs))return null;
   stats.rows+=players.length+npcs.length;
   if(players.length>maxPeers||npcs.length>maxPeers||legalNpcs.length>12)return null; 
@@ -78,7 +78,7 @@ export function createFormalObservedStream({ownerReader,readContext,readVerified
   if(out.size>maxPeers||wall()-at>ttl)return null;
   // Compare the entire bounded receipt join and real view after asynchronous
   // owner legal checks. A changed pose, identity, frame or clock is not cached.
-  const [againP,againN,againW]=await Promise.all([read(db,observedPlayerSQL,...args,at-7000,at),read(db,observedNpcSQL,...args),db.prepare(worldSQL).first()]);
+  const [againP,againN,againW]=await Promise.all([read(db,observedPlayerSQL,...args,at-7000,at,new Date(at).toISOString()),read(db,observedNpcSQL,...args),db.prepare(worldSQL).first()]);
   if(!exact(players,againP)||!exact(npcs,againN)||!exact(w,againW))return null;
   const until=Math.min(at+ttl,...expire);
   if(until<=wall())return null;
