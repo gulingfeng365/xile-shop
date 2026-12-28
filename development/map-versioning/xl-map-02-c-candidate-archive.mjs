@@ -112,3 +112,34 @@ export function candidateCapacityRows(archive){
  const fields=['district','city','state','reviewOnlyCandidateFloors','candidateOldAddressCount','candidateBedPlaces','conflictFloors','zeroObservedConflictFloors','consistentBuildings','inconsistentBuildings','actualAvailable'];
  return archive.districts.map(({data})=>Object.fromEntries(fields.map(k=>[k,data[k]])));
 }
+
+// A cross-team read handoff contains the pinned manifest plus only the
+// verified per-district candidate summary, never private room keys or
+// full geometry. The summary digest is a projection-integrity check, not
+// an owner signature proving the underlying district is official.
+export function createCandidateCapacityExport(archive){
+ const rows=[];
+ for(const districtPin of archive.manifest.districts){
+  const entry=readDistrictCandidateArchive(archive,districtPin.district,districtPin.digest);
+  if(!entry)throw Error('candidate district digest mismatch: '+districtPin.district);
+  const [summary]=candidateCapacityRows({districts:[{data:entry.data}]});
+  const own={district:districtPin.district,districtDigest:districtPin.digest,summary};
+  rows.push({...own,summaryDigest:hash(own)});
+ }
+ const body={schema:'xl-map-02-c-capacity-export-v1',scope:'candidate-only-source-digest-verified-readback',archiveManifest:structuredClone(archive.manifest),rows,actualAvailable:null,mayActivate:false};
+ return {...body,exportDigest:hash(body)};
+}
+export function verifyCandidateCapacityExport(exported){
+ if(exported?.schema!=='xl-map-02-c-capacity-export-v1'||exported.scope!=='candidate-only-source-digest-verified-readback'||exported.actualAvailable!==null||exported.mayActivate!==false||!Array.isArray(exported.rows))return false;
+ const {exportDigest,...core}=exported;if(hash(core)!==exportDigest)return false;
+ const manifest=exported.archiveManifest;if(!manifest||!Array.isArray(manifest.districts)||manifest.districts.length!==296||exported.rows.length!==manifest.districts.length)return false;
+ const {digest,...pins}=manifest;if(hash(pins)!==digest)return false;
+ const seen=new Set(),allowed=['district','city','state','reviewOnlyCandidateFloors','candidateOldAddressCount','candidateBedPlaces','conflictFloors','zeroObservedConflictFloors','consistentBuildings','inconsistentBuildings','actualAvailable'];
+ for(let i=0;i<exported.rows.length;i++){
+  const x=exported.rows[i],p=manifest.districts[i];if(!x||!p||x.district!==p.district||x.districtDigest!==p.digest||seen.has(x.district)||x.summary?.district!==x.district||x.summary.actualAvailable!==null||Object.keys(x.summary).sort().join('|')!==allowed.slice().sort().join('|'))return false;
+  seen.add(x.district);const {summaryDigest,...parts}=x;if(hash(parts)!==summaryDigest)return false;
+  const row=x.summary,counts=allowed.slice(3,-1);
+  if(counts.some(k=>!Number.isSafeInteger(row[k])||row[k]<0)||row.reviewOnlyCandidateFloors!==row.conflictFloors+row.zeroObservedConflictFloors)return false;
+ }
+ return true;
+}
