@@ -4,6 +4,7 @@
 import {createHash} from 'node:crypto';
 import {createMapManifestReader,measurePolygon} from './xl-map-02-a-manifest.mjs';
 import {createCandidateBoundaryLocator} from './xl-map-02-a-boundary.mjs';
+import {createCandidateComponentTopology} from './xl-map-02-a-component-topology.mjs';
 const fail=m=>{throw Error(m)};
 const isId=x=>typeof x==='string'&&/^[A-Za-z0-9][A-Za-z0-9._:/-]{0,159}$/.test(x);
 const isSha=x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x);
@@ -27,7 +28,8 @@ function pinOf(manifest){return {world:manifest.world,revision:manifest.sourceRe
 function createContext(manifest,verifyOwnerRecord){
  if(typeof verifyOwnerRecord!=='function')fail('Explicit original-owner verifier required');
  const pin=pinOf(manifest),reader=createMapManifestReader(manifest),index=reader.readMapManifest(pin);
- return {pin,index:new Map(index.shards.map(x=>[x.districtId,x])),locator:createCandidateBoundaryLocator(manifest),verifyOwnerRecord};
+ let topology; return {pin,index:new Map(index.shards.map(x=>[x.districtId,x])),locator:createCandidateBoundaryLocator(manifest),verifyOwnerRecord,
+  componentTopology:()=>topology??=createCandidateComponentTopology(manifest)};
 }
 function normalizeRecord(raw,ctx,{previous=null,operation='base'}={}){
  const keys=['id','layer','sourceId','districtIds','dependencies','geometry','appearance','evidenceDigest'];
@@ -67,10 +69,26 @@ function normalizeRecord(raw,ctx,{previous=null,operation='base'}={}){
      let left=Infinity,top=Infinity,right=-Infinity,bottom=-Infinity;
      for(const [x,y] of points){left=Math.min(left,x);top=Math.min(top,y);right=Math.max(right,x);bottom=Math.max(bottom,y);}
      rectangle=[left,top,right-left,bottom-top];
+   }else if(raw.geometry.type==='owner-rectilinear-components'){
+     const g=raw.geometry;
+     if(!exactKeys(g,['type','entrance','components','connectivity','componentGeometryDigest','originalFootprint','entrancePolicy'])||
+       !isSha(g.componentGeometryDigest)||!Array.isArray(g.components)||g.components.some(c=>c.sourceObjectId!==raw.id)||
+       previous&&!same(previous.geometry.entrance,g.entrance))fail('Invalid owner component identity/entrance');
+     // A replacement must preserve the actual prior rectangle; declared original
+     // footprint alone cannot let a candidate drop the original object.
+     if(previous?.geometry.type==='source-stop-box'&&!same(previous.geometry.stopBox,g.originalFootprint))fail('Original component footprint mismatch');
+     if(previous?.geometry.type==='owner-rectilinear-components'&&!same(previous.geometry.originalFootprint,g.originalFootprint))fail('Original component footprint changed');
+     if(previous?.geometry.type==='owner-footprint-polygon')fail('Original polygon conversion requires separate owner topology');
+     const p=ctx.componentTopology().checkComponents({components:g.components,declaredDistricts:districtIds,connectivity:g.connectivity,
+       originalEntrance:g.entrance,candidateEntrance:g.entrance,originalFootprint:g.originalFootprint,entrancePolicy:g.entrancePolicy});
+     if(!p.candidateTopologyVerified||p.componentGeometryDigest!==g.componentGeometryDigest||
+       p.shardDependencies.some(d=>!dependencies.some(x=>x.districtId===d.districtId&&x.shardDigest===d.shardDigest)))fail('Physical component topology unverified');
    }else fail('Unsupported physical candidate geometry');
+   if(rectangle){
    const proof=ctx.locator.checkRectangle({rectangle,declaredDistricts:districtIds});
    const sample=ctx.locator.checkStopBox({entrance:raw.geometry.entrance,stopBox:rectangle,declaredDistricts:districtIds});
    if(!proof.strictContainmentVerified||!sample.sampledGeometryVerified)fail('Physical candidate membership unverified');
+   }
    geometry=structuredClone(raw.geometry);appearance=null;
  }else{
    if(!exactKeys(raw.geometry,['type','sourceGeometryDigest'])||raw.geometry.type!=='source-geometry-ref'||
@@ -119,7 +137,7 @@ function verifyBase(snapshot,ctx){
 }
 function computePlan(base,ctx,operations,declaredDistricts){
  if(!Array.isArray(operations)||!operations.length)fail('Missing candidate operations');
- const declared=uniqueIds(declaredDistricts),objects=new Map(base.objects.map(x=>[x.id,x])),seen=new Set(),affected=new Set(),edits=[];
+ const declared=uniqueIds(declaredDistricts),objects=new Map(base.objects.map(x=>[x.id,x])),seen=new Set(),affected=new Set(),edits=[],componentRecords=[];
  for(const op of operations){
    if(!exactKeys(op,['operation','id','expectedObjectDigest','record'])||!isId(op.id)||seen.has(op.id))fail('Repeated or malformed object operation');
    seen.add(op.id);
@@ -156,12 +174,33 @@ function computePlan(base,ctx,operations,declaredDistricts){
      if(!verified)fail('Visual removal owner evidence unavailable');
    }else fail('Unsupported candidate operation');
    for(const record of [previous,replacement])for(const d of record?.dependencies??[])affected.add(d.districtId);
+   if(replacement?.geometry.type==='owner-rectilinear-components')componentRecords.push(replacement);
    if(replacement)objects.set(op.id,replacement);else objects.delete(op.id);
    edits.push({operation:kind,id:op.id,beforeObjectDigest:previous?.objectDigest??null,afterObjectDigest:replacement?.objectDigest??null,
      beforeGeometryDigest:previous?.geometryDigest??null,afterGeometryDigest:replacement?.geometryDigest??null,
      beforeAppearanceDigest:previous?.appearanceDigest??null,afterAppearanceDigest:replacement?.appearanceDigest??null});
  }
  if(!same(declared,sort(affected)))fail('Incomplete/extra object impact declaration');
+ let componentSet=null;
+ if(componentRecords.length){
+   // All positive-area component intersections across edited owner records are
+   // checked as a single candidate. Original component/entrance proofs remain
+   // per owner; this set proof is not a claim about every unedited object.
+   const components=componentRecords.flatMap(r=>r.geometry.components);
+   const geometryDistricts=sort(new Set(components.flatMap(c=>c.declaredDistricts)));
+   // Per-component exact seam contacts may include a declared neighbour even
+   // when it has zero interior area. Include all per-owner dependency districts.
+   const verifiedGeometries=componentRecords.map(r=>{
+      const g=r.geometry;return ctx.componentTopology().checkComponents({components:g.components,declaredDistricts:r.districtIds,
+       connectivity:g.connectivity,originalEntrance:g.entrance,candidateEntrance:g.entrance,originalFootprint:g.originalFootprint,entrancePolicy:g.entrancePolicy});});
+   if(verifiedGeometries.some(p=>!p.candidateTopologyVerified))fail('Atomic component source changed');
+   const allDistricts=sort(new Set(verifiedGeometries.flatMap(p=>p.components.flatMap(c=>c.boundaryCoverage.dependencyDistrictIds))));
+   const p=ctx.componentTopology().checkComponents({components,declaredDistricts:allDistricts,connectivity:'independent'});
+   if(!p.candidateTopologyVerified)fail('Atomic component set unverified: '+p.reason);
+   componentSet={componentGeometryDigest:p.componentGeometryDigest,componentCount:components.length,componentOwnerCount:componentRecords.length,
+     declaredGeometryDistricts:geometryDistricts,dependencyDistricts:p.declaredDistricts,componentAreaM2:p.componentAreaM2,crossDistrictSeamEvidence:p.crossDistrictSeamEvidence,
+     adjacencyOnly:true,activationEligible:false};
+ }
  const candidate=buildSnapshot(ctx,[...objects.values()]),after=new Map(candidate.shards.map(s=>[s.districtId,s]));
  const changes=base.shards.filter(s=>s.indexDigest!==after.get(s.districtId).indexDigest).map(s=>{
    const r=after.get(s.districtId);
@@ -171,7 +210,7 @@ function computePlan(base,ctx,operations,declaredDistricts){
  if(!same(sort(changes.map(x=>x.districtId)),declared))fail('Unexpected object index change scope');
  const report={schema:'xl-map-02-shadow-object-plan-v1',baseSnapshotDigest:base.snapshotDigest,candidateSnapshotDigest:candidate.snapshotDigest,
    declaredDistricts:declared,edits,changes,unchangedDistricts:base.shards.filter(s=>!affected.has(s.districtId)).map(s=>s.districtId),
-   activationEligible:false,formalRights:null};
+   ...(componentSet?{componentSet}:{}),activationEligible:false,formalRights:null};
  return {plan:{...report,planId:digest(report)},candidate};
 }
 export function createShadowObjectStore({manifest,baseSnapshot,verifyOwnerRecord,maxStages=8,maxArchiveBytes=64*1024*1024}={}){
@@ -212,6 +251,7 @@ export function createShadowObjectStore({manifest,baseSnapshot,verifyOwnerRecord
      if(requests.size>=maxStages)fail('Object stage capacity exceeded');
      const stageId=digest({requestDigest,pin:ctx.pin});
      const receipt={stageId,requestId,planId:plan.planId,candidateSnapshotDigest:candidate.snapshotDigest,
+       ...(plan.componentSet?{componentSet:plan.componentSet}:{}),
        rollbackSnapshotDigest:base.snapshotDigest,changes:plan.changes,unchangedDistricts:plan.unchangedDistricts,
        activationEligible:false,formalRights:null};
      const payload={schema:'xl-map-02-shadow-object-archive-v1',expectedBaseDigest,requestId,operations,declaredDistricts:plan.declaredDistricts,receipt};

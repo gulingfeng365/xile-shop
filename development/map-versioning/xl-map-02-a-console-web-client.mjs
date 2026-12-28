@@ -167,12 +167,16 @@ function renderOverlay(value){
      next.coordinates.forEach((coords,i)=>{const el=makeShape({...next,type:'Polygon',coordinates:coords},'overlay-candidate',radius);el.setAttribute('data-component-index',String(i));b.appendChild(el)});
    }else b.appendChild(makeShape(next,'overlay-candidate',radius));
  }
+ const road=value.currentRoadReview;
+ if(road?.conflictedPiecesKm)for(const g of road.conflictedPiecesKm){
+   const el=makeShape(g,'overlay-road-conflict',radius);el.setAttribute('fill','#c22');el.setAttribute('fill-opacity','.8');el.setAttribute('stroke','#9b1c1c');el.setAttribute('stroke-width',String(radius*.25));b.appendChild(el);
+ }
  graph.append(a,b);
  if(value.originalDoor)graph.append(svgEl('circle',{cx:value.originalDoor.pointKm[0],cy:value.originalDoor.pointKm[1],r:radius,class:'overlay-door'}));
  overlayCurrent=value;
  const oldArea=value.original?.sourceRectangleM2,newArea=value.candidate?.sourceRectangleM2??value.ownerSuppliedCandidateAreaM2??null;
  $('overlayMeta').textContent='原 '+(oldArea===null||oldArea===undefined?'未知':oldArea.toFixed(3)+'㎡')+' / 候选 '+(newArea===null?'未提供真实外廓':newArea.toFixed(3)+'㎡')+
-  '；仅原矩形或原owner组件面积，非正式地块/楼面；'+value.placement+(value.currentCandidateReference===false?'；历史只读':'')+'；正式导航未改变';
+  '；仅原矩形或原owner组件面积，非正式地块/楼面；'+value.placement+(value.currentCandidateReference===false?'；历史只读':'')+'；正式导航未改变'+(road?'；历史C观察冲突：'+(value.observedConflict===null?'未知':value.observedConflict?'有':'未观察到')+'；'+(road.status==='blocked-current-independent-road-conflict'?'当前B独立复核阻塞：'+road.footwayHits+'/'+road.groundSamples+'原步道样本，'+road.sampledTileKeys.length+'原tile，车辆'+road.vehicleTests+'次（紧急通行未知）':'当前B独立复核未知'):'');
  output('overlayDetail',value);
 }
 async function overlayCommand(action,params){try{renderOverlay(await command(action,params))}catch(e){clearOverlay();throw e}}

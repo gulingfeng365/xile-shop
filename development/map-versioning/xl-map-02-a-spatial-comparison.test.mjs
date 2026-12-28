@@ -28,6 +28,14 @@ async function actualCProviders(f,full){
  assert.ok(C23.verifyDeficientAreaExport(deficits));assert.equal(deficits.exportDigest,'58383f95563c7934a5bf93cd5f4598e980ba8fa299f8d42067815e9daaa473af');
  assert.equal(deficits.rows.length,296);assert.equal(alternatives.districts.length,296);assert.equal(alternatives.sourcePins.C,'35ec6c8dfa3bd6626ea1d552d3f1a6481e866a33');
  assert.equal(alternatives.totals.chosenNoObservedBuildings,1);
+ const bEvidence=f.bEvidence?JSON.parse(fs.readFileSync(f.bEvidence,'utf8')):null,bLayer=f.bLayer?JSON.parse(fs.readFileSync(f.bLayer,'utf8')):null;
+ if(bEvidence||bLayer){
+   assert.ok(bEvidence&&bLayer);assert.equal(createHash('sha256').update(fs.readFileSync(f.bEvidence)).digest('hex'),'503d90295085b1486a2f14c60fb1d6bd9b1d331e859943137ebda394ace76400');
+   const {layerDigest,...layer}=bLayer;assert.equal(hash(layer),layerDigest);assert.equal(layerDigest,'b937d1286cd9aa66b6e02c0b6eb570fb9bd3015def58e84b0356dbf4fab0492d');
+   assert.equal(layer.currentIndependentlyReviewedCount,1);assert.equal(layer.unreviewedByCurrentOwnerCount,10548);
+   assert.equal(layer.entries[0].reviewDigest,bEvidence.receipt.reviewDigest);
+ }
+ const road=scope=>bEvidence&&bLayer&&scope.sourceId===bEvidence.request.buildingId&&scope.districtId===bEvidence.request.districtId?{...bEvidence,ownerCommit:bLayer.entries[0].ownerCommit,layerDigest:bLayer.layerDigest}:null;
  const rowFor=districtId=>deficits.rows.find(r=>r.districtId===districtId);
  function districtRows(districtId){
    const district=alternatives.districts.find(d=>d.district===districtId);assert.ok(district);
@@ -63,7 +71,9 @@ async function actualCProviders(f,full){
    listOwnerCandidates:scope=>{if(!same(scope.pin,full.pin()))return [];const {districtDigest,rows}=districtRows(scope.districtId);
      return rows.map(row=>({candidateId:'C24/'+row.id,sourceId:row.id,sourceKind:'building',owner:'C',ownerReferenceDigest:ref(row,districtDigest)}));},
    readOwnerCandidate:scope=>candidate(scope,scope.candidateId),
-   verifyOwnerCandidate:(r,scope)=>same(r,candidate(scope,r.candidateId))
+   verifyOwnerCandidate:(r,scope)=>same(r,candidate(scope,r.candidateId)),
+   readOwnerRoadEvidence:road,
+   verifyOwnerRoadEvidence:(e,{scope,ownerCandidate})=>same(e,road({...scope,sourceId:ownerCandidate.sourceId}))
  };
 }
 test('exact original/bound D public overlay and optional nationwide original C deficiency/component evidence through real Chrome',async t=>{
@@ -124,6 +134,10 @@ test('exact original/bound D public overlay and optional nationwide original C d
      const c=await overlay.readOwner(Cscope,{candidateId:'C24/road-1529179957'});assert.equal(c.candidate.geometryKm.type,'MultiPolygon');assert.equal(c.candidate.geometryKm.coordinates.length,5);
      assert.equal(c.candidate.geometryScope,'owner-components-not-verified-union');assert.equal(c.ownerSuppliedCandidateAreaM2,133.0034722222222);
      assert.equal(c.originalDoor.originalPreserved,true);assert.equal(c.placement,'unplaced-alternative');assert.equal(c.observedConflict,false);assert.equal(c.candidateTopologyVerified,false);
+     if(cFixture.bEvidence){assert.equal(c.currentRoadReview.status,'blocked-current-independent-road-conflict');assert.equal(c.currentRoadReview.groundSamples,747);assert.equal(c.currentRoadReview.footwayHits,54);
+       assert.equal(c.currentRoadReview.sampledTileKeys.length,2);assert.equal(c.currentRoadReview.vehicleTests,0);assert.equal(c.currentRoadReview.conflictedPiecesKm.length,4);
+       const other=list.links.find(x=>x.sourceId!==c.sourceId);if(other){const o=await overlay.readOwner(Cscope,{candidateId:other.candidateId});assert.equal(o.currentRoadReview.status,'current-independent-road-review-unknown');}
+     }else assert.equal(c.currentRoadReview.status,'current-independent-road-review-unknown');
    }
    const maps=createShadowMapHttpHandler(manifest,{authorize:()=>true}),origHandler=createPublicRegistryHttpHandler(reader,{authorize:()=>true}),fullHandler=full?createPublicRegistryHttpHandler(full,{authorize:()=>true}):null;
    const versions=[{key:'original',pin:original.pin(),baseSnapshotDigest:base.snapshotDigest}];if(full)versions.push({key:'C-original-public',pin:full.pin(),baseSnapshotDigest:base.snapshotDigest});
@@ -148,6 +162,7 @@ test('exact original/bound D public overlay and optional nationwide original C d
      await done('overlayOwnerList');await page.locator('#overlayOwnerId').selectOption('C24/road-1529179957');await done('overlayOwner');
      assert.equal(await page.locator('#overlayCandidateLayer [data-component-index]').count(),5);assert.equal(await page.locator('#overlayGraph .overlay-door').count(),1);
      const c=JSON.parse(await page.locator('#overlayDetail').textContent());assert.equal(c.ownerReviewBlockedReason,'multi-component-topology-and-land-owner-review-required');
+     if(cFixture.bEvidence){assert.equal(await page.locator('.overlay-road-conflict').count(),4);assert.match(await page.locator('#overlayMeta').textContent(),/当前B独立复核阻塞：54\/747/);}
      if(process.env.XL_MAP_A_OVERLAY_SCREENSHOTS==='1')await page.locator('#overlayGraph').screenshot({path:'/tmp/ho-map-a-overlay-c-390.png'});
      await done('overlayWithdraw');
    }
