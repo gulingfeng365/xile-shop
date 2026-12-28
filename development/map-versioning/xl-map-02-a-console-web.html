@@ -21,7 +21,14 @@
 <label>地图原对象类别 <select id="spatialKind"><option>development-site</option><option>building</option><option>road-segment</option><option>public-entrance</option><option>bus-stop</option><option>metro-station</option><option>rail-station</option><option>airport-terminal</option><option>bus-curb</option></select></label>
 <label>每页对象上限 <input id="spatialLimit" type="number" min="1" max="100" value="50"></label>
 <button id="spatialLoad">查看选中区原地图</button><button id="spatialNext">下一页原地图对象</button>
-<p id="spatialMeta"></p><button id="spatialZoomObject">缩放至选中原对象</button><button id="spatialZoomIn">放大</button><button id="spatialZoomOut">缩小</button><button id="spatialReset">回到全区</button><p id="spatialScale"></p><svg id="spatialGraph" role="group" aria-label="原行政区与公开源几何" viewBox="0 0 1 1"></svg>
+<p id="spatialMeta"></p>
+<div id="spatialExactControls" aria-label="本页精确原对象选择">
+<label>本页原ID筛选 <input id="spatialFilter" type="search" autocomplete="off" placeholder="输入完整原ID或部分ID" aria-describedby="spatialChoiceInfo"></label>
+<label>本页原对象 <select id="spatialChoice" aria-describedby="spatialChoiceInfo" disabled><option value="">先读取原对象页</option></select></label>
+<button id="spatialChoose" disabled>精确选中本页原对象</button>
+<p id="spatialChoiceInfo" role="status" aria-live="polite">尚未读取原对象页；不查询未读页。</p>
+</div>
+<button id="spatialZoomObject">缩放至选中原对象</button><button id="spatialZoomIn">放大</button><button id="spatialZoomOut">缩小</button><button id="spatialReset">回到全区</button><p id="spatialScale"></p><svg id="spatialGraph" role="group" aria-label="原行政区与公开源几何" viewBox="0 0 1 1"></svg>
 <p>蓝/橙标记用于选取，不等于实际占地或楼面，线条仅原source，不证明道路运营、权利或合法建造。图示样本不等于所有建筑。</p>
 <pre id="spatialObject"></pre>
 <h3>原/新公开候选精确叠层（未放置，非正式）</h3>
