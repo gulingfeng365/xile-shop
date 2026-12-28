@@ -285,3 +285,9 @@ node --test --test-isolation=none test/{payroll-bank,payroll-posted}.test.mjs 6/
 接续 3bd183d2。[分期试验](evidence/earnings.md) 的 120 基准月及 24 冲击月已执行，16 次检查点恢复和重结检查。2035 年基准名义增加值 1,615,300,408,899.91 联邦币，年末就业 11,792,196。严重冲击组结束仅余 223 家营业，保留实际退出 961 家及 4 个月的销售前缺口。三组归档共 432 月，原失败组保留。
 
 CITY_NATIONAL=1 node fixtures/earnings.mjs staged。node --test --test-isolation=none --test-name-pattern='staged capital|archived closes' test/earnings.test.mjs 2/2。下一步据波兰国民账户拆分价格、产品净税、就业与每人产出，不按目标 GDP 倒算。
+
+## P0-PLN · 波兰 GDP 口径核验 · 17:31 UTC
+
+接续 ad07c16d。直接读取 Eurostat 波兰国民账户五组公开响应，归档 2023 至 2025 年产出、投入、收入、就业与实际工时。[核算表与来源](evidence/pl-gap.md)。2025 年市场价 GDP 3,915,394,000,000 PLN，基本价格增加值 3,450,165,000,000。分期组第一年人均增加值低 28.27%，每名就业者低 22.81%。分别核对产品净税、人均就业和单位劳动产出，没有把波兰差值计入游戏。到第十年就业占比已超现实参照，每名就业者名义产出仍偏低。
+
+node fixtures/pl-gap.mjs 和 node --test --test-isolation=none test/pl-national.test.mjs 3/3。生产、支出、单位和年度基数均有核对，保留工时舍入差。下一步用四行业工时和投入技术系数做隔离校准。
