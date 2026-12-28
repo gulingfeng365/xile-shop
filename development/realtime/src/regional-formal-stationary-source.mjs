@@ -7,7 +7,8 @@ import {regionalReadinessAuthority} from './regional-readiness.mjs';
 export const formalStationarySourceCategory='formal-motion';
 export const formalStationarySourceOwner='world63-original-formal-stationary-owner-v2';
 export const formalStationaryDDL=Object.freeze([
-  "CREATE INDEX world63_region_motion_receipt_time_v2 ON world63_formal_motion_receipts(epoch_id,epoch_at,real_ms,subject_kind,x0,x,y0,y)",
+  "CREATE INDEX world63_region_motion_receipt_cell_time_v3 ON world63_formal_motion_receipts(epoch_id,epoch_at,CAST(x/2048 AS INTEGER),CAST(y/2048 AS INTEGER),real_ms) WHERE kind IN ('walk','hold') AND abs(x-x0)+abs(y-y0)<=80",
+  "CREATE INDEX world63_region_motion_receipt_exception_time_v3 ON world63_formal_motion_receipts(epoch_id,epoch_at,real_ms) WHERE kind NOT IN ('walk','hold') OR abs(x-x0)+abs(y-y0)>80",
   "CREATE TRIGGER world63_region_motion_receipt_no_replace_v2 BEFORE INSERT ON world63_formal_motion_receipts WHEN EXISTS(SELECT 1 FROM world63_formal_motion_receipts r WHERE r.epoch_id=NEW.epoch_id AND r.epoch_at=NEW.epoch_at AND r.subject_kind=NEW.subject_kind AND r.subject_key=NEW.subject_key AND r.request_id=NEW.request_id) BEGIN SELECT RAISE(ABORT,'regional immutable motion receipt replacement'); END",
   "CREATE TRIGGER world63_region_motion_head_no_replace_v2 BEFORE INSERT ON world63_formal_motion_heads WHEN EXISTS(SELECT 1 FROM world63_formal_motion_heads h WHERE h.epoch_id=NEW.epoch_id AND h.epoch_at=NEW.epoch_at AND (h.cid=NEW.cid OR (h.subject_kind=NEW.subject_kind AND h.subject_key=NEW.subject_key)) AND (h.subject_kind<>NEW.subject_kind OR h.subject_key<>NEW.subject_key OR h.cid<>NEW.cid OR h.generation<>NEW.generation OR NEW.seq<>h.seq+1)) BEGIN SELECT RAISE(ABORT,'regional immutable motion head identity'); END",
   "CREATE TRIGGER world63_region_formal_role_society_entities_insert_v2 BEFORE INSERT ON society_entities BEGIN\n UPDATE world63_region_observation_v1 SET valid=0 WHERE valid=1 AND EXISTS(SELECT 1 FROM world63_formal_motion_heads h WHERE h.epoch_id=world63_region_observation_v1.epoch_id AND h.epoch_at=world63_region_observation_v1.epoch_at AND h.x+14>=world63_region_observation_v1.min_x AND h.x-14<=world63_region_observation_v1.max_x AND h.y+14>=world63_region_observation_v1.min_y AND h.y-14<=world63_region_observation_v1.max_y AND ((NEW.kind='people' AND h.subject_kind='player' AND h.subject_key=NEW.entity_id) OR EXISTS(SELECT 1 FROM society_entities prior WHERE (prior.kind=NEW.kind AND prior.entity_id=NEW.entity_id) AND (prior.kind='people' AND h.subject_kind='player' AND h.subject_key=prior.entity_id))));\n UPDATE world63_region_source_watermark_v1 SET valid=0 WHERE valid=1 AND category='formal-motion' AND EXISTS(SELECT 1 FROM world63_formal_motion_heads h WHERE h.epoch_id=world63_region_source_watermark_v1.epoch_id AND h.epoch_at=world63_region_source_watermark_v1.epoch_at AND h.x+14>=world63_region_source_watermark_v1.min_x AND h.x-14<=world63_region_source_watermark_v1.max_x AND h.y+14>=world63_region_source_watermark_v1.min_y AND h.y-14<=world63_region_source_watermark_v1.max_y AND ((NEW.kind='people' AND h.subject_kind='player' AND h.subject_key=NEW.entity_id) OR EXISTS(SELECT 1 FROM society_entities prior WHERE (prior.kind=NEW.kind AND prior.entity_id=NEW.entity_id) AND (prior.kind='people' AND h.subject_kind='player' AND h.subject_key=prior.entity_id))));\nEND",
@@ -128,9 +129,14 @@ export const formalStationarySchemaPins=Object.freeze([
     "sha": "226462058601114a4a6c2274dbd5375a48167c8bd639cfe5906c17cc7b3d7aea"
   },
   {
-    "name": "world63_region_motion_receipt_time_v2",
+    "name": "world63_region_motion_receipt_cell_time_v3",
     "type": "index",
-    "sha": "2321cfabec55e5e14d97702c481af1d971cfa8639d724d1fa9050d118e304d7f"
+    "sha": "51a9fe066b397d7ad60e5e8135abbfa7f2cacb4a0696e3f8244f199625d51e4a"
+  },
+  {
+    "name": "world63_region_motion_receipt_exception_time_v3",
+    "type": "index",
+    "sha": "2c9df95884e7a77c8f152cc5e840e29fe5aa04dceabac094545c5f43a2405a4d"
   },
   {
     "name": "world63_region_motion_receipt_no_replace_v2",
@@ -324,11 +330,16 @@ export const formalNpcHeadsSQL=`SELECT ${headFields},m.cid memberCid,m.generatio
  LEFT JOIN society_pop_members m ON m.epoch_id=h.epoch_id AND m.epoch_at=h.epoch_at AND m.ordinal=CAST(h.subject_key AS INTEGER)
  LEFT JOIN society_npc_economic_principals p ON p.epoch_id=h.epoch_id AND p.epoch_at=h.epoch_at AND p.ordinal=CAST(h.subject_key AS INTEGER)
  WHERE h.subject_kind='generated-npc' AND ${boundsClause} ORDER BY h.subject_key LIMIT 129`;
-export const formalWindowSQL=`SELECT subject_kind,subject_key,cid,generation,request_id,expected_seq,kind,world_version,world_ms,real_ms,topology_hash,x0,y0,x,y,payload_hash
- FROM world63_formal_motion_receipts INDEXED BY world63_region_motion_receipt_time_v2
- WHERE epoch_id=? AND epoch_at=? AND real_ms>=? AND real_ms<=?
- AND max(x0,x)+14>=? AND min(x0,x)-14<=? AND max(y0,y)+14>=? AND min(y0,y)-14<=?
+const receiptColumns='subject_kind,subject_key,cid,generation,request_id,expected_seq,kind,world_version,world_ms,real_ms,topology_hash,x0,y0,x,y,payload_hash';
+const overlap='max(x0,x)+14>=? AND min(x0,x)-14<=? AND max(y0,y)+14>=? AND min(y0,y)-14<=?';
+export const formalWindowSQL=`SELECT ${receiptColumns} FROM world63_formal_motion_receipts INDEXED BY world63_region_motion_receipt_cell_time_v3
+ WHERE epoch_id=? AND epoch_at=? AND CAST(x/2048 AS INTEGER) IN (SELECT value FROM json_each(?)) AND CAST(y/2048 AS INTEGER) IN (SELECT value FROM json_each(?))
+ AND real_ms>=? AND real_ms<=? AND kind IN ('walk','hold') AND abs(x-x0)+abs(y-y0)<=80 AND ${overlap}
+ UNION ALL SELECT ${receiptColumns} FROM world63_formal_motion_receipts INDEXED BY world63_region_motion_receipt_exception_time_v3
+ WHERE epoch_id=? AND epoch_at=? AND real_ms>=? AND real_ms<=? AND (kind NOT IN ('walk','hold') OR abs(x-x0)+abs(y-y0)>80) AND ${overlap}
  ORDER BY real_ms,subject_kind,subject_key,expected_seq LIMIT 129`;
+const buckets=(lo,hi)=>{const a=Math.trunc((lo-94)/2048),z=Math.trunc((hi+94)/2048);return JSON.stringify(Array.from({length:z-a+1},(_,i)=>a+i))};
+export function formalWindowArgs(s,f,at){const b=f.bounds,common=[s.epochId,s.epochAt],window=[f.fromRealMs,at],box=[b[0],b[2],b[1],b[3]];return [...common,buckets(b[0],b[2]),buckets(b[1],b[3]),...window,...box,...common,...window,...box]}
 const tokenSQL=`SELECT token,valid,min_x,min_y,max_x,max_y FROM world63_region_observation_v1 WHERE epoch_id=? AND epoch_at=? AND cell_key=?`;
 const revisionSQL=`SELECT source_owner,source_revision,receipt_id,source_digest,valid FROM world63_region_source_watermark_v1 WHERE epoch_id=? AND epoch_at=? AND cell_key=? AND category='formal-motion'`;
 const schemaSQL=`SELECT name,type,sql FROM sqlite_schema WHERE name IN (SELECT value FROM json_each(?)) ORDER BY name`;
@@ -362,7 +373,7 @@ export function createFormalStationaryOwner({sourceHash,readMotionContext,legalP
    if(!frameOK(f,wall)||!K(observerUid)||expectedRevision!==null&&!N(expectedRevision,1))return null;
    const db=env.XILE_DB,s=f.scope,ctx=await readMotionContext(env,observerUid),at=wall();
    if(!ctx||ctx.uid!==observerUid||ctx.clockRunning!==true||ctx.processedMs!==s.worldMs||!same(ctx,s,['epochId','epochAt','worldVersion','topologyHash'])||ctx.resolveCity?.([(f.bounds[0]+f.bounds[2])/2,(f.bounds[1]+f.bounds[3])/2])!==s.city||!ctx.map?.at)return null;
-   const b=f.bounds,a=[s.epochId,s.epochAt,b[0]-14,b[2]+14,b[1]-14,b[3]+14],w=[s.epochId,s.epochAt,f.fromRealMs,at,b[0],b[2],b[1],b[3]];
+   const b=f.bounds,a=[s.epochId,s.epochAt,b[0]-14,b[2]+14,b[1]-14,b[3]+14],w=formalWindowArgs(s,f,at);
    const tokenKey=[s.epochId,s.epochAt,f.cellKey],query=()=>db.batch([db.prepare(worldSQL),db.prepare(formalPlayerHeadsSQL).bind(...a),db.prepare(formalNpcHeadsSQL).bind(...a),db.prepare(formalWindowSQL).bind(...w),db.prepare(revisionSQL).bind(...tokenKey),...(observationToken?[db.prepare(tokenSQL).bind(...tokenKey)]:[])]);
    const result=await query();if(!Array.isArray(result)||result.some(r=>!Array.isArray(r.results))||result[0].results.length!==1||!same(result[0].results[0],s,['epochId','epochAt','worldVersion','worldMs']))return null;
    const players=result[1].results,npcs=result[2].results,window=result[3].results,prior=result[4].results[0]??null;

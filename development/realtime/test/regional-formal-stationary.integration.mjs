@@ -8,7 +8,7 @@ const strip=s=>s.replace(/^import .*?;\s*/gm,'').replace(/\bexport\s+(?=(?:async
 const mod=(s,deps,names)=>new Function(...Object.keys(deps),strip(s)+'\nreturn {'+names.join(',')+'};')(...Object.values(deps));
 const writers=mod(src.writers,{},['regionalWriterDDL','beginObservation','commitObservation']), ff=mod(src.familyFences,{},['familyRegionalObservationDDL']);
 const regionalReadinessAuthority=Symbol('private reviewed regional owner only');
-const {createFormalStationaryOwner,formalStationaryDDL,formalStationarySchemaPins,formalWindowSQL}=mod(src.provider,{regionalReadinessAuthority},['createFormalStationaryOwner','formalStationaryDDL','formalStationarySchemaPins','formalWindowSQL']);
+const {createFormalStationaryOwner,formalStationaryDDL,formalStationarySchemaPins,formalWindowSQL,formalWindowArgs}=mod(src.provider,{regionalReadinessAuthority},['createFormalStationaryOwner','formalStationaryDDL','formalStationarySchemaPins','formalWindowSQL','formalWindowArgs']);
 const db=new DatabaseSync(':memory:');
 db.exec('PRAGMA foreign_keys=OFF;PRAGMA recursive_triggers=OFF;CREATE TABLE users(id TEXT PRIMARY KEY)');
 for(const q of src.tables)db.exec(q.sql);
@@ -17,7 +17,7 @@ const prep=(sql,a=[])=>({first:async()=>db.prepare(sql).get(...a)??null,all:asyn
 const d1={prepare(sql){return {...prep(sql),bind(...a){return prep(sql,a)}}},batch:async rows=>{db.exec('BEGIN IMMEDIATE');try{const out=rows.map(x=>{const st=db.prepare(x._sql);if(/^\s*(SELECT|WITH SELECT)/i.test(x._sql))return {success:true,results:st.all(...x._a)};return {success:true,meta:{changes:st.run(...x._a).changes}}});db.exec('COMMIT');return out}catch(e){db.exec('ROLLBACK');throw e}}};
 const sha=x=>createHash('sha256').update(typeof x==='string'?x:JSON.stringify(x)).digest('hex');
 const epochId='national-initial-world.formal.v2',epochAt=1001,topologyHash='c'.repeat(64),worldMs=2200,worldVersion=5,clockRevision=1,city=0;
-const scope={epochId,epochAt,worldVersion,worldMs,city,topologyHash,clockRevision},now=Date.now(),from=now-200,through=now-20;
+const scope={epochId,epochAt,worldVersion,worldMs,city,topologyHash,clockRevision};let now=Date.now(),from=now-200,through=now-20;
 const player='player-fixture',npc='11',mover='mover-fixture';
 db.prepare('INSERT INTO society_world VALUES(?,?,?)').run(1,worldVersion,JSON.stringify({format:2,now:worldMs}));
 db.prepare('INSERT INTO society_receipts VALUES(?,?,?,?,?,?)').run('',epochId,'initial-national-world',0,2,epochAt);
@@ -26,10 +26,13 @@ function motion(k,id,cid,seq,x0,y0,x,y,at,kind){
  const req='receipt-'+id+'-'+seq;db.prepare('INSERT INTO world63_formal_motion_heads VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)').run(epochId,epochAt,k,id,cid,1,seq,worldVersion,worldMs,at,topologyHash,x,y,req);
  db.prepare('INSERT INTO world63_formal_motion_receipts VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)').run(epochId,epochAt,k,id,cid,1,req,seq-1,kind,worldVersion,worldMs,at,topologyHash,x0,y0,x,y,'fixture-source',sha(req))
 }
+for(let i=0;i<1000;i++)motion('generated-npc',String(10000+i),'cid-distant-'+i,0,100000+i*10,130000,100000+i*10,130000,now-100000,'generated-scene-anchor');
+db.exec('BEGIN');for(let i=0;i<20000;i++)motion('generated-npc',String(20000+i),'cid-current-distant-'+i,1,200000+i*10,240000,200000+i*10,240000,now-80,'hold');db.exec('COMMIT');
+for(const q of src.indexes)db.exec(q.sql);
+now=Date.now();from=now-200;through=now-20;db.exec('BEGIN');db.prepare("UPDATE world63_formal_motion_heads SET real_ms=? WHERE subject_kind='generated-npc' AND CAST(subject_key AS INTEGER)>=20000").run(now-80);db.prepare("UPDATE world63_formal_motion_receipts SET real_ms=? WHERE subject_kind='generated-npc' AND CAST(subject_key AS INTEGER)>=20000").run(now-80);db.exec('COMMIT');
 actor(player,'cid-player',150,150);motion('player',player,'cid-player',1,150,150,150,150,now-1000,'hold');motion('generated-npc',npc,'cid-npc',0,200,200,200,200,now-1000,'generated-scene-anchor');
 actor(mover,'cid-mover',8500,7300);motion('player',mover,'cid-mover',2,8440,7300,8500,7300,now-50,'walk');
-for(let i=0;i<1000;i++)motion('generated-npc',String(10000+i),'cid-distant-'+i,0,100000+i*10,130000,100000+i*10,130000,now-100000,'generated-scene-anchor');
-for(const q of src.indexes)db.exec(q.sql);
+
 for(const q of src.ddl)db.exec(q);
 for(const q of [...writers.regionalWriterDDL(),...ff.familyRegionalObservationDDL(),...formalStationaryDDL])db.exec(q);
 for(const q of src.triggers)if(!db.prepare('SELECT 1 FROM sqlite_schema WHERE name=?').get(q.name))db.exec(q.sql);
@@ -42,7 +45,7 @@ const reserve=async(f=frame)=>writers.beginObservation(d1,scope,[{cellKey:f.cell
 const validToken=f=>db.prepare('SELECT valid FROM world63_region_observation_v1 WHERE epoch_id=? AND epoch_at=? AND cell_key=?').get(epochId,epochAt,f.cellKey)?.valid;
 const wm=()=>db.prepare("SELECT valid FROM world63_region_source_watermark_v1 WHERE cell_key='1' AND category='formal-motion'").get()?.valid;
 let pin,source,token,current;
-await check('exact real formal schema pin installed only with explicit source flag',async()=>{assert.equal(await owner.readInstalled({...env,WORLD63_REGION_FORMAL_STATIONARY_SOURCE:'off'},regionalReadinessAuthority),null);pin=await owner.readInstalled(env,regionalReadinessAuthority);assert.ok(pin?.verified,JSON.stringify({pin}));assert.equal(pin.db,d1);assert.equal(formalStationarySchemaPins.length,54)});
+await check('exact real formal schema pin installed only with explicit source flag',async()=>{assert.equal(await owner.readInstalled({...env,WORLD63_REGION_FORMAL_STATIONARY_SOURCE:'off'},regionalReadinessAuthority),null);pin=await owner.readInstalled(env,regionalReadinessAuthority);assert.ok(pin?.verified,JSON.stringify({pin}));assert.equal(pin.db,d1);assert.equal(formalStationarySchemaPins.length,55)});
 await check('actual durable two formal stationary heads and immutable receipts form only formal source category',async()=>{token=await reserve();source=await owner.collectFrameSource(env,{frame,observerUid:player,observationToken:token},regionalReadinessAuthority);assert.ok(source);assert.equal(source.category,'formal-motion');assert.equal(source.complete,true);assert.equal(source.sourceRevision,1);assert.deepEqual(source.payload.stationaryHeadReceipts,['receipt-11-0','receipt-player-fixture-1']);assert.deepEqual(source.payload.overlayOwnerCids,[]);assert.equal(db.prepare('SELECT count(*) n FROM world63_region_source_watermark_v1').get().n,0)});
 await check('precommit exact current token verifies; wrong token/source digest refuses',async()=>{const a={frame,source,scope,sourceFence:pin,observationToken:token,observerUid:player};assert.ok((await owner.verifyFrameReceipt(env,a,regionalReadinessAuthority))?.verified);assert.equal(await owner.verifyFrameReceipt(env,{...a,observationToken:'wrong'},regionalReadinessAuthority),null);assert.equal(await owner.verifyFrameReceipt(env,{...a,source:{...source,sourceDigest:'b'.repeat(64)}},regionalReadinessAuthority),null)});
 await check('atomic original observation writer commits formal watermark; postcommit source re-verifies',async()=>{await d1.batch(writers.commitObservation(d1,token,[{...frame,sources:[source]}]));assert.equal(wm(),1);assert.equal(validToken(frame),0);const a={frame,source,scope,sourceFence:pin,observerUid:player};assert.ok((await owner.verifyFrameReceipt(env,a,regionalReadinessAuthority))?.verified)});
@@ -72,5 +75,5 @@ await check('duplicate receipt/head REPLACE cannot mutate immutable history; nex
   insert.run(epochId,epochAt,'player',player,'cid-player',1,'next',0,'hold',worldVersion,worldMs,now-500,topologyHash,150,150,150,150,'fixture',sha('next'));assert.equal(guarded.prepare('SELECT seq FROM world63_formal_motion_heads').get().seq,1)
  }finally{guarded.close()}
 });
-const plan=db.prepare('EXPLAIN QUERY PLAN '+formalWindowSQL).all(epochId,epochAt,from,now,0,840,0,720);
-console.log(JSON.stringify({checks,passed:checks.filter(q=>q.pass).length,nativeSQLite:true,exactOriginalSchemaPins:formalStationarySchemaPins.length,fixtureHeads:1003,formalCategoryOnly:true,newDdlCount:formalStationaryDDL.length,queryPlan:plan.map(x=>x.detail),productionWrite:0}));if(checks.some(q=>!q.pass))process.exitCode=1;db.close();
+const args=formalWindowArgs(scope,frame,now),plan=db.prepare('EXPLAIN QUERY PLAN '+formalWindowSQL).all(...args);const measured=[];for(let i=0;i<60;i++){const start=performance.now();const rows=db.prepare(formalWindowSQL).all(...args);assert.equal(rows.length,0);measured.push(performance.now()-start)}measured.sort((a,b)=>a-b);
+console.log(JSON.stringify({checks,passed:checks.filter(q=>q.pass).length,nativeSQLite:true,exactOriginalSchemaPins:formalStationarySchemaPins.length,fixtureHeads:21003,distantCurrentFixtureReceipts:20000,windowLocalP95Ms:measured[Math.floor(measured.length*.95)],formalCategoryOnly:true,newDdlCount:formalStationaryDDL.length,queryPlan:plan.map(x=>x.detail),productionWrite:0}));if(checks.some(q=>!q.pass))process.exitCode=1;db.close();

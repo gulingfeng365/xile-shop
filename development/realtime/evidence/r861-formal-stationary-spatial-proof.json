@@ -1,0 +1,66 @@
+{
+  "checks": [
+    {
+      "n": "exact real formal schema pin installed only with explicit source flag",
+      "pass": true
+    },
+    {
+      "n": "actual durable two formal stationary heads and immutable receipts form only formal source category",
+      "pass": true
+    },
+    {
+      "n": "precommit exact current token verifies; wrong token/source digest refuses",
+      "pass": true
+    },
+    {
+      "n": "atomic original observation writer commits formal watermark; postcommit source re-verifies",
+      "pass": true
+    },
+    {
+      "n": "actual original active regional lease aborts formal role mutation atomically",
+      "pass": true
+    },
+    {
+      "n": "actual moving receipt in window refuses category, no path fabricated",
+      "pass": true
+    },
+    {
+      "n": "actual role legal/body state invalidates formal watermark and first observation with durable head unchanged",
+      "pass": true
+    },
+    {
+      "n": "REPLACE prior alias conflict invalidates old formal head observation; unrelated region intact",
+      "pass": true
+    },
+    {
+      "n": "NPC principal vehicle overlay and family driving owner invalidate formal observation",
+      "pass": true
+    },
+    {
+      "n": "duplicate receipt/head REPLACE cannot mutate immutable history; next legitimate original apply succeeds",
+      "pass": true
+    }
+  ],
+  "passed": 10,
+  "nativeSQLite": true,
+  "exactOriginalSchemaPins": 55,
+  "fixtureHeads": 21003,
+  "distantCurrentFixtureReceipts": 20000,
+  "windowLocalP95Ms": 0.3434820000002219,
+  "formalCategoryOnly": true,
+  "newDdlCount": 19,
+  "queryPlan": [
+    "MERGE (UNION ALL)",
+    "LEFT",
+    "SEARCH world63_formal_motion_receipts USING INDEX world63_region_motion_receipt_cell_time_v3 (epoch_id=? AND epoch_at=? AND <expr>=? AND <expr>=? AND real_ms>? AND real_ms<?)",
+    "LIST SUBQUERY 1",
+    "SCAN json_each VIRTUAL TABLE INDEX 1:",
+    "LIST SUBQUERY 2",
+    "SCAN json_each VIRTUAL TABLE INDEX 1:",
+    "USE TEMP B-TREE FOR ORDER BY",
+    "RIGHT",
+    "SEARCH world63_formal_motion_receipts USING INDEX world63_region_motion_receipt_exception_time_v3 (epoch_id=? AND epoch_at=? AND real_ms>? AND real_ms<?)",
+    "USE TEMP B-TREE FOR LAST 3 TERMS OF ORDER BY"
+  ],
+  "productionWrite": 0
+}
