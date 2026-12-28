@@ -39,7 +39,8 @@ test('actual A durable visual stage is displayed by original engine, rollback an
   // bitwise original at same block, changed candidate is real staged style.
   await page.locator('[data-local-engine-block="'+selectedBlock+'"]').focus();await page.locator('[data-local-engine-block="'+selectedBlock+'"]').press('Enter');
   const reads=recordReadBefore(),staged=await draw();assert.equal(recordReadBefore()-reads,53);assert.equal(staged.stage.actualReadRecords,53);assert.equal(staged.stage.currentStageId,p.currentStage.stageId);assert.equal(staged.stage.snapshotDigest,committed.snapshotDigest);assert.deepEqual(staged.stage.sourceIDs,p.refs.map(r=>r.id));
-  assert.equal(staged.metrics.blockKey,selectedBlock);assert.equal(staged.pics[0],source.pics[0]);assert.notEqual(staged.pics[1],source.pics[1]);assert.ok(staged.metrics.pixels.changed>0);assert.equal(staged.metrics.identicalHitFaces,true);
+  assert.equal(staged.metrics.blockKey,selectedBlock);assert.equal(staged.pics[0],source.pics[0]);assert.notEqual(staged.pics[1],source.pics[1]);assert.ok(staged.metrics.pixels.changed>0);assert.equal(staged.metrics.identicalHitFaces,true);assert.equal(staged.metrics.reviewOverlay,null);
+  await page.locator('#alternatives-load').click();await wait();const withSourceSurvey=await draw();assert.equal(withSourceSurvey.metrics.reviewOverlay,null);assert.deepEqual(withSourceSurvey.pics,staged.pics);
   await page.locator('#facade0').fill('#ab3322');const unchanged=await draw();assert.deepEqual(unchanged.pics,staged.pics);assert.equal(unchanged.stage.actualSelectedStyle.facadePalette[0],'#234567');
   // Other districts carry the actual durable snapshot source index only: no
   // staged district appearance is misrepresented, exposed records are empty.

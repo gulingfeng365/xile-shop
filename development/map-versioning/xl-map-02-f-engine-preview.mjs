@@ -7,6 +7,8 @@ import {expand} from '../../site/city2d-roam.js';
 import {region,simulate} from '../../site/city2d-region.js';
 import {buildingSolid} from '../../site/city2d-perspective.js';
 import {metre} from '../../site/city2d-grid.js';
+import {layout,roadCenter,onRoad} from '../../site/city2d-streets.js';
+import {blocker} from '../../site/city2d-geometry.js';
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 const canvas=(w,h)=>Object.assign(document.createElement('canvas'),{width:w,height:h});
 const hex=s=>{if(!/^#[0-9a-f]{6}$/i.test(s))throw Error('original candidate colour invalid');return [1,3,5].map(i=>parseInt(s.slice(i,i+2),16));};
@@ -62,6 +64,61 @@ function paintedGround(ctx,geometry,tiles,style,stats){
  }
  ctx.restore();
 }
+// Read-only original survey overlay. It is deliberately *not* an A visual
+// record or an input to any stage. The original renderer still supplies the
+// depth ordering, all foreground art, tree placements and original hit faces.
+function reviewDrawing({survey,geometry,frontage,tiles}){
+ if(!survey)return null;
+ if(survey.schema!=='xl-map-02-f-original-alternative-survey-v1'||survey.scope!=='source-only-sampled-alternatives-not-staged'||survey.districtId!==geometry.id||
+    survey.sourceDigest!==frontage.sourceDigest||!same(survey.aPin,frontage.aPin)||survey.geometryChanged!==false||survey.activationEligible!==false||
+    survey.formalPlacementEligible!==false||survey.blocks?.length!==9)throw Error('original survey read-only source mismatch');
+ const byTile=new Map(tiles.map(t=>[t.key,t])),seen=new Set(),narrow=[],edges=new Map(),micro=[];
+ for(const b of survey.blocks){
+  const tile=byTile.get(b.blockKey),f=frontage.facades.find(f=>f.blockKey===b.blockKey);
+  if(!tile||seen.has(b.blockKey)||!f||f.sourceGeometryDigest!==b.sourceGeometryDigest)throw Error('original survey block not bound');
+  seen.add(b.blockKey);
+  for(const ax of b.axes){
+   if(!['horizontal','vertical'].includes(ax.axis))throw Error('original survey axis unknown');
+   for(const s of ax.samples){
+    if(typeof s.sourceRoadWidthM!=='number'||s.sourceRoadWidthM>10)continue;
+    const centre=ax.axis==='horizontal'?[tile.x+s.along,tile.y+layout(tile).cy]:[tile.x+roadCenter(tile,s.along),tile.y+s.along];
+    if(!same(centre,s.point)||world.at(...centre)?.key!==tile.key||!onRoad(tile,...centre))throw Error('original narrow station differs from source');
+    narrow.push({point:centre,clear:s.status==='source-road-centre-clear-sample'&&!blocker('street',...centre,world),widthM:s.sourceRoadWidthM});
+   }
+   for(const run of ax.possibleNarrowRuns)for(const e of run.bEdgeLinks){
+    const original=tile.stops[e.doorId]?.slice(0,2);
+    if(!same(original,e.origin)||world.at(...e.endpoint)?.key!==tile.key||e.formalArrivalVerified!==false)throw Error('original B edge review source differs');
+    edges.set(e.doorId+':'+e.endpoint.join(','),e.endpoint);
+   }
+  }
+  const m=b.microspace.sample;
+  if(m){
+   const [x,y,w,h]=m.originalRectangleWorld??[],path=m.sourceDoorPath?.path??[],originalDoor=tile.stops[m.sourceServiceDoorId]?.slice(0,2);
+   if(m.blockKey!==b.blockKey||m.sourceGeometryDigest!==b.sourceGeometryDigest||m.formalOwnership!==null||m.formalPlacementEligible!==false||m.activationEligible!==false||
+      ![x,y,w,h].every(Number.isFinite)||w<=0||h<=0||m.sourceAreaM2!==Math.round(w*h/metre**2*1000)/1000||
+      m.sourceDoorPath.status!=='original-static-pedestrian-sample'||!same(path[0],[x+w/2,y+h/2])||!same(path.at(-1),originalDoor)||
+      [[x,y],[x+w,y],[x,y+h],[x+w,y+h]].some(p=>world.at(...p)?.key!==tile.key||onRoad(tile,...p))||
+      path.some(p=>!byTile.has(world.at(...p)?.key)))throw Error('original microspace/path review source differs');
+   micro.push({id:m.id,rect:m.originalRectangleWorld,path,notAdditive:m.notAdditiveToPriorSourceSamples===true});
+  }
+ }
+ if(narrow.length!==survey.summary.numericNarrowCarriagewayStations||micro.length!==survey.summary.originalMicrospaceSamples||micro.some(m=>!m.notAdditive))throw Error('original survey count differs');
+ return {narrow,edges:[...edges.values()],micro,surveyDigest:survey.surveyDigest,fullyLinkedNarrowRuns:survey.summary.sourceNarrowVisualReviewRuns};
+}
+function paintSurveyReview(ctx,review){
+ ctx.save();
+ // Source station circles only; do not join them into a new narrow road.
+ for(const s of review.narrow){
+  ctx.lineWidth=2.3;ctx.strokeStyle=s.clear?'#b16c14':'#a43b38';ctx.fillStyle=s.clear?'#f1be6a66':'#e7a29a55';ctx.beginPath();ctx.arc(...s.point,8,0,Math.PI*2);ctx.fill();ctx.stroke();
+ }
+ // The original B endpoint is just a bounded road-edge witness, no route.
+ for(const p of review.edges){ctx.lineWidth=3;ctx.strokeStyle='#245c9e';ctx.beginPath();ctx.arc(...p,13,0,Math.PI*2);ctx.stroke();}
+ for(const m of review.micro){
+  ctx.lineWidth=3;ctx.strokeStyle='#a76125';ctx.fillStyle='#eabf6c44';ctx.setLineDash([9,5]);ctx.fillRect(...m.rect);ctx.strokeRect(...m.rect);
+  ctx.strokeStyle='#315d9b';ctx.lineWidth=3;ctx.setLineDash([9,7]);ctx.beginPath();m.path.forEach((p,i)=>i?ctx.lineTo(...p):ctx.moveTo(...p));ctx.stroke();
+ }
+ ctx.restore();
+}
 // Cache only immutable original renderer/ground for one authorized source
 // district. The caller must recheck source scope before each comparison and
 // discard this resource on region/version/authorization changes; no proposal,
@@ -74,7 +131,7 @@ function originalResources(tiles,frontage){
  sourceResources={key,ground,common,draw:streetscape({...common,frontStamp})};
  return {data:sourceResources,reused:false};
 }
-function framePair({geometry,frontage,tiles,blockKey,angle,scale,style,visible,width,height}){
+function framePair({geometry,frontage,tiles,blockKey,angle,scale,style,visible,width,height,reviewOverlay}){
  const target=tiles.find(b=>b.key===blockKey);if(!target)throw Error('original selected block missing');
  const x=target.x+420,y=target.y+280,cam=camera(angle,x,y,width,height,scale,0,0);
  // Draw all nine authenticated source blocks at the same exact world coords.
@@ -84,6 +141,7 @@ function framePair({geometry,frontage,tiles,blockKey,angle,scale,style,visible,w
  const one=(output,draw,decorative,step)=>{const ctx=output.getContext('2d');ctx.resetTransform();ctx.fillStyle='#d8e5d4';ctx.fillRect(0,0,width,height);ctx.save();cam.apply(ctx);
   for(const [b,img] of cached)ctx.drawImage(img,b.x,b.y,840,560+b.dy);
   if(decorative&&visible)paintedGround(ctx,geometry,tiles,style,stats);
+  if(decorative&&reviewOverlay)paintSurveyReview(ctx,reviewOverlay);
   const hits=draw(ctx,tiles,cam,x,y,false,width,height,[],step);
   ctx.restore();return hits;
  };
@@ -94,9 +152,10 @@ function pixelStats(a,b){
  for(let i=0;i<x.length;i+=4){if(x[i]!==y[i]||x[i+1]!==y[i+1]||x[i+2]!==y[i+2])changed++;if(x[i+3]!==y[i+3])alphaChanges++;}
  return {changed,alphaChanges,total:x.length/4};
 }
-export function renderOriginalEngineComparison({geometry,frontage,blockKey,angle=Math.PI/4,scale=.63,style,visible=true,width=760,height=520}={}){
+export function renderOriginalEngineComparison({geometry,frontage,blockKey,angle=Math.PI/4,scale=.63,style,visible=true,width=760,height=520,surveyReview=null}={}){
  if(![Math.PI/4,Math.PI/2,Math.PI*3/4].includes(angle)||![.28,.45,.63,.9].includes(scale)||!Number.isInteger(width)||!Number.isInteger(height)||width<300||height<200||width>1000||height>800)throw Error('unsupported local preview view');
- const start=performance.now(),tiles=readTiles(geometry,frontage),before=JSON.stringify(sourceProjection(tiles)),source=canvas(width,height),proposal=canvas(width,height),r=framePair({geometry,frontage,tiles,blockKey,angle,scale,style,visible,width,height});
+ if(surveyReview&&visible)throw Error('unplaced survey cannot be mixed with actual visual candidate');
+ const start=performance.now(),tiles=readTiles(geometry,frontage),before=JSON.stringify(sourceProjection(tiles)),source=canvas(width,height),proposal=canvas(width,height),reviewOverlay=reviewDrawing({survey:surveyReview,geometry,frontage,tiles}),r=framePair({geometry,frontage,tiles,blockKey,angle,scale,style,visible,width,height,reviewOverlay});
  const prepMs=performance.now()-start;let hitsA,hitsB;const frames=[];
  for(let step=0;step<3;step++){
   const t=performance.now();hitsA=r.one(source,r.original,false,0);hitsB=r.one(proposal,r.candidate,true,0);
@@ -106,7 +165,7 @@ export function renderOriginalEngineComparison({geometry,frontage,blockKey,angle
   if(!same(hitsA,hitsB))throw Error('candidate original render hit faces changed');
  }
  if(before!==JSON.stringify(sourceProjection(tiles)))throw Error('original geometry, doors or planting changed');
- const pixels=pixelStats(source,proposal);if(pixels.alphaChanges||!visible&&pixels.changed)throw Error('original renderer coverage changed');
+ const pixels=pixelStats(source,proposal);if(pixels.alphaChanges||!visible&&!reviewOverlay&&pixels.changed)throw Error('original renderer coverage changed');
  return {source,proposal,metrics:{...r.view,blockKey,prepMs,frames,reusedSourceResources:r.reusedSourceResources,sourceGroundRasterBytes:r.sourceGroundRasterBytes,timingScope:'isolated-paired-canvas-draw-with-readback-ms-not-fps',pixels,hitFaces:hitsA.length,identicalHitFaces:true,unchangedSourceGeometry:true,
-  tintedOriginalStampIds:[...r.stats.stamps],tintedPixels:r.stats.tintedPixels,paintedPavementPerFrame:r.stats.pavement/3,treeReviewMarksPerFrame:r.stats.reviewTreeMarks/3,paintedSectionsPerFrame:r.stats.sections/3,groundCountsAreSubmittedSourceObjectsNotVisiblePixels:true,actualTreePlacements:0,formal:false}};
+  tintedOriginalStampIds:[...r.stats.stamps],tintedPixels:r.stats.tintedPixels,paintedPavementPerFrame:r.stats.pavement/3,treeReviewMarksPerFrame:r.stats.reviewTreeMarks/3,paintedSectionsPerFrame:r.stats.sections/3,groundCountsAreSubmittedSourceObjectsNotVisiblePixels:true,reviewOverlay:reviewOverlay?{scope:'original-sample-markers-not-stage',surveyDigest:reviewOverlay.surveyDigest,narrowStationMarkers:reviewOverlay.narrow.length,localBEndpointMarkers:reviewOverlay.edges.length,microspaceOutlineMarkers:reviewOverlay.micro.length,staticDoorPathMarkers:reviewOverlay.micro.length,completeNarrowVisualRuns:reviewOverlay.fullyLinkedNarrowRuns,actualPlacements:0}:null,actualTreePlacements:0,formal:false}};
 }
