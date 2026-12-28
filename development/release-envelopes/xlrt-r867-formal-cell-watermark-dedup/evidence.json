@@ -1,0 +1,571 @@
+{
+  "nativeOriginalStationaryAndWatermark": {
+    "pass": 8,
+    "sourceActualOriginalOwner": true,
+    "actualOriginalWriter": true,
+    "storageTransactionFixture": true,
+    "newRevisionAccepted": true,
+    "staleExpiredInvalidatedDenied": true
+  },
+  "nativeWorkerdDedup": {
+    "actualWorkerd": true,
+    "realD1": true,
+    "realSQLiteDurableObject": true,
+    "originalSourceVerificationCallbackFixture": true,
+    "revision1": {
+      "new": 1,
+      "duplicate": 19
+    },
+    "revision2": {
+      "new": 1,
+      "duplicate": 19
+    },
+    "oldRevisionDenied": true,
+    "invalidatedDenied": true,
+    "wrongDigestDenied": true,
+    "productionWrites": 0
+  },
+  "nativeWorkerdStaggered20": {
+    "staggeredFiveGroups": true,
+    "stats": {
+      "reads": 0,
+      "full": 0,
+      "delta": 0,
+      "invalidate": 0,
+      "overload": 0,
+      "rows": 804,
+      "bytes": 0,
+      "worstReadMs": 0,
+      "cellPrepare": 39
+    },
+    "staticV2ActualSchema": true,
+    "actualWorkerd": true,
+    "realD1": true,
+    "realDurableObjects": true,
+    "fixtureOnlyMutation": true,
+    "fixtureImmutableHoldReceipts": true,
+    "initial": 20,
+    "peak": 20,
+    "initialPositive": 20,
+    "elapsedMs": 12529.673551000002,
+    "rounds": [
+      {
+        "phase": "join-group",
+        "k": 1,
+        "renewed": 0,
+        "refreshOk": 5,
+        "opened": 5,
+        "activeSockets": 10,
+        "ms": 609.1437180000003
+      },
+      {
+        "phase": "join-group",
+        "k": 2,
+        "renewed": 0,
+        "refreshOk": 5,
+        "opened": 5,
+        "activeSockets": 15,
+        "ms": 484.03791700000056
+      },
+      {
+        "phase": "join-group",
+        "k": 3,
+        "renewed": 1,
+        "refreshOk": 5,
+        "opened": 5,
+        "activeSockets": 20,
+        "ms": 688.6124399999999
+      },
+      {
+        "phase": "staggered-renew",
+        "k": 0,
+        "npcSeq": 5,
+        "refreshOk": 5,
+        "actualRecentlyPositiveTarget": 20,
+        "activeSockets": 20,
+        "ms": 123.94907999999941
+      },
+      {
+        "phase": "staggered-renew",
+        "k": 2,
+        "npcSeq": 6,
+        "refreshOk": 5,
+        "actualRecentlyPositiveTarget": 20,
+        "activeSockets": 20,
+        "ms": 111.5296929999995
+      },
+      {
+        "phase": "staggered-renew",
+        "k": 1,
+        "npcSeq": 7,
+        "refreshOk": 5,
+        "actualRecentlyPositiveTarget": 20,
+        "activeSockets": 20,
+        "ms": 93.64698000000044
+      },
+      {
+        "phase": "staggered-renew",
+        "k": 3,
+        "npcSeq": 8,
+        "refreshOk": 5,
+        "actualRecentlyPositiveTarget": 20,
+        "activeSockets": 20,
+        "ms": 115.37731600000006
+      },
+      {
+        "phase": "staggered-renew",
+        "k": 0,
+        "npcSeq": 9,
+        "refreshOk": 5,
+        "actualRecentlyPositiveTarget": 20,
+        "activeSockets": 20,
+        "ms": 129.94813899999917
+      },
+      {
+        "phase": "staggered-renew",
+        "k": 2,
+        "npcSeq": 10,
+        "refreshOk": 5,
+        "actualRecentlyPositiveTarget": 20,
+        "activeSockets": 20,
+        "ms": 132.12346799999978
+      },
+      {
+        "phase": "staggered-renew",
+        "k": 1,
+        "npcSeq": 11,
+        "refreshOk": 5,
+        "actualRecentlyPositiveTarget": 20,
+        "activeSockets": 20,
+        "ms": 124.79136300000027
+      },
+      {
+        "phase": "staggered-renew",
+        "k": 3,
+        "npcSeq": 12,
+        "refreshOk": 5,
+        "actualRecentlyPositiveTarget": 20,
+        "activeSockets": 20,
+        "ms": 90.18436199999996
+      },
+      {
+        "phase": "staggered-renew",
+        "k": 0,
+        "npcSeq": 13,
+        "refreshOk": 5,
+        "actualRecentlyPositiveTarget": 20,
+        "activeSockets": 20,
+        "ms": 131.4211009999999
+      },
+      {
+        "phase": "staggered-renew",
+        "k": 2,
+        "npcSeq": 14,
+        "refreshOk": 5,
+        "actualRecentlyPositiveTarget": 20,
+        "activeSockets": 20,
+        "ms": 121.03661199999988
+      },
+      {
+        "phase": "staggered-renew",
+        "k": 1,
+        "npcSeq": 15,
+        "refreshOk": 5,
+        "actualRecentlyPositiveTarget": 20,
+        "activeSockets": 20,
+        "ms": 121.29301299999861
+      },
+      {
+        "phase": "staggered-renew",
+        "k": 3,
+        "npcSeq": 16,
+        "refreshOk": 5,
+        "actualRecentlyPositiveTarget": 20,
+        "activeSockets": 20,
+        "ms": 121.28956500000095
+      },
+      {
+        "phase": "staggered-renew",
+        "k": 0,
+        "npcSeq": 17,
+        "refreshOk": 5,
+        "actualRecentlyPositiveTarget": 20,
+        "activeSockets": 20,
+        "ms": 119.68249800000012
+      },
+      {
+        "phase": "staggered-renew",
+        "k": 2,
+        "npcSeq": 18,
+        "refreshOk": 5,
+        "actualRecentlyPositiveTarget": 20,
+        "activeSockets": 20,
+        "ms": 120.87699599999905
+      },
+      {
+        "phase": "staggered-renew",
+        "k": 1,
+        "npcSeq": 19,
+        "refreshOk": 5,
+        "actualRecentlyPositiveTarget": 20,
+        "activeSockets": 20,
+        "ms": 126.9873230000012
+      },
+      {
+        "phase": "staggered-renew",
+        "k": 3,
+        "npcSeq": 20,
+        "refreshOk": 5,
+        "actualRecentlyPositiveTarget": 20,
+        "activeSockets": 20,
+        "ms": 113.30657799999972
+      },
+      {
+        "phase": "staggered-renew",
+        "k": 0,
+        "npcSeq": 21,
+        "refreshOk": 5,
+        "actualRecentlyPositiveTarget": 20,
+        "activeSockets": 20,
+        "ms": 121.96295699999973
+      },
+      {
+        "phase": "staggered-renew",
+        "k": 2,
+        "npcSeq": 22,
+        "refreshOk": 5,
+        "actualRecentlyPositiveTarget": 20,
+        "activeSockets": 20,
+        "ms": 129.63303499999893
+      },
+      {
+        "phase": "staggered-renew",
+        "k": 1,
+        "npcSeq": 23,
+        "refreshOk": 5,
+        "actualRecentlyPositiveTarget": 20,
+        "activeSockets": 20,
+        "ms": 126.6883199999993
+      },
+      {
+        "phase": "staggered-renew",
+        "k": 3,
+        "npcSeq": 24,
+        "refreshOk": 5,
+        "actualRecentlyPositiveTarget": 20,
+        "activeSockets": 20,
+        "ms": 114.28111100000024
+      },
+      {
+        "phase": "staggered-renew",
+        "k": 0,
+        "npcSeq": 25,
+        "refreshOk": 5,
+        "actualRecentlyPositiveTarget": 20,
+        "activeSockets": 20,
+        "ms": 122.31228100000044
+      },
+      {
+        "phase": "staggered-renew",
+        "k": 2,
+        "npcSeq": 26,
+        "refreshOk": 5,
+        "actualRecentlyPositiveTarget": 20,
+        "activeSockets": 20,
+        "ms": 118.31730299999981
+      },
+      {
+        "phase": "staggered-renew",
+        "k": 1,
+        "npcSeq": 27,
+        "refreshOk": 5,
+        "actualRecentlyPositiveTarget": 20,
+        "activeSockets": 20,
+        "ms": 103.01125700000011
+      },
+      {
+        "phase": "staggered-renew",
+        "k": 3,
+        "npcSeq": 28,
+        "refreshOk": 5,
+        "actualRecentlyPositiveTarget": 20,
+        "activeSockets": 20,
+        "ms": 144.38850300000013
+      },
+      {
+        "phase": "staggered-renew",
+        "k": 0,
+        "npcSeq": 29,
+        "refreshOk": 5,
+        "actualRecentlyPositiveTarget": 20,
+        "activeSockets": 20,
+        "ms": 120.0348670000003
+      },
+      {
+        "phase": "staggered-renew",
+        "k": 2,
+        "npcSeq": 30,
+        "refreshOk": 5,
+        "actualRecentlyPositiveTarget": 20,
+        "activeSockets": 20,
+        "ms": 127.9858609999992
+      },
+      {
+        "phase": "staggered-renew",
+        "k": 1,
+        "npcSeq": 31,
+        "refreshOk": 5,
+        "actualRecentlyPositiveTarget": 20,
+        "activeSockets": 20,
+        "ms": 129.51068199999827
+      },
+      {
+        "phase": "staggered-renew",
+        "k": 3,
+        "npcSeq": 32,
+        "refreshOk": 5,
+        "actualRecentlyPositiveTarget": 20,
+        "activeSockets": 20,
+        "ms": 144.4274260000002
+      },
+      {
+        "phase": "staggered-renew",
+        "k": 0,
+        "npcSeq": 33,
+        "refreshOk": 5,
+        "actualRecentlyPositiveTarget": 20,
+        "activeSockets": 20,
+        "ms": 110.82681700000103
+      },
+      {
+        "phase": "staggered-renew",
+        "k": 2,
+        "npcSeq": 34,
+        "refreshOk": 5,
+        "actualRecentlyPositiveTarget": 20,
+        "activeSockets": 20,
+        "ms": 107.43899200000124
+      },
+      {
+        "phase": "staggered-renew",
+        "k": 1,
+        "npcSeq": 35,
+        "refreshOk": 5,
+        "actualRecentlyPositiveTarget": 20,
+        "activeSockets": 20,
+        "ms": 85.49991500000033
+      },
+      {
+        "phase": "staggered-renew",
+        "k": 3,
+        "npcSeq": 36,
+        "refreshOk": 5,
+        "actualRecentlyPositiveTarget": 20,
+        "activeSockets": 20,
+        "ms": 159.76575199999934
+      },
+      {
+        "phase": "staggered-renew",
+        "k": 0,
+        "npcSeq": 37,
+        "refreshOk": 5,
+        "actualRecentlyPositiveTarget": 20,
+        "activeSockets": 20,
+        "ms": 114.48317800000041
+      },
+      {
+        "phase": "staggered-renew",
+        "k": 2,
+        "npcSeq": 38,
+        "refreshOk": 5,
+        "actualRecentlyPositiveTarget": 20,
+        "activeSockets": 20,
+        "ms": 111.43627599999854
+      },
+      {
+        "phase": "staggered-renew",
+        "k": 1,
+        "npcSeq": 39,
+        "refreshOk": 5,
+        "actualRecentlyPositiveTarget": 20,
+        "activeSockets": 20,
+        "ms": 89.1940680000007
+      },
+      {
+        "phase": "staggered-renew",
+        "k": 3,
+        "npcSeq": 40,
+        "refreshOk": 5,
+        "actualRecentlyPositiveTarget": 20,
+        "activeSockets": 20,
+        "ms": 107.57546599999841
+      },
+      {
+        "phase": "staggered-renew",
+        "k": 0,
+        "npcSeq": 41,
+        "refreshOk": 5,
+        "actualRecentlyPositiveTarget": 20,
+        "activeSockets": 20,
+        "ms": 124.58721499999956
+      },
+      {
+        "phase": "staggered-renew",
+        "k": 2,
+        "npcSeq": 42,
+        "refreshOk": 5,
+        "actualRecentlyPositiveTarget": 20,
+        "activeSockets": 20,
+        "ms": 115.22564499999862
+      },
+      {
+        "phase": "staggered-renew",
+        "k": 1,
+        "npcSeq": 43,
+        "refreshOk": 5,
+        "actualRecentlyPositiveTarget": 20,
+        "activeSockets": 20,
+        "ms": 120.47304600000098
+      },
+      {
+        "phase": "staggered-renew",
+        "k": 3,
+        "npcSeq": 44,
+        "refreshOk": 5,
+        "actualRecentlyPositiveTarget": 20,
+        "activeSockets": 20,
+        "ms": 115.83676099999866
+      }
+    ],
+    "closeReasons": [],
+    "production": false,
+    "strictReceiptFreshnessMs": 2000,
+    "stillActive": 20
+  },
+  "failedCoarse10Stagger": {
+    "staggeredGroups": true,
+    "stats": {
+      "reads": 0,
+      "full": 0,
+      "delta": 0,
+      "invalidate": 0,
+      "overload": 0,
+      "rows": 74,
+      "bytes": 0,
+      "worstReadMs": 0,
+      "cellPrepare": 4
+    },
+    "staticV2ActualSchema": true,
+    "actualWorkerd": true,
+    "realD1": true,
+    "realDurableObjects": true,
+    "fixtureOnlyMutation": true,
+    "fixtureImmutableHoldReceipts": true,
+    "initial": 20,
+    "peak": 20,
+    "initialPositive": 20,
+    "elapsedMs": 2935.0182939999995,
+    "rounds": [
+      {
+        "phase": "join-second-group",
+        "refreshOk": 10,
+        "opened": 10,
+        "activeSockets": 20,
+        "ms": 1157.5607220000002
+      },
+      {
+        "phase": "staggered-renew",
+        "npcSeq": 3,
+        "refreshOk": 10,
+        "actualPositiveTarget": 20,
+        "activeSockets": 20,
+        "ms": 267.0609860000004
+      },
+      {
+        "phase": "staggered-renew",
+        "npcSeq": 4,
+        "refreshOk": 0,
+        "actualPositiveTarget": 0,
+        "activeSockets": 10,
+        "ms": 217.45932100000027
+      }
+    ],
+    "closeReasons": [
+      "access",
+      "access",
+      "access",
+      "access",
+      "access",
+      "access",
+      "access",
+      "access",
+      "access",
+      "access"
+    ],
+    "production": false,
+    "strictReceiptFreshnessMs": 2000,
+    "stillActive": 10
+  },
+  "failedWarm20": {
+    "warmNoOpBeforeSource": true,
+    "warmMs": 277.2658250000004,
+    "warmDenied": 21,
+    "stats": {
+      "reads": 0,
+      "full": 0,
+      "delta": 0,
+      "invalidate": 0,
+      "overload": 0,
+      "rows": 42,
+      "bytes": 0,
+      "worstReadMs": 0,
+      "cellPrepare": 2
+    },
+    "ownerCommitEventPath": true,
+    "staticV2ActualSchema": true,
+    "actualWorkerd": true,
+    "realD1": true,
+    "realDurableObjects": true,
+    "fixtureOnlyMutation": true,
+    "fixtureImmutableHoldReceipts": true,
+    "initial": 20,
+    "peak": 20,
+    "initialPositive": 20,
+    "elapsedMs": 1933.015343,
+    "rounds": [
+      {
+        "seq": 2,
+        "refreshOk": 0,
+        "actualPositiveTarget": 0,
+        "activeSockets": 0,
+        "refreshMs": 590.7892409999995
+      }
+    ],
+    "closeReasons": [
+      "access",
+      "access",
+      "access",
+      "access",
+      "access",
+      "access",
+      "access",
+      "access",
+      "access",
+      "access",
+      "access",
+      "access",
+      "access",
+      "access",
+      "access",
+      "access",
+      "access",
+      "access",
+      "access",
+      "access"
+    ],
+    "production": false,
+    "strictReceiptFreshnessMs": 2000,
+    "stillActive": 0
+  },
+  "productionWrites": 0
+}
