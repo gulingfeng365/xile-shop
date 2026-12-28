@@ -1,3 +1,4 @@
+import {orbitLightMix,twilightColor} from './city2d-twilight-visual.js';
 import {southFronts,streetBench} from './city2d-geometry.js';
 import {upright as stand,groundPitch,orderScene,coversPerson} from './city2d-projection.js';
 import {finishes,upperWidth,storeyHeight,towerExtent,skylineReach} from './city2d-towers.js';
@@ -78,7 +79,7 @@ function side(c,w,h,lot,k,back,night){
    }
    const sill=y+Math.min(54,rh-2),top=y+Math.max(6,Math.min(16,rh*.2));
    rect(c,'#3c5653',left,top,span,sill-top);
-   rect(c,night&&(i*3+j)%5<3?'#ffe19c':glass||'#86bbba',left+2,top+2,span-4,sill-top-4);
+   rect(c,(i*3+j)%5<3?twilightColor(glass||'#86bbba','#ffe19c',night):glass||'#86bbba',left+2,top+2,span-4,sill-top-4);
    rect(c,'#fef1cd',left+span/2,top,1.5,sill-top);
    rect(c,'#fff0cc',left-1,sill,span+2,3);
    if(j%3===1&&i%2){rect(c,dark,left-2,y+rh-5,span+4,6);rect(c,'#70964b',left,y+rh-8,span,4)}
@@ -142,7 +143,7 @@ function serviceEntrance(c,span,lot,roof,accent,night){
  const m=span/2,k='#493b30',trim='#ffe5a1',ink='#1c4844';
  rect(c,k,m-18,-51,36,51);rect(c,roof,m-15,-48,30,48);
  rect(c,'#fff0c6',m-13,-46,26,29);
- rect(c,night?'#ffcd72':'#538481',m-11,-44,22,25);
+ rect(c,twilightColor('#538481','#ffcd72',night),m-11,-44,22,25);
  rect(c,'#cde9df',m-9,-42,3,18);rect(c,'#ffda73',m+9,-15,3,4);
  rect(c,'#705139',m-22,-5,44,5);rect(c,trim,m-21,-5,42,2);
  rect(c,ink,4,-96,span-8,39);rect(c,'#fff1ce',6,-94,span-12,35);
@@ -410,7 +411,7 @@ export function streetscape({treeStamp,frontStamp,trees,original,fade=()=>true})
   bounds.set(key,{left:entry.left,top:entry.top,width:entry.width,height:entry.height});
   projections.set(key,entry);return entry
  }
- function stamp(c,l,i,j,a,night,hits,focus,wide){
+ function stamp(c,l,i,j,a,night,hits,focus){
   const q=bake(l,a,night,i,j);
   // Apply the exact crop on a cold bake too. Otherwise the first and
   // later frames disagree about entirely offscreen raster faces.
@@ -418,21 +419,21 @@ export function streetscape({treeStamp,frontStamp,trees,original,fade=()=>true})
   const shapes=q.out.map(({id,points})=>({id,points:points.map(([x,y])=>[x+i,y+j])}));
   hits.push(...shapes);
   let image=q.b;
-  const holes=focus.filter(([x,y])=>x-i>=-q.left-76&&x-i<=q.width-q.left+76&&y-j>=-q.top-114&&y-j<=q.height-q.top+114&&
+  const holes=focus.filter(([x,y,,,wide])=>x-i>=-q.left-76&&x-i<=q.width-q.left+76&&y-j>=-q.top-114&&y-j<=q.height-q.top+114&&
    (hitFace(shapes,x,y-34)||hitFace(shapes,x,y-2)||hitFace(shapes,x,y-78)||
    wide&&(hitFace(shapes,x-66,y-50)||hitFace(shapes,x+66,y-50))));
   if(holes.length){
    // Repainting a source canvas after a draw forces Chromium to flush
    // pending commands. A stationary camera needs the same cutout each frame.
    const mask=cutout??=document.createElement('canvas');
-   const key=[i,j,wide,...holes.flat()].join(',');
+   const key=[i,j,...holes.flat()].join(',');
    if(cutoutSource!==q||cutoutKey!==key){
     cutoutSource=q;cutoutKey=key;
     if(mask.width<q.b.width||mask.height<q.b.height){mask.width=Math.max(mask.width,q.b.width);mask.height=Math.max(mask.height,q.b.height)}
     const g=mask.getContext('2d');
     g.clearRect(0,0,q.b.width,q.b.height);g.drawImage(q.b,0,0);
     g.save();g.scale(q.scale,q.scale);g.globalCompositeOperation='destination-out';
-    for(const [x,y] of holes){
+    for(const [x,y,,,wide] of holes){
      const u=q.left-i+x,v=q.top-j-16+y;
      // A pedestrian occupies about 32 units. Leave nearby storeys intact.
      const r=wide?220:114;
@@ -448,19 +449,23 @@ export function streetscape({treeStamp,frontStamp,trees,original,fade=()=>true})
   promote(q)
  }
  return function draw(c,blocks,cam,x,y,night,w,h,actors,t,railLayer=null){
+  night=orbitLightMix(night);
   const {a,scale}=cam,hits=[],items=[],W=Math.max(cam.sx,w-cam.sx)/scale,H=Math.max(cam.sy,h-cam.sy)/scale;
   // The image bounds already include roof, facade, stroke and shadow.
   // Keep a two-unit guard for subpixel sampling, without a second offscreen band.
   screen=viewportScreen(cam,w,h,0);
-  const enabled=fade(),focus=railLayer||!enabled?[]:[[0,0,0,0]],behind=[];
-  let wide=false;
+  const enabled=fade(),playerFocus=[0,0,0,0,false],focus=railLayer||!enabled?[]:[playerFocus],behind=[];
+  // Vehicle views widen only their own explicitly supplied points. A
+  // car or rescue elsewhere must not widen a walking person's aperture
+  // or let a foreground person's building lose its facade behind them.
   if(enabled)for(const actor of actors)if(actor.focus||actor.pedestrians){
-   if(actor.focus?.length)wide=true;
-   for(const [u,v] of [...(actor.focus||[]),...(actor.pedestrians||[])]){
+   if(actor.focus?.length&&actor.x===x&&actor.y===y)playerFocus[4]=true;
+   for(const [points,wide] of [[actor.focus||[],true],[actor.pedestrians||[],false]])for(const [u,v] of points){
     const [dx,dy]=rotate(u-x,v-y,a);
-    focus.push([dx,dy*groundPitch,u-x,v-y])
+    focus.push([dx,dy*groundPitch,u-x,v-y,wide])
    }
   }
+  const ordinaryFocus=focus.filter(p=>!p[4]),hasWide=ordinaryFocus.length!==focus.length;
   function add(u,v,r,t,draw,depth=0,foot={}){
    const [i,raw]=rotate(u-x,v-y,a),j=raw*groundPitch;
    if(Math.abs(i)>=W+r||j<=-H-r||j>=H+t)return;
@@ -485,10 +490,16 @@ export function streetscape({treeStamp,frontStamp,trees,original,fade=()=>true})
     }
     const inset=footprint(l)/2;
     const dx=b.x+l.u-x,dy=b.y+l.v-inset-y;
-    // Keep a wall behind the player opaque, even if their hat overlaps it.
-    // Multi-point rescue scenes still need a wide view of the vehicle.
-    const reveal=wide?focus:facadeFocus(l,dx,dy,a,focus);
-    add(b.x+l.u,b.y+l.v,Math.hypot(l.w/2,2*inset)+52,l.tower?towerExtent(l):facadeHeight(l)+380,(i,j)=>stamp(c,serviceElevation(b,l),i,j,a,night,hits,reveal,wide),-Math.cos(a)*inset*groundPitch,{inset,rx:l.w/2,ry:inset,facade:true})
+    // Keep a wall behind each pedestrian opaque, even if their hat
+    // overlaps it. Existing vehicle/rescue points retain their broad view,
+    // but can no longer grant that exception to unrelated pedestrians.
+    const ordinaryReveal=facadeFocus(l,dx,dy,a,ordinaryFocus);
+    let reveal=ordinaryReveal;
+    if(hasWide){
+     const admitted=new Set(ordinaryReveal);
+     reveal=focus.filter(p=>p[4]||admitted.has(p))
+    }
+    add(b.x+l.u,b.y+l.v,Math.hypot(l.w/2,2*inset)+52,l.tower?towerExtent(l):facadeHeight(l)+380,(i,j)=>stamp(c,serviceElevation(b,l),i,j,a,night,hits,reveal),-Math.cos(a)*inset*groundPitch,{inset,rx:l.w/2,ry:inset,facade:true})
    }
    // Furniture is upright in screen space. Anchor each piece to the
    // physical kerb instead of baking it into the foreshortened ground.
@@ -512,7 +523,7 @@ export function streetscape({treeStamp,frontStamp,trees,original,fade=()=>true})
      if(!b.streetLights&&!b.omitted?.lamp)add(b.x+(spine?587:526),b.y+b.dy+188,20,86,(i,j)=>{
       if(spriteBeyond(i,j,10,75,21,76,screen))return;
       rect(c,'#26463e',i-2,j-65,5,65);rect(c,'#254840',i-7,j-5,14,6);
-      rect(c,'#28433f',i-10,j-75,21,20);rect(c,night?'#ffda74':'#ffe7a9',i-7,j-72,15,14)
+      rect(c,'#28433f',i-10,j-75,21,20);rect(c,twilightColor('#ffe7a9','#ffda74',night),i-7,j-72,15,14)
      })
     }
    }
