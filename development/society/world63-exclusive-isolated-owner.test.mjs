@@ -25,7 +25,7 @@ import {openPrivateMotionPilot} from '../../site/city2d-confirmed-bus.js';
 
 const delay=ms=>new Promise(r=>setTimeout(r,ms));
 const ddl=name=>readFileSync(new URL(name,import.meta.url),'utf8');
-async function setup(t){
+async function setup(t,traffic=false){
  const sim=sandbox(),other=sandbox();t.after(()=>{sim.db.close();other.db.close()});const {db}=sim;
  const player=await guest(db),outsider=await guest(other.db),cid='single-pilot',domain='owned-qa-domain';
  const start=1802480205842,clock={worldMs:start,paused:true,rate:0,revision:1};
@@ -39,12 +39,23 @@ async function setup(t){
  const dir=mkdtempSync(join(tmpdir(),'owned-motion-')),path=join(dir,'registry.sqlite');let reg=new DatabaseSync(path);
  t.after(()=>{reg.close();rmSync(dir,{recursive:true,force:true})});
  reg.exec(ddl('./world63-isolated-scene-registry.sql'));
- const roster=declaredIsolatedRoster(await readMunicipalRoadGround(sim.XILE_DB));
+ const roads=await readMunicipalRoadGround(sim.XILE_DB),roster=declaredIsolatedRoster(roads);
+ if(traffic){
+  const body={x:7947000,y:8328800,c:1,s:0,halfLength:30,halfWidth:14,level:'surface'};
+  const {epoch,signature:groundSignature}=roads;
+  const start=apricotTiming[6].offset+apricotTiming[6].period+766901-75000;
+  const arrival=apricotTiming[6].offset+apricotTiming[6].period+919071;
+  roster.roster.push({id:'alarm-car',kind:'vehicle',epoch,groundSignature,body:{...body,y:body.y+160},
+    segment:{start:arrival-1000,end:arrival+9000,dx:60,dy:0}},
+   {id:'qa-car',kind:'vehicle',epoch,groundSignature,body,segment:{start,end:start+1600,dx:80,dy:0}},
+   {id:'qa-barrier',kind:'closure',epoch,groundSignature,body:{...body,x:body.x+200}});
+ }
  reg.prepare('INSERT INTO isolated_scene_manifest VALUES(1,?,?,?)').run(domain,'apricot-north-exclusive-v1',JSON.stringify(roster.roster));
  reg.exec('INSERT INTO isolated_scene_head VALUES(1,0,NULL)');
  const registry={prepare(q){const st=reg.prepare(q);return {first:()=>st.get(),bind(...a){return {first:()=>st.get(...a)}}}}};
  const outer={WORLD63_EXCLUSIVE_ROLLOUT:'single-pilot-isolated-v1',WORLD63_PRIVATE_SIM_DB:sim.XILE_DB,
   WORLD63_ISOLATED_SCENE_DB:registry,WORLD63_ISOLATED_SCENE_DOMAIN:domain,WORLD_CLOCK:sim.WORLD_CLOCK};
+ if(traffic)outer.WORLD63_ISOLATED_TRAFFIC='manifest-v1';
  const jobs=[],storage={at:null,async getAlarm(){return this.at},async setAlarm(v){this.at=v},async deleteAlarm(){this.at=null}};
  const ctx={storage,waitUntil:p=>jobs.push(p)};
  let owner=new ExclusiveIsolatedMotionOwner(ctx,outer);
@@ -58,7 +69,7 @@ async function setup(t){
  return {sim,db,player,outsider,clock,outer,call,time,record,restart,foot,jobs,storage,roster,cid,alarm:()=>owner.alarm()};
 }
 test('actual exclusive registry + existing owner: true birth, 172 steps, same seat, alarm alighting, repeat/restart',async t=>{
- const f=await setup(t),{db,player}=f;
+ const f=await setup(t,true),{db,player}=f;
  db.exec(`CREATE TABLE xile_character_stats_v1(user_id TEXT PRIMARY KEY,fitness,agility,learning,craft,social,presence,revision,updated_at);
  UPDATE users SET created_at='2026-12-23T00:00:00Z';
  UPDATE society_entities SET revision=0,body=json_set(body,'$.generation',1) WHERE kind='people'`);
@@ -75,10 +86,15 @@ test('actual exclusive registry + existing owner: true birth, 172 steps, same se
  for(const [direction,n] of [['east',40],['south',92],['east',21],['south',5],['east',2],['south',3],['east',3],['south',1],['east',5]]){
   for(let i=0;i<n;i++){f.time(f.clock.motionMs+400);const m={op:'step',direction,sequence:++seq},r=await call(m);
    assert.ok(r.ok,'step '+seq+' '+JSON.stringify(r));
+   if(seq===1){
+    const car=f.record().states.find(s=>s.id==='qa-car');
+    assert.equal(car.state,'moving');assert.equal(car.body.x,7947020);
+   }
    if(seq===30){const prev=f.foot();assert.equal((await call(m)).ok,false);f.restart();assert.deepEqual(f.foot(),prev)}
   }
  }
  assert.equal(seq,172);assert.equal(f.record().ownerEvidence.seq,171);
+ assert.deepEqual(f.record().ownerEvidence.transit.map(b=>b.id).sort(),f.roster.ids);
  f.time(f.clock.motionMs+400);const standing=await call({op:'wait',route,sequence:seq+1});
  assert.equal(standing.state,'waiting',JSON.stringify(standing));
  const board={op:'board',route,sequence:standing.seq};
@@ -98,6 +114,13 @@ test('actual exclusive registry + existing owner: true birth, 172 steps, same se
  const began=performance.now(),original=f.sim.WORLD_CLOCK.fetch;
  f.sim.WORLD_CLOCK.fetch=()=>{f.time(arrival+2+Math.floor(performance.now()-began));return Response.json(f.clock)};
  await f.alarm();f.sim.WORLD_CLOCK.fetch=original;
+ const background=f.record();
+ assert.ok(background.key.motionMs>=arrival);
+ assert.equal(background.ownerEvidence.lease,riding.leaseId);
+ assert.equal(background.states.find(s=>s.id==='qa-car').state,'parked');
+ const car=background.states.find(s=>s.id==='alarm-car');
+ assert.equal(car.state,'moving');assert.ok(car.body.x>7947000);
+ assert.equal(background.states.find(s=>s.id==='qa-barrier').state,'present');
  assert.equal(db.prepare('SELECT count(*) n FROM world63_bus_arrival_windows').get().n,1);
  await f.alarm();assert.equal(db.prepare('SELECT count(*) n FROM world63_bus_arrival_windows').get().n,1);
  f.time(arrival+3600000);assert.equal((await call(null)).state,'awaiting-exit');

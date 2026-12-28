@@ -1,5 +1,6 @@
 // Service-binding-only candidate. No ordinary worker imports this file. The
 // public geometry/ledger partitions never imply complete public occupancy.
+import {collisionView} from './world63-scene-sweep.mjs';
 import {readClock} from './worker.mjs';
 import {dualPhaseV1} from './world-clock-contract.mjs';
 import {readMunicipalRoadGround} from './world63-municipal-road-ground.mjs';
@@ -125,19 +126,23 @@ function project(roster,states,k){
 // production actor. One compare-and-swap receipt and one published frame.
 export async function commitIsolatedScene(env,{key,version,states,groundSignature,ownerEvidence}={}){
  try{
+  ({key,states,ownerEvidence}=structuredClone({key,states,ownerEvidence}));
   const r=await registry(env),ground=await clockAndGround(env,key);
   if(!r||!ground||ground.signature!==groundSignature||!natural(version)||key.vehicleId!==null||
      !project(r.roster,states,key))return false;
   const prior=await r.db.prepare("SELECT version,frame FROM isolated_scene_head WHERE singleton=1").first();
   if(!prior||prior.version!==version)return false;
-  if(prior.frame){
-   const old=JSON.parse(prior.frame);
+  const old=prior.frame?JSON.parse(prior.frame):null;
+  if(old){
+   if(old.domain!==r.domain||old.manifest!==r.manifest||!project(r.roster,old.states,old.key))return false;
    if(old.key.epoch!==key.epoch||old.key.revision>key.revision||
       old.key.worldVersion>key.worldVersion||old.key.motionMs>=key.motionMs||old.key.worldMs>key.worldMs)return false
   }
+  const collisionStates=collisionView(r.roster,old,states,key,groundSignature);
+  if(!collisionStates)return false;
   const current=await clockAndGround(env,key);
   if(!current||current.signature!==groundSignature)return false;
-  const frame=JSON.stringify({key,domain:r.domain,manifest:r.manifest,groundSignature,states,...(ownerEvidence===undefined?{}:{ownerEvidence})});
+  const frame=JSON.stringify({key,domain:r.domain,manifest:r.manifest,groundSignature,states,collisionStates,...(ownerEvidence===undefined?{}:{ownerEvidence})});
   const saved=await r.db.prepare(`UPDATE isolated_scene_head SET version=version+1,frame=? WHERE singleton=1
     AND version=? AND EXISTS(SELECT 1 FROM isolated_scene_manifest WHERE singleton=1 AND domain=? AND roster=?)
     RETURNING version`).bind(frame,version,r.domain,r.manifest).first();
@@ -151,7 +156,7 @@ async function privateEvidence(env,k,ground){
  const f=JSON.parse(row.frame);
  if(f.domain!==r.domain||f.manifest!==r.manifest||!equalKey(f.key,{...k,vehicleId:null})||
     f.groundSignature!==ground.signature)return null;
- const data=project(r.roster,f.states,k);
+ const data=project(r.roster,f.collisionStates,k);
  const last=await clockAndGround(env,k);
  const after=await r.db.prepare("SELECT version,frame FROM isolated_scene_head WHERE singleton=1").first();
  if(!data||!last||last.signature!==ground.signature||after?.version!==row.version||after.frame!==row.frame)return null;

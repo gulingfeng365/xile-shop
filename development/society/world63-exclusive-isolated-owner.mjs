@@ -4,6 +4,7 @@
 import {RegionalMotionWithLake,lakePath} from './world63-regional-lake-owner.mjs';
 import {regionalMotionPath} from './world63-regional-motion-owner.mjs';
 import {readMunicipalRoadGround} from './world63-municipal-road-ground.mjs';
+import {enrolledSceneStates} from './world63-scene-sweep.mjs';
 import {commitIsolatedScene} from './world63-private-scene-source.mjs';
 import {registerIsolatedFirstPlacement,verifyIsolatedFirstPlacement} from './world63-isolated-first-placement.mjs';
 import source from './world63-private-scene-source.mjs';
@@ -12,6 +13,7 @@ import {expand} from '../../site/city2d-roam.js';
 import {streetStops} from '../../site/city2d-geometry.js';
 import {surveyLine,fleet} from '../../site/city2d-apricot-network.js';
 import {apricotLines} from '../../site/city2d-apricot-lines.js';
+import {roadVehicleFootprint} from '../../site/city2d-traffic.js';
 import {extended} from '../../site/city2d-catalog.js';
 
 const fail=(code,status=409)=>Response.json({ok:false,code},{status,headers:{'Cache-Control':'private, no-store'}});
@@ -117,21 +119,26 @@ export class ExclusiveIsolatedMotionOwner{
       !same(await domain(this.outer),approved))return fail('isolated-domain-invalid');
     const k=await request.json(),roads=await readMunicipalRoadGround(env.XILE_DB,k);
     if(!roads)return fail('isolated-ground-missing');
-    const evidence=await currentMotion(env.XILE_DB,k,approved);if(!evidence)return fail('isolated-actor-unconfirmed');
+    const actor=await currentMotion(env.XILE_DB,k,approved);if(!actor)return fail('isolated-actor-unconfirmed');
     if(!this.catalog||this.catalog.signature!==roads.signature){
      const catalog=declaredIsolatedRoster(roads);if(!catalog)return fail('isolated-fleet-invalid');
      this.catalog={...catalog,signature:roads.signature};
     }
     const m=await registry.prepare('SELECT roster FROM isolated_scene_manifest WHERE singleton=1 AND domain=?').bind(approved.domain).first();
-    if(m?.roster!==JSON.stringify(this.catalog.roster))return fail('isolated-roster-mismatch');
-    const objects=fleet(this.catalog.table,k.motionMs,this.catalog.world.busGroundRevision()).map(v=>v.vehicleId).sort();
+    const states=m&&enrolledSceneStates(this.catalog,m.roster,k,this.outer.WORLD63_ISOLATED_TRAFFIC==='manifest-v1');
+    if(!states)return fail('isolated-roster-mismatch');
+    const buses=fleet(this.catalog.table,k.motionMs,this.catalog.world.busGroundRevision());
+    const objects=buses.map(v=>v.vehicleId).sort();
+    // Same CAS as the foot/seat receipt. The fleet already contributes these
+    // bodies to clearance, so never add them again as external obstacles.
+    const evidence={...actor,transit:buses.map(v=>({id:v.vehicleId,...roadVehicleFootprint(v),level:'surface'}))};
     if(JSON.stringify(objects)!==JSON.stringify(this.catalog.ids))return fail('isolated-fleet-discontinuous');
     const row=await registry.prepare('SELECT version,frame FROM isolated_scene_head WHERE singleton=1').first();
     if(!row)return fail('missing-frame-head');
     const prior=row.frame&&JSON.parse(row.frame);
     if(!sameFrame(prior,k)){
      const committed=await commitIsolatedScene(env,{key:{...k,vehicleId:null},version:row.version,
-      states:this.catalog.states,groundSignature:roads.signature,ownerEvidence:evidence});
+      states,groundSignature:roads.signature,ownerEvidence:evidence});
      if(!committed)return fail('isolated-frame-unconfirmed');
     }else if(JSON.stringify(prior.ownerEvidence)!==JSON.stringify(evidence))return fail('changed-actor-frame');
     // This translation is private, server-local, and only reachable from
@@ -140,7 +147,7 @@ export class ExclusiveIsolatedMotionOwner{
      method:'POST',headers:{'Content-Type':'application/json','X-Xile-Isolated-Scene':approved.domain},body:JSON.stringify(k)
     }),env);
     const after=await currentMotion(env.XILE_DB,k,approved);
-    return JSON.stringify(after)===JSON.stringify(evidence)&&same(await domain(this.outer),approved)?result:fail('changed-actor-frame');
+    return JSON.stringify(after)===JSON.stringify(actor)&&same(await domain(this.outer),approved)?result:fail('changed-actor-frame');
    }catch{return fail('isolated-source-unavailable',503)}
   }};
   this.controller=new RegionalMotionWithLake(this.ctx,env);

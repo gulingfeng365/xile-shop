@@ -98,3 +98,49 @@ test('isolation DB alias, wrong namespace, missing occupant, wrong epoch and sta
  assert.equal(await f.commit(1),false);assert.equal((await f.isolated()).status,409);
  assert.equal(f.registry.prepare('SELECT version FROM isolated_scene_head').get().version,1);
 });
+
+test('durable interval blocks tunnelling, preserves endpoints and clears old sweeps after parking',async t=>{
+ const f=await setup(t);f.enroll();
+ assert.equal(await f.commit(0),true);
+ const next=structuredClone(f.states),car=next[0],x=car.body.x;
+ f.advance();
+ car.body.x=x+20;
+ assert.equal(await f.commit(1,next),false,'a parked vehicle cannot drift');
+ car.state='moving';
+ car.body.x=x+200;
+ assert.equal(await f.commit(1,next),false,'crossing person between samples');
+ next[1].body.y+=200;
+ car.body.x=x+400;
+ assert.equal(await f.commit(1,next),false,'crossing closure between samples');
+ car.body.x=x+20;
+ assert.equal(await f.commit(1,next),true);
+ f.restart();
+ const view=await (await f.isolated()).json();
+ assert.equal(view.vehicles[0].x,x+10);
+ assert.equal(view.vehicles[0].halfLength,car.body.halfLength+10);
+ f.advance();car.state='parked';
+ assert.equal(await f.commit(2,next),true);
+ const parked=await (await f.isolated()).json();
+ assert.equal(parked.parked[0].x,x+20);
+ assert.equal(parked.parked[0].halfLength,car.body.halfLength);
+ assert.equal(parked.vehicles.length,0);
+ f.advance(2001);car.state='moving';car.body.x+=5;
+ assert.equal(await f.commit(3,next),false);
+});
+
+test('only an enrolled segment can bridge a background gap and its entire span stays occupied',async()=>{
+ const {collisionView,enrolledSceneStates}=await import('./world63-scene-sweep.mjs');
+ const body={x:0,y:0,c:1,s:0,halfLength:10,halfWidth:5,level:'surface'};
+ const catalog={roster:[],states:[],signature:'road'};
+ const car={id:'car',kind:'vehicle',body,epoch:'test',groundSignature:'road',segment:{start:20,end:1020,dx:100,dy:0}};
+ const key={motionMs:4000,epoch:'test'},manifest=JSON.stringify([car]);
+ const pose=k=>enrolledSceneStates(catalog,manifest,k,true);
+ const before={...key,motionMs:0},old={states:pose(before),key:before,groundSignature:'road'};
+ assert.equal(enrolledSceneStates(catalog,manifest,key,false),null);
+ assert.equal(pose({...key,epoch:'other'}),null);
+ const next=pose(key);
+ assert.equal(next[0].state,'parked');
+ assert.equal(collisionView([car],old,next,key,'road')[0].body.halfLength,60);
+ next[0].body.x++;
+ assert.equal(collisionView([car],old,next,key,'road'),null);
+});
