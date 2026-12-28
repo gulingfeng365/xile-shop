@@ -5,9 +5,9 @@ import {mountFollow,followPanel} from './national-follow.mjs';
 function mount(mountFollow,read=(...args)=>fetch(...args)){
  const $=id=>document.getElementById(id),dialog=$('family');
  const activity={home:'在家',outbound:'上班途中',working:'在岗',returning:'下班途中',shopping:'采买',
-  workLunch:'单位食堂',schoolLunch:'学校食堂',market:'买菜',eatingOut:'餐厅堂食',accompanying:'陪同家人',
+  workLunch:'单位食堂',schoolLunch:'学校食堂',delivering:'配送外卖',market:'买菜',eatingOut:'餐厅堂食',accompanying:'陪同家人',
   collectMeal:'社区取餐',takeout:'接收外卖',cooking:'在家做饭',preparing:'在家备餐',dinner:'在家用餐',homework:'在家温习',helping:'陪伴学习',rest:'轮休',cancelled:'未能出勤',study:'学习',retired:'退休生活',training:'参加培训',inactive:'未求职',seeking:'求职'};
- const mode={collect:'领取餐包',walk:'步行',bus:'车上',waiting:'候车或候岗'};
+ const mode={cycle:'骑行',collect:'领取餐包',walk:'步行',bus:'车上',waiting:'候车或候岗'};
  const status={minor:'未成年',retired:'退休',student:'在读',employed:'在职',seeking:'求职',inactive:'未求职',temporary:'当天代班'};
  const reason={underfunded:'单位工资不足',unreachable:'通勤路线不可达',rest:'轮休保留岗位'};
  const events={hire:'今日入职',promotion:'今日晋升',transfer:'今日调岗',separation:'今日离职',training:'今日培训'};

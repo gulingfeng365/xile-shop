@@ -7,7 +7,6 @@ import {visibleJourney,followsJourney} from './world63-national-life-traveller.m
 import {householdProjection} from './world63-national-life-family.mjs';
 import {readLifeStreet} from './world63-national-life-street.mjs';
 import {publicTrips} from './offline-district-cycle/national-public-trips.mjs';
-import {foodCollection} from './offline-district-cycle/national-commute.mjs';
 import {populationIndexInfo} from './world63-pop-generated-index.mjs';
 import {policy} from './offline-district-cycle/national-editions.mjs';
 import {planSupply} from './offline-district-cycle/national-supply.mjs';
@@ -124,9 +123,6 @@ export async function createNationalLife(options,authority){
   const {d,income,book}=await source(row);
   const old=prior?await read(row,prior):null;
   const state=simulateDistrict(d,book,day,old,income,row.ordinalFirst,{moves,digest:scope.plan},true,{recycle:true});
-  for(const [i,p] of state.report.places.entries()){
-   p.shopWalk=foodCollection(book.commute.plan(i,6,0,0,i))?.walk;
-  }
   return state;
  }
  async function advance(day,district){

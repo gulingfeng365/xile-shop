@@ -89,12 +89,13 @@ function runStreet(paint,streetSchedule,streetMotion){
  function draw(){
   const m=Number(clock.value);
   $('time').textContent=time(m);
-  const {atWork,out,back,shopping,entering,waiting,riding,leaving,early,motion,buses,legacyWindow}=streetMotion(local,{flows,quick},m);
+  const {atWork,out,back,shopping,entering,waiting,riding,leaving,early,motion,buses,legacyWindow,market,restaurant,community,courier}=streetMotion(local,{flows,quick},m);
   $('activity').textContent='在岗 '+fmt(atWork)+' 人';
   $('out').textContent=(local.rides?'步行上班 ':'上班途中 ')+fmt(out);
   $('back').textContent=(local.rides?'步行返程 ':'返程 ')+fmt(back);
   $('shopping').textContent=local.visits?'采购 '+fmt(shopping)+' 人':legacyWindow?'采购时段':'采购 '+time(quick[2]);
   $('shopping').className=shopping?'active':'';
+  $('foodTrips').textContent=local.mealVisits?'买菜 '+fmt(market)+' · 堂食出行 '+fmt(restaurant)+' · 取餐 '+fmt(community)+' · 在岗配送 '+fmt(courier):'';
   $('entering').textContent='进站 '+fmt(entering);
   $('waiting').textContent='候车 '+fmt(waiting);
   $('riding').textContent='车上 '+fmt(riding);
@@ -226,7 +227,7 @@ function runStreet(paint,streetSchedule,streetMotion){
 // Reconstruct the same pickup path as districtReader, including for v7
 // snapshots that already have a visit schedule but no on-street duration.
 let pickups;
-function pickupMinutes(){
+export function pickupMinutes(){
  if(pickups)return pickups;
  const grouped=new Map(),out=new Map();
  for(const p of settlements){
@@ -348,7 +349,7 @@ canvas{display:block;width:100%;height:0;flex:1;min-height:165px;border-radius:1
 <div class="line"><h2 id="place"></h2><span id="detail"></span><span id="duration"></span></div>
 <small id="daily"></small>
 <canvas id="stage" aria-label="居住地、食品店和工作地的模拟街景"></canvas>
-<div id="legend"><span id="activity"></span><span id="out"></span><span id="back"></span><span id="shopping"></span></div>
+<div id="foodTrips" style="font-size:12px;color:#136352"></div><div id="legend"><span id="activity"></span><span id="out"></span><span id="back"></span><span id="shopping"></span></div>
 <div id="transit"><span id="entering"></span><span id="waiting"></span><span id="riding"></span><span id="leaving"></span><span id="early"></span></div>
 <nav><output id="time" for="clock"></output><button id="play">播放</button>
 <button data-quick="0">上班</button><button id="bus" title="跳到下一次乘车">公交</button><button data-quick="1">返程</button><button data-quick="2">采购</button></nav>

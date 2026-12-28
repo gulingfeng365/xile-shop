@@ -17,8 +17,8 @@ const events=[null,'continuing','hire','promotion','transfer','separation','trai
 const atHome=[...eveningActivities,'cooking'];
 const mealTrips=['market','eatingOut','accompanying','takeout','collectMeal'];
 const cities=new Map(markets.map(m=>[m.id,m.city]));
-const activities=[...atHome,...mealTrips,'workLunch','schoolLunch','home','outbound','working','returning','shopping','study','training','seeking','inactive','retired','rest','cancelled'];
-const modes=[null,'home','work','walk','waiting','bus','collect'];
+const activities=[...atHome,...mealTrips,'delivering','workLunch','schoolLunch','home','outbound','working','returning','shopping','study','training','seeking','inactive','retired','rest','cancelled'];
+const modes=[null,'home','work','walk','waiting','bus','collect','cycle'];
 const catalogue=new Map(markets.map(row=>[row.id+'/'+row.sector,row.key]));
 export const validModelPlace=s=>typeof s==='string'&&/^[A-Z0-9-]{3,40}\/(?:main|satellite|town|village|hamlet|dispersed)\/[0-9]{4,7}$/.test(s);
 
@@ -57,7 +57,11 @@ function readMember(m,expected,district,hasMenu){
   if(!Array.isArray(block)||block.length!==4)return null;
   const [a,b,what,mode]=block;
   if(a!==minute||!positive(b)||a>=b||b>1440||!activities.includes(what)||!modes.includes(mode))return null;
-  if(what==='working'||what==='workLunch')active+=b-a;
+  if(what==='working'||what==='workLunch'||what==='delivering')active+=b-a;
+  if(what==='delivering'){
+   if(!hasMenu||mode!=='cycle'||a<1020||b>1140||a%30||b%30||m.paidShifts!==2||
+    work?.sector!==8||work.role!==2||m.occupation!=='快递员')return null;
+  }else if(mode==='cycle')return null;
   if(what==='workLunch'||what==='schoolLunch'){
    if(!hasMenu||what!==m.lunch+'Lunch'||a!==690||b!==710||mode!==(m.lunch==='work'?'work':null))return null;
    lunches++;

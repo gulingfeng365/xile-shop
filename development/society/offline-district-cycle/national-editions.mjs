@@ -5,7 +5,8 @@
 // local voluntary gifts before second servings. v12 adds retail service
 // shifts to the existing cover roster and one count to district reports.
 // v13 separates opening wallets, food-service orders, and retail packs.
-export const currentEdition=13;
+// v14 adds local last-mile delivery shifts and evening travel groups.
+export const currentEdition=14;
 export const nameOf=v=>'c38-local-day-v'+v;
 export const policy=nameOf(currentEdition);
 const byName=new Map(Array.from({length:currentEdition-2},(_,i)=>[nameOf(i+3),i+3]));

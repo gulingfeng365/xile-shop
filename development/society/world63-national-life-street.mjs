@@ -1,6 +1,7 @@
 // Authenticated district view of one completed model day. Only named
 // aggregates and anonymous groups cross the boundary. The live scene,
 // identities, unit rosters, bus seats and household receipts stay separate.
+import {mealVisitRows} from './offline-district-cycle/national-meal-trips.mjs';
 import {lifeMetrics,validLifeCounts,publicCounts} from './world63-national-life-closure.mjs';
 
 const nat=n=>Number.isSafeInteger(n)&&n>=0;
@@ -37,7 +38,10 @@ function readPlace(row,ids,district,day){
   previous=v[0];
  }
  if(total(visits,1)!==row.shoppers)return null;
- return {id,name,districtId,day,...publicCounts(row),bought,walkOnly,shopWalk,flows,rides,visits};
+ const mealVisits=mealVisitRows(row);
+ if(row.mealVisits!==undefined&&!mealVisits)return null;
+ return {id,name,districtId,day,...publicCounts(row),bought,walkOnly,shopWalk,flows,rides,visits,
+  ...(mealVisits?{mealVisits}:{})};
 }
 
 export function readLifeStreet(data,expected,entry){

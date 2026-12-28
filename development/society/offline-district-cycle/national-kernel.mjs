@@ -8,6 +8,7 @@ import {policy} from './national-editions.mjs';
 import {auditDistrict} from './national-household-audit.mjs';
 import {wage,startCareers,moveCareers,settleTransfers,closePayroll} from './national-careers.mjs';
 import {assignRelief,resting} from './national-relief.mjs';
+import {foodCollection} from './national-commute.mjs';
 import {closeJourneys,shoppingVisits} from './national-day-travel.mjs';
 import {dailyBusCapacity} from './national-ridership.mjs';
 import {feedDistrict} from './national-kitchen.mjs';
@@ -32,7 +33,7 @@ function summary(p,day){
   commuteLegs:0,commuteMinutes:0,crossSettlement:0,earned:0,shifts:[0,0,0,0],flows:[]};
 }
 
-function work(d,day,book,careers,prior,cash,pressure,places,origin,previous){
+function work(d,day,book,careers,prior,cash,pressure,places,origin,previous,sent){
  const {assignment,events,commitment,advertised,separations,rankLinks}=moveCareers(d,book,careers,day,prior,origin,previous?.events);
  const support={retailSupport:0};
  const covered=assignRelief({day,origin,book,careers,prior,cash,pressure,assignment,events,commitment,rankLinks,support,
@@ -41,7 +42,10 @@ function work(d,day,book,careers,prior,cash,pressure,places,origin,previous){
  const homeAt=new Uint16Array(d.population);
  const flags=previous?.flags??new Uint8Array(d.population),tasks=industries.map(()=>[0,0,0,0,0]);
  const {funds,payroll,experience}=careers;
- const shortage=!prior||prior.soldOut>0||prior.inventory<Math.ceil((2*prior.population-prior.minor)/2)||
+ // Count packs already committed to today's signed-off dispatch before
+ // deciding whether an existing food shift needs paid overtime. Imports
+ // cannot cancel a staffing need that was already present yesterday.
+ const shortage=!prior||prior.soldOut>0||prior.inventory-sent<Math.ceil((2*prior.population-prior.minor)/2)||
   prior.bought+(prior.kitchenPacks??0)+prior.sent>prior.produced;
  for(const [k,{home,end}] of book.places.entries()){
   const r=places[k],flows=new Map(),queued=d.places[k].kind==='main'?new Map():null;
@@ -141,7 +145,7 @@ export function simulateDistrict(d,book,day,old,income,origin,plan,verify,{recyc
  check(!prior||prior.cash===openingCash&&prior.businessCash===openingBusiness,'cash-checkpoint');
  settleTransfers(careers,book,move.freightEarned-move.freightPaid);
  const places=d.places.map(p=>summary(p,day));
- const {flags,tasks,events,advertised,homeAt,retailSupport,assignment}=work(d,day,book,careers,prior,cash,pressure,places,origin,previous);
+ const {flags,tasks,events,advertised,homeAt,retailSupport,assignment}=work(d,day,book,careers,prior,cash,pressure,places,origin,previous,move.sent);
  // Support is paid attendance but adds no saleable stock.
  if(verify)before.report=prior;
  if(verify&&retailSupport)before.revenue=careers.revenue.slice();
@@ -166,6 +170,7 @@ export function simulateDistrict(d,book,day,old,income,origin,plan,verify,{recyc
  const businessCash=total(careers.funds)+sum(places,'spent');
  check(redeemed<=food.aidLimit,'meal-aid-limit');
  shoppingVisits(book,places,homeAt,buyers,receipts.joint);
+ for(const [i,p] of places.entries())p.shopWalk=foodCollection(book.commute.plan(i,6,0,0,i))?.walk;
  for(let i=0;i<buyers.length;i++)if(buyers[i])events[i]|=buyer;
  const report={district:d.district,city:d.city,day,tasks,places,policy,retailSupport,
   supplyDigest:plan.digest,units:book.units,reserved:total(book.fixed),advertised,...food,openingInventory:initial,openingCash,

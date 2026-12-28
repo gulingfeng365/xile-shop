@@ -4,6 +4,7 @@ import regions from '../../../design/world/regions.json' with {type:'json'};
 import network from '../../../design/world/transport-network.json' with {type:'json'};
 import {cities,shiftMs} from '../../../site/city2d-jobs.js';
 import {orderCost} from '../../../site/city2d-enterprise.js';
+import {editionOf} from './national-editions.mjs';
 import {access} from '../weather.mjs';
 import {createSupplyChain,advanceSupplyChain,checkSupplyChain} from './world63-supply-chain.mjs';
 
@@ -103,7 +104,7 @@ function availability(r,hub,day,restock){
 
 // Worker summaries carry channel totals, SQLite also carries the edition.
 // An upgrade can leave an earlier district in a partially closed day.
-const hasKitchens=r=>r?.policy==='c38-local-day-v13'||(!r?.policy&&r?.kitchenPacks!==undefined);
+const hasKitchens=r=>editionOf(r?.policy)>=13||(!r?.policy&&r?.kitchenPacks!==undefined);
 function replenishment(r,hub,transport,payroll){
  const {inventory,produced,businessCash,minor}=r;
  const {kitchenPacks,homeCooked,produceCrates}=hasKitchens(r)?r:

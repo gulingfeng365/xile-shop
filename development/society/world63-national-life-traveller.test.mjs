@@ -23,8 +23,10 @@ test('street queries are bound to one local cursor, day and minute, with no simu
  }
  for(const bad of [{modelResident:'2'},{modelMinute:'1440'},{modelMinute:'0.5'},{modelAfter:'01'},{modelAfter:'-1'},
   {resident:'2'},{pn:'PN000000001'},{opening:'1'},{minute:'2'},{modelAfter:'25000000'}])assert.ok(!request(bad).ok);
- for(const modelGroup of ['walk:480:720:30:'+id,'shop:1080','ride:exit:433:440'])assert.ok(request({modelGroup}).ok);
+ for(const modelGroup of ['walk:480:720:30:'+id,'shop:1080','ride:exit:433:440',
+  'meal:market:1020','meal:community:1080','meal:restaurant:1080','meal:courier:1050'])assert.ok(request({modelGroup}).ok);
  for(const modelGroup of ['walk:480:720:30:../x','walk:480:720:121:'+id,'walk:480:701:30:'+id,
+  'meal:delivery:1020','meal:courier:1040','meal:market:1110','meal:market:1020:1',
   'shop:0','shop:1080:1','ride:bus:0465:470','ride:seat:465:470','ride:bus:471:470','ride:bus:465:470:0',''])
   assert.ok(!request({modelGroup}).ok,modelGroup);
 });
@@ -45,17 +47,21 @@ test('a cursor cannot target a non-existent street group or a different member o
 });
 
 const file=process.env.NATIONAL_VIEWER_DB;
-test('each settlement can resolve a walking commuter and a household shopper from its own street',
+test('verify actual commuters, packet buyers, diners and couriers on every settlement street',
  {skip:!file||!process.env.NATIONAL_VIEWER_DAY},async t=>{
  const {openNationalWorkday}=await import('./offline-district-cycle/national-workday.mjs');
  const day=Number(process.env.NATIONAL_VIEWER_DAY),reader=await openNationalWorkday(file,{readOnly:true});
  t.after(()=>reader.close());
  const {totals,places}=reader.snapshot(day);
+ const {pickupMinutes}=await import('./offline-district-cycle/national-street.mjs');
+ const duration=pickupMinutes();
  assert.ok(totals.complete);
- let first=1,walkers=0,shoppers=0,buses=0;
+ let first=1,walkers=0,shoppers=0,buses=0,spending=0;
+ const mealGroups={market:0,restaurant:0,community:0,courier:0};
+ let deliveries=0;
  for(const p of places){
   const {id,flows,shopWalk,population,districtId}=p;
-  const row={id,flows,shopWalk,population,worked:p.worked};
+  const row={id,flows,shopWalk:shopWalk??duration.get(id),population,worked:p.worked};
   publicTrips(p,row);
   const plan=streetSchedule(row);
   function check(minute,group){
@@ -72,14 +78,39 @@ test('each settlement can resolve a walking commuter and a household shopper fro
   const slot=check(start-1,key);
   assert.equal(reader.onStreet(first,end,key),slot,'different commuter after the shift');
   walkers++;
-  const shop=row.visits[0][0];
-  check(shop,'shop:'+shop);shoppers++;
+  if(row.visits.length){
+   const shop=row.visits[0][0];
+   check(shop,'shop:'+shop);shoppers++;
+  }else assert.equal(p.shoppers,0);
+  for(const [time,market,restaurant,community,orders,early] of row.mealVisits??[]){
+   for(const [name,n] of Object.entries({market,restaurant,community}))if(n){
+    const group='meal:'+name+':'+time;
+    const id=check(time,group);
+    if(row.shopWalk>1)assert.equal(reader.onStreet(first,time+59,group),id,'different customer on the return trip');
+    assert.equal(reader.onStreet(first,time+30,group),null,'inside the counter is not a street position');
+    mealGroups[name]++;
+   }
+   for(const [minute,n] of [[time,early],[time+30,orders-early]])if(n){
+    const group='meal:courier:'+minute;
+    const id=check(minute+15,group);
+    assert.equal(reader.onStreet(first,minute+29,group),id);
+    assert.equal(reader.onStreet(first,minute+30,group),null);
+    mealGroups.courier++;deliveries+=n;
+   }
+  }
+  if(p.spent)spending++;
   if(plan.stops.length){
    const [, ,out]=row.rides.find(([, ,out])=>out[2]===plan.stops[0]);
    check(out[2],'ride:bus:'+out[2]+':'+out[3]);buses++;
   }
   first+=population;
  }
- assert.deepEqual([first-1,walkers,shoppers,buses],[25000000,18138,18138,63]);
- t.diagnostic(JSON.stringify({day,walkers,shoppers,buses}));
+ assert.deepEqual([first-1,walkers,buses],[25000000,18138,63]);
+ assert.equal(shoppers,places.filter(r=>r.shoppers).length);
+ if(places.some(p=>p.mealVisits)){
+  assert.equal(deliveries,totals.deliveries);
+  assert.ok(Object.values(mealGroups).every(n=>n>0));
+  assert.equal(spending,18138);
+ }
+ t.diagnostic(JSON.stringify({day,walkers,shoppers,buses,spending,mealGroups,deliveries}));
 });

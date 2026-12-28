@@ -75,7 +75,7 @@ export function mealDiscount(prior,cash,aid){
 // It cannot issue extra food by selling the same pack at a different price.
 export function serveMeals({d,book,careers,flags,events,assignment,receipts,day,cash,pantry,
  homeAt,places,prior,stock,output}){
- const capacity=foodSites(book,careers,flags,events);
+ const capacity=foodSites(book,careers,flags,events,{dispatch:true});
  const {families}=book,{plates,orders}=receipts;
  const quotes=marketQuotes(d.city,day);
  const openingFresh=prior?.freshLeft??0,openingKitchen=prior?.kitchenLeft??0;
@@ -96,6 +96,8 @@ export function serveMeals({d,book,careers,flags,events,assignment,receipts,day,
  for(let step=0;step<places.length;step++){
   const k=(start+step)%places.length,r=places[k],{home,end}=book.places[k];
   for(const key of foodMetrics)r[key]=0;
+  r.mealVisits=[[1020,0,0,0,0,0],[1080,0,0,0,0,0]];
+  r.dispatch=[[],[],[],[]];
   const n=end-home,turn=(Math.imul(day+k,2246822507)>>>0)%n;
   for(let j=0;j<n;j++){
    const h=home+(turn+j)%n;
@@ -145,7 +147,17 @@ export function serveMeals({d,book,careers,flags,events,assignment,receipts,day,
      const service=preference<9&&site.delivery?takeout:dineIn;
      if(budget>=servicePrice(service,party,price)&&draw(party,false)){
       kind=service;count=party;site.restaurant-=party;
-      if(service===takeout){site.delivery--;r.deliveries++}
+      if(service===takeout){
+       // Each round trip has one available local courier and one order.
+       // The second wave can use a courier only after the first returns.
+       const dispatched=r.mealVisits[w][4],staff=site.drivers.length;
+       const wave=Number(dispatched>=staff);
+       check(dispatched<2*staff,'delivery-staff');
+       r.dispatch[2*w+wave].push(site.drivers[dispatched%staff],h);
+       r.mealVisits[w][4]++;
+       if(!wave)r.mealVisits[w][5]++;
+       site.delivery--;r.deliveries++;
+      }
      }
     }
     if(!kind&&(modest||preference<83)){
@@ -166,6 +178,7 @@ export function serveMeals({d,book,careers,flags,events,assignment,receipts,day,
     const paid=servicePrice(kind,count,price);
     orders[h]=kind|(w<<3)|(count<<4)|((actor-first)<<8);
     r[dinnerMetric[kind]]+=count;r.mealOrders++;
+    if(kind!==takeout)r.mealVisits[w][kind===community?3:kind]+=kind===dineIn?size:1;
     r.mealSales+=paid;cash[h]-=paid-discount.redeem(h,paid);pantry[h]+=count;
     // Retail fallback and joint orders happen only after the trip or
     // delivery. Household members cannot occupy a table and shop at once.

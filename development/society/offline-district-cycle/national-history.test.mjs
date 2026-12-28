@@ -46,7 +46,7 @@ test('90 contiguous days survive restart markers and CRLF; CSV only exports the 
  assert.equal(lines.length,91);
  assert.equal(header.length,new Set(header).size);
  assert.ok(lines.every(s=>s.split(',').length===header.length));
- assert.match(lines[90],/^c38-local-day-v13,90,/);
+ assert.match(lines[90],/^c38-local-day-v14,90,/);
  assert.match(lines[1],/,296,296$/);
  assert.doesNotMatch(plain,/private|rss|ms|debug/);
  assert.throws(()=>historyCsv([a]),/实际到第 30 日/);
@@ -123,7 +123,7 @@ function diningDays(){
  return [first,next];
 }
 
-test('v13 separates packed foods, kitchens, fresh pairs, couriers and redeemed discounts across restarts',()=>{
+test('v14 separates packed foods, kitchens, fresh pairs, couriers and redeemed discounts across restarts',()=>{
  const [first,next]=diningDays();
  const csv=historyCsv([jsonl(base,first),jsonl(base,next)],2);
  const [titles,,last]=csv.trimEnd().split('\n').map(line=>line.split(','));
@@ -150,7 +150,7 @@ test('v13 separates packed foods, kitchens, fresh pairs, couriers and redeemed d
  }
 });
 
-test('v13 rejects old policies, old savings and invented opening stock even if closing entries are adjusted',()=>{
+test('v14 rejects old policies, old savings and invented opening stock even if closing entries are adjusted',()=>{
  const rejected=r=>historyCsv([jsonl(base,r)],1);
  const first=day(1);
  assert.throws(()=>rejected({...first,policy:'c38-local-day-v12'}),/政策不一致/);

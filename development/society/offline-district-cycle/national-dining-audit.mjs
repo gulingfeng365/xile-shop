@@ -1,6 +1,8 @@
 // Reconcile paid plates and fresh boxes independently of order selection.
 // The staff ceilings are rebuilt from the committed workers at each site.
 // No customer, address or courier identity is stored in the report.
+import {editionOf} from './national-editions.mjs';
+import {verifyDispatch} from './national-meal-trips.mjs';
 import {foodSites} from './national-food-sites.mjs';
 import {foodMetrics,kitchenMetrics,marketQuotes,productionLimit} from './national-dining.mjs';
 import {child,senior,workedFlag,employedFlag} from './national-roster.mjs';
@@ -27,7 +29,9 @@ export function diningAudit(book,state){
  const {orders,plates,aid}=receipts;
  verify(orders instanceof Uint16Array&&orders.length===cash.length&&plates instanceof Uint8Array&&
   plates.length===flags.length&&aid instanceof Uint8Array&&aid.length===cash.length,'meal vectors');
- const caps=foodSites(book,careers,flags,events);
+ const dispatch=editionOf(r.policy)>=14;
+ const caps=foodSites(book,careers,flags,events,{dispatch});
+ if(dispatch)verifyDispatch(book,r,caps,orders);
  const quotes=marketQuotes(r.city,r.day);
  for(let rank=0;rank<careers.holders.length;rank++){
   const i=(careers.relief[rank]||careers.holders[rank])-1;

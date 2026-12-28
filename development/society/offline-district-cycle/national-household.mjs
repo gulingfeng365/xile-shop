@@ -5,9 +5,10 @@ import {attributes,openingExperience,entryStatus,careerEvent} from './national-c
 import {decodeJoint} from './national-coop.mjs';
 import {planEvening,eveningBlocks,lastCollection} from './national-evening.mjs';
 import {adultShare} from './national-wallets.mjs';
-import {dineIn,produce,takeout,marketQuotes,mealKinds,unpackOrder,servicePrice,lunchPrice} from './national-dining.mjs';
+import {dineIn,produce,takeout,community,marketQuotes,mealKinds,unpackOrder,servicePrice,lunchPrice} from './national-dining.mjs';
 import {editionOf} from './national-editions.mjs';
-import {foodCollection} from './national-commute.mjs';
+import {courierShifts} from './national-meal-trips.mjs';
+import {courierAt,foodCollection} from './national-commute.mjs';
 import {passengerTrip} from './national-day-travel.mjs';
 import {routeFor} from './national-worksites.mjs';
 import {industries,shiftMs} from '../../../site/city2d-jobs.js';
@@ -18,6 +19,7 @@ const buyer=8,second=16,rest=32,unfunded=64,noRoute=128;
 export function districtReader(d,book,origin,state,reserves){
  const {families}=book,day=state?.day??0,old=!!state&&!state.careers;
  const {careers,receipts}=state??{};
+ const shifts=courierShifts(state?.report?.places);
  const cash=state?.cash??reserves;
  check(cash?.length===families.length-1,'missing-reserves');
  const ranks=old?restoreV3Ranks(d,book,day):careers?new Int32Array(d.population).fill(-1):book.assignment;
@@ -110,7 +112,7 @@ export function districtReader(d,book,origin,state,reserves){
   const route=job?(old?{start,end,depart:start-30,arrive:end+30,walkMinutes:30}:routeFor(book,local,rank,dutySlot,events&second)):null;
   const transit=worked?passengerTrip(state.report.places[local],i):null;
   const base=book.commute.plan(local,6,0,0,local);
-  const lunch=receipts?.plates?.[i]??0;
+  const lunch=receipts?.plates?.[i]??0,dispatch=shifts.get(i)??0;
   const order=unpackOrder(receipts?.orders?.[h]);
   const dinnerTrip=order&&(order.adult===i-families[h]||order.kind===dineIn);
   const pickup=isBuyer||dinnerTrip&&order.kind!==takeout?foodCollection(base):null;
@@ -128,6 +130,10 @@ export function districtReader(d,book,origin,state,reserves){
   const buyAt=Math.max(1080,worked?job.arrive:0,partner?.buyAt??0,mealEnd);
   function at(minute){
    let activity='home',position=base.home,mode=null;
+   if(dispatch&&minute>=1020&&minute<1140&&dispatch&(1<<Math.floor((minute-1020)/30))){
+    check(worked&&job.destination===p.id&&minute>=job.start&&minute<job.end,'courier-off-shift');
+    return courierAt(route,minute%30);
+   }
    if(lunch&&minute>=690&&minute<710){
     if(lunch===1){
      check(worked&&minute>=job.start&&minute<job.end,'canteen-off-shift');
@@ -278,6 +284,36 @@ export function districtReader(d,book,origin,state,reserves){
     const edge=t=>Math.ceil(t/60000);
     const mode=at.mode==='walk'?(minute*60000<leg.boardMs?'enter':'exit'):at.mode;
     if(group===['ride',mode,edge(leg.boardMs),edge(leg.alightMs)].join(':'))return i+origin;
+   }
+   return null;
+  }
+  if(group.startsWith('meal:')){
+   const [,name,time,extra]=group.split(':'),start=Number(time);
+   if(extra!==undefined||time!==String(start))return null;
+   if(name==='courier'){
+    const wave=(start-1020)/30;
+    if(!Number.isInteger(wave)||wave<0||wave>=4||minute<start||minute>=start+30)return null;
+    const pairs=p.dispatch?.[wave]??[];
+    let nearest=Infinity;
+    for(let j=0;j<pairs.length;j+=2){
+     const i=pairs[j];
+     if(i>=first+offset&&i<first+length&&i<nearest)nearest=i;
+    }
+    return Number.isFinite(nearest)?origin+nearest:null;
+   }
+   const kind=name==='market'?produce:name==='restaurant'?dineIn:name==='community'?community:0;
+   if(!kind||!receipts?.orders||![1020,1080].includes(start)||minute<start||minute>=start+60||
+    !p.mealVisits?.[(start-1020)/60]?.[kind===community?3:kind])return null;
+   const sought=kind|(start===1080?8:0);
+   for(let j=upper(families,first+offset)-1;j<end;j++){
+    const code=receipts.orders[j];
+    if((code&15)!==sought)continue;
+    const i=kind===dineIn?Math.max(first+offset,families[j]):families[j]+(code>>8);
+    if(i<first+offset)continue;
+    const point=schedule(origin+i).at(minute);
+    // All buyers here follow the same local walk. No pedestrian can
+    // be selected during the seated or counter part of the visit.
+    return point.mode==='walk'&&point.position?origin+i:null;
    }
    return null;
   }

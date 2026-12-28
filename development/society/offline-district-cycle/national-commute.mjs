@@ -178,6 +178,14 @@ export function foodCollection(r){
  return {path,walk,at};
 }
 
+// The synthetic food counter and local homes use the same catchment
+// as foodCollection. One booked half hour includes the return to work.
+export function courierAt(route,elapsed){
+ if(!route?.reachable||!route.path?.length||!Number.isInteger(elapsed)||elapsed<0||elapsed>=30)
+  throw RangeError('delivery minute');
+ return {activity:'delivering',mode:'cycle',position:position(route,Math.abs(elapsed-15)/15)};
+}
+
 export function commuteAt(r,minute){
  if(!Number.isInteger(minute)||minute<0||minute>=1440)throw RangeError('commute minute');
  if(!r.reachable)return {activity:'cancelled',position:r.home};

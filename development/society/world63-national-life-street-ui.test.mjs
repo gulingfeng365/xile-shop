@@ -438,3 +438,94 @@ test('co-purchased packs keep their own quote alongside the delivery charge',asy
  assert.match(contents(get('budget')),/合购.*分摊 9/);
  dispose();
 });
+
+function dinnerStreet(){
+ const r=district()[0];
+ r.flows[0]=[660,1140,10,3,'west'];
+ return {...r,...menu,visits:[[1080,1]],shoppers:1,bought:1,packSales:15,
+  deliveries:4,deliveryMeals:4,mealOrders:7,mealSales:88,spent:99,
+  mealVisits:[[1020,1,2,1,2,1],[1080,0,0,0,2,1]]};
+}
+
+function riderHome(){
+ const h=dinner('delivery');
+ Object.assign(h,{earned:32,closingCash:122});
+ Object.assign(h.receipt,{order:null,spent:10,mealSales:10,otherPortions:2,openingPantry:1});
+ Object.assign(h.members[0],{occupation:'快递员',earned:32,paidShifts:2,pocket:122,
+  work:{sector:8,role:2,unitIndex:2,destination:'west',name:'社区配送点',industry:'交通物流',duty:'核对交接单',pay:16},
+  timeline:[[0,650,'home','home'],[650,660,'outbound','walk'],[660,690,'working','work'],
+   [690,710,'workLunch','work'],[710,1020,'working','work'],[1020,1140,'delivering','cycle'],
+   [1140,1150,'returning','walk'],[1150,1440,'home','home']]});
+ return h;
+}
+
+test('dinner trips, companions, courier turns and retail pickups use separate half-open groups',()=>{
+ const r=dinnerStreet(),schedule=streetSchedule(r),at=m=>streetMotion(r,schedule,m);
+ const bike=m=>at(m).motion.find(g=>g.meal==='courier');
+ assert.equal(at(1019).motion.length,0);
+ assert.deepEqual(at(1020).motion.map(g=>[g.group,g.n,g.shop]),[
+  ['meal:market:1020',1,true],['meal:restaurant:1020',2,true],
+  ['meal:community:1020',1,true],['meal:courier:1020',1,true]]);
+ for(const [m,diners] of [[1027,2],[1028,0],[1072,0],[1073,2],[1079,2],[1080,0]]){
+  assert.equal(at(m).restaurant,diners);
+  assert.equal(at(m).market,diners/2);assert.equal(at(m).community,diners/2);
+  assert.equal(at(m).shopping,Number(m===1080));assert.equal(at(m).atWork,3);
+ }
+ for(const t of [1020,1050,1080,1110]){
+  assert.equal(bike(t).group,'meal:courier:'+t);assert.equal(bike(t).fraction,1);
+  assert.equal(bike(t).direction,-1);assert.equal(bike(t+15).fraction,0);
+  assert.equal(bike(t+15).direction,1);assert.equal(bike(t+29).fraction,14/15);
+ }
+ assert.equal(at(1140).courier,0);assert.equal(at(1140).back,3);
+ r.mealVisits[0][5]=2;
+ assert.equal(at(1049).courier,2);assert.equal(at(1050).courier,0);
+ r.visits=[[1020,5000]];
+ const scene=at(1020),canvas=fixture(190).host.ownerDocument.createElement('canvas');
+ const markers=paintStreet(canvas,1020,scene.motion,scene.buses,true);
+ assert.deepEqual(new Set(markers.map(x=>x.group)),new Set(scene.motion.map(x=>x.group)));
+});
+
+test('meal and courier shortcuts select a real departure, support companions and follow a merged paid route',async()=>{
+ const a=fixture(270),get=a.part,calls=[];
+ const dispose=mountNationalLifeStreet(a.host,3,[dinnerStreet()],async()=>riderHome(),async q=>{
+  calls.push(q);
+  const kind=q.group.split(':')[1];
+  if(kind==='courier')return riderHome();
+  return {...dinner(kind==='market'?'cooking':kind),local:q.after+1};
+ });
+ get('meal').onclick();assert.equal(get('minute').value,'1020');
+ assert.match(get('scene')['aria-label'],/购买餐包0人.*堂食途中2人.*骑行配送1人/);
+ for(const [kind,label] of [['market',/买菜/],['community',/社区取餐/],['restaurant',/餐厅堂食/]]){
+  get('group').value='meal:'+kind+':1020';get('group').onchange();
+  await get('traveller').onclick();
+  assert.match(get('following').textContent,label);
+ }
+ await get('next-traveller').onclick();assert.equal(calls.at(-1).after,1);
+ assert.match(get('following').textContent,/陪同家人 · 步行/);
+ get('courier').onclick();assert.equal(get('group').value,'meal:courier:1050');
+ const canvas=get('scene');
+ canvas.getBoundingClientRect=()=>({left:0,top:0,width:270,height:173});
+ await canvas.onclick({clientX:135,clientY:173*.9-7});
+ assert.equal(calls.at(-1).group,'meal:courier:1050');
+ assert.match(get('following').textContent,/17:30 · 配送外卖 · 骑行/);
+ get('shop').onclick();assert.equal(get('group').value,'shop:1080');
+ assert.match(get('following').textContent,/18:00 · 配送外卖/);
+ assert.equal(get('next-traveller').disabled,true);
+ dispose();
+});
+
+test('invalid dispatch totals, non-local jobs and off-shift riders cannot be followed',async()=>{
+ const a=fixture(270),get=a.part;
+ for(const change of [v=>v.pop(),v=>v[0][5]=3,v=>v[1][0]--,v=>v[0][2]=0,v=>v[0][5]=0]){
+  const r=dinnerStreet();change(r.mealVisits);
+  const dispose=mountNationalLifeStreet(a.host,3,[r]);assert.equal(get('scene'),undefined);dispose();
+ }
+ for(const change of [p=>p.work.role=1,p=>p.work.unitIndex=0,p=>p.work.sector=1,p=>p.occupation='司机',
+  p=>p.work.destination='east',p=>p.paidShifts=1,p=>p.timeline[5][3]='walk',
+  p=>{p.timeline[1][1]--;p.timeline[2][0]--;p.timeline[4][1]--;p.timeline[5][0]--}]){
+  const h=riderHome();change(h.members[0]);
+  const dispose=mountNationalLifeStreet(a.host,3,[dinnerStreet(),district()[1]],async()=>h);
+  get('resident').value='1';await get('lookup').onclick();
+  assert.match(get('family-status').textContent,/未能核对/);dispose();
+ }
+});

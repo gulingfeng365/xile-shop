@@ -55,7 +55,7 @@ function service(firm,role){
  return null;
 }
 
-export function foodSites(book,careers,flags,events){
+export function foodSites(book,careers,flags,events,{dispatch=false}={}){
  const {places,unit,role,sector,sites,rows,firstUnit,units,unitSector}=book;
  const {holders,relief}=careers;
  check(flags instanceof Uint8Array&&events instanceof Uint8Array&&events.length===flags.length&&
@@ -112,7 +112,15 @@ export function foodSites(book,careers,flags,events){
    const window=site.windows[w];
    if(type==='pickup')a.pickupSlots[w]+=boxesPerHour;
    if(type==='community')a.communitySlots[w]+=hourly*tray;
-   if(type==='delivery')window.delivery+=2;
+   if(type==='delivery'){
+    // Only a courier based in the same catchment can complete the
+    // return leg in half an hour. Do not publish this private roster.
+    if(dispatch){
+     if(i<places[k].first||i>=(places[k+1]?.first??flags.length))continue;
+     (window.drivers??=[]).push(i);
+    }
+    window.delivery+=2;
+   }
    if(type==='restaurant')window.restaurant+=hourly;
   }
  }

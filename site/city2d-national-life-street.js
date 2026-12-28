@@ -90,30 +90,49 @@ export function paintStreet(canvas,minute,motion,buses,withStops){
  }
  // Area of an icon does not encode a person. Keep at least one per visible
  // activity and anchor each cluster to its own elapsed fraction of the trip.
- const limit=Math.floor(w/36),total=motion.reduce((n,r)=>n+r.n,0);
+ const dinner=motion.some(g=>g.meal);
+ const limit=Math.max(dinner?5:0,Math.floor(w/36)),total=motion.reduce((n,r)=>n+r.n,0);
+ const colors={market:'#218260',restaurant:'#955596',community:'#b74946'};
+ // Reserve one marker for each active dinner group, even alongside a
+ // large pack-pickup queue. Preserve the cursor keys for all other trips.
+ const priority=g=>!dinner?0:g.meal?2:g.shop?1:0;
+ const sorted=[...motion].sort((a,b)=>priority(b)-priority(a)||b.n-a.n);
+ const reserved=dinner?Math.min(limit,sorted.length):0;
  const tones=[['#195c9c','#23517a','#2976a6','#236587'],['#ae4327','#ce663d','#a23a21','#bf4b30']];
  let index=0;
- for(const r of [...motion].sort((a,b)=>b.n-a.n)){
-  const count=Math.min(r.n,Math.max(1,Math.round(limit*r.n/total)));
+ for(const [iGroup,r] of sorted.entries()){
+  const room=dinner?limit-index-Math.max(0,reserved-iGroup-1):limit;
+  const cycling=r.meal==='courier';
+  const count=cycling?1:Math.min(room,r.n,Math.max(1,Math.round(limit*r.n/total)));
   for(let i=0;i<count&&index<limit;i++,index++){
    const spread=r.station ? .035 : Math.min(r.fraction,1-r.fraction,.26);
    const offset=(i-(count-1)/2+Math.sin(index*37)*.27)*2/count;
-   const fraction=r.fraction+offset*spread;
+   const fraction=r.fraction+(cycling?0:offset*spread);
    const x=doors[0]+fraction*(doors[r.shop?1:2]-doors[0]);
-   const y=ground+(h*.91-ground)*(.38+.205*(index%3)+Math.sin(index*43)*.052);
+   const y=cycling?h*.9:ground+(h*.91-ground)*(.38+.205*(index%3)+Math.sin(index*43)*.052);
    const size=Math.max(.69,Math.min(1.15,h/255))*(.92+Math.cos(index*23)*.09);
    const step=Math.sin(minute*2+index)*2.3;
-   markers.push({x,y:y-7,w:14,h:21,group:r.group});
+   markers.push({x,y:y-7,w:cycling?20:14,h:21,group:r.group});
    c.save();c.translate(x,y);c.scale(size*r.direction,size);
+   if(cycling){
+    for(const a of [-10,10]){dot(a,0,6,'#203644');dot(a,0,4,'#ede6cb')}
+    shape([[-10,0],[0,-8],[10,0],[0,-3]],'#0d675c');
+    rect(7,-12,2,13,'#203644');rect(4,-12,7,2,'#203644');
+    rect(-17,-17,11,10,'#f7ad35');rect(-17,-14,11,2,'#fff7d4');
+    rect(-5,-16,9,10,'#14534b');rect(1,-14,7,3,'#14534b');
+    rect(-2,-7,3,7+step,'#273246');dot(1,-20,4,'#e3ad7e');
+    rect(-4,-24,11,4,'#f7ad35');
+    c.restore();continue;
+   }
    dot(0,5,5,'#1d243b29');
    rect(-3+step,0,2,6,'#203342');rect(2-step,0,2,6,'#203342');
-   rect(-4,-9,8,10,r.shop?'#c28327':tones[r.direction===1?0:1][index%4]);
+   rect(-4,-9,8,10,r.shop?(colors[r.meal]??'#c28327'):tones[r.direction===1?0:1][index%4]);
    rect(-6,-8,3,7,'#30455a');
    dot(0,-13,4,index%2?'#303e49':'#513c33');
    if(index%3===0)dot(-3,-11,2.5,'#303e49');
    dot(1,-12,3.3,index%2?'#ffd8a7':'#e6aa7a');
    if(index%4===2)rect(-4,-17,9,3,'#ffba62');
-   if(r.shop)rect(4,-4,6,7,'#8c551d');
+   if(r.shop&&r.meal!=='restaurant')rect(4,-4,6,7,r.meal==='community'?'#fff3da':'#8c551d');
    c.restore();
   }
  }
@@ -181,6 +200,19 @@ function validPlace(r,day){
   if(!Array.isArray(v)||v.length!==2||!v.every(count)||v[0]>1380||!v[1])return false;
   buyers+=v[1];
  }
+ if(r.mealVisits!==undefined){
+  if(!Array.isArray(r.mealVisits)||r.mealVisits.length!==2||!dining(r))return false;
+  let markets=0,diners=0,pickups=0,orders=0;
+  for(const [i,v] of r.mealVisits.entries()){
+   if(!Array.isArray(v)||v.length!==6||!v.every(count)||v[0]!==1020+i*60||v[5]>v[4]||v[4]-v[5]>v[5]||v[5]>r.worked||
+    v[1]+v[2]+v[3]+v[4]>r.population)return false;
+   markets+=v[1];diners+=v[2];pickups+=v[3];orders+=v[4];
+  }
+  const tables=r.mealOrders-markets-pickups-orders;
+  if(markets+diners+pickups+orders>r.population||orders!==r.deliveries||r.homeCooked<markets*2||r.homeCooked>markets*8||
+   r.communityMeals<pickups||r.communityMeals>4*pickups||tables<0||r.restaurantMeals<tables||
+   r.restaurantMeals>diners||diners>4*tables)return false;
+ }
  return workers===r.worked&&buyers===r.shoppers&&passengers===r.busRiders;
 }
 
@@ -196,7 +228,13 @@ function jumps(r,schedule){
   if(b[0]<b[4])back.push(b[2]<b[3]?b[2]:b[0]);
  }
  const times=values=>[...new Set(values)].sort((a,b)=>a-b);
- return {out:times(out),back:times(back),shop:times(r.visits.map(v=>v[0])),bus:schedule.stops};
+ const meal=[],courier=[];
+ for(const [start,market,restaurant,community,orders,first] of r.mealVisits??[]){
+  if(market||restaurant||community)meal.push(start);
+  if(first)courier.push(start);
+  if(orders>first)courier.push(start+30);
+ }
+ return {out:times(out),back:times(back),shop:times(r.visits.map(v=>v[0])),bus:schedule.stops,meal,courier};
 }
 
 export function mountNationalLifeStreet(host,day,places,readHousehold=null,readTraveller=null,initial=null){
@@ -260,20 +298,20 @@ export function mountNationalLifeStreet(host,day,places,readHousehold=null,readT
  slider.setAttribute('aria-label','回放时间');
  const shortcuts=element(root,'div',null,null,{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(54px,1fr))',gap:'5px'});
  const buttons={};
- for(const [part,label] of [['out','上班'],['back','返程'],['shop','采购'],['bus','公交']]){
+ for(const [part,label] of [['out','上班'],['back','返程'],['shop','采购'],['bus','公交'],['meal','晚餐'],['courier','配送']]){
   const b=buttons[part]=element(shortcuts,'button',part,label,{...control,padding:'4px'});
   b.type='button';b.title='跳至下一次'+label;
-  b.onclick=()=>{stop();const times=targets[part];show(times.find(t=>t>minute)??times[0])};
+  b.onclick=()=>{stop();const times=targets[part];show(times.find(t=>t>minute)??times[0]);picker?.shortcut(part)};
  }
  const picker=following&&typeof readTraveller==='function'?travellerPicker({root,canvas,element,control,row,muted,stop,
   selectGroup:g=>family.pick(g),cancel:()=>family.cancelTrip()}):null;
  const counts=element(root,'div','counts',null,{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(84px,1fr))',gap:'5px'});
  const cells=Object.entries({atWork:'在岗',out:'步行上班',back:'步行返程',shopping:'采购',entering:'进站',waiting:'候车',
-  riding:'乘车',leaving:'出站',early:'候岗'}).map(([key,label])=>{
+  riding:'乘车',leaving:'出站',early:'候岗',market:'买菜途中',restaurant:'堂食途中',community:'取餐途中',courier:'骑行配送'}).map(([key,label])=>{
   const cell=element(counts,'div',null,null,{...muted,padding:'5px 7px',background:'#fff',borderRadius:'6px'});
-  element(cell,'span',null,label);
+  const caption=element(cell,'span',null,label);
   const value=element(cell,'strong',null,null,{display:'block',fontSize:'16px'});
-  return {key,label,value};
+  return {key,label,value,caption,cell,extra:['market','restaurant','community','courier'].includes(key)};
  });
  const daily=element(root,'div','daily',null,{...muted,borderTop:'1px solid #cadbd4',paddingTop:'7px'});
  const changes=element(root,'div','changes',null,muted);
@@ -289,7 +327,8 @@ export function mountNationalLifeStreet(host,day,places,readHousehold=null,readT
    ' 份，外卖 '+fmt(r.deliveryMeals)+' 份（'+fmt(r.deliveries)+' 单），社区简餐 '+fmt(r.communityMeals)+' 份');
   element(foodRows,'div',null,'餐包 '+fmt(r.packSales)+'，其他餐食和食材 '+fmt(r.mealSales)+'，'+fmt(r.aidHomes)+
    ' 户合计抵扣 '+fmt(r.mealAid)+'，实付 '+fmt(r.spent)+' 联邦币。');
-  element(foodRows,'small',null,'按居住地统计购得份数。街面采购组只显示购买餐包的居民，其他用餐方式可在家庭日程查看。',muted);
+  if(r.mealVisits)element(foodRows,'small',null,'买菜、堂食和社区取餐只统计途中人数，堂食含陪同。骑行配送计入在岗，等餐顾客留在家中。餐包另计。',muted);
+  else element(foodRows,'small',null,'按居住地统计购得份数。街面采购组只显示购买餐包的居民，其他用餐方式可在家庭日程查看。',muted);
  }
  let current,schedule,targets,minute;
  function show(m){
@@ -302,7 +341,7 @@ export function mountNationalLifeStreet(host,day,places,readHousehold=null,readT
    value.textContent=fmt(scene[key]);
    value.style.color=scene[key]?'#0c6153':'#677771';
   }
-  canvas.setAttribute('aria-label',(picker?'选择同行居民 · ':'')+time(m)+' '+cells.map(({key,label})=>label+fmt(scene[key])+'人').join('，'));
+  canvas.setAttribute('aria-label',(picker?'选择同行居民 · ':'')+time(m)+' '+cells.filter(c=>!c.extra||current.mealVisits).map(({key,caption})=>caption.textContent+fmt(scene[key])+'人').join('，'));
   const markers=paintStreet(canvas,m,scene.motion,scene.buses,current.busRiders>0);
   picker?.update(markers??[],scene);
  }
@@ -310,6 +349,11 @@ export function mountNationalLifeStreet(host,day,places,readHousehold=null,readT
   stop();
   current=r;schedule=streetSchedule(r);targets=jumps(r,schedule);
   family?.place(r);
+  for(const c of cells){
+   c.cell.style.display=c.extra&&!r.mealVisits?'none':'';
+   if(c.key==='shopping')c.caption.textContent=r.mealVisits?'购买餐包':c.label;
+  }
+  buttons.meal.style.display=buttons.courier.style.display=r.mealVisits?'':'none';
   for(const [part,b] of Object.entries(buttons)){
    b.disabled=!targets[part].length;
    b.style.opacity=b.disabled?'.48':'1';
@@ -367,9 +411,9 @@ const labour={employed:'在职',temporary:'代班',minor:'未成年',retired:'�
 const changes={continuing:'继续任职',hire:'入职',promotion:'晋升',transfer:'调岗',separation:'离职',
  training:'培训',studying:'学习',inactive:'未求职',cover:'临时代班'};
 const activities={home:'在家',outbound:'上班途中',working:'在岗',returning:'返程',shopping:'采购',
- workLunch:'在岗用餐',schoolLunch:'学校食堂用餐',market:'买菜',eatingOut:'餐厅堂食',collectMeal:'社区取餐',
+ delivering:'配送外卖',workLunch:'在岗用餐',schoolLunch:'学校食堂用餐',market:'买菜',eatingOut:'餐厅堂食',collectMeal:'社区取餐',
  accompanying:'陪同家人',takeout:'等候和接收外卖',cooking:'自炊',preparing:'在家备餐',dinner:'在家用餐',homework:'在家温习',helping:'陪伴学习',rest:'轮休',cancelled:'未能出勤',study:'学习',retired:'退休生活',training:'培训',inactive:'未求职',seeking:'求职'};
-const modes={home:'',work:'',collect:'领取餐包',walk:'步行',bus:'乘车',waiting:'候车或候岗'};
+const modes={home:'',work:'',cycle:'骑行',collect:'领取餐包',walk:'步行',bus:'乘车',waiting:'候车或候岗'};
 const known=(map,key)=>typeof key==='string'&&Object.hasOwn(map,key);
 const description=([,,activity,mode])=>{
  const label=mode==='collect'&&activity!=='shopping'?'到店':mode==='waiting'&&activity==='takeout'?'等待':modes[mode];
@@ -423,11 +467,28 @@ function validFamily(h,day,r,local){
   const expected=order?.kind==='restaurant'?(p.ageGroup==='minor'&&p.lunch?'accompanying':'eatingOut'):
    order?.adult===p.local?orderTasks[order.kind]:null;
   let end=0,work=0,shop=0,lunch=0,orderedMinutes=0;
+  let shiftStart=null,shiftEnd=0,delivered=false;
   for(const segment of p.timeline){
    if(!Array.isArray(segment)||segment.length!==4)return false;
    const [start,to,activity,mode]=segment;
    if(start!==end||!count(to)||to<=start||to>1440||!known(activities,activity)||(mode!==null&&!known(modes,mode)))return false;
-   if(activity==='working'||activity==='workLunch')work+=to-start;
+   if((activity==='delivering')!==(mode==='cycle'))return false;
+   if(activity==='delivering'){
+    const job=p.work;
+    if(!extended||!r.mealVisits||p.paidShifts!==2||p.ageGroup!=='workingAge'||p.occupation!=='快递员'||
+     !['employed','temporary'].includes(p.labourStatus)||job?.sector!==8||job.role!==2||
+     !count(job.unitIndex)||job.unitIndex%3!==2||job.destination!==h.place||
+     start<1020||to>1140||start%30||to%30)return false;
+    // Consecutive half-hour runs may share a single timeline segment.
+    for(let t=start;t<to;t+=30){
+     const v=r.mealVisits[Math.floor((t-1020)/60)];
+     if(!(t%60?v[4]-v[5]:v[5]))return false;
+    }
+    delivered=true;
+   }
+   if(activity==='working'||activity==='workLunch'||activity==='delivering'){
+    shiftStart??=start;shiftEnd=to;work+=to-start;
+   }
    if(activity==='workLunch'||activity==='schoolLunch'){
     if(start!==690||to!==710||p.lunch!==(activity==='workLunch'?'work':'school'))return false;
     plates++;lunch++;lunchSales+=p.lunch==='work'?6:4;
@@ -439,6 +500,7 @@ function validFamily(h,day,r,local){
    if(activity==='shopping')shop+=to-start;
    end=to;
   }
+  if(delivered&&(![600,660].includes(shiftStart)||shiftEnd-shiftStart!==480))return false;
   if(orderedMinutes!==(expected?60:0)||lunch!==Number(!!p.lunch)||end!==1440||work!==240*p.paidShifts||shop!==(p.buyer?60:0))return false;
   earned+=p.earned;served+=p.servings;buyers+=Number(p.buyer);
  }
@@ -642,8 +704,13 @@ function householdView({root,day,places,element,muted,control,row,fmt,readHouseh
 // a second check of the returned activity, never a lookup by icon position.
 function matchesTrip(member,group,m){
  const [from,to,activity,mode]=member.timeline.find(s=>s[1]>m);
- if(activity!==group.activity||mode!==group.mode)return false;
  const [kind,a,b,c]=group.key.split(':');
+ if(kind==='meal'){
+  if(a==='courier')return activity==='delivering'&&mode==='cycle'&&from<=+b&&to>=+b+30&&m>=+b&&m<+b+30;
+  return mode==='walk'&&(activity===group.activity||a==='restaurant'&&activity==='accompanying')&&
+   (from===+b||to===+b+60);
+ }
+ if(activity!==group.activity||mode!==group.mode)return false;
  if(kind==='shop')return member.timeline.find(s=>s[2]==='shopping')?.[0]===Number(a);
  if(kind==='walk')return group.activity==='outbound'?
   from===Number(a)-Number(c)&&to===Number(a):from===Number(b)&&to===Number(b)+Number(c);
@@ -662,7 +729,7 @@ function travellerPicker({root,canvas,element,control,row,muted,stop,selectGroup
  inspect.type=next.type='button';
  const status=element(box,'span','trip-status','',{...muted,flex:'1 1 100%'});
  status.setAttribute('role','status');
- const help='点行人或公交，或选组查看一名同行的模拟居民。图标代表出行组，不对应个人坐标。';
+ const help='点街上图标或选组查看一名同行的模拟居民。图标代表出行组，不对应个人坐标。';
  let markers=[],groups=new Map(),signature;
  function message(label,more=null){
   status.textContent=label;
@@ -680,7 +747,7 @@ function travellerPicker({root,canvas,element,control,row,muted,stop,selectGroup
  select.onchange=()=>{stop();cancel();reset()};
  inspect.onclick=()=>pick(select.value);
  canvas.tabIndex=0;canvas.setAttribute('role','button');
- canvas.title='点行人或公交，或按回车选择当前出行组';
+ canvas.title='点街上图标，或按回车选择当前出行组';
  canvas.onpointerdown=stop;
  canvas.onkeydown=e=>{
   if(e.key==='Enter'||e.key===' '){e.preventDefault();return pick(select.value)}
@@ -705,6 +772,16 @@ function travellerPicker({root,canvas,element,control,row,muted,stop,selectGroup
   select.replaceChildren();groups=new Map();
   for(const key of keys){
    const g=active.get(key),[kind,a,b,c]=key.split(':');
+   if(kind==='meal'){
+    const rider=a==='courier';
+    const title=({market:'买菜',restaurant:'堂食（含陪同）',community:'社区取餐',courier:'骑行配送'})[a];
+    const route=rider?(g.direction===-1?'送餐':'回程'):(g.direction===1?'去程':'返家');
+    const label=title+' · '+route+' · '+time(+b)+' 出发';
+    const activity=({market:'market',restaurant:'eatingOut',community:'collectMeal',courier:'delivering'})[a];
+    groups.set(key,{key,label,activity,mode:rider?'cycle':'walk'});
+    element(select,'option',null,groups.size+' · '+label).value=key;
+    continue;
+   }
    const activity=g.shop?'shopping':g.direction===1?'outbound':'returning';
    const mode=kind==='ride'&&['bus','waiting'].includes(a)?a:'walk';
    const route=g.shop?(g.direction===1?'前往采购':'采购返家'):g.direction===1?'上班':'下班';
@@ -720,5 +797,15 @@ function travellerPicker({root,canvas,element,control,row,muted,stop,selectGroup
   canvas.style.cursor=keys.length?'pointer':'default';
   canvas.setAttribute('aria-disabled',String(!keys.length));
  }
- return {update,message,reset};
+ function shortcut(part){
+  if(part!=='meal'&&part!=='courier'&&part!=='shop')return;
+  for(const key of groups.keys()){
+   const [kind,a]=key.split(':');
+   if(part==='shop'?kind==='shop':kind==='meal'&&(a==='courier')===(part==='courier')){
+    if(select.value!==key){select.value=key;select.onchange()}
+    break;
+   }
+  }
+ }
+ return {update,message,reset,shortcut};
 }

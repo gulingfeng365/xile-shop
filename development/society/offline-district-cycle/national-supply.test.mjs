@@ -154,6 +154,15 @@ function pickup(rows,id=close,packs=20){
  return r;
 }
 
+test('later checkpoint editions and public Worker rows retain the same kitchen freight accounting',()=>{
+ const rows=kitchens();
+ pickup(rows);get(rows,seat).inventory=100;
+ const expected=planSupply(rows);
+ assert.ok(expected.length&&expected[0].pickup);
+ assert.deepEqual(planSupply(rows.map(row=>({...row,policy:'c38-local-day-v14'}))),expected);
+ assert.deepEqual(planSupply(rows.map(({policy,...row})=>row)),expected);
+});
+
 test('buyer collection debits its own spare freight once after meal and fresh produce commitments',()=>{
  const rows=kitchens(),buyer=pickup(rows);
  get(rows,seat).inventory=100;

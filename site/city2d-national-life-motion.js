@@ -69,5 +69,28 @@ export function streetMotion(local,{flows,quick},m){
    if(!walk||Math.min(elapsed,60-elapsed)>=walk)continue;
    motion.push({group:'shop:'+start,shop:true,n,direction:elapsed<30?1:-1,fraction:Math.min(elapsed,60-elapsed)/walk});
   }
-  return {atWork,out,back,shopping,entering,waiting,riding,leaving,early,motion,buses,legacyWindow};
+  // A dinner order is distinct from a later pack pickup. Only the two
+  // outside walks are visible. Restaurant head counts include companions.
+  const meals={market:0,restaurant:0,community:0,courier:0};
+  for(const [start,market,restaurant,community,orders,first] of local.mealVisits??[]){
+   const elapsed=m-start;
+   if(elapsed<0||elapsed>=60)continue;
+   const distance=Math.min(elapsed,60-elapsed);
+   if(distance<local.shopWalk){
+    for(const [meal,n] of Object.entries({market,restaurant,community}))if(n){
+     meals[meal]=n;
+     motion.push({group:'meal:'+meal+':'+start,shop:true,meal,n,
+      direction:elapsed<30?1:-1,fraction:distance/local.shopWalk});
+    }
+   }
+   // The rider is on duty. No additional worker or customer is created.
+   // Fraction 1 is the food counter, 0 the residential end of the street.
+   const leg=elapsed%30,n=elapsed<30?first:orders-first;
+   if(n){
+    meals.courier=n;
+    motion.push({group:'meal:courier:'+(m-leg),shop:true,meal:'courier',n,
+     direction:leg<15?-1:1,fraction:Math.abs(leg-15)/15});
+   }
+  }
+  return {atWork,out,back,shopping,...meals,entering,waiting,riding,leaving,early,motion,buses,legacyWindow};
 }

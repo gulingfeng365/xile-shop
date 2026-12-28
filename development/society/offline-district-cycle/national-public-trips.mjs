@@ -1,3 +1,5 @@
+import {mealVisitRows} from './national-meal-trips.mjs';
+
 const natural=n=>Number.isSafeInteger(n)&&n>=0;
 
 // Export a timetable, never a seat list, address, vehicle or resident key.
@@ -28,6 +30,10 @@ export function publicTrips(row,r){
   r.busRiders??=riders;
   r.walkOnly??=r.worked-riders;
   check(r.busRiders===riders&&r.walkOnly+riders===r.worked&&(r.busDenied??0)<=r.walkOnly);
+ }
+ if(row.mealVisits!=null){
+  r.mealVisits=mealVisitRows(row);
+  check(r.mealVisits);
  }
  if(visits!=null){
   check(Array.isArray(visits));

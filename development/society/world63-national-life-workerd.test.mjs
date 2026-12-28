@@ -63,6 +63,10 @@ test('Worker settles all residents by district, restarts, seals groups and balan
     const host=await createNationalLifeHost({...cfg,epochId,epochAt,readProcessedClock},nationalLifeHostAuthority);
     return Response.json(await host.step());
    }
+   if(op==='dinner-samples'){
+    const prefix='national-life-v1/${epochId}/${epochAt}/${root}/';
+    cfg.archive={get:key=>env.TEST_ONLY.get(prefix+key)};
+   }
    const service=await createNationalLife(cfg,nationalLifeAuthority);
    let data;
    if(op==='seal')data=await service.seal(day,Number(x));

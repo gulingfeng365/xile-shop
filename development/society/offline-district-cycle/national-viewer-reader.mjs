@@ -51,7 +51,7 @@ export function familyReader(run,day,places){
   if(movement!==null){
    const loc=byPlace.get(q.get('place')),after=q.get('after');
    if(!loc||!run.onStreet||!/^(0|[1-9][0-9]{0,7})$/.test(after)||+after&&(+after<loc.first||+after>loc.last)||
-    !/^(walk:\d{1,4}:\d{1,4}:\d{1,3}:[A-Za-z0-9_\/-]{1,64}|ride:(enter|exit|bus|waiting):\d{1,4}:\d{1,4}|shop:\d{1,4})$/.test(movement))return null;
+    !/^(walk:\d{1,4}:\d{1,4}:\d{1,3}:[A-Za-z0-9_\/-]{1,64}|ride:(enter|exit|bus|waiting):\d{1,4}:\d{1,4}|shop:\d{1,4}|meal:(market|restaurant|community|courier):\d{4})$/.test(movement))return null;
    slot=run.onStreet(loc.first,+m,movement,+after);
    if(!valid(slot)||slot<loc.first||slot>loc.last||slot<=+after)return null;
   }
@@ -65,8 +65,8 @@ export function familyReader(run,day,places){
   const body={...family,selected:slot,label:location.name,canTrace:typeof run.dayTrace==='function'};
   if(movement!==null){
    const selected=body.members.find(p=>p.slot===slot);
-   if(!selected?.position||!['outbound','returning','shopping'].includes(selected.activity)||
-    !['walk','waiting','bus'].includes(selected.travelMode))return null;
+   if(!selected?.position||!['outbound','returning','shopping','market','eatingOut','accompanying','collectMeal','delivering'].includes(selected.activity)||
+    !['walk','waiting','bus','cycle'].includes(selected.travelMode))return null;
    body.movement=movement;
   }
   if(run.openingPosition)body.members=family.members.map(p=>({...p,seat:openingSeat(run,p.slot)}));
