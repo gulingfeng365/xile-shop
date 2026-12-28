@@ -1,0 +1,97 @@
+{
+  "pin": {
+    "mainSha": "884241e8a791df49a3da105ae9573b6a3e4d1567caae771f7c14dfb625946c47",
+    "assetCount": 267,
+    "assets": {
+      "/city2d.js": "6b8cc5fef749b81bbdc74ddf09996ec038ecf48042fdd644304d5dbee79874d4",
+      "/open-world.html": "4d1b0afb740af6ff20d3042166b747d63385c07b0d67349aefe2c2e7dfcd8bba"
+    }
+  },
+  "proof": {
+    "mainBefore": "884241e8a791df49a3da105ae9573b6a3e4d1567caae771f7c14dfb625946c47",
+    "mainAfter": "09100e1c8f531dcf038bc8d582040236e6b2b926342f4378c9b01606108b97e8",
+    "count": 267,
+    "inverse": true,
+    "assets": {
+      "/city2d.js": {
+        "before": "6b8cc5fef749b81bbdc74ddf09996ec038ecf48042fdd644304d5dbee79874d4",
+        "after": "c3873b215a45d9c016e624991ec61581abaf07d4062cec7fa432122570df8824"
+      },
+      "/open-world.html": {
+        "before": "4d1b0afb740af6ff20d3042166b747d63385c07b0d67349aefe2c2e7dfcd8bba",
+        "after": "9c18cd7462eb7ce00e7980e32cf985e8828e98190c881c95ea574b065d97043c"
+      }
+    }
+  },
+  "changed": [
+    "/open-world.html",
+    "/city2d.js"
+  ],
+  "signed66": 66,
+  "unchangedAssets": 265,
+  "moduleCount": 43,
+  "unchangedModules": 42,
+  "owner": "326a50b37df5eb2a5bf64999a736ef9082a934cabb60e19477a50d97b292265e",
+  "functionAfter": "function carContactAt(a,b,angle,prior=bodyYaw){\n if(!world63OwnerPlay||!roadBodies.length&&!roadWalkers.length)return null;\n const from=driverBody(x,y,prior),to=driverBody(a,b,angle);\n // A parked NPC or recovery vehicle is still a real road body. Exclude\n // only the already driven vehicle's own previous paint, by its exact key.\n const ownDepot=car&&typeof drivingRegistered==='string'&&drivingRegistered||null;\n const ownStreet=car&&!ownDepot&&hijackedCar&&!hijackedCar.parked&&\n  typeof hijackedCar.route==='string'&&hijackedCar.route||null;\n const others=roadBodies.filter(body=>!(body?.kind==='car'&&(\n  ownDepot&&body.depotKey===ownDepot||ownStreet&&body.route===ownStreet)));\n roadContactEpisodes.observe(from,others);\n roadContactEpisodes.observe(from,roadWalkers);\n return roadVehicleContact(others,from,to)||roadVehicleContact(roadWalkers,from,to)\n}",
+  "functionBefore": "function carContactAt(a,b,angle,prior=bodyYaw){\n if(!world63OwnerPlay||!roadBodies.length&&!roadWalkers.length)return null;\n const from=driverBody(x,y,prior),to=driverBody(a,b,angle);\n roadContactEpisodes.observe(from,roadBodies);\n roadContactEpisodes.observe(from,roadWalkers);\n return roadVehicleContact(roadBodies,from,to,{ignoreSelfParked:true})||roadVehicleContact(roadWalkers,from,to)\n}",
+  "productionWrites": 0,
+  "mapDependencyComparison": {
+    "total": 80,
+    "same": 79,
+    "different": [
+      {
+        "name": "/city2d-apricot-civic-bus.js",
+        "old": "7ee2b12b739bd9a4b2d0167036c88b109a2afd8a82614c8443035edf6bbcebfa",
+        "actual": "524bda508d01514bd350ae6af3a1344d55542d69efc39dd0b180e77e85c23d62"
+      }
+    ]
+  },
+  "originalPR": 1349,
+  "base": "df9f7d64ef055fa51ee71226381734b749f8b79e",
+  "activeVersion": "d4aa88ac-1245-489f-9188-4ae794feb1ec",
+  "activeDeployment": "40dce4cb-15ae-4ac2-98df-ff7ccbcff470",
+  "actualV8": [
+    [
+      "old skips entire parked row",
+      true
+    ],
+    [
+      "candidate blocks other parked",
+      true
+    ],
+    [
+      "candidate only excludes exact own depot",
+      true
+    ],
+    [
+      "own isolated body can depart",
+      true
+    ],
+    [
+      "same-route exclusion only follows active hijacked car",
+      true
+    ],
+    [
+      "other parked route remains obstacle",
+      true
+    ],
+    [
+      "pedestrian obstruction remains",
+      true
+    ],
+    [
+      "different elevation ignored",
+      true
+    ],
+    [
+      "nonformal preview unchanged",
+      true
+    ],
+    [
+      "zero motion remains noncontact",
+      true
+    ]
+  ],
+  "originalNative": "2/2 R838 actual public-map ESM; 79/80 unchanged on R850, only civic feeder ride module differs, no claim old native freshly rerun",
+  "notes": "Independent R850 source and actual read-only packed candidate splits #1349 from other six #1419 traffic PRs. No production deploy or data write. Current V8 cases use exact original/candidate carContactAt and source SAT function on synthetic rectangles, not new full native map or website acceptance. No signatures or geometry altered; user authorized 9 previous PRs only."
+}
