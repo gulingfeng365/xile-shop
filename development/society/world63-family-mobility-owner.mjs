@@ -19,7 +19,8 @@ export async function openFamilyVehicleOwner(env,options,authority){
   if(!await verifyFamilyInstallation(db,installation,familySchemaReview))return null;
   const binding=await readFormalC38Bridge(env);
   const summary=await binding?.bridge.readVerifiedManifestSummary(identityBridgeAuthority);
-  if(!summary||summary.manifestId!==binding.manifestId||summary.aliasOnly!==true||
+  if(!summary||summary.manifestId!==binding.manifestId||
+    (options.expectedManifestId!==undefined&&options.expectedManifestId!==summary.manifestId)||summary.aliasOnly!==true||
     summary.authorizesAssets!==false||summary.addedPopulation!==0)return null;
   const {manifestId}=summary;
   const pin=await readDispatchPin(env,manifestId,familyDispatchAuthority);
