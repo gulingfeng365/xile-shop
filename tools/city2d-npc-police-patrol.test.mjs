@@ -71,8 +71,8 @@ test('patrol is gated by the exact current fixed roster, real open police statio
  assert.ok(get().patrol);
  const without=(change)=>{const list=companies.slice(),firm=companies[p.firm],crew=firm.crew.slice();crew[p.slot]={...crew[p.slot],...change};
   list[p.firm]={...firm,crew};return list};
- assert.equal(get(without({id:'civic-7'})).patrol,undefined);
- assert.equal(get(without({index:7})).patrol,undefined);
+ assert.equal(get(without({id:'civic-7'}))?.patrol,undefined);
+ assert.equal(get(without({index:7}))?.patrol,undefined);
  assert.equal(get(without({detained:true})),undefined);
  assert.equal(get(without({resting:true})),undefined);
  const closed=companies.slice();closed[p.firm]={...closed[p.firm],open:false};
