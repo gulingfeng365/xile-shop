@@ -74,7 +74,7 @@ function check(ok,msg){if(!ok)throw Error(msg)}
 export async function prepareNamedSchoolCapacityCommand(state,actor,command,ctx={}){
  const wire=exactWire(command);if(!wire||ctx.enabled!==true||typeof ctx.readAuthority!=='function')return fail('school-capacity-closed');
  let a,s;try{
-  const proof=await ctx.readAuthority({state,actor,person:wire.person,school:primarySchoolPlot,version:ctx.worldVersion,worldMs:state.now,operation:wire.op});
+  const proof=await ctx.readAuthority({state,actor,person:wire.person,school:primarySchoolPlot,version:ctx.worldVersion,worldMs:state.now,operation:wire.op,request:wire.request});
   a=validate(state,actor,wire,{...ctx,proof});if(!a)return fail('school-authority-unverified');s=capacityState(state)
  }catch{return fail('school-authority-unverified')}
  const owner=clone(a.owner),id=subjectKey(a.student),index=s.entries.findIndex(r=>subjectKey(r.student)===id);let row=index<0?null:s.entries[index];
