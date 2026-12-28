@@ -24,7 +24,7 @@ export function mountChoicePanel(root,dependencies){
   if(!o.fulfillment||!Array.isArray(o.orderLines))return null;
   const wrapper=el('div',null,{class:'choice-order-lines'});wrapper.append(el('p','履约方式：'+({pickup:'自取',delivery:'配送','virtual-inventory':'虚拟商品入账户'})[o.fulfillment]));
   for(const x of o.orderLines){const spec=x.specificationLabel??x.specificationId;
-   wrapper.append(el('p',x.name+' · '+spec+' × '+x.quantity+'；单价 '+(x.unitPrice??'未知')+'；实际库存 '+(o.fulfillment==='virtual-inventory'?'实体库存不适用（目录无库存字段）':x.availableStock??'未知')));
+   wrapper.append(el('p',x.name+' · '+spec+' × '+x.quantity+'；单价 '+(x.unitPrice??'未知')+'；实际库存 '+(o.fulfillment==='virtual-inventory'?'实体库存不适用（目录无库存字段）':x.stockAtLeastOne===true?'至少一份已核（总库存未知）':x.availableStock??'未知')));
   }return wrapper;
  };
  const statusName=o=>({available:'当前已核可供选择，仍需确认',unknown:'未知／未验证',unavailable:'不可用'})[o.availability];

@@ -43,7 +43,8 @@ function normalized(row,domain,scope) {
    const lines=row.orderLines.map(x=>{
     if(!key(x?.sku)||!key(x.specificationId)||!key(x.name)||!(x.specificationLabel===null||typeof x.specificationLabel==='string'&&x.specificationLabel.length<=500)||
        !nat(x.quantity)||x.quantity<1||!(x.unitPrice===null||nat(x.unitPrice))||!(x.availableStock===null||nat(x.availableStock)))return null;
-    return {sku:x.sku,specificationId:x.specificationId,name:x.name,specificationLabel:x.specificationLabel,quantity:x.quantity,unitPrice:x.unitPrice,availableStock:x.availableStock};
+    const onePortion=row.source==='original-native-market-single-portion-v1'&&row.fulfillment==='pickup'&&x.quantity===1&&x.availableStock===null&&x.stockAtLeastOne===true;
+    return {sku:x.sku,specificationId:x.specificationId,name:x.name,specificationLabel:x.specificationLabel,quantity:x.quantity,unitPrice:x.unitPrice,availableStock:x.availableStock,...(onePortion?{stockAtLeastOne:true}:{})};
    });
    if(lines.some(x=>!x)||new Set(lines.map(x=>x.sku)).size!==lines.length)return null;
    order={fulfillment:row.fulfillment,orderLines:lines};
@@ -52,8 +53,9 @@ function normalized(row,domain,scope) {
     // only a headline price. All fee/line terms for THIS fulfillment must
     // independently reconcile before eligible ranking/minimum.
     const physical=row.fulfillment!=='virtual-inventory',goods=lines.reduce((n,l)=>n+(l.unitPrice??NaN)*l.quantity,0);
-    const known=nat(goods)&&goods===metrics.goodsSubtotal&&nat(metrics.totalCost)&&nat(metrics.taxCost)&&nat(metrics.mandatoryFees)&&
-     (physical?nat(metrics.deliveryFee)&&lines.every(l=>nat(l.availableStock)&&l.availableStock>=l.quantity):metrics.deliveryFee===null&&metrics.taxCost===0&&metrics.mandatoryFees===0)&&
+    const native=row.source==='original-native-market-single-portion-v1',nativeKnown=!native||row.fulfillment==='pickup'&&lines.length===1&&lines[0].stockAtLeastOne===true&&lines[0].availableStock===null&&lines[0].sku.startsWith('native-market:')&&lines[0].specificationId==='native-market-original-portion:'+lines[0].sku.slice('native-market:'.length);
+    const known=nativeKnown&&nat(goods)&&goods===metrics.goodsSubtotal&&nat(metrics.totalCost)&&nat(metrics.taxCost)&&nat(metrics.mandatoryFees)&&
+     (physical?nat(metrics.deliveryFee)&&lines.every(l=>nat(l.availableStock)&&l.availableStock>=l.quantity||row.source==='original-native-market-single-portion-v1'&&lines.length===1&&l.stockAtLeastOne===true):metrics.deliveryFee===null&&metrics.taxCost===0&&metrics.mandatoryFees===0)&&
      (row.fulfillment!=='pickup'||metrics.deliveryFee===0)&&metrics.totalCost===goods+(metrics.deliveryFee??0)+metrics.taxCost+metrics.mandatoryFees;
     if(!known){state='unknown';reason=physical?'physical-fee-stock-or-fulfillment-unknown':'virtual-owner-exact-lines-unavailable'}
    }
@@ -83,7 +85,7 @@ function normalized(row,domain,scope) {
   if(['static-only','current-verified'].includes(routeStatus)&&rp&&['same-district-source','cross-district-source','same-district-graph'].includes(rp.kind)&&
     sha(rp.proofDigest)&&sha(rp.pathDigest)&&sha(rp.registryDigest)&&(rp.kind!=='same-district-graph'||nat(rp.hopCount)&&rp.hopCount>0&&nat(rp.crossBlockHops)&&rp.crossBlockHops<=rp.hopCount))
      routeProof={kind:rp.kind,proofDigest:rp.proofDigest,pathDigest:rp.pathDigest,registryDigest:rp.registryDigest,hopCount:rp.hopCount??null,crossBlockHops:rp.crossBlockHops??null};
-  const confirmationPolicy=['original-player-recruitment-packet-v1','original-apricot-static-pair-review'].includes(row.source)?'review-only':row.source==='original-native-player-housing-v1'?'original-native-housing':row.source==='original-player-paid-waiting-choice-v1'?'original-paid-waiting':null;
+  const confirmationPolicy=['original-player-recruitment-packet-v1','original-apricot-static-pair-review','original-native-market-single-portion-v1'].includes(row.source)?'review-only':row.source==='original-native-player-housing-v1'?'original-native-housing':row.source==='original-player-paid-waiting-choice-v1'?'original-paid-waiting':null;
   return {id:row.id,version:row.version,source:row.source,label:row.label,availability:state,...(confirmationPolicy?{confirmationPolicy}:{}),
     reason,
     updatedAt:row.updatedAt,expiresAt:row.expiresAt,...(row.expiresMotionMs!==undefined?{expiresMotionMs:row.expiresMotionMs}:{}),...(order??{}),...(routeStatus?{routeStatus}:{}),...(routeProof?{routeProof}:{}),...(stationSource?{stationSource}:{}),metrics};
@@ -166,7 +168,7 @@ export function createChoiceReader({readSnapshot,readCurrentOption},authority) {
     const projected=projectScopedChoiceSnapshot({domain,scope,query,snapshot},authority);if(!projected.ok)return projected;
     const evaluated=evaluateScopedChoices({domain,rows:projected.rows,preferences,filters,mode,sortMetric,routeFilter,complete:projected.complete},authority);if(!evaluated.ok)return evaluated;
     const {sorted,sort,weights,unresolved,uncertainFilterCount,lowestTotalCost,routeCoverage,noCurrentRoute}=evaluated;
-    const safeScopeReasons={housing:['original-housing-existing-title','original-housing-existing-lease','original-housing-role-blocked','original-housing-no-current-native-quotes','original-housing-no-native-listing-in-district'],transport:['original-active-wait-only','original-active-wait-no-current-offer','original-current-trip-protected','original-no-waiting-intent']};
+    const safeScopeReasons={shopping:['original-native-market-only'],housing:['original-housing-existing-title','original-housing-existing-lease','original-housing-role-blocked','original-housing-no-current-native-quotes','original-housing-no-native-listing-in-district'],transport:['original-active-wait-only','original-active-wait-no-current-offer','original-current-trip-protected','original-no-waiting-intent']};
     const scopeReason=safeScopeReasons[domain]?.includes(snapshot.scopeReason)?snapshot.scopeReason:null;
     const stamp=await hash([domain,scope,query,snapshot.version,snapshot.complete===true,weights,Object.entries(filters).sort(),mode,sortMetric,routeFilter,sorted,unresolved]);
     if(signal?.aborted)return deny('query-cancelled');

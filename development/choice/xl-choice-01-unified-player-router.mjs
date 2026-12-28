@@ -17,7 +17,7 @@ const scopeDeny=code=>({authorized:false,code});
 const noPrepare=()=>({ok:false,readyToConfirm:false,authorizesWrite:false});
 const noCommit=()=>({status:'owner-declined'});
 const domains=Object.freeze({
- shopping:{sources:['original-physical-fulfillment-quote','original-official-virtual-catalogue'],id:/^(?:road-\d+|official-virtual-store:[A-Za-z0-9._:-]+)$/},
+ shopping:{sources:['original-physical-fulfillment-quote','original-official-virtual-catalogue','original-native-market-single-portion-v1'],id:/^(?:market:\d{1,2}:[0-3]|road-\d+|official-virtual-store:[A-Za-z0-9._:-]+)$/},
  jobs:{sources:['original-player-recruitment-packet-v1'],id:/^player-job:\d+:\d$/},
  housing:{sources:['original-native-player-housing-v1'],id:/^native-home:\d+:(?:rent|buy)$/},
  transport:{sources:['original-player-paid-waiting-choice-v1','original-apricot-static-pair-review'],id:/^(?:paid-bus|static-pair):apricot-city-v2\/[1-8]\/\d{1,2}(?:\/back)?$/}
@@ -26,7 +26,7 @@ const domainOk=d=>Object.hasOwn(domains,d??'');
 const principalValid=p=>p?.sessionVerified===true&&sha(p.roleBindingDigest)&&(p.kind==='isolated-native-preview'?p.roleEvidence==='original-sandbox-preview-session'&&p.previewVerified===true&&p.registeredRoleVerified===false&&p.scope?.actorScope==='unified-role:'+p.roleBindingDigest:p.kind==='formal-original-role'&&p.roleEvidence==='original-session-registered-role'&&p.registeredRoleVerified===true&&p.previewVerified===false&&nat(p.generation)&&p.generation>0&&p.scope?.actorScope==='role:'+p.roleBindingDigest)&&p?.source==='authenticated-original-player-context-v1'&&p.authorized===true&&['isolated-native-preview','formal-original-role'].includes(p.kind)&&key(p.receipt)&&key(p.scope?.epochId)&&key(p.scope.actorScope)&&nat(p.scope.worldVersion)&&nat(p.scope.worldMs)&&((p.scope.motionMs===undefined&&p.scope.clockRevision===undefined)||(nat(p.scope.motionMs)&&nat(p.scope.clockRevision)));
 const bindingValid=(b,p,regionId)=>b?.authorized===true&&b.principalReceipt===p.receipt&&b.principalKind===p.kind&&key(b.ownerReceipt)&&same(b.scope,p.scope)&&key(b.scope.regionId)&&(!regionId||b.scope.regionId===regionId);
 const optionValid=(d,o)=>key(o?.id)&&domains[d].id.test(o.id)&&key(o.version)&&domains[d].sources.includes(o.source)&&['available','unknown','unavailable'].includes(o.availability)&&o.metrics&&typeof o.metrics==='object'&&
- (d!=='shopping'||Array.isArray(o.orderLines)&&o.orderLines.length>0&&(o.source==='original-physical-fulfillment-quote'?['pickup','delivery'].includes(o.fulfillment):o.fulfillment==='virtual-inventory'));
+ (d!=='shopping'||Array.isArray(o.orderLines)&&o.orderLines.length>0&&(o.source==='original-native-market-single-portion-v1'?/^market:(?:[0-9]|[1-5][0-9]|6[0-2]):[0-3]$/.test(o.id)&&o.orderLines.length===1&&['pickup','delivery'].includes(o.fulfillment):o.source==='original-physical-fulfillment-quote'?/^road-\d+$/.test(o.id)&&['pickup','delivery'].includes(o.fulfillment):o.id.startsWith('official-virtual-store:')&&o.fulfillment==='virtual-inventory'));
 // Re-project through the SAME existing core allowlist instead of trusting
 // arbitrary extra fields from a host callback. Preserve only valid existing
 // rank explanation fields; the router never recomputes ranking/page order.
@@ -51,7 +51,7 @@ function safeOption(domain,o,scope){
  }
  return row;
 }
-const scopeReasons=new Set(['original-housing-existing-title','original-housing-existing-lease','original-housing-role-blocked','original-housing-no-current-native-quotes','original-housing-no-native-listing-in-district','original-active-wait-only','original-active-wait-no-current-offer','original-current-trip-protected','original-no-waiting-intent']);
+const scopeReasons=new Set(['original-native-market-only','original-housing-existing-title','original-housing-existing-lease','original-housing-role-blocked','original-housing-no-current-native-quotes','original-housing-no-native-listing-in-district','original-active-wait-only','original-active-wait-no-current-offer','original-current-trip-protected','original-no-waiting-intent']);
 const routeCounts=['currentVerified','staticOnly','stationAccessOnly','unverified','missing','notApplicable'];
 function safeSearch(domain,out,scope,q){
  const options=Array.isArray(out.options)?out.options.map(o=>safeOption(domain,o,scope)):null;
