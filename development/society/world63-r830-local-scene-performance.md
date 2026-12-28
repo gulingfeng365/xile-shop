@@ -1,0 +1,31 @@
+# R830 formal local scene point reuse
+
+The official R830 module was read with its exact active full static geometry and runtime pins (version f918d9e2-1466-4a05-b13d-1a50a3515593, deployment a275f8ca-d576-44e7-a3c7-2e528287cc5c). Existing visible qualification projections are not actual presence. The committed-activity dense source is not mounted in this R830 runtime; this patch **does not** enable it, increase candidate/render radius or count, add fantasy people, move people or grant rights. #1273 and #1277 actual identity/activity/encounter owners remain separate. No user credentials, actual player location, private records, production DDL or writes used.
+
+## Actual problem
+
+The deployed public `x1` already batches 12 existing identity checks. After the batch, route generation is synchronous. Every A* attempt checks identical exact map/district coordinates against the same unchanged static/dynamic topology, and the existing route-local point cache is discarded after each attempt. Multiple candidates and alternative entrances repeatedly evaluate the same obstacle legality. On the actual packed static geometry at a public fixture location in 喜乐城, the original complete x1 cold daytime read took 10.868 s, exceeding the existing eight-second recent viewport window even before the final real-time recheck. This is a reproduced CPU bottleneck, not a claim every live timeout has this cause.
+
+## Change
+
+* Only the original public batchVisual synchronous rendering block allocates a request-local exact-coordinate memo, at most 24,000 stored legality results across all district-scoped route attempts. Results are separately keyed by district on the same resolved map; the outer memo never survives the request, crosses an await in the rendering block, or bypasses the existing per-route local 24k cap. Every cache miss uses the original exact legality predicate, original two-unit samples, 600-node A*, candidate/point/route limits and full route validation. Non-batched paths retain original behavior. The existing final viewport/world/topology checks remain unchanged. No classifier, static revision or #1282 geometry alteration.
+* When the trusted append runtime declares the exact scope key, the existing final append active check is coalesced only for identical (epoch, epochAt, tranche, activation, approval); different scopes are checked separately and any revocation remains fail-closed. No identity, member, permission or location result is cached.
+* The full live local scene is a packed artifact diverged from the separate unmounted dense source. Do not replace it by that source. The independent exact offline composer persists this deployed-path edit and supports explicit repinning only if the exact slots stay unique. The append runtime source already matches the deployed module byte-for-byte, so it is updated directly. Actual release owner must preserve live unrelated modules and geometry.
+
+## Evidence
+
+Exact native Node 24 SQLite integration: real original signed C38 fixture allocation and all-complement 296 shards, one actual compact admission/init/activity receipt, and original R830 exact static bundled scene read. Both actual old/new public views returned byte-equivalent scene DTOs, with 12 checked identities, 8 plans, no formal presence or state writes.
+
+| Complete original x1 | Before | After | Map lookups before / after | SQL reads / round trips |
+| --- | ---: | ---: | --- | --- |
+| Day cold | 10.868 s | 2.643 s | 140,716 / 69,960 | 17/6 unchanged |
+| Night | 3.918 s | 1.965 s | 94,971 / 43,368 | 17/6 unchanged |
+
+Total map lookups 235,687 → 113,328 (-51.9%). Day visibility 1, night visibility 3 in both versions. These are synthetic legal fixture views in the real current static map, not a production latency promise or proof of actual residents. The genuine compact tick was independently verified; it is not reinterpreted as rendered presence. Explicit two-district identical scope final check native SQL is 2→1; divergent scope still checked and refused, revoked scope refused, no production writes.
+
+Read-only live artifact proof: exact original full module pins and transformed hashes are in `tools/world63-r830-scene-point-reuse.mjs`. Both transformations invert byte-for-byte; 35 other modules (including worker.js) and all assets were untouched. This is source-only; actual official UI acceptance still needed after unified release owner approves/publishes and verifies current static version.
+
+### Published-path native endpoint regression
+A second native run additionally called the actual exported `readAuthorizedFormalLocalScene` from both exact packed modules using synthetic current user, correct avatar, legitimate recent street presence and same fixture clock. The original returned HTTP 200, `available:false`, **own-recent-viewport-unavailable** after 27.379 s; the candidate returned HTTP 200, `available:true` after 5.386 s with 8 plans / 1 current model projection, no formal presence and the private model household field excluded. Original stopped after 19 reads / 8 DB round trips; candidate completed its normal final checks (21 / 10). Extra caller coordinates refused HTTP 400. Presence freshness remained exactly eight seconds. In that same second run the x1 output/map counts were again equal (235,687→113,328), but measured wall-clock direct x1 times varied under concurrent host load (day 14.822→22.164 s; night 5.115→8.835 s). We report both, use deterministic map-call reduction and real endpoint outcome as evidence, and do not promise constant wall-clock acceleration.
+
+Native endpoint integration: 1/1, 111.348 s, Node 24.24.0; two-scope final check independent SQLite test passed. To reproduce from the exact R830 worker module contents supplied by an authorized release owner, run `CITY_NATIONAL=1 XILE_R830_SCENE_JS=<path> XILE_R830_APPEND_JS=<path> node --test development/society/world63-r830-local-scene-performance.test.mjs`; source-only ordinary CI without exact artifacts skips this integration, not a pass. No production artifact is committed to the repository. The integration was executed in memory with the exact same module code and test bodies because the available cloud filesystem is read-only. `node --test development/society/world63-r830-scene-append-dedup.test.mjs` independently exercises the exact final loop and real native reads.
