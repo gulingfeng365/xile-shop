@@ -80,7 +80,7 @@ function project(record,pin,access){
 // Both services are restricted to the same host, session and committed
 // world clock. Only server code supplies the verified internal callback.
 export function createFamilySessionHandler(operation,serve,capability){
- if(capability!==familyGatewayAuthority||!['purchase','use','finance'].includes(operation)||typeof serve!=='function')return null;
+ if(capability!==familyGatewayAuthority||!['purchase','use','finance','application','enrollment','driver-licence','member-consent'].includes(operation)||typeof serve!=='function')return null;
  const purchase=operation==='purchase',path=familyVehiclePath+(purchase?'':'/'+operation);
  return async function handle(request,env){
   const url=new URL(request.url),post=request.method==='POST';
