@@ -1,3 +1,4 @@
+import {orbitLightMix,twilightColor} from './city2d-twilight-visual.js';
 import {southFronts,streetBench} from './city2d-geometry.js';
 import {upright as stand,groundPitch,orderScene,coversPerson} from './city2d-projection.js';
 import {finishes,upperWidth,storeyHeight,towerExtent,skylineReach} from './city2d-towers.js';
@@ -78,7 +79,7 @@ function side(c,w,h,lot,k,back,night){
    }
    const sill=y+Math.min(54,rh-2),top=y+Math.max(6,Math.min(16,rh*.2));
    rect(c,'#3c5653',left,top,span,sill-top);
-   rect(c,night&&(i*3+j)%5<3?'#ffe19c':glass||'#86bbba',left+2,top+2,span-4,sill-top-4);
+   rect(c,(i*3+j)%5<3?twilightColor(glass||'#86bbba','#ffe19c',night):glass||'#86bbba',left+2,top+2,span-4,sill-top-4);
    rect(c,'#fef1cd',left+span/2,top,1.5,sill-top);
    rect(c,'#fff0cc',left-1,sill,span+2,3);
    if(j%3===1&&i%2){rect(c,dark,left-2,y+rh-5,span+4,6);rect(c,'#70964b',left,y+rh-8,span,4)}
@@ -142,7 +143,7 @@ function serviceEntrance(c,span,lot,roof,accent,night){
  const m=span/2,k='#493b30',trim='#ffe5a1',ink='#1c4844';
  rect(c,k,m-18,-51,36,51);rect(c,roof,m-15,-48,30,48);
  rect(c,'#fff0c6',m-13,-46,26,29);
- rect(c,night?'#ffcd72':'#538481',m-11,-44,22,25);
+ rect(c,twilightColor('#538481','#ffcd72',night),m-11,-44,22,25);
  rect(c,'#cde9df',m-9,-42,3,18);rect(c,'#ffda73',m+9,-15,3,4);
  rect(c,'#705139',m-22,-5,44,5);rect(c,trim,m-21,-5,42,2);
  rect(c,ink,4,-96,span-8,39);rect(c,'#fff1ce',6,-94,span-12,35);
@@ -448,6 +449,7 @@ export function streetscape({treeStamp,frontStamp,trees,original,fade=()=>true})
   promote(q)
  }
  return function draw(c,blocks,cam,x,y,night,w,h,actors,t,railLayer=null){
+  night=orbitLightMix(night);
   const {a,scale}=cam,hits=[],items=[],W=Math.max(cam.sx,w-cam.sx)/scale,H=Math.max(cam.sy,h-cam.sy)/scale;
   // The image bounds already include roof, facade, stroke and shadow.
   // Keep a two-unit guard for subpixel sampling, without a second offscreen band.
@@ -512,7 +514,7 @@ export function streetscape({treeStamp,frontStamp,trees,original,fade=()=>true})
      if(!b.streetLights&&!b.omitted?.lamp)add(b.x+(spine?587:526),b.y+b.dy+188,20,86,(i,j)=>{
       if(spriteBeyond(i,j,10,75,21,76,screen))return;
       rect(c,'#26463e',i-2,j-65,5,65);rect(c,'#254840',i-7,j-5,14,6);
-      rect(c,'#28433f',i-10,j-75,21,20);rect(c,night?'#ffda74':'#ffe7a9',i-7,j-72,15,14)
+      rect(c,'#28433f',i-10,j-75,21,20);rect(c,twilightColor('#ffe7a9','#ffda74',night),i-7,j-72,15,14)
      })
     }
    }
