@@ -114,11 +114,12 @@ export function createParallelNationalDispatch({readDueHints,runOriginalQueue,no
  return async function run(env,set,cursor,authority){
   const b=brands.get(set),start=now();
   if(authority!==nationalParallelDispatchAuthority||!b||!env||env.WORLD63_POP_ACTIVITY_INCREMENTAL_SCOPE||typeof readDueHints!=='function'||typeof runOriginalQueue!=='function'||!N(maxJobs,1)||maxJobs>4||!N(maxRounds,1)||maxRounds>3||!N(maxWallMs,1)||maxWallMs>45000||start>=b.pin.expiresRealMs||batchBusy)return fail('national-parallel-dispatch-unavailable');
-  batchBusy=true;let rounds=0,attempted=0,verifiedNew=0,durable=0,activeTickPeople=0, next=cursor??null;
+  batchBusy=true;let rounds=0,attempted=0,verifiedNew=0,durable=0,activeTickPeople=0,scans=0, next=cursor??null;
   const results=[];
   const stop=(code,extra={})=>({ok:false,code,...runtimeFlags,rounds,attempted,verifiedNew,durable,activeTickPeople,results,nextCursor:next,noResubmit:true,...extra});
   try{
-   while(rounds<maxRounds&&now()-start<maxWallMs&&now()<b.pin.expiresRealMs){
+   while(rounds<maxRounds&&scans<24&&now()-start<maxWallMs&&now()<b.pin.expiresRealMs){
+    const previous=next;scans++;
     const h=await readDueHints(env,next,b.pin);if(!h?.ok||h.hintsOnly!==true||h.rightsAuthority!==false||h.activityWrites!==0||!Array.isArray(h.hints)||h.hints.length>8||!same(h.head,b.pin,['epochId','epochAt','worldVersion','processedWorldMs','clockRevision']))return stop('national-due-window-unverified');
     next=h.cursor??null;
     const selected=[],districts=new Set(),ids=new Set();
@@ -126,7 +127,13 @@ export function createParallelNationalDispatch({readDueHints,runOriginalQueue,no
      if(!N(hint.earliestSelectedDueWorldMs)||hint.earliestSelectedDueWorldMs>b.pin.committedCutoff)continue;
      const job=pickApprovedNationalJob(set,hint,now());if(!job||ids.has(hint.jobId)||districts.has(job.originDistrict)||inFlight.has(hint.jobId))continue;
      ids.add(hint.jobId);districts.add(job.originDistrict);selected.push([hint.jobId,job]);}
-    if(!selected.length)break;
+    if(!selected.length){
+     // Under original hourly cap, an early due window can contain only
+     // exhausted or unrelated jobs. Advance a bounded actual directory page
+     // rather than treating it as whole-national completion.
+     if(h.mayHaveMore===true&&next&&JSON.stringify(next)!==JSON.stringify(previous))continue;
+     next=null;break;
+    }
     rounds++;attempted+=selected.length;
     const settled=await Promise.all(selected.map(async([id,job])=>{
      if(now()>=b.pin.expiresRealMs||!pickApprovedNationalJob(set,{jobId:id,scopeDigest:job.scopeDigest,originDistrict:job.originDistrict},now()))return [id,null];
@@ -143,11 +150,17 @@ export function createParallelNationalDispatch({readDueHints,runOriginalQueue,no
      results.push({jobId:id,code:r?.code??'queue-result-missing',confirmedNewTicks:positivelyVerified?n:null,confirmedDurableTicks:positivelyVerified?d:null,verified:positivelyVerified,empty:safelyEmpty});
     }
     if(blocked)return stop('national-parallel-wave-stopped-unconfirmed');
-    if(!settled.some(([,r])=>r?.newClaimsVerified===true))break;
+    if(!settled.some(([,r])=>r?.newClaimsVerified===true)){
+     if(h.mayHaveMore===true&&next&&JSON.stringify(next)!==JSON.stringify(previous))continue;
+     next=null;break;
+    }
+    // Fresh completed wave may expose another due state before old cursor.
+    // Start at the earliest actual due key rather than skip remaining jobs.
+    next=null;
     // Each new round obtains fresh due hints and original independent queue
     // authority. No unknown result is retried, even for a different sequence.
    }
-   return {ok:true,code:verifiedNew?'verified-new-national-waves':'no-verified-new-national-waves',...runtimeFlags,rounds,attempted,verifiedNew,durable,activeTickPeople,results,nextCursor:next,noResubmit:false,moreRequiresFreshProof:true,maxConcurrentJobs:maxJobs,maxRoundsPerRequest:maxRounds};
+   return {ok:true,code:verifiedNew?'verified-new-national-waves':'no-verified-new-national-waves',...runtimeFlags,rounds,attempted,verifiedNew,durable,activeTickPeople,results,nextCursor:next,noResubmit:false,moreRequiresFreshProof:true,maxConcurrentJobs:maxJobs,maxRoundsPerRequest:maxRounds,directoryPagesScanned:scans,scanContinuation:verifiedNew===0&&next!==null};
   }catch{return stop('national-parallel-dispatch-unconfirmed')}finally{batchBusy=false}
  };
 }
