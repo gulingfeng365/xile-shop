@@ -2055,7 +2055,7 @@ function joinWalk(e){
  stop();clearInput();walkingMarch=e.id;tell('随队步行中，移动摇杆或按方向键可自行走动。')
 }
 let stride,exerting=false,wasMoving=false,sprintedThisFrame=false,frameSprintSeconds=0,footPaceThisFrame=0;
-import {streetInput,steerStreet,streetMotion,createStreetTransmission,transmissionPreference,saveTransmissionPreference} from './city2d-steering.js?v=w63-r310-auto-transmission-v1';
+import {streetInput,steerStreet,streetMotion,createStreetTransmission,transmissionPreference,saveTransmissionPreference,laneStepWithinDistance} from './city2d-steering.js?v=w63-r310-auto-transmission-v1-r838-lane-distance';
 function streetInstruction(node,events,motion){
  const shared=world63OwnerPlay||world63ReadOnly;
  if(motion===undefined)motion=shared?society?.trafficTime():transportTime();
@@ -2233,8 +2233,10 @@ function update(dt){
     for(let left=motion.distance;left>0;left-=4){
       const len=Math.min(left,4),road=world.at(x,y);
       const stepX=direction*len*Math.cos(heading),stepY=direction*len*Math.sin(heading);
-      const [dx,dy]=!world63OwnerPlay||driveSurface(road,x,y)==='paved'
-       ?followLane(road,x-road.x,y-road.y,stepX,stepY):[stepX,stepY];
+      const [dx,dy]=world63OwnerPlay
+       ?driveSurface(road,x,y)==='paved'?laneStepWithinDistance(stepX,stepY,
+        (a,b)=>followLane(road,x-road.x,y-road.y,a,b)):[stepX,stepY]
+       :followLane(road,x-road.x,y-road.y,stepX,stepY);
       const nx=x+dx,ny=y+dy;
       const hullAngle=world63OwnerPlay?heading+laneYaw:heading;
       if(ruralTerrain&&!ruralHullReady(nx,ny,hullAngle)){throttle=0;break}
