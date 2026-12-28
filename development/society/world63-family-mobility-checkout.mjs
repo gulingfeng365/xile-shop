@@ -152,7 +152,7 @@ async function select(db,q,readBasis){
  ]);
  if(account?.frozen!==0||!money(account.deposit))return hold('unavailable-payer-balance');
  const {state,version}=snapshot,payer=state.people[uid];
- if(version!==worldVersion||state.now!==worldMs||!same(payer,member)||payer.caravan||payer.ride||
+ if(version!==worldVersion||state.now!==worldMs||!same(payer,member)||payer.caravan!==null||payer.ride||
   payer.incident||payer.suspended||payer.deceased)return hold('ineligible-payer');
  // Only a provider whose evidence is invalidated on a world version change
  // may use this route. Never read facts, consent or a ledger from a client.

@@ -78,7 +78,7 @@ export async function handoffScene(){
   assert.equal(car?.vehicleParking?.status,'parked');
   assert.deepEqual(car.vehicleParking.pose,route.end);
   titleId=car.vehicleInstanceId;
-  assert.equal(await title(driver),undefined);
+  assert.equal(await title(driver),null);
   return car;
  }
  async function buy(){

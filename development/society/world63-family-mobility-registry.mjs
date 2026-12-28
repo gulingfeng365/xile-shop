@@ -36,7 +36,7 @@ async function readHolder(db,pin,m,typed){
    json_extract(e.body,'$.caravan') title FROM society_entities e JOIN users u ON u.id=e.entity_id
    WHERE e.kind='people' AND e.entity_id=? AND e.revision<=? AND json_extract(e.body,'$.cid')=?
    AND json_extract(e.body,'$.generation')=?`,m.sourceKey,pin.worldVersion,m.cid,m.generation);
- if(!row||![null,'null','object'].includes(row.kind))return null;
+ if(!row||!['null','object'].includes(row.kind))return null;
  return {revision:row.revision,caravan:row.title?JSON.parse(row.title):null};
 }
 

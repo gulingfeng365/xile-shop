@@ -172,7 +172,7 @@ export function createFamilyLifecycle({readTicket}={},authority){
     district.licenses=Math.max(district.licenses??0,serial.number);
     // Nothing is committed until the optional replacement has its own
     // verified, vacant delivery bay and the original bank accepts the cost.
-    delete p.caravan;
+    p.caravan=null;
     if(op==='replace'){
      const r=proof.replacement;
      check(r&&privatePassenger(r.model)&&r.city===c.city&&r.price===quoteCar(r.model).total,

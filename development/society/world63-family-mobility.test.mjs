@@ -89,7 +89,7 @@ test('household change after quoting aborts the complete receipt batch without a
  assert.throws(()=>XILE_DB.batch(batch),/NOT NULL/);
  assert.equal(db.prepare('SELECT deposit FROM bank_accounts WHERE user_id=?').get(ids[0]).deposit,500000);
  assert.equal(db.prepare("SELECT count(*) n FROM society_receipts WHERE request_id='race'").get().n,0);
- assert.equal((await readState(XILE_DB)).state.people[ids[0]].caravan,undefined);
+ assert.equal((await readState(XILE_DB)).state.people[ids[0]].caravan,null);
 });
 
 test('reuse an immutable matching roster only and retain the civil commit guard',async t=>{
@@ -162,7 +162,7 @@ test('one bank posting across concurrent duplicate requests, timeouts, later sal
  const reordered={city:0,price:buy.price,type:buy.type,model:1};
  assert.deepEqual(await trade(b,reordered),{...original,replayed:true});
  assert.deepEqual(await trade(a,sell,sellCtx),{...sold,replayed:true});
- assert.equal(await read(),undefined);
+ assert.equal(await read(),null);
  assert.equal(balance(),500000+original.delta+sold.delta);
 });
 

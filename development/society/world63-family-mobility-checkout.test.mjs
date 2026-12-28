@@ -43,7 +43,7 @@ test('only a verified closed household period, licensed user, trip gap, dealer a
  }
  change(()=>{});
  assert.equal((await service.quote(a.XILE_DB,{...q,peers:[privateBay]})).quote,null);
- assert.equal(balance(),500000);assert.equal(count(),0);assert.equal(title(),undefined);
+ assert.equal(balance(),500000);assert.equal(count(),0);assert.equal(title(),null);
 });
 
 test('a confirmed quote posts once, reload and retries survive later sale, the used car retains its original identity',async t=>{
@@ -64,11 +64,11 @@ test('a confirmed quote posts once, reload and retries survive later sale, the u
  assert.equal(original.vehicleParking.kind,'depot');
  assert.notDeepEqual(original.vehicleParking.pose,privateBay);
  const sale=await settleFamilyTrade(b.XILE_DB,await context(),{type:'sellCar',plate:original.plate,minimum:0},familyTradeAuthority);
- assert.equal(title(),undefined);
+ assert.equal(title(),null);
  const before=balance();
  assert.equal(before,500000-invoice.total+sale.delta);
  assert.equal((await send()).replayed,true);
- assert.equal(balance(),before);assert.equal(title(),undefined);
+ assert.equal(balance(),before);assert.equal(title(),null);
  await assert.rejects(send(a.XILE_DB,{quoteRef:'b'.repeat(64)}),/订单号/);
  const lot=JSON.parse(a.db.prepare('SELECT body FROM society_world').get().body).districts[0].preowned[0];
  assert.equal(lot.vehicleInstanceId,original.vehicleInstanceId);
@@ -106,7 +106,7 @@ test('a concurrent bank edit after the quote rolls back the posting and title, a
   set('UPDATE bank_accounts SET deposit='+(invoice.total+1));
   return a.XILE_DB.batch(rows);
  })),/NOT NULL/);
- assert.equal(title(),undefined);assert.equal(count(),0);assert.equal(balance(),invoice.total+1);
+ assert.equal(title(),null);assert.equal(count(),0);assert.equal(balance(),invoice.total+1);
  assert.equal(head().worldVersion,q.worldVersion);
  assert.equal(a.db.prepare('SELECT count(*) n FROM society_receipts WHERE actor=? AND request_id=?').get(q.uid,q.request).n,0);
  set('UPDATE bank_accounts SET deposit=500000');
@@ -128,7 +128,7 @@ test('two household payers at different dealers cannot spend one budget, need or
  assert.equal(attempts.filter(r=>r.status==='fulfilled').length,1);
  assert.equal(balance(0)+balance(1),1000000-invoice.total);
  const i=attempts.findIndex(r=>r.status==='rejected');
- assert.equal(title(i),undefined);
+ assert.equal(title(i),null);
  const other=await context(i);
  await assert.rejects(service.confirm(a.XILE_DB,other,tokens[i]));
  const inspect=async fn=>{
@@ -149,7 +149,7 @@ test('a move even without a clock tick prevents checkout on the old household ev
   return a.XILE_DB.batch(statements);
  }};
  await assert.rejects(service.confirm(db,q,token),/NOT NULL/);
- assert.equal(title(),undefined);assert.equal(count(),0);assert.equal(balance(),500000);
+ assert.equal(title(),null);assert.equal(count(),0);assert.equal(balance(),500000);
  await assert.rejects(service.confirm(a.XILE_DB,q,token),/变化/);
 });
 
@@ -164,7 +164,7 @@ test('a distant parked fleet permits checkout but late occupation of the future 
  update.run(JSON.stringify({...privateBay,x:privateBay.x-1}));
  assert.equal((await service.quote(a.XILE_DB,q)).quote,null);
  await assert.rejects(service.confirm(a.XILE_DB,q,token));
- assert.equal(count(),0);assert.equal(title(),undefined);assert.equal(balance(),500000);
+ assert.equal(count(),0);assert.equal(title(),null);assert.equal(balance(),500000);
  update.run(JSON.stringify({x:100000100,y:-100}));
  await service.confirm(a.XILE_DB,q,token);
  assert.equal(count(),1);assert.equal(balance(),500000-invoice.total);
@@ -185,4 +185,14 @@ test('only in-flight duplicates share verification, failures do not poison later
  assert.equal(count(),1);assert.equal(balance(),500000-invoice.total);
  const altered=await service.confirm(a.XILE_DB,q,input);
  assert.equal(altered.replayed,true);assert.equal(calls,2);
+});
+
+test('a missing title slot invalidates an existing quote before any payment',async t=>{
+ const {a,b,ids,service,context,draft,balance,count}=await scene(t);
+ const q=await context(),input=await draft(q),before=balance();
+ b.db.prepare("UPDATE society_entities SET body=json_remove(body,'$.caravan') WHERE kind='people' AND entity_id=?").run(ids[0]);
+ assert.equal((await service.quote(a.XILE_DB,q)).quote,null);
+ await assert.rejects(service.confirm(a.XILE_DB,q,input));
+ assert.equal(balance(),before);
+ assert.equal(count(),0);
 });

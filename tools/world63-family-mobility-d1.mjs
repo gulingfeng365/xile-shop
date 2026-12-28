@@ -85,7 +85,7 @@ try{
  const initial=await balance(buyer);
  await assert.rejects(trade(),/society_bank/);
  assert.equal(await balance(buyer),initial);
- assert.equal(await title(buyer),undefined);
+ assert.equal(await title(buyer),null);
  assert.equal(await version(),2);
  await run('UPDATE bank_accounts SET frozen=0 WHERE user_id=?',buyer);
  // A bank failure may outlive the original two-second door proof. The
@@ -134,7 +134,7 @@ try{
  assert.deepEqual(resumed.pose,next);
  assert.equal(resumed.sequence,1);
  assert.equal((await title(owner)).vehicleInstanceId,scene.vehicleId);
- assert.equal(await title(borrower),undefined);
+ assert.equal(await title(borrower),null);
  assert.equal((await title(buyer)).vehicleInstanceId,purchased.vehicleInstanceId);
  assert.equal(await balance(buyer),initial-price);
  assert.equal(await balance(borrower),initial);

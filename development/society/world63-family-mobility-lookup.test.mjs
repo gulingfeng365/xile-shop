@@ -141,7 +141,7 @@ test('another holder taking the just-issued UUID, plate or parking key before po
   assert.ok(assigned?.[key]);
   point(f,'late',{vehicleParking:far,[key]:assigned[key]});
   assert.throws(()=>db.batch(batch),/NOT NULL/);
-  assert.equal(head().worldVersion,2);assert.equal(title(),undefined);assert.equal(balance(),500000);
+  assert.equal(head().worldVersion,2);assert.equal(title(),null);assert.equal(balance(),500000);
   assert.equal(f.db.prepare('SELECT count(*) n FROM society_receipts WHERE actor=?').get(uid).n,0);
   f.db.exec("DELETE FROM society_entities WHERE entity_id='late'");
  }

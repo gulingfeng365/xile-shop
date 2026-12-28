@@ -46,7 +46,7 @@ if(national&&coupled)test('an action belongs to the signed viewer, member, title
  await a.send(0,'revoke');
  assert.equal((await a.view(1)).phase,'unavailable');
  assert.deepEqual(await a.title(),car);
- assert.equal(await a.title(a.driver),undefined);
+ assert.equal(await a.title(a.driver),null);
  assert.equal(a.s.db.prepare('SELECT count(*) n FROM world63_family_vehicle_keys_v1').get().n,1);
  assert.equal(a.s.db.prepare('SELECT count(*) n FROM world63_family_vehicle_live_v1').get().n,0);
 });
@@ -102,7 +102,7 @@ if(national&&coupled)test('signed checkout → shared dealer departure → appro
   assert.equal(restored.vehicleInstanceId,car.vehicleInstanceId);assert.equal(restored.plate,car.plate);
   assert.deepEqual(restored.vehicleParking.pose,point);
   assert.equal(restored.vehicleParking.kind,kind);assert.equal(restored.vehicleParking.status,'parked');
-  assert.equal(await a.title(a.driver),undefined);assert.equal(a.s.count(),1);
+  assert.equal(await a.title(a.driver),null);assert.equal(a.s.count(),1);
   assert.equal(a.s.balance(),500000-quoteCar(1).total);
   assert.equal(a.s.balance(1),500000);
   const {summary}=await (await a.s.req()).json();
@@ -164,7 +164,7 @@ if(national&&coupled&&process.env.MINIFLARE_MODULE)test('two signed Workerd D1 s
   FROM world63_family_vehicle_live_v1 l WHERE l.owner=? AND l.driver=?`).bind(a.owner,a.driver).first();
  assert.deepEqual(row,{id:car.vehicleInstanceId,seq:1,stage:'driving',purchases:1,grants:1,
   ownerBalance:500000-quoteCar(1).total,driverBalance:500000});
- assert.equal(await a.title(a.driver),undefined);
+ assert.equal(await a.title(a.driver),null);
 });
 
 if(national&&coupled)test('a movement uses the two active participants, rejects a changed licence or a civil move without a world tick',async t=>{

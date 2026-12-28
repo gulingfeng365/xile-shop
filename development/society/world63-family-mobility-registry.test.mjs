@@ -124,3 +124,20 @@ if(process.env.FAMILY_MOBILITY_INTEGRATION==='1')test('a valid forecast can exis
  assert.equal(actual.demand.intent,null);
  assert.equal(env.db.prepare('SELECT count(*) n FROM bank_accounts').get().n,0);
 });
+
+test('a missing native slot cannot certify an empty household or trigger demand',async t=>{
+ const env=sources(t),{ids,head}=await localFamily(env);
+ const observe=reader((e,q)=>({...trusted(e,q),market:{}}),
+  {familyDemand(){throw Error('unknown fleet used for purchase')},
+   familyVehicleTarget:()=>({gap:null,intent:null})});
+ const change=expr=>env.db.prepare("UPDATE society_entities SET body="+expr+" WHERE kind='people' AND entity_id=?").run(ids[1]);
+ for(const expr of ["json_remove(body,'$.caravan')","json_set(body,'$.caravan',0)"]){
+  change(expr);
+  const unknown=await observe(env,head());
+  assert.equal(unknown.completeTitleRead,false);
+  assert.equal(unknown.garage,null);
+  assert.equal(unknown.demand.intent,null);
+ }
+ change("json_set(body,'$.caravan',null)");
+ assert.equal((await reader()(env,head())).garage.registered,0);
+});

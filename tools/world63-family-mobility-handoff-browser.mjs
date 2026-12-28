@@ -116,7 +116,7 @@ try{
   assert.equal(now.plate,original.plate);
   assert.deepEqual(now.vehicleParking.pose,destination);
   assert.equal(now.vehicleParking.status,'parked');
-  assert.equal(await a.title(a.driver),undefined);
+  assert.equal(await a.title(a.driver),null);
  }
  await drive(returnSamples(),end,start,true);
  a.commute();

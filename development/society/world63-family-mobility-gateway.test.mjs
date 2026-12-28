@@ -181,5 +181,5 @@ test('one household, three people, dealer inventory, rentals and the same second
  await compare(1,1,0);
  assert.equal(s.title(2).vehicleInstanceId,old.vehicleInstanceId);
  assert.equal(s.title(2).plate,old.plate);
- assert.equal(s.title(),undefined);
+ assert.equal(s.title(),null);
 });

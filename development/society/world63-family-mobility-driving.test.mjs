@@ -115,7 +115,7 @@ test('commute to the actual employer over the full surveyed street, park and ver
  assert.equal(after.work.offSite,false);
  assert.equal(after.work.checked,time);
  assert.equal(after.firm,receipt.target.firm);
- assert.equal(after.caravan,undefined);
+ assert.equal(after.caravan,null);
  assert.equal(e.db.prepare('SELECT deposit FROM bank_accounts WHERE user_id=?').get(q.uid).deposit,500000);
 
 
@@ -340,7 +340,7 @@ test('jump, sideways motion, mixed topology, another driver and stale samples ar
  const title=state.people[s.ids[0]].caravan;
  assert.equal(title.familyTrip,undefined);
  assert.ok(!JSON.stringify(title).includes(testMembers[1].cid));
- assert.equal(state.people[s.ids[1]].caravan,undefined);
+ assert.equal(state.people[s.ids[1]].caravan,null);
 });
 
 test('cabin recovery never substitutes the departure point for an invalid position or a different occupant',async t=>{

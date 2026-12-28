@@ -51,7 +51,7 @@ test('explicit voluntary retirement at the depot, no payout, same request across
  const responses=await Promise.all([action.execute(),action.execute(b.XILE_DB)]);
  assert.equal(responses.filter(r=>r.replayed).length,1);
  assert.equal(f.balance(),balance);assert.equal(f.count(),1);
- assert.equal(await f.current(),undefined);
+ assert.equal(await f.current(),null);
  const family=await readFamily(db,f.head());
  assert.equal(familyGarage(family,[{owner,kind:'private',caravan:await f.current()}],world).registered,0);
  const row=a.db.prepare('SELECT * FROM '+ledger).get();
@@ -135,7 +135,7 @@ test('leased cars go back to the original rental issuer; never a family disposit
  assert.equal(familyMaintenance(f.original,f.head().worldMs).returnDue,false);
  await assert.rejects((await f.order('scrap')).execute());
  await f.trade({type:'returnCar',plate:f.original.plate});
- assert.equal(f.count(),0);assert.equal(await f.current(),undefined);
+ assert.equal(f.count(),0);assert.equal(await f.current(),null);
 });
 
 test('original durability, integer condition, service quote and two competing owner orders',async t=>{

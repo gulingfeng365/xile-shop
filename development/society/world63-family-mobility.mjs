@@ -129,6 +129,7 @@ export function familyTrade(state,{family,uid,owner,kind,world,peers},command){
  check(!p.ride&&!p.incident&&!p.suspended&&!p.highwayJourney&&!p.railJourney&&!p.metro2Journey&&!p.tram);
  const purchase=['registerCar','rentCar','buyUsed'].includes(command.type);
  check(purchase||['serviceCar','insureCar','returnCar','sellCar'].includes(command.type));
+ if(purchase)check(prior===null,'须先核实本人车辆登记栏为空');
  if(!purchase){
   check(prior&&privatePassenger(prior.model)&&!prior.familyTrip&&!prior.vehicleParking?.pickup&&prior.vehicleParking?.status==='parked'&&vehicleInstanceId(prior.vehicleInstanceId));
   const role=registeredOwner(prior)?.role;
@@ -150,6 +151,11 @@ export function familyTrade(state,{family,uid,owner,kind,world,peers},command){
    '须核验二手实车、原牌与原车位');
  }
  const [delta]=fleetAct(state,p,command,check,()=>{},true);
+ // A completed disposal proves an empty slot. Missing legacy fields stay unknown.
+ if(command.type==='sellCar'||command.type==='returnCar'){
+  check(p.caravan==null);
+  p.caravan=null;
+ }
  if(command.type==='sellCar'){
   // Keep physical continuity through the dealer's existing used lot. Never
   // carry a prior driver's foot receipt, pickup, private trip or credentials.

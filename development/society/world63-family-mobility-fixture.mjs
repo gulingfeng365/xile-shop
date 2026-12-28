@@ -23,7 +23,7 @@ export async function localFamily(env,{members=testMembers,initialize=()=>{}}={}
  for(const m of members){
   const {id}=await guest(db,500000);
   ids.push(id);
-  s.people[id]={...m};
+  s.people[id]={caravan:null,...m};
  }
  initialize(s,ids);
  await store.batch(writeState(store,s,1));
