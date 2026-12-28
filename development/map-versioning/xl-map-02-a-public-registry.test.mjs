@@ -5,7 +5,7 @@ import http from 'node:http';
 import {manifest,map,pin} from './xl-map-02-a-object-delta-fixture.mjs';
 import {districtSites} from '../../site/city2d-development.js';
 import {createDevelopmentMapObjectResolver} from './xl-map-02-a-objects.mjs';
-import {createPublicMapRegistry,comparePublicRegistryRevisions} from './xl-map-02-a-public-registry.mjs';
+import {createPublicMapRegistry,comparePublicRegistryRevisions,pinPublicRegistryDependencies,validatePublicRegistryDependencies,createRegistryBoundReader} from './xl-map-02-a-public-registry.mjs';
 import {readSourceRoadCatalogue,readSourceTransitMarkers,adaptDevelopmentObjects,adaptNonresidentialSurvey} from './xl-map-02-a-registry-sources.mjs';
 import {createPublicRegistryHttpHandler} from './xl-map-02-a-registry-http.mjs';
 const sourceRevision=manifest.sourceRevision;
@@ -94,5 +94,58 @@ test('public registry real HTTP requires kind/id and exact version, rechecks 304
    assert.equal((await get(origin+'/shadow-registry/district?'+q+'&districtId='+d.districtId+'&limit=999')).status,404);
    permitted=false;
    assert.equal((await get(url,{...auth,'if-none-match':tag})).status,403);
+ });
+});
+
+test('one source object geometry revision invalidates exact dependency and only its district content digest, including HTTP',async()=>{
+ const building=registry.readObject({...query,kind:'building',id:d.id});
+ const other=development.records.find(r=>r.districtIds[0]!==d.districtId);
+ const road=roads.records.find(r=>!r.districtIds.includes(d.districtId));
+ const oldDependency=pinPublicRegistryDependencies(registry,{objects:[{kind:'building',id:d.id}]});
+ const unaffectedDependency=pinPublicRegistryDependencies(registry,{objects:[{kind:other.kind,id:other.id},{kind:road.kind,id:road.id}]});
+ assert.equal(validatePublicRegistryDependencies(registry,oldDependency).valid,true);
+ const oldChangedDistrict=registry.readDistrictPin({...query,districtId:d.districtId});
+ const oldUnchangedDistrict=registry.readDistrictPin({...query,districtId:other.districtIds[0]});
+ const candidateManifest={...manifest,sourceRevision:'isolated-owner-object-revision'};
+ const candidateCatalogues=all.map(c=>({...structuredClone(c),sourceRevision:candidateManifest.sourceRevision}));
+ const candidateSchool=candidateCatalogues.find(c=>c.owner==='D-nonresidential');
+ // One isolated hypothetical edit of the pinned original school rectangle:
+ // source directory itself is not changed and no formal owner is simulated.
+ candidateSchool.records.find(r=>r.kind==='building').geometry.coordinates[0]+=1;
+ const next=createPublicMapRegistry({manifest:candidateManifest,catalogues:candidateCatalogues,verifyCatalogue:c=>candidateCatalogues.includes(c)});
+ const q=next.pin(),diff=comparePublicRegistryRevisions(registry,next);
+ assert.equal(diff.changedDistricts.length,1);assert.equal(diff.changedDistricts[0].districtId,d.districtId);
+ assert.equal(diff.unchangedDistricts.length,295);assert.deepEqual(diff.changes.map(c=>[c.kind,c.id,c.status]),[['building',d.id,'geometry-revised-same-id']]);
+ assert.deepEqual(validatePublicRegistryDependencies(next,oldDependency).staleObjects,[{kind:'building',id:d.id}]);
+ assert.deepEqual(validatePublicRegistryDependencies(next,oldDependency).staleDistricts,[d.districtId]);
+ const unaffected=validatePublicRegistryDependencies(next,unaffectedDependency);
+ assert.equal(unaffected.valid,false);assert.ok(unaffected.requiresFreshPin);assert.deepEqual(unaffected.staleObjects,[]);assert.deepEqual(unaffected.staleDistricts,[]);
+ assert.equal(next.readDistrictPin({...q,districtId:other.districtIds[0],expectedDistrictDigest:oldUnchangedDistrict.districtDigest}).districtDigest,oldUnchangedDistrict.districtDigest);
+ assert.equal(next.readDistrictPin({...q,districtId:d.districtId,expectedDistrictDigest:oldChangedDistrict.districtDigest}),null);
+ assert.equal(next.readObject({...q,kind:'building',id:d.id,expectedRecordDigest:building.recordDigest}),null);
+ assert.ok(next.readObject({...q,kind:'building',id:d.id}).geometryRevision!==building.geometryRevision);
+ assert.deepEqual(registry.readObject({...query,kind:'building',id:d.id}),building);
+ assert.throws(()=>validatePublicRegistryDependencies(next,{...oldDependency,activationEligible:true}),/Corrupt/);
+ let current=registry,releaseOwner;const ownerGate=new Promise(resolve=>{releaseOwner=resolve;});
+ const fenced=createRegistryBoundReader({getCurrentRegistry:()=>current,dependency:oldDependency,readOwner:async()=>{await ownerGate;return {candidate:'old'};}});
+ const pending=fenced(null);current=next;releaseOwner();
+ const dropped=await pending;assert.equal(dropped.status,'registry-dependency-stale');assert.equal(dropped.value,null);
+
+ const auth={'authorization':'Bearer fixture'};
+ const originalHandler=createPublicRegistryHttpHandler(registry,{authorize:()=>true}),nextHandler=createPublicRegistryHttpHandler(next,{authorize:()=>true});
+ let tag;
+ await withServer(originalHandler,async origin=>{
+   const r=await fetch(origin+'/shadow-registry/object?'+new URLSearchParams({...query,kind:'building',id:d.id}),{headers:auth});
+   assert.equal(r.status,200);tag=r.headers.get('etag');
+ });
+ await withServer(nextHandler,async origin=>{
+   const url=(route,p)=>origin+'/shadow-registry/'+route+'?'+new URLSearchParams(p);
+   assert.equal((await fetch(url('object',{...query,kind:'building',id:d.id}),{headers:{...auth,'if-none-match':tag}})).status,409);
+   assert.equal((await fetch(url('object',{...q,kind:'building',id:d.id,expectedRecordDigest:building.recordDigest}),{headers:{...auth,'if-none-match':tag}})).status,409);
+   const fresh=await fetch(url('object',{...q,kind:'building',id:d.id}),{headers:{...auth,'if-none-match':tag}});
+   assert.equal(fresh.status,200);assert.notEqual(fresh.headers.get('etag'),tag);
+   assert.equal((await fetch(url('district-pin',{...q,districtId:d.districtId,expectedDistrictDigest:oldChangedDistrict.districtDigest}),{headers:auth})).status,409);
+   const unaffected=await fetch(url('district-pin',{...q,districtId:other.districtIds[0],expectedDistrictDigest:oldUnchangedDistrict.districtDigest}),{headers:auth});
+   assert.equal(unaffected.status,200);assert.equal((await unaffected.json()).districtDigest,oldUnchangedDistrict.districtDigest);
  });
 });

@@ -86,18 +86,25 @@ export function createPublicMapRegistry({manifest,catalogues=[],verifyCatalogue}
    if(signatures.size!==1){
      const row={id:first.id,kind:first.kind,status:'ambiguous-owner-geometry-or-district',
        districtIds:[...new Set(g.claims.flatMap(c=>c.record.districtIds))].sort(),sourceOwners:g.claims.map(c=>c.source.owner).sort(),activationEligible:false};
-     conflicts.push(row);values.set(k,row);for(const id of row.districtIds)byDistrict.get(id).push({kind:row.kind,id:row.id,status:row.status});
+     row.conflictDigest=hash(g.claims.map(c=>[c.source.owner,c.source.scope,c.record]).sort((a,b)=>JSON.stringify(a).localeCompare(JSON.stringify(b))));
+     conflicts.push(row);values.set(k,row);for(const id of row.districtIds)byDistrict.get(id).push({kind:row.kind,id:row.id,status:row.status,conflictDigest:row.conflictDigest});
      continue;
    }
    const claims=g.claims.map(c=>({...c.source,evidenceStatus:c.record.evidenceStatus,districtCoverage:c.record.districtCoverage})).sort((a,b)=>(a.owner+'\0'+a.scope).localeCompare(b.owner+'\0'+b.scope));
    const record={id:first.id,kind:first.kind,category:first.category,districtIds:first.districtIds,geometry:first.geometry,
      geometryRevision:first.geometryRevision,claims,status:'source-record',activationEligible:false,
      operatingStatus:null,formalRights:null,actualCapacity:null};
-   record.recordDigest=hash(record);
+   // Semantic digest intentionally excludes owner commit/revision pointers.
+   // Bumping an unchanged source revision must not invalidate every district
+   // content digest. Global registryDigest separately pins exact provenance.
+   const {claims:fullClaims,...semantic}=record;
+   const semanticClaims=fullClaims.map(({sourceCommit,sourceRevision,...claim})=>claim);
+   record.recordDigest=hash({...semantic,claims:semanticClaims});
    objects.push(record);values.set(k,record);
    for(const id of record.districtIds)byDistrict.get(id).push({kind:record.kind,id:record.id,status:record.status,geometryRevision:record.geometryRevision,recordDigest:record.recordDigest});
  }
- const registryDigest=hash({pin,objects:objects.map(x=>[x.kind,x.id,x.recordDigest]),conflicts});
+ const districtDigests=new Map([...byDistrict.entries()].map(([id,rows])=>[id,hash({districtId:id,records:rows})]));
+ const registryDigest=hash({pin,objects:objects.map(x=>[x.kind,x.id,x.recordDigest,x.claims]),conflicts});
  const counts=Object.fromEntries(kinds.map(k=>[k,objects.filter(x=>x.kind===k).length]));
  const snapshot={schema:'xl-map-02-public-source-registry-v1',scope:'candidate-public-source-only',pin,registryDigest,
    districtCount:296,stateCount:12,cityCount:63,counts,objectCount:objects.length,conflictCount:conflicts.length,
@@ -107,7 +114,9 @@ export function createPublicMapRegistry({manifest,catalogues=[],verifyCatalogue}
    summary(q){return match(q)?structuredClone(snapshot):null},
    readObject(q){
      if(!match(q)||!kinds.includes(q.kind)||!isId(q.id))return null;
-     const v=values.get(keyFor(q.kind,q.id));return v?structuredClone(v):null;
+     const v=values.get(keyFor(q.kind,q.id));
+     if(q.expectedRecordDigest!==undefined&&v?.recordDigest!==q.expectedRecordDigest)return null;
+     return v?structuredClone(v):null;
    },
    inspectId(q){
      if(!match(q)||!isId(q.id))return null;
@@ -116,19 +125,25 @@ export function createPublicMapRegistry({manifest,catalogues=[],verifyCatalogue}
      const kinds=[...types].sort(),districtIds=[...new Set(kinds.flatMap(kind=>values.get(keyFor(kind,q.id)).districtIds))].sort();
      return {id:q.id,kinds,districtIds,status:types.size>1?'ambiguous-kind':'single-kind',activationEligible:false};
    },
+   readDistrictPin(q){
+     if(!match(q)||!byDistrict.has(q.districtId)||q.expectedDistrictDigest!==undefined&&districtDigests.get(q.districtId)!==q.expectedDistrictDigest)return null;
+     return {districtId:q.districtId,districtDigest:districtDigests.get(q.districtId),registryDigest,recordCount:byDistrict.get(q.districtId).length,activationEligible:false};
+   },
    readDistrict(q){
      if(!match(q)||!byDistrict.has(q.districtId)||q.kind!==undefined&&!kinds.includes(q.kind))return null;
      const offset=q.offset??0,limit=q.limit??100;
      if(!Number.isSafeInteger(offset)||offset<0||!Number.isSafeInteger(limit)||limit<1||limit>200)return null;
+     if(q.expectedDistrictDigest!==undefined&&districtDigests.get(q.districtId)!==q.expectedDistrictDigest)return null;
      const all=byDistrict.get(q.districtId),rows=q.kind?all.filter(r=>r.kind===q.kind):all;
      if(offset>rows.length)return null;
-     return {scope:'candidate-public-source-only',districtId:q.districtId,registryDigest,total:rows.length,offset,limit,
+     return {scope:'candidate-public-source-only',districtId:q.districtId,registryDigest,districtDigest:districtDigests.get(q.districtId),total:rows.length,offset,limit,
        records:structuredClone(rows.slice(offset,offset+limit)),nextOffset:offset+limit<rows.length?offset+limit:null,activationEligible:false};
    },
    // Internal review/export uses only public identity+revision+district refs;
    // not public HTTP and not a bulk dump of individual residents.
    compareIndex(){return {pin:{...pin},registryDigest,records:[...values.values()].map(v=>({
-     id:v.id,kind:v.kind,status:v.status,geometryRevision:v.geometryRevision??null,districtIds:[...v.districtIds]}))}},
+     id:v.id,kind:v.kind,status:v.status,geometryRevision:v.geometryRevision??null,recordDigest:v.recordDigest??null,districtIds:[...v.districtIds]})),
+     districtPins:[...districtDigests].map(([districtId,districtDigest])=>({districtId,districtDigest}))}},
    pin(){return {...pin,registryDigest}}
  });
 }
@@ -141,10 +156,81 @@ export function comparePublicRegistryRevisions(base,candidate){
    const status=!old?'new-source-record':!next?'missing-from-new-source-coverage':
      old.status!=='source-record'||next.status!=='source-record'?'owner-ambiguity-review-required':
      old.geometryRevision!==next.geometryRevision?'geometry-revised-same-id':
-     hash(old.districtIds)!==hash(next.districtIds)?'district-membership-review-required':null;
+     hash(old.districtIds)!==hash(next.districtIds)?'district-membership-review-required':
+     old.recordDigest!==next.recordDigest?'source-evidence-revised-same-id':null;
    if(status)changes.push({id:(old??next).id,kind:(old??next).kind,status,
      beforeGeometryRevision:old?.geometryRevision??null,afterGeometryRevision:next?.geometryRevision??null,
      beforeDistricts:old?.districtIds??null,afterDistricts:next?.districtIds??null,formalRemoval:false,activationEligible:false});
  }
- return {baseRegistryDigest:a.registryDigest,candidateRegistryDigest:b.registryDigest,changes,activationEligible:false,formalRemoval:false};
+ const nextDistricts=new Map(b.districtPins.map(d=>[d.districtId,d.districtDigest])),changedDistricts=[],unchangedDistricts=[];
+ for(const old of a.districtPins){
+   const digest=nextDistricts.get(old.districtId);
+   if(digest===undefined)fail('Registry district migration requires separate review');
+   if(digest!==old.districtDigest)changedDistricts.push({districtId:old.districtId,before:old.districtDigest,after:digest});
+   else unchangedDistricts.push(old.districtId);
+ }
+ return {baseRegistryDigest:a.registryDigest,candidateRegistryDigest:b.registryDigest,changes,changedDistricts,unchangedDistricts,activationEligible:false,formalRemoval:false};
+}
+
+// Consumer-side evidence pin for existing B/C/D candidate readers. A source
+// route's district list may be only load/vertex references; this pin tracks
+// them, not physical operation or an authority grant.
+export function pinPublicRegistryDependencies(registry,{objects,districtIds=[]}={}){
+ if(!Array.isArray(objects)||!objects.length||!Array.isArray(districtIds)||new Set(districtIds).size!==districtIds.length)fail('Missing/duplicate registry dependency scope');
+ const pin=registry.pin(),seen=new Set(),refs=[],districts=new Set(districtIds);
+ for(const ref of objects){
+   if(!exactKeys(ref,['kind','id'])||!kinds.includes(ref.kind)||!isId(ref.id)||seen.has(keyFor(ref.kind,ref.id)))fail('Repeat or invalid registry object dependency');
+   seen.add(keyFor(ref.kind,ref.id));
+   const value=registry.readObject({...pin,...ref});
+   if(!value||value.status!=='source-record'||!sha(value.recordDigest))fail('Public source dependency unavailable');
+   refs.push({kind:value.kind,id:value.id,recordDigest:value.recordDigest,geometryRevision:value.geometryRevision,districtIds:[...value.districtIds]});
+   for(const d of value.districtIds)districts.add(d);
+ }
+ const districtPins=[...districts].sort().map(districtId=>{
+   const d=registry.readDistrictPin({...pin,districtId});if(!d)fail('Unknown dependency district');
+   return {districtId,districtDigest:d.districtDigest};
+ });
+ const report={schema:'xl-map-02-public-registry-dependency-v1',pin,objects:refs.sort((a,b)=>keyFor(a.kind,a.id).localeCompare(keyFor(b.kind,b.id))),
+   districtPins,activationEligible:false,formalValidationComplete:false};
+ return {...report,dependencyDigest:hash(report)};
+}
+export function validatePublicRegistryDependencies(registry,dependency){
+ if(!dependency||dependency.schema!=='xl-map-02-public-registry-dependency-v1')fail('Invalid public dependency pin');
+ const {dependencyDigest,...report}=dependency;if(hash(report)!==dependencyDigest)fail('Corrupt dependency pin');
+ const pin=registry.pin(),staleObjects=[],staleDistricts=[];
+ if(dependency.pin.world!==pin.world)fail('Registry dependency world mismatch');
+ if(!Array.isArray(dependency.objects)||!dependency.objects.length||!Array.isArray(dependency.districtPins))fail('Incomplete dependency pin');
+ const objectKeys=dependency.objects.map(x=>keyFor(x.kind,x.id)),districtKeys=dependency.districtPins.map(x=>x.districtId);
+ if(new Set(objectKeys).size!==objectKeys.length||new Set(districtKeys).size!==districtKeys.length||
+   dependency.objects.some(x=>!kinds.includes(x.kind)||!isId(x.id)||!sha(x.recordDigest)||!Array.isArray(x.districtIds)||
+     x.districtIds.some(d=>!districtKeys.includes(d)))||dependency.districtPins.some(x=>!isId(x.districtId)||!sha(x.districtDigest)))
+   fail('Malformed registry dependency scope');
+ for(const old of dependency.objects){
+   const x=registry.readObject({...pin,id:old.id,kind:old.kind});
+   if(!x||x.status!=='source-record'||x.recordDigest!==old.recordDigest)staleObjects.push({kind:old.kind,id:old.id});
+ }
+ for(const old of dependency.districtPins){
+   const d=registry.readDistrictPin({...pin,districtId:old.districtId});
+   if(!d||d.districtDigest!==old.districtDigest)staleDistricts.push(old.districtId);
+ }
+ const sameVersion=dependency.pin.revision===pin.revision&&dependency.pin.manifestDigest===pin.manifestDigest&&dependency.pin.registryDigest===pin.registryDigest;
+ return {valid:sameVersion&&!staleObjects.length&&!staleDistricts.length,
+   requiresFreshPin:!sameVersion||!!staleObjects.length||!!staleDistricts.length,staleObjects,staleDistricts,
+   activationEligible:false,formalValidationComplete:false};
+}
+
+// Internal owner-reader fence, not a public data grant. The original owner
+// must still enforce its own query/authorization; no private output is routed
+// through the public registry by this wrapper. Recheck current public source
+// dependency before and after async owner reads (even cached reads).
+export function createRegistryBoundReader({getCurrentRegistry,dependency,readOwner}={}){
+ if(typeof getCurrentRegistry!=='function'||typeof readOwner!=='function'||!dependency)fail('Registry dependency and explicit original reader required');
+ return async query=>{
+   const first=getCurrentRegistry(),initial=validatePublicRegistryDependencies(first,dependency);
+   if(!initial.valid)return {status:'registry-dependency-stale',validation:initial,value:null,activationEligible:false};
+   const value=await readOwner(query);
+   const final=validatePublicRegistryDependencies(getCurrentRegistry(),dependency);
+   if(!final.valid)return {status:'registry-dependency-stale',validation:final,value:null,activationEligible:false};
+   return {status:'owner-read-under-current-registry-pin',validation:final,value,activationEligible:false};
+ };
 }

@@ -50,3 +50,11 @@
 独立 opt-in 跨组源码联验用临时源码树从精确远端取得 C #1448 2865343b5efd98702bf9d436c2cba540958e7bec publicResidentialBuildingDirectory/collectResidentialSurveyRecords、D #1449 025961aeeabdd789c3e0b16f415252e9f1035378 surveyNonresidential、B #1447 9c1d5e1ff7685e0d3f44a3f0d31f9aa52f3bc278 districtAccessInventory/readTransferEndpoints，不复制几何。C11,898+D12,262=24,160唯一公开建筑source geometry、24,160唯一公开入口，另713 B同源入口claim（不是额外入口），全296区都有楼栋样本/12州63市；0 owner冲突，2条原B surveyed curb ID及上述公开marker，另252原development-site。registryDigest 947c128988c4e61c1e7a5c786d220a63bd31f2cb5c6ae21a2db2e7c44989f8d9；每目录/区/ID逐条读回，源几何字段与正式权利null，家庭/房号不入库。全类型/程序化所有楼栋与运营/权利并未验证。执行命令见 `xl-map-02-a-public-registry.integration.mjs` 的 XL_MAP_C_DIRECTORY/XL_MAP_C_NATIONAL_SOURCE/XL_MAP_C_COMMIT/XL_MAP_D_SURVEY/XL_MAP_D_COMMIT/XL_MAP_B_ACCESS/XL_MAP_B_TRANSFER/XL_MAP_B_COMMIT env 路径与commit，实际1/1，普通registry3/3（真实HTTP权限/304/版本/歧义、缺覆盖不删除）。不改C/D/B或共享site文件。
 
 A本轮全套Native 33/33 + 原#1250守卫9/9=42/42（串行），另上述跨组精确1/1。
+
+第十六增量：公共目录版本失效与原owner候选读取依赖。recordDigest 仅包含公开几何、所属区、owner证据种类与语义（不包含整库source commit/revision），完整registryDigest仍绑定精确版本及全部原claim，冲突记录独立语义digest。readDistrictPin提供整个区的公开记录内容索引摘要，不再随无关区或只换来源版本全域变化；所有HTTP仍必须带完整当前pin，旧revision/registry pin与新pin下不匹配的expectedRecordDigest/expectedDistrictDigest拒绝409，不受影响区的新pin+旧内容digest可继续核验，304仍需授权，旧etag不得跨版直接304。comparePublicRegistryRevisions 给出确切对象及局部改变区/未改变区，证据变化不偷换稳定ID，缺目录不是正式拆除。
+
+pinPublicRegistryDependencies/validatePublicRegistryDependencies 对显式原kind/id与其全部声明区、额外所需区生成精确pin；对象语义变化与所在区内容变化分别报告。即使依赖内容没有变，完整版本变化仍须重新获取pin。createRegistryBoundReader 注入原owner reader及当前registry获取器，调用前、异步完成后校验，跨版在途结果丢弃；不代替原owner权限或查询约束，不把C档案内的私有房号变成公开数据。
+
+原精确C2865343、D025961ae、B9c1d5e1 同一临时联验树，实际C原楼栋road-947021813候选档案读取、D原杏花旧坊小学road-964043736按区摘要加载一次非住宅unplaced-alternative图纸和B跨界原路T0149依赖读取均通过。仅测试隔离克隆C一个原公开楼栋矩形横移1世界单位，不实际改任一owner底图；准确改变1对象/1区，295区内容摘要保持，原C/B各一次、D档案一次，版本变化后三个旧bound reader均拒且不新增owner读取。另真实HTTP旧标签和旧版本拒409、错对象/区内容摘要拒、无关区新pin+旧内容摘要可读；在途旧owner读取完成后结果丢弃。新版实际全国源目录registryDigest b7fcf4e3cba1a32f53f05d32b3e64679fc8b2d7da5808760b6c7c1817708e0a6。扩展精确联验环境需上述原8变量，另 XL_MAP_C_ARCHIVE、XL_MAP_D_ARCHIVE、XL_MAP_D_READER、XL_MAP_B_ADMIN_ROAD 指向同一精确组源码模块，独立1/1真实候选模块联验通过；源权属/覆盖/运营/正式服务仍未验证，无实际编辑及部署。
+
+A全套 Native 34/34 + #1250 9/9=43/43，增加在途异步隔离后同一registry套4/4复验，另上述跨组1/1。
