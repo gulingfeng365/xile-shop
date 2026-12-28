@@ -4,6 +4,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import {spawnSync} from 'node:child_process';
+import {fileURLToPath} from 'node:url';
+import {exportPublicRegistryArchive,openPublicRegistryArchive} from './xl-map-02-a-registry-archive.mjs';
+import {scanRegistry} from './xl-map-02-a-registry-archive-scan.mjs';
 import {createMapManifestReader} from './xl-map-02-a-manifest.mjs';
 import {createCandidateBoundaryLocator} from './xl-map-02-a-boundary.mjs';
 import {manifest,map} from './xl-map-02-a-object-delta-fixture.mjs';
@@ -60,6 +64,21 @@ test('exact original B/C/D public catalogue adapters, all 296 districts and sour
    sourceResidential:directory.rows.length,sourceNonresidential:survey.districts.flatMap(d=>d.buildings).length,
    sourceAccessDistricts:access.length,sourceBTransferEndpoints:endpoints.length,counts:summary.counts,
    sourceClaimsReviewed:{sampledBuildings,sampledEntrances,conflicts},uniqueConflictCount:summary.conflictCount,registryDigest:query.registryDigest}));
+ if(process.env.XL_MAP_A_FULL_ARCHIVE_CHECK==='1'){
+   const dir=fs.mkdtempSync('/tmp/xl-map-02-a-registry-');
+   try{
+     const receipt=exportPublicRegistryArchive({directory:dir,registry}),archived=openPublicRegistryArchive({directory:dir,expectedArchiveDigest:receipt.archiveDigest});
+     const ids=registry.compareIndex().districtPins.map(d=>d.districtId);
+     assert.equal(receipt.objectCount,70976);assert.equal(receipt.districtRefs,73726);
+     for(const districtId of ids)assert.deepEqual(archived.readDistrictPin({...query,districtId}),registry.readDistrictPin({...query,districtId}));
+     const source=scanRegistry(registry,ids),child=spawnSync(process.execPath,[fileURLToPath(new URL('./xl-map-02-a-registry-archive-scan.mjs',import.meta.url)),dir,receipt.archiveDigest],{encoding:'utf8'});
+     assert.equal(child.status,0,child.stderr);const isolated=JSON.parse(child.stdout);
+     for(const k of ['rows','pages','bytes','responseDigest'])assert.equal(isolated[k],source[k]);
+     assert.deepEqual(archived.readObject({...query,kind:'building',id:directory.rows[0].id}),registry.readObject({...query,kind:'building',id:directory.rows[0].id}));
+     assert.deepEqual(archived.inspectId({...query,id:directory.rows[0].id}),registry.inspectId({...query,id:directory.rows[0].id}));
+     console.log(JSON.stringify({fullOwnerArchive:receipt,source,isolated}));
+   }finally{fs.rmSync(dir,{recursive:true,force:true})}
+ }
  // Use actual current owner B seam, C candidate archive and D demand reader
  // as concrete consumers, keeping their (potentially private) data inside
  // their own source module, never exporting it through the public registry.
