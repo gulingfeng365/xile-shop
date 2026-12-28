@@ -2,6 +2,7 @@
 // route or grant ownership. Versions/owner candidates are explicit injection.
 import {createHash} from 'node:crypto';
 import {resolvePinnedShardDependencies} from './xl-map-02-a-shard-client.mjs';
+import {reviewLocalDisclosure} from './xl-map-02-a-local-disclosure.mjs';
 import {createBoundFootwayOwnerReader} from './xl-map-02-a-footway-owner-view.mjs';
 const sha=x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x);
 const id=x=>typeof x==='string'&&/^[A-Za-z0-9][A-Za-z0-9._:/-]{0,159}$/.test(x);
@@ -30,8 +31,8 @@ export function journalEditorStore(journal,{getExpectedJournalPin,onCommittedJou
 
 // CLI/GUI controller, with a strict finite command set. No generic HTTP,
 // raw operation, arbitrary URL, activate or mutable legal-rights command.
-export function createCandidateConsole({versions,currentVersion,call,authorizeOwner,listOwnerCandidates,loadOwnerCandidate,ownerReviews=null,registryBinding=null,activationHandoff=null,handoffPackages=null,spatialReview=null,spatialComparison=null,buildingAreaReview=null,readMapHttp=null,readLayerLifecycle=null,readLayerSourcePin=null,readFootwayHttp=null}={}){
- if(!Array.isArray(versions)||!versions.length||!id(currentVersion)||typeof call!=='function'||typeof authorizeOwner!=='function'||typeof listOwnerCandidates!=='function'||typeof loadOwnerCandidate!=='function'||readMapHttp!==null&&typeof readMapHttp!=='function'||readLayerLifecycle!==null&&typeof readLayerLifecycle!=='function'||readLayerSourcePin!==null&&typeof readLayerSourcePin!=='function'||readFootwayHttp!==null&&typeof readFootwayHttp!=='function')fail('Explicit candidate console providers required');
+export function createCandidateConsole({versions,currentVersion,call,authorizeOwner,listOwnerCandidates,loadOwnerCandidate,ownerReviews=null,registryBinding=null,activationHandoff=null,handoffPackages=null,spatialReview=null,spatialComparison=null,buildingAreaReview=null,readMapHttp=null,readLayerLifecycle=null,readLayerSourcePin=null,readFootwayHttp=null,readArchiveDisclosurePolicy=null}={}){
+ if(!Array.isArray(versions)||!versions.length||!id(currentVersion)||typeof call!=='function'||typeof authorizeOwner!=='function'||typeof listOwnerCandidates!=='function'||typeof loadOwnerCandidate!=='function'||readMapHttp!==null&&typeof readMapHttp!=='function'||readLayerLifecycle!==null&&typeof readLayerLifecycle!=='function'||readLayerSourcePin!==null&&typeof readLayerSourcePin!=='function'||readFootwayHttp!==null&&typeof readFootwayHttp!=='function'||readArchiveDisclosurePolicy!==null&&typeof readArchiveDisclosurePolicy!=='function')fail('Explicit candidate console providers required');
  const byKey=new Map();
  for(const v of versions){
    if(!id(v.key)||byKey.has(v.key)||!sha(v.baseSnapshotDigest)||v.registryArchiveDigest!==undefined&&!sha(v.registryArchiveDigest))fail('Invalid version entry');
@@ -42,7 +43,7 @@ export function createCandidateConsole({versions,currentVersion,call,authorizeOw
  if(readLayerLifecycle&&!readLayerSourcePin||(readLayerLifecycle||readLayerSourcePin)&&[...byKey.values()].some(v=>v.registryArchiveDigest===null))fail('Independent archived registry and object pins required for lifecycle-bound layer selection');
  let version=byKey.get(currentVersion),selection=null,selectedObject=null,pending=null,choices=[],receipt=null,retry=null,binding=null,epoch=0,shardScope=null,scopeSerial=0;
  const view=()=>({scope:'isolated-national-candidate-console',version:version.key,readOnly:version.key!==currentVersion,districtId:selection?.districtId??null,
-  object:selectedObject?{kind:selectedObject.kind,id:selectedObject.id}:null,ownerReviewsAvailable:!!ownerReviews,registryBindingAvailable:!!registryBinding,activationHandoffAvailable:!!activationHandoff,handoffPackagesAvailable:!!handoffPackages,spatialReviewAvailable:!!spatialReview,spatialComparisonAvailable:!!spatialComparison,buildingAreaReviewAvailable:!!buildingAreaReview,shardClientAvailable:!!readMapHttp,footwayEvidenceAvailable:!!readFootwayHttp,bindingDigest:binding?.bindingDigest??null,bindingStatus:binding?.status??null,phase:pending?.phase??(receipt?'staged':'idle'),activationEligible:false});
+  object:selectedObject?{kind:selectedObject.kind,id:selectedObject.id}:null,ownerReviewsAvailable:!!ownerReviews,registryBindingAvailable:!!registryBinding,activationHandoffAvailable:!!activationHandoff,handoffPackagesAvailable:!!handoffPackages,spatialReviewAvailable:!!spatialReview,spatialComparisonAvailable:!!spatialComparison,buildingAreaReviewAvailable:!!buildingAreaReview,shardClientAvailable:!!readMapHttp,footwayEvidenceAvailable:!!readFootwayHttp,disclosurePreflightAvailable:!!readArchiveDisclosurePolicy,bindingDigest:binding?.bindingDigest??null,bindingStatus:binding?.status??null,phase:pending?.phase??(receipt?'staged':'idle'),activationEligible:false});
  const dropShardScope=()=>{shardScope?.abort.abort();shardScope=null;scopeSerial++};
  const invalidate=()=>{epoch++;dropShardScope();pending=null;retry=null;receipt=null;binding=null;choices=[]};
  const guard=e=>{if(e!==epoch)fail('Selection changed during request')};
@@ -85,7 +86,7 @@ export function createCandidateConsole({versions,currentVersion,call,authorizeOw
  const execute=async cmd=>{
    if(!cmd||typeof cmd!=='object'||Array.isArray(cmd))fail('Invalid command');
    const keys=Object.keys(cmd).sort().join('|'),allowed={
-    shardClientScope:'action|destinationDistrictId',shardClientClear:'action',shardClientClearIfCurrent:'action|expectedAccessEpoch',versions:'action',selectVersion:'action|key',districts:'action',selectDistrict:'action|districtId',objects:'action|kind|offset',selectObject:'action|id|kind',
+    shardClientScope:'action|destinationDistrictId',shardClientClear:'action',shardClientClearIfCurrent:'action|expectedAccessEpoch',disclosurePreflight:'action|requestedAction',versions:'action',selectVersion:'action|key',districts:'action',selectDistrict:'action|districtId',objects:'action|kind|offset',selectObject:'action|id|kind',
     candidates:'action',choose:'action|candidateId|requestId',validate:'action',stage:'action',retry:'action',cancel:'action',receipt:'action',archive:'action',rollback:'action',status:'action',
     ownerReviews:'action',ownerReview:'action|linkId',
     prepareRegistryBinding:'action',commitRegistryBinding:'action|bindingDigest',readRegistryBinding:'action|bindingDigest',
@@ -101,6 +102,15 @@ export function createCandidateConsole({versions,currentVersion,call,authorizeOw
    }
    case 'selectDistrict': {if(!id(cmd.districtId))fail('Invalid district');invalidate();selection=null;selectedObject=null;
      const value=await registry('district-pin',{districtId:cmd.districtId});selection=value;return clone(value);}
+   case 'disclosurePreflight': {
+     const e=epoch;await checkOwner('disclosure-preflight',e);
+     const layers=await readLayerPin(),archiveDigest=layers.source.registryArchiveDigest,registryPin=clone(version.pin);
+     let policyEnvelope=null;
+     if(readArchiveDisclosurePolicy&&layers.independentSelectedSourcesVerified&&archiveDigest)try{policyEnvelope=await readArchiveDisclosurePolicy({archiveDigest,registryPin})}catch{}
+     guard(e);await checkOwner('disclosure-preflight',e);
+     if(!same(await readLayerPin(),layers))fail('Candidate layer changed during disclosure preflight');guard(e);
+     return reviewLocalDisclosure({archiveDigest,registryPin,policyEnvelope,observedCurrentArchiveDigest:layers.observedCandidatePointer?.archiveDigest??null,requestedAction:cmd.requestedAction});
+   }
    case 'shardClientClear': dropShardScope();return {cleared:true,activationEligible:false};
    case 'shardClientClearIfCurrent': {
      if(typeof cmd.expectedAccessEpoch!=='string'||!cmd.expectedAccessEpoch)fail('Exact old source scope epoch required');

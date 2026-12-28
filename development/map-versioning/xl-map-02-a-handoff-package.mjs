@@ -36,7 +36,7 @@ function build(report){
    verifiedSignedAssetCount:artifact.verifiedSignedAssets,artifactDisposition:artifact.disposition,
    requiredExternalInputs:['actual-current-worker-main-sha256','actual-code-only-parent-and-candidate-artifacts','independently-reviewed-exact-delta',
      'current-signed66-path-raw-gzip-sha256-pins','original-publisher-acceptance-receipt'],
-   localSignature:null,formalApproval:false};
+   localSignature:null,formalApproval:false,...(r.scope.disclosureReview?{disclosureReview:r.scope.disclosureReview}:{} )};
  const byRequirement=new Map(r.receipts.map(x=>[x.requirementId,x]));
  const authorityRequests=r.requirements.map(q=>({authority:q.authority,scope:q.scope,requirementId:q.requirementId,scopePinDigest:r.scopePinDigest,
    districtIds:q.districtIds,objectIds:q.objectIds,currentReceiptStatus:byRequirement.get(q.requirementId)?.status??'missing-original-receipt',
@@ -110,7 +110,12 @@ export function createHandoffPackageArchive({directory,handoff,authorize}={}){
      return {packageDigest:digest,reportDigest:reviewed.reportDigest,bytes:bytes.length,totals:totals(p),status:p.report.status,activationEligible:false,formalPublishAuthorized:false};
    },
    async read({packageDigest,filter='all'}={}){return projection(await checkedRead(packageDigest,'read'),packageDigest,filter)},
-   async export({packageDigest}={}){return {packageDigest,package:await checkedRead(packageDigest,'export'),historicalSnapshotOnly:true,activationEligible:false}},
+   async export({packageDigest}={}){
+     const p=await checkedRead(packageDigest,'export');
+     if(p.report.scope.disclosureReview)return {schema:'xl-map-02-local-review-handoff-aggregate-export-v1',packageDigest,reportDigest:p.report.reportDigest,disclosureReview:p.report.scope.disclosureReview,
+       blockerCodes:[...new Set(p.report.blockers.map(b=>b.code))].sort(),aggregateOnly:true,historicalSnapshotOnly:true,publicationApproved:false,externalDisclosureApproved:false,formalPublishAuthorized:false,activationEligible:false};
+     return {packageDigest,package:p,historicalSnapshotOnly:true,localOnly:true,externalDisclosureApproved:false,activationEligible:false};
+   },
    async compare({beforePackageDigest,afterPackageDigest}={}){
      const a=await checkedRead(beforePackageDigest,'compare'),b=await checkedRead(afterPackageDigest,'compare');
      return {beforePackageDigest,afterPackageDigest,...diff(a,b)};

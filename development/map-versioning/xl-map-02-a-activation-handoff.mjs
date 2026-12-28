@@ -3,6 +3,7 @@
 // acceptance and code-only artifact evidence must come from their holders.
 import {createHash} from 'node:crypto';
 import {objectArchivePin} from './xl-map-02-a-object-delta.mjs';
+import {reviewLocalDisclosure} from './xl-map-02-a-local-disclosure.mjs';
 import {reviewShadowMapArtifact} from './xl-map-02-a-artifact.mjs';
 const hash=x=>createHash('sha256').update(JSON.stringify(x)).digest('hex');
 const sha=x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x);
@@ -25,8 +26,8 @@ function upstreamSummary(value){
 }
 
 export function createMapActivationHandoff({journal,lifecycle,registryBinding=null,readArchivePin,classifyPhysicalOwner,readAuthorityReceipts,verifyAuthorityReceipt,readPriorOwnerEvidence=()=>[],
- readArtifactEvidence=()=>null,verifyArtifactAuthority=()=>false,readIntegrationBaseline=()=>null,authorize}={}){
- if(!journal||!lifecycle||[readArchivePin,classifyPhysicalOwner,readAuthorityReceipts,verifyAuthorityReceipt,readPriorOwnerEvidence,readArtifactEvidence,verifyArtifactAuthority,readIntegrationBaseline,authorize].some(f=>typeof f!=='function'))
+ readArtifactEvidence=()=>null,verifyArtifactAuthority=()=>false,readIntegrationBaseline=()=>null,readArchiveDisclosurePolicy=null,authorize}={}){
+ if(!journal||!lifecycle||[readArchivePin,classifyPhysicalOwner,readAuthorityReceipts,verifyAuthorityReceipt,readPriorOwnerEvidence,readArtifactEvidence,verifyArtifactAuthority,readIntegrationBaseline,authorize].some(f=>typeof f!=='function')||readArchiveDisclosurePolicy!==null&&typeof readArchiveDisclosurePolicy!=='function')
   fail('Explicit original owner acceptance providers required');
  const permit=async(action,scope)=>{if(await authorize(action,scope)!==true)fail('Candidate handoff permission denied')};
  const evidence=stageId=>{
@@ -92,6 +93,18 @@ export function createMapActivationHandoff({journal,lifecycle,registryBinding=nu
     candidateArchiveDigest:binding?.proof?.candidateArchiveDigest??current.archiveDigest,bindingDigest,
     parentRegistryPin:originalPin??null,candidateRegistryPin:candidatePin??null,
     bindingStatus:binding?.status??(physical.length?'unbound-physical-candidate':'visual-only-no-public-geometry-change')};
+  const disclosure=async()=>{
+    if(!readArchiveDisclosurePolicy)return null;
+    const one=async(archiveDigest,registryPin)=>{
+      let policyEnvelope=null;try{policyEnvelope=await readArchiveDisclosurePolicy({archiveDigest,registryPin})}catch{}
+      return reviewLocalDisclosure({archiveDigest,registryPin,policyEnvelope,observedCurrentArchiveDigest:current.archiveDigest,requestedAction:'formal-release'});
+    };
+    return {scope:'local-archive-disclosure-preflight-aggregate-only',parent:await one(registry.parentArchiveDigest,registry.parentRegistryPin),
+       candidate:await one(registry.candidateArchiveDigest,registry.candidateRegistryPin),aggregateOnly:true,publicationApproved:false,externalDisclosureEligible:false,formalReleaseEligible:false,activationEligible:false};
+  };
+  const disclosureReview=await disclosure();
+  if(disclosureReview)blockers.push(blocker('archive-external-disclosure-and-formal-release-blocked'));
+  else blockers.push(blocker('archive-external-disclosure-policy-unavailable'));
   let integration=null;try{integration=await readIntegrationBaseline()}catch{}
   const integrationBaseline=integration&&/^[a-f0-9]{40}$/.test(integration.revision)&&typeof integration.release==='string'&&integration.release.length<=40?
     {revision:integration.revision,release:integration.release,workerSha:sha(integration.workerSha)?integration.workerSha:null,observedUpstreamRelease:upstreamSummary(integration.upstreamReceipt)}:null;
@@ -101,7 +114,7 @@ export function createMapActivationHandoff({journal,lifecycle,registryBinding=nu
   if(integrationBaseline&&!integrationBaseline.workerSha)blockers.push(blocker('current-formal-worker-pin-unavailable'));
   const scope={stageId,requestId:stage.receipt.requestId,planId:stage.receipt.planId,objectArchiveDigest:stage.objectArchiveDigest,
     stageReceiptDigest:hash(stage.receipt),candidateSnapshotDigest:stage.receipt.candidateSnapshotDigest,rollbackSnapshotDigest:stage.receipt.rollbackSnapshotDigest,
-    registry,integrationBaseline,districtIds,changedDistricts:stage.receipt.changes,edits:all,unchangedDistrictCount:stage.receipt.unchangedDistricts.length};
+    registry,...(disclosureReview?{disclosureReview}:{}),integrationBaseline,districtIds,changedDistricts:stage.receipt.changes,edits:all,unchangedDistrictCount:stage.receipt.unchangedDistricts.length};
   const scopePinDigest=hash(scope);
   let incoming=[];try{incoming=await readAuthorityReceipts({scope,scopePinDigest,requirements})}catch{blockers.push(blocker('original-authority-directory-unavailable'))}
   if(!Array.isArray(incoming)||incoming.length>1000){blockers.push(blocker('invalid-original-authority-directory'));incoming=[]}
@@ -157,6 +170,7 @@ export function createMapActivationHandoff({journal,lifecycle,registryBinding=nu
   }
   if(!artifact.ok)blockers.push(blocker(artifact.disposition));
   await permit('review',{stageId,districtIds,phase:'after-read'});
+  if(disclosureReview&&!same(await disclosure(),disclosureReview))blockers.push(blocker('archive-disclosure-policy-changed-during-review'));
   if(lifecycle.currentPointer().lifecyclePin!==current.lifecyclePin)blockers.push(blocker('candidate-pointer-changed-during-review'));
   let integrationAfter=null;try{integrationAfter=await readIntegrationBaseline()}catch{}
   if((integrationAfter?.revision??null)!==(integrationBaseline?.revision??null)||(integrationAfter?.release??null)!==(integrationBaseline?.release??null)||
@@ -164,7 +178,7 @@ export function createMapActivationHandoff({journal,lifecycle,registryBinding=nu
   const report={schema:'xl-map-02-candidate-activation-handoff-v1',scope,scopePinDigest,requirements,receipts,priorCandidateEvidence,
     artifact:{ok:artifact.ok,disposition:artifact.disposition,reviewedIntegrationRevision:artifact.ok?integrationBaseline?.revision??null:null,candidateSourceRevision:originalPin?.revision??null,parentWorkerSha:artifact.ok?integrationBaseline?.workerSha??null:null,parentManifestSha256:artifact.parentManifestSha256??null,
       candidateManifestSha256:artifact.candidateManifestSha256??null,reviewedDeltaDigest:artifact.reviewedDeltaDigest??null,signedAssetPinsDigest:artifact.signedAssetPinsDigest??null,verifiedSignedAssets:artifact.verifiedSignedAssets??0},
-    blockers,status:blockers.length?'blocked':'ready-for-original-owner-release-review',activationEligible:false,formalPublishAuthorized:false,
+    blockers,status:blockers.length?'blocked':'ready-for-original-owner-release-review',activationEligible:false,formalPublishAuthorized:false,externalDisclosureApproved:false,externalDisclosureEligible:false,
     localReportNotSignature:true};
   const reportDigest=hash(report);
   return {...report,reportDigest,previousReviewMatches:expectedReportDigest===null?null:expectedReportDigest===reportDigest};

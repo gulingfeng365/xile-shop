@@ -115,12 +115,12 @@ function showReceipt(r){$('handoffStage').value=r.stageId;$('stageId').value=r.s
 async function reloadDistricts(){districts=(await command('districts')).districts;renderDistricts();
  const old=$('shardDestination').value;fill('shardDestination',[{label:'无',value:''},...districts.map(r=>({label:r.districtId+' / '+r.cityId,value:r.districtId}))]);if(districts.some(r=>r.districtId===old))$('shardDestination').value=old;
 }
-function clearSelection(){ clearShardScope();clearAreaReview(true);clearOverlay();fill('overlayOwnerId',[]);clearSpatialPage(true);fill('object',[]);fill('candidate',[]);fill('ownerReviewLink',[]);$('ownerReview').textContent='';$('source').textContent='';$('candidatePlan').textContent='';$('confirm').checked=false}
+function clearSelection(){ $('disclosureView').textContent='';clearShardScope();clearAreaReview(true);clearOverlay();fill('overlayOwnerId',[]);clearSpatialPage(true);fill('object',[]);fill('candidate',[]);fill('ownerReviewLink',[]);$('ownerReview').textContent='';$('source').textContent='';$('candidatePlan').textContent='';$('confirm').checked=false}
 click('connect',async()=>{
  clearShardScope();clearAreaReview(true);clearSpatialPage(true);
  const versions=await command('versions');const view=await command('status');connected=true;
  fill('version',versions.versions.map(r=>({label:r.key+(r.current?'（当前）':'（只读）'),value:r.key})));
- $('version').value=view.version;for(const k of ['prepareBinding','commitBinding','readBinding','bindingPage','bindingReviews','bindingReviewRead','bindingRollback'])$(k).disabled=!view.registryBindingAvailable;for(const k of ['handoffPointer','handoffReport','handoffExport'])$(k).disabled=!view.activationHandoffAvailable;for(const k of ['packageCreate','packageRead','packageCompare','packageExport'])$(k).disabled=!view.handoffPackagesAvailable;for(const k of ['spatialIndex','spatialLoad','spatialNext','spatialZoomObject','spatialZoomIn','spatialZoomOut','spatialReset'])$(k).disabled=!view.spatialReviewAvailable;$('spatialFilter').disabled=!view.spatialReviewAvailable;for(const k of ['areaIndex','areaUseSelected','areaSummary','areaBuildingId'])$(k).disabled=!view.buildingAreaReviewAvailable;for(const k of ['overlayBound','overlaySummary','overlayOwnerList','overlayOwner','overlayBase','overlayCandidate','overlayBoth','overlayWithdraw'])$(k).disabled=!view.spatialComparisonAvailable;for(const k of ['shardDestination','shardLoad','shardClear'])$(k).disabled=!view.shardClientAvailable;for(const k of ['footwayUseSelected','footwayMode','footwayAxis','footwaySide','footwayFrom','footwayTo','footwayDistrict','footwayRead'])$(k).disabled=!view.footwayEvidenceAvailable;$('listReviews').disabled=!view.ownerReviewsAvailable;$('readReview').disabled=!view.ownerReviewsAvailable;await reloadDistricts();
+ $('version').value=view.version;for(const k of ['prepareBinding','commitBinding','readBinding','bindingPage','bindingReviews','bindingReviewRead','bindingRollback'])$(k).disabled=!view.registryBindingAvailable;for(const k of ['handoffPointer','handoffReport','handoffExport'])$(k).disabled=!view.activationHandoffAvailable;for(const k of ['packageCreate','packageRead','packageCompare','packageExport'])$(k).disabled=!view.handoffPackagesAvailable;for(const k of ['spatialIndex','spatialLoad','spatialNext','spatialZoomObject','spatialZoomIn','spatialZoomOut','spatialReset'])$(k).disabled=!view.spatialReviewAvailable;$('spatialFilter').disabled=!view.spatialReviewAvailable;for(const k of ['areaIndex','areaUseSelected','areaSummary','areaBuildingId'])$(k).disabled=!view.buildingAreaReviewAvailable;for(const k of ['overlayBound','overlaySummary','overlayOwnerList','overlayOwner','overlayBase','overlayCandidate','overlayBoth','overlayWithdraw'])$(k).disabled=!view.spatialComparisonAvailable;for(const k of ['shardDestination','shardLoad','shardClear'])$(k).disabled=!view.shardClientAvailable;for(const k of ['footwayUseSelected','footwayMode','footwayAxis','footwaySide','footwayFrom','footwayTo','footwayDistrict','footwayRead'])$(k).disabled=!view.footwayEvidenceAvailable;$('listReviews').disabled=!view.ownerReviewsAvailable;$('readReview').disabled=!view.ownerReviewsAvailable;$('disclosurePreflight').disabled=!view.disclosurePreflightAvailable;await reloadDistricts();
  if(view.districtId)$('district').value=view.districtId;
  if(view.phase==='staged')showReceipt(await command('receipt'));
  if(view.bindingDigest){$('bindingDigest').value=view.bindingDigest;output('bindingReview',await command('readRegistryBinding',{bindingDigest:view.bindingDigest}));}
@@ -153,6 +153,7 @@ click('bindingReviews',async()=>{const value=await command('boundRegistryReview'
 click('bindingReviewRead',async()=>output('bindingReview',await command('boundRegistryReviewRead',{...bindingQuery(),linkId:$('bindingOwnerLink').value})));
 click('bindingRollback',async()=>output('bindingReview',await command('registryRollback',{bindingDigest:$('bindingDigest').value})));
 
+click('disclosurePreflight',async()=>{const value=await command('disclosurePreflight',{requestedAction:$('disclosureAction').value});output('disclosureView',value)});
 click('handoffPointer',async()=>{const value=await command('handoffPointer');$('handoffPin').value=value.lifecyclePin;output('handoffView',value)});
 click('handoffReport',async()=>{lastHandoff=await command('handoffReport',{stageId:$('handoffStage').value,
   bindingDigest:$('handoffBinding').value||null,expectedLifecyclePin:$('handoffPin').value,expectedReportDigest:$('handoffPrevious').value||null});
@@ -165,7 +166,9 @@ click('handoffExport',async()=>{
    expectedLifecyclePin:old.scope.registry.expectedLifecyclePin,expectedReportDigest:old.reportDigest});
  lastHandoff=fresh;$('handoffPrevious').value=fresh.reportDigest;output('handoffView',fresh);
  if(fresh.previousReviewMatches!==true)throw Error('原报告已变更，请审阅新结果后重新导出');
- const blob=new Blob([JSON.stringify(lastHandoff,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),link=document.createElement('a');
+ const downloadable=lastHandoff.scope.disclosureReview?{schema:'xl-map-02-local-review-handoff-aggregate-export-v1',reportDigest:lastHandoff.reportDigest,disclosureReview:lastHandoff.scope.disclosureReview,
+  blockerCodes:[...new Set(lastHandoff.blockers.map(b=>b.code))].sort(),aggregateOnly:true,publicationApproved:false,externalDisclosureApproved:false,formalPublishAuthorized:false,activationEligible:false}:lastHandoff;
+ const blob=new Blob([JSON.stringify(downloadable,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),link=document.createElement('a');
  link.href=url;link.download='candidate-handoff-'+lastHandoff.reportDigest+'.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 });
 

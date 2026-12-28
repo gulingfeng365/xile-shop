@@ -577,3 +577,52 @@ security-review denial respected; no formal publication or activation.
 H independent complete aggregate-only archive audit matched all 3,598 expected additions
 and 73,648 preserved source records; added-record-set digest
 `e81122708694a8c97b3a601ea1f9653eaeeb72bcd741695e1961d85ec4f00e3d`.
+
+### A46 — independent local-review disclosure policy
+
+A44/A45 immutable archive contents and exact digests are unchanged. A
+separate content-addressed aggregate-only local policy receipt binds the
+exact parent/new archive and registry pins, independently verified source
+receipt and addition-set digests, source counts and old/new object
+counts. It accepts only an explicit original local review
+(`localOnly:true`, `publicationApproved:false`,
+`externalDisclosureApproved:false`); it cannot issue an approval.
+The local sidecar store uses a distinct temporary real directory,
+external receipt and byte digests, no symlinks, exclusive writes and
+private file mode. A missing/altered policy, forged positive approval
+even with its recomputed digest, or wrong archive/registry pin fails
+closed. Historical local aggregate review is explicitly distinguished
+from a candidate pointer's current archive. No raw source data or
+detailed record references are stored by this policy.
+
+The existing console optionally reads this independently pinned
+policy and exposes only a read-only aggregate preflight for local
+review, external disclosure and formal release. External disclosure
+and formal release remain blocked regardless of requested action or
+candidate rollback. Handoff without disclosure policy is also
+explicitly blocked for external review; a supplied local/unknown
+policy is checked on both parent and candidate archives and included
+in the candidate scope digest before original receipts, then checked
+again before report completion. A policy-bound handoff's local
+download/package export is aggregate only, excluding original stage
+edits and object identifiers. Legacy local source download remains a
+local-only review, not an external send or publication. There is no
+new external-export/publish endpoint: explicit user and original
+owner disclosure approval, independent safety review of the exact
+disclosure, and separate publisher review would be another process.
+
+Actual aggregate A44 policy digest
+`97252b881e46a4273fe5b5f99aed66634401d75b780e065aa7ebcc257e4fea9d`
+(sidecar bytes `7615fee2c2877dc7f3a7200e581a2c5443255490e3c8a5b9b95af3ead70667d8`),
+A45 policy digest
+`30d01362a9ad05b57685a731d4d2d37f992ce365e93013c68ae122a82bae7804`
+(sidecar bytes `5999ed062dd18cdcf80c73d0896d96ad3c31117bd409bc74e68d26b87af818fb`).
+Both retain the H-verified exact addition-set digest and all prior
+archive contents. Actual disposable A44→A45→A44 candidate lifecycle
+CAS with original F visual journal and 390px console tested current
+and historical policies, denied forged approval/wrong pin, and
+verified aggregate-only local handoff download, with no external
+authorization. Actual policy suite 2/2 (12.79s), existing original
+D/F handoff, browser 1100/390/320, local package and CLI regression
+6/6. No original archive byte change, no external detailed data,
+no formal release or rights.
