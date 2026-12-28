@@ -61,7 +61,7 @@ export function createRegionalCollisionCoordinator({collectSourceFrames,readMoti
  const issued=new WeakMap();
  async function context(env,scope,observerUid,rect){if(!env?.XILE_DB?.batch||!validScope(scope)||!K(observerUid)||!validRect(rect)||typeof readMotionContext!=='function'||typeof readProcessedClock!=='function')return null;
   const [ctx,clock]=await Promise.all([readMotionContext(env,observerUid),readProcessedClock(env)]);
-  if(!ctx||ctx.source!=='formal-motion-context-v1'||ctx.uid!==observerUid||ctx.clockRunning!==true||ctx.processedMs!==scope.worldMs||!same(ctx,scope,['epochId','epochAt','worldVersion','topologyHash'])||clock?.source!=='formal-committed-processed-clock-v1'||clock.ok!==true||clock.paused!==false||clock.readyForActualActivities!==true||!same(clock,scope,['epochId','epochAt','worldVersion','clockRevision'])||clock.processedWorldMs!==scope.worldMs||ctx.resolveCity?.([(rect[0]+rect[2])/2,(rect[1]+rect[3])/2])!==scope.city)return null;
+  if(!ctx||!['formal-motion-context-v1',undefined].includes(ctx.source)||!ctx.map?.at||ctx.uid!==observerUid||ctx.clockRunning!==true||ctx.processedMs!==scope.worldMs||!same(ctx,scope,['epochId','epochAt','worldVersion','topologyHash'])||clock?.source!=='formal-committed-processed-clock-v1'||clock.ok!==true||clock.paused!==false||clock.readyForActualActivities!==true||!same(clock,scope,['epochId','epochAt','worldVersion','clockRevision'])||clock.processedWorldMs!==scope.worldMs||ctx.resolveCity?.([(rect[0]+rect[2])/2,(rect[1]+rect[3])/2])!==scope.city)return null;
   const tiles=regionalCellsForRect(ctx.map,rect);return tiles&&tiles.every(t=>ctx.resolveCity?.([(t.bounds[0]+t.bounds[2])/2,(t.bounds[1]+t.bounds[3])/2])===scope.city)?{ctx,clock,tiles}:null;
  }
  async function installed(env){if(typeof readInstalledFenceProof!=='function')return null;const p=await readInstalledFenceProof(env);return validFence(p)?p:null}
@@ -88,7 +88,7 @@ export function createRegionalCollisionCoordinator({collectSourceFrames,readMoti
    const c=await context(env,scope,observerUid,rect),pin=await installed(env);
    if(!c||!pin)return {ok:false,code:'incomplete-region-or-writer-fence'};
    const db=env.XILE_DB,tiles=deepFreeze(c.tiles),token=await beginObservation(db,scope,tiles);
-   const frames=await collectSourceFrames(env,{scope,tiles,rect,observerUid});
+   const frames=await collectSourceFrames(env,{scope,tiles,rect,observerUid,observationToken:token});
    if(!Array.isArray(frames)||!same(frames[0]?.scope,scope,keys)||env.XILE_DB!==db)
     return {ok:false,code:'source-scope-changed'};
    return publish(env,{frames,rect,observerUid},authority,{token,proofHash:pin.proofHash,db});
@@ -100,7 +100,7 @@ export function createRegionalCollisionCoordinator({collectSourceFrames,readMoti
   try{
    frames=deepFreeze(structuredClone(frames));rect=structuredClone(rect);
    const f=frames[0];if(f.throughRealMs>now()||observation&&now()-f.throughRealMs>MAX_MS)return {ok:false,code:'future-frame'};const c=await context(env,f.scope,observerUid,rect),pin=await installed(env);if(!c||!pin||!eq(sort(frames.map(x=>x.cellKey)),sort(c.tiles.map(x=>x.cellKey)))||frames.some(x=>!same(x.scope,f.scope,keys)||!same(x,f,['fromRealMs','throughRealMs','fromMotionMs','motionMs'])||!eq(x.bounds,c.tiles.find(t=>t.cellKey===x.cellKey)?.bounds)))return {ok:false,code:'incomplete-region-or-writer-fence'};
-   if(!await verifyFrameSources(env,frames,{scope:f.scope,rect,cellKeys:sort(frames.map(x=>x.cellKey)),fenceProof:pin}))return {ok:false,code:'source-watermarks-unverified'};
+   if(!await verifyFrameSources(env,frames,{scope:f.scope,rect,cellKeys:sort(frames.map(x=>x.cellKey)),fenceProof:pin,observerUid,...(observation?{observation}: {})}))return {ok:false,code:'source-watermarks-unverified'};
    const j=await Promise.all(frames.map(async x=>({...x,frameHash:await sha(x)}))),db=env.XILE_DB;
    const rows=j.map(x=>db.prepare(insertFrame).bind(x.scope.epochId,x.scope.epochAt,x.cellKey,x.scope.city,x.scope.topologyHash,x.bounds[0],x.bounds[2],x.bounds[1],x.bounds[3],x.scope.worldVersion,x.scope.worldMs,x.scope.clockRevision,x.fromRealMs,x.throughRealMs,x.fromMotionMs,x.motionMs,x.expectedRevision,x.expectedRevision+1,x.frameHash,JSON.stringify(frames.find(f=>f.cellKey===x.cellKey))));
    if(observation){
@@ -119,7 +119,7 @@ export function createRegionalCollisionCoordinator({collectSourceFrames,readMoti
  async function readRegionalCoverage(env,{claim,cells,rect,observerUid}){try{
   if(!validClaim(claim)||!unique(cells)||cells.length<1||cells.length>MAX_CELLS||!cells.every(cell)||!validRect(rect)||now()-claim.throughRealMs>MAX_MS||now()<claim.throughRealMs||typeof verifyFrameSources!=='function')return null;
   const [c,pin]=await Promise.all([context(env,claim,observerUid,rect),installed(env)]);if(!c||!pin||!eq(sort(cells),sort(c.tiles.map(x=>x.cellKey))))return null;
-  const v=await readFrames(env,claim,cells,rect);if(!v||v.frames.some(f=>!eq(f.bounds,c.tiles.find(t=>t.cellKey===f.cellKey)?.bounds))||!await verifyFrameSources(env,v.frames,{scope:pick(claim,keys),rect,cellKeys:sort(cells),fenceProof:pin}))return null;
+  const v=await readFrames(env,claim,cells,rect);if(!v||v.frames.some(f=>!eq(f.bounds,c.tiles.find(t=>t.cellKey===f.cellKey)?.bounds))||!await verifyFrameSources(env,v.frames,{scope:pick(claim,keys),rect,cellKeys:sort(cells),fenceProof:pin,observerUid}))return null;
   const issuedAt=now(),expires=issuedAt+MAX_MS,leaseId='region-lease:'+crypto.randomUUID(),claimHash=await sha(pick(claim,claimKeys)),fence=await sha([leaseId,claimHash,v.refs,pin.proofHash,issuedAt,expires]);
   await env.XILE_DB.prepare('INSERT INTO world63_region_lease_v1 VALUES(?,?,?,?,?,?,?,?,?,?,?)').bind(leaseId,claim.epochId,claim.epochAt,claimHash,fence,JSON.stringify(pick(claim,claimKeys)),JSON.stringify(v.refs),JSON.stringify(rect),pin.proofHash,issuedAt,expires).run();
   const l=await env.XILE_DB.prepare(leaseSQL).bind(leaseId).first();if(l?.active!==1)return null;

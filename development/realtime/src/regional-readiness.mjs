@@ -39,6 +39,7 @@ export async function inspectRegionalFenceSchema(db,extra=[]){
 }
 const watermarkSQL=`SELECT cell_key,category,source_owner,source_revision,receipt_id,source_digest,valid,min_x,max_x,min_y,max_y,city,topology_hash,world_version,world_ms,clock_revision,from_real_ms,through_real_ms,from_motion_ms,motion_ms
  FROM world63_region_source_watermark_v1 WHERE epoch_id=? AND epoch_at=? AND cell_key IN (SELECT value FROM json_each(?)) ORDER BY cell_key,category LIMIT 55`;
+const observationSQL=`SELECT cell_key,min_x,max_x,min_y,max_y,token,valid FROM world63_region_observation_v1 WHERE epoch_id=? AND epoch_at=? AND cell_key IN (SELECT value FROM json_each(?)) ORDER BY cell_key LIMIT 10`;
 const frameSQL=`SELECT h.cell_key,h.revision,h.frame_hash,h.valid,h.min_x,h.max_x,h.min_y,h.max_y,f.city,f.topology_hash,f.world_version,f.world_ms,f.clock_revision,f.frame_json,f.from_real_ms,f.through_real_ms,f.from_motion_ms,f.motion_ms
  FROM world63_region_frame_head_v1 h JOIN world63_region_frame_event_v1 f USING(epoch_id,epoch_at,cell_key,revision)
  WHERE h.epoch_id=? AND h.epoch_at=? AND h.cell_key IN (SELECT value FROM json_each(?)) ORDER BY h.cell_key LIMIT 10`;
@@ -94,27 +95,31 @@ export function createRegionalReadinessOwner({pins=[],providers=[],readMotionCon
   return {schema,missingOwners,ownerProofs,ready,fenceProof,writes:0}
  }
  const readInstalledFenceProof=async env=>(await inspect(env,regionalReadinessAuthority))?.fenceProof??null;
- async function verifyFrameSources(env,frames,{scope,rect,cellKeys,fenceProof}){
+ async function verifyFrameSources(env,frames,{scope,rect,cellKeys,fenceProof,observerUid,observation=null}){
   try{
-   if(!validScope(scope)||!validRect(rect)||!uniq(cellKeys)||cellKeys.length<1||cellKeys.length>9||!Array.isArray(frames)||frames.length!==cellKeys.length||!frames.every(f=>frameOk(f,scope,wall))||
+   if(!validScope(scope)||!validRect(rect)||!K(observerUid)||!uniq(cellKeys)||cellKeys.length<1||cellKeys.length>9||!Array.isArray(frames)||frames.length!==cellKeys.length||!frames.every(f=>frameOk(f,scope,wall))||
      !eq([...cellKeys].sort(),frames.map(f=>f.cellKey).sort()))return false;
    const live=await inspect(env,regionalReadinessAuthority);
    if(!live?.ready||!eq(live.fenceProof,fenceProof))return false;
-   const rows=await readRows(env.XILE_DB,watermarkSQL,scope.epochId,scope.epochAt,JSON.stringify(cellKeys));
-   if(!Array.isArray(rows)||rows.length!==6*cellKeys.length||!uniq(rows.map(r=>r.cell_key+'|'+r.category)))return false;
+   const pending=observation!==null;
+   if(pending&&(observation.db!==env.XILE_DB||observation.proofHash!==fenceProof?.proofHash||!K(observation.token)))return false;
+   const sql=pending?observationSQL:watermarkSQL;
+   const rows=await readRows(env.XILE_DB,sql,scope.epochId,scope.epochAt,JSON.stringify(cellKeys));
+   if(!Array.isArray(rows)||rows.length!==(pending?cellKeys.length:6*cellKeys.length)||!uniq(rows.map(r=>pending?r.cell_key:r.cell_key+'|'+r.category)))return false;
+   if(pending&&rows.some(r=>r.valid!==1||r.token!==observation.token||!eq([r.min_x,r.min_y,r.max_x,r.max_y],frames.find(f=>f.cellKey===r.cell_key)?.bounds)))return false;
    const by=new Map(rows.map(r=>[r.cell_key+'|'+r.category,r]));
    const owners=new Map(),bodies=new Map();
    for(const f of frames)for(const s of f.sources){
     if(owners.has(s.category)&&owners.get(s.category)!==s.sourceOwner)return false;owners.set(s.category,s.sourceOwner);
     for(const b of s.payload.sweptBodies??[]){if(bodies.has(b.id)&&!eq(bodies.get(b.id),b))return false;bodies.set(b.id,b);if(bodies.size>256)return false;}
     const r=by.get(f.cellKey+'|'+s.category),o=map.get(s.category),pin=live.ownerProofs.find(p=>p.category===s.category);
-    if(!r||!o||!pin||s.sourceOwner!==pin.sourceOwner||!rowMatches(r,f,s))return false;
-    const p=await o.verifyFrameReceipt(env,{frame:f,source:s,scope,rect,sourceFence:pin},regionalReadinessAuthority);
+    if(!o||!pin||s.sourceOwner!==pin.sourceOwner||!pending&&(!r||!rowMatches(r,f,s)))return false;
+    const p=await o.verifyFrameReceipt(env,{frame:f,source:s,scope,rect,sourceFence:pin,observerUid,...(pending?{observationToken:observation.token}: {})},regionalReadinessAuthority);
     if(p?.verified!==true||p.complete!==true||p.sameTransactionalDatabase!==true||p.db!==env.XILE_DB||p.sourceHash!==pin.sourceHash||p.ownerProofHash!==pin.proofHash||
       !same(p,s,['category','sourceOwner','receiptId','sourceRevision','sourceDigest'])||p.cellKey!==f.cellKey||!same(p.scope,scope,keys)||!eq(p.bounds,f.bounds)||!eq(p.payload,s.payload))return false
    }
    // Re-read same actual database watermarks after async provider reads.
-   const final=await readRows(env.XILE_DB,watermarkSQL,scope.epochId,scope.epochAt,JSON.stringify(cellKeys));
+   const final=await readRows(env.XILE_DB,sql,scope.epochId,scope.epochAt,JSON.stringify(cellKeys));
    return eq(rows,final)&&eq(await readInstalledFenceProof(env),fenceProof)
   }catch{return false}
  }
@@ -150,7 +155,7 @@ export function createRegionalReadinessOwner({pins=[],providers=[],readMotionCon
     frames.push(f);refs.push([r.cell_key,r.revision,r.frame_hash])
    }
    if(frames.some(f=>!same(f,frames[0],['fromRealMs','throughRealMs','fromMotionMs','motionMs'])))return deny('mixed-frame-window');
-   if(!await verifyFrameSources(env,frames,{scope:c.scope,rect,cellKeys:cells,fenceProof:readiness.fenceProof}))return deny('source-receipt-reverification-failed');
+   if(!await verifyFrameSources(env,frames,{scope:c.scope,rect,cellKeys:cells,fenceProof:readiness.fenceProof,observerUid}))return deny('source-receipt-reverification-failed');
    const [world,again]=await Promise.all([db.prepare(dbHeadSQL).first(),readRows(db,frameSQL,c.scope.epochId,c.scope.epochAt,JSON.stringify(cells))]);
    const c2=await context(env,observerUid,rect);
    if(!same(world,c.scope,['epochId','epochAt','worldVersion','worldMs'])||!eq(rows,again)||!c2||!same(c.scope,c2.scope,keys)||!eq(c.tiles,c2.tiles))return deny('frame-context-changed');
