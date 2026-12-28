@@ -1776,6 +1776,23 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
      if(municipalPanel({data:snap,city:selectedCity,scope,card,el,button,sync,visit,current,dutyCoverage:saved,refreshDutyCoverage:()=>loadMunicipalDuty(selectedCity,scope)})&&!saved&&scope)
       queueMicrotask(()=>{if(current()&&!(municipalDutySnapshot?.city===selectedCity&&municipalDutySnapshot.scope===scope))void loadMunicipalDuty(selectedCity,scope)});
     }
+    const recruitmentTicket={role:volunteerScope(),snapshot:data,city,sector,firm,tab};
+    const recruitmentGate=(function createRecruitmentClickGate({sameView,isBusy,send,openMyShift,feedback}){
+ return (row,command,{blocked=false,mine=false}={})=>{
+  if(blocked||!row?.isConnected||!sameView())return false;
+  if(isBusy()){feedback('正在同步岗位，请稍候在当前招聘页重新选择。');return false}
+  if(mine){openMyShift();return true}
+  if(!command||!Number.isSafeInteger(command.firm)||command.firm<0||!Number.isSafeInteger(command.role)||command.role<0||
+    !(command.type==='apply'||command.type==='exam'&&command.op==='begin'))return false;
+  return send(command);
+ };
+})({
+     sameView:()=>world63OwnerPlay&&!world63ReadOnly&&volunteerCurrent(recruitmentTicket.role)&&
+      recruitmentTicket.snapshot===data&&recruitmentTicket.city===city&&recruitmentTicket.sector===sector&&
+      recruitmentTicket.firm===firm&&recruitmentTicket.tab===tab&&tab===1&&
+      !visualReturnPending&&!sceneWakePending&&!sceneAsleep&&!sessionRejected,
+     isBusy:()=>busy,send:command=>sync(command),openMyShift:()=>show(3),feedback:text=>{notice.textContent=text}
+    });
     s.jobs.forEach((_,i)=>{
      const j=jobAt(f,i);
      const mine=me.firm===firm&&me.role===i,occupied=f.staff.includes(i);
@@ -1784,7 +1801,11 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
      const row=card(j.title+'　'+j.pay+' / 班',j.duty+' · '+(j.requires?'任命需 '+j.requires+' 班履历':passed?'考核已通过':needs?'须答对 '+rule.pass+' / '+rule.questions+' 题':'可直接应聘'));
      if(rule.threshold&&!j.requires)el(row,'p','原要求 '+rule.threshold+' 题 · 毕业院校减免 '+rule.bonus+' · 专业实训减免 '+rule.specialty+' · 履历减免 '+rule.practice+(rule.civil?' · 公务员至少答对一题':''));
      if(needs&&!mine&&!occupied){
-      action(row,rule.civil?'公务员招考':'岗位考核','exam',{op:'begin',firm,role:i},!!me.exam||!f.hiring||!f.open||!!f.sealed);
+      if(world63OwnerPlay){
+       const blocked=!!me.exam||!f.hiring||!f.open||!!f.sealed||data.paused;
+       const command={type:'exam',op:'begin',firm:recruitmentTicket.firm,role:i};
+       button(row,rule.civil?'公务员招考':'岗位考核',()=>recruitmentGate(row,command,{blocked}),blocked);
+      }else action(row,rule.civil?'公务员招考':'岗位考核','exam',{op:'begin',firm,role:i},!!me.exam||!f.hiring||!f.open||!!f.sealed);
       return
      }
      const npc=publicCandidate(f.crew?.[i],firm,i);
@@ -1795,9 +1816,12 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
       else button(row,'联系'+npc.name,()=>show(7));
       if(me.bag?.[6])action(row,'一起用餐 · 交情 '+(me.friends?.[index]?.trust||0),'shareMeal',{resident:index},me.friends?.[index]?.tick===data.tick);
      }else el(row,'small','候补信息待确认');
+     const blocked=!mine&&(data.paused||!f.open||!f.hiring||!!f.sealed||occupied||!!work||j.requires>(me.xp[firm]||0)+(me.training?.[firm]||0));
+     const command={type:'apply',firm:recruitmentTicket.firm,role:i};
      button(row,mine?'我的班次':occupied?'在职':j.requires?'申请任命':'应聘',()=>{
+      if(world63OwnerPlay)return recruitmentGate(row,command,{blocked,mine});
       if(mine)show(3);else sync({type:'apply',firm,role:i})
-     },!mine&&(data.paused||!f.open||!f.hiring||!!f.sealed||occupied||!!work||j.requires>(me.xp[firm]||0)+(me.training?.[firm]||0)))
+     },blocked)
     });
    }else{
     el(r,'p','公司资金 '+f.cash+' · 贷款 '+f.debt+' · 信誉 '+f.reputation+' · '+f.branches+' 个网点');
