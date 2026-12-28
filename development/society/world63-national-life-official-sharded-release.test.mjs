@@ -36,7 +36,7 @@ function mock(){
    for(const [k,v]of body.entries())if(k!=='metadata')files.push({name:k,code:await v.text()});
    const rec={vid,meta,files,etag:'etag-'+vid};
    if(!scripts.has(name))scripts.set(name,{versions:new Map(),active:vid,schedules:[],private:false});
-   const s=scripts.get(name);s.versions.set(vid,rec);if(method==='PUT')s.active=vid;return {result:{id:vid}};
+   const s=scripts.get(name);s.versions.set(vid,rec);s.latest=vid;if(method==='PUT')s.active=vid;return {result:{id:vid}};
   }
   const s=scripts.get(name);assert.ok(s);const rec=s.versions.get(s.active);
   if(op==='subdomain'){
@@ -52,7 +52,7 @@ function mock(){
    return{result:{deployments:[{versions:[{version_id:s.active,percentage:100}]}]}};
   }
   if(op==='versions'){const v=s.versions.get(version);assert.ok(v);return{result:{id:version,resources:{bindings:v.meta.bindings,script_runtime:{compatibility_date:v.meta.compatibility_date},script:{etag:v.etag}}}}}
-  if(op==='settings')return{result:{bindings:rec.meta.bindings,compatibility_date:rec.meta.compatibility_date}};
+  if(op==='settings'){const latest=s.versions.get(s.latest);return{result:{bindings:latest.meta.bindings,compatibility_date:latest.meta.compatibility_date}}}
   if(op==='content')return '--BOUNDARY\r\n'+rec.files.map(f=>'Content-Disposition: form-data; name="'+f.name+'"\r\n\r\n'+f.code+'\r\n--BOUNDARY').join('\r\n')+'--\r\n';
   throw Error('unexpected control path');
  }};
