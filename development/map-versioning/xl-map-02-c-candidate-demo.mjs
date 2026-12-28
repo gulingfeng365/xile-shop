@@ -13,7 +13,7 @@ const authority={candidateOnly:true,formalWriteAuthorized:false,formalRestoreAut
 const deny=(reason,status=400)=>json({ok:false,reason,...authority},status);
 export function candidateDemoHtml(revision){
  const safe=String(revision).replace(/[^a-zA-Z0-9._:-]/g,'');
- return '<!doctype html><html lang="zh"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>住宅候选隔离演示</title><style>body{font:16px sans-serif;margin:1rem;max-width:40rem}label,button{display:block;margin:.5rem 0}select,input{max-width:100%;font:inherit}img{max-width:100%}#status{white-space:pre-wrap}</style><body data-revision="'+safe+'"><h1>住宅候选隔离演示</h1><p>仅候选路线，不是入住、正式到场、真实楼梯或存档。</p><label>行政区<input id="districtId" autocomplete="off"></label><button id="loadBuildings">读取公开楼栋</button><label>楼栋<select id="buildingSelect"></select></label><button id="openCandidate">打开授权候选</button><label>候选楼层<select id="floorSelect"></select></label><button id="floorPreview">楼层预览</button><img id="preview" alt="仅候选楼层多边形预览"><label>目标旧号门<select id="roomSelect"></select></label><button id="startRoute">规划到门</button><button id="advanceRoute">下一候选步骤</button><button id="returnOutside">原门返回</button><pre id="status" role="status"></pre><script type="module" src="'+BASE+'/client.mjs"></script></body></html>';
+ return '<!doctype html><html lang="zh"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>住宅候选隔离演示</title><style>body{font:16px sans-serif;margin:1rem;max-width:40rem}label,button{display:block;margin:.5rem 0}select,input{max-width:100%;font:inherit}#previewFrame{position:relative;display:inline-block;max-width:100%}#preview{max-width:100%;display:block}#doorOverlay{position:absolute;inset:0;pointer-events:none}#doorOverlay button{position:absolute;transform:translate(-50%,-50%);margin:0;padding:.2rem;pointer-events:auto;font-size:12px}#status{white-space:pre-wrap}</style><body data-revision="'+safe+'"><h1>住宅候选隔离演示</h1><p>仅候选路线，不是入住、正式到场、真实楼梯或存档。</p><label>行政区<input id="districtId" autocomplete="off"></label><button id="loadBuildings">读取公开楼栋</button><label>楼栋<select id="buildingSelect"></select></label><button id="openCandidate">打开授权候选</button><label>候选楼层<select id="floorSelect"></select></label><button id="floorPreview">楼层预览</button><div id="previewFrame"><img id="preview" alt="仅候选楼层多边形预览"><div id="doorOverlay" aria-label="候选房号门点"></div></div><label>目标旧号门<select id="roomSelect"></select></label><button id="qualification">核对自身原住房绑定（仅只读）</button><button id="startRoute">规划到门</button><button id="advanceRoute">下一候选步骤</button><button id="returnOutside">原门返回</button><pre id="status" role="status"></pre><script type="module" src="'+BASE+'/client.mjs"></script></body></html>';
 }
 // Public per-district index exposes no private unit keys. It relies on the
 // existing A public source directory adapter supplied by the host.
@@ -37,10 +37,11 @@ export function createCandidateDemoIndex(archive,readPublicDistrict,{maxResident
  if(typeof readPublicDistrict!=='function'||!Number.isInteger(maxResidentDistricts)||maxResidentDistricts<1||maxResidentDistricts>32)throw Error('public district owner reader and bounded cache required');
  const pins=new Map(archive.manifest.districts.map(d=>[d.district,d.digest]));
  const groups=new Map(archive.districts.map(d=>[d.district,d.data.buildings]));
- const cache=new Map();let hits=0,misses=0;
+ const cache=new Map();let hits=0,misses=0,lastRegistryDigest=null;
  return {async readPublicDistrict(district,revision){
   const r=await readPublicDistrict(district,revision);if(!r||r.revision!==revision||r.district!==district||!id(r.registryDigest)||!Array.isArray(r.rows)||!pins.has(district))return null;
   const sourcePin={revision,registryDigest:r.registryDigest,archiveDigest:archive.manifest.digest,districtDigest:pins.get(district)};
+  if(lastRegistryDigest!==null&&lastRegistryDigest!==r.registryDigest)cache.clear();lastRegistryDigest=r.registryDigest;
   const key=hash([sourcePin,r.rows.map(x=>x.id)]);
   if(cache.get(district)?.key===key){hits++;const value=cache.get(district);cache.delete(district);cache.set(district,value);return structuredClone(value.result);}
   misses++;
@@ -65,7 +66,7 @@ export function readCandidateFloorSvg(map,review,group,floor,options={}){
  return exact?renderResidentialFloorSvg({...c.original,expansion:exact.plan},'expansion'):null;
 }
 const cleanSvg=s=>typeof s==='string'&&s.length<250000&&s.startsWith('<svg ')&&!/<script|foreignObject|\son\w+=|(?:href|src)\s*=|<!/i.test(s);
-export function createCandidateDemoHandler({revision,readPublicDistrict,readCandidateGroup,authorizeCandidate,readFloorSvg,clientSource,secret=randomBytes(32),maxResidentGraphs=16}={}){
+export function createCandidateDemoHandler({revision,readPublicDistrict,readCandidateGroup,authorizeCandidate,readFloorSvg,readOwnRentalQualification,clientSource,secret=randomBytes(32),maxResidentGraphs=16}={}){
  if(!id(revision)||typeof readPublicDistrict!=='function'||typeof readCandidateGroup!=='function'||typeof authorizeCandidate!=='function'||typeof readFloorSvg!=='function'||typeof clientSource!=='string'||!Buffer.isBuffer(secret)||secret.length<32||!Number.isInteger(maxResidentGraphs)||maxResidentGraphs<1||maxResidentGraphs>64)throw Error('isolated demo owner dependencies required');
  const graphs=new Map();let graphHits=0,graphMisses=0;
  const validPin=p=>p?.revision===revision&&id(p.registryDigest)&&id(p.archiveDigest)&&id(p.districtDigest);
@@ -87,7 +88,7 @@ export function createCandidateDemoHandler({revision,readPublicDistrict,readCand
   const pin=await membership(b.district,b.building);if(!pin)return null;
   const entry=await readCandidateGroup(b.district,b.building,revision,pin);if(!entry?.group||!validPin(entry.sourcePin)||pinKey(pin)!==pinKey(entry.sourcePin))return null;
   const group=entry.group,sourcePinDigest=pinKey(pin),scopeDigest=sign('candidate-scope:'+permit.scope),scopeKey=scopeDigest+':'+b.building+':',key=scopeKey+sourcePinDigest;
-  for(const oldKey of graphs.keys())if(oldKey.startsWith(scopeKey)&&oldKey!==key)graphs.delete(oldKey);
+  for(const oldKey of graphs.keys())if(oldKey.includes(':'+b.building+':')&&!oldKey.endsWith(':'+sourcePinDigest))graphs.delete(oldKey);
   let graph=graphs.get(key);if(graph){graphHits++;graphs.delete(key);graphs.set(key,graph);}else{graphMisses++;graph=buildCandidateInteriorNavigation(group);graphs.set(key,graph);while(graphs.size>maxResidentGraphs)graphs.delete(graphs.keys().next().value);}
   if(!graph.graphDigest||graph.door!==b.building)return null;return {group,graph,selectors:selectors(graph),district:b.district,building:b.building,sourcePinDigest,scopeDigest};
  }
@@ -121,7 +122,7 @@ export function createCandidateDemoHandler({revision,readPublicDistrict,readCand
     const r=await readPublicDistrict(district,revision);if(!r||r.revision!==revision||r.district!==district||!validPin(r.sourcePin))return deny('public-district-unavailable',404);
     return json({ok:true,revision,district,sourcePinDigest:pinKey(r.sourcePin),rows:r.rows.map(x=>({id:x.id,candidateGraphAvailable:x.candidateGraphAvailable===true,candidateFloorCount:x.candidateFloorCount,candidateEntryAvailable:x.candidateEntryAvailable===true})),...authority});
    }
-   if(method!=='POST'||!['/candidate','/floor','/route','/resume','/advance'].some(p=>u.pathname===BASE+p))return deny('route-not-found',404);
+   if(method!=='POST'||!['/candidate','/floor','/qualification','/route','/resume','/advance'].some(p=>u.pathname===BASE+p))return deny('route-not-found',404);
    if(Number(request.headers.get('content-length'))>16000)return deny('oversized-request',413);
    const bodyText=await request.text();if(bodyText.length>16000)return deny('oversized-request',413);let b;try{b=JSON.parse(bodyText);}catch{return deny('invalid-json');}
    if(!b||b.revision!==revision)return deny('stale-or-invalid-revision',409);
@@ -134,9 +135,25 @@ export function createCandidateDemoHandler({revision,readPublicDistrict,readCand
    if(b.graphDigest!==c.graph.graphDigest||b.sourcePinDigest!==c.sourcePinDigest)return deny('candidate-source-or-graph-changed',409);
    if(u.pathname===BASE+'/floor'){
     if(!Number.isInteger(b.floor)||!c.graph.verifiedCandidateFloors.includes(b.floor))return deny('unverified-candidate-floor');
-    const doors=[...c.selectors].filter(([,n])=>n.floor===b.floor).map(([selector,n])=>({selector,roomNumber:n.id.split('#')[1]}));
+    const sourceFloor=c.group.floors.find(f=>f.floor===b.floor),outline=sourceFloor?.worldGeometry?.outline?.coordinates?.[0],origin=sourceFloor?.worldGeometry?.origin;
+    if(!outline||!origin)return deny('candidate-preview-unavailable',404);
+    const w=Math.max(...outline.map(p=>p[0]))-Math.min(...outline.map(p=>p[0])),h=Math.max(...outline.map(p=>p[1]))-Math.min(...outline.map(p=>p[1]));
+    const doors=[...c.selectors].filter(([,n])=>n.floor===b.floor).map(([selector,n])=>({selector,roomNumber:n.id.split('#')[1],
+      marker:{xPercent:(n.point[0]-origin[0]+5)/(w+10)*100,yPercent:(n.point[1]-origin[1]+24)/(h+30)*100}}));
+    if(doors.some(d=>![d.marker.xPercent,d.marker.yPercent].every(x=>Number.isFinite(x)&&x>=0&&x<=100)))return deny('candidate-marker-unverified');
     if(!b.showSvg)return json({ok:true,floor:b.floor,doors,svg:null,...authority});
     const svg=await readFloorSvg(c.group,b.floor);return cleanSvg(svg)?json({ok:true,floor:b.floor,doors,svg,...authority}):deny('candidate-preview-unavailable',404);
+   }
+   if(u.pathname===BASE+'/qualification'){
+    const node=c.selectors.get(b.selector);if(node?.kind!=='private-room-door-only')return deny('unknown-candidate-selector');
+    let value=null;
+    if(typeof readOwnRentalQualification==='function')try{value=await readOwnRentalQualification(request,{revision,district:c.district,building:c.building,homeId:node.id,graphDigest:c.graph.graphDigest,sourcePinDigest:c.sourcePinDigest,candidateScopeDigest:c.scopeDigest});}catch{}
+    // Only bounded read status. Never return personal snapshot, lease/title,
+    // actor identifiers, money or candidate/actual access permissions.
+    const statuses=new Set(['owner-evidence-unavailable','own-native-binding-unverified','own-native-binding-expired','legacy-address-binding-unverified','own-native-binding-not-selected-address','own-native-title-binding-verified','own-native-lease-binding-verified','owner-evidence-changed']);
+    const evidence=new Set(['unknown','verified-frame-only','verified-own-binding-only']);
+    return json({ok:true,rentalQualification:{status:statuses.has(value?.status)?value.status:'owner-evidence-unavailable',
+      ownerEvidence:evidence.has(value?.ownerEvidence)?value.ownerEvidence:'unknown',formalEntryEligible:null,...authority}});
    }
    if(u.pathname===BASE+'/route'){
     const targetNode=c.selectors.get(b.to);if(!targetNode)return deny('unknown-candidate-selector');
