@@ -1,6 +1,6 @@
 import {refuse} from './gateway.mjs';
 import {Region} from './region.mjs';
-import {regionKey,validGrant} from './access.mjs';
+import {regionKey,validGrant,sameActor} from './access.mjs';
 
 // Only callable through a private service binding. The outside route never
 // forwards headers provided by the browser, cookies, sessions or raw uid.
@@ -12,6 +12,13 @@ export function openRegion(env,key,grant){
  return bound(env,key).fetch(internal+'open',{headers:{
   Upgrade:'websocket','X-RT-Grant':JSON.stringify(grant)
  }});
+}
+// Same-region refresh of a trusted owner grant, not a browser position API.
+// Do not forward account IDs, cookies, session tokens or arbitrary metadata.
+const grantFields=['world','epoch','owner','alias','life','handle','expires','version','x','y','room','active','allowed','vehicle','canRide'];
+function grantPayload(p){return Object.fromEntries(grantFields.filter(k=>Object.hasOwn(p,k)).map(k=>[k,p[k]]))}
+export function confirmRegion(env,key,grant){
+ return bound(env,key).fetch(internal+'confirm',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(grantPayload(grant))});
 }
 export function revokeRegion(env,key,handle){
  return bound(env,key).fetch(internal+'revoke',{method:'POST',body:handle});
@@ -53,8 +60,31 @@ export function areaClass({bounds,current,create=options=>new Region(options),on
     clearInterval(this.timer);this.timer=null;
    }
   }
+  async confirmRequest(request){
+   // This method is reachable only through the private Area binding. The
+   // original owner must first update its synchronous current() fence.
+   // An unbound or unverified service cannot establish that authority here.
+   if(request.headers.get('Content-Type')!=='application/json')return refuse(415);
+   let p;
+   try{const text=await request.text();if(text.length>2048)return refuse(413);p=JSON.parse(text)}catch{return refuse(400)}
+   if(!p||Array.isArray(p)||typeof p!=='object'||Object.keys(p).some(k=>!grantFields.includes(k))||!validGrant(p,bounds,Date.now()))return refuse(403);
+   const key=regionKey(p,bounds);
+   if(this.env.XLRT_AREAS.idFromName(key).toString()!==this.ctx.id.toString())return refuse(403);
+   if(!this.area||this.area.key!==key)return refuse(409);
+   const c=this.area.members.get(p.alias);
+   // Never use a stale or cross-owner refresh to revoke a new connection.
+   // Transfer/out-of-region, room changes, and generation replacement must
+   // use the existing owner handoff/revoke; only a live same-grant advance.
+   if(!c||!c.ready||c.closed||c.frozen||c.actor.room!==p.room||!sameActor(c.actor,p)||c.actor.owner!==p.owner||p.version<=c.actor.version)return refuse(409);
+   if(!this.area.check(c,this.area.now()))return refuse(409);
+   if(!this.area.valid(p))return refuse(403);
+   if(!this.area.confirm(c,p))return refuse(409);
+   this.batch.change(this.area);
+   return refuse(204);
+  }
   async fetch(request){
    if(request.method==='POST'){
+    if(request.url===internal+'confirm')return this.confirmRequest(request);
     if(request.url===internal+'disable')this.area?.stop();
     else if(request.url===internal+'revoke')this.area?.revoke(await request.text());
     else return refuse(404);
