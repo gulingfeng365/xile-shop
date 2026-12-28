@@ -9,15 +9,18 @@ import {openingRoster,restoreV3Ranks,dwelling,postInfo,check,sum,upper,
  child,senior,employedFlag,workedFlag} from './national-roster.mjs';
 import {planWorksites,routeFor} from './national-worksites.mjs';
 import {incomeByDistrict,initialSavings} from './national-savings.mjs';
-import {attributes,careerEvent,wage,startCareers,moveCareers,settleTransfers,closePayroll} from './national-careers.mjs';
+import {attributes,openingExperience,entryStatus,careerEvent,wage,startCareers,moveCareers,settleTransfers,closePayroll} from './national-careers.mjs';
+import {closeJourneys,commuteOf,shoppingVisits} from './national-day-travel.mjs';
+import {dailyBusCapacity} from './national-ridership.mjs';
 import {feedDistrict} from './national-kitchen.mjs';
-import {censusStore} from './national-store.mjs';
+import {applyProvision} from './national-provision.mjs';
+import {censusStore,policy} from './national-store.mjs';
 
-const placeCounts=['population','households','minor','retired','workingAge','jobs','employed','employedNow',
+const placeCounts=['population','households','minor','retired','workingAge','jobs','employed','employedNow','walkOnly','busRiders','busDenied','busLegs',
  'jobseekers','students','inactive','newHires','promotions','transfers','separations','trained','worked',
  'resting','underfunded','unreachable','paidShifts','commuteLegs','commuteMinutes','crossSettlement',
  'earned','spent','bought','shoppers','portions','fedPeople','unmet','stockGap','unaffordable','soldOut',
- 'hungry','pantry','cash'];
+ 'hungry','pantry','cash','sharedPortions','donorHomes','giftPacks','productionTax','residentReturn','relievedHomes'];
 const districtCounts=['units','advertised','produced','inventory','businessCash','openingCash','openingBusiness',
  'sent','received','freightPaid','freightEarned','reserved'];
 const total=values=>values.reduce((x,y)=>x+y,0);
@@ -33,11 +36,12 @@ function summary(p,day){
 
 function work(d,day,book,careers,prior,cash,pressure,places,origin){
  const {assignment,events,commitment,advertised,separations}=moveCareers(d,book,careers,day,prior,origin);
+ const homeAt=new Uint16Array(d.population);
  const flags=Buffer.alloc(d.population),tasks=industries.map(()=>[0,0,0,0,0]);
  const {funds,payroll,experience}=careers;
  const shortage=!prior||prior.soldOut>0;
  for(const [k,{home,end}] of book.places.entries()){
-  const r=places[k],flows=new Map();
+  const r=places[k],flows=new Map(),queued=d.places[k].kind==='main'?new Map():null;
   for(let h=home;h<end;h++){
    const first=book.families[h],last=book.families[h+1];
    const need=cash[h]<(last-first)*18;
@@ -93,15 +97,21 @@ function work(d,day,book,careers,prior,cash,pressure,places,origin){
      flow=[trip.start,trip.end+(extra?shiftMs/60000:0),trip.walkMinutes,0,trip.destination];
      flows.set(key,flow);
     }
+    homeAt[i]=flow[1]+trip.walkMinutes;
+    if(queued&&flow[3]<dailyBusCapacity){
+     if(!flow[3])queued.set(flow,[]);
+     queued.get(flow).push(i);
+    }
     flow[3]++;
    }
   }
   r.flows=[...flows.values()];
+  closeJourneys(r,queued,homeAt);
   check(r.employedNow===r.worked+r.resting+r.underfunded+r.unreachable&&
    r.employedNow+r.jobseekers+r.students+r.inactive===r.workingAge,'labour-account');
  }
  check(separations===sum(places,'separations'),'separation-count');
- return {tasks,flags,events,advertised};
+ return {tasks,flags,events,advertised,homeAt};
 }
 
 function simulate(d,book,day,old,income,origin,plan){
@@ -114,28 +124,37 @@ function simulate(d,book,day,old,income,origin,plan){
  check(!prior||prior.cash===openingCash&&prior.businessCash===openingBusiness,'cash-checkpoint');
  settleTransfers(careers,book,move.freightEarned-move.freightPaid);
  const places=d.places.map(p=>summary(p,day));
- const {flags,tasks,events,advertised}=work(d,day,book,careers,prior,cash,pressure,places,origin);
+ const {flags,tasks,events,advertised,homeAt}=work(d,day,book,careers,prior,cash,pressure,places,origin);
  const produced=Math.min(total(tasks[10])*24,total(tasks[8])*32,total(tasks[7])*16,total(tasks[6])*12);
- const buyers=new Uint8Array(d.population);
+ const buyers=new Uint8Array(d.population),homes=cash.length;
+ const receipts={packs:new Uint8Array(homes),spent:new Uint8Array(homes),shared:new Int8Array(homes),
+  benefits:new Uint16Array(homes),taxByUnit:new Uint32Array(book.units)};
+ applyProvision({day,book,careers,flags,events,pressure,cash,pantry,reports:places,produced,
+  benefits:receipts.benefits,taxByUnit:receipts.taxByUnit});
  const stock=(prior?.inventory??0)+move.received-move.sent;
  check(stock>=0,'supply-inventory');
  const {inventory,businessCash}=feedDistrict({day,book,flags,pressure,cash,pantry,reports:places,
-  inventory:stock+produced,businessCash:total(careers.funds),buyers});
+  inventory:stock+produced,businessCash:total(careers.funds),buyers,sharing:true,receipts});
+ shoppingVisits(book,places,homeAt,buyers);
  for(let i=0;i<buyers.length;i++)if(buyers[i])events[i]|=buyer;
- const report={district:d.district,city:d.city,day,tasks,places,policy:'c38-local-day-v4',
+ const report={district:d.district,city:d.city,day,tasks,places,policy,
   supplyDigest:plan.digest,units:book.units,reserved:total(book.fixed),advertised,produced,openingCash,
   openingBusiness,inventory,businessCash,...move};
  for(const key of placeCounts)report[key]=sum(places,key);
  const before=prior?.employedNow??(book.posts+(prior?.hired??0));
  check(closePayroll(careers,book,report.spent)===businessCash&&
   report.cash+businessCash===openingCash+openingBusiness+move.freightEarned-move.freightPaid&&
-  report.cash===openingCash+report.earned-report.spent&&
+  report.cash===openingCash+report.earned+report.residentReturn-report.spent&&
+  report.productionTax===report.residentReturn&&total(receipts.taxByUnit)===total(receipts.benefits)&&
   report.earned===total(careers.payroll)&&report.inventory+report.bought===stock+produced&&
+  report.sharedPortions<=report.fedPeople&&report.donorHomes<=report.households&&
+  report.giftPacks<=report.donorHomes&&report.giftPacks<=report.bought&&
   report.unmet+report.portions===2*d.population-report.minor&&report.unmet===report.unaffordable+report.stockGap&&
   report.pantry+report.portions===(prior?.pantry??0)+2*report.bought&&
+  report.walkOnly+report.busRiders===report.worked&&report.busLegs===report.busRiders*2&&
   report.hungry+report.fedPeople===d.population&&report.worked*2===report.commuteLegs&&
   before+report.newHires-report.separations===report.employedNow,'national-ledger-conservation');
- return {report,flags,pressure,cash,careers,events,pantry};
+ return {report,flags,pressure,cash,careers,events,pantry,receipts};
 }
 
 function classify(slot,book,d,k,state,minute,income){
@@ -146,27 +165,35 @@ function classify(slot,book,d,k,state,minute,income){
  const job=postInfo(book,rank),worked=!!(flags&workedFlag),isBuyer=!!(events&buyer);
  const start=480+60*(i%4),end=start+shiftMs/60000;
  const route=job?(old?{start,end,depart:start-30,arrive:end+30,walkMinutes:30}:routeFor(book,local,rank,i,events&second)):null;
+ const transit=worked?commuteOf(state.report.places[local],i,minute):null;
  let activity='home',position=null;
  if(job){
   Object.assign(job,{start:route.start,end:route.end,depart:route.depart,arrive:route.arrive,
    destination:route.destination??p.id,walkMinutes:route.walkMinutes});
   if(worked){
-   if(old)activity=minute<route.depart?'home':minute<start?'outbound':minute<end?'working':minute<route.arrive?'returning':'home';
+   if(transit){
+    job.bus=transit.bus;
+    job.depart=transit.depart;
+    job.arrive=transit.arrive;
+    ({activity,position}=transit);
+   }else if(old)activity=minute<route.depart?'home':minute<start?'outbound':minute<end?'working':minute<route.arrive?'returning':'home';
    else ({activity,position}=book.commute.at(route,minute));
-  }else if(day&&minute>=start&&minute<end)activity=events&rest?'rest':'cancelled';
+  }else if(day&&minute>=route.start&&minute<route.end)activity=events&rest?'rest':'cancelled';
  }else if(day&&minute>=480&&minute<960){
-  activity=flags&child?'study':flags&senior?'retired':events===7?'inactive':
+  activity=flags&child?'study':flags&senior?'retired':(events&7)===7?'inactive':
    (events&7)===5?'training':(events&7)===6?'study':'seeking';
  }
- const buyAt=Math.max(1080,worked?route.arrive:0);
+ const buyAt=Math.max(1080,worked?job.arrive:0);
  if(isBuyer&&minute>=buyAt&&minute<buyAt+60){activity='shopping';position=null}
  const area=flags&child?'minor':flags&senior?'retired':'workingAge';
  return {formal:false,day,slot,place:p.id,householdFirst:origin+book.families[h],
   dwelling:dwelling(p,h-book.places[local].home),members:book.families[h+1]-book.families[h],
   closingCash:(state?.cash??initialSavings(d,book,income))[h],pantry:state?.pantry?.[h]??0,
-  ageGroup:area,career:area==='workingAge'?attributes(i,state?.careers?.experience[i]??0,origin):null,
+  ageGroup:area,career:area==='workingAge'?attributes(i,state?.careers?.experience[i]??openingExperience(d,book,i,rank),origin):null,
   job,openingJob:postInfo(book,book.assignment[i]),event:day?careerEvent(events&7):'opening',
-  activity,position,worked,paidShifts:worked?(events&second?2:1):0,buyer:isBuyer,
+  activity,position:position?.slice()??null,
+  travelMode:activity==='shopping'?'walk':transit?.mode??(['outbound','returning'].includes(activity)?'walk':null),
+  shopAt:isBuyer?buyAt:null,worked,paidShifts:worked?(events&second?2:1):0,buyer:isBuyer,
   servings:flags>>4,daysWithoutFood:state?.pressure[i]??0};
 }
 

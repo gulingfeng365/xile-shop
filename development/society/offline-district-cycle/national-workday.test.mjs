@@ -40,7 +40,7 @@ test('national census resumes at a district boundary and conserves two full work
  assert.equal(a.worked+a.resting,a.employed);
  for(const r of reports){
   assert.equal(r.tasks.flat().reduce((x,y)=>x+y),r.paidShifts);
-  assert.equal(r.openingCash+r.earned,r.spent+r.cash);
+  assert.equal(r.openingCash+r.earned+r.residentReturn,r.spent+r.cash);
   assert.equal(r.inventory+r.bought,r.produced);
   assert.equal(r.commuteLegs,2*r.worked);
   assert.equal(r.fedPeople+r.hungry,r.population);
@@ -71,14 +71,17 @@ test('national census resumes at a district boundary and conserves two full work
  assert.ok(b.newHires>0&&b.newHires<=b.advertised&&b.newHires<opening.vacant);
  assert.equal(b.employedNow,a.employedNow+b.newHires);
  assert.equal(b.sent,b.received);
+ assert.equal(b.productionTax,b.residentReturn);
+ assert.ok(b.residentReturn>0&&b.relievedHomes>0);
  assert.ok(b.sent>0);
  assert.equal(b.freightPaid,b.freightEarned);
- assert.equal(b.cash,a.cash+b.earned-b.spent);
+ assert.equal(b.cash,a.cash+b.earned+b.residentReturn-b.spent);
  assert.equal(a.businessCash+a.cash,b.businessCash+b.cash);
  assert.equal(a.inventory+b.produced,b.bought+b.inventory);
  assert.equal(b.unmet+b.portions,2*b.population-b.minor);
  assert.equal(a.pantry+2*b.bought,b.pantry+b.portions);
  assert.equal(b.unmet,b.stockGap+b.unaffordable);
+ assert.ok(b.sharedPortions>0&&b.giftPacks<=b.donorHomes&&b.giftPacks<=b.bought);
  assert.ok(b.soldOut>0&&b.unaffordable>0);
  assert.deepEqual(resident(0).job.workplace,person.job.workplace);
  assert.equal(resident(0).job.rank,person.job.rank);

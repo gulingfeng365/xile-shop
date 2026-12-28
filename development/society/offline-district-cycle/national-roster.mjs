@@ -1,7 +1,7 @@
 // The opening book is immutable. Settlement slots are coordinates *within
 // this isolated projection*, never CID, title, or registered home keys.
 import {markets,establishment} from '../../../site/city2d-employment.js';
-import {industries} from '../../../site/city2d-jobs.js';
+import {jobAt} from '../../../site/city2d-jobs.js';
 
 export const child=1, senior=2, employedFlag=4, workedFlag=8;
 export const sum=(rows,key)=>rows.reduce((s,r)=>s+r[key],0);
@@ -166,7 +166,7 @@ export function postInfo(book,rank){
  if(rank===-1)return null;
  check(Number.isInteger(rank)&&rank>=0&&rank<book.capacity);
  const sector=book.sector[rank],role=book.role[rank],row=book.rows[sector];
- const n=book.unit[rank]-book.firstUnit[sector];
+ const n=book.unit[rank]-book.firstUnit[sector],workplace=establishment(row.key,n);
  return {rank,sector,role,initialVacancy:rank>=book.posts,reserved:!!book.fixed[rank],
-  workplace:establishment(row.key,n),...industries[sector].jobs[role]};
+  workplace,...jobAt(workplace,role)};
 }

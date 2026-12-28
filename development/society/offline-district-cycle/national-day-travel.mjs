@@ -1,0 +1,61 @@
+// Link a finite schedule to actual residents of the isolated simulation.
+// Optional transit evidence is kept with the day, so reloading an old day
+// never reallocates a seat against a new transport plan.
+import {nationalRidership,ridershipAt} from './national-ridership.mjs';
+import {check} from './national-roster.mjs';
+
+const ms=60000;
+export function closeJourneys(r,queued,homeAt){
+ Object.assign(r,{busRiders:0,busLegs:0,busDenied:0,walkOnly:r.worked});
+ if(!queued)return;
+ const city=nationalRidership([r]).cities[0];
+ if(!city)return;
+ r.busDenied=city.denied;
+ r.rides=[];
+ for(const t of city.trips){
+  const group=queued.get(r.flows[t.flowIndex]);
+  const slots=group.slice(t.first,t.first+t.count);
+  check(slots.length===t.count,'bus-passengers');
+  const depart=Math.ceil(t.outbound.departMs/ms),arrive=Math.ceil(t.inbound.arriveMs/ms);
+  const delta=t.start-depart+arrive-t.end-2*t.walkMinutes;
+  r.commuteMinutes+=delta*t.count;
+  for(const i of slots){
+   check(homeAt[i]===t.end+t.walkMinutes,'bus-journey');
+   homeAt[i]=arrive;
+  }
+  r.rides.push({...t,slots});
+  r.busRiders+=slots.length;
+ }
+ r.busLegs=r.busRiders*2;
+ r.walkOnly-=r.busRiders;
+ check(r.walkOnly===city.walkOnly&&r.busLegs===city.busLegs,'bus-ledger');
+}
+export function commuteOf(r,i,minute){
+ for(const t of r?.rides??[]){
+  const offset=t.slots.indexOf(i);
+  if(offset<0)continue;
+  const summary=({vehicleId,from,to,boardMs,alightMs,seatFirst})=>({vehicleId,from,to,boardMs,alightMs,seat:seatFirst+offset});
+  const now=ridershipAt(t,minute);
+  check(now,'unavailable-bus');
+  return {...now,depart:Math.ceil(t.outbound.departMs/ms),arrive:Math.ceil(t.inbound.arriveMs/ms),
+   bus:{outbound:summary(t.outbound),inbound:summary(t.inbound)}};
+ }
+ return null;
+}
+
+// A household sends one adult. Someone on a late shift cannot also be
+// counted in the evening shop until their return trip has finished.
+export function shoppingVisits(book,r,homeAt,buyers){
+ for(const [k,{home,end}] of book.places.entries()){
+  const groups=new Map();
+  let shoppers=0;
+  for(let i=book.families[home];i<book.families[end];i++)if(buyers[i]){
+   const start=Math.max(1080,homeAt[i]);
+   check(start+60<=1440,'late-shopper');
+   groups.set(start,1+(groups.get(start)??0));
+   shoppers++;
+  }
+  check(shoppers===r[k].shoppers,'shoppers');
+  r[k].visits=[...groups].sort((a,b)=>a[0]-b[0]);
+ }
+}

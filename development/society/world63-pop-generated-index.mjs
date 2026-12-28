@@ -1,7 +1,7 @@
 // Formal-world deterministic POP INDEX v1; no generated account/CID, no
 // population-sized allocations, no private data or simulated pilot imports.
 import {markets,scaleOf,establishmentForWorker} from '../../site/city2d-employment.js';
-import {industries} from '../../site/city2d-jobs.js';
+import {industries,jobAt} from '../../site/city2d-jobs.js';
 import {readWorld63Epoch} from './world63-visual-return.mjs';
 import {populationBaselineV1} from './world63-pop-generated-baseline-v1.mjs';
 const nat=n=>Number.isSafeInteger(n)&&n>=0;
@@ -91,7 +91,7 @@ export function openingOccupationSlot(ordinal){
   if(!site)return null;
   let role=0;
   for(const n of allocRole(workers)){if(rank<n)break;rank-=n;role++}
-  const {title,duty}=industries[sector].jobs[role];
+  const {title,duty}=jobAt(site.firm,role);
   return {source:populationIndexVersion,modelOnly:true,actualAssignment:false,ordinal,district:d.id,sector,role,
    title,duty,unit:site.firm.name,unitId:site.firm.id,post:site.seat+1};
  }

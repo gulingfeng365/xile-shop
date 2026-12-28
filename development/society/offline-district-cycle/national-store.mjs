@@ -18,15 +18,22 @@ function digest(row){
 }
 // Largest district state is processed independently. Position owners are
 // stored by rank, so two slots cannot occupy the same post in this format.
-function columns(n,h,r,u){
- return [[Float64Array,u,'funds'],[Uint32Array,r,'holders'],[Uint32Array,u,'revenue'],
-  [Uint32Array,u,'payroll'],[Uint8Array,u,'loss'],[Uint8Array,n,'experience'],
-  [Uint8Array,h,'pantry'],[Uint8Array,n,'events']];
+// Largest element sizes come first, so every packed view is aligned.
+// A signed serving delta is positive for recipients and negative for donors.
+export const policy='c38-local-day-v5';
+const oldPolicy='c38-local-day-v4';
+function columns({population:n,households:h,jobs:r,units:u,policy:kind}){
+ const entries=[[Float64Array,u,'funds'],[Uint32Array,r,'holders'],[Uint32Array,u,'revenue'],
+  [Uint32Array,u,'payroll']];
+ if(kind===policy)entries.push([Uint32Array,u,'taxByUnit','receipts'],[Uint16Array,h,'benefits','receipts'],
+  [Uint8Array,h,'spent','receipts'],[Uint8Array,h,'packs','receipts'],[Int8Array,h,'shared','receipts']);
+ return [...entries,[Uint8Array,u,'loss'],[Uint8Array,n,'experience'],
+  [Uint8Array,h,'pantry','self'],[Uint8Array,n,'events','self']];
 }
-function encode(report,careers,pantry,events){
+function encode(result){
  const parts=[];
- for(const [Type,n,key] of columns(report.population,report.households,report.jobs,report.units)){
-  const a=key==='events'?events:key==='pantry'?pantry:careers[key];
+ for(const [Type,n,key,scope='careers'] of columns(result.report)){
+  const a=(scope==='self'?result:result[scope])[key];
   check(a instanceof Type&&a.length===n,'census-state-length');
   parts.push(Buffer.from(a.buffer,a.byteOffset,a.byteLength));
  }
@@ -44,14 +51,14 @@ function decode(row,b){
   check(!report.policy,'missing-careers');
   return out;
  }
- check(report.policy==='c38-local-day-v4'&&report.jobs===b.capacity&&report.units===b.units&&
+ check([oldPolicy,policy].includes(report.policy)&&report.jobs===b.capacity&&report.units===b.units&&
   report.population===b.flags.length&&report.households===b.families.length-1,'census-careers');
  out.careers={};
+ if(report.policy===policy)out.receipts={};
  let offset=row.extra.byteOffset;
- for(const [Type,n,key] of columns(report.population,report.households,b.capacity,b.units)){
+ for(const [Type,n,key,scope='careers'] of columns(report)){
   const a=new Type(row.extra.buffer,offset,n);
-  if(key==='pantry'||key==='events')out[key]=a;
-  else out.careers[key]=a;
+  (scope==='self'?out:out[scope])[key]=a;
   offset+=a.byteLength;
  }
  check(offset===row.extra.byteOffset+row.extra.byteLength,'census-trailing-data');
@@ -61,7 +68,8 @@ function decode(row,b){
 export function censusStore(file,layout,markets,industries){
  check(endianness()==='LE','unsupported-byte-order');
  const identity=[JSON.stringify(layout),JSON.stringify(markets),JSON.stringify(industries)];
- const version=hash('c38-local-day-v4',...identity),legacy=hash('c38-local-day-v3',...identity);
+ const version=hash(policy,...identity),previous=hash(oldPolicy,...identity),legacy=hash('c38-local-day-v3',...identity);
+ const validPlan=p=>p.digest===hash(version,String(p.day),p.body)||p.digest===hash(previous,String(p.day),p.body);
  const db=new DatabaseSync(file);
  function transaction(fn,write=true){
   db.exec(write?'BEGIN IMMEDIATE':'BEGIN');
@@ -76,7 +84,7 @@ export function censusStore(file,layout,markets,industries){
     'isolated-census-database-required');
    if(names.length){
     const found=db.prepare('SELECT version FROM local_census_version WHERE id=1').get()?.version;
-    check(found===version||found===legacy,'different-census-layout');
+    check([version,previous,legacy].includes(found),'different-census-layout');
    }
    db.exec(`CREATE TABLE IF NOT EXISTS local_census_version(id INTEGER PRIMARY KEY CHECK(id=1),version TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS local_census_day(district TEXT PRIMARY KEY,day INTEGER NOT NULL,
@@ -97,10 +105,10 @@ export function censusStore(file,layout,markets,industries){
    ON CONFLICT(id) DO UPDATE SET day=excluded.day,body=excluded.body,digest=excluded.digest`);
   function read(d,b){return decode(row.get(d.district),b)}
   function commit(d,old,result,plan){
-   const {report,flags,pressure,careers,pantry,events}=result;
+   const {report,flags,pressure}=result;
    const {day,district}=report;
    const body=JSON.stringify(report),cash=Buffer.from(result.cash.buffer,result.cash.byteOffset,result.cash.byteLength);
-   const extra=encode(report,careers,pantry,events);
+   const extra=encode(result);
    const checksum=digest({day,body,flags,pressure,cash,extra});
    transaction(()=>{
     check(district===d.district&&report.day===(old?.day??0)+1&&report.supplyDigest===plan.digest&&
@@ -121,7 +129,7 @@ export function censusStore(file,layout,markets,industries){
     if(complete)return {complete:true};
     let plan;
     if(prior?.day===day){
-     check(prior.digest===hash(version,String(day),prior.body),'supply-checksum');
+     check(validPlan(prior),'supply-checksum');
      plan={...JSON.parse(prior.body),digest:prior.digest};
     }else{
      const before=[],source={};
@@ -141,9 +149,10 @@ export function censusStore(file,layout,markets,industries){
      const transfers=before.length===layout.length?planSupply(before):[];
      const body=JSON.stringify({source,transfers}),digestId=hash(version,String(day),body);
      savePlan.run(day,body,digestId);
-     db.prepare('UPDATE local_census_version SET version=? WHERE id=1 AND version=?').run(version,legacy);
+
      plan={source,transfers,digest:digestId};
     }
+    db.prepare('UPDATE local_census_version SET version=? WHERE id=1 AND version IN (?,?)').run(version,legacy,previous);
     const moves=new Map(layout.map(d=>[d.district,{received:0,sent:0,freightPaid:0,freightEarned:0}]));
     for(const {from,to,meals,price} of plan.transfers){
      moves.get(from).sent+=meals;
@@ -168,7 +177,7 @@ export function censusStore(file,layout,markets,industries){
     }
     const plan=readPlan.get();
     if(plan?.day!==day)return {reports:out,transfers:[]};
-    check(plan.digest===hash(version,String(day),plan.body)&&
+    check(validPlan(plan)&&
      out.every(r=>!r.policy||r.supplyDigest===plan.digest),'census-dispatch');
     return {reports:out,transfers:JSON.parse(plan.body).transfers};
    },false);

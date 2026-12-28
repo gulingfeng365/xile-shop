@@ -18,7 +18,8 @@ const models=extended.filter(row=>{
  const v=catalog[row[4]],body=busBodies['公交'];
  return v?.body==='bus'&&2*v.model[0]===body[0]&&2*v.model[1]===body[1]&&v.model[3]===body[2];
 });
-const capacity=models.length===1&&models[0][4]==='v-city'?models[0][5]:0;
+export const dailyBusCapacity=models.length===1&&models[0][4]==='v-city'?models[0][5]:0;
+const capacity=dailyBusCapacity;
 const point=({x,y})=>[x/pixelsPerKm,y/pixelsPerKm];
 const distance=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
 const duration=path=>Math.ceil(path.slice(1).reduce((t,b,i)=>t+distance(path[i],b),0)*ms/.075);

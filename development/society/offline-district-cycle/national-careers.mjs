@@ -44,6 +44,17 @@ function allocate(funds,weights,amount){
  }
  check(used===amount,'payroll-remainder');
 }
+export function openingExperience(d,b,i,rank){
+ return rank<0?0:Math.max(industries[b.sector[rank]].jobs[b.role[rank]].requires,2+(mix(i,d.city)>>>26));
+}
+// A new working-age applicant may still be completing a course or
+// temporarily unavailable for work. Graduation dates vary by person.
+export function entryStatus(i,origin,day){
+ const bias=mix(i,origin);
+ if(bias%17===0&&day<=7+((bias>>>10)%84))return 6;
+ if(bias%19===0)return 7;
+ return 0;
+}
 export function startCareers(d,b,old){
  if(old?.careers)return old.careers;
  const assignments=old?restoreV3Ranks(d,b,old.day):b.assignment;
@@ -54,7 +65,7 @@ export function startCareers(d,b,old){
   if(r<0)continue;
   check(!holders[r],'duplicate-opening-post');
   holders[r]=i+1;
-  experience[i]=Math.max(industries[b.sector[r]].jobs[b.role[r]].requires,2+(mix(i,d.city)>>>26));
+  experience[i]=openingExperience(d,b,i,r);
  }
  const funds=new Float64Array(b.units);
  allocate(funds,b.seats,old?.report.businessCash??b.posts*20*44);
@@ -169,8 +180,8 @@ export function moveCareers(d,b,c,day,prior,origin){
    if(b.flags[i]&(child|senior)||events[i]===4)continue;
    const old=assignment[i],bias=mix(i,origin);
    if(old<0){
-    if(bias%17===0&&day<=14){events[i]=6;continue}
-    if(bias%19===0){events[i]=7;continue}
+    events[i]=entryStatus(i,origin,day);
+    if(events[i])continue;
    }else if(b.fixed[old]||day<8||(bias+day)%14!==0||experience[i]<6)continue;
    if(!prior)continue;
    const t=attributes(i,experience[i],origin);

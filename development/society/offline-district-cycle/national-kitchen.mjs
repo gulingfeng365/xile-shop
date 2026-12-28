@@ -84,7 +84,7 @@ function volunteers(slot,seed){
  return (Math.imul(slot+seed,2654435761)>>>0)<0x100000000/3;
 }
 
-function shareLocally(day,book,pressure,cash,pantry,reports,store,buyer,need,buy){
+function shareLocally(day,book,pressure,cash,pantry,reports,store,buyer,need,buy,receipts){
  const {families,places}=book,seed=Math.imul(book.rows?.[0]?.key??0,2246822507);
  const donated=new Uint8Array(cash.length);
  // Households with leftovers supply their own locality first. New gifts
@@ -119,6 +119,7 @@ function shareLocally(day,book,pressure,cash,pantry,reports,store,buyer,need,buy
    if(spare<=0||!volunteers(buyer[h],seed))continue;
    const gift=Math.min(spare,short-offered);
    pantry[h]-=gift;
+   if(receipts)receipts.shared[h]-=gift;
    offered+=gift;
    donated[h]=1;
    r.donorHomes++;
@@ -133,6 +134,7 @@ function shareLocally(day,book,pressure,cash,pantry,reports,store,buyer,need,buy
    buy(h,price);
    const gift=Math.min(2,short-offered);
    pantry[h]-=gift;
+   if(receipts)receipts.shared[h]-=gift;
    offered+=gift;
    r.giftPacks++;
    if(!donated[h])r.donorHomes++;
@@ -143,6 +145,7 @@ function shareLocally(day,book,pressure,cash,pantry,reports,store,buyer,need,buy
    if(!homes)continue;
    for(let i=0;i<homes.length&&offered;i++){
     pantry[homes[i]]++;
+    if(receipts)receipts.shared[homes[i]]++;
     offered--;
    }
   }
@@ -152,8 +155,12 @@ function shareLocally(day,book,pressure,cash,pantry,reports,store,buyer,need,buy
 
 // Spend only for the shortfall after the household's existing servings.
 // A pack bought in the first round may already cover a second serving.
-export function feedDistrict({day,book,flags,pressure,cash,pantry,reports,inventory,businessCash,buyers,sharing=false}){
+export function feedDistrict({day,book,flags,pressure,cash,pantry,reports,inventory,businessCash,buyers,sharing=false,receipts}){
  check(typeof sharing==='boolean');
+ if(receipts){
+  for(const [key,Type] of [['spent',Uint8Array],['packs',Uint8Array],['shared',Int8Array]])
+   check(receipts[key] instanceof Type&&receipts[key].length===cash.length&&receipts[key].every(n=>n===0));
+ }
  const store={stock:inventory,cash:businessCash};
  const {head,next,buyer,place,need}=queue(day,book,flags,pressure,cash,pantry,reports,buyers,store);
  const {families}=book,n=cash.length;
@@ -161,6 +168,11 @@ export function feedDistrict({day,book,flags,pressure,cash,pantry,reports,invent
   fedPeople:0,hungry:0,cash:0,shoppers:0,portions:0,pantry:0,stockGap:0,
   sharedPortions:0,donorHomes:0,giftPacks:0});
  function buy(h,price){
+  if(receipts){
+   check(receipts.spent[h]+price<256&&receipts.packs[h]<5);
+   receipts.spent[h]+=price;
+   receipts.packs[h]++;
+  }
   cash[h]-=price;
   store.cash+=price;
   store.stock--;
@@ -183,7 +195,7 @@ export function feedDistrict({day,book,flags,pressure,cash,pantry,reports,invent
    }
   }
  }
- if(sharing)shareLocally(day,book,pressure,cash,pantry,reports,store,buyer,need,buy);
+ if(sharing)shareLocally(day,book,pressure,cash,pantry,reports,store,buyer,need,buy,receipts);
  for(let h=0;h<n;h++){
   const r=reports[place[h]],first=families[h],end=families[h+1],size=end-first;
   const missing=Math.max(0,need[h]-pantry[h]),served=need[h]-missing;
