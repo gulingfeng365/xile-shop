@@ -104,7 +104,7 @@ export function createIsolatedFixedPatrol({env,db,authority,schedulerCapability,
   const {plan,proof,fence}=v;
   try{
    if(!await interiorOwner.verifyIsolatedEvidence(proof,env))return deny('station-proof-changed');
-   const r=await db.prepare(`INSERT INTO ${C} SELECT ?,?,?,?,?,?,?,?,?,?,?,?,?,?,1,NULL WHERE ${fence.sql}`)
+   const r=await db.prepare(`INSERT INTO ${C}(claim_id,epoch_id,epoch_at,source_key,cid,generation,assignment_id,role_key,city,station_id,shift_start,shift_end,start_receipt,start_scene_revision,active,end_receipt) SELECT ?,?,?,?,?,?,?,?,?,?,?,?,?,?,1,NULL WHERE ${fence.sql}`)
     .bind(claimId,q.epochId,q.epochAt,String(q.index),proof.cid,proof.generation,plan.assignmentId,plan.roleKey,plan.city,plan.siteId,plan.shiftStart,plan.shiftEnd,proof.receiptId,proof.sceneRevision,...fence.bind).run();
    return r?.meta?.changes===1?{ok:true,formalDispatch:false,formalMutationEligible:false}:deny('claim-fence');
   }catch{return deny('exclusive-claim-conflict')}

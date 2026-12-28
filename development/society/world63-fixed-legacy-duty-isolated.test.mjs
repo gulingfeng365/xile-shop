@@ -8,11 +8,12 @@ import {identity,routinePhase} from '../../site/city2d-routine.js';
 import {blocker} from '../../site/city2d-geometry.js';
 import {pedestrianRoadPlace} from '../../site/city2d-streets.js';
 import {workplaceSpace} from './world63-workplace-space.mjs';
-import {registerLegacyNpcFromFormalSource,legacyNpcRegistryAuthority} from './world63-pop-formal-legacy-registry.mjs';
+import {registerLegacyNpcFromFormalSource,readLegacyNpcRegistryIdentity,legacyNpcRegistryAuthority} from './world63-pop-formal-legacy-registry.mjs';
 import {formalPopDurableAuthority,formalPopAdmissionProofDescriptor,formalPopEventProofDescriptor,materializeFormalPopMember,readFormalPopMember,appendFormalPopEvent} from './world63-pop-formal-durable.mjs';
 import {resolveGeneratedPopulation} from './world63-pop-generated-index.mjs';
 import {readFormalPublicDutyPlan,issueFormalPublicAppointment,formalPublicDutyAuthority as D} from './world63-formal-public-duty.mjs';
 import {buildFixedLegacyFixtureSources,fixedLegacyFixtureAuthority as A,fixedLegacyMark} from './world63-fixed-legacy-motion-fixture.mjs';
+import {createIsolatedFixedPatrolTerminal} from './world63-fixed-legacy-patrol-terminal.mjs';
 import {seedIsolatedFixedOrigin,createIsolatedFixedPatrol} from './world63-fixed-legacy-duty-isolated.mjs';
 
 const epochId='national-initial-world.formal.v1',epochAt=1700000000000,index=5,ordinal=25000000,cid='fixture-existing-fixed-police-cid',generation=5,
@@ -161,4 +162,52 @@ test('actual legacy fixed police original appointment + same original motion led
  assert.equal(sql.prepare("SELECT json_extract(body,'$.funds') n FROM society_entities WHERE kind='npcs' AND entity_id='5'").get().n,123);
  assert.equal(sql.prepare("SELECT deposit n FROM bank_accounts WHERE user_id='fixture-operator'").get().n,999);
  assert.equal((await duty.claim(scheduler,{...env},q(),'bad-env')).ok,false);
+ const terminal=createIsolatedFixedPatrolTerminal({env,db,authority:A,schedulerCapability:scheduler,approvedIndex:index});
+ assert.ok(terminal);
+ const activeId='actual-fixed-patrol-2',readClaim=()=>sql.prepare("SELECT * FROM isolated_fixed_legacy_patrol_v1 WHERE claim_id=?").get(activeId);
+ const original=readClaim(),sameHead=head(),before=q();
+ assert.equal((await terminal.terminateIfInvalid(Symbol('wrong'),env,q(),activeId)).ok,false);
+ assert.equal((await terminal.terminateIfInvalid(scheduler,env,{...q(),index:index+1},activeId)).ok,false);
+ assert.equal((await terminal.terminateIfInvalid(scheduler,env,{...q(),expectedWorldVersion:q().expectedWorldVersion-1},activeId)).ok,false);
+ assert.equal((await terminal.terminateIfInvalid(scheduler,env,q(),activeId)).ok,false);
+ assert.equal(readClaim().active,1);
+ const check=kind=>{
+  const c=readClaim();assert.equal(c.active,0);assert.equal(c.terminal_kind,kind);assert.equal(c.end_receipt,null);
+  assert.equal(c.start_receipt,original.start_receipt);assert.equal(c.start_scene_revision,original.start_scene_revision);assert.equal(c.cid,original.cid);assert.equal(c.generation,original.generation);assert.deepEqual(head(),sameHead);
+ };
+ // Branch actual synthetic fixture state only, to independently test each
+ // counterexample against the same real previously acquired claim.
+ sql.exec('SAVEPOINT generation_branch');
+ const row=sql.prepare("SELECT revision,body FROM society_entities WHERE kind='npcs' AND entity_id='5'").get();
+ await run("UPDATE society_entities SET revision=?,body=? WHERE kind='npcs' AND entity_id='5'",q().expectedWorldVersion,JSON.stringify({...JSON.parse(row.body),generation:generation+1}));
+ assert.equal(await readLegacyNpcRegistryIdentity(db,{epochId,epochAt,index},legacyNpcRegistryAuthority),null);
+ const concurrent=await Promise.all([terminal.terminateIfInvalid(scheduler,env,q(),activeId),terminal.terminateIfInvalid(scheduler,env,q(),activeId)]);
+ assert.equal(concurrent.every(v=>v.ok&&v.kind==='source-continuity-lost'&&v.returned===false),true);assert.equal(concurrent.reduce((n,v)=>n+v.writes,0),1);check('source-continuity-lost');
+ assert.equal((await duty.claim(scheduler,env,q(),'invalid-successor')).ok,false);sql.exec('ROLLBACK TO generation_branch; RELEASE generation_branch');
+ assert.deepEqual(readClaim(),original);
+ sql.exec('SAVEPOINT shift_branch');
+ const nextVersion=q().expectedWorldVersion+1,after=original.shift_end;
+ await run("INSERT INTO society_receipts VALUES('',?,'tick',0,?,?)",'fixture-expired-world-tick',nextVersion,after);
+ await run('INSERT OR REPLACE INTO society_world VALUES(1,?,?)',nextVersion,worldBody(after));
+ assert.equal((await terminal.terminateIfInvalid(scheduler,env,before,activeId)).ok,false);
+ const expired=await terminal.terminateIfInvalid(scheduler,env,q(),activeId);
+ assert.ok(expired.ok,JSON.stringify(expired));assert.equal(expired.kind,'shift-ended');check('shift-ended');
+ assert.equal((await terminal.terminateIfInvalid(scheduler,env,q(),activeId)).writes,0);
+ assert.equal((await duty.claim(scheduler,env,q(),'not-actually-new-shift')).ok,false);
+ sql.exec('ROLLBACK TO shift_branch; RELEASE shift_branch');
+ assert.deepEqual(readClaim(),original);
+ // Real durable employment owner leaves actual synthetic assignment. No
+ // locally invented authority field or receipt, and no formal DB.
+ const prior=await readFormalPopMember(db,{epochId,epochAt,ordinal},formalPopDurableAuthority);
+ const leaveEvent={epochId,epochAt,ordinal,populationReference:prior.populationReference,cid,generation,expectedRevision:prior.overlayRevision,worldVersion:q().expectedWorldVersion,worldMs:q().worldMs,type:'leave',data:{assignmentId:plan.assignmentId},requestId:'fixture-fixed-authority-leave',proofId:'fixture-fixed-real-leave-proof'};
+ const leaveProof=await formalPopEventProofDescriptor(leaveEvent,formalPopDurableAuthority);assert.ok(leaveProof);
+ await run('INSERT INTO society_pop_authority_proofs(epoch_id,epoch_at,proof_id,kind,ordinal,cid,generation,expected_revision,world_version,payload_hash,authority_domain) VALUES(?,?,?,?,?,?,?,?,?,?,?)',leaveProof.epochId,leaveProof.epochAt,leaveProof.proofId,leaveProof.kind,leaveProof.ordinal,leaveProof.cid,leaveProof.generation,leaveProof.expectedRevision,leaveProof.worldVersion,leaveProof.payloadHash,leaveProof.authorityDomain);
+ const left=await appendFormalPopEvent(db,leaveEvent,formalPopDurableAuthority);assert.ok(left.ok,JSON.stringify(left));
+ const withdrawn=await terminal.terminateIfInvalid(scheduler,env,q(),activeId);assert.ok(withdrawn.ok,JSON.stringify(withdrawn));assert.equal(withdrawn.kind,'appointment-revoked');check('appointment-revoked');
+ assert.equal((await duty.claim(scheduler,env,q(),'revoked-must-not-reclaim')).ok,false);
+ assert.equal(sql.prepare("SELECT count(*) n FROM isolated_fixed_legacy_patrol_v1 WHERE active=1").get().n,0);
+ assert.equal(sql.prepare("SELECT count(*) n FROM isolated_fixed_legacy_patrol_v1 WHERE active=0 AND end_receipt IS NOT NULL").get().n,1);
+ assert.equal(sql.prepare("SELECT count(*) n FROM world63_formal_motion_heads").get().n,1);
+ assert.equal(sql.prepare("SELECT json_extract(body,'$.funds') n FROM society_entities WHERE kind='npcs' AND entity_id='5'").get().n,123);
+ assert.equal(sql.prepare("SELECT deposit n FROM bank_accounts WHERE user_id='fixture-operator'").get().n,999);
 });
