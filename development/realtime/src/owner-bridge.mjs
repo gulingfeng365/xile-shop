@@ -107,7 +107,9 @@ export function ownerLeaseDirectory(storage,{bounds,actorKey,wall=Date.now,makeH
   return storage.transaction(async tx=>{
    const state=await tx.get(key)??{actorKey,owner:0,lease:null};
    if(state.actorKey!==actorKey||!natural(state.owner)||state.owner>=Number.MAX_SAFE_INTEGER||!validProof(p))return null;
-   const prior=state.lease,owner=state.owner+1,grant=wire(p,owner,handle),lease={actorKey:p.actorKey,sessionKey:p.sessionKey,roleKey:p.roleKey,grant,key:regionKey(grant,bounds)};
+   const prior=state.lease;
+   if(prior?.roleKey===p.roleKey&&(prior.grant.version>p.version||prior.grant.version===p.version&&(prior.grant.x!==p.x||prior.grant.y!==p.y||prior.grant.alias!==p.alias)))return null;
+   const owner=state.owner+1,grant=wire(p,owner,handle),lease={actorKey:p.actorKey,sessionKey:p.sessionKey,roleKey:p.roleKey,grant,key:regionKey(grant,bounds)};
    // One current actor lease; prior handle only returned privately to revoke.
    await tx.put(key,{actorKey,owner,lease});return {lease,prior};
   });
