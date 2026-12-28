@@ -11,7 +11,8 @@ const strict=(o,ks)=>o&&Object.getPrototypeOf(o)===Object.prototype&&Object.keys
 const sha=async x=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(x)))),v=>v.toString(16).padStart(2,'0')).join('');
 const flags={simulationOnly:true,formalPresence:false,rightsAuthority:false,authorizesActualActivity:false,writes:0};
 const fail=code=>({ok:false,code,...flags});
-const brands=new WeakMap(),jobPinBrands=new WeakSet();
+const brands=new WeakMap(),jobPinBrands=new WeakSet(),nationalPinBrands=new WeakSet();
+export const isVerifiedNationalJobSetPin=pin=>nationalPinBrands.has(pin);
 export const isVerifiedNationalHistoricalJobPin=pin=>jobPinBrands.has(pin);
 export const nationalJobSetDigest=(plan,items)=>sha([mode,plan.manifestDigest,plan.pilotScopeDigest,items.map(x=>[x.planDigest,x.scopeRaw])]);
 function pinOK(pin,plan,now){
@@ -44,7 +45,7 @@ export async function verifyApprovedNationalJobSet(plan,items,pin,{parseScope,no
   }
   if(expected.size!==0||count!==598464||receipts.size!==1319||now()>=pin.expiresRealMs)return fail('national-job-set-not-conserving');
   const result=Object.freeze({ok:true,code:'approved-immutable-national-jobset',...flags,jobCount:jobs.size,partitionCount:receipts.size,remainingPeople:count,totalApprovedPeople:600000,jobSetDigest:pin.jobSetDigest});
-  brands.set(result,Object.freeze({jobs,pin}));return result;
+  brands.set(result,Object.freeze({jobs,pin}));nationalPinBrands.add(pin);return result;
  }catch{return fail('national-jobset-unavailable')}
 }
 // Runtime only: no scope can be selected from an unbranded caller object
