@@ -73,5 +73,38 @@
     "perInvocationDistrictLimit": 12,
     "queueOptional": true,
     "newProductionTrigger": false
+  },
+  "shardedImporter": {
+    "reason": "Original single packed transfer exceeded 4,194,304-byte connector limit; no upload. Replacement retains exact same 297 original anonymous source objects and same model host.",
+    "shards": [
+      {
+        "index": 0,
+        "districts": 148,
+        "main": "32d668b70297fb4b12a47cf065dd09916e01e8dd81765eef9e8385875df1f89b",
+        "dryRunConnectorCodeBytes": 3113390
+      },
+      {
+        "index": 1,
+        "districts": 148,
+        "main": "858b7766c43f6f03c5976f7b313370cc6932b351969a47e114f0d6cf33a638df",
+        "dryRunConnectorCodeBytes": 2970770
+      },
+      {
+        "index": 2,
+        "districtsVerified": 296,
+        "catalogueOnly": true,
+        "main": "7bbec34cb607f225dcb188f14a8acf31f7ea888efc0b58a74b9b30a40e8ab1c1",
+        "dryRunConnectorCodeBytes": 185485
+      }
+    ],
+    "actualWorkerd": "1/1: missing shard and corrupted bytes reject catalogue, exactly 148 + 148 original files guarded by native CAS and readback, independent 296 final verification before catalogue CAS, all 297 independent SHA reads, repeat zero writes and all HTTP writes 404",
+    "controlPlaneFixture": "1/1 isolated stage/activate/retire with source digests and exact receipts; refuses finalizer before both shard receipts",
+    "archivePackage": {
+      "filename": "xile-national-life-v17-original-input-host-candidate.zip",
+      "bytes": 9193539,
+      "sha": "a224d108dee4244e38e1272fd48989aed55fb89805598d1286e87efc641aac15"
+    },
+    "formal": false,
+    "productionWritesByThisSourceOnlyProof": 0
   }
 }
