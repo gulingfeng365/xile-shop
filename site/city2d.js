@@ -1960,9 +1960,16 @@ function driverBody(a=x,b=y,angle=bodyYaw){
 function carContactAt(a,b,angle,prior=bodyYaw){
  if(!world63OwnerPlay||!roadBodies.length&&!roadWalkers.length)return null;
  const from=driverBody(x,y,prior),to=driverBody(a,b,angle);
- roadContactEpisodes.observe(from,roadBodies);
+ // A parked NPC or recovery vehicle is still a real road body. Exclude
+ // only the already driven vehicle's own previous paint, by its exact key.
+ const ownDepot=car&&typeof drivingRegistered==='string'&&drivingRegistered||null;
+ const ownStreet=car&&!ownDepot&&hijackedCar&&!hijackedCar.parked&&
+  typeof hijackedCar.route==='string'&&hijackedCar.route||null;
+ const others=roadBodies.filter(body=>!(body?.kind==='car'&&(
+  ownDepot&&body.depotKey===ownDepot||ownStreet&&body.route===ownStreet)));
+ roadContactEpisodes.observe(from,others);
  roadContactEpisodes.observe(from,roadWalkers);
- return roadVehicleContact(roadBodies,from,to,{ignoreSelfParked:true})||roadVehicleContact(roadWalkers,from,to)
+ return roadVehicleContact(others,from,to)||roadVehicleContact(roadWalkers,from,to)
 }
 function stopOnVehicleContact(body){
  const now=performance.now();
