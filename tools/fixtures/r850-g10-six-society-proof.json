@@ -1,0 +1,82 @@
+{
+  "mainBefore": "884241e8a791df49a3da105ae9573b6a3e4d1567caae771f7c14dfb625946c47",
+  "mainAfter": "e3e89eb804d92e6a39e5d0e47d7bf972d78ebbf9bd2e9ea3dabcd9f5e0a676c5",
+  "workerOnly": "09ad874edb1a8ea5e8baca65c608c4f86a8ab1d50465c90db568809af6da928a",
+  "active": [
+    {
+      "version_id": "d4aa88ac-1245-489f-9188-4ae794feb1ec",
+      "percentage": 100
+    }
+  ],
+  "individual": {
+    "manufacturing": "cfb0d7011d6a7baa8c0b7c199a9fc6576d870647630d40032a5ef37728ac9416",
+    "care": "450c86a3eed3c43e0fe30155bbbef092a606fb5ac07a444185fa1375188c8e76",
+    "education": "17450375e15fa9e5c439eb7763efafa53857e70bff1a193070fd3f34a8af1e90",
+    "market": "3a72e6bc9f3f087c5e8078784406ebacb43f60958a5da75ce02ec34526d18d95"
+  },
+  "orders": 24,
+  "exactInverse": true,
+  "assets": 267,
+  "assetsUnchanged": 264,
+  "modules": 43,
+  "unchangedModules": 42,
+  "owner": {
+    "name": "world63-address-inventory-control.mjs",
+    "sha": "326a50b37df5eb2a5bf64999a736ef9082a934cabb60e19477a50d97b292265e"
+  },
+  "bindings": {
+    "count": 76,
+    "hash": "a5ba8c2c9c5ef2983124b71a2ef39bc2b37ace351c0266d9729eea923168906e"
+  },
+  "signed66": {
+    "count": 66,
+    "rawAndGzipIdentical": true,
+    "digest": "caec5eb1eea51b0ff01ed09f5e6c75b251b6c72239593eb83a42aac7b573ac68"
+  },
+  "candidateAssets": {
+    "/city2d-society.js": {
+      "before": "d177396e343c0e3e5a27262b76c7c0f70226b2db3229360846ab16239f391407",
+      "after": "9af523ab2dd1f14db34eca3261a29546e7f5b3735640d18df23a3f6af1e3d5cb"
+    },
+    "/city2d.js": {
+      "before": "6b8cc5fef749b81bbdc74ddf09996ec038ecf48042fdd644304d5dbee79874d4",
+      "after": "5cf1bf0179fbb534535aa5f618f14850066f85fac87782ea9d617e2fc246611a"
+    },
+    "/open-world.html": {
+      "before": "4d1b0afb740af6ff20d3042166b747d63385c07b0d67349aefe2c2e7dfcd8bba",
+      "after": "abc4f5830ff0a1324e58d2b224f68061c1f002686214f9352da73191bef0039d"
+    }
+  },
+  "directSixHash": "6d2a67ff13ef6f876230641d0f7d8bbb1495c2837b3d27397ea21e74d297d5e9",
+  "guardEdits": 11,
+  "fourHash": "b893188d5f8dc66907a31d65dc3505c50c475e2b4ab37d17067afc6291655cc8",
+  "extras": {
+    "career": "de14392561b666120aa8042bb89a7ccc887b744196a271289caf5d43c68db423",
+    "tutor": "39310e8935074f4922001a4027d87aafcf238692b6a6cd13266d07d5c2a01f27",
+    "bothOrders": true,
+    "inverseExact": true
+  },
+  "jobOwnerSha": "ee6169cf1296c7001c75831e5230de81f23ee92156d89ea646146d1898aa46a8",
+  "syntax": {
+    "client": {
+      "sha": "9af523ab2dd1f14db34eca3261a29546e7f5b3735640d18df23a3f6af1e3d5cb",
+      "length": 240964,
+      "parse": true
+    },
+    "worker": {
+      "sha": "b8bc452fe4bf936b1e7c9056e89e40c8284c157c606e346bba1c78754099904c",
+      "length": 2741667,
+      "parse": true,
+      "maskOnlyPackedGzipStrings": true
+    }
+  },
+  "previousFour": "d35cef882f20232088ccfb4254da359abfec25c06167aaa9026e95959d5fbe25",
+  "productionWrites": 0,
+  "tests": {
+    "nativeCross": 3,
+    "passed": 3,
+    "actualSpans": true,
+    "officialBrowser": false,
+    "fullWorkerHTTP": false
+  }
+}
