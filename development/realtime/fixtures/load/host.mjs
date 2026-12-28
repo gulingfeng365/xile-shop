@@ -64,7 +64,15 @@ export function host({scenario,n,extend,storm=false,retain=true}){
   const key=regionKey(p,bounds);
   if(areas.has(key))return areas.get(key);
   const batch=membershipBatch(),sim=new FootSteps(walking),npcs=new Map();
-  const cars=new DriveSteps({current:()=>true,step:road,canRead:()=>true,transfer:()=>false,release:()=>{}});
+  // Only the isolated road adapter can issue this stationary recovery
+  // sample. No speed, distance or payment accrues across a scheduling gap.
+  const cars=new DriveSteps({current:c=>owners.get(c.actor.slot)?.writable(c.actor)===true,
+   step:road,canRead:()=>true,transfer:()=>false,release:()=>{},
+   reconcile(c,at){
+    const p=c.actor;
+    return {world:p.world,epoch:p.epoch,trip:p.trip,seatVersion:p.seatVersion,number:(p.vehicleFrame??0)+1,
+     pose:{x:p.x,y:p.y,angle:p.angle},speed:0,brake:true,at};
+   }});
   const v=regionalView({bounds,publicStreet:{admit:a=>a.allowed,contacts:a=>[a.mate]},
    maxDetail:scenario==='hot'?6:scenario==='gathering'?10:36,localActors:()=>npcs});
   const region=new Region({key,bounds,now,...v,extend,

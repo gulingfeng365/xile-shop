@@ -45,10 +45,11 @@ export function vehicleFrame(c,frame,area,{canRead,transfer}){
 // passenger never obtains a control stream. Only latest held controls are
 // coalesced, never a receipt. Each physical step has a bounded duration.
 export class DriveSteps{
- constructor({current,step,canRead,transfer,release,urgent=()=>{}}){
+ constructor({current,step,canRead,transfer,release,urgent=()=>{},reconcile=null}){
   if(![current,step,canRead,transfer,release,urgent].every(f=>typeof f==='function'))throw Error('drive source');
-  Object.assign(this,{current,step,canRead,transfer,release,urgent});
-  this.active=new Map();this.stats={samples:0,brakes:0,fast:0,late:0,rejected:0};
+  if(reconcile!==null&&typeof reconcile!=='function')throw Error('drive recovery');
+  Object.assign(this,{current,step,canRead,transfer,release,urgent,reconcile});
+  this.active=new Map();this.stats={samples:0,brakes:0,fast:0,late:0,reanchored:0,rejected:0};
  }
  ready(c){
   return eligible(c,'driver')&&this.current(c)===true;
@@ -72,9 +73,20 @@ export class DriveSteps{
   if(at-s.at>250){
    // No catch-up after a suspension. Reconcile with the traffic owner.
    // The same stall can be discovered first by the input path or by
-   // the timer. In both cases re-authorize on a fresh connection. A
-   // transient pause must not be reported as a permanent licence denial.
-   this.stats.late++;area.close(c,'unavailable');return false;
+   // the timer. Only a new, current owner frame can keep the socket.
+   // Discard expired controls, never simulate across an unobserved gap.
+   this.stats.late++;
+   if(this.reconcile){
+    try{
+     const frame=this.reconcile(c,at);
+     if(frame?.at===at&&this.ready(c)&&s.trip===c.actor.trip&&s.seat===c.actor.seatVersion&&
+        vehicleFrame(c,frame,area,this)){
+      this.stats.reanchored++;s.at=s.until=at;s.control=still;
+      return true;
+     }
+    }catch{}
+   }
+   area.close(c,'unavailable');return false;
   }
   while(at>s.at){
    const fast=c.actor.fast===true,interval=1000/activity[fast?'fast':'drive'][0];

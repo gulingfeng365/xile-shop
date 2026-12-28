@@ -7,13 +7,13 @@ import {flows,responseTraffic,pedestrianVehicleBlocked,roadVehicleFootprint} fro
 import {streetTrafficPace} from '../../../site/city2d-grid.js';
 
 const car=(seat='driver')=>member(seat,{...startPoint(),seat,trip:'opaque',seatVersion:1,vehicle:true,canRide:true});
-function run({fast=false,bodies=()=>[],contact=()=>{}}={}){
+function run({fast=false,bodies=()=>[],contact=()=>{},reconcile=null}={}){
  const p={...car(),fast},seat=car('passenger'),after=[],urgent=[],events=[],frames=[];
  let allowed=true,f;
  const sample=sampler({world:roads(),bodies,contact});
  const canRead=(c,q)=>q.trip===c.actor.trip&&allowed;
  const transfer=()=>false;
- const drive=new DriveSteps({current:()=>allowed,step(c,q,ms,at){
+ const drive=new DriveSteps({reconcile,current:()=>allowed,step(c,q,ms,at){
   const frame=sample(c,q,ms,at);
   frames.push(frame);return frame;
  },canRead,transfer,release:(c,trip)=>after.push(trip),urgent:(c,kind,at)=>urgent.push([kind,at])});
@@ -125,4 +125,27 @@ test('driver input after a scheduler stall releases once and can reauthorize wit
  const denied=run();denied.input(denied.c,gas);denied.revoke();denied.advance(310);
  assert.equal(denied.input(denied.c,gas),false);
  assert.equal(denied.c.wire.reason,'denied');assert.equal(denied.drive.stats.late,0);
+});
+
+test('only the current traffic owner can resume a late driver, with no stale acceleration or regenerated motion',()=>{
+ const refresh=(c,at)=>{
+  const p=c.actor;
+  return {world:p.world,epoch:p.epoch,trip:p.trip,seatVersion:p.seatVersion,number:(p.vehicleFrame??0)+1,
+   pose:{x:p.x,y:p.y,angle:0},speed:0,brake:true,at};
+ };
+ for(const tickFirst of [true,false]){
+  const r=run({reconcile:refresh}),a=r.c.actor;
+  r.input(r.c,gas);r.advance(380);
+  if(tickFirst)r.drive.tick(r.region);
+  assert.ok(r.input(r.c,{...gas,throttle:0,brake:true}));
+  assert.equal(r.c.actor.y,a.y);assert.equal(r.c.actor.x,a.x);
+  assert.equal(r.c.actor.speed,0);assert.equal(r.c.actor.brake,true);
+  assert.equal(r.frames.length,0);assert.equal(r.after.length,0);
+  assert.equal(r.drive.stats.late,1);assert.equal(r.drive.stats.reanchored,1);
+ }
+ for(const bad of [{seatVersion:2},{trip:'changed'},{at:0},{number:0},{pose:{x:-1,y:-1,angle:0}}]){
+  const r=run({reconcile:(c,at)=>({...refresh(c,at),...bad})});
+  r.input(r.c,gas);r.advance(380);assert.equal(r.input(r.c,gas),false);
+  assert.equal(r.c.wire.reason,'unavailable');assert.equal(r.drive.stats.reanchored,0);
+ }
 });
