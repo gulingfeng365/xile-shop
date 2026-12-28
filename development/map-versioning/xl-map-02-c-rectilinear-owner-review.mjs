@@ -4,7 +4,7 @@
 // positive approvals are candidate-only evidence, never actual rights.
 import {createHash} from 'node:crypto';
 import {metre} from '../../site/city2d-grid.js';
-import {verifyCurrentComponentRoadObservation} from './xl-map-02-c-current-road-evidence.mjs';
+import {verifyCurrentComponentRoadObservation,verifyCurrentComponentHullObservation} from './xl-map-02-c-current-road-evidence.mjs';
 import {connectedRectilinearComponents} from './xl-map-02-c-deficient-alternatives.mjs';
 const hash=x=>createHash('sha256').update(JSON.stringify(x)).digest('hex'),eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),EPS=1e-6;
 const id=s=>typeof s==='string'&&s.length>0&&s.length<=256,pt=p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite),rect=r=>Array.isArray(r)&&r.length===4&&r.every(Number.isFinite)&&r[2]>0&&r[3]>0;
@@ -14,7 +14,7 @@ const overlap=(a,b)=>!!intersection(a,b),covered=(r,components)=>components.redu
 const auth={candidateOnly:true,constructionEligible:false,formalWriteAuthorized:false,mayActivate:false,mayEnter:false,actualOwnership:null,actualAvailable:null,actualStructuralVerified:null,actualFireEgressVerified:null};
 const deny=(reason,q)=>({scope:'candidate-original-rectilinear-extension-review-v1',status:'blocked',reason,requestDigest:q?.requestDigest??null,placement:null,...auth});
 export function pinRectilinearResidentialReview(result,frame){
- if(result?.status!=='multi-strategy-original-address-candidate-only'||result.chosen?.strategy!=='required-space-rectilinear-union'||result.chosen.observedConflict!==false||result.chosen.strictBoundary!==true||result.chosen.unknownGroundSamples!==0||result.chosen.currentRoadObservation&&(result.chosen.currentRoadObservation.unknown||result.chosen.currentRoadObservation.observedConflict)||result.chosen.originalRoadEdge!=='local-road-edge'||result.actualLandRights!==null||result.mayActivate!==false||!result.mappingVerified||hash(result.privateMapping)!==result.mappingDigest)return null;
+ if(result?.status!=='multi-strategy-original-address-candidate-only'||result.chosen?.strategy!=='required-space-rectilinear-union'||result.chosen.observedConflict!==false||result.chosen.strictBoundary!==true||result.chosen.unknownGroundSamples!==0||result.chosen.currentRoadObservation&&(result.chosen.currentRoadObservation.unknown||result.chosen.currentRoadObservation.observedConflict)||result.chosen.currentHullObservation&&(result.chosen.currentHullObservation.unknown||result.chosen.currentHullObservation.physicalConflict||result.chosen.currentHullObservation.hypotheticalMarginConflict)||result.chosen.originalRoadEdge!=='local-road-edge'||result.actualLandRights!==null||result.mayActivate!==false||!result.mappingVerified||hash(result.privateMapping)!==result.mappingDigest)return null;
  const r=result.chosen,components=r.union?.rectangles,sourceRect=result.sourceRect,marker=result.originalDoorPoint;
  if(!/^road-\d+$/.test(result.door??'')||!rect(sourceRect)||!pt(marker)||!Array.isArray(components)||!components.length||components.length>64||components.some((c,i)=>!rect(c)||components.slice(0,i).some(q=>overlap(c,q))||inside(marker,c))||!connectedRectilinearComponents(components)||Math.abs(covered(sourceRect,components)-area(sourceRect))>EPS||r.union.requiredSpacesRetained!==true||r.union.sourceFootprintRetained!==true)return null;
  if(!id(frame?.requestId)||!['isolated-fixture','candidate-owner-reviewed-frame'].includes(frame.reviewMode)||!id(frame.mapRevision)||!id(frame.manifestDigest)||!id(frame.sourceGeometryVersion)||!id(frame.rightsRevision)||!id(frame.roadRevision)||!id(frame.topologyRevision)||!id(frame.districtId)||!eq(r.dependencyDistrictIds,[frame.districtId]))return null;
@@ -32,10 +32,12 @@ function valid(q){
  const {requestDigest,...r}=q;return hash(r)===requestDigest&&q.componentDigest===hash([q.buildingId,q.originalRect,q.originalMarker,q.components,q.mappingDigest]);
 }
 const exact=(r,q)=>r?.requestDigest===q.requestDigest&&r.componentDigest===q.componentDigest&&r.mappingDigest===q.mappingDigest&&r.reviewMode===q.reviewMode&&r.mapRevision===q.mapRevision&&r.manifestDigest===q.manifestDigest&&r.sourceGeometryVersion===q.sourceGeometryVersion&&r.rightsRevision===q.rightsRevision&&r.roadRevision===q.roadRevision&&r.topologyRevision===q.topologyRevision&&r.candidateOnly===true&&r.formalWriteAuthorized===false;
-export async function reviewRectilinearResidentialExtension(q,{checkRectangle,readTopologyReview,readParcelRights,readComponentRoadGeometry}={}){
+export async function reviewRectilinearResidentialExtension(q,{checkRectangle,readTopologyReview,readParcelRights,readComponentRoadGeometry,readCollisionMarginReview}={}){
  if(!valid(q))return deny('rectilinear-candidate-request-invalid',q);
  try{
   // Explicit negative owner evidence takes precedence even when parcel/topology are absent.
+  const hull=typeof readCollisionMarginReview==='function'?await readCollisionMarginReview(q):null,hullObservation=verifyCurrentComponentHullObservation(q,hull);
+  if(hullObservation)return {...deny('rectilinear-current-independent-static-bus-hull-conflict',q),currentHullObservation:hullObservation};
   const road=typeof readComponentRoadGeometry==='function'?await readComponentRoadGeometry(q):null,observation=verifyCurrentComponentRoadObservation(q,road);
   if(observation)return {...deny('rectilinear-current-independent-road-conflict',q),currentRoadObservation:observation};
   if(typeof checkRectangle!=='function'||typeof readTopologyReview!=='function'||typeof readParcelRights!=='function'||typeof readComponentRoadGeometry!=='function')return deny('rectilinear-original-owners-required',q);
