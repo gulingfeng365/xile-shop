@@ -37,6 +37,12 @@ export class FootSteps{
  accept(region,c,q,now){
   if(c.frozen||!this.rules.allowed(c.actor))return false;
   if(!c.motion)c.motion={at:now,input:still,until:now,key:region.key,bounds:region.bounds};
+  const old=c.motion.input;
+  if(moving(q)&&old.dx===q.dx&&old.dy===q.dy&&old.run===q.run&&now<c.motion.until){
+   // Keep the existing simulation cadence under a held key. A heartbeat
+   // cannot postpone the next movement sample or cause a second microstep.
+   c.motion.until=now+hold;c.processed=q.seq;return true;
+  }
   if(!this.advance(c,now)||c.frozen)return false;
   const s=c.motion,stop=!moving(q);
   s.input={dx:q.dx,dy:q.dy,run:q.run};s.until=now+hold;s.next=now+(q.run?50:100);
