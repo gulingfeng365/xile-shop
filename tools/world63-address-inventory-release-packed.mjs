@@ -1,7 +1,7 @@
-// Source-only exact packed R829 release preparation. No network or deploy.
+// Source-only exact packed R830 release preparation. No network or deploy.
 import {createHash} from 'node:crypto';import assert from 'node:assert/strict';
 const sha=x=>createHash('sha256').update(x).digest('hex');
-const mainPin='cdff8c7fca2911eb3649af20a6c34879955958f945dee2f53181a18c3489eff0';
+const mainPin='ec7fe308e00c0db24911633b22aa0a0959cfc5f6a8e494701301f26035d92d0a';
 const housingPin='05d6af6483851526900aea26a6fa6bc2e22064d401ad9319d9cf82dcccd6ce15';
 const serviceSplices=[
  ['function Ur(e,t,o){','function Ur(e,t,o,addressOnly){'],
@@ -14,13 +14,13 @@ const mainSplices=[
 ];
 const once=(s,a,b)=>{assert.equal(s.split(a).length,2,'unique packed anchor');return s.replace(a,b)};
 export function patchHousingServices(housing){
- assert.equal(sha(housing),housingPin,'exact R829 housing module');
+ assert.equal(sha(housing),housingPin,'exact R830 housing module');
  let out=housing;for(const [a,b] of serviceSplices)out=once(out,a,b);out+=serviceExport;
  let undo=out.slice(0,-serviceExport.length);for(const [a,b] of serviceSplices.slice().reverse())undo=once(undo,b,a);assert.equal(undo,housing);
  return out;
 }
 export function patchAddressMain(main){
- assert.equal(sha(main),mainPin,'exact R829 main');let out=main;for(const [a,b] of mainSplices)out=once(out,a,b);
+ assert.equal(sha(main),mainPin,'exact R830 main');let out=main;for(const [a,b] of mainSplices)out=once(out,a,b);
  let undo=out;for(const [a,b] of mainSplices.slice().reverse())undo=once(undo,b,a);assert.equal(undo,main);
  return out;
 }
