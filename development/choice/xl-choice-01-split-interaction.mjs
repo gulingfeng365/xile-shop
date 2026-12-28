@@ -50,6 +50,7 @@ export function createSplitInteraction({api,initialQuery,onChange=()=>{}}={}){
   }catch{slot.status='stale';s.message='原报价读取失败；未提交';return false}
   finally{s.busy=false;emit()}
  }
+ function cancelReview(id){const slot=find(id);if(s.busy||slot?.status!=='reviewed')return false;slot.status='not-submitted';slot.review=null;s.message='已取消此商家核验确认；未提交原订单';emit();return true}
  function canConfirm(id){const slot=find(id);return canReview(id)&&slot.status==='reviewed'&&!!slot.review}
  async function confirm(id){
   if(!canConfirm(id))return false;
@@ -96,5 +97,5 @@ export function createSplitInteraction({api,initialQuery,onChange=()=>{}}={}){
   s.selected=null;s.orders=[];s.result=null;s.query={fulfillment:s.query.fulfillment,lines};
   return search({query:s.query,budget:s.budget});
  }
- return {getState:state,search,select,review,confirm,recover,searchRemaining,remaining,canReview,canConfirm};
+ return {getState:state,search,select,review,cancelReview,confirm,recover,searchRemaining,remaining,canReview,canConfirm};
 }

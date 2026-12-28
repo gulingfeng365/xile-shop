@@ -119,3 +119,16 @@ test('actual legacy checkout accepts equal shownTotal although synthetic stale p
  assert.deepEqual(recorded,[['lemon-dish-soap',12],['red-fuji-apples',15]]);assert.notDeepEqual(recorded,stale.map(x=>[x.sku,x.unitPrice]).sort());
  assert.deepEqual(f.totals(),[934,1,2,1]);
 });
+
+test('actual legacy Worker transport redelivery of identical POST after lost response preserves original one debit/order',async t=>{
+ const f=await fixture(t),p=await f.project();
+ assert.equal(p.options[0].availability,'unknown'); // exact-line G still shut
+ const body={requestId:crypto.randomUUID(),items:p.options[0].orderLines.map(x=>({id:x.sku,quantity:x.quantity})),payment:'debit',zone:'residential',shownTotal:66};
+ const first=await f.http('/api/checkout',body);
+ assert.equal(first.status,201); // client result deliberately not read before redelivery
+ assert.deepEqual(f.totals(),[934,1,2,1]);
+ const second=await f.http('/api/checkout',body),replay=await second.json();
+ assert.equal(replay.duplicate,true);assert.equal(replay.order.id,(await first.json()).order.id);
+ assert.deepEqual(f.totals(),[934,1,2,1]);
+ assert.equal((await f.project()).options[0].availability,'unknown');
+});

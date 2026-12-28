@@ -30,7 +30,7 @@ export function createChoicePublicDirectory({getRegistry,maxDistricts=296,maxRow
  if(authority!==choiceDirectoryAuthority||typeof getRegistry!=='function'||!nat(maxDistricts)||maxDistricts<1||maxDistricts>296||!nat(maxRows)||maxRows<1||maxRows>10000)throw Error('authorized public registry required');
  const cache=new Map(),pending=new Map(),stats={cacheHits:0,registryPinReads:0,registryPageReads:0,loads:0,invalidations:0,coalesced:0};
  async function getPin(regionId){
-  const registry=await getRegistry(),pin=registry?.pin();
+  const registry=await getRegistry(),pin=await registry?.pin();
   if(!key(pin?.world)||!key(pin.revision)||!sha(pin.manifestDigest)||!sha(pin.registryDigest))return null;
   stats.registryPinReads++;
   const d=await registry.readDistrictPin({...pin,districtId:regionId});
@@ -55,6 +55,7 @@ export function createChoicePublicDirectory({getRegistry,maxDistricts=296,maxRow
  async function readAll(regionId,{signal}={}){
   if(signal?.aborted)return denied('query-cancelled');
   if(!districtIds.includes(regionId))return denied('unverified-district');
+  let lease=null,leaseKey=null;
   try{
    const p=await getPin(regionId);if(!p||signal?.aborted)return denied(signal?.aborted?'query-cancelled':'registry-owner-unavailable');
    const {pin,d}=p,k=JSON.stringify([pin.world,regionId,d.districtDigest]);
@@ -64,8 +65,8 @@ export function createChoicePublicDirectory({getRegistry,maxDistricts=296,maxRow
     if(old){cache.delete(regionId);stats.invalidations++}
     let job=pending.get(k);
     if(job)stats.coalesced++;
-    else{if(pending.size>=maxDistricts)return denied('catalogue-load-capacity');job=load(p).finally(()=>pending.delete(k));pending.set(k,job)}
-    rows=await job;
+    else{if(pending.size>=maxDistricts)return denied('catalogue-load-capacity');job={promise:load(p),readers:0};pending.set(k,job)}
+    job.readers++;lease=job;leaseKey=k;rows=await job.promise;
    }
    if(signal?.aborted)return denied('query-cancelled');
    // Verify CURRENT source pin again, even for a cache hit. Unchanged semantic
@@ -78,6 +79,7 @@ export function createChoicePublicDirectory({getRegistry,maxDistricts=296,maxRow
    cache.set(regionId,{key:k,rows});
    return {ok:true,regionId,registryRevision:pin.revision,registryDigest:pin.registryDigest,districtDigest:d.districtDigest,catalogueComplete:true,formalCompleteness:false,rows:rows.map(r=>({...r})),lowestTotalCost:null,authorizesBusiness:false};
   }catch{return denied('registry-owner-unavailable')}
+  finally{if(lease&&--lease.readers===0&&pending.get(leaseKey)===lease)pending.delete(leaseKey)}
  }
  return Object.freeze({
   async readPublicDistrict({regionId,term='',limit=50,cursor=null,signal}={},auth){

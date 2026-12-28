@@ -29,6 +29,7 @@ export function mountSplitSection(root,dependencies){
    selected.append(el('p','选择保留：'+s.selected.orders.map(o=>o.label).join('、')+' · '+money(s.selected.totalCost)));
    for(const o of s.selected.orders){const slot=s.orders.find(x=>x.id===o.id),box=el('article',null,{class:'choice-card'});
     box.append(el('h4',o.label+' · '+money(o.metrics.totalCost)),el('p',statusName[slot.status]??'未知'),button('重新核验此商家','split-review-'+o.id,()=>c.review(o.id),!c.canReview(o.id)),button('本人确认此原订单','split-confirm-'+o.id,()=>c.confirm(o.id),!c.canConfirm(o.id)));
+    if(slot.status==='reviewed')box.append(button('取消本次确认','split-cancel-'+o.id,()=>c.cancelReview(o.id),s.busy));
     if(slot.status==='unknown')box.append(button('仅查询原回执','split-recover-'+o.id,()=>c.recover(o.id),s.busy));
     selected.append(box)
    }

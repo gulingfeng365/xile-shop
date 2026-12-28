@@ -67,3 +67,9 @@ test('existing HTTP preview + shopping mount renders split comparison, budget & 
  assert.match(root.allText(),/无整体原子结算/);assert.match(root.allText(),/未核实提交/);
  await button('domain-jobs').click();assert.equal(button('split-search'),undefined);await button('domain-shopping').click();assert(button('split-confirm-B'));assert.equal(c.split.getState().selected.orders[0].id,'B');
 });
+test('explicit cancel after independent review clears original review and prevents submit',async()=>{
+ const f=await setup(),c=f.c;await c.search();c.select(0);await c.review('B');assert(c.canConfirm('B'));
+ assert(c.cancelReview('B'));assert.equal(c.getState().orders[0].status,'not-submitted');assert.equal(c.getState().orders[0].review,null);
+ assert.equal(c.canConfirm('B'),false);assert.equal(await c.confirm('B'),false);assert.deepEqual(f.calls,[]);
+ await c.review('B');assert(c.canConfirm('B'));
+});
