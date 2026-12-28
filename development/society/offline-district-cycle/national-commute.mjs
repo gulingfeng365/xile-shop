@@ -1,7 +1,7 @@
 // Isolated XL-KM-SE-1 simulation. Neither a routing authority nor evidence of
 // a lease, workplace address, open pavement, bus operation or a paid fare.
 import links from '../../../design/world/rural-links.json' with {type:'json'};
-import {pixelsPerKm,streetTop} from '../../../site/city2d-grid.js';
+import {national,pixelsPerKm,streetTop} from '../../../site/city2d-grid.js';
 import {seats} from '../../../site/city2d-nation-data.js';
 import {survey} from '../../../site/city2d-crosstown-survey.js';
 import {crosstown} from '../../../site/city2d-crosstown.js';
@@ -29,6 +29,7 @@ const corridors=new Map();
 // Select paired platforms on a surveyed arterial in the same district near
 // the city centre. Public coordinates only. No timetable implies a seat.
 export function surveyedCorridor(p){
+ if(!national)throw Error('national commute requires CITY_NATIONAL=1');
  if(p.kind!=='main')return null;
  if(corridors.has(p.id))return corridors.get(p.id);
  let best=null;
@@ -169,6 +170,7 @@ export function commuteAt(r,minute){
 }
 
 export function districtCommute({district,places}){
+ if(!national)throw Error('national commute requires CITY_NATIONAL=1');
  const index=new Map(places.map(p=>[p.id,p]));
  if(index.size!==places.length||places.some(p=>p.districtId!==district))throw RangeError('commute layout');
  const nodes=places.map(p=>({...local(p),chain:chain(p,index),pairs:new Map()}));

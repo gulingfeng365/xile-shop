@@ -1,9 +1,15 @@
-import test from 'node:test';
+import {test as run} from 'node:test';
+import {national} from '../../../site/city2d-grid.js';
 import assert from 'node:assert/strict';
 import settlements from '../../../design/world/settlements.json' with {type:'json'};
 import links from '../../../design/world/rural-links.json' with {type:'json'};
 import {districtCommute,commuteAt} from './national-commute.mjs';
 import {replayCommuteBus} from './national-commute-bus.mjs';
+
+const test=national?run:run.skip;
+if(!national)run('legacy grid cannot silently shift nationwide pavement coordinates',()=>{
+ assert.throws(()=>districtCommute({district:settlements[0].districtId,places:[settlements[0]]}),/CITY_NATIONAL/);
+});
 
 const districts=Object.groupBy(settlements,p=>p.districtId);
 const byId=new Map(settlements.map(p=>[p.id,p]));
