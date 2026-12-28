@@ -37,16 +37,23 @@ function doors(world,tile){
 }
 /** Exact endpoints and two adjacent block addresses supplied by the current
  * map owner, with a deterministic node cap. No global/public cache mutation. */
-export function proveWalkingSeam(world,{from,to,maxNodes=1600}){
+export function proveWalkingSeam(world,{from,to,maxNodes=1600,allowRoadFallback=true}){
+  return proveStaticConnection(world,{from,to,maxNodes,allowRoadFallback,withinBlock:false});
+}
+export function proveWithinBlock(world,{from,to,maxNodes=1600}){
+  return proveStaticConnection(world,{from,to,maxNodes,allowRoadFallback:false,withinBlock:true});
+}
+function proveStaticConnection(world,{from,to,maxNodes,allowRoadFallback,withinBlock}){
+  if(typeof allowRoadFallback!=='boolean')throw new TypeError('invalid road fallback policy');
   if(!Number.isSafeInteger(maxNodes)||maxNodes<1||maxNodes>5000)throw new RangeError('invalid seam budget');
-  if(!from||!to||!point(from.point)||!point(to.point)||from.tileKey===to.tileKey)return reject('distinct-existing-blocks-required');
+  if(!from||!to||!point(from.point)||!point(to.point)||from.id===to.id||withinBlock!==(from.tileKey===to.tileKey))return reject(withinBlock?'same-existing-block-required':'distinct-existing-blocks-required');
   const a=world.at(...from.point),b=world.at(...to.point);
   const ad=door(world,a,from.id),bd=door(world,b,to.id);
   if(!ad||!bd||!same(ad.point,from.point)||!same(bd.point,to.point)||ad.tileKey!==from.tileKey||bd.tileKey!==to.tileKey||
      !ad.districtId||!bd.districtId||ad.districtId!==from.districtId||bd.districtId!==to.districtId)return reject('stale-or-foreign-door');
   // Real neighboring tile bounds from the map; no claim about diagonally
   // touching blocks or jumping to a remote identical ID.
-  if(!(Math.abs(a.x-b.x)===width&&a.y===b.y||a.x===b.x&&[560,720,880].includes(Math.abs(a.y-b.y))))return reject('non-adjacent-blocks');
+  if(!withinBlock&&!(Math.abs(a.x-b.x)===width&&a.y===b.y||a.x===b.x&&[560,720,880].includes(Math.abs(a.y-b.y))))return reject('non-adjacent-blocks');
   const keys=new Set([a.key,b.key]),allowedDistricts=new Set([ad.districtId,bd.districtId]);
   if(!ground(world,keys,...from.point)||!ground(world,keys,...to.point))return reject('endpoint-not-walkable-off-road');
   function attempt(allowRoad){
@@ -76,11 +83,12 @@ export function proveWalkingSeam(world,{from,to,maxNodes=1600}){
       length+=Math.hypot(last[0]-first[0],last[1]-first[1]);
     }
     if(tileTrace[0]!==a.key||tileTrace.at(-1)!==b.key||!tileTrace.includes(b.key))return reject('seam-not-crossed');
-    return {status:unmarkedRoadSamples?'static-geometry-seam-road-approval-required':'static-walking-seam',from:ad,to:bd,path:steps,tileTrace,districtTrace,distanceMetres:length/metre,
+    if(withinBlock&&tileTrace.length!==1)return reject('unexpected-cross-block-edge');
+    return {status:unmarkedRoadSamples?'static-geometry-seam-road-approval-required':withinBlock?'static-local-door-edge':'static-walking-seam',from:ad,to:bd,path:steps,tileTrace,districtTrace,distanceMetres:length/metre,
       unmarkedRoadSamples,formalArrival:false,operatingTransit:null};
   }
   const strict=attempt(false);
-  return strict.status==='static-walking-seam'?strict:attempt(true);
+  return ['static-local-door-edge','static-walking-seam'].includes(strict.status)||!allowRoadFallback?strict:attempt(true);
 }
 export function scanWalkingSeams(world,{maxNodes=1600,maxDirections=4}={}){
   if(!Number.isSafeInteger(maxDirections)||maxDirections<1||maxDirections>4)throw new RangeError('invalid direction budget');
