@@ -1,0 +1,487 @@
+{
+  "kind": "EU-SILC",
+  "country": "PL",
+  "retrieved": "2026-12-28",
+  "unit": "percent",
+  "sources": {
+    "ilc_lvho02": {
+      "url": "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/ilc_lvho02?geo=PL&sinceTimePeriod=2023&lang=EN",
+      "label": "Distribution of population by tenure status, type of household and income group",
+      "updated": "2026-12-16T23:00:00+0100",
+      "sha256": "86375ae228d3eee46d3ebf8a2495796ad0ac3b416df4506e471a340b877734cc"
+    },
+    "ilc_lvho07c": {
+      "url": "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/ilc_lvho07c?geo=PL&sinceTimePeriod=2023&lang=EN",
+      "label": "Housing cost overburden rate by tenure status",
+      "updated": "2026-12-08T23:00:00+0100",
+      "sha256": "6be48ce240e00f8f0a881075459ef98fb808e43d18302c0ab15f5134d90da0a5"
+    },
+    "ilc_di12": {
+      "url": "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/ilc_di12?geo=PL&sinceTimePeriod=2023&lang=EN",
+      "label": "Gini coefficient of equivalised disposable income by age",
+      "updated": "2026-11-12T23:00:00+0100",
+      "sha256": "0e36bb5b6007182c13a7a2b006139184377e88f979f0c197a65c83a08535ed27"
+    }
+  },
+  "years": {
+    "2023": {
+      "gini100": 27,
+      "overburden": {
+        "TOTAL": 5.9,
+        "OWN_L": 5,
+        "OWN_NL": 5.2,
+        "RENT_MKT": 17.1,
+        "RENT_FR": 8.3
+      },
+      "distribution": {
+        "TOTAL": {
+          "TOTAL": {
+            "TOTAL": 100,
+            "OWN": 87.3,
+            "OWN_L": 12,
+            "OWN_NL": 75.3,
+            "RENT": 12.7,
+            "RENT_MKT": 4.2,
+            "RENT_FR": 8.5
+          },
+          "DCH": {
+            "TOTAL": 53.6,
+            "RENT_MKT": 2.4
+          },
+          "NDCH": {
+            "TOTAL": 46.4,
+            "RENT_MKT": 1.9
+          },
+          "A1": {
+            "TOTAL": 8.7,
+            "RENT_MKT": 0.5
+          },
+          "A1_DCH": {
+            "TOTAL": 1,
+            "RENT_MKT": 0.1
+          },
+          "A2": {
+            "TOTAL": 18.6,
+            "RENT_MKT": 0.9
+          },
+          "A2_DCH1": {
+            "TOTAL": 8.2,
+            "RENT_MKT": 0.6
+          },
+          "A2_DCH2": {
+            "TOTAL": 9,
+            "RENT_MKT": 0.3
+          },
+          "A_GE3": {
+            "TOTAL": 19.1,
+            "RENT_MKT": 0.4
+          },
+          "A_GE3_DCH": {
+            "TOTAL": 27.5,
+            "RENT_MKT": 0.3
+          }
+        },
+        "A_60": {
+          "TOTAL": {
+            "TOTAL": 100,
+            "OWN": 88.1,
+            "OWN_L": 13.3,
+            "OWN_NL": 74.8,
+            "RENT": 11.9,
+            "RENT_MKT": 4.1,
+            "RENT_FR": 7.9
+          },
+          "DCH": {
+            "TOTAL": 53.5,
+            "RENT_MKT": 2.2
+          },
+          "NDCH": {
+            "TOTAL": 46.5,
+            "RENT_MKT": 1.9
+          },
+          "A1": {
+            "TOTAL": 6.9,
+            "RENT_MKT": 0.5
+          },
+          "A1_DCH": {
+            "TOTAL": 0.9,
+            "RENT_MKT": 0.1
+          },
+          "A2": {
+            "TOTAL": 19.4,
+            "RENT_MKT": 1
+          },
+          "A2_DCH1": {
+            "TOTAL": 8.4,
+            "RENT_MKT": 0.6
+          },
+          "A2_DCH2": {
+            "TOTAL": 9.3,
+            "RENT_MKT": 0.3
+          },
+          "A_GE3": {
+            "TOTAL": 20.2,
+            "RENT_MKT": 0.4
+          },
+          "A_GE3_DCH": {
+            "TOTAL": 27.5,
+            "RENT_MKT": 0.2
+          }
+        },
+        "B_60": {
+          "TOTAL": {
+            "TOTAL": 100,
+            "OWN": 82.5,
+            "OWN_L": 4.4,
+            "OWN_NL": 78.2,
+            "RENT": 17.5,
+            "RENT_MKT": 5.4,
+            "RENT_FR": 12
+          },
+          "DCH": {
+            "TOTAL": 53.8,
+            "RENT_MKT": 3.7
+          },
+          "NDCH": {
+            "TOTAL": 46.2,
+            "RENT_MKT": 1.8
+          },
+          "A1": {
+            "TOTAL": 19.5,
+            "RENT_MKT": 0.9
+          },
+          "A1_DCH": {
+            "TOTAL": 1.7,
+            "RENT_MKT": 0.4
+          },
+          "A2": {
+            "TOTAL": 14.2,
+            "RENT_MKT": 0.7
+          },
+          "A2_DCH1": {
+            "TOTAL": 6.4,
+            "RENT_MKT": 0.3
+          },
+          "A2_DCH2": {
+            "TOTAL": 7.2,
+            "RENT_MKT": 0.2
+          },
+          "A_GE3": {
+            "TOTAL": 12.5,
+            "RENT_MKT": 0.2
+          },
+          "A_GE3_DCH": {
+            "TOTAL": 27.5,
+            "RENT_MKT": 0.6
+          }
+        }
+      }
+    },
+    "2024": {
+      "gini100": 26,
+      "overburden": {
+        "TOTAL": 5.2,
+        "OWN_L": 5,
+        "OWN_NL": 4.4,
+        "RENT_MKT": 15.1,
+        "RENT_FR": 7
+      },
+      "distribution": {
+        "TOTAL": {
+          "TOTAL": {
+            "TOTAL": 100,
+            "OWN": 87.1,
+            "OWN_L": 11.7,
+            "OWN_NL": 75.4,
+            "RENT": 12.9,
+            "RENT_MKT": 4.8,
+            "RENT_FR": 8.1
+          },
+          "DCH": {
+            "TOTAL": 51.5,
+            "RENT_MKT": 2.5
+          },
+          "NDCH": {
+            "TOTAL": 48.5,
+            "RENT_MKT": 2.3
+          },
+          "A1": {
+            "TOTAL": 8.8,
+            "RENT_MKT": 0.6
+          },
+          "A1_DCH": {
+            "TOTAL": 1.1,
+            "RENT_MKT": 0.2
+          },
+          "A2": {
+            "TOTAL": 18.8,
+            "RENT_MKT": 1.1
+          },
+          "A2_DCH1": {
+            "TOTAL": 6.4,
+            "RENT_MKT": 0.5
+          },
+          "A2_DCH2": {
+            "TOTAL": 7.7,
+            "RENT_MKT": 0.4
+          },
+          "A_GE3": {
+            "TOTAL": 20.9,
+            "RENT_MKT": 0.6
+          },
+          "A_GE3_DCH": {
+            "TOTAL": 27.1,
+            "RENT_MKT": 0.3
+          }
+        },
+        "A_60": {
+          "TOTAL": {
+            "TOTAL": 100,
+            "OWN": 88,
+            "OWN_L": 12.8,
+            "OWN_NL": 75.1,
+            "RENT": 12,
+            "RENT_MKT": 4.7,
+            "RENT_FR": 7.3
+          },
+          "DCH": {
+            "TOTAL": 51.7,
+            "RENT_MKT": 2.5
+          },
+          "NDCH": {
+            "TOTAL": 48.3,
+            "RENT_MKT": 2.2
+          },
+          "A1": {
+            "TOTAL": 7.1,
+            "RENT_MKT": 0.5
+          },
+          "A1_DCH": {
+            "TOTAL": 1,
+            "RENT_MKT": 0.1
+          },
+          "A2": {
+            "TOTAL": 19.6,
+            "RENT_MKT": 1.1
+          },
+          "A2_DCH1": {
+            "TOTAL": 6.5,
+            "RENT_MKT": 0.5
+          },
+          "A2_DCH2": {
+            "TOTAL": 8.1,
+            "RENT_MKT": 0.4
+          },
+          "A_GE3": {
+            "TOTAL": 21.6,
+            "RENT_MKT": 0.6
+          },
+          "A_GE3_DCH": {
+            "TOTAL": 27.4,
+            "RENT_MKT": 0.3
+          }
+        },
+        "B_60": {
+          "TOTAL": {
+            "TOTAL": 100,
+            "OWN": 81.8,
+            "OWN_L": 4.7,
+            "OWN_NL": 77.2,
+            "RENT": 18.2,
+            "RENT_MKT": 5.1,
+            "RENT_FR": 13.1
+          },
+          "DCH": {
+            "TOTAL": 49.9,
+            "RENT_MKT": 2.7
+          },
+          "NDCH": {
+            "TOTAL": 50.1,
+            "RENT_MKT": 2.4
+          },
+          "A1": {
+            "TOTAL": 19.5,
+            "RENT_MKT": 1
+          },
+          "A1_DCH": {
+            "TOTAL": 1.6,
+            "RENT_MKT": 0.5
+          },
+          "A2": {
+            "TOTAL": 14.2,
+            "RENT_MKT": 1.1
+          },
+          "A2_DCH1": {
+            "TOTAL": 5.2,
+            "RENT_MKT": 0.5
+          },
+          "A2_DCH2": {
+            "TOTAL": 5.7,
+            "RENT_MKT": 0.5
+          },
+          "A_GE3": {
+            "TOTAL": 16.4,
+            "RENT_MKT": 0.4
+          },
+          "A_GE3_DCH": {
+            "TOTAL": 24.9,
+            "RENT_MKT": 0
+          }
+        }
+      }
+    },
+    "2025": {
+      "gini100": 24.9,
+      "overburden": {
+        "TOTAL": 4.1,
+        "OWN_L": 8,
+        "OWN_NL": 3.3,
+        "RENT_MKT": 14.4,
+        "RENT_FR": 4.4
+      },
+      "distribution": {
+        "TOTAL": {
+          "TOTAL": {
+            "TOTAL": 100,
+            "OWN": 87.2,
+            "OWN_L": 12.5,
+            "OWN_NL": 74.7,
+            "RENT": 12.8,
+            "RENT_MKT": 5,
+            "RENT_FR": 7.8
+          },
+          "DCH": {
+            "TOTAL": 50.7,
+            "RENT_MKT": 2.8
+          },
+          "NDCH": {
+            "TOTAL": 49.3,
+            "RENT_MKT": 2.2
+          },
+          "A1": {
+            "TOTAL": 9.2,
+            "RENT_MKT": 0.6
+          },
+          "A1_DCH": {
+            "TOTAL": 1.5,
+            "RENT_MKT": 0.3
+          },
+          "A2": {
+            "TOTAL": 19.6,
+            "RENT_MKT": 1.1
+          },
+          "A2_DCH1": {
+            "TOTAL": 7.1,
+            "RENT_MKT": 0.7
+          },
+          "A2_DCH2": {
+            "TOTAL": 12.5,
+            "RENT_MKT": 0.6
+          },
+          "A_GE3": {
+            "TOTAL": 20.6,
+            "RENT_MKT": 0.4
+          },
+          "A_GE3_DCH": {
+            "TOTAL": 22.8,
+            "RENT_MKT": 0.3
+          }
+        },
+        "A_60": {
+          "TOTAL": {
+            "TOTAL": 100,
+            "OWN": 88,
+            "OWN_L": 13.5,
+            "OWN_NL": 74.5,
+            "RENT": 12,
+            "RENT_MKT": 4.8,
+            "RENT_FR": 7.2
+          },
+          "DCH": {
+            "TOTAL": 50.5,
+            "RENT_MKT": 2.6
+          },
+          "NDCH": {
+            "TOTAL": 49.5,
+            "RENT_MKT": 2.2
+          },
+          "A1": {
+            "TOTAL": 7.5,
+            "RENT_MKT": 0.6
+          },
+          "A1_DCH": {
+            "TOTAL": 1.2,
+            "RENT_MKT": 0.2
+          },
+          "A2": {
+            "TOTAL": 20.4,
+            "RENT_MKT": 1.2
+          },
+          "A2_DCH1": {
+            "TOTAL": 7.3,
+            "RENT_MKT": 0.7
+          },
+          "A2_DCH2": {
+            "TOTAL": 12.8,
+            "RENT_MKT": 0.5
+          },
+          "A_GE3": {
+            "TOTAL": 21.7,
+            "RENT_MKT": 0.4
+          },
+          "A_GE3_DCH": {
+            "TOTAL": 22.8,
+            "RENT_MKT": 0.4
+          }
+        },
+        "B_60": {
+          "TOTAL": {
+            "TOTAL": 100,
+            "OWN": 81.8,
+            "OWN_L": 6.2,
+            "OWN_NL": 75.6,
+            "RENT": 18.2,
+            "RENT_MKT": 6.1,
+            "RENT_FR": 12.1
+          },
+          "DCH": {
+            "TOTAL": 51.9,
+            "RENT_MKT": 4
+          },
+          "NDCH": {
+            "TOTAL": 48.1,
+            "RENT_MKT": 2.1
+          },
+          "A1": {
+            "TOTAL": 20.5,
+            "RENT_MKT": 1
+          },
+          "A1_DCH": {
+            "TOTAL": 3.3,
+            "RENT_MKT": 1.2
+          },
+          "A2": {
+            "TOTAL": 14.3,
+            "RENT_MKT": 0.9
+          },
+          "A2_DCH1": {
+            "TOTAL": 5.7,
+            "RENT_MKT": 0.6
+          },
+          "A2_DCH2": {
+            "TOTAL": 10.3,
+            "RENT_MKT": 1.1
+          },
+          "A_GE3": {
+            "TOTAL": 13.3,
+            "RENT_MKT": 0.2
+          },
+          "A_GE3_DCH": {
+            "TOTAL": 22.9,
+            "RENT_MKT": 0.1
+          }
+        }
+      }
+    }
+  }
+}

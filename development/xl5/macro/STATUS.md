@@ -389,3 +389,9 @@ CITY_NATIONAL=1 node fixtures/payroll-continuity.mjs "$LIFE_REPO" "$MONTH1" "$MO
 接续 11a2abe7。[压力、低余额和分城数据](evidence/housing-quarter.md)。重算 13,227,834 户三个月预算，原银行逐人摘要和三个月家庭账完全一致。按 2,500 万人权重和季度累计家庭等价收入，基尼 0.237660、S80/S20 为 3.68。季末个人不足 100 的 8,763 人均为当月无薪且有其他成人同住者。基本开销无总缺口。若全部按市场租住且替换可选支出，季末有 452,887 户缺 614,799,032.20 联邦币。不是实际欠租统计。
 
 CITY_NATIONAL=1 node fixtures/housing-quarter.mjs "$LIFE_REPO" "$MONTH1" "$MONTH2" "$MONTH3"。首次本机只读 Git 调用受限，获准重跑完成。小样本反例暴露普通数组的默认字典序问题，改为按数值排序，全国浮点数组路径不变。node --test --test-isolation=none test/{housing-quarter,posted-quarter,funded-families,paid-households,pay-account,household-cash}.test.mjs 为 17/17。复查 #29、#32、#1433、#1440。其他组披露 R850 正式预算与义务表缺失，本组严禁用模型补正式工资证明。下一步用波兰公开居住方式按人分层做敏感性分析。
+
+## P0-PLN · 波兰调查与租房暴露人口 · 18:45 UTC
+
+接续 6ffa6a0e。[2023–2025 EU-SILC 三表、条件、分组和上下限](evidence/tenure.md)。波兰 2025 年市场租住人口 5%，低价或免租 7.8%，家庭等价收入基尼 0.249。用同一季度重算 63 市、两档收入与七类家庭结构，三期银行摘要和预算全部相符。按全国 5% 估计季末存在缺口的市场租户约 25,714 人。游戏家庭构成明显不同，保留各类相对租住倾向并约束两档收入租住率后约 17,805 人。没有逐户租约时上下限很宽，不建立租约或从任何人扣款。
+
+node fixtures/tenure-report.mjs 和 node --test --test-isolation=none test/{tenure,housing-quarter,posted-quarter,pl-national,pl-uses}.test.mjs 15/15。首次错误地对分市与全国交集上下限要求简单相加，改为逐市约束形成的区间须包含点估计且不超过全国区间，人口和估计数仍须同源相加。接下来把假设、实际统计与压力范围分开展示，另复核月结长期复制开销。

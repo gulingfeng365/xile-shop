@@ -9,7 +9,7 @@ const fields=['homes','people','children','income','essentials','rent','incomeSh
   'noRentShort','noRentGap','childHomes','childShort','pensionHomes','pensionShort',
   'singleWorkerHomes','singleWorkerShort','twoEarnersKids','twoEarnersKidsShort'];
 const empty=()=>Object.fromEntries(fields.map(k=>[k,0]));
-export function rentalStress(){
+export function rentalStress(onQuarter=null){
   let n,ids,income,expenses,without,initial,ever,busy=false,month=0;
   function begin({cities,homes,receipt}){
     check(!busy&&receipt.month===month+1&&receipt.month<=3&&receipt.formal===false,'housing sequence');
@@ -62,15 +62,18 @@ export function rentalStress(){
         for(let k=0;k<size;k++)values[j++]=amount;
       }
       check(j===values.length,'weighting count');
+      const cumulativeIncome=distribution(values);
+      // Only an in-process aggregation hook, before typed scratch is discarded.
+      if(month===2&&onQuarter)onQuarter({cities,homes,income,expenses,without,initial,ever,cumulativeIncome});
       closed=true;busy=false;month++;
-      return {month,total,cities:rows,cumulativeIncome:distribution(values)};
+      return {month,total,cities:rows,cumulativeIncome};
     }
     return {inspect,finish};
   }
   return {begin};
 }
 
-// Verify a signed-off aggregate before a chart or comparison may use it.
+// Verify a quarterly aggregate before a chart or comparison may use it.
 export function validateRent(result,expected,last){
   const {month,cumulativeIncome:g,total:t,cities}=result;
   check(month===(last?.month??0)+1&&month===expected.month&&month<=3&&

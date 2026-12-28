@@ -54,10 +54,10 @@ function confirm(data,expected,columns){
     low.under100===low.paid+low.retired+low.otherAdult,'bank receipt mismatch');
   return {low,carry:{month:receipt.month,head:receipt.digest,areas}};
 }
-export async function housingQuarter(repo,paths){
+export async function housingQuarter(repo,paths,onQuarter=null){
   const bank=JSON.parse(gunzipSync(readFileSync(new URL('../evidence/payroll-quarter.json.gz',import.meta.url))));
   auditQuarter(bank,attendance,posted);
-  const stress=rentalStress(),results=[];
+  const stress=rentalStress(onQuarter),results=[];
   let previous=null;
   function begin(data,flow){
     const i=results.length,e=bank.posts[i],h=bank.runs[0].months[i].homes;

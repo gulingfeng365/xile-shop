@@ -20,7 +20,12 @@ export function cell(data,unit,time,na_item,nace_r2){
   return observation(data,unit,time,{na_item,...(nace_r2?{nace_r2}:{})});
 }
 export function observation(data,unit,time,dimensions){
-  const position={...dimensions,geo:'PL',freq:'A',unit,time};
+  const value=rawObservation(data,{...dimensions,geo:'PL',freq:'A',unit,time});
+  const raw=value*(unit==='CP_MNAC'?1e6:1000),n=Math.round(raw);
+  check(Number.isSafeInteger(n)&&Math.abs(n-raw)<.001,'wrong unit');
+  return n;
+}
+export function rawObservation(data,position){
   check(data.class==='dataset'&&data.id.length===Object.keys(position).length&&
     new Set(data.id).size===data.id.length&&data.id.length===data.size.length,'table dimensions');
   let index=0;
@@ -30,10 +35,8 @@ export function observation(data,unit,time,dimensions){
     index=index*data.size[j]+k;
   }
   const value=data.value[index];
-  check(Number.isFinite(value)&&data.status?.[index]==null,'missing or flagged observation '+JSON.stringify(dimensions)+' '+time);
-  const raw=value*(unit==='CP_MNAC'?1e6:1000),n=Math.round(raw);
-  check(Number.isSafeInteger(n)&&Math.abs(n-raw)<.001,'wrong unit');
-  return n;
+  check(Number.isFinite(value)&&data.status?.[index]==null,'missing or flagged observation '+JSON.stringify(position));
+  return value;
 }
 export function compile(files){
   const provenance={},data={};
