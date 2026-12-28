@@ -1,0 +1,101 @@
+{
+  "scope": "one Chromium canvas, synthetic authorised views, R849 loopback, no 1000-connection claim",
+  "observations": [
+    {
+      "painted": 975,
+      "tiles": 4,
+      "original": 0,
+      "bodies": 0,
+      "walkers": 0,
+      "at": 2886.3,
+      "unique": 25,
+      "players": 25,
+      "hidden": false,
+      "immediate": true,
+      "total": 1000,
+      "overlap": false,
+      "detail": 100
+    },
+    {
+      "painted": 252,
+      "tiles": 2,
+      "original": 0,
+      "bodies": 0,
+      "walkers": 0,
+      "at": 3086.3,
+      "unique": 48,
+      "players": 48,
+      "hidden": false,
+      "immediate": false,
+      "total": 300,
+      "overlap": false,
+      "detail": 292
+    },
+    {
+      "painted": 284,
+      "tiles": 2,
+      "original": 0,
+      "bodies": 0,
+      "walkers": 0,
+      "at": 3286.3,
+      "unique": 16,
+      "players": 16,
+      "hidden": false,
+      "immediate": false,
+      "total": 300,
+      "overlap": false,
+      "detail": 356
+    },
+    {
+      "painted": 252,
+      "tiles": 2,
+      "original": 0,
+      "bodies": 0,
+      "walkers": 0,
+      "at": 3486.3,
+      "unique": 48,
+      "players": 48,
+      "hidden": false,
+      "immediate": false,
+      "total": 300,
+      "overlap": false,
+      "detail": 548
+    },
+    {
+      "painted": 975,
+      "tiles": 4,
+      "original": 0,
+      "bodies": 0,
+      "walkers": 0,
+      "at": 3669.7,
+      "unique": 25,
+      "players": 25,
+      "hidden": false,
+      "immediate": true,
+      "total": 1000,
+      "overlap": false,
+      "detail": 648
+    },
+    {
+      "painted": 0,
+      "tiles": 0,
+      "original": 0,
+      "bodies": 0,
+      "walkers": 0,
+      "at": 3836.3,
+      "unique": 0,
+      "players": 0,
+      "hidden": false,
+      "immediate": false,
+      "total": 0,
+      "overlap": false,
+      "detail": 648
+    }
+  ],
+  "transmission": {
+    "opens": 1,
+    "up": 1,
+    "down": 7,
+    "bytes": 14679
+  }
+}

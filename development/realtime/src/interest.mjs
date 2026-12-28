@@ -142,7 +142,8 @@ const byDistance=(a,b)=>a.rank-b.rank||(a.p.alias<b.p.alias?-1:a.p.alias===b.p.a
 export function validView(p){
  if(!label(p?.alias)||!Number.isFinite(p.x)||!Number.isFinite(p.y))return false;
  return p.alias.startsWith(densityPrefix)?
-  p.kind==='density'&&p.tier===3&&positive(p.count):natural(p.tier)&&p.tier<=2&&typeof p.vehicle==='boolean';
+  p.kind==='density'&&p.tier===3&&positive(p.count)&&Number.isFinite(p.vx)&&Number.isFinite(p.vy)&&
+   Math.abs(p.vx)<=1&&Math.abs(p.vy)<=1:!p.kind&&natural(p.tier)&&p.tier<=2&&typeof p.vehicle==='boolean';
 }
 export const countVisible=view=>{
  let n=0;for(const p of view.values())n+=p.tier===3?p.count:1;

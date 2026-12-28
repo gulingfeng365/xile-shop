@@ -14,10 +14,28 @@ export function mapChannel({extra='',options='',onStart='',create=opt=>new Regio
  const patch=files=>{
   files['/xlrt.js']=encode(bundle('../src/display.mjs'));
   const map=decode(files,'/city2d.js');
-  const marker='players=online?.nearby()||[],npcMobilityTiles=';
+  const marker='for(const [i,p] of players.entries()){';
+  const nonvisualStart='if(!p.vehicle)aimSubjects.push({x:u,y:v,height:34,';
+  const nonvisualFinish='actors.push({x:p.x,y:p.y,focus:p.vehicle&&!tram?cameraFocus(p):undefined';
+  const i=map.indexOf(nonvisualStart),j=map.indexOf(nonvisualFinish,i);
+  if(i<0||j<i||map.indexOf(marker)>i)throw Error('interaction registration changed');
+  // Only change the draw pass. Keep aiming, crossings, vehicle geometry,
+  // NPC stimuli and police encounters on the HTTP-authorised actor list.
+  const safe=map.slice(0,i)+map.slice(j);
+  const layer=`
+   for(const p of players){
+    if(streetScene(p.encounter,society.sceneTime()))continue;
+    const tram=p.style==='tram',[u,v]=paintOffset(p,combat.hits.get(p.alias));
+    ${map.slice(i,j)}
+   }
+   const density=globalThis.__rt?.crowds?.()||[];
+   const painted=drawDensity(ctx,density,cam,24,stand,t);
+   if(globalThis.__rt)globalThis.__rt.drawn={painted,tiles:density.length,original:players.length,
+    bodies:roadBodies.length,walkers:roadWalkers.length,at:t};
+   for(const [i,p] of (globalThis.__rt?.players()??players).entries()){`;
   if(map.split(marker).length!==2)throw Error('drawing site changed');
-  files['/city2d.js']=encode(map.replace(marker,"players=globalThis.__rt?.players()??online?.nearby()??[],npcMobilityTiles=")+
-  `\nimport {attachDisplay} from './xlrt.js';
+  files['/city2d.js']=encode(safe.replace(marker,()=>layer)+
+  `\nimport {attachDisplay,drawDensity} from './xlrt.js';
   const rtLog=[];
   ${extra}
   window.__rt={log:rtLog,players:()=>online.nearby(),
@@ -28,7 +46,7 @@ export function mapChannel({extra='',options='',onStart='',create=opt=>new Regio
        onReset:reason=>rtLog.push('reset-'+reason),onError:reason=>rtLog.push('error-'+reason)},
       ${options}
     });
-    this.client=rt.client;this.players=rt.players;this.client.start(true);
+    this.client=rt.client;this.players=rt.players;this.crowds=rt.crowds;this.client.start(true);
     ${onStart}
    },
    stop(){this.client?.stop()},

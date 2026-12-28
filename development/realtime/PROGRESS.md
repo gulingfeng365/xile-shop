@@ -135,3 +135,9 @@ LIFE-01/05/10 对 map、presence 与会话，S1–3；02/07 对库存、收银�
 - 仓库根 CITY_NATIONAL=1 node --test --test-isolation=none tools/national-associations.test.mjs 原测试 4/4。
 - 本目录同参数 test/assembly.test.mjs 4/4，连同前序单测 48/48。原接口登记 100/300/500/1000，分级后人数仍为 100/300/500/1000（千人样本 195 条显示记录，另列预计响应 168）；63 城均采到原管制生效点。
 - MASS-01/02/03/04/07/08/09 的接口级证据，尚非等量套接字、绘制或稳态性能验收。R849 原业务单城仅一活动、路线单程。双队、返程和演讲等只用授权输入样本验证同步，业务由原组提供。下一步跨区迁移、原图渲染与资源回收。
+
+## S4 · 原地图人群绘制 · 14:03 UTC
+
+接续 e7cea1d4。src/density.mjs、display.mjs、interest.mjs、fixtures/map-channel.mjs 及 test/map-crowd.test.mjs。在原 R849 地图临时副本的绘制处挂载，保持旧许可列表供车辆、瞄准、行人及案件逻辑使用。分区抽象轮廓不加入角色表，不改变真实准入或报名。关闭实时显示后清空。
+
+本目录 CITY_NATIONAL=1、XLRT_REAL=1，配置既有浏览器路径，node --test --test-isolation=none 分别运行 test/map-channel.test.mjs 及 test/map-crowd.test.mjs，均 1/1。单测回归 48/48。[实测](evidence/s4-canvas.json)为一个真实浏览器接收合成授权邻区视图，1000 人的 25 名近场及优先对象、四块共 975 人的远景分开绘制，300 人多次调档再升回千人。跨室及拒绝样本未投递，散场后图层为零。MASS-01/02/04/09 仅绘制侧，无千人并发结论。下一步队伍穿越网格、重连与释放。
