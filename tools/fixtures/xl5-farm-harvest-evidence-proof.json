@@ -1,0 +1,207 @@
+{
+  "source": {
+    "cropBlob": "f3660f37821a8e32e3ffc746074e27a5df726c95",
+    "farmTradeBlob": "22ef3fa216582c34e697a89905372f2fac64f17b",
+    "sharedOriginalReceiptScan": true
+  },
+  "formalD1ReadOnly": {
+    "head": {
+      "worldVersion": 6569,
+      "worldMs": 1804993124059,
+      "tick": 125346,
+      "epochId": "national-initial-world.formal.v2",
+      "epochAt": 1802479753842
+    },
+    "scanned": 6569,
+    "ready": 1,
+    "oldFieldsEqual": true,
+    "harvestObserved": 17,
+    "harvestVerified": 17,
+    "productGroups": [
+      {
+        "window": "current",
+        "cityIndex": 0,
+        "product": "南瓜",
+        "entries": 1,
+        "catalogYieldUnits": 5,
+        "purchasedSeedBatches": 1,
+        "retainedSeedBatches": 0
+      },
+      {
+        "window": "current",
+        "cityIndex": 0,
+        "product": "土豆",
+        "entries": 1,
+        "catalogYieldUnits": 4,
+        "purchasedSeedBatches": 1,
+        "retainedSeedBatches": 0
+      },
+      {
+        "window": "current",
+        "cityIndex": 0,
+        "product": "小白菜",
+        "entries": 2,
+        "catalogYieldUnits": 6,
+        "purchasedSeedBatches": 1,
+        "retainedSeedBatches": 1
+      },
+      {
+        "window": "current",
+        "cityIndex": 0,
+        "product": "小米",
+        "entries": 1,
+        "catalogYieldUnits": 5,
+        "purchasedSeedBatches": 1,
+        "retainedSeedBatches": 0
+      },
+      {
+        "window": "current",
+        "cityIndex": 0,
+        "product": "桃子",
+        "entries": 1,
+        "catalogYieldUnits": 5,
+        "purchasedSeedBatches": 1,
+        "retainedSeedBatches": 0
+      },
+      {
+        "window": "current",
+        "cityIndex": 0,
+        "product": "油菜",
+        "entries": 1,
+        "catalogYieldUnits": 3,
+        "purchasedSeedBatches": 1,
+        "retainedSeedBatches": 0
+      },
+      {
+        "window": "current",
+        "cityIndex": 0,
+        "product": "玉米",
+        "entries": 1,
+        "catalogYieldUnits": 4,
+        "purchasedSeedBatches": 1,
+        "retainedSeedBatches": 0
+      },
+      {
+        "window": "current",
+        "cityIndex": 0,
+        "product": "番茄",
+        "entries": 1,
+        "catalogYieldUnits": 4,
+        "purchasedSeedBatches": 1,
+        "retainedSeedBatches": 0
+      },
+      {
+        "window": "current",
+        "cityIndex": 0,
+        "product": "糯米",
+        "entries": 1,
+        "catalogYieldUnits": 5,
+        "purchasedSeedBatches": 1,
+        "retainedSeedBatches": 0
+      },
+      {
+        "window": "current",
+        "cityIndex": 0,
+        "product": "红豆",
+        "entries": 1,
+        "catalogYieldUnits": 4,
+        "purchasedSeedBatches": 1,
+        "retainedSeedBatches": 0
+      },
+      {
+        "window": "current",
+        "cityIndex": 0,
+        "product": "芋头",
+        "entries": 1,
+        "catalogYieldUnits": 4,
+        "purchasedSeedBatches": 1,
+        "retainedSeedBatches": 0
+      },
+      {
+        "window": "current",
+        "cityIndex": 0,
+        "product": "苹果",
+        "entries": 1,
+        "catalogYieldUnits": 5,
+        "purchasedSeedBatches": 1,
+        "retainedSeedBatches": 0
+      },
+      {
+        "window": "current",
+        "cityIndex": 0,
+        "product": "蜜橘",
+        "entries": 1,
+        "catalogYieldUnits": 5,
+        "purchasedSeedBatches": 1,
+        "retainedSeedBatches": 0
+      },
+      {
+        "window": "current",
+        "cityIndex": 0,
+        "product": "青梨",
+        "entries": 1,
+        "catalogYieldUnits": 5,
+        "purchasedSeedBatches": 1,
+        "retainedSeedBatches": 0
+      },
+      {
+        "window": "current",
+        "cityIndex": 0,
+        "product": "青椒",
+        "entries": 1,
+        "catalogYieldUnits": 4,
+        "purchasedSeedBatches": 1,
+        "retainedSeedBatches": 0
+      },
+      {
+        "window": "current",
+        "cityIndex": 0,
+        "product": "黄豆",
+        "entries": 1,
+        "catalogYieldUnits": 4,
+        "purchasedSeedBatches": 1,
+        "retainedSeedBatches": 0
+      }
+    ],
+    "catalogRuleUnits": 72,
+    "purchasedSeedBatches": 16,
+    "retainedSeedBatches": 1,
+    "oldRowsRead": 26586,
+    "newRowsRead": 34557,
+    "oldDurationMs": 20.8668,
+    "newDurationMs": 16.3094,
+    "notPerformanceGuarantee": true
+  },
+  "native": {
+    "actualOriginalFarmTrade": true,
+    "validHarvests": 3,
+    "invalidWithheld": 8,
+    "ruleYieldUnits": 12,
+    "cities": 2,
+    "windows": 2,
+    "originalReceiptMoneyFieldsExact": true,
+    "oldOwnerHttpDeepEqualWithoutLayer": true,
+    "ownerDeniedNonOwner": true,
+    "panelDOM": true,
+    "capStaleHeadFailClosed": true,
+    "allThreeParentPackedRegressionPass": true,
+    "formalWrites": 0
+  },
+  "currentComposer": {
+    "active": "b1b2717f-c11c-4155-83b2-a61cda94f027",
+    "main": "3bcfd1dc8ac9d70b0141a6623009a624caaa5de62a71dfafdc05a4759bc3cc5e",
+    "parent": "983c78d669c4d21d4c4dec623b2e1d88dd1c5eaaff220e3769537f969f0ed72f",
+    "candidate": "0adf9583a272881fd0b1a5d6057c27c151e3eb37c271b532d981278ad34d69d9",
+    "unchangedModules": 57,
+    "assetsUnchanged": 267,
+    "bindingsUnchanged": 80,
+    "requiredNewBindings": 0,
+    "fullInverse": true
+  },
+  "compatibleCandidates": {
+    "983c78d669c4d21d4c4dec623b2e1d88dd1c5eaaff220e3769537f969f0ed72f": "0adf9583a272881fd0b1a5d6057c27c151e3eb37c271b532d981278ad34d69d9",
+    "7dc5b42a42410c077670a70ffe637b94d773038e69d67b50023c11630f17380b": "8ce18d160d9a64ff0bf13ed17dc2a5b14980b5ddcbab3bb5e394d1ea842d1f19",
+    "fe2dad322980a4425916c8e823be58c9063f9c3e50783264aecc8a032b9e7db8": "7ce9cc41d7c4ec725cc5798ebd057c502961bf6b12530882ed402ae8609d3aeb"
+  },
+  "boundary": "No production writes or deployment. User-authorized owner view only. Actual harvest batches matched, crop units rule-derived not directly stored. No value added/GDP/income inference. City-level only unless new real district proof."
+}
