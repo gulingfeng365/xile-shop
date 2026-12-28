@@ -78,7 +78,7 @@ class Element{
  replaceChildren(...rows){for(const r of this.children)r.parent=null;this.children=[];if(rows.length)this.append(...rows)}
  contains(el){return this===el||this.children.some(c=>c.contains?.(el))}
  remove(){if(this.parent){const a=this.parent.children;a.splice(a.indexOf(this),1);this.parent=null}if(this.id)nodes.delete(this.id)}
- setAttribute(k,v){this.attrs[k]=String(v)}
+ setAttribute(k,v){this.attrs[k]=String(v);if(k==='id')this.id=String(v)}
  addEventListener(k,f){(this.events[k]??=[]).push(f)}
  add(o){this.append(o)}
  focus(){}
