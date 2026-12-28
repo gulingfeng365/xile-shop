@@ -64,6 +64,8 @@ export async function readPostedDealerSale(db,q,approval){
  if(!terms||terms.model!==s.model||terms.stockRef!==s.stock_ref)return null;
  if(s.source_kind==='generated-npc'){
   if(s.command!=='npc-vehicle-buy'||(s.principal!=null&&(!s.contract||s.opened_ms!==s.world_ms))||-s.delta+(s.principal??0)!==s.price)return null;
+  const order=await read(db,`SELECT 1 ok FROM world63_family_npc_orders_v1 WHERE principal_key=? AND request_id=? AND approval=? AND world_version=? AND world_ms=? AND charge=? AND json_extract(car_json,'$.vehicleInstanceId')=?`,s.actor,s.request_id,approval,s.version-1,s.world_ms,-s.delta,s.vehicle_id);
+  if(!order)return null;
  }else if(!['registerCar','buyUsed'].includes(command?.type)||-s.delta!==s.price)return null;
  return Object.freeze({approval,vehicleId:s.vehicle_id,price:s.price,paidAtSale:-s.delta,financed:s.principal??0,postedVersion:s.version,postedWorldMs:s.world_ms,contract:s.contract??null});
 }
