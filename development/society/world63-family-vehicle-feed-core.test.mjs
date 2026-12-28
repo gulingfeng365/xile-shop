@@ -364,7 +364,7 @@ if(process.env.FAMILY_MOBILITY_INTEGRATION==='1')test('original civil registry a
  await event(testMembers[1],'household',{householdId:'new-home'});
  assert.equal((await scan()).verifiedOne,2);
  const plate=db.prepare("SELECT json_extract(body,'$.caravan.plate') plate FROM society_entities WHERE kind='people' AND entity_id=?").get(ids[0]).plate;
- await trade(0,{type:'sellCar',plate});
+ await trade(0,{type:'sellCar',plate,minimum:0});
  const final=await scan();
  assert.equal(final.registeredOwned,1);
  assert.equal(final.verifiedOne,1);
