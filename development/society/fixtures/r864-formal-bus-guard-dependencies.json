@@ -1,0 +1,62 @@
+[
+  {
+    "type": "table",
+    "name": "world63_family_vehicle_live_v1",
+    "tbl_name": "world63_family_vehicle_live_v1",
+    "sql": "CREATE TABLE world63_family_vehicle_live_v1(\n  vehicle_id TEXT PRIMARY KEY NOT NULL, owner TEXT UNIQUE NOT NULL, driver TEXT UNIQUE NOT NULL,\n  grant_request TEXT NOT NULL, stage TEXT NOT NULL CHECK(stage IN ('reserved','driving')),\n  seq INTEGER NOT NULL CHECK(seq>=0), detail TEXT NOT NULL CHECK(json_valid(detail)),\n  FOREIGN KEY(owner,grant_request) REFERENCES world63_family_vehicle_keys_v1(owner,request))"
+  },
+  {
+    "type": "table",
+    "name": "world63_family_market_v1",
+    "tbl_name": "world63_family_market_v1",
+    "sql": "CREATE TABLE world63_family_market_v1(\n  seq INTEGER PRIMARY KEY AUTOINCREMENT,approval TEXT NOT NULL UNIQUE,\n  epoch_id TEXT NOT NULL,epoch_at INTEGER NOT NULL,manifest_id TEXT NOT NULL,household_id TEXT NOT NULL,\n  ordinal INTEGER NOT NULL,cid TEXT NOT NULL,generation INTEGER NOT NULL,source_kind TEXT NOT NULL,\n  issued_version INTEGER NOT NULL,issued_ms INTEGER NOT NULL,until_ms INTEGER NOT NULL,\n  terms TEXT NOT NULL CHECK(json_valid(terms)))"
+  },
+  {
+    "type": "table",
+    "name": "world63_family_market_cancel_v1",
+    "tbl_name": "world63_family_market_cancel_v1",
+    "sql": "CREATE TABLE world63_family_market_cancel_v1(approval TEXT PRIMARY KEY NOT NULL REFERENCES world63_family_market_v1(approval),evidence TEXT NOT NULL UNIQUE)"
+  },
+  {
+    "type": "table",
+    "name": "world63_family_stock_sales_v1",
+    "tbl_name": "world63_family_stock_sales_v1",
+    "sql": "CREATE TABLE world63_family_stock_sales_v1(\n  stock_ref TEXT PRIMARY KEY NOT NULL,approval TEXT NOT NULL UNIQUE REFERENCES world63_family_market_v1(approval),\n  actor TEXT NOT NULL,request_id TEXT NOT NULL,FOREIGN KEY(actor,request_id)\n   REFERENCES world63_family_vehicle_checkout_v1(actor,request_id))"
+  },
+  {
+    "type": "table",
+    "name": "world63_family_npc_care_v1",
+    "tbl_name": "world63_family_npc_care_v1",
+    "sql": "CREATE TABLE world63_family_npc_care_v1(\n  actor TEXT NOT NULL REFERENCES society_npc_economic_principals(principal_key),request_id TEXT NOT NULL,mandate TEXT NOT NULL UNIQUE,\n  quote TEXT NOT NULL UNIQUE,command TEXT NOT NULL CHECK(command IN ('npc-vehicle-sell','npc-vehicle-service','npc-vehicle-insure')),signature TEXT NOT NULL,\n  vehicle TEXT NOT NULL,plate TEXT NOT NULL,city INTEGER NOT NULL,prior_condition INTEGER NOT NULL,\n  bay TEXT NOT NULL,parking_revision INTEGER NOT NULL,actor_revision INTEGER NOT NULL,\n  version INTEGER NOT NULL,world_ms INTEGER NOT NULL,deposit INTEGER NOT NULL,delta INTEGER NOT NULL,\n  reserve INTEGER NOT NULL CHECK(reserve>=0),insured_until INTEGER,hold_hash TEXT,\n  PRIMARY KEY(actor,request_id),UNIQUE(actor,actor_revision),\n  CHECK(deposit+delta BETWEEN reserve AND 9007199254740991),\n  CHECK((command='npc-vehicle-sell' AND delta>0) OR (command<>'npc-vehicle-sell' AND delta<0)),\n  CHECK((command='npc-vehicle-insure' AND hold_hash IS NULL AND insured_until IS NOT NULL AND insured_until>world_ms)\n   OR (command<>'npc-vehicle-insure' AND insured_until IS NULL AND hold_hash IS NOT NULL AND length(hold_hash)=64)))"
+  },
+  {
+    "type": "table",
+    "name": "world63_family_npc_journeys_v1",
+    "tbl_name": "world63_family_npc_journeys_v1",
+    "sql": "CREATE TABLE world63_family_npc_journeys_v1(\n  route TEXT PRIMARY KEY NOT NULL,actor TEXT NOT NULL REFERENCES society_npc_economic_principals(principal_key),\n  vehicle_id TEXT NOT NULL,manifest_id TEXT NOT NULL,household_id TEXT NOT NULL,topology TEXT NOT NULL,\n  parking_revision INTEGER NOT NULL,origin TEXT NOT NULL,destination TEXT NOT NULL,licence TEXT NOT NULL,permit TEXT NOT NULL,\n  first_ms INTEGER NOT NULL,until_ms INTEGER NOT NULL,purpose TEXT NOT NULL,activity TEXT NOT NULL CHECK(json_valid(activity)),\n  path TEXT NOT NULL CHECK(json_valid(path) AND json_array_length(path) BETWEEN 1 AND 4096))"
+  },
+  {
+    "type": "table",
+    "name": "world63_family_npc_road_cancellations_v1",
+    "tbl_name": "world63_family_npc_road_cancellations_v1",
+    "sql": "CREATE TABLE world63_family_npc_road_cancellations_v1(route TEXT PRIMARY KEY NOT NULL REFERENCES world63_family_npc_journeys_v1(route),evidence TEXT NOT NULL UNIQUE)"
+  },
+  {
+    "type": "table",
+    "name": "world63_family_npc_pickups_v1",
+    "tbl_name": "world63_family_npc_pickups_v1",
+    "sql": "CREATE TABLE world63_family_npc_pickups_v1(request TEXT PRIMARY KEY NOT NULL,route TEXT NOT NULL REFERENCES world63_family_npc_journeys_v1(route),digest TEXT NOT NULL)"
+  },
+  {
+    "type": "table",
+    "name": "world63_family_npc_crossings_v1",
+    "tbl_name": "world63_family_npc_crossings_v1",
+    "sql": "CREATE TABLE world63_family_npc_crossings_v1(\n  actor TEXT NOT NULL,request TEXT NOT NULL,route TEXT NOT NULL REFERENCES world63_family_npc_journeys_v1(route),\n  phase TEXT NOT NULL CHECK(phase IN ('depart','park')),actor_revision INTEGER NOT NULL,\n  world_version INTEGER NOT NULL,real_ms INTEGER NOT NULL,foot_seq INTEGER NOT NULL,foot_request TEXT NOT NULL,\n  step INTEGER NOT NULL,parking TEXT NOT NULL CHECK(json_valid(parking)),\n  PRIMARY KEY(actor,request),UNIQUE(route,phase),UNIQUE(actor,actor_revision))"
+  },
+  {
+    "type": "table",
+    "name": "world63_family_npc_steps_v1",
+    "tbl_name": "world63_family_npc_steps_v1",
+    "sql": "CREATE TABLE world63_family_npc_steps_v1(request_id TEXT PRIMARY KEY NOT NULL,approval TEXT NOT NULL REFERENCES world63_family_market_v1(approval),\n    digest TEXT NOT NULL CHECK(length(digest)=64))"
+  }
+]
