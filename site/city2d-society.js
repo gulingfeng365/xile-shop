@@ -1648,7 +1648,21 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    if(f.contract!=null){
     const g=firms[f.contract];el(r,'p','供应商 '+g.name+' · '+(g.city===f.city?'同城交付':'跨城到货 '+(f.received||0)+' 批'));
    }
-   if(f.freight)el(r,'p',firms[f.freight.carrier].name+' 承运 · '+(f.freight.delayed?'延误':'在途')+' · 预计 '+(f.freight.due-data.tick)+' 班后送达');
+   if(f.freight!=null){
+    // Existing freight is a scheduled business record, not a physical vehicle pose.
+    function describeTimedFreight(order,firms,tick){
+     if(order==null)return '';
+     const nat=n=>Number.isSafeInteger(n)&&n>=0;
+     if(typeof order!=='object'||Array.isArray(order)||!Array.isArray(firms)||!nat(tick)||!nat(order.carrier)||!nat(order.due)||typeof order.delayed!=='boolean')
+      return '货运记录待核实 · 未确认承运或预计送达 · 非实体路线证明';
+     const carrier=firms[order.carrier];
+     if(carrier?.sector!==8||typeof carrier.name!=='string'||!carrier.name.trim())
+      return '货运记录待核实 · 承运站未确认 · 非实体路线证明';
+     const timing=order.due<=tick?'预计时间已到，尚未确认到货':'预计 '+(order.due-tick)+' 班后处理送达';
+     return carrier.name+' 承运 · '+(order.delayed?'计时延误':'计时在途')+' · '+timing+' · 非实体路线证明';
+    }
+    el(r,'p',describeTimedFreight(f.freight,firms,data.tick));
+   }
    if(sector===6&&world63OwnerPlay&&!world63ReadOnly&&dialog.open&&!document.hidden&&
       !sessionRejected&&!visualReturnPending&&!sceneAsleep&&!sceneWakePending&&sceneClock.ready()){
     const note=districtSupplyNote({data,previous:lastVerifiedOverview,scope:visualReturnScope,city,firm,
