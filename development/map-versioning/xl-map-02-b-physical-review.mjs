@@ -31,6 +31,13 @@ export function rectilinearPhysicalGeometry(original,marker,components){
  const bounds=boundsOf(components);if(bounds[2]>2048||bounds[3]>2048)return null;
  return {bounds,components:components.map(r=>r.slice()),added:components.flatMap(r=>difference(r,original))};
 }
+// Original native ground predicates. No collision/vehicle/continuous-route
+// or parcel rights inference may be made from a finite point observation.
+export function originalRoadGroundAt(tile,p){
+ if(!tile||!pt(p))return null;
+ const road=!!onRoad(tile,...p),water=!!driveWater(tile,...p),place=pedestrianRoadPlace(tile,...p),footway=place==='zebra'||[['horizontal',p[0]-tile.x,p[1]-tile.y],['vertical',p[1]-tile.y,p[0]-tile.x]].some(([axis,a,b])=>[-1,1].some(side=>{const span=localFootwaySpan(tile,axis,a,side);return span&&b>=span[0]&&b<=span[1]}));
+ return {road,water,place,footway};
+}
 const pointBounds=r=>[[r[0],r[1]],[r[0]+r[2],r[1]],[r[0]+r[2],r[1]+r[3]],[r[0],r[1]+r[3]]];
 export function createPhysicalEnvelopeReviewer(world,{index,locator,registry,registryPin,transit,verifyCandidate}={}){
  if(typeof verifyCandidate!=='function'||index?.shards?.length!==296||!locator?.checkRectangle||!registry?.readObject||!registry.summary(registryPin)||transit?.lines?.length!==199||index.pin?.sourceRevision!==transit.snapshot?.sourceRevision||index.pin.manifestDigest!==transit.snapshot.manifestDigest||registryPin.revision!==index.pin.sourceRevision||registryPin.manifestDigest!==index.pin.manifestDigest)throw Error('exact original A registry and B transit pins required');
@@ -78,7 +85,7 @@ export function createPhysicalEnvelopeReviewer(world,{index,locator,registry,reg
    for(const [x,y,w,h] of componentPlan?added:[geometry])for(let i=0;i<=Math.ceil(w/6);i++)for(let j=0;j<=Math.ceil(h/6);j++){
     const p=[x+w*i/Math.ceil(w/6),y+h*j/Math.ceil(h/6)],piece=[x,y,w,h];if(inRect(p,q.originalRect))continue;const v=componentPlan?world.at(...p):t;
     if(!v||!tiles.has(v.key)){unknownGroundTests++;if(componentPlan&&groundWitnesses.length<20000)groundWitnesses.push({point:p,tileKey:v?.key??null,addedPiece:piece,road:null,water:null,footway:null});continue}
-    sampledTileKeys.add(v.key);groundTests++;const road=!!onRoad(v,...p),water=!!driveWater(v,...p),place=pedestrianRoadPlace(v,...p),footway=place==='zebra'||[['horizontal',p[0]-v.x,p[1]-v.y],['vertical',p[1]-v.y,p[0]-v.x]].some(([axis,a,b])=>[-1,1].some(side=>{const span=localFootwaySpan(v,axis,a,side);return span&&b>=span[0]&&b<=span[1]}));
+    sampledTileKeys.add(v.key);groundTests++;const {road,water,place,footway}=originalRoadGroundAt(v,p);
     if(road){roadHits++;if(roadWitnesses.length<32)roadWitnesses.push(p)}if(water)waterHits++;if(componentPlan&&groundWitnesses.length<20000)groundWitnesses.push({point:p,tileKey:v.key,addedPiece:piece,road,water,footway});
     if(footway){footwayHits++;if(componentPlan){conflictedComponentPieces.set(JSON.stringify(piece),piece);if(footwayWitnesses.length<20000)footwayWitnesses.push({point:p,tileKey:v.key,addedPiece:piece,place:place??'original-local-footway-span'});}}
    }
