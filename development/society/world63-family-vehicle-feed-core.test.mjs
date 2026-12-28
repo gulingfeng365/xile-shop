@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
 import test from 'node:test';
-import {createFamilyVehicleFeed,familyVehicleReadAuthority} from './world63-family-vehicle-feed-core.mjs';
+import {createFamilyVehicleFeed,createPrivateFamilyRosterReader,familyVehicleReadAuthority} from './world63-family-vehicle-feed-core.mjs';
 const pin={epochId:'national-initial-world.formal.v2',epochAt:10,householdId:'private-fixture-household',manifestId:'fixture-manifest',worldVersion:20,worldMs:100};
 const car={vehicleInstanceId:'00000000-0000-4000-8000-000000000001',plate:'杏·00001',model:1,purchased:10,insuredUntil:110};
 function fixture(){
@@ -94,5 +94,18 @@ test('wrong manifest and stale player generation do not yield ownership',async()
   f.actor(1,'player',30,{caravan:car,generation:2});
   const r=await f.read();assert.equal(r.unknownSlots,1);assert.equal(r.observedPrivateOwnedSlots,0);
   assert.equal(await createFamilyVehicleFeed(f.deps,familyVehicleReadAuthority)(f.api,{...pin,manifestId:'different'}),null);
+ }finally{f.db.close()}
+});
+test('private reusable roster requires exact authority and refuses stale or unverified household',async()=>{
+ const f=fixture();try{
+  f.actor(1,'player',30,{caravan:car});f.actor(2,'player',10);
+  assert.equal(createPrivateFamilyRosterReader(f.deps),null);
+  const read=createPrivateFamilyRosterReader(f.deps,familyVehicleReadAuthority);
+  const before=f.db.prepare('SELECT total_changes() n').get().n;
+  const current=await read(f.api,pin);
+  assert.equal(current.members.length,2);assert.equal(current.members[0].cid,'cid-1');assert.equal(current.members[1].age,10);assert.equal(Object.isFrozen(current.members[0]),true);
+  assert.equal(f.db.prepare('SELECT total_changes() n').get().n,before);
+  f.db.prepare('INSERT INTO world63_c38_allocation_revocations VALUES(?)').run(pin.manifestId);
+  assert.equal(await read(f.api,pin),null);
  }finally{f.db.close()}
 });
