@@ -1,0 +1,432 @@
+{
+  "schema": "world63-registered-parking-http-proof-v1",
+  "active": "12cfda4c-11f9-4ff3-88d3-5abe10fdc57f",
+  "parent": "bd3349ee61b6cfdf0a561644d71c8aa9a5a808c6ebb9712708ad405555d8ea04",
+  "candidate": "711fa1cfd3296938b8160ea6b0a934e20c92768009fb9ff52996f1ca0d837b2f",
+  "edits": 12,
+  "assets": 267,
+  "inverseExact": true,
+  "modules": [
+    [
+      "pop-formal-physical-worksites-runtime.mjs",
+      "402533e10652f9c0290ae821f8cb4fc77b46ebf3e6a95a909ca0ea8034b84882"
+    ],
+    [
+      "world63-address-inventory-control.mjs",
+      "326a50b37df5eb2a5bf64999a736ef9082a934cabb60e19477a50d97b292265e"
+    ],
+    [
+      "world63-pop-approved-national-jobset.mjs",
+      "84eccb8ea6783ce73b60a8ff1567590b0cc804b011dce425fd428d0c2bb674f7"
+    ],
+    [
+      "world63-pop-frozen-continuation-preflight.mjs",
+      "2e69e7278351a32f1c2225a27194a6f73987f9239eb956aee70a65a0ae213478"
+    ],
+    [
+      "world63-pop-historical-national-due-directory.mjs",
+      "62b47d203d0b649d03976ebb1f58f56a475295cbbb987a275b3f8c379082be18"
+    ],
+    [
+      "world63-pop-national-historical-clock-fence.mjs",
+      "58ae32dd0e6e1eacd35b4c41a045fe978027e4c5f320072c3304d569323ff63d"
+    ],
+    [
+      "pop-campus-vocational-runtime.mjs",
+      "a87f4db475c8d9cf8f0b22da0c58edf95f797d6cf9ffc29588f85d1dc9deaf5b"
+    ],
+    [
+      "pop-formal-national-activation-private.mjs",
+      "7ebdec7b15682ad9608fa3009d4b93eacc225fec01808cb4af43b037b366f61d"
+    ],
+    [
+      "pop-formal-world-catchup-runtime.mjs",
+      "fd4ab91bf8a3f81c55f2e4f12382a40e3ab9706b5f7043967de3f4f72b76b775"
+    ],
+    [
+      "world63-rural-rights-catalogue-data.mjs",
+      "f64df535bed8d906aa0a7839c489f8824b70a826f5eea1c018bdbd2c2f5a98b6"
+    ],
+    [
+      "world63-statistics-runtime.mjs",
+      "3f46d6fb1da53ee97a6b5f9fe07b3d0ce9f517e426b9ff8e8d5bb77ccd25727c"
+    ],
+    [
+      "formal-household-economy.mjs",
+      "eb39d37ceee353e0b0e69d79be351482e318d8ee9e6384d4a677778092d3e20a"
+    ],
+    [
+      "pop-formal-economic-pressure-runtime.mjs",
+      "40d1a855b075cc69a3dea1947f65f6ed587dbf81a262999270ff8e1f940cb29b"
+    ],
+    [
+      "pop-named-market-runtime.mjs",
+      "0e01ddb3c339b3974d2b05589659b70c2894adb5491679a9697738874f2197b4"
+    ],
+    [
+      "rescue-depot-bays-runtime.mjs",
+      "c86f8cfa650efe78c62211f8003bc14c48d42bd7288c2654bfe5dbd55b54bdb5"
+    ],
+    [
+      "pop-pilot-runtime.mjs",
+      "82b46042f445bd91e19b715b8090a9acb5fc88016063e537d47ff19d3dde57a4"
+    ],
+    [
+      "pop-catalog-staffing-runtime.mjs",
+      "4b27037c729d6e0e8004ea8089eecd1b8ed90a4da76ef9ef0c12e3de83431e18"
+    ],
+    [
+      "pop-formal-local-scene-runtime.mjs",
+      "ffe6f9765828f7090b7cbbe890af758e189f6557fe13e617f84ae77bc7b053e7"
+    ],
+    [
+      "pop-formal-motion-encounter-runtime.mjs",
+      "770e7464d54a6b35817dc7015464609f2c65cdb4ea65d97b8c2ffad7d5d93106"
+    ],
+    [
+      "pop-formal-national-activity-owner-runtime.mjs",
+      "8cb35412de33859d25e6df569b1dbddafc7ad039356dd5905436eaf991dd0bfe"
+    ],
+    [
+      "pop-formal-population-review-inspection-runtime.mjs",
+      "2762b0daa21857ddf988cb50697d4b63ffc04cf110886ec22bb8f926d83fb3ad"
+    ],
+    [
+      "pop-national-runtime.mjs",
+      "6663b6b5e64decc2c7ab77ef7cad4ee9fe2447a06e9b621c3598969deb5d108f"
+    ],
+    [
+      "world63-initial-housing-runtime.mjs",
+      "d0ce9bdb39c2ddb0e3d21ad33f24b3b8b3f06ac079249a5d64220d4c8b3ec106"
+    ],
+    [
+      "pop-formal-generated-runtime.mjs",
+      "9e3d465bee577c852747a48f0b8fa8444d8ed6d6c2d12ec8ddacf020a9ae7352"
+    ],
+    [
+      "pop-formal-workforce-capacity-runtime.mjs",
+      "c6daf503c7803eadc0cc17f6cc389a0752951da18a9de429031b920bff38e101"
+    ],
+    [
+      "pop-retail-pilot-runtime.mjs",
+      "f317f47a10df5b6bb42f2e844ccc63c85b6102689635f36c213926beb101173f"
+    ],
+    [
+      "public-services-runtime.mjs",
+      "a677da67f78877e55e8f7fb2d1dd0c564ef7200dd56b26e5845b668f00b0e442"
+    ],
+    [
+      "vehicle-parking-runtime.mjs",
+      "44eea4d22f30aa21095c68c49263f409ef3dd3e88541313b459ef1996bf524c9"
+    ],
+    [
+      "world63-address-inventory-current-frame.mjs",
+      "48115f45eac9aed939ec2653f5a8c99385b7c1d1dea22867cd8acc6b62438252"
+    ],
+    [
+      "world63-address-inventory-runtime.mjs",
+      "0c4c81702f07e809126448f2b32cddb8f06e5b50e996943720aaf9401e99c68f"
+    ],
+    [
+      "world63-owner-rural-rights-runtime.mjs",
+      "b6088703e897500a8cfb9b1ec36b56a2e21da5e63b40fd161eeb8038ed57fd9a"
+    ],
+    [
+      "pop-compact-simulation-admission-pilot-runtime.mjs",
+      "0f8b2db1d79c08ed9bb7851916aaa9cff3f9e36551a4abc4e090ed2bf379c3bb"
+    ],
+    [
+      "pop-formal-income-runtime.mjs",
+      "2d951230dd4773b13d72d01c7e31427d89391778dff46a6f37ff98e10f45f956"
+    ],
+    [
+      "pop-formal-initial-simulation-runtime.mjs",
+      "fcd141a0ecdd979f250f8b11cf793ce9f68b2424cd6a3793ade5710e4d4b7970"
+    ],
+    [
+      "pop-service-pilot-runtime.mjs",
+      "4818873e368021e40baf370934f36c59a70a49cec95c24ad32543f22a0cf6b4d"
+    ],
+    [
+      "worker.js",
+      "711fa1cfd3296938b8160ea6b0a934e20c92768009fb9ff52996f1ca0d837b2f"
+    ],
+    [
+      "world63-address-inventory-owner-core.mjs",
+      "af60cf0efc1ebda20385d03cf7164598f630cda1ee3430fbaba305c6f41ca3f1"
+    ],
+    [
+      "world63-pop-first-pilot-completion-read.mjs",
+      "6644ab522623390b2e78f4211df6c24d33420cf51c14780d8e43a6334b6126c9"
+    ],
+    [
+      "world63-residential-inventory-manifest.mjs",
+      "91a9962dc4e43dc8171bd95aad4977d9e9ecdd0fd4a52118b89108fce1c4799c"
+    ],
+    [
+      "pop-catalog-demand-runtime.mjs",
+      "1fe5cdbfc837015688ed7596e39cda54760de912a34cbf0abc1be3bb561f8c63"
+    ],
+    [
+      "pop-formal-bulk-scheduler-pilot-runtime.mjs",
+      "ec3529aef9147141329eeba8aa8416261515f007e90592d2d72b46ff2e18db49"
+    ],
+    [
+      "pop-formal-entry-employer-runtime.mjs",
+      "9103b67debf3830d9053b099c8b1582501c9d960166585f2e79876d60e8ce90e"
+    ],
+    [
+      "pop-formal-legacy-runtime.mjs",
+      "c7cddd06ab523da80429735d64ca85be6ac44afec9909976956fe95ca3f1d918"
+    ],
+    [
+      "pop-formal-national-600k-runtime.mjs",
+      "77f7e7640cbdb1aebd57bcb2affd46d5885e577feff19b0eb90ce0176e753173"
+    ],
+    [
+      "pop-lifecycle-pilot-runtime.mjs",
+      "c74c373a3909955635659e242eb1e3794d31e7b5c725e42ee78a0c1c8fdfb035"
+    ],
+    [
+      "world63-pop-first-continuous-national-plan.mjs",
+      "44e70c08fe2af72c18f6152025e28462939871682bea7a9534357b90f3c6dcba"
+    ],
+    [
+      "world63-pop-national-continuous-owner-host.mjs",
+      "e597d349212fbb4326aaeddc89d6709fa13689676d5305d29a97061757aa3103"
+    ],
+    [
+      "pop-formal-append-scene-runtime.mjs",
+      "2486bbb8933ce312313adafb2d7bcfc4b6c0b1305c3403f19dbe588ad926eb6c"
+    ],
+    [
+      "world63-pop-post-pilot-remaining-plan.mjs",
+      "9bbe5b889c57a06002bc2ef40d6e13ddea73b888d2e10435b0a731dfb60995d3"
+    ],
+    [
+      "world63-residential-inventory-preflight-core.mjs",
+      "b8c3167050eca22ca3ceaf6d8e0c8a0cae3f4a5466ace156314cdeb00e2f5fc2"
+    ],
+    [
+      "world63-rural-rights-extension-data.mjs",
+      "54216e6b7ac79dc1b1deca50da6a33590e4960205a0156ef0d8b73d802d11cca"
+    ],
+    [
+      "pop-c38-formal-runtime.mjs",
+      "134c8f38baa05e1607362fcf28170a64f4c176e65a1c44e855e528c3971dd8d3"
+    ]
+  ],
+  "runtime": "Node 24.24.0 VM all exact packed modules, original Worker default fetch and dynamic imports; Native SQLite exact original schema + original 43 regional DDL. Not Workerd or official website.",
+  "fixtureGenerator": {
+    "repoCommit": "b3e25ee471453365f3a0ce22c7ba891f4d1ac574",
+    "model": "91efd9275eb84c59d096536556092303ec34ab5e10eb6878928c4d9ff498a870",
+    "storage": "3690f1a9f39d25b64683d9b74d3a3fbcb6156bfe5878b5f5a3536d2c72777e4c",
+    "basicSchema": "f3bb3c52e3f5d424f3b5adeadf86ef6a90d1f53cee388486af60581e4bb191f4"
+  },
+  "result": {
+    "ok": true,
+    "checks": [
+      "authenticated original ingress, wrong session/origin denied",
+      "actual park from original owner, durable refresh, idempotent replay, wrong title rejected",
+      "real foot proof, one-use permit, same car departure and refresh",
+      "legal move, inconsistent raw pose rejected before any save, refresh exact",
+      "active original region lease blocks actual HTTP move/leave/park, no partial save",
+      "expired lease first observation invalidates moving frame only; leave preserves registered marker",
+      "second park invalidates parked source in same original commit; no new money or title",
+      "existing authorized repaired-water pose heartbeat preserved; missing scope denied; authorized recovery resumes actual original registered car"
+    ],
+    "responses": [
+      {
+        "status": 200,
+        "op": "get",
+        "error": null
+      },
+      {
+        "status": 401,
+        "op": "get",
+        "error": "请先登录官网账号。"
+      },
+      {
+        "status": 403,
+        "op": "/presence",
+        "error": "请在本站的全国地图操作。"
+      },
+      {
+        "status": 200,
+        "op": "/presence",
+        "error": null
+      },
+      {
+        "status": 200,
+        "op": "/presence",
+        "error": null
+      },
+      {
+        "status": 200,
+        "op": "park",
+        "error": null
+      },
+      {
+        "status": 200,
+        "op": "get",
+        "error": null
+      },
+      {
+        "status": 200,
+        "op": "park",
+        "error": null
+      },
+      {
+        "status": 409,
+        "op": "park",
+        "error": "当前登记车或驾驶资格已变更"
+      },
+      {
+        "status": 200,
+        "op": "/presence",
+        "error": null
+      },
+      {
+        "status": 409,
+        "op": "preparePickup",
+        "error": "当前没有权威步行到门记录，仍可沿用原普通驾驶，正式位置暂不支持持久化"
+      },
+      {
+        "status": 200,
+        "op": "/presence",
+        "error": null
+      },
+      {
+        "status": 200,
+        "op": "footStep",
+        "error": null
+      },
+      {
+        "status": 200,
+        "op": "/presence",
+        "error": null
+      },
+      {
+        "status": 200,
+        "op": "preparePickup",
+        "error": null
+      },
+      {
+        "status": 200,
+        "op": "/presence",
+        "error": null
+      },
+      {
+        "status": 200,
+        "op": "depart",
+        "error": null
+      },
+      {
+        "status": 200,
+        "op": "get",
+        "error": null
+      },
+      {
+        "status": 409,
+        "op": "depart",
+        "error": "实际登记车辆位置或正式世界尚未核对，请重新同步后办理停车"
+      },
+      {
+        "status": 200,
+        "op": "/presence",
+        "error": null
+      },
+      {
+        "status": 200,
+        "op": "/presence",
+        "error": null
+      },
+      {
+        "status": 409,
+        "op": "/presence",
+        "error": "登记车辆移动未通过实际道路与位置校验，未保存本次位置"
+      },
+      {
+        "status": 200,
+        "op": "get",
+        "error": null
+      },
+      {
+        "status": 200,
+        "op": "/presence",
+        "error": null
+      },
+      {
+        "status": 409,
+        "op": "/presence",
+        "error": "登记车辆状态或区域同步已变化，请稍后重试"
+      },
+      {
+        "status": 409,
+        "op": "/presence",
+        "error": "登记车辆状态或区域同步已变化，请稍后重试"
+      },
+      {
+        "status": 409,
+        "op": "park",
+        "error": "实际登记车辆位置或正式状态已变化，未保存本次停车，请刷新核对后再办理"
+      },
+      {
+        "status": 200,
+        "op": "/presence",
+        "error": null
+      },
+      {
+        "status": 200,
+        "op": "/presence",
+        "error": null
+      },
+      {
+        "status": 200,
+        "op": "/presence",
+        "error": null
+      },
+      {
+        "status": 200,
+        "op": "/presence",
+        "error": null
+      },
+      {
+        "status": 200,
+        "op": "park",
+        "error": null
+      },
+      {
+        "status": 200,
+        "op": "/presence",
+        "error": null
+      },
+      {
+        "status": 409,
+        "op": "departRecovered",
+        "error": "请核对正式角色及登记车辆"
+      },
+      {
+        "status": 200,
+        "op": "departRecovered",
+        "error": null
+      },
+      {
+        "status": 200,
+        "op": "get",
+        "error": null
+      }
+    ],
+    "receiptCount": 6,
+    "deposit": 5000,
+    "sourceCoverage": "synthetic-case-only",
+    "productionWrites": 0
+  },
+  "limits": [
+    "No real player account used",
+    "No live source grants, no six-source complete evidence",
+    "No production writes or deployment",
+    "Synthetic preexisting repaired-water incident verifies recovery, does not claim actual water-entry incident"
+  ],
+  "officialWebsiteAcceptance": false
+}
