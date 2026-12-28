@@ -15,8 +15,14 @@ import {anchors} from '../../site/city2d-grid.js';
 import {shiftMs} from '../../site/city2d-jobs.js';
 import {formalDistrictAtScene} from './world63-pop-formal-local-scene.mjs';
 import {quoteCar} from '../../site/city2d-fleet.js';
+import {readAuthority} from './authority-read.mjs';
+import {readFormalMotionContext} from './world63-pop-formal-local-scene-feed.mjs';
+import {initializeFormalPlayerMotion,stepFormalPlayerMotion,formalMotionEncounterAuthority} from './world63-formal-motion-encounter.mjs';
+import {chooseRegisteredDepotBay} from '../../site/city2d-depot-bays.js';
+import societyOwner from './worker.mjs';
 import {legalRegisteredPark} from './world63-vehicle-parking.mjs';
 import {readFamily} from './world63-family-mobility-roster.mjs';
+import {approveFamilyPurchase,withdrawFamilyOrder,familyMarketOffice} from './world63-family-mobility-market.mjs';
 import {recordFamilyRight,familyLicenceOffice,familyParkingOffice} from './world63-family-mobility-rights.mjs';
 import {resolveGeneratedPopulation,populationIndexInfo} from './world63-pop-generated-index.mjs';
 import {formalPopDurableAuthority,formalPopAdmissionProofDescriptor,formalPopEventProofDescriptor,materializeFormalPopMember,appendFormalPopEvent} from './world63-pop-formal-durable.mjs';
@@ -24,7 +30,7 @@ import {familyConsentScope} from './world63-family-mobility-player-consent.mjs';
 import {actualFamilyCashOfferReader,openNativeFamilyCashConsentMount,nativeFamilyCashConsentAuthority as auth} from './world63-family-native-cash-consent-mount.mjs';
 const sha=x=>createHash('sha256').update(x).digest('hex'),hex=x=>Buffer.from(x).toString('hex'),day=86400000;
 const mode='owner-approved-family-cash-application-v1';
-test('actual signed original C38, native household, bank ledger, driver/parking receipts and dealer catalogue support an explicit cash application only',async t=>{
+test('actual signed original C38, native household, bank ledger, driver/parking receipts and dealer catalogue support explicit cash application and physically gated original checkout',async t=>{
  assert.equal(regional,true);
  const {e,base}=await assemblyFixture(t,[0],{nativeAllocation:true}),{db,XILE_DB:store}=e;
  const {epochId,epochAt,worldVersion,worldMs:originalMs}=base.head(),operatorUid='fixture-cash-reviewer';
@@ -110,5 +116,61 @@ test('actual signed original C38, native household, bank ledger, driver/parking 
  assert.equal(db.prepare('SELECT deposit FROM bank_accounts WHERE user_id=?').get(uid).deposit,before);
  assert.equal(db.prepare("SELECT json_type(body,'$.caravan') as t FROM society_entities WHERE kind='people' AND entity_id=?").get(uid).t,'null');
  assert.equal(db.prepare('SELECT count(*) n FROM world63_family_vehicle_checkout_v1').get().n,0);
+ // The separate cash checkout is closed until its own owner opt-in. It
+ // reuses the original finance owner's cash CAS, never its bank-debt branch.
+ assert.equal((await call('/finance')).status,404);
+ env.WORLD63_FAMILY_CASH_CHECKOUT='owner-approved-family-cash-checkout-v1';
+ const checkoutMount=await openNativeFamilyCashConsentMount(env,{site,installation:plan.expected,owners},auth);assert.ok(checkoutMount?.checkoutMounted);
+ assert.equal(checkoutMount.financeEnabled,false);
+ const finance=(body,other={})=>checkoutMount.worker.fetch(new Request(origin+root+'/finance',{headers:{cookie:'__Host-xile_session='+token,'X-Xile-Map-Mode':'national-63',...(body?{origin,'Content-Type':'application/json'}:{}),...other},...(body?{method:'POST',body:JSON.stringify(body)}:{})}),env);
+ const p=await checkoutMount.worker.fetch(new Request(origin+'/open-world'),env);assert.ok(p.headers.get('Content-Security-Policy').includes(root+'/finance'));
+ assert.equal((await finance(undefined,{cookie:''})).status,401);
+ // An isolated bank-funded predecessor from the original market is not a
+ // cash offer: no loan, repayment, or stale financed action is exposed.
+ const funded={...native,approval:'fixture-bank-only',consent:true,finance:{kind:'bank',principal:100,weeks:4,maximumInterest:10,holdTitle:true,consent:true}};
+ await approveFamilyPurchase(store,pin,funded,familyMarketOffice);
+ assert.equal((await (await finance()).json()).offer,null);
+ assert.equal((await finance({actionRef:'f'.repeat(64)})).status,409);
+ const withdrawn=await withdrawFamilyOrder(store,{...pin,uid,ordinal,cid,generation,revision:member.revision,stateHash:member.stateHash,sourceKind:'player'},
+  {approval:funded.approval,evidence:'fixture-bank-withdrawal'},familyMarketOffice);assert.equal(withdrawn.replayed,false);
+ const absentFoot=(await (await finance()).json()).offer;
+ const beforeFoot=await finance({actionRef:absentFoot?.actionRef??'e'.repeat(64)});
+ assert.equal(beforeFoot.status,409);assert.equal(db.prepare('SELECT deposit FROM bank_accounts WHERE user_id=?').get(uid).deposit,before);
+ assert.equal(db.prepare('SELECT count(*) n FROM world63_family_vehicle_checkout_v1').get().n,0);
+ const delivery=chooseRegisteredDepotBay(topology.map,{city:0,model:1}).pickup,door=[Math.round(delivery.door.x),Math.round(delivery.door.y)];
+ const motion=async()=>{const a=await readAuthority(env,uid);return readFormalMotionContext(env,uid,a,formalMotionContextAuthority)};
+ const m0=await motion();assert.ok(m0);
+ // Authorized isolated test start at the actual dealer's original door.
+ // This is not a claim that a real user travelled to the dealership.
+ const startReq=crypto.randomUUID();
+ const start=await initializeFormalPlayerMotion(env,{uid,requestId:startReq},m0,{readApprovedAnchor:q=>({...q,topologyHash:m0.topologyHash,kind:'approved-test-anchor',position:door,receiptId:crypto.randomUUID()})},formalMotionEncounterAuthority);
+ assert.ok(start.ok,start.code);
+ async function fresh(){
+  const q=await motion(),row=db.prepare('SELECT seq FROM world63_formal_motion_heads WHERE subject_key=?').get(uid);
+  const hold=await stepFormalPlayerMotion(env,uid,{requestId:crypto.randomUUID(),expectedSeq:row.seq,direction:'hold'},q,formalMotionEncounterAuthority);
+  assert.equal(hold.ok,true,hold.code);
+  const observed=await societyOwner.fetch(new Request(origin+'/api/world/society/presence',{method:'POST',headers:{origin,'Content-Type':'application/json',cookie:'__Host-xile_session='+token},body:JSON.stringify({room:'street',x:door[0],y:door[1],vehicle:false})}),env);
+  assert.equal(observed.status,200,await observed.text());
+ }
+ await fresh();
+ let cashOffer=await finance();assert.equal(cashOffer.status,200);let offer=(await cashOffer.json()).offer;
+ assert.ok(offer,'verified cash offer unavailable');assert.equal(offer.total,quoteCar(1).total);assert.equal(offer.loan??null,null);
+ assert.equal((await finance({actionRef:offer.actionRef,price:1})).status,400);
+ assert.equal(db.prepare('SELECT deposit FROM bank_accounts WHERE user_id=?').get(uid).deposit,before);
+ await fresh();cashOffer=await finance();assert.equal(cashOffer.status,200);offer=(await cashOffer.json()).offer;assert.ok(offer);
+ const settlement=await finance({actionRef:offer.actionRef});assert.equal(settlement.status,200,await settlement.clone().text());assert.equal((await settlement.json()).ok,true);
+ assert.equal(db.prepare('SELECT deposit FROM bank_accounts WHERE user_id=?').get(uid).deposit,before-offer.total);
+ const title=JSON.parse(db.prepare("SELECT body FROM society_entities WHERE kind='people' AND entity_id=?").get(uid).body).caravan;
+ assert.equal(title.model,1);assert.equal(title.vehicleParking.status,'parked');assert.equal(title.vehicleParking.key,delivery.key);assert.ok(title.vehicleInstanceId);
+ const receipt=db.prepare('SELECT request_id,delta,command FROM society_receipts WHERE actor=? AND request_id=?').get(uid,'family-order-'+offer.actionRef);
+ assert.equal(receipt.delta,-offer.total);assert.equal(JSON.parse(receipt.command).order.type,'registerCar');
+ assert.equal(db.prepare('SELECT count(*) n FROM world63_family_vehicle_checkout_v1').get().n,1);
+ assert.equal(db.prepare('SELECT count(*) n FROM world63_family_stock_sales_v1').get().n,1);
+ assert.equal(db.prepare('SELECT count(*) n FROM bank_loans WHERE user_id=?').get(uid).n,0);
+ const replayCash=await finance({actionRef:offer.actionRef});assert.equal(replayCash.status,200);assert.equal((await replayCash.json()).replayed,true);
+ assert.equal(db.prepare('SELECT deposit FROM bank_accounts WHERE user_id=?').get(uid).deposit,before-offer.total);
+ const after=await finance();assert.equal(after.status,200);assert.equal((await after.json()).offer,null);
+ const off=await checkoutMount.worker.fetch(new Request(origin+root+'/finance',{headers:{cookie:'__Host-xile_session='+token,'X-Xile-Map-Mode':'national-63'}}),{...env,WORLD63_FAMILY_CASH_CHECKOUT:'off'});
+ assert.equal(off.status,404);
  const disabled=await mount.worker.fetch(new Request(origin+root+'/application',{headers:{'X-Xile-Map-Mode':'national-63'}}),{...env,WORLD63_FAMILY_CASH_APPLICATION:'disabled'});assert.equal(disabled.status,404);
 });
