@@ -39,12 +39,12 @@ function statements(f){const s=readFileSync(new URL(f,import.meta.url),'utf8').r
 const source={pins:{schema:'c38-census-1',total:25000000,sourceCount:37881356,manifestDigest:C38_CATALOG_MANIFEST,adapterSha256:'91b5dc6fdd390411ae9cd2ca7f3185714b103830d67f719a5c0b41ee2030367e',purpose:'signed-fictional-census-baseline-only',officialVoting:false,liveState:false},read(o,w){const cid='PN'+String(o).padStart(9,'0'),birthMs=w-800000000000,age=ageFromC38Birth(birthMs,w);return {ordinal:o,worldMs:w,uid:cid,total:25000000,schema:'c38-census-1',profile:{cid,sourceIndex:o-1,householdIndex:o-1,birthMs,age,district:o%8,occupation:'fixture',education:'fixture',adult:age>=18,aliveInBaseline:true}}}};
 
 function wrap(native){
- let writes=0;
+ let writes=0,holdFinal=false,heldReads=0;
  const prepare=s=>{const t=native.prepare(s),kind=/^\s*(?:SELECT|WITH|PRAGMA)\b/i.test(s)?'read':'write',convert=a=>a.map(x=>x instanceof ArrayBuffer?new Uint8Array(x):x);
-   const stmt=a=>({kind,first:async()=>t.get(...convert(a))??null,all:async()=>({success:true,results:t.all(...convert(a))}),
+   const stmt=a=>({kind,first:async()=>{if(holdFinal&&s.startsWith("SELECT p.seen,p.room,p.x,p.y,p.vehicle,json_extract")){heldReads++;return new Promise(()=>{})}return t.get(...convert(a))??null},all:async()=>({success:true,results:t.all(...convert(a))}),
     run:async()=>{if(kind!=='write')throw Error('unexpected read mode');const r=t.run(...convert(a));writes++;return {success:true,meta:{changes:Number(r.changes)}}}});
    return {...stmt([]),bind:(...a)=>stmt(a)}};
- return {prepare,async batch(rows){native.exec('BEGIN IMMEDIATE');try{const out=[];for(const r of rows)out.push(r.kind==='read'?await r.all():await r.run());native.exec('COMMIT');return out}catch(e){native.exec('ROLLBACK');throw e}},writes:()=>writes};
+ return {prepare,async batch(rows){native.exec('BEGIN IMMEDIATE');try{const out=[];for(const r of rows)out.push(r.kind==='read'?await r.all():await r.run());native.exec('COMMIT');return out}catch(e){native.exec('ROLLBACK');throw e}},writes:()=>writes,setFinalHold:v=>{holdFinal=v},heldReads:()=>heldReads};
 }
 test('R832 exact selected public plans and actual committed activity evidence; missing/stale/revoked stays unknown', {timeout:300000,skip:!fixtureAvailable},async t=>{
  const native=new DatabaseSync(':memory:');t.after(()=>native.close());const db=wrap(native);let processed=worldMs,clock=worldMs;
@@ -173,10 +173,13 @@ test('R832 exact selected public plans and actual committed activity evidence; m
  // A new role or late world version cannot turn old evidence into current.
  overlay.update({...uiInput,actorScope:'another-scope',cid:'another-cid',readScope:'another-scope'});assert.equal(overlay.status().compactActivityPlans,0);
  const blocked=await newScene.readAuthorizedFormalLocalScene(env,owner,auth,new URL(url.href+'&ordinal='+ordinal),append,async()=>auth,async()=>reader);assert.equal(blocked.status,400);
+ // Optional last own-viewport query can stall after a valid proof; it
+ // must be inside the same deadline, not block the ordinary scene.
+ db.setFinalHold(true);const held=await feed(async()=>reader);db.setFinalHold(false);assert.equal(db.heldReads(),1);assert.ok(held.dto.modelPlans.every(p=>p.compactActivityEvidence.status==='unknown'));assert.ok(held.elapsed<8000);
  // Real durable activity revocation while keeping the original plan intact.
  native.prepare('INSERT INTO world63_pop_activity_revocation_v1 VALUES(?,?,?)').run(activity.activityApprovalId,'fixture-revoked',Date.now());
  const revoked=await feed(async()=>reader);assert.deepEqual(revoked.dto.modelPlans.map(p=>p.ordinal),dto.modelPlans.map(p=>p.ordinal));
  assert.ok(revoked.dto.modelPlans.every(p=>p.compactActivityEvidence.status==='unknown'));
  const timed=await feed(()=>new Promise(()=>{}));assert.ok(timed.dto.modelPlans.every(p=>p.compactActivityEvidence.status==='unknown'));assert.ok(timed.elapsed<8000);
- console.log(JSON.stringify({actualR832PackedStatic:true,actualC38Runtime:true,actualCompactActivityOwner:true,compactTick:true,selected:plans.length,verified:1,unknown:plans.length-1,actualFeedElapsedMs:response.elapsed,revokedAllUnknown:true,timeoutBaseStillAvailable:true,roleClear:true,cap:12,formalPresence:false,productionWrites:0}));
+ console.log(JSON.stringify({actualR832PackedStatic:true,actualC38Runtime:true,actualCompactActivityOwner:true,compactTick:true,selected:plans.length,verified:1,unknown:plans.length-1,actualFeedElapsedMs:response.elapsed,revokedAllUnknown:true,timeoutBaseStillAvailable:true,finalViewportTimeoutBaseStillAvailable:true,roleClear:true,cap:12,formalPresence:false,productionWrites:0}));
 });
