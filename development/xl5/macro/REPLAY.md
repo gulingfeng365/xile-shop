@@ -38,3 +38,31 @@ node src/report.mjs xl5_macro_result xl5_macro_old xl5_macro_cut xl5_macro_resta
 - `decade-months.csv.gz` 与 `decade-years.csv.gz` 为联合无冲击的四级明细。`cities.csv.gz` 为调整组对应各年 63 市的对照。货币均为分，`nominalPerPerson`、`realPerPerson` 为分/人。`households.csv.gz` 是五个在职家庭情景，`industries.csv.gz` 按行业、月份、方案分列。单位毛利为当期产出减材料后除以产量。净利润另含旧库存销售和成本结转，不能只用本期销售量反推产量。
 - `shock-gaps.csv.gz` 在同一校准方式内比较冲击与基准。金额为元，就业人数与退出家数是绝对差，价格为指数点差。`realChange` 为相对基准的实际 GDP 变化率。核对冲击前各期一致后比较。家庭与资本形成的买方需求在第 4～8 月降至原意向的 72%，公共及材料采购不直接削减。原模型仅有一条家庭意向，沿用其 55/45 的时间平滑。供给试验同期仅农工产能降至 63%，材料成本升至 126%。极端试验第 2～19 月意向 18%、产能 55%、材料 152%。
 - CPU 时间和 RSS 随机器与同机负载而变，恢复对照只比较同输入的逐期内容及其摘要。检查点包含模型中间状态，保留在离线运行目录，勿送生产服务。失败时从同一版本的第六月检查点换新目录重跑。修改模型、基期、种子或方案必须从期初重算。
+
+## 只读统计和页面联合验证
+
+按宿主的真实 Node.js 运行环境，从仓库根运行。已安装的 Playwright ES 模块和 Chromium 可执行文件使用绝对路径。未传时浏览器测试会跳过。本组没有添加根依赖。设置 `XL5_MACRO_SHOTS=1` 可在临时目录保存本次渲染截图。
+
+```sh
+export PLAYWRIGHT_MODULE=/path/to/playwright/index.mjs
+export CHROMIUM_PATH=/path/to/chromium
+CITY_NATIONAL=1 node --test --test-isolation=none development/society/world63-statistics-runtime.test.mjs
+node --test --test-concurrency=1 development/xl5/macro/test/*.test.mjs
+```
+
+#1315 验证在一次性目录完成。在有上述依赖的环境从当前分支根目录运行。只提取该候选统计文件集，原工作树不动。Miniflare 4.20260730.0 与其依赖安装在临时目录，测试的 D1 为本地临时库。
+
+```sh
+set -eu
+test -n "$MINIFLARE_DEPS" # 原有临时 node_modules 的绝对路径
+test -n "$PLAYWRIGHT_MODULE"
+test -n "$CHROMIUM_PATH"
+dir=$(mktemp -d /tmp/xl5_macro_stats_XXXXXXXX)
+cp -a database design development site tools "$dir/"
+cp -a "$MINIFLARE_DEPS" "$dir/node_modules"
+git archive 8870a968f45e33371f9a44c95de7d4ef9191ff41 -- 'development/society/world63-statistics*' | tar -x -C "$dir"
+cd "$dir"
+MINIFLARE_PACKAGE=1 CITY_NATIONAL=1 node --test --test-concurrency=1 \
+  development/society/world63-statistics-{history,living,transport,runtime}.test.mjs \
+  development/xl5/macro/test/{page,service}.test.mjs
+```
