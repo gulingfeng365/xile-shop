@@ -10,6 +10,10 @@ import {compareDoubleBankPlacement} from './xl-map-02-c-double-bank.mjs';
 import {groupCompactBuildingCandidates,createResidentialCandidateArchive} from './xl-map-02-c-candidate-archive.mjs';
 import {publicResidentialBuildingDirectory} from './xl-map-02-c-public-directory.mjs';
 import {createARegistryDistrictReader,createCandidateDemoIndex,createCandidateDemoHandler,readCandidateFloorSvg} from './xl-map-02-c-candidate-demo.mjs';
+import {settleHome,homeQuote} from '../society/home-market.mjs';
+import {wards} from '../../site/city2d-atlas.js';
+import {shiftMs} from '../../site/city2d-jobs.js';
+import {createOwnNativeHousingQualification} from './xl-map-02-c-owner-qualification.mjs';
 import {installCandidateDemoUI} from './xl-map-02-c-candidate-demo-client.mjs';
 const revision='df9f7d64ef055fa51ee71226381734b749f8b79e',building='road-947021813',district='YD-SY-02-D01',prefix='/xl-map-02-c-demo';
 function actual(){
@@ -32,7 +36,7 @@ async function listen(handler){
 // loopback HTTP. No claim this shim is a browser or physical Android.
 function documentFixture(){
  const nodes=new Map();
- function make(){return {value:'',textContent:'',src:'',children:[],listeners:new Map(),replaceChildren(...v){this.children=v;},addEventListener(k,f){this.listeners.set(k,f)},fire(k){return this.listeners.get(k)?.()}};}
+ function make(){return {value:'',textContent:'',src:'',style:{},children:[],listeners:new Map(),replaceChildren(...v){this.children=v;},addEventListener(k,f){this.listeners.set(k,f)},fire(k){return this.listeners.get(k)?.()}};}
  return {body:{dataset:{revision}},createElement:()=>make(),getElementById(id){if(!nodes.has(id))nodes.set(id,make());return nodes.get(id);}};
 }
 const storageFixture=()=>{const m=new Map();return {getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,v),removeItem:k=>m.delete(k),raw:m}};
@@ -48,11 +52,16 @@ test('real loopback HTTP + DOM-port candidate demo, auth, 2F door, refresh and s
  let registryDigest='isolated-registry-generation-one',publicReads=0,svgReads=0;
  const index=createCandidateDemoIndex(archive,(d,v)=>{publicReads++;return d===district&&v===revision?{district,revision,registryDigest,rows:[{...publicRow,privateRoom:'never-serialize'}]}:null;});
 
+ const u=12,city=wards[u].city,isolatedWorld={tick:4,people:{own:{cid:'test-own',generation:1}},firms:[]};
+ isolatedWorld.firms[city*12+9]={open:true,cash:100000};
+ settleHome(isolatedWorld,'own',{type:'homeMarket',op:'rent',unit:u,revision:0,price:homeQuote(u,new Map()).rent});
+ let ownerReads=0;
+ const readOwnRentalQualification=createOwnNativeHousingQualification({readCurrentOwnHousingFrame:(_q,c)=>{ownerReads++;return {scope:'own-native-housing-read-v1',worldId:'YD',epochId:'isolated-epoch',epochAt:1,worldVersion:1,tick:isolatedWorld.tick,clockWorldMs:isolatedWorld.tick*shiftMs,sourceDigest:'a'.repeat(64),candidateScopeDigest:c.candidateScopeDigest,authorityVerified:true,ownPrincipalVerified:true,roleEligibleVerified:true,person:isolatedWorld.people.own};},verifyOwnerFrame:f=>f.person===isolatedWorld.people.own});
  const handler=createCandidateDemoHandler({revision,secret:Buffer.alloc(32,7),clientSource:readFileSync(new URL('./xl-map-02-c-candidate-demo-client.mjs',import.meta.url),'utf8'),
   readPublicDistrict:index.readPublicDistrict,
   readCandidateGroup:index.readCandidateGroup,
   authorizeCandidate:(r,q)=>({allowed:authScopes.has(r.headers.get('x-isolated-scope'))&&q.building===building,scope:r.headers.get('x-isolated-scope')}),
-  readFloorSvg:(g,f)=>{svgReads++;return readCandidateFloorSvg(map,review,g,f)}});
+  readOwnRentalQualification,readFloorSvg:(g,f)=>{svgReads++;return readCandidateFloorSvg(map,review,g,f)}});
  const http=await listen(handler);t.after(http.close);
  const send=(path,body,scope='isolated-A')=>fetch(http.base+prefix+path,{method:'POST',headers:{'content-type':'application/json','x-isolated-scope':scope},body:JSON.stringify({revision,district,building,...body})});
  const doc=await fetch(http.base+prefix);assert.match(await doc.text(),/住宅候选隔离演示/);
@@ -81,8 +90,13 @@ test('real loopback HTTP + DOM-port candidate demo, auth, 2F door, refresh and s
  while(!releaseFloor1)await new Promise(resolve=>setImmediate(resolve));
  d1.getElementById('floorSelect').value='2';await d1.getElementById('floorSelect').fire('change');releaseFloor1();await oldFloor;
  assert.ok(d1.getElementById('roomSelect').children.every(o=>o.textContent.startsWith('2')));
- d1.getElementById('roomSelect').value=selected.doors[3].selector;
  await d1.getElementById('floorPreview').fire('click');assert.match(d1.getElementById('preview').src,/^data:image\/svg\+xml/);
+ const doorButtons=d1.getElementById('doorOverlay').children;assert.equal(doorButtons.length,4);assert.ok(doorButtons.every(b=>b.style.left.endsWith('%')&&b.style.top.endsWith('%')));
+ await doorButtons.find(b=>b.textContent==='204').fire('click');assert.equal(d1.getElementById('roomSelect').value,selected.doors[3].selector);
+ await d1.getElementById('qualification').fire('click');assert.match(d1.getElementById('status').textContent,/不匹配/);assert.equal(ownerReads,2);
+ const q=await (await send('/qualification',{...pin,selector:selected.doors[3].selector})).json();
+ assert.equal(q.rentalQualification.status,'own-native-binding-not-selected-address');assert.equal(q.rentalQualification.formalEntryEligible,null);assert.ok(!JSON.stringify(q).includes('test-own')&&!JSON.stringify(q).includes('lease'));
+ assert.equal(ownerReads,4);
  await d1.getElementById('startRoute').fire('click');assert.equal(ui.getState().cursor.cursor,0);
  await d1.getElementById('advanceRoute').fire('click');await d1.getElementById('advanceRoute').fire('click');
  const st=ui.getState(),receipt=st.cursor.receipt;assert.equal(st.cursor.cursor,2);assert.equal(storage.raw.size,1);
@@ -105,7 +119,7 @@ test('real loopback HTTP + DOM-port candidate demo, auth, 2F door, refresh and s
  const oldReceipt=done.receipt;registryDigest='isolated-registry-generation-two';
  const newContext=await (await send('/candidate',{})).json();assert.notEqual(newContext.sourcePinDigest,pin.sourcePinDigest);
  assert.equal((await send('/resume',{graphDigest:newContext.graphDigest,sourcePinDigest:newContext.sourcePinDigest,receipt:oldReceipt})).status,409);
- assert.equal(handler.metrics().graphMisses,3);
+ assert.equal(handler.metrics().graphMisses,3);assert.equal(handler.metrics().residentGraphs,1);
  const newUi=installCandidateDemoUI(documentFixture(),{fetchImpl:clientFetch,storage});
  assert.equal(await newUi.resume(),false);assert.equal(storage.raw.size,0);
  // Reopen a fresh candidate at its original marker only, never at old 204.
