@@ -7449,11 +7449,15 @@ function continueCityBus(ride,phase,book,pose,verifyGround=null){
  for(let n=0;n<legs.length&&ride.to!==end&&phase>=ride.arrivalPhase;n++){
   const i=legs.findIndex(l=>l.key===ride.key&&l.from===ride.from&&l.to===ride.to);
   if(i<0)return;
-  const next=legs[(i+1)%legs.length],bus=pose(next.key,ride.arrivalPhase+1);
+  const next=legs[(i+1)%legs.length],bus=pose(next.key,ride.arrivalPhase+1,{vehicleId:ride.line.throughVehicle});
   if(!bus?.stopped||bus.vehicleId!==ride.line.throughVehicle||bus.groundRevision!==ride.serviceRevision||
      bus.route!==next.key||bus.atStop!==ride.to||next.from!==ride.to||bus.nextStop!==next.to||
      !(bus.arrivalPhase>ride.arrivalPhase))return;
   const nextRide={...ride,...next,arrivalPhase:bus.arrivalPhase,line:{...ride.line,route:next.key,path:[next.from,next.to]}};
+  if(world63OwnerPlay&&apricotLocal.owns(next.key)){
+   if(!Number.isSafeInteger(bus.cycle)||!bus.vehicleId)return false;
+   nextRide.vehicleId=bus.vehicleId;nextRide.cycle=bus.cycle;
+  }
   if(ride.routeGroundProof){
    const checked=verifyGround?.(nextRide);
    if(!checked?.routeGroundProof)return false;
@@ -7769,7 +7773,7 @@ function silverPoints(){
  if(platforms.some(p=>!p))return null;
  return silverPlatforms=platforms.map(p=>({x:p.x,y:p.tile.y+280+(p.tile.dy||0)+(p.y<p.tile.y+280+(p.tile.dy||0)?-24:24),doorY:p.y}));
 }
-function silverTraffic(key,phase=society?.trafficTime()){
+function silverTraffic(key,phase=society?.trafficTime(),selection=null){
  if(cross?.owns(key))return cross.at(world,phase,key);
  if(key===apricotBus.key)return !world63OwnerPlay||silverRide?.key===key?apricotBusAt(phase,getApricotRoute()):null;
  if(world63OwnerPlay&&previousApricot.owns(key))return silverRide&&previousApricot.owns(silverRide.key)?previousApricot.at(world,phase,key):null;
@@ -7777,7 +7781,12 @@ function silverTraffic(key,phase=society?.trafficTime()){
  if(key===civicFeeder.key)return civicValidation.at(world,phase);
  if(key===campusFederalBus.key)return campusFederalValidation.at(world,phase,key);
  if(key===xuelinBus.key)return xuelinValidation.at(world,phase,key);
- if(apricotLocal.owns(key))return apricotLocal.at(world,phase,key);
+ if(apricotLocal.owns(key)){
+  if(!world63OwnerPlay)return apricotLocal.at(world,phase,key);
+  const rendered=busWait?.route===key?renderedBuses.get(key):null;
+  const wanted=selection??(silverRide?.key===key?{ride:silverRide}:rendered?.stopped&&rendered.atStop===busWait?.from&&rendered.nextStop===busWait?.to?{rendered}:null);
+  return apricotLocal.at(world,phase,key,wanted);
+ }
  if(key&&key!==silverLine.route)return qingheBus.at(world,phase,key)??regionalBus.at(world,phase,key);
  return world63OwnerPlay?silverRightRunAt(phase,getSilverRightRoute(),key):silverBusAt(phase,silverPoints(),key);
 }
@@ -7801,7 +7810,7 @@ function enterSilverBus(){
  if(bus.route===apricotBus.key&&!apricotStamp)return false;
  silverRide={runAfterRide:running===true,key:bus.route,to:busWait.to,from:busWait.from,line:busWait.line.throughTo?{...busWait.line,throughVehicle:bus.vehicleId}:busWait.line,
   arrivalPhase:bus.arrivalPhase??apricotStamp?.arrivalPhase,serviceRevision:bus.groundRevision,apricotStamp,
-  ...(cross?.owns(bus.route)?{vehicleId:bus.vehicleId,cycle:bus.cycle}:{}),
+  ...(cross?.owns(bus.route)||world63OwnerPlay&&apricotLocal.owns(bus.route)?{vehicleId:bus.vehicleId,cycle:bus.cycle,boardedPhase:phase}:{}),
   ...(world63OwnerPlay&&bus.route===silverRightBus.key?{silverStop:true,silverGeometry:getSilverRightRoute(),boardedPhase:phase}:{}),
   scope,lastPhase:phase,wallAt:Date.now()};
  if(autoTrip?.state==='wait')autoTrip.state='ride';busWait=null;transitGuide?.cancel();
@@ -7905,7 +7914,16 @@ function updateSilverBus(confirmedPhase=null){
    silverRide.vehicleId=identity.vehicleId;silverRide.cycle=identity.cycle;
    if(identity.routeGroundProof){silverRide.serviceRevision=identity.serviceRevision;silverRide.routeGroundProof=identity.routeGroundProof;delete silverRide.routeGroundNeedsProof}
   }
-  if(world63OwnerPlay&&apricotLocal.owns(silverRide.key))apricotLocal.reconcile(world,silverRide);
+  if(world63OwnerPlay&&apricotLocal.owns(silverRide.key)){
+   apricotLocal.reconcile(world,silverRide);
+   const original=apricotLocal.rideIdentity(world,silverRide);
+   if(!original){
+    delete canvas.dataset.busVehicle;delete canvas.dataset.busPhase;
+    silverRide.groundBlocked=true;
+    label('原公交班次尚无法核验，不会跳站或替换车辆。');return
+   }
+   silverRide.vehicleId=original.vehicleId;silverRide.cycle=original.cycle;silverRide.groundBlocked=false;
+  }
   if(silverRide.line.throughTo){
    const before=silverRide.key;
    if(silverRide.awaitingPoseUntil>performance.now()&&!bus&&silverService.localState(before)==='validating'){
