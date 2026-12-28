@@ -53,7 +53,7 @@ function scoped(s,m,t){return exact(s,scopeFields)&&s.domain==='world63-address-
  s.manifestSha===m.manifestSha&&s.catalogueProofSha===m.catalogueSha&&s.geometryDigest===m.geometryDigest&&s.packedSha===m.packedSha&&same(s,m.pin,pinFields)&&
  s.maxHomes===5743&&s.maxHomes===m.clearCandidates&&s.groupCount===90&&s.groupCount===m.groups.length&&N(s.issuedAt)&&N(s.expiresAt)&&s.issuedAt<=t&&t<s.expiresAt&&s.expiresAt-s.issuedAt<=86400000}
 export function createAddressInventoryControl({authorize,createOwner,manifest,rawCatalogue,scopeBytes,grantBytes,now=()=>Date.now()}={}){
- if(![authorize,createOwner,scopeBytes,grantBytes,now].every(f=>typeof f==='function')||typeof rawCatalogue!=='string'||!manifest||manifest.manifestSha!=='c27eaafd837de64572b0f45d1d4b9befb86370a2162580f6622600400e9f5208')throw Error('exact address inventory runtime dependencies required');
+ if(![authorize,createOwner,scopeBytes,grantBytes,now].every(f=>typeof f==='function')||typeof rawCatalogue!=='string'||!manifest||manifest.manifestSha!=='c1c4e67e047f6046d7b0060ca3ae3f965d0608f35b48ae64f8bad418d8217ee3')throw Error('exact address inventory runtime dependencies required');
  async function config(env){
   const {manifestSha,...body}=manifest;
   if(await sha(body)!==manifestSha||await sha(rawCatalogue)!==manifest.catalogueSha)return null;
