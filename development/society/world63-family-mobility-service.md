@@ -13,7 +13,7 @@ import {createFamilyVehicleRuntime,familyRuntimeAuthority} from './world63-famil
 const licence = bindFamilySource('licence', readVerifiedLicenceReceipt, familyLicenceOffice)
 const runtime = createFamilyVehicleRuntime({
   site, bank, manifestId, mapLink: true,
-  channels: [licence, parking, vacancy, opportunity, underwriting, debit, route, sharing]
+  channels: [licence, parking, parkingPayment, vacancy, opportunity, underwriting, debit, route, sharing]
 },familyRuntimeAuthority)
 const {worker,service} = runtime
 
@@ -32,6 +32,7 @@ await service.advance(env,{kind:'drive',limit:1})
 | 通道 | 权威接口 | 授权与作用 |
 | --- | --- | --- |
 | licence、parking、vacancy | familyLicenceOffice、familyParkingOffice、familyTitleOffice | 证据号等于 evidence，指定前驱并签发或撤销。已有原车禁止清除。车位须有真实地面标线和城市归属。 |
+| parkingPayment | familyParkingPaymentOffice | 仅纯 NPC 家庭。独立核实申请人对一张[市政停车账单](world63-family-mobility-parking.md)的支出批准、确切金额和生活保留金。 |
 | opportunity | familyMarketOffice | 已批准的 NPC 家庭决策规则、完整工资期、生活保留金与必要出行缺口。仅接纳纯 NPC 家庭，排除玩家。 |
 | underwriting | familyDealerOffice | 由借款申请按 grantRef 独立读取。核实签约主体、同意、期限、首付缺口、利息上限、本息与出资车行可用资金。不能单独触发签约。 |
 | debit | familyDebitOffice | 借款人用原合同和授权版本撤回或恢复自动扣款。保留原车和未偿债务。 |
@@ -56,4 +57,4 @@ FAMILY_NPC_ALL_CITIES=1 node development/society/world63-family-mobility-nationw
 
 63 城单库验收为每城选择一个原始公开人口序号。家庭事件、签发、资金、到场和日程均为一次性数据库条件。63 份申请签发后名下车辆仍为 0，逐次到店成交后 63 个不同车号、车牌和物理停放位置。31 笔全款、32 笔分期，6 期 192 笔本息合计 742592。每期检查总账、各车行与存款守恒，未生成玩家。全国正式车籍总量与地图实际数量仍待同版全量证据。
 
-正式挂接需 #32 协调各持有方、联合迁移和正式专号验收。签发和在途事件通道不能使用测试夹具。当前车位权覆盖免费标线位，交车在原车行。付费车位无统一结算凭证时保留待核验。回退时先暂停新的申请与签发，保留原驾驶恢复、停车、还款和所有回执，再按 #32 恢复既有入口。
+正式挂接需 #32 协调各持有方、联合迁移和正式专号验收。签发和在途事件通道不能使用测试夹具。实际交车在原车行。免费标线位及已核对公库入账的市政许可可用，其他收费位保留待核验。回退时先暂停新的申请与签发，保留原驾驶恢复、停车、还款和所有回执，再按 #32 恢复既有入口。

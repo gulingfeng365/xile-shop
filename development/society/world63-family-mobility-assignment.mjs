@@ -4,7 +4,7 @@ import {readDispatchPin,familyDispatchAuthority} from './world63-family-mobility
 import {readFormalSceneTopology,formalMotionContextAuthority} from './world63-pop-formal-local-scene-feed.mjs';
 import {readFamily,familyCivilFence} from './world63-family-mobility-roster.mjs';
 import {familyFleetSnapshot} from './world63-family-mobility-state.mjs';
-import {readFamilyLicence,readFamilyParking} from './world63-family-mobility-rights.mjs';
+import {readFamilyLicence,readUsableFamilyParking} from './world63-family-mobility-rights.mjs';
 import {familyRightsFence} from './world63-family-mobility-fence.mjs';
 import {planFamilyStop} from './world63-family-mobility-activities.mjs';
 import {legalRegisteredPark} from './world63-vehicle-parking.mjs';
@@ -100,7 +100,7 @@ export async function approveFamilyUse(env,manifestId,proof,authority){
  ok(drive&&bay&&drive.destinationBay===bay.key);
  const parkingCity=drive.target.city,rights=[licence.evidence];
  if(bay.kind!=='depot'){
-  const permit=await readFamilyParking(db,{...q,city:parkingCity},bay.key,car.model);
+  const permit=await readUsableFamilyParking(db,{...q,city:parkingCity},bay.key,car.model);
   ok(permit&&permit.until>=expires);
   rights.push(permit.ref);
  }
@@ -174,7 +174,7 @@ export async function offerFamilyRenewal(env,manifestId,proof,authority){
  ok(bay&&licence&&licence.until>=expires);
  const rights=[licence.evidence];
  if(bay.kind!=='depot'){
-  const permit=await readFamilyParking(db,q,bay.key,car.model);
+  const permit=await readUsableFamilyParking(db,q,bay.key,car.model);
   ok(permit&&permit.until>=expires);rights.push(permit.ref);
  }
  const civil=familyCivilFence(db,family),fence=familyRightsFence(q,rights);

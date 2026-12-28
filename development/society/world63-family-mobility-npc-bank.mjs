@@ -3,6 +3,7 @@ import {familyDispatchSchema} from './world63-family-mobility-dispatch-schema.mj
 // Reviewable compatibility delta for #929. No automatic installer.
 // The original bank, receipts and typed actor remain the sole sources.
 import {familyDealerCreditSchema,dealerPayment} from './world63-family-mobility-credit-schema.mjs';
+import {npcParkingSchema,npcParkingPayment} from './world63-family-mobility-parking-schema.mjs';
 import {principalMigrationDDL} from './world63-formal-npc-economy-principal.mjs';
 import {familyNpcWindowIndexes} from './world63-family-mobility-lookup.mjs';
 
@@ -10,7 +11,7 @@ export const familyNpcBankReview=Symbol('typed NPC vehicle compatibility review'
 const orders='world63_family_npc_orders_v1';
 const actor='society_npc_economic_principals';
 const purchase="NEW.actor LIKE 'npc-economy:%' AND NEW.command='npc-vehicle-buy'";
-const vehicleMoney='('+purchase+') OR ('+dealerPayment+') OR ('+roadCommand+')';
+const vehicleMoney=[purchase,dealerPayment,roadCommand,npcParkingPayment].map(sql=>'('+sql+')').join(' OR ');
 const original=name=>principalMigrationDDL.find(sql=>sql.startsWith('CREATE TRIGGER '+name+' '));
 const nextActor=(old,car)=>`json_set(${old},'$.caravan',json(${car}))`;
 const names=['society_guard','society_post','npc_economic_actor_guard'];
@@ -44,7 +45,7 @@ function protect(event){
   BEGIN SELECT RAISE(ABORT,'npc_vehicle_occupied') WHERE ${conflict(actor,'actor_json','NEW.body','')}; END`;
 }
 const tables=[
- ...familyNpcWindowIndexes,...familyDealerCreditSchema,
+ ...familyNpcWindowIndexes,...familyDealerCreditSchema,...npcParkingSchema,
  `CREATE TABLE ${orders}(
   principal_key TEXT NOT NULL REFERENCES ${actor}(principal_key),request_id TEXT NOT NULL,
   approval TEXT NOT NULL UNIQUE,world_version INTEGER NOT NULL,world_ms INTEGER NOT NULL,

@@ -2,7 +2,7 @@
 // frame, activity and consent. No poses, CIDs, titles or proofs in commands.
 import {clearVehicleBays} from './world63-family-mobility-bay-fence.mjs';
 import {familyRightsFence} from './world63-family-mobility-fence.mjs';
-import {readFamilyParking,readFamilyLicence} from './world63-family-mobility-rights.mjs';
+import {readUsableFamilyParking,readFamilyLicence} from './world63-family-mobility-rights.mjs';
 import {legalRegisteredPark} from './world63-vehicle-parking.mjs';
 import {familyFleetSnapshot} from './world63-family-mobility-state.mjs';
 import {readFamily,familyReceipt} from './world63-family-mobility-roster.mjs';
@@ -255,11 +255,11 @@ async function transition(db,q,body){
   const licence=await readFamilyLicence(db,q,driver);
   ok(licence&&licence.evidence===q.licence.evidence&&licence.until===q.licence.until,'驾驶证已变更');
   rights.push(licence.evidence);
-  if(['grant','preparePickup','depart'].includes(op)){
+  if(['grant','renew','preparePickup','depart'].includes(op)){
    const bay=q.intent?.pose&&legalRegisteredPark(q.map,car,q.intent.pose);
    ok(bay,'停车位置待核验');
    if(bay.kind!=='depot'){
-    const permit=await readFamilyParking(db,{...q,city:q.parkingCity??car.city},bay.key,car.model);
+    const permit=await readUsableFamilyParking(db,{...q,city:q.parkingCity??car.city},bay.key,car.model);
     ok(permit&&permit.until>=q.expires,'未取得有效停车许可');
     rights.push(permit.ref);
    }
@@ -280,6 +280,7 @@ async function transition(db,q,body){
  // A long stop can outlast consent. Renewal is an explicit act of the
  // same owner for the same still-qualified driver, never a new departure.
  if(op==='renew'){
+  if(q.licence.evidence)ok(JSON.parse(right?.binding??'{}').stopKey===await stopKey(q.intent));
   ok(existing?.stage==='driving'&&existing.owner===q.uid&&existing.driver===driver.sourceKey&&
    existing.grant_request===q.grant&&right?.consumed&&q.consent===true&&integer(q.expires)&&
    q.expires>Math.max(right.expires,q.worldMs)&&q.expires<=car.insuredUntil&&q.expires<=q.licence.until);
@@ -392,7 +393,7 @@ async function transition(db,q,body){
  }
  if(op==='park'){
   if(q.licence.evidence&&next.vehicleParking.kind!=='depot'){
-   const permit=await readFamilyParking(db,{...q,city:q.parkingCity??car.city},next.vehicleParking.key,car.model);
+   const permit=await readUsableFamilyParking(db,{...q,city:q.parkingCity??car.city},next.vehicleParking.key,car.model);
    ok(permit,'未取得实际车位许可');
    rights.push(permit.ref);
   }

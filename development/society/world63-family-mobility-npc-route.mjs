@@ -9,7 +9,7 @@ import {readFormalSceneTopology,formalMotionContextAuthority} from './world63-po
 import {readFormalNpcPrincipal,formalNpcEconomyPrincipalAuthority} from './world63-formal-npc-economy-principal.mjs';
 import {staticMotionContextFence} from './world63-static-motion-release-adapter.mjs';
 import {familyCivilFence,readFamily} from './world63-family-mobility-roster.mjs';
-import {readFamilyLicence,readFamilyParking} from './world63-family-mobility-rights.mjs';
+import {readFamilyLicence,readUsableFamilyParking} from './world63-family-mobility-rights.mjs';
 import {familyRightsFence} from './world63-family-mobility-fence.mjs';
 import {privatePassenger} from './world63-family-mobility.mjs';
 import {registeredOwner} from '../../site/city2d-registered-owner.js';
@@ -80,8 +80,8 @@ async function context(env,manifestId,record,activity){
  guard(m&&m.sourceKind==='generated-npc'&&m.lifeState==='active'&&m.age>=18&&car?.vehicleInstanceId===record.vehicleId&&
   privatePassenger(car.model)&&registeredOwner(car)?.role==='own'&&car.condition>0&&car.insuredUntil>pin.worldMs&&
   !v.actor.incident&&!v.actor.suspended&&!v.actor.ride);
- const [licence,right]=await Promise.all([readFamilyLicence(db,q,m),readFamilyParking(db,q,record.destination,car.model)]);
- guard(licence&&right&&right.monthlyCost===0,'驾驶资格或目的停车权不可用');
+ const [licence,right]=await Promise.all([readFamilyLicence(db,q,m),readUsableFamilyParking(db,q,record.destination,car.model)]);
+ guard(licence&&right,'驾驶资格或目的停车权不可用');
  return {db,q,v,family,m,car,licence,right,activity};
 }
 export async function approveNpcRoute(env,manifestId,proof,authority){

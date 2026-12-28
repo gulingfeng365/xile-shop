@@ -13,9 +13,9 @@
 ## 统一入口挂接顺序
 
 1. 由 #32 复核原 #929、区域协调 #1016、银行、移动和停车持有方的精确版本。用 `prepareFamilyAssembly(db,familySchemaReview)` 在原结构上生成一次联合候选。它只读，返回 `statements` 和 `expected`。保存审核版本和预期结构摘要。持有方批准备份、迁移锁及整批事务后才可应用，不能在请求或启动时执行。已有部分结构、同名替换、并发变更和银行门禁漂移均应停下复核。
-2. 完成联合迁移后用 `verifyFamilyInstallation(db,expected,familySchemaReview)` 只读核验实际对象。摘要覆盖当前评审的依赖、家庭车辆表、索引、交易、区域与运动触发器。隔离示例共 202 个对象。**不得将示例库摘要直接用于正式库**。原结构须由对应版本的联合评审生成。
+2. 完成联合迁移后用 `verifyFamilyInstallation(db,expected,familySchemaReview)` 只读核验实际对象。摘要覆盖当前评审的依赖、家庭车辆表、索引、交易、区域与运动触发器。含市政车位结算的隔离示例共 212 个对象，229 条操作。**不得将示例库摘要直接用于正式库**。原结构须由对应版本的联合评审生成。
 3. 页面只使用一种组装方式。原始全国文本资产用 `composeFamilyVehicleAssets(assets,{mapLink:true})`。已有内嵌 gzip 文件的入口用 `composeFamilyVehicleRelease(main,pin)`，传入统一组独立核对的主模块 `mainSha` 和 `assetCount`，可同时钉住四份源文件的 `assets` 摘要。输出 `candidate`、`proof`、`rollback`。改动 HTML、地图、在线位置及社会界面四处，新增八个界面资源。逐一检查缓存依赖、66 份签名住宅资源、其余压缩内容和字节回退。页面转换本身未打开服务端路由。
-4. 在获批的原站点和原银行上调用下列服务端组装。`site` 为使用新资源的原授权入口，`bank` 为原银行 Worker。`channels` 使用[八种持有方通道](world63-family-mobility-service.md)，不得装入测试数据、HTTP 证据或自行推定的资质。由现有服务端处理器按授权作用域使用。禁止把返回的服务实例跨数据库、跨清单复用，禁止将私有方法导出为 HTTP 接口。
+4. 在获批的原站点和原银行上调用下列服务端组装。`site` 为使用新资源的原授权入口，`bank` 为原银行 Worker。`channels` 使用[持有方通道](world63-family-mobility-service.md)，不得装入测试数据、HTTP 证据或自行推定的资质。由现有服务端处理器按授权作用域使用。禁止把返回的服务实例跨数据库、跨清单复用，禁止将私有方法导出为 HTTP 接口。
 
 ```js
 import {openFamilyVehicleOwner,familyOwnerAuthority} from './world63-family-mobility-owner.mjs'
@@ -27,7 +27,7 @@ const app = await openFamilyVehicleOwner(env,{
 
 `app` 为 null 时保留原站入口，禁止开启家庭交易。此处从已有 C38 桥核实清单、签发记录、当前范围、撤销与原存档来源，再核对原处理时钟。没有手填清单号。C38 只能识别身份，不能批准资产。使用 `app.worker` 作为原路由器的全国子入口，其他业务保持原路由。选配的 `readServices` 配合原投影校验文件，`readModes` 和 `readFrame` 缺少来源时不声称有公交、出租车或可见实车。`app.snapshot(env)` 供私有统计使用。
 
-`app.service.apply` 接收原部门的凭证引用。`consider` 按已登记序号补查 NPC。`advance` 在已有采购、银行或运动事件中处理到期工作。申请、签约和交车各自留痕。缺驾驶资格、到店、预算、停车、原库存或真实资金不能成交。玩家原银行周贷和获批车行向非登录主体提供的 30 游戏日分期分账。现有自愿出售、保养、租赁、原车更新和共享沿用原交易与权属限制。已具备免费标线位和原车行交接，付费泊位仍需停车方提供真实结算。无完整交通授权和合法路径时等待。原来两秒只约束现场位置，[停留后原地确认](world63-family-mobility-footing.md) 不限制阅读时间。
+`app.service.apply` 接收原部门的凭证引用。`consider` 按已登记序号补查 NPC。`advance` 在已有采购、银行或运动事件中处理到期工作。申请、签约和交车各自留痕。缺驾驶资格、到店、预算、停车、原库存或真实资金不能成交。玩家原银行周贷和获批车行向非登录主体提供的 30 游戏日分期分账。现有自愿出售、保养、租赁、原车更新和共享沿用原交易与权属限制。原车行交接、免费标线位和[市政标线位按单支付](world63-family-mobility-parking.md)已接通。未核实收费条款及结算的付费位不可用于购车或驾驶。无完整交通授权和合法路径时等待。原来两秒只约束现场位置，[停留后原地确认](world63-family-mobility-footing.md) 不限制阅读时间。
 
 ## 复验
 

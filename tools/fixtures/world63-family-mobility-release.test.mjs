@@ -112,11 +112,19 @@ if(process.env.ESBUILD_BIN&&process.env.MINIFLARE_MODULE)test('compiled owner Wo
  const first=await s.read();
  assert.equal(first.stock,1);assert.equal(first.loans,1);assert.equal(first.liens,1);
  assert.equal((await view(path)).summary.parked,1);
- const {bill}=await view(finance),pay=bill.options.find(p=>p.kind==='advance').actionRef;
+ const {quotePlayerSpace}=await import('../../development/society/world63-family-mobility-parking-fixture.mjs');
+ await quotePlayerSpace(s);
+ const {bill,parking}=await view(finance),pay=bill.options.find(p=>p.kind==='advance').actionRef;
+ const fee=parking[0];
+ assert.equal(fee.amount,40);
+ assert.equal((await confirm(fee.actionRef)).status,200);
+ assert.equal((await (await confirm(fee.actionRef)).json()).replayed,true);
+ assert.equal((await view(finance)).parking,undefined);
  assert.equal((await confirm(pay)).status,200);assert.equal((await confirm(pay)).status,200);
  const final=await s.read();
  assert.equal(final.car,first.car);assert.equal(final.stock,1);assert.equal(final.paid,51);assert.equal(final.payments,1);
+ assert.equal(final.deposit,first.deposit-fee.amount-final.paid);
  assert.deepEqual((await db.prepare('PRAGMA foreign_key_check').all()).results,[]);
- t.diagnostic(JSON.stringify({loaded:12,staleRefused:true,oneLoan:true,oneParked:true,periods:final.payments,
+ t.diagnostic(JSON.stringify({loaded:12,staleRefused:true,oneLoan:true,oneParked:true,parkingFee:fee.amount,periods:final.payments,
   sameTitle:final.car===first.car,privateDispatcher:true}));
 });

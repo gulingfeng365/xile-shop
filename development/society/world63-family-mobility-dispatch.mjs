@@ -6,7 +6,7 @@ import {findFootPath,footGait} from '../../site/city2d-journey-guide.js';
 import {chooseRegisteredDepotBay} from '../../site/city2d-depot-bays.js';
 import {readFormalSceneTopology,formalMotionContextAuthority} from './world63-pop-formal-local-scene-feed.mjs';
 import {readFamily} from './world63-family-mobility-roster.mjs';
-import {readFamilyLicence,readFamilyParking} from './world63-family-mobility-rights.mjs';
+import {readFamilyLicence,readUsableFamilyParking} from './world63-family-mobility-rights.mjs';
 import {familyQueue as jobs} from './world63-family-mobility-dispatch-schema.mjs';
 import {dealerNotes} from './world63-family-mobility-credit-schema.mjs';
 import {payNpcPeriod,familyDealerOffice} from './world63-family-mobility-credit.mjs';
@@ -112,7 +112,7 @@ async function purchase(env,pin,task){
  const family=await readFamily(db,q);
  ok(family?.members.some(m=>m.ordinal===a.ordinal&&m.cid===a.cid&&m.generation===a.generation));
  ok(await readFamilyLicence(db,q,family.members.find(m=>m.ordinal===t.driverOrdinal)));
- ok(await readFamilyParking(db,q,t.bayKey,t.model));
+ ok(await readUsableFamilyParking(db,q,t.bayKey,t.model));
  const h=await read(db,`SELECT real_ms FROM world63_formal_motion_heads WHERE epoch_id=? AND epoch_at=?
   AND subject_kind='generated-npc' AND subject_key=? AND seq=? AND last_request=?`,
   pin.epochId,pin.epochAt,String(a.ordinal),current.seq,current.lastRequest);

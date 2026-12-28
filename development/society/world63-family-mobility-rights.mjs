@@ -5,6 +5,7 @@ import {privatePassenger} from './world63-family-mobility.mjs';
 import {legalRegisteredPark} from './world63-vehicle-parking.mjs';
 import {formalDistrictAtScene} from './world63-pop-formal-local-scene.mjs';
 import {populationIndexInfo} from './world63-pop-generated-index.mjs';
+import {parkingChargeSchema,parkingSettled} from './world63-family-mobility-parking-schema.mjs';
 
 export const familyLicenceOffice=Symbol('private driving licence office');
 export const familyParkingOffice=Symbol('marked parking operator');
@@ -33,7 +34,8 @@ export const familyRightsSchema=Object.freeze([
     AND domain=NEW.domain AND resource=NEW.resource ORDER BY revision DESC LIMIT 1);
  END`,
  ...['UPDATE','DELETE'].map(op=>`CREATE TRIGGER world63_family_rights_no_${op}_v1 BEFORE ${op} ON ${table}
-  BEGIN SELECT RAISE(ABORT,'family_right_history'); END`)
+  BEGIN SELECT RAISE(ABORT,'family_right_history'); END`),
+ ...parkingChargeSchema
 ]);
 const get=(db,sql,...args)=>db.prepare(sql).bind(...args).first();
 const id=x=>typeof x==='string'&&/^[A-Za-z0-9][A-Za-z0-9:_-]{0,127}$/.test(x);
@@ -57,7 +59,14 @@ function details(domain,value,map){
   cityByDistrict.get(formalDistrictAtScene(pose.x,pose.y))===city);
  const bay=legalRegisteredPark(map,{city,model},pose);
  requireRight(bay?.kind==='marked-street');
- return {city,model,pose:{x:pose.x,y:pose.y,angle:pose.angle},monthlyCost,key:bay.key};
+ const data={city,model,pose:{x:pose.x,y:pose.y,angle:pose.angle},monthlyCost,key:bay.key};
+ if(value.tariff!==undefined){
+  const {payee,bill,amount,payBy,publicCode}=value.tariff??{};
+  requireRight(monthlyCost>0&&payee==='treasury'&&id(bill)&&nat(amount)&&amount>0&&
+   nat(payBy)&&payBy<=value.until&&typeof publicCode==='string'&&/^[A-Z0-9][A-Z0-9-]{1,15}$/.test(publicCode));
+  data.tariff={payee,bill,amount,payBy,publicCode};
+ }
+ return data;
 }
 
 // A reviewed absence is usable only on the exact original, missing
@@ -106,6 +115,7 @@ export async function recordFamilyRight(db,q,decision,office){
  };
  const saved=await replay();
  if(saved)return saved;
+ if(data.tariff)requireRight(data.tariff.payBy>q.worldMs);
  try{
   const row=await get(db,`INSERT INTO ${table} SELECT ${input.map(()=>'?').join(',')}
    FROM society_world w JOIN society_pop_members m ON ${civil}
@@ -134,12 +144,13 @@ export async function readFamilyLicence(db,q,m){
   generation:m.generation,until:r.until_ms,evidence:r.evidence});
 }
 
-export async function readFamilyParking(db,q,key,model){
+async function parking(db,q,key,model,requireSettlement){
  if(typeof key!=='string'||!privatePassenger(model))return null;
  const r=await get(db,`SELECT r.* FROM (${latest}) r JOIN society_pop_members m
   ON m.epoch_id=r.epoch_id AND m.epoch_at=r.epoch_at AND m.ordinal=r.ordinal AND m.cid=r.cid AND m.generation=r.generation
   JOIN society_world w ON w.singleton=1 AND w.version=? AND json_extract(w.body,'$.now')=?
   WHERE r.household_id=? AND r.manifest_id=? AND json_extract(m.current_json,'$.household')=r.household_id
+   AND ${requireSettlement?parkingSettled:'1'}
    AND json_extract(m.current_json,'$.lifeState')='active'
    AND NOT EXISTS(SELECT 1 FROM world63_c38_allocation_revocations WHERE manifest_id=r.manifest_id)`,
   ...context(q,'parking',key),q.worldVersion,q.worldMs,q.householdId,q.manifestId);
@@ -149,6 +160,9 @@ export async function readFamilyParking(db,q,key,model){
     legalRegisteredPark(q.map,{city:q.city,model},data.pose)?.key!==key)return null;
  return {...data,model,ref:r.evidence,householdId:q.householdId,until:r.until_ms,verified:true};
 }
+// Unsettled permits are visible only to the operator and planning reader.
+export const readFamilyParking=(db,q,key,model)=>parking(db,q,key,model,false);
+export const readUsableFamilyParking=(db,q,key,model)=>parking(db,q,key,model,true);
 
 export async function verifiedVacancy(db,q,m,revision){
  if(!nat(revision))return null;

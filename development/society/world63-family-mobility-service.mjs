@@ -9,12 +9,13 @@ import {familyMarketOffice,prepareFamilyApplication,reviewNpcOpportunity} from '
 import {familyDealerOffice,reviewDealerFunding,prepareDealerGrant,changeDealerDebit,familyDebitOffice} from './world63-family-mobility-credit.mjs';
 import {familyRouteOffice,approveNpcRoute} from './world63-family-mobility-npc-route.mjs';
 import {familyActivityOffice,approveFamilyUse} from './world63-family-mobility-assignment.mjs';
+import {familyParkingPaymentOffice,payNpcParking} from './world63-family-mobility-parking.mjs';
 
 export const familyServiceAuthority=Symbol('national household vehicle event coordinator');
 const sources=new WeakMap();
 const offices=new Map([['licence',familyLicenceOffice],['parking',familyParkingOffice],['vacancy',familyTitleOffice],
  ['opportunity',familyMarketOffice],['underwriting',familyDealerOffice],['debit',familyDebitOffice],
- ['route',familyRouteOffice],['sharing',familyActivityOffice]]);
+ ['route',familyRouteOffice],['sharing',familyActivityOffice],['parkingPayment',familyParkingPaymentOffice]]);
 const word=s=>typeof s==='string'&&s.length>0&&s.length<=128&&s.trim()===s;
 const integer=n=>Number.isSafeInteger(n)&&n>=0;
 const need=v=>{if(!v)throw Error('未通过家庭车辆事件核验')};
@@ -141,6 +142,9 @@ export function createFamilyService({manifestId,channels,step}={},authority){
   }else if(kind==='debit'){
    need(scope.sourceKind==='generated-npc'&&proof.evidence===receipt);
    result=await changeDealerDebit(db,q,proof,familyDebitOffice);
+  }else if(kind==='parkingPayment'){
+   need(scope.sourceKind==='generated-npc');
+   result=await payNpcParking(db,q,proof,familyParkingPaymentOffice);
   }else throw Error('无独立执行权');
   return {status:result.replayed?'replayed':'recorded'};
  }

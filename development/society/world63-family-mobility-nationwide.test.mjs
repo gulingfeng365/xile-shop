@@ -8,6 +8,7 @@ import {prepareFamilyAssembly,familySchemaReview} from './world63-family-mobilit
 import {familyVehicleReadAuthority} from './world63-family-vehicle-feed-core.mjs';
 import {createNationalVehicleRegister} from './world63-family-vehicle-feed-national.mjs';
 import {serviceFixture} from './world63-family-mobility-service-fixture.mjs';
+import {testTariff} from './world63-family-mobility-parking-fixture.mjs';
 
 const all=process.env.FAMILY_NPC_ALL_CITIES==='1';
 const enabled=national&&regional;
@@ -72,10 +73,25 @@ async function nationwide(t,f,db,sqlite){
  const s=f.on(db);
  await s.payroll();
  const before=await cash(s);assert.ok(Number.isSafeInteger(before));
- const {prepare,page,advance}=serviceFixture(f,s);
+ const {prepare,page,advance,files,apply}=serviceFixture(f,s);
  const phase=name=>{if(all)t.diagnostic(JSON.stringify({engine:sqlite?'sqlite':'d1',phase:name,cities:count}))};
  phase('payroll');
- for(const row of f.rows)await prepare(row);
+ // Alternate the isolated operators to cover paid and free spaces with
+ // both financing paths. No city or tariff rule in the actual service.
+ const payments=new Map();
+ for(const row of f.rows){
+  const docs=files.get(row.ordinal);
+  if(row.city%3===0){
+   const tariff={...testTariff(docs.parking.until),bill:'invoice-'+row.city};
+   Object.assign(docs.parking,{monthlyCost:30,tariff});
+   docs.parkingPayment={receipt:'paid-bay-'+row.city,evidence:docs.parking.evidence,verified:true,
+    budgetApproved:true,consent:true,amount:tariff.amount,bill:tariff.bill,payee:tariff.payee,protectedReserve:5000};
+   payments.set(row.ordinal,tariff.amount);
+  }
+  await prepare(row);
+  if(payments.has(row.ordinal))assert.equal((await apply(row,'parkingPayment')).status,'recorded');
+ }
+ assert.equal(await cash(s),before);
  phase('rights');
  let cursor=null,queued=0;
  do{
@@ -114,8 +130,10 @@ async function nationwide(t,f,db,sqlite){
   const v=await s.read(`SELECT b.deposit,json_extract(p.actor_json,'$.caravan.city') city,
    json_extract(p.actor_json,'$.caravan.vehicleParking.kind') kind
    FROM society_npc_economic_principals p JOIN bank_accounts b ON b.npc_principal_key=p.principal_key WHERE p.ordinal=?`,ordinal);
-  assert.deepEqual({...v},{deposit:80000-(city%2?quoteCar(1).total:45000+23206),city,kind:'depot'});
+  assert.deepEqual({...v},{deposit:80000-(payments.get(ordinal)??0)-(city%2?quoteCar(1).total:45000+23206),city,kind:'depot'});
  }
+ const fees=await s.read("SELECT count(*) n,-sum(delta) total FROM society_receipts WHERE command='npc-vehicle-parking'");
+ assert.deepEqual({...fees},{n:payments.size,total:[...payments.values()].reduce((a,b)=>a+b,0)});
  assert.equal((await peerCounts(s)).payments,6*notes);
  assert.equal((await s.read('SELECT count(*) n FROM world63_family_dispatch_v1')).n,0);
  const debts=await s.read(`SELECT count(*) n,sum(total) nominal,sum(paid) paid FROM world63_family_dealer_notes_v1
@@ -129,7 +147,7 @@ async function nationwide(t,f,db,sqlite){
  assert.deepEqual((await db.prepare('PRAGMA foreign_key_check').all()).results,[]);
  t.diagnostic(JSON.stringify({cities:count,originalOrdinals:count,queued,reviewedZero:start.linked.verifiedZero,delivered:a.verifiedParked,
   cashPurchases:count-notes,contracts:notes,periodPayments:6*notes,principalAndInterest:debts.paid,
-  players:0,balanced:true,nationalTitleCount:stock.nationwideOwnedVehicles,visible:stock.mapVehicles}));
+  prepaidBays:fees.n,parkingFees:fees.total,players:0,balanced:true,nationalTitleCount:stock.nationwideOwnedVehicles,visible:stock.mapVehicles}));
 }
 if(enabled)test('one SQLite world from payroll and licence through cross-city indexed registration and six billing periods',async t=>{
  const f=await oneWorld(t,all?undefined:[0,1,62]);

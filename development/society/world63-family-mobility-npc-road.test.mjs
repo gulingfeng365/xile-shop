@@ -4,7 +4,10 @@ import assert from 'node:assert/strict';
 import {national} from '../../site/city2d-grid.js';
 import {npcRoadFixture} from './world63-family-mobility-npc-road-fixture.mjs';
 import {cancelNpcRoute,familyRouteOffice,sameParkingPose} from './world63-family-mobility-npc-route.mjs';
-import {recordFamilyRight,familyLicenceOffice} from './world63-family-mobility-rights.mjs';
+import {recordFamilyRight,familyLicenceOffice,familyParkingOffice} from './world63-family-mobility-rights.mjs';
+import {familyParkingPaymentOffice} from './world63-family-mobility-parking.mjs';
+import {bindFamilySource,createFamilyService,familyServiceAuthority} from './world63-family-mobility-service.mjs';
+import {testTariff} from './world63-family-mobility-parking-fixture.mjs';
 import {pathToFileURL} from 'node:url';
 import {npcFixture} from './world63-family-mobility-npc-fixture.mjs';
 
@@ -87,17 +90,34 @@ async function travel(s,proof,{interrupt=false}={}){
 async function commute(s,t){
  const route=await leave(s);
  const toParking=await travel(s,route,{interrupt:true});
- const next=await s.workplace();
+ const workplace=await s.workplace(),q=await s.pin();
+ const until=q.worldMs+86400000,tariff=testTariff(until);
+ await recordFamilyRight(s.db,q,{...q,op:'issue',prior:'at-work',evidence:'office-bay',verified:true,
+  city:0,model:1,pose:workplace.path.at(-1),monthlyCost:30,tariff,until},familyParkingOffice);
+ await assert.rejects(s.approve(workplace),/停车权/);
+ const paid=bindFamilySource('parkingPayment',async(env,scope,receipt)=>{
+  assert.equal(scope.cid,q.cid);assert.equal(receipt,'approve-work-parking');
+  return {...scope,verified:true,receipt,consent:true,budgetApproved:true,protectedReserve:5000,
+   evidence:'office-bay',bill:tariff.bill,payee:tariff.payee,amount:tariff.amount};
+ },familyParkingPaymentOffice);
+ const service=createFamilyService({manifestId:'test',channels:[paid],step:s.dispatch.step},familyServiceAuthority);
+ const pay=()=>service.apply(s.env,{kind:'parkingPayment',ordinal:q.ordinal,receipt:'approve-work-parking'});
+ assert.equal((await pay()).status,'recorded');
+ assert.equal((await pay()).status,'replayed');
+ const funded=await s.f.read(s.db);
+ assert.deepEqual([funded.deposit,funded.treasury,funded.dealer],
+  [s.before.deposit-tariff.amount,s.before.treasury+tariff.amount,s.before.dealer]);
+ const next=await s.plan(workplace.path,'to-work','work');
  await assert.rejects(s.approve({...next,activity:{...next.activity,assignmentId:'other'}}));
  await s.approve(next);
  const departed=await s.go(-1,next.route);
  assert.equal(departed.seq,0);
- const toWork=await travel(s,next);
+ const toWork=await travel({...s,before:funded},next);
  const {db}=s;
  assert.equal((await db.prepare("SELECT count(*) n FROM society_receipts WHERE command IN ('npc-vehicle-depart','npc-vehicle-park') AND delta=0").first()).n,4);
  assert.equal((await db.prepare('SELECT count(*) n FROM world63_family_vehicle_ends_v1').first()).n,2);
  assert.deepEqual((await db.prepare('PRAGMA foreign_key_check').all()).results,[]);
- t.diagnostic(JSON.stringify({toParking,toWork,exits:2,sameVehicle:true,syntheticPlayers:0}));
+ t.diagnostic(JSON.stringify({toParking,toWork,workBayPayment:tariff.amount,exits:2,sameVehicle:true,syntheticPlayers:0}));
 }
 if(national)test('actual route from purchase through parking, reload at the door, depart again for the registered job',async t=>{
  await commute(await npcRoadFixture(t),t);

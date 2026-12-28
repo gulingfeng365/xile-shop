@@ -3,10 +3,12 @@ import {createRequire} from 'node:module';
 import {readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
 import {loansFixture} from '../development/society/world63-family-mobility-loans-fixture.mjs';
+import {quotePlayerSpace} from '../development/society/world63-family-mobility-parking-fixture.mjs';
 import {origin} from '../development/society/world63-family-mobility-gateway-fixture.mjs';
 import {familyFinancePath} from '../development/society/world63-family-mobility-loans.mjs';
 const {chromium}=createRequire(import.meta.url)('playwright');
-const s=await loansFixture();
+const s=await loansFixture({extraReceipts:[{type:'test-reserve',amount:40}]});
+await quotePlayerSpace(s);
 const browser=await chromium.launch({executablePath:process.argv[2]||'/usr/bin/chromium',headless:true});
 try{
  const sizes=[[320,640],[640,320],[1280,820]];
@@ -27,7 +29,8 @@ try{
    const result=await s.handle(new Request(req.url(),{headers,method:req.method(),body:req.postData()??undefined}),s.env);
    codes.push(result.status);
    const body=await result.text();
-   for(const secret of [s.uid,s.token,'vehicleInstanceId','deposit','wallet','approval','topologyHash','householdId'])
+   for(const secret of [s.uid,s.token,'vehicleInstanceId','deposit','wallet','approval','topologyHash','householdId',
+      'test-invoice-A',s.proof.bayKey,'paid-permit','pose'])
     assert.ok(!body.includes(secret));
    if(post&&result.ok&&!lost){lost=true;return route.abort('connectionreset')}
    return route.fulfill({status:result.status,headers:Object.fromEntries(result.headers),body});
@@ -52,6 +55,18 @@ try{
  }
  await page.goto(origin);await visible('车款待核验');assert.equal(codes.at(-1),401);
  await page.context().addCookies([{url:origin+'/',name:'__Host-xile_session',value:s.token,secure:true,httpOnly:true,sameSite:'Strict'}]);
+ await widths('市政标线位 P-07');
+ const before=await s.read(),fee=action('缴纳车位费 40 元');
+ assert.ok(await fee.isDisabled());
+ assert.equal(await action('原地确认贷款购车').count(),0);
+ await page.getByRole('checkbox').check();await fee.click();await visible('结果待核对');
+ assert.ok(lost);
+ assert.deepEqual({...await s.read()},{...before,deposit:before.deposit-40});
+ await fee.click();await visible('车位费已入账');
+ assert.equal(posts.length,2);assert.equal(new Set(posts).size,1);
+ assert.deepEqual({...await s.read()},{...before,deposit:before.deposit-40});
+ assert.equal(await fee.count(),0);
+ lost=false;posts.length=0;
  await widths('银行贷款 600 元');
  await visible('含利息 9 元');
  assert.equal(await page.evaluate(()=>document.cookie),'');
@@ -78,6 +93,6 @@ try{
   [bought.car,0,1,1,3,0,5000-done.paid]);
  await page.context().clearCookies();await page.reload();await visible('车款待核验');
  assert.equal(codes.at(-1),401);assert.deepEqual(errors,[]);
- console.log(JSON.stringify({sizes,oneLoan:true,oneSale:true,duplicateConfirmation:true,advance:true,overdue:true,
+ console.log(JSON.stringify({sizes,oneParkingFee:true,oneLoan:true,oneSale:true,duplicateConfirmation:true,advance:true,overdue:true,
   paid:done.paid,sameTitle:true,originOnly:true,httpOnly:true,loggedOut:true}));
 }finally{await browser.close();s.close()}

@@ -6,6 +6,11 @@ const valid=n=>Number.isSafeInteger(n)&&n>=0;
 const amount=n=>{if(!valid(n))throw Error();return n.toLocaleString('zh-CN')+' 元'};
 const requireValue=v=>{if(!v)throw Error()};
 const choice={advance:'预还一期',due:'补缴到期款',payoff:'提前结清'};
+const duration=ms=>{
+ requireValue(valid(ms)&&ms>0);
+ const minutes=Math.floor(ms/60000),days=Math.floor(minutes/1440),hours=Math.floor(minutes/60)%24;
+ return [days&&days+' 天',hours&&hours+' 小时',minutes%60&&minutes%60+' 分钟'].filter(Boolean).join(' ')||'不足一分钟';
+};
 export function unmountFamilyFinance(root){
  screens.get(root)?.abort();screens.delete(root);root.replaceChildren();
 }
@@ -24,8 +29,8 @@ export async function mountFamilyFinance(root,{onChange,road}={}){
   requireValue(response.ok);
   const v=await response.json();requireValue(active());return v;
  };
- const paint=({offer,bill},message='')=>{
-  requireValue(active()&&!(offer&&bill));
+ const paint=({offer,bill,parking=[]},message='')=>{
+  requireValue(active()&&!(offer&&bill)&&Array.isArray(parking)&&parking.length<=8);
   const doc=root.ownerDocument,box=doc.createElement('section');
   box.lang='zh-CN';box.setAttribute('aria-label','车款与还款');
   box.style.cssText='box-sizing:border-box;width:100%;min-width:0;padding:1rem;color:#143d35;background:#f3f8f5;'+
@@ -39,26 +44,31 @@ export async function mountFamilyFinance(root,{onChange,road}={}){
   const buttons=[];
   let check=null,pending=false;
   const waitingForFoot=!!(road&&offer?.footing===null);
-  const enable=()=>buttons.forEach(b=>{b.disabled=pending||waitingForFoot||!!check&&!check.checked;b.style.opacity=b.disabled?'.55':'1'});
-  const action=(text,ref,done)=>{
+  const enable=()=>buttons.forEach(({b,gate,foot})=>{
+   b.disabled=pending||foot&&waitingForFoot||!!gate&&!gate.checked;b.style.opacity=b.disabled?'.55':'1';
+  });
+  const action=(text,ref,done,gate=check,foot=!!offer)=>{
    requireValue(typeof ref==='string'&&/^[a-f0-9]{64}$/.test(ref));
    const button=add('button',text,'display:block;width:100%;min-height:46px;padding:.65rem;border-radius:8px;'+
     'border:1px solid #145e50;font:inherit;background:#145e50;color:white;white-space:normal;cursor:pointer');
-   buttons.push(button);button.type='button';
+   buttons.push({b:button,gate,foot});button.type='button';
    button.addEventListener('click',async()=>{
     if(!active()||pending||button.disabled||box.parentNode!==root)return;
     pending=true;enable();
-    let atCounter=!!(offer?.footing&&road);
+    let atCounter=!!(foot&&offer?.footing&&road);
     status.textContent=atCounter?'正在原地核对到店位置…':'正在核对本次交易…';
     try{
      if(atCounter){
       await road.confirmPosition(offer.footing,load);
-      requireValue(active()&&box.parentNode===root&&(!check||check.checked));
+      requireValue(active()&&box.parentNode===root&&(!gate||gate.checked));
       atCounter=false;status.textContent='位置已核对，正在办理购车…';
      }
      const response=await load(ref);requireValue(response.ok===true);
      requireValue(response.stationary!==true);
-     const latest=await load();paint(latest,done);
+     try{paint(await load(),done)}
+     catch{
+      if(active()&&box.parentNode===root)status.textContent=done+' 其他账单请刷新后核验。';
+     }
      if(active()&&typeof onChange==='function')onChange();
     }catch{
      if(active()&&box.parentNode===root){
@@ -107,7 +117,20 @@ export async function mountFamilyFinance(root,{onChange,road}={}){
    }
   }else{
    requireValue(offer===null&&bill===null);
-   add('p','暂无待确认车款或未结清的购车贷款。');
+   if(!parking.length)add('p','暂无待确认车款或未结清的购车贷款。');
+  }
+  for(const {actionRef,town,publicCode,amount:fee,payWithin,remaining} of parking){
+   requireValue(typeof town==='string'&&town&&/^[A-Z0-9][A-Z0-9-]{1,15}$/.test(publicCode)&&
+    fee>0&&remaining>=payWithin);
+   add('h3',town+' · 市政标线位 '+publicCode,'margin-top:1rem;padding-top:.85rem;border-top:1px solid #accac0');
+   add('p','本期 '+amount(fee)+' · 计入公库','font-size:1.15rem;font-weight:700');
+   add('p','按本次读取的游戏时间，缴费期限还剩 '+duration(payWithin)+'，许可还剩 '+duration(remaining)+
+    '。期限固定，不自动续费。实际停放仍需自行驶入空位。');
+   const label=add('label','我同意从本人存款单独支付这笔车位费。','display:block;padding:.5rem 0');
+   const gate=doc.createElement('input');gate.type='checkbox';
+   gate.style.cssText='width:1.2rem;height:1.2rem;vertical-align:middle;margin-right:.5rem';
+   gate.addEventListener('change',enable);label.prepend(gate);
+   action('缴纳车位费 '+amount(fee),actionRef,'车位费已入账。',gate,false);
   }
   enable();root.replaceChildren(box);
  };

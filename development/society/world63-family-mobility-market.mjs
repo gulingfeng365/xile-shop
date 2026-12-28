@@ -5,7 +5,7 @@ import {marketBays} from './world63-family-mobility-bay-fence.mjs';
 import {readFamily,familyCivilFence,sameFamilySnapshot} from './world63-family-mobility-roster.mjs';
 import {FamilyOfferDeclined} from './world63-family-mobility-declined.mjs';
 import {privatePassenger} from './world63-family-mobility.mjs';
-import {readFamilyLicence,readFamilyParking,verifiedVacancy} from './world63-family-mobility-rights.mjs';
+import {readFamilyLicence,readUsableFamilyParking,verifiedVacancy} from './world63-family-mobility-rights.mjs';
 import {readFormalNpcPrincipal,formalNpcEconomyPrincipalAuthority} from './world63-formal-npc-economy-principal.mjs';
 import {createNationalVehicleRegister} from './world63-family-vehicle-feed-national.mjs';
 import {familyVehicleReadAuthority} from './world63-family-vehicle-feed-core.mjs';
@@ -157,8 +157,8 @@ async function evaluate(db,q,family,m,t,approval,until,finance){
  const vacancy=holder.missing?await verifiedVacancy(db,q,m,holder.revision):null;
  ok(!holder.missing||vacancy);
  const driver=await readFamilyLicence(db,q,family.members.find(x=>x.ordinal===t.driverOrdinal));
- const right=await readFamilyParking(db,{...q,map:q.world,city:t.city},t.bayKey,t.model);
- ok(driver&&right&&right.monthlyCost===0,'驾驶或免费停车许可无效');
+ const right=await readUsableFamilyParking(db,{...q,map:q.world,city:t.city},t.bayKey,t.model);
+ ok(driver&&right,'驾驶资格或停车结算待核验');
  const period=await readFamilyWagePeriod(db,family,t);
  const readBasis=(_,scope)=>({...scope,payer:m,driver,period,verified:true,until,fence:'world-head',
   budget:t.budget,need:t.need,offers:[{model:t.model,listing:t.listing,stockRef:t.stockRef,stockVerified:true,right,

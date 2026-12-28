@@ -1,3 +1,4 @@
+import {parkingSettled} from './world63-family-mobility-parking-schema.mjs';
 const table='world63_family_vehicle_rights_v1';
 // For use inside the same receipt / motion CAS, including revocations
 // that were appended without advancing society_world.
@@ -11,6 +12,7 @@ export function familyRightsFence(q,references){
    AND r.issued_ms<=? AND r.until_ms>? AND json_extract(m.current_json,'$.household')=?
    AND json_extract(m.current_json,'$.lifeState')='active'
    AND (r.domain='licence' OR r.household_id=json_extract(m.current_json,'$.household'))
+   AND (r.domain<>'parking' OR ${parkingSettled})
    AND NOT EXISTS(SELECT 1 FROM ${table} later WHERE later.epoch_id=r.epoch_id AND later.epoch_at=r.epoch_at
     AND later.domain=r.domain AND later.resource=r.resource AND later.revision>r.revision))=?`,
   bind:[JSON.stringify(references),q.epochId,q.epochAt,q.manifestId,q.worldVersion,q.worldMs,q.worldMs,q.householdId,references.length]};

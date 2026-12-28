@@ -4,6 +4,8 @@ import {readVehicleLoanQuote} from './world63-family-mobility-demand.mjs';
 import {readMarketSelection,familyMarketOffice,takeStock} from './world63-family-mobility-market.mjs';
 import {prepareFamilyTrade} from './world63-family-mobility.mjs';
 import {confirmFooting} from './world63-family-mobility-footing.mjs';
+import {playerParkingQuotes,parkingReplay} from './world63-family-mobility-parking.mjs';
+import {FamilyOfferDeclined} from './world63-family-mobility-declined.mjs';
 import {familyCheckoutEvidence} from './world63-family-mobility-checkout.mjs';
 import {createFamilySessionHandler,familyGatewayAuthority,familyVehiclePath} from './world63-family-mobility-gateway.mjs';
 
@@ -194,28 +196,43 @@ export function createFamilyFinance({bank,manifestId,readPeers,mapLink=false}={}
    processedMs:clock.processedWorldMs,clockRunning:true};
   const ref=input?.actionRef;
   const done=replayed=>reply({ok:true,replayed});
-  if(ref&&await replay(db,q,ref))return done(true);
+  const posted=async()=>ref&&(await replay(db,q,ref)||await parkingReplay(db,q,ref));
+  if(await posted())return done(true);
   try{
+   const invoices=await playerParkingQuotes(db,q);
+   const invoice=ref&&invoices.find(x=>x.view.actionRef===ref);
+   if(invoice){
+    await invoice.pay(ref);
+    return done(false);
+   }
+   const extras=invoices.length?{parking:invoices.map(x=>x.view)}:{};
    const current=await debt(db,q,readLoan);
    if(current){
-    if(!ref)return reply({bill:current.bill,offer:null});
+    if(!ref)return reply({bill:current.bill,offer:null,...extras});
     const choice=current.bill.options.find(o=>o.actionRef===ref);ok(choice);
     await pay(db,q,current,choice);
    }else{
-    const order=await purchase(db,{...q,peers:await readPeers(env,subject)},readLoan);
+    let order;
+    try{order=await purchase(db,{...q,peers:await readPeers(env,subject)},readLoan)}
+    catch(error){
+     // A separate, as-yet-unpaid permit can be the reason the dealer
+     // has no usable order. Keep the independent invoice accessible.
+     if(!ref&&invoices.length&&error instanceof FamilyOfferDeclined)return reply({bill:null,offer:null,...extras});
+     throw error;
+    }
     if(mapLink===true&&order&&ref!==order.offer.actionRef){
      const {model,city}=order.s.terms;
      const confirmation=await confirmFooting(env,identity,{kind:'dealer',model,city},order.offer.actionRef,ref??null);
      if(ref)return confirmation?.stationary===true?reply(confirmation):reply({error:'check-again'},409);
      order.offer.footing=confirmation;
     }
-    if(!ref)return reply({bill:null,offer:order?.offer??null});
+    if(!ref)return reply({bill:null,offer:order?.offer??null,...extras});
     ok(order?.offer.actionRef===ref);
     await buy(db,q,order);
    }
    return done(false);
   }catch{
-   if(ref&&await replay(db,q,ref))return done(true);
+   if(await posted())return done(true);
    return reply({error:'check-again'},409);
   }
  }
