@@ -4388,6 +4388,29 @@ function districtReturnLot(saved){
     !walkable(saved.streetX,saved.streetY,0))return null;
  return lot
 }
+// The local saved pose may restore only a public corridor at its real doorway.
+// Role ownership and private home access remain independently server-gated.
+function residentialRestoreRole(){
+ const data=society?.tradeSnapshot(),scope=society?.visualReturnScope();
+ return !!data?.me&&typeof scope==='string'&&/^[a-f0-9]{64}$/.test(scope)&&
+  visualScope===scope&&data.visualReturnScope===scope&&society.live()===true&&
+  society.sessionRejected()===false&&!data.me.deceased&&data.me.lifeStatus!=='deceased'&&!data.me.ride&&!data.me.railJourney&&stableStreetView(data)
+}
+function verifiedResidentialReturn(saved){
+ if(!residentialRestoreRole())return null;
+ const lot=restoreResidentialLot(world,saved);
+ const u=saved?.streetX,v=saved?.streetY;
+ if(!lot||!Number.isFinite(saved.x)||!Number.isFinite(saved.y)||!Number.isFinite(u)||!Number.isFinite(v)||!walkable(u,v,0))return null;
+ const tile=world.at(u,v),door=tile?.stops?.[lot.plotId];
+ if(!tile?.lots?.includes(lot)||!Array.isArray(door)||tile.lots.filter(q=>q.plotId===lot.plotId).length!==1||
+    pedestrianRoadPlace(tile,u,v)!==null)return null;
+ const gap=Math.hypot(door[0]-u,door[1]-v);
+ if(!(gap<29)||tile.lots.some(q=>{
+  const other=tile.stops[q.plotId];
+  return q!==lot&&Array.isArray(other)&&Math.hypot(other[0]-u,other[1]-v)<gap
+ }))return null;
+ return lot
+}
 function applySavedPose(saved){
  if(!saved)return false;
  if(saved.scene==='indoor'&&saved.locationId){
@@ -4429,10 +4452,11 @@ function applySavedPose(saved){
   const district=saved.locationId.startsWith('district-')||workplaceLot!==undefined;
   const known=!station&&(workplaceLot!==undefined?workplaceLot:district?districtReturnLot(saved):world.venues.get(saved.locationId));
   const retail=!station&&workplaceLot===undefined?resumeOrdinaryRetail(saved,known):undefined;
-  const lot=retail!==undefined?retail:workplaceLot===undefined&&!station&&/^road-/.test(saved.locationId)&&(!known||known.use==='residential')
-   ?restoreResidentialLot(world,saved):known;
+  const residential=workplaceLot===undefined&&!station&&/^road-/.test(saved.locationId)&&(!known||known.use==='residential');
+  const lot=retail!==undefined?retail:residential
+   ?world63OwnerPlay&&national?verifiedResidentialReturn(saved):restoreResidentialLot(world,saved):known;
   if(lot&&!lot.site&&!lot.closed){
-   if(district||retail)lastSafeStreet={x:saved.streetX,y:saved.streetY};
+   if(district||retail||world63OwnerPlay&&national&&residential)lastSafeStreet={x:saved.streetX,y:saved.streetY};
    enterFloor(lot,saved.floor||1);
    if(walkable(saved.x,saved.y)){x=saved.x;y=saved.y}
    else if(lot.use==='residential'&&officialHomeRead?.ordinary===room&&officialHomeRead.lot===lot)
@@ -4441,6 +4465,11 @@ function applySavedPose(saved){
    return true;
   }
   // Cabin and room coordinates have no meaning in the national street grid.
+  // A rejected residential pose can use only its own verified outdoor step;
+  // never jump to a different building or trust a stale role.
+  if(world63OwnerPlay&&national&&residential&&(!residentialRestoreRole()||
+     !coordStreet(saved.streetX,saved.streetY)||
+     pedestrianRoadPlace(world.at(saved.streetX,saved.streetY),saved.streetX,saved.streetY)!==null))return false;
   if(!coordStreet(saved.streetX,saved.streetY)||!world.at(saved.streetX,saved.streetY)||
      !walkable(saved.streetX,saved.streetY,0))return false;
   x=saved.streetX;y=saved.streetY;
@@ -4521,7 +4550,10 @@ function currentPose(){
   if(ruralInterior.visit)return ruralVisitPose(ruralInterior.visit,floor,[x,y],ruralInterior.entry);
   return {scene:'street',x:ruralInterior.entry[0],y:ruralInterior.entry[1]}
  }
- if(indoor())return {scene:'indoor',x,y,locationId:here(),floor,streetX:lastSafeStreet?.x,streetY:lastSafeStreet?.y};
+ if(indoor()){
+  const entry=world63OwnerPlay&&rentalEntryFoot?.id===here()&&rentalEntryFoot.scope===visualScope?rentalEntryFoot.point:null;
+  return {scene:'indoor',x,y,locationId:here(),floor,streetX:entry?.[0]??lastSafeStreet?.x,streetY:entry?.[1]??lastSafeStreet?.y}
+ }
  if(car)return {scene:'drive',x,y,heading};
  if(autoTrip?.manual)return {scene:'street',x,y};
  if(autoTrip||waypoint?.transit)return {scene:'auto',x,y};
@@ -5147,8 +5179,15 @@ function enterFloor(lot,n){
    destinations();refresh();lastPaint='';tell('独立民居 · '+view.plan.sleepingCapacity+'个实际床位 · 尚未完成正式入住登记');rememberStreetView(true);return
   }
   ruralInterior=null;delete canvas.dataset.ruralBeds;delete canvas.dataset.ruralRooms;delete canvas.dataset.ruralHome;
-  if(world63OwnerPlay&&!indoor())rentalEntryFoot=lot.use==='residential'&&near()===lot.plotId
-   ?{id:lot.plotId,point:[x,y],scope:society?.visualReturnScope()}:null;
+  if(world63OwnerPlay&&!indoor()){
+   rentalEntryFoot=null;
+   if(lot.use==='residential'&&near()===lot.plotId&&walkable(x,y,0)){
+    const tile=world.at(x,y),scope=society?.visualReturnScope();
+    const foot=typeof scope==='string'&&/^[a-f0-9]{64}$/.test(scope)&&tile?.lots?.includes(lot)
+     ?rentalDoorAccess(tile,lot.plotId,(u,v)=>walkable(u,v,0),(u,v)=>pedestrianRoadPlace(world.at(u,v),u,v),[x,y])?.point:null;
+    if(foot){rentalEntryFoot={id:lot.plotId,point:foot,scope};lastSafeStreet={x:foot[0],y:foot[1]}}
+   }
+  }
   officialHomeBuild=null;floor=n;
   const library=lot.plotId==='school'||lot.schoolIndex!=null;
   const up=n>1,office=library||lot.sector!=null&&lot.h>=140;
