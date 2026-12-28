@@ -206,10 +206,15 @@ test('actual legacy fixed police original appointment + same original motion led
  await jumpFixtureClock(original.shift_end+1000);
  const realExpired=await terminal.terminateIfInvalid(scheduler,env,q(),activeId);assert.ok(realExpired.ok&&realExpired.kind==='shift-ended',JSON.stringify(realExpired));check('shift-ended');
  assert.equal((await duty.offDuty(scheduler,env,q())).ok,false,'at old station not actual departure');
- await sleep(150);await ok('release',undefined,false);await indoorWalk('exit');
+ await sleep(150);await ok('release',undefined,false);
+ for(let i=0;i<5;i++){
+  const dep=await move('walk','exit');
+  if(Math.hypot(dep.position[0]-plan.station[0],dep.position[1]-plan.station[1])>=16)break;
+ }
  await persistTime();await sleep(150);await ok('hold',undefined,false);
  const offDuty=await duty.offDuty(scheduler,env,q());assert.ok(offDuty.ok&&offDuty.offDutyConfirmed,JSON.stringify(offDuty));
  assert.equal((await readFormalPopMember(db,{epochId,epochAt,ordinal},formalPopDurableAuthority)).current.attendance.duty,'off-duty');
+ await indoorWalk('exit');
  // Locate the next genuine scheduled window in original roster. The fixture
  // clock jumps ahead as explicit native synthetic tick (not real runtime).
  let nextShift=null;
