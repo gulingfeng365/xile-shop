@@ -6,7 +6,8 @@ import {projectOwnCaravanSlot} from './world63-own-caravan-summary.mjs';
 import {composeOwnCaravanHouseholdModule} from './world63-own-caravan-household-compose.mjs';
 
 const source=readFileSync(new URL('./world63-formal-household-economy.mjs',import.meta.url),'utf8');
-const candidate=composeOwnCaravanHouseholdModule(source,projectOwnCaravanSlot);
+const projectorSource=readFileSync(new URL('./world63-own-caravan-summary.mjs',import.meta.url),'utf8');
+const candidate=composeOwnCaravanHouseholdModule(source,projectorSource);
 const moduleURL=s=>'data:text/javascript;charset=utf-8,'+encodeURIComponent(s);
 const old=await import(moduleURL(source)),next=await import(moduleURL(candidate));
 const api=next.formalHouseholdPath;
@@ -41,9 +42,14 @@ const fixture=()=>{
  return {db,person,car,update,env,request,queries,changes}
 };
 test('exact source modifications are reversible; SQL and existing fields untouched',async t=>{
- assert.equal(composeOwnCaravanHouseholdModule(candidate,projectOwnCaravanSlot,{reverse:true}),source);
+ assert.equal(composeOwnCaravanHouseholdModule(candidate,projectorSource,{reverse:true}),source);
  assert.equal(next.formalHouseholdSQL,old.formalHouseholdSQL);
- assert.throws(()=>composeOwnCaravanHouseholdModule(candidate,projectOwnCaravanSlot));
+ assert.deepEqual(Object.keys(next),Object.keys(old));
+ assert.equal(typeof next.formalHouseholdProjection,'function');
+ assert.equal(next.projectOwnCaravanSlot,undefined);
+ assert.throws(()=>composeOwnCaravanHouseholdModule(source,projectOwnCaravanSlot),/source string/);
+ assert.throws(()=>composeOwnCaravanHouseholdModule(source.replace('export function formalHouseholdProjection(row){','function formalHouseholdProjection(row){'),projectorSource));
+ assert.throws(()=>composeOwnCaravanHouseholdModule(candidate,projectorSource));
  const f=fixture();t.after(()=>f.db.close());
  const previous=await old.readFormalHouseholdEconomy(f.env.XILE_DB,'self');
  const updated=await next.readFormalHouseholdEconomy(f.env.XILE_DB,'self');const {ownCaravan,...unchanged}=updated;
