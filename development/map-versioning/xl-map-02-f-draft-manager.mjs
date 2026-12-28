@@ -1,6 +1,8 @@
 // F-only local candidate manager. All changes go through the injected A
 // shadow object store; no formal endpoint, route, data or activation exists.
 import {readFileSync,mkdirSync,existsSync,lstatSync,realpathSync} from 'node:fs';
+import {buildOriginalWaterfrontReview} from './xl-map-02-f-waterfront-review.mjs';
+import {buildQinglanPlan} from './xl-map-02-f-qinglan.mjs';
 import {buildOriginalAlternativeSurveyRow} from './xl-map-02-f-alternative-survey.mjs';
 import {canonicalAObjectEvidence,validateEngineStageProjection} from './xl-map-02-f-engine-stage.mjs';
 import {createHash,randomBytes} from 'node:crypto';
@@ -47,6 +49,7 @@ export function createFVisualDraftManager({a,b,aBoundary,aObjects,delta,aEditor,
   spatialIndex:read('spatial-index.json'),ruralIndex:ruralDistrictShards,revision:initialPack.aPin.sourceRevision});
  const pin={world:manifest.world,revision:manifest.sourceRevision,manifestDigest:manifest.manifestDigest};
  const map=expand(region(simulate(0)),0,()=>{});
+ let waterfrontPlan=null;const waterfrontRows=new Map();
  const frontageReview=publicSceneReview?buildFFrontageReview({world:map,review:publicSceneReview,pack:initialPack}):null;
  const resolver=aObjects.createDevelopmentMapObjectResolver({manifest,map,ownerPin:{sourceRevision:manifest.sourceRevision,
   sourceGeometryVersion:manifest.sourceGeometryVersion,manifestDigest:manifest.manifestDigest}});
@@ -346,6 +349,13 @@ export function createFVisualDraftManager({a,b,aBoundary,aObjects,delta,aEditor,
   // current reference immediately before disclosing selected geometry.
   journalGuard(current);
   if(current.ref!==q.reference||!same(pinned.value,current.snapshot.shards.find(x=>x.districtId===id)))invalid(409,'stale-a-district-read');
+  if(q.waterfront){
+   if(q.waterfront!=='1')invalid(400,'invalid-original-waterfront-query');
+   let waterfront;try{waterfront=waterfrontRows.get(id);if(!waterfront){waterfrontPlan??=buildQinglanPlan();waterfront=buildOriginalWaterfrontReview({world:map,boundary:aBoundary.createCandidateBoundaryLocator(manifest),plan:waterfrontPlan,layer:{...initialPack.layers.find(x=>x.districtId===id),aPin:initialPack.aPin},districtId:id});waterfrontRows.set(id,waterfront);}}catch{invalid(409,'original-waterfront-source-unverified');}
+   if(waterfront.sourceDigest!==l.sourceDigest||waterfront.shardDigest!==l.shardDigest)invalid(409,'original-waterfront-source-pin-mismatch');
+   journalGuard(current);if(current!==captured)invalid(409,'stale-original-waterfront-reference');await permit(authority,'geometry-read',id);journalGuard(current);if(current!==captured)invalid(409,'stale-original-waterfront-reference');
+   return {schema:'xl-map-02-f-selected-waterfront-v1',districtId:id,reference:captured.ref,snapshotDigest:q.snapshotDigest,packageDigest:q.packageDigest,layerDigest:l.layerDigest,sourceDigest:l.sourceDigest,waterfront,activationEligible:false};
+  }
   if(q.alternatives){
    if(q.alternatives!=='1'||!publicSceneReview)invalid(409,'original-alternative-source-unavailable');
    let survey;try{survey=buildOriginalAlternativeSurveyRow({world:map,review:publicSceneReview,pack:initialPack,b,boundary:aBoundary.createCandidateBoundaryLocator(manifest),districtId:id});}catch{invalid(409,'original-alternative-source-unverified');}
@@ -529,11 +539,11 @@ export function createFVisualDraftHttpHandler(manager,{sourceProvider}={}){
  return async req=>{
   const u=new URL(req.url);
   try{
-   if(['/f-draft/geometry','/f-draft/scene-plan','/f-draft/scene-paths','/f-draft/architecture-floor','/f-draft/frontage','/f-draft/engine-snapshot','/f-draft/alternatives'].includes(u.pathname)&&req.method==='GET'){
+   if(['/f-draft/geometry','/f-draft/scene-plan','/f-draft/scene-paths','/f-draft/architecture-floor','/f-draft/frontage','/f-draft/engine-snapshot','/f-draft/alternatives','/f-draft/waterfront'].includes(u.pathname)&&req.method==='GET'){
     const required=['districtId','reference','snapshotDigest','packageDigest','layerDigest',...(u.pathname==='/f-draft/scene-plan'?['planId','planDigest']:[]),...(u.pathname==='/f-draft/scene-paths'?['reviewDigest','pathDigests',...(u.searchParams.has('planId')||u.searchParams.has('planDigest')?['planId','planDigest']:[])]:[]),...(u.pathname==='/f-draft/architecture-floor'?['buildingId','registryRecordDigest','archiveManifestDigest','archiveDigest','placement','level']:[])];
     if([...u.searchParams.keys()].some(k=>!required.includes(k)||u.searchParams.getAll(k).length!==1)||required.some(k=>!u.searchParams.get(k)))return json({error:'invalid-geometry-query'},400);
     if(typeof sourceProvider!=='function')return json({error:'source-geometry-unavailable'},404);
-    const q=Object.fromEntries(u.searchParams);if(u.pathname==='/f-draft/frontage')q.frontage='1';if(u.pathname==='/f-draft/engine-snapshot')q.engineSnapshot='1';if(u.pathname==='/f-draft/alternatives')q.alternatives='1';const value=await manager.readDistrictGeometry(req,q,sourceProvider(q.districtId));
+    const q=Object.fromEntries(u.searchParams);if(u.pathname==='/f-draft/frontage')q.frontage='1';if(u.pathname==='/f-draft/engine-snapshot')q.engineSnapshot='1';if(u.pathname==='/f-draft/alternatives')q.alternatives='1';if(u.pathname==='/f-draft/waterfront')q.waterfront='1';const value=await manager.readDistrictGeometry(req,q,sourceProvider(q.districtId));
     const bytes=JSON.stringify(value),etag='"'+sha(value)+'"';
     const headers={'content-type':'application/json','cache-control':'private, no-store','x-content-type-options':'nosniff','vary':'Authorization','etag':etag};
     // Every conditional read already passed current F authorization and A

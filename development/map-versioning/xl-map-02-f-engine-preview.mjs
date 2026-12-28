@@ -1,6 +1,7 @@
 // Browser-only isolated adapter for original public renderers. No world writes,
 // no new sprite placement, no authoritative runtime route. Local server maps
 // these imports to the exact original site sources.
+import {originalWaterfrontTile,originalWaterfrontPoint} from './xl-map-02-f-waterfront-source.mjs';
 import {buildMicrospaceVisualDesign} from './xl-map-02-f-microspace-design.mjs';
 import {blockArt,cityBackdrops,frontStamp,treeStamp,trees} from '../../site/city2d-art.js';
 import {camera,streetscape} from '../../site/city2d-orbit.js';
@@ -209,4 +210,23 @@ export function renderOriginalEngineComparison({geometry,frontage,blockKey,angle
  const pixels=pixelStats(source,proposal);if(pixels.alphaChanges||!visible&&!reviewOverlay&&pixels.changed)throw Error('original renderer coverage changed');
  return {source,proposal,metrics:{...r.view,blockKey,focus:focus??{kind:focusMicrospace?'source-block-centre-microspace-unavailable':'source-block-centre',sourceSampleId:null,point:[r.view.x,r.view.y]},prepMs,frames,reusedSourceResources:r.reusedSourceResources,sourceGroundRasterBytes:r.sourceGroundRasterBytes,timingScope:'isolated-paired-canvas-draw-with-readback-ms-not-fps',pixels,hitFaces:hitsA.length,identicalHitFaces:true,unchangedSourceGeometry:true,
   tintedOriginalStampIds:[...r.stats.stamps],tintedPixels:r.stats.tintedPixels,paintedPavementPerFrame:r.stats.pavement/3,treeReviewMarksPerFrame:r.stats.reviewTreeMarks/3,paintedSectionsPerFrame:r.stats.sections/3,groundCountsAreSubmittedSourceObjectsNotVisiblePixels:true,reviewOverlay:reviewOverlay?{scope:'original-sample-markers-not-stage',surveyDigest:reviewOverlay.surveyDigest,narrowStationMarkers:reviewOverlay.narrow.length,localBEndpointMarkers:reviewOverlay.edges.length,microspaceOutlineMarkers:reviewOverlay.micro.length,staticDoorPathMarkers:reviewOverlay.micro.length,completeNarrowVisualRuns:reviewOverlay.fullyLinkedNarrowRuns,verifiedB31PointPaths:reviewOverlay.pointProofs.length,unknownB31Requests:reviewOverlay.unknownPointRequests,pointEvidenceStatus:reviewOverlay.pointEvidenceStatus,wholeRunTraversabilityVerified:false,verifiedB32NativeSubruns:reviewOverlay.nativeChains.length,B32IndependentSubrunMetres:reviewOverlay.nativeEvidence?.totalIndependentMetres??0,B32InterRunBridgeVerified:false,B32WholeStreetTraversabilityVerified:false,actualPlacements:0,microspaceColourDesign:reviewOverlay.design?{scope:reviewOverlay.design.scope,status:reviewOverlay.design.status,profileId:reviewOverlay.design.profile?.id??null,pattern:reviewOverlay.design.profile?.pattern??null,sourceSamples:reviewOverlay.design.sourceSamples,colourCells:reviewOverlay.design.colourCells,colourAreaM2:reviewOverlay.design.colourAreaM2,protectedCells:reviewOverlay.design.protectedCells,actualMaterial:null,actualNetWalkingWidthM:null,actualPlacements:0}:null}:null,actualTreePlacements:0,formal:false}};
+}
+
+// Independent original tile witness selected by the authenticated directory
+// evidence. No water, shoreline, bridge or cross-bank route generated here.
+export function renderOriginalWaterfrontComparison({witness,showDirectory=true,angle=Math.PI/4,scale=.63,width=760,height=520}={}){
+ if(!witness||![Math.PI/4,Math.PI/2,Math.PI*3/4].includes(angle)||![.28,.45,.63,.9].includes(scale))throw Error('original waterfront source view invalid');
+ world??=expand(region(simulate(0)),0,()=>{});
+ const tile=world.at(...witness.point),actual=originalWaterfrontTile(tile),before=JSON.stringify(actual);
+ if(tile.key!==witness.tileKey||!same(actual,witness.source)||!same(originalWaterfrontPoint(world,witness.point),witness.pointEvidence)||witness.originalShoreline!==null||witness.verifiedOppositeBankLink!==null)throw Error('original waterfront rendering source mismatch');
+ const s=canvas(width,height),p=canvas(width,height),cam=camera(angle,witness.point[0],witness.point[1],width,height,scale,0,0),atlas=cityBackdrops(),ground=blockArt(tile,true,.75,null),draw=streetscape({treeStamp,trees,frontStamp,original:atlas.street,fade:()=>false});
+ const marker=witness.directoryDirectionSegment;
+ if(marker&&(marker.length!==2||marker.some(q=>world.at(...q)?.key!==tile.key)||!witness.riverId||marker[0].some((x,i)=>Math.abs((x+marker[1][i])/2-witness.point[i])>1e-7)))throw Error('original directory direction invalid');
+ const render=(out,overlay)=>{const ctx=out.getContext('2d');ctx.fillStyle='#d8e5d4';ctx.fillRect(0,0,width,height);ctx.save();cam.apply(ctx);ctx.drawImage(ground,tile.x,tile.y,840,560+tile.dy);
+  if(overlay&&marker){ctx.strokeStyle='#a35427';ctx.lineWidth=4;ctx.setLineDash([7,5]);ctx.beginPath();ctx.moveTo(...marker[0]);ctx.lineTo(...marker[1]);ctx.stroke();ctx.setLineDash([]);ctx.beginPath();ctx.arc(...witness.point,13,0,Math.PI*2);ctx.stroke();}
+  const hits=draw(ctx,[tile],cam,...witness.point,false,width,height,[],0);ctx.restore();return hits;};
+ const hitsA=render(s,false),hitsB=render(p,showDirectory);ground.width=0;
+ if(!same(hitsA,hitsB)||JSON.stringify(originalWaterfrontTile(tile))!==before)throw Error('original waterfront source/hit changed');
+ const pixels=pixelStats(s,p);if(pixels.alphaChanges||(!showDirectory||!marker)&&pixels.changed)throw Error('hidden original directory marker changed source');
+ return {source:s,proposal:p,metrics:{blockKey:tile.key,sourcePoint:witness.point,riverId:witness.riverId,sourceWaterFeatureFlag:actual.originalWaterFeatureFlag,sourceLandscape:actual.landscape,sourcePointCollision:witness.pointEvidence.collision,sourceRoad:witness.pointEvidence.sourceRoad,originalSourceUnchanged:true,identicalHitFaces:true,hitFaces:hitsA.length,pixels,shownDirectoryMarker:!!(showDirectory&&marker),actualShoreline:null,verifiedOppositeBankLink:null,actualNewWaterOrBridge:0,formal:false}};
 }
