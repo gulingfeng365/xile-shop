@@ -1,0 +1,28 @@
+{
+  "originalVersion": "e1b1487c-e537-474b-8ab2-cea8e776fb04",
+  "originalMain": "48a7d6b18580e40aa127379922fd1ae5a2104e7c7f7bce227dbd2f9341f9608b",
+  "candidateMain": "bdd33f05721eb0e2050edf47efd1539f2c2a68c09abd0cea399662d985c2d70b",
+  "moduleCount": 58,
+  "unchangedAuxModules": 57,
+  "assetCount": 267,
+  "unchangedAssets": 264,
+  "differences": {
+    "/city2d-formal-encounter.js": {
+      "before": "9459b7f76a9bb552496d20a613088ab3f87630fa3417d6be74b5e0e16e71c700",
+      "after": "b3a4cba6c8ba2c71c92cb22c325ca3ead2bce385d3b31402c23e5b5e721dcf47"
+    },
+    "/city2d.js": {
+      "before": "6c7c2e9588799b52c22baf1ed723fb551f7f5bbe6e247f93f7cc955050763f98",
+      "after": "0dec2e8ea6e62948011d96c44ef429ffe27091c70ccd0d6b3c48a96f5a3a7a84"
+    },
+    "/open-world.html": {
+      "before": "50a2ac4a798048ec211afed2564d5f31b9963fffb5b68d0550b9f06ee8ad0430",
+      "after": "b9c71bd494450c2d79cbb679e3162abb5ec043cb9599dc9a84f569bd7ed5d13a"
+    }
+  },
+  "bindings": 80,
+  "newBindings": 0,
+  "exactReversal": true,
+  "productionWrites": 0,
+  "productionMutation": false
+}
