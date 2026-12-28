@@ -1,0 +1,123 @@
+{
+  "sha": "44eea4d22f30aa21095c68c49263f409ef3dd3e88541313b459ef1996bf524c9",
+  "bay": {
+    "key": "depot:0:freight-apron",
+    "x": 7895417,
+    "y": 8349728,
+    "heading": 0,
+    "length": 94,
+    "width": 44,
+    "source": "freight-apron",
+    "access": {
+      "x": 7895513,
+      "y": 8349728
+    },
+    "step": -1,
+    "city": 0,
+    "model": 0,
+    "door": {
+      "x": 7895417,
+      "y": 8349693,
+      "side": -1
+    }
+  },
+  "footprint": {
+    "key": "depot:0:freight-apron",
+    "x": 7895417,
+    "y": 8349728,
+    "heading": 0,
+    "halfLength": 43,
+    "halfWidth": 18
+  },
+  "title": {
+    "model": 0,
+    "city": 0,
+    "plate": "fixture-plate",
+    "purchased": 1,
+    "condition": 100,
+    "insuredUntil": 10000000,
+    "vehicleInstanceId": "fixture-car",
+    "vehicleParking": {
+      "status": "driving",
+      "revision": 2,
+      "at": 1000,
+      "pose": {
+        "x": 7895417,
+        "y": 8349728,
+        "angle": 0
+      }
+    }
+  },
+  "first": {
+    "key": "[\"fixture-cid\",1,\"fixture-car\",\"fixture-plate\",1,0,0,2]",
+    "seen": 1000,
+    "pose": {
+      "x": 7895417,
+      "y": 8349728,
+      "angle": 0
+    },
+    "stationarySince": 1000
+  },
+  "second": {
+    "key": "[\"fixture-cid\",1,\"fixture-car\",\"fixture-plate\",1,0,0,2]",
+    "seen": 1400,
+    "pose": {
+      "x": 7895417,
+      "y": 8349728,
+      "angle": 0
+    },
+    "stationarySince": 1000
+  },
+  "move": {
+    "key": "[\"fixture-cid\",1,\"fixture-car\",\"fixture-plate\",1,0,0,2]",
+    "seen": 1800,
+    "pose": {
+      "x": 7895419,
+      "y": 8349728,
+      "angle": 0
+    },
+    "stationarySince": 1800
+  },
+  "bad": {
+    "key": "[\"fixture-cid\",1,\"fixture-car\",\"fixture-plate\",1,0,0,2]",
+    "seen": 1800,
+    "pose": {
+      "x": 7895419,
+      "y": 8349728,
+      "angle": 0
+    },
+    "stationarySince": 1800
+  },
+  "parked": {
+    "status": "parked",
+    "pose": {
+      "x": 7895417,
+      "y": 8349728,
+      "angle": 0
+    },
+    "kind": "depot",
+    "key": "depot:0:freight-apron",
+    "at": 2000,
+    "revision": 3,
+    "footHead": {
+      "title": "[\"fixture-cid\",1,\"fixture-car\",\"fixture-plate\",1,0,0]",
+      "parkingRevision": 3,
+      "position": [
+        7895417,
+        8349693
+      ],
+      "seq": 0,
+      "realMs": 1500,
+      "receiptId": "fixture-park",
+      "epochId": "national-initial-world.formal.v1",
+      "epochAt": 1000,
+      "topologyHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    }
+  },
+  "msg": "已保存实际登记车辆停车位置；刷新后仍从原车位提车",
+  "legal": {
+    "kind": "depot",
+    "key": "depot:0:freight-apron"
+  },
+  "actualOriginalOwner": true
+}
