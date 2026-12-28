@@ -1,0 +1,51 @@
+{
+  "pin": {
+    "active": [
+      {
+        "version_id": "2edd7efb-66e2-4114-9a42-2f90bebbb6ab",
+        "percentage": 100
+      }
+    ],
+    "moduleCount": 37,
+    "assetCount": 266,
+    "main": "0435bff429644ebff8651d5025cab68345c69260e98efa3e8cd86c761b58a510",
+    "enterprise": "a7ec638ee5143ad55a3b3dae596047f85be80c6eeb0038867d5b14d1529b6aeb",
+    "city": "3d45f9787c717c15594f9f64fe3ef92c1ecdb023ee1da8c3d162b0975c42d6ea",
+    "shell": "0cfafeadcf8cd394caafd31efe529c0a1444380c5278b1cc107e096719745035"
+  },
+  "proof": {
+    "before": "0435bff429644ebff8651d5025cab68345c69260e98efa3e8cd86c761b58a510",
+    "after": "8c552d0e3996ab7f23347350c8eae5b591c0ac3c20b4561c16fd78b0dcb84243",
+    "inverse": "0435bff429644ebff8651d5025cab68345c69260e98efa3e8cd86c761b58a510",
+    "changes": [
+      {
+        "path": "/city2d-enterprise.js",
+        "before": "a7ec638ee5143ad55a3b3dae596047f85be80c6eeb0038867d5b14d1529b6aeb",
+        "after": "94ebc9562a48d4fae2781301d0dcfaaea24d837605874724dc4866842f662125"
+      },
+      {
+        "path": "/city2d.js",
+        "before": "3d45f9787c717c15594f9f64fe3ef92c1ecdb023ee1da8c3d162b0975c42d6ea",
+        "after": "34c41d95d38743b1f517c4fa718944a04b0c4ea48d27816f0301d8afbb9f0695"
+      },
+      {
+        "path": "/open-world.html",
+        "before": "0cfafeadcf8cd394caafd31efe529c0a1444380c5278b1cc107e096719745035",
+        "after": "c7111b77228c9ecdc62ba90ddcd367dea50314c53619f11ca12c936259eb836b"
+      }
+    ],
+    "unchangedAssets": 263,
+    "unchangedModules": 36,
+    "noNewNetwork": true,
+    "formalWrites": 0,
+    "serverStateChanged": false,
+    "staticMapChanged": false
+  },
+  "activeStable": true,
+  "static66": {
+    "count": 66,
+    "digest": "39c81bb241a8f8b56fddb70d152ba66f514e33b3cb52af97ab1c8e064ff1297c",
+    "allGzipUnchanged": true,
+    "allUncompressedHashesVerified": true
+  }
+}
