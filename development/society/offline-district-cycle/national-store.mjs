@@ -7,6 +7,7 @@ import {endianness} from 'node:os';
 import {check} from './national-roster.mjs';
 import {currentEdition,nameOf,editionOf} from './national-editions.mjs';
 export {policy} from './national-editions.mjs';
+import {columns} from './national-columns.mjs';
 import {planSupply} from './national-supply.mjs';
 
 function hash(...parts){
@@ -17,22 +18,6 @@ function hash(...parts){
 function digest(row){
  const base=[String(row.day),row.body,row.flags,row.pressure,row.cash];
  return row.extra?hash(...base,row.extra):hash(...base);
-}
-// Largest district state is processed independently. Position owners are
-// stored by rank, so two slots cannot occupy the same post in this format.
-// Largest element sizes come first, so every packed view is aligned.
-// A signed serving delta is positive for recipients and negative for donors.
-function columns({population:n,households:h,jobs:r,units:u,policy:kind}){
- const version=editionOf(kind);
- check(version>=4,'unknown-checkpoint-edition');
- const entries=[[Float64Array,u,'funds'],[Uint32Array,r,'holders'],[Uint32Array,u,'revenue'],
-  [Uint32Array,u,'payroll']];
- if(version>=8)entries.push([Int32Array,h,'joint','receipts']);
- if(version>=6)entries.push([Uint32Array,r,'relief']);
- if(version>=5)entries.push([Uint32Array,u,'taxByUnit','receipts'],[Uint16Array,h,'benefits','receipts'],
-  [Uint8Array,h,'spent','receipts'],[Uint8Array,h,'packs','receipts'],[Int8Array,h,'shared','receipts']);
- return [...entries,[Uint8Array,u,'loss'],[Uint8Array,n,'experience'],
-  [Uint8Array,h,'pantry','self'],[Uint8Array,n,'events','self']];
 }
 function encode(result){
  const parts=[];
