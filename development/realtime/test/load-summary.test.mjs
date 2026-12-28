@@ -99,3 +99,18 @@ test('steady records retain the original short hash and a verified source anchor
  first.revision='0'.repeat(40);
  assert.throws(()=>summary(first),/source verification/);
 });
+
+test('merged thousand-person street reports every outage, slow turn and the slower recovery',()=>{
+ const trial=JSON.parse(gunzipSync(readFileSync(at('hot-merged'))))[0];
+ const q=summary(trial);
+ assert.deepEqual([q.scenario,q.n,q.server,q.online,q.seconds],['hot',1000,1000,1000,300]);
+ assert.equal(q.timeout+q.conflicts+q.mismatches+q.remaining+q.unresolved,0);
+ assert.deepEqual(q.observations.slice(1).map(r=>r.nearWalk.p95),[121,169,177,124,143]);
+ assert.deepEqual(q.observations.slice(1).map(r=>r.turn.p95),[217,207,222,236,285]);
+ assert.deepEqual(q.observations.slice(1).map(r=>r.broadcast.p95),[69,75,68,83,97]);
+ assert.equal(q.observations.reduce((s,r)=>s+r.late,0),80);
+ assert.equal(trial.client.handshakes.reconnect.ready.p95,902);
+ assert.equal(trial.server.peakNPC,200);
+ assert.equal(trial.client.min,1200);assert.equal(trial.client.max,1200);
+ assert.ok(readFileSync(new URL('../evidence/load/REPORT.md',import.meta.url),'utf8').includes(rows([q])));
+});

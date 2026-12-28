@@ -327,3 +327,9 @@ CITY_NATIONAL=1 node --test --test-isolation=none test/{public-floor,plaza,inter
 接续 8621fb1c。[混合样本](evidence/load/MIXED.md)保留原 ed8553d5 短测。日常 92 笔、聚集 100 笔均有原银行与库存核验。聚集时 22 次 HTTP 未正常返回，另收到 3 次重复核对回复。同城 32 笔和异城 68 笔分别核对，异城步行 P95 449ms，不能认定热点不影响其他城市。fixtures/load/summary.mjs 对四个阶段分别核验订单、收款、扣款、库存、恢复、其他城市和人数。不可核对或私密输入拒绝归档。
 
 [2 人分散 30 分钟](evidence/load/REPORT.md#分散稳态)为原 9ee1511e 完整回环，保留原短号和摘要，462 个文件与该提交逐项一致。全员步行 P95 109ms，转向到配对客户端 P95 162ms，未记录画面，0 超时，结束 2 人在线，无残留。node --test --test-isolation=none test/load-summary.test.mjs 6/6，含缺单、错账、错投、未决和来源反例。程序与业务接线没有改动，可移除本次验证工具回退。下一步收集 50/200 人稳态与 8621fb1c 三份 5 分钟样本。
+
+## S5 · LIFE-01/09/10、MASS-04/09/10 千人热点五分钟 · 19:18 UTC
+
+接续 5ff60d53。固定 8621fb1c 运行 node fixtures/load/run.mjs hot 1000 300 "$OUT" 60 0。与此前同规模记录对比，纯步行 P95 从 217 降至 121ms，转向输入到对端数据 P95 从 388 降至 217ms。五阶段步行最大 P95 为换区 177ms，驾驶中位 73ms。普通位置每秒写 27.077 行，驾驶另计。2,000 次连接，超时、双写、收尾视野差及残留均为 0。重连 P95 由 329 增至 902ms，80 次方向变化未在下一次转向前观察到。[逐阶段实测及限制](evidence/load/REPORT.md#千人热点公开街面复测)。
+
+node --test --test-isolation=none test/load-summary.test.mjs 7/7。只归档实测，未开正式服务。端到端画面、长时运行及其他城市保护仍须分开验收。下一步原双浏览器注入网络观测。
