@@ -55,3 +55,17 @@ export async function reviewRuralCompoundCandidate(proposal,{readOwnerParcel,rea
  const geometry=await readOwnerMapGeometry(frame);if(!matches(geometry)||geometry.scope!=='candidate-rural-compound-geometry-v1'||geometry.fullGeometryCoverage!==true||geometry.roadAndNeighborClear!==true||geometry.originalDoorAndLandingPreserved!==true||geometry.administrativeBoundaryVerified!==true)return deny('candidate-map-owner-review-unverified');
  const report={status:'owner-reviewed-unplaced-compound-candidate',proposalDigest,rightsReceiptId:rights.receiptId,geometryReceiptId:geometry.receiptId,placement:null,...auth};return {...report,reviewDigest:hash(report)};
 }
+// Historical shard receipts contain house collision envelopes, not cadastral
+// parcels. Verify compact/noncompact source geometry without mounting or writing.
+export async function censusRuralCompoundShardGeometry(loader,descriptors,existingPublicIds=[]){
+ const {censusRuralShardCandidates}=await import('./xl-map-02-c-rural-shards.mjs'),{ruralHousingProfiles}=await import('../../site/city2d-rural-housing.js');
+ const known=new Set(existingPublicIds),districts=new Map(descriptors.map(d=>[d.district,{district:d.district,sourceDigest:d.sha256,sourceCandidateHouses:0,sourceCandidateFloors:0,sourceCandidateGroundM2:0,sourceCandidateFloorRectangleSumM2:0,sourceCollisionEnvelopeM2:0,sourceOverlappingExistingPublicIds:0,sourceVerifiedEnvelopeCount:0,sourceYardEvidence:0,sourceAuxiliaryFarmBuildingEvidence:0,sourceAgriculturalParcelEvidence:0,actualYardM2:null,actualAgriculturalParcelM2:null,actualAuxiliaryFarmBuildingM2:null,currentMapVerified:false,actualAvailable:null}]));
+ const census=await censusRuralShardCandidates(loader,descriptors,{onCandidate({id,key,profile,proof:r,format,district,gross,levels}){
+  const p=ruralHousingProfiles[profile],d=districts.get(district),c=blockCoords(key),ox=c.i*width,oy=originY(c.j);
+  const pts=format===2?Array.from({length:4},(_,i)=>[r[5+i*2]+ox,r[6+i*2]+oy]):r[3],marker=format===2?[r[1]+ox,r[2]+oy]:r[1],landing=format===2?[r[3]+ox,r[4]+oy]:r[2];
+  if(!Array.isArray(pts)||pts.length!==4||!pts.every(point)||!point(marker)||!point(landing))throw Error('candidate collision envelope invalid');
+  const x=pts[0][0],y=pts[0][1],rct=[x,y,p.w+18,p.depth+7];if(!eq(pts,[[x,y],[x+rct[2],y],[x+rct[2],y+rct[3]],[x,y+rct[3]]])||covers(marker,rct)||covers(landing,rct))throw Error('candidate collision/source profile mismatch');
+  d.sourceCandidateHouses++;d.sourceCandidateFloors+=levels;d.sourceCandidateGroundM2+=p.w*p.depth/(metre*metre);d.sourceCandidateFloorRectangleSumM2+=gross;d.sourceCollisionEnvelopeM2+=area(rct);d.sourceOverlappingExistingPublicIds+=Number(known.has(id));d.sourceVerifiedEnvelopeCount++;
+ }});
+ return {scope:'historical-rural-compound-shard-source-v1',districts:[...districts.values()].map(d=>({...d,districtDigest:hash(d)})),distinctCandidateAddresses:census.distinctCandidateAddresses,currentMapVerified:false,...auth};
+}
