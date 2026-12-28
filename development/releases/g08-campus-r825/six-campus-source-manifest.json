@@ -83,5 +83,21 @@
       "ref": "abffa1481216aeab5ad8022575ea7a1cdc3b005a"
     }
   },
-  "authority": "Source reproduction only. Do not recreate/reseed deployed campus D1; no production writes, upload or route/binding changes. Current shared Worker must be pinned and composed separately. No live QA claim."
+  "authority": "Source reproduction only. Do not recreate/reseed deployed campus D1; no production writes, upload or route/binding changes. Current shared Worker must be pinned and composed separately. No live QA claim.",
+  "laterRevision": {
+    "release": "R829",
+    "sourcePr": 1252,
+    "sourceHead": "5952292c2fa4c4f2cfce6923e29d6348ad75f3de",
+    "module": "tools/compose-world63-g10-campus-view-reads.mjs",
+    "inputSha256": "6bf028eaf1696a51e483c913df6fdee884f777e88906a0b36f4daafdc66b1059",
+    "sha256": "e70620b1ebc24ddde14213d89c948611d7b179b51c0bc93cd5852ad89c76f667",
+    "observedLive": {
+      "version": "661c2274-19ae-4721-b5b0-0e11055a42cb",
+      "deployment": "82d00748-5e47-48c1-877d-87912e7db2a2",
+      "mainSha256": "cdff8c7fca2911eb3649af20a6c34879955958f945dee2f53181a18c3489eff0",
+      "runtimeSha256": "e70620b1ebc24ddde14213d89c948611d7b179b51c0bc93cd5852ad89c76f667",
+      "modules": 37
+    },
+    "scope": "one runtime module only; historical R825 reconstruction remains default; explicit --release=R829 composes third read-only stage; no schema, host or source panel changes"
+  }
 }
