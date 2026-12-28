@@ -58,17 +58,19 @@ export function unit(seed){
 // Deliberately coarse bins above 1s. Exact count and extrema, bounded
 // memory even for tens of millions of frames. Quantiles rounded UP to ms.
 export class Times{
- constructor(){this.buckets=new Uint32Array(6001);this.n=this.max=this.sum=0}
+ constructor(){this.buckets=new Float64Array(7001);this.n=this.max=this.sum=0}
  add(value){
   if(!Number.isFinite(value)||value<0)throw Error('timing');
   this.n++;this.sum+=value;this.max=Math.max(value,this.max);
-  this.buckets[Math.min(6000,Math.ceil(value))]++;
+  // Keep millisecond resolution through six seconds, then 100 ms bins.
+  this.buckets[value<=6000?Math.ceil(value):Math.min(7000,6000+Math.ceil((value-6000)/100))]++;
  }
  toJSON(){
   if(!this.n)return {n:0};
   const pick=k=>{
    let s=0;
-   for(let i=0;i<=6000;i++)if((s+=this.buckets[i])>=this.n*k)return i;
+   for(let i=0;i<this.buckets.length;i++)if((s+=this.buckets[i])>=this.n*k)
+    return i===7000?Math.ceil(this.max):i>6000?6000+(i-6000)*100:i;
   };
   return {n:this.n,avg:+(this.sum/this.n).toFixed(2),p50:pick(.5),p95:pick(.95),p99:pick(.99),max:+this.max.toFixed(2)};
  }
@@ -77,3 +79,13 @@ export const metrics=names=>Object.fromEntries(names.map(k=>[k,new Times()]));
 export const phaseList=key=>mixes[key]?['before','during','dispersion','after']:phases;
 
 export const buyer=(role,i)=>role==='shop'||role==='control'||role==='local'&&i%4<2;
+
+// Keep observers paired during travel. All 650 people share the same
+// place throughout the plateau, including the simultaneous stress mode.
+export function wave(elapsed,duration,storm=false){
+ const people=mixes.gathering.march+mixes.gathering.watch;
+ const span=Math.min(15000,duration*.075);
+ const due=start=>elapsed<start?0:storm?people:
+  Math.min(people,2*Math.ceil((elapsed-start)/span*(people/2)));
+ return {inbound:due(duration*.1),outbound:due(duration*.8)};
+}

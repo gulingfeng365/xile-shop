@@ -14,7 +14,7 @@ import {Handoff} from '../../src/handoff.mjs';
 import {temporaryFence} from '../fence.mjs';
 import {temporaryStore} from '../position-store.mjs';
 import {member,testMap as bounds} from '../connection.mjs';
-import {code,index,slots,roleAt,mode,location,now,metrics,phaseList} from './scenarios.mjs';
+import {code,index,slots,roleAt,mode,location,now,metrics,phaseList,wave} from './scenarios.mjs';
 
 const speed=160;
 const platform={formal:false,special:true,fits:()=>true,maxPace:360};
@@ -30,10 +30,11 @@ function road(c,controls,ms,at){
  return {world:p.world,epoch:p.epoch,trip:p.trip,seatVersion:p.seatVersion,number:(p.vehicleFrame??0)+1,
   pose:{x:within,y:p.y,angle:controls.throttle<0?Math.PI:0},speed:next,at,brake:controls.brake};
 }
-export function host({scenario,n,extend}){
+export function host({scenario,n,extend,storm=false}){
  const roles=slots(scenario,n),areas=new Map(),live=new Map(),owners=new Map(),latest=new Map();
  let stage=phaseList(scenario)[0],t0=0,duration=0,closing=false;
- const stats={joins:0,peak:0,ownershipConflicts:0,refused:0,transfers:0,failed:0,swaps:0,
+ const sockets=Array.from({length:n},()=>new Set());
+ const stats={arrivals:0,departures:0,wavePeak:0,joins:0,peak:0,ownershipConflicts:0,refused:0,transfers:0,failed:0,swaps:0,
   npcSamples:0,mismatches:0,peakNPC:0,ordinaryRows:0,drivingRows:0,checkpointRequests:0,
   queuedPeak:0,wireBufferedPeak:0,perStage:Object.fromEntries(phaseList(scenario).map(k=>
    [k,{...metrics(['broadcast','tick','loopGap']),broadcasts:0,delivered:0,bytes:0}]))};
@@ -68,7 +69,7 @@ export function host({scenario,n,extend}){
    current:a=>owners.get(a.slot)?.current(a)===true,
    accept:(c,q,at)=>c.actor.vehicle?cars.accept(region,c,q,at):sim.accept(region,c,q,at),
    membership:batch.change,release:c=>{
-    sim.remove(c);cars.remove(c);
+    sockets[c.actor.slot].delete(c);sim.remove(c);cars.remove(c);
     if(live.get(c.actor.slot)?.c===c){
      live.delete(c.actor.slot);
      if(owners.get(c.actor.slot).current(c.actor))latest.set(c.actor.slot,c.actor);
@@ -76,6 +77,7 @@ export function host({scenario,n,extend}){
    }});
   const original=region.broadcast.bind(region);
   region.broadcast=()=>{
+   batch.clear();
    const s=region.stats,bytes=s.bytes,num=s.full+s.delta,before=now();
    original();
    if(t0&&before>=t0&&before<t0+duration){
@@ -91,7 +93,7 @@ export function host({scenario,n,extend}){
   const p=latest.get(i),area=areaOf(p),{region}=area;
   const c=region.connect(p,{send:data=>ws.send(data),close:(_,why)=>ws.close(1000,why),
    get bufferedAmount(){return ws.bufferedAmount}});
-  stats.joins++;
+  sockets[i].add(c);stats.joins++;
   ws.on('message',data=>{
    if(c.closed)return;
    if(!region.receive(c,data.toString()))return;
@@ -117,19 +119,36 @@ export function host({scenario,n,extend}){
   if(result==='transferred'){latest.set(i,dest);stats.transfers++}
   else stats.failed++;
  }
- function enter(stage){
-  for(let i=0;i<n;i++){
+ function transfer(first,stop,stage){
+  for(let i=first;i<stop;i++){
    const p=latest.get(i),next=grant(i,stage,p.owner+1);
    if(next.vehicle===p.vehicle&&next.zone===p.zone)continue;
-   const owner=owners.get(i),s=live.get(i);
+   const owner=owners.get(i),r=areaOf(p).region;
    latest.set(i,next);owner.replace({...owner.peek(),actor:next,phase:'active',area:regionKey(next,bounds)});
    stats.swaps++;
-   if(s){
-    const {c,area:{region:r}}=s;
+   // Invalidate handshakes in flight too, before publishing new grants.
+   for(const c of sockets[i]){
     if(c.number)r.send(c,{type:'transfer',generation:c.generation,version:next.owner,target:regionKey(next,bounds)});
     r.close(c,'transfer');
    }
   }
+ }
+ let arrived=0,departed=0;
+ function moveCrowd(elapsed){
+  const {inbound,outbound}=wave(elapsed,duration,storm);
+  if(inbound>arrived){
+   transfer(arrived,inbound,'during');
+   stats.wavePeak=Math.max(stats.wavePeak,inbound-arrived);
+   stats.arrivals=arrived=inbound;
+  }
+  if(outbound>departed){
+   transfer(departed,outbound,'after');
+   stats.wavePeak=Math.max(stats.wavePeak,outbound-departed);
+   stats.departures=departed=outbound;
+  }
+ }
+ function enter(stage){
+  if(scenario!=='gathering')transfer(0,n,stage);
   if(stage!=='npc')for(const a of areas.values())if(a.npcs.size){a.npcs.clear();a.dirty=true}
  }
  let npcAt=0,pointsAt=0,checkAt=0,previousTick=0;
@@ -165,6 +184,7 @@ export function host({scenario,n,extend}){
    if(previousTick)stats.perStage[next].loopGap.add(t-previousTick);
    previousTick=t;
    if(next!==stage){stage=next;enter(stage)}
+   if(scenario==='gathering')moveCrowd(t-t0);
    if(stage==='crossing'){
     // Keep each interaction pair together while staggering pairs.
     // A cell-wide translation is a contention test, not the physical
@@ -210,7 +230,7 @@ export function host({scenario,n,extend}){
    for(const [k,v] of Object.entries(r.stats))counters[k]=k.endsWith('Peak')?Math.max(counters[k]||0,v):(counters[k]||0)+v;
   }
   const saved=db.changed();db.close();
-  const result={...stats,activeAtEnd:count,remaining,checkpointRows:saved,checkpoints:points.stats,areas:areas.size,counters,driving};
+  const result={...stats,activeAtEnd:count,remaining,sockets:sockets.reduce((s,k)=>s+k.size,0),checkpointRows:saved,checkpoints:points.stats,areas:areas.size,counters,driving};
   areas.clear();points.rows.clear();return result;
  }
  return {connect,close,start(at,ms){t0=at;duration=ms},get online(){return live.size},get stage(){return stage}};
