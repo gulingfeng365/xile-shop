@@ -1,0 +1,100 @@
+// Qinglan independently reviewable visual-layer planning; never writes map or rights.
+import {readFileSync} from 'node:fs';
+import {pathToFileURL} from 'node:url';
+import {createHash} from 'node:crypto';
+import {region,simulate,width,originY} from '../../site/city2d-region.js';
+import {expand} from '../../site/city2d-roam.js';
+import {pixelsPerKm,metre,streetRow,national,blockKey} from '../../site/city2d-grid.js';
+import {layout,roadCenter,pedestrianRoadPlace} from '../../site/city2d-streets.js';
+import {blocker} from '../../site/city2d-geometry.js';
+
+const cityId='YD-QL-01';
+const sourceFiles=['regions','settlements','transport-network','hydrology'];
+const source=(name)=>readFileSync(new URL('../../design/world/'+name+'.json',import.meta.url));
+const hash=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
+const round=n=>Math.round(n*1000)/1000;
+const sum=(rows,selector)=>rows.reduce((a,r)=>a+selector(r),0);
+const references=[{url:'https://app.www.gov.cn/govdata/gov/202409/18/519614/article.html',
+ date:'2024-09-18',principles:['preserve-historic-character','centre-and-subcentre','protect-water-and-ecological-corridors','industry-and-transit','urban-rural-life-circles']}];
+function profile(d,h){
+ if(h.kind==='main')return {role:'old-centre-mixed-use',facadePalette:['#9b7960','#e4dac7','#65706b'],surfacePalette:'#8e938c',signage:'short-block-local',canopy:'retain-existing'};
+ if(h.kind==='satellite')return {role:'modern-subcentre',facadePalette:['#b4c2c5','#d4d7d0','#617986'],surfacePalette:'#a6aba8',signage:'modern-wayfinding',canopy:'retain-existing'};
+ if(d.environment?.habitat==='湿地'||(d.landKm2?.waterWetland/d.areaKm2)>.1)
+  return {role:'wetland-service-town',facadePalette:['#c0c5ad','#75958d','#877e69'],surfacePalette:'#939e96',signage:'water-sensitive',canopy:'retain-existing'};
+ if(d.constructionKm2.industry>d.constructionKm2.settled)
+  return {role:'industry-and-logistics-town',facadePalette:['#87949b','#bdaf9a','#985e49'],surfacePalette:'#979292',signage:'freight-and-community-wayfinding',canopy:'retain-existing'};
+ return {role:'rural-service-town',facadePalette:['#cdbb9d','#939d7b','#766659'],surfacePalette:'#aca49a',signage:'local-service',canopy:'retain-existing'};
+}
+function inspection(w,i,j){
+ const t=w.at(i*width+width/2,originY(j)+220);
+ if(!t||t.key!==blockKey(i,j))throw Error('missing canonical block');
+ const l=layout(t);
+ const lots=t.lots.filter(q=>q.use&&q.plotId&&t.stops[q.plotId]).map(q=>{
+  const stop=t.stops[q.plotId]; const door=stop.slice(0,2);
+  return {id:q.plotId,use:q.use,name:q.name,widthM:round(q.w/metre),depthM:round(q.h/metre),
+    facing:q.facing??null,levels:q.levels??null,door,
+    approach:q.verifiedApproach??null,approachClear:q.verifiedApproach?
+     !blocker('street',...q.verifiedApproach,w,true):null};
+ });
+ const centerline=Array.from({length:9},(_,k)=>{
+  const v=l.end*k/8;return [round(t.x+roadCenter(t,v)),round(t.y+v)];
+ });
+ const centerlineLengthM=round(sum(centerline.slice(1),(p)=>{const k=centerline.indexOf(p);return Math.hypot(p[0]-centerline[k-1][0],p[1]-centerline[k-1][1])/metre}));
+ const horizontal=[0,210,420,630,839].map(u=>[t.x+u,t.y+l.cy]);
+ const roadSamples=horizontal.map(([x,y])=>pedestrianRoadPlace(t,x,y));
+ const geometry={key:t.key,i,j,x:t.x,y:t.y,area:t.area,lotIds:t.plotIds??t.lots.map(q=>q.plotId),
+  lots,stops:t.stops,boxes:t.boxes,lake:!!t.lake,avenue:!!t.avenue,roadTier:t.roadTier??null,
+  fourLane:!!t.fourLane,centerline,centerlineLengthM,horizontal,roadSamples};
+ return {geometry,geometryDigest:hash(geometry),settlement:t.districtSettlement??null};
+}
+export function buildQinglanPlan(){
+ if(!national)throw Error('CITY_NATIONAL=1 is required');
+ const data=Object.fromEntries(sourceFiles.map(n=>[n,source(n)]));
+ const [regions,settlements,transport,hydrology]=sourceFiles.map(n=>JSON.parse(data[n]));
+ const city=regions.find(r=>r.id===cityId);const districts=regions.filter(r=>r.parentId===cityId&&r.tier==='district');
+ if(!city||districts.length!==6)throw Error('Qinglan district scope changed');
+ const w=expand(region(simulate(0)),0,()=>{});
+ const rows=districts.map(d=>{
+  const hub=settlements.find(s=>s.id===d.serviceHub&&s.cityId===cityId&&s.districtId===d.id);
+  if(!hub)throw Error('unverified service hub '+d.id);
+  const [x,y]=hub.center.map(v=>v*pixelsPerKm),i=Math.floor(x/width),j=streetRow(y);
+  const witness=inspection(w,i,j);
+  if(hub.kind!=='main'&&witness.settlement?.id!==hub.id)throw Error('hub not mapped '+hub.id);
+  if(!witness.geometry.lots.length)throw Error('no mapped door '+hub.id);
+  const proposed=profile(d,hub);
+  return {districtId:d.id,name:d.name,hub:{id:hub.id,kind:hub.kind,centerKm:hub.center},
+   planningPopulation:d.population,urbanRate:d.urbanRate,plannedSettlementIds:settlements.filter(s=>s.districtId===d.id).map(s=>s.id),
+   plannedRivers:d.rivers.map(id=>{const r=hydrology.rivers.find(r=>r.id===id);if(!r)throw Error('missing river '+id);return {id,name:r.name};}),
+   plannedRouteIds:d.routeIds.map(id=>{if(!transport.routes.some(r=>r.id===id))throw Error('missing route '+id);return id}),
+   witness,visualCandidate:{...proposed,targetBlockKey:witness.geometry.key,
+      expectedGeometryDigest:witness.geometryDigest,retainedDoorIds:witness.geometry.lots.map(q=>q.id),
+      reviewRequired:true,geometryChanged:false,formalRightsChanged:false,capacityChanged:false},
+   waterfrontConstruction:'not-authorized-or-surveyed'};
+ });
+ if(sum(rows,r=>r.planningPopulation)!==city.population)throw Error('population reconciliation failed');
+ return {schema:'xl-map-02-f-visual-candidate-v1',status:'source-only-planning-candidate',cityId,
+  references,units:{worldUnitsPerMetre:metre},sourceDigests:Object.fromEntries(sourceFiles.map(n=>[n,createHash('sha256').update(data[n]).digest('hex')])),
+  planningPopulation:city.population,formalPopulation:null,formalOccupancy:null,formalCapacity:null,
+  rows,scope:{districts:rows.length,streetWitnesses:rows.length,mappedDoorCount:sum(rows,r=>r.witness.geometry.lots.length)},
+  limits:['not-activated','source-map-not-serving-artifact','river-and-route-design-catalogues-not-live-service','no-geometric-expansion-or-authoritative-ownership','main-centre-uses-hub-location-not-display-neighbourhood-name']};
+}
+export function validateVisualCandidate(row){
+ const g=row.witness.geometry,c=row.visualCandidate;
+ return c.expectedGeometryDigest===hash(g)&&c.targetBlockKey===g.key&&
+  JSON.stringify(c.retainedDoorIds)===JSON.stringify(g.lots.map(q=>q.id))&&
+  c.facadePalette?.length===3&&[...c.facadePalette,c.surfacePalette].every(x=>typeof x==='string'&&/^#[0-9a-f]{6}$/i.test(x))&&c.reviewRequired===true&&c.geometryChanged===false&&c.formalRightsChanged===false&&c.capacityChanged===false;
+}
+// Six local diagrams from the exact source block witnesses, not a second geometry engine.
+const xml=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]));
+export function renderQinglanPreview(plan){
+ if(plan.rows.length!==6||!plan.rows.every(validateVisualCandidate))throw Error('invalid candidate');
+ const panels=plan.rows.map((row,k)=>{
+  const g=row.witness.geometry,c=row.visualCandidate,px=20+(k%3)*380,py=30+Math.floor(k/3)*350;
+  const points=ps=>ps.map(([x,y])=>((x-g.x)*.4)+','+((y-g.y)*.4)).join(' ');
+  return `<g transform="translate(${px} ${py})"><text x="0" y="16" font-size="15">${xml(row.name)} · ${xml(c.role)}</text><g transform="translate(0 26)"><rect width="336" height="288" fill="#eee9db" stroke="#777"/><polyline points="${points(g.horizontal)}" stroke="${c.surfacePalette}" fill="none" stroke-width="17"/><polyline points="${points(g.centerline)}" stroke="${c.surfacePalette}" fill="none" stroke-width="17"/>${g.boxes.map(([x,y,w,h],n)=>`<rect x="${x*.4}" y="${y*.4}" width="${w*.4}" height="${h*.4}" fill="${c.facadePalette[n%3]}" stroke="#444"/>`).join('')}${g.lots.map(q=>`<circle cx="${(q.door[0]-g.x)*.4}" cy="${(q.door[1]-g.y)*.4}" r="3" fill="#b32124"><title>${xml(q.id)} ${xml(q.name)}</title></circle>`).join('')}</g><text x="0" y="333" font-size="12">block ${g.key} · ${g.lots.length} mapped doors · candidate colors</text></g>`;
+ }).join('');
+ return `<svg xmlns="http://www.w3.org/2000/svg" width="1160" height="750" viewBox="0 0 1160 750"><rect width="1160" height="750" fill="#faf7ef"/><title>Qinglan six district candidate street illustrations</title>${panels}<text x="20" y="738" font-size="13">Source collision boxes and road centerlines; schematic stroke width; red = mapped doors. Not built or activated.</text></svg>`;
+}
+if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){
+ const plan=buildQinglanPlan();if(!plan.rows.every(validateVisualCandidate))throw Error('invalid candidate');console.log(process.argv.includes('--svg')?renderQinglanPreview(plan):JSON.stringify(plan,null,2));
+}
