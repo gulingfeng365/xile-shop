@@ -21,7 +21,7 @@ function project(view,res,pin,id){
  if(view?.scope!=='base-plus-specialized-district-view-v1'||view.districtId!==id||view.revision!==pin.revision||view.formalActualCapacity!==null||view.formalWriteAuthorized!==false||
  b?.districtId!==id||b.revision!==pin.revision||b.formalWriteAuthorized!==false||!hex(b.digest)||!hex(b.modelDigest)||!hex(b.housingDigest)||!hex(b.facilityDigest)||
  !s||s.districtId!==id||s.revision!==pin.revision||s.formalCapacity!==null||s.formalWriteAuthorized!==false||!hex(s.sourceDigest)||!hex(s.archiveDistrictDigest)||
- res?.district!==id||!hex(res.districtDigest)||!hex(res.summaryDigest)||res.summary?.actualAvailable!==null)throw Error('wrong district evidence');
+ res?.district!==id||res.summary?.district!==id||res.summary?.city!==b.cityId||res.summary?.state!==b.stateId||!hex(res.districtDigest)||!hex(res.summaryDigest)||res.summary?.actualAvailable!==null)throw Error('wrong district evidence');
  const {digest,...baseCore}=b,{sourceDigest,...specialCore}=s;
  const {summaryDigest,...resCore}=res;
  if(hash(baseCore)!==digest||hash(specialCore)!==sourceDigest||hash(resCore)!==summaryDigest)throw Error('wrong source digest');

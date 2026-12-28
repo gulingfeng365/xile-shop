@@ -18,8 +18,8 @@ test('real owner archive HTTP preview, scoped authorization, ETag, and stale pin
  const r=createSpecializedSpaceProjection({baseProofJson,baseProofDigest:f.expectedBase,revision:proof.revision});
  const loaded=await r.refresh({sourceRevision:proof.revision,refs:src.listReferences(),readDistrictObservation:src.readDistrictObservation});assert.equal(loaded.changed.length,296);assert.deepEqual(loaded.blocked,[]);
  const pin={revision:proof.revision,mapManifestDigest:proof.mapManifestDigest,baseProofDigest:f.expectedBase,specializedManifestDigest:f.expectedD,residentialExportDigest:f.expectedC};
- const id=proof.districts[0].districtId,other=proof.districts[1].districtId;let current=pin,allowed=true,reads=0,rotate=false;
- const handler=createPlanningDashboardHandler({authorize:(req,scope)=>allowed&&req.headers.get('Authorization')==='Bearer isolated'&&scope.districtId===id,readCurrentPin:()=>current,readDistrict:(key)=>{reads++;if(rotate)current={...pin,mapManifestDigest:'1'.repeat(64)};return r.readDistrict(key)},readResidential:c.readResidential});
+ const id=proof.districts[0].districtId,other=proof.districts[1].districtId;let current=pin,allowed=true,reads=0,rotate=false,allowedDistrict=id;
+ const handler=createPlanningDashboardHandler({authorize:(req,scope)=>allowed&&req.headers.get('Authorization')==='Bearer isolated'&&scope.districtId===allowedDistrict,readCurrentPin:()=>current,readDistrict:(key)=>{reads++;if(rotate)current={...pin,mapManifestDigest:'1'.repeat(64)};return r.readDistrict(key)},readResidential:c.readResidential});
  const server=createServer(async(req,res)=>{const r=await handler(new Request('http://127.0.0.1'+req.url,{method:req.method,headers:req.headers}));res.writeHead(r.status,Object.fromEntries(r.headers));res.end(await r.text())});
  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
  try{
@@ -33,6 +33,21 @@ test('real owner archive HTTP preview, scoped authorization, ETag, and stale pin
  const preview=await get('/preview');assert.equal(preview.status,200);assert.notEqual(preview.headers.get('etag'),etag);const html=await preview.text();assert.match(html,/正式容量与实际缺口/);assert.match(html,/未知/);assert.doesNotMatch(html,/<script/);
  allowed=false;assert.equal((await get('',query,{...headers,'If-None-Match':etag})).status,403);
  allowed=true;rotate=true;assert.equal((await get()).status,409);
+ rotate=false;current=pin;
+ const started=performance.now();let bytes=0;
+ for(const row of proof.districts){
+  allowedDistrict=row.districtId;const q=new URLSearchParams({districtId:row.districtId,...pin});
+  const resp=await get('',q);assert.equal(resp.status,200,row.districtId);const raw=await resp.text(),body=JSON.parse(raw);bytes+=Buffer.byteLength(raw);
+  assert.equal(body.districtId,row.districtId);assert.deepEqual(body.sourceDigests.district,row.digest);
+  assert.equal(body.sections.model.modelPopulation,row.metrics.modelPopulation);
+  assert.ok(Object.values(body.sections.formal).every(x=>x===null));assert.equal(body.activationEligible,false);
+ }
+ assert.equal(src.stats().archiveReads,296);
+ const tampered=structuredClone(exported);tampered.rows[0].summary.candidateBedPlaces++;
+ assert.throws(()=>c.refresh(tampered,exported.exportDigest),/pin/);
+ const old=exported.rows[0];assert.equal(c.readResidential(old.district,pin).summaryDigest,old.summaryDigest);
+ console.log(JSON.stringify({actualHttpDistricts:proof.districts.length,jsonBytes:bytes,elapsedMs:performance.now()-started,diskReadsAfterDashboard:src.stats().archiveReads}));
+
  console.log(JSON.stringify({district:id,httpStatuses:[200,304,403,409],verifiedC:change.unchanged.length,verifiedD:loaded.changed.length,sourceReads:src.stats().archiveReads,previewBytes:Buffer.byteLength(html)}));
  } finally {await new Promise(resolve=>server.close(resolve))}
 });
@@ -47,4 +62,18 @@ test('default authorization and version guards run before any district read',asy
  assert.equal((await handler(new Request(url+'&districtId=YD-OTHER'))).status,400);
  assert.equal((await handler(new Request(url,{method:'POST'}))).status,405);
  current=pin;assert.equal((await handler(new Request(url))).status,404);assert.equal(reads,1);
+});
+test('isolated C transport-mechanism fixture: atomically replace exactly one changed receipt',()=>{
+ // Synthetic test rows exercise cache plumbing only; never treated as world evidence.
+ const source=createResidentialDashboardSource({verifyCandidateCapacityExport:x=>x.fixture===true});
+ const rows=Array.from({length:296},(_,i)=>({district:'fixture-'+i,summaryDigest:h('original-'+i),summary:{district:'fixture-'+i}}));
+ const old={fixture:true,exportDigest:h('old'),rows};
+ assert.equal(source.refresh(old,old.exportDigest).changed.length,296);
+ const newer=structuredClone(old);newer.exportDigest=h('new');newer.rows[7].summaryDigest=h('changed');
+ const delta=source.refresh(newer,newer.exportDigest);assert.deepEqual(delta.changed,['fixture-7']);assert.equal(delta.unchanged.length,295);
+ assert.equal(source.readResidential('fixture-7',{residentialExportDigest:old.exportDigest}),null);
+ assert.equal(source.readResidential('fixture-7',{residentialExportDigest:newer.exportDigest}).summaryDigest,h('changed'));
+ const invalid={...newer,rows:[...newer.rows.slice(1),newer.rows[1]]};
+ assert.throws(()=>source.refresh(invalid,newer.exportDigest),/duplicate/);
+ assert.equal(source.readResidential('fixture-7',{residentialExportDigest:newer.exportDigest}).summaryDigest,h('changed'));
 });
