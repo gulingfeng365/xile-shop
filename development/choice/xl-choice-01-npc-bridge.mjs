@@ -31,7 +31,7 @@ export async function reviewNpcChoiceBatch(events,{readOwnedDecision,createAutho
    // The owner supplies a reader bound to this NPC; never cache personal options.
    const r=await createAuthorizedReader(p);
    if(typeof r?.search!=='function'){outcomes.push(result(e,'source-unavailable'));continue}
-   const scope={epochId:e.epochId,worldVersion:e.worldVersion,worldMs:e.worldMs,regionId:p.regionId};
+   const scope={epochId:e.epochId,worldVersion:e.worldVersion,worldMs:e.worldMs,regionId:p.regionId,...(key(p.actorScope)?{actorScope:p.actorScope}:{})};
    const s=await r.search({domain:e.domain,scope,query:p.query,preferences:p.preferences,filters:p.filters,limit:100},choiceReadAuthority);
    // A bounded exact scope, not arbitrary first page. Never manufacture a
    // choice when source cannot certify complete or the best is unknown.
