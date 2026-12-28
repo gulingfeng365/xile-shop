@@ -1,0 +1,103 @@
+{
+  "source": {
+    "originalPageOwnerBlob": "02da90304714a328343b4369ff764690756204e7",
+    "originalTables": [
+      "orders",
+      "order_items",
+      "wallet_ledger",
+      "bank_debit_purchases",
+      "bank_credit_events",
+      "society_receipts"
+    ],
+    "originalCheckoutDebitsAndPurchaseEntitlements": true,
+    "actualPeerSaleOriginalSameVersionPayout": true
+  },
+  "actualFormalD1ReadOnly": {
+    "head": {
+      "worldVersion": 6569,
+      "worldMs": 1804993124059,
+      "tick": 125346,
+      "epochId": "national-initial-world.formal.v2",
+      "epochAt": 1802479753842
+    },
+    "online": {
+      "ordersObserved": 6,
+      "ordersVerified": 6,
+      "orderLines": 8,
+      "purchasedUnits": 27,
+      "paidFederalCoins": 178,
+      "channels": [
+        {
+          "channel": "debit",
+          "entries": 2,
+          "lines": 3,
+          "units": 22,
+          "paid": 84
+        },
+        {
+          "channel": "wallet",
+          "entries": 4,
+          "lines": 5,
+          "units": 5,
+          "paid": 94
+        }
+      ],
+      "rowsRead": 198,
+      "durationMs": 5.6677,
+      "geography": null,
+      "sellerRevenue": null,
+      "profit": null
+    },
+    "peer": {
+      "ready": 1,
+      "scanned": 6569,
+      "oldFieldsEqual": true,
+      "peerObservedBuys": 0,
+      "peerObservedCredits": 0,
+      "peerVerified": 0,
+      "oldRows": 34557,
+      "newRows": 41140,
+      "oldDuration": 21.3112,
+      "newDuration": 31.9103,
+      "marketTotalUnknown": true,
+      "formalGdp": null
+    }
+  },
+  "native": {
+    "actualOriginalPageOwnerThreeCheckoutHandlers": true,
+    "wallet": 28,
+    "debit": 10,
+    "credit": 24,
+    "total": 62,
+    "actualOriginalOrderEntitlements": 6,
+    "duplicateReplaySingleCharge": true,
+    "actualOriginalProcessWorldMarketplace": true,
+    "buyerDebit": 26,
+    "sellerCredit": 26,
+    "matchedMarketTurnoverOnce": 26,
+    "malformedOrderAndPaymentsDenied": true,
+    "peerMismatchedAmountTimeAndSelfDenied": true,
+    "staleHeadDenied": true,
+    "exactPackedHttpDomThreeParentPass": true,
+    "existingReportDeepEqualWithoutLayer": true,
+    "nonOwner403": true,
+    "formalWrites": 0
+  },
+  "currentComposer": {
+    "active": "680530e0-29d2-4de7-8e52-07a33f527d08",
+    "main": "3bcfd1dc8ac9d70b0141a6623009a624caaa5de62a71dfafdc05a4759bc3cc5e",
+    "parent": "0adf9583a272881fd0b1a5d6057c27c151e3eb37c271b532d981278ad34d69d9",
+    "candidate": "d14904eb66035e15ae792b059d47adbec7173390ad977ed54f16ef1c551a5d6c",
+    "unchangedModules": 57,
+    "assetsUnchanged": 267,
+    "bindingsUnchanged": 80,
+    "requiredNewBindings": 0,
+    "fullInverse": true
+  },
+  "compatibleCandidates": {
+    "0adf9583a272881fd0b1a5d6057c27c151e3eb37c271b532d981278ad34d69d9": "d14904eb66035e15ae792b059d47adbec7173390ad977ed54f16ef1c551a5d6c",
+    "8ce18d160d9a64ff0bf13ed17dc2a5b14980b5ddcbab3bb5e394d1ea842d1f19": "7fce7df255e693e706bc71dcca9a51900999efd1cd6bdf33afbcbab74da7f1db",
+    "7ce9cc41d7c4ec725cc5798ebd057c502961bf6b12530882ed402ae8609d3aeb": "da4cf53bbfa1ac95ff58b6d425e0a2ecb9abeaaa7ac5c60403b8bbe93e8d9806"
+  },
+  "boundary": "Read-only owner statistics, original fictional game virtual purchase records, no real currency, no new writer or deployment. Catalogue purchase payment is buyer outflow and item purchase entitlement, not current stock nor matched merchant income/cost/profit; wall-clock order history does not become game 30-day GDP. Peer sales matched once across buyer and seller, not added or regarded as new value added; actual current market no matching events unknown."
+}
