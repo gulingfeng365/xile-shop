@@ -118,14 +118,25 @@ function worldFloor(expansion,envelope,facing){
 }
 export function reviewResidentialExpansionPlacement(map,review,floor,options={}){
  const plan=planVerifiedResidentialFloor(map,review,floor,options);
- const f=find(map,review.door);
- if(!f||!plan.expansion)return {door:review.door,floor,status:'no-exact-key-expansion-candidate',actualLandRights:null,mayActivate:false};
- const {t,lot}=f,source=ground(t,lot),envelope=anchorExpansionEnvelope(source,lot.facing,plan.expansion.width,plan.expansion.depth);
+ return reviewCandidateEnvelope(map,review,floor,plan.expansion,options);
+}
+// Reuse anchored world inspection for another already validated candidate
+// geometry. This adapter is read-only, not a geometry or rights issuer.
+export function reviewCandidateEnvelope(map,review,floor,expansion,options={}){
+ const f=find(map,review.door),r=review.floors.find(f=>f.floor===floor),keys=r?.legacyRoomKeys;
+ if(!f||!keys||!expansion?.mappingComplete||!same(expansion.representedRoomKeys,keys)||expansion.mayActivate!==false||expansion.physicalMapVerified!==false)
+  return {door:review.door,floor,status:'no-exact-key-expansion-candidate',actualLandRights:null,mayActivate:false};
+ const actual=reviewResidentialLot(f.lot)?.floors.find(f=>f.floor===floor);
+ if(!actual||!same(actual.legacyRoomKeys,keys)||actual.rectangleM2!==r.rectangleM2)return {door:review.door,floor,status:'stale-source-floor-review',actualLandRights:null,mayActivate:false};
+ const {t,lot}=f,source=ground(t,lot),envelope=anchorExpansionEnvelope(source,lot.facing,expansion.width,expansion.depth);
  if(!envelope)return {door:review.door,floor,status:'unverified-anchor',actualLandRights:null,mayActivate:false};
  const result=inspectAnchoredEnvelope(map,t,lot,envelope,options);
- const world=worldFloor(plan.expansion,envelope,lot.facing),candidateFloorDigest=hash([review.door,floor,plan.oldKeys,world]);
- return {door:review.door,floor,oldKeys:plan.oldKeys,candidateFloorDimensions:[plan.expansion.width,plan.expansion.depth],floorWorld:world,candidateFloorDigest,
-  ...result,status:'await-owner-land-and-network-review',actualAvailable:null};
+ const administrativeBoundary=typeof options.boundaryLocator?.checkRectangle==='function'?
+   options.boundaryLocator.checkRectangle({rectangle:envelope,declaredDistricts:result.dependencyDistrictIds}):null;
+ const originalRoadEdge=typeof options.localDoorAccess==='function'?options.localDoorAccess(map,t,lot.plotId):null;
+ const world=worldFloor(expansion,envelope,lot.facing),candidateFloorDigest=hash([review.door,floor,keys,world]);
+ return {door:review.door,floor,oldKeys:keys,candidateFloorDimensions:[expansion.width,expansion.depth],floorWorld:world,candidateFloorDigest,
+  ...result,administrativeBoundary,originalRoadEdge,crossDistrictOrBoundaryReviewRequired:administrativeBoundary?administrativeBoundary.strictContainmentVerified!==true:true,status:'await-owner-land-and-network-review',actualAvailable:null};
 }
 // Delegate exact approved-parcel coverage and revision-pinned owner receipt
 // validation to D's shared contract. This adapter never creates owner receipts,
