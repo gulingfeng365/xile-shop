@@ -81,7 +81,7 @@ export function proposeDoubleBankExpansion(source,oldKeys){
   if(!compiled||!compiled.core)continue;
   result.push({...compiled,kind:'compact-double-bank-candidate',strategy:strategy.kind,rotate,representedRoomKeys:oldKeys.slice(),unrepresentedRoomKeys:[],mappingComplete:true,mappedSleepingPlaces:oldKeys.length,
    bankSourceValidated:true,commonHallConnected:true,sourceTemplateDimensions:originalTemplates.map(t=>[t.width,t.height]),candidateTemplateDimensions:templates.map(t=>[t.width,t.height]),requiredRectangleIncreaseM2:compiled.sourceRectangleM2-source.width*source.depth/(metre*metre),
-   sourceExteriorReference:source.exterior.slice(),actualExterior:null,physicalMapVerified:false,landAndRoadReviewRequired:true,rightsVerified:false,mayActivate:false,actualUsableM2:null,
+   sourceExteriorReference:source.exterior?.slice()??null,actualExterior:null,physicalMapVerified:false,landAndRoadReviewRequired:true,rightsVerified:false,mayActivate:false,actualUsableM2:null,
    verticalAccess:{sourceKind:source.access,landing:point(a.landing),coreCandidate:compiled.core,completeVerticalRouteVerified:false}});
  }
  }
@@ -131,4 +131,29 @@ export function surveyCompactDoubleBank(map,regions,records,options={}){
   }
  }
  return {districts:[...districts.values()],witness,noObservedConflictWitnesses,mayActivate:false,actualAvailable:null};
+}
+
+// Source-derived independent studio reference for an original floor which is
+// too small to contain its four existing numbered units. The reference is
+// validated by the original native geometry validator; it is NOT the old
+// floor's actual interior, and old unit identities are never merged.
+export function proposeDeficientFourAddressPlans(reference,oldKeys,{access='stairs',originalDoorPoint=null}={}){
+ if(!Array.isArray(oldKeys)||oldKeys.length!==4||new Set(oldKeys).size!==4||!['stairs','elevator'].includes(access))return [];
+ const compact=compactSourceRoom(reference);if(!compact)return [];
+ const source=nativeBank([compact,compact],oldKeys.slice(0,2),2*compact.width+3*W);if(!source)return [];
+ const base={...source,access,exterior:originalDoorPoint};
+ const double=proposeDoubleBankExpansion(base,oldKeys).filter(p=>p.strategy==='compact-source-fixtures').map(p=>({...p,referenceGeometryOnly:true}));
+ const w=2*W+span(Array(4).fill(compact))+CORE_WIDTH,bank=nativeBank(Array(4).fill(compact),oldKeys,w);
+ const single=[];
+ if(bank)for(const rotate of [false,true]){
+  const point=p=>rotate?[p[1],p[0]]:p,box=r=>rotate?[r[1],r[0],r[3],r[2]]:r,hall=box(bank.corridor),parts=[part('hall',hall)],overlays=[];
+  for(const [i,u] of bank.units.entries()){
+   parts.push(part('private-studio',box(u.bounds),{homeId:u.homeId,index:i+1,door:point(u.door),hallDoor:point(u.corridorDoor)}),part('door-portal',box(u.portal),{index:i+1}));
+   for(const item of u.layout.fixtures){const r=item.bounds;overlays.push(part(item.kind,box([r[0]+u.bounds[0],r[1]+u.bounds[1],r[2],r[3]]),{roomIndex:i+1}));}
+  }
+  const compiled=partitionCandidateRectangles([0,0,rotate?bank.depth:w,rotate?w:bank.depth],parts,hall,access,overlays);if(!compiled?.core)continue;
+  single.push({...compiled,kind:'compact-single-bank-deficient-candidate',strategy:'compact-source-fixtures',rotate,representedRoomKeys:oldKeys.slice(),unrepresentedRoomKeys:[],mappingComplete:true,mappedSleepingPlaces:4,bankSourceValidated:true,commonHallConnected:true,candidateTemplateDimensions:Array(4).fill([compact.width,compact.height]),sourceExteriorReference:originalDoorPoint,actualExterior:null,physicalMapVerified:false,landAndRoadReviewRequired:true,referenceGeometryOnly:true,rightsVerified:false,mayActivate:false,actualUsableM2:null,
+   verticalAccess:{sourceKind:access,landing:point(bank.landing),coreCandidate:compiled.core,completeVerticalRouteVerified:false}});
+ }
+ return single.concat(double);
 }
