@@ -727,23 +727,35 @@ function followingFootEnvelope(car,body,foot){
 // A genuine separation, not a UI timer or one missing sample, re-arms the
 // same local contact cue. Anonymous bodies retain the old bounded UI notice.
 export function createRoadContactEpisodes(){
- const touching=new Set();
+ const touching=new Map();
  const key=b=>b?.route?JSON.stringify([b.kind,b.route]):b?.id!=null?JSON.stringify([b.kind,b.id]):null;
+ const pose=b=>b&&[b.x,b.y,b.halfLength,b.halfWidth].every(Number.isFinite)&&b.halfLength>=0&&b.halfWidth>=0?
+  {x:b.x,y:b.y,radius:Math.hypot(b.halfLength,b.halfWidth)}:null;
  return {
   reset:()=>touching.clear(),
   observe(mover,bodies){
    if(!touching.size||!mover)return;
-   const separated={...mover,halfLength:mover.halfLength+6,halfWidth:mover.halfWidth+6};
+   const separated={...mover,halfLength:mover.halfLength+6,halfWidth:mover.halfWidth+6},seen=new Set();
    for(const body of bodies){
     const k=key(body);
-    if(touching.has(k)&&!stationaryRoadOverlap(separated,body))touching.delete(k);
+    if(!touching.has(k))continue;
+    seen.add(k);
+    if(!stationaryRoadOverlap(separated,body))touching.delete(k);
+    else if(pose(body))touching.set(k,pose(body));
+   }
+   // A missing render sample alone never re-arms a cue. If the driver
+   // has actually travelled well beyond that last observed local body,
+   // however, it no longer belongs to this local contact episode.
+   const here=pose(mover);
+   if(here)for(const [k,last] of touching){
+    if(!seen.has(k)&&last&&Math.hypot(here.x-last.x,here.y-last.y)>here.radius+last.radius+600)touching.delete(k);
    }
   },
   enter(body){
    const k=key(body);
    if(!k)return null;
    if(touching.has(k)||touching.size>=64)return false;
-   touching.add(k);return true
+   touching.set(k,pose(body));return true
   }
  }
 }
