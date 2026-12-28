@@ -18,3 +18,9 @@
 .choice-status[role=alert]{border-color:#a14500;background:#fff0e4}
 .choice-muted{color:#46556b;font-size:.9rem}
 @media(max-width:480px){.xl-choice-panel{padding:.5rem}.xl-choice-panel section,.choice-query{padding:.75rem}.choice-field{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.choice-grid{grid-template-columns:1fr}.choice-actions button{flex:1 1 auto}}
+/* Split comparison remains in the shopping panel, including narrow layouts. */
+.choice-split{margin-block:1rem;min-width:0;overflow-wrap:anywhere}
+.choice-split .choice-card small{display:block}
+.choice-split .choice-actions input{max-width:100%;min-width:0}
+.choice-split button{min-height:44px;white-space:normal}
+@media(max-width:480px){.choice-split .choice-actions label,.choice-split .choice-actions input{width:100%}}

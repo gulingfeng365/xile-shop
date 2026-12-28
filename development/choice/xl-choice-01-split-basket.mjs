@@ -54,7 +54,7 @@ export async function planSplitBasket({scope,query,source,originId=null,readRout
       entry.inventoryGroupVerified!==true||!key(entry.inventoryGroup)||!key(raw.sellerId)||target.fulfillment==='pickup'&&!key(entry.doorId)){
     unresolved++;continue;
    }
-   candidates.push({option,seller:raw.sellerId,group:entry.inventoryGroup,doorId:entry.doorId??null,coverage:partial.lines.map(l=>[requested.get(l.sku).index,l.quantity])});
+   candidates.push({option,query:partial.queryKey,seller:raw.sellerId,group:entry.inventoryGroup,doorId:entry.doorId??null,coverage:partial.lines.map(l=>[requested.get(l.sku).index,l.quantity])});
   }
   candidates.sort((a,b)=>a.option.id<b.option.id?-1:a.option.id>b.option.id?1:0);
   const remaining=target.lines.map(l=>l.quantity),plans=[];let nodes=0,limited=false,coverTruncated=false;
@@ -85,7 +85,7 @@ export async function planSplitBasket({scope,query,source,originId=null,readRout
    if(safe&&lowestQuotedTotalCost===null&&sourceComplete&&!unresolvedCheaperRoute)lowestQuotedTotalCost=plan.cost;
    if(!safe&&route.status!=='unreachable')unresolvedCheaperRoute=true;
    reviewed.push({status:'proposal-only',scope,query:target.queryKey,requestedLines:target.lines,totalCost:plan.cost,route,orders:plan.orders.map(c=>({
-    id:c.option.id,version:c.option.version,source:c.option.source,label:c.option.label,fulfillment:c.option.fulfillment,
+    id:c.option.id,query:c.query,version:c.option.version,source:c.option.source,label:c.option.label,fulfillment:c.option.fulfillment,
     orderLines:c.option.orderLines,metrics:c.option.metrics,expiresAt:c.option.expiresAt,sellerId:c.seller
    })),authorizesOrder:false,eachRequiresIndependentOriginalConfirmation:true,atomicMultiMerchantCheckout:false});
   }

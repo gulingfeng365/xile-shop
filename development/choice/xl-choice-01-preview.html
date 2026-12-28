@@ -7,6 +7,7 @@ const read=async (path,input)=>{const response=await fetch(path+'?q='+encodeURIC
 let storage;try{storage=window.sessionStorage}catch{}
 mountChoicePanel(document.getElementById('choice-root'),{
  api:{readScope:domain=>read('/api/scope',{domain}),searchOptions:q=>read('/api/search',q),getOptionDetails:q=>read('/api/details',q),validateSelection:q=>read('/api/validate',q)},
+ split:{initialQuery:{fulfillment:'delivery',lines:[{sku:'apple',specificationId:'four-pack',quantity:2},{sku:'milk',specificationId:'950ml',quantity:3}]},api:{readPlan:q=>read('/api/split-preview',q)}},
  storage,storageKey:'xl-choice-preview-fixture-v1',limit:2,
  initialQueries:{shopping:'city-commodity:6',jobs:'fixture-job',housing:'fixture-rent',transport:'fixture-walk'}
 }).search();

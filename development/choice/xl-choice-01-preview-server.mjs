@@ -1,3 +1,4 @@
+import {readSplitPreview} from './xl-choice-01-split-preview.mjs';
 // Local development fixture only. Original owner functions are exercised with
 // explicitly synthetic stock/identity/quotes. Never mounted in a Worker.
 import {createServer} from 'node:http';
@@ -53,7 +54,7 @@ export function createChoicePreview(){
  const reader=createChoiceReader({readSnapshot:async({domain,scope:q,query})=>({authorized:true,scope,query,version:'fixture-'+state.version,complete:query===queries[domain],options:query===queries[domain]?options(domain):[]}),
  readCurrentOption:async({domain,query,id})=>({authorized:true,option:query===queries[domain]?options(domain).find(o=>o.id===id):null})},choiceReadAuthority);
  const files=new Map([['/',['xl-choice-01-preview.html','text/html; charset=utf-8']],['/xl-choice-01-panel.css',['xl-choice-01-panel.css','text/css; charset=utf-8']],
- ['/xl-choice-01-panel.mjs',['xl-choice-01-panel.mjs','text/javascript; charset=utf-8']],['/xl-choice-01-interaction.mjs',['xl-choice-01-interaction.mjs','text/javascript; charset=utf-8']]]);
+ ['/xl-choice-01-panel.mjs',['xl-choice-01-panel.mjs','text/javascript; charset=utf-8']],['/xl-choice-01-interaction.mjs',['xl-choice-01-interaction.mjs','text/javascript; charset=utf-8']],['/xl-choice-01-split-panel.mjs',['xl-choice-01-split-panel.mjs','text/javascript; charset=utf-8']],['/xl-choice-01-split-interaction.mjs',['xl-choice-01-split-interaction.mjs','text/javascript; charset=utf-8']]]);
  const respond=(res,status,data,type='application/json; charset=utf-8')=>{res.writeHead(status,{'content-type':type,'cache-control':'no-store','x-content-type-options':'nosniff'});res.end(type.startsWith('application/json')?JSON.stringify(data):data)};
  const server=createServer(async(req,res)=>{
   if(req.method!=='GET')return respond(res,405,{ok:false,reason:'preview-read-only'});
@@ -61,6 +62,7 @@ export function createChoicePreview(){
    if(!req.url||req.url.length>12000)return respond(res,400,{ok:false});
    const u=new URL(req.url,'http://127.0.0.1'),f=files.get(u.pathname);
    if(f)return respond(res,200,await readFile(new URL(f[0],import.meta.url)),f[1]);
+   if(u.pathname==='/api/split-preview')return respond(res,200,await readSplitPreview(JSON.parse(u.searchParams.get('q')??'{}')));
    if(!['/api/scope','/api/search','/api/details','/api/validate'].includes(u.pathname))return respond(res,404,{ok:false,reason:'preview-route-denied'});
    const q=JSON.parse(u.searchParams.get('q')??'{}');
    if(!Object.hasOwn(queries,q.domain))return respond(res,400,{ok:false});

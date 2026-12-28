@@ -32,6 +32,14 @@ try{
   await page.getByRole('region',{name:'重新核验与自主确认'}).getByRole('button',{name:'重新核验价格与资格'}).waitFor();
   await page.getByRole('button',{name:'自主选择',exact:true}).click();await cards.first().waitFor();
   assert.equal(await page.getByRole('button',{name:'自主选择',exact:true}).getAttribute('aria-pressed'),'true');
+  const split=page.getByRole('region',{name:'跨商家自主选择'});
+  await split.getByRole('button',{name:'读取拆单方案'}).click();
+  await split.getByText('本查询严格最低：38 联邦币',{exact:false}).waitFor();
+  await split.getByRole('button',{name:'自主选择此方案'}).first().click();
+  assert.equal(await split.getByRole('button',{name:'本人确认此原订单'}).count(),2);
+  for(const b of await split.getByRole('button',{name:'本人确认此原订单'}).all())assert(await b.isDisabled());
+  const splitLayout=await page.evaluate(()=>({width:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth}));
+  assert(splitLayout.scroll<=splitLayout.width+1,JSON.stringify(splitLayout));
   for(const name of ['求职','租购住房','出行']){
    await page.getByRole('button',{name,exact:true}).click();await page.getByRole('button',{name:'检索当前范围'}).click();await cards.first().waitFor();
    assert((await results.innerText()).includes('未知')||(await results.innerText()).includes('不可用'));
