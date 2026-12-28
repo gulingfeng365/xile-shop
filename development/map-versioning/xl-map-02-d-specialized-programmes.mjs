@@ -73,6 +73,7 @@ function specialize(record,lot){
  if(!plan)throw Error('specialized template invalid '+record.id);
  const selected=plan.existingEnvelopeGeometryFits?plan.existingPlateFloorPlans:plan.unplacedAlternative?.levelPlans;
  return {id:record.id,classification,baseProgramme:programmeFor(record),plan,
+   sourceFootprintRectWorld:record.footprintRectWorld,sourceTileKey:record.tileKey??null,originalDoorWorld:record.originalDoorWorld,sourceDistrictId:record.district,
    selectedCapacityScenario:selected?totals(selected):null,usesOriginalFootprint:plan.existingEnvelopeGeometryFits===true,
    realOccupationVerified:false,actualOperatingCapacity:null};
 }
@@ -82,7 +83,7 @@ function readSupplementalRecord(map,q){
  if(!r||!Array.isArray(door)||!door.slice(0,2).every(Number.isFinite))return null;
  const district=districtAtKm(project(tile.x+lot.u,tile.y+lot.v-lot.footprint/2));
  return {lot,record:{...r,district,footprintRectWorld:[tile.x+lot.u-lot.w/2,tile.y+lot.v-lot.footprint,lot.w,lot.footprint],
-   originalFacing:lot.facing,originalDoorWorld:door.slice(0,2),doorMapped:true}};
+   originalFacing:lot.facing,originalDoorWorld:door.slice(0,2),doorMapped:true,tileKey:tile.key,i:q.i,j:q.j}};
 }
 export function generateSpecializedDistrictPlans(map,survey){
  if(survey?.scope!=='source-map-atlas-catalogues-and-design-settlement-samples-only'||survey.districts.length!==296)throw Error('wrong survey');
@@ -116,7 +117,7 @@ export function generateSpecializedDistrictPlans(map,survey){
   const districtId=districtAtKm(project(...shop.slice(0,2)));
   const record={id:'shop',use:'retail',originalDoorWorld:shop.slice(0,2),doorMapped:true,mappedLevels:null};
   const plan=createExplicitProgrammeFloorPlan(record,{key:'supermarket',specs:specializedProgrammes.supermarket});
-  legacies.push({id:'shop',districtId,classification:{key:'supermarket',source:'original-core-streetStops.shop'},physicalFootprintM2:null,collisionBoxIsNotFootprint:true,plan,actualOperatingCapacity:null});
+  legacies.push({id:'shop',districtId,classification:{key:'supermarket',source:'original-core-streetStops.shop'},originalMarkerWorld:shop.slice(0,2),physicalFootprintM2:null,collisionBoxIsNotFootprint:true,plan,actualOperatingCapacity:null});
  }
  return {scope:'additive-specialized-candidate-programmes-v1',districts,legacyInteractionObjects:legacies,unmatchedSupplemental,
   unresolvedSpecificKinds:['kindergarten-independent-mapped-identifier-not-verified','vocational-school-independent-mapped-identifier-not-verified'],
