@@ -2048,6 +2048,23 @@ function steer(a,b,manual=false){
   if(b&&!hitY&&fits(x,ny))y=ny;
   if(world63OwnerPlay)canvas.dataset.blockedByVehicle=String(hitX||hitY);
 }
+// A planned outdoor segment was swept along its actual line. Manual steer()
+// intentionally slides along one axis at a wall, but consuming an entire
+// navigation stride for such a slide loses distance and leaves that line.
+function steerPlannedFoot(a,b){
+ if(!a&&!b)return;
+ const [lateral]=rotate(a,b,angle());
+ if(lateral)dir=Math.sign(lateral);
+ const nx=x+a,ny=y+b,hit=pedestrianVehicleBlocked(roadBodies,x,y,nx,ny);
+ canvas.dataset.blockedByVehicle=String(hit);
+ if(hit)return;
+ // Match the planner's existing two-unit ground sweep, including the
+ // endpoint. Do not snap or change the static walkability predicate.
+ const n=Math.max(1,Math.ceil(Math.hypot(a,b)/2));
+ for(let i=1;i<=n;i++)if(!walkable(x+a*i/n,y+b*i/n))return;
+ x=nx;y=ny;
+}
+
 let walkingMarch=0;
 function joinWalk(e){
  if(e.id!==nearbyAssembly()?.id){tell('请步行到游行队伍旁。');return}
@@ -2334,7 +2351,10 @@ function update(dt){
       const s=Math.min(m,d,fast.active?2:4);
       const u=x+(i-x)*s/d,v=y+(j-y)*s/d;
       const x0=x,y0=y;
-      if(path!==curbEgressPath||!pedestrianVehicleBlocked(roadWalkers,x,y,u,v))steer(u-x,v-y);
+      if(path!==curbEgressPath||!pedestrianVehicleBlocked(roadWalkers,x,y,u,v)){
+       if(world63OwnerPlay&&!indoor())steerPlannedFoot(u-x,v-y);
+       else steer(u-x,v-y);
+      }
       m-=s;
       if(x0===x&&y0===y){
        noteStep();
