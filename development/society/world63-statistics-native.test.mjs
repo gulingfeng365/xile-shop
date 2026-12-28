@@ -1,6 +1,8 @@
 // One isolated Worker, a synthetic in-memory D1 and the real source
 // dispatcher, session and clock validator. No website or production reads.
 import {test} from 'node:test';
+import {readFileSync} from 'node:fs';
+import {captureStatistics} from './world63-statistics-history-owner.mjs';
 import assert from 'node:assert/strict';
 import {fileURLToPath} from 'node:url';
 import {resolve} from 'node:path';
@@ -30,12 +32,18 @@ test('packed source router verifies the session and returns all statistics from 
   });
   const script=compile.outputFiles[0].text;
   const options={host:'127.0.0.1',port:0,telemetry:{enabled:false},compatibilityDate:'2025-04-01',
-    modules:true,script,d1Databases:{XILE_DB:'statistics-integration'},d1Persist:false,
-    bindings:{XILE_OWNER_UID:ownerId,WORLD63_OWNER_ROLLOUT:'owner-approved-v1',SOCIETY:'enabled'}};
+    modules:true,script,d1Databases:{XILE_DB:'statistics-integration',XILE_STATISTICS_DB:'statistics-archive'},d1Persist:false,
+    bindings:{WORLD63_STATISTICS_ARCHIVE:'enabled-v1',XILE_OWNER_UID:ownerId,WORLD63_OWNER_ROLLOUT:'owner-approved-v1',SOCIETY:'enabled'}};
   const mf=new Miniflare(convertV4MiniflareOptions?.(options)??options);
   t.after(()=>mf.dispose());
   const db=await mf.getD1Database('XILE_DB');
   await copyFixture(sqlite,db);
+  const archive=await mf.getD1Database('XILE_STATISTICS_DB');
+  const ddl=readFileSync(new URL('world63-statistics-history-candidate.sql',import.meta.url),'utf8');
+  await archive.prepare(ddl).run();
+  const internal={XILE_DB:db,XILE_STATISTICS_DB:archive,WORLD63_STATISTICS_ARCHIVE:'enabled-v1',
+    WORLD_CLOCK:{fetch:async()=>Response.json(clock)}};
+  assert.equal((await captureStatistics(internal)).changed,3);
   const get=(query='',cookie=statisticsSession,headers={},method='GET')=>mf.dispatchFetch(statisticsOrigin+statisticsPath+query,{
     method, headers:{Cookie:'__Host-xile_session='+cookie,'X-Xile-Map-Mode':'national-63',...headers}
   });
@@ -64,6 +72,9 @@ test('packed source router verifies the session and returns all statistics from 
     requestMs:Math.round(performance.now()-start),status:a.cohort?.status,events:a.events}));
   assert.equal(a.cohort?.admitted,600000);
   assert.equal(a.cohort.active,599995);
+  assert.equal(a.history.day[0].covered,600000);
+  assert.equal(a.history.day[0].travelled,3);
+  assert.deepEqual(a.history.day,a.history.year);
   assert.deepEqual([a.events.housed,a.events.onDuty,a.events.commuted,a.events.travelled],[2,1,1,2]);
   assert.equal(a.byArea['YD-BC'].housed,2);
   const b=await (await get('&population=index&period=day')).json();
