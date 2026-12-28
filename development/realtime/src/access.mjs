@@ -20,10 +20,15 @@ export function validGrant(p,bounds,wall){
 // Public projection is a whitelist. No session, account, location history,
 // queue, inventory, house key or private activity is sent to a peer.
 export function basic(p){
- return {alias:p.alias,x:p.x,y:p.y,vehicle:p.vehicle,...(p.vx==null?{}:{vx:p.vx,vy:p.vy})};
+ return {alias:p.alias,x:p.x,y:p.y,vehicle:p.vehicle,
+  ...(p.vehicle&&Number.isFinite(p.angle)?{angle:p.angle,brake:p.brake===true}:{}),
+  ...(p.vx==null?{}:{vx:p.vx,vy:p.vy})};
 }
 export function inScope(a,b){
- return a.world===b.world&&a.epoch===b.epoch&&a.room===b.room&&a.alias!==b.alias;
+ // A car is rendered once. Occupants stay on their original private
+ // cabin view; they do not become additional vehicle bodies on the street.
+ return a.world===b.world&&a.epoch===b.epoch&&a.room===b.room&&a.alias!==b.alias&&
+  !(b.vehicle&&(b.seat==='passenger'||a.vehicle&&a.trip&&a.trip===b.trip));
 }
 export function sameActor(a,b){
  return a.world===b.world&&a.epoch===b.epoch&&a.alias===b.alias&&a.life===b.life&&a.handle===b.handle;

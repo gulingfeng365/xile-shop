@@ -163,3 +163,11 @@ CITY_NATIONAL=1 node --test --test-isolation=none test/receipts.test.mjs ../soci
 本目录 CITY_NATIONAL=1 node --test --test-isolation=none test/{transit,bus-owner}.test.mjs ../society/world63-{metro2-dual-phase,transit-admission}.test.mjs ../../tools/city2d-metro2-physical-timetable.test.mjs，10/10。50 个隔离账号经 R849 全国入口按序在同一班银杏路 → 喜乐市政厅上车，途中时钟 50 切至 1.5，提前到站拒绝，原 50 次上车加 50 次到站，原免费规则扣费 0，重放 2 次无新增。保留旧行程 5 秒锚点。保留 #304/#330 公交原生测试全部断言，在内存副本增加只读投影。杏花北苑 → 朱雀北苑 6 路，重连同车，票价 3 原币仅入账一次，到站恢复步行。
 
 原地铁行程未给车厢号，公交业主试验是另一独立场景。尚无同一批账号从列车下车到公交站的全程接线证据，也未声称 50 个并行付款。待交通组提供车厢准入与连续换乘记录。下一步驾驶及事件同步。
+
+## S4 · LIFE-04/10 驾驶、乘车与撤权 · 14:29 UTC
+
+接续 b36ed6c9。14:21 复查分支及 #29/#32，R849、规格 a823e200 未变。src/driving.mjs、access.mjs、region.mjs 和 fixtures/road.mjs 仅同步有原许可的驾驶及同车位姿。乘客不可控车，街旁只见一辆车，不含座次、行程及车主信息。断线不自动停回，不生成处罚。超过 250ms 无可信步进、撤权等情况交回原服务。
+
+- 本目录 CITY_NATIONAL=1 node --test --test-isolation=none test/{driving,region,channel,interest,step}.test.mjs，23/23。原道路、车辆包络和动力规则，模拟时钟 25/40Hz 最大步长 40/25ms，持续输入间隔最大 80ms，司机、乘客和旁人刹停一致。
+- 仓库根同参数 tools/xl32-registered-parking-{secure,arrival}.test.mjs、tools/city2d-{hand-drive-curve,drive-ground,driver-contact,road-footprint,vehicle-collision,vehicle-durability}.test.mjs，38/39。原碰撞测试第 32 行固定 3750ms 已无横向车；按现役街道时间倍率 2.5 取 1500ms 重测，停车队列前后差 159，步行阻挡随队列移动。原失败单列保留。
+- #1413 f0843ed9 在 R849 临时副本叠加原家庭出行及对应工具。development/society/world63-family-mobility-{driving,maplink-client,maplink}.test.mjs 20/20，另配 MINIFLARE_MODULE 运行同前缀 traffic.test.mjs 1/1。候选仅提供部分路况，原 resumeFamilyCabin、recordFamilyMotion 权限及写入不能被实时通道替代。未接入正式入口、未验证跨区真实车辆接管。下一步市政、工作、NPC 与事故接续。
