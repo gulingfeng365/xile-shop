@@ -50,3 +50,23 @@ export function createNationalCurrentResidentialSearch({map,regions,library,hist
  }
  return {districtIds,pin,planDistrict,searchDistrict,summarize};
 }
+
+// Public/per-district progress readback for integration, with no old
+// room IDs or alternative components. Require the actual owner summary
+// digest externally; arithmetic checks cannot attest to source search.
+export function verifyNationalCurrentResidentialSearchSummary(summary,expectedDigest){
+ const digest=x=>typeof x==='string'&&/^[0-9a-f]{64}$/.test(x),integer=x=>Number.isSafeInteger(x)&&x>=0;
+ if(!digest(expectedDigest)||summary?.summaryDigest!==expectedDigest||summary.scope!=='current-national-residential-search-summary-v2'||summary.districts?.length!==296||Object.keys(auth).some(k=>summary[k]!==auth[k])||summary.actualActivationCount!==0)return false;
+ const {summaryDigest,...body}=summary;if(hash(body)!==summaryDigest)return false;
+ const p=summary.pin;if(!sha(p?.sourceRevision)||!sha(p.bOwnerCommit)||!digest(p.historyManifestDigest)||!digest(p.bSummaryDigest)||!sha(p.currentHullOwnerCommit))return false;
+ const keys=['rectanglesReviewed','unionsReviewed','independentFootwayConflict','independentUnknown','hullScreened','hullConflict','hullUnknown','hullNotScreened','originalFloors','originalAddressCount'];
+ const totals=Object.fromEntries(keys.map(k=>[k,0])),seen=new Set();
+ const aggregate={searchedDistricts:0,sourceCandidateDistricts:0,actualSearchDistricts:0,historicalCandidateCount:0,searchedBuildingCount:0,boundedNoObserved:0,remainingHistoricalCandidates:0};
+ for(const d of summary.districts){
+  if(!d||typeof d.districtId!=='string'||seen.has(d.districtId)||!['bounded-current-search-performed','no-historical-deficit-candidate-in-this-source','not-searched-currently'].includes(d.status)||!['historyCandidateCount','searched','remainingInThisPass','boundedNoObserved','unknownSource'].every(k=>integer(d[k]))||d.historyCandidateCount!==d.searched+d.remainingInThisPass||d.nextOffset!==(d.remainingInThisPass?d.searched:null)||d.boundedNoObserved+d.unknownSource>d.searched||!Array.isArray(d.districtReviewDigests)||!d.districtReviewDigests.every(digest)||new Set(d.districtReviewDigests).size!==d.districtReviewDigests.length)return false;
+  if(d.status==='not-searched-currently'?(d.searched!==0||d.districtReviewDigests.length!==0):!d.districtReviewDigests.length||((d.status==='no-historical-deficit-candidate-in-this-source')!==(d.historyCandidateCount===0)))return false;
+  seen.add(d.districtId);const c=d.searchCounts;if(!c||!eq(Object.keys(c),keys)||keys.some(k=>!integer(c[k]))||c.hullScreened+c.hullNotScreened!==c.rectanglesReviewed+c.unionsReviewed||c.hullConflict+c.hullUnknown>c.hullScreened||c.originalAddressCount!==4*c.originalFloors)return false;
+  for(const k of keys)totals[k]+=c[k];aggregate.searchedDistricts+=Number(d.districtReviewDigests.length>0);aggregate.sourceCandidateDistricts+=Number(d.historyCandidateCount>0);aggregate.actualSearchDistricts+=Number(d.searched>0);aggregate.historicalCandidateCount+=d.historyCandidateCount;aggregate.searchedBuildingCount+=d.searched;aggregate.boundedNoObserved+=d.boundedNoObserved;aggregate.remainingHistoricalCandidates+=d.remainingInThisPass;
+ }
+ return eq(totals,summary.searchTotals)&&Object.keys(aggregate).every(k=>aggregate[k]===summary[k]);
+}
