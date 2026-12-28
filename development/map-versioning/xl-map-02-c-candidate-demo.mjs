@@ -4,6 +4,7 @@ import {createHash,createHmac,timingSafeEqual,randomBytes} from 'node:crypto';
 import {buildCandidateInteriorNavigation,startCandidateJourney,advanceCandidateJourney} from './xl-map-02-c-candidate-navigation.mjs';
 import {compareDoubleBankPlacement} from './xl-map-02-c-double-bank.mjs';
 import {renderResidentialFloorSvg} from './xl-map-02-c-floor-layout.mjs';
+import {planCandidateFurnitureShadow,revertCandidateFurnitureShadow} from './xl-map-02-c-candidate-furniture.mjs';
 import {buildCandidateRoomWalk,candidateRoomWalkAt} from './xl-map-02-c-candidate-room-journey.mjs';
 import {createCandidateFloorAssetCache} from './xl-map-02-c-candidate-floor-assets.mjs';
 import {readBuildingCandidateArchive} from './xl-map-02-c-candidate-archive.mjs';
@@ -15,7 +16,7 @@ const authority={candidateOnly:true,formalWriteAuthorized:false,formalRestoreAut
 const deny=(reason,status=400)=>json({ok:false,reason,...authority},status);
 export function candidateDemoHtml(revision){
  const safe=String(revision).replace(/[^a-zA-Z0-9._:-]/g,'');
- return '<!doctype html><html lang="zh"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>住宅候选隔离演示</title><style>body{font:16px sans-serif;margin:1rem;max-width:40rem}label,button{display:block;margin:.5rem 0}select,input{max-width:100%;font:inherit}#previewFrame{position:relative;display:inline-block;max-width:100%}#preview{max-width:100%;display:block}#doorOverlay{position:absolute;inset:0;pointer-events:none}#walkMarker{position:absolute;width:11px;height:11px;border-radius:50%;background:#e33;transform:translate(-50%,-50%);pointer-events:none}#doorOverlay button{position:absolute;transform:translate(-50%,-50%);margin:0;padding:.2rem;pointer-events:auto;font-size:12px}#status{white-space:pre-wrap}</style><body data-revision="'+safe+'"><h1>住宅候选隔离演示</h1><p>仅候选路线，不是入住、正式到场、真实楼梯或存档。</p><label>行政区<input id="districtId" autocomplete="off"></label><button id="loadBuildings">读取公开楼栋</button><label>楼栋<select id="buildingSelect"></select></label><button id="openCandidate">打开授权候选</button><label>候选楼层<select id="floorSelect"></select></label><button id="floorPreview">楼层预览</button><div id="previewFrame"><img id="preview" alt="仅候选楼层多边形预览"><div id="doorOverlay" aria-label="候选房号门点"></div><div id="walkMarker" hidden aria-label="候选室内位置"></div></div><label>目标旧号门<select id="roomSelect"></select></label><button id="qualification">核对自身原住房绑定（仅只读）</button><button id="startRoute">规划到门</button><button id="advanceRoute">下一候选步骤</button><button id="roomStart">候选入室体验</button><button id="roomAdvance">下一室内候选步骤</button><button id="returnOutside">原门返回</button><pre id="status" role="status"></pre><script type="module" src="'+BASE+'/client.mjs"></script></body></html>';
+ return '<!doctype html><html lang="zh"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>住宅候选隔离演示</title><style>body{font:16px sans-serif;margin:1rem;max-width:40rem}label,button{display:block;margin:.5rem 0}select,input{max-width:100%;font:inherit}#previewFrame{position:relative;display:inline-block;max-width:100%}#preview{max-width:100%;display:block}#doorOverlay{position:absolute;inset:0;pointer-events:none}#furnitureMarker{position:absolute;border:2px solid #6b35aa;background:#ae92d36b;box-sizing:border-box;pointer-events:none}#walkMarker{position:absolute;width:11px;height:11px;border-radius:50%;background:#e33;transform:translate(-50%,-50%);pointer-events:none}#doorOverlay button{position:absolute;transform:translate(-50%,-50%);margin:0;padding:.2rem;pointer-events:auto;font-size:12px}#status{white-space:pre-wrap}</style><body data-revision="'+safe+'"><h1>住宅候选隔离演示</h1><p>仅候选路线，不是入住、正式到场、真实楼梯或存档。</p><label>行政区<input id="districtId" autocomplete="off"></label><button id="loadBuildings">读取公开楼栋</button><label>楼栋<select id="buildingSelect"></select></label><button id="openCandidate">打开授权候选</button><label>候选楼层<select id="floorSelect"></select></label><button id="floorPreview">楼层预览</button><div id="previewFrame"><img id="preview" alt="仅候选楼层多边形预览"><div id="doorOverlay" aria-label="候选房号门点"></div><div id="furnitureMarker" hidden aria-label="候选家具影子"></div><div id="walkMarker" hidden aria-label="候选室内位置"></div></div><label>目标旧号门<select id="roomSelect"></select></label><button id="qualification">核对自身原住房绑定（仅只读）</button><button id="startRoute">规划到门</button><button id="advanceRoute">下一候选步骤</button><button id="roomStart">候选入室体验</button><button id="roomAdvance">下一室内候选步骤</button><fieldset><legend>当前候选室家具影子（非正式）</legend><label>室内相对矩形 X,Y,宽,高<input id="furnitureRect" value="8,8,12,12"></label><button id="furniturePlan">核验候选家具</button><button id="furnitureRevert">回退候选家具</button></fieldset><button id="returnOutside">原门返回</button><pre id="status" role="status"></pre><script type="module" src="'+BASE+'/client.mjs"></script></body></html>';
 }
 // Public per-district index exposes no private unit keys. It relies on the
 // existing A public source directory adapter supplied by the host.
@@ -124,7 +125,7 @@ export function createCandidateDemoHandler({revision,readPublicDistrict,readCand
     const r=await readPublicDistrict(district,revision);if(!r||r.revision!==revision||r.district!==district||!validPin(r.sourcePin))return deny('public-district-unavailable',404);
     return json({ok:true,revision,district,sourcePinDigest:pinKey(r.sourcePin),rows:r.rows.map(x=>({id:x.id,candidateGraphAvailable:x.candidateGraphAvailable===true,candidateFloorCount:x.candidateFloorCount,candidateEntryAvailable:x.candidateEntryAvailable===true})),...authority});
    }
-   if(method!=='POST'||!['/candidate','/floor','/qualification','/route','/resume','/advance','/room-start','/room-advance','/room-resume'].some(p=>u.pathname===BASE+p))return deny('route-not-found',404);
+   if(method!=='POST'||!['/candidate','/floor','/qualification','/route','/resume','/advance','/room-start','/room-advance','/room-resume','/furniture-plan','/furniture-revert'].some(p=>u.pathname===BASE+p))return deny('route-not-found',404);
    if(Number(request.headers.get('content-length'))>16000)return deny('oversized-request',413);
    const bodyText=await request.text();if(bodyText.length>16000)return deny('oversized-request',413);let b;try{b=JSON.parse(bodyText);}catch{return deny('invalid-json');}
    if(!b||b.revision!==revision)return deny('stale-or-invalid-revision',409);
@@ -157,6 +158,28 @@ export function createCandidateDemoHandler({revision,readPublicDistrict,readCand
     const evidence=new Set(['unknown','verified-frame-only','verified-own-binding-only']);
     return json({ok:true,rentalQualification:{status:statuses.has(value?.status)?value.status:'owner-evidence-unavailable',
       ownerEvidence:evidence.has(value?.ownerEvidence)?value.ownerEvidence:'unknown',formalEntryEligible:null,...authority}});
+   }
+   if(u.pathname.startsWith(BASE+'/furniture-')){
+    if(typeof readExactRoomPlan!=='function')return deny('candidate-room-plan-owner-unavailable',404);
+    const hall=reconstruct(c,b.receipt),node=hall&&c.graph.nodes.find(n=>n.id===hall.state.current);
+    if(!hall?.state.complete||node?.kind!=='private-room-door-only'||token(c.graph,node)!==b.selector)return deny('candidate-room-door-mismatch',409);
+    const exact=await readExactRoomPlan(c.group,node.floor),original=buildCandidateRoomWalk(c.group,exact,node.id);
+    if(!original.roomWalkDigest)return deny('candidate-room-plan-unverified',404);
+    const opts={sourcePinDigest:c.sourcePinDigest,expectedFloorDigest:original.candidateFloorDigest,expectedRoomWalkDigest:original.roomWalkDigest};
+    const plan=relative=>{
+     const room=exact.plan.parts.find(p=>p.homeId===node.id),r=room?.rect;
+     if(!r||!Array.isArray(relative)||relative.length!==4||!relative.every(Number.isFinite))return null;
+     return planCandidateFurnitureShadow(c.group,exact,node.id,{...opts,placements:[{kind:'candidate-storage',rect:[r[0]+relative[0],r[1]+relative[1],relative[2],relative[3]]}]});
+    };
+    if(u.pathname===BASE+'/furniture-plan'){
+     const shadow=plan(b.relative);if(!shadow?.shadowDigest)return deny(shadow?.reason??'candidate-furniture-placement-unverified');
+     const r=shadow.placements[0].rect,w=exact.plan.width+10,h=exact.plan.depth+30,marker={left:(r[0]+5)/w*100,top:(r[1]+24)/h*100,width:r[2]/w*100,height:r[3]/h*100};
+     return json({ok:true,shadowReceipt:seal({kind:'candidate-furniture-v1',scopeDigest:c.scopeDigest,sourcePinDigest:c.sourcePinDigest,graphDigest:c.graph.graphDigest,selector:b.selector,relative:b.relative,shadowDigest:shadow.shadowDigest}),marker,fixtureApproachesPreserved:true,candidateExitPreserved:true,actualFireEgressVerified:null,...authority});
+    }
+    const prior=unseal(b.shadowReceipt);
+    if(prior?.kind!=='candidate-furniture-v1'||prior.scopeDigest!==c.scopeDigest||prior.sourcePinDigest!==c.sourcePinDigest||prior.graphDigest!==c.graph.graphDigest||prior.selector!==b.selector)return deny('candidate-furniture-shadow-changed',409);
+    const shadow=plan(prior.relative),reverted=shadow&&revertCandidateFurnitureShadow(c.group,exact,shadow,{sourcePinDigest:c.sourcePinDigest,expectedShadowDigest:prior.shadowDigest});
+    return reverted?.status==='candidate-furniture-shadow-reverted'?json({ok:true,reverted:true,actualFireEgressVerified:null,...authority}):deny('candidate-furniture-shadow-changed',409);
    }
    if(u.pathname.startsWith(BASE+'/room-')){
     if(typeof readExactRoomPlan!=='function')return deny('candidate-room-plan-owner-unavailable',404);
