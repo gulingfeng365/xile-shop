@@ -2055,7 +2055,7 @@ function joinWalk(e){
  stop();clearInput();walkingMarch=e.id;tell('随队步行中，移动摇杆或按方向键可自行走动。')
 }
 let stride,exerting=false,wasMoving=false,sprintedThisFrame=false,frameSprintSeconds=0,footPaceThisFrame=0;
-import {streetInput,steerStreet,streetMotion} from './city2d-steering.js?v=w63-r310';
+import {streetInput,steerStreet,streetMotion,createStreetTransmission,transmissionPreference,saveTransmissionPreference} from './city2d-steering.js?v=w63-r310-auto-transmission-v1';
 function streetInstruction(node,events,motion){
  const shared=world63OwnerPlay||world63ReadOnly;
  if(motion===undefined)motion=shared?society?.trafficTime():transportTime();
@@ -2166,10 +2166,18 @@ function update(dt){
     if(recoveryMotion?.op){throttle=0;void submitRescueMotion(recoveryMotion.q,recoveryMotion.op);return}
     if(recoveryMotion?.blocked)canvas.dataset.rescueMotion='return-last-checkpoint';else delete canvas.dataset.rescueMotion;
     if(registeredParkingPending){throttle=0;return}
-    const control=world63OwnerPlay?streetInput(down,a,b):null;
-    const moving=control?control.strength>0:a||b;
-    const braking=brakePointer!==null||down.has('Space')||control?.brake||performance.now()<brakeUntil;
     const recovered=society?.tradeSnapshot()?.me?.caravan?.waterIncident;
+    const heldBrake=brakePointer!==null||down.has('Space')||performance.now()<brakeUntil;
+    let control=world63OwnerPlay?streetInput(down,a,b):null;
+    if(world63OwnerPlay){
+     const automatic=streetTransmission.frame({mode:transmissionMode,
+      enabled:!parking&&!planned&&!ramp&&!operating&&!recoveryMotion&&!waterCommandPending&&!currentWetVehicle()&&!recovered?.recoveryDeparturePending,
+      keys:down,a,b,heading,reverse,speed:throttle,dt,brake:heldBrake});
+     control=automatic.input;
+     if(automatic.shiftTo!==null&&automatic.shiftTo!==reverse)toggleReverse();
+    }
+    const moving=control?control.strength>0:a||b;
+    const braking=heldBrake||control?.brake;
     if(world63OwnerPlay&&drivingRegistered&&recovered?.recoveryDeparturePending===true){throttle=0;if(moving&&!braking&&!waterCommandPending)void submitVehicleWater('departRecovered',{x:Math.round(x),y:Math.round(y),angle:bodyYaw});return}
     if(world63OwnerPlay&&drivingRegistered&&(waterCommandPending||currentWetVehicle())){
      const wet=currentWetVehicle();throttle=0;
@@ -5670,6 +5678,29 @@ function rally(t){
 
 var brakePointer=null;
 let operating=false,reverse=false,lamp=0,wheelRoll=0,brakeUntil=0,honkUntil=0,hornSound;
+const transmissionStorage=(()=>{try{return window.localStorage}catch{return null}})();
+const streetTransmission=createStreetTransmission();
+let transmissionMode=transmissionPreference(transmissionStorage);
+const transmissionButton=$('transmissionMode');
+function syncTransmissionMode(){
+ if(!transmissionButton)return;
+ const automatic=transmissionMode==='auto';
+ transmissionButton.hidden=!world63OwnerPlay;
+ transmissionButton.textContent=automatic?'自动挡':'手动挡';
+ transmissionButton.setAttribute('aria-pressed',String(automatic));
+ transmissionButton.setAttribute('aria-label',automatic?'自动挡，点击切换手动挡':'手动挡，点击切换自动挡');
+ transmissionButton.title=automatic?'街道：W前进，S停车后倒车；空格只刹车。高速/收费口仍用现有挡位控制。':'W加速，S/空格刹车，R或挡位按钮换向。';
+}
+if(transmissionButton)transmissionButton.onclick=()=>{
+ if(!car||!world63OwnerPlay)return;
+ transmissionMode=transmissionMode==='auto'?'manual':'auto';
+ saveTransmissionPreference(transmissionStorage,transmissionMode);
+ streetTransmission.reset();syncTransmissionMode();
+ tell(transmissionMode==='auto'?'已切换自动挡；停车后按行驶方向自动换向，空格只刹车。':'已切换手动挡；使用 R 或挡位按钮换向。')
+};
+addEventListener('blur',()=>streetTransmission.reset());
+document.addEventListener('visibilitychange',()=>streetTransmission.reset());
+syncTransmissionMode();
 function operate(enabled){
  if(enabled&&(throttle>1||parking||inTunnel(world.at(x,y),x,y,heading))){tell('到地面靠边停稳后再操作设备。');return}
  operating=enabled;
@@ -5681,7 +5712,7 @@ function toggleReverse(){
  if(!car)return;
  if((roadTrip?.speed??throttle)>1){tell('请先刹停再换挡。');return}
  if(roadTrip){roadTrip.speed=0;roadTrip.cruise=false}
- resetRamp();throttle=0;reverse=!reverse;
+ streetTransmission.reset();resetRamp();throttle=0;reverse=!reverse;
  $('reverse').setAttribute('aria-pressed',String(reverse));
  $('reverse').textContent=reverse?'前进挡':'倒挡';
  tell(reverse?'已挂倒挡，方向键控制车头方向。':'已挂前进挡。')
@@ -6656,7 +6687,7 @@ function setCar(on,direction=0,revoked=false,confirmed=false){
     }
   }
   saveBook();destinations();
-  resetRamp();bodyYaw=heading;reverse=false;wheelTurn=0;$('dashboard').hidden=!on;drivingDashboard?.driving(on);
+  streetTransmission.reset();resetRamp();bodyYaw=heading;reverse=false;wheelTurn=0;$('dashboard').hidden=!on;drivingDashboard?.driving(on);
   $('reverse').textContent='倒挡';$('reverse').setAttribute('aria-pressed','false');
   $('speedometer').textContent='D　0 km/h';
   const style=cars[garage.selected][4];
@@ -6664,7 +6695,7 @@ function setCar(on,direction=0,revoked=false,confirmed=false){
   operate(false);canvas.dataset.model=on?drivenStreetStyle():style;
   drivingLook.reset();if(car!==on)roadContactEpisodes.reset();car=on;delete canvas.dataset.tunnel;throttle=0;air=-1000;trail=[];clearInput();stop();
   $('vehicle').textContent=car?'下车':world63OwnerPlay?'车辆':'开车';race=null;$('run').textContent=car?'计时赛':running?'慢走':'跑步';$('jump').textContent=car?'刹车':'跳跃';
-  canvas.dataset.car=String(car);syncVehiclePlate();tell(car?cars[garage.selected][0]+(world63OwnerPlay?' · W 加速，A/D 转向，S 或空格刹车，R 换挡。也可用方向键或摇杆。':' · 方向键或摇杆驾驶。'):(legacyParkingUnverified?'已临时离车；正式停车位置尚未核验，不能保证跨刷新。':'已停车，可在车库定位。'));canvas.focus({preventScroll:true});lastPaint='';
+  canvas.dataset.car=String(car);syncVehiclePlate();tell(car?cars[garage.selected][0]+(world63OwnerPlay?(transmissionMode==='auto'?' · 自动挡：W 前进，S 停车后倒车，空格刹车；也可用方向键或摇杆。':' · 手动挡：W 加速，A/D 转向，S 或空格刹车，R 换挡。'):' · 方向键或摇杆驾驶。'):(legacyParkingUnverified?'已临时离车；正式停车位置尚未核验，不能保证跨刷新。':'已停车，可在车库定位。'));canvas.focus({preventScroll:true});lastPaint='';
   if(!on){registeredParkingReady=null;registeredPickupPermit=null;void online?.refresh?.()}
   else if(parkingTitle())void beginRegisteredParkingMotion();
 }
