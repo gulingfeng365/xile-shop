@@ -240,7 +240,9 @@ test('household reading rechecks the exact district seal, permissions and day af
   closingCash:2,pantry:0,earned:0,served:1,receipt:{openingCash:2,openingPantry:1,spent:0,bought:0,
    benefit:0,donated:0,received:0,incoming:0,joint:null},members:[
     {local:1,ageGroup:'retired',labourStatus:'retired',occupation:null,openingOccupation:null,work:null,openingWork:null,event:null,
-     earned:0,paidShifts:0,servings:1,buyer:false,daysWithoutFood:0,timeline:[[0,1440,'retired','home']]}]};
+     earned:0,paidShifts:0,servings:1,buyer:false,daysWithoutFood:0,timeline:[[0,480,'home','home'],
+      [480,960,'retired','home'],[960,1085,'home','home'],[1085,1100,'preparing','home'],
+      [1100,1125,'dinner','home'],[1125,1440,'home','home']]}]};
  let calls=0,last,alter=()=>{};
  const env=environment(q);
  env.WORLD63_NATIONAL_LIFE_READER={readHousehold:async request=>{

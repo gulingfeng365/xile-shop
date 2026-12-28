@@ -1,6 +1,7 @@
 // Browser and export share one allowlist. No SQLite, account, authority,
 // environment, signing material or unselected checkpoint fields on disk.
 import {editionOf} from './national-editions.mjs';
+import {lastCollection} from './national-evening.mjs';
 import {check} from './national-roster.mjs';
 
 const format='national-household-read-1';
@@ -24,7 +25,8 @@ export function encodeDistrict(d,b,state,legacyRoles){
  const {policy,day,places}=state.report;
  check(day===state.day&&places.length===d.places.length&&d.district===state.report.district,'portable-source');
  const rides=places.map(p=>p.rides??null);
- const header=new TextEncoder().encode(JSON.stringify({format,d,policy,day,legacyRoles,rides}));
+ const lastPickups=edition(policy)>=12?places.map(lastCollection):undefined;
+ const header=new TextEncoder().encode(JSON.stringify({format,d,policy,day,legacyRoles,rides,lastPickups}));
  const parts=fields(d,b,edition(policy)).map(([Type,n,k,scope])=>{
   const col=(scope?state[scope]:state)[k];
   check(col instanceof Type&&col.length===n,'portable-column');
@@ -42,13 +44,15 @@ export function decodeDistrict(buffer,index,day,makeBook){
  const len=new DataView(buffer).getUint32(0,true);
  check(len>0&&len+4<buffer.byteLength,'invalid-portable-header');
  const data=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(new Uint8Array(buffer,4,len)));
- const {d,policy,legacyRoles,rides}=data;
+ const {d,policy,legacyRoles,rides,lastPickups}=data;
  check(data.format===format&&data.day===day&&d.district===index.district&&d.city===index.city&&
   d.population===index.population&&typeof legacyRoles==='boolean'&&Array.isArray(rides)&&
   d.places.length===rides.length,'wrong-portable-district');
  const version=edition(policy);
  const b=makeBook(d,{legacyRoles});
- const state={day,careers:{},receipts:{},report:{places:rides.map(row=>({rides:row}))}};
+ if(version>=12)check(Array.isArray(lastPickups)&&lastPickups.length===rides.length&&
+  lastPickups.every(n=>Number.isInteger(n)&&(n===0||n>=1140&&n<=1440)),'invalid-portable-collections');
+ const state={day,careers:{},receipts:{},report:{policy,places:rides.map((row,k)=>({rides:row,lastPickup:lastPickups?.[k]}))}};
  let offset=Math.ceil((4+len)/8)*8;
  for(const [Type,n,k,scope] of fields(d,b,version)){
   const column=new Type(buffer,offset,n);

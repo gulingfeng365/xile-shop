@@ -3,6 +3,8 @@
 import {upper,postInfo,dwelling,restoreV3Ranks,child,senior,workedFlag,employedFlag,check} from './national-roster.mjs';
 import {attributes,openingExperience,entryStatus,careerEvent} from './national-careers.mjs';
 import {decodeJoint} from './national-coop.mjs';
+import {planEvening,eveningBlocks,lastCollection} from './national-evening.mjs';
+import {editionOf} from './national-editions.mjs';
 import {foodCollection} from './national-commute.mjs';
 import {passengerTrip} from './national-day-travel.mjs';
 import {routeFor} from './national-worksites.mjs';
@@ -108,8 +110,39 @@ export function districtReader(d,book,origin,state,reserves){
   }
   return {i,h,local,p,flags,events,rank,job,worked,isBuyer,temp,buyAt,route,base,pickup,at};
  }
+ const hasEvening=editionOf(state?.report?.policy)>=12;
+ let evening;
+ function dailySchedule(slot){
+  const s=schedule(slot);
+  if(!hasEvening)return s;
+  const {h,i,local}=s,first=families[h];
+  if(evening?.h!==h){
+   const members=[];
+   for(let j=first;j<families[h+1];j++){
+    const a=j===i?s:schedule(origin+j);
+    members.push({minor:!!(a.flags&child),servings:a.flags>>4,buyer:a.isBuyer,
+     returnAt:a.isBuyer?a.buyAt+60:a.worked?a.job.arrive:0});
+   }
+   const sharedReady=receipts.shared[h]>0?lastCollection(state.report.places[local]):0;
+   const plan=planEvening(day,first-book.places[local].first+1,members,sharedReady);
+   check(plan,'evening-after-midnight');
+   evening={h,blocks:members.map((m,k)=>eveningBlocks(plan,k,m))};
+  }
+  const blocks=evening.blocks[i-first];
+  if(!blocks.length)return s;
+  const {at}=s;
+  s.at=minute=>{
+   const point=at(minute);
+   if(minute>=1080)for(const [from,to,activity] of blocks)if(minute>=from&&minute<to){
+    check(point.activity==='home','evening-away-from-home');
+    return {activity,position:s.base.home,mode:'home'};
+   }
+   return point;
+  };
+  return s;
+ }
  function dayTrace(slot){
-  const {at}=schedule(slot);
+  const {at}=dailySchedule(slot);
   const points=Array.from({length:1440},(_,minute)=>{
    const {activity,mode,position}=at(minute);
    return [activity,mode??null,position?.slice()??null];
@@ -118,7 +151,7 @@ export function districtReader(d,book,origin,state,reserves){
  }
  function person(slot,minute){
   checkMinute(minute);
-  const {i,h,local,p,flags,events,rank,job,worked,isBuyer,temp,buyAt,route,base,pickup,at}=schedule(slot);
+  const {i,h,local,p,flags,events,rank,job,worked,isBuyer,temp,buyAt,route,base,pickup,at}=dailySchedule(slot);
   const {activity,mode,position}=at(minute);
   const area=flags&child?'minor':flags&senior?'retired':'workingAge';
   const applicant=day?events&7:entryStatus(i,origin,0);
@@ -156,6 +189,7 @@ export function districtReader(d,book,origin,state,reserves){
    const billed=bought-Number(!!joint?.lead),ordinaryCost=spent-(joint?.paid??0);
    check(openingCash>=0&&openingPantry>=0&&buyers.length===Number(bought>0||!!joint)&&ordinaryCost>=billed*15&&ordinaryCost<=billed*24,
     'household-balance');
+   if(hasEvening&&shared>0)daily.sharedReady=lastCollection(state.report.places[book.places.findIndex(p=>p.end>h)]);
    daily.receipt={openingCash,openingPantry,joint,incoming,buyer:buyers[0]?.slot??null,benefit,bought,spent,
     donated:Math.max(0,-shared),received:Math.max(0,shared)};
   }

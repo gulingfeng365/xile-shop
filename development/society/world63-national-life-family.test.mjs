@@ -15,9 +15,11 @@ const example=()=>({
   work:{...post,destination:query.place},openingWork:{...post},
   earned:16,paidShifts:1,servings:2,buyer:true,daysWithoutFood:0,
   timeline:[[0,450,'home','home'],[450,480,'outbound','walk'],[480,720,'working','work'],[720,750,'returning','walk'],
-   [750,1080,'home','home'],[1080,1140,'shopping','collect'],[1140,1440,'home','home']]},
+   [750,1080,'home','home'],[1080,1140,'shopping','collect'],[1140,1145,'home','home'],
+   [1145,1160,'preparing','home'],[1160,1185,'dinner','home'],[1185,1205,'helping','home'],[1205,1440,'home','home']]},
   {local:2,ageGroup:'minor',labourStatus:'minor',occupation:null,openingOccupation:null,work:null,openingWork:null,event:null,
-   earned:0,paidShifts:0,servings:1,buyer:false,daysWithoutFood:0,timeline:[[0,1440,'home','home']]}]
+   earned:0,paidShifts:0,servings:1,buyer:false,daysWithoutFood:0,timeline:[[0,1160,'home','home'],
+    [1160,1185,'dinner','home'],[1185,1205,'homework','home'],[1205,1440,'home','home']]}]
 });
 test('a family selector is local, requires a district and day, and never mixes with a registered resident',()=>{
  const url=new URL('https://model.invalid/');
@@ -58,7 +60,10 @@ test('family reply contains one household, balances its purchases and removes al
   h=>h.members[1].buyer=true,h=>h.members[1].occupation='错',h=>h.members[1].openingOccupation='错',
   h=>h.members[1].local--,h=>h.members[0].paidShifts++,h=>h.members[1].daysWithoutFood=1,
   h=>h.members[0].timeline[1][0]++,h=>h.members[0].timeline[2][2]='home',h=>h.members[0].timeline.pop(),
-  h=>h.members[0].timeline[3].push('private'),h=>h.members[0].timeline[0][3]='other'
+  h=>h.members[0].timeline[3].push('private'),h=>h.members[0].timeline[0][3]='other',
+  h=>h.members[0].timeline[7][2]='home',h=>h.members[0].timeline[8][2]='home',
+  h=>h.members[0].timeline[9][2]='homework',h=>h.members[1].timeline[2][3]='bus',
+  h=>{h.members[1].timeline[0][1]--;h.members[1].timeline[1][0]--}
  ]){
   const data=example();patch(data);
   assert.equal(publicModelHousehold(data,query),null,String(patch));

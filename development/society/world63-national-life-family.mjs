@@ -2,6 +2,7 @@
 // Both sides of the private service boundary use the same allowlist. Only
 // catalogue jobs, daily amounts and time ranges are published. Never CIDs,
 // addresses, walking coordinates, other households, or employer accounts.
+import {planEvening,eveningBlocks,eveningActivities} from './offline-district-cycle/national-evening.mjs';
 import {markets,establishment} from '../../site/city2d-employment.js';
 import {industries,jobAt} from '../../site/city2d-jobs.js';
 export const lifeFamilyMode='owner-approved-model-households-v1';
@@ -11,7 +12,7 @@ const amount=(r,keys)=>keys.every(k=>nat(r[k]));
 const sum=(rows,k)=>rows.reduce((n,r)=>n+r[k],0);
 const homeTypes=['house','low-rise','high-rise'];
 const events=[null,'continuing','hire','promotion','transfer','separation','training','studying','inactive','cover'];
-const activities=['home','outbound','working','returning','shopping','study','training','seeking','inactive','retired','rest','cancelled'];
+const activities=[...eveningActivities,'home','outbound','working','returning','shopping','study','training','seeking','inactive','retired','rest','cancelled'];
 const modes=[null,'home','work','walk','waiting','bus','collect'];
 const catalogue=new Map(markets.map(row=>[row.id+'/'+row.sector,row.key]));
 export const validModelPlace=s=>typeof s==='string'&&/^[A-Z0-9-]{3,40}\/(?:main|satellite|town|village|hamlet|dispersed)\/[0-9]{4,7}$/.test(s);
@@ -59,7 +60,26 @@ function readMember(m,expected,district){
   event,earned,paidShifts,servings,buyer,daysWithoutFood,timeline};
 }
 
-export function publicModelHousehold(family,{day,district,place,local,population}){
+// Rebuild the at-home plan from the approved travel windows, portions
+// and final local pickup. Never show a meal to a resident with no food.
+function matchesEvening(day,first,members,sharedReady){
+ const entries=members.map(m=>{
+  let returnAt=0;
+  for(const [,end,what] of m.timeline){
+   if(what!=='home'&&!eveningActivities.includes(what))returnAt=end;
+  }
+  return {minor:m.ageGroup==='minor',buyer:m.buyer,servings:m.servings,returnAt};
+ });
+ const plan=planEvening(day,first,entries,sharedReady);
+ if(!plan)return false;
+ return members.every((m,i)=>{
+  const expected=eveningBlocks(plan,i,entries[i]);
+  const actual=m.timeline.filter(b=>eveningActivities.includes(b[2]));
+  return expected.length===actual.length&&expected.every((b,j)=>b.every((value,k)=>value===actual[j][k]));
+ });
+}
+
+export function publicModelHousehold(family,{day,district,place,local,population,lastPickup}){
  if(!positive(day)||!positive(local)||!positive(population)||!validModelPlace(place)||
   family?.modelOnly!==true||family.day!==day||family.district!==district||family.place!==place||family.local!==local||
   !positive(family.first)||!homeTypes.includes(family.homeType)||!Array.isArray(family.members)||
@@ -75,7 +95,8 @@ export function publicModelHousehold(family,{day,district,place,local,population
  if(joint!==null&&(!joint||![15,18,24].includes(joint.price)||typeof joint.lead!=='boolean'||
   joint.paid!==(joint.lead?Math.ceil(joint.price/2):Math.floor(joint.price/2))))return null;
  const ordinary=bought-Number(!!joint?.lead),cost=spent-(joint?.paid??0);
- if(ordinary<0||cost<15*ordinary||cost>24*ordinary||incoming!==ordinary*2+Number(!!joint)||
+ if(received&&!nat(lastPickup)||!matchesEvening(day,first,members,received?lastPickup:0)||
+  ordinary<0||cost<15*ordinary||cost>24*ordinary||incoming!==ordinary*2+Number(!!joint)||
   members.filter(m=>m.buyer).length!==Number(spent>0)||received&&donated||
   !nat(openingCash+benefit+earned)||openingCash+benefit+earned!==closingCash+spent||
   !nat(openingPantry+incoming+received)||openingPantry+incoming+received!==pantry+served+donated)return null;
@@ -102,5 +123,5 @@ export function householdProjection(reader,firstSlot,request){
    openingOccupation:m.openingJob?.title??null,work:m.job,openingWork:m.openingJob,event,earned,paidShifts,servings,buyer,daysWithoutFood,timeline};
  });
  return publicModelHousehold({modelOnly:true,day,district,place,local,first:data.householdFirst-firstSlot+1,
-  homeType:data.home.type,closingCash,pantry,earned,served,receipt,members},request);
+  homeType:data.home.type,closingCash,pantry,earned,served,receipt,members},{...request,lastPickup:data.sharedReady});
 }

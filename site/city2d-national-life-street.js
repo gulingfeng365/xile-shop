@@ -339,7 +339,7 @@ const labour={employed:'在职',temporary:'代班',minor:'未成年',retired:'�
 const changes={continuing:'继续任职',hire:'入职',promotion:'晋升',transfer:'调岗',separation:'离职',
  training:'培训',studying:'学习',inactive:'未求职',cover:'临时代班'};
 const activities={home:'在家',outbound:'上班途中',working:'在岗',returning:'返程',shopping:'采购',
- rest:'轮休',cancelled:'未能出勤',study:'学习',retired:'退休生活',training:'培训',inactive:'未求职',seeking:'求职'};
+ preparing:'在家备餐',dinner:'在家用餐',homework:'在家温习',helping:'陪伴学习',rest:'轮休',cancelled:'未能出勤',study:'学习',retired:'退休生活',training:'培训',inactive:'未求职',seeking:'求职'};
 const modes={home:'',work:'',collect:'领取餐包',walk:'步行',bus:'乘车',waiting:'候车或候岗'};
 const known=(map,key)=>typeof key==='string'&&Object.hasOwn(map,key);
 const description=([,,activity,mode])=>activities[activity]+(modes[mode]?' · '+modes[mode]:'');

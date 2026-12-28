@@ -2,6 +2,7 @@
 // separate from the employment ledger and the anonymous live scene feed.
 import {lifeDigest,publicCounts,publicLifeHash,lifeMetrics,validLifeCounts,validNationalCounts,validLifeClosure,validLifeProgress} from './world63-national-life-closure.mjs';
 export {publicCounts,lifeMetrics};
+import {lastCollection} from './offline-district-cycle/national-evening.mjs';
 import {visibleJourney,followsJourney} from './world63-national-life-traveller.mjs';
 import {lifeFamilyMode,publicModelHousehold} from './world63-national-life-family.mjs';
 import {readLifeStreet} from './world63-national-life-street.mjs';
@@ -110,7 +111,7 @@ export async function attachLifeReport(env,result,query){
   if(!permitted()||answer?.root!==root||answer.closedHash!==closedHash||
    answer.epochAt!==epochAt||answer.epochId!==epochId)return result;
   const local=moving?answer.family?.local:query.local;
-  const household=publicModelHousehold(answer.family,{day,district,place,local,population:row.population});
+  const household=publicModelHousehold(answer.family,{day,district,place,local,population:row.population,lastPickup:lastCollection(row)});
   if(!household||(moving?answer.journey?.group!==group||answer.journey.minute!==minute||
    answer.journey.after!==after||!followsJourney(household,query):answer.journey!==undefined))return result;
   const destinations=new Set(modelDay.places.map(r=>r.id));
