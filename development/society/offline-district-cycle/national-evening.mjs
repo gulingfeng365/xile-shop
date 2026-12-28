@@ -42,3 +42,26 @@ export function eveningBlocks(plan,i,{minor,servings}){
  if(minor||i===plan.helper)blocks.push([plan.study,plan.study+20,minor?'homework':'helping','home']);
  return blocks;
 }
+
+// Closed v13–15 checkpoints rotate unassigned second portions within a
+// household. A restaurant receipt fixes the actual recipients before
+// any remaining portion is attributed to a meal at home. Never change a
+// child's meal, anyone's fed/unfed status, or the household ledger.
+export function tableServings(members,paid){
+ const totals=[],spare=[],short=[];
+ let seats=0;
+ for(const {minor,lunch,total} of members){
+  const seat=!(minor&&lunch),reserved=Number(!!lunch)+Number(seat);
+  if(!Number.isInteger(total)||total<1||total>(minor?1:2))throw Error('meal-count');
+  if(seat)seats++;
+  if(total>reserved)spare.push(totals.length);
+  if(total<reserved)short.push(totals.length);
+  totals.push(total);
+ }
+ if(paid!==seats||short.length>spare.length)throw Error('meal-count');
+ for(let j=0;j<short.length;j++){
+  totals[spare[j]]--;
+  totals[short[j]]++;
+ }
+ return totals;
+}

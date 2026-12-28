@@ -283,6 +283,8 @@ test('Worker settles all residents by district, restarts, seals groups and balan
   }
  }
  const days=Number(process.env.NATIONAL_LIFE_DAYS??0);
+ const proof=process.env.NATIONAL_PERIOD_PROOF&&JSON.parse(readFileSync(process.env.NATIONAL_PERIOD_PROOF,'utf8'));
+ if(proof)assert.ok(proof.day%30===0&&proof.day>0&&proof.day<=days);
  const ref=process.env.NATIONAL_LIFE_REFERENCE;
  const reference=ref&&readFileSync(ref,'utf8').trim().split('\n').map(x=>JSON.parse(x));
  for(let day=1;day<=days;day++){
@@ -315,6 +317,16 @@ test('Worker settles all residents by district, restarts, seals groups and balan
    assert.equal(x.policy,manifest.policy);
    for(const [key,value] of Object.entries(q))assert.equal(value,x[key],key);
    assert.equal(result.audit.counts.longHungry,x.longHungry);
+  }
+  if(day<30)assert.equal(result.lastMonth,null);
+  if(proof&&day===proof.day){
+   const month=result.lastMonth;
+   assert.equal(month.day,day);
+   assert.deepEqual(month,closed.lastMonth);
+   assert.deepEqual(month,replay.lastMonth);
+   for(const key of ['people','households','zeroIncomePeople','periodIncome'])assert.equal(month[key],proof.national[key],key);
+   for(const key of ['mean','median','gini','s80s20','poverty'])assert.ok(Math.abs(month[key]-proof.national[key])<1e-8,key);
+   t.diagnostic(JSON.stringify({replayedMonth:month}));
   }
   const h=await call('inspect/'+day+'/25000000',last);
   assert.equal(h.places,rows.at(-1).settlements);

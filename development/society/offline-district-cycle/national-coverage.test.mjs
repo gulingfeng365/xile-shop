@@ -305,3 +305,40 @@ test('v15 reconciles separate paying and receiving settlements, period resets an
  report.day=42; // first v15 day after an upgrade within an existing month
  verifyIncome(book,state,rank);
 });
+
+if(!sample)test('published v15 periods close 90 consecutive national days and reconcile transfers through two restarts',()=>{
+ const rows90=rows('history.csv');
+ const summary=JSON.parse(read('summary.json'));
+ assert.equal(rows90.length,90);
+ let prior='';
+ for(const [i,r] of rows90.entries()){
+  assert.equal(r.核账规则,summary.policy);
+  assert.equal(r.日序,i+1);
+  assert.equal(r.前日区存档摘要,prior);
+  assert.match(r.当日区存档摘要,/^[a-f0-9]{64}$/);
+  assert.equal(r.当日核验区数,296);
+  assert.equal(r.期初逐户比对区数,296);
+  assert.equal(r.有餐人数+r.零餐人数,25000000);
+  assert.equal(r.买不起份+r.缺货份,r.缺餐份);
+  assert.equal(r.养老金+r.收入补助,r.缴费);
+  assert.equal(r.家庭期初余额+r.工资+r.居民返还,r.家庭净消费+r.家庭期末余额);
+  if(i)assert.equal(rows90[i-1].家庭期末余额,r.家庭期初余额);
+  prior=r.当日区存档摘要;
+  if((i+1)%30)continue;
+  const proof=JSON.parse(read('month-'+(i+1)+'.json'));
+  const month=rows90.slice(i-29,i+1);
+  assert.equal(proof.policy,r.核账规则);
+  assert.equal(proof.firstDay,i-28);
+  assert.equal(proof.headsSha256,prior);
+  assert.equal(proof.previousHeadsSha256,r.前日区存档摘要);
+  assert.equal(proof.openingHeadsSha256,month[0].前日区存档摘要||null);
+  assert.equal(proof.verifiedBeforeDays,30);
+  for(const [k,col] of Object.entries({...income,earned:'工资',residentReturn:'居民返还'})){
+   assert.equal(proof.flows[k],month.reduce((a,d)=>a+d[col],0));
+  }
+  assert.equal(proof.national.people,summary.population);
+  assert.equal(proof.national.households,summary.households);
+  assert.equal(proof.national.periodIncome,proof.flows.earned+proof.flows.residentReturn);
+ }
+ assert.equal(prior,summary.headsSha256);
+});

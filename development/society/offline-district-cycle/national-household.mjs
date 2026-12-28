@@ -3,7 +3,7 @@
 import {upper,postInfo,dwelling,restoreV3Ranks,child,senior,workedFlag,employedFlag,check} from './national-roster.mjs';
 import {attributes,openingExperience,entryStatus,careerEvent} from './national-careers.mjs';
 import {decodeJoint} from './national-coop.mjs';
-import {planEvening,eveningBlocks,lastCollection} from './national-evening.mjs';
+import {planEvening,eveningBlocks,lastCollection,tableServings} from './national-evening.mjs';
 import {readInsurance} from './national-income.mjs';
 import {adultShare} from './national-wallets.mjs';
 import {dineIn,produce,takeout,community,marketQuotes,mealKinds,unpackOrder,servicePrice,lunchPrice} from './national-dining.mjs';
@@ -184,17 +184,21 @@ export function districtReader(d,book,origin,state,reserves){
    const members=[];
    for(let j=first;j<families[h+1];j++){
     const a=j===i?s:schedule(origin+j);
-    const table=a.order?.kind===dineIn&&!(a.lunch&&a.flags&child);
-    const servings=(a.flags>>4)-Number(!!a.lunch)-Number(table);
-    check(servings>=0,'meal-count');
-    members.push({minor:!!(a.flags&child),servings,buyer:a.isBuyer,
+    members.push({minor:!!(a.flags&child),lunch:a.lunch,total:a.flags>>4,buyer:a.isBuyer,
      returnAt:a.isBuyer?a.buyAt+60:a.mealEnd||(a.worked?a.job.arrive:0)});
+   }
+   const atTable=s.order?.kind===dineIn;
+   const totals=atTable?tableServings(members,s.order.count):members.map(m=>m.total);
+   for(const [k,m] of members.entries()){
+    m.servings=totals[k]-Number(!!m.lunch)-Number(atTable&&!(m.lunch&&m.minor));
+    check(m.servings>=0,'meal-count');
    }
    const sharedReady=receipts.shared[h]>0?lastCollection(state.report.places[local]):0;
    const plan=planEvening(day,first-book.places[local].first+1,members,sharedReady);
    check(plan,'evening-after-midnight');
-   evening={h,blocks:members.map((m,k)=>eveningBlocks(plan,k,m))};
+   evening={h,totals,blocks:members.map((m,k)=>eveningBlocks(plan,k,m))};
   }
+  s.flags=(s.flags&15)|(evening.totals[i-first]<<4);
   const blocks=evening.blocks[i-first];
   if(!blocks.length)return s;
   const {at}=s;
