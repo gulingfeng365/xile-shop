@@ -1,6 +1,7 @@
 // F-only local candidate manager. All changes go through the injected A
 // shadow object store; no formal endpoint, route, data or activation exists.
 import {readFileSync,mkdirSync,existsSync,lstatSync,realpathSync} from 'node:fs';
+import {canonicalAObjectEvidence,validateEngineStageProjection} from './xl-map-02-f-engine-stage.mjs';
 import {createHash,randomBytes} from 'node:crypto';
 import {ruralDistrictShards} from '../../site/city2d-rural-shard-index.js';
 import {districtSites} from '../../site/city2d-development.js';
@@ -15,6 +16,7 @@ import {buildOccupancyReview} from './xl-map-02-f-occupancy.mjs';
 import {exportFObjectDependencies,exportFVisualRecords} from './xl-map-02-f-object-export.mjs';
 const read=p=>JSON.parse(readFileSync(new URL('../../design/world/'+p,import.meta.url)));
 const sha=x=>createHash('sha256').update(JSON.stringify(x)).digest('hex');
+const aSha=x=>createHash('sha256').update(canonicalAObjectEvidence(x)).digest('hex');
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 const byId=rows=>new Map(rows.map(r=>[r.id,r]));
 const raw=r=>{const {objectDigest,geometryDigest,appearanceDigest,...v}=r??{};return v;};
@@ -28,6 +30,7 @@ function exactScope(base,after,declared){
 export function createFVisualDraftManager({a,b,aBoundary,aObjects,delta,aEditor,aJournal=null,journalTestFault,publicSceneReview=null,sceneRegistry=null,sceneCapacityReader=null,architectureReader=null,readAReleaseReview=null,readIntegrationBaseline=null,authorize,maxRevisions=12}={}){
  if(!a||!b||!aBoundary||!aObjects||!delta||typeof aEditor?.createShadowObjectEditor!=='function'||typeof authorize!=='function'||!Number.isSafeInteger(maxRevisions)||maxRevisions<2||maxRevisions>32)
   throw Error('explicit owner candidate dependencies and authorization required');
+ const ownerDigest=typeof delta.shadowObjectValueDigest==='function'?delta.shadowObjectValueDigest:aSha;
  const initialPack=createVisualLayerPackage({a,b});
  const review=buildOccupancyReview({a,b,aBoundary});
  const exp=exportFObjectDependencies(initialPack,review);
@@ -85,11 +88,18 @@ export function createFVisualDraftManager({a,b,aBoundary,aObjects,delta,aEditor,
   states.set(ref,s);return s;
  }
  let current=state(initialPack,firstSnapshot,Object.fromEntries(allDistricts.map(id=>[id,true])),null,start,sourceStore);
+ function stageSummary(s){
+  return s?.parent&&s.journalHandle?{stageId:s.receipt.stageId,receiptDigest:ownerDigest(s.receipt),snapshotDigest:s.receipt.candidateSnapshotDigest,rollbackSnapshotDigest:s.receipt.rollbackSnapshotDigest,journalPin:s.journalEntry.journalPin}:null;
+ }
+ function districtStage(s,id){
+  for(let q=s;q?.parent;q=states.get(q.parent))if(q.receipt.changes.some(c=>c.districtId===id))return q.journalHandle?q:null;
+  return null;
+ }
  function response(s){
   return {schema:'xl-map-02-f-local-draft-state-v1',scope:'local-candidate-only',reference:s.ref,
-   parentReference:s.parent,packageDigest:s.pack.packageDigest,snapshotDigest:s.snapshot.snapshotDigest,aPin:s.pack.aPin,
+   parentReference:s.parent,currentDurableStage:stageSummary(s),packageDigest:s.pack.packageDigest,snapshotDigest:s.snapshot.snapshotDigest,aPin:s.pack.aPin,
    districts:s.pack.layers.map(l=>({districtId:l.districtId,layerDigest:l.layerDigest,revision:l.revision,
-     visible:s.visible[l.districtId],style:structuredClone(l.style),visualCount:s.snapshot.shards.find(q=>q.districtId===l.districtId).visual.length,
+     visible:s.visible[l.districtId],style:structuredClone(l.style),durableStage:districtStage(s,l.districtId)?{...stageSummary(districtStage(s,l.districtId)),districtId:l.districtId}:null,visualCount:s.snapshot.shards.find(q=>q.districtId===l.districtId).visual.length,
      rejectedPhysicalCount:rejectedByDistrict.get(l.districtId).length,
      geometryOnlyBenchCount:benchesByDistrict.get(l.districtId).length})),
    physicalObjectCount:s.snapshot.objects.filter(q=>q.layer==='physical').length,formalPlacementEligible:false,activationEligible:false,formalRights:null,
@@ -335,6 +345,42 @@ export function createFVisualDraftManager({a,b,aBoundary,aObjects,delta,aEditor,
   // current reference immediately before disclosing selected geometry.
   journalGuard(current);
   if(current.ref!==q.reference||!same(pinned.value,current.snapshot.shards.find(x=>x.districtId===id)))invalid(409,'stale-a-district-read');
+  if(q.engineSnapshot){
+   if(q.engineSnapshot!=='1')invalid(400,'invalid-original-engine-snapshot');
+   const realCurrent=!!(captured.parent&&captured.journalHandle),refs=pinned.value.visual;
+   let selected=null,currentStage=null,selectedStage=null;
+   const evidence=s=>{
+    journalGuard(s);const receipt=s.journalHandle?.readStageReceipt(s.receipt.stageId);
+    if(!receipt||!same(receipt,s.receipt)||receipt.candidateSnapshotDigest!==s.snapshot.snapshotDigest||receipt.activationEligible!==false||receipt.changes.some(c=>c.physicalChanged))invalid(409,'original-a-durable-stage-unverified');
+    return stageSummary(s);
+   };
+   if(realCurrent){
+    currentStage=evidence(captured);
+    for(let s=captured;s?.parent;s=states.get(s.parent))if(s.receipt.changes.some(c=>c.districtId===id)){selected=s;break;}
+    if(selected){if(!selected.journalHandle)invalid(409,'original-a-selected-stage-not-durable');selectedStage={...evidence(selected),districtId:id};}
+   }
+   const visible=!!selected&&refs.length>0,records=[];
+   const expected=[...visibleRecords(captured.pack,captured.visible).values()].filter(r=>r.districtIds[0]===id),byRef=new Map(expected.map(r=>[r.id,r]));
+   if(byRef.size!==refs.length||refs.some(r=>!byRef.has(r.id)||ownerDigest(byRef.get(r.id))!==r.digest))invalid(409,'A-visual-source-record-count-mismatch');
+   if(visible){
+    for(const ref of refs){
+     const original=byRef.get(ref.id);if(!original)invalid(409,'A-visual-source-ID-mismatch');
+     const aRecord=(await aRequest(authority,store,'/shadow-object/object?'+new URLSearchParams({snapshotDigest:q.snapshotDigest,id:ref.id}))).value;
+     const {geometryDigest,appearanceDigest,objectDigest,...raw}=aRecord??{};
+     if(objectDigest!==ref.digest||ownerDigest(raw)!==objectDigest||!same(raw,original))invalid(409,'A-visual-source-record-mismatch');
+     records.push(aRecord);
+    }
+   }
+   const body={schema:'xl-map-02-f-selected-engine-snapshot-v1',districtId:id,reference:captured.ref,snapshotDigest:q.snapshotDigest,packageDigest:q.packageDigest,
+    layerDigest:l.layerDigest,sourceDigest:l.sourceDigest,aShardDigest:l.shardDigest,aVisualDigest:pinned.value.visualDigest,aPhysicalDigest:pinned.value.physicalDigest,
+    durable:realCurrent,currentStage,selectedStage,status:selected?(visible?'durable-selected-visual-stage':'durable-selected-visual-closed'):realCurrent?'durable-snapshot-source-index-only':'source-index-no-durable-stage',
+    refs,records,applied:visible,activationEligible:false,formalRights:null};
+   const payload={...body,projectionDigest:sha(body)};
+   try{await validateEngineStageProjection(payload,{source:{id,objects:source.objects,segments:source.segments},expected:{...body,journalPin:captured.journalEntry?.journalPin??null,currentStage:stageSummary(captured),selectedStage:districtStage(captured,id)?{...stageSummary(districtStage(captured,id)),districtId:id}:null},digest:sha,ownerDigest});}catch{invalid(409,'A-engine-stage-projection-unverified');}
+   journalGuard(current);if(current!==captured)invalid(409,'stale-engine-stage-reference');
+   await permit(authority,'geometry-read',id);journalGuard(current);if(current!==captured)invalid(409,'stale-engine-stage-reference');
+   return payload;
+  }
   const scene=publicSceneReview?.rows.find(r=>r.districtId===id);
   let registryEvidence=null;
   if(sceneRegistry){try{registryEvidence=sceneRegistry.read(id);}catch{invalid(409,'stale-scene-registry-pin');}}
@@ -469,11 +515,11 @@ export function createFVisualDraftHttpHandler(manager,{sourceProvider}={}){
  return async req=>{
   const u=new URL(req.url);
   try{
-   if(['/f-draft/geometry','/f-draft/scene-plan','/f-draft/scene-paths','/f-draft/architecture-floor','/f-draft/frontage'].includes(u.pathname)&&req.method==='GET'){
+   if(['/f-draft/geometry','/f-draft/scene-plan','/f-draft/scene-paths','/f-draft/architecture-floor','/f-draft/frontage','/f-draft/engine-snapshot'].includes(u.pathname)&&req.method==='GET'){
     const required=['districtId','reference','snapshotDigest','packageDigest','layerDigest',...(u.pathname==='/f-draft/scene-plan'?['planId','planDigest']:[]),...(u.pathname==='/f-draft/scene-paths'?['reviewDigest','pathDigests',...(u.searchParams.has('planId')||u.searchParams.has('planDigest')?['planId','planDigest']:[])]:[]),...(u.pathname==='/f-draft/architecture-floor'?['buildingId','registryRecordDigest','archiveManifestDigest','archiveDigest','placement','level']:[])];
     if([...u.searchParams.keys()].some(k=>!required.includes(k)||u.searchParams.getAll(k).length!==1)||required.some(k=>!u.searchParams.get(k)))return json({error:'invalid-geometry-query'},400);
     if(typeof sourceProvider!=='function')return json({error:'source-geometry-unavailable'},404);
-    const q=Object.fromEntries(u.searchParams);if(u.pathname==='/f-draft/frontage')q.frontage='1';const value=await manager.readDistrictGeometry(req,q,sourceProvider(q.districtId));
+    const q=Object.fromEntries(u.searchParams);if(u.pathname==='/f-draft/frontage')q.frontage='1';if(u.pathname==='/f-draft/engine-snapshot')q.engineSnapshot='1';const value=await manager.readDistrictGeometry(req,q,sourceProvider(q.districtId));
     const bytes=JSON.stringify(value),etag='"'+sha(value)+'"';
     const headers={'content-type':'application/json','cache-control':'private, no-store','x-content-type-options':'nosniff','vary':'Authorization','etag':etag};
     // Every conditional read already passed current F authorization and A
