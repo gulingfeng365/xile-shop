@@ -13,8 +13,16 @@ export function mountChoicePanel(root,dependencies){
  };
  const line=(name,value)=>{const x=el('div',null,{class:'choice-line'});return add(x,el('span',name),el('strong',value??'未知'))};
  const disabled=s=>s.busy||s.uncertainOutcome;
+ const metricText=(o,k)=>o.fulfillment==='virtual-inventory'&&['deliveryFee','deliveryMs','metres'].includes(k)?'不适用（虚拟到账）':o.metrics[k]??'未知';
+ const orderView=o=>{
+  if(!o.fulfillment||!Array.isArray(o.orderLines))return null;
+  const wrapper=el('div',null,{class:'choice-order-lines'});wrapper.append(el('p','履约方式：'+({pickup:'自取',delivery:'配送','virtual-inventory':'虚拟商品入账户'})[o.fulfillment]));
+  for(const x of o.orderLines){const spec=x.specificationLabel??x.specificationId;
+   wrapper.append(el('p',x.name+' · '+spec+' × '+x.quantity+'；单价 '+(x.unitPrice??'未知')+'；实际库存 '+(o.fulfillment==='virtual-inventory'?'实体库存不适用（目录无库存字段）':x.availableStock??'未知')));
+  }return wrapper;
+ };
  const statusName=o=>({available:'当前已核可供选择，仍需确认',unknown:'未知／未验证',unavailable:'不可用'})[o.availability];
- const reasonLabels={'expired-or-unbounded':'报价过期或有效期未知','independent-vacancy-and-qualification-required':'尚无独立空缺及资格证明','independent-applicant-review-required':'需申请人独立核验','review-only-writer-not-connected':'业务写入尚未接入','static-approach-only-dynamic-coverage-required':'仅静态路径，动态通行未核验','proposed':'原餐柜已核验候选','verified-nonbinding-application-only':'资格、工作点及预算收据已核；仅可提交非绑定申请候选，未录用、未到岗、未发薪','qualification-not-verified':'原资格条件未核验','worksite-reservation-not-verified':'原工作点预留未核验','wage-budget-proof-changed':'原工资／预算证明有变化','paid-waiting-quote':'原等待意图对应的单段票价及当前门控；票与座仍须原原子事务确认','paid-waiting-frame-unknown':'已有等待票价，动态门／座未核验','paid-waiting-full':'当前原座位门控已满'};
+ const reasonLabels={'expired-or-unbounded':'报价过期或有效期未知','independent-vacancy-and-qualification-required':'尚无独立空缺及资格证明','independent-applicant-review-required':'需申请人独立核验','review-only-writer-not-connected':'业务写入尚未接入','static-approach-only-dynamic-coverage-required':'仅静态路径，动态通行未核验','proposed':'原餐柜已核验候选','verified-nonbinding-application-only':'资格、工作点及预算收据已核；仅可提交非绑定申请候选，未录用、未到岗、未发薪','qualification-not-verified':'原资格条件未核验','worksite-reservation-not-verified':'原工作点预留未核验','wage-budget-proof-changed':'原工资／预算证明有变化','paid-waiting-quote':'原等待意图对应的单段票价及当前门控；票与座仍须原原子事务确认','paid-waiting-frame-unknown':'已有等待票价，动态门／座未核验','paid-waiting-full':'当前原座位门控已满','virtual-order-only-no-physical-stock':'仅原虚拟商品账户结算，不代表实体库存、自取或配送','catalogue-no-stock-or-fulfillment':'原目录仅提供商品价，物理库存和履约费用未知','physical-quote-complete':'原同规格数量、库存、营业及必要费用已核；仍需原业务确认'};
  let controller;
  function render(s){
   if(!controller)return;
@@ -53,7 +61,8 @@ export function mountChoicePanel(root,dependencies){
     const card=el('article',null,{class:'choice-card','aria-label':o.label});
     add(card,el('h3',o.label),el('p',statusName(o)),el('small','来源：'+o.source+'；更新 '+o.updatedAt+'；有效至 '+(o.expiresMotionMs!==undefined?o.expiresMotionMs+' 原运动毫秒':(o.expiresAt??'未知')+' 游戏毫秒')+'。'));
     if(o.reason)card.append(el('p',reasonLabels[o.reason]??o.reason,{class:'choice-muted'}));
-    for(const [metric,[label]] of Object.entries(choiceDomains[s.domain].metrics))card.append(line(label,o.metrics[metric]??'未知'));
+    const order=orderView(o);if(order)card.append(order);
+    for(const [metric,[label]] of Object.entries(choiceDomains[s.domain].metrics))card.append(line(label,metricText(o,metric)));
     if(s.mode==='recommended'){
      if(o.score==null)card.append(el('p','推荐评分未知'));
      else card.append(el('p','推荐评分 '+o.score.toFixed(2)+'（仅排序用，不是价格）'));
@@ -73,11 +82,12 @@ export function mountChoicePanel(root,dependencies){
   if(!s.comparison.length)comp.append(el('p','从当前检索结果加入对比'));
   else{
    const grid=el('div',null,{class:'choice-grid'});
-   for(const o of s.comparison){const card=el('article',null,{class:'choice-card'});add(card,el('h4',o.label),el('p',statusName(o)));for(const [k,[label]] of Object.entries(choiceDomains[s.domain].metrics))card.append(line(label,o.metrics[k]??'未知'));card.append(button('移出 '+o.label,()=>controller.compare(o.id),{disabled:disabled(s),key:'remove-'+o.id}));grid.append(card)}comp.append(grid);
+   for(const o of s.comparison){const card=el('article',null,{class:'choice-card'});add(card,el('h4',o.label),el('p',statusName(o)));const order=orderView(o);if(order)card.append(order);for(const [k,[label]] of Object.entries(choiceDomains[s.domain].metrics))card.append(line(label,metricText(o,k)));card.append(button('移出 '+o.label,()=>controller.compare(o.id),{disabled:disabled(s),key:'remove-'+o.id}));grid.append(card)}comp.append(grid);
   }
   const selection=el('section',null,{'aria-label':'重新核验与自主确认'});selection.append(el('h3','自主确认'));
   if(s.selected){const o=s.selected;add(selection,el('p',o.label+' · '+statusName(o)));
-   for(const [k,[label]] of Object.entries(choiceDomains[s.domain].metrics))selection.append(line(label,o.metrics[k]??'未知'));
+   const order=orderView(o);if(order)selection.append(order);
+   for(const [k,[label]] of Object.entries(choiceDomains[s.domain].metrics))selection.append(line(label,metricText(o,k)));
    const actions=el('div',null,{class:'choice-actions'});
    actions.append(button('重新核验价格与资格',()=>controller.validate(),{disabled:disabled(s)||o.availability!=='available',key:'validate'}));
    actions.append(button('确认并交给原业务入口',()=>controller.confirm(),{disabled:disabled(s)||!s.canConfirm||s.confirmed,key:'confirm'}));selection.append(actions);

@@ -1,7 +1,7 @@
 // Browser-independent controller for the four choice views, not a new owner.
 // All search, details and confirmation calls stay on injected authorized APIs.
 export const choiceDomains=Object.freeze({
- shopping:{label:'购物',queryLabel:'商品及规格',metrics:{totalCost:['总价（联邦币）','max'],metres:['距离（米）','max'],deliveryMs:['到货耗时（毫秒）','max'],quality:['品质（原来源尺度）','min']}},
+ shopping:{label:'购物',queryLabel:'商品及规格',metrics:{totalCost:['总价（联邦币）','max'],goodsSubtotal:['商品小计（联邦币）','max'],deliveryFee:['配送费（联邦币）','max'],taxCost:['税费（联邦币）','max'],mandatoryFees:['其他必要费用（联邦币）','max'],metres:['距离（米）','max'],deliveryMs:['到货耗时（毫秒）','max'],quality:['品质（原来源尺度）','min']}},
  jobs:{label:'求职',queryLabel:'职业及岗位',metrics:{wage:['工资（联邦币，原报价周期）','min'],netIncome:['净收入（联邦币，原报价周期）','min'],workMs:['工时（毫秒）','max'],commuteMs:['通勤耗时（毫秒）','max']}},
  housing:{label:'租购住房',queryLabel:'住房类型及租售条件',metrics:{totalCost:['总价（联邦币，同一报价周期）','max'],areaM2:['使用面积（平方米）','min'],metres:['距离（米）','max']}},
  transport:{label:'出行',queryLabel:'起点与目的地',metrics:{durationMs:['耗时（毫秒）','max'],totalCost:['总费用（联邦币）','max'],transfers:['换乘次数','max'],walkingMetres:['步行距离（米）','max'],rideMetres:['已核单段车程（米）','max']}}
@@ -14,6 +14,7 @@ const same=(a,b)=>['epochId','worldVersion','worldMs','regionId','actorScope','m
 const sameLogical=(a,b)=>a&&b&&['epochId','regionId','actorScope'].every(k=>a[k]===b[k])&&a.worldVersion>=b.worldVersion&&a.worldMs>=b.worldMs&&
  ((a.motionMs===undefined&&b.motionMs===undefined)||(Number.isSafeInteger(a.motionMs)&&Number.isSafeInteger(b.motionMs)&&a.clockRevision>=b.clockRevision&&(a.clockRevision>b.clockRevision||a.motionMs>=b.motionMs)));
 const isOption=x=>key(x?.id)&&key(x.version)&&key(x.label)&&['available','unknown','unavailable'].includes(x.availability)&&x.metrics&&typeof x.metrics==='object';
+const sameTerms=(a,b)=>a?.source===b?.source&&a?.fulfillment===b?.fulfillment&&JSON.stringify(a?.metrics)===JSON.stringify(b?.metrics)&&JSON.stringify(a?.orderLines)===JSON.stringify(b?.orderLines);
 const savedEntry=x=>key(x?.id)&&key(x.query);
 function readSaved(storage,k){
  try{const x=JSON.parse(storage?.getItem(k)??'{}'),out={};for(const d of Object.keys(choiceDomains)){
@@ -76,7 +77,7 @@ export function createChoiceInteraction({api,storage,storageKey,limit=10,initial
    const r=await api.validateSelection({domain:s.domain,scope,query:s.query,id:picked.id,version:picked.version});
    if(!active(n))return;
    if(r?.ok!==true||r.authorizesWrite!==false||r.requiresOriginalOwnerConfirmation!==true||!isOption(r.option)||r.option.id!==picked.id||r.option.version!==picked.version||r.option.availability!=='available'||
-      JSON.stringify(r.option.metrics)!==JSON.stringify(picked.metrics)){
+      !sameTerms(r.option,picked)){
     if(isOption(r?.option)&&r.option.id===picked.id){
       s.result.options=s.result.options.map(o=>o.id===picked.id?r.option:o);
       s.comparison=s.comparison.map(o=>o.id===picked.id?r.option:o);
@@ -99,7 +100,7 @@ export function createChoiceInteraction({api,storage,storageKey,limit=10,initial
    markStale(scope);
    const r=await api.validateSelection({domain,scope,query,id:checked.id,version:checked.version});
    if(r?.ok!==true||r.authorizesWrite!==false||r.requiresOriginalOwnerConfirmation!==true||!isOption(r.option)||r.option.id!==checked.id||
-      r.option.version!==checked.version||r.option.availability!=='available'||JSON.stringify(r.option.metrics)!==JSON.stringify(picked.metrics)){
+      r.option.version!==checked.version||r.option.availability!=='available'||!sameTerms(r.option,picked)){
     if(isOption(r?.option)&&r.option.id===checked.id){s.selected=r.option;s.result.options=s.result.options.map(o=>o.id===checked.id?r.option:o)}
     finish(n,'确认条件已变化','未提交，请重新核验');return
    }

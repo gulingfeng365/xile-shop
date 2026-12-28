@@ -2,7 +2,7 @@
 // may supply a scope-bound snapshot; a recommendation is never a transaction.
 export const choiceReadAuthority = Symbol('xl-choice-01 owner read only');
 const domains = Object.freeze({
-  shopping: {totalCost:'min', metres:'min', deliveryMs:'min', quality:'max'},
+  shopping: {totalCost:'min', goodsSubtotal:'min', deliveryFee:'min', taxCost:'min', mandatoryFees:'min', metres:'min', deliveryMs:'min', quality:'max'},
   jobs: {wage:'max', netIncome:'max', workMs:'min', commuteMs:'min'},
   housing: {totalCost:'min', areaM2:'max', metres:'min'},
   transport: {durationMs:'min', totalCost:'min', transfers:'min', walkingMetres:'min', rideMetres:'min'}
@@ -29,9 +29,20 @@ function normalized(row,domain,scope) {
   }
   const expired=row.expiresMotionMs!==undefined?row.expiresMotionMs<=scope.motionMs:row.expiresAt===null||row.expiresAt<=scope.worldMs;
   const state=expired?'unknown':row.availability;
+  let order;
+  if(row.fulfillment!==undefined||row.orderLines!==undefined){
+   if(domain!=='shopping'||!['pickup','delivery','virtual-inventory'].includes(row.fulfillment)||!Array.isArray(row.orderLines)||!row.orderLines.length||row.orderLines.length>20)return null;
+   const lines=row.orderLines.map(x=>{
+    if(!key(x?.sku)||!key(x.specificationId)||!key(x.name)||!(x.specificationLabel===null||typeof x.specificationLabel==='string'&&x.specificationLabel.length<=500)||
+       !nat(x.quantity)||x.quantity<1||!(x.unitPrice===null||nat(x.unitPrice))||!(x.availableStock===null||nat(x.availableStock)))return null;
+    return {sku:x.sku,specificationId:x.specificationId,name:x.name,specificationLabel:x.specificationLabel,quantity:x.quantity,unitPrice:x.unitPrice,availableStock:x.availableStock};
+   });
+   if(lines.some(x=>!x)||new Set(lines.map(x=>x.sku)).size!==lines.length)return null;
+   order={fulfillment:row.fulfillment,orderLines:lines};
+  }
   return {id:row.id,version:row.version,source:row.source,label:row.label,availability:state,
     reason:state!==row.availability?'expired-or-unbounded':key(row.reason)?row.reason:null,
-    updatedAt:row.updatedAt,expiresAt:row.expiresAt,...(row.expiresMotionMs!==undefined?{expiresMotionMs:row.expiresMotionMs}:{}),metrics};
+    updatedAt:row.updatedAt,expiresAt:row.expiresAt,...(row.expiresMotionMs!==undefined?{expiresMotionMs:row.expiresMotionMs}:{}),...(order??{}),metrics};
 }
 function rank(rows,fields,preferences) {
   const ranges=Object.fromEntries(Object.keys(preferences).map(k=>{
