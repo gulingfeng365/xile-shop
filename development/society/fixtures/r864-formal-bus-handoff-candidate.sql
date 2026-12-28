@@ -13,7 +13,7 @@ CREATE UNIQUE INDEX world63_bus_formal_handoff_active_v1 ON world63_bus_formal_h
 CREATE TABLE world63_bus_formal_arrival_v1(
  handoff_id TEXT PRIMARY KEY REFERENCES world63_bus_formal_handoff_v1(handoff_id),
  lease_id TEXT NOT NULL UNIQUE REFERENCES world63_confirmed_bus_rides(lease_id),
- frame_id TEXT NOT NULL,surface_token TEXT NOT NULL,world_version INTEGER NOT NULL,world_ms INTEGER NOT NULL,motion_ms INTEGER NOT NULL,clock_revision INTEGER NOT NULL,
+ frame_id TEXT NOT NULL,surface_token TEXT NOT NULL,mode TEXT NOT NULL CHECK(mode IN ('door','recovered')),ground_revision INTEGER NOT NULL,world_version INTEGER NOT NULL,world_ms INTEGER NOT NULL,motion_ms INTEGER NOT NULL,clock_revision INTEGER NOT NULL,
  x INTEGER NOT NULL,y INTEGER NOT NULL,arrival_receipt TEXT NOT NULL UNIQUE,payload_hash TEXT NOT NULL CHECK(length(payload_hash)=64),
  created_real_ms INTEGER NOT NULL,expires_real_ms INTEGER NOT NULL CHECK(expires_real_ms>created_real_ms)
 );
@@ -83,12 +83,16 @@ WHEN OLD.delivered_motion_ms IS NULL AND NEW.delivered_motion_ms IS NOT NULL AND
 BEGIN
  SELECT RAISE(ABORT,'missing current bus arrival frame') WHERE NOT EXISTS(
  SELECT 1 FROM world63_bus_formal_arrival_v1 i JOIN world63_bus_formal_handoff_v1 b USING(handoff_id)
- JOIN world63_bus_vehicle_frames f ON f.capture_id=i.frame_id JOIN world63_bus_surfaces s ON s.token=i.surface_token
+ JOIN world63_bus_surfaces s ON s.token=i.surface_token
  WHERE i.lease_id=OLD.lease_id AND b.closed_receipt IS NULL AND (b.uid,b.cid,b.generation,b.epoch_id||':'||b.epoch_at)=(OLD.uid,OLD.cid,OLD.generation,OLD.world_epoch)
  AND (i.x,i.y,i.world_ms,i.motion_ms,i.clock_revision)=(OLD.curb_x,OLD.curb_y,NEW.delivered_world_ms,NEW.delivered_motion_ms,OLD.clock_revision)
- AND f.world_epoch=OLD.world_epoch AND f.vehicle_id=OLD.vehicle_id AND f.revision=OLD.clock_revision AND f.world_version=i.world_version AND f.motion_ms=i.motion_ms AND f.world_ms=i.world_ms
- AND json_extract(f.body,'$.surfaceToken')=s.token AND json_extract(f.body,'$.safe')=1 AND json_extract(f.body,'$.doorOpen')=1 AND json_extract(f.body,'$.atStop')=OLD.to_stop AND json_extract(f.body,'$.cycle')=OLD.cycle
- AND (s.world_epoch,s.vehicle_id,s.revision,s.world_version,s.motion_ms,s.surface_version)=(f.world_epoch,f.vehicle_id,f.revision,f.world_version,f.motion_ms,f.surface_version)
+ AND s.world_epoch=OLD.world_epoch AND s.revision=OLD.clock_revision AND s.world_version=i.world_version AND s.motion_ms=i.motion_ms
+ AND (
+   (i.mode='door' AND EXISTS(SELECT 1 FROM world63_bus_vehicle_frames f WHERE f.capture_id=i.frame_id AND f.world_epoch=OLD.world_epoch AND f.vehicle_id=OLD.vehicle_id AND f.revision=OLD.clock_revision AND f.world_version=i.world_version AND f.motion_ms=i.motion_ms AND f.world_ms=i.world_ms
+    AND f.ground_revision=i.ground_revision AND json_extract(f.body,'$.surfaceToken')=s.token AND json_extract(f.body,'$.safe')=1 AND json_extract(f.body,'$.doorOpen')=1 AND json_extract(f.body,'$.atStop')=OLD.to_stop AND json_extract(f.body,'$.cycle')=OLD.cycle
+    AND (s.world_epoch,s.vehicle_id,s.revision,s.world_version,s.motion_ms,s.surface_version)=(f.world_epoch,f.vehicle_id,f.revision,f.world_version,f.motion_ms,f.surface_version)))
+   OR (i.mode='recovered' AND s.vehicle_id='landing:'||OLD.lease_id AND EXISTS(SELECT 1 FROM world63_bus_arrival_windows w JOIN world63_bus_board_evidence e ON e.lease_id=w.lease_id WHERE w.lease_id=OLD.lease_id AND w.frame=i.frame_id AND w.ground_revision=i.ground_revision AND w.opened_motion_ms>=OLD.arrival_phase AND w.opened_motion_ms<=i.motion_ms AND w.opened_world_ms<=i.world_ms))
+ )
  AND i.motion_ms>=OLD.arrival_phase AND i.world_version=(SELECT version FROM society_world WHERE singleton=1)
  AND CAST(unixepoch('subsec')*1000 AS INTEGER) BETWEEN i.created_real_ms AND i.expires_real_ms);
 END;
