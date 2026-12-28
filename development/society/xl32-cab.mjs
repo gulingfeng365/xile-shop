@@ -2,7 +2,7 @@
 // vehicle creation, formal account allocation or pricing-policy change.
 import {cabLegs} from '../../site/city2d-cab-route.js';
 import {cabMayEnter,dispatchCab,cabFareConfirmed} from '../../site/city2d-cab-dispatch.js';
-import {pilotCabRoadWorld,proveCabCorridor} from '../../site/city2d-cab-road-proof.js';
+import {pilotCabRoadWorld,proveCabCorridor,cabPhysicalDoor} from '../../site/city2d-cab-road-proof.js';
 import {vehicleInstanceId} from './world63-registered-vehicle-key.mjs';
 const fares=new Map([['出租车',6],['网约车',8]]);
 const near=(spot,{point})=>spot?.room==='street'&&Math.hypot(spot.x-point.x,spot.y-point.y)<29&&(spot.vehicle===undefined||spot.vehicle===0);
@@ -71,7 +71,10 @@ export function cabAction(s,p,a,check,spot,clock,actor){
   const index=cabLegs.findIndex(l=>l.name===a.from);
   check(index>=0&&cabLegs[1-index].name===a.to&&fares.has(a.mode),'未运营路线');
   check(near(spot,cabLegs[index]),'请到指定候车点');
-  check(proveCabCorridor(pilotCabRoadWorld(s)),'已勘察的接驳道路暂不可用');
+  const world=pilotCabRoadWorld(s);
+  check(proveCabCorridor(world),'已勘察的接驳道路暂不可用');
+  const boardDoor=cabPhysicalDoor(world,index),exitDoor=cabPhysicalDoor(world,1-index);
+  check(boardDoor&&exitDoor,'接驾或下车的实际车门暂不可核验');
   const plans=new Map(),order={id:a.request,mode:a.mode,city:0,from:a.from,to:a.to};
   const ridePlan=tripPlan(s,cabLegs[index],clock);check(ridePlan,'乘车道路暂不可用');
   const cars=rows.filter(c=>eligible(c,a.mode)&&!c.reservation&&!c.reposition).map(c=>{
@@ -87,7 +90,7 @@ export function cabAction(s,p,a,check,spot,clock,actor){
   const car=rows.find(c=>c.id===choice.vehicleId),plan=plans.get(car.id);
   car.reservation={id:order.id,actor,cid:p.cid,generation:p.generation};
   p.cabJourney={...order,actor,cid:p.cid,vehicleId:car.id,index,generation:p.generation,state:'waiting',plan,
-    expires:plan.until+90000,quoteId:a.request,fare:fares.get(a.mode)};
+    expires:plan.until+90000,quoteId:a.request,fare:fares.get(a.mode),boardDoor,exitDoor};
   return [0,'已派实际登记车辆，确认上车时扣费'];
  }
  check(idMatches(q,p,actor)&&q.id===a.id,'行程已变更');
@@ -101,15 +104,21 @@ export function cabAction(s,p,a,check,spot,clock,actor){
   check(q.state==='waiting'&&now>=q.plan.until&&now<q.expires,'车辆未到或已离开');
   check(near(spot,cabLegs[q.index])&&!occupied(p),'请在原站候车');
   check(a.quoteId===q.quoteId&&a.fare===q.fare,'请确认最新报价');
-  check(proveCabCorridor(pilotCabRoadWorld(s)),'已勘察的乘车道路暂不可用');
+  const world=pilotCabRoadWorld(s);
+  check(proveCabCorridor(world),'已勘察的乘车道路暂不可用');
+  const boardDoor=cabPhysicalDoor(world,q.index,spot),exitDoor=cabPhysicalDoor(world,1-q.index);
+  check(boardDoor&&exitDoor,'请走到实际车辆侧门；下车点也须可用');
   const plan=tripPlan(s,cabLegs[q.index],clock);check(plan,'线路暂不可用');
-  car.stopIndex=q.index;q.plan=plan;q.state='riding';
+  car.stopIndex=q.index;q.plan=plan;q.state='riding';q.boardDoor=boardDoor;q.exitDoor=exitDoor;
   const {id,mode,city,from,to,vehicleId,quoteId,fare}=q;
   p.cabReceipt={id,mode,city,from,to,vehicleId,quoteId,fare,receiptId:a.request,status:'settled'};
   s.treasury+=fare;return [-fare,mode+'已出发，车费 '+fare];
  }
  check(a.op==='arrive'&&q.state==='riding'&&now>=q.plan.until&&cabFareConfirmed(q,p.cabReceipt),'尚未到站或回执未核验');
+ const world=pilotCabRoadWorld(s);
+ const landing=cabPhysicalDoor(world,1-q.index,q.exitDoor);
+ check(landing,'原下车侧门暂不可用，保留已付费车程');
  car.stopIndex=1-q.index;delete car.reservation;
- p.cabArrival={id:q.id,generation:p.generation,motionMs:now,to:q.to,point:cabLegs[car.stopIndex].point};
+ p.cabArrival={id:q.id,generation:p.generation,motionMs:now,to:q.to,point:landing,stationPoint:cabLegs[car.stopIndex].point};
  delete p.cabJourney;return [0,'已到站 '+q.to];
 }
