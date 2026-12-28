@@ -11,11 +11,12 @@ import {calibration,check} from './calibration.mjs';
 import {initialize,positions,prepareOrders,shocks} from './orders.mjs';
 import {figures,keys,monthAccounts,yearAccounts} from './accounts.mjs';
 import {indicators} from './indicators.mjs';
+import {householdSamples,industrySamples} from './monthly.mjs';
 
 const sha=text=>createHash('sha256').update(text).digest('hex');
 export const digest=x=>sha(JSON.stringify(x));
-const schema='xl5_macro_scenario_1';
-const files=['engine','calibration','accounts','indicators','overlay','firm-inputs','orders','simulation','money','basket'];
+const schema='xl5_macro_scenario_2';
+const files=['engine','calibration','accounts','indicators','overlay','firm-inputs','orders','simulation','money','basket','monthly','burden'];
 function rootOf(params,scenario){
   const implementation=files.map(f=>sha(readFileSync(new URL('./'+f+'.mjs',import.meta.url))));
   return digest({pin,seed,scenario,shock:shocks[scenario],implementation,params});
@@ -60,14 +61,16 @@ export function scenarioSession({api,clock,initial},params,scenario,saved){
       state.revision===current.revision+1&&api.validateEconomy(state.economy).ok,'unverified monthly state');
     const accounts=monthAccounts(current,state,params,api);
     const stats=indicators(params,state,accounts,previous,series);
-    const snapshot={...stats,source:periods[0].stateHash,accountDigest:digest(accounts),
+    const industries=industrySamples(state,accounts);
+    const households=stats.prices?householdSamples(state,params,stats.prices.prices):[];
+    const snapshot={...stats,sampleDigest:digest([industries,households]),source:periods[0].stateHash,accountDigest:digest(accounts),
       enterpriseDigest:digest(state.economy.enterprises)};
     const next=digest([chain,snapshot]);
     const annual=months.length===11?yearAccounts([...months,accounts],api.APPROVED_TERRITORY_ROWS):null;
     const record={...snapshot,chain:next};
     months=annual?[]:[...months,accounts];
     previous.push(record);chain=next;current=state;
-    return {record:structuredClone(record),accounts:structuredClone(accounts),annual};
+    return {record:structuredClone(record),accounts:structuredClone(accounts),annual,industries,households};
   }
   function retry(){
     check(previous.length>0,'no prior period');
@@ -108,10 +111,11 @@ async function run(){
     const first=series.index+1;
     check(first<=target,'invalid resume horizon');
     while(series.index<target){
-      const {record,accounts,annual}=series.advance();
+      const {record,accounts,annual,industries,households}=series.advance();
       const i=series.index;
       log('periods.jsonl',JSON.stringify(record)+'\n');
       log('month.csv',csv(accounts));
+      log('samples.jsonl',JSON.stringify([industries,households])+'\n');
       if(annual)log('year.csv',csv(annual));
       if(i===6)writeFileSync(join(dir,'month6.json'),JSON.stringify(series.save()));
       const tested=[1,6,12,60,120].includes(i)||i===target;

@@ -60,7 +60,7 @@ export function profiles(city,pay){
     const utilities=prorate(q.utilities,area,85);
     const food=prorate(201500*251,workers*10+children*7,10000);
     const grocery=prorate(food,q.food,basePrices.food);
-    const commute=passes?q.transport*passes:prorate(596,45,1);
+    const commute=passes?q.transport*passes:prorate(q.fuel??596,45,1);
     const essentials=add(rent,grocery,commute,utilities,2*q.goods,q.communications);
     return [name,{workers,children,gross,net,rent,utilities,food:grocery,commute,goods:2*q.goods,
       broadband:q.communications,essentials,remaining:net-essentials,essentialShare:essentials/net,

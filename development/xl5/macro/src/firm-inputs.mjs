@@ -66,7 +66,16 @@ export function recordClosure(e){
 export function sectorPressure(industry,firms){
   // Compare money against money at the current quote and normal staffed
   // capacity, not nominal spending against a count of physical units.
-  const value=firms.reduce((s,e)=>s+e.xl5.normalUnits*e.price,0);
+  const value=firms.reduce((s,e)=>s+Math.min(e.xl5.normalUnits,e.capacity)*e.price,0);
+  if(!firms.length)return 0;
   const target=Math.max(1,value);
   return clamp((industry.demand-target)/target,-.65,.65);
+}
+
+// The index is a pricing signal (four decimals), not a settlement.
+// Reapply it to the original contract quote so rounding the previous
+// month's cent price cannot permanently freeze low-priced goods.
+export function firmQuote(baseCents,index,floor){
+  check(Number.isFinite(index)&&index>0&&Number.isFinite(floor)&&floor>=0,'invalid pricing signal');
+  return Math.max(1,Math.ceil(floor*100),prorate(baseCents,Math.round(index*10000),1000000))/100;
 }

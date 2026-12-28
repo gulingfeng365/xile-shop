@@ -54,11 +54,14 @@ const byCategory={
 export function samplePrices(params,state){
   // Quote observed by the scenario during the month, not the next quote.
   const groups=new Map(),jobs=[];
+  let available=0,weighted=0,eligible=0;
   for(const e of Object.values(state.economy.enterprises)){
+    eligible+=e.xl5.normalUnits*e.xl5.price;
     if(e.lastPeriodKey!==state.lastPeriodKey)continue;
     const r=e.xl5.receipt;
     jobs.push(...payBands(e.xl5,r.workers));
     if(!r.sales)continue;
+    available+=e.xl5.normalUnits*e.xl5.price;weighted+=e.xl5.normalUnits*r.price;
     const g=groups.get(e.industry)??{atBase:0,now:0};
     g.now+=e.xl5.normalUnits*r.price;g.atBase+=e.xl5.normalUnits*e.xl5.price;
     groups.set(e.industry,g);
@@ -79,6 +82,7 @@ export function samplePrices(params,state){
   const median=weightedMedian(jobs,p=>p.salary,p=>p.people);
   const food=prices.food;
   return {kind:'scenario-price-sample',coverage,prices,index:ratio===null?null:ratio*100,
+    quoteShare:available/eligible,tradedProducer:available?100*weighted/available:null,matchedSectors:groups.size,
     foodBase:foodPrice,medianGross:median,baskets:median&&food?median/food:null,
     shiftBaskets:median&&food?median/44/food:null};
 }

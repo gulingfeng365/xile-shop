@@ -13,7 +13,7 @@ export function adaptEngine(dir){
   const swap=(a,b)=>{text=replaceExact(text,a,b)};
   const injected=new URL('./firm-inputs.mjs',import.meta.url).href;
   text="import {add as sumCents} from "+JSON.stringify(new URL('./money.mjs',import.meta.url).href)+";\n"+text;
-  text="import {minor,orderPlan,stockQuote,recordCosts,recordClosure,sectorPressure} from "+JSON.stringify(injected)+";\n"+text;
+  text="import {minor,orderPlan,stockQuote,recordCosts,recordClosure,sectorPressure,firmQuote} from "+JSON.stringify(injected)+";\n"+text;
   swap('const inventoryValue = e.inventory * e.price * e.unitCost;',
        'const inventoryValue = e.xl5.stockValue/100;');
   swap('e.assets = round(Math.max(0, e.cash) + inventoryValue + Math.max(0, e.fixedAssets));',
@@ -65,7 +65,7 @@ export function adaptEngine(dir){
   swap('const gap = (industry.demand - Math.max(industry.supply, EPS)) / Math.max(industry.demand, EPS);',
        'const gap=sectorPressure(industry,firms);');
   swap('round(Math.max(policy.priceFloor, e.price * (industry.priceIndex / Math.max(industry.previousPriceIndex, EPS))))',
-       'round(Math.max(policy.priceFloor, e.price * (industry.priceIndex / Math.max(industry.previousPriceIndex, EPS))),2)');
+       'firmQuote(e.xl5.price,industry.priceIndex,policy.priceFloor)');
   swap('return nonNegative(realised + householdDemand * 0.55 + previous * 0.45);',
        'return Math.min(householdDemand,nonNegative(realised + householdDemand * 0.55 + previous * 0.45));');
   swap('const nominalGdp = sum(industries.map(i => i.valueAdded));','const nominalGdp=sum(industries.map(i=>minor(i.valueAdded)))/100;');
