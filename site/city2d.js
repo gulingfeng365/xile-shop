@@ -4411,6 +4411,25 @@ function verifiedResidentialReturn(saved){
  }))return null;
  return lot
 }
+// Old local indoor checkpoints may have lost their outdoor foot. A lawful
+// current residence is authority for this exact safe exterior only, never a
+// replacement inside position or permission to enter another unit.
+function verifiedResidenceDoorFallback(saved){
+ if(!residentialRestoreRole())return null;
+ const data=society.tradeSnapshot(),right=verifiedHousing(data);
+ if(!Number.isSafeInteger(right?.unit)||!wards[right.unit]||
+    !data.me.homeTitle&&homeLeaseTiming(data)?.active!==true)return null;
+ const home=apartment(right.unit),level=right.floor??1;
+ if(saved.locationId!==home.id||saved.floor!==level||!matchesHomeAddress(home,right,level))return null;
+ const lot=restoreResidentialLot(world,saved),tile=world.at(home.i*width+420,originY(home.j)+280),door=tile?.stops?.[home.id];
+ if(!lot||lot.plotId!==home.id||!tile?.lots?.includes(lot)||tile.lots.filter(q=>q.plotId===home.id).length!==1||!Array.isArray(door))return null;
+ const u=saved.streetX,v=saved.streetY,missing=u==null&&v==null;
+ // A remote or half-present historical position is not permission to return
+ // home. Existing valid street coordinates are handled before this fallback.
+ if(!missing&&(!Number.isFinite(u)||!Number.isFinite(v)||world.at(u,v)!==tile||!(Math.hypot(u-door[0],v-door[1])<29)))return null;
+ return rentalDoorAccess(tile,home.id,(a,b)=>world.at(a,b)===tile&&walkable(a,b,0),
+  (a,b)=>pedestrianRoadPlace(world.at(a,b),a,b),missing?null:[u,v])?.point??null
+}
 function applySavedPose(saved){
  if(!saved)return false;
  if(saved.scene==='indoor'&&saved.locationId){
@@ -4467,9 +4486,19 @@ function applySavedPose(saved){
   // Cabin and room coordinates have no meaning in the national street grid.
   // A rejected residential pose can use only its own verified outdoor step;
   // never jump to a different building or trust a stale role.
-  if(world63OwnerPlay&&national&&residential&&(!residentialRestoreRole()||
-     !coordStreet(saved.streetX,saved.streetY)||
-     pedestrianRoadPlace(world.at(saved.streetX,saved.streetY),saved.streetX,saved.streetY)!==null))return false;
+  if(world63OwnerPlay&&national&&residential){
+   if(!residentialRestoreRole())return false;
+   const u=saved.streetX,v=saved.streetY;
+   const outdoor=coordStreet(u,v)&&world.at(u,v)&&walkable(u,v,0)&&pedestrianRoadPlace(world.at(u,v),u,v)===null;
+   if(!outdoor){
+    const foot=verifiedResidenceDoorFallback(saved);
+    if(!foot){tell('原室内位置未能核实，请在地图上重新前往。');return false}
+    clearInput();path=[];nav='';[x,y]=foot;locationId='street';floor=1;roomArt=null;
+    officialHomeBuild=rentalEntryFoot=null;lastSafeStreet={x,y};delete canvas.dataset.floor;
+    lastPaint='';visualChanged=true;destinations();refresh();
+    tell('原室内落脚点未能核实，已回到现行住所同一安全门外。');return true
+   }
+  }
   if(!coordStreet(saved.streetX,saved.streetY)||!world.at(saved.streetX,saved.streetY)||
      !walkable(saved.streetX,saved.streetY,0))return false;
   x=saved.streetX;y=saved.streetY;
