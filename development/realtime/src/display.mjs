@@ -20,11 +20,15 @@ export function attachDisplay({online,room,authorized,point=p=>p,channel={},drop
   const old=new Map(online.nearby().map(p=>[p.alias,p])),out=[];
   for(const item of client.views.values()){
    const meta=old.get(item.alias),p=point(item,client);
-   if(!p)continue;
+   if(!p||p.kind==='density')continue;
    out.push({...(meta?.vehicle===item.vehicle?meta:{}),...p,room:active,
     actualX:item.x,actualY:item.y,name:'街坊 '+p.alias.slice(0,5)});
   }
   return out;
  }
- return {client,players};
+ function crowds(){
+  if(legacy||active!==room()||!authorized()||online.alias()!==client.self?.alias)return [];
+  return [...client.views.values()].filter(p=>p.kind==='density');
+ }
+ return {client,players,crowds};
 }
