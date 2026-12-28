@@ -1,6 +1,7 @@
 // Source-game visual elevation/section, not a new map/building renderer or
 // change to physical walking, doors, roofs, roads, ownership or signed data.
 import {createHash} from 'node:crypto';
+import {buildNanjingScaleComparison} from './xl-map-02-f-nanjing-reference.mjs';
 import {buildingSolid} from '../../site/city2d-perspective.js';
 import {metre} from '../../site/city2d-grid.js';
 import {layout,roadCenter,localFootwaySpan,onRoad} from '../../site/city2d-streets.js';
@@ -109,9 +110,9 @@ export function buildFFrontageReview({world,review,pack}={}){
      candidatePhysicalRoadWidthChanged:false,actualTravelCapacity:null});
    }
   }
-  const streetGroups=sourceStreetGroups(facades);
+  const streetGroups=sourceStreetGroups(facades),nanjingScale=buildNanjingScaleComparison({districtId:row.districtId,facades,sections,publicSpaces:row.candidates??[]});
   const body={districtId:row.districtId,role:row.role,sourceDigest:row.sourceDigest,aPin:review.aPin,design,
-   facades,sections,streetGroups,coverage:{originalBlocks:row.geometryBlocks.length,originalFacades:facades.length,roadAlignedFacades:facades.filter(x=>x.roadFacingStatus==='source-facing-road-side').length,
+   facades,sections,streetGroups,nanjingScale,coverage:{originalBlocks:row.geometryBlocks.length,originalFacades:facades.length,roadAlignedFacades:facades.filter(x=>x.roadFacingStatus==='source-facing-road-side').length,
     facadesWithExistingVisualSegment:facades.filter(x=>x.existingVisualSegmentIds.length).length,facadesWithExistingVisualPaving:facades.filter(x=>x.existingVisualPavingIds.length).length,modelFloorConflicts:facades.filter(x=>x.modelFloorConflict).length,sourceSections:sections.length,multiBuildingStreetGroups:streetGroups.length},
    sourceModelOnly:true,geometryChanged:false,formalActivationEligible:false};
   return {...body,frontageDigest:hash(body)};
