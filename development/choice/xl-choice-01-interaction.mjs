@@ -47,6 +47,7 @@ export function createChoiceInteraction({api,storage,storageKey,limit=10,initial
  const finish=(n,status,error=null)=>{if(!active(n))return;s.busy=false;s.status=status;s.error=error;emit()};
  const cancel=()=>{searchAbort?.abort();searchAbort=null;serial++;s.busy=false};
  const readRequest=async(cursor,scope,signal)=>api.searchOptions({domain:s.domain,scope,query:s.query,mode:s.mode,sortMetric:s.sortMetric,routeFilter:s.routeFilter,filters:s.filters,preferences:s.preferences,limit,cursor},{signal});
+ const deniedScopeMessage=code=>({'original-formal-transport-role-required':'尚未核验本人原正式票务角色；预览角色不能借用正式车票、座位或候车权限','original-player-session-unverified':'本人原角色或会话授权尚未核验','original-domain-owner-unavailable':'该原业务来源尚未接入或未授权','original-domain-scope-unverified':'当前原业务范围或角色未核验','original-player-scope-changed':'本人原角色、时钟或范围已经变化，请重新检索'})[code]??'原来源暂不可核验';
  const readScope=(domain,opts={})=>api.readScope(domain,{...opts,regionId:s.focusRegionId});
  const inputValid=(o,weights)=>o&&typeof o==='object'&&!Array.isArray(o)&&Object.entries(o).every(([k,v])=>Object.hasOwn(choiceDomains[s.domain].metrics,k)&&typeof v==='number'&&Number.isFinite(v)&&v>=0&&(weights?Number.isSafeInteger(v)&&v<=100:true));
  let pendingOwner=false,pendingReceiptReview=null,pendingReceiptKind=null;
@@ -62,6 +63,7 @@ export function createChoiceInteraction({api,storage,storageKey,limit=10,initial
   try{
    const scope=await readScope(s.domain,{signal:controller.signal});
    if(!active(n))return;
+   if(scope?.authorized===false){reset();finish(n,'不能读取当前选项',deniedScopeMessage(scope.code));return}
    if(!scope||!key(scope.regionId)||!key(scope.epochId)||s.focusRegionId!==null&&scope.regionId!==s.focusRegionId)throw Error('scope');
    if(previous&&!same(previous.scope,scope)){reset();finish(n,'数据版本已变化','请重新检索，不拼接旧页');return}
    const r=await readRequest(cursor,scope,controller.signal);

@@ -8,9 +8,9 @@ export function syntheticDirectory(){
  const dir={readPublicReferences:async()=>({...pin,catalogueComplete:true,formalCompleteness:false,authorizesBusiness:false,rows:[{id:A,kind:'development-site',status:'source-record',digest:'a'.repeat(64)},{id:B,kind:'development-site',status:'source-record',digest:'b'.repeat(64)},...(hallVisible?[{id:hall,kind:'public-entrance',status:'source-record',digest:'c'.repeat(64)}]:[])]}),readPublicPin:async()=>({...pin})};
  return {dir,current:()=>({...pin}),change:()=>{pin={...pin,registryDigest:'3'.repeat(64)};hallVisible=true}};
 }
-export function playerCounterFixture(f,directory,{complete=true,includeHall=false,storeIds=[A,B],quantity=1,fulfillment='pickup',specificationId=originalCounterSpecification}={}){
+export function playerCounterFixture(f,directory,{complete=true,includeHall=false,storeIds=[A,B],scopeFor=null,quantity=1,fulfillment='pickup',specificationId=originalCounterSpecification}={}){
  let stateReads=0,pickupReads=0,staleRegistry=null,proofEnabled=true,afterStateRead=null;
- const actorScope='explicit-isolated-counter-role:'+f.buyer.id,scope=()=>({...f.scope(),regionId,actorScope});
+ const actorScope=typeof scopeFor==='function'?scopeFor().actorScope:'explicit-isolated-counter-role:'+f.buyer.id,scope=()=>typeof scopeFor==='function'?scopeFor():({...f.scope(),regionId,actorScope});
  const basket={fulfillment,lines:[{sku:originalCounterSku,specificationId,quantity}]};
  const readOwnerSnapshot=async({scope:asked,publicDirectory})=>{
   stateReads++;const packet=await f.read(f.buyer),current=scope();
