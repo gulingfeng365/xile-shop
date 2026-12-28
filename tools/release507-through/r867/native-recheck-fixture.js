@@ -26,7 +26,7 @@ async function run(service){
  const stmt=(q,args=[])=>({q,args,bind:(...a)=>stmt(q,a),first:async(column)=>{const x=db.prepare(q).get(...args);return column?x?.[column]??null:x??null},all:async()=>({results:db.prepare(q).all(...args),success:true,meta:{}}),run:async()=>({success:true,meta:db.prepare(q).run(...args),results:[]})});
  const d1={prepare:q=>stmt(q),async batch(stmts){db.exec('BEGIN IMMEDIATE');try{const out=stmts.map(s=>/RETURNING\b/i.test(s.q)?{success:true,results:db.prepare(s.q).all(...s.args)}:{success:true,meta:db.prepare(s.q).run(...s.args),results:[]});db.exec('COMMIT');return out}catch(e){db.exec('ROLLBACK');throw e}}};
  try{
- db.exec('PRAGMA foreign_keys=ON');for(const type of ['table','index','trigger'])for(const row of rows.filter(x=>x.type===type))db.exec(row.sql);db.exec(readFileSync(`${process.env.XILE_THROUGH_REPO}/database/schema.sql','utf8'));
+ db.exec('PRAGMA foreign_keys=ON');for(const type of ['table','index','trigger'])for(const row of rows.filter(x=>x.type===type))db.exec(row.sql);db.exec(readFileSync(`${process.env.XILE_THROUGH_REPO}/database/schema.sql`,'utf8'));
  db.prepare('INSERT INTO users VALUES(?,?,?,?,?,?)').run(uid,uid,'fixture','fixture',0,'2000-01-01');
  db.prepare('INSERT INTO sessions VALUES(?,?,?,?)').run(createHash('sha256').update(token).digest('hex'),uid,'2099-01-01','2000-01-01');
  db.prepare('INSERT INTO bank_accounts(user_id,deposit,card_token,frozen,created_at) VALUES(?,?,?,?,?)').run(uid,100,uid,0,'2000-01-01');
