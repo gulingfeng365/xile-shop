@@ -55,6 +55,7 @@ function receiptPlan(e,before){
    for(const id of new Set(group.map(m=>m.household)))push('departure-confirmed',id);
    for(const r of e.consents)push('adult-consent',r.cid);
    push('destination-occupancy',e.householdId);
+   if(e.ownerEvidence?.singleRenter)push('destination-lease',e.householdId);
    for(const h of e.retainedHousing??[])push('retained-occupancy',h.actualHouseholdId);
    if(e.dependentTransferVerified===true)push('dependent-transfer',e.householdId);
    if(e.dependentCareVerified===true)push('dependent-care',e.householdId);
@@ -81,13 +82,58 @@ function canonicalPlan(e,before,after){
  }
  return wanted;
 }
+// Additional specialization: a separately verified typed lease proves neither
+// departure nor residence. The existing closed before/after roster and home
+// proofs continue to apply. This records only minimal lease evidence.
+function singleRenter(e,proof,before,after){
+ const v=proof.singleRenter;
+ if(v===undefined)return true; // legacy isolated synthetic scenarios unchanged
+ if(!exact(v,['contract','cid','generation','householdId','homeId','district','verifiedBeds','leaseRequestId',
+   'leaseReceiptId','leaseProofDigest','preVacancyDigest','leaseWorldBefore','leaseWorldAfter','leaseTick',
+   'memberRevision','leaseUntilTick','finalTick','occupancyReceiptId','authorizesMove'])||
+   v.contract!=='world63-single-renter-evidence-v1'||e.type!=='form'||e.members?.length!==1||
+   e.housing?.currentTenure!=='renter'||v.cid!==e.members[0].cid||v.generation!==e.members[0].generation||
+   v.householdId!==e.householdId||v.homeId!==e.housing.actualHome||v.district!==e.housing.district||
+   v.verifiedBeds!==e.housing.actualBeds||!N(v.verifiedBeds,1)||!K(v.leaseRequestId)||!K(v.leaseReceiptId)||
+   !H(v.leaseProofDigest)||!H(v.preVacancyDigest)||!K(v.occupancyReceiptId)||v.authorizesMove!==false||
+   !N(v.leaseWorldBefore,1)||v.leaseWorldAfter!==v.leaseWorldBefore+1||v.leaseWorldAfter>e.worldVersion||
+   !N(v.memberRevision,1)||!N(v.leaseTick)||!N(v.finalTick,v.leaseTick)||!N(v.leaseUntilTick,v.finalTick+1))return false;
+ const old=before.people.find(m=>m.cid===v.cid),next=after.people.find(m=>m.cid===v.cid);
+ if(!old||!next||old.household===v.householdId||next.household!==v.householdId||
+   before.people.filter(m=>m.household===old.household).length<2||
+   after.people.filter(m=>m.household===v.householdId).length!==1)return false;
+ const hh=proof.transitions.filter(r=>r.cid===v.cid&&r.eventType==='household'),mv=proof.transitions.filter(r=>r.cid===v.cid&&r.eventType==='residence');
+ if(hh.length!==1||mv.length!==1||hh[0].revision!==v.memberRevision||hh[0].worldVersion>v.leaseWorldBefore||
+   mv[0].expectedRevision!==v.memberRevision||mv[0].worldVersion<v.leaseWorldAfter||mv[0].worldVersion!==e.worldVersion||
+   hh[0].worldMs>mv[0].worldMs)return false;
+ const lease=proof.receipts.find(r=>r.kind==='destination-lease'&&r.subject===v.householdId);
+ const occupancy=proof.receipts.find(r=>r.kind==='destination-occupancy'&&r.subject===v.householdId);
+ return lease?.ref===v.leaseReceiptId&&occupancy?.ref===v.occupancyReceiptId;
+}
+function transitionScope(r,e,proof){
+ if(scopeMatches(r,e))return true;
+ const v=proof.singleRenter;
+ return !!v&&r.eventType==='household'&&r.cid===v.cid&&r.eventId===e.eventId&&r.epochId===e.epochId&&
+   r.epochAt===e.epochAt&&N(r.worldVersion,1)&&r.worldVersion<=v.leaseWorldBefore&&
+   N(r.worldMs,e.epochAt)&&r.worldMs<=e.processedWorldMs;
+}
+function sourceClaims(e,proof){
+ const raw=[e.sourceRef,...proof.receipts.map(r=>r.ref),...proof.transitions.flatMap(r=>[r.requestId,r.proofId])];
+ // Existing typed owner may use the same canonical request/receipt ID; it is
+ // still one source, while the proposal digest is separately consumed.
+ if(proof.singleRenter){const v=proof.singleRenter;
+   if(v.leaseRequestId!==v.leaseReceiptId)raw.push(v.leaseRequestId);
+   raw.push('lease-proof:'+v.leaseProofDigest);
+ }
+ return raw.sort();
+}
 function checks(e,proof){
  try{
-  if(!exact(proof,['before','after','receipts','transitions','claims'])||
+  if(!exact(proof,['before','after','receipts','transitions','claims',...(proof?.singleRenter!==undefined?['singleRenter']:[])])||
     !Array.isArray(proof.receipts)||!Array.isArray(proof.transitions)||
     proof.receipts.length>1024||proof.transitions.length>1024)return null;
   const before=normalizedSnapshot(proof.before),after=normalizedSnapshot(proof.after);
-  if(!before||!after)return null;
+  if(!before||!after||!singleRenter(e,proof,before,after))return null;
   const req=receiptPlan(e,before), actual=proof.receipts.map(r=>{
     if(!exact(r,['kind','subject','ref','verified','committed','eventId','epochId','epochAt','worldVersion','worldMs'])||
       r.verified!==true||r.committed!==true||!K(r.kind)||!K(r.subject)||!K(r.ref)||!scopeMatches(r,e))throw Error('receipt');
@@ -96,15 +142,15 @@ function checks(e,proof){
   if(!unique(req)||!same(req,actual))return null;
   const wanted=canonicalPlan(e,before,after);
   if(!wanted)return null;
-  const claims=[e.sourceRef,...proof.receipts.map(r=>r.ref)];
+  const claims=sourceClaims(e,proof);
   const byActor=new Map();
   for(const r of proof.transitions){
     if(!exact(r,['eventType','data','cid','ordinal','generation','requestId','proofId','verified','committed','eventId','epochId','epochAt','worldVersion','worldMs','expectedRevision','revision','priorStateHash','nextStateHash'])||
-      !wanted.has(r.cid)||r.verified!==true||r.committed!==true||!scopeMatches(r,e)||
+      !wanted.has(r.cid)||r.verified!==true||r.committed!==true||!transitionScope(r,e,proof)||
       !K(r.requestId)||!K(r.proofId)||!N(r.expectedRevision,1)||r.revision!==r.expectedRevision+1||
       !H(r.priorStateHash)||!H(r.nextStateHash)||r.priorStateHash===r.nextStateHash)return null;
     const a=byActor.get(r.cid)??[];a.push(r);byActor.set(r.cid,a);
-    claims.push(r.requestId,r.proofId);
+    // All individually consumed refs are included by sourceClaims.
   }
   for(const [cid,{prior,next,arr}] of wanted){
     const actual=(byActor.get(cid)??[]).slice().sort((a,b)=>a.expectedRevision-b.expectedRevision);
@@ -135,7 +181,7 @@ export function ownerReplayRecord(record,epoch,eventRef){
  if(!x||!allowed.includes(x.type)||x.synthetic!==true||x.formal!==false||x.verified!==true||
    x.sourceRef!==eventRef||!K(x.eventId)||x.epochId!==epoch.epochId||x.epochAt!==epoch.epochAt||
    !N(x.worldVersion,1)||!N(x.processedWorldMs,epoch.epochAt)||!N(x.expectedRevision)||x.ownerEvidence!==undefined||
-   !exact(p,['before','after','receipts','transitions']))return null;
+   !exact(p,['before','after','receipts','transitions',...(p?.singleRenter!==undefined?['singleRenter']:[])]))return null;
  const base=['epochId','epochAt','worldVersion','processedWorldMs','type','expectedRevision','synthetic','formal','verified','eventId','sourceRef','consents'];
  const extra=x.type==='retire'?['member','retirementConfirmed','releasedAssignmentId']:
    ['householdId','members','departureVerified','housing','retainedHousing','dependentTransferVerified','dependentCareVerified'];
@@ -145,8 +191,7 @@ export function ownerReplayRecord(record,epoch,eventRef){
   // object after verification and keeps durable replay equality deterministic.
   const raw=json({event:x,proof:p});if(raw.length>1500000)return null;
   const copy=JSON.parse(raw),e=copy.event,proof=copy.proof;
-  proof.claims=[e.sourceRef,...proof.receipts.map(r=>r.ref),
-    ...proof.transitions.flatMap(r=>[r.requestId,r.proofId])].sort();
+  proof.claims=sourceClaims(e,proof);
   e.ownerEvidence=proof;
   return checks(e,proof)?e:null;
  }catch{return null}
@@ -154,7 +199,8 @@ export function ownerReplayRecord(record,epoch,eventRef){
 export function ownerReplayBefore(s,e){
  if(s.ownerReplay!==true||!allowed.includes(e.type))return null;
  const x=checks(e,e.ownerEvidence);
- return x&&same(snapshot(s),x.before)?e.ownerEvidence.claims:null;
+ return x&&same(snapshot(s),x.before)&&(!e.ownerEvidence.singleRenter||e.ownerEvidence.transitions.every(t=>
+   t.worldVersion>=s.worldVersion&&t.worldMs>=s.processedWorldMs))?e.ownerEvidence.claims:null;
 }
 export function ownerReplayAfter(s,e){
  const x=checks(e,e.ownerEvidence);
