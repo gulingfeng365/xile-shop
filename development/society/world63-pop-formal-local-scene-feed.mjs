@@ -299,20 +299,34 @@ export async function readAuthorizedFormalLocalScene(env,user,authority,url,appe
    // Separate anonymous position sample, never put a real employee into
    // modelPlans. Keep the existing cap and exclude the legacy layer envelope.
    const topology=await canonicalMapHash(nextMap);
-   const walkers=workdayView&&await readWorkdayStreet(db,next,topology,Date.now());
-   const show=walkers&&Math.hypot(row.x-walkers.x,row.y-walkers.y)<=1500&&
+   const pilotAt=Date.now();
+   let walkers=workdayView&&await readWorkdayStreet(db,next,topology,pilotAt);
+   let show=walkers&&Math.hypot(row.x-walkers.x,row.y-walkers.y)<=1500&&
     !blocker('street',walkers.x,walkers.y,nextMap.map,true)&&
     pedestrianRoadPlace(nextMap.map.at(walkers.x,walkers.y),walkers.x,walkers.y)!=='road';
    let samples=[];
    if(nationalView){
-    samples=(await readNationalWorkdayStreet(env,next,nextMap.map,topology)).filter(w=>
-     Math.hypot(row.x-w.x,row.y-w.y)<=1500&&(!show||Math.hypot(walkers.x-w.x,walkers.y-w.y)>=32)).slice(0,show?11:12);
+    const verified=await readNationalWorkdayStreet(env,next,nextMap.map,topology);
+    const verifiedAt=Date.now();
     // The NPC proof is asynchronous. Do not cross a life, room, account,
     // vehicle, position or map change during those additional reads.
     const latest=await db.prepare(viewportSQL).bind(user).first();
-    if(!actorReady(latest,user,last,Date.now())||['cid','generation','x','y','epochId','epochAt',
+    const sentAt=Date.now();
+    if(!actorReady(latest,user,last,sentAt)||['cid','generation','x','y','epochId','epochAt',
       'onlineSince','works','development','fronts'].some(k=>latest[k]!==next[k])||latest.seen<next.seen)
      return absent('viewport-changed');
+    // The final viewer fence is another asynchronous database read. Do not
+    // revive expired positions or let an expired pilot reserve a display slot.
+    if(sentAt<verifiedAt||verifiedAt<pilotAt)show=false;
+    else{
+     if(show){
+      walkers={...walkers,ttl:walkers.ttl-(sentAt-pilotAt)};
+      show=walkers.ttl>0;
+     }
+     samples=verified.map(w=>({...w,ttl:w.ttl-(sentAt-verifiedAt)})).filter(w=>
+      w.ttl>0&&Math.hypot(row.x-w.x,row.y-w.y)<=1500&&
+      (!show||Math.hypot(walkers.x-w.x,walkers.y-w.y)>=32)).slice(0,show?11:12);
+    }
    }
    return reply({ok:true,available:true,source:'formal-npc-visual-viewport-v1',formalPresence:false,
     viewerScope,viewerCid:row.cid,viewerGeneration:row.generation,viewport:{city,district,x:row.x,y:row.y,seen:row.seen,radius:1500},

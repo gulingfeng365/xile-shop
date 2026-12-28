@@ -160,7 +160,7 @@ test('authorized materialized street reads current appointments and immutable re
    .run(epochId,epochAt,p.proofId,p.kind,p.ordinal,p.cid,p.generation,p.expectedRevision,p.worldVersion,p.payloadHash,p.authorityDomain);
  }
  const assigned=[];
- for(const ordinal of [47,48,49,50,51,52,53,54,55,46]){
+ async function assign(ordinal){
   const base={epochId,epochAt,worldVersion,ordinal,generation:1};
   const populationReference=resolveGeneratedPopulation(ordinal,base).populationReference;
   const q={...base,populationReference,sourceKind:'generated-npc',sourceRevision:0,sourceKey:populationReference,
@@ -176,7 +176,9 @@ test('authorized materialized street reads current appointments and immutable re
   await event('life-state',{lifeState:'active',age:29});
   if(ordinal!==53)await event('appointment',{assignmentId:'private-job-'+ordinal,roleKey:'base:0',employerId:'private-employer',sector:2});
   assigned.push({q,event});
+  return q;
  }
+ for(const ordinal of [47,48,49,50,51,52,53,54,55,46])await assign(ordinal);
  const topology=sha(['formal-motion-topology-v1',epochId,epochAt,{},{},[]]),now=Date.now();
  for(const {q:{ordinal,cid}} of assigned){
   const [a,b]=points[ordinal===47||ordinal===49?1:ordinal===48?2:3],kind=ordinal===51?'hold':'walk';
@@ -195,9 +197,9 @@ test('authorized materialized street reads current appointments and immutable re
  db.prepare=s=>{
   if(s.includes('WITH h AS MATERIALIZED')){
    const plan=sql.prepare('EXPLAIN QUERY PLAN '+s).all().map(x=>x.detail);
-   assert.ok(plan.some(x=>x.includes('SEARCH world63_formal_motion_heads USING INDEX world63_formal_motion_scene_index')));
+   assert.equal(plan.filter(x=>x.includes('SEARCH world63_formal_motion_heads USING INDEX world63_formal_motion_scene_index')).length,2);
    assert.ok(plan.some(x=>x.includes('society_pop_source_cid_idx')));
-   assert.ok(!plan.some(x=>x.startsWith('SCAN ')&&!['SCAN h','SCAN sqlite_schema'].includes(x)),plan.join(' '));
+   assert.ok(!plan.some(x=>x.startsWith('SCAN ')&&!['SCAN h','SCAN sqlite_schema','SCAN west','SCAN east'].includes(x)),plan.join(' '));
    inspected++;
   }
   return original(s);
@@ -248,4 +250,88 @@ test('authorized materialized street reads current appointments and immutable re
  sql.exec("UPDATE world63_formal_motion_heads SET seq=1 WHERE subject_key IN ('47','49')");
  for(const i of [0,2])await assigned[i].event('leave',{assignmentId:'private-job-'+assigned[i].q.ordinal});
  assert.equal((await get()).workdayWalks,undefined);
+
+ // Advance past earlier samples. Build a single-sided crowd where the first
+ // 24 by recency contain 12 bad proofs and 12 copies of one valid location.
+ // A full extra batch west of the circular viewport must not starve them.
+ let clock=now+3000;
+ t.mock.method(Date,'now',()=>clock);
+ const approved=[];
+ const ranges=JSON.parse(sql.prepare('SELECT ranges_json FROM society_pop_generated_ranges WHERE ordinal_first<=46 LIMIT 1').get().ranges_json);
+ for(const [start,end] of ranges){
+  for(let n=Math.max(1000,start);n<=end&&approved.length<36;n++)approved.push(n);
+  if(approved.length===36)break;
+ }
+ assert.equal(approved.length,36);
+ const [vx,vy]=points[0],east=[];
+ for(let dx=40;dx<=600;dx+=40)for(let dy=-260;dy<=260;dy+=40){
+  const a=vx+dx,b=vy+dy;
+  if(legal(a,b)&&legal(a-1,b))east.push([a,b]);
+ }
+ assert.ok(east.length>=13);
+ for(let i=0;i<36;i++){
+  const {ordinal,cid}=await assign(approved[i]);
+  const [a,b]=east[i<24?0:i-23];
+  const k=[epochId,epochAt,'generated-npc',String(ordinal),cid,1,'crowd-'+ordinal,0,'walk'];
+  const source='direction:east',hash=sha([...k,source,[a-1,b],[a,b],topology]);
+  sql.prepare('INSERT INTO world63_formal_motion_receipts VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
+   .run(...k,worldVersion,processedMs,clock-i,topology,a-1,b,a,b,source,i<12?'0'.repeat(64):hash);
+ }
+ sql.prepare('UPDATE society_presence SET seen=?').run(clock);
+ const decoy=sql.prepare('INSERT INTO world63_formal_motion_heads VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)');
+ for(let i=0;i<48;i++)decoy.run(epochId,epochAt,'generated-npc',String(200+i),'decoy-'+i,1,1,worldVersion,
+  processedMs,clock,topology,vx-1400,vy+1200+i,'outside-'+i);
+ const changed=sql.prepare('SELECT total_changes() n').get().n;
+ const start=db.reads;
+ await get({});
+ const baseline=db.reads-start,prior=db.reads;
+ const dense=await get();
+ const extra=db.reads-prior-baseline;
+ t.diagnostic('Dense street extra read statements: '+extra);
+ assert.ok(extra>=3&&extra<=7);
+ assert.equal(dense.workdayWalks?.length,12,JSON.stringify(dense.workdayWalks));
+ assert.equal(dense.modelPlans.length,0);
+ assert.deepEqual(dense.workdayWalks.map(w=>[w.x,w.y]),east.slice(0,12));
+ assert.equal(sql.prepare('SELECT total_changes() n').get().n,changed);
+ // Even in-circle western heads without receipts cannot fill the quota
+ // ahead of nearer eastern candidates by x-index order alone.
+ sql.exec("UPDATE world63_formal_motion_heads SET y=y-1200 WHERE cid LIKE 'decoy-%'");
+ assert.deepEqual((await get()).workdayWalks,dense.workdayWalks);
+ let fences=0,elapsed=100;
+ const delayed={prepare(s){
+  const statement=original(s);
+  if(!s.startsWith('SELECT u.id uid,p.room,'))return statement;
+  return {bind(...args){return {async first(){
+    if(++fences===3)clock+=elapsed;
+    return statement.bind(...args).first();
+  }}}};
+ }};
+ const aged=await get({...mode,XILE_DB:delayed});
+ assert.equal(aged.workdayWalks[0].ttl,dense.workdayWalks[0].ttl-elapsed);
+ fences=0;elapsed=2400;
+ const expired=await get({...mode,XILE_DB:delayed});
+ assert.equal(fences,3);
+ assert.equal(expired.available,true);
+ assert.equal(expired.workdayWalks,undefined);
+});
+import {workdaySnapshot,addWorkdayWalker} from '../../site/city2d-workday-street.js';
+test('street packets cannot revive expired samples, collide with the pilot or cross version and viewport boundaries',()=>{
+ const packet={modelPlans:[],viewport:{x:0,y:0},workdayStreetSource:'verified-materialized-street-v1',
+  workdayWalk:{x:100,y:0,dir:1,ttl:500},
+  workdayWalks:[{x:101,y:0,dir:1,ttl:1000},{x:200,y:0,dir:1,ttl:800},{x:320,y:0,dir:-1,ttl:1100},
+   {x:350,y:0,dir:1,ttl:1200,cid:'hidden'},{x:1500,y:1,dir:1,ttl:1200}]};
+ const walk=workdaySnapshot(packet,1000);
+ const seen=(stamp,x=0,worldVersion=7)=>{
+  const result=[];
+  addWorkdayWalker(result,walk,stamp,{x,y:0,worldVersion},{worldVersion:7});
+  return result.map(p=>p.x);
+ };
+ assert.deepEqual(seen(1100),[100,200,320]);
+ assert.deepEqual(seen(1500),[200,320]);
+ assert.deepEqual(seen(1800),[320]);
+ assert.deepEqual(seen(2100),[]);
+ assert.deepEqual(seen(1100,-1500),[]);
+ assert.deepEqual(seen(1100,0,8),[]);
+ assert.deepEqual(seen(1600,201),[320]);
+ assert.equal(workdaySnapshot({...packet,workdayWalk:null,sceneLayer:'base'},1000),null);
 });

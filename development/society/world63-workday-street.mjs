@@ -45,14 +45,23 @@ const integer=Number.isSafeInteger;
 const digest=async text=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(text))),
  b=>b.toString(16).padStart(2,'0')).join('');
 
-// Limit before joining any registry. Re-read the identical bounded projection
-// after asynchronous proof validation. No scan of the population or job market.
-const candidates=`WITH h AS MATERIALIZED (
- SELECT * FROM world63_formal_motion_heads INDEXED BY world63_formal_motion_scene_index
+// Two disjoint seeks on the existing x/y index, starting at the viewer.
+// Each can supply the whole shortlist if the other side is empty. Ordering
+// by radial distance happens on at most 96 rows, never the whole x stripe.
+const side=order=>`SELECT *, (x-?)*(x-?)+(y-?)*(y-?) AS distance2
+ FROM world63_formal_motion_heads INDEXED BY world63_formal_motion_scene_index
  WHERE epoch_id=? AND epoch_at=? AND subject_kind='generated-npc'
  AND x BETWEEN ? AND ? AND y BETWEEN ? AND ? AND real_ms>? AND real_ms<=?
  AND topology_hash=? AND seq>0 AND generation=1 AND subject_key<>'46'
- AND last_request NOT LIKE 'bakery-commute:%' AND last_request NOT LIKE 'npc-return-bridge:%' LIMIT 48
+ AND last_request NOT LIKE 'bakery-commute:%' AND last_request NOT LIKE 'npc-return-bridge:%'
+ AND distance2 BETWEEN 1024 AND 2250000
+ ORDER BY x ${order},y ${order} LIMIT 48`;
+const candidates=`WITH h AS MATERIALIZED (
+ SELECT * FROM (
+  SELECT * FROM (${side('DESC')}) AS west
+  UNION ALL
+  SELECT * FROM (${side('ASC')}) AS east
+ ) AS nearby ORDER BY distance2,real_ms DESC,subject_key LIMIT 48
 )
 SELECT h.*,r.x0,r.y0,r.payload_hash,r.source_receipt,m.ordinal,m.revision,m.current_json,m.state_hash,
  m.population_ref,a.manifest_id,j.payload_json appointment,j.payload_hash job_hash,
@@ -119,7 +128,7 @@ WHERE w.singleton=1 AND w.version=? AND json_extract(w.body,'$.now')=? AND json_
  AND (f.expected_seq<h.seq-1 OR (f.request_id=h.last_request AND f.operation='street-walk' AND f.room_before='street'
  AND f.world_version=h.world_version AND f.world_ms=h.world_ms AND f.real_ms=h.real_ms
  AND (f.street_x0,f.street_y0,f.street_x,f.street_y)=(r.x0,r.y0,h.x,h.y)))))
- ORDER BY h.real_ms DESC,h.subject_key LIMIT 12`;
+ ORDER BY h.real_ms DESC,h.distance2,h.subject_key LIMIT 48`;
 
 async function verified(r,map,staticRevision){
  const {x,y,x0,y0}=r,dx=x-x0,dy=y-y0,d=Math.hypot(dx,dy);
@@ -165,18 +174,24 @@ export async function readNationalWorkdayStreet(env,viewer,map,topologyHash){
  try{
   const scope=await release.resolve(env,viewer);
   if(scope.phase==='blocked'||scope.phase==='active'&&scope.topologyHash!==topologyHash)return [];
-  const stmt=env.XILE_DB.prepare(candidates).bind(epochId,epochAt,x-1500,x+1500,y-1500,y+1500,
-   now-2500,now,topologyHash,version,processedMs);
+  const bounds=(lo,hi)=>[x,x,y,y,epochId,epochAt,lo,hi,y-1500,y+1500,now-2500,now,topologyHash];
+  const stmt=env.XILE_DB.prepare(candidates).bind(...bounds(x-1500,x-1),...bounds(x,x+1500),version,processedMs);
   const read=async()=>{
    const a=await stmt.all();
-   if(a.success===false||!Array.isArray(a.results)||a.results.length>12)throw Error('street unavailable');
+   if(a.success===false||!Array.isArray(a.results)||a.results.length>48)throw Error('street unavailable');
    return a.results;
   };
-  const rows=await read(),proofs=new Set();
+  // Bad proofs and overlapping walkers must not consume display slots.
+  // Only verified records may suppress a later neighbour.
+  const rows=await read(),proofs=new Set(),chosen=[];
   for(const r of rows){
    const distance=Math.hypot(x-r.x,y-r.y);
-   if(distance<32||distance>1500)continue;
-   try{if(await verified(r,map,scope.staticMapRevision))proofs.add(JSON.stringify(r))}catch{}
+   if(distance<32||distance>1500||chosen.some(p=>Math.hypot(p.x-r.x,p.y-r.y)<32))continue;
+   try{
+    if(!await verified(r,map,scope.staticMapRevision))continue;
+    proofs.add(JSON.stringify(r));chosen.push(r);
+    if(chosen.length===12)break;
+   }catch{}
   }
   if(!proofs.size||!release.equal(scope,await release.resolve(env,viewer)))return [];
   const result=[],latest=await read(),stamp=Date.now();
