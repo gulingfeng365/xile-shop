@@ -1,0 +1,55 @@
+{
+  "dryPack": {
+    "prior": {
+      "active": "680530e0-29d2-4de7-8e52-07a33f527d08",
+      "main": "3bcfd1dc8ac9d70b0141a6623009a624caaa5de62a71dfafdc05a4759bc3cc5e",
+      "motion": "770e7464d54a6b35817dc7015464609f2c65cdb4ea65d97b8c2ffad7d5d93106",
+      "scope": "bb360d8e74a6bd611479b398de85335e853eed61e37f5b367f44c254262f8251",
+      "guard": "eca81934b187335fe6e99325ab0f76131d306883181c0ebcb34d23311232a0d3",
+      "ui": "b3a4cba6c8ba2c71c92cb22c325ca3ead2bce385d3b31402c23e5b5e721dcf47",
+      "city": "0dec2e8ea6e62948011d96c44ef429ffe27091c70ccd0d6b3c48a96f5a3a7a84",
+      "shell": "b9c71bd494450c2d79cbb679e3162abb5ec043cb9599dc9a84f569bd7ed5d13a"
+    },
+    "modules": 59,
+    "bindings": 81,
+    "unchangedModules": 56,
+    "changedAssets": [
+      "/city2d-formal-encounter.js",
+      "/city2d.js",
+      "/open-world.html"
+    ],
+    "unchangedAssetCount": 264,
+    "main": "3d12316844a563d5447af3252cb4823d30824692f6ba03c8ace0baff0a5786ae",
+    "newAssets": [
+      [
+        "/city2d-formal-encounter.js",
+        "0cc96ffa0de65cabd7272f4f1d112c8734bdf6689c658d75174819c1264ab71c"
+      ],
+      [
+        "/city2d.js",
+        "bb77b8a2ac475ee0a747f298a1da70fedb49078245af22b03ff73bd4843f0d47"
+      ],
+      [
+        "/open-world.html",
+        "cd609abc4e9cf4a51433661d4c10d73afbd814de156dc12512b310c215e38ad9"
+      ]
+    ]
+  },
+  "actualReadonlyCurrentTarget": {
+    "playerSeq": 15,
+    "targetSeq": 0,
+    "within420": 1,
+    "playerCurrent": 1,
+    "historical": 1,
+    "playerReceipt": "hold",
+    "targetReceipt": "generated-scene-anchor",
+    "playerMatched": 1,
+    "targetMatched": 1,
+    "oldKnown": 1,
+    "exactV2": 1,
+    "exactActiveMember": 1,
+    "noEconomicPrincipal": 1
+  },
+  "productionWrites": 0,
+  "releaseActivated": false
+}
