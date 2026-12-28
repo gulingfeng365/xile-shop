@@ -35,7 +35,8 @@ export async function startCandidateConsoleWeb({controller,authorize,port=0,toke
      if(req.method==='GET'&&path==='/console.css')return respond(200,css,'text/css; charset=utf-8');
      if(req.method==='GET'&&path==='/shard-client.mjs')return respond(200,shardScript,'text/javascript; charset=utf-8');
      const sourceUrl=new URL(path,origin),sourcePin=sourceUrl.pathname==='/api/shard-source-pin',
-       sourceRoute=['/shadow-map/manifest','/shadow-map/shard'].includes(sourceUrl.pathname);
+       footwayRoute=['/shadow-footway-evidence/district','/shadow-footway-evidence/door'].includes(sourceUrl.pathname),
+       sourceRoute=footwayRoute||['/shadow-map/manifest','/shadow-map/shard'].includes(sourceUrl.pathname);
      if(req.method==='GET'&&(sourcePin||sourceRoute)){
        if(!eq(req.headers.authorization,'Bearer '+token))return respond(403,{ok:false,error:'Local console token required'});
        if(await authorize(req,{phase:'before-map-source',path:sourceUrl.pathname})!==true)return respond(403,{ok:false,error:'Local source authorization denied'});
@@ -43,7 +44,8 @@ export async function startCandidateConsoleWeb({controller,authorize,port=0,toke
          if(sourceUrl.search||typeof controller.readShardSourcePin!=='function')return respond(404,{ok:false,error:'No selected candidate source'});
          const pin=await controller.readShardSourcePin();if(await authorize(req,{phase:'after-map-source',path:sourceUrl.pathname})!==true)return respond(403,{ok:false,error:'Local source authorization denied'});return respond(200,pin);
        }
-       if(typeof controller.readShardClientResponse!=='function')return respond(404,{ok:false,error:'No selected candidate source'});
+       const readSource=footwayRoute?controller.readFootwayEvidenceResponse:controller.readShardClientResponse;
+       if(typeof readSource!=='function')return respond(404,{ok:false,error:'No selected candidate source'});
        // Bounded local source reads, no waiting queue and no bypass on
        // conditional requests. A client can explicitly retry after clearing.
        if(activeSourceReads>=maxConcurrentSourceReads)return respond(429,{ok:false,error:'Local source read budget exceeded'});
@@ -55,7 +57,7 @@ export async function startCandidateConsoleWeb({controller,authorize,port=0,toke
          if(req.aborted||res.destroyed)abort.abort();
          abort.signal.throwIfAborted();
          const beforeScope=await controller.readShardSourcePin();
-         const original=await controller.readShardClientResponse(new Request(sourceUrl,{headers:req.headers['if-none-match']?{'if-none-match':req.headers['if-none-match']}:undefined,signal:abort.signal}));
+         const original=await readSource(new Request(sourceUrl,{headers:req.headers['if-none-match']?{'if-none-match':req.headers['if-none-match']}:undefined,signal:abort.signal}));
          abort.signal.throwIfAborted();
          if(await authorize(req,{phase:'after-map-source',path:sourceUrl.pathname})!==true)return respond(403,{ok:false,error:'Local source authorization denied'});
          if(![200,304].includes(original.status))return respond([400,403,404,408,409].includes(original.status)?original.status:422,{ok:false,error:'Original source read rejected'});

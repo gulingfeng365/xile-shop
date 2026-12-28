@@ -36,6 +36,15 @@
 <button id="spatialZoomObject">缩放至选中原对象</button><button id="spatialZoomIn">放大</button><button id="spatialZoomOut">缩小</button><button id="spatialReset">回到全区</button><p id="spatialScale"></p><svg id="spatialGraph" role="group" aria-label="原行政区与公开源几何" viewBox="0 0 1 1"></svg>
 <p>蓝/橙标记用于选取，不等于实际占地或楼面，线条仅原source，不证明道路运营、权利或合法建造。图示样本不等于所有建筑。</p>
 <pre id="spatialObject"></pre>
+<h3>B 原门人行静态证据（不是导航）</h3>
+<button id="footwayUseSelected" disabled>采用本页已选原公开门</button><label>原门 ID <input id="footwayDoor" readonly></label>
+<label>原样本模式 <select id="footwayMode" disabled><option>near</option><option>distant</option><option>vertical</option><option>surviving-subrun</option><option>F29</option></select></label>
+<label>原轴 <select id="footwayAxis" disabled><option>horizontal</option><option>vertical</option></select></label><label>原侧 <select id="footwaySide" disabled><option value="-1">-1</option><option value="1">1</option></select></label>
+<label>原区间起 <input id="footwayFrom" type="number" min="0" max="840" step="any" disabled></label><label>原区间止 <input id="footwayTo" type="number" min="0" max="840" step="any" disabled></label>
+<button id="footwayDistrict" disabled>区级原样本状态</button><button id="footwayRead" disabled>查询精确原门/原区间</button>
+<p id="footwayStatus" role="status" aria-live="polite">先读取当前层分片及原公开门页面。</p>
+<dl id="footwayEvidence"><dt>原单点证据</dt><dd id="footwayPoint">未知</dd><dt>原连续人行区间</dt><dd id="footwayRun">未知</dd><dt>原完整区间缺口 / 独立子段</dt><dd id="footwayGap">未知</dd><dt>候选标线视觉审查</dt><dd id="footwayVisual">未读取；非导航</dd></dl>
+<pre id="footwayDetail"></pre><p>原单点与连续区间独立；不拼接子段，不以候选标线推出通行、路线、到场或实际时间。没有原证据即未知。</p>
 <h3>公共建筑与楼层面积证据（原占地、原楼层未知、各owner候选分开）</h3>
 <button id="areaIndex">读取全国296区公开面积索引</button><p id="areaIndexMeta"></p><pre id="areaIndexDetail"></pre>
 <label>原公开building ID <input id="areaBuildingId" autocomplete="off" placeholder="仅当前区已有原建筑"></label><button id="areaUseSelected">采用图上选中原建筑</button><button id="areaSummary">读取原建筑面积参考摘要</button>

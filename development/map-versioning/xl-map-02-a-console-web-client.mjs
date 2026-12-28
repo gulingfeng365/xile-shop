@@ -19,6 +19,62 @@ let shardScopeEpoch=null,shardGeneration=0,expectedShardScope=null;
 const scopeChannel=typeof BroadcastChannel==='function'?new BroadcastChannel('xl-map-candidate-scope-clear-v1'):null;
 const notifyScopeChange=()=>scopeChannel?.postMessage('clear-scope');
 scopeChannel?.addEventListener('message',e=>{if(e.data==='clear-scope')clearShardScope()});
+let footwayCache=new Map(),footwayBytes=0,footwayGeneration=0,footwayAbort=null;
+function clearFootway({door=false,cache=true}={}){
+ footwayGeneration++;footwayAbort?.abort();footwayAbort=null;if(cache){footwayCache.clear();footwayBytes=0}
+ if(door)$('footwayDoor').value='';
+ $('footwayStatus').textContent='尚未读取；实际导航未知。';
+ for(const key of ['footwayPoint','footwayRun','footwayGap'])$(key).textContent='未知';
+ $('footwayVisual').textContent='未读取；非导航';$('footwayDetail').textContent='';
+}
+function putFootwayCache(key,value,etag){
+ const size=new TextEncoder().encode(JSON.stringify(value)).length,old=footwayCache.get(key);
+ if(old){footwayCache.delete(key);footwayBytes-=old.bytes}
+ if(size>512*1024)return;
+ footwayCache.set(key,{value,etag,bytes:size});footwayBytes+=size;
+ while(footwayCache.size>8||footwayBytes>512*1024){const first=footwayCache.keys().next().value;footwayBytes-=footwayCache.get(first).bytes;footwayCache.delete(first)}
+}
+function renderFootway(v,door){
+ $('footwayStatus').textContent='原owner静态状态：'+v.status+(v.reason?' / '+v.reason:'')+'；实际导航未知';
+ if(!door){output('footwayDetail',{mode:v.mode,status:v.status,reason:v.reason,scope:v.scope,sourcePin:v.sourcePin,sourcePointDistrictReviewDigest:v.sourcePointDistrictReviewDigest,districtContinuityDigest:v.districtContinuityDigest,sampleOnly:v.sampleOnly});return}
+ $('footwayPoint').textContent=v.pointEvidence?'已核原静态单点 / '+v.pointEvidence.distanceMetres+' 米':'原单点未知';
+ $('footwayRun').textContent=v.runEvidence?'已核原连续静态区间 '+v.runEvidence.run.join('–')+'（原world单位）':'原完整连续区间未知';
+ $('footwayGap').textContent=v.oldFullRunUnknown?'旧完整区间未知；独立子段 '+(v.survivingSubrunEvidence?.intervals??[]).map(x=>x.interval.join('–')+' '+x.status).join(' / '):'无此原缺口证据；不推断通行';
+ $('footwayVisual').textContent=v.visualReview?'候选标线阻塞；非导航 / '+v.visualReview.reason:'未核此候选标线；非导航';
+ // Do not render the owner's static path as a route or navigation graphic.
+ output('footwayDetail',{sourcePin:v.sourcePin,id:v.id,requestedMode:v.requestedMode,status:v.status,reason:v.reason,queryDigest:v.queryDigest,
+  pointProofDigest:v.pointEvidence?.proofDigest??null,runReviewDigest:v.runEvidence?.reviewDigest??null,oldGapReviewDigest:v.oldGapReviewDigest??null,
+  visualReviewDigest:v.visualReview?.reviewDigest??null,path:null,actualAccessPermission:null,actualTravelTime:null,formalArrival:false,activationEligible:false});
+}
+async function readFootway(door){
+ const selection=shardClient.readSelection(),scope=expectedShardScope;
+ clearFootway({cache:false});const generation=footwayGeneration;footwayAbort=new AbortController();const signal=footwayAbort.signal;
+ if(!selection||!scope||scope.districtId!==$('district').value||selection.districtId!==scope.districtId)throw Error('先读取当前区精确分片与层pin');
+ if(door&&(!spatialSelected||spatialSelected.kind!=='public-entrance'||spatialSelected.id!==$('footwayDoor').value))throw Error('先选择本页原公开门');
+ const shard=selection.shards.find(s=>s.districtId===scope.districtId);if(!shard)throw Error('缺当前原区摘要');
+ const verifyScope=async()=>{
+  const r=await fetch('/api/shard-source-pin',{headers:{authorization:'Bearer '+$('token').value},cache:'no-store',signal});if(!r.ok)throw Error('原层授权已变化');
+  const v=await r.json();if(generation!==footwayGeneration||expectedShardScope!==scope||v.accessEpoch!==scope.accessEpoch||v.layerPin?.layerPinDigest!==scope.layerPin?.layerPinDigest)throw Error('原layer scope已变化');
+ };
+ try{
+  const q={accessEpoch:scope.accessEpoch,layerPinDigest:scope.layerPin.layerPinDigest,districtId:scope.districtId,mode:$('footwayMode').value,sourceRevision:scope.pin.sourceRevision,manifestDigest:scope.pin.manifestDigest,registryDigest:scope.layerPin.source.registryDigest,shardDigest:shard.digest};
+  if(door)Object.assign(q,{id:$('footwayDoor').value,axis:$('footwayAxis').value,side:$('footwaySide').value,runFrom:$('footwayFrom').value,runTo:$('footwayTo').value});
+  const key='/shadow-footway-evidence/'+(door?'door':'district')+'?'+new URLSearchParams(q),prior=footwayCache.get(key),headers={authorization:'Bearer '+$('token').value};
+  if(prior)headers['if-none-match']=prior.etag;
+  await verifyScope();const response=await fetch(key,{headers,cache:'no-store',signal});await verifyScope();
+  let value;
+  const etag=response.headers.get('etag');
+  if(response.status===304){if(!prior||etag!==prior.etag)throw Error('不匹配原B条件读取');value=prior.value}
+  else if(response.status===200){value=await response.json();if(!/^"[a-f0-9]{64}"$/.test(etag??''))throw Error('缺原B ETag')}
+  else throw Error('原B source 未核 / 拒绝：'+response.status);
+  await verifyScope();
+  if(value?.activationEligible!==false||value.recommendationEligible!==false||value.actualAccessPermission!==null||value.actualTravelTime!==null||door&&(value.path!==null||value.id!==q.id))throw Error('原B结果不属于只读静态证据');
+  putFootwayCache(key,value,etag);renderFootway(value,door);
+ }catch(error){if(generation===footwayGeneration){clearFootway();$('footwayStatus').textContent='拒绝 / 原证据未知：'+error.message}throw error}
+}
+click('footwayUseSelected',async()=>{if(spatialSelected?.kind!=='public-entrance')throw Error('先在本页选择原公开门');clearFootway();$('footwayDoor').value=spatialSelected.id});
+click('footwayDistrict',()=>readFootway(false));click('footwayRead',()=>readFootway(true));
+for(const key of ['footwayMode','footwayAxis','footwaySide','footwayFrom','footwayTo'])$(key).addEventListener('change',()=>clearFootway({cache:false}));
 function renderShardScope(value){
  $('shardRows').replaceChildren(...(value?.shards??[]).map(row=>{
    const el=document.createElement('li');el.textContent=row.districtId;el.dataset.digest=row.digest;return el
@@ -35,7 +91,7 @@ const shardClient=createPinnedShardClient({
  readAccessEpoch:()=>shardScopeEpoch,
  onChange:renderShardScope
 });
-function clearShardScope(){shardGeneration++;shardScopeEpoch=null;expectedShardScope=null;shardClient.clear()}
+function clearShardScope(){shardGeneration++;shardScopeEpoch=null;expectedShardScope=null;shardClient.clear();clearFootway({door:true})}
 for(const id of ['district','shardDestination','version','token'])$(id).addEventListener(id==='token'?'input':'change',clearShardScope);
 async function clearExactServerScope(expectedAccessEpoch){
  if(!expectedAccessEpoch)return;
@@ -43,12 +99,12 @@ async function clearExactServerScope(expectedAccessEpoch){
 }
 $('shardClear').addEventListener('click',async()=>{const expected=expectedShardScope?.accessEpoch;clearShardScope();try{await clearExactServerScope(expected)}catch{/* no local geometry remains */}});
 click('shardLoad',async()=>{
- const g=++shardGeneration;renderShardScope(null);
+ const g=++shardGeneration;renderShardScope(null);clearFootway({cache:false});
  try{
   const destinationDistrictId=$('shardDestination').value||null;
   const priorEpoch=shardScopeEpoch,scope=await command('shardClientScope',{destinationDistrictId});
   if(g!==shardGeneration||scope.districtId!==$('district').value||scope.destinationDistrictId!==destinationDistrictId){await clearExactServerScope(scope.accessEpoch);throw Error('原分片选择已改变')}
-  expectedShardScope=scope;shardScopeEpoch=scope.accessEpoch;if(scope.accessEpoch!==priorEpoch)notifyScopeChange();
+  expectedShardScope=scope;shardScopeEpoch=scope.accessEpoch;if(scope.accessEpoch!==priorEpoch){clearFootway({door:true});notifyScopeChange()}
   await shardClient.select({districtId:scope.districtId,destinationDistrictId});
  }catch(error){if(g===shardGeneration){clearShardScope();$('shardStatus').textContent='拒绝 / 未完成：'+error.message}throw error}
 });
@@ -64,7 +120,7 @@ click('connect',async()=>{
  clearShardScope();clearAreaReview(true);clearSpatialPage(true);
  const versions=await command('versions');const view=await command('status');connected=true;
  fill('version',versions.versions.map(r=>({label:r.key+(r.current?'（当前）':'（只读）'),value:r.key})));
- $('version').value=view.version;for(const k of ['prepareBinding','commitBinding','readBinding','bindingPage','bindingReviews','bindingReviewRead','bindingRollback'])$(k).disabled=!view.registryBindingAvailable;for(const k of ['handoffPointer','handoffReport','handoffExport'])$(k).disabled=!view.activationHandoffAvailable;for(const k of ['packageCreate','packageRead','packageCompare','packageExport'])$(k).disabled=!view.handoffPackagesAvailable;for(const k of ['spatialIndex','spatialLoad','spatialNext','spatialZoomObject','spatialZoomIn','spatialZoomOut','spatialReset'])$(k).disabled=!view.spatialReviewAvailable;$('spatialFilter').disabled=!view.spatialReviewAvailable;for(const k of ['areaIndex','areaUseSelected','areaSummary','areaBuildingId'])$(k).disabled=!view.buildingAreaReviewAvailable;for(const k of ['overlayBound','overlaySummary','overlayOwnerList','overlayOwner','overlayBase','overlayCandidate','overlayBoth','overlayWithdraw'])$(k).disabled=!view.spatialComparisonAvailable;for(const k of ['shardDestination','shardLoad','shardClear'])$(k).disabled=!view.shardClientAvailable;$('listReviews').disabled=!view.ownerReviewsAvailable;$('readReview').disabled=!view.ownerReviewsAvailable;await reloadDistricts();
+ $('version').value=view.version;for(const k of ['prepareBinding','commitBinding','readBinding','bindingPage','bindingReviews','bindingReviewRead','bindingRollback'])$(k).disabled=!view.registryBindingAvailable;for(const k of ['handoffPointer','handoffReport','handoffExport'])$(k).disabled=!view.activationHandoffAvailable;for(const k of ['packageCreate','packageRead','packageCompare','packageExport'])$(k).disabled=!view.handoffPackagesAvailable;for(const k of ['spatialIndex','spatialLoad','spatialNext','spatialZoomObject','spatialZoomIn','spatialZoomOut','spatialReset'])$(k).disabled=!view.spatialReviewAvailable;$('spatialFilter').disabled=!view.spatialReviewAvailable;for(const k of ['areaIndex','areaUseSelected','areaSummary','areaBuildingId'])$(k).disabled=!view.buildingAreaReviewAvailable;for(const k of ['overlayBound','overlaySummary','overlayOwnerList','overlayOwner','overlayBase','overlayCandidate','overlayBoth','overlayWithdraw'])$(k).disabled=!view.spatialComparisonAvailable;for(const k of ['shardDestination','shardLoad','shardClear'])$(k).disabled=!view.shardClientAvailable;for(const k of ['footwayUseSelected','footwayMode','footwayAxis','footwaySide','footwayFrom','footwayTo','footwayDistrict','footwayRead'])$(k).disabled=!view.footwayEvidenceAvailable;$('listReviews').disabled=!view.ownerReviewsAvailable;$('readReview').disabled=!view.ownerReviewsAvailable;await reloadDistricts();
  if(view.districtId)$('district').value=view.districtId;
  if(view.phase==='staged')showReceipt(await command('receipt'));
  if(view.bindingDigest){$('bindingDigest').value=view.bindingDigest;output('bindingReview',await command('readRegistryBinding',{bindingDigest:view.bindingDigest}));}
@@ -158,6 +214,7 @@ function setSpatialBox(box){
  $('spatialScale').textContent='视域 '+(box[2]*1000).toFixed(1)+'m × '+(box[3]*1000).toFixed(1)+'m；仅显示缩放，原几何未改。';
 }
 function clearSpatialPick(restoreDetail=true){
+ clearFootway({door:true});
  if(spatialSelected&&$('overlayId').value===spatialSelected.id)$('overlayId').value='';
  for(const g of $('spatialGraph').querySelectorAll('.spatial-feature')){g.removeAttribute('data-selected');g.setAttribute('aria-pressed','false')}
  spatialSelected=null;

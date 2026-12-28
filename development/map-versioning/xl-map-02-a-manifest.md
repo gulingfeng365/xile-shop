@@ -426,3 +426,44 @@ Actual combined original console/Chromium/CLI suite 9/9, final
 scope-cancellation plus layer test 3/3; fixed-request actual layer test
 1/1. The next owner integration can consume this exact combined pin.
 No actual legal property, traffic, capacity, construction or publication.
+
+### A43 — original B37 footway evidence in the existing A source console
+
+Optional `readFootwayHttp(versionKey, request)` consumes the original
+B37 read-only owner HTTP (exact B commit
+`828fc5c650c92d7bf040e2a670cea7b6924cf26e`, tree
+`30038097d8d9c836150b24e9d9fc396fcbfdb71e`). It requires independent
+verified A selected archive/registry/object source pins, the selected
+district's original shard digest and the exact current combined layer
+digest/access epoch. The same local console authorization, bounded
+source concurrency and cancellation apply. Door requests must resolve
+the existing public original building and entrance in that selected
+district before the B owner is called; B's point receipt must name both
+exact A original record digests. No B geometry or pathfinding algorithm
+is duplicated. An original owner response is checked for static-only
+state, does not accept any top-level route, actual permission, arrival,
+time, recommendation, construction or activation. A preserves original
+B response bytes but wraps the strong original ETag in A's exact layer
+and access epoch. No previous-layer 304 reuse. The local browser keeps
+a bounded transient 8-entry / 512-KiB B evidence cache with original
+authorization revalidation; selection, layer change and cancellation
+clear displayed evidence. The same existing spatial page must select an
+original public entrance, not a visual marker or guessed door.
+
+Real Chromium 390 and 320 (separate processes, final independent pass
+each) used original A32 and historical A31 archives, exact B37 source
+modules and original B31/B32 point/continuity artifacts. In the existing
+YX spatial public-entrance catalogue, the actual original source door
+on its third page was selected by exact ID. B's original vertical
+[504,528] evidence shows a static point but unknown complete run and
+blocked candidate markings. Independent original surviving [512,528]
+run evidence is displayed separately without claiming the old complete
+run, actual movement or route. Both point/run proof digests stay original,
+visual review remains blocked/non-navigation. The district sample status,
+authorized 304, A/B permission denial, wrong/unknown public door and
+district, forged top-level route, old access epoch and historical
+A31 incompatible original B owner pin all fail closed. No formal
+traffic or site endpoint. Initial concurrent-resource browser crash was
+not counted as a pass; both final widths passed separately.
+
+Final original candidate console/CLI/cancellation regression 8/8. Final exact B37 actual 390 and 320 separately 1/1 each.

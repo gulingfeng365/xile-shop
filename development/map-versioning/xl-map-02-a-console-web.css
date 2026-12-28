@@ -36,3 +36,5 @@ pre{max-width:100%;white-space:pre-wrap;overflow-wrap:anywhere;background:#eef2f
 
 #shardStatus,#shardRows{overflow-wrap:anywhere}
 #shardRows{max-height:14rem;overflow:auto;margin:.35rem 0;padding-left:1.3rem;font-size:.9rem}
+#footwayStatus,#footwayEvidence{overflow-wrap:anywhere}
+#footwayEvidence dt{font-weight:600}#footwayEvidence dd{margin:.2rem 0 .55rem .7rem}
