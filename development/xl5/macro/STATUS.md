@@ -177,3 +177,9 @@ G4 宏观经济周期 · Codex（本对话唯一执行者） · v1.0.0 · `feat/
 接续 4fa72174。按用户最新口径在 AGENTS.md 和 manifest.json 明确发薪及近似基尼规则。evidence/payroll.md、paid-month.json 为 30 个已结日全量班次重放，经 #1316、#26 双向核对。1,331.071 秒，峰值 1,629,132 KiB。492,896,104 班，12,531,590 名工作者，企业税前 87,097,005,713.07，净薪 69,677,604,570.46，简化代扣 17,419,401,142.61。等效月薪中位 7,567.29。基尼 0.25779，S80/S20 为 4.08424。全部 1,184 家代表企业的工资和必要现金成本均有来源，归属估计局限见报告。
 
 fixtures/payroll-bank.mjs 只打开原 preview 的内存库，复用 society_guard / society_post 原子扣付和个人银行余额，重放不覆盖消费。无生产写入、无新库表或第二套账户。node --test --test-isolation=none test/{paid-report,paid-households,payroll-bank,shift-wages}.test.mjs 11/11。实测冻结、现金不足、冲突、监护人另付餐费、重试等。全国逐笔入账回读仍在跑，下一步提交完整 296 区银行核验。
+
+## P0-PLN · 全国 296 区个人到账核验完成 · 15:13 UTC
+
+接续 f6379181。CITY_NATIONAL=1 node fixtures/payroll-bank.mjs "$LIFE_REPO" "$TEMP_MONTH" 实际运行，按原银行触发器在内存副本回读 19,176,433 个成人账户，12,531,590 名实际工作者收到净薪，6,644,843 名其他成人在工资环节余额未动。全部 296 区重试只返原凭据，未重复扣款。银行收支差 0 分。evidence/payroll-posted.json 仅保留区汇总。node --test --test-isolation=none test/{paid-report,paid-households,payroll-bank,payroll-posted,shift-wages}.test.mjs 12/12。
+
+原官网银行、真实工资、资产和个人流水未改。正式计价与历史兼容性须统一集成。下一步跟进长期经济复算与跨期余额核对。
