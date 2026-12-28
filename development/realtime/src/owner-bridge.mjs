@@ -138,7 +138,11 @@ export function ownerLeaseDirectory(storage,{bounds,actorKey,wall=Date.now,makeH
   if(!lease||lease.actorKey!==actorKey)return false;
   return storage.transaction(async tx=>{const state=await tx.get(key),old=state?.lease;return !!old&&old.actorKey===actorKey&&old.sessionKey===lease.sessionKey&&old.roleKey===lease.roleKey&&old.grant.handle===lease.grant.handle&&old.grant.version===lease.grant.version&&old.grant.expires>wall()});
  }
- return {claim,refresh,revoke,current}
+ async function live(proof){
+  if(proof?.actorKey!==actorKey||!hex(proof?.sessionKey))return false;
+  return storage.transaction(async tx=>{const state=await tx.get(key),old=state?.lease;return !!old&&old.actorKey===actorKey&&old.sessionKey===proof.sessionKey&&old.grant.expires>wall()});
+ }
+ return {claim,refresh,revoke,current,live}
 }
 export function createOwnerGrantBridge({reader,directory,transport,wall=Date.now}){
  if(!reader?.read||!reader?.revokeProof||typeof directory!=='function'||['open','confirm','revoke'].some(k=>typeof transport?.[k]!=='function'))throw Error('private owner and Area transport required');
@@ -166,7 +170,11 @@ export function createOwnerGrantBridge({reader,directory,transport,wall=Date.now
  }
  async function refresh(request,env){
   const session=await reader.revokeProof(request,env);if(!session)return false;
-  const dir=directory(session.actorKey),p=await reader.read(request,env);
+  const dir=directory(session.actorKey);
+  // No current same-session lease: never pay the formal map/context read
+  // for a normal HTTP-only player, even when the opt-in bridge is enabled.
+  if(typeof dir.live!=='function'||!await dir.live(session))return false;
+  const p=await reader.read(request,env);
   if(!p||p.actorKey!==session.actorKey||p.sessionKey!==session.sessionKey){await discard(dir,session);return false}
   const result=await dir.refresh(p);
   // Expired, moved region or changed life: normal HTTP continues; no

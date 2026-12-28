@@ -35,8 +35,8 @@ db.prepare('INSERT INTO society_entities VALUES(?,?,?)').run('people',uid,JSON.s
 db.prepare('INSERT INTO society_world VALUES(?,?,?)').run(1,1,JSON.stringify({format:2,now:1100}));
 db.prepare('INSERT INTO society_receipts VALUES(?,?,?,?,?,?)').run('','initial-national-world',0,epochId,epochAt,2);
 const env={WORLD63_OWNER_ROLLOUT:'owner-approved-v1',SOCIETY:'enabled',WORLD63_REALTIME_ACTIVE:'owner-approved-realtime-v1',WORLD63_REALTIME_ORIGIN:'https://game.invalid',WORLD_CLOCK:{fetch:async()=>new Response()},XILE_DB:d1};
-let paused=false,contextTopo=topology,afterRead=null;
-const readContext=async(env,user)=>{
+let paused=false,contextTopo=topology,afterRead=null,contextReads=0;
+const readContext=async(env,user)=>{contextReads++;
  const p=JSON.parse(db.prepare("SELECT body FROM society_entities WHERE kind='people' AND entity_id=?").get(user)?.body??'null');
  const w=db.prepare('SELECT version,body FROM society_world WHERE singleton=1').get();
  if(!p)return null;
@@ -107,6 +107,7 @@ try{
  await check('changed formal topology and current role generation fail closed',async()=>{contextTopo='d'.repeat(64);assert.equal(await call('proof'),false);contextTopo=topology;db.prepare('UPDATE society_entities SET body=? WHERE entity_id=?').run(JSON.stringify({cid:'cid-B',generation:2}),uid);assert.equal(await call('proof'),false);db.prepare('UPDATE society_entities SET body=? WHERE entity_id=?').run(JSON.stringify({cid:'cid-A',generation:1}),uid)});
  await check('mid-read stale role and session denial',async()=>{install(5,140);afterRead=()=>db.prepare('UPDATE sessions SET expires_at=? WHERE token_hash=?').run('1999-01-01',tokenAHash);assert.equal(await call('proof'),false);db.prepare('UPDATE sessions SET expires_at=? WHERE token_hash=?').run(expires,tokenAHash)});
  await check('explicit same-session revoke only',async()=>{install(6,140);assert.equal(await call('open'),101);assert.equal(await call('revoke'),true);assert.equal([...areas.values()][0].r.members.size,0)});
+ await check('HTTP-only actor refresh avoids extra formal map context reads',async()=>{const n=contextReads;assert.equal(await call('refresh'),false);assert.equal(contextReads,n)});
 }finally{server.close();db.close();leasesDB.close()}
 console.log(JSON.stringify({checks,pass:checks.filter(q=>q.pass).length,realHTTP:true,nativeSQLite:true,actualAuthAndObserver:true,syntheticContextAndMap:true,productionWrites:0}));
 if(checks.some(q=>!q.pass))process.exitCode=1;
