@@ -305,3 +305,11 @@ node --test --test-isolation=none test/{load-summary,load-wave,route,driving}.te
 接续 68aea842。只归档独立同步任务书第 145 行已运行的热点对照。对应 LIFE-01、LIFE-10、MASS-03 及 MASS-10 相关容量前置项。9ee1511e 固定副本，50、200、1000 人每组 300 秒。[原始记录和复读方法](evidence/load/REPORT.md)。千人热点启动与主动重连共 2,000 次建连，0 超时，1,400 次换区复用连接。未发现收尾视野差异、多重归属及资源残留。纯步行 P95 217ms、对端收到 P95 388ms 超出要求。200 人仍有超限，未通过整体性能验收。全部使用本地合成授权，未改交通业务。
 
 CITY_NATIONAL=1 node --test --test-isolation=none test/load-summary.test.mjs 4/4。涵盖两轮共 14 个归档及损坏反例。下一步分离广播和队列瓶颈，按已启用的稳态工况分别核验。未接正式服。
+
+## S5 · LIFE-01、MASS-01/02/04 热点筛选 · 19:10 UTC
+
+接续 17bbd89f。核对原 #1420、修订规格 a823e200、#29、#32 最新 8161193927 及远端 R850 df9f7d64。没有新增同号 PR。原联调基线与授权边界保持，R850 最新载具、临时恢复和地图变化需按接口另做对照。原 9ee1511e 的 54 秒千人热点 CPU 诊断中，主线程非空闲采样的最大开销集中在筛选、分组与发送。此诊断引入分析器开销，步行 P95 199ms，结束在线仅 781，不能替代五分钟试验。
+
+src/public-floor.mjs 把同一轮内已核准的坐标连续存储，先取全部直接互动，再用保留偏好计算最优可达距离。只有严格落在候选队尾之后才跳过比较。仍按原别名排序、十米范围与可见范围计数。关闭或非共用视野保留逐人校验，不跨轮复用视角。test/public-floor.test.mjs 以 1,000 人、18 帧、34 个视角和 6 种预算逐个对比穷举，含同坐标、优先级及授权撤销。
+
+CITY_NATIONAL=1 node --test --test-isolation=none test/{public-floor,plaza,interest,region,pressure}.test.mjs 21/21。另验 test/subscriptions.test.mjs 所在组合 23/23，500 人转向、暂停、2,000 次换区和 5 次重连，38 订阅全部释放。无业务或共享入口修改。下一步减少热点重复分组与消息体积并实测回环，原稳态继续保留。

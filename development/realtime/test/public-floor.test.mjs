@@ -77,3 +77,38 @@ test('contacts bypass decorative limits even when hundreds compete for the same 
  assert.equal(frame.size,101);assert.equal(frame.get('rt-density.8.8').count,899);
  for(const id of self.actor.contacts)assert.equal(frame.get(id).tier,0);
 });
+
+test('rank pruning agrees with an exhaustive ten-metre scan across movement, ties and changing interactions',()=>{
+ const {pool,publicStreet}=plaza();
+ let limit=0;
+ const v=regionalView({bounds,publicStreet,maxDetail:24,budget:()=>({detailBudget:limit})});
+ const subjects=[...pool.values()];
+ const m=bounds.metre;
+ for(let tick=0;tick<18;tick++){
+  limit=[0,1,2,6,10,24][tick%6];
+  for(let j=0;j<subjects.length;j++){
+   const p=subjects[j].actor;
+   p.x+=((j+tick*13)%7)-3;p.y+=((j*11+tick)%9)-4;
+   p.contacts=['a'+((j+779+tick)%1000),'a2','a2','other',p.alias];
+  }
+  const first=subjects[0].actor;
+  for(let j=1;j<=12;j++)Object.assign(subjects[j].actor,{x:first.x+24,y:first.y});
+  subjects[13].actor.x=first.x+10*m;subjects[13].actor.y=first.y;
+  const batch=v.project.prepare(pool);
+  for(let j=0;j<subjects.length;j+=31){
+   const c=subjects[j],p=c.actor,prior=c.interest?.cache;
+   const direct=new Set(p.contacts.filter(key=>key!==p.alias&&pool.has(key)));
+   const candidates=[];
+   for(const {actor:q} of subjects){
+    if(q===p||direct.has(q.alias))continue;
+    const d=(q.x-p.x)**2+(q.y-p.y)**2;
+    if(d<=100*m*m)candidates.push({key:q.alias,d:d*(prior?.has(q.alias) ? .95 : 1)});
+   }
+   candidates.sort((a,b)=>a.d-b.d||(a.key<b.key?-1:1));
+   const expected=[...direct,...candidates.slice(0,limit).map(q=>q.key)];
+   const observed=v.project(c,pool,tick*85,false,batch);
+   assert.deepEqual([...observed.values()].filter(q=>q.tier===0).map(q=>q.alias),expected);
+   assert.equal(countVisible(observed),999);
+  }
+ }
+});

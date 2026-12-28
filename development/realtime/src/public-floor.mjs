@@ -9,6 +9,7 @@ export class PublicFloor extends Plaza{
   this.source=source;this.size=source.size;this.contacts=contacts;
   const {cells,people,cell,vx,vy}=this;
   const first=people[0]?.actor,trips=new Set();
+  const xx=this.xx=new Float64Array(people.length),yy=this.yy=new Float64Array(people.length);
   let x1=Infinity,y1=Infinity,x2=-Infinity,y2=-Infinity;
   const linked=cells.map(()=>[]);
   this.public=false;
@@ -19,6 +20,7 @@ export class PublicFloor extends Plaza{
     if(p.seat==='passenger'||p.trip&&trips.has(p.trip))return;
     if(p.trip)trips.add(p.trip);
    }
+   xx[i]=p.x;yy[i]=p.y;
    x1=Math.min(p.x,x1);y1=Math.min(p.y,y1);x2=Math.max(p.x,x2);y2=Math.max(p.y,y2);
    const g=cell[i];
    linked[g].push(i);this.horizontal[g]+=vx[i];this.vertical[g]+=vy[i];
@@ -35,14 +37,16 @@ export class PublicFloor extends Plaza{
    }
    return indices;
   });
-  this.direct=new Set();
+  // One mark per roster slot, reused only for this synchronous sweep.
+  this.direct=new Uint32Array(people.length);
+  this.round=0;
   this.shared=cells.map((g,i)=>({...g,count:linked[i].length,
    vx:Math.sign(this.horizontal[i]),vy:Math.sign(this.vertical[i])}));
   this.base=Int32Array.from(linked,k=>k.length);
   this.xs=this.horizontal.slice();this.ys=this.vertical.slice();
  }
  pick(viewer,view,cap,install,groups,band){
-  const {source,roster,people,cell,direct,count,horizontal,vertical,vx,vy,rank,heap}=this;
+  const {source,roster,people,cell,direct,count,horizontal,vertical,vx,vy,rank,heap,xx,yy}=this;
   const self=roster.slots.get(viewer.alias);
   // A close while sending an earlier frame invalidates every shared sum.
   if(!this.public||source.size!==this.size||people[self]?.actor!==viewer)
@@ -51,25 +55,30 @@ export class PublicFloor extends Plaza{
   const omit=i=>{
    const g=cell[i];count[g]--;horizontal[g]-=vx[i];vertical[g]-=vy[i];
   };
-  direct.clear();direct.add(self);omit(self);
+  const round=++this.round;
+  let required=1;
+  direct[self]=round;omit(self);
   for(const alias of this.contacts(viewer)){
    const i=roster.slots.get(alias);
-   if(i===undefined||direct.has(i))continue;
-   direct.add(i);omit(i);install(people[i].actor,0,view.cache.get(alias),true);
+   if(i===undefined||direct[i]===round)continue;
+   direct[i]=round;required++;omit(i);install(people[i].actor,0,view.cache.get(alias),true);
   }
   // Under pressure only the nearest non-interacting faces in the inner
   // 10m ring compete for detail. Everybody else contributes to a cell.
   let n=0;
   const range=100*view.metre*view.metre;
+  const x=xx[self],y=yy[self],ids=roster.aliases;
   if(cap)for(const i of this.near[cell[self]]){
-   if(direct.has(i))continue;
-   const p=people[i].actor,dx=p.x-viewer.x,dy=p.y-viewer.y,d=dx*dx+dy*dy;
-   if(d>range)continue;
-   const value=d*(view.cache.has(p.alias) ? .95 : 1);
+   if(direct[i]===round)continue;
+   const dx=xx[i]-x,dy=yy[i]-y,d=dx*dx+dy*dy;
+   // Even a retained neighbour cannot enter the ordered set past this
+   // bound. Keep exact ties so alias order stays deterministic.
+   if(d>range||n===cap&&d*.95>rank[heap[n-1]])continue;
+   const value=d*(view.cache.has(ids[i]) ? .95 : 1);
    let k=n;
    while(k>0){
     const j=heap[k-1];
-    if(rank[j]<value||rank[j]===value&&roster.aliases[j]<p.alias)break;
+    if(rank[j]<value||rank[j]===value&&ids[j]<ids[i])break;
     if(k<cap)heap[k]=j;
     k--;
    }
@@ -85,6 +94,6 @@ export class PublicFloor extends Plaza{
    groups.set(g.alias,count[i]===g.count?g:{...g,count:count[i],vx:horizontal[i],vy:vertical[i]});
   }
   view.bands=view.roster=null;
-  view.degraded=people.length>direct.size+n;
+  view.degraded=people.length>required+n;
  }
 }
