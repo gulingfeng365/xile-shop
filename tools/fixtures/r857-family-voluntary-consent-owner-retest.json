@@ -1,0 +1,13 @@
+{
+  "nativeResult": {
+    "chunk_id": "e51cf8",
+    "wall_time_seconds": 1.127420615,
+    "exit_code": 0,
+    "original_token_count": 49,
+    "output": "REAL FAMILY SESSION / CIVIL / MARKET CONSENT PASS {\"modules\":307,\"orders\":2,\"licences\":1,\"balance\":500000,\"crossMemberUnauthorised\":true,\"actualFixtureProvidersOnly\":true,\"productionWrites\":0}\r\n"
+  },
+  "refusesPremadeConsent": true,
+  "requiresIndependentOfferApproval": true,
+  "originalPlayerOfferMatch": "PR #1472",
+  "productionWrites": false
+}
