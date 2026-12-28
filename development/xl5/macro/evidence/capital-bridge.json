@@ -78,6 +78,7 @@
       ],
       "link": {
         "decline": 7366332212378,
+        "orderDecline": 7366331785895,
         "impact": {
           "replenishment": -195187,
           "production": 2085023057,
@@ -87,6 +88,20 @@
           "unfilled": 426483
         }
       },
+      "later": [
+        {
+          "decline": -4029146717625,
+          "orderDecline": -4058530874850,
+          "impact": {
+            "replenishment": 315494074483,
+            "production": 1502657278445,
+            "tax": -270478310157,
+            "unavailable": 0,
+            "deferred": -5606203917621,
+            "unfilled": 29384157225
+          }
+        }
+      ],
       "employment": [
         11791445,
         10611785,
@@ -168,6 +183,7 @@
       ],
       "link": {
         "decline": 1760129292506,
+        "orderDecline": 1760127868275,
         "impact": {
           "replenishment": -195187,
           "production": 2085023057,
@@ -177,10 +193,454 @@
           "unfilled": 1424231
         }
       },
+      "later": [
+        {
+          "decline": 102748276450,
+          "orderDecline": 102748266732,
+          "impact": {
+            "replenishment": 75383973155,
+            "production": 33371089767,
+            "tax": -6006796190,
+            "unavailable": 0,
+            "deferred": 0,
+            "unfilled": 9718
+          }
+        }
+      ],
       "employment": [
         11791445,
         11754825,
         11743624
+      ]
+    },
+    {
+      "policy": "operating",
+      "flows": [
+        {
+          "period": "2026-01",
+          "taxBudget": 1876647112639,
+          "opening": 9828095037235,
+          "previous": 8774668243746,
+          "orders": 8892897011843,
+          "paid": 8892895309657,
+          "unfilled": 1702186,
+          "credits": 8744606607168,
+          "closing": 9679806334746,
+          "profit": 8519108543051,
+          "fixed": 173460049318,
+          "interest": 52038014799,
+          "tax": 1870048216777,
+          "held": 0,
+          "transferred": 8519108543051,
+          "notAvailable": 0,
+          "government": 2441007147768,
+          "publicCredits": 2694534457471,
+          "personalCharges": 1832191645986,
+          "returned": 1007705405292,
+          "household": 8362808391486,
+          "material": 25398641829860
+        },
+        {
+          "period": "2026-02",
+          "opening": 9679806334746,
+          "previous": 8744606607168,
+          "orders": 8789418617384,
+          "paid": 8789416913589,
+          "unfilled": 1703795,
+          "credits": 8732000379294,
+          "closing": 9622389800451,
+          "profit": 8506502715311,
+          "fixed": 173460049318,
+          "interest": 52038014799,
+          "tax": 1867281083852,
+          "held": 400134,
+          "transferred": 8506502315177,
+          "notAvailable": 0,
+          "government": 2580221282280,
+          "publicCredits": 2691001521921,
+          "personalCharges": 1830489862375,
+          "returned": 1006769424306,
+          "household": 8342555201490,
+          "material": 25326031811330
+        },
+        {
+          "period": "2026-03",
+          "opening": 9622389800451,
+          "previous": 8732000379294,
+          "orders": 8749062416675,
+          "paid": 8749060623360,
+          "unfilled": 1793315,
+          "credits": 8724065553722,
+          "closing": 9597394730813,
+          "profit": 8498575202115,
+          "fixed": 173460049318,
+          "interest": 52038014799,
+          "tax": 1865540898042,
+          "held": 7712510,
+          "transferred": 8498567489605,
+          "notAvailable": 0,
+          "government": 2641198294607,
+          "publicCredits": 2689154473798,
+          "personalCharges": 1830252390570,
+          "returned": 1006638814814,
+          "household": 8333747628162,
+          "material": 25292939691134
+        },
+        {
+          "period": "2026-04",
+          "opening": 9597394730813,
+          "previous": 8724065553722,
+          "orders": 8730760109645,
+          "paid": 8730758335660,
+          "unfilled": 1773985,
+          "credits": 8719019963177,
+          "closing": 9585656358330,
+          "profit": 8493528179358,
+          "fixed": 173460049318,
+          "interest": 52038014799,
+          "tax": 1864433014984,
+          "held": 6280298,
+          "transferred": 8493521899060,
+          "notAvailable": 0,
+          "government": 2667499639884,
+          "publicCredits": 2688173886987,
+          "personalCharges": 1830535271117,
+          "returned": 1006794399114,
+          "household": 8330562945913,
+          "material": 25279630003025
+        },
+        {
+          "period": "2026-05",
+          "opening": 9585656358330,
+          "previous": 8719019963177,
+          "orders": 8721769089209,
+          "paid": 8721767347855,
+          "unfilled": 1741354,
+          "credits": 8716988598660,
+          "closing": 9580877609135,
+          "profit": 8491773909480,
+          "fixed": 173460049318,
+          "interest": 52038014799,
+          "tax": 1864047931350,
+          "held": 283374937,
+          "transferred": 8491490534543,
+          "notAvailable": 0,
+          "government": 2678783049388,
+          "publicCredits": 2687984220877,
+          "personalCharges": 1830969532283,
+          "returned": 1007033242756,
+          "household": 8330185827524,
+          "material": 25273950382663
+        },
+        {
+          "period": "2026-06",
+          "opening": 9580877609135,
+          "previous": 8716988598660,
+          "orders": 8718115616617,
+          "paid": 8718113900602,
+          "unfilled": 1716015,
+          "credits": 8714310057770,
+          "closing": 9577073766303,
+          "profit": 8488940111551,
+          "fixed": 173460049318,
+          "interest": 52038014799,
+          "tax": 1863425878168,
+          "held": 128117898,
+          "transferred": 8488811993653,
+          "notAvailable": 0,
+          "government": 2683878812147,
+          "publicCredits": 2687581426503,
+          "personalCharges": 1831456774078,
+          "returned": 1007301225743,
+          "household": 8331118897651,
+          "material": 25269335574312
+        },
+        {
+          "period": "2026-07",
+          "opening": 9577073766303,
+          "previous": 8714310057770,
+          "orders": 8714889006466,
+          "paid": 8714887240474,
+          "unfilled": 1765992,
+          "credits": 8711855013852,
+          "closing": 9574041539681,
+          "profit": 8486417730053,
+          "fixed": 173460049318,
+          "interest": 52038014799,
+          "tax": 1862872184652,
+          "held": 60780318,
+          "transferred": 8486356949735,
+          "notAvailable": 0,
+          "government": 2685831421892,
+          "publicCredits": 2687243122527,
+          "personalCharges": 1831935417500,
+          "returned": 1007564479625,
+          "household": 8332726354038,
+          "material": 25267589754189
+        },
+        {
+          "period": "2026-08",
+          "opening": 9574041539681,
+          "previous": 8711855013852,
+          "orders": 8712220964933,
+          "paid": 8712219212958,
+          "unfilled": 1751975,
+          "credits": 8710335716504,
+          "closing": 9572158043227,
+          "profit": 8485009248835,
+          "fixed": 173460049318,
+          "interest": 52038014799,
+          "tax": 1862563005855,
+          "held": 171596448,
+          "transferred": 8484837652387,
+          "notAvailable": 0,
+          "government": 2686520487070,
+          "publicCredits": 2687135154331,
+          "personalCharges": 1832382552168,
+          "returned": 1007810403692,
+          "household": 8334589638956,
+          "material": 25266591089783
+        },
+        {
+          "period": "2026-09",
+          "opening": 9572158043227,
+          "previous": 8710335716504,
+          "orders": 8710565388487,
+          "paid": 8710563663212,
+          "unfilled": 1725275,
+          "credits": 8707081116150,
+          "closing": 9568675496165,
+          "profit": 8481621363737,
+          "fixed": 173460049318,
+          "interest": 52038014799,
+          "tax": 1861819323773,
+          "held": 38311704,
+          "transferred": 8481583052033,
+          "notAvailable": 0,
+          "government": 2686832318349,
+          "publicCredits": 2686590427068,
+          "personalCharges": 1832824673988,
+          "returned": 1008053570693,
+          "household": 8336490209160,
+          "material": 25264948301488
+        },
+        {
+          "period": "2026-10",
+          "opening": 9568675496165,
+          "previous": 8707081116150,
+          "orders": 8707370625902,
+          "paid": 8707368907589,
+          "unfilled": 1718313,
+          "credits": 8704348162612,
+          "closing": 9565654751188,
+          "profit": 8478868118782,
+          "fixed": 173460049318,
+          "interest": 52038014799,
+          "tax": 1861214952915,
+          "held": 18020287,
+          "transferred": 8478850098495,
+          "notAvailable": 0,
+          "government": 2686533443064,
+          "publicCredits": 2686156956299,
+          "personalCharges": 1833204451965,
+          "returned": 1008262448581,
+          "household": 8338436016078,
+          "material": 25265592821404
+        },
+        {
+          "period": "2026-11",
+          "opening": 9565654751188,
+          "previous": 8704348162612,
+          "orders": 8704626525290,
+          "paid": 8704624824814,
+          "unfilled": 1700476,
+          "credits": 8703868176861,
+          "closing": 9564898103235,
+          "profit": 8478884376362,
+          "fixed": 173460049318,
+          "interest": 52038014799,
+          "tax": 1861218521642,
+          "held": 514263618,
+          "transferred": 8478370112744,
+          "notAvailable": 0,
+          "government": 2686192574649,
+          "publicCredits": 2686326627606,
+          "personalCharges": 1833573568808,
+          "returned": 1008465462844,
+          "household": 8340194577973,
+          "material": 25266087318861
+        },
+        {
+          "period": "2026-12",
+          "opening": 9564898103235,
+          "previous": 8703868176861,
+          "orders": 8704000544819,
+          "paid": 8703998821836,
+          "unfilled": 1722983,
+          "credits": 8702439970021,
+          "closing": 9563339251420,
+          "profit": 8477082901573,
+          "fixed": 173460049318,
+          "interest": 52038014799,
+          "tax": 1860823075970,
+          "held": 140995669,
+          "transferred": 8476941905904,
+          "notAvailable": 0,
+          "government": 2686318538689,
+          "publicCredits": 2686072113301,
+          "personalCharges": 1833886749625,
+          "returned": 1008637712294,
+          "household": 8341901460532,
+          "material": 25263608058340
+        }
+      ],
+      "link": {
+        "decline": 103478396068,
+        "orderDecline": 103478394459,
+        "impact": {
+          "replenishment": 75310640986,
+          "production": 34350918896,
+          "tax": -6183165423,
+          "unavailable": 0,
+          "deferred": 0,
+          "unfilled": 1609
+        }
+      },
+      "later": [
+        {
+          "decline": 40356290229,
+          "orderDecline": 40356200709,
+          "impact": {
+            "replenishment": 28544165190,
+            "production": 14404464143,
+            "tax": -2592803550,
+            "unavailable": 0,
+            "deferred": 374926,
+            "unfilled": 89520
+          }
+        },
+        {
+          "decline": 18302287700,
+          "orderDecline": 18302307030,
+          "impact": {
+            "replenishment": 10867375470,
+            "production": 9058633968,
+            "tax": -1630554104,
+            "unavailable": 0,
+            "deferred": 6851696,
+            "unfilled": -19330
+          }
+        },
+        {
+          "decline": 8990987805,
+          "orderDecline": 8991020436,
+          "impact": {
+            "replenishment": 4263302095,
+            "production": 5767146748,
+            "tax": -1038086424,
+            "unavailable": 0,
+            "deferred": -1341983,
+            "unfilled": -32631
+          }
+        },
+        {
+          "decline": 3653447253,
+          "orderDecline": 3653472592,
+          "impact": {
+            "replenishment": 1750084040,
+            "production": 2004574241,
+            "tax": -360823366,
+            "unavailable": 0,
+            "deferred": 259637677,
+            "unfilled": -25339
+          }
+        },
+        {
+          "decline": 3226660128,
+          "orderDecline": 3226610151,
+          "impact": {
+            "replenishment": 716817337,
+            "production": 3238132491,
+            "tax": -582863831,
+            "unavailable": 0,
+            "deferred": -145475846,
+            "unfilled": 49977
+          }
+        },
+        {
+          "decline": 2668027516,
+          "orderDecline": 2668041533,
+          "impact": {
+            "replenishment": 367665382,
+            "production": 2882282289,
+            "tax": -518810825,
+            "unavailable": 0,
+            "deferred": -63095313,
+            "unfilled": -14017
+          }
+        },
+        {
+          "decline": 1655549746,
+          "orderDecline": 1655576446,
+          "impact": {
+            "replenishment": 231994831,
+            "production": 1609447434,
+            "tax": -289700533,
+            "unavailable": 0,
+            "deferred": 103834714,
+            "unfilled": -26700
+          }
+        },
+        {
+          "decline": 3194755623,
+          "orderDecline": 3194762585,
+          "impact": {
+            "replenishment": 145202053,
+            "production": 3871278448,
+            "tax": -696830111,
+            "unavailable": 0,
+            "deferred": -124887805,
+            "unfilled": -6962
+          }
+        },
+        {
+          "decline": 2744082775,
+          "orderDecline": 2744100612,
+          "impact": {
+            "replenishment": 183323146,
+            "production": 3146086017,
+            "tax": -566295494,
+            "unavailable": 0,
+            "deferred": -19013057,
+            "unfilled": -17837
+          }
+        },
+        {
+          "decline": 626002978,
+          "orderDecline": 625980471,
+          "impact": {
+            "replenishment": 176233822,
+            "production": -18577250,
+            "tax": 3343898,
+            "unavailable": 0,
+            "deferred": 464980001,
+            "unfilled": 22507
+          }
+        }
+      ],
+      "employment": [
+        11754362,
+        11743582,
+        11742060,
+        11743864,
+        11746606,
+        11749723,
+        11752792,
+        11755686,
+        11758542,
+        11760940,
+        11763333,
+        11765329
       ]
     }
   ]

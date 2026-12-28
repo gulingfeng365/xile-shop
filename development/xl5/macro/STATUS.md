@@ -341,3 +341,9 @@ node fixtures/industry.mjs 120 baseline staged，node fixtures/industry.mjs 24 d
 接续 f5c37340。将行业实测产出与工时输入归入同一参数入口。operating 复用订单、库存、人口、价格、按城市家庭负担和四级核算路径，原 joint 仅作历史对照。通过参数、引用年、实现摘要、情景和逐月记录链拒绝混读检查点。先以固定 44 班的代表岗位验证，不替代逐人考勤。独立核对 12 个月城市摘要与前期 industry-operating.json 逐期相同。
 
 [首年及恢复实测](evidence/operating-year-check.json)。CITY_NATIONAL=1 下运行 node src/simulation.mjs operating baseline 12 "$RUN" 及同命令换为 "$RESUME" "$RUN"，再 node src/verify.mjs operating baseline 12 "$RUN" "$RESUME"。全程 13.284 秒，峰值 661,444 KiB，从第 6 月恢复后 8.706 秒，2,232 行月表、372 行年表、全部后续样本及记录链逐项相等。node --test --test-concurrency=1 test/{operating,pl-technology,verify}.test.mjs 9/9。下一步扩展 120 期与供需冲击。R849 隔离银行首月另已通过 296 区，尚在执行次月。
+
+## P0-PLN · 补足资本订单次月及全年的变化归因 · 18:02 UTC
+
+接续 9af94456。税后预算已在期初分出，归因只扣实际企业税与预算之差。第二期起取上一期的经营、税与预留作对照。下单和实际成交分列，累计差额和逐月增减均核对到分。全年同一情景每月对应行业付款、订单和余额。原两组对照均保留。
+
+node fixtures/capital-bridge.mjs，node --test --test-isolation=none test/capital-bridge.test.mjs 2/2。次月少下单 1,034,783,944.59，少成交 1,034,783,960.68 联邦币。余额节奏贡献 753,106,409.86，经营来源贡献 343,509,188.96，实际企业税少于预算抵回 61,831,654.23，未成交差额 16.09。首年 11 次跨期差异全部闭合。后续跟踪资本采购用途和供需冲击，无新增发行或个人收款。
