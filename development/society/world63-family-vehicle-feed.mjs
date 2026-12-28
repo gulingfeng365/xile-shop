@@ -1,4 +1,4 @@
-import {createFamilyVehicleFeed,familyVehicleReadAuthority} from './world63-family-vehicle-feed-core.mjs';
+import {createFamilyVehicleFeed,createPrivateFamilyRosterReader,familyVehicleReadAuthority} from './world63-family-vehicle-feed-core.mjs';
 import {readFormalPopMember,formalPopDurableAuthority} from './world63-pop-formal-durable.mjs';
 import {readFormalNpcPrincipal,formalNpcEconomyPrincipalAuthority} from './world63-formal-npc-economy-principal.mjs';
 import {vehicleInstanceId} from './world63-registered-vehicle-key.mjs';
@@ -16,4 +16,8 @@ export const readFormalFamilyVehicleFeed=createFamilyVehicleFeed({
  readMember:(db,q)=>readFormalPopMember(db,q,formalPopDurableAuthority),
  readNpc:(db,q)=>readFormalNpcPrincipal(db,q,formalNpcEconomyPrincipalAuthority),
  vehicleInstanceId,registeredOwner,privatePassenger
+},familyVehicleReadAuthority);
+
+export const readPrivateFormalFamilyRoster=createPrivateFamilyRosterReader({
+ readMember:(db,q)=>readFormalPopMember(db,q,formalPopDurableAuthority)
 },familyVehicleReadAuthority);
