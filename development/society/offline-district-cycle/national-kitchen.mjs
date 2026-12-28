@@ -1,0 +1,150 @@
+// Local, bounded district simulation. One nutritional pack is two servings,
+// matching model.divideMeal. No player orders or formal account operations.
+import {quote} from '../model.mjs';
+import {child} from './national-roster.mjs';
+
+const nat=n=>Number.isSafeInteger(n)&&n>=0;
+function check(ok){if(!ok)throw new RangeError('invalid national kitchen snapshot')}
+
+// A step of one is sufficient for small queues. In a large settlement use a
+// coprime stride to move the queue boundary through the whole population.
+function rotation(length,day){
+ if(length<2)return 0;
+ let step=length<16?1:Math.floor(length*.618);
+ for(;;step--){
+  let a=length,b=step;
+  while(b)[a,b]=[b,a%b];
+  if(a===1)return ((day-1)%length)*step%length;
+ }
+}
+
+// Stable buckets put homes with a longer run without food first. Ties
+// rotate by locality and household. Each queue entry is one household,
+// never one per person or per attempted purchase.
+function queue(day,book,flags,pressure,cash,pantry,reports,buyers,store){
+ const {families,places}=book,n=cash.length;
+ check(nat(day)&&day>0&&nat(store.stock)&&nat(store.cash)&&
+  flags instanceof Uint8Array&&pressure instanceof Uint8Array&&buyers instanceof Uint8Array&&
+  cash instanceof Float64Array&&pantry instanceof Uint8Array&&
+  pressure.length===flags.length&&buyers.length===flags.length&&pantry.length===n&&
+  families.length===n+1&&families[0]===0&&families[n]===flags.length&&
+  places.length===reports.length&&places.length>0&&places.length<=65535&&
+  nat(store.cash+Math.min(flags.length,store.stock)*24));
+ const next=new Uint32Array(n),buyer=new Uint32Array(n),place=new Uint16Array(n),need=new Uint8Array(n);
+ const heads=new Uint32Array(256).fill(n),tails=new Uint32Array(256).fill(n);
+ let totalCash=0,covered=0;
+ for(let k=0;k<places.length;k++){
+  const {home,end,first}=places[k];
+  check(home===covered&&nat(end)&&end>home&&end<=n&&first===families[home]&&reports[k]);
+  covered=end;
+ }
+ check(covered===n);
+ const start=rotation(places.length,day);
+ for(let j=0;j<places.length;j++){
+  const k=(start+j)%places.length,{home,end}=places[k],count=end-home,offset=rotation(count,day);
+  for(let z=0;z<count;z++){
+   const h=home+(offset+z)%count,first=families[h],size=families[h+1]-first;
+   check(nat(size)&&size>=1&&size<=4&&nat(cash[h]));
+   totalCash+=cash[h];
+   let adult=-1,priority=0,servings=size;
+   const turn=(day-1)%size;
+   for(let t=0;t<size;t++){
+    const i=first+(turn+t)%size;
+    check(flags[i]<16&&!buyers[i]);
+    if(!(flags[i]&child)){
+     if(adult<0)adult=i;
+     servings++;
+    }
+    if(pressure[i]>priority)priority=pressure[i];
+   }
+   check(adult!==-1);
+   if(pantry[h]>=size)priority=0;
+   need[h]=servings;
+   buyer[h]=adult;
+   place[h]=k;
+   if(tails[priority]===n)heads[priority]=h;
+   else next[tails[priority]]=h;
+   tails[priority]=h;
+   next[h]=n;
+  }
+ }
+ check(nat(totalCash));
+ let head=n;
+ for(let p=0;p<256;p++)if(heads[p]!==n){
+  next[tails[p]]=head;
+  head=heads[p];
+ }
+ return {head,next,buyer,place,need};
+}
+
+// Spend only for the shortfall after the household's existing servings.
+// A pack bought in the first round may already cover a second serving.
+export function feedDistrict({day,book,flags,pressure,cash,pantry,reports,inventory,businessCash,buyers}){
+ const store={stock:inventory,cash:businessCash};
+ const {head,next,buyer,place,need}=queue(day,book,flags,pressure,cash,pantry,reports,buyers,store);
+ const {families}=book,n=cash.length;
+ for(const r of reports)Object.assign(r,{spent:0,bought:0,soldOut:0,unaffordable:0,unmet:0,
+  fedPeople:0,hungry:0,cash:0,shoppers:0,portions:0,pantry:0,stockGap:0});
+ for(let round=0;round<2&&store.stock;round++){
+  for(let h=head;h<n&&store.stock;h=next[h]){
+   const requested=round?need[h]:families[h+1]-families[h];
+   while(pantry[h]<requested&&store.stock){
+    const price=quote(store);
+    if(cash[h]<price)break;
+    cash[h]-=price;
+    store.cash+=price;
+    store.stock--;
+    pantry[h]+=2;
+    const r=reports[place[h]],i=buyer[h];
+    r.spent+=price;
+    r.bought++;
+    if(!buyers[i]){
+     buyers[i]=1;
+     r.shoppers++;
+    }
+   }
+  }
+ }
+ for(let h=0;h<n;h++){
+  const r=reports[place[h]],first=families[h],end=families[h+1],size=end-first;
+  const missing=Math.max(0,need[h]-pantry[h]),served=need[h]-missing;
+  if(missing){
+   // A wallet cannot be counted twice against the same unavailable pack.
+   const packs=store.stock?0:Math.min(Math.ceil(missing/2),Math.floor(cash[h]/quote(store)));
+   const gap=Math.min(missing,2*packs);
+   r.soldOut+=packs;
+   r.stockGap+=gap;
+   r.unaffordable+=missing-gap;
+   r.unmet+=missing;
+  }
+  pantry[h]-=served;
+  r.portions+=served;
+  r.pantry+=pantry[h];
+  r.cash+=cash[h];
+  const fed=Math.min(served,size);
+  r.fedPeople+=fed;
+  r.hungry+=size-fed;
+  if(!missing){
+   for(let i=first;i<end;i++){
+    flags[i]+=flags[i]&child?16:32;
+    pressure[i]=0;
+   }
+   continue;
+  }
+  // Under scarcity, no second portion before everyone has eaten. Within
+  // each round, longest hungry streak first, rotating ties day by day.
+  const turn=(day-1)%size;
+  for(let t=0;t<served;t++){
+   const round=t<size?0:1;
+   let best=-1;
+   for(let z=0;z<size;z++){
+    const i=first+(turn+z)%size;
+    if((flags[i]>>4)!==round||round&&(flags[i]&child))continue;
+    if(best===-1||pressure[i]>pressure[best])best=i;
+   }
+   flags[best]+=16;
+  }
+  for(let i=first;i<end;i++)pressure[i]=(flags[i]>>4)?0:Math.min(255,pressure[i]+1);
+ }
+ return {inventory:store.stock,businessCash:store.cash};
+}
