@@ -45,12 +45,28 @@ function html(v){
  const table=(title,rows)=>'<section><h2>'+esc(title)+'</h2><table>'+Object.entries(rows).map(([k,x])=>'<tr><th>'+esc(labels[k]??k)+'</th><td>'+esc(x===null?'未知':typeof x==='number'?x.toLocaleString('zh-CN',{maximumFractionDigits:3}):x)+'</td></tr>').join('')+'</table></section>';
  return '<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>候选规划容量</title><style>body{font:16px system-ui;max-width:850px;margin:auto;padding:16px;background:#f6f8fb;color:#142135}section{background:white;padding:12px;margin:12px 0;border:1px solid #dbe2eb}th{text-align:left;font-weight:400;overflow-wrap:anywhere}td{text-align:right;padding:4px 12px}table{width:100%;table-layout:fixed;border-collapse:collapse}td{overflow-wrap:anywhere}tr{border-bottom:1px solid #ddd}td,th{padding:7px}code{overflow-wrap:anywhere}.track{display:block;background:#eee;height:12px}.demand,.supply{display:block;height:12px}.demand{background:#285cae}.supply{background:#19734d}</style><h1>候选规划容量 · '+esc(v.districtId)+'</h1><p>仅审阅，非正式上线数据。</p><ul>'+v.notices.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>'+modelChart(v.sections.model)+table('模型需求、供给和缺口',v.sections.model)+table('原地图观察 / 下界',v.sections.mapped)+table('基础候选情景',v.sections.candidate)+table('住宅新候选审阅（不可与基础相加）',v.residentialReview)+table('专项非住宅候选（不可与基础相加）',v.specializedReview)+Object.entries(v.programmes).map(([k,x])=>table('专项 · '+k,x)).join('')+table('正式容量与实际缺口',v.sections.formal)+table('来源版本',v.pin)+table('逐区摘要',v.sourceDigests)+'</html>';
 }
+function impactView(v,pin){
+ const before=pick(v.before,['sourceFootprintM2','actualGrossM2','actualFunctionalRooms','formalCapacity']);
+ const after=pick(v.after,['candidateFootprintM2','candidateGrossM2','candidateFunctionalRooms']);
+ const delta=pick({...v.comparableDelta,footprintM2:Math.abs(v.comparableDelta.footprintM2)},['footprintM2','grossM2','functionalRooms','officialCapacity']);delta.footprintM2=v.comparableDelta.footprintM2;
+ if(!Number.isFinite(delta.footprintM2)||!Object.values(before).slice(1).every(x=>x===null)||!Object.values(delta).slice(1).every(x=>x===null)||!hex(v.geometryDigest)||!hex(v.archiveDigest)||typeof v.buildingId!=='string'||!['existing-envelope','unplaced-alternative'].includes(v.placement))throw Error('bad impact evidence');
+ const scenario=v.after.capacityScenario;
+ after.capacityScenario=scenario===null?null:{policyId:String(scenario.policyId),unit:String(scenario.unit),...pick(scenario,['areaScenarioUnits','equipmentScenarioUnits','complianceScenarioUnits','fullyCheckedScenarioUnits'])};
+ return {scope:v.scope,revision:v.revision,districtId:v.districtId,buildingId:v.buildingId,ownerReferenceDigest:v.ownerReferenceDigest,archiveDigest:v.archiveDigest,geometryDigest:v.geometryDigest,placement:v.placement,before,after,comparableDelta:delta,conditions:['no-land-rights-approval','equipment-and-staff-not-certified','not-activated'],formalWriteAuthorized:false,digest:v.digest,pin};
+}
+function impactHTML(v){
+ const fmt=x=>x===null?'未知':x.toLocaleString('zh-CN',{maximumFractionDigits:3}),before=v.before,after=v.after,d=v.comparableDelta,scenario=after.capacityScenario;
+ const max=Math.max(1,before.sourceFootprintM2,after.candidateFootprintM2);
+ const row=(name,a,b,c)=>'<tr><th>'+esc(name)+'</th><td>'+esc(fmt(a))+'</td><td>'+esc(fmt(b))+'</td><td>'+esc(fmt(c))+'</td></tr>';
+ const link=path+'/preview?'+new URLSearchParams({districtId:v.districtId,...v.pin});
+ return '<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>建筑候选影响对照</title><style>body{font:16px system-ui;background:#f5f7fa;color:#142135;max-width:850px;margin:auto;padding:16px}section{background:white;margin:12px 0;padding:12px}table{width:100%;table-layout:fixed;border-collapse:collapse}td,th{padding:7px;overflow-wrap:anywhere;text-align:left;border-bottom:1px solid #ddd}.track{height:18px;background:#edf0f5}.mapped,.candidate{display:block;height:18px}.mapped{background:#426c9d}.candidate{background:#d28b2a}p{overflow-wrap:anywhere}</style><a href="'+esc(link)+'">返回本区容量看板</a><h1>建筑候选影响对照</h1><p>'+esc(v.buildingId+' · '+v.districtId)+'</p><p>仅审阅。'+(v.placement==='unplaced-alternative'?'未放置扩建候选':'原包络候选')+'；不代表建设、权利、设备、人员或通行已经核准。</p><section><h2>原占地与候选占地（同一面积尺度）</h2>'+[[before.sourceFootprintM2,'mapped','原地图占地'],[after.candidateFootprintM2,'candidate','候选方案占地']].map(([x,style,text])=>'<p>'+text+' '+esc(fmt(x))+' ㎡</p><div class="track"><span class="'+style+'" style="width:'+(100*x/max).toFixed(3)+'%"></span></div>').join('')+'</section><section><table><thead><tr><th>指标</th><th>原地图</th><th>候选方案</th><th>可比较变化</th></tr></thead>'+row('占地㎡',before.sourceFootprintM2,after.candidateFootprintM2,d.footprintM2)+row('整栋楼面㎡',before.actualGrossM2,after.candidateGrossM2,d.grossM2)+row('功能房间',before.actualFunctionalRooms,after.candidateFunctionalRooms,d.functionalRooms)+row('正式容量',before.formalCapacity,null,d.officialCapacity)+'</table></section><section><h2>候选容量条件</h2>'+(scenario?'<p>政策：'+esc(scenario.policyId)+'；单位：'+esc(scenario.unit)+'</p><p>面积情景：'+esc(fmt(scenario.areaScenarioUnits))+'，设备：'+esc(fmt(scenario.equipmentScenarioUnits))+'，合规：'+esc(fmt(scenario.complianceScenarioUnits))+'，全部已核情景：'+esc(fmt(scenario.fullyCheckedScenarioUnits))+'</p>':'<p>无适用已核容量政策，候选容量未知；不推算岗位、薪资、成本或正式运营。</p>')+'</section><p>owner候选摘要 '+esc(v.ownerReferenceDigest)+'</p><p>D档案摘要 '+esc(v.archiveDigest)+'</p><p>影响摘要 '+esc(v.digest)+'</p></html>';
+}
 export function createPlanningDashboardHandler({authorize,readCurrentPin,readDistrict,readResidential,readImpact=null}={}){
  if([authorize,readCurrentPin,readDistrict,readResidential].some(f=>typeof f!=='function'))throw Error('owner-injected scoped readers required');
  return async request=>{
   const u=new URL(request.url);
-  const impact=u.pathname===path+'/impact';
-  if(![path,path+'/preview',path+'/impact'].includes(u.pathname)||impact&&typeof readImpact!=='function')return deny(404);
+  const impact=[path+'/impact',path+'/impact/preview'].includes(u.pathname);
+  if(![path,path+'/preview',path+'/impact',path+'/impact/preview'].includes(u.pathname)||impact&&typeof readImpact!=='function')return deny(404);
   if(request.method!=='GET')return deny(405);
   const keys=['districtId',...pinKeys,...(impact?['candidateDigest']:[])],id=u.searchParams.get('districtId');
   if([...u.searchParams.keys()].length!==keys.length||keys.some(k=>u.searchParams.getAll(k).length!==1)||!/^YD-[A-Z0-9-]{1,80}$/.test(id??''))return deny(400);
@@ -69,8 +85,8 @@ export function createPlanningDashboardHandler({authorize,readCurrentPin,readDis
     const {digest,...core}=view;
     if(view.scope!=='candidate-building-impact-v1'||view.revision!==pin.revision||view.districtId!==id||view.ownerReferenceDigest!==u.searchParams.get('candidateDigest')||view.formalWriteAuthorized!==false||hash(core)!==digest||view.before?.formalCapacity!==null||view.comparableDelta?.officialCapacity!==null)return deny(503);
    }
-   const payload=impact?view:project(view,res,pin,id),preview=u.pathname.endsWith('/preview');
-   const body=preview?html(payload):JSON.stringify(payload),etag='"'+hash([pin,id,preview,body])+'"';
+   const preview=u.pathname.endsWith('/preview'),payload=impact?impactView(view,pin):project(view,res,pin,id);
+   const body=preview?(impact?impactHTML(payload):html(payload)):JSON.stringify(payload),etag='"'+hash([pin,id,preview,body])+'"';
    if(request.headers.get('If-None-Match')===etag)return new Response(null,{status:304,headers:{...headers,ETag:etag}});
    return new Response(body,{headers:{...headers,ETag:etag,'Content-Type':preview?'text/html; charset=utf-8':'application/json; charset=utf-8'}});
   }catch{return deny(503)}

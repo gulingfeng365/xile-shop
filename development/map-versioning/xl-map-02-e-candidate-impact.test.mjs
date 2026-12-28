@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
+import {createServer} from 'node:http';
+import {createRequire} from 'node:module';
 import {reviewCandidateImpact,createCandidateImpactSelection} from './xl-map-02-e-candidate-impact.mjs';
 import {createPlanningDashboardHandler} from './xl-map-02-e-planning-dashboard.mjs';
 const h=x=>createHash('sha256').update(x).digest('hex');
@@ -27,7 +29,22 @@ test('actual A/D original school candidate, scoped review HTTP and ancestor-only
  let reads=0;
  const handler=createPlanningDashboardHandler({authorize:(req,s)=>req.headers.get('Authorization')==='Bearer fixture'&&s.districtId===a.districtId,readCurrentPin:()=>pin,readDistrict:()=>null,readResidential:()=>null,readImpact:q=>{reads++;return q.ownerReferenceDigest===a.requestDigest?impact:null}});
  const q=new URLSearchParams({...pin,districtId:a.districtId,candidateDigest:a.requestDigest}),url='http://localhost/candidate-planning-capacity/impact?'+q,headers={Authorization:'Bearer fixture'};
- assert.equal((await handler(new Request(url))).status,403);assert.equal(reads,0);const res=await handler(new Request(url,{headers}));assert.equal(res.status,200);assert.deepEqual(await res.json(),impact);
+ assert.equal((await handler(new Request(url))).status,403);assert.equal(reads,0);const res=await handler(new Request(url,{headers}));assert.equal(res.status,200);assert.deepEqual(await res.json(),{...impact,pin}); const visual=await handler(new Request(url.replace('/impact?','/impact/preview?'),{headers}));assert.equal(visual.status,200);const markup=await visual.text();assert.match(markup,/原占地与候选占地/);assert.match(markup,/正式容量/);assert.match(markup,/未知/);
+ if(process.env.CHROMIUM_PATH){
+ const server=createServer(async(req,res)=>{const result=await handler(new Request('http://localhost'+req.url,{method:req.method,headers:req.headers}));res.writeHead(result.status,Object.fromEntries(result.headers));res.end(await result.text());});
+ await new Promise(r=>server.listen(0,'127.0.0.1',r));
+ try{
+ const {chromium}=createRequire(import.meta.url)('playwright'),browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--no-sandbox','--disable-dev-shm-usage']});
+ try{for(const viewport of [{width:1280,height:800},{width:390,height:844}]){
+  const page=await browser.newPage({viewport,extraHTTPHeaders:headers});
+  const result=await page.goto('http://127.0.0.1:'+server.address().port+'/candidate-planning-capacity/impact/preview?'+q);assert.equal(result.status(),200);
+  assert.equal(await page.locator('h1').textContent(),'建筑候选影响对照');assert.equal(await page.locator('.mapped').count(),1);assert.equal(await page.locator('.candidate').count(),1);
+  const row=await page.getByRole('row').filter({hasText:'占地㎡'}).textContent();assert.match(row,/152.75.*245.*92.25/);
+  assert.ok(await page.getByRole('link',{name:'返回本区容量看板'}).getAttribute('href').then(x=>x.includes('districtId='+a.districtId)));
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));await page.close();
+ }}finally{await browser.close()}
+ }finally{await new Promise(r=>server.close(r))}
+ }
  console.log(JSON.stringify({building:a.id,district:a.districtId,before:impact.before,after:impact.after,delta:impact.comparableDelta,changedGroups:changed}));
 });
 test('impact rejects missing owner proof and no records enter the shadow selection',async()=>{
