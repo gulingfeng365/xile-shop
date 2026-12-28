@@ -62,6 +62,11 @@ export function recordClosure(e){
   r.estateStock=r.failed?r.closing:0;
   r.estateCash=r.failed?r.cashBeforeExit:0;
   r.distribution=payout(minor(e.cash),z.reserve,r);
+  if(z.funding){
+    r.availableProfit=r.distribution;
+    r.heldBack=z.funding==='retain'?bps(r.availableProfit,7000):0;
+    r.distribution-=r.heldBack;
+  }
   e.cash=(minor(e.cash)-r.distribution)/100;
   if(r.failed)z.stockValue=0;
   // Clear stock and cash in the original bankruptcy handler. The separate

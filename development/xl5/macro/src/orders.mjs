@@ -78,7 +78,19 @@ export const shocks=Object.freeze({
   supply:{start:4,end:8,demand:10000,supply:6300,materials:12600},
   distress:{start:2,end:19,demand:1800,supply:5500,materials:15200}
 });
-export function prepareOrders(eco,shock){
+// Without verified shareholder receipts, households cannot order from a
+// corporate surplus. In the retention case the unassigned portion stays
+// with the original firm. In the investment sensitivity it funds future
+// capital orders only. Neither changes demand for the month just opened.
+export function businessFunding(eco,policy){
+  const s=eco.xl5;
+  check(s?.variant==='joint'&&!s.funding&&!s.pending&&eco.periodIndex===0&&
+    ['retain','invest'].includes(policy),'funding policy');
+  s.funding=policy;
+  for(const e of firms(eco))e.xl5.funding=policy;
+}
+
+export function prepareOrders(eco,shock,householdLimit=null){
   const s=eco.xl5;
   verifyWorkPeriod(eco);
   check(!s.pending&&positions(eco)===s.openingNet,'bad opening balances');
@@ -89,6 +101,14 @@ export function prepareOrders(eco,shock){
     // A household demand cut carries unspent funds to future months.
     return bps(order,i===0||i===3?apply('demand'):10000);
   });
+  if(s.funding){
+    check(['retain','invest'].includes(s.funding)&&firms(eco).every(e=>e.xl5.funding===s.funding),
+      'inconsistent funding policy');
+  }
+  if(householdLimit!==null){
+    check(s.funding&&requireInt(householdLimit)<=s.balances[0],'unsupported household limit');
+    values[0]=Math.min(values[0],householdLimit);
+  }
   const totalOrders=total(values);
   const budgets=apportion(totalOrders,sectorKeys.map(k=>s.weights[k]));
   const demandByIndustry=Object.fromEntries(sectorKeys.map((id,i)=>[id,budgets[i]/100]));
@@ -134,7 +154,12 @@ export function closeBuyers(eco){
   const paid=apportion(a.sales,values);
   attributeReceipts(receipts,paid,values,q.balances);
   const deductions=bps(a.wages,2000),returns=bps(deductions,5500);
-  const householdSurplus=bps(a.distribution,7000);
+  const householdSurplus=q.funding?0:bps(a.distribution,7000);
+  if(q.funding){
+    a.heldBack=sum(receipts,r=>requireInt(r.heldBack));
+    check(receipts.every(r=>r.distribution+r.heldBack===r.availableProfit&&
+      r.heldBack===(q.funding==='retain'?bps(r.availableProfit,7000):0)),'unfunded capital transfer');
+  }
   const disposable=a.wages-deductions+returns+householdSurplus;
   const inflows=[disposable,a.materials,a.taxes+deductions-returns,
     a.fixed+a.interest+a.distribution-householdSurplus];

@@ -231,3 +231,9 @@ CITY_NATIONAL=1 node fixtures/bank-market.mjs 全量，node --test --test-isolat
 接续 754368e3。#29 与 #32 及远端复核未发现任务书或正式基线变化。复用 #1316 的第 30、60 天隔离存档和 42f117b0 的后 60 日日表，从只读 SQLite 快照复制至独立临时目录。不能用首月班次或原始储蓄充当第二个月收入。工资按绝对日检查，月内累积小数，在下一月重新计班次。原 #26 检查点内保存连续摘要，拒绝断链和重付。
 
 执行 node --test --test-concurrency=1 test/{shift-wages,work-bridge,paid-report,paid-households,household-cash,household-orders}.test.mjs 16/16，含原引擎从首月检查点进入合成第二月。两条 296 区实算分别已核到第 31、61 日。运行 CITY_NATIONAL=1 node fixtures/pay-replay.mjs "$LIFE_REPO" 2 "$DAY30" 及末两个参数改为 3 "$DAY60"。尚未完成所有 90 日按班核薪或三月连续资金核验。
+
+## P0-PLN · 家庭下单前限额与未发盈余 · 16:49 UTC
+
+接续 b4def21c。为 #26 隔离副本增加两个独立的企业盈余用途。沿用原先预留工资与成本后的可分配金额，留存组保留原先假定归居民的 70%，投资组将可分配金额全数计入下一期资本采购资金。两者均不把未发利润计入家庭收入，原对照组维持原口径。家庭下单在分行业、定价和成交前受可用资金约束，超出资金或为负的限额会拒绝。没有关闭破产，也未发行存款。
+
+执行 node --test --test-concurrency=1 test/{earnings,work-bridge,liquidity,paid-report}.test.mjs 9/9。含居民限额为 0 及两种用途各三期、原检查点重放、企业和 296 区四级账。首期两组收入、工资、消费、利润和 GDP 均相等，留存组企业增加的现金与少投入的金额完全一致，第二期投资出现差异。CITY_NATIONAL=1 node fixtures/earnings.mjs 正在跑两种用途的 120 月基准及 24 月压力，未提前判定长期稳定。
