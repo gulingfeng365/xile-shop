@@ -1,0 +1,178 @@
+// Local SQLite checkpoints only. Existing v3 saves retain the original
+// wallets, positions, skill requirements and backlogged needs. Never open a
+// production, preview or unrelated DB as an isolated census checkpoint.
+import {DatabaseSync} from 'node:sqlite';
+import {createHash} from 'node:crypto';
+import {endianness} from 'node:os';
+import {check} from './national-roster.mjs';
+import {planSupply} from './national-supply.mjs';
+
+function hash(...parts){
+ const h=createHash('sha256');
+ for(const p of parts)h.update(p);
+ return h.digest('hex');
+}
+function digest(row){
+ const base=[String(row.day),row.body,row.flags,row.pressure,row.cash];
+ return row.extra?hash(...base,row.extra):hash(...base);
+}
+// Largest district state is processed independently. Position owners are
+// stored by rank, so two slots cannot occupy the same post in this format.
+function columns(n,h,r,u){
+ return [[Float64Array,u,'funds'],[Uint32Array,r,'holders'],[Uint32Array,u,'revenue'],
+  [Uint32Array,u,'payroll'],[Uint8Array,u,'loss'],[Uint8Array,n,'experience'],
+  [Uint8Array,h,'pantry'],[Uint8Array,n,'events']];
+}
+function encode(report,careers,pantry,events){
+ const parts=[];
+ for(const [Type,n,key] of columns(report.population,report.households,report.jobs,report.units)){
+  const a=key==='events'?events:key==='pantry'?pantry:careers[key];
+  check(a instanceof Type&&a.length===n,'census-state-length');
+  parts.push(Buffer.from(a.buffer,a.byteOffset,a.byteLength));
+ }
+ return Buffer.concat(parts);
+}
+function decode(row,b){
+ if(!row)return null;
+ check(row.digest===digest(row),'census-checksum');
+ const report=JSON.parse(row.body);
+ check(report.day===row.day&&report.district===row.district&&row.cash.length===report.households*8&&
+  row.flags.length===report.population&&row.pressure.length===report.population,'census-record');
+ const out={day:row.day,digest:row.digest,report,flags:row.flags,pressure:row.pressure,
+  cash:new Float64Array(row.cash.buffer,row.cash.byteOffset,report.households)};
+ if(!row.extra){
+  check(!report.policy,'missing-careers');
+  return out;
+ }
+ check(report.policy==='c38-local-day-v4'&&report.jobs===b.capacity&&report.units===b.units&&
+  report.population===b.flags.length&&report.households===b.families.length-1,'census-careers');
+ out.careers={};
+ let offset=row.extra.byteOffset;
+ for(const [Type,n,key] of columns(report.population,report.households,b.capacity,b.units)){
+  const a=new Type(row.extra.buffer,offset,n);
+  if(key==='pantry'||key==='events')out[key]=a;
+  else out.careers[key]=a;
+  offset+=a.byteLength;
+ }
+ check(offset===row.extra.byteOffset+row.extra.byteLength,'census-trailing-data');
+ return out;
+}
+
+export function censusStore(file,layout,markets,industries){
+ check(endianness()==='LE','unsupported-byte-order');
+ const identity=[JSON.stringify(layout),JSON.stringify(markets),JSON.stringify(industries)];
+ const version=hash('c38-local-day-v4',...identity),legacy=hash('c38-local-day-v3',...identity);
+ const db=new DatabaseSync(file);
+ function transaction(fn,write=true){
+  db.exec(write?'BEGIN IMMEDIATE':'BEGIN');
+  try{const result=fn();db.exec('COMMIT');return result}
+  catch(e){db.exec('ROLLBACK');throw e}
+ }
+ try{
+  db.exec('PRAGMA busy_timeout=5000');
+  transaction(()=>{
+   const names=db.prepare("SELECT name FROM sqlite_master WHERE type IN ('table','trigger','view')").all();
+   check(names.every(r=>['local_census_version','local_census_day','local_census_careers','local_census_supply'].includes(r.name)),
+    'isolated-census-database-required');
+   if(names.length){
+    const found=db.prepare('SELECT version FROM local_census_version WHERE id=1').get()?.version;
+    check(found===version||found===legacy,'different-census-layout');
+   }
+   db.exec(`CREATE TABLE IF NOT EXISTS local_census_version(id INTEGER PRIMARY KEY CHECK(id=1),version TEXT NOT NULL);
+    CREATE TABLE IF NOT EXISTS local_census_day(district TEXT PRIMARY KEY,day INTEGER NOT NULL,
+     body TEXT NOT NULL,flags BLOB NOT NULL,pressure BLOB NOT NULL,cash BLOB NOT NULL,digest TEXT NOT NULL);
+    CREATE TABLE IF NOT EXISTS local_census_careers(district TEXT PRIMARY KEY,extra BLOB NOT NULL);
+    CREATE TABLE IF NOT EXISTS local_census_supply(id INTEGER PRIMARY KEY CHECK(id=1),day INTEGER NOT NULL,
+     body TEXT NOT NULL,digest TEXT NOT NULL);`);
+   db.prepare('INSERT OR IGNORE INTO local_census_version VALUES(1,?)').run(version);
+  });
+  const row=db.prepare('SELECT d.*,c.extra FROM local_census_day d LEFT JOIN local_census_careers c USING(district) WHERE d.district=?');
+  const save=db.prepare(`INSERT INTO local_census_day VALUES(?,?,?,?,?,?,?)
+   ON CONFLICT(district) DO UPDATE SET day=excluded.day,body=excluded.body,flags=excluded.flags,
+    pressure=excluded.pressure,cash=excluded.cash,digest=excluded.digest
+   WHERE local_census_day.day=excluded.day-1 AND local_census_day.digest=?`);
+  const update=db.prepare('INSERT INTO local_census_careers VALUES(?,?) ON CONFLICT(district) DO UPDATE SET extra=excluded.extra');
+  const readPlan=db.prepare('SELECT * FROM local_census_supply WHERE id=1');
+  const savePlan=db.prepare(`INSERT INTO local_census_supply VALUES(1,?,?,?)
+   ON CONFLICT(id) DO UPDATE SET day=excluded.day,body=excluded.body,digest=excluded.digest`);
+  function read(d,b){return decode(row.get(d.district),b)}
+  function commit(d,old,result,plan){
+   const {report,flags,pressure,careers,pantry,events}=result;
+   const {day,district}=report;
+   const body=JSON.stringify(report),cash=Buffer.from(result.cash.buffer,result.cash.byteOffset,result.cash.byteLength);
+   const extra=encode(report,careers,pantry,events);
+   const checksum=digest({day,body,flags,pressure,cash,extra});
+   transaction(()=>{
+    check(district===d.district&&report.day===(old?.day??0)+1&&report.supplyDigest===plan.digest&&
+     readPlan.get()?.digest===plan.digest,'stale-dispatch');
+    const got=save.run(district,day,body,flags,pressure,cash,checksum,old?.digest??'');
+    check(got.changes===1,'stale-census-head');
+    update.run(district,extra);
+   });
+  }
+  function heads(){
+   return new Map(db.prepare('SELECT district,day,digest FROM local_census_day').all().map(r=>[r.district,r]));
+  }
+  function prepare(day){
+   return transaction(()=>{
+    const ids=heads(),complete=layout.every(d=>ids.get(d.district)?.day===day);
+    check(ids.size<=layout.length&&layout.every(d=>[day-1,day].includes(ids.get(d.district)?.day??0)),'out-of-sequence-day');
+    const prior=readPlan.get();
+    if(complete)return {complete:true};
+    let plan;
+    if(prior?.day===day){
+     check(prior.digest===hash(version,String(day),prior.body),'supply-checksum');
+     plan={...JSON.parse(prior.body),digest:prior.digest};
+    }else{
+     const before=[],source={};
+     for(const d of layout){
+      const record=row.get(d.district);
+      if(!record){check(day===1,'missing-prior-head');continue}
+      check(record.digest===digest(record),'supply-source-checksum');
+      if(record.day===day){
+       check(!record.extra,'missing-supply-plan');
+       continue;
+      }
+      source[d.district]=record.digest;
+      before.push(JSON.parse(record.body));
+     }
+     // On a partially executed legacy day there is no complete set of
+     // yesterday's inventories. Resume without inventing an export.
+     const transfers=before.length===layout.length?planSupply(before):[];
+     const body=JSON.stringify({source,transfers}),digestId=hash(version,String(day),body);
+     savePlan.run(day,body,digestId);
+     db.prepare('UPDATE local_census_version SET version=? WHERE id=1 AND version=?').run(version,legacy);
+     plan={source,transfers,digest:digestId};
+    }
+    const moves=new Map(layout.map(d=>[d.district,{received:0,sent:0,freightPaid:0,freightEarned:0}]));
+    for(const {from,to,meals,price} of plan.transfers){
+     moves.get(from).sent+=meals;
+     moves.get(to).received+=meals;
+     moves.get(from).freightEarned+=price;
+     moves.get(to).freightPaid+=price;
+    }
+    for(const [district,h] of ids)if(h.day!==day)check(plan.source[district]===h.digest,'changed-supply-head');
+    return {...plan,moves,ids};
+   });
+  }
+  function reports(day){
+   return transaction(()=>{
+    const out=[];
+    for(const d of layout){
+     const state=row.get(d.district);
+     if(state?.day!==day)continue;
+     check(state.digest===digest(state),'census-checksum');
+     const r=JSON.parse(state.body);
+     check(r.district===d.district&&r.population===d.population&&r.day===day,'census-scope');
+     out.push(r);
+    }
+    const plan=readPlan.get();
+    if(plan?.day!==day)return {reports:out,transfers:[]};
+    check(plan.digest===hash(version,String(day),plan.body)&&
+     out.every(r=>!r.policy||r.supplyDigest===plan.digest),'census-dispatch');
+    return {reports:out,transfers:JSON.parse(plan.body).transfers};
+   },false);
+  }
+  return {read,commit,prepare,reports,close:()=>db.close()};
+ }catch(e){db.close();throw e}
+}

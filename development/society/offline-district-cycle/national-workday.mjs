@@ -1,297 +1,249 @@
-// Isolated census simulation. A slot belongs only to this layout, never a CID,
-// a generated-index household, a real bank account or an appointment.
-import {DatabaseSync} from 'node:sqlite';
-import {createHash} from 'node:crypto';
+// Isolated nationwide census. No slot, receipt, address or assignment here
+// confers a right or writes an event in a formal game world.
 import {writeFileSync} from 'node:fs';
 import {industries,shiftMs} from '../../../site/city2d-jobs.js';
-import {markets,establishment} from '../../../site/city2d-employment.js';
+import {markets} from '../../../site/city2d-employment.js';
 import {populationIndexInfo} from '../world63-pop-generated-index.mjs';
+import {nationalLayout} from './national-layout.mjs';
+import {openingRoster,restoreV3Ranks,dwelling,postInfo,check,sum,upper,
+ child,senior,employedFlag,workedFlag} from './national-roster.mjs';
+import {planWorksites,routeFor} from './national-worksites.mjs';
+import {incomeByDistrict,initialSavings} from './national-savings.mjs';
+import {attributes,careerEvent,wage,startCareers,moveCareers,settleTransfers,closePayroll} from './national-careers.mjs';
+import {feedDistrict} from './national-kitchen.mjs';
+import {censusStore} from './national-store.mjs';
 
-const countKeys=['population','households','minor','retired','workingAge','employed','hired','newHires','worked','commuteLegs',
- 'earned','spent','produced','bought','fedPeople','unmet','unaffordable','soldOut','hungry','cash','inventory','businessCash'];
-const sum=(rows,key)=>rows.reduce((s,r)=>s+r[key],0);
-function check(condition){if(!condition)throw Error('invalid-national-workday')}
-function hash(...parts){
- const h=createHash('sha256');
- for(const p of parts)h.update(p);
- return h.digest('hex');
+const placeCounts=['population','households','minor','retired','workingAge','jobs','employed','employedNow',
+ 'jobseekers','students','inactive','newHires','promotions','transfers','separations','trained','worked',
+ 'resting','underfunded','unreachable','paidShifts','commuteLegs','commuteMinutes','crossSettlement',
+ 'earned','spent','bought','shoppers','portions','fedPeople','unmet','stockGap','unaffordable','soldOut',
+ 'hungry','pantry','cash'];
+const districtCounts=['units','advertised','produced','inventory','businessCash','openingCash','openingBusiness',
+ 'sent','received','freightPaid','freightEarned','reserved'];
+const total=values=>values.reduce((x,y)=>x+y,0);
+const buyer=8,second=16,rest=32,unfunded=64,noRoute=128;
+
+function summary(p,day){
+ const {id,name,cityId,districtId,center,population,employed,jobs,minor,retired}=p;
+ return {id,name,cityId,districtId,center,day,population,employed,jobs,minor,retired,workingAge:p.adults,
+  households:total(p.sizes),employedNow:0,jobseekers:0,students:0,inactive:0,newHires:0,promotions:0,
+  transfers:0,separations:0,trained:0,worked:0,resting:0,underfunded:0,unreachable:0,paidShifts:0,
+  commuteLegs:0,commuteMinutes:0,crossSettlement:0,earned:0,shifts:[0,0,0,0],flows:[]};
 }
-const employedFlag=4,workedFlag=8,child=1,senior=2;
-const mealPrice=18;
-const rowsFor=d=>markets.filter(r=>r.id===d.district).sort((a,b)=>a.sector-b.sector);
-function jobTable(rows,vacant=false){
- const units=[],ends=[];
- let total=0;
- for(const r of rows){
-  const start=total;
-  for(let n=0;n<r.units;n++){
-   const u=establishment(r.key,n);
-   check(u.staff>=0&&u.staff<=u.slots);
-   total+=vacant?u.slots-u.staff:u.staff;
-   units.push(total);
-  }
-  check(total-start===(vacant?r.slots-r.workers:r.workers));
-  ends.push(total);
- }
- return {units,ends};
-}
-function upper(a,n){
- let i=0,j=a.length;
- while(i<j){const mid=(i+j)>>>1;if(a[mid]<=n)i=mid+1;else j=mid}
- return i;
-}
-function stride(n){
- let step=7919;
- for(;;step+=2){
-  let a=step,b=n;
-  while(b)[a,b]=[b,a%b];
-  if(a===1)return step;
- }
-}
-// Distribute age classes evenly within each locality. Only working-age
-// slots can occupy a post. Each occupied post occurs exactly once.
-function roster(d,day){
- const rows=rowsFor(d),jobs=jobTable(rows),posts=jobs.ends.at(-1),step=stride(posts);
- check(rows.length===12&&posts===sum(d.places,'employed')&&posts>0);
- const open=jobTable(rows,true),vacancies=open.ends.at(-1),gap=stride(vacancies||1);
- check(posts+vacancies===sum(d.places,'jobs'));
- const flags=Buffer.alloc(d.population),assignment=new Int32Array(d.population).fill(-1);
- const families=[],places=[];
- let i=0,worker=0,applicant=0;
- for(const p of d.places){
-  const {population:n,adults,minor,retired,employed}=p;
-  check([n,adults,minor,retired,employed,...p.sizes].every(v=>Number.isSafeInteger(v)&&v>=0));
-  check(adults+minor+retired===n&&employed<=adults&&p.sizes.length===4);
-  const first=i,home=families.length;
-  for(let k=0;k<4;k++)for(let j=0;j<p.sizes[k];j++){
-   families.push(i);
-   i+=k+1;
-  }
-  check(i-first===n);
-  // Fill the original vacancies in seven daily cohorts. Existing
-  // workers keep their unit and role. Applicants cannot displace them.
-  check(p.jobs>=employed&&p.jobs<=adults);
-  const openings=p.jobs-employed;
-  const intake=t=>Math.floor(openings*Math.min(7,Math.max(0,t-1))/7);
-  // Reserve a non-minor in each home, without asserting guardianship.
-  const dependents=n-(families.length-home);
-  check(dependents>=minor);
-  let a=0,b=0,seeking=0,matched=0,relative=0,nextHome=home,kids=0;
-  for(let j=0;j<n;j++){
-   if(first+j===families[nextHome])nextHome++;
-   else if(Math.floor(++relative*minor/dependents)>kids){
-    flags[first+j]=child;
-    kids++;
-    continue;
-   }
-   if(Math.floor((j+1-kids)*adults/(n-minor))>a){
-    if(Math.floor((a+1)*employed/adults)>Math.floor(a*employed/adults)){
-     flags[first+j]=employedFlag;
-     assignment[first+j]=(worker++*step)%posts;
-    }else if(Math.floor(++seeking*openings/(adults-employed))>matched){
-     if(matched<intake(day)){
-      flags[first+j]=employedFlag;
-      assignment[first+j]=posts+(applicant*gap)%vacancies;
+
+function work(d,day,book,careers,prior,cash,pressure,places,origin){
+ const {assignment,events,commitment,advertised,separations}=moveCareers(d,book,careers,day,prior,origin);
+ const flags=Buffer.alloc(d.population),tasks=industries.map(()=>[0,0,0,0,0]);
+ const {funds,payroll,experience}=careers;
+ const shortage=!prior||prior.soldOut>0;
+ for(const [k,{home,end}] of book.places.entries()){
+  const r=places[k],flows=new Map();
+  for(let h=home;h<end;h++){
+   const first=book.families[h],last=book.families[h+1];
+   const need=cash[h]<(last-first)*18;
+   for(let i=first;i<last;i++){
+    flags[i]=book.flags[i]&(child|senior);
+    if(flags[i])continue;
+    const rank=assignment[i],event=events[i];
+    if(rank<0){
+     if(event===6)r.students++;
+     else if(event===7)r.inactive++;
+     else{
+      r.jobseekers++;
+      if(event===4)r.separations++;
+      if(event===5)r.trained++;
      }
-     matched++;
-     applicant++;
+     continue;
     }
-    a++;
-   }else{
-    flags[first+j]=senior;
-    b++;
+    r.employedNow++;
+    if(event===1)r.newHires++;
+    if(event===2)r.promotions++;
+    if(event===3)r.transfers++;
+    flags[i]|=employedFlag;
+    const u=book.unit[rank],pay=wage(book,rank);
+    commitment[u]-=pay;
+    // Rest days rotate across posts. A missed day never erases an
+    // appointment. Reserve all of today's first shifts before overtime.
+    if((origin+i+day)%7===0){events[i]|=rest;r.resting++;continue}
+    if(funds[u]<pay){events[i]|=unfunded;r.underfunded++;continue}
+    const sector=book.sector[rank],role=book.role[rank],target=book.sites[rank];
+    const trip=book.commute.plan(k,sector,u,i%4,target);
+    if(!trip.reachable){events[i]|=noRoute;r.unreachable++;continue}
+    const food=sector===6||sector===7||sector===8||sector===10;
+    const extra=(need||pressure[i]>0||food&&shortage)&&funds[u]>=commitment[u]+pay*2&&
+     trip.arrive+shiftMs/60000<=20*60;
+    const shifts=extra?2:1,amount=pay*shifts;
+    if(extra)events[i]|=second;
+    funds[u]-=amount;
+    payroll[u]+=amount;
+    cash[h]+=amount;
+    experience[i]=Math.min(255,experience[i]+shifts);
+    tasks[sector][role]+=shifts;
+    flags[i]|=workedFlag;
+    r.worked++;
+    r.paidShifts+=shifts;
+    r.shifts[i%4]++;
+    r.commuteLegs+=2;
+    r.commuteMinutes+=2*trip.walkMinutes;
+    if(k!==target)r.crossSettlement++;
+    r.earned+=amount;
+    const key=((target*4+i%4)*2+Number(extra))*128+trip.walkMinutes;
+    let flow=flows.get(key);
+    if(!flow){
+     flow=[trip.start,trip.end+(extra?shiftMs/60000:0),trip.walkMinutes,0,trip.destination];
+     flows.set(key,flow);
+    }
+    flow[3]++;
    }
   }
-  check(kids===minor&&a===adults&&b===retired&&matched===openings);
-  places.push({first,home,end:families.length,hired:intake(day),newHires:intake(day)-intake(day-1)});
+  r.flows=[...flows.values()];
+  check(r.employedNow===r.worked+r.resting+r.underfunded+r.unreachable&&
+   r.employedNow+r.jobseekers+r.students+r.inactive===r.workingAge,'labour-account');
  }
- check(i===d.population&&worker===posts&&applicant===vacancies);
- families.push(i);
- return {rows,jobs,open,assignment,flags,families,places,posts};
-}
-function roleAt(rank,sector,ends){
- const start=sector?ends[sector-1]:0;
- const pct=(rank-start)*100/(ends[sector]-start);
- return pct<35?0:pct<60?1:pct<80?2:pct<95?3:4;
-}
-function summary(p){
- const {id,name,cityId,districtId,center,population,employed,minor,retired}=p;
- return {id,name,cityId,districtId,center,population,employed,minor,retired,workingAge:p.adults,
-  households:p.sizes.reduce((a,b)=>a+b),worked:0,commuteLegs:0,earned:0,spent:0,bought:0,
-  fedPeople:0,unmet:0,unaffordable:0,soldOut:0,hungry:0,cash:0,shifts:[0,0,0,0]};
-}
-function simulate(d,day,old){
- const {flags,families,places,assignment,jobs,open,posts}=roster(d,day);
- const cash=old?new Float64Array(old.cash.slice().buffer,0,families.length-1):new Float64Array(families.length-1);
- const pressure=old?Buffer.from(old.pressure):Buffer.alloc(d.population);
- const reports=d.places.map(summary),tasks=industries.map(()=>[0,0,0,0,0]);
- let funds=old?.report.businessCash??posts*20*44;
- let stock=old?.report.inventory??0;
- const opening=funds+(old?.report.cash??0);
- // Morning walk, four-hour duty, credit once on completion, walk home.
- for(const [k,{home,end}] of places.entries()){
-  const r=reports[k];
-  r.hired=places[k].hired;
-  r.newHires=places[k].newHires;
-  for(let h=home;h<end;h++)for(let i=families[h];i<families[h+1];i++){
-   const rank=assignment[i];
-   if(rank<0)continue;
-   const {ends}=rank>=posts?open:jobs,local=rank>=posts?rank-posts:rank;
-   const sector=upper(ends,local),role=roleAt(local,sector,ends);
-   const pay=industries[sector].jobs[role].pay;
-   if(funds<pay)continue;
-   funds-=pay;
-   cash[h]+=pay;
-   tasks[sector][role]++;
-   flags[i]|=workedFlag;
-   r.worked++;
-   r.shifts[i%4]++;
-   r.commuteLegs+=2;
-   r.earned+=pay;
-  }
- }
- // District production is bounded by every stage of the same day's chain.
- const capacity=s=>tasks[s].reduce((a,b)=>a+b);
- const produced=Math.min(capacity(10)*24,capacity(8)*32,capacity(7)*16,capacity(6)*12);
- stock+=produced;
- // Rotate locality and household priority. Share the first round before
- // second portions. Yesterday's shortfall raises priority within a home.
- for(let j=0;j<places.length;j++){
-  const k=(j+day-1)%places.length,{home,end}=places[k],r=reports[k];
-  for(let z=0;z<end-home;z++){
-   const h=home+(z+day-1)%(end-home),first=families[h],size=families[h+1]-first;
-   let start=(day-1)%size;
-   for(let t=0;t<size;t++)if(pressure[first+t]>pressure[first+start])start=t;
-   for(let round=0;round<2;round++)for(let t=0;t<size;t++){
-    const i=first+(start+t)%size;
-    if(round&&flags[i]&child)continue;
-    if(cash[h]<mealPrice){r.unmet++;r.unaffordable++;continue}
-    if(!stock){r.unmet++;r.soldOut++;continue}
-    stock--;
-    funds+=mealPrice;
-    cash[h]-=mealPrice;
-    flags[i]+=16;
-    r.spent+=mealPrice;
-    r.bought++;
-   }
-   for(let i=first;i<first+size;i++){
-    const meals=flags[i]>>4;
-    if(meals)r.fedPeople++;
-    else r.hungry++;
-    pressure[i]=meals?0:Math.min(255,pressure[i]+1);
-   }
-   r.cash+=cash[h];
-  }
- }
- const report={district:d.district,city:d.city,day,tasks,places:reports};
- for(const key of countKeys)if(!['inventory','businessCash','produced'].includes(key))report[key]=sum(reports,key);
- Object.assign(report,{inventory:stock,businessCash:funds,produced});
- check(report.cash+funds===opening&&report.unmet+report.bought===2*d.population-report.minor&&
-  report.hungry+report.fedPeople===d.population&&report.worked*2===report.commuteLegs);
- return {report,flags,pressure,cash:Buffer.from(cash.buffer)};
+ check(separations===sum(places,'separations'),'separation-count');
+ return {tasks,flags,events,advertised};
 }
 
-function digest(row){return hash(String(row.day),row.body,row.flags,row.pressure,row.cash)}
-function decode(row){
- if(!row)return null;
- check(row.digest===digest(row));
- const report=JSON.parse(row.body);
- check(report.day===row.day&&row.cash.length===report.households*8&&row.flags.length===report.population&&
-  row.pressure.length===report.population);
- return {...row,report};
+function simulate(d,book,day,old,income,origin,plan){
+ const move=plan.moves.get(d.district);
+ const cash=old?.cash??initialSavings(d,book,income);
+ const pressure=old?.pressure??Buffer.alloc(d.population);
+ const pantry=old?.pantry??new Uint8Array(cash.length);
+ const careers=startCareers(d,book,old),prior=old?.report;
+ const openingCash=total(cash),openingBusiness=total(careers.funds);
+ check(!prior||prior.cash===openingCash&&prior.businessCash===openingBusiness,'cash-checkpoint');
+ settleTransfers(careers,book,move.freightEarned-move.freightPaid);
+ const places=d.places.map(p=>summary(p,day));
+ const {flags,tasks,events,advertised}=work(d,day,book,careers,prior,cash,pressure,places,origin);
+ const produced=Math.min(total(tasks[10])*24,total(tasks[8])*32,total(tasks[7])*16,total(tasks[6])*12);
+ const buyers=new Uint8Array(d.population);
+ const stock=(prior?.inventory??0)+move.received-move.sent;
+ check(stock>=0,'supply-inventory');
+ const {inventory,businessCash}=feedDistrict({day,book,flags,pressure,cash,pantry,reports:places,
+  inventory:stock+produced,businessCash:total(careers.funds),buyers});
+ for(let i=0;i<buyers.length;i++)if(buyers[i])events[i]|=buyer;
+ const report={district:d.district,city:d.city,day,tasks,places,policy:'c38-local-day-v4',
+  supplyDigest:plan.digest,units:book.units,reserved:total(book.fixed),advertised,produced,openingCash,
+  openingBusiness,inventory,businessCash,...move};
+ for(const key of placeCounts)report[key]=sum(places,key);
+ const before=prior?.employedNow??(book.posts+(prior?.hired??0));
+ check(closePayroll(careers,book,report.spent)===businessCash&&
+  report.cash+businessCash===openingCash+openingBusiness+move.freightEarned-move.freightPaid&&
+  report.cash===openingCash+report.earned-report.spent&&
+  report.earned===total(careers.payroll)&&report.inventory+report.bought===stock+produced&&
+  report.unmet+report.portions===2*d.population-report.minor&&report.unmet===report.unaffordable+report.stockGap&&
+  report.pantry+report.portions===(prior?.pantry??0)+2*report.bought&&
+  report.hungry+report.fedPeople===d.population&&report.worked*2===report.commuteLegs&&
+  before+report.newHires-report.separations===report.employedNow,'national-ledger-conservation');
+ return {report,flags,pressure,cash,careers,events,pantry};
 }
+
+function classify(slot,book,d,k,state,minute,income){
+ const {ordinalFirst:origin}=k,i=slot-origin;
+ const h=upper(book.families,i)-1,local=book.places.findIndex(p=>p.end>h),p=d.places[local];
+ const day=state?.day??0,old=state&&!state.careers,flags=state?.flags[i]??book.flags[i],events=state?.events?.[i]??0;
+ const rank=old?restoreV3Ranks(d,book,day)[i]:state?state.careers.holders.indexOf(i+1):book.assignment[i];
+ const job=postInfo(book,rank),worked=!!(flags&workedFlag),isBuyer=!!(events&buyer);
+ const start=480+60*(i%4),end=start+shiftMs/60000;
+ const route=job?(old?{start,end,depart:start-30,arrive:end+30,walkMinutes:30}:routeFor(book,local,rank,i,events&second)):null;
+ let activity='home',position=null;
+ if(job){
+  Object.assign(job,{start:route.start,end:route.end,depart:route.depart,arrive:route.arrive,
+   destination:route.destination??p.id,walkMinutes:route.walkMinutes});
+  if(worked){
+   if(old)activity=minute<route.depart?'home':minute<start?'outbound':minute<end?'working':minute<route.arrive?'returning':'home';
+   else ({activity,position}=book.commute.at(route,minute));
+  }else if(day&&minute>=start&&minute<end)activity=events&rest?'rest':'cancelled';
+ }else if(day&&minute>=480&&minute<960){
+  activity=flags&child?'study':flags&senior?'retired':events===7?'inactive':
+   (events&7)===5?'training':(events&7)===6?'study':'seeking';
+ }
+ const buyAt=Math.max(1080,worked?route.arrive:0);
+ if(isBuyer&&minute>=buyAt&&minute<buyAt+60){activity='shopping';position=null}
+ const area=flags&child?'minor':flags&senior?'retired':'workingAge';
+ return {formal:false,day,slot,place:p.id,householdFirst:origin+book.families[h],
+  dwelling:dwelling(p,h-book.places[local].home),members:book.families[h+1]-book.families[h],
+  closingCash:(state?.cash??initialSavings(d,book,income))[h],pantry:state?.pantry?.[h]??0,
+  ageGroup:area,career:area==='workingAge'?attributes(i,state?.careers?.experience[i]??0,origin):null,
+  job,openingJob:postInfo(book,book.assignment[i]),event:day?careerEvent(events&7):'opening',
+  activity,position,worked,paidShifts:worked?(events&second?2:1):0,buyer:isBuyer,
+  servings:flags>>4,daysWithoutFood:state?.pressure[i]??0};
+}
+
 export async function openNationalWorkday(file){
- const {nationalLayout}=await import('./national-layout.mjs');
- const layout=await nationalLayout(),index=populationIndexInfo().districts;
- check(markets.length===3552&&layout.length===296);
- const version=hash('c38-local-day-v3',JSON.stringify(layout),JSON.stringify(markets),JSON.stringify(industries));
- const db=new DatabaseSync(file);
- try{
-  db.exec(`PRAGMA busy_timeout=5000;
-   CREATE TABLE IF NOT EXISTS local_census_version(id INTEGER PRIMARY KEY CHECK(id=1),version TEXT NOT NULL);
-   CREATE TABLE IF NOT EXISTS local_census_day(district TEXT PRIMARY KEY,day INTEGER NOT NULL,
-    body TEXT NOT NULL,flags BLOB NOT NULL,pressure BLOB NOT NULL,cash BLOB NOT NULL,digest TEXT NOT NULL);`);
-  db.prepare('INSERT OR IGNORE INTO local_census_version VALUES(1,?)').run(version);
-  check(db.prepare('SELECT version FROM local_census_version').get().version===version);
-  const read=db.prepare('SELECT * FROM local_census_day WHERE district=?');
-  const save=db.prepare(`INSERT INTO local_census_day VALUES(?,?,?,?,?,?,?)
-   ON CONFLICT(district) DO UPDATE SET day=excluded.day,body=excluded.body,flags=excluded.flags,
-    pressure=excluded.pressure,cash=excluded.cash,digest=excluded.digest
-   WHERE local_census_day.day=excluded.day-1 AND local_census_day.digest=?`);
-  function advance(day,limit=296){
-   check(Number.isSafeInteger(day)&&day>=1&&Number.isInteger(limit)&&limit>0);
-   const heads=new Map(db.prepare('SELECT district,day FROM local_census_day').all().map(r=>[r.district,r.day]));
-   check(layout.every(d=>[day-1,day].includes(heads.get(d.district)??0)));
-   let processed=0;
-   for(const d of layout){
-    if(heads.get(d.district)===day)continue;
-    const old=decode(read.get(d.district));
-    check((old?.day??0)===day-1);
-    const {report,flags,pressure,cash}=simulate(d,day,old);
-    const body=JSON.stringify(report);
-    const result=save.run(d.district,day,body,flags,pressure,cash,digest({day,body,flags,pressure,cash}),old?.digest??'');
-    check(result.changes===1);
-    if(++processed===limit)break;
-   }
-   return processed;
+ const layout=await nationalLayout(),index=populationIndexInfo().districts,incomes=await incomeByDistrict();
+ check(markets.length===3552&&layout.length===296,'CITY_NATIONAL=1 required');
+ const store=censusStore(file,layout,markets,industries),cache=new Map();
+ function bookOf(d){
+  if(!cache.has(d)){
+   const b=openingRoster(d);
+   cache.set(d,Object.assign(b,planWorksites(d,b)));
   }
-  function snapshot(day){
-   db.exec('BEGIN');
-   try{
-    const reports=[];
-    for(const d of layout){
-     const state=decode(read.get(d.district));
-     if(state?.day!==day)continue;
-     check(state.report.district===d.district&&state.report.population===d.population);
-     reports.push(state.report);
-    }
-    const places=reports.flatMap(r=>r.places);
-    const totals={formal:false,day,complete:reports.length===296,cities:new Set(reports.map(r=>r.city)).size,
-     districts:reports.length,settlements:places.length};
-    for(const key of countKeys)totals[key]=sum(reports,key);
-    totals.pending=25000000-totals.population;
-    return {totals,places,reports};
-   }finally{db.exec('ROLLBACK')}
+  return cache.get(d);
+ }
+ function advance(day,limit=296){
+  check(Number.isSafeInteger(day)&&day>=1&&Number.isInteger(limit)&&limit>0);
+  const plan=store.prepare(day);
+  if(plan.complete)return 0;
+  let processed=0;
+  for(const [i,d] of layout.entries()){
+   if(plan.ids.get(d.district)?.day===day)continue;
+   const b=bookOf(d),old=store.read(d,b);
+   check((old?.day??0)===day-1&&plan.source[d.district]===old?.digest,'stale-workday');
+   const next=simulate(d,b,day,old,incomes.get(d.district),index[i].ordinalFirst,plan);
+   store.commit(d,old,next,plan);
+   if(++processed===limit)break;
   }
-  function resident(slot,minute){
-   check(Number.isInteger(slot)&&slot>=1&&slot<=25000000&&Number.isInteger(minute)&&minute>=0&&minute<1440);
-   const k=index.findIndex(d=>d.ordinalLast>=slot),d=layout[k],i=slot-index[k].ordinalFirst;
-   const state=decode(read.get(d.district));
-   if(!state)return null;
-   const {families,assignment,jobs,open,posts,rows,places}=roster(d,state.day);
-   const h=upper(families,i)-1,place=d.places[places.findIndex(p=>p.end>h)];
-   const rank=assignment[i],flags=state.flags[i],worked=!!(flags&workedFlag);
-   let job=null,activity=flags&child?'study':flags&senior?'retired':'seeking';
-   if(minute<480||minute>=960)activity='home';
-   if(rank>=0){
-    const {ends,units}=rank>=posts?open:jobs,local=rank>=posts?rank-posts:rank;
-   const sector=upper(ends,local),role=roleAt(local,sector,ends);
-    const unit=upper(units,local)-sum(rows.slice(0,sector),'units');
-    const start=480+60*(i%4),end=start+shiftMs/60000;
-    job={sector,role,initialVacancy:rank>=posts,workplace:establishment(rows[sector].key,unit),...industries[sector].jobs[role],start,end};
-    activity=!worked?'cancelled':minute<start-30?'home':minute<start?'outbound':
-     minute<end?'working':minute<end+30?'returning':'home';
-   }
-   if(minute>=1080&&minute<1140&&(flags>>4))activity='shopping';
-   return {formal:false,ageGroup:flags&child?'minor':flags&senior?'retired':'workingAge',day:state.day,slot,place:place.id,householdFirst:index[k].ordinalFirst+families[h],
-    members:families[h+1]-families[h],closingCash:new DataView(state.cash.buffer,state.cash.byteOffset).getFloat64(8*h,true),
-    job,activity,worked,meals:flags>>4,daysWithoutFood:state.pressure[i]};
+  return processed;
+ }
+ function opening(){
+  const places=layout.flatMap(d=>d.places),population=sum(places,'population');
+  const employed=sum(places,'employed'),jobs=sum(places,'jobs');
+  return {formal:false,day:0,cities:new Set(layout.map(d=>d.city)).size,districts:layout.length,
+   settlements:places.length,population,households:total(places.map(p=>total(p.sizes))),
+   workingAge:sum(places,'adults'),minor:sum(places,'minor'),retired:sum(places,'retired'),
+   historicalEmployed:total([...incomes.values()].map(r=>r.all.historicalEmployed)),
+   employed,employedNow:employed,jobs,vacant:jobs-employed,units:sum(markets,'units'),worked:0,
+   newHires:0,earned:0,spent:0,registeredEmployment:null};
+ }
+ function snapshot(day){
+  check(Number.isSafeInteger(day)&&day>0);
+  const {reports,transfers}=store.reports(day);
+  const places=reports.flatMap(r=>r.places);
+  const totals={formal:false,day,complete:reports.length===296,cities:new Set(reports.map(r=>r.city)).size,
+   districts:reports.length,settlements:places.length};
+  for(const key of [...placeCounts,...districtCounts]){
+   totals[key]=reports.every(r=>Number.isSafeInteger(r[key]))?sum(reports,key):null;
   }
-  return {advance,snapshot,resident,close:()=>db.close()};
- }catch(e){db.close();throw e}
+  totals.pending=25000000-totals.population;
+  if(totals.complete&&reports.every(r=>r.policy)){
+   check(totals.sent===totals.received&&totals.sent===sum(transfers,'meals')&&
+    totals.freightPaid===totals.freightEarned&&totals.freightPaid===sum(transfers,'price')&&
+    totals.businessCash+totals.cash===totals.openingCash+totals.openingBusiness,'national-clearing');
+  }
+  return {totals,places,reports,transfers};
+ }
+ function resident(slot,minute){
+  check(Number.isInteger(slot)&&slot>=1&&slot<=25000000&&Number.isInteger(minute)&&minute>=0&&minute<1440);
+  const k=index.findIndex(d=>d.ordinalLast>=slot),d=layout[k],book=bookOf(d);
+  return classify(slot,book,d,index[k],store.read(d,book),minute,incomes.get(d.district));
+ }
+ return {advance,opening,snapshot,resident,close:()=>{store.close();cache.clear()}};
 }
-
 if(import.meta.main){
  const [, ,file,target,html]=process.argv;
- check(file&&Number.isSafeInteger(+target)&&+target>0);
+ check(file&&Number.isSafeInteger(+target)&&+target>=0);
  const run=await openNationalWorkday(file);
  try{
-  run.advance(+target);
-  const {totals,places}=run.snapshot(+target);
-  console.log(JSON.stringify(totals));
-  if(html&&totals.complete){
-   const {streetHtml}=await import('./national-street.mjs');
-   writeFileSync(html,streetHtml(places),{flag:'wx'});
+  if(+target===0)console.log(JSON.stringify(run.opening()));
+  else{
+   run.advance(+target);
+   const {totals,places}=run.snapshot(+target);
+   console.log(JSON.stringify(totals));
+   if(html&&totals.complete){
+    const {streetHtml}=await import('./national-street.mjs');
+    writeFileSync(html,streetHtml(places),{flag:'wx'});
+   }
   }
  }finally{run.close()}
 }
