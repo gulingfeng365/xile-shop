@@ -174,14 +174,17 @@ if(process.env.FAMILY_MOBILITY_INTEGRATION==='1')test('an outstanding shared pic
   return {...motion,...h,uid:ids[index],ownerOrdinal:1,driverOrdinal:2,grant:'owner-grant',tenure:'private',
    expires:now+100000,consent:true,licence:{...testMembers[1],valid:true,worldVersion:h.worldVersion,until:now+200000}};
  };
- const grant=await scope(0);
- await familyDriveCommand(db,grant,{op:'grant',request:grant.grant},familyDriveAuthority);
- const driver=await scope(1),site=address(0,6),where=a.db.prepare('SELECT x,y FROM world63_formal_motion_heads WHERE subject_key=?').get(ids[1]);
- await presence(db,ids[1],{room:'street',...where},driver.nowMs,now);
- driver.intent={purpose:'shopping',siteId:site.id,pose:{x:50343+coreX,y:3246+coreY,angle:0},
+ const site=address(0,6);
+ const shopping=driver=>({purpose:'shopping',siteId:site.id,pose:{x:50343+coreX,y:3246+coreY,angle:0},
   activity:{...site,uid:ids[1],cid:testMembers[1].cid,generation:1,householdId:driver.householdId,
    worldVersion:driver.worldVersion,city:0,sector:6,siteId:site.id,purpose:'shopping',receipt:'shop',
-   start:now-1,end:now+20000}};
+   start:now-1,end:now+20000}});
+ const grant=await scope(0);
+ grant.intent=shopping(grant);
+ await familyDriveCommand(db,grant,{op:'grant',request:grant.grant},familyDriveAuthority);
+ const driver=await scope(1),where=a.db.prepare('SELECT x,y FROM world63_formal_motion_heads WHERE subject_key=?').get(ids[1]);
+ await presence(db,ids[1],{room:'street',...where},driver.nowMs,now);
+ driver.intent=shopping(driver);
  await familyDriveCommand(db,driver,{op:'preparePickup',request:'reserve'},familyDriveAuthority);
  const before=f.balance();
  const ticket=await f.order('replace');
