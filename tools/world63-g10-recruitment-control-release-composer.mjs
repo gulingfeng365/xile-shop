@@ -1,6 +1,23 @@
 import {createHash} from 'node:crypto';
 export const verifiedRecruitmentSocietyBefore='4ed6c029c529ffc5822f84ca19cc4b527477872ba9e33e16627904ae3bddc5e4';
 export const verifiedRecruitmentSocietyAfter='f382ddc772ab52f2997aafb9b8afa9629eb8797df5915393483b2adf2ace2a7b';
+export const exactR846RecruitmentBase={
+  "/city2d-society.js": "d8f04c9c86aeb5389e79f7a0851ac6de7cad6e57308a760df205bd3c34562180",
+  "/city2d.js": "05d5052526f291659925d7e41cc54c228bff0dd28e25c88650104fe71bac2acd",
+  "/open-world.html": "ca69a92f5b1c84b2b362aabe799ed9af31dfa0faaba4f24d36b2efc1d8d21ec8"
+};
+export const exactR846RecruitmentOutput={
+  "/city2d-society.js": "2ec2f074ad40226fc8cce36e46e555d1c181715b14d72c77636d7f6c945361bb",
+  "/city2d.js": "c5402aac9035472877efde439f190e7b12222a350d35f03d0ea29e0500f223cc",
+  "/open-world.html": "e35dbae9ba14ff78299f44f98084c7c8272766146eb8ef868809d5b3bbdadc2d"
+};
+export const exactRecruitmentRelevantSpans={
+  "role": "540929183ebbade1351e8f72bde5aabffaeea351fcf254fe27eb74a9fc02f207",
+  "action": "551bf4683dcf2762dbf5136905a1ebfa0cd891e513388994d706ea53f919cf9c",
+  "sync": "f02a67408658c768456f953f1b46f1dad9100e2d16358df57b3208f64875335d",
+  "oldBlock": "918c7f7aebe3f0e67b28e66dc4ac9dbdf691b4b98bbb0fbe707e1f3c26520741",
+  "newBlock": "510eeef5d72a9e4532b8f372a1bdc5a07944e854e6cfac7e536bec6171f560b7"
+};
 export const recruitmentPatches=[
   {
     "path": "/city2d-society.js",
@@ -24,7 +41,8 @@ function verify(values,expected){for(const k of keys)if(typeof values[k]!=='stri
 export function composeRecruitmentRelease(assets,{expectedBase,expectedOutput}={}){
  if(!expectedBase)throw Error('explicit current verified baseline required');
  verify(assets,expectedBase);
- if(expectedBase['/city2d-society.js']!==verifiedRecruitmentSocietyBefore)throw Error('changed host needs relevant recruitment retest');
+ const expectedSociety=expectedBase['/city2d-society.js']===verifiedRecruitmentSocietyBefore?verifiedRecruitmentSocietyAfter:expectedBase['/city2d-society.js']===exactR846RecruitmentBase['/city2d-society.js']?exactR846RecruitmentOutput['/city2d-society.js']:null;
+ if(!expectedSociety)throw Error('changed host needs relevant recruitment retest');
  const out={...assets},patches=[];
  function swap(path,before,after){if(out[path].split(before).length!==2)throw Error('exact recruitment anchor '+path);out[path]=out[path].replace(before,()=>after);patches.push({path,before,after})}
  for(const p of recruitmentPatches)swap(p.path,p.before,p.after);
@@ -36,7 +54,7 @@ export function composeRecruitmentRelease(assets,{expectedBase,expectedOutput}={
  bump('/city2d.js','./city2d-society.js','/city2d-society.js');
  bump('/open-world.html','/world63-assets/city2d.js','/city2d.js');
  const before=Object.fromEntries(keys.map(k=>[k,sha(assets[k])])),after=Object.fromEntries(keys.map(k=>[k,sha(out[k])]));
- if(after['/city2d-society.js']!==verifiedRecruitmentSocietyAfter)throw Error('exact tested host changed');
+ if(after['/city2d-society.js']!==expectedSociety)throw Error('exact tested host changed');
  if(expectedOutput)verify(out,expectedOutput);
  const receipt={before,after,patches,changed:keys,prNumber:1348};
  const restored=reverseRecruitmentRelease(out,receipt);for(const k of keys)if(restored[k]!==assets[k])throw Error('inverse mismatch');
