@@ -17,15 +17,15 @@ function segment(world,tile,q,a,b){
  for(let i=0;i<=n;i++){const f=i/n,along=a.along+f*(b.along-a.along),cross=a.cross+f*(b.cross-a.cross);if(!nativePoint(world,tile,q,along,cross))return null;tested++}
  return tested;
 }
-export function reviewOriginalNativeFootwayRunContinuity(world,{reviewer,query:q,pointProof:p,maxLayerPoints=32}={}){
+export function reviewOriginalNativeFootwayRunContinuity(world,{reviewer,query:q,pointProof:p,maxLayerPoints=32,crossStepWorldUnits=4}={}){
  const fail=(reason,partial={})=>({scope:'original-native-footway-run-continuity-observation-v1',status:'unverified',reason,requestDigest:q?.requestDigest??null,pointProofDigest:p?.proofDigest??null,path:null,...partial,...auth});
- if(typeof reviewer?.verifyProofReceipt!=='function'||!reviewer.verifyProofReceipt(q,p)||!Number.isSafeInteger(maxLayerPoints)||maxLayerPoints<3||maxLayerPoints>64)return fail('original-door-target-point-receipt-unverified');
+ if(typeof reviewer?.verifyProofReceipt!=='function'||!reviewer.verifyProofReceipt(q,p)||!Number.isSafeInteger(maxLayerPoints)||maxLayerPoints<3||maxLayerPoints>64||![1,2,4].includes(crossStepWorldUnits))return fail('original-door-target-point-receipt-unverified');
  const tile=world.at(...q.originalDoor),target=p.originalTarget,n=Math.max(1,Math.ceil(q.run[1]-q.run[0])),alongValues=[...new Set([...Array.from({length:n+1},(_,i)=>q.run[0]+(q.run[1]-q.run[0])*i/n),target.along])].sort((a,b)=>a-b);
  if(alongValues.length>842)return fail('original-native-run-layer-budget');
  const layers=[],gaps=[];let nativeSpans=0,clearLayers=0,minWidth=Infinity,maxWidth=0,candidatePoints=0;
  for(const along of alongValues){const span=localFootwaySpan(tile,q.axis,along,q.side);if(!span){gaps.push({along,reason:'native-original-footway-span-unavailable'});layers.push({along,span:null,points:[]});continue}
   nativeSpans++;minWidth=Math.min(minWidth,span[1]-span[0]);maxWidth=Math.max(maxWidth,span[1]-span[0]);const low=span[0]+8,high=span[1]-8,values=low<=high?[low,(low+high)/2,high]:[];
-  if(high>=low){const count=Math.min(maxLayerPoints-3,Math.ceil((high-low)/4));for(let j=0;j<=count&&count>0;j++)values.push(low+(high-low)*j/count);}
+  if(high>=low){const count=Math.min(maxLayerPoints-3,Math.ceil((high-low)/crossStepWorldUnits));for(let j=0;j<=count&&count>0;j++)values.push(low+(high-low)*j/count);}
   // Reconstruct B31 exact native target from source span coordinates, not
   // approximate subtraction of large original world coordinates.
   if(along===target.along){const exact=[low,(span[0]+span[1])/2,high].find(c=>eq(originalFootwayWorldPoint(tile,q.axis,along,c),target.point));if(exact===undefined){return fail('original-target-native-span-anchor-unverified',{along});}values.splice(0,values.length,exact);}
@@ -33,7 +33,7 @@ export function reviewOriginalNativeFootwayRunContinuity(world,{reviewer,query:q
   candidatePoints+=points.length;if(points.length)clearLayers++;else gaps.push({along,reason:'bounded-original-native-span-clear-points-unverified'});
   layers.push({along,span,points});
  }
- const observation={sourcePin:q.sourcePin,originalGeometryDigest:q.originalGeometryDigest,originalRunDigest:q.originalRunDigest,pointProofDigest:p.proofDigest,id:q.id,districtId:q.districtId,tileKey:q.tileKey,axis:q.axis,side:q.side,run:q.run,originalDoor:q.originalDoor,originalTarget:target,layerCount:layers.length,nativeSpanLayers:nativeSpans,clearLayers,candidatePoints,minNativeSpanWidthMetres:Number.isFinite(minWidth)?minWidth/metre:null,maxNativeSpanWidthMetres:nativeSpans?maxWidth/metre:null,gapLayers:gaps};
+ const observation={...(crossStepWorldUnits!==4?{searchCrossStepWorldUnits:crossStepWorldUnits,maxLayerPoints}:{}),sourcePin:q.sourcePin,originalGeometryDigest:q.originalGeometryDigest,originalRunDigest:q.originalRunDigest,pointProofDigest:p.proofDigest,id:q.id,districtId:q.districtId,tileKey:q.tileKey,axis:q.axis,side:q.side,run:q.run,originalDoor:q.originalDoor,originalTarget:target,layerCount:layers.length,nativeSpanLayers:nativeSpans,clearLayers,candidatePoints,minNativeSpanWidthMetres:Number.isFinite(minWidth)?minWidth/metre:null,maxNativeSpanWidthMetres:nativeSpans?maxWidth/metre:null,gapLayers:gaps};
  if(gaps.length){const result={...fail(gaps.some(g=>g.reason==='native-original-footway-span-unavailable')?'original-native-span-gap-observed':'original-native-run-clear-layer-unverified'),...observation};return {...result,reviewDigest:hash(result)};}
  let reachable=layers[0].points.map(x=>({point:x,length:0,prior:null})),edgeTests=0,sourceSegmentSamples=0,brokenAt=null;
  for(let i=1;i<layers.length;i++){
