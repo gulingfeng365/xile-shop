@@ -3,6 +3,7 @@
 import {createNationalScheduler,nationalSchedulerAuthority,readSchedulerClock,
  createNationalActivityRunner,nationalActivityAuthority} from './world63-national-scheduler.mjs';
 import {createNationalWorkDispatch,nationalWorkDispatchAuthority} from './world63-national-work-dispatch.mjs';
+import {createNationalRuralHomeReader,nationalRuralHomeAuthority} from './world63-national-rural-home.mjs';
 import {createNationalWorkIntents,nationalWorkIntentAuthority} from './world63-national-work-intents.mjs';
 
 export const nationalAssemblyAuthority=Symbol('compose verified national work owners');
@@ -18,6 +19,17 @@ export function assembleNationalWork(env,modules,options,authority){
     env?.SOCIETY!=='enabled'||env.WORLD63_OWNER_ROLLOUT!=='owner-approved-v1'||
     env.WORLD63_DUAL_PHASE!=='cutover-v1'||!options.workOwners||
     !Object.entries(readers).every(([name,fn])=>typeof modules?.[name]?.[fn]==='function'))return null;
+ // A configured active rural tenancy reader is an independent home
+ // source. Never replace an explicit provider or retry a denial elsewhere.
+ if(options.ruralHome?.enabled===true){
+  if(options.workOwners.readVerifiedHome!==undefined)return null;
+  const rural=createNationalRuralHomeReader(env,options.ruralHome,nationalRuralHomeAuthority);
+  if(!rural)return null;
+  const providers={...options.workOwners,readVerifiedHome:rural.readVerifiedHome};
+  // Retain live enablement and clock/access revocations on the original
+  // host options instead of snapshotting a stale permission.
+  options=Object.create(options,{workOwners:{value:providers}});
+ }
  const scheduler=createNationalScheduler(env,modules,options,nationalSchedulerAuthority);
  const work=createNationalWorkIntents(env,modules,options.workOwners,nationalWorkIntentAuthority);
  if(!scheduler||!work)return null;

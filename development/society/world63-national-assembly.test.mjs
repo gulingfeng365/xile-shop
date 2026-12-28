@@ -19,6 +19,11 @@ test('all six pinned sources build together and expose only gated server readers
  const service=open(env,opts,A);
  assert.ok(service);
  assert.equal(service.regional,null);
+ assert.equal(open(env,{...opts,ruralHome:{enabled:true}},A),null);
+ const ruralHome={enabled:true,readPublishedAddress:unexpected,readTrustedIssuer:unexpected,
+  readPhysicalRegistrationApproval:unexpected,readSeedApproval:unexpected};
+ assert.ok(open(env,{...opts,ruralHome},A));
+ assert.equal(open(env,{...opts,ruralHome,workOwners:{readVerifiedHome:unexpected}},A),null);
  assert.equal(service.dispatch,null);
  assert.equal(service.activity,null);
  assert.equal(open(env,{...opts,activityOwners:{enabled:false}},A).activity,null);

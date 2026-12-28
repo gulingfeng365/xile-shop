@@ -26,7 +26,7 @@ test('two isolated D1 employees retain their own signed public homes after check
 test('a signed four-person home keeps two incumbents, a child and an older adult distinct',
  {skip:!process.env.MINIFLARE_PACKAGE},async t=>{
  const {residentialLandedFixture}=await import('./world63-national-residence-workerd-fixture.mjs');
- const {get,residences,scopes,readResidence,readHousehold}=await residentialLandedFixture(t,{withDependents:true});
+ const {get,env,residences,scopes,readResidence,readHousehold}=await residentialLandedFixture(t,{withDependents:true});
  const [a,b]=residences;
  assert.equal(a.householdId,b.householdId);
  assert.equal(a.homeId,b.homeId);
@@ -46,6 +46,22 @@ test('a signed four-person home keeps two incumbents, a child and an older adult
  assert.deepEqual(h1.members,h2.members);
  assert.deepEqual(h1.members.map(m=>m.ordinal),[46,47,48,49]);
  assert.equal(await readHousehold({...scopes[1],principalKey:a.principalKey}),null);
+ const {createNationalHouseholdMeals,nationalHouseholdMealsAuthority}=await import('./world63-national-household-meals.mjs');
+ const meals=createNationalHouseholdMeals({env,readResidence:readHousehold},nationalHouseholdMealsAuthority);
+ const sales=[];
+ for(const [i,scope] of scopes.entries()){
+  const result=await meals.readHouseholdMeals(scope);
+  assert.ok(result.ok,JSON.stringify(result));
+  assert.equal(result.confirmedPurchases,1);
+  assert.equal(result.memberCount,4);
+  assert.deepEqual(result.members.map(m=>m.status),['purchased','no-purchase','no-account','no-account']);
+  assert.equal(result.members[0].paid,i===0?18:null);
+  assert.equal(result.need,null);
+  assert.equal(result.consumed,null);
+  assert.equal(result.authorizesPayment,false);
+  sales.push(result);
+ }
+ assert.equal(sales[0].householdDayKey,sales[1].householdDayKey);
  assert.notEqual(a.principalKey,b.principalKey);
  assert.notEqual(a.proofId,b.proofId);
  assert.equal(await readResidence({...scopes[1],principalKey:a.principalKey}),null);
