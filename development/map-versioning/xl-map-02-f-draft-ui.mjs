@@ -19,8 +19,8 @@ export function renderFVisualDraftUI(data){
 <div class="controls"><label for="token">本地测试授权标记</label><input id="token" type="password" autocomplete="off"><button id="load" type="button">读取候选状态</button><label for="district">区</label><select id="district"></select></div>
 <div id="status" class="status" role="status" aria-live="polite">等待本地授权读取。</div><div id="pins"></div>
 <div class="controls"><span>立面配色</span><input aria-label="立面色一" id="facade0" type="color"><input aria-label="立面色二" id="facade1" type="color"><input aria-label="立面色三" id="facade2" type="color"><label>道路示意色<input id="surface" type="color"></label><label>视觉铺装<input id="paving" type="color"></label><label><input id="visible" type="checkbox" checked>显示候选视觉层</label></div>
-<div class="controls buttons"><button id="prepare-style" disabled>生成配色计划并验证</button><button id="prepare-visibility" disabled>生成显隐计划并验证</button><button id="confirm" disabled>确认暂存已验证候选</button><button id="cancel" disabled>取消计划</button><button id="rollback" disabled>回退上一个本地候选引用</button></div>
-<div id="pending" class="pending" aria-live="polite">无待确认计划。</div>
+<div class="controls buttons"><button id="prepare-style" disabled>生成配色计划并验证</button><button id="prepare-visibility" disabled>生成显隐计划并验证</button><button id="confirm" disabled>确认暂存已验证候选</button><button id="cancel" disabled>取消计划</button><button id="rollback" disabled>回退上一个本地候选引用</button><button id="handoff" disabled>读取本地恢复包与外部摘要</button></div>
+<div id="pending" class="pending" aria-live="polite">无待确认计划。</div><details><summary>恢复包（不含授权标记；自行独立保管摘要）</summary><pre id="handoff-pin"></pre><textarea id="handoff-text" readonly rows="5" style="width:100%"></textarea></details>
 <div class="grid"><div class="panel"><h2>当前本地候选</h2><svg id="current" role="img" aria-label="当前候选"></svg></div><div class="panel"><h2>尚未暂存的新视觉预览</h2><svg id="draft" role="img" aria-label="计划预览"></svg></div></div>
 <details><summary>物理候选拒绝与待核证据（不可操作）</summary><p id="physical"></p><ul id="rejected"></ul></details><p>候选回退仅恢复本地视觉引用；所有实际物理对象与正式资源不写入。</p></main>
 <script id="draft-data" type="application/json">${encode(data)}</script><script>
@@ -57,7 +57,7 @@ function controls(){
  $('district').disabled=locked;
  $('prepare-style').disabled=locked||!s||!s.visible;$('prepare-visibility').disabled=locked||!s;
  $('confirm').disabled=busy||!pending;$('cancel').disabled=busy||!pending;$('rollback').disabled=locked||!state?.parentReference;
- $('load').disabled=busy||!!pending;
+ $('load').disabled=busy||!!pending;$('handoff').disabled=busy||!state?.durableJournal;
 }
 function sync(){
  const s=selected();if(!s){controls();return;}
@@ -67,6 +67,7 @@ function sync(){
  const list=$('rejected');list.replaceChildren();for(const p of s.rejectedPhysical)list.append(text('li',p.candidateSlotId+' / '+p.alternativeKind+' / '+p.reasons.join('；')));
  draw();controls();
 }
+function loadProposal(){if(!pending)return;$('district').value=pending.districtId;sync();pending.proposedStyle.facadePalette.forEach((c,i)=>$('facade'+i).value=c);$('surface').value=pending.proposedStyle.surfacePalette;$('paving').value=pending.proposedStyle.pavingColor;$('visible').checked=pending.proposedVisible;draw();}
 function pendingView(){ $('pending').textContent=pending?'A候选已计划/验证：'+pending.districtId+'，'+pending.operation+'，'+pending.changedObjects+'个对象，未暂存。Plan '+pending.planId.slice(0,12)+'。请另行确认。':'无待确认计划。';controls(); }
 async function request(path,cmd){
  if(!$('token').value)throw Error('请提供本地测试授权标记');
@@ -80,7 +81,7 @@ async function work(fn){
  catch(error){$('status').textContent='未完成：'+error.message;}
  finally{busy=false;controls();}
 }
-$('load').addEventListener('click',()=>work(async()=>{state=await request('/f-draft/state');pending=null;sync();pendingView();}));
+$('load').addEventListener('click',()=>work(async()=>{state=await request('/f-draft/state');pending=state.pendingProposal??null;sync();loadProposal();pendingView();}));
 $('district').addEventListener('change',sync);for(const id of fields)$(id).addEventListener('input',draw);
 async function prepare(kind){
  const s=selected();if(!s||pending)return;
@@ -101,6 +102,7 @@ $('cancel').addEventListener('click',()=>work(async()=>{
 $('rollback').addEventListener('click',()=>work(async()=>{
  if(!state?.parentReference)return;state=await request('/f-draft/candidate',{kind:'rollback',requestId:nextId(),...currentPin(),rollbackReference:state.parentReference});sync();pendingView();
 }));
+$('handoff').addEventListener('click',()=>work(async()=>{const h=await request('/f-draft/handoff'+(pending?'?proposalId='+encodeURIComponent(pending.proposalId):''));$('handoff-pin').textContent=h.handoffDigest;$('handoff-text').value=JSON.stringify(h,null,2);}));
 controls();
 </script></body></html>`;
 }

@@ -2,12 +2,13 @@
 // production credential access. Synthetic local fixture authorization only.
 import http from 'node:http';
 import {pathToFileURL} from 'node:url';
+import {readFileSync} from 'node:fs';
 import {createFVisualDraftManager,createFVisualDraftHttpHandler} from './xl-map-02-f-draft-manager.mjs';
 import {fDraftUIData,renderFVisualDraftUI} from './xl-map-02-f-draft-ui.mjs';
-export function createFLocalDraftServer({a,b,aBoundary,aObjects,delta,aEditor,authorize}={}){
- const manager=createFVisualDraftManager({a,b,aBoundary,aObjects,delta,aEditor,authorize});
+export function createFLocalDraftServer({a,b,aBoundary,aObjects,delta,aEditor,aJournal,journalTestFault,authorize}={}){
+ const manager=createFVisualDraftManager({a,b,aBoundary,aObjects,delta,aEditor,aJournal,journalTestFault,authorize});
  const handler=createFVisualDraftHttpHandler(manager),page=renderFVisualDraftUI(fDraftUIData({a,b}));
- return http.createServer(async(req,res)=>{
+ const server=http.createServer(async(req,res)=>{
   try{
    // This server is intended to bind only 127.0.0.1; enforce local socket as
    // a second guard even if caller accidentally binds another interface.
@@ -19,14 +20,21 @@ export function createFLocalDraftServer({a,b,aBoundary,aObjects,delta,aEditor,au
    res.writeHead(response.status,Object.fromEntries(response.headers));res.end(Buffer.from(await response.arrayBuffer()));
   }catch{res.writeHead(500);res.end('local candidate unavailable');}
  });
+ server.on('close',()=>manager.close());
+ server.restoreCandidate=(authority,packet,pin,options)=>manager.restore(authority,packet,pin,options);
+ return server;
 }
 if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){
  if(!process.argv.includes('--serve'))throw Error('explicit --serve is required');
  const token=process.env.XL_MAP_F_LOCAL_FIXTURE_TOKEN;
  if(!token||token.length<12)throw Error('synthetic local fixture token required (12+ characters; not a real account)');
- const vars=['XL_MAP_A_MODULE','XL_MAP_A_BOUNDARY_MODULE','XL_MAP_A_OBJECTS_MODULE','XL_MAP_A_DELTA_MODULE','XL_MAP_A_EDITOR_MODULE','XL_MAP_B_MODULE'];
+ const vars=['XL_MAP_A_MODULE','XL_MAP_A_BOUNDARY_MODULE','XL_MAP_A_OBJECTS_MODULE','XL_MAP_A_DELTA_MODULE','XL_MAP_A_EDITOR_MODULE','XL_MAP_A_JOURNAL_MODULE','XL_MAP_B_MODULE'];
  if(vars.some(v=>!process.env[v]))throw Error('explicit A/B owner module URLs required');
- const [a,aBoundary,aObjects,delta,aEditor,b]=await Promise.all(vars.map(v=>import(process.env[v])));
- const server=createFLocalDraftServer({a,b,aBoundary,aObjects,delta,aEditor,authorize:req=>req.headers.get('authorization')==='Bearer '+token});
+ const [a,aBoundary,aObjects,delta,aEditor,aJournal,b]=await Promise.all(vars.map(v=>import(process.env[v])));
+ const server=createFLocalDraftServer({a,b,aBoundary,aObjects,delta,aEditor,aJournal,authorize:req=>req.headers.get('authorization')==='Bearer '+token});
+ if(process.env.XL_MAP_F_LOCAL_HANDOFF_FILE){
+  const packet=JSON.parse(readFileSync(process.env.XL_MAP_F_LOCAL_HANDOFF_FILE,'utf8'));
+  await server.restoreCandidate(new Request('http://127.0.0.1/f-draft/state',{headers:{authorization:'Bearer '+token}}),packet,process.env.XL_MAP_F_LOCAL_HANDOFF_PIN,{recoverPending:process.argv.includes('--recover-pending')});
+ }
  server.listen(Number(process.env.XL_MAP_F_LOCAL_PORT??0),'127.0.0.1',()=>console.log('Local candidate preview: http://127.0.0.1:'+server.address().port));
 }

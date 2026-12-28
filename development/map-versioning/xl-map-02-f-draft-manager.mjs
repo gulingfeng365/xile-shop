@@ -1,7 +1,7 @@
 // F-only local candidate manager. All changes go through the injected A
 // shadow object store; no formal endpoint, route, data or activation exists.
-import {readFileSync} from 'node:fs';
-import {createHash} from 'node:crypto';
+import {readFileSync,mkdirSync,existsSync,lstatSync,realpathSync} from 'node:fs';
+import {createHash,randomBytes} from 'node:crypto';
 import {ruralDistrictShards} from '../../site/city2d-rural-shard-index.js';
 import {districtSites} from '../../site/city2d-development.js';
 import {region,simulate} from '../../site/city2d-region.js';
@@ -21,7 +21,7 @@ function exactScope(base,after,declared){
     !same(base.objects.filter(o=>o.layer==='physical'),after.objects.filter(o=>o.layer==='physical')))invalid(500,'physical-preservation-failed');
  if(!same(base.shards.filter(s=>!declared.includes(s.districtId)),after.shards.filter(s=>!declared.includes(s.districtId))))invalid(500,'other-district-preservation-failed');
 }
-export function createFVisualDraftManager({a,b,aBoundary,aObjects,delta,aEditor,authorize,maxRevisions=12}={}){
+export function createFVisualDraftManager({a,b,aBoundary,aObjects,delta,aEditor,aJournal=null,journalTestFault,authorize,maxRevisions=12}={}){
  if(!a||!b||!aBoundary||!aObjects||!delta||typeof aEditor?.createShadowObjectEditor!=='function'||typeof authorize!=='function'||!Number.isSafeInteger(maxRevisions)||maxRevisions<2||maxRevisions>32)
   throw Error('explicit owner candidate dependencies and authorization required');
  const initialPack=createVisualLayerPackage({a,b});
@@ -62,6 +62,10 @@ export function createFVisualDraftManager({a,b,aBoundary,aObjects,delta,aEditor,
  const rejectedByDistrict=new Map(exp.districts.map(r=>[r.districtId,exp.rejectedPhysicalReview.filter(x=>x.districtId===r.districtId)]));
  const benchesByDistrict=new Map(exp.districts.map(r=>[r.districtId,exp.geometryReviewOnlyBenches.filter(x=>x.districtId===r.districtId)]));
  const states=new Map(),requests=new Map(),pending=new Map();
+ let sessionId=randomBytes(12).toString('hex');
+ const durable=!!aJournal&&typeof aJournal.openShadowObjectJournal==='function'&&typeof aJournal.initialObjectJournalPin==='function';
+ const journalDir=(ref)=>'/tmp/xl-map-02-a-journal-f-'+sessionId+'-'+ref.slice(0,32);
+ const journalGuard=s=>{if(s?.journalHandle){try{const value=s.journalHandle.stats();if(value.journalPin!==s.journalEntry.journalPin)throw Error('mismatch');}catch{invalid(409,'journal-head-advanced');}}};
  function state(pack,snapshot,visible,parent,receipt,store){
   const ref=sha({packageDigest:pack.packageDigest,snapshotDigest:snapshot.snapshotDigest,visible,parent});
   const s={ref,pack,snapshot,visible,parent,receipt,store};
@@ -76,13 +80,14 @@ export function createFVisualDraftManager({a,b,aBoundary,aObjects,delta,aEditor,
      rejectedPhysical:rejectedByDistrict.get(l.districtId).map(q=>({candidateSlotId:q.candidateSlotId,alternativeKind:q.alternativeKind,reasons:q.geometryReasons})),
      geometryOnlyBenchCount:benchesByDistrict.get(l.districtId).length})),
    physicalObjectCount:s.snapshot.objects.filter(q=>q.layer==='physical').length,formalPlacementEligible:false,activationEligible:false,formalRights:null,
-   rollbackSnapshotDigest:s.parent?s.receipt.rollbackSnapshotDigest:null};
+   rollbackSnapshotDigest:s.parent?s.receipt.rollbackSnapshotDigest:null,durableJournal:durable,journalPin:s.journalEntry?.journalPin??null,pendingProposal:[...pending.values()].find(p=>p.baseRef===s.ref)?.summary??null};
  }
  async function permit(authority,kind,districtId){
   let allowed=false;try{allowed=await authorize(authority,{scope:'f-local-candidate-only',kind,districtId})===true;}catch{}
   if(!allowed)invalid(403,'forbidden');
  }
  const pinCheck=cmd=>{
+  journalGuard(current);
   if(cmd?.expectedReference!==current.ref||cmd.expectedPackageDigest!==current.pack.packageDigest||cmd.expectedSnapshotDigest!==current.snapshot.snapshotDigest)invalid(409,'stale-local-candidate-pin');
  };
  function visibleRecords(pack,visibility){return byId(exportFVisualRecords(pack).filter(r=>visibility[r.districtIds[0]]));}
@@ -97,7 +102,56 @@ export function createFVisualDraftManager({a,b,aBoundary,aObjects,delta,aEditor,
   return value;
  }
  const readDistrictA=(authority,store,snapshotDigest,districtId)=>aRequest(authority,store,'/shadow-object/district?'+new URLSearchParams({snapshotDigest,districtId}));
- async function apply(authority,cmd){
+ function prepareJournal(ref,stageInput,owner,existing=null){
+  if(!durable)return null;
+  const directory=journalDir(ref),initialJournalPin=aJournal.initialObjectJournalPin(stageInput.expectedBaseDigest);
+  if(existing&&(existing.directory!==directory||existing.initialJournalPin!==initialJournalPin))invalid(409,'handoff-journal-path-or-pin-mismatch');
+  if(!existing){
+   try{mkdirSync(directory,{mode:0o700});}catch(e){if(e.code!=='EEXIST')throw e;}
+  }
+  if(!existsSync(directory)||!lstatSync(directory).isDirectory()||realpathSync(directory)!==directory)invalid(409,'journal-directory-unavailable');
+  return {directory,initialJournalPin};
+ }
+ function openJournal(proposal,options={}){
+  const j=proposal.journalInfo;
+  if(!j)invalid(409,'durable-candidate-unavailable');
+  try{return aJournal.openShadowObjectJournal({directory:j.directory,manifest,baseSnapshot:current.snapshot,verifyOwnerRecord:proposal.owner,
+   expectedJournalPin:options.expectedJournalPin??j.initialJournalPin,
+   recoveryRequest:options.recoveryRequest,readOnly:options.readOnly??false,
+   ...(options.readOnly?{}:{testFault:journalTestFault})});}catch(e){if(/pin|stale|advanced|conflict|mismatch|owner candidate evidence unavailable/i.test(String(e.message)))invalid(409,'journal-pin-or-owner-conflict');throw e;}
+ }
+ function finishProposal(proposal,snapshot,receipt,journalHandle=null,journalPin=null){
+  const {nextPack,nextVisible,districtId,store}=proposal;
+  if(receipt.activationEligible!==false||receipt.changes.length!==1||receipt.changes[0].physicalChanged)invalid(500,'candidate-preservation-failed');
+  exactScope(current.snapshot,snapshot,[districtId]);
+  const next=state(nextPack,snapshot,nextVisible,current.ref,receipt,store);
+  if(journalHandle){
+   next.journalHandle=journalHandle;
+   next.journalEntry={...proposal.journalInfo,journalPin,prepareCommand:structuredClone(proposal.prepareCommand),
+    receiptDigest:sha(receipt),resultReference:next.ref,resultSnapshotDigest:snapshot.snapshotDigest};
+  }
+  current=next;
+  return response(current);
+ }
+ async function recoverProposal(authority,proposal,entry,{pendingRecovery=false}={}){
+  await permit(authority,'recover',proposal.districtId);
+  let handle;
+  try{
+   handle=openJournal(proposal,{readOnly:true,expectedJournalPin:pendingRecovery?proposal.journalInfo.initialJournalPin:entry.journalPin,
+    recoveryRequest:pendingRecovery?proposal.stageInput:undefined});
+   const receipt=handle.recoveredReceipt()??handle.receipt(proposal.stageInput.requestId);
+   if(!receipt){handle.close();return null;} // deliberately never stage on recovery
+   if(!pendingRecovery&&sha(receipt)!==entry.receiptDigest)invalid(409,'journal-receipt-pin-mismatch');
+   const mirror=proposal.store.stageObjectDelta(proposal.stageInput); // A in-memory original replay only, not SQLite write
+   if(!same(mirror,receipt))invalid(409,'journal-replay-receipt-mismatch');
+   const snapshot=proposal.store.readSnapshot(receipt.candidateSnapshotDigest);
+   if(!same(handle.readDistrict({snapshotDigest:receipt.candidateSnapshotDigest,districtId:proposal.districtId}),snapshot.shards.find(s=>s.districtId===proposal.districtId)))invalid(409,'journal-replay-district-mismatch');
+   const result=finishProposal(proposal,snapshot,receipt,handle,handle.currentJournalPin());
+   if(!pendingRecovery&&(result.reference!==entry.resultReference||result.snapshotDigest!==entry.resultSnapshotDigest))invalid(409,'handoff-result-reference-mismatch');
+   pending.clear();return result;
+  }catch(e){try{handle?.close();}catch{}throw e;}
+ }
+ async function apply(authority,cmd,restoreDescriptor=null){
   if(!cmd||!['style','visibility','confirm','cancel','rollback'].includes(cmd.kind)||!reqId(cmd.requestId))invalid(400,'unsupported-candidate-action');
   const common=['kind','requestId','expectedReference','expectedPackageDigest','expectedSnapshotDigest'];
   const extras=cmd.kind==='style'?['districtId','expectedLayerDigest','style']:cmd.kind==='visibility'?['districtId','expectedLayerDigest','visible']:
@@ -126,23 +180,36 @@ export function createFVisualDraftManager({a,b,aBoundary,aObjects,delta,aEditor,
    // The second explicit control cannot alter any reviewed operation.
    if(cmd.expectedPlanId!==proposal.summary.planId||cmd.expectedValidationDigest!==proposal.summary.validationDigest)
     invalid(409,'candidate-confirmation-pin-mismatch');
-   const {store,nextPack,nextVisible,districtId,stageInput}=proposal;
-   const before=await readDistrictA(authority,store,current.snapshot.snapshotDigest,districtId);
-   if(!same(before.value,current.snapshot.shards.find(s=>s.districtId===districtId)))invalid(409,'A-old-district-mismatch');
-   const receipt=await aRequest(authority,store,'/shadow-object/stage',stageInput);
-   const snapshot=store.readSnapshot(receipt.candidateSnapshotDigest);
-   const after=await readDistrictA(authority,store,receipt.candidateSnapshotDigest,districtId);
-   if(!same(after.value,snapshot?.shards.find(s=>s.districtId===districtId)))invalid(500,'A-new-district-mismatch');
-   if(receipt.activationEligible!==false||receipt.changes.length!==1||receipt.changes[0].physicalChanged)invalid(500,'candidate-preservation-failed');
-   exactScope(current.snapshot,snapshot,[districtId]);
-   current=state(nextPack,snapshot,nextVisible,current.ref,receipt,store);
-   pending.clear();requests.set(cmd.requestId,{requestDigest,resultReference:current.ref});return response(current);
+   const {store,districtId,stageInput}=proposal;
+   let journalHandle=null,journalPin=null,editorStore=store,keep=false;
+   try{
+    const before=await readDistrictA(authority,store,current.snapshot.snapshotDigest,districtId);
+    if(!same(before.value,current.snapshot.shards.find(s=>s.districtId===districtId)))invalid(409,'A-old-district-mismatch');
+    if(proposal.journalInfo){
+     editorStore={...store,stageObjectDelta:q=>{
+       journalHandle=openJournal(proposal,{recoveryRequest:stageInput});
+       const recovered=journalHandle.recoveredReceipt();
+       const committed=recovered?{receipt:recovered,journalPin:journalHandle.currentJournalPin()}:journalHandle.stage({...q,expectedJournalPin:proposal.journalInfo.initialJournalPin});
+       const ephemeral=store.stageObjectDelta(q);
+       if(!same(ephemeral,committed.receipt))invalid(500,'journal-mirror-receipt-mismatch');
+       journalPin=committed.journalPin;return committed.receipt;
+      },readObject:q=>journalHandle?journalHandle.readObject(q):store.readObject(q),readDistrict:q=>journalHandle?journalHandle.readDistrict(q):store.readDistrict(q)};
+    }
+    const receipt=await aRequest(authority,editorStore,'/shadow-object/stage',stageInput);
+    const snapshot=store.readSnapshot(receipt.candidateSnapshotDigest);
+    const after=await readDistrictA(authority,editorStore,receipt.candidateSnapshotDigest,districtId);
+    if(!same(after.value,snapshot?.shards.find(s=>s.districtId===districtId)))invalid(500,'A-new-district-mismatch');
+    const result=finishProposal(proposal,snapshot,receipt,journalHandle,journalPin);keep=!!journalHandle;
+    pending.clear();requests.set(cmd.requestId,{requestDigest,resultReference:current.ref});return response(current);
+   }finally{if(journalHandle&&!keep)journalHandle.close();}
+
   }
   if(cmd.kind==='rollback'){
    if(!current.parent||cmd.rollbackReference!==current.parent)invalid(409,'invalid-rollback-reference');
    const actual=await aRequest(authority,current.store,'/shadow-object/rollback-reference?'+new URLSearchParams({stageId:current.receipt.stageId}));
    if(actual.rollbackSnapshotDigest!==states.get(current.parent)?.snapshot.snapshotDigest)invalid(409,'A-rollback-reference-unverified');
    const parent=states.get(current.parent),restored=current.store.readSnapshot(parent.snapshot.snapshotDigest);
+   journalGuard(parent);
    if(!restored||!same(restored,parent.snapshot))invalid(409,'A-rollback-snapshot-unverified');
    current=parent;
    pending.clear();requests.set(cmd.requestId,{requestDigest,resultReference:current.ref});return response(current);
@@ -180,8 +247,10 @@ export function createFVisualDraftManager({a,b,aBoundary,aObjects,delta,aEditor,
   const stageInput={...validationInput,expectedValidationDigest:validation.validationDigest};
   const summary={proposalId:sha({baseRef:current.ref,planId:plan.planId,validationDigest:validation.validationDigest,requestId:cmd.requestId}),
    districtId,operation,planId:plan.planId,validationDigest:validation.validationDigest,changedObjects:ops.length,
-   unchangedDistricts:plan.unchangedDistricts.length,activationEligible:false,requiresExplicitConfirm:true};
-  pending.set(summary.proposalId,{baseRef:current.ref,store,nextPack,nextVisible,districtId,stageInput,summary});
+   unchangedDistricts:plan.unchangedDistricts.length,activationEligible:false,requiresExplicitConfirm:true,
+   proposedStyle:structuredClone(nextPack.layers.find(l=>l.districtId===districtId).style),proposedVisible:nextVisible[districtId]};
+  const journalInfo=prepareJournal(current.ref,stageInput,owner,restoreDescriptor);
+  pending.set(summary.proposalId,{baseRef:current.ref,store,nextPack,nextVisible,districtId,stageInput,summary,owner,journalInfo,prepareCommand:structuredClone(cmd)});
   requests.set(cmd.requestId,{requestDigest,resultReference:current.ref,proposalId:summary.proposalId});
   return {state:response(current),proposal:summary};
  }
@@ -189,9 +258,56 @@ export function createFVisualDraftManager({a,b,aBoundary,aObjects,delta,aEditor,
  // current pin then both commit a new local draft.
  let tail=Promise.resolve();
  const handle=(authority,cmd)=>{const p=tail.then(()=>apply(authority,cmd));tail=p.catch(()=>{});return p;};
+ async function handoff(authority,proposalId=null){
+  await permit(authority,'handoff',null);if(!durable)invalid(409,'durable-candidate-unavailable');
+  journalGuard(current);
+  const chain=[];let s=current;
+  while(s.parent){if(!s.journalEntry)invalid(409,'non-durable-history');chain.unshift(structuredClone(s.journalEntry));s=states.get(s.parent);}
+  const proposal=proposalId?pending.get(proposalId):null;
+  if(proposalId&&(!proposal||proposal.baseRef!==current.ref||!proposal.journalInfo))invalid(409,'stale-or-unknown-proposal');
+  const body={schema:'xl-map-02-f-local-journal-handoff-v1',scope:'candidate-only-no-activation',sessionId,
+    sourcePin:initialPack.aPin,initialReference:s.ref,committedReference:current.ref,committedSnapshotDigest:current.snapshot.snapshotDigest,
+    chain,pending:proposal?{...proposal.journalInfo,prepareCommand:structuredClone(proposal.prepareCommand),proposalId:proposal.summary.proposalId}:null,
+    activationEligible:false};
+  return {...body,handoffDigest:sha(body)};
+ }
+ async function restore(authority,packet,expectedHandoffDigest,{recoverPending=false}={}){
+  await permit(authority,'recover',null);
+  if(!durable||current.parent||states.size!==1||pending.size)invalid(409,'fresh-durable-manager-required');
+  const {handoffDigest,...body}=packet??{};
+  if(packet?.schema!=='xl-map-02-f-local-journal-handoff-v1'||packet.activationEligible!==false||
+     !/^[a-f0-9]{24}$/.test(packet.sessionId??'')||sha(body)!==handoffDigest||handoffDigest!==expectedHandoffDigest||
+     !same(packet.sourcePin,initialPack.aPin)||packet.initialReference!==current.ref||
+     !Array.isArray(packet.chain)||packet.chain.length>=maxRevisions)invalid(409,'external-handoff-pin-mismatch');
+  const from=current,oldSession=sessionId;sessionId=packet.sessionId;let pendingRecovered=false;
+  try{
+   for(const entry of packet.chain){
+    const prepared=await apply(authority,entry.prepareCommand,entry);
+    const p=pending.get(prepared.proposal.proposalId);if(!p)invalid(409,'handoff-plan-unavailable');
+    if(!await recoverProposal(authority,p,entry))invalid(409,'committed-journal-entry-missing');
+   }
+   if(current.ref!==packet.committedReference||current.snapshot.snapshotDigest!==packet.committedSnapshotDigest)invalid(409,'handoff-committed-pin-mismatch');
+   if(packet.pending&&recoverPending){
+    const prepared=await apply(authority,packet.pending.prepareCommand,packet.pending);
+    if(prepared.proposal.proposalId!==packet.pending.proposalId)invalid(409,'handoff-pending-plan-mismatch');
+    const p=pending.get(prepared.proposal.proposalId);
+    // Missing file means no durable commit happened; never create/stage one
+    // while restoring an interrupted candidate. A exact same-ID recovery only.
+    if(existsSync(p.journalInfo.directory+'/candidate-journal.sqlite')){
+     pendingRecovered=!!await recoverProposal(authority,p,packet.pending,{pendingRecovery:true});
+    }
+   }
+   return {state:response(current),pendingRecovered,activationEligible:false};
+  }catch(e){
+   for(const [id,s] of states){if(s!==from){try{s.journalHandle?.close();}catch{}states.delete(id);}}
+   current=from;sessionId=oldSession;requests.clear();pending.clear();throw e;
+  }
+ }
  return Object.freeze({
-  async read(authority){await permit(authority,'read',null);return response(current);},
-  apply:handle
+  async read(authority){await permit(authority,'read',null);journalGuard(current);return response(current);},
+  apply:handle,
+  handoff,restore,
+  close(){for(const s of states.values())if(s.journalHandle){s.journalHandle.close();s.journalHandle=null;}}
  });
 }
 // Optional isolated HTTP adapter. Its caller controls exposure and the
@@ -203,6 +319,10 @@ export function createFVisualDraftHttpHandler(manager){
  return async req=>{
   const u=new URL(req.url);
   try{
+   if(u.pathname==='/f-draft/handoff'&&req.method==='GET'){
+    if([...u.searchParams.keys()].some(k=>k!=='proposalId'||u.searchParams.getAll(k).length!==1))return json({error:'unexpected-query'},400);
+    return json(await manager.handoff(req,u.searchParams.get('proposalId')));
+   }
    if(u.search)return json({error:'unexpected-query'},400);
    if(u.pathname==='/f-draft/state'&&req.method==='GET')return json(await manager.read(req));
    if(u.pathname==='/f-draft/candidate'&&req.method==='POST'){
