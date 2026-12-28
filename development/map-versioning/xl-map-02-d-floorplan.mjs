@@ -81,25 +81,27 @@ function envelope(record){
  const toWorld=(u,v)=>f==='N'?[x+u*metre,y+v*metre]:f==='S'?[x+u*metre,y+h-v*metre]:f==='W'?[x+v*metre,y+u*metre]:[x+w-v*metre,y+u*metre];
  return {W,H,entryX,wall,marker:p,face:f,toWorld};
 }
-function packing(key,W,H,entryX){
- const corridorWidth=warehouseRoom(key)?3.658:CORRIDOR;
- const result=programmes[key].map(f=>packFloor(f,W,H,entryX,corridorWidth,key,programmes[key].length>1));
- return {floors:result.filter(x=>x.floor).map(x=>x.floor),failures:result.flatMap((x,i)=>x.reason?[{level:programmes[key][i].level,reason:x.reason}]:[])};
+function packing(key,W,H,entryX,specs=programmes[key],logistics=warehouseRoom(key)){
+ const corridorWidth=logistics?3.658:CORRIDOR;
+ const result=specs.map(f=>packFloor(f,W,H,entryX,corridorWidth,key,specs.length>1));
+ return {floors:result.filter(x=>x.floor).map(x=>x.floor),failures:result.flatMap((x,i)=>x.reason?[{level:specs[i].level,reason:x.reason}]:[])};
+
 }
 const alternateCache=new Map();
 // Deterministic minimum-area search on a half-metre planning grid. Search is
 // intentionally bounded and reports its own limits; never allocates land.
-function alternative(key){
- if(alternateCache.has(key))return alternateCache.get(key);
- const limit=70,min=5,step=.5,minArea=Math.max(...programmes[key].map(f=>f.grossM2));let best=null;
+function alternative(key,specs=programmes[key],logistics=warehouseRoom(key)){
+ const cacheKey=JSON.stringify([key,specs,logistics]);
+ if(alternateCache.has(cacheKey))return alternateCache.get(cacheKey);
+ const limit=70,min=5,step=.5,minArea=Math.max(...specs.map(f=>f.grossM2));let best=null;
  for(let W=min;W<=limit;W+=step)for(let H=Math.max(min,Math.ceil(minArea/W/step)*step);H<=limit;H+=step){
   const score=W*H;if(best&&score>=best.areaM2-EPS)break;
   // Corridor centered for free-standing unplaced alternatives only.
-  const entries=warehouseRoom(key)?[W/2,3.658+3.658/2,15+3.658/2]:[W/2];
-  const p=entries.map(x=>packing(key,W,H,x)).find(x=>!x.failures.length);
+  const entries=logistics?[W/2,3.658+3.658/2,15+3.658/2]:[W/2];
+  const p=entries.map(x=>packing(key,W,H,x,specs,logistics)).find(x=>!x.failures.length);
   if(p){best={widthM:W,depthM:H,areaM2:score,levelPlans:p.floors,searchStepM:step,searchMaxDimensionM:limit};break}
  }
- alternateCache.set(key,best);return best;
+ alternateCache.set(cacheKey,best);return best;
 }
 // Enlarge the unplaced reusable programme by common-area reserve strips
 // so a later same-door review can preserve the entire original footprint,
@@ -123,14 +125,18 @@ function preserveOriginalEnvelope(shape,e){
  });
  return {...shape,widthM:W,depthM:H,areaM2:W*H,levelPlans:floors,originalEnvelopeReserveM2:W*H-shape.areaM2};
 }
-export function createFloorPlanCandidate(record){
- const key=programmeFor(record);if(!key)return null;
- const e=envelope(record),p=e&&packing(key,e.W,e.H,e.entryX);
+export function createExplicitProgrammeFloorPlan(record,{key,specs,logisticsCorridor=false}={}){
+ if(!record||typeof record.id!=='string'||!record.id||typeof key!=='string'||!key||
+    !Array.isArray(specs)||!specs.length||specs.length>6||specs.some((f,i)=>f.level!==i+1||!Array.isArray(f.spaces)||!f.spaces.length||f.spaces.length>8||
+      !pos(f.grossM2)||!Number.isFinite(f.commonM2)||f.commonM2<0||!Number.isFinite(f.equipmentM2)||f.equipmentM2<0||
+      f.spaces.some(s=>!pos(s.areaM2)||typeof s.use!=='string'||!s.use)||
+      Math.abs(f.spaces.reduce((n,s)=>n+s.areaM2,0)+f.commonM2+f.equipmentM2-f.grossM2)>EPS))return null;
+ const e=envelope(record),p=e&&packing(key,e.W,e.H,e.entryX,specs,logisticsCorridor);
  const failures=e?p.failures:[{level:null,reason:'original-entrance-or-footprint-unknown'}];
  const storeys=Number.isSafeInteger(record.mappedLevels)?record.mappedLevels:null;
  if(storeys===null)failures.push({level:null,reason:'mapped-storey-count-unverified'});
- else if(storeys<programmes[key].length)failures.push({level:null,reason:'mapped-storey-count-insufficient'});
- const shape=failures.length?preserveOriginalEnvelope(alternative(key),e):null;
+ else if(storeys<specs.length)failures.push({level:null,reason:'mapped-storey-count-insufficient'});
+ const shape=failures.length?preserveOriginalEnvelope(alternative(key,specs,logisticsCorridor),e):null;
  const bind=(floors,placed)=>floors.map(f=>({...f,candidateFloorId:record.id+':candidate:'+(placed?'existing':'unplaced')+':'+f.level,
   rooms:f.rooms.map(r=>({...r,candidateRoomId:record.id+':candidate:'+(placed?'existing':'unplaced')+':'+f.level+':'+r.sourceIndex,
     wallDoorWorld:placed?e.toWorld(r.door.x,r.door.y):null})),
@@ -140,6 +146,11 @@ export function createFloorPlanCandidate(record){
    existingPlateFloorPlans:bind(p?.floors??[],true),existingEnvelopeGeometryFits:e?failures.length===0:null,failures,
    unplacedAlternative:shape?{...shape,levelPlans:bind(shape.levelPlans,false),placement:null,rightsVerified:false}:null,
    actualFunctionalFit:null,actualOperatingCapacity:null,constructionEligible:false};
+}
+// Legacy eleven-programme adapter retained byte-compatible at the output.
+export function createFloorPlanCandidate(record){
+ const key=programmeFor(record);
+ return key?createExplicitProgrammeFloorPlan(record,{key,specs:programmes[key],logisticsCorridor:warehouseRoom(key)}):null;
 }
 // Independent consistency check, callable outside the generator.
 export function validateFloorGeometry(f){
