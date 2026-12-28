@@ -9,7 +9,7 @@ const fail=m=>{throw Error(m)};
 const sha=x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x);
 const fill=values=>Object.fromEntries(publicFloorMetrics.map(k=>[k,values[k]??null]));
 const rectangle=(rect,frame)=>({type:'Rectangle',frame,coordinates:[...rect]});
-function makeBundle({owner,sourcePin,building,districtId,entrance,sourceFootprint,originalDoor,variants}){
+function makeBundle({owner,sourcePin,building,districtId,entrance,sourceFootprint,originalDoor,variants,referenceAvailability=null}){
  if(building?.kind!=='building'||entrance?.kind!=='public-entrance'||building.id!==entrance.id||
    !building.districtIds.includes(districtId)||!entrance.districtIds.includes(districtId)||!same(building.geometry,sourceFootprint)||!same(entrance.geometry.coordinates,originalDoor))
    fail('Owner public area projection original identity mismatch');
@@ -30,7 +30,7 @@ function makeBundle({owner,sourcePin,building,districtId,entrance,sourceFootprin
    return {variantId:v.variantId,scope:v.scope,coverage:v.coverage,expectedFloorIds:v.expectedFloorIds,floorRefs:v.floors.map(f=>ref(f))};
  });
  const body={schema:'owner-public-building-area-reference-v1',owner,buildingId:building.id,districtId,sourcePin,sourceRecordDigest:building.recordDigest,sourceEntranceRecordDigest:entrance.recordDigest,
-   sourceFootprint,originalDoor,variants:summaries,actualGrossM2:null,actualUsableM2:null,actualLandRights:null,actualAvailable:null,activationEligible:false};
+   sourceFootprint,originalDoor,variants:summaries,...(referenceAvailability?{referenceAvailability}:{}),actualGrossM2:null,actualUsableM2:null,actualLandRights:null,actualAvailable:null,activationEligible:false};
  return Object.freeze({summary:{...body,evidenceDigest:hash(body)},readFloor(q){const f=floorMap.get(q.variantId+'\0'+q.floorId);return f&&f.floorDigest===q.expectedFloorDigest&&f.candidateBuildingId===q.candidateBuildingId?structuredClone(f):null}});
 }
 // C original C35 source proof deliberately exposes old floor classification
@@ -143,4 +143,21 @@ export function adaptDOriginalCampusPublicArea({candidate,sourcePin,manifestDige
    sourceFootprint:rectangle(candidate.sourceContext.originalFootprintRectWorld,'world-units'),originalDoor:candidate.sourceContext.originalDoorWorld,
    variants:[{variantId,scope,coverage:complete?'complete-candidate-reference':'partial-candidate-reference',expectedBuildingIds:complete?buildings.map(b=>b.candidateBuildingId):null,
      buildings,campusReference:ref,mutuallyExclusive:true,linkedAlternative}]});
+}
+
+// Actual D owner not-applicable record is not an empty zero-area stacked
+// proposal. Bind the exact original low candidate + stacked archive reason.
+export function adaptDOriginalCampusNotApplicable({record,sourcePin,originalLowCandidate,lowRiseArchiveDigest,manifestDigest,building,entrance,verifyOwnerNotApplicable,verifyOwnerLowCandidate}={}){
+ const {digest,...lowBody}=originalLowCandidate??{};
+ if(!record||!sourcePin||record.reason!=='no-original-functional-group-spans-multiple-levels'||record.sourceBuildingId!==building?.id||
+    record.sourceBuildingId!==originalLowCandidate?.sourceBuildingId||record.programme!==originalLowCandidate?.sourceProgramme||originalLowCandidate?.boundaryManifestDigest!==manifestDigest||
+    hash(lowBody)!==digest||!sha(lowRiseArchiveDigest)||sourcePin.ownerBuildingDigest!==hash(record)||sourcePin.sourceRevision!==originalLowCandidate.sourceRevision||
+    sourcePin.scope!=='national-district-candidate-archive'||originalLowCandidate.placement!==null||originalLowCandidate.actualLandRights!==null||
+    originalLowCandidate.constructionEligible!==false||originalLowCandidate.formalWriteAuthorized!==false||
+    typeof verifyOwnerNotApplicable!=='function'||verifyOwnerNotApplicable(record,sourcePin,{lowRiseArchiveDigest,lowRiseCandidateDigest:digest})!==true||
+    typeof verifyOwnerLowCandidate!=='function'||verifyOwnerLowCandidate(originalLowCandidate,lowRiseArchiveDigest)!==true)fail('Original D stacked applicability evidence unavailable');
+ return makeBundle({owner:'D',sourcePin,building,entrance,districtId:originalLowCandidate.sourceDistrictId,
+   sourceFootprint:rectangle(originalLowCandidate.sourceContext.originalFootprintRectWorld,'world-units'),originalDoor:originalLowCandidate.sourceContext.originalDoorWorld,variants:[],
+   referenceAvailability:{status:'not-applicable-owner-candidate-reference',alternativeScope:'unplaced-stacked-campus',reason:record.reason,lowRiseOwnerArchiveDigest:lowRiseArchiveDigest,
+      lowRiseOwnerBuildingDigest:digest,actualAvailable:null}});
 }

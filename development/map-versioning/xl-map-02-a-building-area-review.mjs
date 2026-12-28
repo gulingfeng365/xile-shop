@@ -181,14 +181,25 @@ export function createPublicBuildingAreaReview({manifest,readRegistry,authorize,
    for(const r of raw){
      const {evidenceDigest,...body}=r;
      if(!exact(r,['schema','owner','buildingId','districtId','sourcePin','sourceRecordDigest','sourceEntranceRecordDigest','sourceFootprint','originalDoor','variants',
-       'actualGrossM2','actualUsableM2','actualLandRights','actualAvailable','activationEligible','evidenceDigest'])||r.schema!=='owner-public-building-area-reference-v1'||!['C','D'].includes(r.owner)||
+       'actualGrossM2','actualUsableM2','actualLandRights','actualAvailable','activationEligible','evidenceDigest',...(Object.hasOwn(r,'referenceAvailability')?['referenceAvailability']:[])])||r.schema!=='owner-public-building-area-reference-v1'||!['C','D'].includes(r.owner)||
        r.buildingId!==buildingId||r.districtId!==scope.districtId||!sourcePinValid(r.sourcePin,scope.pin.revision)||r.sourceRecordDigest!==original.recordDigest||r.sourceEntranceRecordDigest!==entrance.recordDigest||
        !same(r.sourceFootprint,original.geometry)||!same(r.originalDoor,entrance.geometry.coordinates)||r.actualGrossM2!==null||r.actualUsableM2!==null||r.actualLandRights!==null||r.actualAvailable!==null||
        r.activationEligible!==false||hash(body)!==evidenceDigest||!Array.isArray(r.variants)||r.variants.length>16||new Set(r.variants.map(v=>v.variantId)).size!==r.variants.length||
        await verifyOwnerBuilding(r,ownerQuery)!==true)fail('Exact original owner area reference rejected');
-     owners.push({owner:r.owner,sourcePin:r.sourcePin,evidenceDigest,variants:r.variants.map(validVariant)});
+     const av=r.referenceAvailability;
+     if(Object.hasOwn(r,'referenceAvailability')&&(r.owner!=='D'||r.variants.length!==0||!exact(av,['status','alternativeScope','reason','lowRiseOwnerArchiveDigest','lowRiseOwnerBuildingDigest','actualAvailable'])||
+       av.status!=='not-applicable-owner-candidate-reference'||av.alternativeScope!=='unplaced-stacked-campus'||av.reason!=='no-original-functional-group-spans-multiple-levels'||
+       !sha(av.lowRiseOwnerArchiveDigest)||!sha(av.lowRiseOwnerBuildingDigest)||av.actualAvailable!==null))fail('Invalid owner stacked applicability evidence');
+     owners.push({owner:r.owner,sourcePin:r.sourcePin,evidenceDigest,variants:r.variants.map(validVariant),...(av?{referenceAvailability:{...av}}:{})});
    }
    const variantKeys=owners.flatMap(o=>o.variants.map(v=>o.owner+'|'+v.variantId));if(new Set(variantKeys).size!==variantKeys.length)fail('Duplicate owner building area variant');
+   for(const o of owners.filter(x=>x.referenceAvailability)){
+     const av=o.referenceAvailability;
+     if(owners.some(x=>x.owner===o.owner&&x.variants.some(v=>v.scope==='unplaced-stacked-campus')))fail('Conflicting stacked applicability and candidate references');
+     const low=owners.find(x=>x.owner===o.owner&&x.variants.some(v=>v.scope==='unplaced-low-rise-campus'));
+     if(low&&(low.sourcePin.archiveDigest!==av.lowRiseOwnerArchiveDigest||low.sourcePin.ownerBuildingDigest!==av.lowRiseOwnerBuildingDigest))fail('Original stacked applicability low-rise link changed');
+     av.lowRiseLinkStatus=low?'exact-original-owner-alternative-link-verified':'original-low-rise-reference-unavailable';
+   }
    for(const o of owners)for(const v of o.variants.filter(v=>v.scope==='unplaced-stacked-campus')){
      const link=v.linkedAlternative,lowOwner=owners.find(r=>r.owner===o.owner&&r.variants.some(a=>a.scope==='unplaced-low-rise-campus'));
      if(!lowOwner){v.linkedAlternativeStatus='original-low-rise-reference-unavailable';v.pairedReferenceDelta=null;continue}
@@ -218,7 +229,8 @@ export function createPublicBuildingAreaReview({manifest,readRegistry,authorize,
           Object.hasOwn(r,'artifactKind')&&!['original-roof-reference','specialized-programme-reference','low-rise-campus-reference','stacked-campus-reference'].includes(r.artifactKind)||!['C','D'].includes(r.owner)||!/^[a-f0-9]{40}$/.test(r.ownerCommit)||
           r.sourceRevision!==scope.pin.revision||!sha(r.archiveDigest)||!ownerScopes.includes(r.scope)||hash(body)!==indexDigest||!Array.isArray(r.districts)||r.districts.length>296||
           new Set(r.districts.map(d=>d.districtId)).size!==r.districts.length||r.scope==='national-district-candidate-archive'&&r.districts.length!==296||
-          r.districts.some(d=>!exact(d,['districtId','ownerDistrictDigest','archiveReferenceCount'])||!districtIds.has(d.districtId)||!sha(d.ownerDistrictDigest)||!Number.isSafeInteger(d.archiveReferenceCount)||d.archiveReferenceCount<0)||
+          r.districts.some(d=>!exact(d,['districtId','ownerDistrictDigest','archiveReferenceCount',...(Object.hasOwn(d,'notApplicableReferenceCount')?['notApplicableReferenceCount']:[])])||!districtIds.has(d.districtId)||!sha(d.ownerDistrictDigest)||!Number.isSafeInteger(d.archiveReferenceCount)||d.archiveReferenceCount<0||
+            Object.hasOwn(d,'notApplicableReferenceCount')&&(r.artifactKind!=='stacked-campus-reference'||!Number.isSafeInteger(d.notApplicableReferenceCount)||d.notApplicableReferenceCount<0))||
           await verifyOwnerIndex(r,scope)!==true)fail('Original owner area index unavailable');
        layers.push({meta:{owner:r.owner,sourceRevision:r.sourceRevision,ownerCommit:r.ownerCommit,archiveDigest:r.archiveDigest,scope:r.scope,...(r.artifactKind?{artifactKind:r.artifactKind}:{})},districts:new Map(r.districts.map(d=>[d.districtId,d]))});
      }
@@ -239,7 +251,7 @@ export function createPublicBuildingAreaReview({manifest,readRegistry,authorize,
      const summary=await building(scope,{buildingId});if(summary.summaryDigest!==expectedSummaryDigest)fail('Building area reference changed');
      const o=summary.owners.find(x=>x.owner===owner&&x.variants.some(v=>v.variantId===variantId)),v=o?.variants.find(x=>x.variantId===variantId),ref=v?.floorRefs.find(x=>x.floorId===floorId);
      if(!ref||ref.floorDigest!==expectedFloorDigest)fail('Unknown/stale exact public floor reference');
-     const query={...scope,buildingId,owner,variantId,floorId,...(ref.candidateBuildingId?{candidateBuildingId:ref.candidateBuildingId}:{}),expectedFloorDigest,sourcePin:o.sourcePin,sourceRecordDigest:summary.sourceRecordDigest};
+     const query={...scope,buildingId,owner,variantId,floorId,...(ref.candidateBuildingId?{candidateBuildingId:ref.candidateBuildingId}:{}),expectedFloorDigest,sourcePin:o.sourcePin,sourceRecordDigest:summary.sourceRecordDigest,sourceEntranceRecordDigest:summary.sourceEntranceRecordDigest};
      await permitted(scope,'floor',{buildingId,owner,floorId,phase:'before-read'});
      const r=await readOwnerFloor(query);if(!r)fail('Original owner floor area unavailable');
      const {floorDigest,...body}=r;

@@ -244,7 +244,9 @@ click('areaSummary',async()=>{
    areaSummaryView=v;
    $('areaSummaryMeta').textContent=v.buildingId+'；原地图占地 '+areaNumber(v.originalFootprintM2)+'（非楼面/地籍）；实际总楼面、实际可用面积和权利未知。'+(v.owners.length?'':'无原owner楼层证据。');
    const rows=[];
-   for(const o of v.owners)for(const a of o.variants){
+   for(const o of v.owners){
+     if(o.referenceAvailability){rows.push(o.owner+' / 原owner叠层方案不适用：原候选功能组未跨多层；非0楼面，不是正式建造结论。'+(o.referenceAvailability.lowRiseLinkStatus==='exact-original-owner-alternative-link-verified'?' 已核同一原低层引用。':''));continue}
+     for(const a of o.variants){
      const g=a.referenceTotals.grossM2,n=a.referenceTotals.privateClearM2,f=a.referenceTotals.functionalRoomM2;
      if(a.scope!=='original-floor-classification'&&(g.completeCandidateReferenceTotalM2!==null||a.campusReference)){
        const card=document.createElement('article');card.className='area-reference-card';card.dataset.areaVariant=a.variantId;
@@ -263,6 +265,7 @@ click('areaSummary',async()=>{
        for(const b of a.buildings)rows.push('  候选栋 '+b.candidateBuildingId+'；局部占地 '+areaNumber(b.groundReferenceM2)+'；参考层 '+b.floorRefs.length+'；屋顶参考 '+areaNumber(b.roofReference?.areaM2)+'（不计新增楼层，实际可用未知）');
      }
      for(const r of a.floorRefs)areaChoices.push({owner:o.owner,variantId:a.variantId,floorId:r.floorId,floorDigest:r.floorDigest,label:o.owner+' / '+(variantLabels[a.scope]??a.scope)+' / '+(r.candidateBuildingId?r.candidateBuildingId+' / ':'')+r.floorId});
+   }
    }
    $('areaVariantRows').textContent=rows.join('\n');
    fill('areaFloor',areaChoices.map((r,i)=>({value:String(i),label:r.label})));$('areaFloor').disabled=!areaChoices.length;$('areaReadFloor').disabled=!areaChoices.length;
