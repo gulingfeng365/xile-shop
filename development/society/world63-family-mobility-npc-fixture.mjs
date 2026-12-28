@@ -4,7 +4,11 @@ import {createHash} from 'node:crypto';
 import assert from 'node:assert/strict';
 import {sandbox} from './preview.mjs';
 import {localFamily} from './world63-family-mobility-fixture.mjs';
-import {world,privateBay} from './world63-family-mobility-checkout-fixture.mjs';
+import {shiftMs} from '../../site/city2d-jobs.js';
+import {readFormalSceneTopology,formalMotionContextAuthority} from './world63-pop-formal-local-scene-feed.mjs';
+import {privateBay} from './world63-family-mobility-checkout-fixture.mjs';
+import {familyDriveSchema} from './world63-family-mobility-driving-schema.mjs';
+import {familyTrafficSchema} from './world63-family-mobility-traffic.mjs';
 import {familyRightsSchema,recordFamilyRight,familyLicenceOffice,familyParkingOffice,familyTitleOffice} from './world63-family-mobility-rights.mjs';
 import {familyLookupSchema} from './world63-family-mobility-lookup.mjs';
 import {familyCheckoutSchema} from './world63-family-mobility-checkout.mjs';
@@ -20,15 +24,17 @@ import {generatedFormalCidProposal} from './world63-pop-formal-durable.mjs';
 import {openFormalNpcPrincipal,commitFormalNpcEconomicReceipt,principalMigrationDDL,
  formalNpcEconomyPrincipalAuthority as economy} from './world63-formal-npc-economy-principal.mjs';
 const day=86400000;
-export async function npcFixture(t,{amount=150000,remote=false,install=true,finance,dealerFunds,cashLimit=amount,city=0,pose=privateBay,ordinal=1}={}){
+export async function npcFixture(t,{amount=150000,remote=false,install=true,finance,dealerFunds,cashLimit=amount,city=0,pose=privateBay,ordinal=1,offset=[0,0]}={}){
  const e=sandbox(),{db,XILE_DB:store}=e;
  t.after(()=>db.close());
  const base=await localFamily(e,{members:[],initialize:s=>{s.firms[0].cash=amount+500000;if(dealerFunds!==undefined)s.districts[city].dealer=dealerFunds}});
  const initial=base.head(),{epochId,epochAt,worldMs:from}=initial;
  const cid=await generatedFormalCidProposal({epochId,epochAt,ordinal});
- const topologyHash='c'.repeat(64);
+ const topology=await readFormalSceneTopology(e,initial,formalMotionContextAuthority);
+ assert.ok(topology);
+ const {topologyHash,map:world}=topology;
  const door=chooseRegisteredDepotBay(world,{city:remote?1:city,model:1}).pickup.door;
- const [x,y]=[Math.round(door.x),Math.round(door.y)];
+ const [x,y]=[Math.round(door.x)+offset[0],Math.round(door.y)+offset[1]];
  db.prepare('INSERT INTO society_pop_generated_ranges VALUES(?,?,?)').run(epochId,epochAt,JSON.stringify([[ordinal,ordinal]]));
  db.prepare('INSERT INTO world63_formal_motion_receipts VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)').run(
   epochId,epochAt,'generated-npc',String(ordinal),cid,1,'prior-scene',-1,'generated-scene-anchor',2,from,
@@ -36,7 +42,7 @@ export async function npcFixture(t,{amount=150000,remote=false,install=true,fina
  const m=await base.addGenerated(ordinal);
  db.exec(readFileSync(new URL('./world63-residential-unit-registration-candidate.sql',import.meta.url),'utf8'));
  for(const ddl of [...principalMigrationDDL,...familyLookupSchema,...familyFeedIndexCandidates,familyNpcBayIndex,
-     ...familyRightsSchema,...familyMarketSchema,...familyCheckoutSchema])db.exec(ddl);
+     ...familyDriveSchema,familyTrafficSchema[0],...familyRightsSchema,...familyMarketSchema,...familyCheckoutSchema])db.exec(ddl);
  const employerId='formal-unit:'+createHash('sha256').update(JSON.stringify([epochId,epochAt,'0'])).digest('hex');
  const assignmentId='original-assignment';
  await base.event(m,'appointment',{employerId,assignmentId,roleKey:'base:0',sector:0});
@@ -51,8 +57,8 @@ export async function npcFixture(t,{amount=150000,remote=false,install=true,fina
  assert.ok(wage.ok,wage.code);
  const worldMs=from+30*day;
  db.prepare("INSERT INTO society_receipts VALUES('','settled-month','tick',0,?,?)").run(wage.worldVersion+1,worldMs);
- db.prepare("UPDATE society_world SET version=version+1,body=json_set(body,'$.now',?)").run(worldMs);
- const scope={...base.head(),...m,worldMs,world,map:world,topologyHash,clockRunning:true,processedMs:worldMs,
+ db.prepare("UPDATE society_world SET version=version+1,body=json_set(body,'$.now',?,'$.tick',?)").run(worldMs,Math.floor(worldMs/shiftMs));
+ const scope={...topology,...base.head(),...m,worldMs,world,map:world,topologyHash,clockRunning:true,processedMs:worldMs,
   peers:[],processedClock:{...base.head(),ok:true,source:'formal-committed-processed-clock-v1',readyForActualActivities:true,
    paused:false,processedWorldMs:worldMs,authoritativeWorldMs:worldMs,maxActualEventWorldMs:worldMs}};
  const until=worldMs+day;

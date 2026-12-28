@@ -126,6 +126,30 @@ async function canonicalMapHash(mapped){
  if(mapped.staticMapRevision)return (await staticMotionReleaseRuntime.topology({staticMapRevision:mapped.staticMapRevision,epochId,epochAt,works,development,fronts}))?.topologyHash??null;
  return sha(JSON.stringify(stable(['formal-motion-topology-v1',epochId,epochAt,works,development,[...fronts].sort((a,b)=>a.firm-b.firm)])))
 }
+// Internal topology only. Does not create a motion context, select a
+// person, or establish a location. Independent receipts are still required.
+export async function readFormalSceneTopology(env,pin,capability){
+ if(capability!==formalMotionContextAuthority||!env?.XILE_DB?.prepare||!S(pin?.epochId)||
+  !N(pin.epochAt)||!N(pin.worldVersion)||!N(pin.worldMs))return null;
+ try{
+  const query=env.XILE_DB.prepare(`SELECT epoch.request_id epochId,epoch.world_ms epochAt,${sceneTopologySQL}
+   FROM society_world w CROSS JOIN (${epochSQL}) epoch WHERE w.singleton=1 AND json_extract(w.body,'$.format')=2
+    AND epoch.request_id=? AND epoch.world_ms=? AND w.version=? AND json_extract(w.body,'$.now')=?`)
+   .bind(pin.epochId,pin.epochAt,pin.worldVersion,pin.worldMs);
+  const row=await query.first();if(!row)return null;
+  const release=await staticMotionReleaseRuntime.resolve(env,row),fields=staticMotionReleaseRuntime.contextFields(release);
+  if(!fields)return null;
+  const mapped=await sceneMap(row,fields.staticMapRevision??null);if(!mapped)return null;
+  const topologyHash=await canonicalMapHash(mapped);
+  if(!topologyHash||release.phase==='active'&&release.topologyHash!==topologyHash)return null;
+  const next=await query.first();
+  if(!next||!staticMotionReleaseRuntime.equal(release,await staticMotionReleaseRuntime.resolve(env,next)))return null;
+  const check=await sceneMap(next,fields.staticMapRevision??null);
+  if(!check||await canonicalMapHash(check)!==topologyHash)return null;
+  return Object.freeze({...fields,epochId:row.epochId,epochAt:row.epochAt,topologyHash,
+   topologyRevision:mapped.topologyRevision,map:mapped.map});
+ }catch{return null}
+}
 function motionActorReady(row,user,snapshot){
  return !!row&&row.uid===user&&row.cidType==='text'&&S(row.cid)&&row.generationType==='integer'&&N(row.generation)&&row.generation>=1&&
   row.deceased!==1&&row.incidentStage!=='dead'&&row.lifeStatus!=='deceased'&&!row.suspended&&!inCustody(parse(row.legal))&&

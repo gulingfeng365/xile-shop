@@ -1,3 +1,4 @@
+import {familyDispatchSchema} from './world63-family-mobility-dispatch-schema.mjs';
 // Reviewable compatibility delta for #929. No automatic installer.
 // The original bank, receipts and typed actor remain the sole sources.
 import {familyDealerCreditSchema,dealerPayment} from './world63-family-mobility-credit-schema.mjs';
@@ -104,7 +105,7 @@ export async function prepareFamilyNpcBank(db,authority){
   batch.push(['INSERT INTO world63_family_npc_schema_check_v1 '+sql,name,source]);
  }
  batch.push(['DROP TABLE world63_family_npc_schema_check_v1']);
- for(const sql of tables)batch.push([sql]);
+ for(const sql of [...tables,...familyDispatchSchema])batch.push([sql]);
  for(const name of names)batch.push(['DROP TRIGGER '+name],[extend(name)]);
  return batch;
 }

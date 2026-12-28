@@ -60,7 +60,7 @@ function clock(q){
   c.authoritativeWorldMs>=q.worldMs&&c.epochId===q.epochId&&c.epochAt===q.epochAt&&c.worldVersion===q.worldVersion&&
   q.clockRunning===true&&q.processedMs===q.worldMs&&q.world?.at);
 }
-function walkable(map,x,y){
+export function walkable(map,x,y){
  const tile=map.at(x,y);
  return tile&&!tile.lake&&!tile.water&&!tile.network?.tunnel&&!blocker('street',x,y,map,true)&&
   pedestrianRoadPlace(tile,x,y)!=='road';

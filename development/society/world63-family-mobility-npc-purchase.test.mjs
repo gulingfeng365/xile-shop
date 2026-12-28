@@ -116,6 +116,7 @@ if(national&&process.env.MINIFLARE_MODULE)test('Workerd D1 original migration an
 });
 
 if(national&&process.env.FAMILY_NPC_ALL_CITIES==='1')test('63 cities, original generated ordinals, typed wages, legal free permits and depot receipts',async t=>{
+ const {dispatchFixture}=await import('./world63-family-mobility-dispatch-fixture.mjs');
  const {world}=await import('./world63-family-mobility-checkout-fixture.mjs');
  const {anchors}=await import('../../site/city2d-grid.js');
  const {address,towns}=await import('../../site/city2d-jobs.js');
@@ -135,10 +136,11 @@ if(national&&process.env.FAMILY_NPC_ALL_CITIES==='1')test('63 cities, original g
    const spot=permit().find(s=>districts.find(d=>d.district===formalDistrictAtScene(s.pose.x,s.pose.y))?.city===city);
    assert.ok(spot);
    const f=await npcFixture({after:fn=>{close=fn}},{city,pose:spot.pose,ordinal:origin.ordinalFirst});
-   const order=await stageNpcPurchase(f.store,f.q(),f.approval,familyNpcBuyer);
-   await f.step();
-   assert.equal((await order.confirm()).replayed,false);
-   assert.equal((await order.confirm()).replayed,true);
+   const {step,jobs}=dispatchFixture(f.store);
+   assert.equal((await step('buyer',city)).status,'purchased');
+   assert.equal((await step()).status,'idle');
+   assert.deepEqual(await jobs(),[]);
+   assert.equal((await buy(f)).replayed,true);
    const a=await f.read();
    assert.equal(a.deposit,150000-quoteCar(1).total);
    assert.equal(a.sales,1);assert.equal(a.users,0);

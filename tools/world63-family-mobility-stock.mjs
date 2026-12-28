@@ -2,8 +2,7 @@
 // scan. A production connection, writes and raw member outputs are absent.
 import {DatabaseSync} from 'node:sqlite';
 import {national} from '../site/city2d-grid.js';
-import {region,simulate} from '../site/city2d-region.js';
-import {expand} from '../site/city2d-roam.js';
+import {readFormalSceneTopology,formalMotionContextAuthority} from '../development/society/world63-pop-formal-local-scene-feed.mjs';
 import {createNationalVehicleRegister} from '../development/society/world63-family-vehicle-feed-national.mjs';
 import {familyVehicleReadAuthority} from '../development/society/world63-family-vehicle-feed-core.mjs';
 
@@ -28,7 +27,9 @@ export async function readStockFile(file,manifestId){
    const bind=(...args)=>({first:()=>stmt.get(...args),all:()=>({results:stmt.all(...args)})});
    return {bind,...bind()};
   }};
-  const world=expand(region(simulate(0)),0,()=>{});
+  const topology=await readFormalSceneTopology({XILE_DB:db},pin,formalMotionContextAuthority);
+  if(!topology)throw Error('无法核实同一版本地图和发布状态');
+  const {map:world}=topology;
   const source=await createNationalVehicleRegister({world,manifestId},familyVehicleReadAuthority).openStock(db,pin);
   if(!source)throw Error('快照无效');
   for(;;){

@@ -1,5 +1,6 @@
 // The market owner records an already approved household decision. This
 // service neither signs a budget nor turns a C38 tendency into consent.
+import {marketBays} from './world63-family-mobility-bay-fence.mjs';
 import {readFamily,familyCivilFence} from './world63-family-mobility-roster.mjs';
 import {privatePassenger} from './world63-family-mobility.mjs';
 import {readFamilyLicence,readFamilyParking,verifiedVacancy} from './world63-family-mobility-rights.mjs';
@@ -130,11 +131,11 @@ async function income(db,q,family,terms){
 }
 
 export function marketFence(q,selection){
- const {approval,rights,terms}=selection;
+ const {approval,rights,terms,bays}=selection;
  const r=familyRightsFence(q,rights);
- return {sql:`(${r.sql}) AND EXISTS(SELECT 1 FROM ${orders} a WHERE approval=? AND ${unspent}
+ return {sql:`(${r.sql}) AND (${bays.sql}) AND EXISTS(SELECT 1 FROM ${orders} a WHERE approval=? AND ${unspent}
   AND NOT EXISTS(SELECT 1 FROM world63_family_stock_sales_v1 WHERE stock_ref=?))`,
- bind:[...r.bind,approval,terms.stockRef]};
+ bind:[...r.bind,...bays.bind,approval,terms.stockRef]};
 }
 export function takeStock(db,selection,actor,request,check=false){
  const fence=check?marketFence(selection.context,selection):{sql:'1',bind:[]};
@@ -175,5 +176,6 @@ export async function readMarketSelection(db,q,approval,authority,finance){
  const result=await selectFamilyOffer(db,context,readBasis,{npc,vacancy,finance:funding},familyCheckoutAuthority);
  ok(result?.quote&&result.quote.total<=t.maxPrice,result?.reason??'车价超出授权范围');
  const rights=[driver.evidence,right.ref,...(vacancy?[vacancy]:[])];
- return {context,approval,rights,terms:t,npc,vacancy,...result};
+ const bays=await marketBays(db,context,result,right);
+ return {context,approval,rights,terms:t,npc,vacancy,bays,...result};
 }

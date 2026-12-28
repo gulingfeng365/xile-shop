@@ -6,6 +6,8 @@ import {quoteCar} from '../../site/city2d-fleet.js';
 import {testMembers} from './world63-family-mobility-fixture.mjs';
 import {gatewayScene,origin} from './world63-family-mobility-gateway-fixture.mjs';
 import {world,privateBay} from './world63-family-mobility-checkout-fixture.mjs';
+import {familyDriveSchema} from './world63-family-mobility-driving-schema.mjs';
+import {familyTrafficSchema} from './world63-family-mobility-traffic.mjs';
 import {familyRightsSchema,recordFamilyRight,familyLicenceOffice,familyParkingOffice} from './world63-family-mobility-rights.mjs';
 import {familyMarketSchema,approveFamilyPurchase,familyMarketOffice} from './world63-family-mobility-market.mjs';
 import {familyNpcBayIndex} from './world63-family-vehicle-feed-national.mjs';
@@ -22,7 +24,7 @@ export async function loansFixture({principal=600,maximumInterest=9,weeks=12,wag
  for(const file of ['./world63-residential-unit-registration-candidate.sql','../../database/migrations/youdan-loans.sql'])
   db.exec(readFileSync(new URL(file,import.meta.url),'utf8'));
  for(const ddl of [...principalMigrationDDL,...familyFeedIndexCandidates,familyNpcBayIndex,
-  ...familyRightsSchema,...familyMarketSchema,...familyBankCarSchema])db.exec(ddl);
+  ...familyDriveSchema,familyTrafficSchema[0],...familyRightsSchema,...familyMarketSchema,...familyBankCarSchema])db.exec(ddl);
  db.prepare("INSERT INTO society_receipts VALUES(?,?,?,?,?,?)")
   .run(uid,'test-wage',JSON.stringify({type:'pay',request:'test-wage'}),wage,3,from);
  db.prepare("UPDATE society_world SET version=3,body=json_set(body,'$.now',?,'$.tick',?)").run(worldMs,Math.floor(worldMs/shiftMs));
