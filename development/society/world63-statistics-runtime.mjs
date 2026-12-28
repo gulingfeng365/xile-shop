@@ -1,3 +1,4 @@
+import {withStatisticsHistory} from './world63-statistics-history.mjs';
 // Only reached by the official world63 dispatcher. The map and the
 // statistics document share an origin and the existing session authority.
 import {readStatisticsReport,validStatisticsSelection} from './world63-statistics-report.mjs';
@@ -45,7 +46,14 @@ export async function fetchNationalStatistics(request,env,{authorize,readClock,r
       if (!clock || typeof clock.paused!=='boolean') return fail(503,'无法核对时钟。');
       const result=await readStatisticsBatch(env.XILE_DB,selection,{
         clock,match:request.headers.get('If-Match'),signal:request.signal});
-      if (result.ok) return Response.json(result.body,{headers:{...headers,ETag:result.tag}});
+      if (result.ok) {
+        const {body}=result;
+        if(body.basis){
+          const {history}=await withStatisticsHistory(env,{...body.basis,section:'population',population:body.population});
+          if(history!==undefined)body.basis.history=history;
+        }
+        return Response.json(body,{headers:{...headers,ETag:result.tag}});
+      }
       if (result.code==='selection') return fail(400,'批次超出当前统计范围。');
       if (result.code==='precondition') return fail(428,'需要同一轮核算的凭证。');
       if (result.code==='world-changed') return fail(412,'统计来源已变更，请重新核算。');
@@ -57,7 +65,7 @@ export async function fetchNationalStatistics(request,env,{authorize,readClock,r
       const clock=await readClock(env);
       if (!clock || typeof clock.paused!=='boolean') break;
       const report=await readStatisticsReport(env.XILE_DB,selection,{clock,readIncome:()=>readIncome?.(env)});
-      if (report.ok) return Response.json(report,{headers});
+      if (report.ok) return Response.json(await withStatisticsHistory(env,report),{headers});
       if (!['world-changed','clock'].includes(report.code)) break;
     }
   } catch {}
