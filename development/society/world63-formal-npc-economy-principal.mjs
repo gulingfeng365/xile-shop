@@ -1,3 +1,4 @@
+import {mealGuard,mealEvidenceDDL,mealEvidenceRollbackDDL} from './world63-npc-meal-schema.mjs';
 import {readFormalPopMember,formalPopDurableAuthority} from './world63-pop-formal-durable.mjs';
 import {settleHome} from './home-market.mjs';
 export const formalNpcEconomyPrincipalAuthority=Symbol('server-only NPC economy owner');
@@ -24,7 +25,11 @@ const typedPlayerGuard=(name,event)=>`CREATE TRIGGER ${name} BEFORE ${event} ON 
 const reserveCheck="SELECT (SELECT count(*) FROM users WHERE id LIKE 'npc-economy:%')+(SELECT count(*) FROM bank_accounts WHERE user_id IS NULL)+(SELECT count(*) FROM society_receipts WHERE actor LIKE 'npc-economy:%')";
 const emptyCheck="SELECT (SELECT count(*) FROM society_npc_economic_principals)+(SELECT count(*) FROM society_npc_economic_authorizations)+(SELECT count(*) FROM bank_accounts WHERE npc_principal_key IS NOT NULL)";
 const transactionCheck=sql=>["CREATE TABLE npc_economy_migration_guard(n INTEGER NOT NULL CHECK(n=0))",`INSERT INTO npc_economy_migration_guard ${sql}`,"DROP TABLE npc_economy_migration_guard"];
-export const principalMigrationDDL=[
+// Fresh isolated schemas only. The default bank contract stays byte-identical.
+function principalDDL(meals=false){
+ const kinds=meals?"'npc-wage','npc-rent','npc-meal'":"'npc-wage','npc-rent'";
+ const debit=meals?"kind IN ('npc-rent','npc-meal')":"kind='npc-rent'";
+ return [
  ...transactionCheck(reserveCheck),
  "CREATE TABLE society_npc_economic_principals(principal_key TEXT PRIMARY KEY,epoch_id TEXT NOT NULL,epoch_at INTEGER NOT NULL,ordinal INTEGER NOT NULL,cid TEXT NOT NULL,generation INTEGER NOT NULL,member_revision INTEGER NOT NULL,created_world_ms INTEGER NOT NULL,actor_revision INTEGER NOT NULL DEFAULT 0,actor_json TEXT NOT NULL CHECK(json_valid(actor_json)),UNIQUE(epoch_id,epoch_at,ordinal),UNIQUE(cid,generation),CHECK(principal_key LIKE 'npc-economy:%'))",
  "CREATE INDEX society_npc_economic_housing ON society_npc_economic_principals(actor_revision) WHERE json_type(actor_json,'$.lease')='object' OR json_type(actor_json,'$.homeTitle')='object'",
@@ -32,7 +37,7 @@ export const principalMigrationDDL=[
  "CREATE UNIQUE INDEX bank_npc_principal_unique ON bank_accounts(npc_principal_key) WHERE npc_principal_key IS NOT NULL",
  "CREATE TRIGGER bank_npc_insert_guard BEFORE INSERT ON bank_accounts BEGIN SELECT RAISE(ABORT,'bank_principal') WHERE NOT ((NEW.user_id IS NOT NULL AND NEW.npc_principal_key IS NULL) OR (NEW.user_id IS NULL AND NEW.npc_principal_key IS NOT NULL AND NEW.deposit=0 AND NEW.frozen=0 AND NEW.card_token='disabled:'||NEW.npc_principal_key)); END",
  "CREATE TRIGGER bank_npc_identity_guard BEFORE UPDATE ON bank_accounts BEGIN SELECT RAISE(ABORT,'bank_principal_identity') WHERE OLD.user_id IS NOT NEW.user_id OR OLD.npc_principal_key IS NOT NEW.npc_principal_key OR (OLD.npc_principal_key IS NOT NULL AND OLD.card_token IS NOT NEW.card_token); END",
- "CREATE TABLE society_npc_economic_authorizations(principal_key TEXT NOT NULL REFERENCES society_npc_economic_principals(principal_key),request_id TEXT NOT NULL,proof_id TEXT NOT NULL UNIQUE,kind TEXT NOT NULL CHECK(kind IN ('npc-wage','npc-rent')),delta INTEGER NOT NULL CHECK((kind='npc-wage' AND delta>0) OR (kind='npc-rent' AND delta<0)),world_version INTEGER NOT NULL,world_ms INTEGER NOT NULL,member_revision INTEGER NOT NULL,member_hash TEXT NOT NULL,actor_revision INTEGER NOT NULL,actor_old TEXT NOT NULL CHECK(json_valid(actor_old)),actor_next TEXT NOT NULL CHECK(json_valid(actor_next)),firm_key TEXT NOT NULL,firm_revision INTEGER NOT NULL,firm_old TEXT NOT NULL CHECK(json_valid(firm_old)),firm_next TEXT NOT NULL CHECK(json_valid(firm_next)),PRIMARY KEY(principal_key,request_id))",
+ `CREATE TABLE society_npc_economic_authorizations(principal_key TEXT NOT NULL REFERENCES society_npc_economic_principals(principal_key),request_id TEXT NOT NULL,proof_id TEXT NOT NULL UNIQUE,kind TEXT NOT NULL CHECK(kind IN (${kinds})),delta INTEGER NOT NULL CHECK((kind='npc-wage' AND delta>0) OR (${debit} AND delta<0)),world_version INTEGER NOT NULL,world_ms INTEGER NOT NULL,member_revision INTEGER NOT NULL,member_hash TEXT NOT NULL,actor_revision INTEGER NOT NULL,actor_old TEXT NOT NULL CHECK(json_valid(actor_old)),actor_next TEXT NOT NULL CHECK(json_valid(actor_next)),firm_key TEXT NOT NULL,firm_revision INTEGER NOT NULL,firm_old TEXT NOT NULL CHECK(json_valid(firm_old)),firm_next TEXT NOT NULL CHECK(json_valid(firm_next)),PRIMARY KEY(principal_key,request_id))`,
  "CREATE TRIGGER npc_proof_immutable BEFORE UPDATE ON society_npc_economic_authorizations BEGIN SELECT RAISE(ABORT,'immutable_npc_economic_proof'); END",
  "CREATE TRIGGER npc_proof_no_delete BEFORE DELETE ON society_npc_economic_authorizations BEGIN SELECT RAISE(ABORT,'immutable_npc_economic_proof'); END",
  "CREATE TRIGGER bank_npc_balance_guard BEFORE UPDATE OF deposit ON bank_accounts WHEN OLD.npc_principal_key IS NOT NULL BEGIN SELECT RAISE(ABORT,'npc_bank_ledger') WHERE NEW.deposit != COALESCE((SELECT sum(delta) FROM society_receipts WHERE actor=OLD.npc_principal_key),0); END",
@@ -50,7 +55,7 @@ export const principalMigrationDDL=[
  `CREATE TRIGGER npc_market_guard_formal_assignment BEFORE INSERT ON world63_residential_family_assignment_v1 BEGIN SELECT RAISE(ABORT,'npc_home_occupied') WHERE EXISTS(SELECT 1 FROM world63_residential_unit_registration_v1 r JOIN society_npc_economic_principals t ON t.epoch_id=r.epoch_id AND t.epoch_at=r.epoch_at WHERE r.epoch_id=NEW.epoch_id AND r.epoch_at=NEW.epoch_at AND r.home_id=NEW.home_id AND ${typedActive} AND r.door_id=${typedActorDoor} AND r.floor=json_extract(t.actor_json,'$.lease.floor')); END`,
  "DROP TRIGGER society_guard","DROP TRIGGER society_post",
  `CREATE TRIGGER society_guard BEFORE INSERT ON society_receipts BEGIN
- SELECT RAISE(ABORT,'npc_zero_or_kind') WHERE NEW.actor LIKE 'npc-economy:%' AND (NEW.delta=0 OR NEW.command NOT IN ('npc-wage','npc-rent'));
+ SELECT RAISE(ABORT,'npc_zero_or_kind') WHERE NEW.actor LIKE 'npc-economy:%' AND (NEW.delta=0 OR NEW.command NOT IN (${kinds}));
  SELECT RAISE(ABORT,'society_conflict') WHERE NEW.version!=COALESCE((SELECT version FROM society_world WHERE singleton=1),0)+1;
  SELECT RAISE(ABORT,'society_bank') WHERE NEW.delta!=0 AND NOT EXISTS(SELECT 1 FROM bank_accounts WHERE user_id=NEW.actor AND frozen=0 AND deposit+NEW.delta BETWEEN 0 AND 9007199254740991) AND NOT EXISTS(
  SELECT 1 FROM bank_accounts b JOIN society_npc_economic_principals p ON p.principal_key=b.npc_principal_key JOIN society_npc_economic_authorizations a ON a.principal_key=p.principal_key JOIN society_pop_members m ON m.epoch_id=p.epoch_id AND m.epoch_at=p.epoch_at AND m.ordinal=p.ordinal AND m.cid=p.cid AND m.generation=p.generation JOIN society_entities f ON f.kind='firms' AND f.entity_id=a.firm_key 
@@ -65,11 +70,16 @@ export const principalMigrationDDL=[
  END`,
  // Reservation in the same namespace prevents a future player account sharing NPC receipt actor.
  "CREATE TRIGGER users_npc_key_guard BEFORE INSERT ON users WHEN NEW.id LIKE 'npc-economy:%' BEGIN SELECT RAISE(ABORT,'reserved_npc_economy_key'); END"
-];
+];}
+export const principalMigrationDDL=principalDDL();
+export function freshPrincipalMealSchema(){return [...principalDDL(true),...mealEvidenceDDL,mealGuard]}
 export const emptyPrincipalRollbackDDL=[
  ...transactionCheck(emptyCheck),"DROP TRIGGER npc_economic_actor_guard",
  "DROP TRIGGER users_npc_key_guard","DROP TRIGGER society_post","DROP TRIGGER society_guard",originalGuard,originalPost,
  "DROP TRIGGER npc_market_guard_formal_assignment","DROP TRIGGER npc_market_guard_formal_member_insert","DROP TRIGGER npc_market_guard_formal_member_update","DROP TRIGGER npc_market_guard_typed_rent","DROP TRIGGER npc_market_guard_person_update","DROP TRIGGER npc_market_guard_person_insert","DROP TRIGGER bank_npc_delete_guard","DROP TRIGGER bank_npc_balance_guard","DROP TRIGGER npc_proof_no_delete","DROP TRIGGER npc_proof_immutable","DROP TABLE society_npc_economic_authorizations","DROP TRIGGER bank_npc_identity_guard","DROP TRIGGER bank_npc_insert_guard","DROP INDEX bank_npc_principal_unique","ALTER TABLE bank_accounts DROP COLUMN npc_principal_key","DROP TABLE society_npc_economic_principals"];
+export function emptyMealSchemaRollback(){
+ return [...transactionCheck(emptyCheck),...mealEvidenceRollbackDDL,...emptyPrincipalRollbackDDL];
+}
 export async function installPrincipalCandidateMigration(db,authority){
  if(authority!==formalNpcEconomyPrincipalAuthority)return fail('authority');
  const r=await F(db,reserveCheck+" n");

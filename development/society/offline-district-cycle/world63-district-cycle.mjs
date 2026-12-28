@@ -97,12 +97,18 @@ function issue(food,previous,freight){
 function openShift(s,{family,bindings,privateCarCids,busyCids,output=[],cities={},alarmCounters={}}){
  const worldMs=s.nowMs,endMs=worldMs+shiftMs;
  const unavailable=new Set([...(privateCarCids??[]),...(busyCids??[])]);
+ let returns=[];
  if(s.workdays){
   const opened=openWorkdays(s.workdays,family,worldMs,endMs,unavailable,bindings??[]);
   s={...s,workdays:opened.workdays};
   bindings=opened.bindings;
+  returns=opened.returns;
  }
  const activity=projectFamilyActivity(family,{worldMs,endMs,bindings,privateCarCids,busyCids});
+ if(returns.length){
+  activity.arrivals.push(...returns);
+  activity.arrivals.sort((a,b)=>a.atMs-b.atMs||(a.id<b.id?-1:1));
+ }
  // Filtering new arrivals alone would still allow a commuter already in
  // a queue or a vehicle at a shift boundary to start a second journey.
  if(unavailable.size){
@@ -121,9 +127,15 @@ function openShift(s,{family,bindings,privateCarCids,busyCids,output=[],cities={
  // mid-day. An outstanding order stays at the original shop until fulfilled.
  const covered=new Set(s.meals?.day===activity.mealDay?s.meals.people:[]);
  const wallets=new Map(s.workdays?.wallets.map(a=>[a.household,a]));
- const travelling=new Set([...unavailable,...bindings?.map(b=>b.cid)??[],
+ const travelling=new Set([...unavailable,...activity.arrivals.map(b=>b.cid),
   ...s.passengers.flow.waiting.map(p=>p.cid),...s.passengers.flow.vehicles.flatMap(v=>v.riders.map(p=>p.cid))]);
- for(const a of wallets.values())a.residentBuyer=false;
+ for(const p of s.workdays?.workers??[])if(p.phase!=='home')travelling.add(p.contract.cid);
+ for(const a of wallets.values()){
+  a.residentBuyer=false;
+  // Restore the original catchment from older single-district checkpoints
+  // before updating the household’s current address.
+  a.pending??=a.needs?[{district:a.district,units:a.needs}]:[];
+ }
  const orders=new Map(),food=structuredClone(s.food);
  for(const h of family.households){
   const door=s.coverage[h.district]?.door;
@@ -132,7 +144,7 @@ function openShift(s,{family,bindings,privateCarCids,busyCids,output=[],cities={
   let wallet=wallets.get(h.householdId);
   if(s.workdays){
    if(!wallet){
-    wallet={household:h.householdId,cash:0,needs:0,consumed:0};
+    wallet={household:h.householdId,cash:0,needs:0,consumed:0,pending:[]};
     s.workdays.wallets.push(wallet);
     wallets.set(h.householdId,wallet);
    }
@@ -144,7 +156,12 @@ function openShift(s,{family,bindings,privateCarCids,busyCids,output=[],cities={
    const token=JSON.stringify([m.cid,m.ordinal,m.generation]);
    if(covered.has(token))continue;
    covered.add(token);
-   if(wallet)wallet.needs++;
+   if(wallet){
+    let order=wallet.pending.find(o=>o.district===h.district);
+    if(!order){order={district:h.district,units:0};wallet.pending.push(order)}
+    order.units++;
+    wallet.needs++;
+   }
    account.requested++;
    account.shortage++;
    orders.set(door,(orders.get(door)??0)+1);
@@ -227,7 +244,7 @@ export function advanceDistrictCycle(previous,{nowMs,opening},cross){
 export function districtCycleScene(s,filter){
  consistent(s);
  return {scope,formal:false,nowMs:s.nowMs,passengers:passengerScene(s.passengers.flow,filter),
-  ...(s.workdays?{arrivals:s.workdays.workers.map(p=>p.valid&&p.arrival)
+  ...(s.workdays?{arrivals:s.workdays.workers.map(p=>p.resident&&p.arrival)
    .filter(r=>r&&s.nowMs-r.atMs<walkMs&&(!filter?.stops||filter.stops.includes(r.stop)))
    .slice(0,filter?.limit??48).map(r=>({...r}))}:{}),
   traffic:supplyChainTraffic(s.freight)};

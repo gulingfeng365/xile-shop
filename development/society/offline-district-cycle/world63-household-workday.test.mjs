@@ -65,7 +65,7 @@ test('capacity delays reduce hours, one shift cannot credit another household',t
  assert.deepEqual(s.workdays.wallets.map(a=>a.cash),[6,0]);
 });
 
-test('assignment change interrupts attendance and suppresses the old return',t=>{
+test('assignment change stops pay but preserves the actual trip to the same home',t=>{
  const r=fixture(t);
  let s=r.advance(r.initial,shift);
  for(let i=2;i<=3;i++){
@@ -74,7 +74,12 @@ test('assignment change interrupts attendance and suppresses the old return',t=>
   s=r.advance(s,i*shift,o);
  }
  assert.equal(result(s).paidShifts,1);
- assert.equal(districtCycleReport(s).completed,3);
+ assert.equal(districtCycleReport(s).completed,4);
+ const a=s.workdays.workers[0];
+ assert.equal(a.phase,'home');
+ assert.equal(a.arrival.stop,a.contract.inbound.to);
+ assert.equal(a.orders,0);
+ assert.equal(a.paid,0);
 });
 
 test('no budget or private car means no scheduled outward or orphan return',t=>{
@@ -223,4 +228,77 @@ test('unemployed households count every resident and can only spend existing sav
   assert.deepEqual(result(s),{paidShifts:1,wages:12,spent:6+3*meals,consumed:2+meals,unmet:2-meals});
   assert.equal(s.workdays.wallets.find(a=>a.household===b.household).cash,cash%3);
  }
+});
+
+test('dismissal while away cannot purchase at home before the actual return or take a successor home',t=>{
+ for(const changedGeneration of [false,true]){
+  const r=fixture(t);
+  const contracts=r.initial.workdays.workers.map(p=>p.contract);
+  r.initial.workdays=createWorkdays({contracts,mealPrice:3,savings:[{household:'family-A',cash:6}]});
+  let s=r.advance(r.initial,shift);
+  for(let i=2;i<=3;i++){
+   const o=r.opening(s.nowMs);
+   const m=o.family.households[0].members[0];
+   m.occupation=null;
+   if(changedGeneration)m.generation++;
+   s=r.advance(s,i*shift,o);
+   const worker=s.workdays.workers[0];
+   assert.equal(worker.paid,0);
+   assert.equal(worker.phase,i===3&&!changedGeneration?'home':'work');
+   if(i===2&&!changedGeneration)assert.equal(s.workdays.wallets[0].cash,6);
+  }
+  assert.equal(districtCycleReport(s).completed,changedGeneration?3:4);
+ }
+});
+
+test('pending baskets stay with the original district even after moving and reopening',t=>{
+ const r=fixture(t);
+ r.initial.workdays=createWorkdays({contracts:[],mealPrice:3,savings:[{household:'family-A',cash:12}]});
+ const first=r.opening(startMs);
+ first.bindings=[];
+ first.family.households[0].members[0].occupation=null;
+ const previous=r.advance(r.initial,shift,first),at=previous.nowMs;
+ const members=['A','child-A'].map(cid=>({cid,generation:1}));
+ r.change('move',at,{householdId:'family-A',members,departureVerified:true,
+  dependentTransferVerified:true,consents:[{...members[0],eventId:'demo.0',expectedRevision:0,
+   worldMs:at,consented:true}],housing:{eventId:'demo.0',worldVersion:2,
+   epochId:'synthetic.activity',processedWorldMs:at,actualHouseholdOccupancyVerified:true,
+   actualHouseholdId:'family-A',members,actualHome:'flat-C',district:r.east,actualBeds:2,
+   currentTenure:'public-occupancy'}});
+ const next=r.opening(at);
+ next.bindings=[];
+ next.family.households.find(h=>h.householdId==='family-A').members[0].occupation=null;
+ const state=r.advance(JSON.parse(JSON.stringify(previous)),shift*2,next);
+ assert.equal(state.workdays.wallets[0].district,r.east);
+ assert.deepEqual(state.workdays.wallets[0].pending,[]);
+ assert.equal(state.workdays.sales[0].district,r.west);
+ assert.equal(state.workdays.sales[0].units,2);
+ assert.equal(result(state).unmet,2);
+ assert.equal(districtCycleReport(state).requested,4);
+});
+
+test('late platform arrival cannot catch a return before the foot leg ends',t=>{
+ const r=fixture(t);
+ const a=r.initial.workdays.workers[0].contract;
+ a.inbound.atMs=a.outbound.atMs+250000;
+ a.minimumMs=1000;
+ const state=r.advance(r.initial,shift);
+ const p=state.workdays.workers[0];
+ assert.equal(p.phase,'work');
+ assert.equal(p.returnMs,a.inbound.atMs+86400000);
+ assert.equal(p.interrupted,true);
+ assert.equal(p.orders,0);
+});
+
+test('a legacy mid-shift checkpoint restores the original unpaid orders and return eligibility',t=>{
+ const r=fixture(t);
+ let s=r.advance(r.initial,shift);
+ s=r.advance(s,2*shift);
+ s=r.advance(s,2*shift+100);
+ const legacy=structuredClone(s);
+ for(const a of legacy.workdays.wallets)delete a.pending;
+ for(const p of legacy.workdays.workers)delete p.resident;
+ const restored=r.advance(legacy,3*shift);
+ assert.deepEqual(restored.workdays,r.advance(s,3*shift).workdays);
+ assert.equal(result(restored).paidShifts,2);
 });

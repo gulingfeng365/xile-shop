@@ -3,7 +3,10 @@
 // from a previous response (which can be lost after a successful commit).
 const stateSQL=`SELECT w.version,json_extract(w.body,'$.now') now,
  r.shift_start,r.shift_end,t.trip_id,t.approval_digest,h.last_request,h.x,h.y,
- i.kind,i.route_index,a.walk_id,s.arrived,s.world_ms moved,
+ i.kind,a.walk_id,s.arrived,coalesce(s.world_ms,a.started_ms) moved,
+ (a.street_request=h.last_request AND a.street_seq=h.seq AND a.topology_hash=h.topology_hash
+  AND a.cid=r.cid AND a.generation=r.generation AND a.site_id=r.site_id
+  AND a.assignment_id=r.assignment_id AND i.kind='walk') walk_current,
  duty.proof_id checked_in,task.receipt_id produced,leave.proof_id checked_out,
  done.completion_id,auth.request_id payment,paid.delta,r.amount
  FROM world63_npc_wage_reservations r
@@ -45,6 +48,7 @@ export async function nextReservedWorkdayAction(db,trip,world){
  if(s.payment)return s.delta===s.amount?{ok:true,finished:true}:stop('payment-unconfirmed');
  if(s.completion_id)return s.checked_out&&s.produced?act('pay'):stop('completion-inconsistent');
  if(s.checked_out)return s.produced?act('complete'):stop('production-missing');
+ if(s.walk_id&&s.walk_current!==1)return stop('street-head-changed');
  if(s.produced)return s.now<s.shift_end?wait(s.shift_end):act('off-duty');
  if(s.now>=s.shift_end)return stop('production-window-missed');
  if(s.checked_in)return s.now<s.shift_start?wait(s.shift_start):act('produce');

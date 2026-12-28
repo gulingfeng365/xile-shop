@@ -52,3 +52,21 @@ CITY_NATIONAL=1 node --test development/society/offline-district-cycle/world63-d
 ```sh
 CITY_NATIONAL=1 node --test --test-isolation=none development/society/offline-district-cycle/*.test.mjs
 ```
+
+## 全国逐户工作日（隔离执行）
+
+在本目录使用 Node 24，首次运行传入全新的本地 SQLite 文件。按日推进，最后一条命令重读第八天并导出一个新文件。
+
+```sh
+export CITY_NATIONAL=1
+for day in 1 2 3 4 5 6 7 8; do
+  node national-workday.mjs /tmp/local-census.sqlite "$day" || break
+done
+node national-workday.mjs /tmp/local-census.sqlite 8 /tmp/local-street.html
+```
+
+- `national-layout.mjs` 核验 C38 全量城乡家庭配额和收入投影，在 296 区各六类聚居点内保持 1 至 4 人户直方图，按城乡年龄组分配到 18,138 个聚居点。每户第一人至少是工作龄或退休成员。家庭组合、年龄位置、监护和住房均未由私有逐户目录核实。模型 slot 只在本布局内稳定，禁止与正式 ordinal、CID 或旧索引家庭互换。
+- `openNationalWorkday(file).advance(day,limit)` 可分批执行，limit 按区计。每区独立原子更新最新一天，重复推进跳过已完成区。跨天前必须全部完成。中断后用相同日期恢复。`snapshot(day)` 返回本日已完成区和 pending 人数，只保留最新检查点。`resident(slot,minute)` 在区内重建当日时刻的家庭、活动和岗位，现金、餐量均为当日结算值。仅限本地，外部不提供个人查询。重建需新建数据库，旧日恢复需预先备份。
+- 工作龄参与者按聚居点现有就业量填入 12 行业的区级单位，7 天内分批填补原有空缺。职级按 35/25/20/15/5 模拟，没有任命、考试、离职或跨区迁移。4 个错峰班次，每班 4 小时，模型往返各 30 分钟。岗位映射保留单位容量，实际结算以区为池。每初始岗位预置 44 班最高工资预算，单班按职位支付 12 至 20，余额不足取消。零家庭初始存款，不发补贴。每份 18，未成年人每日需求一份，其余两份。产量取农、运、工、零售当班人数分别乘 24、32、16、12 的最小值。未成交先检查余额，再检查本区库存，余款和库存滚存，家庭内优先照顾连续未购餐者。
+- HTML 搜索全部地点，按实际四组模拟人数显示活动，以最多 48 个图标示意方向。没有实测逐人路线、车辆运力或门店坐标。`surveyed-route.fixture` 仅验证独立地图样例。`world63-workday-street` 是另一个默认关闭的授权回执读取路径，仅限已有烘焙班次范围，不能用离线结果触发正式行为。
+- 八日全量复跑每天 25,000,000 人、13,227,834 户，pending 0。第八日累计补岗 887,518，出勤 12,678,963，单程 25,357,926，购餐 9,416,337 份，余额不足 25,900,628 份，本区缺货 8,859,468 份。零存款、单班工资和本区供货限制导致大量需求未满足。未购餐不代表现实饥饿，模型尚不含家庭自炊、养老金、跨区调运或其他收入。不得将结果用于正式账本或身份变更。

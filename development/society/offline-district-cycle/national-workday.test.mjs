@@ -1,0 +1,61 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {mkdtempSync,rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {DatabaseSync} from 'node:sqlite';
+import {openNationalWorkday} from './national-workday.mjs';
+
+test('national census resumes at a district boundary and conserves two full workdays',{skip:process.env.CITY_NATIONAL!=='1'},async t=>{
+ const dir=mkdtempSync(join(tmpdir(),'local-census-')),path=join(dir,'day.db');
+ let run=await openNationalWorkday(path);
+ t.after(()=>{run.close();rmSync(dir,{recursive:true,force:true})});
+ assert.throws(()=>run.advance(2));
+ assert.equal(run.advance(1,3),3);
+ assert.equal(run.snapshot(1).totals.complete,false);
+ assert.throws(()=>run.advance(2));
+ run.close();
+ run=await openNationalWorkday(path);
+ assert.equal(run.advance(1),293);
+ const {totals:a,places,reports}=run.snapshot(1);
+ assert.deepEqual([a.cities,a.districts,a.settlements,a.population,a.households,a.pending],[63,296,18138,25000000,13227834,0]);
+ assert.equal(new Set(places.map(p=>p.id)).size,18138);
+ assert.equal(a.worked,11791445);
+ assert.equal(a.workingAge,16414576);
+ assert.equal(a.worked,a.employed);
+ for(const r of reports){
+  assert.equal(r.tasks.flat().reduce((x,y)=>x+y),r.worked);
+  assert.equal(r.earned,r.spent+r.cash);
+  assert.equal(r.inventory+r.bought,r.produced);
+  assert.equal(r.commuteLegs,2*r.worked);
+  assert.equal(r.fedPeople+r.hungry,r.population);
+ }
+ assert.equal(run.advance(1),0);
+ assert.deepEqual(run.snapshot(1).totals,a);
+ const youngest=run.resident(25000000,600);
+ assert.equal(youngest.ageGroup,"minor");
+ assert.equal(youngest.job,null);
+ assert.equal(youngest.activity,"study");
+ const resident=minute=>run.resident(24999999,minute);
+ const person=resident(0);
+ assert.ok(person.worked&&person.job.workplace.id);
+ const {start,end}=person.job;
+ assert.deepEqual([start-31,start-30,start,end,end+30].map(m=>resident(m).activity),
+  ['home','outbound','working','returning','home']);
+ assert.equal(run.advance(2),296);
+ const b=run.snapshot(2).totals;
+ assert.equal(b.newHires,118762);
+ assert.equal(b.worked,a.worked+b.newHires);
+ assert.equal(b.cash,a.cash+b.earned-b.spent);
+ assert.equal(a.businessCash+a.cash,b.businessCash+b.cash);
+ assert.equal(a.inventory+b.produced,b.bought+b.inventory);
+ assert.equal(b.unmet+b.bought,2*b.population-b.minor);
+ assert.equal(b.unmet,b.soldOut+b.unaffordable);
+ assert.ok(b.soldOut>0&&b.unaffordable>0);
+ assert.deepEqual(resident(0).job,person.job);
+ assert.throws(()=>run.advance(1));
+ const db=new DatabaseSync(path);
+ db.prepare('UPDATE local_census_day SET cash=zeroblob(length(cash)) WHERE district=?').run(reports[0].district);
+ db.close();
+ assert.throws(()=>run.advance(3));
+});

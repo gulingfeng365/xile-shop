@@ -3360,7 +3360,7 @@ function draw(t){
   for(const q of registeredScene){
    const tile=world.at(q.x,q.y);
    if(!tile||!walkable(q.x,q.y,0)||pedestrianRoadPlace(tile,q.x,q.y)==='road'||Math.hypot(q.x-x,q.y-y)<25||
-    crowd.some(p=>p.id===q.registeredCid||p.cid===q.registeredCid||p.registeredCid===q.registeredCid||Math.hypot(q.x-p.x,q.y-p.y)<20)||players.some(p=>Math.hypot(q.x-p.x,q.y-p.y)<20))continue;
+    crowd.some(p=>(q.registeredCid!=null&&(p.id===q.registeredCid||p.cid===q.registeredCid||p.registeredCid===q.registeredCid))||Math.hypot(q.x-p.x,q.y-p.y)<20)||players.some(p=>Math.hypot(q.x-p.x,q.y-p.y)<20))continue;
    const sx=cam.sx+((q.x-x)*Math.cos(cam.a)-(q.y-y)*Math.sin(cam.a))*scale;
    const sy=cam.sy+((q.x-x)*Math.sin(cam.a)+(q.y-y)*Math.cos(cam.a))*scale*cam.pitch;
    if(sx< -70*scale||sx>w+70*scale||sy< -10*scale||sy>h+80*scale)continue;
@@ -3368,7 +3368,7 @@ function draw(t){
    actors.push({x:q.x,y:q.y,draw:()=>{
     const started=performance.now();figure(ctx,q.x,q.y,q.color||'#617e72',q.step||0,false,q.dir,q);
     ctx.save();ctx.translate(q.x,q.y);stand(ctx);ctx.fillStyle='#345346';ctx.font='bold 10px sans-serif';ctx.textAlign='center';
-    ctx.fillText((q.committedRoutine?'已提交日程 · ': '日程推演 · ')+(q.waiting?'等候 ':'步行 ')+q.ordinal,0,-47);ctx.restore();formalLocalScene.observeRenderCost(performance.now()-started)
+    ctx.fillText(q.id==='workday-street'?'通勤居民 · 前往上班':(q.committedRoutine?'已提交日程 · ': '日程推演 · ')+(q.waiting?'等候 ':'步行 ')+q.ordinal,0,-47);ctx.restore();formalLocalScene.observeRenderCost(performance.now()-started)
    }});
   }
   canvas.dataset.formalLocalSceneCount=String(formalVisualCount);canvas.dataset.formalCommittedLocalSceneCount=String(formalCommittedVisualCount);

@@ -1,3 +1,4 @@
+import {workdaySnapshot,addWorkdayWalker} from './city2d-workday-street.js';
 // R602 browser entry. The offline composer keeps the installed R602 renderer
 // and substitutes its original relative import for this repository path.
 import {sampleFormalVisualPlan} from './city2d-formal-local-scene-render.js?v=formal-scene-v5';
@@ -127,7 +128,9 @@ export function createFormalLocalSceneOverlay({fetcher=(...args)=>fetch(...args)
    }
    // Keep only public model data. Never retain server entity lists.
    const plans=packet.modelPlans.filter(displayablePlan);
-   snapshot={request,scope:packet.scope,viewport:packet.viewport,plans,
+   const walk=workdaySnapshot(packet,stamp);
+   if(walk&&walk.until>now())nextAt=Math.min(nextAt,stamp+1250);
+   snapshot={request,scope:packet.scope,viewport:packet.viewport,plans,walk,
     omittedPlans:packet.modelPlans.length-plans.length,until:now()+12000};
   }finally{
    cancel(alarm);
@@ -158,6 +161,7 @@ export function createFormalLocalSceneOverlay({fetcher=(...args)=>fetch(...args)
    const q=sampleFormalVisualPlan(plan,clock);
    if(q&&!seen.has(q.registeredCid)&&Math.hypot(q.x-c.x,q.y-c.y)<=1500){seen.add(q.registeredCid);const evidence=verifiedCompactActivity(plan,scope,clock);if(evidence){const prefix=(evidence.status==="committed-historical"?"历史已提交模型：":"已提交模型：")+compactActivityLabels[evidence.modelIntent]+" · ";result.push({...q,activity:prefix+q.activity,phase:prefix+q.phase,compactActivityEvidence:evidence})}else result.push(q)}
   }
+  addWorkdayWalker(result,snapshot.walk,stamp,c,scope);
   return result;
  }
  function status(){

@@ -66,6 +66,13 @@ test('authenticated recent visual hint opens bounded registered plans, refresh s
  }
  assert.ok(best,'actual walking viewport has admitted plans');
  const writes=native.prepare('SELECT total_changes() n').get().n;
+ const pilot=await (await readAuthorizedFormalLocalScene({XILE_DB:db,WORLD63_WORKDAY_STREET:'single-layer-pilot-v1',
+  WORLD63_FORMAL_BAKERY_FIRST_SHIFT_MODE:'owner-approved-bakery-first-shift-v1'},uid,a,
+  new URL('https://fixture.test/api/world/world63/society?feed=formal-local-scene'))).json();
+ assert.equal(pilot.available,true);
+ assert.equal(pilot.sceneLayer,undefined);
+ assert.equal(pilot.workdayWalk,undefined,'absent receipt tables must not fabricate a pedestrian');
+ assert.ok(pilot.modelPlans.every(p=>!Object.hasOwn(p,'modelHouseholdReference')));
  const res=await get(),v=await res.json();assert.equal(res.status,200);assert.equal(v.available,true);assert.equal(v.formalPresence,false);assert.equal(v.viewerCid,cid);assert.equal(v.viewerGeneration,1);assert.ok(v.checkedIdentities<=12);assert.ok(v.modelPlans.length<=12);assert.equal(v.writes,0);
  assert.deepEqual(v.modelPlans.map(p=>p.registeredCid),best.v.modelPlans.map(p=>p.registeredCid));
  // The internal registered model's stable household link is not needed by

@@ -2,6 +2,7 @@
 // hiring, purchase or role authority is derived from presence. The request
 // has no coordinate/identity/district selector; only authenticated own
 // recent server presence is a short-lived viewport hint.
+import {readWorkdayStreet} from './world63-workday-street.mjs';
 import {region,simulate,width,height,offset,originY,column,row} from '../../site/city2d-region.js';
 import {expand} from '../../site/city2d-roam.js';
 import {across,deep,north} from '../../site/city2d-grid.js';
@@ -291,6 +292,21 @@ export async function readAuthorizedFormalLocalScene(env,user,authority,url,appe
   if(plans.length){const ordinals=[...new Set(plans.map(x=>x.ordinal))];const occupied=await db.prepare('SELECT ordinal FROM society_pop_members WHERE epoch_id=? AND epoch_at=? AND ordinal IN ('+ordinals.map(()=>'?').join(',')+')').bind(scope.epochId,scope.epochAt,...ordinals).all();const ids=new Set(occupied.results.map(q=>q.ordinal));plans=plans.filter(q=>!ids.has(q.ordinal));}
   if(plans.some(p=>p.admissionRange==='append')){const active=await db.prepare("SELECT 1 ok FROM society_pop_append_tranche_scope t JOIN society_pop_append_tranche_activations v USING(tranche_id) JOIN world63_c38_allocation_manifest m ON m.manifest_id=t.c38_manifest_id AND m.epoch_id=t.epoch_id AND m.epoch_at=t.epoch_at WHERE t.epoch_id=? AND t.epoch_at=? AND t.scope_kind='all-complement' AND NOT EXISTS(SELECT 1 FROM society_pop_append_tranche_revocations r WHERE r.approval_id=v.approval_id) AND NOT EXISTS(SELECT 1 FROM world63_c38_allocation_revocations r WHERE r.manifest_id=m.manifest_id)").bind(scope.epochId,scope.epochAt).first();if(active?.ok!==1)plans=plans.filter(q=>q.admissionRange!=='append')}
   const viewerScope=await world63VisualReturnScope(db,user,{generation:row.generation},{request_id:row.epochId,world_ms:row.epochAt});if(!S(viewerScope))return unavailable();
+  const workdayView=!committedOnly&&env.WORLD63_WORKDAY_STREET==='single-layer-pilot-v1'&&
+   env.WORLD63_FORMAL_BAKERY_FIRST_SHIFT_MODE==='owner-approved-bakery-first-shift-v1';
+  if(workdayView){
+   // Separate anonymous position sample, never put a real employee into
+   // modelPlans. Keep the existing cap and exclude the legacy layer envelope.
+   const walkers=await readWorkdayStreet(db,next,await canonicalMapHash(nextMap),Date.now());
+   const show=walkers&&Math.hypot(row.x-walkers.x,row.y-walkers.y)<=1500&&
+    !blocker('street',walkers.x,walkers.y,nextMap.map,true)&&
+    pedestrianRoadPlace(nextMap.map.at(walkers.x,walkers.y),walkers.x,walkers.y)!=='road';
+   return reply({ok:true,available:true,source:'formal-npc-visual-viewport-v1',formalPresence:false,
+    viewerScope,viewerCid:row.cid,viewerGeneration:row.generation,viewport:{city,district,x:row.x,y:row.y,seen:row.seen,radius:1500},
+    scope:finalScope,modelPlans:plans.filter(p=>p.committedRoutine==null).slice(0,show?11:12)
+     .map(({modelHouseholdReference:_,...plan})=>plan),...(show?{workdayWalk:walkers}:{}),
+    writes:0,addedPopulation:0,actualAttendanceAdded:0});
+  }
   const allowedIds=new Set(plans.map(p=>p.ordinal));
   return reply({ok:true,available:true,source:'formal-npc-visual-viewport-v1',viewportBasis:'authenticated-recent-presence-visual-hint',formalPresence:false,
    viewerScope,viewerCid:row.cid,viewerGeneration:row.generation,viewport:{city,district,x:row.x,y:row.y,seen:row.seen,radius:1500},

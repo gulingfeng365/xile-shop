@@ -1,6 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {DatabaseSync,backup} from 'node:sqlite';import {readFileSync,mkdtempSync,rmSync} from 'node:fs';import {tmpdir} from 'node:os';import {join} from 'node:path';
-import {principalMigrationDDL,emptyPrincipalRollbackDDL} from './world63-formal-npc-economy-principal.mjs';
+import {principalMigrationDDL,emptyPrincipalRollbackDDL,freshPrincipalMealSchema,emptyMealSchemaRollback} from './world63-formal-npc-economy-principal.mjs';
 const get=p=>readFileSync(new URL(p,import.meta.url),'utf8'),orig=['users','sessions','wallet_ledger','orders','order_items','bank_accounts','bank_events','bank_credit_cards','bank_credit_events','bank_loans','bank_loan_payments','bank_debit_purchases','wallet_deductions','society_receipts','society_entities','society_world'];
 const ddl=JSON.parse(get('./evidence/appointment-r602-actual-ddl.json'));
 const hashedRows=db=>Object.fromEntries(orig.map(n=>[n,db.prepare('SELECT * FROM '+n+' ORDER BY rowid').all().map(r=>{const x={...r};delete x.npc_principal_key;return x})]));
@@ -25,6 +25,11 @@ test('actual SQLite backup and restoration of original users, cards, loans, wall
  const restored=new DatabaseSync(file,{readOnly:true});assert.deepEqual(hashedRows(restored),old);assert.equal(restored.prepare('PRAGMA quick_check').get().quick_check,'ok');restored.close();
  install(db,principalMigrationDDL);assert.deepEqual(hashedRows(db),old);assert.equal(db.prepare("PRAGMA foreign_key_list('bank_accounts')").all().find(x=>x.from==='user_id').table,'users');assert.equal(db.prepare("PRAGMA foreign_key_list('bank_events')").all()[0].table,'bank_accounts');assert.equal(db.prepare('PRAGMA foreign_key_check').all().length,0);
  install(db,emptyPrincipalRollbackDDL);assert.deepEqual(hashedRows(db),old);assert.equal(db.prepare("PRAGMA table_info('bank_accounts')").all().length,5);assert.equal(db.prepare('PRAGMA foreign_key_check').all().length,0);
+ install(db,freshPrincipalMealSchema());
+ install(db,emptyMealSchemaRollback());
+ assert.deepEqual(hashedRows(db),old);
+ assert.equal(db.prepare("SELECT count(*) n FROM sqlite_master WHERE name LIKE 'npc_meal_%'").get().n,0);
+ assert.equal(db.prepare('PRAGMA foreign_key_check').all().length,0);
  // Deliberate preexisting reserved key: transaction fails without new DDL.
  db.prepare("INSERT INTO users VALUES(?,?,?,?,?,?)").run('npc-economy:reserved','legacy-collision','','',0,'');
  assert.throws(()=>install(db,principalMigrationDDL));assert.equal(db.prepare("SELECT count(*) n FROM sqlite_master WHERE name='society_npc_economic_principals'").get().n,0);
