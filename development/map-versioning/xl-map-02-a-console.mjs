@@ -185,13 +185,13 @@ export function createCandidateConsole({versions,currentVersion,call,authorizeOw
    case 'spatialOwnerList':
    case 'spatialOwnerComparison': {
      if(!spatialComparison||!selection)fail('Select original district and injected overlay provider');
-     const e=epoch;await checkOwner('spatial-comparison',e);const scope=ownerScope();
+     const e=epoch;await checkOwner('spatial-comparison',e);const layers=readLayerSourcePin?await readLayerPin():null,scope={...ownerScope(),...(layers?{layerPin:layers}:{})};let result;
      if(cmd.action==='spatialBoundComparison'){if(!sha(cmd.bindingDigest)||!id(cmd.id)||!id(cmd.kind))fail('Exact bound overlay reference required');
-       return spatialComparison.readBound(scope,{bindingDigest:cmd.bindingDigest,kind:cmd.kind,id:cmd.id});}
-     if(cmd.action==='spatialOwnerSummary')return spatialComparison.readOwnerSummary(scope);
-     if(cmd.action==='spatialOwnerList')return spatialComparison.listOwner(scope);
-     if(!id(cmd.candidateId))fail('Original owner overlay ID required');
-     return spatialComparison.readOwner(scope,{candidateId:cmd.candidateId});
+       result=await spatialComparison.readBound(scope,{bindingDigest:cmd.bindingDigest,kind:cmd.kind,id:cmd.id});}
+     else if(cmd.action==='spatialOwnerSummary')result=await spatialComparison.readOwnerSummary(scope);
+     else if(cmd.action==='spatialOwnerList')result=await spatialComparison.listOwner(scope);
+     else {if(!id(cmd.candidateId))fail('Original owner overlay ID required');result=await spatialComparison.readOwner(scope,{candidateId:cmd.candidateId})}
+     guard(e);if(layers&&!same(await readLayerPin(),layers))fail('Original selected source layers changed during comparison');guard(e);return result;
    }
    case 'buildingAreaIndex':
    case 'buildingAreaSummary':

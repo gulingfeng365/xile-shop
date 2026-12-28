@@ -22,9 +22,9 @@ function feature(o){
 }
 export function createSpatialComparisonSource({directory,registryBinding,readMapManifest,readMapShard,readPublicRegistry,authorize,
  readBoundPlacement=()=>null,verifyBoundPlacement=()=>false,listOwnerCandidates=()=>[],readOwnerCandidate=()=>null,verifyOwnerCandidate=()=>false,
- readOwnerDistrictSummary=()=>null,verifyOwnerDistrictSummary=()=>false,readOwnerRoadEvidence=()=>null,verifyOwnerRoadEvidence=()=>false}={}){
+ readOwnerDistrictSummary=()=>null,verifyOwnerDistrictSummary=()=>false,readOwnerRoadEvidence=()=>null,verifyOwnerRoadEvidence=()=>false,readOwnerFiniteReview=()=>null,verifyOwnerFiniteReview=()=>false}={}){
  if([readMapManifest,readMapShard,readPublicRegistry,authorize,readBoundPlacement,verifyBoundPlacement,listOwnerCandidates,readOwnerCandidate,verifyOwnerCandidate,
-    readOwnerDistrictSummary,verifyOwnerDistrictSummary,readOwnerRoadEvidence,verifyOwnerRoadEvidence].some(f=>typeof f!=='function'))fail('Explicit original public comparison providers required');
+    readOwnerDistrictSummary,verifyOwnerDistrictSummary,readOwnerRoadEvidence,verifyOwnerRoadEvidence,readOwnerFiniteReview,verifyOwnerFiniteReview].some(f=>typeof f!=='function'))fail('Explicit original public comparison providers required');
  const permit=async(scope,action,extra={})=>{if(await authorize({version:scope.version,pin:scope.pin,districtId:scope.districtId??null,action,...extra})!==true)fail('Original overlay permission denied')};
  const registryFor=async scope=>{const r=await readPublicRegistry(scope);if(!r||!same(r.pin(),scope.pin)||!r.readDistrictPin({...scope.pin,districtId:scope.districtId}))fail('Stale original registry overlay pin');return r};
  const boundaryFor=(p,districtId,scope)=>readExactSpatialBoundary({pin:p,districtId,readMapManifest,readMapShard,scope});
@@ -143,6 +143,28 @@ export function createSpatialComparisonSource({directory,registryBinding,readMap
          geometryCoverageComplete:false,actualLandRights:null,formalNavigationVerified:false,activationEligible:false};
      }else currentRoadReview={status:'current-independent-road-review-unknown',actualLandRights:null,formalNavigationVerified:false,activationEligible:false};
    }
+   let finiteUnplacedReview=null;
+   if(r.owner==='D'){
+     const e=await readOwnerFiniteReview({...scope,candidateId,sourceId:r.sourceId,ownerReferenceDigest:r.ownerReferenceDigest});
+     if(e){
+       const {reviewDigest,...core}=e,countKeys=['groundSamples','validHullPoses','paintedPoseTests','localNeighborCount','localCollisionCount','otherMarkerCount','localSourceUnknown','lostPhysicalCount','lostHypotheticalMarginCount'];
+       if(!exact(e,['schema','owner','ownerSourceCommit','sourceId','districtId','candidateId','ownerReferenceDigest','sourceRecordDigest','sourceObservationDigest','originalOwnerSummaryDigest',
+          'originalRegistryDigest','selectedRegistryDigest','bGroundOwnerCommit','bHullOwnerCommit',...countKeys,'strictBoundaryVerified','originalDoorDistancePreserved','finiteNoObservationNotClearance',
+          'independentCurrentBOwnerReview','status','handoffStatus','blockers','actualRights','actualRoadClearance','actualDynamicSafety','actualFireEgressVerified','actualCapacity','candidateTopologyVerified','formalNavigationVerified','placement','stageId','mayStagePhysical','activationEligible','formalWriteAuthorized','externalDisclosureApproved','selectedLayerPinDigest','reviewDigest'])||
+          e.schema!=='xl-map-02-d-finite-unplaced-review-v1'||!sha(reviewDigest)||hash(core)!==reviewDigest||e.owner!=='D'||e.ownerSourceCommit!==r.ownerSourceCommit||
+          e.candidateId!==candidateId||e.sourceId!==r.sourceId||e.districtId!==r.districtId||e.sourceRecordDigest!==r.sourceRecordDigest||e.ownerReferenceDigest!==r.ownerReferenceDigest||
+          !sha(e.originalOwnerSummaryDigest)||!sha(e.sourceObservationDigest)||!sha(e.originalRegistryDigest)||e.selectedRegistryDigest!==scope.pin.registryDigest||!sha(e.selectedLayerPinDigest)||e.selectedLayerPinDigest!==scope.layerPin?.layerPinDigest||
+          !/^[a-f0-9]{40}$/.test(e.bGroundOwnerCommit)||!/^[a-f0-9]{40}$/.test(e.bHullOwnerCommit)||countKeys.some(k=>!Number.isSafeInteger(e[k])||e[k]<0)||
+          ['groundSamples','validHullPoses','paintedPoseTests'].some(k=>e[k]<1)||countKeys.slice(3).some(k=>e[k]!==0)||
+          e.strictBoundaryVerified!==true||e.originalDoorDistancePreserved!==true||e.finiteNoObservationNotClearance!==true||
+          e.independentCurrentBOwnerReview!=='pending-not-verified'||e.status!=='blocked-finite-observation-not-clearance'||e.handoffStatus!=='blocked-unplaced-no-stage'||
+          !Array.isArray(e.blockers)||!e.blockers.length||e.blockers.some(x=>typeof x!=='string'||x.length>150)||
+          ['actualRights','actualRoadClearance','actualDynamicSafety','actualFireEgressVerified','actualCapacity','placement','stageId'].some(k=>e[k]!==null)||
+          ['candidateTopologyVerified','formalNavigationVerified','mayStagePhysical','activationEligible','formalWriteAuthorized','externalDisclosureApproved'].some(k=>e[k]!==false)||
+          await verifyOwnerFiniteReview(e,scope)!==true)fail('Unverified original D finite review');
+       finiteUnplacedReview=structuredClone(e);
+     }
+   }
    const originalBoundary=await boundaryFor(scope.pin,scope.districtId,scope);
    const display=r.candidateGeometry===null?null:displaySpatialGeometry(r.candidateGeometry);
    await permit(scope,'owner-candidate',{candidateId,objectId:r.sourceId,declaredDistricts:original.districtIds,phase:'after-read'});await registryFor(scope);
@@ -150,7 +172,7 @@ export function createSpatialComparisonSource({directory,registryBinding,readMap
      pin:scope.pin,districtId:scope.districtId,originalBoundary:originalBoundary.boundary,candidateBoundary:originalBoundary.boundary,
      originalExtentKm:originalBoundary.extentKm,candidateExtentKm:originalBoundary.extentKm,original:feature(original),
      candidate:display?{id:candidateId,geometryKm:display,geometryScope:r.geometryScope,ownerSuppliedCandidateAreaM2:r.candidateAreaM2,activationEligible:false}:null,
-     originalDoor:door,ownerSuppliedCandidateAreaM2:r.candidateAreaM2,observedConflict:r.observedConflict,currentRoadReview,ownerReviewBlockedReason:r.ownerReviewBlockedReason,candidateTopologyVerified:false,placement:r.placement,actualRights:null,actualCapacity:null,formalNavigationChanged:false,activationEligible:false};
+     originalDoor:door,ownerSuppliedCandidateAreaM2:r.candidateAreaM2,observedConflict:r.observedConflict,currentRoadReview,...(finiteUnplacedReview?{finiteUnplacedReview}:{}),ownerReviewBlockedReason:r.ownerReviewBlockedReason,candidateTopologyVerified:false,placement:r.placement,actualRights:null,actualCapacity:null,formalNavigationChanged:false,activationEligible:false};
   }
  });
 }

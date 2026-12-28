@@ -626,3 +626,21 @@ authorization. Actual policy suite 2/2 (12.79s), existing original
 D/F handoff, browser 1100/390/320, local package and CLI regression
 6/6. No original archive byte change, no external detailed data,
 no formal release or rights.
+
+### A47: locally restricted finite candidate comparison
+
+The existing comparison console can optionally bind exact D finite unplaced
+owner evidence to the independently checked selected layer, original source
+records and current disclosure policy. Existing owner overlays without this
+provider retain their contract. The new provider replays original finite
+ground/hull owner helpers and validates the original owner candidate; it is
+not a substitute for independent current B owner review. All 5,347 source
+alternatives remain blocked. Two local comparative candidates preserve
+their original doors; aggregate reference area 287.5 square metres, 1,316
+ground observations, 5,646 valid original hull poses and 10,712 painted-pose
+tests. These counts establish neither clearance nor actual rights, capacity,
+traffic, emergency access or safety. Both remain unplaced, no stage or formal
+authority, and explicit local-only/no external disclosure. Actual local owner
+replay, current/historical layer checks, policy denial and 390px DOM 1/1
+(7.50s); existing CLI and real 1100/390/320px browser and original comparison
+regression 6/6 (11.06s). Local private source details are not included.

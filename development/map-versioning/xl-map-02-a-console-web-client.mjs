@@ -412,6 +412,9 @@ function renderOverlay(value){
  const oldArea=value.original?.sourceRectangleM2,newArea=value.candidate?.sourceRectangleM2??value.candidate?.componentAreaM2??value.ownerSuppliedCandidateAreaM2??null;
  $('overlayMeta').textContent='原 '+(oldArea===null||oldArea===undefined?'未知':oldArea.toFixed(3)+'㎡')+' / 候选 '+(newArea===null?'未提供真实外廓':newArea.toFixed(3)+'㎡')+
   '；仅原矩形或原owner组件面积，非正式地块/楼面；'+value.placement+(value.currentCandidateReference===false?'；历史只读':'')+'；正式导航未改变'+(road?'；历史C观察冲突：'+(value.observedConflict===null?'未知':value.observedConflict?'有':'未观察到')+'；'+(road.status==='blocked-current-independent-road-conflict'?'当前B独立复核阻塞：'+road.footwayHits+'/'+road.groundSamples+'原步道样本，'+road.sampledTileKeys.length+'原tile，车辆'+road.vehicleTests+'次（紧急通行未知）':'当前B独立复核未知'):'');
+ if(value.finiteUnplacedReview){const f=value.finiteUnplacedReview;
+  $('overlayMeta').textContent+='；有限原地面 '+f.groundSamples+' 样本 / 原车体 '+f.validHullPoses+' 姿态，有限未观察冲突≠实际通行；当前B独立审查待核；未安放 / 未暂存 / 权利与消防未知';
+ }
  output('overlayDetail',value);
 }
 async function overlayCommand(action,params){try{renderOverlay(await command(action,params))}catch(e){clearOverlay();throw e}}
