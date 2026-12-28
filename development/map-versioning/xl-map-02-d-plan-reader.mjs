@@ -11,30 +11,20 @@ const hex=s=>typeof s==='string'&&/^[a-f0-9]{64}$/.test(s);
 const id=s=>typeof s==='string'&&s.length>0;
 const plain=o=>o!==null&&typeof o==='object'&&!Array.isArray(o);
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
-// Segment/rectangle intersection includes interior holes and boundary touch.
-function segmentTouchesRect(a,b,minX,minY,maxX,maxY){
- let lo=0,hi=1;
- for(const [origin,delta,min,max] of [[a[0],b[0]-a[0],minX,maxX],[a[1],b[1]-a[1],minY,maxY]]){
-  if(delta===0){if(origin<min||origin>max)return false;continue}
-  const u=(min-origin)/delta,v=(max-origin)/delta;
-  lo=Math.max(lo,Math.min(u,v));hi=Math.min(hi,Math.max(u,v));if(lo>hi)return false;
- }
- return true;
-}
-function inDistrict(p,district,boundary){
+function inDistrict(p,district,checkRectangle){
  const r=p.sourceFootprintRectWorld;
  if(!Array.isArray(r)||r.length!==4||!r.every(Number.isFinite)||r[2]<=0||r[3]<=0)return false;
  const [x,y,w,h]=r;
- // The original footprint, not the UNPLACED alternate shell, is validated
- // against original administrative geometry. Unknown or boundary touch denies.
- if(![[x,y],[x+w,y],[x+w,y+h],[x,y+h],[x+w/2,y+h/2]].every(q=>districtAtKm(project(...q))===district))return false;
- const [minX,minY]=project(x,y),[maxX,maxY]=project(x+w,y+h);
- const parts=boundary.type==='Polygon'?[boundary.coordinates]:boundary.type==='MultiPolygon'?boundary.coordinates:null;
- return !!parts&&!parts.some(poly=>poly.some(ring=>ring.slice(1).some((b,i)=>segmentTouchesRect(ring[i],b,minX,minY,maxX,maxY))));
+ // Source-map district identity and A's exact rectangle containment are
+ // independent. Do not reimplement A's clipping/hole/boundary algorithms.
+ if(districtAtKm(project(x+w/2,y+h/2))!==district)return false;
+ const checked=checkRectangle({rectangle:r,declaredDistricts:[district]});
+ return checked?.strictContainmentVerified===true&&checked.areaSumMatchesRectangle===true&&checked.activationEligible===false&&
+   Array.isArray(checked.districtIds)&&checked.districtIds.length===1&&checked.districtIds[0]===district;
 }
-export function createCandidatePlanReader({archiveManifestJson,archiveManifestDigest,readMapManifest,readMapShard,readArchive,maxCachedDistricts=8,maxCachedBytes=8*1024*1024}={}){
+export function createCandidatePlanReader({archiveManifestJson,archiveManifestDigest,readMapManifest,readMapShard,boundaryLocator,readArchive,maxCachedDistricts=8,maxCachedBytes=8*1024*1024}={}){
  if(typeof archiveManifestJson!=='string'||!hex(archiveManifestDigest)||sha(archiveManifestJson)!==archiveManifestDigest||
-   typeof readMapManifest!=='function'||typeof readMapShard!=='function'||typeof readArchive!=='function'||
+   typeof readMapManifest!=='function'||typeof readMapShard!=='function'||typeof boundaryLocator?.checkRectangle!=='function'||typeof readArchive!=='function'||
    !Number.isSafeInteger(maxCachedDistricts)||maxCachedDistricts<1||!Number.isSafeInteger(maxCachedBytes)||maxCachedBytes<1)throw Error('invalid reader inputs');
  const manifest=JSON.parse(archiveManifestJson);
  if(manifest.scope!=='isolated-architecture-archive-manifest-v1'||manifest.formalWriteAuthorized!==false||!id(manifest.mapRevision)||!Array.isArray(manifest.districts)||
@@ -47,7 +37,7 @@ export function createCandidatePlanReader({archiveManifestJson,archiveManifestDi
  const cache=new Map();let bytes=0,reads=0,readBytes=0,hits=0,misses=0,mapShardReads=0;
  async function mapRef(query){
   if(!plain(query)||query.world!=='YD'||query.revision!==manifest.mapRevision||query.archiveManifestDigest!==archiveManifestDigest||
-    !hex(query.manifestDigest)||!id(query.districtId)||!refs.has(query.districtId))return null;
+    !hex(query.manifestDigest)||!id(query.districtId)||!refs.has(query.districtId)||boundaryLocator.world!==query.world||boundaryLocator.revision!==query.revision||boundaryLocator.manifestDigest!==query.manifestDigest)return null;
   const m=await readMapManifest({world:query.world,revision:query.revision,manifestDigest:query.manifestDigest,districtId:query.districtId});
   if(m?.schema!=='xl-map-02-shadow-index-v1'||m.scope!=='candidate-admin-index-only'||m.districtId!==query.districtId||
     m.world!==query.world||m.pin?.sourceRevision!==query.revision||m.pin?.manifestDigest!==query.manifestDigest||
@@ -92,11 +82,26 @@ export function createCandidatePlanReader({archiveManifestJson,archiveManifestDi
    try{
     const r=await mapRef(query);if(!r)return null;
     const plans=await load(query,r);if(!plans)return null;
-    const buildings=[...plans.values()].filter(p=>inDistrict(p,query.districtId,r.boundary)).map(p=>({buildingId:p.id,programme:p.programme,
+    const buildings=[...plans.values()].filter(p=>inDistrict(p,query.districtId,boundaryLocator.checkRectangle)).map(p=>({buildingId:p.id,programme:p.programme,
      existingLevels:p.existingEnvelopeGeometryFits?p.existingPlateFloorPlans.map(f=>f.level):[],
      unplacedLevels:p.unplacedAlternative?.levelPlans.map(f=>f.level)??[],scope:'candidate-only',actualFunctionalFit:null}));
     return {scope:'isolated-plan-index-v1',districtId:query.districtId,revision:query.revision,archiveDigest:r.digest,
       excludedBoundaryBuildings:plans.size-buildings.length,buildings,formalWriteAuthorized:false};
+   }catch{return null}
+  },
+  // For service capacity readers needing all candidate floors of one
+  // building; still district/digest scoped, not a nationwide payload.
+  async readBuildingPlan(query){
+   try{
+    if(!id(query?.buildingId)||!['existing-envelope','unplaced-alternative'].includes(query.placement))return null;
+    const r=await mapRef(query);if(!r)return null;
+    const plans=await load(query,r),p=plans?.get(query.buildingId);
+    if(!p||!inDistrict(p,query.districtId,boundaryLocator.checkRectangle)||p.actualOperatingCapacity!==null||p.constructionEligible!==false)return null;
+    if(query.placement==='existing-envelope'&&!p.existingEnvelopeGeometryFits||query.placement==='unplaced-alternative'&&!p.unplacedAlternative)return null;
+    const plan=structuredClone({...p,existingPlateFloorPlans:query.placement==='existing-envelope'?p.existingPlateFloorPlans:[],
+     unplacedAlternative:query.placement==='unplaced-alternative'?p.unplacedAlternative:null});
+    return {scope:'isolated-plan-building-v1',districtId:query.districtId,revision:query.revision,archiveDigest:r.digest,
+      buildingId:p.id,placement:query.placement,plan,actualWalkabilityVerified:false,formalWriteAuthorized:false};
    }catch{return null}
   },
   async readBuildingFloor(query){
@@ -104,7 +109,7 @@ export function createCandidatePlanReader({archiveManifestJson,archiveManifestDi
     if(!id(query?.buildingId)||!Number.isSafeInteger(query.level)||!['existing-envelope','unplaced-alternative'].includes(query.placement)||!['json','svg'].includes(query.format))return null;
     const r=await mapRef(query);if(!r)return null;
     const plans=await load(query,r),p=plans?.get(query.buildingId);
-    if(!p||!inDistrict(p,query.districtId,r.boundary)||p.actualOperatingCapacity!==null||p.constructionEligible!==false)return null;
+    if(!p||!inDistrict(p,query.districtId,boundaryLocator.checkRectangle)||p.actualOperatingCapacity!==null||p.constructionEligible!==false)return null;
     const floors=query.placement==='existing-envelope'?(p.existingEnvelopeGeometryFits?p.existingPlateFloorPlans:null):p.unplacedAlternative?.levelPlans;
     const f=floors?.find(f=>f.level===query.level);if(!f)return null;
     const payload=query.format==='json'?structuredClone(f):renderCandidateFloorSVG(p,query.placement,query.level);
