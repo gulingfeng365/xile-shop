@@ -101,6 +101,28 @@ function alternative(key){
  }
  alternateCache.set(key,best);return best;
 }
+// Enlarge the unplaced reusable programme by common-area reserve strips
+// so a later same-door review can preserve the entire original footprint,
+// not just the original marker. This remains an unplaced candidate.
+function preserveOriginalEnvelope(shape,e){
+ if(!shape||!e)return shape;
+ const entrance=shape.levelPlans[0].entry.x;
+ const left=Math.max(0,e.entryX-entrance),right=Math.max(0,e.W-e.entryX-(shape.widthM-entrance)),back=Math.max(0,e.H-shape.depthM);
+ if(left+right+back<EPS)return shape;
+ const W=shape.widthM+left+right,H=shape.depthM+back;
+ const shift=p=>({...p,x:p.x+left});
+ const floors=shape.levelPlans.map(f=>{
+  const common=f.common.map(shift);
+  if(left>EPS)common.push({kind:'original-envelope-reserve',...rect(0,0,left,H)});
+  if(right>EPS)common.push({kind:'original-envelope-reserve',...rect(left+shape.widthM,0,right,H)});
+  if(back>EPS)common.push({kind:'original-envelope-reserve',...rect(left,shape.depthM,shape.widthM,back)});
+  const rooms=f.rooms.map(r=>({...r,rect:shift(r.rect),door:shift(r.door),route:r.route.map(shift)}));
+  const verticalLink=f.verticalLink?{...f.verticalLink,reservedRect:common.find(c=>c.kind==='vertical-circulation-reserve'),door:shift(f.verticalLink.door)}:null;
+  return {...f,widthM:W,depthM:H,grossM2:W*H,commonM2:common.reduce((n,r)=>n+area(r),0),corridor:shift(f.corridor),
+   entry:shift(f.entry),rooms,common,verticalLink};
+ });
+ return {...shape,widthM:W,depthM:H,areaM2:W*H,levelPlans:floors,originalEnvelopeReserveM2:W*H-shape.areaM2};
+}
 export function createFloorPlanCandidate(record){
  const key=programmeFor(record);if(!key)return null;
  const e=envelope(record),p=e&&packing(key,e.W,e.H,e.entryX);
@@ -108,9 +130,9 @@ export function createFloorPlanCandidate(record){
  const storeys=Number.isSafeInteger(record.mappedLevels)?record.mappedLevels:null;
  if(storeys===null)failures.push({level:null,reason:'mapped-storey-count-unverified'});
  else if(storeys<programmes[key].length)failures.push({level:null,reason:'mapped-storey-count-insufficient'});
- const shape=failures.length?alternative(key):null;
- const bind=(floors,placed)=>floors.map(f=>({...f,candidateFloorId:record.id+':candidate:'+f.level,
-  rooms:f.rooms.map(r=>({...r,candidateRoomId:record.id+':candidate:'+f.level+':'+r.sourceIndex,
+ const shape=failures.length?preserveOriginalEnvelope(alternative(key),e):null;
+ const bind=(floors,placed)=>floors.map(f=>({...f,candidateFloorId:record.id+':candidate:'+(placed?'existing':'unplaced')+':'+f.level,
+  rooms:f.rooms.map(r=>({...r,candidateRoomId:record.id+':candidate:'+(placed?'existing':'unplaced')+':'+f.level+':'+r.sourceIndex,
     wallDoorWorld:placed?e.toWorld(r.door.x,r.door.y):null})),
   projectedEntryWorld:placed?e.toWorld(f.entry.x,f.entry.y):null}));
  return {id:record.id,originalDoorId:record.doorMapped?record.id:null,programme:key,scope:'isolated-architectural-candidate-only',
@@ -127,7 +149,13 @@ export function validateFloorGeometry(f){
  for(let i=0;i<pieces.length;i++)for(let j=i+1;j<pieces.length;j++)if(overlaps(pieces[i],pieces[j]))return false;
  if(Math.abs(pieces.reduce((n,r)=>n+area(r),0)-area(plate))>EPS)return false;
  if(!inRect(f.entry,f.corridor)||f.entry.y!==0)return false;
- if(f.verticalLink&&(!inRect(f.verticalLink.door,f.corridor)||!inRect(f.verticalLink.door,f.verticalLink.reservedRect)||!f.common.includes(f.verticalLink.reservedRect)))return false;
+ const vertical=f.common.filter(c=>c.kind==='vertical-circulation-reserve');
+ if(f.verticalLink){
+  const r=f.verticalLink.reservedRect;
+  if(vertical.length!==1||!r||r.kind!=='vertical-circulation-reserve'||
+     !['x','y','w','h'].every(k=>Number.isFinite(r[k])&&r[k]===vertical[0][k])||
+     !inRect(f.verticalLink.door,f.corridor)||!inRect(f.verticalLink.door,r))return false;
+ }else if(vertical.length)return false;
  for(const room of f.rooms){
   if(!pos(room.areaM2)||Math.abs(area(room.rect)-room.areaM2)>EPS||room.door.widthM!==DOOR||!inRect(room.door,f.corridor)||!inRect(room.door,room.rect))return false;
   const r=room.rect;

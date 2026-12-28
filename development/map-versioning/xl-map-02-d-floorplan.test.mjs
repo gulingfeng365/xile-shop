@@ -59,3 +59,12 @@ test('actual-map named school candidate rooms can be walked through explicit ape
  f.rooms[0].route[2].y+=2;
  assert.equal(traceCandidateRoomRoute(f,f.rooms[0].candidateRoomId),null);
 });
+test('serialized floor structure, not object identity, preserves unique vertical reserve',()=>{
+ const school=createFloorPlanCandidate(buildSurvey().districts.flatMap(d=>d.buildings).find(b=>b.id==='road-964043736'));
+ const f=JSON.parse(JSON.stringify(school.unplacedAlternative.levelPlans[0]));
+ assert.ok(validateFloorGeometry(f));
+ f.verticalLink.reservedRect.y+=.1;assert.equal(validateFloorGeometry(f),false);
+ const dup=JSON.parse(JSON.stringify(school.unplacedAlternative.levelPlans[0]));
+ dup.common.push({...dup.verticalLink.reservedRect});
+ assert.equal(validateFloorGeometry(dup),false);
+});
