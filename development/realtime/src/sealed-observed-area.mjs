@@ -54,7 +54,7 @@ export function createSealedObservedAreaClass({bounds,wall=Date.now,create,onTic
 }
 export function createSealedObservedPublisher({wall=Date.now,prepare}={}){
  if(typeof prepare!=='function')throw Error('original source preparation required');
- async function publish(request,env,proof,lease){
+ async function attempt(request,env,proof,lease){
   if(!enabled(env)||!env.XLRT_AREAS?.get||!env.XLRT_AREAS?.idFromName||!lease||!grant(lease.grant)||!id(lease.key))return false;
   const g=grant(lease.grant),key=lease.key;
   if(!same(proof,g,['world','epoch','alias','life','version','x','y','room','expires','active','allowed','vehicle']))return false;
@@ -62,12 +62,16 @@ export function createSealedObservedPublisher({wall=Date.now,prepare}={}){
   try{
    // Reservation is awarded before expensive D1/context reads. All viewers
    // share one source window in this region even across different Workers.
-   const reserve=await call('observed-reserve',{grant:g});if(reserve.status!==200)return false;
+   const reserve=await call('observed-reserve',{grant:g});if(reserve.status!==200)return reserve.status===409?'waiting':false;
    const r=await reserve.json();if(!id(r?.token)||!N(r.until)||r.until<=wall())return false;
    const snapshot=await prepare(request,env,proof);
    if(!snapshot||r.until<=wall())return false;
    const result=await call('observed-publish',{grant:g,token:r.token,snapshot});return result.status===204
   }catch{return false}
  }
+ async function publish(request,env,proof,lease){return await attempt(request,env,proof,lease)===true}
+ // Bounded private handshake readiness checks only. The expensive original
+ // source runs at most once; do not retry an awarded reservation or failure.
+ publish.afterOpen=async(request,env,proof,lease)=>{for(const ms of [30,65,120,200]){await new Promise(r=>setTimeout(r,ms));if(!lease?.grant||lease.grant.expires<=wall())return false;const r=await attempt(request,env,proof,lease);if(r!=='waiting')return r===true}return false};
  return publish
 }

@@ -40,7 +40,7 @@ export function wrapQAObservedAreaEntry(entry,{authorize,readAuthority,hash,load
    readNearbyFormalNpcs:async(db,u,q)=>{const M=await loadEncounter();return (await M.readNearbyFormalNpcPositions(db,u,q,M.formalMotionEncounterAuthority)).filter(n=>n.ordinal===a.targetOrdinal)},
    privateAlias:async(ep,et,cid,g)=>'npc-'+await alias('xlrt-observed-npc-v1',ep,et,cid,g)});
   const afterConfirm=createSealedObservedPublisher({prepare:source.prepareObservation,wall});
-  const bridge=createOwnerGrantBridge({reader,directory:createSealedDirectoryProxy(env,{wall}),transport:createSealedAreaTransport(env,{wall}),wall,afterConfirm});
+  const bridge=createOwnerGrantBridge({reader,directory:createSealedDirectoryProxy(env,{wall}),transport:createSealedAreaTransport(env,{wall}),wall,afterConfirm,afterOpen:afterConfirm.afterOpen});
   cache.set(env,{scope:a,bridge});return bridge
  }
  return {...entry,async fetch(request,env,ctx){
@@ -48,7 +48,7 @@ export function wrapQAObservedAreaEntry(entry,{authorize,readAuthority,hash,load
   if(![PATH,formal,presence].includes(path))return entry.fetch(request,env,ctx);
   let bridge;try{bridge=build(env)}catch{}
   if(!bridge)return path===PATH?status(403):entry.fetch(request,env,ctx);
-  if(path===PATH){try{return await bridge.open(request,env)}catch{return status(503)}}
+  if(path===PATH){try{return await bridge.open(request,env,typeof ctx?.waitUntil==='function'?p=>ctx.waitUntil(p):null)}catch{return status(503)}}
   const op=await operation(request,path),response=await entry.fetch(request,env,ctx);
   if(!op||!response.ok)return response;
   if(op==='revoke'){try{await bridge.revoke(request,env)}catch{}}

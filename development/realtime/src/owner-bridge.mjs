@@ -144,7 +144,7 @@ export function ownerLeaseDirectory(storage,{bounds,actorKey,wall=Date.now,makeH
  }
  return {claim,refresh,revoke,current,live}
 }
-export function createOwnerGrantBridge({reader,directory,transport,wall=Date.now,afterConfirm=null}){
+export function createOwnerGrantBridge({reader,directory,transport,wall=Date.now,afterConfirm=null,afterOpen=null}){
  if(!reader?.read||!reader?.revokeProof||typeof directory!=='function'||['open','confirm','revoke'].some(k=>typeof transport?.[k]!=='function'))throw Error('private owner and Area transport required');
  const status=(code)=>new Response(null,{status:code,headers:{'Cache-Control':'private, no-store'}});
  async function discard(dir,proof,lease=null,forceKnown=false){
@@ -152,7 +152,7 @@ export function createOwnerGrantBridge({reader,directory,transport,wall=Date.now
   const target=retired??(forceKnown?lease:null);
   if(target)try{await transport.revoke(target.key,target.grant.handle)}catch{/* short owner expiry remains fail-closed */}
  }
- async function open(request,env){
+ async function open(request,env,defer=null){
   const url=new URL(request.url);
   if(url.pathname!==PATH||url.search||url.hash||request.method!=='GET'||request.headers.get('Upgrade')?.toLowerCase()!=='websocket')return status(403);
   const p=await reader.read(request,env);
@@ -165,6 +165,7 @@ export function createOwnerGrantBridge({reader,directory,transport,wall=Date.now
    if(result.lease.grant.expires<=wall()||!await dir.current(result.lease))throw Error('expired');
    const reply=await transport.open(result.lease.key,result.lease.grant);
    if(reply?.status!==101||!await dir.current(result.lease)){await discard(dir,p,result.lease,true);return status(503)}
+   if(typeof defer==='function'&&typeof afterOpen==='function'){try{defer(Promise.resolve().then(()=>afterOpen(request,env,p,result.lease)).catch(()=>false))}catch{}}
    return reply;
   }catch{await discard(dir,p,result.lease,true);return status(503)}
  }
