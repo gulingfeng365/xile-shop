@@ -43,19 +43,20 @@ test('actual Chromium rectilinear witness no owner stays blocked; explicit isola
  const {existsSync}=await import('node:fs'),executablePath=process.env.CHROMIUM_PATH||chromium.executablePath();if(!existsSync(executablePath)){t.skip('Chromium unavailable');return;}
  const district='YD-FY-05-D01',building='road-1529179957',review=actual(building),manifest=AM.createMapManifest({regions,boundaries:read('administrative-boundaries.geojson'),spatialIndex:read('spatial-index.json'),ruralIndex:ruralDistrictShards,revision}),locator=A.createCandidateBoundaryLocator(manifest),index=createDeficientDemoIndex({map,regions,records:[{district,review}],library,revision,options:{boundaryLocator:locator,localDoorAccess:B.localDoorAccess}});
  const browser=await chromium.launch({executablePath,headless:true,args:['--no-sandbox']});t.after(()=>browser.close());
- for(const fixture of [false,true]){
-  const frame=fixture?{requestId:'isolated-browser-topology-demo',reviewMode:'isolated-fixture',mapRevision:revision,manifestDigest:manifest.manifestDigest,sourceGeometryVersion:manifest.sourceGeometryVersion,rightsRevision:'isolated-rights',roadRevision:'isolated-road',topologyRevision:'isolated-topology',districtId:district}:null;
-  const readers=fixture?{checkRectangle:x=>locator.checkRectangle(x),readTopologyReview:q=>receipts(q).readTopologyReview(),readParcelRights:q=>receipts(q).readParcelRights(),readComponentRoadGeometry:q=>receipts(q).readComponentRoadGeometry()}:{};
+ const BObservation=process.env.XL_MAP_C_B_OBSERVATION?JSON.parse(readFileSync(process.env.XL_MAP_C_B_OBSERVATION)):null;
+ for(const fixture of [false,true,...(BObservation?['B-original-observation']:[])]){
+  const frame=fixture==='B-original-observation'?BObservation.request:fixture?{requestId:'isolated-browser-topology-demo',reviewMode:'isolated-fixture',mapRevision:revision,manifestDigest:manifest.manifestDigest,sourceGeometryVersion:manifest.sourceGeometryVersion,rightsRevision:'isolated-rights',roadRevision:'isolated-road',topologyRevision:'isolated-topology',districtId:district}:null;
+  const readers=fixture==='B-original-observation'?{readComponentRoadGeometry:q=>{assert.equal(q.requestDigest,BObservation.request.requestDigest);return BObservation.receipt;}}:fixture?{checkRectangle:x=>locator.checkRectangle(x),readTopologyReview:q=>receipts(q).readTopologyReview(),readParcelRights:q=>receipts(q).readParcelRights(),readComponentRoadGeometry:q=>receipts(q).readComponentRoadGeometry()}:{};
   const handler=createDeficientDemoHandler({revision,index,authorize:r=>({allowed:r.headers.get('x-scope')==='candidate',scope:'candidate'}),clientSource:readFileSync(new URL('./xl-map-02-c-deficient-demo-client.mjs',import.meta.url),'utf8'),rectilinearOwnerFrame:frame,rectilinearOwnerReaders:readers,secret:Buffer.alloc(32,19)});
   const server=createServer(async(req,res)=>{try{let body='';for await(const c of req)body+=c;const r=await handler(new Request('http://127.0.0.1'+req.url,{method:req.method,headers:req.headers,...(req.method==='GET'?{}:{body})}));res.writeHead(r.status,Object.fromEntries(r.headers));res.end(await r.text());}catch{res.writeHead(500);res.end();}});
   await new Promise(r=>server.listen(0,'127.0.0.1',r));const origin='http://127.0.0.1:'+server.address().port;
   try{for(const viewport of [{width:1100,height:850},{width:390,height:700}]){const page=await browser.newPage({viewport,extraHTTPHeaders:{'x-scope':'candidate'}}),errors=[];page.setDefaultTimeout(10000);page.on('pageerror',e=>errors.push(e.message));try{
    const click=async(id,txt)=>{await page.locator('#'+id).click();await page.waitForFunction(v=>document.querySelector('#status').textContent.includes(v),txt);};
    await page.goto(origin+'/xl-map-02-c-deficient-demo');await page.locator('#district').fill(district);await click('load','公开不足层原楼栋');await page.locator('#building').selectOption(building);await click('open','保持原四房号');await click('alternative','观察未见冲突');await page.waitForFunction(()=>document.querySelector('#svg').naturalWidth>0);
-   await click('componentReview',fixture?'隔离合成owner证据':'正交候选复核拒绝：rectilinear-original-owner-frame-unavailable');
-   if(fixture)await click('componentWithdraw','已撤回正交候选复核');
+   await click('componentReview',fixture==='B-original-observation'?'独立B跨图块人行冲突 54/747':fixture?'隔离合成owner证据':'正交候选复核拒绝：rectilinear-original-owner-frame-unavailable');
+   if(fixture===true)await click('componentWithdraw','已撤回正交候选复核');
    assert.deepEqual(errors,[]);assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
-   console.log({realBrowser:true,viewport,actualSource:building,ownerFixture:fixture,actualOwnerAvailable:false,reviewBlocked:!fixture,withdrawnFixture:fixture,formalWrites:0});
+   console.log({realBrowser:true,viewport,actualSource:building,ownerFixture:fixture,actualOwnerAvailable:false,reviewBlocked:fixture!==true,withdrawnFixture:fixture===true,formalWrites:0});
   }finally{await page.close();}}}finally{await new Promise(r=>{server.closeAllConnections();server.close(r);});}
  }
 });
