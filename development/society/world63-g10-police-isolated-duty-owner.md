@@ -11,5 +11,7 @@
 ## 实际 Native 证据
 Node 24.24 native SQLite，`CITY_NATIONAL=1 node --test development/society/world63-g10-police-isolated-duty-owner.test.mjs` integrated suite 1/1 PASS，实际总64.2s（测试61.3s）。实际 canonical map/workplace 依赖：region `01a972e9…`、roam `760b468a…`、current workplace-space `a7e5685b…`、door `d5986d30…`、layout `87bd8197…`、geometry `f93b1acc…`。完整本局真实门→一楼真实岗位→原正常start、review、dispatch→真实离站→原运动实时街面行走→原到场/处理→原真实走回局、过门、站位lease、归队后原receipt持久化及刷新同回执。7个原 officer receipts/总delta=0、原余额不变、原private兄弟字段保留，普通旁人/错环境、起始anchor未到岗、旧lease、里面不能出发、原未步行不能到场、未回局不能pulse、重复归队拒绝。首轮实际南向道路边缘被原合法步行校验拒绝（真实门外南侧合法连续20单位）：重新按实际当前地图连续合法的人行道选择，仍由原运动独立逐步验证，第二轮完整通过。不是模拟“瞬移到场”。无正式账号或数据，本身是合成角色、原既有合法剧情、隔离世界时钟/静态摘要/完整物理owner fixture与真实地图和真实原事务，因此不冒称官网普通用户/真实正式业务已开放或真实接警发生。
 
+相关 #1269 Native 6/6 复验通过（8.6s）。原短2秒 approved-test街面证据在一次慢机回归中确实过期，因此在每项原业务否例之前使用既有真实合成 motion owner 正常 hold 重新取得私有短时证据。没有延长TTL；过期同样严格拒绝，fresh test-only 也不授正式权限。
+
 ## 未启用正式入口
 真实通用非测试运动/室内所有者批准、现有正式角色与业务原站点完整场景授权、现役静态地图/动态拓扑和正式原原子事务fence必须获明确独立验证；所有旧街面读取/渲染/车辆与室内room一致，正式合法原接警业务与专号测试权限、原完整浏览器验收、统一发布仍待。隔离lease一律 formalMutationEligible:false；绝不改成 true，不以隔离验证直接发布。已存在正式账户/旧历史/玩家资产无变化。
