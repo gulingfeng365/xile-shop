@@ -5,8 +5,8 @@ import {columns} from './offline-district-cycle/national-columns.mjs';
 import {child} from './offline-district-cycle/national-roster.mjs';
 import {policy} from './offline-district-cycle/national-editions.mjs';
 const check=(q,why)=>{if(!q)throw Error(why)};
-export async function unpackMobilityLifeDay(bytes,scope,row,range=null){
- if(range)check([range.fromHome,range.toHome,range.fromPerson,range.toPerson].every(Number.isSafeInteger)&&range.fromHome>=0&&range.toHome>range.fromHome&&range.toHome<=row.households&&range.toHome-range.fromHome<=32768&&range.fromPerson>=0&&range.toPerson>range.fromPerson&&range.toPerson<=row.population&&range.toPerson-range.fromPerson<=131072,'invalid-mobility-range');
+export async function unpackMobilityLifeDay(bytes,scope,row,range=null,{batch=false}={}){
+ if(range)check([range.fromHome,range.toHome,range.fromPerson,range.toPerson].every(Number.isSafeInteger)&&range.fromHome>=0&&range.toHome>range.fromHome&&range.toHome<=row.households&&range.toHome-range.fromHome<=(batch?262144:32768)&&range.fromPerson>=0&&range.toPerson>range.fromPerson&&range.toPerson<=row.population&&range.toPerson-range.fromPerson<=(batch?1048576:131072),'invalid-mobility-range');
  check(bytes instanceof Uint8Array&&bytes.length>=18&&bytes[0]===31&&bytes[1]===139,'invalid-life-state');
  const size=new DataView(bytes.buffer,bytes.byteOffset,bytes.length).getUint32(bytes.length-4,true),max=checkpointLimit(row);
  check(size>max-4*1024*1024&&size<=max,'bad-life-size');
