@@ -1,3 +1,4 @@
+import {drawStreetLightTwilight} from './city2d-twilight-visual.js';
 import {configureRuralParcelShards,prepareRuralParcelDistrict,ruralParcelDistrictReady} from './city2d-rural-parcel-mount.js?v=rural-parcel-batch-ruralParcelBatch603v1-ruralParcel6504v1-ruralParcel16822v1-ruralDistrictShardV1-ruralLongFeeder10kmV1-ruralVerifiedTownChainV1';
 import {createRuralDistrictShardLoader} from './city2d-rural-district-shard-loader.js?v=ruralDistrictShardV1-ruralDistrictShardV1';
 import {createRuralTerrainGate} from './city2d-rural-terrain-gate.js?v=ruralDistrictShardV1-ruralDistrictShardV1';
@@ -2784,7 +2785,7 @@ function draw(t){
    }
    for(const p of tile.streetLights??[]){
     const u=tile.x+p.x,v=tile.y+p.y;
-    actors.push({x:u,y:v,range:85,draw:()=>drawStreetLight(ctx,p,u,v,night)})
+    actors.push({x:u,y:v,range:85,draw:()=>drawStreetLightTwilight(ctx,p,u,v,nightMix,drawStreetLight)})
    }
    if(world63OwnerPlay&&!indoor()){
     const freight=tile.lots.find(lot=>lot.sector===8&&tile.stops?.['district-'+lot.city+'-8']);
@@ -3625,7 +3626,7 @@ function draw(t){
     for(let i=column(Math.max(0,edge.left));i<=column(edge.right)&&i<across;i++){
      const b=world.at(i*width,originY(j));if(b)extra.add(b)
     }
-   faces=orbitDraw(ctx,extra,cam,x,y,night,w,h,actors,t)
+   faces=orbitDraw(ctx,extra,cam,x,y,nightMix,w,h,actors,t)
   }else if(blocks.length){
    const fringe=blocks.filter(tile=>tile.y+560+tile.dy>=(h-oy)/scale-1)
     .flatMap(tile=>{
