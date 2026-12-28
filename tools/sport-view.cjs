@@ -99,8 +99,15 @@ const frame=async page=>page.evaluate(()=>new Promise(ok=>requestAnimationFrame(
         left.y-=30;
         await touch('touchMove',left);
         await touch('touchStart',left,right);
-        await touch('touchEnd',left);
+        // CDP ends the supplied contact. Keep the original thumb on the
+        // stick when the other finger leaves sprint and begins a turn.
+        await touch('touchEnd',right);
         await frame(page);
+        const moving=()=>page.evaluate(()=>{
+          const {active,forward}=window.XileWalkStick.read();
+          return active&&forward>0;
+        });
+        assert.equal(await moving(),true,mode+' lost the held movement pointer');
         await toggle('sprint',true);
         await touch('touchStart',left,{x:410,y:220,id:3});
         await touch('touchMove',left,{x:476,y:226,id:3});
@@ -108,7 +115,9 @@ const frame=async page=>page.evaluate(()=>new Promise(ok=>requestAnimationFrame(
           const {viewYaw,worldZ}=document.querySelector(selector).dataset;
           return Math.abs(+viewYaw)>.01&&+worldZ>19;
         },world,{timeout:8000});
+        assert.equal(await moving(),true,mode+' movement stopped while turning');
         await touch('touchEnd');
+        assert.equal(await page.evaluate(()=>window.XileWalkStick.read().active),false);
         await page.locator('#pad-zoom').tap();await toggle('zoom',true);
         await page.locator('#exp-bag-open').tap();
         await page.locator('[aria-label="拿出测试道具3"]').tap();
