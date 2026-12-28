@@ -155,3 +155,11 @@ MASS-03/05/09/10 的协议和内存接入证据。双队、转弯和返程使用
 接续 591f321b。src/receipts.mjs 只读原 society_receipts，授权后按原账号与操作号核对命令、版本和世界时刻，缺记录或读失败为待核对，后续快照版本不能早于回执。原表未标角色代次，宿主须提供世界和角色归属证据，查询前后复验登录，不能用账号本身代替。面向旁人的进度不带订单、付款与库存。
 
 CITY_NATIONAL=1 node --test --test-isolation=none test/receipts.test.mjs ../society/world63-private-shop-quote.test.mjs，4/4。fixtures/owner.mjs 经原 world63OwnerEntry 及临时 SQLite，100 个认证账号并发买最后 1 件，1 个成交，99 个原库存拒绝。唯一库存减 1、背包加 1、扣款及企业收入各 24 原币。丢失返回、重新认证查询、两次重发、改内容同号、代次变更均未重复结算。排队阶段为授权投影样本，真实排队信号与公开范围待商业组确认。下一步同班地铁与公交接续。
+
+## S4 · LIFE-03/10 原地铁与公交 · 14:12 UTC
+
+接续 3607b261。src/transit.mjs 和 test/{transit,bus-owner}.test.mjs 仅读取原行程、物理相位与公交座位。以原到站回执为准，超时只显示待下车。未授权、换代、旧请求不恢复旧行程。有车厢授权才允许同厢展示。
+
+本目录 CITY_NATIONAL=1 node --test --test-isolation=none test/{transit,bus-owner}.test.mjs ../society/world63-{metro2-dual-phase,transit-admission}.test.mjs ../../tools/city2d-metro2-physical-timetable.test.mjs，10/10。50 个隔离账号经 R849 全国入口按序在同一班银杏路 → 喜乐市政厅上车，途中时钟 50 切至 1.5，提前到站拒绝，原 50 次上车加 50 次到站，原免费规则扣费 0，重放 2 次无新增。保留旧行程 5 秒锚点。保留 #304/#330 公交原生测试全部断言，在内存副本增加只读投影。杏花北苑 → 朱雀北苑 6 路，重连同车，票价 3 原币仅入账一次，到站恢复步行。
+
+原地铁行程未给车厢号，公交业主试验是另一独立场景。尚无同一批账号从列车下车到公交站的全程接线证据，也未声称 50 个并行付款。待交通组提供车厢准入与连续换乘记录。下一步驾驶及事件同步。
