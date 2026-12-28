@@ -2,7 +2,7 @@
 // civic feeder. Certify time envelopes under the existing shared cycle.
 import {originY,width} from './city2d-region.js';
 import {compiledPhysicalBusAt,physicalBusWork} from './city2d-physical-bus.js';
-import {civicFeederAt} from './city2d-apricot-civic-bus.js';
+import {civicFeederAt} from './city2d-apricot-civic-bus.js?v=rideContinuity1341-1388';
 import {stationaryRoadOverlap} from './city2d-traffic.js';
 import {transitSize} from './city2d-vehicles.js';
 const W=[-1,0],E=[1,0],N=[0,-1],S=[0,1],dwell=9000;
