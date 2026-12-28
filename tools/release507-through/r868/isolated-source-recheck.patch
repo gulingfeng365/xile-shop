@@ -315,7 +315,7 @@ index 15c6ac7..9019888 100644
     clearPendingRailArrival(storage);return null
    }
 diff --git a/tools/release507-through/R850-role-http.mjs b/tools/release507-through/R850-role-http.mjs
-index f9be202..a276ebe 100644
+index f9be202..d78d4c3 100644
 --- a/tools/release507-through/R850-role-http.mjs
 +++ b/tools/release507-through/R850-role-http.mjs
 @@ -59,11 +59,12 @@ for(const service of ['G901','G902'])test(service+' exact clock, opt-in gate, al
@@ -342,7 +342,7 @@ index f9be202..a276ebe 100644
   assert.equal((await f.req(app)).data.xl32Express,undefined);
   assert.equal((await f.req(app,cmd('onward',{journey:q.id,generation:2}))).status,409);
   const stop=await f.req(app,cmd('requestStop',{journey:q.id,generation:2,stop:true}));assert.equal(stop.status,200,stop.data.error);assert.equal(stop.data.me.railJourney.stopRequested,true);
-@@ -117,6 +118,6 @@ test('existing current-source ordinary single-leg G/K ticket survives with throu
+@@ -117,6 +118,21 @@ test('existing current-source ordinary single-leg G/K ticket survives with throu
   }
  });
  
@@ -351,3 +351,18 @@ index f9be202..a276ebe 100644
  
 -test('new through board must identify current CID and world scope',async t=>{const f=await fixture();t.after(()=>f.db.close());const plan=expressPlan(spine.path[0],spine.path.at(-1),'G901'),first=plan.legs[0],run=expressDeparture('G901',first.from,f.clock.motionMs);f.move(Math.max(f.clock.motionMs,run.opens));f.env.XL32_RAIL='timetable-v1';f.env.XL32_RAIL_PILOT_SCOPE=JSON.stringify({uid:f.actor.id,cid:'isolated-rail507',generation:2});const view=(await f.req(app)).data;f.gate(first.line,false,first.from);const board=extra=>cmd('board',{line:first.line.name,from:first.from,to:first.to,service:plan.service,terminal:plan.terminal,generation:2,departureId:run.id,...extra});for(const bad of [{cid:'prior-life',scope:view.visualReturnScope},{cid:'isolated-rail507',scope:'b'.repeat(64)},{cid:'isolated-rail507'},{}])assert.equal((await f.req(app,board(bad))).status,409);assert.equal(f.db.prepare('SELECT count(*) AS n FROM society_receipts WHERE actor=?').get(f.actor.id).n,0);});
 +test('new through board must identify current CID and world scope',async t=>{const f=await fixture();t.after(()=>f.db.close());const plan=expressPlan(spine.path[0],spine.path.at(-1),'G901'),first=plan.legs[0],run=expressDeparture('G901',first.from,f.clock.motionMs);f.move(Math.max(f.clock.motionMs,run.opens));f.env.XL32_RAIL='timetable-v1';f.env.XL32_RAIL_PILOT_SCOPE=JSON.stringify({uid:f.actor.id,cid:'isolated-rail507',generation:2,expiresAt:Date.now()+3600000});const view=(await f.req(app)).data;f.gate(first.line,false,first.from);const board=extra=>cmd('board',{line:first.line.name,from:first.from,to:first.to,service:plan.service,terminal:plan.terminal,generation:2,departureId:run.id,...extra});for(const bad of [{cid:'prior-life',scope:view.visualReturnScope},{cid:'isolated-rail507',scope:'b'.repeat(64)},{cid:'isolated-rail507'},{}])assert.equal((await f.req(app,board(bad))).status,409);assert.equal(f.db.prepare('SELECT count(*) AS n FROM society_receipts WHERE actor=?').get(f.actor.id).n,0);});
++test('completed work unclaimed, exact dedicated timed ticket and arrival preserve escrow',async t=>{
++ const f=await fixture();t.after(()=>f.db.close());const work={done:true,elapsed:4*3600000,last:start,escrow:12};
++ f.db.prepare("UPDATE society_entities SET body=json_set(body,'$.firm',6,'$.role',0,'$.work',json(?)) WHERE kind='people' AND entity_id=?").run(JSON.stringify(work),f.actor.id);
++ const persisted=()=>JSON.parse(f.db.prepare("SELECT body FROM society_entities WHERE kind='people' AND entity_id=?").get(f.actor.id).body).work;
++ assert.deepEqual(persisted(),work);
++ const plan=expressPlan(spine.path[0],spine.path[1],'G901'),first=plan.legs[0],run=expressDeparture('G901',first.from,f.clock.motionMs);
++ f.move(Math.max(f.clock.motionMs,run.opens));f.env.XL32_RAIL='timetable-v1';f.env.XL32_RAIL_PILOT_SCOPE=JSON.stringify({uid:f.actor.id,cid:'isolated-rail507',generation:2,expiresAt:Date.now()+3600000});
++ const view=(await f.req(app)).data;f.gate(first.line,false,first.from);
++ const board=cmd('board',{line:first.line.name,from:first.from,to:first.to,service:plan.service,terminal:plan.terminal,generation:2,departureId:run.id,cid:'isolated-rail507',scope:view.visualReturnScope});
++ const accepted=await f.req(app,board);assert.equal(accepted.status,200,accepted.data.error);assert.deepEqual(persisted(),work);assert.equal(accepted.data.account.deposit,100);
++ f.env.XL32_RAIL_PILOT_SCOPE=JSON.stringify({uid:f.actor.id,cid:'isolated-rail507',generation:2,expiresAt:Date.now()-1});
++ const q=accepted.data.me.railJourney;f.move(q.arriveMotion);
++ const arrived=await f.req(app,cmd('arrive',{line:q.line,journey:q.id}));assert.equal(arrived.status,200,arrived.data.error);
++ assert.deepEqual(persisted(),work);assert.equal(arrived.data.account.deposit,100);assert.deepEqual(f.db.prepare("SELECT delta FROM society_receipts WHERE actor=? ORDER BY version").all(f.actor.id).map(x=>x.delta),[0,0]);
++});
