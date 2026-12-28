@@ -238,9 +238,10 @@ test('household reading rechecks the exact district seal, permissions and day af
  q.closed.entries.at(-1).streetHash=hash(q.street);q.link();
  const family={...query,first:1,modelOnly:true,district:district.district,homeType:'house',
   closingCash:2,pantry:0,earned:0,served:1,receipt:{openingCash:2,openingPantry:1,spent:0,bought:0,
+   packSales:0,mealSales:0,mealAid:0,otherPortions:0,order:null,
    benefit:0,donated:0,received:0,incoming:0,joint:null},members:[
     {local:1,ageGroup:'retired',labourStatus:'retired',occupation:null,openingOccupation:null,work:null,openingWork:null,event:null,
-     earned:0,paidShifts:0,servings:1,buyer:false,daysWithoutFood:0,timeline:[[0,480,'home','home'],
+     openingPocket:2,pocket:2,lunch:null,earned:0,paidShifts:0,servings:1,buyer:false,daysWithoutFood:0,timeline:[[0,480,'home','home'],
       [480,960,'retired','home'],[960,1085,'home','home'],[1085,1100,'preparing','home'],
       [1100,1125,'dinner','home'],[1125,1440,'home','home']]}]};
  let calls=0,last,alter=()=>{};
@@ -264,11 +265,12 @@ test('household reading rechecks the exact district seal, permissions and day af
  assert.deepEqual(modelDay.household,family);
  assert.equal(modelDay.places,undefined);
  for(alter of [a=>a.root='f'.repeat(64),a=>a.closedHash='f'.repeat(64),a=>a.epochAt++,
-  a=>a.family.local++,a=>a.family.closingCash++,a=>a.family.district='other',a=>a.family.day++,
+  a=>a.family.local++,a=>a.family.members[0].openingPocket++,a=>a.family.members[0].pocket++,
+  a=>delete a.family.receipt.packSales,a=>a.family.receipt.mealAid++,a=>a.family.closingCash++,a=>a.family.district='other',a=>a.family.day++,
   ()=>{throw Error('service offline')},()=>{env.WORLD63_NATIONAL_LIFE_HOUSEHOLDS='off'},
   ()=>{q.progress.offset++}]){
   env.WORLD63_NATIONAL_LIFE_HOUSEHOLDS=lifeFamilyMode;
   assert.equal(await attachLifeReport(env,input,query),input,String(alter));
  }
- assert.equal(calls,11);
+ assert.equal(calls,15);
 });

@@ -79,6 +79,30 @@ function careerAndFood(doc,node,q){
  add(doc,section,'small','代班计入出勤，保留轮休者的原岗位。每包两份，未成年每日需一份，其他居民需两份。缺餐按份记录，未进餐按人记录。');
 }
 
+// Older settled days report only packs. Never interpret absent channels
+// as zero, or a household discount as a second cash receipt.
+const foodLabels={workMeals:'单位食堂（份）',schoolMeals:'学校食堂（份）',homeCooked:'买菜自炊（份）',
+ restaurantMeals:'餐厅堂食（份）',deliveryMeals:'外卖（份）',communityMeals:'社区简餐（份）',
+ mealOrders:'晚餐订单',deliveries:'外卖订单',packSales:'餐包金额',mealSales:'其他餐食及食材',
+ mealAid:'餐费抵扣',aidHomes:'获得抵扣的家庭'};
+const foodFields=Object.keys(foodLabels);
+function hasDining(q){return foodFields.some(k=>Object.hasOwn(q,k))}
+function validDining(q){
+ return foodFields.every(k=>nat(q[k]))&&nat(q.bought)&&q.packSales>=q.bought*15&&q.packSales<=q.bought*24&&
+  nat(q.packSales+q.mealSales)&&q.packSales+q.mealSales===q.spent+q.mealAid&&
+  q.workMeals<=q.worked&&q.schoolMeals<=q.population&&q.mealOrders<=q.households&&q.aidHomes<=q.households&&
+  q.deliveries<=q.mealOrders&&q.deliveries<=q.deliveryMeals&&q.deliveryMeals<=4*q.deliveries&&
+  q.aidHomes<=q.mealAid&&q.mealAid<=64*q.aidHomes&&q.homeCooked%2===0;
+}
+function showDining(doc,node,q){
+ const detail=add(doc,node,'details');
+ detail.dataset.lifeDining=q.district??'national';
+ add(doc,detail,'summary','用餐渠道与实付').style.cssText='cursor:pointer;min-height:2.75rem;display:flex;align-items:center';
+ metrics(doc,detail,[...foodFields.map(k=>[foodLabels[k],q[k]]),['家庭实付',q.spent]]);
+ add(doc,detail,'small','各渠道按购得份数统计，另购餐包按包计。库存和分享会影响实际进餐份数。家庭实付为餐包、其他餐食和食材金额之和减餐费抵扣，单位为联邦币。');
+ add(doc,detail,'p','C38 模拟居民的开局钱包按波兰收入分布目标校准（基尼系数 0.249，S80/S20 为 3.63）。此后余额随收支变化，不按日重置，也不涉及玩家账户。');
+}
+
 function showDailyLife(doc,node,r,district=null,readHousehold=null,readTraveller=null,initial=null){
  const q=r.modelDay,opening=r.openingEmployment;
  if(!q||q.source!=='national-settled-model-v1'||q.modelOnly!==true||q.actualAssignment!==false||
@@ -91,15 +115,19 @@ function showDailyLife(doc,node,r,district=null,readHousehold=null,readTraveller
   q.employedNow+q.temporary!==q.worked+q.resting+q.underfunded+q.unreachable||
   q.employedNow+q.temporary+q.jobseekers+q.students+q.inactive+q.minor+q.retired!==q.population||
   q.commuteLegs!==2*q.worked||q.busRiders>q.worked||q.shoppers>q.households||q.households>q.population||q.hungry>q.population)return;
+ const dining=hasDining(q);
+ if(dining&&!validDining(q))return;
  add(doc,node,'h4',(district?'本区':'全国')+'生活模拟 · 第 '+text(q.day)+' 天');
  metrics(doc,node,[['家庭户数',q.households],['当日在职',q.employedNow],['临时代班',q.temporary],['当天出勤',q.worked],
   ['轮休',q.resting],['正在求职',q.jobseekers],['通勤人次',q.commuteLegs],['乘公交人数',q.busRiders],
-  ['采购居民',q.shoppers],['工资合计',q.earned],['消费合计',q.spent],['当日未进餐',q.hungry]]);
+  [dining?'购买餐包的居民':'采购居民',q.shoppers],['工资合计',q.earned],[dining?'家庭实付':'消费合计',q.spent],['当日未进餐',q.hungry]]);
  add(doc,node,'small','按居住地统计已结算的完整工作日。工资和消费为模拟金额，代班单列。正式任职、交易和街面位置另按回执核验。');
  careerAndFood(doc,node,q);
+ if(dining)showDining(doc,node,q);
  if(!district)return q.householdLookup===true&&typeof q.seal==='string'&&/^[a-f0-9]{64}$/.test(q.seal);
- if(!Array.isArray(q.places)||!q.places.length||!q.places.every(p=>p?.districtId===district&&p.day===q.day)||
-   !['population','households','employed','employedNow','worked','shoppers','earned','spent','hungry'].every(k=>
+ if(!Array.isArray(q.places)||!q.places.length||!q.places.every(p=>p?.districtId===district&&p.day===q.day&&
+    (dining?validDining(p):!hasDining(p)))||
+   !['population','households','employed','employedNow','worked','shoppers','earned','spent','hungry',...(dining?['bought',...foodFields]:[])].every(k=>
     q.places.every(p=>nat(p[k]))&&q.places.reduce((n,p)=>n+p[k],0)===q[k]))return;
  const detail=add(doc,node,'details'),summary=add(doc,detail,'summary','查看本区 '+text(q.places.length)+' 个聚居点的街面回放');
  summary.style.cssText='cursor:pointer;min-height:2.75rem;display:flex;align-items:center';

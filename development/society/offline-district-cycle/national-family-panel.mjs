@@ -5,7 +5,8 @@ import {mountFollow,followPanel} from './national-follow.mjs';
 function mount(mountFollow,read=(...args)=>fetch(...args)){
  const $=id=>document.getElementById(id),dialog=$('family');
  const activity={home:'在家',outbound:'上班途中',working:'在岗',returning:'下班途中',shopping:'采买',
-  preparing:'在家备餐',dinner:'在家用餐',homework:'在家温习',helping:'陪伴学习',rest:'轮休',cancelled:'未能出勤',study:'学习',retired:'退休生活',training:'参加培训',inactive:'未求职',seeking:'求职'};
+  workLunch:'单位食堂',schoolLunch:'学校食堂',market:'买菜',eatingOut:'餐厅堂食',accompanying:'陪同家人',
+  collectMeal:'社区取餐',takeout:'接收外卖',cooking:'在家做饭',preparing:'在家备餐',dinner:'在家用餐',homework:'在家温习',helping:'陪伴学习',rest:'轮休',cancelled:'未能出勤',study:'学习',retired:'退休生活',training:'参加培训',inactive:'未求职',seeking:'求职'};
  const mode={collect:'领取餐包',walk:'步行',bus:'车上',waiting:'候车或候岗'};
  const status={minor:'未成年',retired:'退休',student:'在读',employed:'在职',seeking:'求职',inactive:'未求职',temporary:'当天代班'};
  const reason={underfunded:'单位工资不足',unreachable:'通勤路线不可达',rest:'轮休保留岗位'};
@@ -97,16 +98,32 @@ function mount(mountFollow,read=(...args)=>fetch(...args)){
    const b=show(job,'button','查看采购时段 '+clock(p.shopAt));
    b.onclick=()=>seek(p.shopAt);
   }
+  if(p.pocket!=null)show(job,'p',p.ageGroup==='minor'?'未成年人的开销由本户承担。':
+   '本人成年份额 · 日初 '+fmt(p.openingPocket)+' → 日末 '+fmt(p.pocket)+' 联邦币（已计入家庭余额）');
+  if(p.lunch){
+   const b=show(job,'button',p.lunch==='work'?'查看单位午餐':'查看学校午餐');
+   b.onclick=()=>seek(690);
+  }
   const r=x.receipt;
   show(money,'b','家庭当日收支');
   if(r){
    const grid=show(money,'div','','familyGrid');
    for(const [label,value] of [['早间余额',r.openingCash],['工资',x.earned],['税费返还',r.benefit],
-    ['买餐支出',r.spent],['晚间余额',x.closingCash],['实收餐份',r.incoming??2*r.bought],['受赠份数',r.received],['赠出份数',r.donated]]){
+    ['买餐支出',r.spent],['晚间余额',x.closingCash],['餐包实收份数',r.incoming??2*r.bought],['受赠份数',r.received],['赠出份数',r.donated]]){
     const cell=show(grid,'div',label);
     show(cell,'strong',fmt(value));
    }
    show(money,'p','原有 '+r.openingPantry+' 份，今天全家吃了 '+x.served+' 份，剩余 '+x.pantry+' 份。');
+   if(r.packSales!=null){
+    show(money,'p','餐包 '+fmt(r.packSales)+'，其他餐食 '+fmt(r.mealSales)+'，购餐抵扣 '+fmt(r.mealAid)+
+     ' 联邦币。餐包以外取得 '+fmt(r.otherPortions)+' 份。');
+    if(r.order){
+     const o=r.order;
+     const label={cooking:'买菜做饭',delivery:'外卖',community:'社区取餐',restaurant:'餐厅堂食'}[o.kind];
+     const b=show(money,'button',clock(o.start)+' · '+label+' '+(o.item?o.item+' '+o.count+' 件':o.count+' 份')+' · '+fmt(o.paid)+' 元');
+     b.onclick=()=>{chosen=o.adult;seek(o.start)};
+    }
+   }
    if(r.buyer)show(money,'p','由居民 '+r.buyer+' 负责本户采购。');
    if(r.joint){
     show(money,'p','与另一户合购一包 '+r.joint.price+' 元的餐食，各取一份。本户付 '+r.joint.paid+' 元，已计入买餐支出。');

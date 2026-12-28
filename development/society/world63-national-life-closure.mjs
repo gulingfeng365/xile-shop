@@ -1,5 +1,6 @@
 // Small shared verifier for the trusted, access-controlled archive. Hashes
 // bind independently saved objects. They do not authenticate the writer.
+import {foodMetrics} from './offline-district-cycle/national-dining.mjs';
 import {populationIndexInfo} from './world63-pop-generated-index.mjs';
 
 const nat=x=>Number.isSafeInteger(x)&&x>=0;
@@ -7,7 +8,7 @@ const sha=x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x);
 export const lifeMetrics=Object.freeze(['population','households','employed','employedNow','temporary','worked',
  'resting','underfunded','unreachable','jobseekers','students','inactive','minor','retired',
  'commuteLegs','busRiders','shoppers','earned','spent','hungry','retailSupport','paidShifts','newHires',
- 'promotions','transfers','separations','trained','bought','jointPacks','sharedPortions','portions','unmet','stockGap','unaffordable']);
+ 'promotions','transfers','separations','trained','bought','jointPacks','sharedPortions','portions','unmet','stockGap','unaffordable',...foodMetrics]);
 export const publicCounts=row=>Object.fromEntries(lifeMetrics.map(k=>[k,row[k]]));
 
 export async function lifeDigest(bytes){
@@ -19,6 +20,19 @@ export function publicLifeHash(totals,rows){
  return lifeDigest(new TextEncoder().encode(JSON.stringify(data)));
 }
 
+function validMeals(r){
+ const base=r.workMeals*6+r.schoolMeals*4+10*(r.restaurantMeals+r.deliveryMeals)+r.deliveries*3+4*r.communityMeals;
+ return r.packSales%3===0&&r.packSales>=15*r.bought&&r.packSales<=24*r.bought&&
+  r.workMeals<=r.worked&&r.schoolMeals<=r.minor+r.students&&r.workMeals+r.schoolMeals<=r.portions&&
+  r.mealOrders<=r.households&&r.homeCooked%2===0&&r.homeCooked<=8*r.mealOrders&&
+  r.deliveryMeals>=r.deliveries&&r.deliveryMeals<=4*r.deliveries&&r.deliveries<=r.mealOrders&&
+  r.restaurantMeals+r.deliveryMeals+r.communityMeals+r.homeCooked/2<=4*r.mealOrders&&
+  r.mealOrders<=r.restaurantMeals+r.deliveries+r.communityMeals+r.homeCooked/2&&
+  r.aidHomes<=r.households&&r.mealAid>=r.aidHomes&&r.mealAid<=64*r.aidHomes&&
+  r.mealSales>=base+r.homeCooked*5&&r.mealSales<=base+r.homeCooked*8&&
+  r.spent+r.mealAid===r.packSales+r.mealSales&&(r.shoppers>0)===(r.packSales>0);
+}
+
 export function validLifeCounts(r){
  return !!r&&lifeMetrics.every(k=>nat(r[k]))&&r.population>0&&r.population<=25000000&&
   r.employedNow+r.temporary===r.worked+r.resting+r.underfunded+r.unreachable&&
@@ -28,10 +42,10 @@ export function validLifeCounts(r){
   r.retailSupport<=r.temporary&&r.temporary<=r.worked&&r.paidShifts>=r.worked&&r.paidShifts<=2*r.worked&&
   r.newHires+r.promotions+r.transfers<=r.employedNow&&r.separations+r.trained<=r.jobseekers&&
   r.earned%2===0&&r.earned>=12*r.paidShifts&&r.earned<=20*r.paidShifts&&
-  r.spent%3===0&&r.spent>=15*r.bought&&r.spent<=24*r.bought&&r.shoppers<=r.bought+r.jointPacks&&
+  validMeals(r)&&r.shoppers<=r.bought+r.jointPacks&&
   2*r.jointPacks<=r.shoppers&&r.portions+r.unmet===2*r.population-r.minor&&r.unmet===r.stockGap+r.unaffordable&&
   r.sharedPortions<=r.population-r.hungry&&r.portions>=r.population-r.hungry&&r.portions<=2*(r.population-r.hungry)&&
-  r.employed<=r.population-r.minor-r.retired&&(r.worked>0)===(r.earned>0)&&(r.shoppers>0)===(r.spent>0);
+  r.employed<=r.population-r.minor-r.retired&&(r.worked>0)===(r.earned>0);
 }
 export function validNationalCounts(r){
  return validLifeCounts(r)&&r.population===25000000&&r.households===13227834&&r.employed===11791445&&
@@ -47,7 +61,7 @@ export function validLifeClosure(result,{root,day}){
   !['districts','settlements','population','households','units','employedNow','worked','temporary','retailSupport','workingAge',
    'minor','retired','resting','underfunded','unreachable','jobseekers','students','inactive','earned','spent',
    'shoppers','hungry','paidShifts','fedPeople','portions','bought','cash','businessCash','inventory','unmet',
-   'stockGap','unaffordable','pantry','productionTax','residentReturn'].every(k=>nat(t[k])&&c[k]===t[k])||
+   'stockGap','unaffordable','pantry','productionTax','residentReturn',...foodMetrics].every(k=>nat(t[k])&&c[k]===t[k])||
   !['sent','received','freightPaid','freightEarned','openingCash','openingBusiness','walkOnly','busLegs'].every(k=>nat(t[k]))||
   t.sent!==t.received||t.freightPaid!==t.freightEarned||t.freightPaid!==8*t.sent||
   !nat(t.cash+t.businessCash)||t.cash+t.businessCash!==t.openingCash+t.openingBusiness||
@@ -65,7 +79,7 @@ export function validLifeClosure(result,{root,day}){
  let shipped=0,paid=0;
  for(const x of result.nextTransfers){
   if(!districts.has(x?.from)||!districts.has(x.to)||x.from===x.to||!nat(x.meals)||!x.meals||x.meals%6||
-   !nat(x.price)||x.price!==8*x.meals||!Number.isFinite(x.km)||x.km<0)return false;
+   !nat(x.pickup)||x.pickup%6||x.pickup>x.meals||!nat(x.price)||x.price!==8*x.meals||!Number.isFinite(x.km)||x.km<0)return false;
   const lane=x.from+'/'+x.to;
   if(lanes.has(lane))return false;
   lanes.add(lane);

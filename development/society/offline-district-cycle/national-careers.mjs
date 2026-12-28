@@ -117,7 +117,7 @@ function posting(b,c,u,staff,prior,day){
  }
  const share=x=>Math.floor(x*capacity/b.capacity);
  return proposeOccupationStaffing({employer,finance,market:{...source,completeRecordedWindow:true,
-  revenue:c.revenue[u],wages:c.payroll[u],otherCosts:0,unitsSold:share(prior.bought),
+  revenue:c.revenue[u],wages:c.payroll[u],otherCosts:0,unitsSold:share(prior.bought+(prior.kitchenPacks??0)+(prior.produceCrates??0)),
   unfulfilledDemand:share(prior.soldOut),unitsPerPost:1,unitPrice:18,priceReference:18}}).hire;
 }
 

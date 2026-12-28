@@ -10,7 +10,6 @@ const total=(list,key)=>list.reduce((n,r)=>n+r[key],0);
 
 function readPlace(row,ids,district,day){
  if(!validLifeCounts(row)||row.day!==day||row.districtId!==district||!label(row.id)||!label(row.name)||
-  !nat(row.bought)||row.bought*15>row.spent||row.spent>row.bought*24||
   !nat(row.shopWalk)||row.shopWalk<1||row.shopWalk>20||!nat(row.walkOnly)||row.walkOnly+row.busRiders!==row.worked||
   ![row.flows,row.rides,row.visits].every(Array.isArray))return null;
  const {id,name,districtId,shopWalk,walkOnly,bought,flows,rides,visits}=row;

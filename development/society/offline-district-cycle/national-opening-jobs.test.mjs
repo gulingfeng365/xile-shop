@@ -106,9 +106,8 @@ test('duplicate incumbents are rejected and protected staff survive an unfunded 
  }
 });
 
-// Run one complete day to unlock real day-two vacancies and shortages.
-// Only the first district needs a second payroll. A second invocation
-// must skip it even after every database connection has been closed.
+// V13 fills permanent vacancies on day two. The opening stock lasts
+// beyond that day, so exercise cover after real interdistrict shipments.
 test('first hires, paid covers and households survive a restart without displacing or repaying anyone',national,async t=>{
  const dir=mkdtempSync(join(tmpdir(),'opening-jobs-')),path=join(dir,'days.db');
  let run,store;
@@ -133,7 +132,16 @@ test('first hires, paid covers and households survive a restart without displaci
  assert.deepEqual([first.employedNow,first.advertised,first.newHires,first.temporary,first.reserved],
   [opening.employedNow,0,0,0,3780]);
  assert.equal(first.worked+first.resting,first.employedNow);
- assert.ok(first.resting>0);
+ assert.equal(first.resting,1685249);
+ const resting=day1.events.findIndex(e=>e&32);
+ assert.ok(resting>=0);
+ const off=run.resident(origin+resting);
+ assert.equal(off.absence,'rest');
+ assert.equal(off.earned,0);
+ assert.ok(off.job&&off.openingPocket>0&&off.pocket>0);
+ const offHome=run.household(off.slot);
+ assert.equal(totals(offHome.members.map(m=>m.openingPocket)),offHome.receipt.openingCash);
+ assert.equal(totals(offHome.members.map(m=>m.pocket)),offHome.closingCash);
  assert.deepEqual(day1.careers.holders,original.holders);
  assert.ok(day1.careers.relief.every(id=>!id));
  assert.equal(run.household(slot).receipt.openingCash,home.closingCash);
@@ -141,56 +149,10 @@ test('first hires, paid covers and households survive a restart without displaci
  assert.equal(run.advance(1),0);
  assert.equal(store.read(d,b).digest,day1.digest);
  assert.equal(run.advance(2,1),1);
- const day2=store.read(d,b),{careers:c,report,flags,events}=day2;
- const before={cash:day1.cash,pantry:day1.pantry,funds:day1.careers.funds};
- const {counts}=auditDistrict(d,b,day2,before);
- let hires=0,covers=0,coverPay=0;
- const payroll=new Uint32Array(b.units),occupied=new Uint8Array(d.population);
- for(let r=0;r<b.capacity;r++){
-  const i=c.holders[r]-1,sub=c.relief[r]-1;
-  if(r<b.posts){
-   if(c.holders[r]!==original.holders[r])assert.fail('opening holder was displaced');
-  }else if(i>=0){
-   if(day1.flags[i]&employedFlag||(events[i]&7)!==1)assert.fail('hire took an occupied slot');
-   hires++;
-  }
-  if(i<0){if(sub>=0)assert.fail('covering a vacancy');continue}
-  if(occupied[i]++||!(flags[i]&employedFlag))assert.fail('two permanent appointments');
-  if(sub>=0){
-   if(occupied[sub]++||flags[sub]&employedFlag||!(flags[sub]&workedFlag)||
-     !(events[i]&32)||flags[i]&workedFlag||b.fixed[r])assert.fail('conflicting cover or double pay');
-   const incumbent=run.resident(origin+i),temp=run.resident(origin+sub);
-   assert.equal(incumbent.labourStatus,'employed');
-   assert.equal(incumbent.absence,'rest');
-   assert.equal(incumbent.earned,0);
-   assert.equal(incumbent.job.rank,r);
-   assert.equal(incumbent.job.start,temp.job.start);
-   assert.equal(incumbent.job.workplace.id,temp.job.workplace.id);
-   assert.equal(temp.labourStatus,'temporary');
-   assert.equal(temp.job.rank,r);
-   assert.equal(temp.earned,temp.paidShifts*incumbent.job.pay);
-   assert.ok(temp.paidShifts===1||temp.paidShifts===2);
-   assert.equal(run.resident(origin+i,temp.job.start).activity,'rest');
-   assert.equal(run.resident(origin+sub,temp.job.start).activity,'working');
-   for(const p of [incumbent,temp]){
-    const family=run.household(p.slot),h=upper(b.families,p.slot-origin)-1;
-    assert.equal(family.householdFirst,origin+b.families[h]);
-    assert.equal(family.receipt.openingCash,day1.cash[h]);
-    assert.equal(family.receipt.openingPantry,day1.pantry[h]);
-    assert.equal(family.closingCash,day1.cash[h]+family.earned+family.receipt.benefit-family.receipt.spent);
-   }
-   covers++;coverPay+=temp.earned;
-  }
-  const actual=sub>=0?sub:i;
-  if(flags[actual]&workedFlag)payroll[b.unit[r]]+=industries[b.sector[r]].jobs[b.role[r]].pay*(events[actual]&16?2:1);
- }
- assert.ok(hires>0&&covers>0);
- assert.equal(hires,report.newHires);
- assert.equal(report.employedNow,b.posts+hires);
- assert.equal(covers,report.temporary);
- assert.equal(coverPay,counts.temporaryEarned);
- assert.deepEqual(payroll,c.payroll);
- assert.equal(totals(payroll),report.earned);
+ const day2=store.read(d,b);
+ assert.ok(day2.report.newHires>0);
+ assert.equal(day2.report.temporary,0);
+ verifyPayroll(d,b,origin,day1,day2);
  const today=run.household(slot);
  assert.deepEqual(today.home,home.home);
  assert.deepEqual(today.members.map(p=>p.slot),home.members.map(p=>p.slot));
@@ -201,15 +163,101 @@ test('first hires, paid covers and households survive a restart without displaci
  assert.equal(run.snapshot(2).totals.districts,2);
  assert.throws(()=>run.advance(3,1),/out-of-sequence-day/);
 
- // Rebuild the next staffing plan from the isolated copy only. Cover
- // expires, while yesterday's incumbent and permanent new hires stay.
- const priorHolders=c.holders.slice(),priorCover=c.relief.slice();
- const day3=moveCareers(d,b,c,3,report,origin);
- assignRelief({...day3,day:3,origin,book:b,careers:c,prior:report,cash:day2.cash,pressure:day2.pressure});
- for(let r=0;r<b.capacity;r++)if(priorHolders[r]){
-  const i=priorHolders[r]-1;
-  if(c.holders[r]!==priorHolders[r]||day3.assignment[i]!==r||day3.events[i])assert.fail('rehire of existing holder');
-  if(priorCover[r]&&c.relief[r])assert.fail('previous cover survived the rest day');
+ assert.equal(run.advance(2),294);
+ assert.equal(run.snapshot(2).totals.temporary,0);
+ assert.equal(run.advance(3),296);
+ assert.equal(run.advance(4,16),16);
+ const dispatch=run.snapshot(4).transfers;
+ assert.ok(dispatch.length);
+ await resume();
+ assert.equal(run.advance(4),280);
+ const {transfers,totals:fourth}=run.snapshot(4);
+ assert.deepEqual(transfers,dispatch);
+ assert.equal(fourth.sent,totals(transfers.map(x=>x.meals)));
+ assert.equal(fourth.sent,fourth.received);
+ assert.equal(fourth.freightPaid,8*fourth.sent);
+ assert.equal(fourth.freightEarned,fourth.freightPaid);
+ assert.equal(fourth.stockGap+fourth.unaffordable,fourth.unmet);
+ assert.equal(fourth.spent,fourth.packSales+fourth.mealSales-fourth.mealAid);
+ assert.ok(fourth.aidHomes>0&&fourth.mealAid>=fourth.aidHomes&&fourth.mealAid<=fourth.aidLimit);
+ const index=layout.findIndex(r=>r.district==='YD-HT-03-D05');
+ assert.ok(index>=0);
+ const region=layout[index],book=openingRoster(region),firstSlot=populationIndexInfo().districts[index].ordinalFirst;
+ Object.assign(book,planWorksites(region,book));
+ const day4=store.read(region,book);
+ assert.ok(day4.report.sent>0);
+ assert.equal(run.advance(5,index+1),index+1);
+ const day5=store.read(region,book);
+ assert.ok(day5.report.temporary>0&&day5.report.received>0);
+ const coverSlot=firstSlot+day5.careers.relief.find(id=>id>0)-1;
+ const witness=run.household(coverSlot);
+ verifyPayroll(region,book,firstSlot,day4,day5);
+ await resume();
+ assert.equal(run.advance(5,1),1);
+ assert.equal(store.read(region,book).digest,day5.digest);
+ assert.deepEqual(run.household(coverSlot),witness);
+
+ function verifyPayroll(d,b,origin,previous,current){
+  const {careers:c,report,flags,events}=current;
+  const before={report:previous.report,pressure:previous.pressure,cash:previous.cash,pantry:previous.pantry,funds:previous.careers.funds};
+  const {counts}=auditDistrict(d,b,current,before);
+  let hires=0,covers=0,coverPay=0;
+  const payroll=new Uint32Array(b.units),occupied=new Uint8Array(d.population);
+  for(let r=0;r<b.capacity;r++){
+   const i=c.holders[r]-1,sub=c.relief[r]-1;
+   if(previous.careers.holders[r]){
+    if(c.holders[r]!==previous.careers.holders[r])assert.fail('incumbent was displaced');
+   }else if(i>=0){
+    if(previous.flags[i]&employedFlag||(events[i]&7)!==1)assert.fail('hire took an occupied slot');
+    hires++;
+   }
+   if(i<0){if(sub>=0)assert.fail('covering a vacancy');continue}
+   if(occupied[i]++||!(flags[i]&employedFlag))assert.fail('two permanent appointments');
+   if(sub>=0){
+    if(occupied[sub]++||flags[sub]&employedFlag||!(flags[sub]&workedFlag)||
+      !(events[i]&32)||flags[i]&workedFlag||b.fixed[r])assert.fail('conflicting cover or double pay');
+    const incumbent=run.resident(origin+i),temp=run.resident(origin+sub);
+    assert.equal(incumbent.labourStatus,'employed');
+    assert.equal(incumbent.absence,'rest');
+    assert.equal(incumbent.earned,0);
+    assert.equal(incumbent.job.rank,r);
+    assert.equal(incumbent.job.start,temp.job.start);
+    assert.equal(incumbent.job.workplace.id,temp.job.workplace.id);
+    assert.equal(temp.labourStatus,'temporary');
+    assert.equal(temp.job.rank,r);
+    assert.equal(temp.earned,temp.paidShifts*incumbent.job.pay);
+    assert.ok(temp.paidShifts===1||temp.paidShifts===2);
+    assert.equal(run.resident(origin+i,temp.job.start).activity,'rest');
+    assert.equal(run.resident(origin+sub,temp.job.start).activity,'working');
+    for(const p of [incumbent,temp]){
+     const family=run.household(p.slot),h=upper(b.families,p.slot-origin)-1;
+     assert.equal(family.householdFirst,origin+b.families[h]);
+     assert.equal(family.receipt.openingCash,previous.cash[h]);
+     assert.equal(family.receipt.openingPantry,previous.pantry[h]);
+     assert.equal(family.closingCash,previous.cash[h]+family.earned+family.receipt.benefit-family.receipt.spent);
+    }
+    covers++;coverPay+=temp.earned;
+   }
+   const actual=sub>=0?sub:i;
+   if(flags[actual]&workedFlag)payroll[b.unit[r]]+=industries[b.sector[r]].jobs[b.role[r]].pay*(events[actual]&16?2:1);
+  }
+
+  assert.equal(hires,report.newHires);
+  assert.equal(report.employedNow,previous.report.employedNow+hires);
+  assert.equal(covers,report.temporary);
+  assert.equal(coverPay,counts.temporaryEarned);
+  assert.deepEqual(payroll,c.payroll);
+  assert.equal(totals(payroll),report.earned);
+  // Rebuild the next staffing plan from the isolated copy only. Cover
+  // expires, while yesterday's incumbent and permanent new hires stay.
+  const priorHolders=c.holders.slice(),priorCover=c.relief.slice();
+  const staffing=moveCareers(d,b,c,current.day+1,report,origin);
+  assignRelief({...staffing,day:current.day+1,origin,book:b,careers:c,prior:report,cash:current.cash,pressure:current.pressure});
+  for(let r=0;r<b.capacity;r++)if(priorHolders[r]){
+   const i=priorHolders[r]-1;
+   if(c.holders[r]!==priorHolders[r]||staffing.assignment[i]!==r||staffing.events[i])assert.fail('rehire of existing holder');
+   if(priorCover[r]&&c.relief[r])assert.fail('previous cover survived the rest day');
+  }
  }
 });
 

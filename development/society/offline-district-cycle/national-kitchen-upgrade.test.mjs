@@ -47,11 +47,11 @@ function install(path,v,legacyRoles){
  }finally{db.close()}
 }
 
-test('upgrading v3–v11 never replays a settled district or changes its wallet, rank, receipt or shipment',t=>{
+test('upgrading v3–v12 never replays a settled district or changes its wallet, rank, receipt or shipment',t=>{
  const dir=mkdtempSync(join(tmpdir(),'national-kitchen-history-'));
  t.after(()=>rmSync(dir,{recursive:true,force:true}));
- assert.equal(policy,'c38-local-day-v12');
- for(let v=3;v<=11;v++)for(const legacyRoles of v<7?[true]:[false,true]){
+ assert.equal(policy,'c38-local-day-v13');
+ for(let v=3;v<=12;v++)for(const legacyRoles of v<7?[true]:[false,true]){
   const path=join(dir,v+'-'+legacyRoles+'.db'),old=install(path,v,legacyRoles);
   const open=readOnly=>censusStore(path,layout,[],[],{readOnly});
   const read=store=>{
@@ -67,6 +67,7 @@ test('upgrading v3–v11 never replays a settled district or changes its wallet,
    }
    if(v>=5)assert.deepEqual([saved.receipts.spent[0],saved.receipts.benefits[0]],[36,2]);
    assert.equal(!!saved.careers?.relief,v>=6);assert.equal(!!saved.receipts?.joint,v>=8);
+   for(const field of ['orders','plates','aid'])assert.equal(saved.receipts?.[field],undefined);
    return saved;
   };
   let store=open(true),before;
@@ -81,22 +82,26 @@ test('upgrading v3–v11 never replays a settled district or changes its wallet,
    assert.deepEqual(store.reports(1).reports,[old.report]);
   }finally{store.close()}
   const check=new DatabaseSync(path,{readOnly:true});
-  try{assert.equal(check.prepare('SELECT version FROM local_census_version').get().version,marker(12,legacyRoles))}
+  try{assert.equal(check.prepare('SELECT version FROM local_census_version').get().version,marker(13,legacyRoles))}
   finally{check.close()}
   store=open(false);
   try{
    assert.equal(store.prepare(1).digest,plan.digest);
    assert.deepEqual(read(store),before);
    assert.equal(store.read(layout[1],book),null);
-   if(v===10){
-    // Both editions use the same binary columns. Finish the other
-    // district against the frozen manifest, then replay the day.
+   if(v>=10){
+    // New receipts have their own columns. Verify that nonzero values
+    // round-trip without shifting the other district's older byte layout.
     const pending=structuredClone(before);
     pending.report={...pending.report,...layout[1],policy,supplyDigest:plan.digest};
+    Object.assign(pending.receipts,{orders:Uint16Array.of(34),plates:Uint8Array.of(1,2),aid:Uint8Array.of(3)});
     store.commit(layout[1],null,pending,plan);
     assert.equal(store.prepare(1).complete,true);
     assert.deepEqual(store.reports(1).reports.map(r=>r.policy),[old.report.policy,policy]);
-    assert.equal(store.read(layout[1],book).report.policy,policy);
+    const upgraded=store.read(layout[1],book);
+    assert.equal(upgraded.report.policy,policy);
+    assert.deepEqual(upgraded.receipts,pending.receipts);
+    assert.deepEqual(upgraded.careers,pending.careers);
     assert.deepEqual(read(store),before);
    }
   }finally{store.close()}

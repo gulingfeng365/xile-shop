@@ -69,6 +69,23 @@ test('Worker settles all residents by district, restarts, seals groups and balan
    else if(op==='advance')data=await service.advance(day,x);
    else if(op==='close')data=await service.close(day);
    else if(op==='summary')data=await service.readDay(day);
+   else if(op==='dinner-samples'){
+    // Locate four actual transactions in a single decoded district. Only
+    // the local ordinals leave the test fixture, never a raw receipt.
+    const row=catalogue.rows.find(r=>r.district===x),district=await service.openDistrict(day,x);
+    const area=district.streetGroups()[0];
+    const found={};
+    for(let local=1;local<=Math.min(area.population,25000);){
+     const family=district.household(row.ordinalFirst+local-1,1080);
+     const kind=family.receipt.order?.kind;
+     if(kind&&(!found[kind]||kind==='restaurant'&&family.members.length>1)){
+      found[kind]=local;
+      if(Object.keys(found).length===4&&family.members.length>1&&kind==='restaurant')break;
+     }
+     local+=family.members.length;
+    }
+    data=found;
+   }
    else if(op==='inspect'){
     if(service.advance||service.close)throw Error('read-only');
     const slot=Number(x),id=service.districtOf(slot),district=await service.openDistrict(day,id);
@@ -165,7 +182,7 @@ test('Worker settles all residents by district, restarts, seals groups and balan
   // Check both ends of the largest settlement and the last national slot.
   const family=payload=>call('family',null,false,payload);
   const inputStore=await mf.getR2Bucket('INPUTS','driver'),samples=[];
-  const journeys=[];
+  const journeys=[],dinners=[];
   const inputs='national-life-inputs/'+root+'/';
   await inputStore.put(inputs+'catalogue.json',catalogue);
   for(const id of [first,busiest,last]){
@@ -185,6 +202,15 @@ test('Worker settles all residents by district, restarts, seals groups and balan
     assert.doesNotMatch(JSON.stringify(answer),/"(?:cid|slot|partnerBuyer|vehicleId|seat|employer|door|worldMs|coordinates)":/);
     assert.equal(await family({...query,local:p.population+1}),null);
     samples.push({query,answer});
+   }
+   if(id===first||id===busiest){
+    const found=await call('dinner-samples/1/'+id,id);
+    for(const [kind,local] of Object.entries(found)){
+     const query={epochId,epochAt,root,day:1,district:id,place:list[0].id,local,closedHash:JSON.parse(raw).closedHash};
+     const answer=await family(query);
+     assert.equal(answer?.family?.receipt?.order?.kind,kind);
+     dinners.push({query,answer});
+    }
    }
    if(id===last)continue;
    const p=list.find(p=>p.busRiders),schedule=streetSchedule(p);
@@ -217,6 +243,8 @@ test('Worker settles all residents by district, restarts, seals groups and balan
     }
    }
   }
+  assert.deepEqual([...new Set(dinners.map(r=>r.answer.family.receipt.order.kind))].sort(),
+   ['community','cooking','delivery','restaurant']);
   assert.equal(samples.at(-1).answer.family.members.length,4);
   assert.equal(samples.at(-1).answer.family.members.filter(m=>m.openingOccupation).length,2);
   t.diagnostic('private RPC checked '+samples.length+' household boundaries and '+journeys.length+' street selections');
@@ -224,7 +252,7 @@ test('Worker settles all residents by district, restarts, seals groups and balan
   for(const patch of [{day:2},{district:last},{place:'../escape'},{epochAt:epochAt-1},{root:'0'.repeat(64)}])
    assert.equal(await family({...example,...patch}),null);
   if(process.env.NATIONAL_LIFE_SAVE_REPORT){
-   writeFileSync(process.env.NATIONAL_LIFE_SAVE_REPORT+'.families.json',JSON.stringify([...samples,...journeys]),{flag:'wx'});
+   writeFileSync(process.env.NATIONAL_LIFE_SAVE_REPORT+'.families.json',JSON.stringify([...samples,...journeys,...dinners]),{flag:'wx'});
    const objects={};
    for(const path of ['progress','reports/1','national-life/'+root+'/1/complete',streetPath(first),streetPath(busiest),streetPath(last)]){
     const file=await bucket.get(prefix+path),body=await file.text();

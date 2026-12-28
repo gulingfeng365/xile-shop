@@ -3,6 +3,8 @@
 // catalogue jobs, daily amounts and time ranges are published. Never CIDs,
 // addresses, walking coordinates, other households, or employer accounts.
 import {planEvening,eveningBlocks,eveningActivities} from './offline-district-cycle/national-evening.mjs';
+import {marketQuotes,mealKinds,servicePrice} from './offline-district-cycle/national-dining.mjs';
+import {adultShare} from './offline-district-cycle/national-wallets.mjs';
 import {markets,establishment} from '../../site/city2d-employment.js';
 import {industries,jobAt} from '../../site/city2d-jobs.js';
 export const lifeFamilyMode='owner-approved-model-households-v1';
@@ -12,7 +14,10 @@ const amount=(r,keys)=>keys.every(k=>nat(r[k]));
 const sum=(rows,k)=>rows.reduce((n,r)=>n+r[k],0);
 const homeTypes=['house','low-rise','high-rise'];
 const events=[null,'continuing','hire','promotion','transfer','separation','training','studying','inactive','cover'];
-const activities=[...eveningActivities,'home','outbound','working','returning','shopping','study','training','seeking','inactive','retired','rest','cancelled'];
+const atHome=[...eveningActivities,'cooking'];
+const mealTrips=['market','eatingOut','accompanying','takeout','collectMeal'];
+const cities=new Map(markets.map(m=>[m.id,m.city]));
+const activities=[...atHome,...mealTrips,'workLunch','schoolLunch','home','outbound','working','returning','shopping','study','training','seeking','inactive','retired','rest','cancelled'];
 const modes=[null,'home','work','walk','waiting','bus','collect'];
 const catalogue=new Map(markets.map(row=>[row.id+'/'+row.sector,row.key]));
 export const validModelPlace=s=>typeof s==='string'&&/^[A-Z0-9-]{3,40}\/(?:main|satellite|town|village|hamlet|dispersed)\/[0-9]{4,7}$/.test(s);
@@ -29,7 +34,7 @@ function position(job,district,title,opening=false){
   pay:descriptor.pay,...(opening?{}:{destination:job.destination})};
 }
 
-function readMember(m,expected,district){
+function readMember(m,expected,district,hasMenu){
  if(!m||m.local!==expected||!['minor','workingAge','retired'].includes(m.ageGroup)||
   !(m.ageGroup==='workingAge'?['employed','temporary','inactive','student','seeking'].includes(m.labourStatus):m.ageGroup===m.labourStatus)||
   !events.includes(m.event)||
@@ -43,40 +48,94 @@ function readMember(m,expected,district){
  const work=position(m.work,district,m.occupation),openingWork=position(m.openingWork,district,m.openingOccupation,true);
  if((m.occupation===null?m.work!=null:!work)||(m.openingOccupation===null?m.openingWork!=null:!openingWork)||
   m.earned!==(work?.pay??0)*m.paidShifts)return null;
- let minute=0,active=0,shop=0;
+ if(hasMenu&&(!amount(m,['openingPocket','pocket'])||![null,'work','school'].includes(m.lunch)||
+  m.lunch==='work'&&!m.paidShifts||m.lunch==='school'&&!['minor','student'].includes(m.labourStatus)||
+  m.lunch&&!m.servings))return null;
+ let minute=0,active=0,shop=0,lunches=0;
  const timeline=[];
  for(const block of m.timeline){
   if(!Array.isArray(block)||block.length!==4)return null;
   const [a,b,what,mode]=block;
   if(a!==minute||!positive(b)||a>=b||b>1440||!activities.includes(what)||!modes.includes(mode))return null;
-  if(what==='working')active+=b-a;
+  if(what==='working'||what==='workLunch')active+=b-a;
+  if(what==='workLunch'||what==='schoolLunch'){
+   if(!hasMenu||what!==m.lunch+'Lunch'||a!==690||b!==710||mode!==(m.lunch==='work'?'work':null))return null;
+   lunches++;
+  }
   if(what==='shopping')shop+=b-a;
   timeline.push([a,b,what,mode]);
   minute=b;
  }
- if(minute!==1440||active!==m.paidShifts*240||shop!==Number(m.buyer)*60)return null;
+ if(lunches!==Number(hasMenu&&!!m.lunch)||minute!==1440||active!==m.paidShifts*240||shop!==Number(m.buyer)*60)return null;
  const {local,ageGroup,labourStatus,occupation,openingOccupation,event,earned,paidShifts,servings,buyer,daysWithoutFood}=m;
  return {local,ageGroup,labourStatus,occupation,openingOccupation,work,openingWork,
-  event,earned,paidShifts,servings,buyer,daysWithoutFood,timeline};
+  event,earned,paidShifts,servings,buyer,daysWithoutFood,timeline,
+  ...(hasMenu?{openingPocket:m.openingPocket,pocket:m.pocket,lunch:m.lunch}:{})};
 }
 
 // Rebuild the at-home plan from the approved travel windows, portions
 // and final local pickup. Never show a meal to a resident with no food.
-function matchesEvening(day,first,members,sharedReady){
+function matchesEvening(day,first,members,sharedReady,order){
  const entries=members.map(m=>{
   let returnAt=0;
   for(const [,end,what] of m.timeline){
-   if(what!=='home'&&!eveningActivities.includes(what))returnAt=end;
+   if(what!=='home'&&!atHome.includes(what))returnAt=end;
   }
-  return {minor:m.ageGroup==='minor',buyer:m.buyer,servings:m.servings,returnAt};
+  const minor=m.ageGroup==='minor',atTable=order?.kind==='restaurant'&&!(minor&&m.lunch);
+  return {minor,buyer:m.buyer,servings:m.servings-Number(!!m.lunch)-Number(atTable),returnAt};
  });
+ if(entries.some(e=>e.servings<0))return false;
  const plan=planEvening(day,first,entries,sharedReady);
  if(!plan)return false;
  return members.every((m,i)=>{
   const expected=eveningBlocks(plan,i,entries[i]);
-  const actual=m.timeline.filter(b=>eveningActivities.includes(b[2]));
+  if(order?.kind==='cooking'&&expected[0]?.[2]==='preparing')expected[0][2]='cooking';
+  const actual=m.timeline.filter(b=>atHome.includes(b[2]));
   return expected.length===actual.length&&expected.every((b,j)=>b.every((value,k)=>value===actual[j][k]));
  });
+}
+
+function menuFor({receipt:b,day,district,closingCash},members){
+ const {order:o,packSales,mealSales,mealAid,otherPortions}=b;
+ const adults=members.filter(m=>m.ageGroup!=='minor');
+ let charge=0,servings=0,adult=0,party=members.length;
+ if(!amount(b,['packSales','mealSales','mealAid','otherPortions'])||!nat(packSales+mealSales)||
+  b.spent!==packSales+mealSales-mealAid||mealAid>64||mealAid&&(b.donated||b.joint||closingCash))return null;
+ let order=null;
+ if(o!==null){
+  const kind=mealKinds.indexOf(o?.kind),city=cities.get(district);
+  if(kind<=0||city===undefined||!positive(o.count)||o.count>8||!adults.some(a=>a.local===o.adult)||
+   ![1020,1080].includes(o.start)||o.end!==o.start+60)return null;
+  const q=marketQuotes(city,day)[(o.start-1020)/60];
+  const {count,start,end,paid}=o;
+  if(kind===1&&count%2||paid!==servicePrice(kind,count,q.price))return null;
+  order={kind:o.kind,count,start,end,adult:o.adult,paid,item:kind===1?q.item:null};
+  charge=paid;servings=count;
+ }
+ for(const m of members){
+  if(m.ageGroup==='minor'){
+   if(m.pocket||m.openingPocket)return null;
+   if(m.lunch)party--;
+  }else{
+   if(m.openingPocket!==adultShare(b.openingCash,adults.length,adult)||m.pocket!==adultShare(closingCash,adults.length,adult))return null;
+   adult++;
+  }
+  if(m.lunch){servings++;charge+=m.lunch==='work'?6:4}
+  const trip=m.timeline.filter(s=>mealTrips.includes(s[2]));
+  const expected=order?.kind==='restaurant'?(m.ageGroup==='minor'&&m.lunch?'accompanying':'eatingOut'):
+   order?.adult===m.local?{cooking:'market',delivery:'takeout',community:'collectMeal'}[order.kind]:null;
+  if(!expected){if(trip.length)return null;continue}
+  let minute=order.start;
+  for(const [a,b,what,mode] of trip){
+   if(a!==minute||what!==expected||!(what==='takeout'?mode==='home':['walk','collect'].includes(mode)))return null;
+   minute=b;
+  }
+  if(minute!==order.end)return null;
+ }
+ if(order?.kind==='cooking'&&order.count>2*members.length||order?.kind==='community'&&order.count>party||
+  (order?.kind==='restaurant'||order?.kind==='delivery')&&order.count!==party||
+  charge!==mealSales||servings!==otherPortions)return null;
+ return {order,packSales,mealSales,mealAid,otherPortions};
 }
 
 export function publicModelHousehold(family,{day,district,place,local,population,lastPickup}){
@@ -87,20 +146,24 @@ export function publicModelHousehold(family,{day,district,place,local,population
   local<family.first||local>=family.first+family.members.length||!family.receipt||
   !amount(family,['closingCash','pantry','earned','served']))return null;
  const {first,homeType,closingCash,pantry,earned,served}=family;
- const members=family.members.map((m,i)=>readMember(m,first+i,district));
+ const hasMenu=family.receipt.packSales!==undefined;
+ const members=family.members.map((m,i)=>readMember(m,first+i,district,hasMenu));
  if(members.includes(null)||members.every(m=>m.ageGroup==='minor')||sum(members,'earned')!==earned||
   sum(members,'servings')!==served||!amount(family.receipt,['openingCash','openingPantry','spent','bought',
    'benefit','donated','received','incoming']))return null;
  const {openingCash,openingPantry,spent,bought,benefit,donated,received,incoming,joint}=family.receipt;
  if(joint!==null&&(!joint||![15,18,24].includes(joint.price)||typeof joint.lead!=='boolean'||
   joint.paid!==(joint.lead?Math.ceil(joint.price/2):Math.floor(joint.price/2))))return null;
- const ordinary=bought-Number(!!joint?.lead),cost=spent-(joint?.paid??0);
- if(received&&!nat(lastPickup)||!matchesEvening(day,first,members,received?lastPickup:0)||
+ const menu=hasMenu?menuFor(family,members):null;
+ if(hasMenu&&!menu||!hasMenu&&members.some(m=>m.timeline.some(b=>mealTrips.includes(b[2]))))return null;
+ const retail=menu?.packSales??spent,other=menu?.otherPortions??0;
+ const ordinary=bought-Number(!!joint?.lead),cost=retail-(joint?.paid??0);
+ if(received&&!nat(lastPickup)||!matchesEvening(day,first,members,received?lastPickup:0,menu?.order)||
   ordinary<0||cost<15*ordinary||cost>24*ordinary||incoming!==ordinary*2+Number(!!joint)||
-  members.filter(m=>m.buyer).length!==Number(spent>0)||received&&donated||
+  members.filter(m=>m.buyer).length!==Number(retail>0)||received&&donated||
   !nat(openingCash+benefit+earned)||openingCash+benefit+earned!==closingCash+spent||
-  !nat(openingPantry+incoming+received)||openingPantry+incoming+received!==pantry+served+donated)return null;
- const receipt={openingCash,openingPantry,spent,bought,benefit,donated,received,incoming,
+  !nat(openingPantry+incoming+received+other)||openingPantry+incoming+received+other!==pantry+served+donated)return null;
+ const receipt={...menu,openingCash,openingPantry,spent,bought,benefit,donated,received,incoming,
   joint:joint&&{lead:joint.lead,paid:joint.paid,price:joint.price}};
  return {modelOnly:true,day,district,place,local,first,homeType,closingCash,pantry,earned,served,receipt,members};
 }
@@ -111,7 +174,8 @@ export function householdProjection(reader,firstSlot,request){
  const {day,district,place,local}=request;
  const data=reader.household(firstSlot+local-1,0);
  if(!data.receipt||data.day!==day||data.district!==district||data.place!==place)return null;
- const {closingCash,pantry,earned,served,receipt}=data;
+ const {closingCash,pantry,earned,served}=data,receipt={...data.receipt};
+ if(receipt.order)receipt.order={...receipt.order,adult:receipt.order.adult-firstSlot+1};
  const members=data.members.map(m=>{
   const {ageGroup,labourStatus,event,paidShifts,earned,servings,buyer,daysWithoutFood}=m,timeline=[];
   for(const [activity,mode] of reader.dayTrace(m.slot).points){
@@ -119,7 +183,7 @@ export function householdProjection(reader,firstSlot,request){
    if(last&&last[2]===activity&&last[3]===mode)last[1]++;
    else timeline.push([at,at+1,activity,mode]);
   }
-  return {local:m.slot-firstSlot+1,ageGroup,labourStatus,occupation:m.job?.title??null,
+  return {local:m.slot-firstSlot+1,openingPocket:m.openingPocket,pocket:m.pocket,lunch:m.lunch,ageGroup,labourStatus,occupation:m.job?.title??null,
    openingOccupation:m.openingJob?.title??null,work:m.job,openingWork:m.openingJob,event,earned,paidShifts,servings,buyer,daysWithoutFood,timeline};
  });
  return publicModelHousehold({modelOnly:true,day,district,place,local,first:data.householdFirst-firstSlot+1,

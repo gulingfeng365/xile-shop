@@ -6,6 +6,22 @@ import {join} from 'node:path';
 import {DatabaseSync} from 'node:sqlite';
 import {openNationalWorkday} from './national-workday.mjs';
 
+function verifyFood(r,prior){
+ const hot=r.workMeals+r.schoolMeals+r.communityMeals+r.restaurantMeals+r.deliveryMeals;
+ assert.equal(r.openingInventory,prior?.inventory??2*r.population-r.minor);
+ assert.equal(r.openingFresh,prior?.freshLeft??0);
+ assert.equal(r.openingKitchen,prior?.kitchenLeft??0);
+ assert.equal(r.aidLimit,Math.floor((prior?.spent??0)/5));
+ assert.ok(r.mealAid<=r.aidLimit);
+ assert.equal(r.spent,r.packSales+r.mealSales-r.mealAid);
+ assert.equal(r.inventory+r.bought+r.kitchenPacks,r.openingInventory+r.produced+r.received-r.sent);
+ assert.equal(r.openingKitchen+2*r.kitchenPacks,hot+r.kitchenLeft);
+ assert.equal(r.openingFresh+5*r.produceCrates,r.homeCooked+r.freshLeft);
+ assert.ok(r.kitchenLeft>=0&&r.kitchenLeft<2&&r.freshLeft>=0&&r.freshLeft<5);
+ assert.equal(r.homeCooked%2,0);
+ assert.equal((prior?.pantry??0)+2*r.bought+hot+r.homeCooked,r.pantry+r.portions);
+}
+
 test('national census resumes at a district boundary and conserves two full workdays',{skip:process.env.CITY_NATIONAL!=='1'},async t=>{
  const dir=mkdtempSync(join(tmpdir(),'local-census-')),path=join(dir,'day.db');
  let run=await openNationalWorkday(path);
@@ -13,6 +29,8 @@ test('national census resumes at a district boundary and conserves two full work
  const opening=run.opening(),before=run.resident(24999999,600);
  const family=run.household(25000000,600);
  assert.equal(family.receipt,null);
+ assert.ok(family.members.every(x=>x.ageGroup==='minor'?x.pocket===0:x.pocket>0));
+ assert.equal(family.members.reduce((n,x)=>n+x.pocket,0),family.closingCash);
  assert.equal(family.householdFirst,24999997);
  assert.equal(family.members.length,4);
  assert.equal(family.members.filter(x=>x.job).length,2);
@@ -53,6 +71,12 @@ test('national census resumes at a district boundary and conserves two full work
  assert.equal(new Set(places.map(p=>p.id)).size,18138);
  assert.equal(a.employedNow,11791445);
  assert.equal(a.newHires,0);
+ assert.equal(a.openingCash,2614527483);
+ assert.equal(a.resting,1685249);
+ assert.equal(a.hungry,0);
+ assert.equal(a.unmet,0);
+ for(const channel of ['workMeals','schoolMeals','communityMeals','restaurantMeals','deliveryMeals','deliveries','homeCooked','bought'])
+  assert.ok(a[channel]>0,channel);
  assert.equal(a.advertised,0);
  assert.equal(a.reserved,3780);
  assert.equal(a.units,768678);
@@ -94,7 +118,7 @@ test('national census resumes at a district boundary and conserves two full work
  for(const r of reports){
   assert.equal(r.tasks.flat().reduce((x,y)=>x+y),r.paidShifts);
   assert.equal(r.openingCash+r.earned+r.residentReturn,r.spent+r.cash);
-  assert.equal(r.inventory+r.bought,r.produced);
+  verifyFood(r);
   assert.equal(r.commuteLegs,2*r.worked);
   assert.equal(r.fedPeople+r.hungry,r.population);
  }
@@ -115,7 +139,8 @@ test('national census resumes at a district boundary and conserves two full work
  const familyToday=run.household(25000000);
  const {receipt}=familyToday;
  assert.equal(familyToday.closingCash,family.closingCash+familyToday.earned+receipt.benefit-receipt.spent);
- assert.equal(familyToday.served+familyToday.pantry,receipt.incoming+receipt.received-receipt.donated);
+ assert.equal(familyToday.served+familyToday.pantry,receipt.openingPantry+receipt.incoming+receipt.otherPortions+receipt.received-receipt.donated);
+ assert.equal(receipt.spent,receipt.packSales+receipt.mealSales-receipt.mealAid);
  assert.equal(familyToday.earned,familyToday.members.reduce((s,p)=>s+p.earned,0));
  const {start,end,depart,arrive}=person.job;
  assert.deepEqual([depart-1,depart,start,end,arrive].map(m=>resident(m).activity),
@@ -136,7 +161,9 @@ test('national census resumes at a district boundary and conserves two full work
  assert.throws(()=>run.slotForOpening(1.5));
  assert.equal(run.advance(2,16),16);
  const partial=run.snapshot(2);
- assert.ok(partial.transfers.length);
+ // With opening stocks, day two has no unmet order to ship.
+ // The opening-jobs test resumes a nonempty day-four manifest.
+ assert.deepEqual(partial.transfers,[]);
  run.close();
  run=await openNationalWorkday(path);
  assert.equal(run.advance(2),280);
@@ -148,16 +175,18 @@ test('national census resumes at a district boundary and conserves two full work
  assert.equal(b.sent,b.received);
  assert.equal(b.productionTax,b.residentReturn);
  assert.ok(b.residentReturn>0&&b.relievedHomes>0);
- assert.ok(b.sent>0);
+ assert.equal(b.sent,0);
  assert.equal(b.freightPaid,b.freightEarned);
  assert.equal(b.cash,a.cash+b.earned+b.residentReturn-b.spent);
  assert.equal(a.businessCash+a.cash,b.businessCash+b.cash);
- assert.equal(a.inventory+b.produced,b.bought+b.inventory);
+ assert.equal(a.inventory+b.produced,b.bought+b.inventory+b.kitchenPacks);
+ const next=run.snapshot(2).reports;
+ const previous=new Map(reports.map(r=>[r.district,r]));
+ for(const r of next)verifyFood(r,previous.get(r.district));
  assert.equal(b.unmet+b.portions,2*b.population-b.minor);
- assert.equal(a.pantry+2*b.bought,b.pantry+b.portions);
+ assert.equal(a.pantry+2*b.bought+b.workMeals+b.schoolMeals+b.communityMeals+b.restaurantMeals+b.deliveryMeals+b.homeCooked,b.pantry+b.portions);
  assert.equal(b.unmet,b.stockGap+b.unaffordable);
- assert.ok(b.sharedPortions>0&&b.giftPacks<=b.donorHomes&&b.giftPacks<=b.bought);
- assert.ok(b.soldOut>0&&b.unaffordable>0);
+ assert.deepEqual([b.sharedPortions,b.giftPacks,b.soldOut,b.unaffordable,b.hungry,b.unmet],[0,0,0,0,0,0]);
  assert.deepEqual(resident(0).job.workplace,person.job.workplace);
  assert.equal(resident(0).job.rank,person.job.rank);
  assert.throws(()=>run.advance(1));

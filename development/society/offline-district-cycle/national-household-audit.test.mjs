@@ -13,6 +13,8 @@ import {startCareers,attributes,eligible,entryStatus} from './national-careers.m
 import {openNationalWorkday} from './national-workday.mjs';
 import {censusStore} from './national-store.mjs';
 import {nationalLayout} from './national-layout.mjs';
+import {simulateDistrict} from './national-kernel.mjs';
+import {foodMetrics,kitchenMetrics} from './national-dining.mjs';
 import {auditDistrict,summarizeAudits} from './national-household-audit.mjs';
 
 test('audit every resident, household and unit from two isolated, committed district heads',
@@ -50,6 +52,9 @@ test('audit every resident, household and unit from two isolated, committed dist
   assert.equal(full.counts.units,book.units);
   assert.equal(full.counts.singleShifts+2*full.counts.doubleShifts,state.report.paidShifts);
   assert.equal(full.counts.longHungry,0);
+  assert.equal(full.counts.hungry,0);
+  for(const key of foodMetrics)assert.equal(full.counts[key],state.report[key],key);
+  assert.equal(full.counts.spent,full.counts.packSales+full.counts.mealSales-full.counts.mealAid);
   rows.push(full);
   if(rows.length>1)continue;
 
@@ -69,13 +74,19 @@ test('audit every resident, household and unit from two isolated, committed dist
   // Exchange one two-coin payment between equally funded, positive
   // recipients of this settlement. Every opening and closing total,
   // the number of recipients and the old two-coin bound still match.
-  const {benefits,spent}=receipts;
+  const {benefits}=receipts;
   let winner=-1,other=-1;
   for(const {home,end} of book.places){
    const pending=new Map();
    for(let h=home;h<end;h++){
     if(!benefits[h])continue;
-    const initial=state.cash[h]+spent[h]-benefits[h];
+    // At the return queue neither retail packs nor individual meals
+    // have been charged. Reconstruct that instant from opening wages.
+    let initial=before.cash[h];
+    for(let i=book.families[h];i<book.families[h+1];i++)if(state.flags[i]&workedFlag){
+     const rank=book.assignment[i];
+     initial+=industries[book.sector[rank]].jobs[book.role[rank]].pay*(events[i]&16?2:1);
+    }
     const prior=pending.get(initial);
     if(prior!==undefined&&Math.abs(benefits[prior]-benefits[h])===2){
      winner=benefits[prior]>benefits[h]?prior:h;
@@ -94,6 +105,12 @@ test('audit every resident, household and unit from two isolated, committed dist
   const i=state.flags.findIndex(f=>f&workedFlag);
   corrupt(events,i,events[i]^16,/payroll/);
   corrupt(careers.holders,1,careers.holders[0]);
+  const order=receipts.orders.findIndex(code=>code>0),lunch=receipts.plates.findIndex(p=>p===1);
+  assert.ok(order>=0&&lunch>=0);
+  corrupt(receipts.orders,order,7,/service buyer/);
+  corrupt(receipts.plates,lunch,2,/school lunch/);
+  corrupt(receipts.aid,0,1);
+  for(const key of [...foodMetrics,...kitchenMetrics])corrupt(report,key,report[key]+1);
   corrupt(receipts.packs,0,6);
   corrupt(receipts.spent,0,receipts.spent[0]+1,/quote/);
   corrupt(receipts.shared,0,12);
@@ -119,29 +136,19 @@ test('audit every resident, household and unit from two isolated, committed dist
   }
   assert.deepEqual(audit(before),full);
 
-  // The same opening day also reconciles without the v6 coverage vector.
+  // Orders cannot be silently ignored by relabelling a paid day.
   const legacy=structuredClone(state);
   legacy.report.policy='c38-local-day-v5';
   delete legacy.careers.relief;
   delete legacy.receipts.joint;
   for(const p of [legacy.report,...legacy.report.places])delete p.temporary;
-  if(!report.jointPacks)assert.deepEqual(auditDistrict(d,book,legacy,before),full);
-  else assert.throws(()=>auditDistrict(d,book,legacy,before),/household audit/);
+  assert.throws(()=>auditDistrict(d,book,legacy,before),/household audit/);
 
-  // Synthetic streak counters test the reporting split, not a claim
-  // about the previous dates of this one-day fixture. The same
-  // weekday preserves the original rest rotation.
-  report.day=state.day=8;
-  for(const p of report.places)p.day=8;
-  for(let i=0;i<state.pressure.length;i++)if(state.pressure[i])state.pressure[i]=7;
+  // Same weekday and same market price cycle. Only the appointment
+  // under review changes, with the actual v13 orders retained.
+  report.day=state.day=15;
+  for(const p of report.places)p.day=15;
   const c=audit().counts;
-  assert.ok(c.longHungry>0);
-  assert.equal(c.longHungry,c.hungry);
-  assert.equal(c.longHungry,c.longMinor+c.longRetired+c.longWorkingAge);
-  assert.equal(c.longHungry,c.longWithWages+c.longWithoutWages);
-  assert.equal(c.longWithoutWages,c.longWithNoIncome+c.longBenefitOnly);
-  assert.equal(c.longHungry,c.longWithJob+c.longWithoutJob);
-  assert.equal(c.longHungry,c.longBudgetOnly+c.longStockOnly+c.longMixed);
 
   // Synthetic substitution on a paid local shift. Keep the original
   // worker, cohort and wages but appoint a resting resident to the post.
@@ -149,14 +156,14 @@ test('audit every resident, household and unit from two isolated, committed dist
   const available=new Map();
   for(const [k,p] of book.places.entries()){
    for(let j=p.first;j<book.families[p.end];j++){
-    if(!(flags[j]&15)&&!(events[j]&7)&&(origin+j+8)%7===0)available.set(k*4+j%4,j);
+    if(!(flags[j]&15)&&!(events[j]&7)&&(origin+j+report.day)%7===0)available.set(k*4+j%4,j);
    }
   }
   const rank=careers.holders.findIndex((id,r)=>{
    const w=id-1,s=book.sector[r],j=book.role[r],place=book.places[book.sites[r]];
    const skill=careers.experience[w]-(events[w]&16?2:1);
    return !book.fixed[r]&&[6,7,8,10].includes(s)&&(flags[w]&workedFlag)&&
-    !entryStatus(w,origin,8)&&eligible(attributes(w,skill,origin),s,j)&&
+    !entryStatus(w,origin,report.day)&&eligible(attributes(w,skill,origin),s,j)&&
     w>=place.first&&w<book.families[place.end]&&available.has(book.sites[r]*4+w%4);
   });
   assert.ok(rank>=0);
@@ -192,4 +199,66 @@ test('audit every resident, household and unit from two isolated, committed dist
  assert.throws(()=>summarizeAudits([rows[0],rows[0]]),/summary scope/);
  assert.throws(()=>summarizeAudits([rows[0],{...rows[1],day:2}]),/summary scope/);
  assert.equal(summarizeAudits([rows[0],{...rows[1],verifiedBefore:false}]).verifiedBefore,false);
+});
+
+test('a simulated supply interruption carries seven missed days and distinguishes exhausted stock from no money',
+ {skip:process.env.CITY_NATIONAL!=='1'},async()=>{
+ const layout=await nationalLayout(),index=layout.length-1,d=layout[index];
+ const book=openingRoster(d),origin=populationIndexInfo().districts[index].ordinalFirst;
+ Object.assign(book,planWorksites(d,book));
+ // Isolated stress case. Begin AFTER the opening day, with no stocks,
+ // payroll funds, imports or yesterday's sales. One household has also
+ // exhausted its savings. No post-hoc hunger or meal flags are injected.
+ const cash=initialSavings(d,book,(await incomeByDistrict()).get(d.district));
+ cash[0]=0;
+ const careers=startCareers(d,book);
+ careers.funds.fill(0);
+ const report={district:d.district,day:1,population:d.population,minor:d.places.reduce((n,p)=>n+p.minor,0),
+  cash:cash.reduce((n,v)=>n+v,0),businessCash:0,spent:0,bought:0,produced:0,soldOut:0,inventory:0};
+ const plan={moves:new Map([[d.district,{received:0,sent:0,freightPaid:0,freightEarned:0}]])};
+ let state={report,careers,cash,pantry:new Uint8Array(cash.length),pressure:new Uint8Array(d.population)};
+ // Contrast an interruption of funding alone. Half the households
+ // have no money. Volunteers have enough reserves for paid gifts, and
+ // stores have opening stocks but no previous sales for discounts.
+ const fundedShelf=structuredClone(state);
+ fundedShelf.report.inventory=2*d.population-report.minor;
+ for(let h=0;h<cash.length;h++)fundedShelf.cash[h]=h%2?240:0;
+ fundedShelf.report.cash=fundedShelf.cash.reduce((n,v)=>n+v,0);
+ const sale=simulateDistrict(d,book,2,fundedShelf,null,origin,plan,true),shared=sale.audit.counts;
+ assert.equal(shared.soldOut,0);
+ assert.equal(shared.mealAid,0);
+ assert.ok(shared.unaffordable>0&&shared.sharedPortions>0&&shared.giftPacks>0);
+ assert.ok(shared.giftPacks<=shared.donorHomes&&shared.giftPacks<=shared.bought);
+ assert.equal(shared.sharedPortions,sale.receipts.shared.reduce((n,v)=>n+Math.max(0,v),0));
+ assert.equal(sale.receipts.shared.reduce((n,v)=>n+v,0),0);
+ for(let day=2;day<=8;day++){
+  state=simulateDistrict(d,book,day,state,null,origin,plan,true);
+  const c=state.audit.counts;
+  assert.ok(c.soldOut>0&&c.unaffordable>0&&c.stockGap>0);
+  assert.equal(c.stockGap+c.unaffordable,c.unmet);
+  assert.equal(c.hungry,d.population);
+  assert.equal(c.longHungry,day===8?c.hungry:0);
+  assert.equal(c.earned+c.spent+c.portions,0);
+  assert.ok(state.pressure.every(x=>x===day-1));
+ }
+ const c=state.audit.counts;
+ assert.equal(c.longHungry,c.longMinor+c.longRetired+c.longWorkingAge);
+ assert.equal(c.longHungry,c.longWithWages+c.longWithoutWages);
+ assert.equal(c.longWithoutWages,c.longWithNoIncome+c.longBenefitOnly);
+ assert.equal(c.longHungry,c.longWithJob+c.longWithoutJob);
+ assert.equal(c.longHungry,c.longBudgetOnly+c.longStockOnly+c.longMixed);
+ assert.ok(c.longBudgetOnly>0&&c.longStockOnly>0);
+
+ // An empty shelf has no new-channel charges. The same balances and
+ // hunger counts must reconcile against an actual v5-shaped frame.
+ const legacy=structuredClone(state);
+ legacy.report.policy='c38-local-day-v5';
+ delete legacy.careers.relief;
+ for(const key of ['joint','orders','plates','aid'])delete legacy.receipts[key];
+ for(const p of [legacy.report,...legacy.report.places]){
+  for(const key of ['temporary','retailSupport','jointPacks',...kitchenMetrics,...foodMetrics])delete p[key];
+ }
+ const expected={...c};
+ for(const key of foodMetrics)delete expected[key];
+ assert.deepEqual(auditDistrict(d,book,legacy).counts,expected);
 });

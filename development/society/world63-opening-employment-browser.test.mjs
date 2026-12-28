@@ -9,6 +9,107 @@ import {lifeFamilyMode} from './world63-national-life-family.mjs';
 import {lifeReportMode,lifeNamespace} from './world63-national-life-report.mjs';
 import {world63OwnerEntry} from './world63-owner-entry.mjs';
 
+const number=n=>n.toLocaleString('zh-CN');
+const meals={cooking:['买菜自炊','买菜'],restaurant:['餐厅堂食','餐厅堂食'],
+ delivery:['外卖','等候和接收外卖'],community:['社区简餐','社区取餐']};
+
+async function checkAreaMenu(page,r){
+ const menu=page.locator('[data-life-dining="'+(r.district??'national')+'"]');
+ await menu.locator('summary').click({timeout:5000});
+ const values=await menu.locator('dl > div').evaluateAll(rows=>Object.fromEntries(
+  rows.map(row=>[row.querySelector('dt').innerText,row.querySelector('dd').innerText])));
+ const keys={'单位食堂（份）':'workMeals','学校食堂（份）':'schoolMeals','买菜自炊（份）':'homeCooked',
+  '餐厅堂食（份）':'restaurantMeals','外卖（份）':'deliveryMeals','社区简餐（份）':'communityMeals',
+  晚餐订单:'mealOrders',外卖订单:'deliveries',餐包金额:'packSales',其他餐食及食材:'mealSales',
+  餐费抵扣:'mealAid',获得抵扣的家庭:'aidHomes',家庭实付:'spent'};
+ assert.equal(r.mealAid,0);assert.equal(r.aidHomes,0); // First day: no prior sales.
+ assert.equal(r.spent,r.mealSales+r.packSales-r.mealAid);
+ for(const [label,key] of Object.entries(keys))assert.equal(values[label],number(r[key]),key);
+ assert.match(await menu.innerText(),/0\.249.*3\.63/);
+ await menu.locator('summary').click();
+}
+
+async function checkSettlementMenu(control,r){
+ const menu=control('food');
+ await menu.locator('summary').click();
+ const rendered=await menu.innerText();
+ for(const [label,key] of [['单位','workMeals'],['学校','schoolMeals'],['自炊','homeCooked'],
+  ['堂食','restaurantMeals'],['外卖','deliveryMeals'],['社区简餐','communityMeals'],['实付','spent']])
+  assert.ok(rendered.includes(label+' '+number(r[key])+(key==='spent'?' 联邦币':' 份')),key);
+ assert.match(rendered,/抵扣 0，实付/);
+ await menu.locator('summary').click();
+}
+
+async function checkHouseholdMenu(control,h,coverage){
+ const {members,receipt:b,closingCash}=h;
+ assert.equal(b.mealAid,0);
+ assert.equal(b.spent,b.packSales+b.mealSales-b.mealAid);
+ assert.equal(b.openingCash+h.earned+b.benefit,closingCash+b.spent);
+ assert.equal(b.openingPantry+b.incoming+b.otherPortions+b.received,h.pantry+h.served+b.donated);
+ assert.equal(await control('receipt').innerText(),'餐包 '+number(b.packSales)+'，其他餐食和食材 '+number(b.mealSales)+
+  '，餐费抵扣 0，实付 '+number(b.spent)+' 联邦币。');
+ assert.ok((await control('budget').innerText()).includes('全家进餐 '+number(h.served)+' 份'));
+ if(!b.bought&&b.otherPortions&&h.served)coverage.add('withoutPacks');
+ const cards=control('member'),adults=members.filter(m=>m.ageGroup!=='minor').length;
+ assert.equal(await cards.count(),members.length);
+ const share=(total,i)=>Math.floor(total/adults)+Number(i<total%adults);
+ let adult=0;
+ await control('minute').fill('690');
+ for(const [i,p] of members.entries()){
+  const card=cards.nth(i);
+  assert.equal(await card.getAttribute('data-local'),String(p.local));
+  const wallet=await card.locator('[data-street="pocket"]').innerText();
+  if(p.ageGroup==='minor'){
+   assert.equal(p.openingPocket,0);assert.equal(p.pocket,0);
+   assert.match(wallet,/未成年.*钱包 0/);coverage.add('minor');
+  }else{
+   assert.equal(p.openingPocket,share(b.openingCash,adult));
+   assert.equal(p.pocket,share(closingCash,adult++));
+   assert.equal(wallet,'钱包 · 日初 '+number(p.openingPocket)+' → 日末 '+number(p.pocket)+' 联邦币');
+   if(adults>1)coverage.add('sharedWallet');
+  }
+  const lunch=card.locator('[data-street="lunch"]');
+  assert.equal(await lunch.count(),Number(!!p.lunch));
+  if(!p.lunch)continue;
+  coverage.add(p.lunch);
+  const work=p.lunch==='work';
+  assert.match(await lunch.innerText(),work?/单位食堂.*计入带薪班次/:/学校食堂/);
+  assert.match(await card.locator('[data-street="now"]').innerText(),work?/11:30.*在岗用餐/:/11:30.*学校食堂用餐/);
+  if(work){
+   const minutes=p.timeline.reduce((n,[a,z,task])=>n+(['workLunch','working'].includes(task)?z-a:0),0);
+   assert.equal(minutes,240*p.paidShifts);
+   assert.ok((await card.innerText()).includes('出勤 '+p.paidShifts+' 班'));
+  }
+ }
+ await control('minute').fill('710');
+ for(const [i,p] of members.entries())if(p.lunch)
+  assert.match(await cards.nth(i).locator('[data-street="now"]').innerText(),p.lunch==='work'?/11:50 · 在岗$/:/11:50 · 学习$/);
+ const o=b.order;
+ if(!o){assert.equal(await control('order').count(),0);return}
+ const [label,activity]=meals[o.kind],jump=control('order'),title=await jump.innerText();
+ assert.ok(title.includes(label)&&title.includes(o.count+' 份 · '+number(o.paid)+' 联邦币'));
+ if(o.item)assert.ok(title.includes(o.item));
+ await jump.click();
+ assert.equal(await control('minute').inputValue(),String(o.start));
+ assert.equal(await control('play').getAttribute('aria-pressed'),'false');
+ const who=cards.nth(o.adult-h.first);
+ assert.equal(await who.getAttribute('data-selected'),'true');
+ const following=await control('following').innerText();
+ assert.ok(following.includes('模型居民 '+o.adult+' · ')&&following.includes(activity),following);
+ if(o.kind==='restaurant')for(const [i,p] of members.entries()){
+  const companion=p.ageGroup==='minor'&&p.lunch;
+  assert.match(await cards.nth(i).locator('[data-street="now"]').innerText(),companion?/陪同家人/:/餐厅堂食/);
+ }
+ if(o.kind==='cooking'){
+  const cook=members.findIndex(p=>p.timeline.some(s=>s[2]==='cooking'));
+  assert.ok(cook>=0,'market pickup followed by home cooking');
+  const step=members[cook].timeline.find(s=>s[2]==='cooking');
+  await control('minute').fill(String(step[0]));
+  assert.match(await cards.nth(cook).locator('[data-street="now"]').innerText(),/自炊/);
+ }
+ coverage.add(o.kind);
+}
+
 test('signed population panel shows occupied opening slots before any hiring and keeps the current ledger separate',
  {skip:!process.env.PLAYWRIGHT_MODULE||!process.env.STREET_CHROMIUM},async t=>{
  const {chromium}=await import(process.env.PLAYWRIGHT_MODULE);
@@ -51,11 +152,23 @@ test('signed population panel shows occupied opening slots before any hiring and
  const motion=readFileSync(new URL('../../site/city2d-national-life-motion.js',import.meta.url),'utf8');
  const street=readFileSync(new URL('../../site/city2d-national-life-street.js',import.meta.url),'utf8');
  const views=objects?Object.entries(objects).filter(([k])=>k.includes('/street/')).map(([,v])=>JSON.parse(v)):[];
+ const dining=published?.totals.packSales!==undefined;
+ // The first and last local numbers are already covered. Query any extra
+ // real dinner receipts once each, independent of district or export order.
+ const extras=views.slice(0,2).map(v=>{
+  if(!dining)return [];
+  const main=v.places.find(p=>p.busRiders),cases=new Map();
+  for(const {query:q,answer:{family:h}} of samples){
+   if(q.district===v.district&&q.place===main.id&&q.local>1&&q.local<main.population&&h.receipt.order)
+    cases.set(q.local,h);
+  }
+  return [...cases.values()];
+ });
  const browser=await chromium.launch({executablePath:process.env.STREET_CHROMIUM,headless:true});
  t.after(()=>browser.close());
  for(const width of [390,1280]){
   const page=await browser.newPage({viewport:{width,height:844}});
-  const errors=[];
+  const errors=[],coverage=new Set();
   page.on('pageerror',e=>errors.push(e.message));
   await page.route('**/*',async route=>{
    const request=route.request(),url=new URL(request.url());
@@ -77,6 +190,7 @@ test('signed population panel shows occupied opening slots before any hiring and
   assert.match(n,/11,791,445/);assert.match(n,/887,518/);
   if(published){
    await page.getByText('全国生活模拟 · 第 1 天',{exact:true}).waitFor({timeout:5000});
+   if(dining)await checkAreaMenu(page,published.totals);
    if(published.totals.paidShifts!==undefined){
     await page.getByText('职业变化与家庭消费',{exact:true}).click();
     const extended=await page.locator('dl').filter({hasText:'获薪班次'}).innerText();
@@ -103,6 +217,7 @@ test('signed population panel shows occupied opening slots before any hiring and
    for(const [i,view] of views.slice(0,2).entries()){
     if(i)await page.getByLabel('按地区查询人口').selectOption(view.district);
     const streetLink=page.getByText('查看本区 '+view.places.length+' 个聚居点的街面回放',{exact:true});
+    if(dining)await checkAreaMenu(page,published.rows.find(r=>r.district===view.district));
     await streetLink.click({timeout:6000});
     const control=k=>page.locator('[data-life-street] [data-street="'+k+'"]');
     const select=control('place'),minute=control('minute'),scene=control('scene');
@@ -112,6 +227,7 @@ test('signed population panel shows occupied opening slots before any hiring and
     assert.ok((await control('daily').innerText()).includes(view.places.at(-1).shoppers.toLocaleString('zh-CN')));
     const main=view.places.find(p=>p.busRiders);
     await select.selectOption(main.id);
+    if(dining)await checkSettlementMenu(control,main);
     await minute.fill('0');
     const night=await scene.evaluate(c=>c.toDataURL());
     for(const move of ['out','back','shop','bus']){
@@ -152,6 +268,7 @@ test('signed population panel shows occupied opening slots before any hiring and
     await control('budget').waitFor({timeout:6000});
     assert.equal(await control('member').count(),selected.members.length);
     assert.equal(await control('next').isDisabled(),true);
+    if(dining)await checkHouseholdMenu(control,selected,coverage);
     const text=await control('family').innerText();
     for(const member of selected.members){
      if(member.openingOccupation)assert.ok(text.includes(member.openingOccupation));
@@ -168,6 +285,18 @@ test('signed population panel shows occupied opening slots before any hiring and
     await control('resident').press('Enter');
     await control('budget').waitFor({timeout:6000});
     assert.equal(await control('prev').isDisabled(),true);
+    if(dining){
+     const firstHome=samples.find(s=>s.query.place===main.id&&s.query.local===1).answer.family;
+     await checkHouseholdMenu(control,firstHome,coverage);
+     for(const family of extras[i]){
+      await control('close').click();
+      await control('resident').fill(String(family.local));
+      await control('lookup').click();
+      await control('budget').waitFor({timeout:6000});
+      await checkHouseholdMenu(control,family,coverage);
+      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+     }
+    }
     await control('close').click();
     assert.equal(await control('member').count(),0);
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
@@ -184,6 +313,8 @@ test('signed population panel shows occupied opening slots before any hiring and
     await streetLink.click();
     await page.locator('[data-life-street]').waitFor({state:'detached',timeout:3000});
    }
+   if(dining)for(const kind of [...Object.keys(meals),'school','work','sharedWallet','minor','withoutPacks'])
+    assert.ok(coverage.has(kind),'missing signed household case '+kind+' at '+width+'px');
    const finder=page.getByLabel('全国模拟居民序号',{exact:true});
    const called=calls.length;
    await finder.fill('25000001');await finder.press('Enter');
@@ -211,11 +342,11 @@ test('signed population panel shows occupied opening slots before any hiring and
   const prefix=lifeNamespace({epochId,epochAt},published.root);
   const series=['progress','reports/1','national-life/'+published.root+'/1/complete'].map(k=>prefix+k);
   const last=[...series,prefix+'national-life/'+published.root+'/1/street/'+views.at(-1).district];
-  const one=[...series,...views.slice(0,2).flatMap(v=>{
+  const one=[...series,...views.slice(0,2).flatMap((v,i)=>{
    const district=[...series,prefix+'national-life/'+published.root+'/1/street/'+v.district];
-   return [...district,...Array.from({length:4},()=>[...district,prefix+'progress']).flat()];
+   return [...district,...Array.from({length:4+extras[i].length},()=>[...district,prefix+'progress']).flat()];
   }),...last,...last,prefix+'progress'];
-  assert.equal(calls.length,18);
+  assert.equal(calls.length,2*(9+extras.flat().length));
   assert.deepEqual(reads,[...one,...one]);
  }
  assert.equal(db.prepare('SELECT total_changes() n').get().n,before);

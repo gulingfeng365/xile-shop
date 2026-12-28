@@ -12,9 +12,11 @@ function fields(d,b,version){
   [Uint32Array,r,'holders','careers'],[Uint32Array,u,'taxByUnit','receipts']];
  if(version>=6)a.push([Uint32Array,r,'relief','careers']);
  if(version>=8)a.push([Int32Array,h,'joint','receipts']);
+ if(version>=13)a.push([Uint16Array,h,'orders','receipts']);
+ const channels=version>=13?[[Uint8Array,n,'plates','receipts'],[Uint8Array,h,'aid','receipts']]:[];
  return [...a,[Uint16Array,h,'benefits','receipts'],[Uint8Array,n,'flags'],[Uint8Array,n,'pressure'],
   [Uint8Array,n,'events'],[Uint8Array,n,'experience','careers'],[Uint8Array,h,'pantry'],
-  [Uint8Array,h,'packs','receipts'],[Uint8Array,h,'spent','receipts'],[Int8Array,h,'shared','receipts']];
+  [Uint8Array,h,'packs','receipts'],[Uint8Array,h,'spent','receipts'],[Int8Array,h,'shared','receipts'],...channels];
 }
 function edition(policy){
  const v=editionOf(policy);

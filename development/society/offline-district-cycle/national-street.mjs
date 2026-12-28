@@ -1,3 +1,4 @@
+import {foodMetrics} from './national-dining.mjs';
 import {publicTrips} from './national-public-trips.mjs';
 import {streetSchedule,streetMotion,paintStreet} from '../../../site/city2d-national-life-street.js';
 // Self-contained offline observer. The browser receives only aggregate rows.
@@ -21,7 +22,7 @@ function publicRow(row,ids){
  for(const key of ['day','employed','employedNow','newHires','students','jobseekers','retired','minor',
   'households','earned','spent','fedPeople','shoppers','jobs','resting','underfunded','unreachable',
   'busRiders','walkOnly','busDenied','temporary','workingAge','crossSettlement','paidShifts','promotions','transfers','separations','trained','inactive',
-  'portions','hungry','pantry','unaffordable','soldOut','stockGap','sharedPortions','donorHomes','giftPacks','jointPacks','productionTax','residentReturn','relievedHomes']){
+  'portions','hungry','pantry','unaffordable','soldOut','stockGap','sharedPortions','donorHomes','giftPacks','jointPacks','productionTax','residentReturn','relievedHomes',...foodMetrics]){
   if(row[key]==null)continue;
   if(!natural(row[key]))throw TypeError('invalid '+key);
   r[key]=row[key];
@@ -122,6 +123,10 @@ function runStreet(paint,streetSchedule,streetMotion){
    ['晋升',r.promotions],['调岗',r.transfers],['离职',r.separations],['培训',r.trained],['未求职',r.inactive],
    ['当日代班',r.temporary],['劳动年龄人口',r.workingAge]]);
   if(tab==='meals')stats('local',[
+   ...(r.mealOrders==null?[]:[
+    ['单位食堂（份）',r.workMeals],['学校食堂（份）',r.schoolMeals],['自炊（份）',r.homeCooked],
+    ['堂食（份）',r.restaurantMeals],['外卖（份）',r.deliveryMeals],['配送（单）',r.deliveries],
+    ['社区取餐（份）',r.communityMeals],['餐费抵扣',r.mealAid]]),
    ['采购户数',r.shoppers],['营养餐包',r.bought],['进餐人数',r.fedPeople],['缺口（份）',r.unmet],
    ['采购支出',r.spent],['今日收入',r.earned],['实供（份）',r.portions],['未进餐人数',r.hungry],
    ['余粮（份）',r.pantry],['钱不足（份）',r.unaffordable],['售罄（包）',r.soldOut],['缺货（份）',r.stockGap],

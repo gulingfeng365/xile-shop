@@ -5,6 +5,8 @@ import {industries,shiftMs} from '../../../site/city2d-jobs.js';
 import {child,senior,employedFlag,workedFlag} from './national-roster.mjs';
 import {attributes,eligible,entryStatus} from './national-careers.mjs';
 import {editionOf} from './national-editions.mjs';
+import {diningAudit,verifyFoodSupply} from './national-dining-audit.mjs';
+import {foodMetrics} from './national-dining.mjs';
 import {returnOrderCheck} from './national-return-audit.mjs';
 
 const buyer=8,extra=16,rest=32,noFunds=64,noRoute=128;
@@ -19,7 +21,7 @@ const metrics=['population','households','minor','workingAge','retired','employe
  'underfunded','unreachable','paidShifts','earned','bought','spent','shoppers','portions','pantry',
  'fedPeople','hungry','unmet','unaffordable','stockGap','soldOut','sharedPortions','donorHomes',
  'giftPacks','residentReturn','relievedHomes','cash'];
-const empty=()=>Object.fromEntries(metrics.map(k=>[k,0]));
+const empty=keys=>Object.fromEntries(keys.map(k=>[k,0]));
 const hardshipKeys=['longHungry','longWithWages','longWithoutWages','longWithNoIncome','longBenefitOnly',
  'longWithJob','longWithoutJob','longMinor','longWorkingAge','longRetired',
  'longBudgetOnly','longStockOnly','longMixed'];
@@ -36,7 +38,7 @@ function prices(report,minScarce,maxScarce){
  const beforeDiscount=Math.max(0,Math.floor((6200-till)/18)+1);
  const discounted=Math.max(0,bulk-beforeDiscount);
  verify(minScarce<=scarce&&scarce<=maxScarce&&
-  18*bought-3*discounted+6*scarce===spent,'district prices');
+  18*bought-3*discounted+6*scarce===(report.packSales??spent),'district prices');
 }
 
 // Rebuild appointments from occupied seats, not from the employment count.
@@ -52,7 +54,7 @@ function appointments(book,state,before){
  if(support&&prior){
   vector(before.revenue,Uint32Array,units);
   verify(prior.district===report.district&&prior.day+1===report.day&&prior.inventory>0&&
-   prior.bought+prior.soldOut+(prior.sent??0)<=prior.inventory+prior.produced,'support window');
+   prior.bought+(prior.kitchenPacks??0)+prior.soldOut+(prior.sent??0)<=prior.inventory+prior.produced,'support window');
  }
  let reserved=0,windows=0,employed=0,temporary=0;
  for(let r=0;r<capacity;r++){
@@ -121,8 +123,10 @@ function appointments(book,state,before){
   return row.reduce((x,y)=>x+y);
  });
  shifts[6]-=support;
- verify(report.tasks.length===tasks.length&&report.produced===
-  Math.min(shifts[10]*24,shifts[8]*32,shifts[7]*16,shifts[6]*12),'production');
+ const limit=Math.min(shifts[10]*24,shifts[8]*32,shifts[7]*16,shifts[6]*12);
+ verify(report.tasks.length===tasks.length,'production');
+ if(editionOf(report.policy)>=13)verifyFoodSupply(report,limit,prior);
+ else verify(report.produced===limit,'production');
  return {wages,windows,covered,temporary,retailShifts:shifts[6]};
 }
 
@@ -130,10 +134,10 @@ function appointments(book,state,before){
 // A prior balance vector additionally allows checking each freight debit.
 function employers(book,state,prior,windows,retailShifts,returnSlots){
  const {report:r,careers:{holders,payroll,funds,revenue},receipts:{taxByUnit}}=state;
- const net=r.freightEarned-r.freightPaid;
+ const net=r.freightEarned-r.freightPaid,output=r.produced+(r.produceCrates??0);
  verify(nat(r.sent)&&nat(r.received)&&!(r.sent&&r.received)&&r.sent%6===0&&r.received%6===0&&
   r.freightPaid===r.received*8&&r.freightEarned===r.sent*8&&
-  nat(r.inventory+r.bought+r.sent-r.received-r.produced),'freight and stock');
+  nat(r.inventory+r.bought+(r.kitchenPacks??0)+r.sent-r.received-r.produced),'freight and stock');
  let weights=0,seats=0,sales=0,gross=0,previous=0,freight=0,tax=0,closing=0;
  const room=new Uint32Array(book.units);
  for(let u=0;u<book.units;u++){
@@ -155,7 +159,7 @@ function employers(book,state,prior,windows,retailShifts,returnSlots){
    freight=through;
   }
   if(taxByUnit[u])verify(book.unitSector[u]===6&&payroll[u]&&afterTax>=40*book.seats[u],'tax reserve');
-  room[u]=Math.min(r.produced,Math.max(0,Math.floor((afterTax+taxByUnit[u]-40*book.seats[u])/2)));
+  room[u]=Math.min(output,Math.max(0,Math.floor((afterTax+taxByUnit[u]-40*book.seats[u])/2)));
  }
  verify(nat(r.openingBusiness)&&gross===r.openingBusiness+net&&closing===r.businessCash&&
   sales===r.spent&&tax===r.productionTax&&tax===r.residentReturn&&
@@ -163,7 +167,7 @@ function employers(book,state,prior,windows,retailShifts,returnSlots){
 
  // Attribute taxable batches only to people who completed food production.
  // One employer may operate at more than one workplace.
- const eligible=new Uint8Array(book.capacity),batches=Math.floor(r.produced/2);
+ const eligible=new Uint8Array(book.capacity),batches=Math.floor(output/2);
  let worked=0,made=0,collectible=0;
  for(let rank=0;rank<book.capacity;rank++){
   if(r.retailSupport&&state.careers.relief[rank])continue;
@@ -228,7 +232,8 @@ export function auditDistrict(d,book,state,before={}){
  if(verifiedReturnOrder)vector(before.pressure,Uint8Array,n);
  const checkOrder=verifiedReturnOrder?returnOrderCheck(r.day,homes):null;
  const {wages,windows,retailShifts,covered,temporary}=appointments(book,state,before);
- const hardship=Object.fromEntries(hardshipKeys.map(k=>[k,0])),district=empty();
+ const food=edition>=13?diningAudit(book,state):null,keys=food?[...metrics,...foodMetrics]:metrics;
+ const hardship=Object.fromEntries(hardshipKeys.map(k=>[k,0])),district=empty(keys);
  let temporaryShifts=0,temporaryEarned=0,jointPacks=0;
  let seen=0,openingCash=0,minimum=Infinity,highest=0,returnSlots=0;
  let minScarce=0,maxScarce=0,doubles=0,priorPantry=0;
@@ -243,7 +248,7 @@ export function auditDistrict(d,book,state,before={}){
    verify(previous.id===place.id&&closing.temporary*12<=Math.min(previous.bought,
     previous.shoppers-previous.jointPacks),'support local checkouts');
   }
-  const a=empty(),shifts=[0,0,0,0];
+  const a=empty(keys),shifts=[0,0,0,0];
   let received=0,localCover=0,localJoint=0;
   for(let h=home;h<end;h++){
    const start=families[h],last=families[h+1],size=last-start;
@@ -318,19 +323,21 @@ export function auditDistrict(d,book,state,before={}){
    // Check two reciprocal receipts without the checkout code. One adult
    // pays the higher half and records the whole pack. Both receive one
    // serving. Reconstruct the regular shelf curve from all other packs.
-   const p=packs[h],cost=spent[h],code=joint?.[h]??0;
+   const p=packs[h],packCost=spent[h],code=joint?.[h]??0;
+   const order=food?.home(k,h,a,start,last);
+   const cost=order?.cost??packCost,extraFood=order?.n??0;
    const lead=code>0,split=Math.abs(code)%32;
    const paid=lead?Math.ceil(split/2):Math.floor(split/2);
    if(code){
     const partner=Math.floor(Math.abs(code)/32)-1;
     verify([15,18,24].includes(split)&&partner>=home&&partner<end&&partner!==h&&
-     joint[partner]===(lead?-1:1)*((h+1)*32+split)&&cost>=paid&&cash[h]+paid<split,'joint consent or price');
+     joint[partner]===(lead?-1:1)*((h+1)*32+split)&&packCost>=paid&&cash[h]+paid<split,'joint consent or price');
     if(lead){
      localJoint++;
      if(split===24){minScarce++;maxScarce++}
     }
    }
-   const regular=p-Number(lead),delta=(cost-paid-15*regular)/3;
+   const regular=p-Number(lead),delta=(packCost-paid-15*regular)/3;
    const lo=Math.max(0,Math.ceil((delta-regular)/2)),hi=Math.min(2,regular,Math.floor(delta/3));
    verify(p<=5&&regular>=0&&nat(delta)&&lo<=hi&&(shopper>=0)===(p>0||code!==0),'household quote');
    minScarce+=lo;maxScarce+=hi;
@@ -345,13 +352,16 @@ export function auditDistrict(d,book,state,before={}){
    if(benefits[h])highest=Math.max(highest,cash[h]+cost);
    openingCash+=prior;
 
-   const missing=need-eaten,old=pantry[h]+eaten-2*regular-Number(code!==0)-shared[h];
-   if(code)verify(old+2*regular<size&&eaten>=1&&shared[h]>=0,'joint serving');
+   const missing=need-eaten,old=pantry[h]+eaten-2*regular-Number(code!==0)-shared[h]-extraFood;
+   if(food&&receipts.aid[h]){
+    verify(old<need&&shared[h]>=0&&!code&&cash[h]===0,'discount eligibility');
+   }
+   if(code)verify(old+extraFood+2*regular<size&&eaten>=1&&shared[h]>=0,'joint serving');
    verify(nat(old)&&old<=1&&pantry[h]<=1&&(!missing||!pantry[h])&&!(twice&&unfed),'kitchen balance');
    priorPantry+=old;
    if(verifiedBefore)verify(before.cash[h]===prior&&before.pantry[h]===old,'prior household mismatch');
    if(checkOrder)checkOrder(h,balance,benefits[h],old<size?priorHunger:0);
-   const gift=regular-Math.ceil((need-old)/2);
+   const gift=regular-Math.ceil((need-old-extraFood)/2);
    verify(gift<=1&&(gift<=0||shared[h]<0&&cash[h]>=24*Math.ceil(need/2)),'gift funding');
    if(shared[h]<0){
     verify(!missing&&-shared[h]<=3,'donor needs');
@@ -361,7 +371,7 @@ export function auditDistrict(d,book,state,before={}){
     verify(shared[h]<=eaten&&eaten<=size&&!twice,'recipient needs');
     received+=shared[h];
    }
-   const unavailable=r.inventory?0:Math.min(Math.ceil(missing/2),Math.floor(cash[h]/24));
+   const unavailable=r.inventory?0:Math.min(Math.ceil(missing/2),Math.floor((cash[h])/24));
    const gap=Math.min(missing,2*unavailable);
    if(long){
     hardship.longHungry+=long;
@@ -391,15 +401,17 @@ export function auditDistrict(d,book,state,before={}){
   verify(localJoint===(cooperative?closing.jointPacks:0),'joint household totals');
   jointPacks+=localJoint;
   verify(a.sharedPortions===received&&shifts.every((x,i)=>x===closing.shifts[i]),'local exchange or cohort');
-  for(const key of metrics){
+  for(const key of keys){
    verify(a[key]===closing[key],'settlement '+key);
    district[key]+=a[key];
   }
  }
  verify(seen===homes&&openingCash===r.openingCash&&highest<=minimum+2&&
-  priorPantry+2*r.bought===r.pantry+r.portions,'opening totals');
- for(const key of metrics)verify(district[key]===r[key],'district '+key);
+  priorPantry+2*r.bought+(food?r.workMeals+r.schoolMeals+r.homeCooked+r.restaurantMeals+r.deliveryMeals+r.communityMeals:0)
+   ===r.pantry+r.portions,'opening totals');
+ for(const key of keys)verify(district[key]===r[key],'district '+key);
  verify(jointPacks===(cooperative?r.jointPacks:0),'joint district totals');
+ food?.close();
  prices(r,minScarce,maxScarce);
  employers(book,state,before.funds,windows,retailShifts,returnSlots);
  const counts={districts:1,settlements:places.length,people:n,units,employed:r.employedNow,

@@ -119,7 +119,7 @@ function shareLocally(day,book,pressure,cash,pantry,reports,store,buyer,need,buy
   let offered=0;
   for(let z=0;z<count&&offered<short;z++){
    const h=home+(offset+z)%count,spare=pantry[h]-need[h];
-   if(gifts[h]||spare<=0||!volunteers(families[h]+buyer[h],seed))continue;
+   if(gifts[h]||receipts?.aid?.[h]||spare<=0||!volunteers(families[h]+buyer[h],seed))continue;
    const gift=Math.min(spare,short-offered);
    pantry[h]-=gift;
    if(receipts)receipts.shared[h]-=gift;
@@ -129,7 +129,7 @@ function shareLocally(day,book,pressure,cash,pantry,reports,store,buyer,need,buy
   }
   for(let z=0;z<count&&offered<short&&store.stock;z++){
    const h=home+(offset+z)%count;
-   if(gifts[h]===boughtGift||gifts[h]===receivedGift||pantry[h]<need[h]||!volunteers(families[h]+buyer[h],seed))continue;
+   if(receipts?.aid?.[h]||gifts[h]===boughtGift||gifts[h]===receivedGift||pantry[h]<need[h]||!volunteers(families[h]+buyer[h],seed))continue;
    const price=quote(store);
    // One extra pack at most. Keep enough cash for another day at the
    // highest unowned local quote, independently of any future pay.
@@ -162,7 +162,7 @@ function shareLocally(day,book,pressure,cash,pantry,reports,store,buyer,need,buy
 // Spend only for the shortfall after the household's existing servings.
 // A pack bought in the first round may already cover a second serving.
 export function feedDistrict({day,book,flags,pressure,cash,pantry,reports,inventory,businessCash,buyers,
- sharing=false,receipts,jointConsent}){
+ sharing=false,receipts,jointConsent,discount}){
  check(typeof sharing==='boolean');
  const joint=receipts?.joint;
  if(joint!==undefined)checkJoint(joint,jointConsent,cash.length);
@@ -184,7 +184,7 @@ export function feedDistrict({day,book,flags,pressure,cash,pantry,reports,invent
    r.shoppers++;
   }
  }
- function buy(h,price,partner=-1){
+ function buy(h,price,partner=-1,rebate=0){
   const r=reports[place[h]],split=partner<0?0:Math.floor(price/2);
   if(receipts){
    check(receipts.spent[h]+price-split<256&&receipts.packs[h]<5);
@@ -199,8 +199,8 @@ export function feedDistrict({day,book,flags,pressure,cash,pantry,reports,invent
    receipts.spent[h]+=price-split;
    receipts.packs[h]++;
   }
-  cash[h]-=price-split;
-  store.cash+=price;
+  cash[h]-=price-split-rebate;
+  store.cash+=price-rebate;
   store.stock--;
   pantry[h]+=split?1:2;
   r.spent+=price;
@@ -216,8 +216,11 @@ export function feedDistrict({day,book,flags,pressure,cash,pantry,reports,invent
    const requested=round?need[h]:families[h+1]-families[h];
    while(pantry[h]<requested&&store.stock){
     const price=quote(store);
-    if(cash[h]<price)break;
-    buy(h,price);
+    if(cash[h]>=price){buy(h,price);continue}
+    // First portions follow the pressure queue before any top-ups.
+    // A shared purchase is a final split, never another coupon.
+    if(!discount||joint?.[h]||cash[h]+discount.available(h)<price)break;
+    buy(h,price,-1,discount.redeem(h,price));
    }
   }
   // A joint order buys first portions too. Let households that cannot
@@ -259,7 +262,14 @@ export function feedDistrict({day,book,flags,pressure,cash,pantry,reports,invent
   // Under scarcity, no second portion before everyone has eaten. Within
   // each round, longest hungry streak first, rotating ties day by day.
   const turn=(day-1)%size;
-  for(let t=0;t<served;t++){
+  let reserved=0;
+  if(receipts?.plates)for(let i=first;i<end;i++)if(receipts.plates[i]){
+   // A lunch at school or work is already eaten. It cannot go into
+   // another person's serving, even if that person was hungrier.
+   flags[i]+=16;reserved++;
+  }
+  check(reserved<=served);
+  for(let t=reserved;t<served;t++){
    const round=t<size?0:1;
    let best=-1;
    for(let z=0;z<size;z++){

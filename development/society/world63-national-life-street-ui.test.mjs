@@ -312,3 +312,129 @@ test('a pedestrian returns the household of the corresponding walk, never a fall
  }
  dispose();
 });
+
+const menu={workMeals:1,schoolMeals:1,homeCooked:2,restaurantMeals:1,deliveryMeals:1,deliveries:1,
+ communityMeals:1,mealOrders:4,mealSales:49,mealAid:4,aidHomes:1,packSales:0};
+function dinner(kind='restaurant'){
+ const h=home(1),[worker,minor]=h.members;
+ const [activity,count,paid]={
+  restaurant:['eatingOut',1,10],delivery:['takeout',1,13],community:['collectMeal',1,4],cooking:['market',2,12]
+ }[kind];
+ const order={kind,count,adult:1,start:1020,end:1080,paid,item:kind==='cooking'?'青椒':null};
+ const spent=10+paid;
+ Object.assign(h,{pantry:count-1,closingCash:100+20-spent,receipt:{openingCash:100,openingPantry:0,
+  spent,bought:0,incoming:0,benefit:0,donated:0,received:0,joint:null,
+  packSales:0,mealSales:paid+10,mealAid:0,otherPortions:count+2,order}});
+ const outing=(what)=>[[1020,1028,what,'walk'],[1028,1072,what,'collect'],[1072,1080,what,'walk']];
+ Object.assign(worker,{openingPocket:100,pocket:h.closingCash,lunch:'work',buyer:false,timeline:[
+  ...worker.timeline.slice(0,6),[480,690,'working','work'],[690,710,'workLunch','work'],[710,720,'working','work'],
+  ...worker.timeline.slice(7,11),[735,1020,'home',null],
+  ...(kind==='delivery'?[[1020,1080,activity,'home']]:outing(activity)),
+  ...(kind==='restaurant'?[[1080,1440,'home',null]]:[[1080,1095,kind==='cooking'?'cooking':'preparing','home'],
+   [1095,1120,'dinner','home'],[1120,1140,'helping','home'],[1140,1440,'home',null]])]});
+ Object.assign(minor,{openingPocket:0,pocket:0,lunch:'school',timeline:[
+  [0,480,'home',null],[480,690,'study',null],[690,710,'schoolLunch',null],[710,960,'study',null],
+  [960,1020,'home',null],...(kind==='restaurant'?outing('accompanying'):[[1020,1080,'home',null]]),
+  [1080,1120,'home',null],[1120,1140,'homework','home'],[1140,1440,'home',null]]});
+ return h;
+}
+
+test('food channels, wallet shares and timeline survive a day with no package purchases',async()=>{
+ const a=fixture(270),get=a.part;
+ const r={...district()[0],...menu,spent:45,bought:0,visits:[],shoppers:0};
+ for(const [kind,label] of [['restaurant','餐厅堂食'],['delivery','等候和接收外卖'],['community','社区取餐'],['cooking','买菜']]){
+  const h=dinner(kind);
+  const dispose=mountNationalLifeStreet(a.host,3,[r],async()=>h);
+  assert.match(contents(get('food')),/单位 1 份.*学校 1 份.*自炊 2 份.*外卖 1 份.*实付 45/);
+  assert.ok(get('shop').disabled);
+  get('resident').value='1';await get('lookup').onclick();
+  assert.match(contents(get('budget')),/餐包 0.*餐费抵扣 0.*其他餐食和食材/);
+  assert.match(contents(get('wallet-note')),/0.249.*3.63/);
+  assert.equal(a.parts('pocket').length,2);
+  assert.match(contents(a.parts('pocket')[1]),/未成年.*钱包 0/);
+  assert.match(contents(get('pocket')),new RegExp('日初 100.*日末 '+h.closingCash));
+  assert.equal(a.parts('lunch').length,2);
+  get('minute').value='690';get('minute').oninput();
+  assert.match(contents(get('following')),/在岗用餐/);assert.match(contents(a.parts('now')[1]),/学校食堂/);
+  get('order').onclick();
+  assert.equal(get('clock').textContent,'17:00');
+  assert.ok(contents(get('following')).includes(label));
+  if(kind==='restaurant')assert.match(contents(a.parts('now')[1]),/陪同家人/);
+  if(kind==='cooking'){
+   assert.match(contents(get('order')),/青椒/);
+   a.parts('segment').find(e=>e.dataset.minute==='1080').onclick();
+   assert.match(contents(get('following')),/自炊/);
+  }
+  dispose();
+ }
+});
+
+test('wrong pocket sums, extra charges, unsupported activities and falsified order holders are rejected',async()=>{
+ const a=fixture(290),get=a.part;
+ for(const mutate of [h=>h.members[0].pocket++,h=>h.members[0].openingPocket++,
+  h=>{h.members[0].pocket--;h.members[1].pocket++},h=>h.receipt.otherPortions++,h=>h.receipt.mealAid++,
+  h=>{h.receipt.mealAid++;h.receipt.spent--;h.closingCash++;h.members[0].pocket++},
+  h=>h.receipt.order.adult=2,h=>h.receipt.order.start=1080,h=>h.receipt.order.paid++,
+  h=>h.members[0].lunch='school',h=>h.members[0].timeline[7][2]='other']){
+  const h=dinner();mutate(h);
+  const dispose=mountNationalLifeStreet(a.host,3,district(),async()=>h);
+  get('resident').value='1';await get('lookup').onclick();
+  assert.equal(get('budget'),undefined);assert.match(get('family-status').textContent,/未能核对/);dispose();
+ }
+ const bad={...district()[0],...menu,spent:46};
+ mountNationalLifeStreet(a.host,3,[bad]);assert.equal(get('scene'),undefined);
+});
+
+test('national and district panels separate net food spending, package buyers, meals and orders',async()=>{
+ const {mountFormalPopulationPanel}=await import('../../site/city2d-formal-population-panel.js');
+ const epochAt=1800000000000,day=3,through=Math.ceil((epochAt+28800000)/86400000)*86400000-28800000+day*86400000;
+ function payload(district){
+  const population=district?40:25000000;
+  const modelDay={...menu,source:'national-settled-model-v1',modelOnly:true,actualAssignment:false,district,day,through,
+   population,households:Math.ceil(population/2),employed:12,employedNow:12,temporary:0,worked:11,resting:1,
+   underfunded:0,unreachable:0,jobseekers:2,students:3,inactive:population-20,minor:2,retired:1,commuteLegs:22,
+   busRiders:6,shoppers:0,bought:0,earned:220,spent:45,hungry:1};
+  if(district)modelDay.places=[{...modelDay,districtId:district}];
+  return {definition:'world63-pop-index-v1',epochId:'national-initial-world.formal.v2',epochAt,worldVersion:3,
+   readOnly:true,identityBasis:'generated-frozen-baseline-not-registered-cid',asOfWorldMs:through,
+   openingEmployment:{employed:12},modelDay,district:{district,population},
+   index:{definition:'world63-pop-index-v1',population,districtCount:296,cityCount:63,
+    districts:Array.from({length:296},(_,i)=>({district:'district'+i,population:40}))}};
+ }
+ const {host}=fixture(320);
+ let change=()=>{};
+ const panel=mountFormalPopulationPanel(host,{fetcher:async url=>{
+  const district=new URL(url,'https://test.invalid').searchParams.get('district');
+  const data=payload(district);
+  change(data.modelDay);
+  return Response.json({populationIndex:data});
+ }});
+ const area=panel.children.find(c=>c.tag==='select');
+ Object.defineProperty(area,'options',{get:()=>area.children});
+ panel.open=true;
+ panel.children.find(c=>c.textContent==='刷新全国统计').onclick();
+ await new Promise(resolve=>setImmediate(resolve));
+ const summary=panel.children.find(c=>c.tag==='div');
+ assert.match(contents(summary),/全国生活模拟.*用餐渠道与实付.*单位食堂.*学校食堂.*外卖订单.*家庭实付45/);
+ area.value='district0';await area.onchange();
+ const local=panel.children.at(-1);
+ assert.match(contents(local),/本区生活模拟.*餐厅堂食.*外卖.*餐费抵扣4.*家庭实付45.*街面回放/);
+ change=q=>q.places[0].communityMeals++;
+ await area.onchange();assert.doesNotMatch(contents(local),/街面回放/);
+ change=q=>q.mealAid++;
+ await area.onchange();assert.doesNotMatch(contents(local),/用餐渠道与实付/);
+});
+
+test('co-purchased packs keep their own quote alongside the delivery charge',async()=>{
+ const a=fixture(300),get=a.part,h=dinner('delivery'),p=h.members[0],b=h.receipt;
+ Object.assign(b,{joint:{price:18,lead:false,paid:9},packSales:9,spent:b.spent+9,incoming:1});
+ h.closingCash-=9;h.pantry++;
+ p.pocket=h.closingCash;p.buyer=true;
+ p.timeline.splice(p.timeline.findIndex(s=>s[0]===1080),4,[1080,1140,'shopping','walk'],[1140,1155,'preparing','home'],
+  [1155,1180,'dinner','home'],[1180,1440,'home',null]);
+ const dispose=mountNationalLifeStreet(a.host,3,district(),async()=>h);
+ get('resident').value='1';await get('lookup').onclick();
+ assert.match(contents(get('receipt')),/餐包 9.*其他餐食和食材 23.*抵扣 0.*实付 32/);
+ assert.match(contents(get('budget')),/合购.*分摊 9/);
+ dispose();
+});

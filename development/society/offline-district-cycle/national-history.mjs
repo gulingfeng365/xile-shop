@@ -19,7 +19,12 @@ const columns={day:'日序',cities:'市',districts:'区',settlements:'聚居点'
  walkOnly:'全程步行',busRiders:'公交乘客',busLegs:'公交往返段',busDenied:'未获座位',crossSettlement:'跨聚居点通勤',
  openingCash:'家庭期初余额',cash:'家庭期末余额',openingBusiness:'单位期初余额',businessCash:'单位期末余额',
  productionTax:'生产税',residentReturn:'居民返还',relievedHomes:'获返还户',freightPaid:'调入支出',freightEarned:'调出收入',
- sent:'调出包',received:'调入包',produced:'生产包',inventory:'单位库存包',bought:'购入包',spent:'消费',shoppers:'采购人',
+ openingInventory:'商店期初库存包',sent:'调出包',received:'调入包',produced:'生产包',inventory:'商店期末库存包',
+ bought:'家庭购入包',shoppers:'采购人',packSales:'零售包货款',kitchenPacks:'厨房领用包',openingKitchen:'厨房期初余份',
+ kitchenLeft:'厨房期末余份',produceCrates:'生鲜产出箱',openingFresh:'生鲜期初余件',freshLeft:'生鲜期末余件',
+ workMeals:'工作餐份',schoolMeals:'学校餐份',homeCooked:'自炊份',restaurantMeals:'堂食份',deliveryMeals:'外卖份',
+ deliveries:'外卖单',communityMeals:'社区餐份',mealOrders:'晚餐订单',mealSales:'餐食及生鲜原价',
+ aidLimit:'餐费减免额度',aidHomes:'获减免户',mealAid:'实际减免',spent:'家庭净消费',
  jointPacks:'合购包',giftPacks:'赠购包',sharedPortions:'分享份',donorHomes:'分享户',pantry:'家庭余粮份',portions:'进食份',
  fedPeople:'有餐人数',hungry:'零餐人数',unmet:'缺餐份',stockGap:'缺货份',unaffordable:'买不起份',soldOut:'有钱未买到包',
  longHungry:'连续至少七日零餐人数',longWithWages:'连续零餐有工资户成员',longWithoutWages:'连续零餐无工资户成员',
@@ -58,23 +63,47 @@ function verifyDay(r,p,day,hunger){
  // Current grades pay 12,14,16,18,20 per shift. The exact grade mix
  // is absent here; reconcile the actual wage total on both ledgers.
  check(r.earned>=12*r.paidShifts&&r.earned<=20*r.paidShifts&&r.earned%2===0,'工资');
- check(r.openingCash===(day===1?1048920984:p.cash)&&
-  r.openingBusiness===(day===1?fixed.employed*20*44:p.businessCash),'期初余额');
+ check(r.openingCash===(p.cash)&&
+  r.openingBusiness===(p.businessCash),'期初余额');
  check(r.productionTax===r.residentReturn&&r.productionTax%2===0&&r.productionTax<=4*r.units&&
   r.relievedHomes<=r.households&&2*r.relievedHomes<=r.residentReturn&&r.residentReturn<=200*r.relievedHomes,'生产税与居民返还');
  check(r.cash===r.openingCash+r.earned+r.residentReturn-r.spent&&
   r.businessCash===r.openingBusiness+r.spent+r.freightEarned-r.freightPaid-r.earned-r.productionTax&&
   r.cash+r.businessCash===r.openingCash+r.openingBusiness,'家庭与单位收支');
 
- // Interdistrict loads contain six packs and cost 48. A pack supplies
- // two portions. Local transfers never create a second sale.
- check(r.sent===r.received&&r.sent%6===0&&r.sent<=p.inventory&&r.freightPaid===r.freightEarned&&
-  r.freightPaid===8*r.sent&&r.inventory+r.bought===p.inventory+r.produced+r.received-r.sent,'调拨与单位库存');
+ // Fresh crates divert today's output before any prepared packs enter
+ // stock. District kitchens keep at most one portion and four raw items.
+ const output=r.produced+r.produceCrates;
+ check([24,32,16,12].reduce((n,rate)=>n+Math.ceil(output/rate),0)<=r.paidShifts-r.retailSupport&&
+  r.productionTax<=output,'生产班次与产出');
+ check(r.openingInventory===p.inventory&&r.openingFresh===p.freshLeft&&r.openingKitchen===p.kitchenLeft,'食物期初库存');
+ check(r.sent===r.received&&r.sent%6===0&&r.sent<=p.inventory&&(day>1||!r.sent)&&r.freightPaid===r.freightEarned&&
+  r.freightPaid===8*r.sent&&r.inventory+r.bought+r.kitchenPacks===r.openingInventory+r.produced+r.received-r.sent,'调拨与单位库存');
  check(r.shoppers<=r.households&&r.shoppers<=r.bought+r.jointPacks&&r.bought<=5*r.shoppers&&
-  r.spent%3===0&&15*r.bought<=r.spent&&r.spent<=24*r.bought&&r.jointPacks*2<=r.shoppers&&
+  r.packSales%3===0&&15*r.bought<=r.packSales&&r.packSales<=24*r.bought&&r.jointPacks*2<=r.shoppers&&
   r.giftPacks+r.jointPacks<=r.bought&&r.giftPacks<=r.donorHomes&&r.donorHomes<=r.households&&
   r.donorHomes<=r.sharedPortions&&r.sharedPortions<=3*r.donorHomes&&r.sharedPortions<=r.fedPeople,'采购与分享');
- check(r.pantry<=r.households&&r.pantry+r.portions===p.pantry+2*r.bought&&
+ const prepared=r.workMeals+r.schoolMeals+r.communityMeals+r.restaurantMeals+r.deliveryMeals;
+ check(r.kitchenLeft<=r.districts&&prepared+r.kitchenLeft===r.openingKitchen+2*r.kitchenPacks&&
+  r.workMeals<=r.worked&&r.schoolMeals<=r.minor+r.students,'厨房餐食');
+ check(r.freshLeft<=4*r.districts&&r.homeCooked+r.freshLeft===r.openingFresh+5*r.produceCrates&&
+  r.homeCooked%2===0,'生鲜与自炊');
+ // Per home at most one evening order. A grocery order buys 1..4 pairs,
+ // a prepared order feeds 1..4 people, and delivery is charged per trip.
+ const orderMin=[r.homeCooked/2,r.restaurantMeals,r.communityMeals].reduce((n,v)=>n+Math.ceil(v/4),r.deliveries);
+ check(r.deliveries<=r.deliveryMeals&&r.deliveryMeals<=4*r.deliveries&&
+  orderMin<=r.mealOrders&&r.mealOrders<=r.households&&
+  r.mealOrders<=r.homeCooked/2+r.restaurantMeals+r.communityMeals+r.deliveries,'晚餐订单');
+ const rawSales=r.mealSales-6*r.workMeals-4*(r.schoolMeals+r.communityMeals)-
+  10*(r.restaurantMeals+r.deliveryMeals)-3*r.deliveries;
+ check(rawSales%2===0&&5*r.homeCooked<=rawSales&&rawSales<=8*r.homeCooked,'餐食与生鲜计价');
+ // Each district floors its own previous net sales / 5. The national
+ // remainder is a sum of 296 remainders, not just one rounding operation.
+ const remainder=p.spent-5*r.aidLimit;
+ check(remainder>=0&&remainder<=4*r.districts&&r.mealAid<=r.aidLimit&&
+  r.aidHomes<=r.households&&r.aidHomes<=r.mealAid&&r.mealAid<=64*r.aidHomes&&
+  r.spent===r.packSales+r.mealSales-r.mealAid,'餐费减免与净消费');
+ check(r.pantry<=r.households&&r.pantry+r.portions===p.pantry+2*r.bought+prepared+r.homeCooked&&
   r.portions+r.unmet===2*r.population-r.minor&&r.stockGap+r.unaffordable===r.unmet&&
   r.soldOut<=r.stockGap&&r.stockGap<=2*r.soldOut,'家庭余粮与缺餐');
  check(r.hungry+r.fedPeople===r.population&&r.fedPeople<=r.portions&&r.portions<=2*r.fedPeople&&
@@ -93,11 +122,12 @@ function verifyDay(r,p,day,hunger){
 // A run emits one opening record even when it resumes after day one.
 // Restarting must not reset yesterday's stocks, wallets or appointments.
 export function historyCsv(segments,last=90){
- if(policy!==nameOf(12))throw Error('请复核新版全国日规则');
+ if(policy!==nameOf(13))throw Error('请复核新版全国日规则');
  if(!Array.isArray(segments)||!segments.length||!natural(last)||!last||last>1000000)throw Error('需要完整日报与预期末日');
  const csv=[['核账规则',...Object.values(columns),'前日区存档摘要','当日区存档摘要','当日核验区数','期初逐户比对区数'].join(',')];
  const hunger=[];
- let opening,prior={...baseline,inventory:0,pantry:0},day=1;
+ let opening,prior={...baseline,cash:2614527483,businessCash:fixed.employed*20*44,
+  inventory:2*fixed.population-fixed.minor,freshLeft:0,kitchenLeft:0,pantry:0},day=1;
  for(const [i,text] of segments.entries()){
   let inSegment=false;
   for(const [j,line] of text.trimEnd().split(/\r?\n/).entries()){

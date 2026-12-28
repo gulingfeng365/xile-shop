@@ -12,7 +12,7 @@ const base={...fixed,day:0,historicalEmployed:16088066,employedNow:fixed.employe
  worked:0,newHires:0,earned:0,spent:0,registeredEmployment:null};
 function day(n){
  const worked=10106196,sent=n===1?0:6;
- const openingCash=1048920984+2*(n-1),openingBusiness=10376471600-2*(n-1);
+ const openingCash=2614527483+2*(n-1),openingBusiness=10376471600-2*(n-1);
  const stamp=i=>i.toString(16).padStart(64,'0');
  return {...fixed,policy,headsSha256:stamp(n),previousHeadsSha256:n===1?null:stamp(n-1),retailSupport:0,
   day:n,complete:true,pending:0,reserved:3780,employedNow:fixed.employed,worked,
@@ -23,7 +23,10 @@ function day(n){
   bought:16000000,shoppers:11000000,portions:32000000,fedPeople:21000000,unmet:12176433,
   stockGap:0,unaffordable:12176433,soldOut:0,hungry:4000000,pantry:0,cash:openingCash+2,
   sharedPortions:0,donorHomes:0,giftPacks:0,jointPacks:0,productionTax:2,residentReturn:2,relievedHomes:1,
-  advertised:0,produced:16100000,inventory:100000*n,businessCash:openingBusiness-2,
+  workMeals:0,schoolMeals:0,communityMeals:0,restaurantMeals:0,deliveryMeals:0,deliveries:0,
+  homeCooked:0,mealOrders:0,packSales:240000000,mealSales:0,mealAid:0,aidHomes:0,aidLimit:n===1?0:48000000,
+  openingFresh:0,freshLeft:0,openingKitchen:0,kitchenLeft:0,kitchenPacks:0,produceCrates:0,
+  advertised:0,produced:16100000,openingInventory:44176433+100000*(n-1),inventory:44176433+100000*n,businessCash:openingBusiness-2,
   openingCash,openingBusiness,sent,received:sent,freightPaid:8*sent,freightEarned:8*sent,
   longHungry:0,longWithWages:0,longWithoutWages:0,longWithNoIncome:0,longBenefitOnly:0,
   longWithJob:0,longWithoutJob:0,longMinor:0,longWorkingAge:0,longRetired:0,
@@ -43,7 +46,7 @@ test('90 contiguous days survive restart markers and CRLF; CSV only exports the 
  assert.equal(lines.length,91);
  assert.equal(header.length,new Set(header).size);
  assert.ok(lines.every(s=>s.split(',').length===header.length));
- assert.match(lines[90],/^c38-local-day-v12,90,/);
+ assert.match(lines[90],/^c38-local-day-v13,90,/);
  assert.match(lines[1],/,296,296$/);
  assert.doesNotMatch(plain,/private|rss|ms|debug/);
  assert.throws(()=>historyCsv([a]),/实际到第 30 日/);
@@ -95,4 +98,66 @@ test('the seven-day hunger check crosses a restart boundary',()=>{
  assert.throws(()=>historyCsv([jsonl(base,...earlier),jsonl(base,last)],7),/连续零餐跨日上限/);
  earlier[0]=day(1);
  assert.doesNotThrow(()=>historyCsv([jsonl(base,...earlier),jsonl(base,last)],7));
+});
+
+// A pair of days with all six meal channels. The last cooked portion
+// and two fresh items from day one are sold after the restart.
+function diningDays(){
+ const first=day(1),next=day(2);
+ for(const r of [first,next]){
+  const start=r===first;
+  Object.assign(r,{workMeals:4,schoolMeals:3,restaurantMeals:2,deliveryMeals:2,deliveries:1,communityMeals:2,
+   homeCooked:start?8:2,mealOrders:start?5:4,mealSales:start?135:99,
+   openingKitchen:start?0:1,kitchenPacks:start?7:6,kitchenLeft:start?1:0,
+   openingFresh:start?0:2,produceCrates:start?2:0,freshLeft:start?2:0});
+  if(!start)Object.assign(r,{openingCash:first.cash,openingBusiness:first.businessCash,
+   aidLimit:Math.floor(first.spent/5)-15,aidHomes:1,mealAid:6});
+  r.spent=r.packSales+r.mealSales-r.mealAid;
+  r.cash=r.openingCash+r.earned+r.residentReturn-r.spent;
+  r.businessCash=r.openingBusiness+r.spent-r.earned-r.productionTax;
+  r.produced+=r.kitchenPacks;
+  r.portions+=13+r.homeCooked;
+  r.unmet-=13+r.homeCooked;
+  r.unaffordable=r.unmet;
+ }
+ return [first,next];
+}
+
+test('v13 separates packed foods, kitchens, fresh pairs, couriers and redeemed discounts across restarts',()=>{
+ const [first,next]=diningDays();
+ const csv=historyCsv([jsonl(base,first),jsonl(base,next)],2);
+ const [titles,,last]=csv.trimEnd().split('\n').map(line=>line.split(','));
+ const lookup=title=>Number(last[titles.indexOf(title)]);
+ assert.equal(lookup('家庭净消费'),240000093);
+ assert.equal(lookup('餐食及生鲜原价'),99);
+ assert.equal(lookup('厨房期初余份'),1);
+ assert.equal(lookup('生鲜期初余件'),2);
+ assert.equal(lookup('外卖单'),1);
+ assert.equal(lookup('外卖份'),2);
+ for(const change of [
+  r=>r.openingInventory++,r=>r.openingFresh++,r=>r.openingKitchen++,r=>r.kitchenPacks++,
+  r=>r.produceCrates++,r=>r.kitchenLeft++,r=>r.freshLeft++,r=>r.homeCooked++,
+  r=>r.workMeals++,r=>r.schoolMeals++,r=>r.restaurantMeals++,r=>r.communityMeals++,r=>r.deliveryMeals++,
+  r=>r.deliveries=0,r=>r.mealOrders=3,r=>r.mealSales++,r=>r.packSales+=3,
+  r=>r.aidHomes=0,r=>r.mealAid++,r=>r.aidLimit=Math.floor(first.spent/5)+1,
+  r=>r.aidLimit=Math.floor(first.spent/5)-237,r=>delete r.deliveryMeals,
+  r=>{r.mealSales++;r.mealAid++}, // net cash unchanged, odd produce subtotal
+  r=>{r.kitchenPacks--;r.inventory++;r.portions-=2;r.unmet+=2;r.unaffordable+=2},
+  r=>{r.spent+=r.mealAid;r.cash-=r.mealAid;r.businessCash+=r.mealAid}
+ ]){
+  const r={...next};change(r);
+  assert.throws(()=>historyCsv([jsonl(base,first),jsonl(base,r)],2),/第 2 日/,String(change));
+ }
+});
+
+test('v13 rejects old policies, old savings and invented opening stock even if closing entries are adjusted',()=>{
+ const rejected=r=>historyCsv([jsonl(base,r)],1);
+ const first=day(1);
+ assert.throws(()=>rejected({...first,policy:'c38-local-day-v12'}),/政策不一致/);
+ assert.throws(()=>rejected({...first,openingCash:1048920984,cash:1048920986}),/期初余额/);
+ assert.throws(()=>rejected({...first,openingInventory:0,inventory:100000}),/食物期初库存/);
+ assert.throws(()=>rejected({...first,aidLimit:1}),/餐费减免/);
+ assert.throws(()=>rejected({...first,openingFresh:1,freshLeft:1}),/食物期初库存/);
+ assert.throws(()=>rejected({...first,kitchenPacks:149,kitchenLeft:298,inventory:first.inventory-149}),/厨房餐食/);
+ assert.throws(()=>rejected({...first,produceCrates:237,freshLeft:1185}),/生鲜与自炊/);
 });

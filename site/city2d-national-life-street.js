@@ -144,10 +144,21 @@ const count=n=>Number.isSafeInteger(n)&&n>=0;
 const time=m=>[Math.floor(m/60),m%60].map(x=>String(x).padStart(2,'0')).join(':');
 const text=x=>typeof x==='string'&&x.length<=160&&x.trim().length>0;
 
+const channels=['workMeals','schoolMeals','homeCooked','restaurantMeals','deliveryMeals','deliveries',
+ 'communityMeals','mealOrders','mealSales','mealAid','aidHomes','packSales'];
+const dining=r=>channels.some(k=>Object.hasOwn(r,k));
+function validDining(r){
+ return channels.every(k=>count(r[k]))&&[r.spent,r.households,r.bought,r.packSales+r.mealSales].every(count)&&
+  r.packSales>=r.bought*15&&r.packSales<=r.bought*24&&r.packSales+r.mealSales===r.spent+r.mealAid&&
+  r.workMeals<=r.worked&&r.schoolMeals<=r.population&&
+  r.deliveries<=r.mealOrders&&r.deliveries<=r.deliveryMeals&&r.deliveryMeals<=4*r.deliveries&&
+  r.aidHomes<=r.households&&r.aidHomes<=r.mealAid&&r.mealAid<=64*r.aidHomes&&r.mealOrders<=r.households&&r.homeCooked%2===0;
+}
+
 // The host authenticates the report. Validate the reduced, minute-rounded
 // shape before using array offsets. Equal adjacent thresholds are legitimate.
 function validPlace(r,day){
- if(!r||r.day!==day||![r.id,r.name,r.districtId].every(text)||
+ if(!r||r.day!==day||(dining(r)&&!validDining(r))||![r.id,r.name,r.districtId].every(text)||
   ![r.population,r.worked,r.shoppers,r.busRiders,r.walkOnly,r.shopWalk].every(count)||
   r.shopWalk<1||r.shopWalk>20||r.worked>r.population||r.shoppers>r.population||
   r.walkOnly+r.busRiders!==r.worked||![r.flows,r.rides,r.visits].every(Array.isArray))return false;
@@ -266,6 +277,20 @@ export function mountNationalLifeStreet(host,day,places,readHousehold=null,readT
  });
  const daily=element(root,'div','daily',null,{...muted,borderTop:'1px solid #cadbd4',paddingTop:'7px'});
  const changes=element(root,'div','changes',null,muted);
+ const food=element(root,'details','food');
+ element(food,'summary',null,'用餐渠道与实付',{cursor:'pointer',lineHeight:'38px'});
+ const foodRows=element(food,'div',null,null,{display:'grid',gap:'6px',paddingBottom:'6px'});
+ function meals(r){
+  food.style.display=dining(r)?'':'none';
+  foodRows.replaceChildren();
+  if(!dining(r))return;
+  element(foodRows,'div',null,'食堂午餐 · 单位 '+fmt(r.workMeals)+' 份，学校 '+fmt(r.schoolMeals)+' 份');
+  element(foodRows,'div',null,'晚餐 '+fmt(r.mealOrders)+' 单 · 自炊 '+fmt(r.homeCooked)+' 份，堂食 '+fmt(r.restaurantMeals)+
+   ' 份，外卖 '+fmt(r.deliveryMeals)+' 份（'+fmt(r.deliveries)+' 单），社区简餐 '+fmt(r.communityMeals)+' 份');
+  element(foodRows,'div',null,'餐包 '+fmt(r.packSales)+'，其他餐食和食材 '+fmt(r.mealSales)+'，'+fmt(r.aidHomes)+
+   ' 户合计抵扣 '+fmt(r.mealAid)+'，实付 '+fmt(r.spent)+' 联邦币。');
+  element(foodRows,'small',null,'按居住地统计购得份数。街面采购组只显示购买餐包的居民，其他用餐方式可在家庭日程查看。',muted);
+ }
  let current,schedule,targets,minute;
  function show(m){
   if(!count(m)||m>=1440)return;
@@ -292,8 +317,11 @@ export function mountNationalLifeStreet(host,day,places,readHousehold=null,readT
   }
   summary.textContent=r.name+' · '+fmt(r.population)+' 人 · '+fmt(r.households)+' 户 · 出勤 '+fmt(r.worked)+' 人';
   daily.textContent='全天 · 任职 '+fmt(r.employedNow)+' 人，求职 '+fmt(r.jobseekers)+' 人，纯步行 '+fmt(r.walkOnly)+
-   ' 人，公交 '+fmt(r.busRiders)+' 人。采购 '+fmt(r.shoppers)+' 户，共 '+fmt(r.bought)+' 包，未进餐 '+fmt(r.hungry)+
+   ' 人，公交 '+fmt(r.busRiders)+' 人。购买餐包 '+fmt(r.shoppers)+' 户，共 '+fmt(r.bought)+' 包，未进餐 '+fmt(r.hungry)+
    ' 人。收入 '+fmt(r.earned)+'，支出 '+fmt(r.spent)+' 联邦币。';
+  buttons.shop.textContent=dining(r)?'购餐包':'采购';
+  buttons.shop.title=dining(r)?'跳至下一次购买餐包':'跳至下一次采购';
+  meals(r);
   changes.textContent=[r.newHires,r.promotions,r.transfers,r.separations,r.retailSupport,r.unaffordable,r.stockGap].every(count)?
    '入职 '+fmt(r.newHires)+' 人，晋升 '+fmt(r.promotions)+' 人，转岗 '+fmt(r.transfers)+' 人，离职 '+fmt(r.separations)+
    ' 人，零售服务代班 '+fmt(r.retailSupport)+' 人。因余额不足缺餐 '+fmt(r.unaffordable)+' 份，因缺货缺餐 '+fmt(r.stockGap)+' 份。':'';
@@ -339,10 +367,25 @@ const labour={employed:'在职',temporary:'代班',minor:'未成年',retired:'�
 const changes={continuing:'继续任职',hire:'入职',promotion:'晋升',transfer:'调岗',separation:'离职',
  training:'培训',studying:'学习',inactive:'未求职',cover:'临时代班'};
 const activities={home:'在家',outbound:'上班途中',working:'在岗',returning:'返程',shopping:'采购',
- preparing:'在家备餐',dinner:'在家用餐',homework:'在家温习',helping:'陪伴学习',rest:'轮休',cancelled:'未能出勤',study:'学习',retired:'退休生活',training:'培训',inactive:'未求职',seeking:'求职'};
+ workLunch:'在岗用餐',schoolLunch:'学校食堂用餐',market:'买菜',eatingOut:'餐厅堂食',collectMeal:'社区取餐',
+ accompanying:'陪同家人',takeout:'等候和接收外卖',cooking:'自炊',preparing:'在家备餐',dinner:'在家用餐',homework:'在家温习',helping:'陪伴学习',rest:'轮休',cancelled:'未能出勤',study:'学习',retired:'退休生活',training:'培训',inactive:'未求职',seeking:'求职'};
 const modes={home:'',work:'',collect:'领取餐包',walk:'步行',bus:'乘车',waiting:'候车或候岗'};
 const known=(map,key)=>typeof key==='string'&&Object.hasOwn(map,key);
-const description=([,,activity,mode])=>activities[activity]+(modes[mode]?' · '+modes[mode]:'');
+const description=([,,activity,mode])=>{
+ const label=mode==='collect'&&activity!=='shopping'?'到店':mode==='waiting'&&activity==='takeout'?'等待':modes[mode];
+ return activities[activity]+(label?' · '+label:'');
+};
+const orderNames={cooking:'买菜自炊',restaurant:'餐厅堂食',community:'社区简餐',delivery:'外卖'};
+const orderTasks={cooking:'market',restaurant:'eatingOut',delivery:'takeout',community:'collectMeal'};
+function validOrder(o,h){
+ if(o===null)return true;
+ if(!o||!known(orderNames,o.kind)||![o.paid,o.count,o.adult].every(count)||!o.count||
+  ![1020,1080].includes(o.start)||o.end!==o.start+60)return false;
+ const actor=h.members[o.adult-h.first];
+ if(!actor||actor.ageGroup==='minor')return false;
+ if(o.kind==='cooking')return text(o.item)&&o.count%2===0&&o.count<=8&&[5,6,7,8].includes(o.paid/o.count);
+ return o.item===null&&o.count<=h.members.length&&o.paid===(o.kind==='community'?4:10)*o.count+(o.kind==='delivery'?3:0);
+}
 
 // The local number is scoped to one settlement, not an ordinal in a
 // population register. Do not infer identity, residence or purchasing power.
@@ -351,32 +394,56 @@ function validFamily(h,day,r,local){
   !known(buildings,h.homeType)||!Array.isArray(h.members)||h.members.length<1||h.members.length>4||
   !count(h.first)||!h.first||h.first>local||local>=h.first+h.members.length||h.first+h.members.length-1>r.population)return false;
  const b=h.receipt;
+ const extended=b&&['packSales','mealSales','mealAid','otherPortions','order'].some(k=>Object.hasOwn(b,k));
+ if(extended&&(![b.packSales,b.mealSales,b.mealAid,b.otherPortions,b.packSales+b.mealSales].every(count)||
+  b.mealAid>64||b.mealAid&&(b.donated||b.joint||h.closingCash)||b.packSales+b.mealSales!==b.spent+b.mealAid||!validOrder(b.order,h)))return false;
+ const packs=extended?b.packSales:b?.spent;
  if(!b||![h.closingCash,h.pantry,h.earned,h.served,b.openingCash,b.openingPantry,b.spent,b.bought,b.benefit,
   b.incoming,b.donated,b.received].every(count)||h.closingCash!==b.openingCash+h.earned+b.benefit-b.spent||
-  h.pantry!==b.openingPantry+b.incoming+b.received-b.donated-h.served)return false;
+  h.pantry!==b.openingPantry+b.incoming+(extended?b.otherPortions:0)+b.received-b.donated-h.served)return false;
  const j=b.joint;
- if(j!==null&&(!j||typeof j.lead!=='boolean'||![15,18,24].includes(j.price)||!count(j.paid)||j.paid>b.spent||
+ if(j!==null&&(!j||typeof j.lead!=='boolean'||![15,18,24].includes(j.price)||!count(j.paid)||j.paid>packs||
   j.paid!==(j.lead?Math.ceil(j.price/2):Math.floor(j.price/2))))return false;
- const regular=b.bought-Number(!!j?.lead),cost=b.spent-(j?.paid??0);
+ const regular=b.bought-Number(!!j?.lead),cost=packs-(j?.paid??0);
  if(regular<0||cost<15*regular||cost>24*regular||b.incoming!==2*regular+Number(!!j)||b.donated&&b.received)return false;
- let earned=0,served=0,buyers=0;
+ const wallets=extended||h.members.some(p=>p&&(Object.hasOwn(p,'openingPocket')||Object.hasOwn(p,'pocket')));
+ let earned=0,served=0,buyers=0,opening=0,closing=0,plates=0,lunchSales=0;
  for(const [index,p] of h.members.entries()){
   if(p?.local!==h.first+index||!known(ages,p.ageGroup)||!known(labour,p.labourStatus)||
    (p.event!==null&&!known(changes,p.event))||![p.occupation,p.openingOccupation].every(x=>x===null||text(x))||
    ![p.earned,p.paidShifts,p.servings,p.daysWithoutFood].every(count)||p.paidShifts>2||typeof p.buyer!=='boolean'||
    !Array.isArray(p.timeline)||!p.timeline.length||p.timeline.length>32)return false;
-  let end=0,work=0,shop=0;
+  if(wallets){
+   if(!count(p.openingPocket)||!count(p.pocket)||p.ageGroup==='minor'&&(p.pocket||p.openingPocket))return false;
+   opening+=p.openingPocket;closing+=p.pocket;
+  }
+  if(extended?![null,'work','school'].includes(p.lunch):p.lunch!=null)return false;
+  if(p.lunch&&!p.servings||p.lunch==='school'&&!['minor','student'].includes(p.labourStatus))return false;
+  const order=extended?b.order:null;
+  const expected=order?.kind==='restaurant'?(p.ageGroup==='minor'&&p.lunch?'accompanying':'eatingOut'):
+   order?.adult===p.local?orderTasks[order.kind]:null;
+  let end=0,work=0,shop=0,lunch=0,orderedMinutes=0;
   for(const segment of p.timeline){
    if(!Array.isArray(segment)||segment.length!==4)return false;
    const [start,to,activity,mode]=segment;
    if(start!==end||!count(to)||to<=start||to>1440||!known(activities,activity)||(mode!==null&&!known(modes,mode)))return false;
-   if(activity==='working')work+=to-start;
+   if(activity==='working'||activity==='workLunch')work+=to-start;
+   if(activity==='workLunch'||activity==='schoolLunch'){
+    if(start!==690||to!==710||p.lunch!==(activity==='workLunch'?'work':'school'))return false;
+    plates++;lunch++;lunchSales+=p.lunch==='work'?6:4;
+   }
+   if(activity==='accompanying'||Object.values(orderTasks).includes(activity)){
+    if(activity!==expected||start!==order.start+orderedMinutes||to>order.end)return false;
+    orderedMinutes+=to-start;
+   }
    if(activity==='shopping')shop+=to-start;
    end=to;
   }
-  if(end!==1440||work!==240*p.paidShifts||shop!==(p.buyer?60:0))return false;
+  if(orderedMinutes!==(expected?60:0)||lunch!==Number(!!p.lunch)||end!==1440||work!==240*p.paidShifts||shop!==(p.buyer?60:0))return false;
   earned+=p.earned;served+=p.servings;buyers+=Number(p.buyer);
  }
+ if(wallets&&(opening!==b.openingCash||closing!==h.closingCash))return false;
+ if(extended&&(b.otherPortions!==plates+(b.order?.count??0)||b.mealSales!==lunchSales+(b.order?.paid??0)))return false;
  return earned===h.earned&&served===h.served&&buyers===Number(b.bought>0||!!j);
 }
 
@@ -422,6 +489,7 @@ function householdView({root,day,places,element,muted,control,row,fmt,readHouseh
  }
  function render(h){
   const b=h.receipt,j=b.joint;
+  let tracked=h.local;
   prev.disabled=h.first===1;next.disabled=h.first+h.members.length>place.population;
   const members=h.members;
   status.textContent='本户 '+members.length+' 人 · '+buildings[h.homeType]+' · 开局已有工作 '+
@@ -429,13 +497,30 @@ function householdView({root,day,places,element,muted,control,row,fmt,readHouseh
   const budget=element(result,'div','budget',null,{...grid,background:'#e2eee6',borderRadius:'9px',padding:'10px'});
   element(budget,'strong',null,'日末结余 '+fmt(h.closingCash)+' 联邦币 · 余粮 '+fmt(h.pantry)+' 份');
   element(budget,'div',null,'日初 '+fmt(b.openingCash)+'，工资 +'+fmt(h.earned)+'，补助 +'+fmt(b.benefit)+'，采购实付 −'+fmt(b.spent)+' 联邦币。');
-  element(budget,'div',null,'日初 '+fmt(b.openingPantry)+' 份，自购实收 '+fmt(b.incoming)+' 份，获赠 '+fmt(b.received)+
+  const extended=Object.hasOwn(b,'otherPortions');
+  if(extended){
+   element(budget,'div','receipt','餐包 '+fmt(b.packSales)+'，其他餐食和食材 '+fmt(b.mealSales)+
+    '，餐费抵扣 '+fmt(b.mealAid)+'，实付 '+fmt(b.spent)+' 联邦币。');
+   if(b.order){
+    const o=b.order;
+    const jump=button(budget,'order',time(o.start)+'–'+time(o.end)+' · '+orderNames[o.kind]+
+     (o.item?' · '+o.item:'')+' · '+o.count+' 份 · '+fmt(o.paid)+' 联邦币（抵扣前） · 经办居民 '+o.adult,
+     {textAlign:'left',fontSize:'13px'});
+    jump.onclick=()=>{tracked=o.adult;seek(o.start)};
+   }
+  }
+  element(budget,'div',null,'日初 '+fmt(b.openingPantry)+' 份，'+(extended?'餐包实收 ':'自购实收 ')+fmt(b.incoming)+
+   ' 份，'+(extended?'其他餐食和食材 '+fmt(b.otherPortions)+' 份，':'')+'获赠 '+fmt(b.received)+
    ' 份，赠出 '+fmt(b.donated)+' 份，全家进餐 '+fmt(h.served)+' 份。');
   if(j)element(budget,'div',null,'合购 · '+(j.lead?'本户主购':'本户分购')+'，整包 '+fmt(j.price)+
    ' 联邦币，本户分摊 '+fmt(j.paid)+'，已计入实付。',muted);
+  if(members[0].pocket!=null){
+   const note=element(budget,'details','wallet-note');
+   element(note,'summary',null,'成员钱包与家庭余额如何核对',{cursor:'pointer',minHeight:'32px',lineHeight:'32px'});
+   element(note,'div',null,'成员钱包之和就是家庭余额，未成年成员不另计现金。C38 模型按波兰收入分布目标校准开局钱包（基尼系数 0.249，S80/S20 为 3.63）。每天按实际模拟收支结算，不重新分配到目标值，不涉及玩家账户。',muted);
+  }
   element(result,'span',null,'下方活动跟随街面时钟。展开成员日程，点时段可跳转。',muted);
   const cards=element(result,'div',null,null,{...grid,gridTemplateColumns:'repeat(auto-fit,minmax(min(100%,250px),1fr))',alignItems:'start'});
-  let tracked=h.local;
   following.style.display='block';
   for(const p of members){
    let selected=p.local===h.local;
@@ -462,8 +547,11 @@ function householdView({root,day,places,element,muted,control,row,fmt,readHouseh
    }
    if(p.openingWork&&p.openingWork.name!==p.work?.name&&text(p.openingWork.name))
     element(card,'div',null,'开局单位 '+p.openingWork.name,muted);
+   if(p.pocket!=null)element(card,'div','pocket',p.ageGroup==='minor'?'未成年 · 钱包 0，开支由家庭承担':
+    '钱包 · 日初 '+fmt(p.openingPocket)+' → 日末 '+fmt(p.pocket)+' 联邦币',muted);
+   if(p.lunch)element(card,'div','lunch','11:30–11:50 · '+(p.lunch==='work'?'单位食堂 · 计入带薪班次':'学校食堂'),muted);
    element(card,'div',null,'出勤 '+p.paidShifts+' 班 · 工资 '+fmt(p.earned)+' 联邦币 · 进餐 '+p.servings+' 份'+
-    (p.buyer?' · 负责采购':'')+(p.daysWithoutFood?' · 连续 '+p.daysWithoutFood+' 天未进餐':''),muted);
+    (p.buyer?' · 负责采购餐包':'')+(p.daysWithoutFood?' · 连续 '+p.daysWithoutFood+' 天未进餐':''),muted);
    const details=element(card,'details');details.open=selected;
    element(details,'summary',null,'查看全天日程',{cursor:'pointer',minHeight:'36px',lineHeight:'36px'});
    const list=element(details,'div',null,null,{...grid,gap:'4px'});

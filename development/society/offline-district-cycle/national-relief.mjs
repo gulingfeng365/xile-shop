@@ -26,7 +26,7 @@ export function assignRelief({day,origin,book:b,careers:c,prior,cash,pressure,as
  c.relief=relief;
  if(support)support.retailSupport=0;
  if(!prior||day<2)return 0;
- const target=prior.bought+prior.soldOut+(prior.sent??0);
+ const target=prior.bought+(prior.kitchenPacks??0)+prior.soldOut+(prior.sent??0);
  // First count the shifts needed for *recorded* unfilled shop orders and
  // exports. A warehouse surplus is not a reason to add another producer.
  const shortage=Math.max(0,target-prior.inventory-prior.produced);

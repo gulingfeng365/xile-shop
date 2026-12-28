@@ -45,7 +45,7 @@ export function mountFollow({$,clock,moment,activity,mode,seek,show,read=(...arg
    if(Array.isArray(path)&&path.length>1&&path.every(xy))lines.push({path,color,dash});
   };
   if(person.worked&&!bus)add(r.walk,'#527b91');
-  if(person.buyer)add(r.shop,'#b26b20',[5,4]);
+  if(r.shop)add(r.shop,'#b26b20',[5,4]);
   if(bus){
    for(const leg of [bus.outbound,bus.inbound]){
     add(leg.access,'#527b91');add(leg.last,'#527b91');

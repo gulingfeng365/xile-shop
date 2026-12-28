@@ -112,7 +112,7 @@ export async function attachLifeReport(env,result,query){
    answer.epochAt!==epochAt||answer.epochId!==epochId)return result;
   const local=moving?answer.family?.local:query.local;
   const household=publicModelHousehold(answer.family,{day,district,place,local,population:row.population,lastPickup:lastCollection(row)});
-  if(!household||(moving?answer.journey?.group!==group||answer.journey.minute!==minute||
+  if(!household||household.receipt.packSales===undefined||(moving?answer.journey?.group!==group||answer.journey.minute!==minute||
    answer.journey.after!==after||!followsJourney(household,query):answer.journey!==undefined))return result;
   const destinations=new Set(modelDay.places.map(r=>r.id));
   if(household.members.some(m=>m.work&&!destinations.has(m.work.destination)))return result;
