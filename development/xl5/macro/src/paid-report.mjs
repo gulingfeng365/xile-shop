@@ -12,7 +12,7 @@ import {lifePin,monthEnd} from '../fixtures/life-sample.mjs';
 import {exposure} from './paid-households.mjs';
 import {minor} from './firm-inputs.mjs';
 
-export function closeAttendance(ctx,p,receipt,verify){
+export function closeAttendance(ctx,p,receipt,verify,onClosed){
   const state=initialize(ctx.initial(),p),economy=state.economy;
   bindAttendance(economy,p,receipt,verify);
   const opts=prepareOrders(economy,shocks.baseline);
@@ -48,6 +48,7 @@ export function closeAttendance(ctx,p,receipt,verify){
   const repeat=ctx.api.advanceNationalState(restored,ctx.clock(0));
   check(repeat.replayed&&!repeat.periods.length&&repeat.state.revision===next.revision&&
     JSON.stringify(repeat.state.economy.xl5)===JSON.stringify(q),'repeated payroll');
+  if(onClosed)onClosed({economy,next:next.economy,worldMs:ctx.clock(0).worldMs});
   const citiesPaid=cities.map(({id,name,employed,wageShifts,payroll,profit,nominal,exits,gap})=>
     ({id,name,employed,wageShifts,payroll,profit,nominal,exits,gap}));
   return {restored:true,clock:next.lastPeriodKey,industries,flow,country,cities:citiesPaid,

@@ -40,6 +40,7 @@ export async function readPaidMonth(repo,path){
   }
   const report=JSON.parse(local('replay.json'));
   const parts=new Map(report.parts.map(q=>[q.district,q]));
+  const slots=[];
   const rows=[],seen=new Set(),fte=new Map(),earned=new Map();
   let i=0,current=null,amount=0,open=0,legacy=0;
   const homes={size:new Uint8Array(n),kids:new Uint8Array(n),older:new Uint8Array(n),young:new Uint8Array(n),
@@ -69,6 +70,7 @@ export async function readPaidMonth(repo,path){
       check(payees===part.workers&&shifts===part.paid&&gross===part.gross&&active===state.report.employedNow,'workday close');
       rows.push({district:id,city,population:d.population,active,gross,payees,shifts});
       if(!cities.includes(city))cities.push(city);
+      slots.push({district:id,records,flags:b.flags,families:b.families,firstHome:i});
       current={records,city:cities.indexOf(city),slot:0,people:part.people};
     }
     function home(city,size,kids,older,initialWorkers,young,opening,income,closing){
@@ -91,7 +93,7 @@ export async function readPaidMonth(repo,path){
         hoursPerShift:4,shiftsPerMonth:44,digest:monthEnd,rows,...totals};
       const fingerprint=sha(JSON.stringify(receipt));
       const verify=r=>r===receipt&&sha(JSON.stringify(r))===fingerprint;
-      return {receipt,verify,days:report.days,cities,homes,statistics:{medianActual:mid(earned),medianEquivalent:mid(fte),
+      return {receipt,verify,slots,adultShare:source.adultShare,days:report.days,cities,homes,statistics:{medianActual:mid(earned),medianEquivalent:mid(fte),
         minimumFullMonth:minimum,pooledFloor:shiftPay(minimum,totals.shifts)}};
     }
     return {district,home,finish};

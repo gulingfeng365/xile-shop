@@ -14,7 +14,7 @@ const scale=(size,young)=>10+5*(size-1)-2*young;
 
 // Cent-exact allocation with a running remainder. It pays only the
 // available envelope. A zero denominator cannot absorb a positive amount.
-function portions(amount,total){
+export function portions(amount,total){
   requireInt(amount);requireInt(total);
   check(!amount||total>0,'unallocated money');
   let weight=0,previous=0;

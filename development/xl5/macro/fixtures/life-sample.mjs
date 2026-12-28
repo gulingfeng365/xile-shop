@@ -51,6 +51,7 @@ export async function visitMonth(repo,file,visitor){
     const {nationalLayout}=await get('national-layout.mjs');
     const {openingRoster,child,senior,employedFlag}=await get('national-roster.mjs');
     const {incomeByDistrict,initialSavings}=await get('national-savings.mjs');
+    const {adultShare}=await get('national-wallets.mjs');
     const {censusStore}=await get('national-store.mjs');
     const verified=JSON.parse(readFileSync(join(base,'national-coverage/v16-month-30.json'),'utf8'));
     const totals=daily(join(base,'national-coverage/v16-days1-30.csv'));
@@ -65,7 +66,7 @@ export async function visitMonth(repo,file,visitor){
         checkpoint.previousHeadsSha256===verified.previousHeadsSha256,'life checkpoint mismatch');
       const weights=new Map();
       for(const r of reports)weights.set(r.city,(weights.get(r.city)??0)+r.periodIncome);
-      const audit=visitor({weights,totals,verified});
+      const audit=visitor({weights,totals,verified,adultShare});
       const hash=createHash('sha256');
       for(const d of layout){
         const book=openingRoster(d);
