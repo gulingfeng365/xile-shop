@@ -1,0 +1,220 @@
+// Existing mapped public/service scenes and source-static path review.
+// A painted scenery label is not a parcel, title, or real operating park.
+import {createHash} from 'node:crypto';
+import {readFileSync} from 'node:fs';
+import {pathToFileURL} from 'node:url';
+import {buildQinglanPlan} from './xl-map-02-f-qinglan.mjs';
+import {buildStreetSegmentLayouts} from './xl-map-02-f-segments.mjs';
+import {composeQinglanRead} from './xl-map-02-f-composition.mjs';
+import {createVisualLayerPackage,readDistrictVisualLayer} from './xl-map-02-f-visual-layer.mjs';
+import {region,simulate} from '../../site/city2d-region.js';
+import {expand} from '../../site/city2d-roam.js';
+import {ruralDistrictShards} from '../../site/city2d-rural-shard-index.js';
+import {districtSites} from '../../site/city2d-development.js';
+import {seats} from '../../site/city2d-nation-data.js';
+import {metre} from '../../site/city2d-grid.js';
+import {blocker} from '../../site/city2d-geometry.js';
+import {onRoad,pedestrianRoadPlace,localFootwaySpan,layout} from '../../site/city2d-streets.js';
+import {longWalkingConnection} from '../../site/city2d-traffic-clock.js';
+const read=p=>JSON.parse(readFileSync(new URL('../../design/world/'+p,import.meta.url)));
+const sha=x=>createHash('sha256').update(JSON.stringify(x)).digest('hex');
+const round=n=>Math.round(n*1000)/1000;
+const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+const districtKinds=new Set(['retail','civic','education','healthcare']);
+const sceneryKinds=new Set(['pocket-park','courtyard','plaza','civic-square','commercial-green','meadow']);
+const touches=(a,b)=>a[0]<=b[0]+b[2]&&a[0]+a[2]>=b[0]&&a[1]<=b[1]+b[3]&&a[1]+a[3]>=b[1];
+const toWorld=(b,t)=>[b[0]+t.x,b[1]+t.y,b[2],b[3]];
+const center=rect=>[rect[0]+rect[2]/2,rect[1]+rect[3]/2];
+const at=(p,t)=>[p[0]-t.x,p[1]-t.y];
+function footway(t,u,v){
+ return ['horizontal','vertical'].some(axis=>[-1,1].some(side=>{
+  const a=axis==='horizontal'?u:v,c=axis==='horizontal'?v:u,s=localFootwaySpan(t,axis,a,side);
+  return s&&c>=s[0]&&c<=s[1];
+ }));
+}
+function isOpen(world,t,u,v){
+ const x=t.x+u,y=t.y+v;
+ return world.at(x,y)?.key===t.key&&!blocker('street',x,y,world,true)&&!onRoad(t,x,y)&&
+   !pedestrianRoadPlace(t,x,y)&&!footway(t,u,v);
+}
+function openRectangles(world,t,g,door){
+ const out=[];
+ // Conservative collision-box margin, no use of display names/painted
+ // polygon as ownership proof. Sample candidate ground densely only after
+ // cheap source rectangle + coarse probes.
+ for(const width of [96,72,48])for(let u=24;u+width<=816;u+=24)for(let v=24;v+width<=layout(t).end-24;v+=24){
+  const rectangle=[u,v,width,width];
+  if(t.boxes.some(b=>touches([u-8,v-8,width+16,width+16],b)))continue;
+  if(![ [u,v],[u+width,v],[u,v+width],[u+width,v+width],[u+width/2,v+width/2] ].every(([x,y])=>isOpen(world,t,x,y)))continue;
+  const c=center(rectangle),target=at(door.door,t);
+  // Bound each proof to this actual source block and a nearby original door.
+  if(dist(c,target)>600)continue;
+  out.push({rectangle,score:width*3-dist(c,target)});
+ }
+ out.sort((a,b)=>b.score-a.score||a.rectangle[0]-b.rectangle[0]||a.rectangle[1]-b.rectangle[1]);
+ return out;
+}
+function denseOpen(world,t,box){
+ const [u,v,w,h]=box;
+ for(let x=u;x<=u+w;x++)for(let y=v;y<=v+h;y++)if(!isOpen(world,t,x,y))return false;
+ return true;
+}
+function provePath(world,from,to,keys){
+ const walkable=(x,y)=>{
+  const tile=world.at(x,y);if(!tile||!keys.has(tile.key)||blocker('street',x,y,world,true))return false;
+  const kind=pedestrianRoadPlace(tile,x,y);
+  return kind==='zebra'||kind!=='road'&&!onRoad(tile,x,y);
+ };
+ if(!walkable(...from)||!walkable(...to))return {status:'endpoint-unverified',path:null,distanceM:null};
+ let budget=12000;
+ const path=longWalkingConnection({x:from[0],y:from[1]},{x:to[0],y:to[1]},{width:world.w,walkable,spend:()=>budget-->0});
+ if(!path?.points?.length||!eq(path.points.at(-1),to))return {status:'source-static-path-unverified',path:null,distanceM:null};
+ let crossings=0,distance=0,previous=from;
+ for(const p of path.points){
+  const n=Math.max(1,Math.ceil(dist(previous,p)));
+  for(let i=0;i<=n;i++){
+   const x=previous[0]+(p[0]-previous[0])*i/n,y=previous[1]+(p[1]-previous[1])*i/n;
+   if(!walkable(x,y))return {status:'fine-sweep-unverified',path:null,distanceM:null};
+   if(pedestrianRoadPlace(world.at(x,y),x,y)==='zebra')crossings++;
+  }
+  distance+=dist(previous,p);previous=p;
+ }
+ return {status:'original-static-pedestrian-sample',path:[from,...path.points],distanceM:round(distance/metre),
+  zebraSamples:crossings,sampleStepWorldUnits:1,formalArrivalVerified:false,publicAccessVerified:false};
+}
+export function buildPublicSpaceReview({a,b,aBoundary,aObjects}={}){
+ if(!a||!b||!aBoundary||!aObjects)throw Error('explicit A/B source owners required');
+ const p=buildQinglanPlan(),street=buildStreetSegmentLayouts(p),proof=composeQinglanRead({a,b}),pack=createVisualLayerPackage({a,b});
+ const manifest=a.createMapManifest({regions:read('regions.json'),boundaries:read('administrative-boundaries.geojson'),
+  spatialIndex:read('spatial-index.json'),ruralIndex:ruralDistrictShards,revision:pack.aPin.sourceRevision});
+ const boundary=aBoundary.createCandidateBoundaryLocator(manifest);
+ if(boundary.manifestDigest!==pack.aPin.manifestDigest||boundary.revision!==pack.aPin.sourceRevision)throw Error('A scene boundary pin mismatch');
+ const world=expand(region(simulate(0)),0,()=>{});
+ const registry=aObjects.createDevelopmentMapObjectResolver({manifest,map:world,ownerPin:{sourceRevision:manifest.sourceRevision,
+  sourceGeometryVersion:manifest.sourceGeometryVersion,manifestDigest:manifest.manifestDigest}});
+ const q={world:manifest.world,revision:manifest.sourceRevision,manifestDigest:manifest.manifestDigest};
+ const cityNumber=seats.findIndex(s=>s.id===p.cityId);
+ const registeredDevelopmentSites=districtSites.filter(s=>s.city===cityNumber).map(s=>{
+  const result=registry.resolveMapObject({...q,id:s.id});
+  if(!result)throw Error('source development registry missing '+s.id);
+  return {id:result.id,districtId:result.districtId,sourceMapSite:result.sourceMapSite,sourceMapUse:result.sourceMapUse,
+   geometry:result.geometry,geometryDigest:result.geometryDigest,shardDigest:result.shardDigest,
+   scope:'source-development-site-registry-only',registeredAddress:null,publicAccess:null,capacity:null,operatingStatus:null};
+ });
+ const rows=p.rows.map(row=>{
+  const fLayer=pack.layers.find(l=>l.districtId===row.districtId),bp=proof.rows.find(r=>r.districtId===row.districtId);
+  const keys=new Set(row.localNeighborhood.blocks.map(b=>b.geometry.key));
+  const blocks=row.localNeighborhood.blocks.map(({geometry:g,geometryDigest})=>{
+   const tile=world.at(g.x+420,g.y+220);if(tile?.key!==g.key||sha(g)!==geometryDigest)throw Error('scene block source mismatch');
+   const doorProof=bp.blocks.find(x=>x.blockKey===g.key)?.doors??[];
+   const services=g.lots.filter(l=>districtKinds.has(l.use)).map(l=>({id:l.id,name:l.name,use:l.use,door:l.door,
+    staticRoadEdgeStatus:doorProof.find(d=>d.id===l.id)?.status??'unknown',registry:registeredDevelopmentSites.find(o=>o.id===l.id)??null,
+    formalCapacity:null,operatingStatus:null,publicAccess:null}));
+   return {blockKey:g.key,geometryDigest,scenery:tile.scenery??null,sceneryScope:sceneryKinds.has(tile.scenery)?'existing-source-scenery-tag':'no-public-scenery-tag',
+    services};
+  });
+  // Inspect real tagged scenery first, then actual civic and retail nodes.
+  const ranked=blocks.filter(b=>b.services.some(s=>s.staticRoadEdgeStatus==='local-road-edge')).sort((a,b)=>
+   Number(b.sceneryScope==='existing-source-scenery-tag')-Number(a.sceneryScope==='existing-source-scenery-tag')||
+   Number(b.services.some(s=>s.use==='civic'))-Number(a.services.some(s=>s.use==='civic'))||a.blockKey-b.blockKey);
+  const candidates=[],checks=blocks.map(scene=>({blockKey:scene.blockKey,status:scene.services.some(s=>s.staticRoadEdgeStatus==='local-road-edge')?'pending-source-survey':'no-verified-B-service-door',candidateCount:0,openDenseCount:0,doorPathCount:0}));
+  for(const scene of ranked){
+   if(candidates.length===2)break;
+   const check=checks.find(q=>q.blockKey===scene.blockKey);check.status='reviewed-no-proven-open-node';
+   const g=row.localNeighborhood.blocks.find(b=>b.geometry.key===scene.blockKey).geometry,t=world.at(g.x+420,g.y+220);
+   const service=scene.services.filter(s=>s.staticRoadEdgeStatus==='local-road-edge').sort((a,b)=>Number(b.use==='civic')-Number(a.use==='civic')||a.id.localeCompare(b.id))[0];
+   const possible=openRectangles(world,t,g,service);check.candidateCount=possible.length;
+   for(const option of possible.slice(0,12)){
+    if(!denseOpen(world,t,option.rectangle))continue;
+    check.openDenseCount++;
+    const rect=toWorld(option.rectangle,t),admin=boundary.checkRectangle({rectangle:rect,declaredDistricts:[row.districtId]});
+    if(!admin.strictContainmentVerified)continue;
+    const start=center(rect),doorPath=provePath(world,start,service.door,keys);
+    if(doorPath.status!=='original-static-pedestrian-sample')continue;
+    check.doorPathCount++;check.status='open-node-sample-and-door-link';
+    const nearby=street.rows.find(r=>r.districtId===row.districtId).selected.map(s=>{
+     const h=s.candidatePolygon.length/2,m=Math.floor(h/2),pt=[0,1].map(i=>(s.candidatePolygon[m][i]+s.candidatePolygon.at(-1-m)[i])/2+s.origin[i]);
+     return {segment:s,target:pt,distance:dist(start,pt)};
+    }).sort((a,b)=>a.distance-b.distance);
+    let streetPath={status:'no-verified-street-segment-link',path:null,distanceM:null},targetSegment=null;
+    for(const q of nearby){
+     if(q.distance>2160)continue;
+     const path=provePath(world,start,q.target,keys);
+     if(path.status==='original-static-pedestrian-sample'){streetPath=path;targetSegment={blockKey:q.segment.blockKey,axis:q.segment.axis,side:q.segment.side,start:q.segment.start};break;}
+    }
+    candidates.push({id:'xl-map-f/'+row.districtId+'/'+scene.blockKey+'/open-review/'+option.rectangle.slice(0,2).join('-'),
+     blockKey:scene.blockKey,geometryDigest:scene.geometryDigest,scenery:scene.scenery,
+     groundRectangle:rect,groundAreaM2:round(rect[2]*rect[3]/metre**2),adminRectangle:admin,
+     localOpenGroundSample:true,sourceSceneryTagOnly:scene.sceneryScope==='existing-source-scenery-tag',
+     serviceDoor:service,doorPath,streetPath,targetSegment,
+     lawfulPublicParcel:null,formalWaterfront:null,formalCapacity:null,formalConstructionEligible:false});
+    break;
+   }
+  }
+  return {districtId:row.districtId,shardDigest:fLayer.shardDigest,sourceDigest:fLayer.sourceDigest,
+   geometryBlocks:row.localNeighborhood.blocks.map(b=>b.geometry),blocks,
+   sourceDevelopmentSites:registeredDevelopmentSites.filter(s=>s.districtId===row.districtId),
+   candidates,checks,openGroundUnverified:candidates.length===0,formalPublicSpaceCount:null,
+   geometryChanged:false,formalActivationEligible:false};
+ });
+ const candidates=rows.flatMap(r=>r.candidates);
+ const body={schema:'xl-map-02-f-public-space-review-v1',scope:'actual-source-static-candidate-only',aPin:pack.aPin,
+  rows,coverage:{districts:rows.length,blocks:rows.flatMap(r=>r.blocks).length,
+   sourceSceneryTagged:rows.flatMap(r=>r.blocks).filter(s=>s.sceneryScope==='existing-source-scenery-tag').length,
+   mappedServiceDoors:rows.flatMap(r=>r.blocks).flatMap(b=>b.services).length,sourceDevelopmentSites:registeredDevelopmentSites.length,
+   openGroundCandidates:candidates.length,doorLinks:candidates.filter(c=>c.doorPath.status==='original-static-pedestrian-sample').length,
+   streetLinks:candidates.filter(c=>c.streetPath.status==='original-static-pedestrian-sample').length},
+   formalPublicSpaceCount:null,formalCapacity:null,activationEligible:false};
+ return {...body,reviewDigest:sha(body)};
+}
+
+const xml=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]));
+export function renderPublicSpaceReviewHTML(review){
+ const districts=review.rows.map(r=>{
+  const minX=Math.min(...r.geometryBlocks.map(g=>g.x)),minY=Math.min(...r.geometryBlocks.map(g=>g.y));
+  const x=v=>v-minX,y=v=>v-minY,points=ps=>ps.map(([u,v])=>x(u)+','+y(v)).join(' ');
+  const base=r.geometryBlocks.map(g=>`<rect x="${x(g.x)}" y="${y(g.y)}" width="840" height="720" fill="#eee9db" stroke="#aaa" stroke-width="3"/><polyline points="${points(g.horizontal)}" fill="none" stroke="#a6aaa1" stroke-width="52"/><polyline points="${points(g.centerline)}" fill="none" stroke="#a6aaa1" stroke-width="52"/>${g.boxes.map(([u,v,w,h])=>`<rect x="${x(g.x+u)}" y="${y(g.y+v)}" width="${w}" height="${h}" fill="#d4cbb6" stroke="#777" stroke-width="3"/>`).join('')}`).join('');
+  const paths=r.candidates.map(c=>`<rect x="${x(c.groundRectangle[0])}" y="${y(c.groundRectangle[1])}" width="${c.groundRectangle[2]}" height="${c.groundRectangle[3]}" fill="#6eab81" fill-opacity=".6" stroke="#1d654a" stroke-width="5" data-open-node="${xml(c.id)}"/><polyline fill="none" stroke="#2759a0" stroke-width="8" points="${points(c.doorPath.path)}"/>${c.streetPath.path?`<polyline fill="none" stroke="#ba7140" stroke-width="8" stroke-dasharray="14 8" points="${points(c.streetPath.path)}"/>`:''}`).join('');
+  const nodes=r.blocks.flatMap(b=>b.services).map(s=>`<circle cx="${x(s.door[0])}" cy="${y(s.door[1])}" r="13" fill="${s.staticRoadEdgeStatus==='local-road-edge'?'#2759a0':'#a73335'}" stroke="white" stroke-width="3"><title>${xml(s.id)} ${xml(s.use)} ${xml(s.staticRoadEdgeStatus)}</title></circle>`).join('');
+  const links=r.candidates.map(c=>`<li>${xml(c.id)}：原地开放地面 ${c.groundAreaM2}㎡（样本） · 源景观 ${xml(c.scenery??'无标签')} · 服务门 ${xml(c.serviceDoor.id)}（${xml(c.serviceDoor.use)}，运营未知） · 到门 ${c.doorPath.distanceM}m · 到现有街段 ${c.streetPath.distanceM??'未证'}m。公共用地、滨水、容量与权利均未知。</li>`).join('');
+  return `<section><h2>${xml(r.districtId)}</h2><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2520 2160" role="img" aria-label="原地公共空间候选">${base}${paths}${nodes}</svg><ul>${links}</ul><details><summary>原图场景标签与未验分组</summary><ul>${r.blocks.map(b=>`<li>${b.blockKey} · ${xml(b.scenery??'无标签')} · ${b.services.length}映射服务门 · ${xml(r.checks.find(q=>q.blockKey===b.blockKey).status)}</li>`).join('')}</ul></details><details><summary>A原开发目录（与现服务/公园分列）</summary><ul>${r.sourceDevelopmentSites.map(s=>`<li>${xml(s.id)} · ${xml(s.sourceMapSite)} · 非正式服务或公共空间证明</li>`).join('')||'<li>本区原开发目录无对应条目</li>'}</ul></details></section>`;
+ }).join('');
+ return `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'"><title>青岚公共空间原图候选</title><style>body{background:#f6f5ed;max-width:1000px;margin:auto;padding:18px;font:15px/1.5 system-ui;color:#263e37}svg{width:100%;max-height:650px;background:#eee9db}section{border-top:1px solid #aaa;padding:12px}li{overflow-wrap:anywhere}summary{cursor:pointer}.notice{background:#f2e1bc;padding:10px}</style></head><body><h1>青岚公共空间与日常服务节点</h1><p class="notice">原图街块与候选视觉布局，绿＝开放地面采样矩形，蓝线＝源静态到门，棕虚线＝源静态到街段。不是正式公园/合法公共用地，服务容量、营业、滨水、权利或动态交通未知。不新增建筑、道路、安放对象或正式写。</p><p>6区54街块、9源景观标签、55映射服务门、4原开发目录。源静态开放节点 ${review.coverage.openGroundCandidates}；到门 ${review.coverage.doorLinks}，街段 ${review.coverage.streetLinks}。仅原地图碰撞与路面采样，非正式到场。</p>${districts}</body></html>`;
+}
+// Scoped read reuses F versioned layer and A HTTP exact pin, never stages.
+export async function readPublicSpaceDistrict(review,pack,{districtId,expectedReviewDigest,expectedPackageDigest,expectedLayerDigest,readA,visible=true}={}){
+ const {reviewDigest,...body}=review??{};
+ if(expectedReviewDigest!==reviewDigest||sha(body)!==reviewDigest||review.activationEligible!==false||!eq(review.aPin,pack.aPin))throw Error('stale public-space review pin');
+ const row=review.rows.find(r=>r.districtId===districtId),l=pack.layers.find(l=>l.districtId===districtId);
+ if(!row||!l||row.shardDigest!==l.shardDigest||row.sourceDigest!==l.sourceDigest||row.geometryBlocks.length!==9||
+  !row.geometryBlocks.every(g=>l.sourceBlocks.some(b=>b.blockKey===g.key&&sha(g)===b.geometryDigest)))throw Error('public-space source mismatch');
+ const visual=await readDistrictVisualLayer(pack,{expectedPackageDigest,districtId,expectedLayerDigest,readA,visible});
+ return {schema:'xl-map-02-f-public-space-district-read-v1',districtId,reviewDigest,layerDigest:visual.visualLayerDigest,aSourcePin:visual.aSourcePin,
+  originalGeometry:structuredClone(row.geometryBlocks),observedBlocks:structuredClone(row.blocks),sourceDevelopmentSites:structuredClone(row.sourceDevelopmentSites),
+  candidateLayout:visible?structuredClone(row.candidates):null,formalPublicAccess:null,activationEligible:false};
+}
+export function createPublicSpaceReader({review,pack,authorize,readA}={}){
+ if(typeof authorize!=='function'||typeof readA!=='function')throw Error('scoped source read required');
+ const json=(status,x,headers={})=>new Response(JSON.stringify(x),{status,headers:{'content-type':'application/json','cache-control':'private, no-store','vary':'Authorization',...headers}});
+ return async request=>{
+  const url=new URL(request.url);if(url.pathname!=='/f-public-space/district'||request.method!=='GET')return json(404,{error:'not-found'});
+  const keys=['districtId','reviewDigest','packageDigest','layerDigest','visible'];
+  if([...url.searchParams.keys()].some(k=>!keys.includes(k)||url.searchParams.getAll(k).length!==1)||keys.some(k=>!url.searchParams.has(k)))return json(400,{error:'invalid-query'});
+  const q=Object.fromEntries(url.searchParams),authority=async()=>{try{return await authorize(request,q.districtId)===true}catch{return false;}};
+  if(!await authority())return json(403,{error:'forbidden'});
+  if(!['0','1'].includes(q.visible))return json(400,{error:'invalid-visibility'});
+  let value;try{value=await readPublicSpaceDistrict(review,pack,{districtId:q.districtId,expectedReviewDigest:q.reviewDigest,
+    expectedPackageDigest:q.packageDigest,expectedLayerDigest:q.layerDigest,visible:q.visible==='1',readA:path=>readA(request,path)});}catch(e){return json(/403|forbidden/.test(e.message)?403:409,{error:'candidate-read-unverified'});}
+  if(!await authority())return json(403,{error:'forbidden'});
+  const etag='"'+sha(value)+'"';
+  return request.headers.get('if-none-match')===etag?new Response(null,{status:304,headers:{'cache-control':'private, no-store','vary':'Authorization',etag}}):json(200,value,{etag});
+ };
+}
+if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){
+ const vars=['XL_MAP_A_MODULE','XL_MAP_A_BOUNDARY_MODULE','XL_MAP_A_OBJECTS_MODULE','XL_MAP_B_MODULE'];
+ if(vars.some(v=>!process.env[v]))throw Error('explicit owner modules required');
+ const [a,aBoundary,aObjects,b]=await Promise.all(vars.map(v=>import(process.env[v])));
+ const review=buildPublicSpaceReview({a,b,aBoundary,aObjects});
+ console.log(process.argv.includes('--html')?renderPublicSpaceReviewHTML(review):JSON.stringify(review,null,2));
+}
