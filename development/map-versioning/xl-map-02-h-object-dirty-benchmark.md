@@ -69,3 +69,32 @@ unchanged for all non-dirty districts; this benchmark is the reproducible
 digest oracle for a future owner-A optimization to recompute only dirty
 district rows and preserve the same canonical whole snapshot digest. No claim
 is made that this work changes the candidate planner or accelerates production.
+
+## Independent A37 dirty-only revision (same original fixture)
+
+A37 `47346d663a8556f8a534410cfc0eeedd870d939f`, current integration source
+`45230cf13b27ed1fe518b0d9fd90a7d55d02f721` (eight new unrelated upstream paths,
+original geometry unchanged). Same canonical source digest and same three
+candidate and archive digests as above. Two independent five-repetition
+series (15 cases each) matched every original object, each of 296 district
+outputs, dirty declarations, rollback and complete overlay-index oracle.
+The updated H harness additionally checks the new per-plan diagnostic
+counters after plan/validate/stage/replay/restore; older A source remains
+supported but reports null diagnostics. Exact one-case-per-scenario old
+A smoke also passed. Current actual dirty layer/index computations are
+1/1, 1/1, and 2/2; reused districts 295/295/294, reused layers 591/591/590,
+and one global canonical snapshot digest each time. Stale and incomplete
+scope remain denied.
+
+| Scope | Previous H plan/stage median ms | A37 first H series plan/stage ms | A37 final diagnostic series plan/stage ms |
+|---|---:|---:|---:|
+| F visual | 10.75 / 4.79 | 3.50 / 3.10 | 5.96 / 4.58 |
+| Existing-site proposal | 6.76 / 7.82 | 5.60 / 5.30 | 3.90 / 3.44 |
+| Two districts | 5.68 / 8.08 | 4.59 / 3.34 | 3.78 / 3.76 |
+
+These are same fixture, different run times/shared local compute conditions;
+timing varies, not a formal latency target or a production speedup. The
+deterministic work counters and exact unchanged outputs do validate the
+dirty-only overlay index improvement. The global snapshot metadata digest
+still serializes canonical whole metadata for compatibility; ordinary
+world/geometry, traffic and real servers remain out of scope.

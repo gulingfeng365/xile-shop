@@ -24,11 +24,13 @@ const stats=a=>{a.sort((x,y)=>x-y);return {samples:a.length,minMs:a[0],medianMs:
 for(let i=0;i<repeat;i++)for(const c of cases){
  const {value:store,ms:initMs}=elapsed(()=>createShadowObjectStore({manifest,baseSnapshot:base,verifyOwnerRecord:owner}));
  const request={...stage,operations:c.operations,declaredDistricts:c.districts,requestId:'H-exact-'+c.name};
- const p=elapsed(()=>store.planObjectDelta(request));assert.equal(store.stats().stages,0);
+ const diagnosticExpected={dirtyDistricts:c.districts.length,physicalLayers:c.physical,visualLayers:c.visual,reusedDistricts:296-c.districts.length,reusedLayers:592-c.physical-c.visual,layerDigestComputations:c.physical+c.visual,indexDigestComputations:c.districts.length,globalSnapshotDigestComputations:1,totalDistricts:296};
+ const diagnostics=store=>{if(typeof store.dirtyDiagnostics!=='function')return null;const d=store.dirtyDiagnostics().lastDirtyWork;assert.deepEqual(d,diagnosticExpected);return d};
+ const p=elapsed(()=>store.planObjectDelta(request));assert.equal(store.stats().stages,0);const dirtyWork=diagnostics(store);
  const q={...request,expectedPlanId:p.value.planId};
- const v=elapsed(()=>store.validateObjectDelta(q));assert.equal(v.value.formalValidationComplete,false);assert.equal(store.stats().stages,0);
+ const v=elapsed(()=>store.validateObjectDelta(q));assert.equal(v.value.formalValidationComplete,false);assert.equal(store.stats().stages,0);assert.deepEqual(diagnostics(store),dirtyWork);
  const s=elapsed(()=>store.stageObjectDelta({...q,expectedValidationDigest:v.value.validationDigest}));
- const r=s.value;
+ const r=s.value;assert.deepEqual(diagnostics(store),dirtyWork);
  assert.equal(r.activationEligible,false);assert.equal(r.formalRights,null);assert.equal(r.changes.length,c.districts.length);assert.equal(r.unchangedDistricts.length,296-c.districts.length);
  assert.equal(r.changes.filter(x=>x.physicalChanged).length,c.physical);assert.equal(r.changes.filter(x=>x.visualChanged).length,c.visual);
  assert.deepEqual(r.changes.map(x=>x.districtId).sort(),[...c.districts].sort());assert.equal(r.rollbackSnapshotDigest,base.snapshotDigest);
@@ -50,10 +52,10 @@ for(let i=0;i<repeat;i++)for(const c of cases){
    }
    assert.equal(hash(base),sourceDigest);
  });
- const replay=elapsed(()=>store.stageObjectDelta({...q,expectedValidationDigest:v.value.validationDigest}));assert(same(replay.value,r));assert.equal(store.stats().stages,1);
- const archive=elapsed(()=>store.archive(r.stageId)),restore=elapsed(()=>restoreShadowObjectStore(archive.value,{expectedArchiveDigest:objectArchivePin(archive.value),manifest,baseSnapshot:base,verifyOwnerRecord:owner}));assert(same(restore.value.receipt,r));
+ const replay=elapsed(()=>store.stageObjectDelta({...q,expectedValidationDigest:v.value.validationDigest}));assert(same(replay.value,r));assert.equal(store.stats().stages,1);assert.deepEqual(diagnostics(store),dirtyWork);
+ const archive=elapsed(()=>store.archive(r.stageId)),restore=elapsed(()=>restoreShadowObjectStore(archive.value,{expectedArchiveDigest:objectArchivePin(archive.value),manifest,baseSnapshot:base,verifyOwnerRecord:owner}));assert(same(restore.value.receipt,r));assert.deepEqual(diagnostics(restore.value.store),dirtyWork);
  const row={initMs,planMs:p.ms,validateMs:v.ms,stageMs:s.ms,fullOverlayRebuildMs:full.ms,allDistrictAndSourceObjectCompareMs:validation.ms,replayMs:replay.ms,archiveMs:archive.ms,restoreMs:restore.ms,archiveBytes:Buffer.byteLength(archive.value)};
- const immutable={sourceRevision:manifest.sourceRevision,manifestDigest:manifest.manifestDigest,baseSnapshotDigest:base.snapshotDigest,candidateSnapshotDigest:r.candidateSnapshotDigest,rollbackSnapshotDigest:r.rollbackSnapshotDigest,changes:r.changes,unchangedDistricts:r.unchangedDistricts,unchangedOriginalSourceObjects:252-c.physical,archiveDigest:objectArchivePin(archive.value)};
+ const immutable={sourceRevision:manifest.sourceRevision,manifestDigest:manifest.manifestDigest,baseSnapshotDigest:base.snapshotDigest,candidateSnapshotDigest:r.candidateSnapshotDigest,rollbackSnapshotDigest:r.rollbackSnapshotDigest,changes:r.changes,unchangedDistricts:r.unchangedDistricts,unchangedOriginalSourceObjects:252-c.physical,dirtyWork,archiveDigest:objectArchivePin(archive.value)};
  const prior=values.get(c.name)??{immutable,rows:[]};assert(same(immutable,prior.immutable));prior.rows.push(row);values.set(c.name,prior);
 }
 // Negative controls are separate from timed samples and must leave no stage.
