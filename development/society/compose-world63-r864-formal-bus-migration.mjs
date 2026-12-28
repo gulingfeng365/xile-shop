@@ -1,7 +1,7 @@
 // Source-only migration composer. Never calls Cloudflare or executes SQL.
 import {createHash} from 'node:crypto';
 const sha=s=>createHash('sha256').update(s).digest('hex');
-export const priorGuardSHA='eca81934b187335fe6e99325ab0f76131d306883181c0ebcb34d23311232a0d3',originalBusSHA='6b2c6c4d1e4a9b4da59c431f73b3eecb455816d1470cf225857cdccf427b0d9a',candidateSHA='bb0ca94064f1dde0c30924b7b1b5750ca754c7ddf2e502fc19cab4dee355ba5e';
+export const priorGuardSHA='eca81934b187335fe6e99325ab0f76131d306883181c0ebcb34d23311232a0d3',originalBusSHA='6b2c6c4d1e4a9b4da59c431f73b3eecb455816d1470cf225857cdccf427b0d9a',candidateSHA='e78b0dc5edd32813c17c50f938d7fd8a61446ed4028bd7795313525e45fb8b23';
 export const absentObjects=[
   "world63_confirmed_bus_rides",
   "world63_confirmed_bus_rides_active",
