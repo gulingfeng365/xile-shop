@@ -16,3 +16,9 @@
 第六增量 `xl-map-02-a-http.mjs`：独立 Request/Response GET-only /shadow-map/manifest?world=...&revision=...&manifestDigest=...[&districtId=...]、/shadow-map/shard?world=...&revision=...&manifestDigest=...&shardId=...&digest=...。必须注入候选授权判断；每次请求包括304重读均重新授权，拒权限/错误方法/重复参数/版本错/摘要错，不在错误响应公布候选摘要。按内容和精确源修订及作用域 ETag，private,no-cache,must-revalidate；拒绝跨修订同内容缓存命中。不挂正式 Worker 或用户资料，无真实认证凭据。真实 Node loopback HTTP 临时服务在 tests 内运行清理，296区 shard 全数实际 fetch 并与原 payload 逐一比对，授权变动后条件请求拒绝。
  
 `archiveShadowCandidate({base,candidate,plan,expectedBase,requestId,maxArchiveBytes})` / `restoreShadowCandidate(serialized,{base,expectedBase,maxArchiveBytes,storeLimits})`：有界影子JSON归档、SHA完整性、原底图独立输入与重新校验、原 requestId 去重。临时文件写入及真正独立 Node 进程恢复同一候选/receipt/对象数，并逐区确认读回；破坏归档/伪造重算摘要/错误源底图/超限均拒绝。归档哈希为完整性检查非签名或正式备份，不保证恶意合法候选的审批。原业务权限、正式主机与地图资源仍未接入，全部激活标志 false。10/10 本地 native 含真实loopback HTTP和独立进程；不是官网或生产性能验收。
+
+第七增量：归档恢复必须额外传 `expectedArchiveDigest`（由 `shadowArchivePin(serialized)` 对精确文件UTF-8字节取SHA-256，留在独立审核记录，不能只信归档内自述摘要）。测试篡改、篡改后重算内部哈希、缺外部pin 均拒；即使外部记录被替换仍重核全部manifest/plan。此不是数字签名/生产权限。
+ 
+`xl-map-02-a-objects.mjs` 复用现有 districtSites/byDoor/developmentEntrance、原地图 expand 及原 districtAtKm，不生成新ID、不扫虚构地块。注入原 map holder 和精确 ownerPin；仅返回同ID唯一真实 map lot+同门停点、原停止盒/入口/街块和同城行政区影子摘要。实际 R850 252 个现有建设用地/废弃厂房原ID全数读回，覆盖63市63个映射行政区；其余区及其他类型对象明确未覆盖，不把预留地当已建成、更不推断正式产权、容量、地址登记。compareMapObjectRevisions 区分同源几何/用途、不同或缺ID；所有结果仍需持有方核验实际权利。错修订、旧owner pin、未知地块/缺实际门点拒绝；不清除或重编号旧地址。
+ 
+真实本地 Node loopback 冷/条件请求对照：同296区、8并发，每轮296次授权检查；完整体4,510,196 B→304响应体0 B（不含HTTP头），单次采样 wall 293.36→160.12ms，P50 5.47→3.55ms，P95 11.26→6.11ms。该采样是在同一个本地服务上的首次无缓存标签与条件请求，不是冷启动、不含互联网、Cloudflare/D1、物理地图渲染或实际并发玩家；无正式性能承诺。12/12 Node native 实跑。未触生产或共享入口。

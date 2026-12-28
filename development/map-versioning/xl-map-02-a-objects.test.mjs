@@ -1,0 +1,47 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import {ruralDistrictShards} from '../../site/city2d-rural-shard-index.js';
+import {region,simulate} from '../../site/city2d-region.js';
+import {expand} from '../../site/city2d-roam.js';
+import {districtSites,developmentEntrance} from '../../site/city2d-development.js';
+import {createMapManifest} from './xl-map-02-a-manifest.mjs';
+import {createDevelopmentMapObjectResolver,compareMapObjectRevisions} from './xl-map-02-a-objects.mjs';
+const read=p=>JSON.parse(fs.readFileSync(new URL('../../design/world/'+p,import.meta.url)));
+const input={regions:read('regions.json'),boundaries:read('administrative-boundaries.geojson'),spatialIndex:read('spatial-index.json'),ruralIndex:ruralDistrictShards,revision:'df9f7d64ef055fa51ee71226381734b749f8b79e'};
+const map=expand(region(simulate(0)),0,()=>{}),base=createMapManifest(input);
+const pin=m=>({sourceRevision:m.sourceRevision,sourceGeometryVersion:m.sourceGeometryVersion,manifestDigest:m.manifestDigest});
+const query=m=>({world:m.world,revision:m.sourceRevision,manifestDigest:m.manifestDigest});
+test('all 252 existing development-site stable IDs resolve against original map and source district interface nationwide',()=>{
+ const resolver=createDevelopmentMapObjectResolver({manifest:base,map,ownerPin:pin(base)});
+ const objects=districtSites.map(s=>{
+  const o=resolver.resolveMapObject({...query(base),id:s.id});
+  assert.ok(o,s.id);assert.equal(o.id,s.id);assert.equal(o.geometry.tileKey,s.key);
+  const e=developmentEntrance(s.id);assert.deepEqual(o.geometry.entrance,[e.x,e.y]);
+  assert.equal(o.shardDigest,base.shards.find(x=>x.shardId===o.shardId).digest);
+  assert.equal(o.formalBuildStatus,null);assert.equal(o.ownership,null);assert.equal(o.actualCapacity,null);
+  return o;
+ });
+ assert.equal(objects.length,252);assert.equal(new Set(objects.map(o=>o.cityId)).size,63);
+ assert.equal(new Set(objects.map(o=>o.id)).size,252);
+ console.log(JSON.stringify({developmentSites:objects.length,cities:new Set(objects.map(o=>o.cityId)).size,mappedDistricts:new Set(objects.map(o=>o.districtId)).size}));
+ const id=districtSites[0].id;
+ assert.equal(resolver.resolveMapObject({...query(base),id:'unknown-plot'}),null);
+ assert.equal(resolver.resolveMapObject({...query(base),id,revision:'stale'}),null);
+ assert.equal(resolver.resolveMapObject({...query(base),id,manifestDigest:'wrong'}),null);
+ assert.throws(()=>createDevelopmentMapObjectResolver({manifest:base,map,ownerPin:{...pin(base),sourceRevision:'stale'}}),/pin mismatch/);
+});
+test('old and shadow revision views require original owner and retain stable identity, unknown remains unknown',()=>{
+ const id=districtSites[0].id, first=createDevelopmentMapObjectResolver({manifest:base,map,ownerPin:pin(base)}).resolveMapObject({...query(base),id});
+ const next=createMapManifest({...input,revision:'isolated-identical-source-fixture'});
+ assert.throws(()=>createDevelopmentMapObjectResolver({manifest:next,map,ownerPin:pin(base)}),/pin mismatch/);
+ const same=createDevelopmentMapObjectResolver({manifest:next,map,ownerPin:pin(next)}).resolveMapObject({...query(next),id});
+ assert.equal(compareMapObjectRevisions(first,same).status,'same-source-geometry');
+ assert.equal(compareMapObjectRevisions(first,same).rightsCompatibility,null);
+ assert.equal(compareMapObjectRevisions(first,null).status,'unknown');
+ const forged={at(){return{key:districtSites[0].key,lots:[{plotId:'other'}],stops:{}}}};
+ const missing=createDevelopmentMapObjectResolver({manifest:next,map:forged,ownerPin:pin(next)}).resolveMapObject({...query(next),id});
+ assert.equal(missing,null);
+ assert.equal(compareMapObjectRevisions(first,{...same,id:'other'}).status,'identity-mismatch');
+ assert.equal(compareMapObjectRevisions(first,{...same,geometryDigest:'changed-fixture'}).status,'source-geometry-or-use-change');
+});

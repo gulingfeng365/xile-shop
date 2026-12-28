@@ -71,8 +71,15 @@ export function archiveShadowCandidate({base,candidate,plan,expectedBase,request
   boundString(serialized,maxArchiveBytes);
   return serialized;
 }
-export function restoreShadowCandidate(serialized,{base,expectedBase,maxArchiveBytes=defaultBudget,storeLimits={}}={}) {
+// Pin the exact serialized UTF-8 bytes outside the archive itself (for
+// example in a reviewed source handoff). This is still not a signature.
+export function shadowArchivePin(serialized,{maxArchiveBytes=defaultBudget}={}) {
   archiveBudget(maxArchiveBytes);boundString(serialized,maxArchiveBytes);
+  return hash(serialized);
+}
+export function restoreShadowCandidate(serialized,{base,expectedBase,expectedArchiveDigest,maxArchiveBytes=defaultBudget,storeLimits={}}={}) {
+  archiveBudget(maxArchiveBytes);boundString(serialized,maxArchiveBytes);
+  if(typeof expectedArchiveDigest!=='string'||expectedArchiveDigest!==hash(serialized)) fail('External archive pin mismatch');
   const envelope=JSON.parse(serialized),payload=envelope?.payload;
   if(!payload||payload.schema!=='xl-map-02-shadow-archive-v1'||payload.scope!=='candidate-admin-index-only'||
     envelope.archiveDigest!==hash(JSON.stringify(payload))) fail('Invalid shadow archive integrity');
