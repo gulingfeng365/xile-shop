@@ -39,6 +39,18 @@ export function originalRoadGroundAt(tile,p){
  return {road,water,place,footway};
 }
 const pointBounds=r=>[[r[0],r[1]],[r[0]+r[2],r[1]],[r[0]+r[2],r[1]+r[3]],[r[0],r[1]+r[3]]];
+// A reusable isolated shadow: preserve original collision boxes, translate
+// new world-space pieces into each actual neighboring tile frame only.
+export function createOriginalPhysicalShadow(world,{originalTile,geometry,additions,includeAdjacent=false}){
+ const tiles=new Map([[originalTile.key,originalTile]]);
+ if(includeAdjacent){
+  const [x,y,w,h]=geometry;
+  for(let i=column(x-240);i<=column(x+w+240);i++)for(let j=row(y-240);j<=row(y+h+240);j++){const v=world.at(i*width+420,originY(j)+200);if(v?.key!==undefined)tiles.set(v.key,v)}
+ }
+ const shadowTiles=new Map([...tiles].map(([key,v])=>[key,!additions.length?v:{...v,boxes:[...v.boxes,...additions.map(g=>[g[0]-v.x,g[1]-v.y,g[2],g[3]])]}]));
+ const shadow={...world,at:(x,y)=>{const tile=world.at(x,y);return shadowTiles.get(tile?.key)??tile}};
+ return {tiles,shadowTiles,shadow};
+}
 export function createPhysicalEnvelopeReviewer(world,{index,locator,registry,registryPin,transit,verifyCandidate}={}){
  if(typeof verifyCandidate!=='function'||index?.shards?.length!==296||!locator?.checkRectangle||!registry?.readObject||!registry.summary(registryPin)||transit?.lines?.length!==199||index.pin?.sourceRevision!==transit.snapshot?.sourceRevision||index.pin.manifestDigest!==transit.snapshot.manifestDigest||registryPin.revision!==index.pin.sourceRevision||registryPin.manifestDigest!==index.pin.manifestDigest)throw Error('exact original A registry and B transit pins required');
  const shards=new Map(index.shards.map(s=>[s.districtId,s.digest])),sources=new Map(crossCitySourceCatalogue().lines.map(l=>[l.lineId,l]));
@@ -58,17 +70,7 @@ export function createPhysicalEnvelopeReviewer(world,{index,locator,registry,reg
   if(q.candidateComponents!==undefined&&(!componentPlan||!eq(componentPlan.bounds,q.candidateRect)))return blocked('invalid-rectilinear-components');
   const geometry=q.candidateRect,parts=componentPlan?.components??[geometry],checks=parts.map(r=>locator.checkRectangle({rectangle:r,declaredDistricts:[q.districtId]})),boundary=checks.length===1?checks[0]:{status:checks.every(c=>c.strictContainmentVerified)?'all-components-strict':'component-boundary-unverified',strictContainmentVerified:checks.every(c=>c.strictContainmentVerified)},sameTile=parts.every(r=>pointBounds(r).every(p=>world.at(...p)?.key===t.key)),preserved=componentPlan?true:contains(geometry,q.originalRect);
   const added=componentPlan?.added??difference(geometry,q.originalRect),expansion=added.length>0,unchanged=componentPlan?!expansion:eq(q.originalRect,geometry);
-  const tiles=new Map([[t.key,t]]);
-  if(componentPlan){
-   const [x,y,w,h]=geometry;
-   for(let i=column(x-240);i<=column(x+w+240);i++)for(let j=row(y-240);j<=row(y+h+240);j++){const v=world.at(i*width+420,originY(j)+200);if(v?.key!==undefined)tiles.set(v.key,v)}
-  }
-  // Cross-block component shadows translate actual component additions into
-  // each nearby original tile frame, never a bounding-box obstruction. The
-  // original blocker evaluates its own current tile; preserving the full
-  // rectangle in each relevant frame also preserves its own walking margin.
-  const shadowTiles=new Map([...tiles].map(([key,v])=>[key,!expansion?v:{...v,boxes:[...v.boxes,...added.map(g=>[g[0]-v.x,g[1]-v.y,g[2],g[3]])]}]));
-  const shadow={...world,at:(x,y)=>{const tile=world.at(x,y);return shadowTiles.get(tile?.key)??tile}};
+  const {tiles,shadowTiles,shadow}=createOriginalPhysicalShadow(world,{originalTile:t,geometry,additions:added,includeAdjacent:!!componentPlan});
   const doorEvidence=[];
   for(const v of tiles.values())for(const [id,stop] of Object.entries(v.stops??{})){
    const p=stop?.slice(0,2);if(!pt(p)||id!==q.id&&!inRect(p,geometry,200))continue;
