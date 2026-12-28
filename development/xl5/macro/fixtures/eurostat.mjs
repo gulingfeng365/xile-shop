@@ -17,7 +17,10 @@ const blocks=['A','B-E','F','G-I','J','K','L','M','N','O-Q','R-U'];
 const items=['B1GQ','B1G','D21','D31','D21X31','D1','D11','D12','P31_S14','P31_S15','P3_S13',
   'P5G','P51G','P52_P53','P6','P7'];
 export function cell(data,unit,time,na_item,nace_r2){
-  const position={geo:'PL',freq:'A',na_item,unit,time,...(nace_r2?{nace_r2}:{})};
+  return observation(data,unit,time,{na_item,...(nace_r2?{nace_r2}:{})});
+}
+export function observation(data,unit,time,dimensions){
+  const position={...dimensions,geo:'PL',freq:'A',unit,time};
   check(data.class==='dataset'&&data.id.length===Object.keys(position).length&&
     new Set(data.id).size===data.id.length&&data.id.length===data.size.length,'table dimensions');
   let index=0;
@@ -27,7 +30,7 @@ export function cell(data,unit,time,na_item,nace_r2){
     index=index*data.size[j]+k;
   }
   const value=data.value[index];
-  check(Number.isFinite(value)&&data.status?.[index]==null,'missing or flagged observation '+na_item+' '+time);
+  check(Number.isFinite(value)&&data.status?.[index]==null,'missing or flagged observation '+JSON.stringify(dimensions)+' '+time);
   const raw=value*(unit==='CP_MNAC'?1e6:1000),n=Math.round(raw);
   check(Number.isSafeInteger(n)&&Math.abs(n-raw)<.001,'wrong unit');
   return n;

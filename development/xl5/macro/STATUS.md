@@ -347,3 +347,9 @@ node fixtures/industry.mjs 120 baseline staged，node fixtures/industry.mjs 24 d
 接续 9af94456。税后预算已在期初分出，归因只扣实际企业税与预算之差。第二期起取上一期的经营、税与预留作对照。下单和实际成交分列，累计差额和逐月增减均核对到分。全年同一情景每月对应行业付款、订单和余额。原两组对照均保留。
 
 node fixtures/capital-bridge.mjs，node --test --test-isolation=none test/capital-bridge.test.mjs 2/2。次月少下单 1,034,783,944.59，少成交 1,034,783,960.68 联邦币。余额节奏贡献 753,106,409.86，经营来源贡献 343,509,188.96，实际企业税少于预算抵回 61,831,654.23，未成交差额 16.09。首年 11 次跨期差异全部闭合。后续跟踪资本采购用途和供需冲击，无新增发行或个人收款。
+
+## P0-PLN · 住户收入与资本采购来源复核 · 18:05 UTC
+
+接续 63aa0612。追加 Eurostat 机构账户、消费分类与行业资本形成三份公开统计，各含 2023 至 2025 年。按发布批次、住户和国内口径分列。[计算说明](evidence/income-uses.md)。首年住户消费人均差额 19,033.55，其中工资与混合收入合计差额 11,787.63。模型的资本采购付款 10,485.57 亿，97.17% 来源于转出利润。未确认固定资产购买、个人经营收入或分配回执，不能用采购额填入固定资本形成，也不能据此改个人存款。
+
+node fixtures/sector-accounts.mjs "$PREFIX"，node fixtures/uses.mjs。node --test --test-isolation=none test/{pl-national,pl-uses,capital-bridge}.test.mjs 8/8，复核三年机构、行业与资产加总，现金与实物转移、常住与国内消费差异、订单和回款。下一步核查可用原始主体关联和项目用途，维持缺数标记。
