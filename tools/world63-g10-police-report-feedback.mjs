@@ -117,3 +117,18 @@ export async function composePoliceFeedback(main,expect=R833){
  let reversed=out;for(const k of Object.keys(names).reverse())reversed=one(reversed,packed[k],z[k]);if(reversed!==main)throw Error('packed main undo differs');
  return {main:out,sha:await sha(out),old:expect,assets:hashes,keys:Object.values(names),inverseVerified:true,sourceInverseVerified:true,cacheEdits,oldSources:old,newSources:after};
 }
+
+// Local test input only. Exclude the rest of the server bundle and never
+// place production records/credentials in the test fixture. Requires the
+// exact verified parent bundle (e.g. read-only R833 artifact).
+export async function extractPoliceFeedbackFixture(main,expect=R833){
+ if(await sha(main)!==expect.main)throw Error('fixture parent mismatch');
+ const st=main.indexOf('async function caseDesk(db,s,id,{worldMs,paused},formal=false)');
+ if(st<0||main.indexOf('async function caseDesk(db,s,id,{worldMs,paused},formal=false)',st+1)>=0)throw Error('unique original report owner absent');
+ const origin=main.lastIndexOf('_xilePoliceFieldResponseV1=',st),en=main.indexOf('return {caseDesk,recordPoliceCall,handleReview,handleField,policeFieldAttendance,policeHasFieldAssignment};',st);
+ const identityStart=main.indexOf('const identity=p=>',origin),identityEnd=main.indexOf('const finalDispatch=',identityStart);
+ const reviewStart=main.indexOf('const reviewLocation=',origin),reviewEnd=main.indexOf('function handleReview(',reviewStart);
+ if(!(origin>=0&&identityStart>origin&&identityEnd>identityStart&&reviewStart>identityEnd&&reviewEnd>reviewStart&&st>reviewEnd&&en>st))throw Error('fixture scope changed');
+ const phone=PATCHES.find(x=>x.f==='city'&&x.old.startsWith("$('streetPhone').onclick"));
+ return {everyday:slot(main,names.everyday),pocket:slot(main,names.pocket),shell:slot(main,names.shell),cityHash:expect.city,server:main.slice(st,en),identity:main.slice(identityStart,identityEnd),review:main.slice(reviewStart,reviewEnd),oldPhoneHandler:phone.old,newPhoneHandler:phone.next};
+}
