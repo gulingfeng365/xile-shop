@@ -24,3 +24,7 @@ pre{max-width:100%;white-space:pre-wrap;overflow-wrap:anywhere;background:#eef2f
 #spatialChoiceInfo{margin:.35rem 0;font-size:.9rem;overflow-wrap:anywhere}
 #spatialChoice,#spatialFilter{min-height:2.6rem}
 @media(max-width:480px){#spatialExactControls{padding:.4rem}#spatialChoice,#spatialFilter{width:100%}}
+
+#areaIndexMeta,#areaSummaryMeta,#areaFloorMeta{overflow-wrap:anywhere}
+#areaFloorGraph{display:block;width:100%;height:min(40vh,24rem);min-height:12rem;background:#f4f7f8;border:1px solid #a3adb5;border-radius:.35rem;overflow:hidden}
+.area-floor-outline{fill:#87b9d8;fill-opacity:.65;stroke:#285e87;stroke-width:1.5;vector-effect:non-scaling-stroke;fill-rule:evenodd}

@@ -178,6 +178,11 @@ export function openPublicRegistryArchive({directory,expectedArchiveDigest,maxCa
    summary:q=>match(q)?structuredClone(m.summary):null,
    readDistrictPin(q){const d=districts.get(q?.districtId);return match(q)&&d&&(q.expectedDistrictDigest===undefined||q.expectedDistrictDigest===d.districtDigest)?
     {districtId:d.districtId,districtDigest:d.districtDigest,registryDigest:m.pin.registryDigest,recordCount:d.recordCount,activationEligible:false}:null},
+   readDistrictKindPin(q){
+     const d=districts.get(q?.districtId);
+     if(!match(q)||!d||!kinds.includes(q.kind)||q.expectedDistrictDigest!==undefined&&q.expectedDistrictDigest!==d.districtDigest)return null;
+     return {districtId:d.districtId,kind:q.kind,total:d.groups[q.kind]?.count??0,districtDigest:d.districtDigest,registryDigest:m.pin.registryDigest,activationEligible:false};
+   },
    readDistrict(q){
      const d=districts.get(q?.districtId);if(!match(q)||!d||q.kind!==undefined&&!kinds.includes(q.kind)||q.expectedDistrictDigest!==undefined&&q.expectedDistrictDigest!==d.districtDigest)return null;
      const group=d.groups[q.kind??'all']??{count:0,pages:[]},offset=q.offset??0,limit=q.limit??100;

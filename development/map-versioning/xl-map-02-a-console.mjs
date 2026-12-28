@@ -26,7 +26,7 @@ export function journalEditorStore(journal,{getExpectedJournalPin,onCommittedJou
 
 // CLI/GUI controller, with a strict finite command set. No generic HTTP,
 // raw operation, arbitrary URL, activate or mutable legal-rights command.
-export function createCandidateConsole({versions,currentVersion,call,authorizeOwner,listOwnerCandidates,loadOwnerCandidate,ownerReviews=null,registryBinding=null,activationHandoff=null,handoffPackages=null,spatialReview=null,spatialComparison=null}={}){
+export function createCandidateConsole({versions,currentVersion,call,authorizeOwner,listOwnerCandidates,loadOwnerCandidate,ownerReviews=null,registryBinding=null,activationHandoff=null,handoffPackages=null,spatialReview=null,spatialComparison=null,buildingAreaReview=null}={}){
  if(!Array.isArray(versions)||!versions.length||!id(currentVersion)||typeof call!=='function'||typeof authorizeOwner!=='function'||typeof listOwnerCandidates!=='function'||typeof loadOwnerCandidate!=='function')fail('Explicit candidate console providers required');
  const byKey=new Map();
  for(const v of versions){
@@ -36,7 +36,7 @@ export function createCandidateConsole({versions,currentVersion,call,authorizeOw
  if(!byKey.has(currentVersion))fail('Unknown current candidate version');
  let version=byKey.get(currentVersion),selection=null,selectedObject=null,pending=null,choices=[],receipt=null,retry=null,binding=null,epoch=0;
  const view=()=>({scope:'isolated-national-candidate-console',version:version.key,readOnly:version.key!==currentVersion,districtId:selection?.districtId??null,
-  object:selectedObject?{kind:selectedObject.kind,id:selectedObject.id}:null,ownerReviewsAvailable:!!ownerReviews,registryBindingAvailable:!!registryBinding,activationHandoffAvailable:!!activationHandoff,handoffPackagesAvailable:!!handoffPackages,spatialReviewAvailable:!!spatialReview,spatialComparisonAvailable:!!spatialComparison,bindingDigest:binding?.bindingDigest??null,bindingStatus:binding?.status??null,phase:pending?.phase??(receipt?'staged':'idle'),activationEligible:false});
+  object:selectedObject?{kind:selectedObject.kind,id:selectedObject.id}:null,ownerReviewsAvailable:!!ownerReviews,registryBindingAvailable:!!registryBinding,activationHandoffAvailable:!!activationHandoff,handoffPackagesAvailable:!!handoffPackages,spatialReviewAvailable:!!spatialReview,spatialComparisonAvailable:!!spatialComparison,buildingAreaReviewAvailable:!!buildingAreaReview,bindingDigest:binding?.bindingDigest??null,bindingStatus:binding?.status??null,phase:pending?.phase??(receipt?'staged':'idle'),activationEligible:false});
  const invalidate=()=>{epoch++;pending=null;retry=null;receipt=null;binding=null;choices=[]};
  const guard=e=>{if(e!==epoch)fail('Selection changed during request')};
  const req=async(path,{query,body}={})=>{
@@ -56,7 +56,7 @@ export function createCandidateConsole({versions,currentVersion,call,authorizeOw
     candidates:'action',choose:'action|candidateId|requestId',validate:'action',stage:'action',retry:'action',cancel:'action',receipt:'action',archive:'action',rollback:'action',status:'action',
     ownerReviews:'action',ownerReview:'action|linkId',
     prepareRegistryBinding:'action',commitRegistryBinding:'action|bindingDigest',readRegistryBinding:'action|bindingDigest',
-    boundRegistryDistrict:'action|bindingDigest|districtId|side',boundRegistryReview:'action|bindingDigest|districtId|side',boundRegistryReviewRead:'action|bindingDigest|districtId|linkId|side',registryRollback:'action|bindingDigest',handoffPointer:'action',handoffReport:'action|bindingDigest|expectedLifecyclePin|expectedReportDigest|stageId',handoffPackageCreate:'action|bindingDigest|expectedLifecyclePin|expectedReportDigest|stageId',handoffPackageRead:'action|filter|packageDigest',handoffPackageExport:'action|packageDigest',handoffPackageCompare:'action|afterPackageDigest|beforePackageDigest',spatialIndex:'action',spatialDistrict:'action|kind|limit|offset',spatialBoundComparison:'action|bindingDigest|id|kind',spatialOwnerSummary:'action',spatialOwnerList:'action',spatialOwnerComparison:'action|candidateId',snapshotDistrict:'action|snapshotDigest',snapshotObject:'action|id|snapshotDigest',archiveById:'action|stageId',rollbackById:'action|stageId'};
+    boundRegistryDistrict:'action|bindingDigest|districtId|side',boundRegistryReview:'action|bindingDigest|districtId|side',boundRegistryReviewRead:'action|bindingDigest|districtId|linkId|side',registryRollback:'action|bindingDigest',handoffPointer:'action',handoffReport:'action|bindingDigest|expectedLifecyclePin|expectedReportDigest|stageId',handoffPackageCreate:'action|bindingDigest|expectedLifecyclePin|expectedReportDigest|stageId',handoffPackageRead:'action|filter|packageDigest',handoffPackageExport:'action|packageDigest',handoffPackageCompare:'action|afterPackageDigest|beforePackageDigest',spatialIndex:'action',spatialDistrict:'action|kind|limit|offset',spatialBoundComparison:'action|bindingDigest|id|kind',spatialOwnerSummary:'action',spatialOwnerList:'action',spatialOwnerComparison:'action|candidateId',buildingAreaIndex:'action',buildingAreaSummary:'action|buildingId',buildingAreaFloor:'action|buildingId|expectedFloorDigest|expectedSummaryDigest|floorId|owner|variantId',snapshotDistrict:'action|snapshotDigest',snapshotObject:'action|id|snapshotDigest',archiveById:'action|stageId',rollbackById:'action|stageId'};
    if(!Object.hasOwn(allowed,cmd.action)||allowed[cmd.action]!==keys)fail('Unknown or invalid command');
    switch(cmd.action){
    case 'versions': return {versions:[...byKey.values()].map(v=>({key:v.key,pin:clone(v.pin),current:v.key===currentVersion})),activationEligible:false};
@@ -127,6 +127,19 @@ export function createCandidateConsole({versions,currentVersion,call,authorizeOw
      if(cmd.action==='spatialOwnerList')return spatialComparison.listOwner(scope);
      if(!id(cmd.candidateId))fail('Original owner overlay ID required');
      return spatialComparison.readOwner(scope,{candidateId:cmd.candidateId});
+   }
+   case 'buildingAreaIndex':
+   case 'buildingAreaSummary':
+   case 'buildingAreaFloor': {
+     if(!buildingAreaReview||cmd.action!=='buildingAreaIndex'&&!selection)fail('Original public area reader and exact district required');
+     const e=epoch;await checkOwner('building-area',e);const scope=ownerScope();let result;
+     if(cmd.action==='buildingAreaIndex')result=await buildingAreaReview.index(scope);
+     else if(cmd.action==='buildingAreaSummary'){if(!id(cmd.buildingId))fail('Exact original source building ID required');result=await buildingAreaReview.readBuilding(scope,{buildingId:cmd.buildingId})}
+     else{
+       if(!id(cmd.buildingId)||!['C','D'].includes(cmd.owner)||!id(cmd.variantId)||!id(cmd.floorId)||!sha(cmd.expectedFloorDigest)||!sha(cmd.expectedSummaryDigest))fail('Exact original public area floor pins required');
+       result=await buildingAreaReview.readFloor(scope,{buildingId:cmd.buildingId,owner:cmd.owner,variantId:cmd.variantId,floorId:cmd.floorId,expectedFloorDigest:cmd.expectedFloorDigest,expectedSummaryDigest:cmd.expectedSummaryDigest});
+     }
+     guard(e);if(result?.activationEligible!==false)fail('Unsafe public owner area response');return result;
    }
    case 'spatialIndex': {
      if(!spatialReview)fail('Original spatial review not injected');

@@ -31,6 +31,14 @@
 <button id="spatialZoomObject">缩放至选中原对象</button><button id="spatialZoomIn">放大</button><button id="spatialZoomOut">缩小</button><button id="spatialReset">回到全区</button><p id="spatialScale"></p><svg id="spatialGraph" role="group" aria-label="原行政区与公开源几何" viewBox="0 0 1 1"></svg>
 <p>蓝/橙标记用于选取，不等于实际占地或楼面，线条仅原source，不证明道路运营、权利或合法建造。图示样本不等于所有建筑。</p>
 <pre id="spatialObject"></pre>
+<h3>公共建筑与楼层面积证据（原占地、原楼层未知、各owner候选分开）</h3>
+<button id="areaIndex">读取全国296区公开面积索引</button><p id="areaIndexMeta"></p><pre id="areaIndexDetail"></pre>
+<label>原公开building ID <input id="areaBuildingId" autocomplete="off" placeholder="仅当前区已有原建筑"></label><button id="areaUseSelected">采用图上选中原建筑</button><button id="areaSummary">读取原建筑面积参考摘要</button>
+<p id="areaSummaryMeta"></p><pre id="areaVariantRows"></pre>
+<label>按需原owner参考楼层 <select id="areaFloor" disabled></select></label><button id="areaReadFloor" disabled>读取所选楼面摘要与公共外廓</button>
+<p id="areaFloorMeta"></p><svg id="areaFloorGraph" role="group" aria-label="公开候选楼面外廓与空洞，不含房间" viewBox="0 0 1 1"></svg>
+<pre id="areaFloorDetail"></pre>
+<p>原占地不是楼面；候选净参考、功能房、公共、设备、交通子集、空洞各列独立。未知不填零。无实际住房/产权/商业可用面积审批。</p>
 <h3>原/新公开候选精确叠层（未放置，非正式）</h3>
 <label>绑定SHA <input id="overlayBinding"></label><label>原对象类别 <select id="overlayKind"><option>building</option><option>development-site</option></select></label>
 <label>原公开对象ID <input id="overlayId"></label><button id="overlayBound">读取已绑定原/新候选</button>

@@ -131,6 +131,10 @@ export function createPublicMapRegistry({manifest,catalogues=[],verifyCatalogue}
      if(!match(q)||!byDistrict.has(q.districtId)||q.expectedDistrictDigest!==undefined&&districtDigests.get(q.districtId)!==q.expectedDistrictDigest)return null;
      return {districtId:q.districtId,districtDigest:districtDigests.get(q.districtId),registryDigest,recordCount:byDistrict.get(q.districtId).length,activationEligible:false};
    },
+   readDistrictKindPin(q){
+     if(!match(q)||!byDistrict.has(q.districtId)||!kinds.includes(q.kind)||q.expectedDistrictDigest!==undefined&&districtDigests.get(q.districtId)!==q.expectedDistrictDigest)return null;
+     return {districtId:q.districtId,kind:q.kind,total:byDistrict.get(q.districtId).filter(r=>r.kind===q.kind).length,districtDigest:districtDigests.get(q.districtId),registryDigest,activationEligible:false};
+   },
    readDistrict(q){
      if(!match(q)||!byDistrict.has(q.districtId)||q.kind!==undefined&&!kinds.includes(q.kind))return null;
      const offset=q.offset??0,limit=q.limit??100;

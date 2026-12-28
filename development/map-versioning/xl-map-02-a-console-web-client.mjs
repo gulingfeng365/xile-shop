@@ -1,5 +1,5 @@
 const $=id=>document.getElementById(id);
-let districts=[],nextOffset=null,busy=false,connected=false,lastHandoff=null,spatialNextOffset=null,spatialSelected=null,spatialFullBox=null,spatialCurrentBox=null,overlayCurrent=null,spatialEntries=new Map(),spatialPageInfo=null,spatialPageDetail=null,spatialGeneration=0;
+let districts=[],nextOffset=null,busy=false,connected=false,lastHandoff=null,spatialNextOffset=null,spatialSelected=null,spatialFullBox=null,spatialCurrentBox=null,overlayCurrent=null,spatialEntries=new Map(),spatialPageInfo=null,spatialPageDetail=null,spatialGeneration=0,areaSummaryView=null,areaChoices=[],areaIndexView=null;
 const status=s=>{$('status').textContent=s};
 const output=(id,value)=>{$(id).textContent=JSON.stringify(value,null,2)};
 const option=(text,value)=>{const o=document.createElement('option');o.textContent=text;o.value=value;return o};
@@ -16,19 +16,19 @@ function click(id,fn){$(id).addEventListener('click',async()=>{if(busy)return;bu
  catch(e){status('拒绝 / 未完成：'+e.message)}finally{busy=false}})}
 function showReceipt(r){$('handoffStage').value=r.stageId;$('stageId').value=r.stageId;$('snapshot').value=r.candidateSnapshotDigest;output('candidatePlan',r)}
 async function reloadDistricts(){districts=(await command('districts')).districts;renderDistricts()}
-function clearSelection(){ clearOverlay();fill('overlayOwnerId',[]);clearSpatialPage(true);fill('object',[]);fill('candidate',[]);fill('ownerReviewLink',[]);$('ownerReview').textContent='';$('source').textContent='';$('candidatePlan').textContent='';$('confirm').checked=false}
+function clearSelection(){ clearAreaReview(true);clearOverlay();fill('overlayOwnerId',[]);clearSpatialPage(true);fill('object',[]);fill('candidate',[]);fill('ownerReviewLink',[]);$('ownerReview').textContent='';$('source').textContent='';$('candidatePlan').textContent='';$('confirm').checked=false}
 click('connect',async()=>{
- clearSpatialPage(true);
+ clearAreaReview(true);clearSpatialPage(true);
  const versions=await command('versions');const view=await command('status');connected=true;
  fill('version',versions.versions.map(r=>({label:r.key+(r.current?'（当前）':'（只读）'),value:r.key})));
- $('version').value=view.version;for(const k of ['prepareBinding','commitBinding','readBinding','bindingPage','bindingReviews','bindingReviewRead','bindingRollback'])$(k).disabled=!view.registryBindingAvailable;for(const k of ['handoffPointer','handoffReport','handoffExport'])$(k).disabled=!view.activationHandoffAvailable;for(const k of ['packageCreate','packageRead','packageCompare','packageExport'])$(k).disabled=!view.handoffPackagesAvailable;for(const k of ['spatialIndex','spatialLoad','spatialNext','spatialZoomObject','spatialZoomIn','spatialZoomOut','spatialReset'])$(k).disabled=!view.spatialReviewAvailable;$('spatialFilter').disabled=!view.spatialReviewAvailable;for(const k of ['overlayBound','overlaySummary','overlayOwnerList','overlayOwner','overlayBase','overlayCandidate','overlayBoth','overlayWithdraw'])$(k).disabled=!view.spatialComparisonAvailable;$('listReviews').disabled=!view.ownerReviewsAvailable;$('readReview').disabled=!view.ownerReviewsAvailable;await reloadDistricts();
+ $('version').value=view.version;for(const k of ['prepareBinding','commitBinding','readBinding','bindingPage','bindingReviews','bindingReviewRead','bindingRollback'])$(k).disabled=!view.registryBindingAvailable;for(const k of ['handoffPointer','handoffReport','handoffExport'])$(k).disabled=!view.activationHandoffAvailable;for(const k of ['packageCreate','packageRead','packageCompare','packageExport'])$(k).disabled=!view.handoffPackagesAvailable;for(const k of ['spatialIndex','spatialLoad','spatialNext','spatialZoomObject','spatialZoomIn','spatialZoomOut','spatialReset'])$(k).disabled=!view.spatialReviewAvailable;$('spatialFilter').disabled=!view.spatialReviewAvailable;for(const k of ['areaIndex','areaUseSelected','areaSummary','areaBuildingId'])$(k).disabled=!view.buildingAreaReviewAvailable;for(const k of ['overlayBound','overlaySummary','overlayOwnerList','overlayOwner','overlayBase','overlayCandidate','overlayBoth','overlayWithdraw'])$(k).disabled=!view.spatialComparisonAvailable;$('listReviews').disabled=!view.ownerReviewsAvailable;$('readReview').disabled=!view.ownerReviewsAvailable;await reloadDistricts();
  if(view.districtId)$('district').value=view.districtId;
  if(view.phase==='staged')showReceipt(await command('receipt'));
  if(view.bindingDigest){$('bindingDigest').value=view.bindingDigest;output('bindingReview',await command('readRegistryBinding',{bindingDigest:view.bindingDigest}));}
 });
-click('versionSelect',async()=>{clearSpatialPage(true);$('spatialIndexSummary').textContent='';await command('selectVersion',{key:$('version').value});clearSelection();await reloadDistricts()});
+click('versionSelect',async()=>{clearAreaReview(true);clearSpatialPage(true);$('spatialIndexSummary').textContent='';await command('selectVersion',{key:$('version').value});clearSelection();await reloadDistricts()});
 $('districtFilter').addEventListener('input',renderDistricts);
-click('districtSelect',async()=>{clearSpatialPage(true);const r=await command('selectDistrict',{districtId:$('district').value});clearSelection();output('source',r)});
+click('districtSelect',async()=>{clearAreaReview(true);clearSpatialPage(true);const r=await command('selectDistrict',{districtId:$('district').value});clearSelection();output('source',r)});
 async function list(offset){const r=await command('objects',{kind:$('kind').value,offset});nextOffset=r.nextOffset;fill('object',r.records.map(x=>({label:x.id,value:x.id})));output('source',{districtId:r.districtId,total:r.total,offset:r.offset,nextOffset:r.nextOffset})}
 click('listObjects',()=>list(0));click('nextPage',async()=>{if(nextOffset===null)throw Error('无下一页');await list(nextOffset)});
 click('objectSelect',async()=>{output('source',await command('selectObject',{kind:$('kind').value,id:$('object').value}));fill('candidate',[])});
@@ -213,6 +213,61 @@ function scaleSpatial(ratio){if(!spatialCurrentBox)throw Error('先读取原区�
  if(Math.max(nw,nh)>Math.max(spatialFullBox[2],spatialFullBox[3])*5||Math.min(nw,nh)<.0001)throw Error('已达显示缩放上限');
  setSpatialBox([x+(w-nw)/2,y+(h-nh)/2,nw,nh])}
 click('spatialZoomIn',async()=>scaleSpatial(.5));click('spatialZoomOut',async()=>scaleSpatial(2));
+
+const areaNumber=n=>n===null||n===undefined?'未知':n.toFixed(3)+'㎡';
+const variantLabels={'original-floor-classification':'原楼层分类（实际未核）','existing-envelope-reference':'原外廓内候选参照','unplaced-alternative':'未放置功能候选','unplaced-roof-addition':'未放置屋顶增层参考'};
+const metricLabels={grossM2:'楼面参考',exteriorM2:'外廓面积',voidM2:'空洞',privateEnvelopeM2:'私有外框参考',privateClearM2:'私有净参考',functionalRoomM2:'功能房参考',commonM2:'公共面积参考',equipmentM2:'设备面积参考',trafficSubsetM2:'交通子集（不另加）',verticalCoreSubsetM2:'垂直交通子集（不另加）',unassignedM2:'未分配',rectangleUpperBoundM2:'原矩形上界（非实测）'};
+function clearAreaFloor(){ $('areaFloorMeta').textContent='';$('areaFloorDetail').textContent='';$('areaFloorGraph').replaceChildren();$('areaFloorGraph').setAttribute('viewBox','0 0 1 1')}
+function clearAreaReview(resetInput=false){
+ areaSummaryView=null;areaChoices=[];areaIndexView=null;fill('areaFloor',[]);$('areaFloor').disabled=true;$('areaReadFloor').disabled=true;
+ $('areaSummaryMeta').textContent='';$('areaVariantRows').textContent='';$('areaIndexMeta').textContent='';$('areaIndexDetail').textContent='';clearAreaFloor();
+ if(resetInput)$('areaBuildingId').value='';
+}
+function clearAreaBuilding(){
+ areaSummaryView=null;areaChoices=[];fill('areaFloor',[]);$('areaFloor').disabled=true;$('areaReadFloor').disabled=true;
+ $('areaSummaryMeta').textContent='';$('areaVariantRows').textContent='';clearAreaFloor();
+}
+$('areaBuildingId').addEventListener('input',clearAreaBuilding);
+$('areaFloor').addEventListener('change',clearAreaFloor);
+click('areaIndex',async()=>{
+ try{
+   const v=await command('buildingAreaIndex');areaIndexView=v;
+   $('areaIndexMeta').textContent=v.stateCount+' 州 / '+v.cityCount+' 市 / '+v.districtCount+' 区；公开源建筑 '+v.uniquePublicSourceBuildings+' 个，区引用 '+v.publicBuildingDistrictRefs+'；原实际总面积未知。';
+   const d=v.districts.find(x=>x.districtId===$('district').value);output('areaIndexDetail',d??{publicPin:v.publicPin,scope:v.scope});
+ }catch(e){$('areaIndexMeta').textContent='';$('areaIndexDetail').textContent='';throw e}
+});
+click('areaUseSelected',async()=>{if(spatialSelected?.kind!=='building')throw Error('先在原公开空间图选择building');$('areaBuildingId').value=spatialSelected.id;clearAreaBuilding()});
+click('areaSummary',async()=>{
+ clearAreaBuilding();const buildingId=$('areaBuildingId').value.trim();
+ try{
+   const v=await command('buildingAreaSummary',{buildingId});if(v.buildingId!==$('areaBuildingId').value.trim())throw Error('建筑选择已变');
+   areaSummaryView=v;
+   $('areaSummaryMeta').textContent=v.buildingId+'；原地图占地 '+areaNumber(v.originalFootprintM2)+'（非楼面/地籍）；实际总楼面、实际可用面积和权利未知。'+(v.owners.length?'':'无原owner楼层证据。');
+   const rows=[];
+   for(const o of v.owners)for(const a of o.variants){
+     const g=a.referenceTotals.grossM2,n=a.referenceTotals.privateClearM2,f=a.referenceTotals.functionalRoomM2;
+     rows.push(o.owner+' / '+(variantLabels[a.scope]??a.scope)+'；已提供 '+a.floorRefs.length+' 层 / '+(a.expectedFloorCount??'未知')+'；'+
+       '候选完整引用楼面 '+areaNumber(g.completeCandidateReferenceTotalM2)+'；已供楼面小计 '+areaNumber(g.suppliedSubtotalM2)+
+       '；私有净参考 '+areaNumber(n.completeCandidateReferenceTotalM2)+'；功能房参考 '+areaNumber(f.completeCandidateReferenceTotalM2));
+     for(const r of a.floorRefs)areaChoices.push({owner:o.owner,variantId:a.variantId,floorId:r.floorId,floorDigest:r.floorDigest,label:o.owner+' / '+(variantLabels[a.scope]??a.scope)+' / '+r.floorId});
+   }
+   $('areaVariantRows').textContent=rows.join('\n');
+   fill('areaFloor',areaChoices.map((r,i)=>({value:String(i),label:r.label})));$('areaFloor').disabled=!areaChoices.length;$('areaReadFloor').disabled=!areaChoices.length;
+ }catch(e){clearAreaBuilding();throw e}
+});
+click('areaReadFloor',async()=>{
+ clearAreaFloor();const v=areaSummaryView,r=areaChoices[Number($('areaFloor').value)];
+ if(!v||!r||v.buildingId!==$('areaBuildingId').value.trim())throw Error('先读取当前原建筑与精确owner楼层引用');
+ try{
+   const result=await command('buildingAreaFloor',{buildingId:v.buildingId,owner:r.owner,variantId:r.variantId,floorId:r.floorId,expectedFloorDigest:r.floorDigest,expectedSummaryDigest:v.summaryDigest});
+   if(areaSummaryView!==v||areaChoices[Number($('areaFloor').value)]!==r)throw Error('原楼层选择已变');
+   $('areaFloorMeta').textContent=result.owner+' / '+result.floorId+'；'+(variantLabels[result.variantScope]??result.variantScope)+'；实际可用面积、权益未知。\n'+
+     Object.entries(metricLabels).map(([k,label])=>label+' '+areaNumber(result.metrics[k])).join('；');
+   if(result.publicGrossOutline){const g=result.publicGrossOutline,[a,b,c,d]=geoExtent(g),span=Math.max(c-a,d-b,0.001),pad=span*.08,el=$('areaFloorGraph');
+     el.setAttribute('viewBox',[a-pad,b-pad,c-a+2*pad,d-b+2*pad].join(' '));el.appendChild(makeShape(g,'area-floor-outline',span*.005))}
+   output('areaFloorDetail',result);
+ }catch(e){clearAreaFloor();throw e}
+});
 
 function clearOverlay(){overlayCurrent=null;$('overlayGraph').replaceChildren();$('overlayMeta').textContent='';$('overlayDetail').textContent=''}
 function renderOverlay(value){
