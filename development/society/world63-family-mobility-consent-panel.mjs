@@ -78,12 +78,24 @@ export async function mountFamilyConsent(root,{onChange}={}){
    action(card,'member-consent',a,'确认本人用车计划','我确认只安排本人用车，不代表其他家庭成员同意。','本人用车计划已登记，尚未提车。');
   }]
  ];
- // Each owner route may be independently unmounted. One unavailable
- // route never hides the other current official qualification results.
- await Promise.all(configs.map(async([path,title,paint])=>{
-  const card=section(title,box);const loading=say(card,'正在核对…');
-  try{const data=await call(path);if(!live())return;loading.remove();if(data===null)say(card,'本项尚未正式开放。');else paint(card,data)}
-  catch{if(live())loading.textContent='暂时无法核验，请稍后刷新。'}
- }));
+ // The original session/topology verification can be expensive. Load
+ // enrollment once, then other owner routes only on explicit expansion.
+ // A missing route never hides the other actual weight-limited results.
+ const loads=configs.map(([path,title,paint])=>{
+  const card=section(title,box);
+  let target=card,loaded=false;
+  const load=async()=>{
+   if(loaded||!live())return;loaded=true;
+   const loading=say(target,'正在核对…');
+   try{const data=await call(path);if(!live())return;loading.remove();if(data===null)say(target,'本项尚未正式开放。');else paint(target,data)}
+   catch{if(live()){loaded=false;loading.textContent='暂时无法核验，请关闭后重新展开。'}}
+  };
+  if(path==='enrollment')return load;
+  const details=doc.createElement('details'),summary=node(doc,'summary','展开核验','min-height:44px;cursor:pointer;line-height:2.4');
+  details.append(summary);card.append(details);target=details;
+  details.addEventListener('toggle',()=>{if(details.open)void load()});
+  return null;
+ });
+ for(const load of loads)if(load)await load();
  return live();
 }
