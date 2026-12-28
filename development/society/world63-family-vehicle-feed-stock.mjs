@@ -100,6 +100,29 @@ function report(v){
 }
 function add(a,b){for(const k of Object.keys(b))a[k]+=b[k]}
 const failed=code=>({ok:false,code,writes:0,authorizesAssets:false});
+// Offline owner only. The live object still exposes just advance().
+// A durable record contains anonymous district counters and no position,
+// ordinal or household ID. The file reader authenticates it before restore.
+const reviews=new WeakMap(),fields=Object.keys(empty());
+export const offlineStockReader=Symbol('read-only original SQLite snapshot');
+export function familyStockReview(scan,authority){
+ return authority===familyVehicleReadAuthority?reviews.get(scan)??null:null;
+}
+function consistent(v){
+ const h=v.households;
+ return fields.every(k=>natural(v[k]))&&h<=v.members&&v.members<=25000000&&
+  keys.reduce((n,k)=>n+v[k],v.reviewedEmptySlots)===v.members&&
+  v.completeSlotHouseholds+v.incompleteSlotHouseholds===h&&
+  v.zeroOwnedSlots+v.oneOwnedSlot+v.multipleOwnedSlots===v.completeSlotHouseholds&&
+  v.verifiedZero+v.verifiedOne+v.verifiedMultiple===v.verifiedFleets&&
+  v.verifiedFleets<=v.completeSlotHouseholds&&v.registeredOwned<=v.observedPrivateOwnedSlots&&
+  v.registeredOwned>=v.verifiedOne+2*v.verifiedMultiple&&
+  v.registeredRentals<=v.observedActiveRentalSlots+v.observedExpiredRentalSlots&&
+  Math.max(v.parkingReads,v.knownVisibility)<=v.verifiedFleets&&
+  Math.max(v.verifiedParked,v.visible)<=v.registeredOwned+v.registeredRentals&&
+  v.observedIncome<=v.targets&&v.targets<=h&&v.desiredZero+v.desiredOne+v.desiredMultiple===v.targets&&
+  v.desiredVehicles===v.desiredOne+v.desiredMultiple*2;
+}
 
 // The database owner supplies the snapshot and fixed pin. No raw results
 // or member IDs are returned while a scan is incomplete or invalid.
@@ -120,7 +143,41 @@ export async function openFamilyVehicleStock(db,input,authority,{readSlots=readI
  const {districts}=populationIndexInfo();
  const groups=new Map(districts.map(d=>[d.district,{originDistrict:d.district,city:d.city,...empty()}]));
  const total=empty();
- let cursor='',busy=false,closed=false;
+ let cursor='',busy=false,closed=false,finished=false,resumed=false;
+ function capture(){
+  if(busy||closed&&!finished||!consistent(total))throw Error('stock not available');
+  const counts=[];
+  for(const v of groups.values())counts.push(fields.map(k=>v[k]));
+  return {processed:total.households,counts};
+ }
+ async function restore(state){
+  if(closed||busy||resumed||total.households)throw Error('a new stock scan is required');
+  busy=true;
+  try{
+   const {processed,counts}=state;
+   if(!natural(processed)||processed>head.members||!Array.isArray(counts)||counts.length!==groups.size)
+    throw Error('invalid progress');
+   let i=0;
+   for(const v of groups.values()){
+    const counters=counts[i++];
+    if(!Array.isArray(counters)||counters.length!==fields.length)throw Error('invalid progress');
+    const area=Object.fromEntries(fields.map((key,j)=>[key,counters[j]]));
+    if(!consistent(area))throw Error('inconsistent district');
+    add(total,area);add(v,area);
+   }
+   if(!consistent(total)||total.households!==processed||total.members>head.members||!await current())
+    throw Error('invalid stock totals');
+   // Seek once on cold restart. Every subsequent page uses the indexed
+   // household range as before. Never consume a caller-supplied raw ID.
+   if(processed){
+    const last=await db.prepare(pageSQL+' OFFSET ?5').bind(epochId,epochAt,'',1,processed-1).first();
+    if(!valid(last?.hid)||!await current())throw Error('stock boundary unavailable');
+    cursor=last.hid;
+   }
+   resumed=true;
+  }catch(error){closed=true;throw error}
+  finally{busy=false}
+ }
  async function advance(limit=4){
   if(closed||busy||!natural(limit)||limit<1||limit>32)return failed('unavailable');
   busy=true;
@@ -153,6 +210,7 @@ export async function openFamilyVehicleStock(db,input,authority,{readSlots=readI
     add(cities.get(city),v);
    }
    const complete=total.members===head.population&&total.verifiedFleets===total.households;
+   finished=true;
    return {ok:true,done:true,worldVersion,worldMs,scope:'current-materialized-slots-by-first-member-origin',
     population:head.population,unmaterializedPeople:head.population-head.members,
     unlinkedPeople:head.members-total.members,linked:report(total),byDistrict:[...groups.values()].map(report),
@@ -165,5 +223,7 @@ export async function openFamilyVehicleStock(db,input,authority,{readSlots=readI
    return failed('unverified-snapshot');
   }finally{busy=false}
  }
- return Object.freeze({advance});
+ const scan=Object.freeze({advance});
+ if(!db.batch&&db[offlineStockReader]===authority)reviews.set(scan,Object.freeze({capture,restore}));
+ return scan;
 }

@@ -5,8 +5,9 @@ import {national} from '../site/city2d-grid.js';
 import {readFormalSceneTopology,formalMotionContextAuthority} from '../development/society/world63-pop-formal-local-scene-feed.mjs';
 import {createNationalVehicleRegister} from '../development/society/world63-family-vehicle-feed-national.mjs';
 import {familyVehicleReadAuthority} from '../development/society/world63-family-vehicle-feed-core.mjs';
+import {offlineStockReader} from '../development/society/world63-family-vehicle-feed-stock.mjs';
 
-export async function readStockFile(file,manifestId){
+export async function withStockSnapshot(file,manifestId,processStock){
  if(!national||!file||!manifestId)throw Error('需要全国地图、已审核的原库快照和清单版本');
  const sql=new DatabaseSync(file,{readOnly:true,allowExtension:false});
  try{
@@ -21,7 +22,7 @@ export async function readStockFile(file,manifestId){
     throw Error('缺少原始车籍索引');
   }
   const cache=new Map();
-  const db={prepare(text){
+  const db={[offlineStockReader]:familyVehicleReadAuthority,prepare(text){
    if(!cache.has(text))cache.set(text,sql.prepare(text));
    const stmt=cache.get(text);
    const bind=(...args)=>({first:()=>stmt.get(...args),all:()=>({results:stmt.all(...args)})});
@@ -32,12 +33,17 @@ export async function readStockFile(file,manifestId){
   const {map:world}=topology;
   const source=await createNationalVehicleRegister({world,manifestId},familyVehicleReadAuthority).openStock(db,pin);
   if(!source)throw Error('快照无效');
+  return await processStock(source,Object.freeze({...pin,topologyHash:topology.topologyHash}));
+ }finally{sql.close()}
+}
+export async function readStockFile(file,manifestId){
+ return withStockSnapshot(file,manifestId,async source=>{
   for(;;){
    const row=await source.advance(32);
    if(!row.ok)throw Error('车籍冲突或名册不可用，已丢弃部分统计');
    if(row.done)return row;
   }
- }finally{sql.close()}
+ });
 }
 if(import.meta.main){
  try{console.log(JSON.stringify(await readStockFile(process.argv[2],process.argv[3])))}
