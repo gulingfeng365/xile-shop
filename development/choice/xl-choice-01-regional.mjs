@@ -60,7 +60,7 @@ export function createRegionalChoiceReader({readActorContext,readRegionAuthority
   return {ok:true,scope:{epochId:s.context.epochId,worldVersion:s.context.worldVersion,worldMs:s.context.worldMs,actorScope:s.context.actorScope},
    query:s.query,mode:s.mode,sort:s.evaluated.sort,routeFilter:s.evaluated.routeFilter,routeCoverage:s.evaluated.routeCoverage,noCurrentRoute:s.evaluated.noCurrentRoute,regions:s.ids.length,regionCoverage:clone(s.coverage),complete:s.complete,matched:s.evaluated.sorted.length,
    searchLimited:s.truncated,uncertainFilterCount:s.evaluated.uncertainFilterCount,lowestTotalCost:s.lowestTotalCost,
-   knownAvailableSubsetMin:s.evaluated.knownAvailableSubsetMin,options:clone(s.evaluated.sorted.slice(offset,next)),nextCursor:next<s.evaluated.sorted.length?{stamp:s.stamp,offset:next}:null,
+   knownAvailableSubsetMin:s.evaluated.knownAvailableSubsetMin,...(s.domain==='jobs'?{highestWage:s.complete?s.evaluated.highestWage:null,knownAvailableSubsetMaxWage:s.evaluated.knownAvailableSubsetMaxWage}:{}),options:clone(s.evaluated.sorted.slice(offset,next)),nextCursor:next<s.evaluated.sorted.length?{stamp:s.stamp,offset:next}:null,
    authorizesWrite:false};
  }
  return Object.freeze({

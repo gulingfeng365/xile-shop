@@ -55,3 +55,15 @@ test('regional current-route evidence filter with no route owner reports zero ve
  const f=fixture(),r=await f.search({routeFilter:'current-verified'});assert(r.ok);assert.equal(r.regions,3);assert.equal(r.matched,0);assert.equal(r.noCurrentRoute,true);assert.equal(r.lowestTotalCost,null);assert.equal(r.complete,false);assert.equal(r.routeCoverage.missing,5);
  const any=await f.search({limit:1});assert(any.nextCursor);assert.equal((await f.search({routeFilter:'static-only',limit:1,cursor:any.nextCursor})).code,'regional-cursor-stale');
 });
+
+test('regional job highest quote symmetric with minimum: full pages, incomplete scope and unresolved higher hard-filter candidate',async()=>{
+ let unavailable=false,unknown=false;
+ const d=createRegionalChoiceReader({readActorContext:async()=>({authorized:true,context:ctx}),
+  readRegionAuthority:async({regionId})=>unavailable&&regionId===b?{authorized:false}:{authorized:true,scope:scope(regionId),version:'job-r1'},
+  readRegionSnapshot:async({scope:s,query})=>({authorized:true,scope:s,query,version:'job-r1',complete:true,options:[option(s.regionId,'job',null,null,{metrics:{wage:s.regionId===a?14:16,commuteMetres:s.regionId===b&&unknown?null:2}})]}),
+  readRegionCurrentOption:async()=>null},A);
+ const q={domain:'jobs',query:'job',selection:{kind:'districts',ids:[a,b]},limit:1};
+ const first=await d.search(q,A);assert.equal(first.highestWage,16);assert.equal(first.knownAvailableSubsetMaxWage,16);const next=await d.search({...q,cursor:first.nextCursor},A);assert.equal(next.highestWage,16);
+ unknown=true;const hard=await d.search({...q,filters:{commuteMetres:5}},A);assert.equal(hard.highestWage,null);assert.equal(hard.knownAvailableSubsetMaxWage,14);
+ unavailable=true;const partial=await d.search(q,A);assert.equal(partial.complete,false);assert.equal(partial.highestWage,null);assert.equal(partial.knownAvailableSubsetMaxWage,14);
+});

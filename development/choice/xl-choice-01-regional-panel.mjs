@@ -31,7 +31,7 @@ export function mountRegionalChoiceSection(root,{api,limit=25}={}){
    const r=result,counts={};
    for(const v of r.regionCoverage)counts[v.status]=(counts[v.status]??0)+1;
    out.append(el('p','明确范围 '+r.regions+' 区：'+Object.entries(counts).map(([k,n])=>(stateName[k]??k)+' '+n).join('；')+'。'),
-    el('p','全范围最低已核总价：'+(r.lowestTotalCost==null?'未知':r.lowestTotalCost+' 联邦币')+'；已核可用候选子集已见最低：'+(r.knownAvailableSubsetMin==null?'未知':r.knownAvailableSubsetMin+' 联邦币')+'（不代表全范围最低）'),
+    el('p',base?.domain==='jobs'?'全范围最高已核工资：'+(r.highestWage==null?'未知':r.highestWage+' 联邦币（原报价周期）')+'；已核候选子集已见最高：'+(r.knownAvailableSubsetMaxWage==null?'未知':r.knownAvailableSubsetMaxWage+' 联邦币（原报价周期）')+'（不代表全范围最高）':'全范围最低已核总价：'+(r.lowestTotalCost==null?'未知':r.lowestTotalCost+' 联邦币')+'；已核可用候选子集已见最低：'+(r.knownAvailableSubsetMin==null?'未知':r.knownAvailableSubsetMin+' 联邦币')+'（不代表全范围最低）'),
     el('p','当前匹配 '+r.matched+' 项；硬条件未核 '+r.uncertainFilterCount+'，'+(r.searchLimited?'候选预算截断':'未截断')+'。'));
    if(r.routeCoverage){const q=r.routeCoverage;out.append(el('p','路线证据：当前已核 '+q.currentVerified+'；仅静态 '+q.staticOnly+'；仅两端站点 '+q.stationAccessOnly+'；未核 '+q.unverified+'；无原路线字段 '+q.missing+'；路线不适用 '+q.notApplicable+'。'));if(r.noCurrentRoute)out.append(el('p','当前无同时已核路线及原业务的候选；可主动改变路线筛选，不替换原起点。',{role:'status'}))}
    if(r.regionCoverage.length)out.append(button(showCoverage?'收起逐区状态':'显示全部逐区状态','multi-coverage',()=>{showCoverage=!showCoverage;render()}));
@@ -76,7 +76,7 @@ export function mountRegionalChoiceSection(root,{api,limit=25}={}){
    if(r?.ok!==true||r.authorizesWrite!==false||!Array.isArray(r.options)||!Array.isArray(r.regionCoverage)){result=null;picked=null;verified=null;message='区域授权、范围或版本已变化；请重新检索，不续用旧页';return}
    const all=[...(previous?.options??[]),...r.options];
    if(new Set(all.map(x=>x.id)).size!==all.length){result=null;picked=null;verified=null;message='结果变动，请重检';return}
-   result={...r,options:all};message=r.complete?'全明确范围来源已核，仍须原区确认':'仅显示已核候选子集；其他区/报价未核，不代表全范围最低';
+   result={...r,options:all};message=r.complete?'全明确范围来源已核，仍须原区确认':base?.domain==='jobs'?'仅显示已核候选子集；其他区/报价未核，不代表全范围最高工资':'仅显示已核候选子集；其他区/报价未核，不代表全范围最低';
   }catch{if(n===serial){result=null;picked=null;verified=null;message='原来源读取中断；未提交交易'}}finally{if(abort===controller)abort=null;if(n===serial){busy=false;render()}}
  }
  async function verify(){

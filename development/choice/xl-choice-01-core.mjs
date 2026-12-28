@@ -135,7 +135,9 @@ export function evaluateScopedChoices({domain,rows,preferences={},filters={},mod
  const eligible=filtered.filter(r=>r.availability==='available'),costs=eligible.map(r=>r.metrics.totalCost);
  const min=costs.length&&costs.every(nat)?Math.min(...costs):null;
  const lowestTotalCost=['any','current-verified'].includes(routeFilter)&&complete===true&&min!==null&&!(routeFilter==='current-verified'&&unresolved.some(r=>r.routeStatus!=='current-verified'))&&!unresolved.some(r=>r.metrics.totalCost===null||r.metrics.totalCost<min)?min:null;
- return {ok:true,sorted,sort,weights,unresolved,uncertainFilterCount:possible.filter(r=>Object.keys(filters).some(k=>r.metrics[k]==null)).length,lowestTotalCost,knownAvailableSubsetMin:min,routeCoverage,routeFilter,noCurrentRoute:routeFilter==='current-verified'&&!filtered.some(r=>r.availability==='available')};
+ const wages=domain==='jobs'?eligible.map(r=>r.metrics.wage):[],max=wages.length&&wages.every(nat)?Math.max(...wages):null;
+ const highestWage=['any','current-verified'].includes(routeFilter)&&complete===true&&max!==null&&!(routeFilter==='current-verified'&&unresolved.some(r=>r.routeStatus!=='current-verified'))&&!unresolved.some(r=>r.metrics.wage===null||r.metrics.wage>max)?max:null;
+ return {ok:true,sorted,sort,weights,unresolved,...(domain==='jobs'?{highestWage,knownAvailableSubsetMaxWage:max}:{}),uncertainFilterCount:possible.filter(r=>Object.keys(filters).some(k=>r.metrics[k]==null)).length,lowestTotalCost,knownAvailableSubsetMin:min,routeCoverage,routeFilter,noCurrentRoute:routeFilter==='current-verified'&&!filtered.some(r=>r.availability==='available')};
 }
 // The source must return the complete selected scope (or honestly incomplete).
 // Cap prevents an unbounded scan; caller must use original indexed source.
@@ -161,7 +163,7 @@ export function createChoiceReader({readSnapshot,readCurrentOption},authority) {
     const offset=cursor===null?0:cursor?.stamp===stamp&&nat(cursor.offset)&&cursor.offset<sorted.length?cursor.offset:null;
     if(offset===null)return deny('cursor-stale');
     const next=offset+limit;
-    return {ok:true,scope,query,mode,sort,routeFilter,routeCoverage,noCurrentRoute,complete:snapshot.complete===true,matched:sorted.length,uncertainFilterCount,lowestTotalCost,
+    return {ok:true,scope,query,mode,sort,routeFilter,routeCoverage,noCurrentRoute,complete:snapshot.complete===true,matched:sorted.length,uncertainFilterCount,lowestTotalCost,...(domain==='jobs'?{highestWage:evaluated.highestWage,knownAvailableSubsetMaxWage:evaluated.knownAvailableSubsetMaxWage}:{}),
        options:sorted.slice(offset,next),nextCursor:next<sorted.length?{stamp,offset:next}:null,authorizesWrite:false};
    }catch{return deny('source-unavailable')}
   },

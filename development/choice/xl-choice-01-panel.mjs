@@ -106,10 +106,10 @@ export function mountChoicePanel(root,dependencies){
   const results=el('section',null,{'aria-label':'检索结果'});
   if(s.result){
    const r=s.result;
-   results.append(el('p','范围：'+r.scope.regionId+'；世界版本 '+r.scope.worldVersion+'；数据时间 '+r.scope.worldMs+' 游戏毫秒。'+(r.snapshotStale?'当前列表已是旧快照；仅刚核验的已选项有效，请刷新后再选择其他项。':r.complete?'本范围来源已声明完整。':'本范围来源不完整，不代表全国最低价。')));
+   results.append(el('p','范围：'+r.scope.regionId+'；世界版本 '+r.scope.worldVersion+'；数据时间 '+r.scope.worldMs+' 游戏毫秒。'+(r.snapshotStale?'当前列表已是旧快照；仅刚核验的已选项有效，请刷新后再选择其他项。':r.complete?'本范围来源已声明完整。':s.domain==='jobs'?'本范围来源不完整，不代表全国最高工资。':'本范围来源不完整，不代表全国最低价。')));
    if(r.routeCoverage){const q=r.routeCoverage;results.append(el('p','路线证据：当前已核 '+q.currentVerified+'；仅静态 '+q.staticOnly+'；仅两端站点 '+q.stationAccessOnly+'；未核 '+q.unverified+'；无原路线字段 '+q.missing+'；路线不适用 '+q.notApplicable+'（不代表可达或不可达）。'));if(r.noCurrentRoute)results.append(el('p','没有同时已核当前路线及原业务的候选。可主动改看静态／未核证据；不会替换本人原起点或目的地。',{role:'status'}))}
    if(r.sort?.kind==='single-metric')results.append(el('p','当前单项排序：'+(choiceDomains[s.domain].metrics[r.sort.metric]?.[0]??r.sort.metric)+'；已核可用优先，未知不冒充最低。'));
-   results.append(el('p','当前匹配 '+r.matched+' 项；硬条件未核验 '+(r.uncertainFilterCount??0)+' 项。'+(['shopping','housing','transport'].includes(s.domain)?(r.snapshotStale?'旧快照最低总价：':'本范围最低总价：')+(r.lowestTotalCost==null?'未知':r.lowestTotalCost+' 联邦币'):'') ));
+   results.append(el('p','当前匹配 '+r.matched+' 项；硬条件未核验 '+(r.uncertainFilterCount??0)+' 项。'+(['shopping','housing','transport'].includes(s.domain)?(r.snapshotStale?'旧快照最低总价：':'本范围最低总价：')+(r.lowestTotalCost==null?'未知':r.lowestTotalCost+' 联邦币'):s.domain==='jobs'?(r.snapshotStale?'旧快照最高已核工资：':'本范围最高已核工资：')+(r.highestWage==null?'未知':r.highestWage+' 联邦币（原报价周期）'):'') ));
    const grid=el('div',null,{class:'choice-grid'});
    for(const o of r.options){
     const card=el('article',null,{class:'choice-card','aria-label':o.label});
