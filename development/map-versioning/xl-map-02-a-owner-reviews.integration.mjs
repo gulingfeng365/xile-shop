@@ -3,6 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import {createHash} from 'node:crypto';
 import {createRequire} from 'node:module';
 import {manifest,map,pin} from './xl-map-02-a-object-delta-fixture.mjs';
 import {createMapManifestReader} from './xl-map-02-a-manifest.mjs';
@@ -26,12 +27,13 @@ test('exact B route dependency and E aggregate dashboard owner review through ac
  const src=Es.createSpecializedObservationSource({manifestJson,manifestDigest:f.expectedD,
   summary:JSON.parse(fs.readFileSync(f.dDir+'/specialized-summary.json','utf8')),readArchive:q=>fs.readFileSync(f.dDir+'/'+q.districtId+'.json','utf8'),decodeDistrictArchive:readDistrictArchive});
  const r=Es.createSpecializedSpaceProjection({baseProofJson:proofJson,baseProofDigest:f.expectedBase,revision:proof.revision});
- assert.equal((await r.refresh({sourceRevision:proof.revision,refs:src.listReferences(),readDistrictObservation:src.readDistrictObservation})).changed.length,296);
+ assert.equal((await r.refreshBound({source:src,expectedManifestDigest:f.expectedD})).changed.length,296);
  const ePin={revision:proof.revision,mapManifestDigest:proof.mapManifestDigest,baseProofDigest:f.expectedBase,specializedManifestDigest:f.expectedD,residentialExportDigest:f.expectedC};
  assert.equal(ePin.mapManifestDigest,manifest.manifestDigest);
- let eCurrent=ePin,eReads=0,allowed=true,bReads=0;
+ let eCurrent=ePin,eReads=0,allowed=true,bReads=0,responseMode='normal';
+ const hash=x=>createHash('sha256').update(JSON.stringify(x)).digest('hex');
  const eHandler=E.createPlanningDashboardHandler({authorize:req=>allowed&&req.headers.get('authorization')==='Bearer isolated-owner',readCurrentPin:()=>eCurrent,
-  readDistrict:q=>{eReads++;return r.readDistrict(q)},readResidential:c.readResidential});
+  readDistrict:r.readDistrict,readResidential:c.readResidential,readBoundDistrict:(id,pin)=>{eReads++;return r.readBoundDistrict(id,pin)},readBoundResidential:c.readBoundResidential,verifyDistrictBinding:r.verifyBoundDistrict,verifyResidentialBinding:c.verifyBoundResidential});
  const mapReader=createMapManifestReader(manifest),index=mapReader.readMapManifest(pin);
  const boundaries=JSON.parse(fs.readFileSync(new URL('../../design/world/administrative-boundaries.geojson',import.meta.url)));
  const roadEvidence=Br.surveyAdministrativeRoads(map,manifest.seams);
@@ -45,7 +47,19 @@ test('exact B route dependency and E aggregate dashboard owner review through ac
  const registry=createPublicMapRegistry({manifest,catalogues:[roads,schoolCatalogue],verifyCatalogue:x=>x===roads||x===schoolCatalogue});
  const reviews=createOwnerReviewSource({getRegistry:()=>registry,readMapManifest:mapReader.readMapManifest,
   readTransport:()=>{bReads++;return bCurrent},readCapacityPin:()=>eCurrent,
-  readCapacity:({districtId,pin})=>eHandler(new Request('http://127.0.0.1/candidate-planning-capacity?'+new URLSearchParams({districtId,...pin}),{headers:{authorization:'Bearer isolated-owner'}})),
+  readCapacity:async ({districtId,pin})=>{
+    const response=await eHandler(new Request('http://127.0.0.1/candidate-planning-capacity?'+new URLSearchParams({districtId,...pin}),{headers:{authorization:'Bearer isolated-owner'}}));
+    if(responseMode==='normal'||response.status!==200)return response;
+    const value=await response.json();
+    if(responseMode==='missing-binding')delete value.sourceBindings;
+    else{const {bindingDigest,...core}=value.sourceBindings.baseAndSpecialized;core.baseDistrictDigest='0'.repeat(64);value.sourceBindings.baseAndSpecialized={...core,bindingDigest:hash(core)}}
+    return new Response(JSON.stringify(value),{status:200});
+  },
+  verifyCapacityBinding:(e,{districtId,pin})=>{
+    const a=r.readBoundDistrict(districtId,pin),b=c.readBoundResidential(districtId,pin);
+    return !!a&&!!b&&JSON.stringify(a.sourceBinding)===JSON.stringify(e.sourceBindings?.baseAndSpecialized)&&
+      JSON.stringify(b.sourceBinding)===JSON.stringify(e.sourceBindings?.residential)&&r.verifyBoundDistrict(a,{districtId,pin})&&c.verifyBoundResidential(b,{districtId,pin});
+  },
   authorize:()=>allowed});
  const bLine=transport.lines.find(x=>x.physicalId==='T0149'&&x.districtIds.length>0);assert.ok(bLine);
  const district=bLine.districtIds[0],scope={version:'current',pin:registry.pin(),districtId:district,object:null};
@@ -57,8 +71,15 @@ test('exact B route dependency and E aggregate dashboard owner review through ac
  const capacity=(await reviews.read(scope,eLink.linkId)).value;
  assert.equal(capacity.sections.model.modelPopulation,r.readDistrict(district).base.metrics.modelPopulation);
  assert.ok(Object.values(capacity.sections.formal).every(x=>x===null));assert.equal(eReads,1);
+ assert.equal(capacity.sourceBindings.baseAndSpecialized.specializedManifestDigest,ePin.specializedManifestDigest);
+ assert.equal(capacity.sourceBindings.residential.residentialExportDigest,ePin.residentialExportDigest);
+ const legacy=E.createPlanningDashboardHandler({authorize:()=>true,readCurrentPin:()=>ePin,readDistrict:r.readDistrict,readResidential:c.readResidential});
+ assert.equal((await legacy(new Request('http://127.0.0.1/candidate-planning-capacity?'+new URLSearchParams({districtId:district,...ePin})))).status,503);
+ responseMode='missing-binding';await assert.rejects(reviews.read(scope,eLink.linkId),/binding unavailable/);
+ responseMode='forged-binding';await assert.rejects(reviews.read(scope,eLink.linkId),/binding rejected/);
+ responseMode='normal';assert.equal(eReads,3);
  eCurrent={...ePin,baseProofDigest:'0'.repeat(64)};
- await assert.rejects(reviews.read(scope,eLink.linkId),/stale|Unknown/);assert.equal(eReads,1);
+ await assert.rejects(reviews.read(scope,eLink.linkId),/stale|Unknown/);assert.equal(eReads,3);
  eCurrent=ePin;bCurrent={...transport,snapshot:{...transport.snapshot,sourceRevision:'isolated-stale'}};
  await assert.rejects(reviews.read(scope,bLink.linkId),/revision mismatch/);bCurrent=transport;
  const maps=createShadowMapHttpHandler(manifest,{authorize:()=>true}),reg=createPublicRegistryHttpHandler(registry,{authorize:()=>true});

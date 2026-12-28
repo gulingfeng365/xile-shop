@@ -142,3 +142,7 @@ A25最终完整Native A45/45+原guard9/9=54/54，无skip/fail（完整70976源�
 当前协调已核正式integration先R857 1af5830718807ece7b927c8dfc44aecc8501b5a0（读取PROJECT_RULES§7/7.1，显示日历与累计模拟时间分离，回调不撤销真实权益、确定性重演），后R858 8932b1c4d2c1262f0ced25bbff9442037e2c5046（原source静态图未变）；A只依赖明确source/snapshot/archive/receipt pin，不读取显示时钟或借时钟重签/恢复审批。原候选仍R850 df9f7d64，当前R858明确另列。仅记录上游R856公开生产回执（部署ID7c800672-ca7f-47d4-9539-b7274d029c71，100%，43模块77绑定、66签署资源保留，worker缩写cbaaab0e），非当前R858完整worker SHA/实际制品/本候选正式审批；当前正式worker完整SHA未知，artifact gate硬blocked。
 
 A26最终串行普通原D叠层/全国空间审查/R858交接目标3/3，精确原C23/C24+D联合实际DOM1/1；实际旧/新D与C24五组件截图均已查看。原R850读者不被日历标签或正式R858版本改变而隐式点亮、正式导航仍未写。
+
+第二十七增量：E旧dashboard同revision原owner绑定严格迁移（E #1452 f22217bc5d8f12bfa54670a7516bfda20ac7b87d）。A `createOwnerReviewSource` 现在必须注入 `verifyCapacityBinding(e,{districtId,pin})`，不能只信E response的原五个全局pin；必须有原 `sourceBindings.baseAndSpecialized` 与 `sourceBindings.residential`、原区/源revision/原baseProof/专项manifest/C export exact pin、两独立bindingDigest真核，再由原E projection/residential bound读回与原owner verify函数逐一验证。A不重建E指标或C/D档案验证，不接受旧未绑定JSON。原E组合 `refreshBound({source,expectedManifestDigest})`，旧raw读取仅供原兼容函数，当前普通dashboard handler注入 readBoundDistrict/readBoundResidential/verifyDistrictBinding/verifyResidentialBinding 复用原owner。E返回公开聚合sourceBindings可读，原正式容量仍null。
+
+真实精确Bce88ef3/Ef22217bc/Dd99d4bc/C07b859联合2/2：原296区聚合绑定、A真实Chromium原T0149/E容量和已绑定D候选原历史owner证据复读；原普通旧无bound handler返回503，A收到同revision原真实JSON删binding拒绝、重算伪造binding hash但原owner实际读回不一致拒；旧五pin/旧B版本、撤权拒，原E完整真实值可按原当前pin读。切换候选新版仍不读旧owner数据（计数保持）；未重签原E凭据、未改变正式服务/生产入口。原R850候选证据不冒当前R858正式工件或权利。

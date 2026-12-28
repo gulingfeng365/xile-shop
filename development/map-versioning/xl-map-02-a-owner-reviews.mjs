@@ -8,8 +8,8 @@ const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 const fail=m=>{throw Error(m)};
 const mapPin=(owner,publicPin)=>owner?.sourceRevision===publicPin.revision&&owner.manifestDigest===publicPin.manifestDigest;
 const capacityPin=(p,publicPin)=>p?.revision===publicPin.revision&&p.mapManifestDigest===publicPin.manifestDigest&&['baseProofDigest','specializedManifestDigest','residentialExportDigest'].every(k=>sha(p[k]));
-export function createOwnerReviewSource({getRegistry,readMapManifest,readTransport,readCapacityPin,readCapacity,authorize}={}){
- if([getRegistry,readMapManifest,readTransport,readCapacityPin,readCapacity,authorize].some(x=>typeof x!=='function'))fail('Explicit B/E source readers and authorization required');
+export function createOwnerReviewSource({getRegistry,readMapManifest,readTransport,readCapacityPin,readCapacity,verifyCapacityBinding,authorize}={}){
+ if([getRegistry,readMapManifest,readTransport,readCapacityPin,readCapacity,verifyCapacityBinding,authorize].some(x=>typeof x!=='function'))fail('Explicit B/E source readers and authorization required');
  const context=async(scope,action)=>{
    if(await authorize(scope,action)!==true)fail('Owner review permission denied');
    const registry=getRegistry(),pin=registry.pin();
@@ -59,9 +59,16 @@ export function createOwnerReviewSource({getRegistry,readMapManifest,readTranspo
        const e=await response.json();
        if(e.scope!=='district-planning-capacity-preview-v1'||e.districtId!==scope.districtId||!same(e.pin,row.ePin)||
          e.formalWriteAuthorized!==false||e.activationEligible!==false||!e.sections?.formal||Object.values(e.sections.formal).some(v=>v!==null))fail('E owner evidence invalid');
+       const a=e.sourceBindings?.baseAndSpecialized,b=e.sourceBindings?.residential;
+       if(a?.scope!=='district-base-and-specialized-source-binding-v1'||b?.scope!=='C-residential-export-source-binding-v1'||
+         a.districtId!==scope.districtId||b.districtId!==scope.districtId||a.revision!==row.ePin.revision||b.revision!==row.ePin.revision||
+         a.baseProofDigest!==row.ePin.baseProofDigest||a.mapManifestDigest!==row.ePin.mapManifestDigest||a.specializedManifestDigest!==row.ePin.specializedManifestDigest||
+         b.residentialExportDigest!==row.ePin.residentialExportDigest||!sha(a.bindingDigest)||!sha(b.bindingDigest))fail('E original owner source binding unavailable or mismatched');
+       const {bindingDigest:ad,...ac}=a,{bindingDigest:bd,...bc}=b;
+       if(hash(ac)!==ad||hash(bc)!==bd||await verifyCapacityBinding(e,{districtId:scope.districtId,pin:row.ePin})!==true)fail('E original owner source binding rejected');
        // Public aggregate projection only: keep original model/map/candidate/
        // formal sections separate, no residential IDs or hidden owner data.
-       value={scope:e.scope,districtId:e.districtId,cityId:e.cityId,stateId:e.stateId,pin:e.pin,sourceDigests:e.sourceDigests,sections:e.sections,
+       value={scope:e.scope,districtId:e.districtId,cityId:e.cityId,stateId:e.stateId,pin:e.pin,sourceDigests:e.sourceDigests,sourceBindings:{baseAndSpecialized:a,residential:b},sections:e.sections,
          residentialReview:e.residentialReview,specializedReview:e.specializedReview,programmes:e.programmes,notices:e.notices,
          activationEligible:false,formalWriteAuthorized:false};
      }
