@@ -1,0 +1,86 @@
+{
+  "actualWorkerd": true,
+  "realD1": true,
+  "realDurableObjects": true,
+  "fixtureOnlyMutation": true,
+  "fixtureImmutableHoldReceipts": true,
+  "initial": 8,
+  "peak": 8,
+  "initialPositive": 8,
+  "elapsedMs": 9071.808966,
+  "rounds": [
+    {
+      "seq": 2,
+      "refreshOk": 8,
+      "actualPositiveTarget": 8,
+      "activeSockets": 8,
+      "refreshMs": 382.1418360000007
+    },
+    {
+      "seq": 3,
+      "refreshOk": 8,
+      "actualPositiveTarget": 8,
+      "activeSockets": 8,
+      "refreshMs": 414.96701399999984
+    },
+    {
+      "seq": 4,
+      "refreshOk": 8,
+      "actualPositiveTarget": 8,
+      "activeSockets": 8,
+      "refreshMs": 381.5357159999994
+    },
+    {
+      "seq": 5,
+      "refreshOk": 8,
+      "actualPositiveTarget": 8,
+      "activeSockets": 8,
+      "refreshMs": 362.9637139999995
+    },
+    {
+      "seq": 6,
+      "refreshOk": 8,
+      "actualPositiveTarget": 8,
+      "activeSockets": 8,
+      "refreshMs": 331.6121979999989
+    },
+    {
+      "seq": 7,
+      "refreshOk": 8,
+      "actualPositiveTarget": 8,
+      "activeSockets": 8,
+      "refreshMs": 440.7835610000002
+    },
+    {
+      "seq": 8,
+      "refreshOk": 8,
+      "actualPositiveTarget": 8,
+      "activeSockets": 8,
+      "refreshMs": 360.32207200000084
+    },
+    {
+      "seq": 9,
+      "refreshOk": 8,
+      "actualPositiveTarget": 8,
+      "activeSockets": 8,
+      "refreshMs": 361.3235219999988
+    },
+    {
+      "seq": 10,
+      "refreshOk": 8,
+      "actualPositiveTarget": 8,
+      "activeSockets": 8,
+      "refreshMs": 364.7740040000008
+    },
+    {
+      "seq": 11,
+      "refreshOk": 8,
+      "actualPositiveTarget": 8,
+      "activeSockets": 8,
+      "refreshMs": 328.3403699999999
+    }
+  ],
+  "production": false,
+  "strictReceiptFreshnessMs": 2000,
+  "stillActive": 8
+}
