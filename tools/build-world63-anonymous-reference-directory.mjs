@@ -1,0 +1,16 @@
+// Optional private offline model-reference directory builder. No network,
+// no formal writes, no service activation. Default audit-only; explicit local
+// output creates anonymous model-coordinate files for separate owner approval.
+import fs from 'node:fs';import path from 'node:path';import {spawnSync} from 'node:child_process';import {gunzipSync} from 'node:zlib';import {createHash} from 'node:crypto';
+import {buildAnonymousOpeningReferenceDirectory,verifyDenseAnonymousReferenceManifest} from '../development/society/world63-national-life-reference-directory.mjs';
+const args=process.argv.slice(2),value=k=>{const i=args.indexOf(k);return i<0?null:args[i+1]},pack=value('--input'),epochId=value('--epoch-id'),epochAt=Number(value('--epoch-at')),expectedRoot=value('--root'),output=value('--output'),write=args.includes('--write');
+if(!pack||!epochId||!Number.isSafeInteger(epochAt)||epochAt<1||!/^[a-f0-9]{64}$/.test(expectedRoot??'')||write&&!output||output&&!write)throw Error('explicit input, epoch, original root and optional paired --write --output required');
+const sha=b=>createHash('sha256').update(b).digest('hex'),py="import zipfile,json,sys;z=zipfile.ZipFile(sys.argv[1]);out={};[(out.update(json.loads(z.read(n).decode().strip().removeprefix('export default ').rstrip(';')))) for n in z.namelist() if n.startswith('import-package/life-inputs-')]; print(json.dumps(out,separators=(',',':')))";
+const raw=spawnSync('python',['-c',py,pack],{maxBuffer:32*1024*1024});if(raw.status!==0)throw Error('authorized original package read failed');
+const data=JSON.parse(raw.stdout),decode=k=>gunzipSync(Buffer.from(data[k],'base64')),cat=decode('catalogue.json');
+if(Object.keys(data).length!==297||sha(cat)!==expectedRoot)throw Error('original input object count/root mismatch');
+let dest=null;if(write){dest=path.resolve(output);fs.mkdirSync(dest,{mode:0o700});fs.mkdirSync(path.join(dest,'districts'),{mode:0o700});}
+const result=await buildAnonymousOpeningReferenceDirectory({root:expectedRoot,epochId,epochAt,catalogueBytes:cat,loadDistrict:async d=>decode('districts/'+d+'.json'),emitDistrict:async()=>{},auditAll:true,emitFullDistrict:async(r,b,index)=>{if(!dest)return;if(!/^[A-Z0-9-]{3,40}$/.test(r.district))throw Error('invalid-district-file');fs.writeFileSync(path.join(dest,'districts',r.district+'.bin'),b,{flag:'wx',mode:0o600});fs.writeFileSync(path.join(dest,'districts',r.district+'.index.json'),index,{flag:'wx',mode:0o600});}});
+const d=result.fullDirectory,manifest=await verifyDenseAnonymousReferenceManifest(d.manifestBytes,{...d.manifest,directoryRoot:d.directoryRoot});if(!manifest)throw Error('dense manifest verification failed');
+if(dest){fs.writeFileSync(path.join(dest,'manifest.json'),d.manifestBytes,{flag:'wx',mode:0o600});}
+console.log(JSON.stringify({originalRoot:expectedRoot,epochId,epochAt,modelOnly:true,formalIdentitiesAdded:0,actualActivity:false,canonicalFirst600kDirectoryRoot:result.directoryRoot,fullModelProofRoot:result.fullModelProof.proofRoot,directoryRoot:d.directoryRoot,coordinates:manifest.coordinates,districts:296,chunkCount:manifest.districts.reduce((n,r)=>n+r.chunkCount,0),objects:593,privateLocalFiles:!!dest,productionWrites:0}));
