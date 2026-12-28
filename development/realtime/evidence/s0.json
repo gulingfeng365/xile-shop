@@ -1,0 +1,240 @@
+{
+  "schema": 1,
+  "base": "0abfc853401852de72573c7d3e76a9830b92e421",
+  "host": "intercepted loopback, shared R849 world63PlayFixture, :memory: SQLite, two guests",
+  "limitations": "No WAN or cost inference. Body bytes only. Read rows returned including RETURNING, writes via total_changes. Synthetic floor inputs and hidden event. Unmodified keyboard walking and V driving. Cross-context clock from timeOrigin + now.",
+  "traces": [
+    {
+      "owner": true,
+      "bytes": 2530994,
+      "sha256": "7ebf8440be28ed5bc3c786bc51710c40a9ed568427b8bfbdbbfac1aeb7ed80f8",
+      "assetCount": 264,
+      "entry": "/world63-assets/city2d.js?v=w63owner2-bridge-walk",
+      "city": "a1d21818370651a2aed3847bfea5ed136fa8d390271a1868290c0770f7c713e2",
+      "online": "d3715a1242fdc21d157607a2b0e4b33e091f22856b76ef3df034c127b9c085e1",
+      "module": "import {world63OwnerEntry} from './world63-owner-entry.mjs'; export default world63OwnerEntry(files);"
+    },
+    {
+      "owner": false,
+      "bytes": 2508247,
+      "sha256": "f2e8d6f2032d16bee18e64489375047da1ecfb633e63d329175e2b34f8364169",
+      "assetCount": 260,
+      "entry": "/world63-assets/city2d.js?v=w63play1",
+      "city": "2c3f0f062f8ee887717fa03a63a2aab27e834e2e9def16e9bae1642eb13d3729",
+      "online": "d3715a1242fdc21d157607a2b0e4b33e091f22856b76ef3df034c127b9c085e1",
+      "module": "import {world63PlayFixture} from './world63-play-fixture.mjs'; export default config => world63PlayFixture(files,config);"
+    }
+  ],
+  "runtime": "v24.22.3",
+  "chromium": "156.0.8078.79",
+  "audit": {
+    "users": 2,
+    "world": 2,
+    "receipts": 0,
+    "positions": 2
+  },
+  "inputToPeerDrawMs": [
+    1359.7,
+    1420
+  ],
+  "disappearAfterLinkLossMs": 7147.2,
+  "phases": {
+    "initial": {
+      "requests": 8,
+      "statuses": [
+        200
+      ],
+      "httpBodyIn": 1120,
+      "httpBodyOut": 2144,
+      "queries": 56,
+      "rowsReturned": 45,
+      "rowsChanged": 10,
+      "handlerMs": {
+        "count": 8,
+        "p50": 3.73,
+        "p95": 17.92,
+        "p99": 17.92,
+        "max": 17.92
+      },
+      "leaves": 0,
+      "intervalMs": {
+        "count": 6,
+        "p50": 399.05,
+        "p95": 1266.11,
+        "p99": 1266.11,
+        "max": 1266.11
+      }
+    },
+    "walk": {
+      "requests": 6,
+      "statuses": [
+        200
+      ],
+      "httpBodyIn": 840,
+      "httpBodyOut": 2058,
+      "queries": 42,
+      "rowsReturned": 36,
+      "rowsChanged": 6,
+      "handlerMs": {
+        "count": 6,
+        "p50": 2.1,
+        "p95": 8.19,
+        "p99": 8.19,
+        "max": 8.19
+      },
+      "leaves": 0,
+      "intervalMs": {
+        "count": 4,
+        "p50": 1201.51,
+        "p95": 1265.72,
+        "p99": 1265.72,
+        "max": 1265.72
+      }
+    },
+    "stop": {
+      "requests": 2,
+      "statuses": [
+        200
+      ],
+      "httpBodyIn": 280,
+      "httpBodyOut": 686,
+      "queries": 14,
+      "rowsReturned": 12,
+      "rowsChanged": 2,
+      "handlerMs": {
+        "count": 2,
+        "p50": 1.78,
+        "p95": 4.86,
+        "p99": 4.86,
+        "max": 4.86
+      },
+      "leaves": 0,
+      "intervalMs": {
+        "count": 0
+      }
+    },
+    "drive": {
+      "requests": 10,
+      "statuses": [
+        200
+      ],
+      "httpBodyIn": 2062,
+      "httpBodyOut": 3380,
+      "queries": 70,
+      "rowsReturned": 60,
+      "rowsChanged": 18,
+      "handlerMs": {
+        "count": 10,
+        "p50": 2.14,
+        "p95": 78.49,
+        "p99": 78.49,
+        "max": 78.49
+      },
+      "leaves": 0,
+      "intervalMs": {
+        "count": 8,
+        "p50": 245.22,
+        "p95": 1192.87,
+        "p99": 1192.87,
+        "max": 1192.87
+      }
+    },
+    "floor": {
+      "requests": 11,
+      "statuses": [
+        200
+      ],
+      "httpBodyIn": 1540,
+      "httpBodyOut": 2957,
+      "queries": 77,
+      "rowsReturned": 62,
+      "rowsChanged": 12,
+      "handlerMs": {
+        "count": 11,
+        "p50": 2.8,
+        "p95": 6.11,
+        "p99": 6.11,
+        "max": 6.11
+      },
+      "leaves": 0,
+      "intervalMs": {
+        "count": 9,
+        "p50": 175.87,
+        "p95": 427.68,
+        "p99": 427.68,
+        "max": 427.68
+      }
+    },
+    "background": {
+      "requests": 4,
+      "statuses": [
+        200
+      ],
+      "httpBodyIn": 434,
+      "httpBodyOut": 842,
+      "queries": 24,
+      "rowsReturned": 19,
+      "rowsChanged": 5,
+      "handlerMs": {
+        "count": 4,
+        "p50": 1.96,
+        "p95": 4.19,
+        "p99": 4.19,
+        "max": 4.19
+      },
+      "leaves": 1,
+      "intervalMs": {
+        "count": 1,
+        "p50": 1227.19,
+        "p95": 1227.19,
+        "p99": 1227.19,
+        "max": 1227.19
+      }
+    },
+    "offline": {
+      "requests": 10,
+      "statuses": [
+        200
+      ],
+      "httpBodyIn": 1400,
+      "httpBodyOut": 3230,
+      "queries": 70,
+      "rowsReturned": 59,
+      "rowsChanged": 11,
+      "handlerMs": {
+        "count": 10,
+        "p50": 1.97,
+        "p95": 9.74,
+        "p99": 9.74,
+        "max": 9.74
+      },
+      "leaves": 0,
+      "intervalMs": {
+        "count": 8,
+        "p50": 1193.69,
+        "p95": 7212.17,
+        "p99": 7212.17,
+        "max": 7212.17
+      }
+    }
+  },
+  "total": {
+    "requests": 51,
+    "statuses": [
+      200
+    ],
+    "httpBodyIn": 7676,
+    "httpBodyOut": 15297,
+    "queries": 353,
+    "rowsReturned": 293,
+    "rowsChanged": 64,
+    "handlerMs": {
+      "count": 51,
+      "p50": 2.8,
+      "p95": 17.92,
+      "p99": 78.49,
+      "max": 78.49
+    },
+    "leaves": 1
+  }
+}

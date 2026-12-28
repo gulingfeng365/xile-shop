@@ -1,0 +1,54 @@
+# XL-RT-01 多人实时同步 · v1.0.0
+
+原任务，Codex 单对话串行负责。[修订规格](https://github.com/gulingfeng365/xile-shop/blob/a823e200bbb0b802e136a8f92d9127e4eb77b360/development/realtime/REALTIME_SYNC_V1.md) `a823e200bbb0b802e136a8f92d9127e4eb77b360`。唯一分支 `feat/xl-rt-01`，目标 `integration/xl-63-single-signup-cutover`，工作范围 `development/realtime/`。本组只做同步、适配与隔离验证。
+
+## S0 · 2026-12-28 13:10 UTC
+
+- 现行联调基线 [R849](https://github.com/gulingfeng365/xile-shop/tree/0abfc853401852de72573c7d3e76a9830b92e421) `0abfc853401852de72573c7d3e76a9830b92e421`。发布依据 [#32 回执](https://github.com/gulingfeng365/xile-shop/issues/32#issuecomment-8146649400) `5161de9f-60cb-450c-877a-824e7574474f`，未访问正式账号或绑定。已看 AGENTS、项目规则、预览负载、#29（末条 8142161739）、#32（末条 8150534181）。#1419 仅 QA 合源，涉及 city2d.js，#1413 负责家庭车籍，均不改。#377、#1345 位置/职业，#1081、#1122 NPC 互动，#1387 车辆任务只读对接。#247 为旧武器线索，关闭不代表已验收。
+- 查文档、当前源码、远端、关闭及开放 PR、任务台账和开关，12:59 UTC 再查原分支、XL-RT-01 标题及 PR 头均无记录。按任务书首次使用指定分支和本文件，不从文档线取源码。岗位、集会、住宅、交通、经济、警务、武器、健康、地图、NPC 及其他减负组均保留原行为和唯一写方。共享入口和正式协议需由统一合入方协调，不在本分支编辑。
+- `site/open-world.html` 源标识末尾 R841-obliqueCross1340。运行构建 `python3 tools/build-city2d-worker.py --world63-owner-rollout --world63-motion-pilot-assets`，264 个资源、2,530,994 字节，SHA-256 `7ebf8440be28ed5bc3c786bc51710c40a9ed568427b8bfbdbbfac1aeb7ed80f8`。入口改为 /world63-assets/city2d.js?v=w63owner2-bridge-walk。与 `--world63-play-fixture` 的 city2d-online.js 解压摘要一致，试验入口 w63play1 不等于线上授权。
+- 实际链路为 `site/city2d.js` 第 11267 行采样，经 `city2d-online.js:neighborhood`、重写后的 POST /api/world/world63/society/presence、`development/society/world63-owner-entry.mjs` 与 `world63-presence-authority.mjs` 鉴权，转原 `worker.mjs` 的 /api/world/society/presence。原 `presence.mjs` 查询后以公开 alias 差量更新，本人步行确认 4 秒，旧点插值 950ms，7 秒移除。绘制在 `city2d.js:2713,3416`。地图 `city2d-grid.js` 为 24 单位/米。楼层编码在 room 后缀。原 `city2d-associations.js`、`joinWalk`、`walkingMarch`、`nearAssembly` 和服务端 `associations.mjs` 已存在。报名、实际在场、响应、围观、跟随、NPC 不混计。
+- [原始双账号证据](evidence/s0.json)，[可重复验证](test/baseline.test.mjs)，装配与测量在 fixtures/{packed,browser,instrument}.mjs。Node 24.22.3 及 Chromium，两个独立上下文共用一个原 world63PlayFixture 和内存 SQLite。真实入口 /open-world 上方向键、停步、V 驾驶与对端人物画布回调；楼层使用注入的合成地点样本，后台用 visibilitychange，阻断请求模拟断网。正常两次按键至对端位移首绘为 1359.7 和 1420 ms，断网后 7147.2 ms 才从本地可见集合消失。51 次原位置请求均 200，上下行正文 7,676 和 15,297 字节，353 个 SQL 语句，293 行返回（含 RETURNING）、64 行变更。仅本机旧版基准，浏览器时钟采用 timeOrigin+now，未校正误差，不能代表 S5 门槛。
+- 从仓库根运行 `CITY_NATIONAL=1 node --test --test-isolation=none tools/city2d-walking-presence.test.mjs`，原测试 1 通过 1 失败。旧正则要求紧跟 if(!on) 的 refresh，目前多了清理停车许可的块；旧 8 秒步行与过期/车内拒绝通过。旧断言保留。进入 `development/realtime`，设置本机 `PLAYWRIGHT_MODULE` 模块绝对路径和 `CHROMIUM_PATH` 后执行 `CITY_NATIONAL=1 XLRT_REAL=1 node --test --test-isolation=none test/baseline.test.mjs` 2/2，约 29.2 秒。仅显式 XLRT_RECORD=1 才替换证据。原两次打包的 Python 子进程需要本机允许启动。浏览器拦截所有请求，不开监听端口。
+- 维持原 HTTP 及其全部副作用，当前没有新写入。回滚为不装配本组模块。尚未通过现场、弱网、容量或发布验收。下一步在相同原入口补六项射击诊断，随后 S1 只读传输。
+
+## S0 位置依赖清点（均为 R849）
+
+以下未注明路径的文件在 `development/society/`。时间窗为真实毫秒，引用旧记录时沿用窄窗，所有命令仍由原业务写方验证。不能用渲染缓存签发位置凭证。
+
+|现有读写者|节奏、窗口及副作用|迁移前保留的依据|
+|---|---|---|
+|site/city2d-online.js 与 city2d.js|1200 常规，驾驶或指挥另 240，操作前显式刷新，首登与恢复再确认。pagehide 离开，停顿时合并|原 walkingFresh 和 confirmedFooting。地图之外的绑定保留，切换只交接渲染|
+|world63-owner-entry、world63-presence-authority、worker:332–394|每次会话、账号与世界校验，暂停时空列表，农场时钟、路口抓拍、交通及停车回调|原会话与世界时钟，不能合并这些业务回执|
+|presence:48–180|唯一常规写入，离开清 seen，按 actor 更新位置和穿戴。连续在线 5000，近路口 550 取 6，同房 7000 取 64，横纵范围 1600/1200|公开装扮、已确认集会、交通令、农场、社交、手持物、兴趣、纠纷、执法、法院、周边日程与信号分别保留|
+|worker:98,106,195,265，legal:208|羁押证人 ±195、交互 ±252、冲突现场 3000；案件追踪和法务步行 18000，业务命令或推进时读|执法、原近邻判定及同一事务；交互和显示各有独立 LIMIT 64|
+|worker:143–168|涉水、停车、高速与车程 5000，周边车辆 ±400 最多 64。还车、送修按步行窗|原登记运动、车权、许可及停车回执，禁凭模拟位置交车|
+|worker:169–190，world63-manufacturing-presence|值勤、交班、配送 5000，制造在命令前已新鲜且同房时最多 30000 的处理容限，社交同伴 3500|岗位计时、正式场所与别名联合读，不能取消原打卡|
+|worker:175–182|轨道生活、医疗、交通、集会、生产、农场、学校、企业、出行、社交、休闲、法务、柜台及武器等命令按 18000 步行窗，载具另限|原业务收件时判定，不把旧位置刷新换成客户端自证|
+|world63-pop-formal-local-scene-feed、world63-npc-bakery-first-shift-runtime|街面在行且 8000 内，读后核时点。面包房岗位 8000 内占用反证|由原人口与 NPC 服务处理。formal-motion-encounter 两套入口明示不信 presence|
+|world63-g10-public-safety-government、world63-g10-police-return-v2、world63-public-safety-return|政府步行窗，警务返程 5000 或原回执的 seen 和 trace 精确比对|保留原警务凭证、事件版本与回执原子写|
+|world63-owner-ak47-display、world63-qa-helmet-write-gate、world63-qa-police-write-gate|原展示 3000，QA 按原核验窗口、房间、坐标及服务器时刻再核|QA 或装备原服务负责；不会从测试入口触发正式写入|
+|birth-trial、entry、fresh-national-world、world63-play-fixture、world63-bus-demand-store、bakery QA、single-signup-release|出生与空库前置查询、迁移表清单、夹具清点或禁写断言，无高频运动写权|只读或原测试守卫，保持原用途|
+
+## RT-01～12 首轮接续对照
+
+下表证据均为上列 R849 构建和基线源码。武器与玩法行为的改动只可由原业务组和唯一合入方接收。未实际触发的情况仅记线索。
+
+|项|实现位置和当前证据|状态|缺口与下一步|
+|---|---|---|---|
+|RT-01|city2d-armory-ui.js pumpCombat、queueCombat|部分|实测首回执延迟期间第二发真正写出|
+|RT-02|armory.mjs combatActionReady、markCombatAction、nextShot|部分|对照原目录两档间隔临界值和可信时间|
+|RT-03|city2d.js armoryUI.submit、city2d-online.js refresh|部分|确认同代位置能否复用，测试移动、失焦和松键|
+|RT-04|city2d-armory-ui.js predictShot 与 touchOptimistic|部分|核对同对象减两次风险与真实界面|
+|RT-05|city2d-society.js busy、commandQueue、pending|部分|区分在途、拒绝和待核对，验证并发和乱序|
+|RT-06|worker.mjs:181,195 与 armory-impact.mjs|部分|第 65 个候选与遮挡比对，不能利用可见列表裁决|
+|RT-07|原地图碰撞，缺少可恢复的时点历史|缺失|测试有界位置历史、同房与区域交接|
+|RT-08|worker.mjs processWorld 与 society_receipts|部分|复用原事务和回执查询验证故障重试|
+|RT-09|原服务状态版本与会话|部分|验证检查点水位、交接、重启和旧包拒绝|
+|RT-10|city2d-grid.js 距离与既有活动状态|缺失|按服务端当前关联状态局部升频并回落|
+|RT-11|原 HTTP pending 只合并刷新|部分|按连接和区域限流，已受理回执单独恢复|
+|RT-12|原 #247 与上述 S0 仅提供对照|缺失|多 RTT、弱网、故障与持续负载实测|
+
+## LIFE 与 MASS 映射
+
+LIFE-01/05/10 对 map、presence 与会话，S1–3；02/07 对库存、收银和原岗位回执，S3–4；03/04 对交通车籍与票务，S4；06/08 对会场权限与救援执法，S3–4；09 对原 NPC 运动与岗位，S4。MASS-01/02/04 对集会投影，03/05/10 对随队及跨区，06 对活动版本，07/08 对交通与局部事件，09 对退场和资源释放，均在 S1–4 对接、S5 重验。两套千人组合、远景鲜度、其他城市对照、故障与耐久均待实测，不另立任务。
