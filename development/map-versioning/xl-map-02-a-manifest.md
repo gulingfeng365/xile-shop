@@ -523,3 +523,57 @@ Old single building/entrance D source append and real browser regression
 1/1 with the same old exact archive digest. No external disclosure approval.
 
 Existing original 14 bus-marker append and true browser regression 1/1; A32 exact archive digest unchanged.
+
+### A45 — complementary original source review, separate infill/capital claims
+
+The remaining B42 source cohort is verified locally against the exact
+historical original A32 owner pin and current isolated A44 archive pin;
+the old B owner evidence is **not** relabelled to the newer registry.
+The B41 target and complementary 130 districts are checked disjoint
+against the safe national source index. Actual original map verification
+covers all 603 complementary mounted settlement frames and 567
+capital-neighborhood frames. Three original legacy core alias frames
+are independently recognized from the actual original core frame and
+original key/coordinates, not re-keyed or assigned new objects. None
+of those alias frames contributes a missing pair in this cohort.
+The shared A44 original geometry/infill check is reused; its original
+source aggregate receipt is byte-identical after refactoring.
+Capital-neighborhood original source is distinct from map-only
+settlement, with no inferred map-only property status.
+
+Exact B42 original source owner c293b175c21b86186be27a343a7d30a9ab08718f,
+D separate original source archives owner
+947c7a7b35e687f973aa82447c98a52801b6596b. Locally supplied detailed
+source files are externally pinned and **not** included in repository,
+output or external upload. Every original public-use source pair is
+independently checked in the original procedural map, original B/D
+source geometry/marker, strict district and D source classifier;
+original A32 and A44 absence is checked separately. The independent
+D archive's 29 unknown capital existing envelopes remain unknown;
+the original marker is not moved or given a false interior. No
+residential original ID, private address, legal rights, capacity,
+actual service/traffic, construction, placement or publication.
+
+Actual local original-source counts: 536 mounted infill and 1,263
+capital-neighborhood pairs (67 and 63 districts), original rectangle
+area respectively 31,490 and 77,182.100694 m², not actual floor area.
+Exact prior A44 external archive
+`bfd48bc667a551a46fe0673d44745afdea3296c58a12bb78505f1357ccccfee9`
+all 73,648 original serialized records preserved; additional 3,598
+building/entrance records in explicit temporary local review, 130
+districts changed and 166 prior A44 district indexes unchanged.
+New local (not authorized for disclosure or serving) review archive
+`c2449d9522f46ba90b49b90725982c75f669096619eb78c620e4482b0823fa22`,
+registry digest
+`077cb995ad09cabde7cf31e45e286b6d7af74e1a22b46dfc760dd05a0fdab007`,
+77,246 records / 79,996 district references, aggregate original
+source verification receipt
+`3c280b1acb52627203d00aeac551f8a2e829551fdb0da3c62593b8ff063474cc`.
+Actual full immutable append/old record verification and original vs
+new HTTP ETag/permission tests 1/1 (51.23s); A44 shared source-only
+recheck 1/1 exact previous receipt. No external detailed data, raw
+security-review denial respected; no formal publication or activation.
+
+H independent complete aggregate-only archive audit matched all 3,598 expected additions
+and 73,648 preserved source records; added-record-set digest
+`e81122708694a8c97b3a601ea1f9653eaeeb72bcd741695e1961d85ec4f00e3d`.

@@ -297,12 +297,17 @@ export function extendLocalOriginalMapOnlyBuildingPairs(options){
  if(options?.localOnly!==true||options?.publicationApproved!==false)fail('Explicit local-only original map source review required');
  return extendOriginalSourceArchive(options,'local-map-only-pair-batch');
 }
+export function extendLocalOriginalSourceBuildingPairs(options){
+ if(options?.localOnly!==true||options?.publicationApproved!==false)fail('Explicit local-only original map source review required');
+ return extendOriginalSourceArchive(options,'local-original-source-pair-batch');
+}
 function extendOriginalSourceArchive({sourceDirectory,expectedArchiveDigest,targetDirectory,records,verifyOriginalOwner}={},mode){
+ const localBatch=['local-map-only-pair-batch','local-original-source-pair-batch'].includes(mode);
  sourceDirectory=root(sourceDirectory);targetDirectory=root(targetDirectory);
  if(sourceDirectory===targetDirectory||fs.readdirSync(targetDirectory).length)fail('New empty candidate archive directory required');
- if(typeof verifyOriginalOwner!=='function'||!Array.isArray(records)||!records.length||records.length>(mode==='local-map-only-pair-batch'?4096:100)||
+ if(typeof verifyOriginalOwner!=='function'||!Array.isArray(records)||!records.length||records.length>(localBatch?4096:100)||
     records.some(r=>!validObject(r)||r.status!=='source-record'||r.districtIds.length!==1)||new Set(records.map(r=>key(r.kind,r.id))).size!==records.length)fail('Exact original public source additions required');
- if(mode==='building-entrance'||mode==='local-map-only-pair-batch'){
+ if(mode==='building-entrance'||localBatch){
    if(mode==='building-entrance'&&records.length!==2)fail('Original source claim/geometry pair mismatch');
    const pairs=new Map();
    for(const r of records){const group=pairs.get(r.id)??[];group.push(r);pairs.set(r.id,group)}
@@ -312,8 +317,8 @@ function extendOriginalSourceArchive({sourceDirectory,expectedArchiveDigest,targ
         building.geometry?.type!=='Rectangle'||building.geometry.frame!=='world-units'||entrance.geometry?.type!=='Point'||entrance.geometry.frame!=='world-units'||
         building.geometry.coordinates.length!==4||building.geometry.coordinates[2]<=0||building.geometry.coordinates[3]<=0||entrance.geometry.coordinates.length!==2||
         building.claims.some(c=>c.evidenceStatus!=='source-map-geometry')||entrance.claims.some(c=>c.evidenceStatus!=='source-map-marker'))fail('Original source claim/geometry pair mismatch');
-     if(mode==='local-map-only-pair-batch'&&(!['retail','education','healthcare','office','civic'].includes(building.category)||
-       [...building.claims,...entrance.claims].some(c=>c.districtCoverage!=='mapped-district'||c.scope!=='local-map-only-public-use-no-publication-approval')))fail('Local-only public original source claim required');
+     if(localBatch&&(!['retail','education','healthcare','office','civic'].includes(building.category)||
+       [...building.claims,...entrance.claims].some(c=>c.districtCoverage!=='mapped-district'||!(mode==='local-map-only-pair-batch'?['local-map-only-public-use-no-publication-approval']:['local-map-only-public-use-no-publication-approval','local-original-capital-public-use-no-publication-approval']).includes(c.scope))||!same(building.claims.map(c=>[c.owner,c.scope,c.sourceCommit,c.sourceRevision]),entrance.claims.map(c=>[c.owner,c.scope,c.sourceCommit,c.sourceRevision]))))fail('Local-only public original source claim required');
    }
  }else if(mode==='bus-marker'){
    if(records.some(r=>r.kind!=='bus-stop'||r.category!=='bus'||!/^stop\d+$/.test(r.id)||r.geometry?.type!=='Point'||r.geometry.frame!=='world-units'||
@@ -388,5 +393,5 @@ function extendOriginalSourceArchive({sourceDirectory,expectedArchiveDigest,targ
    return {...common,changedBucket:b.bucket,oldBucketDigest:b.oldBucketDigest,newBucketDigest:b.newBucketDigest,oldAffectedDistrictDigest:d.oldAffectedDistrictDigest,
      newAffectedDistrictDigest:d.newAffectedDistrictDigest,changedPageCount:d.changedPageCount,reusedAffectedDistrictPages:d.reusedAffectedDistrictPages,fullyVerified:true,formalWriteAuthorized:false,activationEligible:false};
  }
- return {...common,...(mode==='local-map-only-pair-batch'?{localOnly:true,publicationApproved:false,externalDisclosureApproved:false}:{}),changedBuckets,districtDeltas,fullyVerified:true,formalWriteAuthorized:false,activationEligible:false};
+ return {...common,...(localBatch?{localOnly:true,publicationApproved:false,externalDisclosureApproved:false}:{}),changedBuckets,districtDeltas,fullyVerified:true,formalWriteAuthorized:false,activationEligible:false};
 }

@@ -62,6 +62,7 @@ test('original B41/D 1328 source-only pairs independently checked and appended t
  const supplemental=adaptOriginalMountedInfillLocalSources(args),receipt=supplemental.receipt;
  assert.equal(receipt.sourcePairCount,1328);assert.equal(receipt.sourceDistrictCount,166);assert.equal(receipt.frameCount,1328);assert.equal(receipt.recordCount,2656);
  assert.ok(Math.abs(receipt.originalFootprintM2-78020)<1e-6);assert.equal(receipt.publicationApproved,false);assert.equal(receipt.externalDisclosureApproved,false);assert.equal(dReads,166);
+ if(process.env.XL_MAP_A_INFILL_SOURCE_ONLY==='1'){assert.equal(receipt.receiptDigest,'cf13617b773014a43ba3e67fa871cd908bdd463560825bdf9a36c7faab5168b2');console.log(JSON.stringify({localSourceOnlyRecheck:true,sourceReceiptDigest:receipt.receiptDigest,sourcePairs:receipt.sourcePairCount}));return}
  const targetDirectory=fixture.outputDirectory??fs.mkdtempSync('/tmp/xl-map-02-a-registry-infill-local-'),rejectDir=fs.mkdtempSync('/tmp/xl-map-02-a-registry-');
  let keep=false,server=null;
  try{
