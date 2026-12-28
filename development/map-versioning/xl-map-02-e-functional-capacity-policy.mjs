@@ -143,7 +143,7 @@ export function createFunctionalCapacityProjection({revision,kind,policyDigest}=
    }
   }
  }
- return Object.freeze({
+ const api=Object.freeze({
   async refresh({source,expectedManifestDigest}={}){
    if(source?.kind!==kind||source.revision!==revision||source.policyDigest!==policyDigest||source.manifestDigest!==expectedManifestDigest||!hex(expectedManifestDigest))throw Error('wrong source pin');
    const refs=source.references();if(!Array.isArray(refs)||refs.length!==296||new Set(refs.map(r=>r.districtId)).size!==296||refs.some(r=>!districtIds.includes(r.districtId)||!hex(r.sourceDigest)))throw Error('incomplete district refs');
@@ -176,8 +176,16 @@ export function createFunctionalCapacityProjection({revision,kind,policyDigest}=
    }));
    const core={scope:'functional-room-capacity-cohort-rollup-v1',id,revision,archiveKind:kind,policyDigest,districtCount:g.districtCount,readDistrictCount:g.refs.size,unknownSourceDistrictCount:g.districtCount-g.refs.size,sourceBuildings:g.sourceBuildings,legacyInteractionOnly:g.legacyInteractionOnly,unconfiguredBuildings:g.unconfiguredBuildings,sourceDigest:h([...g.refs].sort(([a],[b])=>a.localeCompare(b))),policies,formalCapacity:null,formalWriteAuthorized:false};
    const result={...core,digest:h(core)};groupCache.set(id,result);return structuredClone(result);
+  },
+  readBoundScope(id,expectedManifestDigest){
+   const group=api.readScope(id,expectedManifestDigest);if(!group||!hex(expectedManifestDigest))return null;
+   const body={scope:'functional-cohort-source-binding-v1',id,revision,archiveKind:kind,policyDigest,manifestDigest:activeManifestDigest,groupDigest:group.digest,groupSourceDigest:group.sourceDigest};
+   return {group,sourceBinding:{...body,bindingDigest:h(body)}};
+  },
+  verifyBoundScope(value,{id,expectedManifestDigest}={}){
+   const actual=api.readBoundScope(id,expectedManifestDigest);return actual!==null&&h(actual)===h(value);
   }
- });
+ });return api;
 }
 
 const route='/candidate-functional-capacity',pins=['revision','baseProofDigest','specializedManifestDigest','baseManifestDigest','policyDigest'];

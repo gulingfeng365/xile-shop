@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {createHash} from 'node:crypto';
 import {createServer} from 'node:http';
 import {createRequire} from 'node:module';
 import {pathToFileURL} from 'node:url';
@@ -30,7 +31,15 @@ test('actual national 296 district cohorts, incremental parents, C new housing s
  const projection=createSpecializedSpaceProjection({baseProofJson,baseProofDigest:f.expectedProof,revision}),cpin={revision,manifestDigest:proof.mapManifestDigest,newHousingExportDigest:f.cDigest};
  const nationalC=c.readScope({id:'YD',pin:cpin});assert.equal(nationalC.readDistrictCount,296);assert.equal(nationalC.reviewedCandidatePlacements,0);assert.equal(nationalC.candidateBeds,0);assert.equal(nationalC.actualAvailable,null);
  const pin={revision,mapManifestDigest:proof.mapManifestDigest,baseProofDigest:f.expectedProof,baseManifestDigest:f.baseDigest,specializedManifestDigest:f.specializedDigest,policyDigest:catalog.digest,newHousingExportDigest:f.cDigest};let current=pin;
- const handler=createFunctionalCapacitySummaryHandler({authorize:(req,q)=>req.headers.get('Authorization')==='Bearer scoped'&&['YD','YD-XL','YD-XL-XLC',id].includes(q.scopeId),readCurrentPin:()=>current,readFunctionalScope:x=>({specialized:ps.readScope(x),base:pb.readScope(x)}),readBaseScope:x=>x==='YD'?projection.readNational():x==='YD-XL'?projection.readState(x):x==='YD-XL-XLC'?projection.readCity(x):projection.readDistrict(x),readNewHousingScope:x=>c.readScope({id:x,pin:cpin})});
+ let staleBinding=false;const staleFunctional={specialized:ps.readBoundScope('YD',pin.specializedManifestDigest),base:pb.readBoundScope('YD',pin.baseManifestDigest)},staleBase=projection.readBoundBaseScope('YD',pin.baseProofDigest),staleHousing=c.readBoundScope({id:'YD',pin:cpin});
+ const handler=createFunctionalCapacitySummaryHandler({authorize:(req,q)=>req.headers.get('Authorization')==='Bearer scoped'&&['YD','YD-XL','YD-XL-XLC',id].includes(q.scopeId),readCurrentPin:()=>current,
+  readFunctionalScope:(x,q)=>staleBinding?staleFunctional:{specialized:ps.readBoundScope(x,q.specializedManifestDigest),base:pb.readBoundScope(x,q.baseManifestDigest)},
+  readBaseScope:(x,q)=>staleBinding?staleBase:projection.readBoundBaseScope(x,q.baseProofDigest),
+  readNewHousingScope:(x,q)=>staleBinding?staleHousing:c.readBoundScope({id:x,pin:{revision:q.revision,manifestDigest:q.mapManifestDigest,newHousingExportDigest:q.newHousingExportDigest}}),
+  verifyFunctionalScope:(v,{id,pin:q})=>ps.verifyBoundScope(v?.specialized,{id,expectedManifestDigest:q.specializedManifestDigest})&&pb.verifyBoundScope(v?.base,{id,expectedManifestDigest:q.baseManifestDigest}),
+  verifyBaseScope:(v,{id,pin:q})=>projection.verifyBoundBaseScope(v,{id,expectedProofDigest:q.baseProofDigest}),
+  verifyNewHousingScope:(v,{id,pin:q})=>c.verifyBoundScope(v,{id,pin:{revision:q.revision,manifestDigest:q.mapManifestDigest,newHousingExportDigest:q.newHousingExportDigest}})
+ });
  const server=createServer(async(req,res)=>{const r=await handler(new Request('http://localhost'+req.url,{method:req.method,headers:req.headers}));res.writeHead(r.status,Object.fromEntries(r.headers));res.end(await r.text())});await new Promise(r=>server.listen(0,'127.0.0.1',r));
  try{
  const origin='http://127.0.0.1:'+server.address().port,query=new URLSearchParams({scopeId:'YD',programme:'all',...pin}),url=origin+'/candidate-functional-summary?'+query,headers={Authorization:'Bearer scoped'};
@@ -47,7 +56,19 @@ test('actual national 296 district cohorts, incremental parents, C new housing s
   }await page.close();
  }}finally{await browser.close()}}
  assert.deepEqual([s.stats().archiveReads,b.stats().archiveReads],readsBefore);
- current={...pin,newHousingExportDigest:'0'.repeat(64)};assert.equal((await fetch(url,{headers})).status,409);
+ // Same revision but different manifest content, identical district refs:
+ // independent source binding changes; unaffected group content digest remains.
+ const alternateJson=JSON.stringify({...JSON.parse(readFileSync(f.specializedDir+'/manifest.json','utf8')),isolatedTestTransportVersion:'same-revision-other-manifest'});
+ const alternateDigest=createHash('sha256').update(alternateJson).digest('hex');
+ const alternate=createFunctionalCapacitySource({manifestJson:alternateJson,manifestDigest:alternateDigest,catalog,readArchive:q=>readFileSync(f.specializedDir+'/'+q.districtId+'.json','utf8'),decodeDistrictArchive:readDistrictArchive});
+ const staleValue=ps.readBoundScope('YD',pin.specializedManifestDigest),update=await ps.refresh({source:alternate,expectedManifestDigest:alternateDigest});assert.equal(update.sourceReads,0);assert.equal(update.changedGroups.length,0);assert.equal(ps.readScope('YD').digest,beforeNational.digest);assert.equal(ps.verifyBoundScope(staleValue,{id:'YD',expectedManifestDigest:alternateDigest}),false);
+ current={...pin,specializedManifestDigest:alternateDigest};const alternateUrl=origin+'/candidate-functional-summary?'+new URLSearchParams({scopeId:'YD',programme:'all',...current});staleBinding=true;
+ assert.equal((await fetch(alternateUrl,{headers})).status,503);staleBinding=false;assert.equal((await fetch(alternateUrl,{headers})).status,200);
+ await ps.refresh({source:s,expectedManifestDigest:f.specializedDigest});current=pin;
+ for(const k of ['baseManifestDigest','baseProofDigest','newHousingExportDigest']){
+  current={...pin,[k]:'0'.repeat(64)};staleBinding=true;const u=origin+'/candidate-functional-summary?'+new URLSearchParams({scopeId:'YD',programme:'all',...current});assert.equal((await fetch(u,{headers})).status,503,k);
+ }
+ staleBinding=false;current={...pin,newHousingExportDigest:'0'.repeat(64)};assert.equal((await fetch(url,{headers})).status,409);
  }finally{await new Promise(r=>server.close(r))}
  console.log(JSON.stringify({cohortInitialMs:elapsed,groupCount:si.changedGroups.length,baseGroups:bi.changedGroups.length,scopeDelta:delta.changedGroups,archiveChangeReads:changed.stats().archiveReads,oldHousingSeparate:newHousingCheck(nationalC),policyCount:catalog.policies().length}));
 });

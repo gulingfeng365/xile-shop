@@ -158,7 +158,7 @@ export function createNewHousingReadinessContext({verifyNewHousingImpactExport}=
   const g=groups.get(id)??{districtCount:0,refs:new Map(),totals:Object.fromEntries(metrics.map(k=>[k,0]))};g.districtCount++;groups.set(id,g);
  }
  function apply(row,sign){for(const id of ancestry(row.districtId)){const g=groups.get(id);cache.delete(id);if(sign===1)g.refs.set(row.districtId,row.summaryDigest);else g.refs.delete(row.districtId);for(const k of metrics)g.totals[k]+=sign*row.summary[k];}}
- return Object.freeze({
+ const api=Object.freeze({
   refresh(exported,expectedDigest){
    if(!hex(expectedDigest)||exported?.exportDigest!==expectedDigest||exported.scenarioMode!=='current-authoritative-candidate-review'||verifyNewHousingImpactExport(exported)!==true)throw Error('C new housing receipt mismatch');
    const next=new Map(),changed=[],unchanged=[];
@@ -183,6 +183,12 @@ export function createNewHousingReadinessContext({verifyNewHousingImpactExport}=
     const core={scope:'C-new-residential-reviewed-candidate-rollup-v1',id,districtCount:g.districtCount,readDistrictCount:g.refs.size,sourceDigest:h([...g.refs].sort(([a],[b])=>a.localeCompare(b))),...g.totals,actualAvailable:null,actualNewAddresses:null,actualOccupants:null,actualOwnership:null,formalWriteAuthorized:false};cache.set(id,{...core,digest:h(core)});
    }
    return structuredClone(cache.get(id));
-  }
- });
+  },
+  readBoundScope({id,pin}={}){
+   const group=api.readScope({id,pin});if(!group)return null;
+   const body={scope:'C-new-housing-source-binding-v1',id,revision:sourcePins.mapRevision,manifestDigest:sourcePins.manifestDigest,exportDigest,groupDigest:group.digest,groupSourceDigest:group.sourceDigest};
+   return {group,sourceBinding:{...body,bindingDigest:h(body)}};
+  },
+  verifyBoundScope(value,{id,pin}={}){const expected=api.readBoundScope({id,pin});return expected!==null&&h(expected)===h(value)}
+ });return api;
 }

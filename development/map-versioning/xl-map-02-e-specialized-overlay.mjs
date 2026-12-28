@@ -161,7 +161,15 @@ export function createSpecializedSpaceProjection({baseProofJson,baseProofDigest,
    programmes:Object.fromEntries([...g.programmes].map(([type,m])=>[type,Object.fromEntries(shapeKeys.map(k=>[k,metric(m,k,g.members)]))])),
    actualOperatingCapacity:null,formalWriteAuthorized:false};
  }
+ function boundBaseScope(id,expectedProofDigest){
+  if(expectedProofDigest!==baseProofDigest)return null;
+  const source=id==='YD'?proof.national:rows.get(id)??baseGroups.get(id);if(!source)return null;
+  const base=structuredClone(source),core={scope:'base-model-proof-source-binding-v1',id,revision,baseProofDigest,baseDigest:base.digest,baseContentDigest:hash(base)};
+  return {base,sourceBinding:{...core,bindingDigest:hash(core)}};
+ }
  return Object.freeze({
+  readBoundBaseScope:boundBaseScope,
+  verifyBoundBaseScope(value,{id,expectedProofDigest}={}){const expected=boundBaseScope(id,expectedProofDigest);return expected!==null&&hash(expected)===hash(value)},
   async refresh({sourceRevision,refs,readDistrictObservation}={}){
    if(sourceRevision!==revision||!Array.isArray(refs)||typeof readDistrictObservation!=='function'||new Set(refs.map(x=>x.districtId)).size!==refs.length||
       refs.some(x=>!idSet.has(x.districtId)||!hex(x.specializedDigest)))throw Error('wrong specialization refs');
