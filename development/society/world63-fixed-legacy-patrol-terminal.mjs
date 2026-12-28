@@ -35,15 +35,18 @@ export function createIsolatedFixedPatrolTerminal({env,db,authority,schedulerCap
  const allowed=(cap,next,q)=>cap===schedulerCapability&&next===env&&fit(next,db)&&qValid(q)&&q.index===approvedIndex;
  return Object.freeze({async terminateIfInvalid(cap,next,q,claimId){
   if(!allowed(cap,next,q)||!S(claimId))return fail('isolated-scheduler');
+  let attempted=false,wrote=false;
   try{
    const params=[q.epochId,q.epochAt,String(q.index),claimId,q.expectedWorldVersion,q.worldMs];
    // Single native atomic update also checks the current world and terminal
    // reason at its own commit point. No location, receipt or identity writes.
+   attempted=true;
    const r=await db.prepare(`UPDATE ${C} AS c SET active=0,terminal_kind=(${reason}),terminal_world_version=?,terminal_world_ms=?
     WHERE c.epoch_id=? AND c.epoch_at=? AND c.source_key=? AND c.claim_id=? AND c.active=1 AND c.end_receipt IS NULL AND c.terminal_kind IS NULL AND ${worldFence} AND (${reason}) IS NOT NULL`).bind(q.expectedWorldVersion,q.worldMs,...params).run();
-   const state=await get(db,`SELECT active,terminal_kind,terminal_world_version,terminal_world_ms,end_receipt FROM ${C} c WHERE c.epoch_id=? AND c.epoch_at=? AND c.source_key=? AND c.claim_id=? AND ${worldFence}`,...params);
-   if(state?.active===0&&state.terminal_kind&&state.end_receipt===null)return {ok:true,kind:state.terminal_kind,replayed:r?.meta?.changes!==1,writes:r?.meta?.changes===1?1:0,formalMutationEligible:false,formalDispatch:false,returned:false};
-   return fail('claim-not-authoritatively-invalid');
-  }catch{return fail('terminal-cas-rejected')}
+   wrote=r?.meta?.changes===1;
+   const state=await get(db,`SELECT active,terminal_kind,terminal_world_version,terminal_world_ms,end_receipt,${worldFence} AS current_world FROM ${C} c WHERE c.epoch_id=? AND c.epoch_at=? AND c.source_key=? AND c.claim_id=?`,q.expectedWorldVersion,q.worldMs,q.epochId,q.epochAt,String(q.index),claimId);
+   if(state?.active===0&&state.terminal_kind&&state.end_receipt===null&&((wrote&&state.terminal_world_version===q.expectedWorldVersion&&state.terminal_world_ms===q.worldMs)||(!wrote&&state.current_world===1)))return {ok:true,kind:state.terminal_kind,replayed:!wrote,writes:wrote?1:0,formalMutationEligible:false,formalDispatch:false,returned:false};
+   return wrote?{...fail('terminal-receipt-unconfirmed'),writes:null,receiptCommitUnknown:true}:fail('claim-not-authoritatively-invalid');
+  }catch{return attempted?{...fail('terminal-receipt-unconfirmed'),writes:null,receiptCommitUnknown:true}:fail('terminal-cas-rejected')}
  }});
 }
