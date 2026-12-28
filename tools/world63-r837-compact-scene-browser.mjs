@@ -39,7 +39,7 @@ export async function runR837CompactSceneBrowser({overlay,renderer,shell,chromiu
     const forged={...plan,ordinal:2,registeredCid:'npc-cid-'+'b'.repeat(64),compactActivityEvidence:{...evidence,actualPresence:true}},packet={ok:true,available:true,source:'formal-npc-visual-viewport-v1',formalPresence:false,writes:0,actualAttendanceAdded:0,addedPopulation:0,viewerScope:'viewer',viewerCid:'player',viewerGeneration:1,scope,viewport:{x:0,y:0},modelPlans:[plan,forged]};
     const input={active:true,actorScope:'viewer',cid:'player',generation:1,readScope:'viewer',worldVersion:3,worldMs:wm,x:0,y:0,topology:'fixture'},calls={old:0,next:0};
     const make=(mod,k)=>mod.createFormalLocalSceneOverlay({fetcher:async()=>{calls[k]++;return Response.json(packet)},now:()=>0,schedule:()=>1,cancel:()=>{}});
-    const a=make(old,'old'),b=make(next,'next');a.update(input);b.update(input);await new Promise(r=>setTimeout(r,0));
+    const a=make(old,'old'),b=make(next,'next');a.update(input);b.update(input);await new Promise((resolve,reject)=>{const deadline=performance.now()+2000;const settled=()=>{if(!a.status().pending&&!b.status().pending)return resolve();if(performance.now()>=deadline)return reject(Error('isolated response did not settle'));requestAnimationFrame(settled)};settled()});
     const oldOut=a.update(input),newOut=b.update(input),status=b.status(),readout=document.getElementById('formalSceneStatus');
     readout.hidden=false;readout.textContent=next.formatFormalLocalSceneStatus(status,newOut.length,newOut.filter(s=>s.admissionRange==='append').length);
     await new Promise(r=>requestAnimationFrame(r));const rect=readout.getBoundingClientRect(),render=sampleFormalVisualPlan(plan,scope);
