@@ -1,0 +1,493 @@
+diff --git a/development/society/rail-life.mjs b/development/society/rail-life.mjs
+index bf5314b..3ed1b2d 100644
+--- a/development/society/rail-life.mjs
++++ b/development/society/rail-life.mjs
+@@ -1,3 +1,4 @@
++import {expressBoarding,requestExpressStop} from './xl32-express.mjs';
+ import {metro2Stops,metro2Gate,metro2Link,metro2Sample} from '../../site/city2d-corridors.js';
+ import {habits} from '../../site/city2d-habits.js';
+ import {connections,terminals,ordinaryRailGate} from '../../site/city2d-hubs.js';
+@@ -76,7 +77,7 @@ export function commuter(s,line,from,roll=Math.random){
+ function completeJourney(p,worldNow,motionNow){
+  const journey=p.railJourney;
+  const {line,from,to,until,departedAt}=journey;
+- const entry={line,from,to,arrivedAt:journey.motionProtocol?worldNow:until};
++ const entry={line,from,to,...(journey.express?{express:journey.express}:{}),arrivedAt:journey.motionProtocol?worldNow:until};
+  if(journey.motionProtocol)Object.assign(entry,{id:journey.id,generation:journey.generation});
+  if(Number.isSafeInteger(departedAt))entry.departedAt=departedAt;
+  if(hasRailwayRoleBinding(journey))Object.assign(entry,{cid:journey.cid,worldScope:journey.worldScope,confirmedMotion:motionNow});
+@@ -105,6 +106,12 @@ export function railAction(s,p,a,check,spot,clock=null,boardReceipt=null){
+   p.tobacco=(p.tobacco||0)+5;s.treasury+=10;
+   return [-10,'随身烟草 +5']
+  }
++ if(a.op==='requestStop')return requestExpressStop(p,a,clock,check);
++ const through=(a.op==='onward'||a.op==='board'&&a.service!=null)?expressBoarding(p,a,clock,check):null;
++ if(through?.command){
++  completeJourney(p,s.now,clock.motionMs);
++  a=through.command;
++ }
+  if(a.op==='board'){
+   check(!p.metro2Journey||p.metro2Journey.generation!==(p.generation??0),'请先结束地铁行程');
+   check(!railInProgress(p.railJourney,s.now,clock),'列车尚未到站');
+@@ -119,7 +126,7 @@ export function railAction(s,p,a,check,spot,clock=null,boardReceipt=null){
+   // once its canonical duration has elapsed and the next route is valid.
+   const dual=clock?.protocol===railMotionProtocol;
+   check(!dual||validMotion(clock)&&Number.isSafeInteger(clock.motionMs+line.seconds*1000)&&typeof a.request==='string','铁路运行时钟尚未确认');
+-  if(dual&&line.mode==='高铁'){
++  if(dual&&line.mode==='高铁'&&!through?.command){
+    const origin=hubs.find(t=>t.name===a.from),g=metro2Gate;
+    // Existing accepted presence is a station gate guard, not occupancy or ticket proof.
+    check(origin&&spot?.room==='metro-'+blockKey(origin.i,origin.j)+':1'&&
+@@ -139,6 +146,11 @@ export function railAction(s,p,a,check,spot,clock=null,boardReceipt=null){
+    scene:greeting+scene,passenger:n.name,action:n.action,trip:n.until,spoke:seen?.trip===n.until,
+    home:plan.home,reason:plan.reason,returning:plan.returning,returnAt:plan.returnAt,
+    ...(dual&&line.mode==='高铁'&&line.name==='G102'?{cabinLuggage:{carrying:true,stowed:false}}:{})};
++  if(through){
++   const arriveMotion=through.depart+line.seconds*1000;
++   Object.assign(p.railJourney,{express:through.express,departMotion:through.depart,arriveMotion,
++    until:s.now+Math.ceil(Math.max(0,arriveMotion-clock.motionMs)*clock.rate)});
++  }
+   return [0,p.railJourney.scene]
+  }
+ function g102Luggage(active){
+diff --git a/development/society/worker.mjs b/development/society/worker.mjs
+index 4a4156a..9e4314f 100644
+--- a/development/society/worker.mjs
++++ b/development/society/worker.mjs
+@@ -1,3 +1,4 @@
++import {railPilotScope,railPilotAllows} from './xl32-rail-pilot-scope.mjs';
+ import {municipalAction,municipalView} from './world63-municipal-formal.mjs';
+ import {highwayEnabled} from './highway-authority.mjs';
+ import {farmAction,farmAllowed} from './world63-farm-trade.mjs';
+@@ -52,6 +53,7 @@ export async function processWorld(env,user=null,command=null,focus,policeFeed=f
+  const cultureEnabled=env.SOCIETY==='sandbox'&&env.SOCIETY_CULTURE==='isolated';
+  const homeMarketEnabled=env[existingWorld63]===true||env.SOCIETY==='sandbox'&&env.SOCIETY_HOME_MARKET==='isolated'&&!env[existingWorld63];
+  const farmEnabled=env.SOCIETY==='sandbox'&&env.SOCIETY_FARM==='isolated';
++ if(command?.type==='railLife'&&command.op==='board'&&command.service!=null&&!railPilotScope(env))throw new RuleError('贯通车未开放');
+  if(command?.type==='farmTrial'&&!farmEnabled)throw new RuleError('此环境未开放农业示范');
+ 
+  if((command?.type==='culture'||command?.type==='association'&&['reprint','reviewDraft','reviewPublish','reviewWithdraw'].includes(command.op))&&!cultureEnabled)throw new RuleError('当前没有隔离阅览架');
+@@ -118,7 +120,9 @@ export async function processWorld(env,user=null,command=null,focus,policeFeed=f
+    // Authenticate the existing passage even for a repeated request. No client
+    // scope, new receipt or historical identity is manufactured on a replay.
+    const railActor=command.type==='railLife'&&!['lighter','matches','stock'].includes(command.op)?s.people[user]:null;
+-   const newRail=!!railActor&&env[existingWorld63]===true&&!receipt&&formalHighSpeedBoard(command,clock);
++   const throughRail=!!railActor&&env[existingWorld63]===true&&!receipt&&command.op==='onward';
++   if(throughRail&&(!hasRailwayRoleBinding(railActor.railJourney)||!railActor.railJourney?.express))throw new RuleError('原贯通车身份未核验，不续乘。');
++   const newRail=!!railActor&&env[existingWorld63]===true&&!receipt&&clock?.protocol==='world63-dual-phase-v1'&&(throughRail||formalHighSpeedBoard(command,clock));
+    const boundRail=hasRailwayRoleBinding(railActor?.railJourney)?railActor.railJourney:null;
+    const boundHistory=receipt&&railActor?.railHistory?.find(q=>hasRailwayRoleBinding(q)&&q.id===
+     (command.op==='board'?command.request:command.journey));
+@@ -130,6 +134,7 @@ export async function processWorld(env,user=null,command=null,focus,policeFeed=f
+     if(newRail){
+      railBinding=railwayRoleBinding(railActor,scope);
+      if(!railBinding)throw new RuleError('当前角色身份或正式世界尚未核实，请重新同步后检票。');
++     if(command.op==='board'&&command.service!=null&&(command.cid!==railBinding.cid||command.scope!==railBinding.worldScope))throw new RuleError('贯通车乘车人或世界已变化，请重新同步。');
+     }
+    }
+    if(receipt){if(row.version<receipt.version)continue;replay=true}
+@@ -248,7 +253,8 @@ export async function processWorld(env,user=null,command=null,focus,policeFeed=f
+     const pursuitExpired=pursuitBefore&&['dispatch','pursuit'].includes(pursuitBefore.stage)&&
+      at&&at.room===pursuitBefore.room&&now>=pursuitBefore.arrival&&
+      !s.people[user].incident&&!s.people[user].armory?.case;
+-    if(!pursuitExpired)delta=act(s,user,command,(actor,amount,offer)=>{payout={actor,amount,offer}},at,peers,lifeRule,clock,railBoardReceipt,env[existingWorld63]===true,homeMarketEnabled,
++    if(command.type==='railLife'&&command.op==='board'&&command.service!=null&&!railPilotAllows(env,user,s.people[user]))throw new RuleError('贯通车未向当前角色开放');
++    if(!pursuitExpired)delta=act(s,user,command.type==='railLife'&&command.op==='board'&&command.service!=null?{...command,useTimetable:true}:command,(actor,amount,offer)=>{payout={actor,amount,offer}},at,peers,lifeRule,clock,railBoardReceipt,env[existingWorld63]===true,homeMarketEnabled,
+      env.WORLD63_VEHICLE_INSTANCE==='new-issues-v1'&&(env[existingWorld63]===true||env.SOCIETY==='sandbox'),
+      command.type==='highwayJourney'&&highwayEnabled(env,env[existingWorld63]===true)?{stamp:Date.now(),scope:env[existingWorld63]===true?await world63VisualReturnScope(db,user,s.people[user]):user}:null);
+     if(railBinding){
+@@ -304,6 +310,7 @@ export async function processWorld(env,user=null,command=null,focus,policeFeed=f
+    }
+   }
+   const projected=view(s,user,focus);
++  if(railPilotAllows(env,user,s.people[user])){projected.xl32Express=true;projected.xl32Timetable=true;}
+   if(env[existingWorld63]===true&&s.people[user]?.caravan?.vehicleParking?.status==='driving'){
+    const ownMotion=await query("SELECT json_extract(detail,'$.registeredMotion') AS motion FROM society_outfits WHERE actor=?",user).first();
+    const resume=verifiedParkingResume(s.people[user].caravan,s.people[user],JSON.parse(ownMotion?.motion||'null'));
+diff --git a/development/society/world63-owner-entry.mjs b/development/society/world63-owner-entry.mjs
+index c379754..6ae748c 100644
+--- a/development/society/world63-owner-entry.mjs
++++ b/development/society/world63-owner-entry.mjs
+@@ -1,3 +1,4 @@
++import {railPilotScope,railPilotReadAllows} from './xl32-rail-pilot-scope.mjs';
+ import {gateQaManufacturingWrite} from './world63-qa-manufacturing-write-gate.mjs';
+ import {formalManufacturingPresenceEntry,captureManufacturingPresence} from './world63-manufacturing-presence.mjs';
+ import {serviceRoleForPath,serviceBinding} from './world63-occupation-service-entry-contract.mjs';
+@@ -147,7 +148,15 @@ export function world63OwnerEntry(files){
+      return Response.json(await readPersonalJournal(env.XILE_DB,user),{headers})
+     }catch{return reply('个人记录暂不可用。',503)}
+    }
+-   if(isApi&&request.method==='GET')return read.fetch(request,env);
++   if(isApi&&request.method==='GET'){
++    const res=await read.fetch(request,env);
++    if(!railPilotScope(env)||res.status!==200||!res.headers.get('content-type')?.includes('application/json'))return res;
++    const user=await authorizeWorld63(request,env);
++    if(typeof user!=='string'||user!==railPilotScope(env).uid)return res;
++    const data=await res.clone().json();if(!await railPilotReadAllows(env,user,data))return res;
++    const responseHeaders=new Headers(res.headers);responseHeaders.delete('content-length');
++    return Response.json({...data,xl32Express:true,xl32Timetable:true},{status:res.status,headers:responseHeaders});
++   }
+    if(request.method!=='POST')return reply('请求方法不支持。',405,{Allow:isApi?'GET, POST':'POST'});
+    if(request.headers.get('origin')!==url.origin||request.headers.get('content-type')!=='application/json')
+     return reply('请在本站的全国地图操作。',403);
+@@ -162,7 +171,7 @@ export function world63OwnerEntry(files){
+     url.pathname=isPresence?'/api/world/society/presence':'/api/world/society';
+     return worker.fetch(new Request(url,request),{
+      SOCIETY:'enabled',XILE_DB:env.XILE_DB,WORLD_CLOCK:env.WORLD_CLOCK,
+-     WORLD63_DUAL_PHASE:env.WORLD63_DUAL_PHASE,
++     WORLD63_DUAL_PHASE:env.WORLD63_DUAL_PHASE,XL32_RAIL:env.XL32_RAIL,XL32_RAIL_PILOT_SCOPE:env.XL32_RAIL_PILOT_SCOPE,
+      WORLD63_HIGHWAY_TOLL:env.WORLD63_HIGHWAY_TOLL,
+      // Forward only the existing server-owned approval. The internal resolver still checks the exact actor and scope.
+      WORLD63_FORMAL_ENCOUNTER_ACTIVE:env.WORLD63_FORMAL_ENCOUNTER_ACTIVE,
+diff --git a/development/society/xl32-express.mjs b/development/society/xl32-express.mjs
+new file mode 100644
+index 0000000..679c30b
+--- /dev/null
++++ b/development/society/xl32-express.mjs
+@@ -0,0 +1,37 @@
++import {expressPlan,expressJourney} from '../../site/city2d-rail-express.js';
++import {expressDeparture} from '../../site/city2d-rail-timetable.js';
++import {railMotionProtocol} from '../../site/city2d-rail-resume.js';
++
++export function expressBoarding(p,a,clock,check){
++ const generation=p.generation??0;
++ check(clock?.protocol===railMotionProtocol&&clock.paused===false&&Number.isSafeInteger(clock.motionMs)&&
++  clock.motionMs>=0&&a.generation===generation&&typeof a.request==='string'&&a.request.length>0,'请重新核对乘车人和铁路时钟');
++ if(a.op==='board'){
++  check(!p.tram&&!p.flight&&!p.ride&&!p.metro2Journey&&p.cabJourney?.state!=='riding','请先结束当前交通行程');
++  const plan=expressPlan(a.from,a.terminal,a.service);
++  check(plan&&(a.useTimetable||plan.legs.length>1)&&plan.service===a.service&&plan.legs[0].line.name===a.line&&
++   plan.legs[0].to===a.to&&Number.isSafeInteger(clock.motionMs+plan.duration),'贯通车起讫站不匹配');
++  const {origin,terminal,service}=plan;
++  const run=a.useTimetable?expressDeparture(service,origin,clock.motionMs):null;
++  if(a.useTimetable)check(run?.boarding&&run.id===a.departureId,'未到检票时间或本班车已发车');
++  const depart=run?.depart??clock.motionMs;
++  return {express:{origin,terminal,service,index:0,start:depart,run:a.request,
++   ...(run?{departureId:run.id}:{})},depart};
++ }
++ const prior=p.railJourney,plan=expressJourney(prior,generation);
++ check(a.op==='onward'&&prior?.cid===p.cid&&plan?.next&&!prior.stopRequested&&a.journey===prior.id&&clock.motionMs>=prior.arriveMotion&&
++  !p.metro2Journey&&!p.tram&&!p.flight&&!p.ride&&p.cabJourney?.state!=='riding','尚不能续乘');
++ const {next}=plan;
++ return {express:{...prior.express,index:plan.index+1},depart:plan.start+next.depart,
++  command:{...a,op:'board',from:next.from,to:next.to,line:next.line.name}};
++}
++
++export function requestExpressStop(p,a,clock,check){
++ const q=p.railJourney;
++ check(clock?.protocol===railMotionProtocol&&clock.paused===false&&Number.isSafeInteger(clock.motionMs)&&
++  clock.motionMs>=0&&q?.cid===p.cid&&a.generation===(p.generation??0)&&expressJourney(q,a.generation)?.next&&
++  q.id===a.journey&&clock.motionMs<q.arriveMotion&&typeof a.stop==='boolean','下车请求已过期');
++ q.stopRequested=a.stop;
++ return [0,a.stop?'将在 '+q.to+' 下车':'已取消下车，继续乘坐'];
++}
++
+diff --git a/development/society/xl32-rail-pilot-scope.mjs b/development/society/xl32-rail-pilot-scope.mjs
+new file mode 100644
+index 0000000..8ae8ec7
+--- /dev/null
++++ b/development/society/xl32-rail-pilot-scope.mjs
+@@ -0,0 +1,48 @@
++// Explicit per-life admission for a new zero-fare express ticket.
++// Existing tickets neither need nor inherit this binding to finish.
++const validId=v=>typeof v==='string'&&v.length>0&&v.length<=128&&v===v.trim()&&!/\s/.test(v);
++export function railPilotScope(env){
++ if(env.XL32_RAIL!=='timetable-v1'||typeof env.XL32_RAIL_PILOT_SCOPE!=='string'||env.XL32_RAIL_PILOT_SCOPE.length>512)return null;
++ try{
++  const q=JSON.parse(env.XL32_RAIL_PILOT_SCOPE);
++  if(!q||Object.keys(q).length!==3||!validId(q.uid)||!validId(q.cid)||
++    !Number.isSafeInteger(q.generation)||q.generation<1)return null;
++  return q;
++ }catch{return null}
++}
++export function railPilotAllows(env,user,player){
++ const scope=railPilotScope(env);
++ return !!scope&&user===scope.uid&&player?.cid===scope.cid&&player.generation===scope.generation&&
++  player.deceased!==true&&player.deceased!==1&&player.lifeStatus!=='deceased'&&player.incident?.stage!=='dead';
++}
++// Authenticate user upstream. Read only the bound UID and current epoch in
++// one query; require the same GET response identity scope, never expose CID.
++export async function railPilotReadAllows(env,user,projection){
++ const scope=railPilotScope(env);
++ if(!scope||user!==scope.uid||typeof projection?.visualReturnScope!=='string'||
++    projection.me?.cid!==scope.cid||projection.me?.generation!==scope.generation)return false;
++ try{
++  const row=await env.XILE_DB.prepare(`WITH head AS (
++    SELECT version,body FROM society_world WHERE singleton=1 AND version>0
++   ), current_player(body) AS (
++    SELECT CASE WHEN json_extract(head.body,'$.format')=2 THEN
++      (SELECT e.body FROM society_entities e WHERE e.kind='people' AND e.entity_id=?1 AND e.revision<=head.version)
++     ELSE (SELECT value FROM json_each(head.body,'$.people') WHERE key=?1) END FROM head
++   ), epoch AS (
++    SELECT request_id,command,world_ms FROM society_receipts WHERE actor='' AND delta=0 AND
++    ((request_id='national-initial-world.formal.v1' AND version=1) OR
++     (request_id='national-initial-world.formal.v2' AND version=2)) ORDER BY version DESC LIMIT 1
++   )
++   SELECT json_extract(p.body,'$.cid') AS cid,json_extract(p.body,'$.generation') AS generation,
++    json_extract(p.body,'$.deceased') AS deceased,json_extract(p.body,'$.lifeStatus') AS lifeStatus,
++    json_extract(p.body,'$.incident.stage') AS incident,epoch.request_id,epoch.command,epoch.world_ms
++   FROM current_player p CROSS JOIN epoch`).bind(user).first();
++  if(!row||row.cid!==scope.cid||row.generation!==scope.generation||row.deceased===1||
++    row.lifeStatus==='deceased'||row.incident==='dead'||row.command!=='initial-national-world'||
++    !Number.isSafeInteger(row.world_ms)||row.world_ms<0)return false;
++  const input=JSON.stringify(['xile-world63-visual-return:v1',row.request_id,row.world_ms,user,scope.generation]);
++  const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(input));
++  const proof=Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,'0')).join('');
++  return projection.visualReturnScope===proof;
++ }catch{return false}
++}
+diff --git a/site/city2d-rail-express-panel.js b/site/city2d-rail-express-panel.js
+new file mode 100644
+index 0000000..5b61c4b
+--- /dev/null
++++ b/site/city2d-rail-express-panel.js
+@@ -0,0 +1,75 @@
++import {expressOptions,railConnections} from './city2d-rail-express.js';
++
++import {durationText} from './city2d-rail-time.js';
++import {timedConnections} from './city2d-rail-timetable.js';
++
++function durationLabel(ms){
++ return durationText(ms/1000);
++}
++
++// Show through options separately from the existing point-to-point buttons.
++// Booking is always a second, explicit action at the original physical gate.
++export function expressPicker(host,from,choose,ticket,scheduled=false,clock){
++ const plans=expressOptions(from,scheduled);
++ if(!plans.length)return;
++ const form=document.createElement('section'),label=document.createElement('label');
++ const select=document.createElement('select'),detail=document.createElement('p'),button=document.createElement('button');
++ label.textContent='跨城高铁 · 目的站 ';
++ for(const p of plans){
++  const option=document.createElement('option');
++  option.textContent=p.service+' → '+p.terminal;option.value=p.service+'/'+p.terminal;select.append(option);
++ }
++ const active=plans.find(p=>p.service===ticket?.service&&p.terminal===ticket?.terminal)??plans.reduce((a,b)=>a.duration>b.duration?a:b);
++ select.value=active.service+'/'+active.terminal;
++ const selected=()=>plans[select.selectedIndex];
++ detail.setAttribute('aria-live','polite');
++ function update(){
++  const p=selected(),seconds=p.duration/1000;
++  detail.textContent=[from,...p.legs.map(l=>l.to)].join(' → ')+'。现实用时约 '+durationText(seconds)+'，沿途可下车。';
++  button.textContent='选择 '+p.service+' 至 '+p.terminal;
++ }
++ button.type='button';
++ button.onclick=()=>choose(selected());
++ select.onchange=update;update();
++ label.append(select);form.append(label,detail,button);host.append(form);transferGuide(host,from,scheduled,clock);
++}
++
++function transferGuide(host,from,scheduled,clock){
++ const indirect=[...railConnections(from).values()].filter(p=>p.rides.length>1);
++ if(!indirect.length)return;
++ const box=document.createElement('details'),title=document.createElement('summary');
++ const select=document.createElement('select'),steps=document.createElement('ol');
++ const time=document.createElement('p');
++ title.textContent='跨线换乘查询';
++ select.setAttribute('aria-label','换乘目的站');
++ for(const route of indirect){
++  const option=document.createElement('option');
++  option.textContent=route.terminal;
++  select.append(option);
++ }
++ function update(){
++  steps.replaceChildren();
++  const {rides,duration}=indirect[select.selectedIndex];
++  const timing=scheduled&&timedConnections(rides,clock?.());
++  for(const [i,ride] of rides.entries()){
++   const row=document.createElement('li');
++   const code=!scheduled&&ride.legs.length===1?ride.legs[0].line.name:ride.service;
++   row.textContent=(i?'在 '+ride.origin+' 重新检票，':'从 '+ride.origin+' 出发，')+'乘 '+code+' 到 '+ride.terminal;
++   if(timing)row.textContent+=' · '+(i?'换乘等候 ':'距发车 ')+durationLabel(timing.legs[i].wait);
++   steps.append(row);
++  }
++  time.textContent=timing?'含候车约 '+durationLabel(timing.elapsed)+'，换乘预留完整检票时间。请分段选车，未预订座位。':
++   '车上时间约 '+durationLabel(duration)+'，另计换乘时间。请分段选车。';
++ }
++ if(scheduled){
++  let timer;
++  function refresh(){
++   clearTimeout(timer);
++   if(!box.open||!box.isConnected||!box.closest('dialog')?.open)return;
++   update();
++   timer=setTimeout(refresh,1000);
++  }
++  box.ontoggle=refresh;
++ }
++ select.onchange=update;box.append(title,select,steps,time);host.append(box);update();
++}
+diff --git a/site/city2d-rail-express.js b/site/city2d-rail-express.js
+new file mode 100644
+index 0000000..fb5b71b
+--- /dev/null
++++ b/site/city2d-rail-express.js
+@@ -0,0 +1,85 @@
++// One through service in each direction. Segment trains remain authoritative
++// for alignment, station names and running time. No synthetic map stops.
++import {worldSecondsToMotion} from './city2d-rail-time.js';
++import {spines} from './city2d-rail-spines.js';
++import {connections,terminalFor} from './city2d-hubs.js';
++import {railwayPassage,sameRailwayRole,railwayReceiptConfirms} from './city2d-rail-resume.js';
++export const expressLines=spines.flatMap(({forward,reverse,cities})=>{
++ const path=cities.map(city=>terminalFor(city,'高铁')?.name);
++ if(path.some(n=>!n))return [];
++ const tracks=path.slice(1).map((n,i)=>connections.find(l=>l.mode==='高铁'&&l.path.length===2&&
++  l.path.includes(n)&&l.path.includes(path[i])&&Number.isSafeInteger(l.seconds)&&l.seconds>0));
++ return tracks.every(Boolean)?[{forward,reverse,path,tracks}]:[];
++});
++export const expressStops=Object.freeze(expressLines[0]?.path??[]);
++export const dwellMs=worldSecondsToMotion(120);
++export function expressOptions(origin,includeAdjacent=false){
++ return expressLines.flatMap(({forward,reverse,path})=>{
++  const i=path.indexOf(origin);
++  if(i<0)return [];
++  return path.flatMap((terminal,j)=>Math.abs(i-j)>(includeAdjacent?0:1)?[expressPlan(origin,terminal,i<j?forward:reverse)]:[]);
++ });
++}
++export function expressPlan(origin,terminal,service){
++ const spine=expressLines.find(({forward,reverse,path})=>path.includes(origin)&&path.includes(terminal)&&
++   (service===undefined||service===forward||service===reverse));
++ if(!spine)return null;
++ const {forward,reverse,path,tracks}=spine;
++ const a=path.indexOf(origin),b=path.indexOf(terminal);
++ if(a===b)return null;
++ const d=Math.sign(b-a),legs=[],number=d===1?forward:reverse;
++ if(service!==undefined&&service!==number)return null;
++ let elapsed=0;
++ for(let i=a;i!==b;i+=d){
++  const line=tracks[Math.min(i,i+d)];
++  if(legs.length)elapsed+=dwellMs;
++  const depart=elapsed;
++  elapsed+=line.seconds*1000;
++  legs.push({line,from:path[i],to:path[i+d],depart,arrive:elapsed});
++ }
++ return {origin,terminal,service:number,legs,duration:elapsed};
++}
++export function expressJourney(journey,generation){
++ const x=journey?.express;
++ // #614 was never formally published; all new express legs use the current
++ // #58 identity contract. Ordinary legacy G/K tickets are unaffected.
++ if(typeof journey?.cid!=='string'||!journey.cid||!(/^[a-f0-9]{64}$/).test(journey.worldScope??'')||!x||!Number.isSafeInteger(x.index)||!Number.isSafeInteger(x.start)||x.start<0||
++    typeof x.run!=='string'||!x.run)return null;
++ const plan=expressPlan(x.origin,x.terminal,x.service),leg=plan?.legs[x.index];
++ if(!leg||plan.service!==x.service||leg.from!==journey.from||leg.to!==journey.to||
++    x.start+leg.depart!==journey.departMotion||!railwayPassage(journey,leg.line,generation))return null;
++ return {...plan,index:x.index,run:x.run,start:x.start,next:plan.legs[x.index+1]};
++}
++export function confirmedContinuation(previous,me,scope){
++ const old=expressJourney(previous,me?.generation),current=expressJourney(me?.railJourney,me?.generation);
++ return !!old?.next&&!!me?.railJourney&&sameRailwayRole(previous,me,scope)&&sameRailwayRole(me.railJourney,me,scope)&&
++  current?.run===old.run&&current.index===old.index+1&&current.start===old.start&&
++  previous.express.departureId===me.railJourney.express.departureId&&current.origin===old.origin&&current.service===old.service&&current.terminal===old.terminal&&
++  me.railHistory?.some(r=>r.id===previous.id&&r.line===previous.line&&r.from===previous.from&&r.to===previous.to&&railwayReceiptConfirms(previous,r));
++}
++
++// Minimize changes first, then total scheduled time. A path describes
++// gate-to-gate choices and never grants boarding on a connecting service.
++export function railConnections(origin){
++ const best=new Map([[origin,{terminal:origin,duration:0,rides:[]}]]);
++ const pending=[best.get(origin)];
++ while(pending.length){
++  const entry=pending.shift();
++  if(best.get(entry.terminal)!==entry)continue;
++  for(const {path,forward,reverse} of expressLines){
++   const i=path.indexOf(entry.terminal);
++   if(i<0)continue;
++   for(const [j,terminal] of path.entries()){
++    if(i===j)continue;
++    const ride=expressPlan(entry.terminal,terminal,i<j?forward:reverse);
++    const duration=entry.duration+ride.duration,old=best.get(terminal);
++    const count=entry.rides.length+1;
++    if(old&&(old.rides.length<count||old.rides.length===count&&old.duration<=duration))continue;
++    const candidate={terminal,duration,rides:[...entry.rides,ride]};
++    best.set(terminal,candidate);pending.push(candidate);
++   }
++  }
++ }
++ best.delete(origin);
++ return best;
++}
+diff --git a/site/city2d-rail-spines.js b/site/city2d-rail-spines.js
+new file mode 100644
+index 0000000..5782d3f
+--- /dev/null
++++ b/site/city2d-rail-spines.js
+@@ -0,0 +1,2 @@
++// Existing ten physical stations only. Future spines stay separate.
++export const spines=[{forward:'G901',reverse:'G902',cities:[0,2,1,3,4,5,6,7,8,9]}];
+diff --git a/site/city2d-rail-timetable.js b/site/city2d-rail-timetable.js
+new file mode 100644
+index 0000000..616efe3
+--- /dev/null
++++ b/site/city2d-rail-timetable.js
+@@ -0,0 +1,69 @@
++import {durationText} from './city2d-rail-time.js';
++import {expressLines,expressPlan,dwellMs} from './city2d-rail-express.js';
++
++// Optional sandbox timetable. The three services share the double-track
++// G102 section. Offset passage there, not departure from unrelated termini.
++// A conservative whole-section reservation. Round up to a whole
++// three-slot cycle, leaving clearance at the receiving platform.
++const blockMs=Math.max(0,...expressLines.flatMap(s=>s.tracks.map(line=>
++ (line.seconds*1000+dwellMs)*(line.name==='G102'?3:1))));
++export const headwayMs=(Math.floor(blockMs/60000)+1)*60000;
++const slots=new Map();
++for(const [index,{forward,reverse,path}] of expressLines.entries()){
++ for(const service of [forward,reverse]){
++  const stops=service===forward?path:[...path].reverse();
++  const full=expressPlan(stops[0],stops.at(-1),service);
++  const shared=full.legs.find(l=>l.line.name==='G102');
++  if(!shared)continue;
++  const offset=((index*(headwayMs/3)-shared.depart)%headwayMs+headwayMs)%headwayMs;
++  slots.set(service,{offset,full});
++ }
++}
++export function expressDeparture(service,origin,now){
++ if(!Number.isFinite(now)||now<0)return null;
++ const slot=slots.get(service);
++ const leg=slot?.full.legs.find(l=>l.from===origin);
++ if(!leg)return null;
++ const first=slot.offset+leg.depart;
++ const cycle=Math.max(0,Math.floor((now-first)/headwayMs)+1);
++ const depart=first+cycle*headwayMs;
++ const start=depart-leg.depart;
++ if(!Number.isSafeInteger(start+slot.full.duration))return null;
++ return {id:service+'@'+start,service,origin,depart,start,opens:depart-dwellMs,boarding:now>=depart-dwellMs};
++}
++
++// No auto-boarding. Recheck the same run when the user clicks the button.
++export function showExpressGate(button,plan,clock){
++ const label=button.textContent;
++ let shown;
++ function tick(){
++  if(!button.isConnected||!button.closest('dialog')?.open)return;
++  const now=clock(),run=expressDeparture(plan.service,plan.origin,now);
++  const remaining=run&&Math.ceil(((run.boarding?run.depart:run.opens)-now)/1000);
++  shown=run?.boarding?run.id:null;
++  button.disabled=!shown;
++  button.textContent=!run?'等待铁路时钟':shown?label+' · '+durationText(remaining)+'后关门':
++    plan.service+' · '+durationText(remaining)+'后检票';
++  setTimeout(tick,250);
++ }
++ tick();
++ return ()=>shown;
++}
++
++// At a transfer recommend a train with the full boarding window remaining.
++// This is a passenger estimate, never a reservation or permission to board.
++export function timedConnections(rides,now){
++ if(!Number.isFinite(now)||now<0||!rides?.length)return null;
++ let arrival=now;
++ const legs=[];
++ for(const ride of rides){
++  if(legs.length&&legs.at(-1).terminal!==ride.origin)return null;
++  const ready=legs.length?arrival+dwellMs-1:now;
++  const train=expressDeparture(ride.service,ride.origin,ready);
++  if(!train)return null;
++  const wait=train.depart-arrival;
++  arrival=train.depart+ride.duration;
++  legs.push({train,wait,arrival,terminal:ride.terminal});
++ }
++ return {legs,elapsed:arrival-now,arrival};
++}
