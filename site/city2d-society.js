@@ -1501,9 +1501,48 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    const meName=online.alias().slice(0,5);
    const row=card('街坊市集'+(meName?' · 我是 '+meName:''),'附近 '+online.nearby().length+' 人 · 体力 '+(me.energy??70)+' / 100');
    for(const n of online.nearby())el(row,'small',n.name+(n.vehicle?' 正在开车':' 在附近 · '+profileLine(n.avatar)));
+   const marketScope=visualReturnScope,marketCity=city,marketActor=me.cid,marketGeneration=roleGeneration(data);
+   let marketPending=false;
    const counter=async(op,params,type='stall')=>{
-    await online.refresh();
-    return sync({type,op,...params})
+    // The ordinary formal market must not queue a second click or resume a
+    // different role's old card after the asynchronous location preflight.
+    if(type!=='produce'||!world63OwnerPlay){
+     await online.refresh();
+     return sync({type,op,...params})
+    }
+    const otherModal=()=>Array.from(document.querySelectorAll('dialog[open]')).some(sheet=>sheet!==dialog&&sheet.matches(':modal'));
+    const current=()=>row.isConnected&&dialog.open&&tab===5&&city===marketCity&&
+     !document.hidden&&!otherModal()&&!!marketScope&&visualReturnScope===marketScope&&
+     !!data?.me&&data.me.cid===marketActor&&roleGeneration(data)===marketGeneration&&!data.paused;
+    const fail=message=>{
+     if(row.isConnected&&dialog.open)notice.textContent=message;
+     return {error:message}
+    };
+    if(marketPending||busy||!current())return fail('市集状态正在核对或已改变，本次未提交。');
+    marketPending=true;
+    let interrupted=false;
+    const inspect=()=>{if(!current())interrupted=true};
+    const close=()=>{interrupted=true};
+    document.addEventListener('visibilitychange',inspect);
+    document.addEventListener('focusin',inspect);
+    dialog.addEventListener('close',close);
+    try{
+     notice.textContent='正在核对本次市集操作…';
+     const needsFooting=op!=='eatFruit'&&op!=='cook';
+     const refreshed=await online.refresh();
+     if(interrupted||!current()||busy||needsFooting&&(!refreshed||!online.confirmedFooting()))
+      return fail('位置或市集状态已改变，本次未提交。请重新选择。');
+     // No queued or automatic replay: the existing sync owns the one request
+     // ID, quote, bank debit and response for this explicit action.
+     return await sync({type,op,...params})
+    }catch{
+     return fail('未确认本次市集结果，请重新核对。');
+    }finally{
+     document.removeEventListener('visibilitychange',inspect);
+     document.removeEventListener('focusin',inspect);
+     dialog.removeEventListener('close',close);
+     marketPending=false;
+    }
    };
    if(towns.length>3){
     const own=me.stall;
@@ -1535,14 +1574,21 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     return unit?unit.name+' · '+unit.floor+'楼 '+unit.room+'室 · 全楼 '+unit.capacity+' 户':'暂无楼栋门牌资料'
    };
    const homeTiming=world63OwnerPlay?homeLeaseTiming(data):null;
+   const formalMarketScope=world63OwnerPlay&&!data.preview&&!!visualReturnScope&&data.visualReturnScope===visualReturnScope&&!document.hidden;
+   const validMarketUnit=unit=>Number.isSafeInteger(unit)&&unit>=0&&!!wards[unit];
+   const validMarketPrice=value=>Number.isSafeInteger(value)&&value>=0;
+   const formalMarket=formalMarketScope&&data.homeMarket&&Number.isSafeInteger(data.homeMarket.revision)&&data.homeMarket.revision>=0&&
+    Array.isArray(data.homeMarket.quotes)&&data.homeMarket.quotes.every(q=>Array.isArray(q)&&q.length===3&&validMarketUnit(q[0])&&validMarketPrice(q[1])&&validMarketPrice(q[2]))&&
+    (data.homeMarket.sale===null||!!data.homeMarket.sale&&validMarketUnit(data.homeMarket.sale.unit)&&Number.isSafeInteger(data.homeMarket.sale.serial)&&data.homeMarket.sale.serial>=0&&validMarketPrice(data.homeMarket.sale.price));
    // Reuse only the unchanged selection and explicit quote. No auto-submit.
    // Drop it on a balance, inventory, role or housing revision change.
-   const signature=world63OwnerPlay&&visualReturnScope&&!document.hidden&&data.homeMarket&&
+   const signature=formalMarket&&
     !(me.lease?.until>data.tick)?JSON.stringify([visualReturnScope,city,data.homeMarket,data.account,me.homeTitle,me.homeTitle?[data.tick,me.energy,me.rested,!!work]:null,
      data.paused,me.suspended,!!me.incident]):null;
+   if(world63OwnerPlay&&!data.preview&&!signature)currentListing=null;
    if(signature&&currentListing?.signature===signature){
     body.append(currentListing.node)
-   }else if(data.homeMarket&&(data.preview||world63OwnerPlay)){
+   }else if(data.preview&&data.homeMarket||formalMarket){
     const {sale,quotes,revision}=data.homeMarket;
     const market=card(data.preview?'公寓交易 · 隔离试玩':'公寓交易', (data.preview?'使用试玩账户结算。':'使用原耽银行存款结算。每栋仅挂牌所示的一户。')+'每名角色限租或购一套。租期为含当前班在内的 42 班，预付租金。营造社回购价为购入价的九折，取整到元。');
     if(!data.preview)currentListing=signature?{signature,node:market}:null;
@@ -1621,9 +1667,19 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    }else if(world63OwnerPlay?homeTiming?.active===true:me.lease?.until>data.tick){
     const home=apartment(me.lease.unit);
     const lease=card(cityNames[home.city]+' · '+home.name,world63OwnerPlay?homeLeaseTimingText(homeTiming):'租期还剩 '+(me.lease.until-data.tick)+' 班');
-    el(lease,'p',roomInfo(home));
+    el(lease,'p',world63OwnerPlay&&!data.preview&&!me.lease?.floor?'原有租约 · 1楼入口':roomInfo(home));
     button(lease,'回公寓',()=>{dialog.close();travel(world63OwnerPlay?{...home,kind:'rented-apartment'}:home)});
     action(lease,'休息','rest',{},!!work||me.rested===data.tick||me.energy>=100)
+   }else if(world63OwnerPlay&&!data.preview){
+    // No quote does not prove vacancy. Never resurrect the preview lease command.
+    const waiting=card('公寓交易','正式租售报价暂未核实；不能据此判断本市是否有空房。等待与正式住房服务同步后再交易。');
+    if(me.lease)el(waiting,'small',homeLeaseTimingText(homeTiming));
+    if(formalMarketScope&&validMarketUnit(me.homeTitle?.unit)){
+     const home=apartment(me.homeTitle.unit),owned=card('自有住房 · '+cityNames[home.city]+' · '+home.name,'本人现有住房登记；售回报价暂未核实。');
+     el(owned,'p',roomInfo(home));
+     button(owned,'回公寓',()=>{dialog.close();travel({...home,kind:'rented-apartment'})});
+     action(owned,'休息','rest',{},!!work||me.rested===data.tick||me.energy>=100)
+    }
    }else{
     if(world63OwnerPlay&&me.lease)el(row,'small',homeLeaseTimingText(homeTiming));
     const rent=card('租住公寓','七个游戏日 60 元，预付后不自动续租。');
