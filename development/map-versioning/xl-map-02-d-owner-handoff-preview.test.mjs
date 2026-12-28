@@ -29,7 +29,12 @@ test('actual D worksite/service preview → original E functional/economic read 
  const bridge=EE.createEconomicSpaceHandoff({revision,mapObservation:obs,baseProofDigest:f.baseProofDigest,functionalPolicyDigest:catalog.digest,ownerContext:owner,readBaseDistrict:id=>id===districtId?baseRow:null,readFunctionalDistrict:id=>id===districtId?sRow:null,readCandidateGroup:selection.readGroup});
  const functionalPin={revision,baseProofDigest:f.baseProofDigest,specializedManifestDigest:f.specializedDigest,baseManifestDigest:f.baseDigest,policyDigest:catalog.digest},economicPin={revision,baseProofDigest:f.baseProofDigest,functionalPolicyDigest:catalog.digest,physicalDigest,workforceDigest};let sourcesAvailable=true,currentD=dPin,currentE=economicPin;
  const authorize=req=>req.headers.get('Authorization')==='Bearer isolated';
- const functional=EF.createFunctionalCapacityPreviewHandler({authorize:(req,q)=>authorize(req)&&q.districtId===districtId,readCurrentPin:()=>functionalPin,readFunctionalDistrict:id=>id===districtId?{specialized:sRow,base:bRow}:null,readBaseProjection:baseProjection.readDistrict});
+ const functional=EF.createFunctionalCapacityPreviewHandler({authorize:(req,q)=>authorize(req)&&q.districtId===districtId,readCurrentPin:()=>functionalPin,readFunctionalDistrict:id=>id===districtId?{specialized:sRow,base:bRow}:null,readBaseProjection:baseProjection.readDistrict,
+  readBoundFunctionalDistrict:(id,p)=>id===districtId?{specialized:s.bindVerifiedDistrict(sRow,{expectedManifestDigest:p.specializedManifestDigest}),base:b.bindVerifiedDistrict(bRow,{expectedManifestDigest:p.baseManifestDigest})}:null,
+  readBoundBaseProjection:(id,p)=>baseProjection.readBoundBaseScope(id,p.baseProofDigest),
+  verifyFunctionalDistrict:(v,{districtId,pin})=>s.verifyBoundDistrict(v.specialized,{districtId,expectedManifestDigest:pin.specializedManifestDigest})&&b.verifyBoundDistrict(v.base,{districtId,expectedManifestDigest:pin.baseManifestDigest}),
+  verifyBaseProjection:(v,{districtId,pin})=>baseProjection.verifyBoundBaseScope(v,{id:districtId,expectedProofDigest:pin.baseProofDigest})
+ });
  const economic=EE.createEconomicSpaceHandoffHandler({authorize:(req,q)=>authorize(req)&&q.scopeId===districtId,readCurrentPin:()=>currentE,readDistrict:bridge.readDistrict,readCandidateScope:bridge.readCandidateScope});
  const dHandler=createCandidatePlanPreviewHandler({authorize:(req,p)=>authorize(req)&&p.districtId===districtId,readCurrentPin:()=>currentD,reader,readOwnerHandoffLinks:q=>{
   if(!sourcesAvailable||q.revision!==revision)return null;
