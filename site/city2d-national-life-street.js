@@ -258,7 +258,7 @@ function jumps(r,schedule){
  return {out:times(out),back:times(back),shop:times(r.visits.map(v=>v[0])),bus:schedule.stops};
 }
 
-export function mountNationalLifeStreet(host,day,places){
+export function mountNationalLifeStreet(host,day,places,readHousehold=null){
  mounts.get(host)?.();
  const doc=host.ownerDocument,view=doc.defaultView;
  const element=(parent,tag,part,label,style)=>{
@@ -276,14 +276,14 @@ export function mountNationalLifeStreet(host,day,places){
  });
  root.dataset.lifeStreet='';
  root.setAttribute('aria-label','聚居点街面回放');
- let timer,observer;
+ let timer,observer,family;
  function stop(){
   if(timer==null)return;
   view.clearInterval(timer);timer=null;
   play.textContent='播放';play.setAttribute('aria-pressed','false');
  }
  function dispose(){
-  stop();observer?.disconnect();root.remove();
+  stop();family?.clear();observer?.disconnect();root.remove();
   if(mounts.get(host)===dispose)mounts.delete(host);
  }
  mounts.set(host,dispose);
@@ -335,6 +335,7 @@ export function mountNationalLifeStreet(host,day,places){
   if(!count(m)||m>=1440)return;
   minute=m;clock.textContent=time(m);slider.value=String(m);
   slider.setAttribute('aria-valuetext',time(m));
+  family?.at(m);
   const scene=streetMotion(current,schedule,m);
   for(const {key,value} of cells){
    value.textContent=fmt(scene[key]);
@@ -346,6 +347,7 @@ export function mountNationalLifeStreet(host,day,places){
  function choose(r){
   stop();
   current=r;schedule=streetSchedule(r);targets=jumps(r,schedule);
+  family?.place(r);
   for(const [part,b] of Object.entries(buttons)){
    b.disabled=!targets[part].length;
    b.style.opacity=b.disabled?'.48':'1';
@@ -371,6 +373,8 @@ export function mountNationalLifeStreet(host,day,places){
    show((minute+1)%1440);
   },200);
  };
+ if(typeof readHousehold==='function')family=householdView({root,day,element,muted,control,row,fmt,readHousehold,
+  seek:m=>{stop();show(m)}});
  select.value=places[0].id;choose(places[0]);
  if(view.ResizeObserver){
   observer=new view.ResizeObserver(()=>{
@@ -381,4 +385,165 @@ export function mountNationalLifeStreet(host,day,places){
   observer.observe(canvas);
  }
  return dispose;
+}
+
+const buildings={house:'独栋','low-rise':'低层住宅','high-rise':'高层住宅'};
+const ages={workingAge:'劳动年龄',retired:'退休年龄',minor:'未成年'};
+const labour={employed:'在职',temporary:'代班',minor:'未成年',retired:'已退休',student:'在读',inactive:'未求职',seeking:'求职'};
+const changes={continuing:'继续任职',hire:'入职',promotion:'晋升',transfer:'调岗',separation:'离职',
+ training:'培训',studying:'学习',inactive:'未求职',cover:'临时代班'};
+const activities={home:'在家',outbound:'上班途中',working:'在岗',returning:'返程',shopping:'采购',
+ rest:'轮休',cancelled:'未能出勤',study:'学习',retired:'退休生活',training:'培训',inactive:'未求职',seeking:'求职'};
+const modes={home:'',work:'',collect:'领取餐包',walk:'步行',bus:'乘车',waiting:'候车或候岗'};
+const known=(map,key)=>typeof key==='string'&&Object.hasOwn(map,key);
+const description=([,,activity,mode])=>activities[activity]+(modes[mode]?' · '+modes[mode]:'');
+
+// The local number is scoped to one settlement, not an ordinal in a
+// population register. Do not infer identity, residence or purchasing power.
+function validFamily(h,day,r,local){
+ if(h?.modelOnly!==true||h.day!==day||h.place!==r.id||h.district!==r.districtId||h.local!==local||
+  !known(buildings,h.homeType)||!Array.isArray(h.members)||h.members.length<1||h.members.length>4||
+  !count(h.first)||!h.first||h.first>local||local>=h.first+h.members.length||h.first+h.members.length-1>r.population)return false;
+ const b=h.receipt;
+ if(!b||![h.closingCash,h.pantry,h.earned,h.served,b.openingCash,b.openingPantry,b.spent,b.bought,b.benefit,
+  b.incoming,b.donated,b.received].every(count)||h.closingCash!==b.openingCash+h.earned+b.benefit-b.spent||
+  h.pantry!==b.openingPantry+b.incoming+b.received-b.donated-h.served)return false;
+ const j=b.joint;
+ if(j!==null&&(!j||typeof j.lead!=='boolean'||![15,18,24].includes(j.price)||!count(j.paid)||j.paid>b.spent||
+  j.paid!==(j.lead?Math.ceil(j.price/2):Math.floor(j.price/2))))return false;
+ const regular=b.bought-Number(!!j?.lead),cost=b.spent-(j?.paid??0);
+ if(regular<0||cost<15*regular||cost>24*regular||b.incoming!==2*regular+Number(!!j)||b.donated&&b.received)return false;
+ let earned=0,served=0,buyers=0;
+ for(const [index,p] of h.members.entries()){
+  if(p?.local!==h.first+index||!known(ages,p.ageGroup)||!known(labour,p.labourStatus)||
+   (p.event!==null&&!known(changes,p.event))||![p.occupation,p.openingOccupation].every(x=>x===null||text(x))||
+   ![p.earned,p.paidShifts,p.servings,p.daysWithoutFood].every(count)||p.paidShifts>2||typeof p.buyer!=='boolean'||
+   !Array.isArray(p.timeline)||!p.timeline.length||p.timeline.length>32)return false;
+  let end=0,work=0,shop=0;
+  for(const segment of p.timeline){
+   if(!Array.isArray(segment)||segment.length!==4)return false;
+   const [start,to,activity,mode]=segment;
+   if(start!==end||!count(to)||to<=start||to>1440||!known(activities,activity)||(mode!==null&&!known(modes,mode)))return false;
+   if(activity==='working')work+=to-start;
+   if(activity==='shopping')shop+=to-start;
+   end=to;
+  }
+  if(end!==1440||work!==240*p.paidShifts||shop!==(p.buyer?60:0))return false;
+  earned+=p.earned;served+=p.servings;buyers+=Number(p.buyer);
+ }
+ return earned===h.earned&&served===h.served&&buyers===Number(b.bought>0||!!j);
+}
+
+function householdView({root,day,element,muted,control,row,fmt,readHousehold,seek}){
+ const grid={display:'grid',gap:'8px',gridTemplateColumns:'minmax(0,1fr)'};
+ const box=element(root,'section',null,null,{...grid,paddingTop:'10px',borderTop:'1px solid #cadbd4'});
+ element(box,'strong',null,'查看模拟家庭',{fontSize:'16px'});
+ element(box,'span',null,'序号只在本聚居点的生活模型内有效，与正式人口编号无关。住宅和收支仅供模拟核对。',muted);
+ const fields=element(box,'div',null,null,row);
+ const input=element(fields,'input','resident',null,{...control,fontSize:'16px',width:'120px',flex:'1 1 100px',cursor:'text'});
+ input.type='number';input.min='1';input.step='1';input.inputMode='numeric';input.autocomplete='off';
+ const button=(parent,key,label,style={})=>{
+  const b=element(parent,'button',key,label,{...control,...style});b.type='button';return b;
+ };
+ const lookup=button(fields,'lookup','查本户',{background:'#145b50',color:'#fff'});
+ const status=element(box,'div','family-status','',muted);
+ status.setAttribute('role','status');
+ const nav=element(box,'div',null,null,row);
+ const prev=button(nav,'prev','上一户'),next=button(nav,'next','下一户'),close=button(nav,'close','关闭本户');
+ const result=element(box,'div','family',null,grid);
+ let place,request,display,minute,updates=[];
+ function clear(){
+  const stale=request;request=null;stale?.abort();
+  display=null;updates=[];result.replaceChildren();status.textContent='';
+  prev.disabled=true;next.disabled=true;nav.style.display='none';
+  result.setAttribute('aria-busy','false');
+ }
+ function at(m){
+  minute=m;
+  for(const update of updates)update(m);
+ }
+ function render(h){
+  const b=h.receipt,j=b.joint;
+  prev.disabled=h.first===1;next.disabled=h.first+h.members.length>place.population;
+  const members=h.members;
+  status.textContent='本户 '+members.length+' 人 · '+buildings[h.homeType]+' · 开局已有工作 '+
+   members.filter(p=>p.openingOccupation!==null).length+' 人 · 今日出勤 '+members.filter(p=>p.paidShifts>0).length+' 人';
+  const budget=element(result,'div','budget',null,{...grid,background:'#e2eee6',borderRadius:'9px',padding:'10px'});
+  element(budget,'strong',null,'日末结余 '+fmt(h.closingCash)+' 联邦币 · 余粮 '+fmt(h.pantry)+' 份');
+  element(budget,'div',null,'日初 '+fmt(b.openingCash)+'，工资 +'+fmt(h.earned)+'，补助 +'+fmt(b.benefit)+'，采购实付 −'+fmt(b.spent)+' 联邦币。');
+  element(budget,'div',null,'日初 '+fmt(b.openingPantry)+' 份，自购实收 '+fmt(b.incoming)+' 份，获赠 '+fmt(b.received)+
+   ' 份，赠出 '+fmt(b.donated)+' 份，全家进餐 '+fmt(h.served)+' 份。');
+  if(j)element(budget,'div',null,'合购 · '+(j.lead?'本户主购':'本户分购')+'，整包 '+fmt(j.price)+
+   ' 联邦币，本户分摊 '+fmt(j.paid)+'，已计入实付。',muted);
+  element(result,'span',null,'下方活动跟随街面时钟。展开成员日程，点时段可跳转。',muted);
+  const cards=element(result,'div',null,null,{...grid,gridTemplateColumns:'repeat(auto-fit,minmax(min(100%,250px),1fr))',alignItems:'start'});
+  for(const p of members){
+   const selected=p.local===h.local;
+   const card=element(cards,'article','member',null,{...grid,gap:'6px',padding:'10px',borderRadius:'9px',background:'#fff',
+    border:selected?'2px solid #137362':'1px solid #cedbd4'});
+   card.dataset.local=String(p.local);
+   const title='模型居民 '+p.local;
+   element(card,'strong',null,title+(selected?' · 已选':'')+' · '+(p.ageGroup==='workingAge'?labour[p.labourStatus]:ages[p.ageGroup]));
+   const now=element(card,'div','now',null,{fontWeight:'600',color:'#106255'});
+   element(card,'div',null,'开局岗位 '+(p.openingOccupation??'无')+' · 今日岗位 '+(p.occupation??'无')+
+    (p.event?'（'+changes[p.event]+'）':''));
+   element(card,'div',null,'出勤 '+p.paidShifts+' 班 · 工资 '+fmt(p.earned)+' 联邦币 · 进餐 '+p.servings+' 份'+
+    (p.buyer?' · 负责采购':'')+(p.daysWithoutFood?' · 连续 '+p.daysWithoutFood+' 天未进餐':''),muted);
+   const details=element(card,'details');details.open=selected;
+   element(details,'summary',null,'查看全天日程',{cursor:'pointer',minHeight:'36px',lineHeight:'36px'});
+   const list=element(details,'div',null,null,{...grid,gap:'4px'});
+   const segments=p.timeline.map(s=>{
+    const label=time(s[0])+'–'+time(s[1])+'  '+description(s);
+    const jump=button(list,'segment',label,{fontSize:'13px',textAlign:'left',padding:'5px'});
+    jump.dataset.minute=String(s[0]);jump.setAttribute('aria-label',title+' '+label);
+    jump.onclick=()=>seek(s[0]);
+    return jump;
+   });
+   let previous=-1;
+   updates.push(m=>{
+    const i=p.timeline.findIndex(s=>s[1]>m);
+    now.textContent=time(m)+' · '+description(p.timeline[i]);
+    if(i===previous)return;
+    if(previous>=0){
+     segments[previous].style.background='#fff';
+     segments[previous].removeAttribute('aria-current');
+    }
+    segments[i].style.background='#dff1e6';segments[i].setAttribute('aria-current','time');previous=i;
+   });
+  }
+  at(minute);
+ }
+ async function load(local){
+  clear();
+  if(!count(local)||local<1||local>place.population){
+   status.textContent='请输入 1 至 '+place.population+' 之间的整数。';
+   return;
+  }
+  input.value=String(local);
+  const pending=request=new AbortController(),target=place;
+  nav.style.display='flex';status.textContent='正在读取本户日程…';result.setAttribute('aria-busy','true');
+  try{
+   const h=await readHousehold(target.id,local,pending.signal);
+   if(request!==pending||!root.isConnected)return;
+   if(!validFamily(h,day,target,local))throw Error('invalid household');
+   display=h;render(h);
+  }catch{
+   if(request!==pending||!root.isConnected)return;
+   clear();status.textContent='未能核对本户数据，请重新查询。';
+  }finally{
+   if(request===pending){request=null;result.setAttribute('aria-busy','false')}
+  }
+ }
+ input.oninput=clear;
+ input.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();lookup.onclick()}};
+ lookup.onclick=()=>load(Number(input.value));
+ prev.onclick=()=>display&&load(display.first-1);
+ next.onclick=()=>display&&load(display.first+display.members.length);
+ close.onclick=()=>{clear();input.value='';input.focus()};
+ return {clear,at,place(r){
+  clear();place=r;input.value='';input.max=String(r.population);
+  input.placeholder='序号 1–'+r.population;
+  input.setAttribute('aria-label','模型居民序号，1 至 '+r.population);
+  lookup.disabled=input.disabled=!r.population;
+ }};
 }

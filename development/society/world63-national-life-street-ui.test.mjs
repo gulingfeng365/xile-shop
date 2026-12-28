@@ -56,13 +56,14 @@ function fixture(width){
  function createElement(tag){
   return {tag,ownerDocument:doc,style:{},dataset:{},children:[],isConnected:true,
    setAttribute(name,value){this[name]=value},append(el){this.children.push(el);el.parent=this},
+   replaceChildren(){this.children=[]},removeAttribute(name){delete this[name]},focus(){this.focused=true},
    remove(){this.isConnected=false;this.parent.children=this.parent.children.filter(x=>x!==this)},
    set innerHTML(value){assert.fail('unsafe HTML '+value)},
    getClientRects:()=>visible?[{}]:[],clientWidth:width,clientHeight:173,getContext:()=>context};
  }
  const doc={defaultView,createElement},host=createElement('div');
  const descend=node=>[node,...node.children.flatMap(descend)];
- return {host,labels,timers,observers,part:key=>descend(host).find(e=>e.dataset.street===key),
+ return {host,labels,timers,observers,parts:key=>descend(host).filter(e=>e.dataset.street===key),part:key=>descend(host).find(e=>e.dataset.street===key),
   tick:()=>[...timers.values()].forEach(f=>f()),hide:()=>{visible=false},show:()=>{visible=true}};
 }
 
@@ -117,4 +118,100 @@ test('painting an anonymous bus and pedestrians preserves the input order and bo
  assert.ok(markers.some(m=>m.group.startsWith('walk:')));
  assert.ok(markers.every(m=>m.x>0&&m.x<260&&m.y>0&&m.y<173));
  assert.deepEqual(scene,before);
+});
+
+function home(local=2){
+ const first=local-(local+1)%2;
+ return {modelOnly:true,day:3,district:'d',place:'west',local,first,homeType:'low-rise',closingCash:100,pantry:1,earned:20,served:3,
+  receipt:{openingCash:84,openingPantry:2,spent:9,bought:0,incoming:1,benefit:5,donated:0,received:1,
+   joint:{lead:false,price:18,paid:9}},
+  members:[
+   {local:first,ageGroup:'workingAge',labourStatus:'employed',occupation:'面包师',openingOccupation:'店员',event:'transfer',
+    earned:20,paidShifts:1,servings:2,buyer:true,daysWithoutFood:0,
+    timeline:[[0,460,'home','home'],[460,463,'outbound','walk'],[463,465,'outbound','waiting'],[465,472,'outbound','bus'],
+     [472,475,'outbound','walk'],[475,480,'outbound','waiting'],[480,720,'working','work'],[720,722,'returning','walk'],
+     [722,723,'returning','waiting'],[723,730,'returning','bus'],[730,735,'returning','walk'],[735,1080,'home','home'],
+     [1080,1088,'shopping','walk'],[1088,1132,'shopping','collect'],[1132,1140,'shopping','walk'],[1140,1440,'home',null]]},
+   {local:first+1,ageGroup:'minor',labourStatus:'minor',occupation:null,openingOccupation:null,event:null,earned:0,
+    paidShifts:0,servings:1,buyer:false,daysWithoutFood:0,timeline:[[0,480,'home',null],[480,960,'study',null],[960,1440,'home',null]]}
+  ]};
+}
+const contents=e=>(e.textContent??'')+e.children.map(contents).join('');
+
+test('optional household viewer follows the shared street minute, including the purchase split and neighbouring households',async()=>{
+ const a=fixture(252),get=a.part,calls=[];
+ mountNationalLifeStreet(a.host,3,district());
+ assert.equal(get('resident'),undefined);
+ const dispose=mountNationalLifeStreet(a.host,3,district(),async(id,n,signal)=>{
+  calls.push([id,n]);assert.ok(!signal.aborted);return home(n);
+ });
+ assert.equal(get('resident').max,'40');
+ for(const bad of ['','0','-1','2.5','41']){
+  get('resident').value=bad;await get('lookup').onclick();
+  assert.match(get('family-status').textContent,/整数/);
+ }
+ assert.deepEqual(calls,[]);
+ get('resident').value='2';await get('lookup').onclick();
+ assert.deepEqual(calls,[['west',2]]);
+ assert.equal(get('prev').disabled,true);assert.equal(get('next').disabled,false);
+ assert.deepEqual(a.parts('member').map(e=>e.dataset.local),['1','2']);
+ assert.match(get('family-status').textContent,/开局已有工作 1 人/);
+ assert.match(contents(get('budget')),/实收 1 份/);assert.match(contents(get('budget')),/本户分摊 9/);
+ assert.match(contents(get('member')),/店员.*面包师.*出勤 1 班/);
+ const step=m=>{get('minute').value=String(m);get('minute').oninput()};
+ step(464);assert.match(get('now').textContent,/候车/);
+ get('play').onclick();a.tick();assert.match(get('now').textContent,/07:45 · 上班途中 · 乘车/);
+ a.parts('segment').find(el=>el.dataset.minute==='480').onclick();
+ assert.equal(get('clock').textContent,'08:00');assert.equal(a.timers.size,0);
+ assert.match(get('now').textContent,/在岗/);assert.match(a.parts('now')[1].textContent,/学习/);
+ step(723);assert.match(get('now').textContent,/返程 · 乘车/);
+ step(1088);assert.match(get('now').textContent,/采购 · 领取餐包/);
+ step(1140);assert.match(get('now').textContent,/在家/);
+ assert.equal(a.parts('segment').filter(e=>e['aria-current']==='time').length,2);
+ assert.equal(calls.length,1);
+ await get('next').onclick();assert.equal(get('resident').value,'3');
+ await get('prev').onclick();assert.equal(get('resident').value,'2');
+ get('resident').value='40';await get('lookup').onclick();
+ assert.equal(get('next').disabled,true);assert.equal(get('prev').disabled,false);
+ get('close').onclick();assert.equal(get('resident').value,'');assert.equal(get('member'),undefined);
+ dispose();
+});
+
+test('late household responses cannot replace a reselection, location change, dismissal or disposed view',async()=>{
+ const a=fixture(850),get=a.part,pending=[];
+ const dispose=mountNationalLifeStreet(a.host,3,district(),(id,n,signal)=>new Promise((resolve,reject)=>pending.push({n,signal,resolve,reject})));
+ function load(n){get('resident').value=String(n);return get('lookup').onclick()}
+ const old=load(1),fresh=load(3);
+ assert.equal(pending[0].signal.aborted,true);
+ pending[1].resolve(home(3));await fresh;
+ pending[0].resolve(home(1));await old;
+ assert.equal(get('member').dataset.local,'3');
+ const changed=load(4);
+ assert.equal(get('member'),undefined);
+ get('resident').oninput();assert.equal(pending[2].signal.aborted,true);
+ pending[2].reject(Error('sensitive'));await changed;
+ assert.equal(get('family-status').textContent,'');
+ const closed=load(6);get('close').onclick();assert.equal(pending[3].signal.aborted,true);
+ pending[3].resolve(home(6));await closed;assert.equal(get('member'),undefined);
+ const moved=load(7);get('place').value='east';get('place').onchange();
+ assert.equal(pending[4].signal.aborted,true);pending[4].resolve(home(7));await moved;
+ assert.equal(get('member'),undefined);assert.equal(get('resident').value,'');
+ const last=load(9);dispose();assert.equal(pending[5].signal.aborted,true);
+ pending[5].reject(Error('late'));await last;
+ assert.equal(a.host.children.length,0);
+});
+
+test('no household data appears for an out-of-scope, incomplete or inconsistent payload',async()=>{
+ const a=fixture(252),get=a.part;
+ for(const mutate of [h=>h.modelOnly=false,h=>h.day++,h=>h.district='other',h=>h.place='east',
+  h=>h.local=1,h=>h.first=2,h=>h.members[0].local=3,h=>h.members[1].timeline[1][0]++,
+  h=>h.members[0].timeline[0][2]='constructor',h=>h.members[0].timeline.pop(),h=>h.members[0].paidShifts=2,
+  h=>h.closingCash++,h=>h.receipt.incoming++,h=>h.receipt.joint.paid++,h=>h.members[0].buyer=false,
+  h=>{throw Error('do not display this private error message')} ]){
+  const dispose=mountNationalLifeStreet(a.host,3,district(),async()=>{const h=home();mutate(h);return h});
+  get('resident').value='2';await get('lookup').onclick();
+  assert.equal(get('member'),undefined);
+  assert.equal(get('family-status').textContent,'未能核对本户数据，请重新查询。');
+  dispose();
+ }
 });
