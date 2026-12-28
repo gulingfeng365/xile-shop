@@ -52,5 +52,15 @@
 <label>原stage ID <input id="stageId"></label><button id="archive">归档</button><button id="rollback">原回退引用（不执行）</button>
 <pre id="review"></pre>
 </section>
+<section>
+<h2>正式激活前原权威交接报告（只读）</h2><p>仅核对候选与原持有方回执；未知即阻塞。本站不执行正式激活或本地签署。</p>
+<button id="handoffPointer">读取当前候选指针</button>
+<label>独立生命周期 pin <input id="handoffPin"></label>
+<label>原对象 stage ID <input id="handoffStage"></label>
+<label>物理候选绑定摘要（视觉候选可空） <input id="handoffBinding"></label>
+<label>上一次报告摘要（可空） <input id="handoffPrevious"></label>
+<button id="handoffReport">重新核对原权威与阻塞项</button><button id="handoffExport">导出只读 JSON 报告</button>
+<pre id="handoffView"></pre>
+</section>
 <script type="module" src="/client.mjs"></script>
 </body></html>
