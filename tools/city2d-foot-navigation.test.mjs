@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {walkingOverlaySuspends,footGait,journeyGuide,findFootPath} from '../site/city2d-journey-guide.js';
+import {walkingOverlaySuspends,footGait,journeyGuide,findFootPath,streetMovementInput} from '../site/city2d-journey-guide.js';
 
 test('automatic and direct walking use the same gait and fatigue limits',()=>{
  for(const stride of [null,{walk:83,speed:219,canRun:true},{walk:70,speed:170,canRun:false}]){
@@ -21,6 +21,10 @@ test('automatic and direct walking use the same gait and fatigue limits',()=>{
  assert.equal(footGait({moving:true,stride:typical,outside:false}).pace,155);
 });
 
+// Mirror the map's actual move axes. Opening a sheet or losing visibility
+// does not press a movement key or push the stick.
+const movement=(stick=[0,0],pressed=[])=>({manual:streetMovementInput(stick,new Set(pressed)).some(Boolean)});
+
 test('a prolonged blockage keeps the waypoint; a later clearance resumes without re-click',()=>{
  let now=0,token=null,blocked=false,hidden=false,feet=[12,20];
  const target={x:60,y:20},views=[],plans=[];
@@ -31,7 +35,7 @@ test('a prolonged blockage keeps the waypoint; a later clearance resumes without
   blockedRetryDelay:2500,blockedRetryLimit:4
  });
  guide.start({name:'站前路'},'步行',target,{retryObstructions:true});
- const onFoot=token;hidden=true;guide.tick({manual:true});
+ const onFoot=token;hidden=true;guide.tick(movement());
  assert.equal(token,onFoot);assert.equal(views.at(-1),'walking');hidden=false;
  feet=[20,20];blocked=true;assert.equal(guide.obstruct(token),true);
  for(let i=1;i<=4;i++){now=i*250;guide.tick()}
@@ -74,10 +78,31 @@ test('opening inventory preserves an in-flight route and its arrival callback',(
   stopWalk:()=>{active=null;cancels++},setMarker:()=>{},clearMarker:()=>{},publish:v=>views.push(v?.state)
  });
  guide.start({name:'保留出行'},'步行',{x:60,y:20},{onArrival:()=>reached++});
- const plan=active;inventoryOpen=true;guide.tick();guide.tick({manual:true});
+ const plan=active;inventoryOpen=true;guide.tick();guide.tick(movement());
  assert.equal(active,plan);assert.equal(cancels,0);assert.equal(views.at(-1),'walking');
  inventoryOpen=false;guide.tick();assert.equal(active,plan);
  feet=[60,20];guide.tick();assert.equal(reached,1)
+});
+
+test('real manual movement during a suspension revokes the route and its pending arrival',()=>{
+ for(const command of [movement([0,0],['ArrowRight']),movement([0,-1])]){
+  assert.equal(command.manual,true);
+  let suspended=false,at=false,active=null,arrivals=0,stops=0;
+  const views=[];
+  const guide=journeyGuide({
+   canWalk:()=>!suspended,suspended:()=>suspended,currentPosition:()=>[10,20],
+   atPlatform:()=>at,startWalk:()=>active=[[10,20],[60,20]],walkActive:p=>p===active,
+   stopWalk:()=>{active=null;stops++},setMarker:()=>{},clearMarker:()=>{},publish:v=>views.push(v?.state)
+  });
+  guide.start({name:'手动接管'},'步行',{x:60,y:20},{onArrival:()=>arrivals++,retryObstructions:true});
+  const plan=active;suspended=true;guide.tick(movement());
+  assert.equal(active,plan);assert.equal(stops,0);assert.equal(views.at(-1),'walking');
+  guide.tick(command);
+  assert.equal(active,null);assert.equal(stops,1);assert.equal(views.at(-1),'directions');
+  assert.equal(guide.retry(),false);
+  at=true;guide.tick();suspended=false;guide.tick();
+  assert.equal(arrivals,0);assert.equal(active,null);assert.equal(stops,1);
+ }
 });
 
 test('photo and street-context sheets pause the actual approach token until browser returns, not a boarded action',()=>{

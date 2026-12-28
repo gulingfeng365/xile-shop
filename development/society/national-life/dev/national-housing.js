@@ -2,6 +2,8 @@ import {projectView,mountConstruction} from './national-construction.js';
 import {head,numbers,cards,chip,fmt,table,pct,el,linkCity} from './national-views.js';
 import {homeAt,buildingAt,settlements} from '../city2d-national-homes.js';
 import {decodeBuildings,openStreetCity,unpackGzip} from '../city2d-national-streets.js';
+import {mountUrbanApartmentCataloguePanel} from '../../../../site/city2d-urban-apartment-panel.js';
+import {originY,width} from '../../../../site/city2d-region.js';
 import {resolveUrbanApartmentAddress,urbanApartmentCatalogueAuthority} from '../../../../site/city2d-urban-apartment-catalogue.js';
 import {existingMap,remodelTools,mountLookups,streetFor,showRemodel} from './national-remodel.js';
 
@@ -133,6 +135,9 @@ async function inspectHousing(ctx,focus=null){
    '<button class="primary">校验门牌</button><button type="button" id="prevHome">上一条</button><button type="button" id="nextHome">下一条</button></form>'+
    '<p class="warn" id="addressError" role="status"></p><div class="grid equal"><div class="stack"><div id="source" class="address"></div><div id="building"></div></div><div id="layout"></div></div>'+
    '<div id="remodelSection"></div>'+
+   '<details id="originalLayouts"><summary>核对原图房号与同层可用户型</summary>'+
+   '<p class="note">可跨城查询原图门牌。查看所在街区时，以当前选中的原楼为准。这里不计入改造方案。</p>'+
+   '<div id="originalCatalogue"></div></details>'+
    (rural.length?'<details><summary>本市农村地图门牌 · '+fmt(rural.length)+' 条</summary><div id="ruralList"></div></details>':'<small>当前农村地块目录尚未覆盖本市。</small>');
  if(rural.length){
    const ruralNames=new Map(settlements(c.homes).map(r=>[r.settlementId,r.name]));
@@ -149,9 +154,15 @@ async function inspectHousing(ctx,focus=null){
  }
  let seq=0;
  const stopLookup=mountLookups(ctx,base,street,go);
+ let selectedPoint=null;
+ // The original physical catalogue is bundled only into the protected lab.
+ mountUrbanApartmentCataloguePanel(el('originalCatalogue'),{
+   getMap:existingMap,getWorldPoint:()=>selectedPoint,cityNames:ctx.data.cities.map(city=>city.name)
+ });
  async function go(u,suggest){
    if(!holder.isConnected)return;
    stopLookup();
+   selectedPoint=null;
    el('remodelSection').replaceChildren();
    const err=el('addressError');
    if(!u){
@@ -173,6 +184,7 @@ async function inspectHousing(ctx,focus=null){
      const real=await resolveUrbanApartmentAddress(existingMap(),u,urbanApartmentCatalogueAuthority,{includeGeometry:true});
      if(task!==seq||!holder.isConnected)return;
      if(!real||real.city!==c.city||real.verifiedIndependentBeds!==u.beds)throw Error('地图已变化，无法核实户型');
+     selectedPoint=[real.i*width+width/2,originY(real.j)+220];
      el('layout').innerHTML=floorDrawing(real)+'<p class="note">'+(u.beds===1?'独立单间 · 共用走廊':'整层家庭套房')+
        ' · '+u.floor+' 楼 · 红点为入口。卫浴为预留空间。</p>';
      const section=document.createElement('div');

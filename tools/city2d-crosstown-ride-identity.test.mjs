@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
-import {crosstown} from '../site/city2d-crosstown.js';
+import {crosstown,lazyCrosstown} from '../site/city2d-crosstown.js';
 import {blockKey,streetRow,streetTop,streetInset} from '../site/city2d-grid.js';
 import {visibleStreetBusBoarding,roadVehicleFootprint} from '../site/city2d-traffic.js';
 import {busSeatScope,confirmedBusResumePhase,armBusClockRetry} from '../site/city2d-bus-continuation.js';
@@ -10,6 +10,7 @@ import {rideClockPhase,boardedBusShouldAlight,boardedAlightPoint,persistBoardedR
 const source=readFileSync(new URL('../site/city2d.js',import.meta.url),'utf8');
 function section(start,end){const a=source.indexOf(start),b=source.indexOf(end,a+1);assert.ok(a>=0&&b>a);return source.slice(a,b)}
 const saveRestore=section('function restorePersistedBusRide(){','const silverCurbWait=');
+const routeAccess=section('function cityBusEntry(','function throughCityTrip(');
 const advance=section('function continueCityBus(','if(world63OwnerPlay)for(const line of apricotLines)');
 const enter=section('function canEnterSilver(','// Android can suspend');
 const resumeEvents=section('function refreshBoardedBusClock(){','function updateSilverBus(');
@@ -37,14 +38,15 @@ function createPage(f,s,phase,wall){
   rememberStreetView:none,transitGuide:null,closeNavDialogs:none,stop:none,clearInput:none,setWaypoint:none,closePerspective:none,tell:none,
   document:{hidden:false,addEventListener:(k,fn)=>{events[k]=fn}},addEventListener:(k,fn)=>{events[k]=fn},
   clearTimeout:none,setTimeout:()=>1,resumeMainFrame:none,
-  cross:net,silverTraffic:(k,p=ctx.phase)=>net.at(w,p,k),cityBuses:net.book,oldBusBook:net.book,
+  cross:lazyCrosstown({list:[{city:0,number:4,name:'4 路',hub:'银杏路'}]},new Map()),
+  silverTraffic:(k,p=ctx.phase)=>ctx.cross.at(w,p,k),oldBusBook:net.book,
   transportStops:stops,silverService:{localState:()=> 'operating'},
   previousApricot:absent,apricotLocal:absent,retiredApricot:absent,qingheBus:absent,regionalBus:absent,campusFederalValidation:absent,xuelinValidation:absent,
   civicFeeder:{key:'civic-other'},busNumber:()=> '4 路',busCompanion:()=>'',npcStreetMobility:[],
   renderedBuses:new Map(),walkable:()=>true,roadBodies:[],arrivedAtTransitPlatform:stop=>{const p=net.point(stop);return ctx.x===p.x&&ctx.y===p.y},
   visibleStreetBusBoarding,busSeatScope,confirmedBusResumePhase,armBusClockRetry,rideClockPhase,boardedBusShouldAlight,boardedAlightPoint,
   persistBoardedRide,readBoardedRide,clearBoardedRide,restoreBoardedRide,sessionStorage:s,updateStationPrompt:none};
- runInNewContext(saveRestore+advance+enter+resumeEvents+tick,ctx);
+ runInNewContext(routeAccess+saveRestore+advance+enter+resumeEvents+tick,ctx);
  return {ctx,events,call:code=>runInNewContext(code,ctx)};
 }
 function board(f,s,through=true){
@@ -110,4 +112,28 @@ test('pre-patch manual save with no vehicle or cycle restores only the exact ori
   assert.equal(r.ctx.canvas.dataset.busVehicle,undefined);
   assert.match(r.ctx.busCaption.textContent,/无法核验/);
  }
+});
+
+test('same-document tick consumes changing event snapshot, keeps the original seat and recovers without substitution',()=>{
+ const f=fixture(),s=memory(),p=board(f,s,false),ride=readBoardedRide(s,scope);
+ const a=f.net.point(f.stops.get(ride.from)),b=f.net.point(f.stops.get(ride.to)),
+  midpoint=(a.x+b.x)/2,closure={l:midpoint-40,r:midpoint+40,t:a.y-130,b:a.y-20};
+ let events=[{bounds:closure}];
+ p.ctx.society.tradeSnapshot=()=>({associations:{events}});
+ p.ctx.assemblyBounds=e=>e.bounds;
+ const tick=()=>{p.ctx.wall+=100;p.ctx.phase+=100;p.call('updateSilverBus(phase)')};
+ tick();
+ assert.equal(p.ctx.canvas.dataset.busVehicle,undefined);
+ assert.equal(p.ctx.silverRide.groundBlocked,true);
+ assert.equal(p.ctx.silverRide.vehicleId,vehicle);
+ assert.equal(readBoardedRide(s,scope).vehicleId,vehicle);
+ assert.equal(readBoardedRide(s,scope).arrivalPhase,ride.arrivalPhase);
+ assert.match(p.ctx.busCaption.textContent,/无法核验/);
+ events=undefined;tick();
+ assert.equal(p.ctx.canvas.dataset.busVehicle,undefined,'missing initial event snapshot must wait, not change vehicles');
+ events=[];tick();
+ assert.equal(p.ctx.silverRide.groundBlocked,false);
+ assert.equal(p.ctx.canvas.dataset.busVehicle,vehicle);
+ assert.equal(p.ctx.canvas.dataset.busRoute,route);
+ assert.equal(readBoardedRide(s,scope).arrivalPhase,ride.arrivalPhase);
 });

@@ -207,6 +207,24 @@ def check(browser):
     app.locator('[data-tab="homes"]').click()
     app.locator('#inspection > summary').click()
     expect(app.locator('#remodelBeds')).to_be_visible(timeout=12000)
+    app.locator('#originalLayouts > summary').click()
+    panel=app.locator('[data-urban-apartment-read-only]')
+    for room in [101,102,104]:
+        address='road-905051661#'+str(room)
+        panel.get_by_role('searchbox',name='住宅门牌或房号').fill(address)
+        panel.get_by_role('button',name='核对房号').click()
+        row=panel.locator('[data-apartment-home-id="'+address+'"][data-apartment-layout="independent-studios"]')
+        if room==104:
+            expect(panel.get_by_role('status')).to_contain_text('所查房号未核验')
+            expect(row).to_have_count(0)
+        else:
+            expect(row).to_be_visible()
+            expect(row).to_have_attribute('data-apartment-group','road-905051661:1')
+            expect(row).to_contain_text('物理床位')
+            expect(row).to_contain_text('未核验')
+    panel.get_by_role('button',name='查看所在街区').click()
+    expect(panel.get_by_role('status')).to_contain_text('个已核物理楼层组')
+    app.locator('#originalLayouts > summary').click()
     app.locator('#lookupSplit').click()
     expect(app.locator('#lookupStatus')).to_contain_text('已定位')
     expect(app.locator('#remodelBeds')).to_have_value('1')
@@ -273,7 +291,9 @@ def check(browser):
         expect(page.locator('#trip')).to_have_text('找地点')
         assert '/world63-assets/city2d-area-prices.js' not in requests
         assert not any('_labs' in p or p.startswith('/lab') for p in requests)
-        assert ctx.request.get(origin+'/world63-assets/city2d-urban-apartment-catalogue.js').status==404
+        for module in ['city2d-urban-apartment-catalogue.js','city2d-urban-apartment-panel.js']:
+            for prefix in ['/','/world63-assets/']:
+                assert ctx.request.get(origin+prefix+module+'?v=old').status==404
         assert ctx.request.get(origin+'/world63-assets/_labs/national-life').status==404
         page.locator('#trip').click()
         expect(page.locator('#travel')).to_be_visible()
@@ -319,7 +339,7 @@ def check(browser):
         go.click()
         expect(page.locator('#findMapDestination')).to_have_value(term)
         expect(page.locator('#localLivingCosts')).not_to_have_attribute('open','')
-        assert not any('_labs' in p or 'national-life' in p or 'urban-apartment-catalogue' in p or '55555' in p for p in requests)
+        assert not any('_labs' in p or 'national-life' in p or 'urban-apartment-' in p or '55555' in p for p in requests)
         print('Player prices, budget, privacy and native map search passed',term,flush=True)
         assert not errors,errors
     except Exception:

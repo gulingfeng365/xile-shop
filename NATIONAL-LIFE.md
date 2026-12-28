@@ -1,6 +1,6 @@
 # 喜乐.shop 全国民生与玩家生活预算
 
-本分支将 R643 全国民生模块接到 63 城集成分支，已同步到 `74855c74999c4974d357685ae7dd149b93071827`，保留该版本的地图引擎和 NPC 场景优化。人口、家庭和收入使用同一 C38 历史截面的匿名统计，覆盖 63 城、296 区、2,500 万人、13,227,834 户，含 5,463,382 个单人户。切换城市只改变查看范围。
+全国民生模块接入 63 城集成分支 `integration/xl-63-single-signup-cutover`，沿用现有地图引擎、交通和 NPC 场景。人口、家庭和收入使用同一 C38 历史截面的匿名统计，覆盖 63 城、296 区、2,500 万人、13,227,834 户，含 5,463,382 个单人户。切换城市只改变查看范围。
 
 ## 全国覆盖核验
 
@@ -10,8 +10,9 @@
 
 ## 游戏入口与权限
 
-- 普通玩家可在 `/open-world` 的「找地点 → 本区房价与生活预算」比较当前片区的城乡、床位和品质。按需载入 296 区共 7,104 组参考价。收入只用于当前面板的预算运算，收起、关闭和离开页面时清空。可把本市的面包房、中心医院和各学段最近的学校填入原有搜索框，路线和到访仍用游戏原流程。
-- 「本市可见挂牌」使用同一登录会话已获得的公寓交易报价和面包房公开报价。只展示本市可见套数、七天租金区间、售价区间、营养餐单价和库存，不列住户、房号或户型图。没有可见报价不代表全市空置为零。七天开支合计使用本市七天租金区间、面包房当前单价和日常开支。家庭月收入按 7/30 折算，以其中 30% 计算租金上限，另外统计扣掉本周餐食及日常开支后仍可负担的套数。现货不足时显示缺口。挂牌没有户型筛选，片区 30 天参考月租单独显示。没有新增交易请求或授权。
+- 普通玩家可在 `/open-world` 的「找地点 → 本区房价与生活预算」比较当前片区的城乡、床位和品质。按需载入 296 区共 7,104 组参考价。收入只用于当前面板的预算运算，收起、关闭、切换身份、变更片区或将页面切到后台时清空。可把本市的面包房、中心医院和各学段最近的学校填入原有搜索框，路线和到访仍用游戏原流程。
+- 「本市可见挂牌」使用同一登录会话已获得的公寓交易报价和面包房公开报价。只展示本市可见套数、七天租金区间、售价区间、营养餐单价和库存，不列住户、房号或户型图。没有可见报价不代表全市空置为零。七天开支合计使用本市七天租金区间、面包房当前单价和日常开支。家庭月收入按 7/30 折算，以其中 30% 计算租金上限，另外统计扣掉本周餐食及日常开支后仍可负担的套数。现货不足时显示缺口。挂牌没有户型筛选，片区 30 天参考月租单独显示。若上一次收到的是写入回执，面板至多请求一次普通只读刷新。不会提交交易或授予新权限。
+- 原图房号及户型查询只保留在站长实验室。选择「住宅供给」与具体城市，展开「旧房改造与原街区门牌核验 → 核对原图房号与同层可用户型」即可查原图门牌和楼层。玩家地图不打包查询面板或目录，站点根路径也不提供这两个模块。原有获准居住和室内活动不变。
 - 站长登录后进入 `/lab#national-life`。页面和 `/_labs/national-life` 都经过现有站长权限校验，访客及普通玩家返回 404。开发页使用匿名统计与物理索引，不读取个人存档，不写入正式人口、房产、租约、金融账本或世界时钟，也不授予分房或入户权限。开发初始化、旧房改造、路网和正式运行规则见[项目规则](development/PROJECT_RULES.md#开发期初始化与正常运行)。
 - 2,500 万人为游戏设计截面，不能当成正式世界已完成初始化的角色数。下面的补建、租赁、服务和年度指标均为开发推演。提交集成分支不会自动更新官网。
 
@@ -22,11 +23,13 @@
 ```sh
 node tools/build-national-life.mjs --lab
 node tools/national-area-prices.mjs --check
-node --test --test-isolation=none tools/national-area-prices.test.mjs tools/national-lab-access.test.mjs tools/national-map-assets.test.mjs
+CITY_NATIONAL=1 node --test --test-isolation=none tools/national-area-prices.test.mjs tools/national-lab-access.test.mjs tools/national-map-assets.test.mjs tools/area-budget-public.test.mjs tools/national-budget-session.test.mjs
 node tools/national-game-check.mjs
 ```
 
-游戏资源走 63 城现有的压缩资源表。`nationalMapAssets(files)` 生成传给 `world63OwnerEntry` 的资源集合，会移除旧户型目录并核对其余模块没有依赖。对已有本地 Worker 制品，可运行 `node tools/national-map-assets.mjs 路径` 只读检查。集成方可调用 `composeNationalMapWorker(worker)` 取得 `candidate` 和 `report`，保留原制品作回退。脚本只改地图入口对应片段、入口缓存版本、预算面板和旧目录所在的四个资源位置，校验逆向恢复与原始文件完全相同，遇到并行改动冲突即停止。它不发布服务。旧的通用构建脚本预期较早的页面结构，不能用于此集成基线。
+玩家资源采用 63 城的压缩资源表。`national-game-check.mjs` 调用 `python3 tools/build-city2d-worker.py --world63-owner-rollout` 构建本地玩家包，验证 `nationalMapAssets(files)` 无须二次修改。只有展开预算时才加载 `city2d-area-budget.js` 和 `city2d-area-prices.js`。不要用本地整包覆盖现役 Worker。
+
+对于已保存的 #942 或已叠加 #1118 的旧包，使用 `node tools/national-map-assets.mjs <本地文件> <已独立确认的父文件SHA256>` 离线复核。组合器 `await composeNationalMapWorker(worker, {parentSHA})` 返回 `candidate`、`report` 和 `rollback`。它更新搜索窗和脚本版本，从玩家资源表撤下旧查询面板和目录，保留原室内模块及其他资源。已存在的预算和报价按原字节保留。未知版本、重复键、冲突资源及残留引用会中止组合。仅对摘要完全匹配的候选调用 `await rollback(candidate)` 才能还原原包。此操作不发布服务。
 
 单独复核离线开发页时可运行 `node tools/build-national-life.mjs`，默认输出 `national-life-dev-25m.html`。此文件和开发索引均不得放到公开静态目录。
 

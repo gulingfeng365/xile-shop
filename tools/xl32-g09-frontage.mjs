@@ -11,26 +11,31 @@ function swap(source,mark,replacement){
   return source.replace(mark,()=>replacement);
 }
 
-const anchor='function repairResidentialEntrances(tile){';
-const same='if(records[id]?.phase!==development[id]?.phase&&byDoor.has(id))changed.add(byDoor.get(id).key)';
-const cached="if(byDoor.has(id)&&(records[id]?.phase!==development[id]?.phase||\n"+
-  "          records[id]?.phase==='open'&&records[id].kind!==development[id]?.kind))changed.add(byDoor.get(id).key)";
-const entrance='linkRoads(tile);repairResidentialEntrances(tile)';
-const edits=[
- ['import {coreStops} from','import {coreStops,blocker} from'],
- ['import {sites,structure,byDoor} from','import {sites,structure,byDoor,builds} from'],
- [anchor,[streetEntry.toString(),repairWorkplaceFrontage.toString(),anchor].join('\n')],
- [same,cached],
- [entrance,entrance+';repairWorkplaceFrontage(tile,development,world)'],
-];
+// Retain the newer record argument when testing frontage changes on
+// rebuilt residences. Older signed map snapshots use the one-argument hook.
+function frontageEdits(source){
+  const args=source.includes('function repairResidentialEntrances(tile,record){')?'tile,record':'tile';
+  const anchor='function repairResidentialEntrances('+args+'){';
+  const same='if(records[id]?.phase!==development[id]?.phase&&byDoor.has(id))changed.add(byDoor.get(id).key)';
+  const cached="if(byDoor.has(id)&&(records[id]?.phase!==development[id]?.phase||\n"+
+    "          records[id]?.phase==='open'&&records[id].kind!==development[id]?.kind))changed.add(byDoor.get(id).key)";
+  const entrance='linkRoads(tile);repairResidentialEntrances('+args+')';
+  return [
+   ['import {coreStops} from','import {coreStops,blocker} from'],
+   ['import {sites,structure,byDoor} from','import {sites,structure,byDoor,builds} from'],
+   [anchor,[streetEntry.toString(),repairWorkplaceFrontage.toString(),anchor].join('\n')],
+   [same,cached],
+   [entrance,entrance+';repairWorkplaceFrontage(tile,development,world)'],
+  ];
+}
 export function patchFrontage(source,expected){
   if(!expected || sha(source)!==expected || source.includes('repairWorkplaceFrontage'))
     throw Error('unexpected map baseline');
-  return edits.reduce((out,[before,after])=>swap(out,before,after),source);
+  return frontageEdits(source).reduce((out,[before,after])=>swap(out,before,after),source);
 }
 export function unpatchFrontage(source){
   if(!source.includes('repairWorkplaceFrontage'))return source;
-  const prior=[...edits].reverse().reduce((out,[before,after])=>swap(out,after,before),source);
+  const prior=frontageEdits(source).reverse().reduce((out,[before,after])=>swap(out,after,before),source);
   if(patchFrontage(prior,sha(prior))!==source)throw Error('frontage inverse mismatch');
   return prior;
 }

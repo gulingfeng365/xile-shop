@@ -75,7 +75,7 @@ export function settleWorkforce(s,log){
  }
  return locals
 }
-export function rosterEntry(s,i,r){
+function scheduledCandidate(s,i,r){
  const index=i*5+r,n=s.npcs[index]||{};
  const profile=identity('civic-'+index);
  const note=s.routines?.['civic-'+index];
@@ -83,7 +83,45 @@ export function rosterEntry(s,i,r){
  const inactive=!s.firms[i].open||s.firms[i].sealed;
  const activity=profile?activityAt(profile,routinePhase(profile,s.now,delayAt(note,s.now)).index,
   n,inactive,active,note,s.now):active?'代班':n.activity;
+ return {index,n,active,activity}
+}
+// Trusted simulation only. The HTTP projection uses publicCrew below.
+export function rosterEntry(s,i,r){
+ const {index,n,active,activity}=scheduledCandidate(s,i,r);
  const record=n.students?.self||n.students?.child;
  const study=record&&(n.students.child?'孩子':'进修')+' · '+schools[record.school].name+' · '+record.comment;
  return {...resident(i,r),study,index,plan:n.plan,familyVisit:n.familyVisit,receipt:n.receipt,coverStart:active?n.coverStart:undefined,coverUntil:active?n.coverUntil:undefined,pastime:n.leisure?.active?.until>s.now?n.leisure.active:undefined,recent:n.daily?.last,memory:n.memory,detained:inCustody(n.armory?.case),resting:n.knockedOutUntil>s.now,foundItem:n.foundProperty?.firm,activity,household:n.household,energy:n.energy,meal:n.meal}
+}
+
+const publicActivity=new Map([
+ ['代班','代班'],['在岗','在岗'],['在工作地点','在岗'],['等同事','在岗'],
+ ['出门通勤','通勤中'],['去交班','通勤中'],['准备出门','通勤中'],
+ ['下班买饭','外出'],['选购晚餐','外出'],['去买饭','外出'],['挑选面包','外出'],
+ ['前往亲友家','外出'],['在校门等家人','外出'],['探亲','外出'],['去见亲友','外出'],
+ ['等家人','外出'],['前往医院','外出'],['复诊','外出'],['和家人聊天','外出'],['给家人留话','外出'],
+ ['买好饭回家','返家'],['回家','返家'],['避雨回家','返家'],['提早回家','返家'],
+ ['在家门口','休息中'],['在家休息','休息中'],['在家吃晚饭','休息中'],
+ ['购买晚餐','外出'],['回家探亲','外出'],['去求职','求职中'],['求职登记','求职中']
+]);
+// Publish exactly three candidate fields. Never assemble a private profile
+// before this filter, even if an old school or receipt record is malformed.
+export function publicCrewEntry(s,i,r){
+ const {index,n,active,activity}=scheduledCandidate(s,i,r);
+ const unavailable=inCustody(n.armory?.case)||n.knockedOutUntil>s.now;
+ const candidate={index,name:resident(i,r).name,activity:unavailable?'暂不在场':publicActivity.get(activity)??'待命'};
+ const cover=active&&Number.isSafeInteger(n.coverStart)&&n.coverStart>=0&&n.coverStart<=s.now&&
+  Number.isSafeInteger(n.coverUntil)&&n.coverUntil>0&&Number.isSafeInteger(n.coverUntil*14_400_000)&&
+  n.coverStart<n.coverUntil*14_400_000;
+ const scene=unavailable?{unavailable:true}:{
+  ...(n.plan?.visit==='home'?{returnHome:true}:{}),
+  ...(activity==='购买晚餐'?{shopWalk:true}:{}),
+  ...(cover?{coverStart:n.coverStart,coverUntil:n.coverUntil}:{})
+ };
+ return {candidate,scene:Object.keys(scene).length?scene:null}
+}
+export function publicCrew(s,i,roles){
+ if(!roles)return {crew:undefined,sceneCrew:undefined};
+ const rows=roles.map((_,role)=>publicCrewEntry(s,i,role));
+ return {crew:rows.map(row=>row.candidate),
+  sceneCrew:rows.some(row=>row.scene)?rows.map(row=>row.scene):undefined}
 }

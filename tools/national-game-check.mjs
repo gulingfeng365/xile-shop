@@ -1,10 +1,9 @@
 // Real game entry and Pages lab gate, synthetic identities in an in-memory
 // database only. One loopback service for the life of the browser child.
 import assert from 'node:assert/strict';
-import {readFileSync,readdirSync} from 'node:fs';
+import {readFileSync} from 'node:fs';
 import {createServer} from 'node:http';
-import {spawn} from 'node:child_process';
-import {gzipSync} from 'node:zlib';
+import {execFileSync,spawn} from 'node:child_process';
 import {once} from 'node:events';
 import pages from '../site/_worker.js';
 import {nationalMapAssets} from './national-map-assets.mjs';
@@ -14,26 +13,15 @@ const {world63OwnerEntry}=await import('../development/society/world63-owner-ent
 const {initializePausedNationalWorld}=await import('../development/society/fresh-national-world.mjs');
 const {newBlankPlayer}=await import('../development/society/player-shape.mjs');
 const read=file=>readFileSync('site/'+file,'utf8');
-const files={};
-for(const name of readdirSync('site')){
- if(!/^(?:open-world\.html|city-lab-engine\.mjs|city2d(?:-[a-z0-9-]+)?\.(?:m?js|css)|rural-parcel-shard-[A-Z0-9-]+\.js)$/.test(name))continue;
- let source=read(name);
- // Same endpoint and mode changes as the namespaced city2d build. This
- // checkout already contains the current open-world.html header and loader.
- if(name==='city2d-society.js'){
-   const before="fetch(url,command?{method:'POST',headers:{'Content-Type':'application/json'},body:heartbeat?requestBody():pending.body,...(command.type==='stride'&&command.run===false?{keepalive:true}:{})}:{})";
-   assert.ok(source.includes(before));
-   source=source.replace("const endpoint='/api/world/society';","const endpoint='/api/world/world63/society';")
-     .replace(before,before.replace("'application/json'","'application/json','X-Xile-Map-Mode':'national-63'").replace(/:\{\}\)$/,":{headers:{'X-Xile-Map-Mode':'national-63'}})"));
- }
- if(name==='city2d-online.js')
-   source=source.replace("'/api/world/society/presence'","'/api/world/world63/society/presence'")
-      .replace("headers:{'Content-Type':'application/json'}","headers:{'Content-Type':'application/json','X-Xile-Map-Mode':'national-63'}");
- files['/'+name]=gzipSync(source).toString('base64');
-}
+// Use the same registry and mode transforms as the clean player build.
+const build=execFileSync(process.env.PYTHON??'python3',['tools/build-city2d-worker.py','--world63-owner-rollout'],
+ {encoding:'utf8',maxBuffer:16_000_000});
+const prefix='const files = ';
+assert.ok(build.startsWith(prefix));
+const files=JSON.parse(build.slice(prefix.length,build.indexOf(';\n')));
 const assets=nationalMapAssets(files);
-assert.deepEqual(assets.changed,['/city2d-urban-apartment-catalogue.js']);
-assert.deepEqual(nationalMapAssets(assets.files).changed,[]);
+assert.deepEqual(assets.changed,[]);
+for(const name of ['panel','catalogue'])assert.ok(!Object.hasOwn(files,'/city2d-urban-apartment-'+name+'.js'));
 const game=world63OwnerEntry(assets.files);
 const env=sandbox(':memory:'),clockBase=1802480205842;
 let started=0;

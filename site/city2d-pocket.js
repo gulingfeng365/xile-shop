@@ -619,15 +619,24 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
    refresh:()=>{refreshKit();renderMapBag();void refreshShelf()}
   });
  }
- open.onclick=()=>{
+ // Both direct shortcuts read the same existing scoped private backpack.
+ // The owned-items tab is restored before selecting its category, including
+ // after a user previously viewed the catalog; neither shortcut equips items.
+ const equipmentShortcut=byId('equipmentShortcut');
+ function openOfficialBag(category='pocket'){
   clear();
-  if(official){
-   const pocketTab=byId('kitCategoryTabs')?.querySelector('[data-kit-tab="pocket"]');
-   pocketTab?.click();
-   if(!sheet.open)sheet.showModal();
-   sheet.scrollTop=0;bagView.open();void refreshOwnerEquipment();return
-  }
-  supplies(dialog);intro.textContent='装备后按 J，或用屏幕右侧的操作盘。';dialog.showModal()
+  byId('armoryTabs')?.querySelector('[data-armory-tab="owned"]')?.click();
+  byId('kitCategoryTabs')?.querySelector('[data-kit-tab="'+category+'"]')?.click();
+  if(!sheet.open)sheet.showModal();
+  sheet.scrollTop=0;bagView.open();void refreshOwnerEquipment();
+ }
+ if(official&&equipmentShortcut&&!document.body.hasAttribute('data-world63-auth-readonly')){
+  equipmentShortcut.hidden=false;
+  equipmentShortcut.onclick=()=>openOfficialBag('armor');
+ }
+ open.onclick=()=>{
+  if(official){openOfficialBag();return}
+  clear();supplies(dialog);intro.textContent='装备后按 J，或用屏幕右侧的操作盘。';dialog.showModal()
  };
  for(const [item,name,hint] of [...items,['','空手','把物品收回背包。']]){
   const b=document.createElement('button'),small=document.createElement('small');
@@ -1012,15 +1021,28 @@ export function installWorld63Phone({link,dialog,frame,scope,submit,refreshPosit
  async function send(command){
   if(!command||posting||data?.paused!==false||!same())return;
   const token=Symbol();posting=token;render();
-  const n=sequence;
+  const n=sequence;let sent=false;
   try{
-   await refreshPosition();
+   // The assigned officer can explicitly release away from the scene.
+   // Do not make that existing action wait for location synchronization.
+   const release=command.type==='legal'&&command.op==='releaseCall';
+   const position=release?null:await refreshPosition();
    if(!same(n))return;
+   // Stages requiring presence still need a positively acknowledged
+   // refresh. The ordinary call's location submission is unchanged.
+   if(command.type==='legal'&&['reviewCall','finishCallReview','dispatchCall','departCall','arriveCall','resolveCall'].includes(command.op)&&position!==true){
+    status.textContent='尚未确认当前位置，未提交本次勤务操作。请在所需地点重试。';
+    return
+   }
+   sent=true;
    const result=await submit(command);
    if(!same(n))return;
    await read(result?.error||(result?.me?'请求已提交，回执以接警台记录为准。':'未确认提交结果，请查看正式记录。'));
   }catch{
-   if(same(n))await read('未确认提交结果，请查看正式记录。');
+   if(same(n)){
+    if(sent)await read('未确认提交结果，请查看正式记录。');
+    else status.textContent='位置同步暂不可用，未提交请求。请稍后重试。'
+   }
   }finally{
    if(posting===token){posting=null;render()}
   }
@@ -1047,6 +1069,11 @@ export function installCompactMapTools(view,tools,toggle,inventory){
   view.toggleAttribute('data-map-tools-open',open);
   toggle.setAttribute('aria-expanded',String(open));
  };
+ // New official shell has two direct item shortcuts, so the old disclosure
+ // has no remaining content. Keep the legacy shell behavior unchanged.
+ if(tools.querySelector?.('#equipmentShortcut')&&doc.body?.hasAttribute('data-world63-owner-play')){
+  set(false);toggle.hidden=true;return;
+ }
  toggle.addEventListener('click',()=>set(!expanded()));
  tools.addEventListener('click',e=>{
   const tapped=e.target.closest?.('button');

@@ -163,6 +163,13 @@ export function progressPoliceCombat(s,downAtStart){
  for(const [actor,p] of Object.entries(s.people||{})){
   const a=p.armory,c=a?.case;
   if(!c||inCustody(c))continue;
+  // The simulated response is advanced by committed world time, never by
+  // the number of reads/retries. A newly accepted dispatch waits for its
+  // modeled arrival; an old or equal sample must not generate movement.
+  const last=Math.max(Number.isFinite(c.arrival)?c.arrival:-Infinity,
+   Number.isFinite(c.policeAt)?c.policeAt:-Infinity);
+  if(!Number.isFinite(last)||!Number.isFinite(s.now)||s.now<=last)continue;
+  const dt=Math.min(8,(s.now-last)/seconds);
   const stars=wantedStars(c.level);
   const spot=playerSpot(p,{x:c.target?.x,y:c.target?.y,room:c.room});
   if(!spot)continue;
@@ -170,10 +177,8 @@ export function progressPoliceCombat(s,downAtStart){
   const moved=Math.hypot((c.target?.x??spot.x)-spot.x,(c.target?.y??spot.y)-spot.y);
   const cooperating=moved<10;
   c.target={x:spot.x,y:spot.y};
-  const last=Number.isFinite(c.policeAt)?c.policeAt:(c.arrival??s.now);
-  const dt=Math.max(0,Math.min(8,(s.now-last)/seconds));
   c.policeAt=s.now;
-  const maxStep=POLICE_PURSUIT_SPEED*Math.max(dt,1/60);
+  const maxStep=POLICE_PURSUIT_SPEED*dt;
   const standoff=policeStandoff(c);
   const lead=officerAt(c,s.now);
   c.chaseFrom={x:lead.x,y:lead.y};
@@ -203,7 +208,7 @@ export function progressPoliceCombat(s,downAtStart){
   if(c.cruiser){
    const hold=Math.max(118,standoff+26);
    if(distance(c.cruiser,spot)>hold){
-    if(stepToward(c.cruiser,flankPoint(spot,2,3,hold),Math.min(maxStep,64*Math.max(dt,1/30))))changed=true;
+    if(stepToward(c.cruiser,flankPoint(spot,2,3,hold),Math.min(maxStep,64*dt)))changed=true;
    }
    c.cruiser.siren=true;
   }

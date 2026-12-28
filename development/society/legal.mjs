@@ -33,7 +33,20 @@ function report(s,event,reporter){
 const reviewLease=180000,shiftFreshness=600000,dispatchLease=1800000;
 const identity=p=>p&&Number.isSafeInteger(p.generation??1)&&(p.generation??1)>0&&
  (p.cid==null||typeof p.cid==='string'&&p.cid.length>0)?[p.generation??1,p.cid??null]:null;
-const sameIdentity=(p,scope)=>{const i=identity(p);return !!i&&Array.isArray(scope)&&i[0]===scope[0]&&i[1]===scope[1]};
+const sameIdentity=(p,scope)=>{const i=identity(p);return !!i&&Array.isArray(scope)&&scope.length===2&&i[0]===scope[0]&&i[1]===scope[1]};
+function scopedSubject(p,call){
+ const scope=call?.subjectScope;
+ return Array.isArray(scope)&&scope.length===2&&sameIdentity(p,scope);
+}
+function ownCall(p){
+ const call=p?.policeCall;
+ if(!call||typeof call!=='object'||!Number.isSafeInteger(call.at)||call.at<0)return null;
+ if(Object.hasOwn(call,'subjectScope'))return scopedSubject(p,call)?call:null;
+ // Only a first-generation role which still has no CID may see the old
+ // unbound summary. This compatibility path does not grant desk authority.
+ const current=identity(p);
+ return current?.[0]===1&&current[1]===null?call:null;
+}
 const finalDispatch=d=>!!(d?.resolvedAt!=null||d?.interruptedAt!=null);
 function deskCity(location){
  if(!national||location?.room!=='street'||![location.x,location.y].every(Number.isSafeInteger))return null;
@@ -58,7 +71,7 @@ function policeEmployee(s,id,now){
 }
 function reviewOfficer(s,id,now,spot){
  const city=policeEmployee(s,id,now);
- if(city==null||s.people[id].work.offSite!==false||
+ if(city==null||!identity(s.people[id])||s.people[id].work.offSite!==false||
   spot!==undefined&&spot?.room!==address(city,1).id+':1')return null;
  return city;
 }
@@ -153,8 +166,9 @@ function handleField(s,id,a,spot,check,formal,clock){
 const reviewLocation=(call,now)=>Number.isSafeInteger(call?.number)&&call.number>0&&
  Number.isSafeInteger(call.at)&&call.at<=now&&helpKinds.has(call.kind)?deskCity(call.location):null;
 function activeReview(s,call,city,now){
- const r=call?.review;
- return city!=null&&r&&typeof r.actor==='string'&&Number.isSafeInteger(r.at)&&r.at>=call.at&&r.at<=now&&
+ const r=call?.review,scope=r?.actorScope;
+ return city!=null&&r&&typeof r.actor==='string'&&Object.hasOwn(s.people,r.actor)&&
+  Array.isArray(scope)&&scope.length===2&&sameIdentity(s.people[r.actor],scope)&&Number.isSafeInteger(r.at)&&r.at>=call.at&&r.at<=now&&
   Number.isSafeInteger(r.until)&&r.until-r.at===reviewLease&&r.until>now&&reviewOfficer(s,r.actor,now)===city;
 }
 const finishedReview=(call,now)=>!!(call?.review&&Number.isSafeInteger(call.review.finishedAt)&&
@@ -163,18 +177,19 @@ function handleReview(s,id,a,spot,check,formal){
  check(formal,'仅正式游戏接警台可接手核实');
  const city=reviewOfficer(s,id,s.now,spot??null);
  check(city!=null,'须由已到本市警察局的一楼正式在岗人员操作');
+ const actorScope=identity(s.people[id]);
+ check(actorScope,'当前警员角色身份尚未确认');
  check(Number.isSafeInteger(a.number)&&a.number>0,'请选择待核实来电');
  const target=Object.entries(s.people).find(([caller,q])=>caller!==id&&q.policeCall?.number===a.number);
  const call=target?.[1]?.policeCall;
- check(reviewLocation(call,s.now)===city&&(!call.subjectScope||sameIdentity(target?.[1],call.subjectScope)),'这条接警记录不存在或未归属本市');
+ check(reviewLocation(call,s.now)===city&&scopedSubject(target?.[1],call),'这条接警记录不存在或未归属本市');
  check(!finishedReview(call,s.now)&&call.dispatch?.resolvedAt==null,'这条接警记录已处理完成');
  check(!dispatchActive(s,target[0],call,s.now),'这条记录已有有效出警任务');
  if(a.op==='dispatchCall'){
   check(activeReview(s,call,city,s.now)&&call.review.actor===id,'须由本市当前接手核实人员分配');
   check(!fieldFor(s,id,s.now)&&!(s.people[id].work.post?.until>s.now),'请先完成或退回本人的现有现场勤务');
-  check(sameIdentity(target[1],call.subjectScope)&&identity(s.people[id]),'来电或警员身份已变化；请重新登记');
   dispatchHistory(call,s.now);
-  call.dispatch={actor:id,actorScope:identity(s.people[id]),dispatchAt:s.now,until:s.now+dispatchLease};
+  call.dispatch={actor:id,actorScope,dispatchAt:s.now,until:s.now+dispatchLease};
   s.people[id].work.policeDispatch={caller:target[0],number:call.number,at:s.now};
   return '已分派本人的现场勤务，尚未出发。';
  }
@@ -185,7 +200,7 @@ function handleReview(s,id,a,spot,check,formal){
  }
  check(!activeReview(s,call,city,s.now),'这条记录已经有人接手核实');
  dispatchHistory(call,s.now);
- call.review={actor:id,at:s.now,until:s.now+reviewLease};
+ call.review={actor:id,actorScope,at:s.now,until:s.now+reviewLease};
  return '已接手核实这条游戏接警记录，未派警。';
 }
 // Presence scopes visible scene notices; it is not proof of any new offense.
@@ -193,9 +208,10 @@ export async function caseDesk(db,s,id,{worldMs,paused},formal=false){
  const presence=actor=>db.prepare('SELECT room,x,y,alias FROM society_presence WHERE actor=? AND vehicle=0 AND seen>?')
   .bind(actor,walkingPresenceSince()).first();
  const at=await presence(id);
- const clocked={...s,now:worldMs},law=codeView(s,Object.hasOwn(s.people,id)?s.people[id]:{});
- const own=Object.hasOwn(s.people,id)?s.people[id]?.policeCall:null;
- const incomingCity=formal?reviewLocation(own,worldMs):null;
+ const me=Object.hasOwn(s.people,id)?s.people[id]:null;
+ const clocked={...s,now:worldMs},law=codeView(s,me??{});
+ const own=ownCall(me),currentSubject=formal&&scopedSubject(me,own);
+ const incomingCity=currentSubject?reviewLocation(own,worldMs):null;
  const finished=incomingCity!=null&&finishedReview(own,worldMs);
  const activeField=formal?fieldFor(s,id,worldMs):null;
  const assigned=!finished&&activeReview(s,own,incomingCity,worldMs)&&
@@ -203,12 +219,12 @@ export async function caseDesk(db,s,id,{worldMs,paused},formal=false){
  const city=formal?reviewOfficer(s,id,worldMs,at??null):null;
  const queue=city==null?null:Object.entries(s.people).flatMap(([caller,p])=>{
   const q=p.policeCall;
-  if(caller===id||reviewLocation(q,worldMs)!==city||q.subjectScope&&!sameIdentity(p,q.subjectScope)||finishedReview(q,worldMs)||q.dispatch?.resolvedAt!=null||dispatchActive(s,caller,q,worldMs))return [];
+  if(caller===id||reviewLocation(q,worldMs)!==city||!scopedSubject(p,q)||finishedReview(q,worldMs)||q.dispatch?.resolvedAt!=null||dispatchActive(s,caller,q,worldMs))return [];
   const active=activeReview(s,q,city,worldMs);
   return !active||q.review.actor===id
    ?[{number:q.number,at:q.at,reason:helpKinds.get(q.kind),...(active?{mine:true}:{})}]:[];
  }).sort((a,b)=>Number(!!b.mine)-Number(!!a.mine)||a.at-b.at||a.number-b.number).slice(0,12);
- const d=formal&&sameIdentity(s.people[id],own?.subjectScope)?own?.dispatch:null;
+ const d=currentSubject?own.dispatch:null;
  const dispatchStatus=d?(d.resolvedAt!=null?'dispatch-completed':
   d.interruptedAt!=null||!dispatchActive(s,id,own,worldMs)?'dispatch-interrupted':
   d.arrivedAt!=null?'dispatch-arrived':d.departedAt!=null?'dispatch-departed':'dispatch-assigned'):null;
@@ -230,14 +246,20 @@ export async function caseDesk(db,s,id,{worldMs,paused},formal=false){
 const helpKinds=new Map([['hazard','现场险情'],['property','财物纠纷'],['help','请求协助']]);
 function recordPoliceCall(s,id,p,a,spot,check,formal){
  check(helpKinds.has(a.kind),'请选择报警事由');
- check(!dispatchActive(s,id,p.policeCall,s.now),'现有出警任务尚未结束，请等待处理或由警员退回');
- check(!p.policeCall||s.now>=p.policeCall.at+180000,'接警台已收到你的请求，请稍后再拨');
+ const subjectScope=identity(p),current=ownCall(p);
+ check(subjectScope,'当前角色身份尚未确认');
+ check(!dispatchActive(s,id,current,s.now),'现有出警任务尚未结束，请等待处理或由警员退回');
+ // Review leases can start late and outlive the original caller cooldown.
+ const inReview=scopedSubject(p,current)&&current.review?.actor!==id&&current.dispatch?.resolvedAt==null&&
+  !finishedReview(current,s.now)&&activeReview(s,current,reviewLocation(current,s.now),s.now);
+ check(!inReview,'现有来电正在核实，请等待本次处理结束后再登记新请求。');
+ check(!current||s.now>=current.at+180000,'接警台已收到你的请求，请稍后再拨');
  // The caller can reach the in-game desk without a known offence. Location,
  // when present, is only a visual lead, not evidence or authority to dispatch.
  const location=typeof spot?.room==='string'&&[spot.x,spot.y].every(Number.isFinite)
   ?{room:spot.room,x:Math.round(spot.x),y:Math.round(spot.y)}:null;
  const number=formal&&deskCity(location)!=null?(s.policeDeskSeq=(s.policeDeskSeq??0)+1):null;
- p.policeCall={at:s.now,kind:a.kind,status:'awaiting-review',location,...(number!=null?{number,subjectScope:identity(p)}:{})};
+ p.policeCall={at:s.now,kind:a.kind,status:'awaiting-review',location,subjectScope,...(number!=null?{number}:{})};
  return location?'游戏接警台已记录，待核实现场。':'游戏接警台已记录；未同步到位置，暂未派警。';
 }
 
@@ -257,7 +279,7 @@ export function legalAction(s,id,p,a,spot,peers,check,log,formal=false,clock=nul
   check(status!=='law',e.enabled?'对应条文已经变更，警方不予受理':'该行为没有生效条文，警方不予受理');
   check(status!=='in-custody'&&status!=='pending','当事人已有在办案件，本案尚未受理');
   check(status==='accepted','当事人记录不存在');
-  return '已受理，警员出勤';
+  return '游戏事件已受理；本回执不确认警员出勤或到场。';
  }
  check(a.op==='verbal'&&typeof a.target==='string','请选择明确的互动对象');
  const target=peers.find(q=>q.alias===a.target)||participantsNear(s,spot).find(q=>q.id===a.target);

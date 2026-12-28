@@ -1,4 +1,5 @@
 import {address,frontage,industries,isMarketStock,towns} from './city2d-jobs.js';
+import {readPublicClock} from './city2d-world-calendar.js';
 
 export function shopDoorNotice(lot,id,firms){
  if(!lot||lot.plotId!==id||lot.site||lot.use!=='retail'||!isMarketStock(lot.sector)||
@@ -12,7 +13,7 @@ export function shopDoorNotice(lot,id,firms){
  return {id,index,city:lot.city,sector:lot.sector,name:lot.name,open:firm.open===true&&!firm.sealed,
   sealed:!!firm.sealed,product:industries[lot.sector].product,
   stock:Number.isSafeInteger(firm.stock)&&firm.stock>=0?firm.stock:null,
-  price:Number.isSafeInteger(firm.price)&&firm.price>=0?firm.price:null};
+  price:Number.isSafeInteger(firm.price)&&firm.price>0?firm.price:null};
 }
 
 // Only registered, open and supplied peers of the same retail trade are
@@ -47,6 +48,15 @@ export const licences=[
  {office:'education',desk:'办学登记',service:'参加补习',item:'补习',input:5,price:26,benefit:'每游戏日一次，增加 1 学分'}
 ];
 export const orderCost=48,openingCapital=120;
+const restockQuantity=6;
+const restockStockLimit=18;
+
+function retailStockNotice(shop){
+ if(!Number.isSafeInteger(shop.stock)||shop.stock<0)return '库存待核实，请刷新账目。';
+ if(shop.stock===0)return shop.open?'当前已售罄。':'库存为 0 份。';
+ if(shop.mine&&shop.stock<=restockQuantity)return '低库存 · 余 '+shop.stock+' 份。';
+ return '';
+}
 
 export function shopStaffingReviewLines(review){
  if(review?.source!=='owner-recorded-enterprise-books-v1'||review.readOnly!==true)return [];
@@ -76,11 +86,32 @@ export function shopStaffingReviewLines(review){
  return lines;
 }
 
+// Public-clock time is distinct from the ledger's processed instant. The
+// display never creates stock or triggers a transaction; a due but unposted
+// delivery stays explicitly pending. Only extrapolate a fresh accepted anchor.
+export function deliveryRemainingText(delivery,state,at=performance.now()){
+ if(!Number.isSafeInteger(delivery?.due)||delivery.due<0)return '到货时间尚未核实';
+ const clock=readPublicClock(state?.clock);
+ if(!clock||state?.accepted!==true||!Number.isFinite(state.receivedAt)||!Number.isFinite(at)||at<state.receivedAt)
+  return '世界时钟待同步，无法核对到货时间';
+ const rawLeft=delivery.due-clock.worldMs;
+ if(rawLeft<=0)return '已到期，待服务器结算';
+ if(at-state.receivedAt>30000||state.hidden===true)return '世界时钟待同步，无法核对到货时间';
+ if(clock.paused)return '世界已暂停 · 剩余 '+Math.ceil(rawLeft/1000)+' 游戏秒';
+ const remaining=rawLeft-(at-state.receivedAt)*clock.rate;
+ if(remaining<=0)return '按最新校时预计已到期，待服务器结算';
+ return '预计剩余 '+Math.ceil(remaining/(1000*clock.rate))+' 秒（现实时间）';
+}
+
 export function shopCounter({id,kind,society,button,title,body,actions,modal}){
  const licence=licences[kind];
- let staffingExpanded=false;
+ const foodShop=licence.office==='market';
+ let staffingExpanded=false,deliveryTimer=null;
+ const marker=Symbol('delivery-time');
  function show(data,notice=''){
+  clearInterval(deliveryTimer);deliveryTimer=null;
   if(!data)return;
+  let delivery=null;
   const shop=data.enterprises?.[id];
   const text=[notice,'个人存款 '+(data.account?.deposit??'—')+' 元'];
   title.textContent=licence.desk+' · '+(shop?shop.open?'营业中':'休息中':'待登记');
@@ -98,8 +129,12 @@ export function shopCounter({id,kind,society,button,title,body,actions,modal}){
    text.push('本址公开招募经营者。登记后个人存款转入独立经营账户，已建成的公共楼仍可进入。');
    add('登记经营 · 注资 '+openingCapital+' 元','register')
   }else{
-   text.push(shop.number,licence.benefit+' · 库存 '+shop.stock+' 份');
-   if(shop.open&&shop.stock)add(licence.service+' · '+shop.price+' 元','buy',shop.price);
+   const knownStock=Number.isSafeInteger(shop.stock)&&shop.stock>=0;
+   text.push(shop.number,licence.benefit+' · 库存 '+(foodShop&&!knownStock?'待核实':shop.stock+' 份'));
+   if(foodShop)text.push(retailStockNotice(shop));
+   const foodQuoteKnown=Number.isSafeInteger(shop.price)&&shop.price>=1&&shop.price<=200;
+   if(foodShop&&shop.open&&knownStock&&shop.stock>0&&!foodQuoteKnown)text.push('现行报价待核实，请刷新账目。');
+   if(shop.open&&(foodShop?knownStock&&shop.stock>0&&foodQuoteKnown:shop.stock))add(licence.service+' · '+shop.price+' 元','buy',shop.price);
    if(shop.mine){
     text.push('企业余额 '+shop.cash+' 元 · 累计成交 '+shop.sales+' 次');
     const books=shop.pnl;
@@ -116,9 +151,14 @@ export function shopCounter({id,kind,society,button,title,body,actions,modal}){
     if(shop.priceHistory?.length)text.push('价格档案 '+shop.priceHistory.length+' 条，现行 '+shop.price+' 元');
     if(shop.localBookings||shop.remoteBookings)
      text.push('街坊订单 · 本市 '+(shop.localBookings||0)+' 笔 · 异地预约 '+(shop.remoteBookings||0)+' 笔');
+    if(foodShop&&shop.delivery)text.push('补货在途 · 到货结算后才计入可售库存。');
     const d=shop.delivery;
-    if(d)text.push(d.source+' → '+d.carrier+' · '+d.km+' km · 约 '+Math.max(0,Math.ceil((d.due-data.now)/50000))+' 秒后到货');
-    else if(shop.stock<=18)add('进货 6 份 · 含运费 '+orderCost+' 元','order');
+    if(d){delivery=d;text.push(marker)}
+    else if((!foodShop||knownStock)&&shop.stock<=restockStockLimit){
+     if(foodShop&&(!Number.isSafeInteger(shop.cash)||shop.cash<0))text.push('进货资金待核实，请刷新账目。');
+     else if(foodShop&&shop.cash<orderCost)text.push('进货差 '+(orderCost-shop.cash)+' 元 · 每批 '+restockQuantity+' 份，含运费 '+orderCost+' 元。');
+     else add('进货 '+restockQuantity+' 份 · 含运费 '+orderCost+' 元','order');
+    }
     add(shop.open?'暂停营业':'开始营业',shop.open?'close':'open');
     if(shop.pendingPrice){
      add('审批调价至 '+shop.pendingPrice.price+' 元','approvePrice');
@@ -133,7 +173,24 @@ export function shopCounter({id,kind,society,button,title,body,actions,modal}){
     text.push(...shop.journal.slice(0,3))
    }
   }
-  add('刷新账目');body.textContent=text.filter(Boolean).join('\n')
+  add('刷新账目');
+  const lines=text.filter(Boolean);
+  if(!delivery){body.textContent=lines.join('\n');return}
+  const i=lines.indexOf(marker),node=body.ownerDocument.createTextNode('');
+  body.replaceChildren(body.ownerDocument.createTextNode(lines.slice(0,i).join('\n')+'\n'),node,
+   body.ownerDocument.createTextNode(i===lines.length-1?'':'\n'+lines.slice(i+1).join('\n')));
+  const sameDelivery=d=>d&&d.due===delivery.due&&d.source===delivery.source&&d.carrier===delivery.carrier&&d.km===delivery.km;
+  const update=()=>{
+   if(!modal.open||!node.isConnected){clearInterval(deliveryTimer);deliveryTimer=null;return}
+   const latest=society.tradeSnapshot()?.enterprises?.[id];
+   const prefix=delivery.source+' → '+delivery.carrier+' · '+delivery.km+' km · ';
+   if(latest&&(!latest.mine||!sameDelivery(latest.delivery))){node.textContent=prefix+'服务器账目已更新，请刷新账目';return}
+   let state=null;
+   // Old loaded map adapters cannot establish a fresh clock anchor.
+   if(typeof society.enterpriseDeliveryClock==='function')state=society.enterpriseDeliveryClock();
+   node.textContent=prefix+deliveryRemainingText(delivery,state);
+  };
+  update();if(node.isConnected&&modal.open)deliveryTimer=setInterval(update,500)
  }
  show(society.tradeSnapshot())
 }

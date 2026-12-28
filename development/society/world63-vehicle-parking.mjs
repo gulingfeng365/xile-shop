@@ -32,7 +32,15 @@ export function parkingMotionKey(car,identity){
  return JSON.stringify([...titleIdentity(car,identity),q.revision])
 }
 function dryHull(world,car,p){const dim=models[style(car)];return !!(p&&dim&&world.at(p.x,p.y)&&clearDriveHull(world,dim,p.x,p.y,p.angle))}
-function doorAt(world,car,p){const dim=models[style(car)];return p&&dim&&pickupDoorPoint({x:p.x,y:p.y,heading:p.angle},p.x,p.y,{halfWidth:dim[1],walkable:(x,y)=>!blocker('street',x,y,world,true),clear:(x,y,a)=>clearDriveHull(world,dim,x,y,a)})}
+function doorAt(world,car,p,exiting=false){
+ const dim=models[style(car)];
+ // Check each exit at the rounded point persisted in the pedestrian head.
+ // Otherwise a nearer road-side door can mask a walkable opposite shoulder.
+ return p&&dim&&pickupDoorPoint({x:p.x,y:p.y,heading:p.angle},p.x,p.y,{
+  halfWidth:dim[1],walkable:(x,y)=>!blocker('street',x,y,world,true)&&
+   (!exiting||parkingFootLegal(world,[Math.round(x),Math.round(y)])),
+  clear:(x,y,a)=>clearDriveHull(world,dim,x,y,a)})
+}
 function initialAnchor(world,car){
  const a=registeredDepotChooser(world,{city:car.city,model:car.model});
  return a.ok?{x:Math.round(a.pickup.x),y:Math.round(a.pickup.y),angle:a.pickup.heading}:null
@@ -206,7 +214,7 @@ export function vehicleParkingAction(s,id,p,a,spot,peers,check,world=realMap()){
  const parking=legalRegisteredPark(world,car,point);
  check(parking,'请停入标线车位或正式提车场，通过真实车门及固定障碍核验');
  vacant();
- const exit=doorAt(world,car,point);
+ const exit=doorAt(world,car,point,true);
  check(exit&&spot?.parkingContext&&parkingFootLegal(world,[Math.round(exit.x),Math.round(exit.y)])&&natural(spot.serverNow),'实际停车点没有可核的合法步行侧门');
  const revision=prior.revision+1;
  car.vehicleParking={status:'parked',pose:point,kind:parking.kind,key:parking.key,at:s.now,revision,...(prior.lastPickupProof?{lastPickupProof:prior.lastPickupProof}:{}),footHead:{title:JSON.stringify(titleIdentity(car,identity)),parkingRevision:revision,position:[Math.round(exit.x),Math.round(exit.y)],seq:0,realMs:spot.serverNow,receiptId:a.request,epochId:spot.parkingContext.epochId,epochAt:spot.parkingContext.epochAt,topologyHash:spot.parkingContext.topologyHash}};

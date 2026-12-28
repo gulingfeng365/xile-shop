@@ -722,6 +722,7 @@ const xileLabAliases = new Map([
  ['population-lab','population'],['market','market'],['story','story']
 ]);
 const xileLabRootAssets = new Set([
+ 'city2d-urban-apartment-panel.js','city2d-urban-apartment-catalogue.js',
  'story-workbench.js','story.css','story.js','services.js','services.css','receipts.js','receipts.css',
  'civic.css','civic.js','work.css','work.js','occupations.css','occupations.js','occupation-engine.js','occupation-catalog.js',
  'population-lab.css','population-lab.js','population-lab.json','market.js','city2d-world.js','city2d-fixture.js'

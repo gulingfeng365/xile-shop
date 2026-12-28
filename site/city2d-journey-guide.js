@@ -188,6 +188,48 @@ export function outwardFootSegment([x,y],{walkable,occupied,edgePassable}){
  return best;
 }
 
+// The current four-lane rural painter uses a ±17-centred 30u footway
+// outside roadHalf(), but the next 280/1350u target may already overlap
+// an unmarked transverse junction. Use the existing strip and stop before
+// that junction. No map edit, new crossing or destination substitution.
+export function surveyedRuralShoulderPath(tile,from,target,{layout,localFootwaySpan,roadPlace,groundPassable,edgePassable}){
+ if(!tile?.fourLane||!tile.rural||tile.place||tile.water||tile.lake||tile.harbor||
+    tile.network||tile.avenue||tile.busCourt||tile.footwayRail?.length||
+    !Array.isArray(from)||from.length!==2||![...from,target?.x,target?.y].every(Number.isFinite)||
+    target.exactBusPoint||target.exactFootPoint||target.station?.point?.exactBusPoint||
+    target.station?.point?.exactFootPoint||roadPlace(...from)!=='road')return null;
+ const [x,y]=from,dx=target.x-x,dy=target.y-y,vertical=Math.abs(dy)>Math.abs(dx);
+ const along=vertical?dy:dx,across=vertical?dx:dy;
+ if(Math.abs(along)<320||Math.abs(across)>Math.abs(along)*.22)return null;
+ const axis=vertical?'vertical':'horizontal',start=vertical?y-tile.y:x-tile.x;
+ const {cy,end}=layout(tile),cross=vertical?cy:420,bound=vertical?end:840,direction=Math.sign(along);
+ if(Math.abs(start-cross)<=161||start<14||start>bound-14)return null;
+ const run=Math.min(280,direction>0?bound-14-start:start-14,
+  direction*(cross-start)>0?Math.abs(cross-start)-161:Infinity);
+ if(run<24)return null;
+ const at=(a,b)=>vertical?[tile.x+b,tile.y+a]:[tile.x+a,tile.y+b];
+ const before=Math.hypot(dx,dy),choices=[];
+ for(const side of [1,-1]){
+  const strip=localFootwaySpan(tile,axis,start,side);
+  if(!strip)continue;
+  const centre=(strip[0]+strip[1])/2,entry=at(start,centre),finish=at(start+direction*run,centre);
+  const lateral=Math.hypot(entry[0]-x,entry[1]-y);
+  if(lateral>192||lateral<8||roadPlace(...entry)!==null||!groundPassable(x,y,...entry))continue;
+  const gain=before-Math.hypot(target.x-finish[0],target.y-finish[1]);
+  if(gain<16||!groundPassable(...entry,...finish))continue;
+  let clear=true;
+  for(let i=0,n=Math.ceil(run/2);i<=n;i++){
+   const a=start+direction*run*i/n,p=at(a,centre),span=localFootwaySpan(tile,axis,a,side);
+   if(!span||centre<span[0]+7||centre>span[1]-7||roadPlace(...p)!==null){clear=false;break}
+  }
+  if(clear)choices.push({path:[entry,finish],score:lateral-gain});
+ }
+ for(const {path} of choices.sort((a,b)=>a.score-b.score)){
+  if(edgePassable(x,y,...path[0])&&edgePassable(...path[0],...path[1]))return {path,waiting:false};
+ }
+ return choices.length?{path:null,waiting:true}:null;
+}
+
 // This is an optional, bounded preference, not a new network/sidewalk.
 // Only an existing, fully swept off-lane verge or painted crossing is used.
 // A narrow road with no valid alternative keeps its normal collision/retry.
@@ -718,10 +760,12 @@ export function markedDetour([x,y],target,{roadPlace,clear}){
 // infers traversability from a painted road. Each actual edge is collision-swept
 // by the caller; the result ends on verified dry non-carriageway ground and
 // makes strictly positive progress even if the first steps go sideways/back.
-export function* progressFootEscape(from,target,{passable,edgePassable,roadPlace,walkCost,cell=16,radius=960,maxNodes=2600,sliceMs=5,now=()=>performance.now()}={}){
+export function* progressFootEscape(from,target,{passable,edgePassable,roadPlace,walkCost,metroApproach=false,cell=16,radius=960,maxNodes=2600,sliceMs=5,now=()=>performance.now()}={}){
  if(!Array.isArray(from)||from.length!==2||![...from,target?.x,target?.y].every(Number.isFinite)||typeof passable!=='function'||typeof edgePassable!=='function'||typeof roadPlace!=='function'||typeof walkCost!=='function')return null;
- const [x,y]=from,d0=Math.hypot(target.x-x,target.y-y);if(d0<=320||!passable(x,y))return null;
- const gain=(a,b)=>d0-Math.hypot(target.x-a,target.y-b),desired=Math.min(220,Math.max(96,d0-80));
+ const [x,y]=from,d0=Math.hypot(target.x-x,target.y-y);if(d0<=(metroApproach?24:320)||!passable(x,y))return null;
+ // The last approach may be shorter than the usual 96-unit objective.
+ // Leave the exact gate to the regular final sweep, with no radius change.
+ const gain=(a,b)=>d0-Math.hypot(target.x-a,target.y-b),desired=Math.min(220,d0-8,Math.max(96,d0-80));
  // Local lattice relative to the actual starting point; no snap/identity
  // collision at nationwide coordinates. Keep only cardinal checked edges.
  const key=(i,j)=>(i+1024)*2049+(j+1024),coords=(i,j)=>[x+i*cell,y+j*cell];

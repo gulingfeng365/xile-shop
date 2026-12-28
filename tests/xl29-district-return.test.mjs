@@ -6,11 +6,26 @@ const {region,simulate,width,originY}=await import('../site/city2d-region.js');
 const {expand}=await import('../site/city2d-roam.js');
 const {address}=await import('../site/city2d-jobs.js');
 const {blocker}=await import('../site/city2d-geometry.js');
+const {schools}=await import('../site/city2d-schools.js');
+const {post:workplacePost}=await import('../site/city2d-service.js');
+const {byDoor,builds}=await import('../site/city2d-development.js');
+const {pedestrianRoadPlace}=await import('../site/city2d-streets.js');
 const src=readFileSync(new URL('../site/city2d.js',import.meta.url),'utf8');
-const restore=Function('c','saved','with(c){'+src.slice(src.indexOf('function districtReturnLot'),src.indexOf('function resumeStreetView'))+';return applySavedPose(saved)}');
+const section=(start,end)=>{
+ const i=src.indexOf(start),j=src.indexOf(end,i);
+ assert.ok(i>=0&&j>i);return src.slice(i,j);
+};
+// Run the actual competing workplace and retail resolvers. Neither owns
+// a district ID. No active construction site is present in this map.
+const restore=Function('c','saved','with(c){'+
+ section('function workplaceDoorApproach(', 'function resumeStreetView(')+
+ section('function communityContinuity(', 'const workplaceContinuity=')+
+ 'const workplaceContinuity=communityContinuity({resume:resumeWorkplace,byDoor,builds,active:()=>false});'+
+ 'return applySavedPose(saved)}');
 function city(){
  const world=region(simulate(0));expand(world,0,()=>{});
- return {world,width,originY,address,national:true,world63OwnerPlay:true,visualChanged:false,lastPaint:'',lastSafeStreet:null,x:0,y:0,
+ return {world,width,originY,address,schools,workplacePost,byDoor,builds,development:{},blocker,pedestrianRoadPlace,
+  national:true,world63OwnerPlay:true,visualChanged:false,lastPaint:'',lastSafeStreet:null,x:0,y:0,
   destinations(){},refresh(){},enterFloor(lot,n){this.id=lot.plotId;this.floor=n;this.x=420;this.y=490},
   walkable(x,y,i){return !blocker(i===0?'street':this.id+':'+this.floor,x,y,world,true)}}
 }

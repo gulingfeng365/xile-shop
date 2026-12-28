@@ -38,7 +38,9 @@ export function openD1DutyPilot({authorization,db,scope,epochId,pilotId,map,read
  // relabeled as present; epoch change needs a separate explicit initialization.
  async function advanceHead(){
   try{
-   const prior=await readHead(),q=await readers.readClock();
+   // Snapshot the clock before awaiting another owner. Protected readers may
+   // return the same object and advance it in place; a mixed frame is not proof.
+   const prior=await readHead(),clock=await readers.readClock(),q=clock&&Object.freeze({...clock});
    if(!headValid(prior)||!headValid(q)||q.epochId!==epochId||q.paused!==false||!fullHead(await readers.readHead(),q)||
      q.worldVersion<prior.worldVersion||q.sceneRevision<prior.sceneRevision||q.worldMs<prior.worldMs||q.motionMs<prior.motionMs)return no('clock-or-scene-unverified');
    if(exact(q,prior,stamp))return {ok:true,replayed:true,formal:false};

@@ -231,38 +231,65 @@ export function progressWorld63CombatRescue(state,policy=world63NpcCombatPolicy)
  return changed;
 }
 
-function armorRecord(item){
- return {key:item.id,max:item.max,durability:item.durability??item.max,slot:item.slot,level:item.level};
+// Private persisted durability for one existing loadout per catalog ID.
+// Only actively worn protection is eligible for the existing rescue repair.
+function world63ArmorSpec(id){
+ if(id==='riotshield')return defense.riotshield;
+ return typeof id==='string'&&Object.hasOwn(armorTiers,id)?armorTiers[id]:null;
+}
+const validDurability=value=>Number.isSafeInteger(value)&&value>=0;
+function armorRecord(item,durability=item.max){
+ return {key:item.id,max:item.max,durability:Math.min(item.max,durability),slot:item.slot,level:item.level};
+}
+function reserveFrom(vitals){
+ const reserve=vitals.armorReserve;
+ return reserve===undefined?{}:reserve&&typeof reserve==='object'&&!Array.isArray(reserve)?{...reserve}:null;
+}
+function persistReserve(vitals,reserve){
+ if(Object.keys(reserve).length)vitals.armorReserve=reserve;
+ else delete vitals.armorReserve;
+}
+function stashWorn(reserve,current,slot){
+ const prior=world63ArmorSpec(current?.key);
+ if(!prior||prior.slot!==slot)return true; // no new interpretation of custom legacy gear
+ if(!validDurability(current.durability))return false;
+ reserve[prior.id]=Math.min(prior.max,current.durability);
+ return true;
 }
 
 export function equipWorld63Armor(actor,itemId){
- const item=armorTiers[itemId]|| (itemId==='riotshield'?defense.riotshield:null);
+ const item=world63ArmorSpec(itemId);
  if(!actor||!item)return {ok:false,reason:'unknown-armor',actor};
  const vitals={...actor.vitals,armor:{...actor.vitals?.armor}};
- if(item.slot==='shield'||item.id==='riotshield'){
-  vitals.riotShield=armorRecord({...item,slot:'shield'});
- }else{
-  vitals.armor[item.slot]=armorRecord(item);
- }
+ const reserve=reserveFrom(vitals);
+ if(!reserve)return {ok:false,reason:'invalid-armor-reserve',actor};
+ const current=item.slot==='shield'?vitals.riotShield:vitals.armor[item.slot];
+ const durability=current?.key===item.id?current.durability:Object.hasOwn(reserve,item.id)?reserve[item.id]:item.max;
+ if(!validDurability(durability)||(current?.key!==item.id&&!stashWorn(reserve,current,item.slot)))
+  return {ok:false,reason:'invalid-armor-durability',actor};
+ if(item.slot==='shield')vitals.riotShield=armorRecord(item,durability);
+ else vitals.armor[item.slot]=armorRecord(item,durability);
+ delete reserve[item.id];
+ persistReserve(vitals,reserve);
  const next={...actor,vitals};
  return {ok:true,actor:next,condition:sceneCondition(next,0)};
 }
 
 export function unequipWorld63Armor(actor,itemId){
  if(!actor)return {ok:false,reason:'unknown-armor',actor};
- const item=armorTiers[itemId]||(itemId==='riotshield'?defense.riotshield:null);
+ const item=world63ArmorSpec(itemId);
+ const slot=item?.slot??(['head','torso','shield'].includes(itemId)?itemId:null);
+ if(!slot)return {ok:false,reason:'unknown-armor',actor};
  const vitals={...actor.vitals,armor:{...actor.vitals?.armor}};
- if(!item){
-  if(itemId==='head'||itemId==='torso')delete vitals.armor[itemId];
-  else if(itemId==='shield')delete vitals.riotShield;
-  else return {ok:false,reason:'unknown-armor',actor};
- }else if(item.slot==='shield'||item.id==='riotshield'){
-  if(vitals.riotShield?.key&&vitals.riotShield.key!==item.id)return {ok:false,reason:'not-worn',actor};
-  delete vitals.riotShield;
- }else{
-  if(vitals.armor[item.slot]?.key&&vitals.armor[item.slot].key!==item.id)return {ok:false,reason:'not-worn',actor};
-  delete vitals.armor[item.slot];
- }
+ const current=slot==='shield'?vitals.riotShield:vitals.armor[slot];
+ if(item&&current?.key&&current.key!==item.id)return {ok:false,reason:'not-worn',actor};
+ if(!current)return {ok:true,actor,condition:sceneCondition(actor,0)};
+ const reserve=reserveFrom(vitals);
+ if(!reserve)return {ok:false,reason:'invalid-armor-reserve',actor};
+ if(!stashWorn(reserve,current,slot))return {ok:false,reason:'invalid-armor-durability',actor};
+ if(slot==='shield')delete vitals.riotShield;
+ else delete vitals.armor[slot];
+ persistReserve(vitals,reserve);
  const next={...actor,vitals};
  return {ok:true,actor:next,condition:sceneCondition(next,0)};
 }
@@ -309,7 +336,10 @@ export function grantCatalogLoadout(armory,itemId){
   }
  }
  armory.gear??={owned:{},worn:{}};
- armory.gear.owned[item.id]=1;
+ const owned=armory.gear.owned[item.id];
+ // The existing armor model is one active loadout per catalog ID. Keep any
+ // already-recorded count rather than turning re-equipping into a new grant.
+ if(!world63ArmorSpec(item.id)||!Number.isSafeInteger(owned)||owned<1)armory.gear.owned[item.id]=1;
  return {ok:true,item};
 }
 

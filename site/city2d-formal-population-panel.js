@@ -32,10 +32,28 @@ function validNumber(raw,n){
  ['unclassified','model-employed'].includes(q.initialOccupation?.status)&&nat(q.household?.modelSize)&&q.household.modelSize>0&&nat(q.household.position)&&q.household.position<q.household.modelSize&&q.household.actualHome===null;
 }
 
+// The directory is re-mounted on city changes. Keep no references to detached panels
+// on the long-lived map dialog or document.
+const watchedDocuments=new WeakSet(),closePanel=new WeakMap();
+function watchPanel(doc,detail,close){
+ if(!doc.addEventListener)return;
+ closePanel.set(detail,close);
+ if(watchedDocuments.has(doc))return;
+ watchedDocuments.add(doc);
+ const closeInside=root=>{
+  for(const panel of root.querySelectorAll?.('[data-formal-population-panel]')??[])closePanel.get(panel)?.();
+ };
+ doc.addEventListener('close',event=>closeInside(event.target),true);
+ doc.addEventListener('visibilitychange',()=>{if(doc.hidden)closeInside(doc)});
+}
+
 export function mountFormalPopulationPanel(host,{guard=()=>true,endpoint='/api/world/world63/society',fetcher=fetch}={}){
  const doc=host.ownerDocument,detail=add(doc,host,'details');detail.dataset.formalPopulationPanel='';
  detail.style.cssText='min-width:0;overflow-wrap:anywhere;margin:.55rem 0';
  const title=add(doc,detail,'summary','全国人口与编号查询');title.style.minHeight='2.75rem';
+ const bureau=add(doc,detail,'a','全国统计局 · 入住、在岗与出行 ↗');
+ bureau.href='/api/world/world63/society?feed=national-statistics';bureau.target='_blank';bureau.rel='noopener noreferrer';
+ bureau.style.cssText='display:inline-flex;align-items:center;min-height:2.75rem;font-weight:600;text-decoration:underline;text-underline-offset:.2em';
  const intro=add(doc,detail,'p','全国 2,500 万生成基础人口可逐个编号查询；正式存量身份、模型就业与实际在岗是不同口径。');
  const summary=add(doc,detail,'div');summary.setAttribute('aria-live','polite');
  const reload=add(doc,detail,'button','刷新全国统计');reload.type='button';reload.style.minHeight='2.75rem';
@@ -49,11 +67,32 @@ export function mountFormalPopulationPanel(host,{guard=()=>true,endpoint='/api/w
  const district=add(doc,detail,'select');district.setAttribute('aria-label','按地区查询人口');district.style.cssText='width:100%;min-width:0;min-height:2.75rem;box-sizing:border-box';
  add(doc,district,'option','选择地区…').value='';
  const lookup=add(doc,detail,'div');lookup.setAttribute('aria-live','polite');
- let seq=0,request=0,pending=false,loaded=false;
- const active=()=>detail.isConnected&&detail.open&&guard();
- const get=async(feed,fields={})=>{
+ let snapshot,searchRequest,pending=false,loaded=false;
+ const active=()=>detail.isConnected&&detail.open&&!doc.hidden&&guard();
+ const reset=()=>{
+  snapshot?.abort();searchRequest?.abort();pending=false;loaded=false;
+  summary.replaceChildren();lookup.replaceChildren();inp.value='';pnInput.value='';
+  pnForm.hidden=true;pnForm.style.display='none';
+  district.replaceChildren();add(doc,district,'option','选择地区…').value='';district.value='';
+ };
+ const current=signal=>{
+  if(signal.aborted)return false;
+  if(active())return true;
+  reset();return false;
+ };
+ const beginSearch=()=>{
+  if(!active()){reset();return null}
+  searchRequest?.abort();lookup.replaceChildren();searchRequest=new AbortController();
+  return searchRequest.signal;
+ };
+ const get=async(signal,feed,fields={})=>{
+  if(!current(signal))return null;
   const search=new URLSearchParams({feed,...fields});
-  const response=await fetcher(endpoint+'?'+search,{method:'GET',credentials:'same-origin',cache:'no-store',headers:{'X-Xile-Map-Mode':'national-63'}});
+  const response=await fetcher(endpoint+'?'+search,{signal,method:'GET',credentials:'same-origin',cache:'no-store',headers:{'X-Xile-Map-Mode':'national-63'}});
+  if(!current(signal))return null;
+  if(response.status===401||response.status===403){
+   reset();summary.textContent='登录状态或查询权限待核验，请确认后刷新。';return null;
+  }
   return response.ok?await response.json():null;
  };
  const showIndex=(node,r)=>{
@@ -99,19 +138,23 @@ export function mountFormalPopulationPanel(host,{guard=()=>true,endpoint='/api/w
   add(doc,node,'small','经济槽位不等于实际到岗；正式身份与生成基础人口不能相加。本人任职：'+({'verified-appointment':'已核证现有岗位','identity-unverified':'身份待核证','assignment-unverified':'任职关系待核证','no-recorded-appointment':'未记录正式任职'}[r.own?.appointment]??'未知'));
  };
  const load=async()=>{
-  if(!active()||pending)return;pending=true;const stamp=++seq;
+  if(!active()){reset();return}
+  if(pending)return;
+  reset();pending=true;snapshot=new AbortController();const {signal}=snapshot;
   summary.textContent='正在读取正式全国统计…';
   try{
-   const [a,b]=await Promise.allSettled([get('occupation-formal'),get('occupation-population-index')]);
-   if(!active()||stamp!==seq)return;
+   const [a,b]=await Promise.allSettled([get(signal,'occupation-formal'),get(signal,'occupation-population-index')]);
+   if(!current(signal))return;
    summary.replaceChildren();const reg=a.status==='fulfilled'?a.value?.formalPopulationRegistry:null,idx=b.status==='fulfilled'?b.value?.populationIndex:null;
    showFormal(summary,reg);showIndex(summary,idx);
    if(validFormal(reg)&&validIndex(idx)&&reg.worldVersion!==idx.worldVersion)add(doc,summary,'small','两个查询为独立服务器版本，未进行总量合并。');
    loaded=!!(validFormal(reg)&&validIndex(idx));
-  }catch{if(active()&&stamp===seq)summary.textContent='正式人口查询暂时失败，点击刷新重试。';}
-  finally{pending=false;if(active()&&!loaded&&stamp!==seq)void load()}
+  }catch{if(current(signal))summary.textContent='正式人口查询暂时失败，点击刷新重试。';}
+  finally{if(!signal.aborted)pending=false}
  };
- detail.ontoggle=()=>{if(detail.open&&!loaded)void load();if(!detail.open){++seq;++request;loaded=false;}};
+ detail.ontoggle=()=>{if(!active())reset();else if(!loaded)void load()};
+ host.closest?.('details')?.addEventListener('toggle',detail.ontoggle);
+ watchPanel(doc,detail,()=>{detail.open=false;reset()});
  reload.onclick=()=>void load();
  const renderResident=(r,n)=>{
    if(!validNumber(r,n)){lookup.textContent='人口编号暂不可核验。';return}
@@ -145,33 +188,36 @@ export function mountFormalPopulationPanel(host,{guard=()=>true,endpoint='/api/w
 
  };
   form.onsubmit=async event=>{
-  event.preventDefault();const v=inp.value.trim(),n=Number(v),stamp=++request;
+  event.preventDefault();const signal=beginSearch();if(!signal)return;
+  const v=inp.value.trim(),n=Number(v);
   if(!/^[1-9][0-9]{0,7}$/.test(v)||n>25000000){lookup.textContent='请输入 1 至 25000000 的整数编号。';return}
   lookup.textContent='正在查询稳定人口编号…';
   try{
-   const r=(await get('occupation-population-index',{resident:v}))?.populationIndex;if(!active()||stamp!==request)return;
+   const r=(await get(signal,'occupation-population-index',{resident:v}))?.populationIndex;if(!current(signal))return;
    renderResident(r,n);
-  }catch{if(active()&&stamp===request)lookup.textContent='编号查询失败，请重试。';}
+  }catch{if(current(signal))lookup.textContent='编号查询失败，请重试。';}
  };
  pnForm.onsubmit=async event=>{
-  event.preventDefault();const v=pnInput.value.trim().toUpperCase(),stamp=++request;
+  event.preventDefault();if(pnForm.hidden)return;
+  const signal=beginSearch();if(!signal)return;
+  const v=pnInput.value.trim().toUpperCase();
   if(!/^PN[0-9]{9}$/.test(v)){lookup.textContent='请输入格式 PN 加9位数字的历史身份。';return}
   lookup.textContent='正在核验已批准的历史人口身份…';
-  try{const r=(await get('occupation-population-index',{pn:v}))?.populationIndex;if(!active()||stamp!==request)return;
+  try{const r=(await get(signal,'occupation-population-index',{pn:v}))?.populationIndex;if(!current(signal))return;
    if(!r?.resident||(r.unifiedGeneratedAdmission?.resident?.historicalC38Identity?.sourcePn??r.resident.historicalC38Identity?.sourcePn)!==v){lookup.textContent='历史PN暂不可核验。';return}
    renderResident(r,r.resident.ordinal);
-  }catch{if(active()&&stamp===request)lookup.textContent='历史PN查询失败。';}
+  }catch{if(current(signal))lookup.textContent='历史PN查询失败。';}
  };
   district.onchange=async()=>{
-  const v=district.value,stamp=++request;if(!v)return;lookup.textContent='正在查询地区统计…';
-  try{const r=(await get('occupation-population-index',{district:v}))?.populationIndex;
-   if(!active()||stamp!==request)return;
+  const signal=beginSearch(),v=district.value;if(!signal||!v)return;lookup.textContent='正在查询地区统计…';
+  try{const r=(await get(signal,'occupation-population-index',{district:v}))?.populationIndex;
+   if(!current(signal))return;
    if(!validIndex(r)||r.district?.district!==v||!nat(r.district.population)){lookup.textContent='地区统计暂不可核验。';return}
    lookup.replaceChildren();add(doc,lookup,'h4',v+' · 基准人口');metrics(doc,lookup,[['人口',r.district.population]]);
    const u=r.unifiedGeneratedAdmission,d=u?.district;if(validUnified(u)&&d?.originDistrict===v&&validUnifiedCounts(d,r.district.population))metrics(doc,lookup,[['正式范围准入（含保留）',d.registeredRangeTotal],['新增范围准入',d.appendRangeAdmitted],['当前允许新物化范围',d.activeRangeTotal],['实际物化',d.rawGeneratedMaterializedRows]]);
    if(validAggregate(r.currentAggregate))metrics(doc,lookup,[['模型就业',r.currentAggregate.employed],['模型求职池',r.currentAggregate.seeking],['未分类',r.currentAggregate.unclassified]]);
    else add(doc,lookup,'small','现行就业模型暂不可核验。');
-  }catch{if(active()&&stamp===request)lookup.textContent='地区查询失败，请重试。';}
+  }catch{if(current(signal))lookup.textContent='地区查询失败，请重试。';}
  };
  return detail;
 }

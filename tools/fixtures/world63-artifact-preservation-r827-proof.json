@@ -1,0 +1,82 @@
+{
+  "activeDeployment": {
+    "id": "3cef453f-d43b-4808-964b-4efbc30a34e3",
+    "versions": [
+      {
+        "version_id": "bf36ecbd-12cc-47f9-9e9a-8738f0cf0b66",
+        "percentage": 100
+      }
+    ]
+  },
+  "parent": {
+    "mainSha": "e5653ce278e84f4159760518b87ccf43121f7132812f81ecf77f281d9cca9a01",
+    "manifestSha256": "c7e458c14e6205fb92db284e11219f2d09817c358bb467beb3b7abfabf13d631",
+    "runtimeSha256": "f9461c77e3923d4190081c8a3049d3c4833bced4411d152fdc74164518b964fe",
+    "modules": 37,
+    "assets": 266,
+    "floorModules": 37,
+    "floorAssets": 266
+  },
+  "exactIdentityAccepted": true,
+  "syntheticAssetOnlyProbe": {
+    "approvedExactDiff": true,
+    "expected": {
+      "schema": "world63-artifact-intended-diff-v1",
+      "parentManifestSha256": "c7e458c14e6205fb92db284e11219f2d09817c358bb467beb3b7abfabf13d631",
+      "candidateManifestSha256": "c3d2ec1d9e4447d78e783b05adc6db246c9c4ffbc6ae81fa811bfae91e637866",
+      "modules": [
+        {
+          "name": "worker.js",
+          "before": "e5653ce278e84f4159760518b87ccf43121f7132812f81ecf77f281d9cca9a01",
+          "after": "6545a2081531febaff1c2e910e568b3188a949bac6790b9447833f0ace63106d"
+        }
+      ],
+      "assets": [
+        {
+          "path": "/city2d.js",
+          "before": {
+            "sha256": "c60e5af6ed9a14280de15bf677865e7e611ca4e0d441bf8afdcbe55afe19e314",
+            "packedSha256": "d01654d1daea1896f5c67bd5804d4178cacb1fa97c1bffd748724ca75403dab6"
+          },
+          "after": {
+            "sha256": "b19db4cc746547270832058d495e38bea25c0ec7c1892d953312dd3f410eeabc",
+            "packedSha256": "67f9a0a1ae839e9fb90767b4a067981a4e6a280601cf93642fa3361e40b5a3d2"
+          }
+        }
+      ],
+      "runtime": null
+    },
+    "runtimePreserved": true,
+    "unchangedModules": 36,
+    "unchangedAssets": 265
+  },
+  "syntheticUnreviewedModuleRejected": true,
+  "rebuildShape": {
+    "modules": 1,
+    "assets": 254,
+    "errors": [
+      {
+        "code": "released-inventory-missing",
+        "which": "candidate",
+        "modules": 36,
+        "assets": 12
+      },
+      {
+        "code": "released-part-removed",
+        "modules": 36,
+        "assets": 12
+      }
+    ]
+  },
+  "productionWrites": 0,
+  "artifactUploads": 0,
+  "release": "R827 (parent supplied release label; version and deployment read from actual metadata)",
+  "nativeSyntheticTests": {
+    "passed": 9,
+    "total": 9,
+    "cliSyntax": true,
+    "source": "no production code or assets in test fixtures; public names only"
+  },
+  "rebuildShapeMeaning": "simulated known single-module source rebuild structure and omission set from current builder; not actual executed clean build",
+  "scope": "read-only exact artifact hashing and synthetic in-memory probes only"
+}

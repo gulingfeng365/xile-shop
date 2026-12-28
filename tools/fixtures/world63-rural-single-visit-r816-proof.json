@@ -1,0 +1,157 @@
+{
+  "candidate": "1099 independently rebased into current R816 packed visitor resources, no deployment",
+  "proof": {
+    "mainSha": "0435bff429644ebff8651d5025cab68345c69260e98efa3e8cd86c761b58a510",
+    "candidateMainSha": "0d4a5e865b8c15bfd453e76992ffbcc6af7629df735f63f41b78e3779bb98cd7",
+    "assets": 266,
+    "unchangedAssets": 262,
+    "changed": [
+      {
+        "path": "/city2d-rural-visit-layout.js",
+        "beforeSha": "6017579e01308aef30f618ae7957f7873bf28b08a561e2ea114c7cec03a2f0b8",
+        "afterSha": "e20037b9cd8108f45afccc1cdafa4473bbebaa57b7e8bd3d6d6b465e2bfdb09a",
+        "beforePackedSha": "37c49ac7b7c406310fb3fc075936ec79fcbb6742f6dcab1654f80915bff4b0f9",
+        "afterPackedSha": "2b70b91249a5eddf9f5b736deab6eecd9c4ae3f43551f0d999219842ece7b7ff"
+      },
+      {
+        "path": "/city2d-rural-visit.js",
+        "beforeSha": "db32b7b5cd3b3d598df6a69eb1d1b5a98e746b7fcc275f2c4d30d7d9e5c73af6",
+        "afterSha": "85649cb825c75826eeb091f0c869163975ee12cd5af0b2313c6d451754d79310",
+        "beforePackedSha": "965e71d70b1341c69c49813c8be63a07605b627d6c08517c20396f75ad49f08d",
+        "afterPackedSha": "214211155f4092281e71851a3df5f744f655f69eeb3559b98960b0a50627a020"
+      },
+      {
+        "path": "/city2d.js",
+        "beforeSha": "3d45f9787c717c15594f9f64fe3ef92c1ecdb023ee1da8c3d162b0975c42d6ea",
+        "afterSha": "c34446614bdc29e1d95092936228c32b5eb7d2d0df12ef44ee2eab1bfbed73ab",
+        "beforePackedSha": "335c8957e621b1ffed254cc05c4b223095830c30a30568ebb719d9a9e83da7f9",
+        "afterPackedSha": "e9836fa1e62c970baa5551b627678c968296aae3fc81f16e21cc4508f0438948"
+      },
+      {
+        "path": "/open-world.html",
+        "beforeSha": "0cfafeadcf8cd394caafd31efe529c0a1444380c5278b1cc107e096719745035",
+        "afterSha": "cc5aa9f1e2051e27783f41c7d9680b78fd486bb36ec223d604bebbcd81097b1a",
+        "beforePackedSha": "7d2a4369e17eb82ae2af00ec7052f61405e2da484cb6123e3576eb3415226501",
+        "afterPackedSha": "b6c5a87ccdf9aa47e592952ab637fd7beea52e954f3f7b2545063a4a2ca9e9bc"
+      }
+    ],
+    "static66": "39c81bb241a8f8b56fddb70d152ba66f514e33b3cb52af97ab1c8e064ff1297c",
+    "sourceInverseExact": true,
+    "mainInverseExact": true,
+    "activeVersion": "2edd7efb-66e2-4114-9a42-2f90bebbb6ab",
+    "deployment": "1d1f0e6b-c93a-4a30-8584-958d08404d8d",
+    "moduleCount": 37
+  },
+  "native": {
+    "finderExactFive": true,
+    "fullCityESMParse": true,
+    "shortSearchDistinctTwo": true,
+    "finderBlockedMissingRejects": 10,
+    "static66": true,
+    "loadedModules": 79,
+    "physicalHomes": [
+      {
+        "home": "road-203880457#101",
+        "name": "潮市区新村31·地籍50970114-2号民居",
+        "district": "YD-CG-02-D04",
+        "source": "YD-CG-02/village/0153",
+        "door": [
+          10399916,
+          1761388
+        ],
+        "landing": [
+          10399916,
+          1761412
+        ],
+        "beds": 6,
+        "storeys": 2,
+        "grossAreaM2": 106.66666666666667,
+        "profile": "spacious"
+      },
+      {
+        "home": "road-597308753#101",
+        "name": "辰湾区新村9·地籍149327188-2号民居",
+        "district": "YD-BC-02-D01",
+        "source": "YD-BC-02/village/0005",
+        "door": [
+          12530156,
+          5161228
+        ],
+        "landing": [
+          12530156,
+          5161252
+        ],
+        "beds": 6,
+        "storeys": 2,
+        "grossAreaM2": 106.66666666666667,
+        "profile": "spacious"
+      },
+      {
+        "home": "road-128954805#101",
+        "name": "贝洲区河湾村21·地籍32238701-2号民居",
+        "district": "YD-HT-02-D05",
+        "source": "YD-HT-02/village/0216",
+        "door": [
+          5240636,
+          1114108
+        ],
+        "landing": [
+          5240636,
+          1114132
+        ],
+        "beds": 4,
+        "storeys": 1,
+        "grossAreaM2": 53.333333333333336,
+        "profile": "family"
+      },
+      {
+        "home": "road-1433848788#101",
+        "name": "青塬区新村12·地籍358462197-1号民居",
+        "district": "YD-XL2-05-D04",
+        "source": "YD-XL2-05/village/0089",
+        "door": [
+          4986364,
+          12390588
+        ],
+        "landing": [
+          4986364,
+          12390612
+        ],
+        "beds": 1,
+        "storeys": 1,
+        "grossAreaM2": 33,
+        "profile": "compact"
+      },
+      {
+        "home": "road-1433848789#101",
+        "name": "青塬区新村12·地籍358462197-2号民居",
+        "district": "YD-XL2-05-D04",
+        "source": "YD-XL2-05/village/0089",
+        "door": [
+          4986956,
+          12390588
+        ],
+        "landing": [
+          4986956,
+          12390612
+        ],
+        "beds": 2,
+        "storeys": 1,
+        "grossAreaM2": 33,
+        "profile": "compact"
+      }
+    ],
+    "singleRooms": 18,
+    "singleBeds": 7,
+    "singleWalkStops": 51,
+    "restores": 7,
+    "invalid": 7,
+    "wallChecks": 137,
+    "wrongDoorPairs": 20,
+    "formalReads": 0,
+    "formalWrites": 0,
+    "oldTwoLayoutExact": true,
+    "drawing": "stub canvas methods, actual map and input geometry; not browser"
+  },
+  "input": "Exact R816 66 public static gzip keys and hashes, current destination search, old/candidate visit sources and packed city/shell. All map geometries are fictional public assets; no formal player records. Native test does not perform actual browser entrance or travel."
+}

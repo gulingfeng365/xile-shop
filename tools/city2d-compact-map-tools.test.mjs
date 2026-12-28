@@ -24,13 +24,13 @@ test('utility disclosure changes only visibility and closes on map tap, action, 
  toggle.fire('click');let stopped=0;
  tools.fire('keydown',{key:'Escape',preventDefault:()=>stopped++,stopPropagation:()=>stopped++});
  assert.equal(stopped,2);assert.equal(toggle.focused,true);
- assert.doesNotMatch(String(installCompactMapTools),/setWaypoint|journeyGuide|clearInput|openTransit|equip|\bstop\s*\(/);
+ assert.doesNotMatch(String(installCompactMapTools),/setWaypoint|journeyGuide|clearInput|openTransit|\.equip\s*\(|\bstop\s*\(/);
 });
 test('real entry keeps Find and Equipment separate and compact chrome below the thumbs at 320–390px',async()=>{
  const read=path=>readFile(new URL('../site/'+path,import.meta.url),'utf8');
  const [html,css,js]=await Promise.all([read('open-world.html'),read('city2d.css'),read('city2d.js')]);
  const controls=html.split('id="tools">')[1].split('</div>')[0];
- for(const id of ['trip','vehicle','pocket','armoryOpen','mapToolsToggle'])assert.match(controls,new RegExp('id="'+id+'"'));
+ for(const id of ['trip','vehicle','pocket','equipmentShortcut','armoryOpen','mapToolsToggle'])assert.match(controls,new RegExp('id="'+id+'"'));
  assert.match(controls,/aria-controls="pocket" aria-expanded="false"/);
  assert.match(css,/#viewToolsToggle,#mapToolsToggle\{display:none\}/);
  const touch=css.slice(css.indexOf('/* Official compact map HUD'),css.indexOf('#world63Lake:not([hidden])'));
@@ -82,6 +82,6 @@ test('the official toolbar wires the existing inventory without introducing a se
  const [html,app]=await Promise.all([read('open-world.html'),read('city2d.js')]);
  assert.equal((html.match(/id="trip"/g)??[]).length,1);
  assert.equal((html.match(/<dialog id="inventory"/g)??[]).length,1);
- assert.match(app,/installCompactMapTools\(worldViewport,\$\('tools'\),\$\('mapToolsToggle'\),\$\('inventory'\)\)/);
+ assert.match(app,/installCompactMapTools\(worldViewport,\$\('tools'\),\$\('mapToolsToggle'\),\$\('armory'\)\)/);
  assert.match(app,/\$\('mobility'\)\.hidden=world63OwnerPlay/);
 });

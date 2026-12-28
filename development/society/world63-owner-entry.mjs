@@ -60,6 +60,20 @@ export function world63OwnerEntry(files){
    // Runtime owner config only; no request-controlled or "sandbox" fallback switch.
    if(env?.WORLD63_OWNER_ROLLOUT!=='owner-approved-v1')return missing();
    const url=new URL(request.url);
+   if(url.pathname===api&&url.searchParams.getAll('feed').includes('national-statistics')){
+    try{
+     const {fetchNationalStatistics}=await import('./world63-statistics-runtime.mjs');
+     return await fetchNationalStatistics(request,env,{authorize:authorizeWorld63,readClock,readIncome:async env=>{
+      const {readFormalC38Bridge}=await import('./world63-c38-formal-allocation-owner.mjs');
+      const {identityBridgeAuthority}=await import('./world63-c38-identity-bridge.mjs');
+      const historical=await readFormalC38Bridge(env);
+      const c38Summary=await historical?.bridge?.readVerifiedManifestSummary(identityBridgeAuthority);
+      if(!c38Summary)return;
+      const {initialIncomeEncoded:incomeEncoded}=await import('./pop-formal-income-runtime.mjs');
+      return {c38Summary,incomeEncoded};
+     }});
+    }catch{return unavailable()}
+   }
    const qaGate=await gateQaManufacturingWrite(request,env,authorizeWorld63);
    if(qaGate.handled&&!qaGate.allowed)return qaGate.response;
    if(url.pathname===generatedAdmissionOwnerPath)return world63GeneratedAdmissionOwner(request,env,authorizeWorld63);

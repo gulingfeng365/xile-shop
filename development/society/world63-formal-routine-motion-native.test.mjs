@@ -24,7 +24,10 @@ const defs=[
 ];
 const src=readFileSync(new URL('./world63-formal-motion-encounter-candidate.sql',import.meta.url),'utf8').replace(/^\s*--.*$/gm,''),indices=[...src.matchAll(/^CREATE (?:TABLE|TRIGGER|INDEX) /gm)].map(x=>x.index),motion=indices.map((x,i)=>src.slice(x,indices[i+1]??src.length).trim());
 test('native Workerd D1 existing generated anchor, authorized routine commit, revocation/overlay/old player unchanged',{timeout:120000},async t=>{
- const {Miniflare}=process.env.MINIFLARE_MODULE?await import(pathToFileURL(process.env.MINIFLARE_MODULE).href):await import('miniflare');const mf=new Miniflare({compatibilityDate:'2025-04-01',modules:true,script:"export default {fetch(){return new Response('fixture')}}",d1Databases:{DB:'synthetic-routine-motion'}});t.after(()=>mf.dispose());const db=await mf.getD1Database('DB'),run=(sql,...v)=>db.prepare(sql).bind(...v).run(),get=(sql,...v)=>db.prepare(sql).bind(...v).first();
+ const {Miniflare,convertV4MiniflareOptions}=process.env.MINIFLARE_MODULE?await import(pathToFileURL(process.env.MINIFLARE_MODULE).href):await import('miniflare');
+ const options={host:'127.0.0.1',port:0,telemetry:{enabled:false},compatibilityDate:'2025-04-01',modules:true,script:"export default {fetch(){return new Response('fixture')}}",d1Databases:{DB:'synthetic-routine-motion'}};
+ const mf=new Miniflare(convertV4MiniflareOptions?convertV4MiniflareOptions(options):options);
+ t.after(()=>mf.dispose());const db=await mf.getD1Database('DB'),run=(sql,...v)=>db.prepare(sql).bind(...v).run(),get=(sql,...v)=>db.prepare(sql).bind(...v).first();
  await db.batch([...defs,...motion].map(s=>db.prepare(s)));
  const ins=(table,values)=>run('INSERT INTO '+table+' VALUES('+values.map(()=>'?').join(',')+')',...values);
  await ins('society_world',[1,3,JSON.stringify({format:2,now:worldMs})]);await ins('society_receipts',['',epoch,'initial-national-world',0,2,epochAt]);await ins('users',[owner]);await ins('society_entities',['people',owner,JSON.stringify({cid:playerCid,generation:1})]);await ins('world63_c38_allocation_manifest',[manifest,epoch,epochAt]);await ins('society_pop_generated_ranges',[epoch,epochAt,'[[1,8]]']);
@@ -33,7 +36,15 @@ test('native Workerd D1 existing generated anchor, authorized routine commit, re
  await raw('generated-npc','1',cid,'npc-anchor',-1,'generated-scene-anchor',now-500,100,100,100,100,'candidate:fixture');
  await raw('player',owner,playerCid,'player-anchor',-1,'approved-test-anchor',now-500,25,25,25,25,'fixture');
  await assert.rejects(raw('generated-npc','1',cid,'old-npc-walk',0,'walk',now-100,100,100,102,100));
- const guard=(await get("SELECT sql FROM sqlite_schema WHERE type='trigger' AND name='world63_formal_motion_guard'")).sql;await assert.rejects(prepareFormalRoutineMotionMigration(guard,{verifiedExistingGuardSHA256:H('0')}));const m=await prepareFormalRoutineMotionMigration(guard,{verifiedExistingGuardSHA256:createHash('sha256').update(guard).digest('hex')});await db.batch(m.statements.map(s=>db.prepare(s)));
+ const guard=(await get("SELECT sql FROM sqlite_schema WHERE type='trigger' AND name='world63_formal_motion_guard'")).sql;
+ const migrate=text=>prepareFormalRoutineMotionMigration(text,{verifiedExistingGuardSHA256:createHash('sha256').update(text).digest('hex')});
+ await assert.rejects(prepareFormalRoutineMotionMigration(guard,{verifiedExistingGuardSHA256:H('0')}));
+ const direction="NEW.source_receipt NOT IN ('direction:north','direction:south','direction:east','direction:west')";
+ await assert.rejects(migrate(guard.replace(direction,direction+' OR '+direction)),/exact generated direction gate/);
+ const m=await migrate(guard);
+ assert.equal(m.candidateOnly,true);
+ assert.equal(m.requiresSeparateProductionMigration,true);
+ await db.batch(m.statements.map(s=>db.prepare(s)));
  await raw('player',owner,playerCid,'player-walk',0,'walk',now-100,25,25,28,25);
  assert.equal((await get("SELECT x FROM world63_formal_motion_heads WHERE subject_kind='player'")).x,28);
  await assert.rejects(raw('generated-npc','1',cid,'forged-npc-walk',0,'walk',now-100,100,100,102,100));await assert.rejects(raw('generated-npc','1',cid,'forged-routine',0,'walk',now-100,100,100,102,100,'routine:forged-routine'));
@@ -45,8 +56,17 @@ test('native Workerd D1 existing generated anchor, authorized routine commit, re
  await ins('world63_formal_routine_motion_grant_v1',[grant.grantId,'fixture-approved',epoch,epochAt,1,cid,1,top,receipt,state,grant.startWorldMs,grant.endWorldMs,grant.issuedRealMs,grant.expiresRealMs]);
  const p=await behavior.read(env,q,formalRoutineBehaviorAuthority);assert.equal(p.ok,true,JSON.stringify(p));assert.deepEqual(p.actualPosition,[100,100]);assert.equal(p.actualPurchase,null);assert.equal(p.actualTravel,null);
  const mover=createFormalRoutineMotionOwner({behavior,readApprovedGrant:async()=>grant,now:()=>clockNow});
- const move=await mover.advance(env,{plan:p,grantId:grant.grantId},formalRoutineMotionAuthority);assert.equal(move.ok,true,JSON.stringify(move));assert.ok(move.position[0]>100&&move.position[0]<150);assert.equal(move.actualMovementCommitted,true);
- const replay=await mover.advance(env,{plan:p,grantId:grant.grantId},formalRoutineMotionAuthority);assert.equal(replay.ok,false);
+ // A committed anchor and a valid routine grant do not replace the
+ // admission range. The simulated range change must cancel both inserts.
+ await run("UPDATE society_pop_generated_ranges SET ranges_json='[[2,8]]'");
+ const outside=await mover.advance(env,{plan:p,grantId:grant.grantId},formalRoutineMotionAuthority);
+ assert.equal(outside.ok,false);
+ assert.equal((await get("SELECT count(*) n FROM world63_formal_routine_step_intent_v1")).n,0);
+ assert.equal((await get("SELECT seq FROM world63_formal_motion_heads WHERE subject_kind='generated-npc'")).seq,0);
+ await run("UPDATE society_pop_generated_ranges SET ranges_json='[[1,8]]'");
+ const refreshed=await behavior.read(env,q,formalRoutineBehaviorAuthority);
+ const move=await mover.advance(env,{plan:refreshed,grantId:grant.grantId},formalRoutineMotionAuthority);assert.equal(move.ok,true,JSON.stringify(move));assert.ok(move.position[0]>100&&move.position[0]<150);assert.equal(move.actualMovementCommitted,true);
+ const replay=await mover.advance(env,{plan:refreshed,grantId:grant.grantId},formalRoutineMotionAuthority);assert.equal(replay.ok,false);
  assert.equal((await get("SELECT count(*) n FROM world63_formal_routine_step_intent_v1")).n,1);
  const saved=await get("SELECT x,y,seq FROM world63_formal_motion_heads WHERE subject_kind='generated-npc'");assert.equal(saved.seq,1);
  const reloaded=await behavior.read(env,q,formalRoutineBehaviorAuthority);assert.deepEqual(reloaded.actualPosition,[saved.x,saved.y]);assert.equal(reloaded.actualTravel.lastMotionReceipt,move.receiptId);

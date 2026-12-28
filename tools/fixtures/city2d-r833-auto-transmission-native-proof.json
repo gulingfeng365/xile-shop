@@ -1,0 +1,39 @@
+{
+  "drive": {
+    "normalDirectionShifts": [
+      "R",
+      "D",
+      "R"
+    ],
+    "finalSpeed": 61.60000000000003,
+    "manualPreserved": true,
+    "dedicatedBrake": true,
+    "protectedOwnerDisabled": true,
+    "screenReverse": true,
+    "storageFailureDefault": true
+  },
+  "candidateSourceHashes": [
+    {
+      "name": "/city2d-steering.js",
+      "oldSha": "1209777ba7d2ea31ef16e56db05d4633fa069db3215d912cdab2072100556720",
+      "newSha": "e8005066b65eaa6a5b4557acf6e5a6bbad58242bf58a83488893b64c0e4bcb62"
+    },
+    {
+      "name": "/city2d.js",
+      "oldSha": "bad0f14c39f733ee3bf53f3966baeaea5a03a4d192a0e2293076bd8e16de95a4",
+      "newSha": "5653873298d4d774e9946dcac393c67d11112a9864f50991afe5d7bda0a98dd9"
+    },
+    {
+      "name": "/city2d.css",
+      "oldSha": "f3351f4c236db2c00c6c8c1223df6d9641b9eac0af13f1fab41b85acd46afb3e",
+      "newSha": "7d4cb8e2b13074d6af77c345658f95f625fa2a830eed783f1170a8b88b079dd3"
+    },
+    {
+      "name": "/open-world.html",
+      "oldSha": "d500c62d40bc2e5da97ed96f566c7e0b37034b6c3bc41fe3dea5e3ee06056b06",
+      "newSha": "0bee89117894eec6fb4973fe80de36c89502762e4af345f7d6f28c17eccf469d"
+    }
+  ],
+  "isolated": true,
+  "formalWrites": 0
+}

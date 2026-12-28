@@ -1,0 +1,57 @@
+{
+  "oldMainSha": "cdff8c7fca2911eb3649af20a6c34879955958f945dee2f53181a18c3489eff0",
+  "mainSha": "ce7d110ecf3fe23494251fddb4ff43d2d7bc0604106133ca9aaf27a16417ce3e",
+  "oldAssetSha": "4d0cf160bec88cef00596136e27e2f571a67946cb559ee4649abf54b95e4a265",
+  "newAssetSha": "bd35cb763beabaa8dcf7188fb155297fae47a1ea8b4816a714116d3f1e16d7e6",
+  "assetCount": 266,
+  "unchangedAssets": 265,
+  "changedAssets": [
+    "/city2d-streets.js"
+  ],
+  "inverseExact": true,
+  "active": [
+    {
+      "version_id": "661c2274-19ae-4721-b5b0-0e11055a42cb",
+      "percentage": 100
+    }
+  ],
+  "modules": 37,
+  "assetResponseNoStore": true,
+  "base": "1f0d4b2ff8c8ba16ea4cf51a6146610d9161337a",
+  "baselineNative": {
+    "results": [
+      {
+        "name": "actual national avenue geometry: pedestrian crosswalk classification matches unchanged painted stripes",
+        "pass": false,
+        "error": "AssertionError [ERR_ASSERTION]: {\"city\":0,\"tile\":241552489,\"x\":262,\"y\":125,\"shift\":72,\"old\":334}\n\n'road' !== 'zebra'\n\n    at Object.fn (https://xile.invalid/development/society/../../tools/city2d-r829-boulevard-zebra.test.mjs:35:11)\n    at runOwner ([eval]:12:36)\n    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)"
+      }
+    ],
+    "modules": 77,
+    "actualMapSources": 77,
+    "auth": "exact 77 R829 public map assets and unchanged painter; no production writes"
+  },
+  "candidateNative": {
+    "counts": {
+      "shifted": 151,
+      "plain": 5204,
+      "bridge": 3717,
+      "affectedCities": 63,
+      "checks": 680
+    },
+    "evidence": {
+      "results": [
+        {
+          "name": "actual national avenue geometry: pedestrian crosswalk classification matches unchanged painted stripes",
+          "pass": true
+        }
+      ],
+      "modules": 77,
+      "actualMapSources": 77,
+      "auth": "exact 77 R829 public map assets and unchanged painter; no production writes"
+    }
+  },
+  "mapSourceComparison": 77,
+  "noFormalAuthorityChanges": true,
+  "productionWrites": 0,
+  "deployed": false
+}

@@ -1,0 +1,54 @@
+{
+  "version": "b7dce5a8-62a1-490d-8dd7-2a9d7d47ea43",
+  "activePercentage": 100,
+  "verifiedSameVersion": true,
+  "base": {
+    "active": [
+      {
+        "version_id": "b7dce5a8-62a1-490d-8dd7-2a9d7d47ea43",
+        "percentage": 100
+      }
+    ],
+    "moduleCount": 36,
+    "assetCount": 263,
+    "main": "8da0697744f2f4bbadeda7fc85cac98c8463c17c21aeae895ee982b1532bac0b",
+    "city": "4342a714d8b2c8ada072398f2f35d41166b53e007460e333998678551bc4ffbf",
+    "visual": "7fe005a4c08632a78754a62e7ac79646bd5d4c921ee7fa44bd3f1754200b8707",
+    "shell": "1f71320a007ed80ce2ec9eac3ff7329e77a692eddad387b4340cc378416df56a",
+    "guardExists": false,
+    "formalCas": true,
+    "legacyGate": true
+  },
+  "proof": {
+    "before": "8da0697744f2f4bbadeda7fc85cac98c8463c17c21aeae895ee982b1532bac0b",
+    "after": "9af347ba60430713721216ec3d5636aa1375fd07a6e5c6335634df25279b3b4d",
+    "inverse": "8da0697744f2f4bbadeda7fc85cac98c8463c17c21aeae895ee982b1532bac0b",
+    "changes": [
+      {
+        "path": "/city2d.js",
+        "before": "4342a714d8b2c8ada072398f2f35d41166b53e007460e333998678551bc4ffbf",
+        "after": "1f8eaae1db2f85ecf38e75301f5490c89e009e4f2b2097da79ff4d6819f9532a"
+      },
+      {
+        "path": "/city2d-farm-visual.js",
+        "before": "7fe005a4c08632a78754a62e7ac79646bd5d4c921ee7fa44bd3f1754200b8707",
+        "after": "1046359a3d38bc043d48bbad3ffc01abcd7c564297e1c0d05740b48c8749e2f2"
+      },
+      {
+        "path": "/open-world.html",
+        "before": "1f71320a007ed80ce2ec9eac3ff7329e77a692eddad387b4340cc378416df56a",
+        "after": "6ea660a6c3c19d158a0306772eb95f0c142e48f4660b6bc0d9d4cc303f6771ba"
+      }
+    ],
+    "unchangedAssets": 260,
+    "unchangedModules": 35,
+    "legacyGateUnchanged": true,
+    "formalFarmChanged": false,
+    "isolatedOnly": true,
+    "noProductionWrite": true
+  },
+  "legacyFunction": {
+    "old": "function An(e,t,n,r,o){let i=Q1,s=n.site===void 0?i.id:n.site;o(s===i.id||k&&s===W1.id,\"\\u8FD9\\u91CC\\u6CA1\\u6709\\u5F00\\u653E\\u7684\\u793A\\u8303\\u7530\"),o(s===i.id?r?.room===i.room&&Math.hypot(r.x-i.x,r.y-i.y)<=i.radius:on(r),s===i.id?\"\\u8BF7\\u5F92\\u6B65\\u8D70\\u5230\\u559C\\u4E50\\u57CE\\u519C\\u573A\\u4E00\\u697C\\u5C55\\u793A\\u53F0\\u65C1\":\"\\u8BF7\\u6CBF\\u539F\\u8DEF\\u6B65\\u884C\\u8FDB\\u5165\\u5BA4\\u5916\\u5C0F\\u9EA6\\u793A\\u8303\\u7530\\u8303\\u56F4\"),o([\"sow\",\"harvest\"].includes(n.op),\"\\u8BF7\\u9009\\u62E9\\u64AD\\u79CD\\u6216\\u6536\\u83B7\");let a=t.bag[i.item]??0,A=t.farmTrial;if(o(C3(a)&&C3(e.now),\"\\u793A\\u8303\\u7530\\u7684\\u5E93\\u5B58\\u6216\\u65F6\\u949F\\u5F85\\u6838\\u5BF9\"),n.op===\"sow\"){o(!A&&a>=i.seedUnits,\"\\u5DF2\\u6709\\u4E00\\u6279\\u6B63\\u5728\\u751F\\u957F\\uFF0C\\u6216\\u6CA1\\u6709\\u53EF\\u7528\\u5C0F\\u9EA6\\u79CD\\u6E90\");let l=e.now+i.cropMs;return o(C3(l),\"\\u793A\\u8303\\u7530\\u7684\\u4E16\\u754C\\u65F6\\u95F4\\u5F85\\u6838\\u5BF9\"),t.bag[i.item]=a-i.seedUnits,t.farmTrial={startedAt:e.now,readyAt:l,...s===i.id?{}:{site:s}},[0,\"\\u5DF2\\u64AD\\u79CD\\u4E00\\u4EFD\\u5C0F\\u9EA6\\uFF0C12 \\u6E38\\u620F\\u5206\\u949F\\u540E\\u53EF\\u56DE\"+(s===i.id?\"\\u5C55\\u793A\\u53F0\\u65C1\":\"\\u8BE5\\u5BA4\\u5916\\u5730\\u5757\")+\"\\u6536\\u83B7\"]}return o(A&&J8(A)===s,\"\\u8BF7\\u5230\\u8FD9\\u6279\\u5C0F\\u9EA6\\u539F\\u6765\\u7684\\u793A\\u8303\\u7530\\u6536\\u83B7\"),o(C3(A.startedAt)&&A.readyAt===A.startedAt+i.cropMs&&C3(A.readyAt)&&e.now>=A.readyAt,\"\\u6CA1\\u6709\\u6210\\u719F\\u7684\\u5C0F\\u9EA6\\u53EF\\u6536\"),o(C3(a+i.harvestUnits),\"\\u80CC\\u5305\\u6682\\u65E0\\u6CD5\\u63A5\\u6536\\u6536\\u6210\"),t.bag[i.item]=a+i.harvestUnits,delete t.farmTrial,[0,\"\\u6536\\u83B7\\u5C0F\\u9EA6 \"+i.harvestUnits+\" \\u4EFD\\uFF0C\\u5DF2\\u7ECF\\u653E\\u5165\\u80CC\\u5305\\uFF0C\\u53EF\\u6309\\u539F\\u89C4\\u5219\\u51FA\\u552E\"]}",
+    "next": "function An(e,t,n,r,o){let i=Q1,s=n.site===void 0?i.id:n.site;o(s===i.id||k&&s===W1.id,\"\\u8FD9\\u91CC\\u6CA1\\u6709\\u5F00\\u653E\\u7684\\u793A\\u8303\\u7530\"),o(s===i.id?r?.room===i.room&&Math.hypot(r.x-i.x,r.y-i.y)<=i.radius:on(r),s===i.id?\"\\u8BF7\\u5F92\\u6B65\\u8D70\\u5230\\u559C\\u4E50\\u57CE\\u519C\\u573A\\u4E00\\u697C\\u5C55\\u793A\\u53F0\\u65C1\":\"\\u8BF7\\u6CBF\\u539F\\u8DEF\\u6B65\\u884C\\u8FDB\\u5165\\u5BA4\\u5916\\u5C0F\\u9EA6\\u793A\\u8303\\u7530\\u8303\\u56F4\"),o([\"sow\",\"harvest\"].includes(n.op),\"\\u8BF7\\u9009\\u62E9\\u64AD\\u79CD\\u6216\\u6536\\u83B7\");let a=t.bag[i.item]??0,A=t.farmTrial;if(o(C3(a)&&C3(e.now),\"\\u793A\\u8303\\u7530\\u7684\\u5E93\\u5B58\\u6216\\u65F6\\u949F\\u5F85\\u6838\\u5BF9\"),n.op===\"sow\"){o(!A&&a>=i.seedUnits,\"\\u5DF2\\u6709\\u4E00\\u6279\\u6B63\\u5728\\u751F\\u957F\\uFF0C\\u6216\\u6CA1\\u6709\\u53EF\\u7528\\u5C0F\\u9EA6\\u79CD\\u6E90\");let l=e.now+i.cropMs;return o(C3(l),\"\\u793A\\u8303\\u7530\\u7684\\u4E16\\u754C\\u65F6\\u95F4\\u5F85\\u6838\\u5BF9\"),t.bag[i.item]=a-i.seedUnits,t.farmTrial={startedAt:e.now,readyAt:l,...s===i.id?{}:{site:s}},[0,\"\\u5DF2\\u64AD\\u79CD\\u4E00\\u4EFD\\u5C0F\\u9EA6\\uFF0C12 \\u6E38\\u620F\\u5206\\u949F\\u540E\\u53EF\\u56DE\"+(s===i.id?\"\\u5C55\\u793A\\u53F0\\u65C1\":\"\\u8BE5\\u5BA4\\u5916\\u5730\\u5757\")+\"\\u6536\\u83B7\"]}return o(A&&J8(A)===s,\"\\u8BF7\\u5230\\u8FD9\\u6279\\u5C0F\\u9EA6\\u539F\\u6765\\u7684\\u793A\\u8303\\u7530\\u6536\\u83B7\"),s!==W1.id||o(C3(n.plotStartedAt)&&n.plotStartedAt===A.startedAt,\"这批小麦已更新，请重新查看示范田\"),o(C3(A.startedAt)&&A.readyAt===A.startedAt+i.cropMs&&C3(A.readyAt)&&e.now>=A.readyAt,\"\\u6CA1\\u6709\\u6210\\u719F\\u7684\\u5C0F\\u9EA6\\u53EF\\u6536\"),o(C3(a+i.harvestUnits),\"\\u80CC\\u5305\\u6682\\u65E0\\u6CD5\\u63A5\\u6536\\u6536\\u6210\"),t.bag[i.item]=a+i.harvestUnits,delete t.farmTrial,[0,\"\\u6536\\u83B7\\u5C0F\\u9EA6 \"+i.harvestUnits+\" \\u4EFD\\uFF0C\\u5DF2\\u7ECF\\u653E\\u5165\\u80CC\\u5305\\uFF0C\\u53EF\\u6309\\u539F\\u89C4\\u5219\\u51FA\\u552E\"]}"
+  }
+}

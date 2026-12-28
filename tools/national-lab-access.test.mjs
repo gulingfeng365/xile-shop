@@ -38,7 +38,9 @@ function fixture(){
 test('Admin panel, HTML and bootstrap stay behind the same current-user gate',async t=>{
  const {read,calls,db}=fixture();
  t.after(()=>db.close());
- for(const path of ['/lab','/lab.js','/_labs/national-life','/_labs/national-life.html']){
+ for(const path of ['/lab','/lab.js','/_labs/national-life','/_labs/national-life.html',
+   '/city2d-urban-apartment-panel.js','/city2d-urban-apartment-catalogue.js?v=old',
+   '/%63ity2d-urban-apartment-catalogue.js','/_labs/city2d-urban-apartment-panel.js']){
    for(const role of [null,'player','expired'])for(const verb of ['GET','HEAD']){
      const r=await read(path,role,verb);
      assert.equal(r.status,404);

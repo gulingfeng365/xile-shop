@@ -160,7 +160,7 @@ header{display:grid;grid-template-columns:auto auto auto;grid-template-areas:"lo
 #transport canvas{touch-action:none;cursor:grab}#transport canvas:active{cursor:grabbing}
 #dashboard:not([hidden]){display:flex;align-items:center;gap:5px;position:absolute;bottom:75px;left:12px;padding:5px;background:#123f39e6;border-radius:17px;color:#fff1cb;font-size:13px;box-shadow:0 3px 10px #102b2630}
 #dashboard button{background:#f4ecda;color:#20483e;min-height:34px;padding:3px 10px;border-radius:12px;font-size:13px}
-#dashboard #rampAssist[aria-pressed=true],#dashboard #reverse[aria-pressed=true]{background:#ffc56b}
+#dashboard #rampAssist[aria-pressed=true],#dashboard #reverse[aria-pressed=true],#dashboard #transmissionMode[aria-pressed=true]{background:#ffc56b}
 #speedometer{font-variant-numeric:tabular-nums;min-width:82px;margin-inline:5px}
 #vehiclePlate:not([hidden]){padding:2px 6px;border-radius:4px;background:#235998;color:#fffdf5;font:650 11px system-ui;white-space:nowrap}
 @media(max-width:640px){#dashboard:not([hidden]){bottom:86px;left:8px;gap:3px}#dashboard button{padding:3px 8px}}
@@ -394,10 +394,12 @@ body.errand #routeCard{display:none}
 #useItem[data-throw]{background:#876138}
 #armory{width:min(620px,calc(100vw - 28px));box-sizing:border-box;padding:16px 18px;color:#253d35;background:#f6eddb}
 #armoryFilters,#armorySupply{margin:8px 0}
+#armoryFilters{display:flex;flex-wrap:wrap;gap:4px}
 #armoryFilters button{min-height:36px;margin-right:5px;color:#30564a;background:#faf4e4;border:1px solid #cabb9d}
 #armoryFilters button[aria-pressed=true]{background:#285c50;color:#fff7df;border-color:#285c50}
 #armoryControls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:10px}
 #armoryControls section{position:relative;border:1px solid #dfcead;border-radius:11px;padding:6px;background:#fff8e7;min-width:0}
+#armoryControls section:not(:has(canvas)){padding-top:24px}
 #armoryControls section canvas{position:static;pointer-events:none;display:block;width:100%;height:auto;background:radial-gradient(ellipse at 52% 48%,#f6e8cb,#ead9b6);border-radius:7px}
 .armory-family{position:absolute;top:10px;left:10px;color:#46564a;background:#fff8e8e6;padding:1px 5px;border-radius:4px;font-size:11px}
 #armoryControls section h3{margin:6px 3px 3px;color:#244b3f}
@@ -952,7 +954,7 @@ body[data-world63-owner-play] #dashboard[data-compact-dashboard] #speedometer{
 body[data-world63-owner-play] #dashboard[data-compact-dashboard] button:not([hidden]){
  min-width:44px;min-height:44px;padding:4px 6px;flex-shrink:0;white-space:nowrap
 }
-body[data-world63-owner-play] #dashboard[data-compact-dashboard]:not([data-controls-open]) button:not(:is(#reverse,#dashboardExpand)){
+body[data-world63-owner-play] #dashboard[data-compact-dashboard]:not([data-controls-open]) button:not(:is(#reverse,#transmissionMode,#dashboardExpand)){
  display:none
 }
 body[data-world63-owner-play] main:has(> .world.onHighway) #play > #dashboard #operate{display:none!important}
@@ -1262,3 +1264,134 @@ body[data-world63-owner-play] .world:fullscreen #mapSpaceToggles{
   top:46px;max-width:min(52%,280px)
  }
 }
+
+/* The onboard dock consumes vertical viewport space on very short touch
+   landscape screens. Keep the expanded rotation/zoom targets in one top row;
+   the existing view toggle and fullscreen entry retain their own targets. */
+@media (pointer:coarse) and (orientation:landscape) and (min-width:420px) and (max-width:640px) and (max-height:230px){
+ body[data-world63-owner-play] .frame:not([data-map-presentation]) .world[data-view-tools-open]:not(.eye-level):not(.flying):has(> #game[data-passenger="公交"])::after{
+  top:2px;left:6px;right:auto;transform:none;width:328px;height:48px
+ }
+ body[data-world63-owner-play] .frame:not([data-map-presentation]) .world[data-view-tools-open]:not(.eye-level):not(.flying):has(> #game[data-passenger="公交"]) #orbit:not([hidden]){
+  top:4px;left:8px;right:auto;width:max-content
+ }
+ body[data-world63-owner-play] .frame:not([data-map-presentation]) .world[data-view-tools-open]:not(.eye-level):not(.flying):has(> #game[data-passenger="公交"]) #zoom{
+  top:4px;left:200px;right:auto;width:max-content
+ }
+ body[data-world63-owner-play] .frame:not([data-map-presentation]) .world[data-view-tools-open]:not(.eye-level):not(.flying):has(> #game[data-passenger="公交"]) #mapPresentationEnter:not([hidden]){
+  top:50px;left:8px;right:auto;transform:none
+ }
+}
+
+/* At 520px and wider the fullscreen control fits beside the camera row,
+   so even a wrapped transit dock cannot hide that control on a second row. */
+@media (pointer:coarse) and (orientation:landscape) and (min-width:520px) and (max-width:640px) and (max-height:230px){
+ body[data-world63-owner-play] .frame:not([data-map-presentation]) .world[data-view-tools-open]:not(.eye-level):not(.flying):has(> #game[data-passenger="公交"]) #mapPresentationEnter:not([hidden]){
+  top:4px;left:340px;right:auto;transform:none;min-width:88px;width:88px;white-space:nowrap
+ }
+}
+
+/* Keep a real 50px camera hit row when the dedicated onboard dock is
+   visible; remove only unused grid tracks, not the existing play/keys. */
+@media (pointer:coarse) and (orientation:landscape) and (min-width:420px) and (max-width:640px) and (max-height:230px){
+ body[data-world63-owner-play] .frame:not([data-map-presentation]):has(> main > .world:not(.eye-level):not(.flying) > #game[data-passenger="公交"]) > #world63TransitDock{
+  align-self:stretch;margin-bottom:2px
+ }
+ body[data-world63-owner-play] .frame:not([data-map-presentation]) > main:has(> .world:not(.eye-level):not(.flying) > #game[data-passenger="公交"]){
+  grid-template-areas:"map" "play" "keys";grid-template-rows:minmax(50px,1fr) auto auto;gap:2px;min-height:0
+ }
+ body[data-world63-owner-play] .frame:not([data-map-presentation]) .world:not(.eye-level):not(.flying):has(> #game[data-passenger="公交"]) #viewToolsToggle{
+  top:4px
+ }
+}
+@media (pointer:coarse) and (orientation:landscape) and (min-width:420px) and (max-width:519px) and (max-height:230px){
+ body[data-world63-owner-play] .frame:not([data-map-presentation]) .world[data-view-tools-open]:not(.eye-level):not(.flying):has(> #game[data-passenger="公交"])::after{
+  left:2px;width:312px
+ }
+ body[data-world63-owner-play] .frame:not([data-map-presentation]) .world[data-view-tools-open]:not(.eye-level):not(.flying):has(> #game[data-passenger="公交"]) #orbit:not([hidden]){
+  left:4px
+ }
+ body[data-world63-owner-play] .frame:not([data-map-presentation]) .world[data-view-tools-open]:not(.eye-level):not(.flying):has(> #game[data-passenger="公交"]) #orbit :is(#facadeFade,#north){
+  min-width:44px;width:44px;padding:0
+ }
+ body[data-world63-owner-play] .frame:not([data-map-presentation]) .world[data-view-tools-open]:not(.eye-level):not(.flying):has(> #game[data-passenger="公交"]) #zoom{
+  left:180px
+ }
+ body[data-world63-owner-play] .frame:not([data-map-presentation]) .world[data-view-tools-open]:not(.eye-level):not(.flying):has(> #game[data-passenger="公交"]) #mapPresentationEnter:not([hidden]){
+  top:4px;left:312px;right:auto;transform:none;min-width:44px;width:44px;padding:0;font-size:10px;white-space:nowrap
+ }
+ body[data-world63-owner-play] .frame:not([data-map-presentation]) .world:not(.eye-level):not(.flying):has(> #game[data-passenger="公交"]) #viewToolsToggle{
+  right:4px;min-width:44px;width:44px;padding:0
+ }
+}
+
+/* The live journey HUD may keep its walking-status row mounted on board.
+   Make short-landscape behavior win over that older, more specific grid,
+   preserving its enabled retry action and the existing key/action controls. */
+@media (pointer:coarse) and (orientation:landscape) and (min-width:420px) and (max-width:640px) and (max-height:230px){
+ body[data-world63-owner-play] .frame:not([data-map-presentation]) > main:not(:has(> #routeCard > :is(#transport.aboard[open],#roadStop:not([hidden])))):has(> .world:not(.eye-level):not(.flying) > #game[data-passenger="公交"]){
+  grid-template-areas:"map" "play" "keys";grid-template-rows:minmax(50px,1fr) auto auto;gap:2px;min-height:0
+ }
+ body[data-world63-owner-play] .frame:not([data-map-presentation]) .world:not(.eye-level):not(.flying):has(> #game[data-passenger="公交"]){
+  min-height:50px;height:auto;align-self:stretch
+ }
+ body[data-world63-owner-play] .frame:not([data-map-presentation]) > main:has(> .world:not(.eye-level):not(.flying) > #game[data-passenger="公交"]) #play .act:has(> #walkingJourney:not([hidden])){
+  display:flex;flex-direction:row;align-items:center;gap:4px;min-height:0
+ }
+ body[data-world63-owner-play] .frame:not([data-map-presentation]) > main:has(> .world:not(.eye-level):not(.flying) > #game[data-passenger="公交"]) #play .act:has(> #walkingJourney:not([hidden])) > #status{
+  display:none;height:auto;min-height:0
+ }
+}
+
+/* Keep the real street alight control beside the dock. At its default
+   position 188px above the canvas base it is clipped on short screens. */
+@media (pointer:coarse) and (orientation:landscape) and (min-width:420px) and (max-width:640px) and (max-height:230px){
+ body[data-world63-owner-play] .frame:not([data-map-presentation]):has(> main > .world:not(.eye-level):not(.flying) > #game[data-passenger="公交"]):has(> main > .world > #streetActions:not([hidden]) > #streetBoard:not([hidden])) > #world63TransitDock{
+  anchor-name:--bus-dock;min-height:44px;margin-right:72px
+ }
+ body[data-world63-owner-play] .frame:not([data-map-presentation]) .world:not(.eye-level):not(.flying):has(> #game[data-passenger="公交"]) > #streetActions:not([hidden]){
+  position:fixed;left:auto;right:max(8px,env(safe-area-inset-right,0px));bottom:auto;
+  top:calc(50px + max(6px,env(safe-area-inset-top,0px)));z-index:13;
+  position-anchor:--bus-dock;top:anchor(top,calc(50px + max(6px,env(safe-area-inset-top,0px))))
+ }
+ body[data-world63-owner-play] .frame:not([data-map-presentation]) .world:not(.eye-level):not(.flying):has(> #game[data-passenger="公交"]) #streetBoard:not([hidden]){
+  width:68px;min-height:44px;padding:0 6px
+ }
+}
+
+
+/* G10 direct equipment access and compact status: retain all actual data and
+   role gates, separate normal left stick from the paired/fullscreen pad. */
+body[data-world63-owner-play] #tools:has(#equipmentShortcut) #mapToolsToggle{display:none}
+body[data-world63-owner-play] .world:not([data-map-tools-open]) #tools:has(#equipmentShortcut) #pocket:not([hidden]){display:inline-flex;align-items:center;justify-content:center}
+body[data-world63-owner-play] #tools #equipmentShortcut:not([hidden]){display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;flex:0 0 auto}
+body[data-world63-owner-play] #equipmentShortcut[hidden],body[data-world63-auth-readonly] #equipmentShortcut{display:none!important}
+body[data-world63-owner-play] .world:not([data-stick-expanded]) #stick{width:var(--stick-pad,var(--pad));height:var(--stick-pad,var(--pad));bottom:min(var(--base),max(4px,calc(100% - var(--stick-pad,var(--pad)) - 4px)))}
+body[data-world63-owner-play] .world:not([data-stick-expanded]) #lever{bottom:calc(var(--base) + var(--stick-pad,var(--pad)) + 9px)}
+body[data-world63-owner-play] .world:not(.eye-level):not(.onHighway):not(.flying) .pin{
+ top:6px;left:8px;max-width:min(56%,240px);padding:3px 7px;min-height:27px;line-height:17px;font-size:12px;gap:5px;border-radius:10px
+}
+body[data-world63-owner-play] .world:not(.eye-level):not(.onHighway):not(.flying) #world63Condition:not([hidden]){
+ top:38px;left:8px;min-width:0;padding:3px 6px;font-size:11px;line-height:13px;border-radius:7px
+}
+body[data-world63-owner-play] .world:not(.eye-level):not(.onHighway):not(.flying) #world63Condition label:not([hidden]){gap:3px;min-height:13px}
+body[data-world63-owner-play] .world:not(.eye-level):not(.onHighway):not(.flying) #world63Condition meter{width:54px;height:9px}
+body[data-world63-owner-play] .world:not(.eye-level):not(.onHighway):not(.flying) #world63Condition [data-vital-value]{min-width:5ch}
+/* Task and walking cancel are still reachable. When one is visible, keep
+   the three exact condition values beneath it instead of overlapping. */
+body[data-world63-owner-play] .world:not(.eye-level):not(.onHighway):not(.flying):has(>#task:not([hidden])) #world63Condition:not([hidden]){top:102px}
+body[data-world63-owner-play] .world:not(.eye-level):not(.onHighway):not(.flying):has(>#bearing[data-walking]:not([hidden])) #world63Condition:not([hidden]){top:56px}
+@media(max-width:680px),(orientation:landscape) and (max-height:500px){
+ body[data-world63-owner-play] .world:not(.eye-level):not(.onHighway):not(.flying):has(>#bearing:not([hidden]):not([data-walking])) #world63Condition:not([hidden]){top:101px}
+ body[data-world63-owner-play] .world:not(.eye-level):not(.onHighway):not(.flying):has(>#bearing[data-walking]:not([hidden])) #world63Condition:not([hidden]){top:56px}
+}
+
+/* At very short landscape heights, shift existing condition values just to
+   the right of the stick instead of shrinking the ring or hiding values. */
+@media (orientation:landscape) and (max-height:320px){
+ body[data-world63-owner-play] .world:not([data-stick-expanded]):not(.eye-level):not(.onHighway):not(.flying) #world63Condition:not([hidden]){
+  left:calc(var(--inset) + var(--stick-pad,var(--pad)) + 8px)
+ }
+}
+/* A real task card has priority over the walking layout if both are active. */
+body[data-world63-owner-play] .world:not(.eye-level):not(.onHighway):not(.flying):has(>#task:not([hidden])) #world63Condition:not([hidden]){top:102px}

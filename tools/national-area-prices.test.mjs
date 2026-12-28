@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {gunzipSync} from 'node:zlib';
 process.env.CITY_NATIONAL='1';
-const {estimateLivingCosts,publicDestinations}=await import('../site/city2d-urban-apartment-panel.js');
+const {estimateLivingCosts,publicDestinations}=await import('../site/city2d-area-budget.js');
 const {areaPrices}=await import('../site/city2d-area-prices.js');
 const {areaPrices:generate}=await import('./national-area-prices.mjs');
 const {streetPack}=await import('./national-street-pack.mjs');
@@ -61,7 +61,7 @@ test('No false zero income, no undersized home and no hidden calculator storage'
  assert.equal(blank.balance,null);
  assert.equal(estimateLivingCosts(key,{income:0}).balance,-blank.total);
  assert.ok(estimateLivingCosts(key,{income:100000}).balance>0);
- const file=readFileSync('site/city2d-urban-apartment-panel.js','utf8');
+ const file=readFileSync('site/city2d-area-budget.js','utf8');
  assert.doesNotMatch(file,/localStorage|sessionStorage|indexedDB|fetch\(|\.stops|innerHTML|readUrbanApartment|catalogue/i);
  assert.doesNotMatch(readFileSync('site/city2d.js','utf8'),/mountUrbanApartmentCataloguePanel|住宅实际房号查询/);
 });
@@ -88,7 +88,7 @@ test('City searches use actual public venues and school stages, never a residenc
  assert.deepEqual(publicDestinations(63,[0,0],services),[]);
 });
 test('Only this city’s existing seven-day offers and advertised meals are summarized',async()=>{
- const {cityOffers}=await import('../site/city2d-urban-apartment-panel.js');
+ const {cityOffers}=await import('../site/city2d-area-budget.js');
  const {wards}=await import('../site/city2d-atlas.js');
  const {homeMarketView}=await import('../development/society/home-market.mjs');
  const {quote}=await import('../development/society/model.mjs');
@@ -115,7 +115,7 @@ test('Only this city’s existing seven-day offers and advertised meals are summ
 });
 
 test('Seven-day estimates compare visible rent bands and food without transferring a single unit',async()=>{
- const {weekEstimate,cityOffers}=await import('../site/city2d-urban-apartment-panel.js');
+ const {weekEstimate,cityOffers}=await import('../site/city2d-area-budget.js');
  const key=[...areaPrices.keys()][0];
  const price=18,bakery={city:0,sector:6,open:true,price,stock:8};
  const wards=[{city:0},{city:0},{city:1},{city:0},{city:0}];

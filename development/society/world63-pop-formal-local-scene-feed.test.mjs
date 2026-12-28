@@ -1,12 +1,14 @@
 import {test} from 'node:test';import assert from 'node:assert/strict';import {DatabaseSync} from 'node:sqlite';
 import {readFileSync} from 'node:fs';import {fileURLToPath} from 'node:url';import {join} from 'node:path';import {performance} from 'node:perf_hooks';
-import {region,simulate,width,originY} from '../../site/city2d-region.js';
+import {region,simulate,width,originY,column,row} from '../../site/city2d-region.js';
 import {expand} from '../../site/city2d-roam.js';
 import {wards} from '../../site/city2d-atlas.js';
 import {blocker} from '../../site/city2d-geometry.js';
 import {pedestrianRoadPlace} from '../../site/city2d-streets.js';
 import {day} from '../../site/city2d-routine.js';
 import {readAuthorizedFormalLocalScene} from './world63-pop-formal-local-scene-feed.mjs';
+import {world63AuthEntry} from './world63-auth-entry.mjs';
+import {hash} from './worker.mjs';
 import {playerProfile} from '../../site/city2d-avatar.js';
 import {createFormalLocalSceneOverlay} from '../../site/city2d-formal-local-scene-overlay.js';
 import {sampleFormalVisualPlan} from '../../site/city2d-formal-local-scene-render.js';
@@ -15,7 +17,7 @@ import {generatedAdmissionAuthority as A,describeGeneratedAdmissionApproval,acti
 import {formalPopSceneAuthority as S,readLocalFormalPopScene,formalDistrictAtScene,formalSceneGeographyCoverage,mergeFormalPopScene,FORMAL_SCENE_LIMIT} from './world63-pop-formal-local-scene.mjs';
 const epochId='national-initial-world.formal.v2',epochAt=1700000000000,worldVersion=7;
 const local=fileURLToPath(new URL('.',import.meta.url)),schemas=['world63-pop-formal-durable-candidate.sql','world63-pop-formal-generated-admission-candidate.sql'].flatMap(f=>readFileSync(join(local,f),'utf8').match(/CREATE TRIGGER [\s\S]*?\nEND;|CREATE (?:TABLE|INDEX|VIEW) [\s\S]*?;/g));
-const fixtures=['CREATE TABLE society_presence(actor TEXT PRIMARY KEY,alias TEXT,room TEXT,x INTEGER,y INTEGER,vehicle INTEGER,seen INTEGER)','CREATE TABLE society_outfits(actor TEXT PRIMARY KEY,detail TEXT)','CREATE TABLE freedom_event_archive(actor TEXT,sequence INTEGER,body TEXT)','CREATE TABLE users(id TEXT PRIMARY KEY)','CREATE TABLE society_world(singleton INTEGER PRIMARY KEY,version INTEGER,body TEXT)','CREATE TABLE society_receipts(actor TEXT,request_id TEXT,command TEXT,delta INTEGER,version INTEGER,world_ms INTEGER)','CREATE TABLE society_entities(kind TEXT,entity_id TEXT,revision INTEGER,body TEXT,PRIMARY KEY(kind,entity_id))'];
+const fixtures=['CREATE TABLE society_presence(actor TEXT PRIMARY KEY,alias TEXT,room TEXT,x INTEGER,y INTEGER,vehicle INTEGER,seen INTEGER)','CREATE TABLE society_outfits(actor TEXT PRIMARY KEY,detail TEXT)','CREATE TABLE freedom_event_archive(actor TEXT,sequence INTEGER,body TEXT)','CREATE TABLE users(id TEXT PRIMARY KEY)','CREATE TABLE sessions(token_hash TEXT PRIMARY KEY,user_id TEXT,expires_at TEXT)','CREATE TABLE bank_accounts(user_id TEXT PRIMARY KEY,deposit INTEGER,frozen INTEGER)','CREATE TABLE society_world(singleton INTEGER PRIMARY KEY,version INTEGER,body TEXT)','CREATE TABLE society_receipts(actor TEXT,request_id TEXT,command TEXT,delta INTEGER,version INTEGER,world_ms INTEGER)','CREATE TABLE society_entities(kind TEXT,entity_id TEXT,revision INTEGER,body TEXT,PRIMARY KEY(kind,entity_id))'];
 function adapter(native){
  let reads=0;
  return {get reads(){return reads},prepare(sql){const stmt=native.prepare(sql);function wrap(args){return {first:async()=>{reads++;return stmt.get(...args)??null},all:async()=>{reads++;return {success:true,results:stmt.all(...args)}},run:async()=>({success:true,meta:{changes:stmt.run(...args).changes}})}}return {bind:(...args)=>wrap(args),...wrap([])}}}
@@ -47,6 +49,10 @@ test('authenticated recent visual hint opens bounded registered plans, refresh s
  native.prepare('UPDATE society_world SET body=?').run(JSON.stringify({format:2,now:a.world.processedMs,works:{},development:{}}));
  native.prepare('INSERT INTO society_entities VALUES(?,?,?,?)').run('people',uid,1,JSON.stringify({cid,generation:1,avatar:null}));
  native.prepare('INSERT INTO society_outfits VALUES(?,?)').run(uid,JSON.stringify({avatar:playerProfile(uid,null,1,worldMs),onlineSince:worldMs}));
+ const signedToken='local-scene-synthetic-session-only';
+ native.prepare('INSERT INTO sessions VALUES(?,?,?)').run(await hash(signedToken),uid,new Date(Date.now()+600000).toISOString());
+ const realRouter=world63AuthEntry({},{api:'/api/world/world63/society'}),env={XILE_DB:db,SOCIETY:'enabled',WORLD_CLOCK:{fetch:async()=>Response.json({worldMs,paused:false,rate:50})}};
+ const signed=(token=signedToken)=>realRouter.fetch(new Request('https://fixture.test/api/world/world63/society?feed=formal-local-scene',{headers:{Cookie:'__Host-xile_session='+token,'X-Xile-Map-Mode':'national-63'}}),env);
  const get=(query='feed=formal-local-scene',auth=a)=>readAuthorizedFormalLocalScene({XILE_DB:db},uid,auth,new URL('https://fixture.test/api/world/world63/society?'+query));
  const insert=native.prepare("INSERT INTO society_presence VALUES(?,?,?,?,?,?,?) ON CONFLICT(actor) DO UPDATE SET x=excluded.x,y=excluded.y,seen=excluded.seen");
  let best=null;for(const ward of wards.filter(x=>x.city===0).slice(0,16)){
@@ -62,6 +68,24 @@ test('authenticated recent visual hint opens bounded registered plans, refresh s
  const writes=native.prepare('SELECT total_changes() n').get().n;
  const res=await get(),v=await res.json();assert.equal(res.status,200);assert.equal(v.available,true);assert.equal(v.formalPresence,false);assert.equal(v.viewerCid,cid);assert.equal(v.viewerGeneration,1);assert.ok(v.checkedIdentities<=12);assert.ok(v.modelPlans.length<=12);assert.equal(v.writes,0);
  assert.deepEqual(v.modelPlans.map(p=>p.registeredCid),best.v.modelPlans.map(p=>p.registeredCid));
+ // The internal registered model's stable household link is not needed by
+ // the ordinary visual client. A real authenticated viewport response must
+ // remove only that private field, leaving identity, route, count, proof
+ // states and simulation untouched. Compare the exact same native snapshot.
+ const tiles=[],i=column(best.q[0]),j=row(best.q[1]);
+ for(const [u,wj] of [[0,0],[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,1],[1,-1],[-1,-1]]){
+  const tile=w.at((i+u)*width+width/2,originY(j+wj)+220);if(tile&&!tiles.some(t=>t.key===tile.key))tiles.push(tile)
+ }
+ const internal=await readLocalFormalPopScene(db,{map:w,observer:{room:'street',city:v.viewport.city,position:best.q,worldVersion:v.scope.worldVersion,worldMs:v.scope.worldMs,sceneRevision:v.scope.sceneRevision},visibleTiles:tiles,scope:v.scope,publicVisual:true},S);
+ assert.equal(internal.ok,true);assert.equal(internal.modelPlans.length,v.modelPlans.length);
+ assert.ok(internal.modelPlans.every(p=>typeof p.modelHouseholdReference==='string'));
+ assert.ok(v.modelPlans.every(p=>!Object.hasOwn(p,'modelHouseholdReference')));
+ assert.deepEqual(v.modelPlans,internal.modelPlans.map(({modelHouseholdReference,...plan})=>plan));
+ const signedRes=await signed(),signedView=await signedRes.json();assert.equal(signedRes.status,200);assert.equal(signedView.available,true);assert.equal(signedView.viewerCid,cid);assert.ok(signedView.modelPlans.length>0&&signedView.modelPlans.every(p=>!Object.hasOwn(p,'modelHouseholdReference')));assert.equal((await signed('invalid-synthetic-session')).status,401);
+ for(let k=0;k<v.modelPlans.length;k++){
+  const p=v.modelPlans[k],clock={...v.scope,worldMs:p.calendarDay*day-28800000-(v.scope.scheduleOffsetMs??0)+p.departureLocalMs+Math.floor(p.travelMs/2)};
+  assert.deepEqual(sampleFormalVisualPlan(p,clock),sampleFormalVisualPlan(internal.modelPlans[k],clock));
+ }
  assert.equal((await get('feed=formal-local-scene&x=0')).status,400);
  assert.equal((await get('feed=formal-local-scene&feed=formal-local-scene')).status,400);
  assert.equal((await get('feed=formal-local-scene',{...a,uid:'another'})).status,503);

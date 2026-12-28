@@ -21,6 +21,11 @@ test('real signed formal owner GET and normal POST: own municipal case, actual s
  state.people[resident.id].homeRevision=1;state.people[resident.id].homeTitle={city:0,unit:wards.findIndex(x=>x.city===0),serial:1,paid:120};
  Object.assign(state.people[clerk.id],{firm:0,role:1,work:{done:false,offSite:false,last:now,elapsed:100}});
  state.firms[0].staff=[clerk.id];state.labour={};state.seeking={};
+ const internalPost={requestId:'private-fixture-post',employerUid:'fixture-employer',ordinal:1,
+  rangeApprovalId:'fixture-range',roleKey:'base:0',siteId:'fixture-station',shiftStart:now+1000,
+  shiftEnd:now+14401000,issuedAt:now,budgetPlan:{amount:12,scopeHash:'fixture-budget-scope'},
+  demandProof:{reference:'fixture-demand-receipt'}};
+ state.firms[6].formalPopPosts=[internalPost];
  db.prepare('INSERT INTO society_world VALUES(1,1,?)').run(JSON.stringify({now,format:2}));
  db.prepare('INSERT INTO society_receipts VALUES(?,?,?,?,?,?)').run('','national-initial-world.formal.v2','initial-national-world',0,2,now);
  env.XILE_DB.batch(writeState(env.XILE_DB,state,7));
@@ -46,5 +51,12 @@ test('real signed formal owner GET and normal POST: own municipal case, actual s
  const q=employee.municipal.queue[0];await json(api,clerk.token,{type:'works',op:'municipal-review',city:0,caseId:q.id,revision:q.revision,scope:employee.visualReturnScope,request:'municipal-test-review-1'});
  const result=await json(api,resident.token);assert.equal(result.municipal.ownCases[0].status,'accepted-for-review');assert.ok(!('municipalCases' in result.me));
  const outsider=await json(api,other.token);assert.equal(outsider.municipal.ownCases.length,0);assert.equal(outsider.municipal.queue.length,0);
+ for(const snapshot of [me,submitted,employee,result,outsider]){
+  assert.equal(snapshot.firms[6].name,state.firms[6].name);
+  assert.equal(Object.hasOwn(snapshot.firms[6],'formalPopPosts'),false);
+  assert.ok(!JSON.stringify(snapshot).includes(internalPost.requestId));
+ }
+ const stored=db.prepare("SELECT body FROM society_entities WHERE kind='firms' AND entity_id='6'").get();
+ assert.deepEqual(JSON.parse(stored.body).formalPopPosts,[internalPost]);
  assert.deepEqual(db.prepare('SELECT user_id,deposit FROM bank_accounts ORDER BY user_id').all(),bankBefore);assert.equal(snap().events,0,'ordinary human cases must not fabricate NPC duty events');
 });

@@ -122,7 +122,7 @@ def run(p):
     p.wait_for_selector('#layout svg')
     p.click('#infill')
     assert '拟增建' in text('design')
-    p.locator('#streets summary').click()
+    p.locator('#streets details:has(> #ruralList) > summary').click()
     assert 'road-' in text('ruralList')
     p.click('#forward')
     for i in [62,23]:

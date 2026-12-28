@@ -4,10 +4,36 @@ const names={'residence-register':'居住登记材料','residence-correction':'�
 const labels={submitted:'待实际人员审核','accepted-for-review':'材料已受理','returned-incomplete':'退回补件',withdrawn:'已撤回'};
 const reasons={'verified-character':'已核实本代角色证件','registered-owner':'已核实本城产权记录','active-lease':'已核实本城有效租约','identity-unavailable':'缺少正式角色证件','residence-unavailable':'缺少本城产权或有效租约'};
 const validScope=x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x);
-const rowFor=(q,el,target)=>{
+// Time comes only from the processed formal world snapshot already supplying
+// each public case; never fabricate a fixed review length, promise, shift, or
+// workstation attendance. The browser wall clock is deliberately unused.
+const ms=n=>Number.isSafeInteger(n)&&n>=0;
+function gameDuration(value){
+ if(value===0)return '0 游戏分钟';
+ if(value<60000)return '不足 1 游戏分钟';
+ const minutes=Math.floor(value/60000),days=Math.floor(minutes/1440),hours=Math.floor(minutes/60)%24,rest=minutes%60;
+ return [days?days+' 天':'',hours?hours+' 小时':'',rest||(!days&&!hours)?rest+' 分钟':''].filter(Boolean).join(' ')+'（游戏时间，按完整分钟显示）';
+}
+const formalRead=(data,scope)=>validScope(scope)&&data?.visualReturnScope===scope&&data.readOnly===true&&data.preview===false&&
+ data.formal!==false&&!data.synthetic&&!data.simulationOnly&&ms(data.now)&&ms(data.worldVersion)&&data.worldVersion>0;
+export function municipalCaseTimeline(q,data,scope){
+ if(!formalRead(data,scope)||!ms(q?.submittedAt)||q.submittedAt>data.now||!ms(q.id)||q.id===0||!ms(q.revision))return null;
+ if(q.status==='submitted'){
+  if(q.resolvedAt!==null&&q.resolvedAt!==undefined)return null;
+  return '截至本次正式记录，已等待 '+gameDuration(data.now-q.submittedAt)+'；不是预计办结时间。';
+ }
+ if(!['accepted-for-review','returned-incomplete','withdrawn'].includes(q.status)||!ms(q.resolvedAt)||
+    q.resolvedAt<q.submittedAt||q.resolvedAt>data.now)return null;
+ return '本件递交至形成结果的实际记录间隔：'+gameDuration(q.resolvedAt-q.submittedAt)+'；不等于经办员工时。';
+}
+function orderVisible(queue,city,data,scope){
+ return formalRead(data,scope)&&queue.length>0&&queue.length<=32&&queue.every((q,i)=>q.city===city&&q.status==='submitted'&&ms(q.id)&&q.id>0&&(!i||q.id>queue[i-1].id));
+}
+const rowFor=(q,el,target,data,scope)=>{
  const row=el(target,'div');row.className='municipal-case-row';
  el(row,'p','#'+q.id+' · '+names[q.kind]+' · '+(labels[q.status]??'状态尚未核实'));
  if(q.reason&&reasons[q.reason])el(row,'small',reasons[q.reason]);
+ el(row,'small',municipalCaseTimeline(q,data,scope)??'正式办理历时暂不可核实。');
  return row;
 };
 const identityLabels={'unverified':'正式身份尚未核证','legacy-source-registered':'旧源正式身份已登记','materialized':'正式成员已经登记','range-admitted':'正式身份已准入'};
@@ -53,15 +79,17 @@ export function municipalPanel({data,city,scope,card,el,button,sync,current,visi
  el(box,'h3','我的办件');
  if(!own.length)el(box,'small','暂无本城正式回执。');
  for(const q of own){
-  const row=rowFor(q,el,box);
+  const row=rowFor(q,el,box,data,scope);
   if(q.status==='submitted')button(row,'撤回申请',()=>{if(current())return sync({type:'works',op:'municipal-withdraw',city,scope,caseId:q.id,revision:q.revision})},data.paused===true);
  }
  if(m.mayReview===city){
   el(box,'h3','本城市政待办（仅实际签到职员）');
   const queue=(m.queue??[]).filter(q=>q.city===city&&q.status==='submitted');
   if(!queue.length)el(box,'small','暂无待办材料。');
-  for(const q of queue){
-   const row=rowFor(q,el,box);
+  const visibleOrder=orderVisible(queue,city,data,scope);
+  for(const [i,q]of queue.entries()){
+   const row=rowFor(q,el,box,data,scope);
+   if(visibleOrder)el(row,'small','当前可见待办顺序 '+(i+1)+' / '+queue.length+'；不是预约或保证的审核顺序。');
    button(row,'核验当前材料并生成回执',()=>{if(current())return sync({type:'works',op:'municipal-review',city,scope,caseId:q.id,revision:q.revision})},data.paused===true);
   }
  }

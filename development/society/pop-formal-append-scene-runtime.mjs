@@ -17,6 +17,7 @@ async function districtAppendShard(db,scope,id,old,d,shardIntervals){
   return {...shard,planHash:x.tranche_id,approvalId:x.approval_id,activationId:x.activation_id,append:true};
  }catch{return null}
 }
+const activeScopeKey=(scope,shard)=>shard?.append===true&&[scope?.epochId,shard.planHash,shard.activationId,shard.approvalId].every(S)&&Number.isSafeInteger(scope?.epochAt)?JSON.stringify([scope.epochId,scope.epochAt,shard.planHash,shard.activationId,shard.approvalId]):null;
 const appendStillActive=async(db,scope,shard)=>{
  try{const x=await db.prepare("SELECT 1 ok FROM society_pop_append_tranche_activations v JOIN society_pop_append_tranche_scope s USING(tranche_id) WHERE v.epoch_id=? AND v.epoch_at=? AND v.tranche_id=? AND v.activation_id=? AND v.approval_id=? AND NOT EXISTS(SELECT 1 FROM society_pop_append_tranche_revocations r WHERE r.approval_id=v.approval_id) AND NOT EXISTS(SELECT 1 FROM world63_c38_allocation_revocations r WHERE r.manifest_id=s.c38_manifest_id)").bind(scope.epochId,scope.epochAt,shard.planHash,shard.activationId,shard.approvalId).first();return x?.ok===1}catch{return false}
 };
@@ -64,5 +65,5 @@ function publicPlan(map,origin,identity,scope,geo){
   start,returnAt,travelMs,publicWaitMs:wait,pace,label:night?'夜间公共步行（场景计划）':'前往公共入口（场景计划）',path};
 }
 
-export function createAppendSceneReadRuntime(loadPop){let pending;return Object.freeze({readShard:districtAppendShard,stillActive:appendStillActive,publicOrigin,publicOrdinals,publicPlan,readAdmission:async(db,q)=>{try{const p=await (pending??=Promise.resolve().then(()=>loadPop()));return typeof p?.readUnifiedGeneratedAdmission==='function'?await p.readUnifiedGeneratedAdmission(db,q,p.unifiedGeneratedAdmissionAuthority):null}catch{return null}}})}
+export function createAppendSceneReadRuntime(loadPop){let pending;return Object.freeze({readShard:districtAppendShard,stillActive:appendStillActive,activeScopeKey,publicOrigin,publicOrdinals,publicPlan,readAdmission:async(db,q)=>{try{const p=await (pending??=Promise.resolve().then(()=>loadPop()));return typeof p?.readUnifiedGeneratedAdmission==='function'?await p.readUnifiedGeneratedAdmission(db,q,p.unifiedGeneratedAdmissionAuthority):null}catch{return null}}})}
 

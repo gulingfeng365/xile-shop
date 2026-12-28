@@ -1,0 +1,22 @@
+{
+  "active": "R829 661c2274-19ae-4721-b5b0-0e11055a42cb",
+  "activeMotionRuntime": "770e7464d54a6b35817dc7015464609f2c65cdb4ea65d97b8c2ffad7d5d93106",
+  "canonicalMotionRuntime": "4746f1ff240592f00a2d818ad584ca44727923d908251f1bd464fd3b0cd0962f",
+  "originalSql": "28a70b58c13f2ab72649bb57406beb604682e65ece67b83a8da629bfceb93941",
+  "source": "2bafe17cbd87f894983bf80b1c4cb0bfda032c51838ef83e9c55a1ae533aef80",
+  "test": "f437f007f6c9f992754646ab9019606b4f76febc869fcf1c145728f2ebd84e9e",
+  "native": {
+    "results": [
+      {
+        "name": "existing motion receipt and authenticated exact test scope, never a formal arrival or lease",
+        "pass": true
+      }
+    ],
+    "modules": 7,
+    "actualMapSources": 0,
+    "auth": "fixture session/clock/map, exact current R829 deployed motion runtime and original SQL, native SQLite"
+  },
+  "liveWrites": 0,
+  "liveMigration": false,
+  "formalArrival": false
+}
