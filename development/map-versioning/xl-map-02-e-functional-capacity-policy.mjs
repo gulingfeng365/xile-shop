@@ -3,6 +3,7 @@
 // No capacity is derived from a building name, floor count or gross floor area.
 import {createHash} from 'node:crypto';
 import {address,industries} from '../../site/city2d-jobs.js';
+import {territories} from '../../site/city2d-territories.js';
 import {mapCities} from '../../site/city2d-cities.js';
 import {evaluateCandidateCapacity} from './xl-map-02-e-candidate-capacity.mjs';
 const h=x=>createHash('sha256').update(JSON.stringify(x)).digest('hex');
@@ -119,26 +120,63 @@ export function createFunctionalCapacitySource({manifestJson,manifestDigest,cata
 
 // Cache only exact per-district observations. A source manifest update can
 // change one district reference; no other archive is reread or recalculated.
+const geo=new Map(territories.map(t=>[t.id,t]));
+const districtIds=territories.filter(t=>t.tier==='district').map(t=>t.id);
+const ancestry=d=>[d,geo.get(d)?.parentId,geo.get(geo.get(d)?.parentId)?.parentId,'YD'];
+const areaKeys=['areaScenarioUnits','completeAreaScenarioUnits','equipmentScenarioUnits','complianceScenarioUnits','fullyCheckedScenarioUnits'];
 export function createFunctionalCapacityProjection({revision,kind,policyDigest}={}){
  if(!['base','specialized-additive'].includes(kind)||!hex(policyDigest))throw Error('wrong projection version');
- const rows=new Map();let activeRefs=new Map(),activeManifestDigest=null,generation=0;
+ let rows=new Map(),activeManifestDigest=null,generation=0;
+ const groups=new Map(),defs=new Map(),groupCache=new Map();
+ for(const id of ['YD',...territories.filter(t=>['state','city','district'].includes(t.tier)).map(t=>t.id)])groups.set(id,{districtCount:0,refs:new Map(),totals:new Map(),sourceBuildings:0,legacyInteractionOnly:0,unconfiguredBuildings:0});
+ for(const id of districtIds)for(const g of ancestry(id))groups.get(g).districtCount++;
+ function apply(row,sign,touched){
+  for(const id of ancestry(row.districtId)){
+   const g=groups.get(id);touched.add(id);groupCache.delete(id);
+   if(sign===1)g.refs.set(row.districtId,row.digest);else g.refs.delete(row.districtId);
+   for(const k of ['sourceBuildings','legacyInteractionOnly','unconfiguredBuildings'])g[k]+=sign*row[k];
+   for(const [key,t] of Object.entries(row.totals)){
+    defs.set(key,t.policy);const v=g.totals.get(key)??{matchedBuildings:0,matchedRooms:0,knownAreaBuildings:0,metrics:new Map()};
+    for(const k of ['matchedBuildings','matchedRooms','knownAreaBuildings'])v[k]+=sign*t[k];
+    for(const k of areaKeys){const c=v.metrics.get(k)??{known:0,sum:0};if(t[k]!==null){c.known+=sign;c.sum+=sign*t[k]}v.metrics.set(k,c);}
+    g.totals.set(key,v);
+   }
+  }
+ }
  return Object.freeze({
   async refresh({source,expectedManifestDigest}={}){
    if(source?.kind!==kind||source.revision!==revision||source.policyDigest!==policyDigest||source.manifestDigest!==expectedManifestDigest||!hex(expectedManifestDigest))throw Error('wrong source pin');
-   const refs=source.references();if(!Array.isArray(refs)||refs.length!==296||new Set(refs.map(r=>r.districtId)).size!==296)throw Error('incomplete district refs');
-   const changed=[],unchanged=[],blocked=[],run=++generation;
+   const refs=source.references();if(!Array.isArray(refs)||refs.length!==296||new Set(refs.map(r=>r.districtId)).size!==296||refs.some(r=>!districtIds.includes(r.districtId)||!hex(r.sourceDigest)))throw Error('incomplete district refs');
+   const changed=[],unchanged=[],blocked=[],run=++generation,nextRows=new Map(rows);
    for(const r of refs){
     const prior=rows.get(r.districtId);
     if(prior?.sourceDigest===r.sourceDigest){unchanged.push(r.districtId);continue}
     const row=await source.readDistrict({...r,revision,policyDigest});
-    if(!row||row.sourceDigest!==r.sourceDigest||row.districtId!==r.districtId||row.revision!==revision||row.archiveKind!==kind||row.policyDigest!==policyDigest||row.formalCapacity!==null||row.formalWriteAuthorized!==false){blocked.push(r.districtId);continue}
-    const {digest,...body}=row;if(h(body)!==digest||rows.get(r.districtId)!==prior||run!==generation){blocked.push(r.districtId);continue}
-    rows.set(r.districtId,structuredClone(row));changed.push(r.districtId);
+    if(!row||row.sourceDigest!==r.sourceDigest||row.districtId!==r.districtId||row.revision!==revision||row.archiveKind!==kind||row.policyDigest!==policyDigest||row.formalCapacity!==null||row.formalWriteAuthorized!==false){blocked.push(r.districtId);nextRows.delete(r.districtId);continue}
+    const {digest,...body}=row;if(h(body)!==digest||run!==generation){blocked.push(r.districtId);nextRows.delete(r.districtId);continue}
+    nextRows.set(r.districtId,structuredClone(row));changed.push(r.districtId);
    }
-   if(run===generation){activeRefs=new Map(refs.map(r=>[r.districtId,r.sourceDigest]));activeManifestDigest=expectedManifestDigest;}
-   return {changed,unchanged,blocked,sourceReads:changed.length+blocked.length};
+   const touched=new Set();
+   if(run===generation){
+    for(const id of [...changed,...blocked]){
+     const previous=rows.get(id),next=nextRows.get(id);
+     if(previous)apply(previous,-1,touched);if(next)apply(next,1,touched);
+    }
+    rows=nextRows;activeManifestDigest=expectedManifestDigest;
+   }
+   return {changed,unchanged,blocked,changedGroups:[...touched].sort(),sourceReads:changed.length+blocked.length};
   },
-  readDistrict(id,expectedManifestDigest=activeManifestDigest){const row=rows.get(id);return row&&expectedManifestDigest===activeManifestDigest&&row.sourceDigest===activeRefs.get(id)?structuredClone(row):null}
+  readDistrict(id,expectedManifestDigest=activeManifestDigest){const row=rows.get(id);return row&&expectedManifestDigest===activeManifestDigest?structuredClone(row):null},
+  readScope(id,expectedManifestDigest=activeManifestDigest){
+   const g=groups.get(id);if(!g||expectedManifestDigest!==activeManifestDigest||!activeManifestDigest)return null;
+   if(groupCache.has(id))return structuredClone(groupCache.get(id));
+   const policies=Object.fromEntries([...defs].sort(([a],[b])=>a.localeCompare(b)).map(([key,policy])=>{
+    const t=g.totals.get(key),metric=k=>{const m=t?.metrics.get(k)??{known:0,sum:0};return {knownDistricts:m.known,unknownDistricts:g.districtCount-m.known,knownSubtotal:m.known?m.sum:null,completeDistrictTotal:m.known===g.districtCount?m.sum:null}};
+    return [key,{policy,matchedBuildings:t?.matchedBuildings??0,matchedRooms:t?.matchedRooms??0,knownAreaBuildings:t?.knownAreaBuildings??0,metrics:Object.fromEntries(areaKeys.map(k=>[k,metric(k)])),formalCapacity:null}];
+   }));
+   const core={scope:'functional-room-capacity-cohort-rollup-v1',id,revision,archiveKind:kind,policyDigest,districtCount:g.districtCount,readDistrictCount:g.refs.size,unknownSourceDistrictCount:g.districtCount-g.refs.size,sourceBuildings:g.sourceBuildings,legacyInteractionOnly:g.legacyInteractionOnly,unconfiguredBuildings:g.unconfiguredBuildings,sourceDigest:h([...g.refs].sort(([a],[b])=>a.localeCompare(b))),policies,formalCapacity:null,formalWriteAuthorized:false};
+   const result={...core,digest:h(core)};groupCache.set(id,result);return structuredClone(result);
+  }
  });
 }
 

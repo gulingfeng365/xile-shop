@@ -1,6 +1,7 @@
 // Cross-owner candidate review checklist. Consumes exact source evidence;
 // never changes A stages, B roads, C housing, D plans or E formal capacities.
 import {createHash} from 'node:crypto';
+import {territories} from '../../site/city2d-territories.js';
 const h=x=>createHash('sha256').update(JSON.stringify(x)).digest('hex');
 const hex=x=>typeof x==='string'&&/^[0-9a-f]{64}$/.test(x);
 const stage=(owner,status,reason,evidence=[])=>({owner,status,reason,evidenceDigests:evidence.filter(hex),formalApproval:false});
@@ -150,6 +151,13 @@ export function createOwnerReadinessEvidenceReader({readDistrictReport,readCurre
 export function createNewHousingReadinessContext({verifyNewHousingImpactExport}={}){
  if(typeof verifyNewHousingImpactExport!=='function')throw Error('C owner verifier required');
  let rows=new Map(),sourcePins=null,exportDigest=null;
+ const groups=new Map(),cache=new Map(),geo=new Map(territories.map(t=>[t.id,t]));
+ const ancestry=d=>[d,geo.get(d)?.parentId,geo.get(geo.get(d)?.parentId)?.parentId,'YD'];
+ const metrics=['reviewedCandidatePlacements','candidateBuildings','candidateResidentialUnits','candidateBeds','candidateGrossM2'];
+ for(const d of territories.filter(t=>t.tier==='district'))for(const id of ancestry(d.id)){
+  const g=groups.get(id)??{districtCount:0,refs:new Map(),totals:Object.fromEntries(metrics.map(k=>[k,0]))};g.districtCount++;groups.set(id,g);
+ }
+ function apply(row,sign){for(const id of ancestry(row.districtId)){const g=groups.get(id);cache.delete(id);if(sign===1)g.refs.set(row.districtId,row.summaryDigest);else g.refs.delete(row.districtId);for(const k of metrics)g.totals[k]+=sign*row.summary[k];}}
  return Object.freeze({
   refresh(exported,expectedDigest){
    if(!hex(expectedDigest)||exported?.exportDigest!==expectedDigest||exported.scenarioMode!=='current-authoritative-candidate-review'||verifyNewHousingImpactExport(exported)!==true)throw Error('C new housing receipt mismatch');
@@ -159,7 +167,8 @@ export function createNewHousingReadinessContext({verifyNewHousingImpactExport}=
     const old=rows.get(r.districtId);if(old?.summaryDigest===r.summaryDigest){next.set(r.districtId,old);unchanged.push(r.districtId);}
     else{next.set(r.districtId,structuredClone(r));changed.push(r.districtId);}
    }
-   if(next.size!==296)throw Error('incomplete C evidence scope');
+   if(next.size!==296||next.size!==territories.filter(t=>t.tier==='district').length||[...next.keys()].some(d=>geo.get(d)?.tier!=='district'))throw Error('incomplete C evidence scope');
+   for(const id of changed){if(rows.has(id))apply(rows.get(id),-1);apply(next.get(id),1);}
    rows=next;sourcePins=structuredClone(exported.sourcePins);exportDigest=expectedDigest;
    return {changed,unchanged,exportDigest};
   },
@@ -167,6 +176,13 @@ export function createNewHousingReadinessContext({verifyNewHousingImpactExport}=
    const r=rows.get(districtId);if(!r||pin?.newHousingExportDigest!==exportDigest||pin.revision!==sourcePins.mapRevision||pin.manifestDigest!==sourcePins.manifestDigest)return null;
    const s=r.summary;
    return {scope:'C-new-residential-reviewed-candidate-context-v1',districtId,summaryDigest:r.summaryDigest,exportDigest,reviewedCandidatePlacements:s.reviewedCandidatePlacements,candidateBuildings:s.candidateBuildings,candidateResidentialUnits:s.candidateResidentialUnits,candidateBeds:s.candidateBeds,candidateGrossM2:s.candidateGrossM2,actualAvailable:null,actualNewAddresses:null,actualOccupants:null,actualOwnership:null,formalWriteAuthorized:false};
+  },
+  readScope({id,pin}={}){
+   const g=groups.get(id);if(!g||pin?.newHousingExportDigest!==exportDigest||pin.revision!==sourcePins?.mapRevision||pin.manifestDigest!==sourcePins?.manifestDigest)return null;
+   if(!cache.has(id)){
+    const core={scope:'C-new-residential-reviewed-candidate-rollup-v1',id,districtCount:g.districtCount,readDistrictCount:g.refs.size,sourceDigest:h([...g.refs].sort(([a],[b])=>a.localeCompare(b))),...g.totals,actualAvailable:null,actualNewAddresses:null,actualOccupants:null,actualOwnership:null,formalWriteAuthorized:false};cache.set(id,{...core,digest:h(core)});
+   }
+   return structuredClone(cache.get(id));
   }
  });
 }
