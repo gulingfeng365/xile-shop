@@ -85,3 +85,8 @@ export async function mountFamilyHandoff(root,{renderFamilyDrive,onRecovery}={})
  await refresh();
  return api;
 }
+
+// Detach synchronously, even during the first authenticated read.
+export function unmountFamilyHandoff(root){
+ windows.get(root)?.dispose();
+}

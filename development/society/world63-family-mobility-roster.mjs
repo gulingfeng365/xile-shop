@@ -109,13 +109,15 @@ function freshFoot(family,uid,proof){
 
 // Use in the same atomic batch as writeState. A stale relation deliberately
 // fails the request_id NOT NULL check so neither a balance nor an entity changes.
-export function familyReceipt(db,family,{uid,request,command,delta=0,foot=null,title=null,rights=[]}){
+export function familyReceipt(db,family,{uid,request,command,delta=0,foot=null,title=null,rights=[],activeSelection=null}){
  const snapshot=snapshots.get(family);
+ const selected=activeSelection==null?{sql:'1',bind:[]}:
+  {sql:'EXISTS(SELECT 1 FROM world63_family_use_members_v1 WHERE actor=? AND selection=?)',bind:[uid,activeSelection]};
  const at=freshFoot(family,uid,foot),unique=postingGuard(uid,title),fence=familyRightsFence(family,rights);
  if(!snapshot||snapshot.db!==db||!valid(uid)||!valid(request)||!Number.isSafeInteger(delta)||
    !family.members.some(m=>m.sourceKind==='player'&&m.sourceKey===uid))throw Error('未核验的家庭主体');
  return db.prepare(`INSERT INTO society_receipts(actor,request_id,command,delta,version,world_ms)
-  VALUES(?,CASE WHEN (${snapshotSQL})=? AND (${at.sql}) AND (${unique.sql}) AND (${fence.sql}) THEN ? END,?,?,?,?)`).bind(uid,...snapshot.args,snapshot.value,...at.bind,...unique.bind,...fence.bind,
+  VALUES(?,CASE WHEN (${snapshotSQL})=? AND (${at.sql}) AND (${unique.sql}) AND (${fence.sql}) AND (${selected.sql}) THEN ? END,?,?,?,?)`).bind(uid,...snapshot.args,snapshot.value,...at.bind,...unique.bind,...fence.bind,...selected.bind,
    request,JSON.stringify(command),delta,family.worldVersion+1,family.worldMs);
 }
 

@@ -199,7 +199,7 @@ async function transition(db,q,body){
  const batch=[],after=[],rights=[];
  let foot=null;
  const commit=async()=>{
-  const receipt=familyReceipt(db,family,{uid:q.uid,request,command:body,foot,rights});
+  const receipt=familyReceipt(db,family,{uid:q.uid,request,command:body,foot,rights,activeSelection:q.activeSelection});
   await db.batch([receipt,...batch,...write(owner?.sourceKey??q.uid),...after]);
   return {ok:true,replayed:false,version:version+1};
  };
@@ -256,6 +256,7 @@ async function transition(db,q,body){
  }
  const existing=await loadLive(db,id);
  if(op==='grant'){
+  if(q.activeSelection)ok(car.vehicleParking.revision===q.originRevision,'车辆停放位置已变更');
   binding.stopKey=await stopKey(q.intent);
   ok(!existing&&entry.bay&&q.consent===true&&q.grant===request&&integer(q.expires)&&
    q.expires>q.worldMs&&q.expires<=car.insuredUntil&&q.expires<=q.licence.until,'请由车主确认有效的用车范围');

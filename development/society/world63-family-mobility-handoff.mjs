@@ -57,6 +57,7 @@ async function resolve(env,{pin,subject,motion},selection,input){
  const viewer=player(family,ordinal);
  if(!owner||!driver||viewer?.sourceKey!==uid||viewer.stateHash!==subject.stateHash||
    driver.lifeState!=='active'||driver.age<18||!Number.isSafeInteger(driver.age))return null;
+ if(selection.activeSelection&&(!match(owner,selection.selectedOwner)||!match(driver,selection.selectedDriver)))return null;
  const title=await readRegisteredVehicleKey(db,{ok:true,actor:{...owner,uid:owner.sourceKey},
   epoch:{id:pin.epochId,at:pin.epochAt},clock:{worldMs:pin.worldMs,paused:false},expectedVersion:pin.worldVersion});
  if(title?.tenure!=='owned'||title.vehicleInstanceId!==vehicleInstanceId)return null;
@@ -73,6 +74,7 @@ async function bind({pin,subject,motion},selection,owner,driver){
  const canDrive=match(licence,{cid:driver.cid,generation:driver.generation,worldVersion:pin.worldVersion,valid:true})&&
   Number.isSafeInteger(licence.until)&&licence.until>pin.worldMs;
  const frame={...pin,uid,manifestId,ownerOrdinal,driverOrdinal,grant,expires,tenure:'private',intent,licence,parkingCity:selection.parkingCity,
+  activeSelection:selection.activeSelection,originRevision:selection.originRevision,
   map:motion.map,topologyHash:motion.topologyHash,nowMs:motion.nowMs,resolveCity:motion.resolveCity,
   clockRunning:motion.clockRunning,processedMs:motion.processedMs};
  return {frame,canDrive,ownerKey:owner.sourceKey,mine:ownerOrdinal===ordinal,atWheel:driverOrdinal===ordinal};
