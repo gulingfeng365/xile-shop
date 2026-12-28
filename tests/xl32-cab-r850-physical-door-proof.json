@@ -1,0 +1,415 @@
+{
+  "task": 627,
+  "priorSource": "b81cead59c37874b9b960e1ce31b8989152dc467",
+  "fixedSource": "f0d69460302fcccabdea8b9fb2df3bfad14e38c6",
+  "currentIntegration": "df9f7d64ef055fa51ee71226381734b749f8b79e",
+  "actualR850ReadOnly": {
+    "versions": [
+      {
+        "version_id": "d4aa88ac-1245-489f-9188-4ae794feb1ec",
+        "percentage": 100
+      }
+    ],
+    "main": "884241e8a791df49a3da105ae9573b6a3e4d1567caae771f7c14dfb625946c47",
+    "assetCount": 267,
+    "cabAssetPaths": [],
+    "cabModulePaths": [],
+    "needleCounts": {
+      "city": {
+        "xl32Cab": 0,
+        "cabJourney": 0,
+        "cabFleetPilot": 0,
+        "cab-pilot": 0,
+        "cabMapFrame": 0,
+        "cabReservation": 0,
+        "registeredCab": 0,
+        "cabFareConfirmed": 0,
+        "cabReceipt": 0,
+        "出租车": 0,
+        "网约车": 0
+      },
+      "shell": {
+        "xl32Cab": 0,
+        "cabJourney": 0,
+        "cabFleetPilot": 0,
+        "cab-pilot": 0,
+        "cabMapFrame": 0,
+        "cabReservation": 0,
+        "registeredCab": 0,
+        "cabFareConfirmed": 0,
+        "cabReceipt": 0,
+        "出租车": 0,
+        "网约车": 0
+      },
+      "society": {
+        "xl32Cab": 0,
+        "cabJourney": 0,
+        "cabFleetPilot": 0,
+        "cab-pilot": 0,
+        "cabMapFrame": 0,
+        "cabReservation": 0,
+        "registeredCab": 0,
+        "cabFareConfirmed": 0,
+        "cabReceipt": 0,
+        "出租车": 0,
+        "网约车": 0
+      },
+      "main": {
+        "xl32Cab": 0,
+        "cabJourney": 0,
+        "cabFleetPilot": 0,
+        "cab-pilot": 0,
+        "cabMapFrame": 0,
+        "cabReservation": 0,
+        "registeredCab": 0,
+        "cabFareConfirmed": 0,
+        "cabReceipt": 0,
+        "出租车": 0,
+        "网约车": 0
+      }
+    }
+  },
+  "sourcePins": [
+    {
+      "path": "site/city2d-cab-physical.js",
+      "sha": "578290edf9cf1c3232c2d16e8976f1b145222a30",
+      "exact": true
+    },
+    {
+      "path": "site/city2d-cab-road-proof.js",
+      "sha": "0892834308266525304c804f0b496da359619e46",
+      "exact": true
+    },
+    {
+      "path": "development/society/xl32-cab.mjs",
+      "sha": "cebe27828e083a61ffd34b29e48e610de22a155a",
+      "exact": true
+    },
+    {
+      "path": "site/city2d-cab-map-frame.js",
+      "sha": "68fc7521d181dd1dd7b8edbe975907afac6fa918",
+      "exact": true
+    },
+    {
+      "path": "site/city2d-cab-pilot-host.js",
+      "sha": "aeb4b2690018581817585b7a4bdd09de3fd633c4",
+      "exact": true
+    },
+    {
+      "path": "site/city2d-cab-panel.js",
+      "sha": "dbb826f6b1db12265ed6c52798d994f3c9e367eb",
+      "exact": true
+    },
+    {
+      "path": "tests/xl32-cab-registered-pilot.test.mjs",
+      "sha": "b5333fe7fc2a884b3ac1175434eaf8f89878f471",
+      "exact": true
+    },
+    {
+      "path": "tests/xl32-cab-registered-worker.test.mjs",
+      "sha": "2117aa89bf2b282433fcdbdb6faa488662f2193a",
+      "exact": true
+    },
+    {
+      "path": "tests/xl32-cab-owner-gateway.test.mjs",
+      "sha": "bdd86abd6ee3eca54c1093ab8c955d87783f4e3a",
+      "exact": true
+    },
+    {
+      "path": "tests/xl32-cab-map-frame.test.mjs",
+      "sha": "ded5978f4ae2a2da6b9c893e9948a715c1ff0fd1",
+      "exact": true
+    },
+    {
+      "path": "tests/xl32-cab-host-hold.test.mjs",
+      "sha": "39f9dc89beac63796ec53f4a7c9ad2a9c2da01d9",
+      "exact": true
+    },
+    {
+      "path": "tests/xl32-cab-real-door.test.mjs",
+      "sha": "066c1a689dc99d17b91362ee7afb0cdfc52a86cb",
+      "exact": true
+    }
+  ],
+  "priorNative": [
+    {
+      "label": "original #627",
+      "node": "v24.24.0",
+      "moduleCount": 206,
+      "outcomes": [
+        {
+          "name": "registered licensed fleet refuses missing registry and unauthorized vehicles; no fabricated car",
+          "pass": true
+        },
+        {
+          "name": "real opposite-stop pickup, one reservation, verified boarding, fee only once and final actual curb",
+          "pass": true
+        },
+        {
+          "name": "cancel during pickup continues empty physical reposition instead of teleporting or creating substitute fleet",
+          "pass": true
+        },
+        {
+          "name": "expired reservation releases only at its physical pickup curb; no fee or duplicate occupation",
+          "pass": true
+        },
+        {
+          "name": "actual isolated Worker: protected registry, one reservation, charge replay, low-balance rollback, arrival and persisted vehicle position",
+          "pass": true
+        },
+        {
+          "name": "actual owner-route scoped independent database and real formal authentication: isolated charge only, wrong actor denied, formal state unchanged",
+          "pass": true
+        },
+        {
+          "name": "authentic vehicle follows actual physical lane on each motion frame; waiting passenger remains at curb",
+          "pass": true
+        },
+        {
+          "name": "accepted passenger render follows exact vehicle; refresh restores same sample, no early door exit",
+          "pass": true
+        },
+        {
+          "name": "fake plan, background rewind or impossible wait fail closed",
+          "pass": true
+        },
+        {
+          "name": "empty cab and riding occupancy hold; no catch-up jump or premature board; scope release",
+          "pass": true
+        },
+        {
+          "name": "R515 map: both surveyed paths pass entire vehicle geometry sweep and actual station walking curb",
+          "pass": true
+        },
+        {
+          "name": "a new local road obstacle invalidates actual corridor even between sampled poses",
+          "pass": true
+        }
+      ]
+    },
+    {
+      "label": "R850 map with original cab modules",
+      "node": "v24.24.0",
+      "moduleCount": 77,
+      "outcomes": [
+        {
+          "name": "registered licensed fleet refuses missing registry and unauthorized vehicles; no fabricated car",
+          "pass": true
+        },
+        {
+          "name": "real opposite-stop pickup, one reservation, verified boarding, fee only once and final actual curb",
+          "pass": true
+        },
+        {
+          "name": "cancel during pickup continues empty physical reposition instead of teleporting or creating substitute fleet",
+          "pass": true
+        },
+        {
+          "name": "expired reservation releases only at its physical pickup curb; no fee or duplicate occupation",
+          "pass": true
+        },
+        {
+          "name": "authentic vehicle follows actual physical lane on each motion frame; waiting passenger remains at curb",
+          "pass": true
+        },
+        {
+          "name": "accepted passenger render follows exact vehicle; refresh restores same sample, no early door exit",
+          "pass": true
+        },
+        {
+          "name": "fake plan, background rewind or impossible wait fail closed",
+          "pass": true
+        },
+        {
+          "name": "empty cab and riding occupancy hold; no catch-up jump or premature board; scope release",
+          "pass": true
+        },
+        {
+          "name": "R515 map: both surveyed paths pass entire vehicle geometry sweep and actual station walking curb",
+          "pass": true
+        },
+        {
+          "name": "a new local road obstacle invalidates actual corridor even between sampled poses",
+          "pass": true
+        }
+      ]
+    }
+  ],
+  "physicalDiagnostic": [
+    {
+      "name": "银杏路",
+      "pointFailures": 0,
+      "sweptFailures": 0,
+      "first": null,
+      "parked": {
+        "x": 7843589,
+        "y": 8346716,
+        "heading": 0
+      },
+      "next": {
+        "x": 7843589,
+        "y": 8346716,
+        "heading": 0
+      },
+      "exactDoor": false,
+      "adjacentDoorWitness": {
+        "x": 7843617,
+        "y": 8346762,
+        "distance": 8
+      },
+      "stationaryTurnClear": true
+    },
+    {
+      "name": "大学路",
+      "pointFailures": 0,
+      "sweptFailures": 0,
+      "first": null,
+      "parked": {
+        "x": 7844256,
+        "y": 8347204,
+        "heading": 3.141592653589793
+      },
+      "next": {
+        "x": 7844256,
+        "y": 8347204,
+        "heading": 3.141592653589793
+      },
+      "exactDoor": false,
+      "adjacentDoorWitness": {
+        "x": 7844228,
+        "y": 8347161,
+        "distance": 8
+      },
+      "stationaryTurnClear": true
+    }
+  ],
+  "fixedNative": [
+    {
+      "label": "#627 original owner stack + door-hull fix",
+      "node": "v24.24.0",
+      "moduleCount": 209,
+      "outcomes": [
+        {
+          "name": "registered licensed fleet refuses missing registry and unauthorized vehicles; no fabricated car",
+          "pass": true
+        },
+        {
+          "name": "real opposite-stop pickup, one reservation, verified boarding, fee only once and final actual curb",
+          "pass": true
+        },
+        {
+          "name": "cancel during pickup continues empty physical reposition instead of teleporting or creating substitute fleet",
+          "pass": true
+        },
+        {
+          "name": "expired reservation releases only at its physical pickup curb; no fee or duplicate occupation",
+          "pass": true
+        },
+        {
+          "name": "actual isolated Worker: protected registry, one reservation, charge replay, low-balance rollback, arrival and persisted vehicle position",
+          "pass": true
+        },
+        {
+          "name": "actual owner-route scoped independent database and real formal authentication: isolated charge only, wrong actor denied, formal state unchanged",
+          "pass": true
+        },
+        {
+          "name": "authentic vehicle follows actual physical lane on each motion frame; waiting passenger remains at curb",
+          "pass": true
+        },
+        {
+          "name": "accepted passenger render follows exact vehicle; refresh restores same sample, no early door exit",
+          "pass": true
+        },
+        {
+          "name": "fake plan, background rewind or impossible wait fail closed",
+          "pass": true
+        },
+        {
+          "name": "empty cab and riding occupancy hold; no catch-up jump or premature board; scope release",
+          "pass": true
+        },
+        {
+          "name": "R515 map: both surveyed paths pass entire vehicle geometry sweep and actual station walking curb",
+          "pass": true
+        },
+        {
+          "name": "a new local road obstacle invalidates actual corridor even between sampled poses",
+          "pass": true
+        },
+        {
+          "name": "both existing curb markers are not sedan doors; current map supplies a real near-by safe side door and whole physical path",
+          "pass": true
+        }
+      ]
+    },
+    {
+      "label": "R850 current map with door-hull fix",
+      "node": "v24.24.0",
+      "moduleCount": 79,
+      "outcomes": [
+        {
+          "name": "registered licensed fleet refuses missing registry and unauthorized vehicles; no fabricated car",
+          "pass": true
+        },
+        {
+          "name": "real opposite-stop pickup, one reservation, verified boarding, fee only once and final actual curb",
+          "pass": true
+        },
+        {
+          "name": "cancel during pickup continues empty physical reposition instead of teleporting or creating substitute fleet",
+          "pass": true
+        },
+        {
+          "name": "expired reservation releases only at its physical pickup curb; no fee or duplicate occupation",
+          "pass": true
+        },
+        {
+          "name": "authentic vehicle follows actual physical lane on each motion frame; waiting passenger remains at curb",
+          "pass": true
+        },
+        {
+          "name": "accepted passenger render follows exact vehicle; refresh restores same sample, no early door exit",
+          "pass": true
+        },
+        {
+          "name": "fake plan, background rewind or impossible wait fail closed",
+          "pass": true
+        },
+        {
+          "name": "empty cab and riding occupancy hold; no catch-up jump or premature board; scope release",
+          "pass": true
+        },
+        {
+          "name": "R515 map: both surveyed paths pass entire vehicle geometry sweep and actual station walking curb",
+          "pass": true
+        },
+        {
+          "name": "a new local road obstacle invalidates actual corridor even between sampled poses",
+          "pass": true
+        },
+        {
+          "name": "both existing curb markers are not sedan doors; current map supplies a real near-by safe side door and whole physical path",
+          "pass": true
+        }
+      ]
+    }
+  ],
+  "runner": "Node v24.24.0 SourceTextModule, actual repo ESM sources loaded from pinned GitHub commits; node:sqlite actual DatabaseSync(':memory:') original preview+SQL; node:test recorded callbacks executed in order with after cleanup. No real login, no D1 or external network writes. Current map overlay only original/fixed dedicated cab modules; no replacement of current shared Worker/owner map entry. Browser not attempted because previous direct Chromium launch verified actual executable absent.",
+  "fixed": {
+    "nominalCurbNotActualDoor": true,
+    "actualDoorDistanceUnits": 8,
+    "fullSedanSweep": true,
+    "wrongDoorNoDebit": true,
+    "sameVehicleQuoteFareReplayExactlyOnce": true,
+    "physicalArrivalPointSeparateFromStationMarker": true,
+    "waitingUIRequiresPhysicalDoor": true
+  },
+  "limits": [
+    "Original closed isolated owner route is not installed in R850. No production taxi or ride-hail owner/assets/routes were observed.",
+    "Current official registered vehicle title reader covers current private actor title, not licensed enterprise fleet inventory, exclusive service assignment, authoritative pose/road movement, pickup/arrival or current driver/seat proof. No such authority is fabricated; actual production grant remains closed.",
+    "Existing old isolated proof uses synthetic explicit fleet and isolated balance under current pricing semantics, server planned motion + client collision hold. It does not establish authoritative national vehicle-to-vehicle dynamic collision or paid pickup arrival. Before public integration reuse genuine existing business operator/vehicle registry and shared motion owner, real door arrival/seat/traffic and CAS receipt; strict role generation and single exclusive vehicle, no public coordinate trust; separate approval for formal funds and owner route.",
+    "Current old reservation expiry recovers matching original current role only; old identity removed/changed with orphan vehicle reservation must remain blocked pending actual owner reconciliation, not silently invent available car or reassign rights. No role or fleet migration authorized.",
+    "Actual browser and final official runtime acceptance pending. Source fixes independent of R850; do not apply entire old #627 shared worker/model/owner build automatically."
+  ]
+}
