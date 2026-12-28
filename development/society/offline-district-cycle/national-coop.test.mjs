@@ -204,3 +204,38 @@ test('two first servings take priority over an already fed household’s second 
  assert.equal(d.reports[0].portions,3);
  assert.equal(d.reports[0].jointPacks,1);
 });
+
+test('the optional last pass splits one leftover pack for willing adults only after both first portions',()=>{
+ const given={pantry:Uint8Array.of(1,1),inventory:16,businessCash:6400};
+ const old=district([7,8],given),base=feedDistrict(old);
+ assert.equal(base.inventory,16);assert.equal(old.reports[0].unmet,2);
+ const a=district([7,8],{...given,pantry:Uint8Array.of(1,1),splitTopUp:true});
+ const result=feedDistrict(a);
+ assert.deepEqual(result,{inventory:15,businessCash:6415});
+ assert.deepEqual([...a.cash],[0,0]);
+ assert.deepEqual([...a.receipts.spent],[7,8]);
+ assert.equal(a.reports[0].jointPacks,1);
+ assert.deepEqual([...a.flags].map(f=>f>>4),[2,2]);
+ assert.equal(a.reports[0].hungry,0);
+ for(const opts of [{ends:[1,2]},{jointConsent:Uint8Array.of(1,0)},{inventory:0},{businessCash:0}]){
+  const r=district([7,8],{...given,...opts,pantry:Uint8Array.of(1,1),splitTopUp:true});
+  assert.equal(feedDistrict(r).inventory,r.inventory);
+  assert.deepEqual([...r.cash],[7,8]);
+  assert.equal(total(r.receipts.spent),0);
+ }
+});
+
+test('a final top-up cannot displace a first serving or duplicate a prior split',()=>{
+ for(const day of [1,2,5,8,13]){
+  const d=district([12,12,12,12],{pantry:Uint8Array.of(1,0,1,0),splitTopUp:true,day,inventory:1});
+  assert.equal(feedDistrict(d).inventory,0);
+  assert.deepEqual([...d.cash],[12,0,12,0]);
+  assert.equal(d.reports[0].hungry,0);assert.equal(d.reports[0].jointPacks,1);
+  const t=district([14,14,9,9],{splitTopUp:true,day,inventory:25,businessCash:7400});
+  const after=feedDistrict(t);
+  assert.equal(after.inventory,23);
+  assert.equal(t.reports[0].jointPacks,2);assert.equal(t.reports[0].hungry,0);
+  assert.equal(total(t.receipts.spent),30);
+  for(let i=0;i<4;i++)assert.equal(t.flags[i]>>4,1);
+ }
+});
