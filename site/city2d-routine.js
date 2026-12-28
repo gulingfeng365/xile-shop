@@ -28,10 +28,14 @@ export function publicCandidate(entry,firm,slot){
 export function sceneCompaniesFromCrew(firms){
  return firms.map((f,i)=>{
   if(!Array.isArray(f?.crew))return f;
-  if(f.crew.length!==5)return {...f,crew:undefined};
-  const crew=Array.from(f.crew,(entry,slot)=>{
-   const q=publicCandidate(entry,i,slot);
-   if(!q)return null;
+  // Police observations can be partial. Keep each verified fixed slot,
+  // distinguish an explicit null entry from missing/invalid evidence, and
+  // never convert either into an occupied slot or proof of vacancy.
+  const police=f.sector===1&&i%12===1&&f.city===Math.floor(i/12);
+  if(f.crew.length!==5&&(!police||f.crew.length>5))return {...f,crew:undefined};
+  const crew=Array.from(police?{length:5}:f.crew,(_,slot)=>{
+   const entry=f.crew[slot],q=publicCandidate(entry,i,slot);
+   if(!q)return police?(entry===null?null:undefined):null;
    const scene=f.sceneCrew?.[slot],hidden=scene?.unavailable===true||q.activity==='暂不在场'||
     entry.detained===true||entry.resting===true;
    const start=scene?.coverStart,until=scene?.coverUntil;
@@ -44,7 +48,7 @@ export function sceneCompaniesFromCrew(firms){
     ...(!hidden&&scene?.returnHome===true?{plan:{visit:'home'}}:{}),
     ...(!hidden&&cover?{coverStart:start,coverUntil:until}:{})};
   });
-  return {...f,crew:crew.every(Boolean)?crew:undefined};
+  return {...f,crew:police?crew:crew.every(Boolean)?crew:undefined};
  });
 }
 export const populationPerBlock=19;
@@ -275,8 +279,7 @@ function protectedCommute(map,a,b,western=false){
 // Only the existing sector-1 patrol-worker slot may leave its real station.
 function patrolWorker(p,f,n,phase,cover=false){
  return !!(national&&phase.index===1&&p.index!=null&&p.slot===1&&p.firm%12===1&&
-  p.id==='civic-'+p.index&&p.index===p.firm*5+p.slot&&f?.sector===1&&f.city===p.city&&
-  f.open&&!f.sealed&&n?.id===p.id&&n.index===p.index&&!n.detained&&!n.resting&&!cover);
+  exactPoliceRoster(p,f,n)&&f.open&&!f.sealed&&!n.detained&&!n.resting&&!cover);
 }
 function precinctDoor(map,city,sector){
  if(!Number.isInteger(city)||!layouts[city])return null;
@@ -358,7 +361,7 @@ function patrolAt(map,p,f,n,phase,cover,addressBook,companies,now,changes){
  const from=now-elapsed,to=from+total;
  const deskAvailable=[0,2,3,4].some(slot=>{
   const other=identity('civic-'+(p.firm*5+slot)),staff=f.crew?.[slot];
-  if(!other||staff?.id!==other.id||staff.index!==other.index||staff.detained||staff.resting||
+  if(!other||!exactPoliceRoster(other,f,staff)||staff.detained||staff.resting||
    staff.coverStart!=null||changes[other.id]?.until>from)return false;
   const startPhase=routinePhase(other,from,delayAt(changes[other.id],from));
   if(startPhase.index!==1||startPhase.remainingMs<total)return false;
@@ -440,6 +443,11 @@ function insideStop(p,stop){
 // A fixed NPC displayed at work must come from the same scoped company
 // roster as the existing economic identity. No new people, attendance
 // receipts, payroll rights or formal presence are inferred from scenery.
+function exactPoliceRoster(p,f,n){
+ return p.index!=null&&Number.isSafeInteger(p.index)&&p.id==='civic-'+p.index&&
+  p.index===p.firm*5+p.slot&&p.firm%12===1&&f?.city===p.city&&f.sector===1&&
+  n?.id===p.id&&n.index===p.index&&n.name===p.name;
+}
 function exactCivilianRoster(p,f,n){
  return p.index!=null&&Number.isSafeInteger(p.index)&&p.id==='civic-'+p.index&&
   p.index===p.firm*5+p.slot&&p.firm%12!==1&&f?.city===p.city&&f.sector===p.firm%12&&
@@ -516,13 +524,13 @@ export function locate(map,p,now,companies,changes={},forDialogue=false,observed
  if(p.occasional)return occasionalLocate(map,p,now);
  const f=companies[p.firm],n=f?.crew?.[p.slot];
  // A scoped server roster can omit distant crews. In the nationwide scene
- // this is unknown, not a licence to create an occupied civilian work slot.
- // Legacy/offline previews and the independently governed police routine
- // keep their established behavior.
- // Internal legacy daybook uses raw household rows, not the public
- // company DTO. The renderer explicitly asks for observed roster evidence.
- if(national&&(observedRoster||companies.length)&&p.index!=null&&p.firm%12!==1&&
-  (observedRoster||f?.city!==undefined||f?.sector!==undefined)&&!exactCivilianRoster(p,f,n))return;
+ // missing or invalid evidence is unknown, not an occupied civilian or
+ // police slot. Preserve true observed identities even in a partial roster.
+ // Legacy/offline previews and the internal raw household daybook keep
+ // their established behavior; neither supplies formal attendance proof.
+ if(national&&(observedRoster||companies.length)&&p.index!=null&&
+  (observedRoster||f?.city!==undefined||f?.sector!==undefined)&&
+  !(p.firm%12===1?exactPoliceRoster(p,f,n):exactCivilianRoster(p,f,n)))return;
  if(n?.detained||n?.resting)return;
  if(national&&exactCivilianRoster(p,f,n))p={...p,job:jobAt(f,p.slot).title};
  let addressBook=p.old?oldHomeRoute(map,p):p.index!=null?district(map,p.firm)[p.slot]:block(map,p.i,p.j);
