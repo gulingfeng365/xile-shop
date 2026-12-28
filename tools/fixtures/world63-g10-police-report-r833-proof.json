@@ -1,0 +1,130 @@
+{
+  "parent": {
+    "main": "0d2f79b637b2896d848279dec72312b1b1c717485af8cc8128a2531d8f732e6e",
+    "pocket": "30e1c8a9fc69d4ef4d6797ba3040cea1c06a11b00f223127a392f66f021ba82f",
+    "everyday": "0a0b19625288cdc257ca438051adf23ee4eaf78749a24aed993c2f7e640d4671",
+    "city": "bad0f14c39f733ee3bf53f3966baeaea5a03a4d192a0e2293076bd8e16de95a4",
+    "shell": "d500c62d40bc2e5da97ed96f566c7e0b37034b6c3bc41fe3dea5e3ee06056b06"
+  },
+  "version": "53e78880-f529-43c8-9c55-c56833548c44",
+  "deployment": "8c7b236b-d492-4fcf-95af-0e0744e496a9",
+  "after": {
+    "everyday": "7653210ebaa81ee71c3e36b08a202908e7401ab32890e6495220acf04240f146",
+    "pocket": "5a8bb6f43f79f938c79018d55f16826843a25366cc479351fe0c7bd2443828e0",
+    "city": "f93d2df76aafa56c40898e2dc44004b6158ca5c059edd60aa67fdcfa89bfb59c",
+    "shell": "600f3a9e1902dcaf5aafc2fb562259982c7c9a256c772c25ce691e4f109c71d7"
+  },
+  "main": "7a5dcb55dc6fd38aae3c77f8f88e3182225b52a8f063b8a8ecfde92217b76949",
+  "keys": [
+    "/city2d-pocket.js",
+    "/city2d-everyday.js",
+    "/city2d.js",
+    "/open-world.html"
+  ],
+  "inverseVerified": true,
+  "sourceInverseVerified": true,
+  "cacheEdits": [
+    {
+      "key": "city",
+      "oldSuffix": "xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8",
+      "nextSuffix": "33-zebra-foot-4d0cf160bec8-g10alarm-7653210ebaa8"
+    },
+    {
+      "key": "city",
+      "oldSuffix": "epos-00e7a1c889b6-g10policehandover-30e1c8a9fc69",
+      "nextSuffix": "olicehandover-30e1c8a9fc69-g10alarm-5a8bb6f43f79"
+    },
+    {
+      "key": "shell",
+      "oldSuffix": "inic-availability-v1-rural-shoulder-bad0f14c39f7",
+      "nextSuffix": "ural-shoulder-bad0f14c39f7-g10alarm-f93d2df76aaf"
+    }
+  ],
+  "extractor": {
+    "main": "0d2f79b637b2896d848279dec72312b1b1c717485af8cc8128a2531d8f732e6e",
+    "lens": {
+      "everyday": 14944,
+      "pocket": 27028,
+      "shell": 10968,
+      "cityHash": 64,
+      "server": 4959,
+      "identity": 900,
+      "review": 812,
+      "oldPhoneHandler": 230,
+      "newPhoneHandler": 563
+    },
+    "sha": [
+      [
+        "everyday",
+        "9486663d71536ab59e5a226b039d38ac1f65437994b5fa9cdcaf461fe49a2dbd"
+      ],
+      [
+        "pocket",
+        "663c87070d19ecbe5ff50e21cd83dee34b8303a4ef5f2bc34f09f42a098013c0"
+      ],
+      [
+        "server",
+        "e8ba5bb19ee1d74ebed14410b2164dec1cd79dfc68f7d9399e1edd6726bc678e"
+      ],
+      [
+        "identity",
+        "e4ee39b0d54fd1e2cb77d04dfff51aabfc5d762c30b59a4fe7b25e9f9c43519b"
+      ],
+      [
+        "review",
+        "387c400b20f09aa63e1d722ff8956ad5dfdf989640fecbf91c1ea3fe51aa3124"
+      ],
+      [
+        "newPhoneHandler",
+        "eca9ead8840b68a298f7547ebf3d533b0faaa16efc4812fb31abd58736250c5c"
+      ]
+    ]
+  },
+  "native": {
+    "pass": true,
+    "actualPackedSourceHunks": true,
+    "actualClientFunctions": true,
+    "realLocalHTTP": true,
+    "actualExtractedCallOwner": true,
+    "actualExtractedOwnDesk": true,
+    "syntheticDomFixture": true,
+    "browserTest": false,
+    "httpPosts": 3,
+    "syntheticCallWrites": 2,
+    "deniedPosts": 1,
+    "caseDispatchCreated": false,
+    "productionWrites": 0
+  },
+  "browser": {
+    "status": "PASS-isolated-actual-Chromium",
+    "version": "158.0.8127.0",
+    "viewport": [
+      390,
+      844
+    ],
+    "actualPatchedClientModules": 2,
+    "actualExtractedCallOwner": true,
+    "actualExtractedOwnDesk": true,
+    "deterministicHTTPResponseHold": true,
+    "httpPosts": 3,
+    "syntheticCallWrites": 2,
+    "deniedPosts": 1,
+    "serverDispatchCreated": false,
+    "productionWrites": 0,
+    "tests": [
+      "explicit denial",
+      "cross-entry lock",
+      "real authorized normal call and own receipt",
+      "slow pending",
+      "role change before submit",
+      "network uncertainty",
+      "both phone buttons/no removed-iframe exception"
+    ],
+    "priorAttempt": [
+      "chromium launcher missing target exit127",
+      "400ms response timing assertion raced browser inspector"
+    ],
+    "officialCandidateTest": false
+  },
+  "officialCandidateTest": false
+}
