@@ -1,0 +1,819 @@
+{
+  "counts": {
+    "CREATE TABLE": 32,
+    "INSERT INTO": 43,
+    "DROP TABLE": 3,
+    "CREATE INDEX": 28,
+    "CREATE TRIGGER": 128,
+    "CREATE UNIQUE INDEX": 4,
+    "DROP TRIGGER": 4
+  },
+  "creates": [
+    {
+      "kind": "CREATE TABLE",
+      "name": "world63_family_base_check_v1"
+    },
+    {
+      "kind": "CREATE INDEX",
+      "name": "world63_family_vehicle_instance_v1"
+    },
+    {
+      "kind": "CREATE INDEX",
+      "name": "world63_family_vehicle_plate_v1"
+    },
+    {
+      "kind": "CREATE INDEX",
+      "name": "world63_family_vehicle_bay_v1"
+    },
+    {
+      "kind": "CREATE INDEX",
+      "name": "world63_family_vehicle_number_v1"
+    },
+    {
+      "kind": "CREATE INDEX",
+      "name": "world63_family_vehicle_grid_v1"
+    },
+    {
+      "kind": "CREATE INDEX",
+      "name": "world63_family_vehicle_missing_v1"
+    },
+    {
+      "kind": "CREATE INDEX",
+      "name": "world63_family_vehicle_invalid_v1"
+    },
+    {
+      "kind": "CREATE INDEX",
+      "name": "world63_family_vehicle_household_v1"
+    },
+    {
+      "kind": "CREATE INDEX",
+      "name": "world63_family_vehicle_npc_instance_v1"
+    },
+    {
+      "kind": "CREATE INDEX",
+      "name": "world63_family_vehicle_npc_plate_v1"
+    },
+    {
+      "kind": "CREATE INDEX",
+      "name": "world63_family_vehicle_npc_bay_v1"
+    },
+    {
+      "kind": "CREATE TABLE",
+      "name": "world63_family_vehicle_keys_v1"
+    },
+    {
+      "kind": "CREATE INDEX",
+      "name": "world63_family_open_keys_v1"
+    },
+    {
+      "kind": "CREATE TABLE",
+      "name": "world63_family_vehicle_live_v1"
+    },
+    {
+      "kind": "CREATE TABLE",
+      "name": "world63_family_vehicle_ends_v1"
+    },
+    {
+      "kind": "CREATE INDEX",
+      "name": "world63_family_last_stop_v1"
+    },
+    {
+      "kind": "CREATE TABLE",
+      "name": "world63_family_vehicle_walk_v1"
+    },
+    {
+      "kind": "CREATE INDEX",
+      "name": "world63_family_members_at_home_v1"
+    },
+    {
+      "kind": "CREATE TRIGGER",
+      "name": "world63_family_vehicle_identity_v1"
+    },
+    {
+      "kind": "CREATE TRIGGER",
+      "name": "world63_family_vehicle_lock_insert_v1"
+    },
+    {
+      "kind": "CREATE TRIGGER",
+      "name": "world63_family_vehicle_lock_update_v1"
+    },
+    {
+      "kind": "CREATE TRIGGER",
+      "name": "world63_family_vehicle_lock_delete_v1"
+    },
+    {
+      "kind": "CREATE INDEX",
+      "name": "world63_family_vehicle_traffic_scope_v1"
+    },
+    {
+      "kind": "CREATE TRIGGER",
+      "name": "world63_family_vehicle_traffic_in_v1"
+    },
+    {
+      "kind": "CREATE TRIGGER",
+      "name": "world63_family_vehicle_traffic_out_v1"
+    },
+    {
+      "kind": "CREATE TRIGGER",
+      "name": "world63_family_vehicle_traffic_move_v1"
+    },
+    {
+      "kind": "CREATE TRIGGER",
+      "name": "world63_family_vehicle_traffic_replaced_park_v1"
+    },
+    {
+      "kind": "CREATE TRIGGER",
+      "name": "world63_family_npc_park_barrier_v1"
+    },
+    {
+      "kind": "CREATE TRIGGER",
+      "name": "world63_family_npc_park_added_v1"
+    },
+    {
+      "kind": "CREATE TRIGGER",
+      "name": "world63_family_npc_park_removed_v1"
+    },
+    {
+      "kind": "CREATE TABLE",
+      "name": "world63_family_vehicle_dispositions_v1"
+    },
+    {
+      "kind": "CREATE UNIQUE INDEX",
+      "name": "world63_family_final_instance_v1"
+    },
+    {
+      "kind": "CREATE UNIQUE INDEX",
+      "name": "world63_family_final_plate_v1"
+    },
+    {
+      "kind": "CREATE TRIGGER",
+      "name": "world63_family_disposition_guard_v1"
+    },
+    {
+      "kind": "CREATE TRIGGER",
+      "name": "world63_family_disposition_no_update_v1"
+    },
+    {
+      "kind": "CREATE TRIGGER",
+      "name": "world63_family_disposition_no_delete_v1"
+    },
+    {
+      "kind": "CREATE TRIGGER",
+      "name": "world63_family_retired_insert_v1"
+    },
+    {
+      "kind": "CREATE TRIGGER",
+      "name": "world63_family_retired_update_v1"
+    },
+    {
+      "kind": "CREATE TABLE",
+      "name": "world63_family_vehicle_rights_v1"
+    },
+    {
+      "kind": "CREATE INDEX",
+      "name": "world63_family_rights_member_v1"
+    },
+    {
+      "kind": "CREATE TRIGGER",
+      "name": "world63_family_rights_append_v1"
+    },
+    {
+      "kind": "CREATE TRIGGER",
+      "name": "world63_family_rights_no_UPDATE_v1"
+    },
+    {
+      "kind": "CREATE TRIGGER",
+      "name": "world63_family_rights_no_DELETE_v1"
+    },
+    {
+      "kind": "CREATE TABLE",
+      "name": "world63_family_parking_fees_v1"
+    },
+    {
+      "kind": "CREATE TRIGGER",
+      "name": "world63_family_parking_keep_UPDATE_v1"
+    },
+    {
+      "kind": "CREATE TRIGGER",
+      "name": "world63_family_parking_keep_DELETE_v1"
+    },
+    {
+      "kind": "CREATE TRIGGER",
+      "name": "world63_family_parking_receipt_v1"
+    },
+    {
+      "kind": "CREATE TRIGGER",
+      "name": "world63_family_parking_receipt_UPDATE_v1"
+    },
+    {
+      "kind": "CREATE TRIGGER",
+      "name": "world63_family_parking_receipt_DELETE_v1"
+    },
+    {
+      "kind": "CREATE TRIGGER",
+      "name": "world63_family_parking_invoice_v1"
+    },
+    {
+      "kind": "CREATE TRIGGER",
+      "name": "world63_family_parking_post_v1"
+    },
+    {
+      "kind": "CREATE TABLE",
+      "name": "world63_family_vehicle_checkout_v1"
+    },
+    {
+      "kind": "CREATE TRIGGER",
+      "name": "world63_family_vehicle_checkout_no_replace_v1"
+    },
+    {
+      "kind": "CREATE TRIGGER",
+      "name": "world63_family_vehicle_checkout_no_update_v1"
+    },
+    {
+      "kind": "CREATE TRIGGER",
+      "name": "world63_family_vehicle_checkout_no_delete_v1"
+    },
+    {
+      "kind": "CREATE TABLE",
+      "name": "world63_family_market_v1"
+    },
+    {
+      "kind": "CREATE INDEX",
+      "name": "world63_family_market_by_member_v1"
+    },
+    {
+      "kind": "CREATE INDEX",
+      "name": "world63_family_market_queue_v1"
+    },
+    {
+      "kind": "CREATE TABLE",
+      "name": "world63_family_market_cancel_v1"
+    },
+    {
+      "kind": "CREATE TRIGGER",
+      "name": "world63_family_market_v1_insert"
+    },
+    {
+      "kind": "CREATE TRIGGER",
+      "name": "world63_family_market_v1_no_UPDATE"
+    },
+    {
+      "kind": "CREATE TRIGGER",
+      "name": "world63_family_market_v1_no_DELETE"
+    },
+    {
+      "kind": "CREATE TRIGGER",
+      "name": "world63_family_market_cancel_v1_insert"
+    },
+    {
+      "kind": "CREATE TRIGGER",
+      "name": "world63_family_market_cancel_v1_no_UPDATE"
+    },
+    {
+      "kind": "CREATE TRIGGER",
+      "name": "world63_family_market_cancel_v1_no_DELETE"
+    },
+    {
+      "kind": "CREATE TRIGGER",
+      "name": "world63_family_market_keep_seq_v1"
+    },
+    {
+      "kind": "CREATE TABLE",
+      "name": "world63_family_stock_sales_v1"
+    },
+    {
+      "kind": "CREATE TRIGGER",
+      "name": "world63_family_stock_sales_v1_insert"
+    },
+    {
+      "kind": "CREATE TRIGGER",
+      "name": "world63_family_stock_sales_v1_no_UPDATE"
+    },
+    {
+      "kind": "CREATE TRIGGER",
+      "name": "world63_family_stock_sales_v1_no_DELETE"
+    },
+    {
+      "kind": "CREATE TRIGGER",
+      "name": "world63_family_stock_keep_approval_v1"
+    },
+    {
+      "kind": "CREATE INDEX",
+      "name": "world63_family_monthly_receipts_v1"
+    },
+    {
+      "kind": "CREATE TABLE",
+      "name": "world63_family_bank_cars_v1"
+    },
+    {
+      "kind": "CREATE TABLE",
+      "name": "world63_family_bank_payments_v1"
+    },
+    {
+      "kind": "CREATE TRIGGER",
+      "name": "world63_family_bank_cars_v1_keep_UPDATE"
+    },
+    {
+      "kind": "CREATE TRIGGER",
+      "name": "world63_family_bank_cars_v1_keep_DELETE"
+    },
+    {
+      "kind": "CREATE TRIGGER",
+      "name": "world63_family_bank_payments_v1_keep_UPDATE"
+    },
+    {
+      "kind": "CREATE TRIGGER",
+      "name": "world63_family_bank_payments_v1_keep_DELETE"
+    },
+    {
+      "kind": "CREATE TRIGGER",
+      "name": "world63_family_bank_new_link_v1"
+    },
+    {
+      "kind": "CREATE TRIGGER",
+      "name": "world63_family_bank_new_payment_v1"
+    },
+    {
+      "kind": "CREATE TRIGGER",
+      "name": "world63_family_bank_lock_INSERT_v1"
+    },
+    {
+      "kind": "CREATE TRIGGER",
+      "name": "world63_family_bank_lock_UPDATE_v1"
+    },
+    {
+      "kind": "CREATE TRIGGER",
+      "name": "world63_family_bank_lock_DELETE_v1"
+    },
+    {
+      "kind": "CREATE TRIGGER",
+      "name": "world63_family_bank_owner_v1"
+    },
+    {
+      "kind": "CREATE TABLE",
+      "name": "world63_family_use_plans_v1"
+    },
+    {
+      "kind": "CREATE TRIGGER",
+      "name": "world63_family_use_plans_v1_no_UPDATE"
+    },
+    {
+      "kind": "CREATE TRIGGER",
+      "name": "world63_family_use_plans_v1_no_DELETE"
+    },
+    {
+      "kind": "CREATE TABLE",
+      "name": "world63_family_use_members_v1"
+    },
+    {
+      "kind": "CREATE INDEX",
+      "name": "world63_family_active_use_v1"
+    },
+    {
+      "kind": "CREATE TABLE",
+      "name": "world63_family_use_ends_v1"
+    },
+    {
+      "kind": "CREATE TRIGGER",
+      "name": "world63_family_use_ends_v1_no_UPDATE"
+    },
+    {
+      "kind": "CREATE TRIGGER",
+      "name": "world63_family_use_ends_v1_no_DELETE"
+    },
+    {
+      "kind": "CREATE TABLE",
+      "name": "world63_family_use_extensions_v1"
+    },
+    {
+      "kind": "CREATE TRIGGER",
+      "name": "world63_family_use_extensions_v1_no_UPDATE"
+    },
+    {
+      "kind": "CREATE TRIGGER",
+      "name": "world63_family_use_extensions_v1_no_DELETE"
+    },
+    {
+      "kind": "CREATE TRIGGER",
+      "name": "world63_family_use_extended_v1"
+    },
+    {
+      "kind": "CREATE TRIGGER",
+      "name": "world63_family_use_first_v1"
+    },
+    {
+      "kind": "CREATE TRIGGER",
+      "name": "world63_family_use_take_v1"
+    },
+    {
+      "kind": "CREATE TRIGGER",
+      "name": "world63_family_use_close_v1"
+    },
+    {
+      "kind": "CREATE TRIGGER",
+      "name": "world63_family_use_release_v1"
+    },
+    {
+      "kind": "CREATE TABLE",
+      "name": "world63_family_npc_schema_check_v1"
+    },
+    {
+      "kind": "CREATE INDEX",
+      "name": "world63_family_vehicle_npc_number_v1"
+    },
+    {
+      "kind": "CREATE INDEX",
+      "name": "world63_family_vehicle_npc_grid_v1"
+    },
+    {
+      "kind": "CREATE INDEX",
+      "name": "world63_family_vehicle_npc_missing_v1"
+    },
+    {
+      "kind": "CREATE INDEX",
+      "name": "world63_family_vehicle_npc_invalid_v1"
+    },
+    {
+      "kind": "CREATE TABLE",
+      "name": "world63_family_dealer_grants_v1"
+    },
+    {
+      "kind": "CREATE TRIGGER",
+      "name": "world63_family_dealer_grants_v1_once"
+    },
+    {
+      "kind": "CREATE TRIGGER",
+      "name": "world63_family_dealer_grants_v1_no_UPDATE"
+    },
+    {
+      "kind": "CREATE TRIGGER",
+      "name": "world63_family_dealer_grants_v1_no_DELETE"
+    },
+    {
+      "kind": "CREATE TABLE",
+      "name": "world63_family_dealer_notes_v1"
+    },
+    {
+      "kind": "CREATE UNIQUE INDEX",
+      "name": "world63_family_open_dealer_v1"
+    },
+    {
+      "kind": "CREATE UNIQUE INDEX",
+      "name": "world63_family_pledged_v1"
+    },
+    {
+      "kind": "CREATE INDEX",
+      "name": "world63_family_dealer_due_v1"
+    },
+    {
+      "kind": "CREATE TRIGGER",
+      "name": "world63_family_dealer_open_v1"
+    },
+    {
+      "kind": "CREATE TRIGGER",
+      "name": "world63_family_dealer_no_delete_v1"
+    },
+    {
+      "kind": "CREATE TRIGGER",
+      "name": "world63_family_dealer_keep_v1"
+    },
+    {
+      "kind": "CREATE TRIGGER",
+      "name": "world63_family_dealer_hold_v1"
+    },
+    {
+      "kind": "CREATE TABLE",
+      "name": "world63_family_dealer_debits_v1"
+    },
+    {
+      "kind": "CREATE TRIGGER",
+      "name": "world63_family_dealer_debits_v1_once"
+    },
+    {
+      "kind": "CREATE TRIGGER",
+      "name": "world63_family_dealer_debits_v1_no_UPDATE"
+    },
+    {
+      "kind": "CREATE TRIGGER",
+      "name": "world63_family_dealer_debits_v1_no_DELETE"
+    },
+    {
+      "kind": "CREATE TRIGGER",
+      "name": "world63_family_dealer_pay_guard_v1"
+    },
+    {
+      "kind": "CREATE TRIGGER",
+      "name": "world63_family_dealer_pay_post_v1"
+    },
+    {
+      "kind": "CREATE TRIGGER",
+      "name": "world63_family_dealer_pay_keep_UPDATE_v1"
+    },
+    {
+      "kind": "CREATE TRIGGER",
+      "name": "world63_family_dealer_pay_keep_DELETE_v1"
+    },
+    {
+      "kind": "CREATE TRIGGER",
+      "name": "world63_family_dealer_pay_once_v1"
+    },
+    {
+      "kind": "CREATE TRIGGER",
+      "name": "world63_family_parking_npc_guard_v1"
+    },
+    {
+      "kind": "CREATE TRIGGER",
+      "name": "world63_family_parking_npc_post_v1"
+    },
+    {
+      "kind": "CREATE TABLE",
+      "name": "world63_family_npc_care_v1"
+    },
+    {
+      "kind": "CREATE TRIGGER",
+      "name": "world63_family_npc_care_v1_once"
+    },
+    {
+      "kind": "CREATE TRIGGER",
+      "name": "world63_family_npc_care_v1_keep_UPDATE"
+    },
+    {
+      "kind": "CREATE TRIGGER",
+      "name": "world63_family_npc_care_v1_keep_DELETE"
+    },
+    {
+      "kind": "CREATE TABLE",
+      "name": "world63_family_npc_care_posted_v1"
+    },
+    {
+      "kind": "CREATE TRIGGER",
+      "name": "world63_family_npc_care_posted_v1_once"
+    },
+    {
+      "kind": "CREATE TRIGGER",
+      "name": "world63_family_npc_care_posted_v1_keep_UPDATE"
+    },
+    {
+      "kind": "CREATE TRIGGER",
+      "name": "world63_family_npc_care_posted_v1_keep_DELETE"
+    },
+    {
+      "kind": "CREATE TRIGGER",
+      "name": "world63_family_npc_care_check_v1"
+    },
+    {
+      "kind": "CREATE TRIGGER",
+      "name": "world63_family_npc_care_post_v1"
+    },
+    {
+      "kind": "CREATE TRIGGER",
+      "name": "world63_family_npc_care_keep_UPDATE_v1"
+    },
+    {
+      "kind": "CREATE TRIGGER",
+      "name": "world63_family_npc_care_keep_DELETE_v1"
+    },
+    {
+      "kind": "CREATE TRIGGER",
+      "name": "world63_family_npc_care_replay_v1"
+    },
+    {
+      "kind": "CREATE TABLE",
+      "name": "world63_family_npc_orders_v1"
+    },
+    {
+      "kind": "CREATE TRIGGER",
+      "name": "world63_family_npc_order_once_v1"
+    },
+    {
+      "kind": "CREATE TRIGGER",
+      "name": "world63_family_npc_no_UPDATE_v1"
+    },
+    {
+      "kind": "CREATE TRIGGER",
+      "name": "world63_family_npc_no_DELETE_v1"
+    },
+    {
+      "kind": "CREATE TRIGGER",
+      "name": "world63_family_typed_unique_insert_v1"
+    },
+    {
+      "kind": "CREATE TRIGGER",
+      "name": "world63_family_typed_unique_update_v1"
+    },
+    {
+      "kind": "CREATE TRIGGER",
+      "name": "world63_family_npc_title_unique_v1"
+    },
+    {
+      "kind": "CREATE TRIGGER",
+      "name": "world63_family_npc_purchase_guard_v1"
+    },
+    {
+      "kind": "CREATE TRIGGER",
+      "name": "world63_family_npc_purchase_post_v1"
+    },
+    {
+      "kind": "CREATE TABLE",
+      "name": "world63_family_npc_journeys_v1"
+    },
+    {
+      "kind": "CREATE INDEX",
+      "name": "world63_family_npc_route_owner_v1"
+    },
+    {
+      "kind": "CREATE TRIGGER",
+      "name": "world63_family_npc_journeys_v1_once"
+    },
+    {
+      "kind": "CREATE TRIGGER",
+      "name": "world63_family_npc_journeys_v1_no_UPDATE"
+    },
+    {
+      "kind": "CREATE TRIGGER",
+      "name": "world63_family_npc_journeys_v1_no_DELETE"
+    },
+    {
+      "kind": "CREATE TABLE",
+      "name": "world63_family_npc_road_cancellations_v1"
+    },
+    {
+      "kind": "CREATE TRIGGER",
+      "name": "world63_family_npc_road_cancellations_v1_once"
+    },
+    {
+      "kind": "CREATE TRIGGER",
+      "name": "world63_family_npc_road_cancellations_v1_no_UPDATE"
+    },
+    {
+      "kind": "CREATE TRIGGER",
+      "name": "world63_family_npc_road_cancellations_v1_no_DELETE"
+    },
+    {
+      "kind": "CREATE TABLE",
+      "name": "world63_family_npc_pickups_v1"
+    },
+    {
+      "kind": "CREATE TRIGGER",
+      "name": "world63_family_npc_pickups_v1_once"
+    },
+    {
+      "kind": "CREATE TRIGGER",
+      "name": "world63_family_npc_pickups_v1_no_UPDATE"
+    },
+    {
+      "kind": "CREATE TRIGGER",
+      "name": "world63_family_npc_pickups_v1_no_DELETE"
+    },
+    {
+      "kind": "CREATE TABLE",
+      "name": "world63_family_npc_crossings_v1"
+    },
+    {
+      "kind": "CREATE TRIGGER",
+      "name": "world63_family_npc_crossings_v1_once"
+    },
+    {
+      "kind": "CREATE TRIGGER",
+      "name": "world63_family_npc_crossings_v1_no_UPDATE"
+    },
+    {
+      "kind": "CREATE TRIGGER",
+      "name": "world63_family_npc_crossings_v1_no_DELETE"
+    },
+    {
+      "kind": "CREATE TRIGGER",
+      "name": "world63_family_npc_transition_guard_v1"
+    },
+    {
+      "kind": "CREATE TRIGGER",
+      "name": "world63_family_npc_transition_post_v1"
+    },
+    {
+      "kind": "CREATE TRIGGER",
+      "name": "world63_family_npc_no_second_foot_v1"
+    },
+    {
+      "kind": "CREATE TRIGGER",
+      "name": "world63_family_npc_no_foot_encounter_v1"
+    },
+    {
+      "kind": "CREATE TABLE",
+      "name": "world63_family_dispatch_v1"
+    },
+    {
+      "kind": "CREATE INDEX",
+      "name": "world63_family_dispatch_national_v1"
+    },
+    {
+      "kind": "CREATE INDEX",
+      "name": "world63_family_dispatch_city_v1"
+    },
+    {
+      "kind": "CREATE TRIGGER",
+      "name": "world63_family_dispatch_add_v1"
+    },
+    {
+      "kind": "CREATE TRIGGER",
+      "name": "world63_family_dispatch_remove_0_v1"
+    },
+    {
+      "kind": "CREATE TRIGGER",
+      "name": "world63_family_dispatch_remove_1_v1"
+    },
+    {
+      "kind": "CREATE TRIGGER",
+      "name": "world63_family_dispatch_open_v1"
+    },
+    {
+      "kind": "CREATE TRIGGER",
+      "name": "world63_family_dispatch_next_v1"
+    },
+    {
+      "kind": "CREATE TRIGGER",
+      "name": "world63_family_dispatch_drive_v1"
+    },
+    {
+      "kind": "CREATE TRIGGER",
+      "name": "world63_family_dispatch_cancel_v1"
+    },
+    {
+      "kind": "CREATE TRIGGER",
+      "name": "world63_family_dispatch_park_v1"
+    },
+    {
+      "kind": "CREATE TRIGGER",
+      "name": "society_guard"
+    },
+    {
+      "kind": "CREATE TRIGGER",
+      "name": "society_post"
+    },
+    {
+      "kind": "CREATE TRIGGER",
+      "name": "npc_economic_actor_guard"
+    },
+    {
+      "kind": "CREATE TABLE",
+      "name": "world63_family_step_review_v1"
+    },
+    {
+      "kind": "CREATE TABLE",
+      "name": "world63_family_npc_steps_v1"
+    },
+    {
+      "kind": "CREATE TRIGGER",
+      "name": "world63_family_step_no_UPDATE"
+    },
+    {
+      "kind": "CREATE TRIGGER",
+      "name": "world63_family_step_no_DELETE"
+    },
+    {
+      "kind": "CREATE TRIGGER",
+      "name": "world63_family_step_no_replace"
+    },
+    {
+      "kind": "CREATE TRIGGER",
+      "name": "world63_formal_motion_guard"
+    }
+  ],
+  "drops": [
+    {
+      "kind": "DROP TABLE",
+      "name": "world63_family_base_check_v1"
+    },
+    {
+      "kind": "DROP TABLE",
+      "name": "world63_family_npc_schema_check_v1"
+    },
+    {
+      "kind": "DROP TRIGGER",
+      "name": "society_guard"
+    },
+    {
+      "kind": "DROP TRIGGER",
+      "name": "society_post"
+    },
+    {
+      "kind": "DROP TRIGGER",
+      "name": "npc_economic_actor_guard"
+    },
+    {
+      "kind": "DROP TABLE",
+      "name": "world63_family_step_review_v1"
+    },
+    {
+      "kind": "DROP TRIGGER",
+      "name": "world63_formal_motion_guard"
+    }
+  ],
+  "statementsSha": "f81d491e82e9be97db99bf6805d7ead9270d8982a7e99edc8b4a1a245598c1ee",
+  "netDurable": {
+    "tables": 29,
+    "indexes": 32,
+    "triggers": 124,
+    "total": 185
+  },
+  "note": "Only isolated rehearsal. 43 preflight INSERTs into 3 temporary CHECK tables. Existing four triggers changed. Formal migration requires specific separate approval and actual owner proofs. Native repeat 2 exit0."
+}
