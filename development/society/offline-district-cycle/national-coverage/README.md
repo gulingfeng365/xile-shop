@@ -187,3 +187,18 @@ CITY_NATIONAL=1 NATIONAL_LIFE_HOST=1 NATIONAL_LIFE_DAYS=30 \
 另有 833,638 人日初为零，日末恢复为正。日初、日末同为零仍可能当日有进有出。其中是否有工资单独核实。所有日末为零且当天出勤的 429,137 名正式和代班人员都拿到净薪，随后把当日可用额花完。轮休者的 207,964 人中，只有 851 人还有家人可供分摊。单靠改变家庭分摊无法消除其余缺口。这里的「支出前」沿用原日账先计收入再扣支出的顺序，未复原每笔实际交易时刻。不能由月末截面推断整月连续贫困、开局无钱或缺餐。
 
 复测 `CITY_NATIONAL=1 node --test --test-isolation=none national-coverage/{v16,v17}.test.mjs national-pocket{s,-report}.test.mjs`，同时核对跨日存档、分组和 63 城各列。
+
+### v17 本地 Worker 整月复算
+
+[隔离 Worker 验证结果](v17-workerd.json) 对应提交 `19cd1a0a`，个人余额版本 `c38-local-day-v17`。本地 Miniflare 与临时 R2 用时 2,828.55 秒。每天分 37 组处理 296 个区，共 8,880 区日。30 次重复闭账均返回相同摘要。全国逐日出勤、薪资、支出和零餐人数与独立 SQLite 日表一致，月收入、户数、基尼和 S80/S20 也一致。首次公开读取覆盖 18,138 个聚居点，受限接口另查 12 处家庭边界和 23 次街面选取。公开文件只含汇总和摘要。
+
+在已生成同一版本的隔离构建、首月 SQLite 日志与月报后，从本目录的上级运行下列命令。临时目录由测试者提供，构建、居民档案和家庭明细留在本地。
+
+```sh
+NATIONAL_LIFE_HOST=1 NATIONAL_LIFE_BUILD="$build" NATIONAL_LIFE_DAYS=30 \
+  NATIONAL_PERIOD_PROOF="$dir/period30.json" NATIONAL_LIFE_REFERENCE="$dir/first.jsonl" \
+  CITY_NATIONAL=1 node --test --test-isolation=none ../world63-national-life-workerd.test.mjs
+node --test --test-isolation=none national-coverage/{v16,v17}.test.mjs
+```
+
+宿主测试 1/1，归档回归 6/6。本结果只验证原计价下首月的可恢复性与跨实现一致性。正式服务和线上资源限额仍需独立验收。

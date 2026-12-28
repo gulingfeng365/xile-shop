@@ -86,3 +86,27 @@ test('legacy zero balances split by spend timing, transitions and family liquidi
  assert.deepEqual([t.adultZeroBeforeSpending,t.adultZeroAfterSpending,t.adultZeroWithNetWage],[370729,4210037,429137]);
  assert.deepEqual([g.resting.adultZeroHome,g.resting.adultZeroWithFamilyCash],[207113,851]);
 });
+test('workerd v17 replays all 30 closed days and the month, comparing independent national totals',()=>{
+ const daybook=days(),worker=json('v17-workerd.json'),month=json('v17-month-30.json');
+ assert.equal(worker.formal,false);assert.equal(worker.build.formal,false);
+ assert.equal(worker.build.policy,month.policy);
+ assert.equal(worker.build.districts,worker.groupsPerDay*8);
+ assert.equal(worker.build.districts*worker.days,8880);
+ assert.equal(worker.repeatedCloses,30);
+ assert.equal(worker.daily.length,30);
+ assert.equal(new Set(worker.daily.map(r=>r.hash)).size,30);
+ for(const [i,r] of worker.daily.entries()){
+  const x=daybook[i];
+  assert.match(r.hash,/^[0-9a-f]{64}$/);
+  assert.deepEqual([r.day,r.employed,r.worked,r.retailSupport,r.paid,r.spent,r.hungry],
+   [x.日序,x.当日在职,x.出勤,x.其中零售服务代班,x.工资,x.家庭净消费,x.零餐人数]);
+ }
+ assert.equal(worker.streetGroups,18138);assert.equal(worker.privateBoundaries,12);assert.equal(worker.streetSelections,23);
+ assert.equal(worker.build.root,'e9bd21127d0155269e0665fbb5276912944a75045f59be7d5a4ed8d601170157');
+ const q=worker.replayedMonth;
+ assert.equal(q.day,month.day);
+ for(const k of ['people','households','zeroIncomePeople','periodIncome'])assert.equal(q[k],month.national[k]);
+ for(const k of ['mean','median','gini','s80s20','poverty'])
+  assert.ok(Math.abs(q[k]-month.national[k])<1e-8,k);
+ assert.doesNotMatch(JSON.stringify(worker),/"(members|query|answer|local|family)"\s*:/);
+});
