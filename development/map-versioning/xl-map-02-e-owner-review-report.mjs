@@ -116,3 +116,57 @@ export function createDistrictOwnerReviewHandler({authorize,readCurrentPin,readD
   }catch{return deny(503)}
  };
 }
+
+// A's activation/readiness coordinator may inject this read-only evidence
+// view. It is not an approval receipt and cannot satisfy a formal gate.
+export function createOwnerReadinessEvidenceReader({readDistrictReport,readCurrentPin,readNewHousingContext=null}={}){
+ if(typeof readDistrictReport!=='function'||typeof readCurrentPin!=='function')throw Error('owner report readers required');
+ return async ({districtId,objectId,ownerReferenceDigest,expectedReportDigest,pin}={})=>{
+  if(typeof objectId!=='string'||!hex(ownerReferenceDigest)||!hex(expectedReportDigest)||!pin||typeof districtId!=='string')return null;
+  const matchesPin=x=>equal(pin,x)&&(pin.newHousingExportDigest??null)===(x?.newHousingExportDigest??null);
+  if(!matchesPin(await readCurrentPin(districtId)))return null;
+  const report=await readDistrictReport({districtId,pin});
+  if(!matchesPin(await readCurrentPin(districtId)))return null;
+  if(report?.scope!=='district-owner-candidate-review-report-v1'||report.districtId!==districtId||report.digest!==expectedReportDigest||!matchesPin(report.pin)||report.formalWriteAuthorized!==false||report.activationEligible!==false)return null;
+  const {digest,...core}=report;if(h(core)!==digest)return null;
+  const matching=report.items.filter(x=>x.objectId===objectId&&x.ownerReferenceDigest===ownerReferenceDigest);
+  if(!matching.length||matching.some(x=>x.activationEligible!==false||x.formalWriteAuthorized!==false))return null;
+  const ownerStages=matching.flatMap(x=>Object.entries(x.stages).map(([stageName,s])=>({kind:x.kind,stage:stageName,owner:s.owner,status:s.status,reason:s.reason,evidenceDigests:s.evidenceDigests,formalApproval:false})));
+  let housingContext=null;
+  if(matching.some(x=>x.kind==='C-new-residential-site')&&pin.newHousingExportDigest!==undefined&&typeof readNewHousingContext==='function'){
+   housingContext=await readNewHousingContext({districtId,pin});
+   if(!housingContext||housingContext.formalWriteAuthorized!==false||housingContext.actualAvailable!==null||housingContext.actualNewAddresses!==null||housingContext.actualOccupants!==null)return null;
+  }
+  if(!matchesPin(await readCurrentPin(districtId)))return null;
+  const evidence={scope:'E-candidate-domain-readiness-evidence-v1',districtId,objectId,ownerReferenceDigest,reportDigest:digest,sourcePin:pin,
+   evidenceKind:'candidate-evidence-only-not-formal-owner-receipt',candidateGeometryChecked:ownerStages.some(s=>s.stage==='geometry'&&s.status==='candidate-geometry-verified'),ownerStages,
+   candidateReferenceType:matching.some(x=>x.kind==='C-new-residential-site')?'original-development-source-id-not-new-registered-address':'original-map-object-id',
+   candidateStageCount:matching.length,unresolvedStageCount:ownerStages.filter(s=>s.status!=='candidate-geometry-verified').length,newHousingReviewedCandidateContext:housingContext,
+   formalApproval:false,allFormalReceiptsVerified:false,actualRights:null,actualCapacity:null,activationEligible:false,formalWriteAuthorized:false};
+  return {...evidence,evidenceDigest:h(evidence)};
+ };
+}
+// Independently consumed C export, not the older residential retrofit totals.
+export function createNewHousingReadinessContext({verifyNewHousingImpactExport}={}){
+ if(typeof verifyNewHousingImpactExport!=='function')throw Error('C owner verifier required');
+ let rows=new Map(),sourcePins=null,exportDigest=null;
+ return Object.freeze({
+  refresh(exported,expectedDigest){
+   if(!hex(expectedDigest)||exported?.exportDigest!==expectedDigest||exported.scenarioMode!=='current-authoritative-candidate-review'||verifyNewHousingImpactExport(exported)!==true)throw Error('C new housing receipt mismatch');
+   const next=new Map(),changed=[],unchanged=[];
+   for(const r of exported.rows){
+    const s=r.summary;if(r.districtId!==s?.districtId||next.has(r.districtId)||s.formalWriteAuthorized!==false||s.actualAvailable!==null||s.actualNewAddresses!==null||s.actualOccupants!==null||s.actualOwnership!==null)throw Error('invalid C district review context');
+    const old=rows.get(r.districtId);if(old?.summaryDigest===r.summaryDigest){next.set(r.districtId,old);unchanged.push(r.districtId);}
+    else{next.set(r.districtId,structuredClone(r));changed.push(r.districtId);}
+   }
+   if(next.size!==296)throw Error('incomplete C evidence scope');
+   rows=next;sourcePins=structuredClone(exported.sourcePins);exportDigest=expectedDigest;
+   return {changed,unchanged,exportDigest};
+  },
+  readDistrict({districtId,pin}={}){
+   const r=rows.get(districtId);if(!r||pin?.newHousingExportDigest!==exportDigest||pin.revision!==sourcePins.mapRevision||pin.manifestDigest!==sourcePins.manifestDigest)return null;
+   const s=r.summary;
+   return {scope:'C-new-residential-reviewed-candidate-context-v1',districtId,summaryDigest:r.summaryDigest,exportDigest,reviewedCandidatePlacements:s.reviewedCandidatePlacements,candidateBuildings:s.candidateBuildings,candidateResidentialUnits:s.candidateResidentialUnits,candidateBeds:s.candidateBeds,candidateGrossM2:s.candidateGrossM2,actualAvailable:null,actualNewAddresses:null,actualOccupants:null,actualOwnership:null,formalWriteAuthorized:false};
+  }
+ });
+}
