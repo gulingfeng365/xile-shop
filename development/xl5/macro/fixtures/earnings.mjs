@@ -37,7 +37,7 @@ export function restored(ctx,state,index){
   return back;
 }
 
-export function forecast(ctx,p,policy,length,shock='baseline'){
+export function forecast(ctx,p,policy,length,shock='baseline',observe=null){
   check([3,12,24,120].includes(length)&&Object.hasOwn(shocks,shock),'unsupported trial');
   let state=initialize(ctx.initial(),p);
   businessFunding(state.economy,policy);
@@ -47,6 +47,7 @@ export function forecast(ctx,p,policy,length,shock='baseline'){
     const result=ctx.api.advanceNationalState(state,ctx.clock(i),options);
     check(result.periods.length===1&&result.state.revision===state.revision+1,'period count');
     const row=snapshot(state,result.state,p,ctx.api);
+    if(observe)observe(state,result.state,row);
     if(i)check(months.at(-1).closing===row.opening,'lost household carry');
     if(row.projects)check(row.projects.previous===(months.at(-1)?.projects.carry??0),'lost project plan');
     months.push(row);

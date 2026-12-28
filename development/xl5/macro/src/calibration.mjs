@@ -88,7 +88,8 @@ export function payroll(plan,workers){
 }
 
 // Use only public C38 counts/statistics. Never resolve a named household.
-export async function calibration(source,variant='joint'){
+export async function calibration(source,variant='joint',technology=null){
+  check(technology===null||typeof technology==='function'&&variant==='joint','technology scenario');
   if(!['joint','physical'].includes(variant))throw Error('parameter scenario');
   const geo=JSON.parse(read('design/world/regions.json'));
   const income=await readIncomeAggregate(read('development/society/world63-c38-income-projection.json.gz.b64'));
@@ -120,9 +121,13 @@ export async function calibration(source,variant='joint'){
       const wageFactor=rate((city.local/10000)*s.pay/100*(1+.011*scale+.065*(d.urbanRate-.72)));
       const raw=grades.map(pay=>bps(median,wageFactor)*pay/14);
       allocate(count,weights).forEach((people,j)=>samples.push({people,score:raw[j]}));
-      const price=physical?100:bps(s.quote,rate(1+.47*(city.local/10000-1)));
+      const localQuote=rate(1+.47*(city.local/10000-1));
+      const plan=technology?.(industry,efficiency,localQuote);
+      if(technology)check(plan&&requireInt(plan.price,1)>0&&requireInt(plan.material,1)<10000&&
+        plan.productivity>0&&Number.isFinite(plan.productivity),'production inputs');
+      const price=physical?100:bps(s.quote,localQuote);
       rows.push({id:d.id+'-'+industry,district:d.id,industry,workers:count,seats:count+open[i],
-        price,material:s.material,efficiency,raw});
+        price,material:s.material,efficiency,raw,...(plan?{price:plan.price,material:plan.material,productivity:plan.productivity}:{})});
     }
   }
   const anchor=weightedMedian(samples,r=>r.score,r=>r.people);
@@ -133,7 +138,7 @@ export async function calibration(source,variant='joint'){
     const wage=payroll(r,r.workers);
     // Physical-only control retains the old wage of 12/month and price
     // 1/unit. It changes output and capacity, not the unit of account.
-    r.productivity=physical?bps([33,41,24,35][sectorKeys.indexOf(r.industry)]*100,r.efficiency)/100:bps(s.units,r.efficiency);
+    if(!technology)r.productivity=physical?bps([33,41,24,35][sectorKeys.indexOf(r.industry)]*100,r.efficiency)/100:bps(s.units,r.efficiency);
     r.capacity=Math.floor(r.productivity*r.seats);
     r.fixed=s.capital*wage;
     r.debt=bps(r.fixed,1800);
