@@ -183,3 +183,9 @@ CITY_NATIONAL=1 node --test --test-isolation=none test/receipts.test.mjs ../soci
 接续 b5d51ff3。新增 src/scoped-feed.mjs 低频授权状态、src/workplace.mjs 和 test/workplace.test.mjs。使用原 R849 人员、公司、器材柜、出勤和工资回执。本人标志、占用与本人值班状态可见。借用单、身份、现金和物料不出通道。异步撤权、换角色、换层、旧读、低于已确认版本的快照不再显示。退出或开关关闭丢弃临时展示，原回执保留。
 
 本目录 CITY_NATIONAL=1 node --test --test-isolation=none test/{workplace,receipts,venue}.test.mjs 9/9。初版合成新员工未过原考核被拒，改用有 9 班履历的测试角色，未改规则。两个同柜请求只有一人成功，归还后下一人可借，重试旧归还未改变新占用。前置出勤按原 pulse 累计满班，随后经原 HTTP 完成任务、交接、领薪，丢弃回包后逐项查证并重发。耗料 1，产出 2，工资入账 12 个 R849 旧单位，另 1 人由 1 名同事代班，回执共 3 张。非生产结果，未连接正式工厂、共享工资或银行入口。LIFE-08/09 及 S5 仍待复验。
+
+## S4 · LIFE-08、MASS-08 警务与医疗接续 · 16:11 UTC
+
+接续 3a1a8632。16:07 复查 #29/#32、最新 PR 与警务医疗组。src/response.mjs 只投影原 caseDesk 和 incidentView，事件编号留在服务端。现场支援只经已授权有向关系短时提频，经过原房间、距离和遮挡过滤。结束或撤权清空。保持其他组原报名、调度、伤病、处罚和业务回执。撤下适配即可停止展示。
+
+本目录 CITY_NATIONAL=1 node --test --test-isolation=none test/{response,workplace,handoff,interest}.test.mjs 18/18。原 HTTP 报警、接手、分配、出发、到场和结案共 6 张回执，依次重发后金额变化为零。两次区域交接沿用原事件。原电车事故在急救支援时同时完成另一城市 1 次购买，重试后只减 1 件库存和 1 次支援体力。另用原函数固定测试随机数构造送医前状态，治疗完成与离所走原 HTTP，重试后健康 35 → 80，2 张回执。首轮私有投影与角色代次重名未展示，分开字段后通过。1,000 人同场投影只给指定 1 名响应人提频，遮挡或到期后恢复，无人重复。未覆盖全市持续追捕、救护车实体行驶或 S5 跨城长时间负载。下一步 LIFE-09、MASS-07 及 S5。
