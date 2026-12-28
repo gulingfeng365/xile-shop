@@ -1,0 +1,167 @@
+{
+  "originalVersion": "9ede33e0-c15c-4fbd-bf51-9fc7d9e20c82",
+  "oldMain": "711fa1cfd3296938b8160ea6b0a934e20c92768009fb9ff52996f1ca0d837b2f",
+  "candidateMain": "449e55b93071b111e607e5909ec943689c69c650a5104fe3e6c3034071455475",
+  "unchangedOriginalModules": 51,
+  "originalModuleCount": 52,
+  "newModuleCount": 67,
+  "added": [
+    {
+      "name": "xlrt-observed-protocol.mjs",
+      "sha": "a999cc1b9b035565144661cb38add90c973d9a9289548228925dc13b8f321d01"
+    },
+    {
+      "name": "xlrt-observed-access.mjs",
+      "sha": "e753c31ccda1fc2903f620e531de10148d011c52d73b75eb12cbcb7505ca7f29"
+    },
+    {
+      "name": "xlrt-observed-stream.mjs",
+      "sha": "c5ef3fcdc89f610a61d8a8007a1562a8f4c74e0f98cf5c58f06c06633a3eb786"
+    },
+    {
+      "name": "xlrt-observed-host.mjs",
+      "sha": "518bd0b915e5e5ef5bc6ce6332731aa28455aee77246dd9d4abddb696dcc91d8"
+    },
+    {
+      "name": "xlrt-qa-formal-proof.mjs",
+      "sha": "2f2e0cf3a3ab51443955707c6c28100891e779108f2c64003a6b83790614f0b6"
+    },
+    {
+      "name": "xlrt-area-owner-bridge.mjs",
+      "sha": "a4e1316799f34ee95895a84ef0b29d9b6694404486de7310fb57d30f826bef57"
+    },
+    {
+      "name": "xlrt-area-region.mjs",
+      "sha": "e1d8396f537de719e5f5caf87e0b6356090cb5ce318a429d12125d007d4b8918"
+    },
+    {
+      "name": "xlrt-area-gateway.mjs",
+      "sha": "3c1fe732d509344a9fa301ab0151fed364903aa25e6cc1b767911f5a96e76088"
+    },
+    {
+      "name": "xlrt-area-worker.mjs",
+      "sha": "91bddf7769729d2863dac9d6947641a1f13d5b835e8ea2a22d54328f8635a957"
+    },
+    {
+      "name": "xlrt-area-sealed-bindings.mjs",
+      "sha": "e3861b744c56a2c4b052977e79e55bb9cbefe03cd9e80f7ff22d7f13878867a5"
+    },
+    {
+      "name": "xlrt-area-stream.mjs",
+      "sha": "8581bd1dad9b0a81fb6f15b6cfbfc310014607de69653737d50410b3ac9422aa"
+    },
+    {
+      "name": "xlrt-area-fanout.mjs",
+      "sha": "897d6ee4c8ee4cd13c509e07c3c62f44845fd096690967ef59c1c3c75a540ec0"
+    },
+    {
+      "name": "xlrt-area-sealed-observed.mjs",
+      "sha": "7cf906356ac36312e124c335762dec059bd223c3a1424f10cecadf95488ea494"
+    },
+    {
+      "name": "xlrt-area-host.mjs",
+      "sha": "3f62088e69950808c7406dfcf9d8d89504bae0c22a7470bc88290eb9c4db7303"
+    },
+    {
+      "name": "xlrt-area-world63.mjs",
+      "sha": "5b794df4e1f8fb0f84dd81d6f9c13ffc25e05f30131e3ec116ab3a2c4bfd0c84"
+    }
+  ],
+  "assetCount": 267,
+  "unchangedAssets": 264,
+  "differences": {
+    "/city2d-formal-encounter.js": {
+      "before": "ecee0e94f3ab6aa28fb0445110ff914420add6dce6574b137425fc186f41c581",
+      "after": "0c27dfbfa9411b72c4ca849fb0bc89b1eec545dbfa3dcad906edfc787ddbaf11"
+    },
+    "/city2d.js": {
+      "before": "a22029e5896d2965923e68fb66b9164fd1645627b09565b9a12bec696441cddd",
+      "after": "4293895a4f3261429d6ed50a8a26a0b58c5179fd4f31b382c104c487fac2ba33"
+    },
+    "/open-world.html": {
+      "before": "b6a7bc9119326504111b02db32f8348ddf75e9d9c61e1eaf7d5a07761b762129",
+      "after": "92e9b6911d8c31501dece967e6f7d32e5fa70c85e7ccba6ff796886101267b63"
+    }
+  },
+  "exactReversal": true,
+  "sourceOnly": true,
+  "productionWrites": 0,
+  "flagsRequired": [
+    "WORLD63_REALTIME_OBSERVED_READ=owner-reviewed-observed-qa-v1",
+    "WORLD63_REALTIME_ACTIVE=owner-approved-realtime-v1",
+    "existing WORLD63_OWNER_ROLLOUT=owner-approved-v1",
+    "existing WORLD63_FORMAL_ENCOUNTER_ACTIVE and exact approved scope",
+    "WORLD63_REALTIME_ORIGIN=same official origin",
+    "private XLRT_GRANT_SECRET >=32"
+  ],
+  "newDurableBindingsRequired": true,
+  "stagePlan": {
+    "qaOrigin": "https://qa2.xn--fjqs1p.shop",
+    "originalBindings": 76,
+    "newBindings": [
+      {
+        "name": "WORLD63_REALTIME_OBSERVED_READ",
+        "type": "plain_text"
+      },
+      {
+        "name": "WORLD63_REALTIME_ACTIVE",
+        "type": "plain_text"
+      },
+      {
+        "name": "WORLD63_REALTIME_ORIGIN",
+        "type": "plain_text"
+      },
+      {
+        "name": "XLRT_GRANT_SECRET",
+        "type": "secret_text"
+      },
+      {
+        "name": "WORLD63_REALTIME_AREA_OBSERVED",
+        "type": "plain_text"
+      },
+      {
+        "name": "XLRT_AREAS",
+        "type": "durable_object_namespace"
+      },
+      {
+        "name": "XLRT_DIRECTORY",
+        "type": "durable_object_namespace"
+      }
+    ],
+    "inheritOnlyVerifiedLatest": true,
+    "defaultDisabled": true,
+    "existingFormalScopeUnchanged": true,
+    "cspOrigin": "request origin only; exact wss path",
+    "newDurableExports": [
+      "XLRTArea",
+      "XLRTDirectory"
+    ],
+    "requiresDedicatedProductionBindingApproval": true,
+    "rollback": "disable Area flag while preserving both private exports; do not tombstone namespaces",
+    "newBindingCount": 83,
+    "protectedModuleHashes": [
+      [
+        "world63-pop-approved-national-jobset.mjs",
+        "04abe67f8a998e3f92a1f1ac0d446a7a8ca2f3db3c7aee61777b9975e4dc4eed"
+      ],
+      [
+        "pop-formal-motion-encounter-runtime.mjs",
+        "770e7464d54a6b35817dc7015464609f2c65cdb4ea65d97b8c2ffad7d5d93106"
+      ],
+      [
+        "world63-pop-national-continuous-owner-host.mjs",
+        "bbf7d68ec8761323518e64902a730ba64b53f2337e3184e01d70c54b1f1514da"
+      ],
+      [
+        "pop-formal-local-scene-runtime.mjs",
+        "ffe6f9765828f7090b7cbbe890af758e189f6557fe13e617f84ae77bc7b053e7"
+      ]
+    ],
+    "settingsPreserved": [
+      "compatibility_date",
+      "compatibility_flags",
+      "usage_model"
+    ],
+    "productionMutation": false
+  }
+}
