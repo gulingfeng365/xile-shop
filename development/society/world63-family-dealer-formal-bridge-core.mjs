@@ -46,6 +46,26 @@ export async function verifyDealerReserve(db,q,proof){
  const frame=await readDealerFrame(db,q,proof.city);
  return frame?.dealerFunds!=null&&frame.dealerFunds>=proof.floor+proof.principal;
 }
+// Existing player bank owner links the exact checkout to a single native loan.
+// The original batch loans+deposits first, then debits the full vehicle price.
+// Cash must prove absence of that link; an unreadable bank source is not cash.
+async function readPostedPlayerFunding(db,q,s,terms){
+ try{
+  const loan=await read(db,`SELECT c.loan_id,c.vehicle_id,c.cid,c.generation,b.user_id,b.principal,b.weeks,b.apr_bps,b.start_at,
+   e.kind funding_kind,e.amount funding_amount,e.created_at funding_at
+   FROM world63_family_bank_cars_v1 c LEFT JOIN bank_loans b ON b.id=c.loan_id
+   LEFT JOIN bank_events e ON e.user_id=b.user_id AND e.request_id=b.request_id
+   WHERE c.actor=? AND c.request_id=?`,s.actor,s.request_id);
+  const f=terms.finance;
+  if(f==null)return loan?null:{financed:0,paidAtSale:s.price,paymentSource:'cash'};
+  if(f.kind!=='bank'||f.consent!==true||f.holdTitle!==true||!nat(f.maximumInterest)||!nat(f.principal)||
+   f.principal<20||f.principal>1000||f.principal>s.price||![4,8,12].includes(f.weeks)||
+   !loan||!ref(loan.loan_id)||loan.vehicle_id!==s.vehicle_id||loan.cid!==q.cid||loan.generation!==q.generation||
+   loan.user_id!==q.uid||loan.principal!==f.principal||loan.weeks!==f.weeks||loan.apr_bps!==1200||
+   loan.funding_kind!=='deposit'||loan.funding_amount!==loan.principal||typeof loan.start_at!=='string'||loan.start_at!==loan.funding_at)return null;
+  return {financed:loan.principal,paidAtSale:s.price-loan.principal,paymentSource:'bank'};
+ }catch{return null}
+}
 export async function readPostedDealerSale(db,q,approval){
  if(!ref(approval))return null;
  const s=await read(db,`SELECT c.actor,c.request_id,c.price,c.vehicle_id,c.model,r.command,r.delta,r.version,r.world_ms,
@@ -62,6 +82,7 @@ export async function readPostedDealerSale(db,q,approval){
  if(!s||!nat(s.price)||!nat(-s.delta)||s.price<=0)return null;
  const command=decode(s.command),terms=decode(s.terms);
  if(!terms||terms.model!==s.model||terms.stockRef!==s.stock_ref)return null;
+ let funding={financed:s.principal??0,paidAtSale:-s.delta,paymentSource:s.principal!=null?'dealer':'cash'};
  if(s.source_kind==='generated-npc'){
   if(s.command!=='npc-vehicle-buy'||(s.principal!=null&&(!s.contract||s.opened_ms!==s.world_ms))||-s.delta+(s.principal??0)!==s.price)return null;
   const order=await read(db,`SELECT 1 ok FROM world63_family_npc_orders_v1 WHERE principal_key=? AND request_id=? AND approval=? AND world_version=? AND world_ms=? AND charge=? AND json_extract(car_json,'$.vehicleInstanceId')=?`,s.actor,s.request_id,approval,s.version-1,s.world_ms,-s.delta,s.vehicle_id);
@@ -80,8 +101,9 @@ export async function readPostedDealerSale(db,q,approval){
    if(!exactKeys(order,['type','city','model','price'])||order.type!=='registerCar'||order.model!==s.model)return null;
   }else if(!nat(terms.listing)||!exactKeys(order,['type','city','listing','price'])||order.type!=='buyUsed'||order.listing!==terms.listing)return null;
   if(order.city!==terms.city||order.price!==s.price)return null;
+  funding=await readPostedPlayerFunding(db,q,s,terms);if(!funding)return null;
  }else return null;
- return Object.freeze({approval,vehicleId:s.vehicle_id,price:s.price,paidAtSale:-s.delta,financed:s.principal??0,postedVersion:s.version,postedWorldMs:s.world_ms,contract:s.contract??null});
+ return Object.freeze({approval,vehicleId:s.vehicle_id,price:s.price,checkoutDebit:-s.delta,...funding,postedVersion:s.version,postedWorldMs:s.world_ms,contract:s.contract??null});
 }
 export async function readPostedDealerInstalment(db,q,contract,period){
  if(!ref(contract)||!nat(period)||period<1||period>60)return null;
