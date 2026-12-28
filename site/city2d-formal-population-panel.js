@@ -28,12 +28,25 @@ function showOpening(doc,node,r,district=null){
  add(doc,node,'small','开局人数已包含在基础人口中。正式任职和当天出勤另行核验。');
 }
 function showOpeningJob(doc,node,r,p,ext){
- const a=r.openingOccupation,q=p.initialOccupation;
- if(p.materialized||ext?.materialized||p.current?.occupation||r.adultQualification?.adult===false||
-    a?.source!=='world63-pop-index-v1'||a.modelOnly!==true||a.actualAssignment!==false||
+ const a=r.openingOccupation,q=p.initialOccupation,extra=r.unifiedGeneratedAdmission?.resident;
+ // Legacy responses may lack adultQualification. The title and workplace
+ // must obey the same checks, including suppression by the server.
+ if(extra?.admissionSource==='append-only-tranche-v1'&&!ext)return;
+ if(p.materialized||ext?.materialized||p.current?.occupation||r.adultQualification?.adult===false)return;
+ for(const person of [p,extra]){
+  const history=person?.historicalC38Identity;
+  if(history?.ageConflict||history?.qualification?.adultAgeGateSatisfied===false||
+     nat(person?.current?.age)&&person.current.age<18)return;
+ }
+ if(q.status==='unclassified'&&a===null){
+  add(doc,node,'p','开局模型未分类，不能据此判定失业。');
+  return;
+ }
+ if(a?.source!=='world63-pop-index-v1'||a.modelOnly!==true||a.actualAssignment!==false||
     a.ordinal!==p.ordinal||a.district!==p.baselineDistrict||q.status!=='model-employed'||
     a.sector!==q.sector||a.role!==q.role||a.title!==q.roleTitle||!nat(a.post)||!a.post||
     ![a.title,a.positionTitle??a.title,a.duty,a.unit].every(v=>typeof v==='string'&&v.trim()&&v.length<96))return;
+ add(doc,node,'p','初始模型职业：'+a.title);
  add(doc,node,'p','开局模型单位 · '+a.unit+' · 第 '+text(a.post)+' 个在编岗位');
  add(doc,node,'p','岗位任务 · '+(a.positionTitle??a.title)+' · '+a.duty);
  add(doc,node,'small','这里只显示开局分配。当前工作、出勤和工资以正式记录为准。');
@@ -190,8 +203,6 @@ export function mountFormalPopulationPanel(host,{guard=()=>true,endpoint='/api/w
    if(!validNumber(r,n)){lookup.textContent='人口编号暂不可核验。';return}
    const p=r.resident,ext=validAppendResident(r,n);lookup.replaceChildren();add(doc,lookup,'h4',(admitted(p)||ext?.formalRangeAdmitted?'正式准入生成NPC · ':'生成基础人口 · ')+p.ordinal);
    add(doc,lookup,'p','稳定身份引用：'+p.populationReference);add(doc,lookup,'p','基准地区：'+p.baselineDistrict);
-   if(!p.materialized&&!ext?.materialized&&!p.current?.occupation&&r.adultQualification?.adult!==false)
-    add(doc,lookup,'p','初始模型职业：'+(p.initialOccupation.roleTitle??'未分类'));
    showOpeningJob(doc,lookup,r,p,ext);
    add(doc,lookup,'p','模型家庭：'+p.household.modelSize+'人；本人位置 '+(p.household.position+1)+'。正式亲缘、实际住址和权属尚未核证。');
    if(admitted(p)){
@@ -205,8 +216,8 @@ export function mountFormalPopulationPanel(host,{guard=()=>true,endpoint='/api/w
     add(doc,lookup,'small','实际年龄、资产和权属仅在对应权威事件有记录时确认；模型职业及家庭不是已发生事实。');
    }else if(ext){
     if(ext.formalRangeAdmitted)add(doc,lookup,'p','正式 CID：'+ext.registeredCid+' · 第'+ext.registeredGeneration+'代');
-    add(doc,lookup,'p',ext.materialized?'新增范围身份已有稀疏权威状态。':ext.materializationOpen?'新增正式范围已准入，尚未发生需物化的实际业务。':'身份编号保留，新增范围已暂停新物化。');
-    add(doc,lookup,'small','实际任职、居住、到岗与资产：未知；仅在所对应实际事件核证时显示。');
+    add(doc,lookup,'p',ext.materialized?'该居民已有正式状态记录。':ext.materializationOpen?'新增正式范围已准入，尚未发生需物化的实际业务。':'身份编号保留，新增范围已暂停新物化。');
+    add(doc,lookup,'small','本次查询未提供实际岗位与出勤明细，不能据此判定失业或缺勤。住所和资产也未在此列出。');
    }else add(doc,lookup,'small','当前实际任职、居住、到岗与资产：未知。该模型编号尚未获得可核证正式 CID。');
    const h=ext?.historicalC38Identity??p.historicalC38Identity,identity=ext??p;
    if(validHistoricalResident(h,identity,r.historicalC38Allocation)){
