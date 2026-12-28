@@ -9,7 +9,8 @@ import {randomUUID} from 'node:crypto';
 import {setTimeout as delay} from 'node:timers/promises';
 import {PATH} from '../../src/protocol.mjs';
 import {host} from './host.mjs';
-import {now,slots} from './scenarios.mjs';
+import {now,slots,mixes} from './scenarios.mjs';
+import {checkout} from './checkout.mjs';
 
 const {WebSocketServer}=createRequire(process.env.MINIFLARE_PACKAGE)('ws');
 export async function run({scenario,n,duration,rtt=60,loss=0,revision=null}){
@@ -18,7 +19,15 @@ export async function run({scenario,n,duration,rtt=60,loss=0,revision=null}){
    rtt<0||rtt>300||loss<0||loss>.03)throw Error('test settings');
  const network={rtt,loss,jitter:rtt?10:0},origin='https://fixture.invalid';
  const token=roster.map(()=>randomUUID()),auth=new Map(token.map((k,i)=>['fixture='+k,i]));
- const lab=host({scenario,n}),server=createServer((req,res)=>{res.writeHead(404);res.end()});
+ const business=mixes[scenario]?await checkout({scenario,n,duration}):null;
+ const lab=host({scenario,n,extend:business?.extend}),server=createServer((req,res)=>{
+  const i=auth.get(req.headers.cookie);
+  if(!business||i===undefined||req.headers.origin!==origin||req.method!=='POST'||
+     req.socket.remoteAddress!=='127.0.0.1'||req.url!=='/test-checkout'){
+   res.writeHead(404);res.end();return;
+  }
+  business.order(i,req.headers['x-fixture-order'],res);
+ });
  const ws=new WebSocketServer({noServer:true,perMessageDeflate:false,maxPayload:1024});
  let reads=0,refused=0;
  server.on('upgrade',(req,socket,head)=>{
@@ -59,6 +68,7 @@ export async function run({scenario,n,duration,rtt=60,loss=0,revision=null}){
   worker.postMessage({type:'summary'});
   const client=await event('summary',15000);
   const result=lab.close();closed=true;
+  if(business)result.commerce=await business.summary();
   const wall=now()-started,processUs=process.cpuUsage(cpu);
   const data={revision,scenario,n,duration,network,local:true,clock:'shared-performance-origin-ms',
    scope:'loopback WebSocket, synthetic grips and sites, SQLite in memory, no renderer',started:new Date(started).toISOString(),
@@ -75,6 +85,7 @@ export async function run({scenario,n,duration,rtt=60,loss=0,revision=null}){
   for(const c of ws.clients)c.terminate();
   ws.close();server.close();
   if(worker)await worker.terminate();
+  if(business)await business.close();
  }
 }
 if(import.meta.main){

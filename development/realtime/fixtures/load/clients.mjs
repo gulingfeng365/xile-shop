@@ -6,7 +6,8 @@ import {createRequire} from 'node:module';
 import {Channel} from '../../src/channel.mjs';
 import {validView,countVisible} from '../../src/interest.mjs';
 import {PATH} from '../../src/protocol.mjs';
-import {code,index,slots,roleAt,input,mode,phaseList,now,metrics,unit} from './scenarios.mjs';
+import {purchases} from './purchases.mjs';
+import {code,index,mixes,slots,roleAt,input,mode,phaseList,now,metrics,unit} from './scenarios.mjs';
 
 const WS=createRequire(process.env.MINIFLARE_PACKAGE)('ws');
 const {port,scenario,n,token,network,origin}=workerData;
@@ -38,6 +39,7 @@ function transit(){
   setTimeout(()=>{packet.ready=true;release()},Math.max(0,Math.ceil(due-at)));
  };
 }
+const business=mixes[scenario]?purchases({scenario,roster,port,token,origin,transit}):null;
 function socket(i){
  const upstream=transit(),downstream=transit();
  const raw=new WS('ws://127.0.0.1:'+port+PATH,{origin,headers:{cookie:'fixture='+token[i]},perMessageDeflate:false});
@@ -80,6 +82,7 @@ function client(i){
    }
   },
   onError:reason=>issue(totals.errors,reason),
+  onExtension:(q,t)=>business?.receive(i,q,t)===true,
   onFrame(q,view,at){
    if(q.type==='full')totals.full++;
    if(!live){
@@ -167,7 +170,10 @@ const opening=setInterval(()=>{
 },12);
 const loop=setInterval(()=>{
  const t=now();
- if(run(t))for(const c of clients)c.update(t);
+ if(run(t)){
+  for(const c of clients)c.update(t);
+  business?.update(t,step(t),duration,clients);
+ }else if(start&&t>=start+duration)business?.check(t,clients);
 },10);
 parentPort.on('message',q=>{
  if(q.type==='start'){start=q.at;duration=q.duration}
@@ -181,7 +187,7 @@ parentPort.on('message',q=>{
    if(v.turns!==v.observed+v.missed+v.unavailable+v.cutoff+v.reset)throw Error('turn coverage');
   }
   parentPort.postMessage({type:'summary',report:JSON.parse(JSON.stringify({
-   ...totals,online,unresolved,min,max,byPhase,cpuUs:process.threadCpuUsage()
+   ...totals,online,unresolved,min,max,byPhase,commerce:business?.summary(),cpuUs:process.threadCpuUsage()
   }))});
  }
  if(q.type==='end'){
