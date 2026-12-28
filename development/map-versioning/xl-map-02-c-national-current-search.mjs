@@ -18,7 +18,7 @@ export function createNationalCurrentResidentialSearch({map,regions,library,hist
  if(currentHullScreen&&!sha(currentHullOwnerCommit))throw Error('exact independent hull owner pin required');
  const pin={sourceRevision:m.sourcePins.mapRevision,historyManifestDigest:m.manifestDigest,bOwnerCommit,bSummaryDigest:hash(bSummary),...(currentHullScreen?{currentHullOwnerCommit}:{})};
  function planDistrict(id,{offset=0,limit=1}={}){
-  if(!hr.has(id)||!Number.isSafeInteger(offset)||offset<0||!Number.isSafeInteger(limit)||limit<1||limit>8)return null;const h=hr.get(id),b=br.get(id),c=readBCheckpoint(id);
+  if(!hr.has(id)||!Number.isSafeInteger(offset)||offset<0||!Number.isSafeInteger(limit)||limit<1||limit>16)return null;const h=hr.get(id),b=br.get(id),c=readBCheckpoint(id);
   if(!c||c.districtReviewDigest!==b.districtReviewDigest||c.queueDigest!==h.queueDigest||c.districtId!==id||!eq(c.revision,bSummary.revision)||c.scope!=='national-original-component-ground-district-v1')throw Error('B checkpoint source mismatch '+id);
   const {districtReviewDigest,...rest}=c;if(hash(rest)!==districtReviewDigest||c.stats.chosenUnions!==c.rows.length||c.stats.allHistoricalCandidates!==h.counts.publicCandidates)throw Error('B checkpoint digest mismatch '+id);
   let p=0,rows=[];do{const r=readDeficientApprovalQueuePage(historyQueue,id,{manifestDigest:m.manifestDigest,queueDigest:h.queueDigest,offset:p,limit:200});if(!r)throw Error('C historical queue pin failed '+id);rows.push(...r.rows);p=r.nextOffset;}while(p!==null);
