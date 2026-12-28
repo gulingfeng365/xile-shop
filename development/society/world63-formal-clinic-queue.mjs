@@ -48,9 +48,9 @@ export function createFormalClinicQueue({db,readAuthority}={}){
      !integer(generation(a.data),1)||terminal(a.data)||!primary(firm,h.data))return null;
   return {uid,firm,version:w.version,now:w.now,p:a.data,hospital:h.data};
  }
- async function activeOwner(c){
+ async function activeOwner(c,operation='view',ticketNumber=null){
   const e=await readAuthority(Object.freeze({actorId:c.uid,cid:c.p.cid,generation:generation(c.p),
-    firmIndex:c.firm,worldVersion:c.version,worldMs:c.now}));
+    firmIndex:c.firm,worldVersion:c.version,worldMs:c.now,operation,ticket:ticketNumber}));
   if(e?.scope!=='formal-clinic-queue-owner-v1'||e.formal!==true||e.firmIndex!==c.firm||
      e.worldVersion!==c.version||e.worldMs!==c.now)return null;
   return e;
@@ -136,7 +136,7 @@ export function createFormalClinicQueue({db,readAuthority}={}){
   let c;
   try{
    c=await canonical(uid,a.firm);if(!c)return fail('formal-actor-or-hospital-unavailable');
-   const e=await activeOwner(c);if(!e)return fail('owner-unverified');
+   const e=await activeOwner(c,a.op,a.ticket??null);if(!e)return fail('owner-unverified');
    const prior=readOwnReceipt(c,a,await receipt(c,a));if(prior)return prior;
    const cap=await capacity(c,e),head=await heads(c.firm),rev=head?.revision??0,serial=head?.serial??0;
    if(!integer(rev)||!integer(serial)||rev>=Number.MAX_SAFE_INTEGER||serial>=Number.MAX_SAFE_INTEGER)return fail('queue-version-unavailable');
@@ -200,9 +200,15 @@ export function createFormalClinicQueue({db,readAuthority}={}){
     }
    }
    const ignore=a.op==='complete'?a.ticket:-1;
+   const signed=e.ownerEvidence==='signed-clinic-evidence-v1';
+   if(signed&&(!integer(e.checkedRealMs,1)||!integer(e.validUntilRealMs,e.checkedRealMs+1)))return fail('owner-evidence-invalid');
+   const receiptWrite=signed?
+    q("INSERT INTO clinic_queue_receipts VALUES(?,?,?,?,?,?,?,?,CASE WHEN CAST((julianday('now')-2440587.5)*86400000 AS INTEGER) BETWEEN ? AND ? THEN ? ELSE -1 END,?)",
+      uid,a.request,c.p.cid,generation(c.p),c.firm,JSON.stringify(a),JSON.stringify(result),rev+1,e.checkedRealMs-2,e.validUntilRealMs-1,c.version,c.now):
+    q('INSERT INTO clinic_queue_receipts VALUES(?,?,?,?,?,?,?,?,?,?)',uid,a.request,c.p.cid,generation(c.p),c.firm,JSON.stringify(a),JSON.stringify(result),rev+1,c.version,c.now);
    await db.batch([
     q('INSERT OR IGNORE INTO clinic_queue_heads(firm,revision,serial) VALUES(?,0,0)',c.firm),
-    q('INSERT INTO clinic_queue_receipts VALUES(?,?,?,?,?,?,?,?,?,?)',uid,a.request,c.p.cid,generation(c.p),c.firm,JSON.stringify(a),JSON.stringify(result),rev+1,c.version,c.now),
+    receiptWrite,
     q("UPDATE clinic_queue_tickets AS t SET status='invalidated',revision=revision+1 WHERE firm=? AND ticket<>? AND status IN ('waiting','called') AND NOT "+patientCurrent,c.firm,ignore),
     q("UPDATE clinic_queue_tickets SET status='expired',revision=revision+1 WHERE firm=? AND ticket<>? AND status IN ('waiting','called') AND expires_ms<=?",c.firm,ignore,c.now),
     ...(mutation?[mutation]:[]),
@@ -247,7 +253,7 @@ export function createFormalClinicQueue({db,readAuthority}={}){
   if(!integer(n,1))return fail('invalid-ticket');
   try{
    const c=await canonical(uid,firm);if(!c)return fail('formal-actor-or-hospital-unavailable');
-   const e=await activeOwner(c);if(!e)return fail('owner-unverified');
+   const e=await activeOwner(c,'care-lease',n);if(!e)return fail('owner-unverified');
    const cap=await capacity(c,e),t=await ticket(firm,n);
    if(c.version>=Number.MAX_SAFE_INTEGER||!cap||cap.slots<1||!arrival(c,e)||c.hospital.open!==true||c.hospital.sealed||!integer(c.hospital.stock,1)||
       !ownerTicket(t,c)||t.status!=='called'||!live(t,c.now)||
