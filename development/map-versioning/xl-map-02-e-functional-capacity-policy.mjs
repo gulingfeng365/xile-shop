@@ -49,7 +49,7 @@ const spec=[
  row('clinic','waiting','scenario-waiting-seats',2.5,12,['chairs'],'base'),
  row('office','workstations','scenario-office-stations',8,7,['workstations','work-equipment'],'base')
 ];
-const valid=p=>p?.scope==='candidate-capacity-policy-v1'&&['base','specialized-additive'].includes(p.archiveKind)&&['policyId','source','programme','roomUse','unit'].every(k=>typeof p[k]==='string'&&p[k].length>0)&&Number.isFinite(p.minimumAreaM2PerUnit)&&p.minimumAreaM2PerUnit>0&&Number.isSafeInteger(p.maxUnitsPerRoom)&&p.maxUnitsPerRoom>0&&Array.isArray(p.requiredEquipmentKinds)&&p.requiredEquipmentKinds.length>0&&new Set(p.requiredEquipmentKinds).size===p.requiredEquipmentKinds.length;
+const valid=p=>p?.scope==='candidate-capacity-policy-v1'&&['base','specialized-additive','sector-tagged-additive'].includes(p.archiveKind)&&['policyId','source','programme','roomUse','unit'].every(k=>typeof p[k]==='string'&&p[k].length>0)&&Number.isFinite(p.minimumAreaM2PerUnit)&&p.minimumAreaM2PerUnit>0&&Number.isSafeInteger(p.maxUnitsPerRoom)&&p.maxUnitsPerRoom>0&&Array.isArray(p.requiredEquipmentKinds)&&p.requiredEquipmentKinds.length>0&&new Set(p.requiredEquipmentKinds).size===p.requiredEquipmentKinds.length;
 export const planningFunctionalPolicies=()=>structuredClone(spec);
 export function createFunctionalPolicyCatalog(policies=spec){
  if(!Array.isArray(policies)||!policies.length||policies.some(p=>!valid(p))||new Set(policies.map(p=>p.policyId)).size!==policies.length||new Set(policies.map(p=>[p.archiveKind,p.programme,p.roomUse].join('|'))).size!==policies.length)throw Error('invalid or overlapping scenario policy');
@@ -66,7 +66,7 @@ function boundFunctionalDistrict(row,manifestDigest){
 export function createFunctionalCapacitySource({manifestJson,manifestDigest,catalog,readArchive,decodeDistrictArchive,readEvidence=null,evidenceRefs=[]}={}){
  if(typeof manifestJson!=='string'||!hex(manifestDigest)||sha(manifestJson)!==manifestDigest||!hex(catalog?.digest)||typeof catalog?.policies!=='function'||typeof catalog.forProgramme!=='function'||typeof readArchive!=='function'||typeof decodeDistrictArchive!=='function')throw Error('owner policy/archive required');
  const m=JSON.parse(manifestJson),kind=m.archiveKind??'base',refs=new Map(m.districts.map(x=>[x.districtId,x]));
- if(m.scope!=='isolated-architecture-archive-manifest-v1'||m.formalWriteAuthorized!==false||m.completeNationalScope!==true||refs.size!==296||m.districts.length!==296||!['base','specialized-additive'].includes(kind)||[...refs.values()].some(r=>!hex(r.digest)))throw Error('wrong archive scope');
+ if(m.scope!=='isolated-architecture-archive-manifest-v1'||m.formalWriteAuthorized!==false||m.completeNationalScope!==true||refs.size!==296||m.districts.length!==296||!['base','specialized-additive','sector-tagged-additive'].includes(kind)||[...refs.values()].some(r=>!hex(r.digest)))throw Error('wrong archive scope');
  const evidencePins=new Map(evidenceRefs.map(r=>[r.districtId,r.digest]));if(evidencePins.size!==evidenceRefs.length||[...evidencePins].some(([d,x])=>!refs.has(d)||!hex(x))||evidencePins.size&&typeof readEvidence!=='function')throw Error('wrong evidence refs');
  const policies=catalog.policies().filter(p=>p.archiveKind===kind);
  const districtSource=r=>h([kind,r.digest,catalog.digest,evidencePins.get(r.districtId)??null]);
@@ -136,7 +136,7 @@ const districtIds=territories.filter(t=>t.tier==='district').map(t=>t.id);
 const ancestry=d=>[d,geo.get(d)?.parentId,geo.get(geo.get(d)?.parentId)?.parentId,'YD'];
 const areaKeys=['areaScenarioUnits','completeAreaScenarioUnits','equipmentScenarioUnits','complianceScenarioUnits','fullyCheckedScenarioUnits'];
 export function createFunctionalCapacityProjection({revision,kind,policyDigest}={}){
- if(!['base','specialized-additive'].includes(kind)||!hex(policyDigest))throw Error('wrong projection version');
+ if(!['base','specialized-additive','sector-tagged-additive'].includes(kind)||!hex(policyDigest))throw Error('wrong projection version');
  let rows=new Map(),activeManifestDigest=null,generation=0;
  const groups=new Map(),defs=new Map(),groupCache=new Map();
  for(const id of ['YD',...territories.filter(t=>['state','city','district'].includes(t.tier)).map(t=>t.id)])groups.set(id,{districtCount:0,refs:new Map(),totals:new Map(),sourceBuildings:0,legacyInteractionOnly:0,unconfiguredBuildings:0});

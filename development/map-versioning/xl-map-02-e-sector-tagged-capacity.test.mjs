@@ -1,0 +1,29 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {createRequire} from 'node:module';
+import {createServer} from 'node:http';
+import {createFunctionalCapacitySource,createFunctionalCapacityProjection,createFunctionalPolicyCatalog} from './xl-map-02-e-functional-capacity-policy.mjs';
+import {createSectorTaggedPolicyCatalog,createSectorTaggedCapacityHandler} from './xl-map-02-e-sector-tagged-capacity.mjs';
+test('19 explicit separate map-sector policies do not change existing 38',()=>{const c=createSectorTaggedPolicyCatalog();assert.equal(c.policies().length,19);assert.equal(new Set(c.policies().map(p=>p.programme)).size,10);assert.equal(createFunctionalPolicyCatalog().policies().length,38)});
+test('actual 195 typed noncanonical source cohort across 296 districts, no formal operating capacity',{skip:!process.env.XL_MAP_E_SECTOR_TAGGED_FIXTURE},async()=>{
+ const f=JSON.parse(process.env.XL_MAP_E_SECTOR_TAGGED_FIXTURE),{readSectorTaggedDistrictArchive}=await import('./xl-map-02-d-sector-tagged-facility-archive.mjs'),raw=readFileSync(f.dir+'/manifest.json','utf8'),revision=JSON.parse(raw).mapRevision,catalog=createSectorTaggedPolicyCatalog();
+ const source=createFunctionalCapacitySource({manifestJson:raw,manifestDigest:f.digest,catalog,readArchive:q=>readFileSync(f.dir+'/'+q.districtId+'.json','utf8'),decodeDistrictArchive:readSectorTaggedDistrictArchive}),projection=createFunctionalCapacityProjection({revision,kind:source.kind,policyDigest:catalog.digest});
+ const t=performance.now(),loaded=await projection.refresh({source,expectedManifestDigest:f.digest});assert.equal(loaded.changed.length,296);assert.equal(loaded.changedGroups.length,372);assert.deepEqual(loaded.blocked,[]);
+ const national=projection.readScope('YD');assert.equal(national.sourceBuildings,195);assert.equal(national.formalCapacity,null);assert.equal(Object.keys(national.policies).length,19);
+ const retail=Object.values(national.policies).find(r=>r.policy.programme==='atlas-retail-service'&&r.policy.roomUse==='sales-floor');assert.equal(retail.matchedBuildings,30);assert.equal(retail.metrics.areaScenarioUnits.knownSubtotal,390);assert.equal(retail.metrics.areaScenarioUnits.completeDistrictTotal,null);assert.equal(retail.metrics.equipmentScenarioUnits.knownSubtotal,null);
+ assert.ok(Object.values(national.policies).every(p=>p.formalCapacity===null&&p.metrics.equipmentScenarioUnits.knownSubtotal===null&&p.metrics.complianceScenarioUnits.knownSubtotal===null&&p.metrics.areaScenarioUnits.knownDistricts<=3));
+ const refs=source.references(),nonSource=refs.find(r=>projection.readDistrict(r.districtId).sourceBuildings===0).districtId;assert.ok(Object.values(projection.readScope(nonSource).policies).every(p=>p.metrics.areaScenarioUnits.knownSubtotal===null));
+ const repeat=await projection.refresh({source,expectedManifestDigest:f.digest});assert.equal(repeat.sourceReads,0);assert.equal(repeat.changedGroups.length,0);
+ const pin={revision,sectorManifestDigest:f.digest,sectorPolicyDigest:catalog.digest};let current=pin,stale=false,old=projection.readBoundScope('YD',f.digest);
+ const handler=createSectorTaggedCapacityHandler({authorize:(req,q)=>req.headers.get('Authorization')==='Bearer scoped'&&['YD',nonSource].includes(q.scopeId),readCurrentPin:()=>current,readBoundScope:(id,q)=>stale?old:projection.readBoundScope(id,q.sectorManifestDigest),verifyBoundScope:(v,{id,pin})=>projection.verifyBoundScope(v,{id,expectedManifestDigest:pin.sectorManifestDigest})});
+ const server=createServer(async(req,res)=>{const r=await handler(new Request('http://localhost'+req.url,{method:req.method,headers:req.headers}));res.writeHead(r.status,Object.fromEntries(r.headers));res.end(await r.text())});await new Promise(r=>server.listen(0,'127.0.0.1',r));
+ try{
+  const origin='http://127.0.0.1:'+server.address().port,query=new URLSearchParams({scopeId:'YD',...pin}),url=origin+'/candidate-sector-tagged-capacity?'+query,headers={Authorization:'Bearer scoped'};
+  assert.equal((await fetch(url)).status,403);assert.equal((await fetch(url,{headers})).status,200);
+  if(process.env.CHROMIUM_PATH){const {chromium}=createRequire(import.meta.url)('playwright'),browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--no-sandbox','--disable-dev-shm-usage']});
+   try{for(const viewport of [{width:1280,height:800},{width:390,height:844}]){const page=await browser.newPage({viewport,extraHTTPHeaders:headers});assert.equal((await page.goto(url.replace('capacity?','capacity/preview?'))).status(),200);assert.equal(await page.locator('.track').count(),19);assert.match(await page.locator('body').textContent(),/不相加/);await page.getByRole('combobox').selectOption(nonSource);await Promise.all([page.waitForURL(new RegExp('scopeId='+nonSource)),page.getByRole('button',{name:'读取候选'}).click()]);assert.match(await page.locator('h1').textContent(),new RegExp(nonSource));assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));await page.close();}}finally{await browser.close()}}
+  current={...pin,sectorManifestDigest:'0'.repeat(64)};stale=true;assert.equal((await fetch(origin+'/candidate-sector-tagged-capacity?'+new URLSearchParams({scopeId:'YD',...current}),{headers})).status,503);assert.equal((await fetch(url,{headers})).status,409);
+ }finally{await new Promise(r=>server.close(r));}
+ console.log(JSON.stringify({archiveReads:source.stats().archiveReads,scopeGroups:loaded.changedGroups.length,elapsedMs:performance.now()-t,policies:catalog.policies().length,sourceBuildings:national.sourceBuildings,results:Object.values(national.policies).map(p=>({policy:p.policy.policyId,knownDistricts:p.metrics.areaScenarioUnits.knownDistricts,area:p.metrics.areaScenarioUnits.knownSubtotal,formal:null}))}));
+});
