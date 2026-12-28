@@ -107,6 +107,10 @@ const validate=`CREATE TRIGGER npc_return_guard BEFORE INSERT ON npc_return_step
        AND abs(NEW.x-h.x)+abs(NEW.y-h.y) BETWEEN 1 AND 32)))
     OR (p.phase='door' AND h.last_request=p.receipt AND NEW.phase IN ('lobby','inside') AND NEW.floor_no=1)
     OR (p.phase IN ('lobby','floor') AND NEW.phase='floor' AND NEW.floor_no BETWEEN p.floor_no AND p.floor_no+1)
+    OR (p.phase IN ('lobby','floor') AND p.floor_no=1 AND p.x=630 AND p.y=450
+     AND json_extract(NEW.destination,'$.access')='elevator'
+     AND NEW.phase='floor' AND NEW.floor_no=json_extract(NEW.destination,'$.floor')
+     AND NEW.x=420 AND NEW.y=490)
     OR (p.phase='floor' AND NEW.phase='inside' AND NEW.floor_no=p.floor_no))))
   AND ((NEW.phase IN ('street','door') AND NEW.floor_no=0 AND json_extract(NEW.body,'$.room')='street')
     OR (NEW.phase IN ('lobby','floor','inside') AND NEW.floor_no BETWEEN 1 AND json_extract(NEW.destination,'$.floor')
@@ -163,7 +167,7 @@ const headSQL=`SELECT * FROM world63_formal_motion_heads WHERE epoch_id=? AND ep
 const moves=s=>['street','door','lobby'].includes(s.phase)||(s.phase==='inside'&&s.floor===1);
 const outside=s=>s.phase==='street'||s.phase==='door';
 const destination=r=>({principalKey:r.principalKey,memberRevision:r.memberRevision,proofId:r.proofId,
- homeId:r.homeId,doorId:r.doorId,door:r.door,inside:r.inside,floor:r.floor});
+ homeId:r.homeId,doorId:r.doorId,door:r.door,inside:r.inside,floor:r.floor,access:r.access??'stairs'});
 function validStep(s){
  return s&&xy(s.from)&&xy(s.position)&&nat(s.realMs)&&nat(s.worldMs)&&key(s.receiptId)&&key(s.surfaceReceipt)&&
   key(s.grantId)&&hash(s.grantDigest)&&hash(s.topologyHash)&&key(s.room)&&nat(s.floor)&&
@@ -185,7 +189,7 @@ export function createReturnLedger({env,isolated,verifyStep=env?.verifyReturnSte
   const r=q.residence,l=q.landing;
   requireOk(r?.verified===true&&r.principalKey===q.principalKey&&r.memberRevision===q.memberRevision&&
    r.homeId===q.homeId&&key(r.proofId)&&key(r.homeId)&&key(r.doorId)&&xy(r.door)&&xy(r.inside)&&
-   r.door.every(Number.isSafeInteger)&&nat(r.floor)&&r.floor>0&&l?.phase==='landing'&&
+   r.door.every(Number.isSafeInteger)&&['stairs','elevator'].includes(r.access??'stairs')&&nat(r.floor)&&r.floor>0&&l?.phase==='landing'&&
    l.reservation_id===q.reservationId&&l.principal_key===q.principalKey);
   const clock=await readClock(env);
   requireOk(!clock.paused&&nat(q.worldMs)&&clock.worldMs>=q.worldMs&&clock.worldMs-q.worldMs<=300000);
