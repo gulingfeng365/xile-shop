@@ -1,0 +1,155 @@
+// Test-only. Fresh Miniflare/D1, synthetic archive and approval keys.
+// No real census, service binding, resident or pre-filled residence event.
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {gunzipSync} from 'node:zlib';
+import {createHash} from 'node:crypto';
+import {landedFixture} from './world63-national-duty-lifecycle-fixture.mjs';
+import {createNationalResidence} from './world63-national-residence.mjs';
+import * as R from './world63-residential-unit-registration.mjs';
+import * as B from './world63-initial-housing-batch-owner.mjs';
+import * as U from './world63-residential-urban-quota.mjs';
+import * as I from './world63-c38-initial-household-owner.mjs';
+import {verifyRegisteredFloorGeometry} from './world63-residential-geometry.mjs';
+import {readResidentialWorldGeometry,residentialWorldGeometryAuthority} from './world63-residential-live-topology.mjs';
+import {readUnifiedGeneratedAdmission,unifiedGeneratedAdmissionAuthority} from './world63-pop-unified-generated-admission.mjs';
+import {bakeryCommuteBytes} from './world63-npc-bakery-commute-owner.mjs';
+
+const read=name=>readFileSync(new URL(name,import.meta.url),'utf8');
+const unpack=name=>gunzipSync(Buffer.from(read('residential-registration/evidence/'+name+'.json.gz.b64'),'base64')).toString();
+const ra=R.residentialRegistrationAuthority,ba=B.initialHousingBatchAuthority,ia=I.initialC38HouseholdAuthority;
+
+async function installHousing({db,run}){
+ // The appointment schema already created both immutable address tables.
+ // Use the D1 version of the assignment trigger (same checks, shallower SQL).
+ for(const name of ['residential-unit-registration-candidate','residential-urban-quota-candidate',
+  'c38-initial-household-candidate','initial-housing-batch-candidate']){
+  const sql=read('world63-'+name+'.sql').replace(/^\s*--.*$/gm,'').trim();
+  for(const statement of sql.split(/\n(?=CREATE )/)){
+   if(name==='residential-unit-registration-candidate'&&statement.startsWith('CREATE TABLE'))continue;
+   assert.match(statement,/^CREATE (?:TRIGGER|TABLE)/);
+   await run(statement);
+  }
+ }
+ const sql=read('world63-residential-assignment-d1-depth-fix.sql');
+ const start=sql.indexOf('DROP TRIGGER'),next=sql.indexOf('CREATE TRIGGER');
+ assert.ok(start>=0&&next>start);
+ await db.batch([db.prepare(sql.slice(start,next)),db.prepare(sql.slice(next))]);
+}
+
+const source=n=>{
+ const uid='PN'+String(n).padStart(9,'0');
+ return {ordinal:n,uid,profile:{cid:uid,householdIndex:n,sourceIndex:n,aliveInBaseline:true,birthMs:Date.UTC(1996,6,1)}};
+};
+
+async function archive({db,get,run},epoch,world,actors){
+ const {manifest_id:manifestId}=await get('SELECT manifest_id FROM world63_c38_allocation_manifest');
+ const summary={...epoch,manifestId,sourceCutoffWorldMs:epoch.epochAt,sourceCatalogManifest:'b'.repeat(64)};
+ const readAdmission=q=>readUnifiedGeneratedAdmission(db,q,unifiedGeneratedAdmissionAuthority);
+ for(const {q,cid} of actors){
+  const admission=await readAdmission(q);
+  assert.ok(admission?.materialized&&admission.registeredCid===cid&&admission.formalRangeAdmitted);
+  const n=q.ordinal+100;
+  await run('INSERT INTO world63_c38_alias_index VALUES(?,?,?,?,?,?,?)',manifestId,source(n).uid,n,cid,q.ordinal,1,admission.originDistrict);
+ }
+ const bridge={async lookup({formalOrdinal,sourcePn}){
+  const row=await get(`SELECT source_pn sourcePn,source_ordinal sourceOrdinal,formal_cid formalCid,
+    formal_ordinal formalOrdinal,generation,origin_district originDistrict FROM world63_c38_alias_index
+    WHERE manifest_id=? AND (formal_ordinal=? OR source_pn=?)`,manifestId,formalOrdinal??null,sourcePn??null);
+  if(!row)return null;
+  const admission=await readAdmission({...epoch,ordinal:row.formalOrdinal});
+  if(!admission?.formalRangeAdmitted||admission.registeredCid!==row.formalCid)return null;
+  const {profile}=source(row.sourceOrdinal);
+  return {...row,manifestId,admitted:true,indexed:true,sourceBirthMs:profile.birthMs,sourceAliveAtArchive:true,
+   sourceHouseholdReference:'c38:'+summary.sourceCatalogManifest+':'+profile.householdIndex};
+ }};
+ return async(_env,{formalOrdinal,worldMs},authority)=>{
+  assert.equal(worldMs,world.worldMs);
+  const h=await I.closeVerifiedC38Household({bridge,summary,formalOrdinal,worldMs,readAdmission,readSource:source},authority);
+  assert.ok(h?.sourceHouseholdClosureVerified);
+  assert.equal(h.memberCount,1);
+  return h;
+ };
+}
+
+export async function residentialLandedFixture(t){
+ const keys=await crypto.subtle.generateKey('Ed25519',false,['sign','verify']);
+ const issuerKeyId='isolated-housing-issuer';
+ const readTrustedIssuer=async(id,kind)=>id===issuerKeyId&&['register','assign','initial-household','housing-batch'].includes(kind)
+  ?{valid:true,publicKey:keys.publicKey}:null;
+ const sign=async p=>Buffer.from(await crypto.subtle.sign('Ed25519',keys.privateKey,R.residentialGrantBytes(p))).toString('hex');
+ const signed=async grant=>({grant,signature:await sign(grant)});
+ const geometryRaw=unpack('geometry-candidates');
+ const catalogue=await R.openVerifiedResidentialGeometryCatalogue(geometryRaw,ra);
+ const quota=await U.openVerifiedUrbanQuotaCatalogue(unpack('urban-quota-plan'),U.urbanQuotaAuthority);
+ const batchApprovalId='residence-workday-batch';
+ const homes=['road-622310925#501','road-622310925#601'];
+ const topology=({actors:[{q}]})=>createHash('sha256').update(
+  bakeryCommuteBytes(['formal-motion-topology-v1',q.epochId,q.epochAt,{},{},[]])).digest('hex');
+ const result=await landedFixture(t,{topology,async beforeWork(context){
+  await installHousing(context);
+  const {db,get,actors}=context,{epochId,epochAt}=actors[0].q,epoch={epochId,epochAt};
+  const env={SOCIETY:'sandbox',WORLD63_DUAL_PHASE:'isolated-v1',XILE_DB:db};
+  const world={...epoch,...await get("SELECT version worldVersion,json_extract(body,'$.now') worldMs FROM society_world WHERE singleton=1")};
+  const readClosure=await archive(context,epoch,world,actors);
+  const readLiveGeometry=async scope=>{
+   const live=await readResidentialWorldGeometry(env,scope,residentialWorldGeometryAuthority);
+   return verifyRegisteredFloorGeometry(live.map,await catalogue.get(scope.homeId),scope);
+  };
+  const allowed=[];
+  for(const [i,{q}] of actors.entries()){
+   const family=await readClosure(env,{formalOrdinal:q.ordinal,worldMs:world.worldMs},ia);
+   const {householdId,sourceDigest,cohort,district,memberCount}=family;
+   const {homeId,geometrySha}=await catalogue.get(homes[i]);
+   assert.equal(quota.classify(homeId).district,district);
+   allowed.push({homeId,geometrySha,householdId,sourceDigest,cohort,district,memberCount,settlementClass:quota.classify(homeId).kind});
+  }
+  const opts={db,readTrustedIssuer,now:()=>5000};
+  const batch=B.createInitialHousingBatchOwner({...opts,validateCandidate:async(_,v)=>{
+   const g=await readLiveGeometry({...world,homeId:v.homeId});
+   return g?.verified&&g.geometrySha===v.geometrySha&&g.sleepingPlacesVerified>=v.memberCount;
+  }});
+  const stamp={...epoch,issuerKeyId,issuedAt:4000,expiresAt:9000};
+  const scope={...stamp,approvalId:batchApprovalId,domain:'world63-initial-public-occupancy-batch-v1',
+   basis:'new-public-initial-occupancy-use-no-existing-title-or-lease-change',quotaPlanSha:quota.proofSha,
+   geometryProofSha:catalogue.proofSha,maxHomes:2,maxPeople:2,allowed};
+  const approved=await batch.register({scope,signature:await sign(scope)},ba);
+  assert.ok(approved.ok,approved.code);
+  const decision=p=>batch.decision(p,ba);
+  const familyOwner=I.createInitialC38HouseholdOwner({...opts,env,readClosure,verifyBatchDecision:decision});
+  const homeOwner=R.createResidentialRegistrationOwner({...opts,catalogue,readLiveGeometry,readLegalDecision:decision,
+   readAdmittedGenerated:q=>I.readCurrentAdmittedC38ResidenceMember(env,q,ia),
+   quotaOwner:U.createUrbanQuotaOwner({db,catalogue:quota})});
+  for(const [i,v] of allowed.entries()){
+   const {homeId,geometrySha,householdId,district,cohort,sourceDigest,settlementClass}=v;
+   const {ordinal}=actors[i].q;
+   const base={...stamp,batchApprovalId,worldVersion:world.worldVersion};
+   const unit={...base,homeId,geometrySha,catalogueProofSha:catalogue.proofSha};
+   const physical=await homeOwner.register(await signed({...unit,domain:'world63-physical-unit-registration-v1',
+    basis:'formal-address-registration-only',grantId:'reg-'+ordinal,decisionReceipt:'door-'+ordinal}),ra);
+   assert.ok(physical.ok,physical.code);
+   const {manifestId}=await readClosure(env,{formalOrdinal:ordinal,worldMs:world.worldMs},ia);
+   const household={...base,worldMs:world.worldMs,district,cohort,householdId,householdSize:1};
+   const family=await familyOwner.establish(await signed({...household,domain:'world63-c38-new-initial-household-v1',
+    basis:'new-authorized-initial-household-from-verified-historical-source-not-existing-current-kin',
+    anchorOrdinal:ordinal,manifestId,sourceDigest,initialLifeStateAuthorized:true,
+    grantId:'family-'+ordinal,decisionReceipt:'family-decision-'+ordinal}),ia);
+   assert.ok(family.ok,family.code);
+   const occupancy=await homeOwner.assign(await signed({...unit,...household,domain:'world63-public-npc-family-occupancy-v1',
+    basis:'formally-authorized-public-occupancy-no-title',grantId:'occupy-'+ordinal,decisionReceipt:'assignment-'+ordinal,
+    assignmentId:'assignment-'+ordinal,memberDigest:family.memberDigest,settlementClass,quotaPlanSha:quota.proofSha,
+    publicAvailabilityReceipt:'public-initial-use:'+batchApprovalId+':'+homeId}),ra);
+   assert.ok(occupancy.ok,occupancy.code);
+  }
+ }});
+ const {readResidence}=createNationalResidence({env:result.env,isolated:true,geometryRaw,readTrustedIssuer});
+ const residences=[];
+ for(const [i,scope] of result.scopes.entries()){
+  assert.equal(scope.homeId,homes[i]);
+  const proof=await readResidence(scope);
+  assert.ok(proof?.verified,'D1 assignment readback '+i);
+  assert.equal(proof.topologyHash,result.actors[i].record.policy.topologyHash);
+  residences.push(proof);
+ }
+ return {...result,readResidence,residences};
+}
