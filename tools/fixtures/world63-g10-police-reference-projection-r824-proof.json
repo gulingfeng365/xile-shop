@@ -1,0 +1,48 @@
+{
+  "active": "0385bca5-bcde-443d-92c6-abc492d0754f",
+  "dep": "562b0d38-aa62-422d-92a1-38691ac95832",
+  "parent": "8b29916355a325790730dd9fb6e7c9dcbfac0e20ba7fdff25e85e7a6a6142337",
+  "candidate": "a3e539b9ced4079cca0325dfca8781e1437ee115f827f53de1365680595d356f",
+  "exactInverse": true,
+  "changedAnchors": 3,
+  "publicAssetsUnchanged": 267,
+  "otherModulesUnchanged": 36,
+  "actualUseOwnUID": true,
+  "actualPublicRoleProjection": true,
+  "productionWrites": 0,
+  "source": {
+    "baseline": "df541db5e6987747725f8a8bb830a36767421ab6",
+    "modelGitBlob": "90a30f4eb18feb8693640254de7fd5a41c474cf2",
+    "armoryGitBlob": "97d643ef0d029a601047cc05f73b44b60720baf9",
+    "modelOriginalSHA256": "b02372818b0f8c64b3469fee1cb12e6b300a87fa309f34e9a13553c486ffebae",
+    "modelCandidateSHA256": "73b61bfa1be924dd9639b087304eb75cd01b4a4e0726466be03234b9f81aeb69",
+    "armoryOriginalSHA256": "3414233f3538cbae9a30e4b51df40ac05b6a55a2c56d4cce05747f6cf4503e5b",
+    "armoryCandidateSHA256": "858a5a1210f8384da67827801348d5ac8041fa0211f0da45b695949c40ec47b6",
+    "originalSceneGitBlob": "5749d76569aa2404612e39f2399678e782653d61",
+    "originalLawGitBlob": "9eb08efb21bac6a250d9d7040596297808559ccf",
+    "syntax2of2": "PASS",
+    "inverseExact": true
+  },
+  "native": {
+    "nativeNodeSQLite5of5": "PASS",
+    "validOwnerAndPublicRefsPreserved": true,
+    "existingLeadFallbackPreserved": true,
+    "malformedOriginalLeakReproduced": true,
+    "ownerCrossRefRejected": true,
+    "publicCrossRefRejected": true,
+    "rawNestedHealthAndRoleSanitized": true,
+    "oversizeAndInvalidCoordinatesRejected": true,
+    "storedRowsUnchanged": true,
+    "actualPackedAndSourceOutputsEqual": true,
+    "productionPrivateRowsRead": 0,
+    "productionWrites": 0
+  },
+  "scope": {
+    "existingReferenceOnly": true,
+    "noNewIdentity": true,
+    "noAnonymityClaim": true,
+    "actualOfficialBrowser": "pending",
+    "physicalRoleWrites": false,
+    "otherGameActionsChanged": false
+  }
+}
