@@ -1,0 +1,74 @@
+{
+  "mainBefore": "1f6799a1804632cbf1e1ac2de9a9c57aa187de4a026ed15bf8d918ba79f9378d",
+  "mainAfter": "da3bbc3a769ea147202102088825b804593e469e9ed52ae9c5a8fc94d6b930f6",
+  "count": 266,
+  "inverse": true,
+  "assets": {
+    "/city2d.js": {
+      "before": "3e2c3aeaef0dbb2e6d5a5fdf4f7362c5821408db12e5e6fe51252fd54fe0f719",
+      "after": "21ee91d69d95b48d90492466e1e3e421375d62c6063102d9161ca54f56ee5147"
+    },
+    "/open-world.html": {
+      "before": "8a0cf05f99a7d141f3c06e35ea535707d40433105730d2da96308003652fdfb6",
+      "after": "1bfd32499291362bd1fd6219960719eb34473fdeaea58fb5579fefbd78b81854"
+    }
+  },
+  "baselineVersion": "88c6ee35-0f3c-400b-9b9f-979779014c27",
+  "sourcePins": {
+    "/city2d-steering.js": "e8005066b65eaa6a5b4557acf6e5a6bbad58242bf58a83488893b64c0e4bcb62",
+    "/city2d-vehicle-lights.js": "2fb96e9d89eed4cf45f993f85283edba1cf47fd8fb51563f4dc67a519c60fdc1"
+  },
+  "changes": [
+    [
+      "function update(dt){\n  if(motionModalActive())return;",
+      "function update(dt){\n  // A new frame without lawful street control is not a held brake input.\n  streetControlBrake=false;\n  if(motionModalActive())return;"
+    ],
+    [
+      "    const braking=heldBrake||control?.brake;\n    if(world63OwnerPlay&&drivingRegistered",
+      "    const braking=heldBrake||control?.brake;\n    streetControlBrake=Boolean(braking);\n    if(world63OwnerPlay&&drivingRegistered"
+    ],
+    [
+      "var brakePointer=null;\nlet operating=false,reverse=false",
+      "var brakePointer=null;\nvar streetControlBrake=false;\nlet operating=false,reverse=false"
+    ],
+    [
+      "function clearInput(){brakePointer=null;cab?.stop();gear?.release();release();down.clear()}",
+      "function clearInput(){brakePointer=null;streetControlBrake=false;cab?.stop();gear?.release();release();down.clear()}"
+    ],
+    [
+      " streetTransmission.reset();syncTransmissionMode();",
+      " streetTransmission.reset();streetControlBrake=false;syncTransmissionMode();"
+    ],
+    [
+      "addEventListener('blur',()=>streetTransmission.reset());\ndocument.addEventListener('visibilitychange',()=>streetTransmission.reset());",
+      "addEventListener('blur',()=>{streetTransmission.reset();streetControlBrake=false});\ndocument.addEventListener('visibilitychange',()=>{streetTransmission.reset();streetControlBrake=false});"
+    ],
+    [
+      " streetTransmission.reset();resetRamp();throttle=0;reverse=!reverse;",
+      " streetTransmission.reset();streetControlBrake=false;resetRamp();throttle=0;reverse=!reverse;"
+    ],
+    [
+      "  streetTransmission.reset();resetRamp();bodyYaw=heading;reverse=false;wheelTurn=0;$('dashboard').hidden=!on;drivingDashboard?.driving(on);",
+      "  streetTransmission.reset();streetControlBrake=false;resetRamp();bodyYaw=heading;reverse=false;wheelTurn=0;$('dashboard').hidden=!on;drivingDashboard?.driving(on);"
+    ],
+    [
+      " return vehicleLights(lamp,{driving:car,reverse,brake:roadBrake||brakePointer!==null||(world63OwnerPlay&&down.has('KeyS'))||down.has('Space')||t<brakeUntil,",
+      " // On automatic street gears S may demand traction in R, while W or\n // the opposite joystick direction may demand braking. Use the same\n // frame decision that actually fed streetMotion; highway stays legacy.\n return vehicleLights(lamp,{driving:car,reverse,brake:roadBrake||brakePointer!==null||(world63OwnerPlay&&(roadTrip?down.has('KeyS'):streetControlBrake))||down.has('Space')||t<brakeUntil,"
+    ]
+  ],
+  "native": {
+    "actualFunctions": true,
+    "autoReverseTraction": true,
+    "oppositeKeyboardBrake": true,
+    "oppositeTouchBrake": true,
+    "manual": true,
+    "neutral": true,
+    "disabledAuto": true,
+    "invalidFrame": true,
+    "parked": true,
+    "highwayUnchanged": true,
+    "refreshPreference": true,
+    "productionWrites": 0
+  },
+  "scope": "Exact current control and lamp functions run in attached Node plus exact source anchor/composer verification; no DOM/website acceptance; invalid frame reset modelled with source anchors. No change to transmission behavior, geometry, role, state, or production."
+}
