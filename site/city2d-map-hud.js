@@ -49,7 +49,7 @@ export function normalStickPad({viewportWidth = 0, viewportHeight = 0, compact =
  const preferred=Math.min(120,Math.max(compact?96:106,width*.265));
  const sideCap=Math.max(72,(width-112)/2);
  const heightCap=Math.max(72,height-(compact?116:92));
- return Math.round(Math.min(preferred,sideCap,heightCap));
+ return Math.round(Math.min(preferred,sideCap,heightCap,Math.max(44,height-8)));
 }
 
 export function isExpandedViewport({doc, world, frame} = {}) {
