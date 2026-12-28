@@ -1,7 +1,8 @@
 // Estimate output units from actual annual hours and gross output per
 // hour, before observed sales and hiring. No GDP, tax or prices index
 // enters the quantity formula. Costs reflect measured intermediate use.
-import {bps,check,rate,sectorKeys,sectors,sum} from './calibration.mjs';
+import {calibration,bps,check,rate,sectorKeys,sectors,sum} from './calibration.mjs';
+import reference from '../fixtures/poland-na.json' with {type:'json'};
 import {groups} from './pl-national.mjs';
 import {cents,requireInt} from './money.mjs';
 
@@ -29,4 +30,10 @@ export function localTechnology(reference,efficiency,local){
   const units=reference.hourUnit?reference.units:reference.units*efficiency/10000;
   const price=bps(reference.quote,reference.hourUnit?bps(local,efficiency):local);
   return {productivity:Math.floor(units*100)/100,price,material:reference.material};
+}
+
+export async function annualPlan(source,year=2025){
+  const inputs=productionInputs(reference.years[year].rows);
+  const p=await calibration(source,'joint',(id,efficiency,local)=>localTechnology(inputs[id],efficiency,local));
+  return {p,inputs};
 }

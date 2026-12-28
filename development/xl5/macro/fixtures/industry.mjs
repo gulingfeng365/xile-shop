@@ -1,16 +1,11 @@
-import reference from './poland-na.json' with {type:'json'};
+export {annualPlan} from '../src/pl-technology.mjs';
 import {withEngine,pin,seed} from '../src/engine.mjs';
 import {adaptEngine} from '../src/overlay.mjs';
-import {calibration,sectorKeys,sum,check,payroll} from '../src/calibration.mjs';
-import {productionInputs,localTechnology} from '../src/pl-technology.mjs';
+import {sectorKeys,sum,check,payroll} from '../src/calibration.mjs';
+import {annualPlan} from '../src/pl-technology.mjs';
 import {minor} from '../src/firm-inputs.mjs';
 import {forecast} from './earnings.mjs';
 
-export async function annualPlan(source,year=2025){
-  const inputs=productionInputs(reference.years[year].rows);
-  const p=await calibration(source,'joint',(id,efficiency,local)=>localTechnology(inputs[id],efficiency,local));
-  return {p,inputs};
-}
 export function industryView(before,state,row){
   const firms=Object.values(state.economy.enterprises).filter(e=>e.lastPeriodKey===state.lastPeriodKey);
   const buckets=sectorKeys.map(id=>{

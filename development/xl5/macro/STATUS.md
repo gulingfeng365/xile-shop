@@ -335,3 +335,9 @@ node --test --test-isolation=none test/{pool,payroll-bank,pay-account}.test.mjs 
 接续 15e987ff。[开局空项目十年](evidence/industry-empty-decade.json.gz) 与 [接续营业税后预算两年严重冲击](evidence/industry-shock.json.gz) 分别测量。前者复核前三期行业量价及完整结果与 01bb5f9b 一致。120 月中 79 个月有企业亏损，未整体退出。后者第 2 至 19 月按既有严重冲击，2026 年 11 月至 2027 年 1 月发生销售前工资时点缺口，12 月及次年 1 月经营缺口合计 200,688,402.42 联邦币。原机制累计退出 756 家，农业和工业各 296 家全部退出，服务业 296、建筑业 132 家仍营业。没有自动补足亏损。极端情景下原引擎缺行业重建，不能称完全恢复。
 
 node fixtures/industry.mjs 120 baseline staged，node fixtures/industry.mjs 24 distress operating。node --test --test-isolation=none test/industry-long.test.mjs 2/2。核对 144 个月、16 次恢复、月度投入产出和支出、用工、营业家数及年度逐分汇总。17:51 复查 #29、#32 未见新归属，XL5 公开标题仍仅原 PR #1410。下一步核验新税后基准十年，不将空项目结果代替。
+
+## P0-PLN · 接续营业逐区月表与年度恢复 · 17:58 UTC
+
+接续 f5c37340。将行业实测产出与工时输入归入同一参数入口。operating 复用订单、库存、人口、价格、按城市家庭负担和四级核算路径，原 joint 仅作历史对照。通过参数、引用年、实现摘要、情景和逐月记录链拒绝混读检查点。先以固定 44 班的代表岗位验证，不替代逐人考勤。独立核对 12 个月城市摘要与前期 industry-operating.json 逐期相同。
+
+[首年及恢复实测](evidence/operating-year-check.json)。CITY_NATIONAL=1 下运行 node src/simulation.mjs operating baseline 12 "$RUN" 及同命令换为 "$RESUME" "$RUN"，再 node src/verify.mjs operating baseline 12 "$RUN" "$RESUME"。全程 13.284 秒，峰值 661,444 KiB，从第 6 月恢复后 8.706 秒，2,232 行月表、372 行年表、全部后续样本及记录链逐项相等。node --test --test-concurrency=1 test/{operating,pl-technology,verify}.test.mjs 9/9。下一步扩展 120 期与供需冲击。R849 隔离银行首月另已通过 296 区，尚在执行次月。

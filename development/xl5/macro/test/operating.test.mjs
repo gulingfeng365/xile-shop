@@ -45,3 +45,37 @@ test('the enterprise schedule and reserves are unchanged and setup cannot be rep
     assert.deepEqual(q.months,net.trial.months.slice(0,3));
   },adaptEngine);
 });
+
+test('operating regional statements match industry receipts and reject a checkpoint from a different budget',
+ {skip:available()?false:'requires #26'},async()=>{
+  const {scenarioInputs,scenarioSession}=await import('../src/simulation.mjs');
+  await withEngine(async ctx=>{
+    const p=await scenarioInputs(ctx.source,'operating');
+    assert.deepEqual((await annualPlan(ctx.source)).p.rows,p.rows);
+    const continuous=scenarioSession(ctx,p,'baseline');
+    const assertPeriod=({record:r},i)=>{
+      const m=net.trial.months[i],f=r.scenarioFlows;
+      for(const k of ['period','cityDigest','nominal','real','people','employed','profit','payroll','active'])
+        assert.equal(r[k],m[k]);
+      assert.equal(r.series,'operating-baseline');
+      assert.deepEqual(f.closing,m.balances);
+      assert.deepEqual(f.projects,m.projects);
+      assert.equal(f.householdSurplus,0);
+      assert.equal(f.investment,m.capital);
+      assert.equal(f.publicPurchases,m.public);
+      assert.equal(f.consumption,m.paid);
+      assert.equal(f.valueAdded,f.expenditure);
+    };
+    assertPeriod(continuous.advance(),0);
+    const saved=JSON.parse(JSON.stringify(continuous.save()));
+    const {funding,referenceYear,...control}=p;
+    assert.throws(()=>scenarioSession(ctx,control,'baseline',saved),/checkpoint/);
+    assert.throws(()=>scenarioSession(ctx,{...p,referenceYear:2024},'baseline'),/inputs/);
+    assert.throws(()=>scenarioSession(ctx,p,'demand',saved),/checkpoint/);
+    const resumed=scenarioSession(ctx,p,'baseline',saved);
+    assert.equal(resumed.retry(),true);
+    const row=resumed.advance();
+    assert.deepEqual(row,continuous.advance());
+    assertPeriod(row,1);
+  },adaptEngine);
+});

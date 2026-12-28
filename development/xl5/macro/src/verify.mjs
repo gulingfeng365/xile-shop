@@ -6,9 +6,9 @@ import {join} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {pin,seed,withEngine} from './engine.mjs';
 import {adaptEngine} from './overlay.mjs';
-import {calibration,check} from './calibration.mjs';
+import {check} from './calibration.mjs';
 import {keys,rollup,yearAccounts,figures} from './accounts.mjs';
-import {digest,scenarioSession} from './simulation.mjs';
+import {digest,scenarioInputs,scenarioSession} from './simulation.mjs';
 
 export const nameOk=name=>typeof name==='string'&&/^xl5_macro_[a-zA-Z0-9_-]{1,64}$/.test(name);
 export function readTemporary(folder,file){
@@ -81,6 +81,7 @@ export function verifyRun(ctx,params,folder,scenario,expected,original=null){
     const grouped=reconstruct(month.slice(i*372,(i+1)*372),registry,q.accountDigest);
     for(const field of ['employed','profit','payroll','nominal','real','exits','people'])
       check(grouped.country[field]===q[field],'summary '+field);
+    if(params.funding)check(q.cityDigest===digest(grouped.cities),'city digest');
     if(j<=6)firstSix.push(grouped);
     months.push(grouped);
     if(j%12===0){
@@ -103,7 +104,7 @@ export function verifyRun(ctx,params,folder,scenario,expected,original=null){
 
 export async function audit(variant,scenario,length,folder,resume){
   return withEngine(async ctx=>{
-    const params=await calibration(ctx.source,variant);
+    const params=await scenarioInputs(ctx.source,variant);
     const baseline=verifyRun(ctx,params,folder,scenario,length);
     return [baseline.audit,...(resume?[verifyRun(ctx,params,resume,scenario,length,baseline).audit]:[])];
   },adaptEngine);

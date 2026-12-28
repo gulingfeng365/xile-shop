@@ -8,7 +8,8 @@ import {pathToFileURL} from 'node:url';
 import {pin,seed,withEngine} from './engine.mjs';
 import {adaptEngine} from './overlay.mjs';
 import {calibration,check} from './calibration.mjs';
-import {initialize,positions,prepareOrders,shocks} from './orders.mjs';
+import {annualPlan} from './pl-technology.mjs';
+import {businessFunding,initialize,positions,prepareOrders,shocks} from './orders.mjs';
 import {figures,keys,monthAccounts,yearAccounts} from './accounts.mjs';
 import {indicators} from './indicators.mjs';
 import {householdSamples,industrySamples} from './monthly.mjs';
@@ -16,7 +17,17 @@ import {householdSamples,industrySamples} from './monthly.mjs';
 const sha=text=>createHash('sha256').update(text).digest('hex');
 export const digest=x=>sha(JSON.stringify(x));
 const schema='xl5_macro_scenario_2';
-const files=['engine','calibration','accounts','indicators','overlay','firm-inputs','orders','simulation','money','basket','monthly','burden','liquidity','work-bridge'];
+const files=['engine','calibration','accounts','indicators','overlay','firm-inputs','orders','simulation','money','basket','monthly','burden','liquidity','work-bridge','pl-national','pl-technology'];
+
+// The previously exported joint run remains an isolated historical control.
+// Operating runs take hours and input shares from the same annual plan as
+// the industry and bank experiments and issue no unverified family dividends.
+export async function scenarioInputs(source,variant){
+  if(variant!=='operating')return calibration(source,variant);
+  const year=2025;
+  const {p}=await annualPlan(source,year);
+  return {...p,funding:'operating',referenceYear:year};
+}
 function rootOf(params,scenario){
   const implementation=files.map(f=>sha(readFileSync(new URL('./'+f+'.mjs',import.meta.url))));
   return digest({pin,seed,scenario,shock:shocks[scenario],implementation,params});
@@ -31,7 +42,9 @@ const csv=table=>rows(table).map(q=>{
 
 export function scenarioSession({api,clock,initial},params,scenario,saved){
   check(Object.hasOwn(shocks,scenario),'unknown scenario');
-  const root=rootOf(params,scenario),series=params.variant+'-'+scenario;
+  const operating=params.funding==='operating';
+  check(params.funding===undefined||operating&&params.variant==='joint'&&params.referenceYear===2025,'scenario inputs');
+  const root=rootOf(params,scenario),series=(params.funding??params.variant)+'-'+scenario;
   let current,previous=[],months=[],chain=root;
   if(saved){
     const {payload,checksum}=saved;
@@ -43,7 +56,12 @@ export function scenarioSession({api,clock,initial},params,scenario,saved){
     check(current.economy.periodIndex===previous.length&&months.length===previous.length%12&&
       previous.at(-1)?.period===current.lastPeriodKey&&previous.at(-1).chain===chain&&
       positions(current.economy)===current.economy.xl5.openingNet,'checkpoint exposure');
-  }else current=initialize(initial(),params);
+  }else{
+    current=initialize(initial(),params);
+    if(operating)businessFunding(current.economy,params.funding);
+  }
+  if(operating)check(current.economy.xl5.funding==='staged'&&
+    Number.isSafeInteger(current.economy.xl5.openingTaxBudget),'missing operating budgets');
   function save(){
     check(previous.length>0,'no closed periods');
     const checkpoint=api.createNationalCheckpoint(current);
@@ -65,6 +83,13 @@ export function scenarioSession({api,clock,initial},params,scenario,saved){
     const households=stats.prices?householdSamples(state,params,stats.prices.prices):[];
     const snapshot={...stats,sampleDigest:digest([industries,households]),source:periods[0].stateHash,accountDigest:digest(accounts),
       enterpriseDigest:digest(state.economy.enterprises)};
+    if(operating){
+      const f=stats.scenarioFlows;
+      check(!f.householdSurplus&&f.disposable===f.wages-f.deductions+f.returns&&
+        f.opening[0]+f.disposable-f.consumption===f.closing[0]&&
+        positions(state.economy)===state.economy.xl5.openingNet,'operating funds');
+      snapshot.cityDigest=digest(accounts.cities);
+    }
     const next=digest([chain,snapshot]);
     const annual=months.length===11?yearAccounts([...months,accounts],api.APPROVED_TERRITORY_ROWS):null;
     const record={...snapshot,chain:next};
@@ -106,7 +131,7 @@ async function run(){
     saved=JSON.parse(readFileSync(checkpoint,'utf8'));
   }
   await withEngine(async ctx=>{
-    const params=await calibration(ctx.source,variant);
+    const params=await scenarioInputs(ctx.source,variant);
     const series=scenarioSession(ctx,params,scenario,saved);
     const first=series.index+1;
     check(first<=target,'invalid resume horizon');
