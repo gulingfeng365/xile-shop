@@ -118,3 +118,12 @@ LIFE-01/05/10 对 map、presence 与会话，S1–3；02/07 对库存、收银�
 
 - fixtures/position-store.mjs 为本地 SQLite 条件写夹具，无正式表变更。关闭并重开文件，验证后续已确认事件覆盖旧位置、过期写入拒绝、失败重试、慢写期间返回原处不丢最后位置、退场清理。`CITY_NATIONAL=1 node --test --test-isolation=none test/{step,interpolation,channel,gateway,region,interest,pressure,handoff,checkpoints}.test.mjs` 37/37。
 - 1000 人步行，每人每秒 10 次，模拟时钟 90 秒，90 万次观察，临时 SQLite 实写 3644 行、883 批、单批峰值 10，均值 40.49 行/模拟秒。此项不含 HTTP、交易或跨区开销，不代表 S5 稳态。原 HTTP 1200/240ms 均保留。LIFE-10、RT-09 新增本地证据。未在原数据服务建表。下一步 S3 原位置依赖联测及跨区域场景，随后 S4。
+
+## S3 · 位置凭证与原入口依赖 · 13:50 UTC
+
+承接 004bde98。src/position.mjs 仅缓存原业务验证过的位置引用。连接、身份、世界代次、归属、室内、载具、时效和实际位置必须匹配。相同机会合并未完成的原服务读取，失败返回无证据，不从预测或检查点签发。test/position.test.mjs、test/constraints.test.mjs 覆盖 R849 临时 SQLite 离开、旧证据、中途撤销、碰撞与现场。当前保持原心跳，不调整共享入口。
+
+- 原 18 个文件在 R849 从仓库根隔离运行，75 项，69 通过、6 失败、0 跳过。命令为 `CITY_NATIONAL=1 MINIFLARE_MODULE=<入口> FARM_CANDIDATE=<本机原构建> node --test --test-concurrency=1 development/society/{world63-manufacturing-presence,world63-presence-authority,world63-qa-walking-presence-gate,world63-g10-police-return-v2,world63-police-return-privacy,world63-farm-read,world63-home-build-owner,world63-traffic-ticket-status,traffic,tram}.test.mjs tools/{world63-presence-retry-r829,city2d-bus-sign-footing,city2d-home-footpoint,xl32-registered-parking-arrival,xl32-registered-parking-secure,xl32-vehicle-water-presence,xl32-farm-runtime,xl32-farm-formal}.test.mjs`。使用原 owner-rollout 打包，临时文件只把 world63-owner-entry.mjs 引用换为同一文件的绝对路径。原 D1 位置权限、制造、执法、住宅等测试通过。保留 S0 的旧正则失败。
+- traffic.test.mjs 两处固定时刻已与当前 2.5 倍信号时钟不符，切回非全国模式仍有两项失败。原四个预期红灯时点均为绿灯。补用原 instruction、capture、issue 检查 4 方向各 49 个窗口与 48 种送货出发时间。重复处罚为 0。旧住宅 vm 缺 ruralInterior，按现役上下文验证原 near 和家居门禁。涉水旧断言 /水域/ 与原返回“未获服务器涉水位置确认”不符，现校验拒绝前后原行不变。
+- 旧农场两项要求开启 farmAccess 的候选。R849 owner GET 仅返回已获准的读视图，POST 未转发试点开关。用 `FARM_NONPILOT=1` 复跑原 xl32-farm-runtime，拒绝种植且余额与地块未改变，1/1。本轮不主张正式农场写入通过。共享入口需原所有者统一合入。
+- `CITY_NATIONAL=1 node --test --test-isolation=none test/{step,interpolation,channel,gateway,region,interest,pressure,handoff,checkpoints,position,constraints}.test.mjs` 44/44。LIFE-04/05/07/08、RT-03/06 增加相关证据，尚缺真实业务迁移、场景联测和 S5。下一步接入原集会及交通投影、分区连续移动，保留人数和资格原写方。
