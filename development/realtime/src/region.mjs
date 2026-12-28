@@ -128,7 +128,7 @@ export class Region{
   }
   if(q.type==='input'){
    if(q.seq<=c.sequence||Object.hasOwn(q,'steer')!==c.actor.vehicle)return this.reject(c,'input');
-   if(!this.accept(c,q,now))return this.reject(c,'denied');
+   if(!this.accept(c,q,now))return c.closed?false:this.reject(c,'denied');
    c.sequence=q.seq;this.stats.inputs++;return true;
   }
   if(q.type==='resync'){

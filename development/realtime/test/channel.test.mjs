@@ -71,3 +71,22 @@ test('broken data, stale ack, duplicate ID, slow transport and unfilled gap have
   assert.ok(s.closed);c.stop();assert.equal(timers.size,0);
  }
 });
+
+test('re-authorize a paused driver, but never reconnect a rejected passenger',()=>{
+ for(const reason of ['unavailable','denied']){
+  const {c,sockets,advance,sent}=mock();
+  c.start(true);const [s]=sockets;
+  s.onopen();s.put({...base,self:{...me,vehicle:true}});
+  c.send({steer:0,throttle:1,brake:false});
+  s.put({type:'revoke',generation:'abc',reason});
+  assert.equal(c.state,reason==='unavailable'?'retry':'off');
+  advance(301);
+  assert.equal(sockets.length,reason==='unavailable'?2:1);
+  if(reason==='unavailable'){
+   sockets[1].onopen();sockets[1].put({...base,generation:'next',self:{...me,vehicle:true}});
+   assert.equal(c.state,'live');assert.equal(c.sequence,0);
+   assert.equal(sent.filter(q=>q.type==='input').length,1);
+  }
+  c.stop();
+ }
+});

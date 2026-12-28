@@ -104,3 +104,25 @@ test('queue collision at current R849 street time and on a moving occupied road'
  assert.equal(blocked(queued.x),true);assert.equal(blocked(vehicle.x),false);
  t.diagnostic(JSON.stringify({at,legacy:flows(tile,3750).filter(v=>v.axis===0).length,deltaX:queued.x-vehicle.x}));
 });
+
+test('driver input after a scheduler stall releases once and can reauthorize without replaying throttle',()=>{
+ for(const next of ['input','tick']){
+  const r=run(),before=r.c.actor.y;
+  assert.equal(r.input(r.c,gas),true);
+  if(next==='input'){
+   r.advance(310);
+   assert.equal(r.input(r.c,gas),false);
+  }else r.tick(310);
+  assert.equal(r.c.wire.reason,'unavailable');assert.equal(r.drive.stats.late,1);
+  assert.equal(r.c.actor.y,before);assert.equal(r.frames.length,0);
+  assert.deepEqual(r.after,['opaque']);
+  assert.equal(r.drive.active.size,0);
+  const fresh=r.join({...r.c.actor,owner:2,version:2});
+  assert.equal(fresh.processed,0);
+  assert.equal(r.input(fresh,{...gas,throttle:0,brake:true}),true);
+  assert.equal(r.drive.active.get(fresh).control.brake,true);
+ }
+ const denied=run();denied.input(denied.c,gas);denied.revoke();denied.advance(310);
+ assert.equal(denied.input(denied.c,gas),false);
+ assert.equal(denied.c.wire.reason,'denied');assert.equal(denied.drive.stats.late,0);
+});

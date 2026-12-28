@@ -36,7 +36,7 @@ export function host({scenario,n,extend}){
  const stats={joins:0,peak:0,ownershipConflicts:0,refused:0,transfers:0,failed:0,swaps:0,
   npcSamples:0,mismatches:0,peakNPC:0,ordinaryRows:0,drivingRows:0,checkpointRequests:0,
   queuedPeak:0,wireBufferedPeak:0,perStage:Object.fromEntries(phaseList(scenario).map(k=>
-   [k,{...metrics(['broadcast','tick']),broadcasts:0,delivered:0,bytes:0}]))};
+   [k,{...metrics(['broadcast','tick','loopGap']),broadcasts:0,delivered:0,bytes:0}]))};
  function grant(i,phase,owner=1){
   const role=roles[i],where=location(scenario,i,role,phase),driver=roleAt(role,i,phase)==='drive';
   return member(code(i),{...where,owner,version:owner,slot:i,mate:code(i^1),role,
@@ -132,7 +132,7 @@ export function host({scenario,n,extend}){
   }
   if(stage!=='npc')for(const a of areas.values())if(a.npcs.size){a.npcs.clear();a.dirty=true}
  }
- let npcAt=0,pointsAt=0,checkAt=0,closeAt=0;
+ let npcAt=0,pointsAt=0,checkAt=0,previousTick=0;
  function sampleNPC(at){
   const samples=n===2?12:Math.min(n,200);
   for(let j=0;j<samples;j++){
@@ -162,6 +162,8 @@ export function host({scenario,n,extend}){
   const t=now();
   if(t0&&t>=t0&&t<t0+duration){
    const next=mode(scenario,t-t0,duration);
+   if(previousTick)stats.perStage[next].loopGap.add(t-previousTick);
+   previousTick=t;
    if(next!==stage){stage=next;enter(stage)}
    if(stage==='crossing'){
     // Keep each interaction pair together while staggering pairs.
@@ -195,8 +197,9 @@ export function host({scenario,n,extend}){
  const timer=setInterval(step,8);
  function close(){
   closing=true;clearInterval(timer);
-  const counters={};let count=0,remaining=0;
-  for(const {region:r,npcs,batch} of areas.values()){
+  const counters={},driving={};let count=0,remaining=0;
+  for(const {region:r,npcs,batch,cars} of areas.values()){
+   for(const [key,value] of Object.entries(cars.stats))driving[key]=(driving[key]||0)+value;
    for(const c of r.members.values()){
     const expected=r.members.size+npcs.size-1;
     if(countVisible(c.views)!==expected)stats.mismatches++;
@@ -207,7 +210,7 @@ export function host({scenario,n,extend}){
    for(const [k,v] of Object.entries(r.stats))counters[k]=k.endsWith('Peak')?Math.max(counters[k]||0,v):(counters[k]||0)+v;
   }
   const saved=db.changed();db.close();
-  const result={...stats,activeAtEnd:count,remaining,checkpointRows:saved,checkpoints:points.stats,areas:areas.size,counters};
+  const result={...stats,activeAtEnd:count,remaining,checkpointRows:saved,checkpoints:points.stats,areas:areas.size,counters,driving};
   areas.clear();points.rows.clear();return result;
  }
  return {connect,close,start(at,ms){t0=at;duration=ms},get online(){return live.size},get stage(){return stage}};

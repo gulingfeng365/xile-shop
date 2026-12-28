@@ -71,7 +71,10 @@ export class DriveSteps{
   if(s.trip!==c.actor.trip||s.seat!==c.actor.seatVersion||!this.ready(c)||!area.check(c,at))return false;
   if(at-s.at>250){
    // No catch-up after a suspension. Reconcile with the traffic owner.
-   this.stats.late++;return false;
+   // The same stall can be discovered first by the input path or by
+   // the timer. In both cases re-authorize on a fresh connection. A
+   // transient pause must not be reported as a permanent licence denial.
+   this.stats.late++;area.close(c,'unavailable');return false;
   }
   while(at>s.at){
    const fast=c.actor.fast===true,interval=1000/activity[fast?'fast':'drive'][0];
