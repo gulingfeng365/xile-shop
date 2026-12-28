@@ -1,0 +1,138 @@
+// Isolated read-only HTTP demonstration. All requests are scoped to source
+// candidate geometry; no live route, save, ledger or authority is installed.
+import {createHmac,timingSafeEqual,randomBytes} from 'node:crypto';
+import {buildCandidateInteriorNavigation,startCandidateJourney,advanceCandidateJourney} from './xl-map-02-c-candidate-navigation.mjs';
+import {compareDoubleBankPlacement} from './xl-map-02-c-double-bank.mjs';
+import {renderResidentialFloorSvg} from './xl-map-02-c-floor-layout.mjs';
+import {readDistrictCandidateArchive} from './xl-map-02-c-candidate-archive.mjs';
+const BASE='/xl-map-02-c-demo',id=s=>typeof s==='string'&&s.length>0&&s.length<160;
+const headers={'cache-control':'no-store','x-content-type-options':'nosniff','content-security-policy':"default-src 'none'; script-src 'self'; img-src data:; style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'"};
+const json=(body,status=200)=>Response.json(body,{status,headers});
+const authority={candidateOnly:true,formalWriteAuthorized:false,formalRestoreAuthorized:false,formalArrivalVerified:false,mayEnter:false,mayActivate:false};
+const deny=(reason,status=400)=>json({ok:false,reason,...authority},status);
+export function candidateDemoHtml(revision){
+ const safe=String(revision).replace(/[^a-zA-Z0-9._:-]/g,'');
+ return '<!doctype html><html lang="zh"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>住宅候选隔离演示</title><style>body{font:16px sans-serif;margin:1rem;max-width:40rem}label,button{display:block;margin:.5rem 0}select,input{max-width:100%;font:inherit}img{max-width:100%}#status{white-space:pre-wrap}</style><body data-revision="'+safe+'"><h1>住宅候选隔离演示</h1><p>仅候选路线，不是入住、正式到场、真实楼梯或存档。</p><label>行政区<input id="districtId" autocomplete="off"></label><button id="loadBuildings">读取公开楼栋</button><label>楼栋<select id="buildingSelect"></select></label><button id="openCandidate">打开授权候选</button><label>候选楼层<select id="floorSelect"></select></label><button id="floorPreview">楼层预览</button><img id="preview" alt="仅候选楼层多边形预览"><label>目标旧号门<select id="roomSelect"></select></label><button id="startRoute">规划到门</button><button id="advanceRoute">下一候选步骤</button><button id="returnOutside">原门返回</button><pre id="status" role="status"></pre><script type="module" src="'+BASE+'/client.mjs"></script></body></html>';
+}
+// Public per-district index exposes no private unit keys. It relies on the
+// existing A public source directory adapter supplied by the host.
+export function createARegistryDistrictReader(registry){
+ if(typeof registry?.pin!=='function'||typeof registry?.readDistrict!=='function')throw Error('A source registry required');
+ return async (district,revision)=>{
+  const pin=registry.pin();if(pin.revision!==revision)return null;
+  let offset=0;const rows=[],seen=new Set();
+  do{
+   const page=await registry.readDistrict({...pin,districtId:district,kind:'building',offset,limit:100});
+   if(!page||!Array.isArray(page.records)||page.activationEligible!==false||page.registryDigest!==pin.registryDigest||page.districtId!==district||page.offset!==offset)return null;
+   for(const r of page.records){if(r.kind!=='building'||!id(r.id)||seen.has(r.id))return null;seen.add(r.id);if(r.status==='source-record')rows.push({id:r.id});}
+   const next=page.nextOffset;if(next===null||next===undefined){if(seen.size!==page.total)return null;break;}
+   if(!Number.isSafeInteger(next)||next<=offset||next!==seen.size)return null;offset=next;
+  }while(seen.size<=100000);
+  if(offset>100000||registry.pin().registryDigest!==pin.registryDigest)return null;
+  return {district,revision,rows};
+ };
+}
+export function createCandidateDemoIndex(archive,readPublicDistrict){
+ if(typeof readPublicDistrict!=='function')throw Error('public district owner reader required');
+ const pins=new Map(archive.manifest.districts.map(d=>[d.district,d.digest]));
+ const groups=new Map(archive.districts.map(d=>[d.district,d.data.buildings]));
+ return {async readPublicDistrict(district,revision){
+  const r=await readPublicDistrict(district,revision);if(!r||r.revision!==revision||r.district!==district||!Array.isArray(r.rows))return null;
+  const byId=new Map((groups.get(district)??[]).map(b=>[b.door,buildCandidateInteriorNavigation(b)]));
+  const seen=new Set(),rows=[];
+  for(const v of r.rows){if(!id(v.id)||seen.has(v.id))return null;seen.add(v.id);const candidate=byId.get(v.id),available=!!candidate?.graphDigest;
+   rows.push({id:v.id,candidateGraphAvailable:available,candidateFloorCount:available?candidate.verifiedCandidateFloors.length:0,candidateEntryAvailable:available&&candidate.entryCandidateVerified});}
+  return {district,revision,rows};
+ },readCandidateGroup(district,building,revision){
+  if(revision!==archive.manifest.sourcePins.mapRevision||!pins.has(district))return null;
+  const entry=readDistrictCandidateArchive(archive,district,pins.get(district));
+  return entry?.data.buildings.find(b=>b.door===building)??null;
+ }};
+}
+// Recompute the exact selected floor before emitting its existing SVG;
+// an archive digest or source mismatch fails closed.
+export function readCandidateFloorSvg(map,review,group,floor,options={}){
+ const wanted=group.floors.find(f=>f.floor===floor),c=wanted&&compareDoubleBankPlacement(map,review,floor,options);
+ const exact=c?.alternatives.find(a=>a.placement.candidateFloorDigest===wanted.candidateFloorDigest);
+ return exact?renderResidentialFloorSvg({...c.original,expansion:exact.plan},'expansion'):null;
+}
+const cleanSvg=s=>typeof s==='string'&&s.length<250000&&s.startsWith('<svg ')&&!/<script|foreignObject|\son\w+=|(?:href|src)\s*=|<!/i.test(s);
+export function createCandidateDemoHandler({revision,readPublicDistrict,readCandidateGroup,authorizeCandidate,readFloorSvg,clientSource,secret=randomBytes(32)}={}){
+ if(!id(revision)||typeof readPublicDistrict!=='function'||typeof readCandidateGroup!=='function'||typeof authorizeCandidate!=='function'||typeof readFloorSvg!=='function'||typeof clientSource!=='string'||!Buffer.isBuffer(secret)||secret.length<32)throw Error('isolated demo owner dependencies required');
+ const sign=body=>createHmac('sha256',secret).update(body).digest('base64url');
+ const seal=value=>{const body=Buffer.from(JSON.stringify(value)).toString('base64url');return body+'.'+sign(body);};
+ const unseal=receipt=>{try{if(typeof receipt!=='string'||receipt.length>8192)return null;const [body,sig,extra]=receipt.split('.'),v=Buffer.from(sig??''),w=Buffer.from(sign(body??''));if(extra||v.length!==w.length||!timingSafeEqual(v,w))return null;return JSON.parse(Buffer.from(body,'base64url').toString());}catch{return null}};
+ const token=(graph,node)=>sign('candidate-selector:'+graph.graphDigest+':'+node.id);
+ const selectors=graph=>new Map(graph.nodes.filter(n=>['private-room-door-only','original-outdoor-marker'].includes(n.kind)).map(n=>[token(graph,n),n]));
+ const target=n=>n.kind==='original-outdoor-marker'?{door:n.id.split(':')[0],kind:'outside'}:{door:n.id.split('#')[0],kind:'room-door',homeId:n.id};
+ async function membership(district,building){
+  const r=await readPublicDistrict(district,revision);
+  return r?.revision===revision&&r.district===district&&r.rows.some(x=>x.id===building&&x.candidateGraphAvailable===true);
+ }
+ async function context(request,b){
+  if(b.revision!==revision||!id(b.district)||!id(b.building))return null;
+  const permit=await authorizeCandidate(request,{revision,district:b.district,building:b.building});
+  if(permit?.allowed!==true||!id(permit.scope)||!await membership(b.district,b.building))return null;
+  const group=await readCandidateGroup(b.district,b.building,revision),graph=buildCandidateInteriorNavigation(group);
+  if(!graph.graphDigest||graph.door!==b.building)return null;return {group,graph,selectors:selectors(graph),district:b.district,building:b.building,scopeDigest:sign('candidate-scope:'+permit.scope)};
+ }
+ function makeReceipt(c,state,from,to){
+  const current=c.graph.nodes.find(n=>n.id===state.current);
+  const currentToken=current&&token(c.graph,current); // no raw room ID or position in persisted receipt
+  return seal({revision,district:c.district,building:c.building,scopeDigest:c.scopeDigest,graphDigest:c.graph.graphDigest,routeDigest:state.route.routeDigest,from,to,cursor:state.cursor,currentToken});
+ }
+ function reconstruct(c,receipt){
+  const b=unseal(receipt);if(!b||b.revision!==revision||b.district!==c.district||b.building!==c.building||b.scopeDigest!==c.scopeDigest||b.graphDigest!==c.graph.graphDigest||!Number.isInteger(b.cursor)||b.cursor<0)return null;
+  const from=c.selectors.get(b.from),to=c.selectors.get(b.to);if(!from||!to)return null;
+  let state=startCandidateJourney(c.graph,{from:target(from),to:target(to)});
+  if(!state.route||state.route.routeDigest!==b.routeDigest||b.cursor>state.route.steps.length)return null;
+  for(let i=0;i<b.cursor;i++)state=advanceCandidateJourney(state,{routeDigest:b.routeDigest,expectedCursor:i});
+  const current=c.graph.nodes.find(n=>n.id===state.current);
+  return current&&token(c.graph,current)===b.currentToken?{state,from:b.from,to:b.to}:null;
+ }
+ function project(c,state,from,to){
+  const node=c.graph.nodes.find(n=>n.id===state.current);
+  return {ok:true,revision,building:c.building,candidateFloor:node.floor,currentLabel:node.kind==='private-room-door-only'?node.id.split('#')[1]+'室门':node.kind,candidateOriginalDoorPoint:node.kind==='original-outdoor-marker'?node.point:null,
+   cursor:state.cursor,complete:state.complete,nextKind:state.route.steps[state.cursor]?.kind??null,lastKind:state.lastStep?.kind??null,
+   receipt:makeReceipt(c,state,from,to),...authority};
+ }
+ return async request=>{
+  try{
+   const u=new URL(request.url),method=request.method;
+   if(method==='GET'&&u.pathname===BASE)return new Response(candidateDemoHtml(revision),{headers:{...headers,'content-type':'text/html; charset=utf-8'}});
+   if(method==='GET'&&u.pathname===BASE+'/client.mjs')return new Response(clientSource,{headers:{...headers,'content-type':'text/javascript; charset=utf-8'}});
+   if(method==='GET'&&u.pathname===BASE+'/district'){
+    const district=u.searchParams.get('district');if(!id(district)||u.searchParams.get('revision')!==revision)return deny('stale-or-invalid-revision',409);
+    const r=await readPublicDistrict(district,revision);if(!r||r.revision!==revision||r.district!==district)return deny('public-district-unavailable',404);
+    return json({ok:true,revision,district,rows:r.rows.map(x=>({id:x.id,candidateGraphAvailable:x.candidateGraphAvailable===true,candidateFloorCount:x.candidateFloorCount,candidateEntryAvailable:x.candidateEntryAvailable===true})),...authority});
+   }
+   if(method!=='POST'||!['/candidate','/floor','/route','/resume','/advance'].some(p=>u.pathname===BASE+p))return deny('route-not-found',404);
+   if(Number(request.headers.get('content-length'))>16000)return deny('oversized-request',413);
+   const bodyText=await request.text();if(bodyText.length>16000)return deny('oversized-request',413);let b;try{b=JSON.parse(bodyText);}catch{return deny('invalid-json');}
+   if(!b||b.revision!==revision)return deny('stale-or-invalid-revision',409);
+   const c=await context(request,b);if(!c)return deny('candidate-owner-context-required',403);
+   const outside=[...c.selectors].find(([,n])=>n.kind==='original-outdoor-marker');
+   if(u.pathname===BASE+'/candidate'){
+    const floors=c.graph.verifiedCandidateFloors.map(f=>({floor:f,doors:[...c.selectors].filter(([,n])=>n.floor===f).map(([selector,n])=>({selector,roomNumber:n.id.split('#')[1]}))}));
+    return json({ok:true,revision,building:c.building,floors,originalOutsideSelector:outside?.[0]??null,graphDigest:c.graph.graphDigest,...authority});
+   }
+   if(b.graphDigest!==c.graph.graphDigest)return deny('candidate-graph-changed',409);
+   if(u.pathname===BASE+'/floor'){
+    if(!Number.isInteger(b.floor)||!c.graph.verifiedCandidateFloors.includes(b.floor))return deny('unverified-candidate-floor');
+    const svg=await readFloorSvg(c.group,b.floor);return cleanSvg(svg)?json({ok:true,svg,...authority}):deny('candidate-preview-unavailable',404);
+   }
+   if(u.pathname===BASE+'/route'){
+    const targetNode=c.selectors.get(b.to);if(!targetNode)return deny('unknown-candidate-selector');
+    let from=outside?.[0];if(b.receipt){const old=reconstruct(c,b.receipt);if(!old||!old.state.complete)return deny('candidate-cursor-unverified',409);from=token(c.graph,c.graph.nodes.find(n=>n.id===old.state.current));}
+    if(!from)return deny('candidate-original-entry-unavailable');
+    const state=startCandidateJourney(c.graph,{from:target(c.selectors.get(from)),to:target(targetNode)});
+    return state.route?json(project(c,state,from,b.to)):deny('candidate-route-unavailable');
+   }
+   const old=reconstruct(c,b.receipt);if(!old)return deny('candidate-cursor-unverified',409);
+   if(u.pathname===BASE+'/resume')return json(project(c,old.state,old.from,old.to));
+   if(b.expectedCursor!==old.state.cursor)return deny('candidate-cursor-changed',409);
+   const next=advanceCandidateJourney(old.state,{routeDigest:old.state.route.routeDigest,expectedCursor:b.expectedCursor});
+   return next.route?json(project(c,next,old.from,old.to)):deny('candidate-cursor-unverified',409);
+  }catch{return deny('candidate-read-unavailable',503);}
+ };
+}
