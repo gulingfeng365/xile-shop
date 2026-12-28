@@ -105,13 +105,26 @@ export async function presence(db,user,a,stamp=Date.now(),worldMs,recordCrossing
  if(Number.isSafeInteger(worldMs))detail.onlineSince=own?.seen>0&&stamp-own.seen<5000?
   own.onlineSince??worldMs:worldMs;
  if(!vehicle&&typeof a.emote==='string'&&Object.hasOwn(emotes,a.emote))detail.emote=a.emote;
- const row=await db.prepare(`INSERT INTO society_presence VALUES(?,?,?,?,?,?,?)
+ // A lease conflict on either writer must roll back both. Compare the
+ // departure/title and motion that registeredParkingMotion actually read.
+ const guard=formalParking?`AND (SELECT json_extract(detail,'$.registeredMotion') FROM society_outfits WHERE actor=?) IS ?
+   AND (SELECT json_extract(body,'$.caravan') FROM society_entities WHERE kind='people' AND entity_id=?) IS ?
+   AND (SELECT json_extract(body,'$.cid') FROM society_entities WHERE kind='people' AND entity_id=?) IS ?
+   AND (SELECT json_extract(body,'$.generation') FROM society_entities WHERE kind='people' AND entity_id=?) IS ?`:'';
+ const args=formalParking?[user,own?.registeredMotion??null,user,own?.caravan??null,user,own?.cid??null,user,own?.generation??null]:[];
+ const writes=await db.batch([
+  db.prepare(`INSERT INTO society_presence SELECT ?,?,?,?,?,?,? WHERE 1 ${guard}
    ON CONFLICT(actor) DO UPDATE SET room=excluded.room,x=excluded.x,y=excluded.y,
    vehicle=excluded.vehicle,seen=excluded.seen RETURNING alias`)
-   .bind(user,crypto.randomUUID(),room,x,y,Number(vehicle),stamp).first();
- await db.prepare(`INSERT INTO society_outfits VALUES(?,?)
+   .bind(user,crypto.randomUUID(),room,x,y,Number(vehicle),stamp,...args),
+  db.prepare(`INSERT INTO society_outfits SELECT ?,? WHERE 1 ${guard}
    ON CONFLICT(actor) DO UPDATE SET detail=excluded.detail WHERE detail<>excluded.detail`)
-   .bind(user,JSON.stringify(detail)).run();
+   .bind(user,JSON.stringify(detail),...args)
+ ]);
+ // The local SQLite adapter discards RETURNING rows, D1 returns them.
+ const row=writes===undefined?await db.prepare('SELECT alias FROM society_presence WHERE actor=? AND seen=?')
+  .bind(user,stamp).first():writes[0]?.results?.[0];
+ if(!row?.alias||writes?.some(r=>r.success===false))throw new RuleError('位置已经更新，请重试');
  let ticket;
  if(crossing){
   const {results:peers}=await db.prepare(`SELECT p.x,p.y,o.detail FROM society_presence p

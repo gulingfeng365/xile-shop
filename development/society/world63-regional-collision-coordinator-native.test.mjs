@@ -1,3 +1,4 @@
+import {regionalWriterDDL} from './world63-regional-writers.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync,mkdtempSync,rmSync} from 'node:fs';
@@ -48,6 +49,14 @@ test('native D1: actual formal receipt and registered park partial proof; comple
  const originalAt=Date.now()-100,receipt=(kind,key,cid,req,seq,op,real,x0,y0,x1,y1)=>[epochId,epochAt,kind,key,cid,1,req,seq,op,worldVersion,worldMs,real,topologyHash,x0,y0,x1,y1,'fixture-authority',digest([req,x1,y1])];
  await raw.batch([sql(ins,...receipt('generated-npc','1',npc,'npc-anchor',-1,'generated-scene-anchor',originalAt,x,y,x,y)),sql(ins,...receipt('player',uid,player,'player-anchor',-1,'approved-test-anchor',originalAt,x+20,y+40,x+20,y+40)),sql("INSERT INTO society_presence VALUES(?,'street',?,?,0,?)",uid,x+20,y+40,Date.now())]);
  await raw.batch([...split('./world63-regional-collision-coordinator-candidate.sql'),...split('./world63-regional-parked-fence-candidate.sql')].map(q=>raw.prepare(q)));
+ const busDDL=readFileSync(new URL('./world63-bus-motion.sql',import.meta.url),'utf8');
+ const tables=['world63_confirmed_bus_rides','world63_bus_motion','world63_bus_vehicle_frames'].map(name=>{
+  const start=busDDL.indexOf('CREATE TABLE IF NOT EXISTS '+name);
+  assert.ok(start>=0);
+  return busDDL.slice(start,busDDL.indexOf(';',start)+1);
+ });
+ await raw.batch(['CREATE TABLE society_outfits(actor TEXT PRIMARY KEY,detail TEXT NOT NULL CHECK(json_valid(detail)))',
+  ...tables,...regionalWriterDDL()].map(q=>raw.prepare(q)));
  // Explicitly synthetic fixture other-category writers. Demonstrates same-D1
  // fencing mechanics, never asserts real bus/ambient source completeness.
  await raw.batch([raw.prepare(`CREATE TRIGGER fixture_writer_fence BEFORE INSERT ON fixture_writer_event BEGIN SELECT RAISE(ABORT,'fixture source leased') WHERE EXISTS(SELECT 1 FROM json_each(NEW.touched) j JOIN world63_region_lease_cell_v1 c ON c.cell_key=j.value AND c.epoch_id=NEW.epoch_id AND c.epoch_at=NEW.epoch_at JOIN world63_region_lease_v1 l USING(lease_id) LEFT JOIN world63_region_lease_outcome_v1 o USING(lease_id) WHERE o.lease_id IS NULL AND l.expires_real_ms>CAST((julianday('now')-2440587.5)*86400000 AS INTEGER)); END`),raw.prepare(`CREATE TRIGGER fixture_writer_invalidate AFTER INSERT ON fixture_writer_event BEGIN UPDATE world63_region_frame_head_v1 SET valid=0 WHERE epoch_id=NEW.epoch_id AND epoch_at=NEW.epoch_at AND cell_key IN (SELECT value FROM json_each(NEW.touched)); END`)]);
@@ -90,16 +99,36 @@ test('native D1: actual formal receipt and registered park partial proof; comple
  contextChanges=true;assert.equal(await coordinator.readRegionalCoverage(env,q),null);contextChanges=false;
  // Concurrent physical/player and parked source changes cannot enter locked
  // cells. Source frame publication also must be atomic across every cell.
- await assert.rejects(run(ins,...receipt('player',uid,player,'competing-player',0,'walk',Date.now(),x+20,y+40,x+22,y+40)),/regional occupied cells leased/);
- await assert.rejects(run("UPDATE society_entities SET revision=4,body=? WHERE kind='people' AND entity_id=?",JSON.stringify({caravan:{...car,vehicleParking:{...car.vehicleParking,revision:2,pose:{...park,x:park.x+5}}}}),holder),/regional parked source leased/);
+ await assert.rejects(run(ins,...receipt('player',uid,player,'competing-player',0,'walk',originalAt+200,x+20,y+40,x+22,y+40)),/regional occupied cells leased/);
+ await assert.rejects(run("UPDATE society_entities SET revision=4,body=? WHERE kind='people' AND entity_id=?",JSON.stringify({caravan:{...car,vehicleParking:{...car.vehicleParking,revision:2,pose:{...park,x:park.x+5}}}}),holder),/regional parked source leased|regional source revision or owner changed/);
  await assert.rejects(run("UPDATE world63_region_source_watermark_v1 SET valid=0 WHERE epoch_id=? AND epoch_at=? AND cell_key=? AND category='ordinary-street'",epochId,epochAt,q.cells[0]),/regional source revision or owner changed/);
  await assert.rejects(run('INSERT INTO fixture_writer_event VALUES(?,?,?,?)','competing-two-cell',epochId,epochAt,JSON.stringify(q.cells)),/fixture source leased/);
+ const conflict=/regional source revision or owner changed|regional parked source leased/;
+ const drive=JSON.stringify({registeredMotion:{pose:park,seen:Date.now()}});
+ const depart=JSON.stringify({caravan:{...car,vehicleParking:{status:'driving',revision:2,pose:{...park,x:x+50000}}}});
+ const replace="INSERT OR REPLACE INTO society_entities VALUES('people',?,4,?)";
+ const busBody=JSON.stringify({source:'committed-vehicle-frame',x,y,angle:0});
+ const moves=[
+  ["UPDATE society_presence SET x=x+5 WHERE actor=?",uid],
+  ["INSERT INTO society_outfits VALUES(?,?)",uid,drive],
+  [replace,holder,depart],
+  ["INSERT INTO world63_bus_motion VALUES(?,?,1,?,'v1',1,0,'foot',?,?,?, ?,NULL)",uid,player,epochId+':'+epochAt,worldMs,6100,x,y],
+  ["INSERT INTO world63_bus_vehicle_frames VALUES(?,'bus',4,?,?,6100,1,1,'capture',?)",epochId+':'+epochAt,worldVersion,worldMs,busBody],
+  ["INSERT OR REPLACE INTO society_world SELECT singleton,version,json_set(body,'$.trafficOrders',json('[1]')) FROM society_world"]
+ ];
+ for(const args of moves)await assert.rejects(run(...args),conflict);
+ await assert.rejects(raw.batch([sql("INSERT INTO society_presence VALUES('far','street',?,?,0,1)",x+50000,y),sql(...moves[1])]),conflict);
+ assert.equal(await first("SELECT * FROM society_presence WHERE actor='far'"),null);
+ assert.equal((await first("SELECT revision FROM society_entities WHERE entity_id=?",holder)).revision!==4,true);
  const current=frames[0],next={...current,expectedRevision:current.expectedRevision+1},f=next.scope;await assert.rejects(run('INSERT INTO world63_region_frame_event_v1 VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',f.epochId,f.epochAt,next.cellKey,f.city,f.topologyHash,next.bounds[0],next.bounds[2],next.bounds[1],next.bounds[3],f.worldVersion,f.worldMs,f.clockRevision,next.fromRealMs,next.throughRealMs,next.fromMotionMs,next.motionMs,next.expectedRevision,next.expectedRevision+1,digest(next),JSON.stringify(next)),/regional frame stale/);
  assert.equal(await coordinator.cancelLease(env,evidence,A),true);
  assert.equal(await coordinator.verifyRegionalLease(env,evidence.lease,q),false);
+ for(const args of moves)await run(...args);
+ assert.equal((await first("SELECT count(*) n FROM world63_region_source_watermark_v1 WHERE category<>'formal-motion' AND valid=1")).n,0);
+ await run(replace,holder,JSON.stringify({caravan:car}));
  // Once unlocked the actual formal player movement commits through existing
  // immutable source guard and automatically invalidates the active frame.
- await run(ins,...receipt('player',uid,player,'normal-player',0,'walk',Date.now(),x+20,y+40,x+22,y+40));
+ await run(ins,...receipt('player',uid,player,'normal-player',0,'walk',originalAt+400,x+20,y+40,x+22,y+40));
  assert.equal((await first("SELECT seq FROM world63_formal_motion_heads WHERE subject_kind='player' AND subject_key=?",uid)).seq,1);
  assert.equal(await coordinator.readRegionalCoverage(env,q),null);
  // No new frame is inferred from a movement write; a fresh complete source
