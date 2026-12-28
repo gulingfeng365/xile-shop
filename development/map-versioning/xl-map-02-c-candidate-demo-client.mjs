@@ -4,13 +4,13 @@ const BASE='/xl-map-02-c-demo',STORAGE='xl_map_02_c_isolated_candidate_cursor_v1
 export function installCandidateDemoUI(document,{fetchImpl=globalThis.fetch,storage=globalThis.sessionStorage}={}){
  const get=id=>document.getElementById(id);
  const revision=document.body.dataset.revision;
- const el=Object.fromEntries(['districtId','buildingSelect','loadBuildings','openCandidate','floorSelect','floorPreview','preview','doorOverlay','roomSelect','qualification','startRoute','advanceRoute','returnOutside','status'].map(id=>[id,get(id)]));
+ const el=Object.fromEntries(['districtId','buildingSelect','loadBuildings','openCandidate','floorSelect','floorPreview','preview','doorOverlay','walkMarker','roomSelect','qualification','startRoute','advanceRoute','roomStart','roomAdvance','returnOutside','status'].map(id=>[id,get(id)]));
  let ctx=null,cursor=null,openSerial=0;
  const label=text=>{el.status.textContent=text};
  const opt=(value,text)=>{const o=document.createElement('option');o.value=value;o.textContent=text;return o;};
  const select=(node,values)=>{node.replaceChildren(...values.map(v=>opt(v.value,v.label)));if(values.length)node.value=values[0].value;else node.value='';};
- const clear=()=>{cursor=null;try{storage?.removeItem(STORAGE)}catch{}};
- const save=()=>{try{if(cursor?.receipt)storage?.setItem(STORAGE,JSON.stringify({revision,district:ctx.district,building:ctx.building,receipt:cursor.receipt}));}catch{}};
+ const clear=()=>{cursor=null;el.walkMarker.hidden=true;try{storage?.removeItem(STORAGE)}catch{}};
+ const save=()=>{try{if(cursor?.receipt)storage?.setItem(STORAGE,JSON.stringify({revision,district:ctx.district,building:ctx.building,receipt:cursor.receipt,...(cursor.roomCursor?{roomCursor:true}:{})}));}catch{}};
  async function request(path,body=null){
   const response=await fetchImpl(BASE+path,body===null?{credentials:'same-origin'}:{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({revision,...body}),credentials:'same-origin'});
   const value=await response.json();if(!response.ok||!value.ok)throw Object.assign(Error(value.reason??'candidate-read-failed'),{status:response.status});return value;
@@ -19,7 +19,7 @@ export function installCandidateDemoUI(document,{fetchImpl=globalThis.fetch,stor
  async function floorDoors(showSvg=false){
   if(!ctx)return;
   const selected=Number(el.floorSelect.value),prior=el.roomSelect.value,owner=ctx,serial=++ctx.floorRequestSerial;
-  select(el.roomSelect,[]);el.doorOverlay.replaceChildren();el.preview.src='';
+  select(el.roomSelect,[]);el.doorOverlay.replaceChildren();el.preview.src='';el.walkMarker.hidden=true;
   const cached=showSvg?owner.assets.get(selected):null;
   const r=await request('/floor',{...fields(),floor:selected,showSvg,ifAssetDigest:cached?.assetDigest});
   if(ctx!==owner||ctx.floorRequestSerial!==serial||Number(el.floorSelect.value)!==selected||r.floor!==selected)return;
@@ -31,11 +31,12 @@ export function installCandidateDemoUI(document,{fetchImpl=globalThis.fetch,stor
    owner.assets.delete(selected);owner.assets.set(selected,{assetDigest:r.assetDigest,svg});while(owner.assets.size>2)owner.assets.delete(owner.assets.keys().next().value);
    el.preview.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
    const buttons=r.doors.map(d=>{const b=document.createElement('button');b.type='button';b.textContent=d.roomNumber;b.title='选择候选 '+d.roomNumber+'室门';b.style.left=d.marker.xPercent+'%';b.style.top=d.marker.yPercent+'%';b.addEventListener('click',()=>{if(ctx!==owner||Number(el.floorSelect.value)!==selected)return;el.roomSelect.value=d.selector;label('已选择候选 '+d.roomNumber+'室门，未进入。');});return b;});
-   el.doorOverlay.replaceChildren(...buttons);
+   el.doorOverlay.replaceChildren(...buttons);marker();
   }
  }
+ function marker(){const m=cursor?.candidateMarker,visible=!!m&&Number(el.floorSelect.value)===cursor.candidateFloor&&!!el.preview.src;el.walkMarker.hidden=!visible;if(visible){el.walkMarker.style.left=m.xPercent+'%';el.walkMarker.style.top=m.yPercent+'%';}}
  function showState(s){
-  cursor=s;save();
+  cursor=s;save();marker();
   label('仅候选 · '+s.currentLabel+' · 层 '+s.candidateFloor+' · 步 '+s.cursor+(s.complete?' · 完成':' · 下一：'+s.nextKind));
  }
  async function loadBuildings(){
@@ -63,19 +64,28 @@ export function installCandidateDemoUI(document,{fetchImpl=globalThis.fetch,stor
  }
  async function routeTo(to){
   if(!ctx||!to)throw Error('candidate-selector-required');
+  if(cursor?.roomCursor&&!cursor.complete)throw Error('candidate-room-exit-required');
   const owner=ctx,receipt=cursor?.receipt??null,r=await request('/route',{...fields(),to,receipt});if(ctx===owner&&(cursor?.receipt??null)===receipt)showState(r);
  }
  async function advance(){
-  if(!ctx||!cursor)throw Error('candidate-cursor-required');const owner=ctx,receipt=cursor.receipt,r=await request('/advance',{...fields(),receipt,expectedCursor:cursor.cursor});if(ctx===owner&&cursor?.receipt===receipt)showState(r);
+  if(!ctx||!cursor||cursor.roomCursor)throw Error('candidate-cursor-required');const owner=ctx,receipt=cursor.receipt,r=await request('/advance',{...fields(),receipt,expectedCursor:cursor.cursor});if(ctx===owner&&cursor?.receipt===receipt)showState(r);
+ }
+ async function roomStart(){
+  if(!ctx||!cursor?.complete||cursor.roomCursor)throw Error('candidate-room-door-required');
+  const owner=ctx,receipt=cursor.receipt,r=await request('/room-start',{...fields(),receipt,selector:el.roomSelect.value});if(ctx===owner&&cursor?.receipt===receipt)showState(r);
+ }
+ async function roomAdvance(){
+  if(!ctx||!cursor?.roomCursor||cursor.complete)throw Error('candidate-room-cursor-required');
+  const owner=ctx,receipt=cursor.receipt,r=await request('/room-advance',{...fields(),receipt,expectedCursor:cursor.cursor});if(ctx===owner&&cursor?.receipt===receipt)showState(r);
  }
  async function resume(){
   let old;try{old=JSON.parse(storage?.getItem(STORAGE)??'null');}catch{clear();return false;}
   if(!old)return false;if(old.revision!==revision){clear();return false;}
-  try{if(!await openCandidate(old.district,old.building,{restore:true}))return false;const owner=ctx,r=await request('/resume',{...fields(),receipt:old.receipt});if(ctx!==owner)return false;showState(r);return true;}catch(e){clear();ctx=null;label('候选刷新恢复拒绝：'+e.message);return false;}
+  try{if(!await openCandidate(old.district,old.building,{restore:true}))return false;const owner=ctx,r=await request(old.roomCursor?'/room-resume':'/resume',{...fields(),receipt:old.receipt});if(ctx!==owner)return false;showState(r);if(r.roomCursor){el.floorSelect.value=String(r.candidateFloor);await floorDoors(true);}return true;}catch(e){clear();ctx=null;label('候选刷新恢复拒绝：'+e.message);return false;}
  }
  const bind=(node,event,fn)=>node.addEventListener(event,()=>{let pending;try{pending=fn();}catch(e){pending=Promise.reject(e);}const serial=openSerial;return Promise.resolve(pending).catch(e=>{if(serial!==openSerial)return;if(e.status===403||e.status===409){clear();ctx=null;openSerial++;el.preview.src='';el.doorOverlay.replaceChildren();select(el.roomSelect,[]);}label('候选拒绝：'+e.message+'；未恢复正式位置。');});});
  bind(el.loadBuildings,'click',loadBuildings);bind(el.openCandidate,'click',()=>openCandidate());bind(el.floorSelect,'change',()=>floorDoors(false));bind(el.floorPreview,'click',previewFloor);
- bind(el.qualification,'click',qualification);bind(el.startRoute,'click',()=>routeTo(el.roomSelect.value));bind(el.advanceRoute,'click',advance);bind(el.returnOutside,'click',()=>routeTo(ctx?.outside));
- return {loadBuildings,openCandidate,previewFloor,qualification,routeTo,advance,resume,getState:()=>({context:ctx,cursor})};
+ bind(el.qualification,'click',qualification);bind(el.startRoute,'click',()=>routeTo(el.roomSelect.value));bind(el.advanceRoute,'click',advance);bind(el.roomStart,'click',roomStart);bind(el.roomAdvance,'click',roomAdvance);bind(el.returnOutside,'click',()=>routeTo(ctx?.outside));
+ return {loadBuildings,openCandidate,previewFloor,qualification,routeTo,advance,roomStart,roomAdvance,resume,getState:()=>({context:ctx,cursor})};
 }
 if(typeof document!=='undefined')installCandidateDemoUI(document).resume();
