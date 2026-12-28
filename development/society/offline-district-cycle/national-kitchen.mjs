@@ -34,8 +34,17 @@ function queue(day,book,flags,pressure,cash,pantry,reports,buyers,store,scratch)
  // The last worksite use is the canteen. Reuse that private, transient
  // rank buffer as queue links. The saved and opening assignments survive.
  const next=scratch?new Uint32Array(scratch.buffer,scratch.byteOffset,n):new Uint32Array(n);
- const buyer=new Uint8Array(n),need=new Uint8Array(n);
- const place=places.length<=256?new Uint8Array(n):new Uint16Array(n);
+ // The sequence of one link per home leaves room at the end of
+ // most districts' person-sized rank buffer. Bound each view separately.
+ let offset=next.byteLength;
+ function bytes(){
+  if(!scratch||offset+n>scratch.byteLength)return new Uint8Array(n);
+  const view=new Uint8Array(scratch.buffer,scratch.byteOffset+offset,n);
+  offset+=n;
+  return view.fill(0);
+ }
+ const buyer=bytes(),need=bytes();
+ const place=places.length<=256?bytes():new Uint16Array(n);
  // A district has one meal discount budget. Consuming it village by
  // village can leave an entire small settlement at the end of the line.
  // Merge equal-urgency queues in proportional rounds without sorting

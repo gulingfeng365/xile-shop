@@ -141,3 +141,11 @@ CITY_NATIONAL=1 NATIONAL_LIFE_HOST=1 NATIONAL_LIFE_DAYS=30 \
 
 - 原内核、SQLite、可移植文件、Workerd 共用两列紧凑数据，只存本户非首位成人的期初与期末，首位成人通过家庭总额复核。现金没有复制到新账户。个人回执仅在原合成家庭的授权读取范围展示。
 - 本目录 CITY_NATIONAL=1 node --test --test-isolation=none national-{household-audit,history,period-audit,kitchen-upgrade}.test.mjs ../world63-national-life-{family,report,street-ui}.test.mjs，47 通过，1 项需月末存档。新增个人分账和界面回归 national-pockets.test.mjs、../world63-national-life-{family,street-ui}.test.mjs，26 通过，同一月末项待验。首日 SQLite 全 296 区通过期初、逐笔、汇总复核。10,106,196 人实发，1,685,249 人轮休，零餐 0。新构建根 8cf01e8a。完整月末和服务端单独验收。
+
+### v17 资金核算的内存复核
+
+初版 5dba5ed1 的本地 workerd 两日试验完成，296 区闭账、重开、封存与同版 SQLite 参考值相符。但最大区银杏（2,342,670 人）在 Node 强制 GC 后，第二日采样 139,540,942 字节，已超过 128 MiB 参考线。现在按使用顺序复用尚未写入的合购列和当日个人期末列，收银之前借用已完成午餐的临时工作索引。保留昨日到账余额，不截断人物和院户资料。
+
+- `CITY_NATIONAL=1 node --test --test-isolation=none national-{pockets,provision,kitchen,kitchen-upgrade,household-audit,workday,dining,coop,return-audit}.test.mjs` 56/56，含中断后两个完整全国工作日。
+- 独立构建 e9bd2112，gzip 247,663 字节。按上方原生流程以 NATIONAL_LIFE_DAYS=1 和首日参考档复核，221.59 秒，18,138 个街组、12 户权限边界、23 次街面选择、296 区。原始金额 234,588,816，消费 320,352,939，10,106,196 人实际工作，无全天零餐。
+- 以 `node --expose-gc ../world63-national-life-memory.mjs BUILD_DIR SAVED_REPORT` 同类分配点加调用栈抽查，第一天 127,269,833 字节，第二天 132,752,602 字节，单户读取 124,804,054 字节。首日摘要与原生回执一致。这是 Node 存活内存抽样，尚无线上内存、并发或 CPU 通过结论。

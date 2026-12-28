@@ -91,7 +91,7 @@ function assess(book,careers,flags,events,produced,taxByUnit,retailSupport){
 // at the NEW balance after every two-unit receipt, exactly as a fresh
 // poorest-household lookup would. The finite 0..199 range avoids sorting
 // millions of residents or scanning the district on each transfer.
-function returnQueue(day,book,cash,pantry,flags,pressure,benefits){
+function returnQueue(day,book,cash,pantry,flags,pressure,benefits,queueLinks){
  const {families,places}=book,n=cash.length;
  check(nat(day)&&day>0&&cash instanceof Float64Array&&pantry instanceof Uint8Array&&pantry.length===n&&
   pressure instanceof Uint8Array&&
@@ -103,7 +103,10 @@ function returnQueue(day,book,cash,pantry,flags,pressure,benefits){
   covered=p.end;
  }
  check(covered===n);
- const next=new Uint32Array(n),heads=new Uint32Array(256*threshold).fill(n);
+ // The grocery queue has not started. Use its blank joint-order
+ // column as links, and give it back empty before any purchase.
+ if(queueLinks)check(queueLinks instanceof Int32Array&&queueLinks.length===n&&queueLinks.every(x=>x===0));
+ const next=queueLinks??new Uint32Array(n),heads=new Uint32Array(256*threshold).fill(n);
  const tails=new Uint32Array(heads.length);
  function enqueue(h,q){
   if(heads[q]===n)heads[q]=h;
@@ -138,12 +141,13 @@ function returnQueue(day,book,cash,pantry,flags,pressure,benefits){
 // Run after earned shifts and before checkout. taxByUnit and benefits are
 // same-day audit vectors. Treat them and the district close as one checkpoint.
 export function applyProvision({day,book,careers,flags,events,pressure,cash,pantry,reports,produced,retailSupport=0,
- benefits,taxByUnit=new Uint32Array(book.units)}){
+ benefits,taxByUnit=new Uint32Array(book.units),queueLinks}){
  check(reports.length===book.places.length&&reports.every(r=>r&&!r.productionTax&&
   !r.residentReturn&&!r.relievedHomes));
  const {eligible,collectible,opportunities}=assess(book,careers,flags,events,produced,taxByUnit,retailSupport);
- const distribute=returnQueue(day,book,cash,pantry,flags,pressure,benefits);
+ const distribute=returnQueue(day,book,cash,pantry,flags,pressure,benefits,queueLinks);
  const count=distribute(Math.min(collectible,opportunities));
+ queueLinks?.fill(0);
  for(const r of reports)Object.assign(r,{productionTax:0,residentReturn:0,relievedHomes:0});
  let before=0,used=0,returned=0,relievedHomes=0;
  for(let rank=0;rank<eligible.length&&count;rank++){
