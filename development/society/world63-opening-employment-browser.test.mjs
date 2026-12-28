@@ -16,7 +16,8 @@ test('signed population panel shows occupied opening slots before any hiring and
  const {id,token}=await guest(db);
  const now=1700000000000,epochId='national-initial-world.formal.v2';
  const body=process.env.NATIONAL_LIFE_REPORT?readFileSync(process.env.NATIONAL_LIFE_REPORT):null;
- const published=body?JSON.parse(body):null;
+ const objects=body?JSON.parse(body):null;
+ const published=objects?JSON.parse(Object.entries(objects).find(([key])=>key.endsWith('/reports/1'))[1]):null;
  const epochAt=published?.epochAt??now-1000;
  db.prepare('INSERT INTO society_world VALUES(1,1,?)').run(JSON.stringify({now,format:2}));
  db.prepare('INSERT INTO society_receipts VALUES(?,?,?,?,?,?)').run('',epochId,'initial-national-world',0,2,epochAt);
@@ -31,6 +32,8 @@ test('signed population panel shows occupied opening slots before any hiring and
   WORLD63_NATIONAL_LIFE_SOURCE:published.root,WORLD63_NATIONAL_LIFE_VIEW:lifeReportMode,
   WORLD63_NATIONAL_LIFE_ARCHIVE:{get:async key=>{
    reads.push(key);
+   if(!Object.hasOwn(objects,key))return null;
+   const body=Buffer.from(objects[key]);
    const customMetadata={digest:createHash('sha256').update(body).digest('hex')};
    return {size:body.length,customMetadata,arrayBuffer:()=>new Uint8Array(body).buffer};
   }}});
@@ -82,6 +85,10 @@ test('signed population panel shows occupied opening slots before any hiring and
   assert.deepEqual(errors,[]);
   await page.close();
  }
- if(published)assert.deepEqual(reads,Array(4).fill(lifeNamespace({epochId,epochAt},published.root)+'reports/1'));
+ if(published){
+  const prefix=lifeNamespace({epochId,epochAt},published.root);
+  const series=['progress','reports/1','national-life/'+published.root+'/1/complete'].map(k=>prefix+k);
+  assert.deepEqual(reads,Array(4).fill(series).flat());
+ }
  assert.equal(db.prepare('SELECT total_changes() n').get().n,before);
 });

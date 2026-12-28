@@ -3,9 +3,11 @@
 import links from '../../../design/world/rural-links.json' with {type:'json'};
 import {districtCommute} from './national-commute.mjs';
 import {check,restoreV3Ranks} from './national-roster.mjs';
-const parent=new Map(links.filter(l=>l.mode==='乡村道路').map(l=>[l.origin,l.destination]));
+const parents=rows=>new Map(rows.filter(l=>l.mode==='乡村道路').map(l=>[l.origin,l.destination]));
 
+const nationalParents=parents(links);
 export function planWorksites(d,book){
+ const parent=d.roads?parents(d.roads):nationalParents;
  const commute=districtCommute(d),sites=new Uint16Array(book.capacity);
  const all=restoreV3Ranks(d,book,8);
  const index=new Map(d.places.map((p,k)=>[p.id,k]));

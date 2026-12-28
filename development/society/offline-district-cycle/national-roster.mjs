@@ -39,7 +39,8 @@ function jobBook(d,legacyRoles){
  const rows=markets.filter(r=>r.id===d.district).sort((a,b)=>a.sector-b.sector);
  const posts=sum(rows,'workers'),capacity=sum(rows,'slots'),units=sum(rows,'units');
  check(rows.length===12&&posts===sum(d.places,'employed')&&posts>0&&capacity===sum(d.places,'jobs'));
- const sector=new Uint8Array(capacity),role=new Uint8Array(capacity),unit=new Uint32Array(capacity);
+ const sector=new Uint8Array(capacity),role=new Uint8Array(capacity);
+ const unit=units<=65536?new Uint16Array(capacity):new Uint32Array(capacity);
  const seats=new Uint32Array(units),staff=new Uint32Array(units),unitSector=new Uint8Array(units);
  const fixed=new Uint8Array(capacity),firstUnit=[];
  let occupied=0,open=posts,u=0;

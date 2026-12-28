@@ -195,7 +195,7 @@ export function auditDistrict(d,book,state,before={}){
  const verifiedReturnOrder=before.pressure!==undefined;
  const verifiedBefore=verifiedReturnOrder||before.cash!==undefined||before.pantry!==undefined||before.funds!==undefined;
  if(verifiedBefore){
-  vector(before.cash,Float64Array,homes);
+  vector(before.cash,before.cash instanceof Uint16Array?Uint16Array:Float64Array,homes);
   vector(before.pantry,Uint8Array,homes);
   vector(before.funds,Float64Array,units);
  }

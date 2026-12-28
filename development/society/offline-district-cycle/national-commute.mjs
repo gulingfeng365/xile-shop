@@ -11,7 +11,8 @@ import {ruralFeederSites} from '../../../site/city2d-rural-feeder-manifest.js';
 import {ruralHousingSites} from '../../../site/city2d-rural-housing-manifest.js';
 import {existingRuralHomes} from '../../../site/city2d-rural-existing-manifest.js';
 
-const byOrigin=new Map(links.map(l=>[l.origin,l]));
+const indexRoads=roads=>new Map(roads.map(l=>[l.origin,l]));
+const byOrigin=indexRoads(links);
 const infill=new Map(districtInfillSites.map(r=>[r.source,r]));
 const housing=new Map([...ruralHousingSites,...ruralFeederSites].map(r=>[r.spec.source,r]));
 const existing=new Map(existingRuralHomes.map(r=>[r.source,r]));
@@ -106,13 +107,13 @@ function local(p){
  return {basis,home,work,join:[p.center]};
 }
 
-function chain(origin,places){
+function chain(origin,places,edges){
  const path=[],seen=new Set();
  let p=origin;
  while(p){
   if(seen.has(p.id))throw RangeError('cyclic rural links');
   seen.add(p.id);
-  const edge=byOrigin.get(p.id),parent=places.get(edge?.destination);
+  const edge=edges.get(p.id),parent=places.get(edge?.destination);
   path.push({p,edge});
   if(!parent||!same(edge.path[0],p.center)||!same(edge.path.at(-1),parent.center))break;
   p=parent;
@@ -186,11 +187,12 @@ export function commuteAt(r,minute){
  return {activity:'returning',position:position(r,(r.arrive-minute)/r.walkMinutes)};
 }
 
-export function districtCommute({district,places}){
+export function districtCommute({district,places,roads}){
  if(!national)throw Error('national commute requires CITY_NATIONAL=1');
  const index=new Map(places.map(p=>[p.id,p]));
  if(index.size!==places.length||places.some(p=>p.districtId!==district))throw RangeError('commute layout');
- const nodes=places.map(p=>({...local(p),chain:chain(p,index),pairs:new Map()}));
+ const graph=roads?indexRoads(roads):byOrigin;
+ const nodes=places.map(p=>({...local(p),chain:chain(p,index,graph),pairs:new Map()}));
  function plan(k,sector,unit,shift,workK=k){
   if(!Number.isInteger(k)||!nodes[k]||!Number.isInteger(workK)||!nodes[workK]||
      !Number.isInteger(shift)||shift<0||shift>3||!Number.isInteger(sector)||sector<0||sector>=12||

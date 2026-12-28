@@ -24,7 +24,23 @@ export function checkpointLimit(row){
  return fields({...row,policy}).reduce((n,[Type,count])=>n+Type.BYTES_PER_ELEMENT*count,headerLimit);
 }
 
-export function packLifeDay(state,scope){
+// Keep the original column buffers alive only until each has been fed to
+// gzip. The largest district would need another 41 MiB for a flat copy.
+// Slice in small pieces: Workers may detach an enqueued buffer.
+function blocks(views){
+ let field=0,offset=0;
+ return new ReadableStream({
+  pull(controller){
+   while(field<views.length&&views[field].length===offset){field++;offset=0}
+   if(field===views.length){controller.close();return}
+   const bytes=views[field].slice(offset,offset+65536);
+   offset+=bytes.length;
+   controller.enqueue(bytes);
+  }
+ });
+}
+
+export async function packLifeDay(state,scope){
  const {report,audit}=state;
  check(audit?.verifiedBefore&&audit.verifiedReturnOrder&&audit.day===report.day&&audit.district===report.district,
   'uncleared-district');
@@ -34,18 +50,42 @@ export function packLifeDay(state,scope){
   check(column instanceof Type&&column.length===n,'life-column');
   return new Uint8Array(column.buffer,column.byteOffset,column.byteLength);
  });
- const data=new Uint8Array(views.reduce((len,col)=>len+col.byteLength,start));
- new DataView(data.buffer).setUint32(0,header.byteLength,true);
- data.set(header,4);
- let pos=start;
- for(const col of views){data.set(col,pos);pos+=col.byteLength}
+ check(start<=4*1024*1024,'oversized-life-header');
+ const first=new Uint8Array(start);
+ new DataView(first.buffer).setUint32(0,header.byteLength,true);
+ first.set(header,4);
+ const compressed=blocks([first,...views]).pipeThrough(new CompressionStream('gzip'));
+ return new Uint8Array(await new Response(compressed).arrayBuffer());
+}
+
+// Decode directly into one aligned frame. An input's compressed length
+// alone cannot bound its expansion. Check the trailer against the trusted
+// catalogue, then require the actual stream length and columns to agree.
+async function inflate(bytes,row){
+ check(bytes instanceof Uint8Array&&bytes.length>=18&&bytes[0]===31&&bytes[1]===139,'invalid-life-state');
+ const size=new DataView(bytes.buffer,bytes.byteOffset,bytes.length).getUint32(bytes.length-4,true);
+ const max=checkpointLimit(row);
+ check(size>max-4*1024*1024&&size<=max,'bad-life-size');
+ const data=new Uint8Array(size);
+ const reader=blocks([bytes]).pipeThrough(new DecompressionStream('gzip')).getReader();
+ let offset=0;
+ try{
+  for(;;){
+   const {value,done}=await reader.read();
+   if(done)break;
+   check(offset+value.byteLength<=size,'oversized-life-frame');
+   data.set(value,offset);
+   offset+=value.byteLength;
+  }
+ }finally{await reader.cancel().catch(()=>{})}
+ check(offset===size,'truncated-life-frame');
  return data;
 }
 
-export function unpackLifeDay(data,scope,row){
- check(data instanceof Uint8Array&&data.byteOffset===0&&data.byteLength>4,'invalid-life-state');
+export async function unpackLifeDay(bytes,scope,row){
+ const data=await inflate(bytes,row);
  const n=new DataView(data.buffer).getUint32(0,true);
- check(n>0&&n<data.byteLength-4,'bad-life-header');
+ check(n>0&&n+4<=4*1024*1024&&n<data.byteLength-4,'bad-life-header');
  const {scope:s,report:r,audit}=parseBytes(data.subarray(4,4+n));
  check(s.root===scope.root&&s.day===scope.day&&s.plan===scope.plan&&s.district===row.district&&s.source===row.digest&&
   r.district===row.district&&r.city===row.city&&r.day===s.day&&r.population===row.population&&r.supplyDigest===s.plan&&

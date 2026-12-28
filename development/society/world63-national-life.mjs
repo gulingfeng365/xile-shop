@@ -2,7 +2,7 @@
 // SQLite, player data, official employment, money or clock binding. A
 // service host supplies a dedicated immutable object namespace and a trusted
 // source catalogue. Nothing in this module registers a fetch or cron route.
-import {publicCounts} from './world63-national-life-report.mjs';
+import {publicCounts,publicLifeHash,validLifeClosure} from './world63-national-life-closure.mjs';
 import {populationIndexInfo} from './world63-pop-generated-index.mjs';
 import {policy} from './offline-district-cycle/national-editions.mjs';
 import {planSupply} from './offline-district-cycle/national-supply.mjs';
@@ -43,10 +43,11 @@ export async function createNationalLife(options,authority){
  if(authority!==nationalLifeAuthority||!options?.archive?.get||!options?.loadSource||
   !sha(options.root)||!options.catalogue||options.enabled!==true)return null;
  const {archive,root,loadSource}=options,catalogue=structuredClone(options.catalogue);
- const enabled=()=>options.enabled===true&&options.archive===archive&&options.root===root;
+ const enabled=()=>options.enabled===true&&options.archive===archive&&options.root===root&&options.loadSource===loadSource;
  const {rows}=catalogue,index=populationIndexInfo().districts;
- check(await digest(catalogue)===root&&catalogue.policy===policy&&catalogue.format==='national-life-source-v1'&&
+ check(await digest(catalogue)===root&&catalogue.policy===policy&&catalogue.format==='national-life-source-v2'&&sha(catalogue.kernelSha)&&
   rows?.length===groups*size&&index.length===rows.length,'different-life-source');
+ if(typeof __NATIONAL_LIFE_KERNEL__!=='undefined')check(catalogue.kernelSha===__NATIONAL_LIFE_KERNEL__,'different-life-kernel');
  rows.forEach((r,i)=>verifyRow(r,index[i]));
  const byId=new Map(rows.map(r=>[r.district,r]));
  check(byId.size===296&&sum(rows,'population')===25000000&&sum(rows,'households')===13227834&&
@@ -83,9 +84,10 @@ export async function createNationalLife(options,authority){
   const data=await loadSource(row.district);
   check(data instanceof Uint8Array&&data.byteLength<=4*1024*1024&&await fingerprint(data)===row.digest,
    'invalid-source-checksum');
+  check(enabled(),'inactive-life');
   const {d,income}=parseBytes(data);
   check(d.district===row.district&&d.city===row.city&&d.population===row.population&&
-   d.places.length===row.settlements&&income.district===d.district,'source-mismatch');
+   d.places.length===row.settlements&&Array.isArray(d.roads)&&income.district===d.district,'source-mismatch');
   const book=openingRoster(d);
   check(book.families.length===row.households+1&&book.capacity===row.jobs&&book.units===row.units&&
    book.posts===row.employed,'opening-positions');
@@ -95,7 +97,7 @@ export async function createNationalLife(options,authority){
  async function complete(day){
   const {bytes,hash}=await get(day,'complete');
   const result=parseBytes(bytes);
-  check(result.day===day&&result.root===root&&result.totals?.complete===true&&result.entries?.length===rows.length&&
+  check(validLifeClosure(result,{root,day})&&result.entries?.length===rows.length&&
    rows.every((r,i)=>result.entries[i]?.district===r.district&&sha(result.entries[i].hash)),'incomplete-life-day');
   return {...result,hash};
  }
@@ -111,13 +113,18 @@ export async function createNationalLife(options,authority){
   const file=await get(closed.day,row.district,item.hash);
   return unpackLifeDay(file.bytes,closed,row);
  }
- async function advance(day,district){
-  check(options.allowProgress===true,'read-only-life');
-  const {prior,scope,moves}=await prepare(day),row=byId.get(district);
+ // Drop the opening book and superseded input before serializing the
+ // checkpoint. An advance owns the decoded state exclusively.
+ async function calculate(row,day,{prior,scope,moves}){
   const {d,income,book}=await source(row);
   const old=prior?await read(row,prior):null;
-  const state=simulateDistrict(d,book,day,old,income,row.ordinalFirst,{moves,digest:scope.plan},true);
-  const data=packLifeDay(state,{...scope,district,source:row.digest});
+  return simulateDistrict(d,book,day,old,income,row.ordinalFirst,{moves,digest:scope.plan},true,{recycle:true});
+ }
+ async function advance(day,district){
+  check(options.allowProgress===true,'read-only-life');
+  const prepared=await prepare(day),row=byId.get(district),{scope}=prepared;
+  const state=await calculate(row,day,prepared);
+  const data=await packLifeDay(state,{...scope,district,source:row.digest});
   const receipt=await publish(day,district,data);
   return {formal:false,day,district,...receipt,report:summary(state.report),audit:state.audit};
  }
@@ -127,7 +134,7 @@ export async function createNationalLife(options,authority){
   const batch=ids(group),{scope}=await prepare(day),entries=[];
   for(const row of batch){
    const {bytes,hash}=await get(day,row.district);
-   const {report,audit}=unpackLifeDay(bytes,scope,row);
+   const {report,audit}=await unpackLifeDay(bytes,scope,row);
    entries.push({district:row.district,hash,report:summary(report),audit});
   }
   const receipt=await publish(day,'group-'+group,textBytes({...scope,group,entries}));
@@ -153,10 +160,13 @@ export async function createNationalLife(options,authority){
    totals.freightPaid===totals.freightEarned&&totals.freightPaid===sum(transfers,'price')&&
    totals.businessCash+totals.cash===totals.openingBusiness+totals.openingCash,'failed-national-clearing');
   const nextTransfers=planSupply(reports);
-  const receipt=await publish(day,'complete',textBytes({...scope,totals,audit,nextTransfers,
-   entries:entries.map(({district,hash})=>({district,hash}))}));
-  return {formal:false,...receipt,totals,audit,
-   districts:reports.map(r=>({district:r.district,...publicCounts(r)}))};
+  const districts=reports.map(r=>({district:r.district,...publicCounts(r)}));
+  const publicHash=await publicLifeHash(totals,districts);
+  const closed={...scope,totals,audit,nextTransfers,publicHash,
+   entries:entries.map(({district,hash})=>({district,hash}))};
+  check(validLifeClosure(closed,{root,day}),'invalid-national-closure');
+  const receipt=await publish(day,'complete',textBytes(closed));
+  return {formal:false,...receipt,totals,audit,districts};
  }
  async function readDay(day){
   const {hash,totals,audit}=await complete(day);

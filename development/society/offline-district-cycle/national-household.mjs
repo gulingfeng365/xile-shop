@@ -56,7 +56,14 @@ export function districtReader(d,book,origin,state,reserves){
   }
   throw Error('missing-partner-buyer');
  }
+ function checkSlot(slot){
+  check(Number.isSafeInteger(slot)&&slot>=origin&&slot<origin+d.population,'invalid-district-slot');
+ }
+ function checkMinute(minute){
+  check(Number.isInteger(minute)&&minute>=0&&minute<1440,'invalid-day-minute');
+ }
  function schedule(slot,sync=true){
+  checkSlot(slot);
   const i=slot-origin,h=upper(families,i)-1,local=book.places.findIndex(p=>p.end>h),p=d.places[local];
   const flags=state?.flags[i]??book.flags[i],events=state?.events?.[i]??0;
   const rank=ranks[i],job=postInfo(book,rank),worked=!!(flags&workedFlag),isBuyer=!!(events&buyer);
@@ -110,6 +117,7 @@ export function districtReader(d,book,origin,state,reserves){
   return {formal:false,day,slot,points};
  }
  function person(slot,minute){
+  checkMinute(minute);
   const {i,h,local,p,flags,events,rank,job,worked,isBuyer,temp,buyAt,route,base,pickup,at}=schedule(slot);
   const {activity,mode,position}=at(minute);
   const area=flags&child?'minor':flags&senior?'retired':'workingAge';
@@ -131,6 +139,8 @@ export function districtReader(d,book,origin,state,reserves){
    servings:flags>>4,daysWithoutFood:state?.pressure[i]??0};
  }
  function household(slot,minute){
+  checkSlot(slot);
+  checkMinute(minute);
   const h=upper(families,slot-origin)-1,first=origin+families[h],members=[];
   for(let i=first;i<origin+families[h+1];i++)members.push(person(i,minute));
   const {dwelling:home,place,pantry,closingCash}=members[0];
@@ -154,6 +164,9 @@ export function districtReader(d,book,origin,state,reserves){
  // Pick a member of a visible movement group. Positions come from the
  // same schedule used for playback. Never map a decorative icon to a home.
  function onStreet(slot,minute,group,after=0){
+  checkSlot(slot);
+  checkMinute(minute);
+  check(Number.isSafeInteger(after)&&after>=0&&typeof group==='string','invalid-street-cursor');
   if(!state||old)return null;
   const h=upper(families,slot-origin)-1,local=book.places.findIndex(p=>p.end>h);
   const {first,end}=book.places[local],length=families[end]-first;

@@ -12,28 +12,60 @@ import {policy} from './offline-district-cycle/national-editions.mjs';
 import {textBytes,fingerprint} from './world63-national-life-checkpoint.mjs';
 import settlements from '../../design/world/settlements.json' with {type:'json'};
 
-export async function prepareNationalInputs(save){
+import links from '../../design/world/rural-links.json' with {type:'json'};
+import regions from '../../design/world/regions.json' with {type:'json'};
+import network from '../../design/world/transport-network.json' with {type:'json'};
+
+export async function prepareNationalInputs(save,kernelSha){
+ check(/^[a-f0-9]{64}$/.test(kernelSha),'missing-national-kernel');
+ const edges=new Map();
+ for(const {id,origin,destination,mode,path} of links){
+  if(!edges.has(origin))edges.set(origin,[]);
+  edges.get(origin).push({id,origin,destination,mode,path});
+ }
  const layout=await nationalLayout(),income=await incomeByDistrict();
  const rows=[],indexes=populationIndexInfo().districts;
  check(layout.length===296&&indexes.length===296,'national-layout');
  for(const [i,d] of layout.entries()){
   const {ordinalFirst,ordinalLast,baselineEmployed,district,city,population}=indexes[i],b=openingRoster(d);
   check(d.district===district&&b.posts===baselineEmployed&&d.population===population&&d.city===city,'opening-identity');
-  const bytes=textBytes({d,income:income.get(district)});
+  // Only a road with a local origin can be looked up by the route planner.
+  // Preserve the exact link order if an origin has multiple definitions.
+  const roads=d.places.flatMap(p=>edges.get(p.id)??[]);
+  const bytes=textBytes({d:{...d,roads},income:income.get(district)});
   const digest=await fingerprint(bytes);
   rows.push({district,city,population,ordinalFirst,ordinalLast,digest,settlements:d.places.length,
    units:b.units,employed:b.posts,jobs:b.capacity,households:b.families.length-1});
   await save(district,bytes);
  }
- const catalogue={format:'national-life-source-v1',policy,rows};
+ const catalogue={format:'national-life-source-v2',kernelSha,policy,rows};
  return {catalogue,root:await fingerprint(textBytes(catalogue))};
 }
 
 export async function buildNationalLife(out){
  check(out,'CITY_NATIONAL=1 node world63-national-life-build.mjs <new output directory>');
  const {build}=process.env.ESBUILD_MODULE?await import(pathToFileURL(process.env.ESBUILD_MODULE)):await import('esbuild');
+ const marker='national-life-kernel-digest-placeholder';
  const sources={name:'national-geometry',setup(builder){
+  // The kitchen calls only the pure quote function. Keep unrelated
+  // player actions and their module initialization out of this worker.
+  builder.onResolve({filter:/^\.{1,2}\//},({importer,path,resolveDir})=>{
+   if(importer.endsWith('/society/model.mjs'))return {path:join(resolveDir,path.split('?')[0]),sideEffects:false};
+  });
   builder.onResolve({filter:/^\.{1,2}\/.*\.m?js\?v=/},({path,resolveDir})=>({path:join(resolveDir,path.split('?')[0])}));
+  // The worker always requires a verified per-district road graph. Keep
+  // only the intercity freight graph and hub lookup in the shared bundle.
+  builder.onResolve({filter:/\/(rural-links|regions|transport-network)\.json$/},({importer,path})=>{
+   if(/national-(worksites|commute|supply)\.mjs$/.test(importer))return {path,namespace:'freight'};
+  });
+  builder.onLoad({filter:/.*/,namespace:'freight'},({path})=>{
+   let value=[];
+   if(path.endsWith('/regions.json'))value=regions.filter(r=>r.tier==='district')
+    .map(({tier,cityId,serviceHub,id,population})=>({tier,cityId,serviceHub,id,population}));
+   if(path.endsWith('/transport-network.json'))value={routes:network.routes.filter(r=>r.mode.endsWith('公路'))
+    .map(({mode,origin,destination,id,km})=>({mode,origin,destination,id,km}))};
+   return {contents:JSON.stringify(value),loader:'json'};
+  });
   // Only the bus timetable needs the complete set of national main stops.
   // All smaller settlements are loaded from the selected district.
   builder.onResolve({filter:/\/settlements\.json$/},({importer,path})=>{
@@ -45,14 +77,20 @@ export async function buildNationalLife(out){
  }};
  const output=await build({plugins:[sources],entryPoints:[fileURLToPath(new URL('world63-national-life-host.mjs',import.meta.url))],
   bundle:true,platform:'browser',format:'esm',target:'es2022',minify:true,metafile:true,write:false,
-  define:{'globalThis.process.env.CITY_NATIONAL':'"1"'}});
+  define:{'globalThis.process.env.CITY_NATIONAL':'"1"',__NATIONAL_LIFE_KERNEL__:JSON.stringify(marker)}});
  check(output.outputFiles.length===1&&Object.values(output.metafile.outputs).every(o=>!o.imports.length),'external-import');
- const code=output.outputFiles[0].contents;
+ // Bind the generated catalogue to the code as well as policy and
+ // geography. Hash the template before filling this single self-reference.
+ const template=output.outputFiles[0],kernelSha=await fingerprint(template.contents);
+ check(template.text.split(marker).length===2,'missing-code-binding');
+ const code=new TextEncoder().encode(template.text.replace(marker,kernelSha));
+ if(process.env.NATIONAL_LIFE_PROFILE)console.log(Object.entries(Object.values(output.metafile.outputs)[0].inputs).sort((a,b)=>b[1].bytesInOutput-a[1].bytesInOutput).slice(0,18));
  mkdirSync(out);mkdirSync(join(out,'districts'));
  const save=(name,data)=>writeFileSync(join(out,name),data,{flag:'wx'});
- const {catalogue,root}=await prepareNationalInputs((id,data)=>save('districts/'+id+'.json',data));
- const manifest={root,policy,districts:catalogue.rows.length,bytes:code.length,gzip:gzipSync(code).length,
-  sha256:await fingerprint(code),formal:false};
+ const sha256=await fingerprint(code);
+ const {catalogue,root}=await prepareNationalInputs((id,data)=>save('districts/'+id+'.json',data),kernelSha);
+ const manifest={root,policy,kernelSha,districts:catalogue.rows.length,bytes:code.length,gzip:gzipSync(code).length,
+  sha256,formal:false};
  save('catalogue.json',textBytes(catalogue));
  save('national-life.mjs',code);
  save('manifest.json',JSON.stringify(manifest,null,2)+'\n');

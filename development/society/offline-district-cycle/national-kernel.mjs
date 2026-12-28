@@ -31,11 +31,12 @@ function summary(p,day){
   commuteLegs:0,commuteMinutes:0,crossSettlement:0,earned:0,shifts:[0,0,0,0],flows:[]};
 }
 
-function work(d,day,book,careers,prior,cash,pressure,places,origin){
- const {assignment,events,commitment,advertised,separations}=moveCareers(d,book,careers,day,prior,origin);
- const covered=assignRelief({day,origin,book,careers,prior,cash,pressure,assignment,events,commitment});
+function work(d,day,book,careers,prior,cash,pressure,places,origin,previous){
+ const {assignment,events,commitment,advertised,separations}=moveCareers(d,book,careers,day,prior,origin,previous?.events);
+ const covered=assignRelief({day,origin,book,careers,prior,cash,pressure,assignment,events,commitment,
+  previousRelief:previous?.careers.relief});
  const homeAt=new Uint16Array(d.population);
- const flags=new Uint8Array(d.population),tasks=industries.map(()=>[0,0,0,0,0]);
+ const flags=previous?.flags??new Uint8Array(d.population),tasks=industries.map(()=>[0,0,0,0,0]);
  const {funds,payroll,experience}=careers;
  const shortage=!prior||prior.soldOut>0;
  for(const [k,{home,end}] of book.places.entries()){
@@ -115,23 +116,33 @@ function work(d,day,book,careers,prior,cash,pressure,places,origin){
  return {tasks,flags,events,advertised,homeAt};
 }
 
-export function simulateDistrict(d,book,day,old,income,origin,plan,verify){
+// Preserve exact opening money for the independent audit. A small balance
+// fits in two bytes. A longer run can fall back to the full money column.
+function copyOpeningCash(cash){
+ return cash.every(n=>Number.isSafeInteger(n)&&n>=0&&n<=65535)?new Uint16Array(cash):cash.slice();
+}
+
+// Only a private decoded Worker frame may be recycled. No daily event,
+// benefit or cover assignment survives into today's blank receipt.
+export function simulateDistrict(d,book,day,old,income,origin,plan,verify,{recycle=false}={}){
+ const previous=recycle?old:null;
  const move=plan.moves.get(d.district);
  const cash=old?.cash??initialSavings(d,book,income);
  const pressure=old?.pressure??new Uint8Array(d.population);
  const pantry=old?.pantry??new Uint8Array(cash.length);
  const careers=startCareers(d,book,old),prior=old?.report;
  const openingCash=total(cash),openingBusiness=total(careers.funds);
- const before=verify?{cash:cash.slice(),pantry:pantry.slice(),funds:careers.funds.slice(),
+ const before=verify?{cash:copyOpeningCash(cash),pantry:pantry.slice(),funds:careers.funds.slice(),
   pressure:new Uint8Array(pressure)}:null;
  check(!prior||prior.cash===openingCash&&prior.businessCash===openingBusiness,'cash-checkpoint');
  settleTransfers(careers,book,move.freightEarned-move.freightPaid);
  const places=d.places.map(p=>summary(p,day));
- const {flags,tasks,events,advertised,homeAt}=work(d,day,book,careers,prior,cash,pressure,places,origin);
+ const {flags,tasks,events,advertised,homeAt}=work(d,day,book,careers,prior,cash,pressure,places,origin,previous);
  const produced=Math.min(total(tasks[10])*24,total(tasks[8])*32,total(tasks[7])*16,total(tasks[6])*12);
  const buyers=new Uint8Array(d.population),homes=cash.length;
- const receipts={joint:new Int32Array(homes),packs:new Uint8Array(homes),spent:new Uint8Array(homes),shared:new Int8Array(homes),
+ const receipts=previous?.receipts??{joint:new Int32Array(homes),packs:new Uint8Array(homes),spent:new Uint8Array(homes),shared:new Int8Array(homes),
   benefits:new Uint16Array(homes),taxByUnit:new Uint32Array(book.units)};
+ if(previous)for(const column of Object.values(receipts))column.fill(0);
  applyProvision({day,book,careers,flags,events,pressure,cash,pantry,reports:places,produced,
   benefits:receipts.benefits,taxByUnit:receipts.taxByUnit});
  const stock=(prior?.inventory??0)+move.received-move.sent;

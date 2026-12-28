@@ -31,7 +31,8 @@ function queue(day,book,flags,pressure,cash,pantry,reports,buyers,store){
   families.length===n+1&&families[0]===0&&families[n]===flags.length&&
   places.length===reports.length&&places.length>0&&places.length<=65535&&
   nat(store.cash+Math.min(flags.length,store.stock)*24));
- const next=new Uint32Array(n),buyer=new Uint32Array(n),place=new Uint16Array(n),need=new Uint8Array(n);
+ const next=new Uint32Array(n),buyer=new Uint8Array(n),need=new Uint8Array(n);
+ const place=places.length<=256?new Uint8Array(n):new Uint16Array(n);
  const heads=new Uint32Array(256).fill(n),tails=new Uint32Array(256).fill(n);
  let totalCash=0,covered=0;
  for(let k=0;k<places.length;k++){
@@ -61,7 +62,7 @@ function queue(day,book,flags,pressure,cash,pantry,reports,buyers,store){
    check(adult!==-1);
    if(pantry[h]>=size)priority=0;
    need[h]=servings;
-   buyer[h]=adult;
+   buyer[h]=adult-first;
    place[h]=k;
    if(tails[priority]===n)heads[priority]=h;
    else next[tails[priority]]=h;
@@ -117,7 +118,7 @@ function shareLocally(day,book,pressure,cash,pantry,reports,store,buyer,need,buy
   let offered=0;
   for(let z=0;z<count&&offered<short;z++){
    const h=home+(offset+z)%count,spare=pantry[h]-need[h];
-   if(spare<=0||!volunteers(buyer[h],seed))continue;
+   if(spare<=0||!volunteers(families[h]+buyer[h],seed))continue;
    const gift=Math.min(spare,short-offered);
    pantry[h]-=gift;
    if(receipts)receipts.shared[h]-=gift;
@@ -127,7 +128,7 @@ function shareLocally(day,book,pressure,cash,pantry,reports,store,buyer,need,buy
   }
   for(let z=0;z<count&&offered<short&&store.stock;z++){
    const h=home+(offset+z)%count;
-   if(pantry[h]<need[h]||!volunteers(buyer[h],seed))continue;
+   if(pantry[h]<need[h]||!volunteers(families[h]+buyer[h],seed))continue;
    const price=quote(store);
    // One extra pack at most. Keep enough cash for another day at the
    // highest unowned local quote, independently of any future pay.
@@ -173,7 +174,7 @@ export function feedDistrict({day,book,flags,pressure,cash,pantry,reports,invent
   sharedPortions:0,donorHomes:0,giftPacks:0});
  if(joint)for(const r of reports)r.jointPacks=0;
  function visit(h,r){
-  const i=buyer[h];
+  const i=families[h]+buyer[h];
   if(!buyers[i]){
    buyers[i]=1;
    r.shoppers++;
@@ -184,7 +185,7 @@ export function feedDistrict({day,book,flags,pressure,cash,pantry,reports,invent
   if(receipts){
    check(receipts.spent[h]+price-split<256&&receipts.packs[h]<5);
    if(split){
-    check(receipts.spent[partner]+split<256&&buyer[h]!==buyer[partner]);
+    check(receipts.spent[partner]+split<256&&h!==partner);
     receipts.spent[partner]+=split;
     cash[partner]-=split;
     pantry[partner]++;

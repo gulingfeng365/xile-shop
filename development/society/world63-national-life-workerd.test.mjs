@@ -14,6 +14,8 @@ test('Worker settles all residents by district, restarts, seals groups and balan
  const code=read('national-life.mjs'),catalogue=read('catalogue.json'),{root,sha256}=JSON.parse(read('manifest.json'));
  assert.equal(createHash('sha256').update(code).digest('hex'),sha256);
  assert.equal(createHash('sha256').update(catalogue).digest('hex'),root);
+ const manifest=JSON.parse(read('manifest.json'));
+ assert.equal(JSON.parse(catalogue).kernelSha,manifest.kernelSha);
  const {Miniflare}=await import(pathToFileURL(process.env.MINIFLARE_PACKAGE));
  const epochAt=Math.floor((1700000000000+28800000)/86400000)*86400000-28800000-86400000;
  const epochId='national-initial-world.formal.v2';
@@ -25,6 +27,13 @@ test('Worker settles all residents by district, restarts, seals groups and balan
    const input=new Uint8Array(await request.arrayBuffer()),day=Number(d);
    const cfg={root:'${root}',catalogue,archive:env.TEST_ONLY,enabled:true,
     allowProgress:['advance','seal','close'].includes(op),loadSource:async()=>input};
+   if(op==='wrong-build'){
+    const other={...catalogue,kernelSha:'0'.repeat(64)};
+    const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(other)));
+    const root=Array.from(new Uint8Array(hash),n=>n.toString(16).padStart(2,'0')).join('');
+    await createNationalLife({...cfg,root,catalogue:other},nationalLifeAuthority);
+    return Response.json({wrongBuild:true});
+   }
    if(op==='step'){
     let checks=0;
     const epochAt=${epochAt},epochId='${epochId}',now=1700000000000;
@@ -77,6 +86,7 @@ test('Worker settles all residents by district, restarts, seals groups and balan
  };
  const {rows}=JSON.parse(catalogue),first=rows[0].district,last=rows.at(-1).district;
  assert.equal(rows.length,296);
+ assert.equal((await call('wrong-build/0',null,true)).error,'different-life-kernel');
  const opening=await call('inspect/0/25000000',last);
  assert.equal(opening.household.members.length,4);
  assert.equal(opening.household.members.filter(x=>x.job).length,2);
@@ -114,7 +124,16 @@ test('Worker settles all residents by district, restarts, seals groups and balan
   assert.equal(totals.population,25000000);
   assert.equal(totals.employed,11791445);
   assert.equal(totals.employedNow,11791445);
-  if(process.env.NATIONAL_LIFE_SAVE_REPORT)writeFileSync(process.env.NATIONAL_LIFE_SAVE_REPORT,raw,{flag:'wx'});
+  if(process.env.NATIONAL_LIFE_SAVE_REPORT){
+   const prefix=key.slice(0,-'reports/1'.length);
+   const objects={};
+   for(const path of ['progress','reports/1','national-life/'+root+'/1/complete']){
+    const file=await bucket.get(prefix+path),body=await file.text();
+    assert.equal(createHash('sha256').update(body).digest('hex'),file.customMetadata.digest);
+    objects[prefix+path]=body;
+   }
+   writeFileSync(process.env.NATIONAL_LIFE_SAVE_REPORT,JSON.stringify(objects),{flag:'wx'});
+  }
  }
  const days=Number(process.env.NATIONAL_LIFE_DAYS??0);
  const ref=process.env.NATIONAL_LIFE_REFERENCE;

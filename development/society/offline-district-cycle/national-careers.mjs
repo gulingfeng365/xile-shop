@@ -200,9 +200,9 @@ function promote(d,b,c,day,prior,origin,staff,assignment,events,remaining,commit
 // Applicants compete for an actually posted role near home. A transfer
 // acquires its new seat before releasing the old one. Released positions
 // enter tomorrow's review instead of an unbounded same-tick cascade.
-export function moveCareers(d,b,c,day,prior,origin){
+export function moveCareers(d,b,c,day,prior,origin,previousEvents){
  const assignment=new Int32Array(d.population).fill(-1);
- const events=new Uint8Array(d.population),staff=new Uint32Array(b.units);
+ const events=previousEvents?.fill(0)??new Uint8Array(d.population),staff=new Uint32Array(b.units);
  const {holders,experience,funds,loss}=c;
  const commitment=new Uint32Array(b.units);
  for(let rank=0;rank<holders.length;rank++){

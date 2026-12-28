@@ -6,8 +6,8 @@ import {child,senior,check,resting} from './national-roster.mjs';
 const supply=[6,7,8,10],output=[12,16,32,24];
 export {resting};
 
-export function assignRelief({day,origin,book:b,careers:c,prior,cash,pressure,assignment,events,commitment}){
- const relief=new Uint32Array(b.capacity);
+export function assignRelief({day,origin,book:b,careers:c,prior,cash,pressure,assignment,events,commitment,previousRelief}){
+ const relief=previousRelief?.fill(0)??new Uint32Array(b.capacity);
  c.relief=relief;
  if(!prior||day<2)return 0;
  const target=prior.bought+prior.soldOut+(prior.sent??0);
