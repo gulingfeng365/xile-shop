@@ -1,4 +1,3 @@
-import {mapDealershipPlots} from './city2d-dealership-sites.js';
 import {mountVerifiedRuralParcel,shouldRetryRuralParcel} from './city2d-rural-parcel-mount.js?v=rural-parcel-batch-ruralParcelBatch603v1-ruralParcel6504v1-ruralParcel16822v1-ruralDistrictShardV1-ruralLongFeeder10kmV1-ruralVerifiedTownChainV1';
 import {mountVerifiedRuralFeederHousing} from './city2d-rural-feeder-mount.js?v=rural-feeder-typed-ruralFeederTyped595v1-ruralParcelBatch603v1-ruralLongFeeder10kmV1-ruralVerifiedTownChainV1';
 import {installStreetLights,prepareRoadPlantings,pedestrianRoadPlace} from './city2d-streets.js?v=w63owner2-r149-pr71-zebra-foot-4d0cf160bec8';
@@ -21,7 +20,7 @@ import {areaAt,districtPlan} from './city2d-atlas.js?v=w63owner2-r149-pr71';
 import {mountVerifiedDistrictInfill} from './city2d-district-infill.js?v=districtInfill692-8e069f14';
 import {mountVerifiedRuralHousing} from './city2d-rural-housing-mount.js?v=rural-layout-ruralIndependent572v1-ruralFeederTyped595v1';
 import {markVerifiedExistingRuralHousing} from './city2d-rural-existing.js?v=rural-layout-ruralIndependent572v1';
-import {layouts,towns,industries,address,frontage} from './city2d-jobs.js?v=w63owner2-r149-pr71';
+import {layouts,towns,industries,address,frontage,mapDealershipPlots} from './city2d-jobs.js?v=w63owner2-r149-pr71-dealerGeometryV3';
 import {column,row,width,height,offset,makeBlock} from './city2d-region.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8';
 
 // A permanent address is independent of exploration order and cache eviction.
