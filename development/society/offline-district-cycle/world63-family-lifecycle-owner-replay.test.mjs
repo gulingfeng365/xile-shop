@@ -1,6 +1,11 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
+import {createIsolatedSingleRenterReplay as openRenter,singleRenterReplayAuthority as renterOwner} from './world63-family-single-renter-replay.mjs';
+import {prepareTypedNpcTenancy,typedNpcTenancyAuthority as T} from '../world63-typed-npc-tenancy-proof.mjs';
+import {housingTenureSnapshotFromRows,housingTenureShardAuthority as R} from '../world63-housing-tenure-shard.mjs';
+import {homeTerm} from '../home-market.mjs';
+import catalogue from '../housing-supply/housing-supply-catalogue.json' with {type:'json'};
 import {createIsolatedFamilyOwnerReplay as open,familyOwnerReplayAuthority as owner,
   isolatedFamilyLifecycle as legacy,familyLifecycleAuthority as original} from './world63-family-lifecycle.mjs';
 
@@ -208,4 +213,117 @@ test('retirement requires a committed registry decision and personal consent, ex
   const r=retire(b);edit(r);await fail(x,r);
  }
  const r=await ok(x,retire(b));assert.equal(r.counts.retired,1);assert.equal(r.counts.employed,0);x.db.close();
+});
+
+const hash=async x=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(x)))),b=>b.toString(16).padStart(2,'0')).join('');
+async function tenantBundle({occupied=false}={}){
+ const record=split(),e=record.event,after=record.proof.after;
+ // Same real market listing as the existing typed checkout; entirely
+ // synthetic world and members. Membership closure -> lease -> residence.
+ const [marketUnit,n,floor]=catalogue.cities[0].listings[0],door='road-'+n,homeId=door+'#'+floor+'01',floorKey=door+':'+floor;
+ const district='D2',digest=H(55),scope={...epoch,worldVersion:101,tick:100},auth={...scope,authorityVerified:true};
+ const target=after.homes.find(h=>h.household==='solo');target.homeId=homeId;
+ after.people.find(m=>m.cid===B).homeId=homeId;
+ e.worldVersion=103;e.processedWorldMs=start+3;e.housing=grant(e,target);
+ e.retainedHousing=[grant(e,after.homes.find(h=>h.household==='west'))];for(const r of e.consents)r.worldMs=e.processedWorldMs;
+ for(const r of record.proof.receipts)Object.assign(r,{worldVersion:e.worldVersion,worldMs:e.processedWorldMs});
+ const move=record.proof.transitions.find(r=>r.eventType==='residence');
+ move.worldVersion=e.worldVersion;move.worldMs=e.processedWorldMs;move.data.homeId=homeId;
+ // Read a complete synthetic aggregate from actual SQLite, then run the
+ // existing tenure classifier on these rows. The actual production SQL
+ // accepts only its known formal epoch, so this is not a formal query.
+ const db=new DatabaseSync(':memory:');
+ db.exec('CREATE TABLE rights(kind TEXT);');
+ if(occupied)db.prepare('INSERT INTO rights VALUES(?)').run('native-lease');
+ const rights=db.prepare("SELECT count(*) n,sum(kind='native-lease') leases FROM rights").get();
+ const geo={homeId,door,floor,floorKey,district,exclusiveScope:'floor',geometrySha:digest,settlementClass:'main',
+ actualIndependentBeds:target.beds,liveGeometryVerified:true,currentLayoutPersisted:true,legacyMarketUnit:marketUnit,nativeMarketListingExact:true};
+ const row={home:homeId,version:scope.worldVersion,tick:scope.tick,nativeRights:rights.n,titles:0,activeLeases:rights.leases??0,
+ otherLeases:0,births:0,popResidents:0,exactResidents:0,registeredCount:0,exactRegistration:0,publicAssignments:0,
+ exactAssignments:0,assignedMembers:0,assignedMatchedResidents:0,marketProviderOpen:1};
+ const snap=await housingTenureSnapshotFromRows({...epoch,homes:[geo]},[row],R);db.close();assert.ok(snap);
+ const principalKey='npc-economy:'+await hash([epoch.epochId,epoch.epochAt,B,1]);
+ const preCommit={scope,requestId:'isolated-single-renter-lease',state:{tick:scope.tick,people:{fixtureNative:{homeRevision:2,lease:{unit:29,until:999}}},firms:{9:{open:true,cash:10}}},
+ principal:{...auth,kind:'generated-npc',cid:B,generation:1,principalKey,actorRevision:3,homeRevision:1,memberRevision:4,
+ currentDeposit:100,currency:'联邦币',lifecycleVerified:true,autonomousSyntheticAuthorized:true,sourceDigest:digest},
+ household:{...auth,cid:B,generation:1,householdId:'solo',memberCount:1,membersVerified:true,tenureIntent:'rent',district,noCurrentHousingConflict:true,sourceDigest:digest},
+ rights:{...auth,cid:B,generation:1,householdId:'solo',currentHolding:'none',memberRightsComplete:true,coTenancyConflicts:0,rightsRevision:2,sourceDigest:digest},
+ unit:{...auth,homeId,floorKey,district,geometrySha:digest,nativeMarketListingExact:true,legalExclusiveLayoutVerified:true,marketUnit,verifiedBeds:target.beds,exclusiveScope:'floor'},
+ tenureSnapshot:{...auth,...snap},
+ consent:{...auth,kind:'original-market-provider-offer',homeId,floorKey,district,providerId:9,providerRevision:4,ownerAuthorityVerified:true,
+ offerOpen:true,ownerConsentVerified:true,tenantJurisdictionVerified:true,householdDistrict:district,allowLease:true,sourceDigest:digest},
+ marketOccupancy:{...auth,completeCurrentMarketRights:true,sourceDigest:digest,revision:1,activeTypedLeases:[]},
+ income:{...auth,cid:B,generation:1,householdId:'solo',source:'settled-household-net-income',completePeriod:true,periodShifts:homeTerm,currency:'联邦币',amount:600,sourceDigest:digest},
+ policy:{...auth,approvedForIsolatedSyntheticOnly:true,maximumRentShareBps:3000,sourceDigest:digest}};
+ const prepared=await prepareTypedNpcTenancy(preCommit,T);
+ if(occupied){assert.equal(prepared.reason,'unit-has-protected-or-ambiguous-right');return {prepared,preCommit};}
+ assert.equal(prepared.status,'ready-for-isolated-atomic-writer-review',JSON.stringify(prepared));
+ const q=prepared.payload;
+ // Existing owner's expected committed receipt contract, entirely synthetic.
+ // This is a receipt-verifier fixture, not a real rent debit or acquisition.
+ const receipt={authorityVerified:true,atomicCommitted:true,receiptId:'isolated-single-renter-receipt',...q,
+ proofDigest:prepared.proofDigest,leaseDigest:await hash(q.originalLease),actorDebit:q.quotedRent,providerCredit:q.quotedRent,
+ actorBalanceBefore:q.availableBalance,actorBalanceAfter:q.availableBalance-q.quotedRent,
+ providerBalanceBefore:q.providerBalance,providerBalanceAfter:q.providerBalance+q.quotedRent,
+ accountRevisionBefore:q.accountRevision,accountRevisionAfter:q.accountRevision+1,providerRevisionBefore:q.providerRevision,
+ providerRevisionAfter:q.worldVersion+1,worldVersionAfter:q.worldVersion+1,homeRevisionBefore:q.homeRevision,
+ homeRevisionAfter:q.originalHomeRevisionAfter,memberRevisionBefore:q.memberRevision,memberRevisionAfter:q.memberRevision,
+ principalLeaseCount:1,unitLeaseCount:1,ledgerReceiptCount:1,membershipUnchanged:true,existingPlayerRightsUnchanged:true,titleCountChanged:0};
+ record.proof.receipts.push({...scope,...{eventId:e.eventId,worldVersion:e.worldVersion,worldMs:e.processedWorldMs},kind:'destination-lease',
+ subject:'solo',ref:receipt.receiptId,verified:true,committed:true});
+ delete record.proof.receipts.at(-1).tick;
+ const currentOccupancy={verified:true,committed:true,source:'owner-current-verified-renter-occupancy',...epoch,
+ worldVersion:e.worldVersion,worldMs:e.processedWorldMs,tick:scope.tick+1,cid:B,generation:1,householdId:'solo',homeId,district,
+ memberCount:1,tenure:'renter',verifiedBeds:target.beds,completeRights:true,otherOccupancyCount:0,leaseReceiptId:receipt.receiptId,
+ leaseProofDigest:prepared.proofDigest,untilTick:q.untilTick,receiptId:record.proof.receipts.find(r=>r.kind==='destination-occupancy').ref};
+ return {record,prepared,preCommit,receipt,currentOccupancy};
+}
+function renterRig(db=new DatabaseSync(':memory:')){
+ let bundle;
+ const api=openRenter({db,seed:seed(),readCommittedRenterSeparation:async()=>bundle},renterOwner);
+ const run=async b=>{bundle=b;return api.replay(b?.record?.event?.sourceRef??'missing-source');};
+ const counts=()=>['family_events','family_owner_source_claims'].map(t=>db.prepare('SELECT count(*) n FROM '+t).get().n);
+ return {db,api,run,counts};
+}
+test('single renter: existing lawful vacancy/typed lease and separate current occupancy, original household retained on replay and reload',async()=>{
+ const b=await tenantBundle(),name='file:g10-single-renter-verified-reload?mode=memory&cache=shared';
+ const keep=new DatabaseSync(name),first=new DatabaseSync(name);
+ try{
+  const x=renterRig(first),v=await x.run(b);assert.equal(v.ok,true,JSON.stringify(v));assert.equal(v.replay,false);
+  const s=x.api.read(),west=s.households.find(h=>h.householdId==='west'),solo=s.households.find(h=>h.householdId==='solo');
+  assert.deepEqual([s.national.people,s.national.households],[4,3]);assert.equal(west.homeId,'flat-1');
+  assert.deepEqual(west.members.map(m=>m.cid),[A]);assert.equal(solo.homeId,b.prepared.payload.homeId);
+  assert.deepEqual(solo.members.map(m=>m.cid),[B]);assert.equal(s.authorizesHousingRights,false);assert.equal(s.authorizesPayment,false);
+  assert.deepEqual(x.counts(),[1,12]);
+  const saved=JSON.parse(first.prepare('SELECT payload FROM family_events').get().payload).ownerEvidence;
+  assert.equal(saved.singleRenter.leaseProofDigest,b.prepared.proofDigest);assert.equal(saved.after.homes.find(h=>h.household==='solo').tenure,'renter');
+  assert.equal(saved.after.homes.find(h=>h.household==='west').tenure,'public-occupancy');
+  assert.equal(JSON.stringify(saved).includes('actorBalanceBefore'),false);
+  first.close();
+  const second=new DatabaseSync(name);
+  try{const y=renterRig(second);assert.deepEqual(y.api.read(),s);assert.deepEqual(await y.run(b),{ok:true,replay:true,receipt:v.receipt});assert.deepEqual(y.counts(),[1,12]);}
+  finally{second.close()}
+ }finally{keep.close()}
+});
+test('single renter: stale vacancy/lease or missing owner consent, remaining rights, current occupancy or canonical transition deny zero local writes',async()=>{
+ const b=await tenantBundle(),occupied=await tenantBundle({occupied:true}),x=renterRig();
+ const cases=[
+  z=>z.prepared=occupied.prepared,z=>z.preCommit=occupied.preCommit,
+  z=>z.preCommit.consent.ownerConsentVerified=false,z=>z.preCommit.rights.currentHolding='title',
+  z=>z.preCommit.marketOccupancy.completeCurrentMarketRights=false,
+  z=>z.preCommit.scope.worldVersion++,z=>z.receipt.atomicCommitted=false,z=>z.receipt.unitLeaseCount=2,
+  z=>z.receipt.memberRevisionAfter++,z=>z.currentOccupancy=null,z=>z.currentOccupancy.otherOccupancyCount=1,
+  z=>z.currentOccupancy.completeRights=false,z=>z.currentOccupancy.tick=z.currentOccupancy.untilTick,
+  z=>z.currentOccupancy.leaseReceiptId='other',z=>z.currentOccupancy.leaseProofDigest=H(32),
+  z=>z.record.event.consents=[],z=>z.record.event.retainedHousing=[],
+  z=>z.record.proof.transitions[0].worldVersion=z.record.event.worldVersion,
+  z=>z.record.proof.transitions[1].expectedRevision--,z=>z.record.event.expectedRevision=3,
+  z=>z.record.proof.receipts=z.record.proof.receipts.filter(r=>r.kind!=='destination-lease')
+ ];
+ const before=x.api.read();
+ for(const edit of cases){const z=structuredClone(b);edit(z);const v=await x.run(z);
+  assert.equal(v.ok,false,JSON.stringify(v));assert.deepEqual(x.api.read(),before);assert.deepEqual(x.counts(),[0,0]);}
+ const missing=openRenter({db:x.db,seed:seed()},renterOwner);assert.equal(missing.available,false);assert.equal((await missing.replay('x')).ok,false);
+ const raw=await x.run({record:b.record});assert.equal(raw.ok,false);assert.deepEqual(x.counts(),[0,0]);
+ assert.equal((await x.run(b)).ok,true);x.db.close();
 });
