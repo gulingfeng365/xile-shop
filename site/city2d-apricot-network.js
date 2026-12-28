@@ -18,7 +18,50 @@ export function fleet(table,t,revision=0){
  }
  return result
 }
-const valid=t=>Number.isFinite(t)&&t>=0;
+const valid=t=>Number.isFinite(t)&&t>=0;// Recover a single observed local service-run stamp; this is not a fare,
+// seat lease or formal position proof. The timetable determines the exact
+// fleet member and cycle from its original arrival, never the current bus.
+export function apricotRideIdentity(table,ride,revision=0){
+ const period=table?.policy?.period,offset=table?.policy?.offset;
+ if(typeof table?.line?.key!=='string'||!table.line.key||!valid(period)||period<=0||period%headway||!Number.isFinite(offset)||
+    !ride||ride.serviceRevision!==revision||!valid(ride.arrivalPhase))return null;
+ const run=table.index?.get(ride.key)?.get(ride.from);
+ if(!run||run.to!==ride.to||!valid(run.arrival))return null;
+ const delta=ride.arrivalPhase-offset-run.arrival,n=Math.round(delta/headway),count=period/headway;
+ if(!Number.isSafeInteger(n)||!Number.isSafeInteger(count)||count<1||
+    Math.abs(delta-n*headway)>.005)return null;
+ const lag=((n%count)+count)%count,cycle=(n-lag)/count;
+ const vehicleId=lag?table.line.key+'#'+lag:table.line.key;
+ if(typeof vehicleId!=='string'||!vehicleId||!Number.isSafeInteger(cycle)||
+    ride.vehicleId!=null&&ride.vehicleId!==vehicleId||
+    ride.cycle!=null&&ride.cycle!==cycle)return null;
+ return {vehicleId,cycle};
+}
+// Caller supplies the original accepted local ride, or an actually rendered
+// waiting vehicle. Missing or ambiguous evidence never chooses a default run.
+export function apricotRunPose(table,t,key,revision=0,selection=null){
+ const buses=fleet(table,t,revision).filter(b=>b.route===key);
+ if(!selection)return buses[0]??null;
+ let matches=buses;
+ if(selection.ride){
+  const ride=selection.ride,identity=apricotRideIdentity(table,ride,revision);
+  if(!identity||ride.key!==key||!valid(t)||t>=ride.arrivalPhase)return null;
+  matches=buses.filter(b=>b.vehicleId===identity.vehicleId&&b.cycle===identity.cycle&&
+   b.nextStop===ride.to&&b.groundRevision===revision&&
+   valid(b.arrivalPhase)&&Math.abs(b.arrivalPhase-ride.arrivalPhase)<=.005);
+ }else if(selection.rendered){
+  const r=selection.rendered;
+  if(r.route!==key||typeof r.vehicleId!=='string'||!Number.isSafeInteger(r.cycle)||
+     !valid(r.arrivalPhase)||r.groundRevision!==revision)return null;
+  matches=buses.filter(b=>b.vehicleId===r.vehicleId&&b.cycle===r.cycle&&b.groundRevision===r.groundRevision&&
+   b.stopped&&r.stopped&&b.atStop===r.atStop&&b.nextStop===r.nextStop&&
+   valid(b.arrivalPhase)&&Math.abs(b.arrivalPhase-r.arrivalPhase)<=.005);
+ }else if(typeof selection.vehicleId==='string'){
+  matches=buses.filter(b=>b.vehicleId===selection.vehicleId);
+ }else return null;
+ return matches.length===1?matches[0]:null;
+}
+
 const close=(s,x,y,r)=>x>=s.bounds.west-r&&x<=s.bounds.east+r&&y>=s.bounds.north-r&&y<=s.bounds.south+r;
 function platform(w,b){
  const p=streetBusStandingPoint(b);
@@ -187,8 +230,11 @@ export function apricotNetwork({now=()=>performance.now()}={}){
    return [...tables.values()].flatMap(t=>t.runs.map(({r,from,to,leg})=>({from,to,
     line:{name:r.name,label:r.name,route:r.key,mode:'公交',path:[from,to],color:r.color,metres:leg.length/metre}})))
   },
-  at(w,t,key){
-   reset(w);return fleet(tables.get(byKey.get(key)),t,revision).find(b=>b.route===key)??null
+  at(w,t,key,selection=null){
+   reset(w);return apricotRunPose(tables.get(byKey.get(key)),t,key,revision,selection)
+  },
+  rideIdentity(w,ride){
+   reset(w);return apricotRideIdentity(tables.get(byKey.get(ride?.key)),ride,revision)
   },
   nearby(w,t,x,y,radius=1700){
    reset(w);const out=[];
@@ -220,8 +266,7 @@ export function apricotNetwork({now=()=>performance.now()}={}){
    reset(w);
    const table=tables.get(byKey.get(ride?.key)),run=table?.index.get(ride?.key)?.get(ride?.from);
    if(!run||run.to!==ride.to||ride.serviceRevision!==revision||!valid(t)||!valid(ride.arrivalPhase)||t<ride.arrivalPhase)return null;
-   const {offset}=table.policy,period=headway,delta=ride.arrivalPhase-offset-run.arrival;
-   if(Math.abs(delta-Math.round(delta/period)*period)>.005)return null;
+   if(!apricotRideIdentity(table,ride,revision))return null;
    return table.points.get(ride.to)??null
   }
  }
