@@ -2,7 +2,7 @@
 // model core. Synthetic local DB/clock only; no production access. Existing
 // original day1/day2 closure bytes are the independent expected outputs.
 import fs from 'node:fs';import path from 'node:path';import assert from 'node:assert/strict';import {createHash} from 'node:crypto';import {pathToFileURL} from 'node:url';
-import vm from 'node:vm';const use=s=>'data:text/javascript;base64,'+Buffer.from(s).toString('base64');const {prepareHistoricalModelHostPatch}=await import(use(process.argv[1]));
+import vm from 'node:vm';const use=s=>'data:text/javascript;base64,'+Buffer.from(s).toString('base64');const {prepareHistoricalModelHostPatch}=await import('./xl10-original-model-historical-clock-patch.mjs');
 const build=process.env.NATIONAL_LIFE_BUILD??'/tmp/xile-national-life-build-v3',inputs=process.env.NATIONAL_LIFE_INPUT_DIR??'/tmp/xile-national-life-build',archiveDir=process.env.NATIONAL_LIFE_SEALED_FIXTURE??'/tmp/xile-life-measure-day2',pkg=process.env.MINIFLARE_PACKAGE??'/tmp/xile-life-host-deps/node_modules/miniflare/dist/src/index.js';
 const oldCore=fs.readFileSync(path.join(build,'national-life.mjs'),'utf8'),oldOwner=fs.readFileSync(path.join(build,'national-life-official-owner.mjs'),'utf8'),patch=await prepareHistoricalModelHostPatch({core:oldCore,owner:oldOwner}),manifest=JSON.parse(fs.readFileSync(path.join(build,'manifest.json'))),root=manifest.root,catalogueRaw=fs.readFileSync(path.join(inputs,'catalogue.json')),catalogue=JSON.parse(catalogueRaw);
 const digest=b=>createHash('sha256').update(b).digest('hex'),raw=f=>fs.readFileSync(path.join(archiveDir,f)),mode='owner-approved-model-committed-history-v1',index=new Map(),pointers=new Map(),groups=new Map(),closures=new Map();
