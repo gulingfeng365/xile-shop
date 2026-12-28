@@ -1,6 +1,6 @@
 # 全国统计局
 
-XL-29-NATIONAL-STATISTICS · [#29](https://github.com/gulingfeng365/xile-shop/issues/29) · [评审 #1009](https://github.com/gulingfeng365/xile-shop/pull/1009)
+XL-29-NATIONAL-STATISTICS · [#29](https://github.com/gulingfeng365/xile-shop/issues/29) · [初版合并 #1032](https://github.com/gulingfeng365/xile-shop/pull/1032)
 
 代码用于 World63 正式入口。集成后，官网已登录用户可在“全国人口与编号查询”打开“全国统计局”。页面显示存档结算时间和落后量，前台默认每分钟刷新，也可手动刷新和导出当前汇总。国家、州、城、区共 372 个层级节点。地区按人口编号的初始归属划分，迁居不会造成跨区重复。
 
@@ -14,10 +14,10 @@ XL-29-NATIONAL-STATISTICS · [#29](https://github.com/gulingfeng365/xile-shop/is
 | --- | --- | --- |
 | 登记入住 | 生成身份、已消费的居住凭证、当前家庭与分房名单、房间和足够床位一致 | 未证明人物进屋或长期在家 |
 | 当前在岗 | 有效任命、未撤销的在岗记录和地点对应，游戏时间在班次内 | 排除任职后离岗、离职、失去行动能力和班次结束 |
-| 出行 | 正式步行回执符合当前代际、轨迹、方向和有效位移 | 按 NPC 去重，初始定位、等待、车辆和计划行程不计 |
-| 通勤 | 步行记录另与面包店上班行程、意图及工资预留匹配 | 只是出行的子集，尚未覆盖其他单位和交通方式 |
+| 出行 | 核实当前代际、轨迹与位移。乘车另须有本人的乘客凭证和车辆移动凭证 | 步行、汽车、公交、电车跨方式按人去重。站点、候车和行程计划不计 |
+| 通勤 | 原面包店步行链或核实到本人、工作地点、任命和班次的上班行程 | 属于出行子集。只计交通方已核实的行程 |
 
-近 1 小时与 24 小时均按游戏时间，左开右闭。窗口人数（`travelled`、`commuted`）可以包含已经到达者。“结算时点”只计最后一条正式记录恰在结算时刻且仍为步行的人（`moving`、`commuting`）。全国和地区表使用同一份数据，切换到结算时点无须重查。各项可重叠。零表示对应来源可读且未找到合格记录，横线或 JSON 的 `null` 表示无法核验。
+近 1 小时与 24 小时均按游戏时间，左开右闭。窗口人数（`travelled`、`commuted`）可以包含已经到达者。“结算时点”只计最后一步恰在结算时刻或有该时刻在途乘车凭证的人（`moving`、`commuting`）。全国和地区表使用同一份数据，切换到结算时点无须重查。各项可重叠。零表示对应来源可读且未找到合格记录，横线或 JSON 的 `null` 表示无法核验。
 
 点击“设为对照”在当前页内存保留一次汇总，手动或自动刷新后显示人数净变化。切换地区、人群、查询时间窗或专题，覆盖人数或纪元起点变化，读到较早的存档、常规刷新失败或会话失效时都会清除对照。两个窗口实际覆盖时长不同，窗口人数不比较。人数变化不能识别具体成员的去向。导出的 `displayPeriod` 记录所选视图，`period` 保留查询窗口，`comparison` 仅在对照有效时包含基准和差值。
 
@@ -30,6 +30,22 @@ XL-29-NATIONAL-STATISTICS · [#29](https://github.com/gulingfeng365/xile-shop/is
 - 挂牌空置率覆盖 63 城 1,890 套挂牌单位，扣除产权、有效租约和出生住房保留。公共初始住房另统计未分配率。实际物理空置率未知。
 - 车辆拥有率按可核验玩家角色去重，自有车辆须有有效登记，租车不算自有。缺少正式 NPC 产权资料，保留全国 NPC 持有率为空。
 - 企业按收支可核对的经营单位及已登记企业汇总，累计净额等于收入减成本减工资。机关和事业单位除外，迁移账从迁移时起算。
+
+新增四项站长指标。成年 NPC 任职占比的分母是有可核验正式档案的活跃成年人。近七日领薪账户独立核算。NPC 私家车样本核对身份、经济账户、车辆实例与号牌，显式无车和未知分开。登记住址变更按人去重，原住户全部登记迁出才计迁出套数。住宅实查按当次完整核验的套数计算，只有明确确认无人常住的住宅才算空置。
+
+## 可选的正式数据来源
+
+- 交通方可在与游戏同库的已审核表上调用 `world63-statistics-transport-owner.mjs` 的 `appendVerifiedTransport`。表与不可变触发器由 `transportDDL` 定义。调用方用服务端的 `resolveCommittedLeg` 按回执号读取已提交的乘客和移动凭证。步行上班须匹配实际步行记录。无表时沿用原步行统计。表内各方式人数是有凭证的人数，空表不证明全国无人乘车。现有玩家公交记录和电车驾驶操作无法证明 NPC 乘车。
+- 住宅方可按 `world63-statistics-living-owner.mjs` 的 `housingSurveyDDL` 准备表，通过 `appendHousingSurvey` 和受信的 `readApprovedSurvey` 提交同一时点、版本、房屋和几何信息下的整套常住人口核验。分房、房屋坐标和室内瞬时人数均不能代替实查。
+- 两个来源均无对外写入口。统计模块不执行建表。生产启用须由对应业务方确认接受的凭证、迁移和回退方案。停用时先停止上游写入，保留已有回执。
+
+## 历史趋势与增量核验
+
+独立归档 Worker 的入口为 `world63-statistics-history-owner.mjs`，无 HTTP 入口。将 `world63-statistics-history-candidate.sql` 仅用于独立的 `XILE_STATISTICS_DB`。读取方和归档方均需要此绑定和 `WORLD63_STATISTICS_ARCHIVE=enabled-v1`。归档方另需原 `WORLD_CLOCK` 和 `XILE_DB`，双时钟沿用 `WORLD63_DUAL_PHASE=cutover-v1`。默认归档本期准入，全部编号可另用 `WORLD63_STATISTICS_POPULATION=index`。仓库不自动创建触发器或修改线上绑定。
+
+由受信的结算任务调用 `captureStatistics(env,population)`，也可由该 Worker 的 scheduled 入口采集。每次串行核对整个统计范围后原子更新日、月、年三个游戏日历档位。需要稳定结算窗口，跨批变更即放弃。各期保留最后一次核验的存量及近 24 游戏小时去重数。无采集不补零，不累加不同天的通勤人数。全国页可看最近 90 个有记录的日、36 个月和 20 年。没有绑定时不显示图表。历史档案只有公开人口汇总，不含站长经济样本、个人标识、原始回执和令牌。
+
+默认全国查询在同一数据库实例内复用通过验证的分区。完整扩容可调用 `createIncrementalNationalStatistics(db, approvedRanges)` 返回的刷新函数。核验初始 49,291 个分区后，只复核新活动回执对应的分区。缓存按数据库、审批清单与纪元隔离，依赖不可变表和连续行号。遇到撤销、时钟回退、行号缺口或增量超过 8,192 条，重新全量核验。覆盖与审批变动会使计算中的结果失效。在岗、工资、交通等时间敏感查询始终按结算时点重查。
 
 ## 接口与规模
 
@@ -69,7 +85,7 @@ XL-29-NATIONAL-STATISTICS · [#29](https://github.com/gulingfeng365/xile-shop/is
 ```bash
 export CITY_NATIONAL=1
 export MINIFLARE_PACKAGE="$(node -p "require.resolve('miniflare')")"
-node --test --test-concurrency=1 development/society/world63-statistics-{cohort,events,batches,economy,runtime,cohort-native,native}.test.mjs tools/{compose-world63-statistics-main,world63-statistics-snapshot}.test.mjs
+node --test --test-concurrency=1 development/society/world63-statistics-{cohort,events,transport,batches,history,living,economy,runtime,cohort-native,native}.test.mjs tools/{compose-world63-statistics-main,world63-statistics-snapshot}.test.mjs
 XILE_COHORT_SCALE=1 node development/society/world63-statistics-cohort-scale.test.mjs
 XILE_EVENT_SCALE=1 node --test --test-concurrency=1 development/society/world63-statistics-{event,shift}-scale.test.mjs
 STATS_PACKED=1 python3 development/society/world63-statistics-browser.test.py
@@ -84,4 +100,4 @@ CITY_NATIONAL=1 XILE_NATIONAL_MOTION_SCALE=1 node --max-old-space-size=512 --v8-
 
 ## 组装与回退
 
-交给 [#32 发布队列](https://github.com/gulingfeng365/xile-shop/issues/32) 匹配当前完整制品。`tools/compose-world63-statistics-main.mjs` 的 `buildStatisticsModule()` 构建独立运行模块。`composeStatisticsMain(source, expectedSHA)` 仅接受已核对 SHA 且五组写入开关均关闭的主文件。校验唯一分发位置、原人口面板和五个缓存引用链文件，逆向还原必须逐字节一致。任何不匹配应重新适配，禁止直接覆盖线上主文件。未增加路由绑定、定时任务或数据库迁移。集成前可撤销本 PR，发布后回退应恢复上一个完整制品并核对原入口。
+交给 [#32 发布队列](https://github.com/gulingfeng365/xile-shop/issues/32) 匹配当前完整制品。`tools/compose-world63-statistics-main.mjs` 的 `buildStatisticsModule()` 构建独立运行模块。`composeStatisticsMain(source, expectedSHA)` 仅接受已核对 SHA 且五组写入开关均关闭的主文件。校验唯一分发位置、原人口面板和五个缓存引用链文件，逆向还原必须逐字节一致。任何不匹配应重新适配，禁止直接覆盖线上主文件。本次未执行生产迁移、绑定或调度变更。已含原统计局的宿主仅更新经核验的统计模块，勿重复插入路由。可选来源及历史归档分开启用。集成前可撤销本 PR，发布后回退应恢复上一个完整制品并核对原入口。
