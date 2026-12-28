@@ -49,8 +49,10 @@ export function validLifeClosure(result,{root,day}){
   t.productionTax!==t.residentReturn||!Array.isArray(result.entries)||result.entries.length!==296||
   !Array.isArray(result.nextTransfers))return false;
  const index=populationIndexInfo().districts;
- if(!index.every((d,i)=>result.entries[i]?.district===d.district&&sha(result.entries[i].hash))||
-  new Set(result.entries.map(e=>e.hash)).size!==296)return false;
+ if(!index.every((d,i)=>result.entries[i]?.district===d.district&&sha(result.entries[i].hash)&&
+   sha(result.entries[i].streetHash)&&nat(result.entries[i].settlements)&&result.entries[i].settlements>0)||
+  result.entries.reduce((n,e)=>n+e.settlements,0)!==t.settlements||
+  new Set(result.entries.map(e=>e.hash)).size!==296||new Set(result.entries.map(e=>e.streetHash)).size!==296)return false;
  const districts=new Set(index.map(d=>d.district)),lanes=new Set();
  let shipped=0,paid=0;
  for(const x of result.nextTransfers){

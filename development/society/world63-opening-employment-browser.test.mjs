@@ -40,6 +40,8 @@ test('signed population panel shows occupied opening slots before any hiring and
  const app=world63OwnerEntry({}),origin='https://opening.invalid';
  const source=readFileSync(new URL('../../site/city2d-formal-population-panel.js',import.meta.url),'utf8');
  const before=db.prepare('SELECT total_changes() n').get().n;
+ const street=readFileSync(new URL('../../site/city2d-national-life-street.js',import.meta.url),'utf8');
+ const views=objects?Object.entries(objects).filter(([k])=>k.includes('/street/')).map(([,v])=>JSON.parse(v)):[];
  const browser=await chromium.launch({executablePath:process.env.STREET_CHROMIUM,headless:true});
  t.after(()=>browser.close());
  for(const width of [390,1280]){
@@ -51,6 +53,7 @@ test('signed population panel shows occupied opening slots before any hiring and
    if(url.origin!==origin)return route.abort();
    if(url.pathname==='/')return route.fulfill({contentType:'text/html;charset=utf-8',
      body:'<main></main><script type="module">import {mountFormalPopulationPanel} from "/panel.js";mountFormalPopulationPanel(document.querySelector("main"))</script>'});
+   if(url.pathname==='/city2d-national-life-street.js')return route.fulfill({contentType:'text/javascript;charset=utf-8',body:street});
    if(url.pathname==='/panel.js')return route.fulfill({contentType:'text/javascript;charset=utf-8',body:source});
    if(url.pathname!=='/api/world/world63/society'||request.method()!=='GET')return route.abort();
    const res=await app.fetch(new Request(url,{headers:{Cookie:'__Host-xile_session='+token,
@@ -80,6 +83,40 @@ test('signed population panel shows occupied opening slots before any hiring and
    await page.getByText('本区生活模拟 · 第 1 天',{exact:true}).waitFor({timeout:5000});
    const local=await page.locator('dl').filter({hasText:'当天出勤'}).last().innerText();
    assert.ok(local.includes(published.rows[0].worked.toLocaleString('zh-CN')));
+   assert.equal(views.length,2);
+   for(const [i,view] of views.entries()){
+    if(i)await page.getByLabel('按地区查询人口').selectOption(view.district);
+    const streetLink=page.getByText('查看本区 '+view.places.length+' 个聚居点的街面回放',{exact:true});
+    await streetLink.click({timeout:6000});
+    const control=k=>page.locator('[data-life-street] [data-street="'+k+'"]');
+    const select=control('place'),minute=control('minute'),scene=control('scene');
+    await select.waitFor({timeout:5000});
+    assert.equal(await select.locator('option').count(),view.places.length);
+    await select.selectOption(view.places.at(-1).id);
+    assert.ok((await control('daily').innerText()).includes(view.places.at(-1).shoppers.toLocaleString('zh-CN')));
+    const main=view.places.find(p=>p.busRiders);
+    await select.selectOption(main.id);
+    await minute.fill('0');
+    const night=await scene.evaluate(c=>c.toDataURL());
+    for(const move of ['out','back','shop','bus']){
+     assert.equal(await control(move).isEnabled(),true,move);
+     await control(move).click();
+     const time=Number(await minute.inputValue());
+     const counts=await scene.getAttribute('aria-label');
+     assert.ok(time>0&&time<1440&&counts.length>30);
+     if(move==='shop')assert.ok(time>=1080);
+     if(move==='bus')assert.match(counts,/乘车[1-9]/);
+    }
+    assert.notEqual(await scene.evaluate(c=>c.toDataURL()),night);
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+    if(i&&process.env.NATIONAL_LIFE_SCREEN)
+     await page.locator('[data-life-street]').screenshot({path:process.env.NATIONAL_LIFE_SCREEN+'-'+width+'.png'});
+    const at=Number(await minute.inputValue());
+    await control('play').click();
+    await page.waitForFunction(x=>Number(document.querySelector('[data-street="minute"]').value)!==x,at,{timeout:3000});
+    await streetLink.click();
+    await page.locator('[data-life-street]').waitFor({state:'detached',timeout:3000});
+   }
   }
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
   assert.deepEqual(errors,[]);
@@ -88,7 +125,8 @@ test('signed population panel shows occupied opening slots before any hiring and
  if(published){
   const prefix=lifeNamespace({epochId,epochAt},published.root);
   const series=['progress','reports/1','national-life/'+published.root+'/1/complete'].map(k=>prefix+k);
-  assert.deepEqual(reads,Array(4).fill(series).flat());
+  const one=[...series,...views.flatMap(v=>[...series,prefix+'national-life/'+published.root+'/1/street/'+v.district])];
+  assert.deepEqual(reads,[...one,...one]);
  }
  assert.equal(db.prepare('SELECT total_changes() n').get().n,before);
 });

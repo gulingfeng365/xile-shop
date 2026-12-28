@@ -3,6 +3,9 @@
 // service host supplies a dedicated immutable object namespace and a trusted
 // source catalogue. Nothing in this module registers a fetch or cron route.
 import {publicCounts,publicLifeHash,validLifeClosure} from './world63-national-life-closure.mjs';
+import {readLifeStreet} from './world63-national-life-street.mjs';
+import {publicTrips} from './offline-district-cycle/national-public-trips.mjs';
+import {foodCollection} from './offline-district-cycle/national-commute.mjs';
 import {populationIndexInfo} from './world63-pop-generated-index.mjs';
 import {policy} from './offline-district-cycle/national-editions.mjs';
 import {planSupply} from './offline-district-cycle/national-supply.mjs';
@@ -118,7 +121,11 @@ export async function createNationalLife(options,authority){
  async function calculate(row,day,{prior,scope,moves}){
   const {d,income,book}=await source(row);
   const old=prior?await read(row,prior):null;
-  return simulateDistrict(d,book,day,old,income,row.ordinalFirst,{moves,digest:scope.plan},true,{recycle:true});
+  const state=simulateDistrict(d,book,day,old,income,row.ordinalFirst,{moves,digest:scope.plan},true,{recycle:true});
+  for(const [i,p] of state.report.places.entries()){
+   p.shopWalk=foodCollection(book.commute.plan(i,6,0,0,i))?.walk;
+  }
+  return state;
  }
  async function advance(day,district){
   check(options.allowProgress===true,'read-only-life');
@@ -128,6 +135,21 @@ export async function createNationalLife(options,authority){
   const receipt=await publish(day,district,data);
   return {formal:false,day,district,...receipt,report:summary(state.report),audit:state.audit};
  }
+ // Redact the verified checkpoint before writing any street data.
+ // Neither the public reader nor the client can access an individual
+ // checkpoint. Rides here have five time boundaries per leg, no seats.
+ async function streetOf(report,entry){
+  const {day,district}=report;
+  const places=report.places.map(p=>{
+   const {id,name,districtId,shopWalk,walkOnly,bought,flows}=p;
+   const row={id,name,districtId,day,...publicCounts(p),bought,walkOnly,shopWalk,flows};
+   publicTrips(p,row);
+   return row;
+  });
+  const payload={day,district,checkpoint:entry.hash,places};
+  check(readLifeStreet(payload,report,entry),'invalid-settlement-groups-'+district);
+  return (await publish(day,'street/'+district,textBytes(payload))).hash;
+ }
  // Seal only after re-reading every member of the group. A missing district
  // can never be replaced by a sample, or by yesterday's balance.
  async function seal(day,group){
@@ -135,7 +157,8 @@ export async function createNationalLife(options,authority){
   for(const row of batch){
    const {bytes,hash}=await get(day,row.district);
    const {report,audit}=await unpackLifeDay(bytes,scope,row);
-   entries.push({district:row.district,hash,report:summary(report),audit});
+   const entry={district:row.district,hash,settlements:row.settlements};
+   entries.push({...entry,streetHash:await streetOf(report,entry),report:summary(report),audit});
   }
   const receipt=await publish(day,'group-'+group,textBytes({...scope,group,entries}));
   return {formal:false,day,group,...receipt,districts:entries.length,people:sum(entries.map(r=>r.report),'population')};
@@ -145,7 +168,8 @@ export async function createNationalLife(options,authority){
   for(let group=0;group<groups;group++){
    const item=parseBytes((await get(day,'group-'+group)).bytes);
    check(item.root===root&&item.day===day&&item.group===group&&item.plan===scope.plan&&item.entries.length===size&&
-    ids(group).every((r,i)=>item.entries[i].district===r.district&&sha(item.entries[i].hash)),
+    ids(group).every((r,i)=>item.entries[i].district===r.district&&sha(item.entries[i].hash)&&
+     item.entries[i].settlements===r.settlements&&sha(item.entries[i].streetHash)),
     'inconsistent-life-group');
    entries.push(...item.entries);
   }
@@ -163,7 +187,7 @@ export async function createNationalLife(options,authority){
   const districts=reports.map(r=>({district:r.district,...publicCounts(r)}));
   const publicHash=await publicLifeHash(totals,districts);
   const closed={...scope,totals,audit,nextTransfers,publicHash,
-   entries:entries.map(({district,hash})=>({district,hash}))};
+   entries:entries.map(e=>pick(e,['district','hash','streetHash','settlements']))};
   check(validLifeClosure(closed,{root,day}),'invalid-national-closure');
   const receipt=await publish(day,'complete',textBytes(closed));
   return {formal:false,...receipt,totals,audit,districts};

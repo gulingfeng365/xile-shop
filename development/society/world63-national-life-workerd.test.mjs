@@ -124,10 +124,31 @@ test('Worker settles all residents by district, restarts, seals groups and balan
   assert.equal(totals.population,25000000);
   assert.equal(totals.employed,11791445);
   assert.equal(totals.employedNow,11791445);
+  const streetPath=d=>'national-life/'+root+'/1/street/'+d;
+  const prefix=key.slice(0,-'reports/1'.length);
+  const closed=JSON.parse(await (await bucket.get(prefix+'national-life/'+root+'/1/complete')).text());
+  const places=new Set();
+  const busiest=rows.reduce((a,b)=>a.population>b.population?a:b).district;
+  for(const e of closed.entries){
+   const file=await bucket.get(prefix+streetPath(e.district));
+   const text=await file.text();
+   assert.equal(createHash('sha256').update(text).digest('hex'),e.streetHash);
+   assert.doesNotMatch(text,/"(?:slots|seatFirst|vehicleId|holders|cash|door|ordinal|members)":/);
+   const view=JSON.parse(text);
+   assert.equal(view.places.length,e.settlements);
+   for(const p of view.places){
+    assert.equal(p.districtId,e.district);assert.equal(p.commuteLegs,2*p.worked);
+    assert.equal(p.flows.reduce((s,f)=>s+f[3],0),p.worked);
+    assert.equal(p.visits.reduce((s,v)=>s+v[1],0),p.shoppers);
+    assert.equal(p.rides.reduce((s,r)=>s+r[1],0),p.busRiders);
+    places.add(p.id);
+   }
+  }
+  assert.equal(places.size,18138);
+  t.diagnostic('verified '+places.size+' distinct public street groups in 296 districts');
   if(process.env.NATIONAL_LIFE_SAVE_REPORT){
-   const prefix=key.slice(0,-'reports/1'.length);
    const objects={};
-   for(const path of ['progress','reports/1','national-life/'+root+'/1/complete']){
+   for(const path of ['progress','reports/1','national-life/'+root+'/1/complete',streetPath(first),streetPath(busiest)]){
     const file=await bucket.get(prefix+path),body=await file.text();
     assert.equal(createHash('sha256').update(body).digest('hex'),file.customMetadata.digest);
     objects[prefix+path]=body;

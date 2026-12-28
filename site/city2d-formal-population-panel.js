@@ -44,6 +44,27 @@ function showDailyLife(doc,node,r,district=null){
   ['轮休',q.resting],['正在求职',q.jobseekers],['通勤人次',q.commuteLegs],['乘公交人数',q.busRiders],
   ['采购居民',q.shoppers],['工资合计',q.earned],['消费合计',q.spent],['当日未进餐',q.hungry]]);
  add(doc,node,'small','按居住地统计已结算的完整工作日。工资和消费为模拟金额，代班单列。正式任职、交易和街面位置另按回执核验。');
+ if(!district||!Array.isArray(q.places)||!q.places.length||!q.places.every(p=>p?.districtId===district&&p.day===q.day)||
+   !['population','households','employed','employedNow','worked','shoppers','earned','spent','hungry'].every(k=>
+    q.places.every(p=>nat(p[k]))&&q.places.reduce((n,p)=>n+p[k],0)===q[k]))return;
+ const detail=add(doc,node,'details'),summary=add(doc,detail,'summary','查看本区 '+text(q.places.length)+' 个聚居点的街面回放');
+ summary.style.cssText='cursor:pointer;min-height:2.75rem;display:flex;align-items:center';
+ const view=add(doc,detail,'div');
+ let dispose,revision=0;
+ detail.ontoggle=async()=>{
+  const token=++revision;
+  dispose?.();dispose=null;
+  if(!detail.open)return;
+  view.textContent='正在加载已结算的街面分组…';
+  try{
+   const {mountNationalLifeStreet}=await import('./city2d-national-life-street.js');
+   if(token!==revision||!detail.open||!detail.isConnected)return;
+   view.replaceChildren();
+   dispose=mountNationalLifeStreet(view,q.day,q.places);
+  }catch{
+   if(token===revision&&detail.isConnected)view.textContent='街面回放暂不可用。';
+  }
+ };
 }
 function showOpeningJob(doc,node,r,p,ext){
  const a=r.openingOccupation,q=p.initialOccupation,extra=r.unifiedGeneratedAdmission?.resident;
@@ -255,7 +276,7 @@ export function mountFormalPopulationPanel(host,{guard=()=>true,endpoint='/api/w
   if(!/^[1-9][0-9]{0,7}$/.test(v)||n>25000000){lookup.textContent='请输入 1 至 25000000 的整数编号。';return}
   lookup.textContent='正在查询稳定人口编号…';
   try{
-   const r=(await get(signal,'occupation-population-index',{resident:v}))?.populationIndex;if(!current(signal))return;
+   const r=(await get(signal,'occupation-population-index',{resident:v,opening:'1'}))?.populationIndex;if(!current(signal))return;
    renderResident(r,n);
   }catch{if(current(signal))lookup.textContent='编号查询失败，请重试。';}
  };

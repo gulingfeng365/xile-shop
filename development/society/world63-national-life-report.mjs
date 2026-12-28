@@ -2,6 +2,7 @@
 // separate from the employment ledger and the anonymous live scene feed.
 import {lifeDigest,publicCounts,publicLifeHash,lifeMetrics,validLifeCounts,validNationalCounts,validLifeClosure,validLifeProgress} from './world63-national-life-closure.mjs';
 export {publicCounts,lifeMetrics};
+import {readLifeStreet} from './world63-national-life-street.mjs';
 import {populationIndexInfo} from './world63-pop-generated-index.mjs';
 
 export const lifeReportMode='owner-approved-model-aggregate-v1';
@@ -65,6 +66,14 @@ export async function readSealedLifeReport(archive,scope,p,active,district=null)
  const closed=await readLifeObject(archive,prefix+'national-life/'+scope.root+'/'+day+'/complete',4*1024*1024,p.closedHash,active);
  if(!validLifeClosure(closed,{root:scope.root,day})||!lifeMetrics.every(k=>closed.totals[k]===report.totals[k])||
   await publicLifeHash(report.totals,report.rows)!==closed.publicHash||!active())return null;
+ if(district!==null){
+  const entry=closed.entries.find(e=>e.district===district);
+  const key=prefix+'national-life/'+scope.root+'/'+day+'/street/'+district;
+  const data=await readLifeObject(archive,key,4*1024*1024,entry.streetHash,active);
+  const places=readLifeStreet(data,selected,entry);
+  if(!places||!active())return null;
+  return {...selected,places};
+ }
  return selected;
 }
 

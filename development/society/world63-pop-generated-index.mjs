@@ -108,8 +108,10 @@ export function openingOccupationSlot(ordinal){
 }
 export function populationIndexRequest(url){
  const resident=url.searchParams.getAll('resident'),district=url.searchParams.getAll('district');
- if([...url.searchParams.keys()].some(k=>!['feed','resident','district'].includes(k))||resident.length>1||district.length>1||resident.length&&district.length)return {ok:false};
- if(resident.length){let n=Number(resident[0]);return strictDecimal(resident[0])&&n<=25000000?{ok:true,resident:n}:{ok:false}}
+ const detail=url.searchParams.getAll('opening');
+ if(detail.length&&(!resident.length||detail.length!==1||detail[0]!=='1'))return {ok:false};
+ if([...url.searchParams.keys()].some(k=>!['feed','resident','district','opening'].includes(k))||resident.length>1||district.length>1||resident.length&&district.length)return {ok:false};
+ if(resident.length){let n=Number(resident[0]);return strictDecimal(resident[0])&&n<=25000000?{ok:true,resident:n,...(detail.length?{opening:true}:{})}:{ok:false}}
  if(district.length)return byDistrict.has(district[0])?{ok:true,district:district[0]}:{ok:false};
  return {ok:true};
 }
@@ -159,7 +161,10 @@ export async function readAuthorizedPopulationIndex(db,{uid,version,processedMs,
   if(check?.ok!==1)return null;
   return {definition:populationIndexVersion,epochId:epoch.request_id,epochAt:epoch.world_ms,worldVersion:row.version,asOfWorldMs:row.snapshot_now,readOnly:true,
     identityBasis:'generated-frozen-baseline-not-registered-cid',currentAggregate:aggregate,
-    ...(query.resident?{openingOccupation:openingOccupationSlot(query.resident)}:{openingEmployment:openingEmployment(query.district??null)}),
+    // Older signed clients compare the complete resident result with the
+    // admission ledger. The new panel explicitly requests the annotation.
+    ...(query.resident?(query.opening===true?{openingOccupation:openingOccupationSlot(query.resident)}:{}):
+     {openingEmployment:openingEmployment(query.district??null)}),
     ...(query.resident?{resident:resolveGeneratedPopulation(query.resident,{epochId:epoch.request_id,epochAt:epoch.world_ms})}:selected?{district:describe(selected)}:{index:populationIndexInfo()})};
  }catch{return null}
 }

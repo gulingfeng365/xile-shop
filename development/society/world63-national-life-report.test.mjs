@@ -32,21 +32,30 @@ async function fixture(){
   received:0,freightPaid:0,freightEarned:0,openingCash:0,openingBusiness:t.earned,walkOnly:t.worked,busLegs:0};
  const closed={root,day:3,plan:'d'.repeat(64),publicHash:await publicLifeHash(t,report.rows),totals,
   audit:{day:3,verifiedBefore:true,verifiedReturnOrder:true,counts:{...totals,people:t.population,employed:t.employedNow}},
-  entries:report.rows.map(r=>({district:r.district,hash:hash(r.district)})),nextTransfers:[]};
+  entries:report.rows.map((r,i)=>({district:r.district,hash:hash(r.district),
+   streetHash:hash('street/'+r.district),settlements:catalogue.rows[i].settlements})),nextTransfers:[]};
+ const target=report.rows.at(-1),entry=closed.entries.at(-1);
+ closed.entries[0].settlements+=entry.settlements-1;
+ entry.settlements=1;
+ const street={day:3,district:target.district,checkpoint:entry.hash,
+  places:[{...target,id:'local',name:'本区',districtId:target.district,day:3,bought:0,walkOnly:target.worked,
+   shopWalk:15,flows:[[480,720,30,target.worked,'local']],rides:[],visits:[]}]};
+ entry.streetHash=hash(street);
  const progress={...scope,day:4,offset:0,clockRevision:2};
  const link=()=>{
   progress.closedHash=report.closedHash=hash(closed);
   progress.reportHash=hash(report);
  };
  link();
- return {progress,report,closed,link};
+ return {progress,report,closed,street,link};
 }
 function environment(q,change=x=>x){
- const prefix=lifeNamespace(scope,root),keys=['progress','reports/3','national-life/'+root+'/3/complete'];
+ const prefix=lifeNamespace(scope,root),keys=['progress','reports/3','national-life/'+root+'/3/complete',
+  'national-life/'+root+'/3/street/'+q.street?.district];
  const reads=[];
  const archive={reads,async get(key){
   reads.push(key);
-  const obj=[q.progress,q.report,q.closed][keys.indexOf(key.slice(prefix.length))];
+  const obj=[q.progress,q.report,q.closed,q.street][keys.indexOf(key.slice(prefix.length))];
   if(!key.startsWith(prefix)||!obj)return null;
   const raw=new TextEncoder().encode(JSON.stringify(obj));
   return change({etag:hash(obj),customMetadata:{digest:hash(obj)},size:raw.length,arrayBuffer:()=>raw.buffer},key);
@@ -89,11 +98,14 @@ test('a single private aggregate is optional and never attaches to a resident lo
  assert.equal(r.modelDay.population,district.population);
  assert.equal(r.modelDay.district,district.district);
  assert.equal(r.modelDay.privateId,undefined);
+ assert.equal(r.modelDay.places[0].id,'local');
+ assert.equal(r.modelDay.places[0].privateId,undefined);
+ assert.equal((await attachLifeReport(environment(q),result)).modelDay.places,undefined);
  assert.equal((await attachLifeReport(env,result)).modelDay.population,25000000);
  const resident={...result,resident:{ordinal:4}};
- assert.equal(env.WORLD63_NATIONAL_LIFE_ARCHIVE.reads.length,6);
+ assert.equal(env.WORLD63_NATIONAL_LIFE_ARCHIVE.reads.length,7);
  assert.equal(await attachLifeReport(env,resident),resident);
- assert.equal(env.WORLD63_NATIONAL_LIFE_ARCHIVE.reads.length,6);
+ assert.equal(env.WORLD63_NATIONAL_LIFE_ARCHIVE.reads.length,7);
  assert.equal(await attachLifeReport(environment(q,x=>({...x,size:x.size+1})),result),result);
  assert.equal(await attachLifeReport(environment(q,x=>({...x,customMetadata:{digest:'a'.repeat(64)}})),result),result);
  for(const field of Object.keys(env)){
@@ -102,6 +114,18 @@ test('a single private aggregate is optional and never attaches to a resident lo
  }
 });
 
+test('a street group cannot point to a different district, shift, checkpoint or passenger manifest',async()=>{
+ const district=result.index.districts.at(-1),input={...result,index:undefined,district};
+ for(const wrong of [r=>r.flows[0][3]++,r=>r.flows[0][4]='elsewhere',r=>r.day++,r=>r.districtId='elsewhere',
+  r=>r.shopWalk=0,r=>r.visits=[[1090,1]],r=>r.busRiders=1,r=>r.rides=[[0,1,[420,430,435,445,450],[720,730,735,745,750]]],
+  r=>r.flows[0].push('private'),r=>r.households++,r=>r.worked++,r=>r.shoppers++,
+  (r,q)=>q.street.checkpoint='0'.repeat(64),(r,q)=>q.street.places.push(r)]){
+  const q=await fixture();wrong(q.street.places[0],q);
+  q.closed.entries.at(-1).streetHash=hash(q.street);
+  q.link();
+  assert.equal(await attachLifeReport(environment(q),input),input);
+ }
+});
 test('incomplete closing records, inconsistent cash, false advances or mixed district reports are rejected',async()=>{
  const {closed}=await fixture(),head={root,day:3};
  assert.equal(validLifeClosure(closed,head),true);
@@ -176,7 +200,7 @@ test('an interrupted publication reuses the earlier immutable report and confirm
    tasks:Array.from({length:12},()=>[0,0,0,0,0])};
   const counts={...Object.fromEntries(Object.entries(report).filter(([,v])=>Number.isSafeInteger(v))),
    people:r.population,employed:r.employedNow,districts:1,settlements:d.settlements};
-  return {district,hash:hash(district),report,audit:{district,day,verifiedBefore:true,verifiedReturnOrder:true,counts}};
+  return {district,hash:hash(district),streetHash:hash('street/'+district),settlements:d.settlements,report,audit:{district,day,verifiedBefore:true,verifiedReturnOrder:true,counts}};
  });
  for(let group=0;group<37;group++)save(dir+'group-'+group,{root,plan,day,group,entries:entries.slice(8*group,8*group+8)});
  let attempts=0;

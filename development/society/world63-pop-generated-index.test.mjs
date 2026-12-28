@@ -60,7 +60,13 @@ test('actual signed GET population-index route with current formal labour ledger
  assert.equal(x.openingEmployment.employed,11791445);
  assert.equal(x.openingEmployment.modelOnly,true);
  assert.equal(x.currentAggregate.seeking,5);assert.equal(x.currentAggregate.employed,11791440);
- const original=(await (await get('&resident=1')).json()).populationIndex;
+ const legacy=(await (await get('&resident=1')).json()).populationIndex;
+ assert.equal(Object.hasOwn(legacy,'openingOccupation'),false);
+ for(const invalid of ['&opening=1','&district='+d.id+'&opening=1','&resident=1&opening=0','&resident=1&opening=1&opening=1'])
+  assert.equal((await get(invalid)).status,400);
+ const original=(await (await get('&resident=1&opening=1')).json()).populationIndex;
+ const {openingOccupation,...unchanged}=original;
+ assert.deepEqual(unchanged,legacy);
  assert.ok(original.openingOccupation.unit);
  assert.equal(original.openingOccupation.actualAssignment,false);
  const one=await get('&district='+d.id);assert.equal(one.status,200);assert.equal((await one.json()).populationIndex.currentAggregate.seeking,5);
