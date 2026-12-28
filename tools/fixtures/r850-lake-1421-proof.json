@@ -1,0 +1,86 @@
+{
+  "release": "R850",
+  "active": "d4aa88ac-1245-489f-9188-4ae794feb1ec",
+  "deployment": "40dce4cb-15ae-4ac2-98df-ff7ccbcff470",
+  "parent": "884241e8a791df49a3da105ae9573b6a3e4d1567caae771f7c14dfb625946c47",
+  "candidateMain": "abd7460210bf92edd6453325ab3656c84a43f19b6e28e74ba0c2043a36aea4c6",
+  "priorTenCandidateIdentical": true,
+  "modules": 43,
+  "unchangedModules": 42,
+  "assets": 267,
+  "unchangedAssets": 264,
+  "changedAssets": {
+    "/city2d-visual-return.js": {
+      "before": "1d45b321fa3994490fd66a7ac55f1565ce14b9f026b0a9b716d4aedc30f89a29",
+      "after": "51313a3183301161261c58cd2455e4ebf1a1c9dec218482d53cf6342da0f70f6",
+      "oldGzipSha": "63d161c7d6cb086ccf92c5beb938e38849cde1749572f56b300be89b0e4ff4fc",
+      "newGzipSha": "5bb0e57ea5aefb24872fda2f806743fa576244f22eb9246d4e0609549f1af8f1"
+    },
+    "/city2d.js": {
+      "before": "6b8cc5fef749b81bbdc74ddf09996ec038ecf48042fdd644304d5dbee79874d4",
+      "after": "89c4ebb73d9b69e880aa7b36e1e51574593626a12c091047aababcb5549c9080",
+      "oldGzipSha": "ba390924b9fdf019651d8284b8e462a64556b0726b499828b49fd3447986ef0f",
+      "newGzipSha": "455b48130c621694f1171a7d35492d50f39fbd79b3d29ec54af249e62eef6fdb"
+    },
+    "/open-world.html": {
+      "before": "4d1b0afb740af6ff20d3042166b747d63385c07b0d67349aefe2c2e7dfcd8bba",
+      "after": "000e19f796f24dfd7bcf96d0ea78e0203c87bd10641be1b69844dce77fc2eafb",
+      "oldGzipSha": "1459de4c80cde3af27b0d1e252ba40780eb6fe6bfd5a2cd9147528f91b3eaabf",
+      "newGzipSha": "de7351f587876084ab7270bafa61d04a2acaee2f33cfc02e319c21038dcebe45"
+    }
+  },
+  "signed66": {
+    "count": 66,
+    "digest": "c3693064da84f3b7c31900edfeef13c7ebb32b09f526804fa0ee0092990b275f",
+    "rawAndGzipIdentical": true
+  },
+  "owner": {
+    "name": "world63-address-inventory-control.mjs",
+    "sha": "326a50b37df5eb2a5bf64999a736ef9082a934cabb60e19477a50d97b292265e"
+  },
+  "inverseExact": true,
+  "reappliedOldNinePRs": 0,
+  "productionWrites": 0,
+  "integrationBase": "df9f7d64ef055fa51ee71226381734b749f8b79e",
+  "sourcePR": 1421,
+  "sourceHead": "5f97c860ad5690459bb82a3d2872d33e9e0ab906",
+  "priorProofCommit": "a7ac6a68af6421fa179878d18269f734b269771d",
+  "priorNativeEvidence": "tools/fixtures/r849-prestatic-ten-pr-lake-native.qa.mjs and tools/fixtures/r849-prestatic-ten-pr-lake-fixture.json",
+  "nativeEvidenceReusedBecauseEntireCandidateAndAllModulesAreByteIdentical": true,
+  "native": {
+    "node": "v24.24.0",
+    "actualResumeStreetView": true,
+    "firstAuthenticatedScope": true,
+    "boardedReaderPrecedence": true,
+    "pendingGeometryLoadThenResume": true,
+    "roleSwitchLocked": true,
+    "railMarkerSupersededOnce": true,
+    "native": true,
+    "oldDryRollback": true,
+    "actualDeepShallow": true,
+    "blockedAndAuthorityCases": 11,
+    "currentRescueOnly": true,
+    "noReplayedAssist": true,
+    "ordinaryWalkStillBlocked": true,
+    "laterConfirmedRailMarkerSafe": true,
+    "productionWrites": 0,
+    "notes": "Synthetic role/seat/arrival/authority inputs. Actual packed public guard, memory, resume, geometry and lake UI chunks; not a formal bus ride, live account, worker write, or official browser acceptance.",
+    "additionalConflictCases": 9,
+    "sourceSliceSHA256": {
+      "before": "4c1e1bc6074c3005c00468db269ba21cc2433a4c5a15e309cb2368c87dba78fe",
+      "after": "6367ba7d7f852bc6f4e0943de5536eda9824344bb27f46a7bb9c87727c3dfa71",
+      "resume": "44d16320c917ebf88f529410e89d2055f1828ba56307a5396c984219d12aa0f6",
+      "geometry": "632d3ab7a0e5f374b38fc972d2255de7a0b41b5eb1c7a02da39e84aa3eed7dff",
+      "inside": "926e63ae97bc203959ed1fb494fed0f9793cce48f82abf00e7bf094e305884d8",
+      "panel": "c0df2cf77b6a11c688f299aab7c37043f14cc52ad601249fe06f2c06d89c3289",
+      "world": "d5f706cf86157eef9ddccc8b4283d1f38e880b58b15583f247f2c484008663f4"
+    }
+  },
+  "browser": {
+    "status": "not-run",
+    "historicalR838": "Original #1421 has isolated Chromium 4 reloads",
+    "currentAttempt": "Playwright dropped before browser launch. Read-only /tmp profile first denied. Dedicated escalation for isolated browser allowed temporary setup, but /usr/bin/chromium wrapper calls absent /usr/lib/chromium/chromium. No browser re-use or production UI action.",
+    "officialAcceptance": false
+  },
+  "releaseStatus": "candidate only; no deploy; independent actual browser and official acceptance pending; user has not requested source reimplementation"
+}
