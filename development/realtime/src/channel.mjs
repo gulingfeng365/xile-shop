@@ -14,7 +14,8 @@ const isUnit=p=>label(p?.alias)&&Number.isFinite(p.x)&&Number.isFinite(p.y)&&typ
 export class Channel{
  constructor({open=openSocket,now=()=>performance.now(),rand=Math.random,timer=(f,dt)=>setTimeout(f,dt),clear=id=>clearTimeout(id),
   mode='shadow',authorized=()=>false,display=()=>{},onFrame=()=>{},onReset=()=>{},onError=()=>{},
-  check=isUnit,onExtension=()=>false}={}){
+  check=isUnit,onExtension=()=>false,retain=false}={}){
+  this.retain=retain;this.previous=null;
   Object.assign(this,{open,now,rand,timer,clear,mode,authorized,display,onFrame,onReset,onError,check,onExtension});
   this.enabled=false;this.state='off';this.views=new Map();this.sequence=0;this.number=0;
   this.socket=null;this.wait=null;this.round=null;this.retry=0;this.seqPing=0;this.past=0;this.received=0;this.advertised=0;
@@ -36,7 +37,7 @@ export class Channel{
   }
   if(this.state==='live')this.display('legacy');
   if(this.state!=='off')this.onReset(reason);
-  this.state='off';this.views.clear();this.handle=this.epoch=null;
+  this.previous=null;this.state='off';this.views.clear();this.handle=this.epoch=null;
   this.number=this.sequence=this.received=0;this.advertised=0;this.round=this.sample=this.offset=null;this.pending=false;this.frozen=false;
   if(!this.enabled||!retry||!this.authorized()){
    this.enabled=false;this.retry=0;this.past=0;return;
@@ -106,8 +107,20 @@ export class Channel{
    this.frozen=q.type==='freeze';this.onExtension(q,now);return;
   }
   if(q.type==='transfer'&&this.handle&&q.generation===this.handle&&positive(q.version)){
-   this.onExtension(q,now);this.fallback('transfer',true);return;
+   this.onExtension(q,now);
+   if(!this.retain||q.resume!==true){this.fallback('transfer',true);return}
+   // No client-side change of destination. Keep the transport only. The
+   // new area must provide a fresh full before any input can resume.
+   if(this.state==='live')this.display('legacy');
+   this.onReset('transfer');
+   this.previous={generation:this.handle,alias:this.self.alias};
+   this.state='shadow';this.views.clear();this.handle=this.epoch=null;
+   this.number=this.sequence=this.received=this.advertised=0;
+   this.round=this.sample=this.offset=null;this.pending=this.frozen=false;
+   this.lastResponse=this.lastPing=now;
+   this.write({type:'resume',version:VERSION,last:this.past});return;
   }
+  if(this.previous&&q.generation===this.previous.generation)return;
   if(!label(q.generation)||this.handle&&q.generation!==this.handle)return;
   if(!this.handle&&q.type!=='full')throw Error('order');
   if(q.type==='ping'){this.control('pong',q.nonce);return}
@@ -146,7 +159,8 @@ export class Channel{
    if(!this.check(item)||item.alias===q.self.alias||keys.has(item.alias))throw Error('duplicate');
    keys.add(item.alias);view.set(item.alias,item);
   }
-  this.handle=q.generation;this.epoch=q.epoch;this.at=q.at;this.pending=false;
+  if(this.previous&&q.self.alias!==this.previous.alias)throw Error('identity');
+  this.previous=null;this.handle=q.generation;this.epoch=q.epoch;this.at=q.at;this.pending=false;
   this.number=this.past=q.number;this.received=q.ack;this.self=q.self;this.views=view;
   this.lastResponse=now;this.retry=0;
   this.offset??=now-q.at;

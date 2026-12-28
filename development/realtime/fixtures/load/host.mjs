@@ -2,6 +2,7 @@
 // uses the production gait and road acceleration; obstacles, fare changes
 // and physics are checked separately on the R849 map, not inferred here.
 import {streetMotion} from '../../../../site/city2d-steering.js';
+import {Route} from '../../src/route.mjs';
 import {Region} from '../../src/region.mjs';
 import {regionalView,countVisible} from '../../src/interest.mjs';
 import {regionKey} from '../../src/access.mjs';
@@ -30,11 +31,12 @@ function road(c,controls,ms,at){
  return {world:p.world,epoch:p.epoch,trip:p.trip,seatVersion:p.seatVersion,number:(p.vehicleFrame??0)+1,
   pose:{x:within,y:p.y,angle:controls.throttle<0?Math.PI:0},speed:next,at,brake:controls.brake};
 }
-export function host({scenario,n,extend,storm=false}){
+export function host({scenario,n,extend,storm=false,retain=true}){
  const roles=slots(scenario,n),areas=new Map(),live=new Map(),owners=new Map(),latest=new Map();
  let stage=phaseList(scenario)[0],t0=0,duration=0,closing=false;
  const sockets=Array.from({length:n},()=>new Set());
- const stats={arrivals:0,departures:0,wavePeak:0,joins:0,peak:0,ownershipConflicts:0,refused:0,transfers:0,failed:0,swaps:0,
+ const routes=new WeakMap();
+ const stats={resumed:0,resumeMiss:0,oldInputs:0,arrivals:0,departures:0,wavePeak:0,joins:0,peak:0,ownershipConflicts:0,refused:0,transfers:0,failed:0,swaps:0,
   npcSamples:0,mismatches:0,peakNPC:0,ordinaryRows:0,drivingRows:0,checkpointRequests:0,
   queuedPeak:0,wireBufferedPeak:0,perStage:Object.fromEntries(phaseList(scenario).map(k=>
    [k,{...metrics(['broadcast','tick','loopGap']),broadcasts:0,delivered:0,bytes:0}]))};
@@ -91,20 +93,32 @@ export function host({scenario,n,extend,storm=false}){
  function connect(i,ws){
   if(closing){ws.close();return}
   const p=latest.get(i),area=areaOf(p),{region}=area;
-  const c=region.connect(p,{send:data=>ws.send(data),close:(_,why)=>ws.close(1000,why),
+  const route=new Route(region,p,{send:data=>ws.send(data),close:(_,why)=>ws.close(1000,why),
    get bufferedAmount(){return ws.bufferedAmount}});
-  sockets[i].add(c);stats.joins++;
+  routes.set(route.c,route);sockets[i].add(route.c);stats.joins++;
   ws.on('message',data=>{
-   if(c.closed)return;
-   if(!region.receive(c,data.toString()))return;
-   if(c.ready){
+   const discarded=route.discarded;
+   const ok=route.receive(data.toString());
+   stats.oldInputs+=route.discarded-discarded;
+   if(!ok)return;
+   const {c}=route;
+   if(c.ready&&!c.closed){
     const previous=live.get(i);
     if(previous&&previous.c!==c&&!previous.c.closed)stats.ownershipConflicts++;
-    live.set(i,{c,area});
+    live.set(i,{c,area:areas.get(route.region.key)});
     stats.peak=Math.max(stats.peak,live.size);
    }
   });
-  ws.on('close',()=>region.close(c));ws.on('error',()=>region.close(c));
+  ws.on('close',()=>route.close());ws.on('error',()=>route.close());
+ }
+ function resume(c,{actor:next}){
+  if(!retain||!c.number)return false;
+  const route=routes.get(c);
+  if(!route?.move(c,areaOf(next).region,next)){stats.resumeMiss++;return false}
+  if(route.c){
+   routes.set(route.c,route);sockets[next.slot].add(route.c);stats.resumed++;
+  }else stats.resumeMiss++;
+  return true;
  }
  const switched=new Set();
  async function cross(i,at){
@@ -113,7 +127,7 @@ export function host({scenario,n,extend,storm=false}){
   switched.add(i);
   const {c,area:{region}}=seen,owner=owners.get(i),a=c.actor;
   const dest={...a,x:a.x+bounds.cell,owner:a.owner+1,version:a.version+1};
-  const handoff=new Handoff({owner,check:()=>true,drain:async()=>mark,
+  const handoff=new Handoff({owner,resume,check:()=>true,drain:async()=>mark,
    stage:async({intent,mark})=>({area:intent.target,token:intent.token,mark})});
   const result=await handoff.move(region,c,dest);
   if(result==='transferred'){latest.set(i,dest);stats.transfers++}
@@ -127,7 +141,8 @@ export function host({scenario,n,extend,storm=false}){
    latest.set(i,next);owner.replace({...owner.peek(),actor:next,phase:'active',area:regionKey(next,bounds)});
    stats.swaps++;
    // Invalidate handshakes in flight too, before publishing new grants.
-   for(const c of sockets[i]){
+   for(const c of [...sockets[i]]){
+    if(resume(c,{actor:next}))continue;
     if(c.number)r.send(c,{type:'transfer',generation:c.generation,version:next.owner,target:regionKey(next,bounds)});
     r.close(c,'transfer');
    }

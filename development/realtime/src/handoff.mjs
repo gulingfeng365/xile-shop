@@ -23,10 +23,10 @@ export async function deadline(promise,ms){
 }
 
 export class Handoff{
- constructor({owner,stage,drain,check,timeout=1500,wait=deadline,id=generation}){
+ constructor({owner,stage,drain,check,resume=null,timeout=1500,wait=deadline,id=generation}){
   if(![owner?.read,owner?.cas,stage,drain,check].every(f=>typeof f==='function')||
     !positive(timeout)||timeout>10000)throw Error('handoff dependencies');
-  Object.assign(this,{owner,stage,drain,check,timeout,wait,id});
+  Object.assign(this,{owner,stage,drain,check,resume,timeout,wait,id});
  }
  async move(region,c,destination){
   const actor=c.actor,now=region.now(),end=now+this.timeout;
@@ -68,6 +68,9 @@ export class Handoff{
   }
  }
  finish(region,c,record){
+  if(!c.closed&&this.resume){
+   try{if(this.resume(c,record)===true&&c.closed)return 'transferred'}catch{}
+  }
   if(!c.closed){
    region.send(c,{type:'transfer',generation:c.generation,version:record.actor.owner,target:record.area});
    region.close(c);

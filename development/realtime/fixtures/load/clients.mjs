@@ -10,7 +10,7 @@ import {purchases} from './purchases.mjs';
 import {code,index,mixes,slots,roleAt,input,mode,phaseList,now,metrics,unit} from './scenarios.mjs';
 
 const WS=createRequire(process.env.MINIFLARE_PACKAGE)('ws');
-const {port,scenario,n,token,network,origin}=workerData;
+const {port,scenario,n,token,network,origin,retain}=workerData;
 const roster=slots(scenario,n),rand=unit(2139);
 const byPhase=Object.fromEntries(phaseList(scenario).map(k=>[k,{
  ...metrics(['walking','driving','turnToPeer','turnToSelf','delivery','farInterval','acrossCity','crossCityTurn','recovery']),
@@ -93,7 +93,7 @@ function client(i){
   }
   turn=null;
  }
- const ch=new Channel({open:()=>flight=socket(i),authorized:()=>!ending,check:validView,now,rand,mode:'display',
+ const ch=new Channel({retain,open:()=>flight=socket(i),authorized:()=>!ending,check:validView,now,rand,mode:'display',
   onReset(reason){
    flight?.settle(reason);
    if(live){online--;live=false;if(!ending)offline=now()}

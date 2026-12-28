@@ -13,14 +13,14 @@ import {now,slots,mixes,metrics} from './scenarios.mjs';
 import {checkout} from './checkout.mjs';
 
 const {WebSocketServer}=createRequire(process.env.MINIFLARE_PACKAGE)('ws');
-export async function run({scenario,n,duration,rtt=60,loss=0,storm=false,revision=null}){
+export async function run({scenario,n,duration,rtt=60,loss=0,storm=false,retain=true,revision=null}){
  const roster=slots(scenario,n),started=now();
  if(!Number.isInteger(duration)||duration<6000||!Number.isFinite(rtt)||!Number.isFinite(loss)||
    rtt<0||rtt>300||loss<0||loss>.03)throw Error('test settings');
  const network={rtt,loss,jitter:rtt?10:0},origin='https://fixture.invalid';
  const token=roster.map(()=>randomUUID()),auth=new Map(token.map((k,i)=>['fixture='+k,i]));
  const business=mixes[scenario]?await checkout({scenario,n,duration}):null;
- const lab=host({scenario,n,storm,extend:business?.extend}),server=createServer((req,res)=>{
+ const lab=host({scenario,n,storm,retain,extend:business?.extend}),server=createServer((req,res)=>{
   const i=auth.get(req.headers.cookie);
   if(!business||i===undefined||req.headers.origin!==origin||req.method!=='POST'||
      req.socket.remoteAddress!=='127.0.0.1'||req.url!=='/test-checkout'){
@@ -47,7 +47,7 @@ export async function run({scenario,n,duration,rtt=60,loss=0,storm=false,revisio
  let log;
  try{
   worker=new Worker(new URL('./clients.mjs',import.meta.url),{workerData:{
-   port:server.address().port,scenario,n,network,token,origin
+   port:server.address().port,scenario,n,network,token,origin,retain
   }});
   const error=new Promise((_,reject)=>{worker.once('error',reject);
    worker.once('exit',code=>{if(!closed)reject(Error('client exit '+code))})});
@@ -73,7 +73,7 @@ export async function run({scenario,n,duration,rtt=60,loss=0,storm=false,revisio
   const result=lab.close();closed=true;
   if(business)result.commerce=await business.summary();
   const wall=now()-started,processUs=process.cpuUsage(cpu);
-  const data={revision,scenario,n,storm,duration,network,local:true,clock:'shared-performance-origin-ms',
+  const data={revision,scenario,n,storm,retain,duration,network,local:true,clock:'shared-performance-origin-ms',
    scope:'loopback WebSocket, synthetic grips and sites, SQLite in memory, no renderer',started:new Date(started).toISOString(),
    wall:Math.ceil(wall),warmup:Math.ceil(start-started),hardware:{node:process.version,cpu:cpus()[0].model,
      available:availableParallelism(),quota:readFileSync('/sys/fs/cgroup/cpu.max','utf8').trim()},
@@ -94,7 +94,7 @@ export async function run({scenario,n,duration,rtt=60,loss=0,storm=false,revisio
 if(import.meta.main){
  const [scenario,count,seconds,out,rtt='60',loss='0']=process.argv.slice(2);
  const data=await run({scenario,n:Number(count),duration:Number(seconds)*1000,rtt:Number(rtt),loss:Number(loss),
-  storm:process.env.XLRT_STORM==='1',revision:process.env.XLRT_REVISION??null});
+  retain:process.env.XLRT_RETAIN!=='0',storm:process.env.XLRT_STORM==='1',revision:process.env.XLRT_REVISION??null});
  writeFileSync(out,JSON.stringify(data,null,2)+'\n');
  console.error(JSON.stringify({online:data.client.online,conflicts:data.server.ownershipConflicts,
   miscounts:data.server.mismatches,remaining:data.server.remaining,errors:data.client.errors,cores:data.cpu.averageCores}));
