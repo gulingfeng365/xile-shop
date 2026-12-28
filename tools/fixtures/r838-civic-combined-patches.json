@@ -1,0 +1,124 @@
+{
+  "site/city2d.js": [
+    [
+      "import {autoNavElapsedSeconds,integrateElapsedSteps} from './city2d-auto-nav-progress.js?v=w63owner2-r149-pr71';",
+      "import {autoNavElapsedSeconds,integrateElapsedSteps,autoNavSampleElapsed} from './city2d-auto-nav-progress.js?v=w63owner2-r149-pr71-r838-background-boundary';"
+    ],
+    [
+      "}\nfunction canEnterSilver(bus,queue=busWait){\n const rendered=renderedBuses.get(bus?.route);\n return (!document.hidden||!!autoTrip)&&!silverRide&&!!queue&&!!bus&&society?.live()===true&&!society.boardingIssue()&&\n  !paused()&&!car&&!cab&&!cycleRide&&!passage&&!indoor()&&!inDetention()&&\n  bus?.route===queue.route&&bus.atStop===queue.from&&bus.nextStop===queue.to&&\n  arrivedAtTransitPlatform(routeStop(queue.from),'公交')&&",
+      "}\nfunction canEnterSilver(bus,queue=busWait){\n const rendered=renderedBuses.get(bus?.route);\n return !document.hidden&&!silverRide&&!!queue&&!!bus&&society?.live()===true&&!society.boardingIssue()&&\n  !paused()&&!car&&!cab&&!cycleRide&&!passage&&!indoor()&&!inDetention()&&\n  bus?.route===queue.route&&bus.atStop===queue.from&&bus.nextStop===queue.to&&\n  arrivedAtTransitPlatform(routeStop(queue.from),'公交')&&"
+    ],
+    [
+      " }\n};\nlet autoTrip=null;\nlet autoNavTimer=null,lastAutoNavAdvance=0;\nfunction advanceAutoNavByElapsed(elapsedSeconds){\n if(!autoNavKeepsMoving()||car||cycleRide||roadTrip||!(elapsedSeconds>0))return;\n // Riding never integrates walking inputs. Reconcile once when visible,\n // before a connector can start or an arrival can clear the saved seat.\n if(silverRide){if(!document.hidden)updateSilverBus();return}",
+      " }\n};\nlet autoTrip=null;\nlet autoNavTimer=null,lastAutoNavAdvance=null;\n// The background timer bypasses frame(), so it must independently keep the\n// same painted character/scene. It is never allowed to restore a stale view.\nfunction backgroundAutoNavSample(){\n const route=autoTrip??(waypoint?.transit?waypoint:null)??silverRide;\n const scope=world63OwnerPlay?society?.visualReturnScope():'local';\n const ready=!!route&&mapEntryPainted&&!!world&&(!world63OwnerPlay||\n  !!scope&&scope===visualScope&&society?.sessionRejected()===false&&\n  society?.visualReturnPending()===false&&!visualReturn?.locked())&&\n  (!ruralTerrain||indoor()||ruralRegionReady(x,y,{view:true}))&&\n  (!!silverRide||!footRoutePaused());\n return {at:performance.now(),route,scope,ready};\n}\nfunction advanceAutoNavByElapsed(elapsedSeconds){\n if(!autoNavKeepsMoving()||car||cycleRide||roadTrip||!(elapsedSeconds>0)||!backgroundAutoNavSample().ready)return;\n // Riding never integrates walking inputs. Reconcile once when visible,\n // before a connector can start or an arrival can clear the saved seat.\n if(silverRide){if(!document.hidden)updateSilverBus();return}"
+    ],
+    [
+      " canvas.dataset.x=Math.round(x);canvas.dataset.y=Math.round(y);\n}\nfunction pumpAutoNavBackground(){\n if(!document.hidden||!autoNavKeepsMoving())return;\n const now=performance.now();\n const elapsed=autoNavElapsedSeconds(now-(lastAutoNavAdvance||now));\n lastAutoNavAdvance=now;\n advanceAutoNavByElapsed(elapsed);\n rememberStreetView(true);\n}\nfunction syncAutoNavBackground(){\n if(document.hidden&&autoNavKeepsMoving()){\n  lastAutoNavAdvance=performance.now();\n  if(autoNavTimer==null)autoNavTimer=setInterval(pumpAutoNavBackground,120);\n  return;\n }\n if(autoNavTimer!=null){clearInterval(autoNavTimer);autoNavTimer=null}\n if(lastAutoNavAdvance){\n  const elapsed=autoNavElapsedSeconds(performance.now()-lastAutoNavAdvance);\n  lastAutoNavAdvance=0;\n  advanceAutoNavByElapsed(elapsed);\n  last=performance.now();\n }",
+      " canvas.dataset.x=Math.round(x);canvas.dataset.y=Math.round(y);\n}\nfunction pumpAutoNavBackground(){\n if(!document.hidden)return;\n if(!autoNavKeepsMoving()){\n  clearInterval(autoNavTimer);autoNavTimer=null;lastAutoNavAdvance=null;return\n }\n const now=backgroundAutoNavSample();\n const elapsed=autoNavSampleElapsed(lastAutoNavAdvance,now);\n lastAutoNavAdvance=now;\n advanceAutoNavByElapsed(elapsed);\n if(now.ready)rememberStreetView(true);\n}\nfunction syncAutoNavBackground(){\n // A previous paint is not a current open door. A visible frame must\n // enumerate the bus again before an automatic or manual boarding.\n renderedBuses.clear();\n if(document.hidden&&autoNavKeepsMoving()){\n  lastAutoNavAdvance=backgroundAutoNavSample();\n  if(autoNavTimer==null)autoNavTimer=setInterval(pumpAutoNavBackground,120);\n  return;\n }\n if(autoNavTimer!=null){clearInterval(autoNavTimer);autoNavTimer=null}\n if(lastAutoNavAdvance){\n  const elapsed=autoNavSampleElapsed(lastAutoNavAdvance,backgroundAutoNavSample());\n  lastAutoNavAdvance=null;\n  advanceAutoNavByElapsed(elapsed);\n  last=performance.now();\n }"
+    ],
+    [
+      " autoTrip=null;busWait=null;busHud.hidden=true;transitGuide?.cancel();\n delete canvas.dataset.autoTrip;\n if(autoNavTimer!=null){clearInterval(autoNavTimer);autoNavTimer=null}\n lastAutoNavAdvance=0;\n tell('已取消自动出行，可继续手动操作。');return true;\n}\nfunction startAutoWalk(point,exactBusPoint=false){",
+      " autoTrip=null;busWait=null;busHud.hidden=true;transitGuide?.cancel();\n delete canvas.dataset.autoTrip;\n if(autoNavTimer!=null){clearInterval(autoNavTimer);autoNavTimer=null}\n lastAutoNavAdvance=null;\n tell('已取消自动出行，可继续手动操作。');return true;\n}\nfunction startAutoWalk(point,exactBusPoint=false){"
+    ],
+    [
+      "import {sampleNpcStreetMobility,hijackSeatPose,tramPose,sidewalkSafeFromTraffic,isSpecialStreetShape,npcCarFootprint} from './city2d-npc-street-mobility.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-legacy-street-density-v1';\n",
+      "import {sampleNpcStreetMobility,hijackSeatPose,tramPose,sidewalkSafeFromTraffic,isSpecialStreetShape,npcCarFootprint} from './city2d-npc-street-mobility.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-legacy-street-density-v1-r838-shared-passenger-door';\n"
+    ],
+    [
+      "import {occupiedLanding,flows,drawTraffic,visibleStreetBusBoarding,streetBusStandingPoint,ordinaryApproachGuard,responseTraffic,junctionTraffic,roadVehicleFootprint,busOcclusionBounds,pedestrianVehicleBlocked,roadVehicleContact,stationaryRoadOverlap,createRoadClearance,createRoadContactEpisodes,inspectableRoadVehicle} from './city2d-traffic.js?v=w63owner2-r350-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8';\n",
+      "import {occupiedLanding,flows,drawTraffic,visibleStreetBusBoarding,streetBusStandingPoint,ordinaryApproachGuard,responseTraffic,junctionTraffic,roadVehicleFootprint,busOcclusionBounds,pedestrianVehicleBlocked,roadVehicleContact,stationaryRoadOverlap,createRoadClearance,createRoadContactEpisodes,inspectableRoadVehicle} from './city2d-traffic.js?v=w63owner2-r350-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-r838-shared-passenger-door';\n"
+    ],
+    [
+      "import {civicFeeder,civicFeederRegistry} from './city2d-apricot-civic-bus.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34';",
+      "import {civicFeeder,civicFeederRegistry,civicFeederRideProof} from './city2d-apricot-civic-bus.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34-civicRideProof-r838';"
+    ],
+    [
+      "  ...(cross?.owns(bus.route)||world63OwnerPlay&&apricotLocal.owns(bus.route)?{vehicleId:bus.vehicleId,cycle:bus.cycle,boardedPhase:phase}:{}),",
+      "  ...(cross?.owns(bus.route)||world63OwnerPlay&&(apricotLocal.owns(bus.route)||bus.route===civicFeeder.key)?{vehicleId:bus.vehicleId,cycle:bus.cycle,boardedPhase:phase}:{}),"
+    ],
+    [
+      "  phase=held;\n  const stamp=society?.npcWorldTime?.(),events=society?.tradeSnapshot?.()?.associations?.events;",
+      "  phase=held;\n  const civicRide=world63OwnerPlay&&silverRide.key===civicFeeder.key;\n  const civicRun=civicRide?civicFeederRideProof(silverRide,civicValidation.compiled(world),phase):null;\n  if(civicRide&&!civicRun){\n   silverRide.groundBlocked=true;\n   label('原市政厅接驳班次或实际到站点暂无法核验，保留乘车状态。');return\n  }\n  if(civicRun){silverRide.groundBlocked=false;silverRide.cycle=civicRun.cycle}\n  const stamp=society?.npcWorldTime?.(),events=society?.tradeSnapshot?.()?.associations?.events;"
+    ],
+    [
+      "  }else bus=silverTraffic(silverRide.key,phase);\n  silverRide.lastPhase=phase;",
+      "  }else bus=silverTraffic(silverRide.key,phase);\n  if(civicRun&&!civicRun.arrived&&(!bus||bus.cycle!==civicRun.cycle)){\n   label('正在核对原市政厅接驳车辆，不会替换班次。');return\n  }\n  silverRide.lastPhase=phase;"
+    ],
+    [
+      "  const proof=cross?.arrived(world,phase,silverRide,crosstownRideClosures)??",
+      "  const proof=civicRide?civicRun.curb:cross?.arrived(world,phase,silverRide,crosstownRideClosures)??"
+    ],
+    [
+      "  const civicArrived=!!bus&&silverRide.key===civicFeeder.key&&Number.isFinite(silverRide.arrivalPhase)&&Number.isFinite(now)&&now>=silverRide.arrivalPhase;\n  const alight=boardedBusShouldAlight({ride:silverRide,phase,proof,bus})||civicArrived;",
+      "  const civicArrived=!civicRide&&!!bus&&silverRide.key===civicFeeder.key&&Number.isFinite(silverRide.arrivalPhase)&&Number.isFinite(now)&&now>=silverRide.arrivalPhase;\n  const alight=civicRide?civicRun.arrived===true&&!!proof:boardedBusShouldAlight({ride:silverRide,phase,proof,bus})||civicArrived;"
+    ]
+  ],
+  "site/city2d-auto-nav-progress.js": [
+    [
+      " for(let left=span;left>1e-9;left-=size)steps.push(Math.min(size,left));\n return steps;\n}",
+      " for(let left=span;left>1e-9;left-=size)steps.push(Math.min(size,left));\n return steps;\n}\n\n// Only elapsed real time between two ready observations of the same route\n// owner and role scope is usable. A blocked or changed interval is discarded,\n// never replayed after the identity/scene/overlay becomes valid again.\nexport function autoNavSampleElapsed(before,after){\n if(!before?.ready||!after?.ready||!before.route||before.route!==after.route||\n    !before.scope||before.scope!==after.scope)return 0;\n return autoNavElapsedSeconds(after.at-before.at);\n}"
+    ]
+  ],
+  "site/city2d-traffic.js": [
+    [
+      "// Keep the boarding gate anchored to exactly the same aperture/ground\n",
+      "// Passenger visuals and the physical gate share the same open right-side\n// aperture and cleared standing point. A terminal unloading hold is evidence\n// for drawing/alighting only: it can never become a boarding stop.\nexport function streetBusPassengerDoor(bus){\n if(!bus?.bus||bus.doors!=null&&(!Number.isFinite(bus.doors)||bus.doors<.6))return null;\n let witness=bus,alightOnly=bus.alightOnly===true;\n const held=bus.passengerLayover;\n if(held&&!(Number.isFinite(held.elapsed)&&held.elapsed>=2400&&\n    bus.alightOnly===true&&bus.stopped===true&&bus.atStop)){\n  if(![held.elapsed,held.x,held.y,held.footX,held.footY,held.doorX,held.doorY,\n       bus.x,bus.y,bus.angle].every(Number.isFinite)||held.elapsed<0||held.elapsed>=2400||\n     typeof held.name!=='string'||!held.name||![1,-1].includes(held.d)||\n     Math.hypot(bus.x-held.x,bus.y-held.y)>.01||Math.abs(Math.sin(bus.angle))>.002||\n     Math.cos(bus.angle)*held.d<.999)return null;\n  witness={...bus,stopped:true,atStop:held.name,footX:held.footX,footY:held.footY,\n   doorX:held.doorX,doorY:held.doorY};\n  alightOnly=true;\n }\n const door=streetBusAccess(witness,busMode(bus));\n const standing=streetBusStandingPoint(witness,door);\n return door&&standing?{door,standing,alightOnly}:null;\n}\n// Keep the boarding gate anchored to exactly the same aperture/ground\n"
+    ],
+    [
+      " const mode=busMode(bus),door=streetBusAccess(bus,mode),shown=streetBusAccess(rendered,busMode(rendered));\n if(!door||!shown||door.side!==shown.side||",
+      " const access=streetBusPassengerDoor(bus),painted=streetBusPassengerDoor(rendered);\n if(!access||!painted||access.alightOnly||painted.alightOnly)return false;\n const mode=busMode(bus),{door}=access,shown=painted.door;\n if(door.side!==shown.side||"
+    ],
+    [
+      " const {x:a,y:b}=streetBusStandingPoint(bus,door);",
+      " const {x:a,y:b}=access.standing;"
+    ],
+    [
+      "   const door=streetBusAccess(a,mode);\n   const standing=streetBusStandingPoint(a,door);",
+      "   const access=streetBusPassengerDoor(a),door=access?.door,standing=access?.standing;"
+    ],
+    [
+      "c.fillText(a.alightOnly?'下车侧':'车门侧',0,-40)",
+      "c.fillText(access.alightOnly?'下车侧':'车门侧',0,-40)"
+    ]
+  ],
+  "site/city2d-npc-street-mobility.js": [
+    [
+      "import {colors} from './city2d-fleet.js?v=w63owner2-r149-pr71';",
+      "import {colors} from './city2d-fleet.js?v=w63owner2-r149-pr71';\nimport {streetBusPassengerDoor} from './city2d-traffic.js?v=w63owner2-r350-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-r838-shared-passenger-door';"
+    ],
+    [
+      "   const {elapsed,name,footX,footY,doorX,doorY}=held;\n   if(elapsed>=0&&elapsed<2400&&[footX,footY,doorX,doorY].every(Number.isFinite))\n    people.push({...rider(phase-elapsed,name),travel:'下车',step:walkStep(phase),\n     x:lerp(doorX,footX,elapsed/2400),y:lerp(doorY,footY,elapsed/2400)});",
+      "   const {elapsed,name}=held,access=streetBusPassengerDoor(b);\n   if(elapsed>=0&&elapsed<2400&&access?.alightOnly)\n    people.push({...rider(phase-elapsed,name),travel:'下车',step:walkStep(phase),\n     x:lerp(access.door.thresholdX,access.standing.x,elapsed/2400),\n     y:lerp(access.door.thresholdY,access.standing.y,elapsed/2400)});"
+    ],
+    [
+      "  if(!b.atStop||b.doors<.6||![b.footX,b.footY,b.doorX,b.doorY].every(Number.isFinite))continue;\n  const place=(person,u,travel)=>people.push({...person,travel,\n   x:lerp(b.footX,b.doorX,u),y:lerp(b.footY,b.doorY,u),step:travel==='候车'?0:walkStep(phase)});\n  if(!b.departureOnly&&t<2400&&phase-t>0)place(rider(phase-t,b.atStop),1-t/2400,'下车');\n  if(!b.alightOnly&&t>=2400)place(next,Math.max(0,(t-4000)/2400),t<4000?'候车':'上车');",
+      "  const access=streetBusPassengerDoor(b);\n  if(!access)continue;\n  const {standing,door}=access;\n  const place=(person,u,travel)=>people.push({...person,travel,\n   x:lerp(standing.x,door.thresholdX,u),y:lerp(standing.y,door.thresholdY,u),step:travel==='候车'?0:walkStep(phase)});\n  if(!b.departureOnly&&t<2400&&phase-t>0)place(rider(phase-t,b.atStop),1-t/2400,'下车');\n  if(!access.alightOnly&&t>=2400)place(next,Math.max(0,(t-4000)/2400),t<4000?'候车':'上车');"
+    ],
+    [
+      " const stopBuses=(buses||[]).filter(b=>!scheduled.handled.has(b)&&b?.stopped&&b.atStop&&(b.doors==null||b.doors>=.6)&&\n  [b.footX,b.footY,b.doorX,b.doorY].every(Number.isFinite));",
+      " const stopBuses=(buses||[]).filter(b=>!scheduled.handled.has(b)&&b?.stopped&&b.atStop)\n  .map(bus=>({bus,access:streetBusPassengerDoor(bus)})).filter(b=>b.access);"
+    ],
+    [
+      "  const bus=stopBuses.find(b=>owns(b.footX,b.footY));",
+      "  const heldBus=stopBuses.find(b=>owns(b.access.standing.x,b.access.standing.y));\n  const bus=heldBus?.bus,busAccess=heldBus?.access;"
+    ],
+    [
+      "  const platform=bus?{x:bus.footX,y:bus.footY,mode:'公交',vehicle:bus}",
+      "  const platform=bus?{...busAccess.standing,mode:'公交',vehicle:bus}"
+    ],
+    [
+      "   ?!!bus\n   :platform.mode",
+      "   ?!!bus&&!busAccess.alightOnly\n   :platform.mode"
+    ],
+    [
+      "   const vx=bus?.doorX??platform.vehicle.x??platform.x,vy=bus?.doorY??platform.vehicle.y??platform.y;",
+      "   const vx=busAccess?.door.thresholdX??platform.vehicle.x??platform.x,vy=busAccess?.door.thresholdY??platform.vehicle.y??platform.y;"
+    ]
+  ],
+  "site/city2d-apricot-civic-bus.js": [
+    [
+      "// At City Hall, unloading or the closed layover do not count as the",
+      "\n// Existing local passenger only: reconstruct the one original timetable\n// run from its saved exact arrival and currently verified physical table.\n// This does not issue a seat, fee, new trip, or formal transport proof.\nexport function civicFeederRideProof(ride,compiled,phase){\n if(ride?.key!==civicFeeder.key||compiled?.route?.key!==civicFeeder.key||\n    !Number.isFinite(phase)||!Number.isFinite(ride.arrivalPhase)||ride.vehicleId!=null||ride.line?.throughVehicle!=null)return null;\n const {route,period,hold,offset}=compiled,stops=route.stations;\n if(!Array.isArray(stops)||stops.length!==2||!Array.isArray(route.legs)||route.legs.length!==2||\n    ![period,hold,offset,route.cycleMs,route.legs[0].travel].every(Number.isFinite)||\n    period<=0||hold<0||Math.abs(hold+route.cycleMs-period)>.005)return null;\n const origin=stops.findIndex(p=>p.name===ride.from),target=stops[1-origin];\n if(origin<0||!target||target.name!==ride.to||ride.from===ride.to)return null;\n const arrival=ride.arrivalPhase,first=stopMs+route.legs[0].travel;\n const divisor=(arrival+offset-(origin?period:hold+first))/period;\n const cycle=Math.round(divisor);\n if(!Number.isSafeInteger(cycle)||cycle<0||Math.abs(divisor-cycle)*period>.005||\n    ride.cycle!=null&&ride.cycle!==cycle)return null;\n const departure=cycle*period-offset+hold+(origin?first:0);\n const expected=origin?(cycle+1)*period-offset:cycle*period-offset+hold+first;\n if(Math.abs(expected-arrival)>.005||phase<departure)return null;\n // An old accepted local ride lacked an explicit boarding phase. The exact\n // saved arrival selects its original run; sample that run's lawful door\n // window without manufacturing a new actual boarding time.\n const knownBoard=ride.boardedPhase!=null;\n const board=knownBoard?ride.boardedPhase:departure+1;\n if(!Number.isFinite(board)||board<departure||board>=departure+stopMs||phase<board)return null;\n const boarded=civicFeederAt(board,compiled);\n if(!boarded||boarded.route!==ride.key||boarded.cycle!==cycle||!boarded.stopped||\n    boarded.atStop!==ride.from||boarded.nextStop!==ride.to||\n    Math.abs(boarded.arrivalPhase-arrival)>.005)return null;\n if(phase<expected)return {cycle,arrived:false,curb:null};\n const sample=civicFeederAt(expected+Math.min(1,phase-expected),compiled);\n const arrived=sample?.stopped&&(origin\n  ?sample.cycle===cycle+1&&(sample.atStop===ride.to||sample.passengerLayover?.name===ride.to)\n  :sample.cycle===cycle&&sample.atStop===ride.to);\n if(!arrived||![target.footX,target.footY].every(Number.isFinite)||\n    sample.footX!==target.footX||sample.footY!==target.footY)return null;\n return {cycle,arrived:true,curb:{x:target.footX,y:target.footY}};\n}\n// At City Hall, unloading or the closed layover do not count as the"
+    ]
+  ]
+}
