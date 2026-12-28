@@ -371,3 +371,9 @@ CITY_NATIONAL=1 node --test --test-isolation=none test/{driving,route,region,cha
 ## S5 · 分散 50 人稳态 · 19:33 UTC
 
 接续 7bf2816d。9ee1511e 原副本 462 个文件逐一核实。node fixtures/load/run.mjs spread 50 1800 完整六阶段，50 人重连后全数在线，交接 70 次，步行更新 P95 为 111 毫秒，混合驾驶期间步行 P95 为 165 毫秒，车辆更新中位数 80 毫秒，10 次重取帧。0 超时、0 所有权冲突、0 残留，普通位置每秒 0.974 行。4 次步行转向仍在途时阶段已截止，未当作成功。原试验未覆盖真实画面。更新 [REPORT](evidence/load/REPORT.md) 和 steady-spread.json.gz，node --test --test-isolation=none test/load-summary.test.mjs 8/8。无运行时改动。下一步核对逐人抽检中混合负载各阶段归属及延迟。
+
+## S5 · LIFE-01/02/04/05、MASS-03/04/08/09 两组逐端复测 · 19:42 UTC
+
+接续 630ecc7e。按站长要求只完成在测项和最后 20 分钟日常复测，归档后暂停开发。仅更新[两组混合报告](evidence/load/MIXED.md)及 mixed-audit.json.gz。两次 node fixtures/load/run.mjs 分别传 daily 1000 300 和 gathering 1000 300，使用同一 492adc135585ca3ba2484491514b856197c5429a 副本。已用原 summary.mjs 的 pack、rows 和 mix 解包比对原记录与报告，2/2 一致。
+
+两组持续在线各 1,000 人，合计 334 笔原服务购物全部结清，逐端有效抽检 568,000 次，人数偏差和越权标识均为零。进退场窗口另列 31 轮。活动期间步行更新 P95 为 160 毫秒，车辆更新中位数 99 毫秒、P95 为 144 毫秒。日常和活动分别有 23 与 87 次转向在下一次转向前未观测到，活动组重取车辆帧 868 次。以上限于协议与隔离业务抽样。未改运行代码、开关和正式数据。下一步归档两人协议弱网结果。
