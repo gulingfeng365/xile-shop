@@ -42,7 +42,7 @@ export function mountFamilyConsole(root,{onRecovery,onChange,road}={}){
   const current=()=>!closed&&turn===revision;
   try{
    if(index===0)return await mountFamilyVehicles(host);
-   if(index===1)return await mountFamilyFinance(host,{onChange:()=>{if(current())onChange?.()}});
+   if(index===1)return await mountFamilyFinance(host,{road,onChange:()=>{if(current())onChange?.()}});
    const result=await mountFamilyHandoff(host,{renderFamilyDrive,road,onRecovery:v=>{if(current())onRecovery?.(v)}});
    if(!current()){result?.dispose();return false}
    handoff=result;

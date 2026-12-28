@@ -33,6 +33,9 @@ export function renderFamilyDrive(root,summary,submit,{memberLabel,expiryLabel,p
  if(['available','expired'].includes(summary.phase)&&memberLabel&&expiryLabel)
   add('strong',[memberLabel,purposeLabel,expiryLabel].filter(Boolean).join(' · '));
  add('p',copy,'margin:8px 0 16px');
+ if(summary.phase==='offered'&&summary.footing!==undefined){
+  add('p',summary.footing?'确认提车时将原地核对步行位置。':'请在实际车门一侧完成正式步行核验，再重新打开用车。');
+ }
  const status=add('div','','color:#8a301b');
  status.setAttribute('role','status');
  const buttons=[];

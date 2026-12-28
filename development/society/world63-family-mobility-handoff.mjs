@@ -5,6 +5,7 @@ import {createFamilySessionHandler,familyGatewayAuthority,familyVehiclePath} fro
 import {familyStopFields} from './world63-family-mobility-activities.mjs';
 import {readFamily} from './world63-family-mobility.mjs';
 import {readRegisteredVehicleKey} from './world63-registered-vehicle-key.mjs';
+import {confirmFooting} from './world63-family-mobility-footing.mjs';
 
 export const familyHandoffAuthority=Symbol('family vehicle assignment owner');
 export const familyHandoffPath=familyVehiclePath+'/use';
@@ -140,10 +141,13 @@ export function createFamilyHandoff({drive,readAssignment,mapLink=false}={},capa
   // They never replace authentication, a licence, a door proof or a CAS.
   const entries=await Promise.all(available.map(async op=>
    [op,await actionReference(q,selection,op,track?.sequence??walk?.sequence,walkFrame)]));
+  const pickup=mapLink===true&&!walk&&entries.find(([op])=>op==='preparePickup')?.[1];
+  const confirm=ref=>confirmFooting(env,identity,{kind:'door',owner:current.ownerKey,vehicle:selection.vehicleInstanceId},pickup,ref);
   if(!input){
    const labels=mine&&(available.includes('grant')||available.includes('renew'))?
     {memberLabel:selection.memberLabel,purposeLabel:purposeNames.get(q.intent?.purpose),expiryLabel:'剩余 '+Math.ceil((q.expires-q.worldMs)/1000)+' 游戏秒'}:null;
    return response({phase,labels,actions:Object.fromEntries(entries),
+    ...(pickup?{footing:await confirm(null)}:{}),
     ...(cabin?{cabin:{model:cabin.model,seat:cabin.seat??null,
      journey:await digest(['family-map',q.grant,selection.vehicleInstanceId])}}:{}),
     // Coordinates only to the current driver via their own session.
@@ -152,6 +156,10 @@ export function createFamilyHandoff({drive,readAssignment,mapLink=false}={},capa
      ...(mapLink===true?{journey:await digest(['family-map',walkFrame.grant,selection.vehicleInstanceId])}:{})}:null});
   }
   const op=entries.find(([,key])=>key===input.actionRef)?.[0];
+  if(!op&&pickup){
+   const saved=await confirm(input.actionRef);
+   return saved?response(saved):deny();
+  }
   if(!op||op==='sample')return deny();
   if(walking.includes(op)){
    const saved=await drive.familyArrival(db,walkFrame,{op,expected:walk.sequence},auth);

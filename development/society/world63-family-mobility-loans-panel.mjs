@@ -9,7 +9,7 @@ const choice={advance:'预还一期',due:'补缴到期款',payoff:'提前结清'
 export function unmountFamilyFinance(root){
  screens.get(root)?.abort();screens.delete(root);root.replaceChildren();
 }
-export async function mountFamilyFinance(root,{onChange}={}){
+export async function mountFamilyFinance(root,{onChange,road}={}){
  if(!root?.ownerDocument)return false;
  unmountFamilyFinance(root);
  const controller=new AbortController(),{signal}=controller;
@@ -38,7 +38,8 @@ export async function mountFamilyFinance(root,{onChange}={}){
   status.setAttribute('role','status');
   const buttons=[];
   let check=null,pending=false;
-  const enable=()=>buttons.forEach(b=>{b.disabled=pending||!!check&&!check.checked;b.style.opacity=b.disabled?'.55':'1'});
+  const waitingForFoot=!!(road&&offer?.footing===null);
+  const enable=()=>buttons.forEach(b=>{b.disabled=pending||waitingForFoot||!!check&&!check.checked;b.style.opacity=b.disabled?'.55':'1'});
   const action=(text,ref,done)=>{
    requireValue(typeof ref==='string'&&/^[a-f0-9]{64}$/.test(ref));
    const button=add('button',text,'display:block;width:100%;min-height:46px;padding:.65rem;border-radius:8px;'+
@@ -47,15 +48,23 @@ export async function mountFamilyFinance(root,{onChange}={}){
    button.addEventListener('click',async()=>{
     if(!active()||pending||button.disabled||box.parentNode!==root)return;
     pending=true;enable();
-    status.textContent='正在核对本次交易…';
+    let atCounter=!!(offer?.footing&&road);
+    status.textContent=atCounter?'正在原地核对到店位置…':'正在核对本次交易…';
     try{
+     if(atCounter){
+      await road.confirmPosition(offer.footing,load);
+      requireValue(active()&&box.parentNode===root&&(!check||check.checked));
+      atCounter=false;status.textContent='位置已核对，正在办理购车…';
+     }
      const response=await load(ref);requireValue(response.ok===true);
+     requireValue(response.stationary!==true);
      const latest=await load();paint(latest,done);
      if(active()&&typeof onChange==='function')onChange();
     }catch{
      if(active()&&box.parentNode===root){
       pending=false;enable();
-      status.textContent='结果待核对。请刷新账单，或用原订单重试。';
+      status.textContent=atCounter?'到店位置未确认，本次未提交购车。请在车行重新打开车款。':
+       '结果待核对。请刷新账单，或用原订单重试。';
      }
     }
    });
@@ -66,6 +75,10 @@ export async function mountFamilyFinance(root,{onChange}={}){
    add('h3',name);
    add('p','含税费与保险 '+amount(total),'font-size:1.25rem;font-weight:700');
    add('p','预计每月用车 '+amount(monthlyCost)+'。车辆交付后停在车行，须本人到店确认。');
+   if(road&&Object.hasOwn(offer,'footing')){
+    add('p',waitingForFoot?'请先沿地图步行至车行，在正式步行位置核验后重新打开车款。':
+     '可先阅读条款。点击确认后，将核对原地步行位置再提交这笔订单。');
+   }
    if(loan){
     const {principal,down,termWeeks,periods,aprBps,totalDue,installment,lastInstallment}=loan;
     requireValue(loan.kind==='bank'&&[4,8,12].includes(termWeeks)&&aprBps===1200&&

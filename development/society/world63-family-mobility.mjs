@@ -304,7 +304,8 @@ async function stageTrade(db,context,body,input,selectionFamily){
    foot=next;
   }
  }
- const batch=[familyReceipt(db,family,{uid,request,command:body,delta,foot,title:delivery,rights}),
+ const batch=[familyReceipt(db,family,{uid,request,command:body,delta,foot,title:delivery,rights,
+   streetConfirmation:context.streetConfirmation===true}),
   ...write(uid)];
  return {batch,delta,version:version+1};
 }

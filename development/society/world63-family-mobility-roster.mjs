@@ -94,26 +94,29 @@ export function verifiedTradeFamily(db,q,family){
 // readVerifiedFormalObserver already checked the immutable motion receipt.
 // Require the very same head and its original two-second deadline at commit.
 // Do not extend it by another two seconds starting at the time of the quote.
-function freshFoot(family,uid,proof){
+function freshFoot(family,uid,proof,streetConfirmation){
  if(!proof)return {sql:'1',bind:[]};
  if(proof.source!=='server-owned-motion-receipt'||proof.uid!==uid||
    proof.epochId!==family.epochId||proof.epochAt!==family.epochAt||proof.worldVersion!==family.worldVersion)
    throw Error('步行凭证与家庭不匹配');
- return {sql:`EXISTS(SELECT 1 FROM world63_formal_motion_heads WHERE epoch_id=? AND epoch_at=?
+ const street=streetConfirmation?`AND EXISTS(SELECT 1 FROM society_presence p
+   WHERE p.actor=h.subject_key AND p.room='street' AND p.vehicle=0 AND p.x=h.x AND p.y=h.y
+    AND CAST(unixepoch('subsec')*1000 AS INTEGER) BETWEEN p.seen-50 AND p.seen+2000)`:'';
+ return {sql:`EXISTS(SELECT 1 FROM world63_formal_motion_heads h WHERE epoch_id=? AND epoch_at=?
   AND subject_kind='player' AND subject_key=? AND cid=? AND generation=? AND topology_hash=?
   AND seq=? AND last_request=? AND x=? AND y=?
-  AND CAST(unixepoch('subsec')*1000 AS INTEGER) BETWEEN real_ms-50 AND real_ms+2000)`,
+  AND CAST(unixepoch('subsec')*1000 AS INTEGER) BETWEEN real_ms-50 AND real_ms+2000 ${street})`,
   bind:[proof.epochId,proof.epochAt,uid,proof.actorCid,proof.actorGeneration,proof.topologyHash,
    proof.receiptRevision,proof.receiptId,...proof.position]};
 }
 
 // Use in the same atomic batch as writeState. A stale relation deliberately
 // fails the request_id NOT NULL check so neither a balance nor an entity changes.
-export function familyReceipt(db,family,{uid,request,command,delta=0,foot=null,title=null,rights=[],activeSelection=null}){
+export function familyReceipt(db,family,{uid,request,command,delta=0,foot=null,title=null,rights=[],activeSelection=null,streetConfirmation=false}){
  const snapshot=snapshots.get(family);
  const selected=activeSelection==null?{sql:'1',bind:[]}:
   {sql:'EXISTS(SELECT 1 FROM world63_family_use_members_v1 WHERE actor=? AND selection=?)',bind:[uid,activeSelection]};
- const at=freshFoot(family,uid,foot),unique=postingGuard(uid,title),fence=familyRightsFence(family,rights);
+ const at=freshFoot(family,uid,foot,streetConfirmation),unique=postingGuard(uid,title),fence=familyRightsFence(family,rights);
  if(!snapshot||snapshot.db!==db||!valid(uid)||!valid(request)||!Number.isSafeInteger(delta)||
    !family.members.some(m=>m.sourceKind==='player'&&m.sourceKey===uid))throw Error('未核验的家庭主体');
  return db.prepare(`INSERT INTO society_receipts(actor,request_id,command,delta,version,world_ms)

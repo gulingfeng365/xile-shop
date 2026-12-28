@@ -94,14 +94,18 @@ export function createFamilySessionHandler(operation,serve,capability){
    // checks took time, the original motion service must approve one real
    // hold at the unchanged head. Never create an anchor, accept a client
    // position, revive a stale arrival or change the 2 s commit fence.
-   if(post&&(operation==='finance'||operation==='use'))identity.confirmInPlace=async foot=>{
-    if(foot?.uid!==uid||foot.source!=='server-owned-motion-receipt')return null;
+   if(post&&(operation==='finance'||operation==='use'))identity.readAtConfirmation=async()=>{
     const current=await identify(env,uid);
-    if(!current||!same(current.subject,identity.subject))return null;
+    return current&&same(current.subject,identity.subject)?current.motion:null;
+   };
+   if(identity.readAtConfirmation)identity.confirmInPlace=async foot=>{
+    if(foot?.uid!==uid||foot.source!=='server-owned-motion-receipt')return null;
+    const current=await identity.readAtConfirmation();
+    if(!current)return null;
     const requestId=crypto.randomUUID();
     const result=await stepFormalPlayerMotion(env,uid,{requestId,expectedSeq:foot.receiptRevision,direction:'hold'},
-     current.motion,formalMotionEncounterAuthority);
-    return result.ok&&result.head?.lastRequest===requestId?current.motion:null;
+     current,formalMotionEncounterAuthority);
+    return result.ok&&result.head?.lastRequest===requestId?current:null;
    };
    const response=await serve(env,identity,input,request);
    if(post||!response.ok)return response;

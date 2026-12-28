@@ -6,22 +6,34 @@ import {end} from '../development/society/world63-family-mobility-driving-fixtur
 import {withFamilyPage} from './world63-family-mobility-page-fixture.mjs';
 
 await withFamilyPage(async ({s,login,worker,api,open,panel,page,visible,family,action,check,sizes,posts,tag,missing,errors,debug})=>{
- const {offer}=await s.view('/finance');
- await s.atDealer();
- assert.equal((await s.call('/finance',0,{actionRef:offer.actionRef})).status,200);
+ async function place(i){
+  const door=await login(i);
+  const r=await worker.fetch(new Request(origin+api,{headers:{cookie:s.cookies[i],'X-Xile-Map-Mode':'national-63'}}),s.env);
+  assert.equal(r.status,200);
+  const {visualReturnScope:scope}=await r.json();
+  assert.match(scope,/^[a-f0-9]{64}$/);
+  const initial={version:2,mode:'national-63',scene:'street',x:Math.round(door.x),y:Math.round(door.y)};
+  await page.addInitScript(({scope,initial})=>{
+   const key='xile.world63.visual-return.v1:'+scope;
+   if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify(initial));
+  },{scope,initial});
+  await s.atDealer(i);
+ }
+ await place(0);
+ await open();
+ await action('车款').click();await check('银行贷款 600 元');
+ await visible('可先阅读条款');
+ const consent=action('原地确认贷款购车');
+ assert.ok(await consent.isDisabled());
+ await family.getByRole('checkbox').check();
+ await page.waitForTimeout(2100);
+ await consent.click();await visible('当前结清金额');
  const bought=await s.read();
+ assert.ok(bought.car);assert.equal(bought.loans,1);
+ assert.deepEqual(posts,['/finance','/finance']);
  await s.license();await s.approve(await s.plan());
- await s.send(0,'grant');
- const door=await login(1);
- const r=await worker.fetch(new Request(origin+api,{headers:{cookie:s.cookies[1],'X-Xile-Map-Mode':'national-63'}}),s.env);
- assert.equal(r.status,200);
- const {visualReturnScope:scope}=await r.json();
- assert.match(scope,/^[a-f0-9]{64}$/);
- const initial={version:2,mode:'national-63',scene:'street',x:Math.round(door.x),y:Math.round(door.y)};
- await page.addInitScript(({scope,initial})=>{
-  const key='xile.world63.visual-return.v1:'+scope;
-  if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify(initial));
- },{scope,initial});
+ await action('用车').click();await action('同意本次用车').click();await visible('已获一次用车授权');
+ await place(1);
  const cabin=page.locator('canvas[data-family-drive="driving"][data-car="true"]');
  const close=async()=>{
   await page.keyboard.press('Escape');
@@ -32,7 +44,8 @@ await withFamilyPage(async ({s,login,worker,api,open,panel,page,visible,family,a
   .bind(s.driver).first();
  await open();
  await action('用车').click();await check('已获一次用车授权');
- await s.atDealer(1);
+ await visible('确认提车时将原地核对步行位置');
+ await page.waitForTimeout(2100);
  await action('在车门提车').click();await visible('已核验车门');
  await action('上车出发').click();await visible('行驶中');
  await cabin.waitFor({state:'attached'});
@@ -82,6 +95,6 @@ await withFamilyPage(async ({s,login,worker,api,open,panel,page,visible,family,a
  assert.deepEqual([after.stock,after.loans,after.payments,after.car],[1,1,0,bought.car]);
  assert.deepEqual(errors,[]);
  assert.deepEqual(missing.filter(([path])=>path.includes('/family-vehicles')),[]);
- console.log(JSON.stringify({tag,sizes,originalPresence:true,realKeys:true,reload:true,oneTitle:true,
+ console.log(JSON.stringify({tag,sizes,originalPresence:true,delayedPurchase:true,delayedPickup:true,realKeys:true,reload:true,oneTitle:true,
   reverse:end.x-traveled.x,parked:true,posts:posts.length,errors,missing}));
 },{mapLink:true});

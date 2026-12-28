@@ -23,7 +23,8 @@ export async function mountFamilyHandoff(root,{renderFamilyDrive,onRecovery,road
   // when the user closes this disposable panel.
   return requestFamilyUse(actionRef,road&&actionRef?undefined:signal.signal);
  };
- const card=()=>({phase:view.phase,actions:moving?[]:Object.keys(view.actions)});
+ const card=()=>({phase:view.phase,footing:road?view.footing:undefined,
+  actions:moving?[]:Object.keys(view.actions).filter(op=>op!=='preparePickup'||!road||view.footing!==null)});
  function render(){
   const snapshot=view;
   renderFamilyDrive(root,card(),async op=>{

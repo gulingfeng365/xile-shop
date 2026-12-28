@@ -66,7 +66,7 @@ export function createFamilyVehicleRuntime({site,bank=site,manifestId,readModes,
  };
  const routes=new Map([
   [familyVehiclePath,createFamilyVehicleGateway({readAccess,readRegistry},familyGatewayAuthority)],
-  [familyFinancePath,createFamilyFinance({manifestId,bank,readPeers},familyFinanceAuthority)],
+  [familyFinancePath,createFamilyFinance({manifestId,bank,readPeers,mapLink},familyFinanceAuthority)],
   [familyHandoffPath,createFamilyHandoff({drive,readAssignment,mapLink},familyHandoffAuthority)]
  ]);
  const dispatch=createFamilyDispatch({manifestId},familyDispatchAuthority);

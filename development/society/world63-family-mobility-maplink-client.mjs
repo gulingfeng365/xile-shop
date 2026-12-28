@@ -127,11 +127,18 @@ export function createFamilyRoad(host,request=requestFamilyUse){
    if(current(t)&&['parking','committing'].includes(t.state)){t.state='driving';host.hold(false)}
   }
  }
+ async function confirmPosition(ref,read){
+  const scope=host.scope();
+  check(!trip&&scope&&ref&&await host.refresh()&&host.scope()===scope);
+  const held=await read(ref);
+  check(held.ok&&held.stationary===true&&!trip&&host.scope()===scope);
+  return scope;
+ }
  async function submit(op,view,read){
   const action=view.actions[op];
   check(action);
   if(op==='preparePickup'){
-   const scope=host.scope();
+   const scope=Object.hasOwn(view,'footing')?await confirmPosition(view.footing,read):host.scope();
    check(!trip&&scope);
    return host.withSample(()=>{
     check(!trip&&host.scope()===scope);
@@ -148,5 +155,5 @@ export function createFamilyRoad(host,request=requestFamilyUse){
    });
   }finally{await reconcile(t)}
  }
- return {show,ack,submit,beforeSample,active:()=>current(trip)&&trip.state==='driving'};
+ return {show,ack,submit,confirmPosition,beforeSample,active:()=>current(trip)&&trip.state==='driving'};
 }

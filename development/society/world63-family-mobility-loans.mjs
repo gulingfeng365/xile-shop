@@ -3,6 +3,7 @@
 import {readVehicleLoanQuote} from './world63-family-mobility-demand.mjs';
 import {readMarketSelection,familyMarketOffice,takeStock} from './world63-family-mobility-market.mjs';
 import {prepareFamilyTrade} from './world63-family-mobility.mjs';
+import {confirmFooting} from './world63-family-mobility-footing.mjs';
 import {familyCheckoutEvidence} from './world63-family-mobility-checkout.mjs';
 import {createFamilySessionHandler,familyGatewayAuthority,familyVehiclePath} from './world63-family-mobility-gateway.mjs';
 
@@ -178,14 +179,15 @@ async function replay(db,q,ref){
    WHERE p.actor=? AND p.action_ref=? AND c.cid=? AND c.generation=? LIMIT 1`,
   q.uid,'family-order-'+ref,q.cid,q.generation,q.epochId,q.epochAt,q.uid,ref,q.cid,q.generation);
 }
-export function createFamilyFinance({bank,manifestId,readPeers}={},authority){
+export function createFamilyFinance({bank,manifestId,readPeers,mapLink=false}={},authority){
  if(authority!==familyFinanceAuthority||!bank?.fetch||!manifestId||typeof readPeers!=='function')return null;
  // Collapse simultaneous identical requests within this binding. Other
  // workers and late retries use the durable receipt, never this map.
  const inflight=new WeakMap();
- async function settle(env,{subject,clock,motion,confirmInPlace:confirmAtDealer},input,request){
+ async function settle(env,identity,input,request){
+  const {subject,clock,motion,confirmInPlace:confirmAtDealer}=identity;
   const db=env.XILE_DB,readLoan=originalBankReader(bank,request,env);
-  const q={...subject,manifestId,world:motion.map,motion,processedClock:clock,confirmAtDealer,
+  const q={...subject,manifestId,world:motion.map,motion,processedClock:clock,confirmAtDealer,streetConfirmation:mapLink===true,
    processedMs:clock.processedWorldMs,clockRunning:true};
   const ref=input?.actionRef;
   const done=replayed=>reply({ok:true,replayed});
@@ -198,6 +200,12 @@ export function createFamilyFinance({bank,manifestId,readPeers}={},authority){
     await pay(db,q,current,choice);
    }else{
     const order=await purchase(db,{...q,peers:await readPeers(env,subject)},readLoan);
+    if(mapLink===true&&order&&ref!==order.offer.actionRef){
+     const {model,city}=order.s.terms;
+     const confirmation=await confirmFooting(env,identity,{kind:'dealer',model,city},order.offer.actionRef,ref??null);
+     if(ref)return confirmation?.stationary===true?reply(confirmation):reply({error:'check-again'},409);
+     order.offer.footing=confirmation;
+    }
     if(!ref)return reply({bill:null,offer:order?.offer??null});
     ok(order?.offer.actionRef===ref);
     await buy(db,q,order);
@@ -215,10 +223,14 @@ export function createFamilyFinance({bank,manifestId,readPeers}={},authority){
   const pending=inflight.get(db),key=JSON.stringify([identity.subject,input.actionRef]);
   if(pending.has(key)){
    const first=await pending.get(key);
-   return first.ok?reply({ok:true,replayed:true}):reply({error:'check-again'},409);
+   return first.ok?reply({ok:true,replayed:true,...(first.stationary?{stationary:true}:{})}):reply({error:'check-again'},409);
   }
   const result=settle(env,identity,input,request);
-  pending.set(key,result);
+  const receipt=result.then(async response=>{
+   const value=await response.clone().json();
+   return {ok:response.ok&&value.ok===true,stationary:value.stationary===true};
+  }).catch(()=>({ok:false}));
+  pending.set(key,receipt);
   try{return await result}finally{pending.delete(key)}
  },familyGatewayAuthority);
 }
