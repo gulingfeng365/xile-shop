@@ -132,7 +132,11 @@ export function createFamilyRoad(host,request=requestFamilyUse){
   check(action);
   if(op==='preparePickup'){
    const scope=host.scope();
-   check(!trip&&scope&&await host.refresh()&&host.scope()===scope);
+   check(!trip&&scope);
+   return host.withSample(()=>{
+    check(!trip&&host.scope()===scope);
+    return read(action);
+   });
   }
   if(op==='park')return park(view,read);
   if(op!=='depart')return read(action);

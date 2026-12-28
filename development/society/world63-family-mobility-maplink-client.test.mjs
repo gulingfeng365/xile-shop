@@ -91,3 +91,13 @@ test('a different journey, moving car or changed account cannot confirm a stop',
  await assert.rejects(stop(s.view));
  assert.deepEqual(s.posts,['depart']);
 });
+
+test('door confirmation stays inside the serialized position request',async()=>{
+ let locked=false,posts=0;
+ const host={scope:()=>1,withSample:async fn=>{locked=true;try{return await fn()}finally{locked=false}}};
+ const road=createFamilyRoad(host);
+ await road.submit('preparePickup',{actions:{preparePickup:'door'}},async ref=>{
+  assert.ok(locked);assert.equal(ref,'door');posts++;return {ok:true};
+ });
+ assert.equal(posts,1);assert.equal(locked,false);
+});
