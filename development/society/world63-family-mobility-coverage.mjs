@@ -284,9 +284,30 @@ export async function openFamilyCoverage({scope,c38,readMobility=null}={},author
  // A job total needs every distinct partition from this reader at one head.
  // Never accept JSON totals, overlapping arbitrary windows or altered rows.
  function combineOwned(rows,token){
+  return aggregate(rows,token,false);
+ }
+ // Origin is the C38 selection stratum, never the household's parking
+ // address. Only this reader can attribute a verified slot to a district.
+ function combineByOrigin(rows,token){
+  return aggregate(rows,token,true);
+ }
+ function aggregate(rows,token,geographic){
   if(token!==familyCoverageAuthority||!Array.isArray(rows)||rows.length!==slots.length)return fail('incomplete-job');
   const positions=new Set(),marks=new Map(),ids=new Set();
+  const areas=new Map(),cities=new Map(),approvals=new Map();
   let total,activity;
+  function bucket(map,key,row){
+   if(!map.has(key)){
+    const group=blank(0,0,row.worldVersion,row.worldMs);
+    delete group.start;
+    if(row.activity)group.activity={...row.activity,activePeople:0,excludedPeople:0,personMs:0};
+    map.set(key,group);
+   }
+   const group=map.get(key);
+   group.count++;
+   addSummary(group,row);
+   if(row.activity)for(const k of ['activePeople','excludedPeople','personMs'])group.activity[k]+=row.activity[k];
+  }
   for(const value of rows){
    const record=ownedReads.get(value);
    if(!record||JSON.stringify(record.row)!==JSON.stringify(value))return fail('unverified-read');
@@ -298,7 +319,20 @@ export async function openFamilyCoverage({scope,c38,readMobility=null}={},author
     activity=record.activity;
     if(activity)total.activity={...row.activity,activePeople:0,excludedPeople:0,personMs:0};
    }
-   if(JSON.stringify(activity)!==JSON.stringify(record.activity))return fail('mixed-activity');
+   const origin=slots[row.start].originDistrict;
+   if(geographic){
+    // Different districts may have distinct signed approvals, but never
+    // mix time intervals, sequences or ticked and unticked partitions.
+    if(!!activity!==!!record.activity||activity&&
+      !same(activity,record.activity,['sequence','fromWorldMs','throughWorldMs']))return fail('mixed-activity');
+    if(activity){
+     const id=record.activity.activityApprovalId;
+     if(approvals.has(origin)&&approvals.get(origin)!==id)return fail('mixed-activity');
+     approvals.set(origin,id);
+    }
+    bucket(areas,origin,row);
+    bucket(cities,districts.get(origin).city,row);
+   }else if(JSON.stringify(activity)!==JSON.stringify(record.activity))return fail('mixed-activity');
    if(activity)for(const key of ['activePeople','excludedPeople','personMs'])total.activity[key]+=row.activity[key];
    if(!same(total,row,['worldVersion','worldMs']))return fail('mixed-head');
    for(const [id,mark] of receipts){
@@ -315,9 +349,22 @@ export async function openFamilyCoverage({scope,c38,readMobility=null}={},author
   if(activity&&(total.activity.activePeople!==total.modelOnlyPeople||
     total.activity.activePeople+total.activity.excludedPeople!==total.selectedPeople||
     !nat(total.activity.personMs)))return fail('activity-conflict');
-  return finish(total);
+  if(!geographic)return finish(total);
+  const summarize=v=>{
+   const result=finish(v);
+   const complete=result.ok&&result.verifiedMembers===result.selectedPeople&&
+    result.registered.households===result.verifiedHouseholds;
+   return {...result,completeFleet:!!complete,
+    allRegistered:complete?result.registered.vehicles:null,
+    allVisible:complete&&result.visible.households===result.verifiedHouseholds?result.visible.vehicles:null};
+  };
+  const collect=map=>[...map.keys()].sort((a,b)=>typeof a==='number'?a-b:a.localeCompare(b))
+   .map(origin=>({origin,...summarize(map.get(origin))}));
+  const byDistrict=collect(areas),byCity=collect(cities),summary=summarize(total);
+  if(!summary.ok||[...byDistrict,...byCity].some(v=>!v.ok))return fail('coverage-conflict');
+  return {ok:true,summary,byDistrict,byCity,authorizesAssets:false,writes:0};
  }
- return Object.freeze({partitions:slots.length,read,readOwned,readCommitted,combineOwned});
+ return Object.freeze({partitions:slots.length,read,readOwned,readCommitted,combineOwned,combineByOrigin});
 }
 
 // Compose independently deployed #990 and #997 readers. No inferred UID, no
