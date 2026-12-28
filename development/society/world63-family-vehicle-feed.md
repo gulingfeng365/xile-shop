@@ -11,3 +11,20 @@
 - `node --test development/society/world63-family-vehicle-feed-core.test.mjs`：实际 Node24 SQLite :memory: 6/6，执行新 SQL 与真实状态分流，测试隔离字段表/上游依赖 fixture；不是 Workerd、不冒充实际生产名册/产权 owner 的端到端测试。当前依赖原正式模块源码在 canonical，wrapper 未接 Worker，待真实完整物理源和合法调用方后做精确运行验收。
 
 #1011、#990 与 #1003/1007 原完整功能仍 open。已发布 R816 本人 slot 与 R820 规划参考可继续共存；不得用本适配冒充全国完整家庭车辆实际送达。
+## 全国按户读取
+
+默认入口保留三类来源各 256 条的稀疏保护。新增服务器专用 readIndexedPrivateFamilyRoster 与 readIndexedFamilyVehicleFeed，使用相同身份、当前户、变更事件、世界版本与双读校验。仍限制一户 16 人。家庭查询使用纪元与家庭 ID 表达式索引。车牌与实例号各查玩家和 NPC 一次，每次至多取两个匹配。按同一主体去重，两个主体即冲突。租赁、缺字段和确认空栏保持分列。
+
+原表不迁移。候选 familyFeedIndexCandidates 包含一条家庭及两条 NPC 索引。playerTitlePrerequisites 对应 #997 两条原索引，若已有则复用。仅在统一队列核对 DDL、正式规模成本和备份后方能装配。没有自动建表或建索引。查询依赖的具名索引缺失时返回未知，不回退全表扫描。停用时切回稀疏读取入口，保留所有正式资产和凭证，索引移除由数据库持有方另行评估。
+
+复验命令为 FAMILY_INDEX_LOAD=1 MINIFLARE_MODULE=/path/to/miniflare/dist/src/index.js node development/society/world63-family-vehicle-feed-core.test.mjs 。SQLite 60 万条匿名负载核对查询计划及末行重号。隔离 Workerd D1 玩家、NPC、成员各增加 16,384 行，读取器直接 SQL 读取 42 → 44 行。使用原 society_entities 主键，成员及车籍外部依赖为测试提供器，其内部成本未计。只证明按户原登记栏查询，不证明全国完整产权或地图位置。
+
+## 当前家庭全国汇总
+
+在授权、固定不变的原库只读快照中，调用 openFamilyVehicleStock(db,pin,familyVehicleReadAuthority,{readRegistry})。pin 使用已核对的 epochId、epochAt、manifestId、worldVersion、worldMs。readRegistry 可传 #1325 的 createFamilyRegistry 实例，缺省只核对登记栏。每次 await reader.advance(4) 读最多四户，按当前家庭键继续。读到 done 才提供合计。游标只在服务器内存存活，进程退出须从新快照重新开始。不可在每帧运行，不得让网页传户号、版本或读权限。
+
+同户成员不会被分到两页。成员总量、事件数、C38 撤销、初始化纪元与世界版本前后复核。变更、证据矛盾或索引失效时丢弃本次结果。必须用不可变快照，分页之间的检查不能替代数据库快照隔离。没有当前户号者计入 unlinkedPeople，未实体化者进入 unmaterializedPeople。原区及城市按当前家庭的最小原人口序号归类，不是停车地址。每个地区空栏、未知、自有、在租、租期已满独立统计。缺少完整权属来源时 registeredOwned 和 visible 保持未知，零个观测个案不代表全区无车。
+
+完整读取需要交叉核对每一辆车的实例、车主、代际、租赁性质、户号和同一世界版本。全国总量只有原 2,500 万人完整关联，产权和地图分别覆盖全部现行户时才可见。历史 13,227,834 户模型不参与当前分母。详见 world63-family-vehicle-feed-stock.mjs。只返回计数，绝不输出原成员、车牌、车辆或家庭标识。
+
+独立运行上节 Workerd D1 命令。合入 #1325 的组合树另执行 CITY_NATIONAL=1 FAMILY_MOBILITY_INTEGRATION=1 node development/society/world63-family-vehicle-feed-core.test.mjs ，复用原民事事件、车行、银行、停车及产权读取，验证无车至两车、成员迁户与回售。没有对线上全库运行。回退只停调用及丢弃批次，不清除账目或原登记。

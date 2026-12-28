@@ -1,6 +1,7 @@
 // Internal current household vehicle-scope reader. No HTTP, DDL, grants or writes.
 // Extracted read-only roster from #997 and corrected #1011 NULL semantics.
-// Sparse groups only until household/vehicle expression indexes are installed.
+// Default stays sparse. The opt-in path requires original-table indexes.
+import {indexedFamilyVehicleRead,indexedMembers,indexedTitleCount} from './world63-family-vehicle-feed-index.mjs';
 const fields=['epochId','epochAt','householdId','manifestId','worldVersion','worldMs'];
 const tuple=q=>fields.map(k=>q[k]??null);
 const valid=x=>typeof x==='string'&&!!x&&x.trim()===x&&x.length<=128;
@@ -9,7 +10,7 @@ const nat=x=>Number.isSafeInteger(x)&&x>=0;
 const same=(a,b,keys)=>keys.every(k=>a?.[k]===b?.[k]);
 const read=(db,sql,...a)=>db.prepare(sql).bind(...a).first();
 export const familyVehicleReadAuthority=Symbol('server-only household vehicle coverage');
-const snapshotSQL=`WITH pin(epoch,stamp,hid,manifest,version,ms) AS (VALUES(?,?,?,?,?,?)),
+const snapshotSQL=indexed=>`WITH pin(epoch,stamp,hid,manifest,version,ms) AS (VALUES(?,?,?,?,?,?)),
  roster AS (
  SELECT p.ordinal,p.cid,p.generation,p.revision,p.state_hash digest,p.source_kind kind,p.source_key actor,
    a.source_ordinal sourceOrdinal,a.origin_district district,p.last_world_ms lastMs,
@@ -18,7 +19,7 @@ const snapshotSQL=`WITH pin(epoch,stamp,hid,manifest,version,ms) AS (VALUES(?,?,
      AND e.world_version<=s.version AND e.world_ms<=s.ms AND json_extract(e.next_state_json,'$.household')=s.hid
      AND e.revision=(SELECT max(b.revision) FROM society_pop_events b WHERE b.epoch_id=s.epoch AND b.epoch_at=s.stamp
        AND b.ordinal=p.ordinal AND b.event_type='household')) AS verified
- FROM pin s JOIN society_pop_members p ON p.epoch_id=s.epoch AND p.epoch_at=s.stamp
+ FROM pin s ${indexed?indexedMembers:'JOIN society_pop_members p'} ON p.epoch_id=s.epoch AND p.epoch_at=s.stamp
  LEFT JOIN world63_c38_alias_index a ON p.source_kind='generated-npc' AND a.manifest_id=s.manifest
    AND EXISTS(SELECT 1 FROM world63_c38_allocation_manifest x WHERE x.manifest_id=s.manifest AND x.epoch_id=s.epoch AND x.epoch_at=s.stamp)
    AND a.formal_ordinal=p.ordinal AND a.formal_cid=p.cid AND a.generation=p.generation
@@ -37,7 +38,7 @@ const snapshotSQL=`WITH pin(epoch,stamp,hid,manifest,version,ms) AS (VALUES(?,?,
    WHERE EXISTS(SELECT 1 FROM world63_c38_allocation_manifest m WHERE m.manifest_id=s.manifest AND m.epoch_id=s.epoch AND m.epoch_at=s.stamp)
    AND NOT EXISTS(SELECT 1 FROM world63_c38_allocation_revocations r WHERE r.manifest_id=s.manifest))`;
 
-const readSnapshot=(db,q)=>db.prepare('SELECT ('+snapshotSQL+') AS value').bind(...tuple(q)).first();
+const readSnapshot=(db,q,indexed)=>db.prepare('SELECT ('+snapshotSQL(indexed)+') AS value').bind(...tuple(q)).first();
 
 const sparseSQL=`SELECT
  (SELECT count(*) FROM (SELECT 1 FROM society_pop_members WHERE epoch_id=? AND epoch_at=? LIMIT 257)) members,
@@ -54,8 +55,8 @@ const countSQL=`SELECT
  (SELECT count(*) FROM society_npc_economic_principals WHERE json_valid(actor_json) AND
   (json_extract(actor_json,'$.caravan.vehicleInstanceId')=?1 OR json_extract(actor_json,'$.caravan.plate')=?2)) AS n`;
 const tupleOf=(m)=>({epochId:m.epochId,epochAt:m.epochAt,ordinal:m.ordinal});
-async function roster(db,pin,deps){
- const {value}=await readSnapshot(db,pin)??{};if(!value)return null;
+async function roster(db,pin,deps,indexed){
+ const {value}=await readSnapshot(db,pin,indexed)??{};if(!value)return null;
  const rows=JSON.parse(value),members=[];
  if(!Array.isArray(rows)||rows.length<1||rows.length>16||new Set(rows.map(x=>x[0])).size!==rows.length||new Set(rows.map(x=>x[1]+':'+x[2])).size!==rows.length)return null;
  const first=await read(db,`SELECT manifest_id id,district,member_count n,members_json roster
@@ -99,7 +100,7 @@ async function holder(db,pin,m,deps){
  if(row?.r!==v.actorRevision)return {record:'holder-unverified',raw:null,revision:null};
  return {record:Object.hasOwn(v.actor,'caravan')?'recorded':'missing',raw:Object.hasOwn(v.actor,'caravan')?JSON.stringify(v.actor.caravan):null,revision:v.actorRevision};
 }
-async function slots(db,pin,members,deps){
+async function slots(db,pin,members,deps,indexed){
  const rows=[];
  for(const m of members){
   const h=await holder(db,pin,m,deps);let status=h.record;
@@ -110,7 +111,7 @@ async function slots(db,pin,members,deps){
    else{
     const title=deps.registeredOwner(car);
     if(!title||!deps.privatePassenger(car.model)||!['own','rental'].includes(title.role))status='record-unverified';
-    else if((await read(db,countSQL,car.vehicleInstanceId,car.plate))?.n!==1)status='duplicate-or-unverified';
+    else if((await read(db,indexed?indexedTitleCount:countSQL,car.vehicleInstanceId,car.plate))?.n!==1)status='duplicate-or-unverified';
     else status=title.role==='own'?'observed-private-owned-slot':car.rentedUntil>pin.worldMs?'observed-active-rental-slot':'observed-expired-rental-slot';
    }
   }
@@ -122,21 +123,39 @@ async function slots(db,pin,members,deps){
 // member CIDs, account keys, plate, vehicle instance, coordinates or pickup IDs.
 // caller must already be the authorized private household owner/batch owner;
 // no public request body or inferred spouse/home/contact can create this scope.
-export function createFamilyVehicleFeed(deps,authority){
+export function createFamilyVehicleFeed(deps,authority,mode){
+ const indexed=mode===indexedFamilyVehicleRead;
  if(authority!==familyVehicleReadAuthority||!['readMember','readNpc','registeredOwner','vehicleInstanceId','privatePassenger'].every(k=>typeof deps?.[k]==='function'))return null;
- return async function readFamilyVehicleFeed(db,pin){
+ return async function readFamilyVehicleFeed(db,pin,expected){
   try{
    if(!db?.prepare||!valid(pin?.epochId)||!positive(pin.epochAt)||!valid(pin.householdId)||!valid(pin.manifestId)||!positive(pin.worldVersion)||!positive(pin.worldMs)||pin.worldMs<pin.epochAt)return null;
-   const sparse=await read(db,sparseSQL,pin.epochId,pin.epochAt);
-   if(!sparse||![sparse.members,sparse.people,sparse.npc].every(n=>nat(n)&&n<=256))return {ok:false,reason:'indexed-household-and-vehicle-owner-required'};
-   const family=await roster(db,pin,deps);if(!family)return null;
-   const observed=await slots(db,pin,family.members,deps);
-   const after=await roster(db,pin,deps);
+   const sparse=indexed?null:await read(db,sparseSQL,pin.epochId,pin.epochAt);
+   if(!indexed&&(!sparse||![sparse.members,sparse.people,sparse.npc].every(n=>nat(n)&&n<=256)))return {ok:false,reason:'indexed-household-and-vehicle-owner-required'};
+   const family=await roster(db,pin,deps,indexed);if(!family)return null;
+   const observed=await slots(db,pin,family.members,deps,indexed);
+   const after=await roster(db,pin,deps,indexed);
    if(!after||after.value!==family.value||after.first!==family.first||JSON.stringify(after.members)!==JSON.stringify(family.members)||
-      JSON.stringify(await slots(db,pin,after.members,deps))!==JSON.stringify(observed))return null;
+      JSON.stringify(await slots(db,pin,after.members,deps,indexed))!==JSON.stringify(observed))return null;
+   // Compare inside the private reader so aggregate outputs never carry
+   // identifiers. Equal counts alone cannot prove the same vehicle.
+   let matchedRegistry;
+   if(expected!==undefined){
+    const seen=new Set();
+    matchedRegistry=Array.isArray(expected)&&observed.every((slot,i)=>{
+     if(slot.status==='explicit-empty-slot')return true;
+     const tenure=slot.status==='observed-private-owned-slot'?'owned':
+      ['observed-active-rental-slot','observed-expired-rental-slot'].includes(slot.status)?'rental':null;
+     if(!tenure)return false;
+     const id=JSON.parse(slot.raw).vehicleInstanceId;
+     if(seen.has(id))return false;
+     seen.add(id);
+     return expected.some(c=>c.id===id&&c.tenure===tenure&&c.householdId===pin.householdId&&
+      same(c.owner,family.members[i],['cid','generation']));
+    })&&seen.size===expected.length;
+   }
    const total=k=>observed.filter(v=>v.status===k).length;
    const empty=total('explicit-empty-slot'),owned=total('observed-private-owned-slot'),rental=total('observed-active-rental-slot'),expired=total('observed-expired-rental-slot');
-   return {ok:true,scope:'private-current-formal-household-registered-caravan-slots',worldVersion:pin.worldVersion,worldMs:pin.worldMs,
+   return {ok:true,...(expected===undefined?{}:{matchedRegistry}),scope:'private-current-formal-household-registered-caravan-slots',worldVersion:pin.worldVersion,worldMs:pin.worldMs,
     members:family.members.length,explicitEmptySlots:empty,observedPrivateOwnedSlots:owned,observedActiveRentalSlots:rental,observedExpiredRentalSlots:expired,
     unknownSlots:family.members.length-empty-owned-rental-expired,completeSlotRead:family.members.length===empty+owned+rental+expired,
     householdOwnedVehicles:null,householdRentalVehicles:null,wholeFleetCoverage:false,parkingOccupancy:null,mapVisibleVehicles:null,licensedDrivers:null,grantsDriving:false};
@@ -147,14 +166,15 @@ export function createFamilyVehicleFeed(deps,authority){
 // For a separately authorized internal household owner (e.g. purchasing).
 // Returns fresh private roster only to a server-side caller. Never public JSON.
 // Uses the same exact current household proof and bounded sparse population scan.
-export function createPrivateFamilyRosterReader(deps,authority){
+export function createPrivateFamilyRosterReader(deps,authority,mode){
+ const indexed=mode===indexedFamilyVehicleRead;
  if(authority!==familyVehicleReadAuthority||typeof deps?.readMember!=='function')return null;
  return async (db,pin)=>{
   try{
    if(!db?.prepare||!valid(pin?.epochId)||!positive(pin.epochAt)||!valid(pin.householdId)||!valid(pin.manifestId)||!positive(pin.worldVersion)||!positive(pin.worldMs)||pin.worldMs<pin.epochAt)return null;
-   const sparse=await read(db,sparseSQL,pin.epochId,pin.epochAt);
-   if(!sparse||![sparse.members,sparse.people,sparse.npc].every(n=>nat(n)&&n<=256))return null;
-   const a=await roster(db,pin,deps),b=a&&await roster(db,pin,deps);
+   const sparse=indexed?null:await read(db,sparseSQL,pin.epochId,pin.epochAt);
+   if(!indexed&&(!sparse||![sparse.members,sparse.people,sparse.npc].every(n=>nat(n)&&n<=256)))return null;
+   const a=await roster(db,pin,deps,indexed),b=a&&await roster(db,pin,deps,indexed);
    if(!a||!b||a.value!==b.value||a.first!==b.first||JSON.stringify(a.members)!==JSON.stringify(b.members))return null;
    return Object.freeze({pin:Object.freeze({...Object.fromEntries(fields.map(k=>[k,pin[k]]))}),members:Object.freeze(a.members.map(m=>Object.freeze({...m})))});
   }catch{return null}
