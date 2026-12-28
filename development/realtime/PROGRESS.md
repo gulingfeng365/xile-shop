@@ -333,3 +333,9 @@ CITY_NATIONAL=1 node --test --test-isolation=none test/{public-floor,plaza,inter
 接续 5ff60d53。固定 8621fb1c 运行 node fixtures/load/run.mjs hot 1000 300 "$OUT" 60 0。与此前同规模记录对比，纯步行 P95 从 217 降至 121ms，转向输入到对端数据 P95 从 388 降至 217ms。五阶段步行最大 P95 为换区 177ms，驾驶中位 73ms。普通位置每秒写 27.077 行，驾驶另计。2,000 次连接，超时、双写、收尾视野差及残留均为 0。重连 P95 由 329 增至 902ms，80 次方向变化未在下一次转向前观察到。[逐阶段实测及限制](evidence/load/REPORT.md#千人热点公开街面复测)。
 
 node --test --test-isolation=none test/load-summary.test.mjs 7/7。只归档实测，未开正式服务。端到端画面、长时运行及其他城市保护仍须分开验收。下一步原双浏览器注入网络观测。
+
+## S5 · LIFE-01/10 双端实际画面与时钟误差 · 19:19 UTC
+
+接续 cdc9a32c。抽取原 fixtures/load/clients.mjs 的单向有序抖动和重传试验为 fixtures/load/transport.mjs。fixtures/{map-channel,map-walk}.mjs 及 test/{map-walk,load-wave}.test.mjs 共用相同链路和计数器。未修改正式网络、控制规则或现场账号。按原环境 XLRT_WALK_NETWORK=normal XLRT_REAL=1 node --test --test-isolation=none test/map-walk.test.mjs 双端 1/1。node --test --test-isolation=none test/{load-wave,channel,interpolation}.test.mjs 11/11。
+
+[首次 RTT 60ms 实测](evidence/NETWORK.md)输入到画面 P95 270.59ms，按键到画面 P95 304.35ms，要求未满足。301 个原地图子步一致，失焦松手，停步后两端位置偏差 0，断开后一次新建连恢复。未注入时工具按原测试执行。下一步检查长时间静止后的本人首帧和近场首次位置，保留原失败样本。

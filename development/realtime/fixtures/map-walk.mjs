@@ -2,12 +2,20 @@ import {bundle} from './miniflare.mjs';
 import {decode,encode} from './packed.mjs';
 import {activeRoom} from './terrain.mjs';
 import {mapChannel} from './map-channel.mjs';
+import {transport} from './load/transport.mjs';
+import {unit} from './load/scenarios.mjs';
 import {time} from './instrument.mjs';
 
-export function walkTrial({wireTime=()=>0}={}){
+export function walkTrial({wireTime=()=>0,network}={}){
+ const counters={attempts:0,retransmit:0};
+ let next=512;
+ const link=network?()=>({
+  up:transport(network,unit(next++),counters),
+  down:transport(network,unit(next++),counters)
+ }):null;
  const events=[[],[]];
  const a=mapChannel({
-  wireTime,create:activeRoom,
+  wireTime,link,create:activeRoom,
   onGrant(r,c,p){
    if(c.actor.vehicle!==p.vehicle||c.actor.room!==p.room)return r.close(c,'access');
    r.confirm(c,{...p,x:c.actor.x,y:c.actor.y,vx:c.actor.vx,vy:c.actor.vy});
@@ -62,5 +70,5 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){walking.ca
   }
  });
  const timer=setInterval(()=>{for(const room of a.areas.values())room.sim.tick(room)},10);
- return {...a,events,end:()=>clearInterval(timer)};
+ return {...a,events,counters,end:()=>clearInterval(timer)};
 }

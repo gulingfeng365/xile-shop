@@ -6,6 +6,7 @@ import {createRequire} from 'node:module';
 import {Channel} from '../../src/channel.mjs';
 import {validView,countVisible} from '../../src/interest.mjs';
 import {PATH} from '../../src/protocol.mjs';
+import {transport} from './transport.mjs';
 import {purchases} from './purchases.mjs';
 import {code,index,mixes,slots,roleAt,input,mode,phaseList,now,metrics,unit} from './scenarios.mjs';
 
@@ -24,23 +25,7 @@ const handshakes=Object.fromEntries(['warmup',...phaseList(scenario),'drain'].ma
 const step=t=>mode(scenario,t-start,duration);
 const run=t=>start&&t>=start&&t<start+duration;
 function issue(o,k){o[k]=(o[k]||0)+1}
-function transit(){
- let arrival=0;
- const waiting=[];
- function release(){
-  while(waiting[0]?.ready)waiting.shift().send();
- }
- return (at,send)=>{
-  const jitter=network.jitter*(rand()-.5);
-  const retry=rand()<network.loss;
-  if(retry)totals.retransmit++;
-  totals.attempts++;
-  const due=arrival=Math.max(at+network.rtt/2+jitter,arrival)+(retry?Math.max(network.rtt,100):0);
-  const packet={ready:false,send};
-  waiting.push(packet);
-  setTimeout(()=>{packet.ready=true;release()},Math.max(0,Math.ceil(due-at)));
- };
-}
+const transit=()=>transport(network,rand,totals);
 const business=mixes[scenario]?purchases({scenario,roster,port,token,origin,transit}):null;
 function socket(i){
  const begin=now(),band=!start?'warmup':run(begin)?step(begin):'drain',stats=handshakes[band];

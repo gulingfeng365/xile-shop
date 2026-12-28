@@ -9,7 +9,7 @@ import {member,testMap} from './connection.mjs';
 import {time} from './instrument.mjs';
 
 export function mapChannel({extra='',options='',onStart='',create=opt=>new Region(opt),
- onGrant=(r,c,p)=>r.confirm(c,p),modify=()=>{},record=()=>{},wireTime=()=>0,observeHttp=null}={}){
+ onGrant=(r,c,p)=>r.confirm(c,p),modify=()=>{},record=()=>{},wireTime=()=>0,link=null,observeHttp=null}={}){
  const grants=new Map(),areas=new Map(),channels=new Map(),counts={opens:0,up:0,down:0,bytes:0};
  const patch=files=>{
   files['/xlrt.js']=encode(bundle('../src/display.mjs'));
@@ -86,12 +86,17 @@ export function mapChannel({extra='',options='',onStart='',create=opt=>new Regio
    if(!areas.has(key))areas.set(key,create({key,bounds:testMap,current:q=>[...grants.values()].some(
     g=>g?.handle===q.handle&&g.room===q.room),now:time}));
    const r=areas.get(key);
-   const later=(fn,dt)=>dt>0?setTimeout(fn,dt):fn();
+   const transport=link?.(index);
+   const later=(fn,way)=>{
+    if(transport)return transport[way](time(),fn);
+    const dt=wireTime(way);
+    return dt>0?setTimeout(fn,dt):fn();
+   };
    const c=r.connect(p,{
     send(q){
      counts.down++;counts.bytes+=Buffer.byteLength(q);
      record(index,'down',q);
-     later(()=>ws.send(q),wireTime('down'));
+     later(()=>{if(!transport||!c.closed)ws.send(q)},'down');
     },close(code,reason){void ws.close({code,reason}).catch(()=>{})}
    });
    counts.opens++;channels.set(index,{r,c,ws});
@@ -99,8 +104,9 @@ export function mapChannel({extra='',options='',onStart='',create=opt=>new Regio
     const joined=c.ready;
     counts.up++;record(index,'up',msg);
     if(!r.receive(c,msg)||!joined&&c.ready)r.broadcast();
-   },wireTime('up')));
+   },'up'));
    ws.onClose(()=>{
+    transport?.up.close();transport?.down.close();
     if(channels.get(index)?.c===c)channels.delete(index);
     r.close(c);r.broadcast();
    });
