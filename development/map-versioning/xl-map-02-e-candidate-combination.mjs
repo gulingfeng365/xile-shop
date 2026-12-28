@@ -31,7 +31,7 @@ function contribution(ref,impact,block){
  if(![before,after,delta,impact.after.candidateGrossM2,impact.after.candidateFunctionalRooms].every(finite)||before<=0||after<=0||Math.abs(after-before-delta)>1e-6||impact.after.candidateGrossM2<=0||impact.after.candidateFunctionalRooms<0)throw Error('candidate area mismatch');
  const cap=impact.after.capacityScenario;
  if(cap!==null&&(!finite(cap.areaScenarioUnits)||cap.areaScenarioUnits<0||typeof cap.unit!=='string'||!cap.unit||typeof cap.policyId!=='string'||!cap.policyId))throw Error('bad scenario units');
- return {districtId:d,buildingId:ref.buildingId,exclusiveKey:ref.exclusiveKey,ownerReferenceDigest:ref.ownerReferenceDigest,impactDigest:digest,sourceFootprintM2:before,candidateFootprintM2:after,footprintDeltaM2:delta,candidateGrossM2:impact.after.candidateGrossM2,candidateFunctionalRooms:impact.after.candidateFunctionalRooms,capacityScenario:cap?{policyId:cap.policyId,unit:cap.unit,areaScenarioUnits:cap.areaScenarioUnits}:null,transport,formalCapacity:null};
+ return {districtId:d,buildingId:ref.buildingId,exclusiveKey:ref.exclusiveKey,ownerReferenceDigest:ref.ownerReferenceDigest,impactDigest:digest,sourceFootprintM2:before,candidateFootprintM2:after,footprintDeltaM2:delta,candidateGrossM2:impact.after.candidateGrossM2,candidateFunctionalRooms:impact.after.candidateFunctionalRooms,capacityScenario:cap?{policyId:cap.policyId,unit:cap.unit,areaScenarioUnits:cap.areaScenarioUnits}:null,transport,reviewDisposition:transport&&transport.reason!=='land-rights-and-full-route-unverified'?'blocked-owner-or-physical-review':'candidate-only-unverified',formalCapacity:null};
 }
 export function createCandidateCombination({baseSnapshotDigest,verifyStage,resolvePhysicalReference,readImpact,readTransportBlock}={}){
  if(!hex(baseSnapshotDigest)||[verifyStage,resolvePhysicalReference,readImpact,readTransportBlock].some(x=>typeof x!=='function'))throw Error('owner readers required');
@@ -74,7 +74,7 @@ export function createCandidateCombination({baseSnapshotDigest,verifyStage,resol
    if(groupCache.has(id))return structuredClone(groupCache.get(id));
    const rows=[...group(id).values()].sort((a,b)=>a.buildingId.localeCompare(b.buildingId)),sum=k=>rows.length?rows.reduce((n,r)=>n+r[k],0):null;
    const scenarios=new Map();for(const r of rows)if(r.capacityScenario){const v=r.capacityScenario,key=JSON.stringify([v.policyId,v.unit]);const x=scenarios.get(key)??{policyId:v.policyId,unit:v.unit,knownCandidates:0,areaScenarioUnits:0};x.knownCandidates++;x.areaScenarioUnits+=v.areaScenarioUnits;scenarios.set(key,x)}
-   const result={scope:'candidate-combination-impact-v1',id,digest:h(rows),selectedPhysicalCandidates:rows.length,sourceFootprintM2:sum('sourceFootprintM2'),candidateFootprintM2:sum('candidateFootprintM2'),footprintDeltaM2:sum('footprintDeltaM2'),candidateGrossM2:sum('candidateGrossM2'),candidateFunctionalRooms:sum('candidateFunctionalRooms'),scenarioGroups:[...scenarios.values()],unknownScenarioCandidates:rows.filter(r=>!r.capacityScenario).length,observedTransportBlocks:rows.filter(r=>r.transport?.status==='observed-block').length,unknownTransport:rows.filter(r=>!r.transport||r.transport.status==='unknown').length,formalCapacity:null,formalWriteAuthorized:false};
+   const result={scope:'candidate-combination-impact-v1',id,digest:h(rows),selectedPhysicalCandidates:rows.length,sourceFootprintM2:sum('sourceFootprintM2'),candidateFootprintM2:sum('candidateFootprintM2'),footprintDeltaM2:sum('footprintDeltaM2'),candidateGrossM2:sum('candidateGrossM2'),candidateFunctionalRooms:sum('candidateFunctionalRooms'),scenarioGroups:[...scenarios.values()],unknownScenarioCandidates:rows.filter(r=>!r.capacityScenario).length,observedTransportBlocks:rows.filter(r=>r.transport?.status==='observed-block').length,unknownTransport:rows.filter(r=>!r.transport||r.transport.status==='unknown').length,blockedCandidateReviews:rows.filter(r=>r.reviewDisposition==='blocked-owner-or-physical-review').length,candidateReviews:rows.map(r=>({buildingId:r.buildingId,districtId:r.districtId,ownerReferenceDigest:r.ownerReferenceDigest,transportReviewDigest:r.transport?.evidenceDigest??null,disposition:r.reviewDisposition,reason:r.transport?.reason??'transport-evidence-unavailable',activationEligible:false})),formalCapacity:null,formalWriteAuthorized:false};
    groupCache.set(id,result);return structuredClone(result);
   }
  });
@@ -92,10 +92,10 @@ function page(v,pin){
  const rows=(o)=>Object.entries(o).map(([k,x])=>'<tr><th>'+esc(k)+'</th><td>'+esc(fmt(x))+'</td></tr>').join('');
  const parent=map.get(v.id)?.parentId;
  const target=id=>route+'/preview?'+new URLSearchParams({scopeId:id,...pin});
- return '<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>多个候选影响审阅</title><style>body{font:16px system-ui;background:#f5f7fb;max-width:820px;padding:16px;margin:auto;color:#1a2b40}section{background:white;padding:12px;margin:12px 0}table{table-layout:fixed;width:100%;border-collapse:collapse}th,td{overflow-wrap:anywhere;text-align:left;padding:7px;border-bottom:1px solid #ddd}a{padding:8px;display:inline-block}p,h1{overflow-wrap:anywhere}</style><h1>多个候选影响审阅 · '+esc(v.id)+'</h1>'+(parent?'<a href="'+esc(target(parent))+'">查看上级候选影响</a>':'')+'<p>仅同一 A 影子阶段内互斥排除后的已选物理方案，视觉修改不改变容量。未选择方案不进入计算；不与基础地图样本、C/D候选统计相加。</p><section><h2>选中候选影响</h2><table>'+rows({原地图对应占地:v.sourceFootprintM2,候选占地:v.candidateFootprintM2,占地变化:v.footprintDeltaM2,候选楼面:v.candidateGrossM2,候选功能房间:v.candidateFunctionalRooms,选中物理方案:v.selectedPhysicalCandidates,正式容量:v.formalCapacity,交通存在观察阻塞:v.observedTransportBlocks,交通未知:v.unknownTransport,情景未知:v.unknownScenarioCandidates})+'</table></section><section><h2>按政策和单位分开的候选面积情景</h2>'+(v.scenarioGroups.length?v.scenarioGroups.map(x=>'<table>'+rows(x)+'</table>').join(''):'<p>未知，未推算正式服务。</p>')+'</section>'+(v.districtContext?'<section><h2>本区原模型、C/D候选背景（独立，不计入选中方案）</h2><table>'+rows(v.districtContext)+'</table></section>':'')+'<p>选中候选摘要 '+esc(v.digest)+'</p></html>';
+ return '<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>多个候选影响审阅</title><style>body{font:16px system-ui;background:#f5f7fb;max-width:820px;padding:16px;margin:auto;color:#1a2b40}section{background:white;padding:12px;margin:12px 0}table{table-layout:fixed;width:100%;border-collapse:collapse}th,td{overflow-wrap:anywhere;text-align:left;padding:7px;border-bottom:1px solid #ddd}a{padding:8px;display:inline-block}p,h1{overflow-wrap:anywhere}</style><h1>多个候选影响审阅 · '+esc(v.id)+'</h1>'+(parent?'<a href="'+esc(target(parent))+'">查看上级候选影响</a>':'')+'<p>仅同一 A 影子阶段内互斥排除后的已选物理方案，视觉修改不改变容量。未选择方案不进入计算；不与基础地图样本、C/D候选统计相加。</p><section><h2>选中候选影响</h2><table>'+rows({原地图对应占地:v.sourceFootprintM2,候选占地:v.candidateFootprintM2,占地变化:v.footprintDeltaM2,候选楼面:v.candidateGrossM2,候选功能房间:v.candidateFunctionalRooms,选中物理方案:v.selectedPhysicalCandidates,正式容量:v.formalCapacity,交通存在观察阻塞:v.observedTransportBlocks,交通未知:v.unknownTransport,阻止或缺证候选:v.blockedCandidateReviews,情景未知:v.unknownScenarioCandidates})+'</table></section><section><h2>按政策和单位分开的候选面积情景</h2>'+(v.scenarioGroups.length?v.scenarioGroups.map(x=>'<table>'+rows(x)+'</table>').join(''):'<p>未知，未推算正式服务。</p>')+'</section>'+(v.districtContext?'<section><h2>本区原模型、C/D候选背景（独立，不计入选中方案）</h2><table>'+rows(v.districtContext)+'</table></section>':'')+(v.rejectedCandidates.length?'<section><h2>拒绝/缺证，未暂存、未选择</h2>'+v.rejectedCandidates.map(r=>'<p>'+esc(r.buildingId)+' · '+esc(r.districtId)+' · '+esc(r.reason)+'</p>').join('')+'</section>':'')+(v.candidateReviews.length?'<section><h2>审阅选中方案（无建设批准）</h2>'+v.candidateReviews.map(r=>'<p>'+esc(r.buildingId)+' · '+esc(r.reason)+'</p>').join('')+'</section>':'')+'<p>选中候选摘要 '+esc(v.digest)+'</p></html>';
 }
-export function createCandidateCombinationPreviewHandler({authorize,readCurrentPin,readGroup,readDistrictContext}={}){
- if([authorize,readCurrentPin,readGroup,readDistrictContext].some(f=>typeof f!=='function'))throw Error('owner scoped readers required');
+export function createCandidateCombinationPreviewHandler({authorize,readCurrentPin,readGroup,readDistrictContext,readRejectedCandidates=()=>[]}={}){
+ if([authorize,readCurrentPin,readGroup,readDistrictContext,readRejectedCandidates].some(f=>typeof f!=='function'))throw Error('owner scoped readers required');
  return async req=>{
   const u=new URL(req.url),preview=u.pathname===route+'/preview';
   if(!preview&&u.pathname!==route)return deny(404);if(req.method!=='GET')return deny(405);
@@ -107,6 +107,7 @@ export function createCandidateCombinationPreviewHandler({authorize,readCurrentP
    if(!equalPin(pin,await readCurrentPin()))return deny(409);
    const v=await readGroup(scopeId,pin);
    const c=map.get(scopeId)?.tier==='district'?await readDistrictContext(scopeId,pin):null;
+   const rejected=await readRejectedCandidates(scopeId,pin);
    if(!equalPin(pin,await readCurrentPin()))return deny(409);
    if(await authorize(req,{scopeId,pin})!==true)return deny(403);
    if(!equalPin(pin,await readCurrentPin()))return deny(409);
@@ -117,8 +118,18 @@ export function createCandidateCombinationPreviewHandler({authorize,readCurrentP
     districtContext={modelPopulation:c.modelPopulation,reviewOnlyCandidateFloors:c.reviewOnlyCandidateFloors,candidateBedPlaces:c.candidateBedPlaces,baseCandidateSchoolAreaPlaces:c.baseCandidateSchoolAreaPlaces,formalCapacity:null};
     if(Object.values(districtContext).some(x=>x!==null&&(!finite(x)||x<0)))return deny(503);
    }
-   const payload={...v,districtContext,pin};
+   if(!Array.isArray(rejected)||rejected.some(r=>r.scope!=='rejected-candidate-review-v1'||r.revision!==pin.revision||!lineage(r.districtId)?.includes(scopeId)||r.staged!==false||r.selected!==false||r.formalCapacity!==null||r.activationEligible!==false||r.formalWriteAuthorized!==false||!hex(r.ownerReferenceDigest)||!hex(r.transportReviewDigest)))return deny(503);
+   const rejectedCandidates=rejected.map(r=>({buildingId:r.buildingId,districtId:r.districtId,reason:r.reason,ownerReferenceDigest:r.ownerReferenceDigest,transportReviewDigest:r.transportReviewDigest,staged:false,selected:false,formalCapacity:null}));
+   const payload={...v,districtContext,rejectedCandidates,pin};
    return new Response(preview?page(payload,pin):JSON.stringify(payload),{headers:{...headers,'Content-Type':preview?'text/html; charset=utf-8':'application/json; charset=utf-8'}});
   }catch{return deny(503)}
  };
+}
+
+// Separate rejected owner-candidate preflight: never enters A staged/selected
+// index or group totals. Exact B receipt and owner candidate pin required.
+export function describeRejectedCandidate({reference,review,verifyOwnerReference}={}){
+ if(typeof verifyOwnerReference!=='function'||verifyOwnerReference(reference)!==true||!lineage(reference?.districtId)||!hex(reference.ownerReferenceDigest)||review?.id!==reference.buildingId||review.districtId!==reference.districtId||review.sourcePin?.candidateDigest!==reference.ownerReferenceDigest||review.sourcePin.sourceRevision!==reference.revision||review.status!=='blocked'||review.activationEligible!==false||review.actualRights!==null||review.formalWriteAuthorized!==false||review.actualOperatingCapacity!==null)return null;
+ const {reviewDigest,...core}=review;if(!hex(reviewDigest)||h(core)!==reviewDigest)return null;
+ return {scope:'rejected-candidate-review-v1',revision:reference.revision,districtId:reference.districtId,buildingId:reference.buildingId,ownerReferenceDigest:reference.ownerReferenceDigest,transportReviewDigest:reviewDigest,reason:review.reason,staged:false,selected:false,formalCapacity:null,activationEligible:false,formalWriteAuthorized:false};
 }
