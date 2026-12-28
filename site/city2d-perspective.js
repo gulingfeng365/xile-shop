@@ -64,16 +64,27 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
  let heading=initial,drag=null,lastX=0,steps=0,walking=0,frame=0,w=0,h=0,ratio=1;
  let lastActorX,lastActorY,painted=0;
  const turn=amount=>{heading+=amount};
+ // First-person camera owns only its drag pointer; left-thumb walking
+ // and any other contacts keep their independent input lifetimes.
+ const finishDrag=(id,release)=>{
+  if(drag===null||id!==drag)return;
+  drag=null;
+  if(release)try{
+   if(canvas.hasPointerCapture?.(id))canvas.releasePointerCapture(id);
+  }catch{/* The browser may have implicitly released this pointer. */}
+ };
  canvas.onpointerdown=e=>{
-  if(drag!=null)return;
-  drag=e.pointerId;lastX=e.clientX;canvas.setPointerCapture(drag);
+  if(drag!==null||e.button!==0)return;
+  try{canvas.setPointerCapture(e.pointerId)}catch{return}
+  drag=e.pointerId;lastX=e.clientX;
  };
  canvas.onpointermove=e=>{
   if(e.pointerId!==drag)return;
   turn((e.clientX-lastX)*.007);
   lastX=e.clientX;
  };
- canvas.onlostpointercapture=()=>{drag=null};
+ canvas.onpointerup=canvas.onpointercancel=e=>finishDrag(e.pointerId,true);
+ canvas.onlostpointercapture=e=>finishDrag(e.pointerId,false);
  function frameView({x,y,room,world,people,props,item,aiming,shot,hit,night,nightMix=Number(night),t}){
   if(t-frame<24&&w)return;
   frame=t;
@@ -296,7 +307,8 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
   canvas.dataset.paintMs=(performance.now()-started).toFixed(2);
  }
  return {frame:frameView,turn,heading:()=>heading,dispose(){
-  canvas.onpointerdown=canvas.onpointermove=canvas.onlostpointercapture=null;
+  if(drag!==null)finishDrag(drag,true);
+  canvas.onpointerdown=canvas.onpointermove=canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=null;
  }};
 }
 
