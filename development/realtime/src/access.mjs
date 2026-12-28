@@ -20,7 +20,7 @@ export function validGrant(p,bounds,wall){
 // Public projection is a whitelist. No session, account, location history,
 // queue, inventory, house key or private activity is sent to a peer.
 export function basic(p){
- return {alias:p.alias,x:p.x,y:p.y,vehicle:p.vehicle};
+ return {alias:p.alias,x:p.x,y:p.y,vehicle:p.vehicle,...(p.vx==null?{}:{vx:p.vx,vy:p.vy})};
 }
 export function inScope(a,b){
  return a.world===b.world&&a.room===b.room&&a.alias!==b.alias;

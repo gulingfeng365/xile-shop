@@ -79,3 +79,10 @@ LIFE-01/05/10 对 map、presence 与会话，S1–3；02/07 对库存、收银�
 - 接续 f2eba882。src/channel.mjs 管理 off、握手、只读对照、全量、实时、补缺和断线退避，src/display.mjs 仅切换绘制源。fixtures/browser.mjs、map-channel.mjs 只在内存版 /open-world 放行指定回环 WS 路径并由 Playwright 拦截，保留 HTTP 和原登录。原 R849 正式 CSP 与入口不改，正式接线需由统一合入方增加同源 WSS 白名单。这里的浏览器和上次 Workerd 分别验证，未做线上端到端。
 - `CITY_NATIONAL=1 node --test --test-isolation=none test/{channel,gateway,region}.test.mjs` 10/10。加上前述浏览器变量、MINIFLARE_PACKAGE、XLRT_REAL=1 跑 test/map-channel.test.mjs，1/1、14.54 秒。[双账号记录](evidence/s1-map.json) 4 次打开含切换与重连，下行 10 帧共 3584 字节。两端确认一人，停用后连续 1550ms 无新实时包，恢复原显示且区域连接为零。LIFE-10 补渲染和关停，LIFE-05 原范围不变。
 - 首轮发现浏览器 Web API 作为对象方法调用异常，已改定时器绑定。原账号互见需等待双端心跳。试玩夹具缺正式 visualReturnScope，confirmedFooting 始终为 false，实测切换前后不变且 walkingFresh 有效，不伪造凭证。无正式授权、订阅、数据库或发布变更。MASS、RT 和容量仍依原索引待验。下一步 S2 原地图步行、预测和插值。
+
+## S2 · 原地图定步校验 · 13:29 UTC
+
+接续 675d3c5e。新增 src/{foot,step}.mjs 与 fixtures/terrain.mjs、test/step.test.mjs。沿用 city2d-geometry.blocker、city2d-journey-guide.footGait 和 city2d-traffic.pedestrianVehicleBlocked。原服务提供角色、门禁、服装影响后的体能、动态道路实体和特殊地面，没有地面授权时保守停止。影子位置只用于同步，禁止回写或作为通行证明。
+
+- 服务器 10ms 固定子步，步行每 100ms、奔跑请求每 50ms 唤醒，输入过期 360ms 自动停，挂起不追赶。输入仅含单位方向、按键和序号。路段按原手动 X/Y 滑动和至多 2 地图单位扫掠。试验客户端的默认步速为每秒 160 地图单位，正式室外按原 footGait 缩放，不用试玩速度给正式角色加速。无有效体能许可时不能跑。
+- `CITY_NATIONAL=1 node --test --test-isolation=none test/{step,channel,gateway,region}.test.mjs` 15/15。新增 5 项覆盖同一时刻 15 个输入、斜走、急停掉头、挂起、墙边滑动、权限撤回、特殊房间及车辆占用。LIFE-01/05 有隔离规则证据。RT-03 仅移动部分。跨区目前止于边界，交给 S3。其他项沿用上表。下一步校正、插值、双端原路线实测。

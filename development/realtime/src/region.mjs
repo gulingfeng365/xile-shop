@@ -2,7 +2,7 @@ import {Budget,VERSION,LEASE_MS,HELLO_MS,MAX_DOWN,generation,parseFrame} from '.
 import {validGrant,regionKey,basic,inScope,sameActor} from './access.mjs';
 
 const encoder=new TextEncoder();
-const identical=(a,b)=>a&&a.x===b.x&&a.y===b.y&&a.vehicle===b.vehicle;
+const identical=(a,b)=>a&&a.x===b.x&&a.y===b.y&&a.vehicle===b.vehicle&&a.vx===b.vx&&a.vy===b.vy;
 function nearby(c,peers){
  const visible=new Map(),p=c.actor;
  for(const other of peers.values()){
