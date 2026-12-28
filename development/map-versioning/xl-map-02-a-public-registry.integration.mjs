@@ -7,13 +7,10 @@ import fs from 'node:fs';
 import {createMapManifestReader} from './xl-map-02-a-manifest.mjs';
 import {createCandidateBoundaryLocator} from './xl-map-02-a-boundary.mjs';
 import {manifest,map} from './xl-map-02-a-object-delta-fixture.mjs';
-import {createDevelopmentMapObjectResolver} from './xl-map-02-a-objects.mjs';
-import {districtSites} from '../../site/city2d-development.js';
+import {buildNationalPublicRegistry} from './xl-map-02-a-registry-builder.mjs';
 import {capitals} from '../../site/city2d-cities.js';
 import {federalAvenueBus} from '../../site/city2d-federal-bus.js';
 import {createPublicMapRegistry,comparePublicRegistryRevisions,pinPublicRegistryDependencies,validatePublicRegistryDependencies,createRegistryBoundReader} from './xl-map-02-a-public-registry.mjs';
-import {adaptResidentialPublicDirectory,adaptNonresidentialSurvey,adaptPublicAccessInventory,adaptSurveyedTransferEndpoints,
- readSourceRoadCatalogue,readSourceTransitMarkers,adaptDevelopmentObjects} from './xl-map-02-a-registry-sources.mjs';
 const required=['XL_MAP_C_DIRECTORY','XL_MAP_C_NATIONAL_SOURCE','XL_MAP_C_COMMIT','XL_MAP_C_ARCHIVE','XL_MAP_D_SURVEY','XL_MAP_D_ARCHIVE','XL_MAP_D_READER','XL_MAP_D_COMMIT','XL_MAP_B_ACCESS','XL_MAP_B_TRANSFER','XL_MAP_B_ADMIN_ROAD','XL_MAP_B_COMMIT'];
 for(const name of required)if(!process.env[name])throw Error('Exact owner input required: '+name);
 const C=await import(process.env.XL_MAP_C_DIRECTORY),cn=await import(process.env.XL_MAP_C_NATIONAL_SOURCE);
@@ -39,16 +36,10 @@ test('exact original B/C/D public catalogue adapters, all 296 districts and sour
    if(e)endpoints.push(e);
  }
  const pin={world:manifest.world,revision:sourceRevision,manifestDigest:manifest.manifestDigest};
- const developmentResolver=createDevelopmentMapObjectResolver({manifest,map,ownerPin:{sourceRevision,sourceGeometryVersion:manifest.sourceGeometryVersion,manifestDigest:manifest.manifestDigest}});
- const development=adaptDevelopmentObjects(districtSites.map(x=>developmentResolver.resolveMapObject({...pin,id:x.id})),{sourceRevision,sourceCommit:sourceRevision});
- const cat=[
-   adaptResidentialPublicDirectory(directory,{sourceRevision,sourceCommit:process.env.XL_MAP_C_COMMIT}),
-   adaptNonresidentialSurvey(survey,{sourceRevision,sourceCommit:process.env.XL_MAP_D_COMMIT}),
-   adaptPublicAccessInventory(access,{sourceRevision,sourceCommit:process.env.XL_MAP_B_COMMIT}),
-   adaptSurveyedTransferEndpoints(endpoints,{sourceRevision,sourceCommit:process.env.XL_MAP_B_COMMIT}),
-   readSourceRoadCatalogue(manifest),readSourceTransitMarkers(map,{sourceRevision}).catalogue,development
- ];
- const registry=createPublicMapRegistry({manifest,catalogues:cat,verifyCatalogue:c=>cat.includes(c)});
+ const sourceCommits={C:process.env.XL_MAP_C_COMMIT,D:process.env.XL_MAP_D_COMMIT,B:process.env.XL_MAP_B_COMMIT};
+ const {registry,catalogues:cat}=buildNationalPublicRegistry({manifest,map,sourceCommits,residentialDirectory:directory,nonresidentialSurvey:survey,
+  accessInventory:access,transferEndpoints:endpoints,verifyOwnerSource:({owner,source,sourceCommit})=>sourceCommit===sourceCommits[owner]&&
+    (owner==='C'?source===directory:owner==='D'?source===survey:source===access||source===endpoints)});
  const query=registry.pin(),summary=registry.summary(query);
  let sampledBuildings=0,sampledEntrances=0,conflicts=0;
  for(const c of [cat[0],cat[1],cat[2]])for(const r of c.records){

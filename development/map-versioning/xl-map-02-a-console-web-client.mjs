@@ -1,0 +1,41 @@
+const $=id=>document.getElementById(id);
+let districts=[],nextOffset=null,busy=false,connected=false;
+const status=s=>{$('status').textContent=s};
+const output=(id,value)=>{$(id).textContent=JSON.stringify(value,null,2)};
+const option=(text,value)=>{const o=document.createElement('option');o.textContent=text;o.value=value;return o};
+const fill=(id,rows)=>{$(id).replaceChildren(...rows.map(r=>option(r.label,r.value)))};
+const renderDistricts=()=>{const filter=$('districtFilter').value.trim().toLowerCase();const rows=districts.filter(r=>[r.districtId,r.cityId,r.stateId].join(' ').toLowerCase().includes(filter));
+ fill('district',rows.map(r=>({label:r.districtId+' / '+r.cityId,value:r.districtId})));$('districtCount').textContent=rows.length+' / '+districts.length+' 区'};
+async function command(action,params={},confirmed=false){
+ const r=await fetch('/api/command',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+$('token').value},
+  body:JSON.stringify({command:{action,...params},confirmed})});
+ const value=await r.json();if(!r.ok||!value.ok)throw Error(value.error??'候选请求失败');return value.value;
+}
+function click(id,fn){$(id).addEventListener('click',async()=>{if(busy)return;busy=true;
+ try{if(id!=='connect'&&!connected)throw Error('请先连接本地会话');await fn();status('完成：'+id)}
+ catch(e){status('拒绝 / 未完成：'+e.message)}finally{busy=false}})}
+function showReceipt(r){$('stageId').value=r.stageId;$('snapshot').value=r.candidateSnapshotDigest;output('candidatePlan',r)}
+async function reloadDistricts(){districts=(await command('districts')).districts;renderDistricts()}
+function clearSelection(){fill('object',[]);fill('candidate',[]);$('source').textContent='';$('candidatePlan').textContent='';$('confirm').checked=false}
+click('connect',async()=>{
+ const versions=await command('versions');const view=await command('status');connected=true;
+ fill('version',versions.versions.map(r=>({label:r.key+(r.current?'（当前）':'（只读）'),value:r.key})));
+ $('version').value=view.version;await reloadDistricts();
+ if(view.districtId)$('district').value=view.districtId;
+ if(view.phase==='staged')showReceipt(await command('receipt'));
+});
+click('versionSelect',async()=>{await command('selectVersion',{key:$('version').value});clearSelection();await reloadDistricts()});
+$('districtFilter').addEventListener('input',renderDistricts);
+click('districtSelect',async()=>{const r=await command('selectDistrict',{districtId:$('district').value});clearSelection();output('source',r)});
+async function list(offset){const r=await command('objects',{kind:$('kind').value,offset});nextOffset=r.nextOffset;fill('object',r.records.map(x=>({label:x.id,value:x.id})));output('source',{districtId:r.districtId,total:r.total,offset:r.offset,nextOffset:r.nextOffset})}
+click('listObjects',()=>list(0));click('nextPage',async()=>{if(nextOffset===null)throw Error('无下一页');await list(nextOffset)});
+click('objectSelect',async()=>{output('source',await command('selectObject',{kind:$('kind').value,id:$('object').value}));fill('candidate',[])});
+click('listCandidates',async()=>{const r=await command('candidates');fill('candidate',r.candidates.map(c=>({label:c.owner+' / '+c.candidateId+' / '+c.evidenceDigest,value:c.candidateId})))});
+click('plan',async()=>{if(!$('requestId').value)$('requestId').value='ui-'+crypto.randomUUID();output('candidatePlan',await command('choose',{candidateId:$('candidate').value,requestId:$('requestId').value}));$('confirm').checked=false});
+click('validate',async()=>output('candidatePlan',await command('validate')));
+for(const action of ['stage','retry'])click(action,async()=>{if(!$('confirm').checked)throw Error('必须明确确认临时候选暂存');showReceipt(await command(action,{},true));$('confirm').checked=false});
+click('cancel',async()=>{await command('cancel');clearSelection();$('requestId').value=''});
+click('snapshotDistrict',async()=>output('review',await command('snapshotDistrict',{snapshotDigest:$('snapshot').value})));
+click('snapshotObject',async()=>output('review',await command('snapshotObject',{snapshotDigest:$('snapshot').value,id:$('snapshotId').value})));
+click('archive',async()=>output('review',await command('archiveById',{stageId:$('stageId').value})));
+click('rollback',async()=>output('review',await command('rollbackById',{stageId:$('stageId').value})));

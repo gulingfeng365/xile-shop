@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>全国临时候选地图控制台</title><link rel="stylesheet" href="/console.css"></head>
+<body>
+<h1>全国临时候选地图控制台</h1>
+<p>仅本机候选，非正式站点。无正式激活、权属、拆建或发布权限。历史版本只读。</p>
+<label>本地会话令牌 <input id="token" type="password" autocomplete="off"></label>
+<button id="connect">连接 / 刷新读取</button>
+<p id="status" role="status" aria-live="polite">未连接</p>
+<section>
+<h2>版本与行政区</h2>
+<label>版本 <select id="version"></select></label><button id="versionSelect">选择版本</button>
+<label>搜索区/市/州ID <input id="districtFilter"></label>
+<label>行政区 <select id="district"></select></label><button id="districtSelect">选择区</button>
+<p id="districtCount"></p>
+</section>
+<section>
+<h2>原公开对象</h2>
+<label>类别 <select id="kind"><option>development-site</option><option>building</option><option>public-entrance</option><option>road-segment</option><option>bus-stop</option><option>metro-station</option><option>rail-station</option><option>airport-terminal</option><option>bus-curb</option><option>admin-district</option></select></label>
+<button id="listObjects">按区读取</button><button id="nextPage">下一页</button>
+<label>已有对象 <select id="object"></select></label><button id="objectSelect">查看原ID/几何</button>
+<pre id="source"></pre>
+</section>
+<section>
+<h2>原owner候选（B/C/D/F）</h2>
+<button id="listCandidates">读取区/对象候选目录</button>
+<label>候选 <select id="candidate"></select></label>
+<label>唯一请求ID <input id="requestId" value=""></label>
+<button id="plan">生成计划</button><button id="validate">验证</button>
+<label><input type="checkbox" id="confirm">我明确确认仅在本机临时暂存候选，不正式激活。</label>
+<button id="stage">确认暂存</button><button id="retry">重试同一请求</button><button id="cancel">取消当前选择（不删除已暂存记录）</button>
+<pre id="candidatePlan"></pre>
+</section>
+<section>
+<h2>只读旧/新候选、归档与原回退引用</h2>
+<label>快照摘要 <input id="snapshot"></label><button id="snapshotDistrict">按当前区查看</button>
+<label>原对象/候选对象ID <input id="snapshotId"></label><button id="snapshotObject">按摘要查看</button>
+<label>原stage ID <input id="stageId"></label><button id="archive">归档</button><button id="rollback">原回退引用（不执行）</button>
+<pre id="review"></pre>
+</section>
+<script type="module" src="/client.mjs"></script>
+</body></html>
