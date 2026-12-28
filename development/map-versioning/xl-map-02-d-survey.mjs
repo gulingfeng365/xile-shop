@@ -85,7 +85,9 @@ export function surveyNonresidential(map,designRows){
       const row=measureNonresidential(lot);if(!row)continue;
       const district=districtAtKm(project(tile.x+lot.u,tile.y+lot.v-lot.footprint/2));
       const terminal=terminals.find(t=>t.i===s.i&&t.j===s.j&&row.id==='metro-'+tile.key);
-      const record={...row,terminalMode:terminal?.mode??null,district,source:[...s.sources],tileKey:tile.key,i:s.i,j:s.j,doorMapped:!!tile.stops?.[row.id]};
+      const door=tile.stops?.[row.id];const rect=[tile.x+lot.u-lot.w/2,tile.y+lot.v-lot.footprint,lot.w,lot.footprint];
+      const record={...row,footprintRectWorld:rect,originalFacing:lot.facing??null,
+        originalDoorWorld:Array.isArray(door)&&door.slice(0,2).every(Number.isFinite)?door.slice(0,2):null,terminalMode:terminal?.mode??null,district,source:[...s.sources],tileKey:tile.key,i:s.i,j:s.j,doorMapped:!!tile.stops?.[row.id]};
       if(seen.has(row.id))throw Error('duplicate mapped building: '+row.id);seen.set(row.id,record);
       if(!reports.has(district)){orphan.push(record);continue}
       const r=reports.get(district);r.buildings.push(record);
