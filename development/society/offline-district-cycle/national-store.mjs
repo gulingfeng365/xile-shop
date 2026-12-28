@@ -65,26 +65,31 @@ function decode(row,b){
  return out;
 }
 
-export function censusStore(file,layout,markets,industries){
+export function censusStore(file,layout,markets,industries,{readOnly=false}={}){
  check(endianness()==='LE','unsupported-byte-order');
  const identity=[JSON.stringify(layout),JSON.stringify(markets),JSON.stringify(industries)];
  const version=hash(policy,...identity),previous=hash(oldPolicy,...identity),legacy=hash('c38-local-day-v3',...identity);
  const validPlan=p=>p.digest===hash(version,String(p.day),p.body)||p.digest===hash(previous,String(p.day),p.body);
- const db=new DatabaseSync(file);
+ check(typeof readOnly==='boolean','invalid-read-mode');
+ const db=new DatabaseSync(file,{readOnly});
  function transaction(fn,write=true){
   db.exec(write?'BEGIN IMMEDIATE':'BEGIN');
   try{const result=fn();db.exec('COMMIT');return result}
   catch(e){db.exec('ROLLBACK');throw e}
  }
  try{
-  db.exec('PRAGMA busy_timeout=5000');
+  db.exec('PRAGMA busy_timeout=5000;PRAGMA trusted_schema=OFF');
   transaction(()=>{
-   const names=db.prepare("SELECT name FROM sqlite_master WHERE type IN ('table','trigger','view')").all();
-   check(names.every(r=>['local_census_version','local_census_day','local_census_careers','local_census_supply'].includes(r.name)),
+   const names=db.prepare("SELECT name,type FROM sqlite_master WHERE type IN ('table','trigger','view')").all();
+   check(names.every(r=>r.type==='table'&&['local_census_version','local_census_day','local_census_careers','local_census_supply'].includes(r.name)),
     'isolated-census-database-required');
    if(names.length){
     const found=db.prepare('SELECT version FROM local_census_version WHERE id=1').get()?.version;
     check([version,previous,legacy].includes(found),'different-census-layout');
+   }
+   if(readOnly){
+    check(names.length===4,'readable-census-checkpoint-required');
+    return;
    }
    db.exec(`CREATE TABLE IF NOT EXISTS local_census_version(id INTEGER PRIMARY KEY CHECK(id=1),version TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS local_census_day(district TEXT PRIMARY KEY,day INTEGER NOT NULL,
@@ -93,7 +98,9 @@ export function censusStore(file,layout,markets,industries){
     CREATE TABLE IF NOT EXISTS local_census_supply(id INTEGER PRIMARY KEY CHECK(id=1),day INTEGER NOT NULL,
      body TEXT NOT NULL,digest TEXT NOT NULL);`);
    db.prepare('INSERT OR IGNORE INTO local_census_version VALUES(1,?)').run(version);
-  });
+  },!readOnly);
+  const changes=db.prepare('PRAGMA data_version');
+  const revision=()=>changes.get().data_version;
   const row=db.prepare('SELECT d.*,c.extra FROM local_census_day d LEFT JOIN local_census_careers c USING(district) WHERE d.district=?');
   const save=db.prepare(`INSERT INTO local_census_day VALUES(?,?,?,?,?,?,?)
    ON CONFLICT(district) DO UPDATE SET day=excluded.day,body=excluded.body,flags=excluded.flags,
@@ -105,6 +112,7 @@ export function censusStore(file,layout,markets,industries){
    ON CONFLICT(id) DO UPDATE SET day=excluded.day,body=excluded.body,digest=excluded.digest`);
   function read(d,b){return decode(row.get(d.district),b)}
   function commit(d,old,result,plan){
+   check(!readOnly,'read-only-census');
    const {report,flags,pressure}=result;
    const {day,district}=report;
    const body=JSON.stringify(report),cash=Buffer.from(result.cash.buffer,result.cash.byteOffset,result.cash.byteLength);
@@ -122,6 +130,7 @@ export function censusStore(file,layout,markets,industries){
    return new Map(db.prepare('SELECT district,day,digest FROM local_census_day').all().map(r=>[r.district,r]));
   }
   function prepare(day){
+   check(!readOnly,'read-only-census');
    return transaction(()=>{
     const ids=heads(),complete=layout.every(d=>ids.get(d.district)?.day===day);
     check(ids.size<=layout.length&&layout.every(d=>[day-1,day].includes(ids.get(d.district)?.day??0)),'out-of-sequence-day');
@@ -182,6 +191,6 @@ export function censusStore(file,layout,markets,industries){
     return {reports:out,transfers:JSON.parse(plan.body).transfers};
    },false);
   }
-  return {read,commit,prepare,reports,close:()=>db.close()};
+  return {read,commit,prepare,reports,revision,close:()=>db.close()};
  }catch(e){db.close();throw e}
 }

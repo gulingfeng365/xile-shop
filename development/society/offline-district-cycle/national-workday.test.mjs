@@ -11,6 +11,14 @@ test('national census resumes at a district boundary and conserves two full work
  let run=await openNationalWorkday(path);
  t.after(()=>{run.close();rmSync(dir,{recursive:true,force:true})});
  const opening=run.opening(),before=run.resident(24999999,600);
+ const family=run.household(25000000,600);
+ assert.equal(family.receipt,null);
+ assert.equal(family.householdFirst,24999997);
+ assert.equal(family.members.length,4);
+ assert.equal(family.members.filter(x=>x.job).length,2);
+ assert.equal(before.labourStatus,'employed');
+ assert.ok(before.career.experience>=before.job.requires);
+ assert.ok(family.members.every(x=>x.dwelling.unit===before.dwelling.unit&&!x.worked&&!x.earned));
  assert.equal(opening.historicalEmployed,16088066);
  assert.equal(opening.employed,11791445);
  assert.equal(opening.newHires,0);
@@ -34,6 +42,25 @@ test('national census resumes at a district boundary and conserves two full work
  assert.equal(a.advertised,0);
  assert.equal(a.reserved,3780);
  assert.equal(a.units,768678);
+ assert.equal(a.busRiders,8820);
+ assert.equal(a.walkOnly+a.busRiders,a.worked);
+ assert.equal(a.busLegs,2*a.busRiders);
+ assert.equal(places.filter(p=>p.busRiders>0).length,63);
+ let first=1;
+ for(const r of reports){
+  for(const p of r.places){
+   assert.equal(p.shoppers,p.visits.reduce((s,v)=>s+v[1],0));
+   if(!p.rides?.length)continue;
+   const trip=p.rides[0],person=run.resident(first+trip.slots[0],trip.start);
+   assert.equal(person.activity,'working');
+   assert.equal(person.job.bus.outbound.seat,trip.outbound.seatFirst);
+   assert.equal(person.job.bus.inbound.vehicleId,trip.inbound.vehicleId);
+   assert.equal(run.resident(person.slot,person.job.depart).activity,'outbound');
+   assert.equal(run.resident(person.slot,person.job.end).activity,'returning');
+   assert.ok(!person.shopAt||person.shopAt>=person.job.arrive);
+  }
+  first+=r.population;
+ }
  assert.ok(a.resting>0&&a.crossSettlement>0&&a.workingAge>a.employedNow);
  assert.equal(a.employedNow+a.jobseekers+a.students+a.inactive,a.workingAge);
  assert.equal(a.workingAge,16414576);
@@ -56,6 +83,13 @@ test('national census resumes at a district boundary and conserves two full work
  assert.ok(person.worked&&person.job.workplace.id);
  assert.deepEqual(person.job.workplace,before.job.workplace);
  assert.equal(person.job.rank,before.job.rank);
+ assert.equal(person.career.experience,before.career.experience+person.paidShifts);
+ assert.equal(person.earned,person.job.pay*person.paidShifts);
+ const familyToday=run.household(25000000);
+ const {receipt}=familyToday;
+ assert.equal(familyToday.closingCash,family.closingCash+familyToday.earned+receipt.benefit-receipt.spent);
+ assert.equal(familyToday.served+familyToday.pantry,2*receipt.bought+receipt.received-receipt.donated);
+ assert.equal(familyToday.earned,familyToday.members.reduce((s,p)=>s+p.earned,0));
  const {start,end,depart,arrive}=person.job;
  assert.deepEqual([depart-1,depart,start,end,arrive].map(m=>resident(m).activity),
   ['home','outbound','working','returning','home']);
@@ -86,8 +120,24 @@ test('national census resumes at a district boundary and conserves two full work
  assert.deepEqual(resident(0).job.workplace,person.job.workplace);
  assert.equal(resident(0).job.rank,person.job.rank);
  assert.throws(()=>run.advance(1));
+ const observer=await openNationalWorkday(path,{readOnly:true});
+ try{
+  assert.throws(()=>observer.advance(3),/read-only-census/);
+  const current=observer.household(25000000);
+  assert.deepEqual(current,run.household(25000000));
+  assert.equal(current.receipt.openingCash,familyToday.closingCash);
+  assert.equal(current.receipt.openingPantry,familyToday.pantry);
+  assert.equal(current.receipt.buyer,current.members.find(m=>m.buyer)?.slot??null);
+  assert.throws(()=>observer.household(0));
+  assert.throws(()=>observer.household(25000001));
+  const original=observer.resident(24999999);
+  original.job.workplace.name='tamper';
+  assert.notEqual(original.job.workplace.name,observer.resident(24999999).job.workplace.name);
+ }finally{observer.close()}
+ run.resident(1);
  const db=new DatabaseSync(path);
  db.prepare('UPDATE local_census_day SET cash=zeroblob(length(cash)) WHERE district=?').run(reports[0].district);
  db.close();
+ assert.throws(()=>run.resident(1),/census-checksum/);
  assert.throws(()=>run.advance(3));
 });

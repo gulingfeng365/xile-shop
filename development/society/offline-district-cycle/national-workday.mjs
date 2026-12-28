@@ -5,12 +5,13 @@ import {industries,shiftMs} from '../../../site/city2d-jobs.js';
 import {markets} from '../../../site/city2d-employment.js';
 import {populationIndexInfo} from '../world63-pop-generated-index.mjs';
 import {nationalLayout} from './national-layout.mjs';
-import {openingRoster,restoreV3Ranks,dwelling,postInfo,check,sum,upper,
+import {openingRoster,check,sum,
  child,senior,employedFlag,workedFlag} from './national-roster.mjs';
-import {planWorksites,routeFor} from './national-worksites.mjs';
+import {planWorksites} from './national-worksites.mjs';
 import {incomeByDistrict,initialSavings} from './national-savings.mjs';
-import {attributes,openingExperience,entryStatus,careerEvent,wage,startCareers,moveCareers,settleTransfers,closePayroll} from './national-careers.mjs';
-import {closeJourneys,commuteOf,shoppingVisits} from './national-day-travel.mjs';
+import {wage,startCareers,moveCareers,settleTransfers,closePayroll} from './national-careers.mjs';
+import {districtReader} from './national-household.mjs';
+import {closeJourneys,shoppingVisits} from './national-day-travel.mjs';
 import {dailyBusCapacity} from './national-ridership.mjs';
 import {feedDistrict} from './national-kitchen.mjs';
 import {applyProvision} from './national-provision.mjs';
@@ -157,50 +158,11 @@ function simulate(d,book,day,old,income,origin,plan){
  return {report,flags,pressure,cash,careers,events,pantry,receipts};
 }
 
-function classify(slot,book,d,k,state,minute,income){
- const {ordinalFirst:origin}=k,i=slot-origin;
- const h=upper(book.families,i)-1,local=book.places.findIndex(p=>p.end>h),p=d.places[local];
- const day=state?.day??0,old=state&&!state.careers,flags=state?.flags[i]??book.flags[i],events=state?.events?.[i]??0;
- const rank=old?restoreV3Ranks(d,book,day)[i]:state?state.careers.holders.indexOf(i+1):book.assignment[i];
- const job=postInfo(book,rank),worked=!!(flags&workedFlag),isBuyer=!!(events&buyer);
- const start=480+60*(i%4),end=start+shiftMs/60000;
- const route=job?(old?{start,end,depart:start-30,arrive:end+30,walkMinutes:30}:routeFor(book,local,rank,i,events&second)):null;
- const transit=worked?commuteOf(state.report.places[local],i,minute):null;
- let activity='home',position=null;
- if(job){
-  Object.assign(job,{start:route.start,end:route.end,depart:route.depart,arrive:route.arrive,
-   destination:route.destination??p.id,walkMinutes:route.walkMinutes});
-  if(worked){
-   if(transit){
-    job.bus=transit.bus;
-    job.depart=transit.depart;
-    job.arrive=transit.arrive;
-    ({activity,position}=transit);
-   }else if(old)activity=minute<route.depart?'home':minute<start?'outbound':minute<end?'working':minute<route.arrive?'returning':'home';
-   else ({activity,position}=book.commute.at(route,minute));
-  }else if(day&&minute>=route.start&&minute<route.end)activity=events&rest?'rest':'cancelled';
- }else if(day&&minute>=480&&minute<960){
-  activity=flags&child?'study':flags&senior?'retired':(events&7)===7?'inactive':
-   (events&7)===5?'training':(events&7)===6?'study':'seeking';
- }
- const buyAt=Math.max(1080,worked?job.arrive:0);
- if(isBuyer&&minute>=buyAt&&minute<buyAt+60){activity='shopping';position=null}
- const area=flags&child?'minor':flags&senior?'retired':'workingAge';
- return {formal:false,day,slot,place:p.id,householdFirst:origin+book.families[h],
-  dwelling:dwelling(p,h-book.places[local].home),members:book.families[h+1]-book.families[h],
-  closingCash:(state?.cash??initialSavings(d,book,income))[h],pantry:state?.pantry?.[h]??0,
-  ageGroup:area,career:area==='workingAge'?attributes(i,state?.careers?.experience[i]??openingExperience(d,book,i,rank),origin):null,
-  job,openingJob:postInfo(book,book.assignment[i]),event:day?careerEvent(events&7):'opening',
-  activity,position:position?.slice()??null,
-  travelMode:activity==='shopping'?'walk':transit?.mode??(['outbound','returning'].includes(activity)?'walk':null),
-  shopAt:isBuyer?buyAt:null,worked,paidShifts:worked?(events&second?2:1):0,buyer:isBuyer,
-  servings:flags>>4,daysWithoutFood:state?.pressure[i]??0};
-}
-
-export async function openNationalWorkday(file){
+export async function openNationalWorkday(file,options={}){
  const layout=await nationalLayout(),index=populationIndexInfo().districts,incomes=await incomeByDistrict();
  check(markets.length===3552&&layout.length===296,'CITY_NATIONAL=1 required');
- const store=censusStore(file,layout,markets,industries),cache=new Map();
+ const store=censusStore(file,layout,markets,industries,options),cache=new Map();
+ let recent=null;
  function bookOf(d){
   if(!cache.has(d)){
    const b=openingRoster(d);
@@ -209,6 +171,7 @@ export async function openNationalWorkday(file){
   return cache.get(d);
  }
  function advance(day,limit=296){
+  recent=null;
   check(Number.isSafeInteger(day)&&day>=1&&Number.isInteger(limit)&&limit>0);
   const plan=store.prepare(day);
   if(plan.complete)return 0;
@@ -250,12 +213,19 @@ export async function openNationalWorkday(file){
   }
   return {totals,places,reports,transfers};
  }
- function resident(slot,minute){
+ function lookup(slot,minute){
   check(Number.isInteger(slot)&&slot>=1&&slot<=25000000&&Number.isInteger(minute)&&minute>=0&&minute<1440);
-  const k=index.findIndex(d=>d.ordinalLast>=slot),d=layout[k],book=bookOf(d);
-  return classify(slot,book,d,index[k],store.read(d,book),minute,incomes.get(d.district));
+  const k=index.findIndex(d=>d.ordinalLast>=slot),d=layout[k],revision=store.revision();
+  if(!recent||recent.k!==k||recent.revision!==revision){
+   const book=bookOf(d);
+   const reader=districtReader(d,book,index[k].ordinalFirst,store.read(d,book),incomes.get(d.district));
+   recent={k,revision,reader};
+  }
+  return recent.reader;
  }
- return {advance,opening,snapshot,resident,close:()=>{store.close();cache.clear()}};
+ const resident=(slot,minute=0)=>lookup(slot,minute).person(slot,minute);
+ const household=(slot,minute=0)=>lookup(slot,minute).household(slot,minute);
+ return {advance,opening,snapshot,resident,household,close:()=>{recent=null;store.close();cache.clear()}};
 }
 if(import.meta.main){
  const [, ,file,target,html]=process.argv;
