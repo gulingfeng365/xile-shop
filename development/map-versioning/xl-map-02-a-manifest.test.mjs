@@ -1,0 +1,47 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import {createHash} from 'node:crypto';
+import {ruralDistrictShards} from '../../site/city2d-rural-shard-index.js';
+import {createMapManifest,measureBuilding,measurePolygon,readMapShard,diffMapManifests} from './xl-map-02-a-manifest.mjs';
+const read=p=>JSON.parse(fs.readFileSync(new URL('../../design/world/'+p,import.meta.url)));
+const inputs={regions:read('regions.json'),boundaries:read('administrative-boundaries.geojson'),spatialIndex:read('spatial-index.json'),ruralIndex:ruralDistrictShards,revision:'df9f7d64ef055fa51ee71226381734b749f8b79e'};
+const manifest=createMapManifest(inputs);
+const square=(x,y,size)=>[[x,y],[x+size,y],[x+size,y+size],[x,y+size],[x,y]];
+const polygon=(...coordinates)=>({type:'Polygon',coordinates});
+test('national candidate manifest preserves all stable district IDs and hierarchy',()=>{
+ assert.equal(manifest.stateCount,12);assert.equal(manifest.cityCount,63);assert.equal(manifest.shards.length,296);
+ assert.equal(new Set(manifest.shards.map(s=>s.stateId)).size,12);
+ assert.equal(new Set(manifest.shards.map(s=>s.cityId)).size,63);
+ for(const shard of manifest.shards){
+  assert.ok(shard.candidateBoundaryM2>0);assert.ok(shard.tileIds.length);
+  assert.equal(shard.navRevision,null);
+  assert.equal(readMapShard(manifest,shard.shardId,shard.digest).districtId,shard.districtId);
+  assert.equal(readMapShard(manifest,shard.shardId,'stale'),null);
+ }
+ for(const row of ruralDistrictShards){
+   const bytes=fs.readFileSync(new URL('../../site/'+row.asset.split('/').at(-1),import.meta.url));
+   assert.equal(bytes.length,row.bytes);assert.equal(createHash('sha256').update(bytes).digest('hex'),row.sha256);
+   assert.deepEqual(manifest.shards.find(s=>s.shardId===row.district).ruralAsset,row);
+ }
+});
+test('content-addressed delta preserves unrelated shard digests',()=>{
+ const boundaries=structuredClone(inputs.boundaries);const target=boundaries.features.find(f=>f.id===manifest.shards[0].shardId);
+ const ring=target.geometry.type==='Polygon'?target.geometry.coordinates[0]:target.geometry.coordinates[0][0];
+ ring[1][0]+=.000001;
+ const next=createMapManifest({...inputs,boundaries,revision:'candidate-next'});
+ assert.deepEqual(diffMapManifests(manifest,next),{changed:[target.id],unchanged:manifest.shards.slice(1).map(s=>s.shardId),activationEligible:false});
+ const forged=structuredClone(manifest); forged.shards[0].payload.cityId='wrong';
+ assert.equal(readMapShard(forged,forged.shards[0].shardId,forged.shards[0].digest),null);
+});
+test('scale, holes, translation, setback and unknown floor/usable facts',()=>{
+ const g=polygon(square(7890000,8330000,240),square(7890048,8330048,48));
+ assert.equal(measurePolygon(g),96);
+ const f=polygon(square(7890000,8330000,120));
+ const measured=measureBuilding({id:'original-id',footprint:g,geometryValidated:true,floors:[{id:'1',geometry:g,nonUsableM2:10},{id:'2',geometry:f,nonUsableM2:5}]});
+ assert.equal(measured.grossM2,121);assert.equal(measured.usableM2,106);
+ assert.equal(measureBuilding({id:'original-id',footprint:g,geometryValidated:true}).grossM2,null);
+ assert.equal(measureBuilding({id:'original-id',footprint:g}).footprintM2,null);
+ assert.throws(()=>measureBuilding({id:'original-id',geometryValidated:true,floors:[{id:'1',geometry:f,nonUsableM2:26}]}));
+ assert.throws(()=>measurePolygon(polygon([[0,0],[1,0],[1,1],[0,1]])));
+});
