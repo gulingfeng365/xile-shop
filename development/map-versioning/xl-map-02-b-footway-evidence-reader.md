@@ -5,3 +5,5 @@
 * `pointEvidence` 和 `runEvidence` 与 `survivingSubrunEvidence` 各自独立，顶层 path 总为null。原未完整run仍可能展示原门→单点旧证据（不是完整步行）。`visualReview` 只能是blocked source candidate annotation、navigationEligible:false，与原静态证据分开，不返回候选路线。这不会给G选择/付款、动态交通、正式通行、权益或发布授权。
 * 当前A index/registry/shard均严格匹配；篡改、陈旧、其他区域/门/区间等 fail closed。源档案仍归原owner，实际公共源查询按需读取。
 实际测试 A32 archive + B31/B32 原checkpoint：296×3原摘要、四原普通exact source、全七原gap及六独立subrun、上游未知例与F29四原查询，陈旧pin、假原门/区间路径篡改拒。原正式记录未改。
+
+B40: 可选注入 `readAdditionalEvidence(districtId)` 读取B38原每区完整source checkpoint，支持 `additional-horizontal`、`additional-vertical` 两个独立mode。固定原B38持久296区summary/两分卷当前pin、原区receipt，精确匹配选中原门、轴、side、run 与原B31/B32 source verifier。全部592 source mode、426原点/425原native链实测，166纵没有额外独立原登记门（仅districtStatus提供此原因），另1原点未证完整run；不能回用旧代表门/横门填补。原888旧mode和旧unknown保持原独立查询。原source几何和实际通行、建设、支付权利不混合。

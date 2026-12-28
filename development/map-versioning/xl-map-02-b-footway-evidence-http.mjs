@@ -10,7 +10,7 @@ function parse(url,action){
  for(const name of new Set(url.searchParams.keys()))if(!keys.includes(name)||url.searchParams.getAll(name).length!==1)return null;
  if(keys.some(name=>!url.searchParams.get(name)))return null;
  const q=Object.fromEntries(url.searchParams);
- if(!id(q.districtId)||!['near','distant','vertical',...(action==='door'?['surviving-subrun','F29']:[])].includes(q.mode)||!/^[a-f0-9]{40}$/.test(q.sourceRevision)||!sha(q.manifestDigest)||!sha(q.registryDigest)||!sha(q.shardDigest))return null;
+ if(!id(q.districtId)||!['near','distant','vertical','additional-horizontal','additional-vertical',...(action==='door'?['surviving-subrun','F29']:[])].includes(q.mode)||!/^[a-f0-9]{40}$/.test(q.sourceRevision)||!sha(q.manifestDigest)||!sha(q.registryDigest)||!sha(q.shardDigest))return null;
  const expectedSourcePin={sourceRevision:q.sourceRevision,manifestDigest:q.manifestDigest,registryDigest:q.registryDigest,shardDigest:q.shardDigest},base={districtId:q.districtId,mode:q.mode,expectedSourcePin};if(action==='district')return base;
  if(!id(q.id)||!['horizontal','vertical'].includes(q.axis)||!['-1','1'].includes(q.side)||![q.runFrom,q.runTo].every(v=>/^\d+(?:\.\d+)?$/.test(v)))return null;
  const run=[Number(q.runFrom),Number(q.runTo)];if(!run.every(Number.isFinite)||run[0]<0||run[1]>840||run[0]>=run[1])return null;
