@@ -21,7 +21,7 @@ function exactScope(base,after,declared){
     !same(base.objects.filter(o=>o.layer==='physical'),after.objects.filter(o=>o.layer==='physical')))invalid(500,'physical-preservation-failed');
  if(!same(base.shards.filter(s=>!declared.includes(s.districtId)),after.shards.filter(s=>!declared.includes(s.districtId))))invalid(500,'other-district-preservation-failed');
 }
-export function createFVisualDraftManager({a,b,aBoundary,aObjects,delta,aEditor,aJournal=null,journalTestFault,publicSceneReview=null,sceneRegistry=null,authorize,maxRevisions=12}={}){
+export function createFVisualDraftManager({a,b,aBoundary,aObjects,delta,aEditor,aJournal=null,journalTestFault,publicSceneReview=null,sceneRegistry=null,sceneCapacityReader=null,authorize,maxRevisions=12}={}){
  if(!a||!b||!aBoundary||!aObjects||!delta||typeof aEditor?.createShadowObjectEditor!=='function'||typeof authorize!=='function'||!Number.isSafeInteger(maxRevisions)||maxRevisions<2||maxRevisions>32)
   throw Error('explicit owner candidate dependencies and authorization required');
  const initialPack=createVisualLayerPackage({a,b});
@@ -352,6 +352,12 @@ export function createFVisualDraftManager({a,b,aBoundary,aObjects,delta,aEditor,
    sceneEvidence={reviewDigest:publicSceneReview.reviewDigest,candidates,sourceDevelopmentSites:scene.sourceDevelopmentSites,
     sourceSceneryTags:scene.blocks.filter(b=>b.sceneryScope==='existing-source-scenery-tag').length,
     scope:'read-only-source-static-scene-review',registryEvidence};
+   if(sceneCapacityReader)sceneEvidence.capacityContext=await sceneCapacityReader(authority,{districtId:id,aPin:initialPack.aPin});
+   else sceneEvidence.capacityContext={status:'unavailable',reason:'E-owner-not-connected',formalImpact:null,activationEligible:false};
+   // Never disclose an E result across an F candidate or registry pin-change.
+   journalGuard(current);if(current.ref!==q.reference)invalid(409,'stale-scene-capacity-read');
+   await permit(authority,'geometry-read',id);journalGuard(current);if(current.ref!==q.reference)invalid(409,'stale-scene-capacity-read');
+   if(sceneRegistry){try{if(!same(registryEvidence,sceneRegistry.read(id)))invalid(409,'stale-scene-registry-pin');}catch{invalid(409,'stale-scene-registry-pin');}}
   }
   return {schema:'xl-map-02-f-selected-district-v1',scope:'candidate-only-selected-district',districtId:id,
    reference:current.ref,snapshotDigest:q.snapshotDigest,packageDigest:q.packageDigest,layerDigest:l.layerDigest,sourceDigest:l.sourceDigest,

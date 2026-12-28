@@ -25,7 +25,7 @@ export function renderFVisualDraftUI(data,{initialDistrict=null,initialScene=nul
 <div class="controls buttons"><button id="prepare-style" disabled>生成配色计划并验证</button><button id="prepare-visibility" disabled>生成显隐计划并验证</button><button id="confirm" disabled>确认暂存已验证候选</button><button id="cancel" disabled>取消计划</button><button id="rollback" disabled>回退上一个本地候选引用</button><button id="handoff" disabled>读取本地恢复包与外部摘要</button></div>
 <div id="pending" class="pending" aria-live="polite">无待确认计划。</div><details><summary>恢复包（不含授权标记；自行独立保管摘要）</summary><pre id="handoff-pin"></pre><textarea id="handoff-text" readonly rows="5" style="width:100%"></textarea></details>
 <div class="controls"><label><input type="checkbox" id="original">左侧原图几何（不显示候选）</label><label><input type="checkbox" id="diff" checked>高亮视觉差异</label><label>放大 <input id="zoom" type="range" min="1" max="3" step=".25" value="1"></label><button id="fit" type="button">完整街区</button><span id="diff-summary"></span><span id="loaded-label"></span><span>每街块35×30米；缩放仅改变视口</span></div><div class="grid"><div class="panel"><h2>当前本地候选</h2><svg id="current" role="img" aria-label="当前候选"></svg></div><div class="panel"><h2>尚未暂存的新视觉预览</h2><svg id="draft" role="img" aria-label="计划预览"></svg></div></div>
-<section id="scene-read"><h2>原图公共空间与服务节点（只读）</h2><div class="controls"><label><input type="checkbox" id="scene-overlay" checked>显示开放地面审查矩形与静态路径</label><label for="scene-node">候选节点</label><select id="scene-node"></select><label for="scene-route">静态情景</label><select id="scene-route"></select></div><pre id="scene-route-details"></pre><pre id="scene-details"></pre><p>选择绿色开放地面、蓝色服务门或关联街段可双向查看。权利、维护者、实际容量未核；配色仅改变本区视觉层，不新增实体或物理通路。</p></section><details><summary>物理候选拒绝与待核证据（不可操作）</summary><p id="physical"></p><ul id="rejected"></ul></details><p>候选回退仅恢复本地视觉引用；所有实际物理对象与正式资源不写入。</p></main>
+<section id="scene-read"><h2>原图公共空间与服务节点（只读）</h2><div class="controls"><label><input type="checkbox" id="scene-overlay" checked>显示开放地面审查矩形与静态路径</label><label for="scene-node">候选节点</label><select id="scene-node"></select><label for="scene-route">静态情景</label><select id="scene-route"></select></div><pre id="scene-route-details"></pre><h3>同区E规划容量对照（只读、非节点实际服务）</h3><pre id="scene-capacity"></pre><pre id="scene-details"></pre><p>选择绿色开放地面、蓝色服务门或关联街段可双向查看。权利、维护者、实际容量未核；配色仅改变本区视觉层，不新增实体或物理通路。</p></section><details><summary>物理候选拒绝与待核证据（不可操作）</summary><p id="physical"></p><ul id="rejected"></ul></details><p>候选回退仅恢复本地视觉引用；所有实际物理对象与正式资源不写入。</p></main>
 <script id="draft-data" type="application/json">${encode(publicIndex)}</script><script>
 'use strict';
 const data=JSON.parse(document.getElementById('draft-data').textContent),$=id=>document.getElementById(id),ns='http://www.w3.org/2000/svg';
@@ -36,13 +36,27 @@ function text(tag,s){const e=document.createElement(tag);e.textContent=s;return 
 for(const d of data.districts){const o=text('option',d.name+' '+d.id);o.value=d.id;$('district').append(o);}if(data.initialDistrict&&data.districts.some(d=>d.id===data.initialDistrict))$('district').value=data.initialDistrict;
 function selected(){return state?.districts.find(d=>d.districtId===$('district').value);}
 function geometry(){const s=selected();return loaded?.districtId===s?.districtId&&loaded?.reference===state?.reference?loaded.sourceGeometry:null;}
-function clearGeometry(){loaded=null;$('current').replaceChildren();$('draft').replaceChildren();$('rejected').replaceChildren();$('scene-node').replaceChildren();$('scene-route').replaceChildren();$('scene-route-details').textContent='';$('scene-details').textContent='等待当前区场景源证据';$('loaded-label').textContent='未加载本区几何';}
+function clearGeometry(){loaded=null;$('current').replaceChildren();$('draft').replaceChildren();$('rejected').replaceChildren();$('scene-node').replaceChildren();$('scene-route').replaceChildren();$('scene-route-details').textContent='';$('scene-capacity').textContent='等待当前区授权源读取';$('scene-details').textContent='等待当前区场景源证据';$('loaded-label').textContent='未加载本区几何';}
 const fields=['facade0','facade1','facade2','surface','paving','visible'];
 const draftStyle=()=>({facadePalette:[$('facade0').value,$('facade1').value,$('facade2').value],surfacePalette:$('surface').value,pavingColor:$('paving').value});
 function currentPin(){return {expectedReference:state.reference,expectedPackageDigest:state.packageDigest,expectedSnapshotDigest:state.snapshotDigest};}
 function sceneCurrent(){return loaded?.publicScene?.candidates?.find(c=>c.id===sceneSelection)??null;}
+function capacityDetails(){
+ const cap=loaded?.publicScene?.capacityContext,scene=sceneCurrent();
+ if(cap?.status!=='source-district-planning-context'){$('scene-capacity').textContent='E区级来源未核 / '+(cap?.reason??'未接入')+'；不推断场景实际容量。';return;}
+ const {model:m,mapped:x,candidate:c}=cap.sections,f=n=>n===null?'未知':n;
+ const chosenRoute=routeCurrent(),alternatives=scene?.primaryClosure?.alternatives?.filter(a=>a.status==='original-static-pedestrian-sample').length??0;
+ $('scene-capacity').textContent=['E同区源 '+cap.districtId+' / '+cap.sourceDigest,
+  '模型人口 '+f(m.modelPopulation)+'；就业 '+f(m.modelEmployed)+' / 岗位 '+f(m.modelJobs),
+  '模型学生需求 '+f(m.modelPupilDemand)+' / 学位 '+f(m.modelSchoolSeats)+'；模型诊疗需求 '+f(m.modelClinicDailyDemand)+' / 容量 '+f(m.modelClinicDailyCapacity)+'人次/日',
+  '原图非住样本 '+f(x.mappedNonresidentialBuildings)+'栋；指定校映射学位下界 '+f(x.namedSchoolMappedSeatsLowerBound)+'；已核固定工作场所 '+f(x.mappedFixedWorksitesVerified),
+  '面积候选：学位 '+f(c.candidateSchoolAreaPlaces)+'，诊室 '+f(c.candidateClinicAreaConsultRooms)+'，工位 '+f(c.candidateOfficeAreaWorkstations),
+  '本节点原门假设封闭时静态替代源门 '+alternatives+'；不是服务可达性/实际容量，不能相加或按门分摊。',
+  '当前静态情景 '+chosenRoute.label+'；路径 '+(chosenRoute.route?.status??chosenRoute.status??'源静态基准')+'；距离 '+(chosenRoute.route?.distanceM??'未知')+'m。',
+  '正式人口、岗位、教育/医疗容量及节点影响均未知；不操作E。'].join('\\n');
+}
 function sceneDetails(){
- const c=sceneCurrent(),s=selected(),registry=loaded?.publicScene?.registryEvidence;
+ const c=sceneCurrent(),s=selected(),registry=loaded?.publicScene?.registryEvidence;capacityDetails();
  $('scene-details').textContent=c?['候选ID '+c.id,'原街块 '+c.blockKey,'原地面样本 '+c.groundAreaM2+'㎡ / '+(c.scenery??'无公开景观标签'),
   '服务门 '+c.serviceDoor.id+'（'+c.serviceDoor.use+'；运营未核）','源静态到门 '+(c.doorPath.distanceM??'未知')+'m；街段 '+(c.streetPath.distanceM??'未知')+'m',
   '关联视觉街段 '+(c.targetSegmentId??'未证'),'A公开源目录 '+(registry?registry.pin.registryDigest+'；门记录 '+(registry.records.find(r=>r.kind==='public-entrance'&&r.id===c.serviceDoor.id)?.status??'未证'):'未接入；不推断C/D/B身份'),'公共用地、维护者、实际容量、正式施工：未知 / 禁止安放',
@@ -62,7 +76,7 @@ function routeOptions(c){
 function routeCurrent(){return routeOptions(sceneCurrent()).find(q=>q.id===$('scene-route').value)??routeOptions(sceneCurrent())[0];}
 function routeDetails(){
  const r=routeCurrent();
- $('scene-route-details').textContent=r.id==='base'?'原门与街段静态原样路径。':r.label+'；'+(r.route?.status??r.status??'未证')+'；'+(r.route?.distanceM??'未知')+'m。仅假设性排斥与源碰撞采样；真实封闭、营业、交通动态、无障碍及权限未知，禁止正式改图。';
+ $('scene-route-details').textContent=r.id==='base'?'原门与街段静态原样路径。':r.label+'；'+(r.route?.status??r.status??'未证')+'；'+(r.route?.distanceM??'未知')+'m。仅假设性排斥与源碰撞采样；真实封闭、营业、交通动态、无障碍及权限未知，禁止正式改图。';capacityDetails();
 }
 function populateRoutes(){
  const node=$('scene-route'),old=node.value,options=routeOptions(sceneCurrent());node.replaceChildren();
