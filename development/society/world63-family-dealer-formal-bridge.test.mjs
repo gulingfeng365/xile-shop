@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import {familyCheckoutEvidence,familyCheckoutSchema} from './world63-family-mobility-checkout.mjs';
+import {familyBankCarSchema} from './world63-family-mobility-loans.mjs';
 import {DatabaseSync} from 'node:sqlite';
 import {readDealerFrame,readDealerStock,verifyDealerReserve,readPostedDealerSale,readPostedDealerInstalment} from './world63-family-dealer-formal-bridge-core.mjs';
 const native=new DatabaseSync(':memory:');
@@ -63,31 +64,41 @@ pNative.exec(`CREATE TABLE society_world(singleton INTEGER PRIMARY KEY,version I
 CREATE TABLE society_entities(kind TEXT,entity_id TEXT,body TEXT,revision INTEGER, PRIMARY KEY(kind,entity_id));
 CREATE TABLE society_receipts(actor TEXT,request_id TEXT,command TEXT,delta INTEGER,version INTEGER,world_ms INTEGER,PRIMARY KEY(actor,request_id));
 CREATE TABLE bank_accounts(user_id TEXT PRIMARY KEY,frozen INTEGER,deposit INTEGER);
+CREATE TABLE bank_loans(id TEXT PRIMARY KEY,user_id TEXT,request_id TEXT,principal INTEGER,weeks INTEGER,apr_bps INTEGER,start_at TEXT);
+CREATE TABLE bank_events(user_id TEXT,request_id TEXT,kind TEXT,amount INTEGER,created_at TEXT,PRIMARY KEY(user_id,request_id));
 CREATE TABLE world63_family_market_v1(approval TEXT PRIMARY KEY,epoch_id TEXT,epoch_at INTEGER,household_id TEXT,ordinal INTEGER,cid TEXT,generation INTEGER,source_kind TEXT,terms TEXT);
 CREATE TABLE world63_family_stock_sales_v1(stock_ref TEXT PRIMARY KEY,approval TEXT UNIQUE,actor TEXT,request_id TEXT);
 CREATE TABLE world63_family_dealer_grants_v1(contract TEXT PRIMARY KEY,approval TEXT,principal INTEGER);
 CREATE TABLE world63_family_dealer_notes_v1(contract TEXT PRIMARY KEY,actor TEXT,request_id TEXT,schedule TEXT,opened_ms INTEGER,periods_paid INTEGER);`);
 for(const sql of familyCheckoutSchema)pNative.exec(sql);
+pNative.exec(familyBankCarSchema[0]);
 pNative.prepare('INSERT INTO society_world VALUES(1,8,?)').run('{}');
-for(const used of [false,true]){
- const id=used?'used':'new',uid='player-'+id,cid='cid-'+id,householdId='household-'+id,approval='approved-'+id,
+for(const [used,funded] of [[false,false],[true,false],[false,true],[true,true]]){
+ const id=(used?'used':'new')+(funded?'-bank':'-cash'),principal=funded?400:0,uid='player-'+id,cid='cid-'+id,householdId='household-'+id,approval='approved-'+id,
  generation=2,price=used?35000:70000,vehicleId='vehicle-'+id,worldVersion=8,worldMs=start+month,city=0,model=1,
  order=used?{type:'buyUsed',city,listing:7,price}:{type:'registerCar',city,model,price},
  command={type:'familyTrade',epochId:q.epochId,epochAt:q.epochAt,owner:{cid,generation},order},
  checkout={uid,request:'sale-'+id,epochId:q.epochId,epochAt:q.epochAt,householdId,owner:{cid,generation},worldVersion,worldMs},
- chosen={order,model,total:price,quoteRef:(used?'b':'a').repeat(64),bayRightRef:'parking-'+id,operatingEstimateRef:'operating-'+id,delivery:'depot:'+id,condition:used?'used':'new',unitId:vehicleId},
- result={chosen,plan:{basisRef:'basis-'+id,householdRevision:1,necessitySlot:'need-'+id},deposit:100000,service:'travel-'+id};
+ chosen={order,model,total:price,quoteRef:(funded?(used?'d':'c'):(used?'b':'a')).repeat(64),bayRightRef:'parking-'+id,operatingEstimateRef:'operating-'+id,delivery:'depot:'+id,condition:used?'used':'new',unitId:vehicleId},
+ result={chosen,plan:{basisRef:'basis-'+id,householdRevision:1,necessitySlot:'need-'+id},deposit:100000+principal,service:'travel-'+id};
  pNative.prepare('UPDATE society_world SET version=?').run(worldVersion+1);
  pNative.prepare('INSERT INTO society_entities VALUES(?,?,?,?)').run('people',uid,JSON.stringify({cid,generation,caravan:{vehicleInstanceId:vehicleId,model,vehicleParking:{status:'parked',key:chosen.delivery}}}),worldVersion+1);
  pNative.prepare('INSERT INTO bank_accounts VALUES(?,?,?)').run(uid,0,result.deposit-price);
  pNative.prepare('INSERT INTO society_receipts VALUES(?,?,?,?,?,?)').run(uid,checkout.request,JSON.stringify(command),-price,worldVersion+1,worldMs);
  await familyCheckoutEvidence(pDb,checkout,result).run();
- const terms={city,model,stockRef:'stock-'+id,maxPrice:price,...(used?{listing:7}:{})};
+ const finance=funded?{kind:'bank',consent:true,holdTitle:true,maximumInterest:100,principal,weeks:4}:undefined;
+ const terms={city,model,stockRef:'stock-'+id,maxPrice:price,...(used?{listing:7}:{}),...finance&&{finance}};
  pNative.prepare('INSERT INTO world63_family_market_v1 VALUES(?,?,?,?,?,?,?,?,?)').run(approval,q.epochId,q.epochAt,householdId,1,cid,generation,'player',JSON.stringify(terms));
  pNative.prepare('INSERT INTO world63_family_stock_sales_v1 VALUES(?,?,?,?)').run(terms.stockRef,approval,uid,checkout.request);
+ const bankLoan='loan-'+id,fundingRef='funding-'+id,ts='2026-01-01T00:00:00.000Z';
+ if(funded){
+  pNative.prepare('INSERT INTO bank_loans VALUES(?,?,?,?,?,?,?)').run(bankLoan,uid,fundingRef,principal,4,1200,ts);
+  pNative.prepare('INSERT INTO bank_events VALUES(?,?,?,?,?)').run(uid,fundingRef,'deposit',principal,ts);
+  pNative.prepare('INSERT INTO world63_family_bank_cars_v1 VALUES(?,?,?,?,?,?)').run(uid,checkout.request,bankLoan,vehicleId,cid,generation);
+ }
  const readScope={...q,uid,cid,generation,householdId,sourceKind:'player'};
  const sale=await readPostedDealerSale(pDb,readScope,approval);
- assert.equal(sale.vehicleId,vehicleId);assert.equal(sale.price,price);assert.equal(sale.paidAtSale,price);assert.equal(sale.financed,0);
+ assert.equal(sale.vehicleId,vehicleId);assert.equal(sale.price,price);assert.equal(sale.checkoutDebit,price);assert.equal(sale.paidAtSale,price-principal);assert.equal(sale.financed,principal);assert.equal(sale.paymentSource,funded?'bank':'cash');
  assert.equal(await readPostedDealerSale(pDb,{...readScope,uid:'other'},approval),null);
  assert.equal(await readPostedDealerSale(pDb,{...readScope,uid:undefined},approval),null);
  const update=val=>pNative.prepare('UPDATE society_receipts SET command=? WHERE actor=? AND request_id=?').run(JSON.stringify(val),uid,checkout.request);
@@ -101,5 +112,17 @@ for(const used of [false,true]){
  assert.equal(await readPostedDealerSale(pDb,readScope,approval),null);
  pNative.prepare('UPDATE world63_family_market_v1 SET terms=? WHERE approval=?').run(JSON.stringify(terms),approval);
  assert.equal((await readPostedDealerSale(pDb,readScope,approval)).vehicleId,vehicleId);
- console.log('PASS original checkout audit verified '+id+' familyTrade receipt and rejects wrong UID/owner/epoch/order/price/budget');
+ if(funded){
+  pNative.prepare('UPDATE bank_events SET amount=? WHERE user_id=?').run(principal-1,uid);
+  assert.equal(await readPostedDealerSale(pDb,readScope,approval),null);
+  pNative.prepare('UPDATE bank_events SET amount=? WHERE user_id=?').run(principal,uid);
+  pNative.prepare('UPDATE bank_loans SET user_id=? WHERE id=?').run('unrelated-uid',bankLoan);
+  assert.equal(await readPostedDealerSale(pDb,readScope,approval),null);
+  pNative.prepare('UPDATE bank_loans SET user_id=? WHERE id=?').run(uid,bankLoan);
+  pNative.prepare('UPDATE world63_family_market_v1 SET terms=? WHERE approval=?').run(JSON.stringify({...terms,finance:undefined}),approval);
+  assert.equal(await readPostedDealerSale(pDb,readScope,approval),null);
+  pNative.prepare('UPDATE world63_family_market_v1 SET terms=? WHERE approval=?').run(JSON.stringify(terms),approval);
+ }
+ assert.equal((await readPostedDealerSale(pDb,readScope,approval)).financed,principal);
+ console.log('PASS original checkout audit verified '+id+' familyTrade receipt and rejects wrong UID/owner/epoch/order/price/budget/funding');
 }
