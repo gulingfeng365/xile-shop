@@ -85,9 +85,24 @@ export const shocks=Object.freeze({
 export function businessFunding(eco,policy){
   const s=eco.xl5;
   check(s?.variant==='joint'&&!s.funding&&!s.pending&&eco.periodIndex===0&&
-    ['retain','invest','staged'].includes(policy),'funding policy');
-  s.funding=policy;
-  for(const e of firms(eco))e.xl5.funding=policy;
+    ['retain','invest','staged','continuing'].includes(policy),'funding policy');
+  const continuing=policy==='continuing';
+  s.funding=continuing?'staged':policy;
+  if(continuing)s.initialPlans=0;
+  for(const e of firms(eco)){
+    const z=e.xl5;
+    z.funding=s.funding;
+    if(continuing){
+      // No new money or opening sales. Estimate outstanding project
+      // intent from normal output and the ACTUAL opening cash. Interest
+      // and taxes are charged and rechecked at the close before release.
+      const due=add(payroll(z,z.workers),z.normalUnits*z.input,prorate(z.fixed,2,1000));
+      const margin=Math.max(0,z.normalUnits*z.price-due);
+      z.continuing=true;
+      z.projectCarry=Math.min(Math.max(0,minor(e.cash)-due),bps(margin,7000));
+      s.initialPlans=add(s.initialPlans,z.projectCarry);
+    }
+  }
 }
 
 export function prepareOrders(eco,shock,householdLimit=null){

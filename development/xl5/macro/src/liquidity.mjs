@@ -54,15 +54,19 @@ export function attributeReceipts(rows,paid,orders,opening){
 // project can proceed only from surplus cash already there before sales,
 // and under the current profit, payroll and liquidity limits. Unfunded
 // plans lapse instead of becoming payables or implied loans.
-export function stageProjects({opening,cash,minimum,previous},r){
+export function stageProjects({opening,cash,minimum,previous,continuing=false},r){
   requireInt(opening);requireInt(previous);requireInt(r.cashDue);
   check(previous<=opening,'unfunded project plan');
   const floor=Math.max(minimum,r.cashDue);
   const eligible=payout(cash,minimum,r);
   const proposed=prorate(eligible,7,10);
-  const released=Math.min(previous,proposed,Math.max(0,opening-floor));
+  // Existing firms may have a capital plan for cash above one cycle
+  // of mandatory bills. Settle it only AFTER actual sales, when the
+  // entire planned buffer will still remain after the transfer.
+  const committed=continuing?r.cashDue:floor;
+  const released=Math.min(previous,proposed,Math.max(0,opening-committed));
   const heldBack=proposed-released,distribution=eligible-heldBack;
-  const carry=Math.min(proposed,Math.max(0,cash-distribution-floor));
+  const carry=Math.min(proposed,Math.max(0,cash-distribution-committed));
   const cancelled=add(previous,-released,proposed,-carry);
   check(cancelled>=0&&distribution>=0&&distribution<=eligible&&carry<=cash-distribution&&
     (!distribution||cash-distribution>=floor),'project funding');

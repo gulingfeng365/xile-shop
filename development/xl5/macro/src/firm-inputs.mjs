@@ -68,7 +68,7 @@ export function recordClosure(e){
     r.heldBack=z.funding==='retain'?bps(r.availableProfit,7000):0;
     if(z.funding==='staged'){
       r.project=stageProjects({opening:r.openingCash,cash:minor(e.cash),minimum:z.reserve,
-        previous:z.projectCarry??0},r);
+        previous:z.projectCarry??0,continuing:z.continuing===true},r);
       r.heldBack=r.project.proposed-r.project.released;
       z.projectCarry=r.project.carry;
     }

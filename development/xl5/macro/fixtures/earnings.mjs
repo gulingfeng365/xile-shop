@@ -41,6 +41,7 @@ export function forecast(ctx,p,policy,length,shock='baseline',observe=null){
   check([3,12,24,120].includes(length)&&Object.hasOwn(shocks,shock),'unsupported trial');
   let state=initialize(ctx.initial(),p);
   businessFunding(state.economy,policy);
+  const initial=state.economy.xl5.initialPlans??0;
   const months=[],recovered=[];
   for(let i=0;i<length;i++){
     const options=prepareOrders(state.economy,shocks[shock]);
@@ -49,7 +50,7 @@ export function forecast(ctx,p,policy,length,shock='baseline',observe=null){
     const row=snapshot(state,result.state,p,ctx.api);
     if(observe)observe(state,result.state,row);
     if(i)check(months.at(-1).closing===row.opening,'lost household carry');
-    if(row.projects)check(row.projects.previous===(months.at(-1)?.projects.carry??0),'lost project plan');
+    if(row.projects)check(row.projects.previous===(months.at(-1)?.projects.carry??initial),'lost project plan');
     months.push(row);
     state=result.state;
     if(i===0||i===5||i%12===11||i===length-1){
