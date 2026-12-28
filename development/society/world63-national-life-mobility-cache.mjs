@@ -1,6 +1,6 @@
 // Independent private materializer. No public routes or formal writes.
 // Original R2 owners supply read-only source/archives, dedicated cache is separate.
-import {mobilityOverlayAuthority as auth,openSealedMobilityOverlay,projectSealedMobilityDistrict,restoreSealedMobilityDistrict,sealMobilityGroup,restoreMobilityGroup,closeSealedMobilityGroups,openMobilityDistrictRanges,scanMobilityRange,restoreMobilityRangeScan,closeMobilityRangeQuota,restoreMobilityRangeQuota,projectMobilityRange,restoreMobilityRangeResult,closeMobilityDistrictRanges} from './world63-national-life-mobility-overlay.mjs';
+import {mobilityOverlayAuthority as auth,openSealedMobilityOverlay,projectSealedMobilityDistrict,restoreSealedMobilityDistrict,sealMobilityGroup,restoreMobilityGroup,closeSealedMobilityGroups,openMobilityDistrictRanges,scanMobilityRange,restoreMobilityRangeScan,closeMobilityRangeQuota,restoreMobilityRangeQuota,projectMobilityRange,restoreMobilityRangeResult,closeMobilityDistrictRanges,extractMobilityRangeBatch,restoreMobilityRangeSlice} from './world63-national-life-mobility-overlay.mjs';
 import {lifeNamespace} from './world63-national-life-report.mjs';
 import {fingerprint,checkpointLimit} from './world63-national-life-checkpoint.mjs';
 export const mobilityCacheAuthority=Symbol('model-only bounded mobility cache operator');
@@ -96,12 +96,45 @@ export async function createNationalMobilityMaterializer(options,authority){
  async function loadScan(x,i){
   const e=await readCache(x.c,x.rangePrefix+'scan/'+i),v=await restoreMobilityRangeScan(x.plan,e.body,e.verify,auth);check(v,'range-scan-invalid');return v
  }
+ // Binary verified slices are larger than aggregate JSON objects.
+ // Authenticate digest plus exact physical cache key; original model
+ // inputs/archive are never written and slices are not publicly readable.
+ const sliceMessage=(id,digest)=>encode(['mobility-cache-binary-slice-v1',id,digest]);
+ async function readSlice(x,i,optional=false){
+  const id=x.c.cachePrefix+x.rangePrefix+'slice/'+i;
+  check(active(),'disabled');const file=await cache.get(id);check(active(),'disabled');if(!file&&optional)return null;
+  check(index(file?.size)&&file.size>0&&file.size<=5*1024*1024,'range-slice-required');
+  const data=new Uint8Array(await file.arrayBuffer()),digest=await fingerprint(data),mac=file.customMetadata?.mac;
+  check(active()&&data.byteLength===file.size&&digest===file.customMetadata?.digest&&sha(mac)&&await crypto.subtle.verify('HMAC',key,unhex(mac),sliceMessage(id,digest)),'range-slice-signature');
+  return {data,verify:async v=>v===data&&await fingerprint(v)===digest&&await crypto.subtle.verify('HMAC',key,unhex(mac),sliceMessage(id,digest))}
+ }
+ async function publishSlice(x,r){
+  check(active()&&await sameSeal(x.c),'changed-source-seal');const id=x.c.cachePrefix+x.rangePrefix+'slice/'+r.index,digest=await fingerprint(r.bytes);
+  check(digest===r.digest&&r.bytes.length<=5*1024*1024,'range-slice-digest');const mac=hex(await crypto.subtle.sign('HMAC',key,sliceMessage(id,digest)));
+  try{await cache.put(id,r.bytes,{onlyIf:{etagDoesNotMatch:'*'},customMetadata:{digest,mac}})}catch{}
+  const persisted=await readSlice(x,r.index);check(await fingerprint(persisted.data)===digest&&await sameSeal(x.c),'range-slice-readback')
+ }
+ async function sliceToken(x,i){
+  const e=await readSlice(x,i),v=await restoreMobilityRangeSlice(x.plan,i,e.data,e.verify,auth);check(v,'range-slice-invalid');return v
+ }
+ async function rangeExtract(indexNumber,first,operator){
+  if(operator!==mobilityCacheAuthority)return off('scope');
+  try{
+   const x=await ranged(indexNumber);check(indexIn(x,first)&&first%8===0,'range-batch-index');const count=Math.min(8,x.plan.ranges.length-first);
+   let existing=true;
+   for(let i=first;i<first+count;i++){const e=await readSlice(x,i,true);if(!e){existing=false;continue}check(await restoreMobilityRangeSlice(x.plan,i,e.data,e.verify,auth),'range-slice-cache-invalid')}
+   if(existing){check(await sameSeal(x.c),'changed-source-seal');return {ok:true,code:'range-extract-replayed',formal:false,first,count}}
+   const rows=await extractMobilityRangeBatch(x.plan,first,count,await x.checkpoint(),auth);check(rows?.length===count,'range-extract');
+   for(const r of rows)await publishSlice(x,r);
+   return {ok:true,code:'range-extract-closed',formal:false,first,count}
+  }catch(e){return off(e.message?.slice(0,64)||'blocked')}
+ }
  async function rangeScan(indexNumber,rangeIndex,operator){
   if(operator!==mobilityCacheAuthority)return off('scope');
   try{
    const x=await ranged(indexNumber);check(indexIn(x,rangeIndex),'range-index');const part=x.rangePrefix+'scan/'+rangeIndex,e=await readCache(x.c,part,true);
    if(e){const v=await restoreMobilityRangeScan(x.plan,e.body,e.verify,auth);check(v&&await sameSeal(x.c),'range-scan-cache-invalid');return {ok:true,code:'range-scan-replayed',formal:false,index:rangeIndex,digest:v.scanDigest}}
-   const v=await scanMobilityRange(x.plan,rangeIndex,await x.checkpoint(),auth);check(v,'range-scan');
+   const v=await scanMobilityRange(x.plan,rangeIndex,await sliceToken(x,rangeIndex),auth);check(v,'range-scan');
    await publish(x.c,part,v);return {ok:true,code:'range-scan-closed',formal:false,index:rangeIndex,digest:v.scanDigest}
   }catch(e){return off(e.message?.slice(0,64)||'blocked')}
  }
@@ -123,7 +156,7 @@ export async function createNationalMobilityMaterializer(options,authority){
   try{
    const x=await ranged(indexNumber);check(indexIn(x,rangeIndex),'range-index');const q=await loadQuota(x,rangeIndex),part=x.rangePrefix+'project/'+rangeIndex,e=await readCache(x.c,part,true);
    if(e){const v=await restoreMobilityRangeResult(x.plan,q,e.body,e.verify,auth);check(v&&await sameSeal(x.c),'range-result-cache-invalid');return {ok:true,code:'range-project-replayed',formal:false,index:rangeIndex,digest:v.rangeDigest}}
-   const v=await projectMobilityRange(x.plan,q,rangeIndex,await x.checkpoint(),auth);check(v,'range-project');await publish(x.c,part,v);
+   const v=await projectMobilityRange(x.plan,q,rangeIndex,await sliceToken(x,rangeIndex),auth);check(v,'range-project');await publish(x.c,part,v);
    return {ok:true,code:'range-project-closed',formal:false,index:rangeIndex,digest:v.rangeDigest}
   }catch(e){return off(e.message?.slice(0,64)||'blocked')}
  }
@@ -175,5 +208,5 @@ export async function createNationalMobilityMaterializer(options,authority){
    const {districts,...body}=e.body;return body
   }catch{return null}
  }
- return Object.freeze({project,rangePlan,rangeScan,rangeQuota,rangeProject,rangeCloseDistrict,group,close,read})
+ return Object.freeze({project,rangePlan,rangeExtract,rangeScan,rangeQuota,rangeProject,rangeCloseDistrict,group,close,read})
 }
