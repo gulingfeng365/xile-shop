@@ -1,6 +1,7 @@
 import {cabMapFrame,cabExitPath} from './city2d-cab-map-frame.js';
 import {mountCab} from './city2d-cab-panel.js';
 import {cabLegs} from './city2d-cab-route.js';
+import {cabDoorGeometry} from './city2d-cab-physical.js';
 const path='/api/world/world63/cab-pilot';
 // Map entry is only present after a real same-origin pilot GET proves the
 // exact live scope. The caller supplies all physical/rendering guards.
@@ -19,6 +20,7 @@ export function installCabPilotMap({travel,scope,clock,feet,canFollow,canExit,fo
   data=null;frame=null;exiting=null;exitId=null;lastTick=null;justStarted=null;
   if(claimed)onRelease?.();claimed=false;button?.remove();if(modal?.open)modal.close()
  }
+ const atDoor=q=>{const xy=feet();return !!xy&&cabDoorGeometry(q.index,{x:xy[0],y:xy[1]})};
  function clearRole(){if(data&&data.scope!==scope())reset()}
  function tick(){
   clearRole();
@@ -66,11 +68,11 @@ export function installCabPilotMap({travel,scope,clock,feet,canFollow,canExit,fo
   modal.showModal();
   disposePanel=mountCab(modal.cabBody,{load:async()=>read(),now:()=>clock()?.motionMs??data?.clock?.motionMs,
    visualTime:q=>frame?.id===q?.id&&frame?.state===q?.state?frame.motionMs:null,
-   isReady:q=>!!frame&&frame.id===q?.id&&frame.state===q?.state&&frame.ready,origin,
+   isReady:q=>!!frame&&frame.id===q?.id&&frame.state===q?.state&&frame.ready&&(q.state!=='waiting'||atDoor(q)),origin,
    async send(a){
     if(!data||busy||data.scope!==scope())throw Error('角色或行程已变化');
     if(a.op==='board'){
-     tick();if(frame?.id!==a.id||frame.state!=='waiting'||!frame.ready)throw Error('车辆尚未安全到达接驾点');
+     tick();if(frame?.id!==a.id||frame.state!=='waiting'||!frame.ready||!atDoor(data.journey))throw Error('车辆尚未安全到达，或你还未走到实际侧门');
     }
     if(a.op==='arrive'){
      tick();exiting=cabExitPath(frame,canExit);exitId=frame?.id;
@@ -84,7 +86,9 @@ export function installCabPilotMap({travel,scope,clock,feet,canFollow,canExit,fo
     }finally{busy=false}
    },
    land(arrival){
-    if(!exiting||!data?.arrival||arrival.id!==data.arrival.id||exitId!==arrival.id||data.scope!==scope())throw Error('下车凭据须核验');
+    const target=exiting?.at(-1);
+    if(!target||!data?.arrival||arrival.id!==data.arrival.id||exitId!==arrival.id||data.scope!==scope()||
+       data.arrival.generation!==data.generation||arrival.point?.x!==target[0]||arrival.point?.y!==target[1])throw Error('实际下车侧门凭据须核验');
     const path=exiting;exiting=null;exitId=null;claimed=false;frame=null;onExit?.(path);modal.close();
    }
   })
