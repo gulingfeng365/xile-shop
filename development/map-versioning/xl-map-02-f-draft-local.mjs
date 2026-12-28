@@ -22,6 +22,9 @@ export function createFLocalDraftServer({a,b,aBoundary,aObjects,delta,aEditor,aJ
    // a second guard even if caller accidentally binds another interface.
    if(req.socket.remoteAddress!=='127.0.0.1'&&req.socket.remoteAddress!=='::ffff:127.0.0.1'){res.writeHead(403);res.end();return;}
    const url=new URL(req.url,'http://127.0.0.1');
+   if(req.method==='GET'&&url.pathname==='/f-engine/design-overview.json'){
+    if(url.search){res.writeHead(400);res.end();return;}res.writeHead(200,{'content-type':'application/json; charset=utf-8','cache-control':'no-store'});res.end(JSON.stringify(data.navigator));return;
+   }
    if(req.method==='GET'&&url.pathname.startsWith('/f-engine/')){
     const file=url.pathname.startsWith('/f-engine/site/')?url.pathname.slice('/f-engine/site/'.length):'';
     const module=url.pathname==='/f-engine/development/map-versioning/xl-map-02-f-engine-preview.mjs'?new URL('./xl-map-02-f-engine-preview.mjs',import.meta.url):
