@@ -404,8 +404,10 @@ function forRange(x,r,visit){
 }
 async function prepareRange(plan,index,checkpointBytes){
  const x=rangePlanTokens.get(plan),r=x?.ranges[index],{pin,row,entry,closed,original,catalogue}=x??{};
- check(r&&index===r.index&&bytes(checkpointBytes)&&await fingerprint(checkpointBytes)===entry.hash,'range-checkpoint');
- const state=await unpackMobilityLifeDay(checkpointBytes,closed,row,r);
+ check(r&&index===r.index,'range-checkpoint');
+ const slice=sliceTokens.get(checkpointBytes);let state;
+ if(slice){check(slice.plan===plan&&checkpointBytes.index===index,'range-slice-token');state=slice.state}
+ else{check(bytes(checkpointBytes)&&await fingerprint(checkpointBytes)===entry.hash,'range-checkpoint');state=await unpackMobilityLifeDay(checkpointBytes,closed,row,r)}
  check(state.report.policy===catalogue.policy&&state.report.incomeDays===pin.observedIncomeDays&&state.report.cash>=0&&
   state.report.worked===original.worked&&state.report.busRiders===original.busRiders&&state.report.commuteLegs===original.commuteLegs&&
   state.cash.length===r.toHome-r.fromHome&&state.receipts.periodIncome.length===state.cash.length&&state.flags.length===r.toPerson-r.fromPerson,'range-source-counts');
@@ -524,5 +526,58 @@ export async function restoreMobilityRangeResult(plan,quota,v,verifyOwner,author
    v.longWalkAllocatedWorkers!==(q.eligible?Math.floor((q.prefix+q.scanEligibleWalk)*q.quota/q.eligible)-Math.floor(q.prefix*q.quota/q.eligible):0)||
    !sha(rangeDigest)||await fingerprint(encode(body))!==rangeDigest||await verifyOwner(v)!==true)return null;
   v=freezeTree(v);rangeResultTokens.set(v,quota);return v
+ }catch{return null}
+}
+// Extract at most eight adjacent ranges in one streaming pass. The private
+// owner signs each immutable derived slice under the original seal/digest.
+// Both computation phases consume that exact slice instead of rereading
+// the full original gzip for every range.
+const sliceTokens=new WeakMap();
+const maxSliceBytes=5*1024*1024,maxExtractRanges=8;
+const sliceFields=['policy','incomeDays','cash','periodIncome','worked','busRiders','commuteLegs'];
+function packedSlice(plan,r,state,minorPrefix){
+ const metadata={version:'mobility-original-range-slice-v1',planDigest:plan.planDigest,sourceCheckpoint:plan.sourceCheckpoint,sourceDistrictDigest:plan.sourceDistrictDigest,
+  range:r,minorPrefix,report:Object.fromEntries(sliceFields.map(k=>[k,state.report[k]])),place:state.report.places[r.place]};
+ const h=encode(metadata),start=Math.ceil((4+h.length)/8)*8,homes=r.toHome-r.fromHome,people=r.toPerson-r.fromPerson,b=new Uint8Array(start+homes*10+people);
+ check(h.length>0&&b.length<=maxSliceBytes,'range-slice-size');
+ new DataView(b.buffer).setUint32(0,h.length,true);b.set(h,4);
+ const ho=r.fromHome-state.range.fromHome,po=r.fromPerson-state.range.fromPerson;
+ const views=[state.cash.subarray(ho,ho+homes),state.receipts.periodIncome.subarray(ho,ho+homes),state.flags.subarray(po,po+people)];
+ let offset=start;for(const v of views){const a=new Uint8Array(v.buffer,v.byteOffset,v.byteLength);b.set(a,offset);offset+=a.length}
+ check(offset===b.length,'range-slice-frame');return b
+}
+export async function extractMobilityRangeBatch(plan,first,count,checkpointBytes,authority){
+ if(authority!==mobilityOverlayAuthority||!rangePlanTokens.has(plan)||!nat(first)||!positive(count)||count>maxExtractRanges||first+count>plan.ranges.length)return null;
+ try{
+  const x=rangePlanTokens.get(plan),rs=plan.ranges.slice(first,first+count),a=rs[0],z=rs.at(-1),union={fromHome:a.fromHome,toHome:z.toHome,fromPerson:a.fromPerson,toPerson:z.toPerson};
+  check(rs.every((r,i)=>i===0||r.fromHome===rs[i-1].toHome&&r.fromPerson===rs[i-1].toPerson)&&bytes(checkpointBytes)&&await fingerprint(checkpointBytes)===x.entry.hash,'range-extract-source');
+  const state=await unpackMobilityLifeDay(checkpointBytes,x.closed,x.row,union,{batch:true});
+  check(state.report.policy===x.catalogue.policy&&state.report.incomeDays===x.pin.observedIncomeDays&&state.report.worked===x.original.worked&&
+   state.report.busRiders===x.original.busRiders&&state.report.commuteLegs===x.original.commuteLegs,'range-extract-report');
+  const out=[];let rank=state.range.minorPrefix,pos=0;
+  for(const r of rs){
+   const n=r.fromPerson-union.fromPerson;while(pos<n){if(state.flags[pos]&child)rank++;pos++}
+   const data=packedSlice(plan,r,state,rank);out.push({index:r.index,bytes:data,digest:await fingerprint(data)})
+  }return out
+ }catch{return null}
+}
+export async function restoreMobilityRangeSlice(plan,index,raw,verifyOwner,authority){
+ if(authority!==mobilityOverlayAuthority||!rangePlanTokens.has(plan)||!nat(index)||typeof verifyOwner!=='function'||!bytes(raw)||raw.length>maxSliceBytes)return null;
+ try{
+  if(await verifyOwner(raw)!==true)return null;
+  const x=rangePlanTokens.get(plan),r=x.ranges[index];check(r,'range-slice-index');
+  const n=new DataView(raw.buffer,raw.byteOffset,raw.byteLength).getUint32(0,true),start=Math.ceil((4+n)/8)*8,homes=r.toHome-r.fromHome,people=r.toPerson-r.fromPerson;
+  check(positive(n)&&start+homes*10+people===raw.length,'range-slice-frame');
+  const m=parse(raw.subarray(4,4+n));
+  check(m.version==='mobility-original-range-slice-v1'&&m.planDigest===plan.planDigest&&m.sourceCheckpoint===plan.sourceCheckpoint&&
+   m.sourceDistrictDigest===plan.sourceDistrictDigest&&matched(m.range,r,rangeKeys)&&nat(m.minorPrefix)&&m.minorPrefix<=r.fromPerson&&
+   m.report?.policy===x.catalogue.policy&&m.report.incomeDays===x.pin.observedIncomeDays&&nat(m.report.cash)&&nat(m.report.periodIncome)&&
+   m.report.worked===x.original.worked&&m.report.busRiders===x.original.busRiders&&m.report.commuteLegs===x.original.commuteLegs&&m.place?.id===x.d.places[r.place].id,
+   'range-slice-scope');
+  // Copy only bounded columns so unaligned readback buffers are safe.
+  const cash=new Float64Array(Uint8Array.from(raw.subarray(start,start+8*homes)).buffer),periodIncome=new Uint16Array(Uint8Array.from(raw.subarray(start+8*homes,start+10*homes)).buffer),
+   flags=Uint8Array.from(raw.subarray(start+10*homes)),places=[];places[r.place]=m.place;
+  const state={report:{...m.report,places},cash,receipts:{periodIncome},flags,range:{...r,minorPrefix:m.minorPrefix}};
+  const token=Object.freeze({index,planDigest:plan.planDigest,sliceDigest:await fingerprint(raw)});sliceTokens.set(token,{plan,state});return token
  }catch{return null}
 }
