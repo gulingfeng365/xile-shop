@@ -12,10 +12,12 @@ const eq=(a,b)=>a.length===b.length&&a.every(e=>b.some(q=>Object.keys(e).every(k
 const expectedNames=['WORLD63_NATIONAL_LIFE_INPUTS','WORLD63_NATIONAL_LIFE_ARCHIVE','XILE_DB','WORLD_CLOCK','SOCIETY','WORLD63_OWNER_ROLLOUT','WORLD63_DUAL_PHASE','WORLD63_NATIONAL_LIFE_SOURCE','WORLD63_NATIONAL_LIFE_EPOCH_ID','WORLD63_NATIONAL_LIFE_EPOCH_AT','WORLD63_NATIONAL_LIFE_PROGRESS','WORLD63_NATIONAL_LIFE_SCHEDULED','WORLD63_NATIONAL_LIFE_VIEW','WORLD63_NATIONAL_LIFE_QUEUE','WORLD63_NATIONAL_LIFE_INITIAL_BACKLOG_DAYS'];
 function normalize(b){const x={name:b.name,type:b.type};if(b.type==='plain_text')x.text=b.text;else if(b.type==='r2_bucket')x.bucket_name=b.bucket_name;else if(b.type==='d1')x.database_id=b.database_id;else if(b.type==='service'){x.service=b.service;x.environment=b.environment}else if(b.type==='queue')x.queue_name=b.queue_name;else throw Error('unexpected owner binding');return x}
 async function ownerState(checkVersion=true){
- const [d,s,c,u,raw]=await Promise.all([get(worker+'/deployments'),get(worker+'/settings'),get(worker+'/schedules'),get(worker+'/subdomain'),get(worker+'/content/v2')]);
- const version=active(d),bindings=s.result.bindings.map(normalize),gate=bindings.find(b=>b.name==='WORLD63_NATIONAL_LIFE_QUEUE')?.text,queued=gate==='owner-approved-model-continuation-v1';
+ const [d,c,u,raw]=await Promise.all([get(worker+'/deployments'),get(worker+'/schedules'),get(worker+'/subdomain'),get(worker+'/content/v2')]);
+ const version=active(d),s=await get(worker+'/versions/'+version);
+ if(s.result?.id!==version||!s.result?.resources?.script?.etag)throw Error('active owner version metadata unconfirmed');
+ const bindings=s.result.resources.bindings.map(normalize),gate=bindings.find(b=>b.name==='WORLD63_NATIONAL_LIFE_QUEUE')?.text,queued=gate==='owner-approved-model-continuation-v1';
  if(checkVersion&&C.expectedOwnerVersion&&C.expectedOwnerVersion!==version)throw Error('owner active version changed');
- if(s.result.compatibility_date!=='2025-04-01'||u.result?.enabled!==false||u.result?.previews_enabled!==false)throw Error('owner private/runtime mismatch');
+ if(s.result.resources.script_runtime?.compatibility_date!=='2025-04-01'||u.result?.enabled!==false||u.result?.previews_enabled!==false)throw Error('owner private/runtime mismatch');
  const sc=c.result?.schedules??c.result;if(!Array.isArray(sc)||sc.length)throw Error('owner cron must be stopped before queue changes');
  if(bindings.length!==(queued?16:15)||!expectedNames.every(n=>bindings.some(b=>b.name===n)))throw Error('owner binding count/name mismatch');
  if(bindings.find(b=>b.name==='WORLD63_NATIONAL_LIFE_SOURCE')?.text!==ROOT||bindings.find(b=>b.name==='WORLD63_NATIONAL_LIFE_EPOCH_ID')?.text!=='national-initial-world.formal.v2'||
