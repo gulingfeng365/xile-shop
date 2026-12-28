@@ -41,6 +41,15 @@ function candidateSources(city){
   });
   return {bus,metro};
 }
+// Existing owner specs only; each endpoint must match the same registered
+// stop catalogue. Local bus composition consumes this rather than another
+// generated route directory.
+export function readCityBusSourceSpecs(city){
+ if(!Number.isSafeInteger(city)||!mapCities[city])return [];
+ const {bus}=candidateSources(city),groups=new Map();
+ for(const {spec,station} of bus){const row=groups.get(spec.key)??{spec,stations:new Set()};if(row.spec!==spec)throw Error('ambiguous original route key');row.stations.add(station);groups.set(spec.key,row);}
+ return [...groups.values()].filter(({spec,stations})=>spec.stops.length===2&&spec.stops.every(s=>stations.has(s))).map(({spec})=>spec);
+}
 export function readTransferEndpoints(world,city,routeKey,stopName,metroName){
   if(!Number.isSafeInteger(city)||!mapCities[city])return null;
   const {bus,metro}=candidateSources(city);
