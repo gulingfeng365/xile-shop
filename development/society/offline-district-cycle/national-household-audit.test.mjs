@@ -6,7 +6,7 @@ import {join} from 'node:path';
 import {markets} from '../../../site/city2d-employment.js';
 import {industries} from '../../../site/city2d-jobs.js';
 import {populationIndexInfo} from '../world63-pop-generated-index.mjs';
-import {openingRoster,workedFlag,employedFlag} from './national-roster.mjs';
+import {openingRoster,workedFlag,employedFlag,upper} from './national-roster.mjs';
 import {planWorksites} from './national-worksites.mjs';
 import {incomeByDistrict,initialSavings} from './national-savings.mjs';
 import {startCareers,attributes,eligible,entryStatus} from './national-careers.mjs';
@@ -14,8 +14,42 @@ import {openNationalWorkday} from './national-workday.mjs';
 import {censusStore} from './national-store.mjs';
 import {nationalLayout} from './national-layout.mjs';
 import {simulateDistrict} from './national-kernel.mjs';
+import {incomeMetrics,readInsurance,settleInsurance,finishIncome} from './national-income.mjs';
 import {foodMetrics,kitchenMetrics} from './national-dining.mjs';
 import {auditDistrict,summarizeAudits} from './national-household-audit.mjs';
+
+function insuranceNet(code){
+ const {pensions,incomeSupport,contributions}=readInsurance(code);
+ return pensions+incomeSupport-contributions;
+}
+
+// Test-only mid-month upgrade. Changing the provider and the calendar
+// changes the daily insurance weights and rounding. Keep each family's
+// actual balance at the production-return queue unchanged, so the same
+// later payments and orders can be checked against the new receipts.
+function repriceCover(book,state,before){
+ const {careers,events,flags,report,receipts}=state;
+ const old=receipts.insurance,insurance=new Uint16Array(old.length);
+ for(let rank=0;rank<book.capacity;rank++){
+  const worker=(careers.relief[rank]||careers.holders[rank])-1;
+  if(worker<0||!(flags[worker]&workedFlag))continue;
+  const wage=industries[book.sector[rank]].jobs[book.role[rank]].pay;
+  insurance[upper(book.families,worker)-1]+=wage*(events[worker]&16?2:1);
+ }
+ assert.equal(insurance.reduce((n,x)=>n+x,0),report.earned);
+ const cash=before.cash.map((v,h)=>v+insurance[h]),queue=cash.slice();
+ const periodIncome=new Uint16Array(old.length);
+ report.incomeDays=settleInsurance({book,flags,events,day:report.day,places:report.places,cash,insurance,periodIncome});
+ for(let h=0;h<old.length;h++){
+  const adjustment=insuranceNet(old[h])-insuranceNet(insurance[h]);
+  before.cash[h]+=adjustment;
+  if(before.cash[h]<0||cash[h]+adjustment!==queue[h]+insuranceNet(old[h]))assert.fail('changed queue balance');
+ }
+ assert.equal(before.cash.reduce((n,x)=>n+x,0),report.openingCash);
+ Object.assign(receipts,{insurance,periodIncome});
+ report.periodIncome=finishIncome(receipts);
+ for(const key of incomeMetrics)report[key]=report.places.reduce((n,p)=>n+p[key],0);
+}
 
 test('audit every resident, household and unit from two isolated, committed district heads',
  {skip:process.env.CITY_NATIONAL!=='1'},async t=>{
@@ -53,7 +87,7 @@ test('audit every resident, household and unit from two isolated, committed dist
   assert.equal(full.counts.singleShifts+2*full.counts.doubleShifts,state.report.paidShifts);
   assert.equal(full.counts.longHungry,0);
   assert.equal(full.counts.hungry,0);
-  for(const key of foodMetrics)assert.equal(full.counts[key],state.report[key],key);
+  for(const key of [...foodMetrics,...incomeMetrics])assert.equal(full.counts[key],state.report[key],key);
   assert.equal(full.counts.spent,full.counts.packSales+full.counts.mealSales-full.counts.mealAid);
   rows.push(full);
   if(rows.length>1)continue;
@@ -74,7 +108,25 @@ test('audit every resident, household and unit from two isolated, committed dist
   // Exchange one two-coin payment between equally funded, positive
   // recipients of this settlement. Every opening and closing total,
   // the number of recipients and the old two-coin bound still match.
-  const {benefits}=receipts;
+  const {benefits,periodIncome,insurance}=receipts;
+  corrupt(receipts,'periodIncome',undefined,/income vectors/);
+  corrupt(receipts,'insurance',undefined,/income vectors/);
+  corrupt(report,'incomeDays',2,/income vectors/);
+  corrupt(report,'periodIncome',report.periodIncome+1,/income total/);
+  for(const key of incomeMetrics)corrupt(report,key,report[key]+1,/income clearing/);
+  // Keep both aggregate totals untouched. A different recipient or an
+  // invented contribution must still be rejected at household level.
+  const paid=periodIncome.findIndex(x=>x>0),otherHome=(paid+1)%periodIncome.length;
+  assert.ok(paid>=0);
+  periodIncome[paid]--;periodIncome[otherHome]++;
+  assert.throws(()=>audit(before),/period income/);
+  periodIncome[paid]++;periodIncome[otherHome]--;
+  const payer=insurance.findIndex(x=>(x&31)>0),exempt=insurance.findIndex(x=>!(x&31));
+  assert.ok(payer>=0&&exempt>=0);
+  insurance[payer]--;insurance[exempt]++;
+  assert.throws(()=>audit(before),/unfunded income/);
+  insurance[payer]++;insurance[exempt]--;
+  assert.deepEqual(audit(opening),withOrder);
   let winner=-1,other=-1;
   for(const {home,end} of book.places){
    const pending=new Map();
@@ -82,7 +134,7 @@ test('audit every resident, household and unit from two isolated, committed dist
     if(!benefits[h])continue;
     // At the return queue neither retail packs nor individual meals
     // have been charged. Reconstruct that instant from opening wages.
-    let initial=before.cash[h];
+    let initial=before.cash[h]+insuranceNet(insurance[h]);
     for(let i=book.families[h];i<book.families[h+1];i++)if(state.flags[i]&workedFlag){
      const rank=book.assignment[i];
      initial+=industries[book.sector[rank]].jobs[book.role[rank]].pay*(events[i]&16?2:1);
@@ -97,17 +149,20 @@ test('audit every resident, household and unit from two isolated, committed dist
    if(other>=0)break;
   }
   assert.ok(other>=0);
-  for(const a of [benefits,state.cash]){a[winner]-=2;a[other]+=2}
+  for(const a of [benefits,state.cash,periodIncome]){a[winner]-=2;a[other]+=2}
   assert.deepEqual(audit(before),full);
   assert.throws(()=>audit(opening),/return order/);
-  for(const a of [benefits,state.cash]){a[winner]+=2;a[other]-=2}
+  for(const a of [benefits,state.cash,periodIncome]){a[winner]+=2;a[other]-=2}
   assert.deepEqual(audit(opening),withOrder);
   const i=state.flags.findIndex(f=>f&workedFlag);
   corrupt(events,i,events[i]^16,/payroll/);
   corrupt(careers.holders,1,careers.holders[0]);
   const order=receipts.orders.findIndex(code=>code>0),lunch=receipts.plates.findIndex(p=>p===1);
   assert.ok(order>=0&&lunch>=0);
-  corrupt(receipts.orders,order,7,/service buyer/);
+  corrupt(receipts.orders,order,receipts.orders[order]|4<<8,/service buyer/);
+  const grocery=receipts.orders.findIndex(code=>(code&7)===1);
+  assert.ok(grocery>=0);
+  corrupt(receipts.orders,grocery,0,/evening journeys/);
   corrupt(receipts.plates,lunch,2,/school lunch/);
   corrupt(receipts.aid,0,1);
   for(const key of [...foodMetrics,...kitchenMetrics])corrupt(report,key,report[key]+1);
@@ -145,10 +200,10 @@ test('audit every resident, household and unit from two isolated, committed dist
   assert.throws(()=>auditDistrict(d,book,legacy,before),/household audit/);
 
   // Same weekday and same market price cycle. Only the appointment
-  // under review changes, with the actual v13 orders retained.
+  // under review changes, with the actual meal orders retained.
   report.day=state.day=15;
   for(const p of report.places)p.day=15;
-  const c=audit().counts;
+  const c=full.counts;
 
   // Synthetic substitution on a paid local shift. Keep the original
   // worker, cohort and wages but appoint a resting resident to the post.
@@ -176,6 +231,7 @@ test('audit every resident, household and unit from two isolated, committed dist
   for(const r of [report,report.places[k]]){
    r.temporary++;r.resting++;r.jobseekers--;
   }
+  repriceCover(book,state,before);
   const coverage=audit(before).counts;
   assert.equal(coverage.temporary,1);
   assert.equal(coverage.temporaryShifts,events[w]&16?2:1);
@@ -254,11 +310,36 @@ test('a simulated supply interruption carries seven missed days and distinguishe
  const legacy=structuredClone(state);
  legacy.report.policy='c38-local-day-v5';
  delete legacy.careers.relief;
- for(const key of ['joint','orders','plates','aid'])delete legacy.receipts[key];
+ for(const key of ['joint','orders','plates','aid','insurance','periodIncome'])delete legacy.receipts[key];
  for(const p of [legacy.report,...legacy.report.places]){
-  for(const key of ['temporary','retailSupport','jointPacks',...kitchenMetrics,...foodMetrics])delete p[key];
+  for(const key of ['temporary','retailSupport','jointPacks','periodIncome','incomeDays',...incomeMetrics,...kitchenMetrics,...foodMetrics])delete p[key];
  }
  const expected={...c};
- for(const key of foodMetrics)delete expected[key];
+ for(const key of [...foodMetrics,...incomeMetrics])delete expected[key];
  assert.deepEqual(auditDistrict(d,book,legacy).counts,expected);
+});
+
+test('second-day cumulative balances require the original household amounts even when the district total matches',
+ {skip:process.env.CITY_NATIONAL!=='1'},async()=>{
+ const layout=await nationalLayout(),index=layout.length-1,d=layout[index],origin=populationIndexInfo().districts[index].ordinalFirst;
+ const book=openingRoster(d);
+ Object.assign(book,planWorksites(d,book));
+ const plan={moves:new Map([[d.district,{received:0,sent:0,freightPaid:0,freightEarned:0}]])};
+ const first=simulateDistrict(d,book,1,null,(await incomeByDistrict()).get(d.district),origin,plan,true);
+ const before={cash:first.cash.slice(),pantry:first.pantry.slice(),funds:first.careers.funds.slice(),
+  pressure:first.pressure.slice(),report:first.report,periodIncome:first.receipts.periodIncome.slice()};
+ const next=simulateDistrict(d,book,2,first,null,origin,plan,true);
+ const audit=prior=>auditDistrict(d,book,next,prior);
+ assert.equal(next.report.incomeDays,2);
+ assert.equal(next.report.periodIncome,before.report.periodIncome+next.report.earned+next.report.residentReturn);
+ assert.deepEqual(audit(before),next.audit);
+ assert.throws(()=>audit({...before,periodIncome:undefined}),/prior period balances/);
+ const from=before.periodIncome.findIndex(x=>x>0),to=(from+1)%before.periodIncome.length;
+ assert.ok(from>=0);
+ for(const balances of [before.periodIncome,next.receipts.periodIncome]){
+  balances[from]--;balances[to]++;
+  assert.throws(()=>audit(before),/period income/);
+  balances[from]++;balances[to]--;
+ }
+ assert.deepEqual(audit(before),next.audit);
 });

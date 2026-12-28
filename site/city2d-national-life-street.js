@@ -165,6 +165,12 @@ const text=x=>typeof x==='string'&&x.length<=160&&x.trim().length>0;
 
 const channels=['workMeals','schoolMeals','homeCooked','restaurantMeals','deliveryMeals','deliveries',
  'communityMeals','mealOrders','mealSales','mealAid','aidHomes','packSales'];
+const incomeFields=['pensions','incomeSupport','contributions'];
+const income=r=>incomeFields.some(k=>Object.hasOwn(r,k));
+function validIncome(r){
+ return [...incomeFields,'retired','households','earned'].every(k=>count(r[k]))&&
+  r.pensions<=6*r.retired&&r.incomeSupport<=20*r.households&&r.contributions<=20*r.households&&r.contributions<=r.earned;
+}
 const dining=r=>channels.some(k=>Object.hasOwn(r,k));
 function validDining(r){
  return channels.every(k=>count(r[k]))&&[r.spent,r.households,r.bought,r.packSales+r.mealSales].every(count)&&
@@ -177,7 +183,7 @@ function validDining(r){
 // The host authenticates the report. Validate the reduced, minute-rounded
 // shape before using array offsets. Equal adjacent thresholds are legitimate.
 function validPlace(r,day){
- if(!r||r.day!==day||(dining(r)&&!validDining(r))||![r.id,r.name,r.districtId].every(text)||
+ if(!r||r.day!==day||(income(r)&&!validIncome(r))||(dining(r)&&!validDining(r))||![r.id,r.name,r.districtId].every(text)||
   ![r.population,r.worked,r.shoppers,r.busRiders,r.walkOnly,r.shopWalk].every(count)||
   r.shopWalk<1||r.shopWalk>20||r.worked>r.population||r.shoppers>r.population||
   r.walkOnly+r.busRiders!==r.worked||![r.flows,r.rides,r.visits].every(Array.isArray))return false;
@@ -314,6 +320,7 @@ export function mountNationalLifeStreet(host,day,places,readHousehold=null,readT
   return {key,label,value,caption,cell,extra:['market','restaurant','community','courier'].includes(key)};
  });
  const daily=element(root,'div','daily',null,{...muted,borderTop:'1px solid #cadbd4',paddingTop:'7px'});
+ const payments=element(root,'div','income',null,muted);
  const changes=element(root,'div','changes',null,muted);
  const food=element(root,'details','food');
  element(food,'summary',null,'用餐渠道与实付',{cursor:'pointer',lineHeight:'38px'});
@@ -363,6 +370,9 @@ export function mountNationalLifeStreet(host,day,places,readHousehold=null,readT
   daily.textContent='全天 · 任职 '+fmt(r.employedNow)+' 人，求职 '+fmt(r.jobseekers)+' 人，纯步行 '+fmt(r.walkOnly)+
    ' 人，公交 '+fmt(r.busRiders)+' 人。购买餐包 '+fmt(r.shoppers)+' 户，共 '+fmt(r.bought)+' 包，未进餐 '+fmt(r.hungry)+
    ' 人。收入 '+fmt(r.earned)+'，支出 '+fmt(r.spent)+' 联邦币。';
+  payments.style.display=income(r)?'':'none';
+  payments.textContent=income(r)?'本地家庭 · 养老金 +'+fmt(r.pensions)+'，收入补助 +'+fmt(r.incomeSupport)+
+   '，缴费 −'+fmt(r.contributions)+' 联邦币。区内统筹，各聚居点收付可不同。':'';
   buttons.shop.textContent=dining(r)?'购餐包':'采购';
   buttons.shop.title=dining(r)?'跳至下一次购买餐包':'跳至下一次采购';
   meals(r);
@@ -415,7 +425,8 @@ const activities={home:'在家',outbound:'上班途中',working:'在岗',returni
  accompanying:'陪同家人',takeout:'等候和接收外卖',cooking:'自炊',preparing:'在家备餐',dinner:'在家用餐',homework:'在家温习',helping:'陪伴学习',rest:'轮休',cancelled:'未能出勤',study:'学习',retired:'退休生活',training:'培训',inactive:'未求职',seeking:'求职'};
 const modes={home:'',work:'',cycle:'骑行',collect:'领取餐包',walk:'步行',bus:'乘车',waiting:'候车或候岗'};
 const known=(map,key)=>typeof key==='string'&&Object.hasOwn(map,key);
-const description=([,,activity,mode])=>{
+const description=([start,,activity,mode])=>{
+ if(activity==='delivering')return activities[activity]+' · 骑行'+(start%30===0?'送餐':'回站')+' · 计入带薪班次';
  const label=mode==='collect'&&activity!=='shopping'?'到店':mode==='waiting'&&activity==='takeout'?'等待':modes[mode];
  return activities[activity]+(label?' · '+label:'');
 };
@@ -441,9 +452,16 @@ function validFamily(h,day,r,local){
  const extended=b&&['packSales','mealSales','mealAid','otherPortions','order'].some(k=>Object.hasOwn(b,k));
  if(extended&&(![b.packSales,b.mealSales,b.mealAid,b.otherPortions,b.packSales+b.mealSales].every(count)||
   b.mealAid>64||b.mealAid&&(b.donated||b.joint||h.closingCash)||b.packSales+b.mealSales!==b.spent+b.mealAid||!validOrder(b.order,h)))return false;
+ const pooled=!!b&&(income(b)||Object.hasOwn(b,'periodIncome')||Object.hasOwn(b,'incomeDays'));
+ if(pooled!==income(r))return false;
+ if(pooled&&(![...incomeFields,'periodIncome','incomeDays'].every(k=>count(b[k]))||
+  b.incomeDays<1||b.incomeDays>30||b.contributions>Math.min(20,h.earned)||b.incomeSupport>20||
+  b.pensions>6*h.members.filter(p=>p?.ageGroup==='retired').length||incomeFields.some(k=>b[k]>r[k])))return false;
+ const cashIncome=h.earned+b?.benefit+(pooled?b.pensions+b.incomeSupport-b.contributions:0);
+ if(!count(cashIncome)||pooled&&(cashIncome>b.periodIncome||b.incomeDays===1&&b.periodIncome!==cashIncome))return false;
  const packs=extended?b.packSales:b?.spent;
  if(!b||![h.closingCash,h.pantry,h.earned,h.served,b.openingCash,b.openingPantry,b.spent,b.bought,b.benefit,
-  b.incoming,b.donated,b.received].every(count)||h.closingCash!==b.openingCash+h.earned+b.benefit-b.spent||
+  b.incoming,b.donated,b.received].every(count)||!count(b.openingCash+cashIncome)||h.closingCash!==b.openingCash+cashIncome-b.spent||
   h.pantry!==b.openingPantry+b.incoming+(extended?b.otherPortions:0)+b.received-b.donated-h.served)return false;
  const j=b.joint;
  if(j!==null&&(!j||typeof j.lead!=='boolean'||![15,18,24].includes(j.price)||!count(j.paid)||j.paid>packs||
@@ -558,7 +576,11 @@ function householdView({root,day,places,element,muted,control,row,fmt,readHouseh
    members.filter(p=>p.openingOccupation!==null).length+' 人 · 今日出勤 '+members.filter(p=>p.paidShifts>0).length+' 人';
   const budget=element(result,'div','budget',null,{...grid,background:'#e2eee6',borderRadius:'9px',padding:'10px'});
   element(budget,'strong',null,'日末结余 '+fmt(h.closingCash)+' 联邦币 · 余粮 '+fmt(h.pantry)+' 份');
-  element(budget,'div',null,'日初 '+fmt(b.openingCash)+'，工资 +'+fmt(h.earned)+'，补助 +'+fmt(b.benefit)+'，采购实付 −'+fmt(b.spent)+' 联邦币。');
+  element(budget,'div',null,'日初 '+fmt(b.openingCash)+'，工资 +'+fmt(h.earned)+'，'+(income(b)?'原有补助':'补助')+' +'+fmt(b.benefit)+
+   (income(b)?'，养老金 +'+fmt(b.pensions)+'，收入补助 +'+fmt(b.incomeSupport)+'，缴费 −'+fmt(b.contributions):'')+
+   '，采购实付 −'+fmt(b.spent)+' 联邦币。');
+  if(income(b))element(budget,'div','period-income','可支配收入 · 今天 '+fmt(h.earned+b.benefit+b.pensions+b.incomeSupport-b.contributions)+
+   '，本月累计 '+fmt(b.periodIncome)+' 联邦币（已结算 '+b.incomeDays+' 天，未扣消费）。');
   const extended=Object.hasOwn(b,'otherPortions');
   if(extended){
    element(budget,'div','receipt','餐包 '+fmt(b.packSales)+'，其他餐食和食材 '+fmt(b.mealSales)+
@@ -579,7 +601,7 @@ function householdView({root,day,places,element,muted,control,row,fmt,readHouseh
   if(members[0].pocket!=null){
    const note=element(budget,'details','wallet-note');
    element(note,'summary',null,'成员钱包与家庭余额如何核对',{cursor:'pointer',minHeight:'32px',lineHeight:'32px'});
-   element(note,'div',null,'成员钱包之和就是家庭余额，未成年成员不另计现金。C38 模型按波兰收入分布目标校准开局钱包（基尼系数 0.249，S80/S20 为 3.63）。每天按实际模拟收支结算，不重新分配到目标值，不涉及玩家账户。',muted);
+   element(note,'div',null,'成员钱包之和就是家庭余额，未成年成员不另计现金。C38 模型按波兰收入分布目标校准开局钱包（基尼系数 0.249，S80/S20 为 3.63）。当天收支和月度收入分布随模拟变化，不重新分配到开局目标值，不涉及玩家账户。',muted);
   }
   element(result,'span',null,'下方活动跟随街面时钟。展开成员日程，点时段可跳转。',muted);
   const cards=element(result,'div',null,null,{...grid,gridTemplateColumns:'repeat(auto-fit,minmax(min(100%,250px),1fr))',alignItems:'start'});
@@ -617,7 +639,11 @@ function householdView({root,day,places,element,muted,control,row,fmt,readHouseh
    const details=element(card,'details');details.open=selected;
    element(details,'summary',null,'查看全天日程',{cursor:'pointer',minHeight:'36px',lineHeight:'36px'});
    const list=element(details,'div',null,null,{...grid,gap:'4px'});
-   const segments=p.timeline.map(s=>{
+   // A run can span consecutive orders. Expand only the confirmed riding
+   // intervals for the clock. Never turn the rest of the shift into trips.
+   const timeline=p.timeline.flatMap(s=>s[2]!=='delivering'?[s]:
+    Array.from({length:(s[1]-s[0])/15},(_,i)=>[s[0]+i*15,s[0]+(i+1)*15,s[2],s[3]]));
+   const segments=timeline.map(s=>{
     const label=time(s[0])+'–'+time(s[1])+'  '+description(s);
     const jump=button(list,'segment',label,{fontSize:'13px',textAlign:'left',padding:'5px'});
     jump.dataset.minute=String(s[0]);jump.setAttribute('aria-label',title+' '+label);
@@ -626,14 +652,14 @@ function householdView({root,day,places,element,muted,control,row,fmt,readHouseh
    });
    let previous=-1;
    updates.push(m=>{
-    const i=p.timeline.findIndex(s=>s[1]>m);
+    const i=timeline.findIndex(s=>s[1]>m);
     if(selected!==(tracked===p.local)){
      selected=tracked===p.local;
      card.style.border=selected?'2px solid #137362':'1px solid #cedbd4';
      if(selected)card.dataset.selected='true';else delete card.dataset.selected;
      name.textContent=caption();
     }
-    now.textContent=time(m)+' · '+description(p.timeline[i]);
+    now.textContent=time(m)+' · '+description(timeline[i]);
     if(selected)following.textContent='跟随 '+title+' · '+now.textContent;
     if(i===previous)return;
     if(previous>=0){

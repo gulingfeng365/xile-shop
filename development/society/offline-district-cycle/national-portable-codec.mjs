@@ -13,6 +13,7 @@ function fields(d,b,version){
  if(version>=6)a.push([Uint32Array,r,'relief','careers']);
  if(version>=8)a.push([Int32Array,h,'joint','receipts']);
  if(version>=13)a.push([Uint16Array,h,'orders','receipts']);
+ if(version>=15)a.push([Uint16Array,h,'insurance','receipts'],[Uint16Array,h,'periodIncome','receipts']);
  const channels=version>=13?[[Uint8Array,n,'plates','receipts'],[Uint8Array,h,'aid','receipts']]:[];
  return [...a,[Uint16Array,h,'benefits','receipts'],[Uint8Array,n,'flags'],[Uint8Array,n,'pressure'],
   [Uint8Array,n,'events'],[Uint8Array,n,'experience','careers'],[Uint8Array,h,'pantry'],
@@ -28,7 +29,12 @@ export function encodeDistrict(d,b,state,legacyRoles){
  check(day===state.day&&places.length===d.places.length&&d.district===state.report.district,'portable-source');
  const rides=places.map(p=>p.rides??null);
  const lastPickups=edition(policy)>=12?places.map(lastCollection):undefined;
- const header=new TextEncoder().encode(JSON.stringify({format,d,policy,day,legacyRoles,rides,lastPickups}));
+ // Keep shift membership for household queries, never export the
+ // private pairing between a courier and a customer's household.
+ const dispatch=edition(policy)>=14?places.map(p=>({mealVisits:p.mealVisits,
+  courierSlots:p.dispatch.map(batch=>batch.filter((_,i)=>i%2===0))})):undefined;
+ const header=new TextEncoder().encode(JSON.stringify({format,d,policy,day,legacyRoles,rides,lastPickups,
+  dispatch,incomeDays:state.report.incomeDays}));
  const parts=fields(d,b,edition(policy)).map(([Type,n,k,scope])=>{
   const col=(scope?state[scope]:state)[k];
   check(col instanceof Type&&col.length===n,'portable-column');
@@ -46,7 +52,7 @@ export function decodeDistrict(buffer,index,day,makeBook){
  const len=new DataView(buffer).getUint32(0,true);
  check(len>0&&len+4<buffer.byteLength,'invalid-portable-header');
  const data=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(new Uint8Array(buffer,4,len)));
- const {d,policy,legacyRoles,rides,lastPickups}=data;
+ const {d,policy,legacyRoles,rides,lastPickups,dispatch,incomeDays}=data;
  check(data.format===format&&data.day===day&&d.district===index.district&&d.city===index.city&&
   d.population===index.population&&typeof legacyRoles==='boolean'&&Array.isArray(rides)&&
   d.places.length===rides.length,'wrong-portable-district');
@@ -54,7 +60,14 @@ export function decodeDistrict(buffer,index,day,makeBook){
  const b=makeBook(d,{legacyRoles});
  if(version>=12)check(Array.isArray(lastPickups)&&lastPickups.length===rides.length&&
   lastPickups.every(n=>Number.isInteger(n)&&(n===0||n>=1140&&n<=1440)),'invalid-portable-collections');
- const state={day,careers:{},receipts:{},report:{policy,places:rides.map((row,k)=>({rides:row,lastPickup:lastPickups?.[k]}))}};
+ if(version>=14)check(Array.isArray(dispatch)&&dispatch.length===rides.length&&dispatch.every((p,k)=>{
+  const base=b.places[k],end=b.families[base.end];
+  return Array.isArray(p?.mealVisits)&&p.mealVisits.length===2&&Array.isArray(p.courierSlots)&&p.courierSlots.length===4&&
+   p.courierSlots.every(w=>Array.isArray(w)&&w.every(i=>Number.isSafeInteger(i)&&i>=base.first&&i<end));
+ }),'invalid-portable-meals');
+ if(version>=15)check(Number.isSafeInteger(incomeDays)&&incomeDays>=1&&incomeDays<=(day-1)%30+1,'portable-period');
+ const state={day,careers:{},receipts:{},report:{policy,incomeDays,places:rides.map((row,k)=>({
+  rides:row,lastPickup:lastPickups?.[k],mealVisits:dispatch?.[k]?.mealVisits,courierSlots:dispatch?.[k]?.courierSlots}))}};
  let offset=Math.ceil((4+len)/8)*8;
  for(const [Type,n,k,scope] of fields(d,b,version)){
   const column=new Type(buffer,offset,n);

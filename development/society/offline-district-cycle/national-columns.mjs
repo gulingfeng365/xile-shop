@@ -14,6 +14,7 @@ export function columns({population:n,households:h,jobs:r,units:u,policy:kind}){
  if(version>=6)entries.push([Uint32Array,r,'relief']);
  if(version>=5)entries.push([Uint32Array,u,'taxByUnit','receipts']);
  if(version>=13)entries.push([Uint16Array,h,'orders','receipts']);
+ if(version>=15)entries.push([Uint16Array,h,'insurance','receipts'],[Uint16Array,h,'periodIncome','receipts']);
  if(version>=5)entries.push([Uint16Array,h,'benefits','receipts'],
   [Uint8Array,h,'spent','receipts'],[Uint8Array,h,'packs','receipts'],[Int8Array,h,'shared','receipts']);
  if(version>=13)entries.push([Uint8Array,n,'plates','receipts'],[Uint8Array,h,'aid','receipts']);

@@ -118,6 +118,10 @@ test('national census resumes at a district boundary and conserves two full work
  for(const r of reports){
   assert.equal(r.tasks.flat().reduce((x,y)=>x+y),r.paidShifts);
   assert.equal(r.openingCash+r.earned+r.residentReturn,r.spent+r.cash);
+  assert.equal(r.pensions+r.incomeSupport,r.contributions);
+  assert.ok(r.contributions<=Math.floor(r.earned*.12));
+  assert.equal(r.periodIncome,r.earned+r.residentReturn);
+  assert.equal(r.incomeDays,1);
   verifyFood(r);
   assert.equal(r.commuteLegs,2*r.worked);
   assert.equal(r.fedPeople+r.hungry,r.population);
@@ -138,9 +142,10 @@ test('national census resumes at a district boundary and conserves two full work
  assert.equal(person.earned,person.job.pay*person.paidShifts);
  const familyToday=run.household(25000000);
  const {receipt}=familyToday;
- assert.equal(familyToday.closingCash,family.closingCash+familyToday.earned+receipt.benefit-receipt.spent);
+ assert.equal(familyToday.closingCash,family.closingCash+familyToday.earned+receipt.benefit+receipt.pensions+receipt.incomeSupport-receipt.contributions-receipt.spent);
  assert.equal(familyToday.served+familyToday.pantry,receipt.openingPantry+receipt.incoming+receipt.otherPortions+receipt.received-receipt.donated);
  assert.equal(receipt.spent,receipt.packSales+receipt.mealSales-receipt.mealAid);
+ assert.equal(receipt.periodIncome,receipt.benefit+familyToday.earned+receipt.pensions+receipt.incomeSupport-receipt.contributions);
  assert.equal(familyToday.earned,familyToday.members.reduce((s,p)=>s+p.earned,0));
  const {start,end,depart,arrive}=person.job;
  assert.deepEqual([depart-1,depart,start,end,arrive].map(m=>resident(m).activity),

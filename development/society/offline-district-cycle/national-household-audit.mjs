@@ -6,6 +6,8 @@ import {child,senior,employedFlag,workedFlag} from './national-roster.mjs';
 import {attributes,eligible,entryStatus} from './national-careers.mjs';
 import {editionOf} from './national-editions.mjs';
 import {diningAudit,verifyFoodSupply} from './national-dining-audit.mjs';
+import {incomeMetrics} from './national-income.mjs';
+import {incomeAudit} from './national-income-audit.mjs';
 import {foodMetrics} from './national-dining.mjs';
 import {returnOrderCheck} from './national-return-audit.mjs';
 
@@ -233,6 +235,8 @@ export function auditDistrict(d,book,state,before={}){
  const checkOrder=verifiedReturnOrder?returnOrderCheck(r.day,homes):null;
  const {wages,windows,retailShifts,covered,temporary}=appointments(book,state,before);
  const food=edition>=13?diningAudit(book,state):null,keys=food?[...metrics,...foodMetrics]:metrics;
+ const insured=edition>=15?incomeAudit(book,state,before):null;
+ if(insured)keys.push(...incomeMetrics);
  const hardship=Object.fromEntries(hardshipKeys.map(k=>[k,0])),district=empty(keys);
  let temporaryShifts=0,temporaryEarned=0,jointPacks=0;
  let seen=0,openingCash=0,minimum=Infinity,highest=0,returnSlots=0;
@@ -341,10 +345,11 @@ export function auditDistrict(d,book,state,before={}){
    const lo=Math.max(0,Math.ceil((delta-regular)/2)),hi=Math.min(2,regular,Math.floor(delta/3));
    verify(p<=5&&regular>=0&&nat(delta)&&lo<=hi&&(shopper>=0)===(p>0||code!==0),'household quote');
    minScarce+=lo;maxScarce+=hi;
-   const prior=cash[h]+cost-benefits[h]-salary;
+   const net=insured?.home(h,salary,a)??0;
+   const prior=cash[h]+cost-benefits[h]-salary-net;
    if(r.retailSupport&&homeCover)verify(homeCover===1&&!appointmentsInHome&&prior<15&&
     (!verifiedReturnOrder||priorHunger>0),'support household');
-   const balance=prior+salary;
+   const balance=prior+salary+net;
    verify(nat(prior)&&nat(cash[h]+cost)&&benefits[h]%2===0&&
     (!benefits[h]||balance<200&&cash[h]+cost<=201),'wallet or return');
    if(balance<200)returnSlots+=Math.ceil((200-balance)/2);
@@ -412,6 +417,7 @@ export function auditDistrict(d,book,state,before={}){
  for(const key of keys)verify(district[key]===r[key],'district '+key);
  verify(jointPacks===(cooperative?r.jointPacks:0),'joint district totals');
  food?.close();
+ insured?.close();
  prices(r,minScarce,maxScarce);
  employers(book,state,before.funds,windows,retailShifts,returnSlots);
  const counts={districts:1,settlements:places.length,people:n,units,employed:r.employedNow,

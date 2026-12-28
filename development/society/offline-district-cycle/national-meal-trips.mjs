@@ -58,8 +58,8 @@ export function verifyDispatch(book,report,capacities,orders){
 // column for 25 million people. Decode it only for household lookups.
 export function courierShifts(places){
  const trips=new Map();
- for(const p of places??[])for(const [slot,pairs] of (p.dispatch??[]).entries()){
-  for(let j=0;j<pairs.length;j+=2){
+ for(const p of places??[])for(const [slot,pairs] of (p.dispatch??p.courierSlots??[]).entries()){
+  for(let j=0;j<pairs.length;j+=p.dispatch?2:1){
    const i=pairs[j],mask=trips.get(i)??0;
    valid(!(mask&(1<<slot)),'duplicate delivery');
    trips.set(i,mask|(1<<slot));

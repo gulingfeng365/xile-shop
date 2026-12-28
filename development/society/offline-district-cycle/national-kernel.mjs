@@ -4,6 +4,7 @@
 import {industries,shiftMs} from '../../../site/city2d-jobs.js';
 import {check,sum,child,senior,employedFlag,workedFlag} from './national-roster.mjs';
 import {initialSavings} from './national-reserve.mjs';
+import {incomeMetrics,settleInsurance,finishIncome} from './national-income.mjs';
 import {policy} from './national-editions.mjs';
 import {auditDistrict} from './national-household-audit.mjs';
 import {wage,startCareers,moveCareers,settleTransfers,closePayroll} from './national-careers.mjs';
@@ -19,7 +20,7 @@ export const placeCounts=['population','households','minor','retired','workingAg
  'temporary','jobseekers','students','inactive','newHires','promotions','transfers','separations','trained','worked',
  'resting','underfunded','unreachable','paidShifts','commuteLegs','commuteMinutes','crossSettlement',
  'earned','spent','bought','shoppers','portions','fedPeople','unmet','stockGap','unaffordable','soldOut',
- 'hungry','pantry','cash','sharedPortions','donorHomes','giftPacks','jointPacks','productionTax','residentReturn','relievedHomes',...foodMetrics];
+ 'hungry','pantry','cash','sharedPortions','donorHomes','giftPacks','jointPacks','productionTax','residentReturn','relievedHomes',...incomeMetrics,...foodMetrics];
 export const districtCounts=['units','advertised','produced','inventory','businessCash','openingCash','openingBusiness',
  'sent','received','freightPaid','freightEarned','reserved','retailSupport',...kitchenMetrics];
 const total=values=>values.reduce((x,y)=>x+y,0);
@@ -33,7 +34,7 @@ function summary(p,day){
   commuteLegs:0,commuteMinutes:0,crossSettlement:0,earned:0,shifts:[0,0,0,0],flows:[]};
 }
 
-function work(d,day,book,careers,prior,cash,pressure,places,origin,previous,sent){
+function work(d,day,book,careers,prior,cash,pressure,places,origin,previous,sent,insurance){
  const {assignment,events,commitment,advertised,separations,rankLinks}=moveCareers(d,book,careers,day,prior,origin,previous?.events);
  const support={retailSupport:0};
  const covered=assignRelief({day,origin,book,careers,prior,cash,pressure,assignment,events,commitment,rankLinks,support,
@@ -89,7 +90,7 @@ function work(d,day,book,careers,prior,cash,pressure,places,origin,previous,sent
     if(extra)events[i]|=second;
     funds[u]-=amount;
     payroll[u]+=amount;
-    cash[h]+=amount;
+    cash[h]+=amount;insurance[h]+=amount;
     experience[i]=Math.min(255,experience[i]+shifts);
     tasks[sector][role]+=shifts;
     flags[i]|=workedFlag;
@@ -144,8 +145,9 @@ export function simulateDistrict(d,book,day,old,income,origin,plan,verify,{recyc
   pressure:new Uint8Array(pressure)}:null;
  check(!prior||prior.cash===openingCash&&prior.businessCash===openingBusiness,'cash-checkpoint');
  settleTransfers(careers,book,move.freightEarned-move.freightPaid);
- const places=d.places.map(p=>summary(p,day));
- const {flags,tasks,events,advertised,homeAt,retailSupport,assignment}=work(d,day,book,careers,prior,cash,pressure,places,origin,previous,move.sent);
+ const places=d.places.map(p=>summary(p,day)),homes=cash.length;
+ const insurance=previous?.receipts?.insurance?.fill(0)??new Uint16Array(homes);
+ const {flags,tasks,events,advertised,homeAt,retailSupport,assignment}=work(d,day,book,careers,prior,cash,pressure,places,origin,previous,move.sent,insurance);
  // Support is paid attendance but adds no saleable stock.
  if(verify)before.report=prior;
  if(verify&&retailSupport)before.revenue=careers.revenue.slice();
@@ -155,30 +157,38 @@ export function simulateDistrict(d,book,day,old,income,origin,plan,verify,{recyc
  const stock=initial+move.received-move.sent;
  check(stock>=0,'supply-inventory');
  const output=productionLimit(capacity,stock,d.population,minor);
- const buyers=new Uint8Array(d.population),homes=cash.length;
+ const buyers=new Uint8Array(d.population);
  const receipts=previous?.receipts??{joint:new Int32Array(homes),packs:new Uint8Array(homes),spent:new Uint8Array(homes),shared:new Int8Array(homes),
   benefits:new Uint16Array(homes),taxByUnit:new Uint32Array(book.units),plates:new Uint8Array(d.population),
   orders:new Uint16Array(homes),aid:new Uint8Array(homes)};
- if(previous)for(const column of Object.values(receipts))column.fill(0);
+ if(previous)for(const [key,column] of Object.entries(receipts))if(key!=='insurance'&&key!=='periodIncome')column.fill(0);
+ const priorIncome=old?.receipts?.periodIncome;
+ if(verify)before.periodIncome=priorIncome;
+ const periodIncome=priorIncome?priorIncome.slice():new Uint16Array(homes);
+ receipts.insurance=insurance;receipts.periodIncome=periodIncome;
+ const incomeDays=settleInsurance({book,flags,events,day,places,cash,insurance,periodIncome,prior});
  applyProvision({day,book,careers,flags,events,pressure,cash,pantry,reports:places,produced:output,retailSupport,
   benefits:receipts.benefits,taxByUnit:receipts.taxByUnit});
+ const incomeToDate=finishIncome(receipts);
  const {remaining,discount,...food}=serveMeals({d,book,careers,flags,events,assignment,receipts,day,cash,pantry,
   homeAt,places,prior,stock,output});
  const {inventory}=feedDistrict({day,book,flags,pressure,cash,pantry,reports:places,
-  inventory:remaining,businessCash:total(careers.funds),buyers,sharing:true,receipts,discount});
+  inventory:remaining,businessCash:total(careers.funds),buyers,sharing:true,receipts,discount,scratch:assignment});
  const redeemed=closeMeals({book,places,cash,receipts,discount});
  const businessCash=total(careers.funds)+sum(places,'spent');
  check(redeemed<=food.aidLimit,'meal-aid-limit');
  shoppingVisits(book,places,homeAt,buyers,receipts.joint);
  for(const [i,p] of places.entries())p.shopWalk=foodCollection(book.commute.plan(i,6,0,0,i))?.walk;
  for(let i=0;i<buyers.length;i++)if(buyers[i])events[i]|=buyer;
- const report={district:d.district,city:d.city,day,tasks,places,policy,retailSupport,
+ const report={district:d.district,city:d.city,day,tasks,places,policy,retailSupport,incomeDays,periodIncome:incomeToDate,
   supplyDigest:plan.digest,units:book.units,reserved:total(book.fixed),advertised,...food,openingInventory:initial,openingCash,
   openingBusiness,inventory,businessCash,...move};
  for(const key of placeCounts)report[key]=sum(places,key);
  const beforeEmployed=prior?.employedNow??(book.posts+(prior?.hired??0));
  check(closePayroll(careers,book,report.spent)===businessCash&&
   report.cash+businessCash===openingCash+openingBusiness+move.freightEarned-move.freightPaid&&
+  report.pensions+report.incomeSupport===report.contributions&&
+  report.periodIncome===(incomeDays===1?0:prior.periodIncome)+report.earned+report.residentReturn&&
   report.cash===openingCash+report.earned+report.residentReturn-report.spent&&
   report.productionTax===report.residentReturn&&total(receipts.taxByUnit)===total(receipts.benefits)&&
   report.earned===total(careers.payroll)&&report.inventory+report.bought+report.kitchenPacks===stock+report.produced&&

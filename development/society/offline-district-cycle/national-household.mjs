@@ -4,6 +4,7 @@ import {upper,postInfo,dwelling,restoreV3Ranks,child,senior,workedFlag,employedF
 import {attributes,openingExperience,entryStatus,careerEvent} from './national-careers.mjs';
 import {decodeJoint} from './national-coop.mjs';
 import {planEvening,eveningBlocks,lastCollection} from './national-evening.mjs';
+import {readInsurance} from './national-income.mjs';
 import {adultShare} from './national-wallets.mjs';
 import {dineIn,produce,takeout,community,marketQuotes,mealKinds,unpackOrder,servicePrice,lunchPrice} from './national-dining.mjs';
 import {editionOf} from './national-editions.mjs';
@@ -90,8 +91,11 @@ export function districtReader(d,book,origin,state,reserves){
   }
   const packSales=receipts?.spent[h]??0,gross=packSales+mealSales;
   const mealAid=Math.min(gross,receipts?.aid?.[h]??0),spent=gross-mealAid;
-  const openingCash=receipts?cash[h]+spent-earned-receipts.benefits[h]:day?null:cash[h];
-  previousBill={h,adults,openingCash,spent,packSales,mealSales,otherPortions,mealAid,order};
+  const insurance=receipts?.insurance?{...readInsurance(receipts.insurance[h]),incomeDays:state.report.incomeDays,
+   periodIncome:receipts.periodIncome[h]}:null;
+  const net=insurance?insurance.pensions+insurance.incomeSupport-insurance.contributions:0;
+  const openingCash=receipts?cash[h]+spent-earned-receipts.benefits[h]-net:day?null:cash[h];
+  previousBill={h,adults,openingCash,spent,packSales,mealSales,otherPortions,mealAid,order,net,insurance};
   return previousBill;
  }
  function shares(h,i){
@@ -244,19 +248,19 @@ export function districtReader(d,book,origin,state,reserves){
   const daily={formal:false,day,minute,district:d.district,city:d.city,place,home,householdFirst:first,
    members,closingCash,pantry,earned,served,receipt:null};
   if(receipts){
-   const {openingCash,spent,packSales,mealSales,otherPortions,mealAid,order}=bill(h);
+   const {openingCash,spent,packSales,mealSales,otherPortions,mealAid,order,net,insurance}=bill(h);
    const bought=receipts.packs[h],shared=receipts.shared[h],benefit=receipts.benefits[h];
    const buyers=members.filter(p=>p.buyer);
    const joint=coPurchase(h);
    const incoming=2*bought+(joint?(joint.lead?-1:1):0);
    const openingPantry=pantry+served-incoming-shared-otherPortions;
-   check(openingCash+earned+benefit===closingCash+spent&&
+   check(openingCash+earned+benefit+net===closingCash+spent&&
     members.reduce((n,m)=>n+m.pocket,0)===closingCash&&members.reduce((n,m)=>n+m.openingPocket,0)===openingCash,'share-balance');
    const billed=bought-Number(!!joint?.lead),ordinaryCost=packSales-(joint?.paid??0);
    check(openingCash>=0&&openingPantry>=0&&buyers.length===Number(bought>0||!!joint)&&ordinaryCost>=billed*15&&ordinaryCost<=billed*24,
     'household-balance');
    if(hasEvening&&shared>0)daily.sharedReady=lastCollection(state.report.places[book.places.findIndex(p=>p.end>h)]);
-   daily.receipt={openingCash,openingPantry,joint,incoming,buyer:buyers[0]?.slot??null,benefit,bought,spent,
+   daily.receipt={...insurance,openingCash,openingPantry,joint,incoming,buyer:buyers[0]?.slot??null,benefit,bought,spent,
     ...(market?{packSales,mealSales,mealAid,otherPortions,order}:{}),donated:Math.max(0,-shared),received:Math.max(0,shared)};
   }
   return daily;
@@ -293,9 +297,9 @@ export function districtReader(d,book,origin,state,reserves){
    if(name==='courier'){
     const wave=(start-1020)/30;
     if(!Number.isInteger(wave)||wave<0||wave>=4||minute<start||minute>=start+30)return null;
-    const pairs=p.dispatch?.[wave]??[];
+    const pairs=p.dispatch?.[wave]??p.courierSlots?.[wave]??[];
     let nearest=Infinity;
-    for(let j=0;j<pairs.length;j+=2){
+    for(let j=0;j<pairs.length;j+=p.dispatch?2:1){
      const i=pairs[j];
      if(i>=first+offset&&i<first+length&&i<nearest)nearest=i;
     }

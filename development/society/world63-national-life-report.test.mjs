@@ -31,7 +31,7 @@ async function fixture(){
   workingAge:16414576,retailSupport:0,paidShifts:t.worked,fedPeople:t.population,portions:2*t.population-t.minor,bought:0,cash:t.earned,
   businessCash:0,inventory:0,unmet:0,stockGap:0,unaffordable:0,pantry:0,productionTax:0,residentReturn:0,sent:0,
   received:0,freightPaid:0,freightEarned:0,openingCash:0,openingBusiness:t.earned,walkOnly:t.worked,busLegs:0};
- const closed={root,day:3,plan:'d'.repeat(64),publicHash:await publicLifeHash(t,report.rows),totals,
+ const closed={root,day:3,periodIncome:t.earned*3,lastMonth:null,plan:'d'.repeat(64),publicHash:await publicLifeHash(t,report.rows),totals,
   audit:{day:3,verifiedBefore:true,verifiedReturnOrder:true,counts:{...totals,people:t.population,employed:t.employedNow}},
   entries:report.rows.map((r,i)=>({district:r.district,hash:hash(r.district),
    streetHash:hash('street/'+r.district),settlements:catalogue.rows[i].settlements})),nextTransfers:[]};
@@ -205,7 +205,11 @@ test('an interrupted publication reuses the earlier immutable report and confirm
    people:r.population,employed:r.employedNow,districts:1,settlements:d.settlements};
   return {district,hash:hash(district),streetHash:hash('street/'+district),settlements:d.settlements,report,audit:{district,day,verifiedBefore:true,verifiedReturnOrder:true,counts}};
  });
- for(let group=0;group<37;group++)save(dir+'group-'+group,{root,plan,day,group,entries:entries.slice(8*group,8*group+8)});
+ for(let group=0;group<37;group++){
+  const batch=entries.slice(8*group,8*group+8);
+  const periodIncome=batch.reduce((sum,e)=>sum+e.report.earned,0);
+  save(dir+'group-'+group,{root,plan,day,group,entries:batch,periodIncome});
+ }
  let attempts=0;
  const archive={get:k=>objects.get(k),put(k,bytes,{onlyIf}){
   if(onlyIf.etagDoesNotMatch==='*'&&objects.has(k))return null;

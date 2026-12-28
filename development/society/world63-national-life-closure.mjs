@@ -1,5 +1,7 @@
 // Small shared verifier for the trusted, access-controlled archive. Hashes
 // bind independently saved objects. They do not authenticate the writer.
+import {publishedMonth} from './world63-national-life-income.mjs';
+import {incomeMetrics} from './offline-district-cycle/national-income.mjs';
 import {foodMetrics} from './offline-district-cycle/national-dining.mjs';
 import {populationIndexInfo} from './world63-pop-generated-index.mjs';
 
@@ -8,7 +10,7 @@ const sha=x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x);
 export const lifeMetrics=Object.freeze(['population','households','employed','employedNow','temporary','worked',
  'resting','underfunded','unreachable','jobseekers','students','inactive','minor','retired',
  'commuteLegs','busRiders','shoppers','earned','spent','hungry','retailSupport','paidShifts','newHires',
- 'promotions','transfers','separations','trained','bought','jointPacks','sharedPortions','portions','unmet','stockGap','unaffordable',...foodMetrics]);
+ 'promotions','transfers','separations','trained','bought','jointPacks','sharedPortions','portions','unmet','stockGap','unaffordable',...incomeMetrics,...foodMetrics]);
 export const publicCounts=row=>Object.fromEntries(lifeMetrics.map(k=>[k,row[k]]));
 
 export async function lifeDigest(bytes){
@@ -33,7 +35,7 @@ function validMeals(r){
   r.spent+r.mealAid===r.packSales+r.mealSales&&(r.shoppers>0)===(r.packSales>0);
 }
 
-export function validLifeCounts(r){
+export function validLifeCounts(r,settlement=false){
  return !!r&&lifeMetrics.every(k=>nat(r[k]))&&r.population>0&&r.population<=25000000&&
   r.employedNow+r.temporary===r.worked+r.resting+r.underfunded+r.unreachable&&
   r.employedNow+r.temporary+r.jobseekers+r.students+r.inactive+r.minor+r.retired===r.population&&
@@ -42,6 +44,8 @@ export function validLifeCounts(r){
   r.retailSupport<=r.temporary&&r.temporary<=r.worked&&r.paidShifts>=r.worked&&r.paidShifts<=2*r.worked&&
   r.newHires+r.promotions+r.transfers<=r.employedNow&&r.separations+r.trained<=r.jobseekers&&
   r.earned%2===0&&r.earned>=12*r.paidShifts&&r.earned<=20*r.paidShifts&&
+  r.pensions<=r.retired*6&&r.incomeSupport<=r.households*20&&r.contributions<=r.households*20&&
+  r.contributions<=r.earned&&(settlement||r.contributions===r.pensions+r.incomeSupport&&r.contributions<=Math.floor(r.earned*12/100))&&
   validMeals(r)&&r.shoppers<=r.bought+r.jointPacks&&
   2*r.jointPacks<=r.shoppers&&r.portions+r.unmet===2*r.population-r.minor&&r.unmet===r.stockGap+r.unaffordable&&
   r.sharedPortions<=r.population-r.hungry&&r.portions>=r.population-r.hungry&&r.portions<=2*(r.population-r.hungry)&&
@@ -56,12 +60,16 @@ export function validLifeClosure(result,{root,day}){
  const t=result?.totals,a=result?.audit,c=a?.counts;
  if(!sha(root)||!nat(day)||!day||result?.root!==root||result.day!==day||!sha(result.plan)||!sha(result.publicHash)||
   t?.day!==day||t.formal!==false||t.complete!==true||!validNationalCounts(t)||t.cities!==63||
+  !nat(result.periodIncome)||result.periodIncome<t.earned+t.residentReturn||
+  ((day-1)%30===0&&result.periodIncome!==t.earned+t.residentReturn)||
+  (day<30?result.lastMonth!==null:!publishedMonth(result.lastMonth,day,t))||
+  (day%30===0&&result.lastMonth?.periodIncome!==result.periodIncome)||
   t.districts!==296||t.settlements!==18138||t.units!==768678||t.jobs!==12678963||t.workingAge!==16414576||
   a?.day!==day||a.verifiedBefore!==true||a.verifiedReturnOrder!==true||c?.people!==t.population||c.employed!==t.employedNow||
   !['districts','settlements','population','households','units','employedNow','worked','temporary','retailSupport','workingAge',
    'minor','retired','resting','underfunded','unreachable','jobseekers','students','inactive','earned','spent',
    'shoppers','hungry','paidShifts','fedPeople','portions','bought','cash','businessCash','inventory','unmet',
-   'stockGap','unaffordable','pantry','productionTax','residentReturn',...foodMetrics].every(k=>nat(t[k])&&c[k]===t[k])||
+   'stockGap','unaffordable','pantry','productionTax','residentReturn',...incomeMetrics,...foodMetrics].every(k=>nat(t[k])&&c[k]===t[k])||
   !['sent','received','freightPaid','freightEarned','openingCash','openingBusiness','walkOnly','busLegs'].every(k=>nat(t[k]))||
   t.sent!==t.received||t.freightPaid!==t.freightEarned||t.freightPaid!==8*t.sent||
   !nat(t.cash+t.businessCash)||t.cash+t.businessCash!==t.openingCash+t.openingBusiness||

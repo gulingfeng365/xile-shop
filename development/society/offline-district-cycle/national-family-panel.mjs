@@ -109,10 +109,12 @@ function mount(mountFollow,read=(...args)=>fetch(...args)){
   if(r){
    const grid=show(money,'div','','familyGrid');
    for(const [label,value] of [['早间余额',r.openingCash],['工资',x.earned],['税费返还',r.benefit],
+    ...(r.incomeDays?[['养老金',r.pensions],['家庭补助',r.incomeSupport],['工资缴费',r.contributions]]:[]),
     ['买餐支出',r.spent],['晚间余额',x.closingCash],['餐包实收份数',r.incoming??2*r.bought],['受赠份数',r.received],['赠出份数',r.donated]]){
     const cell=show(grid,'div',label);
     show(cell,'strong',fmt(value));
    }
+   if(r.incomeDays)show(money,'p','本月已结算 '+r.incomeDays+' 天，可支配收入合计 '+fmt(r.periodIncome)+' 联邦币。');
    show(money,'p','原有 '+r.openingPantry+' 份，今天全家吃了 '+x.served+' 份，剩余 '+x.pantry+' 份。');
    if(r.packSales!=null){
     show(money,'p','餐包 '+fmt(r.packSales)+'，其他餐食 '+fmt(r.mealSales)+'，购餐抵扣 '+fmt(r.mealAid)+

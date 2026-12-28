@@ -199,7 +199,8 @@ test('first hires, paid covers and households survive a restart without displaci
 
  function verifyPayroll(d,b,origin,previous,current){
   const {careers:c,report,flags,events}=current;
-  const before={report:previous.report,pressure:previous.pressure,cash:previous.cash,pantry:previous.pantry,funds:previous.careers.funds};
+  const before={report:previous.report,pressure:previous.pressure,cash:previous.cash,pantry:previous.pantry,
+   funds:previous.careers.funds,periodIncome:previous.receipts.periodIncome};
   const {counts}=auditDistrict(d,b,current,before);
   let hires=0,covers=0,coverPay=0;
   const payroll=new Uint32Array(b.units),occupied=new Uint8Array(d.population);
@@ -234,7 +235,8 @@ test('first hires, paid covers and households survive a restart without displaci
      assert.equal(family.householdFirst,origin+b.families[h]);
      assert.equal(family.receipt.openingCash,previous.cash[h]);
      assert.equal(family.receipt.openingPantry,previous.pantry[h]);
-     assert.equal(family.closingCash,previous.cash[h]+family.earned+family.receipt.benefit-family.receipt.spent);
+     assert.equal(family.closingCash,previous.cash[h]+family.earned+family.receipt.benefit+
+      family.receipt.pensions+family.receipt.incomeSupport-family.receipt.contributions-family.receipt.spent);
     }
     covers++;coverPay+=temp.earned;
    }

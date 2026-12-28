@@ -6,7 +6,8 @@
 // shifts to the existing cover roster and one count to district reports.
 // v13 separates opening wallets, food-service orders, and retail packs.
 // v14 adds local last-mile delivery shifts and evening travel groups.
-export const currentEdition=14;
+// v15 adds funded pensions, household income support and month-to-date totals.
+export const currentEdition=15;
 export const nameOf=v=>'c38-local-day-v'+v;
 export const policy=nameOf(currentEdition);
 const byName=new Map(Array.from({length:currentEdition-2},(_,i)=>[nameOf(i+3),i+3]));

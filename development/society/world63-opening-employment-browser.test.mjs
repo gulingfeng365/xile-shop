@@ -14,6 +14,15 @@ const meals={cooking:['买菜自炊','买菜'],restaurant:['餐厅堂食','餐�
  delivery:['外卖','等候和接收外卖'],community:['社区简餐','社区取餐']};
 
 async function checkAreaMenu(page,r){
+ if(r.pensions!==undefined){
+  const pool=page.locator('[data-life-income="'+(r.district??'national')+'"]');
+  await pool.locator('summary').click({timeout:5000});
+  const values=await pool.locator('dd').allInnerTexts();
+  assert.deepEqual(values,[r.pensions,r.incomeSupport,r.contributions].map(number));
+  assert.equal(r.pensions+r.incomeSupport,r.contributions);
+  assert.ok(r.contributions<=Math.floor(r.earned*12/100));
+  await pool.locator('summary').click();
+ }
  const menu=page.locator('[data-life-dining="'+(r.district??'national')+'"]');
  await menu.locator('summary').click({timeout:5000});
  const values=await menu.locator('dl > div').evaluateAll(rows=>Object.fromEntries(
@@ -30,6 +39,11 @@ async function checkAreaMenu(page,r){
 }
 
 async function checkSettlementMenu(control,r){
+ if(r.pensions!==undefined){
+  const total=await control('income').innerText();
+  for(const label of ['养老金 +'+number(r.pensions),'收入补助 +'+number(r.incomeSupport),'缴费 −'+number(r.contributions)])
+   assert.ok(total.includes(label),label);
+ }
  const menu=control('food');
  await menu.locator('summary').click();
  const rendered=await menu.innerText();
@@ -44,7 +58,16 @@ async function checkHouseholdMenu(control,h,coverage){
  const {members,receipt:b,closingCash}=h;
  assert.equal(b.mealAid,0);
  assert.equal(b.spent,b.packSales+b.mealSales-b.mealAid);
- assert.equal(b.openingCash+h.earned+b.benefit,closingCash+b.spent);
+ let income=h.earned+b.benefit;
+ if(b.pensions!==undefined){
+  income+=b.pensions+b.incomeSupport-b.contributions;
+  assert.equal(b.incomeDays,1);assert.equal(b.periodIncome,income);
+  const total=await control('budget').innerText();
+  for(const label of ['养老金 +'+number(b.pensions),'收入补助 +'+number(b.incomeSupport),'缴费 −'+number(b.contributions)])
+   assert.ok(total.includes(label),label);
+  assert.ok((await control('period-income').innerText()).includes('本月累计 '+number(income)+' 联邦币（已结算 1 天'));
+ }
+ assert.equal(b.openingCash+income,closingCash+b.spent);
  assert.equal(b.openingPantry+b.incoming+b.otherPortions+b.received,h.pantry+h.served+b.donated);
  assert.equal(await control('receipt').innerText(),'餐包 '+number(b.packSales)+'，其他餐食和食材 '+number(b.mealSales)+
   '，餐费抵扣 0，实付 '+number(b.spent)+' 联邦币。');
@@ -76,7 +99,7 @@ async function checkHouseholdMenu(control,h,coverage){
   assert.match(await lunch.innerText(),work?/单位食堂.*计入带薪班次/:/学校食堂/);
   assert.match(await card.locator('[data-street="now"]').innerText(),work?/11:30.*在岗用餐/:/11:30.*学校食堂用餐/);
   if(work){
-   const minutes=p.timeline.reduce((n,[a,z,task])=>n+(['workLunch','working'].includes(task)?z-a:0),0);
+   const minutes=p.timeline.reduce((n,[a,z,task])=>n+(['workLunch','working','delivering'].includes(task)?z-a:0),0);
    assert.equal(minutes,240*p.paidShifts);
    assert.ok((await card.innerText()).includes('出勤 '+p.paidShifts+' 班'));
   }
@@ -108,6 +131,64 @@ async function checkHouseholdMenu(control,h,coverage){
   assert.match(await cards.nth(cook).locator('[data-street="now"]').innerText(),/自炊/);
  }
  coverage.add(o.kind);
+}
+
+// Resolve a single real traveller at departure. Subsequent checks move the
+// existing household clock, including the minute of reversal and journey end.
+async function checkDinnerTrip(control,trip,main,calls,coverage){
+ const {group,minute}=trip.query,[,kind,start]=group.split(':');
+ const rider=kind==='courier',h=trip.answer.family,p=h.members[h.local-h.first];
+ const slider=control('minute'),select=control('group'),scene=control('scene');
+ assert.equal(minute,+start);
+ await slider.fill(String(minute-1));
+ await control(rider?'courier':'meal').click();
+ assert.equal(await slider.inputValue(),start);
+ await select.selectOption(group);
+ const before=calls.length;
+ if(rider){
+  const position=await scene.evaluate(c=>({x:c.clientWidth*.5,y:c.clientHeight*.9-7}));
+  await scene.click({position});
+ }else await control('traveller').click();
+ await control('budget').waitFor({timeout:6000});
+ assert.equal(await control('resident').inputValue(),String(h.local));
+ assert.equal(await control('play').getAttribute('aria-pressed'),'false');
+ const following=control('following');
+ const option=select.locator('option[value="'+group+'"]');
+ if(rider){
+  assert.equal(p.occupation,'快递员');assert.equal(p.work.destination,main.id);
+  assert.equal(p.paidShifts,2);
+  assert.match(await following.innerText(),/骑行送餐/);
+  assert.match(await option.textContent(),/配送.*送餐/);
+  const card=control('member').nth(h.local-h.first);
+  const turn=card.locator('[data-street="segment"][data-minute="'+(minute+15)+'"]');
+  assert.match(await turn.innerText(),/骑行回站/);
+  await turn.click({timeout:4000});
+  assert.equal(await slider.inputValue(),String(minute+15));
+  assert.match(await following.innerText(),/骑行回站/);
+  assert.match(await option.textContent(),/配送.*回程/);
+  await slider.fill(String(minute+29));
+  assert.match(await following.innerText(),/骑行回站/);
+ }else{
+  const label={market:/买菜/,restaurant:/餐厅堂食|陪同家人/,community:/社区取餐/}[kind];
+  assert.match(await following.innerText(),label);
+  assert.match(await following.innerText(),/步行/);
+  assert.match(await option.textContent(),/去程/);
+  await slider.fill(String(minute+main.shopWalk));
+  assert.equal(await option.count(),0);
+  assert.match(await following.innerText(),/到店/);
+  await slider.fill(String(minute+59));
+  assert.match(await following.innerText(),label);
+  if(main.shopWalk>1){
+   assert.match(await following.innerText(),/步行/);
+   assert.match(await option.textContent(),/返家/);
+  }else assert.equal(await option.count(),0);
+ }
+ await slider.fill(String(minute+(rider?30:60)));
+ assert.equal(await option.count(),0);
+ assert.equal(calls.length,before+1);
+ assert.equal(calls.at(-1).group,group);
+ coverage.add('trip:'+kind);
+ await control('close').click();
 }
 
 test('signed population panel shows occupied opening slots before any hiring and keeps the current ledger separate',
@@ -163,6 +244,16 @@ test('signed population panel shows occupied opening slots before any hiring and
     cases.set(q.local,h);
   }
   return [...cases.values()];
+ });
+ const trips=views.slice(0,2).map(v=>{
+  const main=v.places.find(p=>p.busRiders),groups=new Map();
+  for(const s of samples){
+   const q=s.query;
+   if(q.district!==v.district||q.place!==main.id||!q.group?.startsWith('meal:')||q.after!==0)continue;
+   const [,kind,start]=q.group.split(':');
+   if(q.minute===+start&&!groups.has(kind))groups.set(kind,s);
+  }
+  return [...groups.values()];
  });
  const browser=await chromium.launch({executablePath:process.env.STREET_CHROMIUM,headless:true});
  t.after(()=>browser.close());
@@ -262,6 +353,7 @@ test('signed population panel shows occupied opening slots before any hiring and
     assert.match(await control('following').innerText(),/在岗/);
     assert.equal(await control('next-traveller').isVisible(),false);
     await control('close').click();
+    for(const trip of trips[i])await checkDinnerTrip(control,trip,main,calls,coverage);
     const selected=samples.find(s=>s.query.place===main.id&&s.query.local===main.population).answer.family;
     await control('resident').fill(String(main.population));
     await control('lookup').click();
@@ -315,6 +407,9 @@ test('signed population panel shows occupied opening slots before any hiring and
    }
    if(dining)for(const kind of [...Object.keys(meals),'school','work','sharedWallet','minor','withoutPacks'])
     assert.ok(coverage.has(kind),'missing signed household case '+kind+' at '+width+'px');
+   if(published.totals.pensions!==undefined||trips.flat().length)
+    for(const kind of ['market','restaurant','community','courier'])
+     assert.ok(coverage.has('trip:'+kind),'missing dinner trip '+kind+' at '+width+'px');
    const finder=page.getByLabel('全国模拟居民序号',{exact:true});
    const called=calls.length;
    await finder.fill('25000001');await finder.press('Enter');
@@ -344,9 +439,9 @@ test('signed population panel shows occupied opening slots before any hiring and
   const last=[...series,prefix+'national-life/'+published.root+'/1/street/'+views.at(-1).district];
   const one=[...series,...views.slice(0,2).flatMap((v,i)=>{
    const district=[...series,prefix+'national-life/'+published.root+'/1/street/'+v.district];
-   return [...district,...Array.from({length:4+extras[i].length},()=>[...district,prefix+'progress']).flat()];
+   return [...district,...Array.from({length:4+extras[i].length+trips[i].length},()=>[...district,prefix+'progress']).flat()];
   }),...last,...last,prefix+'progress'];
-  assert.equal(calls.length,2*(9+extras.flat().length));
+  assert.equal(calls.length,2*(9+extras.flat().length+trips.flat().length));
   assert.deepEqual(reads,[...one,...one]);
  }
  assert.equal(db.prepare('SELECT total_changes() n').get().n,before);

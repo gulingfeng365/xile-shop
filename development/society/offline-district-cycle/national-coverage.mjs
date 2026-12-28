@@ -12,10 +12,12 @@ import {openNationalWorkday} from './national-workday.mjs';
 import {censusStore} from './national-store.mjs';
 import {editionOf} from './national-editions.mjs';
 import {auditDistrict,summarizeAudits} from './national-household-audit.mjs';
-import {openingRoster,workedFlag,employedFlag,child,sum} from './national-roster.mjs';
+import {openingRoster,workedFlag,employedFlag,child,senior,sum} from './national-roster.mjs';
 import {planWorksites,routeFor} from './national-worksites.mjs';
 import {dailyBusCapacity} from './national-ridership.mjs';
 import {closeJourneys,shoppingVisits} from './national-day-travel.mjs';
+import {readInsurance,monthDays} from './national-income.mjs';
+import {mealVisitRows} from './national-meal-trips.mjs';
 import {unpackOrder,dineIn,takeout,workLunch} from './national-dining.mjs';
 
 const names=new Map(territories.map(t=>[t.id,t.name]));
@@ -32,13 +34,16 @@ const dining={onSite:'岗位地在岗',siteShifts:'岗位地班次',siteLunch:'�
  packSales:'餐包原额',mealSales:'餐饮原额',mealAid:'已兑优惠',aidHomes:'优惠户',
  openingCash:'推算日初户款',residentReturn:'家庭税返',cash:'日末户款',productionTax:'生产税',
  openingPantry:'推算日初余餐',pantry:'日末余餐'};
+const trips={marketBuyers:'买菜出行人',tableGuests:'堂食出行含陪同',mealCollectors:'社区取餐人',
+ fulfilledOrders:'履约外卖单',couriers:'在岗配送员去重'};
+const income={pensions:'养老金',incomeSupport:'收入补助',contributions:'缴费'};
 const supply={openingInventory:'日初整包',produced:'产出整包',sent:'调出包',received:'调入包',
  kitchenPacks:'餐饮领用包',inventory:'日末整包',produceCrates:'生鲜箱',openingFresh:'日初生鲜件',
  freshLeft:'日末生鲜件',openingKitchen:'日初备餐份',kitchenLeft:'日末备餐份',aidLimit:'优惠上限',
  openingBusiness:'日初单位余额',freightEarned:'调出货款',freightPaid:'调入货款',businessCash:'日末单位余额'};
 function columns(policy){
  const edition=editionOf(policy),{retailSupport,...old}=metrics;
- return edition>=13?{...metrics,...dining}:edition>=12?metrics:old;
+ return edition>=13?{...metrics,...dining,...(edition>=14?trips:{}),...(edition>=15?income:{})}:edition>=12?metrics:old;
 }
 const gaps={noOpening:r=>!r.employed,noCurrent:r=>!r.employedNow,noCommute:r=>!r.worked,
  noShopping:r=>!r.shoppers,noSpending:r=>!r.spent,
@@ -61,6 +66,68 @@ function dinnerHours(b,flags,orders,homeAt){
    homeAt[i]=end;
   }
  }
+}
+
+// The household audit already checks each driver against the two staffed
+// windows. Count a worker once across all four waves, and publish only
+// settlement totals. A fulfilled order requires its own matching receipt.
+function eveningEvidence(p,b,k,rank,flags,orders){
+ const visits=mealVisitRows(p);
+ assert.ok(visits&&Array.isArray(p.dispatch)&&p.dispatch.length===4,'meal visit groups');
+ const {home,end}=b.places[k],drivers=new Set(),delivered=new Set();
+ for(const [wave,pairs] of p.dispatch.entries()){
+  const w=wave>>1,first=visits[w][5],served=wave%2?visits[w][4]-first:first;
+  assert.ok(Array.isArray(pairs)&&pairs.length===2*served,'dispatch size');
+  const occupied=new Set();
+  for(let j=0;j<pairs.length;j+=2){
+   const i=pairs[j],h=pairs[j+1],post=rank[i];
+   assert.ok(Number.isSafeInteger(i)&&post>=0&&b.sites[post]===k&&(flags[i]&workedFlag)&&
+    !occupied.has(i),'delivery attendance');
+   assert.ok(Number.isSafeInteger(h)&&h>=home&&h<end&&!delivered.has(h)&&
+    (orders[h]&15)===(takeout|w<<3),'delivery receipt');
+   occupied.add(i);drivers.add(i);delivered.add(h);
+  }
+ }
+ assert.equal(delivered.size,p.deliveries,'fulfilled orders');
+ const total=j=>visits[0][j]+visits[1][j];
+ return {marketBuyers:total(1),tableGuests:total(2),mealCollectors:total(3),
+  fulfilledOrders:delivered.size,couriers:drivers.size};
+}
+
+// A checkpoint can start midway through a month after an upgrade. Only
+// its own district records how many days have actually been accumulated.
+export function verifyIncome(book,state,rank){
+ const {report:r,flags,events,receipts:{benefits,insurance,periodIncome}}=state;
+ const days=r.incomeDays;
+ assert.ok(Number.isInteger(days)&&days>=1&&days<=1+(r.day-1)%monthDays,'income period');
+ assert.equal(insurance.length,r.households,'insurance receipts');
+ assert.equal(periodIncome.length,r.households,'period receipts');
+ const valid=(n,max)=>Number.isSafeInteger(n)&&n>=0&&n<=max;
+ let total=0;
+ for(const [k,{home,end}] of book.places.entries()){
+  const p=r.places[k];
+  let pensions=0,support=0,contributions=0;
+  for(let h=home;h<end;h++){
+   let retired=0,wages=0;
+   for(let i=book.families[h];i<book.families[h+1];i++){
+    if(flags[i]&senior)retired++;
+    if(!(flags[i]&workedFlag))continue;
+    const j=rank[i];
+    wages+=industries[book.sector[j]].jobs[book.role[j]].pay*(events[i]&second?2:1);
+   }
+   const a=readInsurance(insurance[h]);
+   assert.ok(valid(a.pensions,6*retired)&&valid(a.incomeSupport,20)&&valid(a.contributions,Math.min(wages,20)),'household insurance');
+   const net=wages+benefits[h]+a.pensions+a.incomeSupport-a.contributions;
+   const period=periodIncome[h];
+   assert.ok(valid(period,65535)&&period>=net&&(days>1||period===net),'household period income');
+   total+=period;pensions+=a.pensions;support+=a.incomeSupport;contributions+=a.contributions;
+  }
+  assert.ok(pensions===p.pensions&&support===p.incomeSupport&&contributions===p.contributions,'settlement insurance');
+ }
+ assert.equal(total,r.periodIncome,'district period income');
+ for(const key of Object.keys(income))assert.equal(sum(r.places,key),r[key],key);
+ assert.equal(r.pensions+r.incomeSupport,r.contributions,'insurance balance');
+ assert.ok(r.contributions<=Math.floor(r.earned*12/100),'district contribution ceiling');
 }
 
 // Rebuild each street cohort from the individual occupying the work seat
@@ -130,7 +197,10 @@ export function verifyJourneys(d,b,state){
  assert.ok(opening.every(x=>x===1),'missing opening post');
  if(editionOf(report.policy)>=13)
   assert.ok(receipts.orders&&receipts.plates?.length===d.population,'missing dining receipts');
+ if(editionOf(report.policy)>=15)verifyIncome(b,state,rank);
  if(receipts.orders)dinnerHours(b,flags,receipts.orders,homeAt);
+ if(editionOf(report.policy)>=14)for(const [k,p] of report.places.entries())
+  Object.assign(sites[k],eveningEvidence(p,b,k,rank,flags,receipts.orders));
  shoppingVisits(b,rows,homeAt,buyers,receipts.joint);
  for(const [k,r] of rows.entries())assert.deepEqual(r.visits,report.places[k].visits,'shopping visits');
  return sites;
@@ -147,10 +217,11 @@ function aggregate(rows,fields,includeGaps=true){
 }
 
 const prepared=r=>r.workMeals+r.schoolMeals+r.restaurantMeals+r.deliveryMeals+r.communityMeals;
-function localBalance(r,site){
+function localBalance(r,site,insured){
  assert.ok(site.onSite<=r.jobs&&site.siteLunch<=site.onSite,'workplace capacity');
  assert.equal(r.spent+r.mealAid,r.mealSales+r.packSales,'net spending');
- return {...site,openingCash:r.cash+r.spent-r.earned-r.residentReturn,
+ const net=insured?r.pensions+r.incomeSupport-r.contributions:0;
+ return {...site,openingCash:r.cash+r.spent-r.earned-r.residentReturn-net,
   openingPantry:r.pantry+r.portions-r.bought*2-prepared(r)-r.homeCooked};
 }
 function districtBalance(r,counts){
@@ -178,7 +249,8 @@ export async function coverage(file,day){
   assert.ok(totals.complete&&totals.districts===296&&totals.settlements===18138&&totals.population===25000000);
   const byDistrict=new Map(reports.map(r=>[r.district,r])),policy=reports[0].policy;
   assert.ok(editionOf(policy)>=10,'v10 or newer required');
-  const fields=columns(policy),meals=editionOf(policy)>=13;
+  const fields=columns(policy),edition=editionOf(policy),meals=edition>=13,insured=edition>=15;
+  const publicKeys=['id','name','districtId','cityId',...Object.keys(fields)];
   let next=1;
   for(const [i,d] of layout.entries()){
    const {ordinalFirst:first,ordinalLast:last,district}=index[i];
@@ -195,9 +267,12 @@ export async function coverage(file,day){
     assert.ok(!ids.has(p.id)&&next===first+b.places[k].first,'settlement slot range');
     ids.add(p.id);
     const start=next;next+=p.population;
-    return {...p,first:start,last:next-1,retailSupport:r.retailSupport?p.temporary:0,
+    // Never retain private order/driver pairs, passenger lists or traces
+    // in the exported object, even if a caller skips the CSV serializer.
+    const row=Object.fromEntries(publicKeys.map(key=>[key,p[key]]));
+    return {...row,first:start,last:next-1,retailSupport:r.retailSupport?p.temporary:0,
      flowsCount:p.flows.length,ridesCount:p.rides?.length??0,visitsCount:p.visits.length,
-     ...(meals?localBalance(p,sites[k]):{})};
+     ...(meals?localBalance(p,sites[k],insured):{})};
    });
    assert.equal(next,last+1);
    const counts=aggregate(local,fields);
@@ -209,6 +284,7 @@ export async function coverage(file,day){
   }
   assert.ok(store.revision()===rev&&next===25000001&&ids.size===18138,'incomplete or changed census');
   const audit=summarizeAudits(audits),counts=aggregate(places,fields);
+  if(insured)for(const key of Object.keys(income))assert.equal(counts[key],totals[key],key);
   if(meals){
    Object.assign(counts,aggregate(districts,supply,false));
    assert.equal(counts.openingPantry,audit.counts.openingPantry);
@@ -228,7 +304,8 @@ export async function coverage(file,day){
   // A positive count means observed use on this day, not a claim that
   // every household in the settlement could use the service.
   if(meals)summary.activeSettlements=Object.fromEntries(['onSite','siteLunch','workMeals','schoolMeals',
-   'communityMeals','homeCooked','restaurantMeals','deliveryMeals','mealOrders','mealAid']
+   'communityMeals','homeCooked','restaurantMeals','deliveryMeals','mealOrders','mealAid',
+   ...(edition>=14?Object.keys(trips):[]),...(insured?Object.keys(income):[])]
    .map(key=>[key,places.filter(p=>p[key]>0).length]));
   assert.equal(summary.headsSha256,snapshot.checkpoint?.headsSha256);
   return {summary,districts,places};
@@ -245,8 +322,18 @@ const csv=(rows,cols)=>{
 const identity={city:'市',district:'区',districtId:'区代码'};
 const range={first:'首槽',last:'末槽'};
 const named=r=>({...r,city:names.get(r.cityId),district:names.get(r.districtId)});
-export function artifacts({summary,districts,places}){
+export function artifacts({summary,districts,places},{legacyTrips=false}={}){
  const fields=columns(summary.policy),warehouse=editionOf(summary.policy)>=13?supply:{};
+ // An archived v14 export may predate the five aggregate trip columns.
+ // Only its byte-for-byte check uses the old shape. New exports always
+ // include them, and the underlying dispatch audit runs in both cases.
+ if(legacyTrips){
+  assert.equal(editionOf(summary.policy),14);
+  summary={...summary,activeSettlements:{...summary.activeSettlements}};
+  for(const key of Object.keys(trips)){
+   delete fields[key];delete summary[key];delete summary.activeSettlements[key];
+  }
+ }
  const out={'summary.json':JSON.stringify(summary,null,2)+'\n',
   'districts.csv':csv(districts.map(named),{...identity,...range,settlements:'聚居点',units:'单位',...fields,...warehouse,...labels})};
  for(let n=0;n<8;n++){
@@ -260,7 +347,10 @@ export function artifacts({summary,districts,places}){
 if(import.meta.main){
  const [file,day,target,option]=process.argv.slice(2);
  if(!file||!day||!target||option&&option!=='--check')throw Error('national-coverage.mjs <isolated.db> <day> <directory> [--check]');
- const data=await coverage(file,Number(day)),files=artifacts(data);
+ const data=await coverage(file,Number(day));
+ const legacyTrips=option==='--check'&&editionOf(data.summary.policy)===14&&
+  !Object.hasOwn(JSON.parse(readFileSync(join(target,'summary.json'),'utf8')),'marketBuyers');
+ const files=artifacts(data,{legacyTrips});
  if(!option)mkdirSync(target);
  for(const [key,body] of Object.entries(files)){
   const path=join(target,key);

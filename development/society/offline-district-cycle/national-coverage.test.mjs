@@ -4,12 +4,17 @@ import {readFileSync} from 'node:fs';
 import {join} from 'node:path';
 import settlements from '../../../design/world/settlements.json' with {type:'json'};
 import {populationIndexInfo} from '../world63-pop-generated-index.mjs';
-import {verifyJourneys} from './national-coverage.mjs';
+import {settleInsurance,finishIncome} from './national-income.mjs';
+import {industries} from '../../../site/city2d-jobs.js';
+import {verifyIncome,verifyJourneys} from './national-coverage.mjs';
 import {produce,dineIn,takeout,community,workLunch,schoolLunch} from './national-dining.mjs';
 
 const sample=process.env.NATIONAL_COVERAGE_DIR;
 const published=name=>new URL('./national-coverage/'+name,import.meta.url);
 const read=name=>readFileSync(sample?join(sample,name):published(name),'utf8');
+const trips={marketBuyers:'买菜出行人',tableGuests:'堂食出行含陪同',mealCollectors:'社区取餐人',
+ fulfilledOrders:'履约外卖单',couriers:'在岗配送员去重'};
+const income={pensions:'养老金',incomeSupport:'收入补助',contributions:'缴费'};
 const uses={onSite:'岗位地在岗',siteLunch:'岗位地午餐份',workMeals:'职工食堂份',schoolMeals:'学校食堂份',
  communityMeals:'社区食堂份',homeCooked:'自炊份',restaurantMeals:'堂食份',deliveryMeals:'外卖份',
  mealOrders:'晚餐订单',mealAid:'已兑优惠'};
@@ -26,7 +31,18 @@ function rows(name){
 }
 
 function residentAccounts(p){
- assert.equal(p.推算日初户款+p.工资+p.家庭税返,p.消费+p.日末户款);
+ const net='缴费' in p?p.养老金+p.收入补助-p.缴费:0;
+ assert.equal(p.推算日初户款+p.工资+p.家庭税返+net,p.消费+p.日末户款);
+ if('缴费' in p){
+  assert.ok(p.养老金<=6*p.退休龄&&p.收入补助<=20*p.家庭&&p.缴费<=20*p.家庭&&p.缴费<=p.工资);
+ }
+ if('履约外卖单' in p){
+  assert.equal(p.履约外卖单,p.外卖单);
+  assert.ok(p.在岗配送员去重<=p.岗位地在岗&&p.在岗配送员去重<=p.外卖单&&p.外卖单<=4*p.在岗配送员去重);
+  assert.ok(p.堂食出行含陪同>=p.堂食份&&p.堂食出行含陪同<=4*p.堂食份);
+  assert.ok(2*p.买菜出行人<=p.自炊份&&p.自炊份<=8*p.买菜出行人);
+  assert.ok(p.社区取餐人<=p.社区食堂份&&p.社区食堂份<=4*p.社区取餐人);
+ }
  assert.equal(p.餐包原额+p.餐饮原额,p.消费+p.已兑优惠);
  assert.equal(!!p.优惠户,!!p.已兑优惠);
  assert.ok(p.优惠户<=p.家庭&&p.晚餐订单<=p.家庭&&p.外卖单<=p.晚餐订单);
@@ -38,6 +54,10 @@ function residentAccounts(p){
 }
 
 function districtAccounts(d){
+ if('缴费' in d){
+  assert.equal(d.养老金+d.收入补助,d.缴费);
+  assert.ok(d.缴费<=Math.floor(d.工资*12/100));
+ }
  assert.equal(d.岗位地在岗,d.出勤);
  assert.equal(d.岗位地班次,d.获薪班次);
  assert.equal(d.岗位地午餐份,d.职工食堂份);
@@ -53,7 +73,10 @@ function districtAccounts(d){
 test('settlement evidence covers each source and contiguous slot exactly once',()=>{
  const summary=JSON.parse(read('summary.json')),index=populationIndexInfo().districts;
  assert.equal(summary.formal,false);
- const dining=['c38-local-day-v13','c38-local-day-v14'].includes(summary.policy),service=summary.policy!=='c38-local-day-v11';
+ const insured=summary.policy==='c38-local-day-v15',v14=summary.policy==='c38-local-day-v14';
+ const evening=insured||v14&&Object.hasOwn(summary,'marketBuyers');
+ const dining=insured||v14||summary.policy==='c38-local-day-v13',service=summary.policy!=='c38-local-day-v11';
+ const channels={...uses,...(evening?trips:{}),...(insured?income:{})};
  assert.ok(dining||['c38-local-day-v11','c38-local-day-v12'].includes(summary.policy));
  assert.equal(summary.day,sample?Number(process.env.NATIONAL_COVERAGE_DAY??90):dining?90:30);
  if(dining){
@@ -66,13 +89,15 @@ test('settlement evidence covers each source and contiguous slot exactly once',(
   assert.equal(opening.openingCash,opening.urban.openingCash+opening.rural.openingCash);
   if(summary.day===1)assert.equal(summary.openingCash,opening.openingCash);
  }
+ assert.doesNotMatch(JSON.stringify(summary),/"(?:dispatch|mealVisits|insurance|incomeDays|orders|plates|slots)":/);
  const districts=rows('districts.csv'),expected=new Map(settlements.map(p=>[p.id,p]));
- const active=Object.fromEntries(Object.keys(uses).map(k=>[k,0]));
+ const active=Object.fromEntries(Object.keys(channels).map(k=>[k,0]));
  assert.equal(districts.length,296);assert.equal(index.length,296);
  assert.equal(expected.size,18138);
  let next=1;
  for(let n=0;n<8;n++){
   const detail=rows('places-0'+(n+1)+'.csv');
+  for(const key of Object.values(channels))if(dining)assert.ok(Object.hasOwn(detail[0],key),key);
   let pos=0;
   for(let i=n*37;i<(n+1)*37;i++){
    const d=districts[i],source=index[i];
@@ -92,7 +117,7 @@ test('settlement evidence covers each source and contiguous slot exactly once',(
     if(service)assert.ok([0,p.代班].includes(p.其中零售服务代班));
     if(dining){
      residentAccounts(p);
-     for(const [key,column] of Object.entries(uses))if(p[column]>0)active[key]++;
+     for(const [key,column] of Object.entries(channels))if(p[column]>0)active[key]++;
     }
     assert.equal(p.出勤,p.全程步行+p.公交乘客);
     assert.equal(p.往返通勤段,2*p.出勤);
@@ -113,7 +138,7 @@ test('settlement evidence covers each source and contiguous slot exactly once',(
  for(const [key,column] of Object.entries({population:'人口',households:'家庭',units:'单位',settlements:'聚居点',
   employed:'开局在职',employedNow:'当日在职',worked:'出勤',temporary:'代班',resting:'轮休',jobseekers:'求职',
   ...(service?{retailSupport:'其中零售服务代班'}:{}),
-  ...(dining?{...uses,siteShifts:'岗位地班次',deliveries:'外卖单',
+  ...(dining?{...channels,siteShifts:'岗位地班次',deliveries:'外卖单',
    packSales:'餐包原额',mealSales:'餐饮原额',aidHomes:'优惠户',aidLimit:'优惠上限',
    openingCash:'推算日初户款',cash:'日末户款',residentReturn:'家庭税返',productionTax:'生产税',
    openingPantry:'推算日初余餐',pantry:'日末余餐',openingInventory:'日初整包',inventory:'日末整包',
@@ -211,4 +236,72 @@ test('market and community pickups occupy the named adult only, never an absent 
  state.events[2]=0;
  delete receipts.orders;
  assert.throws(verify,/missing dining receipts/);
+});
+
+test('v14 counts guests and accompanying children without inventing couriers or exposing order pairs',()=>{
+ for(const kind of [produce,dineIn,community]){
+  const {state,row,verify}=dinner(kind,1,0,kind===dineIn?1140:1080);
+  state.report.policy='c38-local-day-v14';
+  const market=+(kind===produce),tables=kind===dineIn?3:0,pickup=+(kind===community);
+  Object.assign(row,{dispatch:[[],[],[],[]],mealOrders:1,households:2,
+   homeCooked:2*market,restaurantMeals:tables?2:0,communityMeals:2*pickup,deliveries:0,
+   mealVisits:[[1020,0,0,0,0,0],[1080,market,tables,pickup,0,0]]});
+  assert.deepEqual(verify(),[{onSite:1,siteShifts:2,siteLunch:1,marketBuyers:market,tableGuests:tables,
+   mealCollectors:pickup,fulfilledOrders:0,couriers:0}]);
+  row.dispatch[1]=[1,0];
+  assert.throws(verify,/dispatch size/);
+ }
+});
+
+test('four delivery waves can use one local worker, never a second copy of an order',()=>{
+ const p={id:'near',kind:'rural',cityId:'city',districtId:'district',name:'near',population:5,jobs:1,employed:1};
+ const d={population:5,places:[p]};
+ const b={capacity:1,posts:1,assignment:[-1,-1,-1,0,-1],flags:[0,0,0,4,0],sector:[8],sites:[0],unit:[0],
+  families:[0,1,2,3,4,5],places:[{first:0,home:0,end:5}],commute:{plan(){
+   return {start:660,end:900,walkMinutes:10,depart:650,arrive:910,reachable:true,destination:p.id};
+  }}};
+ const row={...p,worked:1,shoppers:0,crossSettlement:0,commuteLegs:2,flows:[[660,1140,10,1,p.id]],commuteMinutes:20,
+  rides:undefined,busRiders:0,busLegs:0,busDenied:0,walkOnly:1,visits:[],households:5,mealOrders:4,
+  deliveries:4,deliveryMeals:4,homeCooked:0,restaurantMeals:0,communityMeals:0,
+  mealVisits:[[1020,0,0,0,2,1],[1080,0,0,0,2,1]],dispatch:[[3,0],[3,1],[3,2],[3,4]]};
+ const first=takeout|16,last=first|8;
+ const state={report:{policy:'c38-local-day-v14',places:[row]},events:[0,0,0,16,0],flags:[0,0,0,12,0],
+  careers:{holders:[4],relief:[0]},receipts:{plates:[0,0,0,0,0],orders:[first,first,last,0,last]}};
+ const verify=()=>verifyJourneys(d,b,state);
+ assert.deepEqual(verify(),[{onSite:1,siteShifts:2,siteLunch:0,marketBuyers:0,tableGuests:0,
+  mealCollectors:0,fulfilledOrders:4,couriers:1}]);
+ row.dispatch[3]=[3,2];
+ assert.throws(verify,/delivery receipt/);
+ row.dispatch[3]=[0,4];
+ assert.throws(verify,/delivery attendance/);
+ row.dispatch[3]=[];
+ assert.throws(verify,/dispatch size/);
+});
+
+test('v15 reconciles separate paying and receiving settlements, period resets and local income ceilings',()=>{
+ const book={families:[0,4,6,7,8],places:[{home:0,end:2},{home:2,end:4}],sector:Array(6).fill(0),role:Array(6).fill(0)};
+ const rank=[0,1,2,3,4,5,-1,-1],flags=Uint8Array.of(12,12,12,12,12,12,2,0),events=new Uint8Array(8);
+ const wages=industries[0].jobs[0].pay,earned=6*wages;
+ const receipts={benefits:Uint16Array.of(0,0,0,2),periodIncome:new Uint16Array(4).fill(100),
+  insurance:Uint16Array.of(4*wages,2*wages,0,0)};
+ const places=[{},{}],cash=Float64Array.of(4*wages,2*wages,0,0);
+ const incomeDays=settleInsurance({book,flags,events,day:31,places,cash,...receipts,prior:{incomeDays:30}});
+ const report={day:31,households:4,incomeDays,earned,places,periodIncome:finishIncome(receipts),
+  pensions:places[1].pensions,incomeSupport:places[1].incomeSupport,contributions:places[0].contributions};
+ assert.equal(report.incomeDays,1);
+ assert.ok(report.incomeSupport>0&&report.pensions===6&&report.contributions>6);
+ assert.equal(report.periodIncome,earned+2);
+ const state={flags,events,receipts,report};
+ verifyIncome(book,state,rank);
+ for(const alter of [
+  s=>s.report.incomeDays++,s=>s.report.periodIncome++,s=>s.report.earned=1,
+  s=>s.report.places[1].pensions++,s=>s.receipts.insurance[3]=1,
+  s=>s.receipts.insurance[2]=7<<5,s=>s.receipts.insurance[3]=21<<10,
+  s=>{s.receipts.periodIncome[2]--;s.receipts.periodIncome[3]++}
+ ]){
+  const copy=structuredClone(state);alter(copy);
+  assert.throws(()=>verifyIncome(book,copy,rank),undefined,String(alter));
+ }
+ report.day=42; // first v15 day after an upgrade within an existing month
+ verifyIncome(book,state,rank);
 });

@@ -50,11 +50,11 @@ function install(path,v,legacyRoles){
  }finally{db.close()}
 }
 
-test('upgrading v3–v13 never replays a settled district or changes its wallet, rank, receipt or shipment',t=>{
+test('upgrading v3–v14 never replays a settled district or changes its wallet, rank, receipt or shipment',t=>{
  const dir=mkdtempSync(join(tmpdir(),'national-kitchen-history-'));
  t.after(()=>rmSync(dir,{recursive:true,force:true}));
- assert.equal(policy,'c38-local-day-v14');
- for(let v=3;v<=13;v++)for(const legacyRoles of v<7?[true]:[false,true]){
+ assert.equal(policy,'c38-local-day-v15');
+ for(let v=3;v<=14;v++)for(const legacyRoles of v<7?[true]:[false,true]){
   const path=join(dir,v+'-'+legacyRoles+'.db'),old=install(path,v,legacyRoles);
   const open=readOnly=>censusStore(path,layout,[],[],{readOnly});
   const read=store=>{
@@ -86,7 +86,7 @@ test('upgrading v3–v13 never replays a settled district or changes its wallet,
    assert.deepEqual(store.reports(1).reports,[old.report]);
   }finally{store.close()}
   const check=new DatabaseSync(path,{readOnly:true});
-  try{assert.equal(check.prepare('SELECT version FROM local_census_version').get().version,marker(14,legacyRoles))}
+  try{assert.equal(check.prepare('SELECT version FROM local_census_version').get().version,marker(15,legacyRoles))}
   finally{check.close()}
   store=open(false);
   try{
@@ -98,7 +98,7 @@ test('upgrading v3–v13 never replays a settled district or changes its wallet,
     // round-trip without shifting the other district's older byte layout.
     const pending=structuredClone(before);
     pending.report={...pending.report,...layout[1],policy,supplyDigest:plan.digest};
-    Object.assign(pending.receipts,{orders:Uint16Array.of(34),plates:Uint8Array.of(1,2),aid:Uint8Array.of(3)});
+    Object.assign(pending.receipts,{insurance:Uint16Array.of(1),periodIncome:Uint16Array.of(15),orders:Uint16Array.of(34),plates:Uint8Array.of(1,2),aid:Uint8Array.of(3)});
     store.commit(layout[1],null,pending,plan);
     assert.equal(store.prepare(1).complete,true);
     assert.deepEqual(store.reports(1).reports.map(r=>r.policy),[old.report.policy,policy]);

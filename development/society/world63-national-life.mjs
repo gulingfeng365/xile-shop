@@ -2,6 +2,7 @@
 // SQLite, player data, official employment, money or clock binding. A
 // service host supplies a dedicated immutable object namespace and a trusted
 // source catalogue. Nothing in this module registers a fetch or cron route.
+import {incomeBrackets,mergeBrackets,combinedBrackets,closeIncomeMonth} from './world63-national-life-income.mjs';
 import {publicCounts,publicLifeHash,validLifeClosure} from './world63-national-life-closure.mjs';
 import {visibleJourney,followsJourney} from './world63-national-life-traveller.mjs';
 import {householdProjection} from './world63-national-life-family.mjs';
@@ -83,7 +84,7 @@ export async function createNationalLife(options,authority){
   check(enabled(),'inactive-life');
   return {hash,replayed:!written};
  }
- async function source(row){
+ async function source(row,resuming=false){
   check(enabled()&&row,'district-required');
   const data=await loadSource(row.district);
   check(data instanceof Uint8Array&&data.byteLength<=4*1024*1024&&await fingerprint(data)===row.digest,
@@ -96,6 +97,17 @@ export async function createNationalLife(options,authority){
   check(book.families.length===row.households+1&&book.capacity===row.jobs&&book.units===row.units&&
    book.posts===row.employed,'opening-positions');
   Object.assign(book,planWorksites(d,book));
+  if(resuming){
+   // From day two, the persisted holder column is authoritative. Only
+   // protected appointments need the full opening permutation to audit.
+   // Release the other 2.34 million ranks before inflating the old day.
+   const protectedRanks=Object.create(null);
+   for(let i=0;i<book.assignment.length;i++){
+    const rank=book.assignment[i];
+    if(rank>=0&&book.fixed[rank])protectedRanks[i]=rank;
+   }
+   book.assignment=protectedRanks;
+  }
   return {d,income,book};
  }
  async function complete(day){
@@ -120,9 +132,10 @@ export async function createNationalLife(options,authority){
  // Drop the opening book and superseded input before serializing the
  // checkpoint. An advance owns the decoded state exclusively.
  async function calculate(row,day,{prior,scope,moves}){
-  const {d,income,book}=await source(row);
+  const {d,income,book}=await source(row,!!prior);
   const old=prior?await read(row,prior):null;
   const state=simulateDistrict(d,book,day,old,income,row.ordinalFirst,{moves,digest:scope.plan},true,{recycle:true});
+  if(day%30===0)state.report.brackets=incomeBrackets(book,state);
   return state;
  }
  async function advance(day,district){
@@ -153,24 +166,35 @@ export async function createNationalLife(options,authority){
  // Seal only after re-reading every member of the group. A missing district
  // can never be replaced by a sample, or by yesterday's balance.
  async function seal(day,group){
-  const batch=ids(group),{scope}=await prepare(day),entries=[];
+  const batch=ids(group),{scope}=await prepare(day),entries=[],month=day%30===0?new Map():null;
+  let periodIncome=0;
   for(const row of batch){
    const {bytes,hash}=await get(day,row.district);
    const {report,audit}=await unpackLifeDay(bytes,scope,row);
+   check(report.incomeDays===(day-1)%30+1,'incomplete-district-income');
+   periodIncome+=report.periodIncome;
+   if(month)mergeBrackets(month,report.brackets,report);
    const entry={district:row.district,hash,settlements:row.settlements};
    entries.push({...entry,streetHash:await streetOf(report,entry),report:summary(report),audit});
   }
-  const receipt=await publish(day,'group-'+group,textBytes({...scope,group,entries}));
+  const receipt=await publish(day,'group-'+group,textBytes({...scope,group,entries,periodIncome,brackets:month?combinedBrackets(month):undefined}));
   return {formal:false,day,group,...receipt,districts:entries.length,people:sum(entries.map(r=>r.report),'population')};
  }
  async function close(day){
-  const {scope,transfers}=await prepare(day),entries=[];
+  const {scope,transfers,prior}=await prepare(day),entries=[];
+  const pool=day%30===0?new Map():null;
+  let periodIncome=0;
   for(let group=0;group<groups;group++){
    const item=parseBytes((await get(day,'group-'+group)).bytes);
    check(item.root===root&&item.day===day&&item.group===group&&item.plan===scope.plan&&item.entries.length===size&&
     ids(group).every((r,i)=>item.entries[i].district===r.district&&sha(item.entries[i].hash)&&
      item.entries[i].settlements===r.settlements&&sha(item.entries[i].streetHash)),
     'inconsistent-life-group');
+   const groupReports=item.entries.map(e=>e.report);
+   check(Number.isSafeInteger(item.periodIncome)&&item.periodIncome>=0,'invalid-group-income');
+   periodIncome+=item.periodIncome;
+   if(pool)mergeBrackets(pool,item.brackets,{households:sum(groupReports,'households'),
+    population:sum(groupReports,'population'),periodIncome:item.periodIncome});
    entries.push(...item.entries);
   }
   const reports=entries.map(e=>e.report),audit=summarizeAudits(entries.map(e=>e.audit));
@@ -186,15 +210,18 @@ export async function createNationalLife(options,authority){
   const nextTransfers=planSupply(reports);
   const districts=reports.map(r=>({district:r.district,...publicCounts(r)}));
   const publicHash=await publicLifeHash(totals,districts);
-  const closed={...scope,totals,audit,nextTransfers,publicHash,
+  const previous=(day-1)%30?prior.periodIncome:0;
+  check(previous+totals.earned+totals.residentReturn===periodIncome,'national-income-balance');
+  const lastMonth=pool?closeIncomeMonth(day,pool,totals,periodIncome):prior?.lastMonth??null;
+  const closed={...scope,totals,audit,nextTransfers,publicHash,periodIncome,lastMonth,
    entries:entries.map(e=>pick(e,['district','hash','streetHash','settlements']))};
   check(validLifeClosure(closed,{root,day}),'invalid-national-closure');
   const receipt=await publish(day,'complete',textBytes(closed));
-  return {formal:false,...receipt,totals,audit,districts};
+  return {formal:false,...receipt,totals,audit,districts,lastMonth};
  }
  async function readDay(day){
-  const {hash,totals,audit}=await complete(day);
-  return {formal:false,hash,totals,audit};
+  const {hash,totals,audit,lastMonth}=await complete(day);
+  return {formal:false,hash,totals,audit,lastMonth};
  }
  async function openDistrict(day,district,closedHash){
   check(day===0||validDay(day),'invalid-life-day');

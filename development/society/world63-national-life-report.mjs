@@ -1,5 +1,6 @@
 // Model statistics and optional anonymous schedules. Each day's seal is
 // separate from the employment ledger and the anonymous live scene feed.
+import {publishedMonth} from './world63-national-life-income.mjs';
 import {lifeDigest,publicCounts,publicLifeHash,lifeMetrics,validLifeCounts,validNationalCounts,validLifeClosure,validLifeProgress} from './world63-national-life-closure.mjs';
 export {publicCounts,lifeMetrics};
 import {lastCollection} from './offline-district-cycle/national-evening.mjs';
@@ -77,7 +78,8 @@ export async function readSealedLifeReport(archive,scope,p,active,district=null)
   if(!places||!active())return null;
   return {...selected,places};
  }
- return selected;
+ const lastMonth=publishedMonth(closed.lastMonth,day,report.totals);
+ return lastMonth?{...selected,lastMonth}:selected;
 }
 
 export async function attachLifeReport(env,result,query){

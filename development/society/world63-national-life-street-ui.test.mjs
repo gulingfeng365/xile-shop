@@ -407,6 +407,7 @@ test('national and district panels separate net food spending, package buyers, m
   const district=new URL(url,'https://test.invalid').searchParams.get('district');
   const data=payload(district);
   change(data.modelDay);
+  data.asOfWorldMs=data.modelDay.through;
   return Response.json({populationIndex:data});
  }});
  const area=panel.children.find(c=>c.tag==='select');
@@ -419,6 +420,38 @@ test('national and district panels separate net food spending, package buyers, m
  area.value='district0';await area.onchange();
  const local=panel.children.at(-1);
  assert.match(contents(local),/本区生活模拟.*餐厅堂食.*外卖.*餐费抵扣4.*家庭实付45.*街面回放/);
+ const fund=q=>Object.assign(q,{pensions:6,incomeSupport:20,contributions:26});
+ change=q=>{fund(q);if(q.places)fund(q.places[0])};
+ panel.children.find(c=>c.textContent==='刷新全国统计').onclick();
+ await new Promise(resolve=>setImmediate(resolve));
+ assert.match(contents(summary),/全国生活模拟.*养老金6收入补助20缴费26/);
+ assert.match(contents(summary),/开局参照.*0.249.*3.63.*满 30 个游戏日/);
+ const refresh=async mutate=>{
+  change=q=>{
+   fund(q);q.day=37;q.through+=34*86400000;
+   q.lastMonth={day:30,people:q.population,households:q.households,median:405,mean:512,
+    gini:.25031,poverty:.1045,s80s20:3.876,zeroIncomePeople:45,periodIncome:7000000000};
+   mutate(q.lastMonth);
+  };
+  panel.children.find(c=>c.textContent==='刷新全国统计').onclick();
+  await new Promise(resolve=>setImmediate(resolve));
+  return contents(summary);
+ };
+ assert.match(await refresh(()=>{}),/第 1 至 30 天.*0.2503.*3.88.*405.*512.*10.45%.*全月家庭收入为零的人数45/);
+ for(const mutate of [p=>p.day=37,p=>p.people--,p=>p.households++,p=>p.s80s20=null,p=>p.gini=1.1,p=>p.poverty=-1]){
+  assert.match(await refresh(mutate),/本期全国收入尚未核实/);
+ }
+ assert.match(await refresh(p=>{p.s80s20=null;p.zeroIncomePeople=5000000}),/最低组收入为零/);
+ change=q=>{fund(q);if(q.places)fund(q.places[0])};
+ panel.children.find(c=>c.textContent==='刷新全国统计').onclick();
+ await new Promise(resolve=>setImmediate(resolve));
+ area.value='district0';await area.onchange();
+ assert.match(contents(local),/本区生活模拟.*养老金6收入补助20缴费26.*街面回放/);
+ for(const mutate of [q=>q.contributions--,q=>{q.incomeSupport++;q.contributions++},
+  q=>{q.pensions++;q.incomeSupport--},q=>delete q.incomeSupport,q=>q.places[0].pensions--]){
+  change=q=>{fund(q);fund(q.places[0]);mutate(q)};
+  await area.onchange();assert.doesNotMatch(contents(local),/养老金与收入补助|街面回放/);
+ }
  change=q=>q.places[0].communityMeals++;
  await area.onchange();assert.doesNotMatch(contents(local),/街面回放/);
  change=q=>q.mealAid++;
@@ -508,6 +541,10 @@ test('meal and courier shortcuts select a real departure, support companions and
  await canvas.onclick({clientX:135,clientY:173*.9-7});
  assert.equal(calls.at(-1).group,'meal:courier:1050');
  assert.match(get('following').textContent,/17:30 · 配送外卖 · 骑行/);
+ const turns=a.parts('segment').filter(el=>el.textContent.includes('骑行'));
+ assert.equal(turns.length,8);
+ turns[3].onclick();assert.match(get('following').textContent,/17:45 · 配送外卖 · 骑行回站/);
+ assert.match(contents(get('group')),/配送 · 回程/);
  get('shop').onclick();assert.equal(get('group').value,'shop:1080');
  assert.match(get('following').textContent,/18:00 · 配送外卖/);
  assert.equal(get('next-traveller').disabled,true);
@@ -527,5 +564,44 @@ test('invalid dispatch totals, non-local jobs and off-shift riders cannot be fol
   const dispose=mountNationalLifeStreet(a.host,3,[dinnerStreet(),district()[1]],async()=>h);
   get('resident').value='1';await get('lookup').onclick();
   assert.match(get('family-status').textContent,/未能核对/);dispose();
+ }
+});
+
+function pensionFamily(){
+ const h=dinner(),p=h.members[0];
+ h.members.push({local:3,ageGroup:'retired',labourStatus:'retired',lunch:null,event:null,
+  occupation:null,openingOccupation:null,earned:0,paidShifts:0,servings:1,buyer:false,daysWithoutFood:0,
+  openingPocket:50,pocket:54,timeline:[[0,1020,'retired',null],[1020,1028,'eatingOut','walk'],
+   [1028,1072,'eatingOut','collect'],[1072,1080,'eatingOut','walk'],[1080,1440,'home',null]]});
+ Object.assign(h.receipt,{benefit:5,pensions:6,incomeSupport:10,contributions:3,periodIncome:94,incomeDays:3,
+  mealSales:30,spent:30,otherPortions:4});
+ Object.assign(h.receipt.order,{count:2,paid:20});
+ Object.assign(p,{openingPocket:50,pocket:54});
+ Object.assign(h,{closingCash:108,served:4});
+ return h;
+}
+
+test('pooled transfers pass through household cash once, local receipts may exceed payroll deductions',async()=>{
+ const a=fixture(270),get=a.part;
+ const place={...dinnerStreet(),retired:3,pensions:18,incomeSupport:45,contributions:24,restaurantMeals:2,
+  mealVisits:[[1020,1,3,1,2,1],[1080,0,0,0,2,1]],mealSales:98,spent:109};
+ let h=pensionFamily();
+ const dispose=mountNationalLifeStreet(a.host,3,[place],async()=>h);
+ assert.match(get('income').textContent,/养老金 \+18.*收入补助 \+45.*缴费 −24/);
+ get('resident').value='1';await get('lookup').onclick();
+ assert.match(contents(get('budget')),/日末结余 108.*原有补助 \+5.*养老金 \+6.*收入补助 \+10.*缴费 −3.*采购实付 −30/);
+ assert.match(get('period-income').textContent,/今天 38.*本月累计 94.*已结算 3 天/);
+ assert.match(contents(get('wallet-note')),/月度收入分布随模拟变化/);
+ assert.equal(a.parts('pocket').length,3);
+ for(const mutate of [b=>b.periodIncome=37,b=>b.incomeDays=31,b=>b.incomeDays=0,b=>b.incomeDays=1,
+  b=>delete b.incomeSupport,b=>b.pensions=-1,b=>b.contributions++,b=>{b.pensions++;b.incomeSupport--},
+  b=>{b.contributions=21;b.incomeSupport=28},b=>{b.incomeSupport=21;b.contributions=14}]){
+  h=pensionFamily();mutate(h.receipt);await get('lookup').onclick();
+  assert.equal(get('budget'),undefined);assert.match(get('family-status').textContent,/未能核对/);
+ }
+ dispose();
+ for(const patch of [{incomeSupport:401},{pensions:19},{contributions:221},{retired:undefined},{pensions:0.5}]){
+  const clear=mountNationalLifeStreet(a.host,3,[{...place,...patch}]);
+  assert.equal(get('scene'),undefined);clear();
  }
 });

@@ -1,10 +1,11 @@
 // node national-history.mjs 90 first-month.jsonl next-months.jsonl > history.csv
+// For an archived chain use node national-history.mjs --edition=14 2 old.jsonl
 // Read only the national-run JSONL summaries. Their audit flags attest to
 // the source run; this independent pass reconciles daily aggregate balances.
 // The chain detects mismatched runs. It cannot authenticate an archive.
 import {readFileSync} from 'node:fs';
 import {isDeepStrictEqual} from 'node:util';
-import {policy,nameOf} from './national-editions.mjs';
+import {currentEdition,nameOf} from './national-editions.mjs';
 
 const fixed={formal:false,cities:63,districts:296,settlements:18138,population:25000000,households:13227834,
  workingAge:16414576,minor:5823567,retired:2761857,employed:11791445,jobs:12678963,units:768678};
@@ -18,7 +19,7 @@ const columns={day:'日序',cities:'市',districts:'区',settlements:'聚居点'
  unreachable:'无路停工',worked:'出勤',paidShifts:'获薪班次',earned:'工资',commuteLegs:'往返通勤段',commuteMinutes:'通勤分钟',
  walkOnly:'全程步行',busRiders:'公交乘客',busLegs:'公交往返段',busDenied:'未获座位',crossSettlement:'跨聚居点通勤',
  openingCash:'家庭期初余额',cash:'家庭期末余额',openingBusiness:'单位期初余额',businessCash:'单位期末余额',
- productionTax:'生产税',residentReturn:'居民返还',relievedHomes:'获返还户',freightPaid:'调入支出',freightEarned:'调出收入',
+ pensions:'养老金',incomeSupport:'收入补助',contributions:'缴费',productionTax:'生产税',residentReturn:'居民返还',relievedHomes:'获返还户',freightPaid:'调入支出',freightEarned:'调出收入',
  openingInventory:'商店期初库存包',sent:'调出包',received:'调入包',produced:'生产包',inventory:'商店期末库存包',
  bought:'家庭购入包',shoppers:'采购人',packSales:'零售包货款',kitchenPacks:'厨房领用包',openingKitchen:'厨房期初余份',
  kitchenLeft:'厨房期末余份',produceCrates:'生鲜产出箱',openingFresh:'生鲜期初余件',freshLeft:'生鲜期末余件',
@@ -32,6 +33,10 @@ const columns={day:'日序',cities:'市',districts:'区',settlements:'聚居点'
  longWithJob:'连续零餐有任职户成员',longWithoutJob:'连续零餐无任职户成员',
  longMinor:'连续零餐未成年',longWorkingAge:'连续零餐工作龄',longRetired:'连续零餐退休龄',
  longBudgetOnly:'连续零餐当日仅缺钱',longStockOnly:'连续零餐当日仅缺货',longMixed:'连续零餐当日兼缺钱缺货'};
+const insurance=['pensions','incomeSupport','contributions'];
+const food=['openingInventory','packSales','kitchenPacks','openingKitchen','kitchenLeft','produceCrates','openingFresh',
+ 'freshLeft','workMeals','schoolMeals','homeCooked','restaurantMeals','deliveryMeals','deliveries','communityMeals',
+ 'mealOrders','mealSales','aidLimit','aidHomes','mealAid'];
 const keys=Object.keys(columns);
 const matches=(row,required)=>Object.entries(required).every(([k,v])=>row?.[k]===v);
 const natural=n=>Number.isSafeInteger(n)&&n>=0;
@@ -39,14 +44,24 @@ const natural=n=>Number.isSafeInteger(n)&&n>=0;
 // The source simulation uses nonnegative integer balances and counts.
 // Cap terms before addition so invalid large JSON numbers cannot round
 // two different sides of a balance to the same IEEE-754 value.
-function verifyDay(r,p,day,hunger){
+function verifyDay(r,p,day,hunger,edition){
  function check(ok,field){if(!ok)throw Error('第 '+day+' 日未通过核账 · '+field)}
  check(r.day===day,'日报不连续');
  check(matches(r,{...fixed,complete:true,pending:0,reserved:3780}),'全国覆盖');
  check(matches(r.audit,requiredAudit),'全区逐户核验');
- check(r.policy===policy&&typeof r.headsSha256==='string'&&/^[a-f0-9]{64}$/.test(r.headsSha256)&&
+ check(r.policy===nameOf(edition)&&typeof r.headsSha256==='string'&&/^[a-f0-9]{64}$/.test(r.headsSha256)&&
   r.headsSha256!==p.headsSha256&&r.previousHeadsSha256===(day===1?null:p.headsSha256),'区存档接续');
  check(r.retailSupport<=r.temporary&&r.retailSupport*12<=(day===1?0:p.shoppers-p.jointPacks),'零售服务班次');
+ // Historical v12 has only household pack sales. Normalize exclusively
+ // for checking the common equations, never emit absent income channels.
+ if(edition<15){
+  check(insurance.every(k=>!Object.hasOwn(r,k)),'旧版收入列');
+  r={...r,pensions:0,incomeSupport:0,contributions:0};
+ }
+ if(edition<13){
+  check(food.every(k=>!Object.hasOwn(r,k)),'旧版餐食列');
+  r={...r,...Object.fromEntries(food.map(k=>[k,0])),openingInventory:p.inventory,packSales:r.spent};
+ }
  for(const k of keys)check(natural(r[k])&&r[k]<=Number.MAX_SAFE_INTEGER/32,k);
 
  check(r.employedNow===p.employedNow+r.newHires-r.separations&&r.employedNow<=r.jobs&&
@@ -63,11 +78,14 @@ function verifyDay(r,p,day,hunger){
  // Current grades pay 12,14,16,18,20 per shift. The exact grade mix
  // is absent here; reconcile the actual wage total on both ledgers.
  check(r.earned>=12*r.paidShifts&&r.earned<=20*r.paidShifts&&r.earned%2===0,'工资');
- check(r.openingCash===(p.cash)&&
-  r.openingBusiness===(p.businessCash),'期初余额');
+ check(r.openingCash===p.cash&&r.openingBusiness===p.businessCash,'期初余额');
  check(r.productionTax===r.residentReturn&&r.productionTax%2===0&&r.productionTax<=4*r.units&&
   r.relievedHomes<=r.households&&2*r.relievedHomes<=r.residentReturn&&r.residentReturn<=200*r.relievedHomes,'生产税与居民返还');
- check(r.cash===r.openingCash+r.earned+r.residentReturn-r.spent&&
+ // The archive holds the national sum only. The district and household
+ // ceilings are checked against each ledger by national-coverage.
+ check(r.contributions===r.pensions+r.incomeSupport&&r.contributions<=Math.floor(r.earned*12/100)&&
+  r.pensions<=6*r.retired&&r.incomeSupport<=20*r.households&&r.contributions<=20*r.households,'养老金与补助');
+ check(r.cash===r.openingCash+r.earned+r.residentReturn+r.pensions+r.incomeSupport-r.contributions-r.spent&&
   r.businessCash===r.openingBusiness+r.spent+r.freightEarned-r.freightPaid-r.earned-r.productionTax&&
   r.cash+r.businessCash===r.openingCash+r.openingBusiness,'家庭与单位收支');
 
@@ -76,7 +94,7 @@ function verifyDay(r,p,day,hunger){
  const output=r.produced+r.produceCrates;
  check([24,32,16,12].reduce((n,rate)=>n+Math.ceil(output/rate),0)<=r.paidShifts-r.retailSupport&&
   r.productionTax<=output,'生产班次与产出');
- check(r.openingInventory===p.inventory&&r.openingFresh===p.freshLeft&&r.openingKitchen===p.kitchenLeft,'食物期初库存');
+ check(r.openingInventory===p.inventory&&r.openingFresh===(p.freshLeft??0)&&r.openingKitchen===(p.kitchenLeft??0),'食物期初库存');
  check(r.sent===r.received&&r.sent%6===0&&r.sent<=p.inventory&&(day>1||!r.sent)&&r.freightPaid===r.freightEarned&&
   r.freightPaid===8*r.sent&&r.inventory+r.bought+r.kitchenPacks===r.openingInventory+r.produced+r.received-r.sent,'调拨与单位库存');
  check(r.shoppers<=r.households&&r.shoppers<=r.bought+r.jointPacks&&r.bought<=5*r.shoppers&&
@@ -99,7 +117,7 @@ function verifyDay(r,p,day,hunger){
  check(rawSales%2===0&&5*r.homeCooked<=rawSales&&rawSales<=8*r.homeCooked,'餐食与生鲜计价');
  // Each district floors its own previous net sales / 5. The national
  // remainder is a sum of 296 remainders, not just one rounding operation.
- const remainder=p.spent-5*r.aidLimit;
+ const remainder=edition>=13?p.spent-5*r.aidLimit:0;
  check(remainder>=0&&remainder<=4*r.districts&&r.mealAid<=r.aidLimit&&
   r.aidHomes<=r.households&&r.aidHomes<=r.mealAid&&r.mealAid<=64*r.aidHomes&&
   r.spent===r.packSales+r.mealSales-r.mealAid,'餐费减免与净消费');
@@ -121,13 +139,14 @@ function verifyDay(r,p,day,hunger){
 
 // A run emits one opening record even when it resumes after day one.
 // Restarting must not reset yesterday's stocks, wallets or appointments.
-export function historyCsv(segments,last=90){
- if(policy!==nameOf(14))throw Error('请复核新版全国日规则');
+export function historyCsv(segments,last=90,edition=currentEdition){
+ if(![12,13,14,15].includes(edition))throw Error('请复核新版全国日规则');
  if(!Array.isArray(segments)||!segments.length||!natural(last)||!last||last>1000000)throw Error('需要完整日报与预期末日');
- const csv=[['核账规则',...Object.values(columns),'前日区存档摘要','当日区存档摘要','当日核验区数','期初逐户比对区数'].join(',')];
+ const policy=nameOf(edition),fields=keys.filter(k=>(edition>=15||!insurance.includes(k))&&(edition>=13||!food.includes(k)));
+ const csv=[['核账规则',...fields.map(k=>columns[k]),'前日区存档摘要','当日区存档摘要','当日核验区数','期初逐户比对区数'].join(',')];
  const hunger=[];
- let opening,prior={...baseline,cash:2614527483,businessCash:fixed.employed*20*44,
-  inventory:2*fixed.population-fixed.minor,freshLeft:0,kitchenLeft:0,pantry:0},day=1;
+ let opening,prior={...baseline,cash:edition>=13?2614527483:1048920984,businessCash:fixed.employed*20*44,
+  inventory:edition>=13?2*fixed.population-fixed.minor:0,freshLeft:0,kitchenLeft:0,pantry:0},day=1;
  for(const [i,text] of segments.entries()){
   let inSegment=false;
   for(const [j,line] of text.trimEnd().split(/\r?\n/).entries()){
@@ -141,8 +160,8 @@ export function historyCsv(segments,last=90){
     opening=row;inSegment=false;continue;
    }
    if(!j)fail('缺少开局基线');
-   verifyDay(row,prior,day,hunger);
-   csv.push([policy,...keys.map(k=>row[k]),row.previousHeadsSha256??'',row.headsSha256,row.audit.advanced,row.audit.openingBalancesCompared].join(','));
+   verifyDay(row,prior,day,hunger,edition);
+   csv.push([policy,...fields.map(k=>row[k]),row.previousHeadsSha256??'',row.headsSha256,row.audit.advanced,row.audit.openingBalancesCompared].join(','));
    prior=row;day++;inSegment=true;
   }
   if(!inSegment)throw Error('日报在开局基线后截断');
@@ -152,9 +171,11 @@ export function historyCsv(segments,last=90){
 }
 
 if(import.meta.main){
- const [last,...paths]=process.argv.slice(2);
+ const args=process.argv.slice(2);
+ const edition=/^--edition=\d+$/.test(args[0])?Number(args.shift().slice('--edition='.length)):currentEdition;
+ const [last,...paths]=args;
  try{
-  if(!/^\d+$/.test(last)||!paths.length)throw Error('node national-history.mjs <预期末日> <日报.jsonl> [...]');
-  process.stdout.write(historyCsv(paths.map(p=>readFileSync(p,'utf8')),Number(last)));
+  if(!/^\d+$/.test(last)||!paths.length)throw Error('node national-history.mjs [--edition=14] <预期末日> <日报.jsonl> [...]');
+  process.stdout.write(historyCsv(paths.map(p=>readFileSync(p,'utf8')),Number(last),edition));
  }catch(error){console.error(error.message);process.exitCode=1}
 }

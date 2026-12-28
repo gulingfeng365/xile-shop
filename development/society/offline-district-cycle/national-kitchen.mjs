@@ -22,7 +22,7 @@ function rotation(length,day){
 // Stable buckets put homes with a longer run without food first. Ties
 // rotate by locality and household. Each queue entry is one household,
 // never one per person or per attempted purchase.
-function queue(day,book,flags,pressure,cash,pantry,reports,buyers,store){
+function queue(day,book,flags,pressure,cash,pantry,reports,buyers,store,scratch){
  const {families,places}=book,n=cash.length;
  check(nat(day)&&day>0&&nat(store.stock)&&nat(store.cash)&&
   flags instanceof Uint8Array&&pressure instanceof Uint8Array&&buyers instanceof Uint8Array&&
@@ -31,7 +31,10 @@ function queue(day,book,flags,pressure,cash,pantry,reports,buyers,store){
   families.length===n+1&&families[0]===0&&families[n]===flags.length&&
   places.length===reports.length&&places.length>0&&places.length<=65535&&
   nat(store.cash+Math.min(flags.length,store.stock)*24));
- const next=new Uint32Array(n),buyer=new Uint8Array(n),need=new Uint8Array(n);
+ // The last worksite use is the canteen. Reuse that private, transient
+ // rank buffer as queue links. The saved and opening assignments survive.
+ const next=scratch?new Uint32Array(scratch.buffer,scratch.byteOffset,n):new Uint32Array(n);
+ const buyer=new Uint8Array(n),need=new Uint8Array(n);
  const place=places.length<=256?new Uint8Array(n):new Uint16Array(n);
  const heads=new Uint32Array(256).fill(n),tails=new Uint32Array(256).fill(n);
  let totalCash=0,covered=0;
@@ -162,7 +165,7 @@ function shareLocally(day,book,pressure,cash,pantry,reports,store,buyer,need,buy
 // Spend only for the shortfall after the household's existing servings.
 // A pack bought in the first round may already cover a second serving.
 export function feedDistrict({day,book,flags,pressure,cash,pantry,reports,inventory,businessCash,buyers,
- sharing=false,receipts,jointConsent,discount}){
+ sharing=false,receipts,jointConsent,discount,scratch}){
  check(typeof sharing==='boolean');
  const joint=receipts?.joint;
  if(joint!==undefined)checkJoint(joint,jointConsent,cash.length);
@@ -171,7 +174,7 @@ export function feedDistrict({day,book,flags,pressure,cash,pantry,reports,invent
    check(receipts[key] instanceof Type&&receipts[key].length===cash.length&&receipts[key].every(n=>n===0));
  }
  const store={stock:inventory,cash:businessCash};
- const {head,next,buyer,place,need}=queue(day,book,flags,pressure,cash,pantry,reports,buyers,store);
+ const {head,next,buyer,place,need}=queue(day,book,flags,pressure,cash,pantry,reports,buyers,store,scratch);
  const {families}=book,n=cash.length;
  for(const r of reports)Object.assign(r,{spent:0,bought:0,soldOut:0,unaffordable:0,unmet:0,
   fedPeople:0,hungry:0,cash:0,shoppers:0,portions:0,pantry:0,stockGap:0,

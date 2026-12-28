@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {policy} from './national-editions.mjs';
+import {policy,currentEdition,nameOf} from './national-editions.mjs';
 import {historyCsv} from './national-history.mjs';
 
 // A synthetic sequence for single-field fault injection. No private
@@ -14,7 +14,7 @@ function day(n){
  const worked=10106196,sent=n===1?0:6;
  const openingCash=2614527483+2*(n-1),openingBusiness=10376471600-2*(n-1);
  const stamp=i=>i.toString(16).padStart(64,'0');
- return {...fixed,policy,headsSha256:stamp(n),previousHeadsSha256:n===1?null:stamp(n-1),retailSupport:0,
+ return {...fixed,policy,...(currentEdition>=15?{pensions:9000000,incomeSupport:1000000,contributions:10000000}:{}),headsSha256:stamp(n),previousHeadsSha256:n===1?null:stamp(n-1),retailSupport:0,
   day:n,complete:true,pending:0,reserved:3780,employedNow:fixed.employed,worked,
   walkOnly:worked-8,busRiders:8,busDenied:130,busLegs:16,temporary:0,jobseekers:fixed.workingAge-fixed.employed,
   students:0,inactive:0,newHires:0,promotions:0,transfers:0,separations:0,trained:0,
@@ -46,7 +46,7 @@ test('90 contiguous days survive restart markers and CRLF; CSV only exports the 
  assert.equal(lines.length,91);
  assert.equal(header.length,new Set(header).size);
  assert.ok(lines.every(s=>s.split(',').length===header.length));
- assert.match(lines[90],/^c38-local-day-v14,90,/);
+ assert.ok(lines[90].startsWith(policy+',90,'));
  assert.match(lines[1],/,296,296$/);
  assert.doesNotMatch(plain,/private|rss|ms|debug/);
  assert.throws(()=>historyCsv([a]),/实际到第 30 日/);
@@ -86,7 +86,7 @@ if(process.env.NATIONAL_HISTORY_INPUT){
  test('explicit local reference sequence reconciles day by day',()=>{
   const segments=process.env.NATIONAL_HISTORY_INPUT.split(':').map(path=>readFileSync(path,'utf8'));
   const last=Number(process.env.NATIONAL_HISTORY_LAST??90);
-  const csv=historyCsv(segments,last);
+  const csv=historyCsv(segments,last,Number(process.env.NATIONAL_HISTORY_EDITION??currentEdition));
   assert.equal(csv.trimEnd().split('\n').length,last+1);
  });
 }
@@ -123,7 +123,7 @@ function diningDays(){
  return [first,next];
 }
 
-test('v14 separates packed foods, kitchens, fresh pairs, couriers and redeemed discounts across restarts',()=>{
+test('current policy separates packed foods, kitchens, fresh pairs, couriers and redeemed discounts across restarts',()=>{
  const [first,next]=diningDays();
  const csv=historyCsv([jsonl(base,first),jsonl(base,next)],2);
  const [titles,,last]=csv.trimEnd().split('\n').map(line=>line.split(','));
@@ -150,7 +150,7 @@ test('v14 separates packed foods, kitchens, fresh pairs, couriers and redeemed d
  }
 });
 
-test('v14 rejects old policies, old savings and invented opening stock even if closing entries are adjusted',()=>{
+test('current policy rejects old policies, old savings and invented opening stock even if closing entries are adjusted',()=>{
  const rejected=r=>historyCsv([jsonl(base,r)],1);
  const first=day(1);
  assert.throws(()=>rejected({...first,policy:'c38-local-day-v12'}),/政策不一致/);
@@ -160,4 +160,36 @@ test('v14 rejects old policies, old savings and invented opening stock even if c
  assert.throws(()=>rejected({...first,openingFresh:1,freshLeft:1}),/食物期初库存/);
  assert.throws(()=>rejected({...first,kitchenPacks:149,kitchenLeft:298,inventory:first.inventory-149}),/厨房餐食/);
  assert.throws(()=>rejected({...first,produceCrates:237,freshLeft:1185}),/生鲜与自炊/);
+});
+
+test('v15 pensions and supplementary income are balanced payroll transfers, not extra household cash',()=>{
+ const paid={...day(1),policy:nameOf(15),pensions:12000000,incomeSupport:3000000,contributions:15000000};
+ const check=r=>historyCsv([jsonl(base,r)],1,15);
+ const [titles,values]=check({...paid,incomeDays:296,periodIncome:888}).trim().split('\n').map(line=>line.split(','));
+ for(const [label,value] of [['养老金',12000000],['收入补助',3000000],['缴费',15000000],['家庭期末余额',paid.cash]])
+  assert.equal(Number(values[titles.indexOf(label)]),value);
+ assert.equal(titles.length,values.length);
+ assert.ok(!titles.includes('incomeDays')&&!values.includes('888'));
+ const limit=Math.floor(paid.earned*12/100);
+ assert.doesNotThrow(()=>check({...paid,contributions:limit,incomeSupport:limit-paid.pensions}));
+ for(const patch of [
+  {contributions:limit+1,incomeSupport:limit+1-paid.pensions},
+  {pensions:6*fixed.retired+1,contributions:6*fixed.retired+1+paid.incomeSupport},
+  {pensions:paid.pensions+1},{contributions:paid.contributions-1},{incomeSupport:-1},
+  {contributions:undefined},{incomeSupport:1.5},{cash:paid.cash+paid.contributions}
+ ])assert.throws(()=>check({...paid,...patch}),/第 1 日/);
+});
+
+test('historical editions must be selected explicitly and cannot mix income and old reports',()=>{
+ const old={...day(1),policy:nameOf(14)};
+ for(const key of ['pensions','incomeSupport','contributions'])delete old[key];
+ assert.throws(()=>historyCsv([jsonl(base,old)],1,15),/政策不一致/);
+ assert.throws(()=>historyCsv([jsonl(base,{...old,policy:nameOf(15)})],1,15),/pensions/);
+ assert.throws(()=>historyCsv([jsonl(base,{...old,pensions:0})],1,14),/旧版收入列/);
+ assert.throws(()=>historyCsv([jsonl(base,old)],1,11),/复核新版/);
+ for(const edition of [13,14]){
+  const csv=historyCsv([jsonl(base,{...old,policy:nameOf(edition)})],1,edition);
+  assert.doesNotMatch(csv,/养老金|收入补助|缴费/);
+  assert.ok(csv.split('\n')[1].startsWith(nameOf(edition)+','));
+ }
 });

@@ -222,6 +222,20 @@ test('Worker settles all residents by district, restarts, seals groups and balan
    const firstLeg=p.rides.find(r=>r[2][2]===schedule.stops[0])[2];
    const [leave,queue,board,alight,arrive]=firstLeg;
    const shop=p.visits[0][0];
+   const dinnerGroups=new Map();
+   for(const minute of [1020,1050,1080,1110]){
+    for(const {group,meal} of streetMotion(p,schedule,minute).motion)if(meal&&!dinnerGroups.has(meal)){
+     dinnerGroups.set(meal,{group,minute});
+    }
+   }
+   for(const {group,minute} of dinnerGroups.values()){
+    const query={epochId,epochAt,root,day:1,district:id,place:p.id,minute,group,after:0,closedHash:JSON.parse(raw).closedHash};
+    const answer=await family(query);
+    assert.ok(answer&&followsJourney(answer.family,query),'dinner trip '+group);
+    assert.equal(answer.family.receipt.incomeDays,1);
+    assert.equal(await family({...query,minute:minute+60}),null);
+    journeys.push({query,answer});
+   }
    const points=[[start-1,'walk:'],[end,'walk:'],[shop,'shop:'],[shop+59,'shop:'],[board,'ride:bus:']];
    if(leave<queue)points.push([leave,'ride:enter:']);
    if(queue<board)points.push([queue,'ride:waiting:']);
@@ -247,6 +261,8 @@ test('Worker settles all residents by district, restarts, seals groups and balan
     }
    }
   }
+  assert.deepEqual([...new Set(journeys.filter(r=>r.query.group.startsWith('meal:')).map(r=>r.query.group.split(':')[1]))].sort(),
+   ['community','courier','market','restaurant']);
   assert.deepEqual([...new Set(dinners.map(r=>r.answer.family.receipt.order.kind))].sort(),
    ['community','cooking','delivery','restaurant']);
   assert.equal(samples.at(-1).answer.family.members.length,4);

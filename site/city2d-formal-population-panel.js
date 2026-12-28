@@ -103,6 +103,48 @@ function showDining(doc,node,q){
  add(doc,detail,'p','C38 模拟居民的开局钱包按波兰收入分布目标校准（基尼系数 0.249，S80/S20 为 3.63）。此后余额随收支变化，不按日重置，也不涉及玩家账户。');
 }
 
+const incomeLabels={pensions:'养老金',incomeSupport:'收入补助',contributions:'缴费'};
+const incomeFields=Object.keys(incomeLabels);
+const hasIncome=q=>incomeFields.some(k=>Object.hasOwn(q,k));
+function validIncome(q,pooled){
+ if(!incomeFields.every(k=>nat(q[k]))||!nat(q.retired)||!nat(q.households)||!nat(q.earned)||
+  q.pensions>6*q.retired||q.incomeSupport>20*q.households||q.contributions>20*q.households||
+  q.contributions>q.earned)return false;
+ // Each district funds its own pool. Individual settlements may receive
+ // more than they pay, so never impose this identity below district level.
+ return !pooled||q.contributions===q.pensions+q.incomeSupport&&q.contributions<=Math.floor(q.earned*12/100);
+}
+function showIncomeDistribution(doc,detail,q){
+ const box=add(doc,detail,'section');
+ box.dataset.lifeDistribution='national';
+ add(doc,box,'h5','全国家庭等价可支配收入');
+ add(doc,box,'p','开局参照 · 基尼系数 0.249，最高与最低各 20% 人口的收入比为 3.63。');
+ const p=q.lastMonth;
+ if(q.day<30){add(doc,box,'small','满 30 个游戏日后显示首月结算。');return}
+ if(!p||p.day!==q.day-q.day%30||p.people!==q.population||p.households!==q.households||
+   !nat(p.periodIncome)||!p.periodIncome||!nat(p.zeroIncomePeople)||p.zeroIncomePeople>=p.people||
+   ![p.median,p.mean,p.gini,p.poverty].every(n=>Number.isFinite(n)&&n>=0)||
+   p.gini>1||p.poverty>1||p.mean<=0||
+   !(p.s80s20===null?p.zeroIncomePeople>=p.people/5:Number.isFinite(p.s80s20)&&p.s80s20>=1&&p.zeroIncomePeople<p.people/5)){
+  add(doc,box,'small','本期全国收入尚未核实。');return;
+ }
+ const ratio=p.s80s20===null?'最低组收入为零，无法计算':p.s80s20.toFixed(2);
+ add(doc,box,'p','第 '+(p.day-29)+' 至 '+p.day+' 天 · 基尼系数 '+p.gini.toFixed(4)+'，S80/S20 收入比 '+ratio+'。');
+ add(doc,box,'p','中位数 '+fmt.format(p.median)+'，平均数 '+fmt.format(p.mean)+' 联邦币。低于当月中位数 60% 的人口占 '+
+  (100*p.poverty).toFixed(2)+'%。');
+ metrics(doc,box,[['覆盖人数',p.people],['家庭户数',p.households],['全月家庭收入为零的人数',p.zeroIncomePeople]]);
+ add(doc,box,'small','工资、养老金、补助和税费返还扣除缴费后，按家庭人数与年龄折算，按人统计。开局余额、餐费优惠和购物支出不计入月收入。');
+}
+
+function showIncome(doc,node,q){
+ const detail=add(doc,node,'details');
+ detail.dataset.lifeIncome=q.district??'national';
+ add(doc,detail,'summary','养老金与收入补助').style.cssText='cursor:pointer;min-height:2.75rem;display:flex;align-items:center';
+ metrics(doc,detail,incomeFields.map(k=>[incomeLabels[k],q[k]]));
+ if(q.district===null)showIncomeDistribution(doc,detail,q);
+ add(doc,detail,'small','单位为联邦币。每区从当日工资中筹集的缴费全部用于本区养老金和收入补助，缴费总额不超过本区工资的 12%。开局收入分布用于初始化，每月可支配收入随实际模拟收支变化。');
+}
+
 function showDailyLife(doc,node,r,district=null,readHousehold=null,readTraveller=null,initial=null){
  const q=r.modelDay,opening=r.openingEmployment;
  if(!q||q.source!=='national-settled-model-v1'||q.modelOnly!==true||q.actualAssignment!==false||
@@ -115,18 +157,22 @@ function showDailyLife(doc,node,r,district=null,readHousehold=null,readTraveller
   q.employedNow+q.temporary!==q.worked+q.resting+q.underfunded+q.unreachable||
   q.employedNow+q.temporary+q.jobseekers+q.students+q.inactive+q.minor+q.retired!==q.population||
   q.commuteLegs!==2*q.worked||q.busRiders>q.worked||q.shoppers>q.households||q.households>q.population||q.hungry>q.population)return;
- const dining=hasDining(q);
- if(dining&&!validDining(q))return;
+ const dining=hasDining(q),income=hasIncome(q);
+ if(dining&&!validDining(q)||income&&!validIncome(q,true))return;
+ if(district&&income&&(!Array.isArray(q.places)||!q.places.length||
+  !q.places.every(p=>p?.districtId===district&&p.day===q.day&&validIncome(p,false))||
+  ![...incomeFields,'retired','households','earned'].every(k=>q.places.reduce((n,p)=>n+p[k],0)===q[k])))return;
  add(doc,node,'h4',(district?'本区':'全国')+'生活模拟 · 第 '+text(q.day)+' 天');
  metrics(doc,node,[['家庭户数',q.households],['当日在职',q.employedNow],['临时代班',q.temporary],['当天出勤',q.worked],
   ['轮休',q.resting],['正在求职',q.jobseekers],['通勤人次',q.commuteLegs],['乘公交人数',q.busRiders],
   [dining?'购买餐包的居民':'采购居民',q.shoppers],['工资合计',q.earned],[dining?'家庭实付':'消费合计',q.spent],['当日未进餐',q.hungry]]);
  add(doc,node,'small','按居住地统计已结算的完整工作日。工资和消费为模拟金额，代班单列。正式任职、交易和街面位置另按回执核验。');
  careerAndFood(doc,node,q);
+ if(income)showIncome(doc,node,q);
  if(dining)showDining(doc,node,q);
  if(!district)return q.householdLookup===true&&typeof q.seal==='string'&&/^[a-f0-9]{64}$/.test(q.seal);
  if(!Array.isArray(q.places)||!q.places.length||!q.places.every(p=>p?.districtId===district&&p.day===q.day&&
-    (dining?validDining(p):!hasDining(p)))||
+    (income||!hasIncome(p))&&(dining?validDining(p):!hasDining(p)))||
    !['population','households','employed','employedNow','worked','shoppers','earned','spent','hungry',...(dining?['bought',...foodFields]:[])].every(k=>
     q.places.every(p=>nat(p[k]))&&q.places.reduce((n,p)=>n+p[k],0)===q[k]))return;
  const detail=add(doc,node,'details'),summary=add(doc,detail,'summary','查看本区 '+text(q.places.length)+' 个聚居点的街面回放');

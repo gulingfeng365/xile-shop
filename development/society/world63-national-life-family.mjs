@@ -158,6 +158,19 @@ export function publicModelHousehold(family,{day,district,place,local,population
  const {openingCash,openingPantry,spent,bought,benefit,donated,received,incoming,joint}=family.receipt;
  if(joint!==null&&(!joint||![15,18,24].includes(joint.price)||typeof joint.lead!=='boolean'||
   joint.paid!==(joint.lead?Math.ceil(joint.price/2):Math.floor(joint.price/2))))return null;
+ const keys=['incomeDays','periodIncome','pensions','incomeSupport','contributions'];
+ let insurance=null,net=0;
+ if(keys.some(key=>Object.hasOwn(family.receipt,key))){
+  if(!hasMenu||!amount(family.receipt,keys))return null;
+  const {incomeDays,periodIncome,pensions,incomeSupport,contributions}=family.receipt;
+  net=pensions+incomeSupport-contributions;
+  const today=earned+benefit+net;
+  if(!incomeDays||incomeDays>(day-1)%30+1||contributions>Math.min(20,earned)||
+   incomeSupport>20||pensions>members.filter(p=>p.ageGroup==='retired').length*6||
+   periodIncome<today||periodIncome>405*incomeDays||incomeDays===1&&periodIncome!==today)return null;
+  insurance={incomeDays,periodIncome,pensions,incomeSupport,contributions};
+ }
+ for(const m of members)if(m.timeline.some(b=>b[2]==='delivering')&&m.work?.destination!==place)return null;
  const menu=hasMenu?menuFor(family,members):null;
  if(hasMenu&&!menu||!hasMenu&&members.some(m=>m.timeline.some(b=>mealTrips.includes(b[2]))))return null;
  const retail=menu?.packSales??spent,other=menu?.otherPortions??0;
@@ -165,9 +178,9 @@ export function publicModelHousehold(family,{day,district,place,local,population
  if(received&&!nat(lastPickup)||!matchesEvening(day,first,members,received?lastPickup:0,menu?.order)||
   ordinary<0||cost<15*ordinary||cost>24*ordinary||incoming!==ordinary*2+Number(!!joint)||
   members.filter(m=>m.buyer).length!==Number(retail>0)||received&&donated||
-  !nat(openingCash+benefit+earned)||openingCash+benefit+earned!==closingCash+spent||
+  !nat(openingCash+benefit+earned+net)||openingCash+benefit+earned+net!==closingCash+spent||
   !nat(openingPantry+incoming+received+other)||openingPantry+incoming+received+other!==pantry+served+donated)return null;
- const receipt={...menu,openingCash,openingPantry,spent,bought,benefit,donated,received,incoming,
+ const receipt={...menu,...insurance,openingCash,openingPantry,spent,bought,benefit,donated,received,incoming,
   joint:joint&&{lead:joint.lead,paid:joint.paid,price:joint.price}};
  return {modelOnly:true,day,district,place,local,first,homeType,closingCash,pantry,earned,served,receipt,members};
 }
