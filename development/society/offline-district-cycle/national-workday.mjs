@@ -129,7 +129,8 @@ function simulate(d,book,day,old,income,origin,plan,verify){
  const pantry=old?.pantry??new Uint8Array(cash.length);
  const careers=startCareers(d,book,old),prior=old?.report;
  const openingCash=total(cash),openingBusiness=total(careers.funds);
- const before=verify?{cash:cash.slice(),pantry:pantry.slice(),funds:careers.funds.slice()}:null;
+ const before=verify?{cash:cash.slice(),pantry:pantry.slice(),funds:careers.funds.slice(),
+  pressure:new Uint8Array(pressure)}:null;
  check(!prior||prior.cash===openingCash&&prior.businessCash===openingBusiness,'cash-checkpoint');
  settleTransfers(careers,book,move.freightEarned-move.freightPaid);
  const places=d.places.map(p=>summary(p,day));

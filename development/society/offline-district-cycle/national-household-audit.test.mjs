@@ -21,7 +21,10 @@ test('audit every resident, household and unit from two isolated, committed dist
  let run,store;
  t.after(()=>{run?.close();store?.close();rmSync(dir,{recursive:true,force:true})});
  run=await openNationalWorkday(path);
- run.advance(1,2);
+ const advanced=[];
+ run.advance(1,2,row=>advanced.push(row));
+ assert.equal(advanced.length,2);
+ assert.equal(summarizeAudits(advanced).verifiedReturnOrder,true);
  const layout=await nationalLayout(),income=await incomeByDistrict();
  store=censusStore(path,layout,markets,industries);
  const rows=[];
@@ -32,6 +35,12 @@ test('audit every resident, household and unit from two isolated, committed dist
    funds:startCareers(d,book,null).funds};
   const audit=a=>auditDistrict(d,book,state,a);
   const full=audit(before);
+  const opening={...before,pressure:new Uint8Array(d.population)};
+  const withOrder=audit(opening);
+  assert.deepEqual(withOrder,advanced[rows.length]);
+  assert.equal(withOrder.verifiedReturnOrder,true);
+  assert.equal(full.verifiedReturnOrder,false);
+  assert.equal(audit().verifiedReturnOrder,false);
   assert.equal(full.verifiedBefore,true);
   assert.equal(audit().verifiedBefore,false);
   assert.deepEqual(audit().counts,full.counts);
@@ -51,6 +60,37 @@ test('audit every resident, household and unit from two isolated, committed dist
    obj[key]=prior;
   }
   const {careers,receipts,events,report}=state;
+  assert.throws(()=>audit({...opening,pressure:new Uint8Array(1)}),/vector shape/);
+  assert.throws(()=>audit({pressure:opening.pressure}),/vector shape/);
+  opening.pressure[0]=1;
+  assert.throws(()=>audit(opening),/prior hunger streak/);
+  opening.pressure[0]=0;
+
+  // Exchange one two-coin payment between equally funded, positive
+  // recipients of this settlement. Every opening and closing total,
+  // the number of recipients and the old two-coin bound still match.
+  const {benefits,spent}=receipts;
+  let winner=-1,other=-1;
+  for(const {home,end} of book.places){
+   const pending=new Map();
+   for(let h=home;h<end;h++){
+    if(!benefits[h])continue;
+    const initial=state.cash[h]+spent[h]-benefits[h];
+    const prior=pending.get(initial);
+    if(prior!==undefined&&Math.abs(benefits[prior]-benefits[h])===2){
+     winner=benefits[prior]>benefits[h]?prior:h;
+     if(state.cash[winner]>=2){other=winner===h?prior:h;break}
+    }
+    pending.set(initial,h);
+   }
+   if(other>=0)break;
+  }
+  assert.ok(other>=0);
+  for(const a of [benefits,state.cash]){a[winner]-=2;a[other]+=2}
+  assert.deepEqual(audit(before),full);
+  assert.throws(()=>audit(opening),/return order/);
+  for(const a of [benefits,state.cash]){a[winner]+=2;a[other]-=2}
+  assert.deepEqual(audit(opening),withOrder);
   const i=state.flags.findIndex(f=>f&workedFlag);
   corrupt(events,i,events[i]^16,/payroll/);
   corrupt(careers.holders,1,careers.holders[0]);
@@ -143,6 +183,8 @@ test('audit every resident, household and unit from two isolated, committed dist
   corrupt(report.places[k],'temporary',0,/work categories/);
  }
  const all=summarizeAudits(rows);
+ assert.equal(all.verifiedReturnOrder,false);
+ assert.equal(summarizeAudits([advanced[0],rows[1]]).verifiedReturnOrder,false);
  assert.equal(all.counts.districts,2);
  assert.equal(all.counts.people,run.snapshot(1).totals.population);
  assert.equal(all.counts.earned,run.snapshot(1).totals.earned);

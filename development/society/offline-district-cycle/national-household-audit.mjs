@@ -4,6 +4,7 @@ import {populationIndexInfo} from '../world63-pop-generated-index.mjs';
 import {industries,shiftMs} from '../../../site/city2d-jobs.js';
 import {child,senior,employedFlag,workedFlag} from './national-roster.mjs';
 import {attributes,eligible,entryStatus} from './national-careers.mjs';
+import {returnOrderCheck} from './national-return-audit.mjs';
 
 const buyer=8,extra=16,rest=32,noFunds=64,noRoute=128;
 const ageMask=child|senior;
@@ -189,12 +190,17 @@ export function auditDistrict(d,book,state,before={}){
  vector(careers.holders,Uint32Array,capacity);
  vector(careers.funds,Float64Array,units);
  for(const a of [taxByUnit,careers.payroll,careers.revenue])vector(a,Uint32Array,units);
- const verifiedBefore=before.cash!==undefined||before.pantry!==undefined||before.funds!==undefined;
+ // A closing record loses the previous hunger streak of everyone who
+ // ate. Old balance-only callers retain the existing financial checks.
+ const verifiedReturnOrder=before.pressure!==undefined;
+ const verifiedBefore=verifiedReturnOrder||before.cash!==undefined||before.pantry!==undefined||before.funds!==undefined;
  if(verifiedBefore){
   vector(before.cash,Float64Array,homes);
   vector(before.pantry,Uint8Array,homes);
   vector(before.funds,Float64Array,units);
  }
+ if(verifiedReturnOrder)vector(before.pressure,Uint8Array,n);
+ const checkOrder=verifiedReturnOrder?returnOrderCheck(r.day,homes):null;
  const {wages,windows,retailShifts,covered,temporary}=appointments(book,state);
  const hardship=Object.fromEntries(hardshipKeys.map(k=>[k,0])),district=empty();
  let temporaryShifts=0,temporaryEarned=0,jointPacks=0;
@@ -212,7 +218,7 @@ export function auditDistrict(d,book,state,before={}){
    const start=families[h],last=families[h+1],size=last-start;
    verify(size>=1&&size<=4&&nat(cash[h]),'household');
    let salary=0,appointmentsInHome=0,eaten=0,need=2*size,unfed=0,twice=false;
-   let long=0,shopper=-1;
+   let long=0,shopper=-1,priorHunger=0;
    for(let i=start;i<last;i++){
     const f=flags[i],e=events[i],age=f&ageMask,meals=f>>4;
     const assigned=!!(f&employedFlag),working=!!(f&workedFlag),absence=e&(rest|noFunds|noRoute);
@@ -262,6 +268,11 @@ export function auditDistrict(d,book,state,before={}){
     }
     verify(meals<=(age===child?1:2)&&pressure[i]<=r.day&&
      (meals>0)===(pressure[i]===0),'portion or hunger streak');
+    if(checkOrder){
+     const yesterday=before.pressure[i];
+     verify(yesterday<r.day&&pressure[i]===(meals?0:Math.min(255,yesterday+1)),'prior hunger streak');
+     priorHunger=Math.max(priorHunger,yesterday);
+    }
     eaten+=meals;
     if(!meals)unfed++;
     if(meals===2)twice=true;
@@ -306,6 +317,7 @@ export function auditDistrict(d,book,state,before={}){
    verify(nat(old)&&old<=1&&pantry[h]<=1&&(!missing||!pantry[h])&&!(twice&&unfed),'kitchen balance');
    priorPantry+=old;
    if(verifiedBefore)verify(before.cash[h]===prior&&before.pantry[h]===old,'prior household mismatch');
+   if(checkOrder)checkOrder(h,balance,benefits[h],old<size?priorHunger:0);
    const gift=regular-Math.ceil((need-old)/2);
    verify(gift<=1&&(gift<=0||shared[h]<0&&cash[h]>=24*Math.ceil(need/2)),'gift funding');
    if(shared[h]<0){
@@ -360,7 +372,7 @@ export function auditDistrict(d,book,state,before={}){
  const counts={districts:1,settlements:places.length,people:n,units,employed:r.employedNow,
   temporary,temporaryShifts,temporaryEarned,jointPacks,singleShifts:r.worked-doubles,doubleShifts:doubles,productionTax:r.productionTax,
   businessCash:r.businessCash,inventory:r.inventory,openingPantry:priorPantry,...district,...hardship};
- return {day:r.day,district:r.district,verifiedBefore,counts};
+ return {day:r.day,district:r.district,verifiedBefore,verifiedReturnOrder,counts};
 }
 
 // Scope follows the input. A partial set stays partial and mixed days or
@@ -378,5 +390,6 @@ export function summarizeAudits(rows){
    counts[key]=(counts[key]??0)+row.counts[key];
   }
  }
- return {day,verifiedBefore:rows.every(r=>r.verifiedBefore===true),counts};
+ return {day,verifiedBefore:rows.every(r=>r.verifiedBefore===true),
+  verifiedReturnOrder:rows.every(r=>r.verifiedBefore===true&&r.verifiedReturnOrder===true),counts};
 }
