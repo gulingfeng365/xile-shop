@@ -63,6 +63,22 @@ function modelFinder(doc,node,report,locate){
    epochAt:report.epochAt,epochId:report.epochId});
  };
 }
+function careerAndFood(doc,node,q){
+ const items=[['今日入职',q.newHires],['晋升',q.promotions],['转岗',q.transfers],['离职',q.separations],
+  ['参加培训',q.trained],['获薪班次',q.paidShifts],['零售服务代班',q.retailSupport],
+  ['单位资金不足停工',q.underfunded],['路线不通停工',q.unreachable],
+  ['购入餐包',q.bought],['其中合购',q.jointPacks],['邻里分享份数',q.sharedPortions],
+  ['进餐份数',q.portions],['缺餐份数',q.unmet],['买不起的份数',q.unaffordable],['缺货份数',q.stockGap]];
+ if(items.some(([,n])=>!nat(n))||q.retailSupport>q.temporary||q.temporary>q.worked||
+  q.worked>q.paidShifts||q.paidShifts>2*q.worked||q.unmet!==q.stockGap+q.unaffordable||
+  q.unmet+q.portions!==2*q.population-q.minor||q.newHires+q.promotions+q.transfers>q.employedNow)return;
+ const section=add(doc,node,'details');
+ const title=add(doc,section,'summary','职业变化与家庭消费');
+ title.style.cssText='cursor:pointer;min-height:2.75rem;display:flex;align-items:center';
+ metrics(doc,section,items);
+ add(doc,section,'small','代班计入出勤，保留轮休者的原岗位。每包两份，未成年每日需一份，其他居民需两份。缺餐按份记录，未进餐按人记录。');
+}
+
 function showDailyLife(doc,node,r,district=null,readHousehold=null,readTraveller=null,initial=null){
  const q=r.modelDay,opening=r.openingEmployment;
  if(!q||q.source!=='national-settled-model-v1'||q.modelOnly!==true||q.actualAssignment!==false||
@@ -80,6 +96,7 @@ function showDailyLife(doc,node,r,district=null,readHousehold=null,readTraveller
   ['轮休',q.resting],['正在求职',q.jobseekers],['通勤人次',q.commuteLegs],['乘公交人数',q.busRiders],
   ['采购居民',q.shoppers],['工资合计',q.earned],['消费合计',q.spent],['当日未进餐',q.hungry]]);
  add(doc,node,'small','按居住地统计已结算的完整工作日。工资和消费为模拟金额，代班单列。正式任职、交易和街面位置另按回执核验。');
+ careerAndFood(doc,node,q);
  if(!district)return q.householdLookup===true&&typeof q.seal==='string'&&/^[a-f0-9]{64}$/.test(q.seal);
  if(!Array.isArray(q.places)||!q.places.length||!q.places.every(p=>p?.districtId===district&&p.day===q.day)||
    !['population','households','employed','employedNow','worked','shoppers','earned','spent','hungry'].every(k=>

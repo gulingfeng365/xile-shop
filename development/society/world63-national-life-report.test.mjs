@@ -20,7 +20,7 @@ function sample(){
  const rows=catalogue.rows.map(d=>{
   const {district,population,households,employed:e}=d,minor=share(5823567,d),retired=share(2761857,d);
   return {...Object.fromEntries(lifeMetrics.map(k=>[k,0])),district,population,households,minor,retired,
-   employed:e,employedNow:e,worked:e,earned:e*12,commuteLegs:2*e,jobseekers:population-e-minor-retired,privateId:'never-release'};
+   employed:e,employedNow:e,worked:e,paidShifts:e,portions:2*population-minor,earned:e*12,commuteLegs:2*e,jobseekers:population-e-minor-retired,privateId:'never-release'};
  });
  const totals=Object.fromEntries(lifeMetrics.map(k=>[k,rows.reduce((n,r)=>n+r[k],0)]));
  return {...scope,modelOnly:true,day:3,through:start+3*unit,closedHash:'1'.repeat(64),rows,totals};
@@ -84,7 +84,8 @@ test('report requires a completed current day, unique ordered districts and matc
  }
  // Coherent totals alone cannot validate zero homes, phantom spending
  // or wages without corresponding work.
- for(const change of [r=>r.households=0,r=>r.spent=10,r=>r.earned=0]){
+ for(const change of [r=>r.households=0,r=>r.spent=10,r=>r.earned=0,r=>r.retailSupport++,
+  r=>r.newHires=r.employedNow+1,r=>r.paidShifts--,r=>r.portions--,r=>r.stockGap++,r=>r.jointPacks++]){
   const c=sample();change(c.rows[0]);
   for(const k of lifeMetrics)c.totals[k]=c.rows.reduce((n,r)=>n+r[k],0);
   assert.equal(selectLifeReport(c,scope),null);

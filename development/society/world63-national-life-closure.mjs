@@ -6,7 +6,8 @@ const nat=x=>Number.isSafeInteger(x)&&x>=0;
 const sha=x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x);
 export const lifeMetrics=Object.freeze(['population','households','employed','employedNow','temporary','worked',
  'resting','underfunded','unreachable','jobseekers','students','inactive','minor','retired',
- 'commuteLegs','busRiders','shoppers','earned','spent','hungry']);
+ 'commuteLegs','busRiders','shoppers','earned','spent','hungry','retailSupport','paidShifts','newHires',
+ 'promotions','transfers','separations','trained','bought','jointPacks','sharedPortions','portions','unmet','stockGap','unaffordable']);
 export const publicCounts=row=>Object.fromEntries(lifeMetrics.map(k=>[k,row[k]]));
 
 export async function lifeDigest(bytes){
@@ -24,6 +25,12 @@ export function validLifeCounts(r){
   r.employedNow+r.temporary+r.jobseekers+r.students+r.inactive+r.minor+r.retired===r.population&&
   r.commuteLegs===r.worked*2&&r.busRiders<=r.worked&&r.shoppers<=r.households&&
   r.households<=r.population&&r.households*4>=r.population&&r.hungry<=r.population&&
+  r.retailSupport<=r.temporary&&r.temporary<=r.worked&&r.paidShifts>=r.worked&&r.paidShifts<=2*r.worked&&
+  r.newHires+r.promotions+r.transfers<=r.employedNow&&r.separations+r.trained<=r.jobseekers&&
+  r.earned%2===0&&r.earned>=12*r.paidShifts&&r.earned<=20*r.paidShifts&&
+  r.spent%3===0&&r.spent>=15*r.bought&&r.spent<=24*r.bought&&r.shoppers<=r.bought+r.jointPacks&&
+  2*r.jointPacks<=r.shoppers&&r.portions+r.unmet===2*r.population-r.minor&&r.unmet===r.stockGap+r.unaffordable&&
+  r.sharedPortions<=r.population-r.hungry&&r.portions>=r.population-r.hungry&&r.portions<=2*(r.population-r.hungry)&&
   r.employed<=r.population-r.minor-r.retired&&(r.worked>0)===(r.earned>0)&&(r.shoppers>0)===(r.spent>0);
 }
 export function validNationalCounts(r){
@@ -42,14 +49,11 @@ export function validLifeClosure(result,{root,day}){
    'shoppers','hungry','paidShifts','fedPeople','portions','bought','cash','businessCash','inventory','unmet',
    'stockGap','unaffordable','pantry','productionTax','residentReturn'].every(k=>nat(t[k])&&c[k]===t[k])||
   !['sent','received','freightPaid','freightEarned','openingCash','openingBusiness','walkOnly','busLegs'].every(k=>nat(t[k]))||
-  t.retailSupport>t.temporary||t.retailSupport>t.worked||t.sent!==t.received||t.freightPaid!==t.freightEarned||t.freightPaid!==8*t.sent||
+  t.sent!==t.received||t.freightPaid!==t.freightEarned||t.freightPaid!==8*t.sent||
   !nat(t.cash+t.businessCash)||t.cash+t.businessCash!==t.openingCash+t.openingBusiness||
   t.openingCash+t.earned+t.residentReturn!==t.cash+t.spent||
   t.openingBusiness+t.spent!==t.businessCash+t.earned+t.productionTax||
-  t.earned%2!==0||t.earned<12*t.paidShifts||t.earned>20*t.paidShifts||
-  t.spent%3!==0||t.spent<15*t.bought||t.spent>24*t.bought||
-  t.fedPeople+t.hungry!==t.population||t.portions+t.unmet!==2*t.population-t.minor||t.unmet!==t.stockGap+t.unaffordable||
-  t.walkOnly+t.busRiders!==t.worked||t.busLegs!==2*t.busRiders||t.worked>t.paidShifts||t.paidShifts>2*t.worked||
+  t.fedPeople+t.hungry!==t.population||t.walkOnly+t.busRiders!==t.worked||t.busLegs!==2*t.busRiders||
   t.productionTax!==t.residentReturn||!Array.isArray(result.entries)||result.entries.length!==296||
   !Array.isArray(result.nextTransfers))return false;
  const index=populationIndexInfo().districts;

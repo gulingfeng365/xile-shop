@@ -265,6 +265,7 @@ export function mountNationalLifeStreet(host,day,places,readHousehold=null,readT
   return {key,label,value};
  });
  const daily=element(root,'div','daily',null,{...muted,borderTop:'1px solid #cadbd4',paddingTop:'7px'});
+ const changes=element(root,'div','changes',null,muted);
  let current,schedule,targets,minute;
  function show(m){
   if(!count(m)||m>=1440)return;
@@ -293,6 +294,10 @@ export function mountNationalLifeStreet(host,day,places,readHousehold=null,readT
   daily.textContent='全天 · 任职 '+fmt(r.employedNow)+' 人，求职 '+fmt(r.jobseekers)+' 人，纯步行 '+fmt(r.walkOnly)+
    ' 人，公交 '+fmt(r.busRiders)+' 人。采购 '+fmt(r.shoppers)+' 户，共 '+fmt(r.bought)+' 包，未进餐 '+fmt(r.hungry)+
    ' 人。收入 '+fmt(r.earned)+'，支出 '+fmt(r.spent)+' 联邦币。';
+  changes.textContent=[r.newHires,r.promotions,r.transfers,r.separations,r.retailSupport,r.unaffordable,r.stockGap].every(count)?
+   '入职 '+fmt(r.newHires)+' 人，晋升 '+fmt(r.promotions)+' 人，转岗 '+fmt(r.transfers)+' 人，离职 '+fmt(r.separations)+
+   ' 人，零售服务代班 '+fmt(r.retailSupport)+' 人。因余额不足缺餐 '+fmt(r.unaffordable)+' 份，因缺货缺餐 '+fmt(r.stockGap)+' 份。':'';
+  changes.style.display=changes.textContent?'':'none';
   show(minute??targets.out[0]??targets.shop[0]??480);
  }
  select.onchange=()=>{const r=places.find(r=>r.id===select.value);if(r)choose(r)};
@@ -444,6 +449,8 @@ function householdView({root,day,places,element,muted,control,row,fmt,readHouseh
    const now=element(card,'div','now',null,{fontWeight:'600',color:'#106255'});
    element(card,'div',null,'开局岗位 '+(p.openingOccupation??'无')+' · 今日岗位 '+(p.occupation??'无')+
     (p.event?'（'+changes[p.event]+'）':''));
+   if(p.labourStatus==='temporary'&&place.retailSupport>0)
+    element(card,'div',null,'轮休代班 · 门店服务一班，原员工保留岗位',muted);
    if(p.work){
     const worksite=places.find(x=>x.id===p.work.destination);
     if(!worksite||!p.occupation||![p.work.name,p.work.industry,p.work.duty].every(text)||

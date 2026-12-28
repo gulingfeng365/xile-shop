@@ -137,9 +137,10 @@ export async function createNationalLife(options,authority){
   const receipt=await publish(day,district,data);
   return {formal:false,day,district,...receipt,report:summary(state.report),audit:state.audit};
  }
- function streetPlace(p,day){
+ function streetPlace(p,{day,retailSupport}){
   const {id,name,districtId,shopWalk,walkOnly,bought,flows}=p;
-  const row={id,name,districtId,day,...publicCounts(p),bought,walkOnly,shopWalk,flows};
+  const row={id,name,districtId,day,...publicCounts(p),retailSupport:retailSupport?p.temporary:0,
+   bought,walkOnly,shopWalk,flows};
   publicTrips(p,row);
   return row;
  }
@@ -148,7 +149,7 @@ export async function createNationalLife(options,authority){
  // checkpoint. Rides here have five time boundaries per leg, no seats.
  async function streetOf(report,entry){
   const {day,district}=report;
-  const places=report.places.map(p=>streetPlace(p,day));
+  const places=report.places.map(p=>streetPlace(p,report));
   const payload={day,district,checkpoint:entry.hash,places};
   check(readLifeStreet(payload,report,entry),'invalid-settlement-groups-'+district);
   return (await publish(day,'street/'+district,textBytes(payload))).hash;
@@ -211,7 +212,7 @@ export async function createNationalLife(options,authority){
    streetGroups:()=>structuredClone(state?.report.places??[]),
    travellerAt(place,minute,group,after){
     const k=d.places.findIndex(p=>p.id===place),q={place,day,minute,group,after};
-    if(!state||k<0||!visibleJourney(streetPlace(state.report.places[k],day),q))return null;
+    if(!state||k<0||!visibleJourney(streetPlace(state.report.places[k],state.report),q))return null;
     const first=row.ordinalFirst+book.places[k].first,population=d.places[k].population;
     const slot=reader.onStreet(first,minute,group,after?first+after-1:0);
     if(!slot||slot<first+after||slot>=first+population)return null;

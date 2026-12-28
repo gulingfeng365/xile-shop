@@ -77,6 +77,12 @@ test('signed population panel shows occupied opening slots before any hiring and
   assert.match(n,/11,791,445/);assert.match(n,/887,518/);
   if(published){
    await page.getByText('全国生活模拟 · 第 1 天',{exact:true}).waitFor({timeout:5000});
+   if(published.totals.paidShifts!==undefined){
+    await page.getByText('职业变化与家庭消费',{exact:true}).click();
+    const extended=await page.locator('dl').filter({hasText:'获薪班次'}).innerText();
+    assert.ok(extended.includes(published.totals.paidShifts.toLocaleString('zh-CN'))&&
+     extended.includes(published.totals.unaffordable.toLocaleString('zh-CN')));
+   }
    const section=await page.locator('dl').filter({hasText:'当天出勤'}).innerText();
    for(const k of ['worked','shoppers','spent','hungry'])
     assert.ok(section.includes(published.totals[k].toLocaleString('zh-CN')),k);
