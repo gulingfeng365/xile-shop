@@ -3,6 +3,8 @@ import {bindWornProtection} from './city2d-scene-condition.js';
 import {parcel} from './city2d-everyday.js';
 import {cityNames} from './city2d-cities.js';
 import {counters,towns,industries,cabinetVisit,cabinetTools,cabinetTool,loanItemName} from './city2d-jobs.js';
+import {counters as marketBasketStands} from './city2d-market.js?v=w63owner2-r149-pr71';
+const marketBasketGoods=Object.freeze(marketBasketStands.flatMap(stand=>stand.goods));
 // Street toys live in the map, with no damage model. Carnival records are
 // local souvenirs and never authorize payments or modify other characters.
 export const items=[
@@ -414,7 +416,7 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
   if(!bagView?.current(bagView.token()))return;
   syncOwnerEquipment();
   const data=state();
-  counts(mapItems,mapBackpackRows(data,industries),data?.me?'地图背包暂无物品。':'本次尚无可读取的角色物品，官网商品仍可查看。');
+  counts(mapItems,mapBackpackRows(data,industries,marketBasketGoods),data?.me?'地图背包暂无物品。':'本次尚无可读取的角色物品，官网商品仍可查看。');
   toolsTitle.textContent='公共器材';
   list.hidden=true;
   equipment.replaceChildren();
