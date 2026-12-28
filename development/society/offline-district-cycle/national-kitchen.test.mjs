@@ -350,3 +350,23 @@ test('a gift cannot be counted as a second meal after the till crosses the disco
  assert.deepEqual(Array.from(d.flags,v=>v>>4),[2,1,1]);
  assert.deepEqual([...d.buyers],[1,0,0]);
 });
+
+test('equal hunger reaches large and small settlements proportionally on a finite shared shelf',()=>{
+ for(let day=1;day<=12;day++){
+  const d=sample(Array.from({length:128},()=>[worker]),{day,inventory:32});
+  d.book.places=[{first:0,home:0,end:96},{first:96,home:96,end:128}];
+  d.reports=[{},{}];const out=feedDistrict(d);
+  assert.equal(out.inventory,0);
+  assert.deepEqual(d.reports.map(r=>r.fedPeople),[24,8]);
+  assert.equal(out.businessCash+d.reports[0].cash+d.reports[1].cash,12800);
+  assert.equal(d.reports[0].portions+d.reports[1].portions,64);
+ }
+});
+test('longer hunger wins across settlement rounds, even at the very end of a large queue',()=>{
+ const d=sample(Array.from({length:128},()=>[worker]),{inventory:1});
+ d.book.places=[{first:0,home:0,end:96},{first:96,home:96,end:128}];
+ d.reports=[{},{}];d.pressure[127]=9;
+ const out=feedDistrict(d);assert.equal(out.inventory,0);
+ assert.equal(d.buyers[127],1);assert.equal(d.pressure[127],0);
+ assert.deepEqual(d.reports.map(r=>r.fedPeople),[0,1]);
+});

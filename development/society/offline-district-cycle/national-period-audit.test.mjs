@@ -137,3 +137,12 @@ test('closing evidence must match both linked heads, every home, every district 
   assert.throws(f.run,/全月收入核验/);
  }
 });
+
+test('both complete v15 and v16 months retain their own policy; mixed pricing queues cannot masquerade as a full month',()=>{
+ const rows=Array.from({length:30},(_,i)=>daily(i+1));
+ assert.equal(periodLedger(30,[jsonl(rows)],scope).policy,policy);
+ rows[0].policy='c38-local-day-v16';
+ assert.throws(()=>periodLedger(30,[jsonl(rows)],scope),/全国日报覆盖/);
+ for(const r of rows)r.policy='c38-local-day-v16';
+ assert.equal(periodLedger(30,[jsonl(rows)],scope).policy,'c38-local-day-v16');
+});

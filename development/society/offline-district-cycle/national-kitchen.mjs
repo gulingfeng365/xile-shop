@@ -36,7 +36,12 @@ function queue(day,book,flags,pressure,cash,pantry,reports,buyers,store,scratch)
  const next=scratch?new Uint32Array(scratch.buffer,scratch.byteOffset,n):new Uint32Array(n);
  const buyer=new Uint8Array(n),need=new Uint8Array(n);
  const place=places.length<=256?new Uint8Array(n):new Uint16Array(n);
- const heads=new Uint32Array(256).fill(n),tails=new Uint32Array(256).fill(n);
+ // A district has one meal discount budget. Consuming it village by
+ // village can leave an entire small settlement at the end of the line.
+ // Merge equal-urgency queues in proportional rounds without sorting
+ // households. Local purchases, prices and volunteers remain local.
+ const waves=places.length>1?32:1;
+ const heads=new Uint32Array(256*waves).fill(n),tails=new Uint32Array(heads.length).fill(n);
  let totalCash=0,covered=0;
  for(let k=0;k<places.length;k++){
   const {home,end,first}=places[k];
@@ -64,6 +69,10 @@ function queue(day,book,flags,pressure,cash,pantry,reports,buyers,store,scratch)
    }
    check(adult!==-1);
    if(pantry[h]>=size)priority=0;
+   // Higher hunger priority always precedes every round at a lower
+   // priority. Within each settlement keep its rotating service order.
+   const wave=Math.floor((z+.5)*waves/count);
+   priority=priority*waves+(waves-1-wave);
    need[h]=servings;
    buyer[h]=adult-first;
    place[h]=k;
@@ -75,7 +84,7 @@ function queue(day,book,flags,pressure,cash,pantry,reports,buyers,store,scratch)
  }
  check(nat(totalCash));
  let head=n;
- for(let p=0;p<256;p++)if(heads[p]!==n){
+ for(let p=0;p<heads.length;p++)if(heads[p]!==n){
   next[tails[p]]=head;
   head=heads[p];
  }

@@ -140,7 +140,7 @@ function verifyDay(r,p,day,hunger,edition){
 // A run emits one opening record even when it resumes after day one.
 // Restarting must not reset yesterday's stocks, wallets or appointments.
 export function historyCsv(segments,last=90,edition=currentEdition){
- if(![12,13,14,15].includes(edition))throw Error('请复核新版全国日规则');
+ if(![12,13,14,15,16].includes(edition))throw Error('请复核新版全国日规则');
  if(!Array.isArray(segments)||!segments.length||!natural(last)||!last||last>1000000)throw Error('需要完整日报与预期末日');
  const policy=nameOf(edition),fields=keys.filter(k=>(edition>=15||!insurance.includes(k))&&(edition>=13||!food.includes(k)));
  const csv=[['核账规则',...fields.map(k=>columns[k]),'前日区存档摘要','当日区存档摘要','当日核验区数','期初逐户比对区数'].join(',')];

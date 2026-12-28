@@ -14,7 +14,7 @@ import {censusStore} from './national-store.mjs';
 
 const country={cities:63,districts:296,settlements:18138,population:25000000,households:13227834,
  minor:5823567,retired:2761857,workingAge:16414576};
-const days=30,policy=nameOf(15);
+const days=30;
 const flows=['earned','residentReturn','pensions','incomeSupport','contributions'];
 const fields=[...flows,'productionTax','spent','openingCash','cash'];
 const zero=keys=>Object.fromEntries(keys.map(k=>[k,0]));
@@ -35,7 +35,7 @@ function account(r){
 export function periodLedger(day,segments,scope=country){
  check(Number.isSafeInteger(day)&&day>0&&day<=1000000&&day%days===0,'需要完整游戏月的月末日');
  const firstDay=day-days+1,totals=zero(flows),seen=new Set();
- let next=firstDay,prior,openingCash,openingHeadsSha256,spent=0,verifiedBeforeDays=0;
+ let policy,next=firstDay,prior,openingCash,openingHeadsSha256,spent=0,verifiedBeforeDays=0;
  for(const text of segments){
   for(const line of text.trimEnd().split(/\r?\n/)){
    let r;
@@ -51,6 +51,7 @@ export function periodLedger(day,segments,scope=country){
     continue;
    }
    check(r.day===next++,'日报缺失、重复或乱序');
+   if(r.day===firstDay){policy=r.policy;check([nameOf(15),nameOf(16)].includes(policy),'全国日报覆盖')}
    check(r.formal===false&&r.policy===policy&&r.complete===true&&r.pending===0&&r.audit?.allAccounts===true&&
     Object.keys(country).every(k=>r[k]===scope[k]),'全国日报覆盖');
    if(r.audit.verifiedBefore===true)verifiedBeforeDays++;
@@ -71,7 +72,7 @@ export function periodLedger(day,segments,scope=country){
  check(next===day+1,'缺少整月日报');
  check(openingCash+income(totals)===prior.cash+spent,'全月家庭收支');
  const last=Object.fromEntries(fields.map(k=>[k,prior[k]]));
- return {scope,firstDay,day,openingHeadsSha256,headsSha256:prior.headsSha256,
+ return {policy,scope,firstDay,day,openingHeadsSha256,headsSha256:prior.headsSha256,
   previousHeadsSha256:prior.previousHeadsSha256,verifiedBeforeDays,totals,last};
 }
 
@@ -95,7 +96,7 @@ function stats({hist,...counts},nationalMedian){
 // Process one district at a time. Household income is counted once as a
 // money flow but its equivalent value carries the weight of every member.
 export function periodEvidence(ledger,checkpoint,rows){
- const {scope,firstDay,day,headsSha256,previousHeadsSha256,openingHeadsSha256,totals,last,verifiedBeforeDays}=ledger;
+ const {policy,scope,firstDay,day,headsSha256,previousHeadsSha256,openingHeadsSha256,totals,last,verifiedBeforeDays}=ledger;
  check(checkpoint?.headsSha256===headsSha256&&checkpoint.previousHeadsSha256===previousHeadsSha256,'月末存档接续');
  const hash=createHash('sha256'),cities=new Set(),districts=new Set(),closing=zero(fields);
  const all=group(),urban=group(),rural=group(),retiredAlone=group(),retiredTogether=group(),

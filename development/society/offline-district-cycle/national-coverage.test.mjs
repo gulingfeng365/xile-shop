@@ -73,7 +73,7 @@ function districtAccounts(d){
 test('settlement evidence covers each source and contiguous slot exactly once',()=>{
  const summary=JSON.parse(read('summary.json')),index=populationIndexInfo().districts;
  assert.equal(summary.formal,false);
- const insured=summary.policy==='c38-local-day-v15',v14=summary.policy==='c38-local-day-v14';
+ const insured=['c38-local-day-v15','c38-local-day-v16'].includes(summary.policy),v14=summary.policy==='c38-local-day-v14';
  const evening=insured||v14&&Object.hasOwn(summary,'marketBuyers');
  const dining=insured||v14||summary.policy==='c38-local-day-v13',service=summary.policy!=='c38-local-day-v11';
  const channels={...uses,...(evening?trips:{}),...(insured?income:{})};
