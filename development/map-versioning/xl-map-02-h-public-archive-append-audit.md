@@ -16,3 +16,29 @@ config含 aDirectory（精确A源码路径）、before:{directory,digest}、afte
 | b8ee→9961 (整体) | 70,976→70,992 | 73,726→73,742 | 70,976 | 292/4 | 241/15 |
 
 精确原档 b8ee59400a2d5b645c80cd063875d3d1edb604e50049d5b9eb01beaaa5308c59（registry b7fcf4e3…）；中间A31档7219b57a3feeedb36b7204480e771646fc5ac04bd4fe47d8527bad3de6215088（registry b2efafb216c224df95bfcfc7956b97dc326dffb901339c38fd11754e3da8e61f）；A32档99613386ee742d8094fa3558c6e755792e4258933e85a37be793e3b2b9409772（registry baf6128e58af88093a407b9948e7b3b1cd4a6fa31915c3ab5369bb6b5cc260fa）。新16记录范围只在 YD-BC-04-D01, YD-JH-03-D01, YD-XL-XLC-YX, YD-YL-04-D01，所有4493既有受影响区引用原顺序/字节不变、不相关区/类别页metadata逐字保留。三次真实完整验证通过；新增原公交marker不等同实际有效车次/票权/可登车，原商场公共建筑id不等同经营权/租赁，任何正式导航/权利/激活皆false。历史档案不覆盖，历史pin不可充新候选证明。
+
+## Restricted original-source cohorts: aggregate-only reporting
+
+When the detailed original-source catalogue must stay inside the authorized
+local environment, set `aggregateOnly: true` in the same **local** audit
+configuration. The exact verifier still compares every existing record,
+every expected addition, every changed district and unchanged reference as
+before. Its aggregate report omits source object IDs, geometry, individual
+record digests, bucket keys, and detailed row output. It includes counts by
+object kind and affected district and a digest of the canonical added-record
+set, permitting equality checks without reconstructing the source catalogue.
+Do not export the input configuration, raw source catalogue, local archive,
+or detailed failure logs where a disclosure is not authorized. This option
+does not create a right to publish the underlying data.
+
+Positive control on the actual old 70,976 → current 70,992 A32 source archive
+chain with the same exact expected 16 public additions: 70,976 unchanged
+original records, 16 added objects and district references, 4 changed / 292
+unchanged districts; added-record-set digest
+`6347ea146d9296cc10f97c1a0a06030060c90439225e2f913cb21991898649b0`.
+Aggregate schema contained no per-object rows/IDs or bucket keys. Omitting a
+required original addition still failed closed (exit 1; no stdout result).
+The preexisting non-aggregate audit wire output was independently rerun
+and stayed byte-identical to its earlier recorded result. This control
+does not assert that any pending additional source cohort is admitted
+or formally published.

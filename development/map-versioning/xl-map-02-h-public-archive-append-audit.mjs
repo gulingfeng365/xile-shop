@@ -48,4 +48,20 @@ for(const d of before.m.districts){
  const kinds=new Set(expectedHere.map(r=>r.kind));for(const [kind,g] of Object.entries(d.groups))if(kind!=='all'&&!kinds.has(kind))assert(bytesEqual(g,now.groups[kind]),`Unrelated kind page changed ${d.districtId} ${kind}`);
 }
 assert.equal(actualChanged.length,affected.size);assert.equal(unchangedDistricts+actualChanged.length,296);assert.equal(after.m.districtRefs-before.m.districtRefs,newRefs);
-console.log(JSON.stringify({schema:'h-public-source-immutable-append-audit-v1',before:{archiveDigest:config.before.digest,pin:before.v.pin,objects:before.m.objectCount,refs:before.m.districtRefs},after:{archiveDigest:config.after.digest,pin:after.v.pin,objects:after.m.objectCount,refs:after.m.districtRefs},unchangedRecords,unchangedBuckets,changedBuckets,changedBucketKeys,unchangedDistricts,changedDistricts:actualChanged.sort(),oldChangedRefs,newRefs,additions:[...found.values()].map(r=>({id:r.id,kind:r.kind,districtIds:r.districtIds,recordDigest:r.recordDigest,geometryRevision:r.geometryRevision})),oldAndNewFullArchiveVerified:true,formalNavigationVerified:false,formalRightsGranted:false,productionActivated:false}));
+// The exact comparison is always performed above. For restricted source
+// cohorts never publish IDs, coordinates, per-object digests, bucket keys or
+// source rows: the aggregate option returns only counts and a set digest.
+// Inputs, failures and full source archives remain within the authorized local
+// environment and must not be uploaded as a workaround to a denied disclosure.
+const common={before:{archiveDigest:config.before.digest,pin:before.v.pin,objects:before.m.objectCount,refs:before.m.districtRefs},
+ after:{archiveDigest:config.after.digest,pin:after.v.pin,objects:after.m.objectCount,refs:after.m.districtRefs},
+ unchangedRecords,unchangedBuckets,changedBuckets,unchangedDistricts,oldChangedRefs,newRefs,oldAndNewFullArchiveVerified:true,formalNavigationVerified:false,formalRightsGranted:false,productionActivated:false};
+if(config.aggregateOnly===true){
+ const rows=[...found.values()].sort((a,b)=>key(a).localeCompare(key(b))),counts={},districtCounts={};
+ for(const r of rows){counts[r.kind]=(counts[r.kind]??0)+1;for(const id of r.districtIds)districtCounts[id]=(districtCounts[id]??0)+1}
+ console.log(JSON.stringify({schema:'h-public-source-immutable-append-aggregate-v1',...common,addedObjects:rows.length,changedDistrictCount:affected.size,
+   addedKinds:counts,addedDistrictCounts:Object.entries(districtCounts).sort(([a],[b])=>a.localeCompare(b)).map(([districtId,count])=>({districtId,count})),
+   addedRecordSetDigest:sha(JSON.stringify(rows)),detailedOutput:false}));
+ }else{
+ console.log(JSON.stringify({schema:'h-public-source-immutable-append-audit-v1',before:{archiveDigest:config.before.digest,pin:before.v.pin,objects:before.m.objectCount,refs:before.m.districtRefs},after:{archiveDigest:config.after.digest,pin:after.v.pin,objects:after.m.objectCount,refs:after.m.districtRefs},unchangedRecords,unchangedBuckets,changedBuckets,changedBucketKeys,unchangedDistricts,changedDistricts:actualChanged.sort(),oldChangedRefs,newRefs,additions:[...found.values()].map(r=>({id:r.id,kind:r.kind,districtIds:r.districtIds,recordDigest:r.recordDigest,geometryRevision:r.geometryRevision})),oldAndNewFullArchiveVerified:true,formalNavigationVerified:false,formalRightsGranted:false,productionActivated:false}));
+}
