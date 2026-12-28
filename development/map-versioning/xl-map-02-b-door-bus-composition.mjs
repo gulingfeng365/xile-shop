@@ -22,7 +22,7 @@ const district=p=>districtAtKm(p.map(v=>v/pixelsPerKm));
 const cityByDistrict=new Map(territories.filter(t=>t.tier==='district').map(t=>[t.id,t.parentId]));
 const category=x=>['residential','education','healthcare','retail','office','civic','industrial','transport'].includes(x)?x:'other';
 const fixedPoint=p=>({type:'Point',frame:'world-units',coordinates:p});
-function routeSourceDigest(spec){return hash([spec.key,spec.name,spec.mode,spec.stops,spec.bounds,spec.turns,spec.corridor??null]);}
+export function routeSourceDigest(spec){return hash([spec.key,spec.name,spec.mode,spec.stops,spec.bounds,spec.turns,spec.corridor??null]);}
 function originalSources(world,spec){
  return spec.stops.map(s=>{
   const tile=world.at(s.i*width+300,originY(s.j)+200),id='stop'+tile?.key,marker=tile?.stops?.[id],berth=surveyBusBerth(world,s);
