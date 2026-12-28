@@ -1,4 +1,5 @@
 import {choiceReasonLabels as reasonLabels} from './xl-choice-01-reasons.mjs';
+import {mountFormalActualSection} from './xl-choice-01-formal-actual-panel.mjs';
 import {mountIntercityCoverageSection} from './xl-choice-01-intercity-coverage-panel.mjs';
 import {mountRegionalChoiceSection} from './xl-choice-01-regional-panel.mjs';
 import {mountChoiceRegionPicker} from './xl-choice-01-region-panel.mjs';
@@ -35,6 +36,8 @@ export function mountChoicePanel(root,dependencies){
  const counterName=key=>{const x=counterSelections.get(key);return x?'原简餐 '+x.quantity+'份 · '+(x.fulfillment==='pickup'?'自取':'配送'):'原商品规格（需重新核验）'};
  const coverageRoot=typeof dependencies.api.readIntercityCoverage==='function'?el('section',null,{class:'choice-region','aria-label':'原跨城来源覆盖'}):null;
  const coveragePanel=coverageRoot?mountIntercityCoverageSection(coverageRoot,{readCoverage:()=>dependencies.api.readIntercityCoverage()}):null;
+ const actualRoot=typeof dependencies.api.readActualEvidence==='function'?el('section',null,{class:'choice-region','aria-label':'本人原行程与到岗回执'}):null;
+ const actualPanel=actualRoot?mountFormalActualSection(actualRoot,{readActualEvidence:dependencies.api.readActualEvidence}):null;
  const multiRoot=dependencies.regionalSearch?el('section',null,{class:'choice-region','aria-label':'跨区智能选择'}):null;
  const multi=multiRoot?mountRegionalChoiceSection(multiRoot,dependencies.regionalSearch):null;
  const regionRoot=typeof dependencies.api.readRegions==='function'?el('section',null,{class:'choice-region','aria-label':'原公开行政范围选择'}):null;
@@ -157,8 +160,8 @@ export function mountChoicePanel(root,dependencies){
   if(s.last)history.append(button('重新检索上次选择 '+(counterMode?counterName(s.last.query):s.last.query)+(s.last.focusRegionId?' · '+s.last.focusRegionId:''),()=>controller.revisit(s.last),{disabled:disabled(s),key:'revisit'}));
   const favorites=el('div',null,{class:'choice-actions'});for(let i=0;i<s.favorites.length;i++){const x=s.favorites[i];favorites.append(button((counterMode?counterName(x.query):x.query)+' · '+x.id+(x.focusRegionId?' · '+x.focusRegionId:''),()=>controller.revisit(x),{disabled:disabled(s),key:'saved-'+i}))}
   history.append(favorites);
-  regionPicker?.setState({disabled:disabled(s),focusRegionId:s.focusRegionId});multi?.update(s,disabled(s));coveragePanel?.update(disabled(s));
-  root.replaceChildren(title,domainNav,modes,...(regionRoot?[regionRoot]:[]),f,profile,notice,results,comp,selection,history,...(s.domain==='transport'&&coverageRoot?[coverageRoot]:[]),...(multiRoot?[multiRoot]:[]),...(splitRoot&&s.domain==='shopping'?[splitRoot]:[]));
+  regionPicker?.setState({disabled:disabled(s),focusRegionId:s.focusRegionId});multi?.update(s,disabled(s));coveragePanel?.update(disabled(s));actualPanel?.update({visible:s.domain==='transport',blocked:disabled(s),scopeKey:s.result?.scope?JSON.stringify(s.result.scope):null});
+  root.replaceChildren(title,domainNav,modes,...(regionRoot?[regionRoot]:[]),f,profile,notice,results,comp,selection,history,...(s.domain==='transport'&&coverageRoot?[coverageRoot]:[]),...(s.domain==='transport'&&actualRoot?[actualRoot]:[]),...(multiRoot?[multiRoot]:[]),...(splitRoot&&s.domain==='shopping'?[splitRoot]:[]));
   if(focused){for(const x of root.querySelectorAll('[data-choice-focus]'))if(x.dataset.choiceFocus===focused&&!x.disabled){x.focus({preventScroll:true});break}}
  }
  controller=createChoiceInteraction({...dependencies,onChange:render});render(controller.getState());
