@@ -5,7 +5,7 @@ import {readFileSync} from 'node:fs';
 import {createJointReferralRead,jointReferralReadAuthority} from './world63-joint-referral-read.mjs';
 import {shiftScope} from './world63-public-safety-shift-authority.mjs';
 const epoch=shiftScope.epoch,pilot=shiftScope.pilotId;
-const ddl=['world63-occupation-duty-d1.sql','world63-public-safety-shifts.sql','world63-public-safety-mutual-aid.sql','world63-public-safety-command.sql'].map(p=>readFileSync(new URL('./'+p,import.meta.url),'utf8')).join('\n');
+const ddl=['world63-occupation-economy-pilot.sql','world63-occupation-duty-d1.sql','world63-public-safety-shifts.sql','world63-public-safety-mutual-aid.sql','world63-public-safety-command.sql'].map(p=>readFileSync(new URL('./'+p,import.meta.url),'utf8')).join('\n');
 const sourceSchema=/^CREATE (?:TABLE|(?:UNIQUE )?INDEX) [\s\S]*?;/gm;
 function fixture(options={}){
  const sql=new DatabaseSync(':memory:');sql.exec('PRAGMA foreign_keys=ON');
