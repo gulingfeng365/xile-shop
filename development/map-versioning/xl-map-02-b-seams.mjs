@@ -37,13 +37,14 @@ function doors(world,tile){
 }
 /** Exact endpoints and two adjacent block addresses supplied by the current
  * map owner, with a deterministic node cap. No global/public cache mutation. */
-export function proveWalkingSeam(world,{from,to,maxNodes=1600,allowRoadFallback=true}){
-  return proveStaticConnection(world,{from,to,maxNodes,allowRoadFallback,withinBlock:false});
+export function proveWalkingSeam(world,{from,to,maxNodes=1600,allowRoadFallback=true,cell=12}){
+  return proveStaticConnection(world,{from,to,maxNodes,allowRoadFallback,withinBlock:false,cell});
 }
-export function proveWithinBlock(world,{from,to,maxNodes=1600}){
-  return proveStaticConnection(world,{from,to,maxNodes,allowRoadFallback:false,withinBlock:true});
+export function proveWithinBlock(world,{from,to,maxNodes=1600,cell=12}){
+  return proveStaticConnection(world,{from,to,maxNodes,allowRoadFallback:false,withinBlock:true,cell});
 }
-function proveStaticConnection(world,{from,to,maxNodes,allowRoadFallback,withinBlock}){
+function proveStaticConnection(world,{from,to,maxNodes,allowRoadFallback,withinBlock,cell}){
+  if(![4,6,8,12].includes(cell))throw new RangeError('invalid bounded foot grid');
   if(typeof allowRoadFallback!=='boolean')throw new TypeError('invalid road fallback policy');
   if(!Number.isSafeInteger(maxNodes)||maxNodes<1||maxNodes>5000)throw new RangeError('invalid seam budget');
   if(!from||!to||!point(from.point)||!point(to.point)||from.id===to.id||withinBlock!==(from.tileKey===to.tileKey))return reject(withinBlock?'same-existing-block-required':'distinct-existing-blocks-required');
@@ -64,7 +65,7 @@ function proveStaticConnection(world,{from,to,maxNodes,allowRoadFallback,withinB
       return cache.get(key);
     };
     const edgePassable=(x,y,u,v)=>samples([x,y],[u,v],p=>passable(...p));
-    const path=findFootPath(from.point,to.point,{width:world.w,cell:12,passable,edgePassable,maxNodes,costAt:(x,y)=>Math.max(0,pedestrianWalkingPenalty(world.at(x,y),x,y)||0)});
+    const path=findFootPath(from.point,to.point,{width:world.w,cell,passable,edgePassable,maxNodes,costAt:(x,y)=>Math.max(0,pedestrianWalkingPenalty(world.at(x,y),x,y)||0)});
     if(!path?.length)return reject('bounded-planner-unverified');
     // Original planner returns snapped waypoints; append exact original
     // destination only after independently sweeping that last segment.
