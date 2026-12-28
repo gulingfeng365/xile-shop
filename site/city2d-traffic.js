@@ -764,7 +764,12 @@ function passageDelay(route){
 // Real seconds, 24 street units per metre. Keep the low recovery
 // speed for delayed queues and routes without a known street axis.
 export function civilPace(v,world){
- if(v.bus||!world||!/^([ahv])\d+\//.test(v.route))return TRAFFIC_CRUISE;
+ if(!world||!/^([ahv])\d+\//.test(v.route))return TRAFFIC_CRUISE;
+ // Ordinary westbound street buses follow the same 2.5x motion clock as
+ // cars. Match the downstream ambient solver's existing surface speed cap;
+ // the 92u/s recovery pace permanently lagged their nominal street path.
+ // Published scheduled services have their own clocks, not this route id.
+ if(v.bus)return /^h\d+\//.test(v.route)?245:TRAFFIC_CRUISE;
  if(v.route[0]==='a'&&world.at(v.x,v.y)?.network?.tunnel)return 504;
  return v.axis===1?180:210
 }
