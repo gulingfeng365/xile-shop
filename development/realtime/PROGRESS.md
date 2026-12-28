@@ -171,3 +171,9 @@ CITY_NATIONAL=1 node --test --test-isolation=none test/receipts.test.mjs ../soci
 - 本目录 CITY_NATIONAL=1 node --test --test-isolation=none test/{driving,region,channel,interest,step}.test.mjs，23/23。原道路、车辆包络和动力规则，模拟时钟 25/40Hz 最大步长 40/25ms，持续输入间隔最大 80ms，司机、乘客和旁人刹停一致。
 - 仓库根同参数 tools/xl32-registered-parking-{secure,arrival}.test.mjs、tools/city2d-{hand-drive-curve,drive-ground,driver-contact,road-footprint,vehicle-collision,vehicle-durability}.test.mjs，38/39。原碰撞测试第 32 行固定 3750ms 已无横向车；按现役街道时间倍率 2.5 取 1500ms 重测，停车队列前后差 159，步行阻挡随队列移动。原失败单列保留。
 - #1413 f0843ed9 在 R849 临时副本叠加原家庭出行及对应工具。development/society/world63-family-mobility-{driving,maplink-client,maplink}.test.mjs 20/20，另配 MINIFLARE_MODULE 运行同前缀 traffic.test.mjs 1/1。候选仅提供部分路况，原 resumeFamilyCabin、recordFamilyMotion 权限及写入不能被实时通道替代。未接入正式入口、未验证跨区真实车辆接管。下一步市政、工作、NPC 与事故接续。
+
+## S4 · LIFE-06 与 MASS-06 · 15:40 UTC
+
+接续 d1ad1f91。15:37 复查活动分支、开放 PR 及 #29/#32，新近湖区刷新 #1421 未涉及本组。规格仍为 a823e200。src/venue.mjs 在 Region 的服务端授权连接上使用原 associationView 及 ActivityCursor，逐人投递版本化阶段与有效期内的动作。加入先发当前状态，缺版重新取快照。身份、代次、房间、受众或权限变化立即撤销。禁止把议会个人选票、名册、会场外的消息发给旁人。未改共享路由和原报名接口。
+
+本目录 CITY_NATIONAL=1 node --test --test-isolation=none test/{venue,assembly}.test.mjs 6/6。原市政厅前 200 个模拟参与者各见另外 199 人，退出一人、结束，600 次阶段投影与原报名一致，逐人重复发送标牌只显示一次。议会大楼取原机构目录，跨层、撤权、旧代次、迟回和归档均拒绝。R849 site/_worker.js 的 /api/assembly 只读历史议案，写入返回 410。标牌触发和受限会议事件采用授权样本，依赖现役会务组提供实时信号。无正式会议或 200 个公网连接的通过结论。下一步工作设备和事故接续。
