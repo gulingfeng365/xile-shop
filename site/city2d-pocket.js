@@ -892,6 +892,18 @@ function dispatchTimeline(call){
  if(call.interruptedAt!=null)return false;
  return call.status==='dispatch-completed'?policeAfter(call.resolvedAt,previous):call.resolvedAt==null
 }
+// Never project prior officer/position/route fields. Validate old terminal
+// milestones against the same call before making them visible to its caller.
+function normalizePreviousDispatches(items,call){
+ if(!Array.isArray(items)||items.length>5||!call?.locationAttached)return [];
+ return items.flatMap(d=>{
+  if(!d||!['dispatch-interrupted','dispatch-completed'].includes(d.status))return [];
+  const q={status:d.status,dispatchAt:d.dispatchAt,...(d.departedAt!=null?{departedAt:d.departedAt}:{}),
+   ...(d.arrivedAt!=null?{arrivedAt:d.arrivedAt}:{}),...(d.interruptedAt!=null?{interruptedAt:d.interruptedAt}:{}),
+   ...(d.resolvedAt!=null?{resolvedAt:d.resolvedAt}:{})};
+  return dispatchTimeline({at:call.at,locationAttached:true,...q})?[q]:[];
+ });
+}
 function normalizeFieldAssignment(field){
  if(field==null)return null;
  if(typeof field!=='object'||!Number.isSafeInteger(field.number)||field.number<1||
@@ -923,6 +935,8 @@ export function normalizeMapPoliceDesk(data){
  const own=call==null?null:{at:call.at,reason:call.reason,status:call.status,locationAttached:call.locationAttached};
  if(own)for(const key of ['assignedAt','completedAt','dispatchAt','departedAt','arrivedAt','resolvedAt','interruptedAt'])
   if(policeTime(call[key]))own[key]=call[key];
+ const previous=own?normalizePreviousDispatches(call.previousDispatches,own):[];
+ if(previous.length)own.previousDispatches=previous;
  return {paused:data.paused,call:own,queue:queue?.map(({number,at,reason,mine})=>({number,at,reason,...(mine===true?{mine}: {})}))??null,fieldAssignment:field};
 }
 export const mapPoliceRequest=kind=>typeof kind==='string'&&Object.hasOwn(mapPoliceReasons,kind)
@@ -944,13 +958,14 @@ export function installWorld63Phone({link,dialog,frame,scope,submit,refreshPosit
  const about=node('p','只有主动提交才会留下游戏内记录。这不接入现实电话，也不会自动派警；出警、到场和处置状态以服务端正式回执为准。');
  const status=node('p','',{id:'world63PoliceStatus',role:'status'});
  const receipt=node('p','',{id:'world63PoliceReceipt'});
+ const past=node('section','',{id:'world63PolicePreviousDispatches',hidden:''});past.hidden=true;
  const choices=node('div','',{id:'world63PoliceReasons'});
  const desk=node('section','',{id:'world63OnDutyReview',hidden:''});desk.hidden=true;
  const refresh=button('刷新接警记录',()=>read());
- panel.append(telecom,title,about,status,receipt,choices,desk,refresh);dialog.append(panel);
+ panel.append(telecom,title,about,status,receipt,past,choices,desk,refresh);dialog.append(panel);
  let openedScope=null,sequence=0,posting=null,data=null;
  const same=(n=sequence)=>dialog.open&&n===sequence&&!!openedScope&&openedScope===scope();
- const clear=()=>{data=null;receipt.textContent='';receipt.hidden=true};
+ const clear=()=>{data=null;receipt.textContent='';receipt.hidden=true;past.replaceChildren();past.hidden=true};
  function render(){
   for(const choice of choices.children)choice.disabled=!!posting||!data||data.paused||!same();
   refresh.disabled=!!posting||!same();
@@ -958,6 +973,18 @@ export function installWorld63Phone({link,dialog,frame,scope,submit,refreshPosit
   receipt.hidden=!call;
   receipt.textContent=call?call.reason+' · '+dispatchCallLabels[call.status]+' · '+(call.locationAttached?'已附游戏内位置':'未附游戏内位置'):'';
   desk.hidden=(!data?.queue&&!field)||!same();
+  const history=same()?(call?.previousDispatches??[]):[];
+  past.replaceChildren();past.hidden=!history.length;
+  if(history.length){
+   past.append(node('h3','同一来电此前出警记录'));
+   for(const [i,d] of history.entries()){
+    const stages=['此前第'+(i+1)+'次','已派警'];
+    if(d.departedAt!=null)stages.push('已确认出发');
+    if(d.arrivedAt!=null)stages.push('已确认到场');
+    stages.push(dispatchCallLabels[d.status]);
+    past.append(node('p',stages.join(' · ')));
+   }
+  }
   desk.replaceChildren();
   if(!desk.hidden){
    const disabled=!!posting||data.paused||!same();
