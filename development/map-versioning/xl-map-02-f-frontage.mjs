@@ -61,6 +61,28 @@ function frontage(t,raw,lot,g,segments,visualObjects,roadEvidence){
   legalSetback:null,actualHeight:null,existingVisualSegmentIds:overlap.map(s=>s.id),existingVisualPavingIds:paint.map(o=>o.id),doorWithinExistingStripSegment:matching.map(s=>s.id),
   formalPlacementEligible:false};
 }
+// Same source block and facing only: a projected elevation is not a route or a
+// proof of sidewalk continuity. Maintain original along-street world offsets.
+function sourceStreetGroups(facades){
+ const groups=new Map();
+ for(const f of facades){
+  if(f.roadFacingStatus!=="source-facing-road-side")continue;
+  const id=f.blockKey+":"+f.facing,axis=["N","S"].includes(f.facing)?"horizontal":"vertical",i=axis==="horizontal"?0:1;
+  if(!groups.has(id))groups.set(id,{id,blockKey:f.blockKey,facing:f.facing,axis,sourceGeometryDigest:f.sourceGeometryDigest,members:[]});
+  const group=groups.get(id),start=f.sourceFootprintWorld[i],length=f.sourceFootprintWorld[i+2];
+  group.members.push({id:f.id,worldRange:[start,start+length]});
+ }
+ return [...groups.values()].filter(g=>g.members.length>1).map(g=>{
+  const members=g.members.sort((a,b)=>a.worldRange[0]-b.worldRange[0]||a.id.localeCompare(b.id));
+  const from=members[0].worldRange[0],to=Math.max(...members.map(m=>m.worldRange[1])),gaps=[];let frontier=from;
+  for(const m of members){const [a,b]=m.worldRange;
+   if(a>frontier)gaps.push({worldRange:[frontier,a],offsetM:round((frontier-from)/metre),lengthM:round((a-frontier)/metre)});
+   m.offsetM=round((a-from)/metre);m.widthM=round((b-a)/metre);m.overlapsPreviousProjection=a<frontier;frontier=Math.max(frontier,b);
+  }
+  return {...g,members,gaps,startWorld:from,endWorld:to,lengthM:round((to-from)/metre),
+   projectionOverlap:members.some(m=>m.overlapsPreviousProjection),walkContinuity:null,physicalChange:false};
+ });
+}
 export function buildFFrontageReview({world,review,pack}={}){
  if(!world||!review||!pack||!same(review.aPin,pack.aPin))throw Error('exact original scene and visual package required');
  const rows=review.rows.map(row=>{
@@ -87,9 +109,10 @@ export function buildFFrontageReview({world,review,pack}={}){
      candidatePhysicalRoadWidthChanged:false,actualTravelCapacity:null});
    }
   }
+  const streetGroups=sourceStreetGroups(facades);
   const body={districtId:row.districtId,role:row.role,sourceDigest:row.sourceDigest,aPin:review.aPin,design,
-   facades,sections,coverage:{originalBlocks:row.geometryBlocks.length,originalFacades:facades.length,roadAlignedFacades:facades.filter(x=>x.roadFacingStatus==='source-facing-road-side').length,
-    facadesWithExistingVisualSegment:facades.filter(x=>x.existingVisualSegmentIds.length).length,facadesWithExistingVisualPaving:facades.filter(x=>x.existingVisualPavingIds.length).length,modelFloorConflicts:facades.filter(x=>x.modelFloorConflict).length,sourceSections:sections.length},
+   facades,sections,streetGroups,coverage:{originalBlocks:row.geometryBlocks.length,originalFacades:facades.length,roadAlignedFacades:facades.filter(x=>x.roadFacingStatus==='source-facing-road-side').length,
+    facadesWithExistingVisualSegment:facades.filter(x=>x.existingVisualSegmentIds.length).length,facadesWithExistingVisualPaving:facades.filter(x=>x.existingVisualPavingIds.length).length,modelFloorConflicts:facades.filter(x=>x.modelFloorConflict).length,sourceSections:sections.length,multiBuildingStreetGroups:streetGroups.length},
    sourceModelOnly:true,geometryChanged:false,formalActivationEligible:false};
   return {...body,frontageDigest:hash(body)};
  });
