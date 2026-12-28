@@ -284,34 +284,42 @@ export function verifyPublicRegistryArchive({directory,expectedArchiveDigest}={}
 // formal registry/asset creation or a candidate geometry placement. Existing
 // object IDs and all unchanged original district/page/bucket bytes are
 // retained. No source directory is ever mutated or lifecycle advanced.
-export function extendPublicRegistryArchive({sourceDirectory,expectedArchiveDigest,targetDirectory,records,verifyOriginalOwner}={}){
+export function extendPublicRegistryArchive(options){return extendOriginalSourceArchive(options,'building-entrance')}
+export function extendPublicRegistryArchiveByOriginalBusMarkers(options){return extendOriginalSourceArchive(options,'bus-marker')}
+function extendOriginalSourceArchive({sourceDirectory,expectedArchiveDigest,targetDirectory,records,verifyOriginalOwner}={},mode){
  sourceDirectory=root(sourceDirectory);targetDirectory=root(targetDirectory);
  if(sourceDirectory===targetDirectory||fs.readdirSync(targetDirectory).length)fail('New empty candidate archive directory required');
- if(typeof verifyOriginalOwner!=='function'||!Array.isArray(records)||records.length!==2||records.some(r=>!validObject(r)||r.status!=='source-record'||r.districtIds.length!==1))fail('Exact original public building/entrance pair required');
- const building=records.find(r=>r.kind==='building'),entrance=records.find(r=>r.kind==='public-entrance');
- if(!building||!entrance||building.id!==entrance.id||!same(building.districtIds,entrance.districtIds)||building.category!==entrance.category||
-    building.geometry?.type!=='Rectangle'||building.geometry.frame!=='world-units'||entrance.geometry?.type!=='Point'||entrance.geometry.frame!=='world-units'||
-    building.geometry.coordinates.length!==4||building.geometry.coordinates[2]<=0||building.geometry.coordinates[3]<=0||entrance.geometry.coordinates.length!==2||
-    building.claims.some(c=>c.evidenceStatus!=='source-map-geometry')||entrance.claims.some(c=>c.evidenceStatus!=='source-map-marker'))fail('Original source claim/geometry pair mismatch');
+ if(typeof verifyOriginalOwner!=='function'||!Array.isArray(records)||!records.length||records.length>100||
+    records.some(r=>!validObject(r)||r.status!=='source-record'||r.districtIds.length!==1)||new Set(records.map(r=>key(r.kind,r.id))).size!==records.length)fail('Exact original public source additions required');
+ if(mode==='building-entrance'){
+   const building=records.find(r=>r.kind==='building'),entrance=records.find(r=>r.kind==='public-entrance');
+   if(records.length!==2||!building||!entrance||building.id!==entrance.id||!same(building.districtIds,entrance.districtIds)||building.category!==entrance.category||
+      building.geometry?.type!=='Rectangle'||building.geometry.frame!=='world-units'||entrance.geometry?.type!=='Point'||entrance.geometry.frame!=='world-units'||
+      building.geometry.coordinates.length!==4||building.geometry.coordinates[2]<=0||building.geometry.coordinates[3]<=0||entrance.geometry.coordinates.length!==2||
+      building.claims.some(c=>c.evidenceStatus!=='source-map-geometry')||entrance.claims.some(c=>c.evidenceStatus!=='source-map-marker'))fail('Original source claim/geometry pair mismatch');
+ }else if(mode==='bus-marker'){
+   if(records.some(r=>r.kind!=='bus-stop'||r.category!=='bus'||!/^stop\d+$/.test(r.id)||r.geometry?.type!=='Point'||r.geometry.frame!=='world-units'||
+      r.geometry.coordinates.length!==2||r.claims.some(c=>c.evidenceStatus!=='source-map-marker'||c.districtCoverage!=='mapped-district')))fail('Original public bus marker geometry required');
+ }else fail('Unsupported original source addition mode');
  const {value:m}=verified(sourceDirectory,expectedArchiveDigest,MAX_MANIFEST_BYTES),old=openPublicRegistryArchive({directory:sourceDirectory,expectedArchiveDigest,maxCachedBlobs:4,maxCachedBytes:4*1024*1024});
- const sourcePin=old.pin(),districtId=building.districtIds[0],baseDistrict=m.districts.find(d=>d.districtId===districtId);
- if(!baseDistrict||old.inspectId({...sourcePin,id:building.id})||m.summary.conflictCount!==0||m.summary.unassignedRecords!==0||
-    records.some(r=>r.claims.some(c=>c.sourceRevision!==sourcePin.revision))||
+ const sourcePin=old.pin(),ids=new Set(records.map(r=>r.id)),districtAdds=new Map(),bucketAdds=new Map();
+ for(const r of records){const d=r.districtIds[0],k=bucketFor(r.id),dr=districtAdds.get(d)??[],br=bucketAdds.get(k)??[];dr.push(r);br.push(r);districtAdds.set(d,dr);bucketAdds.set(k,br)}
+ if([...districtAdds.keys()].some(d=>!m.districts.some(x=>x.districtId===d))||[...ids].some(id=>old.inspectId({...sourcePin,id}))||
+    m.summary.conflictCount!==0||m.summary.unassignedRecords!==0||records.some(r=>r.claims.some(c=>c.sourceRevision!==sourcePin.revision))||
     verifyOriginalOwner({records:structuredClone(records),sourcePin:{...sourcePin},sourceArchiveDigest:expectedArchiveDigest})!==true)fail('Original owner supplemental source unverified or stable ID already present');
  // Complete old archive verification and independent registry digest
  // reconstruction: no repinning unvalidated or conflicted/unknown data.
  verifyPublicRegistryArchive({directory:sourceDirectory,expectedArchiveDigest});
- const objectRefs=[],bucketKey=bucketFor(building.id),sourceBucket=m.buckets.find(b=>b.bucket===bucketKey);let priorBucketRecords=[];
+ const objectRefs=[],priorBuckets=new Map();
  for(const ref of m.buckets){
    const {value:b}=verified(sourceDirectory,ref.digest,MAX_BLOB_BYTES);
    for(const r of b.records){
-     if(r.status!=='source-record'||!validObject(r)||r.id===building.id)fail('Original source objects conflict or changed');
+     if(r.status!=='source-record'||!validObject(r)||ids.has(r.id))fail('Original source objects conflict or changed');
      objectRefs.push([r.kind,r.id,r.recordDigest,r.claims]);
    }
-   if(ref.bucket===bucketKey)priorBucketRecords=b.records;
+   if(bucketAdds.has(ref.bucket))priorBuckets.set(ref.bucket,b.records);
  }
- const sourceOrder=(a,b)=>key(a.kind,a.id).localeCompare(key(b.kind,b.id));
- const refOrder=(a,b)=>key(a[0],a[1]).localeCompare(key(b[0],b[1]));
+ const sourceOrder=(a,b)=>key(a.kind,a.id).localeCompare(key(b.kind,b.id)),refOrder=(a,b)=>key(a[0],a[1]).localeCompare(key(b[0],b[1]));
  objectRefs.sort(refOrder);
  if(objectRefs.length!==m.objectCount||hash({pin:m.summary.pin,objects:objectRefs,conflicts:[]})!==sourcePin.registryDigest)fail('Original registry logical digest mismatch');
  objectRefs.push(...records.map(r=>[r.kind,r.id,r.recordDigest,r.claims]));objectRefs.sort(refOrder);
@@ -326,29 +334,41 @@ export function extendPublicRegistryArchive({sourceDirectory,expectedArchiveDige
    try{fs.writeFileSync(file,bytes,{flag:'wx',mode:0o600})}catch(e){if(e.code!=='EEXIST'||hashBytes(secureRead(file,MAX_BLOB_BYTES))!==ref.digest)throw e}
    copied.add(ref.digest);
  }
+ const districtDeltas=[];
  const districts=m.districts.map(d=>{
-   if(d.districtId!==districtId){for(const g of Object.values(d.groups))for(const p of g.pages)copy(p);return d}
-   const refs=[];for(let offset=0;;){const p=old.readDistrict({...sourcePin,districtId,expectedDistrictDigest:d.districtDigest,offset,limit:PAGE});
+   const additions=districtAdds.get(d.districtId);
+   if(!additions){for(const g of Object.values(d.groups))for(const p of g.pages)copy(p);return d}
+   const districtId=d.districtId,refs=[];for(let offset=0;;){const p=old.readDistrict({...sourcePin,districtId,expectedDistrictDigest:d.districtDigest,offset,limit:PAGE});
      if(!p)fail('Original supplemental district incomplete');refs.push(...p.records);if(p.nextOffset===null)break;offset=p.nextOffset}
-   refs.push(...records.map(r=>({kind:r.kind,id:r.id,status:r.status,geometryRevision:r.geometryRevision,recordDigest:r.recordDigest})));refs.sort(sourceOrder);
+   refs.push(...additions.map(r=>({kind:r.kind,id:r.id,status:r.status,geometryRevision:r.geometryRevision,recordDigest:r.recordDigest})));refs.sort(sourceOrder);
    const groups={all:makePages(targetDirectory,districtId,null,refs)};
    for(const kind of kinds){const rows=refs.filter(r=>r.kind===kind);if(rows.length)groups[kind]=makePages(targetDirectory,districtId,kind,rows)}
-   return {districtId,districtDigest:hash({districtId,records:refs}),recordCount:refs.length,groups};
+   const districtDigest=hash({districtId,records:refs}),oldPages=new Set(Object.values(d.groups).flatMap(g=>g.pages.map(p=>p.digest))),newPages=new Set(Object.values(groups).flatMap(g=>g.pages.map(p=>p.digest)));
+   districtDeltas.push({districtId,oldAffectedDistrictDigest:d.districtDigest,newAffectedDistrictDigest:districtDigest,addedRecords:additions.length,
+     changedPageCount:[...newPages].filter(v=>!oldPages.has(v)).length,reusedAffectedDistrictPages:[...newPages].filter(v=>oldPages.has(v)).length});
+   return {districtId,districtDigest,recordCount:refs.length,groups};
  });
- const buckets=m.buckets.filter(b=>b.bucket!==bucketKey);for(const b of buckets)copy(b);
- const merged=[...priorBucketRecords,...records].sort(sourceOrder);
- buckets.push({bucket:bucketKey,count:merged.length,...put(targetDirectory,{schema:'xl-map-02-public-object-bucket-v1',bucket:bucketKey,records:merged})});buckets.sort((a,b)=>a.bucket.localeCompare(b.bucket));
- const summary={...m.summary,registryDigest,counts:{...m.summary.counts,building:m.summary.counts.building+1,'public-entrance':m.summary.counts['public-entrance']+1},objectCount:m.summary.objectCount+2};
- const archive={...m,pin,summary,districtRefs:m.districtRefs+2,objectCount:m.objectCount+2,districts,buckets};
- // Publish only the new isolated manifest after all referenced content exists;
- // no pointer/migration/official source write occurs. Check complete result.
+ const buckets=m.buckets.filter(b=>!bucketAdds.has(b.bucket));for(const b of buckets)copy(b);
+ const changedBuckets=[];
+ for(const [bucket,additions] of bucketAdds){
+   const merged=[...(priorBuckets.get(bucket)??[]),...additions].sort(sourceOrder),p=put(targetDirectory,{schema:'xl-map-02-public-object-bucket-v1',bucket,records:merged});
+   buckets.push({bucket,count:merged.length,...p});changedBuckets.push({bucket,oldBucketDigest:m.buckets.find(b=>b.bucket===bucket)?.digest??null,newBucketDigest:p.digest,addedRecords:additions.length});
+ }
+ buckets.sort((a,b)=>a.bucket.localeCompare(b.bucket));changedBuckets.sort((a,b)=>a.bucket.localeCompare(b.bucket));
+ const counts={...m.summary.counts};for(const r of records)counts[r.kind]++;
+ const summary={...m.summary,registryDigest,counts,objectCount:m.summary.objectCount+records.length};
+ const archive={...m,pin,summary,districtRefs:m.districtRefs+records.length,objectCount:m.objectCount+records.length,districts,buckets};
+ // Only the new isolated manifest after all referenced content exists; no
+ // pointer/migration/official source write. Full verification before return.
  const created=put(targetDirectory,archive,MAX_MANIFEST_BYTES);
  let proof;try{proof=verifyPublicRegistryArchive({directory:targetDirectory,expectedArchiveDigest:created.digest})}catch(e){fs.unlinkSync(path.join(targetDirectory,created.digest+'.json'));throw e}
- const after=archive.districts.find(d=>d.districtId===districtId),oldPages=new Set(Object.values(baseDistrict.groups).flatMap(g=>g.pages.map(p=>p.digest)));
- const newPages=new Set(Object.values(after.groups).flatMap(g=>g.pages.map(p=>p.digest)));
- return {scope:'verified-original-source-supplemental-candidate-archive-only',originalArchiveDigest:expectedArchiveDigest,archiveDigest:created.digest,pin:proof.pin,
+ const common={scope:'verified-original-source-supplemental-candidate-archive-only',originalArchiveDigest:expectedArchiveDigest,archiveDigest:created.digest,pin:proof.pin,
    objectCount:proof.objectCount,districtRefs:proof.districtRefs,addedRecords:records.map(r=>({kind:r.kind,id:r.id,recordDigest:r.recordDigest})),
-   changedDistrictIds:[districtId],unchangedDistrictCount:295,changedBucket:bucketKey,oldBucketDigest:sourceBucket?.digest??null,newBucketDigest:buckets.find(b=>b.bucket===bucketKey).digest,
-   oldAffectedDistrictDigest:baseDistrict.districtDigest,newAffectedDistrictDigest:after.districtDigest,changedPageCount:[...newPages].filter(v=>!oldPages.has(v)).length,
-   reusedAffectedDistrictPages:[...newPages].filter(v=>oldPages.has(v)).length,fullyVerified:true,formalWriteAuthorized:false,activationEligible:false};
+   changedDistrictIds:districtDeltas.map(d=>d.districtId),unchangedDistrictCount:296-districtDeltas.length};
+ if(mode==='building-entrance'){
+   const b=changedBuckets[0],d=districtDeltas[0];
+   return {...common,changedBucket:b.bucket,oldBucketDigest:b.oldBucketDigest,newBucketDigest:b.newBucketDigest,oldAffectedDistrictDigest:d.oldAffectedDistrictDigest,
+     newAffectedDistrictDigest:d.newAffectedDistrictDigest,changedPageCount:d.changedPageCount,reusedAffectedDistrictPages:d.reusedAffectedDistrictPages,fullyVerified:true,formalWriteAuthorized:false,activationEligible:false};
+ }
+ return {...common,changedBuckets,districtDeltas,fullyVerified:true,formalWriteAuthorized:false,activationEligible:false};
 }

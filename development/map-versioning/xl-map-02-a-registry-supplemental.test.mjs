@@ -46,6 +46,8 @@ test('actual D original Sunny Mall public source coverage correction, full old a
    const args={sourceDirectory,expectedArchiveDigest,targetDirectory:rejectDir,records:supplemental.records,verifyOriginalOwner:()=>false};
    assert.throws(()=>extendPublicRegistryArchive(args),/unverified/);assert.deepEqual(fs.readdirSync(rejectDir),[]);
    const result=extendPublicRegistryArchive({...args,targetDirectory,verifyOriginalOwner:q=>same(q.records,supplemental.records)&&same(q.sourcePin,pin)&&q.sourceArchiveDigest===expectedArchiveDigest});
+   assert.equal(result.archiveDigest,'7219b57a3feeedb36b7204480e771646fc5ac04bd4fe47d8527bad3de6215088');
+   assert.equal(result.pin.registryDigest,'b2efafb216c224df95bfcfc7956b97dc326dffb901339c38fd11754e3da8e61f');
    assert.equal(result.objectCount,70978);assert.equal(result.districtRefs,73728);assert.equal(result.unchangedDistrictCount,295);
    assert.deepEqual(result.changedDistrictIds,[districtId]);assert.equal(result.fullyVerified,true);assert.equal(result.formalWriteAuthorized,false);assert.equal(result.pin.revision,pin.revision);
    assert.notEqual(result.pin.registryDigest,pin.registryDigest);
