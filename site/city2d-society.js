@@ -1416,9 +1416,48 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    const meName=online.alias().slice(0,5);
    const row=card('街坊市集'+(meName?' · 我是 '+meName:''),'附近 '+online.nearby().length+' 人 · 体力 '+(me.energy??70)+' / 100');
    for(const n of online.nearby())el(row,'small',n.name+(n.vehicle?' 正在开车':' 在附近 · '+profileLine(n.avatar)));
+   const marketScope=visualReturnScope,marketCity=city,marketActor=me.cid,marketGeneration=roleGeneration(data);
+   let marketPending=false;
    const counter=async(op,params,type='stall')=>{
-    await online.refresh();
-    return sync({type,op,...params})
+    // The ordinary formal market must not queue a second click or resume a
+    // different role's old card after the asynchronous location preflight.
+    if(type!=='produce'||!world63OwnerPlay){
+     await online.refresh();
+     return sync({type,op,...params})
+    }
+    const otherModal=()=>Array.from(document.querySelectorAll('dialog[open]')).some(sheet=>sheet!==dialog&&sheet.matches(':modal'));
+    const current=()=>row.isConnected&&dialog.open&&tab===5&&city===marketCity&&
+     !document.hidden&&!otherModal()&&!!marketScope&&visualReturnScope===marketScope&&
+     !!data?.me&&data.me.cid===marketActor&&roleGeneration(data)===marketGeneration&&!data.paused;
+    const fail=message=>{
+     if(row.isConnected&&dialog.open)notice.textContent=message;
+     return {error:message}
+    };
+    if(marketPending||busy||!current())return fail('市集状态正在核对或已改变，本次未提交。');
+    marketPending=true;
+    let interrupted=false;
+    const inspect=()=>{if(!current())interrupted=true};
+    const close=()=>{interrupted=true};
+    document.addEventListener('visibilitychange',inspect);
+    document.addEventListener('focusin',inspect);
+    dialog.addEventListener('close',close);
+    try{
+     notice.textContent='正在核对本次市集操作…';
+     const needsFooting=op!=='eatFruit'&&op!=='cook';
+     const refreshed=await online.refresh();
+     if(interrupted||!current()||busy||needsFooting&&(!refreshed||!online.confirmedFooting()))
+      return fail('位置或市集状态已改变，本次未提交。请重新选择。');
+     // No queued or automatic replay: the existing sync owns the one request
+     // ID, quote, bank debit and response for this explicit action.
+     return await sync({type,op,...params})
+    }catch{
+     return fail('未确认本次市集结果，请重新核对。');
+    }finally{
+     document.removeEventListener('visibilitychange',inspect);
+     document.removeEventListener('focusin',inspect);
+     dialog.removeEventListener('close',close);
+     marketPending=false;
+    }
    };
    if(towns.length>3){
     const own=me.stall;
