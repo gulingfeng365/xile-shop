@@ -160,7 +160,7 @@ header{display:grid;grid-template-columns:auto auto auto;grid-template-areas:"lo
 #transport canvas{touch-action:none;cursor:grab}#transport canvas:active{cursor:grabbing}
 #dashboard:not([hidden]){display:flex;align-items:center;gap:5px;position:absolute;bottom:75px;left:12px;padding:5px;background:#123f39e6;border-radius:17px;color:#fff1cb;font-size:13px;box-shadow:0 3px 10px #102b2630}
 #dashboard button{background:#f4ecda;color:#20483e;min-height:34px;padding:3px 10px;border-radius:12px;font-size:13px}
-#dashboard #rampAssist[aria-pressed=true],#dashboard #reverse[aria-pressed=true]{background:#ffc56b}
+#dashboard #rampAssist[aria-pressed=true],#dashboard #reverse[aria-pressed=true],#dashboard #transmissionMode[aria-pressed=true]{background:#ffc56b}
 #speedometer{font-variant-numeric:tabular-nums;min-width:82px;margin-inline:5px}
 #vehiclePlate:not([hidden]){padding:2px 6px;border-radius:4px;background:#235998;color:#fffdf5;font:650 11px system-ui;white-space:nowrap}
 @media(max-width:640px){#dashboard:not([hidden]){bottom:86px;left:8px;gap:3px}#dashboard button{padding:3px 8px}}
@@ -954,7 +954,7 @@ body[data-world63-owner-play] #dashboard[data-compact-dashboard] #speedometer{
 body[data-world63-owner-play] #dashboard[data-compact-dashboard] button:not([hidden]){
  min-width:44px;min-height:44px;padding:4px 6px;flex-shrink:0;white-space:nowrap
 }
-body[data-world63-owner-play] #dashboard[data-compact-dashboard]:not([data-controls-open]) button:not(:is(#reverse,#dashboardExpand)){
+body[data-world63-owner-play] #dashboard[data-compact-dashboard]:not([data-controls-open]) button:not(:is(#reverse,#transmissionMode,#dashboardExpand)){
  display:none
 }
 body[data-world63-owner-play] main:has(> .world.onHighway) #play > #dashboard #operate{display:none!important}
