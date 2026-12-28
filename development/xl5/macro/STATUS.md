@@ -371,3 +371,9 @@ CITY_NATIONAL=1 node --test --test-isolation=none test/current-use.test.mjs 两�
 接续 faeaa34a。[当前经营情景、63 市结果和复算命令](evidence/operating/README.md)。四组按 #26 同种子运行，逐月闭合资金和库存。基准、需求、供应各 120 期，持续严重冲击 24 期。第 6 月恢复再跑 114 期，与连续基准的 42,408 行地区记录、35,910 条家庭样本、年表和链摘要全部一致。独立行业账与基准和严重冲击逐期核对。基准 478.310 秒，3,093,520 KiB。第六月需求、供给冲击的实际产出相对无冲击分别 −14.85%、−11.26%，消费样本指数分别 −2.18、+3.86 点。严重压力 756 家退出。
 
 CITY_NATIONAL=1 node --test --test-concurrency=1 test/{operating-report,decade,verify,comparison,industry-long}.test.mjs 15/15。十年基准期末分组估算基尼 0.2490，S80/S20 3.63，仅为估计。下一步将原统计页的隔离示例指向当前经营结果，保留历史对照证据。
+
+## P0-PLN · 全国考勤三次连续到账 · 18:28 UTC
+
+接续 181acb51。原 R849 银行内存副本逐人读回并结转 19,176,433 名成年人，覆盖全部 296 区、63 市和连续 90 天。1,568,595,076 班，企业扣款 276,615,270,916.55，个人净薪 221,292,216,733.25，代扣 55,323,054,183.30 联邦币。888 区月共 842 批，跨区只调剂已代扣的资金。各月零余额和低于一元人数均为 0，月末最低从 640.54 降到 59.73。轮休只计三个月末当日。未计市场租金，不推定无居住压力。未接正式账户。
+
+CITY_NATIONAL=1 node fixtures/payroll-continuity.mjs "$LIFE_REPO" "$MONTH1" "$MONTH2" "$MONTH3"。node --test --test-isolation=none test/{posted-quarter,pay-account,payroll-bank,pool,funded-families,payroll-posted}.test.mjs 15/15。18:27 UTC 核对远端原分支和任务书未变。下一步接入统计局隔离预览，另查住房预算和季度分布。
