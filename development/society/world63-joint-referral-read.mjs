@@ -42,7 +42,7 @@ export function createJointReferralRead({authority,db,scope}={}){
      AND c.assignment_rev=r.assignment_rev AND c.employer_id=r.employer_id AND c.employer_rev=r.employer_rev
      AND c.role_key=r.role_key AND c.shift_start=r.shift_start
    JOIN pop_pilot_safety_shift_command_log l ON l.epoch=r.epoch_id AND l.actor_index=r.actor_index AND l.service_ref=r.reference_key
-   JOIN pop_pilot_safety_shift_actions a USING(epoch,request_id,op,actor_index)
+   JOIN pop_pilot_safety_shift_actions a ON a.epoch=l.epoch AND a.request_id=l.request_id AND a.op=l.op AND a.actor_index=l.actor_index
    WHERE r.epoch_id=? AND r.actor_index=? AND r.kind='service' AND r.reference_key=? AND r.role_key=?
    AND r.employer_id='pilot:trial-shifts-city1:fire' AND r.request_id='task:'||l.request_id
    AND r.proof_key='activity:'||l.request_id AND l.op='command-crew-sign-return'
@@ -54,7 +54,7 @@ export function createJointReferralRead({authority,db,scope}={}){
   return all(`SELECT l.*,a.attendance_id,a.world_ms AS action_at,a.room AS action_room,
     a.x AS action_x,a.y AS action_y,a.walked AS action_walked,a.doors AS action_doors
    FROM pop_pilot_safety_shift_command_log l
-   JOIN pop_pilot_safety_shift_actions a USING(epoch,request_id,op,actor_index)
+   JOIN pop_pilot_safety_shift_actions a ON a.epoch=l.epoch AND a.request_id=l.request_id AND a.op=l.op AND a.actor_index=l.actor_index
    JOIN pop_pilot_duty_receipt ar ON ar.epoch_id=a.epoch AND ar.actor_index=a.actor_index AND ar.request_id=a.attendance_id AND ar.kind='checkin'
    WHERE l.epoch=? AND l.seq=a.seq AND l.at_ms=a.world_ms AND l.room=a.room AND l.x=a.x AND l.y=a.y
    AND l.walked=a.walked AND l.doors=a.doors AND ar.performed_at<=a.world_ms
