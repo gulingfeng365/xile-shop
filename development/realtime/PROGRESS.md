@@ -249,3 +249,9 @@ CITY_NATIONAL=1 node --test --test-isolation=none test/receipts.test.mjs ../soci
 接续 769d8f0d。通过原 Region 的可选扩展检查既有操作，客户端只送请求号、连接代次和已收帧号。接线方按登录、世界、生命代次和原命令查权威回执。重复查询合并，最多同时 4 个，超时保持待核对，连接结束取消。不得传账号、资产或交易内容，也不能在该接口提交或重做交易。未接线默认关闭。
 
 本目录 node --test --test-isolation=none test/{receipt-watch,receipts,region,channel,pressure}.test.mjs 20/20。R849 原 HTTP 购买后丢回复，重连仅核对原回执，数据库 1 张、库存减 1。别的用户、伪造字段、无效版本、超时、换代旧查询、压力与重复核对均覆盖。下一步接入两套混合负载，记录另一城的交易及待核对数。
+
+## S5 · 两种混合负载的原交易对照 · 16:59 UTC
+
+接续 8ffa21e9。按日常 150 名购物者、大型活动 50 名附近购物者加另外城市 100 人选取购物账号，不另增加在线人数。原 R849 world63OwnerEntry、隔离游客、内存数据库、原报价、库存、回执和银行扣款。测试初始化后读写单列，读数是返回行，写数是 SQLite total_changes 增量，含原业务触发器及初始化后的首次业务成本，不能当作线上 D1 计费。
+
+本目录 node --test --test-isolation=none test/{load-commerce,receipt-watch}.test.mjs 4/4。各组 2 笔成功、2 次重发、2 次原号核对，共扣原计价 30；大型活动组在两个不同城市各成交一次。每组统计 46 次读、32,835 返回行、4,694 变更行。非千人持续吞吐。接下来把原请求与有界回执查询接入并发测量。

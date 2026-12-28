@@ -75,3 +75,5 @@ export class Times{
 }
 export const metrics=names=>Object.fromEntries(names.map(k=>[k,new Times()]));
 export const phaseList=key=>mixes[key]?['before','during','dispersion','after']:phases;
+
+export const buyer=(role,i)=>role==='shop'||role==='control'||role==='local'&&i%4<2;
