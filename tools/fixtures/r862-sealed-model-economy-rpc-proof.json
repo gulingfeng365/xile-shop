@@ -521,7 +521,30 @@
       "host": "b7d04a3e4e3178b557d2ccd942c19de62dbd278cf983c3e11ede0024e60df21b",
       "actualSealTests": "original two tests passed; see #1482 proof"
     },
-    "newNamedRpc": "not passed; default temporary mkdir rejected by sandbox; escalated tests did not reach getD1Database ready before termination. Reproduction test in repository.",
+    "newNamedRpc": {
+      "pass": true,
+      "exactHost": "84e1036f993fd992ee861707085a70de6cb928449171f04ad0889b3e60f3736b",
+      "actualSeals": [
+        {
+          "day": 1,
+          "hash": "8a69ac003878232aa9f9386f5a3b501233d09073060150865f0401bf22c582d4",
+          "population": 25000000,
+          "districts": 296,
+          "earned": 234588816,
+          "spent": 320352939
+        },
+        {
+          "day": 2,
+          "hash": "3d0c472f6c42fd2a69e8eb0d84c16bb26fc8b8ae0d651cf00264f69805aa2820",
+          "population": 25000000,
+          "districts": 296,
+          "earned": 207018390,
+          "spent": 261717959
+        }
+      ],
+      "method": "Local Workerd test-driver initializes shared isolated D1/R2 via dispatchFetch, avoiding stalled host control proxy. Actual named service RPC two days.",
+      "checks": "296 district aggregates/25M, wrong epoch/head, tamper, public privacy, formal receipts unchanged"
+    },
     "newStatsWorkerd": "not run; native exact packed HTTP and actual sealed sample passed instead"
   },
   "boundary": "No production write, no deploy, no new binding. Model official epoch must match actual current processed world and root; local fixture epoch deliberately different, never uploaded as formal result. Model layer absent until authorized host has real sealed day."
