@@ -9,6 +9,7 @@ CREATE TABLE society_receipts(actor TEXT,request_id TEXT,command TEXT,delta INTE
 CREATE TABLE world63_family_market_v1(approval TEXT PRIMARY KEY,epoch_id TEXT,epoch_at INTEGER,household_id TEXT,ordinal INTEGER,cid TEXT,generation INTEGER,source_kind TEXT,terms TEXT);
 CREATE TABLE world63_family_vehicle_checkout_v1(actor TEXT,request_id TEXT,epoch_id TEXT,epoch_at INTEGER,household_id TEXT,cid TEXT,generation INTEGER,model INTEGER,price INTEGER,vehicle_id TEXT,PRIMARY KEY(actor,request_id));
 CREATE TABLE world63_family_stock_sales_v1(stock_ref TEXT PRIMARY KEY,approval TEXT UNIQUE,actor TEXT,request_id TEXT);
+CREATE TABLE world63_family_npc_orders_v1(principal_key TEXT,request_id TEXT,approval TEXT,world_version INTEGER,world_ms INTEGER,charge INTEGER,car_json TEXT,PRIMARY KEY(principal_key,request_id));
 CREATE TABLE world63_family_dealer_grants_v1(contract TEXT PRIMARY KEY,approval TEXT,principal INTEGER);
 CREATE TABLE world63_family_dealer_notes_v1(contract TEXT PRIMARY KEY,actor TEXT,request_id TEXT,schedule TEXT,opened_ms INTEGER,periods_paid INTEGER);`);
 const start=1000,month=2592000000,now=start+month*4;
@@ -36,6 +37,7 @@ native.prepare('INSERT INTO world63_family_market_v1 VALUES(?,?,?,?,?,?,?,?,?)')
 native.prepare('INSERT INTO world63_family_vehicle_checkout_v1 VALUES(?,?,?,?,?,?,?,?,?,?)').run('npc-economy:x','sale',q.epochId,q.epochAt,q.householdId,q.cid,q.generation,1,70000,'physical-a');
 native.prepare('INSERT INTO world63_family_stock_sales_v1 VALUES(?,?,?,?)').run(stock.stockRef,request.approval,'npc-economy:x','sale');
 native.prepare('INSERT INTO society_receipts VALUES(?,?,?,?,?,?)').run('npc-economy:x','sale','npc-vehicle-buy',-60000,8,start);
+native.prepare('INSERT INTO world63_family_npc_orders_v1 VALUES(?,?,?,?,?,?,?)').run('npc-economy:x','sale',request.approval,7,start,60000,JSON.stringify({vehicleInstanceId:'physical-a'}));
 native.prepare('INSERT INTO world63_family_dealer_grants_v1 VALUES(?,?,?)').run('contract-a',request.approval,10000);
 native.prepare('INSERT INTO world63_family_dealer_notes_v1 VALUES(?,?,?,?,?,?)').run('contract-a','npc-economy:x','sale','[5000,5000]',start,1);
 native.prepare('INSERT INTO society_receipts VALUES(?,?,?,?,?,?)').run('npc-economy:x','vehicle-pay-contract-a-1','npc-vehicle-pay',-5000,9,start+month);
