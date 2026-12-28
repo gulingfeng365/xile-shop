@@ -104,20 +104,36 @@ export function reviewCampusPlacement(candidate,{readParcelOwner,checkComponents
  if(!readParcelOwner||!checkComponents||!readRoadOwner||!verifyOwnerReceipt)return reject('original-parcel-and-road-owner-evidence-missing');
  const parcel=readParcelOwner(candidate);
  if(!parcel||parcel.candidateDigest!==digest||parcel.sourceNeighbourDigest!==core.sourceContext.observedNeighbourDigest||verifyOwnerReceipt(parcel,'parcel',candidate)!==true)return reject('parcel-owner-receipt-unverified');
- // The owner must supply a common rigid local-to-world translation. Never
- // create a world placement from observed neighbour footprints.
- const origin=parcel.localOriginWorld;
- if(!Array.isArray(origin)||origin.length!==2||origin.some(v=>!Number.isFinite(v))||!Array.isArray(parcel.components)||parcel.verifiedActualParcelBoundaries!==true||parcel.verifiedGroundCoverage!==true||parcel.candidateReviewOnly!==true)return reject('parcel-owner-boundary-or-coverage-unverified');
- const local=[...core.buildings.map(b=>[b.candidateBuildingId,b.localFootprintM]),['internal-spine',core.localAccessSpineM],...core.localAccessNecksM.map((r,i)=>['access-neck-'+i,r])];
- const components=local.map(([componentId,[x,y,w,h]])=>({componentId,role:componentId.startsWith('xl-cand-campus:')?'building':'internal-access-reserve',sourceObjectId:core.sourceBuildingId,rectangle:[origin[0]+x*metre,origin[1]+y*metre,w*metre,h*metre],declaredDistricts:parcel.components.find(c=>c.componentId===componentId)?.declaredDistricts}));
- if(components.some(c=>!c.declaredDistricts?.length)||parcel.components.length!==components.length||components.some(c=>JSON.stringify(c.rectangle)!==JSON.stringify(parcel.components.find(p=>p.componentId===c.componentId)?.rectangle)))return reject('component-owner-receipt-mismatch');
- const primary=core.localExternalEntrancesM[0].point.map((v,i)=>origin[i]+v*metre);
- if(primary.some((v,i)=>!close(v,core.sourceContext.originalDoorWorld[i])))return reject('original-door-not-preserved');
- const topology=checkComponents({components,declaredDistricts:[...new Set(components.flatMap(c=>c.declaredDistricts))],originalEntrance:primary});
- if(topology?.candidateTopologyVerified!==true)return reject('A-component-topology-unverified');
- const road=readRoadOwner({candidate,components,topology,externalEntrances:core.localExternalEntrancesM.map(e=>e.point.map((v,i)=>origin[i]+v*metre))});
+ // Only original owner supplied world frames may be reviewed. The
+ // geometric adapter itself makes no rights or availability inference.
+ if(!Array.isArray(parcel.components)||parcel.verifiedActualParcelBoundaries!==true||parcel.verifiedGroundCoverage!==true||parcel.candidateReviewOnly!==true)return reject('parcel-owner-boundary-or-coverage-unverified');
+ const componentReview=inspectCampusComponentTopology(candidate,{localOriginWorld:parcel.localOriginWorld,componentDistricts:parcel.components,checkComponents});
+ if(!componentReview)return reject('component-owner-receipt-mismatch');
+ const {components,topology,externalEntrances}=componentReview;
+ if(components.length!==parcel.components.length||components.some(c=>JSON.stringify(c.rectangle)!==JSON.stringify(parcel.components.find(p=>p.componentId===c.componentId)?.rectangle)))return reject('component-owner-receipt-mismatch');
+ if(!componentReview.originalDoorPreserved)return reject('original-door-not-preserved');
+ if(!componentReview.candidateTopologyVerified)return reject('A-component-topology-unverified');
+ const road=readRoadOwner({candidate,components,topology,externalEntrances});
  if(!road||road.candidateDigest!==digest||verifyOwnerReceipt(road,'road',candidate)!==true||road.originalRoadPreserved!==true||road.neighbourCollisionFree!==true||road.bothExternalEntrancesVerified!==true||road.internalAccessVerified!==true)return reject('B-road-and-neighbour-evidence-unverified');
  return {...reject('formal-land-rights-and-activation-approval-still-required'),status:'review-only-components-verified',reviewComponents:components,actualLandRights:null,placement:null};
+}
+// Pure adapter to A's committed shared topology reader. A caller-supplied
+// local-to-world frame is an inspection request, NOT a generated allocation.
+// All source owner land/road receipts remain separate, and no original
+// footprint replacement is implied by a geometric pass.
+export function inspectCampusComponentTopology(candidate,{localOriginWorld:origin,componentDistricts,checkComponents}={}){
+ const {digest,...core}=candidate??{};
+ if(!hex(digest)||h(core)!==digest||core.placement!==null||!Array.isArray(origin)||origin.length!==2||origin.some(v=>!Number.isFinite(v))||!Array.isArray(componentDistricts)||typeof checkComponents!=='function')return null;
+ const local=[...core.buildings.map(b=>[b.candidateBuildingId,b.localFootprintM,'building']),['internal-spine',core.localAccessSpineM,'walkway'],...core.localAccessNecksM.map((r,i)=>['access-neck-'+i,r,'walkway'])];
+ if(componentDistricts.length!==local.length||new Set(componentDistricts.map(c=>c.componentId)).size!==local.length)return null;
+ const components=local.map(([componentId,[x,y,w,h],role])=>({componentId,role,sourceObjectId:core.sourceBuildingId,rectangle:[origin[0]+x*metre,origin[1]+y*metre,w*metre,h*metre],declaredDistricts:componentDistricts.find(c=>c.componentId===componentId)?.declaredDistricts}));
+ if(components.some(c=>!c.declaredDistricts?.length))return null;
+ const externalEntrances=core.localExternalEntrancesM.map(e=>e.point.map((v,i)=>origin[i]+v*metre)),primary=externalEntrances[0],original=core.sourceContext.originalDoorWorld;
+ const originalDoorPreserved=primary.every((v,i)=>close(v,original[i]));
+ const declaredDistricts=[...new Set(components.flatMap(c=>c.declaredDistricts))].sort();
+ const topology=originalDoorPreserved?checkComponents({components,declaredDistricts,connectivity:'independent',originalEntrance:original,candidateEntrance:original,originalFootprint:null,entrancePolicy:'declared-district-only'}):null;
+ const verified=topology?.candidateTopologyVerified===true&&topology.pin?.revision===core.sourceRevision&&topology.pin?.manifestDigest===core.boundaryManifestDigest&&topology.originalDoorPreserved===true&&topology.formalTopologyVerified===false;
+ return {scope:'campus-component-frame-inspection-only-v1',candidateDigest:digest,components,externalEntrances,originalDoorPreserved,candidateTopologyVerified:verified,topology,originalFootprintReplacementRequiresOwner:true,actualLandRights:null,actualRoadAccess:null,placement:null,constructionEligible:false,formalWriteAuthorized:false};
 }
 export async function buildCampusCandidateIndex({map,survey,revision,baseManifestJson,baseManifestDigest,specializedManifestJson,specializedManifestDigest,readArchive,boundaryLocator,writeDistrict}={}){
  const base=manifest(baseManifestJson,baseManifestDigest,revision,'baseline'),special=manifest(specializedManifestJson,specializedManifestDigest,revision,'specialized-additive');
