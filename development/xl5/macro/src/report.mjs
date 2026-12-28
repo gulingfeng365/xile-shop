@@ -39,17 +39,23 @@ export function originalData(name){
   return JSON.parse(readFileSync(file,'utf8'));
 }
 const tagged=(rows,series)=>rows.map(row=>({series,...row}));
-export async function report({target,folders,control,resume}){
-  const start=performance.now();
-  check(nameOk(target)&&Array.isArray(folders)&&folders.length===trials.length&&control.length===2,'run names');
+export function archive(target){
+  check(nameOk(target),'temporary report directory');
   const path=join(tmpdir(),target);
   mkdirSync(path,{mode:0o700});
   const files={};
   function emit(filename,source){
+    check(/^[a-zA-Z0-9_-]+\.(csv\.gz|jsonl\.gz|json\.gz|json|md)$/.test(filename),'invalid report filename');
     const data=filename.endsWith('.gz')?gzipSync(source,{level:9}):Buffer.from(source);
     writeFileSync(join(path,filename),data,{mode:0o600,flag:'wx'});
     files[filename]={sha256:sha256(data),bytes:data.length};
   }
+  return {files,emit};
+}
+export async function report({target,folders,control,resume}){
+  const start=performance.now();
+  check(nameOk(target)&&Array.isArray(folders)&&folders.length===trials.length&&control.length===2,'run names');
+  const {files,emit}=archive(target);
   const controlRuns=control.map(originalData);
   check(controlRuns[0].scenario==='baseline'&&controlRuns[1].scenario==='demand','control order');
   const reports=controlRuns.flatMap(legacy),audits=[],industries=[],cities=[];

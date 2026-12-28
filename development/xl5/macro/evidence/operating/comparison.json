@@ -1,0 +1,907 @@
+{
+  "schema": "xl5_macro_operating_1",
+  "formal": false,
+  "pin": "0523f66c4c7d7b49d6604ff8b61d81350c189adb",
+  "seed": "xile-63-gdp",
+  "referenceYear": 2025,
+  "first": "2026-01",
+  "basePeriod": "2026-01",
+  "shiftsPerJob": 44,
+  "shocks": {
+    "baseline": {
+      "start": 0,
+      "end": 0,
+      "demand": 10000,
+      "supply": 10000,
+      "materials": 10000
+    },
+    "demand": {
+      "start": 4,
+      "end": 8,
+      "demand": 7200,
+      "supply": 10000,
+      "materials": 10000
+    },
+    "supply": {
+      "start": 4,
+      "end": 8,
+      "demand": 10000,
+      "supply": 6300,
+      "materials": 12600
+    },
+    "distress": {
+      "start": 2,
+      "end": 19,
+      "demand": 1800,
+      "supply": 5500,
+      "materials": 15200
+    }
+  },
+  "units": {
+    "series": "federal coins",
+    "difference": "federal coins",
+    "regional": "cent-v2",
+    "samples": "cent-v2",
+    "publicProductTaxes": "not modelled",
+    "prices": "sample indices, base 100",
+    "ratios": "fraction"
+  },
+  "results": [
+    {
+      "series": "operating-baseline",
+      "results": [
+        {
+          "month": 12,
+          "period": "2026-12",
+          "cumulative": {
+            "nominal": "2369182499192.98",
+            "real": "2373018746088.69",
+            "payroll": "1099185144523.18",
+            "sales": "5401567558967.45",
+            "profit": "1018863124002.08",
+            "tax": "223652880879.80",
+            "creditGap": "0.00",
+            "consumption": "1000553171489.63"
+          },
+          "lastYear": {
+            "nominal": "2369182499192.98",
+            "real": "2373018746088.69",
+            "payroll": "1099185144523.18",
+            "sales": "5401567558967.45",
+            "profit": "1018863124002.08",
+            "tax": "223652880879.80",
+            "creditGap": "0.00",
+            "consumption": "1000553171489.63"
+          },
+          "cumulativeWageShare": 0.46395123419052686,
+          "lastYearWageShare": 0.46395123419052686,
+          "lastYearProfitMargin": 0.18862360099719705,
+          "endEmployed": 11765329,
+          "people": 24923103,
+          "endActive": 1184,
+          "exits": 0,
+          "worstMonth": null,
+          "mostExits": 0,
+          "monthsWithGap": 0,
+          "lowestEmployment": 11742060,
+          "lowestEmploymentMonth": "2026-03",
+          "endQuote": 99.6757,
+          "endTrade": 99.6946711244854,
+          "endBasket": 98.63303851499987,
+          "endGini": 0.24919086743999289,
+          "endS80S20": 3.633803368693174,
+          "endFoodBaskets": 175.30108771117796,
+          "firstMonthAnnualised": "2373340521390.00"
+        },
+        {
+          "month": 60,
+          "period": "2030-12",
+          "cumulative": {
+            "nominal": "11839594352160.31",
+            "real": "11891218832583.21",
+            "payroll": "5508021214765.02",
+            "sales": "26993913526823.70",
+            "profit": "5079261373041.41",
+            "tax": "1114959813601.60",
+            "creditGap": "0.00",
+            "consumption": "5012298190882.72"
+          },
+          "lastYear": {
+            "nominal": "2367338737391.35",
+            "real": "2380730624478.09",
+            "payroll": "1102755498001.70",
+            "sales": "5397393690015.39",
+            "profit": "1014438662888.07",
+            "tax": "222681657708.74",
+            "creditGap": "0.00",
+            "consumption": "1003493485921.46"
+          },
+          "cumulativeWageShare": 0.465220433313241,
+          "lastYearWageShare": 0.4658207465556295,
+          "lastYearProfitMargin": 0.18794972558045464,
+          "endEmployed": 11791786,
+          "people": 24549964,
+          "endActive": 1184,
+          "exits": 0,
+          "worstMonth": null,
+          "mostExits": 0,
+          "monthsWithGap": 0,
+          "lowestEmployment": 11742060,
+          "lowestEmploymentMonth": "2026-03",
+          "endQuote": 99.4296,
+          "endTrade": 99.43032620070686,
+          "endBasket": 95.19482387736609,
+          "endGini": 0.24899977266527973,
+          "endS80S20": 3.6299770678403314,
+          "endFoodBaskets": 175.7892782548155,
+          "firstMonthAnnualised": "2373340521390.00"
+        },
+        {
+          "month": 120,
+          "period": "2035-12",
+          "cumulative": {
+            "nominal": "23675232670698.58",
+            "real": "23796288658979.63",
+            "payroll": "11022421255255.21",
+            "sales": "53979494229470.12",
+            "profit": "10150086582317.23",
+            "tax": "2228067786375.94",
+            "creditGap": "0.00",
+            "consumption": "10030389595809.44"
+          },
+          "lastYear": {
+            "nominal": "2367058624131.56",
+            "real": "2381069648535.80",
+            "payroll": "1102909105966.66",
+            "sales": "5397079159753.03",
+            "profit": "1014084722782.10",
+            "tax": "222603963539.21",
+            "creditGap": "0.00",
+            "consumption": "1003647237859.14"
+          },
+          "cumulativeWageShare": 0.4655676000556059,
+          "lastYearWageShare": 0.46594076493196346,
+          "lastYearProfitMargin": 0.18789509895358,
+          "endEmployed": 11792899,
+          "people": 23926054,
+          "endActive": 1184,
+          "exits": 0,
+          "worstMonth": null,
+          "mostExits": 0,
+          "monthsWithGap": 0,
+          "lowestEmployment": 11742060,
+          "lowestEmploymentMonth": "2026-03",
+          "endQuote": 99.4162,
+          "endTrade": 99.41651030913373,
+          "endBasket": 93.41230375282164,
+          "endGini": 0.24899175358621597,
+          "endS80S20": 3.6298166124024474,
+          "endFoodBaskets": 175.7892782548155,
+          "firstMonthAnnualised": "2373340521390.00"
+        }
+      ]
+    },
+    {
+      "series": "operating-demand",
+      "results": [
+        {
+          "month": 12,
+          "period": "2026-12",
+          "cumulative": {
+            "nominal": "2160195910008.93",
+            "real": "2225934014940.93",
+            "payroll": "1031603542793.24",
+            "sales": "4925225959522.22",
+            "profit": "902443160266.47",
+            "tax": "198097279084.77",
+            "creditGap": "0.00",
+            "consumption": "930917569539.71"
+          },
+          "lastYear": {
+            "nominal": "2160195910008.93",
+            "real": "2225934014940.93",
+            "payroll": "1031603542793.24",
+            "sales": "4925225959522.22",
+            "profit": "902443160266.47",
+            "tax": "198097279084.77",
+            "creditGap": "0.00",
+            "consumption": "930917569539.71"
+          },
+          "cumulativeWageShare": 0.4775509193464659,
+          "lastYearWageShare": 0.4775509193464659,
+          "lastYearProfitMargin": 0.18322878334581283,
+          "endEmployed": 11994662,
+          "people": 24923103,
+          "endActive": 1184,
+          "exits": 0,
+          "worstMonth": null,
+          "mostExits": 0,
+          "monthsWithGap": 0,
+          "lowestEmployment": 10004666,
+          "lowestEmploymentMonth": "2026-06",
+          "endQuote": 93.9048,
+          "endTrade": 93.77660082763155,
+          "endBasket": 93.59454426090196,
+          "endGini": 0.24756415524530867,
+          "endS80S20": 3.601393091135862,
+          "endFoodBaskets": 186.38681102362204,
+          "firstMonthAnnualised": "2373340521390.00"
+        },
+        {
+          "month": 60,
+          "period": "2030-12",
+          "cumulative": {
+            "nominal": "11434176400826.05",
+            "real": "11839838412773.44",
+            "payroll": "5484774745073.31",
+            "sales": "26069640240349.87",
+            "profit": "4765762154277.68",
+            "tax": "1046142911922.24",
+            "creditGap": "0.00",
+            "consumption": "4991034579575.06"
+          },
+          "lastYear": {
+            "nominal": "2319746968711.00",
+            "real": "2383980488970.79",
+            "payroll": "1104262880738.83",
+            "sales": "5288847897539.44",
+            "profit": "974195859296.10",
+            "tax": "213847871554.67",
+            "creditGap": "0.00",
+            "consumption": "1005058558947.61"
+          },
+          "cumulativeWageShare": 0.4796825370541833,
+          "lastYearWageShare": 0.47602729764635887,
+          "lastYearProfitMargin": 0.18419812370655064,
+          "endEmployed": 11801355,
+          "people": 24549964,
+          "endActive": 1184,
+          "exits": 0,
+          "worstMonth": null,
+          "mostExits": 0,
+          "monthsWithGap": 0,
+          "lowestEmployment": 10004666,
+          "lowestEmploymentMonth": "2026-06",
+          "endQuote": 97.3558,
+          "endTrade": 97.35016314027126,
+          "endBasket": 93.4166981388186,
+          "endGini": 0.24893088124295226,
+          "endS80S20": 3.6285988958442807,
+          "endFoodBaskets": 179.5392273050486,
+          "firstMonthAnnualised": "2373340521390.00"
+        },
+        {
+          "month": 120,
+          "period": "2035-12",
+          "cumulative": {
+            "nominal": "23031262575681.12",
+            "real": "23746618514901.69",
+            "payroll": "11000049151822.88",
+            "sales": "52510940994080.94",
+            "profit": "9640296575731.34",
+            "tax": "2116162662987.56",
+            "creditGap": "0.00",
+            "consumption": "10010028545682.46"
+          },
+          "lastYear": {
+            "nominal": "2319370602895.82",
+            "real": "2381093193439.35",
+            "payroll": "1102930798280.52",
+            "sales": "5288145868933.71",
+            "profit": "974969398043.83",
+            "tax": "214017672746.23",
+            "creditGap": "0.00",
+            "consumption": "1003667022920.50"
+          },
+          "cumulativeWageShare": 0.47761381364467237,
+          "lastYearWageShare": 0.47553021362927944,
+          "lastYearProfitMargin": 0.184368854832747,
+          "endEmployed": 11793127,
+          "people": 23926054,
+          "endActive": 1184,
+          "exits": 0,
+          "worstMonth": null,
+          "mostExits": 0,
+          "monthsWithGap": 0,
+          "lowestEmployment": 10004666,
+          "lowestEmploymentMonth": "2026-06",
+          "endQuote": 97.4087,
+          "endTrade": 97.4089692950993,
+          "endBasket": 91.6952601513806,
+          "endGini": 0.2489901110843524,
+          "endS80S20": 3.629783748124896,
+          "endFoodBaskets": 179.41165324490763,
+          "firstMonthAnnualised": "2373340521390.00"
+        }
+      ]
+    },
+    {
+      "series": "operating-supply",
+      "results": [
+        {
+          "month": 12,
+          "period": "2026-12",
+          "cumulative": {
+            "nominal": "2136582092738.80",
+            "real": "2214706248679.72",
+            "payroll": "1028554441810.02",
+            "sales": "5040166649710.50",
+            "profit": "882658160855.48",
+            "tax": "196830580782.13",
+            "creditGap": "0.00",
+            "consumption": "940827202252.30"
+          },
+          "lastYear": {
+            "nominal": "2136582092738.80",
+            "real": "2214706248679.72",
+            "payroll": "1028554441810.02",
+            "sales": "5040166649710.50",
+            "profit": "882658160855.48",
+            "tax": "196830580782.13",
+            "creditGap": "0.00",
+            "consumption": "940827202252.30"
+          },
+          "cumulativeWageShare": 0.4814017890094533,
+          "lastYearWageShare": 0.4814017890094533,
+          "lastYearProfitMargin": 0.1751247968965825,
+          "endEmployed": 11172668,
+          "people": 24923103,
+          "endActive": 1184,
+          "exits": 0,
+          "worstMonth": null,
+          "mostExits": 0,
+          "monthsWithGap": 0,
+          "lowestEmployment": 10226975,
+          "lowestEmploymentMonth": "2026-07",
+          "endQuote": 102.0001,
+          "endTrade": 102.55466130121846,
+          "endBasket": 104.5951696311735,
+          "endGini": 0.2537243224505404,
+          "endS80S20": 3.726091109289725,
+          "endFoodBaskets": 158.73344509639563,
+          "firstMonthAnnualised": "2373340521390.00"
+        },
+        {
+          "month": 60,
+          "period": "2030-12",
+          "cumulative": {
+            "nominal": "11350408210633.46",
+            "real": "11631780122213.02",
+            "payroll": "5384394057373.00",
+            "sales": "25996771363882.27",
+            "profit": "4775638895002.15",
+            "tax": "1051387327310.32",
+            "creditGap": "0.00",
+            "consumption": "4899998169414.98"
+          },
+          "lastYear": {
+            "nominal": "2294802082398.88",
+            "real": "2375638419940.62",
+            "payroll": "1100188569056.89",
+            "sales": "5230042484563.45",
+            "profit": "957051868660.39",
+            "tax": "210084556537.24",
+            "creditGap": "0.00",
+            "consumption": "1000884836659.41"
+          },
+          "cumulativeWageShare": 0.4743788908251521,
+          "lastYearWageShare": 0.479426342469937,
+          "lastYearProfitMargin": 0.18299122263062742,
+          "endEmployed": 11773415,
+          "people": 24549964,
+          "endActive": 1184,
+          "exits": 0,
+          "worstMonth": null,
+          "mostExits": 0,
+          "monthsWithGap": 0,
+          "lowestEmployment": 10226975,
+          "lowestEmploymentMonth": "2026-07",
+          "endQuote": 96.4808,
+          "endTrade": 96.4945273495393,
+          "endBasket": 92.72779186900564,
+          "endGini": 0.24913236682457807,
+          "endS80S20": 3.632631467773753,
+          "endFoodBaskets": 180.86819484240687,
+          "firstMonthAnnualised": "2373340521390.00"
+        },
+        {
+          "month": 120,
+          "period": "2035-12",
+          "cumulative": {
+            "nominal": "22815572277615.52",
+            "real": "23532822954514.40",
+            "payroll": "10896824523511.12",
+            "sales": "52135960584141.09",
+            "profit": "9544325246823.15",
+            "tax": "2098172136257.12",
+            "creditGap": "0.00",
+            "consumption": "9916102950000.42"
+          },
+          "lastYear": {
+            "nominal": "2292702164821.91",
+            "real": "2380931423853.77",
+            "payroll": "1102840332659.72",
+            "sales": "5227215056856.46",
+            "profit": "953178434379.60",
+            "tax": "209234290475.58",
+            "creditGap": "0.00",
+            "consumption": "1003581214737.34"
+          },
+          "cumulativeWageShare": 0.47760469870843664,
+          "lastYearWageShare": 0.4810220662679861,
+          "lastYearProfitMargin": 0.18234919053680987,
+          "endEmployed": 11792313,
+          "people": 23926054,
+          "endActive": 1184,
+          "exits": 0,
+          "worstMonth": null,
+          "mostExits": 0,
+          "monthsWithGap": 0,
+          "lowestEmployment": 10226975,
+          "lowestEmploymentMonth": "2026-07",
+          "endQuote": 96.2903,
+          "endTrade": 96.29073813957307,
+          "endBasket": 90.71462625188019,
+          "endGini": 0.24899597548841804,
+          "endS80S20": 3.6299010881670926,
+          "endFoodBaskets": 181.51833213515457,
+          "firstMonthAnnualised": "2373340521390.00"
+        }
+      ]
+    },
+    {
+      "series": "operating-distress",
+      "results": [
+        {
+          "month": 12,
+          "period": "2026-12",
+          "cumulative": {
+            "nominal": "960914755320.51",
+            "real": "1392129154292.72",
+            "payroll": "717853649183.65",
+            "sales": "2852583082959.70",
+            "profit": "150183141820.11",
+            "tax": "69520778032.11",
+            "creditGap": "39359952.14",
+            "consumption": "385576045987.56"
+          },
+          "lastYear": {
+            "nominal": "960914755320.51",
+            "real": "1392129154292.72",
+            "payroll": "717853649183.65",
+            "sales": "2852583082959.70",
+            "profit": "150183141820.11",
+            "tax": "69520778032.11",
+            "creditGap": "39359952.14",
+            "consumption": "385576045987.56"
+          },
+          "cumulativeWageShare": 0.7470523740102338,
+          "lastYearWageShare": 0.7470523740102338,
+          "lastYearProfitMargin": 0.0526481218784651,
+          "endEmployed": 6246160,
+          "people": 24923103,
+          "endActive": 1184,
+          "exits": 0,
+          "worstMonth": null,
+          "mostExits": 0,
+          "monthsWithGap": 1,
+          "lowestEmployment": 5980670,
+          "lowestEmploymentMonth": "2026-10",
+          "endQuote": 75.5286,
+          "endTrade": 77.55625427040648,
+          "endBasket": 83.83224724968488,
+          "endGini": 0.3288236948422408,
+          "endS80S20": 5.8397828247144385,
+          "endFoodBaskets": 197.86639047125843,
+          "firstMonthAnnualised": "2373340521390.00"
+        },
+        {
+          "month": 24,
+          "period": "2027-12",
+          "cumulative": {
+            "nominal": "1543767787911.26",
+            "real": "2562255614179.09",
+            "payroll": "1223139184698.11",
+            "sales": "4244238067761.31",
+            "profit": "196871521993.82",
+            "tax": "85724403903.39",
+            "creditGap": "200688402.42",
+            "consumption": "871052130670.80"
+          },
+          "lastYear": {
+            "nominal": "582853032590.75",
+            "real": "1170126459886.37",
+            "payroll": "505285535514.46",
+            "sales": "1391654984801.61",
+            "profit": "46688380173.71",
+            "tax": "16203625871.28",
+            "creditGap": "161328450.28",
+            "consumption": "485476084683.24"
+          },
+          "cumulativeWageShare": 0.7923077513834091,
+          "lastYearWageShare": 0.8669175714304742,
+          "lastYearProfitMargin": 0.03354881826573254,
+          "endEmployed": 6603691,
+          "people": 24839689,
+          "endActive": 428,
+          "exits": 756,
+          "worstMonth": "2027-01",
+          "mostExits": 592,
+          "monthsWithGap": 2,
+          "lowestEmployment": 4275801,
+          "lowestEmploymentMonth": "2027-04",
+          "endQuote": 72.6627,
+          "endTrade": 61.49078093578195,
+          "endBasket": 81.12644445411848,
+          "endGini": 0.31916462077091245,
+          "endS80S20": 5.486245262337681,
+          "endFoodBaskets": null,
+          "firstMonthAnnualised": "2373340521390.00"
+        }
+      ]
+    }
+  ],
+  "audits": [
+    {
+      "schema": "xl5_macro_scenario_2",
+      "root": "63eea789ab1834f8d60bd229c497fb82b7b6007e0454512eec4c5189c8da4fd6",
+      "pin": "0523f66c4c7d7b49d6604ff8b61d81350c189adb",
+      "seed": "xile-63-gdp",
+      "series": "operating-baseline",
+      "first": 1,
+      "last": 120,
+      "chain": "57a47be0662c31091c39cdf5194e6d5e3b398bfa393b891c7a245c4a9bbd28f0",
+      "node": "v24.22.3",
+      "arch": "x64",
+      "platform": "linux",
+      "elapsedMs": 478310,
+      "cpuMs": 491831,
+      "peakRssKiB": 3093520,
+      "retries": [
+        {
+          "month": 1,
+          "period": "2026-01",
+          "chain": "c9aa9c6c733608f58981bfe1962b5552d1f689d01db662cf656e7aa21d4515c6",
+          "retry": true,
+          "elapsedMs": 1984,
+          "cpuMs": 2341,
+          "peakRssKiB": 185172
+        },
+        {
+          "month": 6,
+          "period": "2026-06",
+          "chain": "a3b7f5570dd1c3fdf1cc555a342fa2ab9c4348f0be1647d95a2f1ff680c13778",
+          "retry": true,
+          "elapsedMs": 8342,
+          "cpuMs": 9828,
+          "peakRssKiB": 553152
+        },
+        {
+          "month": 12,
+          "period": "2026-12",
+          "chain": "1273eb1a1ef193173dcaee6dd8e4eb73368b18955d58f3049004d719c2cb51c2",
+          "retry": true,
+          "elapsedMs": 16849,
+          "cpuMs": 19529,
+          "peakRssKiB": 698048
+        },
+        {
+          "month": 60,
+          "period": "2030-12",
+          "chain": "3e603cdcc641bbbd6489a37ab835a043a28408ded2e73e53e40da6c4138b04e0",
+          "retry": true,
+          "elapsedMs": 130424,
+          "cpuMs": 143930,
+          "peakRssKiB": 1623308
+        },
+        {
+          "month": 120,
+          "period": "2035-12",
+          "chain": "57a47be0662c31091c39cdf5194e6d5e3b398bfa393b891c7a245c4a9bbd28f0",
+          "retry": true,
+          "elapsedMs": 478310,
+          "cpuMs": 491830,
+          "peakRssKiB": 3093520
+        }
+      ],
+      "months": 120,
+      "regionalMonths": 44640,
+      "regionalYears": 3720,
+      "industries": 480,
+      "households": 37800,
+      "comparedToContinuous": false,
+      "mismatches": null
+    },
+    {
+      "schema": "xl5_macro_scenario_2",
+      "root": "63eea789ab1834f8d60bd229c497fb82b7b6007e0454512eec4c5189c8da4fd6",
+      "pin": "0523f66c4c7d7b49d6604ff8b61d81350c189adb",
+      "seed": "xile-63-gdp",
+      "series": "operating-baseline",
+      "first": 7,
+      "last": 120,
+      "chain": "57a47be0662c31091c39cdf5194e6d5e3b398bfa393b891c7a245c4a9bbd28f0",
+      "node": "v24.22.3",
+      "arch": "x64",
+      "platform": "linux",
+      "elapsedMs": 486329,
+      "cpuMs": 525208,
+      "peakRssKiB": 2939828,
+      "retries": [
+        {
+          "month": 12,
+          "period": "2026-12",
+          "chain": "1273eb1a1ef193173dcaee6dd8e4eb73368b18955d58f3049004d719c2cb51c2",
+          "retry": true,
+          "elapsedMs": 12656,
+          "cpuMs": 11905,
+          "peakRssKiB": 603660
+        },
+        {
+          "month": 60,
+          "period": "2030-12",
+          "chain": "3e603cdcc641bbbd6489a37ab835a043a28408ded2e73e53e40da6c4138b04e0",
+          "retry": true,
+          "elapsedMs": 151864,
+          "cpuMs": 159486,
+          "peakRssKiB": 1687672
+        },
+        {
+          "month": 120,
+          "period": "2035-12",
+          "chain": "57a47be0662c31091c39cdf5194e6d5e3b398bfa393b891c7a245c4a9bbd28f0",
+          "retry": true,
+          "elapsedMs": 486325,
+          "cpuMs": 525204,
+          "peakRssKiB": 2939828
+        }
+      ],
+      "months": 114,
+      "regionalMonths": 42408,
+      "regionalYears": 3720,
+      "industries": 456,
+      "households": 35910,
+      "comparedToContinuous": true,
+      "mismatches": 0
+    },
+    {
+      "schema": "xl5_macro_scenario_2",
+      "root": "2cb3a57fce504ac3024e63db11e5fdcaa04f6978c2579bfa72da1903bfa20c07",
+      "pin": "0523f66c4c7d7b49d6604ff8b61d81350c189adb",
+      "seed": "xile-63-gdp",
+      "series": "operating-demand",
+      "first": 1,
+      "last": 120,
+      "chain": "8b81d7076aa324ad631f64f44df9194c126d74a94ab86931b0559bca9ed5f315",
+      "node": "v24.22.3",
+      "arch": "x64",
+      "platform": "linux",
+      "elapsedMs": 537735,
+      "cpuMs": 514196,
+      "peakRssKiB": 3056352,
+      "retries": [
+        {
+          "month": 1,
+          "period": "2026-01",
+          "chain": "0d2b70c89cfb79fd611cd439b79523afffee2b6cc5a3c776e2a602c96fbc617c",
+          "retry": true,
+          "elapsedMs": 2554,
+          "cpuMs": 2383,
+          "peakRssKiB": 188636
+        },
+        {
+          "month": 6,
+          "period": "2026-06",
+          "chain": "beae90fd6fb664ced9d51fc19eda44826e4b338b14598e79314ffee9f7101d45",
+          "retry": true,
+          "elapsedMs": 9644,
+          "cpuMs": 9546,
+          "peakRssKiB": 549896
+        },
+        {
+          "month": 12,
+          "period": "2026-12",
+          "chain": "15fde8c27ce2de5a29c39c7ef0fdd3d44f6eeb2560d2ebb85a630e3b1dcf1bf8",
+          "retry": true,
+          "elapsedMs": 18110,
+          "cpuMs": 18108,
+          "peakRssKiB": 655336
+        },
+        {
+          "month": 60,
+          "period": "2030-12",
+          "chain": "d74e54204e0d565df4b732b04e0f82fef5a01124a3bec51a65c358c7672d2f7b",
+          "retry": true,
+          "elapsedMs": 169882,
+          "cpuMs": 151421,
+          "peakRssKiB": 1474296
+        },
+        {
+          "month": 120,
+          "period": "2035-12",
+          "chain": "8b81d7076aa324ad631f64f44df9194c126d74a94ab86931b0559bca9ed5f315",
+          "retry": true,
+          "elapsedMs": 537732,
+          "cpuMs": 514194,
+          "peakRssKiB": 3056352
+        }
+      ],
+      "months": 120,
+      "regionalMonths": 44640,
+      "regionalYears": 3720,
+      "industries": 480,
+      "households": 37800,
+      "comparedToContinuous": false,
+      "mismatches": null
+    },
+    {
+      "schema": "xl5_macro_scenario_2",
+      "root": "c7852204d444bd899613262c5073e7ed3d8fe2bc38212beab4a93183af8942ec",
+      "pin": "0523f66c4c7d7b49d6604ff8b61d81350c189adb",
+      "seed": "xile-63-gdp",
+      "series": "operating-supply",
+      "first": 1,
+      "last": 120,
+      "chain": "c7797b59ecc48d890478d478e136e6733daebd7a1956fc84d1b3e3f3433718cf",
+      "node": "v24.22.3",
+      "arch": "x64",
+      "platform": "linux",
+      "elapsedMs": 508320,
+      "cpuMs": 554051,
+      "peakRssKiB": 3062480,
+      "retries": [
+        {
+          "month": 1,
+          "period": "2026-01",
+          "chain": "bcefefff5a83ecf5894957c5b34c2f7edb53d8e41ccaa89b25be2a7aa5c3bd40",
+          "retry": true,
+          "elapsedMs": 2066,
+          "cpuMs": 2157,
+          "peakRssKiB": 187996
+        },
+        {
+          "month": 6,
+          "period": "2026-06",
+          "chain": "aa126ee980e84d9c8ad8723f3a24df67a7c11076366e68926b31d75c00b7457d",
+          "retry": true,
+          "elapsedMs": 9447,
+          "cpuMs": 10475,
+          "peakRssKiB": 570756
+        },
+        {
+          "month": 12,
+          "period": "2026-12",
+          "chain": "3dad366ed47f651efa6415b73793950a91c8dbfe3c3425383b73e155a52917ac",
+          "retry": true,
+          "elapsedMs": 17471,
+          "cpuMs": 19542,
+          "peakRssKiB": 570756
+        },
+        {
+          "month": 60,
+          "period": "2030-12",
+          "chain": "bbc41af4925f0ed7e515e465bbec13031d366689122b0540fceeb685afee48e5",
+          "retry": true,
+          "elapsedMs": 153752,
+          "cpuMs": 159842,
+          "peakRssKiB": 1627164
+        },
+        {
+          "month": 120,
+          "period": "2035-12",
+          "chain": "c7797b59ecc48d890478d478e136e6733daebd7a1956fc84d1b3e3f3433718cf",
+          "retry": true,
+          "elapsedMs": 508319,
+          "cpuMs": 554050,
+          "peakRssKiB": 3062480
+        }
+      ],
+      "months": 120,
+      "regionalMonths": 44640,
+      "regionalYears": 3720,
+      "industries": 480,
+      "households": 37800,
+      "comparedToContinuous": false,
+      "mismatches": null
+    },
+    {
+      "schema": "xl5_macro_scenario_2",
+      "root": "bcd3a4e74d45397a568bbe2ca344b51f124f29395acf8466bf59d1d862876751",
+      "pin": "0523f66c4c7d7b49d6604ff8b61d81350c189adb",
+      "seed": "xile-63-gdp",
+      "series": "operating-distress",
+      "first": 1,
+      "last": 24,
+      "chain": "16630165e2389da0940e022e4cf0afc311fd78fc20ce30dc1addd642d493b032",
+      "node": "v24.22.3",
+      "arch": "x64",
+      "platform": "linux",
+      "elapsedMs": 41482,
+      "cpuMs": 46989,
+      "peakRssKiB": 808700,
+      "retries": [
+        {
+          "month": 1,
+          "period": "2026-01",
+          "chain": "aef7470590c9fb552d3c6a8fbe367fd176263ab370fac4c69e2c2b5f77e71b33",
+          "retry": true,
+          "elapsedMs": 1148,
+          "cpuMs": 1329,
+          "peakRssKiB": 185472
+        },
+        {
+          "month": 6,
+          "period": "2026-06",
+          "chain": "593553616dcc02a1715b49db2a5fd94e136e83bcecdebc79bdd6df916916d290",
+          "retry": true,
+          "elapsedMs": 9086,
+          "cpuMs": 10268,
+          "peakRssKiB": 545876
+        },
+        {
+          "month": 12,
+          "period": "2026-12",
+          "chain": "aaf075af0d647a7d167a60ef19ea8be9ba5a2b82b21a48db66aa3a4253089e19",
+          "retry": true,
+          "elapsedMs": 18601,
+          "cpuMs": 20965,
+          "peakRssKiB": 656860
+        },
+        {
+          "month": 24,
+          "period": "2027-12",
+          "chain": "16630165e2389da0940e022e4cf0afc311fd78fc20ce30dc1addd642d493b032",
+          "retry": true,
+          "elapsedMs": 41478,
+          "cpuMs": 46984,
+          "peakRssKiB": 808700
+        }
+      ],
+      "months": 24,
+      "regionalMonths": 8928,
+      "regionalYears": 744,
+      "industries": 96,
+      "households": 4788,
+      "comparedToContinuous": false,
+      "mismatches": null
+    }
+  ],
+  "files": {
+    "decade-months.csv.gz": {
+      "sha256": "312329f6017cfcacf414ebfbd2e62457f89720f32e8065efdd3b70c36c6f637e",
+      "bytes": 9189329
+    },
+    "decade-years.csv.gz": {
+      "sha256": "f0cd3af39a45bfacb65c95bd1ecfa888fcc289a488be2c5ececa71d9eab43569",
+      "bytes": 834418
+    },
+    "GDP.md": {
+      "sha256": "e297d531d76249601af97400773256380f4ac996981af29e8fbc70ce9e40dd5f",
+      "bytes": 7196
+    },
+    "households.csv.gz": {
+      "sha256": "f8c516d2da9392051aedf196350d00289697d69b0c1d00169bab90859ecdce46",
+      "bytes": 2134685
+    },
+    "periods.jsonl.gz": {
+      "sha256": "7bada7c60da7e862eeeb215201e07a57fb838796fbe6cf212f65ac1a26863034",
+      "bytes": 76360
+    },
+    "series.csv.gz": {
+      "sha256": "c05018a48ff08f881f2f79bafea7af23f8d0c234cba9dec64081d4ce3eaa744d",
+      "bytes": 44861
+    },
+    "industries.csv.gz": {
+      "sha256": "257592c96729b10dc460cb38b3e7fcf9860a5ab0f2eaea13efe1bff19c5ecfb4",
+      "bytes": 145505
+    },
+    "cities.csv.gz": {
+      "sha256": "1cab9b39732b51397932af8a8178bcb5c3843695dd72e4778385035fe67d0efc",
+      "bytes": 211633
+    },
+    "shock-gaps.csv.gz": {
+      "sha256": "3355d0fb699a2a181a0d8ecceb94eb63d2876e11908f62bda7529296e0430a48",
+      "bytes": 14080
+    }
+  }
+}

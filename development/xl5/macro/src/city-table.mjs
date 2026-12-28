@@ -19,7 +19,7 @@ const lines=bytes=>{
     return Object.fromEntries(fields.map((f,i)=>[f,values[i]]));
   });
 };
-export function cityReport(bytes){
+export function cityReport(bytes,operating=false){
   const data=lines(bytes);
   check(data.length===3720,'decade coverage');
   const result=['# 63 市生产地核算','',
@@ -48,6 +48,12 @@ export function cityReport(bytes){
   for(const q of data.filter(q=>q.period==='2026'&&q.layer==='city')){
     result.push(row([q.name,yi(q.nominal),yi(q.real),num(q.nominalPerPerson/100),num(q.realPerPerson/100),
       ...sectors.map(k=>yi(q[k])),yi(last.get(q.id).real)]));
+  }
+  if(operating){
+    result.splice(1,0,'','此表采用波兰行业工时、分行业中间投入和延续项目的税后开局预算。保留原 1,184 家代表企业与月度调度。每份代表岗位按标准 44 班估算。实际考勤和银行核对仅覆盖另表所列期间。行业字段 manufacturing 对应工业 B 至 E，包含能源等行业。产品税补未接入，与波兰比较采用基本价格增加值。');
+    result[0]='# 接续经营情景的 63 市生产地核算';
+    const k=result.findIndex(s=>s.startsWith('|城市|'));
+    result[k]=result[k].replace('制造业','工业');
   }
   return result.join('\n');
 }
