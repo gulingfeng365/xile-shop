@@ -7,6 +7,8 @@ import {createFormalPopulationActivityScheduler,formalPopulationActivityAuthorit
 import {createNationalWorkIntents,nationalWorkIntentAuthority} from './world63-national-work-intents.mjs';
 
 export const nationalSchedulerAuthority=Symbol('read approved district activity and verified daily plans');
+const registered=new WeakMap();
+export const isNationalScheduler=(scheduler,db)=>!!db&&registered.get(scheduler)===db;
 const pins=['epochId','epochAt','manifestId','sourceIdentityRoot','allocationHash','baseRangePlanHash','appendTrancheId'];
 const stamps=['epochId','epochAt','worldVersion','processedWorldMs','clockRevision'];
 const same=(a,b,keys)=>keys.every(k=>a?.[k]===b?.[k]);
@@ -24,7 +26,7 @@ const liveSQL=`SELECT j.approval_hash FROM world63_pop_activity_queue_job_v1 j J
  AND EXISTS(SELECT 1 FROM society_pop_append_tranche_activations v WHERE v.tranche_id=a.append_tranche_id
   AND v.epoch_id=a.epoch_id AND v.epoch_at=a.epoch_at AND NOT EXISTS(SELECT 1 FROM society_pop_append_tranche_revocations z
    WHERE z.tranche_id=v.tranche_id OR z.approval_id=v.approval_id))`;
-const committedSQL=`SELECT t.tick_hash,t.current_overlay_ordinals,c.wave_id,s.due_world_ms
+const committedSQL=`SELECT t.tick_hash,t.overlay_digest,t.current_overlay_ordinals,c.wave_id,s.due_world_ms
  FROM world63_pop_activity_queue_slot_v1 s
  JOIN world63_pop_activity_tick_v1 t ON t.state_id=s.state_id AND t.sequence=s.sequence AND t.activity_approval_id=s.job_id
   AND t.receipt_id=s.receipt_id AND t.tick_hash=s.cursor_hash AND t.through_world_ms=s.through_world_ms
@@ -40,6 +42,36 @@ const committedSQL=`SELECT t.tick_hash,t.current_overlay_ordinals,c.wave_id,s.du
    WHERE a.receipt_id=s.receipt_id AND r.first_ordinal=s.first_ordinal AND r.last_ordinal=s.last_ordinal
     AND NOT EXISTS(SELECT 1 FROM world63_pop_simulation_admission_revocation_v1 z WHERE z.approval_id=a.approval_id)
     AND NOT EXISTS(SELECT 1 FROM world63_pop_compact_review_revocation_v1 z WHERE z.campaign_id=r.campaign_id))`;
+
+// A check-in legitimately changes the compact tick's excluded member
+// digest. Reconstruct its exact predecessor only for proven, one-revision
+// on-duty events committed under this same head. No other edit is tolerated.
+const overlayHash=async(id,rows)=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',
+ new TextEncoder().encode(JSON.stringify(['formal-initial-simulation-overlay-v1',id,rows])))),v=>v.toString(16).padStart(2,'0')).join('');
+async function attendanceOnly(db,p,head,digest,proofs){
+ const changes=proofs.filter(x=>x.receiptId===p.receiptId);
+ if(!changes.length)return false;
+ const response=await db.prepare(`SELECT m.ordinal,m.cid,m.generation,m.revision,m.state_hash,e.prior_state_hash,e.proof_id,
+  json_extract(m.current_json,'$.attendance.siteId') site_id,json_extract(m.current_json,'$.attendance.assignmentId') assignment_id
+  FROM society_pop_members m LEFT JOIN society_pop_events e ON e.epoch_id=m.epoch_id AND e.epoch_at=m.epoch_at AND e.ordinal=m.ordinal
+  AND e.request_id=m.last_request AND e.revision=m.revision AND e.next_state_hash=m.state_hash AND e.event_type='attendance'
+  AND e.world_version=? AND e.world_ms=? AND e.cid=m.cid AND e.generation=m.generation
+  AND json_extract(m.current_json,'$.attendance.duty')='on-duty' AND json_extract(m.current_json,'$.attendance.proofReceipt')=e.proof_id
+  AND EXISTS(SELECT 1 FROM society_pop_authority_proofs z WHERE z.epoch_id=e.epoch_id AND z.epoch_at=e.epoch_at
+   AND z.proof_id=e.proof_id AND z.authority_domain='formal-attendance' AND z.consumed_request='event:'||e.request_id)
+  WHERE m.epoch_id=? AND m.epoch_at=? AND m.ordinal BETWEEN ? AND ? ORDER BY m.ordinal LIMIT 513`)
+  .bind(head.worldVersion,head.processedWorldMs,head.epochId,head.epochAt,p.firstOrdinal,p.lastOrdinal).all();
+ if(!response?.success||response.results.length!==p.currentOverlayOrdinals.length)return false;
+ const before=[],after=[];let matched=0;
+ for(const r of response.results){
+  const c=changes.find(x=>x.ordinal===r.ordinal),id=[r.ordinal,r.cid,r.generation];
+  after.push([...id,r.revision,r.state_hash]);
+  if(!c){before.push(after.at(-1));continue}
+  if(!r.proof_id||r.proof_id!==c.proofReceipt||r.revision!==c.memberRevision+1||r.site_id!==c.siteId||r.assignment_id!==c.assignmentId)return false;
+  matched++;before.push([...id,r.revision-1,r.prior_state_hash]);
+ }
+ return matched===changes.length&&await overlayHash(p.receiptId,before)===digest&&await overlayHash(p.receiptId,after)===p.currentOverlayDigest;
+}
 
 export const readSchedulerClock=env=>readFormalProcessedClockContract(env,{readClock});
 
@@ -92,7 +124,7 @@ export function createNationalScheduler(env,modules,options={},authority){
    return {ok:true,wave:{...pick(s,['jobId','scopeDigest','originDistrict']),head:pick(head,stamps),slots},...flags};
   }catch{return no('wave-read-unavailable')}
  }
- async function inspect(grant,x){
+ async function inspect(grant,x,proofs){
   const {s,head,approvalHash}=grant,entry=s.entries.find(y=>y.receiptId===x.receiptId);
   if(!entry)return null;
   const row=await first(db,committedSQL,s.jobId,x.stateId,x.receiptId,x.sequence,x.hash,x.target,approvalHash,
@@ -104,20 +136,23 @@ export function createNationalScheduler(env,modules,options={},authority){
    part.originDistrict!==s.originDistrict||!same(part,entry,['firstOrdinal','lastOrdinal'])||!same(part,head,['worldVersion','processedWorldMs'])||
    part.stateId!==x.stateId||JSON.stringify(part.currentOverlayOrdinals)!==row.current_overlay_ordinals)return null;
   const tick=await activity.readPartitionHead(env,q,formalPopulationActivityAuthority);
-  if(!tick?.projectionCurrent||tick.currentOverlayDigest!==part.currentOverlayDigest||tick.tickHash!==row.tick_hash||
+  const changed=proofs.some(x=>x.receiptId===part.receiptId);
+  if(!tick||tick.projectionCurrent!==!changed||changed&&!await attendanceOnly(db,part,head,row.overlay_digest,proofs)||tick.currentOverlayDigest!==part.currentOverlayDigest||tick.tickHash!==row.tick_hash||
    tick.sequence!==x.sequence+1||tick.throughWorldMs!==x.target||tick.currentWorldVersion!==head.worldVersion||
    tick.currentProcessedWorldMs!==head.processedWorldMs||tick.stateId!==x.stateId)return null;
   return {part,tick,waveId:row.wave_id};
  }
- async function readCommitted(input){
+ async function reviewWave(input,proofs){
   try{
    const wave=structuredClone(input);
    if(!Array.isArray(wave?.slots)||!wave.slots.length||wave.slots.length>3||new Set(wave.slots.map(x=>x.stateId)).size!==wave.slots.length)return no('invalid-wave');
+   if(proofs.some(p=>!wave.slots.some(x=>x.receiptId===p.receiptId))||new Set(proofs.map(p=>p.ordinal)).size!==proofs.length)
+    return no('invalid-attendance-receipts');
    const grant=await check(wave);if(!grant)return no('job-or-clock-unverified');
    const {s,head}=grant,partitions=[],dueWork=[];
    let waveId;
    for(const slot of wave.slots){
-    const proof=await inspect(grant,slot);
+    const proof=await inspect(grant,slot,proofs);
     if(!proof||waveId&&waveId!==proof.waveId)return no('wave-not-current-or-unconfirmed');
     waveId=proof.waveId;
     const {part,tick}=proof;
@@ -138,11 +173,14 @@ export function createNationalScheduler(env,modules,options={},authority){
    }
    const total=await first(db,'SELECT COUNT(*) n FROM world63_pop_activity_queue_claim_v1 WHERE wave_id=?',waveId);
    if(total?.n!==wave.slots.length)return no('partial-wave');
-   for(const slot of wave.slots)if(!await inspect(grant,slot))return no('partition-changed');
+   for(const slot of wave.slots)if(!await inspect(grant,slot,proofs))return no('partition-changed');
    const end=await check(wave);
    if(!end||end.head.authoritativeWorldMs<head.authoritativeWorldMs||dueWork.some(x=>x.to<=end.head.authoritativeWorldMs))return no('job-or-clock-changed');
    return {ok:true,code:'confirmed-review-only',jobId:s.jobId,originDistrict:s.originDistrict,head:wave.head,waveId,partitions,dueWork,...flags};
   }catch{return no('wave-read-unavailable')}
  }
- return Object.freeze({readDue,prepareWave,readCommitted});
+ const scheduler=Object.freeze({readDue,prepareWave,readCommitted:input=>reviewWave(input,[]),
+  readAfterAttendance:(input,proofs)=>Array.isArray(proofs)&&proofs.length<=3*512?reviewWave(input,structuredClone(proofs)):no('invalid-attendance-receipts')});
+ registered.set(scheduler,db);
+ return scheduler;
 }
