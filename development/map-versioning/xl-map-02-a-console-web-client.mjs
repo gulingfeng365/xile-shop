@@ -16,11 +16,11 @@ function click(id,fn){$(id).addEventListener('click',async()=>{if(busy)return;bu
  catch(e){status('拒绝 / 未完成：'+e.message)}finally{busy=false}})}
 function showReceipt(r){$('stageId').value=r.stageId;$('snapshot').value=r.candidateSnapshotDigest;output('candidatePlan',r)}
 async function reloadDistricts(){districts=(await command('districts')).districts;renderDistricts()}
-function clearSelection(){fill('object',[]);fill('candidate',[]);$('source').textContent='';$('candidatePlan').textContent='';$('confirm').checked=false}
+function clearSelection(){fill('object',[]);fill('candidate',[]);fill('ownerReviewLink',[]);$('ownerReview').textContent='';$('source').textContent='';$('candidatePlan').textContent='';$('confirm').checked=false}
 click('connect',async()=>{
  const versions=await command('versions');const view=await command('status');connected=true;
  fill('version',versions.versions.map(r=>({label:r.key+(r.current?'（当前）':'（只读）'),value:r.key})));
- $('version').value=view.version;await reloadDistricts();
+ $('version').value=view.version;$('listReviews').disabled=!view.ownerReviewsAvailable;$('readReview').disabled=!view.ownerReviewsAvailable;await reloadDistricts();
  if(view.districtId)$('district').value=view.districtId;
  if(view.phase==='staged')showReceipt(await command('receipt'));
 });
@@ -30,6 +30,8 @@ click('districtSelect',async()=>{const r=await command('selectDistrict',{distric
 async function list(offset){const r=await command('objects',{kind:$('kind').value,offset});nextOffset=r.nextOffset;fill('object',r.records.map(x=>({label:x.id,value:x.id})));output('source',{districtId:r.districtId,total:r.total,offset:r.offset,nextOffset:r.nextOffset})}
 click('listObjects',()=>list(0));click('nextPage',async()=>{if(nextOffset===null)throw Error('无下一页');await list(nextOffset)});
 click('objectSelect',async()=>{output('source',await command('selectObject',{kind:$('kind').value,id:$('object').value}));fill('candidate',[])});
+click('listReviews',async()=>{const r=await command('ownerReviews');fill('ownerReviewLink',r.links.map(x=>({label:x.owner+' / '+x.label,value:x.linkId})))});
+click('readReview',async()=>output('ownerReview',await command('ownerReview',{linkId:$('ownerReviewLink').value})));
 click('listCandidates',async()=>{const r=await command('candidates');fill('candidate',r.candidates.map(c=>({label:c.owner+' / '+c.candidateId+' / '+c.evidenceDigest,value:c.candidateId})))});
 click('plan',async()=>{if(!$('requestId').value)$('requestId').value='ui-'+crypto.randomUUID();output('candidatePlan',await command('choose',{candidateId:$('candidate').value,requestId:$('requestId').value}));$('confirm').checked=false});
 click('validate',async()=>output('candidatePlan',await command('validate')));

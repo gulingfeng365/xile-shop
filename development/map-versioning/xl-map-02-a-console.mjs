@@ -26,7 +26,7 @@ export function journalEditorStore(journal,{getExpectedJournalPin,onCommittedJou
 
 // CLI/GUI controller, with a strict finite command set. No generic HTTP,
 // raw operation, arbitrary URL, activate or mutable legal-rights command.
-export function createCandidateConsole({versions,currentVersion,call,authorizeOwner,listOwnerCandidates,loadOwnerCandidate}={}){
+export function createCandidateConsole({versions,currentVersion,call,authorizeOwner,listOwnerCandidates,loadOwnerCandidate,ownerReviews=null}={}){
  if(!Array.isArray(versions)||!versions.length||!id(currentVersion)||typeof call!=='function'||typeof authorizeOwner!=='function'||typeof listOwnerCandidates!=='function'||typeof loadOwnerCandidate!=='function')fail('Explicit candidate console providers required');
  const byKey=new Map();
  for(const v of versions){
@@ -36,7 +36,7 @@ export function createCandidateConsole({versions,currentVersion,call,authorizeOw
  if(!byKey.has(currentVersion))fail('Unknown current candidate version');
  let version=byKey.get(currentVersion),selection=null,selectedObject=null,pending=null,choices=[],receipt=null,retry=null,epoch=0;
  const view=()=>({scope:'isolated-national-candidate-console',version:version.key,readOnly:version.key!==currentVersion,districtId:selection?.districtId??null,
-  object:selectedObject?{kind:selectedObject.kind,id:selectedObject.id}:null,phase:pending?.phase??(receipt?'staged':'idle'),activationEligible:false});
+  object:selectedObject?{kind:selectedObject.kind,id:selectedObject.id}:null,ownerReviewsAvailable:!!ownerReviews,phase:pending?.phase??(receipt?'staged':'idle'),activationEligible:false});
  const invalidate=()=>{epoch++;pending=null;retry=null;receipt=null;choices=[]};
  const guard=e=>{if(e!==epoch)fail('Selection changed during request')};
  const req=async(path,{query,body}={})=>{
@@ -54,7 +54,7 @@ export function createCandidateConsole({versions,currentVersion,call,authorizeOw
    const keys=Object.keys(cmd).sort().join('|'),allowed={
     versions:'action',selectVersion:'action|key',districts:'action',selectDistrict:'action|districtId',objects:'action|kind|offset',selectObject:'action|id|kind',
     candidates:'action',choose:'action|candidateId|requestId',validate:'action',stage:'action',retry:'action',cancel:'action',receipt:'action',archive:'action',rollback:'action',status:'action',
-    snapshotDistrict:'action|snapshotDigest',snapshotObject:'action|id|snapshotDigest',archiveById:'action|stageId',rollbackById:'action|stageId'};
+    ownerReviews:'action',ownerReview:'action|linkId',snapshotDistrict:'action|snapshotDigest',snapshotObject:'action|id|snapshotDigest',archiveById:'action|stageId',rollbackById:'action|stageId'};
    if(!Object.hasOwn(allowed,cmd.action)||allowed[cmd.action]!==keys)fail('Unknown or invalid command');
    switch(cmd.action){
    case 'versions': return {versions:[...byKey.values()].map(v=>({key:v.key,pin:clone(v.pin),current:v.key===currentVersion})),activationEligible:false};
@@ -113,6 +113,15 @@ export function createCandidateConsole({versions,currentVersion,call,authorizeOw
    case 'receipt': if(!receipt)fail('No confirmed receipt');return clone(receipt);
    case 'archive': if(!receipt)fail('No confirmed receipt');return req('/shadow-object/archive',{query:{stageId:receipt.stageId}});
    case 'rollback': if(!receipt)fail('No confirmed receipt');return req('/shadow-object/rollback-reference',{query:{stageId:receipt.stageId}});
+   case 'ownerReviews':
+   case 'ownerReview': {
+     if(!selection||!ownerReviews)fail('Select district and injected owner review');
+     const e=epoch;await checkOwner('review',e);
+     const scope=ownerScope();
+     if(cmd.action==='ownerReviews')return {links:await ownerReviews.list(scope),activationEligible:false};
+     if(!id(cmd.linkId))fail('Exact original evidence link required');
+     return ownerReviews.read(scope,cmd.linkId);
+   }
    case 'snapshotDistrict': if(!selection||!sha(cmd.snapshotDigest))fail('Select district and exact snapshot');
      return req('/shadow-object/district',{query:{snapshotDigest:cmd.snapshotDigest,districtId:selection.districtId}});
    case 'snapshotObject': if(!selection||!sha(cmd.snapshotDigest)||!id(cmd.id))fail('Select district and exact snapshot/object');
