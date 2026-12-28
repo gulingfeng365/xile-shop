@@ -115,3 +115,7 @@ export function surveyOriginalLoftSources(map,regions,historyQueue,{onDistrict}=
  }
  const value={scope:'original-deficit-loft-source-classification-v1',sourceHistoryManifestDigest:m.manifestDigest,sourcePins:m.sourcePins,districts:output,actualAvailable:null,...auth};return {...value,classificationDigest:hash(value)};
 }
+export function verifyOriginalLoftClassification(report,expectedDigest){
+ if(!report||report.classificationDigest!==expectedDigest||!/^[0-9a-f]{64}$/.test(expectedDigest??''))return false;const {classificationDigest,...body}=report;if(hash(body)!==classificationDigest||report.scope!=='original-deficit-loft-source-classification-v1'||!Array.isArray(report.districts)||report.districts.length!==296||new Set(report.districts.map(d=>d.district)).size!==296||report.actualAvailable!==null||report.mayActivate!==false||report.formalWriteAuthorized!==false)return false;
+ return report.districts.every(d=>{const {districtDigest,...v}=d;return hash(v)===districtDigest&&d.actualAvailable===null&&d.historicalDeficientBuildings===d.sourceBuildingsVerified+d.sourceBuildingsUnknown&&d.sourceDeficientFloors===d.mathematicalFitFloors+d.checkedTemplateDoesNotFitFloors+d.unknownSourceFloors&&d.sourceBuildingsVerified===d.lowDwellingStoreyBuildings+d.midDwellingStoreyBuildings+d.highDwellingStoreyBuildings&&d.additionalStoryOldDeficitResolvedFloors===0&&d.actualStoryClearHeightVerifiedBuildings===0;});
+}
