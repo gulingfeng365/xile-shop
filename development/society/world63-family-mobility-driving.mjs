@@ -1,5 +1,8 @@
 // Private service only. The owner host provides the actor, clock, licence,
 // frame, activity and consent. No poses, CIDs, titles or proofs in commands.
+import {familyRightsFence} from './world63-family-mobility-fence.mjs';
+import {readFamilyParking,readFamilyLicence} from './world63-family-mobility-rights.mjs';
+import {legalRegisteredPark} from './world63-vehicle-parking.mjs';
 import {familyFleetSnapshot} from './world63-family-mobility-state.mjs';
 import {readFamily,familyReceipt} from './world63-family-mobility-roster.mjs';
 import {familyGarage,familyTrip,resumeFamilyTrip} from './world63-family-mobility.mjs';
@@ -192,10 +195,10 @@ async function transition(db,q,body){
  ok(version===q.worldVersion&&state.now===q.worldMs);
  const actor=family.members.find(m=>m.sourceKind==='player'&&m.sourceKey===q.uid);
  ok(actor&&same(actor,state.people[q.uid]));
- const batch=[],after=[];
+ const batch=[],after=[],rights=[];
  let foot=null;
  const commit=async()=>{
-  const receipt=familyReceipt(db,family,{uid:q.uid,request,command:body,foot});
+  const receipt=familyReceipt(db,family,{uid:q.uid,request,command:body,foot,rights});
   await db.batch([receipt,...batch,...write(owner?.sourceKey??q.uid),...after]);
   return {ok:true,replayed:false,version:version+1};
  };
@@ -234,6 +237,22 @@ async function transition(db,q,body){
  const [entry]=familyGarage(family,[{kind:'private',owner,caravan:car}],q.map).cars;
  ok(entry&&car.condition>0&&!car.familyTrip&&!car.vehicleParking?.pickup&&!car.waterIncident?.recoveryDeparturePending);
  const id=entry.id,binding=linkage(q,owner,driver,car);
+ // A licence issued through the durable office always takes the guarded
+ // path. Older, independently versioned owner adapters remain compatible.
+ if(q.licence.evidence){
+  const licence=await readFamilyLicence(db,q,driver);
+  ok(licence&&licence.evidence===q.licence.evidence&&licence.until===q.licence.until,'驾驶证已变更');
+  rights.push(licence.evidence);
+  if(['grant','preparePickup','depart'].includes(op)){
+   const bay=q.intent?.pose&&legalRegisteredPark(q.map,car,q.intent.pose);
+   ok(bay,'停车位置待核验');
+   if(bay.kind!=='depot'){
+    const permit=await readFamilyParking(db,{...q,city:q.parkingCity??car.city},bay.key,car.model);
+    ok(permit&&permit.until>=q.expires,'未取得有效停车许可');
+    rights.push(permit.ref);
+   }
+  }
+ }
  const existing=await loadLive(db,id);
  if(op==='grant'){
   binding.stopKey=await stopKey(q.intent);
@@ -333,6 +352,11 @@ async function transition(db,q,body){
    q.uid,proof.receiptRevision,proof.receiptId,q.topologyHash,driver.cid,driver.generation,id));
  }
  if(op==='park'){
+  if(q.licence.evidence&&next.vehicleParking.kind!=='depot'){
+   const permit=await readFamilyParking(db,{...q,city:q.parkingCity??car.city},next.vehicleParking.key,car.model);
+   ok(permit,'未取得实际车位许可');
+   rights.push(permit.ref);
+  }
   const details={...next.lastFamilyTrip,departedAt:session.departedAt,from:session.trip.origin,
    to:next.vehicleParking.key,distance:session.distance,samples:row.seq,target:session.activity.target,
    binding:session.binding,exit:next.vehicleParking.footHead};
@@ -444,11 +468,12 @@ export async function recordFamilyMotion(db,q,expected,authority){
  const data=JSON.stringify(session);
  // Native D1 counts writes made by regional invalidation triggers too.
  // Read only the sequence returned by the unique CAS target.
+ const fence=familyRightsFence(q,q.licence.evidence?[q.licence.evidence]:[]);
  const result=await stmt(db,`UPDATE ${live} SET detail=?,seq=seq+1
   WHERE vehicle_id=? AND seq=? AND stage='driving' AND detail=?
    AND EXISTS(SELECT 1 ${motionSource} AND l.vehicle_id=?)
-   AND EXISTS(SELECT 1 FROM society_presence WHERE actor=? AND room='street' AND vehicle=1 AND seen=? AND x=? AND y=?) RETURNING seq`,
-  data,row.vehicle_id,row.seq,row.detail,...args,row.vehicle_id,q.uid,spot.seen,spot.x,spot.y).first();
+   AND EXISTS(SELECT 1 FROM society_presence WHERE actor=? AND room='street' AND vehicle=1 AND seen=? AND x=? AND y=?) AND (${fence.sql}) RETURNING seq`,
+  data,row.vehicle_id,row.seq,row.detail,...args,row.vehicle_id,q.uid,spot.seen,spot.x,spot.y,...fence.bind).first();
  ok(result?.seq===expected+1,'驾驶样本已过期');
  return {sequence:expected+1};
 }

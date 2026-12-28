@@ -72,7 +72,7 @@ async function bind({pin,subject,motion},selection,owner,driver){
   subject.topologyHash,selectionId,selection.activityRef,intent?.purpose,vehicleInstanceId,person(owner),person(driver)]);
  const canDrive=match(licence,{cid:driver.cid,generation:driver.generation,worldVersion:pin.worldVersion,valid:true})&&
   Number.isSafeInteger(licence.until)&&licence.until>pin.worldMs;
- const frame={...pin,uid,manifestId,ownerOrdinal,driverOrdinal,grant,expires,tenure:'private',intent,licence,
+ const frame={...pin,uid,manifestId,ownerOrdinal,driverOrdinal,grant,expires,tenure:'private',intent,licence,parkingCity:selection.parkingCity,
   map:motion.map,topologyHash:motion.topologyHash,nowMs:motion.nowMs,resolveCity:motion.resolveCity,
   clockRunning:motion.clockRunning,processedMs:motion.processedMs};
  return {frame,canDrive,ownerKey:owner.sourceKey,mine:ownerOrdinal===ordinal,atWheel:driverOrdinal===ordinal};
