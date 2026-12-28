@@ -47,11 +47,12 @@ test('actual A durable visual stage is displayed by original engine, rollback an
   for(const d of committed.districts.slice(1)){
    const row=await getProjection(committed,d.districtId);assert.equal(row.status,'durable-snapshot-source-index-only');assert.equal(row.records.length,0);assert.equal(row.currentStage.stageId,p.currentStage.stageId);assert.equal(row.selectedStage,null);const prior=initialRows.find(x=>x.districtId===d.districtId);assert.equal(row.aVisualDigest,prior.aVisualDigest);assert.equal(row.aPhysicalDigest,prior.aPhysicalDigest);
    await page.locator('#district').selectOption(d.districtId);await wait();const item=await draw();assert.equal(item.stage.status,row.status);assert.equal(item.stage.actualReadRecords,0);assert.equal(item.pics[0],item.pics[1]);assert.equal(item.metrics.pixels.changed,0);
+   if(d===committed.districts[1]){await page.locator('#engine-mode').selectOption('survey');await page.locator('#engine-microspace-design').check();const review=await draw();assert.equal(review.metrics.reviewOverlay.microspaceColourDesign.sourceSamples,8);assert.notEqual(review.pics[1],review.pics[0]);await page.locator('#engine-mode').selectOption('stage');assert.equal(await page.locator('#engine-microspace-design').isDisabled(),true);const carried=await draw();assert.equal(carried.metrics.reviewOverlay,null);assert.deepEqual(carried.pics,item.pics);}
   }
   await page.locator('#district').selectOption(district);await wait();await page.locator('[data-local-engine-block="'+selectedBlock+'"]').focus();await page.locator('[data-local-engine-block="'+selectedBlock+'"]').press('Enter');
   await page.route('**/f-draft/engine-snapshot?*',async route=>{const res=await route.fetch(),v=await res.json();v.records[0].appearance.style.pavingColor='#ffffff';await route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(v)});},{times:1});
   await page.locator('#engine-load').click();await wait();assert.ok((await page.locator('#status').textContent()).includes('原A视觉快照投影摘要未核'));assert.equal(await page.locator('#engine-candidate canvas').count(),0);
-  const readBack=await draw();assert.deepEqual(readBack.pics,staged.pics);
+  const readBack=await draw();assert.deepEqual(readBack.pics,staged.pics);assert.equal(readBack.metrics.reviewOverlay,null);assert.equal(await page.locator('#engine-microspace-design').isChecked(),true);
   // A forged outer F projection hash still cannot replace original A canonical
   // record digest/index. Also deny the actual per-record owner read while the
   // durable stage and F source geometry are otherwise authorized.

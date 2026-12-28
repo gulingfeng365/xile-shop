@@ -2,6 +2,7 @@
 // A admin rectangle membership and B local paths, all independent scopes.
 import {readFileSync} from 'node:fs';
 import {pathToFileURL} from 'node:url';
+import {segmentHits} from './xl-map-02-f-source-clearance.mjs';
 import {buildQinglanPlan} from './xl-map-02-f-qinglan.mjs';
 import {createVisualLayerPackage} from './xl-map-02-f-visual-layer.mjs';
 import {composeQinglanRead} from './xl-map-02-f-composition.mjs';
@@ -20,17 +21,6 @@ const expanded=(b,m)=>[b[0]-m,b[1]-m,b[2]+2*m,b[3]+2*m];
 const clash=(a,b)=>a[0]<=b[0]+b[2]&&a[0]+a[2]>=b[0]&&a[1]<=b[1]+b[3]&&a[1]+a[3]>=b[1];
 const pointDistance=(p,b)=>Math.hypot(Math.max(b[0]-p[0],0,p[0]-b[0]-b[2]),Math.max(b[1]-p[1],0,p[1]-b[1]-b[3]));
 const toWorld=(b,t)=>[b[0]+t.x,b[1]+t.y,b[2],b[3]];
-function segmentHits(a,b,rect){
- let lo=0,hi=1;
- for(let i=0;i<2;i++){
-  const d=b[i]-a[i],min=rect[i],max=min+rect[i+2];
-  if(!d){if(a[i]<min||a[i]>max)return false;continue;}
-  const t1=(min-a[i])/d,t2=(max-a[i])/d;
-  lo=Math.max(lo,Math.min(t1,t2));hi=Math.min(hi,Math.max(t1,t2));
-  if(lo>hi)return false;
- }
- return true;
-}
 function waterHits(box,ellipse){
  if(!ellipse||ellipse.length!==4||!ellipse.every(Number.isFinite)||ellipse[2]<=0||ellipse[3]<=0)return null;
  const [cx,cy,rx,ry]=ellipse;

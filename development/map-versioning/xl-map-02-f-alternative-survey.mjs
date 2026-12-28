@@ -2,6 +2,7 @@
 // the selected 18 broad visual strips / 11 small original open samples.
 // No new A object IDs, topology, traffic, land or formal placement operations.
 import {createHash} from 'node:crypto';
+import {buildMicrospaceVisualDesign} from './xl-map-02-f-microspace-design.mjs';
 import {roadCross} from './xl-map-02-f-frontage.mjs';
 import {inspectOriginalVisualCorridor} from './xl-map-02-f-segments.mjs';
 import {inspectOriginalMicrospaceAlternatives} from './xl-map-02-f-public-space.mjs';
@@ -90,7 +91,8 @@ export function buildOriginalAlternativeSurveyRow({world,review,pack,b,boundary,
    sampledNarrowRuns:runs.length,sourceNarrowVisualReviewRuns:runs.filter(r=>r.status==='source-narrow-carriageway-and-original-edge-visual-review-only').length,
    sourceBLocalDoorEdges:blocks.flatMap(b=>b.bDoorProofs).filter(p=>p.status==='local-road-edge').length,originalServiceAnchorBlocks:blocks.filter(b=>b.originalServiceAnchor).length,
    originalMicrospaceSamples:blocks.filter(b=>b.microspace.sample).length,alternativeOverlapsOriginalReviewCount:blocks.filter(b=>b.microspace.sample?.overlappingOriginalReviewIDs.length).length,originalReviewSamplesRetained:r.candidates.length,sourceMicrospaceBoundedUnknown:blocks.filter(b=>b.microspace.status==='bounded-source-search-unverified').length};
- const body={schema:'xl-map-02-f-original-alternative-survey-v1',districtId,sourceDigest:l.sourceDigest,aPin:pack.aPin,shardDigest:l.shardDigest,blocks,summary,
+ const microspaceDesign=buildMicrospaceVisualDesign({districtId,sourceDigest:l.sourceDigest,blocks,worldUnitsPerMetre:metre});
+ const body={schema:'xl-map-02-f-original-alternative-survey-v1',districtId,sourceDigest:l.sourceDigest,aPin:pack.aPin,shardDigest:l.shardDigest,blocks,summary,microspaceDesign,
    scope:'source-only-sampled-alternatives-not-staged',completeOriginalStreetWidthKnown:false,formalPlacementEligible:false,geometryChanged:false,activationEligible:false};
  return {...body,surveyDigest:hash(body)};
 }

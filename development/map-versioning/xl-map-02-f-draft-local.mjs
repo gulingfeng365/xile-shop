@@ -29,6 +29,8 @@ export function createFLocalDraftServer({a,b,aBoundary,aObjects,delta,aEditor,aJ
     const file=url.pathname.startsWith('/f-engine/site/')?url.pathname.slice('/f-engine/site/'.length):'';
     const module=url.pathname==='/f-engine/development/map-versioning/xl-map-02-f-engine-preview.mjs'?new URL('./xl-map-02-f-engine-preview.mjs',import.meta.url):
      url.pathname==='/f-engine/development/map-versioning/xl-map-02-f-engine-stage.mjs'?new URL('./xl-map-02-f-engine-stage.mjs',import.meta.url):
+     url.pathname==='/f-engine/development/map-versioning/xl-map-02-f-microspace-design.mjs'?new URL('./xl-map-02-f-microspace-design.mjs',import.meta.url):
+     url.pathname==='/f-engine/development/map-versioning/xl-map-02-f-source-clearance.mjs'?new URL('./xl-map-02-f-source-clearance.mjs',import.meta.url):
      (/^city2d-[a-z0-9.-]+\.js$/.test(file)||file==='city-lab-engine.mjs')?new URL('../../site/'+file,import.meta.url):null;
     if(!module){res.writeHead(404);res.end();return;}
     try{const data=readFileSync(module);res.writeHead(200,{'content-type':'text/javascript; charset=utf-8','cache-control':'private, max-age=0, must-revalidate'});res.end(data);}
