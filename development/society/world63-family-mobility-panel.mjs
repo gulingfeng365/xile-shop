@@ -28,7 +28,7 @@ export function renderFamilyMobility(root,{registered,rentals,parked,mapVehicles
  add('p',modes.length?modes.map(m=>labels[m]).join(' · '):'暂无已核验的出行方式');
  if(quote&&typeof confirmPurchase==='function'&&typeof quote.name==='string'&&
   Number.isSafeInteger(quote.total)&&quote.total>0){
-  const label=add('p',quote.name+' · 含税费与保险 '+quote.total.toLocaleString('zh-CN')+' 元');
+  const label=add('p',quote.name+' · 含税费与保险 '+quote.total.toLocaleString('zh-CN')+' 联邦币');
   label.style.fontWeight='bold';
   const buy=add('button','确认购车');
   buy.type='button';
