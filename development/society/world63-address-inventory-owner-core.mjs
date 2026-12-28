@@ -1,0 +1,178 @@
+// Default-disabled private address-only registration owner. No public HTTP
+// or signing keys here. Only legitimate external issuer/owner callbacks.
+export const addressInventoryOwnerAuthority=Symbol('server-only address registration owner');
+export const reviewManifestSha='c27eaafd837de64572b0f45d1d4b9befb86370a2162580f6622600400e9f5208';
+const domain='world63-address-only-inventory-approval-v1',basis='formal-address-registration-only',childDomain='world63-physical-unit-registration-v1';
+const mode='owner-approved-address-inventory-v1',H=/^[a-f0-9]{64}$/,SIG=/^[a-f0-9]{128}$/;
+const N=x=>Number.isSafeInteger(x)&&x>=0,K=x=>typeof x==='string'&&x.length>0&&x.length<=128&&x.trim()===x;
+const exact=(o,ks)=>!!o&&!Array.isArray(o)&&typeof o==='object'&&Object.keys(o).length===ks.length&&ks.every(k=>Object.hasOwn(o,k));
+const canonical=x=>x&&typeof x==='object'?(Array.isArray(x)?'['+x.map(canonical).join(',')+']':'{'+Object.keys(x).sort().map(k=>JSON.stringify(k)+':'+canonical(x[k])).join(',')+'}'):JSON.stringify(x);
+const bytes=x=>new TextEncoder().encode(typeof x==='string'?x:canonical(x));
+const sha=async x=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes(x))),b=>b.toString(16).padStart(2,'0')).join('');
+const unhex=x=>Uint8Array.from(x.match(/../g).map(v=>parseInt(v,16)));
+export const addressInventoryScopeBytes=bytes;
+const fail=code=>({ok:false,code,registrationWrites:0,assignmentWrites:0});
+const fields=['domain','basis','approvalId','issuerKeyId','manifestSha','catalogueProofSha','geometryDigest','packedSha','epochId','epochAt','worldVersion','worldMs','maxHomes','groupCount','issuedAt','expiresAt'];
+const childFields=['domain','basis','grantId','decisionReceipt','issuerKeyId','batchApprovalId','epochId','epochAt','worldVersion','issuedAt','expiresAt','homeId','geometrySha','catalogueProofSha'];
+const pinFields=['epochId','epochAt','worldVersion','worldMs'];
+const same=(a,b,ks)=>ks.every(k=>a?.[k]===b?.[k]);
+const read=(db,q,...a)=>db.prepare(q).bind(...a).first(),all=async(db,q,...a)=>(await db.prepare(q).bind(...a).all()).results;
+const headSQL=`SELECT w.version worldVersion,json_extract(w.body,'$.now') worldMs,e.request_id epochId,e.world_ms epochAt FROM society_world w CROSS JOIN (SELECT request_id,world_ms FROM society_receipts WHERE actor='' AND command='initial-national-world' AND delta=0 AND ((request_id='national-initial-world.formal.v1' AND version=1) OR (request_id='national-initial-world.formal.v2' AND version=2)) ORDER BY version DESC LIMIT 1)e WHERE w.singleton=1 AND json_extract(w.body,'$.format')=2`;
+const readApproval=(db,s)=>read(db,'SELECT * FROM world63_address_inventory_approval_v1 WHERE epoch_id=? AND epoch_at=? AND approval_id=?',s.epochId,s.epochAt,s.approvalId);
+const readRevoked=(db,s)=>read(db,'SELECT 1 revoked FROM world63_address_inventory_revocation_v1 WHERE epoch_id=? AND epoch_at=? AND approval_id=?',s.epochId,s.epochAt,s.approvalId);
+const readGroup=(db,s,offset)=>read(db,'SELECT * FROM world63_address_inventory_group_v1 WHERE epoch_id=? AND epoch_at=? AND approval_id=? AND group_offset=?',s.epochId,s.epochAt,s.approvalId,offset);
+const readRegistry=(db,s,home)=>read(db,'SELECT * FROM world63_residential_unit_registration_v1 WHERE epoch_id=? AND epoch_at=? AND home_id=?',s.epochId,s.epochAt,home);
+const currentHead=async(db,s)=>same(await read(db,headSQL),s,pinFields);
+const childId=async(s,home)=>sha([s.approvalId,s.manifestSha,home]);
+function validScope(s,m,now){
+ return exact(s,fields)&&s.domain===domain&&s.basis===basis&&K(s.approvalId)&&/^address-inventory-[A-Za-z0-9_.:-]+$/.test(s.approvalId)&&K(s.issuerKeyId)&&
+  s.manifestSha===reviewManifestSha&&s.manifestSha===m.manifestSha&&s.catalogueProofSha===m.catalogueSha&&s.geometryDigest===m.geometryDigest&&s.packedSha===m.packedSha&&same(s,m.pin,pinFields)&&
+  s.maxHomes===m.clearCandidates&&s.maxHomes===5743&&s.groupCount===m.groups.length&&s.groupCount===90&&N(s.issuedAt)&&N(s.expiresAt)&&s.issuedAt<=now&&now<s.expiresAt&&s.expiresAt-s.issuedAt<=86400000;
+}
+async function verifySignature(deps,keyId,kind,message,sig){
+ if(!K(keyId)||!SIG.test(sig))return false;
+ const issuer=await deps.readTrustedIssuer(keyId,kind);
+ return issuer?.valid===true&&!!issuer.publicKey&&await crypto.subtle.verify('Ed25519',issuer.publicKey,unhex(sig),message);
+}
+function scopeMatchesRow(r,s,sig){
+ return !!r&&r.epoch_id===s.epochId&&r.epoch_at===s.epochAt&&r.approval_id===s.approvalId&&r.issuer_key_id===s.issuerKeyId&&r.manifest_sha===s.manifestSha&&r.geometry_digest===s.geometryDigest&&r.world_version===s.worldVersion&&r.world_ms===s.worldMs&&r.max_homes===s.maxHomes&&r.group_count===s.groupCount&&r.issued_at===s.issuedAt&&r.expires_at===s.expiresAt&&r.scope_json===canonical(s)&&r.signature_hex===sig;
+}
+async function existingReceipt(deps,s,row,tuple){
+ if(!row)return null;const [homeId,geometrySha,sleep]=tuple,id=await childId(s,homeId);
+ if(row.batch_approval_id!==s.approvalId||row.issuer_key_id!==s.issuerKeyId||row.home_id!==homeId||row.geometry_sha!==geometrySha||row.verified_sleeping_places!==sleep||
+  row.world_version!==s.worldVersion||row.catalogue_proof_sha!==s.catalogueProofSha||row.grant_id!=='address-reg-'+id||row.decision_receipt!=='address-decision-'+id||row.issued_at<s.issuedAt||row.expires_at>s.expiresAt||row.registered_at<row.issued_at||row.registered_at>=row.expires_at)return false;
+ const p={domain:childDomain,basis,grantId:row.grant_id,decisionReceipt:row.decision_receipt,issuerKeyId:row.issuer_key_id,batchApprovalId:row.batch_approval_id,
+  epochId:s.epochId,epochAt:s.epochAt,worldVersion:s.worldVersion,issuedAt:row.issued_at,expiresAt:row.expires_at,homeId,geometrySha,catalogueProofSha:s.catalogueProofSha};
+ return await verifySignature(deps,s.issuerKeyId,'register',deps.registrationGrantBytes(p),row.signature_hex)&&row.grant_hash===await sha([p,row.signature_hex]);
+}
+const tupleFor=r=>[r.homeId,r.geometrySha,r.sleepingPlacesVerified];
+const exactTuples=(a,b)=>canonical(a)===canonical(b);
+function batchCurrent(current,s,group){
+ return current?.readOnly===true&&current.scope==='bounded-existing-physical-floor-preflight'&&same(current.pin,s,pinFields)&&current.geometryDigest===s.geometryDigest&&current.offset===group.offset&&current.stats?.scanned===group.count&&current.registrationOrAssignmentWrites===0&&Array.isArray(current.clearCandidates);
+}
+export function createAddressInventoryOwner(deps,authority){
+ if(authority!==addressInventoryOwnerAuthority||!deps||!['authorizeOwner','readTrustedIssuer','signChildGrant','registrationGrantBytes','createRegistryOwner','readInventoryPreflight','readWorldGeometry','verifyGeometry','verifyGroupReview'].every(k=>typeof deps[k]==='function')||!deps.catalogue?.get)return null;
+ const db=deps.db,clock=deps.now??(()=>Date.now()),m=deps.manifest;
+ async function gate(env,context){
+  if(env?.WORLD63_ADDRESS_ONLY_MODE!==mode||env.XILE_DB!==db||(await deps.authorizeOwner(env,context))!==true)return false;
+  if(!m||m.manifestSha!==reviewManifestSha||m.domain!==childDomain||m.basis!==basis||m.approvalPresent!==false||m.grantReady!==0||m.registrationWrites!==0||m.assignmentWrites!==0||m.catalogueSha!==deps.catalogue.proofSha||m.clearCandidates!==5743||m.groups?.length!==90)return false;
+  const {manifestSha,...body}=m;
+  return await sha(body)===manifestSha;
+ }
+ async function verifiedStored(s){
+  const r=await readApproval(db,s);if(!r||!validScope(s,m,clock())||!scopeMatchesRow(r,s,r.signature_hex)||r.scope_hash!==await sha([s,r.signature_hex])||
+   !await verifySignature(deps,s.issuerKeyId,'address-inventory-scope',bytes(s),r.signature_hex)||await readRevoked(db,s))return null;
+  return r;
+ }
+ async function activeFence(s,scopeHash){
+  const t=clock();
+  if(!validScope(s,m,t))return false;
+  // Signature and manifest were verified once for this immutable scope. A
+  // single current durable fence detects revocation/head change on each child;
+  // the INSERT trigger repeats these guards atomically.
+  const r=await read(db,`WITH head AS (${headSQL}) SELECT 1 ok FROM world63_address_inventory_approval_v1 a,head h
+   WHERE a.epoch_id=? AND a.epoch_at=? AND a.approval_id=? AND a.scope_hash=?
+   AND h.epochId=a.epoch_id AND h.epochAt=a.epoch_at AND h.worldVersion=a.world_version AND h.worldMs=a.world_ms
+   AND ? >=a.issued_at AND ?<a.expires_at
+   AND NOT EXISTS(SELECT 1 FROM world63_address_inventory_revocation_v1 r WHERE r.epoch_id=a.epoch_id AND r.epoch_at=a.epoch_at AND r.approval_id=a.approval_id)`,
+   s.epochId,s.epochAt,s.approvalId,scopeHash,t,t);
+  return r?.ok===1;
+ }
+ async function activate(env,context,{scope:s,signature}={}){
+  try{
+   if(!await gate(env,context)||!validScope(s,m,clock())||!await verifySignature(deps,s.issuerKeyId,'address-inventory-scope',bytes(s),signature))return fail('owner-or-scope-unverified');
+   const prior=await readApproval(db,s),scopeHash=await sha([s,signature]);
+   if(prior)return scopeMatchesRow(prior,s,signature)&&prior.scope_hash===scopeHash&&!await readRevoked(db,s)?{ok:true,replayed:true,approvalWrites:0,registrationWrites:0,assignmentWrites:0}:fail('scope-conflict-or-revoked');
+   if(!await currentHead(db,s))return fail('world-pin-changed');
+   const g=m.groups[0],p=await deps.readInventoryPreflight(env,{pin:m.pin,offset:0,limit:g.count});
+   if(!await deps.verifyGroupReview(m,0,p))return fail('first-group-preflight-changed');
+   const t=clock();if(!validScope(s,m,t)||!await currentHead(db,s))return fail('scope-or-world-changed');
+   try{await db.prepare('INSERT INTO world63_address_inventory_approval_v1 VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)').bind(s.epochId,s.epochAt,s.approvalId,s.issuerKeyId,s.manifestSha,s.geometryDigest,s.worldVersion,s.worldMs,s.maxHomes,s.groupCount,s.issuedAt,s.expiresAt,t,canonical(s),signature,scopeHash).run()}catch{}
+   const saved=await readApproval(db,s);
+   return scopeMatchesRow(saved,s,signature)&&saved.scope_hash===scopeHash?{ok:true,approvalWrites:1,registrationWrites:0,assignmentWrites:0,scopeHomes:s.maxHomes,groups:s.groupCount}:fail('approval-cas-conflict');
+  }catch{return fail('scope-unavailable')}
+ }
+ async function registerGroup(env,context,{scope:s,offset}={}){
+  let added=0,priorCount=0;
+  const stop=code=>({...fail(code),registrationWrites:added,previouslyRegistered:priorCount,partial:added>0});
+  try{
+   if(!await gate(env,context)||!N(offset)||offset%64!==0)return stop('owner-or-active-scope-unverified');
+   const active=await verifiedStored(s);if(!active)return stop('owner-or-active-scope-unverified');
+   const group=m.groups.find(g=>g.offset===offset);if(!group||group.count>64||group.candidateCount<1||group.candidateCount>64)return stop('group-outside-scope');
+   if(!await currentHead(db,s))return stop('world-pin-changed');
+   let journal=await readGroup(db,s,offset),tuples;
+   const current=await deps.readInventoryPreflight(env,{pin:m.pin,offset,limit:group.count});
+   if(!batchCurrent(current,s,group))return stop('current-group-unverified');
+   if(!journal){
+    if(!await deps.verifyGroupReview(m,offset,current))return stop('group-digest-or-rights-changed');
+    tuples=current.clearCandidates.map(tupleFor);const planHash=await sha([s.manifestSha,offset,tuples]);
+    if(!await activeFence(s,active.scope_hash))return stop('scope-or-world-changed');
+    try{await db.prepare('INSERT INTO world63_address_inventory_group_v1 VALUES(?,?,?,?,?,?,?,?,?)').bind(s.epochId,s.epochAt,s.approvalId,offset,group.candidateDigest,tuples.length,canonical(tuples),planHash,clock()).run()}catch{}
+    journal=await readGroup(db,s,offset);
+    if(!journal||journal.plan_hash!==planHash||journal.entries_json!==canonical(tuples))return stop('group-plan-cas-conflict');
+   }
+   tuples=JSON.parse(journal.entries_json);
+   if(!Array.isArray(tuples)||journal.group_digest!==group.candidateDigest||journal.candidate_count!==group.candidateCount||tuples.length!==group.candidateCount||
+    await sha(tuples)!==group.candidateDigest||journal.plan_hash!==await sha([s.manifestSha,offset,tuples]))return stop('journal-unverified');
+   const pending=[];
+   const priorRows=await all(db,"SELECT * FROM world63_residential_unit_registration_v1 WHERE epoch_id=? AND epoch_at=? AND home_id IN (SELECT value FROM json_each(?))",s.epochId,s.epochAt,JSON.stringify(tuples.map(t=>t[0])));
+   const priorByHome=new Map(priorRows.map(r=>[r.home_id,r]));
+   for(const tuple of tuples){
+    const r=priorByHome.get(tuple[0]),checked=await existingReceipt(deps,s,r,tuple);
+    if(checked===false)return stop('existing-registration-conflict');
+    if(checked===true)priorCount++;else pending.push(tuple);
+   }
+   if(!exactTuples(current.clearCandidates.map(tupleFor),pending)||current.clearCandidates.some(r=>r.approved!==false||r.legalVacancy!==null))return stop('pending-rights-changed');
+   if(!pending.length)return {ok:true,replayed:true,registrationWrites:0,assignmentWrites:0,previouslyRegistered:priorCount,remaining:0};
+   const top=await deps.readWorldGeometry(env,m.pin);
+   if(!top||!same(top,s,pinFields)||top.geometryDigest!==s.geometryDigest)return stop('geometry-or-world-changed');
+   const geometry=new Map();
+   for(const [homeId,gsha,sleep] of pending){
+    const row=await deps.catalogue.get(homeId);
+    if(!row||row.geometrySha!==gsha)return stop('catalogue-changed');
+    const live=await deps.verifyGeometry(top.map,row,m.pin);
+    if(!live?.verified||live.homeId!==homeId||live.geometrySha!==gsha||live.sleepingPlacesVerified!==sleep||live.worldVersion!==s.worldVersion||live.epochId!==s.epochId||live.epochAt!==s.epochAt||live.currentlyResidential!==true||live.safeDoorAndStairs!==true)return stop('geometry-unverified');
+    geometry.set(homeId,live);
+   }
+   let authorized=null;
+   const registry=deps.createRegistryOwner({
+    db,catalogue:deps.catalogue,now:clock,
+    quotaOwner:{prepareQuotaUse:()=>null},readAdmittedGenerated:async()=>null,
+    readTrustedIssuer:(key,kind)=>key===s.issuerKeyId&&kind==='register'?deps.readTrustedIssuer(key,kind):null,
+    readLiveGeometry:async q=>q.epochId===s.epochId&&q.epochAt===s.epochAt&&q.worldVersion===s.worldVersion?geometry.get(q.homeId)??null:null,
+    readLegalDecision:async (p,kind)=>{
+     if(kind!=='register'||!authorized||canonical(p)!==canonical(authorized)||!await activeFence(s,active.scope_hash))return null;
+     return {valid:true,decisionReceipt:p.decisionReceipt,homeId:p.homeId,basis:p.basis,worldVersion:p.worldVersion};
+    }
+   });
+   for(const tuple of pending){
+    const [homeId,gsha]=tuple;
+    if(!await activeFence(s,active.scope_hash))return stop('scope-or-world-changed');
+    const existing=await existingReceipt(deps,s,await readRegistry(db,s,homeId),tuple);
+    if(existing===false)return stop('existing-registration-conflict');if(existing===true){priorCount++;continue;}
+    const id=await childId(s,homeId),issuedAt=clock(),expiresAt=Math.min(s.expiresAt,issuedAt+3600000);
+    if(issuedAt<s.issuedAt||expiresAt<=issuedAt)return stop('scope-expired');
+    const child={domain:childDomain,basis,grantId:'address-reg-'+id,decisionReceipt:'address-decision-'+id,issuerKeyId:s.issuerKeyId,batchApprovalId:s.approvalId,epochId:s.epochId,epochAt:s.epochAt,worldVersion:s.worldVersion,issuedAt,expiresAt,homeId,geometrySha:gsha,catalogueProofSha:s.catalogueProofSha};
+    const childBefore=canonical(child);const signed=await deps.signChildGrant(Object.freeze({...s}),Object.freeze({...child}));const signature=signed?.signature??signed;
+    if(canonical(child)!==childBefore||!exact(child,childFields)||!await verifySignature(deps,s.issuerKeyId,'register',deps.registrationGrantBytes(child),signature))return stop('child-signature-unverified');
+    authorized=child;
+    const result=await registry.register({grant:child,signature},deps.registryAuthority);
+    authorized=null;
+    const saved=await existingReceipt(deps,s,await readRegistry(db,s,homeId),tuple);
+    if(saved!==true)return stop(result?.code??'registration-result-unverified');
+    if(result?.writes===1)added++;else priorCount++;
+   }
+   return {ok:true,registrationWrites:added,assignmentWrites:0,previouslyRegistered:priorCount,remaining:0,offset};
+  }catch{return stop('registration-unavailable')}
+ }
+ async function revoke(env,context,{scope:s,grant,signature}={}){
+  try{
+   if(!await gate(env,context)||!await verifiedStored(s)||!exact(grant,['domain','epochId','epochAt','approvalId','issuerKeyId','revokedAt','reason'])||
+    grant.domain!=='world63-address-inventory-revocation-v1'||!same(grant,s,['epochId','epochAt','approvalId','issuerKeyId'])||!N(grant.revokedAt)||grant.revokedAt>clock()||!K(grant.reason)||
+    !await verifySignature(deps,s.issuerKeyId,'address-inventory-revoke',bytes(grant),signature))return fail('revocation-unverified');
+   try{await db.prepare('INSERT INTO world63_address_inventory_revocation_v1 VALUES(?,?,?,?,?,?,?)').bind(s.epochId,s.epochAt,s.approvalId,s.issuerKeyId,grant.revokedAt,canonical(grant),signature).run()}catch{}
+   const r=await readRevoked(db,s);return r?{ok:true,revoked:true,existingRegistrationsPreserved:true,registrationWrites:0,assignmentWrites:0}:fail('revocation-unavailable');
+  }catch{return fail('revocation-unavailable')}
+ }
+ return Object.freeze({activate,registerGroup,revoke});
+}
