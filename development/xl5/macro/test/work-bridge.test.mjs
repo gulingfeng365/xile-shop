@@ -44,3 +44,26 @@ test('settled shifts replace the forecast in #26 payroll, output capacity and fo
     t.diagnostic(JSON.stringify({shifts:q.shifts,gross:q.gross,profit:country.profit,nominal:country.nominal}));
   },adaptEngine);
 });
+
+test('full occupancy does not borrow from future revenue to fund payroll or grant occupied seats twice',
+ {skip:available()?false:'requires #26'},async t=>{
+  const {closeAttendance}=await import('../src/paid-report.mjs');
+  await withEngine(async ctx=>{
+    const p=await calibration(ctx.source),q=sample(p);
+    for(const [i,d] of p.districts.entries()){
+      const r=q.rows[i];
+      r.active=r.payees=d.jobs;r.shifts=40*d.jobs;
+      r.gross=prorate(sum(p.rows.filter(f=>f.district===d.id),f=>payroll(f,f.seats)),40,44);
+    }
+    for(const k of ['active','payees','shifts','gross'])q[k]=sum(q.rows,r=>r[k]);
+    const s=closeAttendance(ctx,p,q,r=>r===q);
+    t.diagnostic(JSON.stringify({gross:q.gross,profit:s.country.profit}));
+    assert.equal(s.country.employed,12678963);
+    assert.equal(s.country.wageShifts,507158520);
+    assert.equal(s.country.payroll,q.gross);
+    assert.equal(s.restored,true);
+    assert.equal(s.industries.length,4);
+    assert.ok(s.industries.every(i=>i.losses===0&&i.costsUncovered===0&&i.wagesUncovered===0));
+    assert.throws(()=>closeAttendance(ctx,p,q,()=>false));
+  },adaptEngine);
+});
