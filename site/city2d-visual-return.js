@@ -27,12 +27,17 @@ export function preferLocalPose(local,incoming,origin=null){
  return usable(incoming)?incoming:usable(origin)?origin:null;
 }
 
-function normalizePose(p,walkable){
+function normalizePose(p,walkable,lakewalkable=()=>false){
  if(!p||p.mode!=='national-63'||!coord(p.x)||!coord(p.y))return null;
  if(p.version===1&&p.scene==='street'){
   return walkable(p.x,p.y)?{version:1,mode:'national-63',scene:'street',x:p.x,y:p.y}:null;
  }
  if(p.version!==2)return null;
+ // An explicitly local lake camera is not an ordinary walk, route or ride.
+ if(p.scene==='lake'){
+  if(!Number.isSafeInteger(p.lakeKey)||p.lakeKey<=0||!lakewalkable(p.x,p.y,p.lakeKey))return null;
+  return {version:2,mode:'national-63',scene:'lake',x:p.x,y:p.y,lakeKey:p.lakeKey,at:p.at};
+ }
  if(p.scene==='indoor'){
   if(!indoorScene(p.locationId)||!Number.isFinite(p.floor)||p.floor<1)return null;
   return {version:2,mode:'national-63',scene:'indoor',x:p.x,y:p.y,locationId:p.locationId,floor:p.floor,
@@ -48,7 +53,7 @@ function normalizePose(p,walkable){
 
 // Scope must come from the authenticated national view. The browser stores
 // only its own last camera pose, not authority or identity.
-export function visualReturnMemory({storage,walkable,now=()=>performance.now()}){
+export function visualReturnMemory({storage,walkable,lakewalkable=()=>false,now=()=>performance.now()}){
  let first=null,active=null,changed=false,lastAt=-Infinity,lastPoint='',restored=null;
  const validStreet=p=>p?.version===1&&p.mode==='national-63'&&p.scene==='street'&&
    coord(p.x)&&coord(p.y)&&walkable(p.x,p.y);
@@ -58,7 +63,7 @@ export function visualReturnMemory({storage,walkable,now=()=>performance.now()})
   // accepted pose, and no position write: observe still validates walkability.
   geometryCandidate(scope){
    if(!validScope(scope)||changed||first&&scope!==first)return null;
-   try{return normalizePose(JSON.parse(storage().getItem(prefix+scope)),()=>true)}catch{return null}
+   try{return normalizePose(JSON.parse(storage().getItem(prefix+scope)),()=>true,()=>true)}catch{return null}
   },
   observe(scope){
    if(!validScope(scope)){active=null;return null}
@@ -68,7 +73,7 @@ export function visualReturnMemory({storage,walkable,now=()=>performance.now()})
    if(first)return null;
    first=scope;
    try{
-    const saved=normalizePose(JSON.parse(storage().getItem(prefix+scope)),walkable);
+    const saved=normalizePose(JSON.parse(storage().getItem(prefix+scope)),walkable,lakewalkable);
     if(saved){restored=saved;lastPoint=saved.x+'/'+saved.y;return {x:saved.x,y:saved.y}}
    }catch{/* Storage unavailable or invalid. Do not guess. */}
    return null
@@ -88,7 +93,7 @@ export function visualReturnMemory({storage,walkable,now=()=>performance.now()})
   },
   rememberPose(pose,force=false){
    if(!active||changed||!pose)return false;
-   const next=normalizePose({version:2,mode:'national-63',at:Date.now(),...pose},walkable);
+   const next=normalizePose({version:2,mode:'national-63',at:Date.now(),...pose},walkable,lakewalkable);
    if(!next)return false;
    const key=[next.scene,next.locationId||'',next.floor||'',next.x,next.y].join('/');
    const at=now();
