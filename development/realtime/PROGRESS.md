@@ -207,3 +207,9 @@ CITY_NATIONAL=1 node --test --test-isolation=none test/receipts.test.mjs ../soci
 接续 0aa6d04c。本地同一区域达到 96 个连接时，一轮共用位置格和可复用的排序空间。每个观察者分别进行房间、权限、可见性、互动优先级、远近档滞回和密度统计。用有界堆选普通近景，保留直接互动对象，未选中的角色仍按人数显示。多区与外部订阅继续走原版本及归属核验。batched:false 可恢复原算法。
 
 本目录 CITY_NATIONAL=1 node --test --test-isolation=none test/{plaza,interest,pressure,subscriptions,region,routine-feed}.test.mjs 22/22。原算法逐帧对照含千人 85 轮移动、增减、遮挡、换档及 104 个观察者同距排序，展示逐项一致。两支队伍共 2,000 次移交后订阅清零。node fixtures/crowd-benchmark.mjs 1000 24 0 12 及末两参数 1 12，原/新算法同预算预热 2 轮后各 12 个样本，含编码、不含收包渲染，平均每轮 2,320,921 字节相同。P50 880.75 → 106.05ms，P95 1102.31 → 375.17ms，结束进程常驻 570,527,744 → 259,862,528 字节。另一次 32 轮批处理 P50 106.48、P95 142.40ms。有长尾，未达千人稳态验收。下一步集中上线退场、分区和实际套接字复验。
+
+## S3/S5 · LIFE-10、MASS-04/09/10 高频登录与清理 · 16:22 UTC
+
+接续 03f54153。src/worker.mjs 在私有区域对象用 16ms 窗口合并同批成员进出后的可见性重算。src/region.mjs 仍立即注销旧连接，客户端收到首帧前禁止发送动作。最后一人离开清理待发任务。业务回执及撤权不进合并队列。撤掉 membership 参数恢复原逐次首帧。
+
+本目录 CITY_NATIONAL=1 node --test --test-isolation=none test/{region,plaza,pressure,membership,channel}.test.mjs 17/17。1,000 人同轮握手仅一次重算，每人计到另外 999 人。Node 内存协议首轮含序列化及测试接收端解析 268.25ms。500 人同时离场另 1 人替换旧设备，余下每人 499 人，最终队列和连接清零。300 次无效握手未额外触发重算。配置 MINIFLARE_PACKAGE 和 XLRT_REAL=1，运行同参数 test/worker.test.mjs 1/1，两区真实 WebSocketPair、原登录离线访客，6 次授权读、正式写 0。隔离脚本 19,362 字节，SHA-256 9a3a7f9c7e0f6eaa22e57eaf7b7bdfa4cd5141f5daf148341ea2d6484e892e6b。未将 1,000 个内存连接作为真实 WS 测试。下一步同区长稳与正常、弱网分档。

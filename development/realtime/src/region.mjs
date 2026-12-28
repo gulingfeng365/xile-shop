@@ -15,11 +15,11 @@ function nearby(c,peers){
 // view supplied by the owning service, never a per-frame SQL lookup.
 export class Region{
  constructor({key,bounds,current,now,wall=Date.now,id=generation,project=nearby,
-  same=identical,release=()=>{},accept=()=>true,extend=null,maximum=1500,bytesPerSecond=96*1024*1024,lagLimit=32}){
+  same=identical,release=()=>{},membership=null,accept=()=>true,extend=null,maximum=1500,bytesPerSecond=96*1024*1024,lagLimit=32}){
   if(!key||typeof current!=='function'||typeof now!=='function')throw Error('missing owner');
   this.key=key;this.bounds=bounds;this.current=current;this.id=id;this.epoch=id();
   this.clock=now;this.wall=wall;this.time=now();
-  this.release=release;this.project=project;this.same=same;this.accept=accept;this.extend=extend;
+  this.membership=membership;this.release=release;this.project=project;this.same=same;this.accept=accept;this.extend=extend;
   this.maximum=maximum;this.members=new Map();this.connections=new Set();
   this.limit=new Budget(this.time,30000,6000);
   this.lagLimit=lagLimit;this.deferred=new Set();
@@ -65,7 +65,9 @@ export class Region{
  close(c,reason='offline'){
   if(c.closed)return;
   c.closed=true;this.connections.delete(c);
-  if(this.members.get(c.actor.alias)===c)this.members.delete(c.actor.alias);
+  if(this.members.get(c.actor.alias)===c){
+   this.members.delete(c.actor.alias);this.membership?.(this);
+  }
   c.views.clear();c.interest?.reset();this.deferred.delete(c);this.stats.closed++;
   try{this.release(c)}catch{this.stats.rejected++}
   try{
@@ -114,9 +116,10 @@ export class Region{
    }
    c.ready=true;c.expires=now+LEASE_MS;
    this.members.set(c.actor.alias,c);
+   if(this.membership){this.membership(this);return true}
    return this.snapshot(c,true);
   }
-  if(q.generation!==c.generation||q.last>c.number)return this.reject(c,'stale');
+  if(!c.number||q.generation!==c.generation||q.last>c.number)return this.reject(c,'stale');
   c.seen=Math.max(c.seen,q.last);c.expires=now+LEASE_MS;
   if(c.frozen&&!['ping','pong','resync'].includes(q.type)){
    this.stats.rejected++;
@@ -147,7 +150,7 @@ export class Region{
   if(c.wire.bufferedAmount>MAX_DOWN*2){this.close(c,'overload');return false}
   if(!full&&(lag>=this.lagLimit||c.wire.bufferedAmount>MAX_DOWN/2))return this.defer(c,at);
   const repair=c.delayed!==null;
-  full=full||repair;
+  full=full||repair||c.number===0;
   // Filter expiring peers even between scheduled sweeps.
   if(!swept)this.expire(at);
   let visible;
