@@ -1,0 +1,74 @@
+{
+  "mainBefore": "884241e8a791df49a3da105ae9573b6a3e4d1567caae771f7c14dfb625946c47",
+  "mainAfter": "b3f6f80ad54ec4663235df4cd67b90f676663654e7b137eda827935469d6d615",
+  "active": [
+    {
+      "version_id": "d4aa88ac-1245-489f-9188-4ae794feb1ec",
+      "percentage": 100
+    }
+  ],
+  "modules": 43,
+  "unchangedModules": 42,
+  "assets": 267,
+  "assetsUnchanged": 264,
+  "owner": {
+    "name": "world63-address-inventory-control.mjs",
+    "sha": "326a50b37df5eb2a5bf64999a736ef9082a934cabb60e19477a50d97b292265e"
+  },
+  "bindings": {
+    "count": 76,
+    "hash": "a5ba8c2c9c5ef2983124b71a2ef39bc2b37ace351c0266d9729eea923168906e"
+  },
+  "signed66": {
+    "count": 66,
+    "rawAndGzipIdentical": true,
+    "digest": "9e420ba7efd33acb68aefecd4e31869886e7908b48cbb5d515a0f8457a0ce228"
+  },
+  "candidateAssets": {
+    "/city2d-society.js": {
+      "before": "d177396e343c0e3e5a27262b76c7c0f70226b2db3229360846ab16239f391407",
+      "after": "b32b9b51bda70f36410267265c7b2919fceaeff1090ace10ab712b985541f05a"
+    },
+    "/city2d.js": {
+      "before": "6b8cc5fef749b81bbdc74ddf09996ec038ecf48042fdd644304d5dbee79874d4",
+      "after": "a88fa46ae732b17642e21025cf52be9ec789dd9d8563a1078d77703c85b74e63"
+    },
+    "/open-world.html": {
+      "before": "4d1b0afb740af6ff20d3042166b747d63385c07b0d67349aefe2c2e7dfcd8bba",
+      "after": "7759b985c8296fd6097ae54d65a81a6662b142894e990bd2a45233b0b0480d20"
+    }
+  },
+  "jobOwnerSha": "ee6169cf1296c7001c75831e5230de81f23ee92156d89ea646146d1898aa46a8",
+  "exactInverse": true,
+  "productionWrites": 0,
+  "sourceBaseline": "df9f7d64ef055fa51ee71226381734b749f8b79e",
+  "originalPR": 1010,
+  "sourceOriginal": "845a66de29f20638dd7c1367a875e6da8baea78e",
+  "excluded": [
+    1042,
+    1118,
+    1213
+  ],
+  "ownerProof": {
+    "apply": "7c6da4c09ad150e8af7dfc64de182d02423d27b8d54c3611e95d9dea45fe9bcb",
+    "gate": "04781cca5430a85a912dc33f19fc3c3222e916049af54f57d430fecabbfcc2cf",
+    "ownProjection": "4e0f7061cbe159f3c1aa6af716f53d49a088b87146c2b284991f68c64a7357ad",
+    "actorDefault": "326effb856e2634da31e8d7789341b6e81f4c95f9cd240e4f50568bdb97781c5"
+  },
+  "native": {
+    "node": "v24.24.0",
+    "passed": 5,
+    "failed": 0,
+    "ownerGateCombinations": 180,
+    "fullActualPublicHostSyntax": true,
+    "combinedFourCandidateHostCompatibility": {
+      "before": "b893188d5f8dc66907a31d65dc3505c50c475e2b4ab37d17067afc6291655cc8",
+      "after": "de14392561b666120aa8042bb89a7ccc887b744196a271289caf5d43c68db423",
+      "syntax": true,
+      "inverse": true
+    },
+    "officialBrowser": false
+  },
+  "newFormalAuthority": false,
+  "notDeployment": true
+}
