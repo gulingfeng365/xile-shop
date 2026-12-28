@@ -1,0 +1,172 @@
+{
+  "rail": {
+    "activity": "8cb35412de33859d25e6df569b1dbddafc7ad039356dd5905436eaf991dd0bfe",
+    "railBindingsAbsent": true,
+    "economy": "3f46d6fb1da53ee97a6b5f9fe07b3d0ce9f517e426b9ff8e8d5bb77ccd25727c",
+    "family": "eb39d37ceee353e0b0e69d79be351482e318d8ee9e6384d4a677778092d3e20a",
+    "signed66": {
+      "count": 66,
+      "rawAndGzipIdentical": true,
+      "digest": "9e420ba7efd33acb68aefecd4e31869886e7908b48cbb5d515a0f8457a0ce228"
+    },
+    "baseSha": "bd3349ee61b6cfdf0a561644d71c8aa9a5a808c6ebb9712708ad405555d8ea04",
+    "candidateMain": "a27ba50da7f6bbd93613981d60070bc3e2b380b719c14d3ce965bea00bf158a2",
+    "version": "12cfda4c-11f9-4ff3-88d3-5abe10fdc57f",
+    "deployment": "14b54539-b513-47d3-831a-22bd06718a23",
+    "modules": 52,
+    "unchangedModules": 51,
+    "assetsBefore": 267,
+    "assetsAfter": 271,
+    "unchangedOldAssets": 264,
+    "changedExisting": [
+      "/city2d-transit.js",
+      "/city2d.js",
+      "/open-world.html"
+    ],
+    "added": [
+      "/city2d-rail-spines.js",
+      "/city2d-rail-express.js",
+      "/city2d-rail-timetable.js",
+      "/city2d-rail-express-panel.js"
+    ],
+    "bindingHash": "a5ba8c2c9c5ef2983124b71a2ef39bc2b37ace351c0266d9729eea923168906e",
+    "bindings": 76,
+    "owner": {
+      "name": "world63-address-inventory-control.mjs",
+      "sha": "326a50b37df5eb2a5bf64999a736ef9082a934cabb60e19477a50d97b292265e"
+    },
+    "exactInverse": true,
+    "rawHashes": {
+      "/city2d-transit.js": "e9018843b0e568c5e74c4a7d4567c69e17a5f866a4d6c794e6050ad99d4c8d9c",
+      "/city2d.js": "82cfda741f93783006accad734d13b751c4011ad76278b2c20a112229dd5a653",
+      "/open-world.html": "9f7a038714a9eae38aa292234f1e414882355e8f5d346c46b1cb31acf360dced",
+      "/city2d-rail-spines.js": "1e1e72f9bb878f551e011d61623e97927fd688cc1f7c4b4fc1f3d14b59f4b6e5",
+      "/city2d-rail-express.js": "d167f28113705b62f84c22ecdf1de03a34da5ffef70533c76edfd0a025e9f928",
+      "/city2d-rail-timetable.js": "bbcac1333b14314195f77dd176107222bee173c9e094975e5791f1848323b12f",
+      "/city2d-rail-express-panel.js": "d498992419bedc3f00bb2c018d90e4c2c0a9d5fa0a639e5f69189e6dabf7f07d"
+    },
+    "productionWrites": 0
+  },
+  "four": {
+    "mainBefore": "bd3349ee61b6cfdf0a561644d71c8aa9a5a808c6ebb9712708ad405555d8ea04",
+    "mainAfter": "843d19291a6c3a53c5c17b2c62c6534882666460acbbed176f4e04de98fad5ff",
+    "version": "12cfda4c-11f9-4ff3-88d3-5abe10fdc57f",
+    "deployment": "14b54539-b513-47d3-831a-22bd06718a23",
+    "modules": 52,
+    "unchangedModules": 51,
+    "assets": 267,
+    "assetsUnchanged": 263,
+    "owner": {
+      "name": "world63-address-inventory-control.mjs",
+      "sha": "326a50b37df5eb2a5bf64999a736ef9082a934cabb60e19477a50d97b292265e"
+    },
+    "bindings": {
+      "count": 76,
+      "hash": "a5ba8c2c9c5ef2983124b71a2ef39bc2b37ace351c0266d9729eea923168906e"
+    },
+    "signed66": {
+      "count": 66,
+      "rawAndGzipIdentical": true,
+      "digest": "9e420ba7efd33acb68aefecd4e31869886e7908b48cbb5d515a0f8457a0ce228"
+    },
+    "candidateAssets": {
+      "/city2d-visual-return.js": {
+        "before": "1d45b321fa3994490fd66a7ac55f1565ce14b9f026b0a9b716d4aedc30f89a29",
+        "after": "51313a3183301161261c58cd2455e4ebf1a1c9dec218482d53cf6342da0f70f6",
+        "oldGzipSha": "63d161c7d6cb086ccf92c5beb938e38849cde1749572f56b300be89b0e4ff4fc",
+        "newGzipSha": "5bb0e57ea5aefb24872fda2f806743fa576244f22eb9246d4e0609549f1af8f1"
+      },
+      "/city2d-society.js": {
+        "before": "d177396e343c0e3e5a27262b76c7c0f70226b2db3229360846ab16239f391407",
+        "after": "c0bfcf2d589596aae51a2bdd20011474768212fe29210d464436030cda2dc1be",
+        "oldGzipSha": "65c23e5a539f931dbf3310f659a9c16145be7a8ef52e78571f5ec9b4bd3d7bf3",
+        "newGzipSha": "38964e324839d9a3abc6626e49c18b007d9d007c74802d530fb16be42aafe341"
+      },
+      "/city2d.js": {
+        "before": "a22029e5896d2965923e68fb66b9164fd1645627b09565b9a12bec696441cddd",
+        "after": "c6c3d29f5a54ec4e465b29a443e3ae6886b7058bbbe48df0886d4b749934c2a1",
+        "oldGzipSha": "93e883f7a4c025a0d247c663ff5716ce39a152904b07d5ce6c309c052eac886c",
+        "newGzipSha": "458759399fc3d47e486e8c553b7f7a7e744cafb6d029358f9a146898b2d8fdcb"
+      },
+      "/open-world.html": {
+        "before": "b6a7bc9119326504111b02db32f8348ddf75e9d9c61e1eaf7d5a07761b762129",
+        "after": "0580ca97a53e2e277cb5c419bb81a3b6770b2591bd9229da854938d95d46560e",
+        "oldGzipSha": "2a05e29677dcaaec562bf4d1e38445541d8a335a245df55e7cae1fce9f46c9b8",
+        "newGzipSha": "fc60cd507489ae882fb2f0d63236503fe9d3cbb2b915ea68f7c8a28f2591d4a7"
+      }
+    },
+    "exactInverse": true,
+    "productionWrites": 0,
+    "tutorGuardEdits": 11,
+    "originalPromotionHash": "b32b9b51bda70f36410267265c7b2919fceaeff1090ace10ab712b985541f05a",
+    "originalLakeMemoHash": "51313a3183301161261c58cd2455e4ebf1a1c9dec218482d53cf6342da0f70f6",
+    "orderEquivalent": true
+  },
+  "combined": {
+    "mainBefore": "bd3349ee61b6cfdf0a561644d71c8aa9a5a808c6ebb9712708ad405555d8ea04",
+    "mainAfter": "53b091d1204bb34c899d88fd862d9cafad21cec0a14bf6fd87dbf44a1fcba242",
+    "railIntermediate": "a27ba50da7f6bbd93613981d60070bc3e2b380b719c14d3ce965bea00bf158a2",
+    "version": "12cfda4c-11f9-4ff3-88d3-5abe10fdc57f",
+    "deployment": "14b54539-b513-47d3-831a-22bd06718a23",
+    "modules": 52,
+    "unchangedModules": 51,
+    "assets": 271,
+    "changedExisting": [
+      "/open-world.html",
+      "/city2d-visual-return.js",
+      "/city2d.js",
+      "/city2d-transit.js",
+      "/city2d-society.js"
+    ],
+    "unchangedOriginal": 262,
+    "bindings": 76,
+    "bindingHash": "a5ba8c2c9c5ef2983124b71a2ef39bc2b37ace351c0266d9729eea923168906e",
+    "signed66": {
+      "count": 66,
+      "rawAndGzipIdentical": true,
+      "digest": "9e420ba7efd33acb68aefecd4e31869886e7908b48cbb5d515a0f8457a0ce228"
+    },
+    "exactInverse": true,
+    "railRawHashes": {
+      "/city2d-transit.js": "e9018843b0e568c5e74c4a7d4567c69e17a5f866a4d6c794e6050ad99d4c8d9c",
+      "/city2d.js": "82cfda741f93783006accad734d13b751c4011ad76278b2c20a112229dd5a653",
+      "/open-world.html": "9f7a038714a9eae38aa292234f1e414882355e8f5d346c46b1cb31acf360dced",
+      "/city2d-rail-spines.js": "1e1e72f9bb878f551e011d61623e97927fd688cc1f7c4b4fc1f3d14b59f4b6e5",
+      "/city2d-rail-express.js": "d167f28113705b62f84c22ecdf1de03a34da5ffef70533c76edfd0a025e9f928",
+      "/city2d-rail-timetable.js": "bbcac1333b14314195f77dd176107222bee173c9e094975e5791f1848323b12f",
+      "/city2d-rail-express-panel.js": "d498992419bedc3f00bb2c018d90e4c2c0a9d5fa0a639e5f69189e6dabf7f07d"
+    },
+    "fourAssetHashes": {
+      "/city2d-visual-return.js": {
+        "before": "1d45b321fa3994490fd66a7ac55f1565ce14b9f026b0a9b716d4aedc30f89a29",
+        "after": "51313a3183301161261c58cd2455e4ebf1a1c9dec218482d53cf6342da0f70f6",
+        "oldGzipSha": "63d161c7d6cb086ccf92c5beb938e38849cde1749572f56b300be89b0e4ff4fc",
+        "newGzipSha": "5bb0e57ea5aefb24872fda2f806743fa576244f22eb9246d4e0609549f1af8f1"
+      },
+      "/city2d-society.js": {
+        "before": "d177396e343c0e3e5a27262b76c7c0f70226b2db3229360846ab16239f391407",
+        "after": "c0bfcf2d589596aae51a2bdd20011474768212fe29210d464436030cda2dc1be",
+        "oldGzipSha": "65c23e5a539f931dbf3310f659a9c16145be7a8ef52e78571f5ec9b4bd3d7bf3",
+        "newGzipSha": "38964e324839d9a3abc6626e49c18b007d9d007c74802d530fb16be42aafe341"
+      },
+      "/city2d.js": {
+        "before": "82cfda741f93783006accad734d13b751c4011ad76278b2c20a112229dd5a653",
+        "after": "22af7b3e0845d807268ff3b15b2b943ebeef5a6ee154070022b7f47195a00d0d",
+        "oldGzipSha": "0f4aa7fd28de3e2b09601247e9ece7a4ff750306287d6e36e5066c3149a46d5f",
+        "newGzipSha": "d299ec34a8c94aec25eea8ace05a62a007586b06142d83fc7b01f9fdc951099c"
+      },
+      "/open-world.html": {
+        "before": "9f7a038714a9eae38aa292234f1e414882355e8f5d346c46b1cb31acf360dced",
+        "after": "c0485e464f9a42266218547239f3562c29ef8a9442cdadd90feaf23509655cd6",
+        "oldGzipSha": "be4bc8697fdd21bb8068c7c438a0f54127b709091152ef202832614daed565e1",
+        "newGzipSha": "7672abaa02f28665e005ed6e9c66001e8d86b2ca55831b6a8edece21fa5202ea"
+      }
+    },
+    "productionWrites": 0
+  },
+  "priorActualTests": {
+    "rail": "11/11 integrated HTTP + 1/1 completed work, exact source overlay preserved",
+    "four": "38/38 R850 extracted test; R858 asset preimage unchanged R859",
+    "combined": "Both exact source anchor inverse, cache references preserve rail additions and four assets. No live QA or production write."
+  }
+}
