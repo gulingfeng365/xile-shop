@@ -1138,9 +1138,9 @@ if(world63OwnerPlay){
   }
  },true);
 }
-let eyeTicket=0;
+let eyeTicket=0,eyeOpening=null;
 function closePerspective(){
- eyeTicket++;
+ eyeTicket++;eyeOpening=null;
  perspective?.dispose();perspective=null;eye.hidden=true;
  eyeToggle.textContent='第一人称';eyeToggle.setAttribute('aria-pressed','false');
  worldViewport.classList.remove('eye-level');clearInput();lastPaint='';
@@ -1155,6 +1155,7 @@ eyeToggle.onclick=async()=>{
  const realFullscreen=()=>document.fullscreenElement===worldViewport||mapPresentation?.native();
  if(!realFullscreen()&&!worldViewport.requestFullscreen){tell('当前浏览器不支持全屏第一人称。');return}
  const ticket=++eyeTicket;
+ eyeOpening=ticket;
  try{
   if(!realFullscreen())await worldViewport.requestFullscreen();
   if(!realFullscreen()||ticket!==eyeTicket)return;
@@ -1172,11 +1173,16 @@ eyeToggle.onclick=async()=>{
   eyeToggle.textContent='俯视地图';eyeToggle.setAttribute('aria-pressed','true');
   closeViewTools();worldViewport.classList.add('eye-level');lastPaint='';
  }catch{
-  closePerspective();tell('当前浏览器无法开启全屏。');
+  // A stale fullscreen/import failure must not close a newer camera.
+  if(ticket===eyeTicket){closePerspective();tell('当前浏览器无法开启全屏。')}
+ }finally{
+  if(eyeOpening===ticket)eyeOpening=null;
  }
 };
 document.addEventListener('fullscreenchange',()=>{
- if(document.fullscreenElement!==worldViewport&&!mapPresentation?.native()&&(perspective||worldViewport.classList.contains('eye-level')))closePerspective();
+ // Leaving fullscreen invalidates a still-loading perspective too. An
+ // old import must not resurrect first person after an unrelated re-entry.
+ if(document.fullscreenElement!==worldViewport&&!mapPresentation?.native()&&(eyeOpening!==null||perspective||worldViewport.classList.contains('eye-level')))closePerspective();
 });
 // Travel and camera are separate: only the presented view can restrict orbit.
 const canOrbit=()=>mapEntryPainted&&(!indoor()||!!exterior())&&!perspective&&
