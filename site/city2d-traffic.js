@@ -833,6 +833,9 @@ export function createRoadClearance(){
    const sameHeading=Math.cos(v.angle-prior.angle)>.995;
    if((v.brake||entry.queueClamp)&&sameHeading&&dx*Math.cos(prior.angle)+dy*Math.sin(prior.angle)<-.01){
     const held={...prior,brake:true};
+    // A red/closure queue clamp is not continued pedestrian contact.
+    // Keep the actual pose, but never carry yesterday's crossing/road cue.
+    delete held.yieldPrompt;
     tracked.set(v.route,{car:held,held:true,queueClamp:true,heldSince:entry.heldSince??time});output.push(held);continue
    }
    // Ignore discontinuities only when not crossing a same-level foot/vehicle.
