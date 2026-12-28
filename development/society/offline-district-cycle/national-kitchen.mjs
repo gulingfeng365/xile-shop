@@ -86,11 +86,12 @@ function volunteers(slot,seed){
  return (Math.imul(slot+seed,2654435761)>>>0)<0x100000000/3;
 }
 
-function shareLocally(day,book,pressure,cash,pantry,reports,store,buyer,need,buy,receipts){
+// Both passes share one byte per household. A donor may give its spare
+// serving and pay for one extra pack, but counts only once for the day.
+const gaveSpare=1,boughtGift=2,receivedGift=3;
+function shareLocally(day,book,pressure,cash,pantry,reports,store,buyer,need,buy,receipts,gifts){
  const {families,places}=book,seed=Math.imul(book.rows?.[0]?.key??0,2246822507);
- const donated=new Uint8Array(cash.length);
- // Households with leftovers supply their own locality first. New gifts
- // compete for district stock only after all ordinary purchases are over.
+ // Use existing leftovers in the same settlement before buying a gift.
  const start=rotation(places.length,day);
  for(let j=0;j<places.length;j++){
   const k=(start+j)%places.length,{home,end}=places[k],count=end-home;
@@ -118,17 +119,17 @@ function shareLocally(day,book,pressure,cash,pantry,reports,store,buyer,need,buy
   let offered=0;
   for(let z=0;z<count&&offered<short;z++){
    const h=home+(offset+z)%count,spare=pantry[h]-need[h];
-   if(spare<=0||!volunteers(families[h]+buyer[h],seed))continue;
+   if(gifts[h]||spare<=0||!volunteers(families[h]+buyer[h],seed))continue;
    const gift=Math.min(spare,short-offered);
    pantry[h]-=gift;
    if(receipts)receipts.shared[h]-=gift;
    offered+=gift;
-   donated[h]=1;
+   gifts[h]=gaveSpare;
    r.donorHomes++;
   }
   for(let z=0;z<count&&offered<short&&store.stock;z++){
    const h=home+(offset+z)%count;
-   if(pantry[h]<need[h]||!volunteers(families[h]+buyer[h],seed))continue;
+   if(gifts[h]===boughtGift||gifts[h]===receivedGift||pantry[h]<need[h]||!volunteers(families[h]+buyer[h],seed))continue;
    const price=quote(store);
    // One extra pack at most. Keep enough cash for another day at the
    // highest unowned local quote, independently of any future pay.
@@ -139,15 +140,18 @@ function shareLocally(day,book,pressure,cash,pantry,reports,store,buyer,need,buy
    if(receipts)receipts.shared[h]-=gift;
    offered+=gift;
    r.giftPacks++;
-   if(!donated[h])r.donorHomes++;
+   if(!gifts[h])r.donorHomes++;
+   gifts[h]=boughtGift;
   }
-  r.sharedPortions=offered;
+  r.sharedPortions+=offered;
   for(let p=waiting.length-1;p>=0&&offered;p--){
    const homes=waiting[p];
    if(!homes)continue;
    for(let i=0;i<homes.length&&offered;i++){
-    pantry[homes[i]]++;
-    if(receipts)receipts.shared[homes[i]]++;
+    const h=homes[i];
+    pantry[h]++;
+    gifts[h]=receivedGift;
+    if(receipts)receipts.shared[h]++;
     offered--;
    }
   }
@@ -203,8 +207,12 @@ export function feedDistrict({day,book,flags,pressure,cash,pantry,reports,invent
   r.bought++;
   visit(h,r);
  }
+ const gifts=sharing?new Uint8Array(n):null;
  for(let round=0;round<2&&store.stock;round++){
   for(let h=head;h<n&&store.stock;h=next[h]){
+   // A gift is for an unmet first portion only. Even if later sales
+   // unlock a cheaper quote, do not turn that gift into a second meal.
+   if(round&&gifts?.[h]===receivedGift)continue;
    const requested=round?need[h]:families[h+1]-families[h];
    while(pantry[h]<requested&&store.stock){
     const price=quote(store);
@@ -215,8 +223,13 @@ export function feedDistrict({day,book,flags,pressure,cash,pantry,reports,invent
   // A joint order buys first portions too. Let households that cannot
   // individually afford a pack share one before the second dinner round.
   if(!round&&joint)combinePurchases({families,head,next,place,pressure,cash,pantry,store,joint,consent:jointConsent,buy});
+  // Volunteers whose own full day is covered can still buy a first
+  // portion for a neighbour before second servings exhaust the shelf.
+  if(!round&&sharing&&store.stock)shareLocally(day,book,pressure,cash,pantry,reports,store,buyer,need,buy,receipts,gifts);
  }
- if(sharing)shareLocally(day,book,pressure,cash,pantry,reports,store,buyer,need,buy,receipts);
+ // Other volunteers may now have covered their own second servings.
+ // Leftovers can still help even when the shop has sold out.
+ if(sharing)shareLocally(day,book,pressure,cash,pantry,reports,store,buyer,need,buy,receipts,gifts);
  for(let h=0;h<n;h++){
   const r=reports[place[h]],first=families[h],end=families[h+1],size=end-first;
   const missing=Math.max(0,need[h]-pantry[h]),served=need[h]-missing;
