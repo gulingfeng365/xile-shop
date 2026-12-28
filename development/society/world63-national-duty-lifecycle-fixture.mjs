@@ -38,7 +38,7 @@ export async function fixture(t,config={}){
  const shared=part(' await batch(freshPrincipalMealSchema()', ' const space=workplaceSpace')
    .replace('await batch(freshPrincipalMealSchema());',legacy)
    .replace("'fixture-district'","resolveGeneratedPopulation(46,{epochId,epochAt}).baselineDistrict")
-   .replace("46,46,'[[46,46]]'","46,47,'[[46,47]]'");
+   .replace("46,46,'[[46,46]]'",config.withDependents?"46,49,'[[46,49]]'":"46,47,'[[46,47]]'");
  const appointment=part(' const cid=await',' await batch(freshPrincipalMealSchema()');
  const setup=part(' const space=workplaceSpace',' assert.equal((await reserveFormalNpcWage(db,q,{readApprovedBudget:async()=>{throw')+
    part(' let realMs=10000',' const world=()=>get');

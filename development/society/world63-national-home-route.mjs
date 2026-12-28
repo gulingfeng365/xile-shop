@@ -146,7 +146,7 @@ export function planHomeRoute(map,scope){
  const {landing:start,residence:r,firmKey}=scope;
  const city=(Number(firmKey)-6)/12;
  if(!map?.at||!Number.isInteger(city)||city<0||city>=63||String(city*12+6)!==firmKey||
-  !r?.verified||r.city!==city||r.homeId!==scope.homeId||!xy(r.door)||
+  !r?.verified||r.interior!=null||r.city!==city||r.homeId!==scope.homeId||!xy(r.door)||
   r.room!==r.doorId+':'+r.floor||r.floorKey!==r.room||r.entryRoom!==r.doorId+':1'||
   !equal(r.entry,landing)||!equal(r.inside,landing))return null;
  const tile=map.at(...r.door),lot=tile?.lots?.find(l=>l.plotId===r.doorId);

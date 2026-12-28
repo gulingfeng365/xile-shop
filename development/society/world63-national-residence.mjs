@@ -10,6 +10,7 @@ import {createInitialHousingBatchOwner,initialHousingBatchAuthority} from './wor
 import {verifyRegisteredFloorGeometry} from './world63-residential-geometry.mjs';
 import {residentialWorldGeometryAuthority as G,readResidentialWorldGeometry,
  residentialWorldGeometryFenceStatement,residentialWorldGeometryFenceFromRow} from './world63-residential-live-topology.mjs';
+import {typedFloorConflicts,readInstalledFamilyFloor,installedFamilyFloorStatement} from './world63-national-family-floor.mjs';
 import {tenureShardSQL} from './world63-housing-tenure-shard.mjs';
 import {bakeryCommuteBytes} from './world63-npc-bakery-commute-owner.mjs';
 import {national} from '../../site/city2d-grid.js';
@@ -90,7 +91,7 @@ export function createNationalResidence({env,isolated,geometryRaw,readTrustedIss
  let catalogue;
  const enabled=()=>national&&isolated===true&&env?.SOCIETY==='sandbox'&&env.WORLD63_DUAL_PHASE==='isolated-v1'&&
   db?.batch&&env.XILE_DB===db&&typeof readTrustedIssuer==='function';
- async function verify(q){
+ async function verify(q,withHousehold=false){
   if(!enabled()||!key(q.homeId)||!key(q.principalKey))return null;
   const {epochId,epochAt,ordinal,cid,generation,principalKey,memberRevision,worldMs,worldVersion,homeId}=q;
   const v=await readFormalNpcPrincipal(db,q,formalNpcEconomyPrincipalAuthority);
@@ -137,20 +138,19 @@ export function createNationalResidence({env,isolated,geometryRaw,readTrustedIss
    legacyMarketFloor:r.legacy_market_floor,legacyMarketUnit:r.legacy_market_unit,city:r.city,district:r.district}))return null;
   const world={epochId,epochAt,worldVersion,worldMs},live=await readResidentialWorldGeometry(env,world,G);
   if(live?.worldMs!==worldMs)return null;
-  const floor=await verifyRegisteredFloorGeometry(live.map,row,world);
+  const alternative=r.verified_sleeping_places>1;
+  const family=alternative?await readInstalledFamilyFloor({env,isolated,readTrustedIssuer,live,row,
+   binding:{householdId:a.household_id,sourceDigest:a.source_digest,batchApprovalId:r.batch_approval_id,
+    memberCount:a.member_count,registeredAt:r.registered_at,registrationVersion:r.world_version}}):null;
+  const floor=alternative?family?.geometry:await verifyRegisteredFloorGeometry(live.map,row,world);
   if(!floor?.verified||floor.sleepingPlacesVerified!==r.verified_sleeping_places)return null;
   // One final read transaction, including independent existing rights and live geometry.
-  const [binding,physical,rights,geometry,typed]=await db.batch([lookup(),unit(),
+  const [binding,physical,rights,geometry,typed,installation]=await db.batch([lookup(),unit(),
    db.prepare(tenureShardSQL).bind(epochId,epochAt,JSON.stringify([{...row,exclusiveScope:'floor',nativeMarketListingExact:false}])),
    residentialWorldGeometryFenceStatement(db,G),
-   db.prepare(`SELECT count(*) conflicts FROM society_npc_economic_principals t
-    JOIN json_each(json_array(json_extract(t.actor_json,'$.lease'),json_extract(t.actor_json,'$.homeTitle'))) j
-    WHERE (json_type(t.actor_json,'$.lease')='object' OR json_type(t.actor_json,'$.homeTitle')='object')
-    AND j.type='object' AND (json_extract(j.value,'$.home') IN (?,?,?) OR
-      ((json_extract(j.value,'$.door')=? OR json_extract(j.value,'$.unit')=?)
-       AND (json_type(j.value,'$.floor') IS NOT 'integer' OR json_extract(j.value,'$.floor')=?)))`)
-    .bind(homeId,row.door,row.floorKey,row.door,row.legacyMarketUnit,row.floor)]);
+   typedFloorConflicts(db,row),...(alternative?[installedFamilyFloorStatement(db,world,row)]:[])]);
   const one=s=>s.success!==false&&s.results.length===1?s.results[0]:null;
+  if(alternative&&JSON.stringify(one(installation))!==JSON.stringify(family.record))return null;
   if(one(typed)?.conflicts!==0||JSON.stringify(one(binding))!==JSON.stringify(a)||JSON.stringify(one(physical))!==JSON.stringify(r)||
    !matches(one(rights),{version:worldVersion,nativeRights:0,registeredCount:1,exactRegistration:1,publicAssignments:1,
     exactAssignments:1,popResidents:a.member_count,exactResidents:a.member_count,assignedMatchedResidents:a.member_count}))return null;
@@ -160,11 +160,21 @@ export function createNationalResidence({env,isolated,geometryRaw,readTrustedIss
    JSON.parse(data.works??'{}'),JSON.parse(data.development??'{}'),JSON.parse(data.fronts).sort((x,y)=>x.firm-y.firm)]));
   const proofId=a.proof_id;
   if(!enabled())return null;
-  return {verified:true,principalKey,memberRevision,proofId,homeId,doorId:r.door_id,door:[...row.entrance],
+  const common={verified:true,principalKey,memberRevision,proofId,homeId,householdId:a.household_id,authorizesMove:false};
+  // Identity-bearing membership stays on the server, out of movement hashes.
+  if(withHousehold)return {...common,...world,assignmentId:a.assignment_id,memberDigest:a.member_digest,
+   members:members.map(({ordinal,cid,generation})=>({ordinal,cid,generation}))};
+  // A family installation has different room coordinates from the default
+  // floor. Do not give the motion service the legacy indoor landing.
+  if(alternative)return {...common,floorKey:r.floor_key,floor:r.floor,doorId:r.door_id,
+   city:r.city,topologyHash,interior:family.interior};
+  return {...common,doorId:r.door_id,door:[...row.entrance],
    shoulder:[...row.shoulder],entryRoom:r.door_id+':1',entry:[420,490],room:r.floor_key,inside:[420,490],
-   floor:r.floor,floorKey:r.floor_key,householdId:a.household_id,access:row.access,unitRoom:r.room,city:r.city,topologyHash,authorizesMove:false};
+   floor:r.floor,floorKey:r.floor_key,access:row.access,unitRoom:r.room,city:r.city,topologyHash};
  }
  return Object.freeze({async readResidence(scope){
   try{return await verify(structuredClone(scope))}catch{return null}
+ },async readHousehold(scope){
+  try{return await verify(structuredClone(scope),true)}catch{return null}
  }});
 }

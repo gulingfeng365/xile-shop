@@ -139,6 +139,9 @@ test('signed housing, committed household assignment, live map and member are al
   ()=>sql.prepare('UPDATE society_world SET version=version+1').run(),
   ()=>sql.prepare('INSERT INTO world63_c38_allocation_revocations VALUES(?)').run('manifest'),
   ()=>sql.prepare('UPDATE world63_c38_alias_index SET formal_cid=?').run('some-other-person'),
+  ...['road-622310925#502','road-622310925#unknown'].map(home=>()=>
+   sql.prepare('INSERT INTO society_npc_economic_principals VALUES(?,?,?,?,?,?,0,?)')
+    .run('other',epochId,epochAt,47,'other-cid',1,JSON.stringify({homeTitle:{home}}))),
   ()=>sql.prepare('INSERT INTO society_npc_economic_principals VALUES(?,?,?,?,?,?,0,?)')
    .run('other',epochId,epochAt,47,'other-cid',1,JSON.stringify({lease:{home:homeId,until:200}}))
  ]){
