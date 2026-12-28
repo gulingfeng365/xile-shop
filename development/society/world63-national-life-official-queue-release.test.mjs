@@ -11,16 +11,16 @@ test('queue staged binding only, one private consumer/kick, duplicate kick refus
  pt('SOCIETY','enabled'),pt('WORLD63_OWNER_ROLLOUT','owner-approved-v1'),pt('WORLD63_DUAL_PHASE','cutover-v1'),pt('WORLD63_NATIONAL_LIFE_SOURCE',root),pt('WORLD63_NATIONAL_LIFE_EPOCH_ID','national-initial-world.formal.v2'),pt('WORLD63_NATIONAL_LIFE_EPOCH_AT',epochAt),
  pt('WORLD63_NATIONAL_LIFE_PROGRESS','owner-approved-model-day-v1'),pt('WORLD63_NATIONAL_LIFE_SCHEDULED','owner-approved-model-batches-v1'),pt('WORLD63_NATIONAL_LIFE_VIEW','owner-approved-model-aggregate-v1'),pt('WORLD63_NATIONAL_LIFE_QUEUE','disabled'),pt('WORLD63_NATIONAL_LIFE_INITIAL_BACKLOG_DAYS','30')];
  const modules=['national-life-official-owner.mjs','national-life.mjs'].map(name=>({name,code:readFileSync(join(dir,name),'utf8')}));
- const versions=new Map([[initial,{bindings:b,etag:'old-etag'}]]);let active=initial,queue=null,consumer=null,backlog=0,mutations=0;
+ const versions=new Map([[initial,{bindings:b,etag:'old-etag'}]]);let active=initial,latest=initial,queue=null,consumer=null,backlog=0,mutations=0;
  const api={async request({method,path,body}){
   if(path.endsWith('/workers/scripts/'+owner+'/deployments')){if(method==='POST'){mutations++;active=body.versions[0].version_id;return{result:{id:'deployment'}}}return{result:{deployments:[{versions:[{version_id:active,percentage:100}]}]}}}
-  if(path.endsWith('/workers/scripts/'+owner+'/settings'))return{result:{bindings:versions.get(active).bindings,compatibility_date:'2025-04-01'}};
+  if(path.endsWith('/workers/scripts/'+owner+'/settings'))return{result:{bindings:versions.get(latest).bindings,compatibility_date:'2025-04-01'}};
   if(path.endsWith('/workers/scripts/'+owner+'/schedules'))return{result:{schedules:[]}};
   if(path.endsWith('/workers/scripts/'+owner+'/subdomain'))return{result:{enabled:false,previews_enabled:false}};
   if(path.endsWith('/workers/scripts/'+owner+'/content/v2'))return '--BOUNDARY\r\n'+modules.map(x=>'Content-Disposition: form-data; name="'+x.name+'"\r\n\r\n'+x.code+'\r\n--BOUNDARY').join('\r\n')+'--\r\n';
   if(path.endsWith('/workers/scripts/'+owner+'/versions')){assert.equal(method,'POST');const m=JSON.parse(await body.get('metadata').text());assert.equal(m.bindings.length,16);
-   for(const f of modules)assert.equal(await body.get(f.name).text(),f.code);versions.set(newId,{bindings:m.bindings,etag:'new-etag'});mutations++;return {result:{id:newId}}}
-  if(path.includes('/workers/scripts/'+owner+'/versions/')){const id=path.split('/').at(-1),v=versions.get(id);assert.ok(v);return {result:{id,resources:{script:{etag:v.etag},bindings:v.bindings}}}}
+   for(const f of modules)assert.equal(await body.get(f.name).text(),f.code);versions.set(newId,{bindings:m.bindings,etag:'new-etag'});latest=newId;mutations++;return {result:{id:newId}}}
+  if(path.includes('/workers/scripts/'+owner+'/versions/')){const id=path.split('/').at(-1),v=versions.get(id);assert.ok(v);return {result:{id,resources:{script:{etag:v.etag},script_runtime:{compatibility_date:'2025-04-01'},bindings:v.bindings}}}}
   if(path.endsWith('/queues')){if(method==='POST'){assert.equal(body.queue_name,qname);queue={queue_name:qname,queue_id:queueId};mutations++;return{success:true,result:queue}}return {result:queue?[queue]:[]}}
   if(path.endsWith('/queues/'+queueId+'/consumers')){if(method==='POST'){consumer={...body,consumer_id:consumerId};mutations++;return {result:consumer}}return{result:consumer?[consumer]:[]}}
   if(path.endsWith('/queues/'+queueId+'/consumers/'+consumerId)){assert.equal(method,'DELETE');consumer=null;mutations++;return{success:true}}
@@ -38,6 +38,6 @@ test('queue staged binding only, one private consumer/kick, duplicate kick refus
  const kick=await act('kick-once',{queueId,consumerId,approvedKick:true});assert.equal(kick.oneOpaqueMessage,true);
  await assert.rejects(act('kick-once',{queueId,consumerId,approvedKick:true}),/backlog/);
  const stopped=await act('stop-queue',{queueId,consumerId,rollbackVersion:initial});assert.equal(stopped.ownerVersion,initial);assert.ok(stopped.archiveRetained&&stopped.queueRetained);
- assert.equal(consumer,null);assert.equal(queue.queue_id,queueId);assert.equal(backlog,1);
+ assert.equal((await act('preflight')).queueGate,'disabled');assert.equal(versions.get(latest).bindings.find(x=>x.name==='WORLD63_NATIONAL_LIFE_QUEUE').text,'owner-approved-model-continuation-v1');assert.equal(consumer,null);assert.equal(queue.queue_id,queueId);assert.equal(backlog,1);
 });
 
