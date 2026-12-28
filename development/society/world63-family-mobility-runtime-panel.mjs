@@ -2,6 +2,7 @@
 import {mountFamilyVehicles,unmountFamilyVehicles} from './world63-family-mobility-gateway-client.mjs';
 import {mountFamilyFinance,unmountFamilyFinance} from './world63-family-mobility-loans-panel.mjs';
 import {mountFamilyHandoff,unmountFamilyHandoff} from './world63-family-mobility-handoff-client.mjs';
+import {mountFamilyConsent,unmountFamilyConsent} from './world63-family-mobility-consent-panel.mjs';
 import {renderFamilyDrive} from './world63-family-mobility-driving-panel.mjs';
 const screens=new WeakMap();
 
@@ -13,7 +14,7 @@ export function mountFamilyConsole(root,{onRecovery,onChange,road}={}){
   const node=doc.createElement(tag);node.textContent=text;node.style.cssText=css;return node;
  };
  const shell=create('div','','width:100%;min-width:0;box-sizing:border-box;line-height:1.5;text-align:left');
- const toolbar=create('div','','display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:4px;'+
+ const toolbar=create('div','','display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;padding:4px;'+
   'margin:0 0 8px;background:#e4eeea;border-radius:12px;box-sizing:border-box;width:100%');
  toolbar.setAttribute('role','group');toolbar.setAttribute('aria-label','家庭车辆');
  const panel=create('div','','min-width:0;overflow-wrap:anywhere');
@@ -21,10 +22,10 @@ export function mountFamilyConsole(root,{onRecovery,onChange,road}={}){
  let page=null,child=null,revision=0,closed=false,handoff=null;
  const detach=()=>{
   if(!child)return;
-  [unmountFamilyVehicles,unmountFamilyFinance,unmountFamilyHandoff][page](child);
+  [unmountFamilyVehicles,unmountFamilyFinance,unmountFamilyHandoff,unmountFamilyConsent][page](child);
   child=null;handoff=null;
  };
- const buttons=['车籍','车款','用车'].map((label,i)=>{
+ const buttons=['车籍','车款','用车','资格与申请'].map((label,i)=>{
   const button=create('button',label,'box-sizing:border-box;font:600 15px/1.3 system-ui,sans-serif;padding:5px 2px;'+
    'margin:0;border:0;border-radius:8px;min-width:0;width:100%;min-height:44px;cursor:pointer;white-space:normal');
   button.type='button';button.onclick=()=>open(i);toolbar.append(button);return button;
@@ -42,6 +43,7 @@ export function mountFamilyConsole(root,{onRecovery,onChange,road}={}){
   const current=()=>!closed&&turn===revision;
   try{
    if(index===0)return await mountFamilyVehicles(host);
+   if(index===3)return await mountFamilyConsent(host,{onChange:()=>{if(current())onChange?.()}});
    if(index===1)return await mountFamilyFinance(host,{road,onChange:()=>{if(current())onChange?.()}});
    const result=await mountFamilyHandoff(host,{renderFamilyDrive,road,onRecovery:v=>{if(current())onRecovery?.(v)}});
    if(!current()){result?.dispose();return false}
