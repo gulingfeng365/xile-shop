@@ -116,8 +116,23 @@ try{
  await action('同意本次用车').click();await visible('已获一次用车授权');
  await login(1);await open();await visible('自有 1 辆');
  await action('用车').click();await visible('已获一次用车授权');
+ // This fixture deliberately drives the scene separately. Wait for a
+ // genuine heartbeat boundary so the next idle walking update cannot
+ // accidentally race the isolated doorway and seat records.
+ const nextFoot=()=>page.waitForResponse(r=>r.url()===origin+api+'/presence'&&r.ok()&&
+  r.request().method()==='POST'&&r.request().postDataJSON()?.vehicle===false);
+ await nextFoot();
  await s.stand();await action('在车门提车').click();
  await visible('已核验车门');
+ // An actual walking heartbeat after reservation must prevent departure.
+ await nextFoot();
+ const denied=page.waitForResponse(r=>r.url()===origin+familyVehiclePath+'/use'&&r.request().method()==='POST');
+ await action('上车出发').click();
+ assert.equal((await denied).status(),409);
+ await visible('操作未确认');
+ assert.equal((await s.view('/use',1)).phase,'reserved');
+ assert.equal((await s.read()).car,bought.car);
+ await nextFoot();
  await s.sit();await action('上车出发').click();await visible('行驶中');
  await open();await visible('自有 1 辆');await visible('已核验停放 0 辆');
  await action('用车').click();await check('行驶中');
@@ -128,7 +143,7 @@ try{
  assert.deepEqual([final.stock,final.loans,final.paid,final.payments,final.car],[1,1,51,1,bought.car]);
  assert.deepEqual(errors,[]);
  console.log(JSON.stringify({tag,sizes,authenticatedPage:true,oneOrder:true,paid:final.paid,
-  sharedDeparture:true,reload:true,logout:true,posts,errors,missing}));
+  footCannotDepart:true,sharedDeparture:true,reload:true,logout:true,posts,errors,missing}));
 }catch(error){
  console.error(JSON.stringify({errors,requests,missing,state:await page.evaluate(()=>({
   loading:document.querySelector('#world63LoadingText')?.textContent?.slice(0,48),
