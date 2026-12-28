@@ -28,9 +28,9 @@ export function compile(files){
       read('ilc_lvho07c',{unit:'PC',tenure}));
     const distribution=map(['TOTAL','A_60','B_60'],rskpovth=>
       map(['TOTAL','DCH','NDCH',...compositions],hhcomp=>{
-        const fields=hhcomp==='TOTAL'?['TOTAL','OWN','OWN_L','OWN_NL','RENT','RENT_MKT','RENT_FR']:['TOTAL','RENT_MKT'];
+        const fields=hhcomp==='TOTAL'?['TOTAL','OWN','OWN_L','OWN_NL','RENT','RENT_MKT','RENT_FR']:['TOTAL','RENT_MKT','RENT_FR'];
         const r=map(fields,tenure=>read('ilc_lvho02',{unit:'PC',rskpovth,hhcomp,tenure}));
-        check(r.TOTAL>0&&r.RENT_MKT<=r.TOTAL,'tenure denominator');
+        check(r.TOTAL>0&&r.RENT_MKT+r.RENT_FR<=r.TOTAL+.11,'tenure denominator');
         if(hhcomp==='TOTAL')check(r.TOTAL===100&&Math.abs(r.OWN+r.RENT-100)<.11&&
           Math.abs(r.OWN_L+r.OWN_NL-r.OWN)<.11&&Math.abs(r.RENT_MKT+r.RENT_FR-r.RENT)<.11,'rounding');
         return r;

@@ -46,39 +46,48 @@
           },
           "DCH": {
             "TOTAL": 53.6,
-            "RENT_MKT": 2.4
+            "RENT_MKT": 2.4,
+            "RENT_FR": 3.7
           },
           "NDCH": {
             "TOTAL": 46.4,
-            "RENT_MKT": 1.9
+            "RENT_MKT": 1.9,
+            "RENT_FR": 4.7
           },
           "A1": {
             "TOTAL": 8.7,
-            "RENT_MKT": 0.5
+            "RENT_MKT": 0.5,
+            "RENT_FR": 1.3
           },
           "A1_DCH": {
             "TOTAL": 1,
-            "RENT_MKT": 0.1
+            "RENT_MKT": 0.1,
+            "RENT_FR": 0.2
           },
           "A2": {
             "TOTAL": 18.6,
-            "RENT_MKT": 0.9
+            "RENT_MKT": 0.9,
+            "RENT_FR": 2
           },
           "A2_DCH1": {
             "TOTAL": 8.2,
-            "RENT_MKT": 0.6
+            "RENT_MKT": 0.6,
+            "RENT_FR": 0.7
           },
           "A2_DCH2": {
             "TOTAL": 9,
-            "RENT_MKT": 0.3
+            "RENT_MKT": 0.3,
+            "RENT_FR": 0.7
           },
           "A_GE3": {
             "TOTAL": 19.1,
-            "RENT_MKT": 0.4
+            "RENT_MKT": 0.4,
+            "RENT_FR": 1.4
           },
           "A_GE3_DCH": {
             "TOTAL": 27.5,
-            "RENT_MKT": 0.3
+            "RENT_MKT": 0.3,
+            "RENT_FR": 1.3
           }
         },
         "A_60": {
@@ -93,39 +102,48 @@
           },
           "DCH": {
             "TOTAL": 53.5,
-            "RENT_MKT": 2.2
+            "RENT_MKT": 2.2,
+            "RENT_FR": 3.8
           },
           "NDCH": {
             "TOTAL": 46.5,
-            "RENT_MKT": 1.9
+            "RENT_MKT": 1.9,
+            "RENT_FR": 4.1
           },
           "A1": {
             "TOTAL": 6.9,
-            "RENT_MKT": 0.5
+            "RENT_MKT": 0.5,
+            "RENT_FR": 0.8
           },
           "A1_DCH": {
             "TOTAL": 0.9,
-            "RENT_MKT": 0.1
+            "RENT_MKT": 0.1,
+            "RENT_FR": 0.2
           },
           "A2": {
             "TOTAL": 19.4,
-            "RENT_MKT": 1
+            "RENT_MKT": 1,
+            "RENT_FR": 2
           },
           "A2_DCH1": {
             "TOTAL": 8.4,
-            "RENT_MKT": 0.6
+            "RENT_MKT": 0.6,
+            "RENT_FR": 0.6
           },
           "A2_DCH2": {
             "TOTAL": 9.3,
-            "RENT_MKT": 0.3
+            "RENT_MKT": 0.3,
+            "RENT_FR": 0.6
           },
           "A_GE3": {
             "TOTAL": 20.2,
-            "RENT_MKT": 0.4
+            "RENT_MKT": 0.4,
+            "RENT_FR": 1.4
           },
           "A_GE3_DCH": {
             "TOTAL": 27.5,
-            "RENT_MKT": 0.2
+            "RENT_MKT": 0.2,
+            "RENT_FR": 1.3
           }
         },
         "B_60": {
@@ -140,39 +158,48 @@
           },
           "DCH": {
             "TOTAL": 53.8,
-            "RENT_MKT": 3.7
+            "RENT_MKT": 3.7,
+            "RENT_FR": 3.6
           },
           "NDCH": {
             "TOTAL": 46.2,
-            "RENT_MKT": 1.8
+            "RENT_MKT": 1.8,
+            "RENT_FR": 8.4
           },
           "A1": {
             "TOTAL": 19.5,
-            "RENT_MKT": 0.9
+            "RENT_MKT": 0.9,
+            "RENT_FR": 4.2
           },
           "A1_DCH": {
             "TOTAL": 1.7,
-            "RENT_MKT": 0.4
+            "RENT_MKT": 0.4,
+            "RENT_FR": 0.4
           },
           "A2": {
             "TOTAL": 14.2,
-            "RENT_MKT": 0.7
+            "RENT_MKT": 0.7,
+            "RENT_FR": 2.6
           },
           "A2_DCH1": {
             "TOTAL": 6.4,
-            "RENT_MKT": 0.3
+            "RENT_MKT": 0.3,
+            "RENT_FR": 0.7
           },
           "A2_DCH2": {
             "TOTAL": 7.2,
-            "RENT_MKT": 0.2
+            "RENT_MKT": 0.2,
+            "RENT_FR": 1
           },
           "A_GE3": {
             "TOTAL": 12.5,
-            "RENT_MKT": 0.2
+            "RENT_MKT": 0.2,
+            "RENT_FR": 1.7
           },
           "A_GE3_DCH": {
             "TOTAL": 27.5,
-            "RENT_MKT": 0.6
+            "RENT_MKT": 0.6,
+            "RENT_FR": 1.1
           }
         }
       }
@@ -199,39 +226,48 @@
           },
           "DCH": {
             "TOTAL": 51.5,
-            "RENT_MKT": 2.5
+            "RENT_MKT": 2.5,
+            "RENT_FR": 3.2
           },
           "NDCH": {
             "TOTAL": 48.5,
-            "RENT_MKT": 2.3
+            "RENT_MKT": 2.3,
+            "RENT_FR": 4.9
           },
           "A1": {
             "TOTAL": 8.8,
-            "RENT_MKT": 0.6
+            "RENT_MKT": 0.6,
+            "RENT_FR": 1.2
           },
           "A1_DCH": {
             "TOTAL": 1.1,
-            "RENT_MKT": 0.2
+            "RENT_MKT": 0.2,
+            "RENT_FR": 0.2
           },
           "A2": {
             "TOTAL": 18.8,
-            "RENT_MKT": 1.1
+            "RENT_MKT": 1.1,
+            "RENT_FR": 1.9
           },
           "A2_DCH1": {
             "TOTAL": 6.4,
-            "RENT_MKT": 0.5
+            "RENT_MKT": 0.5,
+            "RENT_FR": 0.5
           },
           "A2_DCH2": {
             "TOTAL": 7.7,
-            "RENT_MKT": 0.4
+            "RENT_MKT": 0.4,
+            "RENT_FR": 0.4
           },
           "A_GE3": {
             "TOTAL": 20.9,
-            "RENT_MKT": 0.6
+            "RENT_MKT": 0.6,
+            "RENT_FR": 1.7
           },
           "A_GE3_DCH": {
             "TOTAL": 27.1,
-            "RENT_MKT": 0.3
+            "RENT_MKT": 0.3,
+            "RENT_FR": 1
           }
         },
         "A_60": {
@@ -246,39 +282,48 @@
           },
           "DCH": {
             "TOTAL": 51.7,
-            "RENT_MKT": 2.5
+            "RENT_MKT": 2.5,
+            "RENT_FR": 3
           },
           "NDCH": {
             "TOTAL": 48.3,
-            "RENT_MKT": 2.2
+            "RENT_MKT": 2.2,
+            "RENT_FR": 4.4
           },
           "A1": {
             "TOTAL": 7.1,
-            "RENT_MKT": 0.5
+            "RENT_MKT": 0.5,
+            "RENT_FR": 0.9
           },
           "A1_DCH": {
             "TOTAL": 1,
-            "RENT_MKT": 0.1
+            "RENT_MKT": 0.1,
+            "RENT_FR": 0.1
           },
           "A2": {
             "TOTAL": 19.6,
-            "RENT_MKT": 1.1
+            "RENT_MKT": 1.1,
+            "RENT_FR": 1.9
           },
           "A2_DCH1": {
             "TOTAL": 6.5,
-            "RENT_MKT": 0.5
+            "RENT_MKT": 0.5,
+            "RENT_FR": 0.5
           },
           "A2_DCH2": {
             "TOTAL": 8.1,
-            "RENT_MKT": 0.4
+            "RENT_MKT": 0.4,
+            "RENT_FR": 0.4
           },
           "A_GE3": {
             "TOTAL": 21.6,
-            "RENT_MKT": 0.6
+            "RENT_MKT": 0.6,
+            "RENT_FR": 1.6
           },
           "A_GE3_DCH": {
             "TOTAL": 27.4,
-            "RENT_MKT": 0.3
+            "RENT_MKT": 0.3,
+            "RENT_FR": 0.9
           }
         },
         "B_60": {
@@ -293,39 +338,48 @@
           },
           "DCH": {
             "TOTAL": 49.9,
-            "RENT_MKT": 2.7
+            "RENT_MKT": 2.7,
+            "RENT_FR": 4.8
           },
           "NDCH": {
             "TOTAL": 50.1,
-            "RENT_MKT": 2.4
+            "RENT_MKT": 2.4,
+            "RENT_FR": 8.3
           },
           "A1": {
             "TOTAL": 19.5,
-            "RENT_MKT": 1
+            "RENT_MKT": 1,
+            "RENT_FR": 3.7
           },
           "A1_DCH": {
             "TOTAL": 1.6,
-            "RENT_MKT": 0.5
+            "RENT_MKT": 0.5,
+            "RENT_FR": 0.4
           },
           "A2": {
             "TOTAL": 14.2,
-            "RENT_MKT": 1.1
+            "RENT_MKT": 1.1,
+            "RENT_FR": 2.1
           },
           "A2_DCH1": {
             "TOTAL": 5.2,
-            "RENT_MKT": 0.5
+            "RENT_MKT": 0.5,
+            "RENT_FR": 0.5
           },
           "A2_DCH2": {
             "TOTAL": 5.7,
-            "RENT_MKT": 0.5
+            "RENT_MKT": 0.5,
+            "RENT_FR": 0.6
           },
           "A_GE3": {
             "TOTAL": 16.4,
-            "RENT_MKT": 0.4
+            "RENT_MKT": 0.4,
+            "RENT_FR": 2.5
           },
           "A_GE3_DCH": {
             "TOTAL": 24.9,
-            "RENT_MKT": 0
+            "RENT_MKT": 0,
+            "RENT_FR": 1.1
           }
         }
       }
@@ -352,39 +406,48 @@
           },
           "DCH": {
             "TOTAL": 50.7,
-            "RENT_MKT": 2.8
+            "RENT_MKT": 2.8,
+            "RENT_FR": 3.3
           },
           "NDCH": {
             "TOTAL": 49.3,
-            "RENT_MKT": 2.2
+            "RENT_MKT": 2.2,
+            "RENT_FR": 4.5
           },
           "A1": {
             "TOTAL": 9.2,
-            "RENT_MKT": 0.6
+            "RENT_MKT": 0.6,
+            "RENT_FR": 1.3
           },
           "A1_DCH": {
             "TOTAL": 1.5,
-            "RENT_MKT": 0.3
+            "RENT_MKT": 0.3,
+            "RENT_FR": 0.2
           },
           "A2": {
             "TOTAL": 19.6,
-            "RENT_MKT": 1.1
+            "RENT_MKT": 1.1,
+            "RENT_FR": 1.9
           },
           "A2_DCH1": {
             "TOTAL": 7.1,
-            "RENT_MKT": 0.7
+            "RENT_MKT": 0.7,
+            "RENT_FR": 0.5
           },
           "A2_DCH2": {
             "TOTAL": 12.5,
-            "RENT_MKT": 0.6
+            "RENT_MKT": 0.6,
+            "RENT_FR": 0.9
           },
           "A_GE3": {
             "TOTAL": 20.6,
-            "RENT_MKT": 0.4
+            "RENT_MKT": 0.4,
+            "RENT_FR": 1.3
           },
           "A_GE3_DCH": {
             "TOTAL": 22.8,
-            "RENT_MKT": 0.3
+            "RENT_MKT": 0.3,
+            "RENT_FR": 1
           }
         },
         "A_60": {
@@ -399,39 +462,48 @@
           },
           "DCH": {
             "TOTAL": 50.5,
-            "RENT_MKT": 2.6
+            "RENT_MKT": 2.6,
+            "RENT_FR": 3.1
           },
           "NDCH": {
             "TOTAL": 49.5,
-            "RENT_MKT": 2.2
+            "RENT_MKT": 2.2,
+            "RENT_FR": 4.1
           },
           "A1": {
             "TOTAL": 7.5,
-            "RENT_MKT": 0.6
+            "RENT_MKT": 0.6,
+            "RENT_FR": 0.9
           },
           "A1_DCH": {
             "TOTAL": 1.2,
-            "RENT_MKT": 0.2
+            "RENT_MKT": 0.2,
+            "RENT_FR": 0.2
           },
           "A2": {
             "TOTAL": 20.4,
-            "RENT_MKT": 1.2
+            "RENT_MKT": 1.2,
+            "RENT_FR": 1.8
           },
           "A2_DCH1": {
             "TOTAL": 7.3,
-            "RENT_MKT": 0.7
+            "RENT_MKT": 0.7,
+            "RENT_FR": 0.5
           },
           "A2_DCH2": {
             "TOTAL": 12.8,
-            "RENT_MKT": 0.5
+            "RENT_MKT": 0.5,
+            "RENT_FR": 0.8
           },
           "A_GE3": {
             "TOTAL": 21.7,
-            "RENT_MKT": 0.4
+            "RENT_MKT": 0.4,
+            "RENT_FR": 1.3
           },
           "A_GE3_DCH": {
             "TOTAL": 22.8,
-            "RENT_MKT": 0.4
+            "RENT_MKT": 0.4,
+            "RENT_FR": 1
           }
         },
         "B_60": {
@@ -446,39 +518,48 @@
           },
           "DCH": {
             "TOTAL": 51.9,
-            "RENT_MKT": 4
+            "RENT_MKT": 4,
+            "RENT_FR": 4.9
           },
           "NDCH": {
             "TOTAL": 48.1,
-            "RENT_MKT": 2.1
+            "RENT_MKT": 2.1,
+            "RENT_FR": 7.2
           },
           "A1": {
             "TOTAL": 20.5,
-            "RENT_MKT": 1
+            "RENT_MKT": 1,
+            "RENT_FR": 4
           },
           "A1_DCH": {
             "TOTAL": 3.3,
-            "RENT_MKT": 1.2
+            "RENT_MKT": 1.2,
+            "RENT_FR": 0.6
           },
           "A2": {
             "TOTAL": 14.3,
-            "RENT_MKT": 0.9
+            "RENT_MKT": 0.9,
+            "RENT_FR": 1.9
           },
           "A2_DCH1": {
             "TOTAL": 5.7,
-            "RENT_MKT": 0.6
+            "RENT_MKT": 0.6,
+            "RENT_FR": 0.5
           },
           "A2_DCH2": {
             "TOTAL": 10.3,
-            "RENT_MKT": 1.1
+            "RENT_MKT": 1.1,
+            "RENT_FR": 1.3
           },
           "A_GE3": {
             "TOTAL": 13.3,
-            "RENT_MKT": 0.2
+            "RENT_MKT": 0.2,
+            "RENT_FR": 1.2
           },
           "A_GE3_DCH": {
             "TOTAL": 22.9,
-            "RENT_MKT": 0.1
+            "RENT_MKT": 0.1,
+            "RENT_FR": 0.7
           }
         }
       }

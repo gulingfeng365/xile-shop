@@ -419,3 +419,9 @@ CITY_NATIONAL=1 node --test --test-isolation=none test/{archive-clone,operating,
 接续 a61b5864。已运行 node fixtures/archive-run.mjs archive demand 120 resume 与 supply 120 resume。第 6 月快照分别与对应的原版检查点校验值相同，完整 120 期逐月回执及最终摘要无差异。用时 189.542 / 186.891 秒。至此四组 384 期均有第 6 月后恢复证据。该实验不变更正式服务。
 
 node --test --test-isolation=none --test-name-pattern='stored timings|all four scenario' test/{archive-clone,operating-report}.test.mjs 2/2。下一步按站长增量要求核对 200 万至 350 万的付租居民优化区间，免租单列。
+
+## P0-PLN · 付租人口区间与五组试算 · 18:58 UTC
+
+接续 04386ad6。遵照站长最新意见，200 万至 350 万人作为后续优化目标，不硬调家庭和余额。[按人统计与五种合并组假设](evidence/tenure.md#全国付租居民的游戏规则)。90 天家庭收支和原银行摘要复算一致。保留市场租金估计并在其余各组中分配低租或免租比例，63 市共 882 组原字段不变。波兰数据未区分低租与免租。临时假设合并组半数付租，按市场报价一半重新计费，估计付租居民 2,235,527 人，季末预算不足约 19,530 人。低端参数仍如实显示低于参考值。没有登记实际租约或发放补助。
+
+node --test --test-isolation=none test/{paid-rent,tenure,paid-report,housing-quarter}.test.mjs 13/13。R849 原统计页 test/{page,service,paid-rent}.test.mjs 14/14，真实 Chromium 1280、390、320 像素。两份基线的全套回归正在运行，下一步核对结果和未接入项目。

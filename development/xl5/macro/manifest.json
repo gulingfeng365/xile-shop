@@ -68,6 +68,15 @@
       "nationalMedianGrossCents": 757476,
       "legacyFallback": false,
       "missingRate": "reject",
+      "renterPopulation": {
+        "scope": "national-persons-market-plus-reduced-excludes-free",
+        "minimum": 2000000,
+        "maximum": 3500000,
+        "hardConstraint": false,
+        "defaultPayingShareOfReducedOrFree": 0.5,
+        "assumedRentRelativeToMarket": 0.5,
+        "createsTenancyOrPostsRent": false
+      },
       "payroll": {
         "period": "closed-month",
         "source": "approved-paid-shifts",

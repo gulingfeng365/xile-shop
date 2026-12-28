@@ -334,7 +334,8 @@ export function mountMacro(content,projection,scenario=null){
     const data=scenario.rent;
     const locations=[['YD','全国'],...scenario.areas.map(c=>[c.id,c.name])];
     const [own,free,market,reference]=data.pl;
-    let id='YD',stress=false;
+    let id='YD',mode='paid',share=data.share;
+    const ratio=div('xm-place');
     const people=x=>n(Math.round(x))+' 人';
     function render(){
       const i=locations.findIndex(c=>c[0]===id);
@@ -346,7 +347,29 @@ export function mountMacro(content,projection,scenario=null){
         accountLine('游戏 · 90 天累计',data.gini.toFixed(4)),
         accountLine('波兰 · 年度调查',reference.toFixed(3)),
         label('统计期不同。游戏按家庭规模折算，再按人数加权。'));
-      if(stress){
+      if(mode==='paid'){
+        const chosen=data.paidViews.find(r=>r.share===share);
+        const [paid,full,reduced,freeCount,unmet,lowShort,children]=chosen.rows[i];
+        const status={within:'在参考区间内',below:'低于参考区间',above:'高于参考区间'}[chosen.status];
+        const goal=n(data.goal.min/10000)+' 万至 '+n(data.goal.max/10000)+' 万人';
+        const result=div('xm-city',el('h3','',area+' · 90 天预算估计'),
+          accountLine('付租居民中预算不足',people(unmet)),
+          accountLine('其中低租金居民',people(lowShort)),
+          accountLine('其中儿童',people(children)));
+        const criteria=div('xm-city',el('h3','','全国付租人口参考'),
+          accountLine('后续优化区间',goal),
+          accountLine('本次全国估计',people(chosen.rows[0][0])),
+          accountLine('与目标比较',status));
+        body.replaceChildren(div('xm-values xm-annual',
+          metric('付租居民',people(paid),area+' · 约占 '+n(100*paid/all)+'%'),
+          metric('市场价租住',people(full),'计入付租人口'),
+          metric('低租金居民',people(reduced),'按市场价的 '+n(100*data.price)+'% 试算'),
+          metric('免租居民',people(freeCount),'不计入付租人口')),
+          div('xm-columns xm-cash',result,criteria),note,
+          label('游戏假设 · 低租或免租合并组中 '+n(100*share)+'% 付租。按全体居住者计，含随家庭居住的儿童。未建立租约或调整个人余额。'));
+        return;
+      }
+      if(mode==='all'){
         body.replaceChildren(div('xm-values xm-annual',metric('全部家庭',n(homes)+' 户',area+' · '+people(all)),
           metric('第三次发薪前不足',n(before)+' 户','前两个月的收入已计入'),
           metric('季末预算不足',n(after)+' 户','计入三个月全部收入'),
@@ -369,10 +392,15 @@ export function mountMacro(content,projection,scenario=null){
         div('xm-columns xm-cash',detail,income),note,
         label('统计估算 · 同一季度，两档收入和七类家庭。估计时假设同组居民租房的可能性相同。若组内租房情况有别，实际人数可能在所列范围内变化。未核实租约和补贴资格。'));
     }
+    function update(){
+      ratio.replaceChildren(...(mode==='paid'?[select('合并组付租比例',
+        data.paidViews.map(r=>[r.share,n(100*r.share)+'%']),share,v=>{share=Number(v);render()})]:[]));
+      render();
+    }
     controls.replaceChildren(select('居住地区',locations,id,v=>{id=v;render()}),
-      select('租住假设',[['adjusted','按收入和家庭结构估算'],['all','每户租房压力测试']],
-        'adjusted',v=>{stress=v==='all';render()}));
-    render();
+      select('租住假设',[['paid','全部付租居民'],['adjusted','仅市场价租户'],['all','每户租房压力测试']],
+        mode,v=>{mode=v;update()}),ratio);
+    update();
   }
   const options=enabled?[['全国推演',projectionView],
     ...(scenario.accounts?[['年度核算',annualView],['资本订单',capitalView]]:[]),['63 城与购买力',burden],

@@ -3,7 +3,8 @@
 import {readFileSync} from 'node:fs';
 import {gunzipSync} from 'node:zlib';
 import {isDeepStrictEqual} from 'node:util';
-import {marketRent,read} from './tenure-report.mjs';
+import {marketRent,payingRenters,read} from './tenure-report.mjs';
+import payingEvidence from '../evidence/paid-rent.json' with {type:'json'};
 import {validateRent} from '../src/quarter-housing.mjs';
 import rentEvidence from '../evidence/tenure.json' with {type:'json'};
 import bridge from '../evidence/capital-bridge.json' with {type:'json'};
@@ -79,7 +80,16 @@ function rentFixture(areas,bank){
   const excerpt=({people,renters,central,lower,upper,earlier,shortChildren})=>
     [people,renters,central,lower,upper,earlier,shortChildren];
   const full=r=>[r.homes,r.beforePayShort,r.afterPayShort,r.afterPayGap,r.noRentShort];
-  return {year:last.year,pl:[d.tenure.OWN,d.tenure.RENT_FR,d.tenure.RENT_MKT,d.gini],
+  const regular=payingRenters();
+  if(!isDeepStrictEqual(regular,payingEvidence)||regular.receipt!==estimate.receipt)
+    throw Error('different paid tenure evidence');
+  const paidViews=regular.scenarios.map(({share,status})=>{
+    const result=share===regular.share?regular:payingRenters({share});
+    const view=r=>[r.paid,r.market,r.reduced,r.free,r.shortPeople,r.shortReduced,r.shortChildren];
+    return {share,status,rows:[view(result.national),...areas.map(c=>view(result.cities.find(r=>r.id===c.id)))]};
+  });
+  return {share:regular.share,price:regular.priceFraction,goal:regular.reference,paidViews,
+    year:last.year,pl:[d.tenure.OWN,d.tenure.RENT_FR,d.tenure.RENT_MKT,d.gini],
     gini:end.cumulativeIncome.gini,flat:last.models.national.central,
     regions:[[...excerpt(last.models.adjusted),...full(end.total)],
       ...areas.map(c=>[...excerpt(estimate.cities.find(r=>r.id===c.id)),...full(end.cities.find(r=>r.id===c.id))])]};

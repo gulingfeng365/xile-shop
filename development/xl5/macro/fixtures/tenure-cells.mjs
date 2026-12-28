@@ -17,7 +17,7 @@ export function household(size,kids){
 }
 function blank(){
   return {homes:0,people:0,children:0,shortHomes:0,shortPeople:0,shortChildren:0,shortCents:0,
-    everPeople:0,rentOnly40:0,needed:0,zeroIncome:0};
+    everPeople:0,rentOnly40:0,needed:0,zeroIncome:0,halfShort:0,halfChildren:0,halfOnly40:0};
 }
 export function groupHomes({cities,homes,income,expenses,without,initial,ever,cumulativeIncome}){
   const n=homes.size.length,count=compositions.length;
@@ -32,6 +32,11 @@ export function groupHomes({cities,homes,income,expenses,without,initial,ever,cu
     q.homes++;q.people+=size;q.children+=kids;
     const gap=amount-initial[i]-net;
     if(gap>0){q.shortHomes++;q.shortPeople+=size;q.shortChildren+=kids;q.shortCents+=gap}
+    // Separate price experiment. Re-evaluate each budget before counting
+    // residents. Reduced rent is half the cumulative quote, rounded to cents.
+    const half=Math.round(rent/2);
+    if(without[i]+half>initial[i]+net){q.halfShort+=size;q.halfChildren+=kids}
+    if(net&&5*half>2*net)q.halfOnly40+=size;
     if(ever[i])q.everPeople+=size;
     if(!net)q.zeroIncome+=size;
     else if(5*rent>2*net)q.rentOnly40+=size;
