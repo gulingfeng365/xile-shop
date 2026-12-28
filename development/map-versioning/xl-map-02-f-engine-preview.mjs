@@ -68,7 +68,7 @@ function paintedGround(ctx,geometry,tiles,style,stats){
 // Read-only original survey overlay. It is deliberately *not* an A visual
 // record or an input to any stage. The original renderer still supplies the
 // depth ordering, all foreground art, tree placements and original hit faces.
-function reviewDrawing({survey,geometry,frontage,tiles,designRequested=false}){
+function reviewDrawing({survey,geometry,frontage,tiles,designRequested=false,bFootwayEvidence=null}){
  if(!survey)return null;
  if(survey.schema!=='xl-map-02-f-original-alternative-survey-v1'||survey.scope!=='source-only-sampled-alternatives-not-staged'||survey.districtId!==geometry.id||
     survey.sourceDigest!==frontage.sourceDigest||!same(survey.aPin,frontage.aPin)||survey.geometryChanged!==false||survey.activationEligible!==false||
@@ -106,7 +106,22 @@ function reviewDrawing({survey,geometry,frontage,tiles,designRequested=false}){
  if(narrow.length!==survey.summary.numericNarrowCarriagewayStations||micro.length!==survey.summary.originalMicrospaceSamples||micro.some(m=>!m.notAdditive))throw Error('original survey count differs');
  const design=designRequested?buildMicrospaceVisualDesign({districtId:survey.districtId,sourceDigest:survey.sourceDigest,blocks:survey.blocks,worldUnitsPerMetre:metre}):null;
  if(design&&!same(design,survey.microspaceDesign))throw Error('original microspace design differs from source-derived protected-path plan');
- return {narrow,edges:[...edges.values()],micro,design,surveyDigest:survey.surveyDigest,fullyLinkedNarrowRuns:survey.summary.sourceNarrowVisualReviewRuns};
+ const pointProofs=[];
+ if(bFootwayEvidence){
+  const e=bFootwayEvidence;
+  if(e.schema!=='xl-map-02-f-b-same-side-point-evidence-v1'||e.scope!=='original-B31-target-point-only-not-stage'||e.districtId!==survey.districtId||e.currentSurveyDigest!==survey.surveyDigest||e.sourceDigest!==survey.sourceDigest||!same(e.aPin,survey.aPin)||e.activationEligible!==false||e.wholeRunTraversabilityVerified!==false||e.historicalFirstEdgeCombinedRuns!==survey.summary.sourceNarrowVisualReviewRuns)throw Error('original B point review source mismatch');
+  if(e.status==='current-owner-receipts-verified'){
+   for(const r of e.rows){
+    const tile=byTile.get(r.blockKey),b=survey.blocks.find(x=>x.blockKey===r.blockKey),axis=b?.axes.find(a=>a.axis===r.axis),door=b?.bDoorProofs.find(d=>d.id===r.id),run=axis?.possibleNarrowRuns.flatMap(n=>n.compatibleSourceFootways).find(c=>c.side===r.side&&same([c.start,c.end],r.run));
+    if(!tile||!door||!run||r.sourceGeometryDigest!==b.sourceGeometryDigest||r.historicalBFirstEdgeDigest!==door.proofDigest||r.activationEligible!==false||r.wholeRunTraversabilityVerified!==false)throw Error('original B point receipt does not bind source');
+    if(r.status==='unverified'){if(r.path!==null)throw Error('unknown B path cannot render');continue;}
+    if(r.status!=='static-original-same-side-footway-point-only'||!same(r.originalDoor,tile.stops[r.id]?.slice(0,2))||!same(r.path?.[0],r.originalDoor)||!same(r.path?.at(-1),r.originalTarget?.point)||r.originalTarget.side!==r.side||r.originalTarget.along<r.run[0]||r.originalTarget.along>r.run[1]||r.path.some(p=>world.at(...p)?.key!==tile.key)||r.ordinaryUnmarkedRoadSamples!==0||r.formalArrivalVerified!==false)throw Error('original B target path source mismatch');
+    pointProofs.push(r);
+   }
+   if(pointProofs.length!==e.verifiedTargetPoints||e.rows.length-pointProofs.length!==e.unknownRequests)throw Error('original B point receipt count differs');
+  }else if(e.rows.length||e.verifiedTargetPoints||e.unknownRequests)throw Error('unavailable B proof cannot render');
+ }
+ return {pointProofs,pointEvidenceStatus:bFootwayEvidence?.status??null,unknownPointRequests:bFootwayEvidence?.unknownRequests??0,narrow,edges:[...edges.values()],micro,design,surveyDigest:survey.surveyDigest,fullyLinkedNarrowRuns:survey.summary.sourceNarrowVisualReviewRuns};
 }
 function paintSurveyReview(ctx,review){
  ctx.save();
@@ -116,6 +131,10 @@ function paintSurveyReview(ctx,review){
  }
  // The original B endpoint is just a bounded road-edge witness, no route.
  for(const p of review.edges){ctx.lineWidth=3;ctx.strokeStyle='#245c9e';ctx.beginPath();ctx.arc(...p,13,0,Math.PI*2);ctx.stroke();}
+ for(const r of review.pointProofs){
+  ctx.lineWidth=4;ctx.strokeStyle='#007b78';ctx.setLineDash([6,4]);ctx.beginPath();r.path.forEach((p,i)=>i?ctx.lineTo(...p):ctx.moveTo(...p));ctx.stroke();
+  ctx.setLineDash([]);ctx.beginPath();ctx.arc(...r.originalTarget.point,12,0,Math.PI*2);ctx.stroke();
+ }
  const designById=new Map((review.design?.entries??[]).map(e=>[e.sourceSampleId,e]));
  for(const m of review.micro){
   const d=designById.get(m.id);if(d){ctx.save();ctx.globalAlpha=.76;for(const c of d.colourCells){ctx.fillStyle=review.design.profile.palette[c.paletteIndex];ctx.fillRect(...c.rectangleWorld);}ctx.restore();}
@@ -157,10 +176,10 @@ function pixelStats(a,b){
  for(let i=0;i<x.length;i+=4){if(x[i]!==y[i]||x[i+1]!==y[i+1]||x[i+2]!==y[i+2])changed++;if(x[i+3]!==y[i+3])alphaChanges++;}
  return {changed,alphaChanges,total:x.length/4};
 }
-export function renderOriginalEngineComparison({geometry,frontage,blockKey,angle=Math.PI/4,scale=.63,style,visible=true,width=760,height=520,surveyReview=null,surveyDesign=false,surveyMarkersVisible=true,focusMicrospace=false}={}){
+export function renderOriginalEngineComparison({geometry,frontage,blockKey,angle=Math.PI/4,scale=.63,style,visible=true,width=760,height=520,surveyReview=null,surveyDesign=false,surveyMarkersVisible=true,focusMicrospace=false,bFootwayEvidence=null}={}){
  if(![Math.PI/4,Math.PI/2,Math.PI*3/4].includes(angle)||![.28,.45,.63,.9].includes(scale)||!Number.isInteger(width)||!Number.isInteger(height)||width<300||height<200||width>1000||height>800)throw Error('unsupported local preview view');
- if(surveyReview&&visible||surveyDesign&&(!surveyReview||!surveyMarkersVisible)||focusMicrospace&&!surveyReview)throw Error('unplaced survey cannot be mixed with actual visual candidate');
- const start=performance.now(),tiles=readTiles(geometry,frontage),before=JSON.stringify(sourceProjection(tiles)),source=canvas(width,height),proposal=canvas(width,height),reviewProof=reviewDrawing({survey:surveyReview,geometry,frontage,tiles,designRequested:surveyDesign}),reviewOverlay=surveyMarkersVisible?reviewProof:null;
+ if(surveyReview&&visible||surveyDesign&&(!surveyReview||!surveyMarkersVisible)||focusMicrospace&&!surveyReview||bFootwayEvidence&&!surveyReview)throw Error('unplaced survey cannot be mixed with actual visual candidate');
+ const start=performance.now(),tiles=readTiles(geometry,frontage),before=JSON.stringify(sourceProjection(tiles)),source=canvas(width,height),proposal=canvas(width,height),reviewProof=reviewDrawing({survey:surveyReview,geometry,frontage,tiles,designRequested:surveyDesign,bFootwayEvidence}),reviewOverlay=surveyMarkersVisible?reviewProof:null;
  const microFocus=focusMicrospace?reviewProof?.micro.find(m=>m.blockKey===blockKey):null;
  const focus=microFocus?{kind:'verified-source-microspace-centre',sourceSampleId:microFocus.id,point:[microFocus.rect[0]+microFocus.rect[2]/2,microFocus.rect[1]+microFocus.rect[3]/2]}:null;
  const r=framePair({geometry,frontage,tiles,blockKey,angle,scale,style,visible,width,height,reviewOverlay,focus});
@@ -175,5 +194,5 @@ export function renderOriginalEngineComparison({geometry,frontage,blockKey,angle
  if(before!==JSON.stringify(sourceProjection(tiles)))throw Error('original geometry, doors or planting changed');
  const pixels=pixelStats(source,proposal);if(pixels.alphaChanges||!visible&&!reviewOverlay&&pixels.changed)throw Error('original renderer coverage changed');
  return {source,proposal,metrics:{...r.view,blockKey,focus:focus??{kind:focusMicrospace?'source-block-centre-microspace-unavailable':'source-block-centre',sourceSampleId:null,point:[r.view.x,r.view.y]},prepMs,frames,reusedSourceResources:r.reusedSourceResources,sourceGroundRasterBytes:r.sourceGroundRasterBytes,timingScope:'isolated-paired-canvas-draw-with-readback-ms-not-fps',pixels,hitFaces:hitsA.length,identicalHitFaces:true,unchangedSourceGeometry:true,
-  tintedOriginalStampIds:[...r.stats.stamps],tintedPixels:r.stats.tintedPixels,paintedPavementPerFrame:r.stats.pavement/3,treeReviewMarksPerFrame:r.stats.reviewTreeMarks/3,paintedSectionsPerFrame:r.stats.sections/3,groundCountsAreSubmittedSourceObjectsNotVisiblePixels:true,reviewOverlay:reviewOverlay?{scope:'original-sample-markers-not-stage',surveyDigest:reviewOverlay.surveyDigest,narrowStationMarkers:reviewOverlay.narrow.length,localBEndpointMarkers:reviewOverlay.edges.length,microspaceOutlineMarkers:reviewOverlay.micro.length,staticDoorPathMarkers:reviewOverlay.micro.length,completeNarrowVisualRuns:reviewOverlay.fullyLinkedNarrowRuns,actualPlacements:0,microspaceColourDesign:reviewOverlay.design?{scope:reviewOverlay.design.scope,status:reviewOverlay.design.status,profileId:reviewOverlay.design.profile?.id??null,pattern:reviewOverlay.design.profile?.pattern??null,sourceSamples:reviewOverlay.design.sourceSamples,colourCells:reviewOverlay.design.colourCells,colourAreaM2:reviewOverlay.design.colourAreaM2,protectedCells:reviewOverlay.design.protectedCells,actualMaterial:null,actualNetWalkingWidthM:null,actualPlacements:0}:null}:null,actualTreePlacements:0,formal:false}};
+  tintedOriginalStampIds:[...r.stats.stamps],tintedPixels:r.stats.tintedPixels,paintedPavementPerFrame:r.stats.pavement/3,treeReviewMarksPerFrame:r.stats.reviewTreeMarks/3,paintedSectionsPerFrame:r.stats.sections/3,groundCountsAreSubmittedSourceObjectsNotVisiblePixels:true,reviewOverlay:reviewOverlay?{scope:'original-sample-markers-not-stage',surveyDigest:reviewOverlay.surveyDigest,narrowStationMarkers:reviewOverlay.narrow.length,localBEndpointMarkers:reviewOverlay.edges.length,microspaceOutlineMarkers:reviewOverlay.micro.length,staticDoorPathMarkers:reviewOverlay.micro.length,completeNarrowVisualRuns:reviewOverlay.fullyLinkedNarrowRuns,verifiedB31PointPaths:reviewOverlay.pointProofs.length,unknownB31Requests:reviewOverlay.unknownPointRequests,pointEvidenceStatus:reviewOverlay.pointEvidenceStatus,wholeRunTraversabilityVerified:false,actualPlacements:0,microspaceColourDesign:reviewOverlay.design?{scope:reviewOverlay.design.scope,status:reviewOverlay.design.status,profileId:reviewOverlay.design.profile?.id??null,pattern:reviewOverlay.design.profile?.pattern??null,sourceSamples:reviewOverlay.design.sourceSamples,colourCells:reviewOverlay.design.colourCells,colourAreaM2:reviewOverlay.design.colourAreaM2,protectedCells:reviewOverlay.design.protectedCells,actualMaterial:null,actualNetWalkingWidthM:null,actualPlacements:0}:null}:null,actualTreePlacements:0,formal:false}};
 }

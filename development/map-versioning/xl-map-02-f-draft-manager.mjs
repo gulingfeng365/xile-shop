@@ -28,7 +28,7 @@ function exactScope(base,after,declared){
     !same(base.objects.filter(o=>o.layer==='physical'),after.objects.filter(o=>o.layer==='physical')))invalid(500,'physical-preservation-failed');
  if(!same(base.shards.filter(s=>!declared.includes(s.districtId)),after.shards.filter(s=>!declared.includes(s.districtId))))invalid(500,'other-district-preservation-failed');
 }
-export function createFVisualDraftManager({a,b,aBoundary,aObjects,delta,aEditor,aJournal=null,journalTestFault,publicSceneReview=null,sceneRegistry=null,sceneCapacityReader=null,architectureReader=null,readAReleaseReview=null,readIntegrationBaseline=null,authorize,maxRevisions=12}={}){
+export function createFVisualDraftManager({a,b,aBoundary,aObjects,delta,aEditor,aJournal=null,journalTestFault,publicSceneReview=null,sceneRegistry=null,sceneCapacityReader=null,architectureReader=null,readAReleaseReview=null,readIntegrationBaseline=null,readOriginalFootwayEvidence=null,authorize,maxRevisions=12}={}){
  if(!a||!b||!aBoundary||!aObjects||!delta||typeof aEditor?.createShadowObjectEditor!=='function'||typeof authorize!=='function'||!Number.isSafeInteger(maxRevisions)||maxRevisions<2||maxRevisions>32)
   throw Error('explicit owner candidate dependencies and authorization required');
  const ownerDigest=typeof delta.shadowObjectValueDigest==='function'?delta.shadowObjectValueDigest:aSha;
@@ -350,10 +350,14 @@ export function createFVisualDraftManager({a,b,aBoundary,aObjects,delta,aEditor,
    if(q.alternatives!=='1'||!publicSceneReview)invalid(409,'original-alternative-source-unavailable');
    let survey;try{survey=buildOriginalAlternativeSurveyRow({world:map,review:publicSceneReview,pack:initialPack,b,boundary:aBoundary.createCandidateBoundaryLocator(manifest),districtId:id});}catch{invalid(409,'original-alternative-source-unverified');}
    if(survey.sourceDigest!==l.sourceDigest||survey.shardDigest!==l.shardDigest)invalid(409,'original-alternative-source-pin-mismatch');
+   let bFootwayEvidence=null;
+   if(typeof readOriginalFootwayEvidence==='function')try{bFootwayEvidence=await readOriginalFootwayEvidence(authority,{survey});
+    const {evidenceDigest,...core}=bFootwayEvidence??{};if(sha(core)!==evidenceDigest||bFootwayEvidence.currentSurveyDigest!==survey.surveyDigest||bFootwayEvidence.districtId!==id||bFootwayEvidence.sourceDigest!==l.sourceDigest||bFootwayEvidence.activationEligible!==false)throw Error('B owner evidence projection mismatch');
+   }catch{invalid(409,'original-B-footway-owner-receipt-unverified');}
    journalGuard(current);if(current!==captured)invalid(409,'stale-original-alternative-reference');
    await permit(authority,'geometry-read',id);journalGuard(current);if(current!==captured)invalid(409,'stale-original-alternative-reference');
    return {schema:'xl-map-02-f-selected-alternatives-v1',districtId:id,reference:captured.ref,snapshotDigest:q.snapshotDigest,packageDigest:q.packageDigest,
-    layerDigest:l.layerDigest,sourceDigest:l.sourceDigest,survey,activationEligible:false};
+    layerDigest:l.layerDigest,sourceDigest:l.sourceDigest,survey,bFootwayEvidence,activationEligible:false};
   }
   if(q.engineSnapshot){
    if(q.engineSnapshot!=='1')invalid(400,'invalid-original-engine-snapshot');
