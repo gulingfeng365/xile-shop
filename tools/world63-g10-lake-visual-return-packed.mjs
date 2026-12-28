@@ -24,6 +24,54 @@ export const prior={
   "version": "88c6ee35-0f3c-400b-9b9f-979779014c27",
   "deployment": "6091cf53-673b-4a1b-af87-7585aac29a79"
 };
+export const laterReadOnlyPin={
+  "active": "5161de9f-60cb-450c-877a-824e7574474f",
+  "dep": "13b80fdd-ece2-46c5-8c6c-74265c1d22b3",
+  "latest": "5161de9f-60cb-450c-877a-824e7574474f",
+  "mainBefore": "cb5f0e05b3c118ff7eaba2ad2575c23f12d4b9d448a08f70b1728a38e6e19518",
+  "mainAfter": "a6ed5b38aebcb7c360cc33cebabaf592dc8e7d232c98a0e9e15c5e675cf6d1a2",
+  "assets": {
+    "/city2d-visual-return.js": {
+      "before": "1d45b321fa3994490fd66a7ac55f1565ce14b9f026b0a9b716d4aedc30f89a29",
+      "after": "51313a3183301161261c58cd2455e4ebf1a1c9dec218482d53cf6342da0f70f6"
+    },
+    "/city2d.js": {
+      "before": "d66c9d0f8275e701f1442903f1b002ac4df0de3e8482b8648f96c9dacac3d34a",
+      "after": "b73b90e965e31ccdcac9a0e7091183e23ed3956c56745b94f1c44d7dafe121fd"
+    },
+    "/open-world.html": {
+      "before": "acdd623db859e3a4c8b97c344e36f404b18f0bed217ea25f06aa5b1c7280b3d2",
+      "after": "50b97dd565e6fce57dcdb33212074ee67c13f4660da261cc7d701db1392b03a6"
+    }
+  },
+  "geometryHash": "fb999293fb52f65b01a54801c31811c8e84b357ba58cab467a6b34edb4cfc396",
+  "assetCount": 267,
+  "moduleCount": 43,
+  "inverse": true,
+  "affectedOldSource": {
+    "eq": {
+      "lake": true,
+      "apply": false,
+      "remember": true,
+      "pose": false,
+      "stable": true,
+      "visual": true,
+      "rail": true
+    },
+    "memoryExact": true,
+    "geometryExact": true,
+    "actualChanged": {
+      "apply": [
+        4864,
+        3915
+      ],
+      "pose": [
+        706,
+        550
+      ]
+    }
+  }
+};
 const memorySteps=[
   [
     "function normalizePose(p,walkable){",
@@ -75,13 +123,13 @@ const citySteps=[
 const version='-g10-lake-local-return-v1';
 function swap(s,a,b){if(s.split(a).length!==2)throw Error('one exact anchor required: '+a.slice(0,80));return s.replace(a,b)}
 const edit=(s,steps)=>steps.reduce((s,[a,b])=>swap(s,a,b),s);
-function readEntries(main){const entries=[...main.matchAll(/"([^"\r\n]+)"\s*:\s*"(H4sI[A-Za-z0-9+/=]+)"/g)];if(entries.length!==prior.assetCount)throw Error('asset count');return entries;}
+function readEntries(main,expectedAssetCount=prior.assetCount){const entries=[...main.matchAll(/"([^"\r\n]+)"\s*:\s*"(H4sI[A-Za-z0-9+/=]+)"/g)];if(!Number.isSafeInteger(expectedAssetCount)||expectedAssetCount<=0||entries.length!==expectedAssetCount)throw Error('asset count');return entries;}
 function get(entries,name){const m=entries.filter(x=>x[1]===name);if(m.length!==1)throw Error('slot '+name);const s=gunzipSync(Buffer.from(m[0][2],'base64')).toString();return{s,slot:m[0][0],gz:m[0][2]}}
 const gzip=async s=>Buffer.from(await new Response(new Blob([s]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer()).toString('base64');
 function tag(s,name){const re=new RegExp(name.replace('.','\\.')+'\\?v=[^"\\x27]+','g');const m=[...s.matchAll(re)];if(m.length!==1||m[0][0].includes(version))throw Error('cache '+name);return swap(s,m[0][0],m[0][0]+version)}
-export async function composeLakeVisualReturnPacked(main,explicitParent=prior.mainBefore){
+export async function composeLakeVisualReturnPacked(main,explicitParent=prior.mainBefore,expectedAssetCount=prior.assetCount){
  if(typeof main!=='string'||!(/^[a-f0-9]{64}$/.test(explicitParent))||hash(main)!==explicitParent)throw Error('exact active parent required');
- const entries=readEntries(main),memory=get(entries,'/city2d-visual-return.js'),city=get(entries,'/city2d.js'),shell=get(entries,'/open-world.html');
+ const entries=readEntries(main,expectedAssetCount),memory=get(entries,'/city2d-visual-return.js'),city=get(entries,'/city2d.js'),shell=get(entries,'/open-world.html');
  const assets={},inverse=[];let candidate=main;
  for(const [name,before,s] of [['/city2d-visual-return.js',memory,edit(memory.s,memorySteps)],['/city2d.js',city,tag(edit(city.s,citySteps),'city2d-visual-return.js')],['/open-world.html',shell,tag(shell.s,'city2d.js')]]){
   const slot=before.slot.replace(before.gz,await gzip(s));candidate=swap(candidate,before.slot,slot);inverse.unshift([slot,before.slot]);assets[name]={before:hash(before.s),after:hash(s)};
