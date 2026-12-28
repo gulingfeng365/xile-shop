@@ -4,6 +4,7 @@ import {DatabaseSync} from 'node:sqlite';
 import {readFileSync} from 'node:fs';
 import {createFormalClinicQueue} from './world63-formal-clinic-queue.mjs';
 import {performFormalClinicCare} from './world63-formal-clinic.mjs';
+import {createClinicServiceRead,clinicServiceReadAuthority} from './world63-clinic-service-read.mjs';
 const ddl=readFileSync(new URL('./world63-formal-clinic-queue.sql',import.meta.url),'utf8');
 const m=60000;
 function fixture(){
@@ -20,8 +21,8 @@ function fixture(){
  END;`);
  sql.exec(ddl);
  let now=100000,version=1;
- const state={capacity:true,duty:true,arrival:true,slots:1,seats:2,care:null,beforeBatch:null};
- sql.prepare('INSERT INTO society_world VALUES(1,?,?)').run(version,JSON.stringify({now,tick:1}));
+ const state={owner:true,afterOwnRead:null,capacity:true,duty:true,arrival:true,slots:1,seats:2,care:null,beforeBatch:null};
+ sql.prepare('INSERT INTO society_world VALUES(1,?,?)').run(version,JSON.stringify({format:2,now,tick:1}));
  const put=(kind,id,p)=>sql.prepare('INSERT OR REPLACE INTO society_entities VALUES(?,?,?,?)').run(kind,String(id),version,JSON.stringify(p));
  const get=(kind,id)=>JSON.parse(sql.prepare('SELECT body FROM society_entities WHERE kind=? AND entity_id=?').get(kind,String(id)).body);
  const base=id=>({cid:'cid-'+id,generation:2,health:50,energy:40});
@@ -31,12 +32,12 @@ function fixture(){
  put('firms',16,{sector:4,city:1,open:true,sealed:false,stock:10,cash:0,staff:['doctor2']});
  const advance=delta=>{
   now+=delta;version++;
-  sql.prepare('UPDATE society_world SET version=?,body=?').run(version,JSON.stringify({now,tick:1}));
+  sql.prepare('UPDATE society_world SET version=?,body=?').run(version,JSON.stringify({format:2,now,tick:1}));
   for(const id of ['doctor','nurse','doctor2','unverified']){const p=get('people',id);if(p.work){p.work.last=now;put('people',id,p)}}
  };
  const db={prepare(text){return {bind(...args){return {text,args,
   async first(){return sql.prepare(text).get(...args)},
-  async all(){return {results:sql.prepare(text).all(...args)}}}}}},
+  async all(){const results=sql.prepare(text).all(...args);if(text.includes('WHERE firm=? AND actor=? AND cid=? AND generation=? ORDER BY ticket DESC')&&state.afterOwnRead){const hook=state.afterOwnRead;state.afterOwnRead=null;await hook()}return {results}}}}}},
   async batch(ops){
    if(state.beforeBatch){const run=state.beforeBatch;state.beforeBatch=null;run()}
    sql.exec('BEGIN IMMEDIATE');
@@ -44,6 +45,7 @@ function fixture(){
    catch(e){sql.exec('ROLLBACK');throw e}
   }};
  const readAuthority=async c=>{
+  if(!state.owner)return null;
   const f=get('firms',c.firmIndex),actual=get('people',c.actorId);
   const duty=(state.duty===false?[]:state.duty==='fake'?['unverified']:f.staff).map(id=>{
    const p=get('people',id);return {scope:'official-clinic-duty-v1',formal:true,kind:'player',firmIndex:c.firmIndex,worldMs:c.worldMs,actorId:id,cid:p.cid,generation:p.generation,role:p.role,checkedIn:true}});
@@ -69,12 +71,12 @@ function fixture(){
    sql.prepare('INSERT INTO society_receipts VALUES(?,?,?,?,CASE WHEN '+lease.fence.sql+' THEN ? ELSE -1 END,?)').run('a',lease.requestId,JSON.stringify({type:'clinic',firm:4,request:lease.requestId}),result.delta,...lease.fence.bind,version+1,now);
    if(!withoutLink)sql.prepare(lease.link.sql).run(...lease.link.bind);
    version++;put('people','a',p);put('firms',4,f);
-   sql.prepare('UPDATE society_world SET version=?,body=?').run(version,JSON.stringify({now,tick:1}));sql.exec('COMMIT');return result;
+   sql.prepare('UPDATE society_world SET version=?,body=?').run(version,JSON.stringify({format:2,now,tick:1}));sql.exec('COMMIT');return result;
   }catch(e){sql.exec('ROLLBACK');return {ok:false,reason:e.message}}
  }
  const careProof=(ticket,request,committed)=>c=>({scope:'official-clinic-queue-care-v1',formal:true,committed,firmIndex:c.firmIndex,worldVersion:c.worldVersion,worldMs:c.worldMs,ticket,requestId:request,
   actorId:'a',cid:'cid-a',generation:2,providerCid:'cid-doctor',providerGeneration:2,providerRole:0});
- return {sql,db,state,queue,cmd,count,get,put,advance,careSnapshot,commitCare,careProof,close:()=>sql.close()};
+ return {sql,db,state,queue,readAuthority,cmd,count,get,put,advance,careSnapshot,commitCare,careProof,close:()=>sql.close()};
 }
 test('owner/capacity/duty/arrival fail closed and no writes, no invented receptionist',async t=>{
  const f=fixture();t.after(f.close);
@@ -192,4 +194,68 @@ test('legacy care without a same-transaction durable provider link is not falsel
  assert.equal((await f.cmd('doctor','complete','done-nolink',4,1,1)).reason,'canonical-care-receipt-unverified');
  assert.deepEqual(f.careSnapshot(),before);
  assert.throws(()=>f.sql.prepare(lease.link.sql).run(...lease.link.bind),/clinic_queue_care_link_conflict/);
+});
+
+test('lost queue response remains recoverable after physical owner lease expires; never accepts new writes',async t=>{
+ const f=fixture();t.after(f.close);
+ const original=await f.cmd('a','register','reg-lost');
+ assert.equal(original.ok,true);
+ f.state.owner=false;
+ assert.deepEqual(await f.cmd('a','register','reg-lost'),{...original,replay:true});
+ assert.equal((await f.cmd('a','register','reg-fresh')).reason,'owner-unverified');
+ assert.equal((await f.cmd('a','register','reg-lost',16)).reason,'request-conflict');
+ assert.equal((await f.cmd('b','register','reg-lost')).reason,'owner-unverified');
+ assert.equal(f.count('clinic_queue_receipts'),1);assert.equal(f.count('clinic_queue_tickets'),1);
+ const prior=f.get('people','a');f.put('people','a',{...prior,generation:prior.generation+1});
+ assert.equal((await f.cmd('a','register','reg-lost')).reason,'request-conflict');
+ assert.equal(f.count('clinic_queue_receipts'),1);
+});
+test('actual concurrent queue change never exposes mixed own tickets and counts at identical world version',async t=>{
+ const f=fixture();t.after(f.close);
+ f.state.afterOwnRead=async()=>{assert.equal((await f.cmd('a','register','reg-race')).ok,true)};
+ assert.equal((await f.queue.view('a',4)).reason,'queue-snapshot-changed');
+ const current=await f.queue.view('a',4);
+ assert.equal(current.worldVersion,1);assert.equal(current.queueRevision,1);
+ assert.equal(current.waiting,1);assert.equal(current.ownTickets.length,1);
+ assert.equal(current.registrationReadiness,'active-ticket');
+});
+test('capacity unknown is not zero or ready; verified counts still require real current arrival',async t=>{
+ const f=fixture();t.after(f.close);
+ f.state.capacity=false;let v=await f.queue.view('a',4);
+ assert.equal(v.capacityEvidence,'unknown');assert.equal(v.consultSlots,null);assert.equal(v.registrationReadiness,'capacity-unverified');
+ f.state.capacity=true;f.state.arrival=false;v=await f.queue.view('a',4);
+ assert.equal(v.capacityEvidence,'verified');assert.equal(v.consultSlots,1);assert.equal(v.registrationReadiness,'arrival-unverified');
+ f.state.arrival=true;v=await f.queue.view('a',4);assert.equal(v.registrationReadiness,'ready');
+ assert.equal((await f.queue.view('doctor',4)).registrationReadiness,'on-duty-provider');
+ assert.equal(f.count('clinic_queue_receipts'),0);assert.equal(f.count('clinic_queue_tickets'),0);
+});
+
+test('formal clinic read adapter preserves existing care and returns unknown without an actual queue owner',async t=>{
+ const f=fixture();t.after(f.close);
+ const auth={ok:true,uid:'a',world:{version:1,processedMs:100000}};
+ assert.equal(createClinicServiceRead({db:f.db}),null);
+ const read=createClinicServiceRead({authority:clinicServiceReadAuthority,db:f.db});
+ const absent=await read(auth,'a',4);
+ assert.equal(absent.ordinaryCare.status,'facility-open');
+ assert.equal(absent.queue.status,'unverified');assert.equal(absent.queue.waiting,null);assert.equal(absent.queue.verifiedConsultSlots,null);assert.equal(absent.queue.ownTickets,null);
+ assert.equal(absent.authorizesCare,false);assert.equal(absent.authorizesAdmission,false);
+ assert.equal((await read(auth,'b',4)).reason,'authority-unavailable');
+ assert.equal((await read({...auth,world:{version:2,processedMs:100000}},'a',4)).reason,'world-snapshot-changed');
+ // Absence of proposed queue schema does not break ordinary-care read.
+ f.sql.exec('DROP TABLE clinic_queue_care_links;DROP TABLE clinic_queue_tickets;DROP TABLE clinic_queue_receipts;DROP TABLE clinic_queue_heads;');
+ assert.deepEqual(await read(auth,'a',4),absent);
+ assert.equal(f.count('society_receipts'),0);
+});
+test('same canonical clinic queue read projection only reports own ticket, with real capacity and arrival status',async t=>{
+ const f=fixture();t.after(f.close);
+ const read=createClinicServiceRead({authority:clinicServiceReadAuthority,db:f.db,readQueueAuthority:f.readAuthority});
+ const auth={ok:true,uid:'a',world:{version:1,processedMs:100000}};
+ await f.cmd('a','register','reg-proja');await f.cmd('b','register','reg-projb');
+ let v=await read(auth,'a',4);
+ assert.equal(v.queue.status,'verified');assert.equal(v.queue.waiting,2);assert.equal(v.queue.verifiedConsultSlots,1);
+ assert.deepEqual(v.queue.ownTickets.map(x=>x.ticket),[1]);assert.equal(v.queue.registrationReadiness,'active-ticket');
+ assert.doesNotMatch(JSON.stringify(v),/cid-a|cid-b|provider_actor|care_request|reg-proj/);
+ f.state.capacity=false;v=await read(auth,'a',4);assert.equal(v.queue.status,'unverified');assert.equal(v.queue.verifiedConsultSlots,null);assert.equal(v.queue.waiting,2);
+ f.state.owner=false;v=await read(auth,'a',4);assert.equal(v.queue.waiting,null);assert.equal(v.queue.ownTickets,null);
+ assert.equal(f.count('clinic_queue_receipts'),2);assert.equal(f.count('society_receipts'),0);
 });
