@@ -59,18 +59,18 @@ export async function localFamily(env,{members=testMembers,initialize=()=>{}}={}
   const result=await appendFormalPopEvent(store,q,auth);
   assert.equal(result.ok,true,result.code);
  }
- async function admit(m,id){
+ async function admit(m,id,householdId=household.householdId){
   const p=scope(m);
   const q={...p,sourceKey:id??p.populationReference,sourceRevision:id?2:0,sourceKind:id?'player':'generated-npc'};
   proof(await formalPopAdmissionProofDescriptor(q,auth));
   const result=await materializeFormalPopMember(store,q,auth);
   assert.equal(result.ok,true,result.code);
   await event(m,'life-state',{lifeState:m.lifeState,age:m.age});
-  await event(m,'household',{householdId:household.householdId});
+  await event(m,'household',{householdId});
  }
- async function addGenerated(ordinal){
+ async function addGenerated(ordinal,householdId){
   const m={ordinal,generation:1,age:33,lifeState:'active',cid:await generatedFormalCidProposal({...stamp,ordinal})};
-  await admit(m,null);
+  await admit(m,null,householdId);
   db.prepare('INSERT INTO world63_c38_alias_index VALUES(?,?,?,?,?,?)').run(household.manifestId,ordinal,m.cid,1,ordinal,resolveGeneratedPopulation(ordinal,stamp).baselineDistrict);
   return m;
  }

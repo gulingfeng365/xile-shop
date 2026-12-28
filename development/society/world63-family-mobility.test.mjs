@@ -4,6 +4,7 @@ import {mkdtempSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {sandbox} from './preview.mjs';
+import {resolveGeneratedPopulation} from './world63-pop-generated-index.mjs';
 import {localFamily,localFoot,testMembers as members,household,familyWorldMs as now} from './world63-family-mobility-fixture.mjs';
 import {readState} from './storage.mjs';
 import {familyFleetSnapshot} from './world63-family-mobility-state.mjs';
@@ -45,10 +46,15 @@ test('C38 receipt preserves provenance through a verified departure and rejects 
  const env=sandbox(),{db,XILE_DB}=env;t.after(()=>db.close());
  const {event,addGenerated}=await localFamily(env,{members:[]});
  const a=await addGenerated(4),b=await addGenerated(5);
+ const district=resolveGeneratedPopulation(a.ordinal,household).baselineDistrict;
+ assert.equal(resolveGeneratedPopulation(b.ordinal,household).baselineDistrict,district);
  db.prepare('INSERT INTO world63_c38_initial_household_receipt_v1 VALUES(?,?,?,?,?,2,?)')
-  .run(family.epochId,family.epochAt,family.householdId,'test','YD-XL-XLC-YX',
+  .run(family.epochId,family.epochAt,family.householdId,'test',district,
    JSON.stringify([a,b].map(m=>({...m,sourceOrdinal:m.ordinal}))));
  assert.equal((await readFamily(XILE_DB,family)).members.length,2);
+ db.exec("UPDATE world63_c38_initial_household_receipt_v1 SET district='incorrect-origin'");
+ assert.equal(await readFamily(XILE_DB,family),null);
+ db.prepare('UPDATE world63_c38_initial_household_receipt_v1 SET district=?').run(district);
  await event(b,'household',{householdId:'other'});
  assert.equal((await readFamily(XILE_DB,family)).members.length,1);
  db.exec('UPDATE world63_c38_alias_index SET source_ordinal=224 WHERE formal_ordinal=4');
