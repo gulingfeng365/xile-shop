@@ -5015,16 +5015,26 @@ function officialRentalExit(){
  if(!world63OwnerPlay||!indoor()||floor!==1||inStore()||inMetro()||inDetention()||
     society?.sessionRejected()!==false)return undefined;
  const id=here(),data=society.tradeSnapshot(),lease=activeHousing(data),scope=society.visualReturnScope();
- // A signed-in occupant must keep a safe way out even when the rent
- // expires or the world pauses. This grants no permission to re-enter or
- // edit the apartment, and still requires its recorded unit to match.
- if(typeof scope!=='string'||!/^[a-f0-9]{64}$/.test(scope)||!Number.isSafeInteger(data?.tick)||
-    !Number.isInteger(lease?.unit)||!wards[lease.unit]||(!data.me.homeTitle&&!Number.isSafeInteger(lease.until)))return undefined;
- const address=apartment(lease.unit);
- if(address.id!==id||roomKey()!==id+':1'||address.city!==lease.city)return undefined;
+ // The current right controls private entry/editing, never the safe exit
+ // from a verified same-door residential lobby. A sale, lease replacement
+ // or expired record removed while inside must not fall back to the road
+ // marker. Keep the original matching-record route for old tenants.
+ if(typeof scope!=='string'||!/^[a-f0-9]{64}$/.test(scope)||!Number.isSafeInteger(data?.tick)||!data.me||
+    roomKey()!==id+':1')return undefined;
+ const address=Number.isInteger(lease?.unit)&&wards[lease.unit]&&
+    (data.me.homeTitle||Number.isSafeInteger(lease.until))?apartment(lease.unit):null;
+ const recorded=!!address&&address.id===id&&address.city===lease.city;
+ const lot=world.venues?.get(id);
+ const residential=lot?.plotId===id&&lot.use==='residential';
+ if(!recorded&&!residential)return undefined;
  const door=street[id];
  if(!door)return null;
  const tile=world.at(door[0],door[1]);
+ // With no matching right, the actual current geometry must independently
+ // prove this exact residential lobby and exterior marker. It cannot
+ // select a different door, spawn at home, or restore a private room.
+ if(!recorded&&(lot.site||lot.closed||!tile||tile.lots?.filter(q=>q.plotId===id).length!==1||
+    !tile.lots.includes(lot)||tile.stops?.[id]!==door))return null;
  const prior=rentalEntryFoot?.id===id&&rentalEntryFoot.scope===scope?rentalEntryFoot.point:null;
  return rentalDoorAccess(tile,id,(u,v)=>walkable(u,v,0),
   (u,v)=>pedestrianRoadPlace(world.at(u,v),u,v),prior)?.point??null
