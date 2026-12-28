@@ -248,30 +248,42 @@ export function renderPublicSpaceReviewHTML(review,{sceneRegistry=null}={}){
  }).join('');
  return `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'"><title>青岚公共空间原图候选</title><style>body{background:#f6f5ed;max-width:1000px;margin:auto;padding:18px;font:15px/1.5 system-ui;color:#263e37}svg{width:100%;max-height:650px;background:#eee9db}section{border-top:1px solid #aaa;padding:12px}li{overflow-wrap:anywhere}summary{cursor:pointer}.notice{background:#f2e1bc;padding:10px}@media print{body{background:white;padding:0;font-size:12px}section{break-inside:avoid;break-before:page}svg{max-height:160mm}a{color:inherit;text-decoration:none}}</style></head><body><h1>青岚公共空间与日常服务节点</h1><p class="notice">原图街块与候选视觉布局，绿＝开放地面采样矩形，蓝线＝源静态到门，棕虚线＝源静态到街段。不是正式公园/合法公共用地，服务容量、营业、滨水、权利或动态交通未知。不新增建筑、道路、安放对象或正式写。</p><p>6区54街块、9源景观标签、55映射服务门、4原开发目录。源静态开放节点 ${review.coverage.openGroundCandidates}；到门 ${review.coverage.doorLinks}，街段 ${review.coverage.streetLinks}。仅原地图碰撞与路面采样，非正式到场。节点链接仅在同一回环候选管理服务可用，独立文件不自动连接服务。</p><p>原地图版本 ${xml(review.aPin.sourceRevision)}；原分片清单 ${xml(review.aPin.manifestDigest)}；审查摘要 ${xml(review.reviewDigest)}。可使用浏览器打印为PDF（每区一页）。</p>${districts}</body></html>`;
 }
+// Metadata only; the per-plan endpoint carries the exact original full paths.
+export function summarizePublicSpacePlan(p){
+ return {id:p.id,name:p.name,districtId:p.districtId,sourceDigest:p.sourceDigest,planDigest:p.planDigest,
+  metrics:structuredClone(p.metrics),closedDoorCount:p.excluded.length,nodes:p.nodes.map(n=>({candidateId:n.candidateId,best:n.best?{doorId:n.best.doorId,distanceM:n.best.route.distanceM}:null})),
+  actualClosure:null,formalServiceImpact:null,activationEligible:false};
+}
 // Scoped read reuses F versioned layer and A HTTP exact pin, never stages.
-export async function readPublicSpaceDistrict(review,pack,{districtId,expectedReviewDigest,expectedPackageDigest,expectedLayerDigest,readA,visible=true}={}){
+export async function readPublicSpaceDistrict(review,pack,{districtId,expectedReviewDigest,expectedPackageDigest,expectedLayerDigest,readA,visible=true,planId=null,planDigest=null}={}){
  const {reviewDigest,...body}=review??{};
  if(expectedReviewDigest!==reviewDigest||sha(body)!==reviewDigest||review.activationEligible!==false||!eq(review.aPin,pack.aPin))throw Error('stale public-space review pin');
  const row=review.rows.find(r=>r.districtId===districtId),l=pack.layers.find(l=>l.districtId===districtId);
  if(!row||!l||row.shardDigest!==l.shardDigest||row.sourceDigest!==l.sourceDigest||row.geometryBlocks.length!==9||
   !row.geometryBlocks.every(g=>l.sourceBlocks.some(b=>b.blockKey===g.key&&sha(g)===b.geometryDigest)))throw Error('public-space source mismatch');
  const visual=await readDistrictVisualLayer(pack,{expectedPackageDigest,districtId,expectedLayerDigest,readA,visible});
+ if(planId||planDigest){
+  const selected=row.scenarioPlans.find(p=>p.id===planId&&p.planDigest===planDigest);
+  if(!visible||!selected)throw Error('stale public plan pin');
+  return {schema:'xl-map-02-f-public-space-plan-read-v1',districtId,reviewDigest,layerDigest:visual.visualLayerDigest,aSourcePin:visual.aSourcePin,
+   plan:structuredClone(selected),formalPublicAccess:null,activationEligible:false};
+ }
  return {schema:'xl-map-02-f-public-space-district-read-v1',districtId,reviewDigest,layerDigest:visual.visualLayerDigest,aSourcePin:visual.aSourcePin,
   originalGeometry:structuredClone(row.geometryBlocks),observedBlocks:structuredClone(row.blocks),sourceDevelopmentSites:structuredClone(row.sourceDevelopmentSites),
-  candidateLayout:visible?structuredClone(row.candidates):null,scenarioPlans:visible?structuredClone(row.scenarioPlans):null,formalPublicAccess:null,activationEligible:false};
+  candidateLayout:visible?structuredClone(row.candidates):null,scenarioPlans:visible?row.scenarioPlans.map(summarizePublicSpacePlan):null,formalPublicAccess:null,activationEligible:false};
 }
 export function createPublicSpaceReader({review,pack,authorize,readA}={}){
  if(typeof authorize!=='function'||typeof readA!=='function')throw Error('scoped source read required');
  const json=(status,x,headers={})=>new Response(JSON.stringify(x),{status,headers:{'content-type':'application/json','cache-control':'private, no-store','vary':'Authorization',...headers}});
  return async request=>{
-  const url=new URL(request.url);if(url.pathname!=='/f-public-space/district'||request.method!=='GET')return json(404,{error:'not-found'});
-  const keys=['districtId','reviewDigest','packageDigest','layerDigest','visible'];
-  if([...url.searchParams.keys()].some(k=>!keys.includes(k)||url.searchParams.getAll(k).length!==1)||keys.some(k=>!url.searchParams.has(k)))return json(400,{error:'invalid-query'});
+  const url=new URL(request.url);if(!['/f-public-space/district','/f-public-space/plan'].includes(url.pathname)||request.method!=='GET')return json(404,{error:'not-found'});
+  const keys=['districtId','reviewDigest','packageDigest','layerDigest','visible',...(url.pathname==='/f-public-space/plan'?['planId','planDigest']:[])];
+  if([...url.searchParams.keys()].some(k=>!keys.includes(k)||url.searchParams.getAll(k).length!==1)||keys.some(k=>!url.searchParams.get(k)))return json(400,{error:'invalid-query'});
   const q=Object.fromEntries(url.searchParams),authority=async()=>{try{return await authorize(request,q.districtId)===true}catch{return false;}};
   if(!await authority())return json(403,{error:'forbidden'});
   if(!['0','1'].includes(q.visible))return json(400,{error:'invalid-visibility'});
   let value;try{value=await readPublicSpaceDistrict(review,pack,{districtId:q.districtId,expectedReviewDigest:q.reviewDigest,
-    expectedPackageDigest:q.packageDigest,expectedLayerDigest:q.layerDigest,visible:q.visible==='1',readA:path=>readA(request,path)});}catch(e){return json(/403|forbidden/.test(e.message)?403:409,{error:'candidate-read-unverified'});}
+    expectedPackageDigest:q.packageDigest,expectedLayerDigest:q.layerDigest,visible:q.visible==='1',planId:q.planId,planDigest:q.planDigest,readA:path=>readA(request,path)});}catch(e){return json(/403|forbidden/.test(e.message)?403:409,{error:'candidate-read-unverified'});}
   if(!await authority())return json(403,{error:'forbidden'});
   const etag='"'+sha(value)+'"';
   return request.headers.get('if-none-match')===etag?new Response(null,{status:304,headers:{'cache-control':'private, no-store','vary':'Authorization',etag}}):json(200,value,{etag});

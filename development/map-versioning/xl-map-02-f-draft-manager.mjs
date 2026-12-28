@@ -7,6 +7,7 @@ import {districtSites} from '../../site/city2d-development.js';
 import {region,simulate} from '../../site/city2d-region.js';
 import {expand} from '../../site/city2d-roam.js';
 import {createVisualLayerPackage,reviseDistrictVisualStyle} from './xl-map-02-f-visual-layer.mjs';
+import {summarizePublicSpacePlan} from './xl-map-02-f-public-space.mjs';
 import {buildOccupancyReview} from './xl-map-02-f-occupancy.mjs';
 import {exportFObjectDependencies,exportFVisualRecords} from './xl-map-02-f-object-export.mjs';
 const read=p=>JSON.parse(readFileSync(new URL('../../design/world/'+p,import.meta.url)));
@@ -332,7 +333,7 @@ export function createFVisualDraftManager({a,b,aBoundary,aObjects,delta,aEditor,
   const scene=publicSceneReview?.rows.find(r=>r.districtId===id);
   let registryEvidence=null;
   if(sceneRegistry){try{registryEvidence=sceneRegistry.read(id);}catch{invalid(409,'stale-scene-registry-pin');}}
-  let sceneEvidence=null;
+  let sceneEvidence=null,selectedPlan=null;
   if(scene){
    if(scene.sourceDigest!==l.sourceDigest||scene.shardDigest!==l.shardDigest||
      !scene.geometryBlocks.every(g=>l.sourceBlocks.some(s=>s.blockKey===g.key&&sha(g)===s.geometryDigest)))invalid(409,'public-scene-source-mismatch');
@@ -354,7 +355,12 @@ export function createFVisualDraftManager({a,b,aBoundary,aObjects,delta,aEditor,
      plan.activationEligible!==false||plan.actualClosure!==null||plan.excluded.some(z=>!l.retainedDoorIds.includes(z.doorId))||
      plan.nodes.some(n=>!candidates.some(c=>c.id===n.candidateId)||n.paths.some(p=>!l.retainedDoorIds.includes(p.doorId)));}))
     invalid(409,'scene-scenario-plan-pin-mismatch');
-   sceneEvidence={reviewDigest:publicSceneReview.reviewDigest,candidates,scenarioPlans,sourceDevelopmentSites:scene.sourceDevelopmentSites,
+   if(q.planId||q.planDigest){
+    selectedPlan=scenarioPlans.find(p=>p.id===q.planId&&p.planDigest===q.planDigest);
+    if(!selectedPlan)invalid(409,'stale-or-unknown-scene-plan');
+   }
+   const planSummaries=scenarioPlans.map(summarizePublicSpacePlan);
+   sceneEvidence={reviewDigest:publicSceneReview.reviewDigest,candidates,scenarioPlans:planSummaries,sourceDevelopmentSites:scene.sourceDevelopmentSites,
     sourceSceneryTags:scene.blocks.filter(b=>b.sceneryScope==='existing-source-scenery-tag').length,
     scope:'read-only-source-static-scene-review',registryEvidence};
    if(sceneCapacityReader)sceneEvidence.capacityContext=await sceneCapacityReader(authority,{districtId:id,aPin:initialPack.aPin});
@@ -363,6 +369,14 @@ export function createFVisualDraftManager({a,b,aBoundary,aObjects,delta,aEditor,
    journalGuard(current);if(current.ref!==q.reference)invalid(409,'stale-scene-capacity-read');
    await permit(authority,'geometry-read',id);journalGuard(current);if(current.ref!==q.reference)invalid(409,'stale-scene-capacity-read');
    if(sceneRegistry){try{if(!same(registryEvidence,sceneRegistry.read(id)))invalid(409,'stale-scene-registry-pin');}catch{invalid(409,'stale-scene-registry-pin');}}
+  }
+  if(q.planId||q.planDigest){
+   if(!selectedPlan||!sceneEvidence)invalid(409,'stale-or-unknown-scene-plan');
+   return {schema:'xl-map-02-f-selected-plan-v1',scope:'candidate-only-selected-plan',districtId:id,
+    reference:current.ref,snapshotDigest:q.snapshotDigest,packageDigest:q.packageDigest,layerDigest:l.layerDigest,sourceDigest:l.sourceDigest,
+    aShardDigest:l.shardDigest,aVisualDigest:pinned.value.visualDigest,reviewDigest:sceneEvidence.reviewDigest,
+    planId:selectedPlan.id,planDigest:selectedPlan.planDigest,plan:structuredClone(selectedPlan),capacityContext:sceneEvidence.capacityContext,
+    registryPin:registryEvidence?.pin??null,registryDependencyDigest:registryEvidence?.dependency?.dependencyDigest??null,activationEligible:false};
   }
   return {schema:'xl-map-02-f-selected-district-v1',scope:'candidate-only-selected-district',districtId:id,
    reference:current.ref,snapshotDigest:q.snapshotDigest,packageDigest:q.packageDigest,layerDigest:l.layerDigest,sourceDigest:l.sourceDigest,
@@ -387,8 +401,8 @@ export function createFVisualDraftHttpHandler(manager,{sourceProvider}={}){
  return async req=>{
   const u=new URL(req.url);
   try{
-   if(u.pathname==='/f-draft/geometry'&&req.method==='GET'){
-    const required=['districtId','reference','snapshotDigest','packageDigest','layerDigest'];
+   if(['/f-draft/geometry','/f-draft/scene-plan'].includes(u.pathname)&&req.method==='GET'){
+    const required=['districtId','reference','snapshotDigest','packageDigest','layerDigest',...(u.pathname==='/f-draft/scene-plan'?['planId','planDigest']:[])];
     if([...u.searchParams.keys()].some(k=>!required.includes(k)||u.searchParams.getAll(k).length!==1)||required.some(k=>!u.searchParams.get(k)))return json({error:'invalid-geometry-query'},400);
     if(typeof sourceProvider!=='function')return json({error:'source-geometry-unavailable'},404);
     const q=Object.fromEntries(u.searchParams),value=await manager.readDistrictGeometry(req,q,sourceProvider(q.districtId));

@@ -77,9 +77,16 @@ test('actual selected district HTTP cold/hot, fresh auth, style-only version and
   const sizes=[];for(const l of pack.layers){
    const url=path(pack,l),r=await get(url);assert.equal(r.status,200);const etag=r.headers.get('etag'),body=await r.text(),obj=JSON.parse(body);
    sizes.push(Buffer.byteLength(body));assert.equal(obj.districtId,l.districtId);assert.equal(obj.originalGeometry.length,9);assert.ok(obj.candidateLayout.length>=1);
+   const plans=review.rows.find(r=>r.districtId===l.districtId).scenarioPlans;
+   for(const [i,p] of obj.scenarioPlans.entries()){
+    assert.ok(!p.nodes.some(n=>n.paths));assert.equal(p.planDigest,plans[i].planDigest);assert.deepEqual(p.metrics,plans[i].metrics);
+    const u=url.replace('/district?','/plan?')+'&'+new URLSearchParams({planId:p.id,planDigest:p.planDigest});
+    const rr=await get(u);assert.equal(rr.status,200);const exact=await rr.json();assert.deepEqual(exact.plan,plans[i]);assert.ok(!exact.originalGeometry);
+    assert.equal((await get(u,{...auth,'if-none-match':rr.headers.get('etag')})).status,304);
+   }
    const before=aReads,hot=await get(url,{...auth,'if-none-match':etag});assert.equal(hot.status,304);assert.equal(await hot.text(),'');assert.equal(aReads-before,2);
   }
-  const original=await (await get(path(pack,target))).json();handler=newer;
+  const original=await (await get(path(pack,target))).json();assert.equal((await get(path(pack,target).replace('/district?','/plan?')+'&planId=&planDigest=')).status,400);handler=newer;
   assert.equal((await get(path(pack,target))).status,409);
   const edited=await (await get(path(next,next.layers[0]))).json();
   assert.deepEqual(edited.originalGeometry,original.originalGeometry);assert.deepEqual(edited.candidateLayout,original.candidateLayout);assert.deepEqual(edited.scenarioPlans,original.scenarioPlans);

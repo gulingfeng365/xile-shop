@@ -70,7 +70,7 @@ test('actual E district planning capacity joins F local static scene, no attribu
     await page.locator('#scene-plan').selectOption('all-verified-doors-stress');await wait();const stress=await page.locator('#scene-capacity').textContent();assert.ok(stress.includes('0/')&&stress.includes(d.districtId)&&stress.includes('不能相加'));
     await page.locator('#scene-plan').selectOption('none');await wait();assert.equal(readIds.length,priorReads+2);assert.ok(readIds.slice(priorReads).every(id=>id===d.districtId));
    }
-   permitE=false;await page.locator('#scene-plan').selectOption('all-primary-hypothetical');await wait();assert.ok((await page.locator('#scene-capacity').textContent()).includes('E-district-read-denied'));
+   permitE=false;const deniedPlan=page.waitForResponse(r=>r.url().includes('/f-draft/scene-plan?'));await page.locator('#scene-plan').selectOption('all-verified-doors-stress');await wait();assert.equal((await deniedPlan).status(),200);assert.ok((await page.locator('#scene-capacity').textContent()).includes('E-district-read-denied'));
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));assert.deepEqual(errors,[]);
   }
   console.log(JSON.stringify({pin,selected:reads,originalArchiveReads:src.stats().archiveReads,chromium:browser?await browser.version():null,formalImpact:null}));

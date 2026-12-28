@@ -1,6 +1,7 @@
 // Native loopback F HTTP + exact A editor Request/Response + VM DOM; no
 // formal game route or real account. Chromium rendering is separate.
 import test from 'node:test';import assert from 'node:assert/strict';import vm from 'node:vm';import {rmSync,existsSync} from 'node:fs';
+import {buildPublicSpaceReview} from './xl-map-02-f-public-space.mjs';
 import {createFLocalDraftServer} from './xl-map-02-f-draft-local.mjs';
 const a=await import(process.env.XL_MAP_A_MODULE??'./xl-map-02-a-manifest.mjs');
 const aBoundary=await import(process.env.XL_MAP_A_BOUNDARY_MODULE??'./xl-map-02-a-boundary.mjs');
@@ -20,6 +21,7 @@ class Element{
 }
 test('local auth, two-step real A plan/validate/stage through actual F UI, close and rollback',async()=>{
  let permitStage=true,permitRead=true,permitGeometry=true;const calls=[],dirs=new Set();
+ const completeReview=buildPublicSpaceReview({a,b,aBoundary,aObjects});
  const server=createFLocalDraftServer({a,b,aBoundary,aObjects,delta,aEditor,aJournal,authorize:(req,scope)=>{
   calls.push(scope.kind);
   const key=req.headers.get('authorization');
@@ -49,10 +51,35 @@ test('local auth, two-step real A plan/validate/stage through actual F UI, close
   const hot=await req(path,{headers:{...auth,'if-none-match':etag}});assert.equal(hot.status,304);assert.equal(await hot.text(),'');
   assert.equal(calls.filter(x=>x==='a-read-district').length-readsBeforeHot,2);
   const sizes=[Buffer.byteLength(body)];for(const d of start.districts.slice(1)){const response=await req(geomPath(start,d),{headers:auth});assert.equal(response.status,200);const text=await response.text(),value=JSON.parse(text);sizes.push(Buffer.byteLength(text));assert.equal(value.districtId,d.districtId);assert.equal(value.sourceGeometry.blocks.length,9);assert.ok(value.sourceGeometry.objects.every(o=>o.id.includes('/'+d.districtId+'/')));const again=await req(geomPath(start,d),{headers:{...auth,'if-none-match':response.headers.get('etag')}});assert.equal(again.status,304);assert.equal(await again.text(),'');}
+  // Every one of the 24 actual plan payloads is unchanged; the index no
+  // longer transports any other plan geometry. Measure real loopback bytes.
+  const stats={priorFullBytes:0,baseBytes:0,allPlanBytes:0,firstPlanBytes:0,hotBodyBytes:0,planColdMs:0,planHotMs:0,planReads:0};
+  let oldPlanPath=null,oldPlanETag=null,otherPlanPath=null;
+  for(const d of start.districts){
+   const response=await req(geomPath(start,d),{headers:auth}),raw=await response.text(),value=JSON.parse(raw);
+   const original=completeReview.rows.find(r=>r.districtId===d.districtId).scenarioPlans;
+   const before=structuredClone(value);before.publicScene.scenarioPlans=original;
+   stats.priorFullBytes+=Buffer.byteLength(JSON.stringify(before));stats.baseBytes+=Buffer.byteLength(raw);
+   assert.equal(value.publicScene.scenarioPlans.length,4);
+   for(const [i,p] of value.publicScene.scenarioPlans.entries()){
+    assert.ok(!p.excluded&&!p.nodes.some(n=>n.paths||n.best?.route));assert.deepEqual(p.metrics,original[i].metrics);assert.equal(p.planDigest,original[i].planDigest);
+    const path=geomPath(start,d).replace('/geometry?','/scene-plan?')+'&'+new URLSearchParams({planId:p.id,planDigest:p.planDigest});
+    const t=performance.now(),res=await req(path,{headers:auth});assert.equal(res.status,200);const b=await res.text(),plan=JSON.parse(b);
+    stats.planColdMs+=performance.now()-t;stats.planReads++;stats.allPlanBytes+=Buffer.byteLength(b);if(i===1)stats.firstPlanBytes+=Buffer.byteLength(b);
+    assert.deepEqual(plan.plan,original[i]);assert.equal(plan.planId,p.id);assert.ok(!plan.sourceGeometry&&!plan.publicScene);
+    const etag=res.headers.get('etag');const hotStart=performance.now(),hot=await req(path,{headers:{...auth,'if-none-match':etag}});
+    stats.planHotMs+=performance.now()-hotStart;assert.equal(hot.status,304);stats.hotBodyBytes+=(await hot.text()).length;
+    if(!oldPlanPath){oldPlanPath=path;oldPlanETag=etag;}if(!otherPlanPath&&d.districtId===start.districts[1].districtId)otherPlanPath=path;
+    assert.equal((await req(path.replace(p.planDigest,'0'.repeat(64)),{headers:auth})).status,409);
+   }
+  }
+  assert.equal(stats.planReads,24);assert.ok(stats.baseBytes<stats.priorFullBytes);assert.ok(stats.baseBytes+stats.firstPlanBytes<stats.priorFullBytes);assert.equal(stats.hotBodyBytes,0);
+  permitGeometry=false;const planDenied=await req(oldPlanPath,{headers:{...auth,'if-none-match':oldPlanETag}});assert.equal(planDenied.status,403);assert.equal(planDenied.headers.get('etag'),null);permitGeometry=true;
+  console.log(JSON.stringify({planLazy:stats}));
   const limited={'authorization':'Bearer fixture-limited-d01'};
   assert.equal((await req(path,{headers:limited})).status,200);
   const noOther=await req(geomPath(start,start.districts[1]),{headers:{...limited,'if-none-match':etag}});
-  assert.equal(noOther.status,403);assert.equal(noOther.headers.get('etag'),null);
+  assert.equal(noOther.status,403);assert.equal(noOther.headers.get('etag'),null);const otherPlan=await req(otherPlanPath,{headers:{...limited,'if-none-match':oldPlanETag}});assert.equal(otherPlan.status,403);assert.equal(otherPlan.headers.get('etag'),null);
   permitRead=false;const revoked=await req(path,{headers:{...auth,'if-none-match':etag}});assert.equal(revoked.status,403);assert.equal(revoked.headers.get('etag'),null);permitRead=true;
   console.log(JSON.stringify({publicShellBytes:Buffer.byteLength(markup),coldSelectedBytes:Buffer.byteLength(body),sixColdTotalBytes:sizes.reduce((n,x)=>n+x,0),minColdBytes:Math.min(...sizes),maxColdBytes:Math.max(...sizes),sixConditionalBytes:0}));
   const boot=()=>{
@@ -122,7 +149,7 @@ test('local auth, two-step real A plan/validate/stage through actual F UI, close
   if(aJournal)assert.equal(existsSync(firstJournalDir+'/candidate-journal.sqlite'),false);
   permitStage=true;await get('confirm').emit('click');
   const edited=await stateRead();assert.notEqual(edited.reference,start.reference);assert.equal(edited.physicalObjectCount,252);
-  assert.equal(edited.districts[0].style.pavingColor,'#517d65');const stale=await req(path,{headers:{...auth,'if-none-match':etag}});assert.equal(stale.status,409);assert.equal(stale.headers.get('etag'),null);assert.deepEqual(edited.districts.slice(1),start.districts.slice(1));
+  assert.equal(edited.districts[0].style.pavingColor,'#517d65');const stale=await req(path,{headers:{...auth,'if-none-match':etag}});assert.equal((await req(oldPlanPath,{headers:{...auth,'if-none-match':oldPlanETag}})).status,409);assert.equal(stale.status,409);assert.equal(stale.headers.get('etag'),null);assert.deepEqual(edited.districts.slice(1),start.districts.slice(1));
   assert.ok(get('current').all('data-visual').some(n=>n.getAttribute('fill')==='#517d65'));
   if(aJournal){await get('handoff').emit('click');const packet=JSON.parse(get('handoff-text').value);assert.equal(packet.chain.length,1);assert.ok(packet.chain[0].journalPin);assert.equal(packet.pending,null);}
   get('visible').checked=false;await get('visible').emit('input');
