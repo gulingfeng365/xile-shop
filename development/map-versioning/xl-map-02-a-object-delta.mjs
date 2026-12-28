@@ -179,11 +179,30 @@ export function createShadowObjectStore({manifest,baseSnapshot,verifyOwnerRecord
  const ctx=createContext(manifest,verifyOwnerRecord),base=verifyBase(baseSnapshot,ctx);
  const stages=new Map(),requests=new Map();
  const bounded=text=>{if(Buffer.byteLength(text,'utf8')>maxArchiveBytes)fail('Object archive budget exceeded')};
+ function prepare({expectedBaseDigest,requestId,operations,declaredDistricts}={}){
+   if(expectedBaseDigest!==base.snapshotDigest)fail('Stale object snapshot');
+   if(!isId(requestId))fail('Invalid object request ID');
+   return computePlan(base,ctx,operations,declaredDistricts);
+ }
+ function validation(plan){
+   return {schema:'xl-map-02-shadow-object-validation-v1',planId:plan.planId,baseSnapshotDigest:plan.baseSnapshotDigest,
+     candidateSnapshotDigest:plan.candidateSnapshotDigest,activationEligible:false,formalValidationComplete:false,
+     validationDigest:digest({planId:plan.planId,baseSnapshotDigest:plan.baseSnapshotDigest,candidateSnapshotDigest:plan.candidateSnapshotDigest})};
+ }
  return Object.freeze({
-   stageObjectDelta({expectedBaseDigest,requestId,operations,declaredDistricts}={}){
-     if(expectedBaseDigest!==base.snapshotDigest)fail('Stale object snapshot');
-     if(!isId(requestId))fail('Invalid object request ID');
-     const {plan,candidate}=computePlan(base,ctx,operations,declaredDistricts);
+   planObjectDelta(request){return structuredClone(prepare(request).plan)},
+   validateObjectDelta(request){
+     const {plan}=prepare(request);
+     if(request.expectedPlanId!==plan.planId)fail('Object plan mismatch');
+     return validation(plan);
+   },
+   stageObjectDelta(request={}){
+     const {expectedBaseDigest,requestId,operations,expectedPlanId,expectedValidationDigest}=request;
+     const {plan,candidate}=prepare(request);
+     // Optional in-process pin arguments preserve existing source callers;
+     // the dedicated HTTP staging handler always supplies both.
+     if(expectedPlanId!==undefined&&expectedPlanId!==plan.planId||
+       expectedValidationDigest!==undefined&&expectedValidationDigest!==validation(plan).validationDigest)fail('Object plan validation mismatch');
      const requestDigest=digest({requestId,planId:plan.planId});
      const prior=requests.get(requestId);
      if(prior){
@@ -197,7 +216,7 @@ export function createShadowObjectStore({manifest,baseSnapshot,verifyOwnerRecord
        activationEligible:false,formalRights:null};
      const payload={schema:'xl-map-02-shadow-object-archive-v1',expectedBaseDigest,requestId,operations,declaredDistricts:plan.declaredDistricts,receipt};
      const serialized=JSON.stringify({payload,integrityDigest:digest(payload)});bounded(serialized);
-     stages.set(stageId,{candidate,serialized});requests.set(requestId,{requestDigest,receipt});
+     stages.set(stageId,{candidate,serialized,receipt});requests.set(requestId,{requestDigest,receipt});
      return structuredClone(receipt);
    },
    readSnapshot(snapshotDigest){
@@ -214,6 +233,7 @@ export function createShadowObjectStore({manifest,baseSnapshot,verifyOwnerRecord
      const value=snapshot?.shards.find(x=>x.districtId===districtId);
      return value?structuredClone(value):null;
    },
+   readStageReceipt(stageId){const receipt=stages.get(stageId)?.receipt;return receipt?structuredClone(receipt):null},
    rollbackReference(stageId){return stages.has(stageId)?base.snapshotDigest:null},
    archive(stageId){return stages.get(stageId)?.serialized??null},
    stats(){return {stages:stages.size,requests:requests.size,baseObjects:base.objects.length}}
