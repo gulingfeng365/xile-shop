@@ -139,7 +139,7 @@ export class Region{
  expire(now=this.now()){
   for(const c of this.connections)this.check(c,now);
  }
- snapshot(c,full=false,swept=false){
+ snapshot(c,full=false,swept=false,batch=null){
   const at=this.now();
   if(!c.ready||!this.check(c,at))return false;
   const lag=c.number-c.seen;
@@ -151,7 +151,7 @@ export class Region{
   // Filter expiring peers even between scheduled sweeps.
   if(!swept)this.expire(at);
   let visible;
-  try{visible=this.project(c,this.members,at,full)}
+  try{visible=this.project(c,this.members,at,full,batch)}
   catch{this.close(c,'unavailable');return false}
   const self=basic(c.actor),up=[],remove=[];
   for(const [key,item] of visible)if(full||!this.same(c.views.get(key),item))up.push(item);
@@ -166,7 +166,8 @@ export class Region{
  }
  broadcast(){
   this.expire();
-  for(const c of this.members.values())this.snapshot(c,false,true);
+  const batch=this.project.prepare?.(this.members);
+  for(const c of this.members.values())this.snapshot(c,false,true,batch);
  }
  revoke(handle){
   for(const c of this.connections)if(c.actor.handle===handle)this.close(c,'access');

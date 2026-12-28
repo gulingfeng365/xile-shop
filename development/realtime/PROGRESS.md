@@ -201,3 +201,9 @@ CITY_NATIONAL=1 node --test --test-isolation=none test/receipts.test.mjs ../soci
 接续 16678667。src/traffic.mjs 和 test/traffic.test.mjs 复用 R849 原活动投影、assemblyBounds、instruction、publicOrders、responseTraffic 和 progressDrivers。仅发布授权路口的相位及可见车辆位姿，不传车主、车牌和行程。拒绝运动时钟回退，取消授权即可清除。原规则按实际活动范围阻车，观察人数不产生管制。
 
 本目录 CITY_NATIONAL=1 node --test --test-isolation=none test/{traffic,assembly,driving}.test.mjs 9/9。首轮测试错误将一名参与者位置当道路中线，原规则判一车在外，8/9。按真实活动边界中点放置双向车辆后，司机、乘客、行人三端与原信号完全一致。无活动的 1,000 人观察值不封路。活动中一辆公交和一辆汽车停住，原送货员持续受阻后撤销该段，重放不重复。活动到时恢复自动与原位姿。原警员独立下达清场、南北放行、恢复三端一致。R849 仅验证公交受阻与恢复，未发现可直接读取的临时改线回执，未创建线路、改写乘车或推断绕行。下一步 S5 压力与 RT 专项。
+
+## S3/S5 · MASS-01/02/04/09 热点可见性成本 · 16:21 UTC
+
+接续 0aa6d04c。本地同一区域达到 96 个连接时，一轮共用位置格和可复用的排序空间。每个观察者分别进行房间、权限、可见性、互动优先级、远近档滞回和密度统计。用有界堆选普通近景，保留直接互动对象，未选中的角色仍按人数显示。多区与外部订阅继续走原版本及归属核验。batched:false 可恢复原算法。
+
+本目录 CITY_NATIONAL=1 node --test --test-isolation=none test/{plaza,interest,pressure,subscriptions,region,routine-feed}.test.mjs 22/22。原算法逐帧对照含千人 85 轮移动、增减、遮挡、换档及 104 个观察者同距排序，展示逐项一致。两支队伍共 2,000 次移交后订阅清零。node fixtures/crowd-benchmark.mjs 1000 24 0 12 及末两参数 1 12，原/新算法同预算预热 2 轮后各 12 个样本，含编码、不含收包渲染，平均每轮 2,320,921 字节相同。P50 880.75 → 106.05ms，P95 1102.31 → 375.17ms，结束进程常驻 570,527,744 → 259,862,528 字节。另一次 32 轮批处理 P50 106.48、P95 142.40ms。有长尾，未达千人稳态验收。下一步集中上线退场、分区和实际套接字复验。

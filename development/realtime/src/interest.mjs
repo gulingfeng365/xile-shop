@@ -1,3 +1,4 @@
+import {Plaza} from './plaza.mjs';
 import {validPoint,regionKey,inScope,basic} from './access.mjs';
 import {label,natural,positive} from './protocol.mjs';
 
@@ -160,8 +161,8 @@ export class Interest{
   Object.assign(this,{metre,visible,priority,activityVisible,maxDetail});
   this.cache=new Map();this.aggregates=new Map();this.degraded=false;
  }
- reset(){this.cache.clear();this.aggregates.clear();this.degraded=false}
- project(viewer,peers,at,{detailBudget=this.maxDetail,slow=false}={}){
+ reset(){this.bands=this.roster=null;this.cache.clear();this.aggregates.clear();this.degraded=false}
+ project(viewer,peers,at,{detailBudget=this.maxDetail,slow=false}={},batch=null){
   const candidates=[],out=new Map(),groups=new Map(),next=new Map();
   const m=this.metre;
   const install=(p,tier,known,high)=>{
@@ -174,26 +175,31 @@ export class Interest{
    next.set(p.alias,reuse?known:{tier,high,showActivity,next:at+cadence,item});
    out.set(p.alias,item);
   };
-  for(const [alias,p] of peers){
-   if(alias!==p.alias||!inScope(viewer,p)||!label(p.alias)||p.alias.startsWith(densityPrefix))continue;
-   const dx=p.x-viewer.x,dy=p.y-viewer.y,d2=dx*dx+dy*dy;
-   if(!(d2<=40000*m*m)||this.visible(viewer,p)!==true)continue;
-   const known=this.cache.get(p.alias),high=this.priority(viewer,p)===true;
-   const tier=high?0:band(Math.sqrt(d2)/m,known?.tier);
-   if(high){install(p,0,known,true);continue}
-   if(tier===3){
-    group(groups,p,m);next.set(p.alias,{tier:3});continue;
-   }
-   // A short retention bias avoids swapping neighbours on tiny distance changes.
-   candidates.push({p,tier,known,rank:d2*(known?.item?.tier<=2 ? .95 : 1)});
-  }
   const cap=Math.min(this.maxDetail,Math.max(0,Math.floor(detailBudget)));
-  this.degraded=candidates.length>cap;
-  if(this.degraded)candidates.sort(byDistance);
-  for(let i=0;i<candidates.length;i++){
-   const {p,tier,known}=candidates[i];
-   if(i<cap)install(p,tier,known,false);
-   else{group(groups,p,m);next.set(p.alias,{tier})}
+  if(batch)batch.pick(viewer,this,cap,install,groups,band);
+  else{
+   for(const [alias,p] of peers){
+    if(alias!==p.alias||!inScope(viewer,p)||!label(p.alias)||p.alias.startsWith(densityPrefix))continue;
+    const dx=p.x-viewer.x,dy=p.y-viewer.y,d2=dx*dx+dy*dy;
+    if(!(d2<=40000*m*m)||this.visible(viewer,p)!==true)continue;
+    const known=this.cache.get(p.alias),high=this.priority(viewer,p)===true;
+    const prior=this.roster&&this.bands[this.roster.slots.get(p.alias)];
+    const tier=high?0:band(Math.sqrt(d2)/m,known?.tier??(prior?(prior&7)-1:undefined));
+    if(high){install(p,0,known,true);continue}
+    if(tier===3){
+     group(groups,p,m);next.set(p.alias,{tier:3});continue;
+    }
+    // A short retention bias avoids swapping neighbours on tiny distance changes.
+    candidates.push({p,tier,known,rank:d2*(known?.item?.tier<=2 ? .95 : 1)});
+   }
+   this.roster=this.bands=null;
+   this.degraded=candidates.length>cap;
+   if(this.degraded)candidates.sort(byDistance);
+   for(let i=0;i<candidates.length;i++){
+    const {p,tier,known}=candidates[i];
+    if(i<cap)install(p,tier,known,false);
+    else{group(groups,p,m);next.set(p.alias,{tier})}
+   }
   }
   const aggregates=new Map();
   for(const [id,g] of groups){
@@ -212,16 +218,18 @@ export class Interest{
 
 // Adapt an existing Region's active connections to the same projection as
 // external area subscriptions. The host owns all membership and permissions.
-export function regionalView({bounds,visible,priority,maxDetail,activityVisible,feed,neighbours=(c,at)=>feed?.peers(c,at)??new Map(),budget=c=>({slow:c.number-c.seen>=18,detailBudget:c.number-c.seen>=18?96:undefined})}){
- const project=(c,members,at,full)=>{
+export function regionalView({bounds,visible,priority,maxDetail,activityVisible,feed,neighbours,batched=true,budget=c=>({slow:c.number-c.seen>=18,detailBudget:c.number-c.seen>=18?96:undefined})}){
+ const project=(c,members,at,full,batch)=>{
   const view=c.interest??=new Interest({metre:bounds.metre,visible,priority,activityVisible,maxDetail});
   if(full)view.reset();
-  const actors=new Map(neighbours(c,at));
+  if(batch)return view.project(c.actor,null,at,budget(c),batch);
+  const actors=new Map(neighbours?neighbours(c,at):feed?.peers(c,at));
   for(const [key,v] of members){
    const other=actors.get(key);
    if(!other||v.actor.owner>=other.owner)actors.set(key,v.actor);
   }
   return view.project(c.actor,actors,at,budget(c));
  };
+ if(batched&&!neighbours&&!feed)project.prepare=members=>members.size>=96?new Plaza(members,bounds.metre):null;
  return {project,same:sameView,release:c=>feed?.forget(c)};
 }
