@@ -180,6 +180,9 @@ test('real loopback HTTP + DOM-port candidate demo, auth, 2F door, refresh and s
  assert.deepEqual(restart.candidateOriginalDoorPoint,[2553425.5,8183856]);
  storage.setItem('xl_map_02_c_isolated_candidate_cursor_v1',JSON.stringify({revision,district,building,receipt:restart.receipt}));
  const revoked=authScopes.delete('isolated-A');assert.equal(revoked,true);
+ const journalBefore=handler.metrics().furnitureJournal.reads;
+ assert.equal((await send('/floor-furniture-read',{graphDigest:newContext.graphDigest,sourcePinDigest:newContext.sourcePinDigest,floor:2,sessionReceipt:floorShadow.sessionReceipt})).status,403);
+ assert.equal(handler.metrics().furnitureJournal.reads,journalBefore);
  const d3=documentFixture(),rejected=installCandidateDemoUI(d3,{fetchImpl:clientFetch,storage});
  assert.equal(await rejected.resume(),false);assert.equal(storage.raw.size,0);
  console.log({realHttp:true,domPortFixture:true,actualSourceBuilding:building,forwardFloor:2,roomDoor:'204',refreshCursor:2,originalMarker:done.candidateOriginalDoorPoint,formalWrites:0,publicColdMs:coldMs,publicHotP50Ms:ordered[9],publicHotP95Ms:ordered[18],graphCache:handler.metrics(),publicCache:index.metrics(),sourceVersionInvalidated:true,roomDetailsOnlySelectedFloor:true,coldAssetBytes:Buffer.byteLength(coldAsset),hotAssetBytes:Buffer.byteLength(hotAsset),hotAssetMs});
@@ -232,4 +235,56 @@ test('real Chromium desktop/narrow candidate room marker, exact door and refresh
    console.log({realBrowser:true,viewport,actualBuilding:building,room:'204',candidateMarker:true,twoAdjacentRoomsEditedAndReverted:true,roomRefresh:true,returnOriginalMarker:true,formalWrites:0});
   }catch(e){console.log('BROWSER_FAILURE',await page.locator('#status').textContent(),await page.locator('#floorSelect').inputValue(),await page.locator('#roomSelect').inputValue());throw e;}finally{await page.close();}
  }
+});
+test('real Chromium concurrent private two-room floor edits, scope/floor separation and encrypted temporary journal reopen',async t=>{
+ const {createRequire}=await import('node:module'),require=createRequire(import.meta.url);
+ let chromium;try{({chromium}=require('playwright'));}catch{t.skip('Playwright unavailable');return;}
+ const {existsSync,mkdtempSync,rmSync,readFileSync:readBytes}=await import('node:fs'),{tmpdir}=await import('node:os'),{join}=await import('node:path'),executablePath=process.env.CHROMIUM_PATH||chromium.executablePath();
+ if(!existsSync(executablePath)){t.skip('Chromium executable unavailable');return;}
+ const {openPrivateCandidateFurnitureJournal}=await import('./xl-map-02-c-candidate-furniture-sqlite.mjs');
+ const directory=mkdtempSync(join(tmpdir(),'c-private-browser-journal-')),secret=Buffer.alloc(32,33);
+ let journal=openPrivateCandidateFurnitureJournal({directory,secret});const journalPin=journal.journalPin;
+ const injected={scope:'private-candidate-furniture-journal-v1',read:(...a)=>journal.read(...a),compareAndSwap:(...a)=>journal.compareAndSwap(...a),metrics:()=>journal.metrics()};
+ t.after(()=>{journal.close();rmSync(directory,{recursive:true,force:true});});
+ const {map,review,publicRow}=actual(),regions=JSON.parse(readFileSync(new URL('../../design/world/regions.json',import.meta.url)));
+ const archive=createResidentialCandidateArchive(map,regions,[{district,review}],{sourcePins:{mapRevision:revision,scope:'isolated-browser-concurrency'}});
+ const index=createCandidateDemoIndex(archive,(d,v)=>d===district&&v===revision?{district,revision,registryDigest:'private-concurrency-registry',rows:[publicRow]}:null);
+ const handler=createCandidateDemoHandler({revision,secret:Buffer.alloc(32,7),clientSource:readFileSync(new URL('./xl-map-02-c-candidate-demo-client.mjs',import.meta.url),'utf8'),readPublicDistrict:index.readPublicDistrict,readCandidateGroup:index.readCandidateGroup,furnitureJournal:injected,
+  authorizeCandidate:r=>({allowed:['same-actor','other-actor'].includes(r.headers.get('x-isolated-scope')),scope:r.headers.get('x-isolated-scope')}),readExactRoomPlan:(g,f)=>readExactCandidateRoomPlan(map,review,g,f),readFloorSvg:(g,f)=>readCandidateFloorSvg(map,review,g,f)});
+ const http=await listen(handler);t.after(http.close);const browser=await chromium.launch({executablePath,headless:true,args:['--no-sandbox']});t.after(()=>browser.close());
+ const click=async(page,id,pattern)=>{await page.locator('#'+id).click();await page.waitForFunction(p=>document.querySelector('#status').textContent.includes(p),pattern);};
+ async function atRoom(scope,floor,room){
+  const page=await browser.newPage({viewport:{width:1100,height:850},extraHTTPHeaders:{'x-isolated-scope':scope}});page.setDefaultTimeout(10000);
+  await page.goto(http.base+prefix);await page.locator('#districtId').fill(district);await click(page,'loadBuildings','公开来源楼栋');await click(page,'openCandidate','隔离候选已打开');
+  await page.locator('#floorSelect').selectOption(String(floor));await page.waitForFunction(f=>[...document.querySelector('#roomSelect').options].every(x=>x.textContent.startsWith(f))&&document.querySelector('#roomSelect').options.length===4,String(floor));
+  await click(page,'floorPreview','仅候选几何预览');await page.waitForFunction(()=>document.querySelector('#preview').naturalWidth>0);
+  await page.locator('#doorOverlay').getByText(room,{exact:true}).click();await click(page,'startRoute','步 0');
+  for(let i=1;i<=(floor===2?5:2);i++)await click(page,'advanceRoute','步 '+i);
+  assert.match(await page.locator('#status').textContent(),new RegExp(room+'室门.*完成'));
+  await page.locator('#furnitureRect').fill('44,8,12,12');return page;
+ }
+ const a=await atRoom('same-actor',2,'203'),b=await atRoom('same-actor',2,'204');
+ const releases=[];for(const p of [a,b])await p.route('**/floor-furniture-edit',async route=>{await new Promise(resolve=>{releases.push(resolve);});await route.continue();});
+ await Promise.all([a.locator('#furniturePlan').click(),b.locator('#furniturePlan').click()]);
+ for(let i=0;releases.length<2&&i<100;i++)await new Promise(resolve=>setTimeout(resolve,30));
+ assert.equal(releases.length,2);releases.splice(0).forEach(r=>r());
+ await Promise.all([a,b].map(p=>p.waitForFunction(()=>document.querySelector('#status').textContent.includes('1室编辑'))));
+ const texts=await Promise.all([a,b].map(p=>p.locator('#status').textContent()));
+ assert.equal(texts.filter(x=>x.includes('未自动提交')).length,1);
+ const loser=texts[0].includes('未自动提交')?a:b;
+ for(const p of [a,b])await p.unroute('**/floor-furniture-edit');
+ await click(loser,'furniturePlan','2室编辑');
+ const other=await atRoom('other-actor',2,'204');await click(other,'furniturePlan','1室编辑');
+ const lower=await atRoom('same-actor',1,'104');await click(lower,'furniturePlan','1室编辑');
+ const before=journal.metrics();assert.equal(before.residentSessions,3);assert.equal(before.applied,4);
+ journal.close();journal=openPrivateCandidateFurnitureJournal({directory,secret,expectedJournalPin:journalPin});
+ await a.reload();await a.waitForFunction(()=>document.querySelector('#status').textContent.includes('候选家具已恢复 · 2室编辑'));
+ await b.reload();await b.waitForFunction(()=>document.querySelector('#status').textContent.includes('候选家具已恢复 · 2室编辑'));
+ await other.reload();await other.waitForFunction(()=>document.querySelector('#status').textContent.includes('候选家具已恢复 · 1室编辑'));
+ await lower.reload();await lower.waitForFunction(()=>document.querySelector('#status').textContent.includes('候选家具已恢复 · 1室编辑'));
+ await click(a,'furnitureRevert','1室编辑');await b.reload();await b.waitForFunction(()=>document.querySelector('#status').textContent.includes('候选家具已恢复 · 1室编辑'));
+ assert.equal(await b.locator('#furnitureMarker').isVisible(),true);
+ await click(b,'furnitureRevert','0室编辑');
+ assert.equal(readBytes(join(directory,'candidate-furniture.sqlite')).includes('road-947021813#204'),false);
+ console.log({realBrowser:true,simultaneousSameScopeEdits:2,rejectedStale:1,explicitRetry:true,distinctScopeAndFloor:true,tempJournalReopened:true,originalRoomReverted:true,formalWrites:0,beforeJournal:before});
 });
