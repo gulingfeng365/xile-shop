@@ -74,3 +74,49 @@ export function createBoundedNationalDispatch({readDueHints,runOriginalQueue,now
   }catch{return {...fail('national-dispatch-unconfirmed'),noResubmit:true}}
  };
 }
+
+// Bounded parallel waves of independent approved districts. No timers or
+// production trigger. An invocation never retries an uncertain scheduler call.
+export const nationalParallelDispatchAuthority=Symbol('approved independent national activity wave dispatch');
+export function createParallelNationalDispatch({readDueHints,runOriginalQueue,now=Date.now,maxJobs=4,maxRounds=3,maxWallMs=45000}={}){
+ const inFlight=new Set(),runtimeFlags={simulationOnly:true,formalPresence:false,rightsAuthority:false,authorizesActualActivity:false,actualActivityAdded:0};let batchBusy=false;
+ return async function run(env,set,cursor,authority){
+  const b=brands.get(set),start=now();
+  if(authority!==nationalParallelDispatchAuthority||!b||!env||env.WORLD63_POP_ACTIVITY_INCREMENTAL_SCOPE||typeof readDueHints!=='function'||typeof runOriginalQueue!=='function'||!N(maxJobs,1)||maxJobs>4||!N(maxRounds,1)||maxRounds>3||!N(maxWallMs,1)||maxWallMs>45000||start>=b.pin.expiresRealMs||batchBusy)return fail('national-parallel-dispatch-unavailable');
+  batchBusy=true;let rounds=0,attempted=0,verifiedNew=0,durable=0,activeTickPeople=0, next=cursor??null;
+  const results=[];
+  const stop=(code,extra={})=>({ok:false,code,...runtimeFlags,rounds,attempted,verifiedNew,durable,activeTickPeople,results,nextCursor:next,noResubmit:true,...extra});
+  try{
+   while(rounds<maxRounds&&now()-start<maxWallMs&&now()<b.pin.expiresRealMs){
+    const h=await readDueHints(env,next,b.pin);if(!h?.ok||h.hintsOnly!==true||h.rightsAuthority!==false||h.activityWrites!==0||!Array.isArray(h.hints)||h.hints.length>8||!same(h.head,b.pin,['epochId','epochAt','worldVersion','processedWorldMs','clockRevision']))return stop('national-due-window-unverified');
+    next=h.cursor??null;
+    const selected=[],districts=new Set(),ids=new Set();
+    for(const hint of h.hints){if(selected.length>=maxJobs)break;
+     if(!N(hint.earliestSelectedDueWorldMs)||hint.earliestSelectedDueWorldMs>b.pin.committedCutoff)continue;
+     const job=pickApprovedNationalJob(set,hint,now());if(!job||ids.has(hint.jobId)||districts.has(job.originDistrict)||inFlight.has(hint.jobId))continue;
+     ids.add(hint.jobId);districts.add(job.originDistrict);selected.push([hint.jobId,job]);}
+    if(!selected.length)break;
+    rounds++;attempted+=selected.length;
+    const settled=await Promise.all(selected.map(async([id,job])=>{
+     if(now()>=b.pin.expiresRealMs||!pickApprovedNationalJob(set,{jobId:id,scopeDigest:job.scopeDigest,originDistrict:job.originDistrict},now()))return [id,null];
+     inFlight.add(id);
+     try{const scoped=Object.create(env);Object.defineProperty(scoped,'WORLD63_POP_ACTIVITY_INCREMENTAL_SCOPE',{value:job.scopeRaw,writable:false,enumerable:true,configurable:false});return [id,await runOriginalQueue(scoped,job)]}catch{return [id,null]}finally{inFlight.delete(id)}
+    }));
+    let blocked=false;
+    for(const [id,r] of settled){
+     const n=r?.confirmedNewTicks,d=r?.confirmedDurableTicks,a=r?.activePeopleAtCommittedTicks;
+     const positivelyVerified=r?.ok===true&&r.newClaimsVerified===true&&N(n,1)&&n<=3&&d===n&&N(r.claimed,1)&&r.claimed===n&&N(a)&&a<=n*512&&r.noResubmit!==true;
+     const safelyEmpty=r?.ok===true&&['no-due-partitions','real-hour-budget-exhausted'].includes(r.code)&&r.claimed===0;
+     if(positivelyVerified){verifiedNew+=n;durable+=d;activeTickPeople+=a}
+     else if(!safelyEmpty)blocked=true;
+     results.push({jobId:id,code:r?.code??'queue-result-missing',confirmedNewTicks:positivelyVerified?n:null,confirmedDurableTicks:positivelyVerified?d:null,verified:positivelyVerified,empty:safelyEmpty});
+    }
+    if(blocked)return stop('national-parallel-wave-stopped-unconfirmed');
+    if(!settled.some(([,r])=>r?.newClaimsVerified===true))break;
+    // Each new round obtains fresh due hints and original independent queue
+    // authority. No unknown result is retried, even for a different sequence.
+   }
+   return {ok:true,code:verifiedNew?'verified-new-national-waves':'no-verified-new-national-waves',...runtimeFlags,rounds,attempted,verifiedNew,durable,activeTickPeople,results,nextCursor:next,noResubmit:false,moreRequiresFreshProof:true,maxConcurrentJobs:maxJobs,maxRoundsPerRequest:maxRounds};
+  }catch{return stop('national-parallel-dispatch-unconfirmed')}finally{batchBusy=false}
+ };
+}
