@@ -1,6 +1,6 @@
 // Live Shield + HP combat wiring. Uses the PR #45 hit-location resolver,
 // floors HP at 1, and never writes death, inheritance or character deletion.
-import {sceneCondition,sceneVitals} from './player-scene-condition.mjs';
+import {sceneCondition,sceneVitals,readWorld63LocationArmor} from './player-scene-condition.mjs';
 import {resolveWorld63Damage,world63FistShieldDamage} from './world63-damage-rules.mjs';
 import {catalogItem,weaponClassOf,armorTiers,defense,support,ammoTypeOf,reserveAmmo,addAmmoReserve,spendAmmoReserve,AMMO_BULLET} from '../../site/city2d-gear-catalog.js';
 import {seconds} from '../../site/city2d-armory.js';
@@ -257,13 +257,34 @@ function stashWorn(reserve,current,slot){
  return true;
 }
 
+// Preserve the original location reader's explicit-slot precedence. Only
+// a recognized, already active legacy item with compatible saved max may
+// move through the existing reserve. Raw legacy fields remain untouched.
+function legacyAwareArmorSlot(actor,vitals,slot){
+ if(slot==='shield')return {current:vitals.riotShield,legacyKey:null,maskLegacy:false};
+ const raw=actor.vitals?.protection,spec=world63ArmorSpec(raw?.key);
+ const scoped=readWorld63LocationArmor({vitals:{protection:raw}},slot);
+ const oldPiece=scoped.ok&&scoped.origin==='protection'?scoped.armor:null;
+ const recognized=spec?.slot===slot&&slot!=='shield';
+ const maskLegacy=!!oldPiece||recognized;
+ if(Object.hasOwn(vitals.armor,slot))return {current:vitals.armor[slot],legacyKey:recognized?spec.id:null,maskLegacy};
+ if(!recognized)return {current:undefined,legacyKey:null,maskLegacy};
+ const active=readWorld63LocationArmor(actor,slot);
+ if(!oldPiece||!active.ok||active.origin!=='protection'||active.armor!==oldPiece||oldPiece.max!==spec.max)
+  return {invalid:true,legacyKey:spec.id,maskLegacy};
+ return {current:oldPiece,legacyKey:spec.id,maskLegacy};
+}
+
 export function equipWorld63Armor(actor,itemId){
  const item=world63ArmorSpec(itemId);
  if(!actor||!item)return {ok:false,reason:'unknown-armor',actor};
  const vitals={...actor.vitals,armor:{...actor.vitals?.armor}};
  const reserve=reserveFrom(vitals);
  if(!reserve)return {ok:false,reason:'invalid-armor-reserve',actor};
- const current=item.slot==='shield'?vitals.riotShield:vitals.armor[item.slot];
+ const slotState=legacyAwareArmorSlot(actor,vitals,item.slot);
+ if(slotState.invalid||slotState.current?.key!==item.id&&slotState.legacyKey===item.id&&!Object.hasOwn(reserve,item.id))
+  return {ok:false,reason:'invalid-legacy-armor',actor};
+ const current=slotState.current;
  const durability=current?.key===item.id?current.durability:Object.hasOwn(reserve,item.id)?reserve[item.id]:item.max;
  if(!validDurability(durability)||(current?.key!==item.id&&!stashWorn(reserve,current,item.slot)))
   return {ok:false,reason:'invalid-armor-durability',actor};
@@ -281,13 +302,18 @@ export function unequipWorld63Armor(actor,itemId){
  const slot=item?.slot??(['head','torso','shield'].includes(itemId)?itemId:null);
  if(!slot)return {ok:false,reason:'unknown-armor',actor};
  const vitals={...actor.vitals,armor:{...actor.vitals?.armor}};
- const current=slot==='shield'?vitals.riotShield:vitals.armor[slot];
+ const slotState=legacyAwareArmorSlot(actor,vitals,slot);
+ if(slotState.invalid)return {ok:false,reason:'invalid-legacy-armor',actor};
+ const current=slotState.current;
  if(item&&current?.key&&current.key!==item.id)return {ok:false,reason:'not-worn',actor};
  if(!current)return {ok:true,actor,condition:sceneCondition(actor,0)};
  const reserve=reserveFrom(vitals);
  if(!reserve)return {ok:false,reason:'invalid-armor-reserve',actor};
  if(!stashWorn(reserve,current,slot))return {ok:false,reason:'invalid-armor-durability',actor};
  if(slot==='shield')delete vitals.riotShield;
+ // An explicitly empty slot suppresses the historical fallback. Retaining
+ // that old record must not make it spring back into the shield after stow.
+ else if(slotState.maskLegacy)vitals.armor[slot]=null;
  else delete vitals.armor[slot];
  persistReserve(vitals,reserve);
  const next={...actor,vitals};
