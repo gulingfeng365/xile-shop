@@ -48,36 +48,66 @@ async function read(){let r=await fetch(root,{cache:'no-store',credentials:'same
 async function post(op,v){const r=await fetch(root,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','X-Xile-Map-Mode':'national-63'},body:JSON.stringify({op,inspectionHash:v.inspectionHash,confirm})});const z=await r.json();if(!r.ok||!z.ok){msg.textContent='登记未确认或已停止：'+(z.code??r.status)+'；请只读刷新后再决定继续。';return false}return true}
 inspect.onclick=async()=>{if(!busy)try{await read()}catch{msg.textContent='状态读取失败。'}};pause.onclick=()=>{stop=true;msg.textContent='已请求停止接续，本次已发请求仍需核验回执。'};start.onclick=async()=>{if(busy)return;busy=true;stop=false;pause.disabled=false;start.disabled=true;inspect.disabled=true;try{let v=await read();if(!v||v.blocker)return;if(stop)return;if(!v.approved&&!await post('activate-address-only',v))return;while(!stop){v=await read();if(!v||v.blocker||v.remaining===0)break;msg.textContent='登记下一小批已授权实物地址…';if(!await post('register-next-addresses',v))break}}catch{msg.textContent='网络结果不明，停止接续。请先刷新只读状态；不要盲目重试。'}finally{busy=false;pause.disabled=true;inspect.disabled=false;if(state)start.disabled=!state.ok||!!state.blocker||state.remaining===0}};read().catch(()=>{msg.textContent='状态读取失败。'});`;
 const scopeFields=['domain','basis','approvalId','issuerKeyId','manifestSha','catalogueProofSha','geometryDigest','packedSha','epochId','epochAt','worldVersion','worldMs','maxHomes','groupCount','issuedAt','expiresAt'];
-function scoped(s,m,t){return exact(s,scopeFields)&&s.domain==='world63-address-only-inventory-approval-v1'&&s.basis==='formal-address-registration-only'&&
+function scoped(s,m,t,currentFrame=false){return exact(s,currentFrame?[...scopeFields,'framePolicy']:scopeFields)&&s.domain===(currentFrame?'world63-address-only-inventory-approval-v2':'world63-address-only-inventory-approval-v1')&&(!currentFrame||s.framePolicy==='same-epoch-geometry-monotone-v1')&&s.basis==='formal-address-registration-only'&&
  typeof s.approvalId==='string'&&/^address-inventory-[A-Za-z0-9_.:-]{1,100}$/.test(s.approvalId)&&typeof s.issuerKeyId==='string'&&s.issuerKeyId.length>0&&s.issuerKeyId.length<=128&&
  s.manifestSha===m.manifestSha&&s.catalogueProofSha===m.catalogueSha&&s.geometryDigest===m.geometryDigest&&s.packedSha===m.packedSha&&same(s,m.pin,pinFields)&&
  s.maxHomes===5743&&s.maxHomes===m.clearCandidates&&s.groupCount===90&&s.groupCount===m.groups.length&&N(s.issuedAt)&&N(s.expiresAt)&&s.issuedAt<=t&&t<s.expiresAt&&s.expiresAt-s.issuedAt<=86400000}
-export function createAddressInventoryControl({authorize,createOwner,manifest,rawCatalogue,scopeBytes,grantBytes,now=()=>Date.now()}={}){
+export function createAddressInventoryControl({authorize,createOwner,manifest,rawCatalogue,scopeBytes,grantBytes,readFrameWitness=null,now=()=>Date.now()}={}){
  if(![authorize,createOwner,scopeBytes,grantBytes,now].every(f=>typeof f==='function')||typeof rawCatalogue!=='string'||!manifest||manifest.manifestSha!=='c1c4e67e047f6046d7b0060ca3ae3f965d0608f35b48ae64f8bad418d8217ee3')throw Error('exact address inventory runtime dependencies required');
  async function config(env){
   const {manifestSha,...body}=manifest;
   if(await sha(body)!==manifestSha||await sha(rawCatalogue)!==manifest.catalogueSha)return null;
   let c;try{c=JSON.parse(env.WORLD63_ADDRESS_ONLY_CONFIG)}catch{return null}
-  if(!exact(c,['mode','scope','scopeSignatureHex','issuerPublicKeyRawHex'])||c.mode!==addressInventoryMode||!H.test(c.issuerPublicKeyRawHex)||!SIG.test(c.scopeSignatureHex)||!scoped(c.scope,manifest,now()))return null;
+  if(!exact(c,['mode','scope','scopeSignatureHex','issuerPublicKeyRawHex'])||c.mode!==addressInventoryMode||!H.test(c.issuerPublicKeyRawHex)||!SIG.test(c.scopeSignatureHex)||!scoped(c.scope,manifest,now(),typeof readFrameWitness==='function'))return null;
   const pub=await crypto.subtle.importKey('raw',hex(c.issuerPublicKeyRawHex),'Ed25519',false,['verify']);
   if(!await crypto.subtle.verify('Ed25519',pub,hex(c.scopeSignatureHex),scopeBytes(c.scope)))return null;
   return {...c,pub,scopeHash:await sha([c.scope,c.scopeSignatureHex])};
  }
  async function status(env,c){
-  const db=env.XILE_DB,s=c.scope,h=await read(db,headSQL);
-  if(!h)return null;
-  const row=await read(db,'SELECT * FROM world63_address_inventory_approval_v1 WHERE epoch_id=? AND epoch_at=? AND approval_id=?',s.epochId,s.epochAt,s.approvalId);
+  const db=env.XILE_DB,s=c.scope,currentFrame=typeof readFrameWitness==='function';
+  let h,row,revoked,groups,total,w,invalid=false;
+  if(currentFrame){
+   w=await readFrameWitness(db,s);
+   h=w?Object.fromEntries(pinFields.map(k=>[k,w[k]])):await read(db,headSQL);
+   if(!h)return null;
+   // One native read snapshot for the existing owner row, immutable group
+   // progress and historical frame linkage; do not repeat 5 separate reads.
+   const z=await read(db,`WITH p AS (SELECT ?1 epoch_id,?2 epoch_at,?3 approval_id),
+    grp AS (SELECT g.group_offset off,g.group_digest digest,g.candidate_count n,COUNT(r.home_id) done
+     FROM world63_address_inventory_group_v1 g JOIN p ON (g.epoch_id,g.epoch_at,g.approval_id)=(p.epoch_id,p.epoch_at,p.approval_id)
+     JOIN json_each(g.entries_json) j LEFT JOIN world63_residential_unit_registration_v1 r ON r.epoch_id=g.epoch_id AND r.epoch_at=g.epoch_at AND r.batch_approval_id=g.approval_id AND r.home_id=json_extract(j.value,'$[0]') AND r.geometry_sha=json_extract(j.value,'$[1]') AND r.verified_sleeping_places=json_extract(j.value,'$[2]')
+     GROUP BY g.group_offset,g.group_digest,g.candidate_count ORDER BY g.group_offset)
+    SELECT (SELECT json_object('scope_hash',a.scope_hash,'scope_json',a.scope_json,'signature_hex',a.signature_hex,'manifest_sha',a.manifest_sha) FROM world63_address_inventory_approval_v1 a JOIN p USING(epoch_id,epoch_at,approval_id)) approval,
+     EXISTS(SELECT 1 FROM world63_address_inventory_revocation_v1 a JOIN p USING(epoch_id,epoch_at,approval_id)) revoked,
+     (SELECT json_group_array(json_object('off',off,'digest',digest,'n',n,'done',done)) FROM grp) groups_json,
+     (SELECT count(*) FROM world63_residential_unit_registration_v1 r JOIN p ON (r.epoch_id,r.epoch_at,r.batch_approval_id)=(p.epoch_id,p.epoch_at,p.approval_id)) total,
+     EXISTS(SELECT 1 FROM world63_residential_unit_registration_v1 r JOIN p ON (r.epoch_id,r.epoch_at,r.batch_approval_id)=(p.epoch_id,p.epoch_at,p.approval_id)
+     WHERE r.world_version>?4 OR r.world_version<?5 OR NOT EXISTS(SELECT 1 FROM world63_address_inventory_frame_v1 f WHERE f.epoch_id=r.epoch_id AND f.epoch_at=r.epoch_at AND f.approval_id=r.batch_approval_id AND f.world_version=r.world_version AND f.geometry_digest=?6 AND f.verified_at<=r.issued_at)) invalid`,
+     s.epochId,s.epochAt,s.approvalId,h.worldVersion,s.worldVersion,s.geometryDigest);
+   if(!z)return null;
+   row=z.approval?JSON.parse(z.approval):null;revoked=z.revoked===1;groups=JSON.parse(z.groups_json);total={n:z.total};invalid=z.invalid===1;
+  }else{
+   h=await read(db,headSQL);if(!h)return null;
+   row=await read(db,'SELECT * FROM world63_address_inventory_approval_v1 WHERE epoch_id=? AND epoch_at=? AND approval_id=?',s.epochId,s.epochAt,s.approvalId);
+   revoked=!!await read(db,'SELECT 1 ok FROM world63_address_inventory_revocation_v1 WHERE epoch_id=? AND epoch_at=? AND approval_id=?',s.epochId,s.epochAt,s.approvalId);
+   groups=await all(db,groupsSQL,s.epochId,s.epochAt,s.approvalId);
+   total=await read(db,'SELECT count(*) n FROM world63_residential_unit_registration_v1 WHERE epoch_id=? AND epoch_at=? AND batch_approval_id=?',s.epochId,s.epochAt,s.approvalId);
+  }
   if(row&&(row.scope_hash!==c.scopeHash||row.scope_json!==canonical(s)||row.signature_hex!==c.scopeSignatureHex||row.manifest_sha!==s.manifestSha))return null;
-  const revoked=!!await read(db,'SELECT 1 ok FROM world63_address_inventory_revocation_v1 WHERE epoch_id=? AND epoch_at=? AND approval_id=?',s.epochId,s.epochAt,s.approvalId);
-  const groups=await all(db,groupsSQL,s.epochId,s.epochAt,s.approvalId);
   if(!Array.isArray(groups)||groups.length>manifest.groups.length||new Set(groups.map(x=>x.off)).size!==groups.length)return null;
   let registered=0;
   for(const g of groups){const plan=manifest.groups.find(x=>x.offset===g.off);if(!plan||g.digest!==plan.candidateDigest||g.n!==plan.candidateCount||!N(g.done)||g.done>g.n)return null;registered+=g.done}
-  const total=await read(db,'SELECT count(*) n FROM world63_residential_unit_registration_v1 WHERE epoch_id=? AND epoch_at=? AND batch_approval_id=?',s.epochId,s.epochAt,s.approvalId);
   if(total?.n!==registered||registered>s.maxHomes||(!row&&(groups.length||registered)))return null;
   const next=manifest.groups.find(g=>(groups.find(t=>t.off===g.offset)?.done??0)<g.candidateCount);
-  const blocker=revoked?'scope-revoked':!same(h,s,pinFields)?'world-pin-changed':null;
-  const inspectionHash=await sha([c.scopeHash,h,!!row,revoked,groups,registered]);
+  let blocker=revoked?'scope-revoked':!same(h,s,pinFields)?'world-pin-changed':null,frameHash=h;
+  if(currentFrame&&!revoked){
+   if(!w||w.geometryDigest!==s.geometryDigest)blocker='current-frame-or-geometry-unverified';
+   else{
+    blocker=invalid||w.latestVersion!=null&&(w.latestVersion>w.worldVersion||w.latestMs>w.worldMs||w.latestVersion===w.worldVersion&&w.latestMs!==w.worldMs)?'historical-frame-conflict':null;
+    frameHash={epochId:w.epochId,epochAt:w.epochAt,geometryDigest:w.geometryDigest};
+   }
+  }
+  const inspectionHash=await sha([c.scopeHash,frameHash,!!row,revoked,groups,registered,blocker]);
   return {ok:true,scope:'address-only',manifestSha:s.manifestSha,approved:!!row,scopeHomes:s.maxHomes,groupCount:s.groupCount,registered,remaining:s.maxHomes-registered,nextOffset:next?.offset??null,blocker,inspectionHash,assignmentWrites:0,legalVacancyVerified:0};
  }
  async function getOwner(env,request,c){
@@ -95,9 +125,23 @@ export function createAddressInventoryControl({authorize,createOwner,manifest,ra
    if(!await crypto.subtle.verify('Ed25519',c.pub,await crypto.subtle.sign('Ed25519',key,challenge),challenge)){key=null;return false}
    return true;
   }
-  async function signChildGrant(approval,child){
+  async function signChildGrant(approval,child,pin){
    if(canonical(approval)!==canonical(s)||child?.domain!=='world63-physical-unit-registration-v1'||child.basis!=='formal-address-registration-only'||child.batchApprovalId!==s.approvalId||child.issuerKeyId!==s.issuerKeyId||
-    child.epochId!==s.epochId||child.epochAt!==s.epochAt||child.worldVersion!==s.worldVersion||child.catalogueProofSha!==s.catalogueProofSha||child.issuedAt<s.issuedAt||child.expiresAt>s.expiresAt)return null;
+    child.epochId!==s.epochId||child.epochAt!==s.epochAt||child.catalogueProofSha!==s.catalogueProofSha||child.issuedAt<s.issuedAt||child.expiresAt>s.expiresAt)return null;
+   if(typeof readFrameWitness==='function'){
+    if(!pin||!same(pin,s,['epochId','epochAt'])||pin.worldVersion!==child.worldVersion||!N(pin.worldMs)||pin.worldMs<s.worldMs||!N(child.worldVersion)||child.worldVersion<s.worldVersion)return null;
+    const valid=await read(env.XILE_DB,`SELECT 1 ok FROM world63_address_inventory_approval_v1 a
+     JOIN world63_address_inventory_frame_v1 f USING(epoch_id,epoch_at,approval_id)
+     JOIN world63_address_inventory_group_v1 g USING(epoch_id,epoch_at,approval_id)
+     JOIN json_each(g.entries_json) j
+     JOIN world63_address_inventory_current_geometry_v1 w ON w.epochId=f.epoch_id AND w.epochAt=f.epoch_at AND w.version=f.world_version AND w.processedMs=f.world_ms
+     WHERE a.epoch_id=? AND a.epoch_at=? AND a.approval_id=? AND a.scope_hash=? AND f.world_version=? AND f.world_ms=? AND f.geometry_digest=a.geometry_digest
+      AND w.worksType IS f.works_type AND w.works IS f.works_json AND w.developmentType IS f.development_type AND w.development IS f.development_json AND w.fronts IS f.fronts_json
+      AND json_extract(j.value,'$[0]')=? AND json_extract(j.value,'$[1]')=? AND f.verified_at<=? AND ?<a.expires_at
+      AND NOT EXISTS(SELECT 1 FROM world63_address_inventory_revocation_v1 r WHERE r.epoch_id=a.epoch_id AND r.epoch_at=a.epoch_at AND r.approval_id=a.approval_id)`,
+      s.epochId,s.epochAt,s.approvalId,c.scopeHash,pin.worldVersion,pin.worldMs,child.homeId,child.geometrySha,child.issuedAt,now());
+    if(valid?.ok!==1)return null;
+   }else if(child.worldVersion!==s.worldVersion)return null;
    if(!await loadSigner())return null;
    return unhex(await crypto.subtle.sign('Ed25519',key,grantBytes(child)));
   }
