@@ -169,3 +169,51 @@ test('national lightweight index with revision-pinned district and digest-only p
  assert.ok(reader.readMapManifest(query).shards[0].tileDependencies.length>0);
  assert.equal(reader.readMapManifest(query).activationEligible,false);
 });
+
+test('verified old/new tile incidence preserves legacy plan/receipt hashes, all 296 scopes and immutable base',()=>{
+ const sha=x=>createHash('sha256').update(JSON.stringify(x)).digest('hex');
+ const nextInputs=structuredClone(inputs);
+ const tile=nextInputs.spatialIndex.find(t=>t.tile==='0/12');
+ const removed='YD-YJ-03-D02',retained='YD-YJ-03-D05';
+ assert.ok(tile.areas.includes(removed)&&tile.areas.includes(retained));
+ tile.areas=tile.areas.filter(id=>id!==removed);
+ nextInputs.revision='isolated-incidence-removal';
+ const candidate=createMapManifest(nextInputs);
+ const expectedBase={sourceRevision:manifest.sourceRevision,sourceGeometryVersion:manifest.sourceGeometryVersion,manifestDigest:manifest.manifestDigest};
+ const scenarios=[
+  [[removed],'424d2828e5c87bf9430bac9c12c595fcea4e7da00e3cd40aeaac9afed4ed47df','4a6a633c766f260fa19172fe30949f731fe382b62fdfb40afb57437ffaa260ce',5],
+  [manifest.shards.map(s=>s.shardId),'67c2453df311fbeb2b1ee9e0581c15821e295921185178726e85483ff9a07bc2','a4937610011befea62f822a441b825acfd1bb7df09c5729860ff7495d8c6481c',296]
+ ];
+ for(const [declaredDistricts,planId,receiptDigest,dependencyCount] of scenarios){
+  const externalBase=structuredClone(manifest);
+  const plan=planMapChange(externalBase,candidate,{expectedBase,declaredDistricts});
+  assert.deepEqual(plan.changedDistricts,[removed,retained]);
+  assert.deepEqual(plan.changedSharedTiles,['0/12']);
+  assert.equal(plan.dependencyValidationDistricts.length,dependencyCount);
+  assert.equal(plan.unchangedDistricts.length,294);
+  assert.equal(plan.planId,planId);
+  const store=createShadowMapStore(externalBase,{expectedBase});
+  externalBase.shards[0].payload.cityId='outside-mutation';
+  const initial=store.stats();
+  const receipt=store.stageMapChange(plan,candidate,{expectedBase,requestId:'fixed'});
+  assert.equal(sha(receipt),receiptDigest);
+  assert.equal(receipt.reusedShardCount,294);
+  assert.equal(receipt.newContentObjects,2);
+  assert.equal(store.stats().contentObjects,initial.contentObjects+2);
+  const corrupt=structuredClone(candidate);
+  // Even a same-request retry with a freshly re-hashed but inconsistent
+  // tile incidence cannot escape complete nationwide verification.
+  const shard=corrupt.shards.find(s=>s.shardId===retained);
+  shard.payload.tiles.find(t=>t.tile==='0/12').areas.push(removed);
+  shard.digest=sha(shard.payload);
+  corrupt.manifestDigest=sha(corrupt.shards.map(s=>[s.shardId,s.digest]));
+  assert.throws(()=>store.stageMapChange(plan,corrupt,{expectedBase,requestId:'fixed'}),/Incomplete shared tile/);
+  const candidateTamper=structuredClone(candidate);
+  candidateTamper.shards.at(-1).payload.cityId='tamper-outside-dirty-district';
+  assert.throws(()=>store.stageMapChange(plan,candidateTamper,{expectedBase,requestId:'fixed'}),/Invalid shadow shard/);
+  assert.deepEqual(store.stageMapChange(plan,candidate,{expectedBase,requestId:'fixed'}),receipt);
+  // The untrusted original argument is not used as the private verified base.
+  const before=manifest.shards[0];
+  assert.deepEqual(store.readStagedShard(receipt.rollbackReference,before.shardId,before.digest),before.payload);
+ }
+});

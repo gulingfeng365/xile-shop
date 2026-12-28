@@ -179,14 +179,18 @@ function verifyShadowManifest(m) {
   if(digest(seams)!==digest(m.seams)) fail('Incomplete/mismatched boundary seams');
   for(const [id,s] of index) if(digest(seams.filter(x=>x.districtIds.includes(id)))!==digest(s.payload.boundarySeams))
     fail('Incorrect shard seam dependencies '+id);
-  return index;
+  return {index,tiles};
 }
 function snapshotPin(m) {
   return {sourceRevision:m.sourceRevision,sourceGeometryVersion:m.sourceGeometryVersion,manifestDigest:m.manifestDigest};
 }
 function equalPin(a,b) { return a?.sourceRevision===b?.sourceRevision&&a?.sourceGeometryVersion===b?.sourceGeometryVersion&&a?.manifestDigest===b?.manifestDigest; }
 export function planMapChange(base,candidate,{expectedBase,declaredDistricts}={}) {
-  const before=verifyShadowManifest(base), after=verifyShadowManifest(candidate);
+  return planVerifiedMapChange(base,candidate,verifyShadowManifest(base),verifyShadowManifest(candidate),{expectedBase,declaredDistricts});
+}
+// Only private store-owned snapshots may reuse a verified base incidence index.
+function planVerifiedMapChange(base,candidate,verifiedBefore,verifiedAfter,{expectedBase,declaredDistricts}) {
+  const before=verifiedBefore.index,after=verifiedAfter.index;
   if(!equalPin(expectedBase,snapshotPin(base))) fail('Stale expected base');
   const delta=diffMapManifests(base,candidate);
   if(!Array.isArray(declaredDistricts)||!declaredDistricts.length||
@@ -210,8 +214,8 @@ export function planMapChange(base,candidate,{expectedBase,declaredDistricts}={}
   // least one snapshot. It may invalidate other districts' loads, not grant
   // the right to edit those districts' independent geometry/assets.
   for(const id of direct) if(!declared.has(id)) fail('Undeclared direct district change '+id);
-  for(const tile of changedTiles) if(![...declared].some(id=>
-    [before,after].some(index=>index.get(id).payload.tileIds.includes(tile)))) fail('Undeclared tile change '+tile);
+  for(const tile of changedTiles) if(![verifiedBefore,verifiedAfter].some(v=>
+    [...(v.tiles.get(tile)?.holders??[])].some(id=>declared.has(id)))) fail('Undeclared tile change '+tile);
   // Every seam alteration must involve at least one declared district.
   for(const id of changedSeams) {
     const ids=JSON.parse(id);
@@ -223,11 +227,10 @@ export function planMapChange(base,candidate,{expectedBase,declaredDistricts}={}
   const dependencies=new Set(delta.changed);
   for(const id of declared) {
     dependencies.add(id);
-    for(const index of [before,after]) {
-      const p=index.get(id).payload;
+    for(const v of [verifiedBefore,verifiedAfter]) {
+      const p=v.index.get(id).payload;
       for(const seam of p.boundarySeams) for(const neighbor of seam.districtIds) dependencies.add(neighbor);
-      const related=new Set(p.tileIds);
-      for(const [other,s] of index) if(s.payload.tileIds.some(t=>related.has(t))) dependencies.add(other);
+      for(const tile of p.tileIds) for(const other of v.tiles.get(tile).holders) dependencies.add(other);
     }
   }
   const sort=x=>[...x].sort();
@@ -245,6 +248,9 @@ export function validateMapChange(plan,base,candidate,{expectedBase}={}) {
   // A fresh base pin by the caller is required each time; plan hashes are
   // integrity checks, not proof of owner authorization or formal approval.
   const computed=planMapChange(base,candidate,{expectedBase,declaredDistricts:plan?.declaredDistricts});
+  return validateComputedPlan(plan,computed);
+}
+function validateComputedPlan(plan,computed) {
   if(digest(plan)!==digest(computed)) fail('Changed plan or candidate');
   return {planId:computed.planId,candidateStructureVerified:true,formalValidationComplete:false,
     activationEligible:false,unresolved:computed.unresolved,validationDigest:digest(computed)};
@@ -254,16 +260,16 @@ export function validateMapChange(plan,base,candidate,{expectedBase}={}) {
 // production cache, deployment, or mutation of the supplied base. The base
 // stays fixed; use a new store for a newly verified source baseline.
 export function createShadowMapStore(base,{expectedBase,maxStages=8,maxBytes=64*1024*1024}={}) {
-  verifyShadowManifest(base);
-  const basePin=snapshotPin(base);
+  const baseFrozen=structuredClone(base);
+  const verifiedBase=verifyShadowManifest(baseFrozen);
+  const basePin=snapshotPin(baseFrozen);
   if(!equalPin(expectedBase,basePin)) fail('Stale shadow store base');
   if(!Number.isSafeInteger(maxStages)||maxStages<1||!Number.isSafeInteger(maxBytes)||maxBytes<1) fail('Invalid store limits');
   const objects=new Map(),requests=new Map(),stages=new Map(),references=new Map();
   let bytes=0;
   const refs=manifest=>manifest.shards.map(s=>({shardId:s.shardId,digest:s.digest}));
-  const baseRef={schema:'xl-map-02-shadow-reference-v1',scope:'candidate-admin-index-only',pin:basePin,shards:refs(base)};
+  const baseRef={schema:'xl-map-02-shadow-reference-v1',scope:'candidate-admin-index-only',pin:basePin,shards:refs(baseFrozen)};
   const baseReferenceId=digest(baseRef);
-  const baseFrozen=structuredClone(base);
   function prepareObjects(manifest) {
     const pending=new Map();let additionalBytes=0;
     for(const shard of manifest.shards) {
@@ -301,7 +307,11 @@ export function createShadowMapStore(base,{expectedBase,maxStages=8,maxBytes=64*
     stageMapChange(plan,candidate,{expectedBase,requestId}={}) {
       if(typeof requestId!=='string'||!requestId.length||requestId.length>128) fail('Invalid shadow request ID');
       if(!equalPin(expectedBase,basePin)) fail('Stale shadow store base');
-      const validation=validateMapChange(plan,baseFrozen,candidate,{expectedBase});
+      // Copy candidate first; never cache a caller-owned mutable manifest.
+      candidate=structuredClone(candidate);
+      const verifiedCandidate=verifyShadowManifest(candidate);
+      const validation=validateComputedPlan(plan,planVerifiedMapChange(baseFrozen,candidate,
+        verifiedBase,verifiedCandidate,{expectedBase,declaredDistricts:plan?.declaredDistricts}));
       const candidateReference={schema:'xl-map-02-shadow-reference-v1',scope:'candidate-admin-index-only',pin:snapshotPin(candidate),shards:refs(candidate)};
       const candidateReferenceId=digest(candidateReference);
       const requestDigest=digest({planId:plan.planId,candidateReferenceId,baseReferenceId});

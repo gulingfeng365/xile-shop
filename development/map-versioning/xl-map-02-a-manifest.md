@@ -229,3 +229,32 @@ conflict evidence and removal of an old dependency. Actual editor/journal/
 registry binding and Chromium 1100/390/320 regressions: 11/11, including
 two independent processes, disk denial, lost response and rollback. Source
 and visual/physical separation are unchanged. No live activation.
+
+### A38 — exact administrative incidence reuse
+
+The verified national manifest now retains the reverse tile-to-district
+incidence already built during full validation. Candidate plans look up each
+declared district's old and new tile holders rather than scanning all other
+districts again. Exact administrative seam references remain unchanged. The
+bounded shadow stage store privately copies and validates its immutable base
+once; every externally supplied candidate is copied and fully verified on
+every stage, including same-request replay. Public stateless planning and
+validation still verify both supplied manifests. No caller-owned hash cache.
+
+Original shared tile `0/12`, isolated removal of its original YD-YJ-03-D02
+holder (YD-YJ-03-D05 retained), exercises both old and new incidence paths.
+Two shards changed, 294 untouched. The old A37 implementation and this one
+produced exactly identical plan and receipt digests: single declared district
+`424d2828e5c87bf9430bac9c12c595fcea4e7da00e3cd40aeaac9afed4ed47df`
+and `4a6a633c766f260fa19172fe30949f731fe382b62fdfb40afb57437ffaa260ce`,
+all 296 declared districts
+`67c2453df311fbeb2b1ee9e0581c15821e295921185178726e85483ff9a07bc2`
+and `a4937610011befea62f822a441b825acfd1bb7df09c5729860ff7495d8c6481c`.
+Dependency scope respectively 5 and 296. Five local stage repetitions
+observed median 109.1→102.9 ms and 154.4→74.4 ms, not production throughput.
+The regression verifies a freshly re-hashed but inconsistent shared tile,
+non-dirty shard tampering and post-construction external-base mutation.
+No activation, legal boundary change, road topology or formal writes.
+
+Targeted original national manifest, actual loopback HTTP/archive (296 cold and
+296 conditional reads) and independent SQLite journal regression: 16/16.
