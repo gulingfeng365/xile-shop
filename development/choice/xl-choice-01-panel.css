@@ -24,3 +24,6 @@
 .choice-split .choice-actions input{max-width:100%;min-width:0}
 .choice-split button{min-height:44px;white-space:normal}
 @media(max-width:480px){.choice-split .choice-actions label,.choice-split .choice-actions input{width:100%}}
+.choice-region{min-width:0;overflow-wrap:anywhere}
+.choice-region button{min-height:44px;white-space:normal}
+.choice-query select{max-width:100%;min-width:0;min-height:44px}

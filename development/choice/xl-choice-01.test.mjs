@@ -98,3 +98,23 @@ test('motion-clock expiry is not world-time converted and scope proof includes e
  const old=await reader.search({...q,scope:b},choiceReadAuthority);assert.equal(old.options[0].availability,'unknown');assert.equal(old.lowestTotalCost,null);
  assert.equal((await reader.validateSelection({...q,scope:{...a,actorScope:'other'},id:'ticket',version:'r1'},choiceReadAuthority)).code,'selection-unverified');
 });
+test('single raw metric and weighted priorities distinguish hard conditions, unknown fees, stable ties and cursor strategy',async()=>{
+ options=[option('b',{totalCost:12,metres:30,deliveryFee:2}),option('a',{totalCost:12,metres:30,deliveryFee:2}),option('c',{totalCost:8,metres:200,deliveryFee:5}),
+  option('d',{totalCost:4,metres:null,deliveryFee:null},{availability:'unknown'}),option('e',{totalCost:9,metres:1,deliveryFee:null},{availability:'unknown'})];complete=true;version='sort-1';
+ const single=await search({mode:'self',sortMetric:'metres',limit:1});assert.equal(single.options[0].id,'a');assert.equal(single.sort.direction,'min');assert.equal(single.lowestTotalCost,null);
+ assert.equal((await search({mode:'self',sortMetric:'metres',limit:1,cursor:single.nextCursor})).options[0].id,'b');
+ assert.equal((await search({mode:'self',sortMetric:'totalCost',limit:1,cursor:single.nextCursor})).code,'cursor-stale');
+ const byCost=await search({preferences:{totalCost:100,metres:0}});assert.equal(byCost.options[0].id,'c');
+ const byDistance=await search({preferences:{totalCost:0,metres:100}});assert.equal(byDistance.options[0].id,'a');
+ const locked=await search({preferences:{totalCost:100,metres:0},filters:{metres:40,deliveryFee:2}});assert.deepEqual(locked.options.map(x=>x.id),['a','b']);assert.equal(locked.lowestTotalCost,null);assert(locked.uncertainFilterCount>=2);
+ assert.equal((await search({sortMetric:'wage'})).code,'invalid-sort-metric');complete=false;
+ assert.equal((await search({mode:'self',sortMetric:'metres'})).lowestTotalCost,null);
+});
+test('tagged physical basket cannot claim available headline minimum with missing or inconsistent fulfillment costs',async()=>{
+ const line={sku:'food',specificationId:'pack',name:'food',specificationLabel:'pack',quantity:1,unitPrice:3,availableStock:1};
+ options=[option('known',{goodsSubtotal:12,totalCost:12,deliveryFee:0,taxCost:0,mandatoryFees:0},{fulfillment:'pickup',orderLines:[{...line,unitPrice:12}]}),
+  option('bad',{goodsSubtotal:3,totalCost:3,deliveryFee:null,taxCost:0,mandatoryFees:0},{fulfillment:'delivery',orderLines:[line]})];
+ complete=true;version='bad-fee';const r=await search({sortMetric:'totalCost'});assert.equal(r.options[0].id,'known');assert.equal(r.options[1].availability,'unknown');assert.equal(r.lowestTotalCost,null);
+ options[1].metrics.deliveryFee=2;version='bad-sum';assert.equal((await search()).options[1].availability,'unknown');
+ options[1].metrics.totalCost=5;version='valid-sum';assert.equal((await search()).lowestTotalCost,5);
+});

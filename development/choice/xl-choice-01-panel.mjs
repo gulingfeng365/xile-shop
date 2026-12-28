@@ -1,3 +1,4 @@
+import {mountChoiceRegionPicker} from './xl-choice-01-region-panel.mjs';
 import {mountSplitSection} from './xl-choice-01-split-panel.mjs';
 import {choiceDomains,createChoiceInteraction} from './xl-choice-01-interaction.mjs';
 // Accessible, independent mount. Original host supplies authorized adapters and
@@ -25,6 +26,8 @@ export function mountChoicePanel(root,dependencies){
  const statusName=o=>({available:'当前已核可供选择，仍需确认',unknown:'未知／未验证',unavailable:'不可用'})[o.availability];
  const reasonLabels={'expired-or-unbounded':'报价过期或有效期未知','independent-vacancy-and-qualification-required':'尚无独立空缺及资格证明','independent-applicant-review-required':'需申请人独立核验','review-only-writer-not-connected':'业务写入尚未接入','static-approach-only-dynamic-coverage-required':'仅静态路径，动态通行未核验','proposed':'原餐柜已核验候选','verified-nonbinding-application-only':'资格、工作点及预算收据已核；仅可提交非绑定申请候选，未录用、未到岗、未发薪','qualification-not-verified':'原资格条件未核验','worksite-reservation-not-verified':'原工作点预留未核验','wage-budget-proof-changed':'原工资／预算证明有变化','paid-waiting-quote':'原等待意图对应的单段票价及当前门控；票与座仍须原原子事务确认','paid-waiting-frame-unknown':'已有等待票价，动态门／座未核验','paid-waiting-full':'当前原座位门控已满','virtual-order-only-no-physical-stock':'仅原虚拟商品账户结算，不代表实体库存、自取或配送','virtual-owner-exact-lines-unavailable':'原目录有价；逐行原子确认尚未接入，禁止直接提交','catalogue-no-stock-or-fulfillment':'原目录仅提供商品价，物理库存和履约费用未知','physical-quote-complete':'原同规格数量、库存、营业及必要费用已核；仍需原业务确认','original-single-market-pickup':'原摊前可买单份食材，不代表精确总库存或送货上门','no-original-bulk-or-consumer-delivery':'原摊位没有整篮购买或消费配送接口','actual-market-counter-not-verified':'尚未核验实际摊前位置'};
  let controller;
+ const regionRoot=typeof dependencies.api.readRegions==='function'?el('section',null,{class:'choice-region','aria-label':'原公开行政范围选择'}):null;
+ const regionPicker=regionRoot?mountChoiceRegionPicker(regionRoot,{readRegions:parent=>dependencies.api.readRegions(parent),onChoose:id=>controller.configure({focusRegionId:id})}):null;
  const splitRoot=dependencies.split?el('section',null,{class:'choice-split','aria-label':'跨商家自主选择'}):null;
  const split=splitRoot?mountSplitSection(splitRoot,dependencies.split):null;
  function render(s){
@@ -34,10 +37,13 @@ export function mountChoicePanel(root,dependencies){
   const domainNav=el('nav',null,{'aria-label':'选择业务',class:'choice-actions'});
   for(const [domain,x] of Object.entries(choiceDomains))domainNav.append(button(x.label,()=>controller.setDomain(domain),{disabled:disabled(s),key:'domain-'+domain,pressed:domain===s.domain}));
   const modes=el('div',null,{class:'choice-actions','aria-label':'排序视图'});
-  for(const [mode,name] of [['recommended','推荐'],['self','自主选择']])modes.append(button(name,()=>{controller.configure({mode});if(s.query)controller.search()},{disabled:disabled(s),key:'mode-'+mode,pressed:s.mode===mode}));
+  for(const [mode,name] of [['recommended','推荐'],['self','自主选择']])modes.append(button(name,()=>{controller.configure({mode,sortMetric:null});if(s.query)controller.search()},{disabled:disabled(s),key:'mode-'+mode,pressed:s.mode===mode}));
   const f=el('form',null,{class:'choice-query'}),queryLabel=el('label',choiceDomains[s.domain].queryLabel,{for:'choice-query'}),query=el('input',null,{id:'choice-query',type:'search',name:'query',maxlength:'180',required:''});
   query.value=s.query;query.disabled=disabled(s);query.dataset.choiceFocus='query';
   add(f,queryLabel,query);
+  const sort=el('select',null,{id:'choice-sort','aria-label':'排序方式'});
+  for(const [id,name] of [['','按当前模式（多权重或稳定ID）'],...Object.entries(choiceDomains[s.domain].metrics).map(([k,[label,dir]])=>[k,label+' · '+(dir==='max'?'从小到大':'从大到小')])]){const option=el('option',name);option.value=id;sort.append(option)}
+  sort.value=s.sortMetric??'';sort.disabled=disabled(s);sort.dataset.choiceFocus='sort-metric';f.append(el('label','单项排序（可选）',{for:'choice-sort'}),sort,el('small','单项排序暂不应用多权重；硬条件始终生效。'));
   const fields=el('fieldset',null);fields.disabled=disabled(s);fields.append(el('legend','可选硬条件和权重'));
   const filters={},weights={};
   for(const [metric,[label,dir]] of Object.entries(choiceDomains[s.domain].metrics)){
@@ -50,14 +56,19 @@ export function mountChoicePanel(root,dependencies){
   }
   f.append(fields);
   const controls=el('div',null,{class:'choice-actions'}),search=el('button','检索当前范围',{type:'submit'});search.disabled=disabled(s);search.dataset.choiceFocus='search';
-  controls.append(search,button('清除筛选和权重',()=>{controller.configure({query:query.value,filters:{},preferences:{}});if(query.value.trim())controller.search()},{disabled:disabled(s),key:'clear'}));f.append(controls);
+  controls.append(search,button('清除筛选和权重',()=>{controller.configure({query:query.value,filters:{},preferences:{},sortMetric:null});if(query.value.trim())controller.search()},{disabled:disabled(s),key:'clear'}));f.append(controls);
   f.addEventListener('submit',event=>{event.preventDefault();const values=x=>Object.fromEntries(Object.entries(x).filter(([,v])=>v.value!=='').map(([k,v])=>[k,Number(v.value)]));
-   if(controller.configure({query:query.value,filters:values(filters),preferences:values(weights)}))controller.search()});
+   if(controller.configure({query:query.value,sortMetric:sort.value||null,filters:values(filters),preferences:values(weights)}))controller.search()});
+  const profile=el('div',null,{class:'choice-actions','aria-label':'本人偏好保存'});
+  profile.append(button('保存当前本人偏好',()=>{const values=x=>Object.fromEntries(Object.entries(x).filter(([,v])=>v.value!=='').map(([k,v])=>[k,Number(v.value)]));if(controller.configure({sortMetric:sort.value||null,filters:values(filters),preferences:values(weights)}))controller.savePreferences()},{disabled:disabled(s),key:'save-preference'}),
+   button('应用已保存偏好',()=>{if(controller.applyPreferences()&&s.query)controller.search()},{disabled:disabled(s)||!s.savedProfile,key:'apply-preference'}),button('删除已保存偏好',()=>controller.clearSavedPreferences(),{disabled:disabled(s)||!s.savedProfile,key:'delete-preference'}));
+  if(s.focusRegionId!==null&&!regionRoot)profile.append(button('恢复原业务默认范围',()=>controller.configure({focusRegionId:null}),{disabled:disabled(s),key:'clear-focus'}));
   const notice=el('p',s.status+(s.error?'：'+s.error:''),{role:s.error?'alert':'status','aria-live':'polite',class:'choice-status'});
   const results=el('section',null,{'aria-label':'检索结果'});
   if(s.result){
    const r=s.result;
    results.append(el('p','范围：'+r.scope.regionId+'；世界版本 '+r.scope.worldVersion+'；数据时间 '+r.scope.worldMs+' 游戏毫秒。'+(r.snapshotStale?'当前列表已是旧快照；仅刚核验的已选项有效，请刷新后再选择其他项。':r.complete?'本范围来源已声明完整。':'本范围来源不完整，不代表全国最低价。')));
+   if(r.sort?.kind==='single-metric')results.append(el('p','当前单项排序：'+(choiceDomains[s.domain].metrics[r.sort.metric]?.[0]??r.sort.metric)+'；已核可用优先，未知不冒充最低。'));
    results.append(el('p','当前匹配 '+r.matched+' 项；硬条件未核验 '+(r.uncertainFilterCount??0)+' 项。'+(['shopping','housing','transport'].includes(s.domain)?(r.snapshotStale?'旧快照最低总价：':'本范围最低总价：')+(r.lowestTotalCost==null?'未知':r.lowestTotalCost+' 联邦币'):'') ));
    const grid=el('div',null,{class:'choice-grid'});
    for(const o of r.options){
@@ -66,13 +77,13 @@ export function mountChoicePanel(root,dependencies){
     if(o.reason)card.append(el('p',reasonLabels[o.reason]??o.reason,{class:'choice-muted'}));
     const order=orderView(o);if(order)card.append(order);
     for(const [metric,[label]] of Object.entries(choiceDomains[s.domain].metrics))card.append(line(label,metricText(o,metric)));
-    if(s.mode==='recommended'){
+    if(s.mode==='recommended'&&r.sort?.kind!=='single-metric'){
      if(o.score==null)card.append(el('p','推荐评分未知'));
-     else card.append(el('p','推荐评分 '+o.score.toFixed(2)+'（仅排序用，不是价格）'));
+     else card.append(el('p','推荐评分 '+o.score.toFixed(2)+'（仅按当前已提供候选归一化排序，不是价格）'));
      if(Array.isArray(o.reasons)&&o.reasons.length){const reasons=el('ul',null);for(const x of o.reasons)reasons.append(el('li',(choiceDomains[s.domain].metrics[x.metric]?.[0]??x.metric)+'：权重 '+x.weight+'；贡献 '+(x.contribution==null?'未知':x.contribution.toFixed(2))));card.append(reasons)}
     }
     const actions=el('div',null,{class:'choice-actions'});
-    const sameId=s.selected?.id===o.id,compared=s.comparison.some(x=>x.id===o.id),favorite=s.favorites.some(x=>x.id===o.id&&x.query===s.query);
+    const sameId=s.selected?.id===o.id,compared=s.comparison.some(x=>x.id===o.id),favorite=s.favorites.some(x=>x.id===o.id&&x.query===s.query&&(x.focusRegionId??null)===s.focusRegionId);
     add(actions,button(sameId?'已选择':'选择',()=>controller.select(o.id),{disabled:disabled(s)||r.snapshotStale,key:'select-'+o.id,pressed:sameId}),
       button(compared?'移出对比':'加入对比',()=>controller.compare(o.id),{disabled:disabled(s)||r.snapshotStale||(!compared&&s.comparison.length>=3),key:'compare-'+o.id,pressed:compared}),
       button(favorite?'取消收藏':'收藏',()=>controller.favorite(o.id),{disabled:disabled(s),key:'favorite-'+o.id,pressed:favorite}));
@@ -98,10 +109,11 @@ export function mountChoicePanel(root,dependencies){
    if(s.uncertainOutcome&&s.canRecoverReceipt)selection.append(button('仅查询原订单回执（不重提）',()=>controller.recoverExactReceipt(),{disabled:s.busy,key:'recover-receipt'}));
   }else selection.append(el('p','先手动选择一个候选。推荐不会自动购买、申请、签约或出发。'));
   const history=el('section',null,{'aria-label':'收藏及上次选择'});history.append(el('h3','收藏和上次选择'));
-  if(s.last)history.append(button('重新检索上次选择 '+s.last.query,()=>controller.revisit(s.last),{disabled:disabled(s),key:'revisit'}));
-  const favorites=el('div',null,{class:'choice-actions'});for(let i=0;i<s.favorites.length;i++){const x=s.favorites[i];favorites.append(button(x.query+' · '+x.id,()=>controller.revisit(x),{disabled:disabled(s),key:'saved-'+i}))}
+  if(s.last)history.append(button('重新检索上次选择 '+s.last.query+(s.last.focusRegionId?' · '+s.last.focusRegionId:''),()=>controller.revisit(s.last),{disabled:disabled(s),key:'revisit'}));
+  const favorites=el('div',null,{class:'choice-actions'});for(let i=0;i<s.favorites.length;i++){const x=s.favorites[i];favorites.append(button(x.query+' · '+x.id+(x.focusRegionId?' · '+x.focusRegionId:''),()=>controller.revisit(x),{disabled:disabled(s),key:'saved-'+i}))}
   history.append(favorites);
-  root.replaceChildren(title,domainNav,modes,f,notice,results,comp,selection,history,...(splitRoot&&s.domain==='shopping'?[splitRoot]:[]));
+  regionPicker?.setState({disabled:disabled(s),focusRegionId:s.focusRegionId});
+  root.replaceChildren(title,domainNav,modes,...(regionRoot?[regionRoot]:[]),f,profile,notice,results,comp,selection,history,...(splitRoot&&s.domain==='shopping'?[splitRoot]:[]));
   if(focused){for(const x of root.querySelectorAll('[data-choice-focus]'))if(x.dataset.choiceFocus===focused&&!x.disabled){x.focus({preventScroll:true});break}}
  }
  controller=createChoiceInteraction({...dependencies,onChange:render});render(controller.getState());

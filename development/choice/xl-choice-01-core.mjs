@@ -28,7 +28,7 @@ function normalized(row,domain,scope) {
     metrics[k]=v??null;
   }
   const expired=row.expiresMotionMs!==undefined?row.expiresMotionMs<=scope.motionMs:row.expiresAt===null||row.expiresAt<=scope.worldMs;
-  const state=expired?'unknown':row.availability;
+  let state=expired?'unknown':row.availability,reason=expired?'expired-or-unbounded':key(row.reason)?row.reason:null;
   let order;
   if(row.fulfillment!==undefined||row.orderLines!==undefined){
    if(domain!=='shopping'||!['pickup','delivery','virtual-inventory'].includes(row.fulfillment)||!Array.isArray(row.orderLines)||!row.orderLines.length||row.orderLines.length>20)return null;
@@ -39,9 +39,19 @@ function normalized(row,domain,scope) {
    });
    if(lines.some(x=>!x)||new Set(lines.map(x=>x.sku)).size!==lines.length)return null;
    order={fulfillment:row.fulfillment,orderLines:lines};
+   if(state==='available'){
+    // A tagged exact basket cannot be promoted by a malformed source with
+    // only a headline price. All fee/line terms for THIS fulfillment must
+    // independently reconcile before eligible ranking/minimum.
+    const physical=row.fulfillment!=='virtual-inventory',goods=lines.reduce((n,l)=>n+(l.unitPrice??NaN)*l.quantity,0);
+    const known=nat(goods)&&goods===metrics.goodsSubtotal&&nat(metrics.totalCost)&&nat(metrics.taxCost)&&nat(metrics.mandatoryFees)&&
+     (physical?nat(metrics.deliveryFee)&&lines.every(l=>nat(l.availableStock)&&l.availableStock>=l.quantity):metrics.deliveryFee===null&&metrics.taxCost===0&&metrics.mandatoryFees===0)&&
+     (row.fulfillment!=='pickup'||metrics.deliveryFee===0)&&metrics.totalCost===goods+(metrics.deliveryFee??0)+metrics.taxCost+metrics.mandatoryFees;
+    if(!known){state='unknown';reason=physical?'physical-fee-stock-or-fulfillment-unknown':'virtual-owner-exact-lines-unavailable'}
+   }
   }
   return {id:row.id,version:row.version,source:row.source,label:row.label,availability:state,
-    reason:state!==row.availability?'expired-or-unbounded':key(row.reason)?row.reason:null,
+    reason,
     updatedAt:row.updatedAt,expiresAt:row.expiresAt,...(row.expiresMotionMs!==undefined?{expiresMotionMs:row.expiresMotionMs}:{}),...(order??{}),metrics};
 }
 function rank(rows,fields,preferences) {
@@ -69,9 +79,10 @@ const hash = async v => Array.from(new Uint8Array(await crypto.subtle.digest('SH
 export function createChoiceReader({readSnapshot,readCurrentOption},authority) {
  if(authority!==choiceReadAuthority||typeof readSnapshot!=='function'||typeof readCurrentOption!=='function') throw Error('authorized choice sources required');
  return Object.freeze({
-  async search({domain,scope,query,preferences={},filters={},mode='recommended',limit=25,cursor=null,signal}={},auth){
+  async search({domain,scope,query,preferences={},filters={},mode='recommended',sortMetric=null,limit=25,cursor=null,signal}={},auth){
    if(auth!==authority||!Object.hasOwn(domains,domain??'')||!validScope(scope)||!key(query)||!['recommended','self'].includes(mode)||!nat(limit)||limit<1||limit>100)return deny('invalid-scope');
    const metrics=domains[domain];
+   if(sortMetric!==null&&(typeof sortMetric!=='string'||!Object.hasOwn(metrics,sortMetric)))return deny('invalid-sort-metric');
    if(!preferences||!filters||Object.entries(preferences).some(([k,v])=>!Object.hasOwn(metrics,k)||!nat(v)||v>100)||
       Object.entries(filters).some(([k,v])=>!Object.hasOwn(metrics,k)||!metricValue(k,v))) return deny('invalid-preferences');
    try{
@@ -86,8 +97,13 @@ export function createChoiceReader({readSnapshot,readCurrentOption},authority) {
     const filtered=possible.filter(r=>Object.keys(filters).every(k=>r.metrics[k]!==null));
     const unresolved=possible.filter(r=>r.availability!=='unavailable'&&(r.availability==='unknown'||Object.keys(filters).some(k=>r.metrics[k]===null)));
     const weights=Object.keys(preferences).length?Object.fromEntries(Object.entries(preferences).sort()):domain==='shopping'?{totalCost:1}:{[Object.keys(metrics)[0]]:1};
-    const sorted=mode==='recommended'?rank(filtered,metrics,weights):filtered.sort((a,b)=>cmp(a.id,b.id));
-    const stamp=await hash([domain,scope,query,snapshot.version,snapshot.complete===true,weights,Object.entries(filters).sort(),mode,sorted,unresolved]);
+    const sorted=sortMetric!==null?filtered.sort((a,b)=>{
+     const av=a.metrics[sortMetric],bv=b.metrics[sortMetric];
+     return (a.availability!=='available')-(b.availability!=='available')||(av===null)-(bv===null)||
+       (av===null||bv===null?0:metrics[sortMetric]==='min'?av-bv:bv-av)||cmp(a.id,b.id);
+    }):mode==='recommended'?rank(filtered,metrics,weights):filtered.sort((a,b)=>cmp(a.id,b.id));
+    const sort=sortMetric!==null?{kind:'single-metric',metric:sortMetric,direction:metrics[sortMetric]}:{kind:mode==='recommended'?'weighted':'stable-id'};
+    const stamp=await hash([domain,scope,query,snapshot.version,snapshot.complete===true,weights,Object.entries(filters).sort(),mode,sortMetric,sorted,unresolved]);
     if(signal?.aborted)return deny('query-cancelled');
     const offset=cursor===null?0:cursor?.stamp===stamp&&nat(cursor.offset)&&cursor.offset<sorted.length?cursor.offset:null;
     if(offset===null)return deny('cursor-stale');
@@ -96,7 +112,7 @@ export function createChoiceReader({readSnapshot,readCurrentOption},authority) {
     const costs=eligible.map(r=>r.metrics.totalCost);
     const min=costs.length&&costs.every(nat)?Math.min(...costs):null;
     const lowestTotalCost=snapshot.complete===true&&min!==null&&!unresolved.some(r=>r.metrics.totalCost===null||r.metrics.totalCost<min)?min:null;
-    return {ok:true,scope,query,mode,complete:snapshot.complete===true,matched:sorted.length,uncertainFilterCount:possible.length-filtered.length,lowestTotalCost,
+    return {ok:true,scope,query,mode,sort,complete:snapshot.complete===true,matched:sorted.length,uncertainFilterCount:possible.length-filtered.length,lowestTotalCost,
        options:sorted.slice(offset,next),nextCursor:next<sorted.length?{stamp,offset:next}:null,authorizesWrite:false};
    }catch{return deny('source-unavailable')}
   },

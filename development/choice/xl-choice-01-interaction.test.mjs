@@ -92,3 +92,25 @@ test('superseded search propagates abort to owner HTTP adapter and cannot clear 
  const c=f.create({api}),old=c.search();await oldReady;c.setDomain('housing');await c.search();await old;
  assert(aborted);assert.equal(c.getState().domain,'housing');assert(c.getState().result.options.length);assert.equal(c.getState().error,null);
 });
+test('explicit profile stores only user-set filters, weights, public area/sort; no private result; apply reruns current owner after remount',async t=>{
+ const f=await fixture(t),m=new Map(),storage={getItem:k=>m.get(k),setItem:(k,v)=>m.set(k,v)};
+ const c=f.create({storage});c.configure({sortMetric:'metres',filters:{totalCost:30},preferences:{totalCost:1,metres:100}});
+ await c.search();assert.equal(c.getState().result.options[0].metrics.metres,0);assert(c.savePreferences());
+ const raw=[...m.values()].join(' ');assert.match(raw,/"sortMetric":"metres"/);assert(!raw.includes('metrics'));assert(!raw.includes('quote'));assert(!raw.includes('availability'));
+ f.state.prices[0]=21;f.state.version++;
+ const d=f.create({storage});assert.equal(d.getState().result,null);assert.equal(d.getState().sortMetric,null);assert(d.applyPreferences());
+ await d.search();assert.equal(d.getState().result.options[0].metrics.metres,0);assert.equal(d.getState().result.options[0].metrics.totalCost,21);
+ assert.equal(d.getState().result.lowestTotalCost,12);assert(d.clearSavedPreferences());assert.equal(d.getState().savedProfile,null);
+});
+test('focusing only owner-authorized region resets cursor and selection; rejected scope never reads private candidates',async t=>{
+ const f=await fixture(t);let reads=0;
+ const api={...f.deps.api,readScope:async(domain,{regionId}={})=>regionId===null||regionId===f.scope.regionId?f.scope:{...f.scope,regionId:'different'},searchOptions:async q=>{reads++;return f.deps.api.searchOptions(q)}};
+ const c=f.create({api});await c.search();assert(c.getState().result.nextCursor);c.select(c.getState().result.options[0].id);
+ c.configure({focusRegionId:'wrong-district'});assert.equal(c.getState().selected,null);await c.search();assert.equal(c.getState().result,null);assert.equal(reads,1);
+ c.configure({focusRegionId:f.scope.regionId,sortMetric:'metres'});await c.search();assert.equal(reads,2);assert(c.getState().result);
+});
+test('profile storage failure is explicit; poisoned stored preference and extra private fields never restored',async t=>{
+ const f=await fixture(t),bad={getItem:()=>JSON.stringify({shopping:{favorites:[{id:'x',query:'q',secret:'not-user-pref'}],last:{id:'x',query:'q',secret:'not-user-pref'},profile:{mode:'self',sortMetric:['metres'],focusRegionId:null,filters:{},preferences:{},secret:'not-user-pref'}}}),setItem(){throw Error('blocked')}};
+ const c=f.create({storage:bad});assert.equal(c.getState().savedProfile,null);assert(!JSON.stringify(c.getState()).includes('not-user-pref'));
+ c.configure({sortMetric:'metres'});c.savePreferences();assert.match(c.getState().status,/无法跨页保存/);
+});

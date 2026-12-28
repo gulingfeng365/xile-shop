@@ -16,9 +16,9 @@ export function actualApproach(map){
  return planLastMile(map,{member,station,source,worldMs:scope.worldMs,worldVersion:7,assignmentRevision:2,journeyId:'fixture-trip-0'});
 }
 let fixtureStaticApproach; // only the explicitly synthetic fixed local role, NOT a private owner cache
-export function createChoicePreview({benchmarkReader=null}={}){
+export function createChoicePreview({benchmarkReader=null,focusedReader=null}={}){
  if(!fixtureStaticApproach){const map=expand(region(simulate(0)),0,()=>{});fixtureStaticApproach=actualApproach(map)}
- return createChoicePreviewHttp({benchmarkReader,actualPlan:fixtureStaticApproach});
+ return createChoicePreviewHttp({benchmarkReader,focusedReader,actualPlan:fixtureStaticApproach});
 }
 
 if(process.argv[1]===fileURLToPath(import.meta.url)){

@@ -9,7 +9,7 @@ import {address,frontage} from '../../site/city2d-jobs.js';
 export const previewScope=Object.freeze({epochId:'explicit-isolated-fixture',worldVersion:7,worldMs:3600000,regionId:'fixture-apricot-scope'});
 export const previewQueries=Object.freeze({shopping:'city-commodity:6',jobs:'fixture-job',housing:'fixture-rent',transport:'fixture-walk'});
 const scope=previewScope,queries=previewQueries;
-export function createChoicePreviewHttp({benchmarkReader=null,actualPlan}={}){
+export function createChoicePreviewHttp({benchmarkReader=null,focusedReader=null,actualPlan}={}){
  const fixtureScope=scope,state={version:1,prices:[18,23,12],unavailable:false};
  function options(domain,scope=fixtureScope,budget=100){
   const version='fixture-'+state.version,expiresAt=scope.worldMs+60000;
@@ -39,7 +39,7 @@ export function createChoicePreviewHttp({benchmarkReader=null,actualPlan}={}){
  const reader=createChoiceReader({readSnapshot:async({domain,scope:q,query})=>({authorized:true,scope,query,version:'fixture-'+state.version,complete:query===queries[domain],options:query===queries[domain]?options(domain):[]}),
  readCurrentOption:async({domain,query,id})=>({authorized:true,option:query===queries[domain]?options(domain).find(o=>o.id===id):null})},choiceReadAuthority);
  const files=new Map([['/',['xl-choice-01-preview.html','text/html; charset=utf-8']],['/xl-choice-01-panel.css',['xl-choice-01-panel.css','text/css; charset=utf-8']],
- ['/xl-choice-01-panel.mjs',['xl-choice-01-panel.mjs','text/javascript; charset=utf-8']],['/xl-choice-01-interaction.mjs',['xl-choice-01-interaction.mjs','text/javascript; charset=utf-8']],['/xl-choice-01-split-panel.mjs',['xl-choice-01-split-panel.mjs','text/javascript; charset=utf-8']],['/xl-choice-01-split-interaction.mjs',['xl-choice-01-split-interaction.mjs','text/javascript; charset=utf-8']]]);
+ ['/xl-choice-01-panel.mjs',['xl-choice-01-panel.mjs','text/javascript; charset=utf-8']],['/xl-choice-01-interaction.mjs',['xl-choice-01-interaction.mjs','text/javascript; charset=utf-8']],['/xl-choice-01-region-panel.mjs',['xl-choice-01-region-panel.mjs','text/javascript; charset=utf-8']],['/xl-choice-01-split-panel.mjs',['xl-choice-01-split-panel.mjs','text/javascript; charset=utf-8']],['/xl-choice-01-split-interaction.mjs',['xl-choice-01-split-interaction.mjs','text/javascript; charset=utf-8']]]);
  const respond=(res,status,data,type='application/json; charset=utf-8')=>{res.writeHead(status,{'content-type':type,'cache-control':'no-store','x-content-type-options':'nosniff'});res.end(type.startsWith('application/json')?JSON.stringify(data):data)};
  const server=createServer(async(req,res)=>{
   const ctl=new AbortController();res.on('close',()=>{if(!res.writableEnded)ctl.abort()});
@@ -48,6 +48,7 @@ export function createChoicePreviewHttp({benchmarkReader=null,actualPlan}={}){
    if(!req.url||req.url.length>12000)return respond(res,400,{ok:false});
    const u=new URL(req.url,'http://127.0.0.1'),f=files.get(u.pathname);
    if(f)return respond(res,200,await readFile(new URL(f[0],import.meta.url)),f[1]);
+   if(u.pathname.startsWith('/api/focus-')&&focusedReader)return respond(res,200,await focusedReader(u.pathname,JSON.parse(u.searchParams.get('q')??'{}'),ctl.signal));
    if(u.pathname==='/api/perf'&&benchmarkReader)return respond(res,200,await benchmarkReader(JSON.parse(u.searchParams.get('q')??'{}'),ctl.signal));
    if(u.pathname==='/api/split-preview')return respond(res,200,await readSplitPreview(JSON.parse(u.searchParams.get('q')??'{}')));
    if(!['/api/scope','/api/search','/api/details','/api/validate'].includes(u.pathname))return respond(res,404,{ok:false,reason:'preview-route-denied'});
