@@ -20,7 +20,7 @@ const basis=['epochId','epochAt','householdId','worldVersion','worldMs','uid','c
 const fields=['driverOrdinal','city','model','listing','stockRef','bayKey','monthlyFuel','serviceVisitsPerYear','operatingEstimateRef','until','from','closedAt','maxPrice'];
 const budgetKeys=['basisRef','revision','cashLimit','protectedReserve','monthlyEssential','monthlyFleetCost'];
 const needKeys=['slot','serviceRef','requiredTrips','tripsCoveredByCurrentFleet','tripsCoveredByAlternatives','monthlyAlternativeCost'];
-function scope(identity,manifestId){
+export function familyConsentScope(identity,manifestId){
  const s=identity?.subject;
  if(!s||!code(manifestId)||!code(s.uid)||!code(s.cid)||!nat(s.ordinal)||!nat(s.revision)||!nat(s.worldMs)||
   !nat(s.worldVersion)||!nat(s.generation)||!identity?.motion?.clockRunning||
@@ -60,13 +60,13 @@ export function openNativeFamilyPlayerConsent({manifestId,readVerifiedPlayerOffe
  },familyMarketOffice);
  if(!channel)return null;
  async function review(env,identity,request){
-  const q=scope(identity,manifestId),db=env?.XILE_DB;
+  const q=familyConsentScope(identity,manifestId),db=env?.XILE_DB;
   if(!q||!db?.prepare)return null;
   const household=await readFamily(db,q);
   const payer=household?.members.find(m=>m.sourceKind==='player'&&m.sourceKey===q.uid&&m.ordinal===q.ordinal&&
    m.cid===q.cid&&m.generation===q.generation&&m.revision===q.memberRevision&&m.stateHash===q.stateHash&&m.lifeState==='active'&&m.age>=18);
   if(!payer)return null;
-  const offer=verifiedOffer(await readVerifiedPlayerOffer(env,q,identity,request),q);
+  const offer=verifiedOffer(await readVerifiedPlayerOffer(env,q,identity),q);
   if(!offer||offer.driverOrdinal!==payer.ordinal||!sameFamilySnapshot(db,household,await readFamily(db,q)))return null;
   // Self-drive only in this endpoint. A different member's licence or
   // household membership never substitutes for their own consent.
