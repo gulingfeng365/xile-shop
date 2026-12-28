@@ -142,7 +142,7 @@ export function createSealedDirectoryProxy(env,{wall=Date.now}={}){
    if(response.status!==200)throw Error('private directory unavailable');
    return response.json()
   }
-  return {claim:p=>call('claim',p),refresh:p=>call('refresh',p),current:l=>call('current',l),revoke:(p,handle,version)=>call('revoke',{proof:p,handle:handle??null,version:version??null})}
+  return {claim:p=>call('claim',p),refresh:p=>call('refresh',p),current:l=>call('current',l),live:p=>call('live',p),revoke:(p,handle,version)=>call('revoke',{proof:p,handle:handle??null,version:version??null})}
  }
 }
 export function createSealedDirectoryClass({bounds,wall=Date.now}){
@@ -150,7 +150,7 @@ export function createSealedDirectoryClass({bounds,wall=Date.now}){
   constructor(ctx,env){this.ctx=ctx;this.env=env}
   async fetch(request){
    const u=new URL(request.url),op=u.pathname.slice(1),actorKey=request.headers.get('X-RT-Key');
-   if(u.origin!=='https://directory.invalid'||u.search||u.hash||request.method!=='POST'||!hex(actorKey)||!own(this.ctx,this.env.XLRT_DIRECTORY,actorKey)||!['claim','refresh','current','revoke'].includes(op))return refuse(404);
+   if(u.origin!=='https://directory.invalid'||u.search||u.hash||request.method!=='POST'||!hex(actorKey)||!own(this.ctx,this.env.XLRT_DIRECTORY,actorKey)||!['claim','refresh','current','live','revoke'].includes(op))return refuse(404);
    let p;try{const raw=await request.text();if(raw.length>4096)return refuse(413);p=JSON.parse(raw)}catch{return refuse(400)}
    if(!p||p.actorKey!==actorKey||!await trustedRequest(request,this.env.XLRT_GRANT_SECRET,'directory',op,actorKey,p,wall))return refuse(403);
    try{
