@@ -1985,6 +1985,25 @@ function manualLakeFooting(){
  return world63ScopedPlay&&!indoor()&&!car&&!cycleRide&&!cab&&!passage&&!bridgeRide&&!trainRide&&!silverRide&&!coastRide&&!inDetention()
   ?lakeFooting(world?.at(x,y),x,y):null
 }
+// Resume only the ordinary visual camera at a currently clear actual lake foot.
+// The protected motion/modal services retain their own position and receipts.
+function lakeVisualFoot(a,b,key){
+ const data=society?.tradeSnapshot(),me=data?.me,scope=society?.visualReturnScope();
+ const generation=me?.generation??1;
+ if(!world63OwnerPlay||!national||privatePilotOptIn||motionModalActive()||
+    typeof scope!=='string'||!/^[a-f0-9]{64}$/.test(scope)||scope!==visualScope||
+    data?.visualReturnScope!==scope||data.readOnly!==true||data.preview!==false||
+    society.live()!==true||society.sessionRejected()||typeof me?.cid!=='string'||!me.cid||
+    !Number.isSafeInteger(generation)||generation<1||
+    data.life?.generation!=null&&data.life.generation!==generation||
+    me.deceased||me.lifeStatus==='deceased'||me.ride||me.railJourney||me.serverDrive||me.coastRide||
+    me.caravan?.vehicleParking?.status==='driving'||!stableStreetView(data)||
+    trainRide||streetTramRide||roadTrip||bridgeApproach||autoTrip||busWait||
+    !Number.isFinite(a)||!Number.isFinite(b)||!Number.isSafeInteger(key)||key<=0||
+    ruralTerrain&&!ruralPointReady(a,b))return false;
+ const tile=world?.at(a,b),footing=lakeFooting(tile,a,b);
+ return tile?.key===key&&footing?.lake===key&&!blocker('street',a,b,world,true,true);
+}
 function currentLakeCondition(){
  const snapshot=society?.tradeSnapshot(),actor=snapshot?.me,scope=society?.visualReturnScope();
  // The official GET binds this projection to the account and current life.
@@ -4167,7 +4186,7 @@ let lastTrainFrame=0;
 // Visual-only national resume with either official clock state. No presence
 // payload, game transaction, interior entrance or transport state is restored.
 const visualReturn=world63OwnerPlay?visualReturnMemory({storage:()=>localStorage,
- walkable:(a,b)=>!!world?.at(a,b)&&walkable(a,b,0)}):null;
+ walkable:(a,b)=>!!world?.at(a,b)&&walkable(a,b,0),lakewalkable:lakeVisualFoot}):null;
 let visualChanged=false,visualScope=null,lastSafeStreet=null,previousStreetMovement=false;
 function stableStreetView(data){
  return !indoor()&&!car&&!cycleRide&&!cab&&!passage&&!bridgeRide&&!silverRide&&!coastRide&&
@@ -4390,6 +4409,12 @@ function districtReturnLot(saved){
 }
 function applySavedPose(saved){
  if(!saved)return false;
+ if(saved.scene==='lake'){
+  if(!lakeVisualFoot(saved.x,saved.y,saved.lakeKey))return false;
+  // Do not replay a prior assist, old route, input, or a server rescue action.
+  shoreAssist=null;clearInput();path=[];nav='';x=saved.x;y=saved.y;
+  lastPaint='';visualChanged=true;destinations();refresh();return true;
+ }
  if(saved.scene==='indoor'&&saved.locationId){
   // The only new visual return namespace, not an authoritative position.
   // Do not enter through the ordinary generic residential restore branch.
@@ -4543,6 +4568,13 @@ function rememberStreetView(force=false){
  const origin=originPose(coreX,coreY);
  if(x!==origin.x||y!==origin.y||indoor()||car)visualChanged=true;
  if(!visualChanged&&!force)return;
+ const lake=manualLakeFooting();
+ if(lake){
+  // Never replace a water checkpoint with a fabricated dry arrival on reload.
+  // An unconfirmed or newly conflicting identity/owner must not be saved.
+  if(lakeVisualFoot(x,y,lake.lake))visualReturn.rememberPose({scene:'lake',x,y,lakeKey:lake.lake},force);
+  return;
+ }
  const pose=currentPose();
  if(pose.scene==='street'&&!walkable(pose.x,pose.y,0)&&lastSafeStreet){
   visualReturn.rememberPose({scene:'street',...lastSafeStreet},force);
