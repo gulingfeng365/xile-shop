@@ -361,3 +361,9 @@ CITY_NATIONAL=1 node --test --test-isolation=none test/{driving,route,region,cha
 ## S5 · LIFE-01/10 四档弱网双端实测 · 19:31 UTC
 
 接续 492adc13。沿用 f367c39c 时的 R849 构建和原步行验证。在 test/map-walk.test.mjs 新增原 HTTP 和打包摘要。XLRT_REAL=1 加 XLRT_WALK_NETWORK=150-3、300-1、300-3 的 node --test --test-isolation=none test/map-walk.test.mjs 各 1/1，归档 test/map-network-evidence.test.mjs 6/6。结合已交 150-1 共四档弱网。每档各 6 次按键、301 个地图子步和一次断开恢复。按键到对端画面 P95 依次为 345.71、366.89、505.05、501.38 毫秒，恢复后位置偏差及未决输入为零。新增三组原位置 HTTP 共 104 个请求，110 行变更。样本与时钟误差见[网络报告](evidence/NETWORK.md)。未降低旧链路频率。下一步分开核对两套千人混合实测。
+
+## S5 · LIFE-02/04、MASS-03/08/09 两套千人混合负载 · 19:32 UTC
+
+接续 536fb554。[分阶段数据](evidence/load/MIXED.md)及 mixed-five.json.gz 来自 8621fb1c。原命令 node fixtures/load/run.mjs daily 1000 300 和 gathering 1000 300 各一次，RTT 60ms。333 笔购买原回执均结清，其中 46 笔模拟成功响应丢失并按号核对。大型活动 650 人入场、650 人离开，最大批次 6，其他城市 112 笔付款结清。原普通位置写入折合 10.14 和 25.543 行/秒。两组在线各 1,000 人，关闭后无残留。
+
+散场步行及转向数据 P95 188 和 356 毫秒，活动期间车辆中位 103 毫秒，未达到门槛。非绘制时延。node --test --test-isolation=none test/{load-summary,load-audience,load-wave}.test.mjs 13/13。此次归档不改变运行逻辑。下一步核对原分散 50 人稳态和 492adc13 修复后的逐人抽检。

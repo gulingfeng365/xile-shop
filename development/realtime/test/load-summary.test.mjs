@@ -114,3 +114,21 @@ test('merged thousand-person street reports every outage, slow turn and the slow
  assert.equal(trial.client.min,1200);assert.equal(trial.client.max,1200);
  assert.ok(readFileSync(new URL('../evidence/load/REPORT.md',import.meta.url),'utf8').includes(rows([q])));
 });
+
+test('five-minute mixed sessions keep the traffic and dispersion misses even when all receipts reconcile',()=>{
+ const list=unpack(at('mixed-five'));
+ assert.deepEqual(list.map(q=>q.commerce.settled),[166,167]);
+ assert.deepEqual(list.map(q=>q.commerce.amount),[2490,2505]);
+ assert.deepEqual(list.map(q=>q.flags),[['walking','remote-data'],['driving']]);
+ for(const q of list){
+  assert.equal(q.online,1000);assert.equal(q.server,1000);
+  assert.equal(q.seconds,300);assert.equal(q.audience,null);
+  assert.equal(q.commerce.recovered,23);
+  assert.equal(q.commerce.suppressedSuccess,23);
+  assert.equal(q.commerce.pending+q.commerce.duplicates+q.commerce.misrouted,0);
+ }
+ assert.deepEqual(list[1].observations.map(x=>x.otherWalk.p95),[118,159,155,119]);
+ assert.deepEqual(list[1].observations.map(x=>x.peak),[20,650,650,20]);
+ const report=readFileSync(new URL('../evidence/load/MIXED.md',import.meta.url),'utf8');
+ for(const view of [mixRows(list),rows(list)])assert.ok(report.includes(view));
+});
