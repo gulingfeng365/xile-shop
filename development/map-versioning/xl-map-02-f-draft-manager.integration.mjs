@@ -1,0 +1,76 @@
+// Native loopback F HTTP + exact A editor Request/Response + VM DOM; no
+// formal game route or real account. Chromium rendering is separate.
+import test from 'node:test';import assert from 'node:assert/strict';import vm from 'node:vm';
+import {createFLocalDraftServer} from './xl-map-02-f-draft-local.mjs';
+const a=await import(process.env.XL_MAP_A_MODULE??'./xl-map-02-a-manifest.mjs');
+const aBoundary=await import(process.env.XL_MAP_A_BOUNDARY_MODULE??'./xl-map-02-a-boundary.mjs');
+const aObjects=await import(process.env.XL_MAP_A_OBJECTS_MODULE??'./xl-map-02-a-objects.mjs');
+const delta=await import(process.env.XL_MAP_A_DELTA_MODULE??'./xl-map-02-a-object-delta.mjs');
+const aEditor=await import(process.env.XL_MAP_A_EDITOR_MODULE??'./xl-map-02-a-object-editor.mjs');
+const b=await import(process.env.XL_MAP_B_MODULE??'./xl-map-02-b-access.mjs');
+class Element{
+ constructor(tag){this.tag=tag;this.attrs=new Map();this.children=[];this.listeners={};this.textContent='';this.checked=true;this.value='';this.disabled=false;}
+ setAttribute(k,v){this.attrs.set(k,String(v));}getAttribute(k){return this.attrs.get(k);}
+ append(...n){this.children.push(...n);if(this.tag==='select'&&!this.value&&n.length)this.value=n[0].value;}
+ replaceChildren(...n){this.children=n;}
+ addEventListener(k,f){(this.listeners[k]??=[]).push(f);}
+ async emit(k,opts={}){for(const f of this.listeners[k]??[])await f({preventDefault(){},...opts});}
+ all(k){return this.children.flatMap(n=>[...(n.attrs.has(k)?[n]:[]),...n.all(k)]);}
+}
+test('local auth, two-step real A plan/validate/stage through actual F UI, close and rollback',async()=>{
+ let permitStage=true;const calls=[];
+ const server=createFLocalDraftServer({a,b,aBoundary,aObjects,delta,aEditor,authorize:(req,scope)=>{
+  calls.push(scope.kind);
+  return req.headers.get('authorization')==='Bearer fixture-local-visual-01'&&(permitStage||scope.kind!=='a-stage');
+ }});
+ await new Promise((r,j)=>{server.once('error',j);server.listen(0,'127.0.0.1',r)});
+ try{
+  const origin='http://127.0.0.1:'+server.address().port;
+  const req=(path,options={})=>fetch(origin+path,{...options,headers:{connection:'close',...options.headers}});
+  const auth={authorization:'Bearer fixture-local-visual-01'};
+  const stateRead=async()=>{const r=await req('/f-draft/state',{headers:auth});assert.equal(r.status,200);return r.json();};
+  const start=await stateRead();assert.equal(start.physicalObjectCount,252);assert.equal(start.districts.reduce((n,d)=>n+d.visualCount,0),762);
+  const markup=await (await req('/')).text();assert.ok(markup.includes('确认暂存已验证候选'));
+  const ids=new Map([...markup.matchAll(/<([a-z0-9]+)\b[^>]*id="([^"]+)"/g)].map(([,tag,id])=>[id,new Element(tag)]));
+  ids.get('draft-data').textContent=markup.match(/<script id="draft-data" type="application\/json">([\s\S]*?)<\/script>/)[1];
+  const script=markup.match(/<script>([\s\S]*?)<\/script>/)[1],get=id=>ids.get(id);
+  const document={getElementById:get,createElement:t=>new Element(t),createElementNS:(_,t)=>new Element(t)};
+  vm.runInNewContext(script,{document,fetch:req},{timeout:5000});
+  get('token').value='wrong';await get('load').emit('click');assert.ok(get('status').textContent.includes('forbidden'));
+  get('token').value='fixture-local-visual-01';await get('load').emit('click');assert.equal(get('district').children.length,6);
+  const target=start.districts[0];assert.equal(get('district').value,target.districtId);
+  assert.equal(get('current').all('data-visual').length,target.visualCount);assert.ok(get('rejected').children.length>0);
+  get('paving').value='#517d65';await get('paving').emit('input');
+  assert.ok(get('draft').all('data-visual').some(n=>n.getAttribute('fill')==='#517d65'));
+  assert.ok(!get('current').all('data-visual').some(n=>n.getAttribute('fill')==='#517d65'));
+  await get('prepare-style').emit('click');assert.ok(get('pending').textContent.includes('未暂存'));
+  assert.ok(calls.includes('a-plan')&&calls.includes('a-validate'));assert.ok(!calls.includes('a-stage'));
+  assert.equal((await stateRead()).reference,start.reference);
+  // Stage permission can disappear between prepare and confirm; no draft moves.
+  permitStage=false;await get('confirm').emit('click');assert.ok(get('status').textContent.includes('forbidden'));
+  assert.equal((await stateRead()).reference,start.reference);
+  permitStage=true;await get('confirm').emit('click');
+  const edited=await stateRead();assert.notEqual(edited.reference,start.reference);assert.equal(edited.physicalObjectCount,252);
+  assert.equal(edited.districts[0].style.pavingColor,'#517d65');assert.deepEqual(edited.districts.slice(1),start.districts.slice(1));
+  assert.ok(get('current').all('data-visual').some(n=>n.getAttribute('fill')==='#517d65'));
+  get('visible').checked=false;await get('visible').emit('input');
+  assert.equal(get('draft').all('data-visual').length,0);assert.equal(get('current').all('data-visual').length,target.visualCount);
+  await get('prepare-visibility').emit('click');assert.equal((await stateRead()).reference,edited.reference);
+  await get('confirm').emit('click');const closed=await stateRead();assert.equal(closed.districts[0].visualCount,0);assert.equal(closed.districts[0].visible,false);
+  assert.deepEqual(closed.districts.slice(1),edited.districts.slice(1));assert.equal(get('current').all('data-visual').length,0);
+  await get('rollback').emit('click');assert.deepEqual(await stateRead(),edited);
+  await get('rollback').emit('click');assert.deepEqual(await stateRead(),start);
+  get('surface').value='#456789';await get('surface').emit('input');await get('prepare-style').emit('click');
+  assert.ok(get('pending').textContent.includes('未暂存'));await get('cancel').emit('click');
+  assert.deepEqual(await stateRead(),start);assert.ok(get('pending').textContent.includes('无待确认'));
+
+  // Cannot cause a physical action, add extra physical fields, or reuse stale pins.
+  const post=cmd=>req('/f-draft/candidate',{method:'POST',headers:{...auth,'content-type':'application/json'},body:JSON.stringify(cmd)});
+  const pin={expectedReference:start.reference,expectedPackageDigest:start.packageDigest,expectedSnapshotDigest:start.snapshotDigest};
+  assert.equal((await post({kind:'place-bench',requestId:'illegal',...pin})).status,400);
+  assert.equal((await post({kind:'style',requestId:'bad-fields',...pin,districtId:target.districtId,expectedLayerDigest:target.layerDigest,style:{pavingColor:'#aa0000'},physical:{}})).status,400);
+  assert.equal((await post({kind:'style',requestId:'stale',...pin,expectedReference:closed.reference,districtId:target.districtId,expectedLayerDigest:target.layerDigest,style:{pavingColor:'#aa0000'}})).status,409);
+  assert.ok(calls.includes('a-read-district')&&calls.includes('a-rollback-reference'));assert.equal((await stateRead()).activationEligible,false);
+  console.log(JSON.stringify({sourcePhysical:start.physicalObjectCount,visual:start.districts.reduce((n,d)=>n+d.visualCount,0),changedDistrict:target.districtId,closedVisual:target.visualCount,realAPhases:calls.filter(x=>x.startsWith('a-')).length}));
+ }finally{await new Promise((r,j)=>server.close(err=>err?j(err):r()));}
+});

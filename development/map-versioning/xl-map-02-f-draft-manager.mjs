@@ -1,0 +1,222 @@
+// F-only local candidate manager. All changes go through the injected A
+// shadow object store; no formal endpoint, route, data or activation exists.
+import {readFileSync} from 'node:fs';
+import {createHash} from 'node:crypto';
+import {ruralDistrictShards} from '../../site/city2d-rural-shard-index.js';
+import {districtSites} from '../../site/city2d-development.js';
+import {region,simulate} from '../../site/city2d-region.js';
+import {expand} from '../../site/city2d-roam.js';
+import {createVisualLayerPackage,reviseDistrictVisualStyle} from './xl-map-02-f-visual-layer.mjs';
+import {buildOccupancyReview} from './xl-map-02-f-occupancy.mjs';
+import {exportFObjectDependencies,exportFVisualRecords} from './xl-map-02-f-object-export.mjs';
+const read=p=>JSON.parse(readFileSync(new URL('../../design/world/'+p,import.meta.url)));
+const sha=x=>createHash('sha256').update(JSON.stringify(x)).digest('hex');
+const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+const byId=rows=>new Map(rows.map(r=>[r.id,r]));
+const raw=r=>{const {objectDigest,geometryDigest,appearanceDigest,...v}=r??{};return v;};
+const invalid=(status,reason)=>{const e=Error(reason);e.status=status;throw e;};
+const reqId=x=>typeof x==='string'&&/^[A-Za-z0-9][A-Za-z0-9._:/-]{0,127}$/.test(x);
+function exactScope(base,after,declared){
+ if(!same(base.shards.map(s=>[s.districtId,s.physicalDigest]),after.shards.map(s=>[s.districtId,s.physicalDigest]))||
+    !same(base.objects.filter(o=>o.layer==='physical'),after.objects.filter(o=>o.layer==='physical')))invalid(500,'physical-preservation-failed');
+ if(!same(base.shards.filter(s=>!declared.includes(s.districtId)),after.shards.filter(s=>!declared.includes(s.districtId))))invalid(500,'other-district-preservation-failed');
+}
+export function createFVisualDraftManager({a,b,aBoundary,aObjects,delta,aEditor,authorize,maxRevisions=12}={}){
+ if(!a||!b||!aBoundary||!aObjects||!delta||typeof aEditor?.createShadowObjectEditor!=='function'||typeof authorize!=='function'||!Number.isSafeInteger(maxRevisions)||maxRevisions<2||maxRevisions>32)
+  throw Error('explicit owner candidate dependencies and authorization required');
+ const initialPack=createVisualLayerPackage({a,b});
+ const review=buildOccupancyReview({a,b,aBoundary});
+ const exp=exportFObjectDependencies(initialPack,review);
+ const manifest=a.createMapManifest({regions:read('regions.json'),boundaries:read('administrative-boundaries.geojson'),
+  spatialIndex:read('spatial-index.json'),ruralIndex:ruralDistrictShards,revision:initialPack.aPin.sourceRevision});
+ const pin={world:manifest.world,revision:manifest.sourceRevision,manifestDigest:manifest.manifestDigest};
+ const map=expand(region(simulate(0)),0,()=>{});
+ const resolver=aObjects.createDevelopmentMapObjectResolver({manifest,map,ownerPin:{sourceRevision:manifest.sourceRevision,
+  sourceGeometryVersion:manifest.sourceGeometryVersion,manifestDigest:manifest.manifestDigest}});
+ const physical=districtSites.map(site=>{
+  const r=resolver.resolveMapObject({...pin,id:site.id});if(!r)throw Error('source object unknown');
+  return {id:r.id,layer:'physical',sourceId:r.id,districtIds:[r.districtId],dependencies:[{districtId:r.districtId,shardDigest:r.shardDigest}],
+   geometry:{type:'source-stop-box',entrance:r.geometry.entrance,stopBox:r.geometry.stopBox,tileKey:r.geometry.tileKey},appearance:null,evidenceDigest:r.geometryDigest};
+ });
+ const actualPhysical=byId(physical);
+ function verify(before,after,operation,allowedIds){
+  return (record,ctx)=>{
+   if(!same(ctx.pin,pin))return false;
+   const id=record?.id??ctx.previous?.id;
+   if(ctx.operation==='base')return same(record,actualPhysical.get(id)??before.get(id));
+   if(ctx.operation!==operation||!allowedIds.has(id))return false;
+   if(operation==='add-visual')return same(record,after.get(id));
+   if(operation==='replace-visual')return same(raw(ctx.previous),before.get(id))&&same(record,after.get(id));
+   if(operation==='remove-visual')return record===null&&same(raw(ctx.previous),before.get(id));
+   return false;
+  };
+ }
+ const allDistricts=initialPack.layers.map(l=>l.districtId);
+ const initialRecords=byId(exp.visualRecords);
+ const baseVerifier=verify(new Map(),initialRecords,'add-visual',new Set(initialRecords.keys()));
+ const sourceBase=delta.createShadowObjectIndex({manifest,records:physical,verifyOwnerRecord:baseVerifier});
+ const sourceStore=delta.createShadowObjectStore({manifest,baseSnapshot:sourceBase,verifyOwnerRecord:baseVerifier});
+ const start=sourceStore.stageObjectDelta({expectedBaseDigest:sourceBase.snapshotDigest,requestId:'f-local-draft-initial',
+  operations:exp.visualRecords.map(record=>({operation:'add-visual',id:record.id,expectedObjectDigest:null,record})),declaredDistricts:allDistricts});
+ const firstSnapshot=sourceStore.readSnapshot(start.candidateSnapshotDigest);exactScope(sourceBase,firstSnapshot,allDistricts);
+ const rejectedByDistrict=new Map(exp.districts.map(r=>[r.districtId,exp.rejectedPhysicalReview.filter(x=>x.districtId===r.districtId)]));
+ const benchesByDistrict=new Map(exp.districts.map(r=>[r.districtId,exp.geometryReviewOnlyBenches.filter(x=>x.districtId===r.districtId)]));
+ const states=new Map(),requests=new Map(),pending=new Map();
+ function state(pack,snapshot,visible,parent,receipt,store){
+  const ref=sha({packageDigest:pack.packageDigest,snapshotDigest:snapshot.snapshotDigest,visible,parent});
+  const s={ref,pack,snapshot,visible,parent,receipt,store};
+  states.set(ref,s);return s;
+ }
+ let current=state(initialPack,firstSnapshot,Object.fromEntries(allDistricts.map(id=>[id,true])),null,start,sourceStore);
+ function response(s){
+  return {schema:'xl-map-02-f-local-draft-state-v1',scope:'local-candidate-only',reference:s.ref,
+   parentReference:s.parent,packageDigest:s.pack.packageDigest,snapshotDigest:s.snapshot.snapshotDigest,aPin:s.pack.aPin,
+   districts:s.pack.layers.map(l=>({districtId:l.districtId,layerDigest:l.layerDigest,revision:l.revision,
+     visible:s.visible[l.districtId],style:structuredClone(l.style),visualCount:s.snapshot.shards.find(q=>q.districtId===l.districtId).visual.length,
+     rejectedPhysical:rejectedByDistrict.get(l.districtId).map(q=>({candidateSlotId:q.candidateSlotId,alternativeKind:q.alternativeKind,reasons:q.geometryReasons})),
+     geometryOnlyBenchCount:benchesByDistrict.get(l.districtId).length})),
+   physicalObjectCount:s.snapshot.objects.filter(q=>q.layer==='physical').length,formalPlacementEligible:false,activationEligible:false,formalRights:null,
+   rollbackSnapshotDigest:s.parent?s.receipt.rollbackSnapshotDigest:null};
+ }
+ async function permit(authority,kind,districtId){
+  let allowed=false;try{allowed=await authorize(authority,{scope:'f-local-candidate-only',kind,districtId})===true;}catch{}
+  if(!allowed)invalid(403,'forbidden');
+ }
+ const pinCheck=cmd=>{
+  if(cmd?.expectedReference!==current.ref||cmd.expectedPackageDigest!==current.pack.packageDigest||cmd.expectedSnapshotDigest!==current.snapshot.snapshotDigest)invalid(409,'stale-local-candidate-pin');
+ };
+ function visibleRecords(pack,visibility){return byId(exportFVisualRecords(pack).filter(r=>visibility[r.districtIds[0]]));}
+ async function aRequest(authority,store,path,body){
+  const editor=aEditor.createShadowObjectEditor({store,readCurrentCandidateBase:()=>current.snapshot.snapshotDigest,
+   authorize:async(_request,scope)=>await authorize(authority,{scope:'f-local-a-editor-candidate-only',kind:'a-'+scope.action,
+     districtId:scope.declaredDistricts?.length===1?scope.declaredDistricts[0]:null,phase:scope.phase})===true});
+  const req=new Request('http://candidate.invalid'+path,body===undefined?{}:{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)});
+  const res=await editor(req);const value=await res.json();
+  if(res.status!==200)invalid(res.status,value.error??'a-candidate-editor-denied');
+  if(value.activationEligible!==false)invalid(500,'unexpected-a-activation');
+  return value;
+ }
+ const readDistrictA=(authority,store,snapshotDigest,districtId)=>aRequest(authority,store,'/shadow-object/district?'+new URLSearchParams({snapshotDigest,districtId}));
+ async function apply(authority,cmd){
+  if(!cmd||!['style','visibility','confirm','cancel','rollback'].includes(cmd.kind)||!reqId(cmd.requestId))invalid(400,'unsupported-candidate-action');
+  const common=['kind','requestId','expectedReference','expectedPackageDigest','expectedSnapshotDigest'];
+  const extras=cmd.kind==='style'?['districtId','expectedLayerDigest','style']:cmd.kind==='visibility'?['districtId','expectedLayerDigest','visible']:
+    cmd.kind==='confirm'?['proposalId','expectedPlanId','expectedValidationDigest']:cmd.kind==='cancel'?['proposalId']:['rollbackReference'];
+  const wanted=[...common,...extras].sort();
+  if(!same(Object.keys(cmd).sort(),wanted))invalid(400,'unexpected-candidate-fields');
+
+  const proposal=cmd.proposalId?pending.get(cmd.proposalId):null;
+  const districtId=['confirm','cancel'].includes(cmd.kind)?proposal?.districtId??null:cmd.kind==='rollback'?null:cmd.districtId;
+  if(['style','visibility'].includes(cmd.kind)&&!allDistricts.includes(districtId))invalid(400,'unknown-district');
+  await permit(authority,cmd.kind,districtId);
+  const requestDigest=sha(cmd),oldRequest=requests.get(cmd.requestId);
+  if(oldRequest){
+   if(oldRequest.requestDigest!==requestDigest||oldRequest.resultReference!==current.ref)invalid(409,'stale-or-conflicting-request');
+   if(oldRequest.proposalId){const p=pending.get(oldRequest.proposalId);if(!p)invalid(409,'proposal-no-longer-pending');return {state:response(current),proposal:p.summary};}
+   return response(current);
+  }
+  if(requests.size>=160&&cmd.kind!=='rollback'&&cmd.kind!=='cancel')invalid(409,'candidate-request-limit');
+  pinCheck(cmd);
+  if(cmd.kind==='cancel'||cmd.kind==='confirm'){
+   if(!proposal||proposal.baseRef!==current.ref)invalid(409,'stale-or-unknown-proposal');
+   if(cmd.kind==='cancel'){
+    pending.delete(cmd.proposalId);requests.set(cmd.requestId,{requestDigest,resultReference:current.ref});return response(current);
+   }
+   if(states.size>=maxRevisions)invalid(409,'candidate-history-limit');
+   // The second explicit control cannot alter any reviewed operation.
+   if(cmd.expectedPlanId!==proposal.summary.planId||cmd.expectedValidationDigest!==proposal.summary.validationDigest)
+    invalid(409,'candidate-confirmation-pin-mismatch');
+   const {store,nextPack,nextVisible,districtId,stageInput}=proposal;
+   const before=await readDistrictA(authority,store,current.snapshot.snapshotDigest,districtId);
+   if(!same(before.value,current.snapshot.shards.find(s=>s.districtId===districtId)))invalid(409,'A-old-district-mismatch');
+   const receipt=await aRequest(authority,store,'/shadow-object/stage',stageInput);
+   const snapshot=store.readSnapshot(receipt.candidateSnapshotDigest);
+   const after=await readDistrictA(authority,store,receipt.candidateSnapshotDigest,districtId);
+   if(!same(after.value,snapshot?.shards.find(s=>s.districtId===districtId)))invalid(500,'A-new-district-mismatch');
+   if(receipt.activationEligible!==false||receipt.changes.length!==1||receipt.changes[0].physicalChanged)invalid(500,'candidate-preservation-failed');
+   exactScope(current.snapshot,snapshot,[districtId]);
+   current=state(nextPack,snapshot,nextVisible,current.ref,receipt,store);
+   pending.clear();requests.set(cmd.requestId,{requestDigest,resultReference:current.ref});return response(current);
+  }
+  if(cmd.kind==='rollback'){
+   if(!current.parent||cmd.rollbackReference!==current.parent)invalid(409,'invalid-rollback-reference');
+   const actual=await aRequest(authority,current.store,'/shadow-object/rollback-reference?'+new URLSearchParams({stageId:current.receipt.stageId}));
+   if(actual.rollbackSnapshotDigest!==states.get(current.parent)?.snapshot.snapshotDigest)invalid(409,'A-rollback-reference-unverified');
+   const parent=states.get(current.parent),restored=current.store.readSnapshot(parent.snapshot.snapshotDigest);
+   if(!restored||!same(restored,parent.snapshot))invalid(409,'A-rollback-snapshot-unverified');
+   current=parent;
+   pending.clear();requests.set(cmd.requestId,{requestDigest,resultReference:current.ref});return response(current);
+  }
+  const oldLayer=current.pack.layers.find(l=>l.districtId===districtId);
+  if(cmd.expectedLayerDigest!==oldLayer.layerDigest)invalid(409,'stale-district-layer');
+  if(pending.size>=4)invalid(409,'candidate-plan-limit');
+  let nextPack=current.pack,nextVisible={...current.visible},operation;
+  if(cmd.kind==='style'){
+   if(!current.visible[districtId])invalid(409,'closed-layer-style-edit-denied');
+   try{nextPack=reviseDistrictVisualStyle(current.pack,{expectedPackageDigest:cmd.expectedPackageDigest,districtId,
+     expectedLayerDigest:cmd.expectedLayerDigest,style:cmd.style});}catch{invalid(400,'invalid-visual-style');}
+   if(nextPack.packageDigest===current.pack.packageDigest){requests.set(cmd.requestId,{requestDigest,resultReference:current.ref});return response(current);}
+   operation='replace-visual';
+  }else{
+   if(typeof cmd.visible!=='boolean')invalid(400,'invalid-visibility');
+   if(cmd.visible===current.visible[districtId]){requests.set(cmd.requestId,{requestDigest,resultReference:current.ref});return response(current);}
+   nextVisible[districtId]=cmd.visible;operation=cmd.visible?'add-visual':'remove-visual';
+  }
+  const before=visibleRecords(current.pack,current.visible),after=visibleRecords(nextPack,nextVisible);
+  const ids=new Set([...before.keys(),...after.keys()].filter(id=>(after.get(id)??before.get(id)).districtIds[0]===districtId));
+  const ops=[];
+  for(const id of ids){
+   const prev=current.snapshot.objects.find(r=>r.id===id),next=after.get(id)??null;
+   if(same(before.get(id),next))continue;
+   ops.push({operation,id,expectedObjectDigest:prev?.objectDigest??null,record:next});
+  }
+  if(!ops.length)invalid(409,'no-candidate-object-change');
+  const owner=verify(before,after,operation,new Set(ops.map(o=>o.id)));
+  const store=delta.createShadowObjectStore({manifest,baseSnapshot:current.snapshot,verifyOwnerRecord:owner});
+  const q={expectedBaseDigest:current.snapshot.snapshotDigest,requestId:cmd.requestId,operations:ops,declaredDistricts:[districtId]};
+  const plan=await aRequest(authority,store,'/shadow-object/plan',q);
+  const validationInput={...q,expectedPlanId:plan.planId};
+  const validation=await aRequest(authority,store,'/shadow-object/validate',validationInput);
+  const stageInput={...validationInput,expectedValidationDigest:validation.validationDigest};
+  const summary={proposalId:sha({baseRef:current.ref,planId:plan.planId,validationDigest:validation.validationDigest,requestId:cmd.requestId}),
+   districtId,operation,planId:plan.planId,validationDigest:validation.validationDigest,changedObjects:ops.length,
+   unchangedDistricts:plan.unchangedDistricts.length,activationEligible:false,requiresExplicitConfirm:true};
+  pending.set(summary.proposalId,{baseRef:current.ref,store,nextPack,nextVisible,districtId,stageInput,summary});
+  requests.set(cmd.requestId,{requestDigest,resultReference:current.ref,proposalId:summary.proposalId});
+  return {state:response(current),proposal:summary};
+ }
+ // Requests serialize in this process: no two edits can observe the same
+ // current pin then both commit a new local draft.
+ let tail=Promise.resolve();
+ const handle=(authority,cmd)=>{const p=tail.then(()=>apply(authority,cmd));tail=p.catch(()=>{});return p;};
+ return Object.freeze({
+  async read(authority){await permit(authority,'read',null);return response(current);},
+  apply:handle
+ });
+}
+// Optional isolated HTTP adapter. Its caller controls exposure and the
+// supplied local authorizer; this module does not start a listener or mount
+// any routes in the actual game. No CORS/public activation endpoint.
+export function createFVisualDraftHttpHandler(manager){
+ if(typeof manager?.read!=='function'||typeof manager?.apply!=='function')throw Error('manager required');
+ const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{'content-type':'application/json','cache-control':'private, no-store','x-content-type-options':'nosniff'}});
+ return async req=>{
+  const u=new URL(req.url);
+  try{
+   if(u.search)return json({error:'unexpected-query'},400);
+   if(u.pathname==='/f-draft/state'&&req.method==='GET')return json(await manager.read(req));
+   if(u.pathname==='/f-draft/candidate'&&req.method==='POST'){
+    if(!/^application\/json\b/i.test(req.headers.get('content-type')??''))return json({error:'json-required'},400);
+    await manager.read(req); // reject unauthorized before reading candidate input
+    const stream=req.body?.getReader();if(!stream)return json({error:'empty-json'},400);
+    const chunks=[];let size=0;try{for(;;){const {value,done}=await stream.read();if(done)break;size+=value.byteLength;
+      if(size>16384){await stream.cancel();return json({error:'request-too-large'},413);}chunks.push(value);}}
+    finally{stream.releaseLock();}
+    const body=new TextDecoder().decode(Buffer.concat(chunks.map(x=>Buffer.from(x))));
+    let cmd;try{cmd=JSON.parse(body);}catch{return json({error:'invalid-json'},400);}
+    return json(await manager.apply(req,cmd));
+   }
+   return json({error:'not-found'},404);
+  }catch(e){return json({error:e.status?e.message:'candidate-unavailable'},e.status??500);}
+ };
+}
