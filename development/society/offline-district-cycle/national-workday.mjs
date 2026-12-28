@@ -174,7 +174,7 @@ export async function openNationalWorkday(file,options={}){
  let recent=null;
  function bookOf(d){
   if(!cache.has(d)){
-   const b=openingRoster(d);
+   const b=openingRoster(d,{legacyRoles:store.legacyRoles});
    cache.set(d,Object.assign(b,planWorksites(d,b)));
   }
   return cache.get(d);

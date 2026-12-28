@@ -20,13 +20,14 @@ function digest(row){
 // stored by rank, so two slots cannot occupy the same post in this format.
 // Largest element sizes come first, so every packed view is aligned.
 // A signed serving delta is positive for recipients and negative for donors.
-export const policy='c38-local-day-v6';
+export const policy='c38-local-day-v7';
+const coverPolicy='c38-local-day-v6';
 const receiptPolicy='c38-local-day-v5';
 const oldPolicy='c38-local-day-v4';
 function columns({population:n,households:h,jobs:r,units:u,policy:kind}){
  const entries=[[Float64Array,u,'funds'],[Uint32Array,r,'holders'],[Uint32Array,u,'revenue'],
   [Uint32Array,u,'payroll']];
- if(kind===policy)entries.push([Uint32Array,r,'relief']);
+ if(kind===policy||kind===coverPolicy)entries.push([Uint32Array,r,'relief']);
  if(kind!==oldPolicy)entries.push([Uint32Array,u,'taxByUnit','receipts'],[Uint16Array,h,'benefits','receipts'],
   [Uint8Array,h,'spent','receipts'],[Uint8Array,h,'packs','receipts'],[Int8Array,h,'shared','receipts']);
  return [...entries,[Uint8Array,u,'loss'],[Uint8Array,n,'experience'],
@@ -53,7 +54,7 @@ function decode(row,b){
   check(!report.policy,'missing-careers');
   return out;
  }
- check([oldPolicy,receiptPolicy,policy].includes(report.policy)&&report.jobs===b.capacity&&report.units===b.units&&
+ check([oldPolicy,receiptPolicy,coverPolicy,policy].includes(report.policy)&&report.jobs===b.capacity&&report.units===b.units&&
   report.population===b.flags.length&&report.households===b.families.length-1,'census-careers');
  out.careers={};
  if(report.policy!==oldPolicy)out.receipts={};
@@ -70,9 +71,13 @@ function decode(row,b){
 export function censusStore(file,layout,markets,industries,{readOnly=false}={}){
  check(endianness()==='LE','unsupported-byte-order');
  const identity=[JSON.stringify(layout),JSON.stringify(markets),JSON.stringify(industries)];
- const version=hash(policy,...identity),previous=hash(receiptPolicy,...identity);
+ const fresh=hash(policy,...identity),previous=hash(receiptPolicy,...identity);
+ // Older checkpoints keep both their actual rank/role mapping and their
+ // original pay grades on every subsequent restart, including partial days.
+ const retained=hash(policy,'keep-pre-v7-roles',...identity),v6=hash(coverPolicy,...identity);
+ let version=fresh;
  const priorVersion=hash(oldPolicy,...identity),legacy=hash('c38-local-day-v3',...identity);
- const validPlan=p=>[version,previous,priorVersion].some(v=>p.digest===hash(v,String(p.day),p.body));
+ const validPlan=p=>[version,v6,previous,priorVersion].some(v=>p.digest===hash(v,String(p.day),p.body));
  check(typeof readOnly==='boolean','invalid-read-mode');
  const db=new DatabaseSync(file,{readOnly});
  function transaction(fn,write=true){
@@ -88,7 +93,8 @@ export function censusStore(file,layout,markets,industries,{readOnly=false}={}){
     'isolated-census-database-required');
    if(names.length){
     const found=db.prepare('SELECT version FROM local_census_version WHERE id=1').get()?.version;
-    check([version,previous,priorVersion,legacy].includes(found),'different-census-layout');
+    check([fresh,retained,v6,previous,priorVersion,legacy].includes(found),'different-census-layout');
+    if(found!==fresh)version=retained;
    }
    if(readOnly){
     check(names.length===4,'readable-census-checkpoint-required');
@@ -164,7 +170,7 @@ export function censusStore(file,layout,markets,industries,{readOnly=false}={}){
 
      plan={source,transfers,digest:digestId};
     }
-    db.prepare('UPDATE local_census_version SET version=? WHERE id=1 AND version IN (?,?,?)').run(version,legacy,previous,priorVersion);
+    db.prepare('UPDATE local_census_version SET version=? WHERE id=1 AND version IN (?,?,?,?)').run(version,legacy,previous,priorVersion,v6);
     const moves=new Map(layout.map(d=>[d.district,{received:0,sent:0,freightPaid:0,freightEarned:0}]));
     for(const {from,to,meals,price} of plan.transfers){
      moves.get(from).sent+=meals;
@@ -194,6 +200,6 @@ export function censusStore(file,layout,markets,industries,{readOnly=false}={}){
     return {reports:out,transfers:JSON.parse(plan.body).transfers};
    },false);
   }
-  return {read,commit,prepare,reports,revision,close:()=>db.close()};
+  return {read,commit,prepare,reports,revision,legacyRoles:version===retained,close:()=>db.close()};
  }catch(e){db.close();throw e}
 }

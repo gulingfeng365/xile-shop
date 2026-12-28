@@ -31,10 +31,10 @@ for(const r of markets){
  if(!firstKeys.has(key))firstKeys.set(key,r.key);
 }
 
-// The same occupied ranks, vacant ranks, units and role cutoffs as v3.
+// Preserve occupied/vacant ranks, employers and the role histogram from v3.
 // A post has one holder at most. The five fixed positions per city and
 // industry are reserved inside the baseline, never added on top of it.
-function jobBook(d){
+function jobBook(d,legacyRoles){
  const rows=markets.filter(r=>r.id===d.district).sort((a,b)=>a.sector-b.sector);
  const posts=sum(rows,'workers'),capacity=sum(rows,'slots'),units=sum(rows,'units');
  check(rows.length===12&&posts===sum(d.places,'employed')&&posts>0&&capacity===sum(d.places,'jobs'));
@@ -60,6 +60,18 @@ function jobBook(d){
    }
   }
   check(occupied-start===r.workers&&open-next===r.slots-r.workers);
+  if(!legacyRoles&&fixed[start]){
+   // The existing five civic seats are distinct functions at one unit.
+   // Exchange labels with other occupied slots of the same market. Never
+   // expand employment, draw on vacancies, or regrade a saved employee.
+   check(unit[start]===unit[start+4]&&role[start+4]===0,'civic-unit-capacity');
+   for(let j=1;j<5;j++){
+    const source=role.indexOf(j,start+5);
+    check(source>=start+5&&source<occupied,'civic-role-missing');
+    role[start+j]=j;
+    role[source]=0;
+   }
+  }
  }
  check(occupied===posts&&open===capacity&&u===units);
  return {rows,posts,capacity,units,sector,role,unit,fixed,firstUnit,seats,staff,unitSector};
@@ -94,8 +106,8 @@ export function dwelling(p,h){
   building:number+1,level,door,tenure:null};
 }
 
-export function openingRoster(d){
- const book=jobBook(d),{posts,capacity}=book,step=stride(posts);
+export function openingRoster(d,{legacyRoles=false}={}){
+ const book=jobBook(d,legacyRoles),{posts,capacity}=book,step=stride(posts);
  const flags=Buffer.alloc(d.population),assignment=new Int32Array(d.population).fill(-1);
  const households=d.places.reduce((s,p)=>s+p.sizes.reduce((a,b)=>a+b,0),0);
  const families=new Uint32Array(households+1),places=[];

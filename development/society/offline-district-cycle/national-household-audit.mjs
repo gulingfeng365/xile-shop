@@ -1,4 +1,4 @@
-// Read-only reconciliation of local v5/v6 receipts. No clock advance, action
+// Read-only reconciliation of local v5–v7 receipts. No clock advance, action
 // replay or reuse of checkout / payroll / provision implementations.
 import {populationIndexInfo} from '../world63-pop-generated-index.mjs';
 import {industries,shiftMs} from '../../../site/city2d-jobs.js';
@@ -166,13 +166,13 @@ function employers(book,state,prior,windows,retailShifts,returnSlots){
 export function auditDistrict(d,book,state,before={}){
  const {report:r,flags,events,pressure,cash,pantry,careers,receipts}=state;
  const {families,places,units,capacity}=book,n=d.population,homes=families.length-1;
- const v6=r.policy==='c38-local-day-v6';
- verify((v6||r.policy==='c38-local-day-v5')&&r.district===d.district&&r.city===d.city&&
+ const hasCover=['c38-local-day-v6','c38-local-day-v7'].includes(r.policy);
+ verify((hasCover||r.policy==='c38-local-day-v5')&&r.district===d.district&&r.city===d.city&&
   nat(r.day)&&r.day>0&&(state.day===undefined||state.day===r.day)&&r.population===n&&
   r.households===homes&&r.units===units&&r.jobs===capacity&&r.employed===book.posts&&
   r.places.length===places.length&&d.places.length===places.length&&families[0]===0&&
-  families[homes]===n&&receipts,'v5/v6 scope');
- if(v6){
+  families[homes]===n&&receipts,'v5–v7 scope');
+ if(hasCover){
   vector(careers.relief,Uint32Array,capacity);
   vector(careers.experience,Uint8Array,n);
  }
@@ -323,7 +323,7 @@ export function auditDistrict(d,book,state,before={}){
    a.unaffordable+=missing-gap;a.stockGap+=gap;a.soldOut+=unavailable;
    a.residentReturn+=benefits[h];a.relievedHomes+=+(benefits[h]>0);
   }
-  verify((v6?closing.temporary:0)===localCover&&
+  verify((hasCover?closing.temporary:0)===localCover&&
    a.employedNow+localCover===a.worked+a.resting+a.underfunded+a.unreachable&&
    a.employedNow+localCover+closing.jobseekers+closing.students+closing.inactive===a.workingAge,'work categories');
   verify(a.sharedPortions===received&&shifts.every((x,i)=>x===closing.shifts[i]),'local exchange or cohort');
