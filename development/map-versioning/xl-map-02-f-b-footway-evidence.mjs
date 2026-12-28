@@ -8,7 +8,7 @@ const pinsMatch=(current,expected)=>{
  return !!i&&!!r&&(i.sourceRevision??i.revision)===expected.sourceRevision&&i.manifestDigest===expected.manifestDigest&&
   (r.sourceRevision??r.revision)===expected.sourceRevision&&r.manifestDigest===expected.manifestDigest&&r.registryDigest===expected.registryDigest;
 };
-export function createFOriginalFootwayEvidenceReader({receiptText,expectedReceiptSha256,historicalSourceText,expectedHistoricalSourceSha256,historicalFCommit,bSourceCommit,reviewer,readCurrentPins}={}){
+export function createFOriginalFootwayEvidenceReader({receiptText,expectedReceiptSha256,historicalSourceText,expectedHistoricalSourceSha256,historicalFCommit,bSourceCommit,reviewer,readCurrentPins,readNativeContinuity=null}={}){
  if(typeof receiptText!=='string'||!isSha(expectedReceiptSha256)||bytes(receiptText)!==expectedReceiptSha256||
     typeof historicalSourceText!=='string'||!isSha(expectedHistoricalSourceSha256)||bytes(historicalSourceText)!==expectedHistoricalSourceSha256||
     !/^[a-f0-9]{40}$/.test(historicalFCommit??'')||!/^[a-f0-9]{40}$/.test(bSourceCommit??'')||typeof reviewer?.verifySourceReceipt!=='function'||typeof readCurrentPins!=='function')throw Error('original B owner receipt/verification dependency unavailable');
@@ -21,8 +21,8 @@ export function createFOriginalFootwayEvidenceReader({receiptText,expectedReceip
    sourceDigest:survey.sourceDigest,aPin:survey.aPin,historicalFCommit,currentSurveyDigest:survey.surveyDigest,ownerSourceCommit:bSourceCommit,
    receiptSha256:expectedReceiptSha256,historicalSourceSha256:expectedHistoricalSourceSha256,ownerSourcePin:receipt.sourcePin,activationEligible:false,formalWriteAuthorized:false,
    historicalFirstEdgeCombinedRuns:survey.summary.sourceNarrowVisualReviewRuns,wholeRunTraversabilityVerified:false,formalRights:null};
-  const result=(status,rows=[],currentPin=null)=>{
-   const body={...base,status,currentOwnerPins:currentPin,rows,verifiedTargetPoints:rows.filter(r=>r.status==='static-original-same-side-footway-point-only').length,
+  const result=(status,rows=[],currentPin=null,nativeContinuity=null)=>{
+   const body={...base,status,currentOwnerPins:currentPin,rows,nativeContinuity,verifiedTargetPoints:rows.filter(r=>r.status==='static-original-same-side-footway-point-only').length,
     unknownRequests:rows.filter(r=>r.status==='unverified').length};return {...body,evidenceDigest:hash(body)};
   };
   const current=await readCurrentPins(authority);
@@ -59,8 +59,9 @@ export function createFOriginalFootwayEvidenceReader({receiptText,expectedReceip
     rows.push({...core,reason:p.reason,rawOriginalSide:p.rawOriginalSide??null,requestedSide:p.requestedSide??q.side,originalTarget:null,path:null,proofDigest:null});
    }else throw Error('unsupported original B receipt');
   }
+  const nativeContinuity=typeof readNativeContinuity==='function'?await readNativeContinuity({pointRows:rows,rawRows:selected,sourcePin:receipt.sourcePin}):null;
   const after=await readCurrentPins(authority);
   if(!pinsMatch(after,receipt.sourcePin)||after.shardDigests?.[survey.districtId]!==survey.shardDigest||!same(after,current))return result('owner-current-A-registry-pin-mismatch');
-  return result('current-owner-receipts-verified',rows,{registryDigest:current.registryPin.registryDigest,shardDigest:survey.shardDigest});
+  return result('current-owner-receipts-verified',rows,{registryDigest:current.registryPin.registryDigest,shardDigest:survey.shardDigest},nativeContinuity);
  };
 }

@@ -109,3 +109,9 @@ A30 `f66a48b8db617e3fb7a54e1b339b92c450af644f` 已公开原 `shadowObjectValueDi
 - 岚亭 D01、原块 160523182、门 road-642092729 原负侧 horizontal 504–600 和 720–816 分别核实 2.588463m / 2.921796m 到真实目标点 [4123320,5548666] / [4123440,5548666]；72/81原扫验样本，普通未标线车路0；另两原门原侧相反且实际 A 公开登记缺，明确两项 unknown，不画路径。其余五区没有该回执而非没有可行路径。F29 旧 first-edge 同侧组合0保留、完整run可行仍未核；原权利、正式许可、全段净宽、运营均未知。
 - 原本地区授权 HTTP 读及原浏览器渲染只在调查模式叠青绿虚线/目标环，原门、道路、碰撞、hit、原树、原 A 视觉稳定ID、原快照不变；错A registry pin即撤回两路径而不篡改历史调查，错摘要/撤权清图，无任何 stage 追加、物理占地或发布。
 - 独立测试入口 `xl-map-02-f-b-footway-evidence.integration.mjs`，通过实际 B owner module/receipt 和 A archive/native fixture，原 F 历史 JSONL 本目录默认读取。首次真实 Chromium 158 1/1 39秒：原 hits275，含点路径像素差1223 vs 旧pin撤回路径1035，原PNG恒同、窄屏、复得、篡改拒、授权撤、当前未暂存A模式完整隔离通过。正式站未核。
+
+### F33: 原 B32 两个彼此独立的原足道子段（只读，不连接）
+- F32 原 B31 point-only、历史 F29 first-edge 组合0及周围全街幅 unknown 保留。可选接原 B32 #1447 精确远端 `db8464cf425590b958aebfa6d25f7dd74d808207` 原 owner精确延续回执 `xl-map-02-b-native-footway-continuity-f29.json` SHA256 `cf92a84adf24bf8c483004bcecba80be953fe121f33bf7e1355031c2cf916679`：只在原 B31 query/point proof与原 A 当期 pin均真实通过时，用原 B `verifyOriginalNativeFootwayContinuityReceipt`逐层逐段回读。F不进行新路径搜索，不拼接链条。
+- D01 原块160523182、原门 road-642092729，负侧横向 [504,600] 与 [720,816] 各96世界单位、各4m原连续线（原97层全有原span/clear、最终192原扫验），两个独立链合计8m但600–720无连接证据，原最小足道span1.5m不是保障行走净宽、全街段或无障碍消防证明。两原链摘要分别53c6c110…/8c2cf348…；另外两原查询无A原登记及原点证据，B32为unknown，五其他区无当前回执。正式权利、许可、运营、实际占用未知。
+- 原引擎调查把两段画成独立紫线，与青绿原门短路径区分，原地面/原树/碰撞/门/道路/源像素及stage均不变。选区之外、错owner pin、撤权、隐藏、错摘要均不能显示这些链，无A新对象或stage。
+- 真实Chromium158联验 B32原源码及原回执 1/1 37.25s（源hit275，原PNG恒同；含两紫链候选像素变化1392 vs F32仅原点1223 vs owner pin不符1035，原图恢复/窄屏/篡改/撤权/初始A stage 不混）。本地静态候选，非正式发布或经过验收的新道路。
