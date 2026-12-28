@@ -1,7 +1,7 @@
 // Default-disabled private address-only registration owner. No public HTTP
 // or signing keys here. Only legitimate external issuer/owner callbacks.
 export const addressInventoryOwnerAuthority=Symbol('server-only address registration owner');
-export const reviewManifestSha='c27eaafd837de64572b0f45d1d4b9befb86370a2162580f6622600400e9f5208';
+export const reviewManifestSha='c1c4e67e047f6046d7b0060ca3ae3f965d0608f35b48ae64f8bad418d8217ee3';
 const domain='world63-address-only-inventory-approval-v1',basis='formal-address-registration-only',childDomain='world63-physical-unit-registration-v1';
 const mode='owner-approved-address-inventory-v1',H=/^[a-f0-9]{64}$/,SIG=/^[a-f0-9]{128}$/;
 const N=x=>Number.isSafeInteger(x)&&x>=0,K=x=>typeof x==='string'&&x.length>0&&x.length<=128&&x.trim()===x;

@@ -6,7 +6,7 @@ let text='';for await(const ch of process.stdin)text+=ch;const input=JSON.parse(
 const read=p=>readFileSync(new URL('../development/society/'+p,import.meta.url),'utf8');
 const x={...input,registrySource:read('world63-residential-unit-registration.mjs'),registryDDL:read('world63-residential-unit-registration-candidate.sql'),
  addressDDL:read('world63-address-inventory-owner-candidate.sql'),addressOwnerSource:read('world63-address-inventory-owner-core.mjs'),preflightSource:read('world63-residential-inventory-preflight-core.mjs'),manifestSource:read('world63-residential-inventory-manifest.mjs'),
- catalog:read('residential-registration/evidence/geometry-candidates.json.gz.b64'),manifest:JSON.parse(read('residential-registration/evidence/address-only-inventory-manifest-r829.json'))};
+ catalog:read('residential-registration/evidence/geometry-candidates.json.gz.b64'),manifest:JSON.parse(read('residential-registration/evidence/address-only-inventory-manifest-r833.json'))};
 const load=src=>import('data:text/javascript,'+encodeURIComponent(src));
 const originalImportsUnused=`const P=Symbol('fixture-assignment-unused'),readFormalPopMember=async()=>null,formalPopEventProofDescriptor=async()=>null,urbanQuotaAuthority=Symbol('fixture-quota-unused'),urbanQuotaPlanSha='fixture-unused';\n`;
 const original=x.registrySource.replace(/^import .*?;\n/gm,'');
@@ -16,7 +16,7 @@ const rawCatalogue=gunzipSync(Buffer.from(x.catalog,'base64')).toString(),manife
 const cat=await registry.openVerifiedResidentialGeometryCatalogue(rawCatalogue,registry.residentialRegistrationAuthority);assert(cat);
 const key=await crypto.subtle.generateKey('Ed25519',true,['sign','verify']),issuerKeyId='isolated-test-public-issuer';
 const sign=async bytes=>Array.from(new Uint8Array(await crypto.subtle.sign('Ed25519',key.privateKey,bytes)),v=>v.toString(16).padStart(2,'0')).join('');
-const clock={now:1800000000000};const scope={domain:'world63-address-only-inventory-approval-v1',basis:'formal-address-registration-only',approvalId:'address-inventory-fixture-r829',issuerKeyId,manifestSha:manifest.manifestSha,catalogueProofSha:manifest.catalogueSha,geometryDigest:manifest.geometryDigest,packedSha:manifest.packedSha,...pin,maxHomes:manifest.clearCandidates,groupCount:manifest.groups.length,issuedAt:clock.now-1000,expiresAt:clock.now+600000};
+const clock={now:1800000000000};const scope={domain:'world63-address-only-inventory-approval-v1',basis:'formal-address-registration-only',approvalId:'address-inventory-fixture-r833',issuerKeyId,manifestSha:manifest.manifestSha,catalogueProofSha:manifest.catalogueSha,geometryDigest:manifest.geometryDigest,packedSha:manifest.packedSha,...pin,maxHomes:manifest.clearCandidates,groupCount:manifest.groups.length,issuedAt:clock.now-1000,expiresAt:clock.now+600000};
 const scopeSig=await sign(core.addressInventoryScopeBytes(scope));
 const db=new DatabaseSync(':memory:');db.exec(`PRAGMA foreign_keys=ON;
  CREATE TABLE society_world(singleton,version,body);
