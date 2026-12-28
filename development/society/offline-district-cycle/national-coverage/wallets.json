@@ -1,0 +1,82 @@
+{
+  "formal": false,
+  "day": 0,
+  "cities": 63,
+  "districts": 296,
+  "people": 25000000,
+  "households": 13227834,
+  "adults": 19176433,
+  "dependents": 5823567,
+  "retired": 2761857,
+  "employed": 11791445,
+  "onRestDay": 1685249,
+  "withoutJob": 4623131,
+  "openingCash": 2614527483,
+  "minimumAdult": 33,
+  "maximumAdult": 623,
+  "unfundedAdults": 0,
+  "unfundedChildren": 0,
+  "urban": {
+    "people": 19289129,
+    "households": 10206376,
+    "adults": 14795819,
+    "dependents": 4493310,
+    "retired": 2130661,
+    "employed": 9507607,
+    "onRestDay": 1359300,
+    "withoutJob": 3157551,
+    "openingCash": 2130129352,
+    "minimumAdult": 33,
+    "maximumAdult": 623,
+    "unfundedAdults": 0,
+    "unfundedChildren": 0
+  },
+  "rural": {
+    "people": 5710871,
+    "households": 3021458,
+    "adults": 4380614,
+    "dependents": 1330257,
+    "retired": 631196,
+    "employed": 2283838,
+    "onRestDay": 325949,
+    "withoutJob": 1465580,
+    "openingCash": 484398131,
+    "minimumAdult": 33,
+    "maximumAdult": 504,
+    "unfundedAdults": 0,
+    "unfundedChildren": 0
+  },
+  "target": {
+    "gini": 0.249,
+    "s80s20": 3.63,
+    "median": 528,
+    "currency": "联邦币",
+    "monthShifts": 44,
+    "incomeBasis": "modeled-disposable-household-per-game-month",
+    "wealthGini": null
+  },
+  "modeledEquivalentIncome": {
+    "people": 25000000,
+    "median": 528,
+    "mean": 583.3062707096053,
+    "gini": 0.2490029092854686,
+    "s80s20": 3.630046290549103,
+    "poverty": 0.14502804
+  },
+  "openingEquivalentCash": {
+    "people": 25000000,
+    "median": 132,
+    "mean": 145.8270454952375,
+    "gini": 0.24900278424164154,
+    "s80s20": 3.630030122059282,
+    "poverty": 0.1441982
+  },
+  "peopleByIncomeBand": [
+    3625701,
+    3779342,
+    9463134,
+    4112799,
+    3680774,
+    338250
+  ]
+}
