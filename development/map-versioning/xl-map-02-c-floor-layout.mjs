@@ -14,7 +14,8 @@ const validRect=r=>Array.isArray(r)&&r.length===4&&r.every(Number.isFinite)&&r[2
 const within=(a,b)=>a[0]>=b[0]&&a[1]>=b[1]&&a[0]+a[2]<=b[0]+b[2]&&a[1]+a[3]<=b[1]+b[3];
 const overlaps=(a,b)=>a[0]<b[0]+b[2]&&a[0]+a[2]>b[0]&&a[1]<b[1]+b[3]&&a[1]+a[3]>b[1];
 const polygon=r=>({type:'Polygon',coordinates:[[[r[0],r[1]],[r[0]+r[2],r[1]],[r[0]+r[2],r[1]+r[3]],[r[0],r[1]+r[3]],[r[0],r[1]]]]});
-const part=(kind,rect,extra={})=>({kind,rect:rect.slice(),geometry:polygon(rect),areaM2:area(rect),...extra});
+export const makeCandidatePart=(kind,rect,extra={})=>({kind,rect:rect.slice(),geometry:polygon(rect),areaM2:area(rect),...extra});
+const part=makeCandidatePart;
 const authority={mayActivate:false,mayRegister:false,mayEnter:false,mayAllocate:false,actualUsableM2:null,actualOccupants:null,actualAvailable:null,rightsVerified:false};
 function remainingRectangles(bound,parts){
  const edges=axis=>[...new Set([bound[axis],bound[axis]+bound[axis+2],...parts.flatMap(p=>[p.rect[axis],p.rect[axis]+p.rect[axis+2]])])].sort((a,b)=>a-b);
@@ -50,6 +51,11 @@ function compileUrbanParts(layout,kind,access){
   const localRect=r=>layout.rotate?[u.bounds[0]+r[1],u.bounds[1]+r[0],r[3],r[2]]:[u.bounds[0]+r[0],u.bounds[1]+r[1],r[2],r[3]];
   for(const item of kind==='studio'?u.layout.fixtures:u.layout.beds){const rect=localRect(item.bounds);if(!within(rect,u.bounds))return null;overlays.push(part(item.kind,rect,{roomIndex:index+1}));}
  }
+ return partitionCandidateRectangles(bound,parts,hall,access,overlays);
+}
+// Shared C partition accounting for any already source-validated arrangement.
+export function partitionCandidateRectangles(bound,inputParts,hall,access,overlays=[]){
+ const parts=inputParts.slice();
  if(!validRect(bound)||parts.some((p,i)=>!validRect(p.rect)||!within(p.rect,bound)||parts.slice(0,i).some(q=>overlaps(p.rect,q.rect))))return null;
  const core=coreCandidate(bound,parts,hall,access);
  if(core)parts.push(core);
