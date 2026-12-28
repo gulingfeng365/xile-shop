@@ -3,7 +3,7 @@ import {regionKey} from '../src/access.mjs';
 import {VERSION} from '../src/protocol.mjs';
 
 export const testMap={width:17496360,minY:0,maxY:16488560,metre:24,cell:6144};
-export const member=(alias='a',patch={})=>({alias,handle:'lease-'+alias,world:'world63',life:1,
+export const member=(alias='a',patch={})=>({alias,handle:'lease-'+alias,world:'world63',epoch:'trial',owner:1,life:1,
  expires:1e12,version:1,room:'street',x:433,y:222,active:true,allowed:true,vehicle:false,...patch});
 export const greet={type:'hello',version:VERSION,last:0};
 export const intent=(c,seq,patch={})=>({type:'input',generation:c.generation,last:c.number,seq,

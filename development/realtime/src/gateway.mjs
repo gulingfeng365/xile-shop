@@ -16,9 +16,9 @@ export function realtimeRoute({authorize,dispatch,bounds,origin,enabled=()=>fals
    const grant=await authorize(request,env);
    if([401,403,503].includes(grant))return refuse(grant);
    if(!validGrant(grant,bounds,wall()))return refuse(403);
-   const {world,alias,life,handle,expires,version,x,y,room,active,allowed,vehicle,canRide}=grant;
+   const {world,epoch,owner,alias,life,handle,expires,version,x,y,room,active,allowed,vehicle,canRide}=grant;
    return await dispatch(env,regionKey(grant,bounds),
-    {world,alias,life,handle,expires,version,x,y,room,active,allowed,vehicle,canRide});
+    {world,epoch,owner,alias,life,handle,expires,version,x,y,room,active,allowed,vehicle,canRide});
   }catch{return refuse(503)}
  };
 }

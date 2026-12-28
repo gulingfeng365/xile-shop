@@ -59,7 +59,7 @@ test('neighbour scopes, exact room, delta gap, expiry, duplicate ownership and h
  const m=new Neighbours(testMap);
  const {open}=m.watch(viewer);
  assert.ok(open.length>1&&open.length<=9);
- const s=open.find(x=>x.key==='world63|0,0'),d=open.find(x=>x.key==='world63|1,0');
+ const s=open.find(x=>x.key==='world63@trial|0,0'),d=open.find(x=>x.key==='world63@trial|1,0');
  const full=(p,n=1)=>({number:n,base:0,up:p?[p]:[],remove:[],full:true,expires:4000});
  const near=person('a',2),crossed=person('a',10,{owner:2});
  assert.ok(m.apply(s,full(near),0));
@@ -73,7 +73,7 @@ test('neighbour scopes, exact room, delta gap, expiry, duplicate ownership and h
  assert.equal(m.read(4000).size,0);
  const room={...viewer,room:'building:2',x:80,y:160};
  assert.equal(m.watch(room).open.length,1);
- assert.deepEqual([...subscriptions(room,testMap)],['world63|building:2']);
+ assert.deepEqual([...subscriptions(room,testMap)],['world63@trial|building:2']);
  assert.equal(m.apply(s,full(near,5),0),false);
  m.clear();assert.equal(m.sources.size,0);assert.equal(m.watermark.size,0);
 });

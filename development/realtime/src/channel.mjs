@@ -18,7 +18,7 @@ export class Channel{
   Object.assign(this,{open,now,rand,timer,clear,mode,authorized,display,onFrame,onReset,onError,check,onExtension});
   this.enabled=false;this.state='off';this.views=new Map();this.sequence=0;this.number=0;
   this.socket=null;this.wait=null;this.round=null;this.retry=0;this.seqPing=0;this.past=0;this.received=0;this.advertised=0;
-  this.handle=null;this.epoch=null;this.sample=null;this.offset=null;this.pending=false;
+  this.handle=null;this.epoch=null;this.sample=null;this.offset=null;this.pending=false;this.frozen=false;
  }
  start(enabled=false){
   if(enabled!==true||this.enabled||!this.authorized())return false;
@@ -37,12 +37,12 @@ export class Channel{
   if(this.state==='live')this.display('legacy');
   if(this.state!=='off')this.onReset(reason);
   this.state='off';this.views.clear();this.handle=this.epoch=null;
-  this.number=this.sequence=this.received=0;this.advertised=0;this.round=this.sample=this.offset=null;this.pending=false;
+  this.number=this.sequence=this.received=0;this.advertised=0;this.round=this.sample=this.offset=null;this.pending=false;this.frozen=false;
   if(!this.enabled||!retry||!this.authorized()){
    this.enabled=false;this.retry=0;this.past=0;return;
   }
   this.state='retry';
-  const ms=Math.min(30000,300*2**Math.min(7,this.retry++))*(.75+.5*this.rand());
+  const ms=reason==='transfer'?0:Math.min(30000,300*2**Math.min(7,this.retry++))*(.75+.5*this.rand());
   this.wait=this.timer(()=>this.connect(),ms);
  }
  connect(){
@@ -92,7 +92,7 @@ export class Channel{
   return this.write({type,generation:this.handle,last:this.number,nonce});
  }
  send(fields){
-  if(!this.handle||this.pending||!this.authorized())return false;
+  if(!this.handle||this.frozen||this.pending||!this.authorized())return false;
   const seq=++this.sequence;
   return this.write({...fields,type:'input',generation:this.handle,last:this.number,seq})?seq:false;
  }
@@ -102,7 +102,10 @@ export class Channel{
    if(!this.handle||q.generation===this.handle)this.fallback(q.reason,!terminal.has(q.reason));
    return;
   }
-  if(q.type==='transfer'&&q.generation===this.handle){
+  if((q.type==='freeze'||q.type==='thaw')&&q.generation===this.handle&&this.handle&&positive(q.version)){
+   this.frozen=q.type==='freeze';this.onExtension(q,now);return;
+  }
+  if(q.type==='transfer'&&this.handle&&q.generation===this.handle&&positive(q.version)){
    this.onExtension(q,now);this.fallback('transfer',true);return;
   }
   if(!label(q.generation)||this.handle&&q.generation!==this.handle)return;

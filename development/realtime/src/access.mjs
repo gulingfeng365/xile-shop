@@ -7,12 +7,12 @@ export function validPoint(p,bounds){
    p.x<840&&p.y>=0&&p.y<560);
 }
 export function regionKey(p,bounds){
- if(!validPoint(p,bounds)||!label(p.world))throw Error('scope');
- return p.world+'|'+(p.room==='street'?
+ if(!validPoint(p,bounds)||!label(p.world)||!label(p.epoch))throw Error('scope');
+ return p.world+'@'+p.epoch+'|'+(p.room==='street'?
   Math.floor(p.x/bounds.cell)+','+Math.floor(p.y/bounds.cell):p.room);
 }
 export function validGrant(p,bounds,wall){
- return validPoint(p,bounds)&&label(p.world)&&label(p.alias)&&label(p.handle)&&
+ return validPoint(p,bounds)&&label(p.world)&&label(p.epoch)&&positive(p.owner)&&label(p.alias)&&!p.alias.startsWith('rt-density.')&&label(p.handle)&&
   positive(p.life)&&positive(p.version)&&p.expires>wall&&Number.isSafeInteger(p.expires)&&
   p.active===true&&p.allowed===true&&typeof p.vehicle==='boolean'&&
   (!p.vehicle||p.room==='street'&&p.canRide===true);
@@ -23,8 +23,8 @@ export function basic(p){
  return {alias:p.alias,x:p.x,y:p.y,vehicle:p.vehicle,...(p.vx==null?{}:{vx:p.vx,vy:p.vy})};
 }
 export function inScope(a,b){
- return a.world===b.world&&a.room===b.room&&a.alias!==b.alias;
+ return a.world===b.world&&a.epoch===b.epoch&&a.room===b.room&&a.alias!==b.alias;
 }
 export function sameActor(a,b){
- return a.world===b.world&&a.alias===b.alias&&a.life===b.life&&a.handle===b.handle;
+ return a.world===b.world&&a.epoch===b.epoch&&a.alias===b.alias&&a.life===b.life&&a.handle===b.handle;
 }

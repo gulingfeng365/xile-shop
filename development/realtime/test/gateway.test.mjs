@@ -36,7 +36,7 @@ test('three R849 guest sessions through original authorizer and world checks, tw
  assert.deepEqual([...one.views.keys()],[b.alias]);
  assert.deepEqual([...two.views.keys()],[a.alias]);
  assert.equal(three.views.size,0);
- const r=rooms.get('world63|hall:2');
+ const r=rooms.get('world63@trial|hall:2');
  for(let i=1;i<=300;i++){
   r.advance(120);
   for(const c of [one,two])assert.ok(r.send(c,intent(c,i)));

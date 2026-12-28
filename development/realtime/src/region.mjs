@@ -85,8 +85,9 @@ export class Region{
  confirm(c,p){
   const now=this.now();
   if(!this.check(c,now))return false;
-  if(!this.valid(p)||!sameActor(c.actor,p)){this.close(c,'access');return false}
-  if(p.version<=c.actor.version)return false;
+  if(!validGrant(p,this.bounds,this.wall())||!sameActor(c.actor,p)||p.owner!==c.actor.owner){this.close(c,'access');return false}
+  if(c.frozen||p.version<=c.actor.version)return false;
+  if(!this.valid(p)){this.close(c,'access');return false}
   c.actor={...p};c.sessionUntil=now+Math.max(0,p.expires-this.wall());return true;
  }
  reject(c,reason){
@@ -105,7 +106,8 @@ export class Region{
    if(q.type!=='hello'&&q.type!=='resume')return this.reject(c,'handshake');
    const previous=this.members.get(c.actor.alias);
    if(previous){
-    if(previous.actor.life>c.actor.life||previous.actor.life===c.actor.life&&previous.actor.version>c.actor.version)
+    if(previous.frozen||previous.actor.life>c.actor.life||previous.actor.life===c.actor.life&&
+      (previous.actor.owner>c.actor.owner||previous.actor.owner===c.actor.owner&&previous.actor.version>c.actor.version))
      return this.reject(c,'stale');
     this.close(previous,'replaced');
    }
@@ -115,6 +117,11 @@ export class Region{
   }
   if(q.generation!==c.generation||q.last>c.number)return this.reject(c,'stale');
   c.seen=Math.max(c.seen,q.last);c.expires=now+LEASE_MS;
+  if(c.frozen&&!['ping','pong','resync'].includes(q.type)){
+   this.stats.rejected++;
+   return this.send(c,{type:'freeze',generation:c.generation,version:c.actor.owner,
+    seq:q.seq,actionId:q.actionId,reason:'transfer'});
+  }
   if(q.type==='input'){
    if(q.seq<=c.sequence||Object.hasOwn(q,'steer')!==c.actor.vehicle)return this.reject(c,'input');
    if(!this.accept(c,q,now))return this.reject(c,'denied');

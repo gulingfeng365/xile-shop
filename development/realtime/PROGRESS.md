@@ -104,3 +104,10 @@ LIFE-01/05/10 对 map、presence 与会话，S1–3；02/07 对库存、收银�
 接续 531aa2f3。src/{channel,worker,region,interest}.mjs 与 test/pressure.test.mjs。旁观端连续收 12 个快照未随输入报告时单独确认编号。先降无关远端细节，再合并普通位置。区域和单连接限流分别验证。积压超过 32 个未确认快照或缓冲超过 256KiB 时保留一项待补全标志，不存整串待发位置；最长 3 秒退出。超过 1MiB 直接断开。回执和控制另走原连接独立帧，不进入可丢弃集合。
 
 `CITY_NATIONAL=1 node --test --test-isolation=none test/{step,interpolation,channel,gateway,region,interest,pressure}.test.mjs` 27/27。RT-11、MASS-04/09 增加隔离证据。测试将单连接积压阈值改成 4，39 次合并、1 次重建，另一观察者收到完整 43 帧。限流时独立确认仍可写出，超时清零。实际交易恢复、区域吞吐及上线待验，其他映射不变。下一步 S3 版本交接和重启。
+
+## S3 · 世界代次与单写交接 · 13:43 UTC
+
+接续 a26debd3。新增 src/handoff.mjs、fixtures/fence.mjs、test/handoff.test.mjs，同步 access、channel、gateway、interest、region 和相关夹具。区域键加世界代次。登录会话、角色代次、区域持有代次及状态版本分别核验。交接须原服务认可目的地，先冻结新输入，核齐已有回执，旧所有者原子冻结，目的地仅预留。原所有者服务确认单写权切换后通知客户端重新鉴权。丢失提交应答先读原归属，不盲目解冻。冻结写超时以条件更新阻断迟到操作。归属不明要求重新定位。
+
+- `CITY_NATIONAL=1 node --test --test-isolation=none test/{step,interpolation,channel,gateway,region,interest,pressure,handoff}.test.mjs` 32/32。交接途中同时写入者最多 1。覆盖超时、拒绝、旧事件水位、错区、错号、丢提交回执、迟到写、换设备和异世界重放。补测交接时遇到同代位置刷新触发误断，已改为校验当前身份和原许可后冻结刷新，不覆盖交接点。加世界代次后的独立 Workerd 测试 1/1（4.27 秒），非真实双区域迁移验证。
+- MASS-03/10、LIFE-05/10、RT-09/11 加入隔离契约。临时条件写夹具只在 tests 使用，不能充当正式归属服务。原授权、门禁、车籍及位置服务必须在唯一合入方协调后提供同一条件写接口。无 D1 高频路径、未降原心跳。下一步有界检查点及原事件水位恢复。

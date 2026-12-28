@@ -18,7 +18,7 @@ export function subscriptions(p,bounds,previous=new Set()){
  const next=new Set();
  for(let y=gy-1;y<=gy+1;y++)for(let x=gx-1;x<=gx+1;x++){
   if(x<0||x*cell>=bounds.width||(y+1)*cell<=bounds.minY||y*cell>=bounds.maxY)continue;
-  const key=p.world+'|'+x+','+y;
+  const key=p.world+'@'+p.epoch+'|'+x+','+y;
   const dx=Math.max(0,x*cell-p.x,p.x-(x+1)*cell);
   const dy=Math.max(0,y*cell-p.y,p.y-(y+1)*cell);
   const range=(previous.has(key)?224:212)*metre;
@@ -62,7 +62,7 @@ export class Neighbours{
   }
   for(const p of up){
    if(!label(p?.alias)||p.alias.startsWith(densityPrefix)||seen.has(p.alias)||!positive(p.owner)||typeof p.vehicle!=='boolean'||
-    !label(p.world)||!validPoint(p,this.bounds)||regionKey(p,this.bounds)!==source.key||
+    !label(p.world)||!label(p.epoch)||!validPoint(p,this.bounds)||regionKey(p,this.bounds)!==source.key||
     (next.get(p.alias)?.owner??0)>p.owner)return false;
    seen.add(p.alias);next.set(p.alias,p);
   }
