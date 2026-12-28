@@ -137,3 +137,115 @@ export function diffMapManifests(base,next) {
   for(const [id,s] of after) (s.digest===prev.get(id).digest?unchanged:changed).push(id);
   return {changed,unchanged,activationEligible:false};
 }
+
+// Candidate planner for source snapshots only. This is not authenticated
+// serving state and cannot stage or activate anything. Recompute all derived
+// references from supplied manifests rather than trusting caller's summary.
+function verifyShadowManifest(m) {
+  if(m?.world!=='YD'||typeof m.sourceRevision!=='string'||!m.sourceRevision||
+    m.stateCount!==12||m.cityCount!==63||m.districtCount!==296||m.shards?.length!==296)
+    fail('Incomplete/unrecognized shadow manifest');
+  const index=unique(m.shards,s=>s.shardId), tiles=new Map(), features=[];
+  const stateIds=new Set(),cityIds=new Set();
+  for(const [id,s] of index) {
+    const p=s.payload;
+    if(!p||p.shardId!==id||p.districtId!==id||s.districtId!==id||
+      p.cityId!==s.cityId||p.stateId!==s.stateId||!p.cityId||!p.stateId||
+      s.digest!==digest(p)||s.geometryRevision!==digest(p.boundary)||
+      s.navRevision!==null||s.versionScope!=='candidate-admin-index'||
+      digest(p.tileIds)!==digest(s.tileIds)||digest(p.ruralAsset)!==digest(s.ruralAsset)||
+      p.ruralAsset!==null&&p.ruralAsset?.district!==id||
+      measurePolygon(p.boundary,{unitsPerMetre:.001})!==s.candidateBoundaryM2)
+      fail('Invalid shadow shard payload '+id);
+    stateIds.add(p.stateId);cityIds.add(p.cityId);
+    const local=unique(p.tiles,t=>t.tile);
+    if(!local.size||digest([...local.keys()].sort())!==digest(p.tileIds)) fail('Missing tile references '+id);
+    for(const [tile,row] of local){
+      if(!row.areas?.includes(id)) fail('Missing tile ownership reference '+tile);
+      const prev=tiles.get(tile);
+      if(prev&&digest(prev.row)!==digest(row)) fail('Mismatched shared tile '+tile);
+      const holders=prev?.holders??new Set();holders.add(id);
+      tiles.set(tile,{row,holders});
+    }
+    features.push({id,properties:{tier:'district'},geometry:p.boundary});
+  }
+  if(stateIds.size!==12||cityIds.size!==63) fail('Invalid district coverage');
+  if(digest(m.shards.map(s=>[s.shardId,s.digest]))!==m.manifestDigest) fail('Invalid manifest digest');
+  for(const [tile,{row,holders}] of tiles) {
+    const expected=[...new Set(row.areas.filter(id=>index.has(id)))].sort();
+    if(digest(expected)!==digest([...holders].sort())) fail('Incomplete shared tile '+tile);
+  }
+  const seams=readAdministrativeSeams({localFrame:'XL-KM-SE-1',features});
+  if(digest(seams)!==digest(m.seams)) fail('Incomplete/mismatched boundary seams');
+  for(const [id,s] of index) if(digest(seams.filter(x=>x.districtIds.includes(id)))!==digest(s.payload.boundarySeams))
+    fail('Incorrect shard seam dependencies '+id);
+  return index;
+}
+function snapshotPin(m) {
+  return {sourceRevision:m.sourceRevision,sourceGeometryVersion:m.sourceGeometryVersion,manifestDigest:m.manifestDigest};
+}
+function equalPin(a,b) { return a?.sourceRevision===b?.sourceRevision&&a?.sourceGeometryVersion===b?.sourceGeometryVersion&&a?.manifestDigest===b?.manifestDigest; }
+export function planMapChange(base,candidate,{expectedBase,declaredDistricts}={}) {
+  const before=verifyShadowManifest(base), after=verifyShadowManifest(candidate);
+  if(!equalPin(expectedBase,snapshotPin(base))) fail('Stale expected base');
+  const delta=diffMapManifests(base,candidate);
+  if(!Array.isArray(declaredDistricts)||!declaredDistricts.length||
+    new Set(declaredDistricts).size!==declaredDistricts.length) fail('Missing/duplicate declared districts');
+  const declared=new Set(declaredDistricts);
+  for(const id of declared) if(!before.has(id)) fail('Unknown declared district '+id);
+  const changedTiles=new Set(), changedSeams=new Set(), direct=new Set();
+  for(const id of delta.changed) {
+    const a=before.get(id).payload,b=after.get(id).payload;
+    if(a.cityId!==b.cityId||a.stateId!==b.stateId) fail('District lineage migration required');
+    if(digest(a.boundary)!==digest(b.boundary)||digest(a.ruralAsset)!==digest(b.ruralAsset)) direct.add(id);
+    const compare=(left,right,key,output)=>{
+      const l=unique(left,key),r=unique(right,key);
+      for(const k of new Set([...l.keys(),...r.keys()]))
+        if(!l.has(k)||!r.has(k)||digest(l.get(k))!==digest(r.get(k))) output.add(k);
+    };
+    compare(a.tiles,b.tiles,x=>x.tile,changedTiles);
+    compare(a.boundarySeams,b.boundarySeams,x=>x.seamId,changedSeams);
+  }
+  // A changed shared tile must be referenced by a declared district in at
+  // least one snapshot. It may invalidate other districts' loads, not grant
+  // the right to edit those districts' independent geometry/assets.
+  for(const id of direct) if(!declared.has(id)) fail('Undeclared direct district change '+id);
+  for(const tile of changedTiles) if(![...declared].some(id=>
+    [before,after].some(index=>index.get(id).payload.tileIds.includes(tile)))) fail('Undeclared tile change '+tile);
+  // Every seam alteration must involve at least one declared district.
+  for(const id of changedSeams) {
+    const ids=JSON.parse(id);
+    if(!ids.some(x=>declared.has(x))) fail('Undeclared seam change '+id);
+  }
+  // Dependency districts may be unchanged but still need downstream
+  // revalidation if their shared tile or seam is affected. Original nav,
+  // parcel/address rights and object mapping are unknown and owner-gated.
+  const dependencies=new Set(delta.changed);
+  for(const id of declared) {
+    dependencies.add(id);
+    for(const index of [before,after]) {
+      const p=index.get(id).payload;
+      for(const seam of p.boundarySeams) for(const neighbor of seam.districtIds) dependencies.add(neighbor);
+      const related=new Set(p.tileIds);
+      for(const [other,s] of index) if(s.payload.tileIds.some(t=>related.has(t))) dependencies.add(other);
+    }
+  }
+  const sort=x=>[...x].sort();
+  const report={schema:'xl-map-02-shadow-plan-v1',scope:'candidate-admin-index-only',
+    base:snapshotPin(base),candidate:snapshotPin(candidate),declaredDistricts:sort(declared),
+    directDistrictChanges:sort(direct),changedDistricts:sort(delta.changed),
+    unchangedDistricts:sort(delta.unchanged),dependencyValidationDistricts:sort(dependencies),
+    changedSharedTiles:sort(changedTiles),changedAdministrativeSeams:sort(changedSeams),
+    unresolved:['physical-object-id-mapping','street-and-building-topology','navigation-compatibility',
+      'signed-serving-artifacts','formal-address-and-property-rights','owner-approval'],
+    activationEligible:false};
+  return {...report,planId:digest(report)};
+}
+export function validateMapChange(plan,base,candidate,{expectedBase}={}) {
+  // A fresh base pin by the caller is required each time; plan hashes are
+  // integrity checks, not proof of owner authorization or formal approval.
+  const computed=planMapChange(base,candidate,{expectedBase,declaredDistricts:plan?.declaredDistricts});
+  if(digest(plan)!==digest(computed)) fail('Changed plan or candidate');
+  return {planId:computed.planId,candidateStructureVerified:true,formalValidationComplete:false,
+    activationEligible:false,unresolved:computed.unresolved,validationDigest:digest(computed)};
+}

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {createHash} from 'node:crypto';
 import {ruralDistrictShards} from '../../site/city2d-rural-shard-index.js';
-import {createMapManifest,measureBuilding,measurePolygon,readMapShard,diffMapManifests,readAdministrativeSeams} from './xl-map-02-a-manifest.mjs';
+import {createMapManifest,measureBuilding,measurePolygon,readMapShard,diffMapManifests,readAdministrativeSeams,planMapChange,validateMapChange} from './xl-map-02-a-manifest.mjs';
 const read=p=>JSON.parse(fs.readFileSync(new URL('../../design/world/'+p,import.meta.url)));
 const inputs={regions:read('regions.json'),boundaries:read('administrative-boundaries.geojson'),spatialIndex:read('spatial-index.json'),ruralIndex:ruralDistrictShards,revision:'df9f7d64ef055fa51ee71226381734b749f8b79e'};
 const manifest=createMapManifest(inputs);
@@ -61,4 +61,37 @@ test('exact administrative seam dependencies, not inferred physical topology',()
  const partial=measureBuilding({id:'original-id',geometryValidated:true,floors:[{id:'1',geometry:polygon(square(0,0,240)),nonUsableM2:10}]});
  assert.equal(partial.grossM2,null); assert.equal(partial.suppliedGrossM2,100);
  assert.equal(partial.usableM2,null); assert.equal(partial.suppliedUsableM2,90);
+});
+
+test('shadow plans pin base and candidate, include actual shared dependencies, disallow activation',()=>{
+ const id=manifest.shards[0].shardId;
+ const nextInputs=structuredClone(inputs);
+ const tile=manifest.shards[0].tileIds.find(t=>inputs.spatialIndex.find(x=>x.tile===t).areas.filter(a=>manifest.shards.some(s=>s.shardId===a)).length>1);
+ assert.ok(tile);
+ nextInputs.spatialIndex.find(x=>x.tile===tile).landmarks ??= [];
+ nextInputs.spatialIndex.find(x=>x.tile===tile).landmarks.push('candidate-fixture-only');
+ nextInputs.revision='isolated-candidate';
+ const next=createMapManifest(nextInputs), expectedBase={sourceRevision:manifest.sourceRevision,sourceGeometryVersion:manifest.sourceGeometryVersion,manifestDigest:manifest.manifestDigest};
+ const plan=planMapChange(manifest,next,{expectedBase,declaredDistricts:[id]});
+ const holders=inputs.spatialIndex.find(x=>x.tile===tile).areas.filter(a=>manifest.shards.some(s=>s.shardId===a)).sort();
+ assert.deepEqual(plan.changedDistricts,holders);assert.deepEqual(plan.changedSharedTiles,[tile]);
+ assert.ok(holders.every(x=>plan.dependencyValidationDistricts.includes(x)));
+ assert.equal(plan.activationEligible,false);
+ const validation=validateMapChange(plan,manifest,next,{expectedBase});
+ assert.ok(validation.candidateStructureVerified);assert.equal(validation.formalValidationComplete,false);
+ assert.ok(validation.unresolved.includes('navigation-compatibility'));
+ assert.throws(()=>validateMapChange(plan,manifest,next,{expectedBase:{...expectedBase,sourceRevision:'stale'}}),/Stale/);
+ assert.throws(()=>validateMapChange({...plan,activationEligible:true},manifest,next,{expectedBase}),/Changed plan/);
+ const corrupt=structuredClone(next);corrupt.shards[0].payload.tiles[0].areas=[];
+ assert.throws(()=>validateMapChange(plan,manifest,corrupt,{expectedBase}),/Invalid shadow shard/);
+ const unrelated=manifest.shards.find(s=>!holders.includes(s.shardId)).shardId;
+ assert.throws(()=>planMapChange(manifest,next,{expectedBase,declaredDistricts:[unrelated]}),/Undeclared tile/);
+});
+test('identical-content newer source revision still rejects use of an old candidate plan',()=>{
+ const expectedBase={sourceRevision:manifest.sourceRevision,sourceGeometryVersion:manifest.sourceGeometryVersion,manifestDigest:manifest.manifestDigest};
+ const next=createMapManifest({...inputs,revision:'candidate-one'}), other=createMapManifest({...inputs,revision:'candidate-two'});
+ assert.equal(next.manifestDigest,other.manifestDigest);
+ const plan=planMapChange(manifest,next,{expectedBase,declaredDistricts:[manifest.shards[0].shardId]});
+ assert.equal(plan.changedDistricts.length,0);
+ assert.throws(()=>validateMapChange(plan,manifest,other,{expectedBase}),/Changed plan/);
 });
