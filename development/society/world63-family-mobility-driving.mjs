@@ -54,6 +54,17 @@ const compatible=(a,b)=>matches(a,b,['epochId','epochAt','householdId','manifest
  'id','purchased','plate','model','city','revision'])&&['owner','driver'].every(role=>same(a[role],b[role])&&
  matches(a[role],b[role],['ordinal','revision']));
 
+// The original /presence records the authoritative sample clock, which
+// can lead the committed world cursor. This is a bound on the observation,
+// never permission to date a trip, fee or parked title in the future.
+function sampledAt(q,at){
+ if(!integer(at)||at<q.worldMs)return false;
+ if(at===q.worldMs)return true;
+ const c=q.processedClock;
+ return c?.ok===true&&c.source==='formal-committed-processed-clock-v1'&&c.readyForActualActivities===true&&
+  c.paused===false&&matches(c,q,['epochId','epochAt','worldVersion'])&&c.processedWorldMs===q.worldMs&&
+  c.maxActualEventWorldMs===q.worldMs&&integer(c.authoritativeWorldMs)&&at<=c.authoritativeWorldMs;
+}
 async function atScene(db,q,driving=false){
  const sample=await get(db,`SELECT p.room,p.x,p.y,p.vehicle,p.seen,o.detail FROM society_presence p
   LEFT JOIN society_outfits o ON o.actor=p.actor WHERE p.actor=?`,q.uid);
@@ -61,7 +72,7 @@ async function atScene(db,q,driving=false){
   sample.seen<=q.nowMs&&q.nowMs-sample.seen<=2000,'请在原处同步现场');
  const {style,angle,drive}=JSON.parse(sample.detail??'{}');
  if(driving)ok(drive&&matches(drive,sample,['x','y'])&&drive.angle===angle&&drive.style===style&&
-  drive.at===q.worldMs,'驾驶样本与世界时钟不一致');
+  sampledAt(q,drive.at),'驾驶样本与世界时钟不一致');
  return {x:sample.x,y:sample.y,seen:sample.seen,room:'street',vehicle:driving,driving,style,angle,
   serverNow:q.nowMs,parkingContext:{epochId:q.epochId,epochAt:q.epochAt,topologyHash:q.topologyHash}};
 }
@@ -320,6 +331,26 @@ async function transition(db,q,body){
  frame.peers=await nearby(db,q,spot,state);
  if(depart)frame.pickupId=session.pickup?.id;
  let next=familyTrip(frame,op);
+ if(reserve&&foot&&q.confirmAtDoor){
+  // The first call already verified a fresh official pedestrian receipt
+  // and an actual door. A slow preflight may take a stationary step at
+  // that exact head, never at a replacement or at a client-supplied point.
+  if(Date.now()-q.nowMs>350){
+   const current=await q.confirmAtDoor(foot);
+   const now=current&&await readVerifiedFormalObserver(db,q.uid,current,formalMotionEncounterAuthority);
+   ok(now&&now.receiptRevision===foot.receiptRevision+1&&now.topologyHash===foot.topologyHash&&
+    now.position.every((v,i)=>v===foot.position[i]),'车门位置已变化');
+   foot=spot.footAuthority=now;
+   spot.serverNow=current.nowMs;
+   next=familyTrip(frame,op);
+  }
+  // No one can switch seats, walk away or replace the signed arrival
+  // between the final check and the actual reservation.
+  batch.push(stmt(db,`UPDATE ${keys} SET driver=CASE WHEN EXISTS(
+   SELECT 1 FROM society_presence WHERE actor=? AND room='street' AND vehicle=0
+    AND seen>=? AND x=? AND y=?) THEN driver ELSE NULL END WHERE owner=? AND request=?`,
+   q.uid,spot.seen,spot.x,spot.y,row.owner,q.grant));
+ }
  if(depart){
   // Commit the first heartbeat at the departure door. A later first
   // movement cannot establish an unrelated position as a new anchor.
@@ -441,6 +472,20 @@ export async function resumeFamilyCabin(db,q,authority){
  const {row,holder,p,session}=await active(db,q);
  ok(row.stage==='driving','当前未在驾驶');
  return verifiedFamilyCabin(q,holder.caravan,p,session.trip?.motion,row.seq);
+}
+
+// Private map handoff only after the driver has reached the real door.
+// No title, owner ID, location of a remote car or parking ID is disclosed.
+export async function readFamilyCabinForMap(db,q,authority){
+ trusted(q,authority);
+ const {row,holder,p,session}=await active(db,q);
+ const car=holder.caravan,model=car.model;
+ if(row.stage==='driving')return {...verifiedFamilyCabin(q,car,p,session.trip?.motion,row.seq),model};
+ const seat=session.pickup,pose=seat?.pose,original=car.vehicleParking;
+ ok(row.stage==='reserved'&&seat?.expiresAtReal>=q.nowMs&&seat.revision===original?.revision&&
+  original.status==='parked'&&matches(pose,original.pose,['x','y','angle'])&&
+  legalRegisteredPark(q.map,car,pose)?.key===original.key&&car.condition>0&&car.insuredUntil>q.worldMs);
+ return {stage:'reserved',model,seat:{x:pose.x,y:pose.y,angle:pose.angle}};
 }
 
 export function verifiedFamilyCabin(q,car,p,motion,sequence){

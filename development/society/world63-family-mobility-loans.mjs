@@ -183,7 +183,7 @@ export function createFamilyFinance({bank,manifestId,readPeers}={},authority){
  // Collapse simultaneous identical requests within this binding. Other
  // workers and late retries use the durable receipt, never this map.
  const inflight=new WeakMap();
- async function settle(env,{subject,clock,motion,confirmAtDealer},input,request){
+ async function settle(env,{subject,clock,motion,confirmInPlace:confirmAtDealer},input,request){
   const db=env.XILE_DB,readLoan=originalBankReader(bank,request,env);
   const q={...subject,manifestId,world:motion.map,motion,processedClock:clock,confirmAtDealer,
    processedMs:clock.processedWorldMs,clockRunning:true};

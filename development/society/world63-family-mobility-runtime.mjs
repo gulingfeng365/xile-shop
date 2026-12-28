@@ -30,7 +30,7 @@ async function readPeers(env,q){
  return results;
 }
 
-export function createFamilyVehicleRuntime({site,bank=site,manifestId,readModes,readFrame,readServices,projectionProof}={},authority){
+export function createFamilyVehicleRuntime({site,bank=site,manifestId,readModes,readFrame,readServices,projectionProof,mapLink=false}={},authority){
  if(authority!==familyRuntimeAuthority||typeof site?.fetch!=='function'||typeof bank?.fetch!=='function'||typeof manifestId!=='string'||
    !manifestId||manifestId.length>128||manifestId.trim()!==manifestId||
    [readModes,readFrame,readServices].some(f=>f!=null&&typeof f!=='function')||readServices&&!projectionProof)return null;
@@ -67,7 +67,7 @@ export function createFamilyVehicleRuntime({site,bank=site,manifestId,readModes,
  const routes=new Map([
   [familyVehiclePath,createFamilyVehicleGateway({readAccess,readRegistry},familyGatewayAuthority)],
   [familyFinancePath,createFamilyFinance({manifestId,bank,readPeers},familyFinanceAuthority)],
-  [familyHandoffPath,createFamilyHandoff({drive,readAssignment},familyHandoffAuthority)]
+  [familyHandoffPath,createFamilyHandoff({drive,readAssignment,mapLink},familyHandoffAuthority)]
  ]);
  const dispatch=createFamilyDispatch({manifestId},familyDispatchAuthority);
  if(!dispatch||[...routes.values()].some(handle=>!handle))return null;

@@ -27,7 +27,7 @@ function actionReference(frame,selection,op,seq,walk){
   op==='grant'?familyStopFields(selection.intent):null]);
 }
 
-async function resolve(env,{pin,subject,motion},selection,input){
+async function resolve(env,{pin,subject,motion,clock},selection,input){
  if(!match(selection,subject)||selection.verified!==true||selection.canUse!==true||
    selection.classification!=='private'||!word(selection.manifestId)||!word(selection.selectionId)||
    !word(selection.memberLabel)||!word(selection.activityRef)||selection.memberLabel.length>32||!Number.isSafeInteger(selection.expires))return null;
@@ -45,7 +45,7 @@ async function resolve(env,{pin,subject,motion},selection,input){
   if(row){
    const {owner,driver}=JSON.parse(row.link);
    if(owner.ordinal===ownerOrdinal&&driver.ordinal===driverOrdinal){
-    const current=await bind({pin,subject,motion},selection,owner,driver);
+    const current=await bind({pin,subject,motion,clock},selection,owner,driver);
     if(current.canDrive&&current.frame.grant===row.prev&&
       input.actionRef===await actionReference(current.frame,selection,'sample',row.seq))
      return {...current,sample:row.seq};
@@ -61,10 +61,10 @@ async function resolve(env,{pin,subject,motion},selection,input){
  const title=await readRegisteredVehicleKey(db,{ok:true,actor:{...owner,uid:owner.sourceKey},
   epoch:{id:pin.epochId,at:pin.epochAt},clock:{worldMs:pin.worldMs,paused:false},expectedVersion:pin.worldVersion});
  if(title?.tenure!=='owned'||title.vehicleInstanceId!==vehicleInstanceId)return null;
- return bind({pin,subject,motion},selection,owner,driver);
+ return bind({pin,subject,motion,clock},selection,owner,driver);
 }
 
-async function bind({pin,subject,motion},selection,owner,driver){
+async function bind({pin,subject,motion,clock},selection,owner,driver){
  const {manifestId,ownerOrdinal,driverOrdinal,selectionId,vehicleInstanceId,licence,intent,expires}=selection;
  const {uid,ordinal}=subject;
  // Stable through movement and world ticks. A new selection is required
@@ -76,7 +76,8 @@ async function bind({pin,subject,motion},selection,owner,driver){
  const frame={...pin,uid,manifestId,ownerOrdinal,driverOrdinal,grant,expires,tenure:'private',intent,licence,parkingCity:selection.parkingCity,
   activeSelection:selection.activeSelection,originRevision:selection.originRevision,
   map:motion.map,topologyHash:motion.topologyHash,nowMs:motion.nowMs,resolveCity:motion.resolveCity,
-  clockRunning:motion.clockRunning,processedMs:motion.processedMs};
+  clockRunning:motion.clockRunning,processedMs:motion.processedMs,processedClock:clock,
+  ...(motion.staticMotionFence?{staticMotionFence:motion.staticMotionFence}:{})};
  return {frame,canDrive,ownerKey:owner.sourceKey,mine:ownerOrdinal===ordinal,atWheel:driverOrdinal===ordinal};
 }
 
@@ -104,7 +105,7 @@ function permitted(phase,op,canDrive,frame){
  return ['preparePickup','depart','park'].includes(op);
 }
 
-export function createFamilyHandoff({drive,readAssignment}={},capability){
+export function createFamilyHandoff({drive,readAssignment,mapLink=false}={},capability){
  if(capability!==familyHandoffAuthority||typeof readAssignment!=='function'||
    typeof drive?.familyDriveAuthority!=='symbol'||['familyDriveCard','familyDriveCommand','resumeFamilyCabin',
     'recordFamilyMotion','familyArrival'].some(k=>typeof drive[k]!=='function'))return null;
@@ -119,7 +120,10 @@ export function createFamilyHandoff({drive,readAssignment}={},capability){
    return response({ok:true,sequence:saved.sequence,next:await actionReference(q,selection,'sample',saved.sequence)});
   }
   const {phase,actions}=await drive.familyDriveCard(db,q,auth);
-  const track=atWheel&&canDrive&&phase==='driving'?await drive.resumeFamilyCabin(db,q,auth):null;
+  const cabin=mapLink===true&&atWheel&&canDrive&&!input&&['reserved','driving'].includes(phase)?
+   await drive.readFamilyCabinForMap(db,q,auth):null;
+  if(cabin&&cabin.stage!==phase)return deny();
+  const track=atWheel&&canDrive&&phase==='driving'?cabin??await drive.resumeFamilyCabin(db,q,auth):null;
   const walkFrame=!atWheel?null:phase==='offered'?await previousStop(db,q,current.ownerKey,selection.vehicleInstanceId):
    ['parked','entrance','returning','door'].includes(phase)?q:null;
   const walk=walkFrame?await drive.familyArrival(db,walkFrame,{op:'read'},auth):null;
@@ -140,9 +144,12 @@ export function createFamilyHandoff({drive,readAssignment}={},capability){
    const labels=mine&&(available.includes('grant')||available.includes('renew'))?
     {memberLabel:selection.memberLabel,purposeLabel:purposeNames.get(q.intent?.purpose),expiryLabel:'剩余 '+Math.ceil((q.expires-q.worldMs)/1000)+' 游戏秒'}:null;
    return response({phase,labels,actions:Object.fromEntries(entries),
+    ...(cabin?{cabin:{model:cabin.model,seat:cabin.seat??null,
+     journey:await digest(['family-map',q.grant,selection.vehicleInstanceId])}}:{}),
     // Coordinates only to the current driver via their own session.
     drive:track?.pose?{pose:track.pose,sequence:track.sequence}:null,
-    walk:walk?{position:walk.position,sequence:walk.sequence,atDoor:walk.atDoor,atEntrance:walk.atEntrance}:null});
+    walk:walk?{position:walk.position,sequence:walk.sequence,atDoor:walk.atDoor,atEntrance:walk.atEntrance,
+     ...(mapLink===true?{journey:await digest(['family-map',walkFrame.grant,selection.vehicleInstanceId])}:{})}:null});
   }
   const op=entries.find(([,key])=>key===input.actionRef)?.[0];
   if(!op||op==='sample')return deny();
@@ -152,7 +159,8 @@ export function createFamilyHandoff({drive,readAssignment}={},capability){
   }
   const request=op==='grant'?q.grant:input.actionRef;
   const consent=mine&&(op==='grant'||op==='renew');
-  const saved=await drive.familyDriveCommand(db,{...q,consent},{op,request},auth);
+  const hold=mapLink===true&&op==='preparePickup'?identity.confirmInPlace:null;
+  const saved=await drive.familyDriveCommand(db,{...q,consent,confirmAtDoor:hold},{op,request},auth);
   return saved?.ok?response({ok:true}):deny();
  },familyGatewayAuthority);
 }

@@ -2,6 +2,7 @@
 // Throws on an unexpected anchor. No writes to the shared entry or bundle.
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
+import {mapLinkAssets} from './world63-family-mobility-maplink.mjs';
 const parts=['runtime-panel','loans-panel','gateway-client','checkout-panel','panel','handoff-client','driving-panel'];
 const text=name=>readFileSync(new URL('../development/society/'+name,import.meta.url),'utf8');
 const need=(v,m)=>{if(!v)throw Error('家庭车辆入口未组装 '+m)};
@@ -46,15 +47,16 @@ const controls=`
  }
  dialog.addEventListener('close',clearFamilySlot);
 `;
-export function composeFamilyVehicleAssets(assets){
+export function composeFamilyVehicleAssets(assets,{mapLink=false}={}){
  const next=new Map(assets),original=new Map(),client=new Map();
  const soc='/city2d-society.js',city='/city2d.js',page='/open-world.html';
- for(const part of parts){
+ for(const part of mapLink?[...parts,'maplink-client']:parts){
   const name='world63-family-mobility-'+part+'.mjs';
   need(!next.has('/'+name),name);
   client.set('/'+name,text(name));
  }
- const tag='family-'+createHash('sha256').update([...client.values()].join('\n')+controls).digest('hex').slice(0,12);
+ const host=mapLink?readFileSync(new URL('./world63-family-mobility-maplink.mjs',import.meta.url),'utf8'):'';
+ const tag='family-'+createHash('sha256').update([...client.values()].join('\n')+controls+host).digest('hex').slice(0,12);
  for(const [name,source] of client){
   const revised=source.replace(/from '(\.\/world63-family-mobility-[a-z-]+\.mjs)'/g,(_,id)=>{
    need(client.has(id.slice(1)),id);return "from '"+id+'?v='+tag+"'";
@@ -74,6 +76,10 @@ export function composeFamilyVehicleAssets(assets){
  next.set(soc,src);
  next.set(city,update(next.get(city),'city2d-society.js',tag));
  next.set(page,update(next.get(page),'city2d.js',tag));
+ if(mapLink){
+  original.set('/city2d-online.js',assets.get('/city2d-online.js'));
+  mapLinkAssets(next,tag,replace);
+ }
  const changes=new Map([...original.keys(),...client.keys()].map(k=>[k,next.get(k)]));
  function undo(current){
   const result=new Map(current);

@@ -5,7 +5,7 @@ import {mountFamilyHandoff,unmountFamilyHandoff} from './world63-family-mobility
 import {renderFamilyDrive} from './world63-family-mobility-driving-panel.mjs';
 const screens=new WeakMap();
 
-export function mountFamilyConsole(root,{onRecovery,onChange}={}){
+export function mountFamilyConsole(root,{onRecovery,onChange,road}={}){
  if(!root?.ownerDocument)return null;
  screens.get(root)?.dispose();
  const doc=root.ownerDocument;
@@ -43,7 +43,7 @@ export function mountFamilyConsole(root,{onRecovery,onChange}={}){
   try{
    if(index===0)return await mountFamilyVehicles(host);
    if(index===1)return await mountFamilyFinance(host,{onChange:()=>{if(current())onChange?.()}});
-   const result=await mountFamilyHandoff(host,{renderFamilyDrive,onRecovery:v=>{if(current())onRecovery?.(v)}});
+   const result=await mountFamilyHandoff(host,{renderFamilyDrive,road,onRecovery:v=>{if(current())onRecovery?.(v)}});
    if(!current()){result?.dispose();return false}
    handoff=result;
    return !!result;

@@ -90,11 +90,11 @@ export function createFamilySessionHandler(operation,serve,capability){
    if(post&&!input)return blocked(400);
    const identity=await identify(env,uid);
    if(!identity)return blocked(409);
-   // A confirmed in-person purchase is a stationary action. If market
+   // A confirmed purchase or pickup is a stationary action. If prior
    // checks took time, the original motion service must approve one real
    // hold at the unchanged head. Never create an anchor, accept a client
    // position, revive a stale arrival or change the 2 s commit fence.
-   if(post&&operation==='finance')identity.confirmAtDealer=async foot=>{
+   if(post&&(operation==='finance'||operation==='use'))identity.confirmInPlace=async foot=>{
     if(foot?.uid!==uid||foot.source!=='server-owned-motion-receipt')return null;
     const current=await identify(env,uid);
     if(!current||!same(current.subject,identity.subject))return null;
