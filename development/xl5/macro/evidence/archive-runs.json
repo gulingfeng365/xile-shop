@@ -1,0 +1,244 @@
+[
+  {
+    "formal": false,
+    "mode": "copy",
+    "pin": "0523f66c4c7d7b49d6604ff8b61d81350c189adb",
+    "seed": "xile-63-gdp",
+    "scenario": "baseline",
+    "horizon": 120,
+    "restart": false,
+    "checksum": "688bc4d5c9743d9f29c348f219d408c1f6a0716c3846d0c5ac1a0e017dea07e6",
+    "root": "63eea789ab1834f8d60bd229c497fb82b7b6007e0454512eec4c5189c8da4fd6",
+    "runner": "d63df4218df697d2f0a116752582e4d8c90af8bee139a1a697e5dba55c444ac2",
+    "chain": "57a47be0662c31091c39cdf5194e6d5e3b398bfa393b891c7a245c4a9bbd28f0",
+    "levels": [
+      {
+        "i": 1,
+        "elapsedMs": 1848,
+        "cpuMs": 2115,
+        "peakRssKiB": 195016,
+        "chain": "c9aa9c6c733608f58981bfe1962b5552d1f689d01db662cf656e7aa21d4515c6"
+      },
+      {
+        "i": 6,
+        "elapsedMs": 7725,
+        "cpuMs": 9009,
+        "peakRssKiB": 524376,
+        "chain": "a3b7f5570dd1c3fdf1cc555a342fa2ab9c4348f0be1647d95a2f1ff680c13778"
+      },
+      {
+        "i": 12,
+        "elapsedMs": 14526,
+        "cpuMs": 17157,
+        "peakRssKiB": 661356,
+        "chain": "1273eb1a1ef193173dcaee6dd8e4eb73368b18955d58f3049004d719c2cb51c2"
+      },
+      {
+        "i": 24,
+        "elapsedMs": 32544,
+        "cpuMs": 37977,
+        "peakRssKiB": 929040,
+        "chain": "2836dda7af45cb971e2229bbb37e7ff283f2f6acfe3462ec1e2e07522c8c8e13"
+      },
+      {
+        "i": 60,
+        "elapsedMs": 125552,
+        "cpuMs": 144509,
+        "peakRssKiB": 1677228,
+        "chain": "3e603cdcc641bbbd6489a37ab835a043a28408ded2e73e53e40da6c4138b04e0"
+      },
+      {
+        "i": 120,
+        "elapsedMs": 435218,
+        "cpuMs": 489467,
+        "peakRssKiB": 3087384,
+        "chain": "57a47be0662c31091c39cdf5194e6d5e3b398bfa393b891c7a245c4a9bbd28f0"
+      }
+    ],
+    "rows": 44640,
+    "node": "v24.22.3",
+    "arch": "x64",
+    "platform": "linux",
+    "elapsedMs": 435219,
+    "cpuMs": 489468,
+    "peakRssKiB": 3087384
+  },
+  {
+    "formal": false,
+    "mode": "archive",
+    "pin": "0523f66c4c7d7b49d6604ff8b61d81350c189adb",
+    "seed": "xile-63-gdp",
+    "scenario": "baseline",
+    "horizon": 120,
+    "restart": false,
+    "checksum": "688bc4d5c9743d9f29c348f219d408c1f6a0716c3846d0c5ac1a0e017dea07e6",
+    "root": "63eea789ab1834f8d60bd229c497fb82b7b6007e0454512eec4c5189c8da4fd6",
+    "runner": "d63df4218df697d2f0a116752582e4d8c90af8bee139a1a697e5dba55c444ac2",
+    "chain": "57a47be0662c31091c39cdf5194e6d5e3b398bfa393b891c7a245c4a9bbd28f0",
+    "levels": [
+      {
+        "i": 1,
+        "elapsedMs": 1686,
+        "cpuMs": 1947,
+        "peakRssKiB": 187600,
+        "chain": "c9aa9c6c733608f58981bfe1962b5552d1f689d01db662cf656e7aa21d4515c6"
+      },
+      {
+        "i": 6,
+        "elapsedMs": 6836,
+        "cpuMs": 8044,
+        "peakRssKiB": 485236,
+        "chain": "a3b7f5570dd1c3fdf1cc555a342fa2ab9c4348f0be1647d95a2f1ff680c13778"
+      },
+      {
+        "i": 12,
+        "elapsedMs": 11126,
+        "cpuMs": 13103,
+        "peakRssKiB": 485236,
+        "chain": "1273eb1a1ef193173dcaee6dd8e4eb73368b18955d58f3049004d719c2cb51c2"
+      },
+      {
+        "i": 24,
+        "elapsedMs": 23021,
+        "cpuMs": 26461,
+        "peakRssKiB": 704172,
+        "chain": "2836dda7af45cb971e2229bbb37e7ff283f2f6acfe3462ec1e2e07522c8c8e13"
+      },
+      {
+        "i": 60,
+        "elapsedMs": 70237,
+        "cpuMs": 78172,
+        "peakRssKiB": 980952,
+        "chain": "3e603cdcc641bbbd6489a37ab835a043a28408ded2e73e53e40da6c4138b04e0"
+      },
+      {
+        "i": 120,
+        "elapsedMs": 199708,
+        "cpuMs": 214905,
+        "peakRssKiB": 1753848,
+        "chain": "57a47be0662c31091c39cdf5194e6d5e3b398bfa393b891c7a245c4a9bbd28f0"
+      }
+    ],
+    "rows": 44640,
+    "node": "v24.22.3",
+    "arch": "x64",
+    "platform": "linux",
+    "elapsedMs": 199712,
+    "cpuMs": 214909,
+    "peakRssKiB": 1753848
+  },
+  {
+    "formal": false,
+    "mode": "archive",
+    "pin": "0523f66c4c7d7b49d6604ff8b61d81350c189adb",
+    "seed": "xile-63-gdp",
+    "scenario": "baseline",
+    "horizon": 120,
+    "restart": true,
+    "checksum": "688bc4d5c9743d9f29c348f219d408c1f6a0716c3846d0c5ac1a0e017dea07e6",
+    "root": "63eea789ab1834f8d60bd229c497fb82b7b6007e0454512eec4c5189c8da4fd6",
+    "runner": "d63df4218df697d2f0a116752582e4d8c90af8bee139a1a697e5dba55c444ac2",
+    "chain": "57a47be0662c31091c39cdf5194e6d5e3b398bfa393b891c7a245c4a9bbd28f0",
+    "levels": [
+      {
+        "i": 1,
+        "elapsedMs": 2152,
+        "cpuMs": 1925,
+        "peakRssKiB": 194712,
+        "chain": "c9aa9c6c733608f58981bfe1962b5552d1f689d01db662cf656e7aa21d4515c6"
+      },
+      {
+        "i": 6,
+        "elapsedMs": 9998,
+        "cpuMs": 10293,
+        "peakRssKiB": 559376,
+        "chain": "a3b7f5570dd1c3fdf1cc555a342fa2ab9c4348f0be1647d95a2f1ff680c13778"
+      },
+      {
+        "i": 12,
+        "elapsedMs": 15906,
+        "cpuMs": 16441,
+        "peakRssKiB": 636120,
+        "chain": "1273eb1a1ef193173dcaee6dd8e4eb73368b18955d58f3049004d719c2cb51c2"
+      },
+      {
+        "i": 24,
+        "elapsedMs": 27732,
+        "cpuMs": 29052,
+        "peakRssKiB": 952168,
+        "chain": "2836dda7af45cb971e2229bbb37e7ff283f2f6acfe3462ec1e2e07522c8c8e13"
+      },
+      {
+        "i": 60,
+        "elapsedMs": 72317,
+        "cpuMs": 76956,
+        "peakRssKiB": 1126836,
+        "chain": "3e603cdcc641bbbd6489a37ab835a043a28408ded2e73e53e40da6c4138b04e0"
+      },
+      {
+        "i": 120,
+        "elapsedMs": 199086,
+        "cpuMs": 209923,
+        "peakRssKiB": 1783812,
+        "chain": "57a47be0662c31091c39cdf5194e6d5e3b398bfa393b891c7a245c4a9bbd28f0"
+      }
+    ],
+    "rows": 44640,
+    "node": "v24.22.3",
+    "arch": "x64",
+    "platform": "linux",
+    "elapsedMs": 199087,
+    "cpuMs": 209924,
+    "peakRssKiB": 1783940
+  },
+  {
+    "formal": false,
+    "mode": "archive",
+    "pin": "0523f66c4c7d7b49d6604ff8b61d81350c189adb",
+    "seed": "xile-63-gdp",
+    "scenario": "distress",
+    "horizon": 24,
+    "restart": true,
+    "checksum": "5f254c2fd57c4f10721f895bfd2acf3185d2ad43f21a4ab357dbdefac20b4394",
+    "root": "bcd3a4e74d45397a568bbe2ca344b51f124f29395acf8466bf59d1d862876751",
+    "runner": "d63df4218df697d2f0a116752582e4d8c90af8bee139a1a697e5dba55c444ac2",
+    "chain": "16630165e2389da0940e022e4cf0afc311fd78fc20ce30dc1addd642d493b032",
+    "levels": [
+      {
+        "i": 1,
+        "elapsedMs": 1440,
+        "cpuMs": 1609,
+        "peakRssKiB": 195372,
+        "chain": "aef7470590c9fb552d3c6a8fbe367fd176263ab370fac4c69e2c2b5f77e71b33"
+      },
+      {
+        "i": 6,
+        "elapsedMs": 8569,
+        "cpuMs": 9586,
+        "peakRssKiB": 533080,
+        "chain": "593553616dcc02a1715b49db2a5fd94e136e83bcecdebc79bdd6df916916d290"
+      },
+      {
+        "i": 12,
+        "elapsedMs": 15154,
+        "cpuMs": 16502,
+        "peakRssKiB": 627424,
+        "chain": "aaf075af0d647a7d167a60ef19ea8be9ba5a2b82b21a48db66aa3a4253089e19"
+      },
+      {
+        "i": 24,
+        "elapsedMs": 27047,
+        "cpuMs": 29413,
+        "peakRssKiB": 993304,
+        "chain": "16630165e2389da0940e022e4cf0afc311fd78fc20ce30dc1addd642d493b032"
+      }
+    ],
+    "rows": 8928,
+    "node": "v24.22.3",
+    "arch": "x64",
+    "platform": "linux",
+    "elapsedMs": 27048,
+    "cpuMs": 29413,
+    "peakRssKiB": 993304
+  }
+]

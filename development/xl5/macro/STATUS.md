@@ -407,3 +407,9 @@ node fixtures/tenure-report.mjs 和 node --test --test-isolation=none test/{tenu
 接续 bacbf313。试跑严重冲击的归档对照时，复核器拒绝缺失输入。旧压缩包内只有 120 条基准回执，涵盖其余 264 期的是指标表、摘要和外部临时运行目录。沿用原四份运行和第 6 月重启的副本，通过 src/operating-report.mjs 再验证、按情景归档。除 periods.jsonl.gz 和对应的校验清单外，其余归档与原版逐字节相同。未重复执行已结算业务或重算工资。
 
 CITY_NATIONAL=1 node --test --test-isolation=none test/{operating-report,industry-long,comparison,verify}.test.mjs 14/14。新增核查四组独立开头、期间、工资、增加值和期末摘要。下一步完成复制优化下的 120 期对照、第 6 月恢复与破产压力复测。
+
+## P0-PLN · 十年历史复制与内存实测 · 18:52 UTC
+
+接续 9d279f35。[代码摘要、对照与回退](evidence/archive.md)。仅在 #26 固定副本用带精确锚点的适配，复用本组独立拷贝且递归冻结的历史条目，保留原始 JSON 规则、校验器、财政账和重放。相同 I/O 的 copy / archive 基准分别 435.219 / 199.712 秒，峰值 3,087,384 / 1,753,848 KiB，降低 54.1% / 43.2%。两组及从第 6 月快照另建会话的第三组校验值一致，120 个月报逐字节核对。另跑严重压力 24 月并恢复，原破产结果不变。共享机器，不推断正式服务容量。
+
+CITY_NATIONAL=1 node --test --test-isolation=none test/{archive-clone,operating,verify}.test.mjs 10/10。禁用此项只需回到标准原路径，原模拟器与存档未修改。下一步核验需求、供给恢复及全量回归。
