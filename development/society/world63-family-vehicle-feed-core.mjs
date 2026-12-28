@@ -143,3 +143,20 @@ export function createFamilyVehicleFeed(deps,authority){
   }catch{return null}
  };
 }
+
+// For a separately authorized internal household owner (e.g. purchasing).
+// Returns fresh private roster only to a server-side caller. Never public JSON.
+// Uses the same exact current household proof and bounded sparse population scan.
+export function createPrivateFamilyRosterReader(deps,authority){
+ if(authority!==familyVehicleReadAuthority||typeof deps?.readMember!=='function')return null;
+ return async (db,pin)=>{
+  try{
+   if(!db?.prepare||!valid(pin?.epochId)||!positive(pin.epochAt)||!valid(pin.householdId)||!valid(pin.manifestId)||!positive(pin.worldVersion)||!positive(pin.worldMs)||pin.worldMs<pin.epochAt)return null;
+   const sparse=await read(db,sparseSQL,pin.epochId,pin.epochAt);
+   if(!sparse||![sparse.members,sparse.people,sparse.npc].every(n=>nat(n)&&n<=256))return null;
+   const a=await roster(db,pin,deps),b=a&&await roster(db,pin,deps);
+   if(!a||!b||a.value!==b.value||a.first!==b.first||JSON.stringify(a.members)!==JSON.stringify(b.members))return null;
+   return Object.freeze({pin:Object.freeze({...Object.fromEntries(fields.map(k=>[k,pin[k]]))}),members:Object.freeze(a.members.map(m=>Object.freeze({...m})))});
+  }catch{return null}
+ };
+}
