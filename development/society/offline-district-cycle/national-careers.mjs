@@ -2,10 +2,12 @@
 // employment rights are issued. Money can move only inside the model.
 import {industries} from '../../../site/city2d-jobs.js';
 import {proposeOccupationStaffing,staffingInputScope} from '../world63-occupation-economy-planning.mjs';
+import {resting} from './national-relief.mjs';
 import {child,senior,check,restoreV3Ranks} from './national-roster.mjs';
 
 const total=a=>a.reduce((s,x)=>s+x,0);
 const salary=industries.map(q=>q.jobs.map(j=>j.pay));
+const maximumPay=Math.max(...salary.flat());
 const education=[12,12,16,12,16,16,9,9,9,9,9,12];
 const perPost=[60,100,200,42,28,24];
 const status=['continuing','hire','promotion','transfer','separation','training','studying','inactive'];
@@ -104,7 +106,7 @@ export function closePayroll(c,b,spent){
 function posting(b,c,u,staff,prior,day){
  const capacity=b.seats[u],sector=b.unitSector[u],isPublic=sector<6;
  const source={scope:staffingInputScope,window:day-1,verified:true};
- const employer={capacity,staff,wagePerShift:20,open:true,hiring:true,
+ const employer={capacity,staff,wagePerShift:maximumPay,open:true,hiring:true,
   kind:isPublic?'public':'enterprise',window:day-1};
  const finance={...source,currency:'联邦币',unitApproved:true,availableForWages:c.funds[u],
   nextShiftCommitments:0,kind:isPublic?'earmarked-wage-appropriation':'available-operating-payroll'};
@@ -125,6 +127,9 @@ function candidate(links,key,traits,sector,old,b){
  for(let role=4;role>=0;role--){
   const rank=links[key+role]-1;
   if(rank<0||!eligible(traits,sector,role))continue;
+  // Same-unit moves have their own competition. A sector preference
+  // alone cannot consent to a pay cut or skip an intermediate grade.
+  if(old>=0&&(b.unit[rank]===b.unit[old]||wage(b,rank)<wage(b,old)||role>b.role[old]+1))continue;
   const proposal=wage(b,rank)+preference(traits,sector);
   if(proposal>score){
    score=proposal;
@@ -134,6 +139,62 @@ function candidate(links,key,traits,sector,old,b){
  return best;
 }
 
+function willing(b,c,i,rank,day,origin){
+ return !b.fixed[rank]&&day>=8&&c.experience[i]>=6&&!resting(origin,i,day)&&
+  (mix(i,origin)+day)%14===0;
+}
+
+// Reconsider the unit with one incumbent leaving their old seat. The
+// existing demand and finance rules must authorize restoring that headcount.
+// The entrant is still the same employee, so reserve only the raise, after
+// protecting both incumbent payroll and the approved net hiring budget.
+function promote(d,b,c,day,prior,origin,staff,assignment,events,remaining,commitment,vacancies,next){
+ if(!prior||day<8||!vacancies.length)return;
+ const offers=new Map(),{holders,experience,funds}=c;
+ const key=(u,k,role)=>(u*b.places.length+k)*5+role;
+ const review=new Int8Array(b.units);
+ for(const r of vacancies){
+  const u=b.unit[r];
+  if(!staff[u]||!b.role[r]||funds[u]<=commitment[u]+maximumPay*remaining[u])continue;
+  if(!review[u])review[u]=posting(b,c,u,staff[u]-1,prior,day)>0?1:-1;
+  if(review[u]>0)offers.set(key(u,b.sites[r],b.role[r]),0);
+ }
+ if(!offers.size)return;
+ // Pool only local incumbents of the preceding grade. Rotate ties within
+ // each settlement using the same daily order as external applicants.
+ for(let k=0;k<b.places.length;k++){
+  const {first}=b.places[k],n=d.places[k].population,start=mix(day,k+origin)%n;
+  for(let j=n-1;j>=0;j--){
+   const i=first+(start+j)%n,old=assignment[i];
+   if(old<0||b.role[old]===4||!willing(b,c,i,old,day,origin))continue;
+   const role=b.role[old]+1,id=key(b.unit[old],k,role),head=offers.get(id);
+   if(head===undefined||!eligible(attributes(i,experience[i],origin),b.sector[old],role))continue;
+   next[old]=head;
+   offers.set(id,old+1);
+  }
+ }
+ for(const r of vacancies){
+  const u=b.unit[r],id=key(u,b.sites[r],b.role[r]);
+  let winner=-1,skill=-1;
+  for(let old=(offers.get(id)??0)-1;old>=0;old=next[old]-1){
+   const i=holders[old]-1;
+   if(i<0||experience[i]<=skill)continue;
+   const increase=wage(b,r)-wage(b,old);
+   if(increase<=0||commitment[u]+increase+maximumPay*remaining[u]>funds[u])continue;
+   winner=old;
+   skill=experience[i];
+  }
+  if(winner<0)continue;
+  const i=holders[winner]-1;
+  check(!holders[r]&&!events[i]&&assignment[i]===winner&&b.sector[winner]===b.sector[r],'internal-award');
+  holders[r]=i+1;
+  holders[winner]=0;
+  commitment[u]+=wage(b,r)-wage(b,winner);
+  assignment[i]=r;
+  events[i]=2;
+ }
+}
+
 // Applicants compete for an actually posted role near home. A transfer
 // acquires its new seat before releasing the old one. Released positions
 // enter tomorrow's review instead of an unbounded same-tick cascade.
@@ -141,19 +202,21 @@ export function moveCareers(d,b,c,day,prior,origin){
  const assignment=new Int32Array(d.population).fill(-1);
  const events=new Uint8Array(d.population),staff=new Uint32Array(b.units);
  const {holders,experience,funds,loss}=c;
+ const commitment=new Uint32Array(b.units);
  for(let rank=0;rank<holders.length;rank++){
   const i=holders[rank]-1;
   if(i<0)continue;
   check(i<assignment.length&&assignment[i]===-1&&!(b.flags[i]&(child|senior)),'invalid-post-holder');
   assignment[i]=rank;
   staff[b.unit[rank]]++;
+  commitment[b.unit[rank]]+=wage(b,rank);
  }
  const remaining=new Uint32Array(b.units);
  for(let u=0;u<b.units;u++){
   loss[u]=funds[u]<staff[u]*12?Math.min(255,loss[u]+1):0;
   if(prior&&staff[u]<b.seats[u])remaining[u]=posting(b,c,u,staff[u],prior,day);
  }
- const links=new Uint32Array(d.places.length*60),next=new Uint32Array(b.capacity);
+ const links=new Uint32Array(d.places.length*60),next=new Uint32Array(b.capacity),vacancies=[];
  let advertised=0,separations=0;
  for(let rank=0;rank<b.capacity;rank++){
   const u=b.unit[rank],i=holders[rank]-1;
@@ -162,12 +225,18 @@ export function moveCareers(d,b,c,day,prior,origin){
     holders[rank]=0;
     assignment[i]=-1;
     staff[u]--;
+    commitment[u]-=wage(b,rank);
     events[i]=4;
     separations++;
    }
    continue;
   }
-  if(!remaining[u]||b.fixed[rank])continue;
+  if(!b.fixed[rank])vacancies.push(rank);
+ }
+ promote(d,b,c,day,prior,origin,staff,assignment,events,remaining,commitment,vacancies,next);
+ for(const rank of vacancies){
+  const u=b.unit[rank];
+  if(holders[rank]||!remaining[u])continue;
   const key=b.sites[rank]*60+b.sector[rank]*5+b.role[rank];
   next[rank]=links[key];links[key]=rank+1;
   remaining[u]--;advertised++;
@@ -177,12 +246,12 @@ export function moveCareers(d,b,c,day,prior,origin){
   const start=mix(day,k+origin)%n;
   for(let j=0;j<n;j++){
    const i=first+(start+j)%n;
-   if(b.flags[i]&(child|senior)||events[i]===4)continue;
+   if(b.flags[i]&(child|senior)||events[i])continue;
    const old=assignment[i],bias=mix(i,origin);
    if(old<0){
     events[i]=entryStatus(i,origin,day);
     if(events[i])continue;
-   }else if(b.fixed[old]||day<8||(bias+day)%14!==0||experience[i]<6)continue;
+   }else if(!willing(b,c,i,old,day,origin))continue;
    if(!prior)continue;
    const t=attributes(i,experience[i],origin);
    let best=-1;
@@ -205,15 +274,16 @@ export function moveCareers(d,b,c,day,prior,origin){
    holders[best]=i+1;
    assignment[i]=best;
    staff[b.unit[best]]++;
+   commitment[b.unit[best]]+=wage(b,best);
    if(old>=0){
     holders[old]=0;
     staff[b.unit[old]]--;
-    events[i]=b.unit[old]===b.unit[best]&&b.role[best]>b.role[old]?2:3;
+    commitment[b.unit[old]]-=wage(b,old);
+    events[i]=3;
    }else events[i]=1;
   }
  }
- const commitment=new Uint32Array(b.units);
- for(let r=0;r<b.capacity;r++)if(holders[r])commitment[b.unit[r]]+=wage(b,r);
+
  for(let u=0;u<b.units;u++)check(staff[u]<=b.seats[u],'employer-overfilled');
  c.payroll.fill(0);
  return {assignment,events,staff,commitment,advertised,separations};
