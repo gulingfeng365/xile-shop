@@ -3,6 +3,7 @@
 // passes the original #1021 scope parser, independent approval hash, queue
 // owner and claim/receipt SQL guards. No HTTP or production route.
 import {isActualVerifiedRemainingPlan} from './world63-pop-post-pilot-remaining-plan.mjs';
+import {isVerifiedFirstPilotCompletion} from './world63-pop-first-pilot-completion-read.mjs';
 export const nationalJobSetAuthority=Symbol('private verified national activity job set');
 const pins=['epochId','epochAt','manifestId','sourceIdentityRoot','allocationHash','baseRangePlanHash','appendTrancheId'];
 const mode='approved-national-historical-model-jobset-v1',pinKeys=['mode','verified','verifiedFormalDatabase','simulationOnly','authorizesActualActivity','planDigest','jobSetDigest','pilotScopeDigest','formalDatabaseHash','sourcePlanDigest',...pins,'worldVersion','processedWorldMs','committedCutoff','clockRevision','totalApprovedCount','remainingCount','migrationApprovalReceipt','activityApprovalReceipt','historicalApprovalReceipt','issuedRealMs','expiresRealMs'];
@@ -23,8 +24,12 @@ function pinOK(pin,plan,now){
  N(pin.issuedRealMs)&&N(pin.expiresRealMs,pin.issuedRealMs+1)&&N(now)&&pin.issuedRealMs<=now&&now<pin.expiresRealMs&&pin.expiresRealMs-pin.issuedRealMs<=21600000&&
  pin.totalApprovedCount===600000&&pin.remainingCount===598464&&pin.planDigest===plan.manifestDigest&&pin.worldVersion===plan.observedWorldVersion&&pin.processedWorldMs===plan.observedProcessedWorldMs&&pin.committedCutoff===plan.targetWorldMs&&same(pin,plan,['pilotScopeDigest','formalDatabaseHash','sourcePlanDigest',...pins]);
 }
-export async function verifyApprovedNationalJobSet(plan,items,pin,{parseScope,now=Date.now}={},authority){
- if(authority!==nationalJobSetAuthority||!isActualVerifiedRemainingPlan(plan)||!Array.isArray(items)||items.length!==plan.jobCount||items.length>1322||typeof parseScope!=='function'||!pinOK(pin,plan,now()))return fail('national-jobset-authority-unavailable');
+export async function verifyApprovedNationalJobSet(plan,items,pin,opts={},authority){
+ if(authority!==nationalJobSetAuthority||!isActualVerifiedRemainingPlan(plan))return fail('national-jobset-authority-unavailable');
+ return admitNationalJobSet(plan,items,pin,opts);
+}
+async function admitNationalJobSet(plan,items,pin,{parseScope,now=Date.now}={}){
+ if(!Array.isArray(items)||items.length!==plan.jobCount||items.length>1322||typeof parseScope!=='function'||!pinOK(pin,plan,now()))return fail('national-jobset-authority-unavailable');
  try{
   if(!items.every(x=>strict(x,['planDigest','scopeRaw'])&&H(x.planDigest)&&typeof x.scopeRaw==='string'&&x.scopeRaw.length<=32768))return fail('national-jobset-digest-mismatch');
   const immutableItems=Object.freeze(items.map(x=>Object.freeze({planDigest:x.planDigest,scopeRaw:x.scopeRaw})));
@@ -48,6 +53,32 @@ export async function verifyApprovedNationalJobSet(plan,items,pin,{parseScope,no
   brands.set(result,Object.freeze({jobs,pin}));nationalPinBrands.add(pin);return result;
  }catch{return fail('national-jobset-unavailable')}
 }
+
+// Restart after any number of committed waves. A later runtime cannot
+// re-read the old 1319 frozen heads because the approved jobs advance them.
+// Reconstruct authority only from a root-pinned immutable private artifact,
+// plus new exact original pilot completion read. Never from a D1 job row.
+export const nationalJobSetRestoreAuthority=Symbol('sealed national deployment + actual completed pilot');
+export function createNationalJobSetRestorer({deploymentPin,approvedItems,parseScope,now=Date.now}={}){
+ const items=Array.isArray(approvedItems)?Object.freeze(approvedItems.map(x=>Object.freeze({...x}))):null;
+ return async function restore(pilot,authority){
+  const p=deploymentPin;
+  if(authority!==nationalJobSetRestoreAuthority||!isVerifiedFirstPilotCompletion(pilot)||!Object.isFrozen(p)||!items||!items.length||items.length>1319||typeof parseScope!=='function'||pilot.scopeDigest!==p.pilotScopeDigest||pilot.formalDatabaseHash!==p.formalDatabaseHash||pilot.sourcePlanDigest!==p.sourcePlanDigest||pilot.completedThroughWorldMs!==p.committedCutoff||pilot.approvedCount!==1536||pilot.partitions!==3||!same(p,pilot,pins))return fail('sealed-national-pilot-proof-required');
+  try{
+   const plan={manifestDigest:p.planDigest,pilotScopeDigest:p.pilotScopeDigest,formalDatabaseHash:p.formalDatabaseHash,sourcePlanDigest:p.sourcePlanDigest,initializationApprovalId:pilot.initializationApprovalId,priorActivityApprovalId:pilot.priorActivityApprovalId,...Object.fromEntries(pins.map(k=>[k,p[k]])),observedWorldVersion:p.worldVersion,observedProcessedWorldMs:p.processedWorldMs,targetWorldMs:p.committedCutoff,jobCount:items.length,privateJobs:[]};
+   if(!pinOK(p,plan,now())||await nationalJobSetDigest(plan,items)!==p.jobSetDigest)return fail('sealed-national-artifact-unverified');
+   const spans=pilot.privateEntries.map(e=>[e.firstOrdinal,e.lastOrdinal]),receiptIds=new Set(pilot.privateEntries.map(e=>e.receiptId));
+   for(const x of items){
+    const s=await parseScope(x.scopeRaw,now());if(!s||!Array.isArray(s.entries)||!s.entries.length||s.entries.length>24||!H(x.planDigest))return fail('sealed-national-scope-invalid');
+    for(const e of s.entries){if(receiptIds.has(e.receiptId)||!N(e.firstOrdinal,1)||!N(e.lastOrdinal,e.firstOrdinal))return fail('sealed-national-overlap');receiptIds.add(e.receiptId);spans.push([e.firstOrdinal,e.lastOrdinal])}
+    plan.privateJobs.push({planDigest:x.planDigest,originDistrict:s.originDistrict,approvedCount:s.approvedCount,startWorldMs:s.startWorldMs,endWorldMs:s.endWorldMs,entryCount:s.entries.length,entries:s.entries});
+   }
+   spans.sort((a,b)=>a[0]-b[0]);if(receiptIds.size!==1322||spans.some((x,i)=>i>0&&x[0]<=spans[i-1][1])||spans.reduce((n,[a,b])=>n+b-a+1,0)!==600000)return fail('sealed-national-conservation-unverified');
+   return admitNationalJobSet(plan,items,p,{parseScope,now});
+  }catch{return fail('sealed-national-restore-unavailable')}
+ };
+}
+
 // Runtime only: no scope can be selected from an unbranded caller object
 // or a directory hint whose exact scope digest/district is not in the manifest.
 export function pickApprovedNationalJob(set,hint,now=Date.now()){
