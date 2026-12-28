@@ -11,6 +11,7 @@ import {planWorksites} from './national-worksites.mjs';
 import {incomeByDistrict,initialSavings} from './national-savings.mjs';
 import {wage,startCareers,moveCareers,settleTransfers,closePayroll} from './national-careers.mjs';
 import {assignRelief,resting} from './national-relief.mjs';
+import {auditDistrict,summarizeAudits} from './national-household-audit.mjs';
 import {districtReader} from './national-household.mjs';
 import {closeJourneys,shoppingVisits} from './national-day-travel.mjs';
 import {dailyBusCapacity} from './national-ridership.mjs';
@@ -120,13 +121,14 @@ function work(d,day,book,careers,prior,cash,pressure,places,origin){
  return {tasks,flags,events,advertised,homeAt};
 }
 
-function simulate(d,book,day,old,income,origin,plan){
+function simulate(d,book,day,old,income,origin,plan,verify){
  const move=plan.moves.get(d.district);
  const cash=old?.cash??initialSavings(d,book,income);
  const pressure=old?.pressure??Buffer.alloc(d.population);
  const pantry=old?.pantry??new Uint8Array(cash.length);
  const careers=startCareers(d,book,old),prior=old?.report;
  const openingCash=total(cash),openingBusiness=total(careers.funds);
+ const before=verify?{cash:cash.slice(),pantry:pantry.slice(),funds:careers.funds.slice()}:null;
  check(!prior||prior.cash===openingCash&&prior.businessCash===openingBusiness,'cash-checkpoint');
  settleTransfers(careers,book,move.freightEarned-move.freightPaid);
  const places=d.places.map(p=>summary(p,day));
@@ -147,7 +149,7 @@ function simulate(d,book,day,old,income,origin,plan){
   supplyDigest:plan.digest,units:book.units,reserved:total(book.fixed),advertised,produced,openingCash,
   openingBusiness,inventory,businessCash,...move};
  for(const key of placeCounts)report[key]=sum(places,key);
- const before=prior?.employedNow??(book.posts+(prior?.hired??0));
+ const beforeEmployed=prior?.employedNow??(book.posts+(prior?.hired??0));
  check(closePayroll(careers,book,report.spent)===businessCash&&
   report.cash+businessCash===openingCash+openingBusiness+move.freightEarned-move.freightPaid&&
   report.cash===openingCash+report.earned+report.residentReturn-report.spent&&
@@ -159,8 +161,10 @@ function simulate(d,book,day,old,income,origin,plan){
   report.pantry+report.portions===(prior?.pantry??0)+2*report.bought&&
   report.walkOnly+report.busRiders===report.worked&&report.busLegs===report.busRiders*2&&
   report.hungry+report.fedPeople===d.population&&report.worked*2===report.commuteLegs&&
-  before+report.newHires-report.separations===report.employedNow,'national-ledger-conservation');
- return {report,flags,pressure,cash,careers,events,pantry,receipts};
+  beforeEmployed+report.newHires-report.separations===report.employedNow,'national-ledger-conservation');
+ const result={report,flags,pressure,cash,careers,events,pantry,receipts};
+ if(verify)result.audit=auditDistrict(d,book,result,before);
+ return result;
 }
 
 export async function openNationalWorkday(file,options={}){
@@ -175,8 +179,9 @@ export async function openNationalWorkday(file,options={}){
   }
   return cache.get(d);
  }
- function advance(day,limit=296){
+ function advance(day,limit=296,verify=null){
   recent=null;
+  check(verify===null||typeof verify==='function');
   check(Number.isSafeInteger(day)&&day>=1&&Number.isInteger(limit)&&limit>0);
   const plan=store.prepare(day);
   if(plan.complete)return 0;
@@ -185,8 +190,9 @@ export async function openNationalWorkday(file,options={}){
    if(plan.ids.get(d.district)?.day===day)continue;
    const b=bookOf(d),old=store.read(d,b);
    check((old?.day??0)===day-1&&plan.source[d.district]===old?.digest,'stale-workday');
-   const next=simulate(d,b,day,old,incomes.get(d.district),index[i].ordinalFirst,plan);
+   const next=simulate(d,b,day,old,incomes.get(d.district),index[i].ordinalFirst,plan,verify);
    store.commit(d,old,next,plan);
+   if(verify)verify(next.audit);
    if(++processed===limit)break;
   }
   return processed;
@@ -218,6 +224,17 @@ export async function openNationalWorkday(file,options={}){
   }
   return {totals,places,reports,transfers};
  }
+ function audit(day){
+  check(Number.isSafeInteger(day)&&day>0,'audit-day');
+  const revision=store.revision(),rows=[];
+  for(const d of layout){
+   const b=bookOf(d),s=store.read(d,b);
+   check(s?.day===day&&s.receipts,'complete-receipted-day-required');
+   rows.push(auditDistrict(d,b,s));
+  }
+  check(store.revision()===revision,'audit-changed');
+  return summarizeAudits(rows);
+ }
  function lookup(slot,minute){
   check(Number.isInteger(slot)&&slot>=1&&slot<=25000000&&Number.isInteger(minute)&&minute>=0&&minute<1440);
   const k=index.findIndex(d=>d.ordinalLast>=slot),d=layout[k],revision=store.revision();
@@ -230,7 +247,7 @@ export async function openNationalWorkday(file,options={}){
  }
  const resident=(slot,minute=0)=>lookup(slot,minute).person(slot,minute);
  const household=(slot,minute=0)=>lookup(slot,minute).household(slot,minute);
- return {advance,opening,snapshot,resident,household,close:()=>{recent=null;store.close();cache.clear()}};
+ return {advance,opening,snapshot,audit,resident,household,close:()=>{recent=null;store.close();cache.clear()}};
 }
 if(import.meta.main){
  const [, ,file,target,html]=process.argv;
