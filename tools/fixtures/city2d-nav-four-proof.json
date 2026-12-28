@@ -1,0 +1,81 @@
+{
+  "r841": {
+    "main": "1dfdf856a7c484e146a7b5382fa792c217237d4aae5d5a7915ce3ab2d9a04cd6",
+    "cityBefore": "ec32b4a4a586011b06bf1fbade511a319584711f50b8654ec96b7c3e68554a91",
+    "cityAfter": "4037febc4b02e988a816b721fe96cca2a5deff02b32d0791d12f5bd9ded060b3"
+  },
+  "r842": {
+    "mainBefore": "3eabe70f3896c148b170a1016c9913d47db975e83b26bdd2b5a326c4dee79168",
+    "mainAfter": "cf2dba790a90f2609548edb9d32bf90fafc1fbc4a6f38c856cfe2f6b135ecf40",
+    "assets": {
+      "/city2d.js": {
+        "before": "79cfb2c81ba1e3e89a1dc93af4519c470a5daf1bd9ce8ff143d2f950638ca81e",
+        "after": "d1257400b13a13b9c3df6c2c8e69985901bf0d606db3e54c3a96fd8b1b128a66"
+      },
+      "/open-world.html": {
+        "before": "18b82d703a3bbf3e1250c33ee4a4a5bd7559a1d081da38637ce13031993b7596",
+        "after": "3625627d95ab75f4ece9f39f8acead4fc14c3b75baaca22f307e619c00713e94"
+      }
+    },
+    "assetCount": 267,
+    "unchanged": 265,
+    "inverse": true,
+    "dependencies": {
+      "/city2d-traffic.js": "71ef6a3c1944325d2d747c04d2c87c8898c03a6b94938974a6277133009c759f",
+      "/city2d-vehicles.js": "b8be59655c2c66887aa7308686d06ed89accb84d24e4e7bb235284d82b656c86",
+      "/city2d-journey-guide.js": "4be610e06815fdc4c5e04dd17d60f20f39e0d4cb8b0f96b5308a9987c5ba1c3e",
+      "/city2d-grid.js": "cc1eebfd4ebaca7d15c3ebbd04a38a06b34a64eb911b73dadcef1a40b734dd0e",
+      "/city2d-crosstown.js": "51372bd9c87641e35080a7e3954748704bbb3fa7505039c10112126cca014137",
+      "/city2d-nation-data.js": "f03f315e689ac55a465bfed49b6f756333d48d391833a642e3583d81fc3f2604"
+    },
+    "native": {
+      "before": "79cfb2c81ba1e3e89a1dc93af4519c470a5daf1bd9ce8ff143d2f950638ca81e",
+      "after": "d1257400b13a13b9c3df6c2c8e69985901bf0d606db3e54c3a96fd8b1b128a66",
+      "inverse": true,
+      "results": [
+        {
+          "name": "500ms sign cache: exact visible markers and route names, far crosstown ground probes avoidable",
+          "pass": true
+        },
+        {
+          "name": "stale rejected import cannot dispose the newest first person camera",
+          "pass": true
+        },
+        {
+          "name": "fullscreen exit and unrelated reentry do not resurrect pending view",
+          "pass": true
+        },
+        {
+          "name": "boarding cancel, active failure and normal view switch remain unchanged, no official route stop",
+          "pass": true
+        },
+        {
+          "name": "ordinary manual and automatic footsteps cannot traverse a tram when dynamic hull frame is pending",
+          "pass": true
+        },
+        {
+          "name": "existing guide is suspended, never drops a route on pending dynamic collision frame",
+          "pass": true
+        },
+        {
+          "name": "actual articulated tram corner: planned diagonal keeps its verified linear segment, even in reverse",
+          "pass": true
+        },
+        {
+          "name": "ordinary cardinal and free diagonal speed remain unchanged; blocked dynamic sweep and static midpoint refuse",
+          "pass": true
+        }
+      ],
+      "sources": 7,
+      "modules": 10
+    }
+  },
+  "sourcePRs": [
+    1362,
+    1366,
+    1374,
+    1380
+  ],
+  "nativeNode": "24.24.0",
+  "note": "No changes to signed map geometry, helper modules, formal records, fares, seat authority, static or worker bindings. Original per-PR tests preserved and executed against exact current public module bodies; no full browser/official QA."
+}
