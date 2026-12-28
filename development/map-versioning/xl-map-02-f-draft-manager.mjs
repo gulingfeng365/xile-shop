@@ -1,6 +1,7 @@
 // F-only local candidate manager. All changes go through the injected A
 // shadow object store; no formal endpoint, route, data or activation exists.
 import {readFileSync,mkdirSync,existsSync,lstatSync,realpathSync} from 'node:fs';
+import {projectSourceVisualReview} from './xl-map-02-f-source-visual-review.mjs';
 import {buildFrontagePatternPlan} from './xl-map-02-f-frontage-pattern.mjs';
 import {buildOriginalWaterfrontReview} from './xl-map-02-f-waterfront-review.mjs';
 import {buildQinglanPlan} from './xl-map-02-f-qinglan.mjs';
@@ -502,11 +503,16 @@ export function createFVisualDraftManager({a,b,aBoundary,aObjects,delta,aEditor,
   await permit(authority,'read',null);journalGuard(current);
   const captured=current,s=response(captured);
   if(q?.reference!==s.reference||q.snapshotDigest!==s.snapshotDigest||q.packageDigest!==s.packageDigest)invalid(409,'stale-planning-review-reference');
-  const geometry=[];
+  const geometry=[],sourceVisualRows=q.sourceVisual==='1'?[]:null,sourceVisualChecks=[];
   for(const d of s.districts){
    if(current!==captured)invalid(409,'planning-review-reference-advanced');
    const row=await readDistrictGeometry(authority,{districtId:d.districtId,reference:s.reference,snapshotDigest:s.snapshotDigest,packageDigest:s.packageDigest,layerDigest:d.layerDigest},sourceProvider(d.districtId));
    geometry.push({...row,geometryOnlyBenchCandidates:benchesByDistrict.get(d.districtId)});
+   if(sourceVisualRows){
+    const bound={districtId:d.districtId,reference:s.reference,snapshotDigest:s.snapshotDigest,packageDigest:s.packageDigest,layerDigest:d.layerDigest},source=sourceProvider(d.districtId);
+    const [p,w,r]=await Promise.all([readDistrictGeometry(authority,{...bound,frontagePattern:'1'},source),readDistrictGeometry(authority,{...bound,waterfront:'1'},source),readDistrictGeometry(authority,{...bound,alternatives:'1'},source)]);
+    try{sourceVisualRows.push(projectSourceVisualReview({district:d.districtId,sourceDigest:row.sourceDigest,aPin:s.aPin,pattern:p.pattern,waterfront:w.waterfront,survey:r.survey,bFootwayEvidence:r.bFootwayEvidence}));sourceVisualChecks.push({survey:r.survey,prior:r.bFootwayEvidence});}catch{invalid(409,'source-visual-review-version-mismatch');}
+   }
   }
   const integrationRead=async()=>{if(typeof readIntegrationBaseline!=='function')return null;try{
    const value=await readIntegrationBaseline(authority);
@@ -527,9 +533,10 @@ export function createFVisualDraftManager({a,b,aBoundary,aObjects,delta,aEditor,
   // A/owner reports never move local pointers. Recheck each six-district
   // authorization before returning the complete combined review.
   for(const d of s.districts){await permit(authority,'geometry-read',d.districtId);if(sceneCapacityReader){const old=geometry.find(x=>x.districtId===d.districtId).publicScene?.capacityContext,fresh=await sceneCapacityReader(authority,{districtId:d.districtId,aPin:s.aPin});if(!same(old,fresh))invalid(409,'E-planning-review-source-advanced');}}
+  if(sourceVisualRows&&typeof readOriginalFootwayEvidence==='function')for(const check of sourceVisualChecks)try{if(!same(check.prior,await readOriginalFootwayEvidence(authority,{survey:check.survey})))throw Error('B source advanced');}catch{invalid(409,'source-visual-review-B-source-advanced');}
   journalGuard(current);if(current!==captured)invalid(409,'planning-review-reference-advanced');
   if(sceneRegistry){for(const p of geometry){try{const r=sceneRegistry.read(p.districtId);if(!same(r,p.publicScene.registryEvidence))invalid(409,'stale-review-registry-pin');}catch{invalid(409,'stale-review-registry-pin');}}}
-  try{return buildFPlanningReviewPackage({state:s,geometryRows:geometry,activationReview,integrationContext});}catch{invalid(409,'planning-review-source-versions-mismatch');}
+  try{return buildFPlanningReviewPackage({state:s,geometryRows:geometry,activationReview,integrationContext,sourceVisualRows});}catch{invalid(409,'planning-review-source-versions-mismatch');}
  }
  return Object.freeze({
   async read(authority){await permit(authority,'read',null);journalGuard(current);return response(current);},
@@ -559,7 +566,7 @@ export function createFVisualDraftHttpHandler(manager,{sourceProvider}={}){
     return req.headers.get('if-none-match')===etag?new Response(null,{status:304,headers}):new Response(bytes,{status:200,headers});
    }
    if(u.pathname==='/f-draft/planning-review'&&req.method==='GET'){
-    const keys=['reference','snapshotDigest','packageDigest'];if([...u.searchParams.keys()].some(k=>!keys.includes(k)||u.searchParams.getAll(k).length!==1)||keys.some(k=>!u.searchParams.get(k)))return json({error:'invalid-planning-review-query'},400);
+    const keys=['reference','snapshotDigest','packageDigest'];if([...u.searchParams.keys()].some(k=>![...keys,'sourceVisual'].includes(k)||u.searchParams.getAll(k).length!==1)||keys.some(k=>!u.searchParams.get(k))||u.searchParams.has('sourceVisual')&&u.searchParams.get('sourceVisual')!=='1')return json({error:'invalid-planning-review-query'},400);
     if(typeof sourceProvider!=='function')return json({error:'source-geometry-unavailable'},404);
     return json(await manager.readPlanningReview(req,Object.fromEntries(u.searchParams),sourceProvider));
    }

@@ -37,9 +37,10 @@ export function projectFActivationReview(ownerPackage,{state,stageReceipt}={}){
    awaitingCurrentPublisherPinCount:p.signedInventory.filter(x=>x.status==='awaiting-current-publisher-pin').length},
   formalPublishAuthorized:false,activationEligible:false,localReportNotSignature:true};
 }
-export function buildFPlanningReviewPackage({state,geometryRows,activationReview,integrationContext=null}={}){
+export function buildFPlanningReviewPackage({state,geometryRows,activationReview,integrationContext=null,sourceVisualRows=null}={}){
  if(state?.activationEligible!==false||!Array.isArray(state.districts)||state.districts.length!==6||!Array.isArray(geometryRows)||geometryRows.length!==6||
   new Set(geometryRows.map(r=>r.districtId)).size!==6)throw Error('complete six district current candidate scope required');
+ if(sourceVisualRows!==null&&(!Array.isArray(sourceVisualRows)||sourceVisualRows.length!==6||new Set(sourceVisualRows.map(r=>r.districtId)).size!==6))throw Error('complete source visual review required');
  const rows=state.districts.map(d=>{
   const g=geometryRows.find(r=>r.districtId===d.districtId),s=g?.publicScene,arch=s?.architecture,cap=s?.capacityContext;
   if(g?.activationEligible!==false||g.reference!==state.reference||g.snapshotDigest!==state.snapshotDigest||g.packageDigest!==state.packageDigest||
@@ -63,7 +64,8 @@ export function buildFPlanningReviewPackage({state,geometryRows,activationReview
      candidateRectangleDigest:o.housing.candidateRectangle?hash(o.housing.candidateRectangle):null,geometryConflictFloors:o.housing.geometryConflictFloors}:null,
     formalConstructionEligible:false})),unknownCount:arch.unknown.length}:null;
   const E=cap?.status==='source-district-planning-context'?{pin:cap.pin,districtDigest:cap.sourceDigest,sourceBindings:cap.sourceBindings??null,formalImpact:null,attributionToSceneryNode:null}:null;
-  return {districtId:g.districtId,layerDigest:g.layerDigest,visualRevision:d.revision,reviewDigest:s.reviewDigest,original,
+  const sourceVisual=sourceVisualRows?.find(r=>r.districtId===g.districtId);if(sourceVisual){const {sourceVisualDigest,...v}=sourceVisual;if(hash(v)!==sourceVisualDigest||v.sourceDigest!==g.sourceDigest||!same(v.aPin,state.aPin)||v.activationEligible!==false||v.geometryChanged!==false)throw Error('source visual review mixture');}
+  return {districtId:g.districtId,layerDigest:g.layerDigest,visualRevision:d.revision,reviewDigest:s.reviewDigest,original,...(sourceVisual?{sourceVisual}:{}),
    visual:{sourceGeometryUnchanged:true,style:d.style,visible:d.visible,visualObjectCount:d.visualCount,
     sourceVisualIds:[...g.sourceGeometry.objects,...g.sourceGeometry.segments].map(o=>o.id),
     sourceVisualCatalogDigest:hash([...g.sourceGeometry.objects,...g.sourceGeometry.segments].map(o=>({id:o.id,sourceGeometryDigest:o.geometryDigest}))),
@@ -81,7 +83,7 @@ export function buildFPlanningReviewPackage({state,geometryRows,activationReview
  const originalSummaryDigest=hash({aPin:state.aPin,rows:rows.map(r=>({districtId:r.districtId,original:r.original}))});
  const body={schema:'xl-map-02-f-six-district-planning-review-v1',scope:'read-only-candidate-evidence-no-release',
    current:{reference:state.reference,parentReference:state.parentReference,snapshotDigest:state.snapshotDigest,packageDigest:state.packageDigest,aPin:state.aPin,physicalObjectCount:state.physicalObjectCount},
-   originalSummaryDigest,rows,activationReview,integrationContext,
+   originalSummaryDigest,rows,activationReview,integrationContext,...(sourceVisualRows?{sourceVisualSummaryDigest:hash(rows.map(r=>({districtId:r.districtId,sourceVisualDigest:r.sourceVisual.sourceVisualDigest}))),"sourceVisualScope":"explicit-readonly-original-survey-not-A-stage"}:{}),
    restoration:{withdrawalIsLocalReviewOnly:true,originalSummaryDigest,restoreCandidateReference:state.reference,rollbackSnapshotDigest:state.rollbackSnapshotDigest},
    formalApproval:false,formalPublishAuthorized:false,activationEligible:false};
  return {...body,reviewPackageDigest:hash(body)};
