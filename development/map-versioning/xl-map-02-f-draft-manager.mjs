@@ -1,3 +1,4 @@
+import {createFLocalSourceCoverageView} from './xl-map-02-f-local-source-coverage-view.mjs';
 // F-only local candidate manager. All changes go through the injected A
 // shadow object store; no formal endpoint, route, data or activation exists.
 import {readFileSync,mkdirSync,existsSync,lstatSync,realpathSync} from 'node:fs';
@@ -34,7 +35,7 @@ function exactScope(base,after,declared){
     !same(base.objects.filter(o=>o.layer==='physical'),after.objects.filter(o=>o.layer==='physical')))invalid(500,'physical-preservation-failed');
  if(!same(base.shards.filter(s=>!declared.includes(s.districtId)),after.shards.filter(s=>!declared.includes(s.districtId))))invalid(500,'other-district-preservation-failed');
 }
-export function createFVisualDraftManager({a,b,aBoundary,aObjects,delta,aEditor,aJournal=null,journalTestFault,publicSceneReview=null,sceneRegistry=null,sceneCapacityReader=null,architectureReader=null,readAReleaseReview=null,readIntegrationBaseline=null,readOriginalFootwayEvidence=null,sourceFunctionRegistry=null,sourceFunctionOwners=null,authorize,maxRevisions=12}={}){
+export function createFVisualDraftManager({a,b,aBoundary,aObjects,delta,aEditor,aJournal=null,journalTestFault,publicSceneReview=null,sceneRegistry=null,sceneCapacityReader=null,architectureReader=null,readAReleaseReview=null,readIntegrationBaseline=null,readOriginalFootwayEvidence=null,sourceFunctionRegistry=null,sourceFunctionOwners=null,sourceCoverageProvider=null,authorize,maxRevisions=12}={}){
  if(!a||!b||!aBoundary||!aObjects||!delta||typeof aEditor?.createShadowObjectEditor!=='function'||typeof authorize!=='function'||!Number.isSafeInteger(maxRevisions)||maxRevisions<2||maxRevisions>32)
   throw Error('explicit owner candidate dependencies and authorization required');
  const ownerDigest=typeof delta.shadowObjectValueDigest==='function'?delta.shadowObjectValueDigest:aSha;
@@ -53,7 +54,7 @@ export function createFVisualDraftManager({a,b,aBoundary,aObjects,delta,aEditor,
   spatialIndex:read('spatial-index.json'),ruralIndex:ruralDistrictShards,revision:initialPack.aPin.sourceRevision});
  const pin={world:manifest.world,revision:manifest.sourceRevision,manifestDigest:manifest.manifestDigest};
  const map=expand(region(simulate(0)),0,()=>{});
- let waterfrontPlan=null,sourceFunctionsReader=null,sourceFunctionOwnerReader=null;const waterfrontRows=new Map();
+ let waterfrontPlan=null,sourceFunctionsReader=null,sourceFunctionOwnerReader=null;const sourceCoverageReader=sourceCoverageProvider?createFLocalSourceCoverageView(sourceCoverageProvider):null;const waterfrontRows=new Map();
  const frontageReview=publicSceneReview?buildFFrontageReview({world:map,review:publicSceneReview,pack:initialPack}):null;
  const resolver=aObjects.createDevelopmentMapObjectResolver({manifest,map,ownerPin:{sourceRevision:manifest.sourceRevision,
   sourceGeometryVersion:manifest.sourceGeometryVersion,manifestDigest:manifest.manifestDigest}});
@@ -361,8 +362,9 @@ export function createFVisualDraftManager({a,b,aBoundary,aObjects,delta,aEditor,
    let ownerContext=null;if(q.owners==='1'){if(!sourceFunctionOwners)invalid(409,'original-public-function-owner-source-unavailable');
     try{sourceFunctionOwnerReader??=createFSourceFunctionOwnerReader(sourceFunctionOwners);ownerContext=await sourceFunctionOwnerReader(authority,{page});if(ownerContext.sourceFunctionDigest!==page.functionSourceDigest||!same(await sourceFunctionsReader(functionQuery),page))throw Error('source owner changed');}catch{invalid(409,'original-public-function-owner-source-pin-unverified');}
    }
+   let localCoverage=null;if(q.coverage==='1'){if(!sourceCoverageReader)invalid(409,'local-source-coverage-provider-unavailable');await permit(authority,'local-source-coverage-read',id);localCoverage=await sourceCoverageReader(authority,{page});if(localCoverage.sourceFunctionDigest!==page.functionSourceDigest||localCoverage.activationEligible!==false||!same(await sourceFunctionsReader(functionQuery),page))invalid(409,'local-source-coverage-source-mismatch');await permit(authority,'local-source-coverage-read',id);}
    journalGuard(current);if(current!==captured)invalid(409,'stale-source-function-reference');await permit(authority,'geometry-read',id);journalGuard(current);if(current!==captured)invalid(409,'stale-source-function-reference');
-   return {schema:'xl-map-02-f-selected-source-functions-v1',districtId:id,reference:captured.ref,snapshotDigest:q.snapshotDigest,packageDigest:q.packageDigest,layerDigest:l.layerDigest,sourceDigest:l.sourceDigest,page,...(ownerContext?{ownerContext}:{}),activationEligible:false};
+   return {schema:'xl-map-02-f-selected-source-functions-v1',districtId:id,reference:captured.ref,snapshotDigest:q.snapshotDigest,packageDigest:q.packageDigest,layerDigest:l.layerDigest,sourceDigest:l.sourceDigest,page,...(ownerContext?{ownerContext}:{}),...(localCoverage?{localCoverage}:{}),activationEligible:false};
   }
   if(q.frontagePattern){
    if(q.frontagePattern!=='1'||!frontageReview)invalid(409,'original-frontage-pattern-source-unavailable');
@@ -568,8 +570,8 @@ export function createFVisualDraftHttpHandler(manager,{sourceProvider}={}){
   const u=new URL(req.url);
   try{
    if(['/f-draft/geometry','/f-draft/scene-plan','/f-draft/scene-paths','/f-draft/architecture-floor','/f-draft/frontage','/f-draft/engine-snapshot','/f-draft/alternatives','/f-draft/waterfront','/f-draft/frontage-pattern','/f-draft/source-functions'].includes(u.pathname)&&req.method==='GET'){
-    const required=['districtId','reference','snapshotDigest','packageDigest','layerDigest',...(u.pathname==='/f-draft/scene-plan'?['planId','planDigest']:[]),...(u.pathname==='/f-draft/scene-paths'?['reviewDigest','pathDigests',...(u.searchParams.has('planId')||u.searchParams.has('planDigest')?['planId','planDigest']:[])]:[]),...(u.pathname==='/f-draft/architecture-floor'?['buildingId','registryRecordDigest','archiveManifestDigest','archiveDigest','placement','level']:[]),...(u.pathname==='/f-draft/source-functions'?['kind','offset','limit',...(u.searchParams.has('registryDigest')?['registryDigest']:[]),...(u.searchParams.has('owners')?['owners']:[])]:[])];
-    if([...u.searchParams.keys()].some(k=>!required.includes(k)||u.searchParams.getAll(k).length!==1)||required.some(k=>!u.searchParams.get(k))||u.pathname==='/f-draft/source-functions'&&u.searchParams.has('owners')&&u.searchParams.get('owners')!=='1')return json({error:'invalid-geometry-query'},400);
+    const required=['districtId','reference','snapshotDigest','packageDigest','layerDigest',...(u.pathname==='/f-draft/scene-plan'?['planId','planDigest']:[]),...(u.pathname==='/f-draft/scene-paths'?['reviewDigest','pathDigests',...(u.searchParams.has('planId')||u.searchParams.has('planDigest')?['planId','planDigest']:[])]:[]),...(u.pathname==='/f-draft/architecture-floor'?['buildingId','registryRecordDigest','archiveManifestDigest','archiveDigest','placement','level']:[]),...(u.pathname==='/f-draft/source-functions'?['kind','offset','limit',...(u.searchParams.has('registryDigest')?['registryDigest']:[]),...(u.searchParams.has('owners')?['owners']:[]),...(u.searchParams.has('coverage')?['coverage']:[])]:[])];
+    if([...u.searchParams.keys()].some(k=>!required.includes(k)||u.searchParams.getAll(k).length!==1)||required.some(k=>!u.searchParams.get(k))||u.pathname==='/f-draft/source-functions'&&(u.searchParams.has('owners')&&u.searchParams.get('owners')!=='1'||u.searchParams.has('coverage')&&u.searchParams.get('coverage')!=='1'))return json({error:'invalid-geometry-query'},400);
     if(typeof sourceProvider!=='function')return json({error:'source-geometry-unavailable'},404);
     const q=Object.fromEntries(u.searchParams);if(u.pathname==='/f-draft/frontage')q.frontage='1';if(u.pathname==='/f-draft/engine-snapshot')q.engineSnapshot='1';if(u.pathname==='/f-draft/alternatives')q.alternatives='1';if(u.pathname==='/f-draft/waterfront')q.waterfront='1';if(u.pathname==='/f-draft/frontage-pattern')q.frontagePattern='1';if(u.pathname==='/f-draft/source-functions')q.functions='1';const value=await manager.readDistrictGeometry(req,q,sourceProvider(q.districtId));
     const bytes=JSON.stringify(value),etag='"'+sha(value)+'"';
