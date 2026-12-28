@@ -5056,6 +5056,9 @@ function applyOfficialHome(data,ctx){
  destinations();refresh();lastPaint='';
  return true
 }
+function officialHomeReadIdle(){
+ return !document.hidden&&!path.length&&!paused()&&!streetMovementInput(stick,down).some(Boolean)
+}
 async function loadOfficialHomeBuild(lot,n,ordinary,ordinaryArt,restart=null){
  if(n!==floor||lot.use!=='residential')return false;
  const binding=officialHomeBinding();
@@ -5068,11 +5071,13 @@ async function loadOfficialHomeBuild(lot,n,ordinary,ordinaryArt,restart=null){
  const current=()=>officialHomeRead===read&&room===ordinary&&sameOfficialHome(read.binding);
  const ready=()=>{
   if(!current())return false;
-  if(path.length||x!==ordinary.exit[0]||y!==ordinary.exit[1])read.returnPose=null;
-  if(!document.hidden&&!path.length&&!paused())return true;
+  if(path.length||streetMovementInput(stick,down).some(Boolean)||x!==ordinary.exit[0]||y!==ordinary.exit[1])read.returnPose=null;
+  if(officialHomeReadIdle())return true;
   // A finished reply is never kept while movement/UI is active. Recheck
   // the original room/lease at a quiet frame and make one fresh GET instead.
-  if(!restart)read.waiting=true;
+  // A resumed read can also be interrupted, e.g. by the backpack.
+  // Keep only the current room/right's waiting intent, never its old reply.
+  read.waiting=true;
   return false
  };
  try{
@@ -5093,7 +5098,7 @@ function resumeOfficialHomeRead(){
  const read=officialHomeRead;
  if(!read)return;
  if(room!==read.ordinary||!sameOfficialHome(read.binding)){officialHomeRead=null;return}
- if(!read.waiting||document.hidden||path.length||paused())return;
+ if(!read.waiting||!officialHomeReadIdle())return;
  return loadOfficialHomeBuild(read.lot,floor,read.ordinary,read.ordinaryArt,read)
 }
 function editOfficialHome(){
