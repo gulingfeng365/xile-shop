@@ -60,7 +60,21 @@ export function proveStaticTransfer(world,{city,routeKey,stopName,metroName,maxN
   if(!Number.isSafeInteger(maxNodes)||maxNodes<1||maxNodes>5000)throw new RangeError('transfer budget');
   const ends=readTransferEndpoints(world,city,routeKey,stopName,metroName);
   if(!ends)return failed('original-station-or-berth-unverified');
-  const {bus,metro,cityId}=ends,from=bus.point,to=metro.point;
+  return transferPath(world,ends,ends.bus.point,ends.metro.point,maxNodes,true);
+}
+// A footway-to-footway candidate does not stand in for either real stop.
+// Both points must stay on the exact original stop blocks and be nearby.
+export function proveTransferFootways(world,{city,routeKey,stopName,metroName,from,to,maxNodes=3500}){
+  if(!Number.isSafeInteger(maxNodes)||maxNodes<1||maxNodes>5000)throw new RangeError('transfer budget');
+  const ends=readTransferEndpoints(world,city,routeKey,stopName,metroName);
+  if(!ends||!point(from)||!point(to)||world.at(...from)?.key!==ends.bus.tileKey||world.at(...to)?.key!==ends.metro.tileKey||
+     Math.hypot(from[0]-ends.bus.point[0],from[1]-ends.bus.point[1])>192||Math.hypot(to[0]-ends.metro.point[0],to[1]-ends.metro.point[1])>192)
+    return failed('original-footway-scope-unverified');
+  const proof=transferPath(world,ends,from,to,maxNodes,false,8);
+  return proof.status==='static-transfer-walking'?{...proof,status:'static-between-footways-only'}:proof;
+}
+function transferPath(world,ends,from,to,maxNodes,allowRoadFallback,cell=12){
+  const {bus,metro,cityId}=ends;
   if(Math.abs(bus.i-metro.i)+Math.abs(bus.j-metro.j)>2)return failed('bounded-neighborhood-exceeded');
   const keys=new Set();
   for(let i=Math.min(bus.i,metro.i);i<=Math.max(bus.i,metro.i);i++)for(let j=Math.min(bus.j,metro.j);j<=Math.max(bus.j,metro.j);j++){
@@ -80,7 +94,7 @@ export function proveStaticTransfer(world,{city,routeKey,stopName,metroName,maxN
     };
     if(!passable(...from)||!passable(...to))return failed('entrance-ground-unverified');
     const edgePassable=(x,y,u,v)=>sweep([x,y],[u,v],p=>passable(...p));
-    const guide=findFootPath(from,to,{width:world.w,cell:12,maxNodes,passable,edgePassable,costAt:(x,y)=>Math.max(0,pedestrianWalkingPenalty(world.at(x,y),x,y)||0)});
+    const guide=findFootPath(from,to,{width:world.w,cell,maxNodes,passable,edgePassable,costAt:(x,y)=>Math.max(0,pedestrianWalkingPenalty(world.at(x,y),x,y)||0)});
     if(!guide?.length)return failed('bounded-path-unverified');
     const path=[from,...guide,to].filter((p,i,a)=>!i||!same(p,a[i-1])),tileTrace=[];
     let roadSamples=0,length=0;
@@ -99,7 +113,7 @@ export function proveStaticTransfer(world,{city,routeKey,stopName,metroName,maxN
       formalArrival:false,busOperation:null,metroOperation:null,boardingPermission:null,fares:null};
   }
   const strict=attempt(false);
-  return strict.status==='static-transfer-walking'?strict:attempt(true);
+  return strict.status==='static-transfer-walking'||!allowRoadFallback?strict:attempt(true);
 }
 export function scanCityTransfers(world,{maxPairs=4,maxNodes=3500}={}){
   if(!Number.isSafeInteger(maxPairs)||maxPairs<1||maxPairs>12)throw new RangeError('transfer pair budget');
