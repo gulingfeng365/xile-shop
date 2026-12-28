@@ -149,3 +149,23 @@ test('only the current traffic owner can resume a late driver, with no stale acc
   assert.equal(r.c.wire.reason,'unavailable');assert.equal(r.drive.stats.reanchored,0);
  }
 });
+
+test('changes accepted just before the timer dirty the next broadcast exactly once',()=>{
+ for(const fast of [false,true]){
+  const r=run({fast});
+  assert.equal(r.input(r.c,gas),true);
+  r.advance(39);assert.equal(r.input(r.c,gas),true);
+  r.advance(39);assert.equal(r.input(r.c,gas),true);
+  const frame=r.c.actor.vehicleFrame,n=r.frames.length;
+  assert.ok(n>=2);
+  r.advance(2);
+  assert.equal(r.drive.tick(r.region),true);
+  assert.equal(r.c.actor.vehicleFrame,frame);
+  assert.equal(r.frames.length,n);
+  assert.equal(r.drive.tick(r.region),false);
+  assert.equal(r.input(r.c,gas),true);
+  assert.equal(r.drive.tick(r.region),true);
+  assert.equal(r.input(r.c,gas),true);
+  assert.equal(r.drive.tick(r.region),false);
+ }
+});

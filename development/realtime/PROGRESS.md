@@ -351,3 +351,9 @@ node --test --test-isolation=none test/load-summary.test.mjs 7/7。只归档实�
 接续 6ed02cf7。原回环测试仅比较全局收尾数字和每阶段可见人数峰值，漏掉了静止者收到的最后视野。fixtures/load/{audience,clients,host,summary}.mjs 在两套混合负载中按既定角色及地理分组独立检查每个连接。活动期间 500 名队员中的直接互动标志和旁观者分开，不能从接近推断报名。只统计投影数、匿名合计、错差、越区、标志、掉线和重复。入散场的分批切换及额外一秒传输缓冲单报过渡次数，结束后无条件再核验全部连接，包含无新位置包的观察者。原热区协议与业务系统均未改动。
 
 CITY_NATIONAL=1 node --test --test-isolation=none test/{load-audience,load-summary,load-wave,public-floor}.test.mjs 17/17。合成受控视野覆盖每阶段 1,000 份，注入外来别名、错层、漏数、重影、串组及未重连均能标记。前批 8621fb1c 无逐端采样，继续按原证据解读。待在后续混合测试实测此项，退回前一测试版本不影响正式服务。
+
+## S2/S5 · LIFE-02/03、MASS-07 车辆画面通知 · 19:30 UTC
+
+接续 f367c39c。刚好在广播前到达的输入可能已经推进原交通方帧号，随后定时器距离上次处理只有几毫秒，漏报这一轮变更。test/driving.test.mjs 在 39、78 毫秒收到两次输入，第 80 毫秒原实现返回 false，已复现。src/driving.mjs 合并两次获批变化供下一轮广播，重复的定时器和未改变的帧均不重复发出。未加物理子步、控制权、交通结算或共享入口。
+
+CITY_NATIONAL=1 node --test --test-isolation=none test/{driving,route,region,channel,load-wave,load-audience}.test.mjs 25/25，覆盖两档预算。可退回上一通知逻辑。下一步带逐端审计复跑千人混合测试，车辆显示间隔与业务效果待独立核验。

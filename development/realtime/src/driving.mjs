@@ -56,12 +56,16 @@ export class DriveSteps{
  }
  accept(area,c,q,at){
   if(!valid(q)||!this.ready(c)||!Number.isFinite(at))return false;
+  const previous=c.actor.vehicleFrame;
   let s=this.active.get(c);
   if(!s){
    s={trip:c.actor.trip,seat:c.actor.seatVersion,at,control:still,until:at};
    this.active.set(c,s);
   }else if(!this.advance(area,c,s,at,true))return false;
   if(c.frozen)return area.send(c,{type:'freeze',generation:c.generation,version:c.actor.owner,seq:q.seq,reason:'transfer'});
+  // An input can consume a whole step just before the broadcast timer.
+  // Preserve that owner's frame until the timer sees it, coalescing repeats.
+  if(previous!==c.actor.vehicleFrame)s.changed=true;
   if(q.brake&&!s.control.brake){
    this.stats.brakes++;this.urgent(c,'brake',at);
   }
@@ -114,7 +118,8 @@ export class DriveSteps{
     }else if(c.frozen)this.remove(c);
     else if(s.at>=s.until&&c.actor.speed===0)this.active.delete(c);
    }catch{area.close(c,'unavailable');this.remove(c);dirty=true}
-   if(s.at>before)dirty=true;
+   if(s.changed||s.at>before)dirty=true;
+   s.changed=false;
   }
   return dirty;
  }
