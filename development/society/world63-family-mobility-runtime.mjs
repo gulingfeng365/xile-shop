@@ -5,7 +5,7 @@ import {familyVehiclePath,createFamilyVehicleGateway,familyGatewayAuthority} fro
 import {createFamilyService,familyServiceAuthority} from './world63-family-mobility-service.mjs';
 import {familyVehicleReadAuthority} from './world63-family-vehicle-feed-core.mjs';
 import {createNationalVehicleRegister} from './world63-family-vehicle-feed-national.mjs';
-import {createFamilyHandoff,familyHandoffAuthority,familyHandoffPath} from './world63-family-mobility-handoff.mjs';
+import {createFamilyHandoff,hasFamilyDrivingGrant,familyHandoffAuthority,familyHandoffPath} from './world63-family-mobility-handoff.mjs';
 import {createFamilyFinance,familyFinanceAuthority,familyFinancePath} from './world63-family-mobility-loans.mjs';
 import {readFamilyLicence,licensedAssignment} from './world63-family-mobility-rights.mjs';
 import {assignedFamilyUse} from './world63-family-mobility-assignment.mjs';
@@ -37,7 +37,7 @@ export function createFamilyVehicleRuntime({site,bank=site,manifestId,readModes,
    !manifestId||manifestId.length>128||manifestId.trim()!==manifestId||
    [readModes,readFrame,readServices].some(f=>f!=null&&typeof f!=='function')||readServices&&!projectionProof)return null;
  const readAssignment=licensedAssignment(assignedFamilyUse(manifestId));
- const readAccess=async(env,subject)=>{
+ const readAccess=async(env,subject,identity)=>{
   const db=env.XILE_DB,q={...subject,manifestId};
   const family=await readFamily(db,q);
   const m=family?.members.find(p=>p.ordinal===q.ordinal&&p.sourceKind==='player'&&p.sourceKey===q.uid&&p.stateHash===q.stateHash);
@@ -46,7 +46,8 @@ export function createFamilyVehicleRuntime({site,bank=site,manifestId,readModes,
   const modes=readModes?await readModes(env,subject):['walk'];
   const selection=licence&&await readAssignment(env,subject);
   return {...q,verified:true,canRead:true,canPurchase:false,availableModes:modes,
-   canDrive:!!selection?.licence&&selection.driverOrdinal===q.ordinal&&selection.expires>q.worldMs};
+   licenceRemainingMs:licence?licence.until-q.worldMs:null,
+   canDrive:await hasFamilyDrivingGrant(env,identity,selection,drive,familyHandoffAuthority)};
  };
  // Only the owner's private snapshot pass can request a demand projection.
  // The signed map can receive a count for its own household, never a list

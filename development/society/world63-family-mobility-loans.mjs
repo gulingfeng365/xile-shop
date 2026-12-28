@@ -1,7 +1,8 @@
 // Use the native Youdan Bank quote and collection schedule. No loan
 // formula, alternate wallet or cash advance endpoint in this module.
 import {readVehicleLoanQuote} from './world63-family-mobility-demand.mjs';
-import {readMarketSelection,familyMarketOffice,takeStock} from './world63-family-mobility-market.mjs';
+import {readMarketSelection,familyMarketOffice,takeStock,playerBankTerms,withdrawFamilyOrder} from './world63-family-mobility-market.mjs';
+import {fleet} from '../../site/city2d-fleet.js';
 import {prepareFamilyTrade} from './world63-family-mobility.mjs';
 import {confirmFooting} from './world63-family-mobility-footing.mjs';
 import {playerParkingQuotes,parkingReplay} from './world63-family-mobility-parking.mjs';
@@ -72,29 +73,33 @@ export function originalBankReader(bank,request,env){
 
 function lender(q,readLoan){
  return async({household:h,offer,terms,deposit})=>{
-  ok(terms.kind==='bank'&&terms.consent===true&&terms.holdTitle===true&&money(terms.maximumInterest)&&
-   money(terms.principal)&&terms.principal<=1000&&[4,8,12].includes(terms.weeks));
+  ok(playerBankTerms(terms));
   let source;
   const quote=await readVehicleLoanQuote({householdId:q.householdId,now:q.worldMs,
    price:offer.total,savings:h.cash,cashReserve:h.protectedReserve,weeks:terms.weeks,
    readLoan:async input=>(source=await readLoan(input))});
-  ok(quote&&quote.principal===terms.principal&&source.deposit===deposit&&
-    quote.totalDue-quote.principal<=terms.maximumInterest);
+  if(!quote||quote.principal!==terms.principal||source.deposit!==deposit||
+     quote.totalDue-quote.principal>terms.maximumInterest)throw new FamilyOfferDeclined('银行报价超出原申请范围');
   const {principal,down,peak,termWeeks,totalDue}=quote;
   const {installment,lastInstallment,periods}=source.quote;
   return {kind:'bank',principal,down,peak,termWeeks,totalDue,installment,lastInstallment,periods,aprBps:1200};
  };
 }
 async function latestApproval(db,q){
- return read(db,`SELECT approval,json_extract(terms,'$.finance.kind') funding FROM world63_family_market_v1 a
+ const row=await read(db,`SELECT approval,json_extract(terms,'$.finance.kind') funding,
+   json_extract(terms,'$.model') model,json_extract(terms,'$.listing') listing FROM world63_family_market_v1 a
   WHERE a.epoch_id=? AND a.epoch_at=? AND a.ordinal=? AND a.cid=? AND a.generation=? AND a.manifest_id=?
-   AND a.household_id=? AND a.source_kind='player' AND a.issued_ms<=? AND a.until_ms>?
+   AND a.household_id=? AND a.source_kind='player' AND issued_version<=? AND a.issued_ms<=? AND a.until_ms>?
    AND NOT EXISTS(SELECT 1 FROM world63_family_market_cancel_v1 c WHERE c.approval=a.approval)
    AND NOT EXISTS(SELECT 1 FROM world63_family_stock_sales_v1 s WHERE s.approval=a.approval)
-  ORDER BY seq DESC LIMIT 1`,q.epochId,q.epochAt,q.ordinal,q.cid,q.generation,q.manifestId,q.householdId,q.worldMs,q.worldMs);
+  ORDER BY seq DESC LIMIT 1`,q.epochId,q.epochAt,q.ordinal,q.cid,q.generation,q.manifestId,q.householdId,q.worldVersion,q.worldMs,q.worldMs);
+ if(!row)return null;
+ const actionRef=await digest(['family-voluntary-withdrawal-v1',q.epochId,q.epochAt,q.manifestId,q.householdId,q.ordinal,
+   q.uid,q.cid,q.generation,row.approval]);
+ const name=(row.listing===null?'新车 · ':'二手车 · ')+fleet[row.model][0];
+ return {...row,withdrawal:{name,actionRef}};
 }
-async function purchase(db,q,readLoan){
- const row=await latestApproval(db,q);
+async function purchase(db,q,readLoan,row){
  if(!row)return null;
  ok(!row.funding||row.funding==='bank');
  const s=await readMarketSelection(db,q,row.approval,familyMarketOffice,row.funding?lender(q,readLoan):null);
@@ -181,8 +186,12 @@ async function replay(db,q,ref){
  return !!await read(db,`SELECT 1 posted FROM world63_family_vehicle_checkout_v1
    WHERE actor=? AND request_id=? AND cid=? AND generation=? AND epoch_id=? AND epoch_at=?
    UNION ALL SELECT 1 FROM ${payments} p JOIN ${links} c USING(loan_id,actor)
-   WHERE p.actor=? AND p.action_ref=? AND c.cid=? AND c.generation=? LIMIT 1`,
-  q.uid,'family-order-'+ref,q.cid,q.generation,q.epochId,q.epochAt,q.uid,ref,q.cid,q.generation);
+   WHERE p.actor=? AND p.action_ref=? AND c.cid=? AND c.generation=?
+   UNION ALL SELECT 1 FROM world63_family_market_cancel_v1 d JOIN world63_family_market_v1 a USING(approval)
+   WHERE d.evidence=? AND a.epoch_id=? AND a.epoch_at=? AND a.manifest_id=? AND a.household_id=? AND a.ordinal=?
+    AND a.cid=? AND a.generation=? AND a.source_kind='player' LIMIT 1`,
+  q.uid,'family-order-'+ref,q.cid,q.generation,q.epochId,q.epochAt,q.uid,ref,q.cid,q.generation,
+  'self-'+ref,q.epochId,q.epochAt,q.manifestId,q.householdId,q.ordinal,q.cid,q.generation);
 }
 export function createFamilyFinance({bank,manifestId,readPeers,mapLink=false}={},authority){
  if(authority!==familyFinanceAuthority||!bank?.fetch||!manifestId||typeof readPeers!=='function')return null;
@@ -199,6 +208,14 @@ export function createFamilyFinance({bank,manifestId,readPeers,mapLink=false}={}
   const posted=async()=>ref&&(await replay(db,q,ref)||await parkingReplay(db,q,ref));
   if(await posted())return done(true);
   try{
+   const approved=await latestApproval(db,q);
+   // A signed viewer can withdraw without obtaining a new bank offer,
+   // buying a parking permit, or moving back to the dealership.
+   if(ref&&approved?.withdrawal.actionRef===ref){
+    const result=await withdrawFamilyOrder(db,{...q,sourceKind:'player'},
+     {approval:approved.approval,evidence:'self-'+ref},familyMarketOffice);
+    return done(result.replayed);
+   }
    const invoices=await playerParkingQuotes(db,q);
    const invoice=ref&&invoices.find(x=>x.view.actionRef===ref);
    if(invoice){
@@ -206,6 +223,7 @@ export function createFamilyFinance({bank,manifestId,readPeers,mapLink=false}={}
     return done(false);
    }
    const extras=invoices.length?{parking:invoices.map(x=>x.view)}:{};
+   if(approved)extras.withdrawal=approved.withdrawal;
    const current=await debt(db,q,readLoan);
    if(current){
     if(!ref)return reply({bill:current.bill,offer:null,...extras});
@@ -213,11 +231,12 @@ export function createFamilyFinance({bank,manifestId,readPeers,mapLink=false}={}
     await pay(db,q,current,choice);
    }else{
     let order;
-    try{order=await purchase(db,{...q,peers:await readPeers(env,subject)},readLoan)}
+    try{order=await purchase(db,{...q,peers:await readPeers(env,subject)},readLoan,approved)}
     catch(error){
-     // A separate, as-yet-unpaid permit can be the reason the dealer
-     // has no usable order. Keep the independent invoice accessible.
-     if(!ref&&invoices.length&&error instanceof FamilyOfferDeclined)return reply({bill:null,offer:null,...extras});
+     // An unavailable sale must not hide a separate invoice or force
+     // the applicant to obtain a new quote just to withdraw.
+     if(!ref&&approved&&error instanceof FamilyOfferDeclined)
+      return reply({bill:null,offer:null,...extras},invoices.length?200:409);
      throw error;
     }
     if(mapLink===true&&order&&ref!==order.offer.actionRef){

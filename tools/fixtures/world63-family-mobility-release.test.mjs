@@ -94,9 +94,24 @@ if(process.env.ESBUILD_BIN&&process.env.MINIFLARE_MODULE)test('compiled owner Wo
  assert.equal((await call(path,null,'')).status,401);
  assert.equal((await call(path+'/dispatch')).status,404);
  assert.equal((await call(path+'/grant')).status,404);
- assert.equal((await view(path)).summary.registered,0);
+ const signed=(await view(path)).summary;
+ assert.equal(signed.registered,0);assert.equal(signed.licenceRemainingMs,86400000);
+ assert.deepEqual(signed.modes,['walk']);
+ for(const k of ['playerOrder','withdrawal'])assert.equal((await call(path+'/'+k,{})).status,404);
+ const unspent=await view(finance),before=await s.read();
+ const withdraw=unspent.withdrawal.actionRef;
+ assert.notEqual(withdraw,unspent.offer.actionRef);
+ assert.equal((await confirm(withdraw)).status,200);
+ assert.deepEqual(await view(finance),{bill:null,offer:null});
+ assert.deepEqual(await s.read(),before);
+ Object.assign(s.files.playerOrder,{approval:'replacement-application',receipt:'replacement-application'});
+ assert.equal((await s.publish()).status,'recorded');
+ assert.deepEqual(await (await confirm(withdraw)).json(),{ok:true,replayed:true});
+ assert.equal((await confirm(unspent.offer.actionRef)).status,409);
+ assert.deepEqual(await s.read(),before);
  await s.atDealer();
- const {offer}=await view(finance);
+ const {offer,withdrawal}=await view(finance);
+ assert.notEqual(offer.actionRef,unspent.offer.actionRef);assert.notEqual(withdrawal.actionRef,withdraw);
  assert.ok(offer.footing);
  const {x,y}=await db.prepare('SELECT x,y FROM world63_formal_motion_heads WHERE subject_key=?').bind(s.uid).first();
  const beat=async()=>{assert.equal((await call(base+'/presence',{room:'street',x,y,vehicle:false})).status,200)};
@@ -111,6 +126,8 @@ if(process.env.ESBUILD_BIN&&process.env.MINIFLARE_MODULE)test('compiled owner Wo
  assert.equal((await (await confirm(offer.actionRef)).json()).replayed,true);
  const first=await s.read();
  assert.equal(first.stock,1);assert.equal(first.loans,1);assert.equal(first.liens,1);
+ assert.equal((await confirm(withdrawal.actionRef)).status,409);
+ assert.deepEqual(await s.read(),first);
  assert.equal((await view(path)).summary.parked,1);
  const {quotePlayerSpace}=await import('../../development/society/world63-family-mobility-parking-fixture.mjs');
  await quotePlayerSpace(s);
@@ -125,6 +142,6 @@ if(process.env.ESBUILD_BIN&&process.env.MINIFLARE_MODULE)test('compiled owner Wo
  assert.equal(final.car,first.car);assert.equal(final.stock,1);assert.equal(final.paid,51);assert.equal(final.payments,1);
  assert.equal(final.deposit,first.deposit-fee.amount-final.paid);
  assert.deepEqual((await db.prepare('PRAGMA foreign_key_check').all()).results,[]);
- t.diagnostic(JSON.stringify({loaded:12,staleRefused:true,oneLoan:true,oneParked:true,parkingFee:fee.amount,periods:final.payments,
+ t.diagnostic(JSON.stringify({loaded:12,licence:true,oneWithdrawal:true,staleRefused:true,oneLoan:true,oneParked:true,parkingFee:fee.amount,periods:final.payments,
   sameTitle:final.car===first.car,privateDispatcher:true}));
 });

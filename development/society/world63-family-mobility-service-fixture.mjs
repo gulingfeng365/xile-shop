@@ -33,7 +33,7 @@ export function serviceFixture(f,s){
  const channels=[bind('licence',familyLicenceOffice),bind('vacancy',familyTitleOffice),
   bind('parking',familyParkingOffice),bind('opportunity',familyMarketOffice),
   bind('underwriting',familyDealerOffice),bind('debit',familyDebitOffice),bind('parkingPayment',familyParkingPaymentOffice),
-  bind('nonEarner',familyPeriodOffice)];
+  bind('nonEarner',familyPeriodOffice),bind('withdrawal',familyMarketOffice)];
  const mount=(readers=channels)=>createFamilyVehicleRuntime({site:bank,manifestId:f.manifestId,channels:readers},familyRuntimeAuthority);
  const {service,worker}=mount();
  const apply=(row,kind,receipt=files.get(row.ordinal)[kind].receipt)=>

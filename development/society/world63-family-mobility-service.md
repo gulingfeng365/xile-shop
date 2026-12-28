@@ -13,7 +13,8 @@ import {createFamilyVehicleRuntime,familyRuntimeAuthority} from './world63-famil
 const licence = bindFamilySource('licence', readVerifiedLicenceReceipt, familyLicenceOffice)
 const runtime = createFamilyVehicleRuntime({
   site, bank, manifestId, mapLink: true,
-  channels: [licence, parking, parkingPayment, vacancy, nonEarner, opportunity, underwriting, debit, route, sharing, care, workshop]
+  channels: [licence, parking, parkingPayment, vacancy, nonEarner, opportunity, playerOrder, withdrawal,
+    underwriting, debit, route, sharing, care, workshop]
 },familyRuntimeAuthority)
 const {worker,service} = runtime
 
@@ -35,6 +36,8 @@ await service.advance(env,{kind:'drive',limit:1})
 | parkingPayment | familyParkingPaymentOffice | 仅纯 NPC 家庭。独立核实申请人对一张[市政停车账单](world63-family-mobility-parking.md)的支出批准、确切金额和生活保留金。 |
 | nonEarner | familyPeriodOffice | 独立核验[尚未开户的未成年成员](world63-family-mobility-dependants.md)在指定完整期间确无收入。不能代替车籍方的无车证明。 |
 | opportunity | familyMarketOffice | 已批准的 NPC 家庭决策规则、完整工资期、生活保留金与必要出行缺口。仅接纳纯 NPC 家庭，排除玩家。 |
+| playerOrder | familyMarketOffice | 只接受本人自愿提交的单笔[原车行申请](world63-family-mobility-market.md)。登记意愿时不扣款、不占车、不放贷。 |
+| withdrawal | familyMarketOffice | 在原申请人和家庭范围内撤回尚未成交的玩家或 NPC 原单。保留原申请和授信历史，解除待购任务。 |
 | underwriting | familyDealerOffice | 由借款申请按 grantRef 独立读取。核实签约主体、同意、期限、首付缺口、利息上限、本息与出资车行可用资金。不能单独触发签约。 |
 | debit | familyDebitOffice | 借款人用原合同和授权版本撤回或恢复自动扣款。保留原车和未偿债务。 |
 | route | familyRouteOffice | 同一车主、车辆、原活动、交通许可、路径及合法目的车位。每次由原运动事件推进。 |
@@ -42,7 +45,15 @@ await service.advance(env,{kind:'drive',limit:1})
 | care | familyCareOffice | 纯 NPC 家庭的[自愿出售、保养或到期续保](world63-family-mobility-aftercare.md)。只许原车主提交本人委托。 |
 | workshop | familyShopOffice | 车行、维修厂或保险方的独立凭证。仅在委托内读取，须和原车、报价、委托号及期限逐项一致。 |
 
-购车服务取 `automaticPurchaseApproved, completePeriod, budgetApproved, stockVerified, travelVerified` 五项真值，以及 `driverOrdinal, from, closedAt, until, budget, need, maxPrice`。一次申请只接纳 1 至 8 个独立核验的 `offers`。每项含原交易的 `city, model, listing, stockRef, bayKey, monthlyFuel, serviceVisitsPerYear, operatingEstimateRef, finance`，新车无 listing，全款无 finance。字段规则见 [市场](world63-family-mobility-market.md) 与 [分期](world63-family-mobility-credit.md)。
+### 本人申请与未成交撤回
+
+车行持有方用 `service.apply(env,{kind:'playerOrder',ordinal,receipt})` 接收一份原始申请。原单须有 `approval===receipt`、本人 `uid`、`personalConfirmation:true`、`consent:true`、已核预算、结算周期、出行需要、具体库存和费用。拒绝模型结果及自动代购。`payment:'cash'` 不能附带贷款。`payment:'bank'` 只能附本人同意、限制转让的原行贷款，额度 20 至 1000，期限 4、8 或 12 个自然周，利息上限为非负整数。写入后由本人在地图查看[原行报价与条款](world63-family-mobility-loans.md)，到店再次确认才能成交。
+
+持有方撤回用 `service.apply(env,{kind:'withdrawal',ordinal,receipt})`。独立回执须含 `approval` 原单号、`consent:true` 和 `withdrawalApproved:true`，玩家还须核实 `uid` 和 `personalConfirmation:true`。撤回凭据不得重复用于其他订单，`self-` 前缀留给本人页面。玩家可在车款中展开撤回说明，再按“确定撤回”。不要求到店，网页只回传独立的 `actionRef`。原车、已付停车费和已签贷款都不变。同一原单重送不能重启已撤回任务，重新申请需要新凭证。
+
+### NPC 购车
+
+NPC 购车服务取 `automaticPurchaseApproved, completePeriod, budgetApproved, stockVerified, travelVerified` 五项真值，以及 `driverOrdinal, from, closedAt, until, budget, need, maxPrice`。一次申请只接纳 1 至 8 个独立核验的 `offers`。每项含原交易的 `city, model, listing, stockRef, bayKey, monthlyFuel, serviceVisitsPerYear, operatingEstimateRef, finance`，新车无 listing，全款无 finance。字段规则见 [市场](world63-family-mobility-market.md) 与 [分期](world63-family-mobility-credit.md)。
 
 系统复查原库存报价、实际工资、存款、保留金、已有车、可替代行程、驾驶资格和两处物理车位。仅在合格选项间按原车总价、12 个月用车成本、合同总利息之和择低，同价按库存编号排序。读取故障整单停止。全款或分期申请与相应授信在同一批次提交。`queued` 仅表示待到店，之后仍须通过原运动和交易核验。`held` 不签约。相同原单可安全重送。
 
@@ -55,6 +66,8 @@ await service.advance(env,{kind:'drive',limit:1})
 ```sh
 export CITY_NATIONAL=1 FAMILY_MOBILITY_INTEGRATION=1
 node development/society/world63-family-mobility-service.test.mjs
+node development/society/world63-family-mobility-orders.test.mjs
+node tools/world63-family-mobility-loans-browser.mjs
 FAMILY_NPC_ALL_CITIES=1 node development/society/world63-family-mobility-nationwide.test.mjs
 ```
 

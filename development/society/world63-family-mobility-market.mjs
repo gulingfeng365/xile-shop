@@ -17,7 +17,7 @@ export const familyMarketOffice=Symbol('approved household decisions and stock')
 const orders='world63_family_market_v1',withdrawals='world63_family_market_cancel_v1';
 const clean=(table,key)=>[
  `CREATE TRIGGER ${table}_insert BEFORE INSERT ON ${table}
-  WHEN EXISTS(SELECT 1 FROM ${table} WHERE ${key}=NEW.${key})
+  WHEN EXISTS(SELECT 1 FROM ${table} WHERE ${key}=NEW.${key}${table===withdrawals?' OR evidence=NEW.evidence':''})
   BEGIN SELECT RAISE(ABORT,'family_market_duplicate'); END`,
  ...['UPDATE','DELETE'].map(op=>`CREATE TRIGGER ${table}_no_${op} BEFORE ${op} ON ${table}
   BEGIN SELECT RAISE(ABORT,'family_market_history'); END`)
@@ -31,7 +31,7 @@ export const familyMarketSchema=Object.freeze([
   terms TEXT NOT NULL CHECK(json_valid(terms)))`,
  `CREATE INDEX world63_family_market_by_member_v1 ON ${orders}(epoch_id,epoch_at,ordinal,seq)`,
  `CREATE INDEX world63_family_market_queue_v1 ON ${orders}(epoch_id,epoch_at,source_kind,seq)`,
- `CREATE TABLE ${withdrawals}(approval TEXT PRIMARY KEY NOT NULL REFERENCES ${orders}(approval),evidence TEXT NOT NULL)`,
+ `CREATE TABLE ${withdrawals}(approval TEXT PRIMARY KEY NOT NULL REFERENCES ${orders}(approval),evidence TEXT NOT NULL UNIQUE)`,
  ...clean(orders,'approval'),...clean(withdrawals,'approval'),
  `CREATE TRIGGER world63_family_market_keep_seq_v1 BEFORE INSERT ON ${orders}
    WHEN NEW.seq>0 AND EXISTS(SELECT 1 FROM ${orders} WHERE seq=NEW.seq)
@@ -50,6 +50,8 @@ const ok=(value,msg='家庭购车授权不完整')=>{if(!value)throw new FamilyO
 const read=(db,sql,...a)=>db.prepare(sql).bind(...a).first();
 const code=x=>typeof x==='string'&&/^[a-zA-Z0-9][a-zA-Z0-9:_-]{0,127}$/.test(x);
 const nat=x=>Number.isSafeInteger(x)&&x>=0;
+export const playerBankTerms=t=>t?.kind==='bank'&&t.consent===true&&t.holdTitle===true&&
+ nat(t.maximumInterest)&&nat(t.principal)&&t.principal>=20&&t.principal<=1000&&[4,8,12].includes(t.weeks);
 const memberRef=m=>[m.ordinal,m.cid,m.generation,m.revision,m.stateHash];
 const day=86400000;
 const key=(q,m)=>[q.epochId,q.epochAt,q.manifestId,q.householdId,m.ordinal,m.cid,m.generation,m.sourceKind];
@@ -106,6 +108,27 @@ export async function cancelFamilyPurchase(db,{approval,evidence},authority){
  const row=await read(db,`INSERT INTO ${withdrawals} SELECT approval,? FROM ${orders} a
   WHERE approval=? AND ${unspent} RETURNING approval`,evidence,approval);
  return !!row||!!await read(db,`SELECT 1 ok FROM ${withdrawals} WHERE approval=? AND evidence=?`,approval,evidence);
+}
+
+// A withdrawal is only for an unspent application. It never unwinds a
+// vehicle title, loan or fee. The receipt must be unique across applications.
+export async function withdrawFamilyOrder(db,q,{approval,evidence},authority){
+ ok(authority===familyMarketOffice&&code(approval)&&code(evidence)&&approval!==evidence);
+ const family=await readFamily(db,q),m=family?.members.find(v=>v.ordinal===q.ordinal);
+ ok(m&&m.cid===q.cid&&m.generation===q.generation&&m.sourceKind===q.sourceKind&&m.lifeState==='active'&&
+  (!q.eventFamily||sameFamilySnapshot(db,q.eventFamily,family)));
+ if(m.sourceKind==='player')ok(m.sourceKey===q.uid&&m.revision===q.revision&&m.stateHash===q.stateHash);
+ else ok(m.sourceKind==='generated-npc'&&q.eventFamily);
+ const civil=familyCivilFence(db,family);
+ const args=[approval,...key(q,m),q.worldVersion,q.worldMs];
+ const original=`a.approval=? AND ${where} AND issued_version<=? AND issued_ms<=?`;
+ const row=await read(db,`INSERT INTO ${withdrawals}(approval,evidence)
+  SELECT a.approval,? FROM ${orders} a WHERE ${original} AND ${unspent} AND (${civil.sql}) RETURNING approval`,
+  evidence,...args,...civil.bind);
+ if(row)return {replayed:false};
+ ok(await read(db,`SELECT 1 ok FROM ${orders} a JOIN ${withdrawals} c ON c.approval=a.approval
+  WHERE ${original} AND c.evidence=?`,...args,evidence),'原购车申请已成交或不可撤回');
+ return {replayed:true};
 }
 
 export function marketFence(q,selection){

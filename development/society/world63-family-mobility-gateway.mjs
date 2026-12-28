@@ -67,8 +67,14 @@ function project(record,pin,access){
  const total=garage?.cars?.length;
  if(garage&&(!Array.isArray(garage.cars)||!count(registered)||!count(parked)||registered>total||parked>total||
    mapVehicles!==null&&(!count(mapVehicles)||mapVehicles>total)))return null;
- return {registered,rentals:garage?total-registered:null,parked,mapVehicles,
+ const info={registered,rentals:garage?total-registered:null,parked,mapVehicles,
   modes:travelOptions(access.availableModes,!!total&&access.canDrive===true)};
+ if(Object.hasOwn(access,'licenceRemainingMs')){
+  const ms=access.licenceRemainingMs;
+  info.licenceRemainingMs=count(ms)&&ms>0?ms:null;
+  if(!info.licenceRemainingMs)info.modes=travelOptions(access.availableModes,false);
+ }
+ return info;
 }
 
 // Both services are restricted to the same host, session and committed
@@ -108,7 +114,7 @@ export function createFamilySessionHandler(operation,serve,capability){
     return result.ok&&result.head?.lastRequest===requestId?current:null;
    };
    const response=await serve(env,identity,input,request);
-   if(post||!response.ok)return response;
+   if(post||!response.ok&&operation!=='finance')return response;
    const {pin,subject}=identity;
    // Confirm the same viewer still belongs to the household. Never send
    // an account, a home bay, a title, a balance or mobility proof in JSON.
@@ -128,7 +134,7 @@ export function createFamilyVehicleGateway({readAccess,readRegistry,readBasis}={
  const checkout=createFamilyCheckout({readBasis},familyCheckoutAuthority);
  return createFamilySessionHandler('purchase',async (env,{pin,subject,clock,motion},input)=>{
    const {uid}=subject;
-   const access=await readAccess(env,subject);
+   const access=await readAccess(env,subject,{pin,subject,clock,motion});
    if(!same(access,subject)||access.verified!==true||access.canRead!==true||!Array.isArray(access.availableModes)||
     typeof access.manifestId!=='string'||!access.manifestId)return blocked();
    const {manifestId,city,peers}=access;

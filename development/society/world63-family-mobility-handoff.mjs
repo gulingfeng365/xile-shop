@@ -106,6 +106,17 @@ function permitted(phase,op,canDrive,frame){
  return ['preparePickup','depart','park'].includes(op);
 }
 
+// A travel plan does not yet carry the owner's key. The signed summary
+// can advertise driving only for the same live grant as the /use handler.
+export async function hasFamilyDrivingGrant(env,identity,selection,drive,capability){
+ if(capability!==familyHandoffAuthority||!selection?.licence||selection.driverOrdinal!==identity.subject.ordinal||
+  selection.expires<=identity.subject.worldMs)return false;
+ const current=await resolve(env,identity,selection,null);
+ if(!current?.canDrive||!current.atWheel)return false;
+ const card=await drive.familyDriveCard(env.XILE_DB,current.frame,drive.familyDriveAuthority);
+ return ['offered','reserved','driving'].includes(card.phase);
+}
+
 export function createFamilyHandoff({drive,readAssignment,mapLink=false}={},capability){
  if(capability!==familyHandoffAuthority||typeof readAssignment!=='function'||
    typeof drive?.familyDriveAuthority!=='symbol'||['familyDriveCard','familyDriveCommand','resumeFamilyCabin',

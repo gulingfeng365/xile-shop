@@ -96,15 +96,22 @@ try{
  }
  async function check(label){
   await visible(label);
+  const disclosure=family.locator('details:not([open]) > summary');
+  const hasWithdrawal=!!await disclosure.count();
+  if(hasWithdrawal){
+   await disclosure.click();
+   await action('确定撤回').waitFor();
+  }
   for(const [width,height] of sizes){
    await page.setViewportSize({width,height});
    await visible(label);
    await family.scrollIntoViewIfNeeded();
    assert.ok(await family.evaluate(root=>root.scrollWidth<=root.clientWidth+1&&
-    [...root.querySelectorAll('button')].every(b=>b.offsetHeight>=44&&b.getBoundingClientRect().right<=innerWidth+1)),
+    [...root.querySelectorAll('button,summary')].every(b=>b.offsetHeight>=44&&b.getBoundingClientRect().right<=innerWidth+1)),
     'family controls overflow at '+width+'px');
   }
   await page.setViewportSize({width:320,height:640});
+  if(hasWithdrawal)await family.locator('details[open] > summary').click();
  }
  await run({login,open,panel,check,page,visible,family,action,api,s,tag,sizes,worker,posts,requests,missing,errors,debug});
 }catch(error){

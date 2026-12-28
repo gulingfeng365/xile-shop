@@ -10,13 +10,15 @@ import {familyDriveSchema} from './world63-family-mobility-driving-schema.mjs';
 import {familyTrafficSchema} from './world63-family-mobility-traffic.mjs';
 import {familyRightsSchema,recordFamilyRight,familyLicenceOffice,familyParkingOffice} from './world63-family-mobility-rights.mjs';
 import {familyMarketSchema,approveFamilyPurchase,familyMarketOffice} from './world63-family-mobility-market.mjs';
+import {bindFamilySource} from './world63-family-mobility-service.mjs';
+import {createFamilyVehicleRuntime,familyRuntimeAuthority} from './world63-family-mobility-runtime.mjs';
 import {familyNpcBayIndex} from './world63-family-vehicle-feed-national.mjs';
 import {familyFeedIndexCandidates} from './world63-family-vehicle-feed-index.mjs';
 import {legalRegisteredPark} from './world63-vehicle-parking.mjs';
 import {principalMigrationDDL} from './world63-formal-npc-economy-principal.mjs';
 import {familyFinanceAuthority,familyFinancePath,familyBankCarSchema,createFamilyFinance} from './world63-family-mobility-loans.mjs';
 const day=86400000;
-export async function loansFixture({principal=600,maximumInterest=9,weeks=12,wage=8000,finance=true,extraReceipts=[]}={}){
+export async function loansFixture({principal=600,maximumInterest=9,weeks=12,wage=8000,finance=true,extraReceipts=[],pending=true}={}){
  const s=await gatewayScene(),{db,uid,env,cookie}=s;
  const from=s.head().worldMs,worldMs=from+30*day,until=worldMs+day;
  const total=quoteCar(1).total,cashLimit=total-(finance?principal:0)+5000;
@@ -47,7 +49,16 @@ export async function loansFixture({principal=600,maximumInterest=9,weeks=12,wag
   need:{serviceRef:'approved-month',slot:'work',requiredTrips:30,tripsCoveredByCurrentFleet:0,tripsCoveredByAlternatives:4,
    monthlyAlternativeCost:360},
   finance:finance?{kind:'bank',consent:true,holdTitle:true,principal,weeks,maximumInterest}:undefined};
- await approveFamilyPurchase(env.XILE_DB,q,proof,familyMarketOffice);
+ if(pending)await approveFamilyPurchase(env.XILE_DB,q,proof,familyMarketOffice);
+ const decision={...proof,uid,personalConfirmation:true,receipt:proof.approval,payment:finance?'bank':'cash'};
+ const files={playerOrder:decision};
+ const channels=['playerOrder','withdrawal'].map(kind=>bindFamilySource(kind,async(_,scope,id)=>{
+  const record=files[kind];
+  return record?.receipt===id?{...scope,...record}:null;
+ },familyMarketOffice));
+ const start=()=>createFamilyVehicleRuntime({site:bank,manifestId:'test',channels},familyRuntimeAuthority);
+ const publish=(kind='playerOrder',ordinal=m.ordinal,receipt=files[kind]?.receipt)=>
+  start().service.apply(env,{kind,receipt,ordinal});
  const handle=createFamilyFinance({bank,manifestId:'test',readPeers:async()=>[]},familyFinanceAuthority);
  const call=(ref,extra={})=>handle(new Request(origin+familyFinancePath,{
   ...(ref?{method:'POST',body:JSON.stringify({actionRef:ref,...extra})}:{}),
@@ -62,5 +73,5 @@ export async function loansFixture({principal=600,maximumInterest=9,weeks=12,wag
   (SELECT paid FROM bank_loans) paid,json_extract(e.body,'$.caravan.vehicleInstanceId') car
   FROM users u JOIN bank_accounts b ON b.user_id=u.id JOIN society_entities e ON e.entity_id=u.id AND e.kind='people'
   WHERE u.id=?`).bind(uid).first();
- return {...s,proof,handle,call,read,q,m,bank,total};
+ return {...s,proof,handle,call,read,q,m,bank,total,files,start,publish};
 }

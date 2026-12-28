@@ -1,5 +1,5 @@
 // The authenticated host supplies only a redacted summary. No titles or account IDs.
-export function renderFamilyMobility(root,{registered,rentals,parked,mapVehicles,modes,quote},confirmPurchase){
+export function renderFamilyMobility(root,{registered,rentals,parked,mapVehicles,modes,quote,licenceRemainingMs},confirmPurchase){
  const doc=root.ownerDocument;
  const section=doc.createElement('section');
  section.lang='zh-CN';
@@ -14,6 +14,16 @@ export function renderFamilyMobility(root,{registered,rentals,parked,mapVehicles
  add('p','自有 '+count(registered)+' · 租用 '+count(rentals));
  add('p','已核验停放 '+count(parked));
  add('p','地图实车 '+count(mapVehicles));
+ if(licenceRemainingMs!==undefined){
+  const status=add('div','');
+  status.style.cssText='padding:.75rem;background:white;border-radius:8px;line-height:1.65';
+  if(Number.isSafeInteger(licenceRemainingMs)&&licenceRemainingMs>0){
+   const minutes=Math.floor(licenceRemainingMs/60000),days=Math.floor(minutes/1440),hours=Math.floor(minutes/60)%24;
+   const left=[days&&days+' 天',hours&&hours+' 小时',minutes%60&&minutes%60+' 分钟'].filter(Boolean).join(' ')||'不足一分钟';
+   status.textContent='本人驾驶资格已核验。按当前游戏时间，剩余 '+left+'。'+
+    (modes.includes('car')?'本次用车已获授权，详情见“用车”。':'暂无可用的车辆授权，详情见“用车”。');
+  }else status.textContent='本人驾驶资格待核验，暂时不能驾驶。';
+ }
  const labels={walk:'步行',cycle:'骑行',bus:'公交',taxi:'出租车',car:'驾车'};
  add('p',modes.length?modes.map(m=>labels[m]).join(' · '):'暂无已核验的出行方式');
  if(quote&&typeof confirmPurchase==='function'&&typeof quote.name==='string'&&

@@ -5,7 +5,8 @@ import {readFormalSceneTopology,formalMotionContextAuthority} from './world63-po
 import {readFamily} from './world63-family-mobility-roster.mjs';
 import {FamilyOfferDeclined} from './world63-family-mobility-declined.mjs';
 import {recordFamilyRight,familyLicenceOffice,familyParkingOffice,familyTitleOffice,familyPeriodOffice} from './world63-family-mobility-rights.mjs';
-import {familyMarketOffice,prepareFamilyApplication,reviewNpcOpportunity} from './world63-family-mobility-market.mjs';
+import {familyMarketOffice,prepareFamilyApplication,reviewNpcOpportunity,approveFamilyPurchase,
+ playerBankTerms,withdrawFamilyOrder} from './world63-family-mobility-market.mjs';
 import {familyDealerOffice,reviewDealerFunding,prepareDealerGrant,changeDealerDebit,familyDebitOffice} from './world63-family-mobility-credit.mjs';
 import {familyRouteOffice,approveNpcRoute} from './world63-family-mobility-npc-route.mjs';
 import {familyActivityOffice,approveFamilyUse} from './world63-family-mobility-assignment.mjs';
@@ -15,7 +16,8 @@ import {familyCareOffice,familyShopOffice,settleNpcCare} from './world63-family-
 export const familyServiceAuthority=Symbol('national household vehicle event coordinator');
 const sources=new WeakMap();
 const offices=new Map([['licence',familyLicenceOffice],['parking',familyParkingOffice],['vacancy',familyTitleOffice],
- ['opportunity',familyMarketOffice],['underwriting',familyDealerOffice],['debit',familyDebitOffice],
+ ['opportunity',familyMarketOffice],['playerOrder',familyMarketOffice],['withdrawal',familyMarketOffice],
+ ['underwriting',familyDealerOffice],['debit',familyDebitOffice],
  ['route',familyRouteOffice],['sharing',familyActivityOffice],['parkingPayment',familyParkingPaymentOffice],
  ['care',familyCareOffice],['workshop',familyShopOffice],['nonEarner',familyPeriodOffice]]);
 const word=s=>typeof s==='string'&&s.length>0&&s.length<=128&&s.trim()===s;
@@ -117,6 +119,7 @@ export function createFamilyService({manifestId,channels,step}={},authority){
   const {scope,family}=await memberScope(db,pin,ordinal,topology.topologyHash)??{};
   if(!scope)return {status:'unregistered'};
   if(kind==='opportunity'&&scope.sourceKind!=='generated-npc')return {status:'excluded'};
+  if(kind==='playerOrder'&&scope.sourceKind!=='player')return {status:'excluded'};
   const get=async(name,id)=>{
    const reader=readers.get(name);
    if(!reader)return null;
@@ -139,7 +142,20 @@ export function createFamilyService({manifestId,channels,step}={},authority){
   }
   need(await current(env,pin));
   let result;
-  if(['licence','parking','vacancy','nonEarner'].includes(kind)){
+  if(kind==='playerOrder'||kind==='withdrawal'){
+   const member=family.members.find(m=>m.ordinal===ordinal);
+   need(proof.consent===true&&proof.modelOnly!==true&&proof.automaticPurchaseApproved!==true);
+   if(scope.sourceKind==='player')need(proof.uid===member.sourceKey&&proof.personalConfirmation===true);
+   if(kind==='playerOrder'){
+    need(proof.approval===receipt&&proof.withdrawalApproved!==true&&
+      (proof.payment==='cash'&&proof.finance===undefined||proof.payment==='bank'&&playerBankTerms(proof.finance)));
+    result=await approveFamilyPurchase(db,q,proof,familyMarketOffice);
+   }else{
+    need(proof.withdrawalApproved===true&&proof.approval!==receipt&&!receipt.startsWith('self-'));
+    result=await withdrawFamilyOrder(db,{...q,uid:member.sourceKey,revision:member.revision},
+     {approval:proof.approval,evidence:receipt},familyMarketOffice);
+   }
+  }else if(['licence','parking','vacancy','nonEarner'].includes(kind)){
    need(proof.evidence===receipt);
    result=await recordFamilyRight(db,q,proof,offices.get(kind));
   }else if(kind==='route'){

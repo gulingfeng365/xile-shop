@@ -7,8 +7,8 @@ import {quotePlayerSpace} from '../development/society/world63-family-mobility-p
 import {origin} from '../development/society/world63-family-mobility-gateway-fixture.mjs';
 import {familyFinancePath} from '../development/society/world63-family-mobility-loans.mjs';
 const {chromium}=createRequire(import.meta.url)('playwright');
-const s=await loansFixture({extraReceipts:[{type:'test-reserve',amount:40}]});
-await quotePlayerSpace(s);
+const s=await loansFixture({pending:false,extraReceipts:[{type:'test-reserve',amount:40}]});
+assert.equal((await s.publish()).status,'recorded');
 const browser=await chromium.launch({executablePath:process.argv[2]||'/usr/bin/chromium',headless:true});
 try{
  const sizes=[[320,640],[640,320],[1280,820]];
@@ -48,13 +48,37 @@ try{
  async function widths(label){
   for(const [width,height] of sizes){
    await page.setViewportSize({width,height});await page.reload();await visible(label);
+   const summary=page.locator('summary');
+   if(await summary.count()){
+    assert.equal(await action('确定撤回').count(),0);
+    await summary.click();await visible('撤回后需重新申请');
+   }
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth&&
-    Array.from(document.querySelectorAll('button')).every(b=>b.offsetHeight>=44&&b.getBoundingClientRect().right<=innerWidth)));
+    Array.from(document.querySelectorAll('button,summary')).every(b=>b.offsetHeight>=44&&b.getBoundingClientRect().right<=innerWidth)));
+   if(await summary.count())await summary.click();
   }
   await page.setViewportSize({width:320,height:640});
  }
  await page.goto(origin);await visible('车款待核验');assert.equal(codes.at(-1),401);
  await page.context().addCookies([{url:origin+'/',name:'__Host-xile_session',value:s.token,secure:true,httpOnly:true,sameSite:'Strict'}]);
+ const untouched=await s.read();
+ await widths('银行贷款 600 元');
+ assert.equal(posts.length,0);
+ await page.locator('summary').click();
+ assert.ok(await action('原地确认贷款购车').isDisabled());
+ await action('确定撤回').click();await visible('结果待核对');
+ assert.ok(lost);
+ await action('确定撤回').click();await visible('购车申请已撤回');
+ assert.equal(posts.length,2);assert.equal(new Set(posts).size,1);
+ await page.reload();await visible('暂无待确认车款');
+ assert.deepEqual(await s.read(),untouched);
+ assert.equal(s.db.prepare('SELECT count(*) n FROM world63_family_market_cancel_v1').get().n,1);
+ assert.equal((await s.publish()).status,'replayed');
+ await page.reload();await visible('暂无待确认车款');
+ Object.assign(s.files.playerOrder,{approval:'second-decision',receipt:'second-decision'});
+ assert.equal((await s.publish()).status,'recorded');
+ lost=false;posts.length=0;
+ await quotePlayerSpace(s);
  await widths('市政标线位 P-07');
  const before=await s.read(),fee=action('缴纳车位费 40 元');
  assert.ok(await fee.isDisabled());
@@ -93,6 +117,6 @@ try{
   [bought.car,0,1,1,3,0,5000-done.paid]);
  await page.context().clearCookies();await page.reload();await visible('车款待核验');
  assert.equal(codes.at(-1),401);assert.deepEqual(errors,[]);
- console.log(JSON.stringify({sizes,oneParkingFee:true,oneLoan:true,oneSale:true,duplicateConfirmation:true,advance:true,overdue:true,
+ console.log(JSON.stringify({sizes,withdrawnOnce:true,oneParkingFee:true,oneLoan:true,oneSale:true,duplicateConfirmation:true,advance:true,overdue:true,
   paid:done.paid,sameTitle:true,originOnly:true,httpOnly:true,loggedOut:true}));
 }finally{await browser.close();s.close()}

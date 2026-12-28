@@ -12,17 +12,17 @@ import {readFormalSceneTopology,formalMotionContextAuthority} from './world63-po
 import {recordFamilyRight,familyLicenceOffice} from './world63-family-mobility-rights.mjs';
 import {schoolStop,end} from './world63-family-mobility-driving-fixture.mjs';
 import {approveFamilyUse,closeFamilyUse,familyActivityOffice,familyUseSchema} from './world63-family-mobility-assignment.mjs';
-import {createFamilyVehicleRuntime,familyRuntimeAuthority} from './world63-family-mobility-runtime.mjs';
 
 export async function runtimeFixture({d1,initialize}={}){
- const s=await loansFixture();
+ const s=await loansFixture({pending:false});
  try{
   const {env,bank}=s,driver=s.ids[1],manifestId='test';
   for(const sql of familyUseSchema)s.db.exec(sql);
   if(d1)await s.workerd(d1,initialize);
   const db=env.XILE_DB,token=crypto.randomUUID(),cookies=[s.cookie,'__Host-xile_session='+token];
   await db.prepare("INSERT INTO sessions VALUES(?,?,'2099-12-01','')").bind(await hash(token),driver).run();
-  const launch=()=>createFamilyVehicleRuntime({site:bank,manifestId},familyRuntimeAuthority);
+  assert.deepEqual(await s.publish(),{status:'recorded'});
+  const launch=s.start;
   let binding=launch();
   const restart=()=>{binding=launch()};
   const call=(path='',i=0,body,headers={})=>binding.worker.fetch(new Request(origin+familyVehiclePath+path,{

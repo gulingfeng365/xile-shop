@@ -26,7 +26,8 @@ test('server-only assembly preserves the original Worker, exports no approval or
 
 async function buy(s){
  const before=(await s.view()).summary;
- assert.deepEqual(before,{registered:0,rentals:0,parked:0,mapVehicles:null,modes:['walk']});
+ assert.deepEqual(before,{registered:0,rentals:0,parked:0,mapVehicles:null,modes:['walk'],licenceRemainingMs:86400000});
+ assert.equal((await s.view('',1)).summary.licenceRemainingMs,null);
  const {offer}=await s.view('/finance');
  const confirm=()=>s.call('/finance',0,{actionRef:offer.actionRef});
  assert.equal((await confirm()).status,409);
@@ -40,7 +41,7 @@ async function buy(s){
  assert.equal(v.loans,1);assert.equal(v.stock,1);assert.equal(v.liens,1);
  assert.equal(v.deposit,5000);
  const summary=(await s.view()).summary;
- assert.deepEqual(summary,{registered:1,rentals:0,parked:1,mapVehicles:null,modes:['walk']});
+ assert.deepEqual(summary,{registered:1,rentals:0,parked:1,mapVehicles:null,modes:['walk'],licenceRemainingMs:86400000});
  return v.car;
 }
 
@@ -57,8 +58,11 @@ async function enter(s){
  const owner=await s.view('/use');
  assert.equal(owner.phase,'available');
  assert.equal((await s.view('/use',1)).phase,'waiting');
+ const waiting=(await s.view('',1)).summary;
+ assert.equal(waiting.licenceRemainingMs,86400000);assert.deepEqual(waiting.modes,['walk']);
  assert.equal((await s.call('/use',1,{actionRef:owner.actions.grant})).status,409);
  await s.send(0,'grant');
+ assert.ok((await s.view('',1)).summary.modes.includes('car'));
  await assert.rejects(s.release(),/family_in_use/);
  assert.equal((await s.view('/use',1)).phase,'offered');
  const prepare=(await s.view('/use',1)).actions.preparePickup;
@@ -165,14 +169,46 @@ if(national)test('owner-confirmed renewal, unchanged physical car and no silent 
   .bind('',crypto.randomUUID(),'clock',0,version+1,previous),...writeState(db,state,version+1,old)]);
  Object.assign(s.clock,{worldMs:previous+125,motionMs:previous,revision:s.clock.revision+1});
  assert.equal((await s.view('/use',1)).phase,'expired');
+ assert.deepEqual((await s.view('',1)).summary.modes,['walk']);
  assert.equal((await s.view('/use')).actions.renew,undefined);
  await assert.rejects(offer({...request,expires:previous+7200000}));
  assert.equal((await offer()).replayed,false);
  assert.equal((await offer()).replayed,true);
  assert.equal((await s.view('/use',1)).phase,'expired');
+ assert.deepEqual((await s.view('',1)).summary.modes,['walk']);
  await s.send(0,'renew');
+ assert.ok((await s.view('',1)).summary.modes.includes('car'));
  const restored=await s.view('/use',1);
  assert.equal(restored.phase,'driving');
  assert.deepEqual(restored.drive,position);
  assert.equal((await s.read()).loans,1);
+});
+
+if(national)test('a signed viewer sees only their own eligibility and loses driving access on suspension while the title stays',async t=>{
+ const {recordFamilyRight,familyLicenceOffice}=await import('./world63-family-mobility-rights.mjs');
+ const s=await runtimeFixture();t.after(s.close);
+ const original=await buy(s);
+ await s.license();
+ const plan=await s.plan();
+ await s.approve(plan);await s.send(0,'grant');
+ const old=(await s.view('/use',1)).actions.preparePickup;
+ assert.ok(old);
+ assert.ok((await s.view('',1)).summary.modes.includes('car'));
+ const current=await s.plan();
+ const q={...s.q,worldVersion:current.worldVersion,worldMs:current.worldMs};
+ await recordFamilyRight(s.env.XILE_DB,q,{...plan.driver,verified:true,op:'revoke',evidence:'suspended',prior:'borrower'},
+  familyLicenceOffice);
+ s.restart();
+ const own=await s.view(),shared=await s.view('',1);
+ assert.equal(own.summary.licenceRemainingMs,86400000);
+ assert.equal(shared.summary.licenceRemainingMs,null);
+ assert.deepEqual(shared.summary.modes,['walk']);
+ assert.equal(shared.summary.parked,1);
+ assert.equal(shared.summary.registered,1);
+ assert.equal((await s.view('/use',1)).actions.preparePickup,undefined);
+ assert.equal((await s.call('/use',1,{actionRef:old})).status,409);
+ assert.equal((await s.read()).car,original);
+ for(const privateField of [plan.driver.cid,'borrower','suspended',s.driver,original])
+  assert.ok(!JSON.stringify([own,shared]).includes(privateField));
+ await s.send(0,'revoke');
 });

@@ -26,10 +26,12 @@ export async function mountFamilyFinance(root,{onChange,road}={}){
   if(actionRef)headers['Content-Type']='application/json';
   const response=await fetch(path,{method:actionRef?'POST':'GET',headers,credentials:'same-origin',mode:'same-origin',
    redirect:'error',cache:'no-store',signal,body:actionRef?JSON.stringify({actionRef}):undefined});
-  requireValue(response.ok);
-  const v=await response.json();requireValue(active());return v;
+  const v=await response.json();
+  requireValue(active()&&(response.ok||!actionRef&&response.status===409&&v.offer===null&&v.bill===null&&
+   v.withdrawal&&!v.parking));
+  return v;
  };
- const paint=({offer,bill,parking=[]},message='')=>{
+ const paint=({offer,bill,withdrawal,parking=[]},message='')=>{
   requireValue(active()&&!(offer&&bill)&&Array.isArray(parking)&&parking.length<=8);
   const doc=root.ownerDocument,box=doc.createElement('section');
   box.lang='zh-CN';box.setAttribute('aria-label','车款与还款');
@@ -78,6 +80,7 @@ export async function mountFamilyFinance(root,{onChange,road}={}){
      }
     }
    });
+   return button;
   };
   if(offer){
    const {name,total,monthlyCost,loan,actionRef}=offer;
@@ -117,7 +120,8 @@ export async function mountFamilyFinance(root,{onChange,road}={}){
    }
   }else{
    requireValue(offer===null&&bill===null);
-   if(!parking.length)add('p','暂无待确认车款或未结清的购车贷款。');
+   if(withdrawal)add('p','购车条件有变，暂时无法成交。可以稍后刷新，也可以撤回申请。');
+   else if(!parking.length)add('p','暂无待确认车款或未结清的购车贷款。');
   }
   for(const {actionRef,town,publicCode,amount:fee,payWithin,remaining} of parking){
    requireValue(typeof town==='string'&&town&&/^[A-Z0-9][A-Z0-9-]{1,15}$/.test(publicCode)&&
@@ -131,6 +135,15 @@ export async function mountFamilyFinance(root,{onChange,road}={}){
    gate.style.cssText='width:1.2rem;height:1.2rem;vertical-align:middle;margin-right:.5rem';
    gate.addEventListener('change',enable);label.prepend(gate);
    action('缴纳车位费 '+amount(fee),actionRef,'车位费已入账。',gate,false);
+  }
+  if(withdrawal){
+   requireValue(typeof withdrawal.name==='string'&&withdrawal.name&&withdrawal.actionRef!==offer?.actionRef);
+   const details=add('details','','margin-top:1rem;border-top:1px solid #accac0');
+   const open=add('summary','撤回购车申请','box-sizing:border-box;min-height:46px;padding:.75rem 0;cursor:pointer');
+   const note=add('p',withdrawal.name+'。撤回后需重新申请，不会产生车款，也不会退还已付的车位费。');
+   const cancel=action('确定撤回',withdrawal.actionRef,'购车申请已撤回，未扣车款。',null,false);
+   cancel.style.cssText+=';color:#83392e;border-color:#b39083;background:white';
+   details.append(open,note,cancel);
   }
   enable();root.replaceChildren(box);
  };

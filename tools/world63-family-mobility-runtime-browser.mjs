@@ -6,6 +6,7 @@ import {familyVehiclePath} from '../development/society/world63-family-mobility-
 import {withFamilyPage} from './world63-family-mobility-page-fixture.mjs';
 await withFamilyPage(async ({login,open,check,page,visible,family,action,api,s,tag,sizes,posts,requests,missing,errors})=>{
  await login(0);await open();await check('自有 0 辆');
+ await visible('本人驾驶资格已核验');await visible('剩余 1 天');await visible('暂无可用的车辆授权');
  assert.equal(await page.evaluate(()=>document.cookie),'');
  await action('车款').click();await check('银行贷款 600 元');
  const confirm=action('原地确认贷款购车');
@@ -23,6 +24,7 @@ await withFamilyPage(async ({login,open,check,page,visible,family,action,api,s,t
  await action('用车').click();await check('等候车主确认');
  await action('同意本次用车').click();await visible('已获一次用车授权');
  await login(1);await open();await visible('自有 1 辆');
+ await visible('本次用车已获授权');
  await action('用车').click();await visible('已获一次用车授权');
  // This fixture deliberately drives the scene separately. Wait for a
  // genuine heartbeat boundary so the next idle walking update cannot
