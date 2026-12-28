@@ -9,12 +9,12 @@ import {createFSceneCapacityReader} from './xl-map-02-f-scene-capacity.mjs';
 import {bindFSceneRegistry} from './xl-map-02-f-scene-registry.mjs';
 import {buildPublicSpaceReview} from './xl-map-02-f-public-space.mjs';
 import {fDraftUIData,renderFVisualDraftUI} from './xl-map-02-f-draft-ui.mjs';
-export function createFLocalDraftServer({a,b,aBoundary,aObjects,delta,aEditor,aJournal,journalTestFault,registry=null,registryApi=null,getCurrentRegistry,capacityProvider=null,architectureProvider=null,authorize}={}){
+export function createFLocalDraftServer({a,b,aBoundary,aObjects,delta,aEditor,aJournal,journalTestFault,registry=null,registryApi=null,getCurrentRegistry,capacityProvider=null,architectureProvider=null,releaseReviewProvider=null,authorize}={}){
  const publicSceneReview=buildPublicSpaceReview({a,b,aBoundary,aObjects});
  const sceneRegistry=registry?bindFSceneRegistry(publicSceneReview,{registry,registryApi,getCurrentRegistry}):null;
  const sceneCapacityReader=capacityProvider?createFSceneCapacityReader(capacityProvider):null;
  const architectureReader=architectureProvider&&registry?createFArchitectureReader({...architectureProvider,registry,getCurrentRegistry}):null;
- const manager=createFVisualDraftManager({a,b,aBoundary,aObjects,delta,aEditor,aJournal,journalTestFault,publicSceneReview,sceneRegistry,sceneCapacityReader,architectureReader,authorize});
+ const manager=createFVisualDraftManager({a,b,aBoundary,aObjects,delta,aEditor,aJournal,journalTestFault,publicSceneReview,sceneRegistry,sceneCapacityReader,architectureReader,readAReleaseReview:releaseReviewProvider?.readReview,readIntegrationBaseline:releaseReviewProvider?.readIntegrationBaseline,authorize});
  const data=fDraftUIData({a,b,publicSceneReview}),handler=createFVisualDraftHttpHandler(manager,{sourceProvider:id=>data.districts.find(d=>d.id===id)});
  const server=http.createServer(async(req,res)=>{
   try{

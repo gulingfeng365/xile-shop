@@ -1,0 +1,37 @@
+# XL-MAP-02 F 青岚源证据规划评审（独立候选）
+
+本目录的 F 模块是全国改造并行的青岚独立特色设计，不是全国试点、不替代 A/B/C/D/E 原接口。原地图源钉为 R850 `df9f7d64ef055fa51ee71226381734b749f8b79e`，行政分片摘要 `f3650edd84f62293298d85b7b6a5efb2d315c417bad084a09e5a6995775d5044`。后续正式集成版本必须由当前 owner 读取；不能把较早已复验的 R855/R856 发布前置报告当作之后的正式验收。
+
+## 回环评审界面
+
+`createFLocalDraftServer` 只接收显式注入的原 owner 模块和授权，浏览器未授权只读六区名字/ID。六区 54 原街块、126 个源门标记、11 个开放地面样本保留原位。常用 GET：
+
+| 路径 | 证据与版本 |
+| --- | --- |
+| `/f-draft/state` | 当前本地候选 reference/snapshot/package，不表示正式激活 |
+| `/f-draft/geometry` | 所选区 + reference/snapshotDigest/packageDigest/layerDigest；原街块、视觉对象、预案摘要、原 A/C/D/E 可用证据 |
+| `/f-draft/scene-plan` | 同区上述 pin + planId/planDigest；实际原路径内容引用，不预拉全部方案 |
+| `/f-draft/scene-paths` | 同区上述 pin + reviewDigest/pathDigests，若是预案再加 planId/planDigest；仅精确原路径 SHA256 内容 |
+| `/f-draft/architecture-floor` | 同区上述 pin + buildingId/registryRecordDigest/档案 manifest/archive digest/placement/level；原 D reader 按需 SVG，未正式放置 |
+| `/f-draft/planning-review` | 当前 reference/snapshotDigest/packageDigest，逐区授权读六区证据；无候选 stage 状态变更 |
+
+路径与楼层图原内容摘要必须在浏览器复核；旧 pin、不同区、越 scope、篡改或撤权拒绝数据。预案切换不暂存；闭门全部是静态假设，不是实际交通事件、正式到场或容量影响。C 窗外唯一公开候选只另画原/候选外廓插图，不放入原 54 块。D 未放置方案显示原候选楼层 SVG，不画成已建。E 只返回原区级模型/地图样本下界/建筑候选聚合，正式量及节点归因未知。
+
+## A 原发布前置证据与 F 六区包
+
+F 六区评审只把原街块、原门、道路/路径摘要、原建筑 A 记录、C/D/E 公开候选/容量区级引用、视觉源 ID 与物理待证项连在一起。84 拒绝/未核实体候选、64 仅几何样本通过长凳、D 未放置和 C 公开外廓另列，不构造物理操作、审批或权利记录。
+
+启用 `releaseReviewProvider` 时，由原 A owner 提供当前集成读取与实际 F current stage 的只读评审。初始没有可核的原 A durable journal stage 时必须显示 no-exact-local-stage，不得借用 D/F 其它 stage 报告。A24 `d2368d0df090312418250491efc7a2a25d4aee80` 原流程：
+
+1. 用传入的真实 F current journal、原 registry lifecycle 与 owner providers 调用 `createMapActivationHandoff().review`。
+2. 用当前报告 digest 及 lifecycle pin 调用原 A `createHandoffPackageArchive().create`；必须使用独立候选临时目录、不得写共享/正式 archive。
+3. 调用原 A `.export`，返回原 packageDigest 与 package 给 F。F 校验内容 digest、stage receipt、candidate/rollback snapshot、原 registry pin 与视觉 scope，保存原 A package 引用和缺口摘要，而非重造 A 的发布清单。
+4. 当前正式 worker/制品缺时显示 blocked；历史 signed66 路径模板不是当前 raw/gzip 内容 pin。F 不签核、不激活、不发布。物理未放置不进入实际视觉 stage 的 A 门槛报告。
+
+本页评审 JSON 为读取时证据快照。撤回清本页包并复核候选引用未动，不执行候选回退或发布；原 A 历史包只作来源。候选引用或 E 来源/权限改变时旧页包撤下，重新读取。
+
+## 实际源测试
+
+原生：`CITY_NATIONAL=1 node --test development/map-versioning/xl-map-02-f*.test.mjs`。跨 owner 联验均要求明确原模块 URL，不依赖合并/正式站点。真实浏览器使用 Playwright + `CHROMIUM_PATH`，不能将无 Chromium 的 VM/DOM 测试称为真实浏览验收。
+
+`xl-map-02-f-architecture.integration.mjs` 使用 C 最终公开外廓 projection（C c1bfcb96）、D 基础/专项档案原 manifest/区摘要、A 公开 registry、B 原路/门、E 原区级 proof 与 C/D 回执。可选 `XL_MAP_A_HANDOFF`、`XL_MAP_A_HANDOFF_PACKAGE`、`XL_MAP_A_REGISTRY_ARCHIVE`、`XL_MAP_A_REGISTRY_LIFECYCLE`、`XL_MAP_A_JOURNAL_MODULE` 和 `XL_MAP_F_INTEGRATION_BASELINE`（当前 owner 证据 JSON）时，单独运行浏览器评审流程：本地明确视觉改色 stage、原 A24 包、六区包、撤回/回退、旧引用拒绝与原摘要保持。所有签署与正式权利保持未知或 false。原 C/D/E 公共回执和档案应由对应 owner 提供，不使用合成候选替代源记录。

@@ -22,14 +22,14 @@ export function renderFVisualDraftUI(data,{initialDistrict=null,initialScene=nul
 <div class="controls"><label for="token">本地测试授权标记</label><input id="token" type="password" autocomplete="off"><button id="load" type="button">读取候选状态</button><label for="district">区</label><select id="district"></select></div>
 <div id="status" class="status" role="status" aria-live="polite">等待本地授权读取。</div><div id="pins"></div>
 <div class="controls"><span>立面配色</span><input aria-label="立面色一" id="facade0" type="color"><input aria-label="立面色二" id="facade1" type="color"><input aria-label="立面色三" id="facade2" type="color"><label>道路示意色<input id="surface" type="color"></label><label>视觉铺装<input id="paving" type="color"></label><label><input id="visible" type="checkbox" checked>显示候选视觉层</label></div>
-<div class="controls buttons"><button id="prepare-style" disabled>生成配色计划并验证</button><button id="prepare-visibility" disabled>生成显隐计划并验证</button><button id="confirm" disabled>确认暂存已验证候选</button><button id="cancel" disabled>取消计划</button><button id="rollback" disabled>回退上一个本地候选引用</button><button id="handoff" disabled>读取本地恢复包与外部摘要</button></div>
-<div id="pending" class="pending" aria-live="polite">无待确认计划。</div><details><summary>恢复包（不含授权标记；自行独立保管摘要）</summary><pre id="handoff-pin"></pre><textarea id="handoff-text" readonly rows="5" style="width:100%"></textarea></details>
+<div class="controls buttons"><button id="prepare-style" disabled>生成配色计划并验证</button><button id="prepare-visibility" disabled>生成显隐计划并验证</button><button id="confirm" disabled>确认暂存已验证候选</button><button id="cancel" disabled>取消计划</button><button id="rollback" disabled>回退上一个本地候选引用</button><button id="handoff" disabled>读取本地恢复包与外部摘要</button><button id="review-pack" disabled>读取六区规划评审包（只读）</button><button id="review-withdraw" disabled>撤回本页评审包</button></div>
+<details id="planning-review-panel"><summary>六区规划评审包与原A发布前置缺口（不签核、不发布）</summary><pre id="review-summary"></pre><textarea id="review-json" readonly rows="7" style="width:100%"></textarea></details><div id="pending" class="pending" aria-live="polite">无待确认计划。</div><details><summary>恢复包（不含授权标记；自行独立保管摘要）</summary><pre id="handoff-pin"></pre><textarea id="handoff-text" readonly rows="5" style="width:100%"></textarea></details>
 <div class="controls"><label><input type="checkbox" id="original">左侧原图几何（不显示候选）</label><label><input type="checkbox" id="diff" checked>高亮视觉差异</label><label>放大 <input id="zoom" type="range" min="1" max="3" step=".25" value="1"></label><button id="fit" type="button">完整街区</button><span id="diff-summary"></span><span id="loaded-label"></span><span>每街块35×30米；缩放仅改变视口</span></div><div class="grid"><div class="panel"><h2>当前本地候选</h2><svg id="current" role="img" aria-label="当前候选"></svg></div><div class="panel"><h2>尚未暂存的新视觉预览</h2><svg id="draft" role="img" aria-label="计划预览"></svg></div></div>
 <section id="scene-read"><h2>原图公共空间与服务节点（只读）</h2><div class="controls"><label><input type="checkbox" id="scene-overlay" checked>显示开放地面审查矩形与静态路径</label><label for="scene-node">候选节点</label><select id="scene-node"></select><label for="scene-route">静态情景</label><select id="scene-route"></select></div><pre id="scene-route-details"></pre><h3>静态多方案比较（不改变原图）</h3><label for="scene-plan">区级预案</label><select id="scene-plan"></select><pre id="scene-plan-details"></pre><h3>同区E规划容量对照（只读、非节点实际服务）</h3><pre id="scene-capacity"></pre><pre id="scene-details"></pre><section id="architecture-review"><h2>青岚建筑尺度与街段组织（原对象候选）</h2><p>采用既有南京空间组织参考原则，保留源建筑与原门；未放置方案只画独立候选平面，不画成实际地图对象。两幅图各自适配视口，请以标注米数与面积比较，不以屏幕像素推断尺度。</p><div class="controls"><label for="architecture-object">原建筑</label><select id="architecture-object"></select><label for="architecture-option">候选比较</label><select id="architecture-option"></select><label for="architecture-floor">候选楼层</label><select id="architecture-floor"></select><button id="architecture-link" type="button">查看已核原门/开放节点关联</button></div><pre id="architecture-details"></pre><div class="grid"><div class="panel"><h3>原占地与碰撞范围</h3><svg id="architecture-original" role="img" aria-label="原占地"></svg></div><div class="panel"><h3>原服务/住宅候选平面（不放置）</h3><svg id="architecture-candidate" role="img" aria-label="C公开候选外廓"></svg><img id="architecture-d-svg" alt="D原候选楼层SVG（未放置）" hidden></div></div></section><p>选择绿色开放地面、蓝色服务门或关联街段可双向查看。权利、维护者、实际容量未核；配色仅改变本区视觉层，不新增实体或物理通路。</p></section><details><summary>物理候选拒绝与待核证据（不可操作）</summary><p id="physical"></p><ul id="rejected"></ul></details><p>候选回退仅恢复本地视觉引用；所有实际物理对象与正式资源不写入。</p></main>
 <script id="draft-data" type="application/json">${encode(publicIndex)}</script><script>
 'use strict';
 const data=JSON.parse(document.getElementById('draft-data').textContent),$=id=>document.getElementById(id),ns='http://www.w3.org/2000/svg';
-let state=null,pending=null,busy=false,seq=0,loaded=null,activePlan=null,planLoading=false,routeLoading=false,capacityRefreshing=false,architectureSvg=null,architectureSvgStatus='',sceneSelection=data.initialScene??null;const cache=new Map(),planCache=new Map(),pathCache=new Map(),resolvedPaths=new Map(),architectureFloorCache=new Map();
+let state=null,pending=null,busy=false,seq=0,loaded=null,activePlan=null,planLoading=false,routeLoading=false,capacityRefreshing=false,architectureSvg=null,architectureSvgStatus='',reviewPack=null,sceneSelection=data.initialScene??null;const cache=new Map(),planCache=new Map(),pathCache=new Map(),resolvedPaths=new Map(),architectureFloorCache=new Map();
 const nextId=()=> 'f-ui-'+Date.now().toString(36)+'-'+(++seq)+'-'+Math.random().toString(36).slice(2,8);
 function el(tag,attrs={}){const n=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);return n;}
 function text(tag,s){const e=document.createElement(tag);e.textContent=s;return e;}
@@ -52,7 +52,16 @@ async function installPathTable(table,expected=null){
  while(resolvedPaths.size>64)resolvedPaths.delete(resolvedPaths.keys().next().value);
 }
 function geometry(){const s=selected();return loaded&&s&&state&&loaded.districtId===s.districtId&&loaded.reference===state.reference?loaded.sourceGeometry:null;}
-function clearGeometry(){loaded=null;activePlan=null;planCache.clear();pathCache.clear();resolvedPaths.clear();architectureFloorCache.clear();architectureSvg=null;architectureSvgStatus='';$('architecture-d-svg').hidden=true;planLoading=false;routeLoading=false;$('current').replaceChildren();$('draft').replaceChildren();$('rejected').replaceChildren();$('scene-node').replaceChildren();$('scene-route').replaceChildren();$('scene-plan').replaceChildren();$('scene-plan').value='none';$('scene-plan-details').textContent='';$('scene-route-details').textContent='';$('scene-capacity').textContent='等待当前区授权源读取';$('architecture-object').replaceChildren();$('architecture-option').replaceChildren();$('architecture-floor').replaceChildren();$('architecture-link').disabled=true;$('architecture-original').replaceChildren();$('architecture-candidate').replaceChildren();$('architecture-details').textContent='等待当前区A/C/D授权来源';$('scene-details').textContent='等待当前区场景源证据';$('loaded-label').textContent='未加载本区几何';}
+function updateCapacityContext(next){
+ if(reviewPack){
+  const bound=reviewPack.rows.find(r=>r.districtId===loaded?.districtId)?.E;
+  const sameBound=bound?next?.status==='source-district-planning-context'&&bound.districtDigest===next.sourceDigest&&JSON.stringify(bound.pin)===JSON.stringify(next.pin):next?.status!=='source-district-planning-context';
+  if(!sameBound)clearReviewPack('E区级来源或授权发生变化；旧评审包已撤回，请重新读取。');
+ }
+ loaded={...loaded,publicScene:{...loaded.publicScene,capacityContext:next}};
+}
+function clearReviewPack(message='尚未读取本页评审包。'){reviewPack=null;$('review-json').value='';$('review-summary').textContent=message;}
+function clearGeometry(){clearReviewPack();loaded=null;activePlan=null;planCache.clear();pathCache.clear();resolvedPaths.clear();architectureFloorCache.clear();architectureSvg=null;architectureSvgStatus='';$('architecture-d-svg').hidden=true;planLoading=false;routeLoading=false;$('current').replaceChildren();$('draft').replaceChildren();$('rejected').replaceChildren();$('scene-node').replaceChildren();$('scene-route').replaceChildren();$('scene-plan').replaceChildren();$('scene-plan').value='none';$('scene-plan-details').textContent='';$('scene-route-details').textContent='';$('scene-capacity').textContent='等待当前区授权源读取';$('architecture-object').replaceChildren();$('architecture-option').replaceChildren();$('architecture-floor').replaceChildren();$('architecture-link').disabled=true;$('architecture-original').replaceChildren();$('architecture-candidate').replaceChildren();$('architecture-details').textContent='等待当前区A/C/D授权来源';$('scene-details').textContent='等待当前区场景源证据';$('loaded-label').textContent='未加载本区几何';}
 const fields=['facade0','facade1','facade2','surface','paving','visible'];
 const draftStyle=()=>({facadePalette:[$('facade0').value,$('facade1').value,$('facade2').value],surfacePalette:$('surface').value,pavingColor:$('paving').value});
 function currentPin(){return {expectedReference:state.reference,expectedPackageDigest:state.packageDigest,expectedSnapshotDigest:state.snapshotDigest};}
@@ -195,7 +204,7 @@ async function loadArchitectureFloor(){
    f.placedInActualMap!==false||f.formalCapacity!==null||f.activationEligible!==false||await digestText(f.svg)!==f.svgDigest||
    architectureObject()?.source.id!==obj.source.id||Number($('architecture-floor').value)!==level)throw Error('D原SVG内容或版本不符');
   architectureSvg=f;architectureFloorCache.set(path,{etag:res.headers.get('etag')??old?.etag,result});while(architectureFloorCache.size>4)architectureFloorCache.delete(architectureFloorCache.keys().next().value);
-  loaded={...loaded,publicScene:{...loaded.publicScene,capacityContext:result.capacityContext}};capacityDetails();
+  updateCapacityContext(result.capacityContext);capacityDetails();
  }catch(e){architectureSvg=null;architectureFloorCache.clear();architectureSvgStatus='读取未核，'+e.message;}
  finally{architectureDetails();draw();}
 }
@@ -269,7 +278,7 @@ function controls(){
  $('district').disabled=locked;$('scene-plan').disabled=busy||!geometry();$('scene-node').disabled=busy||!geometry();
  $('prepare-style').disabled=locked||!s||!geometry()||!s.visible;$('prepare-visibility').disabled=locked||!s||!geometry();
  $('confirm').disabled=busy||!pending;$('cancel').disabled=busy||!pending;$('rollback').disabled=locked||!state?.parentReference;
- $('load').disabled=busy;$('handoff').disabled=busy||!state?.durableJournal;
+ $('load').disabled=busy;$('handoff').disabled=busy||!state?.durableJournal;$('review-pack').disabled=busy||!state||!geometry();$('review-withdraw').disabled=busy||!reviewPack;
 }
 function sync(){
  const s=selected();if(!s){controls();return;}
@@ -320,7 +329,7 @@ async function readPathRefs(refs,plan=null){
  await installPathTable(result.paths,ids);
  for(const ref of refs.filter(r=>r?.pathDigest))if(!pathPoints(ref))throw Error('路径点数与引用不符');
  pathCache.set(path,{etag:res.headers.get('etag')??old?.etag,result});while(pathCache.size>16)pathCache.delete(pathCache.keys().next().value);
- loaded={...loaded,publicScene:{...loaded.publicScene,capacityContext:result.capacityContext}};
+ updateCapacityContext(result.capacityContext);
 }
 async function refreshRoutePath(){
  if(planSelectionInvalid())return;
@@ -352,16 +361,46 @@ async function refreshPlanCapacity(){
     planCurrent()?.id!==plan.id)throw Error('预案版本不符');
    if(result.planTransportDigest!==plan.transportDigest||await digestJSON(result.plan)!==plan.transportDigest)throw Error('预案内容摘要不符');
    activePlan=result.plan;
-   loaded={...loaded,publicScene:{...loaded.publicScene,capacityContext:result.capacityContext}};
+   updateCapacityContext(result.capacityContext);
    const best=activePlan.nodes.find(n=>n.candidateId===sceneSelection)?.best?.route;
    // Fresh plan authorization + transport digest binds an already verified
    // same-district path. Only fetch a missing content digest.
    if(best?.path?.pathDigest&&!pathPoints(best.path))await readPathRefs([best.path],plan);
-  }else{await installPathTable(result.publicScene?.basePaths??{});loaded=result;}
+  }else{await installPathTable(result.publicScene?.basePaths??{});if(result.publicScene?.capacityContext)updateCapacityContext(result.publicScene.capacityContext);loaded=result;}
   selectedCache.set(path,{etag:res.headers.get('etag')??old?.etag,result});
   while(planCache.size>4)planCache.delete(planCache.keys().next().value);
  }catch(e){cache.clear();planCache.clear();clearGeometry();throw e;}
  finally{capacityRefreshing=false;planLoading=false;planDetails();draw();}
+}
+function renderReviewPack(p){
+ const a=p.activationReview,i=p.integrationContext,lines=[
+  '六区规划评审包 '+p.reviewPackageDigest,'原区/门/路径摘要 '+p.originalSummaryDigest,
+  '候选引用 '+p.current.reference+'；源地图 '+p.current.aPin.sourceRevision,
+  '读取时集成 '+(i?i.release+' '+i.revision:'未核')+'；正式worker pin '+(i?.workerSha??'缺')+'；制品未签核。',
+  'A原发布前置 '+(a.reason??a.status)+'；原stage '+(a.stageId??'尚无可核stage')+'；A原评审包 '+(a.originalAReviewPackageDigest??'未核')+'；报告 '+(a.reportDigest??'未核'),
+  ...(a.signedInventory?['A历史签署路径模板 '+a.signedInventory.historicalTemplateCount+'；当前真实raw/gzip pin '+a.signedInventory.currentPinnedCount+'；需publisher '+a.signedInventory.awaitingCurrentPublisherPinCount]:[]),
+  ...(a.publisherRequest?.requiredExternalInputs??[]).map(x=>'原publisher所需 '+x),
+  ...(a.requirements??[]).map(x=>'A门槛 '+x.authority+' / '+x.scope+' / '+x.receiptStatus+' / '+x.objectCount+'对象'),
+  ...(a.blockers??[]).map(x=>'A阻塞 '+x.code+(x.authority?' / '+x.authority:'')),
+  'A报告仅覆盖其当前真实视觉stage范围，不替其余区签核。未放置物理对象均未进入正式施工；源权利、服务、交通与容量仍待证。'];
+ for(const r of p.rows)lines.push(r.districtId+' ｜ 原门路径 '+r.original.nodes.length+'节点 ｜ 视觉 '+r.visual.visualObjectCount+' ｜ 假设实体拒绝 '+r.physical.rejectedCount+' ｜ 几何长凳待核 '+r.physical.geometryOnlyBenchCount+' ｜ D未放置 '+r.physical.unplacedD.length+' C候选 '+r.physical.unplacedC.length+' ｜ 原E '+(r.E?'同区源摘要已读':'暂无源验证')+' ｜ 原数据 '+r.original.sourceDigest.slice(0,12));
+ lines.push('仅证据阅读快照。撤回本页包恢复原摘要，A历史本地包仅作来源，不回退候选、无签署、实际发布或正式写。');
+ $('review-summary').textContent=lines.join('\\n');$('review-json').value=JSON.stringify(p,null,2);$('planning-review-panel').open=true;
+}
+async function readReviewPack(){
+ if(!state)throw Error('请先读取当前候选');
+ clearReviewPack('正在核对六区原owner证据…');
+ const q=new URLSearchParams({reference:state.reference,snapshotDigest:state.snapshotDigest,packageDigest:state.packageDigest}),p=await request('/f-draft/planning-review?'+q);
+ const {reviewPackageDigest,...body}=p;
+ if(p.schema!=='xl-map-02-f-six-district-planning-review-v1'||p.current?.reference!==state.reference||p.current?.snapshotDigest!==state.snapshotDigest||
+  p.formalPublishAuthorized!==false||p.activationEligible!==false||p.rows?.length!==6||await digestJSON(body)!==reviewPackageDigest)throw Error('六区评审包版本或摘要不符');
+ reviewPack=p;renderReviewPack(p);
+}
+async function withdrawReviewPack(){
+ const prior=reviewPack;if(!prior)return;clearReviewPack('正在确认撤回前后的原引用…');
+ const fresh=await request('/f-draft/state');
+ if(fresh.reference!==prior.current.reference||fresh.snapshotDigest!==prior.current.snapshotDigest)throw Error('候选引用已变化；旧包已撤回，需重新读取');
+ clearReviewPack('已撤回本页评审包；原区/门/路径摘要 '+prior.originalSummaryDigest+'；候选引用 '+fresh.reference+' 不变。无暂存、签核或发布。');
 }
 async function work(fn){
  if(busy)return;busy=true;controls();
@@ -369,7 +408,7 @@ async function work(fn){
  catch(error){$('status').textContent='未完成：'+error.message;}
  finally{busy=false;controls();}
 }
-$('load').addEventListener('click',()=>work(async()=>{try{state=await request('/f-draft/state');}catch(e){state=null;pending=null;cache.clear();clearGeometry();throw e;}pending=state.pendingProposal??null;if(pending)$('district').value=pending.districtId;await loadGeometry();sync();loadProposal();pendingView();}));
+$('review-pack').addEventListener('click',()=>work(readReviewPack));$('review-withdraw').addEventListener('click',()=>work(withdrawReviewPack));$('load').addEventListener('click',()=>work(async()=>{try{state=await request('/f-draft/state');}catch(e){state=null;pending=null;cache.clear();clearGeometry();throw e;}pending=state.pendingProposal??null;if(pending)$('district').value=pending.districtId;await loadGeometry();sync();loadProposal();pendingView();}));
 $('district').addEventListener('change',()=>work(async()=>{sceneSelection=null;await loadGeometry();sync();}));
 $('architecture-object').addEventListener('change',()=>work(chooseArchitecture));$('architecture-option').addEventListener('change',()=>work(architectureFloors));$('architecture-floor').addEventListener('change',()=>work(loadArchitectureFloor));$('architecture-link').addEventListener('click',linkArchitecture);$('scene-node').addEventListener('change',()=>chooseScene($('scene-node').value));$('scene-overlay').addEventListener('input',draw);$('scene-route').addEventListener('change',()=>work(async()=>{routeDetails();planDetails();await refreshRoutePath();draw();}));$('scene-plan').addEventListener('change',()=>work(async()=>{activePlan=null;if(planCurrent()){$('scene-route').value='base';routeDetails();}planDetails();draw();await refreshPlanCapacity();}));for(const id of fields)$(id).addEventListener('input',draw);
 for(const id of ['original','diff','zoom'])$(id).addEventListener('input',draw);$('fit').addEventListener('click',()=>{$('zoom').value='1';draw();});$('token').addEventListener('input',()=>{cache.clear();clearGeometry();state=null;pending=null;controls();});

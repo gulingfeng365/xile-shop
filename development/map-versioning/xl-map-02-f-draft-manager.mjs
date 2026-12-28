@@ -7,6 +7,7 @@ import {districtSites} from '../../site/city2d-development.js';
 import {region,simulate} from '../../site/city2d-region.js';
 import {expand} from '../../site/city2d-roam.js';
 import {createVisualLayerPackage,reviseDistrictVisualStyle} from './xl-map-02-f-visual-layer.mjs';
+import {buildFPlanningReviewPackage,projectFActivationReview} from './xl-map-02-f-planning-review.mjs';
 import {createScenePathCatalogue} from './xl-map-02-f-path-catalogue.mjs';
 import {summarizePublicSpacePlan} from './xl-map-02-f-public-space.mjs';
 import {buildOccupancyReview} from './xl-map-02-f-occupancy.mjs';
@@ -23,7 +24,7 @@ function exactScope(base,after,declared){
     !same(base.objects.filter(o=>o.layer==='physical'),after.objects.filter(o=>o.layer==='physical')))invalid(500,'physical-preservation-failed');
  if(!same(base.shards.filter(s=>!declared.includes(s.districtId)),after.shards.filter(s=>!declared.includes(s.districtId))))invalid(500,'other-district-preservation-failed');
 }
-export function createFVisualDraftManager({a,b,aBoundary,aObjects,delta,aEditor,aJournal=null,journalTestFault,publicSceneReview=null,sceneRegistry=null,sceneCapacityReader=null,architectureReader=null,authorize,maxRevisions=12}={}){
+export function createFVisualDraftManager({a,b,aBoundary,aObjects,delta,aEditor,aJournal=null,journalTestFault,publicSceneReview=null,sceneRegistry=null,sceneCapacityReader=null,architectureReader=null,readAReleaseReview=null,readIntegrationBaseline=null,authorize,maxRevisions=12}={}){
  if(!a||!b||!aBoundary||!aObjects||!delta||typeof aEditor?.createShadowObjectEditor!=='function'||typeof authorize!=='function'||!Number.isSafeInteger(maxRevisions)||maxRevisions<2||maxRevisions>32)
   throw Error('explicit owner candidate dependencies and authorization required');
  const initialPack=createVisualLayerPackage({a,b});
@@ -410,10 +411,43 @@ export function createFVisualDraftManager({a,b,aBoundary,aObjects,delta,aEditor,
    rejectedPhysical:rejectedByDistrict.get(id).map(x=>({candidateSlotId:x.candidateSlotId,alternativeKind:x.alternativeKind,reasons:x.geometryReasons})),
    geometryOnlyBenchCount:benchesByDistrict.get(id).length,publicScene:sceneEvidence,activationEligible:false};
  }
+ async function readPlanningReview(authority,q,sourceProvider){
+  await permit(authority,'read',null);journalGuard(current);
+  const captured=current,s=response(captured);
+  if(q?.reference!==s.reference||q.snapshotDigest!==s.snapshotDigest||q.packageDigest!==s.packageDigest)invalid(409,'stale-planning-review-reference');
+  const geometry=[];
+  for(const d of s.districts){
+   if(current!==captured)invalid(409,'planning-review-reference-advanced');
+   const row=await readDistrictGeometry(authority,{districtId:d.districtId,reference:s.reference,snapshotDigest:s.snapshotDigest,packageDigest:s.packageDigest,layerDigest:d.layerDigest},sourceProvider(d.districtId));
+   geometry.push({...row,geometryOnlyBenchCandidates:benchesByDistrict.get(d.districtId)});
+  }
+  const integrationRead=async()=>{if(typeof readIntegrationBaseline!=='function')return null;try{
+   const value=await readIntegrationBaseline(authority);
+   if(value&&/^[a-f0-9]{40}$/.test(value.revision)&&typeof value.release==='string'&&value.release.length<=40)
+    return {revision:value.revision,release:value.release,workerSha:typeof value.workerSha==='string'&&/^[a-f0-9]{64}$/.test(value.workerSha)?value.workerSha:null,formalArtifactVerified:false};
+  }catch{}return null;};
+  const integrationContext=await integrationRead();let raw=null;
+  const stageReceipt=captured.parent?captured.receipt:null;
+  if(stageReceipt&&captured.journalHandle&&typeof readAReleaseReview==='function')try{
+   raw=await readAReleaseReview(authority,{journal:captured.journalHandle,stageId:stageReceipt.stageId,stageReceipt:structuredClone(stageReceipt),
+    reference:s.reference,candidateSnapshotDigest:s.snapshotDigest,sourcePin:s.aPin});
+  }catch{}
+  const activationReview=projectFActivationReview(raw,{state:s,stageReceipt});
+  if(activationReview.integrationBaseline&&integrationContext&&(!same(activationReview.integrationBaseline.revision,integrationContext.revision)||!same(activationReview.integrationBaseline.release,integrationContext.release)||!same(activationReview.integrationBaseline.workerSha,integrationContext.workerSha)))invalid(409,'A-integration-review-scope-mismatch');
+  if(!same(integrationContext,await integrationRead()))invalid(409,'integration-baseline-advanced-during-planning-review');
+  journalGuard(current);await permit(authority,'read',null);
+  if(current!==captured)invalid(409,'planning-review-reference-advanced');
+  // A/owner reports never move local pointers. Recheck each six-district
+  // authorization before returning the complete combined review.
+  for(const d of s.districts){await permit(authority,'geometry-read',d.districtId);if(sceneCapacityReader){const old=geometry.find(x=>x.districtId===d.districtId).publicScene?.capacityContext,fresh=await sceneCapacityReader(authority,{districtId:d.districtId,aPin:s.aPin});if(!same(old,fresh))invalid(409,'E-planning-review-source-advanced');}}
+  journalGuard(current);if(current!==captured)invalid(409,'planning-review-reference-advanced');
+  if(sceneRegistry){for(const p of geometry){try{const r=sceneRegistry.read(p.districtId);if(!same(r,p.publicScene.registryEvidence))invalid(409,'stale-review-registry-pin');}catch{invalid(409,'stale-review-registry-pin');}}}
+  try{return buildFPlanningReviewPackage({state:s,geometryRows:geometry,activationReview,integrationContext});}catch{invalid(409,'planning-review-source-versions-mismatch');}
+ }
  return Object.freeze({
   async read(authority){await permit(authority,'read',null);journalGuard(current);return response(current);},
   apply:handle,
-  handoff,restore,readDistrictGeometry,
+  handoff,restore,readDistrictGeometry,readPlanningReview,
   close(){for(const s of states.values())if(s.journalHandle){s.journalHandle.close();s.journalHandle=null;}}
  });
 }
@@ -436,6 +470,11 @@ export function createFVisualDraftHttpHandler(manager,{sourceProvider}={}){
     // Every conditional read already passed current F authorization and A
     // selected district reference validation; never leak ETag on denial.
     return req.headers.get('if-none-match')===etag?new Response(null,{status:304,headers}):new Response(bytes,{status:200,headers});
+   }
+   if(u.pathname==='/f-draft/planning-review'&&req.method==='GET'){
+    const keys=['reference','snapshotDigest','packageDigest'];if([...u.searchParams.keys()].some(k=>!keys.includes(k)||u.searchParams.getAll(k).length!==1)||keys.some(k=>!u.searchParams.get(k)))return json({error:'invalid-planning-review-query'},400);
+    if(typeof sourceProvider!=='function')return json({error:'source-geometry-unavailable'},404);
+    return json(await manager.readPlanningReview(req,Object.fromEntries(u.searchParams),sourceProvider));
    }
    if(u.pathname==='/f-draft/handoff'&&req.method==='GET'){
     if([...u.searchParams.keys()].some(k=>k!=='proposalId'||u.searchParams.getAll(k).length!==1))return json({error:'unexpected-query'},400);
