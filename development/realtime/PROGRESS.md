@@ -195,3 +195,9 @@ CITY_NATIONAL=1 node --test --test-isolation=none test/receipts.test.mjs ../soci
 接续 47b8de62。src/routine-feed.mjs 使用原 identity、locate、nearbyRoutineReply、pedestrianVehicleBlocked 及原 outing 回执，合并同一居民的重复候选。距离聚合、近景与受控乘车状态互斥。换房、撤权、过期、代次变化和手动输入都能停止原跟随。没有新增人口、路线、对话或记忆账本。
 
 本目录 CITY_NATIONAL=1 node --test --test-isolation=none test/{routine-feed,interest,transit}.test.mjs 11/11。R849 银杏路街坊在去喜乐超市途中 50 个连续样本与原日程一致，步长最大 5.003 图上单位。被车辆阻挡时不再返回直线路径，墙后不能对话。进店后街上消失，室内同一身份接续。同行、抵达、请吃饭共 3 张原 HTTP 回执，重发和重连后库存仅减 1，旧币仅扣 21。乘车互斥使用授权上下车样本，未证明正式车辆出行或全国每名居民由实时连接驱动。撤下订阅回到原日程。下一步 MASS-07，RT 专项及 S5。
+
+## S4 · MASS-07、09 与 LIFE-04 的活动交通适配 · 16:17 UTC
+
+接续 16678667。src/traffic.mjs 和 test/traffic.test.mjs 复用 R849 原活动投影、assemblyBounds、instruction、publicOrders、responseTraffic 和 progressDrivers。仅发布授权路口的相位及可见车辆位姿，不传车主、车牌和行程。拒绝运动时钟回退，取消授权即可清除。原规则按实际活动范围阻车，观察人数不产生管制。
+
+本目录 CITY_NATIONAL=1 node --test --test-isolation=none test/{traffic,assembly,driving}.test.mjs 9/9。首轮测试错误将一名参与者位置当道路中线，原规则判一车在外，8/9。按真实活动边界中点放置双向车辆后，司机、乘客、行人三端与原信号完全一致。无活动的 1,000 人观察值不封路。活动中一辆公交和一辆汽车停住，原送货员持续受阻后撤销该段，重放不重复。活动到时恢复自动与原位姿。原警员独立下达清场、南北放行、恢复三端一致。R849 仅验证公交受阻与恢复，未发现可直接读取的临时改线回执，未创建线路、改写乘车或推断绕行。下一步 S5 压力与 RT 专项。
