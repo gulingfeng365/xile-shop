@@ -1,0 +1,335 @@
+{
+  "cohortSerial": true,
+  "cohorts": [
+    {
+      "cell": 0,
+      "ms": 1841.1451779999998,
+      "opened": 20,
+      "positive": 20
+    },
+    {
+      "cell": 1,
+      "ms": 1644.4094839999998,
+      "opened": 20,
+      "positive": 20
+    },
+    {
+      "cell": 2,
+      "ms": 1645.515492999999,
+      "opened": 20,
+      "positive": 20
+    },
+    {
+      "cell": 3,
+      "ms": 1312.6776369999989,
+      "opened": 20,
+      "positive": 20
+    },
+    {
+      "cell": 4,
+      "ms": 1486.2734990000008,
+      "opened": 20,
+      "positive": 20
+    },
+    {
+      "cell": 5,
+      "ms": 1511.7581069999997,
+      "opened": 20,
+      "positive": 20
+    },
+    {
+      "cell": 6,
+      "ms": 1551.0073460000003,
+      "opened": 20,
+      "positive": 20
+    },
+    {
+      "cell": 7,
+      "ms": 1483.5547519999982,
+      "opened": 20,
+      "positive": 20
+    },
+    {
+      "cell": 8,
+      "ms": 1288.9366739999969,
+      "opened": 20,
+      "positive": 20
+    },
+    {
+      "cell": 9,
+      "ms": 1443.4722199999997,
+      "opened": 20,
+      "positive": 20
+    },
+    {
+      "cell": 10,
+      "ms": 1536.3922630000015,
+      "opened": 20,
+      "positive": 20
+    },
+    {
+      "cell": 11,
+      "ms": 1675.9951519999995,
+      "opened": 20,
+      "positive": 20
+    },
+    {
+      "cell": 12,
+      "ms": 1438.4198140000008,
+      "opened": 20,
+      "positive": 20
+    },
+    {
+      "cell": 13,
+      "ms": 1354.4977050000016,
+      "opened": 20,
+      "positive": 20
+    },
+    {
+      "cell": 14,
+      "ms": 1311.6201290000026,
+      "opened": 20,
+      "positive": 20
+    },
+    {
+      "cell": 15,
+      "ms": 1461.5232020000003,
+      "opened": 20,
+      "positive": 20
+    },
+    {
+      "cell": 16,
+      "ms": 1417.7280470000005,
+      "opened": 20,
+      "positive": 20
+    },
+    {
+      "cell": 17,
+      "ms": 1673.1562599999997,
+      "opened": 20,
+      "positive": 20
+    },
+    {
+      "cell": 18,
+      "ms": 1450.617075000002,
+      "opened": 20,
+      "positive": 20
+    },
+    {
+      "cell": 19,
+      "ms": 1394.112336000002,
+      "opened": 20,
+      "positive": 20
+    },
+    {
+      "cell": 20,
+      "ms": 1726.3876049999963,
+      "opened": 20,
+      "positive": 20
+    },
+    {
+      "cell": 21,
+      "ms": 1701.065165,
+      "opened": 20,
+      "positive": 20
+    },
+    {
+      "cell": 22,
+      "ms": 1405.2052829999957,
+      "opened": 20,
+      "positive": 20
+    },
+    {
+      "cell": 23,
+      "ms": 1240.571136999999,
+      "opened": 20,
+      "positive": 20
+    },
+    {
+      "cell": 24,
+      "ms": 1278.159848999996,
+      "opened": 20,
+      "positive": 20
+    },
+    {
+      "cell": 25,
+      "ms": 1269.1176100000012,
+      "opened": 20,
+      "positive": 20
+    },
+    {
+      "cell": 26,
+      "ms": 1314.969974000007,
+      "opened": 20,
+      "positive": 20
+    },
+    {
+      "cell": 27,
+      "ms": 1320.7784679999968,
+      "opened": 20,
+      "positive": 20
+    },
+    {
+      "cell": 28,
+      "ms": 1307.8721910000022,
+      "opened": 20,
+      "positive": 20
+    },
+    {
+      "cell": 29,
+      "ms": 1179.155853999997,
+      "opened": 20,
+      "positive": 17
+    },
+    {
+      "cell": 30,
+      "ms": 1404.4012719999955,
+      "opened": 20,
+      "positive": 20
+    },
+    {
+      "cell": 31,
+      "ms": 1240.8639519999997,
+      "opened": 20,
+      "positive": 20
+    },
+    {
+      "cell": 32,
+      "ms": 1430.4588690000019,
+      "opened": 20,
+      "positive": 20
+    },
+    {
+      "cell": 33,
+      "ms": 1376.0424209999983,
+      "opened": 20,
+      "positive": 20
+    },
+    {
+      "cell": 34,
+      "ms": 1228.4984140000015,
+      "opened": 20,
+      "positive": 20
+    },
+    {
+      "cell": 35,
+      "ms": 1585.0516119999957,
+      "opened": 20,
+      "positive": 1
+    },
+    {
+      "cell": 36,
+      "ms": 1624.6450810000024,
+      "opened": 20,
+      "positive": 20
+    },
+    {
+      "cell": 37,
+      "ms": 1391.772963000003,
+      "opened": 20,
+      "positive": 20
+    },
+    {
+      "cell": 38,
+      "ms": 1367.0962230000005,
+      "opened": 20,
+      "positive": 20
+    },
+    {
+      "cell": 39,
+      "ms": 1518.5365280000042,
+      "opened": 20,
+      "positive": 20
+    },
+    {
+      "cell": 40,
+      "ms": 1303.6251790000024,
+      "opened": 20,
+      "positive": 20
+    },
+    {
+      "cell": 41,
+      "ms": 1458.6645009999993,
+      "opened": 20,
+      "positive": 20
+    },
+    {
+      "cell": 42,
+      "ms": 1398.276770000004,
+      "opened": 20,
+      "positive": 20
+    },
+    {
+      "cell": 43,
+      "ms": 1313.2631330000004,
+      "opened": 20,
+      "positive": 20
+    },
+    {
+      "cell": 44,
+      "ms": 1457.5578449999884,
+      "opened": 20,
+      "positive": 20
+    },
+    {
+      "cell": 45,
+      "ms": 1493.3957290000108,
+      "opened": 20,
+      "positive": 20
+    },
+    {
+      "cell": 46,
+      "ms": 1376.2775820000097,
+      "opened": 20,
+      "positive": 20
+    },
+    {
+      "cell": 47,
+      "ms": 1449.638301999992,
+      "opened": 20,
+      "positive": 20
+    },
+    {
+      "cell": 48,
+      "ms": 1548.1187680000003,
+      "opened": 20,
+      "positive": 20
+    },
+    {
+      "cell": 49,
+      "ms": 1602.667346000002,
+      "opened": 20,
+      "positive": 20
+    }
+  ],
+  "joinedCandidate": true,
+  "actualWorkerd": true,
+  "realD1": true,
+  "realDurableObjects": true,
+  "originalAuthReceiptSource": true,
+  "fixture": true,
+  "production": false,
+  "attempted": 1000,
+  "fixtureCells": 50,
+  "fixtureActorsPerCell": 20,
+  "seedMs": 1678.8730120000182,
+  "openMs": 72239.988617,
+  "results": {
+    "101": 1000
+  },
+  "actualPeakLiveSockets": 40,
+  "actualUpgrades": 1000,
+  "actualHelloFull": 1000,
+  "actualPositiveTarget": 1000,
+  "positiveCells": 50,
+  "positiveSameCellConsistent": true,
+  "stillActive": 0,
+  "cpuUserMs": 18668.828,
+  "cpuSystemMs": 3778.154,
+  "nodeRssMiB": 240.75390625,
+  "openP50": 143.83020299999953,
+  "openP95": 230.39892300000065,
+  "errorExamples": [],
+  "realReceiptFreshnessMs": 2000,
+  "all1000ConcurrentVerified": false
+}
