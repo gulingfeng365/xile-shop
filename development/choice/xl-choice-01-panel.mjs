@@ -1,0 +1,95 @@
+import {choiceDomains,createChoiceInteraction} from './xl-choice-01-interaction.mjs';
+// Accessible, independent mount. Original host supplies authorized adapters and
+// a per-role storage key; this module never mounts a route, accesses a ledger
+// or fetches any endpoint on its own.
+export function mountChoicePanel(root,dependencies){
+ if(!root?.ownerDocument)throw Error('choice mount element required');
+ const d=root.ownerDocument;
+ const el=(tag,txt,props={})=>{const x=d.createElement(tag);if(txt!=null)x.textContent=String(txt);for(const [k,v] of Object.entries(props))x.setAttribute(k,v);return x};
+ const add=(parent,...children)=>{parent.append(...children);return parent};
+ const button=(title,act,{disabled=false,key=null,pressed=null}={})=>{
+  const b=el('button',title,{type:'button'});b.disabled=disabled;if(key)b.dataset.choiceFocus=key;
+  if(pressed!==null)b.setAttribute('aria-pressed',String(pressed));b.addEventListener('click',act);return b;
+ };
+ const line=(name,value)=>{const x=el('div',null,{class:'choice-line'});return add(x,el('span',name),el('strong',value??'未知'))};
+ const disabled=s=>s.busy||s.uncertainOutcome;
+ const statusName=o=>({available:'当前已核可供选择，仍需确认',unknown:'未知／未验证',unavailable:'不可用'})[o.availability];
+ const reasonLabels={'expired-or-unbounded':'报价过期或有效期未知','independent-vacancy-and-qualification-required':'尚无独立空缺及资格证明','independent-applicant-review-required':'需申请人独立核验','review-only-writer-not-connected':'业务写入尚未接入','static-approach-only-dynamic-coverage-required':'仅静态路径，动态通行未核验','proposed':'原餐柜已核验候选'};
+ let controller;
+ function render(s){
+  if(!controller)return;
+  const focused=d.activeElement?.dataset?.choiceFocus;
+  const title=el('h2','智能选择中心');
+  const domainNav=el('nav',null,{'aria-label':'选择业务',class:'choice-actions'});
+  for(const [domain,x] of Object.entries(choiceDomains))domainNav.append(button(x.label,()=>controller.setDomain(domain),{disabled:disabled(s),key:'domain-'+domain,pressed:domain===s.domain}));
+  const modes=el('div',null,{class:'choice-actions','aria-label':'排序视图'});
+  for(const [mode,name] of [['recommended','推荐'],['self','自主选择']])modes.append(button(name,()=>{controller.configure({mode});if(s.query)controller.search()},{disabled:disabled(s),key:'mode-'+mode,pressed:s.mode===mode}));
+  const f=el('form',null,{class:'choice-query'}),queryLabel=el('label',choiceDomains[s.domain].queryLabel,{for:'choice-query'}),query=el('input',null,{id:'choice-query',type:'search',name:'query',maxlength:'180',required:''});
+  query.value=s.query;query.disabled=disabled(s);query.dataset.choiceFocus='query';
+  add(f,queryLabel,query);
+  const fields=el('fieldset',null);fields.disabled=disabled(s);fields.append(el('legend','可选硬条件和权重'));
+  const filters={},weights={};
+  for(const [metric,[label,dir]] of Object.entries(choiceDomains[s.domain].metrics)){
+   const row=el('div',null,{class:'choice-field'});
+   const filter=el('input',null,{type:'number',min:'0',step:['metres','areaM2','walkingMetres'].includes(metric)?'any':'1',id:'choice-filter-'+metric,placeholder:'不限'});
+   const weight=el('input',null,{type:'number',min:'0',max:'100',step:'1',id:'choice-weight-'+metric,placeholder:'默认'});
+   filter.value=s.filters[metric]??'';weight.value=s.preferences[metric]??'';filter.dataset.choiceFocus='filter-'+metric;weight.dataset.choiceFocus='weight-'+metric;
+   filters[metric]=filter;weights[metric]=weight;
+   add(row,el('label',label+' · '+(dir==='max'?'不超过':'不少于'),{for:filter.id}),filter,el('label','推荐权重 0–100',{for:weight.id}),weight);fields.append(row);
+  }
+  f.append(fields);
+  const controls=el('div',null,{class:'choice-actions'}),search=el('button','检索当前范围',{type:'submit'});search.disabled=disabled(s);search.dataset.choiceFocus='search';
+  controls.append(search,button('清除筛选和权重',()=>{controller.configure({query:query.value,filters:{},preferences:{}});if(query.value.trim())controller.search()},{disabled:disabled(s),key:'clear'}));f.append(controls);
+  f.addEventListener('submit',event=>{event.preventDefault();const values=x=>Object.fromEntries(Object.entries(x).filter(([,v])=>v.value!=='').map(([k,v])=>[k,Number(v.value)]));
+   if(controller.configure({query:query.value,filters:values(filters),preferences:values(weights)}))controller.search()});
+  const notice=el('p',s.status+(s.error?'：'+s.error:''),{role:s.error?'alert':'status','aria-live':'polite',class:'choice-status'});
+  const results=el('section',null,{'aria-label':'检索结果'});
+  if(s.result){
+   const r=s.result;
+   results.append(el('p','范围：'+r.scope.regionId+'；世界版本 '+r.scope.worldVersion+'；数据时间 '+r.scope.worldMs+' 游戏毫秒。'+(r.complete?'本范围来源已声明完整。':'本范围来源不完整，不代表全国最低价。')));
+   results.append(el('p','当前匹配 '+r.matched+' 项；硬条件未核验 '+(r.uncertainFilterCount??0)+' 项。'+(['shopping','housing','transport'].includes(s.domain)?'本范围最低总价：'+(r.lowestTotalCost==null?'未知':r.lowestTotalCost+' 联邦币'):'') ));
+   const grid=el('div',null,{class:'choice-grid'});
+   for(const o of r.options){
+    const card=el('article',null,{class:'choice-card','aria-label':o.label});
+    add(card,el('h3',o.label),el('p',statusName(o)),el('small','来源：'+o.source+'；更新 '+o.updatedAt+'；有效至 '+(o.expiresAt??'未知')+' 游戏毫秒。'));
+    if(o.reason)card.append(el('p',reasonLabels[o.reason]??o.reason,{class:'choice-muted'}));
+    for(const [metric,[label]] of Object.entries(choiceDomains[s.domain].metrics))card.append(line(label,o.metrics[metric]??'未知'));
+    if(s.mode==='recommended'){
+     if(o.score==null)card.append(el('p','推荐评分未知'));
+     else card.append(el('p','推荐评分 '+o.score.toFixed(2)+'（仅排序用，不是价格）'));
+     if(Array.isArray(o.reasons)&&o.reasons.length){const reasons=el('ul',null);for(const x of o.reasons)reasons.append(el('li',(choiceDomains[s.domain].metrics[x.metric]?.[0]??x.metric)+'：权重 '+x.weight+'；贡献 '+(x.contribution==null?'未知':x.contribution.toFixed(2))));card.append(reasons)}
+    }
+    const actions=el('div',null,{class:'choice-actions'});
+    const sameId=s.selected?.id===o.id,compared=s.comparison.some(x=>x.id===o.id),favorite=s.favorites.some(x=>x.id===o.id&&x.query===s.query);
+    add(actions,button(sameId?'已选择':'选择',()=>controller.select(o.id),{disabled:disabled(s),key:'select-'+o.id,pressed:sameId}),
+      button(compared?'移出对比':'加入对比',()=>controller.compare(o.id),{disabled:disabled(s)||(!compared&&s.comparison.length>=3),key:'compare-'+o.id,pressed:compared}),
+      button(favorite?'取消收藏':'收藏',()=>controller.favorite(o.id),{disabled:disabled(s),key:'favorite-'+o.id,pressed:favorite}));
+    card.append(actions);grid.append(card);
+   }
+   results.append(grid);
+   if(r.nextCursor)results.append(button('加载下一页',()=>controller.more(),{disabled:disabled(s),key:'more'}));
+  }
+  const comp=el('section',null,{'aria-label':'选项对比'});comp.append(el('h3','对比（最多三项）'));
+  if(!s.comparison.length)comp.append(el('p','从当前检索结果加入对比'));
+  else{
+   const grid=el('div',null,{class:'choice-grid'});
+   for(const o of s.comparison){const card=el('article',null,{class:'choice-card'});add(card,el('h4',o.label),el('p',statusName(o)));for(const [k,[label]] of Object.entries(choiceDomains[s.domain].metrics))card.append(line(label,o.metrics[k]??'未知'));card.append(button('移出 '+o.label,()=>controller.compare(o.id),{disabled:disabled(s),key:'remove-'+o.id}));grid.append(card)}comp.append(grid);
+  }
+  const selection=el('section',null,{'aria-label':'重新核验与自主确认'});selection.append(el('h3','自主确认'));
+  if(s.selected){const o=s.selected;add(selection,el('p',o.label+' · '+statusName(o)));
+   for(const [k,[label]] of Object.entries(choiceDomains[s.domain].metrics))selection.append(line(label,o.metrics[k]??'未知'));
+   const actions=el('div',null,{class:'choice-actions'});
+   actions.append(button('重新核验价格与资格',()=>controller.validate(),{disabled:disabled(s)||o.availability!=='available',key:'validate'}));
+   actions.append(button('确认并交给原业务入口',()=>controller.confirm(),{disabled:disabled(s)||!s.canConfirm||s.confirmed,key:'confirm'}));selection.append(actions);
+   if(!s.canConfirm)selection.append(el('small','未知、未核验、预览或结果不明时不会提交任何交易。'));
+  }else selection.append(el('p','先手动选择一个候选。推荐不会自动购买、申请、签约或出发。'));
+  const history=el('section',null,{'aria-label':'收藏及上次选择'});history.append(el('h3','收藏和上次选择'));
+  if(s.last)history.append(button('重新检索上次选择 '+s.last.query,()=>controller.revisit(s.last),{disabled:disabled(s),key:'revisit'}));
+  const favorites=el('div',null,{class:'choice-actions'});for(let i=0;i<s.favorites.length;i++){const x=s.favorites[i];favorites.append(button(x.query+' · '+x.id,()=>controller.revisit(x),{disabled:disabled(s),key:'saved-'+i}))}
+  history.append(favorites);
+  root.replaceChildren(title,domainNav,modes,f,notice,results,comp,selection,history);
+  if(focused){for(const x of root.querySelectorAll('[data-choice-focus]'))if(x.dataset.choiceFocus===focused&&!x.disabled){x.focus({preventScroll:true});break}}
+ }
+ controller=createChoiceInteraction({...dependencies,onChange:render});render(controller.getState());
+ return controller;
+}

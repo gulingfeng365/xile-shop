@@ -84,6 +84,15 @@ export function createChoiceReader({readSnapshot,readCurrentOption},authority) {
        options:sorted.slice(offset,next),nextCursor:next<sorted.length?{stamp,offset:next}:null,authorizesWrite:false};
    }catch{return deny('source-unavailable')}
   },
+  async getOptionDetails({domain,scope,id,query}={},auth){
+   if(auth!==authority||!Object.hasOwn(domains,domain??'')||!validScope(scope)||!key(id)||!key(query))return deny('invalid-selection');
+   try{
+    const result=await readCurrentOption({domain,scope,id,query});
+    const option=result?.authorized===true?normalized(result.option,domain,scope):null;
+    if(!option||option.id!==id)return deny('selection-unverified');
+    return {ok:true,scope,query,option,authorizesWrite:false};
+   }catch{return deny('source-unavailable')}
+  },
   async validateSelection({domain,scope,id,version,query}={},auth){
    if(auth!==authority||!Object.hasOwn(domains,domain??'')||!validScope(scope)||!key(id)||!key(version)||!key(query))return deny('invalid-selection');
    try{

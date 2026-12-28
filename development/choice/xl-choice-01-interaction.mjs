@@ -1,0 +1,147 @@
+// Browser-independent controller for the four choice views, not a new owner.
+// All search, details and confirmation calls stay on injected authorized APIs.
+export const choiceDomains=Object.freeze({
+ shopping:{label:'购物',queryLabel:'商品及规格',metrics:{totalCost:['总价（联邦币）','max'],metres:['距离（米）','max'],deliveryMs:['到货耗时（毫秒）','max'],quality:['品质（原来源尺度）','min']}},
+ jobs:{label:'求职',queryLabel:'职业及岗位',metrics:{wage:['工资（联邦币，原报价周期）','min'],netIncome:['净收入（联邦币，原报价周期）','min'],workMs:['工时（毫秒）','max'],commuteMs:['通勤耗时（毫秒）','max']}},
+ housing:{label:'租购住房',queryLabel:'住房类型及租售条件',metrics:{totalCost:['总价（联邦币，同一报价周期）','max'],areaM2:['使用面积（平方米）','min'],metres:['距离（米）','max']}},
+ transport:{label:'出行',queryLabel:'起点与目的地',metrics:{durationMs:['耗时（毫秒）','max'],totalCost:['总费用（联邦币）','max'],transfers:['换乘次数','max'],walkingMetres:['步行距离（米）','max']}}
+});
+const key=x=>typeof x==='string'&&x.trim()===x&&x.length>0&&x.length<=180;
+const copy=x=>structuredClone(x);
+const same=(a,b)=>['epochId','worldVersion','worldMs','regionId'].every(k=>a?.[k]===b?.[k]);
+const isOption=x=>key(x?.id)&&key(x.version)&&key(x.label)&&['available','unknown','unavailable'].includes(x.availability)&&x.metrics&&typeof x.metrics==='object';
+const savedEntry=x=>key(x?.id)&&key(x.query);
+function readSaved(storage,k){
+ try{const x=JSON.parse(storage?.getItem(k)??'{}'),out={};for(const d of Object.keys(choiceDomains)){
+  out[d]={favorites:Array.isArray(x?.[d]?.favorites)?x[d].favorites.filter(savedEntry).slice(0,100):[],last:savedEntry(x?.[d]?.last)?x[d].last:null};
+ }return out}catch{return Object.fromEntries(Object.keys(choiceDomains).map(d=>[d,{favorites:[],last:null}]))}
+}
+export function createChoiceInteraction({api,storage,storageKey,limit=10,initialQueries={},onChange=()=>{}}={}){
+ if(typeof api?.readScope!=='function'||typeof api?.searchOptions!=='function'||typeof api?.validateSelection!=='function'||
+    !key(storageKey)||!Number.isSafeInteger(limit)||limit<1||limit>100)throw Error('authorized choice UI adapter required');
+ const saved=readSaved(storage,storageKey),start='shopping';
+ const s={domain:start,mode:'recommended',query:initialQueries[start]??'',filters:{},preferences:{},result:null,selected:null,checked:null,comparison:[],
+  busy:false,status:'尚未检索',error:null,uncertainOutcome:false,confirmed:false,canConfirm:false};
+ let serial=0;
+ const snapshot=()=>copy({...s,favorites:saved[s.domain]?.favorites??[],last:saved[s.domain]?.last??null});
+ const emit=()=>{onChange(snapshot())};
+ const save=()=>{try{storage?.setItem(storageKey,JSON.stringify(saved))}catch{}};
+ const clearSelection=()=>{s.selected=null;s.checked=null;s.confirmed=false;s.canConfirm=false};
+ const reset=()=>{s.result=null;s.comparison=[];clearSelection();s.error=null};
+ const begin=status=>{s.busy=true;s.error=null;s.status=status;emit();return ++serial};
+ const active=n=>n===serial;
+ const finish=(n,status,error=null)=>{if(!active(n))return;s.busy=false;s.status=status;s.error=error;emit()};
+ const cancel=()=>{serial++;s.busy=false};
+ const readRequest=async(cursor,scope)=>api.searchOptions({domain:s.domain,scope,query:s.query,mode:s.mode,filters:s.filters,preferences:s.preferences,limit,cursor});
+ const inputValid=(o,weights)=>o&&typeof o==='object'&&!Array.isArray(o)&&Object.entries(o).every(([k,v])=>Object.hasOwn(choiceDomains[s.domain].metrics,k)&&typeof v==='number'&&Number.isFinite(v)&&v>=0&&(weights?Number.isSafeInteger(v)&&v<=100:true));
+ let pendingOwner=false;
+ async function search({append=false}={}){
+  if(pendingOwner||s.uncertainOutcome)return;
+  if(!key(s.query)){s.error='请填写明确的检索条件';emit();return}
+  const cursor=append?s.result?.nextCursor:null;
+  if(append&&!cursor)return;
+  const previous=append?s.result:null,n=begin('正在读取原来源…');
+  if(!append)reset();
+  try{
+   const scope=await api.readScope(s.domain);
+   if(!active(n))return;
+   if(!scope||!key(scope.regionId)||!key(scope.epochId))throw Error('scope');
+   if(previous&&!same(previous.scope,scope)){reset();finish(n,'数据版本已变化','请重新检索，不拼接旧页');return}
+   const r=await readRequest(cursor,scope);
+   if(!active(n))return;
+   if(r?.ok!==true||!same(r.scope,scope)||r.query!==s.query||r.mode!==s.mode||!Array.isArray(r.options)||!r.options.every(isOption)||r.authorizesWrite!==false){
+    reset();finish(n,'不能读取当前选项',r?.code==='cursor-stale'?'结果已更新，请重新检索':'原来源暂不可核验');return
+   }
+   const options=previous?[...previous.options,...r.options]:r.options;
+   if(new Set(options.map(o=>o.id)).size!==options.length){reset();finish(n,'结果已更新','分页出现重复选项，请重新检索');return}
+   s.result={...r,options};clearSelection();
+   finish(n,options.length?'请选择和比较选项':'当前检索范围无匹配选项');
+  }catch{reset();finish(n,'读取失败','网络中断或来源不可用；未提交任何交易')}
+ }
+ async function validate(){
+  if(!s.selected||!s.result||pendingOwner||s.uncertainOutcome||s.selected.availability!=='available')return;
+  const picked=s.selected,prior=s.result.scope,n=begin('正在重新核验价格、资格与版本…');
+  s.checked=null;s.canConfirm=false;s.confirmed=false;
+  try{
+   const scope=await api.readScope(s.domain);
+   if(!active(n))return;
+   if(!same(scope,prior)){reset();finish(n,'数据版本已变化','请重新检索并选择');return}
+   const r=await api.validateSelection({domain:s.domain,scope,query:s.query,id:picked.id,version:picked.version});
+   if(!active(n))return;
+   if(r?.ok!==true||r.authorizesWrite!==false||r.requiresOriginalOwnerConfirmation!==true||!isOption(r.option)||r.option.id!==picked.id||r.option.version!==picked.version||r.option.availability!=='available'||
+      JSON.stringify(r.option.metrics)!==JSON.stringify(picked.metrics)){
+    if(isOption(r?.option)&&r.option.id===picked.id){
+      s.result.options=s.result.options.map(o=>o.id===picked.id?r.option:o);
+      s.comparison=s.comparison.map(o=>o.id===picked.id?r.option:o);
+      s.selected=r.option;
+    }else clearSelection();
+    finish(n,'原条件无法确认','价格、资格或版本可能改变；请检查新条件并主动重新核验');return
+   }
+   s.checked={scope,id:picked.id,version:picked.version};s.canConfirm=typeof api.confirmSelection==='function';
+   finish(n,s.canConfirm?'已重新核验，请自行确认交给原业务入口':'已重新核验；本预览不提供交易或申请');
+  }catch{finish(n,'核验失败','网络中断；未提交任何交易')}
+ }
+ async function confirm(){
+  if(s.busy||pendingOwner||s.uncertainOutcome||s.confirmed||!s.checked||!s.canConfirm||typeof api.confirmSelection!=='function')return;
+  const checked=s.checked,domain=s.domain,query=s.query,picked=s.selected;
+  pendingOwner=true;s.canConfirm=false;s.checked=null;
+  const n=begin('再次核验后交给原业务入口…');let submitted=false;
+  try{
+   const scope=await api.readScope(domain);
+   if(!same(scope,checked.scope)){reset();finish(n,'数据版本已变化','未提交，请重新检索');return}
+   const r=await api.validateSelection({domain,scope,query,id:checked.id,version:checked.version});
+   if(r?.ok!==true||r.authorizesWrite!==false||r.requiresOriginalOwnerConfirmation!==true||!isOption(r.option)||r.option.id!==checked.id||
+      r.option.version!==checked.version||r.option.availability!=='available'||JSON.stringify(r.option.metrics)!==JSON.stringify(picked.metrics)){
+    if(isOption(r?.option)&&r.option.id===checked.id){s.selected=r.option;s.result.options=s.result.options.map(o=>o.id===checked.id?r.option:o)}
+    finish(n,'确认条件已变化','未提交，请重新核验');return
+   }
+   submitted=true;
+   // This is the existing owner callback, not a transaction implemented here.
+   // Its authorization, CAS, idempotency, receipt and error semantics are mandatory.
+   const response=await api.confirmSelection({domain,scope,query,id:checked.id,version:checked.version});
+   if(response?.status==='owner-confirmed'&&key(response.receipt)){
+    s.confirmed=true;finish(n,'原业务已确认：'+response.receipt);return
+   }
+   if(response?.status==='owner-declined'){
+    finish(n,'原业务拒绝','没有自动重试；请重新核验原条件');return
+   }
+   s.uncertainOutcome=true;finish(n,'原业务结果未知','请通过原业务的回执渠道核实，勿重复提交');
+  }catch{
+   if(submitted){s.uncertainOutcome=true;finish(n,'原业务结果未知','请通过原业务的回执渠道核实，勿重复提交')}
+   else finish(n,'核验失败','未提交任何交易');
+  }finally{pendingOwner=false;emit()}
+ }
+ return Object.freeze({
+  getState:snapshot,
+  setDomain(domain){if(pendingOwner||s.uncertainOutcome||!Object.hasOwn(choiceDomains,domain)||s.domain===domain)return;cancel();s.domain=domain;s.mode='recommended';s.query=initialQueries[domain]??'';s.filters={};s.preferences={};reset();s.status='尚未检索';emit()},
+  configure({query=s.query,mode=s.mode,filters=s.filters,preferences=s.preferences}={}){
+   if(pendingOwner||s.uncertainOutcome||typeof query!=='string'||query.length>180||!['recommended','self'].includes(mode)||!inputValid(filters,false)||!inputValid(preferences,true))return false;
+   cancel();Object.assign(s,{query:query.trim(),mode,filters:copy(filters),preferences:copy(preferences)});reset();s.status='条件已更新，等待检索';emit();return true
+  },
+  search,more:()=>search({append:true}),
+  select(id){if(pendingOwner||s.uncertainOutcome||s.busy)return;const row=s.result?.options.find(o=>o.id===id);if(!row)return;clearSelection();s.selected=copy(row);saved[s.domain].last={id:row.id,query:s.query};save();s.status='已选择；需要原来源再次核验';emit()},
+  compare(id){if(pendingOwner||s.uncertainOutcome||s.busy)return;const row=s.result?.options.find(o=>o.id===id);if(!row)return;const i=s.comparison.findIndex(o=>o.id===id);if(i>=0)s.comparison.splice(i,1);else if(s.comparison.length<3)s.comparison.push(copy(row));emit()},
+  favorite(id){if(pendingOwner||s.uncertainOutcome||s.busy)return;const row=s.result?.options.find(o=>o.id===id);if(!row)return;const list=saved[s.domain].favorites,i=list.findIndex(o=>o.id===id&&o.query===s.query);if(i>=0)list.splice(i,1);else if(list.length<100)list.push({id:row.id,query:s.query});save();emit()},
+  async revisit(entry){
+   if(pendingOwner||s.uncertainOutcome||!savedEntry(entry))return;
+   this.configure({query:entry.query,filters:{},preferences:{}});await search();
+   if(s.result?.options.some(o=>o.id===entry.id)){this.select(entry.id);return}
+   if(s.query!==entry.query||!s.result)return;
+   if(typeof api.getOptionDetails!=='function'){s.error='保存的选项不在当前页，可以继续加载；未自动确认';emit();return}
+   const prior=s.result.scope,n=begin('正在读取保存的选项…');
+   try{
+    const scope=await api.readScope(s.domain);
+    if(!active(n))return;
+    if(!same(scope,prior)){reset();finish(n,'数据版本已变化','请重新检索');return}
+    const r=await api.getOptionDetails({domain:s.domain,scope,query:s.query,id:entry.id});
+    if(!active(n))return;
+    if(r?.ok!==true||r.authorizesWrite!==false||!same(r.scope,scope)||r.query!==s.query||!isOption(r.option)||r.option.id!==entry.id){
+     finish(n,'保存的选项当前不可核验','不恢复旧价格或资格');return
+    }
+    clearSelection();s.selected=r.option;saved[s.domain].last={id:r.option.id,query:s.query};save();
+    finish(n,'已经读取上次选择的当前条件；仍需主动核验');
+   }catch{finish(n,'保存选项读取失败','未恢复旧条件')}
+  },
+  validate,confirm
+ });
+}

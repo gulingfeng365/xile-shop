@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>XL-CHOICE-01 独立只读预览</title><link rel="stylesheet" href="/xl-choice-01-panel.css"></head>
+<body><main class="xl-choice-panel"><p><strong>隔离开发预览</strong>：商家、价格、职业和租赁为明确合成来源；步行用原地图静态路径。没有正式交易、申请或出发接口。</p><div id="choice-root"></div></main>
+<script type="module">
+import {mountChoicePanel} from '/xl-choice-01-panel.mjs';
+const read=async (path,input)=>{const response=await fetch(path+'?q='+encodeURIComponent(JSON.stringify(input)),{cache:'no-store'});if(!response.ok)throw Error('读取失败');return response.json()};
+let storage;try{storage=window.sessionStorage}catch{}
+mountChoicePanel(document.getElementById('choice-root'),{
+ api:{readScope:domain=>read('/api/scope',{domain}),searchOptions:q=>read('/api/search',q),getOptionDetails:q=>read('/api/details',q),validateSelection:q=>read('/api/validate',q)},
+ storage,storageKey:'xl-choice-preview-fixture-v1',limit:2,
+ initialQueries:{shopping:'city-commodity:6',jobs:'fixture-job',housing:'fixture-rent',transport:'fixture-walk'}
+}).search();
+</script></body></html>

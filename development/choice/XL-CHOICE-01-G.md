@@ -22,3 +22,10 @@ household-shopping.mjs（#1084 的同门报价、库存、营业时窗以及路�
 
 ## 第四增量：原 NPC owner 的只读选择桥（非新调度器）
 已核查 world63-formal-autonomous-job-controller 原32条有界真实事件/行业薪资偏好、原正式职位 owner；world63-autonomous-npc-rent-planning 原家庭权属、收入与原市场报价门禁。不得改写它们或另建人口调度。新增 reviewNpcChoiceBatch 只消费原 owner 的最多32条已合并事件及原持久化回执、当前需求、已处理版本和冷却截止；重复、非NPC、未授权、未到冷却、无需求均不检索，不扫描人口。按同一 choice reader 使用 owner 偏好、硬约束及有界完整索引，平分时按角色和事件稳定散列打破同分；变化重读失败即拒绝。只返回 proposal，不确认、不写入、不推进事件/冷却/财务/申请，由原 owner 按正式批准流程重新校验并确认。3个新增合成测试：差异偏好、持久游标重放/冷却与不触发检索、32个NPC并列不全部选同一商家/源不完整/并发拒绝。全部新增15/15，原模块仍独立；实际POP事件来源和冷却持久状态、合法完整候选、真实NPＣ行为及官网窄屏/交易未接入。
+
+## 第五增量：四域独立用户交互、原源详情及明确确认边界
+独立入口 `CITY_NATIONAL=1 PORT=4179 node development/choice/xl-choice-01-preview-server.mjs`，本地 127.0.0.1:4179。挂载 `mountChoicePanel(root,{api,storage,storageKey,...})`，原业务持有方提供绑定当前会话角色的 readScope、searchOptions、getOptionDetails、validateSelection；正式 confirmSelection 必须是原业务已授权入口，负责重新核对当前权利/条件、原 CAS/幂等/回执。此候选不挂载正式入口、不会提交自动事务；预览仅GET，明确没有确认接口、无写。所有页面文本通过DOM textContent，而非插入未核实HTML。原入口可保留，此组件独立挂接。
+- 四域独立推荐/自主入口、可调权重、硬条件/清除、精确范围及更新时间、未知最低价、分页和比较（最多三项）。详情回读使用原读取权限、同scope和query，不复用旧报价；收藏/上次选择仅保存ID+检索词在宿主明确的角色专用session存储键，不存原私人财务、位置、住房或身份记录。已保存选项不在本页时按ID回读，不全表扫。
+- 先手动选择并重新核验，出现变价、资格、过期或版本变化则显示新条件或要求重新检索，不自动接受；再由用户明确点确认，重新读取原权威，调用既有 owner 一次。失联、未知响应或重复点按不重复提交；结果未知时停用动作，要求从原 owner 查回执。宿主需落实真正的授权、幂等、原结算与非重放，组件不自行实现。
+- 本地HTTP夹具使用原餐柜报价、岗位机会、公共租赁清单的明确合成数据（不是实有商家、岗位、房源）；步行用原代码与地图实际门点静态路径，不是动态车次或正式到场。5项新增HTTP+交互实测含实际HTTP启动/关闭、四域、跨页收藏详情、条件变化、未知响应与重复点击、旧延迟响应、读网络断开、最小DOM控件行为与响应式样式。总新增测试20/20；并非浏览器实测。
+- 真正桌面/390/320宽度浏览器脚本 `CITY_NATIONAL=1 CHROMIUM_BIN=/path/to/chrome node development/choice/xl-choice-01-browser.qa.mjs`（Playwright）。本环境实际尝试默认 Playwright Chromium 二进制不存在，系统 wrapper /usr/bin/chromium 指向缺失实体；H云浏览器127.0.0.1:4179连接拒绝，故未宣称桌面/窄屏Chromium或官网通过。原owner接线授权及真机/官网交易、真实全国索引和服务器负载仍待验。
