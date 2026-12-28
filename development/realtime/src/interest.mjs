@@ -208,7 +208,7 @@ export class Interest{
 
 // Adapt an existing Region's active connections to the same projection as
 // external area subscriptions. The host owns all membership and permissions.
-export function regionalView({bounds,visible,priority,maxDetail,neighbours=()=>new Map(),budget=()=>({})}){
+export function regionalView({bounds,visible,priority,maxDetail,neighbours=()=>new Map(),budget=c=>({slow:c.number-c.seen>=18,detailBudget:c.number-c.seen>=18?96:undefined})}){
  const project=(c,members,at,full)=>{
   const view=c.interest??=new Interest({metre:bounds.metre,visible,priority,maxDetail});
   if(full)view.reset();

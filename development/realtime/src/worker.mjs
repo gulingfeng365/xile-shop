@@ -29,6 +29,7 @@ export function areaClass({bounds,current,create=options=>new Region(options),on
   sweep(){
    this.area.expire();
    if(onTick)onTick(this.area);
+   if(this.area.deferred.size)this.area.pump();
    if(!this.area.connections.size&&this.timer!==null){
     clearInterval(this.timer);this.timer=null;
    }

@@ -15,15 +15,17 @@ function nearby(c,peers){
 // view supplied by the owning service, never a per-frame SQL lookup.
 export class Region{
  constructor({key,bounds,current,now,wall=Date.now,id=generation,project=nearby,
-  same=identical,accept=()=>true,extend=null,maximum=1500}){
+  same=identical,accept=()=>true,extend=null,maximum=1500,bytesPerSecond=96*1024*1024,lagLimit=32}){
   if(!key||typeof current!=='function'||typeof now!=='function')throw Error('missing owner');
   this.key=key;this.bounds=bounds;this.current=current;this.id=id;this.epoch=id();
   this.clock=now;this.wall=wall;this.time=now();
   this.project=project;this.same=same;this.accept=accept;this.extend=extend;
   this.maximum=maximum;this.members=new Map();this.connections=new Set();
   this.limit=new Budget(this.time,30000,6000);
+  this.lagLimit=lagLimit;this.deferred=new Set();
+  this.delivery=new Budget(this.time,bytesPerSecond,Math.max(MAX_DOWN,bytesPerSecond/2));
   this.resnap=new Budget(this.time,500,1500);
-  this.stats={inputs:0,rejected:0,full:0,delta:0,bytes:0,limited:0,closed:0};
+  this.stats={inputs:0,rejected:0,full:0,delta:0,bytes:0,limited:0,closed:0,coalesced:0,repaired:0,lagPeak:0,delayedPeak:0};
  }
  now(){return this.time=Math.max(this.time,this.clock())}
  valid(p){
@@ -35,16 +37,28 @@ export class Region{
   if(this.connections.size>=this.maximum)throw Error('capacity');
   const now=this.now();
   const c={actor:{...actor},wire,generation:this.id(),number:0,processed:0,sequence:0,
-   seen:0,views:new Map(),ready:false,closed:false,expires:now+HELLO_MS,
+   seen:0,delayed:null,views:new Map(),ready:false,closed:false,expires:now+HELLO_MS,
    sessionUntil:now+Math.max(0,actor.expires-this.wall()),
    bucket:new Budget(now,32,48),rebuild:new Budget(now,1,2)};
   this.connections.add(c);
   return c;
  }
- send(c,q){
+ defer(c,at){
+  c.delayed??=at;this.deferred.add(c);this.stats.coalesced++;
+  this.stats.delayedPeak=Math.max(this.stats.delayedPeak,this.deferred.size);
+  if(at-c.delayed>=3000)this.close(c,'overload');
+  return false;
+ }
+ pump(){
+  // Only the need for a fresh view is queued. Resume against the most
+  // recent authorized projection. Receipts never enter this coalescer.
+  for(const c of this.deferred)this.snapshot(c);
+ }
+ send(c,q,movement=false){
   if(c.closed)return false;
   const data=JSON.stringify(q),bytes=encoder.encode(data).length;
   if(bytes>MAX_DOWN||c.wire.bufferedAmount>MAX_DOWN*2){this.close(c,'overload');return false}
+  if(movement&&!this.delivery.take(this.time,bytes))return this.defer(c,this.time);
   try{c.wire.send(data);this.stats.bytes+=bytes;return true}
   catch{this.close(c,'offline');return false}
  }
@@ -52,7 +66,7 @@ export class Region{
   if(c.closed)return;
   c.closed=true;this.connections.delete(c);
   if(this.members.get(c.actor.alias)===c)this.members.delete(c.actor.alias);
-  c.views.clear();this.stats.closed++;
+  c.views.clear();c.interest?.reset();this.deferred.delete(c);this.stats.closed++;
   try{
    if(reason!=='offline')c.wire.send(JSON.stringify({type:'revoke',generation:c.generation,reason}));
   }catch{}
@@ -60,6 +74,7 @@ export class Region{
  }
  check(c,now){
   if(!this.connections.has(c)||c.closed)return false;
+  if(c.delayed!==null&&now-c.delayed>=3000){this.close(c,'overload');return false}
   if(now>=c.expires||now>=c.sessionUntil||!this.valid(c.actor)||
     c.ready&&this.members.get(c.actor.alias)!==c){
    this.close(c,now>=c.expires?'timeout':'access');return false;
@@ -119,6 +134,12 @@ export class Region{
  snapshot(c,full=false){
   const at=this.now();
   if(!c.ready||!this.check(c,at))return false;
+  const lag=c.number-c.seen;
+  this.stats.lagPeak=Math.max(this.stats.lagPeak,lag);
+  if(c.wire.bufferedAmount>MAX_DOWN*2){this.close(c,'overload');return false}
+  if(!full&&(lag>=this.lagLimit||c.wire.bufferedAmount>MAX_DOWN/2))return this.defer(c,at);
+  const repair=c.delayed!==null;
+  full=full||repair;
   // Filter expiring peers even between scheduled sweeps.
   if(full)this.expire(at);
   const visible=this.project(c,this.members,at,full);
@@ -128,7 +149,8 @@ export class Region{
   if(!full&&!up.length&&!remove.length&&this.same(c.self,self)&&c.ack===c.processed)return true;
   const msg={type:full?'full':'delta',version:VERSION,generation:c.generation,epoch:this.epoch,
    base:full?0:c.number,number:c.number+1,at,ack:c.processed,self,up,remove};
-  if(!this.send(c,msg))return false;
+  if(!this.send(c,msg,true))return false;
+  if(repair){this.deferred.delete(c);c.delayed=null;this.stats.repaired++}
   c.number++;c.self=self;c.views=visible;c.ack=c.processed;this.stats[msg.type]++;
   return true;
  }

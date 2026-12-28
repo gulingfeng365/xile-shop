@@ -17,7 +17,7 @@ export class Channel{
   check=isUnit,onExtension=()=>false}={}){
   Object.assign(this,{open,now,rand,timer,clear,mode,authorized,display,onFrame,onReset,onError,check,onExtension});
   this.enabled=false;this.state='off';this.views=new Map();this.sequence=0;this.number=0;
-  this.socket=null;this.wait=null;this.round=null;this.retry=0;this.seqPing=0;this.past=0;this.received=0;
+  this.socket=null;this.wait=null;this.round=null;this.retry=0;this.seqPing=0;this.past=0;this.received=0;this.advertised=0;
   this.handle=null;this.epoch=null;this.sample=null;this.offset=null;this.pending=false;
  }
  start(enabled=false){
@@ -37,7 +37,7 @@ export class Channel{
   if(this.state==='live')this.display('legacy');
   if(this.state!=='off')this.onReset(reason);
   this.state='off';this.views.clear();this.handle=this.epoch=null;
-  this.number=this.sequence=this.received=0;this.round=this.sample=this.offset=null;this.pending=false;
+  this.number=this.sequence=this.received=0;this.advertised=0;this.round=this.sample=this.offset=null;this.pending=false;
   if(!this.enabled||!retry||!this.authorized()){
    this.enabled=false;this.retry=0;this.past=0;return;
   }
@@ -85,7 +85,7 @@ export class Channel{
   if(this.socket.bufferedAmount>65536){
    this.onError('overload');this.fallback('overload',true);return false;
   }
-  try{this.socket.send(JSON.stringify(q));return true}
+  try{this.socket.send(JSON.stringify(q));if(q.generation)this.advertised=q.last;return true}
   catch{this.fallback('offline',true);return false}
  }
  control(type,nonce=0){
@@ -148,6 +148,9 @@ export class Channel{
   this.lastResponse=now;this.retry=0;
   this.offset??=now-q.at;
   this.onFrame(q,view,now);
+  // Silent spectators must also acknowledge delivery. No extra message
+  // when inputs or keepalives have already carried the same number.
+  if(this.number-this.advertised>=12&&!this.control('pong'))return;
   if(this.mode==='display'&&this.state==='shadow'){
    this.state='live';this.display('realtime');
   }
