@@ -1,0 +1,20 @@
+{
+  "baseline": "9ede33e0-c15c-4fbd-bf51-9fc7d9e20c82",
+  "activityParent": "01e013d56deb5397ab863a5449625181394051694bfc58e976edf0af6d488744",
+  "activityCandidate": "5e68ea8e48e57e2651d411a2dfcb413a1dfaafb5fb1bf822d80ff7ddc96e2c6e",
+  "actualPackedOwner": true,
+  "actualHistoricalSnapshot": true,
+  "scopeCount": 1322,
+  "approvedCount": 600000,
+  "coldEightOriginalCpuMs": 1877,
+  "sharedEightOriginalCpuMs": 146,
+  "perUseFreshOriginalBatchReads": 8,
+  "oneOriginalFactoryPerRequest": true,
+  "revokedRejected": true,
+  "unresolvedRejected": true,
+  "changedManifestRejected": true,
+  "wrongPhysicalBindingRejected": true,
+  "crossRequestNewFactory": true,
+  "productionWrites": 0,
+  "scopeOfTiming": "Native isolated CPU/reconstruction of actual original snapshot; not website aggregate registration latency"
+}
