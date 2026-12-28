@@ -1,0 +1,80 @@
+{
+  "schema": "r830-rural-shoulder-proof-v1",
+  "parent": {
+    "active": [
+      {
+        "version_id": "f918d9e2-1466-4a05-b13d-1a50a3515593",
+        "percentage": 100
+      }
+    ],
+    "dep": "a275f8ca-d576-44e7-a3c7-2e528287cc5c"
+  },
+  "proof": {
+    "mainBefore": "ec7fe308e00c0db24911633b22aa0a0959cfc5f6a8e494701301f26035d92d0a",
+    "mainAfter": "4904c77f31e16ae4c229b47883073c6ec390832b7cf062f952a59a60d4c76b0f",
+    "assets": [
+      {
+        "name": "/city2d-journey-guide.js",
+        "oldSha": "a78cacbc54f759b29c6e3ac9de21bb256587d66a8bcfed5759ff23092319568c",
+        "newSha": "4be610e06815fdc4c5e04dd17d60f20f39e0d4cb8b0f96b5308a9987c5ba1c3e"
+      },
+      {
+        "name": "/city2d.js",
+        "oldSha": "3c1270d7a70f26ab31a0ac728d985f6cc6cba4eebeac6ee30a2c41e10f079318",
+        "newSha": "bad0f14c39f733ee3bf53f3966baeaea5a03a4d192a0e2293076bd8e16de95a4"
+      },
+      {
+        "name": "/open-world.html",
+        "oldSha": "2631e9a6d6d00caee9c38404f3508fbe91ed61e23b3440333564fdb4c6c485ec",
+        "newSha": "d500c62d40bc2e5da97ed96f566c7e0b37034b6c3bc41fe3dea5e3ee06056b06"
+      }
+    ],
+    "unchangedAssets": 263,
+    "assetCount": 266,
+    "inverseExact": true,
+    "staticGeometryAssetsChanged": 0,
+    "writes": 0
+  },
+  "result": [
+    {
+      "stats": [
+        {
+          "key": 243052409,
+          "phase": 11800,
+          "entryOffset": 161,
+          "advance": 209,
+          "waitWhenBlocked": true
+        },
+        {
+          "key": 243219041,
+          "phase": 25000,
+          "entryOffset": -161,
+          "advance": 209,
+          "waitWhenBlocked": true
+        },
+        {
+          "key": 243385673,
+          "phase": null,
+          "entryOffset": 161,
+          "advance": 209,
+          "waitWhenBlocked": true
+        }
+      ],
+      "formalWrites": 0
+    },
+    {
+      "results": [
+        {
+          "name": "actual R830 three widened rural approaches use painted shoulder, stop before junction, do not invent route",
+          "pass": true
+        }
+      ],
+      "modules": 80,
+      "actualMapSources": 81,
+      "auth": "exact old/new R830 journey guide + public R830 map and vehicle footprints, isolated local route regression"
+    }
+  ],
+  "formalWrites": 0,
+  "staticGeometryAssetsChanged": 0,
+  "officialBrowserAcceptance": false
+}
