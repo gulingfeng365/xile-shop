@@ -17,7 +17,7 @@ export function renderFVisualDraftUI(data,{initialDistrict=null,initialScene=nul
  return `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none';style-src 'unsafe-inline';script-src 'unsafe-inline';connect-src 'self';base-uri 'none';form-action 'none'">
 <title>青岚候选视觉层管理</title><style>
-*{box-sizing:border-box}body{margin:0;background:#f5f4eb;color:#263e37;font:15px/1.5 system-ui,sans-serif}main{max-width:1300px;margin:auto;padding:20px}h1{font-size:clamp(22px,4vw,34px)}.notice{padding:12px;background:#fff0c9;border:1px solid #b7a578;border-radius:7px}.controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:12px 0}button,select,input{max-width:100%;min-width:0;font:inherit;padding:6px;min-height:34px}input[type=color]{width:45px;padding:1px}input[type=password]{max-width:240px}.buttons button{background:#e3eee6;border:1px solid #8baba0;border-radius:4px}button:disabled{opacity:.5}.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}.panel{min-width:0;padding:10px;background:white;border:1px solid #bbc8bb;border-radius:8px}svg{display:block;width:100%;height:auto;background:#eee9dc}.status{min-height:2em;background:#edf2e8;border-radius:5px;padding:8px;overflow-wrap:anywhere}.pending{background:#f2e3b7;padding:8px;overflow-wrap:anywhere}pre{min-width:0;max-width:100%;white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px}details{padding:9px;background:white;border:1px solid #bbc8bb;margin-top:10px}ul{padding-left:20px;overflow-wrap:anywhere}@media(max-width:650px){main{padding:12px}.grid{grid-template-columns:minmax(0,1fr)}#scene-node{width:100%}#pins,#loaded-label,#diff-summary{overflow-wrap:anywhere;max-width:100%}}
+*{box-sizing:border-box}body{margin:0;background:#f5f4eb;color:#263e37;font:15px/1.5 system-ui,sans-serif}main{max-width:1300px;margin:auto;padding:20px}h1{font-size:clamp(22px,4vw,34px)}.notice{padding:12px;background:#fff0c9;border:1px solid #b7a578;border-radius:7px}.controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:12px 0}button,select,input{max-width:100%;min-width:0;font:inherit;padding:6px;min-height:34px}input[type=color]{width:45px;padding:1px}input[type=password]{max-width:240px}.buttons button{background:#e3eee6;border:1px solid #8baba0;border-radius:4px}button:disabled{opacity:.5}.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}.panel{min-width:0;padding:10px;background:white;border:1px solid #bbc8bb;border-radius:8px}svg{display:block;width:100%;height:auto;background:#eee9dc}.status{min-height:2em;background:#edf2e8;border-radius:5px;padding:8px;overflow-wrap:anywhere}.pending{background:#f2e3b7;padding:8px;overflow-wrap:anywhere}pre{min-width:0;max-width:100%;white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px}details{padding:9px;background:white;border:1px solid #bbc8bb;margin-top:10px}ul{padding-left:20px;overflow-wrap:anywhere}@media(max-width:650px){main{padding:12px}.grid{grid-template-columns:minmax(0,1fr)}#scene-node,#scene-route{width:100%}#pins,#loaded-label,#diff-summary{overflow-wrap:anywhere;max-width:100%}}
 </style></head><body><main><h1>青岚候选视觉层管理</h1><p class="notice">仅本地影子候选。先预览、再生成实际A候选计划/验证，另行点击确认才暂存；没有发布、占位、施工或正式激活入口。不要输入正式账号密码。原建筑、车路、门与产权保持不变。</p>
 <div class="controls"><label for="token">本地测试授权标记</label><input id="token" type="password" autocomplete="off"><button id="load" type="button">读取候选状态</button><label for="district">区</label><select id="district"></select></div>
 <div id="status" class="status" role="status" aria-live="polite">等待本地授权读取。</div><div id="pins"></div>
@@ -25,7 +25,7 @@ export function renderFVisualDraftUI(data,{initialDistrict=null,initialScene=nul
 <div class="controls buttons"><button id="prepare-style" disabled>生成配色计划并验证</button><button id="prepare-visibility" disabled>生成显隐计划并验证</button><button id="confirm" disabled>确认暂存已验证候选</button><button id="cancel" disabled>取消计划</button><button id="rollback" disabled>回退上一个本地候选引用</button><button id="handoff" disabled>读取本地恢复包与外部摘要</button></div>
 <div id="pending" class="pending" aria-live="polite">无待确认计划。</div><details><summary>恢复包（不含授权标记；自行独立保管摘要）</summary><pre id="handoff-pin"></pre><textarea id="handoff-text" readonly rows="5" style="width:100%"></textarea></details>
 <div class="controls"><label><input type="checkbox" id="original">左侧原图几何（不显示候选）</label><label><input type="checkbox" id="diff" checked>高亮视觉差异</label><label>放大 <input id="zoom" type="range" min="1" max="3" step=".25" value="1"></label><button id="fit" type="button">完整街区</button><span id="diff-summary"></span><span id="loaded-label"></span><span>每街块35×30米；缩放仅改变视口</span></div><div class="grid"><div class="panel"><h2>当前本地候选</h2><svg id="current" role="img" aria-label="当前候选"></svg></div><div class="panel"><h2>尚未暂存的新视觉预览</h2><svg id="draft" role="img" aria-label="计划预览"></svg></div></div>
-<section id="scene-read"><h2>原图公共空间与服务节点（只读）</h2><div class="controls"><label><input type="checkbox" id="scene-overlay" checked>显示开放地面审查矩形与静态路径</label><label for="scene-node">候选节点</label><select id="scene-node"></select></div><pre id="scene-details"></pre><p>选择绿色开放地面、蓝色服务门或关联街段可双向查看。权利、维护者、实际容量未核；配色仅改变本区视觉层，不新增实体或物理通路。</p></section><details><summary>物理候选拒绝与待核证据（不可操作）</summary><p id="physical"></p><ul id="rejected"></ul></details><p>候选回退仅恢复本地视觉引用；所有实际物理对象与正式资源不写入。</p></main>
+<section id="scene-read"><h2>原图公共空间与服务节点（只读）</h2><div class="controls"><label><input type="checkbox" id="scene-overlay" checked>显示开放地面审查矩形与静态路径</label><label for="scene-node">候选节点</label><select id="scene-node"></select><label for="scene-route">静态情景</label><select id="scene-route"></select></div><pre id="scene-route-details"></pre><pre id="scene-details"></pre><p>选择绿色开放地面、蓝色服务门或关联街段可双向查看。权利、维护者、实际容量未核；配色仅改变本区视觉层，不新增实体或物理通路。</p></section><details><summary>物理候选拒绝与待核证据（不可操作）</summary><p id="physical"></p><ul id="rejected"></ul></details><p>候选回退仅恢复本地视觉引用；所有实际物理对象与正式资源不写入。</p></main>
 <script id="draft-data" type="application/json">${encode(publicIndex)}</script><script>
 'use strict';
 const data=JSON.parse(document.getElementById('draft-data').textContent),$=id=>document.getElementById(id),ns='http://www.w3.org/2000/svg';
@@ -36,7 +36,7 @@ function text(tag,s){const e=document.createElement(tag);e.textContent=s;return 
 for(const d of data.districts){const o=text('option',d.name+' '+d.id);o.value=d.id;$('district').append(o);}if(data.initialDistrict&&data.districts.some(d=>d.id===data.initialDistrict))$('district').value=data.initialDistrict;
 function selected(){return state?.districts.find(d=>d.districtId===$('district').value);}
 function geometry(){const s=selected();return loaded?.districtId===s?.districtId&&loaded?.reference===state?.reference?loaded.sourceGeometry:null;}
-function clearGeometry(){loaded=null;$('current').replaceChildren();$('draft').replaceChildren();$('rejected').replaceChildren();$('scene-node').replaceChildren();$('scene-details').textContent='等待当前区场景源证据';$('loaded-label').textContent='未加载本区几何';}
+function clearGeometry(){loaded=null;$('current').replaceChildren();$('draft').replaceChildren();$('rejected').replaceChildren();$('scene-node').replaceChildren();$('scene-route').replaceChildren();$('scene-route-details').textContent='';$('scene-details').textContent='等待当前区场景源证据';$('loaded-label').textContent='未加载本区几何';}
 const fields=['facade0','facade1','facade2','surface','paving','visible'];
 const draftStyle=()=>({facadePalette:[$('facade0').value,$('facade1').value,$('facade2').value],surfacePalette:$('surface').value,pavingColor:$('paving').value});
 function currentPin(){return {expectedReference:state.reference,expectedPackageDigest:state.packageDigest,expectedSnapshotDigest:state.snapshotDigest};}
@@ -48,9 +48,30 @@ function sceneDetails(){
   '关联视觉街段 '+(c.targetSegmentId??'未证'),'A公开源目录 '+(registry?registry.pin.registryDigest+'；门记录 '+(registry.records.find(r=>r.kind==='public-entrance'&&r.id===c.serviceDoor.id)?.status??'未证'):'未接入；不推断C/D/B身份'),'公共用地、维护者、实际容量、正式施工：未知 / 禁止安放',
   '当前区视觉层 '+s.layerDigest+'，配色/显隐变更范围为本区视觉候选；原服务门、路径与几何不改。'].join('\\n'):'当前区未选中源场景节点（不推断正式公共空间）。';
 }
+function routeOptions(c){
+ const out=[{id:'base',label:'原门与街段（无封闭）',route:null,excluded:[]}];
+ if(!c?.primaryClosure)return out;
+ out.push({id:'closed-primary',label:'假设原门1m范围封闭：原门不可达',route:c.primaryClosure.primaryRoute,excluded:c.primaryClosure.excluded});
+ for(const [i,a] of c.primaryClosure.alternatives.entries())out.push({id:'alt-'+i,label:'替代原门 '+a.serviceDoor.id+' · '+a.status,route:a.route,status:a.status,excluded:c.primaryClosure.excluded,door:a.serviceDoor});
+ for(const [i,a] of c.continuity.entries()){
+  out.push({id:'connection-'+i,label:'节点连通 '+a.targetCandidateId,route:a.baseRoute,excluded:[]});
+  out.push({id:'connection-closed-'+i,label:'两原门假设封闭 '+a.targetCandidateId,route:a.bothPrimaryDoorsClosedRoute,excluded:a.excluded});
+ }
+ return out;
+}
+function routeCurrent(){return routeOptions(sceneCurrent()).find(q=>q.id===$('scene-route').value)??routeOptions(sceneCurrent())[0];}
+function routeDetails(){
+ const r=routeCurrent();
+ $('scene-route-details').textContent=r.id==='base'?'原门与街段静态原样路径。':r.label+'；'+(r.route?.status??r.status??'未证')+'；'+(r.route?.distanceM??'未知')+'m。仅假设性排斥与源碰撞采样；真实封闭、营业、交通动态、无障碍及权限未知，禁止正式改图。';
+}
+function populateRoutes(){
+ const node=$('scene-route'),old=node.value,options=routeOptions(sceneCurrent());node.replaceChildren();
+ for(const r of options){const o=text('option',r.label);o.value=r.id;node.append(o);}
+ node.value=options.some(r=>r.id===old)?old:'base';routeDetails();
+}
 function chooseScene(id){
  const c=loaded?.publicScene?.candidates?.find(q=>q.id===id);
- if(!c)return;sceneSelection=c.id;$('scene-node').value=c.id;sceneDetails();draw();
+ if(!c)return;if(sceneSelection!==c.id)$('scene-route').value='base';sceneSelection=c.id;$('scene-node').value=c.id;sceneDetails();populateRoutes();draw();
 }
 function chooseLinked(key,id){
  const matches=loaded?.publicScene?.candidates?.filter(q=>key==='door'?q.serviceDoor.id===id:q.targetSegmentId===id)??[];
@@ -60,8 +81,8 @@ function actionable(node,action,name){node.setAttribute('role','button');node.se
 function populateScene(){
  const items=loaded?.publicScene?.candidates??[],node=$('scene-node');node.replaceChildren();
  for(const c of items){const o=text('option',c.id+' · '+c.groundAreaM2+'㎡.');o.value=c.id;node.append(o);}
- if(!items.some(c=>c.id===sceneSelection))sceneSelection=items[0]?.id??null;
- if(sceneSelection)node.value=sceneSelection;sceneDetails();
+ if(!items.some(c=>c.id===sceneSelection)){sceneSelection=items[0]?.id??null;$('scene-route').value='base';}
+ if(sceneSelection)node.value=sceneSelection;sceneDetails();populateRoutes();
 }
 function renderMap(svg,d,style,visible,rejected=[],diff={}){
  svg.replaceChildren();if(!d)return;
@@ -77,9 +98,12 @@ function renderMap(svg,d,style,visible,rejected=[],diff={}){
   for(const lot of g.lots){const linked=sceneCurrent()?.serviceDoor.id===lot.id,n=el('circle',{cx:X(lot.door[0]),cy:Y(lot.door[1]),r:linked?18:12,fill:linked?'#2759a0':'#ad2924','data-door':lot.id,...(linked?{'data-selected-link':'true'}:{})});actionable(n,()=>chooseLinked('door',lot.id),'原门 '+lot.id);svg.append(n);}
  }
  if($('scene-overlay').checked){
-  const selected=sceneCurrent(),nodes=loaded?.publicScene?.candidates??[];
+  const selected=sceneCurrent(),nodes=loaded?.publicScene?.candidates??[],scenario=routeCurrent();
   if(selected){
-   for(const [path,color] of [[selected.doorPath.path,'#2759a0'],[selected.streetPath.path,'#b47140']])if(path)svg.append(el('polyline',{points:path.map(([u,v])=>X(u)+','+Y(v)).join(' '),fill:'none',stroke:color,'stroke-width':8,'stroke-dasharray':'14 8','pointer-events':'none','data-scene-path':selected.id}));
+   const paths=scenario.id==='base'?[[selected.doorPath.path,'#2759a0'],[selected.streetPath.path,'#b47140']]:[[scenario.route?.status==='original-static-pedestrian-sample'?scenario.route.path:null,'#7846a5']];
+   for(const [path,color] of paths)if(path)svg.append(el('polyline',{points:path.map(([u,v])=>X(u)+','+Y(v)).join(' '),fill:'none',stroke:color,'stroke-width':8,'stroke-dasharray':'14 8','pointer-events':'none','data-scene-path':selected.id}));
+   for(const z of scenario.excluded)svg.append(el('circle',{cx:X(z.point[0]),cy:Y(z.point[1]),r:z.radiusWorld,fill:'#d89696','fill-opacity':.45,stroke:'#a12d2d','stroke-width':5,'data-hypothetical-closure':'true','pointer-events':'none'}));
+   if(scenario.door)svg.append(el('circle',{cx:X(scenario.door.door[0]),cy:Y(scenario.door.door[1]),r:20,fill:'none',stroke:'#7846a5','stroke-width':8,'data-alternative-door':scenario.door.id,'pointer-events':'none'}));
   }
   for(const c of nodes){const [u,v,w,h]=c.groundRectangle,chosen=c.id===sceneSelection,n=el('rect',{x:X(u),y:Y(v),width:w,height:h,fill:'#70b688','fill-opacity':.42,stroke:chosen?'#164e9a':'#276446','stroke-width':chosen?9:4,'data-scene-node':c.id,...(chosen?{'data-selected-scene':'true'}:{})});
    actionable(n,()=>chooseScene(c.id),'开放地面审查 '+c.id);svg.append(n);}
@@ -145,7 +169,7 @@ async function work(fn){
 }
 $('load').addEventListener('click',()=>work(async()=>{try{state=await request('/f-draft/state');}catch(e){state=null;pending=null;cache.clear();clearGeometry();throw e;}pending=state.pendingProposal??null;if(pending)$('district').value=pending.districtId;await loadGeometry();sync();loadProposal();pendingView();}));
 $('district').addEventListener('change',()=>work(async()=>{sceneSelection=null;await loadGeometry();sync();}));
-$('scene-node').addEventListener('change',()=>chooseScene($('scene-node').value));$('scene-overlay').addEventListener('input',draw);for(const id of fields)$(id).addEventListener('input',draw);
+$('scene-node').addEventListener('change',()=>chooseScene($('scene-node').value));$('scene-overlay').addEventListener('input',draw);$('scene-route').addEventListener('change',()=>{routeDetails();draw();});for(const id of fields)$(id).addEventListener('input',draw);
 for(const id of ['original','diff','zoom'])$(id).addEventListener('input',draw);$('fit').addEventListener('click',()=>{$('zoom').value='1';draw();});$('token').addEventListener('input',()=>{cache.clear();clearGeometry();state=null;pending=null;controls();});
 async function prepare(kind){
  const s=selected();if(!s||pending)return;

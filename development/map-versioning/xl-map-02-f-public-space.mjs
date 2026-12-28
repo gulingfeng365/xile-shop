@@ -60,8 +60,9 @@ function denseOpen(world,t,box){
  for(let x=u;x<=u+w;x++)for(let y=v;y<=v+h;y++)if(!isOpen(world,t,x,y))return false;
  return true;
 }
-function provePath(world,from,to,keys){
+function provePath(world,from,to,keys,{excluded=[]}={}){
  const walkable=(x,y)=>{
+  if(excluded.some(c=>dist([x,y],c.point)<=c.radiusWorld))return false;
   const tile=world.at(x,y);if(!tile||!keys.has(tile.key)||blocker('street',x,y,world,true))return false;
   const kind=pedestrianRoadPlace(tile,x,y);
   return kind==='zebra'||kind!=='road'&&!onRoad(tile,x,y);
@@ -152,6 +153,31 @@ export function buildPublicSpaceReview({a,b,aBoundary,aObjects}={}){
     break;
    }
   }
+  // Review a hypothetical primary door closure without changing the world.
+  // Only exact mapped B-local-road-edge service doors in this 3x3 zone can
+  // be tested. Every failed/untested route stays explicit, never substituted.
+  for(const c of candidates){
+   const start=center(c.groundRectangle),excluded=[{point:c.serviceDoor.door,radiusWorld:metre}];
+   const alt=blocks.flatMap(b=>b.services.map(s=>({...s,blockKey:b.blockKey}))).filter(s=>s.id!==c.serviceDoor.id)
+    .sort((x,y)=>dist(start,x.door)-dist(start,y.door)||x.id.localeCompare(y.id));
+   let attempted=0;
+   const alternatives=alt.map(s=>{
+    const base={serviceDoor:s,distanceDirectM:round(dist(start,s.door)/metre)};
+    if(s.staticRoadEdgeStatus!=='local-road-edge')return {...base,status:'source-door-road-edge-unverified',route:null};
+    if(dist(start,s.door)>2160||attempted>=4)return {...base,status:'outside-bounded-local-survey',route:null};
+    attempted++;const route=provePath(world,start,s.door,keys,{excluded});
+    return {...base,status:route.status,route};
+   });
+   c.primaryClosure={scenario:'hypothetical-primary-door-clearance-only',excluded,
+    primaryRoute:provePath(world,start,c.serviceDoor.door,keys,{excluded}),alternatives,
+    actualClosure:null,actualOperatingStatus:null,formalArrivalVerified:false};
+   c.continuity=candidates.filter(other=>other.id!==c.id).map(other=>{
+    const target=center(other.groundRectangle),closed=[...excluded,{point:other.serviceDoor.door,radiusWorld:metre}];
+    return {targetCandidateId:other.id,baseRoute:provePath(world,start,target,keys),
+     bothPrimaryDoorsClosedRoute:provePath(world,start,target,keys,{excluded:closed}),
+     excluded:closed,formalArrivalVerified:false};
+   });
+  }
   return {districtId:row.districtId,shardDigest:fLayer.shardDigest,sourceDigest:fLayer.sourceDigest,
    geometryBlocks:row.localNeighborhood.blocks.map(b=>b.geometry),blocks,
    sourceDevelopmentSites:registeredDevelopmentSites.filter(s=>s.districtId===row.districtId),
@@ -165,6 +191,9 @@ export function buildPublicSpaceReview({a,b,aBoundary,aObjects}={}){
    mappedServiceDoors:rows.flatMap(r=>r.blocks).flatMap(b=>b.services).length,sourceDevelopmentSites:registeredDevelopmentSites.length,
    openGroundCandidates:candidates.length,doorLinks:candidates.filter(c=>c.doorPath.status==='original-static-pedestrian-sample').length,
    streetLinks:candidates.filter(c=>c.streetPath.status==='original-static-pedestrian-sample').length},
+   continuityCoverage:{hypotheticalClosures:candidates.length,alternativeSamples:candidates.flatMap(c=>c.primaryClosure.alternatives).filter(a=>a.status==='original-static-pedestrian-sample').length,
+    alternativeUnverified:candidates.flatMap(c=>c.primaryClosure.alternatives).filter(a=>a.status!=='original-static-pedestrian-sample').length,
+    linkedNodes:candidates.flatMap(c=>c.continuity).filter(x=>x.baseRoute.status==='original-static-pedestrian-sample').length,linkedWithClosures:candidates.flatMap(c=>c.continuity).filter(x=>x.bothPrimaryDoorsClosedRoute.status==='original-static-pedestrian-sample').length},
    formalPublicSpaceCount:null,formalCapacity:null,activationEligible:false};
  return {...body,reviewDigest:sha(body)};
 }
@@ -179,7 +208,7 @@ export function renderPublicSpaceReviewHTML(review,{sceneRegistry=null}={}){
   const base=r.geometryBlocks.map(g=>`<rect x="${x(g.x)}" y="${y(g.y)}" width="840" height="720" fill="#eee9db" stroke="#aaa" stroke-width="3"/><polyline points="${points(g.horizontal)}" fill="none" stroke="#a6aaa1" stroke-width="52"/><polyline points="${points(g.centerline)}" fill="none" stroke="#a6aaa1" stroke-width="52"/>${g.boxes.map(([u,v,w,h])=>`<rect x="${x(g.x+u)}" y="${y(g.y+v)}" width="${w}" height="${h}" fill="#d4cbb6" stroke="#777" stroke-width="3"/>`).join('')}`).join('');
   const paths=r.candidates.map(c=>`<rect x="${x(c.groundRectangle[0])}" y="${y(c.groundRectangle[1])}" width="${c.groundRectangle[2]}" height="${c.groundRectangle[3]}" fill="#6eab81" fill-opacity=".6" stroke="#1d654a" stroke-width="5" data-open-node="${xml(c.id)}"/><polyline fill="none" stroke="#2759a0" stroke-width="8" points="${points(c.doorPath.path)}"/>${c.streetPath.path?`<polyline fill="none" stroke="#ba7140" stroke-width="8" stroke-dasharray="14 8" points="${points(c.streetPath.path)}"/>`:''}`).join('');
   const nodes=r.blocks.flatMap(b=>b.services).map(s=>`<circle cx="${x(s.door[0])}" cy="${y(s.door[1])}" r="13" fill="${s.staticRoadEdgeStatus==='local-road-edge'?'#2759a0':'#a73335'}" stroke="white" stroke-width="3"><title>${xml(s.id)} ${xml(s.use)} ${xml(s.staticRoadEdgeStatus)}</title></circle>`).join('');
-  const links=r.candidates.map(c=>`<li>${xml(c.id)}：原地开放地面 ${c.groundAreaM2}㎡（样本） · 源景观 ${xml(c.scenery??'无标签')} · 服务门 ${xml(c.serviceDoor.id)}（${xml(c.serviceDoor.use)}，运营未知） · 到门 ${c.doorPath.distanceM}m · 到现有街段 ${c.streetPath.distanceM??'未证'}m。公共用地、滨水、容量、维护者与权利均未知。<a href="/?district=${encodeURIComponent(r.districtId)}&amp;scene=${encodeURIComponent(c.id)}">同一候选本地服务内选中</a>。</li>`).join('');
+  const links=r.candidates.map(c=>`<li>${xml(c.id)}：原地开放地面 ${c.groundAreaM2}㎡（样本） · 源景观 ${xml(c.scenery??'无标签')} · 服务门 ${xml(c.serviceDoor.id)}（${xml(c.serviceDoor.use)}，运营未知） · 到门 ${c.doorPath.distanceM}m · 到现有街段 ${c.streetPath.distanceM??'未证'}m。假设原门1米范围封闭：${c.primaryClosure.alternatives.filter(a=>a.status==='original-static-pedestrian-sample').length}条原替代门静态样本，${c.primaryClosure.alternatives.filter(a=>a.status!=='original-static-pedestrian-sample').length}门未证；节点连通（同区）${c.continuity.filter(a=>a.bothPrimaryDoorsClosedRoute.status==='original-static-pedestrian-sample').length}条方向样本。真实运行及封闭未知。公共用地、滨水、容量、维护者与权利均未知。<a href="/?district=${encodeURIComponent(r.districtId)}&amp;scene=${encodeURIComponent(c.id)}">同一候选本地服务内选中</a>。</li>`).join('');
   return `<section><h2>${xml(r.districtId)}</h2><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2520 2160" role="img" aria-label="原地公共空间候选">${base}${paths}${nodes}</svg><ul>${links}</ul><p>${registryNote}</p><details><summary>原图场景标签与未验分组</summary><ul>${r.blocks.map(b=>`<li>${b.blockKey} · ${xml(b.scenery??'无标签')} · ${b.services.length}映射服务门 · ${xml(r.checks.find(q=>q.blockKey===b.blockKey).status)}</li>`).join('')}</ul></details><details><summary>A原开发目录（与现服务/公园分列）</summary><ul>${r.sourceDevelopmentSites.map(s=>`<li>${xml(s.id)} · ${xml(s.sourceMapSite)} · 非正式服务或公共空间证明</li>`).join('')||'<li>本区原开发目录无对应条目</li>'}</ul></details></section>`;
  }).join('');
  return `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'"><title>青岚公共空间原图候选</title><style>body{background:#f6f5ed;max-width:1000px;margin:auto;padding:18px;font:15px/1.5 system-ui;color:#263e37}svg{width:100%;max-height:650px;background:#eee9db}section{border-top:1px solid #aaa;padding:12px}li{overflow-wrap:anywhere}summary{cursor:pointer}.notice{background:#f2e1bc;padding:10px}@media print{body{background:white;padding:0;font-size:12px}section{break-inside:avoid;break-before:page}svg{max-height:160mm}a{color:inherit;text-decoration:none}}</style></head><body><h1>青岚公共空间与日常服务节点</h1><p class="notice">原图街块与候选视觉布局，绿＝开放地面采样矩形，蓝线＝源静态到门，棕虚线＝源静态到街段。不是正式公园/合法公共用地，服务容量、营业、滨水、权利或动态交通未知。不新增建筑、道路、安放对象或正式写。</p><p>6区54街块、9源景观标签、55映射服务门、4原开发目录。源静态开放节点 ${review.coverage.openGroundCandidates}；到门 ${review.coverage.doorLinks}，街段 ${review.coverage.streetLinks}。仅原地图碰撞与路面采样，非正式到场。节点链接仅在同一回环候选管理服务可用，独立文件不自动连接服务。</p><p>原地图版本 ${xml(review.aPin.sourceRevision)}；原分片清单 ${xml(review.aPin.manifestDigest)}；审查摘要 ${xml(review.reviewDigest)}。可使用浏览器打印为PDF（每区一页）。</p>${districts}</body></html>`;

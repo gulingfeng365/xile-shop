@@ -20,6 +20,8 @@ const fAuth=req=>authorize&&req.headers.get('authorization')==='Bearer scene-fix
 const auth={authorization:'Bearer scene-fixture'};
 test('54 real source blocks, scenery/service and original A development registry kept separate from 11 static ground/path samples',async()=>{
  assert.deepEqual(review.coverage,{districts:6,blocks:54,sourceSceneryTagged:9,mappedServiceDoors:55,sourceDevelopmentSites:4,openGroundCandidates:11,doorLinks:11,streetLinks:11});
+ assert.deepEqual(review.continuityCoverage,{hypotheticalClosures:11,alternativeSamples:43,alternativeUnverified:41,linkedNodes:10,linkedWithClosures:10});
+ const safe=(path,excluded)=>{for(let j=1;j<path.length;j++){const u=path[j-1],v=path[j],n=Math.max(1,Math.ceil(Math.hypot(v[0]-u[0],v[1]-u[1])));for(let i=0;i<=n;i++){const point=[u[0]+(v[0]-u[0])*i/n,u[1]+(v[1]-u[1])*i/n];assert.ok(excluded.every(z=>Math.hypot(point[0]-z.point[0],point[1]-z.point[1])>z.radiusWorld));}}};
  for(const r of review.rows){
   assert.ok(r.candidates.length>=1&&r.candidates.length<=2);
   assert.ok(r.blocks.every(b=>b.services.every(s=>s.operatingStatus===null&&s.formalCapacity===null&&s.publicAccess===null)));
@@ -27,6 +29,14 @@ test('54 real source blocks, scenery/service and original A development registry
    assert.equal(c.adminRectangle.strictContainmentVerified,true);assert.ok(c.groundAreaM2>0);
    assert.equal(c.doorPath.status,'original-static-pedestrian-sample');assert.equal(c.streetPath.status,'original-static-pedestrian-sample');
    assert.deepEqual(c.doorPath.path.at(-1),c.serviceDoor.door);
+   assert.equal(c.primaryClosure.primaryRoute.status,'endpoint-unverified');assert.equal(c.primaryClosure.primaryRoute.path,null);
+   assert.equal(c.primaryClosure.actualClosure,null);
+   for(const a of c.primaryClosure.alternatives){
+    assert.ok(r.blocks.flatMap(b=>b.services).some(s=>s.id===a.serviceDoor.id));assert.notEqual(a.serviceDoor.id,c.serviceDoor.id);
+    if(a.status==='original-static-pedestrian-sample'){assert.deepEqual(a.route.path.at(-1),a.serviceDoor.door);safe(a.route.path,c.primaryClosure.excluded);}
+    else assert.equal(a.route?.path??null,null);
+   }
+   for(const a of c.continuity){assert.ok(r.candidates.some(peer=>peer.id===a.targetCandidateId));if(a.bothPrimaryDoorsClosedRoute.path)safe(a.bothPrimaryDoorsClosedRoute.path,a.excluded);}
    assert.equal(c.lawfulPublicParcel,null);assert.equal(c.formalWaterfront,null);assert.equal(c.formalConstructionEligible,false);
   }
  }

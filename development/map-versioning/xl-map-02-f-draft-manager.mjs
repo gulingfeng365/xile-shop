@@ -341,8 +341,12 @@ export function createFVisualDraftManager({a,b,aBoundary,aObjects,delta,aEditor,
        !l.retainedDoorIds.includes(c.serviceDoor.id))invalid(409,'scene-service-identity-mismatch');
     const t=c.targetSegment,s=t?l.segments.find(s=>s.blockKey===t.blockKey&&s.axis===t.axis&&s.side===t.side&&s.start===t.start):null;
     if(t&&!s)invalid(409,'scene-street-segment-identity-mismatch');
+    if(c.primaryClosure?.alternatives.some(a=>!l.retainedDoorIds.includes(a.serviceDoor.id))||
+      c.continuity?.some(a=>!scene.candidates.some(peer=>peer.id===a.targetCandidateId&&peer.id!==c.id)))
+     invalid(409,'scene-alternative-source-identity-mismatch');
     return {id:c.id,blockKey:c.blockKey,geometryDigest:c.geometryDigest,scenery:c.scenery,groundRectangle:c.groundRectangle,
      groundAreaM2:c.groundAreaM2,serviceDoor:c.serviceDoor,doorPath:c.doorPath,streetPath:c.streetPath,targetSegmentId:s?.id??null,
+     primaryClosure:c.primaryClosure,continuity:c.continuity,
      lawfulPublicParcel:null,maintenanceOwner:null,formalCapacity:null,formalConstructionEligible:false};
    });
    sceneEvidence={reviewDigest:publicSceneReview.reviewDigest,candidates,sourceDevelopmentSites:scene.sourceDevelopmentSites,
