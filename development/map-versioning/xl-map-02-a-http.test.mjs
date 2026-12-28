@@ -4,6 +4,10 @@ import fs from 'node:fs';
 import {createHash} from 'node:crypto';
 import http from 'node:http';
 import {spawnSync} from 'node:child_process';
+import {region,simulate} from '../../site/city2d-region.js';
+import {expand} from '../../site/city2d-roam.js';
+import {districtSites} from '../../site/city2d-development.js';
+import {createDevelopmentMapObjectResolver} from './xl-map-02-a-objects.mjs';
 import {ruralDistrictShards} from '../../site/city2d-rural-shard-index.js';
 import {createMapManifest,planMapChange,createShadowMapStore} from './xl-map-02-a-manifest.mjs';
 import {createShadowMapHttpHandler,archiveShadowCandidate,restoreShadowCandidate,shadowArchivePin} from './xl-map-02-a-http.mjs';
@@ -134,4 +138,32 @@ test('serialize to temporary archive and recover exact stage after independent s
    assert.equal(child.status,0,child.stderr);
    assert.deepEqual(JSON.parse(child.stdout),{receipt:original,stats:firstStore.stats()});
  } finally {fs.rmSync(dir,{recursive:true,force:true});}
+});
+
+test('object HTTP uses original public site resolver only after ID authorization, then checks district and cache again',async()=>{
+ const map=expand(region(simulate(0)),0,()=>{}),resolver=createDevelopmentMapObjectResolver({manifest:base,map,ownerPin:expectedBase});
+ const site=districtSites[0],other=districtSites[1],q=queryFor(base);
+ const expected=resolver.resolveMapObject({...Object.fromEntries(q),id:site.id});
+ let reads=0,allowed=true,allowedDistrict=true;
+ const handler=createShadowMapHttpHandler(base,{
+   authorize:(request,scope)=>request.headers.get('authorization')==='Bearer public-fixture'&&allowed&&scope.kind==='object'&&
+    scope.objectId===site.id&&(scope.phase==='before-read'||allowedDistrict&&scope.districtId===expected.districtId),
+   resolveMapObject:query=>{reads++;const result=resolver.resolveMapObject(query);return result?{...result,room:'private#101',owner:'private-owner',registeredAddress:'private-address'}:null;}
+ });
+ await withServer(handler,async origin=>{
+   const url=id=>origin+'/shadow-map/object?'+q+'&id='+encodeURIComponent(id);
+   const auth={'authorization':'Bearer public-fixture'};
+   const response=await fetch(url(site.id),{headers:auth});
+   assert.equal(response.status,200);const etag=response.headers.get('etag'),body=await response.json();
+   assert.deepEqual(body,expected);assert.ok(!JSON.stringify(body).includes('private'));assert.equal(reads,1);
+   assert.equal((await fetch(url(other.id),{headers:auth})).status,403);assert.equal(reads,1);
+   assert.equal((await fetch(url(site.id+'#101'),{headers:auth})).status,403);assert.equal(reads,1);
+   assert.equal((await fetch(url(site.id),{headers:{...auth,'if-none-match':etag}})).status,304);assert.equal(reads,2);
+   allowedDistrict=false;
+   assert.equal((await fetch(url(site.id),{headers:{...auth,'if-none-match':etag}})).status,403);assert.equal(reads,3);
+   allowed=true;allowedDistrict=true;
+   assert.equal((await fetch(url(site.id).replace(base.sourceRevision,'stale'),{headers:auth})).status,409);assert.equal(reads,3);
+   allowed=false;
+   const denied=await fetch(url(site.id),{headers:{...auth,'if-none-match':etag}});assert.equal(denied.status,403);assert.equal(denied.headers.get('etag'),null);assert.equal(reads,3);
+ });
 });

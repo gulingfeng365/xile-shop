@@ -9,21 +9,43 @@ const json=(status,data,headers={})=>new Response(JSON.stringify(data),{status,h
   'vary':'Authorization','x-content-type-options':'nosniff',...headers}});
 const pinFor=m=>({sourceRevision:m.sourceRevision,sourceGeometryVersion:m.sourceGeometryVersion,manifestDigest:m.manifestDigest});
 const parseQuery=(url,kind)=>{
-  const common=['world','revision','manifestDigest'], required=kind==='shard'?[...common,'shardId','digest']:common;
-  const allowed=kind==='shard'?required:[...common,'districtId'];
+  const common=['world','revision','manifestDigest'], required=kind==='shard'?[...common,'shardId','digest']:kind==='object'?[...common,'id']:common;
+  const allowed=kind==='manifest'?[...common,'districtId']:required;
   for(const k of new Set(url.searchParams.keys())) if(!allowed.includes(k)||url.searchParams.getAll(k).length!==1) return null;
   if(required.some(k=>!url.searchParams.get(k))) return null;
   const query=Object.fromEntries(url.searchParams);
+  // No arbitrary room/home IDs or coordinate searches.
+  if(kind==='object'&&!/^road-[0-9]{1,16}$/.test(query.id)) return null;
   return query;
 };
-export function createShadowMapHttpHandler(manifest,{authorize}={}) {
+const finiteArray=(value,length)=>Array.isArray(value)&&value.length===length&&value.every(Number.isFinite);
+function publicObjectProjection(value,query,pin,reader) {
+  if(!value||value.id!==query.id||value.world!==query.world||value.kind!=='development-site'||value.scope!=='source-map-development-site-only'||
+    value.pin?.sourceRevision!==pin.sourceRevision||value.pin?.sourceGeometryVersion!==pin.sourceGeometryVersion||value.pin?.manifestDigest!==pin.manifestDigest||
+    typeof value.districtId!=='string'||value.shardId!==value.districtId||
+    !finiteArray(value.geometry?.entrance,2)||!finiteArray(value.geometry?.stopBox,4)||
+    value.geometry.stopBox[2]<=0||value.geometry.stopBox[3]<=0||!Number.isSafeInteger(value.geometry?.tileKey)||value.geometry?.frame!=='world-units') return null;
+  const district=reader.readMapManifest({...query,districtId:value.districtId})?.shards?.[0];
+  if(!district||district.cityId!==value.cityId||district.digest!==value.shardDigest)return null;
+  const geometry={frame:'world-units',entrance:[...value.geometry.entrance],stopBox:[...value.geometry.stopBox],tileKey:value.geometry.tileKey};
+  if(hash(JSON.stringify(geometry))!==value.geometryDigest)return null;
+  // Strict public whitelist. Ignore unexpected owner/room/rights fields, and
+  // don't forward arbitrary names or source status strings from adapters.
+  return {id:value.id,kind:'development-site',scope:'source-map-development-site-only',
+    world:query.world,pin:{...pin},districtId:district.districtId,cityId:district.cityId,
+    shardId:district.shardId,shardDigest:district.digest,geometry,geometryDigest:value.geometryDigest,
+    sourceMapUse:['civic','residential','retail','healthcare','education','office'].includes(value.sourceMapUse)?value.sourceMapUse:null,
+    sourceMapSite:['vacant','derelict','clearing','building','open'].includes(value.sourceMapSite)?value.sourceMapSite:null,
+    registeredAddress:null,ownership:null,formalBuildStatus:null,actualCapacity:null,activationEligible:false};
+}
+export function createShadowMapHttpHandler(manifest,{authorize,resolveMapObject}={}) {
   if(typeof authorize!=='function') fail('Explicit candidate authorization required');
   const reader=createMapManifestReader(manifest),pin=pinFor(manifest);
   const world=manifest.world;
   return async request=>{
     if(!(request instanceof Request)) return json(400,{error:'invalid-request'});
     const url=new URL(request.url);
-    const kind=url.pathname==='/shadow-map/manifest'?'manifest':url.pathname==='/shadow-map/shard'?'shard':null;
+    const kind=url.pathname==='/shadow-map/manifest'?'manifest':url.pathname==='/shadow-map/shard'?'shard':url.pathname==='/shadow-map/object'?'object':null;
     if(!kind) return json(404,{error:'not-found'});
     const query=parseQuery(url,kind);
     // Even cached requests need fresh authority: no stale-shard or ETag
@@ -31,19 +53,31 @@ export function createShadowMapHttpHandler(manifest,{authorize}={}) {
     let permitted=false;
     try{
       permitted=await authorize(request,{scope:'candidate-admin-index-only',kind,
-        districtId:query?.districtId??query?.shardId??null})===true;
+        districtId:query?.districtId??query?.shardId??null,objectId:query?.id??null,phase:'before-read'})===true;
     }catch{/* unavailable authorization is denial */}
     if(!permitted) return json(403,{error:'forbidden'});
     if(request.method!=='GET') return json(405,{error:'read-only'},{allow:'GET'});
     if(!query) return json(400,{error:'invalid-query'});
     if(query.world!==world||query.revision!==pin.sourceRevision||query.manifestDigest!==pin.manifestDigest)
       return json(409,{error:'candidate-version-mismatch'});
-    const value=kind==='manifest'?reader.readMapManifest(query):reader.readMapShard(query);
+    let value;
+    if(kind==='object') {
+      if(typeof resolveMapObject!=='function') return json(404,{error:'not-found'});
+      try{value=publicObjectProjection(await resolveMapObject(query),query,pin,reader);}catch{value=null;}
+      if(!value) return json(404,{error:'unknown-district-or-content'});
+      // Object-ID preauthorization must succeed before any entity lookup;
+      // then independently recheck the resolved district before disclosure,
+      // including conditional requests, when rights may have changed.
+      let permittedDistrict=false;
+      try{permittedDistrict=await authorize(request,{scope:'candidate-admin-index-only',kind,
+        districtId:value.districtId,objectId:value.id,phase:'after-read'})===true;}catch{}
+      if(!permittedDistrict)return json(403,{error:'forbidden'});
+    }else value=kind==='manifest'?reader.readMapManifest(query):reader.readMapShard(query);
     if(!value) return json(404,{error:'unknown-district-or-content'});
     // Include revision and manifest digest even for identical shard bytes.
     // An ETag from another source revision must not satisfy this request.
     const body=JSON.stringify(value);
-    const etag='"'+hash(JSON.stringify({kind,queryScope:kind==='shard'?query.shardId:query.districtId??null,pin,body}))+'"';
+    const etag='"'+hash(JSON.stringify({kind,queryScope:kind==='shard'?query.shardId:kind==='object'?query.id:query.districtId??null,pin,body}))+'"';
     const cacheHeaders={'cache-control':'private, no-cache, must-revalidate','vary':'Authorization','etag':etag,
       'x-content-type-options':'nosniff','x-xl-map-source-revision':pin.sourceRevision,'x-xl-map-manifest-digest':pin.manifestDigest};
     // Exact strong tag only; conservative 200 for unmatched/weak/list tags.
