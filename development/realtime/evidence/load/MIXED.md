@@ -98,3 +98,48 @@ node --test --test-isolation=none test/load-summary.test.mjs
 | 大型活动 | 146,272 | 145,835 | 87 | 222 | 120 | 8 | 868 |
 
 日常散场的近身步行间隔 P95 从 188 降至 115 毫秒，转向到对端数据 P95 从 356 降至 165 毫秒。大型活动期间车辆更新中位数从 103 降至 99 毫秒，P95 为 144 毫秒，最大 614.11 毫秒。重取次数由 583 上升到 868，步行转向 P95 从 219 上升到 266 毫秒。两次试验共享测试机的其他负载不同，不能据此归因。整轮的时间分位数仅统计观察到的样本，未观察到的转向单列。尚无连续 30 分钟千人稳态或实际千人画面证据。
+
+## 千人日常长测提前停止 · 492adc13
+
+2026 年 12 月 28 日 19:55:16 UTC 按站长指示停止。本轮计划 1,200 秒，进程运行约 16 分 15 秒。最后一条完整采样在第 960 秒。每 30 秒一次，共 32 次采样均为 1,000 人在线，采样内存范围 692 至 797 MiB。未生成终场汇总，无法据此判断连续在线、收尾交易、最终释放和整轮时延。此段不计入 20 分钟完成项或 30 分钟稳态。此前的五分钟结果保持独立。
+
+以下为去掉本机临时路径的原进程日志，退出码为 143。
+
+```text
+492adc135585ca3ba2484491514b856197c5429a
+last20d
+connected 1000 after 1592 ms
+30 before 1000 online 748 MiB
+60 before 1000 online 776 MiB
+90 before 1000 online 797 MiB
+120 before 1000 online 692 MiB
+150 during 1000 online 704 MiB
+180 during 1000 online 718 MiB
+210 during 1000 online 731 MiB
+240 during 1000 online 761 MiB
+270 during 1000 online 766 MiB
+300 during 1000 online 758 MiB
+330 during 1000 online 762 MiB
+360 during 1000 online 758 MiB
+390 during 1000 online 762 MiB
+420 during 1000 online 760 MiB
+450 during 1000 online 792 MiB
+480 during 1000 online 790 MiB
+510 during 1000 online 788 MiB
+540 during 1000 online 730 MiB
+570 during 1000 online 755 MiB
+600 during 1000 online 759 MiB
+630 during 1000 online 757 MiB
+660 during 1000 online 762 MiB
+690 during 1000 online 757 MiB
+720 during 1000 online 762 MiB
+750 during 1000 online 758 MiB
+780 during 1000 online 762 MiB
+810 during 1000 online 760 MiB
+840 during 1000 online 765 MiB
+870 during 1000 online 763 MiB
+900 during 1000 online 760 MiB
+930 during 1000 online 763 MiB
+960 during 1000 online 760 MiB
+Terminated
+```
