@@ -37,8 +37,10 @@ import {createAddressInventoryServices} from './world63-initial-housing-runtime.
 const authorize=async req=>req.headers.get('X-Fixture-Session')==='owner'?'fixture-owner':req.headers.get('X-Fixture-Session')==='ordinary'?'fixture-player':null;
 let runtimePromise;
 function wrapper(db,calls,fault){
+ let frameReadCount=0;
  const wrap=s=>({bind(...a){return wrap(s.bind(...a))},first(...a){calls.read++;return s.first(...a)},all(...a){calls.read++;return s.all(...a)},run(...a){calls.write++;return s.run(...a)}});
- return {prepare(q){if(fault==='read-group'&&q.startsWith('SELECT * FROM world63_address_inventory_group_v1'))throw Error('D1_ERROR: synthetic-private-text-never-return');if(fault==='read-frame'&&q.startsWith('SELECT * FROM world63_address_inventory_frame_v1'))throw new TypeError('synthetic-private-text-never-return');return wrap(db.prepare(q))},batch(){throw Error('fixture prohibits assignment/batch write')}};
+ return {prepare(q){if(fault==='read-group'&&q.startsWith('SELECT * FROM world63_address_inventory_group_v1'))throw Error('D1_ERROR: synthetic-private-text-never-return');if(q.startsWith('SELECT * FROM world63_address_inventory_frame_v1')){frameReadCount++;if(fault==='read-frame')throw new TypeError('synthetic-private-text-never-return');if(fault==='frame-read-after'&&frameReadCount===2)throw Error('D1_ERROR: synthetic-private-text-never-return')}
+  if(q.startsWith('INSERT INTO world63_address_inventory_frame_v1')&&['frame-insert','frame-read-after'].includes(fault))throw Error('D1_ERROR: address_frame_scope_or_geometry_changed synthetic-private-text-never-return');return wrap(db.prepare(q))},batch(){throw Error('fixture prohibits assignment/batch write')}};
 }
 export default {async fetch(req,env){
  const counters={read:0,write:0};
@@ -107,7 +109,7 @@ CREATE TABLE society_npc_economic_principals(epoch_id,epoch_at,actor_json);`);
  response=await post('activate-address-only',state);assert.equal(response.status,200,await response.clone().text());state=await response.json();
  assert.equal(state.approved,true);assert.equal(state.registered,0);
  const approval=await db.prepare('SELECT world_version,world_ms FROM world63_address_inventory_approval_v1').first();assert.equal(approval.world_version,pin.worldVersion);assert.equal(approval.world_ms,pin.worldMs);
- for(const [fault,code] of [['read-group','registration-unavailable-read-group-database'],['read-frame','registration-unavailable-save-frame-type']]){
+ for(const [fault,code] of [['read-group','registration-unavailable-read-group-database'],['read-frame','registration-unavailable-save-frame-read-before-type'],['frame-insert','registration-unavailable-save-frame-insert-frame-guard'],['frame-read-after','registration-unavailable-save-frame-read-after-database-after-insert-frame-guard']]){
   const failure=await post('register-next-addresses',state,{'X-Fixture-Fault':fault});assert.equal(failure.status,409);const raw=await failure.text();assert.equal(JSON.parse(raw).code,code);assert(!raw.includes('synthetic-private-text'));assert.equal(await count('world63_address_inventory_group_v1'),0);assert.equal(await count('world63_address_inventory_frame_v1'),0);assert.equal(await count('world63_residential_unit_registration_v1'),0);
  }
  const waves=[];let prior=null;const max=process.argv.includes('--all-first-group')?31:2;
