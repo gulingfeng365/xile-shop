@@ -21,13 +21,20 @@ export function districtReader(d,book,origin,state,income){
   if(i<0)continue;
   check(i<d.population&&ranks[i]===-1,'invalid-post-holder');
   ranks[i]=rank;
+  if(careers.relief?.[rank]){
+   const temp=careers.relief[rank]-1;
+   check(temp<d.population&&ranks[temp]===-1&&(state.events[i]&rest)&&!(state.flags[i]&workedFlag)&&
+    (state.flags[temp]&workedFlag)&&!(state.flags[temp]&(child|senior|employedFlag)),'invalid-cover');
+   ranks[temp]=rank;
+  }
  }
  for(let i=0;i<d.population;i++){
   const rank=ranks[i],f=state?.flags[i]??book.flags[i];
-  check((rank>=0)===!!(f&employedFlag)&&(!(f&workedFlag)||rank>=0),'inconsistent-appointment');
+  const temp=rank>=0&&careers?.relief?.[rank]===i+1;
+  check((rank>=0&&!temp)===!!(f&employedFlag)&&(!(f&workedFlag)||rank>=0),'inconsistent-appointment');
   if(rank<0)continue;
   const u=book.unit[rank];
-  staff[u]++;
+  if(!temp)staff[u]++;
   if(f&workedFlag)present[u]++;
  }
 
@@ -41,12 +48,14 @@ export function districtReader(d,book,origin,state,income){
   const i=slot-origin,h=upper(families,i)-1,local=book.places.findIndex(p=>p.end>h),p=d.places[local];
   const flags=state?.flags[i]??book.flags[i],events=state?.events?.[i]??0;
   const rank=ranks[i],job=postInfo(book,rank),worked=!!(flags&workedFlag),isBuyer=!!(events&buyer);
-  const start=480+60*(i%4),end=start+shiftMs/60000;
-  const route=job?(old?{start,end,depart:start-30,arrive:end+30,walkMinutes:30}:routeFor(book,local,rank,i,events&second)):null;
+  const temp=rank>=0&&careers?.relief?.[rank]===i+1;
+  const dutySlot=temp?careers.holders[rank]-1:i;
+  const start=480+60*(dutySlot%4),end=start+shiftMs/60000;
+  const route=job?(old?{start,end,depart:start-30,arrive:end+30,walkMinutes:30}:routeFor(book,local,rank,dutySlot,events&second)):null;
   const transit=worked?commuteOf(state.report.places[local],i,minute):null;
   let activity='home',position=null;
   if(job){
-   Object.assign(job,{start:route.start,end:route.end,depart:route.depart,arrive:route.arrive,
+   Object.assign(job,{temporary:temp,start:route.start,end:route.end,depart:route.depart,arrive:route.arrive,
     destination:route.destination??p.id,walkMinutes:route.walkMinutes,industry:industries[job.sector].name,
     employer:employer(rank)});
    if(worked){
@@ -66,14 +75,14 @@ export function districtReader(d,book,origin,state,income){
   if(isBuyer&&minute>=buyAt&&minute<buyAt+60){activity='shopping';position=null}
   const area=flags&child?'minor':flags&senior?'retired':'workingAge';
   const applicant=day?events&7:entryStatus(i,origin,0);
-  const labourStatus=area!=='workingAge'?area:job?'employed':applicant===6?'student':applicant===7?'inactive':'seeking';
+  const labourStatus=area!=='workingAge'?area:temp?'temporary':job?'employed':applicant===6?'student':applicant===7?'inactive':'seeking';
   const paidShifts=worked?(events&second?2:1):0;
   const absence=events&rest?'rest':events&unfunded?'underfunded':events&noRoute?'unreachable':null;
   return {formal:false,day,slot,place:p.id,householdFirst:origin+families[h],
    dwelling:dwelling(p,h-book.places[local].home),members:families[h+1]-families[h],
    closingCash:cash[h],pantry:state?.pantry?.[h]??0,
    ageGroup:area,labourStatus,career:area==='workingAge'?attributes(i,careers?.experience[i]??openingExperience(d,book,i,rank),origin):null,
-   job,openingJob:postInfo(book,book.assignment[i]),event:!day?'opening':job||(events&7)?careerEvent(events&7):null,
+   job,openingJob:postInfo(book,book.assignment[i]),event:!day?'opening':temp?'cover':job||(events&7)?careerEvent(events&7):null,
    activity,position:position?.slice()??null,absence,
    travelMode:activity==='shopping'?'walk':transit?.mode??(['outbound','returning'].includes(activity)?'walk':null),
    shopAt:isBuyer?buyAt:null,worked,paidShifts,earned:paidShifts*(job?.pay??0),buyer:isBuyer,

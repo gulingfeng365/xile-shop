@@ -20,10 +20,10 @@ export function attributes(i,skill,origin){
  return {education:[9,12,12,16,16,18][x%6],experience:skill,
   first:(x>>>6)%12,second:(x>>>15)%12,minimumPay:12+2*((x>>>20)%3)};
 }
-function preference(traits,sector){
+export function preference(traits,sector){
  return sector===traits.first?5:sector===traits.second?3:0;
 }
-function eligible(traits,sector,role){
+export function eligible(traits,sector,role){
  const job=industries[sector].jobs[role];
  return traits.education>=education[sector]&&traits.experience>=job.requires&&
   job.pay>=traits.minimumPay;

@@ -15,7 +15,8 @@ function check(ok){if(!ok)throw new RangeError('invalid national provision snaps
 // next. Cross-check actual occupants and completed shifts against payroll.
 function assess(book,careers,flags,events,produced,taxByUnit){
  const {unit,units,role,sector,sites,seats,unitSector,places}=book;
- const {funds,payroll,holders}=careers;
+ const {funds,payroll,holders,relief}=careers;
+ check(!relief||relief instanceof Uint32Array&&relief.length===holders.length);
  check(flags instanceof Uint8Array&&events instanceof Uint8Array&&funds instanceof Float64Array&&
   nat(produced)&&nat(units)&&unit.length===holders.length&&sector.length===unit.length&&
   role.length===unit.length&&sites.length===unit.length&&units===seats.length&&
@@ -25,14 +26,21 @@ function assess(book,careers,flags,events,produced,taxByUnit){
  const shifts=new Uint32Array(industries.length),staff=new Uint32Array(units);
  let opportunities=0;
  for(let rank=0;rank<holders.length;rank++){
-  if(!holders[rank])continue;
-  const i=holders[rank]-1,u=unit[rank],s=sector[rank];
+  if(!holders[rank]){check(!relief?.[rank]);continue}
+  const u=unit[rank],s=sector[rank];
+  let i=holders[rank]-1;
   check(nat(i)&&i<flags.length&&nat(u)&&u<units&&nat(sites[rank])&&sites[rank]<places.length&&
    unitSector[u]===s&&industries[s]?.jobs[role[rank]]&&++staff[u]<=seats[u]&&
    (flags[i]&employedFlag)&&!(flags[i]&(child|senior))&&!assigned[i]);
+  assigned[i]=1;
+  if(relief?.[rank]){
+   check((events[i]&32)&&!(flags[i]&workedFlag)&&!(events[i]&secondShift));
+   i=relief[rank]-1;
+   check(i<flags.length&&!(flags[i]&(employedFlag|child|senior))&&(flags[i]&workedFlag)&&!assigned[i]);
+   assigned[i]=2;
+  }
   const done=!!(flags[i]&workedFlag),extra=!!(events[i]&secondShift);
   check((!extra||done)&&!(done&&(events[i]&missed)));
-  assigned[i]=1;
   if(!done)continue;
   const count=extra?2:1;
   paid[u]+=count*industries[s].jobs[role[rank]].pay;
@@ -42,7 +50,7 @@ function assess(book,careers,flags,events,produced,taxByUnit){
    windows[u]=count;
   }
  }
- for(let i=0;i<flags.length;i++)check(assigned[i]===+!!(flags[i]&employedFlag)&&
+ for(let i=0;i<flags.length;i++)check((assigned[i]===1)===!!(flags[i]&employedFlag)&&
   (!(flags[i]&workedFlag)||assigned[i])&&(!(events[i]&secondShift)||(flags[i]&workedFlag)));
  check(produced<=Math.min(shifts[10]*24,shifts[8]*32,shifts[7]*16,shifts[6]*12));
 
@@ -57,7 +65,7 @@ function assess(book,careers,flags,events,produced,taxByUnit){
  let before=0,allocated=0,collectible=0;
  for(let rank=0;rank<holders.length&&batches;rank++){
   if(sector[rank]!==6||!holders[rank])continue;
-  const i=holders[rank]-1,u=unit[rank];
+  const i=(relief?.[rank]||holders[rank])-1,u=unit[rank];
   if(!(flags[i]&workedFlag))continue;
   before+=(events[i]&secondShift)?2:1;
   const end=Math.floor(before*batches/shifts[6]);

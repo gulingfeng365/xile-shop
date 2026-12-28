@@ -10,6 +10,7 @@ import {openingRoster,check,sum,
 import {planWorksites} from './national-worksites.mjs';
 import {incomeByDistrict,initialSavings} from './national-savings.mjs';
 import {wage,startCareers,moveCareers,settleTransfers,closePayroll} from './national-careers.mjs';
+import {assignRelief,resting} from './national-relief.mjs';
 import {districtReader} from './national-household.mjs';
 import {closeJourneys,shoppingVisits} from './national-day-travel.mjs';
 import {dailyBusCapacity} from './national-ridership.mjs';
@@ -18,7 +19,7 @@ import {applyProvision} from './national-provision.mjs';
 import {censusStore,policy} from './national-store.mjs';
 
 const placeCounts=['population','households','minor','retired','workingAge','jobs','employed','employedNow','walkOnly','busRiders','busDenied','busLegs',
- 'jobseekers','students','inactive','newHires','promotions','transfers','separations','trained','worked',
+ 'temporary','jobseekers','students','inactive','newHires','promotions','transfers','separations','trained','worked',
  'resting','underfunded','unreachable','paidShifts','commuteLegs','commuteMinutes','crossSettlement',
  'earned','spent','bought','shoppers','portions','fedPeople','unmet','stockGap','unaffordable','soldOut',
  'hungry','pantry','cash','sharedPortions','donorHomes','giftPacks','productionTax','residentReturn','relievedHomes'];
@@ -30,13 +31,14 @@ const buyer=8,second=16,rest=32,unfunded=64,noRoute=128;
 function summary(p,day){
  const {id,name,cityId,districtId,center,population,employed,jobs,minor,retired}=p;
  return {id,name,cityId,districtId,center,day,population,employed,jobs,minor,retired,workingAge:p.adults,
-  households:total(p.sizes),employedNow:0,jobseekers:0,students:0,inactive:0,newHires:0,promotions:0,
+  households:total(p.sizes),employedNow:0,temporary:0,jobseekers:0,students:0,inactive:0,newHires:0,promotions:0,
   transfers:0,separations:0,trained:0,worked:0,resting:0,underfunded:0,unreachable:0,paidShifts:0,
   commuteLegs:0,commuteMinutes:0,crossSettlement:0,earned:0,shifts:[0,0,0,0],flows:[]};
 }
 
 function work(d,day,book,careers,prior,cash,pressure,places,origin){
  const {assignment,events,commitment,advertised,separations}=moveCareers(d,book,careers,day,prior,origin);
+ const covered=assignRelief({day,origin,book,careers,prior,cash,pressure,assignment,events,commitment});
  const homeAt=new Uint16Array(d.population);
  const flags=Buffer.alloc(d.population),tasks=industries.map(()=>[0,0,0,0,0]);
  const {funds,payroll,experience}=careers;
@@ -60,19 +62,21 @@ function work(d,day,book,careers,prior,cash,pressure,places,origin){
      }
      continue;
     }
-    r.employedNow++;
+    const temp=careers.relief[rank]===i+1;
+    const assigned=careers.holders[rank]-1,shift=assigned%4;
+    if(temp)r.temporary++;
+    else{r.employedNow++;flags[i]|=employedFlag}
     if(event===1)r.newHires++;
     if(event===2)r.promotions++;
     if(event===3)r.transfers++;
-    flags[i]|=employedFlag;
     const u=book.unit[rank],pay=wage(book,rank);
-    commitment[u]-=pay;
+    if(temp||!careers.relief[rank])commitment[u]-=pay;
     // Rest days rotate across posts. A missed day never erases an
     // appointment. Reserve all of today's first shifts before overtime.
-    if((origin+i+day)%7===0){events[i]|=rest;r.resting++;continue}
+    if(!temp&&resting(origin,i,day)){events[i]|=rest;r.resting++;continue}
     if(funds[u]<pay){events[i]|=unfunded;r.underfunded++;continue}
     const sector=book.sector[rank],role=book.role[rank],target=book.sites[rank];
-    const trip=book.commute.plan(k,sector,u,i%4,target);
+    const trip=book.commute.plan(k,sector,u,shift,target);
     if(!trip.reachable){events[i]|=noRoute;r.unreachable++;continue}
     const food=sector===6||sector===7||sector===8||sector===10;
     const extra=(need||pressure[i]>0||food&&shortage)&&funds[u]>=commitment[u]+pay*2&&
@@ -87,12 +91,12 @@ function work(d,day,book,careers,prior,cash,pressure,places,origin){
     flags[i]|=workedFlag;
     r.worked++;
     r.paidShifts+=shifts;
-    r.shifts[i%4]++;
+    r.shifts[shift]++;
     r.commuteLegs+=2;
     r.commuteMinutes+=2*trip.walkMinutes;
     if(k!==target)r.crossSettlement++;
     r.earned+=amount;
-    const key=((target*4+i%4)*2+Number(extra))*128+trip.walkMinutes;
+    const key=((target*4+shift)*2+Number(extra))*128+trip.walkMinutes;
     let flow=flows.get(key);
     if(!flow){
      flow=[trip.start,trip.end+(extra?shiftMs/60000:0),trip.walkMinutes,0,trip.destination];
@@ -108,9 +112,10 @@ function work(d,day,book,careers,prior,cash,pressure,places,origin){
   }
   r.flows=[...flows.values()];
   closeJourneys(r,queued,homeAt);
-  check(r.employedNow===r.worked+r.resting+r.underfunded+r.unreachable&&
-   r.employedNow+r.jobseekers+r.students+r.inactive===r.workingAge,'labour-account');
+  check(r.employedNow+r.temporary===r.worked+r.resting+r.underfunded+r.unreachable&&
+   r.employedNow+r.temporary+r.jobseekers+r.students+r.inactive===r.workingAge,'labour-account');
  }
+ check(covered===sum(places,'temporary')&&commitment.every(n=>!n),'cover-commitments');
  check(separations===sum(places,'separations'),'separation-count');
  return {tasks,flags,events,advertised,homeAt};
 }
