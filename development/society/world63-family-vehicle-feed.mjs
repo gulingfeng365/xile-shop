@@ -1,3 +1,4 @@
+import {indexedFamilyVehicleRead} from './world63-family-vehicle-feed-index.mjs';
 import {createFamilyVehicleFeed,createPrivateFamilyRosterReader,familyVehicleReadAuthority} from './world63-family-vehicle-feed-core.mjs';
 import {readFormalPopMember,formalPopDurableAuthority} from './world63-pop-formal-durable.mjs';
 import {readFormalNpcPrincipal,formalNpcEconomyPrincipalAuthority} from './world63-formal-npc-economy-principal.mjs';
@@ -12,12 +13,13 @@ export function privatePassenger(model){
  if(!spec)return ['sedan','compact','suv','wagon','van'].includes(style);
  return spec.group>=1&&spec.group<=5&&!['taxi','hail','ranger','flat'].includes(spec.kit);
 }
-export const readFormalFamilyVehicleFeed=createFamilyVehicleFeed({
+const sources={
  readMember:(db,q)=>readFormalPopMember(db,q,formalPopDurableAuthority),
  readNpc:(db,q)=>readFormalNpcPrincipal(db,q,formalNpcEconomyPrincipalAuthority),
  vehicleInstanceId,registeredOwner,privatePassenger
-},familyVehicleReadAuthority);
+};
+export const readFormalFamilyVehicleFeed=createFamilyVehicleFeed(sources,familyVehicleReadAuthority);
+export const readIndexedFamilyVehicleFeed=createFamilyVehicleFeed(sources,familyVehicleReadAuthority,indexedFamilyVehicleRead);
+export const readIndexedPrivateFamilyRoster=createPrivateFamilyRosterReader(sources,familyVehicleReadAuthority,indexedFamilyVehicleRead);
 
-export const readPrivateFormalFamilyRoster=createPrivateFamilyRosterReader({
- readMember:(db,q)=>readFormalPopMember(db,q,formalPopDurableAuthority)
-},familyVehicleReadAuthority);
+export const readPrivateFormalFamilyRoster=createPrivateFamilyRosterReader(sources,familyVehicleReadAuthority);

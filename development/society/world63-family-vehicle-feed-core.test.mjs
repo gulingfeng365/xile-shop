@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
 import test from 'node:test';
+import {ENTITY_FIXTURE_TABLES} from './world63-entity-guard-schema-fixture.mjs';
+import {indexedFamilyVehicleRead,playerTitlePrerequisites,familyFeedIndexCandidates,indexedTitleCount} from './world63-family-vehicle-feed-index.mjs';
 import {createFamilyVehicleFeed,createPrivateFamilyRosterReader,familyVehicleReadAuthority} from './world63-family-vehicle-feed-core.mjs';
 const pin={epochId:'national-initial-world.formal.v2',epochAt:10,householdId:'private-fixture-household',manifestId:'fixture-manifest',worldVersion:20,worldMs:100};
 const car={vehicleInstanceId:'00000000-0000-4000-8000-000000000001',plate:'杏·00001',model:1,purchased:10,insuredUntil:110};
@@ -14,8 +16,8 @@ function fixture(){
  CREATE TABLE world63_c38_allocation_manifest(manifest_id,epoch_id,epoch_at);
  CREATE TABLE world63_c38_allocation_revocations(manifest_id);
  CREATE TABLE world63_c38_initial_household_receipt_v1(epoch_id,epoch_at,household_id,manifest_id,district,member_count,members_json);
- CREATE TABLE society_entities(kind,entity_id,revision,body);
- CREATE TABLE users(id);
+ ${ENTITY_FIXTURE_TABLES.find(x=>x.startsWith('CREATE TABLE society_entities('))};
+ CREATE TABLE users(id TEXT PRIMARY KEY);
  CREATE TABLE society_npc_economic_principals(principal_key,epoch_id,epoch_at,ordinal,cid,generation,actor_json,actor_revision);`);
  db.prepare('INSERT INTO society_world VALUES(1,?,?)').run(pin.worldVersion,JSON.stringify({format:2,now:pin.worldMs}));
  db.prepare('INSERT INTO society_receipts VALUES(?,?,?,?,?,?)').run('',0,'initial-national-world',pin.epochId,2,pin.epochAt);
@@ -108,4 +110,92 @@ test('private reusable roster requires exact authority and refuses stale or unve
   f.db.prepare('INSERT INTO world63_c38_allocation_revocations VALUES(?)').run(pin.manifestId);
   assert.equal(await read(f.api,pin),null);
  }finally{f.db.close()}
+});
+
+test('a nationwide source needs explicit indexes; remote plates and NPC instances prevent double counting',async t=>{
+ const {db,actor,api,deps,read}=fixture();
+ t.after(()=>db.close());
+ actor(1,'player',30,{caravan:car});
+ // Anonymous SQL load only. Never create synthetic citizens, CIDs or households.
+ const n=process.env.FAMILY_INDEX_LOAD==='1'?600000:4096;
+ db.exec(`WITH RECURSIVE seq(i) AS (VALUES(1) UNION ALL SELECT i+1 FROM seq WHERE i<${n})
+  INSERT INTO society_entities SELECT 'people',i,1,json_object('caravan',json_object('plate','p'||i,'vehicleInstanceId','v'||i)) FROM seq`);
+ const feed=createFamilyVehicleFeed(deps,familyVehicleReadAuthority,indexedFamilyVehicleRead);
+ const roster=createPrivateFamilyRosterReader(deps,familyVehicleReadAuthority,indexedFamilyVehicleRead);
+ assert.equal((await read()).ok,false);
+ assert.equal(await roster(api,pin),null);
+ assert.equal(await feed(api,pin),null);
+ for(const ddl of [...playerTitlePrerequisites,...familyFeedIndexCandidates])db.exec(ddl);
+ assert.equal((await read()).ok,false);
+ const plans=db.prepare('EXPLAIN QUERY PLAN '+indexedTitleCount).all(car.vehicleInstanceId,car.plate);
+ const searches=plans.filter(r=>r.detail.includes('SEARCH ')&&r.detail.includes('world63_family_vehicle_'));
+ assert.equal(searches.length,4);
+ const sql=[];
+ const traced={prepare(q){sql.push(q);return api.prepare(q)}};
+ const before=db.prepare('SELECT total_changes() n').get().n;
+ assert.equal((await roster(traced,pin)).members.length,1);
+ const current=await feed(traced,pin);
+ assert.equal(current?.observedPrivateOwnedSlots,1);
+ assert.equal(current.householdOwnedVehicles,null);
+ assert.equal(current.grantsDriving,false);
+ assert.equal(before,db.prepare('SELECT total_changes() n').get().n);
+ const plan=db.prepare('EXPLAIN QUERY PLAN '+sql[0]).all(pin.epochId,pin.epochAt,pin.householdId,pin.manifestId,pin.worldVersion,pin.worldMs);
+ const hit=plan.find(r=>r.detail.includes('world63_family_vehicle_household_v1'));
+ assert.match(hit.detail,/SEARCH .*<expr>=/);
+ db.prepare("UPDATE society_entities SET body=json_set(body,'$.caravan.plate',?) WHERE entity_id=?").run(car.plate,String(n));
+ assert.equal((await feed(api,pin)).unknownSlots,1);
+ db.prepare("UPDATE society_entities SET body='{}' WHERE entity_id=?").run(String(n));
+ db.prepare('INSERT INTO society_npc_economic_principals(principal_key,actor_json) VALUES(?,?)')
+  .run('fixture-user-1',JSON.stringify({caravan:{...car,plate:'other'}}));
+ assert.equal((await feed(api,pin)).unknownSlots,1);
+ db.exec('DROP INDEX world63_family_vehicle_npc_instance_v1');
+ assert.equal(await feed(api,pin),null);
+ t.diagnostic(JSON.stringify({anonymousLoad:n,memberSearch:hit.detail,titleSearches:searches.length}));
+});
+
+if(process.env.MINIFLARE_MODULE)test('Workerd D1 household and duplicate lookups stay bounded as unrelated rows grow',async t=>{
+ const {Miniflare}=await import(process.env.MINIFLARE_MODULE);
+ const mf=new Miniflare({host:'127.0.0.1',port:0,telemetry:{enabled:false},compatibilityDate:'2025-04-01',
+  modules:true,script:'export default {fetch(){return new Response(null,{status:404})}}',
+  d1Persist:false,d1Databases:{DB:'family-private-index'}});
+ t.after(()=>mf.dispose());
+ const db=await mf.getD1Database('DB'),f=fixture();
+ t.after(()=>f.db.close());
+ f.actor(1,'player',30,{caravan:car});
+ const schema=f.db.prepare("SELECT name,sql FROM sqlite_master WHERE type='table'").all();
+ await db.batch(schema.map(r=>db.prepare(r.sql)));
+ const inserts=[];
+ for(const {name} of schema)for(const row of f.db.prepare('SELECT * FROM '+name).all()){
+  const args=Object.values(row);
+  inserts.push(db.prepare('INSERT INTO '+name+' VALUES('+args.map(()=>'?').join(',')+')').bind(...args));
+ }
+ await db.batch(inserts);
+ const ddl=[...familyFeedIndexCandidates,...playerTitlePrerequisites];
+ await db.batch(ddl.map(q=>db.prepare(q)));
+ let reads=0;
+ const traced={prepare(sql){return {bind(...args){return {async first(){
+  const result=await db.prepare(sql).bind(...args).all();
+  reads+=result.meta.rows_read;
+  return result.results[0]??null;
+ }}}}}};
+ const feed=createFamilyVehicleFeed(f.deps,familyVehicleReadAuthority,indexedFamilyVehicleRead);
+ const measure=async n=>{
+  reads=0;
+  const record=await feed(traced,pin);
+  assert.equal(record?.observedPrivateOwnedSlots,1);
+  assert.ok(reads>0&&reads<256);
+  t.diagnostic(JSON.stringify({extraRowsPerSource:n,feedSQLRowsRead:reads}));
+  return reads;
+ };
+ const start=await measure(0);
+ const prefix='WITH RECURSIVE seq(i) AS (VALUES(?1) UNION ALL SELECT i+1 FROM seq WHERE i<?2) ';
+ const statements=[
+  "INSERT INTO society_entities SELECT 'people',i,1,json_object('caravan',json_object('plate','p'||i,'vehicleInstanceId','v'||i)) FROM seq",
+  "INSERT INTO society_npc_economic_principals(principal_key,actor_json) SELECT i,json_object('caravan',json_object('plate','n'||i,'vehicleInstanceId','a'||i)) FROM seq",
+  "INSERT INTO society_pop_members(epoch_id,epoch_at,ordinal,current_json) SELECT 'national-initial-world.formal.v2',10,i+1,'{}' FROM seq"
+ ];
+ for(let i=1;i<=16384;i+=1024)await db.batch(statements.map(q=>db.prepare(prefix+q).bind(i,i+1023)));
+ assert.ok(await measure(16384)<=start+8);
+ await db.prepare("UPDATE society_npc_economic_principals SET actor_json=json_set(actor_json,'$.caravan.plate',?) WHERE principal_key=?").bind(car.plate,16384).run();
+ assert.equal((await feed(traced,pin)).unknownSlots,1);
 });
