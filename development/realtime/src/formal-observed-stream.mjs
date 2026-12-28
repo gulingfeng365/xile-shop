@@ -115,5 +115,14 @@ export function createFormalObservedStream({ownerReader,readContext,readVerified
   }catch{if(sessionKey)sessions.delete(sessionKey);stats.invalidate++;return no(503)}
   finally{if(ownsLock)running.delete(sessionKey)}
  }
- return {handle,stats,path};
+ async function prepareObservation(request,env,proof){
+  try{
+   if(!proper(proof)||proof.expires<=wall())return null;
+   const q=await readContext(env,request),f=q?await source(env,proof,q):null;
+   const after=await ownerReader.read(request,env),q2=await readContext(env,request);
+   if(!f||!proper(after)||!same(proof,after,[...roleKeys,'version','x','y','expires'])||!ctxSame(q,q2)||f.until<=wall())return null;
+   return {source:'formal-positive-only',complete:false,displayAuthority:false,self:f.self,views:[...f.views.values()],at:f.at,until:f.until,scopeDigest:f.scopeDigest}
+  }catch{return null}
+ }
+ return {handle,prepareObservation,stats,path};
 }
