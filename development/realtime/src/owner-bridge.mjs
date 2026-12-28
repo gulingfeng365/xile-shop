@@ -121,8 +121,10 @@ export function ownerLeaseDirectory(storage,{bounds,actorKey,wall=Date.now,makeH
    if(!old||state.actorKey!==actorKey||old.actorKey!==p.actorKey||old.sessionKey!==p.sessionKey||old.roleKey!==p.roleKey||old.grant.expires<=wall()||old.grant.alias!==p.alias||!validProof(p))return null;
    if(p.version<=old.grant.version){return {keep:true,unchanged:p.version===old.grant.version&&p.x===old.grant.x&&p.y===old.grant.y}}
    const grant=wire(p,state.owner,old.grant.handle),k=regionKey(grant,bounds);
-   // Region transfer still belongs to formal motion/handoff owner #1016.
-   if(k!==old.key)return null;
+   // Formal movement/handoff still belongs to its owner. This reports only a
+   // proven post-commit cell change, requiring old observation revocation
+   // before a new authenticated connection; no formal position mutation.
+   if(k!==old.key)return {transfer:true,prior:old};
    const lease={...old,grant};await tx.put(key,{actorKey,owner:state.owner,lease});return {lease,prior:old};
   });
  }
@@ -182,6 +184,7 @@ export function createOwnerGrantBridge({reader,directory,transport,wall=Date.now
   // manufacture of an arrived region. New owner-verified connection needed.
   if(!result){await discard(dir,session);return false}
   if(result.keep)return result.unchanged===true;
+  if(result.transfer===true){const old=result.prior;try{if(typeof transport.transferClose==='function'&&await dir.current(old)){const response=await transport.transferClose(old.key,old.grant.handle);if(response?.status===204){await dir.revoke(p,old.grant.handle,old.grant.version);return true}}}catch{}await discard(dir,p,old);return false}
   try{
    if(!await dir.current(result.lease))return false;
    const reply=await transport.confirm(result.lease.key,result.lease.grant);

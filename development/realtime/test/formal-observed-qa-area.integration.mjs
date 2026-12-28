@@ -125,27 +125,30 @@ try{
   let sock,cleared=0,shown=0;const ui=createObservedShadowChannel({scope:()=> 'formal-role',authorized:()=>true,onShadow:()=>shown++,onClear:()=>cleared++,channel:{open:()=>sock={send(){},close(){},bufferedAmount:0},timer:()=>1,clear:()=>{}}});
   assert.equal(ui.start(),true);assert.equal(typeof ui.send,'undefined');ui.stop();assert.ok(cleared);assert.equal(ui.observations(),null)
  });
- await check('actual QA-only owner host: no legacy presence; initial actual receipt after handshake, HTTP step delta, reconnect new generation, scope/input rejection',async()=>{
-  wall=Date.now();motion('player',actor0,'cid-0',1,20,100,100);motion('generated-npc','11','npc-cid-11',1,20,120,140);db.prepare('DELETE FROM society_presence WHERE actor=?').run(actor0);
-  const scopeQA={approvalId:'fixture',uid:actor0,cid:'cid-0',generation:1,epochId:epoch,epochAt,anchorPosition:[100,100],topologyHash:topology,targetOrdinal:11};
+ await check('actual QA-only owner host: no legacy presence; initial receipt, actual local delta, reconnect, cross-cell handoff, scope/input rejection',async()=>{
+  wall=Date.now();motion('player',actor0,'cid-0',1,20,6120,100);motion('generated-npc','11','npc-cid-11',1,20,6135,140);db.prepare('DELETE FROM society_presence WHERE actor=?').run(actor0);
+  const scopeQA={approvalId:'fixture',uid:actor0,cid:'cid-0',generation:1,epochId:epoch,epochAt,anchorPosition:[6120,100],topologyHash:topology,targetOrdinal:11};
   const qenv={...env,WORLD63_FORMAL_ENCOUNTER_ACTIVE:'owner-approved-formal-encounter-v1',WORLD63_FORMAL_ENCOUNTER_SCOPE:JSON.stringify(scopeQA),WORLD63_REALTIME_OBSERVED_READ:'owner-reviewed-observed-qa-v1',WORLD63_REALTIME_AREA_OBSERVED:'owner-reviewed-area-positive-qa-v1'};
   const qaAreas=new Map(),qaDirs=new Map(),qaStore=new Map();
   function ns(F,items,withStorage=false){return {idFromName:k=>k,get(k){if(!items.has(k)){const storage={transaction:async fn=>fn({get:async key=>qaStore.get(k+'|'+key),put:async(key,v)=>qaStore.set(k+'|'+key,structuredClone(v))})};items.set(k,new F({id:k,...(withStorage?{storage}:{})},qenv))}return {fetch:async(url,o)=>items.get(k).fetch(new Request(url,o))}}}}
   qenv.XLRT_AREAS=ns(qaWrap.XLRTArea,qaAreas);qenv.XLRT_DIRECTORY=ns(qaWrap.XLRTDirectory,qaDirs,true);
   let originalWrites=0;
-  const wrapped=qaWrap.wrapQAObservedAreaEntry({fetch:async(req)=>{if(req.method==='POST'){originalWrites++;await wait(300);wall=Date.now();motion('player',actor0,'cid-0',1,21,105,100);db.prepare('DELETE FROM society_presence WHERE actor=?').run(actor0);return Response.json({ok:true})}return new Response('original')}},{authorize:authorizeWorld63,readAuthority:async()=>({ok:true}),hash,loadScene:async()=>({readFormalMotionContext:async(e,u)=>{wall=Date.now();return readContext(e,u)},formalMotionContextAuthority:Symbol('fixture')}),loadEncounter:async()=>original,wall:Date.now});
+  const wrapped=qaWrap.wrapQAObservedAreaEntry({fetch:async(req)=>{if(req.method==='POST'){originalWrites++;await wait(300);wall=Date.now();motion('player',actor0,'cid-0',1,20+originalWrites,originalWrites===1?6130:6150,100);db.prepare('DELETE FROM society_presence WHERE actor=?').run(actor0);return Response.json({ok:true})}return new Response('original')}},{authorize:authorizeWorld63,readAuthority:async()=>({ok:true}),hash,loadScene:async()=>({readFormalMotionContext:async(e,u)=>{wall=Date.now();return readContext(e,u)},formalMotionContextAuthority:Symbol('fixture')}),loadEncounter:async()=>original,wall:Date.now});
   const ws=i=>new Request(qenv.WORLD63_REALTIME_ORIGIN+proto.PATH,{headers:{Cookie:'__Host-xile_session='+token(i),Origin:qenv.WORLD63_REALTIME_ORIGIN,Upgrade:'websocket'}});
   try{
    const bad=await wrapped.fetch(ws(1),qenv);assert.equal(bad.status,403);
    const deferred=[];const ctx={waitUntil:p=>deferred.push(p)};const r=await wrapped.fetch(ws(0),qenv,ctx);assert.equal(r.status,101);assert.equal(deferred.length,1);r.webSocket.send(JSON.stringify({type:'hello',version:1,last:0}));await Promise.all(deferred);
-   const init=r.webSocket.frames.find(q=>q.type==='observed');assert.ok(init);assert.equal(init.full,true);assert.equal(init.self.x,100);assert.equal(init.up.length,1);assert.equal(originalWrites,0);
+   const init=r.webSocket.frames.find(q=>q.type==='observed');assert.ok(init);assert.equal(init.full,true);assert.equal(init.self.x,6120);assert.equal(init.up.length,1);assert.equal(originalWrites,0);
    const baseline=r.webSocket.frames.find(q=>q.type==='full');assert.ok(baseline?.self.alias.startsWith('qa-formal-'));
    const post=new Request(qenv.WORLD63_REALTIME_ORIGIN+'/api/world/world63/society/formal-encounter',{method:'POST',headers:{Cookie:'__Host-xile_session='+token(0),Origin:qenv.WORLD63_REALTIME_ORIGIN,'Content-Type':'application/json','X-Xile-Map-Mode':'national-63'},body:JSON.stringify({op:'step'})});
    assert.equal((await wrapped.fetch(post,qenv)).status,200);assert.equal(originalWrites,1);await wait(30);
-   const f=r.webSocket.frames.filter(q=>q.type==='observed').at(-1);assert.ok(f);assert.equal(f.self.x,105);assert.equal(f.displayAuthority,false);
-   const oldGen=f.generation;await wait(280);deferred.length=0;const r2=await wrapped.fetch(ws(0),qenv,ctx);assert.equal(r2.status,101);r2.webSocket.send(JSON.stringify({type:'hello',version:1,last:0}));await Promise.all(deferred);const retry=r2.webSocket.frames.find(q=>q.type==='observed');assert.ok(retry);assert.notEqual(retry.generation,oldGen);assert.equal(retry.self.alias,f.self.alias);assert.equal(retry.self.x,105);assert.equal(retry.up[0].alias,init.up[0].alias);assert.equal(originalWrites,1);
-   const qarea=[...qaAreas.values()][0].base.inner.area,c=qarea.members.get(f.self.alias);assert.ok(c);
-   r2.webSocket.send(JSON.stringify({type:'input',generation:c.generation,seq:1,last:c.number,dx:1,dy:0,run:false}));assert.equal(qarea.members.size,0);assert.equal(originalWrites,1);
+   const f=r.webSocket.frames.filter(q=>q.type==='observed').at(-1);assert.ok(f);assert.equal(f.self.x,6130);assert.equal(f.displayAuthority,false);
+   const oldGen=f.generation;await wait(280);deferred.length=0;const r2=await wrapped.fetch(ws(0),qenv,ctx);assert.equal(r2.status,101);r2.webSocket.send(JSON.stringify({type:'hello',version:1,last:0}));await Promise.all(deferred);const retry=r2.webSocket.frames.find(q=>q.type==='observed');assert.ok(retry);assert.notEqual(retry.generation,oldGen);assert.equal(retry.self.alias,f.self.alias);assert.equal(retry.self.x,6130);assert.equal(retry.up[0].alias,init.up[0].alias);assert.equal(originalWrites,1);
+   const oldArea=[...qaAreas.values()][0].base.inner.area;assert.equal(oldArea.members.size,1);
+   const crossing=post.clone();assert.equal((await wrapped.fetch(crossing,qenv)).status,200);assert.equal(originalWrites,2);assert.equal(oldArea.members.size,0);const transfer=r2.webSocket.frames.find(q=>q.type==='revoke'&&q.reason==='transfer');assert.ok(transfer);
+   deferred.length=0;const r3=await wrapped.fetch(ws(0),qenv,ctx);assert.equal(r3.status,101);r3.webSocket.send(JSON.stringify({type:'hello',version:1,last:0}));await Promise.all(deferred);const rehomed=r3.webSocket.frames.find(q=>q.type==='observed');assert.ok(rehomed);assert.equal(rehomed.self.x,6150);assert.notEqual(rehomed.generation,retry.generation);assert.equal(rehomed.self.alias,retry.self.alias);assert.equal(rehomed.up[0].alias,init.up[0].alias);assert.equal(qaAreas.size,2);
+   const qarea=[...qaAreas.values()][1].base.inner.area,c=qarea.members.get(f.self.alias);assert.ok(c);
+   r3.webSocket.send(JSON.stringify({type:'input',generation:c.generation,seq:1,last:c.number,dx:1,dy:0,run:false}));assert.equal(qarea.members.size,0);assert.equal(originalWrites,2);
    assert.equal((await wrapped.fetch(ws(0),{...qenv,WORLD63_REALTIME_AREA_OBSERVED:'off'})).status,403)
   }finally{for(const a of qaAreas.values()){a.base.inner.area?.stop();a.base.inner.batch.clear();if(a.base.inner.timer!=null)clearInterval(a.base.inner.timer)}}
  });
