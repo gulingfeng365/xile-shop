@@ -160,6 +160,23 @@ function position(r,fraction){
  return r.path[i-1].map((n,k)=>n+(r.path[i][k]-n)*f);
 }
 
+// Model district food pickup along an existing local route. Keep the
+// original one-hour visit, allowing at least twenty minutes to collect
+// supplies. This is a simulated catchment, never a claimed store address.
+export function foodCollection(r){
+ if(!r.reachable||!r.path?.length||!Number.isFinite(r.km)||r.km<=0)return null;
+ const km=Math.min(r.km,20*walkRate),walk=Math.ceil(km/walkRate);
+ const stop=position(r,km/r.km),i=r.lengths.findIndex(n=>n>=km);
+ const path=[...r.path.slice(0,i),stop],lengths=[...r.lengths.slice(0,i),km];
+ const trip={home:r.home,work:stop,path,lengths,km};
+ function at(elapsed){
+  if(!Number.isInteger(elapsed)||elapsed<0||elapsed>60)throw RangeError('collection minute');
+  const fraction=Math.min(1,Math.min(elapsed,60-elapsed)/walk);
+  return {activity:'shopping',mode:fraction<1?'walk':'collect',position:position(trip,fraction)};
+ }
+ return {path,walk,at};
+}
+
 export function commuteAt(r,minute){
  if(!Number.isInteger(minute)||minute<0||minute>=1440)throw RangeError('commute minute');
  if(!r.reachable)return {activity:'cancelled',position:r.home};

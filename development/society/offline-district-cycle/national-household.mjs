@@ -3,7 +3,8 @@
 import {upper,postInfo,dwelling,restoreV3Ranks,child,senior,workedFlag,employedFlag,check} from './national-roster.mjs';
 import {initialSavings} from './national-savings.mjs';
 import {attributes,openingExperience,entryStatus,careerEvent} from './national-careers.mjs';
-import {commuteOf} from './national-day-travel.mjs';
+import {foodCollection} from './national-commute.mjs';
+import {passengerTrip} from './national-day-travel.mjs';
 import {routeFor} from './national-worksites.mjs';
 import {industries,shiftMs} from '../../../site/city2d-jobs.js';
 
@@ -44,7 +45,7 @@ export function districtReader(d,book,origin,state,income){
   return {openingStaff:book.staff[u],currentStaff:staff[u],vacancies:book.seats[u]-staff[u],present:present[u],
    payroll,proceeds,tax:receipts?.taxByUnit[u]??null,closingCash:careers?.funds[u]??null};
  }
- function person(slot,minute){
+ function schedule(slot){
   const i=slot-origin,h=upper(families,i)-1,local=book.places.findIndex(p=>p.end>h),p=d.places[local];
   const flags=state?.flags[i]??book.flags[i],events=state?.events?.[i]??0;
   const rank=ranks[i],job=postInfo(book,rank),worked=!!(flags&workedFlag),isBuyer=!!(events&buyer);
@@ -52,27 +53,51 @@ export function districtReader(d,book,origin,state,income){
   const dutySlot=temp?careers.holders[rank]-1:i;
   const start=480+60*(dutySlot%4),end=start+shiftMs/60000;
   const route=job?(old?{start,end,depart:start-30,arrive:end+30,walkMinutes:30}:routeFor(book,local,rank,dutySlot,events&second)):null;
-  const transit=worked?commuteOf(state.report.places[local],i,minute):null;
-  let activity='home',position=null;
+  const transit=worked?passengerTrip(state.report.places[local],i):null;
+  const base=book.commute.plan(local,6,0,0,local);
+  const pickup=isBuyer?foodCollection(base):null;
   if(job){
    Object.assign(job,{temporary:temp,start:route.start,end:route.end,depart:route.depart,arrive:route.arrive,
     destination:route.destination??p.id,walkMinutes:route.walkMinutes,industry:industries[job.sector].name,
     employer:employer(rank)});
-   if(worked){
-    if(transit){
-     job.bus=transit.bus;
-     job.depart=transit.depart;
-     job.arrive=transit.arrive;
-     ({activity,position}=transit);
-    }else if(old)activity=minute<route.depart?'home':minute<start?'outbound':minute<end?'working':minute<route.arrive?'returning':'home';
-    else ({activity,position}=book.commute.at(route,minute));
-   }else if(day&&minute>=route.start&&minute<route.end)activity=events&rest?'rest':'cancelled';
-  }else if(day&&minute>=480&&minute<960){
-   activity=flags&child?'study':flags&senior?'retired':(events&7)===7?'inactive':
-    (events&7)===5?'training':(events&7)===6?'study':'seeking';
+   if(transit)Object.assign(job,{bus:transit.bus,depart:transit.depart,arrive:transit.arrive});
   }
   const buyAt=Math.max(1080,worked?job.arrive:0);
-  if(isBuyer&&minute>=buyAt&&minute<buyAt+60){activity='shopping';position=null}
+  function at(minute){
+   let activity='home',position=base.home,mode=null;
+   if(isBuyer&&minute>=buyAt&&minute<buyAt+60){
+    if(pickup)return pickup.at(minute-buyAt);
+    return {activity:'shopping',position:null,mode:null};
+   }
+   if(job){
+    if(worked){
+     if(transit)return transit.at(minute);
+     if(old){
+      activity=minute<route.depart?'home':minute<start?'outbound':minute<end?'working':minute<route.arrive?'returning':'home';
+      if(activity!=='home')position=null;
+     }else ({activity,position}=book.commute.at(route,minute));
+     if(activity==='outbound'||activity==='returning')mode='walk';
+    }else if(day&&minute>=route.start&&minute<route.end)activity=events&rest?'rest':'cancelled';
+   }else if(day&&minute>=480&&minute<960){
+    activity=flags&child?'study':flags&senior?'retired':(events&7)===7?'inactive':
+     (events&7)===5?'training':(events&7)===6?'study':'seeking';
+    if(activity!=='retired'&&activity!=='inactive')position=null;
+   }
+   return {activity,position,mode};
+  }
+  return {i,h,local,p,flags,events,rank,job,worked,isBuyer,temp,buyAt,route,base,pickup,at};
+ }
+ function dayTrace(slot){
+  const {at}=schedule(slot);
+  const points=Array.from({length:1440},(_,minute)=>{
+   const {activity,mode,position}=at(minute);
+   return [activity,mode??null,position?.slice()??null];
+  });
+  return {formal:false,day,slot,points};
+ }
+ function person(slot,minute){
+  const {i,h,local,p,flags,events,rank,job,worked,isBuyer,temp,buyAt,route,base,pickup,at}=schedule(slot);
+  const {activity,mode,position}=at(minute);
   const area=flags&child?'minor':flags&senior?'retired':'workingAge';
   const applicant=day?events&7:entryStatus(i,origin,0);
   const labourStatus=area!=='workingAge'?area:temp?'temporary':job?'employed':applicant===6?'student':applicant===7?'inactive':'seeking';
@@ -84,7 +109,10 @@ export function districtReader(d,book,origin,state,income){
    ageGroup:area,labourStatus,career:area==='workingAge'?attributes(i,careers?.experience[i]??openingExperience(d,book,i,rank),origin):null,
    job,openingJob:postInfo(book,book.assignment[i]),event:!day?'opening':temp?'cover':job||(events&7)?careerEvent(events&7):null,
    activity,position:position?.slice()??null,absence,
-   travelMode:activity==='shopping'?'walk':transit?.mode??(['outbound','returning'].includes(activity)?'walk':null),
+   travelMode:mode??null,
+   routes:{home:base.home.slice(),work:route?.work?.slice()??null,
+    walk:worked&&!job.bus&&route?.path?structuredClone(route.path):null,
+    shop:pickup?structuredClone(pickup.path):null,shopMinutes:pickup?.walk??null},
    shopAt:isBuyer?buyAt:null,worked,paidShifts,earned:paidShifts*(job?.pay??0),buyer:isBuyer,
    servings:flags>>4,daysWithoutFood:state?.pressure[i]??0};
  }
@@ -106,5 +134,5 @@ export function districtReader(d,book,origin,state,income){
   }
   return daily;
  }
- return {person,household};
+ return {person,household,dayTrace};
 }

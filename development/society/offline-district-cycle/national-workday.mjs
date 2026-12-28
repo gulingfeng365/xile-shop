@@ -4,6 +4,7 @@ import {writeFileSync} from 'node:fs';
 import {industries,shiftMs} from '../../../site/city2d-jobs.js';
 import {markets} from '../../../site/city2d-employment.js';
 import {populationIndexInfo} from '../world63-pop-generated-index.mjs';
+import {openingCrosswalk} from './national-opening-crosswalk.mjs';
 import {nationalLayout} from './national-layout.mjs';
 import {openingRoster,check,sum,
  child,senior,employedFlag,workedFlag} from './national-roster.mjs';
@@ -171,7 +172,7 @@ export async function openNationalWorkday(file,options={}){
  const layout=await nationalLayout(),index=populationIndexInfo().districts,incomes=await incomeByDistrict();
  check(markets.length===3552&&layout.length===296,'CITY_NATIONAL=1 required');
  const store=censusStore(file,layout,markets,industries,options),cache=new Map();
- let recent=null;
+ let recent=null,reference=null;
  function bookOf(d){
   if(!cache.has(d)){
    const b=openingRoster(d,{legacyRoles:store.legacyRoles});
@@ -245,9 +246,21 @@ export async function openNationalWorkday(file,options={}){
   }
   return recent.reader;
  }
+ // The frozen index and the daily roster have distinct number spaces.
+ // Compare opening positions only. No employee, savings or rights are
+ // transferred between them, even for a matching role.
+ function positions(n){
+  check(Number.isSafeInteger(n)&&n>=1&&n<=25000000,'invalid-national-number');
+  const k=index.findIndex(row=>row.ordinalLast>=n);
+  if(reference?.k!==k)reference={k,positions:openingCrosswalk(layout[k],bookOf(layout[k]),index[k])};
+  return reference.positions;
+ }
+ const openingPosition=slot=>positions(slot).describe(slot);
+ const slotForOpening=n=>positions(n).toSlot(n);
+ const dayTrace=slot=>lookup(slot,0).dayTrace(slot);
  const resident=(slot,minute=0)=>lookup(slot,minute).person(slot,minute);
  const household=(slot,minute=0)=>lookup(slot,minute).household(slot,minute);
- return {advance,opening,snapshot,audit,resident,household,close:()=>{recent=null;store.close();cache.clear()}};
+ return {advance,opening,snapshot,audit,resident,household,openingPosition,slotForOpening,dayTrace,close:()=>{recent=null;reference=null;store.close();cache.clear()}};
 }
 if(import.meta.main){
  const [, ,file,target,html]=process.argv;

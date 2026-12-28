@@ -52,6 +52,18 @@ test('national census resumes at a district boundary and conserves two full work
    assert.equal(p.shoppers,p.visits.reduce((s,v)=>s+v[1],0));
    if(!p.rides?.length)continue;
    const trip=p.rides[0],person=run.resident(first+trip.slots[0],trip.start);
+   const id=run.openingPosition(person.slot);
+   assert.equal(run.slotForOpening(id.ordinal),person.slot);
+   assert.equal(id.unitId,person.openingJob.workplace.id);
+   assert.equal(id.rosterRole,person.openingJob.role);
+   const trace=run.dayTrace(person.slot);
+   assert.equal(trace.points.length,1440);
+   for(const minute of [0,person.job.depart,trip.start,person.job.end,person.job.arrive,1439]){
+    const v=run.resident(person.slot,minute);
+    assert.deepEqual(trace.points[minute],[v.activity,v.travelMode,v.position]);
+   }
+   assert.deepEqual(person.job.bus.outbound.access[0],person.routes.home);
+   assert.deepEqual(person.job.bus.inbound.last.at(-1),person.routes.home);
    assert.equal(person.activity,'working');
    assert.equal(person.job.bus.outbound.seat,trip.outbound.seatFirst);
    assert.equal(person.job.bus.inbound.vehicleId,trip.inbound.vehicleId);
@@ -93,6 +105,20 @@ test('national census resumes at a district boundary and conserves two full work
  const {start,end,depart,arrive}=person.job;
  assert.deepEqual([depart-1,depart,start,end,arrive].map(m=>resident(m).activity),
   ['home','outbound','working','returning','home']);
+ const shopper=familyToday.members.find(m=>m.buyer);
+ assert.ok(shopper&&shopper.routes.shopMinutes>=1&&shopper.routes.shopMinutes<=20);
+ const {points}=run.dayTrace(shopper.slot),m=shopper.shopAt;
+ assert.deepEqual(points[m],['shopping','walk',shopper.routes.home]);
+ assert.deepEqual(points[m+30],['shopping','collect',shopper.routes.shop.at(-1)]);
+ assert.deepEqual(points[m+60].slice(0,1),['home']);
+ assert.deepEqual(points[m+60][2],shopper.routes.home);
+ assert.equal(points.filter(p=>p[0]==='shopping').length,60);
+ points[m][2][0]=-80;
+ assert.deepEqual(run.resident(shopper.slot,m).position,shopper.routes.home);
+ assert.equal(run.dayTrace(25000000).points[600][2],null);
+ assert.throws(()=>run.dayTrace(0));
+ assert.throws(()=>run.openingPosition(25000001));
+ assert.throws(()=>run.slotForOpening(1.5));
  assert.equal(run.advance(2,16),16);
  const partial=run.snapshot(2);
  assert.ok(partial.transfers.length);

@@ -30,17 +30,29 @@ export function closeJourneys(r,queued,homeAt){
  r.walkOnly-=r.busRiders;
  check(r.walkOnly===city.walkOnly&&r.busLegs===city.busLegs,'bus-ledger');
 }
-export function commuteOf(r,i,minute){
+export function passengerTrip(r,i){
  for(const t of r?.rides??[]){
   const offset=t.slots.indexOf(i);
   if(offset<0)continue;
-  const summary=({vehicleId,from,to,boardMs,alightMs,seatFirst})=>({vehicleId,from,to,boardMs,alightMs,seat:seatFirst+offset});
-  const now=ridershipAt(t,minute);
-  check(now,'unavailable-bus');
-  return {...now,depart:Math.ceil(t.outbound.departMs/ms),arrive:Math.ceil(t.inbound.arriveMs/ms),
+  const summary=({vehicleId,from,to,boardMs,alightMs,seatFirst,access,last,departMs,queueMs,arriveMs})=>
+   ({vehicleId,from,to,boardMs,alightMs,seat:seatFirst+offset,access:structuredClone(access),last:structuredClone(last),
+    departMs,queueMs,arriveMs});
+  function at(minute){
+   const point=ridershipAt(t,minute);
+   check(point,'unavailable-bus');
+   return point;
+  }
+  return {at,depart:Math.ceil(t.outbound.departMs/ms),arrive:Math.ceil(t.inbound.arriveMs/ms),
    bus:{outbound:summary(t.outbound),inbound:summary(t.inbound)}};
  }
  return null;
+}
+
+export function commuteOf(r,i,minute){
+ const trip=passengerTrip(r,i);
+ if(!trip)return null;
+ const {at,...details}=trip;
+ return {...at(minute),...details};
 }
 
 // A household sends one adult. Someone on a late shift cannot also be
