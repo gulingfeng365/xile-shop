@@ -1,0 +1,14 @@
+import {createHash} from 'node:crypto';
+import {gunzipSync} from 'node:zlib';
+import {readFileSync} from 'node:fs';
+import {runBrakeFeedbackRegression} from './city2d-r838-control-brake-light-native-case.mjs';
+const proof=JSON.parse(readFileSync(new URL('./city2d-r838-control-brake-light-proof.json',import.meta.url)));
+if(!process.argv[2])throw Error('Usage: node city2d-r838-control-brake-light-native.qa.mjs <exact R838 packed main module>');
+const sha=s=>createHash('sha256').update(s).digest('hex');
+const main=readFileSync(process.argv[2],'utf8');if(sha(main)!==proof.mainBefore)throw Error('main pin');
+const at=[...main.matchAll(/"([^"\r\n]+)"\s*:\s*"(H4sI[A-Za-z0-9+/=]+)"/g)];if(at.length!==proof.count)throw Error('asset count');
+const get=(p,d)=>{const a=at.filter(x=>x[1]===p);if(a.length!==1)throw Error('missing '+p);const t=gunzipSync(Buffer.from(a[0][2],'base64')).toString();if(sha(t)!==d)throw Error('sha '+p);return t};
+const cityBefore=get('/city2d.js',proof.assets['/city2d.js'].before);
+const cityAfter=proof.changes.reduce((s,[a,b])=>{if(s.split(a).length!==2)throw Error('anchor');return s.replace(a,b)},cityBefore);
+if(sha(cityAfter)!==proof.assets['/city2d.js'].after)throw Error('candidate city pin');
+console.log(JSON.stringify(runBrakeFeedbackRegression({cityBefore,cityAfter,steering:get('/city2d-steering.js',proof.sourcePins['/city2d-steering.js']),lights:get('/city2d-vehicle-lights.js',proof.sourcePins['/city2d-vehicle-lights.js'])})));
