@@ -818,6 +818,14 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   automobile(ctx,90,85,.58,colors[stockPaint(i)],false,fleet[i][4],{time:320});
   row.prepend(canvas)
  }
+ function clinicCareReadout(f,city){
+  const known=f&&f.city===city&&f.sector===4&&typeof f.open==='boolean'&&Number.isSafeInteger(f.stock)&&f.stock>=0;
+  if(!known)return {blocked:true,note:'护理资料尚未核实，暂不可提交。'};
+  if(f.sealed)return {blocked:true,note:'医院查封中，暂不可办理护理。'};
+  if(!f.open)return {blocked:true,note:'医院已停业，暂不可办理护理。'};
+  if(!f.stock)return {blocked:true,note:'护理物资暂缺，暂不可办理护理。'};
+  return {blocked:false,note:'本院现有护理物资 '+f.stock+' 份；物资数量不代表候诊人数、医生接诊容量或住院床位。'};
+ }
  const action=(root,label,type,args={},disabled=false)=>{
   if(!world63OwnerPlay||tab!==6||type!=='volunteer')return button(root,label,()=>sync({type,...args}),disabled||data.paused);
   const key=args.project,control={disabled:disabled||data.paused};
@@ -1557,7 +1565,9 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     };
     region.onchange()
    }
-   action(row,'医院护理 12','clinic',{firm:city*12+4},(me.energy??70)>60&&!(me.health<100)&&!data.life?.meters?.length);
+   const careStatus=world63OwnerPlay?clinicCareReadout(data.firms?.[city*12+4],city):null;
+   if(careStatus)el(row,'p',careStatus.note);
+   action(row,'医院护理 12','clinic',{firm:city*12+4},!!careStatus?.blocked||((me.energy??70)>60&&!(me.health<100)&&!data.life?.meters?.length));
    if(world63OwnerPlay){
     const sanitation=data.firms[city*12+4]?.formalSanitation;
     if(sanitation?.formal===true){
@@ -1772,7 +1782,11 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
      bar.setAttribute('aria-label',meter.name+'瘾力');
     }
     const effect=key=>meters.find(m=>m.key===key)?.stage?' · 暂时缓解':' · 瘾力 +'+habits[key].gain+'，上限 '+habits[key].limit;
-    if(meters.length)action(habit,'医院护理 · 12 元 · 各项瘾力 −45','clinic',{firm:city*12+4});
+    if(meters.length){
+     const careStatus=world63OwnerPlay?clinicCareReadout(data.firms?.[city*12+4],city):null;
+     if(careStatus)el(habit,'p',careStatus.note);
+     action(habit,'医院护理 · 12 联邦币 · 各项瘾力 −45','clinic',{firm:city*12+4},!!careStatus?.blocked);
+    }
     el(habit,'p','休闲猜拳 · '+(me.arcade?me.arcade.last+' · '+me.arcade.plays+' 局 '+me.arcade.wins+' 胜':''));
     ['石头','布','剪刀'].forEach((name,hand)=>action(habit,name,'habit',{key:'game',hand}));
     action(habit,'购买烟草 · 5 份 / 10 元','railLife',{op:'stock'});
