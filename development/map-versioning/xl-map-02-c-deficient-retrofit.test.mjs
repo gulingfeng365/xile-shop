@@ -47,6 +47,8 @@ test('actual Chromium old deficient original room comparison, studio/family excl
  const floor=g.floors[0],privateF=await (await send('/floor',{ticket:g.ticket,floor})).json();assert.equal(privateF.rooms.length,4);
  const target=privateF.rooms[2].selector,studio=await (await send('/compare',{ticket:g.ticket,floor,selector:target,mode:'studio'})).json(),family=await (await send('/compare',{ticket:g.ticket,floor,selector:target,mode:'family2'})).json();
  assert.ok(family.candidateGrossM2>studio.candidateGrossM2);assert.equal(studio.originalRoomPartition,null);assert.equal(studio.householdFitVerified,null);assert.equal(studio.oldRoomLabel,family.oldRoomLabel);assert.equal((await send('/compare',{ticket:g.ticket,floor,selector:'forged',mode:'studio'})).status,400);
+ const alt=await (await send('/alternative',{ticket:g.ticket,floor,selector:target,mode:'studio'})).json();assert.equal(alt.ok,true);assert.equal((await send('/rollback',{ticket:g.ticket,floor,selector:privateF.rooms[1].selector,mappingTicket:alt.mappingTicket})).status,409);
+ const undo=await(await send('/rollback',{ticket:g.ticket,floor,selector:target,mappingTicket:alt.mappingTicket})).json();assert.equal(undo.rollbackReferenceOnly,true);assert.equal(undo.oldRoomLabel,studio.oldRoomLabel);
  const browser=await chromium.launch({executablePath,headless:true,args:['--no-sandbox']});t.after(()=>browser.close());
  for(const viewport of [{width:1100,height:850},{width:390,height:700}]){
   const page=await browser.newPage({viewport,extraHTTPHeaders:{'x-scope':'scope-a'}}),errs=[];page.setDefaultTimeout(10000);page.on('pageerror',e=>errs.push(e.message));try{
@@ -55,8 +57,8 @@ test('actual Chromium old deficient original room comparison, studio/family excl
    await click('compare',studio.oldRoomLabel+'原房号');assert.match(await page.locator('#status').textContent(),/4候选床/);await page.waitForFunction(()=>document.querySelector('#svg').naturalWidth>0);
    await page.locator('#mode').selectOption('family2');await click('compare','8候选床');assert.match(await page.locator('#status').textContent(),new RegExp(studio.oldRoomLabel+'原房号'));
    await page.reload();await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('8候选床'));assert.equal(await page.locator('#room').inputValue(),target);
-   await click('review','候选地权审核：blocked');assert.deepEqual(errs,[]);assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
-   console.log({realBrowser:true,viewport,building,floor,oldRoomLabel:studio.oldRoomLabel,sourceM2:studio.sourceRectangleM2,studioCandidateM2:studio.candidateGrossM2,familyCandidateM2:family.candidateGrossM2,ownerReviewBlocked:true,formalWrites:0});
+   await click('review','候选地权审核：blocked');await click('alternative','原地权/拓扑未批准');assert.match(await page.locator('#status').textContent(),new RegExp(studio.oldRoomLabel+'原房号'));await page.waitForFunction(()=>document.querySelector('#svg').naturalWidth>0);await click('rollback','原户外门映射参考已核');assert.match(await page.locator('#status').textContent(),new RegExp(studio.oldRoomLabel+'原房号'));assert.deepEqual(errs,[]);assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
+   console.log({realBrowser:true,viewport,building,floor,oldRoomLabel:studio.oldRoomLabel,sourceM2:studio.sourceRectangleM2,studioCandidateM2:studio.candidateGrossM2,familyCandidateM2:family.candidateGrossM2,ownerReviewBlocked:true,alternativeComparison:true,rollbackReferenceOnly:true,formalWrites:0});
   }finally{await page.close();}
  }
  registryDigest='actual-source-registry-b';assert.equal((await send('/resume',{ticket:g.ticket})).status,409);
