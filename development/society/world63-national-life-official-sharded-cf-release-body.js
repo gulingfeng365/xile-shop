@@ -50,8 +50,8 @@ async function moduleHashes(kind){
 async function scheduled(kind){const x=await get(scripts+n[kind]+'/schedules');const rows=x.result?.schedules??x.result;if(!Array.isArray(rows))throw Error('schedules response unconfirmed');return rows.map(q=>q.cron)}
 async function privateWorker(kind){const r=await get(scripts+n[kind]+'/subdomain');return r.result?.enabled===false&&r.result?.previews_enabled===false}
 async function verifyWorker(kind,mode,s){
- const p=scripts+n[kind],d=await get(p+'/deployments'),v=activeVersion(d),set=await get(p+'/settings'),actual=set.result.bindings,expected=bindings(kind,mode,s);
- if(!sameBindings(actual,expected)||set.result.compatibility_date!==compat||!await privateWorker(kind))throw Error('dedicated worker binding/private surface mismatch');
+ const p=scripts+n[kind],d=await get(p+'/deployments'),v=activeVersion(d),set=await get(p+'/versions/'+v),actual=set.result?.resources?.bindings,expected=bindings(kind,mode,s);
+ if(set.result?.id!==v||!set.result?.resources?.script?.etag||!sameBindings(actual,expected)||set.result?.resources?.script_runtime?.compatibility_date!==compat||!await privateWorker(kind))throw Error('dedicated worker binding/private surface mismatch');
  return {worker:n[kind],version:v,hashes:await moduleHashes(kind),bindingCount:actual.length,schedules:await scheduled(kind),private:true};
 }
 async function formFor(kind,mode,s){
