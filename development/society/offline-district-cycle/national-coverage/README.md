@@ -161,3 +161,12 @@ CITY_NATIONAL=1 NATIONAL_LIFE_HOST=1 NATIONAL_LIFE_DAYS=30 \
 [连续 30 日](v17-days1-30.csv) · [月末 13,227,834 户收入](v17-month-30.json)。每日 296 区分别核实前一日资金和当日个人工资，出勤、通勤、餐食、资金等 104 列与 v16 同期逐项一致。变更为个人归属后，仅核账规则和两列存档摘要变化。首月共计 492,896,104 个带薪班次，工资 7,171,216,424、缴费 841,810,275、净薪 6,329,406,149 原单位。缴费与养老金及收入补助之和相符。全国按人加权家庭等价收入基尼 0.246164，S80/S20 为 4.086617，月收入为零的家庭 0 户。按原生活模型的单位核账，不与 G4 波兰购买力试算叠加。
 
 每天 2,500 万人均获得至少一份，首月累计仍有 5,721,499 份第二份缺口。该数为跨日缺份数，不能作为挨饿人数。复核命令 `node --test --test-isolation=none national-coverage/{v16,v17}.test.mjs` 共 3/3。
+
+### v17 第 30 天逐人读取
+
+[个人收支分组和城市合计](v17-pockets-30.json) 来自已闭账本地 SQLite，执行 `CITY_NATIONAL=1 node national-pocket-report.mjs <档案> 30`。逐一打开 13,227,834 个家庭的正常日视图，读取全体 25,000,000 人的薪资、支出和余额，逐区与独立核账器核对。以原计量单位计算，10,718,385 人获得 250,743,982 的应发额，扣 28,674,221，个人净薪为 222,069,761。861 名代班者收到其中 23,020。另有 1,782,464 名轮休者当天不计新班薪。儿童不收薪或承担家庭支出。
+
+原计价下，日末为零的成年人 4,580,766 人。其中上班 429,112、代班 25、轮休 207,964、其他工作龄 2,462,273、退休 1,481,392。余额为零不代表整户无餐或当月没有工资，但表明旧账中仍有现金压力。这里核验的是第 30 天，开局条件和波兰购买力试验均另列。
+
+- `node --test --test-isolation=none national-coverage/{v16,v17}.test.mjs` 4/4。重算城市、职工分组及全体与日表一致。
+- 使用第 30 日同一存档生成一次性 `national-portable.mjs` 包，配置 NATIONAL_VIEWER_DB、NATIONAL_VIEWER_DAY、NATIONAL_PACKAGE、PLAYWRIGHT_MODULE、STREET_CHROMIUM 后，本目录 `CITY_NATIONAL=1 node --test --test-isolation=none national-portable.test.mjs ../world63-national-life-family.test.mjs` 5/5，零跳过。18,138 个聚居点首尾 36,276 次定位，Chromium 逐区核对 296 区边界家庭和原读取结果。临时逐户数据未上传。

@@ -41,3 +41,30 @@ test('every v17 close agrees with the original 104 economic and attendance colum
  const old=json('v16-month-30.json');
  for(const key of ['flows','coverage','national','urban','rural'])assert.deepEqual(monthly[key],old[key]);
 });
+
+test('all salary and pocket display totals agree by city, age, duty and the day-30 closed books',()=>{
+ const e=json('v17-pockets-30.json'),r=days().at(-1);
+ assert.equal(e.formal,false);assert.equal(e.day,30);
+ assert.equal(e.checkpoint,r.当日区存档摘要);
+ assert.equal(e.unit,'legacy-model-unit');
+ assert.equal(e.cities.length,63);assert.equal(new Set(e.cities.map(c=>c.city)).size,63);
+ assert.equal(e.cities.reduce((n,c)=>n+c.districts,0),296);
+ for(const rows of [e.cities,Object.values(e.groups)]){
+  for(const key of Object.keys(e.total))assert.equal(rows.reduce((n,x)=>n+x[key],0),e.total[key]);
+  for(const q of rows){
+   assert.equal(q.gross,q.deduction+q.net);
+   assert.equal(q.openingPocket+q.net+q.pension+q.benefit+q.support,q.pocket+q.spent);
+   assert.ok(q.zeroClose<=q.people&&q.zeroOpen<=q.people);
+  }
+ }
+ const t=e.total,g=e.groups;
+ assert.deepEqual([t.people,t.gross,t.deduction,t.pension,t.support,t.benefit,t.spent,t.shifts,t.openingPocket,t.pocket],
+  [r.人口,r.工资,r.缴费,r.养老金,r.收入补助,r.居民返还,r.家庭净消费,r.获薪班次,r.家庭期初余额,r.家庭期末余额]);
+ assert.equal(g.worked.net+g.cover.net,t.net);assert.equal(g.resting.net,0);
+ assert.equal(g.minor.pocket,0);assert.equal(g.minor.zeroClose,r.未成年);
+ assert.equal(t.zeroClose-g.minor.zeroClose,4580766);
+ assert.equal(g.resting.zeroClose,207964);
+ assert.equal(g.resting.people,r.轮休);
+ assert.equal(g.worked.people+g.cover.people,r.出勤);
+ assert.doesNotMatch(JSON.stringify(e),/"(account|holder|slot|name|dwelling|members)"\s*:/);
+});
