@@ -156,8 +156,8 @@ export function createParallelNationalDispatch({readDueHints,runOriginalQueue,no
 // No client-supplied scope; never run overlapping districts concurrently.
 export function nextNationalRegistrationJobs(set,index=0,now=Date.now(),limit=4){
  const b=brands.get(set);if(!b||!N(index)||!N(limit,1)||limit>4||index>b.jobs.size||now<b.pin.issuedRealMs||now>=b.pin.expiresRealMs)return null;
- const all=[...b.jobs.entries()],selected=[],districts=new Set();let next=index;
- while(next<all.length&&selected.length<limit){const [id,j]=all[next];if(districts.has(j.originDistrict))break;districts.add(j.originDistrict);selected.push(Object.freeze({jobId:id,...j}));next++;}
+ const all=[...b.jobs.entries()],selected=[],districts=new Set();let next=index,partitions=0;
+ while(next<all.length&&selected.length<limit){const [id,j]=all[next],p=JSON.parse(j.scopeRaw).entries.length;if(!N(p,1)||p>24||partitions+p>24||districts.has(j.originDistrict))break;districts.add(j.originDistrict);partitions+=p;selected.push(Object.freeze({jobId:id,...j}));next++;}
  return Object.freeze({jobs:Object.freeze(selected),nextIndex:next,jobCount:all.length,exhausted:next===all.length});
 }
 
