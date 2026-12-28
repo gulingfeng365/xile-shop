@@ -1,6 +1,6 @@
 // Independent private materializer. No public routes or formal writes.
 // Original R2 owners supply read-only source/archives, dedicated cache is separate.
-import {mobilityOverlayAuthority as auth,openSealedMobilityOverlay,projectSealedMobilityDistrict,restoreSealedMobilityDistrict,sealMobilityGroup,restoreMobilityGroup,closeSealedMobilityGroups} from './world63-national-life-mobility-overlay.mjs';
+import {mobilityOverlayAuthority as auth,openSealedMobilityOverlay,projectSealedMobilityDistrict,restoreSealedMobilityDistrict,sealMobilityGroup,restoreMobilityGroup,closeSealedMobilityGroups,openMobilityDistrictRanges,scanMobilityRange,restoreMobilityRangeScan,closeMobilityRangeQuota,restoreMobilityRangeQuota,projectMobilityRange,restoreMobilityRangeResult,closeMobilityDistrictRanges} from './world63-national-life-mobility-overlay.mjs';
 import {lifeNamespace} from './world63-national-life-report.mjs';
 import {fingerprint,checkpointLimit} from './world63-national-life-checkpoint.mjs';
 export const mobilityCacheAuthority=Symbol('model-only bounded mobility cache operator');
@@ -72,11 +72,72 @@ export async function createNationalMobilityMaterializer(options,authority){
    const c=await context(),row=c.catalogue.rows[indexNumber],entry=c.entries[indexNumber],part='district/'+row.district;
    const existing=await readCache(c,part,true);
    if(existing){check(await restoreSealedMobilityDistrict(c.pin,existing.body,existing.verify,auth)&&await sameSeal(c),'cache-invalid');return {ok:true,code:'district-replayed',sourceSeal:c.pin.sourceSeal,district:row.district,formal:false,digest:existing.body.overlayDigest}}
+   if(row.households>32768)return {ok:false,code:'bounded-range-required',formal:false,district:row.district};
    const sourceBytes=await raw(inputs,'national-life-inputs/'+root+'/districts/'+row.district+'.json',4*1024*1024,row.digest,false),
     checkpointBytes=await raw(archive,c.sourcePrefix+row.district,checkpointLimit(row),entry.hash);
    const result=await projectSealedMobilityDistrict(c.pin,{district:row.district,sourceBytes,checkpointBytes},auth);
    check(result,'district-computation');await publish(c,part,result);
    return {ok:true,code:'district-closed',sourceSeal:c.pin.sourceSeal,district:row.district,formal:false,digest:result.overlayDigest}
+  }catch(e){return off(e.message?.slice(0,64)||'blocked')}
+ }
+ async function ranged(indexNumber){
+  check(index(indexNumber)&&indexNumber>=0&&indexNumber<296,'scope');
+  const c=await context(),row=c.catalogue.rows[indexNumber],entry=c.entries[indexNumber];
+  const sourceBytes=await raw(inputs,'national-life-inputs/'+root+'/districts/'+row.district+'.json',4*1024*1024,row.digest,false);
+  const plan=await openMobilityDistrictRanges(c.pin,{district:row.district,sourceBytes},auth);check(plan,'range-plan');
+  const part='district/'+row.district,rangePrefix=part+'/ranges/';
+  return {c,row,entry,plan,part,rangePrefix,checkpoint:()=>raw(archive,c.sourcePrefix+row.district,checkpointLimit(row),entry.hash)}
+ }
+ async function rangePlan(indexNumber,operator){
+  if(operator!==mobilityCacheAuthority)return off('scope');
+  try{const x=await ranged(indexNumber);check(await sameSeal(x.c),'changed-source-seal');return {ok:true,code:'range-plan',formal:false,district:x.row.district,sourceSeal:x.c.pin.sourceSeal,rangeCount:x.plan.ranges.length,planDigest:x.plan.planDigest}}catch(e){return off(e.message?.slice(0,64)||'blocked')}
+ }
+ const indexIn=(x,i)=>index(i)&&i>=0&&i<x.plan.ranges.length;
+ async function loadScan(x,i){
+  const e=await readCache(x.c,x.rangePrefix+'scan/'+i),v=await restoreMobilityRangeScan(x.plan,e.body,e.verify,auth);check(v,'range-scan-invalid');return v
+ }
+ async function rangeScan(indexNumber,rangeIndex,operator){
+  if(operator!==mobilityCacheAuthority)return off('scope');
+  try{
+   const x=await ranged(indexNumber);check(indexIn(x,rangeIndex),'range-index');const part=x.rangePrefix+'scan/'+rangeIndex,e=await readCache(x.c,part,true);
+   if(e){const v=await restoreMobilityRangeScan(x.plan,e.body,e.verify,auth);check(v&&await sameSeal(x.c),'range-scan-cache-invalid');return {ok:true,code:'range-scan-replayed',formal:false,index:rangeIndex,digest:v.scanDigest}}
+   const v=await scanMobilityRange(x.plan,rangeIndex,await x.checkpoint(),auth);check(v,'range-scan');
+   await publish(x.c,part,v);return {ok:true,code:'range-scan-closed',formal:false,index:rangeIndex,digest:v.scanDigest}
+  }catch(e){return off(e.message?.slice(0,64)||'blocked')}
+ }
+ async function rangeQuota(indexNumber,operator){
+  if(operator!==mobilityCacheAuthority)return off('scope');
+  try{
+   const x=await ranged(indexNumber),part=x.rangePrefix+'quota',existing=await readCache(x.c,part,true),scans=[];
+   if(existing){const first=await loadScan(x,0),v=await restoreMobilityRangeQuota(x.plan,existing.body,first,existing.verify,auth);check(v&&await sameSeal(x.c),'range-quota-cache-invalid');return {ok:true,code:'range-quota-replayed',formal:false,digest:v.quotaDigest}}
+   for(let i=0;i<x.plan.ranges.length;i++)scans.push(await loadScan(x,i));
+   const v=await closeMobilityRangeQuota(x.plan,scans,auth);check(v,'range-quota');
+   await publish(x.c,part,v);return {ok:true,code:'range-quota-closed',formal:false,digest:v.quotaDigest}
+  }catch(e){return off(e.message?.slice(0,64)||'blocked')}
+ }
+ async function loadQuota(x,i){
+  const scan=await loadScan(x,i),e=await readCache(x.c,x.rangePrefix+'quota'),q=await restoreMobilityRangeQuota(x.plan,e.body,scan,e.verify,auth);check(q,'range-quota-invalid');return q
+ }
+ async function rangeProject(indexNumber,rangeIndex,operator){
+  if(operator!==mobilityCacheAuthority)return off('scope');
+  try{
+   const x=await ranged(indexNumber);check(indexIn(x,rangeIndex),'range-index');const q=await loadQuota(x,rangeIndex),part=x.rangePrefix+'project/'+rangeIndex,e=await readCache(x.c,part,true);
+   if(e){const v=await restoreMobilityRangeResult(x.plan,q,e.body,e.verify,auth);check(v&&await sameSeal(x.c),'range-result-cache-invalid');return {ok:true,code:'range-project-replayed',formal:false,index:rangeIndex,digest:v.rangeDigest}}
+   const v=await projectMobilityRange(x.plan,q,rangeIndex,await x.checkpoint(),auth);check(v,'range-project');await publish(x.c,part,v);
+   return {ok:true,code:'range-project-closed',formal:false,index:rangeIndex,digest:v.rangeDigest}
+  }catch(e){return off(e.message?.slice(0,64)||'blocked')}
+ }
+ async function rangeCloseDistrict(indexNumber,operator){
+  if(operator!==mobilityCacheAuthority)return off('scope');
+  try{
+   const x=await ranged(indexNumber),existing=await readCache(x.c,x.part,true);
+   if(existing){const v=await restoreSealedMobilityDistrict(x.c.pin,existing.body,existing.verify,auth);check(v&&await sameSeal(x.c),'district-cache-invalid');return {ok:true,code:'district-replayed',formal:false,digest:v.overlayDigest}}
+   const q=await loadQuota(x,0),rows=[];
+   for(let i=0;i<x.plan.ranges.length;i++){
+    const e=await readCache(x.c,x.rangePrefix+'project/'+i),v=await restoreMobilityRangeResult(x.plan,q,e.body,e.verify,auth);check(v,'range-result-invalid');rows.push(v)
+   }
+   const result=await closeMobilityDistrictRanges(x.plan,q,rows,auth);check(result,'range-district-close');
+   await publish(x.c,x.part,result);return {ok:true,code:'bounded-district-closed',formal:false,digest:result.overlayDigest}
   }catch(e){return off(e.message?.slice(0,64)||'blocked')}
  }
  async function group(indexNumber,operator){
@@ -114,5 +175,5 @@ export async function createNationalMobilityMaterializer(options,authority){
    const {districts,...body}=e.body;return body
   }catch{return null}
  }
- return Object.freeze({project,group,close,read})
+ return Object.freeze({project,rangePlan,rangeScan,rangeQuota,rangeProject,rangeCloseDistrict,group,close,read})
 }
