@@ -1139,9 +1139,9 @@ if(world63OwnerPlay){
   }
  },true);
 }
-let eyeTicket=0;
+let eyeTicket=0,eyeOpening=null;
 function closePerspective(){
- eyeTicket++;
+ eyeTicket++;eyeOpening=null;
  perspective?.dispose();perspective=null;eye.hidden=true;
  eyeToggle.textContent='第一人称';eyeToggle.setAttribute('aria-pressed','false');
  worldViewport.classList.remove('eye-level');clearInput();lastPaint='';
@@ -1156,6 +1156,7 @@ eyeToggle.onclick=async()=>{
  const realFullscreen=()=>document.fullscreenElement===worldViewport||mapPresentation?.native();
  if(!realFullscreen()&&!worldViewport.requestFullscreen){tell('当前浏览器不支持全屏第一人称。');return}
  const ticket=++eyeTicket;
+ eyeOpening=ticket;
  try{
   if(!realFullscreen())await worldViewport.requestFullscreen();
   if(!realFullscreen()||ticket!==eyeTicket)return;
@@ -1173,11 +1174,16 @@ eyeToggle.onclick=async()=>{
   eyeToggle.textContent='俯视地图';eyeToggle.setAttribute('aria-pressed','true');
   closeViewTools();worldViewport.classList.add('eye-level');lastPaint='';
  }catch{
-  closePerspective();tell('当前浏览器无法开启全屏。');
+  // A stale fullscreen/import failure must not close a newer camera.
+  if(ticket===eyeTicket){closePerspective();tell('当前浏览器无法开启全屏。')}
+ }finally{
+  if(eyeOpening===ticket)eyeOpening=null;
  }
 };
 document.addEventListener('fullscreenchange',()=>{
- if(document.fullscreenElement!==worldViewport&&!mapPresentation?.native()&&(perspective||worldViewport.classList.contains('eye-level')))closePerspective();
+ // Leaving fullscreen invalidates a still-loading perspective too. An
+ // old import must not resurrect first person after an unrelated re-entry.
+ if(document.fullscreenElement!==worldViewport&&!mapPresentation?.native()&&(eyeOpening!==null||perspective||worldViewport.classList.contains('eye-level')))closePerspective();
 });
 // Travel and camera are separate: only the presented view can restrict orbit.
 const canOrbit=()=>mapEntryPainted&&(!indoor()||!!exterior())&&!perspective&&
@@ -1631,6 +1637,9 @@ function useLocalBench(expected){
  return {message:'已坐在长椅上。推动摇杆或开始导航会起身。'};
 }
 let roadBodies=[],visibleRoadScenes=[],roadWalkers=[],contactUntil=0,staticContactUntil=0,trafficContact=null,contactSequence=0;
+// A deferred outdoor paint has cleared its dynamic hull arrays but has
+// not completed the current ground/frame. Feet must not enter that gap.
+let pedestrianRoadFramePending=false;
 const streetCombat=createStreetCombatState();
 const impactTracker=createImpactTracker();
 const impactActors=new Map();
@@ -2049,6 +2058,23 @@ function steer(a,b,manual=false){
   if(b&&!hitY&&fits(x,ny))y=ny;
   if(world63OwnerPlay)canvas.dataset.blockedByVehicle=String(hitX||hitY);
 }
+// A planned outdoor segment was swept along its actual line. Manual steer()
+// intentionally slides along one axis at a wall, but consuming an entire
+// navigation stride for such a slide loses distance and leaves that line.
+function steerPlannedFoot(a,b){
+ if(!a&&!b)return;
+ const [lateral]=rotate(a,b,angle());
+ if(lateral)dir=Math.sign(lateral);
+ const nx=x+a,ny=y+b,hit=pedestrianVehicleBlocked(roadBodies,x,y,nx,ny);
+ canvas.dataset.blockedByVehicle=String(hit);
+ if(hit)return;
+ // Match the planner's existing two-unit ground sweep, including the
+ // endpoint. Do not snap or change the static walkability predicate.
+ const n=Math.max(1,Math.ceil(Math.hypot(a,b)/2));
+ for(let i=1;i<=n;i++)if(!walkable(x+a*i/n,y+b*i/n))return;
+ x=nx;y=ny;
+}
+
 let walkingMarch=0;
 function joinWalk(e){
  if(e.id!==nearbyAssembly()?.id){tell('请步行到游行队伍旁。');return}
@@ -2070,6 +2096,7 @@ function update(dt){
   if(motionModalActive())return;
   if(footRoutePaused()||silverRide||coastRide)return;
   if(bridgeRide){walkBridge(dt);return}
+  if(pedestrianRoadFramePending&&world63OwnerPlay&&!indoor()&&!car&&!cycleRide&&!cab&&!passage&&!trainRide&&!streetTramRide&&!roadTrip)return;
   const [inputX,inputY]=streetMovementInput(stick,down);
   if(roadTrip&&car){
    const [,top,accel]=cars[garage.selected];
@@ -2340,7 +2367,10 @@ function update(dt){
       const s=Math.min(m,d,fast.active?2:4);
       const u=x+(i-x)*s/d,v=y+(j-y)*s/d;
       const x0=x,y0=y;
-      if(path!==curbEgressPath||!pedestrianVehicleBlocked(roadWalkers,x,y,u,v))steer(u-x,v-y);
+      if(path!==curbEgressPath||!pedestrianVehicleBlocked(roadWalkers,x,y,u,v)){
+       if(world63OwnerPlay&&!indoor())steerPlannedFoot(u-x,v-y);
+       else steer(u-x,v-y);
+      }
       m-=s;
       if(x0===x&&y0===y){
        noteStep();
@@ -2588,7 +2618,10 @@ function draw(t){
    canvas.dataset.encounter=scene.escort>=0?'escort':scene.e.stage;
    canvas.dataset.x=Math.round(x);canvas.dataset.y=Math.round(y)
   }else{delete canvas.dataset.encounter;delete canvas.dataset.transfer}
-  if(ruralTerrain&&!indoor()&&!ruralRegionReady(x,y,{view:true}))return;
+  if(ruralTerrain&&!indoor()&&!ruralRegionReady(x,y,{view:true})){
+   if(world63OwnerPlay&&!drawingLandscape)pedestrianRoadFramePending=true;
+   return
+  }
   const {w,h,d}=size,base=Math.min(2.15,Math.max(w/840,h/560,.93));
   const scale=Math.max(base*zoom,indoor()?Math.min(w/840,h/560):Math.max(w/1280,h/960));
   // Street camera look-ahead eases toward heading/speed. Collision still
@@ -3620,6 +3653,7 @@ function draw(t){
    const body=actor.tramBody;
    if(body&&Math.abs(body.x-x)<=body.halfLength+200&&Math.abs(body.y-y)<=200)roadBodies.push(body);
   }
+  if(world63OwnerPlay&&!indoor()&&!drawingLandscape)pedestrianRoadFramePending=false;
   if(!yawAngle)for(const actor of actors.sort((p,q)=>p.y-q.y))actor.draw();
   if(yawAngle){
    for(const tile of blocks)if(tile.avenue?.bridge)
@@ -7050,6 +7084,7 @@ if(world63OwnerPlay){
 const footEscapeQueue=createProgressFootQueue();
 const footEscapeContext=target=>({owner:waypoint,scene:world,from:[x,y],target});
 function startFootSegment(target){
+ if(pedestrianRoadFramePending)return null;
  if(watching)stopWatching();
  const from=[x,y],exactBusPoint=target.exactBusPoint??target.exactFootPoint??target.station?.point?.exactBusPoint??target.station?.point?.exactFootPoint;
  // Match the swept walking hull. A wide safety expansion here can seal
@@ -7334,7 +7369,7 @@ function withinUsableDoor(point){
 const transitGuide=world63OwnerPlay?journeyGuide({
  // A temporary photo/context/equipment sheet pauses walking without
  // cancelling the still-owned route or performing an arrival action.
- suspended:walkingSheetOpen,arrivalHeld:mode=>mode!=='步行'&&pocketModalOpen($),
+ suspended:()=>pedestrianRoadFramePending||walkingSheetOpen(),arrivalHeld:mode=>mode!=='步行'&&pocketModalOpen($),
  atPlatform:(station,mode)=>{
   if(mode!=='步行')return arrivedAtTransitPlatform(station,mode);
   if(indoor())return false;
@@ -7678,18 +7713,34 @@ function clearBusLabel(y,x,w,h,occupied){
 let signCache=null;
 function drawBusSigns(c,view,zoom,markerLift=null){
  const now=performance.now(),revision=world.busGroundRevision?.();
+ // The renderer only paints signs inside this visible envelope. Keep a
+ // 400-unit look-ahead so normal walking will not force a rebuild each frame;
+ // a pan, rotation or zoom which escapes the envelope invalidates it.
+ const visible={left:view.left-100,right:view.right+100,top:view.top-100,bottom:view.bottom+220};
+ const within=(box,p)=>p.x>=box.left&&p.x<=box.right&&p.y>=box.top&&p.y<=box.bottom;
+ const covers=box=>box&&visible.left>=box.left&&visible.right<=box.right&&visible.top>=box.top&&visible.bottom<=box.bottom;
  if(!signCache||signCache.world!==world||signCache.rev!==revision||now>=signCache.until||
-    Math.hypot(x-signCache.x,y-signCache.y)>400){
-  const stops=new Map(),lines=new Map();
+    Math.hypot(x-signCache.x,y-signCache.y)>400||!covers(signCache.coverage)){
+  const coverage={left:visible.left-400,right:visible.right+400,top:visible.top-400,bottom:visible.bottom+400};
+  const stops=new Map(),lines=new Map(),seen=new Set();
   for(const {from,line} of silverService.services()){
    lines.set(line.route,busNumber(line));
-   if(stops.has(from))continue;
+   if(seen.has(from))continue;
+   seen.add(from);
    const station=routeStop(from);
    if(station&&(Math.abs(station.i-column(x))>12||Math.abs(station.j-row(y))>12))continue;
+   // A national crosstown platform uses this exact surveyed point in
+   // transitPlatformPoint. Off-screen points cannot emit a sign; avoid
+   // loading their tiles and checking walkability on every 500 ms refresh.
+   // All other platform types retain their original resolution.
+   if(station?.crosstown&&cross){
+    const point=cross.point(station);
+    if(Number.isFinite(point?.x)&&Number.isFinite(point?.y)&&!within(coverage,point))continue;
+   }
    const p=transitPlatformPoint(station,'公交');
    if(p)stops.set(from,{x:p.x,y:p.y});
   }
-  signCache={world,rev:revision,x,y,until:now+500,stops,lines};
+  signCache={world,rev:revision,x,y,until:now+500,coverage,stops,lines};
  }
  const {stops,lines}=signCache;
  const occupied=[],angle=c.orbit||0,cs=Math.cos(angle),sn=Math.sin(angle);
