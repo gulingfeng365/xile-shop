@@ -63,16 +63,18 @@ test('ordinary purchases stay first and each participating home shops only once'
 });
 
 test('reprice each pair at the till and reserve an eight-coin partner for seven-coin offers',()=>{
- for(const [money,stock,till,expected,pairs] of [
+ for(const [money,stock,till,expected,pairs,orders=pairs] of [
   [[9,9,12,12],3,0,[9,9,12,12],2],
   [[9,9,9,9],3,0,[9,9,0,0],1],
   [[8,7,9,9],14,6201,[8,7,9,9],2],
   [[9,9,8,7,9,9],15,6200,[9,9,8,7,9,9],3],
-  [[9,9,15,8],15,6200,[9,9,0,0],1],
+  // The first joint purchase changes the quote. The third home can
+  // now afford a regular pack on the next pass.
+  [[9,9,15,8],15,6200,[9,9,15,0],1,2],
   [[8,8,7,7],15,6201,[8,8,7,7],2]
  ]){
   const d=district(money,{inventory:stock,businessCash:till});
-  assert.deepEqual(feedDistrict(d),{inventory:stock-pairs,businessCash:till+total(expected)});
+  assert.deepEqual(feedDistrict(d),{inventory:stock-orders,businessCash:till+total(expected)});
   assert.deepEqual([...d.receipts.spent],expected);
   assert.equal(d.reports[0].jointPacks,pairs);
   assert.ok(d.cash.every(x=>x>=0));
@@ -188,4 +190,17 @@ test('mixed baskets reconcile each wallet, reciprocal receipt, local gift and st
   }
  }
  assert.ok(pairs>0&&donations>0);
+});
+
+test('two first servings take priority over an already fed household’s second round',()=>{
+ const d=district([48,12,12],{inventory:1,pantry:Uint8Array.of(1,0,0)});
+ d.pressure[1]=6;
+ d.pressure[2]=4;
+ feedDistrict(d);
+ assert.deepEqual([...d.receipts.spent],[0,12,12]);
+ assert.deepEqual([...d.cash],[48,0,0]);
+ assert.deepEqual([...d.pressure],[0,0,0]);
+ assert.equal(d.reports[0].hungry,0);
+ assert.equal(d.reports[0].portions,3);
+ assert.equal(d.reports[0].jointPacks,1);
 });

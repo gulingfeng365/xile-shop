@@ -1,0 +1,9 @@
+// Ordered checkpoint history shared by SQLite, audit and read-only export.
+// v3 had only household balances. v4 added permanent careers, v5 receipts,
+// v6 temporary coverage, v7 civic grades, v8 joint purchases, v9 internal
+// competitions and v10 first-portion priority for joint purchases.
+export const currentEdition=10;
+export const nameOf=v=>'c38-local-day-v'+v;
+export const policy=nameOf(currentEdition);
+const byName=new Map(Array.from({length:currentEdition-2},(_,i)=>[nameOf(i+3),i+3]));
+export const editionOf=name=>byName.get(name)??0;

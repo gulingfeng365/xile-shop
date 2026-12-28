@@ -19,12 +19,12 @@ export async function runNationalDays({file,first=1,last,html,emit=console.log})
    // A restarted day can only reconstruct old opening balances for
    // districts whose previous state has already been replaced.
    const checks=advanced===296?summarizeAudits(audits):model.audit(day);
-   const {counts,verifiedBefore}=checks;
+   const {counts,verifiedBefore,verifiedReturnOrder}=checks;
    if(counts.people!==totals.population||counts.earned!==totals.earned||counts.households!==totals.households||
     counts.employed!==totals.employedNow||counts.hungry!==totals.hungry||counts.spent!==totals.spent||
     counts.districts!==totals.districts||counts.units!==totals.units)throw Error('day-mismatch');
    const breakdown=Object.fromEntries(Object.entries(counts).filter(([k])=>k.startsWith('long')));
-   const audit={allAccounts:true,verifiedBefore,advanced,openingBalancesCompared:audits.filter(r=>r.verifiedBefore).length};
+   const audit={allAccounts:true,verifiedBefore,verifiedReturnOrder,advanced,openingBalancesCompared:audits.filter(r=>r.verifiedBefore).length};
    emit(JSON.stringify({...totals,...breakdown,audit,ms:Math.round(performance.now()-start),
     rss:Math.round(process.memoryUsage.rss()/1e6)}));
    if(day===last&&html)writeFileSync(html,streetHtml(places),{flag:'wx'});

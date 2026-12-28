@@ -1,5 +1,6 @@
 // Browser and export share one allowlist. No SQLite, account, authority,
 // environment, signing material or unselected checkpoint fields on disk.
+import {editionOf} from './national-editions.mjs';
 import {check} from './national-roster.mjs';
 
 const format='national-household-read-1';
@@ -15,9 +16,9 @@ function fields(d,b,version){
   [Uint8Array,h,'packs','receipts'],[Uint8Array,h,'spent','receipts'],[Int8Array,h,'shared','receipts']];
 }
 function edition(policy){
- const v=/^c38-local-day-v([5-9])$/.exec(policy);
- check(v,'unsupported-export-edition');
- return +v[1];
+ const v=editionOf(policy);
+ check(v>=5,'unsupported-export-edition');
+ return v;
 }
 export function encodeDistrict(d,b,state,legacyRoles){
  const {policy,day,places}=state.report;

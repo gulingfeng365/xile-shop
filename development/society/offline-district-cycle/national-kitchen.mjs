@@ -211,8 +211,10 @@ export function feedDistrict({day,book,flags,pressure,cash,pantry,reports,invent
     buy(h,price);
    }
   }
+  // A joint order buys first portions too. Let households that cannot
+  // individually afford a pack share one before the second dinner round.
+  if(!round&&joint)combinePurchases({families,head,next,place,pressure,cash,pantry,store,joint,consent:jointConsent,buy});
  }
- if(joint)combinePurchases({families,head,next,place,pressure,cash,pantry,store,joint,consent:jointConsent,buy});
  if(sharing)shareLocally(day,book,pressure,cash,pantry,reports,store,buyer,need,buy,receipts);
  for(let h=0;h<n;h++){
   const r=reports[place[h]],first=families[h],end=families[h+1],size=end-first;

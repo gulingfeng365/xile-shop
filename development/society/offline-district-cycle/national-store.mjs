@@ -5,6 +5,8 @@ import {DatabaseSync} from 'node:sqlite';
 import {createHash} from 'node:crypto';
 import {endianness} from 'node:os';
 import {check} from './national-roster.mjs';
+import {currentEdition,nameOf,editionOf} from './national-editions.mjs';
+export {policy} from './national-editions.mjs';
 import {planSupply} from './national-supply.mjs';
 
 function hash(...parts){
@@ -20,18 +22,14 @@ function digest(row){
 // stored by rank, so two slots cannot occupy the same post in this format.
 // Largest element sizes come first, so every packed view is aligned.
 // A signed serving delta is positive for recipients and negative for donors.
-export const policy='c38-local-day-v9';
-const jointPolicy='c38-local-day-v8';
-const rolesPolicy='c38-local-day-v7';
-const coverPolicy='c38-local-day-v6';
-const receiptPolicy='c38-local-day-v5';
-const oldPolicy='c38-local-day-v4';
 function columns({population:n,households:h,jobs:r,units:u,policy:kind}){
+ const version=editionOf(kind);
+ check(version>=4,'unknown-checkpoint-edition');
  const entries=[[Float64Array,u,'funds'],[Uint32Array,r,'holders'],[Uint32Array,u,'revenue'],
   [Uint32Array,u,'payroll']];
- if(kind===policy||kind===jointPolicy)entries.push([Int32Array,h,'joint','receipts']);
- if([policy,jointPolicy,rolesPolicy,coverPolicy].includes(kind))entries.push([Uint32Array,r,'relief']);
- if(kind!==oldPolicy)entries.push([Uint32Array,u,'taxByUnit','receipts'],[Uint16Array,h,'benefits','receipts'],
+ if(version>=8)entries.push([Int32Array,h,'joint','receipts']);
+ if(version>=6)entries.push([Uint32Array,r,'relief']);
+ if(version>=5)entries.push([Uint32Array,u,'taxByUnit','receipts'],[Uint16Array,h,'benefits','receipts'],
   [Uint8Array,h,'spent','receipts'],[Uint8Array,h,'packs','receipts'],[Int8Array,h,'shared','receipts']);
  return [...entries,[Uint8Array,u,'loss'],[Uint8Array,n,'experience'],
   [Uint8Array,h,'pantry','self'],[Uint8Array,n,'events','self']];
@@ -57,10 +55,10 @@ function decode(row,b){
   check(!report.policy,'missing-careers');
   return out;
  }
- check([oldPolicy,receiptPolicy,coverPolicy,rolesPolicy,jointPolicy,policy].includes(report.policy)&&report.jobs===b.capacity&&report.units===b.units&&
+ check(editionOf(report.policy)>=4&&report.jobs===b.capacity&&report.units===b.units&&
   report.population===b.flags.length&&report.households===b.families.length-1,'census-careers');
  out.careers={};
- if(report.policy!==oldPolicy)out.receipts={};
+ if(editionOf(report.policy)>=5)out.receipts={};
  let offset=row.extra.byteOffset;
  for(const [Type,n,key,scope='careers'] of columns(report)){
   const a=new Type(row.extra.buffer,offset,n);
@@ -74,13 +72,13 @@ function decode(row,b){
 export function censusStore(file,layout,markets,industries,{readOnly=false}={}){
  check(endianness()==='LE','unsupported-byte-order');
  const identity=[JSON.stringify(layout),JSON.stringify(markets),JSON.stringify(industries)];
- const recent=[policy,jointPolicy,rolesPolicy];
+ const recent=Array.from({length:currentEdition-6},(_,i)=>nameOf(currentEdition-i));
  const current=recent.map(key=>hash(key,...identity));
  // Older checkpoints keep both their actual rank/role mapping and their
  // original pay grades on every subsequent restart, including partial days.
  const earlier=[...recent.map(key=>hash(key,'keep-pre-v7-roles',...identity)),
-  ...[coverPolicy,receiptPolicy,oldPolicy].map(key=>hash(key,...identity))];
- const legacy=hash('c38-local-day-v3',...identity);
+  ...[6,5,4].map(v=>hash(nameOf(v),...identity))];
+ const legacy=hash(nameOf(3),...identity);
  const compatible=[...current,...earlier,legacy];
  let versions=current,dayOnly=false;
  const validPlan=p=>p&&versions.some(v=>p.digest===hash(v,String(p.day),p.body));
