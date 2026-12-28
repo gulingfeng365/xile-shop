@@ -1,0 +1,78 @@
+{
+  "sourceBase": "461cc64e5753fc3ce92f80b3e12d5ab18ecef71d",
+  "sourceOriginalHeads": {
+    "1362": "680cadb1832df603b8c5d3a2f37a6db33863fef4",
+    "1366": "232d5ad35a6d8efa7980fed30d314879bcd927f0",
+    "1374": "ccbf9c3813001e7fa57a884e0315ce9d835724f5",
+    "1380": "6c93ee0268847300d91261553c701c0aa60f7f3e"
+  },
+  "r843": {
+    "mainBefore": "4a3fa17e8313873b632805d43f273807d2e27793f2e1842286f73af3ba624bfc",
+    "mainAfter": "0ae393c398f6dd06ba65f57099ce0927bdeef452118824f8249670948244fdf9",
+    "assets": {
+      "/city2d.js": {
+        "before": "ff9f9fb34b4a011abb902ca156c18c11b6f20c4fa2f34db071222a7b74844922",
+        "after": "956aab2aa095d7da1795a7449f72333e9c5040c47040b962667fea7ee2b60d2c"
+      },
+      "/open-world.html": {
+        "before": "d4873e4e663ff742f68d3d2a2c996800c1d2118811295a236eeab1d27a04fe8b",
+        "after": "b18a1d1afce33efecedebad4e1b2ee4b0f420462c61d7bc53b0561b074cdb634"
+      }
+    },
+    "assetCount": 267,
+    "unchanged": 265,
+    "inverse": true,
+    "dependencies": {
+      "/city2d-traffic.js": "71ef6a3c1944325d2d747c04d2c87c8898c03a6b94938974a6277133009c759f",
+      "/city2d-vehicles.js": "b8be59655c2c66887aa7308686d06ed89accb84d24e4e7bb235284d82b656c86",
+      "/city2d-journey-guide.js": "4be610e06815fdc4c5e04dd17d60f20f39e0d4cb8b0f96b5308a9987c5ba1c3e",
+      "/city2d-grid.js": "cc1eebfd4ebaca7d15c3ebbd04a38a06b34a64eb911b73dadcef1a40b734dd0e",
+      "/city2d-crosstown.js": "51372bd9c87641e35080a7e3954748704bbb3fa7505039c10112126cca014137",
+      "/city2d-nation-data.js": "f03f315e689ac55a465bfed49b6f756333d48d391833a642e3583d81fc3f2604"
+    },
+    "native": {
+      "before": "ff9f9fb34b4a011abb902ca156c18c11b6f20c4fa2f34db071222a7b74844922",
+      "after": "956aab2aa095d7da1795a7449f72333e9c5040c47040b962667fea7ee2b60d2c",
+      "inverse": true,
+      "results": [
+        {
+          "name": "500ms sign cache: exact visible markers and route names, far crosstown ground probes avoidable",
+          "pass": true
+        },
+        {
+          "name": "stale rejected import cannot dispose the newest first person camera",
+          "pass": true
+        },
+        {
+          "name": "fullscreen exit and unrelated reentry do not resurrect pending view",
+          "pass": true
+        },
+        {
+          "name": "boarding cancel, active failure and normal view switch remain unchanged, no official route stop",
+          "pass": true
+        },
+        {
+          "name": "ordinary manual and automatic footsteps cannot traverse a tram when dynamic hull frame is pending",
+          "pass": true
+        },
+        {
+          "name": "existing guide is suspended, never drops a route on pending dynamic collision frame",
+          "pass": true
+        },
+        {
+          "name": "actual articulated tram corner: planned diagonal keeps its verified linear segment, even in reverse",
+          "pass": true
+        },
+        {
+          "name": "ordinary cardinal and free diagonal speed remain unchanged; blocked dynamic sweep and static midpoint refuse",
+          "pass": true
+        }
+      ],
+      "sources": 7,
+      "modules": 10
+    }
+  },
+  "nativeNode": "24.24.0",
+  "compat1367": "Changes NPC dialog setup/role scope and society only. All 12 original anchors unique, all six related exact public deps unchanged, full packed/source inverse true. No overlap with NPC role dialog or other assets.",
+  "note": "No changes to signed map geometry, helper modules, formal records, fares, seat authority, static or worker bindings. Original per-PR tests preserved and executed against exact current public module bodies; no full browser/official QA."
+}
