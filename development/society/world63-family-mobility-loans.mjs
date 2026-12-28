@@ -193,8 +193,67 @@ async function replay(db,q,ref){
   q.uid,'family-order-'+ref,q.cid,q.generation,q.epochId,q.epochAt,q.uid,ref,q.cid,q.generation,
   'self-'+ref,q.epochId,q.epochAt,q.manifestId,q.householdId,q.ordinal,q.cid,q.generation);
 }
-export function createFamilyFinance({bank,manifestId,readPeers,mapLink=false}={},authority){
- if(authority!==familyFinanceAuthority||!bank?.fetch||!manifestId||typeof readPeers!=='function')return null;
+// A cash-only mount reuses the original settlement, market and native
+// receipt. It cannot replay a loan, parking payment or financed purchase.
+async function cashReplay(db,q,ref){
+ if(!ref)return false;
+ return !!await read(db,`SELECT 1 posted
+ FROM world63_family_vehicle_checkout_v1 c
+ JOIN world63_family_stock_sales_v1 s USING(actor,request_id)
+ JOIN world63_family_market_v1 a USING(approval)
+ JOIN society_receipts r USING(actor,request_id)
+ WHERE c.actor=? AND c.request_id=? AND c.cid=? AND c.generation=? AND c.epoch_id=? AND c.epoch_at=? AND c.household_id=?
+ AND a.source_kind='player' AND a.ordinal=? AND a.manifest_id=? AND a.cid=c.cid AND a.generation=c.generation
+ AND a.household_id=c.household_id AND a.epoch_id=c.epoch_id AND a.epoch_at=c.epoch_at
+ AND json_type(a.terms,'$.finance') IS NULL AND NOT EXISTS(SELECT 1 FROM world63_family_bank_cars_v1 l WHERE l.actor=c.actor AND l.request_id=c.request_id)
+ AND r.version<=? AND r.world_ms<=? AND r.delta=-c.price AND c.price>0 AND json_extract(r.command,'$.type')='familyTrade'
+ AND json_extract(r.command,'$.epochId')=c.epoch_id AND json_extract(r.command,'$.epochAt')=c.epoch_at
+ AND json_extract(r.command,'$.owner.cid')=c.cid AND json_extract(r.command,'$.owner.generation')=c.generation
+ AND json_extract(r.command,'$.order.type') IN ('registerCar','buyUsed') AND json_extract(r.command,'$.order.price')=c.price
+ UNION ALL SELECT 1 FROM world63_family_market_cancel_v1 d JOIN world63_family_market_v1 a USING(approval)
+ WHERE d.evidence=? AND a.epoch_id=? AND a.epoch_at=? AND a.manifest_id=? AND a.household_id=? AND a.ordinal=?
+ AND a.cid=? AND a.generation=? AND a.source_kind='player' AND json_type(a.terms,'$.finance') IS NULL LIMIT 1`,
+ q.uid,'family-order-'+ref,q.cid,q.generation,q.epochId,q.epochAt,q.householdId,q.ordinal,q.manifestId,q.worldVersion,q.worldMs,
+ 'self-'+ref,q.epochId,q.epochAt,q.manifestId,q.householdId,q.ordinal,q.cid,q.generation);
+}
+async function settleCashOnly(env,identity,q,ref,readLoan,readPeers){
+ const db=env.XILE_DB,done=replayed=>reply({ok:true,replayed});
+ const posted=()=>cashReplay(db,q,ref);
+ if(await posted())return done(true);
+ try{
+  const approved=await latestApproval(db,q);
+  if(!approved||approved.funding!==null)return ref?reply({error:'check-again'},409):reply({bill:null,offer:null});
+  if(ref&&approved.withdrawal.actionRef===ref){
+   const result=await withdrawFamilyOrder(db,{...q,sourceKind:'player'}, {approval:approved.approval,evidence:'self-'+ref},familyMarketOffice);
+   return done(result.replayed);
+  }
+  const extras={withdrawal:approved.withdrawal};
+  // Existing vehicle-linked loan is handled only by its original finance
+  // owner, not by this cash checkout. No bank quote/repayment is performed.
+  if(await read(db,`SELECT 1 active FROM bank_loans l JOIN world63_family_bank_cars_v1 c ON c.loan_id=l.id AND c.actor=l.user_id
+   WHERE l.user_id=? AND l.closed_at IS NULL`,q.uid))
+   return ref?reply({error:'check-again'},409):reply({bill:null,offer:null,...extras});
+  let order;
+  try{order=await purchase(db,{...q,peers:await readPeers(env,identity.subject)},async()=>{throw Error('cash only')},approved)}
+  catch(error){if(!ref&&error instanceof FamilyOfferDeclined)return reply({bill:null,offer:null,...extras});throw error}
+  if(!order||order.s.payment!=null||order.offer.loan!=null)return ref?reply({error:'check-again'},409):reply({bill:null,offer:null,...extras});
+  if(ref!==order.offer.actionRef){
+   // The ordinary sale uses the original same-point dealer proof and then
+   // the actual street and motion fence in prepareFamilyTrade. No substitute
+   // point, direct entitlement, relocation or client coordinates.
+   const {model,city}=order.s.terms;
+   const confirmation=await confirmFooting(env,identity,{kind:'dealer',model,city},order.offer.actionRef,ref??null);
+   if(ref)return confirmation?.stationary===true?reply(confirmation):reply({error:'check-again'},409);
+   order.offer.footing=confirmation;
+  }
+  if(!ref)return reply({bill:null,offer:order.offer,...extras});
+  ok(order.offer.actionRef===ref);
+  await buy(db,q,order);
+  return done(false);
+ }catch{if(await posted())return done(true);return reply({error:'check-again'},409)}
+}
+export function createFamilyFinance({bank,manifestId,readPeers,mapLink=false,cashOnly=false}={},authority){
+ if(authority!==familyFinanceAuthority||!bank?.fetch||!manifestId||typeof readPeers!=='function'||typeof cashOnly!=='boolean'||cashOnly&&mapLink!==true)return null;
  // Collapse simultaneous identical requests within this binding. Other
  // workers and late retries use the durable receipt, never this map.
  const inflight=new WeakMap();
@@ -204,6 +263,7 @@ export function createFamilyFinance({bank,manifestId,readPeers,mapLink=false}={}
   const q={...subject,manifestId,world:motion.map,motion,processedClock:clock,confirmAtDealer,streetConfirmation:mapLink===true,
    processedMs:clock.processedWorldMs,clockRunning:true};
   const ref=input?.actionRef;
+  if(cashOnly)return settleCashOnly(env,identity,q,ref,readLoan,readPeers);
   const done=replayed=>reply({ok:true,replayed});
   const posted=async()=>ref&&(await replay(db,q,ref)||await parkingReplay(db,q,ref));
   if(await posted())return done(true);
