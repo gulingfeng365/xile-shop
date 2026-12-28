@@ -20,6 +20,20 @@ export const exactR841Output={
   "/city2d-pocket.js": "2cec41a345fdebbedfc22a15f15f4dbec15e6e0e4b11fcfb3cb047a0fa7cda89",
   "/city2d-world-calendar.js": "4ac688361b35ab210daf60755fac3412f7b7f18ae505e3c06a2beaf21967223c"
 };
+export const exactR842Base={
+  "/city2d-society.js": "327b7efcaea9aa3908762cf1ff907a797f10d2454317fbd8c2a84366f27e0101",
+  "/city2d.js": "79cfb2c81ba1e3e89a1dc93af4519c470a5daf1bd9ce8ff143d2f950638ca81e",
+  "/open-world.html": "18b82d703a3bbf3e1250c33ee4a4a5bd7559a1d081da38637ce13031993b7596",
+  "/city2d-pocket.js": "2cec41a345fdebbedfc22a15f15f4dbec15e6e0e4b11fcfb3cb047a0fa7cda89",
+  "/city2d-world-calendar.js": "4ac688361b35ab210daf60755fac3412f7b7f18ae505e3c06a2beaf21967223c"
+};
+export const exactR842Output={
+  "/city2d-society.js": "4ed6c029c529ffc5822f84ca19cc4b527477872ba9e33e16627904ae3bddc5e4",
+  "/city2d.js": "ff9f9fb34b4a011abb902ca156c18c11b6f20c4fa2f34db071222a7b74844922",
+  "/open-world.html": "d4873e4e663ff742f68d3d2a2c996800c1d2118811295a236eeab1d27a04fe8b",
+  "/city2d-pocket.js": "2cec41a345fdebbedfc22a15f15f4dbec15e6e0e4b11fcfb3cb047a0fa7cda89",
+  "/city2d-world-calendar.js": "4ac688361b35ab210daf60755fac3412f7b7f18ae505e3c06a2beaf21967223c"
+};
 export const privacyPrs=[1372,1378,1367,1338];
 export const exactPrivacyPatches=[
   {
