@@ -7,7 +7,7 @@ import {settleHome} from './home-market.mjs';
 import {continuationBlocked,continuationBlockedMessage} from './world63-life-policy.mjs';
 import {noteWorld63EnterpriseGrowth} from './world63-life-growth-admission.mjs';
 import {armorTiers} from '../../site/city2d-gear-catalog.js';
-import {sceneCondition} from './player-scene-condition.mjs';
+import {sceneCondition,readWorld63LocationArmor} from './player-scene-condition.mjs';
 import {newBlankPlayer as person} from './player-shape.mjs';
 import {itemLoanView} from './item-loans.mjs';
 import {findListing,privateListingView,offerBargain,acceptBargain,resolveListingPrice} from './market-bargain.mjs';
@@ -853,7 +853,8 @@ function playerView(person,worldMs,ownerUid){
  // Only project recognized, removable equipment. Keep raw vitals private.
  const armor={};
  for(const slot of ['head','torso']){
-  const key=vitals?.armor?.[slot]?.key;
+  const active=readWorld63LocationArmor(person,slot);
+  const key=vitals?.armor?.[slot]?.key??(active.ok&&active.origin==='protection'?active.armor.key:null);
   if(typeof key==='string'&&Object.hasOwn(armorTiers,key)&&armorTiers[key].slot===slot)armor[slot]={key};
  }
  const riot=vitals?.riotShield?.key==='riotshield';
