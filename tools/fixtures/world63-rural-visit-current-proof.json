@@ -1,0 +1,107 @@
+{
+  "source": "#1208 / #1082 rural visitor rebase and formal read scope hardening",
+  "sourcePR": {
+    "number": 1208,
+    "head": "3b64f536783daa6bd640dc55884a6342ea6e0554",
+    "merge": "c4a3c186420007a6d042385c2fc3fdcb9e1c4f04",
+    "originalEvidence": "tools/fixtures/world63-rural-visit-r797-proof.json"
+  },
+  "currentGit": {
+    "base": "f6438ae8330458009c154d49826509574f6b106f",
+    "tree": "2b8c0216089bd3e7314da7dccb04e20c2dadb45a",
+    "files": [
+      {
+        "path": "tools/world63-rural-visit-scoped-packed.mjs",
+        "sha": "2d0764ad883ed1173bb09d37fdd4f64f89301d9a"
+      },
+      {
+        "path": "tools/fixtures/world63-rural-visit-scoped.test.mjs",
+        "sha": "e3aa756089811d9e622dc04c3fde939ea484b47e"
+      },
+      {
+        "path": "tools/fixtures/world63-rural-visit-r797-proof.json",
+        "sha": "ac76658b635ffd6dd8e412bd409a9296a59102e4"
+      }
+    ]
+  },
+  "actualPin": {
+    "main": "4b33812ce9806e154cad24fc4c89919e8f678b2c369511801389a37645cb2fbe",
+    "moduleCount": 36,
+    "assets": 263,
+    "city": "a572658b523803832196b2949326648d762755e78ac964911780ac7562d0610b",
+    "shell": "998771e2eaaa8cda307eb8b635ba5af80abb59e4a11f6f3845c8fb0027493b5e",
+    "interior": "f076942a14dc5f869d210e7223f709f58422a70fec4080d183d8f730bc64286e"
+  },
+  "packed": {
+    "before": "4b33812ce9806e154cad24fc4c89919e8f678b2c369511801389a37645cb2fbe",
+    "after": "32f9bc2cc78bbf86f9a55f3d42b3ebf72ec8a66b1e91bdb48210e73767d64e15",
+    "inverse": "4b33812ce9806e154cad24fc4c89919e8f678b2c369511801389a37645cb2fbe",
+    "oldAssets": 263,
+    "newAssets": 265,
+    "unchangedAssets": 261,
+    "unchangedModules": 35,
+    "changed": [
+      {
+        "path": "/city2d.js",
+        "before": "a572658b523803832196b2949326648d762755e78ac964911780ac7562d0610b",
+        "after": "3449e2b3bee466e11dd1708c78c973f570911e94d3e4d6fab63fcfc860a878bc"
+      },
+      {
+        "path": "/open-world.html",
+        "before": "998771e2eaaa8cda307eb8b635ba5af80abb59e4a11f6f3845c8fb0027493b5e",
+        "after": "aeaf5899957a69d5ac2a6878c48cbc84da80390e16c4c8fb8ea723b8525b8009"
+      },
+      {
+        "path": "/city2d-rural-visit-layout.js",
+        "before": null,
+        "after": "6017579e01308aef30f618ae7957f7873bf28b08a561e2ea114c7cec03a2f0b8"
+      },
+      {
+        "path": "/city2d-rural-visit.js",
+        "before": null,
+        "after": "db32b7b5cd3b3d598df6a69eb1d1b5a98e746b7fcc275f2c4d30d7d9e5c73af6"
+      }
+    ],
+    "mode": "isolated-ui-candidate-not-website-acceptance",
+    "formalWrites": 0,
+    "exteriorStaticMapChanged": false
+  },
+  "static": {
+    "exactPairs": 66,
+    "digest": "39c81bb241a8f8b56fddb70d152ba66f514e33b3cb52af97ab1c8e064ff1297c",
+    "unchangedAll": true,
+    "oldAndNewMarkerSame": true,
+    "newHousing40GeometryUnchanged": true
+  },
+  "existingRail": {
+    "before": true,
+    "after": true
+  },
+  "native": {
+    "runtime": "Node24.24.0 native vm.SourceTextModule with actual packed 66 public static map deps (not production actors), 75 loaded native module URLs",
+    "sourceTestsPassed": 4,
+    "sourceTestsFailed": 0,
+    "existingNegativeGateCases": 17,
+    "additionalReadPacketCases": 4,
+    "oldDeferredCandidateAcceptedAllFour": true,
+    "newRejectsAllFour": true,
+    "actualMapCases": {
+      "actualStaticAssets": 66,
+      "loadedNativeModules": 75,
+      "homes": 2,
+      "physicalOnly": true,
+      "roomPoints": 22,
+      "fixturePoints": 38,
+      "walkStops": 60,
+      "stairChecks": 4,
+      "restoreChecks": 4,
+      "exitChecks": 4,
+      "privateSwitches": 2,
+      "formalReads": 0,
+      "formalWrites": 0
+    },
+    "rawResult": "ACTUAL_MAP_QA {\"actualStaticAssets\":66,\"loadedNativeModules\":75,\"homes\":2,\"physicalOnly\":true,\"roomPoints\":22,\"fixturePoints\":38,\"walkStops\":60,\"stairChecks\":4,\"restoreChecks\":4,\"exitChecks\":4,\"privateSwitches\":2,\"formalReads\":0,\"formalWrites\":0,\"drawing\":\"canvas method stub; geometry/ESM map and interactions actual; not Chromium\"}\n✔ layout every room & fixture reachable; every wall/furniture center blocks (258.185443ms)\n✔ synthetic tile fixture from the exact two public feeder receipts, scoped local pose/door fallback and furniture (6.867504ms)\n✔ actual new controller gate excludes account scope changes and active rides (1.633493ms)\n✔ actual new namespace branch fails closed, generic old indoor continues unchanged (0.929462ms)\n(node:2) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\nℹ tests 4\nℹ suites 0\nℹ pass 4\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 2094.275664\n"
+  },
+  "scope": "Existing physical public rural entrances. Added interior view only; normal same-scope visual pose, not on-server character position or title. No exterior geometry or static motion marker change. Native drawing uses canvas methods stub, actual ESM map path/geometry/interaction not stubbed. No actual browser or formal website acceptance.",
+  "outstanding": "Real local Chromium binary unavailable. Integration/02 owner must re-pin exact live before any publishing; root decides current website authorized physical visitor QA and rollback. No account/role/location modification, no claim of residence/occupancy."
+}
