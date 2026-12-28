@@ -18,9 +18,9 @@ const check=async candidateEntries=>reviewShadowMapArtifact({parentEntries,candi
   reviewedDelta:await diffWorld63Artifacts(parent,await inspectWorld63Artifact(candidateEntries)),expectedParentMainSha,signedAssetPins});
 test('missing actual artifact stays blocked; synthetic identity and exact unsigned addition preserve signed floor',async()=>{
  assert.equal((await reviewShadowMapArtifact()).disposition,'actual-artifact-unavailable');
- const r=await check(parentEntries);assert.equal(r.ok,true);assert.equal(r.verifiedSignedAssets,66);assert.equal(r.activationEligible,false);
+ const r=await check(parentEntries);assert.equal(r.ok,true);assert.equal(r.verifiedSignedAssets,66);assert.match(r.reviewedDeltaDigest,/^[a-f0-9]{64}$/);assert.match(r.signedAssetPinsDigest,/^[a-f0-9]{64}$/);assert.equal(r.activationEligible,false);
  const extra=new Map(assets);extra.set('/xl-map-02-shadow-fixture.json',gzipSync('synthetic').toString('base64'));
- const a=await check(pack(extra));assert.equal(a.ok,true);assert.equal(a.changedAssets,1);
+ const a=await check(pack(extra));assert.equal(a.ok,true);assert.equal(a.changedAssets,1);assert.equal(a.signedAssetPinsDigest,r.signedAssetPinsDigest);assert.notEqual(a.reviewedDeltaDigest,r.reviewedDeltaDigest);
 });
 test('even explicitly reviewed signed raw or gzip change fails extra map guard',async()=>{
  const path=signedPaths[0],raw=new Map(assets);raw.set(path,gzipSync('modified signed synthetic input').toString('base64'));

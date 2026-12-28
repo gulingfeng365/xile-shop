@@ -26,7 +26,7 @@ export function journalEditorStore(journal,{getExpectedJournalPin,onCommittedJou
 
 // CLI/GUI controller, with a strict finite command set. No generic HTTP,
 // raw operation, arbitrary URL, activate or mutable legal-rights command.
-export function createCandidateConsole({versions,currentVersion,call,authorizeOwner,listOwnerCandidates,loadOwnerCandidate,ownerReviews=null,registryBinding=null,activationHandoff=null}={}){
+export function createCandidateConsole({versions,currentVersion,call,authorizeOwner,listOwnerCandidates,loadOwnerCandidate,ownerReviews=null,registryBinding=null,activationHandoff=null,handoffPackages=null}={}){
  if(!Array.isArray(versions)||!versions.length||!id(currentVersion)||typeof call!=='function'||typeof authorizeOwner!=='function'||typeof listOwnerCandidates!=='function'||typeof loadOwnerCandidate!=='function')fail('Explicit candidate console providers required');
  const byKey=new Map();
  for(const v of versions){
@@ -36,7 +36,7 @@ export function createCandidateConsole({versions,currentVersion,call,authorizeOw
  if(!byKey.has(currentVersion))fail('Unknown current candidate version');
  let version=byKey.get(currentVersion),selection=null,selectedObject=null,pending=null,choices=[],receipt=null,retry=null,binding=null,epoch=0;
  const view=()=>({scope:'isolated-national-candidate-console',version:version.key,readOnly:version.key!==currentVersion,districtId:selection?.districtId??null,
-  object:selectedObject?{kind:selectedObject.kind,id:selectedObject.id}:null,ownerReviewsAvailable:!!ownerReviews,registryBindingAvailable:!!registryBinding,activationHandoffAvailable:!!activationHandoff,bindingDigest:binding?.bindingDigest??null,bindingStatus:binding?.status??null,phase:pending?.phase??(receipt?'staged':'idle'),activationEligible:false});
+  object:selectedObject?{kind:selectedObject.kind,id:selectedObject.id}:null,ownerReviewsAvailable:!!ownerReviews,registryBindingAvailable:!!registryBinding,activationHandoffAvailable:!!activationHandoff,handoffPackagesAvailable:!!handoffPackages,bindingDigest:binding?.bindingDigest??null,bindingStatus:binding?.status??null,phase:pending?.phase??(receipt?'staged':'idle'),activationEligible:false});
  const invalidate=()=>{epoch++;pending=null;retry=null;receipt=null;binding=null;choices=[]};
  const guard=e=>{if(e!==epoch)fail('Selection changed during request')};
  const req=async(path,{query,body}={})=>{
@@ -56,7 +56,7 @@ export function createCandidateConsole({versions,currentVersion,call,authorizeOw
     candidates:'action',choose:'action|candidateId|requestId',validate:'action',stage:'action',retry:'action',cancel:'action',receipt:'action',archive:'action',rollback:'action',status:'action',
     ownerReviews:'action',ownerReview:'action|linkId',
     prepareRegistryBinding:'action',commitRegistryBinding:'action|bindingDigest',readRegistryBinding:'action|bindingDigest',
-    boundRegistryDistrict:'action|bindingDigest|districtId|side',boundRegistryReview:'action|bindingDigest|districtId|side',boundRegistryReviewRead:'action|bindingDigest|districtId|linkId|side',registryRollback:'action|bindingDigest',handoffPointer:'action',handoffReport:'action|bindingDigest|expectedLifecyclePin|expectedReportDigest|stageId',snapshotDistrict:'action|snapshotDigest',snapshotObject:'action|id|snapshotDigest',archiveById:'action|stageId',rollbackById:'action|stageId'};
+    boundRegistryDistrict:'action|bindingDigest|districtId|side',boundRegistryReview:'action|bindingDigest|districtId|side',boundRegistryReviewRead:'action|bindingDigest|districtId|linkId|side',registryRollback:'action|bindingDigest',handoffPointer:'action',handoffReport:'action|bindingDigest|expectedLifecyclePin|expectedReportDigest|stageId',handoffPackageCreate:'action|bindingDigest|expectedLifecyclePin|expectedReportDigest|stageId',handoffPackageRead:'action|filter|packageDigest',handoffPackageExport:'action|packageDigest',handoffPackageCompare:'action|afterPackageDigest|beforePackageDigest',snapshotDistrict:'action|snapshotDigest',snapshotObject:'action|id|snapshotDigest',archiveById:'action|stageId',rollbackById:'action|stageId'};
    if(!Object.hasOwn(allowed,cmd.action)||allowed[cmd.action]!==keys)fail('Unknown or invalid command');
    switch(cmd.action){
    case 'versions': return {versions:[...byKey.values()].map(v=>({key:v.key,pin:clone(v.pin),current:v.key===currentVersion})),activationEligible:false};
@@ -115,6 +115,18 @@ export function createCandidateConsole({versions,currentVersion,call,authorizeOw
    case 'receipt': if(!receipt)fail('No confirmed receipt');return clone(receipt);
    case 'archive': if(!receipt)fail('No confirmed receipt');return req('/shadow-object/archive',{query:{stageId:receipt.stageId}});
    case 'rollback': if(!receipt)fail('No confirmed receipt');return req('/shadow-object/rollback-reference',{query:{stageId:receipt.stageId}});
+   case 'handoffPackageCreate':
+     if(!handoffPackages||!sha(cmd.stageId)||!sha(cmd.expectedLifecyclePin)||!sha(cmd.expectedReportDigest)||cmd.bindingDigest!==null&&!sha(cmd.bindingDigest))fail('Exact reviewed report package pins required');
+     return handoffPackages.create({stageId:cmd.stageId,bindingDigest:cmd.bindingDigest,expectedLifecyclePin:cmd.expectedLifecyclePin,expectedReportDigest:cmd.expectedReportDigest});
+   case 'handoffPackageRead':
+     if(!handoffPackages||!sha(cmd.packageDigest))fail('Exact candidate package pin required');
+     return handoffPackages.read({packageDigest:cmd.packageDigest,filter:cmd.filter});
+   case 'handoffPackageExport':
+     if(!handoffPackages||!sha(cmd.packageDigest))fail('Exact candidate package pin required');
+     return handoffPackages.export({packageDigest:cmd.packageDigest});
+   case 'handoffPackageCompare':
+     if(!handoffPackages||!sha(cmd.beforePackageDigest)||!sha(cmd.afterPackageDigest))fail('Exact original/new handoff package pins required');
+     return handoffPackages.compare({beforePackageDigest:cmd.beforePackageDigest,afterPackageDigest:cmd.afterPackageDigest});
    case 'handoffPointer':
      if(!activationHandoff)fail('Original owner handoff not injected');
      return activationHandoff.pointer();

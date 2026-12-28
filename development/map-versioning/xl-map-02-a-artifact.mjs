@@ -1,10 +1,12 @@
 // Publisher-only offline comparison. Reuse #1250 exact guard, adding the
 // separate signed-map asset invariant. No fetch, packaging, writes, account
 // data, activation or authorization. Missing actual entries stays unknown.
+import {createHash} from 'node:crypto';
 import {inspectWorld63Artifact,reviewWorld63ArtifactPreservation} from '../../tools/world63-artifact-preservation.mjs';
 import publishedR850Proof from '../../tools/fixtures/r849-prestatic-nine-pr-proof.json' with {type:'json'};
 const expectedPaths=new Set(publishedR850Proof.proof.signed66.assets.map(x=>x.path));
 const shaOK=x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x);
+const digest=x=>createHash('sha256').update(JSON.stringify(x)).digest('hex');
 const blocked=(reason)=>({ok:false,disposition:reason,activationEligible:false,formalValidationComplete:false});
 export async function reviewShadowMapArtifact({parentEntries,candidateEntries,reviewedDelta,expectedParentMainSha,signedAssetPins}={}) {
   if(!parentEntries||!candidateEntries)return blocked('actual-artifact-unavailable');
@@ -25,6 +27,6 @@ export async function reviewShadowMapArtifact({parentEntries,candidateEntries,re
   if(changes.length)return {...blocked('signed-map-assets-changed'),signedAssetsMismatched:changes};
   return {ok:true,disposition:'artifact-and-signed-map-preserved',scope:'caller-supplied-code-only',
     parentManifestSha256:parent.manifestSha256,candidateManifestSha256:candidate.manifestSha256,
-    verifiedSignedAssets:66,changedModules:original.actual.modules.length,changedAssets:original.actual.assets.length,
+    verifiedSignedAssets:66,reviewedDeltaDigest:digest(reviewedDelta),signedAssetPinsDigest:digest([...signedAssetPins].sort((a,b)=>a.path.localeCompare(b.path))),changedModules:original.actual.modules.length,changedAssets:original.actual.assets.length,
     activationEligible:false,formalValidationComplete:false};
 }

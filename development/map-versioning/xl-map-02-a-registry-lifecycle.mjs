@@ -138,13 +138,21 @@ export function openPublicRegistryLifecycle({directory,initialArchiveDigest,expe
          return {receipt:receiptFor(row),observedCurrent:pointer({archive:candidateArchiveDigest,pin:newPin,meta:{seq}}),replayed:false,activationEligible:false};
        }catch(e){if(db.isTransaction)db.exec('ROLLBACK');throw e}
      },
-     dryRunCleanup({protectedArchiveDigests=[]}={}){
-       if(!Array.isArray(protectedArchiveDigests)||protectedArchiveDigests.some(x=>!sha(x)))fail('Invalid caller-protected archive pins');
+     dryRunCleanup({protectedArchiveDigests=[],protectedContentDigests=[]}={}){
+       if(!Array.isArray(protectedArchiveDigests)||protectedArchiveDigests.some(x=>!sha(x))||!Array.isArray(protectedContentDigests)||protectedContentDigests.some(x=>!sha(x)))fail('Invalid caller-protected archive pins');
        const s=currentState(),leases=db.prepare('SELECT lease_id,archive_digest,acquired_pin FROM leases WHERE released=0 ORDER BY lease_id').all();
        const archivePins=new Set([...s.history,...leases.map(x=>x.archive_digest),...protectedArchiveDigests]),held=new Set();
        // Preserve all rollback/history/active leases and caller-held draft
        // archives even if orphaned. No automatic expiry or deletion.
        for(const r of s.rows){const d=verifyBindingReference(directory,r.request_id,{candidateArchiveDigest:r.archive_to,expectedLifecyclePin:r.previous_pin,baseArchiveDigest:r.archive_from});if(d)held.add(d)}
+       for(const digest of protectedContentDigests){
+         const file=path.join(directory,digest+'.json'),fd=fs.openSync(file,fs.constants.O_RDONLY|fs.constants.O_NOFOLLOW);
+         try{const st=fs.fstatSync(fd);if(!st.isFile()||st.size>4*1024*1024)fail('Protected content file outside candidate budget');
+           const bytes=Buffer.alloc(st.size);let at=0;while(at<bytes.length){const n=fs.readSync(fd,bytes,at,bytes.length-at,at);if(!n)fail('Incomplete protected content');at+=n}
+           if(createHash('sha256').update(bytes).digest('hex')!==digest)fail('Invalid explicitly protected content digest');
+           held.add(digest);
+         }finally{fs.closeSync(fd)}
+       }
        for(const archiveDigest of archivePins)for(const d of inspectPublicRegistryArchiveReferences({directory,expectedArchiveDigest:archiveDigest}).digests)held.add(d);
        const unreferenced=[];let unreferencedBytes=0;
        for(const name of fs.readdirSync(directory)){

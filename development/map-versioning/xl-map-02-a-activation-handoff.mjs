@@ -155,7 +155,7 @@ export function createMapActivationHandoff({journal,lifecycle,registryBinding=nu
     (sha(integrationAfter?.workerSha)?integrationAfter.workerSha:null)!==(integrationBaseline?.workerSha??null))blockers.push(blocker('formal-integration-baseline-changed-during-review'));
   const report={schema:'xl-map-02-candidate-activation-handoff-v1',scope,scopePinDigest,requirements,receipts,priorCandidateEvidence,
     artifact:{ok:artifact.ok,disposition:artifact.disposition,reviewedIntegrationRevision:artifact.ok?integrationBaseline?.revision??null:null,candidateSourceRevision:originalPin?.revision??null,parentWorkerSha:artifact.ok?integrationBaseline?.workerSha??null:null,parentManifestSha256:artifact.parentManifestSha256??null,
-      candidateManifestSha256:artifact.candidateManifestSha256??null,verifiedSignedAssets:artifact.verifiedSignedAssets??0},
+      candidateManifestSha256:artifact.candidateManifestSha256??null,reviewedDeltaDigest:artifact.reviewedDeltaDigest??null,signedAssetPinsDigest:artifact.signedAssetPinsDigest??null,verifiedSignedAssets:artifact.verifiedSignedAssets??0},
     blockers,status:blockers.length?'blocked':'ready-for-original-owner-release-review',activationEligible:false,formalPublishAuthorized:false,
     localReportNotSignature:true};
   const reportDigest=hash(report);

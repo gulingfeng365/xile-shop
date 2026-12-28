@@ -61,6 +61,14 @@
 <label>上一次报告摘要（可空） <input id="handoffPrevious"></label>
 <button id="handoffReport">重新核对原权威与阻塞项</button><button id="handoffExport">导出只读 JSON 报告</button>
 <pre id="handoffView"></pre>
+<h3>候选交接包（本地历史证据，不是签名）</h3>
+<button id="packageCreate">保存精确已核对的本机候选交接包</button>
+<label>交接包 SHA <input id="packageDigest"></label><label>显示筛选 <select id="packageFilter"><option value="all">全部</option><option value="blocked">全部未获正式验收</option><option value="candidate-only">仅候选证据</option><option value="formal-verified">原正式验收回执已核</option><option value="prior">旧候选研究证据</option></select></label>
+<button id="packageRead">只读核对交接包</button>
+<p id="packageSummary"></p><table id="packageTable"><thead><tr><th>原持有方</th><th>状态</th><th>原证据与阻塞原因</th></tr></thead><tbody id="packageRows"></tbody></table>
+<p id="packagePublisherSummary"></p><ul id="packageBlockers"></ul><pre id="packagePublisher"></pre><details><summary>历史签署66路径清单（当期pin待原发布方提供）</summary><ul id="packageInventory"></ul></details>
+<label>之前的交接包 SHA <input id="packagePrevious"></label><button id="packageCompare">比较旧/新原回执与阻塞</button>
+<p id="packageDiffSummary"></p><pre id="packageDiff"></pre><button id="packageExport">按摘要导出历史候选交接包 JSON</button>
 </section>
 <script type="module" src="/client.mjs"></script>
 </body></html>

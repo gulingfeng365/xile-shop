@@ -14,6 +14,7 @@ import {openPublicRegistryArchive,exportPublicRegistryArchive} from './xl-map-02
 import {initialRegistryLifecyclePin,openPublicRegistryLifecycle} from './xl-map-02-a-registry-lifecycle.mjs';
 import {createCandidateRegistryEditorBridge} from './xl-map-02-a-registry-editor-binding.mjs';
 import {createOwnerReadinessReceiptAdapter} from './xl-map-02-a-owner-readiness-adapter.mjs';
+import {createHandoffPackageArchive} from './xl-map-02-a-handoff-package.mjs';
 import {createMapActivationHandoff} from './xl-map-02-a-activation-handoff.mjs';
 import {createCandidateConsole} from './xl-map-02-a-console.mjs';
 import {createShadowMapHttpHandler} from './xl-map-02-a-http.mjs';
@@ -112,12 +113,14 @@ test('actual F visual and D physical candidate handoff: distinct owner gates, st
      readPriorOwnerEvidence:q=>originalReadiness?originalReadiness.readPriorOwnerEvidence(q):[],
      readArtifactEvidence:()=>artifactMode==='missing'?null:{sourceKind:'synthetic-test-not-publisher',input:{}},
      verifyArtifactAuthority:()=>false,readIntegrationBaseline:()=>({revision:'eee6f19bf8a16f931fc4ad9c571b18ef0f576e02',release:'R853',workerSha:null}),authorize:()=>allowed});
+   const packages=createHandoffPackageArchive({directory:registryDir,handoff,authorize:()=>allowed});
    const visualReport=await handoff.review({stageId:visualStage.stageId,expectedLifecyclePin:initialPin});
    assert.deepEqual(visualReport.requirements.map(r=>r.authority),['map-owner','F','H','publisher']);
    assert.equal(visualReport.scope.registry.bindingStatus,'visual-only-no-public-geometry-change');
    assert.equal(visualReport.scope.registry.candidateRegistryPin.registryDigest,originalRegistry.pin().registryDigest);
    assert.equal(visualReport.status,'blocked');assert.ok(visualReport.blockers.some(b=>b.code==='candidate-source-baseline-differs-from-current-integration'));assert.equal(visualReport.scope.integrationBaseline.release,'R853');assert.equal(visualReport.artifact.disposition,'actual-artifact-unavailable');
    assert.equal(visualReport.receipts.find(r=>r.authority==='F').status,'candidate-evidence-only');
+   const visualPackage=await packages.create({stageId:visualStage.stageId,expectedLifecyclePin:initialPin,expectedReportDigest:visualReport.reportDigest});
    receiptMode='withdrawn';
    const withdrawn=await handoff.review({stageId:visualStage.stageId,expectedLifecyclePin:initialPin,expectedReportDigest:visualReport.reportDigest});
    assert.equal(withdrawn.previousReviewMatches,false);assert.equal(withdrawn.receipts.find(r=>r.authority==='F').status,'missing-original-receipt');
@@ -144,7 +147,7 @@ test('actual F visual and D physical candidate handoff: distinct owner gates, st
    const maps=createShadowMapHttpHandler(manifest,{authorize:()=>true}),reg=createPublicRegistryHttpHandler(originalRegistry,{authorize:()=>true});
    const ctrl=createCandidateConsole({versions:[{key:'original',pin:originalRegistry.pin(),baseSnapshotDigest:snapshot.snapshotDigest}],currentVersion:'original',
      call:(_,q)=>(q.path.startsWith('/shadow-map/')?maps:reg)(new Request('http://127.0.0.1'+q.path+'?'+new URLSearchParams(q.query))),
-     authorizeOwner:()=>true,listOwnerCandidates:()=>[],loadOwnerCandidate:()=>null,activationHandoff:handoff});
+     authorizeOwner:()=>true,listOwnerCandidates:()=>[],loadOwnerCandidate:()=>null,activationHandoff:handoff,handoffPackages:packages});
    web=await startCandidateConsoleWeb({controller:ctrl,authorize:()=>true});
    browser=await chromium.launch({executablePath,headless:true,args:['--no-sandbox']});
    const page=await browser.newPage({viewport:{width:390,height:850},acceptDownloads:true});
@@ -166,6 +169,34 @@ test('actual F visual and D physical candidate handoff: distinct owner gates, st
    assert.notEqual(JSON.parse(await page.locator('#handoffView').textContent()).reportDigest,report.reportDigest);
    receiptMode='candidate';await done('handoffReport');
    const download=page.waitForEvent('download');await done('handoffExport');const file=await download,downloaded=JSON.parse(fs.readFileSync(await file.path(),'utf8'));assert.equal(downloaded.reportDigest,report.reportDigest);assert.equal(downloaded.previousReviewMatches,true);assert.deepEqual(downloaded.scope,report.scope);
+   await done('packageCreate');const packageA=await page.locator('#packageDigest').inputValue();
+   assert.equal(await page.locator('#packageInventory li').count(),66);
+   assert.match(await page.locator('#packageSummary').textContent(),/正式原回执 0/);
+   const all=await packages.read({packageDigest:packageA,filter:'all'});
+   assert.equal(all.publisherRequest.currentWorkerSha256,null);assert.equal(all.publisherRequest.currentIntegrationRevision,'eee6f19bf8a16f931fc4ad9c571b18ef0f576e02');
+   assert.equal(all.signedInventory.length,66);assert.ok(all.signedInventory.every(x=>x.currentRawSha256===null&&x.currentGzipSha256===null));
+   await page.locator('#packageFilter').selectOption('candidate-only');await done('packageRead');
+   const candidateRows=await page.locator('#packageRows tr').count();assert.ok(candidateRows>0);
+   await page.locator('#packageFilter').selectOption('formal-verified');await done('packageRead');assert.equal(await page.locator('#packageRows tr').count(),0);
+   await page.locator('#packageFilter').selectOption('blocked');await done('packageRead');assert.equal(await page.locator('#packageRows tr').count(),all.totals.notFormallyAccepted);
+   await page.locator('#packageFilter').selectOption('all');
+   await page.locator('#packagePrevious').fill(visualPackage.packageDigest);await done('packageCompare');
+   const versionCompare=JSON.parse(await page.locator('#packageDiff').textContent());
+   assert.equal(versionCompare.sameStage,false);assert.equal(versionCompare.sameCandidateSnapshot,false);
+   assert.equal(versionCompare.beforeRegistry.current.archiveDigest,old.archiveDigest);assert.equal(versionCompare.afterRegistry.current.archiveDigest,candidate.archiveDigest);
+   assert.match(await page.locator('#packageDiffSummary').textContent(),/不同原stage/);
+   receiptMode='withdrawn';await page.locator('#packageCreate').click();await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('拒绝 / 未完成'));
+   assert.equal(await page.locator('#packageDigest').inputValue(),packageA);
+   await done('handoffReport');await done('packageCreate');const packageB=await page.locator('#packageDigest').inputValue();assert.notEqual(packageA,packageB);
+   await page.locator('#packagePrevious').fill(packageA);await done('packageCompare');
+   const diff=JSON.parse(await page.locator('#packageDiff').textContent());assert.equal(diff.sameStage,true);assert.ok(diff.receiptChanges.length>0);assert.ok(diff.blockersAdded.length>0);
+   assert.match(await page.locator('#packageDiffSummary').textContent(),/回执变化/);
+   const packetWait=page.waitForEvent('download');await done('packageExport');const packetFile=await packetWait,packet=JSON.parse(fs.readFileSync(await packetFile.path(),'utf8'));
+   assert.equal(packet.packageDigest,packageB);assert.equal(hash(packet.package),packageB);assert.equal(packet.package.localPackageNotSignature,true);assert.equal(packet.historicalSnapshotOnly,true);
+   assert.equal(packet.package.report.status,'blocked');assert.ok(packet.package.signedInventory.every(x=>x.status==='awaiting-current-publisher-pin'));
+   const cleanup=lifecycle.dryRunCleanup({protectedContentDigests:[visualPackage.packageDigest,packageA,packageB]});assert.equal(cleanup.deletedCount,0);assert.ok(!cleanup.unreferencedDigests.includes(visualPackage.packageDigest)&&!cleanup.unreferencedDigests.includes(packageA)&&!cleanup.unreferencedDigests.includes(packageB));
+   fs.appendFileSync(registryDir+'/'+packageA+'.json',' ');await assert.rejects(packages.read({packageDigest:packageA}),/digest mismatch/);
+   console.log(JSON.stringify({handoffPackages:[visualPackage.packageDigest,packageA,packageB],differentStageComparison:true,receiptChanges:diff.receiptChanges.length,formalReceipts:0,historicalSignedInventory:66,readableFilter:true,downloadPackageVerified:true}));
    assert.equal(await page.locator('button').filter({hasText:'正式激活'}).count(),0);assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
    allowed=false;await page.locator('#handoffReport').click();await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('拒绝'));
    assert.equal(lifecycle.currentPointer().seq,1);assert.equal(journal.stats().entries,3);
