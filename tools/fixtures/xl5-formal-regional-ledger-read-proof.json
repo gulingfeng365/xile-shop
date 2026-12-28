@@ -1,0 +1,54 @@
+{
+  "scope": "read-only owner evidence, no deployment or production writes",
+  "head": {
+    "worldVersion": 6567,
+    "worldMs": 1804925430794,
+    "tick": 125342,
+    "epochId": "national-initial-world.formal.v2",
+    "epochAt": 1802479753842
+  },
+  "native": {
+    "runtime": "Node24.24.0 SQLite",
+    "originalBusinessSql": true,
+    "sourceSyntax": true,
+    "passed": true
+  },
+  "officialQuery": {
+    "actualCanonicalTerritories": 372,
+    "cityManufacturingObserved": 63,
+    "stateObserved": 12,
+    "districtObserved": 0,
+    "manufacturingValidated": 1190,
+    "bookUnits": 1,
+    "closedBookShifts": 21,
+    "openBooks": 1,
+    "farmBuybacks": 17,
+    "farmSeedPurchases": 16,
+    "playerHousingRent": 1,
+    "closedElapsedWindow": null,
+    "formalGDP": null,
+    "rowsRead": [
+      13145,
+      26578,
+      18881
+    ],
+    "rowsWritten": [
+      0,
+      0,
+      0
+    ],
+    "durationMs": [
+      23.5655,
+      9.3206,
+      44.6131
+    ]
+  },
+  "limitations": [
+    "City-level historical records are not back-projected to districts.",
+    "Original manufacturing evidence retains at most 32 records per firm; this is not completeness.",
+    "Original farm buyback is a producer transaction, not household CPI.",
+    "Manufacturing public fees are not product taxes.",
+    "No formal month settled or 296-district output/inventory/tax reconciliation."
+  ],
+  "rt": "Original authenticated lookup/reconcile only; no extra writer, client command, bank data or broadcast."
+}
