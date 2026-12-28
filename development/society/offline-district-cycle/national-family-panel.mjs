@@ -1,10 +1,12 @@
 // Optional local reader for the day checkpoint. The standalone HTML export
 // contains only aggregate figures. It never requests a family or a network.
-function mount(){
+import {mountFollow,followPanel} from './national-follow.mjs';
+
+function mount(mountFollow){
  const $=id=>document.getElementById(id),dialog=$('family');
  const activity={home:'在家',outbound:'上班途中',working:'在岗',returning:'下班途中',shopping:'采买',
   rest:'轮休',cancelled:'未能出勤',study:'学习',retired:'退休生活',training:'参加培训',inactive:'未求职',seeking:'求职'};
- const mode={walk:'步行',bus:'车上',waiting:'候车或候岗'};
+ const mode={collect:'领取餐包',walk:'步行',bus:'车上',waiting:'候车或候岗'};
  const status={minor:'未成年',retired:'退休',student:'在读',employed:'在职',seeking:'求职',inactive:'未求职',temporary:'当天代班'};
  const reason={underfunded:'单位工资不足',unreachable:'通勤路线不可达',rest:'轮休保留岗位'};
  const events={hire:'今日入职',promotion:'今日晋升',transfer:'今日调岗',separation:'今日离职',training:'今日培训'};
@@ -19,7 +21,8 @@ function mount(){
   return el;
  };
  const f=$('findSlot'),moment=$('familyTime');
- let household=null,chosen=1,pending;
+ let household=null,chosen=1,pending,update;
+ const follow=mountFollow({$,clock,moment,activity,mode,seek,show});
  function seek(m){
   moment.value=m;
   load({slot:chosen});
@@ -43,14 +46,32 @@ function mount(){
    show(b,'small',status[p.labourStatus]+' · '+p.slot);
    show(b,'strong',p.job?.title??activity[p.activity]);
    show(b,'span',activity[p.activity]+(mode[p.travelMode]?' · '+mode[p.travelMode]:''));
-   b.onclick=()=>render({...x,selected:p.slot});
+   b.onclick=()=>{
+    if(x.minute!==Number(moment.value))load({slot:p.slot});
+    else{
+     clearTimeout(update);pending?.abort();
+     $('familyMessage').textContent='';
+     render({...x,selected:p.slot});
+     $('members').querySelector('[aria-pressed=true]').focus({preventScroll:true});
+    }
+   };
   }
   const p=x.members.find(m=>m.slot===chosen),j=p.job,job=$('familyJob'),money=$('familyMoney');
   job.replaceChildren();money.replaceChildren();
+  $('familyBody').hidden=false;
+  follow.set(p,x);
   const caption='居民 '+p.slot+' · '+(events[p.event]??status[p.labourStatus]);
   show(job,'b',caption);
   const base=p.openingJob;
   show(job,'p',base?'开局任职于 '+base.workplace.name+'，担任'+base.title:'开局无任职记录');
+  const seat=p.seat,comparison=$('comparison');
+  comparison.replaceChildren();
+  if(seat?.status==='model-employed'){
+   show(comparison,'b','开局岗位对照 · '+(seat.roleMatches?'职务相同':'职务不同'));
+   show(comparison,'p','开局编号 '+seat.ordinal+' · '+seat.unit+' · 第 '+seat.post+' 席');
+   show(comparison,'p','开局索引职务 '+seat.indexTitle+' · 模拟名册职务 '+seat.rosterTitle);
+   show(comparison,'small','只对照开局岗位，不代表同一人，不推断家庭或其他身份。');
+  }else if(seat?.status==='unclassified')show(comparison,'p','开局未分类，没有可对照的岗位。');
   if(j){
    show(job,'h3',j.workplace.name+' · '+j.title);
    show(job,'p',j.industry+' · '+j.duty+' · 每班 '+j.pay+' 元');
@@ -86,9 +107,10 @@ function mount(){
    if(r.buyer)show(money,'p','由居民 '+r.buyer+' 负责本户采购。');
   }else show(money,'p','此旧版存档没有逐户采购明细。');
   $('jumpHome').disabled=false;
-  $('familyBody').hidden=false;
  }
  async function load(query){
+  clearTimeout(update);
+  follow.disable();
   pending?.abort();
   const request=pending=new AbortController();
   const url=new URL('household',location.href);
@@ -99,13 +121,14 @@ function mount(){
    const r=await fetch(url,{signal:request.signal,cache:'no-store',credentials:'omit'});
    if(!r.ok)throw Error();
    const x=await r.json();
-   if(pending!==request)return;
+   if(pending!==request||request.signal.aborted)return;
    render(x);
    $('familyMessage').textContent='';
   }catch{
    if(pending!==request||request.signal.aborted)return;
    $('familyBody').hidden=true;
-   $('familyMessage').textContent='未找到当前模拟日的家庭记录。请检查编号和存档日期。';
+   $('homePrev').disabled=$('homeNext').disabled=true;
+   $('familyMessage').textContent=query.opening?'没有可核实的开局岗位。未分类编号不能用于查询居民。':'未找到当前模拟日的家庭记录。请检查编号和存档日期。';
   }
  }
  $('inspect').onclick=()=>{
@@ -117,12 +140,13 @@ function mount(){
   load({place:$('place').dataset.id});
  };
  $('familyClose').onclick=()=>dialog.close();
- dialog.onclose=()=>{clearTimeout(update);pending?.abort()};
+ dialog.onclose=()=>{clearTimeout(update);pending?.abort();follow.stop()};
+ $('openingFind').onclick=()=>{if(f.reportValidity())load({opening:f.value})};
  $('findHome').onsubmit=e=>{e.preventDefault();load({slot:f.value})};
  $('homePrev').onclick=()=>load({slot:household.householdFirst-1});
  $('homeNext').onclick=()=>load({slot:household.householdFirst+household.members.length});
- let update;
  moment.oninput=()=>{
+  follow.disable();
   $('homeClock').textContent=clock(Number(moment.value));
   pending?.abort();
   $('jumpHome').disabled=true;
@@ -132,7 +156,7 @@ function mount(){
  $('jumpHome').onclick=()=>{
   $('search').value=household.place;
   $('search').dispatchEvent(new Event('input'));
-  $('clock').value=household.minute;
+  $('clock').value=moment.value;
   $('clock').dispatchEvent(new Event('input'));
   dialog.close();
  };
@@ -142,21 +166,22 @@ export function withFamilyPanel(html){
  const button='<button id="inspect">查家庭</button>';
  const panel=`<dialog id="family" aria-labelledby="familyTitle">
 <div class="line"><h2 id="familyTitle">家庭工作日</h2><button id="familyClose" aria-label="关闭家庭查询">关闭</button></div>
-<small>查询 1 至 25,000,000 的本地模拟编号。与正式角色编号无对应关系。</small>
-<form id="findHome"><input id="findSlot" aria-label="模拟居民编号" type="number" inputmode="numeric" min="1" max="25000000" required>
-<button type="submit">查询</button><button type="button" id="homePrev">上一户</button><button type="button" id="homeNext">下一户</button></form>
+<small>编号范围 1 至 25,000,000。开局编号仅查同一岗位，不对应正式角色身份。</small>
+<form id="findHome"><input id="findSlot" aria-label="模拟居民编号或开局岗位编号" type="number" inputmode="numeric" min="1" max="25000000" required>
+<button type="submit">查居民</button><button type="button" id="openingFind">按开局编号查岗位</button><button type="button" id="homePrev">上一户</button><button type="button" id="homeNext">下一户</button></form>
 <p id="familyMessage" role="status"></p>
 <div id="familyBody" hidden>
 <b id="homePlace"></b><p id="homeUnit"></p>
 <div class="line"><output id="homeClock" for="familyTime"></output>
 <input type="range" id="familyTime" aria-label="家庭活动时刻" min="0" max="1439" step="1">
-<button id="jumpHome">看街面</button></div>
-<div id="members"></div><section id="familyJob"></section><section id="familyMoney"></section>
+<button id="follow" aria-pressed="false">播放</button><button id="jumpHome">看街面</button></div>
+<div id="followLayout"><div>${followPanel}<div id="members"></div></div>
+<div><section id="familyJob"></section><section id="comparison"></section><section id="familyMoney"></section></div></div>
 <small>拖动时间查看此刻的活动。工资、余额和餐点按全天结算。</small>
 </div></dialog>
 <style>
 #inspect,#jumpHome,#findHome button[type=submit]{background:#136352;color:white}
-#family{color:#193834;border:none;border-radius:18px;padding:22px;width:min(670px,96vw);max-height:94dvh;overflow:auto}
+#family{color:#193834;border:none;border-radius:18px;padding:22px;width:min(1050px,96vw);max-height:94dvh;overflow:auto}
 #family::backdrop{background:#10292377}#family input{font-size:16px}
 #family small{display:block;margin:4px 0}#family p{margin:6px 0}
 #family h3{font-size:16px;margin:12px 0 5px}
@@ -181,6 +206,37 @@ export function withFamilyPanel(html){
  #family button{padding:7px 8px;font-size:13px}#family .buttons{grid-template-columns:1fr 1fr}
  #findHome{gap:4px}
 }
-</style><script>(${mount.toString()})();</script>`;
+#followLayout{display:grid;grid-template-columns:1.2fr 1fr;gap:22px;margin-top:12px}
+#followLayout>div{min-width:0}#followCard{background:#eff5f0;border:1px solid #d4e4d9;border-radius:14px;overflow:hidden}
+#followState{padding:10px 12px;font-weight:bold;background:#194f47;color:white}
+#routeMap{display:block;width:100%;height:clamp(175px,29vh,300px)}
+#mapNotes{display:flex;flex-wrap:wrap;justify-content:space-between;padding:4px 9px;font-size:12px;color:#344e47;gap:2px}
+#milestones{padding:7px;display:flex;flex-wrap:wrap;gap:5px}
+#milestones:empty,#comparison:empty{display:none}
+#family #milestones button{padding:5px 7px;font-size:12px;color:#195744;background:white}
+#family #milestones button:hover{background:#d2e9dd}
+#comparison{background:#ecf3f5;padding:9px 12px;border-radius:10px;font-size:13px;color:#2b505e}
+#follow{color:#195744;font-weight:bold}
+#familyJob{border:0;padding-top:0;margin-top:0}
+#homeClock{font-variant-numeric:tabular-nums}
+#family :focus-visible{outline:3px solid #c7681d;outline-offset:1px}
+@media(max-width:850px){
+ #followLayout{grid-template-columns:1fr;gap:6px}
+ #routeMap{height:175px}
+ #familyTime{min-width:35px}
+}
+@media(max-width:600px){
+ #findHome{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));margin:9px 0}
+ #findHome input{grid-column:span 4;width:100%}
+ #findHome button[type=submit]{grid-column:span 2}
+ #family #openingFind{grid-row:2;grid-column:1/-1}
+ #homePrev,#homeNext{grid-column:span 3}
+ #family .line{gap:4px}#family #members button{padding:6px 9px}
+ #family #milestones button{padding:6px}
+ #family .familyGrid{grid-template-columns:1fr 1fr}
+ #family{padding:12px}
+ #family small{font-size:11px}
+}
+</style><script>(${mount.toString()})(${mountFollow.toString()});</script>`;
  return html.replace('</header>',button+'</header>').replace('</body>',panel+'</body>');
 }

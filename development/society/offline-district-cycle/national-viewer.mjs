@@ -6,6 +6,39 @@ import {openNationalWorkday} from './national-workday.mjs';
 import {streetHtml} from './national-street.mjs';
 import {withFamilyPanel} from './national-family-panel.mjs';
 
+import {openingOccupationSlot} from '../world63-pop-generated-index.mjs';
+import {industries} from '../../../site/city2d-jobs.js';
+
+const valid=n=>Number.isSafeInteger(n)&&n>=1&&n<=25000000;
+function openingSeat(run,slot){
+ const p=run.openingPosition(slot);
+ // Empty seats do not establish a person-to-person lookup, even if the
+ // underlying permutation also pairs unclassified ranks for accounting.
+ if(p?.status==='unclassified')return {status:p.status};
+ const original=openingOccupationSlot(p?.ordinal);
+ if(!original||p.status!=='model-employed'||p.slot!==slot||p.modelOnly!==true||p.actualAssignment!==false||
+  p.unitId!==original.unitId||p.post!==original.post||p.sector!==original.sector||p.indexRole!==original.role||
+  p.roleMatches!==(p.indexRole===p.rosterRole)||!industries[p.sector]?.jobs[p.rosterRole])throw Error('seat-changed');
+ return {status:p.status,ordinal:p.ordinal,post:p.post,unit:original.unit,unitId:p.unitId,
+  indexTitle:original.title,rosterTitle:industries[p.sector].jobs[p.rosterRole].title,roleMatches:p.roleMatches};
+}
+
+// A single, lazy, same-day request per selected resident. Never return a
+// district trace or an arbitrary object from the checkpoint reader.
+export function traceReader(run,day){
+ return q=>{
+  const raw=q.get('slot');
+  if(q.size!==1||!/^[1-9][0-9]{0,7}$/.test(raw)||!valid(+raw)||typeof run.dayTrace!=='function')return null;
+  const {slot,day:date,points}=run.dayTrace(+raw);
+  if(date!==day||slot!==+raw||!Array.isArray(points)||points.length!==1440)throw Error('trace-changed');
+  return {slot,day,points:points.map(([activity,mode,position])=>{
+   if(typeof activity!=='string'||mode!=null&&typeof mode!=='string'||
+    position!=null&&(!Array.isArray(position)||position.length!==2||!position.every(Number.isFinite)))throw Error('invalid-trace');
+   return [activity,mode,position];
+  })};
+ };
+}
+
 export function familyReader(run,day,places){
  let first=1;
  const byPlace=new Map();
@@ -16,14 +49,21 @@ export function familyReader(run,day,places){
  }
  if(first!==25000001||byPlace.size!==18138)throw Error('full-snapshot-required');
  return q=>{
-  const keys=[...q.keys()];
-  if(keys.length!==2||!q.has('minute')||q.has('slot')===q.has('place'))return null;
-  const chosen=byPlace.get(q.get('place'));
-  const raw=q.get('slot')??String(chosen?.last),m=q.get('minute');
-  if(!/^[1-9][0-9]{0,7}$/.test(raw)||+raw>=first||!/^(0|[1-9][0-9]{0,3})$/.test(m)||+m>=1440)return null;
-  const family=run.household(+raw,+m),location=byPlace.get(family.place);
-  if(!location||family.day!==day||+raw<location.first||+raw>location.last)throw Error('day-changed');
-  return {...family,selected:+raw,label:location.name};
+  const m=q.get('minute');
+  if(q.size!==2||!/^(0|[1-9][0-9]{0,3})$/.test(m)||+m>=1440)return null;
+  const raw=q.get('slot')??q.get('opening')??String(byPlace.get(q.get('place'))?.last);
+  if(!/^[1-9][0-9]{0,7}$/.test(raw)||!valid(+raw))return null;
+  let slot=+raw;
+  if(q.has('opening')){
+   if(!openingOccupationSlot(slot)||!run.slotForOpening||!run.openingPosition)return null;
+   slot=run.slotForOpening(slot);
+   if(!valid(slot)||openingSeat(run,slot).ordinal!==+raw)return null;
+  }
+  const family=run.household(slot,+m),location=byPlace.get(family.place);
+  if(!location||family.day!==day||slot<location.first||slot>location.last)throw Error('day-changed');
+  const body={...family,selected:slot,label:location.name,canTrace:typeof run.dayTrace==='function'};
+  if(run.openingPosition)body.members=family.members.map(p=>({...p,seat:openingSeat(run,p.slot)}));
+  return body;
  };
 }
 
@@ -33,7 +73,7 @@ export async function serveNationalViewer(file,day){
  try{
   const {places,totals}=model.snapshot(day);
   if(!totals.complete||totals.pending)throw Error('full-day-required');
-  const inspect=familyReader(model,day,places);
+  const inspect=familyReader(model,day,places),trace=traceReader(model,day);
   const html=Buffer.from(withFamilyPanel(streetHtml(places)));
   let host;
   server=createServer((req,res)=>{
@@ -48,9 +88,10 @@ export async function serveNationalViewer(file,day){
    if(req.method!=='GET')return send(405,'Read only');
    if(req.url==='/')return send(200,html,'text/html');
    if(req.url==='/favicon.ico')return send(204,'');
-   if(!req.url.startsWith('/household?')||req.url.length>256)return send(404,'Unknown route');
+   const read=req.url.startsWith('/trace?')?trace:inspect;
+   if((read===inspect&&!req.url.startsWith('/household?'))||req.url.length>256)return send(404,'Unknown route');
    try{
-    const body=inspect(new URL(req.url,'http://'+host).searchParams);
+    const body=read(new URL(req.url,'http://'+host).searchParams);
     if(!body)return send(400,'Invalid resident or time');
     return send(200,JSON.stringify(body),'application/json');
    }catch{return send(409,'Checkpoint changed or could not be verified')}
