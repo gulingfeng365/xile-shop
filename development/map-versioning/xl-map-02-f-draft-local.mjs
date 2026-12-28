@@ -7,7 +7,7 @@ import {createFVisualDraftManager,createFVisualDraftHttpHandler} from './xl-map-
 import {fDraftUIData,renderFVisualDraftUI} from './xl-map-02-f-draft-ui.mjs';
 export function createFLocalDraftServer({a,b,aBoundary,aObjects,delta,aEditor,aJournal,journalTestFault,authorize}={}){
  const manager=createFVisualDraftManager({a,b,aBoundary,aObjects,delta,aEditor,aJournal,journalTestFault,authorize});
- const handler=createFVisualDraftHttpHandler(manager),page=renderFVisualDraftUI(fDraftUIData({a,b}));
+ const data=fDraftUIData({a,b}),handler=createFVisualDraftHttpHandler(manager,{sourceProvider:id=>data.districts.find(d=>d.id===id)}),page=renderFVisualDraftUI(data);
  const server=http.createServer(async(req,res)=>{
   try{
    // This server is intended to bind only 127.0.0.1; enforce local socket as

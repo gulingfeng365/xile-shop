@@ -77,7 +77,7 @@ export function createFVisualDraftManager({a,b,aBoundary,aObjects,delta,aEditor,
    parentReference:s.parent,packageDigest:s.pack.packageDigest,snapshotDigest:s.snapshot.snapshotDigest,aPin:s.pack.aPin,
    districts:s.pack.layers.map(l=>({districtId:l.districtId,layerDigest:l.layerDigest,revision:l.revision,
      visible:s.visible[l.districtId],style:structuredClone(l.style),visualCount:s.snapshot.shards.find(q=>q.districtId===l.districtId).visual.length,
-     rejectedPhysical:rejectedByDistrict.get(l.districtId).map(q=>({candidateSlotId:q.candidateSlotId,alternativeKind:q.alternativeKind,reasons:q.geometryReasons})),
+     rejectedPhysicalCount:rejectedByDistrict.get(l.districtId).length,
      geometryOnlyBenchCount:benchesByDistrict.get(l.districtId).length})),
    physicalObjectCount:s.snapshot.objects.filter(q=>q.layer==='physical').length,formalPlacementEligible:false,activationEligible:false,formalRights:null,
    rollbackSnapshotDigest:s.parent?s.receipt.rollbackSnapshotDigest:null,durableJournal:durable,journalPin:s.journalEntry?.journalPin??null,pendingProposal:[...pending.values()].find(p=>p.baseRef===s.ref)?.summary??null};
@@ -94,7 +94,7 @@ export function createFVisualDraftManager({a,b,aBoundary,aObjects,delta,aEditor,
  async function aRequest(authority,store,path,body){
   const editor=aEditor.createShadowObjectEditor({store,readCurrentCandidateBase:()=>current.snapshot.snapshotDigest,
    authorize:async(_request,scope)=>await authorize(authority,{scope:'f-local-a-editor-candidate-only',kind:'a-'+scope.action,
-     districtId:scope.declaredDistricts?.length===1?scope.declaredDistricts[0]:null,phase:scope.phase})===true});
+     districtId:scope.districtId??(scope.declaredDistricts?.length===1?scope.declaredDistricts[0]:null),phase:scope.phase})===true});
   const req=new Request('http://candidate.invalid'+path,body===undefined?{}:{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)});
   const res=await editor(req);const value=await res.json();
   if(res.status!==200)invalid(res.status,value.error??'a-candidate-editor-denied');
@@ -303,22 +303,59 @@ export function createFVisualDraftManager({a,b,aBoundary,aObjects,delta,aEditor,
    current=from;sessionId=oldSession;requests.clear();pending.clear();throw e;
   }
  }
+ // Fresh authorized selected-district reference read. No other district
+ // object records are disclosed; the A scope and F current pins must agree.
+ async function readDistrictGeometry(authority,q,source){
+  const id=q?.districtId;
+  if(!allDistricts.includes(id))invalid(400,'unknown-district');
+  await permit(authority,'geometry-read',id);journalGuard(current);
+  if(q.reference!==current.ref||q.snapshotDigest!==current.snapshot.snapshotDigest||q.packageDigest!==current.pack.packageDigest)
+   invalid(409,'stale-local-candidate-pin');
+  const l=current.pack.layers.find(x=>x.districtId===id);
+  if(q.layerDigest!==l.layerDigest)invalid(409,'stale-district-layer');
+  if(!source||source.id!==id||!same(source.sourceBlocks,l.sourceBlocks)||source.sourceDigest!==l.sourceDigest||
+    !same(source.objects,l.objects)||!same(source.segments,l.segments))invalid(409,'source-visual-digest-mismatch');
+  if(source.blocks.length!==9||new Set(source.blocks.map(g=>g.key)).size!==9||!source.blocks.every(g=>l.sourceBlocks.some(s=>s.blockKey===g.key&&sha(g)===s.geometryDigest)))invalid(409,'source-block-geometry-mismatch');
+  const captured=current,store=captured.journalHandle?{...captured.store,readDistrict:x=>captured.journalHandle.readDistrict(x),readObject:x=>captured.journalHandle.readObject(x)}:captured.store;
+  const pinned=await readDistrictA(authority,store,q.snapshotDigest,id);
+  // A async read may have yielded while a candidate advanced; recheck
+  // current reference immediately before disclosing selected geometry.
+  journalGuard(current);
+  if(current.ref!==q.reference||!same(pinned.value,current.snapshot.shards.find(x=>x.districtId===id)))invalid(409,'stale-a-district-read');
+  return {schema:'xl-map-02-f-selected-district-v1',scope:'candidate-only-selected-district',districtId:id,
+   reference:current.ref,snapshotDigest:q.snapshotDigest,packageDigest:q.packageDigest,layerDigest:l.layerDigest,sourceDigest:l.sourceDigest,
+   aShardDigest:l.shardDigest,aVisualDigest:pinned.value.visualDigest,visible:current.visible[id],
+   sourceGeometry:{id,name:source.name,blocks:structuredClone(source.blocks),objects:structuredClone(source.objects),segments:structuredClone(source.segments)},
+   rejectedPhysical:rejectedByDistrict.get(id).map(x=>({candidateSlotId:x.candidateSlotId,alternativeKind:x.alternativeKind,reasons:x.geometryReasons})),
+   geometryOnlyBenchCount:benchesByDistrict.get(id).length,activationEligible:false};
+ }
  return Object.freeze({
   async read(authority){await permit(authority,'read',null);journalGuard(current);return response(current);},
   apply:handle,
-  handoff,restore,
+  handoff,restore,readDistrictGeometry,
   close(){for(const s of states.values())if(s.journalHandle){s.journalHandle.close();s.journalHandle=null;}}
  });
 }
 // Optional isolated HTTP adapter. Its caller controls exposure and the
 // supplied local authorizer; this module does not start a listener or mount
 // any routes in the actual game. No CORS/public activation endpoint.
-export function createFVisualDraftHttpHandler(manager){
+export function createFVisualDraftHttpHandler(manager,{sourceProvider}={}){
  if(typeof manager?.read!=='function'||typeof manager?.apply!=='function')throw Error('manager required');
  const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{'content-type':'application/json','cache-control':'private, no-store','x-content-type-options':'nosniff'}});
  return async req=>{
   const u=new URL(req.url);
   try{
+   if(u.pathname==='/f-draft/geometry'&&req.method==='GET'){
+    const required=['districtId','reference','snapshotDigest','packageDigest','layerDigest'];
+    if([...u.searchParams.keys()].some(k=>!required.includes(k)||u.searchParams.getAll(k).length!==1)||required.some(k=>!u.searchParams.get(k)))return json({error:'invalid-geometry-query'},400);
+    if(typeof sourceProvider!=='function')return json({error:'source-geometry-unavailable'},404);
+    const q=Object.fromEntries(u.searchParams),value=await manager.readDistrictGeometry(req,q,sourceProvider(q.districtId));
+    const bytes=JSON.stringify(value),etag='"'+sha(value)+'"';
+    const headers={'content-type':'application/json','cache-control':'private, no-store','x-content-type-options':'nosniff','vary':'Authorization','etag':etag};
+    // Every conditional read already passed current F authorization and A
+    // selected district reference validation; never leak ETag on denial.
+    return req.headers.get('if-none-match')===etag?new Response(null,{status:304,headers}):new Response(bytes,{status:200,headers});
+   }
    if(u.pathname==='/f-draft/handoff'&&req.method==='GET'){
     if([...u.searchParams.keys()].some(k=>k!=='proposalId'||u.searchParams.getAll(k).length!==1))return json({error:'unexpected-query'},400);
     return json(await manager.handoff(req,u.searchParams.get('proposalId')));

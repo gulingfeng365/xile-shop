@@ -19,10 +19,14 @@ class Element{
  all(k){return this.children.flatMap(n=>[...(n.attrs.has(k)?[n]:[]),...n.all(k)]);}
 }
 test('local auth, two-step real A plan/validate/stage through actual F UI, close and rollback',async()=>{
- let permitStage=true;const calls=[],dirs=new Set();
+ let permitStage=true,permitRead=true,permitGeometry=true;const calls=[],dirs=new Set();
  const server=createFLocalDraftServer({a,b,aBoundary,aObjects,delta,aEditor,aJournal,authorize:(req,scope)=>{
   calls.push(scope.kind);
-  return req.headers.get('authorization')==='Bearer fixture-local-visual-01'&&(permitStage||scope.kind!=='a-stage');
+  const key=req.headers.get('authorization');
+  if(!permitRead&&['read','geometry-read','a-read-district'].includes(scope.kind))return false;
+  if(!permitGeometry&&['geometry-read','a-read-district'].includes(scope.kind))return false;
+  if(key==='Bearer fixture-limited-d01')return ['geometry-read','a-read-district'].includes(scope.kind)&&scope.districtId==='YD-QL-01-D01';
+  return key==='Bearer fixture-local-visual-01'&&(permitStage||scope.kind!=='a-stage');
  }});
  await new Promise((r,j)=>{server.once('error',j);server.listen(0,'127.0.0.1',r)});
  try{
@@ -31,22 +35,54 @@ test('local auth, two-step real A plan/validate/stage through actual F UI, close
   const auth={authorization:'Bearer fixture-local-visual-01'};
   const stateRead=async()=>{const r=await req('/f-draft/state',{headers:auth});assert.equal(r.status,200);return r.json();};
   const start=await stateRead();assert.equal(start.physicalObjectCount,252);assert.equal(start.districts.reduce((n,d)=>n+d.visualCount,0),762);
-  const markup=await (await req('/')).text();assert.ok(markup.includes('确认暂存已验证候选'));
+  const markup=await (await req('/')).text();assert.ok(markup.includes('确认暂存已验证候选'));assert.ok(markup.includes('width=device-width'));assert.ok(markup.includes('@media(max-width:650px)'));
+  const publicIndex=JSON.parse(markup.match(/<script id="draft-data" type="application\/json">([\s\S]*?)<\/script>/)[1]);
+  assert.ok(publicIndex.districts.every(d=>Object.keys(d).length===2&&d.id&&!d.blocks));
+  assert.ok(!JSON.stringify(start).includes('candidateSlotId'));
+  const geomPath=(s,d)=>'/f-draft/geometry?'+new URLSearchParams({districtId:d.districtId,reference:s.reference,snapshotDigest:s.snapshotDigest,packageDigest:s.packageDigest,layerDigest:d.layerDigest});
+  const path=geomPath(start,start.districts[0]),cold=await req(path,{headers:auth});
+  assert.equal(cold.status,200);const etag=cold.headers.get('etag'),body=await cold.text(),only=JSON.parse(body);
+  assert.equal(only.districtId,start.districts[0].districtId);assert.equal(only.sourceGeometry.blocks.length,9);
+  assert.ok(only.sourceGeometry.objects.every(o=>o.id.includes('/'+only.districtId+'/')));
+  assert.ok(only.sourceGeometry.segments.every(s=>s.blockKey&&only.sourceGeometry.blocks.some(g=>g.key===s.blockKey)));
+  const readsBeforeHot=calls.filter(x=>x==='a-read-district').length;
+  const hot=await req(path,{headers:{...auth,'if-none-match':etag}});assert.equal(hot.status,304);assert.equal(await hot.text(),'');
+  assert.equal(calls.filter(x=>x==='a-read-district').length-readsBeforeHot,2);
+  const sizes=[Buffer.byteLength(body)];for(const d of start.districts.slice(1)){const response=await req(geomPath(start,d),{headers:auth});assert.equal(response.status,200);const text=await response.text(),value=JSON.parse(text);sizes.push(Buffer.byteLength(text));assert.equal(value.districtId,d.districtId);assert.equal(value.sourceGeometry.blocks.length,9);assert.ok(value.sourceGeometry.objects.every(o=>o.id.includes('/'+d.districtId+'/')));const again=await req(geomPath(start,d),{headers:{...auth,'if-none-match':response.headers.get('etag')}});assert.equal(again.status,304);assert.equal(await again.text(),'');}
+  const limited={'authorization':'Bearer fixture-limited-d01'};
+  assert.equal((await req(path,{headers:limited})).status,200);
+  const noOther=await req(geomPath(start,start.districts[1]),{headers:{...limited,'if-none-match':etag}});
+  assert.equal(noOther.status,403);assert.equal(noOther.headers.get('etag'),null);
+  permitRead=false;const revoked=await req(path,{headers:{...auth,'if-none-match':etag}});assert.equal(revoked.status,403);assert.equal(revoked.headers.get('etag'),null);permitRead=true;
+  console.log(JSON.stringify({publicShellBytes:Buffer.byteLength(markup),coldSelectedBytes:Buffer.byteLength(body),sixColdTotalBytes:sizes.reduce((n,x)=>n+x,0),minColdBytes:Math.min(...sizes),maxColdBytes:Math.max(...sizes),sixConditionalBytes:0}));
   const boot=()=>{
    const ids=new Map([...markup.matchAll(/<([a-z0-9]+)\b[^>]*id="([^"]+)"/g)].map(([,tag,id])=>[id,new Element(tag)]));
    ids.get('draft-data').textContent=markup.match(/<script id="draft-data" type="application\/json">([\s\S]*?)<\/script>/)[1];
    const script=markup.match(/<script>([\s\S]*?)<\/script>/)[1],get=id=>ids.get(id);
    const document={getElementById:get,createElement:t=>new Element(t),createElementNS:(_,t)=>new Element(t)};
-   vm.runInNewContext(script,{document,fetch:req},{timeout:5000});
+   vm.runInNewContext(script,{document,fetch:req,URLSearchParams},{timeout:5000});
    return get;
   };let get=boot();
   get('token').value='wrong';await get('load').emit('click');assert.ok(get('status').textContent.includes('forbidden'));
-  get('token').value='fixture-local-visual-01';await get('load').emit('click');assert.equal(get('district').children.length,6);
+  get('token').value='fixture-local-visual-01';get('original').checked=false;await get('load').emit('click');assert.equal(get('district').children.length,6);
   const target=start.districts[0];assert.equal(get('district').value,target.districtId);
   assert.equal(get('current').all('data-visual').length,target.visualCount);assert.ok(get('rejected').children.length>0);
+  get('zoom').value='2';await get('zoom').emit('input');assert.equal(get('current').getAttribute('viewBox'),'630 540 1260 1080');
+  await get('fit').emit('click');assert.equal(get('current').getAttribute('viewBox'),'0 0 2520 2160');
+  get('original').checked=true;await get('original').emit('input');assert.equal(get('current').all('data-visual').length,0);assert.equal(get('current').all('data-block').length,9);get('original').checked=false;await get('original').emit('input');assert.equal(get('current').all('data-visual').length,target.visualCount);
+  get('district').value=start.districts[1].districtId;await get('district').emit('change');
+  assert.equal(get('current').all('data-block').length,9);assert.ok(get('current').all('data-visual').every(n=>n.getAttribute('data-visual').includes('/'+start.districts[1].districtId+'/')));
+  permitGeometry=false;get('district').value=target.districtId;await get('district').emit('change');assert.equal(get('current').all('data-block').length,0);assert.equal(get('rejected').children.length,0);permitGeometry=true;
+  get('district').value=start.districts[1].districtId;await get('district').emit('change');
+  get('district').value=target.districtId;await get('district').emit('change');
+  get('district').value=start.districts[1].districtId;await get('district').emit('change');
+  get('district').value=target.districtId;await get('district').emit('change');assert.ok(get('loaded-label').textContent.includes('条件缓存命中'));
+  permitRead=false;await get('load').emit('click');assert.equal(get('current').all('data-block').length,0);assert.equal(get('rejected').children.length,0);permitRead=true;
+  await get('load').emit('click');assert.equal(get('current').all('data-block').length,9);
   get('paving').value='#517d65';await get('paving').emit('input');
   assert.ok(get('draft').all('data-visual').some(n=>n.getAttribute('fill')==='#517d65'));
   assert.ok(!get('current').all('data-visual').some(n=>n.getAttribute('fill')==='#517d65'));
+  assert.ok(get('draft').all('data-changed-visual').length>0);assert.ok(get('diff-summary').textContent.includes('原几何不变'));
   await get('prepare-style').emit('click');assert.ok(get('pending').textContent.includes('未暂存'));
   assert.ok(calls.includes('a-plan')&&calls.includes('a-validate'));assert.ok(!calls.includes('a-stage'));
   assert.equal((await stateRead()).reference,start.reference);
@@ -56,7 +92,7 @@ test('local auth, two-step real A plan/validate/stage through actual F UI, close
    assert.equal(get('handoff-pin').textContent,packet.handoffDigest);assert.ok(!JSON.stringify(packet).includes('fixture-local-visual-01'));
    dirs.add(packet.pending.directory);firstJournalDir=packet.pending.directory;
    // New VM page recovers the same pending plan via GET only, no stage.
-   get=boot();get('token').value='fixture-local-visual-01';await get('load').emit('click');
+   get=boot();get('token').value='fixture-local-visual-01';get('original').checked=false;await get('load').emit('click');
    assert.ok(get('pending').textContent.includes('未暂存'));assert.equal((await stateRead()).reference,start.reference);
    assert.ok(!calls.includes('a-stage'));
   }
@@ -66,7 +102,7 @@ test('local auth, two-step real A plan/validate/stage through actual F UI, close
   if(aJournal)assert.equal(existsSync(firstJournalDir+'/candidate-journal.sqlite'),false);
   permitStage=true;await get('confirm').emit('click');
   const edited=await stateRead();assert.notEqual(edited.reference,start.reference);assert.equal(edited.physicalObjectCount,252);
-  assert.equal(edited.districts[0].style.pavingColor,'#517d65');assert.deepEqual(edited.districts.slice(1),start.districts.slice(1));
+  assert.equal(edited.districts[0].style.pavingColor,'#517d65');const stale=await req(path,{headers:{...auth,'if-none-match':etag}});assert.equal(stale.status,409);assert.equal(stale.headers.get('etag'),null);assert.deepEqual(edited.districts.slice(1),start.districts.slice(1));
   assert.ok(get('current').all('data-visual').some(n=>n.getAttribute('fill')==='#517d65'));
   if(aJournal){await get('handoff').emit('click');const packet=JSON.parse(get('handoff-text').value);assert.equal(packet.chain.length,1);assert.ok(packet.chain[0].journalPin);assert.equal(packet.pending,null);}
   get('visible').checked=false;await get('visible').emit('input');
