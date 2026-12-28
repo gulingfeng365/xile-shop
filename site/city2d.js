@@ -165,6 +165,7 @@ function refreshMeetings(projects){
 }
 import {expand,districts,across,deep,speed} from './city2d-roam.js?v=w63owner2-r329-xl32rail507-54fbdc7d3533-inside-07fd2b062d-zebra-foot-4d0cf160bec8-xl32frontage581-bd4dddcc83e0-xl32junction514-6058e30dfe09-districtInfill692-8e069f14-ruralIndependent572v1-ruralFeederTyped595v1-ruralParcelBatch603v1-ruralParcel6504v1-ruralParcel16822v1-ruralDistrictShardV1-ruralLongFeeder10kmV1-ruralVerifiedTownChainV1';
 import {makeRuralInteriorView} from './city2d-rural-interior.js?v=rural-layout-ruralIndependent572v1-ruralFeederTyped595v1';
+import {makeRuralVisitView,restoreRuralVisit,ruralVisitDoor,ruralVisitPose,ruralVisitReturnFoot} from './city2d-rural-visit.js?v=rural-visit-scoped-r797-v1-single-visit-v1';
 import {superWalkPaces,sweepOwnerSteps} from './city2d-super-walk.js?v=w63owner2-r149-pr71';
 import {observers,speech,incidentSignal} from './city2d-witness.js?v=w63owner2-r149-pr71';
 const witnesses=observers();
@@ -344,6 +345,7 @@ function fieldAt(tile){
 }
 function renderedBlock(tile){return localStreetMarker(tile)?{...tile,streetMarker:true}:tile}
 const near=()=>{
+ if(indoor()&&ruralInterior?.room===room&&ruralInterior.visit)return ruralInterior.view.near(x,y);
  if(officialHomeBuild&&officialHomeBuild.room===room&&indoor())return officialHomeBuild.view.near(x,y);
  const points=pois(),keys=Object.keys(local());
  if(indoor()||!world63OwnerPlay)return keys.find(k=>Math.hypot(points[k][0]-x,points[k][1]-y)<29);
@@ -1427,19 +1429,30 @@ function interact(preferStall=false){
    if(k==='exit'){
     const entry=ruralInterior.entry,door=street[ruralInterior.door];
     if(!entry||!door||Math.hypot(entry[0]-door[0],entry[1]-door[1])>45||!walkable(...entry,0)||pedestrianRoadPlace(world.at(...entry),...entry)!==null){tell('原住宅出口目前受阻，请稍后再试。');return}
-    clearInput();[x,y]=entry;locationId='street';floor=1;roomArt=null;ruralInterior=null;delete canvas.dataset.floor;delete canvas.dataset.ruralBeds;delete canvas.dataset.ruralRooms;destinations();refresh();tell('已返回原民居门口。');rememberStreetView(true);return
+    clearInput();[x,y]=entry;locationId='street';floor=1;roomArt=null;ruralInterior=null;delete canvas.dataset.floor;delete canvas.dataset.ruralBeds;delete canvas.dataset.ruralRooms;delete canvas.dataset.ruralHome;destinations();refresh();tell('已返回原民居门口。');rememberStreetView(true);return
    }
    if(k==='rural-stairs-up'||k==='rural-stairs-down'){
     const lot=world.venues.get(ruralInterior.door),delta=k==='rural-stairs-up'?1:-1,n=floor+delta;
     if(lot?.ruralHousingProfile!=='spacious'||!lot.residentialRegistrationPending||n<1||n>lot.levels||!room[k]||Math.hypot(x-room[k][0],y-room[k][1])>42){tell('请先走到本层楼梯。');return}
-    const view=makeRuralInteriorView(lot,n),opposite=delta>0?'rural-stairs-down':'rural-stairs-up',landing=view?.stops[opposite]?.slice(0,2);
+    const visit=ruralInterior.visit;
+    const view=visit?safeRuralVisitView(lot,n):makeRuralInteriorView(lot,n);
+    const opposite=delta>0?'rural-stairs-down':'rural-stairs-up',landing=view?.stops[opposite]?.slice(0,2);
     if(!view||!landing||!view.canWalk(...landing)){tell('楼梯落脚点暂不可通行。');return}
+    if(visit){
+     showRuralVisit({home:visit,lot,floor:n,feet:landing,streetFoot:ruralInterior.entry},view);
+     tell('已走过民居楼梯 · 第 '+n+' 层');return
+    }
     clearInput();floor=n;room=view.stops;roomArt=view.art;ruralInterior={...ruralInterior,room,view};[x,y]=landing;
     for(const [id,[,,name,action]] of Object.entries(room)){locNames[id]=name;guideLines[id]=action}
     canvas.dataset.floor=n;canvas.dataset.ruralBeds=view.plan.wholeHouseCapacity??view.plan.sleepingCapacity;canvas.dataset.ruralRooms=view.plan.roomCount;
     destinations();refresh();lastPaint='';tell('已走过民居楼梯 · 第 '+n+' 层 · 本层 '+view.plan.sleepingCapacity+' 个实际床位');rememberStreetView(true);return
    }
-      if(k?.startsWith('rural-bed-')){tell('独立床位存在；本民居尚未完成正式入住登记，不可在此登记休息或取得产权。');return}
+   if(ruralInterior.visit){
+    const message=ruralInterior.view.use(k,x,y);
+    if(message){tell(message);lastPaint=''}
+    return
+   }
+   if(k?.startsWith('rural-bed-')){tell('独立床位存在；本民居尚未完成正式入住登记，不可在此登记休息或取得产权。');return}
    if(k?.startsWith('rural-bedroom')||k==='rural-table'){tell('民居实际房间和设施；尚未完成正式入住登记。');return}
    return
   }
@@ -4370,6 +4383,25 @@ function districtReturnLot(saved){
 function applySavedPose(saved){
  if(!saved)return false;
  if(saved.scene==='indoor'&&saved.locationId){
+  // The only new visual return namespace, not an authoritative position.
+  // Do not enter through the ordinary generic residential restore branch.
+  if(typeof saved.locationId==='string'&&saved.locationId.startsWith('rural-visit/')){
+   if(!ruralVisitAllowed())return false;
+   let visit=null;
+   try{visit=restoreRuralVisit(world,saved,(u,v)=>walkable(u,v,0))}catch{}
+   if(visit&&showRuralVisit(visit)){
+    lastSafeStreet={x:visit.streetFoot[0],y:visit.streetFoot[1]};
+    visualChanged=true;return true
+   }
+   // A stale floor/receipt or missing visit view may return only to the same
+   // currently walkable real entrance. A foreign/blocked door is rejected.
+   let entry=null;try{entry=ruralVisitReturnFoot(world,saved,(u,v)=>walkable(u,v,0))}catch{}
+   if(!entry)return false;
+   clearInput();path=[];nav='';[x,y]=entry;locationId='street';floor=1;
+   roomArt=null;ruralInterior=null;lastSafeStreet={x,y};
+   delete canvas.dataset.floor;delete canvas.dataset.ruralBeds;delete canvas.dataset.ruralRooms;delete canvas.dataset.ruralHome;
+   lastPaint='';visualChanged=true;destinations();refresh();return true
+  }
   // Station halls are generated on demand, outside the ordinary venue map.
   const station=/^metro-(0|[1-9]\d*)$/.exec(saved.locationId);
   if(station&&saved.floor===1){
@@ -4477,7 +4509,10 @@ function resumeStreetView(){
 // Capture the latest physics position, not the preceding frame. Force the
 // final checkpoint at movement end so a reload need not deliver pagehide.
 function currentPose(){
- if(indoor()&&ruralInterior&&ruralInterior.room===room)return {scene:'street',x:ruralInterior.entry[0],y:ruralInterior.entry[1]};
+ if(indoor()&&ruralInterior?.room===room){
+  if(ruralInterior.visit)return ruralVisitPose(ruralInterior.visit,floor,[x,y],ruralInterior.entry);
+  return {scene:'street',x:ruralInterior.entry[0],y:ruralInterior.entry[1]}
+ }
  if(indoor())return {scene:'indoor',x,y,locationId:here(),floor,streetX:lastSafeStreet?.x,streetY:lastSafeStreet?.y};
  if(car)return {scene:'drive',x,y,heading};
  if(autoTrip?.manual)return {scene:'street',x,y};
@@ -5068,10 +5103,34 @@ function editOfficialHome(){
  };
  void current.module.prepareHomeEditorStyle().then(finish,()=>finish(false));
 }
+function ruralVisitAllowed(){
+ const data=society?.tradeSnapshot();
+ return world63OwnerPlay&&national&&data?.me&&data.readOnly===true&&data.preview===false&&!!visualScope&&data.visualReturnScope===visualScope&&
+   society.visualReturnScope()===visualScope&&society.live()===true&&!society.sessionRejected()&&!data.me.deceased&&
+   data.me.lifeStatus!=='deceased'&&!data.me.ride&&!data.me.railJourney&&!busWait&&!autoTrip&&!roadTrip&&!trainRide&&!streetTramRide&&stableStreetView(data);
+}
+function safeRuralVisitView(lot,n){
+ try{return makeRuralVisitView(lot,n)}catch{return null}
+}
+function showRuralVisit({home,lot,floor:n,feet,streetFoot},view=safeRuralVisitView(lot,n)){
+ if(!view)return false;
+ const spawn=feet??view.entry;
+ if(!view.canWalk(...spawn))return false;
+ clearInput();path=[];nav='';officialHomeBuild=rentalEntryFoot=null;
+ floor=n;room=view.stops;roomArt=view.art;locationId=lot.plotId;[x,y]=spawn;
+ ruralInterior={room,view,entry:streetFoot,door:lot.plotId,visit:home};
+ locNames[lot.plotId]=lot.name;
+ for(const [id,[,,name,action]] of Object.entries(room)){locNames[id]=name;guideLines[id]=action}
+ canvas.dataset.floor=n;canvas.dataset.ruralHome=home;canvas.dataset.ruralRooms=view.roomCount;
+ delete canvas.dataset.ruralBeds;
+ destinations();refresh();lastPaint='';rememberStreetView(true);return true
+}
 function enterFloor(lot,n){
   closeNavDialogs();
   if(world63OwnerPlay&&lot?.residentialRegistrationPending===true&&lot.ruralSettlement){
    if(indoor()||n!==1||near()!==lot.plotId||!walkable(x,y,0)||pedestrianRoadPlace(world.at(x,y),x,y)!==null){tell('请实际走到民居的安全入口。');return}
+   const visit=ruralVisitAllowed()?ruralVisitDoor(world,lot.plotId+'#101',[x,y],(u,v)=>walkable(u,v,0)):null;
+   if(visit&&showRuralVisit({...visit,floor:1})){tell('独立民居 · 101室 · 可步行查看户内空间');return}
    const view=makeRuralInteriorView(lot);if(!view){tell('民居内部尚未通过步行验证。');return}
    const entry=[x,y];officialHomeBuild=rentalEntryFoot=null;floor=1;room=view.stops;roomArt=view.art;
    ruralInterior={room,view,entry,door:lot.plotId};locationId=lot.plotId;[x,y]=room.exit;
@@ -5079,7 +5138,7 @@ function enterFloor(lot,n){
    canvas.dataset.floor=1;canvas.dataset.ruralBeds=view.plan.wholeHouseCapacity??view.plan.sleepingCapacity;canvas.dataset.ruralRooms=view.plan.roomCount;
    destinations();refresh();lastPaint='';tell('独立民居 · '+view.plan.sleepingCapacity+'个实际床位 · 尚未完成正式入住登记');rememberStreetView(true);return
   }
-  ruralInterior=null;delete canvas.dataset.ruralBeds;delete canvas.dataset.ruralRooms;
+  ruralInterior=null;delete canvas.dataset.ruralBeds;delete canvas.dataset.ruralRooms;delete canvas.dataset.ruralHome;
   if(world63OwnerPlay&&!indoor())rentalEntryFoot=lot.use==='residential'&&near()===lot.plotId
    ?{id:lot.plotId,point:[x,y],scope:society?.visualReturnScope()}:null;
   officialHomeBuild=null;floor=n;
@@ -9151,8 +9210,25 @@ function mapPickDestination(u,v,hit,groundOnly,anchor=street[hit]){
  if(!road)return null;
  return resolveMapAccess('所选路面',[u,v],{safeArea:(a,b)=>world.at(a,b)===tile&&publicAreaGround(a,b)})
 }
+function formalFinderMode(readControl){
+ if(typeof readControl!=='function')return null;
+ const ids=['autoPublicTrip','walkTrip','navigate','motorwayMode'];
+ const chosen=ids.filter(id=>readControl(id)?.checked===true);
+ if(chosen.length!==1)return null;
+ const control=readControl(chosen[0]);
+ return control&&!control.disabled?chosen[0]:null;
+}
+function allowedFormalFinderRoad(){
+ if(blockIndoorFinderRoute())return false;
+ if(cab||cycleRide||passage||silverRide||bridgeRide||coastRide||roadTrip){
+  $('tripIntro').textContent='你正在乘车或执行城际行程；请结束当前行程后再选择目的地。';return false
+ }
+ return true
+}
 function selectFormalDestination(name,point){
  if(blockIndoorFinderRoute())return;
+ const mode=world63OwnerPlay?formalFinderMode($):($('autoPublicTrip')?.checked?'autoPublicTrip':'walkTrip');
+ if(!mode){$('tripIntro').textContent='请选择且只选一种出行方式，尚未开始导航。';return}
  // Recheck the exact confirmed point. A stale bus platform, rental or
  // ground pick must not be silently moved to a neighbouring address.
  const live=resolveMapAccess(name,point,{approximate:false});
@@ -9165,14 +9241,19 @@ function selectFormalDestination(name,point){
  if(!walkable(point[0],point[1],0)){
   $('tripIntro').textContent='入口已经无法通行，请重新选择地点。';return
  }
- if(car||cab||cycleRide||passage||silverRide||bridgeRide||coastRide){
-  $('tripIntro').textContent=car?'本站附近尚无已接通的自动驾车路线。可先停车下车，再用自动步行或公交。':'你正在乘车；请结束当前行程后再选择目的地。';return
+ const directionOnly=mode==='navigate'||mode==='motorwayMode';
+ if(cab||cycleRide||passage||silverRide||bridgeRide||coastRide||roadTrip||car&&!directionOnly){
+  $('tripIntro').textContent=car&&!directionOnly?'本站附近尚无已接通的自动驾车路线。可先停车下车，再用自动步行或公交。':'你正在乘车或执行城际行程；请结束当前行程后再选择目的地。';return
  }
  $('travel').close();if(autoTrip)cancelAutoTrip();transitGuide?.cancel();
  const [u,v]=point;
  canvas.dataset.destinationClickAt=String(performance.now());
- if($('autoPublicTrip')?.checked){offerAutomaticTrip(name,u,v);return}
- guideWalkingDestination(name,u,v)
+ if(mode==='autoPublicTrip'){offerAutomaticTrip(name,u,v);return}
+ if(mode==='walkTrip'){guideWalkingDestination(name,u,v);return}
+ // A direction marker is never an automatic road journey or walking guide.
+ // Same-city/unverified city in motorway mode retains only the requested arrow.
+ setWaypoint({name,x:u,y:v});
+ tell(mode==='motorwayMode'?'本地点仅设自驾指路方向，未启动城际自驾；请选择可核实的跨城公路目的地。':'已保留目的地方向，按箭头自行行驶，点击方向提示可取消。');
 }
 function publicAreaGround(u,v){
  const tile=world.at(u,v);
@@ -9188,7 +9269,7 @@ function resolveMapAccess(name,point,{approximate=true,safeArea=null}={}){
   safeArea:(u,v)=>world.at(u,v)===tile&&publicAreaGround(u,v)&&(!safeArea||safeArea(u,v))});
 }
 function finderEntrance(entry){
- const station=entry.busSide||/^(bus:|door:(?:bus$|stop|metro|tram))/.test(entry.key);
+ const station=entry.ruralVisitPhysical||entry.busSide||/^(bus:|door:(?:bus$|stop|metro|tram))/.test(entry.key);
  return resolveMapAccess(entry.name,entry.point(),{approximate:!station,
   safeArea:/^(area|center):/.test(entry.key)?publicAreaGround:null});
 }
@@ -9231,6 +9312,39 @@ function destinationShortcut(id){
 // Use the same doors and physical stop projections used by the map.
 const destinationAreas=[...wards,...villages];
 const destinationTile=(i,j)=>world.at(i*width,originY(j));
+function verifiedRuralVisitDestinations({owner,national,seats,cityNames,getMap,walkable,readDoor}){
+ if(!owner||!national||!Array.isArray(seats)||seats.length!==63||!Array.isArray(cityNames)||cityNames.length!==63||typeof getMap!=='function'||typeof walkable!=='function'||typeof readDoor!=='function')return [];
+ // Exact public feeder receipts already independently verified in #1208/#1219.
+ // These are physical visitor points, not a household, room lease or title.
+ const publicEntrances=[
+  {name:'潮市区新村31',source:'YD-CG-02/village/0153',district:'YD-CG-02-D04',home:'road-203880457#101',door:[10399916,1761388],landing:[10399916,1761412]},
+  {name:'辰湾区新村9',source:'YD-BC-02/village/0005',district:'YD-BC-02-D01',home:'road-597308753#101',door:[12530156,5161228],landing:[12530156,5161252]},
+  {"name":"贝洲区河湾村21·地籍32238701-2号民居","source":"YD-HT-02/village/0216","district":"YD-HT-02-D05","home":"road-128954805#101","door":[5240636,1114108],"landing":[5240636,1114132]},
+  {"name":"青塬区新村12·地籍358462197-1号民居","source":"YD-XL2-05/village/0089","district":"YD-XL2-05-D04","home":"road-1433848788#101","door":[4986364,12390588],"landing":[4986364,12390612]},
+  {"name":"青塬区新村12·地籍358462197-2号民居","source":"YD-XL2-05/village/0089","district":"YD-XL2-05-D04","home":"road-1433848789#101","door":[4986956,12390588],"landing":[4986956,12390612]}
+ ];
+ const matches=(a,b)=>Array.isArray(a)&&a.length===2&&a.every(Number.isFinite)&&a[0]===b[0]&&a[1]===b[1];
+ const result=[];
+ for(const p of publicEntrances){
+  const city=seats.findIndex(s=>s?.id===p.source.split('/')[0]),building=p.home.slice(0,-4);
+  if(city<0||typeof cityNames[city]!=='string'||!cityNames[city])continue;
+  result.push({key:'physical-rural-visit:'+p.home,name:p.name,near:p.landing.slice(),city,
+   detail:cityNames[city]+' · 既有民居访客入口（非住房登记、产权或入住）',aliases:[cityNames[city]+p.name,p.name+'民居',p.name+'访客入口'],ruralVisitPhysical:true,
+   point(){
+    try{
+     const map=getMap(),tile=map?.at(...p.door);
+     if(!tile||tile.lake||tile.water||tile.ruralFeeder?.source!==p.source||
+        !matches(tile.stops?.[building]?.slice(0,2),p.door))return null;
+     const found=readDoor(map,p.home,p.landing,(u,v)=>walkable(u,v,0));
+     if(!found||found.home!==p.home||found.lot!==map.venues?.get(building)||
+        found.lot.plotId!==building||found.lot.ruralSettlement!==p.source||
+        !matches(found.streetFoot,p.landing))return null;
+     return p.landing.slice();
+    }catch{return null}
+   }});
+ }
+ return result;
+}
 function publicDoorPoint(tile,key){
  const door=tile?.stops?.[key];
  if(!door||!/^(road|district)-/.test(key)||walkable(door[0],door[1],0))return door;
@@ -9543,6 +9657,7 @@ function destinationEntries(){
  const known=new Set([...southFronts.map(s=>s.plotId),'shop','home',...descriptors.map(q=>q.id)]);
  for(const station of workplaceRescueIndex.values()){known.add(station.key.slice(5));rows.push(station)}
  for(const item of workplaceCommunity.rows()){known.add(item.key.slice(5));rows.push(item)}
+ for(const entry of verifiedRuralVisitDestinations({owner:world63OwnerPlay,national,seats,cityNames,getMap:()=>world,walkable,readDoor:ruralVisitDoor}))rows.push(entry);
  const shortcuts=new Set(destinationShortcutIds());
  for(const [id,p] of Object.entries(street)){
   if(known.has(id)||(!shortcuts.has(id)&&(id==='bus'||/^(stop|tram|metro|event|cart|sky)/.test(id)))||!p?.[2])continue;
@@ -9740,13 +9855,19 @@ function installDestinationSearch(){
  };
  const select=entry=>{
   if(blockIndoorFinderRoute())return;
+  if(entry.ruralVisitPhysical&&deferRuralRoute(entry.name,entry.near[0],entry.near[1],()=>{
+   if(!$('travel').open)return;
+   const current=matched.find(q=>q.key===entry.key&&q.ruralVisitPhysical);
+   if(current)select(current);
+  }))return;
   if(Number.isInteger(entry.legacyDistrictIndex)){
    selectLegacyDistrict(entry.legacyDistrictIndex,()=>{count.textContent='没有核对到可步行地标入口。你可改选附近的街道。'});return;
   }
   const resolve=()=>finderEntrance(entry);
   const live=resolve();
   if(!live){count.textContent=unreachableDestinationCaption(entry.name,'roadless');return}
-  if($('motorwayMode')?.checked&&Number.isInteger(entry.city)&&nearestSeat(x,y)!==entry.city){
+  if(formalFinderMode($)==='motorwayMode'&&Number.isInteger(entry.city)&&nearestSeat(x,y)!==entry.city){
+   if(!allowedFormalFinderRoad())return;
    $('travel').close();beginRoad(entry.city,resolve);return
   }
   selectFormalDestination(live.name,live.point)
@@ -9913,14 +10034,15 @@ if(world63OwnerPlay){
  $('travel').querySelector('h2').textContent='找地点';
 }
 function visit(index,city){
-  bridgeRide=null;delete canvas.dataset.height;
+  if(!world63OwnerPlay){bridgeRide=null;delete canvas.dataset.height}
   if(world63OwnerPlay&&!city){
    selectLegacyDistrict(index,()=>{$('tripIntro').textContent='没有核对到可步行地标入口。你可改选附近的街道。'});return;
   }
   const [name,i,j]=city?[cityNames[city.city]??city.name,city.i,city.j]:districts[index];
   const tile=world.at(i*width,originY(j));
   const id=tile.key?'stop'+tile.key:'bus';
-  if(national&&$('motorwayMode').checked&&city?.city!=null&&nearestSeat(x,y)!==city.city){
+  if(national&&(world63OwnerPlay?formalFinderMode($)==='motorwayMode':$('motorwayMode').checked)&&city?.city!=null&&nearestSeat(x,y)!==city.city){
+    if(world63OwnerPlay&&!allowedFormalFinderRoad())return;
     $('travel').close();beginRoad(city.city);return
   }
   if(world63OwnerPlay){selectFormalDestination(name,street[id]);return}
@@ -9937,7 +10059,7 @@ if(national){
  $('mode').after(label);
  if(world63OwnerPlay){
   const row=document.createElement('label'),walk=document.createElement('input');walk.id='walkTrip';
-  const arrow=$('navigate');arrow.checked=false;$('mode').hidden=true;
+  const arrowLabel=$('mode'),arrow=$('navigate');arrow.checked=false;arrowLabel.hidden=false;arrowLabel.replaceChildren(arrow,' 自驾指路，保留当前位置');
   const auto=document.createElement('input');auto.id='autoPublicTrip';
   for(const option of [auto,walk,arrow,input]){option.type='radio';option.name='destinationMode'}
   row.append(walk,' 只步行');label.replaceChildren(input,' 城际自驾');
@@ -9994,7 +10116,7 @@ if(national){
   auto.onchange=()=>{filters.hidden=!auto.checked};
   filters.hidden=true;
   modes.onchange=()=>{filters.hidden=!auto.checked};
-  $('mode').before(modes);modes.append(heading,autoRow,filters,row,label);
+  $('mode').before(modes);modes.append(heading,autoRow,filters,row,arrowLabel,label);
  }
  input.onchange=()=>{if(input.checked){$('navigate').checked=false;if($('walkTrip'))$('walkTrip').checked=false}};
  $('navigate').onchange=()=>{if($('navigate').checked){input.checked=false;if($('walkTrip'))$('walkTrip').checked=false}}
@@ -10194,7 +10316,7 @@ function openDestinationFinder(shortcut=null){
   const resumePick=shortcut?null:mapPickSearch;
   restoreMapPickStatus(mapPickSearch);
   mapPickSearch=null;mapPickPress=null;pickingDestination=false;
-  const previous=world63OwnerPlay?document.querySelector('#destinationModes input:checked')?.id:null;
+  const previous=world63OwnerPlay?formalFinderMode($):null;
   if(national&&!lookupOnly)$('motorwayMode').checked=false;
   const walkingOption=$('walkTrip');
   if(!world63OwnerPlay)nextRegisteredRoad=null;
@@ -10210,7 +10332,7 @@ function openDestinationFinder(shortcut=null){
    mode.checked=true;
    $('publicModeFilters').hidden=mode.id!=='autoPublicTrip'
   }
-  $('tripIntro').textContent=lookupOnly?'室内可搜索和查看附近地点，距离以建筑入口为参考。走到街上后，再开始导航。':world63OwnerPlay?'搜索或选择地点，选步行、公共交通或城际自驾。自动导航从当前位置开始。':national?'全国联调 · 63 城 · 接驳按公路里程和 50 倍世界时钟计时。城际自驾请选择其他城市，时速 99 公里时行驶 1 公里约需现实 36 秒。同城仍使用街道指路。':'地图单边约 '+kilometres(world.w).toFixed(1)+' 公里，按 '+cruiseKmh+' 公里时速直穿约需现实 '+Math.round(world.w/speed/60)+' 分钟。下列为直线距离，接驳车按世界时间行驶，勾选自驾只设导航。';
+  $('tripIntro').textContent=lookupOnly?'室内可搜索和查看附近地点，距离以建筑入口为参考。走到街上后，再开始导航。':world63OwnerPlay?'搜索或选择地点，选只步行、公共交通优先、自驾指路或城际自驾。自驾指路仅保留方向，不自动移动。':national?'全国联调 · 63 城 · 接驳按公路里程和 50 倍世界时钟计时。城际自驾请选择其他城市，时速 99 公里时行驶 1 公里约需现实 36 秒。同城仍使用街道指路。':'地图单边约 '+kilometres(world.w).toFixed(1)+' 公里，按 '+cruiseKmh+' 公里时速直穿约需现实 '+Math.round(world.w/speed/60)+' 分钟。下列为直线距离，接驳车按世界时间行驶，勾选自驾只设导航。';
   if(!finder.open)finder.showModal();
   $('lines').replaceChildren(...districts.map(([name,i,j,,sight],n)=>{
     const distance=Math.hypot(x-i*width-300,y-originY(j)-360);
@@ -10325,7 +10447,7 @@ function openDestinationFinder(shortcut=null){
     const live=shortcut.resolve();
     if(!live){planRoute.textContent='入口已变化，请重新选择地点';planRoute.disabled=true;return}
     const town=live.city??nearestSeat(...live.point);
-    if($('motorwayMode')?.checked&&nearestSeat(x,y)!==town){$('travel').close();beginRoad(town,shortcut.resolve);return}
+    if(formalFinderMode($)==='motorwayMode'&&Number.isInteger(town)&&nearestSeat(x,y)!==town){if(!allowedFormalFinderRoad())return;$('travel').close();beginRoad(town,shortcut.resolve);return}
     selectFormalDestination(live.approximate&&!live.name.endsWith('（附近）')?live.name+'（附近）':live.name,live.point);
    });
    planRoute.dataset.civicDestination=shortcut.selected.id;
