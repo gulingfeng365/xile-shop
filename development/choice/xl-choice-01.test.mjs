@@ -48,3 +48,39 @@ test('job hiring flag/wage does not become a verified vacancy',()=>{
  assert.equal(readJobChoice(q).availability,'unknown');assert.equal(readJobChoice({...q,view:{...v,existingHumanRoleOccupied:true}}).availability,'unavailable');
  assert.equal(readJobChoice({...q,view:{...v,worldVersion:9}}),null);
 });
+import {readPublicRentalChoice,readLastMileChoice} from './xl-choice-01-adapters.mjs';
+test('public legal listing stays unknown without a formal writer and applicant permission',()=>{
+ const o={authorityVerified:true,epochId:scope.epochId,worldVersion:10,district:scope.regionId,kind:'public-authorized-lease',
+ authorizesWrite:false,offerId:'offer1',homeId:'h1',currentVerifiedGeometry:true,legalLayoutVerified:true,quote:{currency:'联邦币',priceVerified:true,offerId:'offer1',homeId:'h1',amount:30,periodShifts:44},consent:{offerOpen:true,allowLease:true},rights:{noCompetingClaim:true}};
+ const listing={status:'read-only-offers',writes:0,authorizesLease:false,notReservations:true,offers:[o]};
+ const q={scope,listing,periodShifts:44,version:'r1',expiresAt:120};
+ assert.equal(readPublicRentalChoice(q)[0].availability,'unknown');
+ assert.equal(readPublicRentalChoice({...q,applicantReview:{status:'public-rental-owner-review-only',payload:{offerId:'offer1'}}})[0].reason,'review-only-writer-not-connected');
+ assert.equal(readPublicRentalChoice({...q,periodShifts:22}).length,0);o.rights.noCompetingClaim=false;assert.equal(readPublicRentalChoice(q).length,0);
+});
+test('original last mile geometry projection cannot establish dynamic travel or disclose actor',()=>{
+ const s={scope:'isolated-occupation-approach-v1',epochId:scope.epochId,worldVersion:10,worldMs:100,journeyId:'j1',pts:[[0,0],[24,0],[24,48]],len:[0,24,72],cid:'private'};
+ const q={scope,plan:{ok:true,state:s},version:'r1',expiresAt:120};
+ const r=readLastMileChoice(q);assert.equal(r.metrics.walkingMetres,3);assert.equal(r.availability,'unknown');assert(!JSON.stringify(r).includes('private'));
+ s.len[2]=0;assert.equal(readLastMileChoice(q),null);
+});
+import {region,simulate,width,originY} from '../../site/city2d-region.js';
+import {expand} from '../../site/city2d-roam.js';
+import {blocker} from '../../site/city2d-geometry.js';
+import {pedestrianRoadPlace} from '../../site/city2d-streets.js';
+import {planLastMile} from '../society/world63-occupation-commute.mjs';
+test('all 63 city existing workplace door last-mile owner: route adapters never claim formal arrival',()=>{
+ const map=expand(region(simulate(0)),0,()=>{});let mapped=0,nonzero=0;
+ for(let city=0;city<63;city++){
+  const sector=4,a=address(city,sector),tile=map.at(a.i*width,originY(a.j)),door=tile.stops[a.id].slice(0,2),id='fixture-'+city;
+  const start=[[0,36],[-36,0],[36,0],[0,-36],[-30,30],[30,30],[-16,0],[0,16]].map(([dx,dy])=>[door[0]+dx,door[1]+dy]).find(p=>!blocker('street',...p,map,true)&&pedestrianRoadPlace(map.at(...p),...p)!=='road')??door;
+  const member={ok:true,epochId:'isolated-epoch',worldVersion:7,sampleWorldMs:3600000,sceneRevision:3,assignmentRevision:2,employerRevision:11,shiftStart:3000000,roleKey:'base:0',id,cid:'private-fixture-'+city,generation:1,city,room:'street',x:start[0],y:start[1],employerId:'firm:'+city+':'+sector,intent:'work',state:'away'};
+  const source={source:'authoritative-scene',epochId:member.epochId,worldVersion:7,id,cid:member.cid,generation:1,city,room:'street',position:start,sampleWorldMs:3600000,motionMs:10000,sceneRevision:3};
+  const station={employerId:member.employerId,city,sector,plotId:a.id,floor:1,assignmentRevision:2};
+  const plan=planLastMile(map,{member,station,source,worldMs:3600000,worldVersion:7,assignmentRevision:2,journeyId:'fixture-trip-'+city});
+  if(!plan.ok)continue;
+  const r=readLastMileChoice({scope:{epochId:member.epochId,worldVersion:7,worldMs:3600000,regionId:a.id},plan,version:'r1',expiresAt:3601000});
+  assert.ok(r);assert.equal(r.availability,'unknown');assert.equal(r.metrics.durationMs,undefined);assert(!JSON.stringify(r).includes(member.cid));mapped++;if(r.metrics.walkingMetres>0)nonzero++;
+ }
+ console.log({mapped,nonzero,attempted:63});assert.equal(mapped,63);assert.equal(nonzero,63);
+});
