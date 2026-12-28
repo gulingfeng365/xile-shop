@@ -36,16 +36,13 @@ function priority(pressure,start,end,served){
  return best;
 }
 
-export function combinePurchases({families,head,next,place,pressure,cash,pantry,store,joint,consent,buy,topUp=null,gifts=null}){
+export function combinePurchases({families,head,next,place,pressure,cash,pantry,store,joint,consent,buy}){
  if(!store.stock)return;
  const buckets=[];
  for(let h=head;h<cash.length;h=next[h]){
   const first=families[h],end=families[h+1];
-  if(cash[h]<7||cash[h]>=24||joint[h]||consent&&!consent[h])continue;
-  if(topUp){
-   if(pantry[h]<end-first||pantry[h]>=topUp[h]||gifts?.[h])continue;
-  }else if(pantry[h]>=end-first)continue;
-  const p=topUp?0:priority(pressure,first,end,pantry[h]);
+  if(pantry[h]>=end-first||cash[h]<7||cash[h]>=24||consent&&!consent[h])continue;
+  const p=priority(pressure,first,end,pantry[h]);
   (buckets[p]??=[]).push(h);
  }
  const order=[];

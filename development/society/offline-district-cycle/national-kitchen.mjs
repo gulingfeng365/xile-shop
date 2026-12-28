@@ -174,8 +174,8 @@ function shareLocally(day,book,pressure,cash,pantry,reports,store,buyer,need,buy
 // Spend only for the shortfall after the household's existing servings.
 // A pack bought in the first round may already cover a second serving.
 export function feedDistrict({day,book,flags,pressure,cash,pantry,reports,inventory,businessCash,buyers,
- sharing=false,receipts,jointConsent,discount,scratch,splitTopUp=false}){
- check(typeof sharing==='boolean'&&typeof splitTopUp==='boolean');
+ sharing=false,receipts,jointConsent,discount,scratch}){
+ check(typeof sharing==='boolean');
  const joint=receipts?.joint;
  if(joint!==undefined)checkJoint(joint,jointConsent,cash.length);
  if(receipts){
@@ -245,11 +245,6 @@ export function feedDistrict({day,book,flags,pressure,cash,pantry,reports,invent
  // Other volunteers may now have covered their own second servings.
  // Leftovers can still help even when the shop has sold out.
  if(sharing)shareLocally(day,book,pressure,cash,pantry,reports,store,buyer,need,buy,receipts,gifts);
- // Only use the remaining stock, after every existing route including
- // first-serving gifts. A household already helped by a gift or an
- // earlier split cannot spend on a second joint purchase today.
- if(splitTopUp&&joint&&store.stock)combinePurchases({families,head,next,place,pressure,cash,pantry,
-  store,joint,consent:jointConsent,buy,topUp:need,gifts});
  for(let h=0;h<n;h++){
   const r=reports[place[h]],first=families[h],end=families[h+1],size=end-first;
   const missing=Math.max(0,need[h]-pantry[h]),served=need[h]-missing;
