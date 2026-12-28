@@ -2,6 +2,7 @@
 // credentials, session store, writes, or deployment logic.
 import {createHash} from 'node:crypto';
 import {createMapManifestReader,createShadowMapStore,validateMapChange} from './xl-map-02-a-manifest.mjs';
+import {createCandidateBoundaryLocator} from './xl-map-02-a-boundary.mjs';
 const hash=text=>createHash('sha256').update(text,'utf8').digest('hex');
 const fail=message=>{throw new Error(message)};
 const json=(status,data,headers={})=>new Response(JSON.stringify(data),{status,headers:{
@@ -19,21 +20,22 @@ const parseQuery=(url,kind)=>{
   return query;
 };
 const finiteArray=(value,length)=>Array.isArray(value)&&value.length===length&&value.every(Number.isFinite);
-function publicObjectProjection(value,query,pin,reader) {
+function publicObjectProjection(value,query,pin,reader,membership) {
   if(!value||value.id!==query.id||value.world!==query.world||value.kind!=='development-site'||value.scope!=='source-map-development-site-only'||
     value.pin?.sourceRevision!==pin.sourceRevision||value.pin?.sourceGeometryVersion!==pin.sourceGeometryVersion||value.pin?.manifestDigest!==pin.manifestDigest||
     typeof value.districtId!=='string'||value.shardId!==value.districtId||
     !finiteArray(value.geometry?.entrance,2)||!finiteArray(value.geometry?.stopBox,4)||
-    value.geometry.stopBox[2]<=0||value.geometry.stopBox[3]<=0||!Number.isSafeInteger(value.geometry?.tileKey)||value.geometry?.frame!=='world-units') return null;
+    value.candidateMembership!=='sampled-points-consistent'||value.fullFootprintVerified!==false||value.geometry.stopBox[2]<=0||value.geometry.stopBox[3]<=0||!Number.isSafeInteger(value.geometry?.tileKey)||value.geometry?.frame!=='world-units') return null;
   const district=reader.readMapManifest({...query,districtId:value.districtId})?.shards?.[0];
   if(!district||district.cityId!==value.cityId||district.digest!==value.shardDigest)return null;
   const geometry={frame:'world-units',entrance:[...value.geometry.entrance],stopBox:[...value.geometry.stopBox],tileKey:value.geometry.tileKey};
-  if(hash(JSON.stringify(geometry))!==value.geometryDigest)return null;
+  if(hash(JSON.stringify(geometry))!==value.geometryDigest||!membership.checkStopBox({...geometry,declaredDistricts:[district.districtId]}).sampledGeometryVerified)return null;
   // Strict public whitelist. Ignore unexpected owner/room/rights fields, and
   // don't forward arbitrary names or source status strings from adapters.
   return {id:value.id,kind:'development-site',scope:'source-map-development-site-only',
     world:query.world,pin:{...pin},districtId:district.districtId,cityId:district.cityId,
     shardId:district.shardId,shardDigest:district.digest,geometry,geometryDigest:value.geometryDigest,
+    candidateMembership:'sampled-points-consistent',fullFootprintVerified:false,
     sourceMapUse:['civic','residential','retail','healthcare','education','office'].includes(value.sourceMapUse)?value.sourceMapUse:null,
     sourceMapSite:['vacant','derelict','clearing','building','open'].includes(value.sourceMapSite)?value.sourceMapSite:null,
     registeredAddress:null,ownership:null,formalBuildStatus:null,actualCapacity:null,activationEligible:false};
@@ -41,7 +43,7 @@ function publicObjectProjection(value,query,pin,reader) {
 export function createShadowMapHttpHandler(manifest,{authorize,resolveMapObject}={}) {
   if(typeof authorize!=='function') fail('Explicit candidate authorization required');
   const reader=createMapManifestReader(manifest),pin=pinFor(manifest);
-  const world=manifest.world;
+  const world=manifest.world,membership=typeof resolveMapObject==='function'?createCandidateBoundaryLocator(manifest):null;
   return async request=>{
     if(!(request instanceof Request)) return json(400,{error:'invalid-request'});
     const url=new URL(request.url);
@@ -63,7 +65,7 @@ export function createShadowMapHttpHandler(manifest,{authorize,resolveMapObject}
     let value;
     if(kind==='object') {
       if(typeof resolveMapObject!=='function') return json(404,{error:'not-found'});
-      try{value=publicObjectProjection(await resolveMapObject(query),query,pin,reader);}catch{value=null;}
+      try{value=publicObjectProjection(await resolveMapObject(query),query,pin,reader,membership);}catch{value=null;}
       if(!value) return json(404,{error:'unknown-district-or-content'});
       // Object-ID preauthorization must succeed before any entity lookup;
       // then independently recheck the resolved district before disclosure,

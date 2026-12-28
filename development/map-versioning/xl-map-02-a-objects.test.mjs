@@ -5,6 +5,8 @@ import {ruralDistrictShards} from '../../site/city2d-rural-shard-index.js';
 import {region,simulate} from '../../site/city2d-region.js';
 import {expand} from '../../site/city2d-roam.js';
 import {districtSites,developmentEntrance} from '../../site/city2d-development.js';
+import {pixelsPerKm} from '../../site/city2d-grid.js';
+import {createCandidateBoundaryLocator} from './xl-map-02-a-boundary.mjs';
 import {createMapManifest} from './xl-map-02-a-manifest.mjs';
 import {createDevelopmentMapObjectResolver,compareMapObjectRevisions} from './xl-map-02-a-objects.mjs';
 const read=p=>JSON.parse(fs.readFileSync(new URL('../../design/world/'+p,import.meta.url)));
@@ -44,4 +46,28 @@ test('old and shadow revision views require original owner and retain stable ide
  assert.equal(missing,null);
  assert.equal(compareMapObjectRevisions(first,{...same,id:'other'}).status,'identity-mismatch');
  assert.equal(compareMapObjectRevisions(first,{...same,geometryDigest:'changed-fixture'}).status,'source-geometry-or-use-change');
+});
+
+test('candidate geometry changed, overlap or ambiguous boundary cannot silently reuse source district proof',()=>{
+ const id=districtSites[0].id,first=createDevelopmentMapObjectResolver({manifest:base,map,ownerPin:pin(base)}).resolveMapObject({...query(base),id});
+ const locator=createCandidateBoundaryLocator(base);
+ assert.deepEqual(locator.locatePoint(first.geometry.entrance),{status:'unique-candidate-district',districtId:first.districtId});
+ assert.equal(locator.checkStopBox({...first.geometry,declaredDistricts:[first.districtId]}).sampledGeometryVerified,true);
+ const edge=base.shards.find(s=>s.shardId===first.districtId).payload.boundary;
+ const ring=edge.type==='Polygon'?edge.coordinates[0]:edge.coordinates[0][0];
+ assert.equal(locator.locatePoint(ring[0].map(x=>x*pixelsPerKm)).status,'on-administrative-boundary');
+ const moved=structuredClone(input);moved.revision='isolated-moved-district';
+ const feature=moved.boundaries.features.find(f=>f.id===first.districtId);
+ const parts=feature.geometry.type==='Polygon'?[feature.geometry.coordinates]:feature.geometry.coordinates;
+ for(const p of parts)for(const r of p)for(const xy of r){xy[0]+=1000;xy[1]+=1000;}
+ const candidate=createMapManifest(moved);
+ const stale=createDevelopmentMapObjectResolver({manifest:candidate,map,ownerPin:pin(candidate)});
+ assert.equal(stale.resolveMapObject({...query(candidate),id}),null);
+ const overlap=structuredClone(input);overlap.revision='isolated-overlap-district';
+ const other=overlap.boundaries.features.find(f=>f.properties.tier==='district'&&f.id!==first.districtId);
+ const [x,y]=first.geometry.entrance.map(x=>x/pixelsPerKm),e=.001;
+ other.geometry={type:'Polygon',coordinates:[[[x-e,y-e],[x+e,y-e],[x+e,y+e],[x-e,y+e],[x-e,y-e]]]};
+ const overlapping=createMapManifest(overlap),ol=createCandidateBoundaryLocator(overlapping);
+ assert.equal(ol.locatePoint(first.geometry.entrance).status,'ambiguous-candidate-district');
+ assert.equal(createDevelopmentMapObjectResolver({manifest:overlapping,map,ownerPin:pin(overlapping)}).resolveMapObject({...query(overlapping),id}),null);
 });

@@ -7,6 +7,7 @@ import {districtAtKm} from '../../site/city2d-district-infill-geography.js';
 import {pixelsPerKm,national} from '../../site/city2d-grid.js';
 import {seats} from '../../site/city2d-nation-data.js';
 import {createMapManifestReader} from './xl-map-02-a-manifest.mjs';
+import {createCandidateBoundaryLocator} from './xl-map-02-a-boundary.mjs';
 const hash=x=>createHash('sha256').update(JSON.stringify(x)).digest('hex');
 const pinFor=m=>({sourceRevision:m.sourceRevision,sourceGeometryVersion:m.sourceGeometryVersion,manifestDigest:m.manifestDigest});
 const equalPin=(a,b)=>a?.sourceRevision===b.sourceRevision&&a?.sourceGeometryVersion===b.sourceGeometryVersion&&a?.manifestDigest===b.manifestDigest;
@@ -19,11 +20,12 @@ export function createDevelopmentMapObjectResolver({manifest,map,ownerPin}={}) {
   const pin=pinFor(manifest);
   if(!equalPin(ownerPin,pin)) throw Error('Existing map owner pin mismatch');
   const reader=createMapManifestReader(manifest);
-  const queryBase={world:manifest.world,revision:pin.sourceRevision,manifestDigest:pin.manifestDigest};
+  const world=manifest.world,queryBase={world,revision:pin.sourceRevision,manifestDigest:pin.manifestDigest};
   const districts=new Map(reader.readMapManifest(queryBase).shards.map(s=>[s.districtId,s]));
+  const membership=createCandidateBoundaryLocator(manifest);
   return Object.freeze({
     resolveMapObject({id,world,revision,manifestDigest}={}) {
-      if(world!==manifest.world||revision!==pin.sourceRevision||manifestDigest!==pin.manifestDigest) return null;
+      if(world!==queryBase.world||revision!==pin.sourceRevision||manifestDigest!==pin.manifestDigest) return null;
       const site=byDoor.get(id),entrance=developmentEntrance(id);
       if(!site||site.id!==id||entrance?.room!=='street'||!finitePt([entrance.x,entrance.y]))return null;
       const tile=map.at(entrance.x,entrance.y);
@@ -38,9 +40,11 @@ export function createDevelopmentMapObjectResolver({manifest,map,ownerPin}={}) {
       // attributes. They are not a validated whole-building polygon/floor
       // model, and a reserved/vacant site is not a completed building.
       const geometry={frame:'world-units',entrance:[entrance.x,entrance.y],stopBox:[...stop[4]],tileKey:tile.key};
+      const consistency=membership.checkStopBox({...geometry,declaredDistricts:[districtId]});
+      if(!consistency.sampledGeometryVerified)return null;
       return {id,kind:'development-site',scope:'source-map-development-site-only',world,
         pin:{...pin},districtId,cityId:shard.cityId,shardId:shard.shardId,shardDigest:shard.digest,
-        geometry,geometryDigest:hash(geometry),sourceMapUse:lot.use??null,sourceMapSite:lot.site??null,
+        geometry,geometryDigest:hash(geometry),candidateMembership:'sampled-points-consistent',fullFootprintVerified:false,sourceMapUse:lot.use??null,sourceMapSite:lot.site??null,
         registeredAddress:null,ownership:null,formalBuildStatus:null,actualCapacity:null,activationEligible:false};
     }
   });
