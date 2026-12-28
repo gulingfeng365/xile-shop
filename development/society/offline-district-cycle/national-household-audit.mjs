@@ -1,15 +1,19 @@
-// Read-only reconciliation of local v5 receipts. No clock advance, action
+// Read-only reconciliation of local v5/v6 receipts. No clock advance, action
 // replay or reuse of checkout / payroll / provision implementations.
-import {industries} from '../../../site/city2d-jobs.js';
+import {populationIndexInfo} from '../world63-pop-generated-index.mjs';
+import {industries,shiftMs} from '../../../site/city2d-jobs.js';
 import {child,senior,employedFlag,workedFlag} from './national-roster.mjs';
+import {attributes,eligible,entryStatus} from './national-careers.mjs';
 
 const buyer=8,extra=16,rest=32,noFunds=64,noRoute=128;
 const ageMask=child|senior;
 const nat=n=>Number.isSafeInteger(n)&&n>=0;
 function verify(ok,field){if(!ok)throw new Error('household audit: '+field)}
 function vector(a,type,n){verify(a instanceof type&&a.length===n,'vector shape')}
+const origins=new Map(populationIndexInfo().districts.map(d=>[d.district,d.ordinalFirst]));
 const salary=industries.map(s=>s.jobs.map(j=>j.pay));
 const metrics=['population','households','minor','workingAge','retired','employedNow','worked','resting',
+ 'jobseekers','students','inactive','newHires','promotions','transfers','separations','trained',
  'underfunded','unreachable','paidShifts','earned','bought','spent','shoppers','portions','pantry',
  'fedPeople','hungry','unmet','unaffordable','stockGap','soldOut','sharedPortions','donorHomes',
  'giftPacks','residentReturn','relievedHomes','cash'];
@@ -36,28 +40,52 @@ function prices(report,minScarce,maxScarce){
 // Rebuild appointments from occupied seats, not from the employment count.
 // An absent employee occupies a position but contributes no wage.
 function appointments(book,state){
- const {careers:{holders,payroll},events,flags,report}=state;
+ const {careers:{holders,payroll,relief,experience},events,flags,report}=state;
  const {capacity,units,unit,unitSector,role,sector,sites,seats,fixed}=book;
  const occupied=new Uint32Array(units),paid=new Uint32Array(units),active=new Uint8Array(units);
  const wages=new Uint8Array(flags.length),tasks=industries.map(s=>s.jobs.map(()=>0));
- let reserved=0,windows=0,employed=0;
+ const covered=new Uint8Array(flags.length),origin=origins.get(report.district);
+ let reserved=0,windows=0,employed=0,temporary=0;
  for(let r=0;r<capacity;r++){
   if(fixed[r])reserved++;
-  if(!holders[r]){verify(!fixed[r],'missing reserved job');continue}
+  if(!holders[r]){verify(!fixed[r]&&!relief?.[r],'reserved or covered vacancy');continue}
   const i=holders[r]-1,u=unit[r],s=sector[r],j=role[r];
   verify(i<flags.length&&u<units&&sites[r]<book.places.length&&unitSector[u]===s&&
    salary[s]?.[j]&&++occupied[u]<=seats[u]&&!wages[i]&&
    !(flags[i]&ageMask)&&(flags[i]&employedFlag),'duplicate or invalid holder');
   if(fixed[r]||report.day===1)verify(book.assignment[i]===r,'opening appointment');
+  if(relief)verify(!!(events[i]&rest)===((origin+i+report.day)%7===0),'rest rotation');
   employed++;
-  if(!(flags[i]&workedFlag)){wages[i]=1;continue}
-  const shifts=events[i]&extra?2:1;
-  wages[i]=shifts*salary[s][j];
-  paid[u]+=wages[i];
+  // The original appointment survives. Its unworked rest period can
+  // pay only one eligible local substitute, in the holder's own cohort.
+  let worker=i;
+  if(relief?.[r]){
+   worker=relief[r]-1;
+   const catchment=book.places[sites[r]];
+   verify(report.day>1&&!fixed[r]&&[6,7,8,10].includes(s)&&
+    (origin+i+report.day)%7===0&&(origin+worker+report.day)%7!==0&&
+    (events[i]&rest)&&!(events[i]&7)&&!(flags[i]&workedFlag)&&
+    worker>=catchment.first&&worker<book.families[catchment.end]&&
+    !wages[worker]&&!(flags[worker]&(employedFlag|ageMask))&&
+    (flags[worker]&workedFlag)&&!(events[worker]&7),'invalid cover');
+   // Check qualification *before* this shift credited experience. At
+   // the experience cap even this lower bound exceeds every job minimum.
+   const twice=events[worker]&extra,skill=experience[worker]-(twice?2:1);
+   const trip=book.commute.plan(sites[r],s,u,i%4,sites[r]);
+   verify(entryStatus(worker,origin,report.day)===0&&eligible(attributes(worker,skill,origin),s,j)&&
+    trip.reachable&&(!twice||trip.arrive+shiftMs/60000<=20*60),'cover qualification or route');
+   wages[i]=1;
+   covered[worker]=1+i%4;
+   temporary++;
+  }
+  if(!(flags[worker]&workedFlag)){wages[worker]=1;continue}
+  const shifts=events[worker]&extra?2:1;
+  wages[worker]=shifts*salary[s][j];
+  paid[u]+=wages[worker];
   active[u]=Math.max(active[u],shifts);
   tasks[s][j]+=shifts;
  }
- verify(reserved===report.reserved&&employed===report.employedNow&&
+ verify((relief?report.temporary:0)===temporary&&reserved===report.reserved&&employed===report.employedNow&&
   (report.day!==1||employed===book.posts),'appointment counts');
  for(let u=0;u<units;u++){
   verify(paid[u]===payroll[u],'unit payroll');
@@ -69,7 +97,7 @@ function appointments(book,state){
  });
  verify(report.tasks.length===tasks.length&&report.produced===
   Math.min(shifts[10]*24,shifts[8]*32,shifts[7]*16,shifts[6]*12),'production');
- return {wages,windows,retailShifts:shifts[6]};
+ return {wages,windows,covered,temporary,retailShifts:shifts[6]};
 }
 
 // Reconcile funds after freight, pay, tax and distribution of shop proceeds.
@@ -112,7 +140,7 @@ function employers(book,state,prior,windows,retailShifts,returnSlots){
  const eligible=new Uint8Array(book.capacity),batches=Math.floor(r.produced/2);
  let worked=0,made=0,collectible=0;
  for(let rank=0;rank<book.capacity;rank++){
-  const i=holders[rank]-1;
+  const i=(state.careers.relief?.[rank]||holders[rank])-1;
   if(book.sector[rank]!==6||i<0||!(state.flags[i]&workedFlag))continue;
   worked+=state.events[i]&extra?2:1;
   const end=Math.floor(worked*batches/retailShifts),u=book.unit[rank];
@@ -138,11 +166,17 @@ function employers(book,state,prior,windows,retailShifts,returnSlots){
 export function auditDistrict(d,book,state,before={}){
  const {report:r,flags,events,pressure,cash,pantry,careers,receipts}=state;
  const {families,places,units,capacity}=book,n=d.population,homes=families.length-1;
- verify(r.policy==='c38-local-day-v5'&&r.district===d.district&&r.city===d.city&&
+ const v6=r.policy==='c38-local-day-v6';
+ verify((v6||r.policy==='c38-local-day-v5')&&r.district===d.district&&r.city===d.city&&
   nat(r.day)&&r.day>0&&(state.day===undefined||state.day===r.day)&&r.population===n&&
   r.households===homes&&r.units===units&&r.jobs===capacity&&r.employed===book.posts&&
   r.places.length===places.length&&d.places.length===places.length&&families[0]===0&&
-  families[homes]===n&&receipts,'v5 scope');
+  families[homes]===n&&receipts,'v5/v6 scope');
+ if(v6){
+  vector(careers.relief,Uint32Array,capacity);
+  vector(careers.experience,Uint8Array,n);
+ }
+ else verify(careers.relief===undefined,'legacy cover');
  const {packs,spent,benefits,shared,taxByUnit}=receipts;
  for(const a of [flags,events,pressure])vector(a,Uint8Array,n);
  for(const a of [packs,spent,pantry])vector(a,Uint8Array,homes);
@@ -158,8 +192,9 @@ export function auditDistrict(d,book,state,before={}){
   vector(before.pantry,Uint8Array,homes);
   vector(before.funds,Float64Array,units);
  }
- const {wages,windows,retailShifts}=appointments(book,state);
+ const {wages,windows,retailShifts,covered,temporary}=appointments(book,state);
  const hardship=Object.fromEntries(hardshipKeys.map(k=>[k,0])),district=empty();
+ let temporaryShifts=0,temporaryEarned=0;
  let seen=0,openingCash=0,minimum=Infinity,highest=0,returnSlots=0;
  let minScarce=0,maxScarce=0,doubles=0,priorPantry=0;
  for(let k=0;k<places.length;k++){
@@ -169,34 +204,54 @@ export function auditDistrict(d,book,state,before={}){
    place.population===families[end]-first&&place.employed===closing.employed,'settlement boundary');
   seen=end;
   const a=empty(),shifts=[0,0,0,0];
-  let received=0;
+  let received=0,localCover=0;
   for(let h=home;h<end;h++){
    const start=families[h],last=families[h+1],size=last-start;
    verify(size>=1&&size<=4&&nat(cash[h]),'household');
-   let salary=0,peopleAtWork=0,eaten=0,need=2*size,unfed=0,twice=false;
+   let salary=0,appointmentsInHome=0,eaten=0,need=2*size,unfed=0,twice=false;
    let long=0,shopper=-1;
    for(let i=start;i<last;i++){
     const f=flags[i],e=events[i],age=f&ageMask,meals=f>>4;
     const assigned=!!(f&employedFlag),working=!!(f&workedFlag),absence=e&(rest|noFunds|noRoute);
-    verify(age===(book.flags[i]&ageMask)&&assigned===!!wages[i]&&working===(wages[i]>1)&&
+    verify(age===(book.flags[i]&ageMask)&&(assigned||!!covered[i])===!!wages[i]&&working===(wages[i]>1)&&
      (!age||!assigned)&&(!(e&extra)||working),'resident state');
     if(age===child){a.minor++;need--}
     else if(age===senior)a.retired++;
     else a.workingAge++;
-    if(assigned){
-     a.employedNow++;
-     peopleAtWork++;
+    const event=e&7;
+    if(assigned||covered[i]){
+     if(assigned){
+      verify(event<=3,'holder event');
+      if(event===1)a.newHires++;
+      if(event===2)a.promotions++;
+      if(event===3)a.transfers++;
+      a.employedNow++;
+      appointmentsInHome++;
+     }else{
+      localCover++;
+      temporaryShifts+=e&extra?2:1;
+      temporaryEarned+=wages[i];
+     }
      if(working){
       salary+=wages[i];
       a.worked++;
       a.paidShifts++;
       if(e&extra){doubles++;a.paidShifts++}
-      shifts[i%4]++;
+      shifts[covered[i]?covered[i]-1:i%4]++;
      }else if(absence===rest)a.resting++;
      else if(absence===noFunds)a.underfunded++;
      else if(absence===noRoute)a.unreachable++;
      else verify(false,'absent shift');
-    }
+    }else if(!age){
+     verify(!event||event>=4,'seeker event');
+     if(event===6)a.students++;
+     else if(event===7)a.inactive++;
+     else{
+      a.jobseekers++;
+      if(event===4)a.separations++;
+      if(event===5)a.trained++;
+     }
+    }else verify(!event,'non-worker event');
     verify(!absence||assigned&&!working,'conflicting attendance');
     if(e&buyer){
      verify(age!==child&&shopper<0,'multiple or underage buyers');
@@ -254,7 +309,7 @@ export function auditDistrict(d,book,state,before={}){
      if(benefits[h])hardship.longBenefitOnly+=long;
      else hardship.longWithNoIncome+=long;
     }
-    if(peopleAtWork)hardship.longWithJob+=long;
+    if(appointmentsInHome)hardship.longWithJob+=long;
     else hardship.longWithoutJob+=long;
     // Current household shortfall only. No historical reason is inferred
     // from a streak in the current checkpoint.
@@ -268,6 +323,9 @@ export function auditDistrict(d,book,state,before={}){
    a.unaffordable+=missing-gap;a.stockGap+=gap;a.soldOut+=unavailable;
    a.residentReturn+=benefits[h];a.relievedHomes+=+(benefits[h]>0);
   }
+  verify((v6?closing.temporary:0)===localCover&&
+   a.employedNow+localCover===a.worked+a.resting+a.underfunded+a.unreachable&&
+   a.employedNow+localCover+closing.jobseekers+closing.students+closing.inactive===a.workingAge,'work categories');
   verify(a.sharedPortions===received&&shifts.every((x,i)=>x===closing.shifts[i]),'local exchange or cohort');
   for(const key of metrics){
    verify(a[key]===closing[key],'settlement '+key);
@@ -280,7 +338,7 @@ export function auditDistrict(d,book,state,before={}){
  prices(r,minScarce,maxScarce);
  employers(book,state,before.funds,windows,retailShifts,returnSlots);
  const counts={districts:1,settlements:places.length,people:n,units,employed:r.employedNow,
-  singleShifts:r.worked-doubles,doubleShifts:doubles,productionTax:r.productionTax,
+  temporary,temporaryShifts,temporaryEarned,singleShifts:r.worked-doubles,doubleShifts:doubles,productionTax:r.productionTax,
   businessCash:r.businessCash,inventory:r.inventory,openingPantry:priorPantry,...district,...hardship};
  return {day:r.day,district:r.district,verifiedBefore,counts};
 }

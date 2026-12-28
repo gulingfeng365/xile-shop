@@ -5,10 +5,11 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {markets} from '../../../site/city2d-employment.js';
 import {industries} from '../../../site/city2d-jobs.js';
-import {openingRoster,workedFlag} from './national-roster.mjs';
+import {populationIndexInfo} from '../world63-pop-generated-index.mjs';
+import {openingRoster,workedFlag,employedFlag} from './national-roster.mjs';
 import {planWorksites} from './national-worksites.mjs';
 import {incomeByDistrict,initialSavings} from './national-savings.mjs';
-import {startCareers} from './national-careers.mjs';
+import {startCareers,attributes,eligible,entryStatus} from './national-careers.mjs';
 import {openNationalWorkday} from './national-workday.mjs';
 import {censusStore} from './national-store.mjs';
 import {nationalLayout} from './national-layout.mjs';
@@ -74,10 +75,18 @@ test('audit every resident, household and unit from two isolated, committed dist
   }
   assert.deepEqual(audit(before),full);
 
+  // The same opening day also reconciles without the v6 coverage vector.
+  const legacy=structuredClone(state);
+  legacy.report.policy='c38-local-day-v5';
+  delete legacy.careers.relief;
+  for(const p of [legacy.report,...legacy.report.places])delete p.temporary;
+  assert.deepEqual(auditDistrict(d,book,legacy,before),full);
+
   // Synthetic streak counters test the reporting split, not a claim
-  // about the previous six dates of this one-day fixture.
-  report.day=state.day=7;
-  for(const p of report.places)p.day=7;
+  // about the previous dates of this one-day fixture. The same
+  // weekday preserves the original rest rotation.
+  report.day=state.day=8;
+  for(const p of report.places)p.day=8;
   for(let i=0;i<state.pressure.length;i++)if(state.pressure[i])state.pressure[i]=7;
   const c=audit().counts;
   assert.ok(c.longHungry>0);
@@ -87,6 +96,45 @@ test('audit every resident, household and unit from two isolated, committed dist
   assert.equal(c.longWithoutWages,c.longWithNoIncome+c.longBenefitOnly);
   assert.equal(c.longHungry,c.longWithJob+c.longWithoutJob);
   assert.equal(c.longHungry,c.longBudgetOnly+c.longStockOnly+c.longMixed);
+
+  // Synthetic substitution on a paid local shift. Keep the original
+  // worker, cohort and wages but appoint a resting resident to the post.
+  const {flags}=state,origin=populationIndexInfo().districts[0].ordinalFirst;
+  const available=new Map();
+  for(const [k,p] of book.places.entries()){
+   for(let j=p.first;j<book.families[p.end];j++){
+    if(!(flags[j]&15)&&!(events[j]&7)&&(origin+j+8)%7===0)available.set(k*4+j%4,j);
+   }
+  }
+  const rank=careers.holders.findIndex((id,r)=>{
+   const w=id-1,s=book.sector[r],j=book.role[r],place=book.places[book.sites[r]];
+   const skill=careers.experience[w]-(events[w]&16?2:1);
+   return !book.fixed[r]&&[6,7,8,10].includes(s)&&(flags[w]&workedFlag)&&
+    !entryStatus(w,origin,8)&&eligible(attributes(w,skill,origin),s,j)&&
+    w>=place.first&&w<book.families[place.end]&&available.has(book.sites[r]*4+w%4);
+  });
+  assert.ok(rank>=0);
+  const w=careers.holders[rank]-1,k=book.sites[rank],original=available.get(k*4+w%4);
+  careers.holders[rank]=original+1;
+  careers.relief[rank]=w+1;
+  flags[w]&=~employedFlag;
+  flags[original]|=employedFlag;
+  events[original]|=32;
+  for(const r of [report,report.places[k]]){
+   r.temporary++;r.resting++;r.jobseekers--;
+  }
+  const coverage=audit(before).counts;
+  assert.equal(coverage.temporary,1);
+  assert.equal(coverage.temporaryShifts,events[w]&16?2:1);
+  assert.equal(coverage.temporaryEarned,coverage.temporaryShifts*industries[book.sector[rank]].jobs[book.role[rank]].pay);
+  assert.equal(coverage.earned,c.earned);
+  assert.equal(coverage.employedNow,c.employedNow);
+  corrupt(careers.relief,rank,original+1,/invalid cover/);
+  corrupt(events,original,events[original]&~32,/rest rotation/);
+  corrupt(events,w,events[w]|6,/invalid cover/);
+  corrupt(careers.experience,w,0,/qualification/);
+  corrupt(flags,w,flags[w]|employedFlag,/invalid cover/);
+  corrupt(report.places[k],'temporary',0,/work categories/);
  }
  const all=summarizeAudits(rows);
  assert.equal(all.counts.districts,2);
