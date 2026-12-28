@@ -3,6 +3,7 @@
 import {cabLegs} from './city2d-cab-route.js';
 import {cabFareConfirmed} from './city2d-cab-dispatch.js';
 import {readPublicClock} from './city2d-world-calendar.js';
+import {cabDoorGeometry} from './city2d-cab-physical.js';
 const scopeOk=s=>typeof s==='string'&&/^[a-f0-9]{64}$/.test(s);
 const finite=n=>Number.isFinite(n)&&n>=0;
 const instance=id=>typeof id==='string'&&/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(id);
@@ -20,7 +21,8 @@ function verifiedPlan(plan,leg){
 export function cabMapFrame({journey:q,receipt,generation,scope,currentScope,clock,previous=null}){
  if(!scopeOk(scope)||scope!==currentScope||!q||![0,1].includes(q.index)||q.generation!==generation||
    !Number.isSafeInteger(generation)||generation<1||!['waiting','riding'].includes(q.state)||!instance(q.vehicleId)||
-   q.from!==cabLegs[q.index].name||q.to!==cabLegs[1-q.index].name||typeof q.id!=='string'||!q.id)return null;
+   q.from!==cabLegs[q.index].name||q.to!==cabLegs[1-q.index].name||typeof q.id!=='string'||!q.id||
+   !cabDoorGeometry(q.index,q.boardDoor)||!cabDoorGeometry(1-q.index,q.exitDoor))return null;
  const time=readPublicClock(clock);if(!time||time.paused)return null;
  const riding=q.state==='riding',leg=cabLegs[riding?q.index:1-q.index],plan=q.plan;
  if(!verifiedPlan(plan,leg)||time.phase<plan.depart||
@@ -42,7 +44,8 @@ export function cabMapFrame({journey:q,receipt,generation,scope,currentScope,clo
  const ready=time.phase>=plan.until;
  return {id:q.id,vehicleId:q.vehicleId,scope,generation,motionMs:time.phase,state:q.state,vehicle,ready,
   passenger:riding?{x:vehicle.x,y:vehicle.y,aboard:true}:null,
-  exit:riding&&ready?{from:[vehicle.x,vehicle.y],to:[cabLegs[1-q.index].point.x,cabLegs[1-q.index].point.y]}:null};
+  pickup:!riding&&ready?{x:q.boardDoor.x,y:q.boardDoor.y}:null,
+  exit:riding&&ready?{from:[vehicle.x,vehicle.y],to:[q.exitDoor.x,q.exitDoor.y]}:null};
 }
 // The host must walk/sweep the final door connector with existing shared
 // geometry. Failure does not invent a new landing point or skip arrival.
