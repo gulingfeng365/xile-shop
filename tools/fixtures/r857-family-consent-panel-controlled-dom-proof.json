@@ -1,0 +1,16 @@
+{
+  "nativeResult": {
+    "chunk_id": "e8e419",
+    "wall_time_seconds": 0.162499538,
+    "exit_code": 0,
+    "original_token_count": 63,
+    "output": "(node:2) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\nLAZY CONSENT UI PASS: explicit GET and checkbox POST, abort old role, 404 not open\n"
+  },
+  "controlledDomOnly": true,
+  "oneEnrollmentGetOnMount": true,
+  "otherRequestsLazy": true,
+  "checkboxRequired": true,
+  "staleRoleAborted": true,
+  "unsupportedRouteShownNotOpen": true,
+  "officialBrowserAcceptance": false
+}
