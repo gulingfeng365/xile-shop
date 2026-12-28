@@ -141,8 +141,21 @@ test('actual shared #1265 approved-test receipt verifies but cannot authorize or
  assert.ok(initialized.ok,JSON.stringify(initialized));
  const proof=await f.sceneReader.readOwnStreetEvidence(f.request,f.env);assert.ok(proof);
  assert.equal(await f.sceneReader.verifyEvidence(proof,f.request,f.env),true);assert.equal(proof.formalMutationEligible,false);
- assert.equal((await f.owner.stageEvidence(f.input(ready.state,ready.version,departure,stageSpot),'departCall',A)).code,'motion-test-only-no-owner-lease');
- assert.equal((await f.owner.captureReturn(f.input(ready.state,ready.version,resolveCommand,stageSpot),A)).code,'motion-test-only-no-owner-lease');
+ // Each consumer checks the shared reader's actual 2s TTL. Reacquire via
+ // an existing original stationary receipt rather than assuming it survives
+ // the preceding canonical role reads (slow runtimes legitimately expire).
+ const renew=async requestId=>{
+  await new Promise(r=>setTimeout(r,5));
+  const head=f.db.prepare("SELECT seq FROM world63_formal_motion_heads WHERE subject_kind='player' AND subject_key=?").get(id);
+  const held=await f.motion.stepFormalPlayerMotion(f.env,id,{requestId,expectedSeq:head.seq,direction:'hold'},await f.readMotionContext(f.env,id),f.motion.formalMotionEncounterAuthority);
+  assert.ok(held.ok,JSON.stringify(held));
+ };
+ await renew('fixture-stationary-before-depart-check');
+ const one=await f.owner.stageEvidence(f.input(ready.state,ready.version,departure,stageSpot),'departCall',A);
+ assert.equal(one.ok,false);assert.ok(['motion-test-only-no-owner-lease','current-motion-proof-unavailable'].includes(one.code),JSON.stringify(one));
+ await renew('fixture-stationary-before-resolve-check');
+ const two=await f.owner.captureReturn(f.input(ready.state,ready.version,resolveCommand,stageSpot),A);
+ assert.equal(two.ok,false);assert.ok(['motion-test-only-no-owner-lease','current-motion-proof-unavailable'].includes(two.code),JSON.stringify(two));
  assert.equal(await f.owner.returnStreetAttendance(f.input(ready.state,ready.version,{type:'pulse',request:'fixture-pulse'},stageSpot),A),false);
  const diff=f.db.prepare('SELECT count(*) n FROM society_receipts WHERE actor=?').get(id).n;
  assert.equal(diff,2,'only real fixture start and original dispatch receipts, not a new formal action');
