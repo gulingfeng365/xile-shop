@@ -458,7 +458,10 @@ function admittedScope(lanes, {depth,head,checks}) {
 export async function readStatisticsCohortPage(db, approvedRanges, territoryId='YD',trackCursor=false) {
   const lanes=planFor(territoryId,approvedRanges);
   let state;
-  try {state=await snapshot(db,lanes,trackCursor)}
+  try {
+    state=trackCursor && approvedRanges===national && territoryId==='YD'
+      ? await currentNational(db,lanes) : await snapshot(db,lanes,trackCursor);
+  }
   catch {state={depth:0,issue:'source-unavailable'}}
   const summary=summarize(territoryId,lanes,state);
   summary.children=territories.filter(t=>t.parentId===territoryId).map(t=>summarize(t.id,lanes,state));
@@ -585,4 +588,91 @@ export function createNationalCohortRollup(approvedRanges, partitionsPerPage=max
       }
     }
   });
+}
+
+// An isolate keeps one verified 600k projection per database. Only append-only
+// receipt stages are reused. Current duty, motion and balances always run
+// against their own time window, even on a cache hit.
+const projections=new WeakMap();
+const activityIndex=tables.slice(0,3).flat().length;
+const deltaLimit=8192;
+function compactCheck({level,count,issue,tick,state}) {
+  if(!state)return {level,count,issue};
+  const {stateId,n,adultCount,reserveCount}=state;
+  return {level,count,issue,tick,state:{stateId,n,adultCount,reserveCount}};
+}
+
+async function advance(db,lanes,prior) {
+  if(!prior || prior.depth!==4 || prior.checks.length!==lanes.length)return null;
+  const rows=await db.prepare(trackedHeadSQL(4)).all();
+  if(!rows.success || rows.results.length!==1)return null;
+  const head=rows.results[0],old=prior.head;
+  const scopeHash=await compactIdentityReviewScopeHash(head);
+  if(!scopeHash || scopeHash!==await compactIdentityReviewScopeHash(old) ||
+    head.minVersion!==old.minVersion || !nat(head.worldMs) || !nat(head.worldVersion) || (head.tick!==null && !nat(head.tick)) ||
+    head.worldMs<old.worldMs || head.worldVersion<old.worldVersion || (head.tick===null)!==(old.tick===null) || head.tick<old.tick)return null;
+  const before=JSON.parse(old.frontier),after=JSON.parse(head.frontier);
+  if(before.length!==12 || after.length!==12 || after.some((v,i)=>i!==activityIndex && v!==before[i]))return null;
+  const lo=before[activityIndex]??0,hi=after[activityIndex]??0;
+  if(!nat(lo)||!nat(hi)||hi<lo||hi-lo>deltaLimit)return null;
+  const cursor=receiptCursor(scopeHash,head,4);
+  const next={head,cursor,depth:4,checks:prior.checks,verified:0};
+  if(lo===hi)return next;
+  const changes=await db.prepare('SELECT rowid AS seq,state_id FROM world63_pop_activity_tick_v1 WHERE rowid>? AND rowid<=? ORDER BY rowid LIMIT 8192').bind(lo,hi).all();
+  if(!changes.success || changes.results.length!==hi-lo ||
+     changes.results.some((v,i)=>v.seq!==lo+i+1 || !digest(v.state_id)))return null;
+  const ids=new Set(changes.results.map(x=>x.state_id));
+  const changed=[];
+  for(let i=0;i<lanes.length;i++)if(ids.has(prior.checks[i].state?.stateId))changed.push(i);
+  next.checks=prior.checks.slice();
+  for(let i=0;i<changed.length;i+=maxPartitions){
+    const indexes=changed.slice(i,i+maxPartitions);
+    const update=await snapshot(db,indexes.map(k=>lanes[k]),true);
+    if(update.cursor!==cursor)throw Error('changed during incremental read');
+    indexes.forEach((k,j)=>{next.checks[k]=compactCheck(update.checks[j])});
+  }
+  next.verified=changed.length;
+  return next;
+}
+
+async function currentNational(db,lanes) {
+  let state;
+  try {state=await advance(db,lanes,projections.get(db))} catch {}
+  if(!state)state=await snapshot(db,lanes,true);
+  if(state.depth===4 && state.cursor && !state.checks.some(c=>c.issue)){
+    projections.set(db,{...state,checks:state.checks.map(compactCheck)});
+  }else projections.delete(db);
+  return state;
+}
+
+// Trusted expansion only. Retain compact partition counts in memory, scoped to
+// a single verified plan and connection. Publish only after a final cursor check.
+export function createIncrementalNationalStatistics(db,approvedRanges) {
+  const lanes=[];
+  for(const page of nationalPages(approvedManifest(approvedRanges),maxPartitions))
+    lanes.push(...planFor('YD',page));
+  let prior,busy=false;
+  return async function refresh(){
+    if(busy)throw Error('refresh already in progress');
+    busy=true;
+    try{
+      let state=await advance(db,lanes,prior);
+      if(!state){
+        for(let start=0;start<lanes.length;start+=maxPartitions){
+          const part=await snapshot(db,lanes.slice(start,start+maxPartitions),true);
+          if(!part.cursor || (state && state.cursor!==part.cursor))throw Error('cohort cursor changed');
+          state??={depth:part.depth,head:part.head,cursor:part.cursor,checks:[],verified:lanes.length};
+          state.checks.push(...part.checks.map(compactCheck));
+        }
+      }
+      const end=await db.prepare(trackedHeadSQL(state.depth)).all();
+      if(!end.success || end.results.length!==1 || receiptCursor(await compactIdentityReviewScopeHash(end.results[0]),
+         end.results[0],state.depth)!==state.cursor)throw Error('cohort cursor changed');
+      const summary=finalize(accumulateReport('YD',lanes,state));
+      prior=summary.issues.length?undefined:state;
+      return {summary,worldMs:state.head.worldMs,worldVersion:state.head.worldVersion,
+        verifiedPartitions:state.verified,reusedPartitions:lanes.length-state.verified};
+    }catch(error){prior=undefined;throw error}
+    finally{busy=false}
+  };
 }
