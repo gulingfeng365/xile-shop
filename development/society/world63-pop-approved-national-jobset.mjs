@@ -16,6 +16,12 @@ const brands=new WeakMap(),jobPinBrands=new WeakSet(),nationalPinBrands=new Weak
 export const isVerifiedNationalJobSetPin=pin=>nationalPinBrands.has(pin);
 export const isVerifiedNationalHistoricalJobPin=pin=>jobPinBrands.has(pin);
 export const nationalJobSetDigest=(plan,items)=>sha([mode,plan.manifestDigest,plan.pilotScopeDigest,items.map(x=>[x.planDigest,x.scopeRaw])]);
+// Signed snapshot is a lower bound for authentic current committed heads,
+// not a live lock. The immutable scope cutoff remains separately exact.
+// A version cannot keep its number while changing its committed cursor.
+export const nationalCommittedHeadAtOrAfter=(head,pin)=>same(head,pin,['epochId','epochAt','clockRevision'])&&N(pin?.worldVersion,2)&&N(pin?.processedWorldMs,1)&&N(head?.worldVersion,pin.worldVersion)&&N(head?.processedWorldMs,pin.processedWorldMs)&&(head.worldVersion>pin.worldVersion||head.processedWorldMs===pin.processedWorldMs);
+
+
 function pinOK(pin,plan,now){
  return Object.isFrozen(pin)&&strict(pin,pinKeys)&&pin.mode===mode&&pin.verified===true&&pin.verifiedFormalDatabase===true&&pin.simulationOnly===true&&pin.authorizesActualActivity===false&&
  [pin.planDigest,pin.jobSetDigest,pin.pilotScopeDigest,pin.formalDatabaseHash,pin.sourcePlanDigest].every(H)&&pins.slice(2).every(k=>H(pin[k]))&&
@@ -92,7 +98,7 @@ export function createBoundedNationalDispatch({readDueHints,runOriginalQueue,now
   if(authority!==nationalBoundedDispatchAuthority||!b||!env||env.WORLD63_POP_ACTIVITY_INCREMENTAL_SCOPE||typeof readDueHints!=='function'||typeof runOriginalQueue!=='function'||now()>=b.pin.expiresRealMs)return fail('national-dispatch-unavailable');
   try{
    const h=await readDueHints(env,cursor,b.pin);
-   if(!h?.ok||h.hintsOnly!==true||h.rightsAuthority!==false||h.activityWrites!==0||!Array.isArray(h.hints)||h.hints.length>8||!same(h.head,b.pin,['epochId','epochAt','worldVersion','processedWorldMs','clockRevision']))return fail('due-hints-unverified');
+   if(!h?.ok||h.hintsOnly!==true||h.rightsAuthority!==false||h.activityWrites!==0||!Array.isArray(h.hints)||h.hints.length>8||!nationalCommittedHeadAtOrAfter(h.head,b.pin))return fail('due-hints-unverified');
    const hint=h.hints.find(v=>N(v.earliestSelectedDueWorldMs)&&v.earliestSelectedDueWorldMs<=b.pin.committedCutoff&&pickApprovedNationalJob(set,v,now()));
    if(!hint)return {...fail('no-approved-due-job'),nextCursor:h.cursor??null};
    const job=pickApprovedNationalJob(set,hint,now());if(!job)return fail('due-scope-revoked-or-expired');
@@ -120,7 +126,7 @@ export function createParallelNationalDispatch({readDueHints,runOriginalQueue,no
   try{
    while(rounds<maxRounds&&scans<24&&now()-start<maxWallMs&&now()<b.pin.expiresRealMs){
     const previous=next;scans++;
-    const h=await readDueHints(env,next,b.pin);if(!h?.ok||h.hintsOnly!==true||h.rightsAuthority!==false||h.activityWrites!==0||!Array.isArray(h.hints)||h.hints.length>8||!same(h.head,b.pin,['epochId','epochAt','worldVersion','processedWorldMs','clockRevision']))return stop('national-due-window-unverified');
+    const h=await readDueHints(env,next,b.pin);if(!h?.ok||h.hintsOnly!==true||h.rightsAuthority!==false||h.activityWrites!==0||!Array.isArray(h.hints)||h.hints.length>8||!nationalCommittedHeadAtOrAfter(h.head,b.pin))return stop('national-due-window-unverified');
     next=h.cursor??null;
     const selected=[],districts=new Set(),ids=new Set();
     for(const hint of h.hints){if(selected.length>=maxJobs)break;
