@@ -115,7 +115,12 @@
     "playerTargetWithin420": true,
     "playerTargetWithin1500": true,
     "sameDistrict": true,
-    "sameCity": true
+    "sameCity": true,
+    "admittedOriginDistrictMatch": {
+      "player": true,
+      "target": true,
+      "actualGeneratedRangeMatches": 1
+    }
   },
   "candidateHashes": {
     "motion": "d9d3cc11af3d6849034234c0f4853919951b7c2477387c9d77bb79ee6a94cafc",
@@ -133,5 +138,12 @@
     "syntheticAuthAndIdentityFixture": true,
     "officialRuntime": false
   },
-  "productionWrites": 0
+  "productionWrites": 0,
+  "combinedGuardCandidate": {
+    "old": "c054e5a6943c88160eec3cfce867e9b69f94a54fc0eade8214484dd69c6f8634",
+    "new": "ec6ef4085b7d1b6b4e0ffe8e800e966a978e50d636e1a3664edf8ff85f3551f7",
+    "keepsRoutine": true,
+    "originalStaticMarker": true,
+    "newNpcMarker": true
+  }
 }
