@@ -214,9 +214,18 @@ export function host({scenario,n,extend,storm=false}){
   }
   if(t0&&t>=t0&&t<t0+duration)stats.perStage[stage].tick.add(now()-t);
  }
- const timer=setInterval(step,8);
+ // Give the event loop an actual I/O window AFTER expensive sweeps.
+ // An overdue repeating timer can otherwise run at every poll, starving
+ // the accept queue while the existing sessions continue to look healthy.
+ let timer=null;
+ function schedule(){
+  if(closing)return;
+  step();
+  if(!closing)timer=setTimeout(schedule,7);
+ }
+ timer=setTimeout(schedule,7);
  function close(){
-  closing=true;clearInterval(timer);
+  closing=true;clearTimeout(timer);
   const counters={},driving={};let count=0,remaining=0;
   for(const {region:r,npcs,batch,cars} of areas.values()){
    for(const [key,value] of Object.entries(cars.stats))driving[key]=(driving[key]||0)+value;

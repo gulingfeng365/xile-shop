@@ -19,6 +19,8 @@ const totals={connections:0,opens:0,full:0,disconnects:{},resets:{},errors:{},up
  attempts:0,retransmit:0,peakBuffered:0,peakOnline:0,wireFrames:0,late:0};
 let start=0,duration=0,online=0,ending=false,ready=false;
 const clients=[];
+const handshakes=Object.fromEntries(['warmup',...phaseList(scenario),'drain'].map(k=>[k,{
+ ...metrics(['opened','tcp','hello','ready','timeout']),began:0,waiting:0,peak:0,timeouts:0,failures:{}}]));
 const step=t=>mode(scenario,t-start,duration);
 const run=t=>start&&t>=start&&t<start+duration;
 function issue(o,k){o[k]=(o[k]||0)+1}
@@ -41,10 +43,28 @@ function transit(){
 }
 const business=mixes[scenario]?purchases({scenario,roster,port,token,origin,transit}):null;
 function socket(i){
+ const begin=now(),band=!start?'warmup':run(begin)?step(begin):'drain',stats=handshakes[band];
+ stats.began++;stats.waiting++;stats.peak=Math.max(stats.peak,stats.waiting);
+ let settled=false,stage='init',opened;
+ function settle(reason){
+  if(settled)return;
+  settled=true;stats.waiting--;
+  if(reason){
+   issue(stats.failures,stage+'/'+reason);
+   if(reason==='timeout'){stats.timeouts++;stats.timeout.add(now()-begin)}
+  }else{
+   stats.ready.add(now()-begin);stats.hello.add(now()-opened);
+  }
+ }
  const upstream=transit(),downstream=transit();
- const raw=new WS('ws://127.0.0.1:'+port+PATH,{origin,headers:{cookie:'fixture='+token[i]},perMessageDeflate:false});
+ const raw=new WS('ws://127.0.0.1:'+port+PATH,{origin,headers:{cookie:'fixture='+token[i],'x-fixture-opened':String(begin)},perMessageDeflate:false,
+  finishRequest(req){
+   req.on('socket',s=>{stage='socket';s.once('connect',()=>{
+    stage='tcp';stats.tcp.add(now()-begin);
+   })});req.end();
+  }});
  totals.connections++;
- const link={
+ const link={settle,
   get bufferedAmount(){return raw.bufferedAmount},
   send(data){
    const bytes=Buffer.byteLength(data);
@@ -52,7 +72,7 @@ function socket(i){
   },close(){if(raw.readyState<=1)raw.close()},
   drop(){raw.terminate()}
  };
- raw.on('open',()=>{totals.opens++;raw.setNoDelay?.(true);link.onopen?.({})});
+ raw.on('open',()=>{stage='ws';opened=now();stats.opened.add(opened-begin);totals.opens++;raw.setNoDelay?.(true);link.onopen?.({})});
  raw.on('message',bytes=>{
   const at=now();totals.down+=bytes.length;totals.wireFrames++;
   downstream(at,()=>link.onmessage?.({data:bytes.toString()}));
@@ -64,6 +84,7 @@ function socket(i){
 
 function client(i){
  const role=roster[i],mate=code(i^1);
+ let flight=null;
  let live=false,next=0,lastMode='',sample=null,farAt=0,offline=0,turn=null,oldInput=null,dropped=false;
  function endTurn(reason){
   if(turn&&!turn.remote){
@@ -72,8 +93,9 @@ function client(i){
   }
   turn=null;
  }
- const ch=new Channel({open:()=>socket(i),authorized:()=>!ending,check:validView,now,rand,mode:'display',
+ const ch=new Channel({open:()=>flight=socket(i),authorized:()=>!ending,check:validView,now,rand,mode:'display',
   onReset(reason){
+   flight?.settle(reason);
    if(live){online--;live=false;if(!ending)offline=now()}
    endTurn('reset');sample=null;oldInput=null;farAt=0;
    if(!ending){
@@ -84,7 +106,7 @@ function client(i){
   onError:reason=>issue(totals.errors,reason),
   onExtension:(q,t)=>business?.receive(i,q,t)===true,
   onFrame(q,view,at){
-   if(q.type==='full')totals.full++;
+   if(q.type==='full'){flight?.settle(null);totals.full++}
    if(!live){
     live=true;online++;totals.peakOnline=Math.max(totals.peakOnline,online);
     if(online===n&&!ready){ready=true;parentPort.postMessage({type:'ready'})}
@@ -187,7 +209,7 @@ parentPort.on('message',q=>{
    if(v.turns!==v.observed+v.missed+v.unavailable+v.cutoff+v.reset)throw Error('turn coverage');
   }
   parentPort.postMessage({type:'summary',report:JSON.parse(JSON.stringify({
-   ...totals,online,unresolved,min,max,byPhase,commerce:business?.summary(),cpuUs:process.threadCpuUsage()
+   ...totals,handshakes,online,unresolved,min,max,byPhase,commerce:business?.summary(),cpuUs:process.threadCpuUsage()
   }))});
  }
  if(q.type==='end'){

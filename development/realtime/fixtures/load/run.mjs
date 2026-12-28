@@ -9,7 +9,7 @@ import {randomUUID} from 'node:crypto';
 import {setTimeout as delay} from 'node:timers/promises';
 import {PATH} from '../../src/protocol.mjs';
 import {host} from './host.mjs';
-import {now,slots,mixes} from './scenarios.mjs';
+import {now,slots,mixes,metrics} from './scenarios.mjs';
 import {checkout} from './checkout.mjs';
 
 const {WebSocketServer}=createRequire(process.env.MINIFLARE_PACKAGE)('ws');
@@ -30,12 +30,15 @@ export async function run({scenario,n,duration,rtt=60,loss=0,storm=false,revisio
  });
  const ws=new WebSocketServer({noServer:true,perMessageDeflate:false,maxPayload:1024});
  let reads=0,refused=0;
+ const handshake=metrics(['upgrade','accept']);
  server.on('upgrade',(req,socket,head)=>{
   const i=auth.get(req.headers.cookie);reads++;
   if(i===undefined||req.headers.origin!==origin||req.url!==PATH||socket.remoteAddress!=='127.0.0.1'){
    refused++;socket.destroy();return;
   }
-  ws.handleUpgrade(req,socket,head,conn=>lab.connect(i,conn));
+  const sent=Number(req.headers['x-fixture-opened']),at=now();
+  if(Number.isFinite(sent)&&sent<=at)handshake.upgrade.add(at-sent);
+  ws.handleUpgrade(req,socket,head,conn=>{lab.connect(i,conn);handshake.accept.add(now()-at)});
  });
  server.listen(0,'127.0.0.1',1024);await once(server,'listening');
  const cpu=process.cpuUsage(),thread=process.threadCpuUsage(),memory=[process.memoryUsage.rss()];
@@ -76,7 +79,7 @@ export async function run({scenario,n,duration,rtt=60,loss=0,storm=false,revisio
      available:availableParallelism(),quota:readFileSync('/sys/fs/cgroup/cpu.max','utf8').trim()},
    cpu:{serverUs:process.threadCpuUsage(thread),processUs,averageCores:+((processUs.user+processUs.system)/1000/wall).toFixed(3)},
    rss:{peak:Math.max(...memory),first:memory[0],last:memory.at(-1),samples:memory.filter((_,i)=>i%30===0)},
-   auth:{reads,refused},server:result,client};
+   auth:{reads,refused,handshake},server:result,client};
   worker.postMessage({type:'end'});
   return data;
  }finally{
