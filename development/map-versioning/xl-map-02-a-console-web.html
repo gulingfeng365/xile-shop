@@ -16,6 +16,15 @@
 </section>
 <section>
 <h2>原公开对象</h2>
+<details open><summary>全国只读空间审查图（原source，不是正式地图编辑）</summary>
+<button id="spatialIndex">读取全国296区空间索引</button><p id="spatialIndexSummary"></p>
+<label>地图原对象类别 <select id="spatialKind"><option>development-site</option><option>building</option><option>road-segment</option><option>public-entrance</option><option>bus-stop</option><option>metro-station</option><option>rail-station</option><option>airport-terminal</option><option>bus-curb</option></select></label>
+<label>每页对象上限 <input id="spatialLimit" type="number" min="1" max="100" value="50"></label>
+<button id="spatialLoad">查看选中区原地图</button><button id="spatialNext">下一页原地图对象</button>
+<p id="spatialMeta"></p><button id="spatialZoomObject">缩放至选中原对象</button><button id="spatialZoomIn">放大</button><button id="spatialZoomOut">缩小</button><button id="spatialReset">回到全区</button><p id="spatialScale"></p><svg id="spatialGraph" role="group" aria-label="原行政区与公开源几何" viewBox="0 0 1 1"></svg>
+<p>蓝/橙标记用于选取，不等于实际占地或楼面，线条仅原source，不证明道路运营、权利或合法建造。图示样本不等于所有建筑。</p>
+<pre id="spatialObject"></pre>
+</details>
 <label>类别 <select id="kind"><option>development-site</option><option>building</option><option>public-entrance</option><option>road-segment</option><option>bus-stop</option><option>metro-station</option><option>rail-station</option><option>airport-terminal</option><option>bus-curb</option><option>admin-district</option></select></label>
 <button id="listObjects">按区读取</button><button id="nextPage">下一页</button>
 <label>已有对象 <select id="object"></select></label><button id="objectSelect">查看原ID/几何</button>

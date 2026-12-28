@@ -1,5 +1,5 @@
 const $=id=>document.getElementById(id);
-let districts=[],nextOffset=null,busy=false,connected=false,lastHandoff=null;
+let districts=[],nextOffset=null,busy=false,connected=false,lastHandoff=null,spatialNextOffset=null,spatialSelected=null,spatialFullBox=null,spatialCurrentBox=null;
 const status=s=>{$('status').textContent=s};
 const output=(id,value)=>{$(id).textContent=JSON.stringify(value,null,2)};
 const option=(text,value)=>{const o=document.createElement('option');o.textContent=text;o.value=value;return o};
@@ -16,11 +16,11 @@ function click(id,fn){$(id).addEventListener('click',async()=>{if(busy)return;bu
  catch(e){status('拒绝 / 未完成：'+e.message)}finally{busy=false}})}
 function showReceipt(r){$('handoffStage').value=r.stageId;$('stageId').value=r.stageId;$('snapshot').value=r.candidateSnapshotDigest;output('candidatePlan',r)}
 async function reloadDistricts(){districts=(await command('districts')).districts;renderDistricts()}
-function clearSelection(){fill('object',[]);fill('candidate',[]);fill('ownerReviewLink',[]);$('ownerReview').textContent='';$('source').textContent='';$('candidatePlan').textContent='';$('confirm').checked=false}
+function clearSelection(){ $('spatialGraph').replaceChildren();$('spatialMeta').textContent='';$('spatialObject').textContent='';spatialNextOffset=null;spatialSelected=null;spatialFullBox=null;spatialCurrentBox=null;$('spatialScale').textContent='';fill('object',[]);fill('candidate',[]);fill('ownerReviewLink',[]);$('ownerReview').textContent='';$('source').textContent='';$('candidatePlan').textContent='';$('confirm').checked=false}
 click('connect',async()=>{
  const versions=await command('versions');const view=await command('status');connected=true;
  fill('version',versions.versions.map(r=>({label:r.key+(r.current?'（当前）':'（只读）'),value:r.key})));
- $('version').value=view.version;for(const k of ['prepareBinding','commitBinding','readBinding','bindingPage','bindingReviews','bindingReviewRead','bindingRollback'])$(k).disabled=!view.registryBindingAvailable;for(const k of ['handoffPointer','handoffReport','handoffExport'])$(k).disabled=!view.activationHandoffAvailable;for(const k of ['packageCreate','packageRead','packageCompare','packageExport'])$(k).disabled=!view.handoffPackagesAvailable;$('listReviews').disabled=!view.ownerReviewsAvailable;$('readReview').disabled=!view.ownerReviewsAvailable;await reloadDistricts();
+ $('version').value=view.version;for(const k of ['prepareBinding','commitBinding','readBinding','bindingPage','bindingReviews','bindingReviewRead','bindingRollback'])$(k).disabled=!view.registryBindingAvailable;for(const k of ['handoffPointer','handoffReport','handoffExport'])$(k).disabled=!view.activationHandoffAvailable;for(const k of ['packageCreate','packageRead','packageCompare','packageExport'])$(k).disabled=!view.handoffPackagesAvailable;for(const k of ['spatialIndex','spatialLoad','spatialNext','spatialZoomObject','spatialZoomIn','spatialZoomOut','spatialReset'])$(k).disabled=!view.spatialReviewAvailable;$('listReviews').disabled=!view.ownerReviewsAvailable;$('readReview').disabled=!view.ownerReviewsAvailable;await reloadDistricts();
  if(view.districtId)$('district').value=view.districtId;
  if(view.phase==='staged')showReceipt(await command('receipt'));
  if(view.bindingDigest){$('bindingDigest').value=view.bindingDigest;output('bindingReview',await command('readRegistryBinding',{bindingDigest:view.bindingDigest}));}
@@ -97,3 +97,58 @@ click('packageCompare',async()=>{const value=await command('handoffPackageCompar
  $('packageDiffSummary').textContent=(value.sameStage?'同一原stage':'不同原stage')+'；阻塞 '+value.beforeTotals.blockerCount+' → '+value.afterTotals.blockerCount+'；回执变化 '+value.receiptChanges.length+'：'+value.receiptChanges.map(x=>x.authority+' '+(x.before?.status??'无')+' → '+(x.after?.status??'无')).join('；');output('packageDiff',value)});
 click('packageExport',async()=>{const saved=await command('handoffPackageExport',{packageDigest:$('packageDigest').value});const blob=new Blob([JSON.stringify(saved,null,2)],{type:'application/json'});
  const url=URL.createObjectURL(blob),link=document.createElement('a');link.href=url;link.download='historical-candidate-handoff-'+saved.packageDigest+'.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000)});
+
+const SVG_NS='http://www.w3.org/2000/svg';
+function svgEl(tag,attrs={}){const el=document.createElementNS(SVG_NS,tag);for(const [k,v] of Object.entries(attrs))el.setAttribute(k,String(v));return el}
+const geoPath=(poly)=>poly.map(r=>r.map((p,i)=>(i?'L':'M')+p.join(' ')).join(' ')+' Z').join(' ');
+function makeShape(g,klass,radius){
+ if(g.type==='Polygon'||g.type==='MultiPolygon')return svgEl('path',{d:(g.type==='Polygon'?[g.coordinates]:g.coordinates).map(geoPath).join(' '),'fill-rule':'evenodd',class:klass});
+ if(g.type==='LineString')return svgEl('polyline',{points:g.coordinates.map(p=>p.join(',')).join(' '),class:klass});
+ if(g.type==='Rectangle')return svgEl('rect',{x:g.coordinates[0],y:g.coordinates[1],width:g.coordinates[2],height:g.coordinates[3],class:klass});
+ if(g.type==='Point')return svgEl('circle',{cx:g.coordinates[0],cy:g.coordinates[1],r:radius,class:klass});
+ throw Error('未知显示几何');
+}
+function setSpatialBox(box){
+ const graph=$('spatialGraph');spatialCurrentBox=box;graph.setAttribute('viewBox',box.join(' '));
+ for(const el of graph.querySelectorAll('circle'))el.setAttribute('r',String(Math.max(box[2],box[3])*.005));
+ $('spatialScale').textContent='视域 '+(box[2]*1000).toFixed(1)+'m × '+(box[3]*1000).toFixed(1)+'m；仅显示缩放，原几何未改。';
+}
+function selectSpatial(f,group){
+ for(const g of $('spatialGraph').querySelectorAll('.spatial-feature'))g.removeAttribute('data-selected');
+ spatialSelected=f;group.setAttribute('data-selected','true');output('spatialObject',f);
+}
+function renderSpatial(value){
+ const graph=$('spatialGraph'),[minX,minY,maxX,maxY]=value.extentKm,span=Math.max(maxX-minX,maxY-minY),pad=span*.04,radius=span*.005;
+ spatialSelected=null;spatialFullBox=[minX-pad,minY-pad,maxX-minX+2*pad,maxY-minY+2*pad];graph.replaceChildren(makeShape(value.boundary,'spatial-boundary',radius));setSpatialBox(spatialFullBox);
+ for(const f of value.features){
+   const group=svgEl('g',{class:'spatial-feature','data-object-id':f.id,tabindex:'0',role:'button','aria-label':f.kind+' '+f.id});
+   const title=svgEl('title');title.textContent=f.kind+' / '+f.id;group.appendChild(title);
+   const shape=makeShape(f.geometryKm,f.kind==='road-segment'?'spatial-road':'spatial-object',radius);group.appendChild(shape);
+   if(f.geometryKm.type==='Rectangle'){const [x,y,w,h]=f.geometryKm.coordinates;group.appendChild(svgEl('circle',{cx:x+w/2,cy:y+h/2,r:radius,class:'spatial-select-marker'}))}
+   group.addEventListener('click',()=>selectSpatial(f,group));group.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();selectSpatial(f,group)}});
+   graph.appendChild(group);
+ }
+ spatialNextOffset=value.nextOffset;
+ $('spatialMeta').textContent='原区 '+value.districtId+' · '+value.kind+' · 本页图形 '+value.features.length+' / 原目录 '+value.total+'；未核坐标 '+value.unresolved.length+'；行政候选范围 '+(value.candidateBoundaryM2/1e6).toFixed(2)+' km²，非正式地块/楼层面积';
+ output('spatialObject',{sourceRevision:value.pin.revision,registryDigest:value.pin.registryDigest,shardDigest:value.shardDigest,unresolved:value.unresolved,sourceCompleteness:false});
+}
+click('spatialIndex',async()=>{let value;try{value=await command('spatialIndex')}catch(e){$('spatialIndexSummary').textContent='';throw e}$('spatialIndexSummary').textContent=value.stateCount+' 州 / '+value.cityCount+' 市 / '+value.districtCount+' 区；原source '+value.pin.revision+'；当前正式integration '+(value.integrationBaseline?.release??'未知')+' '+(value.integrationBaseline?.revision??'')+'（图非正式）'});
+async function spatialPage(offset){try{renderSpatial(await command('spatialDistrict',{kind:$('spatialKind').value,offset,limit:Number($('spatialLimit').value)}))}
+ catch(e){$('spatialGraph').replaceChildren();$('spatialMeta').textContent='';$('spatialObject').textContent='';spatialNextOffset=null;spatialSelected=null;spatialFullBox=null;spatialCurrentBox=null;$('spatialScale').textContent='';throw e}}
+click('spatialLoad',()=>spatialPage(0));click('spatialNext',async()=>{if(spatialNextOffset===null)throw Error('无下一页原source对象');await spatialPage(spatialNextOffset)});
+
+function geoExtent(g){
+ if(g.type==='Rectangle'){const [x,y,w,h]=g.coordinates;return [x,y,x+w,y+h]}
+ let minX=Infinity,minY=Infinity,maxX=-Infinity,maxY=-Infinity;
+ const visit=x=>{if(Array.isArray(x)&&x.length===2&&x.every(Number.isFinite)){minX=Math.min(minX,x[0]);minY=Math.min(minY,x[1]);maxX=Math.max(maxX,x[0]);maxY=Math.max(maxY,x[1])}else for(const p of x)visit(p)};
+ visit(g.coordinates);return [minX,minY,maxX,maxY];
+}
+click('spatialZoomObject',async()=>{if(!spatialSelected)throw Error('先选择原几何对象');
+ const [a,b,c,d]=geoExtent(spatialSelected.geometryKm),span=Math.max(c-a,d-b,.04),pad=span*.75;
+ setSpatialBox([a-pad,b-pad,c-a+2*pad,d-b+2*pad])
+});
+click('spatialReset',async()=>{if(!spatialFullBox)throw Error('先读取原区地图');setSpatialBox(spatialFullBox)});
+function scaleSpatial(ratio){if(!spatialCurrentBox)throw Error('先读取原区地图');const [x,y,w,h]=spatialCurrentBox,nw=w*ratio,nh=h*ratio;
+ if(Math.max(nw,nh)>Math.max(spatialFullBox[2],spatialFullBox[3])*5||Math.min(nw,nh)<.0001)throw Error('已达显示缩放上限');
+ setSpatialBox([x+(w-nw)/2,y+(h-nh)/2,nw,nh])}
+click('spatialZoomIn',async()=>scaleSpatial(.5));click('spatialZoomOut',async()=>scaleSpatial(2));

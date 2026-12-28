@@ -112,13 +112,13 @@ test('actual F visual and D physical candidate handoff: distinct owner gates, st
      verifyAuthorityReceipt:async (r,ctx)=>await originalReadiness?.verifyAuthorityReceipt(r,ctx)??(r.evidenceDigest===d.requestDigest||r.evidenceDigest===visual.evidenceDigest?'candidate-evidence-verified':null),
      readPriorOwnerEvidence:q=>originalReadiness?originalReadiness.readPriorOwnerEvidence(q):[],
      readArtifactEvidence:()=>artifactMode==='missing'?null:{sourceKind:'synthetic-test-not-publisher',input:{}},
-     verifyArtifactAuthority:()=>false,readIntegrationBaseline:()=>({revision:'eee6f19bf8a16f931fc4ad9c571b18ef0f576e02',release:'R853',workerSha:null}),authorize:()=>allowed});
+     verifyArtifactAuthority:()=>false,readIntegrationBaseline:()=>({revision:'e65369f831ff8a6812c13ef70aa47361d025926c',release:'R856',workerSha:null}),authorize:()=>allowed});
    const packages=createHandoffPackageArchive({directory:registryDir,handoff,authorize:()=>allowed});
    const visualReport=await handoff.review({stageId:visualStage.stageId,expectedLifecyclePin:initialPin});
    assert.deepEqual(visualReport.requirements.map(r=>r.authority),['map-owner','F','H','publisher']);
    assert.equal(visualReport.scope.registry.bindingStatus,'visual-only-no-public-geometry-change');
    assert.equal(visualReport.scope.registry.candidateRegistryPin.registryDigest,originalRegistry.pin().registryDigest);
-   assert.equal(visualReport.status,'blocked');assert.ok(visualReport.blockers.some(b=>b.code==='candidate-source-baseline-differs-from-current-integration'));assert.equal(visualReport.scope.integrationBaseline.release,'R853');assert.equal(visualReport.artifact.disposition,'actual-artifact-unavailable');
+   assert.equal(visualReport.status,'blocked');assert.ok(visualReport.blockers.some(b=>b.code==='candidate-source-baseline-differs-from-current-integration'));assert.equal(visualReport.scope.integrationBaseline.release,'R856');assert.equal(visualReport.artifact.disposition,'actual-artifact-unavailable');
    assert.equal(visualReport.receipts.find(r=>r.authority==='F').status,'candidate-evidence-only');
    const visualPackage=await packages.create({stageId:visualStage.stageId,expectedLifecyclePin:initialPin,expectedReportDigest:visualReport.reportDigest});
    receiptMode='withdrawn';
@@ -173,7 +173,7 @@ test('actual F visual and D physical candidate handoff: distinct owner gates, st
    assert.equal(await page.locator('#packageInventory li').count(),66);
    assert.match(await page.locator('#packageSummary').textContent(),/正式原回执 0/);
    const all=await packages.read({packageDigest:packageA,filter:'all'});
-   assert.equal(all.publisherRequest.currentWorkerSha256,null);assert.equal(all.publisherRequest.currentIntegrationRevision,'eee6f19bf8a16f931fc4ad9c571b18ef0f576e02');
+   assert.equal(all.publisherRequest.currentWorkerSha256,null);assert.equal(all.publisherRequest.currentIntegrationRevision,'e65369f831ff8a6812c13ef70aa47361d025926c');
    assert.equal(all.signedInventory.length,66);assert.ok(all.signedInventory.every(x=>x.currentRawSha256===null&&x.currentGzipSha256===null));
    await page.locator('#packageFilter').selectOption('candidate-only');await done('packageRead');
    const candidateRows=await page.locator('#packageRows tr').count();assert.ok(candidateRows>0);
