@@ -15,12 +15,9 @@ async function ensure(archive,key,raw,digest,active){
  }
  if(!active())throw Error('source-import-disabled');
  const stored=await archive.put(key,raw,{onlyIf:{etagDoesNotMatch:'*'},customMetadata:{digest}});
- if(!stored){
-  const found=await archive.get(key);
-  if(!found||found.size!==raw.byteLength||await fingerprint(new Uint8Array(await found.arrayBuffer()))!==digest)throw Error('unconfirmed-source');
-  return false;
- }
- return true;
+ const found=await archive.get(key);
+ if(!active()||!found||found.size!==raw.byteLength||await fingerprint(new Uint8Array(await found.arrayBuffer()))!==digest)throw Error('unconfirmed-source');
+ return Boolean(stored);
 }
 export async function importNationalLifeInput({archive,read,root,kernelSha,enabled=()=>false},authority){
  if(authority!==nationalLifeImportAuthority||!enabled()||!archive?.get||!archive.put||typeof read!=='function'||!sha(root)||!sha(kernelSha))throw Error('source-import-disabled');
