@@ -53,7 +53,7 @@ export function createDeficientDemoHandler({revision,index,authorize,clientSourc
     const q=pinRectilinearResidentialReview(result,frame);if(!q)return json({ok:true,status:'blocked',reason:'rectilinear-candidate-request-unverified',placement:null,...auth});
     if(path==='/component-review'){
      const r=await reviewRectilinearResidentialExtension(q,rectilinearOwnerReaders);
-     return json({ok:true,status:r.status,reason:r.reason??null,reviewMode:r.reviewMode??null,reviewTicket:r.reviewDigest?seal({scope:c.scope,pin:c.pin,mappingDigest:mapping.mappingDigest,review:r}):null,placement:null,...auth});
+     return json({ok:true,status:r.status,reason:r.reason??null,reviewMode:r.reviewMode??null,currentRoadObservation:r.currentRoadObservation??null,reviewTicket:r.reviewDigest?seal({scope:c.scope,pin:c.pin,mappingDigest:mapping.mappingDigest,review:r}):null,placement:null,...auth});
     }
     const prior=unseal(b.componentReviewTicket);if(!prior||prior.scope!==c.scope||prior.pin!==c.pin||prior.mappingDigest!==mapping.mappingDigest)return deny('rectilinear-reviewed-receipt-unverified',409);
     const withdrawn=withdrawRectilinearResidentialReview(q,prior.review,{expectedReviewDigest:prior.review?.reviewDigest});
