@@ -92,11 +92,11 @@ export function createAddressInventoryOwner(deps,authority){
    return scopeMatchesRow(saved,s,signature)&&saved.scope_hash===scopeHash?{ok:true,approvalWrites:1,registrationWrites:0,assignmentWrites:0,scopeHomes:s.maxHomes,groups:s.groupCount}:fail('approval-cas-conflict');
   }catch{return fail('scope-unavailable')}
  }
- async function registerGroup(env,context,{scope:s,offset}={}){
+ async function registerGroup(env,context,{scope:s,offset,maxChildren=64}={}){
   let added=0,priorCount=0;
   const stop=code=>({...fail(code),registrationWrites:added,previouslyRegistered:priorCount,partial:added>0});
   try{
-   if(!await gate(env,context)||!N(offset)||offset%64!==0)return stop('owner-or-active-scope-unverified');
+   if(!await gate(env,context)||!N(offset)||offset%64!==0||!N(maxChildren)||maxChildren<1||maxChildren>64)return stop('owner-or-active-scope-unverified');
    const active=await verifiedStored(s);if(!active)return stop('owner-or-active-scope-unverified');
    const group=m.groups.find(g=>g.offset===offset);if(!group||group.count>64||group.candidateCount<1||group.candidateCount>64)return stop('group-outside-scope');
    if(!await currentHead(db,s))return stop('world-pin-changed');
@@ -126,8 +126,8 @@ export function createAddressInventoryOwner(deps,authority){
    if(!pending.length)return {ok:true,replayed:true,registrationWrites:0,assignmentWrites:0,previouslyRegistered:priorCount,remaining:0};
    const top=await deps.readWorldGeometry(env,m.pin);
    if(!top||!same(top,s,pinFields)||top.geometryDigest!==s.geometryDigest)return stop('geometry-or-world-changed');
-   const geometry=new Map();
-   for(const [homeId,gsha,sleep] of pending){
+   const geometry=new Map(),wave=pending.slice(0,maxChildren);
+   for(const [homeId,gsha,sleep] of wave){
     const row=await deps.catalogue.get(homeId);
     if(!row||row.geometrySha!==gsha)return stop('catalogue-changed');
     const live=await deps.verifyGeometry(top.map,row,m.pin);
@@ -145,7 +145,7 @@ export function createAddressInventoryOwner(deps,authority){
      return {valid:true,decisionReceipt:p.decisionReceipt,homeId:p.homeId,basis:p.basis,worldVersion:p.worldVersion};
     }
    });
-   for(const tuple of pending){
+   for(const tuple of wave){
     const [homeId,gsha]=tuple;
     if(!await activeFence(s,active.scope_hash))return stop('scope-or-world-changed');
     const existing=await existingReceipt(deps,s,await readRegistry(db,s,homeId),tuple);
@@ -162,7 +162,7 @@ export function createAddressInventoryOwner(deps,authority){
     if(saved!==true)return stop(result?.code??'registration-result-unverified');
     if(result?.writes===1)added++;else priorCount++;
    }
-   return {ok:true,registrationWrites:added,assignmentWrites:0,previouslyRegistered:priorCount,remaining:0,offset};
+   return {ok:true,registrationWrites:added,assignmentWrites:0,previouslyRegistered:priorCount,remaining:pending.length-wave.length,continuation:pending.length>wave.length,offset};
   }catch{return stop('registration-unavailable')}
  }
  async function revoke(env,context,{scope:s,grant,signature}={}){

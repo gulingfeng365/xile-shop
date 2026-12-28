@@ -1,0 +1,111 @@
+{
+  "definition": "default-disabled protected address-only controller exact R829 source candidate; no production activation",
+  "release": {
+    "mainBefore": "cdff8c7fca2911eb3649af20a6c34879955958f945dee2f53181a18c3489eff0",
+    "mainAfter": "3e2402ab36ecd26672e1ee308356974347c0453592e0ecf413b1d7e3a0478524",
+    "housingBefore": "05d6af6483851526900aea26a6fa6bc2e22064d401ad9319d9cf82dcccd6ce15",
+    "housingAfter": "18140215d7740212d9e0e9f4a54a9417b62348e4bc27d7c7be8ea2b987312a8e",
+    "assetCount": 266,
+    "modules": 37,
+    "inverse": true
+  },
+  "newModules": {
+    "world63-address-inventory-runtime.mjs": {
+      "sha": "a5e8566a3f057fae6b5cc428b55468faa605ed22c8b4b912db97522efb0ff788",
+      "bytes": 105766
+    },
+    "world63-address-inventory-control.mjs": {
+      "sha": "8f2da828aede9ddc8f7da7ed41fd6ce4e7e26ef2cc644a60b82e46deecfa68bb",
+      "bytes": 15980
+    },
+    "world63-address-inventory-owner-core.mjs": {
+      "sha": "9cf6a3cef21a3f0b0dbdea92d59dd7d4cbedd3128fd3d15a363a1180abfa53a5",
+      "bytes": 17391
+    },
+    "world63-residential-inventory-preflight-core.mjs": {
+      "sha": "a1f713c034781f9ef02aa07ba7ebb966b93fb05ab0554af284b77e500fb798bc",
+      "bytes": 8470
+    },
+    "world63-residential-inventory-manifest.mjs": {
+      "sha": "91a9962dc4e43dc8171bd95aad4977d9e9ecdd0fd4a52118b89108fce1c4799c",
+      "bytes": 11244
+    }
+  },
+  "existingBindingCount": 73,
+  "newBindingNamesAbsent": true,
+  "proposedBindings": [
+    "WORLD63_ADDRESS_ONLY_MODE",
+    "WORLD63_ADDRESS_ONLY_CONFIG",
+    "WORLD63_ADDRESS_ONLY_SIGNER"
+  ],
+  "currentAddressDDLNotInstalled": true,
+  "native": {
+    "pass": true,
+    "actualPackedServices": true,
+    "actualPackedGeometry": true,
+    "actualOriginalRegistryDDL": true,
+    "actualProtectedHttpRequests": true,
+    "actualPanelSyntax": true,
+    "oldOwnerDefault404Preserved": true,
+    "normalAuthFixture": true,
+    "registrationCount": 62,
+    "assignmentCount": 0,
+    "groups": [
+      {
+        "step": 1,
+        "registered": 8,
+        "readCalls": 73,
+        "writeCalls": 9
+      },
+      {
+        "step": 2,
+        "registered": 16,
+        "readCalls": 71,
+        "writeCalls": 8
+      },
+      {
+        "step": 3,
+        "registered": 24,
+        "readCalls": 71,
+        "writeCalls": 8
+      },
+      {
+        "step": 4,
+        "registered": 32,
+        "readCalls": 71,
+        "writeCalls": 8
+      },
+      {
+        "step": 5,
+        "registered": 40,
+        "readCalls": 71,
+        "writeCalls": 8
+      },
+      {
+        "step": 6,
+        "registered": 48,
+        "readCalls": 71,
+        "writeCalls": 8
+      },
+      {
+        "step": 7,
+        "registered": 56,
+        "readCalls": 71,
+        "writeCalls": 8
+      },
+      {
+        "step": 8,
+        "registered": 62,
+        "readCalls": 59,
+        "writeCalls": 6
+      }
+    ],
+    "zeroPublicRoutes": true,
+    "fixtureSigner": true
+  },
+  "memo": "exact map object + epoch/version/worldMs/home geometry proof reused, changed pin/map/time and bounded eviction test PASS",
+  "workerd": "not run; ordinary local filesystem denied in prior native Workerd task, no retry or bypass",
+  "browser": "protected HTML and panel JavaScript served and syntax parsed in Native; no browser/live website test",
+  "productionWrites": 0,
+  "productionDeployment": false
+}
