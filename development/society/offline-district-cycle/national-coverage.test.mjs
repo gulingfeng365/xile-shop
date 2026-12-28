@@ -342,3 +342,33 @@ if(!sample)test('published v15 periods close 90 consecutive national days and re
  }
  assert.equal(prior,summary.headsSha256);
 });
+
+if(!sample)test('v16 first month interleaving: every first portion, second targets, receipts and income checked separately',()=>{
+ const month=rows('v16-days1-30.csv'),proof=JSON.parse(read('v16-month-30.json'));
+ assert.equal(month.length,30);
+ const total=col=>month.reduce((s,row)=>s+row[col],0);
+ let prior='';
+ for(const [i,row] of month.entries()){
+  assert.equal(row.核账规则,'c38-local-day-v16');
+  assert.equal(row.日序,i+1);assert.equal(row.区,296);
+  assert.equal(row.市,63);assert.equal(row.人口,25000000);assert.equal(row.家庭,13227834);
+  assert.equal(row.前日区存档摘要,prior);prior=row.当日区存档摘要;
+  assert.equal(row.期初逐户比对区数,296);
+  assert.equal(row.当日核验区数,296);
+  assert.equal(row.进食份+row.缺餐份,2*row.人口-row.未成年);
+  assert.equal(row.有餐人数,25000000);assert.equal(row.零餐人数,0);
+  assert.equal(row.缺货份,0);assert.equal(row.买不起份,row.缺餐份);
+  assert.ok(row.实际减免<=row.餐费减免额度);
+  assert.equal(row.家庭期初余额+row.工资+row.居民返还,row.家庭净消费+row.家庭期末余额);
+  assert.equal(row.养老金+row.收入补助,row.缴费);
+  if(i)assert.equal(month[i-1].家庭期末余额,row.家庭期初余额);
+ }
+ assert.equal(total('缺餐份'),5721499);
+ assert.equal(total('进食份'),1319571491);
+ assert.equal(proof.headsSha256,prior);assert.equal(proof.policy,month[0].核账规则);
+ assert.equal(proof.national.periodIncome,total('工资')+total('居民返还'));
+ assert.equal(proof.national.zeroIncomePeople,0);
+ assert.equal(proof.verifiedBeforeDays,30);
+ assert.equal(proof.weight,'people');
+ for(const [k,col] of Object.entries({...income,earned:'工资',residentReturn:'居民返还'}))assert.equal(proof.flows[k],total(col));
+});
