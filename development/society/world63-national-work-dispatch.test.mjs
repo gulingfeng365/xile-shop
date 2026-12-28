@@ -24,7 +24,7 @@ async function prepared(t,extra){
 }
 function dispatcher(f,owner,options={}){
  const issued=new WeakSet();
- return createNationalWorkDispatch(f.env,f.scheduler,{enabled:true,now:()=>2000,
+ return createNationalWorkDispatch(f.env,f.scheduler,{enabled:true,now:()=>2000,cursorKey:options.cursorKey,
   readDutyApproval:q=>{
    const r={scope:q,source:'formal-work-check-in-owner-v1',ownerId:owner.ownerId,approvalId:'fixture:'+q.ordinal,
     issuedAt:1000,expiresAt:3000,revoked:false,...options.grant?.(q)};
@@ -71,7 +71,8 @@ test('revocation during dispatch never reports success, owner result alone is in
  assert.equal(r.outcomes[0].code,'recorded-revalidation-failed');
 });
 
-test('real bakery attendance owner, signed synthetic trip and SQLite station receipts',integrated,async t=>{
+for(const offset of [0,15000,-1])test('real bakery owner and signed station receipts, shift offset '+offset,integrated,async t=>{
+ const shiftStart=due+offset;
  const site='district-33-6:1/base-0',ownerId='fixture-bakery';
  let port,extra;
  const f=await prepared(t,{site,async beforeDue({sql,env},m){
@@ -93,15 +94,15 @@ test('real bakery attendance owner, signed synthetic trip and SQLite station rec
   const {assignmentId,roleKey,employerId}=role;
   insert('society_npc_economic_principals',principal,1,'{}');insert('bank_accounts',principal,null,0,0);
   insert('society_entities','firms',firmKey,4,JSON.stringify({city:33,sector:6,open:true,staff:[]}));
-  insert('world63_npc_wage_reservations',reservationId,...id,assignmentId,principal,choiceId,firmKey,site,due,due+60000,12);
-  insert('world63_formal_job_choice_receipts',...id,choiceId,firmKey,site,due,due+60000,12,employerId,roleKey,'candidate-selected');
+  insert('world63_npc_wage_reservations',reservationId,...id,assignmentId,principal,choiceId,firmKey,site,shiftStart,due+60000,12);
+  insert('world63_formal_job_choice_receipts',...id,choiceId,firmKey,site,shiftStart,due+60000,12,employerId,roleKey,'candidate-selected');
   const map=expand(region(simulate(0)),0,()=>{});map.syncWorks({});map.syncSites({});
   const space=workplaceSpace(map,address(33,6).id,1),door=space.entrance.position,position=space.stations.find(x=>x.id===site).position;
   const subjectHash=hash([...id,assignmentId,choiceId,firmKey,roleKey,employerId]),topologyHash=hash('fixture-map');
   const pin=Object.freeze({epochId,epochAt,ordinal,firmKey,roleKey,siteId:site,subjectHash});
   const policy={domain:'world63-npc-bakery-commute-v1',basis:'explicit-initial-legal-placement-and-bounded-commute-attendance',
    issuerKeyId:'isolated-station',issuedAt:1000,expiresAt:3000,epochId,epochAt,ordinal,cid,generation,subjectHash,choiceId,reservationId,assignmentId,firmKey,
-   siteId:site,shiftStart:due,shiftEnd:due+60000,topologyHash,originReceipt:'fixture-origin',originKind:'verified-initial-legal-scene-origin-not-prior-travel',
+   siteId:site,shiftStart,shiftEnd:due+60000,topologyHash,originReceipt:'fixture-origin',originKind:'verified-initial-legal-scene-origin-not-prior-travel',
    path:[[door[0]-20,door[1]],door],attendanceAuthorized:true};
   const pair=await crypto.subtle.generateKey('Ed25519',true,['sign','verify']);
   const signature=Buffer.from(await crypto.subtle.sign('Ed25519',pair.privateKey,bakeryCommuteBytes(policy))).toString('hex');
@@ -120,9 +121,74 @@ test('real bakery attendance owner, signed synthetic trip and SQLite station rec
   extra={subjectHash,reservationId,choiceId,tripDigest:digest};
  }});
  const service=dispatcher(f,port,{grant:()=>extra});
+ if(offset>0){
+  // The window is due but the independent pre-shift approval is missing.
+  assert.equal((await service.run([f.wave])).confirmed,0);
+  extra={...extra,allowEarlyCheckIn:true,shiftStart,checkInFrom:due-1};
+  assert.equal((await service.run([f.wave])).confirmed,0);
+  extra.checkInFrom=due;
+ }
+ if(offset<0){
+  assert.equal((await service.run([f.wave])).confirmed,0);
+  assert.equal(f.sql.prepare('SELECT COUNT(*) n FROM world63_npc_bakery_attendance_receipts').get().n,0);
+  return;
+ }
  const r=await service.run([f.wave]);assert.equal(r.confirmed,1,JSON.stringify(r));
  assert.equal((await service.run([f.wave])).confirmed,0);
  const resumed=await service.run([f.wave],r.receipts);assert.ok(resumed.ok);assert.equal(resumed.confirmed,0);
  assert.equal(f.sql.prepare("SELECT COUNT(*) n FROM world63_npc_bakery_attendance_receipts WHERE duty='on-duty'").get().n,1);
  assert.equal(f.sql.prepare("SELECT COUNT(*) n FROM society_receipts WHERE command='npc-wage'").get().n,0);
+});
+
+test('eight approved districts share one directory, denied first page cannot starve later workers, approval recovery retains more than 16 proofs',integrated,async t=>{
+ const f=await setup(t,{districtPeople:[18,1,1,1,1,1,1,1]});
+ const directory=await f.scheduler.readDue();assert.equal(directory.hints.length,8);
+ assert.equal(new Set(directory.hints.map(h=>h.originDistrict)).size,8);
+ const waves=[],workers=[];
+ for(const hint of directory.hints.sort((a,b)=>a.jobId.localeCompare(b.jobId))){
+  const prepared=await f.scheduler.prepareWave(hint);
+  assert.ok(prepared.ok,prepared.code);
+  const review=await f.advance(prepared.wave,isolatedSchedulerAuthority);
+  assert.ok(review.ok,review.code);
+  waves.push(prepared.wave);workers.push(...review.dueWork.map(x=>x.ordinal));
+ }
+ assert.equal(new Set(workers).size,25);
+ const denied=new Set(workers.slice(0,16)),calls=[];
+ const service=dispatcher(f,{ownerId:'multi',async checkIn(q){calls.push(q.ordinal);return simulatedCheckIn(f,q)}},
+  {grant:q=>denied.has(q.ordinal)?{expiresAt:2000}:{}});
+ const first=await service.run(waves);
+ assert.equal(first.outcomes.length,16);assert.equal(first.confirmed,0);assert.equal(first.hasMore,true);
+ const tampered=structuredClone(first.receipts);tampered[0].cursor.ordinal=workers[17];
+ const invalid=await service.run([waves[0]],tampered);
+ assert.ok(invalid.failures.includes('invalid-dispatch-cursor'));assert.deepEqual(calls,[]);
+ const rest=await service.run(waves,JSON.parse(JSON.stringify(first.receipts)));
+ assert.equal(rest.confirmed,9,JSON.stringify(rest.failures));assert.equal(rest.hasMore,false);
+ assert.equal(new Set(rest.outcomes.map(x=>x.originDistrict)).size,8);
+ denied.clear();
+ const recovered=await service.run(waves,rest.receipts);
+ assert.equal(recovered.confirmed,16,JSON.stringify(recovered.failures));
+ assert.equal(recovered.receipts[0].proofs.length,18);
+ const replay=await service.run(waves,recovered.receipts);
+ assert.ok(replay.ok,JSON.stringify(replay.failures));assert.equal(replay.confirmed,0);
+ assert.equal(calls.length,25);assert.equal(new Set(calls).size,25);
+ assert.equal(f.sql.prepare("SELECT COUNT(*) n FROM society_pop_events WHERE event_type='attendance'").get().n,25);
+});
+
+test('one approved wave retains all receipts after successive 16 and 1 check-ins',integrated,async t=>{
+ const f=await prepared(t,{people:17});
+ const cursorKey=await crypto.subtle.generateKey({name:'HMAC',hash:'SHA-256'},false,['sign']);
+ const service=dispatcher(f,{ownerId:'fixture',checkIn:q=>simulatedCheckIn(f,q)},{cursorKey});
+ const first=await service.run([f.wave]);
+ assert.equal(first.confirmed,16);assert.equal(first.hasMore,true);
+ f.breakReview(true);
+ const interrupted=await service.run([f.wave],first.receipts);
+ assert.equal(interrupted.ok,false);assert.equal(interrupted.receipts[0].proofs.length,16);
+ f.breakReview(false);
+ assert.deepEqual(interrupted.receipts[0].cursor,first.receipts[0].cursor);
+ const restarted=dispatcher(f,{ownerId:'fixture',checkIn:q=>simulatedCheckIn(f,q)},{cursorKey});
+ const next=await restarted.run([f.wave],interrupted.receipts);
+ assert.equal(next.confirmed,1);assert.equal(next.hasMore,false);
+ assert.equal(next.receipts[0].proofs.length,17);
+ const last=await service.run([f.wave],next.receipts);
+ assert.equal(last.ok,true);assert.equal(last.confirmed,0);
 });

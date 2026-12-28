@@ -41,7 +41,13 @@ export function createBakeryDutyOwner(db,options,authority){
     AND NOT EXISTS(SELECT 1 FROM world63_npc_wage_reservation_releases z WHERE z.reservation_id=r.reservation_id)`)
    .bind(reservationId,choiceId,principal.principalKey,q.assignmentId,pin.firmKey,q.siteId,q.employerId,q.roleKey).first();
   const trip=await readApprovedTrip({epochId:q.epochId,epochAt:q.epochAt,ordinal:q.ordinal,reservationId});
-  if(!job||job.shift_start!==q.worldMs||job.shift_end!==q.to||job.approval_digest!==approval.tripDigest||
+  // #762 owns the check-in window. An early arrival is usable only
+  // when that existing window AND the independent duty approval explicitly
+  // cover it. The signed trip and reservation retain their actual shift.
+  if(!job||job.shift_start<q.worldMs||job.shift_start>=job.shift_end||job.shift_end!==q.to||
+   job.shift_start>q.worldMs&&(approval.allowEarlyCheckIn!==true||approval.checkInFrom!==q.from||
+    approval.shiftStart!==job.shift_start||q.from>q.worldMs)||
+   trip?.policy?.shiftStart!==job.shift_start||trip.policy.shiftEnd!==job.shift_end||job.approval_digest!==approval.tripDigest||
    trip?.approvalDigest!==job.approval_digest||trip.revoked!==false||!same(trip.policy,q,identity))return no('bakery-reservation-or-trip');
   // The original owner checks the signed route, issuer, current motion head
   // and actual indoor station and performs the atomic receipt/event CAS.
@@ -57,7 +63,7 @@ export function createNationalWorkDispatch(env,scheduler,options={},authority){
  async function permit(q,old){
   const a=await readDutyApproval(q);
   if(!a||a.source!=='formal-work-check-in-owner-v1'||!key(a.approvalId)||!key(a.ownerId)||a.revoked!==false||
-   !same(a.scope,q,Object.keys(q))||!time(a,now())||old&&!same(a,old,['approvalId','ownerId','issuedAt','expiresAt','tripDigest','subjectHash','choiceId','reservationId'])||
+   !same(a.scope,q,Object.keys(q))||!time(a,now())||old&&!same(a,old,['approvalId','ownerId','issuedAt','expiresAt','tripDigest','subjectHash','choiceId','reservationId','allowEarlyCheckIn','checkInFrom','shiftStart'])||
    await verifyDutyApproval(a,q)!==true||!time(a,now())||a.revoked!==false||options.enabled!==true||env.XILE_DB!==db)return null;
   return Object.freeze({...a,scope:q});
  }
@@ -92,31 +98,63 @@ export function createNationalWorkDispatch(env,scheduler,options={},authority){
    return {...no('recorded-revalidation-failed'),proof};
   return {ok:true,code:'attendance-confirmed',proof,recovered:response?.ok!==true,replayed:response?.replayed===true,...flags};
  }
+ // Cursors sign traversal only. Every continuation re-reads the underlying
+ // wave and attendance proofs. A server can supply a persistent HMAC key
+ // across restarts, otherwise cursors are local to this dispatcher instance.
+ let cursorKey=options.cursorKey;
+ async function cursorTag(review,position){
+  const bytes=new TextEncoder().encode(JSON.stringify(['approved-work-traversal-v1',review.jobId,review.waveId,
+   review.originDistrict,position.receiptId,position.ordinal]));
+  const mac=await crypto.subtle.sign('HMAC',await cursorKey,bytes);
+  return Array.from(new Uint8Array(mac),n=>n.toString(16).padStart(2,'0')).join('');
+ }
  let running=false;
  async function run(input,prior=[]){
   if(running||options.enabled!==true||!Array.isArray(input)||input.length<1||input.length>8||!Array.isArray(prior)||prior.length>8)return no('disabled-busy-or-invalid-waves');
   running=true;
   try{
    const waves=structuredClone(input),resume=structuredClone(prior),receipts=[],outcomes=[],failures=[],seen=new Set();
+   cursorKey??=await crypto.subtle.generateKey({name:'HMAC',hash:'SHA-256'},false,['sign']);
+   if(cursorKey.type!=='secret'||cursorKey.algorithm?.name!=='HMAC'||cursorKey.algorithm.hash?.name!=='SHA-256'||
+    !cursorKey.usages?.includes('sign'))return no('cursor-key-unavailable');
+   let hasMore=false;
+   if(new Set(waves.map(w=>w?.jobId)).size!==waves.length||new Set(resume.map(r=>r?.jobId)).size!==resume.length)
+    return no('duplicate-wave');
    for(const wave of waves){
     let review;
     const saved=resume.find(x=>x.jobId===wave?.jobId);
     const proofs=saved?.proofs??[];
     try{review=saved?await scheduler.readAfterAttendance(wave,proofs):await scheduler.readCommitted(wave)}catch{}
-    if(saved&&saved.waveId!==review?.waveId){failures.push('resume-wave-mismatch');continue}
-    if(!review?.ok){failures.push(review?.code??'wave-unavailable');continue}
-    for(const due of review.dueWork){
-     if(outcomes.length>=16){failures.push('person-limit');break}
+    if(!review?.ok){
+     failures.push(review?.code??'wave-unavailable');
+     if(saved)receipts.push(saved)
+     continue;
+    }
+    if(saved&&saved.waveId!==review.waveId){failures.push('resume-wave-mismatch');continue}
+    let cursor=saved?.cursor;
+    if(cursor&&(!review.partitions.some(p=>p.receiptId===cursor.receiptId&&p.plans.some(m=>m.ordinal===cursor.ordinal))||
+      cursor.tag!==await cursorTag(review,cursor))){
+     failures.push('invalid-dispatch-cursor');receipts.push({jobId:review.jobId,waveId:review.waveId,proofs});continue;
+    }
+    for(const due of review.dueWork.sort((a,b)=>a.ordinal-b.ordinal)){
+     if(cursor&&due.ordinal<=cursor.ordinal)continue;
+     if(outcomes.length>=16){hasMore=true;break}
      const id=JSON.stringify([review.head.epochId,review.head.epochAt,due.ordinal]);
      if(seen.has(id))continue;
      seen.add(id);
+     // Denied and failed attempts also consume a page position, preventing
+     // a repeatedly denied prefix from starving the rest of the district.
+     cursor={receiptId:due.receiptId,ordinal:due.ordinal};
      let result;
      try{result=await dispatchOne(wave,review,due,proofs)}catch{result=no('owner-or-recheck-unavailable')}
      outcomes.push({originDistrict:review.originDistrict,ordinal:due.ordinal,...result});
     }
-    if(proofs.length)receipts.push({jobId:review.jobId,waveId:review.waveId,proofs});
+    if(cursor)cursor.tag=await cursorTag(review,cursor);
+    if(proofs.length||cursor)receipts.push({jobId:review.jobId,waveId:review.waveId,proofs,cursor});
    }
-   return {receipts,ok:!failures.length&&outcomes.every(x=>x.ok),failures,outcomes,confirmed:outcomes.filter(x=>x.ok).length,...flags};
+   if(hasMore)failures.push('person-limit');
+   else for(const item of receipts)if(!resume.includes(item))delete item.cursor;
+   return {receipts,hasMore,ok:!failures.length&&outcomes.every(x=>x.ok),failures,outcomes,confirmed:outcomes.filter(x=>x.ok).length,...flags};
   }catch{return no('invalid-waves')}
   finally{running=false}
  }

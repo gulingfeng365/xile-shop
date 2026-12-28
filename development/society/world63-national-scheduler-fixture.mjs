@@ -12,7 +12,7 @@ import {createIsolatedNationalScheduler,isolatedSchedulerAuthority as isolated} 
 const hash=x=>createHash('sha256').update(JSON.stringify(x)).digest('hex');
 const pins={epochId:'national-initial-world.formal.v2',epochAt:1800000000000,manifestId:hash('archive'),sourceIdentityRoot:hash('source'),
  allocationHash:hash('allocation'),baseRangePlanHash:hash('base'),appendTrancheId:hash('append')};
-const d=populationIndexInfo().districts.at(-1),first=d.ordinalLast-7,last=d.ordinalLast;
+const districts=populationIndexInfo().districts;
 const init=pins.epochAt+10000,start=init+STEP,due=start+STEP;
 const role={assignmentId:'existing-worker',employerId:'existing-unit',sector:6,roleKey:'base:0'};
 const stamp={epochId:pins.epochId,epochAt:pins.epochAt};
@@ -33,7 +33,7 @@ function schema(sql){
  for(const name of ['formal-durable','compact-identity-review','compact-simulation-admission','initial-simulation-state','national-daily-activity','activity-incremental','activity-incremental-directory'])
   sql.exec(readFileSync(new URL('./world63-pop-'+name+'-candidate.sql',import.meta.url),'utf8'));
 }
-async function member(f,ordinal){
+async function member(f,ordinal,d){
  const {sql,env:{XILE_DB:db}}=f,ref=resolveGeneratedPopulation(ordinal,stamp).populationReference;
  const cid=await generatedFormalCidProposal({...stamp,ordinal});
  const p={...stamp,ordinal,cid,generation:1,populationReference:ref,worldVersion:4};
@@ -52,28 +52,37 @@ async function member(f,ordinal){
   .run(p.epochId,p.epochAt,ordinal,cid,1,m.overlayRevision,Math.floor((due+28800000)/86400000),5,due,pins.manifestId,'day');
  return m;
 }
-async function setup(t,{people=1,beforeDue,site='counter'}={}){
+async function setup(t,{people=1,beforeDue,site='counter',districtPeople=[people]}={}){
  const queue=await import('./world63-pop-activity-incremental-queue.mjs'),directory=await import('./world63-pop-activity-incremental-directory.mjs');
- const real=Date.now(),entry={receiptId:hash('part'),approvalHash:hash('init'),firstOrdinal:first,lastOrdinal:last};
- const stateId=hash('state'),stateHash=hash('state-hash'),sourceDigest=hash('source-digest');
- const full=Uint8Array.of(255),blank=Uint8Array.of(0);
- let ms=init,version=3,paused=false,current=null,grant=null,manifest=null,failReview=false;
+ const real=Date.now(),groups=districtPeople.map((size,i)=>{
+  const d=districts.at(-1-36*i),last=d.ordinalLast,count=8*Math.ceil(size/8),first=last-count+1;
+  const entry={receiptId:hash(['part',i]),approvalHash:hash(['init',i]),firstOrdinal:first,lastOrdinal:last};
+  return {size,count,d,first,last,entry,jobId:'district-'+i,priorId:'prior-'+i,stateId:hash(['state',i]),stateHash:hash(['state-hash',i]),
+   sourceDigest:hash(['source-digest',i]),full:new Uint8Array(count/8).fill(255),blank:new Uint8Array(count/8)};
+ });
+ const grants=new Map();
+ let ms=init,version=3,paused=false,current=null,failReview=false;
  const clock=async()=>({worldMs:ms,motionMs:ms,protocol:'world63-dual-phase-v1',revision:12,rate:paused?0:1.5,paused});
- const readInitializedPartition=async()=>{
-  const rows=sql.prepare('SELECT ordinal,cid,generation,revision,state_hash FROM society_pop_members ORDER BY ordinal').all();
+ const readInitializedPartition=async(_env,q)=>{
+  const {entry,stateId,stateHash,sourceDigest,d,count,first,last,full,blank}=groups.find(g=>g.entry.receiptId===q.receiptId);
+  const rows=sql.prepare('SELECT ordinal,cid,generation,revision,state_hash FROM society_pop_members WHERE ordinal BETWEEN ? AND ? ORDER BY ordinal').all(first,last);
+  const currentOverlayBitmap=blank.slice();
+  for(const r of rows){const k=r.ordinal-first;currentOverlayBitmap[k>>3]|=1<<(k%8)}
   return {ok:true,...pins,...entry,stateId,stateHash,sourceDigest,initializationApprovalId:'init',
-  initializationApprovalHash:entry.approvalHash,policyId:ACTIVITY_STATE_POLICY,originDistrict:d.district,baselineCity:d.city,count:8,
-  initializedBitmap:full,adultBitmap:full,reservedOverlayBitmap:blank,currentOverlayBitmap:current?Uint8Array.of(256-(1<<(8-people))):blank,
-  currentOverlayDigest:hash(['formal-initial-simulation-overlay-v1',entry.receiptId,rows.map(r=>Object.values(r))]),currentOverlayOrdinals:rows.map(r=>r.ordinal),initializationWorldMs:init,
-  sourceObservedWorldMs:init,worldVersion:version,processedWorldMs:ms,rightsAuthority:false}};
+   initializationApprovalHash:entry.approvalHash,policyId:ACTIVITY_STATE_POLICY,originDistrict:d.district,baselineCity:d.city,count,
+   initializedBitmap:full,adultBitmap:full,reservedOverlayBitmap:blank,currentOverlayBitmap,
+   currentOverlayDigest:hash(['formal-initial-simulation-overlay-v1',entry.receiptId,rows.map(r=>Object.values(r))]),currentOverlayOrdinals:rows.map(r=>r.ordinal),initializationWorldMs:init,
+   sourceObservedWorldMs:init,worldVersion:version,processedWorldMs:ms,rightsAuthority:false};
+ };
  const readApprovedInitializationJob=async()=>({verified:true,...pins,jobId:'init',initializationApprovalId:'init',
-  sourcePlanDigest:hash('plan'),slotProofs:[{...entry,originDistrict:d.district}]});
+  sourcePlanDigest:hash('plan'),slotProofs:groups.map(g=>({...g.entry,originDistrict:g.d.district}))});
  // Private archive batch and daily domain ports are fixtures. The queue,
  // directory, committed clock, durable member and work readers are real.
  const identityReaders={async readIdentityBatch(q){
   if(failReview)return null;
-  const rows=await Promise.all(Array.from({length:8},async(_,i)=>{
-   const ordinal=first+i,materialized=!!current&&ordinal>last-people;
+  const {first,last,count,size}=groups.find(g=>g.first===q.firstOrdinal);
+  const rows=await Promise.all(Array.from({length:count},async(_,i)=>{
+   const ordinal=first+i,materialized=!!current&&ordinal>last-size;
    return {ordinal,generation:1,registeredCid:await generatedFormalCidProposal({...pins,ordinal}),admissionSource:'append-only-tranche-v1',
     materialized,currentOccupation:materialized?role:null,lifeState:materialized?'active':'unknown',
     adultQualification:{adult:true,source:'verified-c38-current-birth',worldMs:ms}};
@@ -88,7 +97,7 @@ async function setup(t,{people=1,beforeDue,site='counter'}={}){
  const workOwners={identityReaders,
   readVerifiedHome:s=>({...s,source:'formal-residence-household-owner',committed:true,receiptId:'home',currentHomeVerified:true,siteId:'door'}),
   readVerifiedWorkShift:s=>({...s,...role,source:'formal-employment-shift-owner',committed:true,receiptId:'shift',from:due,to:due+60000,siteId:site,canSchedule:true})};
- const options={enabled:true,readFixtureClock:clock,readInitializedPartition,readApprovedInitializationJob,readApprovedDistrict:async()=>grant,workOwners};
+ const options={enabled:true,readFixtureClock:clock,readInitializedPartition,readApprovedInitializationJob,readApprovedDistrict:async hint=>grants.get(hint.jobId),workOwners};
  const f=createIsolatedNationalScheduler({queue,directory,daily},options,isolated);
  t.after(f.close);
  const {sql,env}=f;schema(sql);
@@ -96,7 +105,7 @@ async function setup(t,{people=1,beforeDue,site='counter'}={}){
  function move(v,at){ms=at;version=v;sql.prepare('INSERT OR REPLACE INTO society_world VALUES(1,?,?)').run(v,JSON.stringify({format:2,now:at,tick:Math.floor(at/14400000)}))}
  move(3,init);
  const {epochId:id,epochAt:at,manifestId,allocationHash,baseRangePlanHash:plan,appendTrancheId:tranche}=pins;
- const fields=Object.values(pins),rangeHash=hash('range'),campaign=hash('campaign'),admission=hash('admission');
+ const fields=Object.values(pins),rangeHash=hash('range');
  insert('society_receipts','',id,'initial-national-world',0,2,at);
  insert('society_pop_registry_meta',id,at,'44b6091f5789693b23c6cb6358d59ac4b2ae6cf23f225d2e548706f71130e7f6',25000000,0,0,0);
  insert('society_pop_generated_policy',id,at,plan,600000,0,2);
@@ -104,40 +113,47 @@ async function setup(t,{people=1,beforeDue,site='counter'}={}){
  insert('society_pop_append_tranche_scope',tranche,id,at,rangeHash,manifestId,allocationHash,plan,'all-complement',24400000,25000000);
  insert('society_pop_append_tranche_approvals','append',tranche,2);
  insert('society_pop_append_tranche_activations',tranche,id,at,'append',2);
+ for(const g of groups){
+ const {jobId,priorId,d,first,last,stateId,stateHash,entry,sourceDigest,full,blank,count}=g;
+ const campaign=hash(['campaign',jobId]),admission=hash(['admission',jobId]),rc='rc-'+jobId,permit='permit-'+jobId;
  insert('society_pop_append_tranche_shards',tranche,d.district,d.ordinalFirst,d.ordinalLast);
- insert('world63_pop_compact_review_campaign_v1','rc',...fields,d.district,first,last,'review',campaign);
- insert('world63_pop_compact_identity_review_v1',entry.receiptId,'rc',campaign,hash('scope'),...fields,d.district,first,last,8,full,3,init,hash('batch'),hash('root'));
- insert('world63_pop_simulation_admission_approval_v1','permit','rc',campaign,d.district,first,last,'approval',...fields,admission);
- insert('world63_pop_simulation_admission_v1',entry.receiptId,'permit',admission,3,init);
- insert('world63_pop_initial_simulation_approval_v1','init',entry.receiptId,'init-ok',ACTIVITY_STATE_POLICY,'explicit-approved-national-range',full,8,entry.approvalHash);
- insert('world63_pop_initial_simulation_partition_v1',stateId,entry.receiptId,'init',entry.approvalHash,ACTIVITY_STATE_POLICY,sourceDigest,stateHash,3,init,3,init,full,full,blank,8,8,0);
+ insert('world63_pop_compact_review_campaign_v1',rc,...fields,d.district,first,last,'review',campaign);
+ insert('world63_pop_compact_identity_review_v1',entry.receiptId,rc,campaign,hash('scope'),...fields,d.district,first,last,count,full,3,init,hash('batch'),hash('root'));
+ insert('world63_pop_simulation_admission_approval_v1',permit,rc,campaign,d.district,first,last,'approval',...fields,admission);
+ insert('world63_pop_simulation_admission_v1',entry.receiptId,permit,admission,3,init);
+ insert('world63_pop_initial_simulation_approval_v1','init',entry.receiptId,'init-ok',ACTIVITY_STATE_POLICY,'explicit-approved-national-range',full,count,entry.approvalHash);
+ insert('world63_pop_initial_simulation_partition_v1',stateId,entry.receiptId,'init',entry.approvalHash,ACTIVITY_STATE_POLICY,sourceDigest,stateHash,3,init,3,init,full,full,blank,count,count,0);
  async function approve(job,from,to){
   const a={activityApprovalId:job,initializationApprovalId:'init',approvalReceipt:'receipt-'+job,policyId:ACTIVITY_POLICY,...pins,originDistrict:d.district,
    firstOrdinal:first,lastOrdinal:last,startWorldMs:from,endWorldMs:to,issuedRealMs:real-1000,expiresRealMs:real+3600000};
   a.approvalHash=await formalPopulationActivityApprovalHash(a);
   insert('world63_pop_activity_approval_v1',...Object.values(a));return {...a,verified:true};
  }
- const prior=await approve('prior',init,start),app=await approve('district',start,due+STEP);
+ g.prior=await approve(priorId,init,start);g.app=await approve(jobId,start,due+STEP);
+ }
+
  move(4,start);
+ for(const {jobId,priorId,d,entry,prior,app,count} of groups){
  const previous=createFormalPopulationActivityScheduler({readInitializedPartition,readClock:clock,readApprovedActivityScope:async()=>prior,firstCycleMaxMs:STEP});
- const frozen=await previous.advanceWave(env,[{...pins,receiptId:entry.receiptId,activityApprovalId:'prior',expectedSequence:0}],formalPopulationActivityAuthority);
+ const frozen=await previous.advanceWave(env,[{...pins,receiptId:entry.receiptId,activityApprovalId:priorId,expectedSequence:0}],formalPopulationActivityAuthority);
  assert.ok(frozen.ok,frozen.code);
- manifest={mode:'formal-pop-activity-incremental-queue-v1',jobId:'district',priorActivityApprovalId:'prior',initializationJobId:'init',initializationApprovalId:'init',
+ const manifest={mode:'formal-pop-activity-incremental-queue-v1',jobId,priorActivityApprovalId:priorId,initializationJobId:'init',initializationApprovalId:'init',
   formalDatabaseHash:hash('db'),sourcePlanDigest:hash('plan'),migrationApprovalReceipt:'schema',activityApprovalReceipt:app.approvalReceipt,
   originDistrict:d.district,startWorldMs:start,endWorldMs:due+STEP,issuedRealMs:app.issuedRealMs,expiresRealMs:app.expiresRealMs,
-  maxClaimsHour:5,approvedCount:8,...pins,entries:[entry]};
+  maxClaimsHour:5,approvedCount:count,...pins,entries:[entry]};
  manifest.scopeDigest=await queue.incrementalActivityScopeDigest(manifest);
  const deploymentApproval=Object.freeze({verified:true,verifiedFormalDatabase:true,...Object.fromEntries(
   ['scopeDigest','jobId','formalDatabaseHash','migrationApprovalReceipt','activityApprovalReceipt','issuedRealMs','expiresRealMs'].map(k=>[k,manifest[k]]))});
- grant={rawScope:JSON.stringify(manifest),deploymentApproval};
+ const grant={rawScope:JSON.stringify(manifest),deploymentApproval};grants.set(jobId,grant);
  const controller=queue.createIncrementalActivityQueue({deploymentApproval,readClock:clock,readProcessedClock:readSchedulerClock,readApprovedInitializationJob,readInitializedPartition});
  const registered=await controller.register({...env,WORLD63_POP_ACTIVITY_INCREMENTAL_SCOPE:grant.rawScope},queue.formalIncrementalActivityQueueAuthority);
  assert.ok(registered.ok,registered.code);
+ }
  assert.deepEqual((await f.scheduler.readDue()).hints,[]);
- for(let i=0;i<people;i++)current=await member(f,last-i);
+ for(const {size,last,d} of groups)for(let i=0;i<size;i++)current=await member(f,last-i,d);
  await beforeDue?.(f,current);
  move(5,due);
- return {...f,move,pause:x=>paused=x,breakReview:x=>failReview=x,revoke:()=>insert('world63_pop_activity_revocation_v1','district','stop',Date.now())};
+ return {...f,move,pause:x=>paused=x,breakReview:x=>failReview=x,revoke:(job=groups[0].jobId)=>insert('world63_pop_activity_revocation_v1',job,'stop-'+job,Date.now())};
 }
 
 export {setup,hash,due,start,role};
