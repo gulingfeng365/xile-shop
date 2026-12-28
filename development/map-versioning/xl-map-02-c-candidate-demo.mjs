@@ -4,6 +4,7 @@ import {createHash,createHmac,timingSafeEqual,randomBytes} from 'node:crypto';
 import {buildCandidateInteriorNavigation,startCandidateJourney,advanceCandidateJourney} from './xl-map-02-c-candidate-navigation.mjs';
 import {compareDoubleBankPlacement} from './xl-map-02-c-double-bank.mjs';
 import {renderResidentialFloorSvg} from './xl-map-02-c-floor-layout.mjs';
+import {buildCandidateRoomWalk,candidateRoomWalkAt} from './xl-map-02-c-candidate-room-journey.mjs';
 import {createCandidateFloorAssetCache} from './xl-map-02-c-candidate-floor-assets.mjs';
 import {readBuildingCandidateArchive} from './xl-map-02-c-candidate-archive.mjs';
 const hash=x=>createHash('sha256').update(JSON.stringify(x)).digest('hex');
@@ -14,7 +15,7 @@ const authority={candidateOnly:true,formalWriteAuthorized:false,formalRestoreAut
 const deny=(reason,status=400)=>json({ok:false,reason,...authority},status);
 export function candidateDemoHtml(revision){
  const safe=String(revision).replace(/[^a-zA-Z0-9._:-]/g,'');
- return '<!doctype html><html lang="zh"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>住宅候选隔离演示</title><style>body{font:16px sans-serif;margin:1rem;max-width:40rem}label,button{display:block;margin:.5rem 0}select,input{max-width:100%;font:inherit}#previewFrame{position:relative;display:inline-block;max-width:100%}#preview{max-width:100%;display:block}#doorOverlay{position:absolute;inset:0;pointer-events:none}#doorOverlay button{position:absolute;transform:translate(-50%,-50%);margin:0;padding:.2rem;pointer-events:auto;font-size:12px}#status{white-space:pre-wrap}</style><body data-revision="'+safe+'"><h1>住宅候选隔离演示</h1><p>仅候选路线，不是入住、正式到场、真实楼梯或存档。</p><label>行政区<input id="districtId" autocomplete="off"></label><button id="loadBuildings">读取公开楼栋</button><label>楼栋<select id="buildingSelect"></select></label><button id="openCandidate">打开授权候选</button><label>候选楼层<select id="floorSelect"></select></label><button id="floorPreview">楼层预览</button><div id="previewFrame"><img id="preview" alt="仅候选楼层多边形预览"><div id="doorOverlay" aria-label="候选房号门点"></div></div><label>目标旧号门<select id="roomSelect"></select></label><button id="qualification">核对自身原住房绑定（仅只读）</button><button id="startRoute">规划到门</button><button id="advanceRoute">下一候选步骤</button><button id="returnOutside">原门返回</button><pre id="status" role="status"></pre><script type="module" src="'+BASE+'/client.mjs"></script></body></html>';
+ return '<!doctype html><html lang="zh"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>住宅候选隔离演示</title><style>body{font:16px sans-serif;margin:1rem;max-width:40rem}label,button{display:block;margin:.5rem 0}select,input{max-width:100%;font:inherit}#previewFrame{position:relative;display:inline-block;max-width:100%}#preview{max-width:100%;display:block}#doorOverlay{position:absolute;inset:0;pointer-events:none}#walkMarker{position:absolute;width:11px;height:11px;border-radius:50%;background:#e33;transform:translate(-50%,-50%);pointer-events:none}#doorOverlay button{position:absolute;transform:translate(-50%,-50%);margin:0;padding:.2rem;pointer-events:auto;font-size:12px}#status{white-space:pre-wrap}</style><body data-revision="'+safe+'"><h1>住宅候选隔离演示</h1><p>仅候选路线，不是入住、正式到场、真实楼梯或存档。</p><label>行政区<input id="districtId" autocomplete="off"></label><button id="loadBuildings">读取公开楼栋</button><label>楼栋<select id="buildingSelect"></select></label><button id="openCandidate">打开授权候选</button><label>候选楼层<select id="floorSelect"></select></label><button id="floorPreview">楼层预览</button><div id="previewFrame"><img id="preview" alt="仅候选楼层多边形预览"><div id="doorOverlay" aria-label="候选房号门点"></div><div id="walkMarker" hidden aria-label="候选室内位置"></div></div><label>目标旧号门<select id="roomSelect"></select></label><button id="qualification">核对自身原住房绑定（仅只读）</button><button id="startRoute">规划到门</button><button id="advanceRoute">下一候选步骤</button><button id="roomStart">候选入室体验</button><button id="roomAdvance">下一室内候选步骤</button><button id="returnOutside">原门返回</button><pre id="status" role="status"></pre><script type="module" src="'+BASE+'/client.mjs"></script></body></html>';
 }
 // Public per-district index exposes no private unit keys. It relies on the
 // existing A public source directory adapter supplied by the host.
@@ -66,7 +67,7 @@ export function readCandidateFloorSvg(map,review,group,floor,options={}){
  const exact=c?.alternatives.find(a=>a.placement.candidateFloorDigest===wanted.candidateFloorDigest);
  return exact?renderResidentialFloorSvg({...c.original,expansion:exact.plan},'expansion'):null;
 }
-export function createCandidateDemoHandler({revision,readPublicDistrict,readCandidateGroup,authorizeCandidate,readFloorSvg,readOwnRentalQualification,clientSource,secret=randomBytes(32),maxResidentGraphs=16,maxResidentFloorAssets=12}={}){
+export function createCandidateDemoHandler({revision,readPublicDistrict,readCandidateGroup,authorizeCandidate,readFloorSvg,readOwnRentalQualification,readExactRoomPlan,clientSource,secret=randomBytes(32),maxResidentGraphs=16,maxResidentFloorAssets=12}={}){
  if(!id(revision)||typeof readPublicDistrict!=='function'||typeof readCandidateGroup!=='function'||typeof authorizeCandidate!=='function'||typeof readFloorSvg!=='function'||typeof clientSource!=='string'||!Buffer.isBuffer(secret)||secret.length<32||!Number.isInteger(maxResidentGraphs)||maxResidentGraphs<1||maxResidentGraphs>64)throw Error('isolated demo owner dependencies required');
  const assets=createCandidateFloorAssetCache({maxResident:maxResidentFloorAssets});
  const graphs=new Map();let graphHits=0,graphMisses=0;
@@ -123,7 +124,7 @@ export function createCandidateDemoHandler({revision,readPublicDistrict,readCand
     const r=await readPublicDistrict(district,revision);if(!r||r.revision!==revision||r.district!==district||!validPin(r.sourcePin))return deny('public-district-unavailable',404);
     return json({ok:true,revision,district,sourcePinDigest:pinKey(r.sourcePin),rows:r.rows.map(x=>({id:x.id,candidateGraphAvailable:x.candidateGraphAvailable===true,candidateFloorCount:x.candidateFloorCount,candidateEntryAvailable:x.candidateEntryAvailable===true})),...authority});
    }
-   if(method!=='POST'||!['/candidate','/floor','/qualification','/route','/resume','/advance'].some(p=>u.pathname===BASE+p))return deny('route-not-found',404);
+   if(method!=='POST'||!['/candidate','/floor','/qualification','/route','/resume','/advance','/room-start','/room-advance','/room-resume'].some(p=>u.pathname===BASE+p))return deny('route-not-found',404);
    if(Number(request.headers.get('content-length'))>16000)return deny('oversized-request',413);
    const bodyText=await request.text();if(bodyText.length>16000)return deny('oversized-request',413);let b;try{b=JSON.parse(bodyText);}catch{return deny('invalid-json');}
    if(!b||b.revision!==revision)return deny('stale-or-invalid-revision',409);
@@ -157,9 +158,39 @@ export function createCandidateDemoHandler({revision,readPublicDistrict,readCand
     return json({ok:true,rentalQualification:{status:statuses.has(value?.status)?value.status:'owner-evidence-unavailable',
       ownerEvidence:evidence.has(value?.ownerEvidence)?value.ownerEvidence:'unknown',formalEntryEligible:null,...authority}});
    }
+   if(u.pathname.startsWith(BASE+'/room-')){
+    if(typeof readExactRoomPlan!=='function')return deny('candidate-room-plan-owner-unavailable',404);
+    const start=u.pathname===BASE+'/room-start',oldRoom=start?null:unseal(b.receipt),hallReceipt=start?b.receipt:oldRoom?.hallReceipt;
+    const hall=reconstruct(c,hallReceipt),node=hall&&c.graph.nodes.find(n=>n.id===hall.state.current);
+    if(!hall?.state.complete||node?.kind!=='private-room-door-only')return deny('candidate-room-door-required',409);
+    const selector=token(c.graph,node);
+    if(start&&b.selector!==selector)return deny('candidate-room-door-mismatch',409);
+    if(!start&&(oldRoom?.kind!=='candidate-room-cursor-v1'||oldRoom.scopeDigest!==c.scopeDigest||oldRoom.sourcePinDigest!==c.sourcePinDigest||oldRoom.graphDigest!==c.graph.graphDigest||oldRoom.selector!==selector))return deny('candidate-room-cursor-unverified',409);
+    const exact=await readExactRoomPlan(c.group,node.floor),walk=buildCandidateRoomWalk(c.group,exact,node.id);
+    if(!walk.roomWalkDigest)return deny('candidate-room-plan-unverified',404);
+    if(!start&&walk.roomWalkDigest!==oldRoom.roomWalkDigest)return deny('candidate-room-plan-changed',409);
+    const cursor=start?0:oldRoom.cursor+(u.pathname===BASE+'/room-advance'?1:0);
+    if(u.pathname===BASE+'/room-advance'&&b.expectedCursor!==oldRoom.cursor)return deny('candidate-room-cursor-changed',409);
+    const state=candidateRoomWalkAt(walk,cursor);if(state.status==='blocked')return deny(state.reason,409);
+    const receipt=seal({kind:'candidate-room-cursor-v1',scopeDigest:c.scopeDigest,sourcePinDigest:c.sourcePinDigest,graphDigest:c.graph.graphDigest,selector,roomWalkDigest:walk.roomWalkDigest,cursor,hallReceipt});
+    const floor=c.group.floors.find(f=>f.floor===node.floor),outline=floor.worldGeometry.outline.coordinates[0],origin=floor.worldGeometry.origin;
+    const w=Math.max(...outline.map(p=>p[0]))-Math.min(...outline.map(p=>p[0])),h=Math.max(...outline.map(p=>p[1]))-Math.min(...outline.map(p=>p[1]));
+    const marker={xPercent:(state.point[0]-origin[0]+5)/(w+10)*100,yPercent:(state.point[1]-origin[1]+24)/(h+30)*100};
+    return json({ok:true,roomCursor:true,candidateMarker:marker,candidateFloor:node.floor,currentLabel:state.kind,cursor,complete:state.complete,nextKind:state.nextKind,candidatePoint:state.point,receipt,...authority});
+   }
    if(u.pathname===BASE+'/route'){
     const targetNode=c.selectors.get(b.to);if(!targetNode)return deny('unknown-candidate-selector');
-    let from=outside?.[0];if(b.receipt){const old=reconstruct(c,b.receipt);if(!old||!old.state.complete)return deny('candidate-cursor-unverified',409);from=token(c.graph,c.graph.nodes.find(n=>n.id===old.state.current));}
+    let from=outside?.[0];if(b.receipt){
+     const payload=unseal(b.receipt);let old;
+     if(payload?.kind==='candidate-room-cursor-v1'){
+      if(payload.scopeDigest!==c.scopeDigest||payload.sourcePinDigest!==c.sourcePinDigest||payload.graphDigest!==c.graph.graphDigest||typeof readExactRoomPlan!=='function')return deny('candidate-room-cursor-unverified',409);
+      old=reconstruct(c,payload.hallReceipt);const node=old&&c.graph.nodes.find(n=>n.id===old.state.current);
+      if(!old?.state.complete||node?.kind!=='private-room-door-only'||payload.selector!==token(c.graph,node))return deny('candidate-room-door-mismatch',409);
+      const exact=await readExactRoomPlan(c.group,node.floor),walk=buildCandidateRoomWalk(c.group,exact,node.id),end=candidateRoomWalkAt(walk,payload.cursor);
+      if(!walk.roomWalkDigest||payload.roomWalkDigest!==walk.roomWalkDigest||!end.complete)return deny('candidate-room-exit-required',409);
+     }else old=reconstruct(c,b.receipt);
+     if(!old||!old.state.complete)return deny('candidate-cursor-unverified',409);from=token(c.graph,c.graph.nodes.find(n=>n.id===old.state.current));
+    }
     if(!from)return deny('candidate-original-entry-unavailable');
     const state=startCandidateJourney(c.graph,{from:target(c.selectors.get(from)),to:target(targetNode)});
     return state.route?json(project(c,state,from,b.to)):deny('candidate-route-unavailable');
