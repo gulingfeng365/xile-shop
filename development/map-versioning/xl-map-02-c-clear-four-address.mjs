@@ -95,6 +95,7 @@ function sourceFor(map,review,floor){
  if(!lot||!eq(reviewResidentialLot(lot),review))return null;
  return planIndependentUrbanFloor(map,tile,lot,floor,authority);
 }
+export function createClearFourAddressSourceFloorAlternatives(map,review,floor,options){const f=review?.floors?.find(x=>x.floor===floor),source=f&&sourceFor(map,review,floor);return source&&f.legacyRoomKeys.length===4?createClearFourAddressFloorAlternatives(source,f.legacyRoomKeys,options):[];}
 export function reviewClearFourAddressBuilding(map,review,{measurePolygon,boundaryLocator,localDoorAccess,screenRoadGround,screenBusHull,sourcePins}={}){
  if(!['sourceRevision','geometryOwner','roadOwner','hullOwner'].every(k=>sha(sourcePins?.[k]))||!Array.isArray(review?.floors)||!review.floors.length||typeof measurePolygon!=='function'||typeof screenRoadGround!=='function'||typeof screenBusHull!=='function'||!boundaryLocator||typeof localDoorAccess!=='function')throw Error('exact source/road owners required');
  const all=[];for(const f of review.floors){
