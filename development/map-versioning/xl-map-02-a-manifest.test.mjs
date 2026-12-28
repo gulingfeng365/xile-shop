@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {createHash} from 'node:crypto';
 import {ruralDistrictShards} from '../../site/city2d-rural-shard-index.js';
-import {createMapManifest,measureBuilding,measurePolygon,readMapShard,diffMapManifests,readAdministrativeSeams,planMapChange,validateMapChange} from './xl-map-02-a-manifest.mjs';
+import {createMapManifest,measureBuilding,measurePolygon,readMapShard,diffMapManifests,readAdministrativeSeams,planMapChange,validateMapChange,createShadowMapStore} from './xl-map-02-a-manifest.mjs';
 const read=p=>JSON.parse(fs.readFileSync(new URL('../../design/world/'+p,import.meta.url)));
 const inputs={regions:read('regions.json'),boundaries:read('administrative-boundaries.geojson'),spatialIndex:read('spatial-index.json'),ruralIndex:ruralDistrictShards,revision:'df9f7d64ef055fa51ee71226381734b749f8b79e'};
 const manifest=createMapManifest(inputs);
@@ -94,4 +94,49 @@ test('identical-content newer source revision still rejects use of an old candid
  const plan=planMapChange(manifest,next,{expectedBase,declaredDistricts:[manifest.shards[0].shardId]});
  assert.equal(plan.changedDistricts.length,0);
  assert.throws(()=>validateMapChange(plan,manifest,other,{expectedBase}),/Changed plan/);
+});
+
+test('bounded shadow store reuses exact unchanged shards and preserves base rollback reference',()=>{
+ const id=manifest.shards[0].shardId;
+ const expectedBase={sourceRevision:manifest.sourceRevision,sourceGeometryVersion:manifest.sourceGeometryVersion,manifestDigest:manifest.manifestDigest};
+ const nextInputs=structuredClone(inputs);nextInputs.revision='shadow-local-stage';
+ const target=nextInputs.boundaries.features.find(f=>f.id===id);
+ const ring=target.geometry.type==='Polygon'?target.geometry.coordinates[0]:target.geometry.coordinates[0][0];
+ ring[1][0]+=.000001;
+ const next=createMapManifest(nextInputs),plan=planMapChange(manifest,next,{expectedBase,declaredDistricts:[id]});
+ const store=createShadowMapStore(manifest,{expectedBase,maxStages:3});
+ const initial=store.stats();assert.equal(initial.contentObjects,296);
+ const receipt=store.stageMapChange(plan,next,{expectedBase,requestId:'fixture-one'});
+ assert.equal(receipt.newContentObjects,plan.changedDistricts.length);assert.equal(receipt.reusedShardCount,plan.unchangedDistricts.length);
+ assert.equal(receipt.activationEligible,false);
+ const committed=store.stats();assert.equal(committed.contentObjects,296+plan.changedDistricts.length);
+ assert.deepEqual(store.stageMapChange(plan,next,{expectedBase,requestId:'fixture-one'}),receipt);
+ assert.deepEqual(store.stats(),committed);
+ for(const s of next.shards) {
+   const value=store.readStagedShard(receipt.candidateReferenceId,s.shardId,s.digest);
+   assert.deepEqual(value,s.payload);
+ }
+ const original=manifest.shards.find(s=>s.shardId===id);
+ assert.equal(store.readStagedShard(receipt.stageId,id,original.digest),null);
+ assert.deepEqual(store.readStagedShard(receipt.rollbackReference,id,original.digest),original.payload);
+ assert.deepEqual(store.rollbackReference(receipt.stageId),store.readReference(store.baseReferenceId));
+ const escaped=store.readReference(receipt.stageId);escaped.shards[0].digest='tampered';
+ assert.notEqual(store.readReference(receipt.stageId).shards[0].digest,'tampered');
+ assert.throws(()=>store.stageMapChange(plan,next,{expectedBase:{...expectedBase,sourceRevision:'stale'},requestId:'fixture-one'}),/Stale/);
+ const corrupt=structuredClone(next);corrupt.shards[0].payload.cityId='bad';
+ assert.throws(()=>store.stageMapChange(plan,corrupt,{expectedBase,requestId:'fixture-bad'}),/Invalid shadow shard/);
+ const other=createMapManifest({...nextInputs,revision:'other-stage'}), otherPlan=planMapChange(manifest,other,{expectedBase,declaredDistricts:[id]});
+ assert.throws(()=>store.stageMapChange(otherPlan,other,{expectedBase,requestId:'fixture-one'}),/conflict/);
+ assert.deepEqual(store.stats(),committed);
+ const second=store.stageMapChange(otherPlan,other,{expectedBase,requestId:'fixture-other'});
+ assert.notEqual(second.candidateReferenceId,receipt.candidateReferenceId);
+ assert.equal(second.newContentObjects,0);assert.equal(store.stats().contentObjects,committed.contentObjects);
+ const limited=createShadowMapStore(manifest,{expectedBase,maxBytes:initial.contentBytes,maxStages:1});
+ assert.throws(()=>limited.stageMapChange(plan,next,{expectedBase,requestId:'budget'}),/budget/);
+ assert.deepEqual(limited.stats(),initial);
+ const stageLimited=createShadowMapStore(manifest,{expectedBase,maxStages:1});
+ stageLimited.stageMapChange(plan,next,{expectedBase,requestId:'one'});
+ const stageStats=stageLimited.stats();
+ assert.throws(()=>stageLimited.stageMapChange(otherPlan,other,{expectedBase,requestId:'two'}),/limit/);
+ assert.deepEqual(stageLimited.stats(),stageStats);
 });

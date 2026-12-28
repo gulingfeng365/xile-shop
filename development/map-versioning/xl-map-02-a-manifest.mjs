@@ -249,3 +249,96 @@ export function validateMapChange(plan,base,candidate,{expectedBase}={}) {
   return {planId:computed.planId,candidateStructureVerified:true,formalValidationComplete:false,
     activationEligible:false,unresolved:computed.unresolved,validationDigest:digest(computed)};
 }
+
+// Bounded process-local shadow content store. No filesystem, network, route,
+// production cache, deployment, or mutation of the supplied base. The base
+// stays fixed; use a new store for a newly verified source baseline.
+export function createShadowMapStore(base,{expectedBase,maxStages=8,maxBytes=64*1024*1024}={}) {
+  verifyShadowManifest(base);
+  const basePin=snapshotPin(base);
+  if(!equalPin(expectedBase,basePin)) fail('Stale shadow store base');
+  if(!Number.isSafeInteger(maxStages)||maxStages<1||!Number.isSafeInteger(maxBytes)||maxBytes<1) fail('Invalid store limits');
+  const objects=new Map(),requests=new Map(),stages=new Map(),references=new Map();
+  let bytes=0;
+  const refs=manifest=>manifest.shards.map(s=>({shardId:s.shardId,digest:s.digest}));
+  const baseRef={schema:'xl-map-02-shadow-reference-v1',scope:'candidate-admin-index-only',pin:basePin,shards:refs(base)};
+  const baseReferenceId=digest(baseRef);
+  const baseFrozen=structuredClone(base);
+  function prepareObjects(manifest) {
+    const pending=new Map();let additionalBytes=0;
+    for(const shard of manifest.shards) {
+      const known=objects.get(shard.digest)??pending.get(shard.digest);
+      if(known!==undefined) {
+        // verifyShadowManifest has already checked the payload digest.
+        // Identical content address is reused, not serialized as an extra copy.
+        continue;
+      }
+      const serialized=JSON.stringify(shard.payload);
+      if(digest(serialized)!==shard.digest) fail('Corrupt candidate content');
+      additionalBytes+=Buffer.byteLength(serialized,'utf8');
+      if(bytes+additionalBytes>maxBytes) fail('Shadow content budget exceeded');
+      pending.set(shard.digest,serialized);
+    }
+    return {pending,additionalBytes};
+  }
+  function commitObjects({pending,additionalBytes}) {
+    for(const [hash,data] of pending) objects.set(hash,data);
+    bytes+=additionalBytes;
+  }
+  commitObjects(prepareObjects(baseFrozen));
+  const indexReference=reference=>({reference,byId:new Map(reference.shards.map(s=>[s.shardId,s.digest]))});
+  references.set(baseReferenceId,indexReference(baseRef));
+  const lookupReference=ref=>references.get(ref)??references.get(stages.get(ref)?.candidateReferenceId);
+  const readReference=ref=> {
+    const r=lookupReference(ref)?.reference;
+    return r?structuredClone(r):null;
+  };
+  return Object.freeze({
+    baseReferenceId,
+    // Revalidate current caller-supplied pin even on idempotent replay.
+    // The store is shadow-only: no evidence that a source pin is an active
+    // serving version or a verified owner approval.
+    stageMapChange(plan,candidate,{expectedBase,requestId}={}) {
+      if(typeof requestId!=='string'||!requestId.length||requestId.length>128) fail('Invalid shadow request ID');
+      if(!equalPin(expectedBase,basePin)) fail('Stale shadow store base');
+      const validation=validateMapChange(plan,baseFrozen,candidate,{expectedBase});
+      const candidateReference={schema:'xl-map-02-shadow-reference-v1',scope:'candidate-admin-index-only',pin:snapshotPin(candidate),shards:refs(candidate)};
+      const candidateReferenceId=digest(candidateReference);
+      const requestDigest=digest({planId:plan.planId,candidateReferenceId,baseReferenceId});
+      const prior=requests.get(requestId);
+      if(prior) {
+        if(prior.requestDigest!==requestDigest) fail('Shadow request ID conflict');
+        return structuredClone(prior.receipt);
+      }
+      const stageId=digest({schema:'xl-map-02-shadow-stage-v1',requestDigest});
+      const old=stages.get(stageId);
+      if((!old&&stages.size>=maxStages)||requests.size>=maxStages) fail('Shadow stage/request limit exceeded');
+      const admission=prepareObjects(candidate);
+      const receipt={stageId,requestId,planId:validation.planId,validationDigest:validation.validationDigest,
+        baseReferenceId,candidateReferenceId,scope:'candidate-admin-index-only',
+        newContentObjects:admission.pending.size,reusedShardCount:candidate.shards.length-admission.pending.size,
+        changedDistricts:[...plan.changedDistricts],unchangedDistricts:[...plan.unchangedDistricts],
+        rollbackReference:baseReferenceId,activationEligible:false,formalValidationComplete:false};
+      // Nothing mutated until all checks and resource limits have passed.
+      commitObjects(admission);
+      if(!old) stages.set(stageId,{candidateReferenceId});
+      if(!references.has(candidateReferenceId)) references.set(candidateReferenceId,indexReference(candidateReference));
+      requests.set(requestId,{requestDigest,receipt});
+      return structuredClone(receipt);
+    },
+    readReference,
+    readStagedShard(referenceId,shardId,expectedDigest) {
+      const reference=lookupReference(referenceId);
+      if(!reference||reference.byId.get(shardId)!==expectedDigest) return null;
+      const bytes=objects.get(expectedDigest);
+      if(bytes===undefined||digest(bytes)!==expectedDigest) return null;
+      return JSON.parse(bytes);
+    },
+    rollbackReference(stageId) {
+      // Retrieve immutable base reference only. No active pointer or
+      // transaction/data compensation exists in this process-local store.
+      return stages.has(stageId)?structuredClone(baseRef):null;
+    },
+    stats() { return {contentObjects:objects.size,contentBytes:bytes,stages:stages.size,requests:requests.size}; }
+  });
+}
