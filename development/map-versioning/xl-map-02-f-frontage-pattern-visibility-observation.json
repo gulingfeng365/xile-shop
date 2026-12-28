@@ -1,0 +1,1228 @@
+{
+  "scope": "actual-original-zero-view-complementary-camera-observation-v1",
+  "sourceRevision": "df9f7d64ef055fa51ee71226381734b749f8b79e",
+  "firstViewCount": 54,
+  "firstNonZero": 20,
+  "firstZero": 34,
+  "additionalCameraTrials": 35,
+  "additionalPositiveBlocks": 34,
+  "stillUnseenBlocks": 0,
+  "additionalRequestedStampIDs": [
+    "road-554694920",
+    "road-554694921",
+    "road-554694924",
+    "road-554694925",
+    "road-554694928",
+    "road-554694929",
+    "road-554778236",
+    "road-554778237",
+    "road-554778240",
+    "road-554778241",
+    "road-554778244",
+    "road-554778245",
+    "road-554861552",
+    "road-554861553",
+    "road-554861556",
+    "road-554861557",
+    "road-554861560",
+    "road-554861561",
+    "road-593518560",
+    "road-593518561",
+    "road-593518564",
+    "road-593518565",
+    "road-593518568",
+    "road-593518569",
+    "road-593601876",
+    "road-593601877",
+    "road-593601880",
+    "road-593601881",
+    "road-593601884",
+    "road-593601885",
+    "road-593685192",
+    "road-593685193",
+    "road-593685196",
+    "road-593685197",
+    "road-593685200",
+    "road-593685201",
+    "road-642009418",
+    "road-642009419",
+    "road-642092728",
+    "road-642092729",
+    "road-642092734",
+    "road-642092735",
+    "road-642176050",
+    "road-642176051",
+    "road-659673852",
+    "road-659673853",
+    "road-659673856",
+    "road-659673857",
+    "road-659673860",
+    "road-659673861",
+    "road-659757168",
+    "road-659757169",
+    "road-659757172",
+    "road-659757173",
+    "road-659757176",
+    "road-659757177",
+    "road-659840484",
+    "road-659840485",
+    "road-659840488",
+    "road-659840489",
+    "road-659840492",
+    "road-659840493",
+    "road-660170432",
+    "road-660170433",
+    "road-660170436",
+    "road-660170437",
+    "road-660170440",
+    "road-660170441",
+    "road-660253748",
+    "road-660253749",
+    "road-660253752",
+    "road-660253753",
+    "road-660253756",
+    "road-660253757",
+    "road-660337064",
+    "road-660337065",
+    "road-660337068",
+    "road-660337069",
+    "road-660337072",
+    "road-660337073",
+    "road-704995900",
+    "road-704995901",
+    "road-704995904",
+    "road-704995905",
+    "road-704995908",
+    "road-704995909",
+    "road-705079216",
+    "road-705079217",
+    "road-705079220",
+    "road-705079221",
+    "road-705079224",
+    "road-705079225",
+    "road-705162532",
+    "road-705162533",
+    "road-705162536",
+    "road-705162537",
+    "road-705162540",
+    "road-705162541"
+  ],
+  "observations": [
+    {
+      "districtId": "YD-QL-01-D01",
+      "blockKey": 160502352,
+      "firstAngle": 45,
+      "firstPixelChanges": 0,
+      "sourceFrame": {
+        "origin": [
+          4121880,
+          5547600
+        ],
+        "widthWorldUnits": 840,
+        "heightWorldUnits": 720,
+        "worldUnitsPerMetre": 24
+      },
+      "trials": [
+        {
+          "angle": 90,
+          "pixels": 93,
+          "sourceHits": 171,
+          "stampIDs": []
+        },
+        {
+          "angle": 135,
+          "pixels": 0,
+          "sourceHits": 135,
+          "stampIDs": []
+        }
+      ],
+      "additionalViewShowsPattern": true
+    },
+    {
+      "districtId": "YD-QL-01-D01",
+      "blockKey": 160502354,
+      "firstAngle": 135,
+      "firstPixelChanges": 0,
+      "sourceFrame": {
+        "origin": [
+          4123560,
+          5547600
+        ],
+        "widthWorldUnits": 840,
+        "heightWorldUnits": 720,
+        "worldUnitsPerMetre": 24
+      },
+      "trials": [
+        {
+          "angle": 45,
+          "pixels": 247,
+          "sourceHits": 160,
+          "stampIDs": [
+            "road-642092729",
+            "road-642009418",
+            "road-642009419",
+            "road-642092735"
+          ]
+        }
+      ],
+      "additionalViewShowsPattern": true
+    },
+    {
+      "districtId": "YD-QL-01-D01",
+      "blockKey": 160523183,
+      "firstAngle": 135,
+      "firstPixelChanges": 0,
+      "sourceFrame": {
+        "origin": [
+          4123560,
+          5548320
+        ],
+        "widthWorldUnits": 840,
+        "heightWorldUnits": 720,
+        "worldUnitsPerMetre": 24
+      },
+      "trials": [
+        {
+          "angle": 45,
+          "pixels": 881,
+          "sourceHits": 197,
+          "stampIDs": [
+            "road-642092728",
+            "road-642092729",
+            "road-642009418",
+            "road-642009419",
+            "road-642092734",
+            "road-642092735",
+            "road-642176051"
+          ]
+        }
+      ],
+      "additionalViewShowsPattern": true
+    },
+    {
+      "districtId": "YD-QL-01-D01",
+      "blockKey": 160544012,
+      "firstAngle": 135,
+      "firstPixelChanges": 0,
+      "sourceFrame": {
+        "origin": [
+          4123560,
+          5549040
+        ],
+        "widthWorldUnits": 840,
+        "heightWorldUnits": 720,
+        "worldUnitsPerMetre": 24
+      },
+      "trials": [
+        {
+          "angle": 45,
+          "pixels": 1012,
+          "sourceHits": 160,
+          "stampIDs": [
+            "road-642092729",
+            "road-642092734",
+            "road-642092735",
+            "road-642176050",
+            "road-642176051"
+          ]
+        }
+      ],
+      "additionalViewShowsPattern": true
+    },
+    {
+      "districtId": "YD-QL-01-D02",
+      "blockKey": 138673730,
+      "firstAngle": 90,
+      "firstPixelChanges": 0,
+      "sourceFrame": {
+        "origin": [
+          4264680,
+          4793040
+        ],
+        "widthWorldUnits": 840,
+        "heightWorldUnits": 720,
+        "worldUnitsPerMetre": 24
+      },
+      "trials": [
+        {
+          "angle": 45,
+          "pixels": 1323,
+          "sourceHits": 42,
+          "stampIDs": [
+            "road-554694920",
+            "road-554694921",
+            "road-554778236",
+            "road-554694924",
+            "road-554778237",
+            "road-554694925",
+            "road-554778240"
+          ]
+        }
+      ],
+      "additionalViewShowsPattern": true
+    },
+    {
+      "districtId": "YD-QL-01-D02",
+      "blockKey": 138673731,
+      "firstAngle": 135,
+      "firstPixelChanges": 0,
+      "sourceFrame": {
+        "origin": [
+          4265520,
+          4793040
+        ],
+        "widthWorldUnits": 840,
+        "heightWorldUnits": 720,
+        "worldUnitsPerMetre": 24
+      },
+      "trials": [
+        {
+          "angle": 45,
+          "pixels": 1684,
+          "sourceHits": 72,
+          "stampIDs": [
+            "road-554694920",
+            "road-554694921",
+            "road-554694924",
+            "road-554694925",
+            "road-554778240",
+            "road-554694928",
+            "road-554778241",
+            "road-554694929",
+            "road-554778244"
+          ]
+        }
+      ],
+      "additionalViewShowsPattern": true
+    },
+    {
+      "districtId": "YD-QL-01-D02",
+      "blockKey": 138694559,
+      "firstAngle": 90,
+      "firstPixelChanges": 0,
+      "sourceFrame": {
+        "origin": [
+          4264680,
+          4793760
+        ],
+        "widthWorldUnits": 840,
+        "heightWorldUnits": 720,
+        "worldUnitsPerMetre": 24
+      },
+      "trials": [
+        {
+          "angle": 45,
+          "pixels": 1066,
+          "sourceHits": 49,
+          "stampIDs": [
+            "road-554694920",
+            "road-554694921",
+            "road-554778236",
+            "road-554778237",
+            "road-554861552",
+            "road-554778240",
+            "road-554861553",
+            "road-554778241",
+            "road-554861556"
+          ]
+        }
+      ],
+      "additionalViewShowsPattern": true
+    },
+    {
+      "districtId": "YD-QL-01-D02",
+      "blockKey": 138694560,
+      "firstAngle": 135,
+      "firstPixelChanges": 0,
+      "sourceFrame": {
+        "origin": [
+          4265520,
+          4793760
+        ],
+        "widthWorldUnits": 840,
+        "heightWorldUnits": 720,
+        "worldUnitsPerMetre": 24
+      },
+      "trials": [
+        {
+          "angle": 45,
+          "pixels": 1669,
+          "sourceHits": 79,
+          "stampIDs": [
+            "road-554694921",
+            "road-554778236",
+            "road-554694924",
+            "road-554778237",
+            "road-554694925",
+            "road-554778240",
+            "road-554778241",
+            "road-554861556",
+            "road-554778244",
+            "road-554861557",
+            "road-554778245",
+            "road-554861560"
+          ]
+        }
+      ],
+      "additionalViewShowsPattern": true
+    },
+    {
+      "districtId": "YD-QL-01-D02",
+      "blockKey": 138715388,
+      "firstAngle": 90,
+      "firstPixelChanges": 0,
+      "sourceFrame": {
+        "origin": [
+          4264680,
+          4794480
+        ],
+        "widthWorldUnits": 840,
+        "heightWorldUnits": 720,
+        "worldUnitsPerMetre": 24
+      },
+      "trials": [
+        {
+          "angle": 45,
+          "pixels": 1003,
+          "sourceHits": 28,
+          "stampIDs": [
+            "road-554778236",
+            "road-554778237",
+            "road-554861552",
+            "road-554861553",
+            "road-554861556",
+            "road-554861557"
+          ]
+        }
+      ],
+      "additionalViewShowsPattern": true
+    },
+    {
+      "districtId": "YD-QL-01-D02",
+      "blockKey": 138715389,
+      "firstAngle": 135,
+      "firstPixelChanges": 0,
+      "sourceFrame": {
+        "origin": [
+          4265520,
+          4794480
+        ],
+        "widthWorldUnits": 840,
+        "heightWorldUnits": 720,
+        "worldUnitsPerMetre": 24
+      },
+      "trials": [
+        {
+          "angle": 45,
+          "pixels": 1277,
+          "sourceHits": 50,
+          "stampIDs": [
+            "road-554778237",
+            "road-554861552",
+            "road-554778240",
+            "road-554861553",
+            "road-554778241",
+            "road-554861556",
+            "road-554861557",
+            "road-554861560",
+            "road-554861561"
+          ]
+        }
+      ],
+      "additionalViewShowsPattern": true
+    },
+    {
+      "districtId": "YD-QL-01-D03",
+      "blockKey": 176248975,
+      "firstAngle": 135,
+      "firstPixelChanges": 0,
+      "sourceFrame": {
+        "origin": [
+          4037040,
+          6091920
+        ],
+        "widthWorldUnits": 840,
+        "heightWorldUnits": 720,
+        "worldUnitsPerMetre": 24
+      },
+      "trials": [
+        {
+          "angle": 45,
+          "pixels": 627,
+          "sourceHits": 50,
+          "stampIDs": [
+            "road-704995900",
+            "road-704995901",
+            "road-705079216",
+            "road-704995904",
+            "road-705079217",
+            "road-704995905",
+            "road-705079220"
+          ]
+        }
+      ],
+      "additionalViewShowsPattern": true
+    },
+    {
+      "districtId": "YD-QL-01-D03",
+      "blockKey": 176248977,
+      "firstAngle": 90,
+      "firstPixelChanges": 0,
+      "sourceFrame": {
+        "origin": [
+          4038720,
+          6091920
+        ],
+        "widthWorldUnits": 840,
+        "heightWorldUnits": 720,
+        "worldUnitsPerMetre": 24
+      },
+      "trials": [
+        {
+          "angle": 45,
+          "pixels": 680,
+          "sourceHits": 50,
+          "stampIDs": [
+            "road-704995904",
+            "road-704995905",
+            "road-704995908",
+            "road-704995909",
+            "road-705079224",
+            "road-705079225"
+          ]
+        }
+      ],
+      "additionalViewShowsPattern": true
+    },
+    {
+      "districtId": "YD-QL-01-D03",
+      "blockKey": 176269804,
+      "firstAngle": 135,
+      "firstPixelChanges": 0,
+      "sourceFrame": {
+        "origin": [
+          4037040,
+          6092640
+        ],
+        "widthWorldUnits": 840,
+        "heightWorldUnits": 720,
+        "worldUnitsPerMetre": 24
+      },
+      "trials": [
+        {
+          "angle": 45,
+          "pixels": 607,
+          "sourceHits": 61,
+          "stampIDs": [
+            "road-704995900",
+            "road-704995901",
+            "road-705079216",
+            "road-705079217",
+            "road-705162532",
+            "road-705079220",
+            "road-705162533",
+            "road-705079221",
+            "road-705162536"
+          ]
+        }
+      ],
+      "additionalViewShowsPattern": true
+    },
+    {
+      "districtId": "YD-QL-01-D03",
+      "blockKey": 176269806,
+      "firstAngle": 90,
+      "firstPixelChanges": 0,
+      "sourceFrame": {
+        "origin": [
+          4038720,
+          6092640
+        ],
+        "widthWorldUnits": 840,
+        "heightWorldUnits": 720,
+        "worldUnitsPerMetre": 24
+      },
+      "trials": [
+        {
+          "angle": 45,
+          "pixels": 699,
+          "sourceHits": 57,
+          "stampIDs": [
+            "road-704995905",
+            "road-705079220",
+            "road-704995908",
+            "road-705079221",
+            "road-704995909",
+            "road-705079224",
+            "road-705079225",
+            "road-705162540",
+            "road-705162541"
+          ]
+        }
+      ],
+      "additionalViewShowsPattern": true
+    },
+    {
+      "districtId": "YD-QL-01-D03",
+      "blockKey": 176290633,
+      "firstAngle": 135,
+      "firstPixelChanges": 0,
+      "sourceFrame": {
+        "origin": [
+          4037040,
+          6093360
+        ],
+        "widthWorldUnits": 840,
+        "heightWorldUnits": 720,
+        "worldUnitsPerMetre": 24
+      },
+      "trials": [
+        {
+          "angle": 45,
+          "pixels": 472,
+          "sourceHits": 36,
+          "stampIDs": [
+            "road-705079216",
+            "road-705079217",
+            "road-705162532",
+            "road-705162533",
+            "road-705162536",
+            "road-705162537"
+          ]
+        }
+      ],
+      "additionalViewShowsPattern": true
+    },
+    {
+      "districtId": "YD-QL-01-D03",
+      "blockKey": 176290635,
+      "firstAngle": 90,
+      "firstPixelChanges": 0,
+      "sourceFrame": {
+        "origin": [
+          4038720,
+          6093360
+        ],
+        "widthWorldUnits": 840,
+        "heightWorldUnits": 720,
+        "worldUnitsPerMetre": 24
+      },
+      "trials": [
+        {
+          "angle": 45,
+          "pixels": 463,
+          "sourceHits": 39,
+          "stampIDs": [
+            "road-705079221",
+            "road-705162536",
+            "road-705079224",
+            "road-705162537",
+            "road-705079225",
+            "road-705162540",
+            "road-705162541"
+          ]
+        }
+      ],
+      "additionalViewShowsPattern": true
+    },
+    {
+      "districtId": "YD-QL-01-D04",
+      "blockKey": 165042609,
+      "firstAngle": 90,
+      "firstPixelChanges": 0,
+      "sourceFrame": {
+        "origin": [
+          3731280,
+          5704560
+        ],
+        "widthWorldUnits": 840,
+        "heightWorldUnits": 720,
+        "worldUnitsPerMetre": 24
+      },
+      "trials": [
+        {
+          "angle": 45,
+          "pixels": 984,
+          "sourceHits": 72,
+          "stampIDs": [
+            "road-660170432",
+            "road-660170433",
+            "road-660170436",
+            "road-660170437",
+            "road-660253752",
+            "road-660170440",
+            "road-660253753",
+            "road-660170441",
+            "road-660253756"
+          ]
+        }
+      ],
+      "additionalViewShowsPattern": true
+    },
+    {
+      "districtId": "YD-QL-01-D04",
+      "blockKey": 165042610,
+      "firstAngle": 135,
+      "firstPixelChanges": 0,
+      "sourceFrame": {
+        "origin": [
+          3732120,
+          5704560
+        ],
+        "widthWorldUnits": 840,
+        "heightWorldUnits": 720,
+        "worldUnitsPerMetre": 24
+      },
+      "trials": [
+        {
+          "angle": 45,
+          "pixels": 869,
+          "sourceHits": 54,
+          "stampIDs": [
+            "road-660170436",
+            "road-660170437",
+            "road-660170440",
+            "road-660170441",
+            "road-660253756",
+            "road-660253757"
+          ]
+        }
+      ],
+      "additionalViewShowsPattern": true
+    },
+    {
+      "districtId": "YD-QL-01-D04",
+      "blockKey": 165063438,
+      "firstAngle": 90,
+      "firstPixelChanges": 0,
+      "sourceFrame": {
+        "origin": [
+          3731280,
+          5705280
+        ],
+        "widthWorldUnits": 840,
+        "heightWorldUnits": 720,
+        "worldUnitsPerMetre": 24
+      },
+      "trials": [
+        {
+          "angle": 45,
+          "pixels": 1011,
+          "sourceHits": 79,
+          "stampIDs": [
+            "road-660170433",
+            "road-660253748",
+            "road-660170436",
+            "road-660253749",
+            "road-660170437",
+            "road-660253752",
+            "road-660253753",
+            "road-660337068",
+            "road-660253756",
+            "road-660337069",
+            "road-660253757",
+            "road-660337072"
+          ]
+        }
+      ],
+      "additionalViewShowsPattern": true
+    },
+    {
+      "districtId": "YD-QL-01-D04",
+      "blockKey": 165063439,
+      "firstAngle": 135,
+      "firstPixelChanges": 0,
+      "sourceFrame": {
+        "origin": [
+          3732120,
+          5705280
+        ],
+        "widthWorldUnits": 840,
+        "heightWorldUnits": 720,
+        "worldUnitsPerMetre": 24
+      },
+      "trials": [
+        {
+          "angle": 45,
+          "pixels": 755,
+          "sourceHits": 65,
+          "stampIDs": [
+            "road-660170437",
+            "road-660253752",
+            "road-660170440",
+            "road-660253753",
+            "road-660170441",
+            "road-660253756",
+            "road-660253757",
+            "road-660337072",
+            "road-660337073"
+          ]
+        }
+      ],
+      "additionalViewShowsPattern": true
+    },
+    {
+      "districtId": "YD-QL-01-D04",
+      "blockKey": 165084267,
+      "firstAngle": 90,
+      "firstPixelChanges": 0,
+      "sourceFrame": {
+        "origin": [
+          3731280,
+          5706000
+        ],
+        "widthWorldUnits": 840,
+        "heightWorldUnits": 720,
+        "worldUnitsPerMetre": 24
+      },
+      "trials": [
+        {
+          "angle": 45,
+          "pixels": 784,
+          "sourceHits": 50,
+          "stampIDs": [
+            "road-660253749",
+            "road-660337064",
+            "road-660253752",
+            "road-660337065",
+            "road-660253753",
+            "road-660337068",
+            "road-660337069",
+            "road-660337072",
+            "road-660337073"
+          ]
+        }
+      ],
+      "additionalViewShowsPattern": true
+    },
+    {
+      "districtId": "YD-QL-01-D04",
+      "blockKey": 165084268,
+      "firstAngle": 135,
+      "firstPixelChanges": 0,
+      "sourceFrame": {
+        "origin": [
+          3732120,
+          5706000
+        ],
+        "widthWorldUnits": 840,
+        "heightWorldUnits": 720,
+        "worldUnitsPerMetre": 24
+      },
+      "trials": [
+        {
+          "angle": 45,
+          "pixels": 633,
+          "sourceHits": 47,
+          "stampIDs": [
+            "road-660253753",
+            "road-660337068",
+            "road-660253756",
+            "road-660337069",
+            "road-660253757",
+            "road-660337072",
+            "road-660337073"
+          ]
+        }
+      ],
+      "additionalViewShowsPattern": true
+    },
+    {
+      "districtId": "YD-QL-01-D05",
+      "blockKey": 164918463,
+      "firstAngle": 90,
+      "firstPixelChanges": 0,
+      "sourceFrame": {
+        "origin": [
+          4426800,
+          5700240
+        ],
+        "widthWorldUnits": 840,
+        "heightWorldUnits": 720,
+        "worldUnitsPerMetre": 24
+      },
+      "trials": [
+        {
+          "angle": 45,
+          "pixels": 1848,
+          "sourceHits": 58,
+          "stampIDs": [
+            "road-659673852",
+            "road-659673853",
+            "road-659757168",
+            "road-659673856",
+            "road-659757169",
+            "road-659673857",
+            "road-659757172"
+          ]
+        }
+      ],
+      "additionalViewShowsPattern": true
+    },
+    {
+      "districtId": "YD-QL-01-D05",
+      "blockKey": 164918464,
+      "firstAngle": 135,
+      "firstPixelChanges": 0,
+      "sourceFrame": {
+        "origin": [
+          4427640,
+          5700240
+        ],
+        "widthWorldUnits": 840,
+        "heightWorldUnits": 720,
+        "worldUnitsPerMetre": 24
+      },
+      "trials": [
+        {
+          "angle": 45,
+          "pixels": 2587,
+          "sourceHits": 68,
+          "stampIDs": [
+            "road-659673852",
+            "road-659673853",
+            "road-659673856",
+            "road-659673857",
+            "road-659757172",
+            "road-659673860",
+            "road-659757173",
+            "road-659673861",
+            "road-659757176"
+          ]
+        }
+      ],
+      "additionalViewShowsPattern": true
+    },
+    {
+      "districtId": "YD-QL-01-D05",
+      "blockKey": 164939292,
+      "firstAngle": 90,
+      "firstPixelChanges": 0,
+      "sourceFrame": {
+        "origin": [
+          4426800,
+          5700960
+        ],
+        "widthWorldUnits": 840,
+        "heightWorldUnits": 720,
+        "worldUnitsPerMetre": 24
+      },
+      "trials": [
+        {
+          "angle": 45,
+          "pixels": 1790,
+          "sourceHits": 65,
+          "stampIDs": [
+            "road-659673852",
+            "road-659673853",
+            "road-659757168",
+            "road-659757169",
+            "road-659840484",
+            "road-659757172",
+            "road-659840485",
+            "road-659757173",
+            "road-659840488"
+          ]
+        }
+      ],
+      "additionalViewShowsPattern": true
+    },
+    {
+      "districtId": "YD-QL-01-D05",
+      "blockKey": 164939293,
+      "firstAngle": 135,
+      "firstPixelChanges": 0,
+      "sourceFrame": {
+        "origin": [
+          4427640,
+          5700960
+        ],
+        "widthWorldUnits": 840,
+        "heightWorldUnits": 720,
+        "worldUnitsPerMetre": 24
+      },
+      "trials": [
+        {
+          "angle": 45,
+          "pixels": 2310,
+          "sourceHits": 79,
+          "stampIDs": [
+            "road-659673853",
+            "road-659757168",
+            "road-659673856",
+            "road-659757169",
+            "road-659673857",
+            "road-659757172",
+            "road-659757173",
+            "road-659840488",
+            "road-659757176",
+            "road-659840489",
+            "road-659757177",
+            "road-659840492"
+          ]
+        }
+      ],
+      "additionalViewShowsPattern": true
+    },
+    {
+      "districtId": "YD-QL-01-D05",
+      "blockKey": 164960121,
+      "firstAngle": 90,
+      "firstPixelChanges": 0,
+      "sourceFrame": {
+        "origin": [
+          4426800,
+          5701680
+        ],
+        "widthWorldUnits": 840,
+        "heightWorldUnits": 720,
+        "worldUnitsPerMetre": 24
+      },
+      "trials": [
+        {
+          "angle": 45,
+          "pixels": 1377,
+          "sourceHits": 36,
+          "stampIDs": [
+            "road-659757168",
+            "road-659757169",
+            "road-659840484",
+            "road-659840485",
+            "road-659840488",
+            "road-659840489"
+          ]
+        }
+      ],
+      "additionalViewShowsPattern": true
+    },
+    {
+      "districtId": "YD-QL-01-D05",
+      "blockKey": 164960122,
+      "firstAngle": 135,
+      "firstPixelChanges": 0,
+      "sourceFrame": {
+        "origin": [
+          4427640,
+          5701680
+        ],
+        "widthWorldUnits": 840,
+        "heightWorldUnits": 720,
+        "worldUnitsPerMetre": 24
+      },
+      "trials": [
+        {
+          "angle": 45,
+          "pixels": 1879,
+          "sourceHits": 54,
+          "stampIDs": [
+            "road-659757169",
+            "road-659840484",
+            "road-659757172",
+            "road-659840485",
+            "road-659757173",
+            "road-659840488",
+            "road-659840489",
+            "road-659840492",
+            "road-659840493"
+          ]
+        }
+      ],
+      "additionalViewShowsPattern": true
+    },
+    {
+      "districtId": "YD-QL-01-D06",
+      "blockKey": 148379640,
+      "firstAngle": 135,
+      "firstPixelChanges": 0,
+      "sourceFrame": {
+        "origin": [
+          3925320,
+          5128560
+        ],
+        "widthWorldUnits": 840,
+        "heightWorldUnits": 720,
+        "worldUnitsPerMetre": 24
+      },
+      "trials": [
+        {
+          "angle": 45,
+          "pixels": 887,
+          "sourceHits": 58,
+          "stampIDs": [
+            "road-593518560",
+            "road-593518561",
+            "road-593601876",
+            "road-593518564",
+            "road-593601877",
+            "road-593518565",
+            "road-593601880"
+          ]
+        }
+      ],
+      "additionalViewShowsPattern": true
+    },
+    {
+      "districtId": "YD-QL-01-D06",
+      "blockKey": 148379642,
+      "firstAngle": 90,
+      "firstPixelChanges": 0,
+      "sourceFrame": {
+        "origin": [
+          3927000,
+          5128560
+        ],
+        "widthWorldUnits": 840,
+        "heightWorldUnits": 720,
+        "worldUnitsPerMetre": 24
+      },
+      "trials": [
+        {
+          "angle": 45,
+          "pixels": 978,
+          "sourceHits": 46,
+          "stampIDs": [
+            "road-593518564",
+            "road-593518565",
+            "road-593518568",
+            "road-593518569",
+            "road-593601884",
+            "road-593601885"
+          ]
+        }
+      ],
+      "additionalViewShowsPattern": true
+    },
+    {
+      "districtId": "YD-QL-01-D06",
+      "blockKey": 148400469,
+      "firstAngle": 135,
+      "firstPixelChanges": 0,
+      "sourceFrame": {
+        "origin": [
+          3925320,
+          5129280
+        ],
+        "widthWorldUnits": 840,
+        "heightWorldUnits": 720,
+        "worldUnitsPerMetre": 24
+      },
+      "trials": [
+        {
+          "angle": 45,
+          "pixels": 895,
+          "sourceHits": 65,
+          "stampIDs": [
+            "road-593518560",
+            "road-593518561",
+            "road-593601876",
+            "road-593601877",
+            "road-593685192",
+            "road-593601880",
+            "road-593685193",
+            "road-593601881",
+            "road-593685196"
+          ]
+        }
+      ],
+      "additionalViewShowsPattern": true
+    },
+    {
+      "districtId": "YD-QL-01-D06",
+      "blockKey": 148400471,
+      "firstAngle": 90,
+      "firstPixelChanges": 0,
+      "sourceFrame": {
+        "origin": [
+          3927000,
+          5129280
+        ],
+        "widthWorldUnits": 840,
+        "heightWorldUnits": 720,
+        "worldUnitsPerMetre": 24
+      },
+      "trials": [
+        {
+          "angle": 45,
+          "pixels": 847,
+          "sourceHits": 53,
+          "stampIDs": [
+            "road-593518565",
+            "road-593601880",
+            "road-593518568",
+            "road-593601881",
+            "road-593518569",
+            "road-593601884",
+            "road-593601885",
+            "road-593685200",
+            "road-593685201"
+          ]
+        }
+      ],
+      "additionalViewShowsPattern": true
+    },
+    {
+      "districtId": "YD-QL-01-D06",
+      "blockKey": 148421298,
+      "firstAngle": 135,
+      "firstPixelChanges": 0,
+      "sourceFrame": {
+        "origin": [
+          3925320,
+          5130000
+        ],
+        "widthWorldUnits": 840,
+        "heightWorldUnits": 720,
+        "worldUnitsPerMetre": 24
+      },
+      "trials": [
+        {
+          "angle": 45,
+          "pixels": 501,
+          "sourceHits": 36,
+          "stampIDs": [
+            "road-593601876",
+            "road-593601877",
+            "road-593685192",
+            "road-593685193",
+            "road-593685196",
+            "road-593685197"
+          ]
+        }
+      ],
+      "additionalViewShowsPattern": true
+    },
+    {
+      "districtId": "YD-QL-01-D06",
+      "blockKey": 148421300,
+      "firstAngle": 90,
+      "firstPixelChanges": 0,
+      "sourceFrame": {
+        "origin": [
+          3927000,
+          5130000
+        ],
+        "widthWorldUnits": 840,
+        "heightWorldUnits": 720,
+        "worldUnitsPerMetre": 24
+      },
+      "trials": [
+        {
+          "angle": 45,
+          "pixels": 725,
+          "sourceHits": 39,
+          "stampIDs": [
+            "road-593601881",
+            "road-593685196",
+            "road-593601884",
+            "road-593685197",
+            "road-593601885",
+            "road-593685200",
+            "road-593685201"
+          ]
+        }
+      ],
+      "additionalViewShowsPattern": true
+    }
+  ],
+  "formalWriteAuthorized": false
+}
