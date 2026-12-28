@@ -1,3 +1,4 @@
+import {PublicFloor} from './public-floor.mjs';
 import {Plaza} from './plaza.mjs';
 import {validPoint,regionKey,inScope,basic} from './access.mjs';
 import {label,natural,positive} from './protocol.mjs';
@@ -218,7 +219,13 @@ export class Interest{
 
 // Adapt an existing Region's active connections to the same projection as
 // external area subscriptions. The host owns all membership and permissions.
-export function regionalView({bounds,visible,priority,maxDetail,activityVisible,feed,neighbours,localActors,batched=true,budget=c=>({slow:c.number-c.seen>=18,detailBudget:c.number-c.seen>=18?96:undefined})}){
+export function regionalView({bounds,visible,priority,publicStreet,maxDetail,activityVisible,feed,neighbours,localActors,batched=true,budget=c=>({slow:c.number-c.seen>=18,detailBudget:c.number-c.seen>=18?96:undefined})}){
+ if(publicStreet){
+  const {admit,contacts}=publicStreet;
+  if(visible||priority||typeof admit!=='function'||typeof contacts!=='function')throw Error('ambiguous audience');
+  visible=(a,b)=>admit(a)===true&&admit(b)===true;
+  priority=(a,b)=>{for(const id of contacts(a))if(id===b.alias)return true;return false};
+ }
  const project=(c,members,at,full,batch)=>{
   const view=c.interest??=new Interest({metre:bounds.metre,visible,priority,activityVisible,maxDetail});
   if(full)view.reset();
@@ -233,9 +240,10 @@ export function regionalView({bounds,visible,priority,maxDetail,activityVisible,
  };
  if(batched&&!neighbours&&!feed)project.prepare=members=>{
   if(members.size<96)return null;
-  if(!localActors)return new Plaza(members,bounds.metre);
-  const combined=new Map(members);
-  for(const [k,v] of localActors())if(!v.closed&&!combined.has(k))combined.set(k,v);
+  const combined=localActors?new Map(members):members;
+  if(localActors)for(const [k,v] of localActors())if(!v.closed&&!combined.has(k))combined.set(k,v);
+  if(publicStreet&&members.size>=192)return new PublicFloor(combined,bounds.metre,members,
+   publicStreet.admit,publicStreet.contacts);
   return new Plaza(combined,bounds.metre);
  };
  return {project,same:sameView,release:c=>feed?.forget(c)};

@@ -63,8 +63,8 @@ export function host({scenario,n,extend,storm=false}){
   if(areas.has(key))return areas.get(key);
   const batch=membershipBatch(),sim=new FootSteps(walking),npcs=new Map();
   const cars=new DriveSteps({current:()=>true,step:road,canRead:()=>true,transfer:()=>false,release:()=>{}});
-  const v=regionalView({bounds,visible:()=>true,priority:(a,b)=>b.alias===a.mate,
-   maxDetail:scenario==='hot'?16:scenario==='gathering'?24:36,localActors:()=>npcs});
+  const v=regionalView({bounds,publicStreet:{admit:a=>a.allowed,contacts:a=>[a.mate]},
+   maxDetail:scenario==='hot'?6:scenario==='gathering'?10:36,localActors:()=>npcs});
   const region=new Region({key,bounds,now,...v,extend,
    current:a=>owners.get(a.slot)?.current(a)===true,
    accept:(c,q,at)=>c.actor.vehicle?cars.accept(region,c,q,at):sim.accept(region,c,q,at),
