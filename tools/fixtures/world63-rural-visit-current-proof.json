@@ -103,5 +103,70 @@
     "rawResult": "ACTUAL_MAP_QA {\"actualStaticAssets\":66,\"loadedNativeModules\":75,\"homes\":2,\"physicalOnly\":true,\"roomPoints\":22,\"fixturePoints\":38,\"walkStops\":60,\"stairChecks\":4,\"restoreChecks\":4,\"exitChecks\":4,\"privateSwitches\":2,\"formalReads\":0,\"formalWrites\":0,\"drawing\":\"canvas method stub; geometry/ESM map and interactions actual; not Chromium\"}\n✔ layout every room & fixture reachable; every wall/furniture center blocks (258.185443ms)\n✔ synthetic tile fixture from the exact two public feeder receipts, scoped local pose/door fallback and furniture (6.867504ms)\n✔ actual new controller gate excludes account scope changes and active rides (1.633493ms)\n✔ actual new namespace branch fails closed, generic old indoor continues unchanged (0.929462ms)\n(node:2) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\nℹ tests 4\nℹ suites 0\nℹ pass 4\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 2094.275664\n"
   },
   "scope": "Existing physical public rural entrances. Added interior view only; normal same-scope visual pose, not on-server character position or title. No exterior geometry or static motion marker change. Native drawing uses canvas methods stub, actual ESM map path/geometry/interaction not stubbed. No actual browser or formal website acceptance.",
-  "outstanding": "Real local Chromium binary unavailable. Integration/02 owner must re-pin exact live before any publishing; root decides current website authorized physical visitor QA and rollback. No account/role/location modification, no claim of residence/occupancy."
+  "outstanding": "Real local Chromium binary unavailable. Integration/02 owner must re-pin exact live before any publishing; root decides current website authorized physical visitor QA and rollback. No account/role/location modification, no claim of residence/occupancy.",
+  "currentPackedRebase": {
+    "description": "R803 actual main re-read and exact source-only recompose; prior native ESM tests remain applicable because exact city/shell only each gained one cache token, all 66 static assets byte-identical. Other Worker modules retained including existing privacy, financial and motion.",
+    "currentPin": {
+      "main": "b0fc353fb1605790046286710b86ff68b3dd6067fcbf2853116b3efc0d4306e4",
+      "moduleCount": 36,
+      "assets": 263,
+      "city": "a74e6276ca0b0784e3575dbde90bd91c377f87bb221d204022405a8e1b7bbbe2",
+      "shell": "73ef83028ff3779b8bbc098a469a10acaa942fb899477a5cf8fd7a5711f191ba",
+      "interior": "f076942a14dc5f869d210e7223f709f58422a70fec4080d183d8f730bc64286e"
+    },
+    "packed": {
+      "before": "b0fc353fb1605790046286710b86ff68b3dd6067fcbf2853116b3efc0d4306e4",
+      "after": "8f6fbdc488b45203b3b6045329b2480001bee2b37f322ed7c4c07908d7b7e644",
+      "inverse": "b0fc353fb1605790046286710b86ff68b3dd6067fcbf2853116b3efc0d4306e4",
+      "oldAssets": 263,
+      "newAssets": 265,
+      "unchangedAssets": 261,
+      "unchangedModules": 35,
+      "changed": [
+        {
+          "path": "/city2d.js",
+          "before": "a74e6276ca0b0784e3575dbde90bd91c377f87bb221d204022405a8e1b7bbbe2",
+          "after": "2699a6ad06fe13482314775d111890fdda25cc466131b73fc25f0a4e350b16c8"
+        },
+        {
+          "path": "/open-world.html",
+          "before": "73ef83028ff3779b8bbc098a469a10acaa942fb899477a5cf8fd7a5711f191ba",
+          "after": "67b81a6f2974554e9b48079e150de6b06bf98fcb1efcbf7c45dd8051e617f5de"
+        },
+        {
+          "path": "/city2d-rural-visit-layout.js",
+          "before": null,
+          "after": "6017579e01308aef30f618ae7957f7873bf28b08a561e2ea114c7cec03a2f0b8"
+        },
+        {
+          "path": "/city2d-rural-visit.js",
+          "before": null,
+          "after": "db32b7b5cd3b3d598df6a69eb1d1b5a98e746b7fcc275f2c4d30d7d9e5c73af6"
+        }
+      ],
+      "mode": "isolated-ui-candidate-not-website-acceptance",
+      "formalWrites": 0,
+      "exteriorStaticMapChanged": false
+    },
+    "staticDigest": "39c81bb241a8f8b56fddb70d152ba66f514e33b3cb52af97ab1c8e064ff1297c",
+    "staticPairs": 66,
+    "previousCityToR803": {
+      "removed": "",
+      "added": "-g10pilot-lifecycle-v1",
+      "lengths": [
+        0,
+        22
+      ]
+    },
+    "previousShellToR803": {
+      "removed": "",
+      "added": "-g10pilot-lifecycle-v1",
+      "lengths": [
+        0,
+        22
+      ]
+    },
+    "railGuardPreserved": true,
+    "unchangedHouseholdSha": "873ad00236688bf0f01c2528e92138543659814a9db1b90b7dd837748115a5a5"
+  }
 }
