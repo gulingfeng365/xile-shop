@@ -31,3 +31,26 @@ Tests are isolated with actual map geometry, real existing formal motion guard/r
 Each prospective source owner must persist the exact scoped watermark in the same transaction as its physical source mutation. The coordinator rechecks all six persisted watermark owner IDs, revisions, receipt IDs, digests, validity and intervals inside the frame INSERT, and again inside lease acquisition. Watermark mutations invalidate frame heads and cannot pass active lease locks except the exact motion receipt backed by the lease intent. This closes the gap between asynchronous source attestation and frame commit, including invalidation before the first frame. Existing formal motion and parking candidate triggers invalidate their respective watermarks; the remaining source owners still must implement their own genuine transactional publishing/fencing before activation.
 
 Source-only final tests: full native SQLite transaction fixture PASS (2.568s test; 1 overlapping lease winner, formal-player and registered-parking fencing, existing generated guard rejection with rollback, synthetic prospective-authorized receipt/outcome atomicity, stale-source and cross-cell denial, indexed source query). Actual native Miniflare/Workerd D1 fixture PASS (15.802s test; two overlapping cross-cell lease writes in one native batch abort and roll back both, real map and preexisting formal/park source shape, five bounded partial statements). All complete-source owner proofs in these tests are synthetic fixture attestations, not official-world evidence. No production writes.
+
+## #29 统一运动集成记录（PR #1311）
+
+负责人为 Codex，目标分支 integration/xl-63-single-signup-cutover，基线 fb62a8f。9926f17 原样接入 #1016，d28c9b3 增加同库写入保护，e3079a2 复用 #347 已包含的 #354、#359 及 #1307，保留现有乘客读取。1b149b5 在持久化前核对行人脚点和公交车身。按该分支审查，避免重复合入上游相同文件。
+
+### 接入范围
+
+- presence.mjs 将位置与外观内的车辆连续记录放入同一 D1 批次。启用正式停车校验时，两条语句对比读取过的登记、身份、世代和车辆运动数据。可视位置只用于否决冲突。
+- world63-regional-writers.mjs 的 regionalWriterDDL() 返回待审查语句，依赖已有正式运动、停车、公交运动表和 #1016 的两份 SQL。它覆盖 society_presence、society_outfits、society_entities、society_world、world63_bus_motion、world63_bus_vehicle_frames，并监听正式移动回执。替换写入在旧记录消失前查原位置。封路等缺少精确空间范围的变更会保守地使该类别全域失效。
+- 通过服务器内部的 observeAndPublish 先标记最多九格，再调用 collectSourceFrames。收集期间发生写入或有人抢先采样时，整批水位和帧提交回滚。调用者仍须提供真实的六类来源、独立 verifyFrameSources 和受审查的 readInstalledFenceProof。缺失时拒绝发放占位。测试中的完整证明仅为夹具。
+- 独占宿主在 WORLD63_ISOLATED_TRAFFIC=manifest-v1 下共用公交闹钟。封闭名单中的直线路段按实际运动时钟推进，包含没有乘客的时段。到站、重启、暂停和座位均使用原有持久状态。扫过范围采用保守包围盒，可能误拦。未向公共客户端增加位置写入接口。
+
+### 回归与交接
+
+Node 24 全国地图运动、乘客及场景组 67/67。权限及隐私组 14/14，其中两项配置 MINIFLARE_MODULE 后通过。实际 Workerd D1 验证跨格租约、首次采样竞争和位置批次回滚。新增车身和脚点核对后重跑私有场景 5/5 及未乘车重启到后台乘车全程 1/1。以下命令在 development/society 执行。
+
+```bash
+CITY_NATIONAL=1 REGIONAL_LOCAL_SQLITE=1 node --test --test-concurrency=2 world63-{exclusive-isolated-owner,scene-authority,regional-scene-composition,regional-presence,regional-collision-coordinator-native,bus-service,bus-surface,private-scene-source,passenger-flow-authority,passenger-flow-scene,passenger-flow-schedule,passenger-flow}.test.mjs
+# MINIFLARE_MODULE 指向 Miniflare 4 的 dist/src/index.js，使用临时数据库
+CITY_NATIONAL=1 MINIFLARE_MODULE="$MINIFLARE_MODULE" node --test --test-concurrency=1 world63-{regional-collision-coordinator-native,regional-presence,presence-authority,qa-walking-presence-gate}.test.mjs
+```
+
+交付范围为 GitHub 源码。无正式数据库、绑定、时钟或发布变更。下一步由正式区域服务负责人核对六类实际写入清单，将正式来源凭据接入 collectSourceFrames 并验证同库约束，未验证前保持关闭。代码回退至本 PR 前的集成版本，无生产数据需要撤销。
