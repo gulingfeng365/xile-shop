@@ -67,7 +67,20 @@ export function createMacro({env,host,territories}={}){
   async function stable(right,head){
     return await authorized(right)&&canonical(await host.readHead())===canonical(head);
   }
+  async function restoreReleases(saved,head){
+    const {releases,projectionDigest,...ledger}=saved;
+    insist(Array.isArray(releases)&&projectionDigest===await fingerprint({releases,ledger}),'incomplete projection');
+    const latest=new Map(),ids=new Set();
+    for(const {period,hash,worldMs,eventId,revision,withdrawn} of releases){
+      insist(validMonth(period)&&period<=head.through&&nat(worldMs)&&worldMs>=head.epochAt&&worldMs<=head.worldMs&&
+        validId(eventId)&&!ids.has(eventId)&&!latest.has(period)&&nat(revision)&&revision>0&&
+        typeof withdrawn==='boolean'&&/^[0-9a-f]{64}$/.test(hash),'invalid release history');
+      ids.add(eventId);latest.set(period,{hash,worldMs,eventId,revision,withdrawn});
+    }
+    return latest;
+  }
   async function refresh(checkpoint){
+    if(state)state.checkpointReady=false;
     const head=structuredClone(await host.readHead());
     validateHead(head);
     const batch=await host.listSettled(structuredClone(head));
@@ -79,9 +92,11 @@ export function createMacro({env,host,territories}={}){
       const registry=geography(territories);
       const reader=revisionReader({head,readRevision:q=>host.readRevision(q),
         validatePayload:e=>verifyObservation(e,registry),onAlarm:alert=>host.alarm?.(alert)});
-      if(checkpoint)await reader.restore(checkpoint);
-      const listed=new Map(checkpoint?.audit?.map(e=>[e.eventId,e.revision]));
-      state={reader,registry,head,previous:new Map(),listed,latest:new Map()};
+      const saved=checkpoint&&structuredClone(checkpoint);
+      const latest=saved?await restoreReleases(saved,head):new Map();
+      if(saved)await reader.restore(saved);
+      const listed=new Map(saved?.audit?.map(e=>[e.eventId,e.revision]));
+      state={reader,registry,head,previous:new Map(),listed,latest,checkpointReady:false};
     }else{
       state.reader.advanceHead(head);
       state.head=head;
@@ -114,6 +129,7 @@ export function createMacro({env,host,territories}={}){
       if(!await authorized(right))return denied();
       const result=await action();
       if(!await stable(right,result.head))return unavailable('changed');
+      if(state)state.checkpointReady=true;
       return {available:true,...result.value};
     }catch{
       return unavailable('incomplete');
@@ -135,14 +151,18 @@ export function createMacro({env,host,territories}={}){
   // Trusted owner-side storage only. This is never part of a page reply.
   async function checkpoint(){
     return operation('statisticsOwner',async()=>{
-      insist(state,'nothing to retain');
-      return {head:state.head,value:{checkpoint:await state.reader.checkpoint()}};
+      insist(state?.checkpointReady,'no verified manifest');
+      const ledger=await state.reader.checkpoint();
+      const releases=Array.from(state.latest,([period,entry])=>({period,...entry}));
+      const projectionDigest=await fingerprint({releases,ledger});
+      return {head:state.head,value:{checkpoint:{...ledger,releases,projectionDigest}}};
     });
   }
   async function publication(period){
     return operation('releaseReader',async()=>{
       insist(validMonth(period),'period');
       const {head,events}=await refresh();
+      insist(period<=head.through,'unclosed release');
       const source=events.find(q=>q.scope.period===period&&q.scope.cohort==='activity');
       const row=series(events,'YD','activity').rows.find(q=>q.period===period);
       const payload=source?.visibility==='public'?facts(row):null;
@@ -156,12 +176,14 @@ export function createMacro({env,host,territories}={}){
         nat(release.revision)&&release.revision>0&&nat(release.worldMs)&&release.worldMs<=head.worldMs&&
         release.worldMs>=(source?.worldMs??head.epochAt),'no publication');
       const old=state.latest.get(period);
-      if(old&&(release.eventId!==old.eventId||release.revision<old.revision||
+      const reused=[...state.latest].some(([key,v])=>key!==period&&v.eventId===release.eventId);
+      if(reused||old&&(release.eventId!==old.eventId||release.revision<old.revision||release.worldMs<old.worldMs||
+        (old.withdrawn&&!release.withdrawn)||
         (old.revision===release.revision&&(old.hash!==hash||old.worldMs!==release.worldMs)))){
         host.alarm?.({component:'xl5_macro_releases',reason:'release-conflict',revision:release.revision});
         throw Error('publication conflict');
       }
-      state.latest.set(period,{hash,eventId:release.eventId,revision:release.revision,worldMs:release.worldMs});
+      state.latest.set(period,{hash,withdrawn:release.withdrawn,eventId:release.eventId,revision:release.revision,worldMs:release.worldMs});
       const event={schemaVersion:1,worldId:head.worldId,epoch:head.epoch,source:'xl5.macro',
         eventId:release.eventId,revision:release.revision,worldMs:release.worldMs,scope,
         visibility:head.isolated?'test':'public',kind:outputName,payload};

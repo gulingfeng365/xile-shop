@@ -61,12 +61,16 @@ export function revisionReader({head,readRevision,onAlarm=()=>{},validatePayload
   head=structuredClone(head);
   insist(typeof readRevision==='function'&&typeof validatePayload==='function','missing authority');
   const histories=new Map(),holds=new Map();
-  let busy=false,earliest=null;
+  let busy=false,restoring=false,earliest=null;
   const alarm=(reason,rev)=>{
     // No raw event, player, query text or scope is logged.
     try{onAlarm({component:'xl5_macro_revisions',reason,revision:rev})}catch{}
   };
   async function sync(notice){
+    insist(!restoring,'restore in progress');
+    return readNotice(notice);
+  }
+  async function readNotice(notice){
     const ref=reference(structuredClone(notice)),key=keyOf(head,ref);
     if(busy)throw Error('refresh in progress');
     const history=histories.get(key)??[],last=history.at(-1);
@@ -108,7 +112,7 @@ export function revisionReader({head,readRevision,onAlarm=()=>{},validatePayload
     }finally{busy=false}
   }
   function snapshot(){
-    insist(!busy&&!holds.size,'revision unavailable');
+    insist(!restoring&&!busy&&!holds.size,'revision unavailable');
     const history=Array.from(histories.values(),a=>a.at(-1));
     const sorted=history.filter(e=>e.kind==='statistics.settled-month')
       .sort((a,b)=>a.scope.period.localeCompare(b.scope.period)||a.scope.cohort.localeCompare(b.scope.cohort));
@@ -126,26 +130,32 @@ export function revisionReader({head,readRevision,onAlarm=()=>{},validatePayload
     const historiesCopy=[...histories.values()];
     const audit=[];
     for(const chain of historiesCopy)for(const e of chain)audit.push({...refOf(e),digest:await fingerprint(e)});
-    return {schema:'xl5_macro_audit_1',worldId:head.worldId,epoch:head.epoch,isolated:head.isolated,audit};
+    const record={schema:'xl5_macro_audit_1',worldId:head.worldId,epoch:head.epoch,isolated:head.isolated,audit};
+    return {...record,auditDigest:await fingerprint(record)};
   }
   async function restore(saved){
-    insist(!histories.size&&!busy&&!holds.size&&saved?.schema==='xl5_macro_audit_1'&&same(saved,head)&&
+    insist(!restoring&&!histories.size&&!busy&&!holds.size&&saved?.schema==='xl5_macro_audit_1'&&same(saved,head)&&
       saved.isolated===head.isolated&&Array.isArray(saved.audit),'checkpoint mismatch');
-    const audit=structuredClone(saved.audit);
+    const {schema,worldId,epoch,isolated,audit,auditDigest}=structuredClone(saved);
+    restoring=true;
     try{
+      insist(auditDigest===await fingerprint({schema,worldId,epoch,isolated,audit}),'incomplete audit');
       for(const line of audit){
-        const action=await sync(refOf(line));
+        shape(line,'source eventId revision digest');
+        const size=histories.get(keyOf(head,line))?.length??0;
+        insist(line.revision===size+1,'revision order');
+        const action=await readNotice(refOf(line));
         insist(['withdrawn','applied'].includes(action),'revision order');
         const history=histories.get(keyOf(head,line));
         insist(history.length===line.revision&&await fingerprint(history.at(-1))===line.digest,'history changed');
       }
     }catch(e){
       histories.clear();holds.set('recovery',{reason:'restore'});alarm('restore',0);throw e;
-    }
+    }finally{restoring=false}
   }
   function advanceHead(next){
     requireHead(next);
-    insist(!busy&&same(head,next)&&head.isolated===next.isolated&&head.epochAt===next.epochAt&&
+    insist(!busy&&!restoring&&same(head,next)&&head.isolated===next.isolated&&head.epochAt===next.epochAt&&
       next.through>=head.through&&next.worldMs>=head.worldMs&&next.worldVersion>=head.worldVersion,'head rollback');
     head=structuredClone(next);
   }

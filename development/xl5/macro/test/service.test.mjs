@@ -108,3 +108,40 @@ test('role revocation or world changes between reads cancel the result',async()=
     assert.equal((await service.publication('2026-01')).available,false);
   }
 });
+
+test('a partially received manifest cannot be checkpointed even after an earlier good read',async t=>{
+  const f=await lab(t),records=[f.record(1),f.record(2)];
+  const {service}=testService(f.head,records);
+  assert.equal((await service.inspect(f.report)).available,true);
+  assert.ok((await service.checkpoint()).available);
+  const missing=records.pop();
+  assert.equal((await service.inspect(f.report)).available,false);
+  assert.equal((await service.checkpoint()).available,false);
+  records.push(missing);
+  assert.equal((await service.inspect(f.report)).available,true);
+  assert.ok((await service.checkpoint()).available);
+});
+
+test('publication cannot reuse IDs across periods or forget a signed withdrawal on process restart',async t=>{
+  const f=await lab(t);
+  const records=[f.record(1,{visibility:'public'}),f.record(2,{visibility:'public'})];
+  let release={};
+  const readRelease=args=>signed(f.head,args,release);
+  const {service}=testService(f.head,records,{readRelease});
+  assert.ok((await service.publication('2026-01')).available);
+  assert.equal((await service.publication('2026-02')).available,false);
+  assert.equal((await service.publication('2027-01')).available,false);
+  records.push({...records[0],revision:2,visibility:'owner'});
+  release={revision:2,withdrawn:true};
+  assert.equal((await service.publication('2026-01')).preview.payload,null);
+  const {checkpoint}=await service.checkpoint();
+  assert.equal(checkpoint.releases.length,1);
+  const fresh=()=>testService(f.head,records,{readRelease});
+  assert.equal((await fresh().service.inspect(f.report,{checkpoint:{...checkpoint,releases:[]}})).available,false);
+  const next=fresh();
+  assert.ok((await next.service.inspect(f.report,{checkpoint})).available);
+  records.push({...records[0],revision:3});
+  release={revision:3};
+  assert.equal((await next.service.publication('2026-01')).available,false);
+  assert.equal(next.alarms.at(-1).reason,'release-conflict');
+});

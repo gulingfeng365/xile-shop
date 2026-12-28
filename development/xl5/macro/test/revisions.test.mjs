@@ -96,3 +96,24 @@ test('one suspended source read cannot be overtaken or publish a partially rebui
   resume(event());
   assert.equal(await operation,'applied');
 });
+
+test('truncated audit and concurrent restore reads fail closed',async()=>{
+  const {reader,store}=lab(),prior=reader();
+  store(event(1),event(2));await prior.sync(ref(2));
+  const saved=await prior.checkpoint();
+  for(const audit of [[],saved.audit.slice(1),saved.audit.slice(0,1)]){
+    const target=reader();
+    await assert.rejects(target.restore({...saved,audit}),/incomplete audit/);
+    assert.throws(target.snapshot);
+  }
+  let resume;
+  const gate=new Promise(resolve=>resume=resolve);
+  const fresh=revisionReader({head,readRevision:async r=>{await gate;return event(r.revision)},validatePayload(){}});
+  const task=fresh.restore(saved);
+  assert.throws(fresh.snapshot);
+  await assert.rejects(fresh.checkpoint());
+  await assert.rejects(fresh.sync(ref(3)),/restore in progress/);
+  assert.throws(()=>fresh.advanceHead({...head,worldMs:6000}));
+  resume();await task;
+  assert.deepEqual(await fresh.checkpoint(),saved);
+});
