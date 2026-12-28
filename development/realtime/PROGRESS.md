@@ -127,3 +127,11 @@ LIFE-01/05/10 对 map、presence 与会话，S1–3；02/07 对库存、收银�
 - traffic.test.mjs 两处固定时刻已与当前 2.5 倍信号时钟不符，切回非全国模式仍有两项失败。原四个预期红灯时点均为绿灯。补用原 instruction、capture、issue 检查 4 方向各 49 个窗口与 48 种送货出发时间。重复处罚为 0。旧住宅 vm 缺 ruralInterior，按现役上下文验证原 near 和家居门禁。涉水旧断言 /水域/ 与原返回“未获服务器涉水位置确认”不符，现校验拒绝前后原行不变。
 - 旧农场两项要求开启 farmAccess 的候选。R849 owner GET 仅返回已获准的读视图，POST 未转发试点开关。用 `FARM_NONPILOT=1` 复跑原 xl32-farm-runtime，拒绝种植且余额与地块未改变，1/1。本轮不主张正式农场写入通过。共享入口需原所有者统一合入。
 - `CITY_NATIONAL=1 node --test --test-isolation=none test/{step,interpolation,channel,gateway,region,interest,pressure,handoff,checkpoints,position,constraints}.test.mjs` 44/44。LIFE-04/05/07/08、RT-03/06 增加相关证据，尚缺真实业务迁移、场景联测和 S5。下一步接入原集会及交通投影、分区连续移动，保留人数和资格原写方。
+
+## S4 · 原集会接口、分层计数与交互边界 · 13:59 UTC
+
+接续 03aca598。新增 src/assembly.mjs 与 test/assembly.test.mjs，仅读取 R849 原协会活动、身份、路线和交通接口。登记、实际在场、随队、围观、系统预计响应分别统计；观众靠近不自动报名；原手动移动分支可取消随队。短时表现按活动、范围、序号、有效期消费，缺号补状态，不补演历史。
+
+- 仓库根 CITY_NATIONAL=1 node --test --test-isolation=none tools/national-associations.test.mjs 原测试 4/4。
+- 本目录同参数 test/assembly.test.mjs 4/4，连同前序单测 48/48。原接口登记 100/300/500/1000，分级后人数仍为 100/300/500/1000（千人样本 195 条显示记录，另列预计响应 168）；63 城均采到原管制生效点。
+- MASS-01/02/03/04/07/08/09 的接口级证据，尚非等量套接字、绘制或稳态性能验收。R849 原业务单城仅一活动、路线单程。双队、返程和演讲等只用授权输入样本验证同步，业务由原组提供。下一步跨区迁移、原图渲染与资源回收。
