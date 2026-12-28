@@ -299,3 +299,9 @@ node --test --test-isolation=none test/{driving,route,channel,region,handoff}.te
 接续 9ee1511e。[逐轮结果和原数据](evidence/load/REPORT.md)。f67d8d5e 保留 7 组各五分钟，包括驾驶迟到误拒、握手超时和千人热点 644 个收尾视野误差。2c793c54 在 2、50、200、1000 人分散组均恢复全部连接，结束人数差、双主、未决重建和残留均为零。千人步行中位 100ms、P95 137ms，驾驶中位 84ms，普通检查点 26.453 行/秒。混合驾驶时步行 P95 182ms，仍有 73 次超时和 140 次迟到重连，未过全阶段。进程资源与其他任务共享，不能严格归因。此处对端时延为协议接收，画面见 S2 双浏览器。
 
 node --test --test-isolation=none test/{load-summary,load-wave,route,driving}.test.mjs 14/14，含不完整计数、样本异常和隐私字段拒绝。待归档同街区及热点、30 分钟稳态和两套主混合。前条普通驾驶适配按 LIFE-04 及 MASS-07 交叉核对，LIFE-03 单列公共交通。
+
+## S5 · 热点分级五分钟复测归档 · 17:58 UTC
+
+接续 68aea842。只归档独立同步任务书第 145 行已运行的热点对照。对应 LIFE-01、LIFE-10、MASS-03 及 MASS-10 相关容量前置项。9ee1511e 固定副本，50、200、1000 人每组 300 秒。[原始记录和复读方法](evidence/load/REPORT.md)。千人热点启动与主动重连共 2,000 次建连，0 超时，1,400 次换区复用连接。未发现收尾视野差异、多重归属及资源残留。纯步行 P95 217ms、对端收到 P95 388ms 超出要求。200 人仍有超限，未通过整体性能验收。全部使用本地合成授权，未改交通业务。
+
+CITY_NATIONAL=1 node --test --test-isolation=none test/load-summary.test.mjs 4/4。涵盖两轮共 14 个归档及损坏反例。下一步分离广播和队列瓶颈，按已启用的稳态工况分别核验。未接正式服。

@@ -40,3 +40,20 @@ test('incomplete, private and irreconcilable fixture results cannot enter the ar
   assert.throws(()=>summary(next));
  }
 });
+
+test('hot reruns keep each session, count all reanchors and retain latency failures',()=>{
+ const list=unpack(at('hot'));
+ assert.deepEqual(list.map(r=>r.n),[50,200,1000]);
+ for(const r of list){
+  assert.equal(r.seconds,300);assert.equal(r.scenario,'hot');
+  assert.equal(r.setups,r.n*2);assert.equal(r.offline,r.n);
+  assert.equal(r.online,r.n);assert.equal(r.server,r.n);
+  assert.equal(r.timeout+r.remaining+r.mismatches+r.conflicts+r.unresolved,0);
+  assert.equal(r.reanchored,r.lateDrive);
+ }
+ const q=list.at(-1);
+ assert.equal(q.reanchored,4746);
+ assert.equal(q.observations[1].nearWalk.p95,217);
+ assert.deepEqual(q.flags,['walking','driving','remote-data']);
+ assert.ok(readFileSync(new URL('../evidence/load/REPORT.md',import.meta.url),'utf8').includes(rows(list)));
+});
