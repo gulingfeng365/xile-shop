@@ -41,10 +41,11 @@ export function createDevelopmentMapObjectResolver({manifest,map,ownerPin}={}) {
       // model, and a reserved/vacant site is not a completed building.
       const geometry={frame:'world-units',entrance:[entrance.x,entrance.y],stopBox:[...stop[4]],tileKey:tile.key};
       const consistency=membership.checkStopBox({...geometry,declaredDistricts:[districtId]});
-      if(!consistency.sampledGeometryVerified)return null;
+      const contour=membership.checkRectangle({rectangle:geometry.stopBox,declaredDistricts:[districtId]});
+      if(!consistency.sampledGeometryVerified||!contour.strictContainmentVerified)return null;
       return {id,kind:'development-site',scope:'source-map-development-site-only',world,
         pin:{...pin},districtId,cityId:shard.cityId,shardId:shard.shardId,shardDigest:shard.digest,
-        geometry,geometryDigest:hash(geometry),candidateMembership:'sampled-points-consistent',fullFootprintVerified:false,sourceMapUse:lot.use??null,sourceMapSite:lot.site??null,
+        geometry,geometryDigest:hash(geometry),candidateMembership:'sampled-points-consistent',stopBoxContainment:'strictly-contained-rectangle',stopBoxAreaM2:contour.rectangleAreaM2,fullFootprintVerified:false,sourceMapUse:lot.use??null,sourceMapSite:lot.site??null,
         registeredAddress:null,ownership:null,formalBuildStatus:null,actualCapacity:null,activationEligible:false};
     }
   });

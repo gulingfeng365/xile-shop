@@ -25,17 +25,19 @@ function publicObjectProjection(value,query,pin,reader,membership) {
     value.pin?.sourceRevision!==pin.sourceRevision||value.pin?.sourceGeometryVersion!==pin.sourceGeometryVersion||value.pin?.manifestDigest!==pin.manifestDigest||
     typeof value.districtId!=='string'||value.shardId!==value.districtId||
     !finiteArray(value.geometry?.entrance,2)||!finiteArray(value.geometry?.stopBox,4)||
-    value.candidateMembership!=='sampled-points-consistent'||value.fullFootprintVerified!==false||value.geometry.stopBox[2]<=0||value.geometry.stopBox[3]<=0||!Number.isSafeInteger(value.geometry?.tileKey)||value.geometry?.frame!=='world-units') return null;
+    value.candidateMembership!=='sampled-points-consistent'||value.stopBoxContainment!=='strictly-contained-rectangle'||value.fullFootprintVerified!==false||value.geometry.stopBox[2]<=0||value.geometry.stopBox[3]<=0||!Number.isSafeInteger(value.geometry?.tileKey)||value.geometry?.frame!=='world-units') return null;
   const district=reader.readMapManifest({...query,districtId:value.districtId})?.shards?.[0];
   if(!district||district.cityId!==value.cityId||district.digest!==value.shardDigest)return null;
   const geometry={frame:'world-units',entrance:[...value.geometry.entrance],stopBox:[...value.geometry.stopBox],tileKey:value.geometry.tileKey};
-  if(hash(JSON.stringify(geometry))!==value.geometryDigest||!membership.checkStopBox({...geometry,declaredDistricts:[district.districtId]}).sampledGeometryVerified)return null;
+  const contour=membership.checkRectangle({rectangle:geometry.stopBox,declaredDistricts:[district.districtId]});
+  if(hash(JSON.stringify(geometry))!==value.geometryDigest||!membership.checkStopBox({...geometry,declaredDistricts:[district.districtId]}).sampledGeometryVerified||
+    !contour.strictContainmentVerified||value.stopBoxAreaM2!==contour.rectangleAreaM2)return null;
   // Strict public whitelist. Ignore unexpected owner/room/rights fields, and
   // don't forward arbitrary names or source status strings from adapters.
   return {id:value.id,kind:'development-site',scope:'source-map-development-site-only',
     world:query.world,pin:{...pin},districtId:district.districtId,cityId:district.cityId,
     shardId:district.shardId,shardDigest:district.digest,geometry,geometryDigest:value.geometryDigest,
-    candidateMembership:'sampled-points-consistent',fullFootprintVerified:false,
+    candidateMembership:'sampled-points-consistent',stopBoxContainment:'strictly-contained-rectangle',stopBoxAreaM2:contour.rectangleAreaM2,fullFootprintVerified:false,
     sourceMapUse:['civic','residential','retail','healthcare','education','office'].includes(value.sourceMapUse)?value.sourceMapUse:null,
     sourceMapSite:['vacant','derelict','clearing','building','open'].includes(value.sourceMapSite)?value.sourceMapSite:null,
     registeredAddress:null,ownership:null,formalBuildStatus:null,actualCapacity:null,activationEligible:false};

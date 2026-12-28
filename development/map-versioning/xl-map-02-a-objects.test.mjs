@@ -71,3 +71,45 @@ test('candidate geometry changed, overlap or ambiguous boundary cannot silently 
  assert.equal(ol.locatePoint(first.geometry.entrance).status,'ambiguous-candidate-district');
  assert.equal(createDevelopmentMapObjectResolver({manifest:overlapping,map,ownerPin:pin(overlapping)}).resolveMapObject({...query(overlapping),id}),null);
 });
+test('full rectangle rejects interior hole and concave incursion that escaped all six samples',()=>{
+ const id=districtSites[0].id,first=createDevelopmentMapObjectResolver({manifest:base,map,ownerPin:pin(base)}).resolveMapObject({...query(base),id});
+ const [x,y,w,h]=first.geometry.stopBox.map(v=>v/pixelsPerKm);
+ const declaredDistricts=[first.districtId],geometry=first.geometry;
+ const make=(shape,revision)=>{
+  const candidate=structuredClone(input);candidate.revision=revision;
+  candidate.boundaries.features.find(f=>f.id===first.districtId).geometry=shape;
+  return createCandidateBoundaryLocator(createMapManifest(candidate));
+ };
+ const margin=.01, outer=[[x-margin,y-margin],[x+w+margin,y-margin],[x+w+margin,y+h+margin],[x-margin,y+h+margin],[x-margin,y-margin]];
+ const hole=[[x+w*.15,y+h*.15],[x+w*.25,y+h*.15],[x+w*.25,y+h*.25],[x+w*.15,y+h*.25],[x+w*.15,y+h*.15]];
+ const notch=[[x-margin,y-margin],[x+w*.15,y-margin],[x+w*.15,y+h*.25],[x+w*.25,y+h*.25],[x+w*.25,y-margin],
+   [x+w+margin,y-margin],[x+w+margin,y+h+margin],[x-margin,y+h+margin],[x-margin,y-margin]];
+ for(const [shape,revision] of [[{type:'Polygon',coordinates:[outer,hole]},'isolated-hole'],
+   [{type:'Polygon',coordinates:[notch]},'isolated-notch']]){
+   const locator=make(shape,revision);
+   assert.equal(locator.checkStopBox({...geometry,declaredDistricts}).sampledGeometryVerified,true,revision);
+   const full=locator.checkRectangle({rectangle:geometry.stopBox,declaredDistricts});
+   assert.equal(full.strictContainmentVerified,false);assert.equal(full.status,'boundary-contact-or-intrusion');
+   assert.ok(full.contacts.some(c=>c.interior>0));
+   assert.ok(full.intersectionSumM2<full.rectangleAreaM2);
+ }
+ const touch=[[x,y-margin],[x+w+margin,y-margin],[x+w+margin,y+h+margin],[x,y+h+margin],[x,y-margin]];
+ const touched=make({type:'Polygon',coordinates:[touch]},'isolated-touch').checkRectangle({rectangle:geometry.stopBox,declaredDistricts});
+ assert.equal(touched.strictContainmentVerified,false);assert.equal(touched.areaSumMatchesRectangle,true);assert.ok(touched.contacts.some(c=>c.touch>0));
+});
+test('rectangle crossing a real shared administrative edge reports both area shares without claiming union or rights',()=>{
+ const locator=createCandidateBoundaryLocator(base);
+ const [seam,segment]=base.seams.flatMap(s=>s.segments.map(seg=>[s,seg])).sort((a,b)=>{
+   const length=s=>Math.hypot(s[1][1][0]-s[1][0][0],s[1][1][1]-s[1][0][1]);
+   return length(b)-length(a);
+ })[0];
+ const center=segment[0].map((v,i)=>(v+segment[1][i])/2*pixelsPerKm);
+ const rectangle=[center[0]-120,center[1]-120,240,240],declaredDistricts=seam.districtIds;
+ const report=locator.checkRectangle({rectangle,declaredDistricts});
+ assert.deepEqual(report.districtIds,[...declaredDistricts].sort());
+ assert.equal(report.status,'cross-district-rectangle');assert.equal(report.strictContainmentVerified,false);
+ assert.ok(report.contacts.some(c=>c.interior>0));assert.equal(report.crossDistrictUnionVerified,false);
+ assert.equal(report.rectangleAreaM2,100);assert.ok(report.shares.every(s=>s.intersectionM2>0));
+ assert.equal(report.areaSumMatchesRectangle,true);
+ assert.equal(locator.checkRectangle({rectangle,declaredDistricts:[declaredDistricts[0]]}).status,'undeclared-or-missing-district');
+});
