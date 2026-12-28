@@ -17,9 +17,9 @@ const hash=x=>createHash('sha256').update(JSON.stringify(x)).digest('hex'),eq=(a
 const district=p=>districtAtKm(p.map(v=>v/pixelsPerKm)),model=transitSize['公交'].slice(0,2).map(v=>v/2);
 const auth={candidateOnly:true,formalWriteAuthorized:false,constructionEligible:false,placement:null,actualLandRights:null,actualRoadAccess:null,actualTransportOperation:null,actualEmergencyVehicleAccess:null,actualOperatingCapacity:null,originalRoadPreserved:false,neighbourCollisionFree:false,bothExternalEntrancesVerified:false,internalAccessVerified:false};
 function adjacent(a,b){return a.key===b.key||Math.abs(a.x-b.x)===width&&a.y===b.y||a.x===b.x&&[560,720,880].includes(Math.abs(a.y-b.y));}
-export function createCampusExternalSourceReview(world,{index,locator,registry,registryPin,dManifest,expectedDManifestDigest,readD,verifyDManifest,readCurrentPins,maxStationAttempts=2}={}){
+export function createCampusExternalSourceReview(world,{index,locator,registry,registryPin,dManifest,expectedDManifestDigest,readD,verifyDManifest,readCurrentPins,dSourceCommit=null,maxStationAttempts=2}={}){
  const {digest,...body}=dManifest??{};
- if(index?.shards?.length!==296||!locator?.checkRectangle||!registry?.summary(registryPin)||registryPin.revision!==index.pin.sourceRevision||registryPin.manifestDigest!==index.pin.manifestDigest||dManifest?.revision!==index.pin.sourceRevision||dManifest?.boundaryManifestDigest!==index.pin.manifestDigest||dManifest?.districts?.length!==296||digest!==expectedDManifestDigest||hash(body)!==digest||typeof verifyDManifest!=='function'||!verifyDManifest(dManifest)||typeof readD!=='function'||typeof readCurrentPins!=='function'||!Number.isSafeInteger(maxStationAttempts)||maxStationAttempts<1||maxStationAttempts>3)throw Error('exact D campus, A registry and owner pins required');
+ if(index?.shards?.length!==296||!locator?.checkRectangle||!registry?.summary(registryPin)||registryPin.revision!==index.pin.sourceRevision||registryPin.manifestDigest!==index.pin.manifestDigest||dManifest?.revision!==index.pin.sourceRevision||dManifest?.boundaryManifestDigest!==index.pin.manifestDigest||dManifest?.districts?.length!==296||digest!==expectedDManifestDigest||hash(body)!==digest||typeof verifyDManifest!=='function'||!verifyDManifest(dManifest)||typeof readD!=='function'||typeof readCurrentPins!=='function'||dSourceCommit!==null&&!/^[0-9a-f]{40}$/.test(dSourceCommit)||!Number.isSafeInteger(maxStationAttempts)||maxStationAttempts<1||maxStationAttempts>3)throw Error('exact D campus, A registry and owner pins required');
  const shards=new Map(index.shards.map(s=>[s.districtId,s.digest])),refs=new Map(dManifest.districts.map(d=>[d.districtId,d]));
  if(shards.size!==296||refs.size!==296||[...shards.keys()].some(id=>!refs.has(id)))throw Error('exact original national district index required');
  const revision={sourceRevision:index.pin.sourceRevision,manifestDigest:index.pin.manifestDigest,registryDigest:registryPin.registryDigest,dManifestDigest:digest};
@@ -52,7 +52,11 @@ export function createCampusExternalSourceReview(world,{index,locator,registry,r
   const k=districtId+'\0'+id+'\0'+c.digest;if(originalCache.has(k))return structuredClone(originalCache.get(k));
   const ctx=c.sourceContext,p=ctx.originalDoorWorld,b=registry.readObject({...registryPin,kind:'building',id}),e=registry.readObject({...registryPin,kind:'public-entrance',id});
   if(!pt(p))return null;
-  const registryVerified=b?.status==='source-record'&&e?.status==='source-record'&&b.claims.some(v=>v.owner==='D-nonresidential')&&e.claims.some(v=>v.owner==='D-nonresidential')&&eq(b.geometry.coordinates,ctx.originalFootprintRectWorld)&&eq(e.geometry.coordinates,p)&&b.districtIds.includes(districtId)&&e.districtIds.includes(districtId);
+  // A's explicitly versioned D supplemental original-source adaptor is
+  // only accepted with the supplied exact D owner source commit & scope;
+  // arbitrary new claims or source records from another owner fail closed.
+  const originalDClaim=v=>v.owner==='D-nonresidential'||(dSourceCommit&&v.owner==='D-original-supplemental'&&v.sourceCommit===dSourceCommit&&v.sourceRevision===index.pin.sourceRevision&&v.scope==='original-owner-supplemental-public-map-source-only');
+  const registryVerified=b?.status==='source-record'&&e?.status==='source-record'&&b.claims.some(originalDClaim)&&e.claims.some(originalDClaim)&&eq(b.geometry.coordinates,ctx.originalFootprintRectWorld)&&eq(e.geometry.coordinates,p)&&b.districtIds.includes(districtId)&&e.districtIds.includes(districtId);
   const t=world.at(...p),lot=t?.lots?.find(l=>l.plotId===id);
   if(!lot||t.key!==ctx.sourceTileKey||!eq(t.stops?.[id]?.slice(0,2),p)||!eq([t.x+lot.u-lot.w/2,t.y+lot.v-lot.footprint,lot.w,lot.footprint],ctx.originalFootprintRectWorld))return null;
   const local=localDoorAccess(world,t,id),end=local.path?.at(-1),boundary=locator.checkRectangle({rectangle:ctx.originalFootprintRectWorld,declaredDistricts:[districtId]}),stationCandidates=registryVerified?stations(ref.cityId).filter(s=>s.districtId===districtId&&adjacent(t,s.tile)&&dist(p,s.point)>0&&dist(p,s.point)<=720).sort((a,b)=>dist(p,a.point)-dist(p,b.point)||a.id.localeCompare(b.id)):[];
@@ -87,4 +91,24 @@ export function compactCampusExternalSummary(summary){
  if(summary?.scope!=='national-original-campus-external-source-summary-v1'||summary.districts?.length!==296||new Set(summary.districts.map(r=>r.districtId)).size!==296)throw Error('complete original campus evidence summary required');
  const columns=['districtId','cityId','scopeStatus','candidates','sourceFacilities','originalMapVerified','originalSourceVerified','originalMapLocalRoadEdge','originalLocalRoadEdge','originalBusMarkerProof','newTwoEntranceProof','digest'];
  return {scope:'national-original-campus-external-compact-summary-v1',sourceSummaryDigest:hash(summary),revision:summary.revision,totals:summary.totals,byType:summary.byType,originalBusReasonCounts:summary.originalBusReasonCounts,observedNeighbourPlotOccurrences:summary.observedNeighbourPlotOccurrences,otherDistrictNeighbourSources:summary.otherDistrictNeighbourSources,originalBusProofs:summary.originalBusProofs,districtColumns:columns,districts:summary.districts.map(r=>columns.map(k=>r[k])),actualLandRights:null,actualEmergencyVehicleAccess:null,actualTransportOperation:null,formalWriteAuthorized:false};
+}
+
+// Rebuild the same B27 source summary shape from exact district evidence
+// under another independently verified candidate A source registry.
+export function summarizeCampusExternalDistrictEvidence(report,revision){
+ if(!Array.isArray(report)||report.length!==296||new Set(report.map(r=>r.districtId)).size!==296||!revision?.registryDigest)throw Error('complete original campus district evidence required');
+ const totals={},byType={},originalBusReasonCounts={},originalBusProofs=[];let observedNeighbourPlotOccurrences=0,otherDistrictNeighbourSources=0;
+ for(const r of report){
+  for(const k of ['sourceFacilities','candidates','unresolvedSource','fitExisting','originalMapVerified','originalMapLocalRoadEdge','originalSourceVerified','originalLocalRoadEdge','originalBusMarkerProof','newTwoEntranceProof'])totals[k]=(totals[k]??0)+r[k];
+  if(r.newTwoEntranceProof!==0||r.formalWriteAuthorized!==false)throw Error('unexpected campus placement evidence');
+  for(const row of r.rows){const s=row.sourceEvidence,key=s?.campusType??'original-source-unverified',stat=byType[key]??={candidates:0,originalMap:0,registry:0,mapLocal:0,local:0,bus:0,berth:0,roadLip:0};stat.candidates++;
+   if(s){const {sourceEvidenceDigest,...source}=s;if(hash(source)!==sourceEvidenceDigest||s.sourcePin.registryDigest!==revision.registryDigest||s.sourcePin.sourceRevision!==revision.sourceRevision||s.sourcePin.dManifestDigest!==revision.dManifestDigest||s.sourceDistrictId!==r.districtId)throw Error('original campus district source pin mismatch');
+    originalBusReasonCounts[s.originalBusConnection.reason]=(originalBusReasonCounts[s.originalBusConnection.reason]??0)+1;
+   }
+   if(s?.originalMapSourceVerified){stat.originalMap++;observedNeighbourPlotOccurrences+=s.originalNeighbourContext.ownerSourcePlotObservations;if(s.originalNeighbourContext.ownerObservedOtherDistricts.length)otherDistrictNeighbourSources++;}
+   if(s?.originalPublicRegistryVerified)stat.registry++;if(s?.originalLocalAccess.status==='local-road-edge')stat.mapLocal++;if(s?.originalPublicRegistryVerified&&s.originalLocalAccess.status==='local-road-edge')stat.local++;
+   const p=s?.originalBusConnection.proof;if(p){originalBusProofs.push({sourceBuildingId:s.sourceBuildingId,sourceDistrictId:s.sourceDistrictId,campusType:s.campusType,sourceEvidenceDigest:s.sourceEvidenceDigest,sourcePin:s.sourcePin,connection:p});stat.bus++;if(p.originalBerthPose?.staticOriginalBusHull)stat.berth++;if(p.walk.apronRoadSamples)stat.roadLip++;}
+  }
+ }
+ return {scope:'national-original-campus-external-source-summary-v1',revision,districts:report.map(r=>({districtId:r.districtId,cityId:r.cityId,scopeStatus:r.scopeStatus,candidates:r.candidates,sourceFacilities:r.sourceFacilities,originalMapVerified:r.originalMapVerified,originalSourceVerified:r.originalSourceVerified,originalMapLocalRoadEdge:r.originalMapLocalRoadEdge,originalLocalRoadEdge:r.originalLocalRoadEdge,originalBusMarkerProof:r.originalBusMarkerProof,newTwoEntranceProof:0,digest:hash(r)})),totals,byType,originalBusReasonCounts,observedNeighbourPlotOccurrences,otherDistrictNeighbourSources,originalBusProofs,actualLandRights:null,actualEmergencyVehicleAccess:null,actualTransportOperation:null,formalWriteAuthorized:false};
 }
