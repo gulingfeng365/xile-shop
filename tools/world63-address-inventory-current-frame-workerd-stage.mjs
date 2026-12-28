@@ -36,14 +36,14 @@ import {createAddressInventoryRuntime} from './world63-address-inventory-runtime
 import {createAddressInventoryServices} from './world63-initial-housing-runtime.mjs';
 const authorize=async req=>req.headers.get('X-Fixture-Session')==='owner'?'fixture-owner':req.headers.get('X-Fixture-Session')==='ordinary'?'fixture-player':null;
 let runtimePromise;
-function wrapper(db,calls){
+function wrapper(db,calls,fault){
  const wrap=s=>({bind(...a){return wrap(s.bind(...a))},first(...a){calls.read++;return s.first(...a)},all(...a){calls.read++;return s.all(...a)},run(...a){calls.write++;return s.run(...a)}});
- return {prepare(q){return wrap(db.prepare(q))},batch(){throw Error('fixture prohibits assignment/batch write')}};
+ return {prepare(q){if(fault==='read-group'&&q.startsWith('SELECT * FROM world63_address_inventory_group_v1'))throw Error('D1_ERROR: synthetic-private-text-never-return');if(fault==='read-frame'&&q.startsWith('SELECT * FROM world63_address_inventory_frame_v1'))throw new TypeError('synthetic-private-text-never-return');return wrap(db.prepare(q))},batch(){throw Error('fixture prohibits assignment/batch write')}};
 }
 export default {async fetch(req,env){
  const counters={read:0,write:0};
  const runtime=await(runtimePromise??=createAddressInventoryRuntime({authorize,services:createAddressInventoryServices({}, {}, {})}));
- const isolated={...env,XILE_DB:wrapper(env.XILE_DB,counters)};
+ const isolated={...env,XILE_DB:wrapper(env.XILE_DB,counters,req.headers.get('X-Fixture-Fault'))};
  const r=await runtime.fetch(req,isolated),h=new Headers(r.headers);h.set('X-Fixture-Reads',String(counters.read));h.set('X-Fixture-Writes',String(counters.write));
  return new Response(r.body,{status:r.status,headers:h});
 }};
@@ -107,6 +107,9 @@ CREATE TABLE society_npc_economic_principals(epoch_id,epoch_at,actor_json);`);
  response=await post('activate-address-only',state);assert.equal(response.status,200,await response.clone().text());state=await response.json();
  assert.equal(state.approved,true);assert.equal(state.registered,0);
  const approval=await db.prepare('SELECT world_version,world_ms FROM world63_address_inventory_approval_v1').first();assert.equal(approval.world_version,pin.worldVersion);assert.equal(approval.world_ms,pin.worldMs);
+ for(const [fault,code] of [['read-group','registration-unavailable-read-group-database'],['read-frame','registration-unavailable-save-frame-type']]){
+  const failure=await post('register-next-addresses',state,{'X-Fixture-Fault':fault});assert.equal(failure.status,409);const raw=await failure.text();assert.equal(JSON.parse(raw).code,code);assert(!raw.includes('synthetic-private-text'));assert.equal(await count('world63_address_inventory_group_v1'),0);assert.equal(await count('world63_address_inventory_frame_v1'),0);assert.equal(await count('world63_residential_unit_registration_v1'),0);
+ }
  const waves=[];let prior=null;const max=process.argv.includes('--all-first-group')?31:2;
  for(let i=0;i<max;i++){
   const start=performance.now(),before=state;
@@ -135,5 +138,5 @@ CREATE TABLE society_npc_economic_principals(epoch_id,epoch_at,actor_json);`);
  }
  assert.equal(await count('world63_residential_unit_registration_v1'),max*2);
  assert.equal(await count('world63_residential_family_assignment_v1'),0);
- console.log(JSON.stringify({pass:true,execution:'actual Miniflare Workerd + fresh isolated D1',authFixture:true,scopeHomes:manifest.clearCandidates,registered:max*2,assignments:0,waves,activationFrame,anchoredApprovalVersion:approval.world_version,independentCommits:max===2?3:2,oldReceiptsPreserved:true,geometryAndRightsDenials:max===2,productionWrites:0,productionCPUVerified:false}));
+ console.log(JSON.stringify({pass:true,execution:'actual Miniflare Workerd + fresh isolated D1',authFixture:true,scopeHomes:manifest.clearCandidates,registered:max*2,assignments:0,waves,activationFrame,anchoredApprovalVersion:approval.world_version,independentCommits:max===2?3:2,oldReceiptsPreserved:true,geometryAndRightsDenials:max===2,boundedFaultInjection:true,productionWrites:0,productionCPUVerified:false}));
 }finally{await mf.dispose()}
