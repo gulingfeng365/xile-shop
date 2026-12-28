@@ -5,6 +5,48 @@ const territory=new Map(territories.map(t=>[t.id,t.name]));
 const jobs=new Map(settlements.map(p=>[p.id,p.jobs]));
 const natural=n=>Number.isSafeInteger(n)&&n>=0;
 
+// Export a timetable, never a seat list, address, vehicle or resident key.
+// Each threshold is the first whole minute at or after the recorded instant.
+function publicTrips(row,r){
+ const {rides=[],visits}=row;
+ const check=ok=>{if(!ok)throw TypeError('invalid street journeys')};
+ const leg=q=>{
+  const a=[q?.departMs,q?.queueMs,q?.boardMs,q?.alightMs,q?.arriveMs];
+  check(a.every(natural)&&a[0]<a[1]&&a[1]<=a[2]&&a[2]<a[3]&&a[3]<a[4]&&a[4]<=86400000);
+  return a.map(t=>Math.ceil(t/60000));
+ };
+ if(row.rides!=null||r.busRiders!=null||r.walkOnly!=null){
+  check(Array.isArray(rides));
+  const remaining=r.flows.map(f=>f[3]);
+  let riders=0;
+  r.rides=rides.map(t=>{
+   const {flowIndex:i,count}=t;
+   check(natural(i)&&natural(count)&&count>0&&remaining[i]>=count);
+   const [start,end,walk,,destination]=r.flows[i];
+   check(destination===r.id&&t.start===start&&t.end===end&&t.walkMinutes===walk);
+   const out=leg(t.outbound),back=leg(t.inbound);
+   check(out[4]<=start&&t.inbound.departMs===end*60000);
+   remaining[i]-=count;
+   riders+=count;
+   return [i,count,out,back];
+  });
+  r.busRiders??=riders;
+  r.walkOnly??=r.worked-riders;
+  check(r.busRiders===riders&&r.walkOnly+riders===r.worked&&(r.busDenied??0)<=r.walkOnly);
+ }
+ if(visits!=null){
+  check(Array.isArray(visits));
+  let buyers=0;
+  r.visits=visits.map(v=>{
+   check(Array.isArray(v)&&v.length===2&&v.every(natural)&&v[0]>=1080&&v[0]<=1380&&v[1]>0);
+   buyers+=v[1];
+   return [v[0],v[1]];
+  }).sort((a,b)=>a[0]-b[0]);
+  r.shoppers??=buyers;
+  check(buyers===r.shoppers&&buyers<=r.population);
+ }
+}
+
 function publicRow(row,ids){
  const {id,name,districtId,cityId,center,population,worked,bought,unmet,commuteLegs,shifts,flows}=row;
  if(![id,name,districtId,cityId].every(x=>typeof x==='string'&&x.trim())||ids.has(id)||
@@ -16,7 +58,7 @@ function publicRow(row,ids){
   city:territory.get(cityId)??cityId,district:territory.get(districtId)??districtId};
  for(const key of ['day','employed','employedNow','newHires','students','jobseekers','retired','minor',
   'households','earned','spent','fedPeople','shoppers','jobs','resting','underfunded','unreachable',
-  'crossSettlement','paidShifts','promotions','transfers','separations','trained','inactive',
+  'busRiders','walkOnly','busDenied','temporary','workingAge','crossSettlement','paidShifts','promotions','transfers','separations','trained','inactive',
   'portions','hungry','pantry','unaffordable','soldOut','stockGap','sharedPortions','donorHomes','giftPacks','productionTax','residentReturn','relievedHomes']){
   if(row[key]==null)continue;
   if(!natural(row[key]))throw TypeError('invalid '+key);
@@ -35,12 +77,13 @@ function publicRow(row,ids){
   r.flows=groups.map((n,i)=>[480+60*i,720+60*i,30,n,id]);
   r.legacy=true;
  }
+ publicTrips(row,r);
  return r;
 }
 
 // Draw in CSS pixels at the device scale. Recompose geometry for narrow screens
 // so labels and the distance between doors remain readable.
-function paint(canvas,minute,motion){
+function paint(canvas,minute,motion,buses,withStops){
  const w=canvas.clientWidth,h=canvas.clientHeight,ratio=Math.min(window.devicePixelRatio||1,2);
  if(!w||!h)return;
  if(canvas.width!==Math.round(w*ratio)||canvas.height!==Math.round(h*ratio)){
@@ -116,6 +159,12 @@ function paint(canvas,minute,motion){
   dot(a-4*unit,ground-48*unit,12*unit,night?'#38756b':'#70a967');
  }
  if(night)rect(0,0,w,h,'#122a4826');
+ if(withStops)for(const f of [.25,.75]){
+  const x=doors[0]+f*(doors[2]-doors[0]);
+  rect(x-1,ground+3,3,25,'#435968');
+  rect(x-9,ground-6,19,17,'#0b6467');
+  c.fillStyle='#fff';c.font='bold 12px sans-serif';c.textAlign='center';c.fillText('站',x,ground+7);
+ }
  // Area of an icon does not encode a person. Keep at least one per visible
  // activity and anchor each cluster to its own elapsed fraction of the trip.
  const limit=Math.floor(w/36),total=motion.reduce((n,r)=>n+r.n,0);
@@ -124,7 +173,7 @@ function paint(canvas,minute,motion){
  for(const r of motion.sort((a,b)=>b.n-a.n)){
   const count=Math.min(r.n,Math.max(1,Math.round(limit*r.n/total)));
   for(let i=0;i<count&&index<limit;i++,index++){
-   const spread=Math.min(r.fraction,1-r.fraction,.26);
+   const spread=r.station ? .035 : Math.min(r.fraction,1-r.fraction,.26);
    const offset=(i-(count-1)/2+Math.sin(index*37)*.27)*2/count;
    const fraction=r.fraction+offset*spread;
    const x=doors[0]+fraction*(doors[r.shop?1:2]-doors[0]);
@@ -143,6 +192,23 @@ function paint(canvas,minute,motion){
    if(r.shop)rect(4,-4,6,7,'#8c551d');
    c.restore();
   }
+ }
+ // One icon for groups sharing the same departure and arrival thresholds.
+ for(const bus of buses.values()){
+  const x=doors[0]+bus.fraction*(doors[2]-doors[0]),s=Math.min(1.3,w/410,h/207);
+  c.save();c.translate(x,h*.96);c.scale(s*bus.direction,s);
+  rect(-47,-34,94,31,'#0a5b64');
+  rect(-43,-38,83,4,'#e3efdc');
+  rect(-47,-13,94,7,'#fbb44a');
+  for(let i=0;i<5;i++){
+   const a=-43+14*i;
+   rect(a,-30,12,14,'#bde6e8');
+   if(i<bus.n){dot(a+6,-24,3,'#d39466');rect(a+2,-22,8,6,'#2b527c')}
+  }
+  rect(28,-30,15,26,'#a0d2d9');rect(34,-30,2,26,'#123c4b');
+  rect(44,-15,4,5,'#fff4bd');
+  for(const a of [-30,27]){dot(a,-4,7,'#22333a');dot(a,-4,3,'#abbac0')}
+  c.restore();
  }
 }
 
@@ -171,29 +237,61 @@ function runStreet(paint){
  function draw(){
   const m=Number(clock.value),motion=[];
   $('time').textContent=time(m);
-  let atWork=0,out=0,back=0;
-  for(const [start,end,walk,n] of flows){
+  let atWork=0,out=0,back=0,shopping=0;
+  for(const [start,end,walk,n,,walkers] of flows){
    if(m>=start&&m<end)atWork+=n;
+   if(!walkers)continue;
    if(m>=start-walk&&m<start){
-    out+=n;
-    motion.push({n,direction:1,fraction:(m-start+walk)/walk});
+    out+=walkers;
+    motion.push({n:walkers,direction:1,fraction:(m-start+walk)/walk});
    }
    if(m>=end&&m<end+walk){
-    back+=n;
-    motion.push({n,direction:-1,fraction:(end+walk-m)/walk});
+    back+=walkers;
+    motion.push({n:walkers,direction:-1,fraction:(end+walk-m)/walk});
    }
   }
-  const shopping=m>=quick[2]&&m<quick[2]+60;
-  if(shopping&&(local.shoppers??local.bought)){
-   const phase=(m-quick[2])/60;
-   motion.push({shop:true,n:local.shoppers??local.bought,direction:phase<.5?1:-1,fraction:1-Math.abs(phase*2-1)});
+  let entering=0,waiting=0,riding=0,leaving=0,early=0;
+  const buses=new Map();
+  for(const [i,n,outgoing,returning] of local.rides??[]){
+   const [start,end]=local.flows[i];
+   if(m<outgoing[0]||m>=returning[4]||m>=start&&m<end)continue;
+   const direction=m<start?1:-1;
+   const [depart,queue,board,alight,arrive]=direction===1?outgoing:returning;
+   const pos=f=>direction===1?f:1-f;
+   if(m<queue){
+    entering+=n;
+    motion.push({n,direction,fraction:pos(.25*(m-depart)/(queue-depart))});
+   }else if(m<board){
+    waiting+=n;
+    motion.push({n,direction,station:true,fraction:pos(.25)});
+   }else if(m<alight){
+    riding+=n;
+    const key=[direction,board,alight].join('/');
+    if(!buses.has(key))buses.set(key,{n:0,direction,fraction:pos(.25+.5*(m-board)/(alight-board))});
+    buses.get(key).n+=n;
+   }else if(m<arrive){
+    leaving+=n;
+    motion.push({n,direction,fraction:pos(.75+.25*(m-alight)/(arrive-alight))});
+   }else early+=n;
+  }
+  const legacyWindow=m>=quick[2]&&m<quick[2]+60;
+  for(const [start,n] of local.visits??[[quick[2],local.shoppers??0]]){
+   if(m<start||m>=start+60||!n)continue;
+   shopping+=n;
+   const phase=(m-start)/60;
+   motion.push({shop:true,n,direction:phase<.5?1:-1,fraction:1-Math.abs(phase*2-1)});
   }
   $('activity').textContent='在岗 '+fmt(atWork)+' 人';
-  $('out').textContent='上班途中 '+fmt(out);
-  $('back').textContent='返程 '+fmt(back);
-  $('shopping').textContent=shopping?'采购时段':'采购 '+time(quick[2]);
+  $('out').textContent=(local.rides?'步行上班 ':'上班途中 ')+fmt(out);
+  $('back').textContent=(local.rides?'步行返程 ':'返程 ')+fmt(back);
+  $('shopping').textContent=local.visits?'采购 '+fmt(shopping)+' 人':legacyWindow?'采购时段':'采购 '+time(quick[2]);
   $('shopping').className=shopping?'active':'';
-  paint($('stage'),m,motion);
+  $('entering').textContent='进站 '+fmt(entering);
+  $('waiting').textContent='候车 '+fmt(waiting);
+  $('riding').textContent='车上 '+fmt(riding);
+  $('leaving').textContent='出站 '+fmt(leaving);
+  $('early').textContent='候岗 '+fmt(early);
+  paint($('stage'),m,motion,buses,local.busRiders>0);
  }
  function setMinute(m){clock.value=m;draw()}
  function details(){
@@ -209,7 +307,8 @@ function runStreet(paint){
   if(tab==='career')stats('local',[
    ['实际出勤',r.worked],['今日轮休',r.resting],['资金不足',r.underfunded],['通勤不可达',r.unreachable],
    ['跨点出勤',r.crossSettlement],['计薪班次',r.paidShifts],['入职',r.newHires],
-   ['晋升',r.promotions],['调岗',r.transfers],['离职',r.separations],['培训',r.trained],['未求职',r.inactive]]);
+   ['晋升',r.promotions],['调岗',r.transfers],['离职',r.separations],['培训',r.trained],['未求职',r.inactive],
+   ['当日代班',r.temporary],['劳动年龄人口',r.workingAge]]);
   if(tab==='meals')stats('local',[
    ['采购户数',r.shoppers],['营养餐包',r.bought],['进餐人数',r.fedPeople],['缺口（份）',r.unmet],
    ['采购支出',r.spent],['今日收入',r.earned],['实供（份）',r.portions],['未进餐人数',r.hungry],
@@ -237,18 +336,31 @@ function runStreet(paint){
  function select(r,reset=false){
   local=r;tripPage=0;
   $('place').textContent=r.name;
+  $('place').dataset.id=r.id;
   $('detail').textContent=r.city+' / '+r.district+' · '+r.center.map(n=>n.toFixed(2)).join(', ');
   $('day').textContent=(r.day?'第 '+r.day+' 天 · ':'')+'离线模拟';
-  flows=r.flows.filter(f=>f[3]>0).sort((a,b)=>a[0]-b[0]||b[3]-a[3]);
+  const groups=r.flows.map(f=>[...f,f[3]]);
+  const busTimes=[];
+  for(const [i,n,out,back] of r.rides??[]){
+   groups[i][5]-=n;
+   for(const leg of [out,back])if(leg[2]<leg[3])busTimes.push(leg[2]);
+  }
+  const stops=[...new Set(busTimes)].sort((a,b)=>a-b);
+  $('bus').hidden=!stops.length;
+  $('bus').onclick=()=>setMinute(stops.find(t=>t>Number(clock.value))??stops[0]);
+  $('transit').hidden=!r.busRiders;
+  $('daily').hidden=!r.rides;
+  $('daily').textContent='全天公交 '+fmt(r.busRiders)+' · 未配座 '+fmt(r.busDenied)+' · 纯步行 '+fmt(r.walkOnly);
+  flows=groups.filter(f=>f[3]>0).sort((a,b)=>a[0]-b[0]||b[3]-a[3]);
   let last=1080,min=Infinity,max=0;
   for(const [,end,walk] of flows){
    min=Math.min(min,walk);max=Math.max(max,walk);
    last=Math.max(last,end+walk);
   }
   const [start,end,walk]=flows[0]??[480,720,30];
-  quick=[start-Math.ceil(walk/2),end+Math.floor(walk/2),last];
+  quick=[start-Math.ceil(walk/2),end+Math.floor(walk/2),r.visits?.[0]?.[0]??last];
   $('duration').textContent=(r.legacy?'估算单程 ':'步行单程 ')+(max?(min===max?max:min+'–'+max)+' 分钟':'—');
-  $('scale').textContent='按居住地统计 · 图标仅示意，不代表真人或实际路网。'+(r.legacy?'旧版按半小时估算。':'采购按最迟返家时间估算。');
+  $('scale').textContent='按居住地统计 · 匿名示意，非实际路网。'+(r.visits?'采购按到家时间分批。':r.legacy?'旧版按半小时估算。':'采购按最迟返家时间估算。');
   details();
   if(reset)setMinute(quick[0]);else draw();
  }
@@ -294,7 +406,7 @@ function runStreet(paint){
  $('next').onclick=()=>{page++;list()};
  $('tripPrev').onclick=()=>{tripPage--;details()};
  $('tripNext').onclick=()=>{tripPage++;details()};
- for(const b of document.querySelectorAll('[data-tab]'))b.onclick=()=>{tab=b.dataset.tab;details()};
+ for(const b of document.querySelectorAll('[data-tab]'))b.onclick=()=>{tab=b.dataset.tab;details();draw()};
  for(const b of document.querySelectorAll('[data-quick]'))b.onclick=()=>setMinute(Math.min(1439,quick[+b.dataset.quick]+(b.dataset.quick==='2'?15:0)));
  clock.oninput=draw;
  $('play').onclick=()=>{
@@ -379,6 +491,21 @@ canvas{display:block;width:100%;height:0;flex:1;min-height:165px;border-radius:1
  strong{font-size:15px}#facts nav button{flex:1;padding:7px 1px;font-size:13px}
 }
 @media(max-width:360px){main{padding:5px}h1{font-size:14px}button{padding:6px}#day{font-size:10px}#scale{font-size:10px}}
+#daily{color:#246555;font-size:13px;font-weight:600}
+#transit{display:flex;justify-content:space-between;padding:5px 12px;border-radius:7px;background:#e8f3ef;color:#225948;font-size:13px}
+#riding{font-weight:bold;color:#0b585b}
+#facts:has(:is([data-tab="meals"],[data-tab="career"])[aria-pressed=true]) .metrics{row-gap:5px;line-height:1.18}
+#facts:has(:is([data-tab="meals"],[data-tab="career"])[aria-pressed=true]) strong{font-size:15px}
+@media(max-height:780px){#local strong{font-size:15px}#facts nav{padding-bottom:5px}}
+@media(max-width:1000px){#facts:has(:is([data-tab="meals"],[data-tab="career"])[aria-pressed=true]) .metrics{font-size:11px;row-gap:2px}}
+@media(max-width:600px){
+ #daily{font-size:12px}#transit{font-size:12px;padding:5px 4px}
+ #facts:has(:is([data-tab="meals"],[data-tab="career"])[aria-pressed=true]){height:277px;padding:6px 10px;gap:5px}
+ #view{gap:6px}#view nav button{padding:6px 8px}
+ #facts:has(:is([data-tab="meals"],[data-tab="career"])[aria-pressed=true]) .metrics{line-height:1.12;row-gap:3px}
+ #scale{font-size:10px}
+}
+@media(max-width:365px){#view canvas{min-height:135px}#view nav button{padding:6px}#daily{font-size:11px}#view{gap:5px}}
 </style><body><main>
 <header><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><rect width="30" height="30" rx="8" fill="#136352"/><path fill="#f8e4aa" d="M6 23V12l5-4 5 4v11zm12 0V6h6v17z"/><path fill="#136352" d="M10 23v-6h3v6zm10-11V9h2v3zm0 5v-3h2v3z"/></svg>
 <h1>全国居民工作日</h1><span id="day"></span><button id="open">选地点</button></header>
@@ -394,10 +521,12 @@ canvas{display:block;width:100%;height:0;flex:1;min-height:165px;border-radius:1
 <p id="empty" hidden>没有匹配的聚居点，请调整检索条件。</p>
 <section id="scene"><article id="view">
 <div class="line"><h2 id="place"></h2><span id="detail"></span><span id="duration"></span></div>
+<small id="daily"></small>
 <canvas id="stage" aria-label="居住地、食品店和工作地的模拟街景"></canvas>
 <div id="legend"><span id="activity"></span><span id="out"></span><span id="back"></span><span id="shopping"></span></div>
+<div id="transit"><span id="entering"></span><span id="waiting"></span><span id="riding"></span><span id="leaving"></span><span id="early"></span></div>
 <nav><output id="time" for="clock"></output><button id="play">播放</button>
-<button data-quick="0">上班</button><button data-quick="1">返程</button><button data-quick="2">采购</button></nav>
+<button data-quick="0">上班</button><button id="bus" title="跳到下一次乘车">公交</button><button data-quick="1">返程</button><button data-quick="2">采购</button></nav>
 <input id="clock" type="range" min="0" max="1439" step="1" value="465" aria-label="一天中的分钟">
 <p id="scale"></p></article>
 <article id="facts">
