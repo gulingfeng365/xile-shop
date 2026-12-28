@@ -76,7 +76,8 @@ function normalized(row,domain,scope) {
   if(['static-only','current-verified'].includes(routeStatus)&&rp&&['same-district-source','cross-district-source','same-district-graph'].includes(rp.kind)&&
     sha(rp.proofDigest)&&sha(rp.pathDigest)&&sha(rp.registryDigest)&&(rp.kind!=='same-district-graph'||nat(rp.hopCount)&&rp.hopCount>0&&nat(rp.crossBlockHops)&&rp.crossBlockHops<=rp.hopCount))
      routeProof={kind:rp.kind,proofDigest:rp.proofDigest,pathDigest:rp.pathDigest,registryDigest:rp.registryDigest,hopCount:rp.hopCount??null,crossBlockHops:rp.crossBlockHops??null};
-  return {id:row.id,version:row.version,source:row.source,label:row.label,availability:state,
+  const confirmationPolicy=row.source==='original-player-recruitment-packet-v1'?'review-only':row.source==='original-native-player-housing-v1'?'original-native-housing':null;
+  return {id:row.id,version:row.version,source:row.source,label:row.label,availability:state,...(confirmationPolicy?{confirmationPolicy}:{}),
     reason,
     updatedAt:row.updatedAt,expiresAt:row.expiresAt,...(row.expiresMotionMs!==undefined?{expiresMotionMs:row.expiresMotionMs}:{}),...(order??{}),...(routeStatus?{routeStatus}:{}),...(routeProof?{routeProof}:{}),...(stationSource?{stationSource}:{}),metrics};
 }
@@ -158,13 +159,14 @@ export function createChoiceReader({readSnapshot,readCurrentOption},authority) {
     const projected=projectScopedChoiceSnapshot({domain,scope,query,snapshot},authority);if(!projected.ok)return projected;
     const evaluated=evaluateScopedChoices({domain,rows:projected.rows,preferences,filters,mode,sortMetric,routeFilter,complete:projected.complete},authority);if(!evaluated.ok)return evaluated;
     const {sorted,sort,weights,unresolved,uncertainFilterCount,lowestTotalCost,routeCoverage,noCurrentRoute}=evaluated;
+    const scopeReason=domain==='housing'&&['original-housing-existing-title','original-housing-existing-lease','original-housing-role-blocked','original-housing-no-current-native-quotes','original-housing-no-native-listing-in-district'].includes(snapshot.scopeReason)?snapshot.scopeReason:null;
     const stamp=await hash([domain,scope,query,snapshot.version,snapshot.complete===true,weights,Object.entries(filters).sort(),mode,sortMetric,routeFilter,sorted,unresolved]);
     if(signal?.aborted)return deny('query-cancelled');
     const offset=cursor===null?0:cursor?.stamp===stamp&&nat(cursor.offset)&&cursor.offset<sorted.length?cursor.offset:null;
     if(offset===null)return deny('cursor-stale');
     const next=offset+limit;
     return {ok:true,scope,query,mode,sort,routeFilter,routeCoverage,noCurrentRoute,complete:snapshot.complete===true,matched:sorted.length,uncertainFilterCount,lowestTotalCost,...(domain==='jobs'?{highestWage:evaluated.highestWage,knownAvailableSubsetMaxWage:evaluated.knownAvailableSubsetMaxWage}:{}),
-       options:sorted.slice(offset,next),nextCursor:next<sorted.length?{stamp,offset:next}:null,authorizesWrite:false};
+        ...(scopeReason?{scopeReason}:{}),options:sorted.slice(offset,next),nextCursor:next<sorted.length?{stamp,offset:next}:null,authorizesWrite:false};
    }catch{return deny('source-unavailable')}
   },
   async getOptionDetails({domain,scope,id,query}={},auth){

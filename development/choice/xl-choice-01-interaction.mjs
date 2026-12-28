@@ -14,7 +14,7 @@ const same=(a,b)=>['epochId','worldVersion','worldMs','regionId','actorScope','m
 const sameLogical=(a,b)=>a&&b&&['epochId','regionId','actorScope'].every(k=>a[k]===b[k])&&a.worldVersion>=b.worldVersion&&a.worldMs>=b.worldMs&&
  ((a.motionMs===undefined&&b.motionMs===undefined)||(Number.isSafeInteger(a.motionMs)&&Number.isSafeInteger(b.motionMs)&&a.clockRevision>=b.clockRevision&&a.motionMs>=b.motionMs));
 const isOption=x=>key(x?.id)&&key(x.version)&&key(x.label)&&['available','unknown','unavailable'].includes(x.availability)&&x.metrics&&typeof x.metrics==='object';
-const sameTerms=(a,b)=>a?.source===b?.source&&a?.fulfillment===b?.fulfillment&&a?.routeStatus===b?.routeStatus&&JSON.stringify(a?.routeProof)===JSON.stringify(b?.routeProof)&&JSON.stringify(a?.stationSource)===JSON.stringify(b?.stationSource)&&JSON.stringify(a?.metrics)===JSON.stringify(b?.metrics)&&JSON.stringify(a?.orderLines)===JSON.stringify(b?.orderLines);
+const sameTerms=(a,b)=>a?.source===b?.source&&a?.confirmationPolicy===b?.confirmationPolicy&&a?.fulfillment===b?.fulfillment&&a?.routeStatus===b?.routeStatus&&JSON.stringify(a?.routeProof)===JSON.stringify(b?.routeProof)&&JSON.stringify(a?.stationSource)===JSON.stringify(b?.stationSource)&&JSON.stringify(a?.metrics)===JSON.stringify(b?.metrics)&&JSON.stringify(a?.orderLines)===JSON.stringify(b?.orderLines);
 const savedEntry=x=>key(x?.id)&&key(x.query)&&(x.focusRegionId===undefined||x.focusRegionId===null||key(x.focusRegionId));
 const cleanSaved=x=>({id:x.id,query:x.query,...(Object.hasOwn(x,'focusRegionId')?{focusRegionId:x.focusRegionId}:{})});
 const routeFilters=new Set(['any','current-verified','static-only','static-evidence','station-access-only','unverified']);
@@ -36,7 +36,7 @@ export function createChoiceInteraction({api,storage,storageKey,limit=10,initial
  const s={domain:start,mode:'recommended',sortMetric:null,routeFilter:'any',focusRegionId:null,query:initialQueries[start]??'',filters:{},preferences:{},result:null,selected:null,checked:null,comparison:[],
   busy:false,status:'尚未检索',error:null,uncertainOutcome:false,confirmed:false,canConfirm:false};
  let serial=0,searchAbort=null;
- const snapshot=()=>copy({...s,canReadRouteEvidence:typeof api.getOptionDetails==='function',canRecoverReceipt:!!pendingReceiptReview&&typeof api.readExactBasketReceipt==='function',favorites:saved[s.domain]?.favorites??[],last:saved[s.domain]?.last??null,savedProfile:saved[s.domain]?.profile??null});
+ const snapshot=()=>copy({...s,canReadRouteEvidence:typeof api.getOptionDetails==='function',canRecoverReceipt:!!pendingReceiptReview&&typeof (pendingReceiptKind==='native-housing'?api.readNativeHousingReceipt:api.readExactBasketReceipt)==='function',nativeReceiptRecovery:pendingReceiptKind==='native-housing',favorites:saved[s.domain]?.favorites??[],last:saved[s.domain]?.last??null,savedProfile:saved[s.domain]?.profile??null});
  const emit=()=>{onChange(snapshot())};
  const save=()=>{try{if(typeof storage?.setItem!=='function')return false;storage.setItem(storageKey,JSON.stringify(saved));return true}catch{return false}};
  const markStale=scope=>{if(s.result&&!same(scope,s.result.scope)){s.result.snapshotStale=true;s.result.nextCursor=null;s.comparison=[]}};
@@ -49,7 +49,7 @@ export function createChoiceInteraction({api,storage,storageKey,limit=10,initial
  const readRequest=async(cursor,scope,signal)=>api.searchOptions({domain:s.domain,scope,query:s.query,mode:s.mode,sortMetric:s.sortMetric,routeFilter:s.routeFilter,filters:s.filters,preferences:s.preferences,limit,cursor},{signal});
  const readScope=(domain,opts={})=>api.readScope(domain,{...opts,regionId:s.focusRegionId});
  const inputValid=(o,weights)=>o&&typeof o==='object'&&!Array.isArray(o)&&Object.entries(o).every(([k,v])=>Object.hasOwn(choiceDomains[s.domain].metrics,k)&&typeof v==='number'&&Number.isFinite(v)&&v>=0&&(weights?Number.isSafeInteger(v)&&v<=100:true));
- let pendingOwner=false,pendingReceiptReview=null;
+ let pendingOwner=false,pendingReceiptReview=null,pendingReceiptKind=null;
  async function search({append=false}={}){
   if(pendingOwner||s.uncertainOutcome)return;
   if(!key(s.query)){s.error='请填写明确的检索条件';emit();return}
@@ -110,6 +110,15 @@ export function createChoiceInteraction({api,storage,storageKey,limit=10,initial
     }
     finish(n,s.canConfirm?'已逐行核验；请选择是否提交原原子结算':'已核验报价；原逐行原子结算能力未接入，禁止提交');return
    }
+   if(r.option.confirmationPolicy==='review-only'){finish(n,'已重新核验；本预览不提供交易或申请');return}
+   if(r.option.confirmationPolicy==='original-native-housing'){
+    if(typeof api.prepareNativeHousingSelection==='function'&&typeof api.confirmNativeHousingSelection==='function'){
+     const p=await api.prepareNativeHousingSelection({domain:s.domain,scope,query:s.query,id:picked.id,version:picked.version});
+     if(!active(n))return;
+     if(p?.ok===true&&p.readyToConfirm===true&&p.authorizesWrite===false&&p.requiresOriginalRoleScope===true&&p.review?.id===picked.id&&p.review?.version===picked.version&&/^[a-f0-9]{64}$/.test(p.review.quoteDigest)&&['rent','buy'].includes(p.review.operation)&&picked.id.endsWith(':'+p.review.operation)){s.checked.review=p.review;s.canConfirm=true}
+    }
+    finish(n,s.canConfirm?'原租购价格与权利已核，请自行确认交给原原子交易':'原租购原子交易能力未接入，禁止提交');return
+   }
    s.canConfirm=typeof api.confirmSelection==='function';
    finish(n,s.canConfirm?'已重新核验，请自行确认交给原业务入口':'已重新核验；本预览不提供交易或申请');
   }catch{finish(n,'核验失败','网络中断；未提交任何交易')}
@@ -139,8 +148,8 @@ export function createChoiceInteraction({api,storage,storageKey,limit=10,initial
  }
  async function confirm(){
   if(s.busy||pendingOwner||s.uncertainOutcome||s.confirmed||!s.checked||!s.canConfirm)return;
-  const checked=s.checked,domain=s.domain,query=s.query,picked=s.selected,exact=Array.isArray(picked?.orderLines);
-  if(exact?(!checked.review||typeof api.confirmExactBasketSelection!=='function'):typeof api.confirmSelection!=='function')return;
+  const checked=s.checked,domain=s.domain,query=s.query,picked=s.selected,exact=Array.isArray(picked?.orderLines),nativeHousing=picked?.confirmationPolicy==='original-native-housing';
+  if(picked?.confirmationPolicy==='review-only'||(exact?(!checked.review||typeof api.confirmExactBasketSelection!=='function'):nativeHousing?(!checked.review||typeof api.confirmNativeHousingSelection!=='function'):typeof api.confirmSelection!=='function'))return;
   pendingOwner=true;s.canConfirm=false;s.checked=null;
   const n=begin('再次核验后交给原业务入口…');let submitted=false;
   try{
@@ -157,16 +166,16 @@ export function createChoiceInteraction({api,storage,storageKey,limit=10,initial
    // This is the existing owner callback, not a transaction implemented here.
    // Its authorization, CAS, idempotency, receipt and error semantics are mandatory.
    const payload={domain,scope,query,id:checked.id,version:checked.version};
-   const response=exact?await api.confirmExactBasketSelection({...payload,review:checked.review}):await api.confirmSelection(payload);
+   const response=exact?await api.confirmExactBasketSelection({...payload,review:checked.review}):nativeHousing?await api.confirmNativeHousingSelection({...payload,review:checked.review}):await api.confirmSelection(payload);
    if((response?.status==='owner-confirmed'||domain==='jobs'&&response?.status==='owner-candidate-recorded')&&key(response.receipt)){
     s.confirmed=true;finish(n,response.status==='owner-candidate-recorded'?'原业务仅记录申请候选（未录用、未到岗、未发薪）：'+response.receipt:'原业务已确认：'+response.receipt);return
    }
    if(response?.status==='owner-declined'){
     finish(n,'原业务拒绝','没有自动重试；请重新核验原条件');return
    }
-   s.uncertainOutcome=true;if(exact)pendingReceiptReview=checked.review;finish(n,'原业务结果未知','请通过原业务的回执渠道核实，勿重复提交');
+   s.uncertainOutcome=true;if(exact||nativeHousing){pendingReceiptReview=checked.review;pendingReceiptKind=nativeHousing?'native-housing':'basket'}finish(n,'原业务结果未知','请通过原业务的回执渠道核实，勿重复提交');
   }catch{
-   if(submitted){s.uncertainOutcome=true;if(exact)pendingReceiptReview=checked.review;finish(n,'原业务结果未知','请通过原业务的回执渠道核实，勿重复提交')}
+   if(submitted){s.uncertainOutcome=true;if(exact||nativeHousing){pendingReceiptReview=checked.review;pendingReceiptKind=nativeHousing?'native-housing':'basket'}finish(n,'原业务结果未知','请通过原业务的回执渠道核实，勿重复提交')}
    else finish(n,'核验失败','未提交任何交易');
   }finally{pendingOwner=false;emit()}
  }
@@ -206,14 +215,15 @@ export function createChoiceInteraction({api,storage,storageKey,limit=10,initial
    }catch{finish(n,'保存选项读取失败','未恢复旧条件')}
   },
   async recoverExactReceipt(){
-   if(!s.uncertainOutcome||s.busy||pendingOwner||!pendingReceiptReview||typeof api.readExactBasketReceipt!=='function')return;
-   const review=pendingReceiptReview,n=begin('正在读取原订单回执（不重提交易）…');
+   if(!s.uncertainOutcome||s.busy||pendingOwner||!pendingReceiptReview)return;
+   const native=pendingReceiptKind==='native-housing',read=native?api.readNativeHousingReceipt:api.readExactBasketReceipt;if(typeof read!=='function')return;
+   const review=pendingReceiptReview,n=begin(native?'正在读取原租购回执（不重提交易）…':'正在读取原订单回执（不重提交易）…');
    try{
     const scope=await readScope(s.domain);
-    const r=await api.readExactBasketReceipt({scope,review});
+    const r=await read.call(api,{scope,review});
     if(!active(n))return;
     if(r?.status==='owner-confirmed'&&key(r.receipt)){
-     pendingReceiptReview=null;s.uncertainOutcome=false;s.confirmed=true;finish(n,'原业务回执已核实：'+r.receipt);return
+     pendingReceiptReview=null;pendingReceiptKind=null;s.uncertainOutcome=false;s.confirmed=true;finish(n,'原业务回执已核实：'+r.receipt);return
     }
     finish(n,'原业务结果仍未知','未重提交易，请通过原业务回执渠道核实')
    }catch{finish(n,'原回执读取失败','未重提交易，请稍后仅重查回执')}

@@ -52,3 +52,7 @@ test('actual original player suspended status blocks candidates and original app
  const denied=await f.request(f.person,f.app(7,1,'isolated-suspended-original-denied'));assert.notEqual(denied.status,200);assert.equal(f.receipts().length,0);
  f.edit(s=>{s.people[f.person.id].suspended=false;delete s.firms[7].hiring});r=await f.search({limit:100});assert.equal(r.highestWage,null);assert.equal(r.options.find(o=>o.id===highId).availability,'unknown');
 });
+
+test('review-only original player recruitment cannot fall through a generic shared confirmation callback',async t=>{
+ const f=await playerJobsFixture(t);let calls=0;const c=createChoiceInteraction({storageKey:'isolated-player-job-generic-writer-ignore',initialQueries:{jobs:originalPlayerJobsQuery},api:{readScope:async()=>f.scope(),searchOptions:q=>f.reader.search(q,C),validateSelection:q=>f.reader.validateSelection(q,C),confirmSelection:async()=>{calls++;return {status:'owner-confirmed',receipt:'ignore'}}}});c.setDomain('jobs');await c.search();c.select(lowId);await c.validate();assert.equal(c.getState().canConfirm,false);await c.confirm();assert.equal(calls,0);assert.equal(f.receipts().length,0);
+});

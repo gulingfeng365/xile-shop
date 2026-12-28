@@ -107,6 +107,7 @@ export function mountChoicePanel(root,dependencies){
   if(s.result){
    const r=s.result;
    results.append(el('p','范围：'+r.scope.regionId+'；世界版本 '+r.scope.worldVersion+'；数据时间 '+r.scope.worldMs+' 游戏毫秒。'+(r.snapshotStale?'当前列表已是旧快照；仅刚核验的已选项有效，请刷新后再选择其他项。':r.complete?'本范围来源已声明完整。':s.domain==='jobs'?'本范围来源不完整，不代表全国最高工资。':'本范围来源不完整，不代表全国最低价。')));
+   if(r.scopeReason)results.append(el('p',reasonLabels[r.scopeReason]??r.scopeReason,{role:'status'}));
    if(r.routeCoverage){const q=r.routeCoverage;results.append(el('p','路线证据：当前已核 '+q.currentVerified+'；仅静态 '+q.staticOnly+'；仅两端站点 '+q.stationAccessOnly+'；未核 '+q.unverified+'；无原路线字段 '+q.missing+'；路线不适用 '+q.notApplicable+'（不代表可达或不可达）。'));if(r.noCurrentRoute)results.append(el('p','没有同时已核当前路线及原业务的候选。可主动改看静态／未核证据；不会替换本人原起点或目的地。',{role:'status'}))}
    if(r.sort?.kind==='single-metric')results.append(el('p','当前单项排序：'+(choiceDomains[s.domain].metrics[r.sort.metric]?.[0]??r.sort.metric)+'；已核可用优先，未知不冒充最低。'));
    results.append(el('p','当前匹配 '+r.matched+' 项；硬条件未核验 '+(r.uncertainFilterCount??0)+' 项。'+(['shopping','housing','transport'].includes(s.domain)?(r.snapshotStale?'旧快照最低总价：':'本范围最低总价：')+(r.lowestTotalCost==null?'未知':r.lowestTotalCost+' 联邦币'):s.domain==='jobs'?(r.snapshotStale?'旧快照最高已核工资：':'本范围最高已核工资：')+(r.highestWage==null?'未知':r.highestWage+' 联邦币（原报价周期）'):'') ));
@@ -150,7 +151,7 @@ export function mountChoicePanel(root,dependencies){
    actions.append(button('重新核验价格与资格',()=>controller.validate(),{disabled:disabled(s)||o.availability!=='available',key:'validate'}));
    actions.append(button('确认并交给原业务入口',()=>controller.confirm(),{disabled:disabled(s)||!s.canConfirm||s.confirmed,key:'confirm'}));selection.append(actions);
    if(!s.canConfirm)selection.append(el('small','未知、未核验、预览或结果不明时不会提交任何交易。'));
-   if(s.uncertainOutcome&&s.canRecoverReceipt)selection.append(button('仅查询原订单回执（不重提）',()=>controller.recoverExactReceipt(),{disabled:s.busy,key:'recover-receipt'}));
+   if(s.uncertainOutcome&&s.canRecoverReceipt)selection.append(button(s.nativeReceiptRecovery?'仅查询原租购回执（不重提）':'仅查询原订单回执（不重提）',()=>controller.recoverExactReceipt(),{disabled:s.busy,key:'recover-receipt'}));
   }else selection.append(el('p','先手动选择一个候选。推荐不会自动购买、申请、签约或出发。'));
   const history=el('section',null,{'aria-label':'收藏及上次选择'});history.append(el('h3','收藏和上次选择'));
   if(s.last)history.append(button('重新检索上次选择 '+(counterMode?counterName(s.last.query):s.last.query)+(s.last.focusRegionId?' · '+s.last.focusRegionId:''),()=>controller.revisit(s.last),{disabled:disabled(s),key:'revisit'}));
