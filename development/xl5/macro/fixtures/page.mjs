@@ -5,6 +5,7 @@ import {gunzipSync} from 'node:zlib';
 import staff from '../evidence/bank-staff.json' with {type:'json'};
 import network from '../evidence/bank-market.json' with {type:'json'};
 import payroll from '../evidence/bank-payroll.json' with {type:'json'};
+import funded from '../evidence/funded-quarter.json' with {type:'json'};
 import posted from '../evidence/payroll-posted.json' with {type:'json'};
 import impact from '../evidence/impact.json' with {type:'json'};
 import {referenceTable} from '../src/pl-household.mjs';
@@ -71,7 +72,23 @@ export function comparisonFixture(){
       throw Error('missing bank region');
     banking.regions.push([c.id,c.name,b.branches,view(r),match(r.rows,staff.cities.find(p=>p.id===c.id).rows)]);
   }
-  return {synthetic:true,scenarios,areas,banking,
+  const familyCash=funded.runs.map(({policy,months})=>({
+    policy,months:months.map(({homes,earnings,firms})=>{
+      if(funded.formal!==false||funded.unit!=='cent-v2'||homes.cities.length!==63||
+        firms.closing!==homes.total.closing||firms.payroll!==earnings.gross||
+        homes.total.paid!==firms.paid||firms.income!==homes.total.income)
+        throw Error('funded family source');
+      const show=r=>{
+        if(!r||r.opening+r.income!==r.paid+r.closing||r.paidBills+r.shortAmount!==r.bills)
+          throw Error('inconsistent family totals');
+        const {homes,people,income,paid,food,bills,opening,closing,shortHomes,shortFoodHomes,draws,emptyBeforePay}=r;
+        return [homes,people,income,paid,food,bills,opening,closing,shortHomes,shortFoodHomes,draws,emptyBeforePay];
+      };
+      return {period:firms.period,gini:homes.income.gini,
+        records:[show(homes.total),...areas.map(c=>show(homes.cities.find(row=>row.id===c.id)))]};
+    })
+  }));
+  return {synthetic:true,scenarios,areas,banking,familyCash,
     wages:[pay.minimum.gross,pay.minimum.net,pay.median.gross,pay.median.net]};
 }
 

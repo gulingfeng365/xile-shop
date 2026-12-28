@@ -16,6 +16,12 @@ test('the isolated scenario has 63 city comparisons, 120 monthly points and no o
   assert.deepEqual(scenario.wages,[480600,360585,757476,549400]);
   assert.deepEqual(scenario.areas[0].incomes.low,[360585,293259,463341,-102756,-22756,1]);
   assert.equal(scenario.areas.length,63);
+  assert.deepEqual(scenario.familyCash.map(r=>r.policy),['retain','invest']);
+  for(const {months} of scenario.familyCash)for(const q of months){
+    assert.equal(q.records.length,64);
+    for(const [i,n] of q.records[0].entries())assert.equal(n,q.records.slice(1).reduce((a,r)=>a+r[i],0));
+  }
+  assert.doesNotMatch(JSON.stringify(scenario.familyCash),/Seal|digest|actor|slot|alias|account/);
   assert.equal(scenario.scenarios.demand.length,120);
   const raw=await (await f.get({html:true,suffix:''})).text();
   const old=await (await f.get({html:true,suffix:'',owner:false})).text();
@@ -130,6 +136,19 @@ for(const [width,height] of [[1280,800],[390,844]])test('R849 authenticated econ
     assert.equal(await panel.getByLabel('银行名称').locator('option').count(),5);
     assert.match(await panel.innerText(),/合作银行/);
     await capture('local');
+    await caption('家庭收支').click();
+    assert.equal(await panel.getByLabel('收支地区').locator('option').count(),64);
+    assert.match(await panel.innerText(),/6,594,859 户/);
+    assert.match(await panel.innerText(),/15.37 亿/);
+    assert.match(await panel.innerText(),/0.2578/);
+    assert.match(await panel.innerText(),/未计市场租金/);
+    await capture('cash');
+    await pick('收支地区','YD-XL-XLC');
+    await pick('盈余用途','invest');
+    assert.match(await panel.innerText(),/喜乐城 · 家庭资金/);
+    const last=await panel.getByLabel('收支月份').locator('option').last().getAttribute('value');
+    await pick('收支月份',last);
+    assert.doesNotMatch(await panel.innerText(),/尚未核对|NaN|undefined/);
     await caption('月结来源').click();
     assert.match(await panel.innerText(),/104/);
     await pick('结算月','2026-01');

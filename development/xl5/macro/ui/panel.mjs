@@ -197,8 +197,46 @@ export function mountMacro(content,projection,scenario=null){
     }),select('银行类型',options,tier,k=>{tier=k;bankSelect()}),choose);
     bankSelect();
   }
+  function familyView(){
+    const groups=scenario.familyCash;
+    const locations=[['YD','全国'],...scenario.areas.map(c=>[c.id,c.name])];
+    let policy=groups[0].policy,period=groups[0].months[0].period,area='YD';
+    const line=(title,value)=>div('xm-line',label(title),el('b','',value));
+    const money=x=>Math.abs(x)>=1e10?n(x/1e10)+' 亿':cash(x);
+    function render(){
+      const i=locations.findIndex(r=>r[0]===area);
+      const month=groups.find(g=>g.policy===policy)?.months.find(q=>q.period===period);
+      if(!month?.records[i]){
+        body.replaceChildren(el('p','','本期家庭收支尚未核对。'));return;
+      }
+      const [homes,people,income,paid,food,bills,opening,closing,short,shortFood,draws,empty]=month.records[i];
+      const balance=closing-opening,ratio=income?paid/income:null;
+      const summary=div('xm-city',el('h3','',locations[i][1]+' · 家庭资金'),
+        line('期初结余',money(opening)),line('当期收入',money(income)),
+        line('当期消费',money(paid)),line('期末结余',money(closing)),
+        line(balance<0?'净动用积蓄':'新增积蓄',money(Math.abs(balance))));
+      const uses=div('xm-city',el('h3','','发薪前的生活费'),
+        line('基本支出预算',money(bills)),line('其中食品预算',money(food)),
+        line('基本支出不足',n(short)+' 户'),line('其中食品预算不足',n(shortFood)+' 户'),
+        line('发薪前余额为零',n(empty)+' 户'));
+      const totals=div('xm-values',
+        metric('家庭数',n(homes),'共 '+n(people)+' 人'),
+        metric('消费占收入',ratio===null?'—':n(100*ratio)+'%','按本期总额计算'),
+        metric('动用积蓄',n(draws)+' 户',n(100*draws/homes)+'% 的家庭'),
+        metric('全国收入基尼',month.gini.toFixed(4),'按家庭等价收入'));
+      body.replaceChildren(totals,div('xm-columns xm-cash',summary,uses),
+        label('隔离推演 · 单位为联邦币，按 30 个游戏日核算。先按各户期初资金下单，再计入到手工资、养老金和补助。未发利润不列入家庭收入。'),
+        el('p','xm-bank-note','基本预算包括食品、水电、日用品、通信和通勤，未计市场租金。缺口按预算估算，不能据此判定实际缺餐。'));
+    }
+    controls.replaceChildren(
+      select('收支地区',locations,area,v=>{area=v;render()}),
+      select('收支月份',groups[0].months.map(q=>[q.period,q.period]),period,v=>{period=v;render()}),
+      select('盈余用途',[['retain','企业保留七成'],['invest','全额进入投资预算']],policy,v=>{policy=v;render()}));
+    render();
+  }
   const options=enabled?[['全国推演',projectionView],['63 城与购买力',burden],
-    ...(scenario.banking?[['工资与银行',salaryView]]:[]),['月结来源',monthly]]:[['月结来源',monthly]];
+    ...(scenario.banking?[['工资与银行',salaryView]]:[]),
+    ...(scenario.familyCash?.length?[['家庭收支',familyView]]:[]),['月结来源',monthly]]:[['月结来源',monthly]];
   function show(active){
     for(const [i,b] of [...tabs.children].entries())b.setAttribute('aria-pressed',String(i===active));
     options[active][1]();
@@ -243,6 +281,7 @@ export const macroStyles=`
 .xm-city h3{margin:4px 0 10px}.xm-more{margin-top:13px}.xm-more summary{color:var(--teal);cursor:pointer}
 .xm-line{justify-content:space-between;border-top:1px solid var(--line);padding:8px 0}
 .xm-line:last-child{padding-bottom:0}
+.xm-cash{margin:14px 0}
 @media (max-width:900px){
  .xl5_macro_panel{padding:18px}.xm-split{grid-template-columns:minmax(0,1fr);gap:10px}
  .xm-split .xm-values{grid-template-columns:repeat(4,minmax(0,1fr))}.xm-value{padding:10px 13px}
