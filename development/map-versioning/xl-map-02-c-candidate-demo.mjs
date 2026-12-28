@@ -1,10 +1,11 @@
 // Isolated read-only HTTP demonstration. All requests are scoped to source
 // candidate geometry; no live route, save, ledger or authority is installed.
-import {createHmac,timingSafeEqual,randomBytes} from 'node:crypto';
+import {createHash,createHmac,timingSafeEqual,randomBytes} from 'node:crypto';
 import {buildCandidateInteriorNavigation,startCandidateJourney,advanceCandidateJourney} from './xl-map-02-c-candidate-navigation.mjs';
 import {compareDoubleBankPlacement} from './xl-map-02-c-double-bank.mjs';
 import {renderResidentialFloorSvg} from './xl-map-02-c-floor-layout.mjs';
-import {readDistrictCandidateArchive} from './xl-map-02-c-candidate-archive.mjs';
+import {readBuildingCandidateArchive} from './xl-map-02-c-candidate-archive.mjs';
+const hash=x=>createHash('sha256').update(JSON.stringify(x)).digest('hex');
 const BASE='/xl-map-02-c-demo',id=s=>typeof s==='string'&&s.length>0&&s.length<160;
 const headers={'cache-control':'no-store','x-content-type-options':'nosniff','content-security-policy':"default-src 'none'; script-src 'self'; img-src data:; style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'"};
 const json=(body,status=200)=>Response.json(body,{status,headers});
@@ -29,25 +30,32 @@ export function createARegistryDistrictReader(registry){
    if(!Number.isSafeInteger(next)||next<=offset||next!==seen.size)return null;offset=next;
   }while(seen.size<=100000);
   if(offset>100000||registry.pin().registryDigest!==pin.registryDigest)return null;
-  return {district,revision,rows};
+  return {district,revision,registryDigest:pin.registryDigest,rows};
  };
 }
-export function createCandidateDemoIndex(archive,readPublicDistrict){
- if(typeof readPublicDistrict!=='function')throw Error('public district owner reader required');
+export function createCandidateDemoIndex(archive,readPublicDistrict,{maxResidentDistricts=8}={}){
+ if(typeof readPublicDistrict!=='function'||!Number.isInteger(maxResidentDistricts)||maxResidentDistricts<1||maxResidentDistricts>32)throw Error('public district owner reader and bounded cache required');
  const pins=new Map(archive.manifest.districts.map(d=>[d.district,d.digest]));
  const groups=new Map(archive.districts.map(d=>[d.district,d.data.buildings]));
+ const cache=new Map();let hits=0,misses=0;
  return {async readPublicDistrict(district,revision){
-  const r=await readPublicDistrict(district,revision);if(!r||r.revision!==revision||r.district!==district||!Array.isArray(r.rows))return null;
+  const r=await readPublicDistrict(district,revision);if(!r||r.revision!==revision||r.district!==district||!id(r.registryDigest)||!Array.isArray(r.rows)||!pins.has(district))return null;
+  const sourcePin={revision,registryDigest:r.registryDigest,archiveDigest:archive.manifest.digest,districtDigest:pins.get(district)};
+  const key=hash([sourcePin,r.rows.map(x=>x.id)]);
+  if(cache.get(district)?.key===key){hits++;const value=cache.get(district);cache.delete(district);cache.set(district,value);return structuredClone(value.result);}
+  misses++;
   const byId=new Map((groups.get(district)??[]).map(b=>[b.door,buildCandidateInteriorNavigation(b)]));
   const seen=new Set(),rows=[];
   for(const v of r.rows){if(!id(v.id)||seen.has(v.id))return null;seen.add(v.id);const candidate=byId.get(v.id),available=!!candidate?.graphDigest;
    rows.push({id:v.id,candidateGraphAvailable:available,candidateFloorCount:available?candidate.verifiedCandidateFloors.length:0,candidateEntryAvailable:available&&candidate.entryCandidateVerified});}
-  return {district,revision,rows};
- },readCandidateGroup(district,building,revision){
-  if(revision!==archive.manifest.sourcePins.mapRevision||!pins.has(district))return null;
-  const entry=readDistrictCandidateArchive(archive,district,pins.get(district));
-  return entry?.data.buildings.find(b=>b.door===building)??null;
- }};
+  const result={district,revision,sourcePin,rows};cache.delete(district);cache.set(district,{key,result});
+  while(cache.size>maxResidentDistricts)cache.delete(cache.keys().next().value);
+  return structuredClone(result);
+ },readCandidateGroup(district,building,revision,sourcePin){
+  if(revision!==archive.manifest.sourcePins.mapRevision||!pins.has(district)||sourcePin?.revision!==revision||sourcePin.archiveDigest!==archive.manifest.digest||sourcePin.districtDigest!==pins.get(district)||!id(sourcePin.registryDigest))return null;
+  const entry=readBuildingCandidateArchive(archive,district,pins.get(district),building);
+  return entry?{group:entry.group,sourcePin:{...sourcePin}}:null;
+ },metrics(){return {hits,misses,residentDistricts:cache.size,maxResidentDistricts};}};
 }
 // Recompute the exact selected floor before emitting its existing SVG;
 // an archive digest or source mismatch fails closed.
@@ -57,8 +65,11 @@ export function readCandidateFloorSvg(map,review,group,floor,options={}){
  return exact?renderResidentialFloorSvg({...c.original,expansion:exact.plan},'expansion'):null;
 }
 const cleanSvg=s=>typeof s==='string'&&s.length<250000&&s.startsWith('<svg ')&&!/<script|foreignObject|\son\w+=|(?:href|src)\s*=|<!/i.test(s);
-export function createCandidateDemoHandler({revision,readPublicDistrict,readCandidateGroup,authorizeCandidate,readFloorSvg,clientSource,secret=randomBytes(32)}={}){
- if(!id(revision)||typeof readPublicDistrict!=='function'||typeof readCandidateGroup!=='function'||typeof authorizeCandidate!=='function'||typeof readFloorSvg!=='function'||typeof clientSource!=='string'||!Buffer.isBuffer(secret)||secret.length<32)throw Error('isolated demo owner dependencies required');
+export function createCandidateDemoHandler({revision,readPublicDistrict,readCandidateGroup,authorizeCandidate,readFloorSvg,clientSource,secret=randomBytes(32),maxResidentGraphs=16}={}){
+ if(!id(revision)||typeof readPublicDistrict!=='function'||typeof readCandidateGroup!=='function'||typeof authorizeCandidate!=='function'||typeof readFloorSvg!=='function'||typeof clientSource!=='string'||!Buffer.isBuffer(secret)||secret.length<32||!Number.isInteger(maxResidentGraphs)||maxResidentGraphs<1||maxResidentGraphs>64)throw Error('isolated demo owner dependencies required');
+ const graphs=new Map();let graphHits=0,graphMisses=0;
+ const validPin=p=>p?.revision===revision&&id(p.registryDigest)&&id(p.archiveDigest)&&id(p.districtDigest);
+ const pinKey=p=>hash([p.revision,p.registryDigest,p.archiveDigest,p.districtDigest]);
  const sign=body=>createHmac('sha256',secret).update(body).digest('base64url');
  const seal=value=>{const body=Buffer.from(JSON.stringify(value)).toString('base64url');return body+'.'+sign(body);};
  const unseal=receipt=>{try{if(typeof receipt!=='string'||receipt.length>8192)return null;const [body,sig,extra]=receipt.split('.'),v=Buffer.from(sig??''),w=Buffer.from(sign(body??''));if(extra||v.length!==w.length||!timingSafeEqual(v,w))return null;return JSON.parse(Buffer.from(body,'base64url').toString());}catch{return null}};
@@ -67,22 +78,26 @@ export function createCandidateDemoHandler({revision,readPublicDistrict,readCand
  const target=n=>n.kind==='original-outdoor-marker'?{door:n.id.split(':')[0],kind:'outside'}:{door:n.id.split('#')[0],kind:'room-door',homeId:n.id};
  async function membership(district,building){
   const r=await readPublicDistrict(district,revision);
-  return r?.revision===revision&&r.district===district&&r.rows.some(x=>x.id===building&&x.candidateGraphAvailable===true);
+  return r?.revision===revision&&r.district===district&&validPin(r.sourcePin)&&r.rows.some(x=>x.id===building&&x.candidateGraphAvailable===true)?r.sourcePin:null;
  }
  async function context(request,b){
   if(b.revision!==revision||!id(b.district)||!id(b.building))return null;
   const permit=await authorizeCandidate(request,{revision,district:b.district,building:b.building});
-  if(permit?.allowed!==true||!id(permit.scope)||!await membership(b.district,b.building))return null;
-  const group=await readCandidateGroup(b.district,b.building,revision),graph=buildCandidateInteriorNavigation(group);
-  if(!graph.graphDigest||graph.door!==b.building)return null;return {group,graph,selectors:selectors(graph),district:b.district,building:b.building,scopeDigest:sign('candidate-scope:'+permit.scope)};
+  if(permit?.allowed!==true||!id(permit.scope))return null;
+  const pin=await membership(b.district,b.building);if(!pin)return null;
+  const entry=await readCandidateGroup(b.district,b.building,revision,pin);if(!entry?.group||!validPin(entry.sourcePin)||pinKey(pin)!==pinKey(entry.sourcePin))return null;
+  const group=entry.group,sourcePinDigest=pinKey(pin),scopeDigest=sign('candidate-scope:'+permit.scope),scopeKey=scopeDigest+':'+b.building+':',key=scopeKey+sourcePinDigest;
+  for(const oldKey of graphs.keys())if(oldKey.startsWith(scopeKey)&&oldKey!==key)graphs.delete(oldKey);
+  let graph=graphs.get(key);if(graph){graphHits++;graphs.delete(key);graphs.set(key,graph);}else{graphMisses++;graph=buildCandidateInteriorNavigation(group);graphs.set(key,graph);while(graphs.size>maxResidentGraphs)graphs.delete(graphs.keys().next().value);}
+  if(!graph.graphDigest||graph.door!==b.building)return null;return {group,graph,selectors:selectors(graph),district:b.district,building:b.building,sourcePinDigest,scopeDigest};
  }
  function makeReceipt(c,state,from,to){
   const current=c.graph.nodes.find(n=>n.id===state.current);
   const currentToken=current&&token(c.graph,current); // no raw room ID or position in persisted receipt
-  return seal({revision,district:c.district,building:c.building,scopeDigest:c.scopeDigest,graphDigest:c.graph.graphDigest,routeDigest:state.route.routeDigest,from,to,cursor:state.cursor,currentToken});
+  return seal({revision,district:c.district,building:c.building,scopeDigest:c.scopeDigest,sourcePinDigest:c.sourcePinDigest,graphDigest:c.graph.graphDigest,routeDigest:state.route.routeDigest,from,to,cursor:state.cursor,currentToken});
  }
  function reconstruct(c,receipt){
-  const b=unseal(receipt);if(!b||b.revision!==revision||b.district!==c.district||b.building!==c.building||b.scopeDigest!==c.scopeDigest||b.graphDigest!==c.graph.graphDigest||!Number.isInteger(b.cursor)||b.cursor<0)return null;
+  const b=unseal(receipt);if(!b||b.revision!==revision||b.district!==c.district||b.building!==c.building||b.scopeDigest!==c.scopeDigest||b.sourcePinDigest!==c.sourcePinDigest||b.graphDigest!==c.graph.graphDigest||!Number.isInteger(b.cursor)||b.cursor<0)return null;
   const from=c.selectors.get(b.from),to=c.selectors.get(b.to);if(!from||!to)return null;
   let state=startCandidateJourney(c.graph,{from:target(from),to:target(to)});
   if(!state.route||state.route.routeDigest!==b.routeDigest||b.cursor>state.route.steps.length)return null;
@@ -96,15 +111,15 @@ export function createCandidateDemoHandler({revision,readPublicDistrict,readCand
    cursor:state.cursor,complete:state.complete,nextKind:state.route.steps[state.cursor]?.kind??null,lastKind:state.lastStep?.kind??null,
    receipt:makeReceipt(c,state,from,to),...authority};
  }
- return async request=>{
+ const handler=async request=>{
   try{
    const u=new URL(request.url),method=request.method;
    if(method==='GET'&&u.pathname===BASE)return new Response(candidateDemoHtml(revision),{headers:{...headers,'content-type':'text/html; charset=utf-8'}});
    if(method==='GET'&&u.pathname===BASE+'/client.mjs')return new Response(clientSource,{headers:{...headers,'content-type':'text/javascript; charset=utf-8'}});
    if(method==='GET'&&u.pathname===BASE+'/district'){
     const district=u.searchParams.get('district');if(!id(district)||u.searchParams.get('revision')!==revision)return deny('stale-or-invalid-revision',409);
-    const r=await readPublicDistrict(district,revision);if(!r||r.revision!==revision||r.district!==district)return deny('public-district-unavailable',404);
-    return json({ok:true,revision,district,rows:r.rows.map(x=>({id:x.id,candidateGraphAvailable:x.candidateGraphAvailable===true,candidateFloorCount:x.candidateFloorCount,candidateEntryAvailable:x.candidateEntryAvailable===true})),...authority});
+    const r=await readPublicDistrict(district,revision);if(!r||r.revision!==revision||r.district!==district||!validPin(r.sourcePin))return deny('public-district-unavailable',404);
+    return json({ok:true,revision,district,sourcePinDigest:pinKey(r.sourcePin),rows:r.rows.map(x=>({id:x.id,candidateGraphAvailable:x.candidateGraphAvailable===true,candidateFloorCount:x.candidateFloorCount,candidateEntryAvailable:x.candidateEntryAvailable===true})),...authority});
    }
    if(method!=='POST'||!['/candidate','/floor','/route','/resume','/advance'].some(p=>u.pathname===BASE+p))return deny('route-not-found',404);
    if(Number(request.headers.get('content-length'))>16000)return deny('oversized-request',413);
@@ -113,13 +128,15 @@ export function createCandidateDemoHandler({revision,readPublicDistrict,readCand
    const c=await context(request,b);if(!c)return deny('candidate-owner-context-required',403);
    const outside=[...c.selectors].find(([,n])=>n.kind==='original-outdoor-marker');
    if(u.pathname===BASE+'/candidate'){
-    const floors=c.graph.verifiedCandidateFloors.map(f=>({floor:f,doors:[...c.selectors].filter(([,n])=>n.floor===f).map(([selector,n])=>({selector,roomNumber:n.id.split('#')[1]}))}));
-    return json({ok:true,revision,building:c.building,floors,originalOutsideSelector:outside?.[0]??null,graphDigest:c.graph.graphDigest,...authority});
+    const floors=c.graph.verifiedCandidateFloors.map(f=>({floor:f,reviewStatus:c.group.floors.find(x=>x.floor===f)?.geometryStatus??'unknown',observedConflict:c.group.floors.find(x=>x.floor===f)?.observedGeometricConflict??null,actualLandRights:null,mayActivate:false,doorCount:[...c.selectors].filter(([,n])=>n.floor===f).length}));
+    return json({ok:true,revision,building:c.building,floors,originalOutsideSelector:outside?.[0]??null,graphDigest:c.graph.graphDigest,sourcePinDigest:c.sourcePinDigest,...authority});
    }
-   if(b.graphDigest!==c.graph.graphDigest)return deny('candidate-graph-changed',409);
+   if(b.graphDigest!==c.graph.graphDigest||b.sourcePinDigest!==c.sourcePinDigest)return deny('candidate-source-or-graph-changed',409);
    if(u.pathname===BASE+'/floor'){
     if(!Number.isInteger(b.floor)||!c.graph.verifiedCandidateFloors.includes(b.floor))return deny('unverified-candidate-floor');
-    const svg=await readFloorSvg(c.group,b.floor);return cleanSvg(svg)?json({ok:true,svg,...authority}):deny('candidate-preview-unavailable',404);
+    const doors=[...c.selectors].filter(([,n])=>n.floor===b.floor).map(([selector,n])=>({selector,roomNumber:n.id.split('#')[1]}));
+    if(!b.showSvg)return json({ok:true,floor:b.floor,doors,svg:null,...authority});
+    const svg=await readFloorSvg(c.group,b.floor);return cleanSvg(svg)?json({ok:true,floor:b.floor,doors,svg,...authority}):deny('candidate-preview-unavailable',404);
    }
    if(u.pathname===BASE+'/route'){
     const targetNode=c.selectors.get(b.to);if(!targetNode)return deny('unknown-candidate-selector');
@@ -135,4 +152,6 @@ export function createCandidateDemoHandler({revision,readPublicDistrict,readCand
    return next.route?json(project(c,next,old.from,old.to)):deny('candidate-cursor-unverified',409);
   }catch{return deny('candidate-read-unavailable',503);}
  };
+ handler.metrics=()=>({graphHits,graphMisses,residentGraphs:graphs.size,maxResidentGraphs});
+ return handler;
 }
