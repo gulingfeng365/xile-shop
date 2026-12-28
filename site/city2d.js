@@ -47,7 +47,7 @@ import {createRobberyMemory,nearbyCarjackTarget,nearbyRobberyTarget,resolveCarja
 import {sampleNpcStreetMobility,hijackSeatPose,tramPose,sidewalkSafeFromTraffic,isSpecialStreetShape,npcCarFootprint} from './city2d-npc-street-mobility.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-legacy-street-density-v1';
 import {applyStreetHit,createStreetCombatState,hitPartAlongShot,raycastStreetHit,streetCombatView,streetWeaponDamage} from './city2d-street-combat.js?v=w63owner2-r149-pr71';
 import {weaponClassOf} from './city2d-gear-catalog.js?v=w63owner2-r149-pr71';
-import {autoNavElapsedSeconds,integrateElapsedSteps} from './city2d-auto-nav-progress.js?v=w63owner2-r149-pr71';
+import {autoNavElapsedSeconds,integrateElapsedSteps,autoNavSampleElapsed} from './city2d-auto-nav-progress.js?v=w63owner2-r149-pr71-r838-background-boundary';
 import {rideClockPhase,boardedBusShouldAlight,boardedAlightPoint,persistBoardedRide,readBoardedRide,clearBoardedRide,restoreBoardedRide} from './city2d-bus-ride-resume.js?v=w63owner2-r354-xl32bus507-7ebf1269b533-xl29-329-e50dd7b764cb';
 import {clearDriveHull,sweptDriveGround,easingDriveHull,approachDriveFixture,driveSurface,driveSurfaceSpeed,vehicleDoor,pickupDoorPoint,waterHullClear,clearManualWaterHull,vehicleWaterExitPoint} from './city2d-drive-ground.js?v=w63owner2-r356-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34';
 import {outdoorFarmTrial,inOutdoorFarmTrial,farmPresenceSite} from './city2d-farm-sites.js?v=w63owner2-r149-pr71';
@@ -7792,7 +7792,7 @@ function silverTraffic(key,phase=society?.trafficTime(),selection=null){
 }
 function canEnterSilver(bus,queue=busWait){
  const rendered=renderedBuses.get(bus?.route);
- return (!document.hidden||!!autoTrip)&&!silverRide&&!!queue&&!!bus&&society?.live()===true&&!society.boardingIssue()&&
+ return !document.hidden&&!silverRide&&!!queue&&!!bus&&society?.live()===true&&!society.boardingIssue()&&
   !paused()&&!car&&!cab&&!cycleRide&&!passage&&!indoor()&&!inDetention()&&
   bus?.route===queue.route&&bus.atStop===queue.from&&bus.nextStop===queue.to&&
   arrivedAtTransitPlatform(routeStop(queue.from),'公交')&&
@@ -8115,9 +8115,21 @@ const silverService={
  }
 };
 let autoTrip=null;
-let autoNavTimer=null,lastAutoNavAdvance=0;
+let autoNavTimer=null,lastAutoNavAdvance=null;
+// The background timer bypasses frame(), so it must independently keep the
+// same painted character/scene. It is never allowed to restore a stale view.
+function backgroundAutoNavSample(){
+ const route=autoTrip??(waypoint?.transit?waypoint:null)??silverRide;
+ const scope=world63OwnerPlay?society?.visualReturnScope():'local';
+ const ready=!!route&&mapEntryPainted&&!!world&&(!world63OwnerPlay||
+  !!scope&&scope===visualScope&&society?.sessionRejected()===false&&
+  society?.visualReturnPending()===false&&!visualReturn?.locked())&&
+  (!ruralTerrain||indoor()||ruralRegionReady(x,y,{view:true}))&&
+  (!!silverRide||!footRoutePaused());
+ return {at:performance.now(),route,scope,ready};
+}
 function advanceAutoNavByElapsed(elapsedSeconds){
- if(!autoNavKeepsMoving()||car||cycleRide||roadTrip||!(elapsedSeconds>0))return;
+ if(!autoNavKeepsMoving()||car||cycleRide||roadTrip||!(elapsedSeconds>0)||!backgroundAutoNavSample().ready)return;
  // Riding never integrates walking inputs. Reconcile once when visible,
  // before a connector can start or an arrival can clear the saved seat.
  if(silverRide){if(!document.hidden)updateSilverBus();return}
@@ -8128,23 +8140,29 @@ function advanceAutoNavByElapsed(elapsedSeconds){
  canvas.dataset.x=Math.round(x);canvas.dataset.y=Math.round(y);
 }
 function pumpAutoNavBackground(){
- if(!document.hidden||!autoNavKeepsMoving())return;
- const now=performance.now();
- const elapsed=autoNavElapsedSeconds(now-(lastAutoNavAdvance||now));
+ if(!document.hidden)return;
+ if(!autoNavKeepsMoving()){
+  clearInterval(autoNavTimer);autoNavTimer=null;lastAutoNavAdvance=null;return
+ }
+ const now=backgroundAutoNavSample();
+ const elapsed=autoNavSampleElapsed(lastAutoNavAdvance,now);
  lastAutoNavAdvance=now;
  advanceAutoNavByElapsed(elapsed);
- rememberStreetView(true);
+ if(now.ready)rememberStreetView(true);
 }
 function syncAutoNavBackground(){
+ // A previous paint is not a current open door. A visible frame must
+ // enumerate the bus again before an automatic or manual boarding.
+ renderedBuses.clear();
  if(document.hidden&&autoNavKeepsMoving()){
-  lastAutoNavAdvance=performance.now();
+  lastAutoNavAdvance=backgroundAutoNavSample();
   if(autoNavTimer==null)autoNavTimer=setInterval(pumpAutoNavBackground,120);
   return;
  }
  if(autoNavTimer!=null){clearInterval(autoNavTimer);autoNavTimer=null}
  if(lastAutoNavAdvance){
-  const elapsed=autoNavElapsedSeconds(performance.now()-lastAutoNavAdvance);
-  lastAutoNavAdvance=0;
+  const elapsed=autoNavSampleElapsed(lastAutoNavAdvance,backgroundAutoNavSample());
+  lastAutoNavAdvance=null;
   advanceAutoNavByElapsed(elapsed);
   last=performance.now();
  }
@@ -8157,7 +8175,7 @@ function cancelAutoTrip(){
  autoTrip=null;busWait=null;busHud.hidden=true;transitGuide?.cancel();
  delete canvas.dataset.autoTrip;
  if(autoNavTimer!=null){clearInterval(autoNavTimer);autoNavTimer=null}
- lastAutoNavAdvance=0;
+ lastAutoNavAdvance=null;
  tell('已取消自动出行，可继续手动操作。');return true;
 }
 function startAutoWalk(point,exactBusPoint=false){
