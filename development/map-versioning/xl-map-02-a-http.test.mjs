@@ -167,3 +167,16 @@ test('object HTTP uses original public site resolver only after ID authorization
    const denied=await fetch(url(site.id),{headers:{...auth,'if-none-match':etag}});assert.equal(denied.status,403);assert.equal(denied.headers.get('etag'),null);assert.equal(reads,3);
  });
 });
+
+test('cancelled original read is denied before source object lookup even if authorization finishes later',async()=>{
+ let release,entered,lookups=0;
+ const waiting=new Promise(r=>release=r),started=new Promise(r=>entered=r);
+ const handler=createShadowMapHttpHandler(base,{
+  authorize:async()=>{entered();await waiting;return true},
+  resolveMapObject:()=>{lookups++;throw Error('cancelled lookup must not run')}
+ });
+ const abort=new AbortController(),q=new URLSearchParams({...Object.fromEntries(queryFor(base)),id:districtSites[0].id});
+ const pending=handler(new Request('http://127.0.0.1/shadow-map/object?'+q,{signal:abort.signal}));
+ await started;abort.abort();release();
+ const result=await pending;assert.equal(result.status,408);assert.equal(result.headers.get('etag'),null);assert.equal(lookups,0);
+});

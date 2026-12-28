@@ -48,6 +48,7 @@ export function createShadowMapHttpHandler(manifest,{authorize,resolveMapObject}
   const world=manifest.world,membership=typeof resolveMapObject==='function'?createCandidateBoundaryLocator(manifest):null;
   return async request=>{
     if(!(request instanceof Request)) return json(400,{error:'invalid-request'});
+    if(request.signal.aborted)return json(408,{error:'candidate-read-cancelled'});
     const url=new URL(request.url);
     const kind=url.pathname==='/shadow-map/manifest'?'manifest':url.pathname==='/shadow-map/shard'?'shard':url.pathname==='/shadow-map/object'?'object':null;
     if(!kind) return json(404,{error:'not-found'});
@@ -60,6 +61,7 @@ export function createShadowMapHttpHandler(manifest,{authorize,resolveMapObject}
         districtId:query?.districtId??query?.shardId??null,objectId:query?.id??null,phase:'before-read'})===true;
     }catch{/* unavailable authorization is denial */}
     if(!permitted) return json(403,{error:'forbidden'});
+    if(request.signal.aborted)return json(408,{error:'candidate-read-cancelled'});
     if(request.method!=='GET') return json(405,{error:'read-only'},{allow:'GET'});
     if(!query) return json(400,{error:'invalid-query'});
     if(query.world!==world||query.revision!==pin.sourceRevision||query.manifestDigest!==pin.manifestDigest)
@@ -69,6 +71,7 @@ export function createShadowMapHttpHandler(manifest,{authorize,resolveMapObject}
       if(typeof resolveMapObject!=='function') return json(404,{error:'not-found'});
       try{value=publicObjectProjection(await resolveMapObject(query),query,pin,reader,membership);}catch{value=null;}
       if(!value) return json(404,{error:'unknown-district-or-content'});
+      if(request.signal.aborted)return json(408,{error:'candidate-read-cancelled'});
       // Object-ID preauthorization must succeed before any entity lookup;
       // then independently recheck the resolved district before disclosure,
       // including conditional requests, when rights may have changed.
@@ -78,6 +81,7 @@ export function createShadowMapHttpHandler(manifest,{authorize,resolveMapObject}
       if(!permittedDistrict)return json(403,{error:'forbidden'});
     }else value=kind==='manifest'?reader.readMapManifest(query):reader.readMapShard(query);
     if(!value) return json(404,{error:'unknown-district-or-content'});
+    if(request.signal.aborted)return json(408,{error:'candidate-read-cancelled'});
     // Include revision and manifest digest even for identical shard bytes.
     // An ETag from another source revision must not satisfy this request.
     const body=JSON.stringify(value);

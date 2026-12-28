@@ -18,11 +18,12 @@ async function boundedJson(req){
  let length=0;const parts=[];for await(const chunk of req){length+=chunk.length;if(length>16384)throw Error('Command too large');parts.push(chunk)}
  return JSON.parse(Buffer.concat(parts).toString('utf8'));
 }
-export async function startCandidateConsoleWeb({controller,authorize,port=0,token=randomBytes(24).toString('hex')}={}){
- if(typeof controller?.command!=='function'||typeof authorize!=='function'||!Number.isSafeInteger(port)||port<0||port>65535||!/^[a-f0-9]{48}$/.test(token))throw Error('Explicit local console authorization required');
- let origin;
+export async function startCandidateConsoleWeb({controller,authorize,port=0,token=randomBytes(24).toString('hex'),maxConcurrentSourceReads=8}={}){
+ if(typeof controller?.command!=='function'||typeof authorize!=='function'||!Number.isSafeInteger(port)||port<0||port>65535||!/^[a-f0-9]{48}$/.test(token)||!Number.isSafeInteger(maxConcurrentSourceReads)||maxConcurrentSourceReads<1||maxConcurrentSourceReads>32)throw Error('Explicit local console authorization required');
+ let origin,activeSourceReads=0;const activeSourceAborts=new Set();
  const server=http.createServer(async(req,res)=>{
    const respond=(status,value,type='application/json; charset=utf-8')=>{
+     if(res.destroyed||res.writableEnded)return;
      res.writeHead(status,{...baseHeaders,'content-type':type});
      res.end(type.startsWith('application/json')?JSON.stringify(value):value)
    };
@@ -43,14 +44,28 @@ export async function startCandidateConsoleWeb({controller,authorize,port=0,toke
          const pin=await controller.readShardSourcePin();if(await authorize(req,{phase:'after-map-source',path:sourceUrl.pathname})!==true)return respond(403,{ok:false,error:'Local source authorization denied'});return respond(200,pin);
        }
        if(typeof controller.readShardClientResponse!=='function')return respond(404,{ok:false,error:'No selected candidate source'});
-       const beforeScope=await controller.readShardSourcePin();
-       const original=await controller.readShardClientResponse(new Request(sourceUrl,{headers:req.headers['if-none-match']?{'if-none-match':req.headers['if-none-match']}:undefined}));
-       if(await authorize(req,{phase:'after-map-source',path:sourceUrl.pathname})!==true)return respond(403,{ok:false,error:'Local source authorization denied'});
-       if(![200,304].includes(original.status))return respond([400,403,404,409].includes(original.status)?original.status:422,{ok:false,error:'Original source read rejected'});
-       const headers={...baseHeaders};for(const key of ['content-type','cache-control','vary','etag','x-xl-map-source-revision','x-xl-map-manifest-digest']){const value=original.headers.get(key);if(value!==null)headers[key]=value}
-       const body=original.status===304?undefined:Buffer.from(await original.arrayBuffer());
-       const afterScope=await controller.readShardSourcePin();if(JSON.stringify(beforeScope)!==JSON.stringify(afterScope))return respond(409,{ok:false,error:'Candidate source scope changed'});
-       res.writeHead(original.status,headers);res.end(body);return;
+       // Bounded local source reads, no waiting queue and no bypass on
+       // conditional requests. A client can explicitly retry after clearing.
+       if(activeSourceReads>=maxConcurrentSourceReads)return respond(429,{ok:false,error:'Local source read budget exceeded'});
+       activeSourceReads++;
+       const abort=new AbortController();activeSourceAborts.add(abort);
+       const onAborted=()=>abort.abort(),onClose=()=>{if(!res.writableEnded)abort.abort()};
+       req.once('aborted',onAborted);res.once('close',onClose);
+       try{
+         if(req.aborted||res.destroyed)abort.abort();
+         abort.signal.throwIfAborted();
+         const beforeScope=await controller.readShardSourcePin();
+         const original=await controller.readShardClientResponse(new Request(sourceUrl,{headers:req.headers['if-none-match']?{'if-none-match':req.headers['if-none-match']}:undefined,signal:abort.signal}));
+         abort.signal.throwIfAborted();
+         if(await authorize(req,{phase:'after-map-source',path:sourceUrl.pathname})!==true)return respond(403,{ok:false,error:'Local source authorization denied'});
+         if(![200,304].includes(original.status))return respond([400,403,404,408,409].includes(original.status)?original.status:422,{ok:false,error:'Original source read rejected'});
+         const headers={...baseHeaders};for(const key of ['content-type','cache-control','vary','etag','x-xl-map-source-revision','x-xl-map-manifest-digest']){const value=original.headers.get(key);if(value!==null)headers[key]=value}
+         const body=original.status===304?undefined:Buffer.from(await original.arrayBuffer());
+         const afterScope=await controller.readShardSourcePin();if(JSON.stringify(beforeScope)!==JSON.stringify(afterScope))return respond(409,{ok:false,error:'Candidate source scope changed'});
+         abort.signal.throwIfAborted();if(res.destroyed||res.writableEnded)return;
+         res.writeHead(original.status,headers);res.end(body);return;
+       }finally{activeSourceReads--;activeSourceAborts.delete(abort);req.removeListener('aborted',onAborted);res.removeListener('close',onClose)}
+
      }
      if(req.method!=='POST'||path!=='/api/command')return respond(404,{ok:false,error:'No such candidate endpoint'});
      if(!eq(req.headers.authorization,'Bearer '+token))return respond(403,{ok:false,error:'Local console token required'});
@@ -69,7 +84,7 @@ export async function startCandidateConsoleWeb({controller,authorize,port=0,toke
  });
  await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(port,'127.0.0.1',resolve)});
  origin='http://127.0.0.1:'+server.address().port;
- return {origin,token,close:()=>new Promise((resolve,reject)=>server.close(e=>e?reject(e):resolve()))};
+ return {origin,token,close:()=>{for(const abort of activeSourceAborts)abort.abort();return new Promise((resolve,reject)=>server.close(e=>e?reject(e):resolve()))}};
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(resolve(process.argv[1])).href){
  if(process.argv.length!==3||process.env.XL_MAP_A_CONSOLE_LOCAL!=='1')throw Error('Use XL_MAP_A_CONSOLE_LOCAL=1 with an explicit disposable provider');

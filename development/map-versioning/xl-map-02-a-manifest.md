@@ -341,3 +341,41 @@ scope withdrawal and explicit server-side scope clear are tested. No
 navigation, formal authority, publication or live writes.
 
 Final A40 actual original console/CLI/Chromium and independent national shard client suite: 12/12, 31.0s.
+
+### A41 — bounded concurrent source reads and exact-scope cancellation
+
+The existing isolated console admits at most eight simultaneous source
+GETs by default (configurable 1–32). No queue, bypass for 304 requests,
+or change to the command/journal path. Disconnection and local console
+close propagate cancellation to the owner Request.signal. A selected
+scope owns a distinct abort controller; changing the selected source
+version, district, destination, authorization rejection or explicit
+scope clear aborts that scope. The original read handler checks its
+signal before/after authorization and before any returned content;
+an owner function that ignores cancellation can still occupy its slot
+until it returns. We do not infer real owner execution has stopped
+from an abort signal. An old result is rejected, including its ETag.
+
+Each selected scope receives a monotonically distinct local access
+epoch; the UI explicitly clears only its exact previous epoch, never
+a newer scope opened by another tab. Same-origin tabs of one local
+console share one server-side selection. An invalidation-only
+BroadcastChannel message carries no credential, pin, geometry or
+owner data and clears the other tab's old display/cache. Independent
+operator sessions require independent console instances. A subsequent
+request also verifies the tab's exact source scope, so the broadcast
+is not an authorization mechanism.
+
+Actual loopback pressure: 12 simultaneous authorized source reads,
+eight entered the original provider, four received 429 with no geometry,
+peak eight, all slots released. A disconnected client, changed scope and
+revoked owner delivered three observed cancellation signals. The
+deliberately uncooperative owner retained one slot until released, with
+old response/ETag withheld. Two real Chromium tabs at 390 px cleared
+both already rendered old scope and an in-flight load when the other
+tab selected a new district; the now-stale tab's clear did not revoke
+the new scope. The original map handler also rejects a read cancelled
+during delayed authorization before source-object lookup. Candidate-only
+performance/safety, no production throughput or runtime claim.
+
+Final A41 actual cancellation/console/HTTP/Chromium/national shard client regression: 17/17 in 34.9s.

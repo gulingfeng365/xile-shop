@@ -12,7 +12,13 @@ async function command(action,params={},confirmed=false){
   body:JSON.stringify({command:{action,...params},confirmed})});
  const value=await r.json();if(!r.ok||!value.ok)throw Error(value.error??'候选请求失败');return value.value;
 }
-let shardScopeEpoch=null,shardGeneration=0;
+let shardScopeEpoch=null,shardGeneration=0,expectedShardScope=null;
+// Same-origin local console tabs share one server-side selected scope. A
+// notification carries no token, pin, geometry or owner data; it only clears
+// other tabs' display/cache. Independent sessions use independent consoles.
+const scopeChannel=typeof BroadcastChannel==='function'?new BroadcastChannel('xl-map-candidate-scope-clear-v1'):null;
+const notifyScopeChange=()=>scopeChannel?.postMessage('clear-scope');
+scopeChannel?.addEventListener('message',e=>{if(e.data==='clear-scope')clearShardScope()});
 function renderShardScope(value){
  $('shardRows').replaceChildren(...(value?.shards??[]).map(row=>{
    const el=document.createElement('li');el.textContent=row.districtId;el.dataset.digest=row.digest;return el
@@ -23,20 +29,25 @@ const shardClient=createPinnedShardClient({
  readHeaders:()=>({authorization:'Bearer '+$('token').value}),
  readCurrentPin:async()=>{
    const r=await fetch('/api/shard-source-pin',{headers:{authorization:'Bearer '+$('token').value},cache:'no-store'});
-   if(!r.ok)throw Error('原分片授权或选定版本已变化');const v=await r.json();shardScopeEpoch=v.accessEpoch;return v.pin;
+   if(!r.ok)throw Error('原分片授权或选定版本已变化');const v=await r.json();if(!expectedShardScope||v.accessEpoch!==expectedShardScope.accessEpoch||v.districtId!==expectedShardScope.districtId||v.destinationDistrictId!==expectedShardScope.destinationDistrictId)throw Error('原分片选择已变化');shardScopeEpoch=v.accessEpoch;return v.pin;
  },
  readAccessEpoch:()=>shardScopeEpoch,
  onChange:renderShardScope
 });
-function clearShardScope(){shardGeneration++;shardScopeEpoch=null;shardClient.clear()}
+function clearShardScope(){shardGeneration++;shardScopeEpoch=null;expectedShardScope=null;shardClient.clear()}
 for(const id of ['district','shardDestination','version','token'])$(id).addEventListener(id==='token'?'input':'change',clearShardScope);
-$('shardClear').addEventListener('click',async()=>{clearShardScope();try{await command('shardClientClear')}catch{/* no local geometry remains */}});
+async function clearExactServerScope(expectedAccessEpoch){
+ if(!expectedAccessEpoch)return;
+ const result=await command('shardClientClearIfCurrent',{expectedAccessEpoch});if(result.cleared)notifyScopeChange();
+}
+$('shardClear').addEventListener('click',async()=>{const expected=expectedShardScope?.accessEpoch;clearShardScope();try{await clearExactServerScope(expected)}catch{/* no local geometry remains */}});
 click('shardLoad',async()=>{
  const g=++shardGeneration;renderShardScope(null);
  try{
   const destinationDistrictId=$('shardDestination').value||null;
-  const scope=await command('shardClientScope',{destinationDistrictId});
-  if(g!==shardGeneration||scope.districtId!==$('district').value||scope.destinationDistrictId!==destinationDistrictId){await command('shardClientClear');throw Error('原分片选择已改变')}
+  const priorEpoch=shardScopeEpoch,scope=await command('shardClientScope',{destinationDistrictId});
+  if(g!==shardGeneration||scope.districtId!==$('district').value||scope.destinationDistrictId!==destinationDistrictId){await clearExactServerScope(scope.accessEpoch);throw Error('原分片选择已改变')}
+  expectedShardScope=scope;shardScopeEpoch=scope.accessEpoch;if(scope.accessEpoch!==priorEpoch)notifyScopeChange();
   await shardClient.select({districtId:scope.districtId,destinationDistrictId});
  }catch(error){if(g===shardGeneration){clearShardScope();$('shardStatus').textContent='拒绝 / 未完成：'+error.message}throw error}
 });
@@ -57,19 +68,19 @@ click('connect',async()=>{
  if(view.phase==='staged')showReceipt(await command('receipt'));
  if(view.bindingDigest){$('bindingDigest').value=view.bindingDigest;output('bindingReview',await command('readRegistryBinding',{bindingDigest:view.bindingDigest}));}
 });
-click('versionSelect',async()=>{clearShardScope();clearAreaReview(true);clearSpatialPage(true);$('spatialIndexSummary').textContent='';await command('selectVersion',{key:$('version').value});clearSelection();await reloadDistricts()});
+click('versionSelect',async()=>{clearShardScope();clearAreaReview(true);clearSpatialPage(true);$('spatialIndexSummary').textContent='';await command('selectVersion',{key:$('version').value});notifyScopeChange();clearSelection();await reloadDistricts()});
 $('districtFilter').addEventListener('input',renderDistricts);
-click('districtSelect',async()=>{clearShardScope();clearAreaReview(true);clearSpatialPage(true);const r=await command('selectDistrict',{districtId:$('district').value});clearSelection();output('source',r)});
+click('districtSelect',async()=>{clearShardScope();clearAreaReview(true);clearSpatialPage(true);const r=await command('selectDistrict',{districtId:$('district').value});notifyScopeChange();clearSelection();output('source',r)});
 async function list(offset){const r=await command('objects',{kind:$('kind').value,offset});nextOffset=r.nextOffset;fill('object',r.records.map(x=>({label:x.id,value:x.id})));output('source',{districtId:r.districtId,total:r.total,offset:r.offset,nextOffset:r.nextOffset})}
 click('listObjects',()=>list(0));click('nextPage',async()=>{if(nextOffset===null)throw Error('无下一页');await list(nextOffset)});
-click('objectSelect',async()=>{clearShardScope();output('source',await command('selectObject',{kind:$('kind').value,id:$('object').value}));fill('candidate',[])});
+click('objectSelect',async()=>{clearShardScope();output('source',await command('selectObject',{kind:$('kind').value,id:$('object').value}));notifyScopeChange();fill('candidate',[])});
 click('listReviews',async()=>{const r=await command('ownerReviews');fill('ownerReviewLink',r.links.map(x=>({label:x.owner+' / '+x.label,value:x.linkId})))});
 click('readReview',async()=>output('ownerReview',await command('ownerReview',{linkId:$('ownerReviewLink').value})));
 click('listCandidates',async()=>{const r=await command('candidates');fill('candidate',r.candidates.map(c=>({label:c.owner+' / '+c.candidateId+' / '+c.evidenceDigest,value:c.candidateId})))});
 click('plan',async()=>{if(!$('requestId').value)$('requestId').value='ui-'+crypto.randomUUID();output('candidatePlan',await command('choose',{candidateId:$('candidate').value,requestId:$('requestId').value}));$('confirm').checked=false});
 click('validate',async()=>output('candidatePlan',await command('validate')));
 for(const action of ['stage','retry'])click(action,async()=>{if(!$('confirm').checked)throw Error('必须明确确认临时候选暂存');showReceipt(await command(action,{},true));$('confirm').checked=false});
-click('cancel',async()=>{clearShardScope();await command('cancel');clearSelection();$('requestId').value=''});
+click('cancel',async()=>{clearShardScope();await command('cancel');notifyScopeChange();clearSelection();$('requestId').value=''});
 click('snapshotDistrict',async()=>output('review',await command('snapshotDistrict',{snapshotDigest:$('snapshot').value})));
 click('snapshotObject',async()=>output('review',await command('snapshotObject',{snapshotDigest:$('snapshot').value,id:$('snapshotId').value})));
 click('archive',async()=>output('review',await command('archiveById',{stageId:$('stageId').value})));

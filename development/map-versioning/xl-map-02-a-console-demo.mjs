@@ -37,7 +37,7 @@ export async function createLocalCandidateProviders(){
      readMapHttp:(key,request)=>{
        if(key!=='R850-local')throw Error('Unknown local source version');
        const headers=new Headers(request.headers);headers.set('authorization',token);
-       return handlers.map(new Request(request.url,{headers}));
+       return handlers.map(new Request(request,{headers}));
      },
      authorizeOwner:()=>true,
      listOwnerCandidates:s=>s.districtId===visual.districtIds[0]&&!s.object?[candidate]:[],
