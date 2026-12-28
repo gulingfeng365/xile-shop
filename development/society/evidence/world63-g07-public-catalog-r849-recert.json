@@ -1,0 +1,65 @@
+{
+  "definition": "g07-public-catalog-r849-independent-recert-v1",
+  "scope": "source-only isolated native regression; no production reads, writes or deployed actions",
+  "base": "0abfc853401852de72573c7d3e76a9830b92e421",
+  "originalPr": 1108,
+  "originalHead": "eefc7650b9874d536a11469c44bc7b790a9b9e10",
+  "node": "v24.24.0",
+  "commands": [
+    "CITY_NATIONAL=1 node tools/world63-g07-public-assets.mjs --check",
+    "CITY_NATIONAL=1 node tools/world63-g07-public-assets.mjs",
+    "CITY_NATIONAL=1 node tools/world63-g07-public-assets.mjs --check",
+    "CITY_NATIONAL=1 node --test --test-isolation=none development/society/world63-g07-public-catalog.test.mjs development/society/world63-workplace-space.test.mjs tools/xl32-g08-clinic-finder.qa.mjs development/society/world63-g07-public-planning.test.mjs"
+  ],
+  "initialFailure": {
+    "command": 1,
+    "error": "ERR_ASSERTION yd-xl.json",
+    "record": "road-964043736:1",
+    "oldPhysicalWorkstations": 1,
+    "oldVisitorPositions": 1,
+    "requiredPhysicalWorkstations": 2,
+    "requiredVisitorPositions": 3
+  },
+  "repair": {
+    "generatedShard": "site/city2d-g07-public-assets/yd-xl.json",
+    "oldBlob": "5ac73233f7c87a3fc395d1d90e027941b02d4969",
+    "newBlob": "73862d6f679a1116fc92a27960a626ccc46e79c3",
+    "sha256": "f2d32582b5295dc0a5cc18b0c69a7cc9f52bfc56b53108d0c9a7cea694f3b0ce",
+    "otherOriginalPrFilesIdentical": 21
+  },
+  "regeneratedCatalog": {
+    "cities": 63,
+    "districtLookupMissing": 0,
+    "states": 12,
+    "facilities": 1387,
+    "floors": 4035,
+    "counterRoutes": 4035,
+    "stairsRoutes": 2648,
+    "shardByteCheck": "PASS"
+  },
+  "native": {
+    "tests": 30,
+    "pass": 30,
+    "fail": 0,
+    "skipped": 0,
+    "durationMs": 55905.80879,
+    "workplaceMapped": 1953,
+    "workplacePoints": 22620,
+    "roleMatches": 204,
+    "arrivals": 157,
+    "returns": 157,
+    "finderHospitalDoors": 63,
+    "planningDistricts": 296,
+    "guideReadSQLiteChanges": 0
+  },
+  "publicationRemaining": [
+    "#07 owner retains original PR and shared map/public service entry responsibility; use this exact candidate or regenerate after integration base changes.",
+    "R849 actual public-service panel/feed serves existing municipal/education owner but no verified #1108 twelve-shard user entry; expose the read-only public geometry directory through actual approved site entry before marking official delivery.",
+    "Confirmed physical workstations / visitor positions are neither formal staff nor service capacity. Operating hours, staffing, effective capacity, transport access remain unknown without their respective owners' evidence.",
+    "Actual production artifact composition, unified #32 release right, rollback and official browser acceptance are not performed."
+  ],
+  "productionWrites": 0,
+  "deployed": false,
+  "officialBrowserAccepted": false,
+  "rollback": "Discard independent QA branch or revert only regenerated catalog and proof; existing R849 source and original #1108 unchanged."
+}
