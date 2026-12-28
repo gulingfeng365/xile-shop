@@ -49,7 +49,7 @@ export function createSealedAreaTransport(env,{wall=Date.now}={}){
   if(op==='open')return bind(ns,key).fetch('https://scope.invalid/open',{headers:{...h,Upgrade:'websocket','X-RT-Grant':JSON.stringify(p)}});
   return bind(ns,key).fetch('https://scope.invalid/'+op,{method:'POST',headers:{...h,'Content-Type':op==='confirm'?'application/json':'text/plain'},body:op==='confirm'?JSON.stringify(p):p});
  }
- return {open:(key,p)=>send('open',key,grant(p)),confirm:(key,p)=>send('confirm',key,grant(p)),revoke:(key,handle)=>send('revoke',key,handle)}
+ return {open:(key,p)=>send('open',key,grant(p)),confirm:(key,p)=>send('confirm',key,grant(p)),revoke:(key,handle)=>send('revoke',key,handle),transferClose:(key,handle)=>send('transfer-close',key,handle)}
 }
 // In-memory display authority only: per-Area connection is never durable and
 // must start again through the private owner after a restart. All records
@@ -105,7 +105,7 @@ export function createSealedAreaClass({bounds,wall=Date.now,create,onTick,period
   }
   async fetch(request){
    const u=new URL(request.url),op=u.pathname.slice(1),key=request.headers.get('X-RT-Key');
-   if(u.origin!=='https://scope.invalid'||u.search||u.hash||!own(this.ctx,this.env.XLRT_AREAS,key)||!['open','confirm','revoke'].includes(op))return refuse(404);
+   if(u.origin!=='https://scope.invalid'||u.search||u.hash||!own(this.ctx,this.env.XLRT_AREAS,key)||!['open','confirm','revoke','transfer-close'].includes(op))return refuse(404);
    let payload;
    try{
     if(op==='open'){
@@ -116,10 +116,12 @@ export function createSealedAreaClass({bounds,wall=Date.now,create,onTick,period
      const raw=await request.clone().text();if(raw.length>2048)return refuse(413);payload=op==='confirm'?grant(JSON.parse(raw)):raw;
     }
    }catch{return refuse(400)}
-   if(!payload||op==='revoke'&&!label(payload)||op!=='revoke'&&(payload.world!=='world63'||payload.room!=='street'||payload.vehicle!==false||!validGrant(payload,bounds,wall())||regionKey(payload,bounds)!==key)||
+   const isClose=op==='revoke'||op==='transfer-close';
+   if(!payload||isClose&&!label(payload)||!isClose&&(payload.world!=='world63'||payload.room!=='street'||payload.vehicle!==false||!validGrant(payload,bounds,wall())||regionKey(payload,bounds)!==key)||
      !await trustedRequest(request,this.env.XLRT_GRANT_SECRET,'area',op,key,payload,wall))return refuse(403);
-   if(op==='revoke'){
+   if(isClose){
     if(!this.authority.revoke(payload))return refuse(409);
+    if(op==='transfer-close'){for(const c of this.inner.area?.connections??[])if(c.actor.handle===payload)this.inner.area.close(c,'transfer');if(this.inner.area)this.inner.sweep();return refuse(204)}
     return this.inner.fetch(request)
    }
    if(!this.authority.begin(op,payload))return refuse(409);

@@ -20,6 +20,7 @@ const self={alias:'qa-observer',x:100,y:100,vehicle:false,seq:20,kind:'player'},
 ws.emit({type:'full',generation,version:1,epoch,base:0,number:1,ack:0,at:performance.now(),self,up:[],remove:[]});
 let now=Date.now();ws.emit({type:'observed',generation,version:1,scope:'area',epoch,full:true,base:0,number:1,at:now,sentAt:now,sentMonotonic:performance.now(),until:now+500,self,up:[{alias:'npc',x:120,y:140,vehicle:false,seq:20,kind:'npc'}],remove:[],source:'formal-positive-only',complete:false,displayAuthority:false});
 assert.match(out.textContent,/区域增量.*已核实 1 人/);assert.ok(contextArcs>0);assert.equal(ws.sent.some(q=>q.type==='input'),false);await wait(650);assert.match(out.textContent,/等待当前正式脚点/);
-doc.hidden=true;for(const f of doc.listeners.visibilitychange)f();assert.ok(ws.closed);assert.equal(button.attributes['aria-pressed'],'false');assert.equal(out.textContent,'');assert.equal(clicks,0);
-console.log('QA exact modal native DOM/WebSocket fixture: no ordinary socket, explicit opt-in, positive view, TTL expiry, hidden close, no input/HTTP poll PASS');
+ws.emit({type:'revoke',generation,reason:'transfer'});await wait(20);assert.equal(sockets.length,2);assert.ok(ws.closed);assert.equal(sockets[1].sent[0].type,'resume');assert.equal(button.attributes['aria-pressed'],'true');
+doc.hidden=true;for(const f of doc.listeners.visibilitychange)f();assert.ok(sockets[1].closed);assert.equal(button.attributes['aria-pressed'],'false');assert.equal(out.textContent,'');assert.equal(clicks,0);
+console.log('QA exact modal native DOM/WebSocket fixture: no ordinary socket, explicit opt-in, positive view, TTL expiry, transfer auto-reconnect, hidden close, no input/HTTP poll PASS');
 }finally{if(ui.dialog.open)ui.close()}
