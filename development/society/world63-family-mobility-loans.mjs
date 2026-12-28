@@ -1,0 +1,224 @@
+// Use the native Youdan Bank quote and collection schedule. No loan
+// formula, alternate wallet or cash advance endpoint in this module.
+import {readVehicleLoanQuote} from './world63-family-mobility-demand.mjs';
+import {readMarketSelection,familyMarketOffice,takeStock} from './world63-family-mobility-market.mjs';
+import {prepareFamilyTrade} from './world63-family-mobility.mjs';
+import {familyCheckoutEvidence} from './world63-family-mobility-checkout.mjs';
+import {createFamilySessionHandler,familyGatewayAuthority,familyVehiclePath} from './world63-family-mobility-gateway.mjs';
+
+export const familyFinanceAuthority=Symbol('original bank and personal vehicle session');
+export const familyFinancePath=familyVehiclePath+'/finance';
+const links='world63_family_bank_cars_v1',payments='world63_family_bank_payments_v1';
+const read=(db,sql,...args)=>db.prepare(sql).bind(...args).first();
+const ok=test=>{if(!test)throw Error('原银行、授权或车价已变更')};
+const money=n=>Number.isSafeInteger(n)&&n>=0;
+const digest=async values=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',
+ new TextEncoder().encode(JSON.stringify(values)))),v=>v.toString(16).padStart(2,'0')).join('');
+const reply=(data,status=200)=>Response.json(data,{status,headers:{'Cache-Control':'private, no-store',
+ 'Vary':'Cookie, X-Xile-Map-Mode','Cross-Origin-Resource-Policy':'same-origin','X-Content-Type-Options':'nosniff'}});
+const active=(id,extra)=>`EXISTS(SELECT 1 FROM ${links} c JOIN bank_loans l ON l.id=c.loan_id
+ WHERE c.actor=${id} AND l.closed_at IS NULL ${extra})`;
+function lock(op){
+ const drop=op==='DELETE';
+ const actor=drop?'OLD':'NEW';
+ const extra=drop?'':"AND (c.vehicle_id IS NOT json_extract(NEW.body,'$.caravan.vehicleInstanceId') OR c.cid IS NOT json_extract(NEW.body,'$.cid') OR c.generation IS NOT json_extract(NEW.body,'$.generation'))";
+ return `CREATE TRIGGER world63_family_bank_lock_${op}_v1 BEFORE ${op} ON society_entities
+  WHEN ${actor}.kind='people' AND ${active(actor+'.entity_id',extra)}
+  BEGIN SELECT RAISE(ABORT,'family_bank_vehicle_outstanding'); END`;
+}
+export const familyBankCarSchema=Object.freeze([
+ `CREATE TABLE ${links}(
+  actor TEXT NOT NULL,request_id TEXT NOT NULL,loan_id TEXT NOT NULL UNIQUE REFERENCES bank_loans(id),
+  vehicle_id TEXT NOT NULL,cid TEXT NOT NULL,generation INTEGER NOT NULL,
+  PRIMARY KEY(actor,request_id),FOREIGN KEY(actor,request_id) REFERENCES world63_family_vehicle_checkout_v1(actor,request_id))`,
+ `CREATE TABLE ${payments}(
+  actor TEXT NOT NULL,action_ref TEXT NOT NULL,loan_id TEXT NOT NULL REFERENCES ${links}(loan_id),
+  payment_id TEXT NOT NULL,PRIMARY KEY(actor,action_ref),UNIQUE(actor,payment_id),
+  FOREIGN KEY(actor,payment_id) REFERENCES bank_loan_payments(user_id,request_id),
+  FOREIGN KEY(actor,payment_id) REFERENCES bank_events(user_id,request_id))`,
+ ...[links,payments].flatMap(table=>['UPDATE','DELETE'].map(op=>
+  `CREATE TRIGGER ${table}_keep_${op} BEFORE ${op} ON ${table} BEGIN SELECT RAISE(ABORT,'family_bank_history'); END`)),
+ `CREATE TRIGGER world63_family_bank_new_link_v1 BEFORE INSERT ON ${links} WHEN EXISTS(
+  SELECT 1 FROM ${links} WHERE (actor=NEW.actor AND request_id=NEW.request_id) OR loan_id=NEW.loan_id)
+  BEGIN SELECT RAISE(ABORT,'family_bank_history'); END`,
+ `CREATE TRIGGER world63_family_bank_new_payment_v1 BEFORE INSERT ON ${payments} WHEN EXISTS(
+  SELECT 1 FROM ${payments} WHERE actor=NEW.actor AND (action_ref=NEW.action_ref OR payment_id=NEW.payment_id))
+  BEGIN SELECT RAISE(ABORT,'family_bank_history'); END`,
+ lock('INSERT'),lock('UPDATE'),lock('DELETE'),
+ `CREATE TRIGGER world63_family_bank_owner_v1 BEFORE UPDATE OF kind,entity_id ON society_entities
+  WHEN OLD.kind='people' AND (OLD.kind<>NEW.kind OR OLD.entity_id<>NEW.entity_id) AND ${active('OLD.entity_id','')}
+  BEGIN SELECT RAISE(ABORT,'family_bank_vehicle_outstanding'); END`
+]);
+
+// Invoke the existing application handler in process. Only the current
+// session cookie crosses into the fixed same-origin GET. No network.
+export function originalBankReader(bank,request,env){
+ return async ({principal,weeks}={})=>{
+  const url=new URL('/api/loan',request.url);
+  if(principal!==undefined){
+   url.searchParams.set('principal',String(principal));url.searchParams.set('weeks',String(weeks));
+  }
+  const response=await bank.fetch(new Request(url,{headers:{cookie:request.headers.get('cookie')??''},
+   redirect:'error'}),env,{waitUntil(){},passThroughOnException(){}});
+  ok(response.ok);return response.json();
+ };
+}
+
+function lender(q,readLoan){
+ return async({household:h,offer,terms,deposit})=>{
+  ok(terms.kind==='bank'&&terms.consent===true&&terms.holdTitle===true&&money(terms.maximumInterest)&&
+   money(terms.principal)&&terms.principal<=1000&&[4,8,12].includes(terms.weeks));
+  let source;
+  const quote=await readVehicleLoanQuote({householdId:q.householdId,now:q.worldMs,
+   price:offer.total,savings:h.cash,cashReserve:h.protectedReserve,weeks:terms.weeks,
+   readLoan:async input=>(source=await readLoan(input))});
+  ok(quote&&quote.principal===terms.principal&&source.deposit===deposit&&
+    quote.totalDue-quote.principal<=terms.maximumInterest);
+  const {principal,down,peak,termWeeks,totalDue}=quote;
+  const {installment,lastInstallment,periods}=source.quote;
+  return {kind:'bank',principal,down,peak,termWeeks,totalDue,installment,lastInstallment,periods,aprBps:1200};
+ };
+}
+async function latestApproval(db,q){
+ return read(db,`SELECT approval,json_extract(terms,'$.finance.kind') funding FROM world63_family_market_v1 a
+  WHERE a.epoch_id=? AND a.epoch_at=? AND a.ordinal=? AND a.cid=? AND a.generation=? AND a.manifest_id=?
+   AND a.household_id=? AND a.source_kind='player' AND a.issued_ms<=? AND a.until_ms>?
+   AND NOT EXISTS(SELECT 1 FROM world63_family_market_cancel_v1 c WHERE c.approval=a.approval)
+   AND NOT EXISTS(SELECT 1 FROM world63_family_stock_sales_v1 s WHERE s.approval=a.approval)
+  ORDER BY seq DESC LIMIT 1`,q.epochId,q.epochAt,q.ordinal,q.cid,q.generation,q.manifestId,q.householdId,q.worldMs,q.worldMs);
+}
+async function purchase(db,q,readLoan){
+ const row=await latestApproval(db,q);
+ if(!row)return null;
+ ok(!row.funding||row.funding==='bank');
+ const s=await readMarketSelection(db,q,row.approval,familyMarketOffice,row.funding?lender(q,readLoan):null);
+ ok(!s.npc&&s.context.uid===q.uid);
+ const actionRef=await digest(['family-market-v1',q.epochId,q.epochAt,q.uid,q.cid,q.generation,
+  s.approval,s.quote.ref,s.rights]);
+ const {name,condition,total,monthlyCost}=s.quote;
+ return {s,offer:{actionRef,name,condition,total,monthlyCost,loan:s.payment}};
+}
+async function buy(db,q,{s,offer}){
+ const {uid}=q,request='family-order-'+offer.actionRef;
+ const context={...s.context,request,consent:true,vacancy:s.vacancy};
+ const trade=await prepareFamilyTrade(db,context,s.chosen.order,s.family);
+ const funding=[],pledge=[];
+ let deposit=s.deposit;
+ if(s.payment){
+  const loan=crypto.randomUUID(),key=crypto.randomUUID(),ts=new Date().toISOString();
+  const {principal,termWeeks}=s.payment;
+  // The original loan credits the wallet. A regular bank event transfers
+  // exactly that new credit to deposit in this same batch. Any later
+  // rejection rolls both back, including the bank's own triggers.
+  funding.push(db.prepare(`INSERT INTO bank_loans(id,user_id,request_id,principal,weeks,apr_bps,start_at)
+   VALUES(?,(SELECT a.user_id FROM bank_accounts a JOIN users u ON u.id=a.user_id
+    WHERE a.user_id=? AND a.frozen=0 AND a.deposit=? AND MIN(1000,CAST(a.deposit*1.5 AS INTEGER))>=?
+     AND u.balance BETWEEN 0 AND 9007199254740991-?
+     AND NOT EXISTS(SELECT 1 FROM bank_loans WHERE user_id=a.user_id AND closed_at IS NULL)),?,?,?,1200,?)`)
+   .bind(loan,uid,deposit,principal,principal,key,principal,termWeeks,ts),
+   db.prepare("INSERT INTO bank_events(user_id,request_id,kind,amount,created_at) VALUES(?,?,'deposit',?,?)")
+    .bind(uid,key,principal,ts));
+  deposit+=principal;
+  pledge.push(db.prepare(`INSERT INTO ${links} VALUES(?,?,?,(SELECT vehicle_id FROM world63_family_vehicle_checkout_v1
+   WHERE actor=? AND request_id=? AND price=?),?,?)`)
+   .bind(uid,request,loan,uid,request,s.chosen.total,q.cid,q.generation));
+ }
+ await db.batch([...funding,...trade,familyCheckoutEvidence(db,context,{...s,deposit}),takeStock(db,s,uid,request,true),...pledge]);
+}
+
+async function debt(db,q,readLoan){
+ const l=await read(db,`SELECT l.* FROM bank_loans l JOIN ${links} c ON c.loan_id=l.id AND c.actor=l.user_id
+  WHERE l.user_id=? AND l.closed_at IS NULL AND c.cid=? AND c.generation=?`,q.uid,q.cid,q.generation);
+ if(!l)return null;
+ const {active:a,deposit}=await readLoan();
+ ok(a?.id===l.id&&a.paid===l.paid&&a.principal===l.principal&&a.termWeeks===l.weeks&&
+  money(a.outstanding)&&a.outstanding>0&&money(a.dueNow)&&money(a.installment)&&a.installment>0);
+ const options=[];
+ const add=async(kind,amount)=>{
+  if(!amount||options.some(v=>v.amount===amount))return;
+  const actionRef=await digest(['bank-car-payment-v1',q.uid,q.cid,q.generation,l.id,l.paid,kind,amount]);
+  options.push({kind,amount,actionRef});
+ };
+ await add('payoff',a.outstanding);
+ await add(a.dueNow?'due':'advance',Math.min(a.outstanding,a.dueNow||a.installment));
+ return {l,deposit,bill:{principal:a.principal,totalDue:a.totalDue,paid:a.paid,dueNow:a.dueNow,nextDueAt:a.nextDueAt,
+  outstanding:a.outstanding,options}};
+}
+
+async function pay(db,q,debt,option){
+ const {uid}=q,{l,deposit,bill}=debt,{amount,actionRef}=option;
+ const key=crypto.randomUUID(),ts=new Date().toISOString(),full=amount===bill.outstanding?1:0;
+ ok(deposit>=amount);
+ // The original collector uses the wallet. Move only the approved
+ // instalment from deposit and prove that the wallet finishes unchanged.
+ const wallet=await read(db,'SELECT balance FROM users WHERE id=?',uid);
+ ok(money(wallet?.balance)&&wallet.balance<=Number.MAX_SAFE_INTEGER-amount);
+ await db.batch([
+  db.prepare(`INSERT INTO bank_events(user_id,request_id,kind,amount,created_at)
+   VALUES((SELECT user_id FROM bank_accounts WHERE user_id=? AND deposit=? AND frozen=0 AND deposit>=?),?,'withdraw',?,?)`)
+   .bind(uid,deposit,amount,key,amount,ts),
+  db.prepare(`INSERT INTO bank_loan_payments(user_id,request_id,loan_id,amount,payoff,created_at)
+   VALUES((SELECT user_id FROM bank_loans WHERE user_id=? AND id=? AND paid=? AND closed_at IS NULL),?,?,?,?,?)`)
+   .bind(uid,l.id,l.paid,key,l.id,amount,full,ts),
+  db.prepare(`INSERT INTO ${payments} VALUES(?,?,?,(SELECT p.request_id FROM bank_loan_payments p
+    JOIN users u ON u.id=p.user_id JOIN bank_accounts b ON b.user_id=p.user_id
+    JOIN bank_loans l ON l.id=p.loan_id AND l.user_id=p.user_id
+    JOIN society_entities e ON e.kind='people' AND e.entity_id=p.user_id
+    WHERE p.user_id=? AND p.request_id=? AND p.loan_id=? AND p.amount=? AND p.payoff=?
+     AND l.paid=? AND (l.closed_at IS NOT NULL)=? AND b.deposit=? AND b.frozen=0 AND u.balance=?
+     AND json_extract(e.body,'$.cid')=? AND json_extract(e.body,'$.generation')=?))`)
+   .bind(uid,actionRef,l.id,uid,key,l.id,amount,full,l.paid+amount,full,deposit-amount,wallet.balance,q.cid,q.generation)
+ ]);
+}
+
+async function replay(db,q,ref){
+ return !!await read(db,`SELECT 1 posted FROM world63_family_vehicle_checkout_v1
+   WHERE actor=? AND request_id=? AND cid=? AND generation=? AND epoch_id=? AND epoch_at=?
+   UNION ALL SELECT 1 FROM ${payments} p JOIN ${links} c USING(loan_id,actor)
+   WHERE p.actor=? AND p.action_ref=? AND c.cid=? AND c.generation=? LIMIT 1`,
+  q.uid,'family-order-'+ref,q.cid,q.generation,q.epochId,q.epochAt,q.uid,ref,q.cid,q.generation);
+}
+export function createFamilyFinance({bank,manifestId,readPeers}={},authority){
+ if(authority!==familyFinanceAuthority||!bank?.fetch||!manifestId||typeof readPeers!=='function')return null;
+ // Collapse simultaneous identical requests within this binding. Other
+ // workers and late retries use the durable receipt, never this map.
+ const inflight=new WeakMap();
+ async function settle(env,{subject,clock,motion,confirmAtDealer},input,request){
+  const db=env.XILE_DB,readLoan=originalBankReader(bank,request,env);
+  const q={...subject,manifestId,world:motion.map,motion,processedClock:clock,confirmAtDealer,
+   processedMs:clock.processedWorldMs,clockRunning:true};
+  const ref=input?.actionRef;
+  const done=replayed=>reply({ok:true,replayed});
+  if(ref&&await replay(db,q,ref))return done(true);
+  try{
+   const current=await debt(db,q,readLoan);
+   if(current){
+    if(!ref)return reply({bill:current.bill,offer:null});
+    const choice=current.bill.options.find(o=>o.actionRef===ref);ok(choice);
+    await pay(db,q,current,choice);
+   }else{
+    const order=await purchase(db,{...q,peers:await readPeers(env,subject)},readLoan);
+    if(!ref)return reply({bill:null,offer:order?.offer??null});
+    ok(order?.offer.actionRef===ref);
+    await buy(db,q,order);
+   }
+   return done(false);
+  }catch{
+   if(ref&&await replay(db,q,ref))return done(true);
+   return reply({error:'check-again'},409);
+  }
+ }
+ return createFamilySessionHandler('finance',async(env,identity,input,request)=>{
+  if(!input)return settle(env,identity,input,request);
+  const db=env.XILE_DB;
+  if(!inflight.has(db))inflight.set(db,new Map());
+  const pending=inflight.get(db),key=JSON.stringify([identity.subject,input.actionRef]);
+  if(pending.has(key)){
+   const first=await pending.get(key);
+   return first.ok?reply({ok:true,replayed:true}):reply({error:'check-again'},409);
+  }
+  const result=settle(env,identity,input,request);
+  pending.set(key,result);
+  try{return await result}finally{pending.delete(key)}
+ },familyGatewayAuthority);
+}

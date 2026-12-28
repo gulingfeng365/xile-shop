@@ -201,6 +201,24 @@ async function select(db,q,readBasis,{npc,vacancy,finance}={}){
   choices.push({quoteRef,unitId,condition,total,model,order,stockVerified:true,rightVerified:true,
    bayRightRef:right.ref,operatingEstimateRef,monthlyOwnershipCost,delivery:space.deliveryKey});
  }
+ let payment=null;
+ if(finance){
+  // Only a single authorized stock unit can be financed. The debt is
+  // not savings, and its worst month reduces actual running headroom.
+  if(choices.length!==1)return hold('unverified-credit');
+  const offer=choices[0];
+  payment=await finance({household,offer,deposit:account.deposit});
+  if(!payment||!money(payment.principal)||payment.principal<=0||payment.principal>=offer.total||
+    !money(payment.totalDue)||payment.totalDue<payment.principal||!money(payment.peak)||!payment.peak||
+    payment.peak>Math.floor(income/5)||household.cash<=protectedReserve||
+    household.cash-protectedReserve>=offer.total)return hold('credit-not-affordable');
+  const financingCost=payment.totalDue-payment.principal;
+  if(need?.tripsCoveredByAlternatives>=need?.requiredTrips-need?.tripsCoveredByCurrentFleet&&
+    offer.total+financingCost+12*offer.monthlyOwnershipCost>=12*need.monthlyAlternativeCost)return hold('existing-travel-alternatives');
+  household.cash+=payment.principal;
+  household.monthlyFleetCost+=payment.peak;
+  offer.quoteRef=await hash([offer.quoteRef,payment]);
+ }
  const plan=planHouseholdMobility({household,need,offers:choices});
  if(plan.type!=='purchase-candidate')return hold(plan.reason);
  const chosen=choices.find(c=>c.quoteRef===plan.quoteRef);
@@ -209,12 +227,12 @@ async function select(db,q,readBasis,{npc,vacancy,finance}={}){
  if(consumed)return hold('already-settled');
  const quote={ref:chosen.quoteRef,condition:chosen.condition,total:chosen.total,monthlyCost:plan.monthlyCost,
   name:(chosen.condition==='new'?'新车 · ':'二手车 · ')+fleet[chosen.model][0]};
- return {type:plan.type,quote,chosen,plan,service:need.serviceRef,deposit:account.deposit,family,state,basis};
+ return {type:plan.type,quote,chosen,plan,payment,service:need.serviceRef,deposit:account.deposit,family,state,basis};
 }
 
 // A zero-row INSERT SELECT would silently commit the debit. Force a NOT
 // NULL violation on any mismatch after the original bank and title writes.
-function evidence(db,q,result){
+export function familyCheckoutEvidence(db,q,result){
  const {chosen:c,plan,deposit,service}=result;
  const {uid,request,epochId,epochAt,householdId,owner,worldVersion,worldMs}=q;
  const command=JSON.stringify({type:'familyTrade',epochId,epochAt,owner:{cid:owner.cid,generation:owner.generation},order:c.order});
@@ -276,7 +294,7 @@ export function createFamilyCheckout({readBasis}={},authority){
    const result=await select(db,q,readBasis);
    ok(result.quote?.ref===quoteRef,'家庭预算、行程或报价已变化');
    const batch=await prepareFamilyTrade(db,q,result.chosen.order,result.family);
-   await db.batch([...batch,evidence(db,q,result)]);
+   await db.batch([...batch,familyCheckoutEvidence(db,q,result)]);
    return {ok:true,replayed:false,version:q.worldVersion+1,delta:-result.chosen.total};
   }catch(error){
    const saved=await posted();

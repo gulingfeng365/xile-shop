@@ -1,3 +1,4 @@
+import {verifiedVacancy} from './world63-family-mobility-rights.mjs';
 import {deliverySpace} from './world63-family-mobility-lookup.mjs';
 import {familyFleetSnapshot} from './world63-family-mobility-state.mjs';
 import {fleetAct} from './fleet.mjs';
@@ -262,7 +263,16 @@ async function stageTrade(db,context,body,input,selectionFamily){
    issueCity:type==='buyUsed'?undefined:city};
  });
  check(version===worldVersion&&state.now===context.worldMs,'家庭交易版本已变更');
- const car=state.people[uid]?.caravan;
+ const payer=state.people[uid],car=payer?.caravan;
+ const rights=[];
+ if(context.vacancy&&payer&&!Object.hasOwn(payer,'caravan')){
+  const m=family.members.find(v=>v.sourceKind==='player'&&v.sourceKey===uid);
+  const row=await db.prepare("SELECT revision FROM society_entities WHERE kind='people' AND entity_id=?").bind(uid).first();
+  const evidence=await verifiedVacancy(db,family,m,row?.revision);
+  check(evidence&&evidence===context.vacancy);
+  rights.push(evidence);
+  payer.caravan=null;
+ }
  const delta=familyTrade(state,{...context,family},command);
  const delivery=state.people[uid]?.caravan??car;
  const {motion,world}=context;
@@ -286,8 +296,15 @@ async function stageTrade(db,context,body,input,selectionFamily){
   const {x,y}=delivery.vehicleParking.pose;
   check(foot&&foot.city===delivery.city&&[[x,y],counter].some(p=>p&&
    Math.hypot(foot.position[0]-p[0],foot.position[1]-p[1])<=120),'请先本人到达该车行或原交车位');
+  if(context.confirmAtDealer&&Date.now()-motion.nowMs>650){
+   const current=await context.confirmAtDealer(foot);
+   const next=current&&await readVerifiedFormalObserver(db,uid,current,formalMotionEncounterAuthority);
+   check(next&&next.receiptRevision===foot.receiptRevision+1&&next.city===foot.city&&
+    next.topologyHash===foot.topologyHash&&next.position.every((v,i)=>v===foot.position[i]),'交车时位置发生变化');
+   foot=next;
+  }
  }
- const batch=[familyReceipt(db,family,{uid,request,command:body,delta,foot,title:delivery}),
+ const batch=[familyReceipt(db,family,{uid,request,command:body,delta,foot,title:delivery,rights}),
   ...write(uid)];
  return {batch,delta,version:version+1};
 }

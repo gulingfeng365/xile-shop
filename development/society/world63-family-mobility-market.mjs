@@ -136,9 +136,10 @@ export function marketFence(q,selection){
   AND NOT EXISTS(SELECT 1 FROM world63_family_stock_sales_v1 WHERE stock_ref=?))`,
  bind:[...r.bind,approval,terms.stockRef]};
 }
-export function takeStock(db,selection,actor,request){
- return db.prepare('INSERT INTO world63_family_stock_sales_v1 VALUES(?,?,?,?)')
-  .bind(selection.terms.stockRef,selection.approval,actor,request);
+export function takeStock(db,selection,actor,request,check=false){
+ const fence=check?marketFence(selection.context,selection):{sql:'1',bind:[]};
+ return db.prepare(`INSERT INTO world63_family_stock_sales_v1 VALUES(CASE WHEN ${fence.sql} THEN ? END,?,?,?)`)
+  .bind(...fence.bind,selection.terms.stockRef,selection.approval,actor,request);
 }
 export async function readMarketSelection(db,q,approval,authority,finance){
  ok(authority===familyMarketOffice&&code(approval)&&q.world?.at&&q.manifestId&&q.clockRunning===true&&
@@ -169,7 +170,9 @@ export async function readMarketSelection(db,q,approval,authority,finance){
   budget:t.budget,need:t.need,offers:[{model:t.model,listing:t.listing,stockRef:t.stockRef,stockVerified:true,right,
    monthlyFuel:t.monthlyFuel,serviceVisitsPerYear:t.serviceVisitsPerYear,operatingEstimateRef:t.operatingEstimateRef}]});
  const context={...q,uid,owner:m,kind:'private',city:t.city};
- const result=await selectFamilyOffer(db,context,readBasis,{npc,vacancy,finance},familyCheckoutAuthority);
+ ok(!!t.finance===!!finance,'贷款须有明确批准和本人确认');
+ const funding=finance?args=>finance({...args,terms:t.finance,approval}):null;
+ const result=await selectFamilyOffer(db,context,readBasis,{npc,vacancy,finance:funding},familyCheckoutAuthority);
  ok(result?.quote&&result.quote.total<=t.maxPrice,result?.reason??'车价超出授权范围');
  const rights=[driver.evidence,right.ref,...(vacancy?[vacancy]:[])];
  return {context,approval,rights,terms:t,npc,vacancy,...result};

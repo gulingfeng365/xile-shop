@@ -1,5 +1,6 @@
 // Private candidate for the shared owner entry. Importing this module
 // neither mounts a route nor enables a session, a purchase or a migration.
+import {stepFormalPlayerMotion,formalMotionEncounterAuthority} from './world63-formal-motion-encounter.mjs';
 import {authorizeWorld63} from './world63-auth-entry.mjs';
 import {readAuthority} from './authority-read.mjs';
 import {readFormalProcessedClockContract} from './world63-formal-world-catchup.mjs';
@@ -73,8 +74,8 @@ function project(record,pin,access){
 // Both services are restricted to the same host, session and committed
 // world clock. Only server code supplies the verified internal callback.
 export function createFamilySessionHandler(operation,serve,capability){
- if(capability!==familyGatewayAuthority||!['purchase','use'].includes(operation)||typeof serve!=='function')return null;
- const driving=operation==='use',path=familyVehiclePath+(driving?'/use':'');
+ if(capability!==familyGatewayAuthority||!['purchase','use','finance'].includes(operation)||typeof serve!=='function')return null;
+ const purchase=operation==='purchase',path=familyVehiclePath+(purchase?'':'/'+operation);
  return async function handle(request,env){
   const url=new URL(request.url),post=request.method==='POST';
   if(url.pathname!==path||env?.WORLD63_OWNER_ROLLOUT!=='owner-approved-v1')return blocked();
@@ -85,11 +86,24 @@ export function createFamilySessionHandler(operation,serve,capability){
   try{
    const uid=await authorizeWorld63(request,env);
    if(typeof uid!=='string')return blocked(uid?.status===401?401:503);
-   const input=post?await confirmation(request,driving?'actionRef':'quoteRef'):null;
+   const input=post?await confirmation(request,purchase?'quoteRef':'actionRef'):null;
    if(post&&!input)return blocked(400);
    const identity=await identify(env,uid);
    if(!identity)return blocked(409);
-   const response=await serve(env,identity,input);
+   // A confirmed in-person purchase is a stationary action. If market
+   // checks took time, the original motion service must approve one real
+   // hold at the unchanged head. Never create an anchor, accept a client
+   // position, revive a stale arrival or change the 2 s commit fence.
+   if(post&&operation==='finance')identity.confirmAtDealer=async foot=>{
+    if(foot?.uid!==uid||foot.source!=='server-owned-motion-receipt')return null;
+    const current=await identify(env,uid);
+    if(!current||!same(current.subject,identity.subject))return null;
+    const requestId=crypto.randomUUID();
+    const result=await stepFormalPlayerMotion(env,uid,{requestId,expectedSeq:foot.receiptRevision,direction:'hold'},
+     current.motion,formalMotionEncounterAuthority);
+    return result.ok&&result.head?.lastRequest===requestId?current.motion:null;
+   };
+   const response=await serve(env,identity,input,request);
    if(post||!response.ok)return response;
    const {pin,subject}=identity;
    // Confirm the same viewer still belongs to the household. Never send
