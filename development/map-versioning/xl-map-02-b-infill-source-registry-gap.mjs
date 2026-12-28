@@ -11,20 +11,8 @@ import {compactAdditionalOriginalFootwayDistrict} from './xl-map-02-b-multidoor-
 const hash=x=>createHash('sha256').update(JSON.stringify(x)).digest('hex'),eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),load=n=>JSON.parse(readFileSync(new URL('./xl-map-02-b-multidoor-footway-survey-'+n+'.json',import.meta.url))),district=p=>districtAtKm([p[0]/pixelsPerKm,p[1]/pixelsPerKm]),pt=p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite),publicUses=new Set(['retail','healthcare','education','civic','office']);
 const auth={sourceOnly:true,candidateOnly:true,originalMapOnlyBuilding:true,formalWriteAuthorized:false,activationEligible:false,constructionEligible:false,publicationApproved:false,actualLandRights:null,actualServiceOperation:null,actualDoorAccessPermission:null,actualRoadClearance:null,actualResidentialAddress:null};
 const specs=new Map(districtInfillSites.map(s=>[s.district,s]));
-export function createOriginalInfillRegistryGapReview(world,{index,registry,registryPin,locator,readCurrentPins,readAdditionalEvidence}={}){
- const header=load('summary'),table=new Map([1,2].flatMap(n=>load('districts-'+n)).map(row=>[row[1],Object.fromEntries(header.districtRowColumns.map((k,i)=>[k,row[i]]))])),shards=new Map(index?.shards?.map(s=>[s.districtId,s.digest])??[]);
- const ownerPin={sourceRevision:index?.pin?.sourceRevision,manifestDigest:index?.pin?.manifestDigest,registryDigest:registryPin?.registryDigest};
- if(shards.size!==296||table.size!==296||!eq(header.sourcePin,ownerPin)||!registry?.summary(registryPin)||typeof locator?.checkRectangle!=='function'||typeof readCurrentPins!=='function'||typeof readAdditionalEvidence!=='function')throw Error('exact original A32 registry and B38 national source evidence required');
- const pin=id=>({...ownerPin,shardDigest:shards.get(id)}),fresh=id=>{try{const p=readCurrentPins();return eq(p.indexPin,index.pin)&&eq(p.registryPin,registryPin)&&p.shardDigests?.[id]===shards.get(id);}catch{return false;}};
- function targetRow(id){const d=table.get(id),vertical=d?.axes?.find(a=>a[0]==='vertical');return vertical?.[3]==='bounded-additional-original-source-unknown'&&vertical[4]==='no-additional-distinct-original-A-public-door-after-other-axis'?d:null;}
- function review(id){
-  if(!fresh(id))throw Error('current original source shard unavailable: '+id);
-  const d=targetRow(id),base={scope:'original-district-infill-public-source-registry-gap-review-v1',districtId:id,sourcePin:pin(id),originalB38SummaryDigest:header.sourceSummaryDigest,originalB38DistrictReviewDigest:table.get(id)?.districtReviewDigest??null};
-  const finish=r=>({...r,districtReviewDigest:hash(r)});
-  if(!d)return finish({...base,scopeTarget:false,status:'not-B38-distinct-door-exhausted-no-additional-review',frames:[],records:[],...auth});
-  const original=readAdditionalEvidence(id),compact=compactAdditionalOriginalFootwayDistrict(original);
-  if(!eq(compact.sourcePin,pin(id))||compact.districtReviewDigest!==d.districtReviewDigest||compact.sourceEligibleRefCount!==1||compact.axes.find(a=>a.axis==='vertical')?.reason!=='no-additional-distinct-original-A-public-door-after-other-axis')throw Error('original B38 district source receipt mismatch');
-  const spec=specs.get(id);if(!spec)return finish({...base,scopeTarget:true,status:'no-original-infill-source-spec-unverified',frames:[],records:[],...auth});
+export function reviewMountedOriginalInfillFrames(world,{districtId:id,spec,registry,registryPin,locator}={}){
+ if(!spec||!eq(specs.get(id),spec)||!registry?.summary(registryPin)||typeof locator?.checkRectangle!=='function')throw Error('exact original mounted settlement source required');
   const frames=[],records=[],seen=new Set();
   for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
    const i=spec.i+dx,j=spec.j+dy,key=blockKey(i,j),center=[i*width+width/2,originY(j)+220],tile=world.at(...center),frame={offset:[dx,dy],i,j,expectedTileKey:key,observedTileKey:tile?.key??null,status:'observed-original-mount-unverified',residentialMapOnlyLotCount:0,residentialUnadmittedLotCount:0,otherUseOrPrivateLotCount:0,publicUseLotCount:0,unverifiedPublicLotCount:0,emptyLotCount:0};
@@ -44,6 +32,23 @@ export function createOriginalInfillRegistryGapReview(world,{index,registry,regi
     records.push({...geometry,originalGeometryDigest:hash(geometry),status,existingA:{buildingRecordDigest:a?.recordDigest??null,entranceRecordDigest:e?.recordDigest??null,knownKinds:inspect?.kinds??[]},...auth});
    }frames.push(frame);
   }
+ return {frames,records};
+}
+export function createOriginalInfillRegistryGapReview(world,{index,registry,registryPin,locator,readCurrentPins,readAdditionalEvidence}={}){
+ const header=load('summary'),table=new Map([1,2].flatMap(n=>load('districts-'+n)).map(row=>[row[1],Object.fromEntries(header.districtRowColumns.map((k,i)=>[k,row[i]]))])),shards=new Map(index?.shards?.map(s=>[s.districtId,s.digest])??[]);
+ const ownerPin={sourceRevision:index?.pin?.sourceRevision,manifestDigest:index?.pin?.manifestDigest,registryDigest:registryPin?.registryDigest};
+ if(shards.size!==296||table.size!==296||!eq(header.sourcePin,ownerPin)||!registry?.summary(registryPin)||typeof locator?.checkRectangle!=='function'||typeof readCurrentPins!=='function'||typeof readAdditionalEvidence!=='function')throw Error('exact original A32 registry and B38 national source evidence required');
+ const pin=id=>({...ownerPin,shardDigest:shards.get(id)}),fresh=id=>{try{const p=readCurrentPins();return eq(p.indexPin,index.pin)&&eq(p.registryPin,registryPin)&&p.shardDigests?.[id]===shards.get(id);}catch{return false;}};
+ function targetRow(id){const d=table.get(id),vertical=d?.axes?.find(a=>a[0]==='vertical');return vertical?.[3]==='bounded-additional-original-source-unknown'&&vertical[4]==='no-additional-distinct-original-A-public-door-after-other-axis'?d:null;}
+ function review(id){
+  if(!fresh(id))throw Error('current original source shard unavailable: '+id);
+  const d=targetRow(id),base={scope:'original-district-infill-public-source-registry-gap-review-v1',districtId:id,sourcePin:pin(id),originalB38SummaryDigest:header.sourceSummaryDigest,originalB38DistrictReviewDigest:table.get(id)?.districtReviewDigest??null};
+  const finish=r=>({...r,districtReviewDigest:hash(r)});
+  if(!d)return finish({...base,scopeTarget:false,status:'not-B38-distinct-door-exhausted-no-additional-review',frames:[],records:[],...auth});
+  const original=readAdditionalEvidence(id),compact=compactAdditionalOriginalFootwayDistrict(original);
+  if(!eq(compact.sourcePin,pin(id))||compact.districtReviewDigest!==d.districtReviewDigest||compact.sourceEligibleRefCount!==1||compact.axes.find(a=>a.axis==='vertical')?.reason!=='no-additional-distinct-original-A-public-door-after-other-axis')throw Error('original B38 district source receipt mismatch');
+  const spec=specs.get(id);if(!spec)return finish({...base,scopeTarget:true,status:'no-original-infill-source-spec-unverified',frames:[],records:[],...auth});
+  const {frames,records}=reviewMountedOriginalInfillFrames(world,{districtId:id,spec,registry,registryPin,locator});
   if(!fresh(id))throw Error('original source shard changed during coverage review');
   return finish({...base,scopeTarget:true,status:'original-map-only-public-source-coverage-observed',sourceSpec:{source:spec.source,i:spec.i,j:spec.j,sourcePointKm:spec.point},originalB38RegisteredAdditionalDoorExhaustion:true,frames,records,...auth});
  }
