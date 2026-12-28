@@ -91,6 +91,17 @@ test('real loopback HTTP + DOM-port candidate demo, auth, 2F door, refresh and s
  d1.getElementById('floorSelect').value='2';await d1.getElementById('floorSelect').fire('change');releaseFloor1();await oldFloor;
  assert.ok(d1.getElementById('roomSelect').children.every(o=>o.textContent.startsWith('2')));
  await d1.getElementById('floorPreview').fire('click');assert.match(d1.getElementById('preview').src,/^data:image\/svg\+xml/);
+ const coldAsset=await (await send('/floor',{...pin,floor:2,showSvg:true})).text(),cold=JSON.parse(coldAsset);
+ const hotStart=performance.now(),hotAsset=await (await send('/floor',{...pin,floor:2,showSvg:true,ifAssetDigest:cold.assetDigest})).text(),hotAssetMs=performance.now()-hotStart;
+ assert.equal(JSON.parse(hotAsset).notModified,true);assert.equal(JSON.parse(hotAsset).svg,null);assert.ok(hotAsset.length<coldAsset.length);
+ const oldPreview=d1.getElementById('preview').src;
+ await d1.getElementById('floorPreview').fire('click');assert.equal(d1.getElementById('preview').src,oldPreview);assert.equal(svgReads,1);
+ d1.getElementById('floorSelect').value='1';await d1.getElementById('floorSelect').fire('change');await d1.getElementById('floorPreview').fire('click');
+ assert.equal(svgReads,2);assert.ok(d1.getElementById('doorOverlay').children.every(b=>b.textContent.startsWith('1')));
+ d1.getElementById('floorSelect').value='2';await d1.getElementById('floorSelect').fire('change');await d1.getElementById('floorPreview').fire('click');
+ assert.equal(svgReads,2);assert.equal(d1.getElementById('preview').src,oldPreview);
+ const scopeOther=await (await send('/floor',{...pin,floor:2,showSvg:true,ifAssetDigest:cold.assetDigest},'isolated-B')).json();
+ assert.equal(scopeOther.notModified,false);assert.equal(svgReads,3);
  const doorButtons=d1.getElementById('doorOverlay').children;assert.equal(doorButtons.length,4);assert.ok(doorButtons.every(b=>b.style.left.endsWith('%')&&b.style.top.endsWith('%')));
  await doorButtons.find(b=>b.textContent==='204').fire('click');assert.equal(d1.getElementById('roomSelect').value,selected.doors[3].selector);
  await d1.getElementById('qualification').fire('click');assert.match(d1.getElementById('status').textContent,/不匹配/);assert.equal(ownerReads,2);
@@ -120,6 +131,9 @@ test('real loopback HTTP + DOM-port candidate demo, auth, 2F door, refresh and s
  const newContext=await (await send('/candidate',{})).json();assert.notEqual(newContext.sourcePinDigest,pin.sourcePinDigest);
  assert.equal((await send('/resume',{graphDigest:newContext.graphDigest,sourcePinDigest:newContext.sourcePinDigest,receipt:oldReceipt})).status,409);
  assert.equal(handler.metrics().graphMisses,3);assert.equal(handler.metrics().residentGraphs,1);
+ assert.equal((await send('/floor',{...pin,floor:2,showSvg:true})).status,409);
+ const newAsset=await (await send('/floor',{graphDigest:newContext.graphDigest,sourcePinDigest:newContext.sourcePinDigest,floor:2,showSvg:true,ifAssetDigest:cold.assetDigest})).json();
+ assert.equal(newAsset.notModified,false);assert.equal(svgReads,4);assert.equal(handler.metrics().assets.residentFloorAssets,1);
  const newUi=installCandidateDemoUI(documentFixture(),{fetchImpl:clientFetch,storage});
  assert.equal(await newUi.resume(),false);assert.equal(storage.raw.size,0);
  // Reopen a fresh candidate at its original marker only, never at old 204.
@@ -129,5 +143,5 @@ test('real loopback HTTP + DOM-port candidate demo, auth, 2F door, refresh and s
  const revoked=authScopes.delete('isolated-A');assert.equal(revoked,true);
  const d3=documentFixture(),rejected=installCandidateDemoUI(d3,{fetchImpl:clientFetch,storage});
  assert.equal(await rejected.resume(),false);assert.equal(storage.raw.size,0);
- console.log({realHttp:true,domPortFixture:true,actualSourceBuilding:building,forwardFloor:2,roomDoor:'204',refreshCursor:2,originalMarker:done.candidateOriginalDoorPoint,formalWrites:0,publicColdMs:coldMs,publicHotP50Ms:ordered[9],publicHotP95Ms:ordered[18],graphCache:handler.metrics(),publicCache:index.metrics(),sourceVersionInvalidated:true,roomDetailsOnlySelectedFloor:true});
+ console.log({realHttp:true,domPortFixture:true,actualSourceBuilding:building,forwardFloor:2,roomDoor:'204',refreshCursor:2,originalMarker:done.candidateOriginalDoorPoint,formalWrites:0,publicColdMs:coldMs,publicHotP50Ms:ordered[9],publicHotP95Ms:ordered[18],graphCache:handler.metrics(),publicCache:index.metrics(),sourceVersionInvalidated:true,roomDetailsOnlySelectedFloor:true,coldAssetBytes:Buffer.byteLength(coldAsset),hotAssetBytes:Buffer.byteLength(hotAsset),hotAssetMs});
 });
