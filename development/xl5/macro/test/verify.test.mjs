@@ -35,3 +35,16 @@ test('rebuild published months from leaves; reject altered city, headcount and p
     }
   });
 });
+
+test('the decade contains 63 cities each year, 120 identical-scope months and all five household profiles',async()=>{
+  const {cityReport}=await import('../src/city-table.mjs');
+  const data=name=>readFileSync(new URL('../evidence/'+name,import.meta.url));
+  assert.equal(cityReport(data('decade-years.csv.gz'))+'\n',data('GDP.md').toString());
+  const rows=name=>gunzipSync(data(name)).toString().trimEnd().split('\n');
+  const months=rows('decade-months.csv.gz');
+  assert.equal(months.length,44641);
+  assert.deepEqual(months.slice(0,4465),rows('2026-months.csv.gz'));
+  const profiles=rows('households.csv.gz').slice(1);
+  assert.equal(profiles.length,120*63*5);
+  assert.equal(new Set(profiles.map(line=>line.split(',').slice(0,3).join())).size,profiles.length);
+});
