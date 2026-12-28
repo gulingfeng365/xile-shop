@@ -401,3 +401,9 @@ node fixtures/tenure-report.mjs 和 node --test --test-isolation=none test/{tenu
 接续 5eea1484。[隔离预览与切换](INTEGRATION.md#居住压力)。全国与 63 市显示同一季末、两种假设。按调查和家庭结构估计时用人口，明确条件界限与模型基尼。全租房压力用户数和预算缺口，不与市场租住估计相加。三个来源重算核对后只向已授权的隔离页传匿名汇总。
 
 两份临时基线 CITY_NATIONAL=1 node --test --test-isolation=none test/{page,tenure,housing-quarter,service}.test.mjs 分别 17/17。1280、390、320 像素覆核无溢出，含喜乐城、零缺口地区、无授权、错误恢复和关停退回。站长正式页未接入。下一步将十年整数账、企业摘要和恢复结果同归档复制优化逐项比对。
+
+## P0-PLN · 补全原四组 384 条逐月回执 · 18:51 UTC
+
+接续 bacbf313。试跑严重冲击的归档对照时，复核器拒绝缺失输入。旧压缩包内只有 120 条基准回执，涵盖其余 264 期的是指标表、摘要和外部临时运行目录。沿用原四份运行和第 6 月重启的副本，通过 src/operating-report.mjs 再验证、按情景归档。除 periods.jsonl.gz 和对应的校验清单外，其余归档与原版逐字节相同。未重复执行已结算业务或重算工资。
+
+CITY_NATIONAL=1 node --test --test-isolation=none test/{operating-report,industry-long,comparison,verify}.test.mjs 14/14。新增核查四组独立开头、期间、工资、增加值和期末摘要。下一步完成复制优化下的 120 期对照、第 6 月恢复与破产压力复测。

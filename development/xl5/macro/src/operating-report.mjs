@@ -44,7 +44,7 @@ const industry=name=>JSON.parse(gunzipSync(readFileSync(
 
 export async function operatingReport(target,base,resume,demand,supply,distress){
   const {emit,files}=archive(target);
-  const reports=[],audits=[],sectors=[],cities=[],gaps=[];
+  const reports=[],audits=[],sectors=[],cities=[],gaps=[],periods=[];
   const paramsByTrial={baseline:base,demand,supply,distress};
   await withEngine(async ctx=>{
     const p=await scenarioInputs(ctx.source,'operating');
@@ -52,6 +52,7 @@ export async function operatingReport(target,base,resume,demand,supply,distress)
       const n=scenario==='distress'?24:120;
       const run=verifyRun(ctx,p,dir,scenario,n);
       const {series}=run.meta;
+      periods.push(readTemporary(dir,'periods.jsonl'));
       reports.push(candidate(run));audits.push(run.audit);
       sectors.push(...tagged(run.industries,series));
       for(const yr of run.annual)for(const q of yr.cities){
@@ -68,7 +69,6 @@ export async function operatingReport(target,base,resume,demand,supply,distress)
         emit('decade-years.csv.gz',years);
         emit('GDP.md',cityReport(gzipSync(years),true)+'\n');
         emit('households.csv.gz',csv(run.households));
-        emit('periods.jsonl.gz',readTemporary(dir,'periods.jsonl'));
       }else{
         if(scenario==='distress')matchIndustry(run,industry('shock'));
         const delta=difference(reports[0],reports.at(-1)),start=shocks[scenario].start;
@@ -78,6 +78,7 @@ export async function operatingReport(target,base,resume,demand,supply,distress)
       }
     }
   },adaptEngine);
+  emit('periods.jsonl.gz',periods.join(''));
   emit('series.csv.gz',csv(reports.flatMap(q=>tagged(q.monthly,q.series))));
   emit('industries.csv.gz',csv(sectors));
   emit('cities.csv.gz',csv(cities));

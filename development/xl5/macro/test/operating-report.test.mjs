@@ -42,11 +42,29 @@ test('operating register, sample files, independent restart and all elapsed hori
  }
  assert.equal(read('GDP.md').toString(),cityReport(read('decade-years.csv.gz'),true)+'\n');
 });
+test('all four scenario chains are complete and reconcile to separate closing cursors',()=>{
+ const records=lines('periods.jsonl.gz').map(JSON.parse);
+ assert.equal(records.length,384);
+ for(const meta of report.audits.filter(a=>a.first===1)){
+   const part=records.filter(q=>q.series===meta.series);
+   assert.equal(part.length,meta.last);
+   let hash=meta.root;
+   for(const [i,{chain,...q}] of part.entries()){
+     const date=String(2026+Math.floor(i/12))+'-'+String(i%12+1).padStart(2,'0');
+     assert.equal(q.period,date);
+     assert.equal(chain,digest([hash,q]));
+     assert.equal(q.nominal,q.scenarioFlows.expenditure);
+     assert.equal(q.scenarioFlows.wages,q.payroll);
+     hash=chain;
+   }
+   assert.equal(hash,meta.chain);
+ }
+});
 test('rebuild 120 months and 10 annual statements from the 296 district rows and check industry bridge',
  {skip:!available()},async()=>{
  const [header,...body]=lines('decade-months.csv.gz'),[fields,...annualRows]=lines('decade-years.csv.gz');
  assert.equal(header,fields);assert.equal(body.length,44640);assert.equal(annualRows.length,3720);
- const records=lines('periods.jsonl.gz').map(JSON.parse),annual=[];
+ const records=lines('periods.jsonl.gz').map(JSON.parse).filter(r=>r.series==='operating-baseline'),annual=[];
  assert.equal(records.length,120);
  const doc=JSON.parse(gunzipSync(readFileSync(new URL('../evidence/industry-operating-decade.json.gz',import.meta.url))));
  await withEngine(async({api})=>{

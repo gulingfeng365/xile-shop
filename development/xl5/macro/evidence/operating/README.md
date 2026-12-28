@@ -2,7 +2,7 @@
 
 采用 [#26](https://github.com/gulingfeng365/xile-shop/pull/26) 原调度和检查点，波兰 2025 行业统计用于初始生产率与投入比例。开局 2,500 万人。1,184 家代表企业以实际订单、存货、产能、岗位限额和上期利润排产。金额以联邦币计，城市和行业原表以分计。固定月薪按标准 44 班估计。这里的就业、工资与基尼没有使用 90 天逐人入账数据。
 
-- [63 市十年生产核算](GDP.md) 由 [296 区逐月表](decade-months.csv.gz) 和 [分级年度表](decade-years.csv.gz) 汇总。月表 44,640 行，年表 3,720 行。每期另存[来源和闭合资金明细](periods.jsonl.gz)，仅含汇总。
+- [63 市十年生产核算](GDP.md) 由 [296 区逐月表](decade-months.csv.gz) 和 [分级年度表](decade-years.csv.gz) 汇总。月表 44,640 行，年表 3,720 行。四组共 384 期另存[来源和闭合资金明细](periods.jsonl.gz)，仅含汇总。
 - [全部情景](comparison.json) 记录种子、参数、时长、内存、重试和归档摘要。[逐月指标](series.csv.gz)、[逐月差异](shock-gaps.csv.gz)、[分行业量价和毛利](industries.csv.gz)、[分城市分年](cities.csv.gz)、[基准五类家庭预算](households.csv.gz) 可分别复核。
 - [开局资本订单](../pl-gap.md)、[消费与投资分类](../income-uses.md)、[原始故障、面额和早期实体方案](../comparison.md) 单独核对。历史对照有不同生产技术与资金来源，不与本表拼接。
 
