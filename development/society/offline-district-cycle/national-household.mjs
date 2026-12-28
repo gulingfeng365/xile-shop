@@ -5,6 +5,7 @@ import {attributes,openingExperience,entryStatus,careerEvent} from './national-c
 import {decodeJoint} from './national-coop.mjs';
 import {planEvening,eveningBlocks,lastCollection,tableServings} from './national-evening.mjs';
 import {readInsurance} from './national-income.mjs';
+import {pocketBook} from './national-pockets.mjs';
 import {adultShare} from './national-wallets.mjs';
 import {dineIn,produce,takeout,community,marketQuotes,mealKinds,unpackOrder,servicePrice,lunchPrice} from './national-dining.mjs';
 import {editionOf} from './national-editions.mjs';
@@ -98,9 +99,20 @@ export function districtReader(d,book,origin,state,reserves){
   previousBill={h,adults,openingCash,spent,packSales,mealSales,otherPortions,mealAid,order,net,insurance};
   return previousBill;
  }
+ const settle=pocketBook();
+ const grossOf=i=>state.flags[i]&workedFlag?postInfo(book,ranks[i]).pay*(state.events[i]&second?2:1):0;
  function shares(h,i){
   if(book.flags[i]&child)return {openingPocket:0,pocket:0};
-  const {openingCash,adults}=bill(h);
+  const b=bill(h),{openingCash,adults}=b;
+  if(editionOf(state?.report?.policy)>=17){
+   if(!b.detail){
+    const rows=[];
+    settle(book.flags,families[h],families[h+1],h,openingCash,cash[h],receipts,grossOf,false,rows);
+    b.detail=rows;
+   }
+   const {openingPocket,pocket,...personal}=b.detail[i-families[h]];
+   return {openingPocket,pocket,personal};
+  }
   let index=0;
   for(let j=families[h];j<i;j++)if(!(book.flags[j]&child))index++;
   return {openingPocket:openingCash===null?null:adultShare(openingCash,adults,index),pocket:adultShare(cash[h],adults,index)};

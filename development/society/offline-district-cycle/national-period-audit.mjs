@@ -51,7 +51,7 @@ export function periodLedger(day,segments,scope=country){
     continue;
    }
    check(r.day===next++,'日报缺失、重复或乱序');
-   if(r.day===firstDay){policy=r.policy;check([nameOf(15),nameOf(16)].includes(policy),'全国日报覆盖')}
+   if(r.day===firstDay){policy=r.policy;check([nameOf(15),nameOf(16),nameOf(17)].includes(policy),'全国日报覆盖')}
    check(r.formal===false&&r.policy===policy&&r.complete===true&&r.pending===0&&r.audit?.allAccounts===true&&
     Object.keys(country).every(k=>r[k]===scope[k]),'全国日报覆盖');
    if(r.audit.verifiedBefore===true)verifiedBeforeDays++;

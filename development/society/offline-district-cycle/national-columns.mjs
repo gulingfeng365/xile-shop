@@ -10,6 +10,7 @@ export function columns({population:n,households:h,jobs:r,units:u,policy:kind}){
  check(version>=4,'unknown-checkpoint-edition');
  const entries=[[Float64Array,u,'funds'],[Uint32Array,r,'holders'],[Uint32Array,u,'revenue'],
   [Uint32Array,u,'payroll']];
+ if(version>=17)entries.push([Uint32Array,n-h,'openPockets','receipts'],[Uint32Array,n-h,'pockets','receipts']);
  if(version>=8)entries.push([Int32Array,h,'joint','receipts']);
  if(version>=6)entries.push([Uint32Array,r,'relief']);
  if(version>=5)entries.push([Uint32Array,u,'taxByUnit','receipts']);

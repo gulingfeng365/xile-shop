@@ -470,6 +470,8 @@ function validFamily(h,day,r,local){
  if(regular<0||cost<15*regular||cost>24*regular||b.incoming!==2*regular+Number(!!j)||b.donated&&b.received)return false;
  const wallets=extended||h.members.some(p=>p&&(Object.hasOwn(p,'openingPocket')||Object.hasOwn(p,'pocket')));
  let earned=0,served=0,buyers=0,opening=0,closing=0,plates=0,lunchSales=0;
+ const personal=h.members.some(p=>p&&Object.hasOwn(p,'personal'));
+ let deductions=0,pensions=0,support=0,returns=0,spent=0;
  for(const [index,p] of h.members.entries()){
   if(p?.local!==h.first+index||!known(ages,p.ageGroup)||!known(labour,p.labourStatus)||
    (p.event!==null&&!known(changes,p.event))||![p.occupation,p.openingOccupation].every(x=>x===null||text(x))||
@@ -478,6 +480,16 @@ function validFamily(h,day,r,local){
   if(wallets){
    if(!count(p.openingPocket)||!count(p.pocket)||p.ageGroup==='minor'&&(p.pocket||p.openingPocket))return false;
    opening+=p.openingPocket;closing+=p.pocket;
+  }
+  if(personal){
+   if(!pooled||p.ageGroup==='minor'&&Object.hasOwn(p,'personal'))return false;
+   if(p.ageGroup!=='minor'){
+    const a=p.personal;
+    if(!a||![a.gross,a.net,a.deduction,a.spent,a.pension,a.support,a.benefit].every(count)||
+     a.gross!==p.earned||a.net+a.deduction!==a.gross||a.pension&&p.ageGroup!=='retired'||
+     p.openingPocket+a.net+a.pension+a.support+a.benefit!==p.pocket+a.spent)return false;
+    deductions+=a.deduction;pensions+=a.pension;support+=a.support;returns+=a.benefit;spent+=a.spent;
+   }
   }
   if(extended?![null,'work','school'].includes(p.lunch):p.lunch!=null)return false;
   if(p.lunch&&!p.servings||p.lunch==='school'&&!['minor','student'].includes(p.labourStatus))return false;
@@ -523,6 +535,8 @@ function validFamily(h,day,r,local){
   earned+=p.earned;served+=p.servings;buyers+=Number(p.buyer);
  }
  if(wallets&&(opening!==b.openingCash||closing!==h.closingCash))return false;
+ if(personal&&(deductions!==b.contributions||pensions!==b.pensions||support!==b.incomeSupport||
+  returns!==b.benefit||spent!==b.spent))return false;
  if(extended&&(b.otherPortions!==plates+(b.order?.count??0)||b.mealSales!==lunchSales+(b.order?.paid??0)))return false;
  return earned===h.earned&&served===h.served&&buyers===Number(b.bought>0||!!j);
 }
@@ -633,6 +647,12 @@ function householdView({root,day,places,element,muted,control,row,fmt,readHouseh
     element(card,'div',null,'开局单位 '+p.openingWork.name,muted);
    if(p.pocket!=null)element(card,'div','pocket',p.ageGroup==='minor'?'未成年 · 钱包 0，开支由家庭承担':
     '钱包 · 日初 '+fmt(p.openingPocket)+' → 日末 '+fmt(p.pocket)+' 联邦币',muted);
+   if(p.personal){
+    const a=p.personal;
+    element(card,'div','personal-pay','应发 '+fmt(a.gross)+' · 缴费 '+fmt(a.deduction)+' · 到账 '+fmt(a.net)+' 联邦币');
+    element(card,'div','personal-expenses','养老金 '+fmt(a.pension)+' · 补助 '+fmt(a.support)+' · 返还 '+fmt(a.benefit)+
+     ' · 分担餐费 '+fmt(a.spent),muted);
+   }
    if(p.lunch)element(card,'div','lunch','11:30–11:50 · '+(p.lunch==='work'?'单位食堂 · 计入带薪班次':'学校食堂'),muted);
    element(card,'div',null,'出勤 '+p.paidShifts+' 班 · 工资 '+fmt(p.earned)+' 联邦币 · 进餐 '+p.servings+' 份'+
     (p.buyer?' · 负责采购餐包':'')+(p.daysWithoutFood?' · 连续 '+p.daysWithoutFood+' 天未进餐':''),muted);

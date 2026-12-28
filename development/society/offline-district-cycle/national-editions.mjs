@@ -8,7 +8,8 @@
 // v14 adds local last-mile delivery shifts and evening travel groups.
 // v15 adds funded pensions, household income support and month-to-date totals.
 // v16 interleaves retail queues across settlements at the same hunger priority.
-export const currentEdition=16;
+// v17 carries each adult's own balance and funded salary across day boundaries.
+export const currentEdition=17;
 export const nameOf=v=>'c38-local-day-v'+v;
 export const policy=nameOf(currentEdition);
 const byName=new Map(Array.from({length:currentEdition-2},(_,i)=>[nameOf(i+3),i+3]));

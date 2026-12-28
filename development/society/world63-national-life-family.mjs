@@ -72,8 +72,18 @@ function readMember(m,expected,district,hasMenu){
  }
  if(lunches!==Number(hasMenu&&!!m.lunch)||minute!==1440||active!==m.paidShifts*240||shop!==Number(m.buyer)*60)return null;
  const {local,ageGroup,labourStatus,occupation,openingOccupation,event,earned,paidShifts,servings,buyer,daysWithoutFood}=m;
+ let personal;
+ if(Object.hasOwn(m,'personal')){
+  const p=m.personal;
+  if(!hasMenu||ageGroup==='minor'||!p||!amount(p,['gross','deduction','net','pension','support','benefit','spent'])||
+   p.gross!==earned||p.net+p.deduction!==earned||ageGroup!=='retired'&&p.pension||
+   !nat(m.openingPocket+p.net+p.pension+p.support+p.benefit)||
+   m.openingPocket+p.net+p.pension+p.support+p.benefit!==m.pocket+p.spent)return null;
+  const {gross,deduction,net,pension,support,benefit,spent}=p;
+  personal={gross,deduction,net,pension,support,benefit,spent};
+ }
  return {local,ageGroup,labourStatus,occupation,openingOccupation,work,openingWork,
-  event,earned,paidShifts,servings,buyer,daysWithoutFood,timeline,
+  event,earned,paidShifts,servings,buyer,daysWithoutFood,timeline,...(personal?{personal}:{}),
   ...(hasMenu?{openingPocket:m.openingPocket,pocket:m.pocket,lunch:m.lunch}:{})};
 }
 
@@ -103,6 +113,28 @@ function menuFor({receipt:b,day,district,closingCash},members){
  const {order:o,packSales,mealSales,mealAid,otherPortions}=b;
  const adults=members.filter(m=>m.ageGroup!=='minor');
  let charge=0,servings=0,adult=0,party=members.length;
+ if(adults.some(m=>m.personal)){
+  if(!adults.every(m=>m.personal)||sum(adults,'openingPocket')!==b.openingCash||sum(adults,'pocket')!==closingCash)return null;
+  const lines=adults.map(m=>m.personal);
+  if(sum(lines,'pension')!==b.pensions||sum(lines,'benefit')!==b.benefit||sum(lines,'spent')!==b.spent||
+   sum(lines,'support')!==b.incomeSupport||sum(lines,'deduction')!==b.contributions)return null;
+  if(day===1&&adults.some((m,i)=>m.openingPocket!==adultShare(b.openingCash,adults.length,i)))return null;
+  const retired=adults.filter(m=>m.ageGroup==='retired').length;
+  const funds=adults.map(m=>m.openingPocket+m.personal.net+m.personal.pension+m.personal.support+m.personal.benefit);
+  const protect=closingCash>=funds.filter(n=>n>0).length?1:0;
+  const weights=funds.map(n=>Math.max(0,n-protect)),pool=weights.reduce((a,b)=>a+b,0);
+  let old=0,gross=0,collected=0,through=0,paid=0;
+  const wages=sum(adults,'earned');
+  for(const [i,m] of adults.entries()){
+   gross+=m.earned;through+=weights[i];
+   const due=wages?Math.round(b.contributions*gross/wages):0,cost=pool?Math.round(b.spent*through/pool):0;
+   if(m.personal.deduction!==due-collected||m.personal.spent!==cost-paid||
+    m.personal.pension!==(m.ageGroup==='retired'?adultShare(b.pensions,retired,old++):0)||
+    m.personal.benefit!==adultShare(b.benefit,adults.length,i)||
+    m.personal.support!==adultShare(b.incomeSupport,adults.length,i))return null;
+   paid=cost;collected=due;
+  }
+ }
  if(!amount(b,['packSales','mealSales','mealAid','otherPortions'])||!nat(packSales+mealSales)||
   b.spent!==packSales+mealSales-mealAid||mealAid>64||mealAid&&(b.donated||b.joint||closingCash))return null;
  let order=null;
@@ -121,7 +153,7 @@ function menuFor({receipt:b,day,district,closingCash},members){
    if(m.pocket||m.openingPocket)return null;
    if(m.lunch)party--;
   }else{
-   if(m.openingPocket!==adultShare(b.openingCash,adults.length,adult)||m.pocket!==adultShare(closingCash,adults.length,adult))return null;
+   if(!m.personal&&(m.openingPocket!==adultShare(b.openingCash,adults.length,adult)||m.pocket!==adultShare(closingCash,adults.length,adult)))return null;
    adult++;
   }
   if(m.lunch){servings++;charge+=m.lunch==='work'?6:4}
@@ -200,7 +232,7 @@ export function householdProjection(reader,firstSlot,request){
    if(last&&last[2]===activity&&last[3]===mode)last[1]++;
    else timeline.push([at,at+1,activity,mode]);
   }
-  return {local:m.slot-firstSlot+1,openingPocket:m.openingPocket,pocket:m.pocket,lunch:m.lunch,ageGroup,labourStatus,occupation:m.job?.title??null,
+  return {local:m.slot-firstSlot+1,...(m.personal?{personal:m.personal}:{}),openingPocket:m.openingPocket,pocket:m.pocket,lunch:m.lunch,ageGroup,labourStatus,occupation:m.job?.title??null,
    openingOccupation:m.openingJob?.title??null,work:m.job,openingWork:m.openingJob,event,earned,paidShifts,servings,buyer,daysWithoutFood,timeline};
  });
  return publicModelHousehold({modelOnly:true,day,district,place,local,first:data.householdFirst-firstSlot+1,

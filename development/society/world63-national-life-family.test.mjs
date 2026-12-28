@@ -102,3 +102,23 @@ test('household navigation reaches the first and last resident of all 18,138 set
  assert.deepEqual([cities.size,layout.length,ids.size,checks,start-1],[63,296,18138,36276,25000000]);
  t.diagnostic(JSON.stringify({day,settlements:ids.size,checks,first:1,last:start-1}));
 });
+
+test('a personal salary on an approved model reply reconciles pay, charges, household costs and child support',
+ {skip:!markets.length},()=>{
+ const q=example(),[parent,kid]=q.members;
+ Object.assign(q.receipt,{incomeDays:30,periodIncome:438,contributions:2,pensions:0,incomeSupport:2,
+  packSales:9,mealSales:0,otherPortions:0,mealAid:0,order:null});
+ Object.assign(parent,{openingPocket:3,pocket:10,lunch:null,
+  personal:{gross:16,net:14,deduction:2,pension:0,support:2,benefit:0,spent:9,privateId:'remove'}});
+ Object.assign(kid,{openingPocket:0,pocket:0,lunch:null});
+ const result=publicModelHousehold(q,query);
+ assert.equal(result?.members[0].personal.net,14);
+ assert.equal(result.members[0].personal.privateId,undefined);
+ assert.equal(result.members[1].personal,undefined);
+ for(const change of [x=>x.members[0].personal.net++,x=>x.members[0].personal.deduction--,
+  x=>x.members[0].personal.spent--,x=>x.members[1].personal=x.members[0].personal,
+  x=>x.members[0].pocket++,x=>x.members[0].personal.pension++]){
+  const input=structuredClone(q);change(input);
+  assert.equal(publicModelHousehold(input,query),null);
+ }
+});

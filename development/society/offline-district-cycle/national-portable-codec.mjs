@@ -11,6 +11,7 @@ function fields(d,b,version){
   [Uint32Array,u,'revenue','careers'],[Uint32Array,u,'payroll','careers'],
   [Uint32Array,r,'holders','careers'],[Uint32Array,u,'taxByUnit','receipts']];
  if(version>=6)a.push([Uint32Array,r,'relief','careers']);
+ if(version>=17)a.push([Uint32Array,n-h,'openPockets','receipts'],[Uint32Array,n-h,'pockets','receipts']);
  if(version>=8)a.push([Int32Array,h,'joint','receipts']);
  if(version>=13)a.push([Uint16Array,h,'orders','receipts']);
  if(version>=15)a.push([Uint16Array,h,'insurance','receipts'],[Uint16Array,h,'periodIncome','receipts']);

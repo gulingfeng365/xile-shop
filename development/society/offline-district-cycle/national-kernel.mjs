@@ -5,6 +5,7 @@ import {industries,shiftMs} from '../../../site/city2d-jobs.js';
 import {check,sum,child,senior,employedFlag,workedFlag} from './national-roster.mjs';
 import {initialSavings} from './national-reserve.mjs';
 import {incomeMetrics,settleInsurance,finishIncome} from './national-income.mjs';
+import {beginPockets,settlePockets} from './national-pockets.mjs';
 import {policy} from './national-editions.mjs';
 import {auditDistrict} from './national-household-audit.mjs';
 import {wage,startCareers,moveCareers,settleTransfers,closePayroll} from './national-careers.mjs';
@@ -34,7 +35,7 @@ function summary(p,day){
   commuteLegs:0,commuteMinutes:0,crossSettlement:0,earned:0,shifts:[0,0,0,0],flows:[]};
 }
 
-function work(d,day,book,careers,prior,cash,pressure,places,origin,previous,sent,insurance){
+function work(d,day,book,careers,prior,cash,pressure,places,origin,previous,sent,insurance,payees){
  const {assignment,events,commitment,advertised,separations,rankLinks}=moveCareers(d,book,careers,day,prior,origin,previous?.events);
  const support={retailSupport:0};
  const covered=assignRelief({day,origin,book,careers,prior,cash,pressure,assignment,events,commitment,rankLinks,support,
@@ -90,7 +91,10 @@ function work(d,day,book,careers,prior,cash,pressure,places,origin,previous,sent
     if(extra)events[i]|=second;
     funds[u]-=amount;
     payroll[u]+=amount;
-    cash[h]+=amount;insurance[h]+=amount;
+    // Wage belongs to the worker. cash is the sum available to meet
+    // household orders, not an additional payment to a household account.
+    payees[i]=amount;
+    cash[h]+=payees[i];insurance[h]+=payees[i];
     experience[i]=Math.min(255,experience[i]+shifts);
     tasks[sector][role]+=shifts;
     flags[i]|=workedFlag;
@@ -141,13 +145,16 @@ export function simulateDistrict(d,book,day,old,income,origin,plan,verify,{recyc
  const pantry=old?.pantry??new Uint8Array(cash.length);
  const careers=startCareers(d,book,old),prior=old?.report;
  const openingCash=total(cash),openingBusiness=total(careers.funds);
- const before=verify?{cash:copyOpeningCash(cash),pantry:pantry.slice(),funds:careers.funds.slice(),
+ const start=copyOpeningCash(cash),payees=new Uint8Array(d.population);
+ const openPockets=beginPockets(book,old,start);
+ const pockets=previous?.receipts?.openPockets?.fill(0)??new Uint32Array(openPockets.length);
+ const before=verify?{cash:start,pockets:old?.receipts?.pockets,pantry:pantry.slice(),funds:careers.funds.slice(),
   pressure:new Uint8Array(pressure)}:null;
  check(!prior||prior.cash===openingCash&&prior.businessCash===openingBusiness,'cash-checkpoint');
  settleTransfers(careers,book,move.freightEarned-move.freightPaid);
  const places=d.places.map(p=>summary(p,day)),homes=cash.length;
  const insurance=previous?.receipts?.insurance?.fill(0)??new Uint16Array(homes);
- const {flags,tasks,events,advertised,homeAt,retailSupport,assignment}=work(d,day,book,careers,prior,cash,pressure,places,origin,previous,move.sent,insurance);
+ const {flags,tasks,events,advertised,homeAt,retailSupport,assignment}=work(d,day,book,careers,prior,cash,pressure,places,origin,previous,move.sent,insurance,payees);
  // Support is paid attendance but adds no saleable stock.
  if(verify)before.report=prior;
  if(verify&&retailSupport)before.revenue=careers.revenue.slice();
@@ -161,7 +168,8 @@ export function simulateDistrict(d,book,day,old,income,origin,plan,verify,{recyc
  const receipts=previous?.receipts??{joint:new Int32Array(homes),packs:new Uint8Array(homes),spent:new Uint8Array(homes),shared:new Int8Array(homes),
   benefits:new Uint16Array(homes),taxByUnit:new Uint32Array(book.units),plates:new Uint8Array(d.population),
   orders:new Uint16Array(homes),aid:new Uint8Array(homes)};
- if(previous)for(const [key,column] of Object.entries(receipts))if(key!=='insurance'&&key!=='periodIncome')column.fill(0);
+ if(previous)for(const [key,column] of Object.entries(receipts))if(!['insurance','periodIncome','openPockets','pockets'].includes(key))column.fill(0);
+ receipts.openPockets=openPockets;receipts.pockets=pockets;
  const priorIncome=old?.receipts?.periodIncome;
  if(verify)before.periodIncome=priorIncome;
  const periodIncome=priorIncome?priorIncome.slice():new Uint16Array(homes);
@@ -175,6 +183,7 @@ export function simulateDistrict(d,book,day,old,income,origin,plan,verify,{recyc
  const {inventory}=feedDistrict({day,book,flags,pressure,cash,pantry,reports:places,
   inventory:remaining,businessCash:total(careers.funds),buyers,sharing:true,receipts,discount,scratch:assignment});
  const redeemed=closeMeals({book,places,cash,receipts,discount});
+ const credited=settlePockets(book,start,cash,receipts,payees);
  const businessCash=total(careers.funds)+sum(places,'spent');
  check(redeemed<=food.aidLimit,'meal-aid-limit');
  shoppingVisits(book,places,homeAt,buyers,receipts.joint);
@@ -191,7 +200,7 @@ export function simulateDistrict(d,book,day,old,income,origin,plan,verify,{recyc
   report.periodIncome===(incomeDays===1?0:prior.periodIncome)+report.earned+report.residentReturn&&
   report.cash===openingCash+report.earned+report.residentReturn-report.spent&&
   report.productionTax===report.residentReturn&&total(receipts.taxByUnit)===total(receipts.benefits)&&
-  report.earned===total(careers.payroll)&&report.inventory+report.bought+report.kitchenPacks===stock+report.produced&&
+  credited===report.earned&&report.earned===total(careers.payroll)&&report.inventory+report.bought+report.kitchenPacks===stock+report.produced&&
   report.sharedPortions<=report.fedPeople&&report.donorHomes<=report.households&&
   report.giftPacks<=report.donorHomes&&report.giftPacks+report.jointPacks<=report.bought&&
   report.jointPacks*2<=report.shoppers&&

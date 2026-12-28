@@ -7,6 +7,7 @@ import {attributes,eligible,entryStatus} from './national-careers.mjs';
 import {editionOf} from './national-editions.mjs';
 import {diningAudit,verifyFoodSupply} from './national-dining-audit.mjs';
 import {incomeMetrics} from './national-income.mjs';
+import {auditPockets} from './national-pocket-audit.mjs';
 import {incomeAudit} from './national-income-audit.mjs';
 import {foodMetrics} from './national-dining.mjs';
 import {returnOrderCheck} from './national-return-audit.mjs';
@@ -234,6 +235,7 @@ export function auditDistrict(d,book,state,before={}){
  if(verifiedReturnOrder)vector(before.pressure,Uint8Array,n);
  const checkOrder=verifiedReturnOrder?returnOrderCheck(r.day,homes):null;
  const {wages,windows,retailShifts,covered,temporary}=appointments(book,state,before);
+ const personal=edition>=17?auditPockets(book,state,wages,before):null;
  const food=edition>=13?diningAudit(book,state):null,keys=food?[...metrics,...foodMetrics]:metrics;
  const insured=edition>=15?incomeAudit(book,state,before):null;
  if(insured)keys.push(...incomeMetrics);
@@ -349,6 +351,7 @@ export function auditDistrict(d,book,state,before={}){
    const prior=cash[h]+cost-benefits[h]-salary-net;
    if(r.retailSupport&&homeCover)verify(homeCover===1&&!appointmentsInHome&&prior<15&&
     (!verifiedReturnOrder||priorHunger>0),'support household');
+   if(personal)personal(h,prior,salary,cost);
    const balance=prior+salary+net;
    verify(nat(prior)&&nat(cash[h]+cost)&&benefits[h]%2===0&&
     (!benefits[h]||balance<200&&cash[h]+cost<=201),'wallet or return');

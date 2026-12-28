@@ -14,6 +14,7 @@ import {openNationalWorkday} from './national-workday.mjs';
 import {censusStore} from './national-store.mjs';
 import {nationalLayout} from './national-layout.mjs';
 import {simulateDistrict} from './national-kernel.mjs';
+import {beginPockets,settlePockets} from './national-pockets.mjs';
 import {incomeMetrics,readInsurance,settleInsurance,finishIncome} from './national-income.mjs';
 import {foodMetrics,kitchenMetrics} from './national-dining.mjs';
 import {auditDistrict,summarizeAudits} from './national-household-audit.mjs';
@@ -29,12 +30,14 @@ function insuranceNet(code){
 // later payments and orders can be checked against the new receipts.
 function repriceCover(book,state,before){
  const {careers,events,flags,report,receipts}=state;
+ const payees=new Uint8Array(flags.length);
  const old=receipts.insurance,insurance=new Uint16Array(old.length);
  for(let rank=0;rank<book.capacity;rank++){
   const worker=(careers.relief[rank]||careers.holders[rank])-1;
   if(worker<0||!(flags[worker]&workedFlag))continue;
   const wage=industries[book.sector[rank]].jobs[book.role[rank]].pay;
-  insurance[upper(book.families,worker)-1]+=wage*(events[worker]&16?2:1);
+  payees[worker]=wage*(events[worker]&16?2:1);
+  insurance[upper(book.families,worker)-1]+=payees[worker];
  }
  assert.equal(insurance.reduce((n,x)=>n+x,0),report.earned);
  const cash=before.cash.map((v,h)=>v+insurance[h]),queue=cash.slice();
@@ -47,6 +50,10 @@ function repriceCover(book,state,before){
  }
  assert.equal(before.cash.reduce((n,x)=>n+x,0),report.openingCash);
  Object.assign(receipts,{insurance,periodIncome});
+ // This fixture changes the starting funds as well as contributions.
+ // Recompute all personal amounts from the adjusted opening at upgrade.
+ receipts.openPockets=beginPockets(book,null,before.cash);
+ assert.equal(settlePockets(book,before.cash,state.cash,receipts,payees),report.earned);
  report.periodIncome=finishIncome(receipts);
  for(const key of incomeMetrics)report[key]=report.places.reduce((n,p)=>n+p[key],0);
 }
@@ -109,6 +116,11 @@ test('audit every resident, household and unit from two isolated, committed dist
   // recipients of this settlement. Every opening and closing total,
   // the number of recipients and the old two-coin bound still match.
   const {benefits,periodIncome,insurance}=receipts;
+  const secondAdult=receipts.openPockets.findIndex(v=>v>0);
+  assert.ok(secondAdult>=0);
+  corrupt(receipts.openPockets,secondAdult,receipts.openPockets[secondAdult]+1,/personal payroll/);
+  corrupt(receipts.pockets,secondAdult,receipts.pockets[secondAdult]+1,/personal payroll/);
+  corrupt(receipts,'pockets',null,/personal payroll/);
   corrupt(receipts,'periodIncome',undefined,/income vectors/);
   corrupt(receipts,'insurance',undefined,/income vectors/);
   corrupt(report,'incomeDays',2,/income vectors/);

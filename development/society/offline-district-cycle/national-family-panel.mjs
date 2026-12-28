@@ -99,7 +99,12 @@ function mount(mountFollow,read=(...args)=>fetch(...args)){
    b.onclick=()=>seek(p.shopAt);
   }
   if(p.pocket!=null)show(job,'p',p.ageGroup==='minor'?'未成年人的开销由本户承担。':
-   '本人成年份额 · 日初 '+fmt(p.openingPocket)+' → 日末 '+fmt(p.pocket)+' 联邦币（已计入家庭余额）');
+   (p.personal?'本人余额 · 日初 ':'本人成年份额 · 日初 ')+fmt(p.openingPocket)+' → 日末 '+fmt(p.pocket)+' 联邦币（已计入家庭余额）');
+  if(p.personal){
+   const a=p.personal;
+   show(job,'p','应发工资 '+fmt(a.gross)+'，缴费 '+fmt(a.deduction)+'，本人实收 '+fmt(a.net)+' 联邦币。');
+   show(job,'p','养老金 '+fmt(a.pension)+'，补助 '+fmt(a.support)+'，返还 '+fmt(a.benefit)+'，分担家庭餐费 '+fmt(a.spent)+' 联邦币。');
+  }
   if(p.lunch){
    const b=show(job,'button',p.lunch==='work'?'查看单位午餐':'查看学校午餐');
    b.onclick=()=>seek(690);

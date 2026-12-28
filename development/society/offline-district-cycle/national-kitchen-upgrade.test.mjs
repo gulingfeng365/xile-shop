@@ -102,7 +102,7 @@ test('upgrading every prior v3+ edition never replays a settled district or chan
     // round-trip without shifting the other district's older byte layout.
     const pending=structuredClone(before);
     pending.report={...pending.report,...layout[1],policy,supplyDigest:plan.digest};
-    Object.assign(pending.receipts,{insurance:Uint16Array.of(1),periodIncome:Uint16Array.of(15),orders:Uint16Array.of(34),plates:Uint8Array.of(1,2),aid:Uint8Array.of(3)});
+    Object.assign(pending.receipts,{openPockets:Uint32Array.of(10),pockets:Uint32Array.of(15),insurance:Uint16Array.of(1),periodIncome:Uint16Array.of(15),orders:Uint16Array.of(34),plates:Uint8Array.of(1,2),aid:Uint8Array.of(3)});
     store.commit(layout[1],null,pending,plan);
     assert.equal(store.prepare(1).complete,true);
     assert.deepEqual(store.reports(1).reports.map(r=>r.policy),[old.report.policy,policy]);

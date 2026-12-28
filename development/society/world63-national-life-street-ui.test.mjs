@@ -605,3 +605,21 @@ test('pooled transfers pass through household cash once, local receipts may exce
   assert.equal(get('scene'),undefined);clear();
  }
 });
+
+test('individual earnings, retirement, contributions and each adult’s food share are distinct',async()=>{
+ const a=fixture(270),get=a.part;
+ const place={...dinnerStreet(),retired:3,pensions:18,incomeSupport:45,contributions:24,restaurantMeals:2,
+  mealVisits:[[1020,1,3,1,2,1],[1080,0,0,0,2,1]],mealSales:98,spent:109};
+ const h=pensionFamily(),[parent,,retiree]=h.members;
+ Object.assign(parent,{pocket:59,personal:{gross:20,deduction:3,net:17,support:5,benefit:3,pension:0,spent:16}});
+ Object.assign(retiree,{pocket:49,personal:{gross:0,deduction:0,net:0,support:5,benefit:2,pension:6,spent:14}});
+ const dispose=mountNationalLifeStreet(a.host,3,[place],async()=>h);
+ get('resident').value='1';await get('lookup').onclick();
+ assert.equal(a.parts('personal-pay').length,2);
+ assert.match(a.parts('personal-pay')[0].textContent,/应发 20.*缴费 3.*到账 17/);
+ assert.match(a.parts('personal-expenses')[1].textContent,/养老金 6.*分担餐费 14/);
+ parent.personal.net++;
+ await get('lookup').onclick();
+ assert.equal(get('budget'),undefined);assert.match(get('family-status').textContent,/未能核对/);
+ dispose();
+});

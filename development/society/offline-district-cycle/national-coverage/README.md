@@ -134,3 +134,10 @@ CITY_NATIONAL=1 NATIONAL_LIFE_HOST=1 NATIONAL_LIFE_DAYS=30 \
 [本地 workerd 逐日汇总](v16-workerd.json) 来自 af4bd18e 的 v16 独立构建。沿用上方原生命令，指定 v16 的首月 JSONL、月末核账及同版本构建，使用临时 R2。2,855.98 秒，1/1，无跳过。30 天每天 37 组，每组 8 区，累计 8,880 个区日。每天重复闭账并比对同一服务端摘要，月末再次重放。校验 12 处家庭边界和 23 次街面选取，私有响应不入库。
 
 服务端闭账对象和 SQLite 区存档的摘要覆盖内容不同，各自检验连续性，跨实现逐日对比在岗、出勤、零售代班、工资、消费和零餐人数，再核对月度收入分布。上方 v16 回归加本次复核共 18/18。覆盖本地隔离环境，未发布，沿用旧计价。
+
+## v17 工资和次日余额
+
+旧日表保留为历史对照。v17 在原日结中给实际工作者记个人工资，不在晚间把全家余额平均分走。开局或读入未分户的旧日末仅分一次原储备。以后前一天的日末个人余额就是次日期初。代班看实际出勤，轮休保留任职和未花余额。缴费按获得的工资分摊，养老金归退休者，已有补助和返还由成年人分担领取。晚餐和其他家庭餐食按可用余额分账，够留最小单位时优先保留，未成年人由本户承担。合计金额只算一份，原家庭总额等于所有个人余额之和。校验包括每位成年人的期初、工资、个人缴费、养老金、补助、返还、实际分担的费用及期末。此处为生活模型的旧计价，G4 新计价另见 [全国工资回读](https://github.com/gulingfeng365/xile-shop/blob/feat/xl5-macro/development/xl5/macro/evidence/payroll.md)。
+
+- 原内核、SQLite、可移植文件、Workerd 共用两列紧凑数据，只存本户非首位成人的期初与期末，首位成人通过家庭总额复核。现金没有复制到新账户。个人回执仅在原合成家庭的授权读取范围展示。
+- 本目录 CITY_NATIONAL=1 node --test --test-isolation=none national-{household-audit,history,period-audit,kitchen-upgrade}.test.mjs ../world63-national-life-{family,report,street-ui}.test.mjs，47 通过，1 项需月末存档。新增个人分账和界面回归 national-pockets.test.mjs、../world63-national-life-{family,street-ui}.test.mjs，26 通过，同一月末项待验。首日 SQLite 全 296 区通过期初、逐笔、汇总复核。10,106,196 人实发，1,685,249 人轮休，零餐 0。新构建根 8cf01e8a。完整月末和服务端单独验收。
