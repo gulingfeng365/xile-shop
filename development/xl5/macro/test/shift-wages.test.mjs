@@ -73,3 +73,26 @@ test('later month uses the next absolute game day, never a second copy of day on
   for(const n of [-30,1,29,31,Number.MAX_SAFE_INTEGER])assert.throws(()=>monthWages(table,1,n));
   assert.throws(()=>isolatedSnapshot('fixtures/pay-replay.mjs'));
 });
+
+test('90 original closes form three complete and distinct 30-day gross wage accruals',async()=>{
+  const {default:q}=await import('../evidence/shift-quarter.json',{with:{type:'json'}});
+  const {default:p}=await import('../evidence/paid-month.json',{with:{type:'json'}});
+  const {payPeriod}=await import('../fixtures/life-sample.mjs');
+  assert.equal(q.formal,false);assert.equal(q.unit,p.unit);assert.equal(q.calibration,p.calibration);
+  assert.equal(q.periods.length,3);assert.deepEqual(q.periods[0].days,p.days);
+  const seen=new Set();
+  for(const [i,m] of q.periods.entries()){
+    const period=payPeriod(i+1);
+    assert.equal(m.month,i+1);assert.equal(m.head,period.digest);assert.equal(m.source,period.revision);
+    assert.equal(m.days.length,30);assert.equal(m.days.at(-1).digest,period.digest);
+    for(const [j,d] of m.days.entries()){
+      assert.equal(d.day,period.offset+j+1);assert.match(d.digest,/^[0-9a-f]{64}$/);seen.add(d.digest);
+      assert.ok(d.people<=m.payees&&d.temporary<=d.people&&d.people<=d.paidShifts&&d.paidShifts<=2*d.people);
+      assert.ok(d.gross>=shiftPay(minimum,d.paidShifts)-d.people);
+    }
+    assert.equal(m.gross,m.days.reduce((n,d)=>n+d.gross,0));
+    assert.equal(m.shifts,m.days.reduce((n,d)=>n+d.paidShifts,0));
+  }
+  assert.equal(seen.size,90);assert.equal(q.shifts,1568595076);assert.equal(q.gross,27661527091655);
+  for(const k of ['gross','shifts'])assert.equal(q[k],q.periods.reduce((n,m)=>n+m[k],0));
+});

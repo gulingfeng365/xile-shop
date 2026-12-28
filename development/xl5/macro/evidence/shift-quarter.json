@@ -1,0 +1,849 @@
+{
+  "formal": false,
+  "unit": "cent-v2",
+  "calibration": "0523f66c4c7d7b49d6604ff8b61d81350c189adb",
+  "periods": [
+    {
+      "month": 1,
+      "source": "e2079f301b1678af46aedee978b15cb51c2a7fe7",
+      "head": "3e838a3277af64df1b42a0f0183271848ceb3a0e234ca86c3ed6de71662e832a",
+      "payees": 12531590,
+      "gross": 8709700571307,
+      "shifts": 492896104,
+      "days": [
+        {
+          "day": 1,
+          "gross": 282635683545,
+          "people": 10106196,
+          "paidShifts": 16069010,
+          "temporary": 0,
+          "legacyMajor": 234588816,
+          "digest": "dab9f77da16e58a3d7e47e3094e394e7c79be257ae9ed3e9c702fb9e86d84927"
+        },
+        {
+          "day": 2,
+          "gross": 254340225651,
+          "people": 10667633,
+          "paidShifts": 14201790,
+          "temporary": 0,
+          "legacyMajor": 207018390,
+          "digest": "8474049ac5494d15bcafcbfe66108d7e2c6c936911c54c82ecca9ae8583e3245"
+        },
+        {
+          "day": 3,
+          "gross": 282472717713,
+          "people": 10662863,
+          "paidShifts": 16045180,
+          "temporary": 0,
+          "legacyMajor": 233868312,
+          "digest": "057297c9908290bf0f70ffc52b226303e81ced52eefa2d1355adb02301fdce72"
+        },
+        {
+          "day": 4,
+          "gross": 255017264935,
+          "people": 10669671,
+          "paidShifts": 14246793,
+          "temporary": 0,
+          "legacyMajor": 207621046,
+          "digest": "ce0692126707944ef0203a7743469861d1676e190e303f86f2ae3b5a3a207b62"
+        },
+        {
+          "day": 5,
+          "gross": 288134964125,
+          "people": 10665417,
+          "paidShifts": 16372141,
+          "temporary": 738,
+          "legacyMajor": 238593990,
+          "digest": "e64ae1c329a9020e272524fe97f1c13c4ae457aee5c1308249bf9d8a23e572f5"
+        },
+        {
+          "day": 6,
+          "gross": 258208423648,
+          "people": 10669724,
+          "paidShifts": 14453867,
+          "temporary": 25,
+          "legacyMajor": 210553836,
+          "digest": "ca80b5a1ccbe1956053ba2d1c42fdad88047eb426445b83b000c51f19fb9ace5"
+        },
+        {
+          "day": 7,
+          "gross": 295369253610,
+          "people": 10670690,
+          "paidShifts": 16795784,
+          "temporary": 2526,
+          "legacyMajor": 244670960,
+          "digest": "ebab37fc4946ea7c7c73126cee446f59253c920fa7b7d75d580cb21985f38734"
+        },
+        {
+          "day": 8,
+          "gross": 249782210274,
+          "people": 10666440,
+          "paidShifts": 13986117,
+          "temporary": 0,
+          "legacyMajor": 203650466,
+          "digest": "6bcf0cebb4e9044019657d98e3fd3e0b7e6d4b5a7d2196c69c73969316aa8065"
+        },
+        {
+          "day": 9,
+          "gross": 302388882156,
+          "people": 10711297,
+          "paidShifts": 17180198,
+          "temporary": 5120,
+          "legacyMajor": 250517178,
+          "digest": "cffde59d6f4d9aafcb996724a27ba7f3c4ca684e6f5f628e9537c73c42dbbf76"
+        },
+        {
+          "day": 10,
+          "gross": 256914811293,
+          "people": 10704338,
+          "paidShifts": 14420476,
+          "temporary": 650,
+          "legacyMajor": 210019842,
+          "digest": "e15da3449951273a15db8d56808f7c4d3016f85f67442b089bcfa9afc6243502"
+        },
+        {
+          "day": 11,
+          "gross": 302945687040,
+          "people": 10718155,
+          "paidShifts": 17200866,
+          "temporary": 3403,
+          "legacyMajor": 250685012,
+          "digest": "e26eb9b40737f0838506abcbf82cc923b541264d022bf0537ac034c756d95708"
+        },
+        {
+          "day": 12,
+          "gross": 271229630925,
+          "people": 10710792,
+          "paidShifts": 15269017,
+          "temporary": 858,
+          "legacyMajor": 222258898,
+          "digest": "8137882df941478e889ace86c309bc43d05c0e266b703855584b4a90dbd9203a"
+        },
+        {
+          "day": 13,
+          "gross": 303154061977,
+          "people": 10716931,
+          "paidShifts": 17215687,
+          "temporary": 1484,
+          "legacyMajor": 250759144,
+          "digest": "87bad6c9c1d71a21675ea29c39140e0c1f31f2d080e4bf418e1efea24db9a7cd"
+        },
+        {
+          "day": 14,
+          "gross": 280429241329,
+          "people": 10716849,
+          "paidShifts": 15810551,
+          "temporary": 2896,
+          "legacyMajor": 229996964,
+          "digest": "5e211ed4436e4f5130d9d6da750e08d6f8a1ff2a7e32a98deb10dfd5e860151c"
+        },
+        {
+          "day": 15,
+          "gross": 299059801361,
+          "people": 10713110,
+          "paidShifts": 16982130,
+          "temporary": 1097,
+          "legacyMajor": 247196892,
+          "digest": "66f18475684ceb61e7944cab3001a3afafbbdd955fb6830127318cb7f83894d2"
+        },
+        {
+          "day": 16,
+          "gross": 289590456302,
+          "people": 10720425,
+          "paidShifts": 16351070,
+          "temporary": 3286,
+          "legacyMajor": 237792018,
+          "digest": "dd27387db8fd48afae3478cf4a7dfce98d78fe8d115d2d88302c344438689b40"
+        },
+        {
+          "day": 17,
+          "gross": 300019938716,
+          "people": 10711040,
+          "paidShifts": 17052019,
+          "temporary": 531,
+          "legacyMajor": 248069926,
+          "digest": "540c7a1fa9a979a2b1396d2328ed7055d70c0955ec7586862b43ab76b93c5a1c"
+        },
+        {
+          "day": 18,
+          "gross": 289515632537,
+          "people": 10718535,
+          "paidShifts": 16349798,
+          "temporary": 1927,
+          "legacyMajor": 237605882,
+          "digest": "d0ab1d10e21cb78b93c01ef3398efc2d25fa8cddfcbba5c4ef53c2c66d1719ee"
+        },
+        {
+          "day": 19,
+          "gross": 307372486330,
+          "people": 10711529,
+          "paidShifts": 17476569,
+          "temporary": 88,
+          "legacyMajor": 254232592,
+          "digest": "8c81d327925aec29eefa60a17e9e82cfa53130e593312fa8618aa1b92ff597a2"
+        },
+        {
+          "day": 20,
+          "gross": 289860581088,
+          "people": 10716172,
+          "paidShifts": 16372904,
+          "temporary": 0,
+          "legacyMajor": 237822682,
+          "digest": "a4dc2e8fd2610f1c4245282b58e2c19ecf362a2951deb5e45b2d7eb161ef22a0"
+        },
+        {
+          "day": 21,
+          "gross": 315086639520,
+          "people": 10715120,
+          "paidShifts": 17917564,
+          "temporary": 660,
+          "legacyMajor": 260640366,
+          "digest": "9bd0c693641cca71d43f4d1d724c8ddf6067663f61fadc385de1382b78e0498c"
+        },
+        {
+          "day": 22,
+          "gross": 284532923626,
+          "people": 10712442,
+          "paidShifts": 16069297,
+          "temporary": 0,
+          "legacyMajor": 233250122,
+          "digest": "7a635e7c9b940c16b5eccadfbeda85e928d05190de14d7b53cd00c187fcb56c6"
+        },
+        {
+          "day": 23,
+          "gross": 317736408988,
+          "people": 10720847,
+          "paidShifts": 18073828,
+          "temporary": 3336,
+          "legacyMajor": 262864538,
+          "digest": "e2b4e5d2c475264a490bc5e2830089c3b424e518bf415a5c2ef43489e759ff34"
+        },
+        {
+          "day": 24,
+          "gross": 288701575568,
+          "people": 10712791,
+          "paidShifts": 16329543,
+          "temporary": 1959,
+          "legacyMajor": 236974374,
+          "digest": "d6ecb5dc5fe6d79213f21434e190553ab6fc75d022c9e19e690e717508b403c6"
+        },
+        {
+          "day": 25,
+          "gross": 315078805572,
+          "people": 10717706,
+          "paidShifts": 17911418,
+          "temporary": 833,
+          "legacyMajor": 260349696,
+          "digest": "98e03febb3e1ee6c163094d906cc3230453dc40ba4e6b83a0c15d3af38e106a3"
+        },
+        {
+          "day": 26,
+          "gross": 296086273377,
+          "people": 10711664,
+          "paidShifts": 16747598,
+          "temporary": 176,
+          "legacyMajor": 243102444,
+          "digest": "188f16d77f63c2ab48b1de1f94bfb18850f1e0c983487c324f6efdb4c993f7b9"
+        },
+        {
+          "day": 27,
+          "gross": 313416531324,
+          "people": 10716564,
+          "paidShifts": 17812071,
+          "temporary": 332,
+          "legacyMajor": 258787570,
+          "digest": "ab6f22db3f9aa530a74add5b2c61b61b0d8664f31f15ac1c75e81d9e06cdf6b8"
+        },
+        {
+          "day": 28,
+          "gross": 304215737198,
+          "people": 10714658,
+          "paidShifts": 17219211,
+          "temporary": 176,
+          "legacyMajor": 250025312,
+          "digest": "84481a55d11a09bf320ebd84cfdc6d7cf60dd0b4564d49225013832fb55d2432"
+        },
+        {
+          "day": 29,
+          "gross": 311369560259,
+          "people": 10712458,
+          "paidShifts": 17692134,
+          "temporary": 0,
+          "legacyMajor": 256955174,
+          "digest": "8cda86f3388791ea47b33e683d175ec7b4bb3c6c3fbf3743baa980c72fbcc495"
+        },
+        {
+          "day": 30,
+          "gross": 305034161320,
+          "people": 10718385,
+          "paidShifts": 17271473,
+          "temporary": 861,
+          "legacyMajor": 250743982,
+          "digest": "3e838a3277af64df1b42a0f0183271848ceb3a0e234ca86c3ed6de71662e832a"
+        }
+      ]
+    },
+    {
+      "month": 2,
+      "source": "42f117b00c918ee67505f3d7f9f4827f25e78ea7",
+      "head": "a4dfeb0ecf27ab6eb9ee521e2c9f95c3b97527262b52b2f6292cef99d8a24f8f",
+      "payees": 12503641,
+      "gross": 9421028531131,
+      "shifts": 534660734,
+      "days": [
+        {
+          "day": 31,
+          "gross": 312138284470,
+          "people": 10710952,
+          "paidShifts": 17746671,
+          "temporary": 105,
+          "legacyMajor": 257693094,
+          "digest": "f058d5285bd05cb1e06f24b0e014c43ba46d1c5f0f1a391c0271e7e47599ad88"
+        },
+        {
+          "day": 32,
+          "gross": 304570361292,
+          "people": 10716886,
+          "paidShifts": 17250442,
+          "temporary": 0,
+          "legacyMajor": 250333792,
+          "digest": "6df93fc675d34fbc822d60ea069882a1502e9f118e0bbadc28b2e3778fd9f6ac"
+        },
+        {
+          "day": 33,
+          "gross": 315947495163,
+          "people": 10712099,
+          "paidShifts": 17958679,
+          "temporary": 599,
+          "legacyMajor": 260843492,
+          "digest": "521731ea740cc231ddfe1e23a26843a54006fc7f6ef0e1215d60138b79a365bc"
+        },
+        {
+          "day": 34,
+          "gross": 303825188161,
+          "people": 10716238,
+          "paidShifts": 17205418,
+          "temporary": 0,
+          "legacyMajor": 249596792,
+          "digest": "c9e4ea1a7a34d98cf5bad51469a2579babadfe4c88922134561231a09fe6ec43"
+        },
+        {
+          "day": 35,
+          "gross": 321963796475,
+          "people": 10714486,
+          "paidShifts": 18296295,
+          "temporary": 0,
+          "legacyMajor": 265826310,
+          "digest": "336e7144f1d6fe13265b8b402ab1255e2992f329080649597ab43c2a68bf42c8"
+        },
+        {
+          "day": 36,
+          "gross": 302359396778,
+          "people": 10712462,
+          "paidShifts": 17122885,
+          "temporary": 0,
+          "legacyMajor": 248321790,
+          "digest": "63bfc5f0deb9aea84e7c64eb42d367ac1d3ea935693c2393ecdb5e9b88091744"
+        },
+        {
+          "day": 37,
+          "gross": 322342896299,
+          "people": 10717528,
+          "paidShifts": 18318203,
+          "temporary": 0,
+          "legacyMajor": 266136176,
+          "digest": "8110959cde3d74c7c26b241b434f86a2c3d6e58be326f86966ebb2187ff74647"
+        },
+        {
+          "day": 38,
+          "gross": 304482839321,
+          "people": 10710850,
+          "paidShifts": 17251142,
+          "temporary": 0,
+          "legacyMajor": 250175808,
+          "digest": "ea312457105b9106e23e78a3d9fca5e561a47014a249752d67e6e8845f657663"
+        },
+        {
+          "day": 39,
+          "gross": 319715064936,
+          "people": 10716891,
+          "paidShifts": 18168179,
+          "temporary": 0,
+          "legacyMajor": 263830422,
+          "digest": "6188cd5a649e34331c889fdcc41bbd784a09730d9874a0f6adc4131404d64177"
+        },
+        {
+          "day": 40,
+          "gross": 308547453556,
+          "people": 10712259,
+          "paidShifts": 17485707,
+          "temporary": 753,
+          "legacyMajor": 253686354,
+          "digest": "13fbf5bc3f4f132eba480980a4527c2be286565d66ef2d084b31f9d8dcd8de06"
+        },
+        {
+          "day": 41,
+          "gross": 317132174886,
+          "people": 10716431,
+          "paidShifts": 18017241,
+          "temporary": 190,
+          "legacyMajor": 261535288,
+          "digest": "dc052e8bec41d83f63012fdec8049f559e9283e8cb27b6fee84aed3a9fa7f23f"
+        },
+        {
+          "day": 42,
+          "gross": 309813396656,
+          "people": 10714488,
+          "paidShifts": 17554356,
+          "temporary": 0,
+          "legacyMajor": 254716426,
+          "digest": "73f7354ea59eada398a4342c49cb12b8362db8ddeeb255f3168a0dc175dbdeb8"
+        },
+        {
+          "day": 43,
+          "gross": 317465387516,
+          "people": 10712876,
+          "paidShifts": 18042011,
+          "temporary": 411,
+          "legacyMajor": 261861860,
+          "digest": "468757af8c2038ddf4acbf9f0bae12573aa0b8f266c5c23695654b7f4883179c"
+        },
+        {
+          "day": 44,
+          "gross": 309795656694,
+          "people": 10717531,
+          "paidShifts": 17560266,
+          "temporary": 0,
+          "legacyMajor": 254799220,
+          "digest": "146f8bc542b7917700f3391208de7935a0f070afba9f593900d38942697ccd81"
+        },
+        {
+          "day": 45,
+          "gross": 319377701382,
+          "people": 10711147,
+          "paidShifts": 18155421,
+          "temporary": 295,
+          "legacyMajor": 263510258,
+          "digest": "046cf0bdd0ff703b88a701943b85cc39c2e2fdf044c36972ede72d87db2fd00c"
+        },
+        {
+          "day": 46,
+          "gross": 309028398703,
+          "people": 10717140,
+          "paidShifts": 17517313,
+          "temporary": 246,
+          "legacyMajor": 254095572,
+          "digest": "57b96878e91b309c032c2b273548407079578134e2ad5b014d43b58fac58bd5b"
+        },
+        {
+          "day": 47,
+          "gross": 318823922022,
+          "people": 10711507,
+          "paidShifts": 18111274,
+          "temporary": 0,
+          "legacyMajor": 262902730,
+          "digest": "dd1c6542b5fac8856cc8c38f85856d6dd5c3246b61b419aafd8d8d69496083ad"
+        },
+        {
+          "day": 48,
+          "gross": 309211447135,
+          "people": 10716241,
+          "paidShifts": 17532899,
+          "temporary": 0,
+          "legacyMajor": 254264578,
+          "digest": "b69d0cd00843092385c968b89539c97716435e69fd7adb51b54a2dededc920d1"
+        },
+        {
+          "day": 49,
+          "gross": 323333193615,
+          "people": 10714490,
+          "paidShifts": 18359059,
+          "temporary": 0,
+          "legacyMajor": 266610906,
+          "digest": "9550a6fa19b6e932db78a55b811b77013ee663f5e0081abdced8dcbfcc9d9fc5"
+        },
+        {
+          "day": 50,
+          "gross": 308497125404,
+          "people": 10712467,
+          "paidShifts": 17496483,
+          "temporary": 0,
+          "legacyMajor": 253686976,
+          "digest": "a2b1a8b351467dce5f1c23eaa5d064cc0551899d33150fa79eb3f8d3ff343745"
+        },
+        {
+          "day": 51,
+          "gross": 322207871251,
+          "people": 10717533,
+          "paidShifts": 18291824,
+          "temporary": 0,
+          "legacyMajor": 265608664,
+          "digest": "9533f4d86b16847e3e9e3bcd99557274cae30d7365e1ed6334bca5ced2402a2c"
+        },
+        {
+          "day": 52,
+          "gross": 310163593839,
+          "people": 10710854,
+          "paidShifts": 17601495,
+          "temporary": 0,
+          "legacyMajor": 255218242,
+          "digest": "9b70cdc2c65127b9cc71ca041f5b53c2678b481372ca89499cbd62aa3ce3c6f2"
+        },
+        {
+          "day": 53,
+          "gross": 319086655767,
+          "people": 10716895,
+          "paidShifts": 18117722,
+          "temporary": 0,
+          "legacyMajor": 262968592,
+          "digest": "5ee251e61eca95d317a4c4925c8a5fe54f6d6f043905b70ff1a976b4f05e0382"
+        },
+        {
+          "day": 54,
+          "gross": 312696234132,
+          "people": 10711588,
+          "paidShifts": 17739324,
+          "temporary": 81,
+          "legacyMajor": 257318750,
+          "digest": "15d7f9a3f7ec7c49fe9654e2dd44258c6e7fa74afc4893f844f646d79357d82c"
+        },
+        {
+          "day": 55,
+          "gross": 321279998907,
+          "people": 10716506,
+          "paidShifts": 18248874,
+          "temporary": 264,
+          "legacyMajor": 264846902,
+          "digest": "60ec7a9a349f0be457a6e2f2cbc9243d481eb9affa4bd54873452b68c04f0eb5"
+        },
+        {
+          "day": 56,
+          "gross": 312657706474,
+          "people": 10714490,
+          "paidShifts": 17724985,
+          "temporary": 0,
+          "legacyMajor": 257141132,
+          "digest": "8c161a24375b097f743445e922bff3e32b82c890269ef13933bb19d7ec791df9"
+        },
+        {
+          "day": 57,
+          "gross": 318275292046,
+          "people": 10712467,
+          "paidShifts": 18084436,
+          "temporary": 0,
+          "legacyMajor": 262379898,
+          "digest": "d0d3a67f33084f4c39dfc493f7ee38e8d18e7e3f66ffbf1b599ecee75809e8c6"
+        },
+        {
+          "day": 58,
+          "gross": 313771907720,
+          "people": 10717566,
+          "paidShifts": 17791621,
+          "temporary": 33,
+          "legacyMajor": 258135450,
+          "digest": "f7b261d53684280b7f3a6271868fd00b15ff254873df0ba9d031d3ab54e38a3a"
+        },
+        {
+          "day": 59,
+          "gross": 319220637944,
+          "people": 10710854,
+          "paidShifts": 18140754,
+          "temporary": 0,
+          "legacyMajor": 263199364,
+          "digest": "858cd270c18046b2140e328a4ae6a9eba5e01982f12f66fc7150eea453194d4d"
+        },
+        {
+          "day": 60,
+          "gross": 313297452587,
+          "people": 10717561,
+          "paidShifts": 17769755,
+          "temporary": 665,
+          "legacyMajor": 257758240,
+          "digest": "a4dfeb0ecf27ab6eb9ee521e2c9f95c3b97527262b52b2f6292cef99d8a24f8f"
+        }
+      ]
+    },
+    {
+      "month": 3,
+      "source": "42f117b00c918ee67505f3d7f9f4827f25e78ea7",
+      "head": "bba16aa86d67f08e06f9e066fd2fdfb60806c8b0ef32785b21850f07901c0b92",
+      "payees": 12502235,
+      "gross": 9530797989217,
+      "shifts": 541038238,
+      "days": [
+        {
+          "day": 61,
+          "gross": 321607414544,
+          "people": 10711730,
+          "paidShifts": 18266416,
+          "temporary": 222,
+          "legacyMajor": 265128616,
+          "digest": "0cb52e1b09435c5fbe6e1c8e973a4833d2ad8b8d8f2c9410c2936a4e83a74f1d"
+        },
+        {
+          "day": 62,
+          "gross": 310634021470,
+          "people": 10716339,
+          "paidShifts": 17623772,
+          "temporary": 95,
+          "legacyMajor": 255530760,
+          "digest": "7b2bcd607ab43cd322966485585ae83a7e821c24f11232f0b3b36a46414adbe0"
+        },
+        {
+          "day": 63,
+          "gross": 323280415458,
+          "people": 10714491,
+          "paidShifts": 18352103,
+          "temporary": 0,
+          "legacyMajor": 266431596,
+          "digest": "fc07f511da38adc3301fe6e68e294062dd280b47893d85280c15324086b169fa"
+        },
+        {
+          "day": 64,
+          "gross": 310915077005,
+          "people": 10712469,
+          "paidShifts": 17643673,
+          "temporary": 0,
+          "legacyMajor": 255787720,
+          "digest": "3754523e0d42e2b8aea62975396d54e4f0897c821a74da02eae2393ffbe36fc2"
+        },
+        {
+          "day": 65,
+          "gross": 322701546072,
+          "people": 10717709,
+          "paidShifts": 18318924,
+          "temporary": 175,
+          "legacyMajor": 265952584,
+          "digest": "e8182fa28c5e35f020013f9c907deb36b72ba14e18556be6960ba0d496e60bd6"
+        },
+        {
+          "day": 66,
+          "gross": 312726749760,
+          "people": 10710856,
+          "paidShifts": 17751557,
+          "temporary": 0,
+          "legacyMajor": 257379248,
+          "digest": "aab4797c19fb9640b2938d2a659b107bab74de92299e085a99919a63828b0942"
+        },
+        {
+          "day": 67,
+          "gross": 319356079832,
+          "people": 10716897,
+          "paidShifts": 18133750,
+          "temporary": 0,
+          "legacyMajor": 263144416,
+          "digest": "1eb2be3fb3ae2a9f3eace1cc3aa4910bdde969acd276e6225cdf1f21a6d1373b"
+        },
+        {
+          "day": 68,
+          "gross": 313425206694,
+          "people": 10711679,
+          "paidShifts": 17787646,
+          "temporary": 170,
+          "legacyMajor": 257976366,
+          "digest": "0f8fc85c2c556991c0bbfceee316491b0a706fc97691cee7269a51bf1e059953"
+        },
+        {
+          "day": 69,
+          "gross": 321747646768,
+          "people": 10716244,
+          "paidShifts": 18276803,
+          "temporary": 0,
+          "legacyMajor": 265214104,
+          "digest": "f5a5b3b5ca8a7342234d7b5fefd03941ba1b69359fad68e76f65443e79eaf50a"
+        },
+        {
+          "day": 70,
+          "gross": 313459827978,
+          "people": 10714491,
+          "paidShifts": 17774422,
+          "temporary": 0,
+          "legacyMajor": 257828410,
+          "digest": "c4126551d32cc1f635d3983ae0eaa46c8ef1f128ce56a4384de6dadc59ae2a43"
+        },
+        {
+          "day": 71,
+          "gross": 322686489151,
+          "people": 10712469,
+          "paidShifts": 18334402,
+          "temporary": 0,
+          "legacyMajor": 266028808,
+          "digest": "2f931aae3fdbe2c8842b95b04f73092e6b3c400237b6e9a637a87927bf2a4da9"
+        },
+        {
+          "day": 72,
+          "gross": 313831890084,
+          "people": 10717534,
+          "paidShifts": 17793640,
+          "temporary": 0,
+          "legacyMajor": 258125782,
+          "digest": "30fff405007c28792278fdfc1488af85fcc1f3f9e05785b39c1d5cb4efb684ba"
+        },
+        {
+          "day": 73,
+          "gross": 320718534466,
+          "people": 10710856,
+          "paidShifts": 18226913,
+          "temporary": 0,
+          "legacyMajor": 264421196,
+          "digest": "7db97ee822cefc8c80cca367eb800c93f10247a4d053f6a252ed3bcd795fddd2"
+        },
+        {
+          "day": 74,
+          "gross": 313128974603,
+          "people": 10716897,
+          "paidShifts": 17763223,
+          "temporary": 0,
+          "legacyMajor": 257616046,
+          "digest": "d08c21c1ddcafea0fc995d578ce16ad0afb30170e9866e287afee0a273fc2ee3"
+        },
+        {
+          "day": 75,
+          "gross": 321677814156,
+          "people": 10711822,
+          "paidShifts": 18274228,
+          "temporary": 313,
+          "legacyMajor": 265196120,
+          "digest": "12d253c30168152ad2077e1bca72c0e4471aebf288ace823f99b284ff2badd83"
+        },
+        {
+          "day": 76,
+          "gross": 312443193891,
+          "people": 10716244,
+          "paidShifts": 17727897,
+          "temporary": 0,
+          "legacyMajor": 257023276,
+          "digest": "46c671959c418c4760d1f1035974ac38ef1fbdf6709fad3d22d33aa1bb96eb81"
+        },
+        {
+          "day": 77,
+          "gross": 323995388814,
+          "people": 10714493,
+          "paidShifts": 18394013,
+          "temporary": 0,
+          "legacyMajor": 267034564,
+          "digest": "0be969e4f804786da80d05ac0838d26b0f9130a3c4e3a897289eaa260301ac2a"
+        },
+        {
+          "day": 78,
+          "gross": 310771936884,
+          "people": 10712470,
+          "paidShifts": 17637640,
+          "temporary": 0,
+          "legacyMajor": 255660364,
+          "digest": "af00bfce92cf66bc006a7575db92fee2c2946ec1fcad48e47d6214459a7eb0aa"
+        },
+        {
+          "day": 79,
+          "gross": 323483277869,
+          "people": 10717536,
+          "paidShifts": 18362351,
+          "temporary": 0,
+          "legacyMajor": 266568606,
+          "digest": "688e215daee652ef330510d0c6614ab74fbd69343be3471eab2e0a91e61195e5"
+        },
+        {
+          "day": 80,
+          "gross": 313989059552,
+          "people": 10711078,
+          "paidShifts": 17830577,
+          "temporary": 220,
+          "legacyMajor": 258514946,
+          "digest": "0ca084c7fb5851563e7101b48e8c695dd892f11f07e712eece037f8e5be51b91"
+        },
+        {
+          "day": 81,
+          "gross": 322092342659,
+          "people": 10717202,
+          "paidShifts": 18287694,
+          "temporary": 303,
+          "legacyMajor": 265412546,
+          "digest": "2110ebbdb588ef02fa6499f2ac82a389edc5053c25d275996b647db5f638481c"
+        },
+        {
+          "day": 82,
+          "gross": 313561754062,
+          "people": 10711511,
+          "paidShifts": 17791834,
+          "temporary": 0,
+          "legacyMajor": 258006472,
+          "digest": "dbe27999cac15d4372f25435607376abcbe4cfb3e27cf6aa961290008a94565c"
+        },
+        {
+          "day": 83,
+          "gross": 321357883815,
+          "people": 10716756,
+          "paidShifts": 18250028,
+          "temporary": 511,
+          "legacyMajor": 264790684,
+          "digest": "44641420faa535d8e4922302b352fa1947e1d8329613b3cebe96c61abb163bfd"
+        },
+        {
+          "day": 84,
+          "gross": 317083630270,
+          "people": 10714493,
+          "paidShifts": 17986979,
+          "temporary": 0,
+          "legacyMajor": 260958532,
+          "digest": "0e90d897b850f36f421b5b090ca93e43992dcd6a8adee154c9539fbf7fbcc0ee"
+        },
+        {
+          "day": 85,
+          "gross": 320032402646,
+          "people": 10712470,
+          "paidShifts": 18177491,
+          "temporary": 0,
+          "legacyMajor": 263679902,
+          "digest": "7691e9ff1ac05ff26db15b56cbd48871c92383277a534599f6d0f6af00c35d0f"
+        },
+        {
+          "day": 86,
+          "gross": 316383356653,
+          "people": 10717536,
+          "paidShifts": 17946487,
+          "temporary": 0,
+          "legacyMajor": 260369272,
+          "digest": "23c8064b35de3d6448f15bf8b9a4cf751db5dd0edc2d543810948ec97c706557"
+        },
+        {
+          "day": 87,
+          "gross": 321551526333,
+          "people": 10710858,
+          "paidShifts": 18273775,
+          "temporary": 0,
+          "legacyMajor": 265094818,
+          "digest": "87964a378c9f2d4b9c2ac7f6a76df99e826de69ccf3b6538453e44ee1d9f1259"
+        },
+        {
+          "day": 88,
+          "gross": 315102192495,
+          "people": 10716899,
+          "paidShifts": 17880230,
+          "temporary": 0,
+          "legacyMajor": 259345648,
+          "digest": "96055ac2095db309f69c972ec6fd0d79943f240c19686a260c1d1b7e752f13ba"
+        },
+        {
+          "day": 89,
+          "gross": 321960867502,
+          "people": 10711511,
+          "paidShifts": 18280950,
+          "temporary": 0,
+          "legacyMajor": 265282820,
+          "digest": "173309a8cc74e47b60129e09eafc8076e70d13f1f9114acd738bef0ad609fd35"
+        },
+        {
+          "day": 90,
+          "gross": 315091487731,
+          "people": 10716527,
+          "paidShifts": 17888820,
+          "temporary": 282,
+          "legacyMajor": 259399364,
+          "digest": "bba16aa86d67f08e06f9e066fd2fdfb60806c8b0ef32785b21850f07901c0b92"
+        }
+      ]
+    }
+  ],
+  "gross": 27661527091655,
+  "shifts": 1568595076
+}

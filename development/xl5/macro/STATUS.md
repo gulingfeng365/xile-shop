@@ -243,3 +243,9 @@ CITY_NATIONAL=1 node fixtures/bank-market.mjs 全量，node --test --test-isolat
 接续 9fc3d58d。首月两组已用 13,227,834 户的期初现金约束 #26 下单，按实际成交清分，最后记薪资和转移。6,594,859 户动用积蓄，基本支出资金短缺为 0 户，未假定人人租房。每户余额只从上月结转，重复结算、篡改或换户拒绝。企业留存与全额投资组首月家庭结果摘要相同，未动用未发盈余。
 
 [口径、舍入差及命令](evidence/payroll.md)。CITY_NATIONAL=1 node fixtures/funded-quarter.mjs 读第一月临时档。node --test --test-isolation=none test/{funded-families,household-orders,household-cash,paid-households,paid-report,shift-wages}.test.mjs 17/17。次月和第三月仍在跑逐日出勤，长期资本预算对照另测。
+
+## P0-PLN · 完整三个月逐班应发 · 17:05 UTC
+
+接续 c66d607b。继承第 1 月已封账记录。第 2、3 月分别从上一期只读快照恢复，在原日程临时副本复算全部 296 区，每日逐户原审计、班次、代班、完成人数和摘要均与 #1316 对应窗口一致。耗时 1,366.747 秒和 1,351.378 秒，峰值 RSS 1,628,576 与 1,621,064 KiB。三期依次 12,531,590、12,503,641、12,502,235 名领薪者，合计 1,568,595,076 个带薪班，税前应发 276,615,270,916.55 联邦币。人数按月去重，不相加作独立劳动人数。只是应发核验，未声称后三个月全体银行入账。
+
+[90 日封账汇总](evidence/shift-quarter.json)。按 b4def21c 记录生成后，运行 CITY_NATIONAL=1 node fixtures/shift-quarter.mjs "$LIFE_REPO" "$MONTH1" "$MONTH2" "$MONTH3"。node --test --test-isolation=none test/{shift-wages,paid-report}.test.mjs 7/7。待接续三个月逐户消费、企业和期末现金交叉核对。
