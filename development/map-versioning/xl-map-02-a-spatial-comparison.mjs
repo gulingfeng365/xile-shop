@@ -61,7 +61,14 @@ export function createSpatialComparisonSource({directory,registryBinding,readMap
    await permit(scope,'bound',{bindingDigest,kind,objectId,declaredDistricts,phase:'after-read'});
    const current=await registryBinding.read({bindingDigest});
    if(!same(current.receipt,binding.receipt))fail('Bound candidate changed during overlay read');
-   const original=feature(old),candidate=feature(next);
+   const original=feature(old),candidate=feature(next),component=proof.componentMappings?.find(c=>c.kind===kind&&c.id===objectId);
+   if(component){
+     if(component.afterGeometryRevision!==next.geometryRevision||candidate.geometryKm.type!=='MultiPolygon'||component.componentCount!==candidate.geometryKm.coordinates.length||component.activationEligible!==false||
+       !Number.isFinite(component.componentAreaM2)||component.componentAreaM2<=0||component.geometryScope!=='owner-components-not-formal-union')fail('Bound component geometry proof mismatch');
+     candidate.geometryScope='owner-components-not-verified-union';candidate.componentAreaM2=component.componentAreaM2;
+     candidate.componentGeometryDigest=component.componentGeometryDigest;candidate.componentCount=component.componentCount;
+     candidate.formalTopologyVerified=false;
+   }
    return {scope:'bound-public-object-spatial-comparison-only',bindingDigest,objectId,kind,districtId:scope.districtId,
       beforePin:proof.beforePin,afterPin:proof.afterPin,originalArchiveDigest:proof.baseArchiveDigest,candidateArchiveDigest:proof.candidateArchiveDigest,
       currentCandidateReference:current.isCurrentCandidateReference,originalBoundary:aBoundary.boundary,candidateBoundary:bBoundary.boundary,

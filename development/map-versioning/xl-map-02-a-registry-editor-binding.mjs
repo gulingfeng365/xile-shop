@@ -8,6 +8,7 @@ import path from 'node:path';
 import {createHash} from 'node:crypto';
 import {openPublicRegistryArchive,verifyPublicRegistryArchive} from './xl-map-02-a-registry-archive.mjs';
 import {objectArchivePin} from './xl-map-02-a-object-delta.mjs';
+import {componentEvidenceStatus,candidateComponentPublicGeometry,candidateComponentAreaM2} from './xl-map-02-a-component-public.mjs';
 const hashBytes=x=>createHash('sha256').update(x).digest('hex');
 const hash=x=>hashBytes(JSON.stringify(x));
 const sha=x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x);
@@ -77,6 +78,7 @@ export function createCandidateRegistryEditorBridge({directory,lifecycle,journal
      for(const k of new Set([...a.keys(),...b.keys()]))if(!same(a.get(k),b.get(k)))actual.add(k);
    }
    if(!same(sorted(actual),sorted(expected)))fail('Unrelated public record changes in candidate archive');
+   const componentMappings=[];
    for(const m of mapping){
      if(!id(m.id)||!id(m.kind)||!sha(m.afterRecordDigest)||m.beforeRecordDigest!==null&&!sha(m.beforeRecordDigest))fail('Invalid public object mapping');
      const op=physical.find(o=>o.id===m.id);if(!op)fail('Mapping outside original object stage');
@@ -89,18 +91,33 @@ export function createCandidateRegistryEditorBridge({directory,lifecycle,journal
          const original=journal.readObject({snapshotDigest:evidence.receipt.rollbackSnapshotDigest,id:op.id});
          if(!original||!same(a.geometry.coordinates,original.geometry.stopBox))fail('Original stop-box rollback geometry mismatch');
        }
-     }
+     }else if(op.record.geometry.type==='owner-rectilinear-components'){
+       const g=op.record.geometry;
+       if(!evidence.receipt.componentSet||beforePin.revision!==afterPin.revision||beforePin.manifestDigest!==afterPin.manifestDigest||
+          !['building','development-site'].includes(m.kind)||!same(b.geometry,candidateComponentPublicGeometry(g))||
+          !b.claims.some(c=>c.evidenceStatus===componentEvidenceStatus))fail('Exact candidate component public geometry mismatch');
+       if(op.operation==='add-physical-candidate'&&a)fail('Candidate component ID would overwrite original public identity');
+       if(op.operation==='replace-physical-geometry'){
+         const original=journal.readObject({snapshotDigest:evidence.receipt.rollbackSnapshotDigest,id:op.id});
+         if(!original||!a)fail('Original component rollback identity missing');
+         const og=original.geometry,expected=og.type==='source-stop-box'?{type:'Rectangle',frame:'world-units',coordinates:og.stopBox}:
+            og.type==='owner-rectilinear-components'?candidateComponentPublicGeometry(og):null;
+         if(!expected||!same(a.geometry,expected)||!same(og.entrance,g.entrance))fail('Original component rollback geometry or entrance mismatch');
+       }
+       componentMappings.push({kind:m.kind,id:m.id,componentCount:g.components.length,componentGeometryDigest:g.componentGeometryDigest,componentAreaM2:candidateComponentAreaM2(g),
+         geometryScope:'owner-components-not-formal-union',afterGeometryRevision:b.geometryRevision,activationEligible:false});
+     }else if(b.claims.some(c=>c.evidenceStatus===componentEvidenceStatus))fail('Candidate component claim requires matching object-stage geometry');
    }
    // Verify complete archive content, including unchanged districts and
    // object buckets. Authority for non-stop-box physical geometry remains
    // with the original injected owner verifier below.
    verifyPublicRegistryArchive({directory,expectedArchiveDigest:proof.candidateArchiveDigest});
-   return {beforePin,afterPin,changedDistricts:changed,declaredDistricts:declared};
+   return {beforePin,afterPin,changedDistricts:changed,declaredDistricts:declared,...(componentMappings.length?{componentMappings}:{})};
  }
  async function recheck(proof,stage){
    const result=verifyDelta(stage,proof,proof.mappings);
    if(!same(result.beforePin,proof.beforePin)||!same(result.afterPin,proof.afterPin)||!same(result.changedDistricts,proof.changedDistricts)||
-     !same(result.declaredDistricts,proof.declaredDistricts)||stage.objectArchiveDigest!==proof.objectArchiveDigest||hash(stage.receipt)!==proof.stageReceiptDigest||
+     !same(result.declaredDistricts,proof.declaredDistricts)||!same(result.componentMappings??null,proof.componentMappings??null)||stage.objectArchiveDigest!==proof.objectArchiveDigest||hash(stage.receipt)!==proof.stageReceiptDigest||
      await verifyOwnerArchive({proof,evidence:stage,basePin:result.beforePin,candidatePin:result.afterPin})!==true)fail('Original candidate binding evidence rejected');
  }
  return Object.freeze({

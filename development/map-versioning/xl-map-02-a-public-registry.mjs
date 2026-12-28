@@ -3,12 +3,13 @@
 // the A admin snapshot. IDs are original names, never generated from geometry.
 import {createHash} from 'node:crypto';
 import {createMapManifestReader,measurePolygon} from './xl-map-02-a-manifest.mjs';
+import {componentEvidenceStatus} from './xl-map-02-a-component-public.mjs';
 const fail=m=>{throw Error(m)};
 const hash=x=>createHash('sha256').update(JSON.stringify(x),'utf8').digest('hex');
 const isId=x=>typeof x==='string'&&/^[A-Za-z0-9][A-Za-z0-9._:/-]{0,159}$/.test(x);
 const sha=x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x);
 const kinds=['admin-federal','admin-state','admin-city','admin-district','building','development-site','public-entrance','road-segment','bus-stop','metro-station','rail-station','airport-terminal','ferry-terminal','bus-curb'];
-const evidenceStatuses=['candidate-admin','source-map-geometry','source-map-marker','local-road-edge','source-route-catalogue','surveyed-curb'];
+const evidenceStatuses=['candidate-admin','source-map-geometry','source-map-marker','local-road-edge','source-route-catalogue','surveyed-curb',componentEvidenceStatus];
 const coverageKinds=['administrative-hierarchy','mapped-district','shared-load-dependency-only','source-vertex-only','unknown-district'];
 const categories=['administrative','residential','education','healthcare','retail','office','civic','industrial','transport','other','road','rail','air','water','bus','metro'];
 const exactKeys=(x,k)=>x&&typeof x==='object'&&!Array.isArray(x)&&Object.keys(x).sort().join('|')===[...k].sort().join('|');
@@ -35,6 +36,7 @@ function normalizeRecord(raw,districts){
    raw.districtIds.some(id=>!districts.has(id))||!raw.districtIds.length&&raw.districtCoverage!=='unknown-district')
    fail('Invalid public record scope or ID');
  const geometry=safeGeometry(raw.geometry);
+ if(raw.evidenceStatus===componentEvidenceStatus&&(!['building','development-site'].includes(raw.kind)||geometry?.type!=='MultiPolygon'||geometry.frame!=='world-units'))fail('Candidate component display claim requires exact world component geometry');
  return {id:raw.id,kind:raw.kind,category:raw.category,districtIds:[...raw.districtIds].sort(),geometry,
    geometryRevision:geometry===null?null:hash(geometry),districtCoverage:raw.districtCoverage,evidenceStatus:raw.evidenceStatus};
 }

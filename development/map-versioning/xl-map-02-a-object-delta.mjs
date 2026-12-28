@@ -16,6 +16,9 @@ const canonical=x=>{
   fail('Unsupported candidate data');
 };
 const digest=x=>createHash('sha256').update(canonical(x),'utf8').digest('hex');
+// Explicit canonical object-value digest for owner adapters. Distinct from
+// original registry JSON byte/geometry digests and from archive byte pins.
+export function shadowObjectValueDigest(value){return digest(value)}
 const byteDigest=x=>createHash('sha256').update(x,'utf8').digest('hex');
 const same=(a,b)=>digest(a)===digest(b);
 const sort=x=>[...x].sort();
