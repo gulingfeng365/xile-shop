@@ -65,10 +65,12 @@ export async function readVerifiedPlayerOffer(env,scope,{readApprovedDecision}={
  if(scope?.sourceKind!=='player'||typeof readApprovedDecision!=='function')return null;
  const decision=await readApprovedDecision(env,scope);
  const ctx=await approvedContext(env,scope,decision);
- if(!ctx||decision.consent!==true)return null;
+ if(!ctx||decision.offerApproved!==true||!['cash','bank'].includes(decision.payment))return null;
+ const uid=ctx.family.members.find(x=>x.ordinal===scope.ordinal)?.sourceKey;
+ if(!ref(uid)||decision.uid!==uid)return null;
  const offer=await completeOffer(ctx,scope,decision,decision);
  if(!offer)return null;
- return {...decision,...offer,sourceReceipt:decision.receipt};
+ return {...decision,...offer,uid,consent:false,personalConfirmation:false,sourceReceipt:decision.receipt};
 }
 export function bindFormalNpcDealerOpportunity(readApprovedDecision,office){
  if(office!==familyMarketOffice||typeof readApprovedDecision!=='function')return null;
