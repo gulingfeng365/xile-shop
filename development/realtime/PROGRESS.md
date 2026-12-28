@@ -67,3 +67,9 @@ LIFE-01/05/10 对 map、presence 与会话，S1–3；02/07 对库存、收银�
 - 仅在显式布尔开启、固定 HTTPS 同源，且原 authorizeWorld63 和 readPresenceAuthority 通过后，消费所有者提供的已确认会话、角色、地点、房间与车权。缺一关闭。分区按世界及完整房间楼层或原地图 256 米网格，连接和区域分别带代次。输入白名单不含坐标。每条消息上限 1024 字节，按连接和区域限速。断线超时、替换和撤销会清理。原 presence 仍唯一写入，输入只校验不应用。未改正式登录、地图、绑定、数据库。
 - `CITY_NATIONAL=1 node --test --test-isolation=none test/{region,gateway}.test.mjs` 6/6。原 sandbox 的 3 个账号经原 avatar 设置角色后用原 presence 安置。2 个 hall:2 双向可见，hall:3 无可见同伴。600 条输入，新增 SQL 写入 0。复验失效登录、来源、授权、限流、异常数字、超长、过时代次和序号、重连、租约、开关。首轮夹具错误合并了大小写 Cookie，随后仅创建账号无实体被权限拒绝，修正夹具并保留原校验。
 - LIFE-05/10 仅协议及原登录隔离验证。允许进房、有效租约和撤权由夹具注入，未接现网服务。MASS/RT 及负载沿用上表待测。下一步隔离部署 WebSocketPair 与区域对象、浏览器连接、断线及显示回退。
+
+## S1 · 隔离 Worker · 13:22 UTC
+
+- 承接 e08d9ca8。src/worker.mjs 以私有绑定接收白名单字段，复验分区对象 ID，不转发 Cookie。复用原登录，消耗原服务授予的短期区域访问权，支持按连接句柄撤销和整区关停。最后一人断线停表。fixtures/{local-edge,miniflare}.mjs 仅在本机分配临时绑定并禁止外网，原授权服务由本地原登录夹具提供。
+- `CITY_NATIONAL=1 XLRT_REAL=1 MINIFLARE_PACKAGE=<miniflare绝对入口> node --test --test-isolation=none test/worker.test.mjs`，Miniflare 4.20260730.0、esbuild 0.25.12。本轮包 15,968 字节，SHA-256 9c262f54871e733efbafbce4c1ba456daf1d53a09c9359ec1edf89c6b738cd91。1/1，Workerd 用例 4.81 秒。实走 2 个分区 Durable Object 与 WebSocketPair、3 个隔离账号、6 次鉴权含 1 次缺失 Cookie。异源在鉴权前拒绝，同层互见、异层无残影，重复序号、超长、恢复、双设备替换、ping/pong 均按预期，SQL 新增写入 0。
+- LIFE-05/10 增加本机长连接证据。无官方绑定或正式门禁，未减 HTTP、未开线上开关。其余映射不变。下一步验证客户端全量后显示、缺帧、退避重连和回退。
