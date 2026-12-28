@@ -321,3 +321,9 @@ CITY_NATIONAL=1 node --test --test-isolation=none test/{public-floor,plaza,inter
 src/{public-floor,interest,density}.mjs 与 fixtures/load/host.mjs 增加原区域可选的匿名合格计数。显式启用 mergeTiles 的公开街面到 320 人起将 10 米人群格合为 20 米，低于 192 人退出。两档保留同一批近身角色、10 米近场索引、全部直接互动及其优先级，计数扣除本人和所有独立人物。场地非共用、乘客、跨代、不同房间、撤权与中途离开均退回逐人过滤。没有变更协议字段、业务人数、命中、通行或正式服务。关闭该选项可回到原格。
 
 CITY_NATIONAL=1 node --test --test-isolation=none test/{public-floor,plaza,interest,region,pressure}.test.mjs 22/22，含八次不同人数的双向切换，每格人数和方向核对。XLRT_REAL=1 下原 test/map-crowd.test.mjs Chromium 1/1，原合成画布的千人、300 人及散场复验，未作为新档的千连接证据。下一步对照同一档位的广播耗时、下行量、峰值与握手超时。
+
+## S5 · LIFE-02/10、MASS-04/08/10 跨城对照与稳态 · 19:15 UTC
+
+接续 8621fb1c。[混合样本](evidence/load/MIXED.md)保留原 ed8553d5 短测。日常 92 笔、聚集 100 笔均有原银行与库存核验。聚集时 22 次 HTTP 未正常返回，另收到 3 次重复核对回复。同城 32 笔和异城 68 笔分别核对，异城步行 P95 449ms，不能认定热点不影响其他城市。fixtures/load/summary.mjs 对四个阶段分别核验订单、收款、扣款、库存、恢复、其他城市和人数。不可核对或私密输入拒绝归档。
+
+[2 人分散 30 分钟](evidence/load/REPORT.md#分散稳态)为原 9ee1511e 完整回环，保留原短号和摘要，462 个文件与该提交逐项一致。全员步行 P95 109ms，转向到配对客户端 P95 162ms，未记录画面，0 超时，结束 2 人在线，无残留。node --test --test-isolation=none test/load-summary.test.mjs 6/6，含缺单、错账、错投、未决和来源反例。程序与业务接线没有改动，可移除本次验证工具回退。下一步收集 50/200 人稳态与 8621fb1c 三份 5 分钟样本。

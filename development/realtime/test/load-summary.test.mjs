@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {gunzipSync} from 'node:zlib';
-import {summary,unpack,rows} from '../fixtures/load/summary.mjs';
+import {summary,unpack,rows,mixRows} from '../fixtures/load/summary.mjs';
 
 const at=name=>new URL('../evidence/load/'+name+'.json.gz',import.meta.url);
 test('all seven five-minute pre-fix processes are retained, failures and incomplete turn counters stay explicit',()=>{
@@ -56,4 +56,46 @@ test('hot reruns keep each session, count all reanchors and retain latency failu
  assert.equal(q.observations[1].nearWalk.p95,217);
  assert.deepEqual(q.flags,['walking','driving','remote-data']);
  assert.ok(readFileSync(new URL('../evidence/load/REPORT.md',import.meta.url),'utf8').includes(rows(list)));
+});
+
+test('orders, original receipts and control-city failures stay separate from display and HTTP success',()=>{
+ const list=unpack(at('mixed-initial'));
+ const [daily,meeting]=list;
+ assert.deepEqual(list.map(q=>q.commerce.sent),[92,100]);
+ assert.deepEqual(list.map(q=>q.commerce.authority),[92,100]);
+ assert.deepEqual(list.map(q=>q.commerce.settled),[92,100]);
+ assert.deepEqual(list.map(q=>q.commerce.amount),[1380,1500]);
+ assert.equal(meeting.commerce.httpErrors,22);
+ assert.equal(meeting.commerce.misrouted,0);
+ assert.equal(meeting.commerce.duplicates,3);
+ assert.equal(meeting.commerce.orders.filter(r=>r.city==='crossCity').reduce((s,r)=>s+r.settled,0),68);
+ assert.equal(daily.commerce.orders.filter(r=>r.city==='crossCity').some(r=>r.sent),false);
+ assert.equal(meeting.observations[1].otherTurn.p95,663);
+ for(const flag of ['coverage','disconnect','control-delay','crowd','transaction-error'])assert.ok(meeting.flags.includes(flag));
+ const report=readFileSync(new URL('../evidence/load/MIXED.md',import.meta.url),'utf8');
+ for(const view of [mixRows(list),rows(list)])assert.ok(report.includes(view));
+ const trial=()=>JSON.parse(gunzipSync(readFileSync(at('mixed-initial'))))[1];
+ const lost=trial();lost.client.commerce.stats.during.local.pending++;
+ assert.throws(()=>summary(lost),/transaction coverage/);
+ const copy=trial();copy.server.commerce.shops[0].receipts++;
+ assert.throws(()=>summary(copy),/owner imbalance/);
+ const wrong=trial();wrong.client.commerce.misrouted++;
+ assert.ok(summary(wrong).flags.includes('business'));
+ const active=trial();active.server.commerce.pending++;
+ assert.ok(summary(active).flags.includes('unresolved'));
+ const empty=trial();delete empty.server.commerce;
+ assert.throws(()=>summary(empty),/missing business/);
+});
+test('steady records retain the original short hash and a verified source anchor',()=>{
+ const list=unpack(at('steady-spread'));
+ const first=JSON.parse(gunzipSync(readFileSync(at('steady-spread'))))[0];
+ assert.equal(first.sourceVerification.recordedRevision,'9ee1511e');
+ assert.equal(first.sourceVerification.files,462);
+ assert.equal(list[0].seconds,1800);
+ assert.equal(list[0].observations[1].nearWalk.p95,109);
+ assert.equal(list[0].observations[1].turn.p95,162);
+ assert.equal(list[0].online,2);
+ assert.ok(readFileSync(new URL('../evidence/load/REPORT.md',import.meta.url),'utf8').includes(rows(list)));
+ first.revision='0'.repeat(40);
+ assert.throws(()=>summary(first),/source verification/);
 });
