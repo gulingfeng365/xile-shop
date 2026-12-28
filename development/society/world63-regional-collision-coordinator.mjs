@@ -1,3 +1,4 @@
+import {beginObservation,commitObservation} from './world63-regional-writers.mjs';
 // Independent server-only candidate. No public route, no migration or
 // fabricated completeness. Existing formal motion/registered parking prove
 // partial occupancy only. Missing all-source fence proof denies clearance.
@@ -56,7 +57,7 @@ function flatten(frames){
 }
 const fenceProofKeys=['verified','sameTransactionalDatabase','allWritersFenced','sourceCategories','proofHash'];
 const validFence=p=>strict(p,fenceProofKeys)&&p.verified===true&&p.sameTransactionalDatabase===true&&p.allWritersFenced===true&&eq(p.sourceCategories,regionalSourceCategories)&&H(p.proofHash);
-export function createRegionalCollisionCoordinator({readMotionContext,readProcessedClock,verifyFrameSources,readInstalledFenceProof,verifyMotionOwner,projectRegisteredParkedHull,now=Date.now}={}){
+export function createRegionalCollisionCoordinator({collectSourceFrames,readMotionContext,readProcessedClock,verifyFrameSources,readInstalledFenceProof,verifyMotionOwner,projectRegisteredParkedHull,now=Date.now}={}){
  const issued=new WeakMap();
  async function context(env,scope,observerUid,rect){if(!env?.XILE_DB?.batch||!validScope(scope)||!K(observerUid)||!validRect(rect)||typeof readMotionContext!=='function'||typeof readProcessedClock!=='function')return null;
   const [ctx,clock]=await Promise.all([readMotionContext(env,observerUid),readProcessedClock(env)]);
@@ -78,14 +79,37 @@ export function createRegionalCollisionCoordinator({readMotionContext,readProces
    return {source:'verified-regional-partial-observation-v1',complete:false,lease:null,claim,cellKeys:c.tiles.map(x=>x.cellKey),canonicalHeadCount:heads.length,verifiedParkedSubsetCount:hulls.length,ordinaryPresenceHintCount:hints.length,unknownCategories:['ordinary-street','private-commercial-moving','public-transit','registered-parked-complete-roster','closures-signals-complete-sweeps'],sourceDigest:await sha([heads,hulls,hints]),writes:0,rightsAuthority:false};
   }catch{return null}
  }
- async function publishFrames(env,{frames,rect,observerUid},authority){
+ // Acquire the read token before asking the six authoritative sources.
+ // Only the internal collector may atomically advance their watermarks.
+ async function observeAndPublish(env,{scope,rect,observerUid},authority){
+  if(authority!==regionalCollisionOwner||typeof collectSourceFrames!=='function')return {ok:false,code:'source-owner-required'};
+  try{
+   ({scope,rect}=deepFreeze(structuredClone({scope,rect})));
+   const c=await context(env,scope,observerUid,rect),pin=await installed(env);
+   if(!c||!pin)return {ok:false,code:'incomplete-region-or-writer-fence'};
+   const db=env.XILE_DB,tiles=deepFreeze(c.tiles),token=await beginObservation(db,scope,tiles);
+   const frames=await collectSourceFrames(env,{scope,tiles,rect,observerUid});
+   if(!Array.isArray(frames)||!same(frames[0]?.scope,scope,keys)||env.XILE_DB!==db)
+    return {ok:false,code:'source-scope-changed'};
+   return publish(env,{frames,rect,observerUid},authority,{token,proofHash:pin.proofHash,db});
+  }catch{return {ok:false,code:'observation-unavailable'}}
+ }
+ const publishFrames=(env,input,authority)=>publish(env,input,authority,null);
+ async function publish(env,{frames,rect,observerUid},authority,observation){
   if(authority!==regionalCollisionOwner||!Array.isArray(frames)||!frames.length||frames.length>MAX_CELLS||!frames.every(validFrame)||!unique(frames.map(x=>x.cellKey))||typeof verifyFrameSources!=='function')return {ok:false,code:'invalid-frame-set'};
-  try{const f=frames[0];if(f.throughRealMs>now())return {ok:false,code:'future-frame'};const c=await context(env,f.scope,observerUid,rect),pin=await installed(env);if(!c||!pin||!eq(sort(frames.map(x=>x.cellKey)),sort(c.tiles.map(x=>x.cellKey)))||frames.some(x=>!same(x.scope,f.scope,keys)||!same(x,f,['fromRealMs','throughRealMs','fromMotionMs','motionMs'])||!eq(x.bounds,c.tiles.find(t=>t.cellKey===x.cellKey)?.bounds)))return {ok:false,code:'incomplete-region-or-writer-fence'};
+  try{
+   frames=deepFreeze(structuredClone(frames));rect=structuredClone(rect);
+   const f=frames[0];if(f.throughRealMs>now()||observation&&now()-f.throughRealMs>MAX_MS)return {ok:false,code:'future-frame'};const c=await context(env,f.scope,observerUid,rect),pin=await installed(env);if(!c||!pin||!eq(sort(frames.map(x=>x.cellKey)),sort(c.tiles.map(x=>x.cellKey)))||frames.some(x=>!same(x.scope,f.scope,keys)||!same(x,f,['fromRealMs','throughRealMs','fromMotionMs','motionMs'])||!eq(x.bounds,c.tiles.find(t=>t.cellKey===x.cellKey)?.bounds)))return {ok:false,code:'incomplete-region-or-writer-fence'};
    if(!await verifyFrameSources(env,frames,{scope:f.scope,rect,cellKeys:sort(frames.map(x=>x.cellKey)),fenceProof:pin}))return {ok:false,code:'source-watermarks-unverified'};
    const j=await Promise.all(frames.map(async x=>({...x,frameHash:await sha(x)}))),db=env.XILE_DB;
    const rows=j.map(x=>db.prepare(insertFrame).bind(x.scope.epochId,x.scope.epochAt,x.cellKey,x.scope.city,x.scope.topologyHash,x.bounds[0],x.bounds[2],x.bounds[1],x.bounds[3],x.scope.worldVersion,x.scope.worldMs,x.scope.clockRevision,x.fromRealMs,x.throughRealMs,x.fromMotionMs,x.motionMs,x.expectedRevision,x.expectedRevision+1,x.frameHash,JSON.stringify(frames.find(f=>f.cellKey===x.cellKey))));
-   // 20 columns, D1 atomic batch. No partial cross-cell publication.
-   const result=await db.batch(rows);if(!Array.isArray(result)||result.length!==j.length||result.some(x=>x?.success===false))return {ok:false,code:'frame-commit-unknown',noResubmit:true};return {ok:true,committedFrames:j.length,frameHashes:j.map(x=>x.frameHash)};
+   if(observation){
+    if(observation.db!==db||observation.proofHash!==pin.proofHash||now()-f.throughRealMs>MAX_MS)
+     return {ok:false,code:'observation-changed'};
+    rows.unshift(...commitObservation(db,observation.token,frames));
+   }
+   // Atomic batch includes every cell, every source and the read guard.
+   const result=await db.batch(rows);if(!Array.isArray(result)||result.length!==rows.length||result.some(x=>x?.success===false))return {ok:false,code:'frame-commit-unknown',noResubmit:true};return {ok:true,committedFrames:j.length,frameHashes:j.map(x=>x.frameHash)};
   }catch{return {ok:false,code:'frame-commit-unknown-or-conflict',noResubmit:true}}
  }
  async function readFrames(env,claim,cells,rect){const rows=(await env.XILE_DB.prepare(frameSQL).bind(claim.epochId,claim.epochAt,JSON.stringify(cells)).all()).results;if(!Array.isArray(rows)||rows.length!==cells.length)return null;const frames=[],refs=[];
@@ -116,5 +140,5 @@ export function createRegionalCollisionCoordinator({readMotionContext,readProces
   }catch{return {ok:false,code:'motion-result-unknown-or-conflict',noResubmit:true}}
  }
  async function cancelLease(env,evidence,authority){if(authority!==regionalCollisionOwner||!issued.has(evidence))return false;try{await env.XILE_DB.prepare("INSERT INTO world63_region_lease_outcome_v1 VALUES(?,'cancelled',NULL,NULL,?)").bind(evidence.lease.id,now()).run();return true}catch{return false}}
- return Object.freeze({observedPartial,publishFrames,readRegionalCoverage,verifyRegionalCoverage,verifyRegionalLease,commitFormalMotion,cancelLease});
+ return Object.freeze({observedPartial,observeAndPublish,publishFrames,readRegionalCoverage,verifyRegionalCoverage,verifyRegionalLease,commitFormalMotion,cancelLease});
 }

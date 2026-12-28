@@ -53,16 +53,73 @@ function touched(rule,event){
 }
 
 export function regionalWriterDDL(){
- const sql=[];
+ // Reserve a read generation per active cell BEFORE consulting any source.
+ // Writers also invalidate the first observation, before any frame exists.
+ const sql=[`CREATE TABLE world63_region_observation_v1(
+  epoch_id TEXT NOT NULL,epoch_at INTEGER NOT NULL,cell_key TEXT NOT NULL,
+  min_x INTEGER NOT NULL,max_x INTEGER NOT NULL,min_y INTEGER NOT NULL,max_y INTEGER NOT NULL,
+  token TEXT NOT NULL,valid INTEGER NOT NULL CHECK(valid IN(0,1)),
+  PRIMARY KEY(epoch_id,epoch_at,cell_key))`,
+  `CREATE INDEX world63_region_pending_v1 ON world63_region_observation_v1(valid,min_x,max_x,min_y,max_y)`,
+  `CREATE TRIGGER world63_region_observe_motion_v1 AFTER INSERT ON world63_formal_motion_receipts BEGIN
+    UPDATE world63_region_observation_v1 SET valid=0 WHERE valid=1
+     AND epoch_id=NEW.epoch_id AND epoch_at=NEW.epoch_at
+     AND min_x<=max(NEW.x0,NEW.x)+14 AND max_x>=min(NEW.x0,NEW.x)-14
+     AND min_y<=max(NEW.y0,NEW.y)+14 AND max_y>=min(NEW.y0,NEW.y)-14;
+   END`];
  for(const rule of rules)for(const event of ['INSERT','UPDATE','DELETE']){
   const categories=rule.categories.map(c=>"'"+c+"'").join(',');
   // Changing a valid watermark invokes #1016's lease guard and invalidates
   // its frame head in this same transaction. An active lease aborts the batch.
   sql.push(`CREATE TRIGGER world63_writer_${rule.table}_${event.toLowerCase()}_v1
    BEFORE ${event} ON ${rule.table} BEGIN
+    UPDATE world63_region_observation_v1 SET valid=0 WHERE valid=1 AND ${touched(rule,event)};
     UPDATE world63_region_source_watermark_v1 SET valid=0
     WHERE valid=1 AND category IN (${categories}) AND ${touched(rule,event)};
    END`);
  }
  return sql;
+}
+
+// Called by the coordinator after resolving real tile bounds. An overlapping
+// collector supersedes the prior token. Failed reads leave no valid frame.
+export async function beginObservation(db,scope,tiles){
+ const token=crypto.randomUUID();
+ const reserve=db.prepare(`INSERT INTO world63_region_observation_v1 VALUES(?,?,?,?,?,?,?,?,1)
+  ON CONFLICT(epoch_id,epoch_at,cell_key) DO UPDATE SET token=excluded.token,valid=1,
+  min_x=excluded.min_x,max_x=excluded.max_x,min_y=excluded.min_y,max_y=excluded.max_y`);
+ const result=await db.batch(tiles.map(({cellKey,bounds:b})=>reserve.bind(
+  scope.epochId,scope.epochAt,cellKey,b[0],b[2],b[1],b[3],token)));
+ if(result?.length!==tiles.length||result.some(r=>!r.success))throw Error('observation unavailable');
+ return token;
+}
+
+export function commitObservation(db,token,frames){
+ const rows=[];
+ for(const f of frames){
+  const {scope:s,bounds:b}=f;
+  // The CHECK constraint aborts the entire D1 batch on a lost observation.
+  // The watermark subquery rejects a missing observation via NOT NULL valid.
+  rows.push(db.prepare(`UPDATE world63_region_observation_v1
+   SET valid=CASE WHEN token=? AND valid=1 THEN 0 ELSE -1 END
+   WHERE epoch_id=? AND epoch_at=? AND cell_key=?`).bind(token,s.epochId,s.epochAt,f.cellKey));
+  for(const source of f.sources){
+   rows.push(db.prepare(`INSERT INTO world63_region_source_watermark_v1 VALUES(
+    ?,?,?,?, ?,?,?,?, (SELECT 1 FROM world63_region_observation_v1 WHERE token=? AND epoch_id=? AND epoch_at=? AND cell_key=? AND valid=0),
+    ?,?,?,?, ?,?,?,?,?, ?,?,?,?)
+    ON CONFLICT(epoch_id,epoch_at,cell_key,category) DO UPDATE SET
+     source_owner=excluded.source_owner,source_revision=excluded.source_revision,
+     receipt_id=excluded.receipt_id,source_digest=excluded.source_digest,valid=1,
+     min_x=excluded.min_x,max_x=excluded.max_x,min_y=excluded.min_y,max_y=excluded.max_y,
+     city=excluded.city,topology_hash=excluded.topology_hash,world_version=excluded.world_version,
+     world_ms=excluded.world_ms,clock_revision=excluded.clock_revision,
+     from_real_ms=excluded.from_real_ms,through_real_ms=excluded.through_real_ms,
+     from_motion_ms=excluded.from_motion_ms,motion_ms=excluded.motion_ms`).bind(
+    s.epochId,s.epochAt,f.cellKey,source.category,source.sourceOwner,source.sourceRevision,
+    source.receiptId,source.sourceDigest,token,s.epochId,s.epochAt,f.cellKey,
+    b[0],b[2],b[1],b[3],s.city,s.topologyHash,s.worldVersion,s.worldMs,s.clockRevision,
+    f.fromRealMs,f.throughRealMs,f.fromMotionMs,f.motionMs));
+  }
+ }
+ return rows;
 }

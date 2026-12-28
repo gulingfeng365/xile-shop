@@ -60,8 +60,14 @@ test('native D1: actual formal receipt and registered park partial proof; comple
  // Explicitly synthetic fixture other-category writers. Demonstrates same-D1
  // fencing mechanics, never asserts real bus/ambient source completeness.
  await raw.batch([raw.prepare(`CREATE TRIGGER fixture_writer_fence BEFORE INSERT ON fixture_writer_event BEGIN SELECT RAISE(ABORT,'fixture source leased') WHERE EXISTS(SELECT 1 FROM json_each(NEW.touched) j JOIN world63_region_lease_cell_v1 c ON c.cell_key=j.value AND c.epoch_id=NEW.epoch_id AND c.epoch_at=NEW.epoch_at JOIN world63_region_lease_v1 l USING(lease_id) LEFT JOIN world63_region_lease_outcome_v1 o USING(lease_id) WHERE o.lease_id IS NULL AND l.expires_real_ms>CAST((julianday('now')-2440587.5)*86400000 AS INTEGER)); END`),raw.prepare(`CREATE TRIGGER fixture_writer_invalidate AFTER INSERT ON fixture_writer_event BEGIN UPDATE world63_region_frame_head_v1 SET valid=0 WHERE epoch_id=NEW.epoch_id AND epoch_at=NEW.epoch_at AND cell_key IN (SELECT value FROM json_each(NEW.touched)); END`)]);
+ let race=false;
  let installed=false,sourceChecks=0,contextChanges=false,receiptProof=true;
- const coordinator=createRegionalCollisionCoordinator({readMotionContext:async(_,u)=>({source:'formal-motion-context-v1',uid:u,epochId,epochAt,worldVersion,processedMs:worldMs,topologyHash:contextChanges?'b'.repeat(64):topologyHash,clockRunning:true,map,resolveCity:()=>0}),readProcessedClock:async()=>({source:'formal-committed-processed-clock-v1',ok:true,paused:false,readyForActualActivities:true,epochId,epochAt,worldVersion,processedWorldMs:worldMs,clockRevision:4}),
+ const coordinator=createRegionalCollisionCoordinator({
+  collectSourceFrames:async()=>{
+   const collected=refreshFrames(await makeFrames(claim));
+   if(race)await run("UPDATE society_presence SET x=x+1 WHERE actor=?",uid);
+   return collected;
+  },readMotionContext:async(_,u)=>({source:'formal-motion-context-v1',uid:u,epochId,epochAt,worldVersion,processedMs:worldMs,topologyHash:contextChanges?'b'.repeat(64):topologyHash,clockRunning:true,map,resolveCity:()=>0}),readProcessedClock:async()=>({source:'formal-committed-processed-clock-v1',ok:true,paused:false,readyForActualActivities:true,epochId,epochAt,worldVersion,processedWorldMs:worldMs,clockRevision:4}),
  readInstalledFenceProof:async()=>installed?{verified:true,sameTransactionalDatabase:true,allWritersFenced:true,sourceCategories:categories,proofHash:'b'.repeat(64)}:null,
  verifyFrameSources:async(_,frames)=>{sourceChecks++;const expected=frames.flatMap(f=>f.sources),ids=expected.map(s=>s.receiptId),rows=await all('SELECT * FROM fixture_sources WHERE id IN (SELECT value FROM json_each(?))',JSON.stringify(ids));return rows.length===expected.length&&expected.every(s=>rows.some(r=>r.id===s.receiptId&&r.owner===s.sourceOwner&&r.revision===s.sourceRevision&&r.digest===s.sourceDigest))},
  verifyMotionOwner:async()=>receiptProof,projectRegisteredParkedHull:async(r,ctx,rect)=>{const c=JSON.parse(r.car),p=c.vehicleParking.pose;return legalRegisteredPark(ctx.map,c,p)&&p.x>=rect[0]&&p.x<=rect[2]&&p.y>=rect[1]&&p.y<=rect[3]?{...roadVehicleFootprint({...p,style:fleet[c.model][4]}),level:'surface'}:null}});
@@ -78,12 +84,18 @@ test('native D1: actual formal receipt and registered park partial proof; comple
 
  let frames=await makeFrames(claim);assert.equal((await coordinator.publishFrames(env,{frames,rect,observerUid:uid},A)).ok,false);
  installed=true;assert.equal((await coordinator.publishFrames(env,{frames:frames.map(f=>({...f,sources:f.sources.slice(0,5)})),rect,observerUid:uid},A)).ok,false);
+ race=true;
+ assert.equal((await coordinator.observeAndPublish(env,{scope,rect,observerUid:uid},A)).ok,false);
+ assert.equal((await first('SELECT count(*) n FROM world63_region_source_watermark_v1')).n,0);
+ race=false;
  frames=refreshFrames(frames);await writeWatermarks(frames);
  // Even if the stale external proof callback still says yes, an intervening
  // actual source watermark invalidation must deny the frame in SQL.
  await run("UPDATE world63_region_source_watermark_v1 SET valid=0 WHERE epoch_id=? AND epoch_at=? AND cell_key=? AND category='ordinary-street'",epochId,epochAt,frames[0].cellKey);
  assert.equal((await coordinator.publishFrames(env,{frames,rect,observerUid:uid},A)).ok,false);assert.equal((await first('SELECT count(*) n FROM world63_region_frame_head_v1')).n,0);
- frames=refreshFrames(await makeFrames(claim));await writeWatermarks(frames);assert.equal((await coordinator.publishFrames(env,{frames,rect,observerUid:uid},A)).ok,true);console.log('fixture frame published lag',Date.now()-claim.throughRealMs);
+ const published=await coordinator.observeAndPublish(env,{scope,rect,observerUid:uid},A);
+ assert.equal(published.ok,true,JSON.stringify(published));
+ frames=(await all('SELECT frame_json FROM world63_region_frame_event_v1 ORDER BY cell_key')).map(r=>JSON.parse(r.frame_json));
  if(process.env.REGIONAL_NATIVE_ATOMIC_ONLY==='1'){
   const rs=await all('SELECT cell_key,revision,frame_hash FROM world63_region_frame_head_v1 ORDER BY cell_key'),refs=rs.map(x=>[x.cell_key,x.revision,x.frame_hash]),at=Date.now();
   const a=(id,f)=>sql('INSERT INTO world63_region_lease_v1 VALUES(?,?,?,?,?,?,?,?,?,?,?)',id,epochId,epochAt,digest(claim),f,JSON.stringify(claim),JSON.stringify(refs),JSON.stringify(rect),'b'.repeat(64),at,at+2000);

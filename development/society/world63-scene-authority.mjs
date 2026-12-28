@@ -1,32 +1,77 @@
 import {authorizeWorld63} from './world63-auth-entry.mjs';
 import {readAuthority,checkAuthority} from './authority-read.mjs';
-import {readState} from './storage.mjs';
-import {readWorld63Epoch} from './world63-visual-return.mjs';
 import {dualPhaseV1} from './world-clock-contract.mjs';
-import {validWorld63} from './world63-boundary.mjs';
 
 const fail=code=>Object.freeze({ok:false,code});
 const validId=value=>typeof value==='string'&&value.length>0&&value.length<=128&&!/\s/.test(value);
 
-// Private consumer context for proofs derived from the shared server simulation.
-// This is not a position proof, receipt or a write route. Opening the map or
-// uploading presence never creates a CID. A future transaction must still
-// recheck its own proof, epoch and world-version CAS when writing.
+// Keep the formal admission predicate (all 63 cities, 12 sectors each),
+// but fetch only the requested actor, immutable epoch and head in one D1
+// statement. Do not materialize every person or NPC for each physical frame.
+const headSQL=`WITH RECURSIVE scene_head AS MATERIALIZED (
+ SELECT version,body,json_extract(body,'$.format') AS format,
+  json_extract(body,'$.now') AS processed
+ FROM society_world WHERE singleton=1
+), scene_slots(n) AS (SELECT 0 UNION ALL SELECT n+1 FROM scene_slots WHERE n<755), scene_epoch AS (
+ SELECT request_id,command,world_ms FROM society_receipts
+ WHERE actor='' AND delta=0 AND (
+  (request_id='national-initial-world.formal.v1' AND version=1) OR
+  (request_id='national-initial-world.formal.v2' AND version=2))
+ ORDER BY version DESC LIMIT 1
+), scene_actor AS MATERIALIZED (
+ SELECT CASE WHEN h.format=2 THEN
+  (SELECT body FROM society_entities WHERE kind='people' AND entity_id=?1)
+ ELSE (SELECT value FROM json_each(h.body,'$.people') WHERE key=?1) END AS person
+ FROM scene_head h
+)
+SELECT h.version,h.processed,e.request_id AS epoch_id,e.command AS epoch_command,
+ e.world_ms AS epoch_at,
+ CASE WHEN h.format=2 THEN (
+  SELECT count(*) FROM scene_slots s CROSS JOIN society_entities f
+   ON f.kind='firms' AND f.entity_id=CAST(s.n AS TEXT)
+  WHERE 1
+   AND json_type(f.body,'$.city') IN ('integer','real')
+   AND json_type(f.body,'$.sector') IN ('integer','real')
+   AND json_extract(f.body,'$.city')=s.n/12
+   AND json_extract(f.body,'$.sector')=s.n%12
+ ) ELSE CASE WHEN json_type(h.body,'$.firms')='array' THEN (
+  SELECT count(*) FROM json_each(h.body,'$.firms') f
+  WHERE f.key BETWEEN 0 AND 755 AND f.type='object'
+   AND json_type(f.value,'$.city') IN ('integer','real')
+   AND json_type(f.value,'$.sector') IN ('integer','real')
+   AND json_extract(f.value,'$.city')=CAST(f.key AS INTEGER)/12
+   AND json_extract(f.value,'$.sector')=CAST(f.key AS INTEGER)%12
+ ) ELSE 0 END END AS firm_count,
+ json_type(a.person) AS person_type,
+ json_type(a.person,'$.cid') AS cid_type,json_extract(a.person,'$.cid') AS cid,
+ json_type(a.person,'$.generation') AS generation_type,
+ json_extract(a.person,'$.generation') AS generation,
+ json_type(a.person,'$.deceased') AS deceased_type,
+ json_extract(a.person,'$.lifeStatus') AS life_status,
+ json_extract(a.person,'$.incident.stage') AS incident_stage
+FROM scene_head h CROSS JOIN scene_actor a LEFT JOIN scene_epoch e ON 1=1`;
+
+const natural=n=>Number.isSafeInteger(n)&&n>=0;
+const sameHead=(a,b)=>a&&b&&Object.keys(a).every(k=>Object.is(a[k],b[k]))&&
+ Object.keys(a).length===Object.keys(b).length;
+const epochOf=head=>head?.epoch_command==='initial-national-world'&&
+ validId(head.epoch_id)&&natural(head.epoch_at);
+const readHead=(db,uid)=>db.prepare(headSQL).bind(uid).first();
+
 export async function readWorld63SceneAuthority(request,env){
  let uid;
  try{uid=await authorizeWorld63(request,env)}catch{return fail('identity-unavailable')}
  if(typeof uid!=='string')return fail(uid?.status===401?'sign-in-required':'identity-unavailable');
- let epoch,finalEpoch,head,first;
+ let head,first;
  try{
   first=await readAuthority(env,uid);
   if(!first.ok)return fail(first.code);
   const permission=checkAuthority(first);
   if(!permission.ok)return fail(permission.code);
-  if(!Number.isSafeInteger(first.clock.revision))return fail('clock-revision-required');
-  epoch=await readWorld63Epoch(env.XILE_DB);
-  if(!epoch)return fail('epoch-required');
-  head=await readState(env.XILE_DB);
-  finalEpoch=await readWorld63Epoch(env.XILE_DB);
+  if(!natural(first.clock.revision))return fail('clock-revision-required');
+  head=await readHead(env.XILE_DB,uid);
+  if(!head)return fail('state-changed');
+  if(!epochOf(head))return fail('epoch-required');
   const current=await authorizeWorld63(request,env);
   if(current!==uid)return fail('session-changed');
   const last=await readAuthority(env,uid);
@@ -35,21 +80,24 @@ export async function readWorld63SceneAuthority(request,env){
      last.clock.protocol!==first.clock.protocol||last.clock.rate!==first.clock.rate||
      last.clock.worldMs<first.clock.worldMs||last.clock.motionMs<first.clock.motionMs)
    return fail('clock-changed');
-  if(last.world.version!==head.version||last.world.processedMs!==head.state?.now)
-   return fail('state-changed');
+  // Re-read just the same authority fields after the external clock check:
+  // fail even if an actor record changes without an accompanying head revision.
+  const finalHead=await readHead(env.XILE_DB,uid);
+  if(await authorizeWorld63(request,env)!==uid)return fail('session-changed');
+  if(!sameHead(head,finalHead)||last.world.version!==head.version||
+     last.world.processedMs!==head.processed||first.world.version!==head.version||
+     first.world.processedMs!==head.processed)return fail('state-changed');
  }catch{return fail('state-unavailable')}
- if(!finalEpoch||epoch.request_id!==finalEpoch.request_id||epoch.world_ms!==finalEpoch.world_ms||
-    first.world.version!==head.version||first.world.processedMs!==head.state?.now)
-  return fail('state-changed');
- if(!validWorld63(head.state))return fail('state-invalid');
- const person=Object.hasOwn(head.state.people??{},uid)?head.state.people[uid]:null;
- if(!person)return fail('character-required');
- const generation=person.generation??1;
- if(!validId(person.cid)||!Number.isSafeInteger(generation)||generation<1)return fail('character-unbound');
- if(person.deceased===true||person.lifeStatus==='deceased'||person.incident?.stage==='dead')
+ if(head.firm_count!==63*12)return fail('state-invalid');
+ if(head.person_type!=='object')return fail('character-required');
+ const generation=head.generation??1;
+ if(head.cid_type!=='text'||!validId(head.cid)||
+    ![null,'null','integer','real'].includes(head.generation_type)||
+    !Number.isSafeInteger(generation)||generation<1)return fail('character-unbound');
+ if(head.deceased_type==='true'||head.life_status==='deceased'||head.incident_stage==='dead')
   return fail('character-unavailable');
- return Object.freeze({ok:true,actor:Object.freeze({uid,cid:person.cid,generation}),
-  epoch:Object.freeze({id:epoch.request_id,at:epoch.world_ms}),
+ return Object.freeze({ok:true,actor:Object.freeze({uid,cid:head.cid,generation}),
+  epoch:Object.freeze({id:head.epoch_id,at:head.epoch_at}),
   clock:Object.freeze({worldMs:first.clock.worldMs,revision:first.clock.revision,rate:first.clock.rate,paused:false,
    ...(first.clock.protocol===dualPhaseV1?{protocol:dualPhaseV1,motionMs:first.clock.motionMs}:{})}),
   expectedVersion:first.world.version});

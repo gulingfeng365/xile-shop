@@ -1,3 +1,4 @@
+import {readConfirmedPassengerLoad} from './world63-passenger-authority.mjs';
 import {readClock} from './worker.mjs';
 import {dualPhaseV1} from './world-clock-contract.mjs';
 import {readWorld63Epoch} from './world63-visual-return.mjs';
@@ -17,13 +18,16 @@ import {occupiedLanding,pedestrianVehicleBlocked} from '../../site/city2d-traffi
 import {completeCoverage,citySeatInventory} from './world63-bus-inventory.mjs';
 import {sessionActor} from './world63-shared-confirmed-bus-seat.mjs';
 import {readSceneFrame} from './world63-scene-authority.mjs';
-import {readConfirmedPassengerLoad} from './world63-passenger-authority.mjs';
+import {isolatedFirstPlacement} from './world63-isolated-first-placement.mjs';
 
 const natural=n=>Number.isSafeInteger(n)&&n>=0;
 const validBody=b=>b&&[b.x,b.y,b.c,b.s,b.halfLength,b.halfWidth].every(Number.isFinite)&&
  Math.abs(b.c*b.c+b.s*b.s-1)<.0001&&b.halfLength>0&&b.halfWidth>0;
 const bodyOf=v=>({...roadVehicleFootprint(v),kind:v.bus?'bus':'car',level:'surface',route:v.route});
-const ground=w=>w.busGroundRevision?.()??0;
+// A new immutable road layer is fully re-surveyed. Every route pose must still
+// match the approved timetable geometry before an old seat can resume. Counts
+// of unrelated roadworks in other towns are not a seat or foot topology.
+const ground=w=>(w.busGroundRevision?.()??0)-(w.municipalInitialGroundDelta??0);
 const epoch=f=>f.epoch.id+':'+f.epoch.at;
 const denied=code=>({ok:false,code});
 const stamp=(f,surface)=>[f.clock.revision,f.expectedVersion,f.clock.worldMs,f.clock.motionMs,surface.version];
@@ -39,7 +43,11 @@ function loadLine(world,line,cache){
 }
 // Compile once per stable ground revision. A cold survey may be expensive:
 // the external scheduler owns initialization, never a player action.
-export function serverCityFleet({world,db,numbers,readSurface}){
+export function serverCityFleet({world,db,numbers,readSurface,actorScope=null}){
+ if(actorScope!==null&&(!actorScope||typeof actorScope.uid!=='string'||!actorScope.uid||
+   typeof actorScope.cid!=='string'||!actorScope.cid||!natural(actorScope.generation)||actorScope.generation<1))return null;
+ const only=actorScope===null?null:Object.freeze({...actorScope});
+ const allowed=a=>!only||a?.uid===only.uid&&a.cid===only.cid&&a.generation===only.generation;
  if(!world||!db||typeof readSurface!=='function'||!Array.isArray(numbers)||!numbers.length||
   numbers.some(n=>!Number.isInteger(n)||!apricotLines[n-1])||new Set(numbers).size!==numbers.length)return null;
  const revision=ground(world),tables=[],byRoute=new Map(),cache=new Map();
@@ -130,6 +138,7 @@ export function serverCityFleet({world,db,numbers,readSurface}){
   if(env?.XILE_DB!==db||typeof key!=='string'||!byRoute.has(key))return denied('invalid-service');
   const f=await readSceneFrame(req,env);
   if(!f.ok)return f;
+  if(!allowed(f.actor))return denied('actor-not-authorized');
   return captureFrame(f,key,write);
  }
  async function captureFrame(f,key,write,verify){
@@ -201,7 +210,10 @@ export function serverCityFleet({world,db,numbers,readSurface}){
   try{
    const a=await sessionActor(req,env);
    if(!a.ok)return a;
+   if(!allowed(a))return denied('actor-not-authorized');
    if(!natural(a.clock.motionMs))return denied('motion-clock-required');
+   if(world.currentMunicipalRoads&&!await world.currentMunicipalRoads({epoch:a.worldEpoch,worldVersion:a.expectedVersion,
+    ...a.clock}))return denied('road-ground-changed');
    return await fn(req,env,a,key,guard);
   }catch{return denied('seat-operation-unavailable')}
  };
@@ -228,7 +240,25 @@ export function serverCityFleet({world,db,numbers,readSurface}){
   return !occupiedLanding(bodies,to.x,to.y)&&!pedestrianVehicleBlocked(bodies,from.x,from.y,to.x,to.y)&&stillCurrent(req,env,a);
  };
  const walk=op=>privateAction(async(req,env,a,intent)=>{
-  const motion=streetMotion({db,world,digest:await geometry,clearPath:clearPath(req,env)});
+  const staticFirst=op==='place'?isolatedFirstPlacement(env):null;
+  let exclusiveFirst=false;
+  const clear=staticFirst?async(actor,from,to)=>{
+   // This capability exists only inside the exclusive, closed single-role
+   // owner. Its proof covers the birth footprint at ALL schedule phases;
+   // no historical/completed dynamic frame is invented or reused.
+   if(from.x!==to.x||from.y!==to.y||!await staticFirst(actor,from))return clearPath(req,env)(actor,from,to);
+   const current=await sessionActor(req,env);
+   if(!current.ok||current.uid!==actor.uid||current.cid!==actor.cid||current.generation!==actor.generation||
+      current.worldEpoch!==actor.worldEpoch||current.expectedVersion!==actor.expectedVersion||
+      current.clock.revision!==actor.clock.revision||current.clock.protocol!==actor.clock.protocol||
+      current.clock.rate!==actor.clock.rate||current.clock.paused||current.clock.worldMs<actor.clock.worldMs||
+      current.clock.motionMs<actor.clock.motionMs||ground(world)!==revision)return false;
+   if(Math.abs(current.clock.worldMs-actor.clock.worldMs-
+     (current.clock.motionMs-actor.clock.motionMs)*current.clock.rate)>current.clock.rate+1)return false;
+   exclusiveFirst=true;
+   return true;
+  }:clearPath(req,env);
+  const motion=streetMotion({db,world,digest:await geometry,clearPath:clear,exclusiveFirst:()=>exclusiveFirst});
   return motion[op](db,a,intent);
  });
  const board=privateAction(async(req,env,a,key,guard)=>{
@@ -445,8 +475,16 @@ export function serverCityFleet({world,db,numbers,readSurface}){
     JOIN world63_bus_motion m ON m.lease=r.lease_id AND m.receipt=r.boarding_receipt
     LEFT JOIN world63_bus_arrival_windows w ON w.lease_id=r.lease_id
     WHERE r.world_epoch=? AND r.clock_revision=? AND r.geometry_digest=? AND r.topology_version=?
-     AND r.arrival_phase<=? AND r.delivered_motion_ms IS NULL AND w.lease_id IS NULL`)
-    .bind(id,clock.revision,await geometry,topology,clock.motionMs).all();
+     AND r.arrival_phase<=? AND r.delivered_motion_ms IS NULL AND w.lease_id IS NULL
+     AND (? IS NULL OR (r.uid=? AND r.cid=? AND r.generation=? AND EXISTS(
+      SELECT 1 FROM society_entities p WHERE p.kind='people' AND p.entity_id=r.uid
+       AND p.revision<=? AND json_type(p.body,'$.cid')='text' AND json_extract(p.body,'$.cid')=r.cid
+       AND COALESCE(json_type(p.body,'$.generation'),'null') IN ('null','integer','real')
+       AND COALESCE(json_extract(p.body,'$.generation'),1)=r.generation
+       AND COALESCE(json_type(p.body,'$.deceased'),'null')<>'true'
+       AND COALESCE(json_extract(p.body,'$.lifeStatus'),'')<>'deceased')))`)
+    .bind(id,clock.revision,await geometry,topology,clock.motionMs,only?.uid??null,
+     only?.uid??null,only?.cid??null,only?.generation??null,head.version).all();
    const f=Object.freeze({ok:true,epoch:Object.freeze({id:start.request_id,at:start.world_ms}),
     clock:Object.freeze(clock),expectedVersion:head.version});
    let sampled=0,opened=0;
