@@ -1,0 +1,51 @@
+{
+  "version": [
+    {
+      "version_id": "d4aa88ac-1245-489f-9188-4ae794feb1ec",
+      "percentage": 100
+    }
+  ],
+  "before": "884241e8a791df49a3da105ae9573b6a3e4d1567caae771f7c14dfb625946c47",
+  "after": "44700ff0b829e084b4bd55421f65c475f41372366aefb8edc2da8a6434e4612e",
+  "modules": 43,
+  "modulesUnchanged": 42,
+  "assets": 267,
+  "assetsUnchanged": true,
+  "static66Unchanged": true,
+  "sourceBase": "df9f7d64",
+  "ownerFunctions": "exact R850 cc, complete pt, actual backup C7/Y7/oh/Ot, Pe/Je, tc, Wt/Qt, d2/F8 and paired pulse SQL; visual projection stubs for ordinary fixture only",
+  "ownerNative": {
+    "pass": 5,
+    "fail": 0,
+    "node": "24.24.0",
+    "schemaMetadataVerified": 23,
+    "syntheticClock": true,
+    "d1": "native SQLite in memory, actual schema/receipt triggers and entity read/write F8/d2",
+    "fullActualOwnerSequence": [
+      "actual start from zero",
+      "actual backup maintenance duty reserves 12 from 100 company balance",
+      "73 physical presence SQL/outfit writes with synthetic 50x 72x4s intervals",
+      "actual pulse reaches 14,400,000 game ms",
+      "actual pay tc/Wt/Qt and bank trigger balance 100→112",
+      "same ID replay zero and private receipt exact once"
+    ],
+    "denials": [
+      "partial presence/outfit row",
+      "leave",
+      "role generation mismatch",
+      "CAS competing request",
+      "premature wage",
+      "frozen bank rollback"
+    ],
+    "externalHttp": false,
+    "officialBrowser": false
+  },
+  "miniflare": {
+    "available": true,
+    "configAccepted": true,
+    "launchBlocked": "read-only executor disallows mkdir of isolated temporary workerd runtime; no HTTP claim"
+  },
+  "productionReads": "schema metadata and deployed source only; zero player rows",
+  "productionWrites": 0,
+  "releasePending": "shared owner main integration + real scoped dedicated account official browser, payroll safety authorization; no deployment from supplemental PR"
+}
