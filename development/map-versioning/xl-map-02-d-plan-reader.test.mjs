@@ -38,7 +38,7 @@ test('actual map district disk archive cold read and hot cache; per-building SVG
   for(const bad of [{...b,revision:'stale'},{...b,mapShardDigest:sha('wrong')},{...b,districtId:'YD-FAKE'},{...b,placement:'existing-envelope'},{...b,buildingId:'another-building'},{...b,level:99}]){
    assert.equal(await reader.readBuildingFloor({...bad,format:'json'}),null);
   }
-  const hot=reader.stats();assert.equal(hot.archiveReads,1);assert.ok(hot.cacheHits>=2);assert.equal(hot.mapShardReads,1);
+  const hot=reader.stats();assert.equal(hot.archiveReads,1);assert.ok(hot.cacheHits>=2);assert.equal(hot.mapShardReads,1);assert.equal(hot.rectangleChecks,first.rectangleChecks);assert.ok(hot.rectangleCacheHits>0);
   console.log(JSON.stringify({cold:first,hot}));
   const corrupt=createCandidatePlanReader({archiveManifestJson:json,archiveManifestDigest:m.digest,readMapManifest,readMapShard,boundaryLocator,
    readArchive:({districtId})=>readFileSync(join(out,districtId+'.json'),'utf8')+' '});

@@ -34,7 +34,7 @@ export function createCandidatePlanReader({archiveManifestJson,archiveManifestDi
   if(!id(r.districtId)||!id(r.cityId)||!hex(r.digest)||refs.has(r.districtId))throw Error('bad archive ref');
   refs.set(r.districtId,r);
  }
- const cache=new Map();let bytes=0,reads=0,readBytes=0,hits=0,misses=0,mapShardReads=0;
+ const cache=new Map();let bytes=0,reads=0,readBytes=0,hits=0,misses=0,mapShardReads=0,rectangleChecks=0,rectangleCacheHits=0;
  async function mapRef(query){
   if(!plain(query)||query.world!=='YD'||query.revision!==manifest.mapRevision||query.archiveManifestDigest!==archiveManifestDigest||
     !hex(query.manifestDigest)||!id(query.districtId)||!refs.has(query.districtId)||boundaryLocator.world!==query.world||boundaryLocator.revision!==query.revision||boundaryLocator.manifestDigest!==query.manifestDigest)return null;
@@ -57,7 +57,7 @@ export function createCandidatePlanReader({archiveManifestJson,archiveManifestDi
  }
  async function load(query,r){
   const key=query.districtId+':'+r.digest;
-  if(cache.has(key)){const v=cache.get(key);cache.delete(key);if(v.mapShardDigest===r.mapShardDigest&&v.mapManifestDigest===query.manifestDigest){cache.set(key,v);hits++;return v.archive;}bytes-=v.bytes;}
+  if(cache.has(key)){const v=cache.get(key);cache.delete(key);if(v.mapShardDigest===r.mapShardDigest&&v.mapManifestDigest===query.manifestDigest){cache.set(key,v);hits++;return v;}bytes-=v.bytes;}
   misses++;
   const json=await readArchive({districtId:r.districtId,digest:r.digest,mapRevision:manifest.mapRevision});
   if(typeof json!=='string')return null;
@@ -70,19 +70,23 @@ export function createCandidatePlanReader({archiveManifestJson,archiveManifestDi
    if(plans.has(p.id)||p.sourceDistrictId!==r.districtId)return null;
    plans.set(p.id,p);
   }
-  const entry={archive:plans,bytes:Buffer.byteLength(json),boundary:r.boundary,mapShardDigest:r.mapShardDigest,mapManifestDigest:query.manifestDigest};
+  const entry={archive:plans,scopeChecked:new Map(),bytes:Buffer.byteLength(json),boundary:r.boundary,mapShardDigest:r.mapShardDigest,mapManifestDigest:query.manifestDigest};
   while(cache.size&&((bytes+entry.bytes)>maxCachedBytes||cache.size>=maxCachedDistricts)){
    const oldest=cache.keys().next().value;bytes-=cache.get(oldest).bytes;cache.delete(oldest);
   }
-  cache.set(key,entry);bytes+=entry.bytes;return plans;
+  cache.set(key,entry);bytes+=entry.bytes;return entry;
  }
- const stats=()=>({cachedDistricts:cache.size,cachedArchiveBytes:bytes,archiveReads:reads,archiveReadBytes:readBytes,cacheHits:hits,cacheMisses:misses,mapShardReads});
+ function eligible(entry,p,district){
+  if(entry.scopeChecked.has(p.id)){rectangleCacheHits++;return entry.scopeChecked.get(p.id)}
+  rectangleChecks++;const ok=inDistrict(p,district,boundaryLocator.checkRectangle);entry.scopeChecked.set(p.id,ok);return ok;
+ }
+ const stats=()=>({cachedDistricts:cache.size,cachedArchiveBytes:bytes,archiveReads:reads,archiveReadBytes:readBytes,cacheHits:hits,cacheMisses:misses,mapShardReads,rectangleChecks,rectangleCacheHits});
  return Object.freeze({
   async readDistrictIndex(query){
    try{
     const r=await mapRef(query);if(!r)return null;
-    const plans=await load(query,r);if(!plans)return null;
-    const buildings=[...plans.values()].filter(p=>inDistrict(p,query.districtId,boundaryLocator.checkRectangle)).map(p=>({buildingId:p.id,programme:p.programme,
+    const entry=await load(query,r);if(!entry)return null;const plans=entry.archive;
+    const buildings=[...plans.values()].filter(p=>eligible(entry,p,query.districtId)).map(p=>({buildingId:p.id,programme:p.programme,
      existingLevels:p.existingEnvelopeGeometryFits?p.existingPlateFloorPlans.map(f=>f.level):[],
      unplacedLevels:p.unplacedAlternative?.levelPlans.map(f=>f.level)??[],scope:'candidate-only',actualFunctionalFit:null}));
     return {scope:'isolated-plan-index-v1',districtId:query.districtId,revision:query.revision,archiveDigest:r.digest,
@@ -95,8 +99,8 @@ export function createCandidatePlanReader({archiveManifestJson,archiveManifestDi
    try{
     if(!id(query?.buildingId)||!['existing-envelope','unplaced-alternative'].includes(query.placement))return null;
     const r=await mapRef(query);if(!r)return null;
-    const plans=await load(query,r),p=plans?.get(query.buildingId);
-    if(!p||!inDistrict(p,query.districtId,boundaryLocator.checkRectangle)||p.actualOperatingCapacity!==null||p.constructionEligible!==false)return null;
+    const entry=await load(query,r),p=entry?.archive.get(query.buildingId);
+    if(!p||!eligible(entry,p,query.districtId)||p.actualOperatingCapacity!==null||p.constructionEligible!==false)return null;
     if(query.placement==='existing-envelope'&&!p.existingEnvelopeGeometryFits||query.placement==='unplaced-alternative'&&!p.unplacedAlternative)return null;
     const plan=structuredClone({...p,existingPlateFloorPlans:query.placement==='existing-envelope'?p.existingPlateFloorPlans:[],
      unplacedAlternative:query.placement==='unplaced-alternative'?p.unplacedAlternative:null});
@@ -108,8 +112,8 @@ export function createCandidatePlanReader({archiveManifestJson,archiveManifestDi
    try{
     if(!id(query?.buildingId)||!Number.isSafeInteger(query.level)||!['existing-envelope','unplaced-alternative'].includes(query.placement)||!['json','svg'].includes(query.format))return null;
     const r=await mapRef(query);if(!r)return null;
-    const plans=await load(query,r),p=plans?.get(query.buildingId);
-    if(!p||!inDistrict(p,query.districtId,boundaryLocator.checkRectangle)||p.actualOperatingCapacity!==null||p.constructionEligible!==false)return null;
+    const entry=await load(query,r),p=entry?.archive.get(query.buildingId);
+    if(!p||!eligible(entry,p,query.districtId)||p.actualOperatingCapacity!==null||p.constructionEligible!==false)return null;
     const floors=query.placement==='existing-envelope'?(p.existingEnvelopeGeometryFits?p.existingPlateFloorPlans:null):p.unplacedAlternative?.levelPlans;
     const f=floors?.find(f=>f.level===query.level);if(!f)return null;
     const payload=query.format==='json'?structuredClone(f):renderCandidateFloorSVG(p,query.placement,query.level);
