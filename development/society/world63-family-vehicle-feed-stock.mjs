@@ -30,7 +30,7 @@ const pageSQL=`SELECT json_extract(current_json,'$.household') hid,
  AND json_type(current_json,'$.household')='text'
  GROUP BY json_extract(current_json,'$.household')
  ORDER BY json_extract(current_json,'$.household') LIMIT ?4`;
-const empty=()=>({households:0,members:0,unknownSlots:0,explicitEmptySlots:0,
+const empty=()=>({households:0,members:0,reviewedEmptySlots:0,verifiedParked:0,parkingReads:0,unknownSlots:0,explicitEmptySlots:0,
  observedPrivateOwnedSlots:0,observedActiveRentalSlots:0,observedExpiredRentalSlots:0,
  verifiedFleets:0,registeredOwned:0,registeredRentals:0,knownVisibility:0,visible:0,
  verifiedZero:0,verifiedOne:0,verifiedMultiple:0,
@@ -44,9 +44,10 @@ function count(r,n,pin){
   v.unknownSlots=n;v.incompleteSlotHouseholds=1;
   return v;
  }
- if(!r.ok||r.scope!=='private-current-formal-household-registered-caravan-slots'||
+ v.reviewedEmptySlots=r.reviewedEmptySlots??0;
+ if(!natural(v.reviewedEmptySlots)||!r.ok||r.scope!=='private-current-formal-household-registered-caravan-slots'||
   r.worldVersion!==pin.worldVersion||r.worldMs!==pin.worldMs||r.members!==n||
-  !keys.every(k=>natural(r[k]))||keys.reduce((sum,k)=>sum+r[k],0)!==n||
+  !keys.every(k=>natural(r[k]))||keys.reduce((sum,k)=>sum+r[k],v.reviewedEmptySlots)!==n||
   r.completeSlotRead!==(r.unknownSlots===0))throw Error('mismatched feed');
  for(const k of keys)v[k]=r[k];
  if(r.completeSlotRead){
@@ -69,13 +70,17 @@ function reconcile(v,f,q){
   g.cars.filter(c=>c.tenure==='owned').length!==g.registered)throw Error('conflicting register');
  v.verifiedFleets=1;v.registeredOwned=g.registered;v.registeredRentals=g.cars.length-g.registered;
  v[g.registered===0?'verifiedZero':g.registered===1?'verifiedOne':'verifiedMultiple']=1;
+ if(g.parked!=null){
+  if(!natural(g.parked)||g.parked>g.cars.length)throw Error('parking count');
+  v.parkingReads=1;v.verifiedParked=g.parked;
+ }
  if(g.mapVehicles!==null){
   if(!natural(g.mapVehicles)||g.mapVehicles>g.cars.length)throw Error('map count');
   v.knownVisibility=1;v.visible=g.mapVehicles;
  }
 }
 function report(v){
- return {...v,registeredOwned:v.verifiedFleets?v.registeredOwned:null,
+ return {...v,verifiedParked:v.parkingReads?v.verifiedParked:null,registeredOwned:v.verifiedFleets?v.registeredOwned:null,
   registeredRentals:v.verifiedFleets?v.registeredRentals:null,visible:v.knownVisibility?v.visible:null};
 }
 function add(a,b){for(const k of Object.keys(b))a[k]+=b[k]}

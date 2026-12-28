@@ -104,6 +104,10 @@ async function slots(db,pin,members,deps,indexed){
  const rows=[];
  for(const m of members){
   const h=await holder(db,pin,m,deps);let status=h.record;
+  if(h.record==='missing'&&deps.reviewMissing){
+   const proof=await deps.reviewMissing(db,pin,m,h.revision);
+   if(proof){h.evidence=proof;status='reviewed-empty-slot'}
+  }
   if(h.record==='recorded'){
    const car=JSON.parse(h.raw);
    if(car===null)status='explicit-empty-slot';
@@ -142,7 +146,7 @@ export function createFamilyVehicleFeed(deps,authority,mode){
    if(expected!==undefined){
     const seen=new Set();
     matchedRegistry=Array.isArray(expected)&&observed.every((slot,i)=>{
-     if(slot.status==='explicit-empty-slot')return true;
+     if(slot.status==='explicit-empty-slot'||slot.status==='reviewed-empty-slot')return true;
      const tenure=slot.status==='observed-private-owned-slot'?'owned':
       ['observed-active-rental-slot','observed-expired-rental-slot'].includes(slot.status)?'rental':null;
      if(!tenure)return false;
@@ -154,10 +158,11 @@ export function createFamilyVehicleFeed(deps,authority,mode){
     })&&seen.size===expected.length;
    }
    const total=k=>observed.filter(v=>v.status===k).length;
+   const reviewed=total('reviewed-empty-slot');
    const empty=total('explicit-empty-slot'),owned=total('observed-private-owned-slot'),rental=total('observed-active-rental-slot'),expired=total('observed-expired-rental-slot');
    return {ok:true,...(expected===undefined?{}:{matchedRegistry}),scope:'private-current-formal-household-registered-caravan-slots',worldVersion:pin.worldVersion,worldMs:pin.worldMs,
-    members:family.members.length,explicitEmptySlots:empty,observedPrivateOwnedSlots:owned,observedActiveRentalSlots:rental,observedExpiredRentalSlots:expired,
-    unknownSlots:family.members.length-empty-owned-rental-expired,completeSlotRead:family.members.length===empty+owned+rental+expired,
+    members:family.members.length,explicitEmptySlots:empty,...(deps.reviewMissing?{reviewedEmptySlots:reviewed}:{}),observedPrivateOwnedSlots:owned,observedActiveRentalSlots:rental,observedExpiredRentalSlots:expired,
+    unknownSlots:family.members.length-reviewed-empty-owned-rental-expired,completeSlotRead:family.members.length===reviewed+empty+owned+rental+expired,
     householdOwnedVehicles:null,householdRentalVehicles:null,wholeFleetCoverage:false,parkingOccupancy:null,mapVisibleVehicles:null,licensedDrivers:null,grantsDriving:false};
   }catch{return null}
  };

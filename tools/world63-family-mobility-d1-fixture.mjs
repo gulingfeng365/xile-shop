@@ -8,7 +8,11 @@ export async function initializeFamilyD1(db,fixture){
  const schema=sql.prepare("SELECT type,name,sql FROM sqlite_schema WHERE sql IS NOT NULL AND name NOT LIKE 'sqlite_%' ORDER BY rowid").all();
  const tables=schema.filter(s=>s.type==='table');
  await db.batch(tables.map(t=>db.prepare(t.sql)));
- for(const {name} of tables){
+ // The typed NPC migration adds an FK to the older bank_accounts
+ // table. Copy its referenced principals before non-login accounts.
+ const principals=tables.find(t=>t.name==='society_npc_economic_principals');
+ const ordered=principals?[principals,...tables.filter(t=>t!==principals)]:tables;
+ for(const {name} of ordered){
   if(name==='sessions'||name==='anchor')continue;
   assert.match(name,/^[A-Za-z0-9_]+$/);
   const rows=sql.prepare('SELECT * FROM '+name).all();

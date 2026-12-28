@@ -23,3 +23,8 @@ export const readIndexedFamilyVehicleFeed=createFamilyVehicleFeed(sources,family
 export const readIndexedPrivateFamilyRoster=createPrivateFamilyRosterReader(sources,familyVehicleReadAuthority,indexedFamilyVehicleRead);
 
 export const readPrivateFormalFamilyRoster=createPrivateFamilyRosterReader(sources,familyVehicleReadAuthority);
+
+export function createReviewedFamilyFeed(reviewMissing,authority){
+ if(authority!==familyVehicleReadAuthority||typeof reviewMissing!=='function')return null;
+ return createFamilyVehicleFeed({...sources,reviewMissing},authority,indexedFamilyVehicleRead);
+}

@@ -28,3 +28,11 @@
 完整读取需要交叉核对每一辆车的实例、车主、代际、租赁性质、户号和同一世界版本。全国总量只有原 2,500 万人完整关联，产权和地图分别覆盖全部现行户时才可见。历史 13,227,834 户模型不参与当前分母。详见 world63-family-vehicle-feed-stock.mjs。只返回计数，绝不输出原成员、车牌、车辆或家庭标识。
 
 独立运行上节 Workerd D1 命令。合入 #1325 的组合树另执行 CITY_NATIONAL=1 FAMILY_MOBILITY_INTEGRATION=1 node development/society/world63-family-vehicle-feed-core.test.mjs ，复用原民事事件、车行、银行、停车及产权读取，验证无车至两车、成员迁户与回售。没有对线上全库运行。回退只停调用及丢弃批次，不清除账目或原登记。
+
+## 原库全国车籍
+
+组合 #1325、#1330、#1336、#1356 后使用 createNationalVehicleRegister({manifestId,world},familyVehicleReadAuthority)。readRegistry 在单户入口同查正式成员、持有人、租用类型、玩家及 NPC 牌号和实例号，已有交车库存或重复停位会阻止核准。openStock 在原有按户分页中复用同一检查。原字段缺失仅在车籍机关对当前原始修订签发了有效无车决定时计为 reviewedEmptySlots，不能替代 explicitEmptySlots。没有正式账户、冻结、资料冲突等情况仍为未知。verifiedParked 只计已核验车辆的合法停位，地图可见数另需渲染来源。未完整覆盖时不发布全国总数。
+
+经授权后，离线只读快照可用 CITY_NATIONAL=1 node tools/world63-family-mobility-stock.mjs /path/to/approved-snapshot.sqlite MANIFEST_ID 。命令保持同一只读事务，不拉取正式库，不建表，不保存个人明细或中间游标。需原成员和经济主体、familyRightsSchema、familyFeedIndexCandidates、原 familyLookupSchema 和一条新增 familyNpcBayIndex。失败丢弃本次汇总。停用时只关闭入口和读取，保留原始登记及审批。
+
+预检 CITY_NATIONAL=1 FAMILY_MOBILITY_INTEGRATION=1 MINIFLARE_MODULE=/path/to/miniflare/dist/src/index.js node --test --test-concurrency=1 development/society/world63-family-vehicle-feed-{national,core}.test.mjs development/society/world63-family-mobility-registry.test.mjs 。隔离 D1 按既有外键次序先载入主体、再载入其非登录账户。

@@ -16,7 +16,11 @@ const certified=(proof,pin)=>proof?.verified===true&&same(proof,pin,context);
 const nonnegative=n=>Number.isSafeInteger(n)&&n>=0;
 const read=(db,sql,...a)=>db.prepare(sql).bind(...a).first();
 
-async function readHolder(db,pin,m,typed){
+async function readHolder(db,pin,m,typed,reviewMissing){
+ const vacancy=async revision=>{
+  const evidence=reviewMissing&&await reviewMissing(db,pin,m,revision);
+  return evidence?{revision,caravan:null,evidence}:null;
+ };
  if(m.sourceKind==='generated-npc'){
   if(!typed)return null;
   // An unopened or frozen wallet is never a no-vehicle certificate.
@@ -28,7 +32,8 @@ async function readHolder(db,pin,m,typed){
   const own=await read(db,`SELECT actor_revision r FROM society_npc_economic_principals WHERE principal_key=?
     AND epoch_id=? AND epoch_at=? AND ordinal=? AND cid=? AND generation=? AND actor_json=?`,
    v.principalKey,pin.epochId,pin.epochAt,m.ordinal,m.cid,m.generation,v.actorRaw);
-  if(own?.r!==v.actorRevision||!Object.hasOwn(v.actor,'caravan'))return null;
+  if(own?.r!==v.actorRevision)return null;
+  if(!Object.hasOwn(v.actor,'caravan'))return vacancy(v.actorRevision);
   return {revision:v.actorRevision,caravan:v.actor.caravan};
  }
  if(m.sourceKind!=='player')return null;
@@ -36,15 +41,19 @@ async function readHolder(db,pin,m,typed){
    json_extract(e.body,'$.caravan') title FROM society_entities e JOIN users u ON u.id=e.entity_id
    WHERE e.kind='people' AND e.entity_id=? AND e.revision<=? AND json_extract(e.body,'$.cid')=?
    AND json_extract(e.body,'$.generation')=?`,m.sourceKey,pin.worldVersion,m.cid,m.generation);
+ if(row?.kind===null)return vacancy(row.revision);
  if(!row||!['null','object'].includes(row.kind))return null;
  return {revision:row.revision,caravan:row.title?JSON.parse(row.title):null};
 }
 
-async function inspect(db,pin,family){
+async function inspect(db,pin,family,reviewMissing,inspectTitle){
  const typed=family.members.some(m=>m.sourceKind==='generated-npc')&&
   !!(await read(db,"SELECT 1 ok FROM sqlite_master WHERE type='table' AND name='society_npc_economic_principals'"))?.ok;
  const holders=[];
- for(const m of family.members)holders.push(await readHolder(db,pin,m,typed));
+ for(const m of family.members){
+  const holder=await readHolder(db,pin,m,typed,reviewMissing);
+  holders.push(holder?.caravan&&inspectTitle&&!await inspectTitle(db,pin,holder.caravan)?null:holder);
+ }
  return holders;
 }
 
@@ -83,7 +92,7 @@ function bindTitles(members,holders,data){
 // travel/parking supply, income and visible physical instance IDs. A provider
 // cannot substitute a vehicle, owner, account, household count or position.
 // Pass the returned function as readMobility in openFamilyCoverage.
-export function createFamilyRegistry({manifestId,world,readInputs,familyDemand,familyVehicleTarget,offset}={},authority){
+export function createFamilyRegistry({manifestId,world,readInputs,reviewMissing,inspectTitle,familyDemand,familyVehicleTarget,offset}={},authority){
  if(authority!==familyRegistryAuthority||!world?.at||typeof readInputs!=='function'||
    typeof manifestId!=='string'||!manifestId)return null;
  return async function observe(env,query){
@@ -91,7 +100,7 @@ export function createFamilyRegistry({manifestId,world,readInputs,familyDemand,f
   if(query.manifestId!=null&&query.manifestId!==manifestId)return null;
   const family=await readFamily(db,q);
   if(!family||!same(family,pin,context)||query.members&&!match(family.members,query.members))return null;
-  const holders=await inspect(db,pin,family);
+  const holders=await inspect(db,q,family,reviewMissing,inspectTitle);
   const members=family.members.map(m=>take(m,[...identity,'age','lifeState']));
   const proofs=members.map((m,i)=>({...m,titleRevision:holders[i]?.revision??null,
    vehicleInstanceId:holders[i]?.caravan?.vehicleInstanceId??null}));
@@ -112,7 +121,7 @@ export function createFamilyRegistry({manifestId,world,readInputs,familyDemand,f
   }
   // Do not return stale facts if a civil event was appended during another
   // provider's read, even if that event did not advance the world version.
-  if(JSON.stringify(holders)!==JSON.stringify(await inspect(db,pin,family)))return null;
+  if(JSON.stringify(holders)!==JSON.stringify(await inspect(db,q,family,reviewMissing,inspectTitle)))return null;
   const after=await readFamily(db,q);
   if(!after||!match(after.members,members))return null;
   if(garage)garage.cars=garage.cars.map(c=>take(c,['owner','householdId','id','tenure']));

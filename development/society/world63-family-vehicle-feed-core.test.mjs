@@ -240,7 +240,7 @@ test('keyset pages use current households only, separate incomplete slots and pr
  assert.equal(result.done,true);
  assert.equal(result.byCity.length,63);
  assert.equal(result.byDistrict.length,296);
- assert.deepEqual(result.linked,{households:4,members:5,unknownSlots:1,explicitEmptySlots:1,
+ assert.deepEqual(result.linked,{households:4,members:5,reviewedEmptySlots:0,parkingReads:0,verifiedParked:null,unknownSlots:1,explicitEmptySlots:1,
   observedPrivateOwnedSlots:2,observedActiveRentalSlots:1,observedExpiredRentalSlots:0,
   completeSlotHouseholds:3,incompleteSlotHouseholds:1,zeroOwnedSlots:2,oneOwnedSlot:0,multipleOwnedSlots:1,
   verifiedFleets:0,registeredOwned:null,registeredRentals:null,knownVisibility:0,visible:null,
