@@ -50,7 +50,7 @@ export function createRegionalChoiceReader({readActorContext,readRegionAuthority
    return {status:'authorized',version:r.version,scope:safeScope(r.scope)};
   }catch{return {status:'unverified'}}
  }
- const configKey=({domain,query,ids,mode,sortMetric,filters,preferences})=>JSON.stringify([domain,query,ids,mode,sortMetric,Object.entries(filters).sort(),Object.entries(preferences).sort()]);
+ const configKey=({domain,query,ids,mode,sortMetric,routeFilter,filters,preferences})=>JSON.stringify([domain,query,ids,mode,sortMetric,routeFilter,Object.entries(filters).sort(),Object.entries(preferences).sort()]);
  async function checkPins(pins,ids,domain,query,ctx,signal){
   const values=await bounded(ids,concurrency,id=>pin(id,domain,query,ctx,signal),signal);
   return values.map((p,i)=>pinEqual(p,pins[i]));
@@ -58,20 +58,20 @@ export function createRegionalChoiceReader({readActorContext,readRegionAuthority
  function page(s,offset,limit){
   const next=offset+limit;
   return {ok:true,scope:{epochId:s.context.epochId,worldVersion:s.context.worldVersion,worldMs:s.context.worldMs,actorScope:s.context.actorScope},
-   query:s.query,mode:s.mode,sort:s.evaluated.sort,regions:s.ids.length,regionCoverage:clone(s.coverage),complete:s.complete,matched:s.evaluated.sorted.length,
+   query:s.query,mode:s.mode,sort:s.evaluated.sort,routeFilter:s.evaluated.routeFilter,routeCoverage:s.evaluated.routeCoverage,noCurrentRoute:s.evaluated.noCurrentRoute,regions:s.ids.length,regionCoverage:clone(s.coverage),complete:s.complete,matched:s.evaluated.sorted.length,
    searchLimited:s.truncated,uncertainFilterCount:s.evaluated.uncertainFilterCount,lowestTotalCost:s.lowestTotalCost,
    knownAvailableSubsetMin:s.evaluated.knownAvailableSubsetMin,options:clone(s.evaluated.sorted.slice(offset,next)),nextCursor:next<s.evaluated.sorted.length?{stamp:s.stamp,offset:next}:null,
    authorizesWrite:false};
  }
  return Object.freeze({
-  async search({domain,query,selection,preferences={},filters={},mode='recommended',sortMetric=null,limit=25,cursor=null,signal}={},auth){
+  async search({domain,query,selection,preferences={},filters={},mode='recommended',sortMetric=null,routeFilter='any',limit=25,cursor=null,signal}={},auth){
    const n=++serial;
    if(auth!==authority){dropSession();return denied('unauthorized-regional-read')}
    const ids=expand(selection);
    // Validate ranking input before any original private owner call.
-   const empty=evaluateScopedChoices({domain,rows:[],preferences,filters,mode,sortMetric},choiceReadAuthority);
+   const empty=evaluateScopedChoices({domain,rows:[],preferences,filters,mode,sortMetric,routeFilter},choiceReadAuthority);
    if(!ids||!key(query)||!nat(limit)||limit<1||limit>100||!empty.ok||signal?.aborted)return denied('invalid-regional-query');
-   const config=configKey({domain,query,ids,mode,sortMetric,filters,preferences});
+   const config=configKey({domain,query,ids,mode,sortMetric,routeFilter,filters,preferences});
    try{
     const ctx=await context();if(!ctx||signal?.aborted||n!==serial){if(n===serial)dropSession();return denied('regional-role-unverified')}
     if(cursor!==null){
@@ -125,7 +125,7 @@ export function createRegionalChoiceReader({readActorContext,readRegionAuthority
     // candidate minimum: any missing/expired eligible proof or district
     // truncation prevents a national/range-wide assertion.
     const allDistricts=coverage.every(x=>x.status==='complete')&&!truncated;
-    const evaluated=evaluateScopedChoices({domain,rows,preferences,filters,mode,sortMetric,complete:allDistricts},choiceReadAuthority);if(!evaluated.ok)return evaluated;
+    const evaluated=evaluateScopedChoices({domain,rows,preferences,filters,mode,sortMetric,routeFilter,complete:allDistricts},choiceReadAuthority);if(!evaluated.ok)return evaluated;
     const complete=allDistricts&&evaluated.unresolved.length===0&&!rows.some(x=>x.reason==='expired-or-unbounded');
     const stamp=await hash([ctx,config,pins,coverage,evaluated.sorted,evaluated.unresolved]);
     if(signal?.aborted||n!==serial)return denied('regional-query-cancelled');

@@ -32,6 +32,7 @@ export function mountRegionalChoiceSection(root,{api,limit=25}={}){
    out.append(el('p','明确范围 '+r.regions+' 区：'+Object.entries(counts).map(([k,n])=>(stateName[k]??k)+' '+n).join('；')+'。'),
     el('p','全范围最低已核总价：'+(r.lowestTotalCost==null?'未知':r.lowestTotalCost+' 联邦币')+'；已核可用候选子集已见最低：'+(r.knownAvailableSubsetMin==null?'未知':r.knownAvailableSubsetMin+' 联邦币')+'（不代表全范围最低）'),
     el('p','当前匹配 '+r.matched+' 项；硬条件未核 '+r.uncertainFilterCount+'，'+(r.searchLimited?'候选预算截断':'未截断')+'。'));
+   if(r.routeCoverage){const q=r.routeCoverage;out.append(el('p','路线证据：当前已核 '+q.currentVerified+'；仅静态 '+q.staticOnly+'；未核 '+q.unverified+'；无原路线字段 '+q.missing+'；路线不适用 '+q.notApplicable+'。'));if(r.noCurrentRoute)out.append(el('p','当前无同时已核路线及原业务的候选；可主动改变路线筛选，不替换原起点。',{role:'status'}))}
    if(r.regionCoverage.length)out.append(button(showCoverage?'收起逐区状态':'显示全部逐区状态','multi-coverage',()=>{showCoverage=!showCoverage;render()}));
    if(showCoverage){const ul=el('ul');for(const x of r.regionCoverage)ul.append(el('li',x.name+'（'+x.regionId+'）：'+(stateName[x.status]??x.status)+'；来源候选 '+(x.candidateCount??'未知')+'；已读 '+x.loadedCount));out.append(ul)}
    const grid=el('div',null,{class:'choice-grid'});
@@ -83,7 +84,7 @@ export function mountRegionalChoiceSection(root,{api,limit=25}={}){
   }catch{if(n===serial){result=null;picked=null;message='原区复核失败；未提交交易'}}finally{if(n===serial){busy=false;render()}}
  }
  render();
- return {update(settings,off){const s={domain:settings.domain,query:settings.query,mode:settings.mode,sortMetric:settings.sortMetric,filters:settings.filters,preferences:settings.preferences};const k=JSON.stringify(s);
+ return {update(settings,off){const s={domain:settings.domain,query:settings.query,mode:settings.mode,sortMetric:settings.sortMetric,routeFilter:settings.routeFilter,filters:settings.filters,preferences:settings.preferences};const k=JSON.stringify(s);
   if(k!==baseKey){reset();base=copy(s);baseKey=k;message='本人查询设置已变化；请主动重检跨区范围'}
   disabled=!!off;render()}};
 }

@@ -84,16 +84,19 @@ try{
  const choose=async id=>{const d=territories.find(x=>x.id===id),c=territories.find(x=>x.id===d.parentId),s=territories.find(x=>x.id===c.parentId);
   await area.getByRole('button',{name:'选择全国行政区'}).click();await area.getByRole('button',{name:s.name,exact:true}).click();await area.getByRole('button',{name:c.name,exact:true}).click();await area.getByRole('button',{name:d.name,exact:true}).click()};
  const search=()=>page.getByRole('button',{name:'检索当前范围'}).click();
- await choose(origin.districtId);await page.locator('#choice-sort').selectOption('staticRouteMetres');await search();await cards.first().waitFor();assert.equal(await cards.count(),1);
+ await choose(origin.districtId);await page.locator('#choice-sort').selectOption('staticRouteMetres');
+ await page.locator('#choice-route-filter').selectOption('current-verified');await search();await results.getByText('没有同时已核当前路线及原业务的候选。',{exact:false}).waitFor();assert.equal(await cards.count(),0);
+ await page.locator('#choice-route-filter').selectOption('static-only');await search();await cards.first().waitFor();assert.equal(await cards.count(),1);
  assert.match(await cards.first().innerText(),new RegExp(goodId));assert.match(await cards.first().innerText(),/仅原静态完整路径，实际通行未知/);
  assert.match(await results.innerText(),/本范围最低总价：未知/);
  await cards.first().getByRole('button',{name:'选择',exact:true}).click();assert(await page.getByRole('button',{name:'重新核验价格与资格'}).isDisabled());
  // Independent CURRENT DYNAMIC OWNER is a clearly synthetic test proof.
  // Real B static route remains identical; ETA is not actual travel or arrival.
- dynamic=true;version++;await search();await cards.first().getByText('路线证据：原当前动态通行已核，未实际到场').waitFor();await cards.first().getByRole('button',{name:'选择',exact:true}).click();
+ dynamic=true;version++;await page.locator('#choice-route-filter').selectOption('current-verified');await search();await cards.first().getByText('路线证据：原当前动态通行已核，未实际到场').waitFor();await cards.first().getByRole('button',{name:'选择',exact:true}).click();
  await page.getByRole('button',{name:'重新核验价格与资格'}).click();await page.getByText('已重新核验；本预览不提供交易或申请').waitFor();assert.equal(detailReads,1);assert(await page.getByRole('button',{name:'确认并交给原业务入口'}).isDisabled());
- await choose(crossTarget.districtId);await search();await cards.first().waitFor();assert.match(await cards.first().innerText(),new RegExp(crossTarget.id));assert.match(await cards.first().innerText(),/跨区原完整连接未核/);assert.match(await cards.first().innerText(),/原静态路径（米，非当前通行）\s+未知/);
+ await choose(crossTarget.districtId);await search();await results.getByText('没有同时已核当前路线及原业务的候选。',{exact:false}).waitFor();assert.equal(await cards.count(),0);
+ await page.locator('#choice-route-filter').selectOption('unverified');await search();await cards.first().waitFor();assert.match(await cards.first().innerText(),new RegExp(crossTarget.id));assert.match(await cards.first().innerText(),/跨区原完整连接未核/);assert.match(await cards.first().innerText(),/原静态路径（米，非当前通行）\s+未知/);
  assert.match(await results.innerText(),/本范围最低总价：未知/);await cards.first().getByRole('button',{name:'选择',exact:true}).click();assert(await page.getByRole('button',{name:'重新核验价格与资格'}).isDisabled());
  const layout=await page.evaluate(()=>({width:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth}));assert.equal(layout.width,layout.scroll);assert(traffic.every(x=>x[0]==='GET'));assert.deepEqual(errors,[]);
- console.log(JSON.stringify({browser:browser.version(),viewport:{width:390,height:844},actualStaticRouteMetres:localProof.distanceMetres,actualCrossPath:null,estimatedDurationMsSynthetic:15000,privateReads,detailReads,traffic:traffic.length,layout,verified:'same exact original home and two actual original targets local static/cross unknown; no second verified local target; synthetic current dynamic proof read-only original exact recheck; focus adjacent source B connector missing no distance; no writes'}));
+ console.log(JSON.stringify({browser:browser.version(),viewport:{width:390,height:844},actualStaticRouteMetres:localProof.distanceMetres,actualCrossPath:null,estimatedDurationMsSynthetic:15000,privateReads,detailReads,traffic:traffic.length,layout,verified:'same exact original home and two actual original targets local static/cross unknown; no second verified local target; synthetic current dynamic proof read-only original exact recheck; explicit current-only empty feedback; static-only visible; synthetic current-only confirmed read; adjacent current-only empty and explicit unknown view; no writes'}));
 }finally{await browser?.close();await new Promise(r=>fixture.server.close(r))}

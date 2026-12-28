@@ -47,6 +47,10 @@ export function mountChoicePanel(root,dependencies){
   const sort=el('select',null,{id:'choice-sort','aria-label':'排序方式'});
   for(const [id,name] of [['','按当前模式（多权重或稳定ID）'],...Object.entries(choiceDomains[s.domain].metrics).map(([k,[label,dir]])=>[k,label+' · '+(dir==='max'?'从小到大':'从大到小')])]){const option=el('option',name);option.value=id;sort.append(option)}
   sort.value=s.sortMetric??'';sort.disabled=disabled(s);sort.dataset.choiceFocus='sort-metric';f.append(el('label','单项排序（可选）',{for:'choice-sort'}),sort,el('small','单项排序暂不应用多权重；硬条件始终生效。'));
+  const routeFilter=el('select',null,{id:'choice-route-filter','aria-label':'路线证据筛选'});
+  for(const [id,label] of [['any','全部（明确路线未知）'],['current-verified','只看当前原动态通行已核'],['static-evidence','有原静态路径（含当前已核）'],['static-only','仅原静态路径，当前通行未知'],['unverified','缺原路径证据']]){const option=el('option',label);option.value=id;routeFilter.append(option)}
+  routeFilter.value=s.routeFilter;routeFilter.disabled=disabled(s);routeFilter.dataset.choiceFocus='route-filter';
+  f.append(el('label','路线证据筛选（不代替原业务资格）',{for:'choice-route-filter'}),routeFilter);
   const fields=el('fieldset',null);fields.disabled=disabled(s);fields.append(el('legend','可选硬条件和权重'));
   const filters={},weights={};
   for(const [metric,[label,dir]] of Object.entries(choiceDomains[s.domain].metrics)){
@@ -59,11 +63,11 @@ export function mountChoicePanel(root,dependencies){
   }
   f.append(fields);
   const controls=el('div',null,{class:'choice-actions'}),search=el('button','检索当前范围',{type:'submit'});search.disabled=disabled(s);search.dataset.choiceFocus='search';
-  controls.append(search,button('清除筛选和权重',()=>{controller.configure({query:query.value,filters:{},preferences:{},sortMetric:null});if(query.value.trim())controller.search()},{disabled:disabled(s),key:'clear'}));f.append(controls);
+  controls.append(search,button('清除筛选和权重',()=>{controller.configure({query:query.value,filters:{},preferences:{},sortMetric:null,routeFilter:'any'});if(query.value.trim())controller.search()},{disabled:disabled(s),key:'clear'}));f.append(controls);
   f.addEventListener('submit',event=>{event.preventDefault();const values=x=>Object.fromEntries(Object.entries(x).filter(([,v])=>v.value!=='').map(([k,v])=>[k,Number(v.value)]));
-   if(controller.configure({query:query.value,sortMetric:sort.value||null,filters:values(filters),preferences:values(weights)}))controller.search()});
+   if(controller.configure({query:query.value,sortMetric:sort.value||null,routeFilter:routeFilter.value,filters:values(filters),preferences:values(weights)}))controller.search()});
   const profile=el('div',null,{class:'choice-actions','aria-label':'本人偏好保存'});
-  profile.append(button('保存当前本人偏好',()=>{const values=x=>Object.fromEntries(Object.entries(x).filter(([,v])=>v.value!=='').map(([k,v])=>[k,Number(v.value)]));if(controller.configure({sortMetric:sort.value||null,filters:values(filters),preferences:values(weights)}))controller.savePreferences()},{disabled:disabled(s),key:'save-preference'}),
+  profile.append(button('保存当前本人偏好',()=>{const values=x=>Object.fromEntries(Object.entries(x).filter(([,v])=>v.value!=='').map(([k,v])=>[k,Number(v.value)]));if(controller.configure({sortMetric:sort.value||null,routeFilter:routeFilter.value,filters:values(filters),preferences:values(weights)}))controller.savePreferences()},{disabled:disabled(s),key:'save-preference'}),
    button('应用已保存偏好',()=>{if(controller.applyPreferences()&&s.query)controller.search()},{disabled:disabled(s)||!s.savedProfile,key:'apply-preference'}),button('删除已保存偏好',()=>controller.clearSavedPreferences(),{disabled:disabled(s)||!s.savedProfile,key:'delete-preference'}));
   if(s.focusRegionId!==null&&!regionRoot)profile.append(button('恢复原业务默认范围',()=>controller.configure({focusRegionId:null}),{disabled:disabled(s),key:'clear-focus'}));
   const notice=el('p',s.status+(s.error?'：'+s.error:''),{role:s.error?'alert':'status','aria-live':'polite',class:'choice-status'});
@@ -71,6 +75,7 @@ export function mountChoicePanel(root,dependencies){
   if(s.result){
    const r=s.result;
    results.append(el('p','范围：'+r.scope.regionId+'；世界版本 '+r.scope.worldVersion+'；数据时间 '+r.scope.worldMs+' 游戏毫秒。'+(r.snapshotStale?'当前列表已是旧快照；仅刚核验的已选项有效，请刷新后再选择其他项。':r.complete?'本范围来源已声明完整。':'本范围来源不完整，不代表全国最低价。')));
+   if(r.routeCoverage){const q=r.routeCoverage;results.append(el('p','路线证据：当前已核 '+q.currentVerified+'；仅静态 '+q.staticOnly+'；未核 '+q.unverified+'；无原路线字段 '+q.missing+'；路线不适用 '+q.notApplicable+'（不代表可达或不可达）。'));if(r.noCurrentRoute)results.append(el('p','没有同时已核当前路线及原业务的候选。可主动改看静态／未核证据；不会替换本人原起点或目的地。',{role:'status'}))}
    if(r.sort?.kind==='single-metric')results.append(el('p','当前单项排序：'+(choiceDomains[s.domain].metrics[r.sort.metric]?.[0]??r.sort.metric)+'；已核可用优先，未知不冒充最低。'));
    results.append(el('p','当前匹配 '+r.matched+' 项；硬条件未核验 '+(r.uncertainFilterCount??0)+' 项。'+(['shopping','housing','transport'].includes(s.domain)?(r.snapshotStale?'旧快照最低总价：':'本范围最低总价：')+(r.lowestTotalCost==null?'未知':r.lowestTotalCost+' 联邦币'):'') ));
    const grid=el('div',null,{class:'choice-grid'});

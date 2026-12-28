@@ -51,3 +51,7 @@ test('cancelled old regional search cannot clear newer session; raw original sco
  release();assert.equal((await first).ok,false);
  const next=await d.search({domain:'shopping',query:'new',selection:{kind:'districts',ids:[a,b]},limit:1,cursor:fresh.nextCursor},A);assert(next.ok);
 });
+test('regional current-route evidence filter with no route owner reports zero verified route, not empty region or global cheapest',async()=>{
+ const f=fixture(),r=await f.search({routeFilter:'current-verified'});assert(r.ok);assert.equal(r.regions,3);assert.equal(r.matched,0);assert.equal(r.noCurrentRoute,true);assert.equal(r.lowestTotalCost,null);assert.equal(r.complete,false);assert.equal(r.routeCoverage.missing,5);
+ const any=await f.search({limit:1});assert(any.nextCursor);assert.equal((await f.search({routeFilter:'static-only',limit:1,cursor:any.nextCursor})).code,'regional-cursor-stale');
+});

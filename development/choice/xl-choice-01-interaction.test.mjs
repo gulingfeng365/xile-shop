@@ -114,3 +114,9 @@ test('profile storage failure is explicit; poisoned stored preference and extra 
  const c=f.create({storage:bad});assert.equal(c.getState().savedProfile,null);assert(!JSON.stringify(c.getState()).includes('not-user-pref'));
  c.configure({sortMetric:'metres'});c.savePreferences();assert.match(c.getState().status,/无法跨页保存/);
 });
+test('saved explicit route evidence condition and no usable current feedback never mutate original options or confirm',async t=>{
+ const f=await fixture(t),c=f.create();
+ c.configure({routeFilter:'current-verified'});await c.search();assert.equal(c.getState().result.matched,0);assert(c.getState().result.noCurrentRoute);assert.match(c.getState().status,/当前无同时已核路线/);assert.equal(c.getState().canConfirm,false);
+ c.savePreferences();const d=f.create();d.applyPreferences();assert.equal(d.getState().routeFilter,'current-verified');await d.search();assert.equal(d.getState().result.matched,0);
+ d.configure({routeFilter:'any'});await d.search();assert.equal(d.getState().result.matched,3);assert.equal(d.getState().result.lowestTotalCost,12);
+});

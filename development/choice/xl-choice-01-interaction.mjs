@@ -17,11 +17,12 @@ const isOption=x=>key(x?.id)&&key(x.version)&&key(x.label)&&['available','unknow
 const sameTerms=(a,b)=>a?.source===b?.source&&a?.fulfillment===b?.fulfillment&&a?.routeStatus===b?.routeStatus&&JSON.stringify(a?.metrics)===JSON.stringify(b?.metrics)&&JSON.stringify(a?.orderLines)===JSON.stringify(b?.orderLines);
 const savedEntry=x=>key(x?.id)&&key(x.query)&&(x.focusRegionId===undefined||x.focusRegionId===null||key(x.focusRegionId));
 const cleanSaved=x=>({id:x.id,query:x.query,...(Object.hasOwn(x,'focusRegionId')?{focusRegionId:x.focusRegionId}:{})});
+const routeFilters=new Set(['any','current-verified','static-only','static-evidence','unverified']);
 const sanitizeSettings=(domain,x)=>{
- if(!x||!['recommended','self'].includes(x.mode)||!(x.focusRegionId===null||key(x.focusRegionId))||!(x.sortMetric===null||typeof x.sortMetric==='string'&&Object.hasOwn(choiceDomains[domain].metrics,x.sortMetric)))return null;
+ if(!x||!routeFilters.has(x.routeFilter??'any')||!['recommended','self'].includes(x.mode)||!(x.focusRegionId===null||key(x.focusRegionId))||!(x.sortMetric===null||typeof x.sortMetric==='string'&&Object.hasOwn(choiceDomains[domain].metrics,x.sortMetric)))return null;
  const valid=(obj,weights)=>obj&&typeof obj==='object'&&!Array.isArray(obj)&&Object.entries(obj).every(([k,v])=>Object.hasOwn(choiceDomains[domain].metrics,k)&&typeof v==='number'&&Number.isFinite(v)&&v>=0&&v<=Number.MAX_SAFE_INTEGER&&(weights?Number.isSafeInteger(v)&&v<=100:true));
  if(!valid(x.filters,false)||!valid(x.preferences,true))return null;
- return {mode:x.mode,focusRegionId:x.focusRegionId,sortMetric:x.sortMetric,filters:{...x.filters},preferences:{...x.preferences}};
+ return {mode:x.mode,routeFilter:x.routeFilter??'any',focusRegionId:x.focusRegionId,sortMetric:x.sortMetric,filters:{...x.filters},preferences:{...x.preferences}};
 };
 function readSaved(storage,k){
  try{const x=JSON.parse(storage?.getItem(k)??'{}'),out={};for(const d of Object.keys(choiceDomains)){
@@ -32,7 +33,7 @@ export function createChoiceInteraction({api,storage,storageKey,limit=10,initial
  if(typeof api?.readScope!=='function'||typeof api?.searchOptions!=='function'||typeof api?.validateSelection!=='function'||
     !key(storageKey)||!Number.isSafeInteger(limit)||limit<1||limit>100)throw Error('authorized choice UI adapter required');
  const saved=readSaved(storage,storageKey),start='shopping';
- const s={domain:start,mode:'recommended',sortMetric:null,focusRegionId:null,query:initialQueries[start]??'',filters:{},preferences:{},result:null,selected:null,checked:null,comparison:[],
+ const s={domain:start,mode:'recommended',sortMetric:null,routeFilter:'any',focusRegionId:null,query:initialQueries[start]??'',filters:{},preferences:{},result:null,selected:null,checked:null,comparison:[],
   busy:false,status:'尚未检索',error:null,uncertainOutcome:false,confirmed:false,canConfirm:false};
  let serial=0,searchAbort=null;
  const snapshot=()=>copy({...s,canRecoverReceipt:!!pendingReceiptReview&&typeof api.readExactBasketReceipt==='function',favorites:saved[s.domain]?.favorites??[],last:saved[s.domain]?.last??null,savedProfile:saved[s.domain]?.profile??null});
@@ -45,7 +46,7 @@ export function createChoiceInteraction({api,storage,storageKey,limit=10,initial
  const active=n=>n===serial;
  const finish=(n,status,error=null)=>{if(!active(n))return;s.busy=false;s.status=status;s.error=error;emit()};
  const cancel=()=>{searchAbort?.abort();searchAbort=null;serial++;s.busy=false};
- const readRequest=async(cursor,scope,signal)=>api.searchOptions({domain:s.domain,scope,query:s.query,mode:s.mode,sortMetric:s.sortMetric,filters:s.filters,preferences:s.preferences,limit,cursor},{signal});
+ const readRequest=async(cursor,scope,signal)=>api.searchOptions({domain:s.domain,scope,query:s.query,mode:s.mode,sortMetric:s.sortMetric,routeFilter:s.routeFilter,filters:s.filters,preferences:s.preferences,limit,cursor},{signal});
  const readScope=(domain,opts={})=>api.readScope(domain,{...opts,regionId:s.focusRegionId});
  const inputValid=(o,weights)=>o&&typeof o==='object'&&!Array.isArray(o)&&Object.entries(o).every(([k,v])=>Object.hasOwn(choiceDomains[s.domain].metrics,k)&&typeof v==='number'&&Number.isFinite(v)&&v>=0&&(weights?Number.isSafeInteger(v)&&v<=100:true));
  let pendingOwner=false,pendingReceiptReview=null;
@@ -65,13 +66,13 @@ export function createChoiceInteraction({api,storage,storageKey,limit=10,initial
    if(previous&&!same(previous.scope,scope)){reset();finish(n,'数据版本已变化','请重新检索，不拼接旧页');return}
    const r=await readRequest(cursor,scope,controller.signal);
    if(!active(n))return;
-   if(r?.ok!==true||!same(r.scope,scope)||r.query!==s.query||r.mode!==s.mode||s.sortMetric!==null&&(r.sort?.kind!=='single-metric'||r.sort.metric!==s.sortMetric)||!Array.isArray(r.options)||!r.options.every(isOption)||r.authorizesWrite!==false){
+   if(r?.ok!==true||!same(r.scope,scope)||r.query!==s.query||r.mode!==s.mode||s.routeFilter!=='any'&&r.routeFilter!==s.routeFilter||s.sortMetric!==null&&(r.sort?.kind!=='single-metric'||r.sort.metric!==s.sortMetric)||!Array.isArray(r.options)||!r.options.every(isOption)||r.authorizesWrite!==false){
     reset();finish(n,'不能读取当前选项',r?.code==='cursor-stale'?'结果已更新，请重新检索':'原来源暂不可核验');return
    }
    const options=previous?[...previous.options,...r.options]:r.options;
    if(new Set(options.map(o=>o.id)).size!==options.length){reset();finish(n,'结果已更新','分页出现重复选项，请重新检索');return}
    s.result={...r,options};clearSelection();
-   finish(n,options.length?'请选择和比较选项':'当前检索范围无匹配选项');
+   finish(n,r.noCurrentRoute?'当前无同时已核路线及业务候选；可查看静态/未核证据，不会替换原起点':options.length?'请选择和比较选项':'当前检索范围无匹配选项');
   }catch{if(active(n)){reset();finish(n,'读取失败','网络中断或来源不可用；未提交任何交易')}}
   finally{if(searchAbort===controller)searchAbort=null}
  }
@@ -148,10 +149,10 @@ export function createChoiceInteraction({api,storage,storageKey,limit=10,initial
  }
  return Object.freeze({
   getState:snapshot,
-  setDomain(domain){if(pendingOwner||s.uncertainOutcome||!Object.hasOwn(choiceDomains,domain)||s.domain===domain)return;cancel();s.domain=domain;s.mode='recommended';s.sortMetric=null;s.query=initialQueries[domain]??'';s.filters={};s.preferences={};reset();s.status='尚未检索';emit()},
-  configure({query=s.query,mode=s.mode,sortMetric=s.sortMetric,focusRegionId=s.focusRegionId,filters=s.filters,preferences=s.preferences}={}){
-   if(pendingOwner||s.uncertainOutcome||typeof query!=='string'||query.length>180||!['recommended','self'].includes(mode)||!(sortMetric===null||typeof sortMetric==='string'&&Object.hasOwn(choiceDomains[s.domain].metrics,sortMetric))||!(focusRegionId===null||key(focusRegionId))||!inputValid(filters,false)||!inputValid(preferences,true))return false;
-   cancel();Object.assign(s,{query:query.trim(),mode,sortMetric,focusRegionId,filters:copy(filters),preferences:copy(preferences)});reset();s.status='条件已更新，等待检索';emit();return true
+  setDomain(domain){if(pendingOwner||s.uncertainOutcome||!Object.hasOwn(choiceDomains,domain)||s.domain===domain)return;cancel();s.domain=domain;s.mode='recommended';s.sortMetric=null;s.routeFilter='any';s.query=initialQueries[domain]??'';s.filters={};s.preferences={};reset();s.status='尚未检索';emit()},
+  configure({query=s.query,mode=s.mode,sortMetric=s.sortMetric,routeFilter=s.routeFilter,focusRegionId=s.focusRegionId,filters=s.filters,preferences=s.preferences}={}){
+   if(pendingOwner||s.uncertainOutcome||typeof query!=='string'||query.length>180||!['recommended','self'].includes(mode)||!routeFilters.has(routeFilter)||!(sortMetric===null||typeof sortMetric==='string'&&Object.hasOwn(choiceDomains[s.domain].metrics,sortMetric))||!(focusRegionId===null||key(focusRegionId))||!inputValid(filters,false)||!inputValid(preferences,true))return false;
+   cancel();Object.assign(s,{query:query.trim(),mode,sortMetric,routeFilter,focusRegionId,filters:copy(filters),preferences:copy(preferences)});reset();s.status='条件已更新，等待检索';emit();return true
   },
   search,more:()=>search({append:true}),
   savePreferences(){if(pendingOwner||s.uncertainOutcome)return false;saved[s.domain].profile=sanitizeSettings(s.domain,s);const persisted=save();s.status=persisted?'已保存本人设置；未保存原报价、余额或资格':'本页偏好已保留；浏览器存储不可用，无法跨页保存';emit();return true},
@@ -162,7 +163,7 @@ export function createChoiceInteraction({api,storage,storageKey,limit=10,initial
   favorite(id){if(pendingOwner||s.uncertainOutcome||s.busy)return;const row=s.result?.options.find(o=>o.id===id);if(!row)return;const list=saved[s.domain].favorites,i=list.findIndex(o=>o.id===id&&o.query===s.query&&(o.focusRegionId??null)===s.focusRegionId);if(i>=0)list.splice(i,1);else if(list.length<100)list.push({id:row.id,query:s.query,focusRegionId:s.focusRegionId});save();emit()},
   async revisit(entry){
    if(pendingOwner||s.uncertainOutcome||!savedEntry(entry))return;
-   if(!this.configure({query:entry.query,focusRegionId:Object.hasOwn(entry,'focusRegionId')?entry.focusRegionId:s.focusRegionId,filters:{},preferences:{},sortMetric:null}))return;await search();
+   if(!this.configure({query:entry.query,focusRegionId:Object.hasOwn(entry,'focusRegionId')?entry.focusRegionId:s.focusRegionId,filters:{},preferences:{},sortMetric:null,routeFilter:'any'}))return;await search();
    if(s.result?.options.some(o=>o.id===entry.id)){this.select(entry.id);return}
    if(s.query!==entry.query||!s.result)return;
    if(typeof api.getOptionDetails!=='function'){s.error='保存的选项不在当前页，可以继续加载；未自动确认';emit();return}
