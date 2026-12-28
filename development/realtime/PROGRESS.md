@@ -59,3 +59,11 @@ LIFE-01/05/10 对 map、presence 与会话，S1–3；02/07 对库存、收银�
 - RT-01/03/04/05 实际复现。两个 R849 浏览器账号中，用原始 guest 世界、原 issue、按 J、左右移动、按住与松开、reload、再选另一模型。仅对第一发返回额外延后 680ms，原事务照常。首发预测前 60，队列中原快照字段已误变为 59，界面 58/90，原事务返回 59。后续两发预测 56、54，最终确认后 57，重装后 60，换型后 30。可确定同一路径 predictShot 修改引用再 touchOptimistic 减一，服务端每发只扣一弹。
 - [原始时间线](evidence/s0-actions.json) 以按键前本机时刻为零。首发 146.2ms 进入 submit，同路 presence 于 149.64ms 收件，269.92ms 服务端收件，551.90ms 已处理完，1244.38ms 回包可发。第二发 1009.70ms 入队但到 1694.00ms 才 submit，1867.25ms 才收件。三次 fire 前均观察到位置请求。对端首个同号效果 983.2ms。仅此轮额外注入，不把本机执行时间当网络 RTT。保留序号和回执关联，动作号以本轮代号代替，未保存身份凭据。
 - 增加 fixtures/action-trace.mjs，扩展 fixtures/browser.mjs 的请求观察。与上次相同环境，`XLRT_REAL=1 node --test --test-isolation=none test/action-baseline.test.mjs` 录制 1/1，补充回包扣弹、序号及双端绘制断言后复验 1/1。RT-02/06～12 及修复均待后续。无线上或入口变化。下一步 S1 默认关闭的只读区域连接、原授权接口和回退。
+
+## S1 · 只读协议与授权 · 13:21 UTC
+
+接续 [c3064613](https://github.com/gulingfeng365/xile-shop/commit/c30646138cb28bcd19756e61eb2a12479148cf42)。原分支、Draft #1420、规格与基线不变。新增 src/{gateway,world63,access,protocol,region}.mjs、fixtures/{connection,guests}.mjs 和对应 region、gateway 测试。
+
+- 仅在显式布尔开启、固定 HTTPS 同源，且原 authorizeWorld63 和 readPresenceAuthority 通过后，消费所有者提供的已确认会话、角色、地点、房间与车权。缺一关闭。分区按世界及完整房间楼层或原地图 256 米网格，连接和区域分别带代次。输入白名单不含坐标。每条消息上限 1024 字节，按连接和区域限速。断线超时、替换和撤销会清理。原 presence 仍唯一写入，输入只校验不应用。未改正式登录、地图、绑定、数据库。
+- `CITY_NATIONAL=1 node --test --test-isolation=none test/{region,gateway}.test.mjs` 6/6。原 sandbox 的 3 个账号经原 avatar 设置角色后用原 presence 安置。2 个 hall:2 双向可见，hall:3 无可见同伴。600 条输入，新增 SQL 写入 0。复验失效登录、来源、授权、限流、异常数字、超长、过时代次和序号、重连、租约、开关。首轮夹具错误合并了大小写 Cookie，随后仅创建账号无实体被权限拒绝，修正夹具并保留原校验。
+- LIFE-05/10 仅协议及原登录隔离验证。允许进房、有效租约和撤权由夹具注入，未接现网服务。MASS/RT 及负载沿用上表待测。下一步隔离部署 WebSocketPair 与区域对象、浏览器连接、断线及显示回退。
