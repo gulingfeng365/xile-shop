@@ -1,0 +1,6489 @@
+{
+  "formal": false,
+  "kind": "isolated-service-area-estimate",
+  "directoryPin": "fdecacaf9b149b3110b6e381967dc321d7d016ba",
+  "central": {
+    "id": "YD/central-bank",
+    "name": "中央银行",
+    "retail": false
+  },
+  "banks": [
+    {
+      "id": "yuandan",
+      "name": "原耽银行",
+      "tier": "national",
+      "scope": "YD",
+      "source": "existing-account",
+      "branches": 1463,
+      "staff": 41550,
+      "positions": 44673
+    },
+    {
+      "id": "wangxian",
+      "name": "忘羡银行",
+      "tier": "national",
+      "scope": "YD",
+      "source": "directory-only",
+      "branches": 1445,
+      "staff": 38924,
+      "positions": 41839
+    },
+    {
+      "id": "xueyang",
+      "name": "薛洋银行",
+      "tier": "national",
+      "scope": "YD",
+      "source": "directory-only",
+      "branches": 768,
+      "staff": 22460,
+      "positions": 24173
+    },
+    {
+      "id": "state/YD-BC",
+      "name": "北辰州银行",
+      "tier": "state",
+      "scope": "YD-BC",
+      "source": "candidate",
+      "branches": 45,
+      "staff": 1147,
+      "positions": 1227
+    },
+    {
+      "id": "state/YD-CG",
+      "name": "晨港州银行",
+      "tier": "state",
+      "scope": "YD-CG",
+      "source": "candidate",
+      "branches": 164,
+      "staff": 4438,
+      "positions": 4767
+    },
+    {
+      "id": "state/YD-FY",
+      "name": "枫原州银行",
+      "tier": "state",
+      "scope": "YD-FY",
+      "source": "candidate",
+      "branches": 79,
+      "staff": 2038,
+      "positions": 2192
+    },
+    {
+      "id": "state/YD-HT",
+      "name": "海棠州银行",
+      "tier": "state",
+      "scope": "YD-HT",
+      "source": "candidate",
+      "branches": 175,
+      "staff": 4565,
+      "positions": 4899
+    },
+    {
+      "id": "state/YD-JC",
+      "name": "霁川州银行",
+      "tier": "state",
+      "scope": "YD-JC",
+      "source": "candidate",
+      "branches": 114,
+      "staff": 2828,
+      "positions": 3045
+    },
+    {
+      "id": "state/YD-JH",
+      "name": "镜湖州银行",
+      "tier": "state",
+      "scope": "YD-JH",
+      "source": "candidate",
+      "branches": 118,
+      "staff": 3092,
+      "positions": 3314
+    },
+    {
+      "id": "state/YD-QL",
+      "name": "青岚州银行",
+      "tier": "state",
+      "scope": "YD-QL",
+      "source": "candidate",
+      "branches": 87,
+      "staff": 2224,
+      "positions": 2390
+    },
+    {
+      "id": "state/YD-SY",
+      "name": "松野州银行",
+      "tier": "state",
+      "scope": "YD-SY",
+      "source": "candidate",
+      "branches": 60,
+      "staff": 1491,
+      "positions": 1603
+    },
+    {
+      "id": "state/YD-XL",
+      "name": "喜乐州银行",
+      "tier": "state",
+      "scope": "YD-XL",
+      "source": "candidate",
+      "branches": 366,
+      "staff": 10145,
+      "positions": 10910
+    },
+    {
+      "id": "state/YD-XL2",
+      "name": "西陇州银行",
+      "tier": "state",
+      "scope": "YD-XL2",
+      "source": "candidate",
+      "branches": 68,
+      "staff": 1641,
+      "positions": 1764
+    },
+    {
+      "id": "state/YD-YJ",
+      "name": "远岬州银行",
+      "tier": "state",
+      "scope": "YD-YJ",
+      "source": "candidate",
+      "branches": 78,
+      "staff": 1951,
+      "positions": 2102
+    },
+    {
+      "id": "state/YD-YL",
+      "name": "云岭州银行",
+      "tier": "state",
+      "scope": "YD-YL",
+      "source": "candidate",
+      "branches": 67,
+      "staff": 1635,
+      "positions": 1757
+    },
+    {
+      "id": "city/YD-BC-01",
+      "name": "北辰银行",
+      "tier": "city",
+      "scope": "YD-BC-01",
+      "source": "candidate",
+      "branches": 34,
+      "staff": 965,
+      "positions": 1034
+    },
+    {
+      "id": "city/YD-BC-02",
+      "name": "雪松银行",
+      "tier": "city",
+      "scope": "YD-BC-02",
+      "source": "candidate",
+      "branches": 5,
+      "staff": 185,
+      "positions": 198
+    },
+    {
+      "id": "city/YD-BC-03",
+      "name": "灯原银行",
+      "tier": "city",
+      "scope": "YD-BC-03",
+      "source": "candidate",
+      "branches": 5,
+      "staff": 173,
+      "positions": 187
+    },
+    {
+      "id": "city/YD-BC-04",
+      "name": "寒渡银行",
+      "tier": "city",
+      "scope": "YD-BC-04",
+      "source": "candidate",
+      "branches": 1,
+      "staff": 15,
+      "positions": 16
+    },
+    {
+      "id": "city/YD-CG-01",
+      "name": "晨港银行",
+      "tier": "city",
+      "scope": "YD-CG-01",
+      "source": "candidate",
+      "branches": 95,
+      "staff": 2715,
+      "positions": 2914
+    },
+    {
+      "id": "city/YD-CG-02",
+      "name": "临潮银行",
+      "tier": "city",
+      "scope": "YD-CG-02",
+      "source": "candidate",
+      "branches": 27,
+      "staff": 718,
+      "positions": 774
+    },
+    {
+      "id": "city/YD-CG-03",
+      "name": "晓港银行",
+      "tier": "city",
+      "scope": "YD-CG-03",
+      "source": "candidate",
+      "branches": 22,
+      "staff": 518,
+      "positions": 557
+    },
+    {
+      "id": "city/YD-CG-04",
+      "name": "渚城银行",
+      "tier": "city",
+      "scope": "YD-CG-04",
+      "source": "candidate",
+      "branches": 11,
+      "staff": 299,
+      "positions": 320
+    },
+    {
+      "id": "city/YD-CG-05",
+      "name": "港桥银行",
+      "tier": "city",
+      "scope": "YD-CG-05",
+      "source": "candidate",
+      "branches": 9,
+      "staff": 238,
+      "positions": 255
+    },
+    {
+      "id": "city/YD-CG-06",
+      "name": "平汐银行",
+      "tier": "city",
+      "scope": "YD-CG-06",
+      "source": "candidate",
+      "branches": 3,
+      "staff": 143,
+      "positions": 155
+    },
+    {
+      "id": "city/YD-FY-01",
+      "name": "枫原银行",
+      "tier": "city",
+      "scope": "YD-FY-01",
+      "source": "candidate",
+      "branches": 46,
+      "staff": 1284,
+      "positions": 1377
+    },
+    {
+      "id": "city/YD-FY-02",
+      "name": "秋原银行",
+      "tier": "city",
+      "scope": "YD-FY-02",
+      "source": "candidate",
+      "branches": 18,
+      "staff": 442,
+      "positions": 474
+    },
+    {
+      "id": "city/YD-FY-03",
+      "name": "盏河银行",
+      "tier": "city",
+      "scope": "YD-FY-03",
+      "source": "candidate",
+      "branches": 9,
+      "staff": 234,
+      "positions": 253
+    },
+    {
+      "id": "city/YD-FY-04",
+      "name": "丹梁银行",
+      "tier": "city",
+      "scope": "YD-FY-04",
+      "source": "candidate",
+      "branches": 7,
+      "staff": 206,
+      "positions": 221
+    },
+    {
+      "id": "city/YD-FY-05",
+      "name": "禾梁银行",
+      "tier": "city",
+      "scope": "YD-FY-05",
+      "source": "candidate",
+      "branches": 1,
+      "staff": 38,
+      "positions": 41
+    },
+    {
+      "id": "city/YD-HT-01",
+      "name": "海棠银行",
+      "tier": "city",
+      "scope": "YD-HT-01",
+      "source": "candidate",
+      "branches": 91,
+      "staff": 2593,
+      "positions": 2785
+    },
+    {
+      "id": "city/YD-HT-02",
+      "name": "锦湾银行",
+      "tier": "city",
+      "scope": "YD-HT-02",
+      "source": "candidate",
+      "branches": 42,
+      "staff": 1149,
+      "positions": 1236
+    },
+    {
+      "id": "city/YD-HT-03",
+      "name": "鹭港银行",
+      "tier": "city",
+      "scope": "YD-HT-03",
+      "source": "candidate",
+      "branches": 21,
+      "staff": 483,
+      "positions": 518
+    },
+    {
+      "id": "city/YD-HT-04",
+      "name": "潮田银行",
+      "tier": "city",
+      "scope": "YD-HT-04",
+      "source": "candidate",
+      "branches": 11,
+      "staff": 301,
+      "positions": 324
+    },
+    {
+      "id": "city/YD-HT-05",
+      "name": "青屿银行",
+      "tier": "city",
+      "scope": "YD-HT-05",
+      "source": "candidate",
+      "branches": 8,
+      "staff": 239,
+      "positions": 258
+    },
+    {
+      "id": "city/YD-HT-06",
+      "name": "白礁银行",
+      "tier": "city",
+      "scope": "YD-HT-06",
+      "source": "candidate",
+      "branches": 3,
+      "staff": 74,
+      "positions": 80
+    },
+    {
+      "id": "city/YD-JC-01",
+      "name": "霁川银行",
+      "tier": "city",
+      "scope": "YD-JC-01",
+      "source": "candidate",
+      "branches": 51,
+      "staff": 1462,
+      "positions": 1568
+    },
+    {
+      "id": "city/YD-JC-02",
+      "name": "青津银行",
+      "tier": "city",
+      "scope": "YD-JC-02",
+      "source": "candidate",
+      "branches": 25,
+      "staff": 684,
+      "positions": 737
+    },
+    {
+      "id": "city/YD-JC-03",
+      "name": "枫渡银行",
+      "tier": "city",
+      "scope": "YD-JC-03",
+      "source": "candidate",
+      "branches": 19,
+      "staff": 457,
+      "positions": 490
+    },
+    {
+      "id": "city/YD-JC-04",
+      "name": "禾阳银行",
+      "tier": "city",
+      "scope": "YD-JC-04",
+      "source": "candidate",
+      "branches": 9,
+      "staff": 267,
+      "positions": 286
+    },
+    {
+      "id": "city/YD-JC-05",
+      "name": "长堤银行",
+      "tier": "city",
+      "scope": "YD-JC-05",
+      "source": "candidate",
+      "branches": 8,
+      "staff": 230,
+      "positions": 249
+    },
+    {
+      "id": "city/YD-JC-06",
+      "name": "橘洲银行",
+      "tier": "city",
+      "scope": "YD-JC-06",
+      "source": "candidate",
+      "branches": 2,
+      "staff": 63,
+      "positions": 67
+    },
+    {
+      "id": "city/YD-JH-01",
+      "name": "镜湖银行",
+      "tier": "city",
+      "scope": "YD-JH-01",
+      "source": "candidate",
+      "branches": 81,
+      "staff": 2292,
+      "positions": 2464
+    },
+    {
+      "id": "city/YD-JH-02",
+      "name": "澄汀银行",
+      "tier": "city",
+      "scope": "YD-JH-02",
+      "source": "candidate",
+      "branches": 19,
+      "staff": 455,
+      "positions": 492
+    },
+    {
+      "id": "city/YD-JH-03",
+      "name": "荷城银行",
+      "tier": "city",
+      "scope": "YD-JH-03",
+      "source": "candidate",
+      "branches": 10,
+      "staff": 276,
+      "positions": 296
+    },
+    {
+      "id": "city/YD-JH-04",
+      "name": "苇岸银行",
+      "tier": "city",
+      "scope": "YD-JH-04",
+      "source": "candidate",
+      "branches": 8,
+      "staff": 229,
+      "positions": 247
+    },
+    {
+      "id": "city/YD-JH-05",
+      "name": "镜浦银行",
+      "tier": "city",
+      "scope": "YD-JH-05",
+      "source": "candidate",
+      "branches": 2,
+      "staff": 66,
+      "positions": 71
+    },
+    {
+      "id": "city/YD-QL-01",
+      "name": "青岚银行",
+      "tier": "city",
+      "scope": "YD-QL-01",
+      "source": "candidate",
+      "branches": 55,
+      "staff": 1550,
+      "positions": 1667
+    },
+    {
+      "id": "city/YD-QL-02",
+      "name": "竹川银行",
+      "tier": "city",
+      "scope": "YD-QL-02",
+      "source": "candidate",
+      "branches": 18,
+      "staff": 449,
+      "positions": 481
+    },
+    {
+      "id": "city/YD-QL-03",
+      "name": "栖霞银行",
+      "tier": "city",
+      "scope": "YD-QL-03",
+      "source": "candidate",
+      "branches": 8,
+      "staff": 207,
+      "positions": 220
+    },
+    {
+      "id": "city/YD-QL-04",
+      "name": "岚桥银行",
+      "tier": "city",
+      "scope": "YD-QL-04",
+      "source": "candidate",
+      "branches": 7,
+      "staff": 197,
+      "positions": 211
+    },
+    {
+      "id": "city/YD-QL-05",
+      "name": "晚晴银行",
+      "tier": "city",
+      "scope": "YD-QL-05",
+      "source": "candidate",
+      "branches": 1,
+      "staff": 26,
+      "positions": 28
+    },
+    {
+      "id": "city/YD-SY-01",
+      "name": "松野银行",
+      "tier": "city",
+      "scope": "YD-SY-01",
+      "source": "candidate",
+      "branches": 35,
+      "staff": 969,
+      "positions": 1042
+    },
+    {
+      "id": "city/YD-SY-02",
+      "name": "林海银行",
+      "tier": "city",
+      "scope": "YD-SY-02",
+      "source": "candidate",
+      "branches": 14,
+      "staff": 330,
+      "positions": 357
+    },
+    {
+      "id": "city/YD-SY-03",
+      "name": "松塘银行",
+      "tier": "city",
+      "scope": "YD-SY-03",
+      "source": "candidate",
+      "branches": 7,
+      "staff": 195,
+      "positions": 211
+    },
+    {
+      "id": "city/YD-SY-04",
+      "name": "青木银行",
+      "tier": "city",
+      "scope": "YD-SY-04",
+      "source": "candidate",
+      "branches": 5,
+      "staff": 183,
+      "positions": 197
+    },
+    {
+      "id": "city/YD-SY-05",
+      "name": "林栈银行",
+      "tier": "city",
+      "scope": "YD-SY-05",
+      "source": "candidate",
+      "branches": 1,
+      "staff": 28,
+      "positions": 30
+    },
+    {
+      "id": "city/YD-XL-02",
+      "name": "云埠银行",
+      "tier": "city",
+      "scope": "YD-XL-02",
+      "source": "candidate",
+      "branches": 29,
+      "staff": 852,
+      "positions": 916
+    },
+    {
+      "id": "city/YD-XL-03",
+      "name": "松泽银行",
+      "tier": "city",
+      "scope": "YD-XL-03",
+      "source": "candidate",
+      "branches": 24,
+      "staff": 668,
+      "positions": 721
+    },
+    {
+      "id": "city/YD-XL-04",
+      "name": "澄岭银行",
+      "tier": "city",
+      "scope": "YD-XL-04",
+      "source": "candidate",
+      "branches": 11,
+      "staff": 303,
+      "positions": 326
+    },
+    {
+      "id": "city/YD-XL-05",
+      "name": "明渠银行",
+      "tier": "city",
+      "scope": "YD-XL-05",
+      "source": "candidate",
+      "branches": 10,
+      "staff": 265,
+      "positions": 285
+    },
+    {
+      "id": "city/YD-XL-06",
+      "name": "麦塘银行",
+      "tier": "city",
+      "scope": "YD-XL-06",
+      "source": "candidate",
+      "branches": 3,
+      "staff": 79,
+      "positions": 85
+    },
+    {
+      "id": "city/YD-XL-XLC",
+      "name": "喜乐城银行",
+      "tier": "city",
+      "scope": "YD-XL-XLC",
+      "source": "candidate",
+      "branches": 290,
+      "staff": 8341,
+      "positions": 8977
+    },
+    {
+      "id": "city/YD-XL2-01",
+      "name": "西陇银行",
+      "tier": "city",
+      "scope": "YD-XL2-01",
+      "source": "candidate",
+      "branches": 41,
+      "staff": 1063,
+      "positions": 1145
+    },
+    {
+      "id": "city/YD-XL2-02",
+      "name": "陇城银行",
+      "tier": "city",
+      "scope": "YD-XL2-02",
+      "source": "candidate",
+      "branches": 14,
+      "staff": 340,
+      "positions": 365
+    },
+    {
+      "id": "city/YD-XL2-03",
+      "name": "玉沙银行",
+      "tier": "city",
+      "scope": "YD-XL2-03",
+      "source": "candidate",
+      "branches": 7,
+      "staff": 196,
+      "positions": 210
+    },
+    {
+      "id": "city/YD-XL2-04",
+      "name": "丹丘银行",
+      "tier": "city",
+      "scope": "YD-XL2-04",
+      "source": "candidate",
+      "branches": 5,
+      "staff": 178,
+      "positions": 191
+    },
+    {
+      "id": "city/YD-XL2-05",
+      "name": "石原银行",
+      "tier": "city",
+      "scope": "YD-XL2-05",
+      "source": "candidate",
+      "branches": 2,
+      "staff": 63,
+      "positions": 67
+    },
+    {
+      "id": "city/YD-YJ-01",
+      "name": "远岬银行",
+      "tier": "city",
+      "scope": "YD-YJ-01",
+      "source": "candidate",
+      "branches": 49,
+      "staff": 1408,
+      "positions": 1524
+    },
+    {
+      "id": "city/YD-YJ-02",
+      "name": "雁湾银行",
+      "tier": "city",
+      "scope": "YD-YJ-02",
+      "source": "candidate",
+      "branches": 15,
+      "staff": 404,
+      "positions": 433
+    },
+    {
+      "id": "city/YD-YJ-03",
+      "name": "白帆银行",
+      "tier": "city",
+      "scope": "YD-YJ-03",
+      "source": "candidate",
+      "branches": 8,
+      "staff": 216,
+      "positions": 230
+    },
+    {
+      "id": "city/YD-YJ-04",
+      "name": "石澳银行",
+      "tier": "city",
+      "scope": "YD-YJ-04",
+      "source": "candidate",
+      "branches": 6,
+      "staff": 186,
+      "positions": 199
+    },
+    {
+      "id": "city/YD-YJ-05",
+      "name": "星崖银行",
+      "tier": "city",
+      "scope": "YD-YJ-05",
+      "source": "candidate",
+      "branches": 1,
+      "staff": 39,
+      "positions": 41
+    },
+    {
+      "id": "city/YD-YL-01",
+      "name": "云岭银行",
+      "tier": "city",
+      "scope": "YD-YL-01",
+      "source": "candidate",
+      "branches": 39,
+      "staff": 1038,
+      "positions": 1117
+    },
+    {
+      "id": "city/YD-YL-02",
+      "name": "照峰银行",
+      "tier": "city",
+      "scope": "YD-YL-02",
+      "source": "candidate",
+      "branches": 15,
+      "staff": 395,
+      "positions": 423
+    },
+    {
+      "id": "city/YD-YL-03",
+      "name": "鹤关银行",
+      "tier": "city",
+      "scope": "YD-YL-03",
+      "source": "candidate",
+      "branches": 7,
+      "staff": 210,
+      "positions": 226
+    },
+    {
+      "id": "city/YD-YL-04",
+      "name": "石阶银行",
+      "tier": "city",
+      "scope": "YD-YL-04",
+      "source": "candidate",
+      "branches": 5,
+      "staff": 184,
+      "positions": 197
+    },
+    {
+      "id": "city/YD-YL-05",
+      "name": "岑谷银行",
+      "tier": "city",
+      "scope": "YD-YL-05",
+      "source": "candidate",
+      "branches": 1,
+      "staff": 29,
+      "positions": 31
+    },
+    {
+      "id": "coop/YD-BC-01-D01",
+      "name": "北辰辰门合作银行",
+      "tier": "cooperative",
+      "scope": "YD-BC-01-D01",
+      "source": "candidate",
+      "branches": 12,
+      "staff": 192,
+      "positions": 206
+    },
+    {
+      "id": "coop/YD-BC-01-D02",
+      "name": "北辰霜野合作银行",
+      "tier": "cooperative",
+      "scope": "YD-BC-01-D02",
+      "source": "candidate",
+      "branches": 3,
+      "staff": 51,
+      "positions": 55
+    },
+    {
+      "id": "coop/YD-BC-01-D03",
+      "name": "北辰灯塔合作银行",
+      "tier": "cooperative",
+      "scope": "YD-BC-01-D03",
+      "source": "candidate",
+      "branches": 1,
+      "staff": 8,
+      "positions": 9
+    },
+    {
+      "id": "coop/YD-BC-01-D04",
+      "name": "北辰雪坪合作银行",
+      "tier": "cooperative",
+      "scope": "YD-BC-01-D04",
+      "source": "candidate",
+      "branches": 2,
+      "staff": 72,
+      "positions": 77
+    },
+    {
+      "id": "coop/YD-BC-01-D05",
+      "name": "北辰明垣合作银行",
+      "tier": "cooperative",
+      "scope": "YD-BC-01-D05",
+      "source": "candidate",
+      "branches": 1,
+      "staff": 9,
+      "positions": 10
+    },
+    {
+      "id": "coop/YD-BC-01-D06",
+      "name": "北辰雪杉合作银行",
+      "tier": "cooperative",
+      "scope": "YD-BC-01-D06",
+      "source": "candidate",
+      "branches": 3,
+      "staff": 32,
+      "positions": 35
+    },
+    {
+      "id": "coop/YD-BC-02-D01",
+      "name": "雪松辰湾合作银行",
+      "tier": "cooperative",
+      "scope": "YD-BC-02-D01",
+      "source": "candidate",
+      "branches": 2,
+      "staff": 18,
+      "positions": 19
+    },
+    {
+      "id": "coop/YD-BC-02-D02",
+      "name": "雪松桦林合作银行",
+      "tier": "cooperative",
+      "scope": "YD-BC-02-D02",
+      "source": "candidate",
+      "branches": 2,
+      "staff": 16,
+      "positions": 18
+    },
+    {
+      "id": "coop/YD-BC-02-D03",
+      "name": "雪松极昼合作银行",
+      "tier": "cooperative",
+      "scope": "YD-BC-02-D03",
+      "source": "candidate",
+      "branches": 1,
+      "staff": 7,
+      "positions": 8
+    },
+    {
+      "id": "coop/YD-BC-02-D04",
+      "name": "雪松白桦合作银行",
+      "tier": "cooperative",
+      "scope": "YD-BC-02-D04",
+      "source": "candidate",
+      "branches": 1,
+      "staff": 8,
+      "positions": 8
+    },
+    {
+      "id": "coop/YD-BC-02-D05",
+      "name": "雪松霁雪合作银行",
+      "tier": "cooperative",
+      "scope": "YD-BC-02-D05",
+      "source": "candidate",
+      "branches": 1,
+      "staff": 13,
+      "positions": 14
+    },
+    {
+      "id": "coop/YD-BC-03-D01",
+      "name": "灯原远松合作银行",
+      "tier": "cooperative",
+      "scope": "YD-BC-03-D01",
+      "source": "candidate",
+      "branches": 2,
+      "staff": 15,
+      "positions": 17
+    },
+    {
+      "id": "coop/YD-BC-03-D02",
+      "name": "灯原暖崖合作银行",
+      "tier": "cooperative",
+      "scope": "YD-BC-03-D02",
+      "source": "candidate",
+      "branches": 1,
+      "staff": 7,
+      "positions": 8
+    },
+    {
+      "id": "coop/YD-BC-03-D03",
+      "name": "灯原雁田合作银行",
+      "tier": "cooperative",
+      "scope": "YD-BC-03-D03",
+      "source": "candidate",
+      "branches": 1,
+      "staff": 7,
+      "positions": 8
+    },
+    {
+      "id": "coop/YD-BC-03-D04",
+      "name": "灯原寒浦合作银行",
+      "tier": "cooperative",
+      "scope": "YD-BC-03-D04",
+      "source": "candidate",
+      "branches": 1,
+      "staff": 12,
+      "positions": 13
+    },
+    {
+      "id": "coop/YD-BC-03-D05",
+      "name": "灯原灯城合作银行",
+      "tier": "cooperative",
+      "scope": "YD-BC-03-D05",
+      "source": "candidate",
+      "branches": 1,
+      "staff": 8,
+      "positions": 9
+    },
+    {
+      "id": "coop/YD-BC-04-D01",
+      "name": "寒渡松泉合作银行",
+      "tier": "cooperative",
+      "scope": "YD-BC-04-D01",
+      "source": "candidate",
+      "branches": 1,
+      "staff": 8,
+      "positions": 9
+    },
+    {
+      "id": "coop/YD-BC-04-D02",
+      "name": "寒渡初霜合作银行",
+      "tier": "cooperative",
+      "scope": "YD-BC-04-D02",
+      "source": "candidate",
+      "branches": 1,
+      "staff": 13,
+      "positions": 14
+    },
+    {
+      "id": "coop/YD-BC-04-D03",
+      "name": "寒渡夜桥合作银行",
+      "tier": "cooperative",
+      "scope": "YD-BC-04-D03",
+      "source": "candidate",
+      "branches": 1,
+      "staff": 11,
+      "positions": 12
+    },
+    {
+      "id": "coop/YD-BC-04-D04",
+      "name": "寒渡天寒合作银行",
+      "tier": "cooperative",
+      "scope": "YD-BC-04-D04",
+      "source": "candidate",
+      "branches": 1,
+      "staff": 10,
+      "positions": 11
+    },
+    {
+      "id": "coop/YD-CG-01-D01",
+      "name": "晨港日港合作银行",
+      "tier": "cooperative",
+      "scope": "YD-CG-01-D01",
+      "source": "candidate",
+      "branches": 39,
+      "staff": 1022,
+      "positions": 1104
+    },
+    {
+      "id": "coop/YD-CG-01-D02",
+      "name": "晨港东晓合作银行",
+      "tier": "cooperative",
+      "scope": "YD-CG-01-D02",
+      "source": "candidate",
+      "branches": 2,
+      "staff": 17,
+      "positions": 18
+    },
+    {
+      "id": "coop/YD-CG-01-D03",
+      "name": "晨港潮桥合作银行",
+      "tier": "cooperative",
+      "scope": "YD-CG-01-D03",
+      "source": "candidate",
+      "branches": 4,
+      "staff": 161,
+      "positions": 174
+    },
+    {
+      "id": "coop/YD-CG-01-D04",
+      "name": "晨港黎浦合作银行",
+      "tier": "cooperative",
+      "scope": "YD-CG-01-D04",
+      "source": "candidate",
+      "branches": 2,
+      "staff": 44,
+      "positions": 46
+    },
+    {
+      "id": "coop/YD-CG-01-D05",
+      "name": "晨港白晨合作银行",
+      "tier": "cooperative",
+      "scope": "YD-CG-01-D05",
+      "source": "candidate",
+      "branches": 3,
+      "staff": 24,
+      "positions": 27
+    },
+    {
+      "id": "coop/YD-CG-01-D06",
+      "name": "晨港灯港合作银行",
+      "tier": "cooperative",
+      "scope": "YD-CG-01-D06",
+      "source": "candidate",
+      "branches": 2,
+      "staff": 24,
+      "positions": 26
+    },
+    {
+      "id": "coop/YD-CG-02-D01",
+      "name": "临潮沿潮合作银行",
+      "tier": "cooperative",
+      "scope": "YD-CG-02-D01",
+      "source": "candidate",
+      "branches": 10,
+      "staff": 168,
+      "positions": 182
+    },
+    {
+      "id": "coop/YD-CG-02-D02",
+      "name": "临潮合汐合作银行",
+      "tier": "cooperative",
+      "scope": "YD-CG-02-D02",
+      "source": "candidate",
+      "branches": 1,
+      "staff": 9,
+      "positions": 10
+    },
+    {
+      "id": "coop/YD-CG-02-D03",
+      "name": "临潮桥港合作银行",
+      "tier": "cooperative",
+      "scope": "YD-CG-02-D03",
+      "source": "candidate",
+      "branches": 2,
+      "staff": 22,
+      "positions": 24
+    },
+    {
+      "id": "coop/YD-CG-02-D04",
+      "name": "临潮潮市合作银行",
+      "tier": "cooperative",
+      "scope": "YD-CG-02-D04",
+      "source": "candidate",
+      "branches": 2,
+      "staff": 62,
+      "positions": 67
+    },
+    {
+      "id": "coop/YD-CG-02-D05",
+      "name": "临潮青岸合作银行",
+      "tier": "cooperative",
+      "scope": "YD-CG-02-D05",
+      "source": "candidate",
+      "branches": 2,
+      "staff": 17,
+      "positions": 18
+    },
+    {
+      "id": "coop/YD-CG-03-D01",
+      "name": "晓港晨汐合作银行",
+      "tier": "cooperative",
+      "scope": "YD-CG-03-D01",
+      "source": "candidate",
+      "branches": 9,
+      "staff": 163,
+      "positions": 175
+    },
+    {
+      "id": "coop/YD-CG-03-D02",
+      "name": "晓港渚北合作银行",
+      "tier": "cooperative",
+      "scope": "YD-CG-03-D02",
+      "source": "candidate",
+      "branches": 2,
+      "staff": 16,
+      "positions": 18
+    },
+    {
+      "id": "coop/YD-CG-03-D03",
+      "name": "晓港初阳合作银行",
+      "tier": "cooperative",
+      "scope": "YD-CG-03-D03",
+      "source": "candidate",
+      "branches": 1,
+      "staff": 10,
+      "positions": 11
+    },
+    {
+      "id": "coop/YD-CG-03-D04",
+      "name": "晓港港苑合作银行",
+      "tier": "cooperative",
+      "scope": "YD-CG-03-D04",
+      "source": "candidate",
+      "branches": 1,
+      "staff": 7,
+      "positions": 8
+    },
+    {
+      "id": "coop/YD-CG-03-D05",
+      "name": "晓港汐桥合作银行",
+      "tier": "cooperative",
+      "scope": "YD-CG-03-D05",
+      "source": "candidate",
+      "branches": 2,
+      "staff": 19,
+      "positions": 21
+    },
+    {
+      "id": "coop/YD-CG-04-D01",
+      "name": "渚城海晨合作银行",
+      "tier": "cooperative",
+      "scope": "YD-CG-04-D01",
+      "source": "candidate",
+      "branches": 3,
+      "staff": 32,
+      "positions": 35
+    },
+    {
+      "id": "coop/YD-CG-04-D02",
+      "name": "渚城明港合作银行",
+      "tier": "cooperative",
+      "scope": "YD-CG-04-D02",
+      "source": "candidate",
+      "branches": 2,
+      "staff": 18,
+      "positions": 19
+    },
+    {
+      "id": "coop/YD-CG-04-D03",
+      "name": "渚城北汐合作银行",
+      "tier": "cooperative",
+      "scope": "YD-CG-04-D03",
+      "source": "candidate",
+      "branches": 2,
+      "staff": 38,
+      "positions": 42
+    },
+    {
+      "id": "coop/YD-CG-04-D04",
+      "name": "渚城临渚合作银行",
+      "tier": "cooperative",
+      "scope": "YD-CG-04-D04",
+      "source": "candidate",
+      "branches": 1,
+      "staff": 9,
+      "positions": 10
+    },
+    {
+      "id": "coop/YD-CG-05-D01",
+      "name": "港桥新潮合作银行",
+      "tier": "cooperative",
+      "scope": "YD-CG-05-D01",
+      "source": "candidate",
+      "branches": 4,
+      "staff": 41,
+      "positions": 45
+    },
+    {
+      "id": "coop/YD-CG-05-D02",
+      "name": "港桥港角合作银行",
+      "tier": "cooperative",
+      "scope": "YD-CG-05-D02",
+      "source": "candidate",
+      "branches": 1,
+      "staff": 7,
+      "positions": 8
+    },
+    {
+      "id": "coop/YD-CG-05-D03",
+      "name": "港桥迎潮合作银行",
+      "tier": "cooperative",
+      "scope": "YD-CG-05-D03",
+      "source": "candidate",
+      "branches": 1,
+      "staff": 10,
+      "positions": 11
+    },
+    {
+      "id": "coop/YD-CG-05-D04",
+      "name": "港桥早晴合作银行",
+      "tier": "cooperative",
+      "scope": "YD-CG-05-D04",
+      "source": "candidate",
+      "branches": 1,
+      "staff": 7,
+      "positions": 8
+    },
+    {
+      "id": "coop/YD-CG-06-D01",
+      "name": "平汐连汐合作银行",
+      "tier": "cooperative",
+      "scope": "YD-CG-06-D01",
+      "source": "candidate",
+      "branches": 2,
+      "staff": 15,
+      "positions": 16
+    },
+    {
+      "id": "coop/YD-CG-06-D02",
+      "name": "平汐潮落合作银行",
+      "tier": "cooperative",
+      "scope": "YD-CG-06-D02",
+      "source": "candidate",
+      "branches": 1,
+      "staff": 9,
+      "positions": 10
+    },
+    {
+      "id": "coop/YD-CG-06-D03",
+      "name": "平汐轻舟合作银行",
+      "tier": "cooperative",
+      "scope": "YD-CG-06-D03",
+      "source": "candidate",
+      "branches": 1,
+      "staff": 7,
+      "positions": 8
+    },
+    {
+      "id": "coop/YD-FY-01-D01",
+      "name": "枫原秋田合作银行",
+      "tier": "cooperative",
+      "scope": "YD-FY-01-D01",
+      "source": "candidate",
+      "branches": 19,
+      "staff": 400,
+      "positions": 431
+    },
+    {
+      "id": "coop/YD-FY-01-D02",
+      "name": "枫原丹枫合作银行",
+      "tier": "cooperative",
+      "scope": "YD-FY-01-D02",
+      "source": "candidate",
+      "branches": 1,
+      "staff": 9,
+      "positions": 9
+    },
+    {
+      "id": "coop/YD-FY-01-D03",
+      "name": "枫原枫畔合作银行",
+      "tier": "cooperative",
+      "scope": "YD-FY-01-D03",
+      "source": "candidate",
+      "branches": 2,
+      "staff": 18,
+      "positions": 20
+    },
+    {
+      "id": "coop/YD-FY-01-D04",
+      "name": "枫原长梁合作银行",
+      "tier": "cooperative",
+      "scope": "YD-FY-01-D04",
+      "source": "candidate",
+      "branches": 2,
+      "staff": 43,
+      "positions": 46
+    },
+    {
+      "id": "coop/YD-FY-01-D05",
+      "name": "枫原禾港合作银行",
+      "tier": "cooperative",
+      "scope": "YD-FY-01-D05",
+      "source": "candidate",
+      "branches": 3,
+      "staff": 73,
+      "positions": 79
+    },
+    {
+      "id": "coop/YD-FY-01-D06",
+      "name": "枫原盏坪合作银行",
+      "tier": "cooperative",
+      "scope": "YD-FY-01-D06",
+      "source": "candidate",
+      "branches": 1,
+      "staff": 9,
+      "positions": 10
+    },
+    {
+      "id": "coop/YD-FY-02-D01",
+      "name": "秋原炉桥合作银行",
+      "tier": "cooperative",
+      "scope": "YD-FY-02-D01",
+      "source": "candidate",
+      "branches": 6,
+      "staff": 54,
+      "positions": 60
+    },
+    {
+      "id": "coop/YD-FY-02-D02",
+      "name": "秋原红谷合作银行",
+      "tier": "cooperative",
+      "scope": "YD-FY-02-D02",
+      "source": "candidate",
+      "branches": 3,
+      "staff": 92,
+      "positions": 100
+    },
+    {
+      "id": "coop/YD-FY-02-D03",
+      "name": "秋原晨梁合作银行",
+      "tier": "cooperative",
+      "scope": "YD-FY-02-D03",
+      "source": "candidate",
+      "branches": 1,
+      "staff": 8,
+      "positions": 9
+    },
+    {
+      "id": "coop/YD-FY-02-D04",
+      "name": "秋原风田合作银行",
+      "tier": "cooperative",
+      "scope": "YD-FY-02-D04",
+      "source": "candidate",
+      "branches": 1,
+      "staff": 9,
+      "positions": 10
+    },
+    {
+      "id": "coop/YD-FY-02-D05",
+      "name": "秋原秋岫合作银行",
+      "tier": "cooperative",
+      "scope": "YD-FY-02-D05",
+      "source": "candidate",
+      "branches": 2,
+      "staff": 19,
+      "positions": 21
+    },
+    {
+      "id": "coop/YD-FY-03-D01",
+      "name": "盏河枫塘合作银行",
+      "tier": "cooperative",
+      "scope": "YD-FY-03-D01",
+      "source": "candidate",
+      "branches": 2,
+      "staff": 17,
+      "positions": 18
+    },
+    {
+      "id": "coop/YD-FY-03-D02",
+      "name": "盏河暮河合作银行",
+      "tier": "cooperative",
+      "scope": "YD-FY-03-D02",
+      "source": "candidate",
+      "branches": 1,
+      "staff": 8,
+      "positions": 9
+    },
+    {
+      "id": "coop/YD-FY-03-D03",
+      "name": "盏河青盏合作银行",
+      "tier": "cooperative",
+      "scope": "YD-FY-03-D03",
+      "source": "candidate",
+      "branches": 1,
+      "staff": 9,
+      "positions": 10
+    },
+    {
+      "id": "coop/YD-FY-03-D04",
+      "name": "盏河麦梁合作银行",
+      "tier": "cooperative",
+      "scope": "YD-FY-03-D04",
+      "source": "candidate",
+      "branches": 2,
+      "staff": 18,
+      "positions": 19
+    },
+    {
+      "id": "coop/YD-FY-03-D05",
+      "name": "盏河丹渠合作银行",
+      "tier": "cooperative",
+      "scope": "YD-FY-03-D05",
+      "source": "candidate",
+      "branches": 2,
+      "staff": 25,
+      "positions": 27
+    },
+    {
+      "id": "coop/YD-FY-04-D01",
+      "name": "丹梁枫台合作银行",
+      "tier": "cooperative",
+      "scope": "YD-FY-04-D01",
+      "source": "candidate",
+      "branches": 2,
+      "staff": 17,
+      "positions": 18
+    },
+    {
+      "id": "coop/YD-FY-04-D02",
+      "name": "丹梁石田合作银行",
+      "tier": "cooperative",
+      "scope": "YD-FY-04-D02",
+      "source": "candidate",
+      "branches": 2,
+      "staff": 24,
+      "positions": 26
+    },
+    {
+      "id": "coop/YD-FY-04-D03",
+      "name": "丹梁红岸合作银行",
+      "tier": "cooperative",
+      "scope": "YD-FY-04-D03",
+      "source": "candidate",
+      "branches": 2,
+      "staff": 14,
+      "positions": 16
+    },
+    {
+      "id": "coop/YD-FY-04-D04",
+      "name": "丹梁纺桥合作银行",
+      "tier": "cooperative",
+      "scope": "YD-FY-04-D04",
+      "source": "candidate",
+      "branches": 1,
+      "staff": 9,
+      "positions": 10
+    },
+    {
+      "id": "coop/YD-FY-05-D01",
+      "name": "禾梁稻香合作银行",
+      "tier": "cooperative",
+      "scope": "YD-FY-05-D01",
+      "source": "candidate",
+      "branches": 1,
+      "staff": 9,
+      "positions": 10
+    },
+    {
+      "id": "coop/YD-FY-05-D02",
+      "name": "禾梁云田合作银行",
+      "tier": "cooperative",
+      "scope": "YD-FY-05-D02",
+      "source": "candidate",
+      "branches": 1,
+      "staff": 13,
+      "positions": 14
+    },
+    {
+      "id": "coop/YD-FY-05-D03",
+      "name": "禾梁高原门合作银行",
+      "tier": "cooperative",
+      "scope": "YD-FY-05-D03",
+      "source": "candidate",
+      "branches": 1,
+      "staff": 13,
+      "positions": 14
+    },
+    {
+      "id": "coop/YD-FY-05-D04",
+      "name": "禾梁三梁合作银行",
+      "tier": "cooperative",
+      "scope": "YD-FY-05-D04",
+      "source": "candidate",
+      "branches": 1,
+      "staff": 13,
+      "positions": 14
+    },
+    {
+      "id": "coop/YD-HT-01-D01",
+      "name": "海棠鹭浦合作银行",
+      "tier": "cooperative",
+      "scope": "YD-HT-01-D01",
+      "source": "candidate",
+      "branches": 36,
+      "staff": 975,
+      "positions": 1050
+    },
+    {
+      "id": "coop/YD-HT-01-D02",
+      "name": "海棠海棠湾合作银行",
+      "tier": "cooperative",
+      "scope": "YD-HT-01-D02",
+      "source": "candidate",
+      "branches": 2,
+      "staff": 15,
+      "positions": 16
+    },
+    {
+      "id": "coop/YD-HT-01-D03",
+      "name": "海棠渔浦合作银行",
+      "tier": "cooperative",
+      "scope": "YD-HT-01-D03",
+      "source": "candidate",
+      "branches": 2,
+      "staff": 16,
+      "positions": 18
+    },
+    {
+      "id": "coop/YD-HT-01-D04",
+      "name": "海棠云帆合作银行",
+      "tier": "cooperative",
+      "scope": "YD-HT-01-D04",
+      "source": "candidate",
+      "branches": 3,
+      "staff": 32,
+      "positions": 34
+    },
+    {
+      "id": "coop/YD-HT-01-D05",
+      "name": "海棠望潮合作银行",
+      "tier": "cooperative",
+      "scope": "YD-HT-01-D05",
+      "source": "candidate",
+      "branches": 4,
+      "staff": 92,
+      "positions": 99
+    },
+    {
+      "id": "coop/YD-HT-01-D06",
+      "name": "海棠滨晓合作银行",
+      "tier": "cooperative",
+      "scope": "YD-HT-01-D06",
+      "source": "candidate",
+      "branches": 4,
+      "staff": 55,
+      "positions": 61
+    },
+    {
+      "id": "coop/YD-HT-02-D01",
+      "name": "锦湾海棠台合作银行",
+      "tier": "cooperative",
+      "scope": "YD-HT-02-D01",
+      "source": "candidate",
+      "branches": 17,
+      "staff": 401,
+      "positions": 432
+    },
+    {
+      "id": "coop/YD-HT-02-D02",
+      "name": "锦湾晴港合作银行",
+      "tier": "cooperative",
+      "scope": "YD-HT-02-D02",
+      "source": "candidate",
+      "branches": 4,
+      "staff": 65,
+      "positions": 70
+    },
+    {
+      "id": "coop/YD-HT-02-D03",
+      "name": "锦湾石堤合作银行",
+      "tier": "cooperative",
+      "scope": "YD-HT-02-D03",
+      "source": "candidate",
+      "branches": 1,
+      "staff": 9,
+      "positions": 9
+    },
+    {
+      "id": "coop/YD-HT-02-D04",
+      "name": "锦湾清浪合作银行",
+      "tier": "cooperative",
+      "scope": "YD-HT-02-D04",
+      "source": "candidate",
+      "branches": 1,
+      "staff": 9,
+      "positions": 10
+    },
+    {
+      "id": "coop/YD-HT-02-D05",
+      "name": "锦湾贝洲合作银行",
+      "tier": "cooperative",
+      "scope": "YD-HT-02-D05",
+      "source": "candidate",
+      "branches": 2,
+      "staff": 28,
+      "positions": 30
+    },
+    {
+      "id": "coop/YD-HT-03-D01",
+      "name": "鹭港青屿湾合作银行",
+      "tier": "cooperative",
+      "scope": "YD-HT-03-D01",
+      "source": "candidate",
+      "branches": 9,
+      "staff": 163,
+      "positions": 175
+    },
+    {
+      "id": "coop/YD-HT-03-D02",
+      "name": "鹭港双潮合作银行",
+      "tier": "cooperative",
+      "scope": "YD-HT-03-D02",
+      "source": "candidate",
+      "branches": 1,
+      "staff": 7,
+      "positions": 8
+    },
+    {
+      "id": "coop/YD-HT-03-D03",
+      "name": "鹭港南礁合作银行",
+      "tier": "cooperative",
+      "scope": "YD-HT-03-D03",
+      "source": "candidate",
+      "branches": 1,
+      "staff": 9,
+      "positions": 10
+    },
+    {
+      "id": "coop/YD-HT-03-D04",
+      "name": "鹭港蓝汀合作银行",
+      "tier": "cooperative",
+      "scope": "YD-HT-03-D04",
+      "source": "candidate",
+      "branches": 2,
+      "staff": 19,
+      "positions": 20
+    },
+    {
+      "id": "coop/YD-HT-03-D05",
+      "name": "鹭港鸥湾合作银行",
+      "tier": "cooperative",
+      "scope": "YD-HT-03-D05",
+      "source": "candidate",
+      "branches": 1,
+      "staff": 9,
+      "positions": 10
+    },
+    {
+      "id": "coop/YD-HT-04-D01",
+      "name": "潮田望帆合作银行",
+      "tier": "cooperative",
+      "scope": "YD-HT-04-D01",
+      "source": "candidate",
+      "branches": 4,
+      "staff": 40,
+      "positions": 43
+    },
+    {
+      "id": "coop/YD-HT-04-D02",
+      "name": "潮田东堤合作银行",
+      "tier": "cooperative",
+      "scope": "YD-HT-04-D02",
+      "source": "candidate",
+      "branches": 1,
+      "staff": 9,
+      "positions": 10
+    },
+    {
+      "id": "coop/YD-HT-04-D03",
+      "name": "潮田盐浦合作银行",
+      "tier": "cooperative",
+      "scope": "YD-HT-04-D03",
+      "source": "candidate",
+      "branches": 1,
+      "staff": 9,
+      "positions": 9
+    },
+    {
+      "id": "coop/YD-HT-04-D04",
+      "name": "潮田榕咀合作银行",
+      "tier": "cooperative",
+      "scope": "YD-HT-04-D04",
+      "source": "candidate",
+      "branches": 3,
+      "staff": 45,
+      "positions": 48
+    },
+    {
+      "id": "coop/YD-HT-05-D01",
+      "name": "青屿回潮合作银行",
+      "tier": "cooperative",
+      "scope": "YD-HT-05-D01",
+      "source": "candidate",
+      "branches": 4,
+      "staff": 41,
+      "positions": 43
+    },
+    {
+      "id": "coop/YD-HT-05-D02",
+      "name": "青屿八帆合作银行",
+      "tier": "cooperative",
+      "scope": "YD-HT-05-D02",
+      "source": "candidate",
+      "branches": 1,
+      "staff": 8,
+      "positions": 9
+    },
+    {
+      "id": "coop/YD-HT-05-D03",
+      "name": "青屿柳汀合作银行",
+      "tier": "cooperative",
+      "scope": "YD-HT-05-D03",
+      "source": "candidate",
+      "branches": 1,
+      "staff": 7,
+      "positions": 8
+    },
+    {
+      "id": "coop/YD-HT-05-D04",
+      "name": "青屿鹭礁合作银行",
+      "tier": "cooperative",
+      "scope": "YD-HT-05-D04",
+      "source": "candidate",
+      "branches": 1,
+      "staff": 8,
+      "positions": 9
+    },
+    {
+      "id": "coop/YD-HT-06-D01",
+      "name": "白礁白沙合作银行",
+      "tier": "cooperative",
+      "scope": "YD-HT-06-D01",
+      "source": "candidate",
+      "branches": 1,
+      "staff": 9,
+      "positions": 9
+    },
+    {
+      "id": "coop/YD-HT-06-D02",
+      "name": "白礁紫港合作银行",
+      "tier": "cooperative",
+      "scope": "YD-HT-06-D02",
+      "source": "candidate",
+      "branches": 1,
+      "staff": 9,
+      "positions": 10
+    },
+    {
+      "id": "coop/YD-HT-06-D03",
+      "name": "白礁沙汀合作银行",
+      "tier": "cooperative",
+      "scope": "YD-HT-06-D03",
+      "source": "candidate",
+      "branches": 1,
+      "staff": 8,
+      "positions": 8
+    },
+    {
+      "id": "coop/YD-JC-01-D01",
+      "name": "霁川晴津合作银行",
+      "tier": "cooperative",
+      "scope": "YD-JC-01-D01",
+      "source": "candidate",
+      "branches": 21,
+      "staff": 423,
+      "positions": 457
+    },
+    {
+      "id": "coop/YD-JC-01-D02",
+      "name": "霁川霁堤合作银行",
+      "tier": "cooperative",
+      "scope": "YD-JC-01-D02",
+      "source": "candidate",
+      "branches": 3,
+      "staff": 76,
+      "positions": 82
+    },
+    {
+      "id": "coop/YD-JC-01-D03",
+      "name": "霁川青渡合作银行",
+      "tier": "cooperative",
+      "scope": "YD-JC-01-D03",
+      "source": "candidate",
+      "branches": 4,
+      "staff": 105,
+      "positions": 112
+    },
+    {
+      "id": "coop/YD-JC-01-D04",
+      "name": "霁川橘田合作银行",
+      "tier": "cooperative",
+      "scope": "YD-JC-01-D04",
+      "source": "candidate",
+      "branches": 1,
+      "staff": 9,
+      "positions": 10
+    },
+    {
+      "id": "coop/YD-JC-01-D05",
+      "name": "霁川禾畔合作银行",
+      "tier": "cooperative",
+      "scope": "YD-JC-01-D05",
+      "source": "candidate",
+      "branches": 1,
+      "staff": 8,
+      "positions": 9
+    },
+    {
+      "id": "coop/YD-JC-01-D06",
+      "name": "霁川枫桥合作银行",
+      "tier": "cooperative",
+      "scope": "YD-JC-01-D06",
+      "source": "candidate",
+      "branches": 1,
+      "staff": 9,
+      "positions": 10
+    },
+    {
+      "id": "coop/YD-JC-02-D01",
+      "name": "青津望麦合作银行",
+      "tier": "cooperative",
+      "scope": "YD-JC-02-D01",
+      "source": "candidate",
+      "branches": 10,
+      "staff": 170,
+      "positions": 182
+    },
+    {
+      "id": "coop/YD-JC-02-D02",
+      "name": "青津川堤合作银行",
+      "tier": "cooperative",
+      "scope": "YD-JC-02-D02",
+      "source": "candidate",
+      "branches": 1,
+      "staff": 10,
+      "positions": 10
+    },
+    {
+      "id": "coop/YD-JC-02-D03",
+      "name": "青津水门合作银行",
+      "tier": "cooperative",
+      "scope": "YD-JC-02-D03",
+      "source": "candidate",
+      "branches": 2,
+      "staff": 17,
+      "positions": 18
+    },
+    {
+      "id": "coop/YD-JC-02-D04",
+      "name": "青津橘浦合作银行",
+      "tier": "cooperative",
+      "scope": "YD-JC-02-D04",
+      "source": "candidate",
+      "branches": 2,
+      "staff": 19,
+      "positions": 20
+    },
+    {
+      "id": "coop/YD-JC-02-D05",
+      "name": "青津高埠合作银行",
+      "tier": "cooperative",
+      "scope": "YD-JC-02-D05",
+      "source": "candidate",
+      "branches": 2,
+      "staff": 44,
+      "positions": 46
+    },
+    {
+      "id": "coop/YD-JC-03-D01",
+      "name": "枫渡麦原合作银行",
+      "tier": "cooperative",
+      "scope": "YD-JC-03-D01",
+      "source": "candidate",
+      "branches": 8,
+      "staff": 145,
+      "positions": 156
+    },
+    {
+      "id": "coop/YD-JC-03-D02",
+      "name": "枫渡仓湾合作银行",
+      "tier": "cooperative",
+      "scope": "YD-JC-03-D02",
+      "source": "candidate",
+      "branches": 1,
+      "staff": 10,
+      "positions": 10
+    },
+    {
+      "id": "coop/YD-JC-03-D03",
+      "name": "枫渡暖洲合作银行",
+      "tier": "cooperative",
+      "scope": "YD-JC-03-D03",
+      "source": "candidate",
+      "branches": 2,
+      "staff": 23,
+      "positions": 25
+    },
+    {
+      "id": "coop/YD-JC-03-D04",
+      "name": "枫渡青田合作银行",
+      "tier": "cooperative",
+      "scope": "YD-JC-03-D04",
+      "source": "candidate",
+      "branches": 1,
+      "staff": 9,
+      "positions": 10
+    },
+    {
+      "id": "coop/YD-JC-03-D05",
+      "name": "枫渡霁浦合作银行",
+      "tier": "cooperative",
+      "scope": "YD-JC-03-D05",
+      "source": "candidate",
+      "branches": 2,
+      "staff": 15,
+      "positions": 15
+    },
+    {
+      "id": "coop/YD-JC-04-D01",
+      "name": "禾阳橘林合作银行",
+      "tier": "cooperative",
+      "scope": "YD-JC-04-D01",
+      "source": "candidate",
+      "branches": 4,
+      "staff": 42,
+      "positions": 44
+    },
+    {
+      "id": "coop/YD-JC-04-D02",
+      "name": "禾阳云麦合作银行",
+      "tier": "cooperative",
+      "scope": "YD-JC-04-D02",
+      "source": "candidate",
+      "branches": 1,
+      "staff": 10,
+      "positions": 10
+    },
+    {
+      "id": "coop/YD-JC-04-D03",
+      "name": "禾阳岚渠合作银行",
+      "tier": "cooperative",
+      "scope": "YD-JC-04-D03",
+      "source": "candidate",
+      "branches": 1,
+      "staff": 8,
+      "positions": 9
+    },
+    {
+      "id": "coop/YD-JC-04-D04",
+      "name": "禾阳梧棠合作银行",
+      "tier": "cooperative",
+      "scope": "YD-JC-04-D04",
+      "source": "candidate",
+      "branches": 2,
+      "staff": 18,
+      "positions": 20
+    },
+    {
+      "id": "coop/YD-JC-05-D01",
+      "name": "长堤锦堤合作银行",
+      "tier": "cooperative",
+      "scope": "YD-JC-05-D01",
+      "source": "candidate",
+      "branches": 4,
+      "staff": 39,
+      "positions": 44
+    },
+    {
+      "id": "coop/YD-JC-05-D02",
+      "name": "长堤松埠合作银行",
+      "tier": "cooperative",
+      "scope": "YD-JC-05-D02",
+      "source": "candidate",
+      "branches": 1,
+      "staff": 9,
+      "positions": 10
+    },
+    {
+      "id": "coop/YD-JC-05-D03",
+      "name": "长堤枫溪合作银行",
+      "tier": "cooperative",
+      "scope": "YD-JC-05-D03",
+      "source": "candidate",
+      "branches": 1,
+      "staff": 9,
+      "positions": 10
+    },
+    {
+      "id": "coop/YD-JC-05-D04",
+      "name": "长堤溪口合作银行",
+      "tier": "cooperative",
+      "scope": "YD-JC-05-D04",
+      "source": "candidate",
+      "branches": 1,
+      "staff": 7,
+      "positions": 8
+    },
+    {
+      "id": "coop/YD-JC-06-D01",
+      "name": "橘洲橘坡合作银行",
+      "tier": "cooperative",
+      "scope": "YD-JC-06-D01",
+      "source": "candidate",
+      "branches": 1,
+      "staff": 7,
+      "positions": 8
+    },
+    {
+      "id": "coop/YD-JC-06-D02",
+      "name": "橘洲暖埠合作银行",
+      "tier": "cooperative",
+      "scope": "YD-JC-06-D02",
+      "source": "candidate",
+      "branches": 1,
+      "staff": 7,
+      "positions": 8
+    },
+    {
+      "id": "coop/YD-JC-06-D03",
+      "name": "橘洲晚汀合作银行",
+      "tier": "cooperative",
+      "scope": "YD-JC-06-D03",
+      "source": "candidate",
+      "branches": 1,
+      "staff": 8,
+      "positions": 9
+    },
+    {
+      "id": "coop/YD-JH-01-D01",
+      "name": "镜湖东镜合作银行",
+      "tier": "cooperative",
+      "scope": "YD-JH-01-D01",
+      "source": "candidate",
+      "branches": 30,
+      "staff": 702,
+      "positions": 751
+    },
+    {
+      "id": "coop/YD-JH-01-D02",
+      "name": "镜湖莲汀合作银行",
+      "tier": "cooperative",
+      "scope": "YD-JH-01-D02",
+      "source": "candidate",
+      "branches": 1,
+      "staff": 8,
+      "positions": 9
+    },
+    {
+      "id": "coop/YD-JH-01-D03",
+      "name": "镜湖荷岸合作银行",
+      "tier": "cooperative",
+      "scope": "YD-JH-01-D03",
+      "source": "candidate",
+      "branches": 6,
+      "staff": 239,
+      "positions": 257
+    },
+    {
+      "id": "coop/YD-JH-01-D04",
+      "name": "镜湖芦花合作银行",
+      "tier": "cooperative",
+      "scope": "YD-JH-01-D04",
+      "source": "candidate",
+      "branches": 4,
+      "staff": 88,
+      "positions": 95
+    },
+    {
+      "id": "coop/YD-JH-01-D05",
+      "name": "镜湖白洲合作银行",
+      "tier": "cooperative",
+      "scope": "YD-JH-01-D05",
+      "source": "candidate",
+      "branches": 2,
+      "staff": 17,
+      "positions": 18
+    },
+    {
+      "id": "coop/YD-JH-01-D06",
+      "name": "镜湖澄湾合作银行",
+      "tier": "cooperative",
+      "scope": "YD-JH-01-D06",
+      "source": "candidate",
+      "branches": 2,
+      "staff": 26,
+      "positions": 27
+    },
+    {
+      "id": "coop/YD-JH-02-D01",
+      "name": "澄汀曲岸合作银行",
+      "tier": "cooperative",
+      "scope": "YD-JH-02-D01",
+      "source": "candidate",
+      "branches": 6,
+      "staff": 104,
+      "positions": 112
+    },
+    {
+      "id": "coop/YD-JH-02-D02",
+      "name": "澄汀浮桥合作银行",
+      "tier": "cooperative",
+      "scope": "YD-JH-02-D02",
+      "source": "candidate",
+      "branches": 2,
+      "staff": 38,
+      "positions": 42
+    },
+    {
+      "id": "coop/YD-JH-02-D03",
+      "name": "澄汀湖西合作银行",
+      "tier": "cooperative",
+      "scope": "YD-JH-02-D03",
+      "source": "candidate",
+      "branches": 2,
+      "staff": 16,
+      "positions": 18
+    },
+    {
+      "id": "coop/YD-JH-02-D04",
+      "name": "澄汀苇岬合作银行",
+      "tier": "cooperative",
+      "scope": "YD-JH-02-D04",
+      "source": "candidate",
+      "branches": 1,
+      "staff": 7,
+      "positions": 8
+    },
+    {
+      "id": "coop/YD-JH-02-D05",
+      "name": "澄汀晨荷合作银行",
+      "tier": "cooperative",
+      "scope": "YD-JH-02-D05",
+      "source": "candidate",
+      "branches": 2,
+      "staff": 18,
+      "positions": 20
+    },
+    {
+      "id": "coop/YD-JH-03-D01",
+      "name": "荷城长汀合作银行",
+      "tier": "cooperative",
+      "scope": "YD-JH-03-D01",
+      "source": "candidate",
+      "branches": 3,
+      "staff": 22,
+      "positions": 25
+    },
+    {
+      "id": "coop/YD-JH-03-D02",
+      "name": "荷城柳浦合作银行",
+      "tier": "cooperative",
+      "scope": "YD-JH-03-D02",
+      "source": "candidate",
+      "branches": 1,
+      "staff": 7,
+      "positions": 8
+    },
+    {
+      "id": "coop/YD-JH-03-D03",
+      "name": "荷城韵泽合作银行",
+      "tier": "cooperative",
+      "scope": "YD-JH-03-D03",
+      "source": "candidate",
+      "branches": 2,
+      "staff": 20,
+      "positions": 21
+    },
+    {
+      "id": "coop/YD-JH-03-D04",
+      "name": "荷城青荷合作银行",
+      "tier": "cooperative",
+      "scope": "YD-JH-03-D04",
+      "source": "candidate",
+      "branches": 1,
+      "staff": 10,
+      "positions": 10
+    },
+    {
+      "id": "coop/YD-JH-03-D05",
+      "name": "荷城白荷合作银行",
+      "tier": "cooperative",
+      "scope": "YD-JH-03-D05",
+      "source": "candidate",
+      "branches": 2,
+      "staff": 29,
+      "positions": 31
+    },
+    {
+      "id": "coop/YD-JH-04-D01",
+      "name": "苇岸映柳合作银行",
+      "tier": "cooperative",
+      "scope": "YD-JH-04-D01",
+      "source": "candidate",
+      "branches": 3,
+      "staff": 33,
+      "positions": 35
+    },
+    {
+      "id": "coop/YD-JH-04-D02",
+      "name": "苇岸镜南合作银行",
+      "tier": "cooperative",
+      "scope": "YD-JH-04-D02",
+      "source": "candidate",
+      "branches": 1,
+      "staff": 8,
+      "positions": 9
+    },
+    {
+      "id": "coop/YD-JH-04-D03",
+      "name": "苇岸浮莲合作银行",
+      "tier": "cooperative",
+      "scope": "YD-JH-04-D03",
+      "source": "candidate",
+      "branches": 1,
+      "staff": 7,
+      "positions": 8
+    },
+    {
+      "id": "coop/YD-JH-04-D04",
+      "name": "苇岸棠湾合作银行",
+      "tier": "cooperative",
+      "scope": "YD-JH-04-D04",
+      "source": "candidate",
+      "branches": 2,
+      "staff": 16,
+      "positions": 18
+    },
+    {
+      "id": "coop/YD-JH-05-D01",
+      "name": "镜浦石湾合作银行",
+      "tier": "cooperative",
+      "scope": "YD-JH-05-D01",
+      "source": "candidate",
+      "branches": 1,
+      "staff": 8,
+      "positions": 9
+    },
+    {
+      "id": "coop/YD-JH-05-D02",
+      "name": "镜浦枕湖合作银行",
+      "tier": "cooperative",
+      "scope": "YD-JH-05-D02",
+      "source": "candidate",
+      "branches": 1,
+      "staff": 13,
+      "positions": 14
+    },
+    {
+      "id": "coop/YD-JH-05-D03",
+      "name": "镜浦月洲合作银行",
+      "tier": "cooperative",
+      "scope": "YD-JH-05-D03",
+      "source": "candidate",
+      "branches": 1,
+      "staff": 8,
+      "positions": 8
+    },
+    {
+      "id": "coop/YD-JH-05-D04",
+      "name": "镜浦芷浦合作银行",
+      "tier": "cooperative",
+      "scope": "YD-JH-05-D04",
+      "source": "candidate",
+      "branches": 1,
+      "staff": 14,
+      "positions": 15
+    },
+    {
+      "id": "coop/YD-QL-01-D01",
+      "name": "青岚岚亭合作银行",
+      "tier": "cooperative",
+      "scope": "YD-QL-01-D01",
+      "source": "candidate",
+      "branches": 21,
+      "staff": 464,
+      "positions": 499
+    },
+    {
+      "id": "coop/YD-QL-01-D02",
+      "name": "青岚竹坞合作银行",
+      "tier": "cooperative",
+      "scope": "YD-QL-01-D02",
+      "source": "candidate",
+      "branches": 1,
+      "staff": 9,
+      "positions": 9
+    },
+    {
+      "id": "coop/YD-QL-01-D03",
+      "name": "青岚霞畔合作银行",
+      "tier": "cooperative",
+      "scope": "YD-QL-01-D03",
+      "source": "candidate",
+      "branches": 2,
+      "staff": 15,
+      "positions": 17
+    },
+    {
+      "id": "coop/YD-QL-01-D04",
+      "name": "青岚雨台合作银行",
+      "tier": "cooperative",
+      "scope": "YD-QL-01-D04",
+      "source": "candidate",
+      "branches": 2,
+      "staff": 27,
+      "positions": 28
+    },
+    {
+      "id": "coop/YD-QL-01-D05",
+      "name": "青岚晴坡合作银行",
+      "tier": "cooperative",
+      "scope": "YD-QL-01-D05",
+      "source": "candidate",
+      "branches": 3,
+      "staff": 151,
+      "positions": 162
+    },
+    {
+      "id": "coop/YD-QL-01-D06",
+      "name": "青岚青坪合作银行",
+      "tier": "cooperative",
+      "scope": "YD-QL-01-D06",
+      "source": "candidate",
+      "branches": 3,
+      "staff": 53,
+      "positions": 57
+    },
+    {
+      "id": "coop/YD-QL-02-D01",
+      "name": "竹川松垣合作银行",
+      "tier": "cooperative",
+      "scope": "YD-QL-02-D01",
+      "source": "candidate",
+      "branches": 5,
+      "staff": 50,
+      "positions": 53
+    },
+    {
+      "id": "coop/YD-QL-02-D02",
+      "name": "竹川碧桥合作银行",
+      "tier": "cooperative",
+      "scope": "YD-QL-02-D02",
+      "source": "candidate",
+      "branches": 2,
+      "staff": 18,
+      "positions": 18
+    },
+    {
+      "id": "coop/YD-QL-02-D03",
+      "name": "竹川林轩合作银行",
+      "tier": "cooperative",
+      "scope": "YD-QL-02-D03",
+      "source": "candidate",
+      "branches": 1,
+      "staff": 8,
+      "positions": 9
+    },
+    {
+      "id": "coop/YD-QL-02-D04",
+      "name": "竹川石涧合作银行",
+      "tier": "cooperative",
+      "scope": "YD-QL-02-D04",
+      "source": "candidate",
+      "branches": 2,
+      "staff": 65,
+      "positions": 70
+    },
+    {
+      "id": "coop/YD-QL-02-D05",
+      "name": "竹川木犀合作银行",
+      "tier": "cooperative",
+      "scope": "YD-QL-02-D05",
+      "source": "candidate",
+      "branches": 3,
+      "staff": 36,
+      "positions": 37
+    },
+    {
+      "id": "coop/YD-QL-03-D01",
+      "name": "栖霞云窝合作银行",
+      "tier": "cooperative",
+      "scope": "YD-QL-03-D01",
+      "source": "candidate",
+      "branches": 3,
+      "staff": 32,
+      "positions": 34
+    },
+    {
+      "id": "coop/YD-QL-03-D02",
+      "name": "栖霞黛岭合作银行",
+      "tier": "cooperative",
+      "scope": "YD-QL-03-D02",
+      "source": "candidate",
+      "branches": 1,
+      "staff": 10,
+      "positions": 11
+    },
+    {
+      "id": "coop/YD-QL-03-D03",
+      "name": "栖霞溪岚合作银行",
+      "tier": "cooperative",
+      "scope": "YD-QL-03-D03",
+      "source": "candidate",
+      "branches": 1,
+      "staff": 10,
+      "positions": 11
+    },
+    {
+      "id": "coop/YD-QL-03-D04",
+      "name": "栖霞雾台合作银行",
+      "tier": "cooperative",
+      "scope": "YD-QL-03-D04",
+      "source": "candidate",
+      "branches": 1,
+      "staff": 9,
+      "positions": 9
+    },
+    {
+      "id": "coop/YD-QL-03-D05",
+      "name": "栖霞苍竹合作银行",
+      "tier": "cooperative",
+      "scope": "YD-QL-03-D05",
+      "source": "candidate",
+      "branches": 2,
+      "staff": 17,
+      "positions": 18
+    },
+    {
+      "id": "coop/YD-QL-04-D01",
+      "name": "岚桥青榕合作银行",
+      "tier": "cooperative",
+      "scope": "YD-QL-04-D01",
+      "source": "candidate",
+      "branches": 2,
+      "staff": 15,
+      "positions": 17
+    },
+    {
+      "id": "coop/YD-QL-04-D02",
+      "name": "岚桥溪门合作银行",
+      "tier": "cooperative",
+      "scope": "YD-QL-04-D02",
+      "source": "candidate",
+      "branches": 1,
+      "staff": 9,
+      "positions": 10
+    },
+    {
+      "id": "coop/YD-QL-04-D03",
+      "name": "岚桥岳桥合作银行",
+      "tier": "cooperative",
+      "scope": "YD-QL-04-D03",
+      "source": "candidate",
+      "branches": 1,
+      "staff": 10,
+      "positions": 10
+    },
+    {
+      "id": "coop/YD-QL-04-D04",
+      "name": "岚桥南垣合作银行",
+      "tier": "cooperative",
+      "scope": "YD-QL-04-D04",
+      "source": "candidate",
+      "branches": 3,
+      "staff": 31,
+      "positions": 33
+    },
+    {
+      "id": "coop/YD-QL-05-D01",
+      "name": "晚晴清涧合作银行",
+      "tier": "cooperative",
+      "scope": "YD-QL-05-D01",
+      "source": "candidate",
+      "branches": 1,
+      "staff": 10,
+      "positions": 11
+    },
+    {
+      "id": "coop/YD-QL-05-D02",
+      "name": "晚晴棠径合作银行",
+      "tier": "cooperative",
+      "scope": "YD-QL-05-D02",
+      "source": "candidate",
+      "branches": 1,
+      "staff": 13,
+      "positions": 14
+    },
+    {
+      "id": "coop/YD-QL-05-D03",
+      "name": "晚晴燕坡合作银行",
+      "tier": "cooperative",
+      "scope": "YD-QL-05-D03",
+      "source": "candidate",
+      "branches": 1,
+      "staff": 13,
+      "positions": 14
+    },
+    {
+      "id": "coop/YD-QL-05-D04",
+      "name": "晚晴东晴合作银行",
+      "tier": "cooperative",
+      "scope": "YD-QL-05-D04",
+      "source": "candidate",
+      "branches": 1,
+      "staff": 13,
+      "positions": 14
+    },
+    {
+      "id": "coop/YD-SY-01-D01",
+      "name": "松野松烟合作银行",
+      "tier": "cooperative",
+      "scope": "YD-SY-01-D01",
+      "source": "candidate",
+      "branches": 12,
+      "staff": 192,
+      "positions": 209
+    },
+    {
+      "id": "coop/YD-SY-01-D02",
+      "name": "松野杉影合作银行",
+      "tier": "cooperative",
+      "scope": "YD-SY-01-D02",
+      "source": "candidate",
+      "branches": 1,
+      "staff": 10,
+      "positions": 10
+    },
+    {
+      "id": "coop/YD-SY-01-D03",
+      "name": "松野林栈北合作银行",
+      "tier": "cooperative",
+      "scope": "YD-SY-01-D03",
+      "source": "candidate",
+      "branches": 3,
+      "staff": 139,
+      "positions": 149
+    },
+    {
+      "id": "coop/YD-SY-01-D04",
+      "name": "松野菌谷合作银行",
+      "tier": "cooperative",
+      "scope": "YD-SY-01-D04",
+      "source": "candidate",
+      "branches": 2,
+      "staff": 23,
+      "positions": 25
+    },
+    {
+      "id": "coop/YD-SY-01-D05",
+      "name": "松野雪园合作银行",
+      "tier": "cooperative",
+      "scope": "YD-SY-01-D05",
+      "source": "candidate",
+      "branches": 3,
+      "staff": 50,
+      "positions": 53
+    },
+    {
+      "id": "coop/YD-SY-01-D06",
+      "name": "松野松池合作银行",
+      "tier": "cooperative",
+      "scope": "YD-SY-01-D06",
+      "source": "candidate",
+      "branches": 1,
+      "staff": 9,
+      "positions": 10
+    },
+    {
+      "id": "coop/YD-SY-02-D01",
+      "name": "林海杉岸合作银行",
+      "tier": "cooperative",
+      "scope": "YD-SY-02-D01",
+      "source": "candidate",
+      "branches": 5,
+      "staff": 72,
+      "positions": 77
+    },
+    {
+      "id": "coop/YD-SY-02-D02",
+      "name": "林海清松合作银行",
+      "tier": "cooperative",
+      "scope": "YD-SY-02-D02",
+      "source": "candidate",
+      "branches": 1,
+      "staff": 9,
+      "positions": 10
+    },
+    {
+      "id": "coop/YD-SY-02-D03",
+      "name": "林海林坪合作银行",
+      "tier": "cooperative",
+      "scope": "YD-SY-02-D03",
+      "source": "candidate",
+      "branches": 2,
+      "staff": 18,
+      "positions": 20
+    },
+    {
+      "id": "coop/YD-SY-02-D04",
+      "name": "林海望木合作银行",
+      "tier": "cooperative",
+      "scope": "YD-SY-02-D04",
+      "source": "candidate",
+      "branches": 1,
+      "staff": 9,
+      "positions": 10
+    },
+    {
+      "id": "coop/YD-SY-02-D05",
+      "name": "林海青榆合作银行",
+      "tier": "cooperative",
+      "scope": "YD-SY-02-D05",
+      "source": "candidate",
+      "branches": 2,
+      "staff": 17,
+      "positions": 18
+    },
+    {
+      "id": "coop/YD-SY-03-D01",
+      "name": "松塘野溪合作银行",
+      "tier": "cooperative",
+      "scope": "YD-SY-03-D01",
+      "source": "candidate",
+      "branches": 2,
+      "staff": 16,
+      "positions": 17
+    },
+    {
+      "id": "coop/YD-SY-03-D02",
+      "name": "松塘林腹合作银行",
+      "tier": "cooperative",
+      "scope": "YD-SY-03-D02",
+      "source": "candidate",
+      "branches": 1,
+      "staff": 8,
+      "positions": 9
+    },
+    {
+      "id": "coop/YD-SY-03-D03",
+      "name": "松塘栈桥合作银行",
+      "tier": "cooperative",
+      "scope": "YD-SY-03-D03",
+      "source": "candidate",
+      "branches": 2,
+      "staff": 19,
+      "positions": 21
+    },
+    {
+      "id": "coop/YD-SY-03-D04",
+      "name": "松塘松屏合作银行",
+      "tier": "cooperative",
+      "scope": "YD-SY-03-D04",
+      "source": "candidate",
+      "branches": 1,
+      "staff": 9,
+      "positions": 10
+    },
+    {
+      "id": "coop/YD-SY-03-D05",
+      "name": "松塘北栈合作银行",
+      "tier": "cooperative",
+      "scope": "YD-SY-03-D05",
+      "source": "candidate",
+      "branches": 1,
+      "staff": 7,
+      "positions": 8
+    },
+    {
+      "id": "coop/YD-SY-04-D01",
+      "name": "青木野塘合作银行",
+      "tier": "cooperative",
+      "scope": "YD-SY-04-D01",
+      "source": "candidate",
+      "branches": 1,
+      "staff": 9,
+      "positions": 9
+    },
+    {
+      "id": "coop/YD-SY-04-D02",
+      "name": "青木青椴合作银行",
+      "tier": "cooperative",
+      "scope": "YD-SY-04-D02",
+      "source": "candidate",
+      "branches": 3,
+      "staff": 27,
+      "positions": 29
+    },
+    {
+      "id": "coop/YD-SY-04-D03",
+      "name": "青木林关合作银行",
+      "tier": "cooperative",
+      "scope": "YD-SY-04-D03",
+      "source": "candidate",
+      "branches": 1,
+      "staff": 7,
+      "positions": 8
+    },
+    {
+      "id": "coop/YD-SY-04-D04",
+      "name": "青木落松合作银行",
+      "tier": "cooperative",
+      "scope": "YD-SY-04-D04",
+      "source": "candidate",
+      "branches": 1,
+      "staff": 13,
+      "positions": 14
+    },
+    {
+      "id": "coop/YD-SY-05-D01",
+      "name": "林栈野圃合作银行",
+      "tier": "cooperative",
+      "scope": "YD-SY-05-D01",
+      "source": "candidate",
+      "branches": 1,
+      "staff": 9,
+      "positions": 9
+    },
+    {
+      "id": "coop/YD-SY-05-D02",
+      "name": "林栈木门合作银行",
+      "tier": "cooperative",
+      "scope": "YD-SY-05-D02",
+      "source": "candidate",
+      "branches": 1,
+      "staff": 14,
+      "positions": 15
+    },
+    {
+      "id": "coop/YD-SY-05-D03",
+      "name": "林栈铁杉合作银行",
+      "tier": "cooperative",
+      "scope": "YD-SY-05-D03",
+      "source": "candidate",
+      "branches": 1,
+      "staff": 14,
+      "positions": 15
+    },
+    {
+      "id": "coop/YD-SY-05-D04",
+      "name": "林栈雪径合作银行",
+      "tier": "cooperative",
+      "scope": "YD-SY-05-D04",
+      "source": "candidate",
+      "branches": 1,
+      "staff": 12,
+      "positions": 13
+    },
+    {
+      "id": "coop/YD-XL-02-D01",
+      "name": "云埠望江合作银行",
+      "tier": "cooperative",
+      "scope": "YD-XL-02-D01",
+      "source": "candidate",
+      "branches": 10,
+      "staff": 165,
+      "positions": 180
+    },
+    {
+      "id": "coop/YD-XL-02-D02",
+      "name": "云埠栖林合作银行",
+      "tier": "cooperative",
+      "scope": "YD-XL-02-D02",
+      "source": "candidate",
+      "branches": 3,
+      "staff": 23,
+      "positions": 26
+    },
+    {
+      "id": "coop/YD-XL-02-D03",
+      "name": "云埠清田合作银行",
+      "tier": "cooperative",
+      "scope": "YD-XL-02-D03",
+      "source": "candidate",
+      "branches": 3,
+      "staff": 79,
+      "positions": 85
+    },
+    {
+      "id": "coop/YD-XL-02-D04",
+      "name": "云埠青渠合作银行",
+      "tier": "cooperative",
+      "scope": "YD-XL-02-D04",
+      "source": "candidate",
+      "branches": 2,
+      "staff": 27,
+      "positions": 29
+    },
+    {
+      "id": "coop/YD-XL-02-D05",
+      "name": "云埠丰谷合作银行",
+      "tier": "cooperative",
+      "scope": "YD-XL-02-D05",
+      "source": "candidate",
+      "branches": 1,
+      "staff": 8,
+      "positions": 9
+    },
+    {
+      "id": "coop/YD-XL-03-D01",
+      "name": "松泽竹影合作银行",
+      "tier": "cooperative",
+      "scope": "YD-XL-03-D01",
+      "source": "candidate",
+      "branches": 10,
+      "staff": 161,
+      "positions": 172
+    },
+    {
+      "id": "coop/YD-XL-03-D02",
+      "name": "松泽柳堤合作银行",
+      "tier": "cooperative",
+      "scope": "YD-XL-03-D02",
+      "source": "candidate",
+      "branches": 2,
+      "staff": 42,
+      "positions": 45
+    },
+    {
+      "id": "coop/YD-XL-03-D03",
+      "name": "松泽文津合作银行",
+      "tier": "cooperative",
+      "scope": "YD-XL-03-D03",
+      "source": "candidate",
+      "branches": 2,
+      "staff": 26,
+      "positions": 27
+    },
+    {
+      "id": "coop/YD-XL-03-D04",
+      "name": "松泽新禾合作银行",
+      "tier": "cooperative",
+      "scope": "YD-XL-03-D04",
+      "source": "candidate",
+      "branches": 1,
+      "staff": 8,
+      "positions": 9
+    },
+    {
+      "id": "coop/YD-XL-03-D05",
+      "name": "松泽长桥合作银行",
+      "tier": "cooperative",
+      "scope": "YD-XL-03-D05",
+      "source": "candidate",
+      "branches": 1,
+      "staff": 9,
+      "positions": 10
+    },
+    {
+      "id": "coop/YD-XL-04-D01",
+      "name": "澄岭晴川合作银行",
+      "tier": "cooperative",
+      "scope": "YD-XL-04-D01",
+      "source": "candidate",
+      "branches": 3,
+      "staff": 24,
+      "positions": 27
+    },
+    {
+      "id": "coop/YD-XL-04-D02",
+      "name": "澄岭白溪合作银行",
+      "tier": "cooperative",
+      "scope": "YD-XL-04-D02",
+      "source": "candidate",
+      "branches": 1,
+      "staff": 9,
+      "positions": 9
+    },
+    {
+      "id": "coop/YD-XL-04-D03",
+      "name": "澄岭桂洲合作银行",
+      "tier": "cooperative",
+      "scope": "YD-XL-04-D03",
+      "source": "candidate",
+      "branches": 3,
+      "staff": 54,
+      "positions": 59
+    },
+    {
+      "id": "coop/YD-XL-04-D04",
+      "name": "澄岭丰泽合作银行",
+      "tier": "cooperative",
+      "scope": "YD-XL-04-D04",
+      "source": "candidate",
+      "branches": 1,
+      "staff": 9,
+      "positions": 9
+    },
+    {
+      "id": "coop/YD-XL-05-D01",
+      "name": "明渠双湾合作银行",
+      "tier": "cooperative",
+      "scope": "YD-XL-05-D01",
+      "source": "candidate",
+      "branches": 3,
+      "staff": 24,
+      "positions": 26
+    },
+    {
+      "id": "coop/YD-XL-05-D02",
+      "name": "明渠东畴合作银行",
+      "tier": "cooperative",
+      "scope": "YD-XL-05-D02",
+      "source": "candidate",
+      "branches": 2,
+      "staff": 25,
+      "positions": 27
+    },
+    {
+      "id": "coop/YD-XL-05-D03",
+      "name": "明渠锦田合作银行",
+      "tier": "cooperative",
+      "scope": "YD-XL-05-D03",
+      "source": "candidate",
+      "branches": 2,
+      "staff": 18,
+      "positions": 20
+    },
+    {
+      "id": "coop/YD-XL-05-D04",
+      "name": "明渠石渡合作银行",
+      "tier": "cooperative",
+      "scope": "YD-XL-05-D04",
+      "source": "candidate",
+      "branches": 1,
+      "staff": 10,
+      "positions": 11
+    },
+    {
+      "id": "coop/YD-XL-06-D01",
+      "name": "麦塘鹭溪合作银行",
+      "tier": "cooperative",
+      "scope": "YD-XL-06-D01",
+      "source": "candidate",
+      "branches": 1,
+      "staff": 9,
+      "positions": 9
+    },
+    {
+      "id": "coop/YD-XL-06-D02",
+      "name": "麦塘青平合作银行",
+      "tier": "cooperative",
+      "scope": "YD-XL-06-D02",
+      "source": "candidate",
+      "branches": 1,
+      "staff": 9,
+      "positions": 10
+    },
+    {
+      "id": "coop/YD-XL-06-D03",
+      "name": "麦塘鹤湾合作银行",
+      "tier": "cooperative",
+      "scope": "YD-XL-06-D03",
+      "source": "candidate",
+      "branches": 1,
+      "staff": 8,
+      "positions": 9
+    },
+    {
+      "id": "coop/YD-XL-XLC-D05",
+      "name": "喜乐城云渡合作银行",
+      "tier": "cooperative",
+      "scope": "YD-XL-XLC-D05",
+      "source": "candidate",
+      "branches": 6,
+      "staff": 184,
+      "positions": 198
+    },
+    {
+      "id": "coop/YD-XL-XLC-D06",
+      "name": "喜乐城桥西合作银行",
+      "tier": "cooperative",
+      "scope": "YD-XL-XLC-D06",
+      "source": "candidate",
+      "branches": 6,
+      "staff": 130,
+      "positions": 140
+    },
+    {
+      "id": "coop/YD-XL-XLC-DH",
+      "name": "喜乐城东湖合作银行",
+      "tier": "cooperative",
+      "scope": "YD-XL-XLC-DH",
+      "source": "candidate",
+      "branches": 3,
+      "staff": 23,
+      "positions": 25
+    },
+    {
+      "id": "coop/YD-XL-XLC-NW",
+      "name": "喜乐城南湾合作银行",
+      "tier": "cooperative",
+      "scope": "YD-XL-XLC-NW",
+      "source": "candidate",
+      "branches": 7,
+      "staff": 123,
+      "positions": 131
+    },
+    {
+      "id": "coop/YD-XL-XLC-SQ",
+      "name": "喜乐城石桥合作银行",
+      "tier": "cooperative",
+      "scope": "YD-XL-XLC-SQ",
+      "source": "candidate",
+      "branches": 7,
+      "staff": 137,
+      "positions": 147
+    },
+    {
+      "id": "coop/YD-XL-XLC-YX",
+      "name": "喜乐城银杏合作银行",
+      "tier": "cooperative",
+      "scope": "YD-XL-XLC-YX",
+      "source": "candidate",
+      "branches": 121,
+      "staff": 3470,
+      "positions": 3729
+    },
+    {
+      "id": "coop/YD-XL2-01-D01",
+      "name": "西陇西门合作银行",
+      "tier": "cooperative",
+      "scope": "YD-XL2-01-D01",
+      "source": "candidate",
+      "branches": 19,
+      "staff": 446,
+      "positions": 483
+    },
+    {
+      "id": "coop/YD-XL2-01-D02",
+      "name": "西陇沙丘合作银行",
+      "tier": "cooperative",
+      "scope": "YD-XL2-01-D02",
+      "source": "candidate",
+      "branches": 2,
+      "staff": 16,
+      "positions": 18
+    },
+    {
+      "id": "coop/YD-XL2-01-D03",
+      "name": "西陇陇口合作银行",
+      "tier": "cooperative",
+      "scope": "YD-XL2-01-D03",
+      "source": "candidate",
+      "branches": 1,
+      "staff": 8,
+      "positions": 9
+    },
+    {
+      "id": "coop/YD-XL2-01-D04",
+      "name": "西陇丹坡合作银行",
+      "tier": "cooperative",
+      "scope": "YD-XL2-01-D04",
+      "source": "candidate",
+      "branches": 1,
+      "staff": 8,
+      "positions": 9
+    },
+    {
+      "id": "coop/YD-XL2-01-D05",
+      "name": "西陇青垣合作银行",
+      "tier": "cooperative",
+      "scope": "YD-XL2-01-D05",
+      "source": "candidate",
+      "branches": 1,
+      "staff": 9,
+      "positions": 10
+    },
+    {
+      "id": "coop/YD-XL2-01-D06",
+      "name": "西陇长风合作银行",
+      "tier": "cooperative",
+      "scope": "YD-XL2-01-D06",
+      "source": "candidate",
+      "branches": 1,
+      "staff": 10,
+      "positions": 11
+    },
+    {
+      "id": "coop/YD-XL2-02-D01",
+      "name": "陇城石院合作银行",
+      "tier": "cooperative",
+      "scope": "YD-XL2-02-D01",
+      "source": "candidate",
+      "branches": 4,
+      "staff": 40,
+      "positions": 43
+    },
+    {
+      "id": "coop/YD-XL2-02-D02",
+      "name": "陇城双丘合作银行",
+      "tier": "cooperative",
+      "scope": "YD-XL2-02-D02",
+      "source": "candidate",
+      "branches": 3,
+      "staff": 48,
+      "positions": 52
+    },
+    {
+      "id": "coop/YD-XL2-02-D03",
+      "name": "陇城云沙合作银行",
+      "tier": "cooperative",
+      "scope": "YD-XL2-02-D03",
+      "source": "candidate",
+      "branches": 1,
+      "staff": 10,
+      "positions": 10
+    },
+    {
+      "id": "coop/YD-XL2-02-D04",
+      "name": "陇城陇坡合作银行",
+      "tier": "cooperative",
+      "scope": "YD-XL2-02-D04",
+      "source": "candidate",
+      "branches": 2,
+      "staff": 19,
+      "positions": 21
+    },
+    {
+      "id": "coop/YD-XL2-02-D05",
+      "name": "陇城玉泉合作银行",
+      "tier": "cooperative",
+      "scope": "YD-XL2-02-D05",
+      "source": "candidate",
+      "branches": 1,
+      "staff": 8,
+      "positions": 9
+    },
+    {
+      "id": "coop/YD-XL2-03-D01",
+      "name": "玉沙照丘合作银行",
+      "tier": "cooperative",
+      "scope": "YD-XL2-03-D01",
+      "source": "candidate",
+      "branches": 2,
+      "staff": 14,
+      "positions": 16
+    },
+    {
+      "id": "coop/YD-XL2-03-D02",
+      "name": "玉沙鸣沙合作银行",
+      "tier": "cooperative",
+      "scope": "YD-XL2-03-D02",
+      "source": "candidate",
+      "branches": 1,
+      "staff": 9,
+      "positions": 10
+    },
+    {
+      "id": "coop/YD-XL2-03-D03",
+      "name": "玉沙白垣合作银行",
+      "tier": "cooperative",
+      "scope": "YD-XL2-03-D03",
+      "source": "candidate",
+      "branches": 2,
+      "staff": 23,
+      "positions": 25
+    },
+    {
+      "id": "coop/YD-XL2-03-D04",
+      "name": "玉沙石庭合作银行",
+      "tier": "cooperative",
+      "scope": "YD-XL2-03-D04",
+      "source": "candidate",
+      "branches": 1,
+      "staff": 7,
+      "positions": 8
+    },
+    {
+      "id": "coop/YD-XL2-03-D05",
+      "name": "玉沙丹塬合作银行",
+      "tier": "cooperative",
+      "scope": "YD-XL2-03-D05",
+      "source": "candidate",
+      "branches": 2,
+      "staff": 15,
+      "positions": 16
+    },
+    {
+      "id": "coop/YD-XL2-04-D01",
+      "name": "丹丘陇川合作银行",
+      "tier": "cooperative",
+      "scope": "YD-XL2-04-D01",
+      "source": "candidate",
+      "branches": 2,
+      "staff": 16,
+      "positions": 18
+    },
+    {
+      "id": "coop/YD-XL2-04-D02",
+      "name": "丹丘长陇合作银行",
+      "tier": "cooperative",
+      "scope": "YD-XL2-04-D02",
+      "source": "candidate",
+      "branches": 1,
+      "staff": 8,
+      "positions": 9
+    },
+    {
+      "id": "coop/YD-XL2-04-D03",
+      "name": "丹丘泉关合作银行",
+      "tier": "cooperative",
+      "scope": "YD-XL2-04-D03",
+      "source": "candidate",
+      "branches": 2,
+      "staff": 16,
+      "positions": 17
+    },
+    {
+      "id": "coop/YD-XL2-04-D04",
+      "name": "丹丘西垣合作银行",
+      "tier": "cooperative",
+      "scope": "YD-XL2-04-D04",
+      "source": "candidate",
+      "branches": 1,
+      "staff": 13,
+      "positions": 14
+    },
+    {
+      "id": "coop/YD-XL2-05-D01",
+      "name": "石原夕丘合作银行",
+      "tier": "cooperative",
+      "scope": "YD-XL2-05-D01",
+      "source": "candidate",
+      "branches": 1,
+      "staff": 7,
+      "positions": 8
+    },
+    {
+      "id": "coop/YD-XL2-05-D02",
+      "name": "石原枕沙合作银行",
+      "tier": "cooperative",
+      "scope": "YD-XL2-05-D02",
+      "source": "candidate",
+      "branches": 1,
+      "staff": 13,
+      "positions": 14
+    },
+    {
+      "id": "coop/YD-XL2-05-D03",
+      "name": "石原古驿合作银行",
+      "tier": "cooperative",
+      "scope": "YD-XL2-05-D03",
+      "source": "candidate",
+      "branches": 1,
+      "staff": 14,
+      "positions": 15
+    },
+    {
+      "id": "coop/YD-XL2-05-D04",
+      "name": "石原青塬合作银行",
+      "tier": "cooperative",
+      "scope": "YD-XL2-05-D04",
+      "source": "candidate",
+      "branches": 1,
+      "staff": 14,
+      "positions": 15
+    },
+    {
+      "id": "coop/YD-YJ-01-D01",
+      "name": "远岬长岬合作银行",
+      "tier": "cooperative",
+      "scope": "YD-YJ-01-D01",
+      "source": "candidate",
+      "branches": 20,
+      "staff": 451,
+      "positions": 490
+    },
+    {
+      "id": "coop/YD-YJ-01-D02",
+      "name": "远岬星礁合作银行",
+      "tier": "cooperative",
+      "scope": "YD-YJ-01-D02",
+      "source": "candidate",
+      "branches": 2,
+      "staff": 16,
+      "positions": 17
+    },
+    {
+      "id": "coop/YD-YJ-01-D03",
+      "name": "远岬青澳合作银行",
+      "tier": "cooperative",
+      "scope": "YD-YJ-01-D03",
+      "source": "candidate",
+      "branches": 5,
+      "staff": 104,
+      "positions": 111
+    },
+    {
+      "id": "coop/YD-YJ-01-D04",
+      "name": "远岬拾贝合作银行",
+      "tier": "cooperative",
+      "scope": "YD-YJ-01-D04",
+      "source": "candidate",
+      "branches": 1,
+      "staff": 10,
+      "positions": 11
+    },
+    {
+      "id": "coop/YD-YJ-01-D05",
+      "name": "远岬白帆东合作银行",
+      "tier": "cooperative",
+      "scope": "YD-YJ-01-D05",
+      "source": "candidate",
+      "branches": 1,
+      "staff": 9,
+      "positions": 10
+    },
+    {
+      "id": "coop/YD-YJ-01-D06",
+      "name": "远岬雁滩合作银行",
+      "tier": "cooperative",
+      "scope": "YD-YJ-01-D06",
+      "source": "candidate",
+      "branches": 1,
+      "staff": 8,
+      "positions": 9
+    },
+    {
+      "id": "coop/YD-YJ-02-D01",
+      "name": "雁湾乌礁合作银行",
+      "tier": "cooperative",
+      "scope": "YD-YJ-02-D01",
+      "source": "candidate",
+      "branches": 7,
+      "staff": 71,
+      "positions": 77
+    },
+    {
+      "id": "coop/YD-YJ-02-D02",
+      "name": "雁湾横澳合作银行",
+      "tier": "cooperative",
+      "scope": "YD-YJ-02-D02",
+      "source": "candidate",
+      "branches": 1,
+      "staff": 9,
+      "positions": 10
+    },
+    {
+      "id": "coop/YD-YJ-02-D03",
+      "name": "雁湾晓崖合作银行",
+      "tier": "cooperative",
+      "scope": "YD-YJ-02-D03",
+      "source": "candidate",
+      "branches": 2,
+      "staff": 48,
+      "positions": 52
+    },
+    {
+      "id": "coop/YD-YJ-02-D04",
+      "name": "雁湾白浪合作银行",
+      "tier": "cooperative",
+      "scope": "YD-YJ-02-D04",
+      "source": "candidate",
+      "branches": 1,
+      "staff": 8,
+      "positions": 9
+    },
+    {
+      "id": "coop/YD-YJ-02-D05",
+      "name": "雁湾听岬合作银行",
+      "tier": "cooperative",
+      "scope": "YD-YJ-02-D05",
+      "source": "candidate",
+      "branches": 1,
+      "staff": 8,
+      "positions": 9
+    },
+    {
+      "id": "coop/YD-YJ-03-D01",
+      "name": "白帆石帆合作银行",
+      "tier": "cooperative",
+      "scope": "YD-YJ-03-D01",
+      "source": "candidate",
+      "branches": 4,
+      "staff": 41,
+      "positions": 43
+    },
+    {
+      "id": "coop/YD-YJ-03-D02",
+      "name": "白帆雁浦合作银行",
+      "tier": "cooperative",
+      "scope": "YD-YJ-03-D02",
+      "source": "candidate",
+      "branches": 1,
+      "staff": 7,
+      "positions": 8
+    },
+    {
+      "id": "coop/YD-YJ-03-D03",
+      "name": "白帆沙角合作银行",
+      "tier": "cooperative",
+      "scope": "YD-YJ-03-D03",
+      "source": "candidate",
+      "branches": 1,
+      "staff": 9,
+      "positions": 10
+    },
+    {
+      "id": "coop/YD-YJ-03-D04",
+      "name": "白帆绳塔合作银行",
+      "tier": "cooperative",
+      "scope": "YD-YJ-03-D04",
+      "source": "candidate",
+      "branches": 1,
+      "staff": 13,
+      "positions": 14
+    },
+    {
+      "id": "coop/YD-YJ-03-D05",
+      "name": "白帆灰崖合作银行",
+      "tier": "cooperative",
+      "scope": "YD-YJ-03-D05",
+      "source": "candidate",
+      "branches": 1,
+      "staff": 8,
+      "positions": 9
+    },
+    {
+      "id": "coop/YD-YJ-04-D01",
+      "name": "石澳双澳合作银行",
+      "tier": "cooperative",
+      "scope": "YD-YJ-04-D01",
+      "source": "candidate",
+      "branches": 3,
+      "staff": 22,
+      "positions": 25
+    },
+    {
+      "id": "coop/YD-YJ-04-D02",
+      "name": "石澳南岬合作银行",
+      "tier": "cooperative",
+      "scope": "YD-YJ-04-D02",
+      "source": "candidate",
+      "branches": 1,
+      "staff": 7,
+      "positions": 8
+    },
+    {
+      "id": "coop/YD-YJ-04-D03",
+      "name": "石澳长浪合作银行",
+      "tier": "cooperative",
+      "scope": "YD-YJ-04-D03",
+      "source": "candidate",
+      "branches": 1,
+      "staff": 9,
+      "positions": 9
+    },
+    {
+      "id": "coop/YD-YJ-04-D04",
+      "name": "石澳桅港合作银行",
+      "tier": "cooperative",
+      "scope": "YD-YJ-04-D04",
+      "source": "candidate",
+      "branches": 1,
+      "staff": 9,
+      "positions": 9
+    },
+    {
+      "id": "coop/YD-YJ-05-D01",
+      "name": "星崖飞帆合作银行",
+      "tier": "cooperative",
+      "scope": "YD-YJ-05-D01",
+      "source": "candidate",
+      "branches": 1,
+      "staff": 10,
+      "positions": 11
+    },
+    {
+      "id": "coop/YD-YJ-05-D02",
+      "name": "星崖北滩合作银行",
+      "tier": "cooperative",
+      "scope": "YD-YJ-05-D02",
+      "source": "candidate",
+      "branches": 1,
+      "staff": 13,
+      "positions": 14
+    },
+    {
+      "id": "coop/YD-YJ-05-D03",
+      "name": "星崖圆礁合作银行",
+      "tier": "cooperative",
+      "scope": "YD-YJ-05-D03",
+      "source": "candidate",
+      "branches": 1,
+      "staff": 14,
+      "positions": 15
+    },
+    {
+      "id": "coop/YD-YJ-05-D04",
+      "name": "星崖月湾合作银行",
+      "tier": "cooperative",
+      "scope": "YD-YJ-05-D04",
+      "source": "candidate",
+      "branches": 1,
+      "staff": 13,
+      "positions": 14
+    },
+    {
+      "id": "coop/YD-YL-01-D01",
+      "name": "云岭高岚合作银行",
+      "tier": "cooperative",
+      "scope": "YD-YL-01-D01",
+      "source": "candidate",
+      "branches": 17,
+      "staff": 424,
+      "positions": 457
+    },
+    {
+      "id": "coop/YD-YL-01-D02",
+      "name": "云岭雪脊合作银行",
+      "tier": "cooperative",
+      "scope": "YD-YL-01-D02",
+      "source": "candidate",
+      "branches": 1,
+      "staff": 8,
+      "positions": 9
+    },
+    {
+      "id": "coop/YD-YL-01-D03",
+      "name": "云岭云梁合作银行",
+      "tier": "cooperative",
+      "scope": "YD-YL-01-D03",
+      "source": "candidate",
+      "branches": 1,
+      "staff": 9,
+      "positions": 10
+    },
+    {
+      "id": "coop/YD-YL-01-D04",
+      "name": "云岭青隘合作银行",
+      "tier": "cooperative",
+      "scope": "YD-YL-01-D04",
+      "source": "candidate",
+      "branches": 2,
+      "staff": 16,
+      "positions": 18
+    },
+    {
+      "id": "coop/YD-YL-01-D05",
+      "name": "云岭松阶合作银行",
+      "tier": "cooperative",
+      "scope": "YD-YL-01-D05",
+      "source": "candidate",
+      "branches": 1,
+      "staff": 10,
+      "positions": 11
+    },
+    {
+      "id": "coop/YD-YL-01-D06",
+      "name": "云岭鹤桥合作银行",
+      "tier": "cooperative",
+      "scope": "YD-YL-01-D06",
+      "source": "candidate",
+      "branches": 2,
+      "staff": 24,
+      "positions": 26
+    },
+    {
+      "id": "coop/YD-YL-02-D01",
+      "name": "照峰谷口合作银行",
+      "tier": "cooperative",
+      "scope": "YD-YL-02-D01",
+      "source": "candidate",
+      "branches": 7,
+      "staff": 94,
+      "positions": 104
+    },
+    {
+      "id": "coop/YD-YL-02-D02",
+      "name": "照峰杉坡合作银行",
+      "tier": "cooperative",
+      "scope": "YD-YL-02-D02",
+      "source": "candidate",
+      "branches": 2,
+      "staff": 16,
+      "positions": 18
+    },
+    {
+      "id": "coop/YD-YL-02-D03",
+      "name": "照峰云关合作银行",
+      "tier": "cooperative",
+      "scope": "YD-YL-02-D03",
+      "source": "candidate",
+      "branches": 1,
+      "staff": 10,
+      "positions": 11
+    },
+    {
+      "id": "coop/YD-YL-02-D04",
+      "name": "照峰石壁合作银行",
+      "tier": "cooperative",
+      "scope": "YD-YL-02-D04",
+      "source": "candidate",
+      "branches": 1,
+      "staff": 7,
+      "positions": 8
+    },
+    {
+      "id": "coop/YD-YL-02-D05",
+      "name": "照峰松坡合作银行",
+      "tier": "cooperative",
+      "scope": "YD-YL-02-D05",
+      "source": "candidate",
+      "branches": 1,
+      "staff": 9,
+      "positions": 9
+    },
+    {
+      "id": "coop/YD-YL-03-D01",
+      "name": "鹤关照峰台合作银行",
+      "tier": "cooperative",
+      "scope": "YD-YL-03-D01",
+      "source": "candidate",
+      "branches": 3,
+      "staff": 33,
+      "positions": 36
+    },
+    {
+      "id": "coop/YD-YL-03-D02",
+      "name": "鹤关清岑合作银行",
+      "tier": "cooperative",
+      "scope": "YD-YL-03-D02",
+      "source": "candidate",
+      "branches": 1,
+      "staff": 8,
+      "positions": 9
+    },
+    {
+      "id": "coop/YD-YL-03-D03",
+      "name": "鹤关雁关合作银行",
+      "tier": "cooperative",
+      "scope": "YD-YL-03-D03",
+      "source": "candidate",
+      "branches": 2,
+      "staff": 16,
+      "positions": 17
+    },
+    {
+      "id": "coop/YD-YL-03-D04",
+      "name": "鹤关烟谷合作银行",
+      "tier": "cooperative",
+      "scope": "YD-YL-03-D04",
+      "source": "candidate",
+      "branches": 1,
+      "staff": 13,
+      "positions": 14
+    },
+    {
+      "id": "coop/YD-YL-03-D05",
+      "name": "鹤关嶂口合作银行",
+      "tier": "cooperative",
+      "scope": "YD-YL-03-D05",
+      "source": "candidate",
+      "branches": 1,
+      "staff": 7,
+      "positions": 8
+    },
+    {
+      "id": "coop/YD-YL-04-D01",
+      "name": "石阶石牙合作银行",
+      "tier": "cooperative",
+      "scope": "YD-YL-04-D01",
+      "source": "candidate",
+      "branches": 2,
+      "staff": 16,
+      "positions": 18
+    },
+    {
+      "id": "coop/YD-YL-04-D02",
+      "name": "石阶晨峰合作银行",
+      "tier": "cooperative",
+      "scope": "YD-YL-04-D02",
+      "source": "candidate",
+      "branches": 2,
+      "staff": 17,
+      "positions": 19
+    },
+    {
+      "id": "coop/YD-YL-04-D03",
+      "name": "石阶青谷合作银行",
+      "tier": "cooperative",
+      "scope": "YD-YL-04-D03",
+      "source": "candidate",
+      "branches": 1,
+      "staff": 9,
+      "positions": 9
+    },
+    {
+      "id": "coop/YD-YL-04-D04",
+      "name": "石阶山口合作银行",
+      "tier": "cooperative",
+      "scope": "YD-YL-04-D04",
+      "source": "candidate",
+      "branches": 1,
+      "staff": 7,
+      "positions": 8
+    },
+    {
+      "id": "coop/YD-YL-05-D01",
+      "name": "岑谷天坪合作银行",
+      "tier": "cooperative",
+      "scope": "YD-YL-05-D01",
+      "source": "candidate",
+      "branches": 1,
+      "staff": 9,
+      "positions": 10
+    },
+    {
+      "id": "coop/YD-YL-05-D02",
+      "name": "岑谷白巅合作银行",
+      "tier": "cooperative",
+      "scope": "YD-YL-05-D02",
+      "source": "candidate",
+      "branches": 1,
+      "staff": 15,
+      "positions": 16
+    },
+    {
+      "id": "coop/YD-YL-05-D03",
+      "name": "岑谷木梯合作银行",
+      "tier": "cooperative",
+      "scope": "YD-YL-05-D03",
+      "source": "candidate",
+      "branches": 1,
+      "staff": 14,
+      "positions": 15
+    },
+    {
+      "id": "coop/YD-YL-05-D04",
+      "name": "岑谷竹隘合作银行",
+      "tier": "cooperative",
+      "scope": "YD-YL-05-D04",
+      "source": "candidate",
+      "branches": 1,
+      "staff": 13,
+      "positions": 14
+    }
+  ],
+  "totals": [
+    {
+      "tier": "national",
+      "banks": 3,
+      "branches": 3676,
+      "staff": 102934,
+      "positions": 110685
+    },
+    {
+      "tier": "state",
+      "banks": 12,
+      "branches": 1421,
+      "staff": 37195,
+      "positions": 39970
+    },
+    {
+      "tier": "city",
+      "banks": 63,
+      "branches": 1436,
+      "staff": 40084,
+      "positions": 43097
+    },
+    {
+      "tier": "cooperative",
+      "banks": 296,
+      "branches": 955,
+      "staff": 17355,
+      "positions": 18718
+    }
+  ],
+  "cities": [
+    {
+      "id": "YD-BC-01",
+      "name": "北辰市",
+      "state": "YD-BC",
+      "local": "city/YD-BC-01",
+      "branches": 177,
+      "staff": 4741,
+      "positions": 5084,
+      "represented": 11
+    },
+    {
+      "id": "YD-BC-02",
+      "name": "雪松市",
+      "state": "YD-BC",
+      "local": "city/YD-BC-02",
+      "branches": 33,
+      "staff": 639,
+      "positions": 686,
+      "represented": 10
+    },
+    {
+      "id": "YD-BC-03",
+      "name": "灯原市",
+      "state": "YD-BC",
+      "local": "city/YD-BC-03",
+      "branches": 29,
+      "staff": 558,
+      "positions": 601,
+      "represented": 10
+    },
+    {
+      "id": "YD-BC-04",
+      "name": "寒渡市",
+      "state": "YD-BC",
+      "local": "city/YD-BC-04",
+      "branches": 7,
+      "staff": 75,
+      "positions": 80,
+      "represented": 7
+    },
+    {
+      "id": "YD-CG-01",
+      "name": "晨港市",
+      "state": "YD-CG",
+      "local": "city/YD-CG-01",
+      "branches": 480,
+      "staff": 13527,
+      "positions": 14545,
+      "represented": 11
+    },
+    {
+      "id": "YD-CG-02",
+      "name": "临潮市",
+      "state": "YD-CG",
+      "local": "city/YD-CG-02",
+      "branches": 137,
+      "staff": 3600,
+      "positions": 3871,
+      "represented": 10
+    },
+    {
+      "id": "YD-CG-03",
+      "name": "晓港市",
+      "state": "YD-CG",
+      "local": "city/YD-CG-03",
+      "branches": 114,
+      "staff": 2874,
+      "positions": 3094,
+      "represented": 10
+    },
+    {
+      "id": "YD-CG-04",
+      "name": "渚城市",
+      "state": "YD-CG",
+      "local": "city/YD-CG-04",
+      "branches": 58,
+      "staff": 1373,
+      "positions": 1476,
+      "represented": 9
+    },
+    {
+      "id": "YD-CG-05",
+      "name": "港桥市",
+      "state": "YD-CG",
+      "local": "city/YD-CG-05",
+      "branches": 46,
+      "staff": 1104,
+      "positions": 1188,
+      "represented": 9
+    },
+    {
+      "id": "YD-CG-06",
+      "name": "平汐市",
+      "state": "YD-CG",
+      "local": "city/YD-CG-06",
+      "branches": 19,
+      "staff": 407,
+      "positions": 438,
+      "represented": 8
+    },
+    {
+      "id": "YD-FY-01",
+      "name": "枫原市",
+      "state": "YD-FY",
+      "local": "city/YD-FY-01",
+      "branches": 236,
+      "staff": 6397,
+      "positions": 6880,
+      "represented": 11
+    },
+    {
+      "id": "YD-FY-02",
+      "name": "秋原市",
+      "state": "YD-FY",
+      "local": "city/YD-FY-02",
+      "branches": 94,
+      "staff": 2375,
+      "positions": 2556,
+      "represented": 10
+    },
+    {
+      "id": "YD-FY-03",
+      "name": "盏河市",
+      "state": "YD-FY",
+      "local": "city/YD-FY-03",
+      "branches": 48,
+      "staff": 1068,
+      "positions": 1146,
+      "represented": 10
+    },
+    {
+      "id": "YD-FY-04",
+      "name": "丹梁市",
+      "state": "YD-FY",
+      "local": "city/YD-FY-04",
+      "branches": 41,
+      "staff": 904,
+      "positions": 974,
+      "represented": 9
+    },
+    {
+      "id": "YD-FY-05",
+      "name": "禾梁市",
+      "state": "YD-FY",
+      "local": "city/YD-FY-05",
+      "branches": 12,
+      "staff": 210,
+      "positions": 228,
+      "represented": 9
+    },
+    {
+      "id": "YD-HT-01",
+      "name": "海棠市",
+      "state": "YD-HT",
+      "local": "city/YD-HT-01",
+      "branches": 461,
+      "staff": 12889,
+      "positions": 13857,
+      "represented": 11
+    },
+    {
+      "id": "YD-HT-02",
+      "name": "锦湾市",
+      "state": "YD-HT",
+      "local": "city/YD-HT-02",
+      "branches": 216,
+      "staff": 5921,
+      "positions": 6361,
+      "represented": 10
+    },
+    {
+      "id": "YD-HT-03",
+      "name": "鹭港市",
+      "state": "YD-HT",
+      "local": "city/YD-HT-03",
+      "branches": 109,
+      "staff": 2748,
+      "positions": 2958,
+      "represented": 10
+    },
+    {
+      "id": "YD-HT-04",
+      "name": "潮田市",
+      "state": "YD-HT",
+      "local": "city/YD-HT-04",
+      "branches": 60,
+      "staff": 1413,
+      "positions": 1520,
+      "represented": 9
+    },
+    {
+      "id": "YD-HT-05",
+      "name": "青屿市",
+      "state": "YD-HT",
+      "local": "city/YD-HT-05",
+      "branches": 45,
+      "staff": 1025,
+      "positions": 1106,
+      "represented": 9
+    },
+    {
+      "id": "YD-HT-06",
+      "name": "白礁市",
+      "state": "YD-HT",
+      "local": "city/YD-HT-06",
+      "branches": 15,
+      "staff": 226,
+      "positions": 241,
+      "represented": 8
+    },
+    {
+      "id": "YD-JC-01",
+      "name": "霁川市",
+      "state": "YD-JC",
+      "local": "city/YD-JC-01",
+      "branches": 264,
+      "staff": 7241,
+      "positions": 7788,
+      "represented": 11
+    },
+    {
+      "id": "YD-JC-02",
+      "name": "青津市",
+      "state": "YD-JC",
+      "local": "city/YD-JC-02",
+      "branches": 131,
+      "staff": 3465,
+      "positions": 3721,
+      "represented": 10
+    },
+    {
+      "id": "YD-JC-03",
+      "name": "枫渡市",
+      "state": "YD-JC",
+      "local": "city/YD-JC-03",
+      "branches": 100,
+      "staff": 2594,
+      "positions": 2785,
+      "represented": 10
+    },
+    {
+      "id": "YD-JC-04",
+      "name": "禾阳市",
+      "state": "YD-JC",
+      "local": "city/YD-JC-04",
+      "branches": 50,
+      "staff": 1153,
+      "positions": 1238,
+      "represented": 9
+    },
+    {
+      "id": "YD-JC-05",
+      "name": "长堤市",
+      "state": "YD-JC",
+      "local": "city/YD-JC-05",
+      "branches": 44,
+      "staff": 970,
+      "positions": 1055,
+      "represented": 9
+    },
+    {
+      "id": "YD-JC-06",
+      "name": "橘洲市",
+      "state": "YD-JC",
+      "local": "city/YD-JC-06",
+      "branches": 14,
+      "staff": 202,
+      "positions": 217,
+      "represented": 8
+    },
+    {
+      "id": "YD-JH-01",
+      "name": "镜湖市",
+      "state": "YD-JH",
+      "local": "city/YD-JH-01",
+      "branches": 410,
+      "staff": 11533,
+      "positions": 12393,
+      "represented": 11
+    },
+    {
+      "id": "YD-JH-02",
+      "name": "澄汀市",
+      "state": "YD-JH",
+      "local": "city/YD-JH-02",
+      "branches": 98,
+      "staff": 2457,
+      "positions": 2644,
+      "represented": 10
+    },
+    {
+      "id": "YD-JH-03",
+      "name": "荷城市",
+      "state": "YD-JH",
+      "local": "city/YD-JH-03",
+      "branches": 54,
+      "staff": 1246,
+      "positions": 1343,
+      "represented": 10
+    },
+    {
+      "id": "YD-JH-04",
+      "name": "苇岸市",
+      "state": "YD-JH",
+      "local": "city/YD-JH-04",
+      "branches": 45,
+      "staff": 997,
+      "positions": 1070,
+      "represented": 9
+    },
+    {
+      "id": "YD-JH-05",
+      "name": "镜浦市",
+      "state": "YD-JH",
+      "local": "city/YD-JH-05",
+      "branches": 15,
+      "staff": 258,
+      "positions": 279,
+      "represented": 9
+    },
+    {
+      "id": "YD-QL-01",
+      "name": "青岚市",
+      "state": "YD-QL",
+      "local": "city/YD-QL-01",
+      "branches": 278,
+      "staff": 7745,
+      "positions": 8328,
+      "represented": 11
+    },
+    {
+      "id": "YD-QL-02",
+      "name": "竹川市",
+      "state": "YD-QL",
+      "local": "city/YD-QL-02",
+      "branches": 94,
+      "staff": 2394,
+      "positions": 2570,
+      "represented": 10
+    },
+    {
+      "id": "YD-QL-03",
+      "name": "栖霞市",
+      "state": "YD-QL",
+      "local": "city/YD-QL-03",
+      "branches": 45,
+      "staff": 911,
+      "positions": 971,
+      "represented": 10
+    },
+    {
+      "id": "YD-QL-04",
+      "name": "岚桥市",
+      "state": "YD-QL",
+      "local": "city/YD-QL-04",
+      "branches": 39,
+      "staff": 801,
+      "positions": 860,
+      "represented": 9
+    },
+    {
+      "id": "YD-QL-05",
+      "name": "晚晴市",
+      "state": "YD-QL",
+      "local": "city/YD-QL-05",
+      "branches": 12,
+      "staff": 186,
+      "positions": 201,
+      "represented": 9
+    },
+    {
+      "id": "YD-SY-01",
+      "name": "松野市",
+      "state": "YD-SY",
+      "local": "city/YD-SY-01",
+      "branches": 180,
+      "staff": 4816,
+      "positions": 5177,
+      "represented": 11
+    },
+    {
+      "id": "YD-SY-02",
+      "name": "林海市",
+      "state": "YD-SY",
+      "local": "city/YD-SY-02",
+      "branches": 74,
+      "staff": 1714,
+      "positions": 1843,
+      "represented": 10
+    },
+    {
+      "id": "YD-SY-03",
+      "name": "松塘市",
+      "state": "YD-SY",
+      "local": "city/YD-SY-03",
+      "branches": 38,
+      "staff": 772,
+      "positions": 833,
+      "represented": 10
+    },
+    {
+      "id": "YD-SY-04",
+      "name": "青木市",
+      "state": "YD-SY",
+      "local": "city/YD-SY-04",
+      "branches": 31,
+      "staff": 617,
+      "positions": 662,
+      "represented": 9
+    },
+    {
+      "id": "YD-SY-05",
+      "name": "林栈市",
+      "state": "YD-SY",
+      "local": "city/YD-SY-05",
+      "branches": 9,
+      "staff": 140,
+      "positions": 149,
+      "represented": 9
+    },
+    {
+      "id": "YD-XL-02",
+      "name": "云埠市",
+      "state": "YD-XL",
+      "local": "city/YD-XL-02",
+      "branches": 153,
+      "staff": 4169,
+      "positions": 4485,
+      "represented": 10
+    },
+    {
+      "id": "YD-XL-03",
+      "name": "松泽市",
+      "state": "YD-XL",
+      "local": "city/YD-XL-03",
+      "branches": 126,
+      "staff": 3265,
+      "positions": 3513,
+      "represented": 10
+    },
+    {
+      "id": "YD-XL-04",
+      "name": "澄岭市",
+      "state": "YD-XL",
+      "local": "city/YD-XL-04",
+      "branches": 58,
+      "staff": 1391,
+      "positions": 1493,
+      "represented": 9
+    },
+    {
+      "id": "YD-XL-05",
+      "name": "明渠市",
+      "state": "YD-XL",
+      "local": "city/YD-XL-05",
+      "branches": 54,
+      "staff": 1207,
+      "positions": 1299,
+      "represented": 9
+    },
+    {
+      "id": "YD-XL-06",
+      "name": "麦塘市",
+      "state": "YD-XL",
+      "local": "city/YD-XL-06",
+      "branches": 16,
+      "staff": 246,
+      "positions": 263,
+      "represented": 8
+    },
+    {
+      "id": "YD-XL-XLC",
+      "name": "喜乐城",
+      "state": "YD-XL",
+      "local": "city/YD-XL-XLC",
+      "branches": 1457,
+      "staff": 41688,
+      "positions": 44830,
+      "represented": 11
+    },
+    {
+      "id": "YD-XL2-01",
+      "name": "西陇市",
+      "state": "YD-XL2",
+      "local": "city/YD-XL2-01",
+      "branches": 209,
+      "staff": 5634,
+      "positions": 6067,
+      "represented": 11
+    },
+    {
+      "id": "YD-XL2-02",
+      "name": "陇城市",
+      "state": "YD-XL2",
+      "local": "city/YD-XL2-02",
+      "branches": 75,
+      "staff": 1793,
+      "positions": 1928,
+      "represented": 10
+    },
+    {
+      "id": "YD-XL2-03",
+      "name": "玉沙市",
+      "state": "YD-XL2",
+      "local": "city/YD-XL2-03",
+      "branches": 41,
+      "staff": 847,
+      "positions": 915,
+      "represented": 10
+    },
+    {
+      "id": "YD-XL2-04",
+      "name": "丹丘市",
+      "state": "YD-XL2",
+      "local": "city/YD-XL2-04",
+      "branches": 32,
+      "staff": 724,
+      "positions": 779,
+      "represented": 9
+    },
+    {
+      "id": "YD-XL2-05",
+      "name": "石原市",
+      "state": "YD-XL2",
+      "local": "city/YD-XL2-05",
+      "branches": 14,
+      "staff": 267,
+      "positions": 286,
+      "represented": 9
+    },
+    {
+      "id": "YD-YJ-01",
+      "name": "远岬市",
+      "state": "YD-YJ",
+      "local": "city/YD-YJ-01",
+      "branches": 253,
+      "staff": 6952,
+      "positions": 7514,
+      "represented": 11
+    },
+    {
+      "id": "YD-YJ-02",
+      "name": "雁湾市",
+      "state": "YD-YJ",
+      "local": "city/YD-YJ-02",
+      "branches": 83,
+      "staff": 2089,
+      "positions": 2245,
+      "represented": 10
+    },
+    {
+      "id": "YD-YJ-03",
+      "name": "白帆市",
+      "state": "YD-YJ",
+      "local": "city/YD-YJ-03",
+      "branches": 44,
+      "staff": 919,
+      "positions": 983,
+      "represented": 10
+    },
+    {
+      "id": "YD-YJ-04",
+      "name": "石澳市",
+      "state": "YD-YJ",
+      "local": "city/YD-YJ-04",
+      "branches": 34,
+      "staff": 722,
+      "positions": 774,
+      "represented": 9
+    },
+    {
+      "id": "YD-YJ-05",
+      "name": "星崖市",
+      "state": "YD-YJ",
+      "local": "city/YD-YJ-05",
+      "branches": 12,
+      "staff": 216,
+      "positions": 233,
+      "represented": 9
+    },
+    {
+      "id": "YD-YL-01",
+      "name": "云岭市",
+      "state": "YD-YL",
+      "local": "city/YD-YL-01",
+      "branches": 200,
+      "staff": 5447,
+      "positions": 5861,
+      "represented": 11
+    },
+    {
+      "id": "YD-YL-02",
+      "name": "照峰市",
+      "state": "YD-YL",
+      "local": "city/YD-YL-02",
+      "branches": 82,
+      "staff": 2056,
+      "positions": 2213,
+      "represented": 10
+    },
+    {
+      "id": "YD-YL-03",
+      "name": "鹤关市",
+      "state": "YD-YL",
+      "local": "city/YD-YL-03",
+      "branches": 42,
+      "staff": 920,
+      "positions": 989,
+      "represented": 10
+    },
+    {
+      "id": "YD-YL-04",
+      "name": "石阶市",
+      "state": "YD-YL",
+      "local": "city/YD-YL-04",
+      "branches": 32,
+      "staff": 605,
+      "positions": 650,
+      "represented": 9
+    },
+    {
+      "id": "YD-YL-05",
+      "name": "岑谷市",
+      "state": "YD-YL",
+      "local": "city/YD-YL-05",
+      "branches": 9,
+      "staff": 125,
+      "positions": 133,
+      "represented": 9
+    }
+  ],
+  "districts": [
+    {
+      "district": "YD-BC-01-D01",
+      "city": "YD-BC-01",
+      "branches": 127,
+      "staff": 3594,
+      "positions": 3854
+    },
+    {
+      "district": "YD-BC-01-D02",
+      "city": "YD-BC-01",
+      "branches": 11,
+      "staff": 315,
+      "positions": 338
+    },
+    {
+      "district": "YD-BC-01-D03",
+      "city": "YD-BC-01",
+      "branches": 7,
+      "staff": 137,
+      "positions": 147
+    },
+    {
+      "district": "YD-BC-01-D04",
+      "city": "YD-BC-01",
+      "branches": 9,
+      "staff": 177,
+      "positions": 190
+    },
+    {
+      "district": "YD-BC-01-D05",
+      "city": "YD-BC-01",
+      "branches": 6,
+      "staff": 94,
+      "positions": 100
+    },
+    {
+      "district": "YD-BC-01-D06",
+      "city": "YD-BC-01",
+      "branches": 17,
+      "staff": 424,
+      "positions": 455
+    },
+    {
+      "district": "YD-BC-02-D01",
+      "city": "YD-BC-02",
+      "branches": 19,
+      "staff": 474,
+      "positions": 509
+    },
+    {
+      "district": "YD-BC-02-D02",
+      "city": "YD-BC-02",
+      "branches": 4,
+      "staff": 41,
+      "positions": 44
+    },
+    {
+      "district": "YD-BC-02-D03",
+      "city": "YD-BC-02",
+      "branches": 4,
+      "staff": 40,
+      "positions": 43
+    },
+    {
+      "district": "YD-BC-02-D04",
+      "city": "YD-BC-02",
+      "branches": 3,
+      "staff": 30,
+      "positions": 32
+    },
+    {
+      "district": "YD-BC-02-D05",
+      "city": "YD-BC-02",
+      "branches": 3,
+      "staff": 54,
+      "positions": 58
+    },
+    {
+      "district": "YD-BC-03-D01",
+      "city": "YD-BC-03",
+      "branches": 17,
+      "staff": 420,
+      "positions": 453
+    },
+    {
+      "district": "YD-BC-03-D02",
+      "city": "YD-BC-03",
+      "branches": 3,
+      "staff": 32,
+      "positions": 34
+    },
+    {
+      "district": "YD-BC-03-D03",
+      "city": "YD-BC-03",
+      "branches": 4,
+      "staff": 38,
+      "positions": 41
+    },
+    {
+      "district": "YD-BC-03-D04",
+      "city": "YD-BC-03",
+      "branches": 2,
+      "staff": 36,
+      "positions": 38
+    },
+    {
+      "district": "YD-BC-03-D05",
+      "city": "YD-BC-03",
+      "branches": 3,
+      "staff": 32,
+      "positions": 35
+    },
+    {
+      "district": "YD-BC-04-D01",
+      "city": "YD-BC-04",
+      "branches": 4,
+      "staff": 41,
+      "positions": 43
+    },
+    {
+      "district": "YD-BC-04-D02",
+      "city": "YD-BC-04",
+      "branches": 1,
+      "staff": 13,
+      "positions": 14
+    },
+    {
+      "district": "YD-BC-04-D03",
+      "city": "YD-BC-04",
+      "branches": 1,
+      "staff": 11,
+      "positions": 12
+    },
+    {
+      "district": "YD-BC-04-D04",
+      "city": "YD-BC-04",
+      "branches": 1,
+      "staff": 10,
+      "positions": 11
+    },
+    {
+      "district": "YD-CG-01-D01",
+      "city": "YD-CG-01",
+      "branches": 388,
+      "staff": 11122,
+      "positions": 11960
+    },
+    {
+      "district": "YD-CG-01-D02",
+      "city": "YD-CG-01",
+      "branches": 19,
+      "staff": 473,
+      "positions": 508
+    },
+    {
+      "district": "YD-CG-01-D03",
+      "city": "YD-CG-01",
+      "branches": 21,
+      "staff": 591,
+      "positions": 635
+    },
+    {
+      "district": "YD-CG-01-D04",
+      "city": "YD-CG-01",
+      "branches": 16,
+      "staff": 393,
+      "positions": 418
+    },
+    {
+      "district": "YD-CG-01-D05",
+      "city": "YD-CG-01",
+      "branches": 25,
+      "staff": 645,
+      "positions": 699
+    },
+    {
+      "district": "YD-CG-01-D06",
+      "city": "YD-CG-01",
+      "branches": 11,
+      "staff": 303,
+      "positions": 325
+    },
+    {
+      "district": "YD-CG-02-D01",
+      "city": "YD-CG-02",
+      "branches": 107,
+      "staff": 3016,
+      "positions": 3246
+    },
+    {
+      "district": "YD-CG-02-D02",
+      "city": "YD-CG-02",
+      "branches": 8,
+      "staff": 160,
+      "positions": 171
+    },
+    {
+      "district": "YD-CG-02-D03",
+      "city": "YD-CG-02",
+      "branches": 7,
+      "staff": 131,
+      "positions": 141
+    },
+    {
+      "district": "YD-CG-02-D04",
+      "city": "YD-CG-02",
+      "branches": 7,
+      "staff": 131,
+      "positions": 141
+    },
+    {
+      "district": "YD-CG-02-D05",
+      "city": "YD-CG-02",
+      "branches": 8,
+      "staff": 162,
+      "positions": 172
+    },
+    {
+      "district": "YD-CG-03-D01",
+      "city": "YD-CG-03",
+      "branches": 79,
+      "staff": 2214,
+      "positions": 2380
+    },
+    {
+      "district": "YD-CG-03-D02",
+      "city": "YD-CG-03",
+      "branches": 19,
+      "staff": 466,
+      "positions": 504
+    },
+    {
+      "district": "YD-CG-03-D03",
+      "city": "YD-CG-03",
+      "branches": 5,
+      "staff": 58,
+      "positions": 63
+    },
+    {
+      "district": "YD-CG-03-D04",
+      "city": "YD-CG-03",
+      "branches": 6,
+      "staff": 78,
+      "positions": 84
+    },
+    {
+      "district": "YD-CG-03-D05",
+      "city": "YD-CG-03",
+      "branches": 5,
+      "staff": 58,
+      "positions": 63
+    },
+    {
+      "district": "YD-CG-04-D01",
+      "city": "YD-CG-04",
+      "branches": 37,
+      "staff": 1004,
+      "positions": 1078
+    },
+    {
+      "district": "YD-CG-04-D02",
+      "city": "YD-CG-04",
+      "branches": 9,
+      "staff": 180,
+      "positions": 194
+    },
+    {
+      "district": "YD-CG-04-D03",
+      "city": "YD-CG-04",
+      "branches": 7,
+      "staff": 132,
+      "positions": 142
+    },
+    {
+      "district": "YD-CG-04-D04",
+      "city": "YD-CG-04",
+      "branches": 5,
+      "staff": 57,
+      "positions": 62
+    },
+    {
+      "district": "YD-CG-05-D01",
+      "city": "YD-CG-05",
+      "branches": 31,
+      "staff": 888,
+      "positions": 954
+    },
+    {
+      "district": "YD-CG-05-D02",
+      "city": "YD-CG-05",
+      "branches": 7,
+      "staff": 131,
+      "positions": 140
+    },
+    {
+      "district": "YD-CG-05-D03",
+      "city": "YD-CG-05",
+      "branches": 5,
+      "staff": 55,
+      "positions": 61
+    },
+    {
+      "district": "YD-CG-05-D04",
+      "city": "YD-CG-05",
+      "branches": 3,
+      "staff": 30,
+      "positions": 33
+    },
+    {
+      "district": "YD-CG-06-D01",
+      "city": "YD-CG-06",
+      "branches": 10,
+      "staff": 286,
+      "positions": 306
+    },
+    {
+      "district": "YD-CG-06-D02",
+      "city": "YD-CG-06",
+      "branches": 6,
+      "staff": 93,
+      "positions": 101
+    },
+    {
+      "district": "YD-CG-06-D03",
+      "city": "YD-CG-06",
+      "branches": 3,
+      "staff": 28,
+      "positions": 31
+    },
+    {
+      "district": "YD-FY-01-D01",
+      "city": "YD-FY-01",
+      "branches": 185,
+      "staff": 5255,
+      "positions": 5655
+    },
+    {
+      "district": "YD-FY-01-D02",
+      "city": "YD-FY-01",
+      "branches": 8,
+      "staff": 156,
+      "positions": 165
+    },
+    {
+      "district": "YD-FY-01-D03",
+      "city": "YD-FY-01",
+      "branches": 5,
+      "staff": 54,
+      "positions": 60
+    },
+    {
+      "district": "YD-FY-01-D04",
+      "city": "YD-FY-01",
+      "branches": 8,
+      "staff": 156,
+      "positions": 167
+    },
+    {
+      "district": "YD-FY-01-D05",
+      "city": "YD-FY-01",
+      "branches": 21,
+      "staff": 594,
+      "positions": 638
+    },
+    {
+      "district": "YD-FY-01-D06",
+      "city": "YD-FY-01",
+      "branches": 9,
+      "staff": 182,
+      "positions": 195
+    },
+    {
+      "district": "YD-FY-02-D01",
+      "city": "YD-FY-02",
+      "branches": 70,
+      "staff": 2010,
+      "positions": 2161
+    },
+    {
+      "district": "YD-FY-02-D02",
+      "city": "YD-FY-02",
+      "branches": 7,
+      "staff": 134,
+      "positions": 144
+    },
+    {
+      "district": "YD-FY-02-D03",
+      "city": "YD-FY-02",
+      "branches": 6,
+      "staff": 79,
+      "positions": 85
+    },
+    {
+      "district": "YD-FY-02-D04",
+      "city": "YD-FY-02",
+      "branches": 5,
+      "staff": 55,
+      "positions": 61
+    },
+    {
+      "district": "YD-FY-02-D05",
+      "city": "YD-FY-02",
+      "branches": 6,
+      "staff": 97,
+      "positions": 105
+    },
+    {
+      "district": "YD-FY-03-D01",
+      "city": "YD-FY-03",
+      "branches": 31,
+      "staff": 885,
+      "positions": 949
+    },
+    {
+      "district": "YD-FY-03-D02",
+      "city": "YD-FY-03",
+      "branches": 4,
+      "staff": 39,
+      "positions": 42
+    },
+    {
+      "district": "YD-FY-03-D03",
+      "city": "YD-FY-03",
+      "branches": 5,
+      "staff": 57,
+      "positions": 62
+    },
+    {
+      "district": "YD-FY-03-D04",
+      "city": "YD-FY-03",
+      "branches": 5,
+      "staff": 55,
+      "positions": 58
+    },
+    {
+      "district": "YD-FY-03-D05",
+      "city": "YD-FY-03",
+      "branches": 3,
+      "staff": 32,
+      "positions": 35
+    },
+    {
+      "district": "YD-FY-04-D01",
+      "city": "YD-FY-04",
+      "branches": 23,
+      "staff": 596,
+      "positions": 642
+    },
+    {
+      "district": "YD-FY-04-D02",
+      "city": "YD-FY-04",
+      "branches": 7,
+      "staff": 135,
+      "positions": 145
+    },
+    {
+      "district": "YD-FY-04-D03",
+      "city": "YD-FY-04",
+      "branches": 7,
+      "staff": 129,
+      "positions": 139
+    },
+    {
+      "district": "YD-FY-04-D04",
+      "city": "YD-FY-04",
+      "branches": 4,
+      "staff": 44,
+      "positions": 48
+    },
+    {
+      "district": "YD-FY-05-D01",
+      "city": "YD-FY-05",
+      "branches": 6,
+      "staff": 93,
+      "positions": 102
+    },
+    {
+      "district": "YD-FY-05-D02",
+      "city": "YD-FY-05",
+      "branches": 2,
+      "staff": 39,
+      "positions": 42
+    },
+    {
+      "district": "YD-FY-05-D03",
+      "city": "YD-FY-05",
+      "branches": 2,
+      "staff": 39,
+      "positions": 42
+    },
+    {
+      "district": "YD-FY-05-D04",
+      "city": "YD-FY-05",
+      "branches": 2,
+      "staff": 39,
+      "positions": 42
+    },
+    {
+      "district": "YD-HT-01-D01",
+      "city": "YD-HT-01",
+      "branches": 362,
+      "staff": 10404,
+      "positions": 11186
+    },
+    {
+      "district": "YD-HT-01-D02",
+      "city": "YD-HT-01",
+      "branches": 14,
+      "staff": 327,
+      "positions": 352
+    },
+    {
+      "district": "YD-HT-01-D03",
+      "city": "YD-HT-01",
+      "branches": 18,
+      "staff": 446,
+      "positions": 479
+    },
+    {
+      "district": "YD-HT-01-D04",
+      "city": "YD-HT-01",
+      "branches": 24,
+      "staff": 619,
+      "positions": 665
+    },
+    {
+      "district": "YD-HT-01-D05",
+      "city": "YD-HT-01",
+      "branches": 19,
+      "staff": 470,
+      "positions": 504
+    },
+    {
+      "district": "YD-HT-01-D06",
+      "city": "YD-HT-01",
+      "branches": 24,
+      "staff": 623,
+      "positions": 671
+    },
+    {
+      "district": "YD-HT-02-D01",
+      "city": "YD-HT-02",
+      "branches": 169,
+      "staff": 4800,
+      "positions": 5157
+    },
+    {
+      "district": "YD-HT-02-D02",
+      "city": "YD-HT-02",
+      "branches": 18,
+      "staff": 440,
+      "positions": 472
+    },
+    {
+      "district": "YD-HT-02-D03",
+      "city": "YD-HT-02",
+      "branches": 11,
+      "staff": 313,
+      "positions": 336
+    },
+    {
+      "district": "YD-HT-02-D04",
+      "city": "YD-HT-02",
+      "branches": 9,
+      "staff": 184,
+      "positions": 199
+    },
+    {
+      "district": "YD-HT-02-D05",
+      "city": "YD-HT-02",
+      "branches": 9,
+      "staff": 184,
+      "positions": 197
+    },
+    {
+      "district": "YD-HT-03-D01",
+      "city": "YD-HT-03",
+      "branches": 86,
+      "staff": 2412,
+      "positions": 2594
+    },
+    {
+      "district": "YD-HT-03-D02",
+      "city": "YD-HT-03",
+      "branches": 7,
+      "staff": 132,
+      "positions": 142
+    },
+    {
+      "district": "YD-HT-03-D03",
+      "city": "YD-HT-03",
+      "branches": 5,
+      "staff": 55,
+      "positions": 60
+    },
+    {
+      "district": "YD-HT-03-D04",
+      "city": "YD-HT-03",
+      "branches": 5,
+      "staff": 56,
+      "positions": 61
+    },
+    {
+      "district": "YD-HT-03-D05",
+      "city": "YD-HT-03",
+      "branches": 6,
+      "staff": 93,
+      "positions": 101
+    },
+    {
+      "district": "YD-HT-04-D01",
+      "city": "YD-HT-04",
+      "branches": 35,
+      "staff": 925,
+      "positions": 998
+    },
+    {
+      "district": "YD-HT-04-D02",
+      "city": "YD-HT-04",
+      "branches": 9,
+      "staff": 182,
+      "positions": 195
+    },
+    {
+      "district": "YD-HT-04-D03",
+      "city": "YD-HT-04",
+      "branches": 9,
+      "staff": 177,
+      "positions": 189
+    },
+    {
+      "district": "YD-HT-04-D04",
+      "city": "YD-HT-04",
+      "branches": 7,
+      "staff": 129,
+      "positions": 138
+    },
+    {
+      "district": "YD-HT-05-D01",
+      "city": "YD-HT-05",
+      "branches": 27,
+      "staff": 707,
+      "positions": 763
+    },
+    {
+      "district": "YD-HT-05-D02",
+      "city": "YD-HT-05",
+      "branches": 7,
+      "staff": 139,
+      "positions": 150
+    },
+    {
+      "district": "YD-HT-05-D03",
+      "city": "YD-HT-05",
+      "branches": 7,
+      "staff": 135,
+      "positions": 145
+    },
+    {
+      "district": "YD-HT-05-D04",
+      "city": "YD-HT-05",
+      "branches": 4,
+      "staff": 44,
+      "positions": 48
+    },
+    {
+      "district": "YD-HT-06-D01",
+      "city": "YD-HT-06",
+      "branches": 8,
+      "staff": 152,
+      "positions": 162
+    },
+    {
+      "district": "YD-HT-06-D02",
+      "city": "YD-HT-06",
+      "branches": 4,
+      "staff": 43,
+      "positions": 47
+    },
+    {
+      "district": "YD-HT-06-D03",
+      "city": "YD-HT-06",
+      "branches": 3,
+      "staff": 31,
+      "positions": 32
+    },
+    {
+      "district": "YD-JC-01-D01",
+      "city": "YD-JC-01",
+      "branches": 224,
+      "staff": 6390,
+      "positions": 6876
+    },
+    {
+      "district": "YD-JC-01-D02",
+      "city": "YD-JC-01",
+      "branches": 8,
+      "staff": 154,
+      "positions": 165
+    },
+    {
+      "district": "YD-JC-01-D03",
+      "city": "YD-JC-01",
+      "branches": 7,
+      "staff": 137,
+      "positions": 146
+    },
+    {
+      "district": "YD-JC-01-D04",
+      "city": "YD-JC-01",
+      "branches": 9,
+      "staff": 182,
+      "positions": 195
+    },
+    {
+      "district": "YD-JC-01-D05",
+      "city": "YD-JC-01",
+      "branches": 10,
+      "staff": 285,
+      "positions": 305
+    },
+    {
+      "district": "YD-JC-01-D06",
+      "city": "YD-JC-01",
+      "branches": 6,
+      "staff": 93,
+      "positions": 101
+    },
+    {
+      "district": "YD-JC-02-D01",
+      "city": "YD-JC-02",
+      "branches": 95,
+      "staff": 2666,
+      "positions": 2866
+    },
+    {
+      "district": "YD-JC-02-D02",
+      "city": "YD-JC-02",
+      "branches": 8,
+      "staff": 154,
+      "positions": 165
+    },
+    {
+      "district": "YD-JC-02-D03",
+      "city": "YD-JC-02",
+      "branches": 11,
+      "staff": 305,
+      "positions": 327
+    },
+    {
+      "district": "YD-JC-02-D04",
+      "city": "YD-JC-02",
+      "branches": 9,
+      "staff": 184,
+      "positions": 198
+    },
+    {
+      "district": "YD-JC-02-D05",
+      "city": "YD-JC-02",
+      "branches": 8,
+      "staff": 156,
+      "positions": 165
+    },
+    {
+      "district": "YD-JC-03-D01",
+      "city": "YD-JC-03",
+      "branches": 71,
+      "staff": 2038,
+      "positions": 2193
+    },
+    {
+      "district": "YD-JC-03-D02",
+      "city": "YD-JC-03",
+      "branches": 8,
+      "staff": 159,
+      "positions": 168
+    },
+    {
+      "district": "YD-JC-03-D03",
+      "city": "YD-JC-03",
+      "branches": 13,
+      "staff": 313,
+      "positions": 336
+    },
+    {
+      "district": "YD-JC-03-D04",
+      "city": "YD-JC-03",
+      "branches": 5,
+      "staff": 54,
+      "positions": 57
+    },
+    {
+      "district": "YD-JC-03-D05",
+      "city": "YD-JC-03",
+      "branches": 3,
+      "staff": 30,
+      "positions": 31
+    },
+    {
+      "district": "YD-JC-04-D01",
+      "city": "YD-JC-04",
+      "branches": 29,
+      "staff": 767,
+      "positions": 825
+    },
+    {
+      "district": "YD-JC-04-D02",
+      "city": "YD-JC-04",
+      "branches": 8,
+      "staff": 156,
+      "positions": 165
+    },
+    {
+      "district": "YD-JC-04-D03",
+      "city": "YD-JC-04",
+      "branches": 7,
+      "staff": 138,
+      "positions": 147
+    },
+    {
+      "district": "YD-JC-04-D04",
+      "city": "YD-JC-04",
+      "branches": 6,
+      "staff": 92,
+      "positions": 101
+    },
+    {
+      "district": "YD-JC-05-D01",
+      "city": "YD-JC-05",
+      "branches": 28,
+      "staff": 735,
+      "positions": 801
+    },
+    {
+      "district": "YD-JC-05-D02",
+      "city": "YD-JC-05",
+      "branches": 6,
+      "staff": 97,
+      "positions": 105
+    },
+    {
+      "district": "YD-JC-05-D03",
+      "city": "YD-JC-05",
+      "branches": 6,
+      "staff": 100,
+      "positions": 106
+    },
+    {
+      "district": "YD-JC-05-D04",
+      "city": "YD-JC-05",
+      "branches": 4,
+      "staff": 38,
+      "positions": 43
+    },
+    {
+      "district": "YD-JC-06-D01",
+      "city": "YD-JC-06",
+      "branches": 7,
+      "staff": 133,
+      "positions": 142
+    },
+    {
+      "district": "YD-JC-06-D02",
+      "city": "YD-JC-06",
+      "branches": 4,
+      "staff": 38,
+      "positions": 41
+    },
+    {
+      "district": "YD-JC-06-D03",
+      "city": "YD-JC-06",
+      "branches": 3,
+      "staff": 31,
+      "positions": 34
+    },
+    {
+      "district": "YD-JH-01-D01",
+      "city": "YD-JH-01",
+      "branches": 302,
+      "staff": 8697,
+      "positions": 9351
+    },
+    {
+      "district": "YD-JH-01-D02",
+      "city": "YD-JH-01",
+      "branches": 15,
+      "staff": 353,
+      "positions": 377
+    },
+    {
+      "district": "YD-JH-01-D03",
+      "city": "YD-JH-01",
+      "branches": 26,
+      "staff": 653,
+      "positions": 702
+    },
+    {
+      "district": "YD-JH-01-D04",
+      "city": "YD-JH-01",
+      "branches": 31,
+      "staff": 878,
+      "positions": 942
+    },
+    {
+      "district": "YD-JH-01-D05",
+      "city": "YD-JH-01",
+      "branches": 24,
+      "staff": 618,
+      "positions": 663
+    },
+    {
+      "district": "YD-JH-01-D06",
+      "city": "YD-JH-01",
+      "branches": 12,
+      "staff": 334,
+      "positions": 358
+    },
+    {
+      "district": "YD-JH-02-D01",
+      "city": "YD-JH-02",
+      "branches": 68,
+      "staff": 1891,
+      "positions": 2032
+    },
+    {
+      "district": "YD-JH-02-D02",
+      "city": "YD-JH-02",
+      "branches": 7,
+      "staff": 134,
+      "positions": 144
+    },
+    {
+      "district": "YD-JH-02-D03",
+      "city": "YD-JH-02",
+      "branches": 15,
+      "staff": 345,
+      "positions": 374
+    },
+    {
+      "district": "YD-JH-02-D04",
+      "city": "YD-JH-02",
+      "branches": 4,
+      "staff": 41,
+      "positions": 44
+    },
+    {
+      "district": "YD-JH-02-D05",
+      "city": "YD-JH-02",
+      "branches": 4,
+      "staff": 46,
+      "positions": 50
+    },
+    {
+      "district": "YD-JH-03-D01",
+      "city": "YD-JH-03",
+      "branches": 30,
+      "staff": 860,
+      "positions": 930
+    },
+    {
+      "district": "YD-JH-03-D02",
+      "city": "YD-JH-03",
+      "branches": 7,
+      "staff": 130,
+      "positions": 141
+    },
+    {
+      "district": "YD-JH-03-D03",
+      "city": "YD-JH-03",
+      "branches": 6,
+      "staff": 100,
+      "positions": 107
+    },
+    {
+      "district": "YD-JH-03-D04",
+      "city": "YD-JH-03",
+      "branches": 5,
+      "staff": 56,
+      "positions": 59
+    },
+    {
+      "district": "YD-JH-03-D05",
+      "city": "YD-JH-03",
+      "branches": 6,
+      "staff": 100,
+      "positions": 106
+    },
+    {
+      "district": "YD-JH-04-D01",
+      "city": "YD-JH-04",
+      "branches": 28,
+      "staff": 741,
+      "positions": 795
+    },
+    {
+      "district": "YD-JH-04-D02",
+      "city": "YD-JH-04",
+      "branches": 6,
+      "staff": 80,
+      "positions": 86
+    },
+    {
+      "district": "YD-JH-04-D03",
+      "city": "YD-JH-04",
+      "branches": 7,
+      "staff": 135,
+      "positions": 145
+    },
+    {
+      "district": "YD-JH-04-D04",
+      "city": "YD-JH-04",
+      "branches": 4,
+      "staff": 41,
+      "positions": 44
+    },
+    {
+      "district": "YD-JH-05-D01",
+      "city": "YD-JH-05",
+      "branches": 8,
+      "staff": 146,
+      "positions": 160
+    },
+    {
+      "district": "YD-JH-05-D02",
+      "city": "YD-JH-05",
+      "branches": 2,
+      "staff": 39,
+      "positions": 42
+    },
+    {
+      "district": "YD-JH-05-D03",
+      "city": "YD-JH-05",
+      "branches": 3,
+      "staff": 30,
+      "positions": 31
+    },
+    {
+      "district": "YD-JH-05-D04",
+      "city": "YD-JH-05",
+      "branches": 2,
+      "staff": 43,
+      "positions": 46
+    },
+    {
+      "district": "YD-QL-01-D01",
+      "city": "YD-QL-01",
+      "branches": 217,
+      "staff": 6187,
+      "positions": 6652
+    },
+    {
+      "district": "YD-QL-01-D02",
+      "city": "YD-QL-01",
+      "branches": 12,
+      "staff": 333,
+      "positions": 358
+    },
+    {
+      "district": "YD-QL-01-D03",
+      "city": "YD-QL-01",
+      "branches": 11,
+      "staff": 298,
+      "positions": 320
+    },
+    {
+      "district": "YD-QL-01-D04",
+      "city": "YD-QL-01",
+      "branches": 9,
+      "staff": 177,
+      "positions": 191
+    },
+    {
+      "district": "YD-QL-01-D05",
+      "city": "YD-QL-01",
+      "branches": 20,
+      "staff": 573,
+      "positions": 616
+    },
+    {
+      "district": "YD-QL-01-D06",
+      "city": "YD-QL-01",
+      "branches": 9,
+      "staff": 177,
+      "positions": 191
+    },
+    {
+      "district": "YD-QL-02-D01",
+      "city": "YD-QL-02",
+      "branches": 62,
+      "staff": 1778,
+      "positions": 1911
+    },
+    {
+      "district": "YD-QL-02-D02",
+      "city": "YD-QL-02",
+      "branches": 8,
+      "staff": 155,
+      "positions": 166
+    },
+    {
+      "district": "YD-QL-02-D03",
+      "city": "YD-QL-02",
+      "branches": 6,
+      "staff": 82,
+      "positions": 87
+    },
+    {
+      "district": "YD-QL-02-D04",
+      "city": "YD-QL-02",
+      "branches": 14,
+      "staff": 335,
+      "positions": 360
+    },
+    {
+      "district": "YD-QL-02-D05",
+      "city": "YD-QL-02",
+      "branches": 4,
+      "staff": 44,
+      "positions": 46
+    },
+    {
+      "district": "YD-QL-03-D01",
+      "city": "YD-QL-03",
+      "branches": 27,
+      "staff": 708,
+      "positions": 757
+    },
+    {
+      "district": "YD-QL-03-D02",
+      "city": "YD-QL-03",
+      "branches": 5,
+      "staff": 60,
+      "positions": 62
+    },
+    {
+      "district": "YD-QL-03-D03",
+      "city": "YD-QL-03",
+      "branches": 5,
+      "staff": 58,
+      "positions": 63
+    },
+    {
+      "district": "YD-QL-03-D04",
+      "city": "YD-QL-03",
+      "branches": 4,
+      "staff": 44,
+      "positions": 45
+    },
+    {
+      "district": "YD-QL-03-D05",
+      "city": "YD-QL-03",
+      "branches": 4,
+      "staff": 41,
+      "positions": 44
+    },
+    {
+      "district": "YD-QL-04-D01",
+      "city": "YD-QL-04",
+      "branches": 26,
+      "staff": 660,
+      "positions": 711
+    },
+    {
+      "district": "YD-QL-04-D02",
+      "city": "YD-QL-04",
+      "branches": 5,
+      "staff": 55,
+      "positions": 59
+    },
+    {
+      "district": "YD-QL-04-D03",
+      "city": "YD-QL-04",
+      "branches": 4,
+      "staff": 46,
+      "positions": 48
+    },
+    {
+      "district": "YD-QL-04-D04",
+      "city": "YD-QL-04",
+      "branches": 4,
+      "staff": 40,
+      "positions": 42
+    },
+    {
+      "district": "YD-QL-05-D01",
+      "city": "YD-QL-05",
+      "branches": 5,
+      "staff": 56,
+      "positions": 62
+    },
+    {
+      "district": "YD-QL-05-D02",
+      "city": "YD-QL-05",
+      "branches": 3,
+      "staff": 53,
+      "positions": 56
+    },
+    {
+      "district": "YD-QL-05-D03",
+      "city": "YD-QL-05",
+      "branches": 2,
+      "staff": 39,
+      "positions": 42
+    },
+    {
+      "district": "YD-QL-05-D04",
+      "city": "YD-QL-05",
+      "branches": 2,
+      "staff": 38,
+      "positions": 41
+    },
+    {
+      "district": "YD-SY-01-D01",
+      "city": "YD-SY-01",
+      "branches": 126,
+      "staff": 3568,
+      "positions": 3836
+    },
+    {
+      "district": "YD-SY-01-D02",
+      "city": "YD-SY-01",
+      "branches": 8,
+      "staff": 158,
+      "positions": 171
+    },
+    {
+      "district": "YD-SY-01-D03",
+      "city": "YD-SY-01",
+      "branches": 10,
+      "staff": 277,
+      "positions": 297
+    },
+    {
+      "district": "YD-SY-01-D04",
+      "city": "YD-SY-01",
+      "branches": 13,
+      "staff": 313,
+      "positions": 336
+    },
+    {
+      "district": "YD-SY-01-D05",
+      "city": "YD-SY-01",
+      "branches": 18,
+      "staff": 442,
+      "positions": 475
+    },
+    {
+      "district": "YD-SY-01-D06",
+      "city": "YD-SY-01",
+      "branches": 5,
+      "staff": 58,
+      "positions": 62
+    },
+    {
+      "district": "YD-SY-02-D01",
+      "city": "YD-SY-02",
+      "branches": 56,
+      "staff": 1520,
+      "positions": 1634
+    },
+    {
+      "district": "YD-SY-02-D02",
+      "city": "YD-SY-02",
+      "branches": 5,
+      "staff": 56,
+      "positions": 60
+    },
+    {
+      "district": "YD-SY-02-D03",
+      "city": "YD-SY-02",
+      "branches": 5,
+      "staff": 55,
+      "positions": 59
+    },
+    {
+      "district": "YD-SY-02-D04",
+      "city": "YD-SY-02",
+      "branches": 4,
+      "staff": 44,
+      "positions": 48
+    },
+    {
+      "district": "YD-SY-02-D05",
+      "city": "YD-SY-02",
+      "branches": 4,
+      "staff": 39,
+      "positions": 42
+    },
+    {
+      "district": "YD-SY-03-D01",
+      "city": "YD-SY-03",
+      "branches": 21,
+      "staff": 587,
+      "positions": 632
+    },
+    {
+      "district": "YD-SY-03-D02",
+      "city": "YD-SY-03",
+      "branches": 4,
+      "staff": 43,
+      "positions": 47
+    },
+    {
+      "district": "YD-SY-03-D03",
+      "city": "YD-SY-03",
+      "branches": 5,
+      "staff": 57,
+      "positions": 63
+    },
+    {
+      "district": "YD-SY-03-D04",
+      "city": "YD-SY-03",
+      "branches": 5,
+      "staff": 55,
+      "positions": 59
+    },
+    {
+      "district": "YD-SY-03-D05",
+      "city": "YD-SY-03",
+      "branches": 3,
+      "staff": 30,
+      "positions": 32
+    },
+    {
+      "district": "YD-SY-04-D01",
+      "city": "YD-SY-04",
+      "branches": 19,
+      "staff": 470,
+      "positions": 504
+    },
+    {
+      "district": "YD-SY-04-D02",
+      "city": "YD-SY-04",
+      "branches": 5,
+      "staff": 55,
+      "positions": 59
+    },
+    {
+      "district": "YD-SY-04-D03",
+      "city": "YD-SY-04",
+      "branches": 4,
+      "staff": 39,
+      "positions": 42
+    },
+    {
+      "district": "YD-SY-04-D04",
+      "city": "YD-SY-04",
+      "branches": 3,
+      "staff": 53,
+      "positions": 57
+    },
+    {
+      "district": "YD-SY-05-D01",
+      "city": "YD-SY-05",
+      "branches": 4,
+      "staff": 44,
+      "positions": 46
+    },
+    {
+      "district": "YD-SY-05-D02",
+      "city": "YD-SY-05",
+      "branches": 2,
+      "staff": 42,
+      "positions": 45
+    },
+    {
+      "district": "YD-SY-05-D03",
+      "city": "YD-SY-05",
+      "branches": 2,
+      "staff": 42,
+      "positions": 45
+    },
+    {
+      "district": "YD-SY-05-D04",
+      "city": "YD-SY-05",
+      "branches": 1,
+      "staff": 12,
+      "positions": 13
+    },
+    {
+      "district": "YD-XL-02-D01",
+      "city": "YD-XL-02",
+      "branches": 94,
+      "staff": 2639,
+      "positions": 2842
+    },
+    {
+      "district": "YD-XL-02-D02",
+      "city": "YD-XL-02",
+      "branches": 30,
+      "staff": 860,
+      "positions": 924
+    },
+    {
+      "district": "YD-XL-02-D03",
+      "city": "YD-XL-02",
+      "branches": 13,
+      "staff": 351,
+      "positions": 377
+    },
+    {
+      "district": "YD-XL-02-D04",
+      "city": "YD-XL-02",
+      "branches": 9,
+      "staff": 182,
+      "positions": 195
+    },
+    {
+      "district": "YD-XL-02-D05",
+      "city": "YD-XL-02",
+      "branches": 7,
+      "staff": 137,
+      "positions": 147
+    },
+    {
+      "district": "YD-XL-03-D01",
+      "city": "YD-XL-03",
+      "branches": 97,
+      "staff": 2736,
+      "positions": 2944
+    },
+    {
+      "district": "YD-XL-03-D02",
+      "city": "YD-XL-03",
+      "branches": 7,
+      "staff": 142,
+      "positions": 152
+    },
+    {
+      "district": "YD-XL-03-D03",
+      "city": "YD-XL-03",
+      "branches": 8,
+      "staff": 154,
+      "positions": 165
+    },
+    {
+      "district": "YD-XL-03-D04",
+      "city": "YD-XL-03",
+      "branches": 9,
+      "staff": 179,
+      "positions": 192
+    },
+    {
+      "district": "YD-XL-03-D05",
+      "city": "YD-XL-03",
+      "branches": 5,
+      "staff": 54,
+      "positions": 60
+    },
+    {
+      "district": "YD-XL-04-D01",
+      "city": "YD-XL-04",
+      "branches": 35,
+      "staff": 934,
+      "positions": 1007
+    },
+    {
+      "district": "YD-XL-04-D02",
+      "city": "YD-XL-04",
+      "branches": 8,
+      "staff": 162,
+      "positions": 171
+    },
+    {
+      "district": "YD-XL-04-D03",
+      "city": "YD-XL-04",
+      "branches": 7,
+      "staff": 132,
+      "positions": 142
+    },
+    {
+      "district": "YD-XL-04-D04",
+      "city": "YD-XL-04",
+      "branches": 8,
+      "staff": 163,
+      "positions": 173
+    },
+    {
+      "district": "YD-XL-05-D01",
+      "city": "YD-XL-05",
+      "branches": 36,
+      "staff": 942,
+      "positions": 1016
+    },
+    {
+      "district": "YD-XL-05-D02",
+      "city": "YD-XL-05",
+      "branches": 8,
+      "staff": 152,
+      "positions": 162
+    },
+    {
+      "district": "YD-XL-05-D03",
+      "city": "YD-XL-05",
+      "branches": 5,
+      "staff": 57,
+      "positions": 60
+    },
+    {
+      "district": "YD-XL-05-D04",
+      "city": "YD-XL-05",
+      "branches": 5,
+      "staff": 56,
+      "positions": 61
+    },
+    {
+      "district": "YD-XL-06-D01",
+      "city": "YD-XL-06",
+      "branches": 8,
+      "staff": 160,
+      "positions": 170
+    },
+    {
+      "district": "YD-XL-06-D02",
+      "city": "YD-XL-06",
+      "branches": 4,
+      "staff": 45,
+      "positions": 49
+    },
+    {
+      "district": "YD-XL-06-D03",
+      "city": "YD-XL-06",
+      "branches": 4,
+      "staff": 41,
+      "positions": 44
+    },
+    {
+      "district": "YD-XL-XLC-D05",
+      "city": "YD-XL-XLC",
+      "branches": 53,
+      "staff": 1474,
+      "positions": 1587
+    },
+    {
+      "district": "YD-XL-XLC-D06",
+      "city": "YD-XL-XLC",
+      "branches": 49,
+      "staff": 1339,
+      "positions": 1439
+    },
+    {
+      "district": "YD-XL-XLC-DH",
+      "city": "YD-XL-XLC",
+      "branches": 31,
+      "staff": 877,
+      "positions": 945
+    },
+    {
+      "district": "YD-XL-XLC-NW",
+      "city": "YD-XL-XLC",
+      "branches": 62,
+      "staff": 1778,
+      "positions": 1913
+    },
+    {
+      "district": "YD-XL-XLC-SQ",
+      "city": "YD-XL-XLC",
+      "branches": 54,
+      "staff": 1482,
+      "positions": 1593
+    },
+    {
+      "district": "YD-XL-XLC-YX",
+      "city": "YD-XL-XLC",
+      "branches": 1208,
+      "staff": 34738,
+      "positions": 37353
+    },
+    {
+      "district": "YD-XL2-01-D01",
+      "city": "YD-XL2-01",
+      "branches": 155,
+      "staff": 4395,
+      "positions": 4730
+    },
+    {
+      "district": "YD-XL2-01-D02",
+      "city": "YD-XL2-01",
+      "branches": 25,
+      "staff": 646,
+      "positions": 696
+    },
+    {
+      "district": "YD-XL2-01-D03",
+      "city": "YD-XL2-01",
+      "branches": 11,
+      "staff": 304,
+      "positions": 330
+    },
+    {
+      "district": "YD-XL2-01-D04",
+      "city": "YD-XL2-01",
+      "branches": 7,
+      "staff": 137,
+      "positions": 147
+    },
+    {
+      "district": "YD-XL2-01-D05",
+      "city": "YD-XL2-01",
+      "branches": 5,
+      "staff": 57,
+      "positions": 61
+    },
+    {
+      "district": "YD-XL2-01-D06",
+      "city": "YD-XL2-01",
+      "branches": 6,
+      "staff": 95,
+      "positions": 103
+    },
+    {
+      "district": "YD-XL2-02-D01",
+      "city": "YD-XL2-02",
+      "branches": 57,
+      "staff": 1578,
+      "positions": 1697
+    },
+    {
+      "district": "YD-XL2-02-D02",
+      "city": "YD-XL2-02",
+      "branches": 6,
+      "staff": 82,
+      "positions": 88
+    },
+    {
+      "district": "YD-XL2-02-D03",
+      "city": "YD-XL2-02",
+      "branches": 4,
+      "staff": 45,
+      "positions": 47
+    },
+    {
+      "district": "YD-XL2-02-D04",
+      "city": "YD-XL2-02",
+      "branches": 5,
+      "staff": 56,
+      "positions": 61
+    },
+    {
+      "district": "YD-XL2-02-D05",
+      "city": "YD-XL2-02",
+      "branches": 3,
+      "staff": 32,
+      "positions": 35
+    },
+    {
+      "district": "YD-XL2-03-D01",
+      "city": "YD-XL2-03",
+      "branches": 23,
+      "staff": 598,
+      "positions": 648
+    },
+    {
+      "district": "YD-XL2-03-D02",
+      "city": "YD-XL2-03",
+      "branches": 5,
+      "staff": 57,
+      "positions": 60
+    },
+    {
+      "district": "YD-XL2-03-D03",
+      "city": "YD-XL2-03",
+      "branches": 7,
+      "staff": 135,
+      "positions": 145
+    },
+    {
+      "district": "YD-XL2-03-D04",
+      "city": "YD-XL2-03",
+      "branches": 3,
+      "staff": 28,
+      "positions": 31
+    },
+    {
+      "district": "YD-XL2-03-D05",
+      "city": "YD-XL2-03",
+      "branches": 3,
+      "staff": 29,
+      "positions": 31
+    },
+    {
+      "district": "YD-XL2-04-D01",
+      "city": "YD-XL2-04",
+      "branches": 21,
+      "staff": 589,
+      "positions": 634
+    },
+    {
+      "district": "YD-XL2-04-D02",
+      "city": "YD-XL2-04",
+      "branches": 4,
+      "staff": 41,
+      "positions": 44
+    },
+    {
+      "district": "YD-XL2-04-D03",
+      "city": "YD-XL2-04",
+      "branches": 4,
+      "staff": 41,
+      "positions": 44
+    },
+    {
+      "district": "YD-XL2-04-D04",
+      "city": "YD-XL2-04",
+      "branches": 3,
+      "staff": 53,
+      "positions": 57
+    },
+    {
+      "district": "YD-XL2-05-D01",
+      "city": "YD-XL2-05",
+      "branches": 7,
+      "staff": 132,
+      "positions": 142
+    },
+    {
+      "district": "YD-XL2-05-D02",
+      "city": "YD-XL2-05",
+      "branches": 3,
+      "staff": 53,
+      "positions": 56
+    },
+    {
+      "district": "YD-XL2-05-D03",
+      "city": "YD-XL2-05",
+      "branches": 2,
+      "staff": 41,
+      "positions": 44
+    },
+    {
+      "district": "YD-XL2-05-D04",
+      "city": "YD-XL2-05",
+      "branches": 2,
+      "staff": 41,
+      "positions": 44
+    },
+    {
+      "district": "YD-YJ-01-D01",
+      "city": "YD-YJ-01",
+      "branches": 203,
+      "staff": 5749,
+      "positions": 6224
+    },
+    {
+      "district": "YD-YJ-01-D02",
+      "city": "YD-YJ-01",
+      "branches": 10,
+      "staff": 286,
+      "positions": 306
+    },
+    {
+      "district": "YD-YJ-01-D03",
+      "city": "YD-YJ-01",
+      "branches": 19,
+      "staff": 480,
+      "positions": 515
+    },
+    {
+      "district": "YD-YJ-01-D04",
+      "city": "YD-YJ-01",
+      "branches": 6,
+      "staff": 97,
+      "positions": 105
+    },
+    {
+      "district": "YD-YJ-01-D05",
+      "city": "YD-YJ-01",
+      "branches": 5,
+      "staff": 55,
+      "positions": 59
+    },
+    {
+      "district": "YD-YJ-01-D06",
+      "city": "YD-YJ-01",
+      "branches": 10,
+      "staff": 285,
+      "positions": 305
+    },
+    {
+      "district": "YD-YJ-02-D01",
+      "city": "YD-YJ-02",
+      "branches": 57,
+      "staff": 1564,
+      "positions": 1682
+    },
+    {
+      "district": "YD-YJ-02-D02",
+      "city": "YD-YJ-02",
+      "branches": 6,
+      "staff": 97,
+      "positions": 104
+    },
+    {
+      "district": "YD-YJ-02-D03",
+      "city": "YD-YJ-02",
+      "branches": 6,
+      "staff": 98,
+      "positions": 104
+    },
+    {
+      "district": "YD-YJ-02-D04",
+      "city": "YD-YJ-02",
+      "branches": 10,
+      "staff": 290,
+      "positions": 310
+    },
+    {
+      "district": "YD-YJ-02-D05",
+      "city": "YD-YJ-02",
+      "branches": 4,
+      "staff": 40,
+      "positions": 45
+    },
+    {
+      "district": "YD-YJ-03-D01",
+      "city": "YD-YJ-03",
+      "branches": 24,
+      "staff": 625,
+      "positions": 670
+    },
+    {
+      "district": "YD-YJ-03-D02",
+      "city": "YD-YJ-03",
+      "branches": 7,
+      "staff": 130,
+      "positions": 139
+    },
+    {
+      "district": "YD-YJ-03-D03",
+      "city": "YD-YJ-03",
+      "branches": 5,
+      "staff": 57,
+      "positions": 60
+    },
+    {
+      "district": "YD-YJ-03-D04",
+      "city": "YD-YJ-03",
+      "branches": 3,
+      "staff": 52,
+      "positions": 55
+    },
+    {
+      "district": "YD-YJ-03-D05",
+      "city": "YD-YJ-03",
+      "branches": 5,
+      "staff": 55,
+      "positions": 59
+    },
+    {
+      "district": "YD-YJ-04-D01",
+      "city": "YD-YJ-04",
+      "branches": 24,
+      "staff": 615,
+      "positions": 662
+    },
+    {
+      "district": "YD-YJ-04-D02",
+      "city": "YD-YJ-04",
+      "branches": 4,
+      "staff": 39,
+      "positions": 41
+    },
+    {
+      "district": "YD-YJ-04-D03",
+      "city": "YD-YJ-04",
+      "branches": 3,
+      "staff": 34,
+      "positions": 35
+    },
+    {
+      "district": "YD-YJ-04-D04",
+      "city": "YD-YJ-04",
+      "branches": 3,
+      "staff": 34,
+      "positions": 36
+    },
+    {
+      "district": "YD-YJ-05-D01",
+      "city": "YD-YJ-05",
+      "branches": 6,
+      "staff": 96,
+      "positions": 104
+    },
+    {
+      "district": "YD-YJ-05-D02",
+      "city": "YD-YJ-05",
+      "branches": 2,
+      "staff": 38,
+      "positions": 41
+    },
+    {
+      "district": "YD-YJ-05-D03",
+      "city": "YD-YJ-05",
+      "branches": 2,
+      "staff": 43,
+      "positions": 46
+    },
+    {
+      "district": "YD-YJ-05-D04",
+      "city": "YD-YJ-05",
+      "branches": 2,
+      "staff": 39,
+      "positions": 42
+    },
+    {
+      "district": "YD-YL-01-D01",
+      "city": "YD-YL-01",
+      "branches": 148,
+      "staff": 4198,
+      "positions": 4518
+    },
+    {
+      "district": "YD-YL-01-D02",
+      "city": "YD-YL-01",
+      "branches": 11,
+      "staff": 298,
+      "positions": 320
+    },
+    {
+      "district": "YD-YL-01-D03",
+      "city": "YD-YL-01",
+      "branches": 8,
+      "staff": 163,
+      "positions": 174
+    },
+    {
+      "district": "YD-YL-01-D04",
+      "city": "YD-YL-01",
+      "branches": 11,
+      "staff": 303,
+      "positions": 327
+    },
+    {
+      "district": "YD-YL-01-D05",
+      "city": "YD-YL-01",
+      "branches": 5,
+      "staff": 62,
+      "positions": 64
+    },
+    {
+      "district": "YD-YL-01-D06",
+      "city": "YD-YL-01",
+      "branches": 17,
+      "staff": 423,
+      "positions": 458
+    },
+    {
+      "district": "YD-YL-02-D01",
+      "city": "YD-YL-02",
+      "branches": 62,
+      "staff": 1784,
+      "positions": 1920
+    },
+    {
+      "district": "YD-YL-02-D02",
+      "city": "YD-YL-02",
+      "branches": 7,
+      "staff": 134,
+      "positions": 144
+    },
+    {
+      "district": "YD-YL-02-D03",
+      "city": "YD-YL-02",
+      "branches": 5,
+      "staff": 55,
+      "positions": 61
+    },
+    {
+      "district": "YD-YL-02-D04",
+      "city": "YD-YL-02",
+      "branches": 4,
+      "staff": 40,
+      "positions": 43
+    },
+    {
+      "district": "YD-YL-02-D05",
+      "city": "YD-YL-02",
+      "branches": 4,
+      "staff": 43,
+      "positions": 45
+    },
+    {
+      "district": "YD-YL-03-D01",
+      "city": "YD-YL-03",
+      "branches": 29,
+      "staff": 769,
+      "positions": 828
+    },
+    {
+      "district": "YD-YL-03-D02",
+      "city": "YD-YL-03",
+      "branches": 4,
+      "staff": 41,
+      "positions": 43
+    },
+    {
+      "district": "YD-YL-03-D03",
+      "city": "YD-YL-03",
+      "branches": 4,
+      "staff": 39,
+      "positions": 42
+    },
+    {
+      "district": "YD-YL-03-D04",
+      "city": "YD-YL-03",
+      "branches": 2,
+      "staff": 39,
+      "positions": 42
+    },
+    {
+      "district": "YD-YL-03-D05",
+      "city": "YD-YL-03",
+      "branches": 3,
+      "staff": 32,
+      "positions": 34
+    },
+    {
+      "district": "YD-YL-04-D01",
+      "city": "YD-YL-04",
+      "branches": 19,
+      "staff": 467,
+      "positions": 504
+    },
+    {
+      "district": "YD-YL-04-D02",
+      "city": "YD-YL-04",
+      "branches": 5,
+      "staff": 54,
+      "positions": 57
+    },
+    {
+      "district": "YD-YL-04-D03",
+      "city": "YD-YL-04",
+      "branches": 4,
+      "staff": 45,
+      "positions": 47
+    },
+    {
+      "district": "YD-YL-04-D04",
+      "city": "YD-YL-04",
+      "branches": 4,
+      "staff": 39,
+      "positions": 42
+    },
+    {
+      "district": "YD-YL-05-D01",
+      "city": "YD-YL-05",
+      "branches": 5,
+      "staff": 54,
+      "positions": 57
+    },
+    {
+      "district": "YD-YL-05-D02",
+      "city": "YD-YL-05",
+      "branches": 2,
+      "staff": 44,
+      "positions": 47
+    },
+    {
+      "district": "YD-YL-05-D03",
+      "city": "YD-YL-05",
+      "branches": 1,
+      "staff": 14,
+      "positions": 15
+    },
+    {
+      "district": "YD-YL-05-D04",
+      "city": "YD-YL-05",
+      "branches": 1,
+      "staff": 13,
+      "positions": 14
+    }
+  ],
+  "officeDigest": "1e53634beaf683d158e21172070ae86d3f81c165dc32df297f354704091a5c93"
+}

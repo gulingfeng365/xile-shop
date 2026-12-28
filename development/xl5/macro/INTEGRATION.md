@@ -68,3 +68,9 @@ return await macro.decorate(verifiedReport);
 ## 阻塞与联合复核
 
 R849 联调可复算，#26 为未并入该线的固定离线依赖。#1315 的 45 个统计文件在临时目录与本分支装配验证，未取用其生产绑定。预览测试使用原内存数据及 Miniflare 临时 D1。正式接线仍需集成方确认同一部署源码，提供完整有版本的月结汇总和发布撤回审批，使用正式前的隔离环境核验资源预算、权限与回退。关停状态无需任何生产写入。
+
+### 银行覆盖及工资收款
+
+本组只提供 [候选网点分布](evidence/banks.md)。在隔离统计入口由集成方将 `site/city2d-territories.js` 的 territories、`site/city2d-institutions.js` 的 directory、`site/city2d-employment.js` 的 markets 与 establishment 注入 `src/bank-network.mjs` 的 bankNetwork。要求全国模式，权限、读版本及原开关检查通过才加载，不随正式页面启动。
+
+`await salaryDestination(network, {world,epoch,worker,period}, readApproved)` 只接受服务器注入的原工资服务对当期、同世界、同代次和本人的核验结果，返回银行键或 null。R849 原 `development/society/worker.mjs` 与 `database/migrations/city2d-society.sql` 未提供多行收款服务。未接入时禁止按地理位置、候选网点或客户端声明补造指令。名录跨组接线须由原银行服务统一提供收款、冻结及回执能力。正式接线关闭。

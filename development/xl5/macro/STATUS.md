@@ -183,3 +183,9 @@ fixtures/payroll-bank.mjs 只打开原 preview 的内存库，复用 society_gua
 接续 f6379181。CITY_NATIONAL=1 node fixtures/payroll-bank.mjs "$LIFE_REPO" "$TEMP_MONTH" 实际运行，按原银行触发器在内存副本回读 19,176,433 个成人账户，12,531,590 名实际工作者收到净薪，6,644,843 名其他成人在工资环节余额未动。全部 296 区重试只返原凭据，未重复扣款。银行收支差 0 分。evidence/payroll-posted.json 仅保留区汇总。node --test --test-isolation=none test/{paid-report,paid-households,payroll-bank,payroll-posted,shift-wages}.test.mjs 12/12。
 
 原官网银行、真实工资、资产和个人流水未改。正式计价与历史兼容性须统一集成。下一步跟进长期经济复算与跨期余额核对。
+
+## P0-PLN · 银行层级和工资收款边界 · 15:21 UTC
+
+接续 56bc601c。按用户要求加入银行分层规则，复查 dot/bank-directory-v1 的 fdecacaf、R849 央行、金融部门和工资账户。沿用 3 家既有品牌，暂按州、市、区分别估计 12、63、296 家主体，央行另列。原名录的合作品牌和地方合作制分开。7,488 个标为银行的工作单位只归属一次，197,568 个已在岗人员和 212,470 个岗位不变。估计名录、接线与波兰对照见 evidence/banks.md。尚未授权任何新收款渠道。
+
+CITY_NATIONAL=1 node fixtures/bank-market.mjs 全量，node --test --test-isolation=none test/bank-market.test.mjs 2/2。验证全区覆盖、身份唯一、乱序、缺源、冻结和换代，不接受客户端改行或空账户。原机构和银行服务没有改动。下一步核对各层级的合成工资流，按实际银行能力与假设分列。
