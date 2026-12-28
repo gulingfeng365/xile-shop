@@ -7,10 +7,13 @@ test('all Qinglan districts, original hub IDs and model population are retained'
  assert.equal(new Set(a.rows.map(r=>r.hub.id)).size,6);
  assert.equal(a.rows.reduce((n,r)=>n+r.planningPopulation,0),a.planningPopulation);
  assert.equal(a.rows.reduce((n,r)=>n+r.plannedSettlementIds.length,0),436);
+ assert.equal(a.rows.flatMap(r=>r.settlementCoverage).length,436);
+ assert.equal(a.rows.flatMap(r=>r.settlementCoverage).filter(s=>s.requiresSurvey).length,431);
+ for(const r of a.rows)assert.deepEqual(r.settlementCoverage.map(s=>s.settlementId),r.plannedSettlementIds);
  assert.equal(a.formalPopulation,null);assert.equal(a.formalCapacity,null);
 });
 test('actual map witnesses and candidate colors keep geometry/door identity unchanged',()=>{
- assert.deepEqual(a.scope,{districts:6,streetWitnesses:6,mappedDoorCount:14});
+ assert.deepEqual(a.scope,{districts:6,streetWitnesses:6,settlementCentres:436,exactSettlementBindings:5,mappedDoorCount:14});
  assert.equal(new Set(a.rows.map(r=>r.witness.geometry.key)).size,6);
  assert.equal(new Set(a.rows.flatMap(r=>r.witness.geometry.lots.map(q=>q.id))).size,14);
  for(const row of a.rows){assert.ok(validateVisualCandidate(row));assert.ok(row.witness.geometry.roadSamples.every(x=>x==='road'));

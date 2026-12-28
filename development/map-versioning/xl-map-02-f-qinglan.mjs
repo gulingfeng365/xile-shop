@@ -62,11 +62,23 @@ export function buildQinglanPlan(){
   if(hub.kind!=='main'&&witness.settlement?.id!==hub.id)throw Error('hub not mapped '+hub.id);
   if(!witness.geometry.lots.length)throw Error('no mapped door '+hub.id);
   const proposed=profile(d,hub);
+  // Inspect all settlement centres, not just the six hub witnesses. An
+  // unbound centre is not a registered address or inferred infrastructure.
+  const settlementCoverage=settlements.filter(s=>s.districtId===d.id).map(s=>{
+    const [sx,sy]=s.center.map(v=>v*pixelsPerKm);
+    const si=Math.floor(sx/width),sj=streetRow(sy);
+    const sample=inspection(w,si,sj);
+    const identityBound=sample.settlement?.id===s.id&&sample.settlement?.district===d.id;
+    return {settlementId:s.id,kind:s.kind,blockKey:sample.geometry.key,
+      mapBinding:identityBound?'exact-settlement-binding':'centre-location-only',
+      mappedDoors:sample.geometry.lots.map(q=>q.id),geometryDigest:sample.geometryDigest,
+      requiresSurvey:!identityBound||!sample.geometry.lots.length};
+  });
   return {districtId:d.id,name:d.name,hub:{id:hub.id,kind:hub.kind,centerKm:hub.center},
    planningPopulation:d.population,urbanRate:d.urbanRate,plannedSettlementIds:settlements.filter(s=>s.districtId===d.id).map(s=>s.id),
    plannedRivers:d.rivers.map(id=>{const r=hydrology.rivers.find(r=>r.id===id);if(!r)throw Error('missing river '+id);return {id,name:r.name};}),
    plannedRouteIds:d.routeIds.map(id=>{if(!transport.routes.some(r=>r.id===id))throw Error('missing route '+id);return id}),
-   witness,visualCandidate:{...proposed,targetBlockKey:witness.geometry.key,
+   settlementCoverage,witness,visualCandidate:{...proposed,targetBlockKey:witness.geometry.key,
       expectedGeometryDigest:witness.geometryDigest,retainedDoorIds:witness.geometry.lots.map(q=>q.id),
       reviewRequired:true,geometryChanged:false,formalRightsChanged:false,capacityChanged:false},
    waterfrontConstruction:'not-authorized-or-surveyed'};
@@ -75,7 +87,7 @@ export function buildQinglanPlan(){
  return {schema:'xl-map-02-f-visual-candidate-v1',status:'source-only-planning-candidate',cityId,
   references,units:{worldUnitsPerMetre:metre},sourceDigests:Object.fromEntries(sourceFiles.map(n=>[n,createHash('sha256').update(data[n]).digest('hex')])),
   planningPopulation:city.population,formalPopulation:null,formalOccupancy:null,formalCapacity:null,
-  rows,scope:{districts:rows.length,streetWitnesses:rows.length,mappedDoorCount:sum(rows,r=>r.witness.geometry.lots.length)},
+  rows,scope:{districts:rows.length,streetWitnesses:rows.length,settlementCentres:sum(rows,r=>r.settlementCoverage.length),exactSettlementBindings:sum(rows,r=>r.settlementCoverage.filter(s=>s.mapBinding==='exact-settlement-binding').length),mappedDoorCount:sum(rows,r=>r.witness.geometry.lots.length)},
   limits:['not-activated','source-map-not-serving-artifact','river-and-route-design-catalogues-not-live-service','no-geometric-expansion-or-authoritative-ownership','main-centre-uses-hub-location-not-display-neighbourhood-name']};
 }
 export function validateVisualCandidate(row){
