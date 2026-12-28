@@ -1,3 +1,4 @@
+import {createHash} from 'node:crypto';
 import {test} from 'node:test';import assert from 'node:assert/strict';import {DatabaseSync} from 'node:sqlite';
 import {readFileSync} from 'node:fs';import {fileURLToPath} from 'node:url';import {join} from 'node:path';import {performance} from 'node:perf_hooks';
 import {region,simulate,width,originY,column,row} from '../../site/city2d-region.js';
@@ -66,6 +67,13 @@ test('authenticated recent visual hint opens bounded registered plans, refresh s
  }
  assert.ok(best,'actual walking viewport has admitted plans');
  const writes=native.prepare('SELECT total_changes() n').get().n;
+ const pilot=await (await readAuthorizedFormalLocalScene({XILE_DB:db,WORLD63_WORKDAY_STREET:'single-layer-pilot-v1',
+  WORLD63_FORMAL_BAKERY_FIRST_SHIFT_MODE:'owner-approved-bakery-first-shift-v1'},uid,a,
+  new URL('https://fixture.test/api/world/world63/society?feed=formal-local-scene'))).json();
+ assert.equal(pilot.available,true);
+ assert.equal(pilot.sceneLayer,undefined);
+ assert.equal(pilot.workdayWalk,undefined,'absent receipt tables must not fabricate a pedestrian');
+ assert.ok(pilot.modelPlans.every(p=>!Object.hasOwn(p,'modelHouseholdReference')));
  const res=await get(),v=await res.json();assert.equal(res.status,200);assert.equal(v.available,true);assert.equal(v.formalPresence,false);assert.equal(v.viewerCid,cid);assert.equal(v.viewerGeneration,1);assert.ok(v.checkedIdentities<=12);assert.ok(v.modelPlans.length<=12);assert.equal(v.writes,0);
  assert.deepEqual(v.modelPlans.map(p=>p.registeredCid),best.v.modelPlans.map(p=>p.registeredCid));
  // The internal registered model's stable household link is not needed by
@@ -106,4 +114,224 @@ test('authenticated recent visual hint opens bounded registered plans, refresh s
  native.prepare('UPDATE society_presence SET vehicle=0 WHERE actor=?').run(uid);native.prepare('UPDATE society_entities SET body=? WHERE kind=? AND entity_id=?').run(JSON.stringify({cid:'different-life',generation:2,avatar:null}),'people',uid);
  assert.equal((await(await get()).json()).available,false);
  console.log(JSON.stringify({realMap:true,authenticatedOwnPresence:true,plans:v.modelPlans.length,checked:v.checkedIdentities,visible:visible.length,stableRefresh:true,forgedCoordinate:400,duplicateFeed:400,wrongUid:503,staleRejected:true,vehicleRejected:true,changedLifeRejected:true,clientCallsPer1000Frames:1,readOnly:true,formalAttendance:0}));
+});
+
+import {generatedFormalCidProposal,formalPopEventProofDescriptor,appendFormalPopEvent} from './world63-pop-formal-durable.mjs';
+import {resolveGeneratedPopulation} from './world63-pop-generated-index.mjs';
+const sha=x=>createHash('sha256').update(JSON.stringify(x)).digest('hex');
+
+test('authorized materialized street reads current appointments and immutable recent walks only',async t=>{
+ const sql=new DatabaseSync(':memory:'),db=adapter(sql);t.after(()=>sql.close());await init(sql,db);
+ const viewer='scene-fixture-owner',worldMs=midnight+8*3600000,processedMs=epochAt+day;
+ const authority={ok:true,uid:viewer,world:{version:worldVersion,processedMs},clock:{worldMs,paused:false}};
+ const mode={WORLD63_WORKDAY_STREET_NATIONAL:'owner-approved-materialized-walks-v1'};
+ const address=new URL('https://fixture.test/api/world/world63/society?feed=formal-local-scene');
+ const get=async(options=mode)=> (await readAuthorizedFormalLocalScene({XILE_DB:db,...options},viewer,authority,address)).json();
+ sql.prepare('UPDATE society_world SET body=?').run(JSON.stringify({format:2,now:processedMs,works:{},development:{}}));
+ sql.prepare('INSERT INTO society_entities VALUES(?,?,?,?)').run('people',viewer,1,JSON.stringify({cid:'test-player',generation:1,avatar:null}));
+ sql.prepare('INSERT INTO society_outfits VALUES(?,?)').run(viewer,JSON.stringify({avatar:playerProfile(viewer,null,1,worldMs),onlineSince:worldMs}));
+ const w=map(),[x,y]=viewAt(w,wards[0],worldMs).observer.position;
+ const legal=(a,b)=>{const tile=w.at(a,b);return !!tile&&!tile.water&&!tile.lake&&!tile.network?.tunnel&&!blocker('street',a,b,w,true)&&pedestrianRoadPlace(tile,a,b)!=='road'};
+ const points=[];
+ for(let dx=-180;dx<=180;dx+=40)for(let dy=-180;dy<=180;dy+=40){
+  if(legal(x+dx,y+dy)&&legal(x+dx-1,y+dy))points.push([x+dx,y+dy]);
+ }
+ assert.ok(points.length>=4);
+ sql.prepare("INSERT INTO society_presence VALUES(?,?,'street',?,?,0,?)").run(viewer,'fixture',...points[0],Date.now());
+ assert.equal((await get()).workdayWalks,undefined);
+ // Synthetic input evidence, not a motion writer test. Keep real receipt
+ // immutability, head-application triggers, materialization and appointment.
+ const ddl=readFileSync(join(local,'world63-formal-motion-encounter-candidate.sql'),'utf8');
+ sql.exec(ddl.slice(0,ddl.indexOf('CREATE TABLE world63_formal_encounter_receipts'))+
+  ddl.slice(ddl.indexOf('CREATE TRIGGER world63_formal_motion_apply'),ddl.indexOf('CREATE TRIGGER world63_formal_encounter_guard'))+
+  ddl.match(/CREATE INDEX world63_formal_motion_scene_index[^;]+;/)[0]);
+ sql.exec(`CREATE TABLE world63_c38_allocation_manifest(epoch_id TEXT,epoch_at INTEGER,manifest_id TEXT,PRIMARY KEY(epoch_id,epoch_at));
+ CREATE TABLE world63_c38_allocation_revocations(manifest_id TEXT PRIMARY KEY);
+ CREATE TABLE world63_c38_alias_index(formal_cid TEXT PRIMARY KEY,formal_ordinal INTEGER UNIQUE,generation INTEGER,manifest_id TEXT);
+ CREATE TABLE world63_formal_interior_frame_v1(epoch_id TEXT,epoch_at INTEGER,subject_kind TEXT,subject_key TEXT,expected_seq INTEGER,cid,generation,
+ manifest_id,topology_hash,real_ms,request_id,room_after,room_before,operation,role_revision,role_hash,static_map_revision,
+ payload_hash,world_version,world_ms,street_x0,street_y0,street_x,street_y,
+ prior_receipt,processed_ms,accepted_real_ms,plot_id,from_x,from_y,to_x,to_y,station_id,lease_id,lease_until,geometry_hash,source_proof,
+ PRIMARY KEY(epoch_id,epoch_at,subject_kind,subject_key,expected_seq));`);
+ const manifest='c'.repeat(64);
+ sql.prepare('INSERT INTO world63_c38_allocation_manifest VALUES(?,?,?)').run(epochId,epochAt,manifest);
+ function proof(p){
+  sql.prepare('INSERT INTO society_pop_authority_proofs VALUES(?,?,?,?,?,?,?,?,?,?,?,NULL)')
+   .run(epochId,epochAt,p.proofId,p.kind,p.ordinal,p.cid,p.generation,p.expectedRevision,p.worldVersion,p.payloadHash,p.authorityDomain);
+ }
+ const assigned=[];
+ async function assign(ordinal){
+  const base={epochId,epochAt,worldVersion,ordinal,generation:1};
+  const populationReference=resolveGeneratedPopulation(ordinal,base).populationReference;
+  const q={...base,populationReference,sourceKind:'generated-npc',sourceRevision:0,sourceKey:populationReference,
+   cid:await generatedFormalCidProposal(base),requestId:'admit-'+ordinal,proofId:'admit-proof-'+ordinal};
+  proof(await formalPopAdmissionProofDescriptor(q,formalPopDurableAuthority));
+  const member=await materializeFormalPopMember(db,q,formalPopDurableAuthority);assert.ok(member.ok,ordinal+" "+member.code);
+  let rev=1;
+  async function event(type,data){
+   const z={...q,type,data,worldMs:epochAt+rev,expectedRevision:rev,requestId:type+ordinal,proofId:'proof-'+type+ordinal};
+   proof(await formalPopEventProofDescriptor(z,formalPopDurableAuthority));
+   const r=await appendFormalPopEvent(db,z,formalPopDurableAuthority);assert.ok(r.ok,r.code);rev++;
+  }
+  await event('life-state',{lifeState:'active',age:29});
+  if(ordinal!==53)await event('appointment',{assignmentId:'private-job-'+ordinal,roleKey:'base:0',employerId:'private-employer',sector:2});
+  assigned.push({q,event});
+  return q;
+ }
+ for(const ordinal of [47,48,49,50,51,52,53,54,55,46])await assign(ordinal);
+ const topology=sha(['formal-motion-topology-v1',epochId,epochAt,{},{},[]]),now=Date.now();
+ for(const {q:{ordinal,cid}} of assigned){
+  const [a,b]=points[ordinal===47||ordinal===49?1:ordinal===48?2:3],kind=ordinal===51?'hold':'walk';
+  const topologyHash=ordinal===52?'e'.repeat(64):topology;
+  const source='direction:east',request='walk-'+ordinal,at=ordinal===50?now-2501:now;
+  const k=[epochId,epochAt,'generated-npc',String(ordinal),cid,1,request,0,kind];
+  const hash=sha([...k,source,[a-1,b],[a,b],topologyHash]);
+  sql.prepare('INSERT INTO world63_formal_motion_receipts VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
+   .run(...k,worldVersion,processedMs,at,topologyHash,a-1,b,a,b,source,ordinal===54?'f'.repeat(64):hash);
+ }
+ assert.throws(()=>sql.exec('UPDATE world63_formal_motion_receipts SET x=0'),/immutable/);
+ sql.exec("UPDATE world63_formal_motion_heads SET seq=9 WHERE subject_key='55'");
+ sql.prepare('UPDATE society_presence SET seen=?').run(now);
+ let inspected=0;
+ const original=db.prepare;
+ db.prepare=s=>{
+  if(s.includes('WITH h AS MATERIALIZED')){
+   const plan=sql.prepare('EXPLAIN QUERY PLAN '+s).all().map(x=>x.detail);
+   assert.equal(plan.filter(x=>x.includes('SEARCH world63_formal_motion_heads USING INDEX world63_formal_motion_scene_index')).length,2);
+   assert.ok(plan.some(x=>x.includes('society_pop_source_cid_idx')));
+   assert.ok(!plan.some(x=>x.startsWith('SCAN ')&&!['SCAN h','SCAN sqlite_schema','SCAN west','SCAN east'].includes(x)),plan.join(' '));
+   inspected++;
+  }
+  return original(s);
+ };
+ const before=sql.prepare('SELECT total_changes() n').get().n;
+ assert.equal((await get({})).workdayWalks,undefined);
+ assert.equal((await get({WORLD63_WORKDAY_STREET_NATIONAL:'yes'})).workdayWalks,undefined);
+ assert.equal(inspected,0);
+ const v=await get();
+ assert.equal(v.available,true,v.reason);
+ assert.equal(inspected,1);
+ assert.equal(v.workdayWalks?.length,2);
+ assert.ok(v.modelPlans.length+v.workdayWalks.length<=12);
+ for(const w of v.workdayWalks){
+  assert.deepEqual(Object.keys(w).sort(),['dir','ttl','x','y']);
+  assert.ok(w.ttl>0&&w.ttl<=2500);
+ }
+ assert.ok(!JSON.stringify(v).includes('private-'));
+ assert.equal(sql.prepare('SELECT total_changes() n').get().n,before);
+ sql.prepare('INSERT INTO world63_c38_allocation_revocations VALUES(?)').run(manifest);
+ assert.equal((await get()).workdayWalks,undefined);
+ sql.exec('DELETE FROM world63_c38_allocation_revocations');
+ sql.exec("UPDATE society_presence SET room='shop'");
+ assert.equal((await get()).available,false);
+ sql.exec("UPDATE society_presence SET room='street'");
+ const denied=await readAuthorizedFormalLocalScene({XILE_DB:db,...mode},viewer,{...authority,uid:'wrong-user'},address);
+ assert.equal(denied.status,503);
+ sql.prepare(`INSERT INTO world63_formal_interior_frame_v1(epoch_id,epoch_at,subject_kind,subject_key,
+ expected_seq,cid,generation,manifest_id,topology_hash,real_ms,request_id,room_after)
+ VALUES(?,?,'generated-npc','48',0,?,1,?,?,?,'entered','shop')`).run(epochId,epochAt,assigned[1].q.cid,manifest,topology,now);
+ assert.equal((await get()).workdayWalks.length,1);
+ // A second owner moves the active heads after proof lookup. The read
+ // cannot leak the earlier positions even though their TTL has not run out.
+ let statements=0;
+ const racing={prepare(s){
+  const statement=original(s);
+  if(!s.includes('WITH h AS MATERIALIZED'))return statement;
+  return {bind(...args){
+   const query=statement.bind(...args);
+   return {async all(){
+    if(++statements===2)sql.exec("UPDATE world63_formal_motion_heads SET seq=2 WHERE subject_key IN ('47','49')");
+    return query.all();
+   }};
+  }};
+ }};
+ assert.equal((await get({...mode,XILE_DB:racing})).workdayWalks,undefined);
+ assert.equal(statements,2);
+ sql.exec("UPDATE world63_formal_motion_heads SET seq=1 WHERE subject_key IN ('47','49')");
+ for(const i of [0,2])await assigned[i].event('leave',{assignmentId:'private-job-'+assigned[i].q.ordinal});
+ assert.equal((await get()).workdayWalks,undefined);
+
+ // Advance past earlier samples. Build a single-sided crowd where the first
+ // 24 by recency contain 12 bad proofs and 12 copies of one valid location.
+ // A full extra batch west of the circular viewport must not starve them.
+ let clock=now+3000;
+ t.mock.method(Date,'now',()=>clock);
+ const approved=[];
+ const ranges=JSON.parse(sql.prepare('SELECT ranges_json FROM society_pop_generated_ranges WHERE ordinal_first<=46 LIMIT 1').get().ranges_json);
+ for(const [start,end] of ranges){
+  for(let n=Math.max(1000,start);n<=end&&approved.length<36;n++)approved.push(n);
+  if(approved.length===36)break;
+ }
+ assert.equal(approved.length,36);
+ const [vx,vy]=points[0],east=[];
+ for(let dx=40;dx<=600;dx+=40)for(let dy=-260;dy<=260;dy+=40){
+  const a=vx+dx,b=vy+dy;
+  if(legal(a,b)&&legal(a-1,b))east.push([a,b]);
+ }
+ assert.ok(east.length>=13);
+ for(let i=0;i<36;i++){
+  const {ordinal,cid}=await assign(approved[i]);
+  const [a,b]=east[i<24?0:i-23];
+  const k=[epochId,epochAt,'generated-npc',String(ordinal),cid,1,'crowd-'+ordinal,0,'walk'];
+  const source='direction:east',hash=sha([...k,source,[a-1,b],[a,b],topology]);
+  sql.prepare('INSERT INTO world63_formal_motion_receipts VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
+   .run(...k,worldVersion,processedMs,clock-i,topology,a-1,b,a,b,source,i<12?'0'.repeat(64):hash);
+ }
+ sql.prepare('UPDATE society_presence SET seen=?').run(clock);
+ const decoy=sql.prepare('INSERT INTO world63_formal_motion_heads VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)');
+ for(let i=0;i<48;i++)decoy.run(epochId,epochAt,'generated-npc',String(200+i),'decoy-'+i,1,1,worldVersion,
+  processedMs,clock,topology,vx-1400,vy+1200+i,'outside-'+i);
+ const changed=sql.prepare('SELECT total_changes() n').get().n;
+ const start=db.reads;
+ await get({});
+ const baseline=db.reads-start,prior=db.reads;
+ const dense=await get();
+ const extra=db.reads-prior-baseline;
+ t.diagnostic('Dense street extra read statements: '+extra);
+ assert.ok(extra>=3&&extra<=7);
+ assert.equal(dense.workdayWalks?.length,12,JSON.stringify(dense.workdayWalks));
+ assert.equal(dense.modelPlans.length,0);
+ assert.deepEqual(dense.workdayWalks.map(w=>[w.x,w.y]),east.slice(0,12));
+ assert.equal(sql.prepare('SELECT total_changes() n').get().n,changed);
+ // Even in-circle western heads without receipts cannot fill the quota
+ // ahead of nearer eastern candidates by x-index order alone.
+ sql.exec("UPDATE world63_formal_motion_heads SET y=y-1200 WHERE cid LIKE 'decoy-%'");
+ assert.deepEqual((await get()).workdayWalks,dense.workdayWalks);
+ let fences=0,elapsed=100;
+ const delayed={prepare(s){
+  const statement=original(s);
+  if(!s.startsWith('SELECT u.id uid,p.room,'))return statement;
+  return {bind(...args){return {async first(){
+    if(++fences===3)clock+=elapsed;
+    return statement.bind(...args).first();
+  }}}};
+ }};
+ const aged=await get({...mode,XILE_DB:delayed});
+ assert.equal(aged.workdayWalks[0].ttl,dense.workdayWalks[0].ttl-elapsed);
+ fences=0;elapsed=2400;
+ const expired=await get({...mode,XILE_DB:delayed});
+ assert.equal(fences,3);
+ assert.equal(expired.available,true);
+ assert.equal(expired.workdayWalks,undefined);
+});
+import {workdaySnapshot,addWorkdayWalker} from '../../site/city2d-workday-street.js';
+test('street packets cannot revive expired samples, collide with the pilot or cross version and viewport boundaries',()=>{
+ const packet={modelPlans:[],viewport:{x:0,y:0},workdayStreetSource:'verified-materialized-street-v1',
+  workdayWalk:{x:100,y:0,dir:1,ttl:500},
+  workdayWalks:[{x:101,y:0,dir:1,ttl:1000},{x:200,y:0,dir:1,ttl:800},{x:320,y:0,dir:-1,ttl:1100},
+   {x:350,y:0,dir:1,ttl:1200,cid:'hidden'},{x:1500,y:1,dir:1,ttl:1200}]};
+ const walk=workdaySnapshot(packet,1000);
+ const seen=(stamp,x=0,worldVersion=7)=>{
+  const result=[];
+  addWorkdayWalker(result,walk,stamp,{x,y:0,worldVersion},{worldVersion:7});
+  return result.map(p=>p.x);
+ };
+ assert.deepEqual(seen(1100),[100,200,320]);
+ assert.deepEqual(seen(1500),[200,320]);
+ assert.deepEqual(seen(1800),[320]);
+ assert.deepEqual(seen(2100),[]);
+ assert.deepEqual(seen(1100,-1500),[]);
+ assert.deepEqual(seen(1100,0,8),[]);
+ assert.deepEqual(seen(1600,201),[320]);
+ assert.equal(workdaySnapshot({...packet,workdayWalk:null,sceneLayer:'base'},1000),null);
 });

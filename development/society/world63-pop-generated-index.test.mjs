@@ -57,7 +57,18 @@ test('actual signed GET population-index route with current formal labour ledger
  const whole=await get();assert.equal(whole.status,200);const x=(await whole.json()).populationIndex;
  assert.equal(x.index.population,25000000);assert.equal(x.currentAggregate.population,25000000);
  assert.equal(x.currentAggregate.employed+x.currentAggregate.seeking+x.currentAggregate.unclassified,25000000);
+ assert.equal(x.openingEmployment.employed,11791445);
+ assert.equal(x.openingEmployment.modelOnly,true);
  assert.equal(x.currentAggregate.seeking,5);assert.equal(x.currentAggregate.employed,11791440);
+ const legacy=(await (await get('&resident=1')).json()).populationIndex;
+ assert.equal(Object.hasOwn(legacy,'openingOccupation'),false);
+ for(const invalid of ['&opening=1','&district='+d.id+'&opening=1','&resident=1&opening=0','&resident=1&opening=1&opening=1'])
+  assert.equal((await get(invalid)).status,400);
+ const original=(await (await get('&resident=1&opening=1')).json()).populationIndex;
+ const {openingOccupation,...unchanged}=original;
+ assert.deepEqual(unchanged,legacy);
+ assert.ok(original.openingOccupation.unit);
+ assert.equal(original.openingOccupation.actualAssignment,false);
  const one=await get('&district='+d.id);assert.equal(one.status,200);assert.equal((await one.json()).populationIndex.currentAggregate.seeking,5);
  for(const n of [1,25000000]){const r=await get('&resident='+n);assert.equal(r.status,200);const q=(await r.json()).populationIndex;assert.equal(q.resident.ordinal,n);assert.equal(q.resident.materialized,false);assert.equal(q.currentAggregate.districts.length,1);}
  assert.equal(db.prepare('SELECT total_changes() n').get().n,before);
@@ -76,4 +87,45 @@ test('future formal overlay: preserve far-away permanent source reference and ol
  assert.deepEqual(out,projectFormalGeneratedEvents(q,verifiedFormalPopulationEvents));
  for(const bad of [{...q,registration:{...registration,cid:'overwrite-attempt'}},{...q,events:[a,h,b,{...b,sector:4},c,d,e]},{...q,events:[a,b,c,d,e]},{...q,events:[a,h,b,{...c,assignmentId:'wrong'},d,e]}])assert.equal(projectFormalGeneratedEvents(bad,verifiedFormalPopulationEvents),null);
  assert.equal(resolveGeneratedPopulation(ordinal,stamp).current.occupation,null);
+});
+
+test('occupied baseline positions map to one unit and seat, never to a current appointment',async()=>{
+ const {openingEmployment,openingOccupationSlot,attachPublicAdultGate}=await import('./world63-pop-generated-index.mjs');
+ const {establishmentForWorker,establishment}=await import('../../site/city2d-employment.js');
+ const country=openingEmployment();
+ assert.equal(country.employed,11791445);
+ assert.equal(country.vacant,887518);
+ assert.equal(country.units,768678);
+ assert.equal(country.actualAssignment,false);
+ assert.equal(openingOccupationSlot(0),null);
+ assert.equal(openingOccupationSlot(25000001),null);
+ for(const row of markets){
+  let staff=0;
+  for(let i=0;i<row.units;i++){
+   const firm=establishment(row.key,i);
+   if(!firm.staff)continue;
+   for(const j of [0,firm.staff-1]){
+    const found=establishmentForWorker(row.key,staff+j);
+    if(found?.firm?.id!==firm.id||found.seat!==j)assert.fail('position-prefix '+row.key);
+   }
+   staff+=firm.staff;
+  }
+  assert.equal(staff,row.workers);
+  assert.equal(establishmentForWorker(row.key,staff),null);
+ }
+ for(const d of populationIndexInfo().districts){
+  const summary=openingEmployment(d.district);
+  assert.equal(summary.employed,d.baselineEmployed);
+  for(const n of [d.ordinalFirst,d.ordinalLast,d.ordinalFirst+1]){
+   const p=resolveGeneratedPopulation(n,stamp),j=openingOccupationSlot(n);
+   if(p.initialOccupation.status==='unclassified'){assert.equal(j,null);continue}
+   assert.ok(j.post>0&&j.unit&&j.duty);
+   assert.equal(j.title,p.initialOccupation.roleTitle);
+   assert.equal(j.sector,p.initialOccupation.sector);
+   assert.equal(j.district,p.baselineDistrict);
+   for(const resident of [{...p,materialized:true},{...p,current:{age:13}},{...p,current:{occupation:{roleKey:'base:1'}}}]){
+    assert.equal(attachPublicAdultGate({resident,openingOccupation:j}).openingOccupation,null);
+   }
+  }
+ }
 });

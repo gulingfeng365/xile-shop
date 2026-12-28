@@ -1,0 +1,247 @@
+// Read one model family from an internally verified district checkpoint.
+// Slot numbers, dwelling doors and work units belong only to this model.
+import {upper,postInfo,dwelling,restoreV3Ranks,child,senior,workedFlag,employedFlag,check} from './national-roster.mjs';
+import {attributes,openingExperience,entryStatus,careerEvent} from './national-careers.mjs';
+import {decodeJoint} from './national-coop.mjs';
+import {planEvening,eveningBlocks,lastCollection} from './national-evening.mjs';
+import {editionOf} from './national-editions.mjs';
+import {foodCollection} from './national-commute.mjs';
+import {passengerTrip} from './national-day-travel.mjs';
+import {routeFor} from './national-worksites.mjs';
+import {industries,shiftMs} from '../../../site/city2d-jobs.js';
+
+const buyer=8,second=16,rest=32,unfunded=64,noRoute=128;
+
+// Invert one district once, not a nationwide linear search per lookup.
+export function districtReader(d,book,origin,state,reserves){
+ const {families}=book,day=state?.day??0,old=!!state&&!state.careers;
+ const {careers,receipts}=state??{};
+ const cash=state?.cash??reserves;
+ check(cash?.length===families.length-1,'missing-reserves');
+ const ranks=old?restoreV3Ranks(d,book,day):careers?new Int32Array(d.population).fill(-1):book.assignment;
+ const staff=new Uint32Array(book.units),present=new Uint32Array(book.units);
+ if(careers)for(let rank=0;rank<careers.holders.length;rank++){
+  const i=careers.holders[rank]-1;
+  if(i<0)continue;
+  check(i<d.population&&ranks[i]===-1,'invalid-post-holder');
+  ranks[i]=rank;
+  if(careers.relief?.[rank]){
+   const temp=careers.relief[rank]-1;
+   check(temp<d.population&&ranks[temp]===-1&&(state.events[i]&rest)&&!(state.flags[i]&workedFlag)&&
+    (state.flags[temp]&workedFlag)&&!(state.flags[temp]&(child|senior|employedFlag)),'invalid-cover');
+   ranks[temp]=rank;
+  }
+ }
+ for(let i=0;i<d.population;i++){
+  const rank=ranks[i],f=state?.flags[i]??book.flags[i];
+  const temp=rank>=0&&careers?.relief?.[rank]===i+1;
+  check((rank>=0&&!temp)===!!(f&employedFlag)&&(!(f&workedFlag)||rank>=0),'inconsistent-appointment');
+  if(rank<0)continue;
+  const u=book.unit[rank];
+  if(!temp)staff[u]++;
+  if(f&workedFlag)present[u]++;
+ }
+
+ function employer(rank){
+  const u=book.unit[rank];
+  const payroll=careers?.payroll[u]??null,proceeds=careers?.revenue[u]??null;
+  return {openingStaff:book.staff[u],currentStaff:staff[u],vacancies:book.seats[u]-staff[u],present:present[u],
+   payroll,proceeds,tax:receipts?.taxByUnit[u]??null,closingCash:careers?.funds[u]??null};
+ }
+ function coPurchase(h){
+  if(!receipts?.joint?.[h])return null;
+  const c=decodeJoint(receipts.joint[h]);
+  const {partner}=c,other=decodeJoint(receipts.joint[partner]);
+  check(other?.partner===h&&other.price===c.price&&other.lead!==c.lead&&partner!==h,'co-purchase-disagreement');
+  for(let i=families[partner];i<families[partner+1];i++)if(state.events[i]&buyer){
+   return {partnerBuyer:origin+i,paid:c.paid,price:c.price,lead:c.lead};
+  }
+  throw Error('missing-partner-buyer');
+ }
+ function checkSlot(slot){
+  check(Number.isSafeInteger(slot)&&slot>=origin&&slot<origin+d.population,'invalid-district-slot');
+ }
+ function checkMinute(minute){
+  check(Number.isInteger(minute)&&minute>=0&&minute<1440,'invalid-day-minute');
+ }
+ function schedule(slot,sync=true){
+  checkSlot(slot);
+  const i=slot-origin,h=upper(families,i)-1,local=book.places.findIndex(p=>p.end>h),p=d.places[local];
+  const flags=state?.flags[i]??book.flags[i],events=state?.events?.[i]??0;
+  const rank=ranks[i],job=postInfo(book,rank),worked=!!(flags&workedFlag),isBuyer=!!(events&buyer);
+  const temp=rank>=0&&careers?.relief?.[rank]===i+1;
+  const dutySlot=temp?careers.holders[rank]-1:i;
+  const start=480+60*(dutySlot%4),end=start+shiftMs/60000;
+  const route=job?(old?{start,end,depart:start-30,arrive:end+30,walkMinutes:30}:routeFor(book,local,rank,dutySlot,events&second)):null;
+  const transit=worked?passengerTrip(state.report.places[local],i):null;
+  const base=book.commute.plan(local,6,0,0,local);
+  const pickup=isBuyer?foodCollection(base):null;
+  if(job){
+   Object.assign(job,{temporary:temp,start:route.start,end:route.end,depart:route.depart,arrive:route.arrive,
+    destination:route.destination??p.id,walkMinutes:route.walkMinutes,industry:industries[job.sector].name,
+    employer:employer(rank)});
+   if(transit)Object.assign(job,{bus:transit.bus,depart:transit.depart,arrive:transit.arrive});
+  }
+  const pair=isBuyer&&sync?coPurchase(h):null;
+  const partner=pair&&schedule(pair.partnerBuyer,false);
+  if(partner)check(partner.local===local&&partner.isBuyer,'invalid-local-purchase');
+  const buyAt=Math.max(1080,worked?job.arrive:0,partner?.buyAt??0);
+  function at(minute){
+   let activity='home',position=base.home,mode=null;
+   if(isBuyer&&minute>=buyAt&&minute<buyAt+60){
+    if(pickup)return pickup.at(minute-buyAt);
+    return {activity:'shopping',position:null,mode:null};
+   }
+   if(job){
+    if(worked){
+     if(transit)return transit.at(minute);
+     if(old){
+      activity=minute<route.depart?'home':minute<start?'outbound':minute<end?'working':minute<route.arrive?'returning':'home';
+      if(activity!=='home')position=null;
+     }else ({activity,position}=book.commute.at(route,minute));
+     if(activity==='outbound'||activity==='returning')mode='walk';
+    }else if(day&&minute>=route.start&&minute<route.end)activity=events&rest?'rest':'cancelled';
+   }else if(day&&minute>=480&&minute<960){
+    activity=flags&child?'study':flags&senior?'retired':(events&7)===7?'inactive':
+     (events&7)===5?'training':(events&7)===6?'study':'seeking';
+    if(activity!=='retired'&&activity!=='inactive')position=null;
+   }
+   return {activity,position,mode};
+  }
+  return {i,h,local,p,flags,events,rank,job,worked,isBuyer,temp,buyAt,route,base,pickup,at};
+ }
+ const hasEvening=editionOf(state?.report?.policy)>=12;
+ let evening;
+ function dailySchedule(slot){
+  const s=schedule(slot);
+  if(!hasEvening)return s;
+  const {h,i,local}=s,first=families[h];
+  if(evening?.h!==h){
+   const members=[];
+   for(let j=first;j<families[h+1];j++){
+    const a=j===i?s:schedule(origin+j);
+    members.push({minor:!!(a.flags&child),servings:a.flags>>4,buyer:a.isBuyer,
+     returnAt:a.isBuyer?a.buyAt+60:a.worked?a.job.arrive:0});
+   }
+   const sharedReady=receipts.shared[h]>0?lastCollection(state.report.places[local]):0;
+   const plan=planEvening(day,first-book.places[local].first+1,members,sharedReady);
+   check(plan,'evening-after-midnight');
+   evening={h,blocks:members.map((m,k)=>eveningBlocks(plan,k,m))};
+  }
+  const blocks=evening.blocks[i-first];
+  if(!blocks.length)return s;
+  const {at}=s;
+  s.at=minute=>{
+   const point=at(minute);
+   if(minute>=1080)for(const [from,to,activity] of blocks)if(minute>=from&&minute<to){
+    check(point.activity==='home','evening-away-from-home');
+    return {activity,position:s.base.home,mode:'home'};
+   }
+   return point;
+  };
+  return s;
+ }
+ function dayTrace(slot){
+  const {at}=dailySchedule(slot);
+  const points=Array.from({length:1440},(_,minute)=>{
+   const {activity,mode,position}=at(minute);
+   return [activity,mode??null,position?.slice()??null];
+  });
+  return {formal:false,day,slot,points};
+ }
+ function person(slot,minute){
+  checkMinute(minute);
+  const {i,h,local,p,flags,events,rank,job,worked,isBuyer,temp,buyAt,route,base,pickup,at}=dailySchedule(slot);
+  const {activity,mode,position}=at(minute);
+  const area=flags&child?'minor':flags&senior?'retired':'workingAge';
+  const applicant=day?events&7:entryStatus(i,origin,0);
+  const labourStatus=area!=='workingAge'?area:temp?'temporary':job?'employed':applicant===6?'student':applicant===7?'inactive':'seeking';
+  const paidShifts=worked?(events&second?2:1):0;
+  const absence=events&rest?'rest':events&unfunded?'underfunded':events&noRoute?'unreachable':null;
+  return {formal:false,day,slot,place:p.id,householdFirst:origin+families[h],
+   dwelling:dwelling(p,h-book.places[local].home),members:families[h+1]-families[h],
+   closingCash:cash[h],pantry:state?.pantry?.[h]??0,
+   ageGroup:area,labourStatus,career:area==='workingAge'?attributes(i,careers?.experience[i]??openingExperience(d,book,i,rank),origin):null,
+   job,openingJob:postInfo(book,book.assignment[i]),event:!day?'opening':temp?'cover':job||(events&7)?careerEvent(events&7):null,
+   activity,position:position?.slice()??null,absence,
+   travelMode:mode??null,
+   routes:{home:base.home.slice(),work:route?.work?.slice()??null,
+    walk:worked&&!job.bus&&route?.path?structuredClone(route.path):null,
+    shop:pickup?structuredClone(pickup.path):null,shopMinutes:pickup?.walk??null},
+   shopAt:isBuyer?buyAt:null,worked,paidShifts,earned:paidShifts*(job?.pay??0),buyer:isBuyer,
+   servings:flags>>4,daysWithoutFood:state?.pressure[i]??0};
+ }
+ function household(slot,minute){
+  checkSlot(slot);
+  checkMinute(minute);
+  const h=upper(families,slot-origin)-1,first=origin+families[h],members=[];
+  for(let i=first;i<origin+families[h+1];i++)members.push(person(i,minute));
+  const {dwelling:home,place,pantry,closingCash}=members[0];
+  const earned=members.reduce((a,p)=>a+p.earned,0),served=members.reduce((a,p)=>a+p.servings,0);
+  const daily={formal:false,day,minute,district:d.district,city:d.city,place,home,householdFirst:first,
+   members,closingCash,pantry,earned,served,receipt:null};
+  if(receipts){
+   const bought=receipts.packs[h],spent=receipts.spent[h],shared=receipts.shared[h],benefit=receipts.benefits[h];
+   const buyers=members.filter(p=>p.buyer);
+   const joint=coPurchase(h);
+   const incoming=2*bought+(joint?(joint.lead?-1:1):0);
+   const openingCash=closingCash+spent-earned-benefit,openingPantry=pantry+served-incoming-shared;
+   const billed=bought-Number(!!joint?.lead),ordinaryCost=spent-(joint?.paid??0);
+   check(openingCash>=0&&openingPantry>=0&&buyers.length===Number(bought>0||!!joint)&&ordinaryCost>=billed*15&&ordinaryCost<=billed*24,
+    'household-balance');
+   if(hasEvening&&shared>0)daily.sharedReady=lastCollection(state.report.places[book.places.findIndex(p=>p.end>h)]);
+   daily.receipt={openingCash,openingPantry,joint,incoming,buyer:buyers[0]?.slot??null,benefit,bought,spent,
+    donated:Math.max(0,-shared),received:Math.max(0,shared)};
+  }
+  return daily;
+ }
+ // Pick a member of a visible movement group. Positions come from the
+ // same schedule used for playback. Never map a decorative icon to a home.
+ function onStreet(slot,minute,group,after=0){
+  checkSlot(slot);
+  checkMinute(minute);
+  check(Number.isSafeInteger(after)&&after>=0&&typeof group==='string','invalid-street-cursor');
+  if(!state||old)return null;
+  const h=upper(families,slot-origin)-1,local=book.places.findIndex(p=>p.end>h);
+  const {first,end}=book.places[local],length=families[end]-first;
+  const offset=after?after+1-origin-first:0;
+  if(offset<0||offset>length)return null;
+  const p=state.report.places[local];
+  if(group.startsWith('ride:')){
+   const riders=(p.rides??[]).flatMap(t=>t.slots).sort((a,b)=>a-b);
+   for(const i of riders){
+    if(i<first+offset)continue;
+    const trip=passengerTrip(p,i),at=trip.at(minute);
+    if(!at.position||!['outbound','returning'].includes(at.activity))continue;
+    const leg=at.activity==='outbound'?trip.bus.outbound:trip.bus.inbound;
+    if(minute*60000>=leg.arriveMs)continue;
+    const edge=t=>Math.ceil(t/60000);
+    const mode=at.mode==='walk'?(minute*60000<leg.boardMs?'enter':'exit'):at.mode;
+    if(group===['ride',mode,edge(leg.boardMs),edge(leg.alightMs)].join(':'))return i+origin;
+   }
+   return null;
+  }
+  if(group.startsWith('shop:')){
+   for(let i=first+offset;i<first+length;i++)if(state.events[i]&buyer){
+    const s=schedule(origin+i);
+    if(group!=='shop:'+s.buyAt)continue;
+    const point=s.at(minute);
+    if(point.mode==='walk'&&point.activity==='shopping'&&point.position)return origin+i;
+   }
+   return null;
+  }
+  const [kind,a,b,w,destination]=group.split(':');
+  const start=+a,endAt=+b,walk=+w;
+  if(kind!=='walk'||!(minute>=start-walk&&minute<start||minute>=endAt&&minute<endAt+walk))return null;
+  const riders=new Set((p.rides??[]).flatMap(t=>t.slots));
+  for(let i=first+offset;i<first+length;i++){
+   if(!(state.flags[i]&workedFlag)||riders.has(i))continue;
+   const r=ranks[i],dutySlot=careers.holders[r]-1;
+   if(480+dutySlot%4*60!==start||d.places[book.sites[r]].id!==destination)continue;
+   const route=routeFor(book,local,r,dutySlot,state.events[i]&second);
+   if(route.reachable&&route.walkMinutes===walk&&route.end===endAt)return origin+i;
+  }
+  return null;
+ }
+ return {person,household,dayTrace,onStreet};
+}

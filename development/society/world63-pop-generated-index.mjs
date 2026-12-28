@@ -1,8 +1,10 @@
 // Formal-world deterministic POP INDEX v1; no generated account/CID, no
 // population-sized allocations, no private data or simulated pilot imports.
-import {markets,scaleOf} from '../../site/city2d-employment.js';
-import {industries} from '../../site/city2d-jobs.js';
+import {markets,scaleOf,establishmentForWorker} from '../../site/city2d-employment.js';
+import {industries,jobAt} from '../../site/city2d-jobs.js';
 import {readWorld63Epoch} from './world63-visual-return.mjs';
+import {validJourney} from './world63-national-life-traveller.mjs';
+import {validModelPlace} from './world63-national-life-family.mjs';
 import {populationBaselineV1} from './world63-pop-generated-baseline-v1.mjs';
 const nat=n=>Number.isSafeInteger(n)&&n>=0;
 const validDistrict=x=>typeof x==='string'&&/^[A-Z0-9-]{3,40}$/.test(x);
@@ -29,11 +31,19 @@ function makeIndex(raw){
 const index=makeIndex(populationBaselineV1),byDistrict=new Map(index.map(d=>[d.id,d]));
 export const populationIndexVersion='world63-pop-index-v1';
 function getDistrict(n){let lo=0,hi=index.length-1;while(lo<=hi){const m=(lo+hi)>>1,d=index[m];if(n<d.start)hi=m-1;else if(n>d.end)lo=m+1;else return d}return null}
+const openingRank=(d,n)=>((n-d.start)*d.multiplier+17)%d.population;
+// Zero-based district rank. Occupied ranks precede unclassified ranks.
+// The closure exposes no mutable district records or identity information.
+export function openingRankLookup(district){
+ const d=byDistrict.get(district);
+ if(!d)return null;
+ return ordinal=>nat(ordinal)&&ordinal>=d.start&&ordinal<=d.end?openingRank(d,ordinal):null;
+}
 function validEpoch(epochId,epochAt){return epochs.includes(epochId)&&nat(epochAt)}
 function modelRef(epochId,epochAt,n){return populationIndexVersion+':'+epochId+':'+epochAt+':'+String(n).padStart(8,'0')}
 export function resolveGeneratedPopulation(n,{epochId,epochAt}={}){
  if(!nat(n)||n<1||n>25000000||!validEpoch(epochId,epochAt))return null;
- const d=getDistrict(n),offset=n-d.start,rank=(offset*d.multiplier+17)%d.population;
+ const d=getDistrict(n),offset=n-d.start,rank=openingRank(d,n);
  let current=rank,sector=null,role=null;
  for(let k=0;k<12;k++){
   const workers=d.sectors[k][1];if(current<workers){sector=k;for(const [r,weight] of allocRole(workers).entries()){if(current<weight){role=r;break}current-=weight;}break}current-=workers
@@ -56,10 +66,72 @@ export function resolveGeneratedPopulation(n,{epochId,epochAt}={}){
 const describe=d=>({district:d.id,city:d.city,population:d.population,ordinalFirst:d.start,ordinalLast:d.end,baselineEmployed:d.employed,baselineUnclassified:d.population-d.employed});
 export function populationIndexInfo(){return {definition:populationIndexVersion,population:25000000,districtCount:index.length,cityCount:63,
  nationalOrdinalFirst:1,nationalOrdinalLast:25000000,districts:index.map(describe),registeredPopulation:null,addedPopulation:0,generatedRowsMaterialized:0}}
+// Immutable game-start statistics. Keep them independent of the current
+// labour deltas, historical C38 professions and recorded appointments.
+export function openingEmployment(district=null){
+ const groups=district===null?index:[byDistrict.get(district)];
+ if(!groups[0])return null;
+ const sectors=industries.map((industry,sector)=>{
+  let employed=0,jobs=0,units=0;
+  for(const d of groups){
+   const [,staff,slots,count]=d.sectors[sector];
+   employed+=staff;
+   jobs+=slots;
+   units+=count;
+  }
+  return {sector,name:industry.name,employed,jobs,units};
+ });
+ const total=k=>sum(sectors.map(r=>r[k])),employed=total('employed'),jobs=total('jobs');
+ return {source:populationIndexVersion,modelOnly:true,actualAssignment:false,district,
+  population:sum(groups.map(d=>d.population)),units:total('units'),employed,jobs,vacant:jobs-employed,sectors};
+}
+
+// Find the unique initial worker slot with the frozen index permutation.
+// Do not propagate this annotation into the durable member record.
+export function openingOccupationSlot(ordinal){
+ const d=nat(ordinal)&&getDistrict(ordinal);
+ if(!d)return null;
+ let rank=openingRank(d,ordinal);
+ for(const [sector,[key,workers,slots,units]] of d.sectors.entries()){
+  if(rank>=workers){rank-=workers;continue}
+  const row=markets[key];
+  if(row?.id!==d.id||row.city!==d.city||row.sector!==sector||row.workers!==workers||
+   row.slots!==slots||row.units!==units)return null;
+  const site=establishmentForWorker(key,rank);
+  if(!site)return null;
+  let role=0;
+  for(const n of allocRole(workers)){if(rank<n)break;rank-=n;role++}
+  const {title:positionTitle,duty}=jobAt(site.firm,role);
+  const {title}=industries[sector].jobs[role];
+  return {source:populationIndexVersion,modelOnly:true,actualAssignment:false,ordinal,district:d.id,sector,role,
+   title,positionTitle,duty,unit:site.firm.name,unitId:site.firm.id,post:site.seat+1};
+ }
+ return null;
+}
 export function populationIndexRequest(url){
  const resident=url.searchParams.getAll('resident'),district=url.searchParams.getAll('district');
- if([...url.searchParams.keys()].some(k=>!['feed','resident','district'].includes(k))||resident.length>1||district.length>1||resident.length&&district.length)return {ok:false};
- if(resident.length){let n=Number(resident[0]);return strictDecimal(resident[0])&&n<=25000000?{ok:true,resident:n}:{ok:false}}
+ const detail=url.searchParams.getAll('opening');
+ const keys=['modelPlace','modelDay','modelResident','modelGroup','modelMinute','modelAfter'];
+ const model=keys.map(k=>url.searchParams.getAll(k));
+ if(model.some(a=>a.length)){
+  const [[place],[day],[local],[group],[minute],[after]]=model;
+  if(district.length!==1||!byDistrict.has(district[0])||model.some(a=>a.length>1)||
+   url.searchParams.getAll('feed').length>1||[...url.searchParams.keys()].some(k=>!['feed','district',...keys].includes(k))||
+   !validModelPlace(place)||!strictDecimal(day))return {ok:false};
+  const population=byDistrict.get(district[0]).population,modelFamily={place,day:Number(day)};
+  if(local!==undefined){
+   if(!strictDecimal(local)||Number(local)>population||model.slice(3).some(a=>a.length))return {ok:false};
+   modelFamily.local=Number(local);
+  }else{
+   if(![minute,after].every(s=>s==='0'||strictDecimal(s)))return {ok:false};
+   Object.assign(modelFamily,{group,minute:Number(minute),after:Number(after)});
+   if(!validJourney(modelFamily)||modelFamily.after>=population)return {ok:false};
+  }
+  return {ok:true,district:district[0],modelFamily};
+ }
+ if(detail.length&&(!resident.length||detail.length!==1||detail[0]!=='1'))return {ok:false};
+ if([...url.searchParams.keys()].some(k=>!['feed','resident','district','opening'].includes(k))||resident.length>1||district.length>1||resident.length&&district.length)return {ok:false};
+ if(resident.length){let n=Number(resident[0]);return strictDecimal(resident[0])&&n<=25000000?{ok:true,resident:n,...(detail.length?{opening:true}:{})}:{ok:false}}
  if(district.length)return byDistrict.has(district[0])?{ok:true,district:district[0]}:{ok:false};
  return {ok:true};
 }
@@ -109,6 +181,10 @@ export async function readAuthorizedPopulationIndex(db,{uid,version,processedMs,
   if(check?.ok!==1)return null;
   return {definition:populationIndexVersion,epochId:epoch.request_id,epochAt:epoch.world_ms,worldVersion:row.version,asOfWorldMs:row.snapshot_now,readOnly:true,
     identityBasis:'generated-frozen-baseline-not-registered-cid',currentAggregate:aggregate,
+    // Older signed clients compare the complete resident result with the
+    // admission ledger. The new panel explicitly requests the annotation.
+    ...(query.resident?(query.opening===true?{openingOccupation:openingOccupationSlot(query.resident)}:{}):
+     {openingEmployment:openingEmployment(query.district??null)}),
     ...(query.resident?{resident:resolveGeneratedPopulation(query.resident,{epochId:epoch.request_id,epochAt:epoch.world_ms})}:selected?{district:describe(selected)}:{index:populationIndexInfo()})};
  }catch{return null}
 }
@@ -122,7 +198,15 @@ export async function confirmPublicPopulationIndex(db,uid,result){
  return r?.ok===1;}catch{return false}
 }
 export function attachPublicAdultGate(result){
- if(!result?.resident||!result.unifiedGeneratedAdmission)return result;
+ if(!result?.resident)return result;
+ // Never infer a current job. Once a durable state exists, or a disclosed
+ // age conflicts, keep its actual record and suppress the model workplace.
+ const p=result.resident,extra=result.unifiedGeneratedAdmission?.resident;
+ const historical=extra?.historicalC38Identity??p.historicalC38Identity;
+ if(result.openingOccupation&&(p.materialized||extra?.materialized||p.current?.occupation||
+   historical?.qualification?.adultAgeGateSatisfied===false||historical?.ageConflict||
+   nat(p.current?.age)&&p.current.age<18))result={...result,openingOccupation:null};
+ if(!result.unifiedGeneratedAdmission)return result;
  const old=result.resident,newer=result.unifiedGeneratedAdmission?.resident,view=newer?.historicalC38Identity??old.historicalC38Identity,v=view?.source==='verified-signed-C38-archive-identity-allocation'?view.qualification?.adultAgeGateSatisfied:null;
  return {...result,adultQualification:{adult:typeof v==='boolean'?v:null,basis:typeof v==='boolean'?'verified-c38-age-gate':'unverified',threshold:18}};
 }

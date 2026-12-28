@@ -9,6 +9,145 @@ function metrics(doc,host,pairs){
  const dl=add(doc,host,'dl');dl.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,8rem),1fr));gap:.4rem .75rem;min-width:0';
  for(const [label,value] of pairs){const div=add(doc,dl,'div');add(doc,div,'dt',label);const dd=add(doc,div,'dd',text(value));dd.style.cssText='margin:0;font-weight:600;overflow-wrap:anywhere'}
 }
+function showOpening(doc,node,r,district=null){
+ const a=r.openingEmployment,source=district?r.district:r.index;
+ if(a?.source!=='world63-pop-index-v1'||a.modelOnly!==true||a.actualAssignment!==false||
+    a.district!==district||a.population!==source?.population||![a.units,a.employed,a.jobs,a.vacant].every(nat)||
+    a.employed>a.population||a.employed+a.vacant!==a.jobs||
+    !Array.isArray(a.sectors)||a.sectors.length!==12||
+    !a.sectors.every((s,i)=>s?.sector===i&&typeof s.name==='string'&&s.name.length<=40&&
+      [s.units,s.jobs,s.employed].every(nat)&&s.employed<=s.jobs)||
+    !['units','jobs','employed'].every(k=>a.sectors.reduce((n,s)=>n+s[k],0)===a[k]))return;
+ const count=district?source.baselineEmployed:source.districts.reduce((n,s)=>n+s?.baselineEmployed,0);
+ if(count!==a.employed)return;
+ add(doc,node,'h4',district?'本区开局就业模型':'全国开局就业模型');
+ metrics(doc,node,[['开局已有工作',a.employed],['开局空缺',a.vacant],['岗位总数',a.jobs],['用工单位',a.units]]);
+ const detail=add(doc,node,'details');
+ add(doc,detail,'summary','查看 12 个行业的开局就业和空缺');
+ for(const s of a.sectors)add(doc,detail,'p',s.name+' · 已就业 '+text(s.employed)+' 人 · 空缺 '+text(s.jobs-s.employed)+' 个');
+ add(doc,node,'small','开局人数已包含在基础人口中。正式任职和当天出勤另行核验。');
+}
+// This is a simulation address, independent of the formal resident form.
+// Only district populations are shared. Never pass the model number as an
+// identity lookup, or guess a settlement when a new day has just closed.
+function modelFinder(doc,node,report,locate){
+ const ranges=[];
+ let first=1;
+ for(const d of report.index.districts){
+  if(!nat(d.population)||!d.population||typeof d.district!=='string')return;
+  const end=first+d.population;
+  ranges.push({district:d.district,first,end});first=end;
+ }
+ if(first!==25000001||new Set(ranges.map(r=>r.district)).size!==296)return;
+ const form=add(doc,node,'form');
+ form.style.cssText='display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 20px;align-items:center;padding:12px;background:#e9f3ef;color:#153f38;border-radius:12px';
+ const label=add(doc,form,'strong','查全国模拟家庭');
+ label.style.flex='1 1 100%';
+ const input=add(doc,form,'input');
+ input.type='text';input.inputMode='numeric';input.maxLength=8;input.autocomplete='off';
+ input.setAttribute('aria-label','全国模拟居民序号');
+ input.placeholder='1–25000000';
+ input.style.cssText='flex:1 1 110px;min-width:0;max-width:100%;min-height:42px;box-sizing:border-box;padding:6px;font-size:16px;border:1px solid #86a39a;border-radius:8px';
+ const go=add(doc,form,'button','定位家庭');
+ go.type='submit';go.style.cssText='min-height:42px;padding:6px 12px;border-radius:8px;background:#145b50;color:white;border:0;cursor:pointer';
+ const help='输入全国生活模型序号，可直接查看该户的工作、收支和街面日程。序号与正式人口编号无关。';
+ const status=add(doc,form,'small',help);
+ status.style.flex='1 1 100%';
+ form.onsubmit=e=>{
+  e.preventDefault();
+  const value=input.value.trim(),n=Number(value);
+  const range=/^[1-9][0-9]{0,7}$/.test(value)&&ranges.find(d=>d.first<=n&&n<d.end);
+  if(!range){status.textContent='请输入 1 到 25000000 之间的整数。';input.focus();return}
+  status.textContent=help;
+  return locate(range.district,{number:n,offset:n-range.first,seal:report.modelDay.seal,day:report.modelDay.day,
+   epochAt:report.epochAt,epochId:report.epochId});
+ };
+}
+function careerAndFood(doc,node,q){
+ const items=[['今日入职',q.newHires],['晋升',q.promotions],['转岗',q.transfers],['离职',q.separations],
+  ['参加培训',q.trained],['获薪班次',q.paidShifts],['零售服务代班',q.retailSupport],
+  ['单位资金不足停工',q.underfunded],['路线不通停工',q.unreachable],
+  ['购入餐包',q.bought],['其中合购',q.jointPacks],['邻里分享份数',q.sharedPortions],
+  ['进餐份数',q.portions],['缺餐份数',q.unmet],['买不起的份数',q.unaffordable],['缺货份数',q.stockGap]];
+ if(items.some(([,n])=>!nat(n))||q.retailSupport>q.temporary||q.temporary>q.worked||
+  q.worked>q.paidShifts||q.paidShifts>2*q.worked||q.unmet!==q.stockGap+q.unaffordable||
+  q.unmet+q.portions!==2*q.population-q.minor||q.newHires+q.promotions+q.transfers>q.employedNow)return;
+ const section=add(doc,node,'details');
+ const title=add(doc,section,'summary','职业变化与家庭消费');
+ title.style.cssText='cursor:pointer;min-height:2.75rem;display:flex;align-items:center';
+ metrics(doc,section,items);
+ add(doc,section,'small','代班计入出勤，保留轮休者的原岗位。每包两份，未成年每日需一份，其他居民需两份。缺餐按份记录，未进餐按人记录。');
+}
+
+function showDailyLife(doc,node,r,district=null,readHousehold=null,readTraveller=null,initial=null){
+ const q=r.modelDay,opening=r.openingEmployment;
+ if(!q||q.source!=='national-settled-model-v1'||q.modelOnly!==true||q.actualAssignment!==false||
+  q.district!==district||q.population!==(district?r.district:r.index)?.population||q.employed!==opening?.employed||
+  !['day','through','population','households','employed','employedNow','temporary','worked','resting','underfunded',
+    'unreachable','jobseekers','students','inactive','minor','retired','commuteLegs','busRiders','shoppers','earned',
+    'spent','hungry'].every(k=>nat(q[k]))||!q.day||!nat(r.asOfWorldMs)||
+  q.through!==Math.ceil((r.epochAt+28800000)/86400000)*86400000-28800000+q.day*86400000||
+  r.asOfWorldMs<q.through||r.asOfWorldMs>=q.through+86400000||
+  q.employedNow+q.temporary!==q.worked+q.resting+q.underfunded+q.unreachable||
+  q.employedNow+q.temporary+q.jobseekers+q.students+q.inactive+q.minor+q.retired!==q.population||
+  q.commuteLegs!==2*q.worked||q.busRiders>q.worked||q.shoppers>q.households||q.households>q.population||q.hungry>q.population)return;
+ add(doc,node,'h4',(district?'本区':'全国')+'生活模拟 · 第 '+text(q.day)+' 天');
+ metrics(doc,node,[['家庭户数',q.households],['当日在职',q.employedNow],['临时代班',q.temporary],['当天出勤',q.worked],
+  ['轮休',q.resting],['正在求职',q.jobseekers],['通勤人次',q.commuteLegs],['乘公交人数',q.busRiders],
+  ['采购居民',q.shoppers],['工资合计',q.earned],['消费合计',q.spent],['当日未进餐',q.hungry]]);
+ add(doc,node,'small','按居住地统计已结算的完整工作日。工资和消费为模拟金额，代班单列。正式任职、交易和街面位置另按回执核验。');
+ careerAndFood(doc,node,q);
+ if(!district)return q.householdLookup===true&&typeof q.seal==='string'&&/^[a-f0-9]{64}$/.test(q.seal);
+ if(!Array.isArray(q.places)||!q.places.length||!q.places.every(p=>p?.districtId===district&&p.day===q.day)||
+   !['population','households','employed','employedNow','worked','shoppers','earned','spent','hungry'].every(k=>
+    q.places.every(p=>nat(p[k]))&&q.places.reduce((n,p)=>n+p[k],0)===q[k]))return;
+ const detail=add(doc,node,'details'),summary=add(doc,detail,'summary','查看本区 '+text(q.places.length)+' 个聚居点的街面回放');
+ summary.style.cssText='cursor:pointer;min-height:2.75rem;display:flex;align-items:center';
+ const view=add(doc,detail,'div');
+ let dispose,revision=0;
+ detail.ontoggle=async()=>{
+  const token=++revision;
+  dispose?.();dispose=null;
+  if(!detail.open)return;
+  view.textContent='正在加载已结算的街面分组…';
+  try{
+   const {mountNationalLifeStreet}=await import('./city2d-national-life-street.js');
+   if(token!==revision||!detail.open||!detail.isConnected)return;
+   view.replaceChildren();
+   const canRead=q.householdLookup===true;
+   dispose=mountNationalLifeStreet(view,q.day,q.places,canRead?readHousehold:null,canRead?readTraveller:null,initial);
+   if(initial){summary.scrollIntoView?.({block:'start'});initial=null}
+  }catch{
+   if(token===revision&&detail.isConnected)view.textContent='街面回放暂不可用。';
+  }
+ };
+ if(initial)detail.open=true;
+ return ()=>{revision++;dispose?.();dispose=null};
+}
+function showOpeningJob(doc,node,r,p,ext){
+ const a=r.openingOccupation,q=p.initialOccupation,extra=r.unifiedGeneratedAdmission?.resident;
+ // Legacy responses may lack adultQualification. The title and workplace
+ // must obey the same checks, including suppression by the server.
+ if(extra?.admissionSource==='append-only-tranche-v1'&&!ext)return;
+ if(p.materialized||ext?.materialized||p.current?.occupation||r.adultQualification?.adult===false)return;
+ for(const person of [p,extra]){
+  const history=person?.historicalC38Identity;
+  if(history?.ageConflict||history?.qualification?.adultAgeGateSatisfied===false||
+     nat(person?.current?.age)&&person.current.age<18)return;
+ }
+ if(q.status==='unclassified'&&a===null){
+  add(doc,node,'p','开局模型未分类，不能据此判定失业。');
+  return;
+ }
+ if(a?.source!=='world63-pop-index-v1'||a.modelOnly!==true||a.actualAssignment!==false||
+    a.ordinal!==p.ordinal||a.district!==p.baselineDistrict||q.status!=='model-employed'||
+    a.sector!==q.sector||a.role!==q.role||a.title!==q.roleTitle||!nat(a.post)||!a.post||
+    ![a.title,a.positionTitle??a.title,a.duty,a.unit].every(v=>typeof v==='string'&&v.trim()&&v.length<96))return;
+ add(doc,node,'p','初始模型职业：'+a.title);
+ add(doc,node,'p','开局模型单位 · '+a.unit+' · 第 '+text(a.post)+' 个在编岗位');
+ add(doc,node,'p','岗位任务 · '+(a.positionTitle??a.title)+' · '+a.duty);
+ add(doc,node,'small','这里只显示开局分配。当前工作、出勤和工资以正式记录为准。');
+}
 function validFormal(r){
  const p=r?.formal?.players,n=r?.formal?.npcs,e=r?.formal?.employers;
  return epoch(r)&&r.schema==='world63-formal-pop-registry-v1'&&r.source==='official-society-entities-snapshot'&&r.readOnly===true&&r.model?.population===25000000&&r.model.addedPopulation===0&&
@@ -67,9 +206,10 @@ export function mountFormalPopulationPanel(host,{guard=()=>true,endpoint='/api/w
  const district=add(doc,detail,'select');district.setAttribute('aria-label','按地区查询人口');district.style.cssText='width:100%;min-width:0;min-height:2.75rem;box-sizing:border-box';
  add(doc,district,'option','选择地区…').value='';
  const lookup=add(doc,detail,'div');lookup.setAttribute('aria-live','polite');
- let snapshot,searchRequest,pending=false,loaded=false;
+ let snapshot,searchRequest,clearStreet,pending=false,loaded=false;
  const active=()=>detail.isConnected&&detail.open&&!doc.hidden&&guard();
  const reset=()=>{
+  clearStreet?.();clearStreet=null;
   snapshot?.abort();searchRequest?.abort();pending=false;loaded=false;
   summary.replaceChildren();lookup.replaceChildren();inp.value='';pnInput.value='';
   pnForm.hidden=true;pnForm.style.display='none';
@@ -82,6 +222,7 @@ export function mountFormalPopulationPanel(host,{guard=()=>true,endpoint='/api/w
  };
  const beginSearch=()=>{
   if(!active()){reset();return null}
+  clearStreet?.();clearStreet=null;
   searchRequest?.abort();lookup.replaceChildren();searchRequest=new AbortController();
   return searchRequest.signal;
  };
@@ -102,6 +243,12 @@ export function mountFormalPopulationPanel(host,{guard=()=>true,endpoint='/api/w
   add(doc,node,'h4','生成基础人口 · '+r.worldVersion+' 版');
   metrics(doc,node,[['生成基础总人口',r.index.population],['稳定个体编号容量',r.index.nationalOrdinalLast??r.index.population],['城市',r.index.cityCount],['地区',r.index.districtCount]]);
   add(doc,node,'small','2,500万冻结编号是所有模型人口的稳定引用；正式准入是独立层，不能与基础人口相加，也不等于资产、工资或实际到岗。');
+  showOpening(doc,node,r);
+  if(showDailyLife(doc,node,r))modelFinder(doc,node,r,(id,target)=>{
+   if(!active())return;
+   district.value=id;
+   return loadDistrict(target);
+  });
   if(validAdmission(r.formalGeneratedAdmission)){
    const a=r.formalGeneratedAdmission;
    add(doc,node,'h4','首批正式范围准入');
@@ -160,7 +307,7 @@ export function mountFormalPopulationPanel(host,{guard=()=>true,endpoint='/api/w
    if(!validNumber(r,n)){lookup.textContent='人口编号暂不可核验。';return}
    const p=r.resident,ext=validAppendResident(r,n);lookup.replaceChildren();add(doc,lookup,'h4',(admitted(p)||ext?.formalRangeAdmitted?'正式准入生成NPC · ':'生成基础人口 · ')+p.ordinal);
    add(doc,lookup,'p','稳定身份引用：'+p.populationReference);add(doc,lookup,'p','基准地区：'+p.baselineDistrict);
-   add(doc,lookup,'p','初始模型职业：'+(p.initialOccupation.roleTitle??'未分类'));
+   showOpeningJob(doc,lookup,r,p,ext);
    add(doc,lookup,'p','模型家庭：'+p.household.modelSize+'人；本人位置 '+(p.household.position+1)+'。正式亲缘、实际住址和权属尚未核证。');
    if(admitted(p)){
     add(doc,lookup,'p','正式 CID：'+p.registeredCid+' · 第'+p.registeredGeneration+'代');
@@ -173,8 +320,8 @@ export function mountFormalPopulationPanel(host,{guard=()=>true,endpoint='/api/w
     add(doc,lookup,'small','实际年龄、资产和权属仅在对应权威事件有记录时确认；模型职业及家庭不是已发生事实。');
    }else if(ext){
     if(ext.formalRangeAdmitted)add(doc,lookup,'p','正式 CID：'+ext.registeredCid+' · 第'+ext.registeredGeneration+'代');
-    add(doc,lookup,'p',ext.materialized?'新增范围身份已有稀疏权威状态。':ext.materializationOpen?'新增正式范围已准入，尚未发生需物化的实际业务。':'身份编号保留，新增范围已暂停新物化。');
-    add(doc,lookup,'small','实际任职、居住、到岗与资产：未知；仅在所对应实际事件核证时显示。');
+    add(doc,lookup,'p',ext.materialized?'该居民已有正式状态记录。':ext.materializationOpen?'新增正式范围已准入，尚未发生需物化的实际业务。':'身份编号保留，新增范围已暂停新物化。');
+    add(doc,lookup,'small','本次查询未提供实际岗位与出勤明细，不能据此判定失业或缺勤。住所和资产也未在此列出。');
    }else add(doc,lookup,'small','当前实际任职、居住、到岗与资产：未知。该模型编号尚未获得可核证正式 CID。');
    const h=ext?.historicalC38Identity??p.historicalC38Identity,identity=ext??p;
    if(validHistoricalResident(h,identity,r.historicalC38Allocation)){
@@ -193,7 +340,7 @@ export function mountFormalPopulationPanel(host,{guard=()=>true,endpoint='/api/w
   if(!/^[1-9][0-9]{0,7}$/.test(v)||n>25000000){lookup.textContent='请输入 1 至 25000000 的整数编号。';return}
   lookup.textContent='正在查询稳定人口编号…';
   try{
-   const r=(await get(signal,'occupation-population-index',{resident:v}))?.populationIndex;if(!current(signal))return;
+   const r=(await get(signal,'occupation-population-index',{resident:v,opening:'1'}))?.populationIndex;if(!current(signal))return;
    renderResident(r,n);
   }catch{if(current(signal))lookup.textContent='编号查询失败，请重试。';}
  };
@@ -208,17 +355,55 @@ export function mountFormalPopulationPanel(host,{guard=()=>true,endpoint='/api/w
    renderResident(r,r.resident.ordinal);
   }catch{if(current(signal))lookup.textContent='历史PN查询失败。';}
  };
-  district.onchange=async()=>{
+ const loadDistrict=async target=>{
   const signal=beginSearch(),v=district.value;if(!signal||!v)return;lookup.textContent='正在查询地区统计…';
   try{const r=(await get(signal,'occupation-population-index',{district:v}))?.populationIndex;
    if(!current(signal))return;
    if(!validIndex(r)||r.district?.district!==v||!nat(r.district.population)){lookup.textContent='地区统计暂不可核验。';return}
    lookup.replaceChildren();add(doc,lookup,'h4',v+' · 基准人口');metrics(doc,lookup,[['人口',r.district.population]]);
+   showOpening(doc,lookup,r,v);
+   const queryFamily=async(place,fields,request)=>{
+    if(!current(signal)||request.aborted)return null;
+    const day=r.modelDay.day;
+    const reply=await get(request,'occupation-population-index',{district:v,modelPlace:place,modelDay:String(day),...fields});
+    if(!current(signal)||request.aborted||district.value!==v)return null;
+    const answer=reply?.populationIndex,m=answer?.modelDay;
+    if(!validIndex(answer)||answer.district?.district!==v||answer.epochId!==r.epochId||answer.epochAt!==r.epochAt||
+      answer.worldVersion<r.worldVersion||m?.source!==r.modelDay.source||m.modelOnly!==true||m.actualAssignment!==false||
+      m.district!==v||m.day!==day||m.through!==r.modelDay.through||typeof m.seal!=='string'||
+      m.seal!==r.modelDay.seal||m.household?.modelOnly!==true)return null;
+    if(fields.modelGroup&&(m.journey?.group!==fields.modelGroup||m.journey.minute!==Number(fields.modelMinute)||
+      m.journey.after!==Number(fields.modelAfter)))return null;
+    return m.household;
+   };
+   const family=(place,local,request)=>queryFamily(place,{modelResident:String(local)},request);
+   const traveller=({place,group,minute,after,signal})=>queryFamily(place,
+    {modelGroup:group,modelMinute:String(minute),modelAfter:String(after)},signal);
+   let initial=null;
+   if(target){
+    const m=r.modelDay;
+    if(m?.householdLookup&&m.day===target.day&&m.seal===target.seal&&
+     r.epochId===target.epochId&&r.epochAt===target.epochAt&&Array.isArray(m.places)){
+     let offset=target.offset;
+     for(const p of m.places){
+      if(!nat(p.population)||p.districtId!==v)break;
+      if(offset<p.population){initial={place:p.id,local:offset+1};break}
+      offset-=p.population;
+     }
+    }
+    if(!initial){
+     lookup.textContent='结算日已变更或家庭暂不可查，请刷新全国统计。';
+     lookup.scrollIntoView?.({block:'start'});return;
+    }
+    add(doc,lookup,'h4','全国模拟居民 '+text(target.number)+' · 本地序号 '+text(initial.local));
+   }
+   clearStreet=showDailyLife(doc,lookup,r,v,family,traveller,initial);
    const u=r.unifiedGeneratedAdmission,d=u?.district;if(validUnified(u)&&d?.originDistrict===v&&validUnifiedCounts(d,r.district.population))metrics(doc,lookup,[['正式范围准入（含保留）',d.registeredRangeTotal],['新增范围准入',d.appendRangeAdmitted],['当前允许新物化范围',d.activeRangeTotal],['实际物化',d.rawGeneratedMaterializedRows]]);
    if(validAggregate(r.currentAggregate))metrics(doc,lookup,[['模型就业',r.currentAggregate.employed],['模型求职池',r.currentAggregate.seeking],['未分类',r.currentAggregate.unclassified]]);
    else add(doc,lookup,'small','现行就业模型暂不可核验。');
   }catch{if(current(signal))lookup.textContent='地区查询失败，请重试。';}
  };
+ district.onchange=()=>loadDistrict(null);
  return detail;
 }
 

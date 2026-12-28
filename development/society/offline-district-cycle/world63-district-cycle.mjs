@@ -1,5 +1,7 @@
 // Isolated projection of a fixed, explicitly scoped set of districts. The
 // caller owns family changes. Only a fresh opening snapshot can start a shift.
+import {createWorkdays,openWorkdays,workdayObserver,settleMeals,workdayReport,walkMs}
+ from './world63-household-workday.mjs';
 import {shiftMs} from '../../../site/city2d-jobs.js';
 import {projectFamilyActivity} from './world63-family-lifecycle-activity.mjs';
 import {advancePassengerSchedule} from './world63-passenger-flow-schedule.mjs';
@@ -39,7 +41,7 @@ function consistent(s){
 // coverage is a scenario survey, not a count inferred from occupied homes.
 // A district's households can share a store with another district in the city.
 // Every freight endpoint must have a district, even outside the home city.
-export function createDistrictCycle({passengers,freight,depots,coverage,locations}){
+export function createDistrictCycle({passengers,freight,depots,coverage,locations,employment}){
  const places=new Map(),cities=new Set();
  check(depots.length>0,'no depots');
  for(const depot of depots){
@@ -65,8 +67,12 @@ export function createDistrictCycle({passengers,freight,depots,coverage,location
    pool.accounts.push({district:id,requested:0,shortage:0});
   }
  }
+ const workdays=employment&&createWorkdays(employment);
+ if(workdays)for(const {contract:{counter}} of workdays.workers){
+  if(counter)check(Object.hasOwn(food,counter.door),'unserved counter');
+ }
  return consistent(structuredClone({scope,formal:false,nowMs:freight.now,passengers,freight,
-  depots,coverage,locations,food,active:null,last:null,source:null,meals:null}));
+  ...(workdays?{workdays}:{}),depots,coverage,locations,food,active:null,last:null,source:null,meals:null}));
 }
 
 // Share each unit actually issued at a store among its districts in turn.
@@ -90,10 +96,21 @@ function issue(food,previous,freight){
 
 function openShift(s,{family,bindings,privateCarCids,busyCids,output=[],cities={},alarmCounters={}}){
  const worldMs=s.nowMs,endMs=worldMs+shiftMs;
+ const unavailable=new Set([...(privateCarCids??[]),...(busyCids??[])]);
+ let returns=[];
+ if(s.workdays){
+  const opened=openWorkdays(s.workdays,family,worldMs,endMs,unavailable,bindings??[]);
+  s={...s,workdays:opened.workdays};
+  bindings=opened.bindings;
+  returns=opened.returns;
+ }
  const activity=projectFamilyActivity(family,{worldMs,endMs,bindings,privateCarCids,busyCids});
+ if(returns.length){
+  activity.arrivals.push(...returns);
+  activity.arrivals.sort((a,b)=>a.atMs-b.atMs||(a.id<b.id?-1:1));
+ }
  // Filtering new arrivals alone would still allow a commuter already in
  // a queue or a vehicle at a shift boundary to start a second journey.
- const unavailable=new Set([...(privateCarCids??[]),...(busyCids??[])]);
  if(unavailable.size){
   const available=p=>p.cid==null||!unavailable.has(p.cid);
   const flow=s.passengers.flow;
@@ -109,15 +126,42 @@ function openShift(s,{family,bindings,privateCarCids,busyCids,output=[],cities={
  // Daily baskets follow the person across moves. A birth can add a new unit
  // mid-day. An outstanding order stays at the original shop until fulfilled.
  const covered=new Set(s.meals?.day===activity.mealDay?s.meals.people:[]);
+ const wallets=new Map(s.workdays?.wallets.map(a=>[a.household,a]));
+ const travelling=new Set([...unavailable,...activity.arrivals.map(b=>b.cid),
+  ...s.passengers.flow.waiting.map(p=>p.cid),...s.passengers.flow.vehicles.flatMap(v=>v.riders.map(p=>p.cid))]);
+ for(const p of s.workdays?.workers??[])if(p.phase!=='home')travelling.add(p.contract.cid);
+ for(const a of wallets.values()){
+  a.residentBuyer=false;
+  // Restore the original catchment from older single-district checkpoints
+  // before updating the household’s current address.
+  a.pending??=a.needs?[{district:a.district,units:a.needs}]:[];
+ }
  const orders=new Map(),food=structuredClone(s.food);
  for(const h of family.households){
   const door=s.coverage[h.district]?.door;
   check(door&&Object.hasOwn(s.coverage,h.district),'no food catchment');
   const account=food[door].accounts.find(row=>row.district===h.district);
+  let wallet=wallets.get(h.householdId);
+  if(s.workdays){
+   if(!wallet){
+    wallet={household:h.householdId,cash:0,needs:0,consumed:0,pending:[]};
+    s.workdays.wallets.push(wallet);
+    wallets.set(h.householdId,wallet);
+   }
+   wallet.district=h.district;
+   wallet.residentBuyer=h.members.some(m=>m.homeId===h.homeId&&m.age>=18&&m.lifeState==='active'&&
+    !m.occupation&&!travelling.has(m.cid));
+  }
   for(const m of h.members){
    const token=JSON.stringify([m.cid,m.ordinal,m.generation]);
    if(covered.has(token))continue;
    covered.add(token);
+   if(wallet){
+    let order=wallet.pending.find(o=>o.district===h.district);
+    if(!order){order={district:h.district,units:0};wallet.pending.push(order)}
+    order.units++;
+    wallet.needs++;
+   }
    account.requested++;
    account.shortage++;
    orders.set(door,(orders.get(door)??0)+1);
@@ -185,10 +229,13 @@ export function advanceDistrictCycle(previous,{nowMs,opening},cross){
  check(nowMs<=a.endMs,'missing intermediate family snapshot');
  if(previous.active&&nowMs===previous.nowMs)return previous;
  const arrivals=a.arrivals.filter(r=>r.atMs<=nowMs);
- const passengers=advancePassengerSchedule(s.passengers,{cross,nowMs,arrivals,population:a.population});
+ const workdays=s.workdays&&structuredClone(s.workdays);
+ const passengers=advancePassengerSchedule(s.passengers,{cross,nowMs,arrivals,population:a.population},
+  workdays&&workdayObserver(workdays));
  const freight=advanceSupplyChain(s.freight,{now:nowMs});
  const food=issue(structuredClone(s.food),s.freight,freight);
- const next={...s,nowMs,passengers,freight,food,active:{...a,arrivals:a.arrivals.slice(arrivals.length)}};
+ if(workdays&&nowMs===a.endMs)settleMeals(workdays,food,nowMs);
+ const next={...s,...(workdays?{workdays}:{}),nowMs,passengers,freight,food,active:{...a,arrivals:a.arrivals.slice(arrivals.length)}};
  return consistent(nowMs===a.endMs?closeShift(next):next);
 }
 
@@ -197,6 +244,9 @@ export function advanceDistrictCycle(previous,{nowMs,opening},cross){
 export function districtCycleScene(s,filter){
  consistent(s);
  return {scope,formal:false,nowMs:s.nowMs,passengers:passengerScene(s.passengers.flow,filter),
+  ...(s.workdays?{arrivals:s.workdays.workers.map(p=>p.resident&&p.arrival)
+   .filter(r=>r&&s.nowMs-r.atMs<walkMs&&(!filter?.stops||filter.stops.includes(r.stop)))
+   .slice(0,filter?.limit??48).map(r=>({...r}))}:{}),
   traffic:supplyChainTraffic(s.freight)};
 }
 
@@ -205,6 +255,7 @@ export function districtCycleReport(s){
  const f=s.passengers.flow,{requested,fulfilled,shortage,inTransit}=checkSupplyChain(s.freight);
  const rows=s.depots.flatMap(d=>d.states).filter(r=>r.last);
  return {scope,formal:false,nowMs:s.nowMs,completedThrough:s.depots[0].throughMs,
+  ...(s.workdays?{workday:workdayReport(s.workdays)}:{}),
   population:s.active?.population??s.last?.population??null,
   entered:f.entered,waiting:sum(f.waiting,'count'),riding:sum(f.vehicles,'load'),
   completed:f.completed,leftBehind:f.leftBehind,requested,fulfilled,shortage,inTransit,

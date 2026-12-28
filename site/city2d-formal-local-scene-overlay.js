@@ -1,3 +1,4 @@
+import {workdaySnapshot,addWorkdayWalker} from './city2d-workday-street.js';
 import {sampleFormalVisualPlan} from './city2d-formal-local-scene-render.js?v=formal-committed-scene-density-v2';
 import {createCommittedSceneDensityBudget,COMMITTED_DENSITY_MODE,DENSE_PLAN_LIMIT} from './city2d-committed-scene-density.js?v=committed-density-v1';
 const path='/api/world/world63/society?feed=formal-local-scene';
@@ -48,7 +49,10 @@ export function createFormalLocalSceneOverlay({fetcher=(...args)=>fetch(...args)
     if(ticket!==serial||!same(request,current))return;
     const reason=http?'http-'+http:rejectReason(p,request);
     const shape=isExtra?p?.sceneLayer==='committed'&&p.sceneDensityMode===COMMITTED_DENSITY_MODE&&p.modelPlans.every(x=>x.committedRoutine?.source==='formal-committed-routine-visual-v1'):p?.sceneLayer!=='committed';
-    if(!reason&&shape&&Math.hypot(p.viewport.x-current.x,p.viewport.y-current.y)<=1000){for(const plan of p.modelPlans){if(Array.isArray(plan.pathPoints)){for(const pt of plan.pathPoints)if(Array.isArray(pt))Object.freeze(pt);Object.freeze(plan.pathPoints)}Object.freeze(plan)}which.snapshot={payload:p,context:request,until:now()+12000};which.unavailable=false;which.diagnostic='ready'}
+    if(!reason&&shape&&Math.hypot(p.viewport.x-current.x,p.viewport.y-current.y)<=1000){for(const plan of p.modelPlans){if(Array.isArray(plan.pathPoints)){for(const pt of plan.pathPoints)if(Array.isArray(pt))Object.freeze(pt);Object.freeze(plan.pathPoints)}Object.freeze(plan)}
+     const walk=!isExtra&&workdaySnapshot(p,stamp);
+     if(walk&&walk.until>now())which.nextAt=Math.min(which.nextAt,stamp+1250);
+     which.snapshot={payload:p,context:request,walk,until:now()+12000};which.unavailable=false;which.diagnostic='ready'}
     else handleFailure(reason??(shape?'viewport-mismatch':'layer-shape-mismatch'));
   }).catch(()=>handleFailure(timedOut?'request-timeout':'transport-or-json-unavailable')).finally(()=>{clearTimeout(alarm);which.pending=false;which.controller=null});
  }
@@ -77,6 +81,7 @@ export function createFormalLocalSceneOverlay({fetcher=(...args)=>fetch(...args)
    const clock={...packet.scope,worldMs:Math.floor(Math.max(c.worldMs,packet.scope.worldMs??c.worldMs)),worldVersion:Math.max(c.worldVersion,packet.scope.worldVersion)};
    for(const plan of packet.modelPlans){const q=sampleFormalVisualPlan(plan,clock);if(q&&!seen.has(q.registeredCid)&&Math.hypot(q.x-c.x,q.y-c.y)<=1500){seen.add(q.registeredCid);result.push(q)}}
   }
+  if(!extra)addWorkdayWalker(result,base.snapshot?.walk,stamp,c,p.scope);
   const dense=!!extra||p.sceneDensityMode===COMMITTED_DENSITY_MODE;const selected=density.select(result,{x:c.x,y:c.y,viewportWidth:input.viewportWidth,viewportHeight:input.viewportHeight,stamp,dense});if(dense)density.observeRenderCost(now()-stamp);return selected;
  },observeRenderCost:ms=>density.observeRenderCost(ms),clear,status:()=>{const plans=[...new Map(packets().flatMap(x=>x.modelPlans).map(x=>[x.registeredCid,x])).values()];return {...density.status(),active:!!current,pending:base.pending,ready:!!base.snapshot,unavailable:base.unavailable,diagnostic:base.diagnostic,committedPending:committed.pending,committedDiagnostic:committed.diagnostic,plans:plans.length,appendPlans:plans.filter(x=>x.admissionRange==='append').length,committedPlans:plans.filter(x=>x.committedRoutine?.source==='formal-committed-routine-visual-v1').length,rangeKnown:!!base.snapshot&&plans.every(x=>x.admissionRange==='append'||x.admissionRange==='first-batch')}}};
 

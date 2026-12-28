@@ -1,0 +1,222 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
+import {readFileSync} from 'node:fs';
+import {guest,sandbox} from './preview.mjs';
+import {create,act} from './model.mjs';
+import {writeState} from './storage.mjs';
+import {lifeFamilyMode} from './world63-national-life-family.mjs';
+import {lifeReportMode,lifeNamespace} from './world63-national-life-report.mjs';
+import {world63OwnerEntry} from './world63-owner-entry.mjs';
+
+test('signed population panel shows occupied opening slots before any hiring and keeps the current ledger separate',
+ {skip:!process.env.PLAYWRIGHT_MODULE||!process.env.STREET_CHROMIUM},async t=>{
+ const {chromium}=await import(process.env.PLAYWRIGHT_MODULE);
+ const env=sandbox(),{db}=env;
+ t.after(()=>db.close());
+ const {id,token}=await guest(db);
+ const now=1700000000000,epochId='national-initial-world.formal.v2';
+ const body=process.env.NATIONAL_LIFE_REPORT?readFileSync(process.env.NATIONAL_LIFE_REPORT):null;
+ const objects=body?JSON.parse(body):null;
+ const samples=objects?JSON.parse(readFileSync(process.env.NATIONAL_LIFE_REPORT+'.families.json')):[];
+ const calls=[];
+ const published=objects?JSON.parse(Object.entries(objects).find(([key])=>key.endsWith('/reports/1'))[1]):null;
+ const epochAt=published?.epochAt??now-1000;
+ db.prepare('INSERT INTO society_world VALUES(1,1,?)').run(JSON.stringify({now,format:2}));
+ db.prepare('INSERT INTO society_receipts VALUES(?,?,?,?,?,?)').run('',epochId,'initial-national-world',0,2,epochAt);
+ const state=create(now);
+ act(state,id,{type:'shop',firm:6,price:18});
+ await env.XILE_DB.batch(writeState(env.XILE_DB,state,7));
+ Object.assign(env,{SOCIETY:'enabled',WORLD63_OWNER_ROLLOUT:'owner-approved-v1',
+  WORLD_CLOCK:{fetch:()=>Response.json({worldMs:now+1000,rate:50,revision:2})}});
+ const reads=[];
+ if(published)Object.assign(env,{WORLD63_DUAL_PHASE:'cutover-v1',
+  WORLD_CLOCK:{fetch:()=>Response.json({protocol:'world63-dual-phase-v1',worldMs:now+1000,motionMs:now+1000,rate:1.5,revision:2,paused:false})},
+  WORLD63_NATIONAL_LIFE_HOUSEHOLDS:lifeFamilyMode,
+  WORLD63_NATIONAL_LIFE_READER:{readHousehold:async q=>{
+   calls.push(q);
+   return samples.find(s=>Object.keys(q).every(k=>s.query[k]===q[k]))?.answer??null;
+  }},
+  WORLD63_NATIONAL_LIFE_SOURCE:published.root,WORLD63_NATIONAL_LIFE_VIEW:lifeReportMode,
+  WORLD63_NATIONAL_LIFE_ARCHIVE:{get:async key=>{
+   reads.push(key);
+   if(!Object.hasOwn(objects,key))return null;
+   const body=Buffer.from(objects[key]);
+   const customMetadata={digest:createHash('sha256').update(body).digest('hex')};
+   return {size:body.length,customMetadata,arrayBuffer:()=>new Uint8Array(body).buffer};
+  }}});
+ const app=world63OwnerEntry({}),origin='https://opening.invalid';
+ const source=readFileSync(new URL('../../site/city2d-formal-population-panel.js',import.meta.url),'utf8');
+ const before=db.prepare('SELECT total_changes() n').get().n;
+ const motion=readFileSync(new URL('../../site/city2d-national-life-motion.js',import.meta.url),'utf8');
+ const street=readFileSync(new URL('../../site/city2d-national-life-street.js',import.meta.url),'utf8');
+ const views=objects?Object.entries(objects).filter(([k])=>k.includes('/street/')).map(([,v])=>JSON.parse(v)):[];
+ const browser=await chromium.launch({executablePath:process.env.STREET_CHROMIUM,headless:true});
+ t.after(()=>browser.close());
+ for(const width of [390,1280]){
+  const page=await browser.newPage({viewport:{width,height:844}});
+  const errors=[];
+  page.on('pageerror',e=>errors.push(e.message));
+  await page.route('**/*',async route=>{
+   const request=route.request(),url=new URL(request.url());
+   if(url.origin!==origin)return route.abort();
+   if(url.pathname==='/')return route.fulfill({contentType:'text/html;charset=utf-8',
+     body:'<main></main><script type="module">import {mountFormalPopulationPanel} from "/panel.js";mountFormalPopulationPanel(document.querySelector("main"))</script>'});
+   if(url.pathname==='/city2d-national-life-motion.js')return route.fulfill({contentType:'text/javascript;charset=utf-8',body:motion});
+   if(url.pathname==='/city2d-national-life-street.js')return route.fulfill({contentType:'text/javascript;charset=utf-8',body:street});
+   if(url.pathname==='/panel.js')return route.fulfill({contentType:'text/javascript;charset=utf-8',body:source});
+   if(url.pathname!=='/api/world/world63/society'||request.method()!=='GET')return route.abort();
+   const res=await app.fetch(new Request(url,{headers:{Cookie:'__Host-xile_session='+token,
+    'X-Xile-Map-Mode':request.headers()['x-xile-map-mode']}}),env);
+   return route.fulfill({status:res.status,body:await res.text(),contentType:'application/json'});
+  });
+  await page.goto(origin);
+  await page.getByText('全国人口与编号查询',{exact:true}).click();
+  await page.getByText('开局已有工作',{exact:true}).waitFor({timeout:5000});
+  const n=await page.locator('dl').filter({hasText:'开局已有工作'}).innerText();
+  assert.match(n,/11,791,445/);assert.match(n,/887,518/);
+  if(published){
+   await page.getByText('全国生活模拟 · 第 1 天',{exact:true}).waitFor({timeout:5000});
+   if(published.totals.paidShifts!==undefined){
+    await page.getByText('职业变化与家庭消费',{exact:true}).click();
+    const extended=await page.locator('dl').filter({hasText:'获薪班次'}).innerText();
+    assert.ok(extended.includes(published.totals.paidShifts.toLocaleString('zh-CN'))&&
+     extended.includes(published.totals.unaffordable.toLocaleString('zh-CN')));
+   }
+   const section=await page.locator('dl').filter({hasText:'当天出勤'}).innerText();
+   for(const k of ['worked','shoppers','spent','hungry'])
+    assert.ok(section.includes(published.totals[k].toLocaleString('zh-CN')),k);
+  }
+  await page.getByText('查看 12 个行业的开局就业和空缺').click();
+  assert.equal(await page.locator('p').filter({hasText:/已就业 .* 人 · 空缺/}).count(),12);
+  await page.getByLabel('人口编号',{exact:true}).fill('1');
+  await page.getByText('查询编号',{exact:true}).click();
+  await page.getByText(/开局模型单位/).waitFor({timeout:5000});
+  assert.match(await page.locator('main').innerText(),/岗位任务 · 窗口办事员/);
+  await page.getByLabel('按地区查询人口').selectOption({index:1});
+  await page.getByText('本区开局就业模型').waitFor({timeout:5000});
+  if(published){
+   await page.getByText('本区生活模拟 · 第 1 天',{exact:true}).waitFor({timeout:5000});
+   const local=await page.locator('dl').filter({hasText:'当天出勤'}).last().innerText();
+   assert.ok(local.includes(published.rows[0].worked.toLocaleString('zh-CN')));
+   assert.equal(views.length,3);
+   for(const [i,view] of views.slice(0,2).entries()){
+    if(i)await page.getByLabel('按地区查询人口').selectOption(view.district);
+    const streetLink=page.getByText('查看本区 '+view.places.length+' 个聚居点的街面回放',{exact:true});
+    await streetLink.click({timeout:6000});
+    const control=k=>page.locator('[data-life-street] [data-street="'+k+'"]');
+    const select=control('place'),minute=control('minute'),scene=control('scene');
+    await select.waitFor({timeout:5000});
+    assert.equal(await select.locator('option').count(),view.places.length);
+    await select.selectOption(view.places.at(-1).id);
+    assert.ok((await control('daily').innerText()).includes(view.places.at(-1).shoppers.toLocaleString('zh-CN')));
+    const main=view.places.find(p=>p.busRiders);
+    await select.selectOption(main.id);
+    await minute.fill('0');
+    const night=await scene.evaluate(c=>c.toDataURL());
+    for(const move of ['out','back','shop','bus']){
+     assert.equal(await control(move).isEnabled(),true,move);
+     await control(move).click();
+     const time=Number(await minute.inputValue());
+     const counts=await scene.getAttribute('aria-label');
+     assert.ok(time>0&&time<1440&&counts.length>30);
+     if(move==='shop')assert.ok(time>=1080);
+     if(move==='bus')assert.match(counts,/乘车[1-9]/);
+    }
+    assert.notEqual(await scene.evaluate(c=>c.toDataURL()),night);
+    const riders=samples.filter(s=>s.query.place===main.id&&s.query.group?.startsWith('ride:bus:'));
+    assert.equal(riders.length,2);
+    const [first,second]=riders;
+    await minute.fill(String(first.query.minute));
+    await control('group').selectOption(first.query.group);
+    if(i){
+     // The outbound bus is at its boarding stop in the first minute.
+     const position=await scene.evaluate(c=>({x:c.clientWidth*(.155+.25*.69),
+      y:c.clientHeight*.96-17*Math.min(1.3,c.clientWidth/410,c.clientHeight/207)}));
+     await scene.click({position});
+    }else await scene.press('Enter');
+    await control('budget').waitFor({timeout:6000});
+    assert.equal(await control('resident').inputValue(),String(first.answer.family.local));
+    assert.match(await control('following').innerText(),/乘车/);
+    await control('next-traveller').click();
+    await page.locator('[data-street="member"][data-selected="true"][data-local="'+second.answer.family.local+'"]').waitFor({timeout:6000});
+    assert.equal(await control('resident').inputValue(),String(second.answer.family.local));
+    const selectedCard=page.locator('[data-street="member"][data-selected="true"]');
+    await selectedCard.locator('[data-street="segment"]').filter({hasText:'在岗'}).first().click();
+    assert.match(await control('following').innerText(),/在岗/);
+    assert.equal(await control('next-traveller').isVisible(),false);
+    await control('close').click();
+    const selected=samples.find(s=>s.query.place===main.id&&s.query.local===main.population).answer.family;
+    await control('resident').fill(String(main.population));
+    await control('lookup').click();
+    await control('budget').waitFor({timeout:6000});
+    assert.equal(await control('member').count(),selected.members.length);
+    assert.equal(await control('next').isDisabled(),true);
+    const text=await control('family').innerText();
+    for(const member of selected.members){
+     if(member.openingOccupation)assert.ok(text.includes(member.openingOccupation));
+     if(member.work){
+      assert.ok(text.includes(member.work.name)&&text.includes(member.work.duty));
+      assert.ok(text.includes('每班 '+member.work.pay+' 联邦币'));
+     }
+    }
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+    if(i&&process.env.NATIONAL_LIFE_SCREEN)
+     await page.locator('[data-life-street]').screenshot({path:process.env.NATIONAL_LIFE_SCREEN+'-family-'+width+'.png'});
+    await control('close').click();
+    await control('resident').fill('1');
+    await control('resident').press('Enter');
+    await control('budget').waitFor({timeout:6000});
+    assert.equal(await control('prev').isDisabled(),true);
+    await control('close').click();
+    assert.equal(await control('member').count(),0);
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+    if(i&&process.env.NATIONAL_LIFE_SCREEN)
+     await page.locator('[data-life-street]').screenshot({path:process.env.NATIONAL_LIFE_SCREEN+'-'+width+'.png'});
+    const at=Number(await minute.inputValue());
+    // An element screenshot can still be restoring scroll when the page is
+    // taller than the phone viewport. Centre the control before tapping it.
+    await control('play').evaluate(p=>p.scrollIntoView({block:'center',behavior:'instant'}));
+    assert.equal(await control('play').getAttribute('aria-pressed'),'false');
+    await control('play').click();
+    assert.equal(await control('play').getAttribute('aria-pressed'),'true');
+    await page.waitForFunction(x=>Number(document.querySelector('[data-street="minute"]').value)!==x,at,{timeout:5000,polling:100});
+    await streetLink.click();
+    await page.locator('[data-life-street]').waitFor({state:'detached',timeout:3000});
+   }
+   const finder=page.getByLabel('全国模拟居民序号',{exact:true});
+   const called=calls.length;
+   await finder.fill('25000001');await finder.press('Enter');
+   await page.getByText('请输入 1 到 25000000 之间的整数。',{exact:true}).waitFor({timeout:3000});
+   assert.equal(calls.length,called);
+   await finder.fill('25000000');await finder.press('Enter');
+   const end=views.at(-1),last=end.places.at(-1);
+   await page.locator('[data-street="budget"]').waitFor({timeout:6000});
+   const selected=page.locator('[data-street="member"][data-selected="true"]');
+   assert.equal(await selected.getAttribute('data-local'),String(last.population));
+   assert.equal(await page.getByLabel('按地区查询人口').inputValue(),end.district);
+   assert.equal(await page.getByLabel('选择聚居点').inputValue(),last.id);
+   assert.equal(await page.locator('[data-street="member"]').count(),4);
+   assert.equal(await page.locator('[data-street="work"]').count(),2);
+   assert.equal(await page.locator('[data-street="next"]').isDisabled(),true);
+   assert.ok((await page.getByText(/全国模拟居民 25,000,000/).innerText()).includes('本地序号'));
+   if(process.env.NATIONAL_LIFE_SCREEN)
+    await page.locator('[data-life-street]').screenshot({path:process.env.NATIONAL_LIFE_SCREEN+'-last-'+width+'.png'});
+  }
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+  assert.deepEqual(errors,[]);
+  await page.close();
+ }
+ if(published){
+  const prefix=lifeNamespace({epochId,epochAt},published.root);
+  const series=['progress','reports/1','national-life/'+published.root+'/1/complete'].map(k=>prefix+k);
+  const last=[...series,prefix+'national-life/'+published.root+'/1/street/'+views.at(-1).district];
+  const one=[...series,...views.slice(0,2).flatMap(v=>{
+   const district=[...series,prefix+'national-life/'+published.root+'/1/street/'+v.district];
+   return [...district,...Array.from({length:4},()=>[...district,prefix+'progress']).flat()];
+  }),...last,...last,prefix+'progress'];
+  assert.equal(calls.length,18);
+  assert.deepEqual(reads,[...one,...one]);
+ }
+ assert.equal(db.prepare('SELECT total_changes() n').get().n,before);
+});

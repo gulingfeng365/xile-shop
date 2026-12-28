@@ -38,6 +38,24 @@ export function scaleOf(row,changes){
  const [extra=0,delta=0]=changes?.[row.key]||[];
  return {units:row.units+extra,slots:row.slots+extra*meanSize[row.sector],workers:row.workers+delta}
 }
+// Invert exactly the same rounded staff prefix as establishment().
+// A model position does not grant an appointment or salary.
+export function establishmentForWorker(key,rank,changes){
+ const row=markets[key];
+ if(!Number.isInteger(key)||!row||!Number.isSafeInteger(rank)||rank<0)return null;
+ const {units,slots,workers}=scaleOf(row,changes);
+ if(![units,slots,workers].every(n=>Number.isSafeInteger(n)&&n>0)||workers>slots||rank>=workers||
+    !Number.isSafeInteger(weight(units)*slots)||!Number.isSafeInteger(slots*workers))return null;
+ const prefix=n=>Math.floor(Math.floor(weight(n)*slots/weight(units))*workers/slots);
+ let lo=0,hi=units;
+ while(lo<hi){
+  const mid=Math.floor((lo+hi)/2);
+  if(prefix(mid+1)<=rank)lo=mid+1;
+  else hi=mid;
+ }
+ const firm=establishment(key,lo,changes),seat=rank-prefix(lo);
+ return firm&&seat>=0&&seat<firm.staff?{firm,seat}:null;
+}
 export function establishment(key,n,changes){
  const row=markets[key];
  if(!Number.isInteger(key)||!row||!Number.isInteger(n)||n<0)return;
