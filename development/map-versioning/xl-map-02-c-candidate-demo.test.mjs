@@ -126,6 +126,15 @@ test('real loopback HTTP + DOM-port candidate demo, auth, 2F door, refresh and s
  const hallReceipt=fresh.getState().cursor.receipt;
  const furnish={...pin,receipt:hallReceipt,selector:selected.doors[3].selector,relative:[44,8,12,12]};
  assert.equal((await send('/furniture-plan',{...furnish,relative:[8,8,12,12]})).status,400);
+ const floorEdit={...furnish,floor:2,expectedRevision:0,requestId:'isolated-floor-r1',operation:'set'};
+ const floorShadow=await (await send('/floor-furniture-edit',floorEdit)).json();assert.equal(floorShadow.editedUnitCount,1);
+ const same=await (await send('/floor-furniture-edit',{...floorEdit,sessionReceipt:floorShadow.sessionReceipt})).json();
+ assert.equal(same.sessionReceipt,floorShadow.sessionReceipt);
+ assert.equal((await send('/floor-furniture-edit',{...floorEdit,sessionReceipt:floorShadow.sessionReceipt,relative:[48,8,12,12]})).status,409);
+ assert.equal((await send('/floor-furniture-read',{...pin,floor:2,sessionReceipt:floorShadow.sessionReceipt},'isolated-B')).status,409);
+ assert.equal((await send('/floor-furniture-read',{...pin,floor:1,sessionReceipt:floorShadow.sessionReceipt})).status,409);
+ const floorRead=await (await send('/floor-furniture-read',{...pin,floor:2,sessionReceipt:floorShadow.sessionReceipt})).json();
+ assert.equal(floorRead.editedUnitCount,1);assert.equal(floorRead.selected,null);
  const furniture=await (await send('/furniture-plan',furnish)).json();assert.equal(furniture.ok,true);assert.equal(furniture.actualFireEgressVerified,null);assert.ok(furniture.shadowReceipt);
  assert.equal((await send('/furniture-revert',{...furnish,shadowReceipt:furniture.shadowReceipt},'isolated-B')).status,409);
  assert.equal((await send('/furniture-revert',{...furnish,selector:selected.doors[2].selector,shadowReceipt:furniture.shadowReceipt})).status,409);
@@ -156,6 +165,7 @@ test('real loopback HTTP + DOM-port candidate demo, auth, 2F door, refresh and s
  assert.ok(handler.metrics().graphHits>0);assert.equal(handler.metrics().graphMisses,2);
  const oldReceipt=done.receipt;registryDigest='isolated-registry-generation-two';
  const newContext=await (await send('/candidate',{})).json();assert.notEqual(newContext.sourcePinDigest,pin.sourcePinDigest);
+ assert.equal((await send('/floor-furniture-read',{graphDigest:newContext.graphDigest,sourcePinDigest:newContext.sourcePinDigest,floor:2,sessionReceipt:floorShadow.sessionReceipt})).status,409);
  assert.equal((await send('/furniture-revert',{...furnish,graphDigest:newContext.graphDigest,sourcePinDigest:newContext.sourcePinDigest,shadowReceipt:furniture.shadowReceipt})).status,409);
  assert.equal((await send('/room-resume',{graphDigest:newContext.graphDigest,sourcePinDigest:newContext.sourcePinDigest,receipt:roomReceipt})).status,409);
  assert.equal((await send('/resume',{graphDigest:newContext.graphDigest,sourcePinDigest:newContext.sourcePinDigest,receipt:oldReceipt})).status,409);
@@ -188,7 +198,7 @@ test('real Chromium desktop/narrow candidate room marker, exact door and refresh
  const http=await listen(handler);t.after(http.close);
  const browser=await chromium.launch({executablePath,headless:true,args:['--no-sandbox']});t.after(()=>browser.close());
  for(const viewport of [{width:1100,height:850},{width:390,height:700}]){
-  const page=await browser.newPage({viewport,extraHTTPHeaders:{'x-isolated-scope':'browser-candidate'}}),errors=[];page.on('pageerror',e=>errors.push(e.message));
+  const page=await browser.newPage({viewport,extraHTTPHeaders:{'x-isolated-scope':'browser-candidate'}}),errors=[];page.setDefaultTimeout(7000);page.on('pageerror',e=>errors.push(e.message));
   try{
    await page.goto(http.base+prefix);
    const click=async(id,pattern)=>{await page.locator('#'+id).click();await page.waitForFunction(p=>document.querySelector('#status').textContent.includes(p),pattern);};
@@ -200,8 +210,15 @@ test('real Chromium desktop/narrow candidate room marker, exact door and refresh
    await page.locator('#furnitureRect').fill('8,8,12,12');
    await click('furniturePlan','候选拒绝：');
    await page.locator('#furnitureRect').fill('44,8,12,12');
-   await click('furniturePlan','候选家具可保原门');assert.equal(await page.locator('#furnitureMarker').isVisible(),true);
-   await click('furnitureRevert','候选家具已回退');assert.equal(await page.locator('#furnitureMarker').isVisible(),false);
+   await click('furniturePlan','1室编辑');assert.equal(await page.locator('#furnitureMarker').isVisible(),true);
+   assert.equal(await page.locator('#doorOverlay button').evaluateAll(bs=>new Set(bs.map(b=>{const r=b.getBoundingClientRect();return r.x+','+r.y;})).size),4);
+   await page.locator('#doorOverlay').getByText('203',{exact:true}).click();await click('startRoute','步 0');await click('advanceRoute','步 1');await click('advanceRoute','步 2');
+   assert.match(await page.locator('#status').textContent(),/203室门/);
+   await click('furniturePlan','2室编辑');assert.equal(await page.locator('#furnitureMarker').isVisible(),true);
+   await page.reload();await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('候选家具已恢复 · 2室编辑')&&!document.querySelector('#furnitureMarker').hidden);
+   await click('furnitureRevert','1室编辑');assert.equal(await page.locator('#furnitureMarker').isVisible(),false);
+   await page.locator('#doorOverlay').getByText('204',{exact:true}).click();await click('startRoute','步 0');await click('advanceRoute','步 1');await click('advanceRoute','步 2');
+   await click('furnitureRevert','0室编辑');assert.equal(await page.locator('#furnitureMarker').isVisible(),false);
    await click('roomStart','candidate-room-door');await click('roomAdvance','candidate-room-opening');
    assert.equal(await page.locator('#walkMarker').isVisible(),true);
    await click('roomAdvance','candidate-bed-approach');
@@ -212,7 +229,7 @@ test('real Chromium desktop/narrow candidate room marker, exact door and refresh
    assert.equal(await page.locator('#walkMarker').isVisible(),false);
    assert.deepEqual(errors,[]);
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
-   console.log({realBrowser:true,viewport,actualBuilding:building,room:'204',candidateMarker:true,roomRefresh:true,returnOriginalMarker:true,formalWrites:0});
-  }finally{await page.close();}
+   console.log({realBrowser:true,viewport,actualBuilding:building,room:'204',candidateMarker:true,twoAdjacentRoomsEditedAndReverted:true,roomRefresh:true,returnOriginalMarker:true,formalWrites:0});
+  }catch(e){console.log('BROWSER_FAILURE',await page.locator('#status').textContent(),await page.locator('#floorSelect').inputValue(),await page.locator('#roomSelect').inputValue());throw e;}finally{await page.close();}
  }
 });
