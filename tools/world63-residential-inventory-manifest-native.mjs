@@ -1,0 +1,16 @@
+import {gunzipSync} from 'node:zlib';import assert from 'node:assert/strict';import {buildAddressOnlyInventoryManifest,verifyAddressOnlyGroupReview,catalogueSha} from '../development/society/world63-residential-inventory-manifest.mjs';
+let rawInput='';for await(const c of process.stdin)rawInput+=c;const x=JSON.parse(rawInput.replace(/[\r\n]/g,''));
+const rawCatalogue=gunzipSync(Buffer.from(x.catalog,'base64')).toString();const args={rawCatalogue,pin:x.pin,geometryProof:x.geometryProof,rightsProof:x.rightsProof};
+const m=await buildAddressOnlyInventoryManifest(args);assert(m);
+assert.equal(m.catalogueUnits,5746);assert.equal(m.approvalPresent,false);assert.equal(m.grantReady,0);assert.equal(m.legalVacancyVerified,0);assert.equal(m.registrationWrites,0);
+assert.equal(await buildAddressOnlyInventoryManifest({...args,rightsProof:{...args.rightsProof,rowsWritten:1}}),null);
+assert.equal(await buildAddressOnlyInventoryManifest({...args,geometryProof:{...args.geometryProof,groups:args.geometryProof.groups.slice(1)}}),null);
+assert.equal(await buildAddressOnlyInventoryManifest({...args,geometryProof:{...args.geometryProof,groups:args.geometryProof.groups.map((g,i)=>i===1?{...g,verified:g.verified-1}:g)}}),null);
+const blocked=new Set(x.rightsProof.groups[0].blocked.map(r=>r[0]));
+const clear=x.first64.filter(r=>r[7]&&!blocked.has(r[0])).map(r=>({homeId:r[0],floorKey:r[1],door:r[2],city:r[3],geometrySha:r[6],sleepingPlacesVerified:r[8],request:{domain:m.domain,basis:m.basis,epochId:x.pin.epochId,epochAt:x.pin.epochAt,worldVersion:x.pin.worldVersion,homeId:r[0],geometrySha:r[6],catalogueProofSha:catalogueSha},legalVacancy:null,approved:false}));
+const current={readOnly:true,scope:'bounded-existing-physical-floor-preflight',pin:x.pin,geometryDigest:m.geometryDigest,offset:0,stats:{scanned:64},clearCandidates:clear,registrationOrAssignmentWrites:0};
+const verified=await verifyAddressOnlyGroupReview(m,0,current);assert.equal(verified.requests.length,clear.length);assert.equal(verified.unsigned,true);
+assert.equal(await verifyAddressOnlyGroupReview(m,0,{...current,pin:{...x.pin,worldVersion:x.pin.worldVersion+1}}),null);
+assert.equal(await verifyAddressOnlyGroupReview(m,0,{...current,clearCandidates:clear.slice(1)}),null);
+assert.equal(await verifyAddressOnlyGroupReview(m,0,{...current,clearCandidates:clear.map((r,i)=>i===0?{...r,request:{...r.request,signature:'spoof'}}:r)}),null);
+console.log(JSON.stringify({manifest:m,nativeReviewTests:'actual full proof/manifest + first64 group recheck, writes/omission/count/pin/group/signature rejection PASS'}));

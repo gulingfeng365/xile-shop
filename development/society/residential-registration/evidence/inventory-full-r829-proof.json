@@ -1,0 +1,742 @@
+{
+  "definition": "complete original #778 public physical geometry and observed rights screen; no legal vacancy/title",
+  "officialVersion": "661c2274-19ae-4721-b5b0-0e11055a42cb",
+  "deployment": "82d00748-5e47-48c1-877d-87912e7db2a2",
+  "geometryFirst64Reused": true,
+  "newGeometryElapsedMs": 161999,
+  "newGeometryGroups": [
+    {
+      "offset": 64,
+      "count": 64,
+      "verified": 64,
+      "sleep": 64
+    },
+    {
+      "offset": 128,
+      "count": 64,
+      "verified": 64,
+      "sleep": 64
+    },
+    {
+      "offset": 192,
+      "count": 64,
+      "verified": 64,
+      "sleep": 64
+    },
+    {
+      "offset": 256,
+      "count": 64,
+      "verified": 64,
+      "sleep": 64
+    },
+    {
+      "offset": 320,
+      "count": 64,
+      "verified": 64,
+      "sleep": 64
+    },
+    {
+      "offset": 384,
+      "count": 64,
+      "verified": 64,
+      "sleep": 64
+    },
+    {
+      "offset": 448,
+      "count": 64,
+      "verified": 64,
+      "sleep": 64
+    },
+    {
+      "offset": 512,
+      "count": 64,
+      "verified": 64,
+      "sleep": 64
+    },
+    {
+      "offset": 576,
+      "count": 64,
+      "verified": 64,
+      "sleep": 64
+    },
+    {
+      "offset": 640,
+      "count": 64,
+      "verified": 64,
+      "sleep": 64
+    },
+    {
+      "offset": 704,
+      "count": 64,
+      "verified": 64,
+      "sleep": 64
+    },
+    {
+      "offset": 768,
+      "count": 64,
+      "verified": 64,
+      "sleep": 64
+    },
+    {
+      "offset": 832,
+      "count": 64,
+      "verified": 64,
+      "sleep": 64
+    },
+    {
+      "offset": 896,
+      "count": 64,
+      "verified": 64,
+      "sleep": 64
+    },
+    {
+      "offset": 960,
+      "count": 64,
+      "verified": 64,
+      "sleep": 64
+    },
+    {
+      "offset": 1024,
+      "count": 64,
+      "verified": 64,
+      "sleep": 64
+    },
+    {
+      "offset": 1088,
+      "count": 64,
+      "verified": 64,
+      "sleep": 64
+    },
+    {
+      "offset": 1152,
+      "count": 64,
+      "verified": 64,
+      "sleep": 64
+    },
+    {
+      "offset": 1216,
+      "count": 64,
+      "verified": 64,
+      "sleep": 64
+    },
+    {
+      "offset": 1280,
+      "count": 64,
+      "verified": 64,
+      "sleep": 64
+    },
+    {
+      "offset": 1344,
+      "count": 64,
+      "verified": 64,
+      "sleep": 64
+    },
+    {
+      "offset": 1408,
+      "count": 64,
+      "verified": 64,
+      "sleep": 64
+    },
+    {
+      "offset": 1472,
+      "count": 64,
+      "verified": 64,
+      "sleep": 64
+    },
+    {
+      "offset": 1536,
+      "count": 64,
+      "verified": 64,
+      "sleep": 64
+    },
+    {
+      "offset": 1600,
+      "count": 64,
+      "verified": 64,
+      "sleep": 64
+    },
+    {
+      "offset": 1664,
+      "count": 64,
+      "verified": 64,
+      "sleep": 64
+    },
+    {
+      "offset": 1728,
+      "count": 64,
+      "verified": 64,
+      "sleep": 64
+    },
+    {
+      "offset": 1792,
+      "count": 64,
+      "verified": 64,
+      "sleep": 64
+    },
+    {
+      "offset": 1856,
+      "count": 64,
+      "verified": 64,
+      "sleep": 64
+    },
+    {
+      "offset": 1920,
+      "count": 64,
+      "verified": 64,
+      "sleep": 64
+    },
+    {
+      "offset": 1984,
+      "count": 64,
+      "verified": 64,
+      "sleep": 64
+    },
+    {
+      "offset": 2048,
+      "count": 64,
+      "verified": 64,
+      "sleep": 64
+    },
+    {
+      "offset": 2112,
+      "count": 64,
+      "verified": 64,
+      "sleep": 64
+    },
+    {
+      "offset": 2176,
+      "count": 64,
+      "verified": 64,
+      "sleep": 64
+    },
+    {
+      "offset": 2240,
+      "count": 64,
+      "verified": 64,
+      "sleep": 64
+    },
+    {
+      "offset": 2304,
+      "count": 64,
+      "verified": 64,
+      "sleep": 64
+    },
+    {
+      "offset": 2368,
+      "count": 64,
+      "verified": 64,
+      "sleep": 64
+    },
+    {
+      "offset": 2432,
+      "count": 64,
+      "verified": 64,
+      "sleep": 64
+    },
+    {
+      "offset": 2496,
+      "count": 64,
+      "verified": 64,
+      "sleep": 64
+    },
+    {
+      "offset": 2560,
+      "count": 64,
+      "verified": 64,
+      "sleep": 64
+    },
+    {
+      "offset": 2624,
+      "count": 64,
+      "verified": 64,
+      "sleep": 64
+    },
+    {
+      "offset": 2688,
+      "count": 64,
+      "verified": 64,
+      "sleep": 64
+    },
+    {
+      "offset": 2752,
+      "count": 64,
+      "verified": 64,
+      "sleep": 64
+    },
+    {
+      "offset": 2816,
+      "count": 64,
+      "verified": 64,
+      "sleep": 64
+    },
+    {
+      "offset": 2880,
+      "count": 64,
+      "verified": 64,
+      "sleep": 64
+    },
+    {
+      "offset": 2944,
+      "count": 64,
+      "verified": 64,
+      "sleep": 64
+    },
+    {
+      "offset": 3008,
+      "count": 64,
+      "verified": 64,
+      "sleep": 64
+    },
+    {
+      "offset": 3072,
+      "count": 64,
+      "verified": 64,
+      "sleep": 64
+    },
+    {
+      "offset": 3136,
+      "count": 64,
+      "verified": 64,
+      "sleep": 64
+    },
+    {
+      "offset": 3200,
+      "count": 64,
+      "verified": 64,
+      "sleep": 64
+    },
+    {
+      "offset": 3264,
+      "count": 64,
+      "verified": 64,
+      "sleep": 64
+    },
+    {
+      "offset": 3328,
+      "count": 64,
+      "verified": 64,
+      "sleep": 64
+    },
+    {
+      "offset": 3392,
+      "count": 64,
+      "verified": 64,
+      "sleep": 64
+    },
+    {
+      "offset": 3456,
+      "count": 64,
+      "verified": 64,
+      "sleep": 64
+    },
+    {
+      "offset": 3520,
+      "count": 64,
+      "verified": 64,
+      "sleep": 64
+    },
+    {
+      "offset": 3584,
+      "count": 64,
+      "verified": 64,
+      "sleep": 64
+    },
+    {
+      "offset": 3648,
+      "count": 64,
+      "verified": 64,
+      "sleep": 64
+    },
+    {
+      "offset": 3712,
+      "count": 64,
+      "verified": 64,
+      "sleep": 64
+    },
+    {
+      "offset": 3776,
+      "count": 64,
+      "verified": 64,
+      "sleep": 64
+    },
+    {
+      "offset": 3840,
+      "count": 64,
+      "verified": 64,
+      "sleep": 64
+    },
+    {
+      "offset": 3904,
+      "count": 64,
+      "verified": 64,
+      "sleep": 64
+    },
+    {
+      "offset": 3968,
+      "count": 64,
+      "verified": 64,
+      "sleep": 64
+    },
+    {
+      "offset": 4032,
+      "count": 64,
+      "verified": 64,
+      "sleep": 64
+    },
+    {
+      "offset": 4096,
+      "count": 64,
+      "verified": 64,
+      "sleep": 64
+    },
+    {
+      "offset": 4160,
+      "count": 64,
+      "verified": 64,
+      "sleep": 64
+    },
+    {
+      "offset": 4224,
+      "count": 64,
+      "verified": 64,
+      "sleep": 64
+    },
+    {
+      "offset": 4288,
+      "count": 64,
+      "verified": 64,
+      "sleep": 64
+    },
+    {
+      "offset": 4352,
+      "count": 64,
+      "verified": 64,
+      "sleep": 64
+    },
+    {
+      "offset": 4416,
+      "count": 64,
+      "verified": 64,
+      "sleep": 64
+    },
+    {
+      "offset": 4480,
+      "count": 64,
+      "verified": 64,
+      "sleep": 64
+    },
+    {
+      "offset": 4544,
+      "count": 64,
+      "verified": 64,
+      "sleep": 64
+    },
+    {
+      "offset": 4608,
+      "count": 64,
+      "verified": 64,
+      "sleep": 64
+    },
+    {
+      "offset": 4672,
+      "count": 64,
+      "verified": 64,
+      "sleep": 64
+    },
+    {
+      "offset": 4736,
+      "count": 64,
+      "verified": 64,
+      "sleep": 64
+    },
+    {
+      "offset": 4800,
+      "count": 64,
+      "verified": 64,
+      "sleep": 64
+    },
+    {
+      "offset": 4864,
+      "count": 64,
+      "verified": 64,
+      "sleep": 64
+    },
+    {
+      "offset": 4928,
+      "count": 64,
+      "verified": 64,
+      "sleep": 64
+    },
+    {
+      "offset": 4992,
+      "count": 64,
+      "verified": 64,
+      "sleep": 64
+    },
+    {
+      "offset": 5056,
+      "count": 64,
+      "verified": 64,
+      "sleep": 64
+    },
+    {
+      "offset": 5120,
+      "count": 64,
+      "verified": 64,
+      "sleep": 64
+    },
+    {
+      "offset": 5184,
+      "count": 64,
+      "verified": 64,
+      "sleep": 64
+    },
+    {
+      "offset": 5248,
+      "count": 64,
+      "verified": 64,
+      "sleep": 64
+    },
+    {
+      "offset": 5312,
+      "count": 64,
+      "verified": 64,
+      "sleep": 64
+    },
+    {
+      "offset": 5376,
+      "count": 64,
+      "verified": 64,
+      "sleep": 64
+    },
+    {
+      "offset": 5440,
+      "count": 64,
+      "verified": 64,
+      "sleep": 64
+    },
+    {
+      "offset": 5504,
+      "count": 64,
+      "verified": 64,
+      "sleep": 64
+    },
+    {
+      "offset": 5568,
+      "count": 64,
+      "verified": 64,
+      "sleep": 64
+    },
+    {
+      "offset": 5632,
+      "count": 64,
+      "verified": 64,
+      "sleep": 64
+    },
+    {
+      "offset": 5696,
+      "count": 50,
+      "verified": 50,
+      "sleep": 50
+    }
+  ],
+  "actualGroupedRightsReads": 12,
+  "groupedRightsReadsRowsWritten": 0,
+  "groupedRightsGroups": [
+    {
+      "offset": 64,
+      "count": 512,
+      "flags": {
+        "registered": 1,
+        "assigned": 1,
+        "changed": 0,
+        "legacy": 0,
+        "typed": 0,
+        "pop": 1
+      },
+      "conflicts": 1,
+      "rowsRead": 22596,
+      "rowsWritten": 0,
+      "sqlDurationMs": 944.7651
+    },
+    {
+      "offset": 576,
+      "count": 512,
+      "flags": {
+        "registered": 0,
+        "assigned": 0,
+        "changed": 0,
+        "legacy": 0,
+        "typed": 0,
+        "pop": 0
+      },
+      "conflicts": 0,
+      "rowsRead": 22594,
+      "rowsWritten": 0,
+      "sqlDurationMs": 785.8129
+    },
+    {
+      "offset": 1088,
+      "count": 512,
+      "flags": {
+        "registered": 0,
+        "assigned": 0,
+        "changed": 0,
+        "legacy": 0,
+        "typed": 0,
+        "pop": 0
+      },
+      "conflicts": 0,
+      "rowsRead": 22594,
+      "rowsWritten": 0,
+      "sqlDurationMs": 747.6632
+    },
+    {
+      "offset": 1600,
+      "count": 512,
+      "flags": {
+        "registered": 0,
+        "assigned": 0,
+        "changed": 0,
+        "legacy": 0,
+        "typed": 0,
+        "pop": 0
+      },
+      "conflicts": 0,
+      "rowsRead": 22594,
+      "rowsWritten": 0,
+      "sqlDurationMs": 758.1915
+    },
+    {
+      "offset": 2112,
+      "count": 512,
+      "flags": {
+        "registered": 0,
+        "assigned": 0,
+        "changed": 0,
+        "legacy": 0,
+        "typed": 0,
+        "pop": 0
+      },
+      "conflicts": 0,
+      "rowsRead": 22594,
+      "rowsWritten": 0,
+      "sqlDurationMs": 807.029
+    },
+    {
+      "offset": 2624,
+      "count": 512,
+      "flags": {
+        "registered": 0,
+        "assigned": 0,
+        "changed": 0,
+        "legacy": 0,
+        "typed": 0,
+        "pop": 0
+      },
+      "conflicts": 0,
+      "rowsRead": 22594,
+      "rowsWritten": 0,
+      "sqlDurationMs": 879.772
+    },
+    {
+      "offset": 3136,
+      "count": 512,
+      "flags": {
+        "registered": 0,
+        "assigned": 0,
+        "changed": 0,
+        "legacy": 0,
+        "typed": 0,
+        "pop": 0
+      },
+      "conflicts": 0,
+      "rowsRead": 22594,
+      "rowsWritten": 0,
+      "sqlDurationMs": 1069.4288
+    },
+    {
+      "offset": 3648,
+      "count": 512,
+      "flags": {
+        "registered": 0,
+        "assigned": 0,
+        "changed": 0,
+        "legacy": 0,
+        "typed": 0,
+        "pop": 0
+      },
+      "conflicts": 0,
+      "rowsRead": 22594,
+      "rowsWritten": 0,
+      "sqlDurationMs": 813.0681
+    },
+    {
+      "offset": 4160,
+      "count": 512,
+      "flags": {
+        "registered": 0,
+        "assigned": 0,
+        "changed": 0,
+        "legacy": 0,
+        "typed": 0,
+        "pop": 0
+      },
+      "conflicts": 0,
+      "rowsRead": 22594,
+      "rowsWritten": 0,
+      "sqlDurationMs": 775.0735
+    },
+    {
+      "offset": 4672,
+      "count": 512,
+      "flags": {
+        "registered": 0,
+        "assigned": 0,
+        "changed": 0,
+        "legacy": 0,
+        "typed": 0,
+        "pop": 0
+      },
+      "conflicts": 0,
+      "rowsRead": 22594,
+      "rowsWritten": 0,
+      "sqlDurationMs": 780.8781
+    },
+    {
+      "offset": 5184,
+      "count": 512,
+      "flags": {
+        "registered": 0,
+        "assigned": 0,
+        "changed": 0,
+        "legacy": 0,
+        "typed": 0,
+        "pop": 0
+      },
+      "conflicts": 0,
+      "rowsRead": 22594,
+      "rowsWritten": 0,
+      "sqlDurationMs": 853.7154
+    },
+    {
+      "offset": 5696,
+      "count": 50,
+      "flags": {
+        "registered": 0,
+        "assigned": 0,
+        "changed": 0,
+        "legacy": 0,
+        "typed": 0,
+        "pop": 0
+      },
+      "conflicts": 0,
+      "rowsRead": 17050,
+      "rowsWritten": 0,
+      "sqlDurationMs": 110.5132
+    }
+  ],
+  "nativeManifestTests": "actual full proof/manifest + first64 group recheck, writes/omission/count/pin/group/signature rejection PASS",
+  "finalWorldAndPublicGeometrySame": true,
+  "manifestSha": "c27eaafd837de64572b0f45d1d4b9befb86370a2162580f6622600400e9f5208"
+}
