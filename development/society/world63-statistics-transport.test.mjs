@@ -1,5 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {readOfflineEventMatrix} from './world63-statistics-events-offline.mjs';
+import {readStatisticsBatch} from './world63-statistics-batches.mjs';
+import {createStatisticsCounter} from './world63-statistics-counter.mjs';
 import {statisticsFixture} from './world63-statistics-fixture.mjs';
 import {readStatisticsCohort} from './world63-statistics-cohort.mjs';
 import {readStatisticsEvents,readStatisticsEventGroups} from './world63-statistics-events.mjs';
@@ -66,6 +69,16 @@ test('an actual passenger is counted once across transfers, and once in each obs
     .map(x=>x.detail).join('\n');
   assert.match(plan,/SEARCH v USING INDEX .*ordinal>\? AND ordinal<\?/);
   assert.doesNotMatch(plan,/SCAN v\b/);
+  const q={section:'population',area:'YD',population:'scheduled',period:'hour'};
+  const part=await readStatisticsBatch(db,{...q,batch:'1'},{clock:{worldMs}});
+  assert.ok(part.ok,part.code);
+  assert.deepEqual(createStatisticsCounter(q)(part.body,part.tag).events,a);
+  sqlite.exec('BEGIN');
+  const offline=await readOfflineEventMatrix(db,scope,scope);
+  assert.equal(offline.scheduled.hour.get(scope.windows[0][2]).car,1);
+  assert.equal(offline.scheduled.day.get(scope.windows[0][2]).car,2);
+  assert.equal(offline.index.hour.get(scope.windows[0][2]).bus,2);
+  sqlite.exec('ROLLBACK');
 });
 
 test('rejects user claims, missing proofs, stale identities, mismatched shifts and duplicate records',async t=>{

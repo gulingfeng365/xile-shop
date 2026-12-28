@@ -193,15 +193,16 @@ export function installStatistics(archive,createCounter) {
     }
     metric('home','登记入住','housed','居住与分房记录匹配');
     metric('work','当前在岗','onDuty','已到岗且在有效班次内');
-    metric('commute','通勤人数',atSettlement?'commuting':'commuted',(atSettlement?'结算时点':unit)+' · 步行上班');
-    metric('walk','出行人数',atSettlement?'moving':'travelled',(atSettlement?'结算时点':unit)+' · 实际步行');
+    const multi=Object.hasOwn(e,'walked');
+    metric('commute','通勤人数',atSettlement?'commuting':'commuted',(atSettlement?'结算时点':unit)+(multi?' · 已核实上班':' · 步行上班'));
+    metric('walk','出行人数',atSettlement?'moving':'travelled',(atSettlement?'结算时点':unit)+(multi?' · 有移动记录':' · 实际步行'));
     const d=node('details','',node('summary','','查看事件依据与覆盖范围'),
       note('每项按 NPC 去重。通勤已计入出行，各项人数可以重叠。0 表示未查到合格记录，横线表示证据不足或数据源尚未接入。地区按初始归属划分。',''),
       note('已核实个人档案 '+people(e.materialized)+'，其中有当前居住记录 '+people(e.recordedHomes)+'。登记入住要求本人、家庭、房间与床位凭证相符，未核实本人是否进入住宅。',''),
       note('有任职记录 '+people(e.appointed)+'，持有效到岗记录 '+people(e.checkedIn)+'。当前在岗还须匹配工作地点与班次，已离岗或下班的人员不计。',''),
-      note('通勤目前只覆盖能与面包店上班行程、工资预留核对的步行。出行只计正式步行回执。原地停留、初始定位、预计路线和车辆行程不计。',''),
-      note('结算时点最后一条记录为步行的有 '+people(e.moving)+'，其中有通勤凭证 '+people(e.commuting)+'。时间窗以结算时点为终点。',''));
-    const limits=div('panelhead coverage',note((atSettlement?'仅计结算时刻最后一条回执为步行的人。':'出行只计时间窗口内有步行回执的人。')+
+      note(multi?'行程须有乘客和实际位移凭证。通勤还须关联工作地点、班次与任命。步行回执另可核对面包店上班行程。':'通勤目前只覆盖能与面包店上班行程、工资预留核对的步行。出行只计正式步行回执。原地停留、初始定位、预计路线和车辆行程不计。',''),
+      note('结算时点有移动回执的共 '+people(e.moving)+'，其中有通勤凭证 '+people(e.commuting)+'。时间窗以结算时点为终点。',''));
+    const limits=div('panelhead coverage',note(multi?'按人跨方式去重。仅计已接入的行程回执，未接入线路的乘客不在统计内。':(atSettlement?'仅计结算时刻最后一条回执为步行的人。':'出行只计时间窗口内有步行回执的人。')+
       '通勤限于可核实的面包店上班行程。','fine'),compareButton(r));
     if(changes){
       const b=reference.asOf,elapsed=r.asOf.worldMs-b.worldMs;
@@ -214,11 +215,19 @@ export function installStatistics(archive,createCounter) {
       limits.append(status);
     }
     const result=panel(head(div('scope',scope,size),div('pair',small('游戏时间'),period)),metrics,limits,d);
+    if(multi&&!atSettlement){
+      const grid=node('dl','modes');
+      for(const [name,key,work] of [['步行','walked','commuteWalk'],['汽车','car','commuteCar'],
+        ['公交','bus','commuteBus'],['电车','tram','commuteTram']]){
+        grid.append(div('',node('dt','',name),node('dd','',people(e[key])),small('其中通勤 '+people(e[work]))));
+      }
+      d.before(grid,note('同一人换乘时分别计入各方式，分项不可直接相加。','fine'));
+    }
     result.id='events';
     if(e.excluded>0)result.append(note('另有 '+num(e.excluded)+' 份档案未通过身份或状态校验，已从登记入住和在岗统计中排除。'));
     if(r.batches)result.append(note('已核对 '+num(r.batches)+' 批，共 '+people(e.covered)+'。自动刷新已暂停，可手动刷新查看最新结算。','batch-done'));
     if(e.limited?.length) {
-      const names={members:'人员档案',shifts:'班次',motion:'步行'};
+      const names={members:'人员档案',shifts:'班次',motion:'出行'};
       const action=r.batches?'其余项目已核对，可用完整只读快照复核超限项。':
         createCounter?'可在下方分批核算。':'可请站长分批核算。';
       result.append(note(e.limited.map(k=>names[k]).join('、')+'记录超过本次查询上限。'+action));
@@ -408,12 +417,82 @@ export function installStatistics(archive,createCounter) {
     return box;
   }
 
+  let grain='day',indicator='onDuty';
+  function historyPanel(r){
+    if(!Object.hasOwn(r,'history'))return null;
+    const box=panel();
+    box.classList.add('trends');
+    const options={onDuty:'在岗人数',housed:'登记入住',commuted:'近 24 小时通勤',travelled:'近 24 小时出行',
+      moving:'结算时点出行',commuting:'结算时点通勤',covered:'查询范围',active:'模拟活动',initialized:'初始化覆盖'};
+    const selector=node('select','region-picker');
+    selector.setAttribute('aria-label','趋势指标');
+    selector.dataset.focus='trend-indicator';
+    for(const [key,name] of Object.entries(options))selector.append(new Option(name,key));
+    selector.value=indicator;
+    const periods=div('seg');
+    const body=div('trend-body');
+    const summary=node('output','fine');
+    function draw(){
+      for(const b of periods.children)b.setAttribute('aria-pressed',String(b.dataset.grain===grain));
+      const rows=r.history?.[grain];
+      if(!rows?.length){
+        body.replaceChildren(note(r.history?'尚无已核验的历史记录。':'历史档案暂不可用。','fine'));
+        return;
+      }
+      const calendar=stamp=>{
+        const [y,m,d]=stamp.slice(0,10).split('-').map(Number);
+        return grain==='year'?y:grain==='month'?y*12+m:Date.UTC(y,m-1,d)/86400000;
+      };
+      const values=rows.map(x=>x[indicator]).filter(count);
+      const max=Math.max(1,...values),start=calendar(rows[0].stamp),end=calendar(rows.at(-1).stamp);
+      const chart=svg('svg',{viewBox:'0 0 720 140',preserveAspectRatio:'none',class:'trend-chart','aria-hidden':true});
+      for(const y of [8,70,132])chart.append(svg('line',{x1:6,x2:714,y1:y,y2:y,stroke:'#e0e9eb'}));
+      const pointer=svg('line',{y1:4,y2:136,stroke:'#467788','stroke-dasharray':'4 3'});
+      chart.append(pointer);
+      const x=v=>start===end?360:6+708*(v-start)/(end-start);
+      let last;
+      for(const row of rows){
+        const value=row[indicator],date=calendar(row.stamp);
+        if(!count(value)){last=null;continue}
+        const cx=x(date),cy=132-124*value/max;
+        if(last && last.date+1===date)
+          chart.append(svg('line',{x1:last.cx,x2:cx,y1:last.cy,y2:cy,stroke:'#00786d','stroke-width':2.5}));
+        chart.append(svg('circle',{cx,cy,r:4,fill:'#00786d'}));
+        last={cx,cy,date};
+      }
+      const seek=node('input','trend-range');
+      seek.type='range';seek.min=0;seek.max=rows.length-1;seek.value=seek.max;
+      seek.disabled=rows.length===1;
+      seek.setAttribute('aria-label','选择归档日期');
+      function inspect(){
+        const row=rows[Number(seek.value)];
+        pointer.setAttribute('x1',x(calendar(row.stamp)));pointer.setAttribute('x2',pointer.getAttribute('x1'));
+        summary.textContent=row.stamp+' · '+options[indicator]+' '+people(row[indicator])+' · 覆盖 '+people(row.covered);
+        seek.setAttribute('aria-valuetext',summary.textContent);
+      }
+      seek.oninput=inspect;
+      inspect();
+      body.replaceChildren(summary,chart,div('panelhead',small(rows[0].stamp.slice(0,10)),
+        small(values.length?'最高 '+people(Math.max(...values)):'未核验'),small(rows.at(-1).stamp.slice(0,10))),seek);
+    }
+    selector.onchange=()=>{indicator=selector.value;draw()};
+    for(const [k,label] of [['day','日'],['month','月'],['year','年']]){
+      const b=button(label,'',()=>{grain=k;draw()},'trend-'+k);
+      b.dataset.grain=k;
+      periods.append(b);
+    }
+    box.append(head(title('全国历史趋势'),div('pair',selector,periods)),body,
+      note('每期取最后一次核验值。未采集的日期断开显示，月、年数据不累加每日人数。','fine'));
+    draw();
+    return box;
+  }
+
   function population(r) {
     const detail=byId('events')?.querySelector('details')?.open;
     const events=eventPanel(r);
     if(detail)events.querySelector('details').open=true;
     const first=head(div('pair',title('已核实事件'),label('按人去重')),chooseRegion(r));
-    const rows=[first,events,div('grid2',progress(r.cohort),activity(r)),regions(r)].filter(Boolean);
+    const rows=[first,events,historyPanel(r),div('grid2',progress(r.cohort),activity(r)),regions(r)].filter(Boolean);
     content.replaceChildren(...rows);
   }
 
@@ -439,7 +518,18 @@ export function installStatistics(archive,createCounter) {
       return result;
     }
     const m=model.employment, inc=model.income,h=homes.public;
+    const observed=[];
+    if(r.economy.observed){
+      const {work:w,vehicles:v,residence:housing,survey:s}=r.economy.observed;
+      observed.push(div('breakhead',title('全国 NPC 与住宅核验'),small('仅计有凭证的样本')),
+        div('grid2 eco observed-economy',
+          financial('成年 NPC 任职占比',w,[['核验成年人数',w.adults],['已任职',w.employed],['无任职',w.withoutJob],['近 7 日领薪账户',w.earners]]),
+          financial('NPC 私家车持有率',v,[['核验人数',v.denominator],['自有',v.owned],['租用',v.rented],['明确无车',v.none],['无法核验',v.unknown]]),
+          financial('当前登记入住人数',housing,[['已分配且在住登记套数',housing.occupied],['近 7 日迁居人数',housing.relocated],['原住户全部迁出套数',housing.released]]),
+          financial('住宅实查空置率',s,[['登记套数',s.registered],['已实查',s.surveyed],['有人常住',s.occupied],['确认空置',s.vacant],['实查常住人数',s.residents]])));
+    }
     content.replaceChildren(
+      ...observed,
       div('breakhead',title('实际记录与样本'),small('各项分母独立')),
       div('grid2 eco',
         financial('申请后未任职占比',work,[['已核实任职人数',work.employed],['近 7 游戏日申请且仍未任职',work.seeking]]),

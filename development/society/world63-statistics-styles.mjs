@@ -49,6 +49,10 @@ nav button[aria-current]::after{content:"";position:absolute;inset:auto 0 0;heig
 .metric small{display:block}.symbol{width:34px;height:34px;border-radius:9px;justify-content:center;background:var(--tint);color:var(--teal)}
 .work .symbol{color:#365ba6;background:#e9f0fb}.commute .symbol{background:#fcf1dd;color:#9c6017}.walk .symbol{background:#f1ebfc;color:#765aaa}
 .coverage{padding:11px 0 2px;border-top:1px solid var(--line)}.coverage+details{border-top:0;padding-top:2px}
+.modes{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin:8px 0}
+.modes>div{background:#f4f8fa;padding:10px 12px;border-radius:8px}.modes dt{font-size:13px;color:var(--muted)}.modes dd{font-weight:600;font-size:17px}
+.trend-body{margin:16px 0 8px}.trend-chart{display:block;width:100%;height:140px;margin-top:12px}
+.trend-range{width:100%;accent-color:var(--teal);margin:8px 0}.trend-body output{font-weight:600;color:var(--teal)}
 .coverage .compare{font-size:13px}.coverage .comparison{flex:1 0 100%;color:var(--teal);background:var(--tint);padding:9px 12px;border-radius:7px}
 .change{display:block;font-size:13px;font-weight:600;color:var(--teal);margin-top:5px;overflow-wrap:anywhere}
 details{border-top:1px solid var(--line);padding-top:13px;font-size:13px;color:var(--muted)}
