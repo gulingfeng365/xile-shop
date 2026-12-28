@@ -66,13 +66,18 @@ async function admitNationalJobSet(plan,items,pin,{parseScope,now=Date.now}={}){
 // plus new exact original pilot completion read. Never from a D1 job row.
 export const nationalJobSetRestoreAuthority=Symbol('sealed national deployment + actual completed pilot');
 export function createNationalJobSetRestorer({deploymentPin,approvedItems,parseScope,now=Date.now}={}){
- const items=Array.isArray(approvedItems)?Object.freeze(approvedItems.map(x=>Object.freeze({...x}))):null;
+ const items=Array.isArray(approvedItems)?Object.freeze(approvedItems.map(x=>Object.freeze({...x}))):null;let verifiedSet=null,verifiedPilotKey=null;
  return async function restore(pilot,authority){
   const p=deploymentPin;
   if(authority!==nationalJobSetRestoreAuthority||!isVerifiedFirstPilotCompletion(pilot)||!Object.isFrozen(p)||!items||!items.length||items.length>1319||typeof parseScope!=='function'||pilot.scopeDigest!==p.pilotScopeDigest||pilot.formalDatabaseHash!==p.formalDatabaseHash||pilot.sourcePlanDigest!==p.sourcePlanDigest||pilot.completedThroughWorldMs!==p.committedCutoff||pilot.approvedCount!==1536||pilot.partitions!==3||!same(p,pilot,pins))return fail('sealed-national-pilot-proof-required');
   try{
    const plan={manifestDigest:p.planDigest,pilotScopeDigest:p.pilotScopeDigest,formalDatabaseHash:p.formalDatabaseHash,sourcePlanDigest:p.sourcePlanDigest,initializationApprovalId:pilot.initializationApprovalId,priorActivityApprovalId:pilot.priorActivityApprovalId,...Object.fromEntries(pins.map(k=>[k,p[k]])),observedWorldVersion:p.worldVersion,observedProcessedWorldMs:p.processedWorldMs,targetWorldMs:p.committedCutoff,jobCount:items.length,privateJobs:[]};
-   if(!pinOK(p,plan,now())||await nationalJobSetDigest(plan,items)!==p.jobSetDigest)return fail('sealed-national-artifact-unverified');
+   if(!pinOK(p,plan,now()))return fail('sealed-national-artifact-unverified');
+   // readApprovedSet still independently reads the actual first pilot on EVERY request.
+   // Cache only static signed artifact parsing after a fresh same exact proof.
+   const pilotKey=JSON.stringify([pilot.scopeDigest,pilot.approvalHash,pilot.privateEntries.map(e=>[e.receiptId,e.stateId,e.sequence,e.tickHash,e.throughWorldMs])]);
+   if(verifiedSet&&verifiedPilotKey===pilotKey&&brands.has(verifiedSet)&&now()>=p.issuedRealMs&&now()<p.expiresRealMs)return verifiedSet;
+   if(await nationalJobSetDigest(plan,items)!==p.jobSetDigest)return fail('sealed-national-artifact-unverified');
    const spans=pilot.privateEntries.map(e=>[e.firstOrdinal,e.lastOrdinal]),receiptIds=new Set(pilot.privateEntries.map(e=>e.receiptId));
    for(const x of items){
     const s=await parseScope(x.scopeRaw,now());if(!s||!Array.isArray(s.entries)||!s.entries.length||s.entries.length>24||!H(x.planDigest))return fail('sealed-national-scope-invalid');
@@ -80,7 +85,7 @@ export function createNationalJobSetRestorer({deploymentPin,approvedItems,parseS
     plan.privateJobs.push({planDigest:x.planDigest,originDistrict:s.originDistrict,approvedCount:s.approvedCount,startWorldMs:s.startWorldMs,endWorldMs:s.endWorldMs,entryCount:s.entries.length,entries:s.entries});
    }
    spans.sort((a,b)=>a[0]-b[0]);if(receiptIds.size!==1322||spans.some((x,i)=>i>0&&x[0]<=spans[i-1][1])||spans.reduce((n,[a,b])=>n+b-a+1,0)!==600000)return fail('sealed-national-conservation-unverified');
-   return admitNationalJobSet(plan,items,p,{parseScope,now});
+   const admitted=await admitNationalJobSet(plan,items,p,{parseScope,now});if(admitted.ok){verifiedSet=admitted;verifiedPilotKey=pilotKey}return admitted;
   }catch{return fail('sealed-national-restore-unavailable')}
  };
 }
@@ -185,11 +190,12 @@ export function nextNationalRegistrationJobs(set,index=0,now=Date.now(),limit=4)
 export async function readNationalRegisteredProgress(env,set,now=Date.now()){
  const b=brands.get(set);if(!b||!env?.XILE_DB?.batch||now<b.pin.issuedRealMs||now>=b.pin.expiresRealMs)return fail('national-progress-unavailable');
  try{const entries=[...b.jobs.entries()],db=env.XILE_DB,queries=[];
-  for(let i=0;i<entries.length;i+=64){const ids=entries.slice(i,i+64).map(x=>x[0]);queries.push(db.prepare('SELECT j.job_id,j.scope_digest,j.approved_slots,j.approved_people,COUNT(s.state_id) slots,SUM(s.last_ordinal-s.first_ordinal+1) approved_span,SUM(CASE WHEN s.status=\'complete\' THEN 1 ELSE 0 END) complete,SUM(CASE WHEN s.status=\'complete\' THEN s.last_ordinal-s.first_ordinal+1 ELSE 0 END) completed_span,SUM(CASE WHEN s.status=\'claimed\' THEN 1 ELSE 0 END) unresolved,MIN(s.through_world_ms) oldest,MAX(s.through_world_ms) newest FROM world63_pop_activity_queue_job_v1 j JOIN world63_pop_activity_queue_slot_v1 s ON s.job_id=j.job_id WHERE j.job_id IN ('+ids.map(()=>'?').join(',')+') GROUP BY j.job_id').bind(...ids))}
+  for(let i=0;i<entries.length;i+=64){const ids=entries.slice(i,i+64).map(x=>x[0]);queries.push(db.prepare('SELECT j.job_id,j.scope_digest,j.approved_slots,j.approved_people,j.manifest_json,COUNT(s.state_id) slots,JSON_GROUP_ARRAY(JSON_OBJECT(\'receiptId\',s.receipt_id,\'approvalHash\',i.initialization_approval_hash,\'firstOrdinal\',s.first_ordinal,\'lastOrdinal\',s.last_ordinal)) slot_entries,SUM(s.last_ordinal-s.first_ordinal+1) approved_span,SUM(CASE WHEN s.status=\'complete\' THEN 1 ELSE 0 END) complete,SUM(CASE WHEN s.status=\'complete\' THEN s.last_ordinal-s.first_ordinal+1 ELSE 0 END) completed_span,SUM(CASE WHEN s.status=\'claimed\' THEN 1 ELSE 0 END) unresolved,MIN(s.through_world_ms) oldest,MAX(s.through_world_ms) newest FROM world63_pop_activity_queue_job_v1 j LEFT JOIN world63_pop_activity_queue_slot_v1 s ON s.job_id=j.job_id LEFT JOIN world63_pop_initial_simulation_partition_v1 i ON i.state_id=s.state_id AND i.receipt_id=s.receipt_id AND i.state_hash=s.state_hash WHERE j.job_id IN ('+ids.map(()=>'?').join(',')+') GROUP BY j.job_id').bind(...ids))}
   const r=await db.batch(queries);if(r.length!==queries.length||r.some(x=>x?.success!==true||!Array.isArray(x.results)))return fail('national-progress-unconfirmed');
   let jobs=0,registeredPartitions=0,registeredSpan=0,completePartitions=0,completedSpan=0,unresolved=0,oldest=null,newest=null;const seen=new Set();
-  for(const x of r.flatMap(y=>y.results)){const j=b.jobs.get(x.job_id),scope=j&&JSON.parse(j.scopeRaw);if(!j||seen.has(x.job_id)||x.scope_digest!==j.scopeDigest||x.approved_slots!==scope.entries.length||x.slots!==x.approved_slots||x.approved_people!==j.approvedCount||x.approved_span!==x.approved_people||!N(x.complete)||x.complete>x.slots||!N(x.completed_span)||x.completed_span>x.approved_span||!N(x.unresolved)||x.unresolved>x.slots||!N(x.oldest)||!N(x.newest,x.oldest)||x.newest>scope.endWorldMs)return fail('national-progress-job-mismatch');
+  for(const x of r.flatMap(y=>y.results)){const j=b.jobs.get(x.job_id),scope=j&&JSON.parse(j.scopeRaw),slotEntries=typeof x.slot_entries==='string'?JSON.parse(x.slot_entries):null;if(!j||seen.has(x.job_id)||x.scope_digest!==j.scopeDigest||x.manifest_json!==j.scopeRaw||!Array.isArray(slotEntries)||slotEntries.length!==scope.entries.length||JSON.stringify(slotEntries.sort((a,b)=>a.firstOrdinal-b.firstOrdinal))!==JSON.stringify(scope.entries)||x.approved_slots!==scope.entries.length||x.slots!==x.approved_slots||x.approved_people!==j.approvedCount||x.approved_span!==x.approved_people||!N(x.complete)||x.complete>x.slots||!N(x.completed_span)||x.completed_span>x.approved_span||!N(x.unresolved)||x.unresolved>x.slots||!N(x.oldest)||!N(x.newest,x.oldest)||x.newest>scope.endWorldMs)return fail('national-progress-job-mismatch');
    seen.add(x.job_id);jobs++;registeredPartitions+=x.slots;registeredSpan+=x.approved_span;completePartitions+=x.complete;completedSpan+=x.completed_span;unresolved+=x.unresolved;oldest=oldest===null?x.oldest:Math.min(oldest,x.oldest);newest=newest===null?x.newest:Math.max(newest,x.newest);
-  }return {ok:true,code:'national-actual-registered-progress',simulationOnly:true,formalPresence:false,rightsAuthority:false,authorizesActualActivity:false,registeredJobs:jobs,approvedJobs:entries.length,registeredPartitions,registeredOrdinalSpan:registeredSpan,completePartitions,completedOrdinalSpan:completedSpan,unresolved,oldest,newest,pilotCompletedOrdinalSpan:1536,targetOrdinalSpan:600000,allComplete:completePartitions===1319&&completedSpan===598464&&unresolved===0,writes:0};
+  }let registrationResumeIndex=0;while(registrationResumeIndex<entries.length&&seen.has(entries[registrationResumeIndex][0]))registrationResumeIndex++;
+  return {ok:true,code:'national-actual-registered-progress',simulationOnly:true,formalPresence:false,rightsAuthority:false,authorizesActualActivity:false,registeredJobs:jobs,registrationResumeIndex,registeredJobsBeyondPrefix:jobs-registrationResumeIndex,approvedJobs:entries.length,registeredPartitions,registeredOrdinalSpan:registeredSpan,completePartitions,completedOrdinalSpan:completedSpan,unresolved,oldest,newest,pilotCompletedOrdinalSpan:1536,targetOrdinalSpan:600000,allComplete:completePartitions===1319&&completedSpan===598464&&unresolved===0,writes:0};
  }catch{return fail('national-progress-unavailable')}
 }
