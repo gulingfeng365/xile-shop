@@ -214,7 +214,11 @@ export async function caseDesk(db,s,id,{worldMs,paused},formal=false){
  const incomingCity=currentSubject?reviewLocation(own,worldMs):null;
  const finished=incomingCity!=null&&finishedReview(own,worldMs);
  const activeField=formal?fieldFor(s,id,worldMs):null;
- const assigned=!finished&&activeReview(s,own,incomingCity,worldMs)&&
+ // A valid exclusive claim persists even if the officer's current desk
+ // presence is temporarily unavailable. Do not misreport this as unclaimed.
+ // Only the caller's own receipt gets this coarse confirmation flag.
+ const assigned=!finished&&activeReview(s,own,incomingCity,worldMs);
+ const deskConfirmed=assigned&&
   reviewOfficer(s,own.review.actor,worldMs,(await presence(own.review.actor))??null)===incomingCity;
  const city=formal?reviewOfficer(s,id,worldMs,at??null):null;
  const queue=city==null?null:Object.entries(s.people).flatMap(([caller,p])=>{
@@ -239,7 +243,7 @@ export async function caseDesk(db,s,id,{worldMs,paused},formal=false){
  return {paused,atScene:!!at,invitations:invitations(clocked,id),reports:publicCases(clocked,at,195),
   ...(own&&helpKinds.has(own.kind)?{call:{at:own.at,reason:helpKinds.get(own.kind),
    status:dispatchStatus||(finished?'review-completed':assigned?'review-assigned':'awaiting-review'),locationAttached:!!own.location,
-   ...(dispatchStatus?stages:finished?{completedAt:own.review.finishedAt}:assigned?{assignedAt:own.review.at}:{})}}:{}),
+   ...(dispatchStatus?stages:finished?{completedAt:own.review.finishedAt}:assigned?{assignedAt:own.review.at,...(deskConfirmed?{}:{reviewDeskConfirmed:false})}:{})}}:{}),
   ...(fieldAssignment?{fieldAssignment}:{}),
   ...(queue?{reviewQueue:queue}:{}),revision:law.revision,statutes:law.statutes};
 }
