@@ -237,3 +237,9 @@ CITY_NATIONAL=1 node fixtures/bank-market.mjs 全量，node --test --test-isolat
 接续 b4def21c。为 #26 隔离副本增加两个独立的企业盈余用途。沿用原先预留工资与成本后的可分配金额，留存组保留原先假定归居民的 70%，投资组将可分配金额全数计入下一期资本采购资金。两者均不把未发利润计入家庭收入，原对照组维持原口径。家庭下单在分行业、定价和成交前受可用资金约束，超出资金或为负的限额会拒绝。没有关闭破产，也未发行存款。
 
 执行 node --test --test-concurrency=1 test/{earnings,work-bridge,liquidity,paid-report}.test.mjs 9/9。含居民限额为 0 及两种用途各三期、原检查点重放、企业和 296 区四级账。首期两组收入、工资、消费、利润和 GDP 均相等，留存组企业增加的现金与少投入的金额完全一致，第二期投资出现差异。CITY_NATIONAL=1 node fixtures/earnings.mjs 正在跑两种用途的 120 月基准及 24 月压力，未提前判定长期稳定。
+
+## P0-PLN · 发薪前逐户约束 · 16:53 UTC
+
+接续 9fc3d58d。首月两组已用 13,227,834 户的期初现金约束 #26 下单，按实际成交清分，最后记薪资和转移。6,594,859 户动用积蓄，基本支出资金短缺为 0 户，未假定人人租房。每户余额只从上月结转，重复结算、篡改或换户拒绝。企业留存与全额投资组首月家庭结果摘要相同，未动用未发盈余。
+
+[口径、舍入差及命令](evidence/payroll.md)。CITY_NATIONAL=1 node fixtures/funded-quarter.mjs 读第一月临时档。node --test --test-isolation=none test/{funded-families,household-orders,household-cash,paid-households,paid-report,shift-wages}.test.mjs 17/17。次月和第三月仍在跑逐日出勤，长期资本预算对照另测。

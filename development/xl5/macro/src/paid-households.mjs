@@ -51,7 +51,7 @@ const fields=['people','homes','children','adults','workers','retired','opening'
   'support','surplus','income','food','withoutRent','rent','foodShort','foodShortPeople','fixedShort','rentShort',
   'drawingForRent','noIncome','noAdultOpening','foodGap','rentGap'];
 const empty=()=>Object.fromEntries(fields.map(k=>[k,0]));
-function forecast(c){
+export function householdQuotes(c){
   const q=c.quotes;
   // Same representative dwellings as the five profile report, with
   // full per-capita GUS food weights here to include every child.
@@ -63,10 +63,11 @@ function forecast(c){
   });
 }
 
-export function exposure({homes,cities},flow,prices,{withSurplus=true,inspect=null}={}){
+export function exposure({homes,cities},flow,prices,{withSurplus=true,inspect=null,carried=null}={}){
   const n=homes.size.length;
   const byId=new Map(prices.map(c=>[c.id,c]));
-  const tables=cities.map(id=>forecast(byId.get(id)));
+  const tables=cities.map(id=>householdQuotes(byId.get(id)));
+  if(carried!==null)check(carried.length===n&&!withSurplus&&!flow.householdSurplus,'unverified opening balances');
   const rows=cities.map(id=>({id,...empty()}));
   const groups={children:empty(),retiredOnly:empty(),others:empty()};
   const values=new Float64Array(homes.size.reduce((n,v)=>n+v,0));
@@ -93,13 +94,13 @@ export function exposure({homes,cities},flow,prices,{withSurplus=true,inspect=nu
   retirement.close();charges.close();
   const support=Math.min(flow.returns-pensions,need);
   const benefits=portions(support,need),surplus=portions(withSurplus?flow.householdSurplus:0,weight);
-  const opening=portions(flow.opening[0],weight);
+  const opening=carried===null?portions(flow.opening[0],weight):null;
   const retained=flow.returns-pensions-support+(withSurplus?0:flow.householdSurplus);
   let p=0,minOpening=Infinity;
   for(let i=0;i<n;i++){
     const size=homes.size[i],kids=homes.kids[i],adults=size-kids,working=homes.working[i];
     check(size>=1&&size<=4&&adults>=1&&working+homes.older[i]<=adults&&homes.young[i]<=kids,'home rows');
-    const w=homes.cashWeight[i],start=opening.take(w);
+    const w=homes.cashWeight[i],start=opening?opening.take(w):requireInt(carried[i]);
     const cash=afterCharge[i]+annuity[i],support=benefits.take(short(i)),profit=surplus.take(w);
     const net=cash+support+profit;
     const equivalent=net*10/scale(size,homes.young[i]);
@@ -126,7 +127,7 @@ export function exposure({homes,cities},flow,prices,{withSurplus=true,inspect=nu
     }
   }
   check(p===values.length,'people');
-  benefits.close();surplus.close();opening.close();
+  benefits.close();surplus.close();opening?.close();
   const all=empty();
   for(const k of fields){
     all[k]=rows.reduce((s,r)=>s+r[k],0);
