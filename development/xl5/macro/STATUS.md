@@ -195,3 +195,9 @@ CITY_NATIONAL=1 node fixtures/bank-market.mjs 全量，node --test --test-isolat
 接续 cd7be010。沿用原行回执、出勤及原就业单位，估计候选行覆盖。296 区逐区核对 1,184 家雇主和 19,176,433 名成人，12,531,590 名领薪者的 69,677,604,570.46 联邦币净薪按 374 行、4 类、63 市分别加总完全一致。63 市均覆盖四类。工资归属为模拟估计，不能用来指定居民账户。无新增开户、存款或正式清算。
 
 复算和结果见 [工资与银行](evidence/banks.md)。配置本地 Playwright、Chromium 后运行 `node --test --test-concurrency=1 test/{bank-market,bank-payroll,page}.test.mjs`，6/6。统计入口 1280×800 和 390×844 两档均 9 个请求、额外写入和横向溢出各 0，复核权限、切换、重试和关闭。下一步更新十年情景复算数据。
+
+## P0-PLN · 十年全量复跑与第六月恢复 · 15:35 UTC
+
+接续 ab285bd8。更新 [全部情景审计信息](evidence/comparison.json) 和 [首年月摘要](evidence/2026-digests.json)。计算版本 0615689c，以原 #26 供给、用工和交易模型完成五条 120 月情景、24 月压力和第 6 月检查点恢复。基准 443.502 秒、峰值 RSS 3,006,880 KiB。恢复的 114 个月与连续运行完全一致，期末摘要 2bcb4832。逐一比较八份压缩表均未改变，首年每月核算摘要不变。首年联合 GDP 1,800,230,533,707.51，压力期末剩余 272 家。
+
+按 REPLAY.md 执行 simulation、verify 和 report。配置 Playwright / Chromium 并执行 `CITY_NATIONAL=1 node --test --test-concurrency=1 test/*.test.mjs` 78/78 通过，0 跳过。区分十年情景与一个月出勤核薪，后者不用于替代长期用工。继续核对全国个人工资来源、集成边界及待验事项。
