@@ -1,0 +1,33 @@
+{
+  "snapshot": "2026-12-28",
+  "kind": "reference-only",
+  "currency": "PLN",
+  "jurisdiction": "Poland",
+  "sources": {
+    "rates": "https://www.zus.pl/pracujacy/system-ubezpieczen-spolecznych-w-polsce/wysokosc-skladek-na-ubezpieczenia-spoleczne",
+    "split": "https://www.zus.pl/pracujacy/system-ubezpieczen-spolecznych-w-polsce/finansowanie-skladek-na-ubezpieczenia-spoleczne",
+    "health": "https://www.zus.pl/pracujacy/ubezpieczenie-zdrowotne-w-polsce/wyskosc-skladki-na-ubezpieczenie-zdrowotne",
+    "healthbase": "https://www.zus.pl/pracujacy/ubezpieczenie-zdrowotne-w-polsce/podstawa-wymiaru-skladek-na-ubezpieczenie-zdrowotne",
+    "pit": "https://www.podatki.gov.pl/pit/stawki-podatkowe/",
+    "cost": "https://www.podatki.gov.pl/pit/abc-pit/koszty-uzyskania-przychodow/",
+    "families": "https://www.gov.pl/web/rodzina/rodzina-500-plus"
+  },
+  "employee": {
+    "pensionBps": 976,
+    "disabilityBps": 150,
+    "sicknessBps": 245,
+    "healthAfterSocialBps": 900
+  },
+  "personalIncome": {
+    "costPerMonth": "250.00",
+    "standardDeductionAnnual": "3600.00",
+    "bracketLimitAnnual": "120000.00",
+    "firstRateBps": 1200
+  },
+  "household": {
+    "eligibleChildMonthly": "800.00",
+    "effectiveFrom": "2024-01",
+    "underAge": 18,
+    "authorization": "application approved by ZUS; eligibility never inferred from a child count"
+  }
+}
