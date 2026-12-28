@@ -30,17 +30,17 @@ export const regionalFenceManifest=Object.freeze([
   {
     "name": "world63_region_family_npc_park_fence_delete_v2",
     "type": "trigger",
-    "sha": "5634b662a55fbaa2a16982997f23112874eac51d0a88727fe8877c3a4820c413"
+    "sha": "71a77f06e8a2396863e66bf36093ca2713eb5489fbd3b047655b212ba91d1f02"
   },
   {
     "name": "world63_region_family_npc_park_fence_insert_v2",
     "type": "trigger",
-    "sha": "541d17a1dc58a6f9e72ea822f7ecac5ca49f431986caadc39abcf99c4cea88aa"
+    "sha": "7b90a237ee628498cc5fe1a6dee02a45eb539e23f14c633084e700a90df43a99"
   },
   {
     "name": "world63_region_family_npc_park_fence_update_v2",
     "type": "trigger",
-    "sha": "a0506ce269184678502e4000342d712e49fe3908fb473eabf66a96aee0c2a38b"
+    "sha": "13313161ea2cd88bc30d85b957d60f6ce6907ddd8739b3ac68f671935fe728c4"
   },
   {
     "name": "world63_region_frame_apply_v1",

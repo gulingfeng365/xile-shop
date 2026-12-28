@@ -19,7 +19,7 @@ function moving(n,t){
 }
 function parked(n,t){
  const [e,a]=parkEpoch(n),x=get(n,'$.caravan.vehicleParking.pose.x','actor_json'),y=get(n,'$.caravan.vehicleParking.pose.y','actor_json');
- return "("+get(n,'$.caravan.vehicleParking.status','actor_json')+"='parked' AND "+sameEpoch(e,a)+" AND ("+badNumber(x)+" OR "+badNumber(y)+" OR ("+t+".min_x<="+x+"+1024 AND "+t+".max_x>="+x+"-1024 AND "+t+".min_y<="+y+"+1024 AND "+t+".max_y>="+y+"-1024)))"
+ return "("+get(n,'$.caravan.vehicleParking.status','actor_json')+"='parked' AND "+sameEpoch(e,a,t)+" AND ("+badNumber(x)+" OR "+badNumber(y)+" OR ("+t+".min_x<="+x+"+1024 AND "+t+".max_x>="+x+"-1024 AND "+t+".min_y<="+y+"+1024 AND "+t+".max_y>="+y+"-1024)))"
 }
 const conflictLive="prior.vehicle_id=NEW.vehicle_id OR prior.owner=NEW.owner OR prior.driver=NEW.driver";
 const conflictNpc="prior.principal_key=NEW.principal_key OR (prior.epoch_id=NEW.epoch_id AND prior.epoch_at=NEW.epoch_at AND prior.ordinal=NEW.ordinal) OR (prior.cid=NEW.cid AND prior.generation=NEW.generation)";
