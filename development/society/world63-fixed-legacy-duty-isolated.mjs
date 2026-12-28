@@ -93,6 +93,33 @@ export function createIsolatedFixedPatrol({env,db,authority,schedulerCapability,
    await interiorOwner.verifyIsolatedEvidence(v.proof,env)?motion:null},D);
   return r.ok?{ok:true,attendanceConfirmed:r.attendanceConfirmed===true,formalDispatch:false,formalMutationEligible:false}:deny(r.code??'original-attendance-rejected');
  }
+ async function offDuty(cap,next,q){
+  if(!allowed(cap,next,q)||typeof interiorOwner.readLegacyDepartureEvidence!=='function'||typeof interiorOwner.verifyLegacyDeparture!=='function')return deny('isolated-scheduler');
+  const plan=await readFormalPublicDutyPlan(db,q,D);
+  if(!plan?.ok||!plan.formalSource||!plan.appointmentVerified||!plan.registeredIdentityVerified||plan.scheduled!==false||plan.sector!==1||plan.roleKey!=='base:'+q.index%5)return deny('existing-off-shift-appointment-required');
+  const proof=await interiorOwner.readLegacyDepartureEvidence(schedulerCapability,env,String(q.index));
+  if(!proof||proof.kind!=='isolated-actual-fixed-departure-v1'||proof.formalMutationEligible!==false||proof.ownerLeaseHeld!==false||proof.subjectKind!=='legacy-npc'||proof.subjectKey!==String(q.index)||proof.cid!==plan.registeredCid||proof.generation!==plan.registeredGeneration||proof.epochId!==q.epochId||proof.epochAt!==q.epochAt||proof.worldVersion!==q.expectedWorldVersion||proof.worldMs!==q.worldMs||proof.plotId!=='district-'+plan.city+'-1'||proof.room!==plan.room||proof.stationId!==plan.siteId||distance(proof.position,plan.station)<16||!await interiorOwner.verifyLegacyDeparture(proof,env))return deny('actual-departure-proof-required');
+  const rows=(await db.prepare(`SELECT f.* FROM ${T} f JOIN world63_formal_motion_receipts r ON (r.epoch_id,r.epoch_at,r.subject_kind,r.subject_key,r.request_id)=(f.epoch_id,f.epoch_at,f.subject_kind,f.subject_key,f.request_id)
+   WHERE f.epoch_id=? AND f.epoch_at=? AND f.subject_kind='legacy-npc' AND f.subject_key=? AND f.cid=? AND f.generation=? AND f.expected_seq<? AND f.topology_hash=? AND f.static_map_revision=? AND r.payload_hash=f.payload_hash ORDER BY f.expected_seq DESC LIMIT 65`).bind(q.epochId,q.epochAt,String(q.index),proof.cid,proof.generation,proof.sceneRevision,proof.topologyHash,proof.staticMapRevision).all()).results;
+  if(rows[0]?.request_id!==proof.receiptId)return deny('actual-departure-chain-required');
+  let nextFrame=null,walk=[];
+  for(const r of rows){
+   if(r.plot_id!==proof.plotId||r.room_after!==plan.room||r.room_before!==plan.room||r.world_version>q.expectedWorldVersion||r.role_revision!==rows[0].role_revision||r.world_ms>q.worldMs||nextFrame&&(r.expected_seq+1!==nextFrame.expected_seq||nextFrame.prior_receipt!==r.request_id||!eq([r.to_x,r.to_y],[nextFrame.from_x,nextFrame.from_y])))break;
+   if(r.operation==='walk'){
+    if(r.station_id!=='exit'||distance([r.from_x,r.from_y],[r.to_x,r.to_y])>64)break;
+    walk.unshift(r);
+   }else if(r.operation!=='hold'&&r.operation!=='release')break;
+   nextFrame=r;
+   if(walk.length&&eq([walk[0].from_x,walk[0].from_y],plan.station))break;
+  }
+  if(!walk.length||!eq([walk[0].from_x,walk[0].from_y],plan.station)||!eq([walk.at(-1).to_x,walk.at(-1).to_y],proof.position))return deny('actual-station-to-exit-path-required');
+  const points=[plan.station,...walk.map(r=>[r.to_x,r.to_y])],walked=points.slice(1).reduce((n,b,i)=>n+distance(points[i],b),0),fromWorldMs=walk[0].world_ms;
+  if(!N(fromWorldMs)||fromWorldMs>=q.worldMs||!await interiorOwner.verifyLegacyDeparture(proof,env))return deny('departure-frame-stale');
+  const motion=currentView(q,{plan,proof},{pathVerified:true,mode:'walk',points,from:points[0],walked,fromWorldMs});
+  const result=await issueFormalPublicAttendance(db,{...q,duty:'off-duty',motionReceiptId:proof.receiptId},{readVerifiedMotion:async target=>
+   target.receiptId===proof.receiptId&&target.cid===proof.cid&&target.generation===proof.generation&&await interiorOwner.verifyLegacyDeparture(proof,env)?motion:null},D);
+  return result.ok?{ok:true,formalDispatch:false,formalMutationEligible:false,offDutyConfirmed:result.member?.current?.attendance?.duty==='off-duty'}:deny(result.code??'original-off-duty-rejected');
+ }
  async function dutyStatus(q,v){
   return readFormalPublicDutyStatus(db,{...q,motionReceiptId:v.proof.receiptId},{readVerifiedMotion:async target=>
    target.receiptId===v.proof.receiptId&&await interiorOwner.verifyIsolatedEvidence(v.proof,env)?currentView(q,v):null},D);
@@ -132,5 +159,5 @@ export function createIsolatedFixedPatrol({env,db,authority,schedulerCapability,
    .bind(v.proof.receiptId,claimId,c.start_receipt,...v.fence.bind).run();
   return r?.meta?.changes===1?{ok:true,formalDispatch:false,formalMutationEligible:false}:deny('exclusive-release-conflict');
  }
- return Object.freeze({attendance,claim,release});
+ return Object.freeze({attendance,offDuty,claim,release});
 }
