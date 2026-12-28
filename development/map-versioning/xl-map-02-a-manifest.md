@@ -467,3 +467,59 @@ traffic or site endpoint. Initial concurrent-resource browser crash was
 not counted as a pass; both final widths passed separately.
 
 Final original candidate console/CLI/cancellation regression 8/8. Final exact B37 actual 390 and 320 separately 1/1 each.
+
+### A44 — locally verified original mounted public-use source coverage
+
+An independent local adapter checks the exact B41 owner aggregate
+(receipt source commit 84c195db90a75c53f8937eacb52de220a132ceb4) and
+separately pinned D original source archive (owner commit
+93e45ff465741f946180938c1bdaafe6c4ad4b5e). Detailed input is **not
+included here or in the repository** and has no publication approval.
+The adapter requires externally pinned, locally authorized inputs and
+verifies the source catalogue/summary digest against the safe owner
+headers. Every admitted original map-only public-use record is
+independently checked against original R850 mounted settlement source,
+exact original frame, lot, footprint, marker, original facing and
+collision rectangle, strict actual administrative containment, absent
+stable ID in A32, and the original D measurement/archive source
+projection. No private residential IDs, new address, floor/functional
+plan, actual capacity, land right, access permission or construction
+claim is admitted.
+
+The existing content-addressed registry append code now has a bounded
+explicit **local-only** batch mode for exact matched original building
++ entrance pairs. It keeps the old single-pair and bus-marker modes
+unchanged. Requires a new temporary directory, exact original owner
+verification and explicit publicationApproved:false. It verifies the
+complete old archive, normalizes with the existing A registry, retains
+all original records, writes candidate content addresses and fully
+verifies before returning; no lifecycle pointer advance or publication.
+Detailed records return only as local candidate data; do not upload
+them, the archive or the original detailed review input. The test
+requires an independent, explicitly supplied local fixture.
+
+Actual local result, independently audited by H in aggregate-only mode:
+1,328 exact original source pairs in 166 districts, original rectangle
+area 78,020 m² (not floor area). All prior 70,992 serialized source
+records unchanged; local archive 73,648 source records / 76,398
+district references, exactly 2,656 added records, 130 unaffected
+district metadata sets unchanged and unaffected category pages unchanged.
+Original A32 external archive
+`99613386ee742d8094fa3558c6e755792e4258933e85a37be793e3b2b9409772`
+retained. New local review archive digest
+`bfd48bc667a551a46fe0673d44745afdea3296c58a12bb78505f1357ccccfee9`,
+registry digest
+`c1c590448531f443f6012614b060ef37eb46003ca8ba94933d2329de484c3c2e`,
+local original source verification aggregate receipt
+`cf13617b773014a43ba3e67fa871cd908bdd463560825bdf9a36c7faab5168b2`.
+H independent added-record-set digest
+`c824de72f74d20579df9c98c76bdce785d6e9445af7be93aabc02e195abac81b`,
+all expected local geometry/claim records checked. Actual local test
+includes full archive verification, exact original record preservation,
+rehashed wrong original geometry and wrong D proof rejection,
+incomplete pair and missing owner approval rejection, original/current
+HTTP version mismatch and conditional authorization (1/1, 36.77 s).
+Old single building/entrance D source append and real browser regression
+1/1 with the same old exact archive digest. No external disclosure approval.
+
+Existing original 14 bus-marker append and true browser regression 1/1; A32 exact archive digest unchanged.

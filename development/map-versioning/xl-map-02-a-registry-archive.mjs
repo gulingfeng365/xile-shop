@@ -291,17 +291,30 @@ export function verifyPublicRegistryArchive({directory,expectedArchiveDigest}={}
 // retained. No source directory is ever mutated or lifecycle advanced.
 export function extendPublicRegistryArchive(options){return extendOriginalSourceArchive(options,'building-entrance')}
 export function extendPublicRegistryArchiveByOriginalBusMarkers(options){return extendOriginalSourceArchive(options,'bus-marker')}
+// Larger verified original map-only batches are explicitly local review
+// archives. The caller must not treat this as external disclosure approval.
+export function extendLocalOriginalMapOnlyBuildingPairs(options){
+ if(options?.localOnly!==true||options?.publicationApproved!==false)fail('Explicit local-only original map source review required');
+ return extendOriginalSourceArchive(options,'local-map-only-pair-batch');
+}
 function extendOriginalSourceArchive({sourceDirectory,expectedArchiveDigest,targetDirectory,records,verifyOriginalOwner}={},mode){
  sourceDirectory=root(sourceDirectory);targetDirectory=root(targetDirectory);
  if(sourceDirectory===targetDirectory||fs.readdirSync(targetDirectory).length)fail('New empty candidate archive directory required');
- if(typeof verifyOriginalOwner!=='function'||!Array.isArray(records)||!records.length||records.length>100||
+ if(typeof verifyOriginalOwner!=='function'||!Array.isArray(records)||!records.length||records.length>(mode==='local-map-only-pair-batch'?4096:100)||
     records.some(r=>!validObject(r)||r.status!=='source-record'||r.districtIds.length!==1)||new Set(records.map(r=>key(r.kind,r.id))).size!==records.length)fail('Exact original public source additions required');
- if(mode==='building-entrance'){
-   const building=records.find(r=>r.kind==='building'),entrance=records.find(r=>r.kind==='public-entrance');
-   if(records.length!==2||!building||!entrance||building.id!==entrance.id||!same(building.districtIds,entrance.districtIds)||building.category!==entrance.category||
-      building.geometry?.type!=='Rectangle'||building.geometry.frame!=='world-units'||entrance.geometry?.type!=='Point'||entrance.geometry.frame!=='world-units'||
-      building.geometry.coordinates.length!==4||building.geometry.coordinates[2]<=0||building.geometry.coordinates[3]<=0||entrance.geometry.coordinates.length!==2||
-      building.claims.some(c=>c.evidenceStatus!=='source-map-geometry')||entrance.claims.some(c=>c.evidenceStatus!=='source-map-marker'))fail('Original source claim/geometry pair mismatch');
+ if(mode==='building-entrance'||mode==='local-map-only-pair-batch'){
+   if(mode==='building-entrance'&&records.length!==2)fail('Original source claim/geometry pair mismatch');
+   const pairs=new Map();
+   for(const r of records){const group=pairs.get(r.id)??[];group.push(r);pairs.set(r.id,group)}
+   for(const group of pairs.values()){
+     const building=group.find(r=>r.kind==='building'),entrance=group.find(r=>r.kind==='public-entrance');
+     if(group.length!==2||!building||!entrance||!same(building.districtIds,entrance.districtIds)||building.category!==entrance.category||
+        building.geometry?.type!=='Rectangle'||building.geometry.frame!=='world-units'||entrance.geometry?.type!=='Point'||entrance.geometry.frame!=='world-units'||
+        building.geometry.coordinates.length!==4||building.geometry.coordinates[2]<=0||building.geometry.coordinates[3]<=0||entrance.geometry.coordinates.length!==2||
+        building.claims.some(c=>c.evidenceStatus!=='source-map-geometry')||entrance.claims.some(c=>c.evidenceStatus!=='source-map-marker'))fail('Original source claim/geometry pair mismatch');
+     if(mode==='local-map-only-pair-batch'&&(!['retail','education','healthcare','office','civic'].includes(building.category)||
+       [...building.claims,...entrance.claims].some(c=>c.districtCoverage!=='mapped-district'||c.scope!=='local-map-only-public-use-no-publication-approval')))fail('Local-only public original source claim required');
+   }
  }else if(mode==='bus-marker'){
    if(records.some(r=>r.kind!=='bus-stop'||r.category!=='bus'||!/^stop\d+$/.test(r.id)||r.geometry?.type!=='Point'||r.geometry.frame!=='world-units'||
       r.geometry.coordinates.length!==2||r.claims.some(c=>c.evidenceStatus!=='source-map-marker'||c.districtCoverage!=='mapped-district')))fail('Original public bus marker geometry required');
@@ -375,5 +388,5 @@ function extendOriginalSourceArchive({sourceDirectory,expectedArchiveDigest,targ
    return {...common,changedBucket:b.bucket,oldBucketDigest:b.oldBucketDigest,newBucketDigest:b.newBucketDigest,oldAffectedDistrictDigest:d.oldAffectedDistrictDigest,
      newAffectedDistrictDigest:d.newAffectedDistrictDigest,changedPageCount:d.changedPageCount,reusedAffectedDistrictPages:d.reusedAffectedDistrictPages,fullyVerified:true,formalWriteAuthorized:false,activationEligible:false};
  }
- return {...common,changedBuckets,districtDeltas,fullyVerified:true,formalWriteAuthorized:false,activationEligible:false};
+ return {...common,...(mode==='local-map-only-pair-batch'?{localOnly:true,publicationApproved:false,externalDisclosureApproved:false}:{}),changedBuckets,districtDeltas,fullyVerified:true,formalWriteAuthorized:false,activationEligible:false};
 }
