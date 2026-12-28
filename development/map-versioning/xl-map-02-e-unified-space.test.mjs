@@ -41,3 +41,38 @@ test('updating one observed district preserves unrelated district and city diges
  assert.equal(r.stats().changedDistricts,297);
  assert.throws(()=>r.applyDistrict({districtId:other.districtId,home:h.get(d.districtId)}),/scope\/digest/);
 });
+test('lightweight source ref refresh reads only changed payloads, fails atomically on wrong digest and preserves scope',async()=>{
+ const h=homes(),f=facilities(),r=createUnifiedDistrictSpaceRollup({planning,revision});
+ const refs=planning.districts.map(d=>({districtId:d.districtId,housingDigest:h.get(d.districtId).sourceDigest,facilityDigest:f.get(d.districtId).sourceDigest}));
+ const readHome=q=>h.get(q.districtId),readFacility=q=>f.get(q.districtId);
+ const initial=await r.refreshDistrictObservations({sourceRevision:revision,refs,readHome,readFacility});
+ assert.equal(initial.changed.length,296);assert.equal(initial.homeReads,296);assert.equal(initial.facilityReads,296);
+ const replay=await r.refreshDistrictObservations({sourceRevision:revision,refs,readHome,readFacility});
+ assert.equal(replay.unchanged.length,296);assert.equal(replay.homeReads,0);assert.equal(replay.facilityReads,0);
+ const newer=homes(1),delta={districtId:d.districtId,housingDigest:newer.get(d.districtId).sourceDigest,facilityDigest:f.get(d.districtId).sourceDigest};
+ const old=r.readDistrict(d.districtId).digest;
+ const stale=await r.refreshDistrictObservations({sourceRevision:revision,refs:[delta],readHome,readFacility});
+ assert.equal(stale.blocked.length,1);assert.equal(r.readDistrict(d.districtId).digest,old);
+ const updated=await r.refreshDistrictObservations({sourceRevision:revision,refs:[delta],readHome:q=>newer.get(q.districtId),readFacility});
+ assert.equal(updated.homeReads,1);assert.equal(updated.facilityReads,0);assert.equal(updated.changed.length,1);
+ assert.equal(r.readDistrict(d.districtId).metrics.mappedSleepingPlacesLowerBound,3);
+ assert.equal(r.readLightweightIndex().districts.length,296);
+ await assert.rejects(()=>r.refreshDistrictObservations({sourceRevision:'stale',refs}),/invalid lightweight/);
+});
+import {createHash} from 'node:crypto';
+import {readResidentialExpansionSummary} from './xl-map-02-e-unified-space.mjs';
+const hash=x=>createHash('sha256').update(JSON.stringify(x)).digest('hex');
+test('C candidate archive summaries use exact per-district source digest, cannot promote a candidate bed or forged row',()=>{
+ const rows=planning.districts.map(d=>({district:d.districtId,city:d.cityId,state:d.stateId,reviewOnlyCandidateFloors:1,candidateOldAddressCount:4,candidateBedPlaces:4,actualAvailable:null}));
+ const data=new Map(rows.map(r=>[r.district,{...r,buildings:[]}]));
+ const refs=rows.map(r=>({district:r.district,digest:hash(data.get(r.district))}));
+ const core={schema:'xl-map-02-c-candidate-archive-v1',sourcePins:{mapRevision:revision},districts:refs,actualAvailable:null,constructionEligible:false,mayActivate:false};
+ const manifest={...core,digest:hash(core)};
+ const read=(district,digest)=>({schema:core.schema,sourcePins:core.sourcePins,districtId:district,digest,data:data.get(district),actualAvailable:null,mayActivate:false});
+ const x=readResidentialExpansionSummary({manifest,rows,readDistrictArchive:read});
+ assert.equal(x.districts.length,296);
+ assert.equal(x.districts[0].candidateBedPlaces,4);
+ assert.equal(x.districts[0].actualAvailable,null);
+ rows[0].candidateBedPlaces=100;
+ assert.throws(()=>readResidentialExpansionSummary({manifest,rows,readDistrictArchive:read}),/content mismatch/);
+});
