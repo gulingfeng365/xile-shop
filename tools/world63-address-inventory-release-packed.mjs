@@ -1,8 +1,8 @@
-// Source-only exact packed R830 release preparation. No network or deploy.
+// Source-only exact packed R833 release preparation. No network or deploy.
 import {createHash} from 'node:crypto';import assert from 'node:assert/strict';
 const sha=x=>createHash('sha256').update(x).digest('hex');
-const mainPin='ec7fe308e00c0db24911633b22aa0a0959cfc5f6a8e494701301f26035d92d0a';
-const housingPin='05d6af6483851526900aea26a6fa6bc2e22064d401ad9319d9cf82dcccd6ce15';
+const mainPin='0d2f79b637b2896d848279dec72312b1b1c717485af8cc8128a2531d8f732e6e';
+const housingPin='a2a257f1cc127e025b15efcf83b19cda7f074ad1a8817e342308f6700d8dfca3';
 const serviceSplices=[
  ['function Ur(e,t,o){','function Ur(e,t,o,addressOnly){'],
  ['return i8(e,t,o,{R:a,I:i,U:r,B:s,geoGzip:',"if(addressOnly===true)return Object.freeze({openCatalogue:raw=>a.openVerifiedResidentialGeometryCatalogue(raw,a.residentialRegistrationAuthority),createRegistryOwner:opts=>{const owner=a.createResidentialRegistrationOwner(opts);return Object.freeze({register:owner.register})},registryAuthority:a.residentialRegistrationAuthority,registrationGrantBytes:a.residentialGrantBytes,readWorldGeometry:(env,pin)=>$0(env,pin,a0),verifyGeometry:r1});return i8(e,t,o,{R:a,I:i,U:r,B:s,geoGzip:"]
@@ -14,19 +14,19 @@ const mainSplices=[
 ];
 const once=(s,a,b)=>{assert.equal(s.split(a).length,2,'unique packed anchor');return s.replace(a,b)};
 export function patchHousingServices(housing){
- assert.equal(sha(housing),housingPin,'exact R830 housing module');
+ assert.equal(sha(housing),housingPin,'exact R833 housing module');
  let out=housing;for(const [a,b] of serviceSplices)out=once(out,a,b);out+=serviceExport;
  let undo=out.slice(0,-serviceExport.length);for(const [a,b] of serviceSplices.slice().reverse())undo=once(undo,b,a);assert.equal(undo,housing);
  return out;
 }
 export function patchAddressMain(main){
- assert.equal(sha(main),mainPin,'exact R830 main');let out=main;for(const [a,b] of mainSplices)out=once(out,a,b);
+ assert.equal(sha(main),mainPin,'exact R833 main');let out=main;for(const [a,b] of mainSplices)out=once(out,a,b);
  let undo=out;for(const [a,b] of mainSplices.slice().reverse())undo=once(undo,b,a);assert.equal(undo,main);
  return out;
 }
 export const newModuleNames=['world63-address-inventory-runtime.mjs','world63-address-inventory-control.mjs','world63-address-inventory-owner-core.mjs','world63-residential-inventory-preflight-core.mjs','world63-residential-inventory-manifest.mjs'];
 export function buildAddressRuntimeSource(rawCatalogueGzip,manifest){
- assert.equal(manifest?.manifestSha,'c27eaafd837de64572b0f45d1d4b9befb86370a2162580f6622600400e9f5208');
+ assert.equal(manifest?.manifestSha,'c1c4e67e047f6046d7b0060ca3ae3f965d0608f35b48ae64f8bad418d8217ee3');
  assert(typeof rawCatalogueGzip==='string'&&rawCatalogueGzip.startsWith('H4sI'));
  return `import {createAddressInventoryControl,createAddressGeometryMemo} from './world63-address-inventory-control.mjs';
 import {createAddressInventoryOwner,addressInventoryOwnerAuthority,addressInventoryScopeBytes} from './world63-address-inventory-owner-core.mjs';
