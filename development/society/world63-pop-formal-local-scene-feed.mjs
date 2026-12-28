@@ -2,7 +2,7 @@
 // hiring, purchase or role authority is derived from presence. The request
 // has no coordinate/identity/district selector; only authenticated own
 // recent server presence is a short-lived viewport hint.
-import {readWorkdayStreet} from './world63-workday-street.mjs';
+import {readWorkdayStreet,nationalStreetEnabled,readNationalWorkdayStreet} from './world63-workday-street.mjs';
 import {region,simulate,width,height,offset,originY,column,row} from '../../site/city2d-region.js';
 import {expand} from '../../site/city2d-roam.js';
 import {across,deep,north} from '../../site/city2d-grid.js';
@@ -294,17 +294,31 @@ export async function readAuthorizedFormalLocalScene(env,user,authority,url,appe
   const viewerScope=await world63VisualReturnScope(db,user,{generation:row.generation},{request_id:row.epochId,world_ms:row.epochAt});if(!S(viewerScope))return unavailable();
   const workdayView=!committedOnly&&env.WORLD63_WORKDAY_STREET==='single-layer-pilot-v1'&&
    env.WORLD63_FORMAL_BAKERY_FIRST_SHIFT_MODE==='owner-approved-bakery-first-shift-v1';
-  if(workdayView){
+  const nationalView=!committedOnly&&nationalStreetEnabled(env);
+  if(workdayView||nationalView){
    // Separate anonymous position sample, never put a real employee into
    // modelPlans. Keep the existing cap and exclude the legacy layer envelope.
-   const walkers=await readWorkdayStreet(db,next,await canonicalMapHash(nextMap),Date.now());
+   const topology=await canonicalMapHash(nextMap);
+   const walkers=workdayView&&await readWorkdayStreet(db,next,topology,Date.now());
    const show=walkers&&Math.hypot(row.x-walkers.x,row.y-walkers.y)<=1500&&
     !blocker('street',walkers.x,walkers.y,nextMap.map,true)&&
     pedestrianRoadPlace(nextMap.map.at(walkers.x,walkers.y),walkers.x,walkers.y)!=='road';
+   let samples=[];
+   if(nationalView){
+    samples=(await readNationalWorkdayStreet(env,next,nextMap.map,topology)).filter(w=>
+     Math.hypot(row.x-w.x,row.y-w.y)<=1500&&(!show||Math.hypot(walkers.x-w.x,walkers.y-w.y)>=32)).slice(0,show?11:12);
+    // The NPC proof is asynchronous. Do not cross a life, room, account,
+    // vehicle, position or map change during those additional reads.
+    const latest=await db.prepare(viewportSQL).bind(user).first();
+    if(!actorReady(latest,user,last,Date.now())||['cid','generation','x','y','epochId','epochAt',
+      'onlineSince','works','development','fronts'].some(k=>latest[k]!==next[k])||latest.seen<next.seen)
+     return absent('viewport-changed');
+   }
    return reply({ok:true,available:true,source:'formal-npc-visual-viewport-v1',formalPresence:false,
     viewerScope,viewerCid:row.cid,viewerGeneration:row.generation,viewport:{city,district,x:row.x,y:row.y,seen:row.seen,radius:1500},
-    scope:finalScope,modelPlans:plans.filter(p=>p.committedRoutine==null).slice(0,show?11:12)
+    scope:finalScope,modelPlans:plans.filter(p=>p.committedRoutine==null).slice(0,(show?11:12)-samples.length)
      .map(({modelHouseholdReference:_,...plan})=>plan),...(show?{workdayWalk:walkers}:{}),
+    ...(samples.length?{workdayStreetSource:'verified-materialized-street-v1',workdayWalks:samples}:{}),
     writes:0,addedPopulation:0,actualAttendanceAdded:0});
   }
   const allowedIds=new Set(plans.map(p=>p.ordinal));

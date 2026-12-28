@@ -50,7 +50,27 @@ script = """async filename=>{
  delete packet.workdayWalk;
  const inside=await tick(1300);
  overlay.clear();
- return {before,inside,calls};
+ packet.workdayStreetSource='verified-materialized-street-v1';
+ const walker=(x,ttl=2500)=>({x,y:100,dir:-1,ttl});
+ packet.workdayWalks=[walker(60,300),walker(80),walker(180),walker(1700),{...walker(230),cid:'private'}];
+ const many=await tick(1500);
+ const poses=overlay.update(user);
+ if(poses.some(q=>q.intent!=='walk'||q.activity!=='街面步行'||q.ordinal!=null||q.registeredCid||
+  JSON.stringify(q).includes('private')))throw Error('unverified identity or destination');
+ const expired=await tick(1800);
+ delete packet.workdayWalks;
+ const entered=await tick(2800);
+ overlay.clear();
+ packet.workdayWalks=[walker(120)];
+ packet.workdayStreetSource='invalid';
+ const forged=await tick(2900);
+ overlay.clear();
+ packet.workdayStreetSource='verified-materialized-street-v1';
+ const valid=await tick(3000);
+ const switched=overlay.update({...user,generation:2}).length;
+ const hidden=overlay.update({...user,active:false}).length;
+ overlay.clear();
+ return {before,inside,calls,many,expired,entered,forged,valid,switched,hidden};
 }"""
 
 
@@ -62,7 +82,10 @@ with sync_playwright() as api:
         page.goto('https://workday.invalid/')
         for client in ['overlay', '1132-single-layer']:
             result = page.evaluate(script, 'city2d-formal-local-scene-' + client + '.js')
-            assert result == {'before': [1, True], 'inside': [0, False], 'calls': 2}, result
+            assert result['before'] == [1, True] and result['inside'] == [0, False], result
+            assert result['many'] == [2, True] and result['expired'] == [1, True], result
+            assert result['entered'] == result['forged'] == [0, False], result
+            assert result['valid'] == [1, True] and result['switched'] == result['hidden'] == 0, result
             print(width, client, result)
         page.close()
     browser.close()
