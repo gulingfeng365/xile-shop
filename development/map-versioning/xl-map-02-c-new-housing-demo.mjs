@@ -42,7 +42,7 @@ export function createNewHousingDemoHandler({revision,index,designs,authorize,ow
   if(path==='/resume')return json(output(c));
   if(path==='/floor'){
    if(!c.proposal.design.floors.some(f=>f.floor===b.floor))return deny('candidate-floor-unverified');
-   const a=await assets.read({scopeDigest:c.scope,sourcePinDigest:hash([c.proposal.proposalDigest,revision]),building:c.proposal.sourceSiteId,floor:b.floor,ifAssetDigest:b.ifAssetDigest},()=>renderNewHousingCandidateSvg(c.proposal.design,b.floor));
+   const a=await assets.read({scopeDigest:c.scope,sourcePinDigest:hash([c.proposal.proposalDigest,revision,c.qualification?.qualificationDigest??null]),building:c.proposal.sourceSiteId,floor:b.floor,ifAssetDigest:b.ifAssetDigest},()=>typeof qualificationService?.renderFloor==='function'?qualificationService.renderFloor(c.proposal.design,b.floor):renderNewHousingCandidateSvg(c.proposal.design,b.floor));
    return a?json({ok:true,floor:b.floor,...a,...auth}):deny('candidate-preview-unavailable',404);
   }
   if(path==='/review'){
