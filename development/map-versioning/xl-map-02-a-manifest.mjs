@@ -41,7 +41,7 @@ export function measurePolygon(geometry,{unitsPerMetre=metre}={}) {
 }
 // Requires a producer whose geometry has already passed topology validation.
 // Totals are never inferred from a floor count, footprint or sprite.
-export function measureBuilding({id,footprint,floors,geometryValidated=false}) {
+export function measureBuilding({id,footprint,floors,geometryValidated=false,floorCoverageComplete=false}) {
   if(typeof id!=='string'||!id) fail('Missing stable building ID');
   if(!geometryValidated) return {id,footprintM2:null,grossM2:null,usableM2:null,status:'unverified-geometry'};
   const footprintM2=footprint?measurePolygon(footprint):null;
@@ -54,13 +54,46 @@ export function measureBuilding({id,footprint,floors,geometryValidated=false}) {
     return {id:f.id,grossM2,usableM2:grossM2===null||nonUsableM2===null?null:grossM2-nonUsableM2};
   });
   const total=key=>levels.some(f=>f[key]===null)?null:levels.reduce((sum,f)=>sum+f[key],0);
-  return {id,footprintM2,grossM2:total('grossM2'),usableM2:total('usableM2'),levels,status:'measured-supplied-floors'};
+  return {id,footprintM2,grossM2:floorCoverageComplete?total('grossM2'):null,usableM2:floorCoverageComplete?total('usableM2'):null,
+    suppliedGrossM2:total('grossM2'),suppliedUsableM2:total('usableM2'),levels,status:floorCoverageComplete?'measured-complete-floors':'partial-floor-coverage'};
+}
+// Administrative shared edge proof: exact endpoints only, no snapping or
+// implication of traversability. Multiple edges for one stable district pair
+// have a common revision. Missing/unaligned edges remain unverified.
+export function readAdministrativeSeams(boundaries) {
+  if(boundaries.localFrame!=='XL-KM-SE-1') fail('Unsupported administrative frame');
+  const edges=new Map(), pairs=new Map();
+  const features=boundaries.features.filter(f=>f.properties.tier==='district');
+  for(const f of features) {
+    const parts=f.geometry.type==='Polygon'?[f.geometry.coordinates]:f.geometry.type==='MultiPolygon'?f.geometry.coordinates:fail('Unsupported boundary');
+    for(const polygon of parts) for(const ring of polygon) {
+      ringArea(ring);
+      for(let i=1;i<ring.length;i++) {
+        const endpoints=[ring[i-1],ring[i]].sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
+        const key=JSON.stringify(endpoints), row=edges.get(key)??{endpoints,ids:new Set()};
+        if(row.ids.has(f.id)) fail('Duplicate district edge '+f.id);
+        row.ids.add(f.id); edges.set(key,row);
+      }
+    }
+  }
+  for(const [key,row] of edges) {
+    if(row.ids.size>2) fail('Ambiguous administrative seam');
+    if(row.ids.size!==2) continue;
+    const ids=[...row.ids].sort(), id=JSON.stringify(ids);
+    const pair=pairs.get(id)??{districtIds:ids,segments:[]};
+    pair.segments.push(key); pairs.set(id,pair);
+  }
+  return [...pairs.entries()].sort(([a],[b])=>a.localeCompare(b)).map(([id,pair])=>{
+    const segments=pair.segments.sort().map(s=>JSON.parse(s));
+    return {seamId:id,districtIds:pair.districtIds,segments,revision:digest(segments),scope:'candidate-administrative-exact-edges',navRevision:null};
+  });
 }
 // Existing district IDs are immutable shard IDs. Existing spatial tiles are
 // load dependencies, NOT verified shared boundary nodes or legal routes.
 export function createMapManifest({regions,boundaries,spatialIndex,ruralIndex,revision}) {
   if(typeof revision!=='string'||!revision) fail('Missing source revision');
   const byRegion=unique(regions,r=>r.id), byBoundary=unique(boundaries.features,f=>f.id);
+  const seams=readAdministrativeSeams(boundaries);
   const districts=regions.filter(r=>r.tier==='district').sort((a,b)=>a.id.localeCompare(b.id));
   const cities=regions.filter(r=>r.tier==='city'),states=regions.filter(r=>r.tier==='state');
   if(districts.length!==296||cities.length!==63||states.length!==12) fail('Incomplete national coverage');
@@ -79,7 +112,8 @@ export function createMapManifest({regions,boundaries,spatialIndex,ruralIndex,re
     if(f?.properties?.parentId!==city.id||f?.properties?.tier!=='district') fail('Missing district boundary '+d.id);
     const tileIds=references.get(d.id).sort();
     if(!tileIds.length) fail('Missing spatial coverage '+d.id);
-    const payload={shardId:d.id,districtId:d.id,cityId:city.id,stateId:state.id,
+    const boundarySeams=seams.filter(s=>s.districtIds.includes(d.id));
+    const payload={boundarySeams,shardId:d.id,districtId:d.id,cityId:city.id,stateId:state.id,
       boundary:f.geometry, tileIds, tiles:tileIds.map(id=>tiles.get(id)), ruralAsset:rural.get(d.id)??null};
     return {shardId:d.id,districtId:d.id,cityId:city.id,stateId:state.id,
       candidateBoundaryM2:measurePolygon(f.geometry,{unitsPerMetre:0.001}),tileIds,
@@ -88,7 +122,7 @@ export function createMapManifest({regions,boundaries,spatialIndex,ruralIndex,re
   });
   const scope={world:'YD',sourceRevision:revision,sourceGeometryVersion:boundaries.version??null,
     stateCount:states.length,cityCount:cities.length,districtCount:districts.length};
-  return {...scope,shards,manifestDigest:digest(shards.map(s=>[s.shardId,s.digest]))};
+  return {...scope,shards,seams,manifestDigest:digest(shards.map(s=>[s.shardId,s.digest]))};
 }
 export function readMapShard(manifest,shardId,expectedDigest) {
   const shard=manifest.shards.find(s=>s.shardId===shardId);
