@@ -69,6 +69,7 @@ export class Region{
    this.members.delete(c.actor.alias);this.membership?.(this);
   }
   c.views.clear();c.interest?.reset();this.deferred.delete(c);this.stats.closed++;
+  try{this.extend?.close?.(c)}catch{this.stats.rejected++}
   try{this.release(c)}catch{this.stats.rejected++}
   try{
    if(reason!=='offline')c.wire.send(JSON.stringify({type:'revoke',generation:c.generation,reason}));
@@ -137,7 +138,7 @@ export class Region{
   }
   if(q.type==='ping')return this.send(c,{type:'pong',generation:c.generation,nonce:q.nonce,at:now});
   if(q.type==='pong')return true;
-  return this.extend?.receive(c,q,now)===true||this.reject(c,'invalid');
+  return this.extend?.receive(c,q,now,this)===true||this.reject(c,'invalid');
  }
  expire(now=this.now()){
   for(const c of this.connections)this.check(c,now);
