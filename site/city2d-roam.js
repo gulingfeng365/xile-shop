@@ -1,3 +1,4 @@
+import {mapDealershipPlots} from './city2d-dealership-sites.js';
 import {mountVerifiedRuralParcel,shouldRetryRuralParcel} from './city2d-rural-parcel-mount.js?v=rural-parcel-batch-ruralParcelBatch603v1-ruralParcel6504v1-ruralParcel16822v1-ruralDistrictShardV1-ruralLongFeeder10kmV1-ruralVerifiedTownChainV1';
 import {mountVerifiedRuralFeederHousing} from './city2d-rural-feeder-mount.js?v=rural-feeder-typed-ruralFeederTyped595v1-ruralParcelBatch603v1-ruralLongFeeder10kmV1-ruralVerifiedTownChainV1';
 import {installStreetLights,prepareRoadPlantings,pedestrianRoadPlace} from './city2d-streets.js?v=w63owner2-r149-pr71-zebra-foot-4d0cf160bec8';
@@ -438,6 +439,7 @@ export function expand(world,years,register,survey=false,fringe=null,activeVenue
     const school=schoolSites.get(key);
     if(school&&plots[0].plot.plotId===school.id)
       plots[0].b={use:'education',name:school.name,city:school.city,height:110+school.stage*15+school.grade*8};
+    mapDealershipPlots(key,plots,!!(record||sites.has(key)||shops.has(key)||school||office||terminal||place||harbor||arterial||reserve||network?.spine||network?.closed));
     if(record)replacePlots(plots,record);
     let tile=makeBlock(i,j,key,plots,probe?new Map():world.venues,plan,!!network?.spine);
     // Regrade local approaches after parcel and curb placement. Retain
