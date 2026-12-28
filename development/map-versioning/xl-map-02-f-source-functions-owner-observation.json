@@ -1,0 +1,1022 @@
+{
+  "scope": "original-A32-six-district-public-C-D-E-exact-owner-join-observation-v1",
+  "sourceRevision": "df9f7d64ef055fa51ee71226381734b749f8b79e",
+  "ARegistryDigest": "baf6128e58af88093a407b9948e7b3b1cd4a6fa31915c3ab5369bb6b5cc260fa",
+  "formalCompleteness": false,
+  "districts": [
+    {
+      "districtId": "YD-QL-01-D01",
+      "C": {
+        "status": "current-public-C-source-projection-only",
+        "sourcePins": {
+          "mapRevision": "df9f7d64ef055fa51ee71226381734b749f8b79e",
+          "C": "c1bfcb960a9da1091bf1d2fe28aa45375090577a",
+          "A": "0338ecf57fc49577f5ffe0bc197eb32e21195dc3",
+          "B": "f392d7f7b97920711f3e04df659ea6c094a56c50",
+          "D": "025961aeeabdd789c3e0b16f415252e9f1035378",
+          "coverage": "six-Qinglan-district-projection-of-national-source"
+        },
+        "archiveDigest": "cdee17619aee6d07d7a1addb250ccc582f281e6623c0a1f0f025d794fe4b5aa8",
+        "districtDigest": "85164a2081b072cb5ec9bba60fbd9ca37fb30d5553501e283cd1729aff571f85",
+        "projectionDigest": "253bf72e8fdff636b7e6e2b033347bf5b2e58b119f320004a1620a12686b7d19",
+        "ownerPublicRows": 166,
+        "exactOriginalSourceMatches": 166,
+        "unmatchedOwnerRows": 0,
+        "originalModelFloors": 423,
+        "candidateEnvelopeCount": 1,
+        "candidateFloorCount": 6,
+        "candidateConflictFloors": 6,
+        "actualAvailable": null,
+        "formalRights": null,
+        "activationEligible": false
+      },
+      "D": [
+        {
+          "status": "current-D-owner-exact-original-source-candidate-areas-only",
+          "sourceCommit": "025961aeeabdd789c3e0b16f415252e9f1035378",
+          "archiveKind": "base",
+          "archiveManifestDigest": "23d63b67b40a0ab95f45c2df17ceee12ca4e710081398ab26e85f42e20aa5086",
+          "archiveDigest": "a6a9153868f53939d90505ba03ae2ffeea0648e66c044f9c1b46827a6abe4ab7",
+          "ownerIndexBuildings": 206,
+          "excludedBoundaryBuildings": 0,
+          "legacyInteractionCount": 0,
+          "exactOriginalPlanMatches": 200,
+          "unknownPlanMatches": 6,
+          "placementsSeparate": true,
+          "groups": [
+            {
+              "placement": "existing-envelope",
+              "sourceBuildingCount": 5,
+              "candidateFloorCount": 5,
+              "grossM2": 595.833,
+              "roomM2": 400,
+              "equipmentM2": 50,
+              "commonM2": 145.833,
+              "actualFloorM2": null,
+              "actualCapacity": null,
+              "formalConstructionEligible": false
+            },
+            {
+              "placement": "unplaced-alternative",
+              "sourceBuildingCount": 195,
+              "candidateFloorCount": 227,
+              "grossM2": 42481.948,
+              "roomM2": 26422.74,
+              "equipmentM2": 3055,
+              "commonM2": 13004.208,
+              "actualFloorM2": null,
+              "actualCapacity": null,
+              "formalConstructionEligible": false
+            }
+          ],
+          "actualCapacity": null,
+          "formalRights": null,
+          "activationEligible": false
+        },
+        {
+          "status": "current-D-owner-exact-original-source-candidate-areas-only",
+          "sourceCommit": "fb7723e7694be54c23cc714f76961237925a0c3c",
+          "archiveKind": "specialized-additive",
+          "archiveManifestDigest": "a37c5247ab681b67b2514dd159dc8b85521a04ccc4581e5cbadb06fa9d1926cd",
+          "archiveDigest": "a5f2812da8d0a292020959d1ae6e2381302c27311aab22b03de44269b913abba",
+          "ownerIndexBuildings": 31,
+          "excludedBoundaryBuildings": 0,
+          "legacyInteractionCount": 0,
+          "exactOriginalPlanMatches": 30,
+          "unknownPlanMatches": 1,
+          "placementsSeparate": true,
+          "groups": [
+            {
+              "placement": "existing-envelope",
+              "sourceBuildingCount": 0,
+              "candidateFloorCount": 0,
+              "grossM2": 0,
+              "roomM2": 0,
+              "equipmentM2": 0,
+              "commonM2": 0,
+              "actualFloorM2": null,
+              "actualCapacity": null,
+              "formalConstructionEligible": false
+            },
+            {
+              "placement": "unplaced-alternative",
+              "sourceBuildingCount": 30,
+              "candidateFloorCount": 56,
+              "grossM2": 17702.945,
+              "roomM2": 11198.74,
+              "equipmentM2": 1375,
+              "commonM2": 5129.205,
+              "actualFloorM2": null,
+              "actualCapacity": null,
+              "formalConstructionEligible": false
+            }
+          ],
+          "actualCapacity": null,
+          "formalRights": null,
+          "activationEligible": false
+        }
+      ],
+      "distinctDExactOriginalBuildings": 200,
+      "E": {
+        "status": "source-district-planning-context",
+        "scope": "E-district-level-only",
+        "districtId": "YD-QL-01-D01",
+        "pin": {
+          "revision": "df9f7d64ef055fa51ee71226381734b749f8b79e",
+          "mapManifestDigest": "f3650edd84f62293298d85b7b6a5efb2d315c417bad084a09e5a6995775d5044",
+          "baseProofDigest": "d118c2f0b65152449e3f64bb1c383db92e1db9a331e4934807c28b50a2f5beff",
+          "specializedManifestDigest": "a37c5247ab681b67b2514dd159dc8b85521a04ccc4581e5cbadb06fa9d1926cd",
+          "residentialExportDigest": "5131774ffa0f39260f1333b97b94a58a645efde523b84f0b26cbfda11411e822"
+        },
+        "sourceDigest": "45bc7739f2a5532846e16606797790a09fa74f7aee49b106217c3f0cae2ac3fb",
+        "sections": {
+          "model": {
+            "modelPopulation": 710952,
+            "modelEmployed": 349884,
+            "modelJobs": 376220,
+            "modelPupilDemand": 113762,
+            "modelSchoolSeats": 121550,
+            "modelClinicDailyDemand": 8542,
+            "modelClinicDailyCapacity": 9420
+          },
+          "mapped": {
+            "mappedNonresidentialBuildings": 206,
+            "mappedNonresidentialFootprintM2": 18252.20486111111,
+            "namedSchoolMappedSeatsLowerBound": null,
+            "mappedFixedWorksitesVerified": 12,
+            "mappedClinicWaitingStationsLowerBound": 4,
+            "mappedClinicProviderStationsLowerBound": 10
+          },
+          "candidate": {
+            "candidateSchoolAreaPlaces": 2520,
+            "candidateClinicAreaConsultRooms": 10,
+            "candidateOfficeAreaWorkstations": 790
+          },
+          "formal": {
+            "formalResidents": null,
+            "formalStaffedSchoolSeats": null,
+            "formalClinicDailyCapacity": null,
+            "formalDistrictJobs": null,
+            "formalSchoolGap": null,
+            "formalClinicGap": null,
+            "formalEmploymentGap": null
+          }
+        },
+        "sourceBindings": {
+          "baseAndSpecialized": "cb640a17791206775d0896b1a280a26bdf2dcbaff0d0d58e47f61d3d6a18845a",
+          "residential": "5c74fdd24b1300db02073b563871afe74f2d8025639ba7045ded0b0ac924c8e7"
+        },
+        "attributionToSceneryNode": null,
+        "formalImpact": null,
+        "formalAccess": null,
+        "activationEligible": false
+      },
+      "ownerContextDigest": "6281ae98ec97f7d8a8e86669d5d0e207e89d95585751557f0e26d048502d928e"
+    },
+    {
+      "districtId": "YD-QL-01-D02",
+      "C": {
+        "status": "current-public-C-source-projection-only",
+        "sourcePins": {
+          "mapRevision": "df9f7d64ef055fa51ee71226381734b749f8b79e",
+          "C": "c1bfcb960a9da1091bf1d2fe28aa45375090577a",
+          "A": "0338ecf57fc49577f5ffe0bc197eb32e21195dc3",
+          "B": "f392d7f7b97920711f3e04df659ea6c094a56c50",
+          "D": "025961aeeabdd789c3e0b16f415252e9f1035378",
+          "coverage": "six-Qinglan-district-projection-of-national-source"
+        },
+        "archiveDigest": "cdee17619aee6d07d7a1addb250ccc582f281e6623c0a1f0f025d794fe4b5aa8",
+        "districtDigest": "0abc1ab9161ea5906659992f4c98a18f2f34f029677b0b62b15a9c197287745e",
+        "projectionDigest": "175413c6fc653e374288130eed4ba4e090d0fdb1526aa6e65d0fcb80722fda85",
+        "ownerPublicRows": 1,
+        "exactOriginalSourceMatches": 1,
+        "unmatchedOwnerRows": 0,
+        "originalModelFloors": 2,
+        "candidateEnvelopeCount": 0,
+        "candidateFloorCount": 0,
+        "candidateConflictFloors": 0,
+        "actualAvailable": null,
+        "formalRights": null,
+        "activationEligible": false
+      },
+      "D": [
+        {
+          "status": "current-D-owner-exact-original-source-candidate-areas-only",
+          "sourceCommit": "025961aeeabdd789c3e0b16f415252e9f1035378",
+          "archiveKind": "base",
+          "archiveManifestDigest": "23d63b67b40a0ab95f45c2df17ceee12ca4e710081398ab26e85f42e20aa5086",
+          "archiveDigest": "a6df59513de0d5788ed296abed0846c065294e121e3e1525a142b7d68c9d8670",
+          "ownerIndexBuildings": 1,
+          "excludedBoundaryBuildings": 0,
+          "legacyInteractionCount": 0,
+          "exactOriginalPlanMatches": 1,
+          "unknownPlanMatches": 0,
+          "placementsSeparate": true,
+          "groups": [
+            {
+              "placement": "existing-envelope",
+              "sourceBuildingCount": 0,
+              "candidateFloorCount": 0,
+              "grossM2": 0,
+              "roomM2": 0,
+              "equipmentM2": 0,
+              "commonM2": 0,
+              "actualFloorM2": null,
+              "actualCapacity": null,
+              "formalConstructionEligible": false
+            },
+            {
+              "placement": "unplaced-alternative",
+              "sourceBuildingCount": 1,
+              "candidateFloorCount": 1,
+              "grossM2": 110,
+              "roomM2": 80,
+              "equipmentM2": 10,
+              "commonM2": 20,
+              "actualFloorM2": null,
+              "actualCapacity": null,
+              "formalConstructionEligible": false
+            }
+          ],
+          "actualCapacity": null,
+          "formalRights": null,
+          "activationEligible": false
+        },
+        {
+          "status": "current-D-owner-exact-original-source-candidate-areas-only",
+          "sourceCommit": "fb7723e7694be54c23cc714f76961237925a0c3c",
+          "archiveKind": "specialized-additive",
+          "archiveManifestDigest": "a37c5247ab681b67b2514dd159dc8b85521a04ccc4581e5cbadb06fa9d1926cd",
+          "archiveDigest": "18150cb186052e60fa140b482fa98d762ee67234ac6801d52ff837b6222405fb",
+          "ownerIndexBuildings": 0,
+          "excludedBoundaryBuildings": 0,
+          "legacyInteractionCount": 0,
+          "exactOriginalPlanMatches": 0,
+          "unknownPlanMatches": 0,
+          "placementsSeparate": true,
+          "groups": [
+            {
+              "placement": "existing-envelope",
+              "sourceBuildingCount": 0,
+              "candidateFloorCount": 0,
+              "grossM2": 0,
+              "roomM2": 0,
+              "equipmentM2": 0,
+              "commonM2": 0,
+              "actualFloorM2": null,
+              "actualCapacity": null,
+              "formalConstructionEligible": false
+            },
+            {
+              "placement": "unplaced-alternative",
+              "sourceBuildingCount": 0,
+              "candidateFloorCount": 0,
+              "grossM2": 0,
+              "roomM2": 0,
+              "equipmentM2": 0,
+              "commonM2": 0,
+              "actualFloorM2": null,
+              "actualCapacity": null,
+              "formalConstructionEligible": false
+            }
+          ],
+          "actualCapacity": null,
+          "formalRights": null,
+          "activationEligible": false
+        }
+      ],
+      "distinctDExactOriginalBuildings": 1,
+      "E": {
+        "status": "source-district-planning-context",
+        "scope": "E-district-level-only",
+        "districtId": "YD-QL-01-D02",
+        "pin": {
+          "revision": "df9f7d64ef055fa51ee71226381734b749f8b79e",
+          "mapManifestDigest": "f3650edd84f62293298d85b7b6a5efb2d315c417bad084a09e5a6995775d5044",
+          "baseProofDigest": "d118c2f0b65152449e3f64bb1c383db92e1db9a331e4934807c28b50a2f5beff",
+          "specializedManifestDigest": "a37c5247ab681b67b2514dd159dc8b85521a04ccc4581e5cbadb06fa9d1926cd",
+          "residentialExportDigest": "5131774ffa0f39260f1333b97b94a58a645efde523b84f0b26cbfda11411e822"
+        },
+        "sourceDigest": "4cb618f373a1d1e017225ac93c16e10aad57c90196b25be6c908ea16820fa342",
+        "sections": {
+          "model": {
+            "modelPopulation": 60268,
+            "modelEmployed": 26759,
+            "modelJobs": 28774,
+            "modelPupilDemand": 9687,
+            "modelSchoolSeats": 10200,
+            "modelClinicDailyDemand": 773,
+            "modelClinicDailyCapacity": 2100
+          },
+          "mapped": {
+            "mappedNonresidentialBuildings": 1,
+            "mappedNonresidentialFootprintM2": 58.75,
+            "namedSchoolMappedSeatsLowerBound": null,
+            "mappedFixedWorksitesVerified": 0,
+            "mappedClinicWaitingStationsLowerBound": null,
+            "mappedClinicProviderStationsLowerBound": null
+          },
+          "candidate": {
+            "candidateSchoolAreaPlaces": null,
+            "candidateClinicAreaConsultRooms": null,
+            "candidateOfficeAreaWorkstations": null
+          },
+          "formal": {
+            "formalResidents": null,
+            "formalStaffedSchoolSeats": null,
+            "formalClinicDailyCapacity": null,
+            "formalDistrictJobs": null,
+            "formalSchoolGap": null,
+            "formalClinicGap": null,
+            "formalEmploymentGap": null
+          }
+        },
+        "sourceBindings": {
+          "baseAndSpecialized": "18f3549b8043436781b9d540da16e3b541e2f8b540934cc017fac943b10b8a1d",
+          "residential": "4731449f9892ed77828204a392944a87c0b42340a936f4931d73ef1c5c87ad49"
+        },
+        "attributionToSceneryNode": null,
+        "formalImpact": null,
+        "formalAccess": null,
+        "activationEligible": false
+      },
+      "ownerContextDigest": "2481620451ab8c7c86d42c04f39ddccef2516e0a117f8fdefd9e7d807280b447"
+    },
+    {
+      "districtId": "YD-QL-01-D03",
+      "C": {
+        "status": "current-public-C-source-projection-only",
+        "sourcePins": {
+          "mapRevision": "df9f7d64ef055fa51ee71226381734b749f8b79e",
+          "C": "c1bfcb960a9da1091bf1d2fe28aa45375090577a",
+          "A": "0338ecf57fc49577f5ffe0bc197eb32e21195dc3",
+          "B": "f392d7f7b97920711f3e04df659ea6c094a56c50",
+          "D": "025961aeeabdd789c3e0b16f415252e9f1035378",
+          "coverage": "six-Qinglan-district-projection-of-national-source"
+        },
+        "archiveDigest": "cdee17619aee6d07d7a1addb250ccc582f281e6623c0a1f0f025d794fe4b5aa8",
+        "districtDigest": "c75af0e9f81d2d53b01708c1eb6ea13855f76366b5281cb03854aed0012d8d51",
+        "projectionDigest": "f015a54ac00be2968ea0a2dc303d3ff189e1756aeaa837e01e429b003d9a1a4e",
+        "ownerPublicRows": 1,
+        "exactOriginalSourceMatches": 1,
+        "unmatchedOwnerRows": 0,
+        "originalModelFloors": 2,
+        "candidateEnvelopeCount": 0,
+        "candidateFloorCount": 0,
+        "candidateConflictFloors": 0,
+        "actualAvailable": null,
+        "formalRights": null,
+        "activationEligible": false
+      },
+      "D": [
+        {
+          "status": "current-D-owner-exact-original-source-candidate-areas-only",
+          "sourceCommit": "025961aeeabdd789c3e0b16f415252e9f1035378",
+          "archiveKind": "base",
+          "archiveManifestDigest": "23d63b67b40a0ab95f45c2df17ceee12ca4e710081398ab26e85f42e20aa5086",
+          "archiveDigest": "7bfb8401a8ab479c667dca26676be483e7856b2f0ae42c9cf4a21aa7e92d6eea",
+          "ownerIndexBuildings": 1,
+          "excludedBoundaryBuildings": 0,
+          "legacyInteractionCount": 0,
+          "exactOriginalPlanMatches": 1,
+          "unknownPlanMatches": 0,
+          "placementsSeparate": true,
+          "groups": [
+            {
+              "placement": "existing-envelope",
+              "sourceBuildingCount": 0,
+              "candidateFloorCount": 0,
+              "grossM2": 0,
+              "roomM2": 0,
+              "equipmentM2": 0,
+              "commonM2": 0,
+              "actualFloorM2": null,
+              "actualCapacity": null,
+              "formalConstructionEligible": false
+            },
+            {
+              "placement": "unplaced-alternative",
+              "sourceBuildingCount": 1,
+              "candidateFloorCount": 1,
+              "grossM2": 110,
+              "roomM2": 80,
+              "equipmentM2": 10,
+              "commonM2": 20,
+              "actualFloorM2": null,
+              "actualCapacity": null,
+              "formalConstructionEligible": false
+            }
+          ],
+          "actualCapacity": null,
+          "formalRights": null,
+          "activationEligible": false
+        },
+        {
+          "status": "current-D-owner-exact-original-source-candidate-areas-only",
+          "sourceCommit": "fb7723e7694be54c23cc714f76961237925a0c3c",
+          "archiveKind": "specialized-additive",
+          "archiveManifestDigest": "a37c5247ab681b67b2514dd159dc8b85521a04ccc4581e5cbadb06fa9d1926cd",
+          "archiveDigest": "f735c231dc74b813770a474ce4f55b9fea2d313c202fee88d0d17c6c3b60bbc7",
+          "ownerIndexBuildings": 0,
+          "excludedBoundaryBuildings": 0,
+          "legacyInteractionCount": 0,
+          "exactOriginalPlanMatches": 0,
+          "unknownPlanMatches": 0,
+          "placementsSeparate": true,
+          "groups": [
+            {
+              "placement": "existing-envelope",
+              "sourceBuildingCount": 0,
+              "candidateFloorCount": 0,
+              "grossM2": 0,
+              "roomM2": 0,
+              "equipmentM2": 0,
+              "commonM2": 0,
+              "actualFloorM2": null,
+              "actualCapacity": null,
+              "formalConstructionEligible": false
+            },
+            {
+              "placement": "unplaced-alternative",
+              "sourceBuildingCount": 0,
+              "candidateFloorCount": 0,
+              "grossM2": 0,
+              "roomM2": 0,
+              "equipmentM2": 0,
+              "commonM2": 0,
+              "actualFloorM2": null,
+              "actualCapacity": null,
+              "formalConstructionEligible": false
+            }
+          ],
+          "actualCapacity": null,
+          "formalRights": null,
+          "activationEligible": false
+        }
+      ],
+      "distinctDExactOriginalBuildings": 1,
+      "E": {
+        "status": "source-district-planning-context",
+        "scope": "E-district-level-only",
+        "districtId": "YD-QL-01-D03",
+        "pin": {
+          "revision": "df9f7d64ef055fa51ee71226381734b749f8b79e",
+          "mapManifestDigest": "f3650edd84f62293298d85b7b6a5efb2d315c417bad084a09e5a6995775d5044",
+          "baseProofDigest": "d118c2f0b65152449e3f64bb1c383db92e1db9a331e4934807c28b50a2f5beff",
+          "specializedManifestDigest": "a37c5247ab681b67b2514dd159dc8b85521a04ccc4581e5cbadb06fa9d1926cd",
+          "residentialExportDigest": "5131774ffa0f39260f1333b97b94a58a645efde523b84f0b26cbfda11411e822"
+        },
+        "sourceDigest": "21e46e4cdd68e9f397f9888dc764565526f81bf1c532d40d496b252258f51ba4",
+        "sections": {
+          "model": {
+            "modelPopulation": 58221,
+            "modelEmployed": 25224,
+            "modelJobs": 27122,
+            "modelPupilDemand": 9365,
+            "modelSchoolSeats": 10200,
+            "modelClinicDailyDemand": 744,
+            "modelClinicDailyCapacity": 2820
+          },
+          "mapped": {
+            "mappedNonresidentialBuildings": 1,
+            "mappedNonresidentialFootprintM2": 58.75,
+            "namedSchoolMappedSeatsLowerBound": null,
+            "mappedFixedWorksitesVerified": 0,
+            "mappedClinicWaitingStationsLowerBound": null,
+            "mappedClinicProviderStationsLowerBound": null
+          },
+          "candidate": {
+            "candidateSchoolAreaPlaces": null,
+            "candidateClinicAreaConsultRooms": null,
+            "candidateOfficeAreaWorkstations": null
+          },
+          "formal": {
+            "formalResidents": null,
+            "formalStaffedSchoolSeats": null,
+            "formalClinicDailyCapacity": null,
+            "formalDistrictJobs": null,
+            "formalSchoolGap": null,
+            "formalClinicGap": null,
+            "formalEmploymentGap": null
+          }
+        },
+        "sourceBindings": {
+          "baseAndSpecialized": "5f068a2e08d6bbca9f25276f1fa57f19b59195696d7b8116b66ec26b93e27f4c",
+          "residential": "6e377fd995002a0be379e16d8f8c02a0afb7f9029330d7ee9b59c20938471aec"
+        },
+        "attributionToSceneryNode": null,
+        "formalImpact": null,
+        "formalAccess": null,
+        "activationEligible": false
+      },
+      "ownerContextDigest": "b2675b3c22bf1769b2d9c9261996a39ce40f8afc8653fd1573311743bb1ccd92"
+    },
+    {
+      "districtId": "YD-QL-01-D04",
+      "C": {
+        "status": "current-public-C-source-projection-only",
+        "sourcePins": {
+          "mapRevision": "df9f7d64ef055fa51ee71226381734b749f8b79e",
+          "C": "c1bfcb960a9da1091bf1d2fe28aa45375090577a",
+          "A": "0338ecf57fc49577f5ffe0bc197eb32e21195dc3",
+          "B": "f392d7f7b97920711f3e04df659ea6c094a56c50",
+          "D": "025961aeeabdd789c3e0b16f415252e9f1035378",
+          "coverage": "six-Qinglan-district-projection-of-national-source"
+        },
+        "archiveDigest": "cdee17619aee6d07d7a1addb250ccc582f281e6623c0a1f0f025d794fe4b5aa8",
+        "districtDigest": "91df9d90cdd9ad1ed8b9844bfb32f8483a9054bf257da70dabdaa15907b12b2a",
+        "projectionDigest": "82ffaee4324848181e8a69ec9750982ad6ad411cfe9ec80a19fb44d73ee8dbbb",
+        "ownerPublicRows": 1,
+        "exactOriginalSourceMatches": 1,
+        "unmatchedOwnerRows": 0,
+        "originalModelFloors": 2,
+        "candidateEnvelopeCount": 0,
+        "candidateFloorCount": 0,
+        "candidateConflictFloors": 0,
+        "actualAvailable": null,
+        "formalRights": null,
+        "activationEligible": false
+      },
+      "D": [
+        {
+          "status": "current-D-owner-exact-original-source-candidate-areas-only",
+          "sourceCommit": "025961aeeabdd789c3e0b16f415252e9f1035378",
+          "archiveKind": "base",
+          "archiveManifestDigest": "23d63b67b40a0ab95f45c2df17ceee12ca4e710081398ab26e85f42e20aa5086",
+          "archiveDigest": "9692f029335ae972d9706e229e01b298917746a66107065b46d68b7dbc4b5c86",
+          "ownerIndexBuildings": 1,
+          "excludedBoundaryBuildings": 0,
+          "legacyInteractionCount": 0,
+          "exactOriginalPlanMatches": 1,
+          "unknownPlanMatches": 0,
+          "placementsSeparate": true,
+          "groups": [
+            {
+              "placement": "existing-envelope",
+              "sourceBuildingCount": 0,
+              "candidateFloorCount": 0,
+              "grossM2": 0,
+              "roomM2": 0,
+              "equipmentM2": 0,
+              "commonM2": 0,
+              "actualFloorM2": null,
+              "actualCapacity": null,
+              "formalConstructionEligible": false
+            },
+            {
+              "placement": "unplaced-alternative",
+              "sourceBuildingCount": 1,
+              "candidateFloorCount": 1,
+              "grossM2": 110,
+              "roomM2": 80,
+              "equipmentM2": 10,
+              "commonM2": 20,
+              "actualFloorM2": null,
+              "actualCapacity": null,
+              "formalConstructionEligible": false
+            }
+          ],
+          "actualCapacity": null,
+          "formalRights": null,
+          "activationEligible": false
+        },
+        {
+          "status": "current-D-owner-exact-original-source-candidate-areas-only",
+          "sourceCommit": "fb7723e7694be54c23cc714f76961237925a0c3c",
+          "archiveKind": "specialized-additive",
+          "archiveManifestDigest": "a37c5247ab681b67b2514dd159dc8b85521a04ccc4581e5cbadb06fa9d1926cd",
+          "archiveDigest": "9043915d6574d0bb923f2a3579736f8473cf4fea4747fab2fc7cda99aecf21e3",
+          "ownerIndexBuildings": 0,
+          "excludedBoundaryBuildings": 0,
+          "legacyInteractionCount": 0,
+          "exactOriginalPlanMatches": 0,
+          "unknownPlanMatches": 0,
+          "placementsSeparate": true,
+          "groups": [
+            {
+              "placement": "existing-envelope",
+              "sourceBuildingCount": 0,
+              "candidateFloorCount": 0,
+              "grossM2": 0,
+              "roomM2": 0,
+              "equipmentM2": 0,
+              "commonM2": 0,
+              "actualFloorM2": null,
+              "actualCapacity": null,
+              "formalConstructionEligible": false
+            },
+            {
+              "placement": "unplaced-alternative",
+              "sourceBuildingCount": 0,
+              "candidateFloorCount": 0,
+              "grossM2": 0,
+              "roomM2": 0,
+              "equipmentM2": 0,
+              "commonM2": 0,
+              "actualFloorM2": null,
+              "actualCapacity": null,
+              "formalConstructionEligible": false
+            }
+          ],
+          "actualCapacity": null,
+          "formalRights": null,
+          "activationEligible": false
+        }
+      ],
+      "distinctDExactOriginalBuildings": 1,
+      "E": {
+        "status": "source-district-planning-context",
+        "scope": "E-district-level-only",
+        "districtId": "YD-QL-01-D04",
+        "pin": {
+          "revision": "df9f7d64ef055fa51ee71226381734b749f8b79e",
+          "mapManifestDigest": "f3650edd84f62293298d85b7b6a5efb2d315c417bad084a09e5a6995775d5044",
+          "baseProofDigest": "d118c2f0b65152449e3f64bb1c383db92e1db9a331e4934807c28b50a2f5beff",
+          "specializedManifestDigest": "a37c5247ab681b67b2514dd159dc8b85521a04ccc4581e5cbadb06fa9d1926cd",
+          "residentialExportDigest": "5131774ffa0f39260f1333b97b94a58a645efde523b84f0b26cbfda11411e822"
+        },
+        "sourceDigest": "55f479038d973c0cd7deb85366d64af279efc5937b77299e826866fda043bbaa",
+        "sections": {
+          "model": {
+            "modelPopulation": 43624,
+            "modelEmployed": 19274,
+            "modelJobs": 20725,
+            "modelPupilDemand": 7016,
+            "modelSchoolSeats": 7650,
+            "modelClinicDailyDemand": 561,
+            "modelClinicDailyCapacity": 1500
+          },
+          "mapped": {
+            "mappedNonresidentialBuildings": 1,
+            "mappedNonresidentialFootprintM2": 58.75,
+            "namedSchoolMappedSeatsLowerBound": null,
+            "mappedFixedWorksitesVerified": 0,
+            "mappedClinicWaitingStationsLowerBound": null,
+            "mappedClinicProviderStationsLowerBound": null
+          },
+          "candidate": {
+            "candidateSchoolAreaPlaces": null,
+            "candidateClinicAreaConsultRooms": null,
+            "candidateOfficeAreaWorkstations": null
+          },
+          "formal": {
+            "formalResidents": null,
+            "formalStaffedSchoolSeats": null,
+            "formalClinicDailyCapacity": null,
+            "formalDistrictJobs": null,
+            "formalSchoolGap": null,
+            "formalClinicGap": null,
+            "formalEmploymentGap": null
+          }
+        },
+        "sourceBindings": {
+          "baseAndSpecialized": "6ea163bdcf20a9dc0f29f3ec27943e245aa8dfdacaa010f543fae0a69c6f6c1a",
+          "residential": "6b76d8d4f15dc02bd6d175f6b001feec7697c5b963e23177be269cc16b71b26c"
+        },
+        "attributionToSceneryNode": null,
+        "formalImpact": null,
+        "formalAccess": null,
+        "activationEligible": false
+      },
+      "ownerContextDigest": "8f1dc73857bebcbbd61b3383d1e97e1afbbb04b45813e6e294d45f606f84b599"
+    },
+    {
+      "districtId": "YD-QL-01-D05",
+      "C": {
+        "status": "current-public-C-source-projection-only",
+        "sourcePins": {
+          "mapRevision": "df9f7d64ef055fa51ee71226381734b749f8b79e",
+          "C": "c1bfcb960a9da1091bf1d2fe28aa45375090577a",
+          "A": "0338ecf57fc49577f5ffe0bc197eb32e21195dc3",
+          "B": "f392d7f7b97920711f3e04df659ea6c094a56c50",
+          "D": "025961aeeabdd789c3e0b16f415252e9f1035378",
+          "coverage": "six-Qinglan-district-projection-of-national-source"
+        },
+        "archiveDigest": "cdee17619aee6d07d7a1addb250ccc582f281e6623c0a1f0f025d794fe4b5aa8",
+        "districtDigest": "417c6ab1a08cba8e4708f66d19873d67de3f185793d4d7d79dfa1fa52095c1ad",
+        "projectionDigest": "3e326aa440e1c1f6854e020b6967603c05a3be2d504ebe195c82e7ad40682a03",
+        "ownerPublicRows": 1,
+        "exactOriginalSourceMatches": 1,
+        "unmatchedOwnerRows": 0,
+        "originalModelFloors": 2,
+        "candidateEnvelopeCount": 0,
+        "candidateFloorCount": 0,
+        "candidateConflictFloors": 0,
+        "actualAvailable": null,
+        "formalRights": null,
+        "activationEligible": false
+      },
+      "D": [
+        {
+          "status": "current-D-owner-exact-original-source-candidate-areas-only",
+          "sourceCommit": "025961aeeabdd789c3e0b16f415252e9f1035378",
+          "archiveKind": "base",
+          "archiveManifestDigest": "23d63b67b40a0ab95f45c2df17ceee12ca4e710081398ab26e85f42e20aa5086",
+          "archiveDigest": "c16845055c91409d72450ad33ae67d14df43f6f3bf3be4a8bdac855c199aa4ae",
+          "ownerIndexBuildings": 1,
+          "excludedBoundaryBuildings": 0,
+          "legacyInteractionCount": 0,
+          "exactOriginalPlanMatches": 1,
+          "unknownPlanMatches": 0,
+          "placementsSeparate": true,
+          "groups": [
+            {
+              "placement": "existing-envelope",
+              "sourceBuildingCount": 0,
+              "candidateFloorCount": 0,
+              "grossM2": 0,
+              "roomM2": 0,
+              "equipmentM2": 0,
+              "commonM2": 0,
+              "actualFloorM2": null,
+              "actualCapacity": null,
+              "formalConstructionEligible": false
+            },
+            {
+              "placement": "unplaced-alternative",
+              "sourceBuildingCount": 1,
+              "candidateFloorCount": 1,
+              "grossM2": 110,
+              "roomM2": 80,
+              "equipmentM2": 10,
+              "commonM2": 20,
+              "actualFloorM2": null,
+              "actualCapacity": null,
+              "formalConstructionEligible": false
+            }
+          ],
+          "actualCapacity": null,
+          "formalRights": null,
+          "activationEligible": false
+        },
+        {
+          "status": "current-D-owner-exact-original-source-candidate-areas-only",
+          "sourceCommit": "fb7723e7694be54c23cc714f76961237925a0c3c",
+          "archiveKind": "specialized-additive",
+          "archiveManifestDigest": "a37c5247ab681b67b2514dd159dc8b85521a04ccc4581e5cbadb06fa9d1926cd",
+          "archiveDigest": "fd593033443568bb41e4173bcfe1ca490ef5a6d794ab16db737a0eb8eeca80cf",
+          "ownerIndexBuildings": 0,
+          "excludedBoundaryBuildings": 0,
+          "legacyInteractionCount": 0,
+          "exactOriginalPlanMatches": 0,
+          "unknownPlanMatches": 0,
+          "placementsSeparate": true,
+          "groups": [
+            {
+              "placement": "existing-envelope",
+              "sourceBuildingCount": 0,
+              "candidateFloorCount": 0,
+              "grossM2": 0,
+              "roomM2": 0,
+              "equipmentM2": 0,
+              "commonM2": 0,
+              "actualFloorM2": null,
+              "actualCapacity": null,
+              "formalConstructionEligible": false
+            },
+            {
+              "placement": "unplaced-alternative",
+              "sourceBuildingCount": 0,
+              "candidateFloorCount": 0,
+              "grossM2": 0,
+              "roomM2": 0,
+              "equipmentM2": 0,
+              "commonM2": 0,
+              "actualFloorM2": null,
+              "actualCapacity": null,
+              "formalConstructionEligible": false
+            }
+          ],
+          "actualCapacity": null,
+          "formalRights": null,
+          "activationEligible": false
+        }
+      ],
+      "distinctDExactOriginalBuildings": 1,
+      "E": {
+        "status": "source-district-planning-context",
+        "scope": "E-district-level-only",
+        "districtId": "YD-QL-01-D05",
+        "pin": {
+          "revision": "df9f7d64ef055fa51ee71226381734b749f8b79e",
+          "mapManifestDigest": "f3650edd84f62293298d85b7b6a5efb2d315c417bad084a09e5a6995775d5044",
+          "baseProofDigest": "d118c2f0b65152449e3f64bb1c383db92e1db9a331e4934807c28b50a2f5beff",
+          "specializedManifestDigest": "a37c5247ab681b67b2514dd159dc8b85521a04ccc4581e5cbadb06fa9d1926cd",
+          "residentialExportDigest": "5131774ffa0f39260f1333b97b94a58a645efde523b84f0b26cbfda11411e822"
+        },
+        "sourceDigest": "3f5a56be7d8a62db4d76cbfa4b1d6b4f830e0d9218fad7539a414e0fb513a97d",
+        "sections": {
+          "model": {
+            "modelPopulation": 83472,
+            "modelEmployed": 38277,
+            "modelJobs": 41159,
+            "modelPupilDemand": 13395,
+            "modelSchoolSeats": 13600,
+            "modelClinicDailyDemand": 1040,
+            "modelClinicDailyCapacity": 2220
+          },
+          "mapped": {
+            "mappedNonresidentialBuildings": 1,
+            "mappedNonresidentialFootprintM2": 58.75,
+            "namedSchoolMappedSeatsLowerBound": null,
+            "mappedFixedWorksitesVerified": 0,
+            "mappedClinicWaitingStationsLowerBound": null,
+            "mappedClinicProviderStationsLowerBound": null
+          },
+          "candidate": {
+            "candidateSchoolAreaPlaces": null,
+            "candidateClinicAreaConsultRooms": null,
+            "candidateOfficeAreaWorkstations": null
+          },
+          "formal": {
+            "formalResidents": null,
+            "formalStaffedSchoolSeats": null,
+            "formalClinicDailyCapacity": null,
+            "formalDistrictJobs": null,
+            "formalSchoolGap": null,
+            "formalClinicGap": null,
+            "formalEmploymentGap": null
+          }
+        },
+        "sourceBindings": {
+          "baseAndSpecialized": "8fb7a80f53b947c92dc99a680db754d4b23beb124628619e7e66614cb0142d2b",
+          "residential": "99fab61bb10249ec7657477b503f4baa24fc4b1c7d16a387efd92c3afd8f9011"
+        },
+        "attributionToSceneryNode": null,
+        "formalImpact": null,
+        "formalAccess": null,
+        "activationEligible": false
+      },
+      "ownerContextDigest": "fafacd2f1af1932c255f5a55aaec4ab270ae07989c16a1d5b4fede2582abf103"
+    },
+    {
+      "districtId": "YD-QL-01-D06",
+      "C": {
+        "status": "current-public-C-source-projection-only",
+        "sourcePins": {
+          "mapRevision": "df9f7d64ef055fa51ee71226381734b749f8b79e",
+          "C": "c1bfcb960a9da1091bf1d2fe28aa45375090577a",
+          "A": "0338ecf57fc49577f5ffe0bc197eb32e21195dc3",
+          "B": "f392d7f7b97920711f3e04df659ea6c094a56c50",
+          "D": "025961aeeabdd789c3e0b16f415252e9f1035378",
+          "coverage": "six-Qinglan-district-projection-of-national-source"
+        },
+        "archiveDigest": "cdee17619aee6d07d7a1addb250ccc582f281e6623c0a1f0f025d794fe4b5aa8",
+        "districtDigest": "0cd906a282a21e02727b1d1693dbdbedc0ab7935397acfdb3926452cf6523c46",
+        "projectionDigest": "625544bfd68eeb4a8fdf31d8a45635904daa21349e25242f40da2aa2d29f6d5a",
+        "ownerPublicRows": 1,
+        "exactOriginalSourceMatches": 1,
+        "unmatchedOwnerRows": 0,
+        "originalModelFloors": 2,
+        "candidateEnvelopeCount": 0,
+        "candidateFloorCount": 0,
+        "candidateConflictFloors": 0,
+        "actualAvailable": null,
+        "formalRights": null,
+        "activationEligible": false
+      },
+      "D": [
+        {
+          "status": "current-D-owner-exact-original-source-candidate-areas-only",
+          "sourceCommit": "025961aeeabdd789c3e0b16f415252e9f1035378",
+          "archiveKind": "base",
+          "archiveManifestDigest": "23d63b67b40a0ab95f45c2df17ceee12ca4e710081398ab26e85f42e20aa5086",
+          "archiveDigest": "797f369b03ab25e95aab2d7897c8afe4b6479e462653dd1658e0718b81a3dda6",
+          "ownerIndexBuildings": 1,
+          "excludedBoundaryBuildings": 0,
+          "legacyInteractionCount": 0,
+          "exactOriginalPlanMatches": 1,
+          "unknownPlanMatches": 0,
+          "placementsSeparate": true,
+          "groups": [
+            {
+              "placement": "existing-envelope",
+              "sourceBuildingCount": 0,
+              "candidateFloorCount": 0,
+              "grossM2": 0,
+              "roomM2": 0,
+              "equipmentM2": 0,
+              "commonM2": 0,
+              "actualFloorM2": null,
+              "actualCapacity": null,
+              "formalConstructionEligible": false
+            },
+            {
+              "placement": "unplaced-alternative",
+              "sourceBuildingCount": 1,
+              "candidateFloorCount": 1,
+              "grossM2": 110,
+              "roomM2": 80,
+              "equipmentM2": 10,
+              "commonM2": 20,
+              "actualFloorM2": null,
+              "actualCapacity": null,
+              "formalConstructionEligible": false
+            }
+          ],
+          "actualCapacity": null,
+          "formalRights": null,
+          "activationEligible": false
+        },
+        {
+          "status": "current-D-owner-exact-original-source-candidate-areas-only",
+          "sourceCommit": "fb7723e7694be54c23cc714f76961237925a0c3c",
+          "archiveKind": "specialized-additive",
+          "archiveManifestDigest": "a37c5247ab681b67b2514dd159dc8b85521a04ccc4581e5cbadb06fa9d1926cd",
+          "archiveDigest": "97547b43b6bea3dc427d386eea8e26ef602df6df64c230a2af9f8e3df9d26da8",
+          "ownerIndexBuildings": 0,
+          "excludedBoundaryBuildings": 0,
+          "legacyInteractionCount": 0,
+          "exactOriginalPlanMatches": 0,
+          "unknownPlanMatches": 0,
+          "placementsSeparate": true,
+          "groups": [
+            {
+              "placement": "existing-envelope",
+              "sourceBuildingCount": 0,
+              "candidateFloorCount": 0,
+              "grossM2": 0,
+              "roomM2": 0,
+              "equipmentM2": 0,
+              "commonM2": 0,
+              "actualFloorM2": null,
+              "actualCapacity": null,
+              "formalConstructionEligible": false
+            },
+            {
+              "placement": "unplaced-alternative",
+              "sourceBuildingCount": 0,
+              "candidateFloorCount": 0,
+              "grossM2": 0,
+              "roomM2": 0,
+              "equipmentM2": 0,
+              "commonM2": 0,
+              "actualFloorM2": null,
+              "actualCapacity": null,
+              "formalConstructionEligible": false
+            }
+          ],
+          "actualCapacity": null,
+          "formalRights": null,
+          "activationEligible": false
+        }
+      ],
+      "distinctDExactOriginalBuildings": 1,
+      "E": {
+        "status": "source-district-planning-context",
+        "scope": "E-district-level-only",
+        "districtId": "YD-QL-01-D06",
+        "pin": {
+          "revision": "df9f7d64ef055fa51ee71226381734b749f8b79e",
+          "mapManifestDigest": "f3650edd84f62293298d85b7b6a5efb2d315c417bad084a09e5a6995775d5044",
+          "baseProofDigest": "d118c2f0b65152449e3f64bb1c383db92e1db9a331e4934807c28b50a2f5beff",
+          "specializedManifestDigest": "a37c5247ab681b67b2514dd159dc8b85521a04ccc4581e5cbadb06fa9d1926cd",
+          "residentialExportDigest": "5131774ffa0f39260f1333b97b94a58a645efde523b84f0b26cbfda11411e822"
+        },
+        "sourceDigest": "1a1cbd506b1af70146748e07da02b0d034f5e336a50a46079b57617324f5184e",
+        "sections": {
+          "model": {
+            "modelPopulation": 43463,
+            "modelEmployed": 19216,
+            "modelJobs": 20660,
+            "modelPupilDemand": 6983,
+            "modelSchoolSeats": 7650,
+            "modelClinicDailyDemand": 551,
+            "modelClinicDailyCapacity": 1920
+          },
+          "mapped": {
+            "mappedNonresidentialBuildings": 1,
+            "mappedNonresidentialFootprintM2": 58.75,
+            "namedSchoolMappedSeatsLowerBound": null,
+            "mappedFixedWorksitesVerified": 0,
+            "mappedClinicWaitingStationsLowerBound": null,
+            "mappedClinicProviderStationsLowerBound": null
+          },
+          "candidate": {
+            "candidateSchoolAreaPlaces": null,
+            "candidateClinicAreaConsultRooms": null,
+            "candidateOfficeAreaWorkstations": null
+          },
+          "formal": {
+            "formalResidents": null,
+            "formalStaffedSchoolSeats": null,
+            "formalClinicDailyCapacity": null,
+            "formalDistrictJobs": null,
+            "formalSchoolGap": null,
+            "formalClinicGap": null,
+            "formalEmploymentGap": null
+          }
+        },
+        "sourceBindings": {
+          "baseAndSpecialized": "9698a144b6478c418874a22e5f9447712bb207895fa2e71da7f5f2eb496d4409",
+          "residential": "fb3891d5c7af88f667804cc5b31e60ea69377b4b4bc72b74412545a6c3833405"
+        },
+        "attributionToSceneryNode": null,
+        "formalImpact": null,
+        "formalAccess": null,
+        "activationEligible": false
+      },
+      "ownerContextDigest": "0bc80b28be1d7a528039b60cb0707a4fc60c59108d12d00db98f690a4183d272"
+    }
+  ]
+}

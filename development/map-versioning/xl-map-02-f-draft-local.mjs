@@ -14,7 +14,7 @@ export function createFLocalDraftServer({a,b,aBoundary,aObjects,delta,aEditor,aJ
  const sceneRegistry=registry?bindFSceneRegistry(publicSceneReview,{registry,registryApi,getCurrentRegistry}):null;
  const sceneCapacityReader=capacityProvider?createFSceneCapacityReader(capacityProvider):null;
  const architectureReader=architectureProvider&&registry?createFArchitectureReader({...architectureProvider,registry,getCurrentRegistry}):null;
- const manager=createFVisualDraftManager({a,b,aBoundary,aObjects,delta,aEditor,aJournal,journalTestFault,publicSceneReview,sceneRegistry,sceneCapacityReader,architectureReader,readAReleaseReview:releaseReviewProvider?.readReview,readIntegrationBaseline:releaseReviewProvider?.readIntegrationBaseline,readOriginalFootwayEvidence:footwayEvidenceReader,sourceFunctionRegistry:registry?{registry,getCurrentRegistry,readOriginalBEntries:sourceFunctionBReader}:null,authorize});
+ const manager=createFVisualDraftManager({a,b,aBoundary,aObjects,delta,aEditor,aJournal,journalTestFault,publicSceneReview,sceneRegistry,sceneCapacityReader,architectureReader,readAReleaseReview:releaseReviewProvider?.readReview,readIntegrationBaseline:releaseReviewProvider?.readIntegrationBaseline,readOriginalFootwayEvidence:footwayEvidenceReader,sourceFunctionRegistry:registry?{registry,getCurrentRegistry,readOriginalBEntries:sourceFunctionBReader}:null,sourceFunctionOwners:registry?{registry,getCurrentRegistry,readC:architectureProvider?.readC,dOwners:architectureProvider?.dOwners??[],readE:sceneCapacityReader}:null,authorize});
  const data=fDraftUIData({a,b,publicSceneReview}),handler=createFVisualDraftHttpHandler(manager,{sourceProvider:id=>data.districts.find(d=>d.id===id)});
  const server=http.createServer(async(req,res)=>{
   try{
