@@ -38,13 +38,15 @@ export const observedPlayerSQL=`SELECT ${rows},p.alias,p.seen FROM world63_forma
  ORDER BY h.subject_key LIMIT 25`;
 export const observedNpcSQL=`SELECT ${rows} FROM world63_formal_motion_heads h INDEXED BY ${index} ${joins}
  WHERE h.subject_kind='generated-npc' AND ${common} ORDER BY h.subject_key LIMIT 25`;
+const observedQaNpcSQL=observedNpcSQL.replace(' ORDER BY h.subject_key LIMIT 25',' AND h.subject_key=? ORDER BY h.subject_key LIMIT 2');
 const read=async(db,sql,...a)=>(await db.prepare(sql).bind(...a).all()).results;
 const validReceipt=(r,p,at)=>r&&near(r,p)&&positive(r.generation)&&natural(r.seq)&&hex(r.payload_hash)&&safe(r.real_ms)&&r.real_ms<=at&&at-r.real_ms<age;
 const view=(a,kind,alias)=>Object.freeze({alias,kind,x:a.x,y:a.y,vehicle:false,seq:a.seq});
 function no(status){return new Response(null,{status,headers:{'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'}})}
 function response(value){const body=JSON.stringify(value);return enc.encode(body).length>MAX_DOWN?no(503):new Response(body,{headers:{'Content-Type':'application/json; charset=utf-8','Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'}})}
-export function createFormalObservedStream({ownerReader,readContext,readVerifiedObserver,readNearbyFormalNpcs,privateAlias,wall=nowms,makeGeneration=()=>crypto.randomUUID()}={}){
+export function createFormalObservedStream({ownerReader,readContext,readVerifiedObserver,readNearbyFormalNpcs,privateAlias,wall=nowms,makeGeneration=()=>crypto.randomUUID(),scopeMode=rolling,qaOrdinal=null}={}){
  if(typeof ownerReader?.read!=='function'||typeof ownerReader?.revokeProof!=='function'||[readContext,readVerifiedObserver,readNearbyFormalNpcs,privateAlias,wall,makeGeneration].some(f=>typeof f!=='function'))throw Error('original owner required');
+ const qa=scopeMode==='owner-reviewed-observed-qa-v1';if(qa?!positive(qaOrdinal)||qaOrdinal>25000000:scopeMode!==rolling||qaOrdinal!==null)throw Error('invalid private QA scope');
  const sessions=new Map(),running=new Set(),stats={reads:0,full:0,delta:0,invalidate:0,overload:0,rows:0,bytes:0,worstReadMs:0};
  const clean=()=>{const at=wall();for(const [k,v] of sessions)if(v.until<=at)sessions.delete(k);while(sessions.size>maxSessions){sessions.delete(sessions.keys().next().value)}};
  const shape=q=>q&&typeof q==='object'&&Object.keys(q).length===3&&q.version===VERSION&&natural(q.last)&&((q.last===0&&q.generation===null)||(positive(q.last)&&label(q.generation)));
@@ -56,7 +58,10 @@ export function createFormalObservedStream({ownerReader,readContext,readVerified
     o.receiptRevision!==p.version||o.position?.[0]!==p.x||o.position?.[1]!==p.y||!same(o,q,['epochId','epochAt','worldVersion','topologyHash'])||
     !same(w,q,['epochId','epochAt','worldVersion','processedMs'])||q.resolveCity?.([p.x,p.y])==null)return null;
   const args=[q.epochId,q.epochAt,q.topologyHash,q.worldVersion,p.x-maxRect,p.x+maxRect,p.y-maxRect,p.y+maxRect,at-age+1,at];
-  const [players,npcs,legalNpcs]=await Promise.all([read(db,observedPlayerSQL,...args,at-7000,at,new Date(at).toISOString()),read(db,observedNpcSQL,...args),readNearbyFormalNpcs(db,q.uid,q)]);
+  const readPlayers=()=>qa?Promise.resolve([]):read(db,observedPlayerSQL,...args,at-7000,at,new Date(at).toISOString());
+  const readNpcs=()=>qa?read(db,observedQaNpcSQL,...args,String(qaOrdinal)):read(db,observedNpcSQL,...args);
+  const [players,npcs,allLegalNpcs]=await Promise.all([readPlayers(),readNpcs(),readNearbyFormalNpcs(db,q.uid,q)]);
+  const legalNpcs=qa&&Array.isArray(allLegalNpcs)?allLegalNpcs.filter(n=>n.ordinal===qaOrdinal):allLegalNpcs;
   if(!Array.isArray(players)||!Array.isArray(npcs)||!Array.isArray(legalNpcs))return null;
   stats.rows+=players.length+npcs.length;
   if(players.length>maxPeers||npcs.length>maxPeers||legalNpcs.length>12)return null; 
@@ -78,7 +83,7 @@ export function createFormalObservedStream({ownerReader,readContext,readVerified
   if(out.size>maxPeers||wall()-at>ttl)return null;
   // Compare the entire bounded receipt join and real view after asynchronous
   // owner legal checks. A changed pose, identity, frame or clock is not cached.
-  const [againP,againN,againW]=await Promise.all([read(db,observedPlayerSQL,...args,at-7000,at,new Date(at).toISOString()),read(db,observedNpcSQL,...args),db.prepare(worldSQL).first()]);
+  const [againP,againN,againW]=await Promise.all([readPlayers(),readNpcs(),db.prepare(worldSQL).first()]);
   if(!exact(players,againP)||!exact(npcs,againN)||!exact(w,againW))return null;
   const until=Math.min(at+ttl,...expire);
   if(until<=wall())return null;
@@ -88,7 +93,7 @@ export function createFormalObservedStream({ownerReader,readContext,readVerified
   let sessionKey,ownsLock=false;
   try{
    const u=new URL(request.url),origin=env?.WORLD63_REALTIME_ORIGIN;
-   if(env?.WORLD63_REALTIME_OBSERVED_READ!==rolling||env?.WORLD63_OWNER_ROLLOUT!=='owner-approved-v1'||env?.SOCIETY!=='enabled'||u.pathname!==path||u.origin!==origin||u.protocol!=='https:'||u.search||request.method!=='POST'||request.headers.get('Origin')!==origin||['cross-site','same-site'].includes(request.headers.get('Sec-Fetch-Site'))||request.headers.get('Content-Type')!=='application/json')return no(403);
+   if(env?.WORLD63_REALTIME_OBSERVED_READ!==scopeMode||env?.WORLD63_OWNER_ROLLOUT!=='owner-approved-v1'||env?.SOCIETY!=='enabled'||u.pathname!==path||u.origin!==origin||u.protocol!=='https:'||u.search||request.method!=='POST'||request.headers.get('Origin')!==origin||['cross-site','same-site'].includes(request.headers.get('Sec-Fetch-Site'))||request.headers.get('Content-Type')!=='application/json')return no(403);
    const r=request.body?.getReader();if(!r)return no(400);
    let bytes=0,text='',d=new TextDecoder();for(;;){const a=await r.read();if(a.done)break;bytes+=a.value.byteLength;if(bytes>256){void r.cancel();return no(413)}text+=d.decode(a.value,{stream:true})}text+=d.decode();
    const input=JSON.parse(text);if(!shape(input))return no(400);

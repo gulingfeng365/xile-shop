@@ -1,0 +1,142 @@
+{
+  "originalVersion": "950191b8-2cf8-44fc-89bd-637d0cebc696",
+  "oldMain": "bd3349ee61b6cfdf0a561644d71c8aa9a5a808c6ebb9712708ad405555d8ea04",
+  "candidateMain": "24e75f39496a103bc3badaed46730098ab1ce34cca21e846ed55f186d6f388e1",
+  "unchangedOriginalModules": 51,
+  "originalModuleCount": 52,
+  "newModuleCount": 57,
+  "added": [
+    {
+      "name": "xlrt-observed-protocol.mjs",
+      "sha": "a999cc1b9b035565144661cb38add90c973d9a9289548228925dc13b8f321d01"
+    },
+    {
+      "name": "xlrt-observed-access.mjs",
+      "sha": "e753c31ccda1fc2903f620e531de10148d011c52d73b75eb12cbcb7505ca7f29"
+    },
+    {
+      "name": "xlrt-observed-owner-bridge.mjs",
+      "sha": "b62fbf3eb9b75aa2f63ce0bd53b89dcfcefc9a3c056d8ef8fa142f7d1ed920af"
+    },
+    {
+      "name": "xlrt-observed-stream.mjs",
+      "sha": "c5ef3fcdc89f610a61d8a8007a1562a8f4c74e0f98cf5c58f06c06633a3eb786"
+    },
+    {
+      "name": "xlrt-observed-host.mjs",
+      "sha": "ce176f29c129a6412ae779c5106b254bf07800af7fb349fa0d842e485950c3c9"
+    }
+  ],
+  "assetCount": 267,
+  "unchangedAssets": 264,
+  "differences": {
+    "/city2d-formal-encounter.js": {
+      "before": "ecee0e94f3ab6aa28fb0445110ff914420add6dce6574b137425fc186f41c581",
+      "after": "9459b7f76a9bb552496d20a613088ab3f87630fa3417d6be74b5e0e16e71c700"
+    },
+    "/city2d.js": {
+      "before": "a22029e5896d2965923e68fb66b9164fd1645627b09565b9a12bec696441cddd",
+      "after": "6c7c2e9588799b52c22baf1ed723fb551f7f5bbe6e247f93f7cc955050763f98"
+    },
+    "/open-world.html": {
+      "before": "b6a7bc9119326504111b02db32f8348ddf75e9d9c61e1eaf7d5a07761b762129",
+      "after": "50a2ac4a798048ec211afed2564d5f31b9963fffb5b68d0550b9f06ee8ad0430"
+    }
+  },
+  "exactReversal": true,
+  "sourceOnly": true,
+  "productionWrites": 0,
+  "flagsRequired": [
+    "WORLD63_REALTIME_OBSERVED_READ=owner-reviewed-observed-qa-v1",
+    "WORLD63_REALTIME_ACTIVE=owner-approved-realtime-v1",
+    "existing WORLD63_OWNER_ROLLOUT=owner-approved-v1",
+    "existing WORLD63_FORMAL_ENCOUNTER_ACTIVE and exact approved scope",
+    "WORLD63_REALTIME_ORIGIN=same official origin",
+    "private XLRT_GRANT_SECRET >=32"
+  ],
+  "newDurableBindingsRequired": false,
+  "native": {
+    "checks": [
+      {
+        "n": "actual auth + exact native receipt, stable same NPC across two actual HTTP clients, hints and missing receipt excluded",
+        "pass": true
+      },
+      {
+        "n": "same source change produces ordered delta identically across clients",
+        "pass": true
+      },
+      {
+        "n": "read-only ordinary hint and revoked/stale NPC removed, no phantom position",
+        "pass": true
+      },
+      {
+        "n": "scope transfer forces new full, old cursor cannot carry prior room or cell",
+        "pass": true
+      },
+      {
+        "n": "bad origin and injected client coordinates denied before owner lookup",
+        "pass": true
+      },
+      {
+        "n": "room and owner loss refuses, after return reconnect full",
+        "pass": true
+      },
+      {
+        "n": "changed topology, clock pause, and session revocation refuse",
+        "pass": true
+      },
+      {
+        "n": "default-off host returns original response, does not touch live reader",
+        "pass": true
+      },
+      {
+        "n": "active exact owner host adapter reads original actual auth and NPC verifier, never writes",
+        "pass": true
+      },
+      {
+        "n": "client real HTTP reconnect, scope change, stale response and no display promotion",
+        "pass": true
+      },
+      {
+        "n": "exact patched formal-modal DOM harness and real HTTP overlay, no normal-page polling, close clears",
+        "pass": true
+      },
+      {
+        "n": "dedicated existing QA scope active host: exact one NPC only, no other player or target",
+        "pass": true
+      }
+    ],
+    "passed": 12,
+    "realNativeSqlite": true,
+    "actualOriginalAuthAndMotionReaders": true,
+    "syntheticMapAndPopulationFixtures": true,
+    "benchmark": {
+      "localHttpRequests": 60,
+      "remoteFixtureHeads": 6000,
+      "p50Ms": 14.769545000000107,
+      "p95Ms": 28.901650000000245,
+      "maxMs": 51.74218000000019,
+      "cpuUserMs": 906.992,
+      "cpuSystemMs": 105.412,
+      "queryPlan": [
+        "SEARCH h USING INDEX world63_formal_motion_scene_index (epoch_id=? AND epoch_at=? AND subject_kind=? AND x>?)",
+        "SEARCH r USING INDEX sqlite_autoindex_world63_formal_motion_receipts_1 (epoch_id=? AND epoch_at=? AND subject_kind=? AND subject_key=? AND request_id=?)",
+        "USE TEMP B-TREE FOR ORDER BY"
+      ],
+      "fixtureWrites": 180
+    },
+    "stats": {
+      "reads": 72,
+      "full": 10,
+      "delta": 62,
+      "invalidate": 0,
+      "overload": 0,
+      "rows": 119,
+      "bytes": 30499,
+      "worstReadMs": 0
+    },
+    "officialDeployment": false
+  },
+  "browserActual": false,
+  "browserBlocked": "Current local Chromium binary absent; exact DOM harness + actual loopback HTTP only, official browser verification pending."
+}
