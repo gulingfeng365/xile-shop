@@ -1,0 +1,61 @@
+{
+  "sourceCommit": "79767f5394c1d64939ad17af81202a39cef624ec",
+  "originalTestedCommit": "19cd1a0aa54c6d74b22ab18304a89d27472f88ce",
+  "root": "a3bdaddd5a666f73c5cdba4efb56d01e1c54ac7963c0fdddf28e76d4882221e5",
+  "modelSha": "33373dd3a8cbb6965150fccdc14713cc9b27b801c892afae42d2900ea19616a1",
+  "hostSha": "f308d1566213c1c9fef33c1dd968b82d52bfd49aa2e7e75da124ac8ae4a1d9ae",
+  "importerSha": "7ffdee678007130cf1ab564562e7e407f35d1985d8443695769378565ee48db9",
+  "archivePackage": {
+    "filename": "xile-national-life-v17-original-input-host-candidate.zip",
+    "sha": "8f1471dfa07194a9e5512443e86b75ccc674682f3e960fc59b3ea2a1baee98e1",
+    "bytes": 4699744,
+    "contents": "only generated modeled geography/income input data and code, no formal player/NPC records or credentials"
+  },
+  "day1": {
+    "seal": "8a69ac003878232aa9f9386f5a3b501233d09073060150865f0401bf22c582d4",
+    "priorSeal": "8cc831fe11157fd2be162a2cf875d05976d8d00828d24951e11cab76d7bbddaa",
+    "people": 25000000,
+    "households": 13227834,
+    "employed": 11791445,
+    "worked": 10106196,
+    "earned": 234588816,
+    "spent": 320352939,
+    "matchOriginalTotals": true,
+    "checkpoints": 296,
+    "checkpointBytes": 125346072,
+    "maxCheckpointBytes": 10513129,
+    "totalBytes": 155035132,
+    "archiveGets": 630,
+    "archivePuts": 928,
+    "inputGets": 296
+  },
+  "day2": {
+    "seal": "3d0c472f6c42fd2a69e8eb0d84c16bb26fc8b8ae0d651cf00264f69805aa2820",
+    "priorSeal": "536da0e23d6dbe33c4dafb2842b29c20342da10e887b83cee108124cdcf200ad",
+    "people": 25000000,
+    "households": 13227834,
+    "employed": 12441804,
+    "worked": 10667633,
+    "earned": 207018390,
+    "spent": 261717959,
+    "hungry": 0,
+    "matchOriginalTotals": true,
+    "checkpoints": 296,
+    "checkpointBytes": 134243506,
+    "maxCheckpointBytes": 12076127,
+    "totalBytes": 160241833,
+    "archiveGets": 1262,
+    "archivePuts": 928,
+    "inputGets": 296
+  },
+  "actualTests": {
+    "nativeD1": "3/3 pass",
+    "workerdD1": "1/1 pass",
+    "fullImportNative": "1/1 pass",
+    "fullImportWorkerdR2": "1/1 pass, 297 SHA readbacks and replay; no public write endpoint",
+    "sealedSummaryWorkerd": "1/1 pass, real day1 seal 25M and tamper->503"
+  },
+  "formal": false,
+  "productionWrites": 0,
+  "productionDeployment": false
+}
