@@ -27,7 +27,7 @@ function showOpening(doc,node,r,district=null){
  for(const s of a.sectors)add(doc,detail,'p',s.name+' · 已就业 '+text(s.employed)+' 人 · 空缺 '+text(s.jobs-s.employed)+' 个');
  add(doc,node,'small','开局人数已包含在基础人口中。正式任职和当天出勤另行核验。');
 }
-function showDailyLife(doc,node,r,district=null,readHousehold=null){
+function showDailyLife(doc,node,r,district=null,readHousehold=null,readTraveller=null){
  const q=r.modelDay,opening=r.openingEmployment;
  if(!q||q.source!=='national-settled-model-v1'||q.modelOnly!==true||q.actualAssignment!==false||
   q.district!==district||q.population!==(district?r.district:r.index)?.population||q.employed!==opening?.employed||
@@ -60,7 +60,8 @@ function showDailyLife(doc,node,r,district=null,readHousehold=null){
    const {mountNationalLifeStreet}=await import('./city2d-national-life-street.js');
    if(token!==revision||!detail.open||!detail.isConnected)return;
    view.replaceChildren();
-   dispose=mountNationalLifeStreet(view,q.day,q.places,q.householdLookup===true?readHousehold:null);
+   const canRead=q.householdLookup===true;
+   dispose=mountNationalLifeStreet(view,q.day,q.places,canRead?readHousehold:null,canRead?readTraveller:null);
   }catch{
    if(token===revision&&detail.isConnected)view.textContent='街面回放暂不可用。';
   }
@@ -301,18 +302,23 @@ export function mountFormalPopulationPanel(host,{guard=()=>true,endpoint='/api/w
    if(!validIndex(r)||r.district?.district!==v||!nat(r.district.population)){lookup.textContent='地区统计暂不可核验。';return}
    lookup.replaceChildren();add(doc,lookup,'h4',v+' · 基准人口');metrics(doc,lookup,[['人口',r.district.population]]);
    showOpening(doc,lookup,r,v);
-   const family=async(place,local,request)=>{
+   const queryFamily=async(place,fields,request)=>{
     if(!current(signal)||request.aborted)return null;
     const day=r.modelDay.day;
-    const reply=await get(request,'occupation-population-index',{district:v,modelPlace:place,modelResident:String(local),modelDay:String(day)});
+    const reply=await get(request,'occupation-population-index',{district:v,modelPlace:place,modelDay:String(day),...fields});
     if(!current(signal)||request.aborted||district.value!==v)return null;
     const answer=reply?.populationIndex,m=answer?.modelDay;
     if(!validIndex(answer)||answer.district?.district!==v||answer.epochId!==r.epochId||answer.epochAt!==r.epochAt||
       answer.worldVersion<r.worldVersion||m?.source!==r.modelDay.source||m.modelOnly!==true||m.actualAssignment!==false||
       m.district!==v||m.day!==day||m.through!==r.modelDay.through||m.household?.modelOnly!==true)return null;
+    if(fields.modelGroup&&(m.journey?.group!==fields.modelGroup||m.journey.minute!==Number(fields.modelMinute)||
+      m.journey.after!==Number(fields.modelAfter)))return null;
     return m.household;
    };
-   clearStreet=showDailyLife(doc,lookup,r,v,family);
+   const family=(place,local,request)=>queryFamily(place,{modelResident:String(local)},request);
+   const traveller=({place,group,minute,after,signal})=>queryFamily(place,
+    {modelGroup:group,modelMinute:String(minute),modelAfter:String(after)},signal);
+   clearStreet=showDailyLife(doc,lookup,r,v,family,traveller);
    const u=r.unifiedGeneratedAdmission,d=u?.district;if(validUnified(u)&&d?.originDistrict===v&&validUnifiedCounts(d,r.district.population))metrics(doc,lookup,[['正式范围准入（含保留）',d.registeredRangeTotal],['新增范围准入',d.appendRangeAdmitted],['当前允许新物化范围',d.activeRangeTotal],['实际物化',d.rawGeneratedMaterializedRows]]);
    if(validAggregate(r.currentAggregate))metrics(doc,lookup,[['模型就业',r.currentAggregate.employed],['模型求职池',r.currentAggregate.seeking],['未分类',r.currentAggregate.unclassified]]);
    else add(doc,lookup,'small','现行就业模型暂不可核验。');

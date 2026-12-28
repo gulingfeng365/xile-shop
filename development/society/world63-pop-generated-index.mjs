@@ -3,6 +3,7 @@
 import {markets,scaleOf,establishmentForWorker} from '../../site/city2d-employment.js';
 import {industries,jobAt} from '../../site/city2d-jobs.js';
 import {readWorld63Epoch} from './world63-visual-return.mjs';
+import {validJourney} from './world63-national-life-traveller.mjs';
 import {validModelPlace} from './world63-national-life-family.mjs';
 import {populationBaselineV1} from './world63-pop-generated-baseline-v1.mjs';
 const nat=n=>Number.isSafeInteger(n)&&n>=0;
@@ -110,14 +111,23 @@ export function openingOccupationSlot(ordinal){
 export function populationIndexRequest(url){
  const resident=url.searchParams.getAll('resident'),district=url.searchParams.getAll('district');
  const detail=url.searchParams.getAll('opening');
- const model=['modelPlace','modelResident','modelDay'].map(k=>url.searchParams.getAll(k));
+ const keys=['modelPlace','modelDay','modelResident','modelGroup','modelMinute','modelAfter'];
+ const model=keys.map(k=>url.searchParams.getAll(k));
  if(model.some(a=>a.length)){
-  const [[place],[local],[day]]=model;
-  if(!model.every(a=>a.length===1)||district.length!==1||!byDistrict.has(district[0])||
-   [...url.searchParams.keys()].some(k=>!['feed','district','modelPlace','modelResident','modelDay'].includes(k))||
-   !validModelPlace(place)||!strictDecimal(local)||Number(local)>byDistrict.get(district[0]).population||
-   !strictDecimal(day))return {ok:false};
-  return {ok:true,district:district[0],modelFamily:{place,local:Number(local),day:Number(day)}};
+  const [[place],[day],[local],[group],[minute],[after]]=model;
+  if(district.length!==1||!byDistrict.has(district[0])||model.some(a=>a.length>1)||
+   url.searchParams.getAll('feed').length>1||[...url.searchParams.keys()].some(k=>!['feed','district',...keys].includes(k))||
+   !validModelPlace(place)||!strictDecimal(day))return {ok:false};
+  const population=byDistrict.get(district[0]).population,modelFamily={place,day:Number(day)};
+  if(local!==undefined){
+   if(!strictDecimal(local)||Number(local)>population||model.slice(3).some(a=>a.length))return {ok:false};
+   modelFamily.local=Number(local);
+  }else{
+   if(![minute,after].every(s=>s==='0'||strictDecimal(s)))return {ok:false};
+   Object.assign(modelFamily,{group,minute:Number(minute),after:Number(after)});
+   if(!validJourney(modelFamily)||modelFamily.after>=population)return {ok:false};
+  }
+  return {ok:true,district:district[0],modelFamily};
  }
  if(detail.length&&(!resident.length||detail.length!==1||detail[0]!=='1'))return {ok:false};
  if([...url.searchParams.keys()].some(k=>!['feed','resident','district','opening'].includes(k))||resident.length>1||district.length>1||resident.length&&district.length)return {ok:false};

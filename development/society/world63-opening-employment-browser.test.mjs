@@ -48,6 +48,7 @@ test('signed population panel shows occupied opening slots before any hiring and
  const app=world63OwnerEntry({}),origin='https://opening.invalid';
  const source=readFileSync(new URL('../../site/city2d-formal-population-panel.js',import.meta.url),'utf8');
  const before=db.prepare('SELECT total_changes() n').get().n;
+ const motion=readFileSync(new URL('../../site/city2d-national-life-motion.js',import.meta.url),'utf8');
  const street=readFileSync(new URL('../../site/city2d-national-life-street.js',import.meta.url),'utf8');
  const views=objects?Object.entries(objects).filter(([k])=>k.includes('/street/')).map(([,v])=>JSON.parse(v)):[];
  const browser=await chromium.launch({executablePath:process.env.STREET_CHROMIUM,headless:true});
@@ -61,6 +62,7 @@ test('signed population panel shows occupied opening slots before any hiring and
    if(url.origin!==origin)return route.abort();
    if(url.pathname==='/')return route.fulfill({contentType:'text/html;charset=utf-8',
      body:'<main></main><script type="module">import {mountFormalPopulationPanel} from "/panel.js";mountFormalPopulationPanel(document.querySelector("main"))</script>'});
+   if(url.pathname==='/city2d-national-life-motion.js')return route.fulfill({contentType:'text/javascript;charset=utf-8',body:motion});
    if(url.pathname==='/city2d-national-life-street.js')return route.fulfill({contentType:'text/javascript;charset=utf-8',body:street});
    if(url.pathname==='/panel.js')return route.fulfill({contentType:'text/javascript;charset=utf-8',body:source});
    if(url.pathname!=='/api/world/world63/society'||request.method()!=='GET')return route.abort();
@@ -116,6 +118,28 @@ test('signed population panel shows occupied opening slots before any hiring and
      if(move==='bus')assert.match(counts,/乘车[1-9]/);
     }
     assert.notEqual(await scene.evaluate(c=>c.toDataURL()),night);
+    const riders=samples.filter(s=>s.query.place===main.id&&s.query.group?.startsWith('ride:bus:'));
+    assert.equal(riders.length,2);
+    const [first,second]=riders;
+    await minute.fill(String(first.query.minute));
+    await control('group').selectOption(first.query.group);
+    if(i){
+     // The outbound bus is at its boarding stop in the first minute.
+     const position=await scene.evaluate(c=>({x:c.clientWidth*(.155+.25*.69),
+      y:c.clientHeight*.96-17*Math.min(1.3,c.clientWidth/410,c.clientHeight/207)}));
+     await scene.click({position});
+    }else await scene.press('Enter');
+    await control('budget').waitFor({timeout:6000});
+    assert.equal(await control('resident').inputValue(),String(first.answer.family.local));
+    assert.match(await control('following').innerText(),/乘车/);
+    await control('next-traveller').click();
+    await page.locator('[data-street="member"][data-selected="true"][data-local="'+second.answer.family.local+'"]').waitFor({timeout:6000});
+    assert.equal(await control('resident').inputValue(),String(second.answer.family.local));
+    const selectedCard=page.locator('[data-street="member"][data-selected="true"]');
+    await selectedCard.locator('[data-street="segment"]').filter({hasText:'在岗'}).first().click();
+    assert.match(await control('following').innerText(),/在岗/);
+    assert.equal(await control('next-traveller').isVisible(),false);
+    await control('close').click();
     const selected=samples.find(s=>s.query.place===main.id&&s.query.local===main.population).answer.family;
     await control('resident').fill(String(main.population));
     await control('lookup').click();
@@ -160,9 +184,9 @@ test('signed population panel shows occupied opening slots before any hiring and
   const series=['progress','reports/1','national-life/'+published.root+'/1/complete'].map(k=>prefix+k);
   const one=[...series,...views.flatMap(v=>{
    const district=[...series,prefix+'national-life/'+published.root+'/1/street/'+v.district];
-   return [...district,...district,prefix+'progress',...district,prefix+'progress'];
+   return [...district,...Array.from({length:4},()=>[...district,prefix+'progress']).flat()];
   })];
-  assert.equal(calls.length,8);
+  assert.equal(calls.length,16);
   assert.deepEqual(reads,[...one,...one]);
  }
  assert.equal(db.prepare('SELECT total_changes() n').get().n,before);

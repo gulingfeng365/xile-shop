@@ -3,6 +3,7 @@
 // service host supplies a dedicated immutable object namespace and a trusted
 // source catalogue. Nothing in this module registers a fetch or cron route.
 import {publicCounts,publicLifeHash,validLifeClosure} from './world63-national-life-closure.mjs';
+import {visibleJourney,followsJourney} from './world63-national-life-traveller.mjs';
 import {householdProjection} from './world63-national-life-family.mjs';
 import {readLifeStreet} from './world63-national-life-street.mjs';
 import {publicTrips} from './offline-district-cycle/national-public-trips.mjs';
@@ -136,17 +137,18 @@ export async function createNationalLife(options,authority){
   const receipt=await publish(day,district,data);
   return {formal:false,day,district,...receipt,report:summary(state.report),audit:state.audit};
  }
+ function streetPlace(p,day){
+  const {id,name,districtId,shopWalk,walkOnly,bought,flows}=p;
+  const row={id,name,districtId,day,...publicCounts(p),bought,walkOnly,shopWalk,flows};
+  publicTrips(p,row);
+  return row;
+ }
  // Redact the verified checkpoint before writing any street data.
  // Neither the public reader nor the client can access an individual
  // checkpoint. Rides here have five time boundaries per leg, no seats.
  async function streetOf(report,entry){
   const {day,district}=report;
-  const places=report.places.map(p=>{
-   const {id,name,districtId,shopWalk,walkOnly,bought,flows}=p;
-   const row={id,name,districtId,day,...publicCounts(p),bought,walkOnly,shopWalk,flows};
-   publicTrips(p,row);
-   return row;
-  });
+  const places=report.places.map(p=>streetPlace(p,day));
   const payload={day,district,checkpoint:entry.hash,places};
   check(readLifeStreet(payload,report,entry),'invalid-settlement-groups-'+district);
   return (await publish(day,'street/'+district,textBytes(payload))).hash;
@@ -207,6 +209,15 @@ export async function createNationalLife(options,authority){
   const reader=districtReader(d,book,row.ordinalFirst,state,state?null:initialSavings(d,book,income));
   return Object.freeze({...reader,formal:false,day,district,summary:state?summary(state.report):structuredClone(row),
    streetGroups:()=>structuredClone(state?.report.places??[]),
+   travellerAt(place,minute,group,after){
+    const k=d.places.findIndex(p=>p.id===place),q={place,day,minute,group,after};
+    if(!state||k<0||!visibleJourney(streetPlace(state.report.places[k],day),q))return null;
+    const first=row.ordinalFirst+book.places[k].first,population=d.places[k].population;
+    const slot=reader.onStreet(first,minute,group,after?first+after-1:0);
+    if(!slot||slot<first+after||slot>=first+population)return null;
+    const h=householdProjection(reader,first,{day,district,place,local:slot-first+1,population});
+    return followsJourney(h,q)?h:null;
+   },
    familyAt(place,local){
     const k=d.places.findIndex(p=>p.id===place);
     if(!state||k<0||!Number.isSafeInteger(local)||local<1||local>d.places[k].population)return null;

@@ -3,6 +3,7 @@
 // The ordinary game worker and its schedules do not import this entry.
 import {bindClockedNationalLife,nationalAssemblyAuthority} from './world63-national-life-binding.mjs';
 import {createNationalLife,nationalLifeAuthority,createNationalLifeHost,nationalLifeHostAuthority} from './world63-national-life-host.mjs';
+import {validJourney} from './world63-national-life-traveller.mjs';
 import {lifeFamilyMode,validModelPlace} from './world63-national-life-family.mjs';
 import {lifeNamespace,lifeReportMode} from './world63-national-life-report.mjs';
 import {validLifeProgress} from './world63-national-life-closure.mjs';
@@ -83,9 +84,11 @@ async function loadInputs(inputs,root,active){
 export const nationalFamilyAuthority=Symbol('read anonymous daily family');
 export async function readNationalFamily(env,q,authority){
  if(authority!==nationalFamilyAuthority||inFlight||!q||!validModelPlace(q.place)||
-  !Number.isSafeInteger(q.local)||q.local<1||!Number.isSafeInteger(q.day)||q.day<1||
+  !Number.isSafeInteger(q.day)||q.day<1||
   !/^[a-f0-9]{64}$/.test(q.closedHash))return null;
- const {epochId,epochAt,root,day,closedHash,district,place,local}=q;
+ const {epochId,epochAt,root,day,closedHash,district,place,local,minute,group,after}=q;
+ const moving=local===undefined;
+ if(moving?!validJourney(q):!Number.isSafeInteger(local)||local<1||[group,minute,after].some(k=>k!==undefined))return null;
  const prefix=lifeNamespace({epochId,epochAt},root),archive=env?.WORLD63_NATIONAL_LIFE_ARCHIVE;
  const inputs=env?.WORLD63_NATIONAL_LIFE_INPUTS;
  const active=()=>env.SOCIETY==='enabled'&&env.WORLD63_OWNER_ROLLOUT==='owner-approved-v1'&&
@@ -107,12 +110,13 @@ export async function readNationalFamily(env,q,authority){
   if(!await current())return null;
   const sources=await loadInputs(inputs,root,active);
   const row=sources?.catalogue.rows.find(r=>r.district===district);
-  if(!row||local>row.population)return null;
+  if(!row||(moving?after>=row.population:local>row.population))return null;
   const reader=await createNationalLife({root,catalogue:sources.catalogue,loadSource:sources.loadSource,
    get enabled(){return active()},archive:{get:key=>archive.get(prefix+key)}},nationalLifeAuthority);
   const view=await reader.openDistrict(day,district,closedHash);
-  const family=view.familyAt(place,local);
-  return family&&await current()?{epochId,epochAt,root,closedHash,family}:null;
+  const family=moving?view.travellerAt(place,minute,group,after):view.familyAt(place,local);
+  if(!family||!await current())return null;
+  return {epochId,epochAt,root,closedHash,family,...(moving?{journey:{group,minute,after}}:{})};
  }catch{return null}
  finally{inFlight=false}
 }

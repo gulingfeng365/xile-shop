@@ -7,6 +7,9 @@ import {pathToFileURL} from 'node:url';
 import {join} from 'node:path';
 import {createHash} from 'node:crypto';
 
+import {streetSchedule,streetMotion} from '../../site/city2d-national-life-motion.js';
+import {followsJourney} from './world63-national-life-traveller.mjs';
+
 const dir=process.env.NATIONAL_LIFE_BUILD;
 test('Worker settles all residents by district, restarts, seals groups and balances the complete country',
  {skip:!dir||!process.env.MINIFLARE_PACKAGE},async t=>{
@@ -162,6 +165,7 @@ test('Worker settles all residents by district, restarts, seals groups and balan
   // Check both ends of the largest settlement and the last national slot.
   const family=payload=>call('family',null,false,payload);
   const inputStore=await mf.getR2Bucket('INPUTS','driver'),samples=[];
+  const journeys=[];
   const inputs='national-life-inputs/'+root+'/';
   await inputStore.put(inputs+'catalogue.json',catalogue);
   for(const id of [first,busiest,last]){
@@ -182,14 +186,45 @@ test('Worker settles all residents by district, restarts, seals groups and balan
     assert.equal(await family({...query,local:p.population+1}),null);
     samples.push({query,answer});
    }
+   if(id===last)continue;
+   const p=list.find(p=>p.busRiders),schedule=streetSchedule(p);
+   const [start,end,walk]=schedule.flows.find(f=>f[5]>0);
+   const firstLeg=p.rides.find(r=>r[2][2]===schedule.stops[0])[2];
+   const [leave,queue,board,alight,arrive]=firstLeg;
+   const shop=p.visits[0][0];
+   const points=[[start-1,'walk:'],[end,'walk:'],[shop,'shop:'],[shop+59,'shop:'],[board,'ride:bus:']];
+   if(leave<queue)points.push([leave,'ride:enter:']);
+   if(queue<board)points.push([queue,'ride:waiting:']);
+   if(alight<arrive)points.push([alight,'ride:exit:']);
+   for(const [minute,kind] of points){
+    const scene=streetMotion(p,schedule,minute);
+    const marker=[...scene.buses.values(),...scene.motion].find(m=>m.group.startsWith(kind));
+    assert.ok(marker,kind+' '+minute);
+    const query={epochId,epochAt,root,day:1,district:id,place:p.id,minute,group:marker.group,after:0,
+     closedHash:JSON.parse(raw).closedHash};
+    const answer=await family(query);
+    assert.ok(answer,'missing movement '+JSON.stringify(query));
+    assert.ok(followsJourney(answer.family,query));
+    assert.deepEqual(answer.journey,{minute,group:query.group,after:0});
+    journeys.push({query,answer});
+    if(kind==='ride:bus:'){
+     const next={...query,after:answer.family.local},second=await family(next);
+     assert.ok(second&&second.family.local>next.after);
+     assert.ok(followsJourney(second.family,next));
+     journeys.push({query:next,answer:second});
+     for(const patch of [{after:p.population},{minute:alight},{local:1},{group:'shop:1080'}])
+      assert.equal(await family({...query,...patch}),null);
+    }
+   }
   }
   assert.equal(samples.at(-1).answer.family.members.length,4);
   assert.equal(samples.at(-1).answer.family.members.filter(m=>m.openingOccupation).length,2);
+  t.diagnostic('private RPC checked '+samples.length+' household boundaries and '+journeys.length+' street selections');
   const example=samples[0].query;
   for(const patch of [{day:2},{district:last},{place:'../escape'},{epochAt:epochAt-1},{root:'0'.repeat(64)}])
    assert.equal(await family({...example,...patch}),null);
   if(process.env.NATIONAL_LIFE_SAVE_REPORT){
-   writeFileSync(process.env.NATIONAL_LIFE_SAVE_REPORT+'.families.json',JSON.stringify(samples),{flag:'wx'});
+   writeFileSync(process.env.NATIONAL_LIFE_SAVE_REPORT+'.families.json',JSON.stringify([...samples,...journeys]),{flag:'wx'});
    const objects={};
    for(const path of ['progress','reports/1','national-life/'+root+'/1/complete',streetPath(first),streetPath(busiest)]){
     const file=await bucket.get(prefix+path),body=await file.text();

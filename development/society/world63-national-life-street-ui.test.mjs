@@ -215,3 +215,100 @@ test('no household data appears for an out-of-scope, incomplete or inconsistent 
   dispose();
  }
 });
+
+test('clicking a scaled bus selects its anonymous group, pauses the clock and advances the local cursor until exhausted',async()=>{
+ const a=fixture(260),get=a.part,places=district(),calls=[];
+ const dispose=mountNationalLifeStreet(a.host,3,places,async(id,n)=>home(n),async q=>{
+  calls.push(q);
+  return q.after===0?home(1):q.after===1?home(3):null;
+ });
+ const canvas=get('scene');
+ canvas.getBoundingClientRect=()=>({left:13,top:28,width:520,height:346});
+ get('minute').value='468';get('minute').oninput();
+ const scene=streetMotion(places[0],streetSchedule(places[0]),468);
+ const bus=paintStreet(canvas,468,scene.motion,scene.buses,true).find(p=>p.group.startsWith('ride:bus:'));
+ await canvas.onclick({clientX:15,clientY:31});assert.equal(calls.length,0);
+ get('play').onclick();assert.equal(a.timers.size,1);
+ await canvas.onclick({clientX:13+bus.x*2,clientY:28+bus.y*2});
+ assert.equal(a.timers.size,0);
+ assert.equal(get('group').value,'ride:bus:465:472');
+ assert.match(get('following').textContent,/居民 1.*07:48.*乘车/);
+ assert.equal(get('resident').value,'1');
+ assert.equal(get('member').dataset.selected,'true');
+ const more=get('next-traveller');
+ await more.onclick();assert.equal(get('resident').value,'3');
+ await more.onclick();assert.equal(more.disabled,true);
+ assert.equal(get('resident').value,'3');assert.match(get('trip-status').textContent,/末尾/);
+ assert.deepEqual(calls.map(q=>[q.place,q.minute,q.group,q.after]),[0,1,3].map(after=>['west',468,bus.group,after]));
+ assert.ok(calls.every(q=>q.signal instanceof AbortSignal));
+ a.parts('segment').find(s=>s.dataset.minute==='1088').onclick();
+ assert.match(get('following').textContent,/居民 3.*18:08.*领取餐包/);
+ assert.equal(get('clock').textContent,'18:08');assert.equal(get('next-traveller').disabled,true);
+ a.parts('segment').findLast(s=>s.dataset.minute==='480').onclick();
+ assert.match(get('following').textContent,/居民 4.*08:00.*学习/);
+ assert.deepEqual(a.parts('member').map(e=>e.dataset.selected),[undefined,'true']);
+ assert.equal(calls.length,3);
+ get('close').onclick();assert.equal(get('following').style.display,'none');
+ dispose();
+});
+
+test('keyboard selection uses the painted group, stops at indoor pickup and rejects an unrelated traveller',async()=>{
+ const a=fixture(560),get=a.part,calls=[];
+ const dispose=mountNationalLifeStreet(a.host,3,district(),async(id,n)=>home(n),async q=>{
+  calls.push(q);return home(1);
+ });
+ const jump=m=>{get('minute').value=String(m);get('minute').oninput()};
+ jump(1080);
+ get('group').value='shop:1080';get('group').onchange();
+ let prevented=false;
+ await get('scene').onkeydown({key:'Enter',preventDefault(){prevented=true}});
+ assert.ok(prevented);assert.equal(calls[0].group,'shop:1080');
+ assert.match(get('following').textContent,/采购 · 步行/);
+ jump(1088);assert.ok(get('group').children.every(o=>o.value!=='shop:1080'));
+ assert.equal(get('next-traveller').disabled,true);
+ jump(1140);assert.equal(get('traveller').disabled,true);assert.equal(get('scene')['aria-disabled'],'true');
+ await get('traveller').onclick();assert.equal(calls.length,1);
+ jump(468);get('group').value='walk:480:720:12:west';get('group').onchange();
+ await get('traveller').onclick();assert.equal(get('member'),undefined);
+ assert.match(get('trip-status').textContent,/未能核对/);
+ jump(463);await get('traveller').onclick();assert.match(get('following').textContent,/候车/);
+ jump(473);get('group').value='ride:exit:465:472';await get('traveller').onclick();
+ assert.match(get('following').textContent,/上班途中 · 步行/);
+ jump(723);get('group').value='ride:bus:723:730';await get('traveller').onclick();
+ assert.match(get('following').textContent,/返程 · 乘车/);
+ dispose();
+});
+
+test('traveller requests are scoped to one frame, group, place and query mode',async()=>{
+ const a=fixture(252),get=a.part,pending=[];
+ const dispose=mountNationalLifeStreet(a.host,3,district(),async(id,n)=>home(n),q=>new Promise(resolve=>pending.push({q,resolve})));
+ const jump=m=>{get('minute').value=String(m);get('minute').oninput()};
+ for(const change of [()=>jump(469),()=>get('group').onchange(),()=>get('close').onclick(),()=>{
+   get('resident').value='4';return get('lookup').onclick();
+  },()=>{get('place').value='east';get('place').onchange()},dispose]){
+  get('place').value='west';get('place').onchange();
+  jump(468);get('group').value='ride:bus:465:472';
+  const reading=get('traveller').onclick(),{q,resolve}=pending.at(-1);
+  assert.equal(q.signal.aborted,false);await change();assert.equal(q.signal.aborted,true);
+  resolve(home(1));await reading;
+  assert.notEqual(get('resident')?.value,'1');
+  if(get('member'))assert.match(get('following').textContent,/居民 4/);
+ }
+ assert.equal(pending.length,6);
+});
+
+test('a pedestrian returns the household of the corresponding walk, never a fallback from a guessed icon',async()=>{
+ const a=fixture(260),get=a.part,r=home(1),person=r.members[0];
+ person.timeline=[[0,468,'home',null],[468,480,'outbound','walk'],[480,720,'working',null],
+  [720,732,'returning','walk'],[732,1080,'home',null],...person.timeline.slice(12)];
+ const dispose=mountNationalLifeStreet(a.host,3,district(),()=>assert.fail('no fallback'),async q=>{
+  assert.equal(q.group,'walk:480:720:12:west');return r;
+ });
+ for(const m of [468,720]){
+  get('minute').value=String(m);get('minute').oninput();
+  get('group').value='walk:480:720:12:west';
+  await get('traveller').onclick();assert.equal(get('resident').value,'1');
+  assert.match(get('following').textContent,m===468?/上班途中 · 步行/:/返程 · 步行/);
+ }
+ dispose();
+});

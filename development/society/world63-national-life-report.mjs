@@ -1,7 +1,8 @@
-// Public statistics only. The immutable, epoch-specific daily result is
+// Model statistics and optional anonymous schedules. Each day's seal is
 // separate from the employment ledger and the anonymous live scene feed.
 import {lifeDigest,publicCounts,publicLifeHash,lifeMetrics,validLifeCounts,validNationalCounts,validLifeClosure,validLifeProgress} from './world63-national-life-closure.mjs';
 export {publicCounts,lifeMetrics};
+import {visibleJourney,followsJourney} from './world63-national-life-traveller.mjs';
 import {lifeFamilyMode,publicModelHousehold} from './world63-national-life-family.mjs';
 import {readLifeStreet} from './world63-national-life-street.mjs';
 import {populationIndexInfo} from './world63-pop-generated-index.mjs';
@@ -99,19 +100,24 @@ export async function attachLifeReport(env,result,query){
    reader===env.WORLD63_NATIONAL_LIFE_READER&&typeof reader?.readHousehold==='function';
   if(!query)return {...result,modelDay:result.district&&permitted()?{...modelDay,householdLookup:true}:modelDay};
   if(!result.district||!permitted()||query.day!==day)return result;
-  const {place,local}=query,row=modelDay.places.find(r=>r.id===place);
-  if(!row||!nat(local)||local<1||local>row.population)return result;
+  const {place,group,minute,after}=query,row=modelDay.places.find(r=>r.id===place);
+  const moving=query.local===undefined;
+  if(!row||(moving?!visibleJourney(row,query):!nat(query.local)||query.local<1||query.local>row.population||
+   [group,minute,after].some(k=>k!==undefined)))return result;
   const {district}=modelDay,closedHash=p.closedHash;
-  const answer=await reader.readHousehold({epochId,epochAt,root,closedHash,day,district,place,local});
+  const selector=moving?{group,minute,after}:{local:query.local};
+  const answer=await reader.readHousehold({epochId,epochAt,root,closedHash,day,district,place,...selector});
   if(!permitted()||answer?.root!==root||answer.closedHash!==closedHash||
    answer.epochAt!==epochAt||answer.epochId!==epochId)return result;
+  const local=moving?answer.family?.local:query.local;
   const household=publicModelHousehold(answer.family,{day,district,place,local,population:row.population});
-  if(!household)return result;
+  if(!household||(moving?answer.journey?.group!==group||answer.journey.minute!==minute||
+   answer.journey.after!==after||!followsJourney(household,query):answer.journey!==undefined))return result;
   // A late reply must not appear under a newly opened or revoked day.
   const now=await readLifeObject(archive,prefix+'progress',2048,null,permitted);
   if(!permitted()||!validLifeProgress(now,scope)||now.day!==p.day||now.offset!==0||
    now.closedHash!==closedHash||now.reportHash!==p.reportHash)return result;
   const {places,...summary}=modelDay;
-  return {...result,modelDay:{...summary,household}};
+  return {...result,modelDay:{...summary,household,...(moving?{journey:selector}:{})}};
  }catch{return result}
 }

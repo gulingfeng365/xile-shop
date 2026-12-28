@@ -1,76 +1,6 @@
-// Shared by the standalone street export and the server-signed district panel.
-// The offline export embeds these three functions without module bindings.
-// Split riders from the original (unsorted) flow list once per selection.
-export function streetSchedule(r){
-  const groups=r.flows.map(f=>[...f,f[3]]);
-  const busTimes=[];
-  for(const [i,n,out,back] of r.rides??[]){
-   groups[i][5]-=n;
-   for(const leg of [out,back])if(leg[2]<leg[3])busTimes.push(leg[2]);
-  }
-  const stops=[...new Set(busTimes)].sort((a,b)=>a-b);
-  const flows=groups.filter(f=>f[3]>0).sort((a,b)=>a[0]-b[0]||b[3]-a[3]);
-  let last=1080,min=Infinity,max=0;
-  for(const [,end,walk] of flows){
-   min=Math.min(min,walk);max=Math.max(max,walk);
-   last=Math.max(last,end+walk);
-  }
-  const [start,end,walk]=flows[0]??[480,720,30];
-  const quick=[start-Math.ceil(walk/2),end+Math.floor(walk/2),r.visits?.[0]?.[0]??last];
-  return {flows,stops,quick,min,max};
-}
-
-export function streetMotion(local,{flows,quick},m){
-  const motion=[];
-  let atWork=0,out=0,back=0,shopping=0;
-  for(const [start,end,walk,n,dest,walkers] of flows){
-   const group=['walk',start,end,walk,dest].join(':');
-   if(m>=start&&m<end)atWork+=n;
-   if(!walkers)continue;
-   if(m>=start-walk&&m<start){
-    out+=walkers;
-    motion.push({group,n:walkers,direction:1,fraction:(m-start+walk)/walk});
-   }
-   if(m>=end&&m<end+walk){
-    back+=walkers;
-    motion.push({group,n:walkers,direction:-1,fraction:(end+walk-m)/walk});
-   }
-  }
-  let entering=0,waiting=0,riding=0,leaving=0,early=0;
-  const buses=new Map();
-  for(const [i,n,outgoing,returning] of local.rides??[]){
-   const [start,end]=local.flows[i];
-   if(m<outgoing[0]||m>=returning[4]||m>=start&&m<end)continue;
-   const direction=m<start?1:-1;
-   const [depart,queue,board,alight,arrive]=direction===1?outgoing:returning;
-   const pos=f=>direction===1?f:1-f;
-   const pick=mode=>['ride',mode,board,alight].join(':');
-   if(m<queue){
-    entering+=n;
-    motion.push({group:pick('enter'),n,direction,fraction:pos(.25*(m-depart)/(queue-depart))});
-   }else if(m<board){
-    waiting+=n;
-    motion.push({group:pick('waiting'),n,direction,station:true,fraction:pos(.25)});
-   }else if(m<alight){
-    riding+=n;
-    const key=[direction,board,alight].join('/');
-    if(!buses.has(key))buses.set(key,{group:pick('bus'),n:0,direction,fraction:pos(.25+.5*(m-board)/(alight-board))});
-    buses.get(key).n+=n;
-   }else if(m<arrive){
-    leaving+=n;
-    motion.push({group:pick('exit'),n,direction,fraction:pos(.75+.25*(m-alight)/(arrive-alight))});
-   }else early+=n;
-  }
-  const legacyWindow=m>=quick[2]&&m<quick[2]+60;
-  for(const [start,n] of local.visits??[[quick[2],local.shoppers??0]]){
-   if(m<start||m>=start+60||!n)continue;
-   shopping+=n;
-   const elapsed=m-start,walk=local.shopWalk??30;
-   if(!walk||Math.min(elapsed,60-elapsed)>=walk)continue;
-   motion.push({group:'shop:'+start,shop:true,n,direction:elapsed<30?1:-1,fraction:Math.min(elapsed,60-elapsed)/walk});
-  }
-  return {atWork,out,back,shopping,entering,waiting,riding,leaving,early,motion,buses,legacyWindow};
-}
+// The district panel and standalone street export share the same scene.
+import {streetSchedule,streetMotion} from './city2d-national-life-motion.js';
+export {streetSchedule,streetMotion};
 
 // Draw in CSS pixels at the device scale. Recompose geometry for narrow screens
 // so labels and the distance between doors remain readable.
@@ -258,7 +188,7 @@ function jumps(r,schedule){
  return {out:times(out),back:times(back),shop:times(r.visits.map(v=>v[0])),bus:schedule.stops};
 }
 
-export function mountNationalLifeStreet(host,day,places,readHousehold=null){
+export function mountNationalLifeStreet(host,day,places,readHousehold=null,readTraveller=null){
  mounts.get(host)?.();
  const doc=host.ownerDocument,view=doc.defaultView;
  const element=(parent,tag,part,label,style)=>{
@@ -305,6 +235,9 @@ export function mountNationalLifeStreet(host,day,places,readHousehold=null){
  const summary=element(root,'div','summary');
  const canvas=element(root,'canvas','scene',null,{display:'block',width:'100%',height:'clamp(173px,25vh,286px)',borderRadius:'10px'});
  canvas.setAttribute('role','img');
+ const following=typeof readHousehold==='function'?element(root,'div','following',null,{
+  background:'#154e49',color:'#fff',padding:'8px 10px',fontWeight:'600',borderRadius:'8px',display:'none'
+ }):null;
  const controls=element(root,'div',null,null,row);
  const clock=element(controls,'output','clock',null,{fontSize:'21px',fontWeight:'700'});
  clock.setAttribute('aria-live','off');
@@ -321,6 +254,8 @@ export function mountNationalLifeStreet(host,day,places,readHousehold=null){
   b.type='button';b.title='跳至下一次'+label;
   b.onclick=()=>{stop();const times=targets[part];show(times.find(t=>t>minute)??times[0])};
  }
+ const picker=following&&typeof readTraveller==='function'?travellerPicker({root,canvas,element,control,row,muted,stop,
+  selectGroup:g=>family.pick(g),cancel:()=>family.cancelTrip()}):null;
  const counts=element(root,'div','counts',null,{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(84px,1fr))',gap:'5px'});
  const cells=Object.entries({atWork:'在岗',out:'步行上班',back:'步行返程',shopping:'采购',entering:'进站',waiting:'候车',
   riding:'乘车',leaving:'出站',early:'候岗'}).map(([key,label])=>{
@@ -341,8 +276,9 @@ export function mountNationalLifeStreet(host,day,places,readHousehold=null){
    value.textContent=fmt(scene[key]);
    value.style.color=scene[key]?'#0c6153':'#677771';
   }
-  canvas.setAttribute('aria-label',time(m)+' '+cells.map(({key,label})=>label+fmt(scene[key])+'人').join('，'));
-  paintStreet(canvas,m,scene.motion,scene.buses,current.busRiders>0);
+  canvas.setAttribute('aria-label',(picker?'选择同行居民 · ':'')+time(m)+' '+cells.map(({key,label})=>label+fmt(scene[key])+'人').join('，'));
+  const markers=paintStreet(canvas,m,scene.motion,scene.buses,current.busRiders>0);
+  picker?.update(markers??[],scene);
  }
  function choose(r){
   stop();
@@ -373,7 +309,7 @@ export function mountNationalLifeStreet(host,day,places,readHousehold=null){
    show((minute+1)%1440);
   },200);
  };
- if(typeof readHousehold==='function')family=householdView({root,day,element,muted,control,row,fmt,readHousehold,
+ if(following)family=householdView({root,day,element,muted,control,row,fmt,readHousehold,picker,readTraveller,following,
   seek:m=>{stop();show(m)}});
  select.value=places[0].id;choose(places[0]);
  if(view.ResizeObserver){
@@ -434,7 +370,7 @@ function validFamily(h,day,r,local){
  return earned===h.earned&&served===h.served&&buyers===Number(b.bought>0||!!j);
 }
 
-function householdView({root,day,element,muted,control,row,fmt,readHousehold,seek}){
+function householdView({root,day,element,muted,control,row,fmt,readHousehold,seek,picker,readTraveller,following}){
  const grid={display:'grid',gap:'8px',gridTemplateColumns:'minmax(0,1fr)'};
  const box=element(root,'section',null,null,{...grid,paddingTop:'10px',borderTop:'1px solid #cadbd4'});
  element(box,'strong',null,'查看模拟家庭',{fontSize:'16px'});
@@ -451,14 +387,26 @@ function householdView({root,day,element,muted,control,row,fmt,readHousehold,see
  const nav=element(box,'div',null,null,row);
  const prev=button(nav,'prev','上一户'),next=button(nav,'next','下一户'),close=button(nav,'close','关闭本户');
  const result=element(box,'div','family',null,grid);
- let place,request,display,minute,updates=[];
+ let place,request,display,minute,trip,updates=[];
+ function cancelTrip(){
+  if(!trip&&!request)return;
+  clear();input.value='';
+ }
  function clear(){
   const stale=request;request=null;stale?.abort();
+  trip=null;picker?.reset();
+  following.style.display='none';following.textContent='';
   display=null;updates=[];result.replaceChildren();status.textContent='';
   prev.disabled=true;next.disabled=true;nav.style.display='none';
   result.setAttribute('aria-busy','false');
  }
  function at(m){
+  // Keep a successful household for the day, but never advance the cursor
+  // of a group selected at another minute or accept an in-flight response.
+  if(trip&&m!==minute){
+   if(request||!display)cancelTrip();
+   else {trip=null;picker.reset()}
+  }
   minute=m;
   for(const update of updates)update(m);
  }
@@ -477,13 +425,17 @@ function householdView({root,day,element,muted,control,row,fmt,readHousehold,see
    ' 联邦币，本户分摊 '+fmt(j.paid)+'，已计入实付。',muted);
   element(result,'span',null,'下方活动跟随街面时钟。展开成员日程，点时段可跳转。',muted);
   const cards=element(result,'div',null,null,{...grid,gridTemplateColumns:'repeat(auto-fit,minmax(min(100%,250px),1fr))',alignItems:'start'});
+  let tracked=h.local;
+  following.style.display='block';
   for(const p of members){
-   const selected=p.local===h.local;
+   let selected=p.local===h.local;
    const card=element(cards,'article','member',null,{...grid,gap:'6px',padding:'10px',borderRadius:'9px',background:'#fff',
     border:selected?'2px solid #137362':'1px solid #cedbd4'});
    card.dataset.local=String(p.local);
+   if(selected)card.dataset.selected='true';
    const title='模型居民 '+p.local;
-   element(card,'strong',null,title+(selected?' · 已选':'')+' · '+(p.ageGroup==='workingAge'?labour[p.labourStatus]:ages[p.ageGroup]));
+   const caption=()=>title+(selected?' · 已选':'')+' · '+(p.ageGroup==='workingAge'?labour[p.labourStatus]:ages[p.ageGroup]);
+   const name=element(card,'strong',null,caption());
    const now=element(card,'div','now',null,{fontWeight:'600',color:'#106255'});
    element(card,'div',null,'开局岗位 '+(p.openingOccupation??'无')+' · 今日岗位 '+(p.occupation??'无')+
     (p.event?'（'+changes[p.event]+'）':''));
@@ -496,13 +448,20 @@ function householdView({root,day,element,muted,control,row,fmt,readHousehold,see
     const label=time(s[0])+'–'+time(s[1])+'  '+description(s);
     const jump=button(list,'segment',label,{fontSize:'13px',textAlign:'left',padding:'5px'});
     jump.dataset.minute=String(s[0]);jump.setAttribute('aria-label',title+' '+label);
-    jump.onclick=()=>seek(s[0]);
+    jump.onclick=()=>{tracked=p.local;seek(s[0])};
     return jump;
    });
    let previous=-1;
    updates.push(m=>{
     const i=p.timeline.findIndex(s=>s[1]>m);
+    if(selected!==(tracked===p.local)){
+     selected=tracked===p.local;
+     card.style.border=selected?'2px solid #137362':'1px solid #cedbd4';
+     if(selected)card.dataset.selected='true';else delete card.dataset.selected;
+     name.textContent=caption();
+    }
     now.textContent=time(m)+' · '+description(p.timeline[i]);
+    if(selected)following.textContent='跟随 '+title+' · '+now.textContent;
     if(i===previous)return;
     if(previous>=0){
      segments[previous].style.background='#fff';
@@ -513,23 +472,43 @@ function householdView({root,day,element,muted,control,row,fmt,readHousehold,see
   }
   at(minute);
  }
- async function load(local){
+ async function load(local,group=null,after=0){
+  const previous=after?display:null;
   clear();
-  if(!count(local)||local<1||local>place.population){
+  if(!group&&(!count(local)||local<1||local>place.population)){
    status.textContent='请输入 1 至 '+place.population+' 之间的整数。';
    return;
   }
-  input.value=String(local);
-  const pending=request=new AbortController(),target=place;
+  input.value=group?'':String(local);
+  const pending=request=new AbortController(),target=place,atMinute=minute;
+  if(group){
+   trip=group;
+   picker.message('正在查找 '+time(minute)+' 的同行居民…');
+  }
   nav.style.display='flex';status.textContent='正在读取本户日程…';result.setAttribute('aria-busy','true');
   try{
-   const h=await readHousehold(target.id,local,pending.signal);
+   const h=group?await readTraveller({place:target.id,minute:atMinute,group:group.key,after,signal:pending.signal}):
+    await readHousehold(target.id,local,pending.signal);
    if(request!==pending||!root.isConnected)return;
-   if(!validFamily(h,day,target,local))throw Error('invalid household');
-   display=h;render(h);
+   if(group&&h===null){
+    if(previous){
+     display=previous;input.value=String(previous.local);render(previous);
+     picker.message('同组已到末尾，仍显示模型居民 '+previous.local+'。');
+    }else{
+     clear();trip=group;picker.message('此时未找到可核对的同行居民。');
+    }
+    return;
+   }
+   if(group)local=h?.local;
+   if(!count(local)||local<=after||!validFamily(h,day,target,local)||
+    (group&&!matchesTrip(h.members[local-h.first],group,minute)))throw Error('invalid household');
+   display=h;input.value=String(local);render(h);
+   if(group)picker.message(time(minute)+' · '+group.label+' · 模型居民 '+local+'，本户日程见下方。',
+    local<place.population?()=>load(null,group,local):null);
   }catch{
    if(request!==pending||!root.isConnected)return;
    clear();status.textContent='未能核对本户数据，请重新查询。';
+   if(group){trip=group;picker.message('未能核对该组的出行记录，请重新选择。')}
   }finally{
    if(request===pending){request=null;result.setAttribute('aria-busy','false')}
   }
@@ -539,11 +518,96 @@ function householdView({root,day,element,muted,control,row,fmt,readHousehold,see
  lookup.onclick=()=>load(Number(input.value));
  prev.onclick=()=>display&&load(display.first-1);
  next.onclick=()=>display&&load(display.first+display.members.length);
- close.onclick=()=>{clear();input.value='';input.focus()};
- return {clear,at,place(r){
+ close.onclick=()=>{clear();input.value='';input.focus({preventScroll:true})};
+ return {clear,at,cancelTrip,pick:group=>load(null,group),place(r){
   clear();place=r;input.value='';input.max=String(r.population);
   input.placeholder='序号 1–'+r.population;
   input.setAttribute('aria-label','模型居民序号，1 至 '+r.population);
   lookup.disabled=input.disabled=!r.population;
  }};
+}
+
+// Only the model owner can resolve a group to a resident. The timeline is
+// a second check of the returned activity, never a lookup by icon position.
+function matchesTrip(member,group,m){
+ const [from,to,activity,mode]=member.timeline.find(s=>s[1]>m);
+ if(activity!==group.activity||mode!==group.mode)return false;
+ const [kind,a,b,c]=group.key.split(':');
+ if(kind==='shop')return member.timeline.find(s=>s[2]==='shopping')?.[0]===Number(a);
+ if(kind==='walk')return group.activity==='outbound'?
+  from===Number(a)-Number(c)&&to===Number(a):from===Number(b)&&to===Number(b)+Number(c);
+ const board=Number(b),alight=Number(c);
+ if(board<alight&&!member.timeline.some(s=>s[0]===board&&s[1]===alight&&s[2]===activity&&s[3]==='bus'))return false;
+ if(a==='enter'||a==='waiting')return m<board;
+ return a==='exit'?m>=alight:from===board&&to===alight;
+}
+
+function travellerPicker({root,canvas,element,control,row,muted,stop,selectGroup,cancel}){
+ const box=element(root,'div',null,null,{...row,alignItems:'stretch'});
+ const select=element(box,'select','group',null,{...control,fontSize:'16px',width:'100%',flex:'1 1 180px'});
+ select.setAttribute('aria-label','当前街面出行组');
+ const inspect=element(box,'button','traveller','查看同行者',control);
+ const next=element(box,'button','next-traveller','同组下一人',control);
+ inspect.type=next.type='button';
+ const status=element(box,'span','trip-status','',{...muted,flex:'1 1 100%'});
+ status.setAttribute('role','status');
+ const help='点行人或公交，或选组查看一名同行的模拟居民。图标代表出行组，不对应个人坐标。';
+ let markers=[],groups=new Map(),signature;
+ function message(label,more=null){
+  status.textContent=label;
+  next.disabled=!more;next.style.display=more?'':'none';next.onclick=more;
+ }
+ function reset(){message(help)}
+ function pick(key){
+  const chosen=groups.get(key);
+  if(!chosen)return;
+  stop();select.value=key;
+  return selectGroup(chosen);
+ }
+ reset();
+ select.onfocus=select.onpointerdown=stop;
+ select.onchange=()=>{stop();cancel();reset()};
+ inspect.onclick=()=>pick(select.value);
+ canvas.tabIndex=0;canvas.setAttribute('role','button');
+ canvas.title='点行人或公交，或按回车选择当前出行组';
+ canvas.onpointerdown=stop;
+ canvas.onkeydown=e=>{
+  if(e.key==='Enter'||e.key===' '){e.preventDefault();return pick(select.value)}
+ };
+ canvas.onclick=e=>{
+  const rect=canvas.getBoundingClientRect();
+  if(!rect.width||!rect.height)return;
+  const x=(e.clientX-rect.left)*canvas.clientWidth/rect.width,y=(e.clientY-rect.top)*canvas.clientHeight/rect.height;
+  const distance=p=>((p.x-x)/p.w)**2+((p.y-y)/p.h)**2;
+  const hit=markers.filter(p=>Math.abs(p.x-x)<=p.w&&Math.abs(p.y-y)<=p.h).sort((a,b)=>distance(a)-distance(b))[0];
+  if(hit)return pick(hit.group);
+ };
+ function update(items,scene){
+  markers=items;
+  const active=new Map();
+  for(const g of [...scene.motion,...scene.buses.values()])active.set(g.group,g);
+  const keys=[...new Set(items.map(item=>item.group))].filter(key=>active.has(key));
+  const id=JSON.stringify(keys.map(k=>[k,active.get(k).direction]));
+  if(id===signature)return;
+  signature=id;
+  const previous=select.value;
+  select.replaceChildren();groups=new Map();
+  for(const key of keys){
+   const g=active.get(key),[kind,a,b,c]=key.split(':');
+   const activity=g.shop?'shopping':g.direction===1?'outbound':'returning';
+   const mode=kind==='ride'&&['bus','waiting'].includes(a)?a:'walk';
+   const route=g.shop?(g.direction===1?'前往采购':'采购返家'):g.direction===1?'上班':'下班';
+   const travel=kind==='ride'?({enter:'进站',waiting:'候车',bus:'乘车',exit:'出站'})[a]:'步行';
+   const detail=g.shop?time(+a)+' 出发':kind==='ride'?time(+b)+'–'+time(+c):time(+a)+' 班 · '+c+' 分钟';
+   const label=route+' · '+travel+' · '+detail;
+   groups.set(key,{key,label,activity,mode});
+   element(select,'option',null,groups.size+' · '+label).value=key;
+  }
+  if(!keys.length)element(select,'option',null,'此刻无可选出行组').value='';
+  select.value=groups.has(previous)?previous:keys[0]??'';
+  select.disabled=inspect.disabled=!keys.length;
+  canvas.style.cursor=keys.length?'pointer':'default';
+  canvas.setAttribute('aria-disabled',String(!keys.length));
+ }
+ return {update,message,reset};
 }
