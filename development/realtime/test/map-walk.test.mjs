@@ -4,7 +4,7 @@ import {writeFileSync} from 'node:fs';
 import {walkTrial} from '../fixtures/map-walk.mjs';
 import {sharedBrowser,refresh} from '../fixtures/browser.mjs';
 import {start,stop} from '../fixtures/map-channel.mjs';
-import {time,round,metrics} from '../fixtures/instrument.mjs';
+import {time,round,metrics,summarize} from '../fixtures/instrument.mjs';
 import {walker,footRules} from '../fixtures/terrain.mjs';
 
 async function compareRoute(page){
@@ -128,6 +128,8 @@ test('two isolated renderers meet, stop, reverse and replay the original manual 
  if(network){
   Object.assign(report,{environment:'Two Chromium contexts on the local original play fixture, ordered injected WS delay and retransmission. No public network. Time in ms.',
    network,counters:trial.counters,clocks,reconnect,browser:rig.version,
+   originalPresence:summarize(rig.stats.rows),build:rig.traces.map(({owner,sha256,bytes,assetCount,entry,city,online})=>
+    ({owner,sha256,bytes,assetCount,entry,city,online})),
    inputToPeerMs:metrics(pulses.map(p=>p.inputToPeer)),localMs:metrics(pulses.map(p=>p.keyboardToLocal).filter(Number.isFinite))});
   assert.ok(report.inputToPeerMs.count===6&&report.localMs.count===6);
   report.frameGaps=await Promise.all(pages.map(page=>page.evaluate(()=>{

@@ -7,6 +7,9 @@ const cases=[
  ['initial',60,0,304.35,270.59],
  ['normal',60,0,265.97,236.53],
  ['150-1',150,.01,345.71,304.47],
+ ['150-3',150,.03,366.89,341.89],
+ ['300-1',300,.01,505.05,477.94],
+ ['300-3',300,.03,501.38,481.18],
 ];
 for(const [name,rtt,loss,fromKey,fromIntent] of cases){
  test('actual first-draw trace and reauthentication remain separate from protocol latency '+name,()=>{
@@ -25,6 +28,16 @@ for(const [name,rtt,loss,fromKey,fromIntent] of cases){
   }
   assert.equal(q.keyboardToPeerMs.p95,fromKey);
   assert.equal(q.inputToPeerMs.p95,fromIntent);
+  const recorded={'150-3':[29,172,31],'300-1':[40,235,42],'300-3':[35,207,37]};
+  if(recorded[name]){
+   const h=q.originalPresence;
+   assert.deepEqual([h.requests,h.rowsReturned,h.rowsChanged],recorded[name]);
+   assert.deepEqual(h.statuses,[200]);
+   assert.equal(q.build.length,2);
+   assert.equal(q.build[0].online,q.build[1].online);
+   assert.equal(q.build.find(b=>b.owner).sha256,'7ebf8440be28ed5bc3c786bc51710c40a9ed568427b8bfbdbbfac1aeb7ed80f8');
+   assert.ok(q.counters.retransmit>0);
+  }
   if(name==='normal'){
    assert.ok(fromKey+Math.max(...q.clocks.map(x=>x.error))<=300);
    assert.ok(fromIntent+q.clocks.reduce((sum,x)=>sum+x.error,0)<=300);

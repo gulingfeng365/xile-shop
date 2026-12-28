@@ -357,3 +357,7 @@ CITY_NATIONAL=1 node --test --test-isolation=none test/{load-audience,load-summa
 接续 f367c39c。刚好在广播前到达的输入可能已经推进原交通方帧号，随后定时器距离上次处理只有几毫秒，漏报这一轮变更。test/driving.test.mjs 在 39、78 毫秒收到两次输入，第 80 毫秒原实现返回 false，已复现。src/driving.mjs 合并两次获批变化供下一轮广播，重复的定时器和未改变的帧均不重复发出。未加物理子步、控制权、交通结算或共享入口。
 
 CITY_NATIONAL=1 node --test --test-isolation=none test/{driving,route,region,channel,load-wave,load-audience}.test.mjs 25/25，覆盖两档预算。可退回上一通知逻辑。下一步带逐端审计复跑千人混合测试，车辆显示间隔与业务效果待独立核验。
+
+## S5 · LIFE-01/10 四档弱网双端实测 · 19:31 UTC
+
+接续 492adc13。沿用 f367c39c 时的 R849 构建和原步行验证。在 test/map-walk.test.mjs 新增原 HTTP 和打包摘要。XLRT_REAL=1 加 XLRT_WALK_NETWORK=150-3、300-1、300-3 的 node --test --test-isolation=none test/map-walk.test.mjs 各 1/1，归档 test/map-network-evidence.test.mjs 6/6。结合已交 150-1 共四档弱网。每档各 6 次按键、301 个地图子步和一次断开恢复。按键到对端画面 P95 依次为 345.71、366.89、505.05、501.38 毫秒，恢复后位置偏差及未决输入为零。新增三组原位置 HTTP 共 104 个请求，110 行变更。样本与时钟误差见[网络报告](evidence/NETWORK.md)。未降低旧链路频率。下一步分开核对两套千人混合实测。
