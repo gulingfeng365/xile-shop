@@ -88,8 +88,12 @@ export function indexResidentialObservation({revision,records,summary,layoutSumm
  }
  return new Map(districtList.map(d=>{
   const r=rows.get(d.id),records=bucket.get(d.id),l=layouts?.get(d.id),u=rural?.get(d.id),e=expansions?.get(d.id);
-  if(r.city!==d.parentId||r.actualAvailable!==null||r.actualOccupants!==null||r.mappedBuildings!==records.length||
-   r.legacyNumberedRooms!==records.reduce((v,x)=>v+x.legacyRoomKeys.length,0))throw Error('C count/lineage mismatch');
+  const knownRect=records.filter(x=>x.dwellingFloorRectangleSumM2!==null);
+  if(knownRect.some(x=>!finite(x.dwellingFloorRectangleSumM2))||
+   r.city!==d.parentId||r.actualAvailable!==null||r.actualOccupants!==null||r.mappedBuildings!==records.length||
+   r.legacyNumberedRooms!==records.reduce((v,x)=>v+x.legacyRoomKeys.length,0)||
+   r.unknownAreaBuildings!==records.length-knownRect.length||
+   !finite(r.knownRectangleSumM2)||Math.abs(r.knownRectangleSumM2-knownRect.reduce((v,x)=>v+x.dwellingFloorRectangleSumM2,0))>1e-6)throw Error('C count/lineage mismatch');
   if(l&&l.actualAvailable!==null||u&&(u.currentMapVerified!==false||u.actualTenure!==null||u.actualOccupants!==null)||e&&(e.actualAvailable!==null||e.mayActivate!==false||e.city!==d.parentId||!hex(e.verifiedSourceDigest)))throw Error('candidate status mismatch');
   let known=0,unknown=0,sleep=0;
   for(const row of records)for(const f of row.floors){if(nat(f.mappedSleepingPlaces)){known++;sleep+=f.mappedSleepingPlaces;}else unknown++;}
@@ -124,11 +128,34 @@ export function indexFacilityObservation({revision,survey,programmeDistricts,dis
  }
  return new Map(districtList.map(d=>{
   const r=by.get(d.id),p=pr.get(d.id),w=workplace?.get(d.id);
-  if(w){const {sourceDigest,...core}=w;if(!hex(sourceDigest)||hash(core)!==sourceDigest||w.revision!==revision||w.cityId!==d.parentId||w.formalJobs!==null||w.formalClinicCapacity!==null)throw Error('worksite district digest mismatch');}
+  if(w){const {sourceDigest,...core}=w;
+   if(!hex(sourceDigest)||hash(core)!==sourceDigest||w.revision!==revision||w.cityId!==d.parentId||w.formalJobs!==null||w.formalClinicCapacity!==null||
+      !Array.isArray(w.records)||!Array.isArray(w.unverified)||w.verifiedWorksites!==w.records.length||w.attemptedWorksites!==w.records.length+w.unverified.length||
+      new Set(w.records.map(r=>r.plotId)).size!==w.records.length||w.records.some(r=>r.formalPresence!==false||r.actualAttendance!==null||r.actualAvailableJobs!==null||r.actualClinicCapacity!==null||
+        !Array.isArray(r.reachableRoleStations)||!Array.isArray(r.reachableClinicWaitingStations)||!Array.isArray(r.reachableClinicProviderStations)))throw Error('worksite district digest mismatch');
+   const roleStations=w.records.flatMap(r=>r.reachableRoleStations),clinic=w.records.filter(r=>r.sector===4),waiting=clinic.flatMap(r=>r.reachableClinicWaitingStations),provider=clinic.flatMap(r=>r.reachableClinicProviderStations);
+   if(new Set(roleStations).size!==roleStations.length||new Set(waiting).size!==waiting.length||new Set(provider).size!==provider.length||
+      w.mappedStaffStationsLowerBound!==(w.records.length?roleStations.length:null)||
+      w.mappedClinicWaitingStationsLowerBound!==(clinic.length?waiting.length:null)||w.mappedClinicProviderStationsLowerBound!==(clinic.length?provider.length:null))throw Error('worksite station count mismatch');
+  }
   if(!r||!p||r.city!==d.parentId||p.city!==d.parentId||p.observedBuildings!==r.observedCount||
    !Array.isArray(p.programmeRows)||p.actualOperatingCapacity!==null||p.programmeRows.some(x=>x.actualOperatingCapacity!==null||x.actualFunctionalFit!==null))throw Error('D row mismatch');
+  if(!Array.isArray(r.buildings)||r.buildings.length!==r.observedCount||new Set(r.buildings.map(b=>b.id)).size!==r.observedCount||
+   new Set(p.programmeRows.map(x=>x.id)).size!==p.programmeRows.length||
+   p.programmeRows.some(x=>!r.buildings.some(b=>b.id===x.id)))throw Error('D building count or identity mismatch');
+  const knownFootprint=r.buildings.filter(b=>b.footprintM2!==null);
+  if(knownFootprint.some(b=>!finite(b.footprintM2))||
+    (knownFootprint.length?Math.abs(r.observedFootprintM2-knownFootprint.reduce((v,b)=>v+b.footprintM2,0))>1e-6:r.observedFootprintM2!==null))throw Error('D footprint sum mismatch');
   const c=key=>p.programmeRows.filter(x=>x.programme===key).length;
   const school=reports.get(d.id+':school'),clinic=reports.get(d.id+':clinic'),office=reports.get(d.id+':office');
+  for(const capacity of [school,clinic,office].filter(Boolean)){
+   const ids=new Set(p.programmeRows.filter(x=>x.programme===capacity.programme).map(x=>x.id));
+   if(!Array.isArray(capacity.rows)||capacity.rows.length!==capacity.sourceSampleTargetCount||
+      new Set(capacity.rows.map(r=>r.buildingId)).size!==capacity.rows.length||
+      capacity.rows.some(r=>!ids.has(r.buildingId)||!valid(r.areaScenarioUnits)))throw Error('district capacity evidence mismatch');
+   const expected=capacity.rows.length&&capacity.rows.every(r=>nat(r.areaScenarioUnits))?capacity.rows.reduce((v,r)=>v+r.areaScenarioUnits,0):null;
+   if(expected!==capacity.areaScenarioUnits)throw Error('district candidate capacity aggregate mismatch');
+  }
   const named=school?.originalMappedObservation;
   if(named&&(named.scope!=='original-owner-named-school-map-observation'||named.districtId!==d.id||named.revision!==revision||
      named.formalTotalSeats!==null||named.formalStaffedSeats!==null||named.availableSeats!==null||named.formalEnrollment!==null))throw Error('wrong named school evidence');

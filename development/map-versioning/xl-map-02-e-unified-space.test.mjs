@@ -4,7 +4,7 @@ import {buildDistrictCapacityPlanning} from './xl-map-02-e-district-capacity.mjs
 import {indexResidentialObservation,indexFacilityObservation,createUnifiedDistrictSpaceRollup} from './xl-map-02-e-unified-space.mjs';
 const revision='df9f7d64ef055fa51ee71226381734b749f8b79e',planning=buildDistrictCapacityPlanning(),d=planning.districts[0];
 function homes(extra=0){
- const review={door:'synthetic-home',grossBuildingAreaM2:null,usableAreaM2:null,legacyRoomKeys:['one'],floors:[{mappedSleepingPlaces:2+extra},{mappedSleepingPlaces:null}],occupants:null,vacant:null,mayAllocate:false,mayRegister:false};
+ const review={door:'synthetic-home',grossBuildingAreaM2:null,usableAreaM2:null,legacyRoomKeys:['one'],dwellingFloorRectangleSumM2:40,floors:[{mappedSleepingPlaces:2+extra},{mappedSleepingPlaces:null}],occupants:null,vacant:null,mayAllocate:false,mayRegister:false};
  const records=[{district:d.districtId,review}];
  const summary={coverage:'named-urban-and-explicit-rural-catalogue-only',actualAvailable:null,unmatched:[],districts:planning.districts.map(r=>({district:r.districtId,city:r.cityId,mappedBuildings:Number(r.districtId===d.districtId),legacyNumberedRooms:Number(r.districtId===d.districtId),knownRectangleSumM2:r.districtId===d.districtId?40:0,unknownAreaBuildings:0,actualAvailable:null,actualOccupants:null}))};
  const ruralShardSummary={districts:[{district:d.districtId,sourceDigest:'fixture-candidate',homes:10,roomCandidates:20,bedCandidates:40,currentMapVerified:false,actualTenure:null,actualOccupants:null}]};
@@ -12,9 +12,9 @@ function homes(extra=0){
 }
 function facilities(){
  const survey={scope:'source-map-atlas-catalogues-and-design-settlement-samples-only',verifiedOperatingCapacity:null,orphan:[],
-    districts:planning.districts.map(r=>({district:r.districtId,city:r.cityId,observedCount:Number(r.districtId===d.districtId),observedFootprintM2:r.districtId===d.districtId?50:0}))};
+    districts:planning.districts.map(r=>({district:r.districtId,city:r.cityId,observedCount:Number(r.districtId===d.districtId),observedFootprintM2:r.districtId===d.districtId?50:null,buildings:r.districtId===d.districtId?[{id:'sample-school',footprintM2:50}]:[]}))};
  const programmes=survey.districts.map(r=>({district:r.district,city:r.city,observedBuildings:r.observedCount,actualOperatingCapacity:null,
-    programmeRows:r.observedCount?[{programme:'school',actualOperatingCapacity:null,actualFunctionalFit:null}]:[]}));
+    programmeRows:r.observedCount?[{id:'sample-school',programme:'school',actualOperatingCapacity:null,actualFunctionalFit:null}]:[]}));
  return indexFacilityObservation({revision,survey,programmeDistricts:programmes});
 }
 test('296 districts, 63 cities and 12 states preserve distinct model, mapped and candidate counts; actual gaps unknown',()=>{
@@ -75,4 +75,13 @@ test('C candidate archive summaries use exact per-district source digest, cannot
  assert.equal(x.districts[0].actualAvailable,null);
  rows[0].candidateBedPlaces=100;
  assert.throws(()=>readResidentialExpansionSummary({manifest,rows,readDistrictArchive:read}),/content mismatch/);
+});
+test('recomputed source footprint, room and policy aggregate arithmetic rejects inconsistent evidence',()=>{
+ const rows=planning.districts.map(r=>({district:r.districtId,city:r.cityId,observedCount:Number(r.districtId===d.districtId),observedFootprintM2:r.districtId===d.districtId?51:null,buildings:r.districtId===d.districtId?[{id:'sample',footprintM2:50}]:[]}));
+ const p=rows.map(r=>({district:r.district,city:r.city,observedBuildings:r.observedCount,actualOperatingCapacity:null,programmeRows:r.observedCount?[{id:'sample',programme:'school',actualOperatingCapacity:null,actualFunctionalFit:null}]:[]}));
+ const s={scope:'source-map-atlas-catalogues-and-design-settlement-samples-only',verifiedOperatingCapacity:null,orphan:[],districts:rows};
+ assert.throws(()=>indexFacilityObservation({revision,survey:s,programmeDistricts:p}),/footprint sum/);
+ rows.find(r=>r.district===d.districtId).observedFootprintM2=50;
+ const bad={scope:'district-candidate-capacity-read-v1',districtId:d.districtId,revision,formalCapacity:null,staffedCapacity:null,availableCapacity:null,formalWriteAuthorized:false,programme:'school',policyId:'scenario',unit:'scenario-pupil-places',areaScenarioUnits:9,sourceSampleTargetCount:1,rows:[{buildingId:'sample',areaScenarioUnits:8}]};
+ assert.throws(()=>indexFacilityObservation({revision,survey:s,programmeDistricts:p,districtCapacityReports:[bad]}),/aggregate mismatch/);
 });
