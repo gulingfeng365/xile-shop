@@ -3,6 +3,8 @@ import {bindWornProtection} from './city2d-scene-condition.js';
 import {parcel} from './city2d-everyday.js';
 import {cityNames} from './city2d-cities.js';
 import {counters,towns,industries,cabinetVisit,cabinetTools,cabinetTool,loanItemName} from './city2d-jobs.js';
+import {counters as marketBasketStands} from './city2d-market.js?v=w63owner2-r149-pr71';
+const marketBasketGoods=Object.freeze(marketBasketStands.flatMap(stand=>stand.goods));
 // Street toys live in the map, with no damage model. Carnival records are
 // local souvenirs and never authorize payments or modify other characters.
 export const items=[
@@ -414,7 +416,7 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
   if(!bagView?.current(bagView.token()))return;
   syncOwnerEquipment();
   const data=state();
-  counts(mapItems,mapBackpackRows(data,industries),data?.me?'地图背包暂无物品。':'本次尚无可读取的角色物品，官网商品仍可查看。');
+  counts(mapItems,mapBackpackRows(data,industries,marketBasketGoods),data?.me?'地图背包暂无物品。':'本次尚无可读取的角色物品，官网商品仍可查看。');
   toolsTitle.textContent='公共器材';
   list.hidden=true;
   equipment.replaceChildren();
@@ -1004,7 +1006,7 @@ export function installWorld63Phone({link,dialog,frame,scope,submit,refreshPosit
  }
  async function read(fallback=''){
   const n=++sequence;clear();render();
-  if(!same(n)){status.textContent='登录并进入正式世界后才能使用游戏接警台。';return false}
+  if(!same(n)){status.textContent='正在等待确认正式登录与当前角色；确认后会自动读取接警记录。若一直未确认，请关闭手机并重新进入正式地图。';return false}
   status.textContent='正在读取正式接警记录…';
   let projected;
   try{projected=normalizeMapPoliceDesk(await fetchDesk())}catch{}
@@ -1057,7 +1059,19 @@ export function installWorld63Phone({link,dialog,frame,scope,submit,refreshPosit
   e.preventDefault();if(dialog.open)return;
   openedScope=scope();posting=null;dialog.showModal();void read();
  });
- return ()=>{if(dialog.open&&openedScope&&openedScope!==scope())dialog.close()};
+ return ()=>{
+  if(!dialog.open)return;
+  const current=scope();
+  // The first opening may precede the accepted map/role snapshot.
+  // Only an initially unbound window may adopt the first verified scope.
+  // Bound role changes or loss still close; do not repurpose a private view.
+  if(openedScope){if(openedScope!==current)dialog.close();return}
+  if(!current)return;
+  openedScope=current;
+  // The existing map reconciliation invokes this. Latch before reading,
+  // so repeated frame calls cannot repeat the GET or send any command.
+  void read(posting?'已有请求尚待确认，请勿重复提交；以下以正式记录为准。':'')
+ };
 }
 
 // Only disclosure and UI focus. Never cancel a walk, board, pause or refocus the map.

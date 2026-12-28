@@ -1,3 +1,4 @@
+import {drawStreetLightTwilight} from './city2d-twilight-visual.js';
 import {configureRuralParcelShards,prepareRuralParcelDistrict,ruralParcelDistrictReady} from './city2d-rural-parcel-mount.js?v=rural-parcel-batch-ruralParcelBatch603v1-ruralParcel6504v1-ruralParcel16822v1-ruralDistrictShardV1-ruralLongFeeder10kmV1-ruralVerifiedTownChainV1';
 import {createRuralDistrictShardLoader} from './city2d-rural-district-shard-loader.js?v=ruralDistrictShardV1-ruralDistrictShardV1';
 import {createRuralTerrainGate} from './city2d-rural-terrain-gate.js?v=ruralDistrictShardV1-ruralDistrictShardV1';
@@ -2784,7 +2785,7 @@ function draw(t){
    }
    for(const p of tile.streetLights??[]){
     const u=tile.x+p.x,v=tile.y+p.y;
-    actors.push({x:u,y:v,range:85,draw:()=>drawStreetLight(ctx,p,u,v,night)})
+    actors.push({x:u,y:v,range:85,draw:()=>drawStreetLightTwilight(ctx,p,u,v,nightMix,drawStreetLight)})
    }
    if(world63OwnerPlay&&!indoor()){
     const freight=tile.lots.find(lot=>lot.sector===8&&tile.stops?.['district-'+lot.city+'-8']);
@@ -3625,7 +3626,7 @@ function draw(t){
     for(let i=column(Math.max(0,edge.left));i<=column(edge.right)&&i<across;i++){
      const b=world.at(i*width,originY(j));if(b)extra.add(b)
     }
-   faces=orbitDraw(ctx,extra,cam,x,y,night,w,h,actors,t)
+   faces=orbitDraw(ctx,extra,cam,x,y,nightMix,w,h,actors,t)
   }else if(blocks.length){
    const fringe=blocks.filter(tile=>tile.y+560+tile.dy>=(h-oy)/scale-1)
     .flatMap(tile=>{
@@ -5056,6 +5057,9 @@ function applyOfficialHome(data,ctx){
  destinations();refresh();lastPaint='';
  return true
 }
+function officialHomeReadIdle(){
+ return !document.hidden&&!path.length&&!paused()&&!streetMovementInput(stick,down).some(Boolean)
+}
 async function loadOfficialHomeBuild(lot,n,ordinary,ordinaryArt,restart=null){
  if(n!==floor||lot.use!=='residential')return false;
  const binding=officialHomeBinding();
@@ -5068,11 +5072,13 @@ async function loadOfficialHomeBuild(lot,n,ordinary,ordinaryArt,restart=null){
  const current=()=>officialHomeRead===read&&room===ordinary&&sameOfficialHome(read.binding);
  const ready=()=>{
   if(!current())return false;
-  if(path.length||x!==ordinary.exit[0]||y!==ordinary.exit[1])read.returnPose=null;
-  if(!document.hidden&&!path.length&&!paused())return true;
+  if(path.length||streetMovementInput(stick,down).some(Boolean)||x!==ordinary.exit[0]||y!==ordinary.exit[1])read.returnPose=null;
+  if(officialHomeReadIdle())return true;
   // A finished reply is never kept while movement/UI is active. Recheck
   // the original room/lease at a quiet frame and make one fresh GET instead.
-  if(!restart)read.waiting=true;
+  // A resumed read can also be interrupted, e.g. by the backpack.
+  // Keep only the current room/right's waiting intent, never its old reply.
+  read.waiting=true;
   return false
  };
  try{
@@ -5093,7 +5099,7 @@ function resumeOfficialHomeRead(){
  const read=officialHomeRead;
  if(!read)return;
  if(room!==read.ordinary||!sameOfficialHome(read.binding)){officialHomeRead=null;return}
- if(!read.waiting||document.hidden||path.length||paused())return;
+ if(!read.waiting||!officialHomeReadIdle())return;
  return loadOfficialHomeBuild(read.lot,floor,read.ordinary,read.ordinaryArt,read)
 }
 function editOfficialHome(){
