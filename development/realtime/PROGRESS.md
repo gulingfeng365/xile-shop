@@ -293,3 +293,9 @@ node --test --test-isolation=none test/{route,handoff,region,channel,public-floo
 接续 2178c988。迟到超出 250ms 时无补跑、无自动沿用油门。接入可选交通方即时重新确认帧，车辆、座位修订、世界、车权、帧号与当前时间均需通过。未提供确认帧或授权失败，沿用 unavailable 后重新验证。仅隔离路面测试方可给出原地静止样本，未接手车辆、停车和行驶结算。每次迟到和原通道恢复分别计数，仍保留实际有效位置更新长尾。
 
 node --test --test-isolation=none test/{driving,route,channel,region,handoff}.test.mjs 24/24。输入先于定时器和定时器先到均核查，覆盖失权、已换车、旧帧和无适配器。待用新快照跑千人聚散、同街区、热点和弱网。
+
+## S5 · 七组首轮及四组分散复测 · 17:51 UTC
+
+接续 9ee1511e。[逐轮结果和原数据](evidence/load/REPORT.md)。f67d8d5e 保留 7 组各五分钟，包括驾驶迟到误拒、握手超时和千人热点 644 个收尾视野误差。2c793c54 在 2、50、200、1000 人分散组均恢复全部连接，结束人数差、双主、未决重建和残留均为零。千人步行中位 100ms、P95 137ms，驾驶中位 84ms，普通检查点 26.453 行/秒。混合驾驶时步行 P95 182ms，仍有 73 次超时和 140 次迟到重连，未过全阶段。进程资源与其他任务共享，不能严格归因。此处对端时延为协议接收，画面见 S2 双浏览器。
+
+node --test --test-isolation=none test/{load-summary,load-wave,route,driving}.test.mjs 14/14，含不完整计数、样本异常和隐私字段拒绝。待归档同街区及热点、30 分钟稳态和两套主混合。前条普通驾驶适配按 LIFE-04 及 MASS-07 交叉核对，LIFE-03 单列公共交通。
