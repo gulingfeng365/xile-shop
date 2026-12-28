@@ -5,7 +5,7 @@ import {createHash} from 'node:crypto';
 import {reviewNewCommunityPlacement} from './xl-map-02-c-new-community.mjs';
 import {designNewHousing,newHousingProfiles,reviewNewHousingPlacement} from './xl-map-02-c-new-housing.mjs';
 const hash=x=>createHash('sha256').update(JSON.stringify(x)).digest('hex'),eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
-const rect=r=>Array.isArray(r)&&r.length===4&&r.every(Number.isFinite)&&r[2]>0&&r[3]>0,inside=(a,b)=>a[0]>=b[0]&&a[1]>=b[1]&&a[0]+a[2]<=b[0]+b[2]&&a[1]+a[3]<=b[1]+b[3];
+const rect=r=>Array.isArray(r)&&r.length===4&&r.every(Number.isFinite)&&r[2]>0&&r[3]>0,inside=(a,b)=>a[0]>=b[0]-1e-7&&a[1]>=b[1]-1e-7&&a[0]+a[2]<=b[0]+b[2]+1e-7&&a[1]+a[3]<=b[1]+b[3]+1e-7;
 const intersect=(a,b)=>{const x=Math.max(a[0],b[0]),y=Math.max(a[1],b[1]),w=Math.min(a[0]+a[2],b[0]+b[2])-x,h=Math.min(a[1]+a[3],b[1]+b[3])-y;return w>0&&h>0?[x,y,w,h]:null;};
 const overlap=(a,b)=>!!intersect(a,b),inset=(r,m)=>[r[0]+m,r[1]+m,r[2]-2*m,r[3]-2*m],polygon=([x,y,w,h])=>({type:'Polygon',coordinates:[[[x,y],[x+w,y],[x+w,y+h],[x,y+h],[x,y]]]});
 const auth={candidateOnly:true,actualUsableM2:null,actualAvailable:null,actualOccupants:null,actualTenure:null,mayActivate:false,mayRegister:false,formalWriteAuthorized:false};
@@ -82,4 +82,9 @@ export async function reviewQualifiedNewCommunityPlacement(proposal,qualificatio
  if(r?.scope!=='candidate-community-usable-area-owner-review-v1'||r.proposalDigest!==proposal.proposalDigest||r.qualificationDigest!==qualification.qualificationDigest||r.sourceSiteId!==proposal.sourceSiteId||r.districtId!==proposal.districtId||!eq(r.sourcePin,proposal.sourcePin)||r.formalWriteAuthorized!==false||r.actualRightsGranted!==false||r.candidatePolicyApproved!==true||typeof r.receiptId!=='string'||!Array.isArray(r.buildings)||r.buildings.length!==qualification.buildings.length||r.buildings.some((b,i)=>b.slot!==qualification.buildings[i].slot||b.policyDigest!==qualification.buildings[i].qualification.policyDigest||!Array.isArray(b.slots)||b.slots.length!==qualification.buildings[i].qualification.slots.length||b.slots.some((u,j)=>{const s=qualification.buildings[i].qualification.slots[j];return u.slot!==s.slot||!Number.isFinite(u.candidateUsableM2)||u.candidateUsableM2<s.minimumClearReferenceM2||u.candidateUsableM2>s.clearReferenceM2+1e-8;})))return deny('candidate-community-usable-area-owner-review-unverified');
  const placement=await reviewNewCommunityPlacement(proposal,{readCommunityApproval,checkRectangle,readCommunityRoadGeometry});if(placement.status!=='candidate-community-placement-reviewed-only')return placement;
  return {scope:'qualified-new-community-candidate-placement-review-v1',status:'qualified-community-candidate-placement-reviewed-only',proposalDigest:proposal.proposalDigest,qualificationDigest:qualification.qualificationDigest,usableAreaReceiptId:r.receiptId,originalReferencePlacement:placement,qualifiedReferenceHouseholds:qualification.qualifiedReferenceHouseholds,qualifiedReferenceBedPlaces:qualification.qualifiedReferenceBedPlaces,...auth};
+}
+// Reuse the exact rural clear-reference geometry model for already-known
+// source houses and verified historical candidate receipts. Not legal area.
+export function measureRuralNativeClearFloorReference(profileGeometry,floorEvidence,{measurePolygon,policy=newHousingClearPlanningPolicy}={}){
+ if(typeof measurePolygon!=='function'||!policyValid(policy))return null;return ruralClear(profileGeometry,floorEvidence,measurePolygon,policy.wallReserveWorld);
 }
