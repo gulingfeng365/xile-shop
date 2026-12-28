@@ -49,7 +49,15 @@ export class Prediction{
  point(now){
   if(!this.pose)return null;
   let p={...this.pose},cursor=this.at,last=this.last;
-  if(now-cursor>2*hold)return p;
+  if(now-cursor>2*hold){
+   // A still avatar may legitimately have no new snapshots for minutes.
+   // Replay only a NEW local press from that quiet pose. Never integrate
+   // the idle interval, reuse last controls, or advance a moving stale base.
+   const first=this.pending[0];
+   if(!first||first.at>now||now-first.at>hold||p.vx||p.vy||
+     last&&(last.intent.dx||last.intent.dy))return p;
+   cursor=first.at;last=null;
+  }
   const project=until=>{
    if(last){
     const end=Math.min(last.at+hold,until);

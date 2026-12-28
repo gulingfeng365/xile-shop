@@ -339,3 +339,9 @@ node --test --test-isolation=none test/load-summary.test.mjs 7/7。只归档实�
 接续 cdc9a32c。抽取原 fixtures/load/clients.mjs 的单向有序抖动和重传试验为 fixtures/load/transport.mjs。fixtures/{map-channel,map-walk}.mjs 及 test/{map-walk,load-wave}.test.mjs 共用相同链路和计数器。未修改正式网络、控制规则或现场账号。按原环境 XLRT_WALK_NETWORK=normal XLRT_REAL=1 node --test --test-isolation=none test/map-walk.test.mjs 双端 1/1。node --test --test-isolation=none test/{load-wave,channel,interpolation}.test.mjs 11/11。
 
 [首次 RTT 60ms 实测](evidence/NETWORK.md)输入到画面 P95 270.59ms，按键到画面 P95 304.35ms，要求未满足。301 个原地图子步一致，失焦松手，停步后两端位置偏差 0，断开后一次新建连恢复。未注入时工具按原测试执行。下一步检查长时间静止后的本人首帧和近场首次位置，保留原失败样本。
+
+## S2/S5 · LIFE-01/10、RT-03 静止后操作反馈 · 19:22 UTC
+
+接续 ea3c3822。两个新反例复现了静止时间超过 720 毫秒后新按键也被阻挡、首次新方向必须等完 100 毫秒的问题。src/interpolation.mjs 仅允许已确认的静止点预测新按键。src/step.mjs 增加显式 promptStart 以便近场首个子步完成时发布。首次对所有场景提前处理会破坏低频区域以 10Hz 运行的既有断言，已将该项限定到 fixtures/terrain.mjs 的原地图联合试验。未改变移动总量、区域分组频率、碰撞和权限，原服务仍可关闭实时显示。
+
+[正常与首组弱网](evidence/NETWORK.md)各 6 个动作。正常 60ms 的按键至对端画面 P95 由 304.35 降至 265.97ms，输入生成至对端画面 P95 降至 236.53ms。150ms 丢包 1% 组为 345.71 / 304.47ms。每次含一次断线，新代次恢复且停步偏差和未决数为零。XLRT_REAL=1 下试验变量 XLRT_WALK_NETWORK=normal、150-1 的 test/map-walk.test.mjs 各 1/1。test/{interpolation,step,channel,region,load-wave,map-network-evidence}.test.mjs 27/27。待补 150ms 丢包 3% 和 300ms 两组。

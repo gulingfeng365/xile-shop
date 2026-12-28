@@ -16,14 +16,14 @@ export function footRules(opts={}){
  return walkingRules({world:terrain(),bounds:testMap,permission:p=>p.allowed,
   body:()=>({formal:false,maxPace:360}),bodies:()=>[],canEnter:()=>true,...opts});
 }
-export function footRoom(p=walker(),options={},rules=footRules()){
- const sim=new FootSteps(rules);
+export function footRoom(p=walker(),options={},rules=footRules(),timing={}){
+ const sim=new FootSteps(rules,timing);
  const f=isolated(p,{accept:(c,q,t)=>sim.accept(f.region,c,q,t),...options});
  const tick=ms=>{f.advance(ms);sim.tick(f.region)};
  return {sim,tick,...f};
 }
 export function activeRoom(opt,rules=footRules()){
- const sim=new FootSteps(rules);
+ const sim=new FootSteps(rules,{promptStart:true});
  const r=new Region({...opt,accept:(c,q,t)=>sim.accept(r,c,q,t)});
  r.sim=sim;return r;
 }

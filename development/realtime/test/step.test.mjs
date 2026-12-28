@@ -85,3 +85,17 @@ test('aligned groups preserve held time and the last valid step on a cell bounda
  assert.equal(history.length,1);close(history[0].x,cell+.8);close(d.actor.x,cell-.8);
  assert.equal(history[0].t,1030);assert.equal(room.sim.awake.size,0);
 });
+
+test('start and reversal wake after one trusted quantum, held repeats cannot advance the next deadline',()=>{
+ const p=walker(),room=footRoom(p,{},footRules(),{promptStart:true}),c=room.join(p);
+ room.send(c,intent(c,1));room.tick(9);close(c.actor.x,p.x);
+ room.tick(1);close(c.actor.x,p.x+1.6);
+ room.send(c,intent(c,2));room.tick(90);close(c.actor.x,p.x+1.6);
+ room.tick(10);close(c.actor.x,p.x+17.6);
+ room.send(c,intent(c,3,{dx:-1}));room.tick(10);
+ close(c.actor.x,p.x+16);assert.equal(c.processed,3);
+ for(let i=0;i<10;i++)room.send(c,intent(c,i+4,{dx:i%2?-1:1}));
+ close(c.actor.x,p.x+16);room.tick(10);close(c.actor.x,p.x+14.4);
+ room.send(c,intent(c,14,{dx:0}));room.tick(500);
+ close(c.actor.x,p.x+14.4);assert.equal(room.sim.awake.size,0);
+});

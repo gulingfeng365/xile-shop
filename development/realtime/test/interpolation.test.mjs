@@ -35,3 +35,23 @@ test('interpolate, cap extrapolation, stop, change floor, remove, bounded sample
  t.update({type:'full',up:[p],remove:[],at:500});assert.equal(t.point(p,501).x,0);
  t.update({type:'delta',up:[],remove:['p'],at:510});assert.equal(t.tracks.size,0);
 });
+
+test('a fresh key after verified idle predicts one quantum immediately without projecting a suspension',()=>{
+ const model=new Prediction(linear);
+ const quiet={...p,vx:0};
+ model.confirm(quiet,0,0);
+ assert.equal(model.point(8000).x,0);
+ assert.ok(model.input(1,right,8000));
+ assert.equal(model.point(8010).x,1);
+ assert.equal(model.point(8100).x,10);
+ assert.equal(model.at,0);assert.equal(model.pose.x,0);
+ assert.equal(model.point(8600).x,0);
+ assert.ok(model.confirm({...p,x:2},1,8020));
+ assert.ok(model.input(2,left,10000));
+ assert.equal(model.point(10020).x,2,'stale moving base cannot advance');
+ assert.ok(model.confirm({...quiet,x:3},2,10020));
+ assert.ok(model.input(3,{...right,dx:0},10025));
+ assert.ok(model.confirm({...quiet,x:3},3,10025));
+ assert.ok(model.input(4,left,40000));
+ assert.equal(model.point(40010).x,2);
+});

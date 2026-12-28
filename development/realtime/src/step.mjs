@@ -6,7 +6,8 @@ const moving=i=>i.dx!==0||i.dy!==0;
 // Integrate only time the server observed. Repeated packets at one instant
 // cannot advance the simulation. Never drain a tab suspension as a burst.
 export class FootSteps{
- constructor(rules,{cross=()=>false}={}){
+ constructor(rules,{cross=()=>false,promptStart=false}={}){
+  this.promptStart=promptStart===true;
   this.rules=rules;this.cross=cross;this.awake=new Set();this.dirty=false;
  }
  advance(c,at){
@@ -51,7 +52,10 @@ export class FootSteps{
   }
   if(!this.advance(c,now)||c.frozen)return false;
   const s=c.motion,stop=!moving(q);
-  s.input={dx:q.dx,dy:q.dy,run:q.run};s.until=now+hold;s.next=now+(q.run?50:100);
+  // A real start or turn can publish the first verified quantum promptly.
+  // The held-key branch above never resets this deadline. Later samples
+  // resume the normal walking or running cadence, without borrowed time.
+  s.input={dx:q.dx,dy:q.dy,run:q.run};s.until=now+hold;s.next=now+(this.promptStart?quantum:q.run?50:100);
   c.processed=q.seq;
   if(stop){
    this.awake.delete(c);s.at=now;c.actor.vx=0;c.actor.vy=0;
