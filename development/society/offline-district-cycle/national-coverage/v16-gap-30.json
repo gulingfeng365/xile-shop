@@ -1,0 +1,142 @@
+{
+  "formal": false,
+  "day": 30,
+  "policy": "c38-local-day-v16",
+  "headsSha256": "3e838a3277af64df1b42a0f0183271848ceb3a0e234ca86c3ed6de71662e832a",
+  "coverage": {
+    "households": 13227834,
+    "people": 25000000,
+    "first": 0,
+    "second": 566253
+  },
+  "affected": {
+    "households": 427592,
+    "people": 990034,
+    "first": 0,
+    "second": 566253
+  },
+  "ageActivity": {
+    "minor": 0,
+    "retired": 139716,
+    "working": 104705,
+    "resting": 43609,
+    "otherAdult": 278223
+  },
+  "cash": {
+    "sevenToFourteen": {
+      "households": 90151,
+      "people": 229655,
+      "first": 0,
+      "second": 125254
+    },
+    "zero": {
+      "households": 220869,
+      "people": 522290,
+      "first": 0,
+      "second": 311665
+    },
+    "fourToSix": {
+      "households": 46229,
+      "people": 96319,
+      "first": 0,
+      "second": 52837
+    },
+    "oneToThree": {
+      "households": 70343,
+      "people": 141770,
+      "first": 0,
+      "second": 76497
+    }
+  },
+  "receiving": {
+    "none": {
+      "households": 236227,
+      "people": 524091,
+      "first": 0,
+      "second": 286107
+    },
+    "part": {
+      "households": 191365,
+      "people": 465943,
+      "first": 0,
+      "second": 280146
+    }
+  },
+  "channel": {
+    "cooking": {
+      "households": 93378,
+      "people": 236347,
+      "first": 0,
+      "second": 129970
+    },
+    "community": {
+      "households": 68360,
+      "people": 127079,
+      "first": 0,
+      "second": 84935
+    },
+    "noEveningOrder": {
+      "households": 265628,
+      "people": 626185,
+      "first": 0,
+      "second": 351070
+    },
+    "restaurant": {
+      "households": 219,
+      "people": 410,
+      "first": 0,
+      "second": 270
+    },
+    "delivery": {
+      "households": 7,
+      "people": 13,
+      "first": 0,
+      "second": 8
+    }
+  },
+  "districtBudget": {
+    "depleted": {
+      "households": 427592,
+      "people": 990034,
+      "first": 0,
+      "second": 566253
+    }
+  },
+  "districtStock": {
+    "inStock": {
+      "households": 427592,
+      "people": 990034,
+      "first": 0,
+      "second": 566253
+    }
+  },
+  "paidShifts": {
+    "none": {
+      "households": 262430,
+      "people": 542135,
+      "first": 0,
+      "second": 355571
+    },
+    "some": {
+      "households": 165162,
+      "people": 447899,
+      "first": 0,
+      "second": 210682
+    }
+  },
+  "family": {
+    "adults": {
+      "households": 171797,
+      "people": 296695,
+      "first": 0,
+      "second": 241851
+    },
+    "withMinors": {
+      "households": 255795,
+      "people": 693339,
+      "first": 0,
+      "second": 324402
+    }
+  },
+  "districts": 296
+}

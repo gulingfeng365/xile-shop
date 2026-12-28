@@ -6,7 +6,7 @@ import {mkdtempSync,rmSync} from 'node:fs';
 import {join} from 'node:path';
 import {tmpdir} from 'node:os';
 import {censusStore} from './national-store.mjs';
-import {editionOf,policy} from './national-editions.mjs';
+import {currentEdition,editionOf,policy} from './national-editions.mjs';
 
 // Independent tiny historical frames, including a district already settled
 // on an interrupted day. Do not regenerate the old bytes with today's codec.
@@ -39,6 +39,7 @@ function install(path,v,legacyRoles){
    if(v>=6)extra.push(Uint32Array.of(0));
    if(v>=5)extra.push(Uint32Array.of(2));
    if(v>=13)extra.push(Uint16Array.of(34));
+   if(v>=15)extra.push(Uint16Array.of(3),Uint16Array.of(89));
    if(v>=5)extra.push(Uint16Array.of(2),Uint8Array.of(36,2,0));
    if(v>=13)extra.push(Uint8Array.of(1,2,3));
    extra.push(Uint8Array.of(0,8,0,1,8,0));
@@ -50,11 +51,12 @@ function install(path,v,legacyRoles){
  }finally{db.close()}
 }
 
-test('upgrading v3–v14 never replays a settled district or changes its wallet, rank, receipt or shipment',t=>{
+test('upgrading every prior v3+ edition never replays a settled district or changes its wallet, rank, receipt or shipment',t=>{
  const dir=mkdtempSync(join(tmpdir(),'national-kitchen-history-'));
  t.after(()=>rmSync(dir,{recursive:true,force:true}));
- assert.equal(policy,'c38-local-day-v15');
- for(let v=3;v<=14;v++)for(const legacyRoles of v<7?[true]:[false,true]){
+ assert.ok(currentEdition>=16);
+ assert.equal(policy,'c38-local-day-v'+currentEdition);
+ for(let v=3;v<currentEdition;v++)for(const legacyRoles of v<7?[true]:[false,true]){
   const path=join(dir,v+'-'+legacyRoles+'.db'),old=install(path,v,legacyRoles);
   const open=readOnly=>censusStore(path,layout,[],[],{readOnly});
   const read=store=>{
@@ -72,6 +74,8 @@ test('upgrading v3–v14 never replays a settled district or changes its wallet,
    assert.equal(!!saved.careers?.relief,v>=6);assert.equal(!!saved.receipts?.joint,v>=8);
    if(v>=13)assert.deepEqual([saved.receipts.orders[0],...saved.receipts.plates,saved.receipts.aid[0]],[34,1,2,3]);
    else for(const field of ['orders','plates','aid'])assert.equal(saved.receipts?.[field],undefined);
+   if(v>=15)assert.deepEqual([saved.receipts.insurance[0],saved.receipts.periodIncome[0]],[3,89]);
+   else assert.equal(saved.receipts?.periodIncome,undefined);
    return saved;
   };
   let store=open(true),before;
@@ -86,7 +90,7 @@ test('upgrading v3–v14 never replays a settled district or changes its wallet,
    assert.deepEqual(store.reports(1).reports,[old.report]);
   }finally{store.close()}
   const check=new DatabaseSync(path,{readOnly:true});
-  try{assert.equal(check.prepare('SELECT version FROM local_census_version').get().version,marker(15,legacyRoles))}
+  try{assert.equal(check.prepare('SELECT version FROM local_census_version').get().version,marker(currentEdition,legacyRoles))}
   finally{check.close()}
   store=open(false);
   try{
