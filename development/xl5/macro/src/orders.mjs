@@ -85,7 +85,7 @@ export const shocks=Object.freeze({
 export function businessFunding(eco,policy){
   const s=eco.xl5;
   check(s?.variant==='joint'&&!s.funding&&!s.pending&&eco.periodIndex===0&&
-    ['retain','invest'].includes(policy),'funding policy');
+    ['retain','invest','staged'].includes(policy),'funding policy');
   s.funding=policy;
   for(const e of firms(eco))e.xl5.funding=policy;
 }
@@ -102,7 +102,7 @@ export function prepareOrders(eco,shock,householdLimit=null){
     return bps(order,i===0||i===3?apply('demand'):10000);
   });
   if(s.funding){
-    check(['retain','invest'].includes(s.funding)&&firms(eco).every(e=>e.xl5.funding===s.funding),
+    check(['retain','invest','staged'].includes(s.funding)&&firms(eco).every(e=>e.xl5.funding===s.funding),
       'inconsistent funding policy');
   }
   if(householdLimit!==null){
@@ -157,8 +157,16 @@ export function closeBuyers(eco){
   const householdSurplus=q.funding?0:bps(a.distribution,7000);
   if(q.funding){
     a.heldBack=sum(receipts,r=>requireInt(r.heldBack));
+    if(q.funding==='staged'){
+      a.projects=Object.fromEntries(['previous','proposed','released','carry','cancelled']
+        .map(k=>[k,sum(receipts,r=>requireInt(r.project[k]))]));
+      const d=a.projects;
+      check(d.previous+d.proposed===d.released+d.carry+d.cancelled,'project balance');
+    }
     check(receipts.every(r=>r.distribution+r.heldBack===r.availableProfit&&
-      r.heldBack===(q.funding==='retain'?bps(r.availableProfit,7000):0)),'unfunded capital transfer');
+      r.heldBack===(q.funding==='invest'?0:bps(r.availableProfit,7000)-(r.project?.released??0))&&
+      (q.funding!=='staged'||r.project.released<=r.project.previous&&
+        r.project.previous+r.heldBack===r.project.cancelled+r.project.carry)),'unfunded capital transfer');
   }
   const disposable=a.wages-deductions+returns+householdSurplus;
   const inflows=[disposable,a.materials,a.taxes+deductions-returns,

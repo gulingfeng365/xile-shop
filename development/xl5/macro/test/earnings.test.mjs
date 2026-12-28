@@ -22,7 +22,14 @@ test('spending cap is set before pricing and settlement, held cash never funds a
     const first=snapshot(one,state,p,ctx.api);
     assert.equal(first.paid,0);assert.equal(first.closing,first.income+first.opening);
     const a=forecast(ctx,p,'retain',3),b=forecast(ctx,p,'invest',3);
+    const c=forecast(ctx,p,'staged',3);
     const x=a.months[0],y=b.months[0];
+    const [m1,m2,m3]=c.months;
+    assert.equal(m1.held,x.held);assert.equal(m1.transferred,x.transferred);
+    assert.equal(m1.projects.previous,0);assert.equal(m1.projects.released,0);
+    assert.equal(m2.projects.previous,m1.projects.carry);assert.ok(m2.projects.released>0);
+    assert.equal(m2.paid,a.months[1].paid);assert.equal(m2.capital,a.months[1].capital);
+    assert.ok(m3.capital>a.months[2].capital);
     assert.ok(x.held>0);assert.equal(y.held,0);
     for(const key of ['nominal','real','payroll','paid','income','closing','capital','profit'])assert.equal(x[key],y[key]);
     assert.equal(x.cash-y.cash,x.held);assert.equal(y.transferred-x.transferred,x.held);
@@ -31,7 +38,7 @@ test('spending cap is set before pricing and settlement, held cash never funds a
   },adaptEngine);
 });
 
-export function verifyForecast(q,policies){
+function verifyForecast(q,policies){
   assert.equal(q.formal,false);assert.equal(q.unit,'cent-v2');assert.deepEqual(q.pin,pin);
   assert.equal(q.assumedShifts,44);
   assert.deepEqual(q.trials.map(t=>[t.policy,t.shock]),policies.flatMap(k=>[[k,'baseline'],[k,'distress']]));

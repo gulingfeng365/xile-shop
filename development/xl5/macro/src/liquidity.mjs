@@ -1,6 +1,6 @@
 // Cash bridge for the inherited #26 monthly close. Profit contains the
 // change in stock. Stock is not cash and credit is not a customer payment.
-import {requireInt,add} from './money.mjs';
+import {requireInt,add,prorate} from './money.mjs';
 import {allocate,check} from './calibration.mjs';
 import manifest from '../manifest.json' with {type:'json'};
 const rules=manifest.isolatedScenario.calculationRules.operatingCash;
@@ -48,4 +48,23 @@ export function attributeReceipts(rows,paid,orders,opening){
   }
   check(!balance&&remaining.every(x=>x===0),'payments without sales');
   for(const [i,r] of rows.entries())r.collected=allocation[i];
+}
+
+// A reservation is an internal plan, never a second asset. An earlier
+// project can proceed only from surplus cash already there before sales,
+// and under the current profit, payroll and liquidity limits. Unfunded
+// plans lapse instead of becoming payables or implied loans.
+export function stageProjects({opening,cash,minimum,previous},r){
+  requireInt(opening);requireInt(previous);requireInt(r.cashDue);
+  check(previous<=opening,'unfunded project plan');
+  const floor=Math.max(minimum,r.cashDue);
+  const eligible=payout(cash,minimum,r);
+  const proposed=prorate(eligible,7,10);
+  const released=Math.min(previous,proposed,Math.max(0,opening-floor));
+  const heldBack=proposed-released,distribution=eligible-heldBack;
+  const carry=Math.min(proposed,Math.max(0,cash-distribution-floor));
+  const cancelled=add(previous,-released,proposed,-carry);
+  check(cancelled>=0&&distribution>=0&&distribution<=eligible&&carry<=cash-distribution&&
+    (!distribution||cash-distribution>=floor),'project funding');
+  return {previous,proposed,released,carry,cancelled};
 }

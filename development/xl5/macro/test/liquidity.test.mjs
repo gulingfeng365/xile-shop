@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {operatingCash,payout,attributeReceipts} from '../src/liquidity.mjs';
+import {operatingCash,payout,attributeReceipts,stageProjects} from '../src/liquidity.mjs';
 import {withEngine,available} from '../src/engine.mjs';
 import {calibration,sum} from '../src/calibration.mjs';
 import {adaptEngine} from '../src/overlay.mjs';
@@ -56,4 +56,17 @@ test('all 1184 existing enterprises collect only funded receipts, retain payroll
     assert.equal(sum(rows,r=>r.wage),country.payroll);
     t.diagnostic(JSON.stringify({paid,workers:country.employed,wages:country.payroll,profit:country.profit}));
   },adaptEngine);
+});
+
+test('project plans are cancellable, require cash before receipts and preserve the next payroll',()=>{
+  const plan={opening:1300,cash:1800,minimum:1000,previous:400};
+  const r={cashDue:900,profit:500,shortfall:0,failed:false};
+  assert.deepEqual(stageProjects(plan,r),{previous:400,proposed:350,released:300,carry:350,cancelled:100});
+  assert.deepEqual(stageProjects({...plan,opening:1000,cash:1100},r),
+    {previous:400,proposed:70,released:0,carry:70,cancelled:400});
+  for(const change of [{profit:-1},{shortfall:1},{failed:true},{cashDue:1801}])
+    assert.deepEqual(stageProjects(plan,{...r,...change}),
+      {previous:400,proposed:0,released:0,carry:0,cancelled:400});
+  assert.throws(()=>stageProjects({...plan,previous:1301},r));
+  assert.throws(()=>stageProjects({...plan,previous:-1},r));
 });

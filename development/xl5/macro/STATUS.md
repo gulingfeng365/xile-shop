@@ -267,3 +267,9 @@ CITY_NATIONAL=1 node fixtures/funded-quarter.mjs "$LIFE_REPO" "$MONTH1" "$MONTH2
 接续 a0ce3a29。[两组十年基准和两组两年冲击](evidence/earnings.md) 共 288 月，32 次恢复后同月不重结，按 44 班预测，与 90 日实际出勤分列。未将无回执的盈余发给居民。基准两组工资准备资金均充足，长期留存七成组第三年仍倒闭 1,182 家，标为失败。全额投资组 2035 年末营业 1,184 家、就业 11,792,995。两组严重冲击分别退出 962 和 894 家，均保留销售前缺口。全额投资只是敏感性对照。下一步增加受现金约束的分期投资。
 
 CITY_NATIONAL=1 node fixtures/earnings.mjs 及 node --test --test-isolation=none test/{earnings,liquidity,orders}.test.mjs 10/10。检查每月家庭承接、销售、工资、退出和年度流量。
+
+## P0-PLN · 分期项目资金约束 · 17:16 UTC
+
+接续 48cae899。沿用原 #26 月结，增加独立分期实验。每家先支付本期经营费用，再留足准备金和一期应付费用两者的较大值。可分配余款先转三成，七成列作下一期计划。只有当期仍有可分配利润且销售前资金充足才允许动用上期计划，释放额不超过本期拟留金额。过期或无资金的计划取消。计划不计资产，不得进入家庭收入。逐家、全国和跨月核对期初计划加新增等于拨付加取消加结转。
+
+CITY_NATIONAL=1 node --test --test-concurrency=1 test/{earnings,liquidity,orders}.test.mjs 11/11。验证三期从下单到重放、无资金、亏损、破产、应付增加、四舍五入和撤销。待用 node fixtures/earnings.mjs staged 独立复测十年基准和两年冲击。

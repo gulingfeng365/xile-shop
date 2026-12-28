@@ -1,7 +1,7 @@
 // Called only by the pinned temporary #26 copy. The inherited monthly
 // scheduler, firm register, sector loop, hiring bound, losses, debt and
 // bankruptcy decisions stay in #26. Monetary receipts below are in cents.
-import {operatingCash,payout} from './liquidity.mjs';
+import {operatingCash,payout,stageProjects} from './liquidity.mjs';
 import {add,prorate,requireInt} from './money.mjs';
 import {wageCost} from './work-bridge.mjs';
 import {check,bps,rate,clamp,sectors} from './calibration.mjs';
@@ -49,6 +49,7 @@ export function recordCosts(e,interestRateMonthly,taxRate){
   const profit=beforeTax-tax;
   Object.assign(r,{fixed,interest,tax,profit});
   const opening=minor(e.cash),flow=operatingCash(opening,r);
+  if(e.xl5.funding==='staged')r.openingCash=opening;
   const cash=flow.unfinanced;
   check(cash===add(opening,profit,-r.change),'cash profit divergence');
   Object.assign(r,{cashDue:flow.due,shortfall:flow.shortfall,wageTimingGap:flow.wagesBeforeReceipts,
@@ -65,6 +66,12 @@ export function recordClosure(e){
   if(z.funding){
     r.availableProfit=r.distribution;
     r.heldBack=z.funding==='retain'?bps(r.availableProfit,7000):0;
+    if(z.funding==='staged'){
+      r.project=stageProjects({opening:r.openingCash,cash:minor(e.cash),minimum:z.reserve,
+        previous:z.projectCarry??0},r);
+      r.heldBack=r.project.proposed-r.project.released;
+      z.projectCarry=r.project.carry;
+    }
     r.distribution-=r.heldBack;
   }
   e.cash=(minor(e.cash)-r.distribution)/100;

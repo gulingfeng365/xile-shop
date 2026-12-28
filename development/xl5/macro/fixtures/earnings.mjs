@@ -24,6 +24,7 @@ export function snapshot(before,state,p,api){
   return {...Object.fromEntries(fields.map(k=>[k,c[k]])),cityDigest,priceIndex:samplePrices(p,state).index,
     lossMaking:rows.filter(r=>r.profit<0).length,preSalesWageGap:sum(rows,r=>r.wageTimingGap),
     opening:f.opening[0],income:f.disposable,orders:f.orders[0],paid:f.consumption,closing:f.closing[0],
+    ...(f.projects?{projects:f.projects}:{}),
     capital:f.investment,held:f.heldBack,transferred:f.distribution,unfilled:f.orders[0]-f.consumption};
 }
 
@@ -47,6 +48,7 @@ export function forecast(ctx,p,policy,length,shock='baseline'){
     check(result.periods.length===1&&result.state.revision===state.revision+1,'period count');
     const row=snapshot(state,result.state,p,ctx.api);
     if(i)check(months.at(-1).closing===row.opening,'lost household carry');
+    if(row.projects)check(row.projects.previous===(months.at(-1)?.projects.carry??0),'lost project plan');
     months.push(row);
     state=result.state;
     if(i===0||i===5||i%12===11||i===length-1){
@@ -62,11 +64,11 @@ export function forecast(ctx,p,policy,length,shock='baseline'){
   }
   return {policy,shock,recovered,annual,months};
 }
-export async function report(){
+export async function report(policies=['retain','invest']){
   return withEngine(async ctx=>{
     const p=await calibration(ctx.source);
     const trials=[];
-    for(const mode of ['retain','invest']){
+    for(const mode of policies){
       for(const [months,shock] of [[120,'baseline'],[24,'distress']]){
         const run=forecast(ctx,p,mode,months,shock);
         trials.push(run);
@@ -76,4 +78,7 @@ export async function report(){
     return {formal:false,kind:'funded-orders-forecast',pin,seed,unit:'cent-v2',assumedShifts:44,trials};
   },adaptEngine);
 }
-if(import.meta.main)console.log(JSON.stringify(await report(),null,2));
+if(import.meta.main){
+  check(process.argv.length===2||process.argv.length===3&&process.argv[2]==='staged','unknown forecast');
+  console.log(JSON.stringify(await report(process.argv[2]?['staged']:undefined),null,2));
+}
