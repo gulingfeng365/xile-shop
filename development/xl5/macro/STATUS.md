@@ -255,3 +255,9 @@ CITY_NATIONAL=1 node fixtures/bank-market.mjs 全量，node --test --test-isolat
 接续 3c5c997a。在 R849 全国统计局预览中接入家庭期初、收入、成交、结余、动用积蓄户数、基本支出缺口和全国等价可支配收入基尼。可切全国与 63 城、已封账月份和两种盈余用途。家庭资料只读汇总，不提供个人数据或正式入口。
 
 CITY_NATIONAL=1 PLAYWRIGHT_MODULE=… CHROMIUM_PATH=… XL5_MACRO_SHOTS=1 node --test --test-isolation=none test/page.test.mjs 首月版 3/3。1280×800 和 390×844 各 9 次请求、额外写入 0、水平溢出 0，含无权、错误重试、无数据和关闭恢复。[桌面](evidence/xl5_macro_1280_cash.png) / [手机](evidence/xl5_macro_390_cash.png)。下一步归档后两月并核对月份切换。
+
+## P0-PLN · 全国季度出勤与家庭收支 · 17:12 UTC
+
+接续 152ee7f8。已归档 [两组连续三个月](evidence/funded-quarter.json) 和 [结果表](evidence/payroll.md)。与原首月两组完整断言相等。逐月按原工作日档回放并恢复 #26 检查点，首月后没有重新分配期初存款。季度末 13,227,834 户结余分别为 128,668,743,550.75 和 129,366,234,250.28 联邦币。未计市场租金的基本篮子支付缺口均为零。代表企业每月 1,184 家营业，销货前工资缺口零。未断言个人连续三月入账或已完成实际用餐。
+
+CITY_NATIONAL=1 node fixtures/funded-quarter.mjs "$LIFE_REPO" "$MONTH1" "$MONTH2" "$MONTH3"。R849 Chromium 与 test/{page,funded-families,shift-wages,paid-report,household-cash,household-orders}.test.mjs 合跑 18/18，含第三月喜乐城与切换投资组，双屏额外写入和横向溢出均为零。下一步核验长期资金用途和个人到账。

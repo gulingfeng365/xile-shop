@@ -67,7 +67,7 @@ test('each released period traces every cent to 63 cities and the previous seale
   assert.equal(b.firms.transferred-a.firms.transferred,a.firms.held);
   assert.ok(a.firms.held>0);assert.equal(b.firms.held,0);
   for(const r of q.runs){
-    assert.equal(r.months.length,q.runs[0].months.length);
+    assert.equal(r.months.length,3);
     for(const [i,{earnings:e,firms:f,homes:h}] of r.months.entries()){
       const period=payPeriod(i+1),t=h.total;
       assert.equal(e.head,period.digest);assert.equal(e.prior,period.prior);
@@ -82,6 +82,7 @@ test('each released period traces every cent to 63 cities and the previous seale
         assert.equal(c.bills,c.paidBills+c.shortAmount);assert.equal(c.opening+c.income,c.closing+c.paid);
         assert.ok(c.shortFoodHomes<=c.shortHomes&&c.paid<=c.opening);
       }
+      assert.equal(t.shortHomes,0);assert.equal(t.shortAmount,0);assert.equal(t.shortFoodHomes,0);
       assert.equal(t.income,f.income);assert.equal(t.paid,f.paid);assert.equal(t.closing,f.closing);
       assert.equal(h.limit,h.essential+h.optional);assert.ok(t.paid<=f.orders&&f.orders<=h.limit&&h.limit<=t.opening);
     }

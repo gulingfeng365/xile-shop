@@ -146,8 +146,10 @@ for(const [width,height] of [[1280,800],[390,844]])test('R849 authenticated econ
     await pick('收支地区','YD-XL-XLC');
     await pick('盈余用途','invest');
     assert.match(await panel.innerText(),/喜乐城 · 家庭资金/);
+    assert.equal(await panel.getByLabel('收支月份').locator('option').count(),3);
     const last=await panel.getByLabel('收支月份').locator('option').last().getAttribute('value');
     await pick('收支月份',last);
+    assert.match(await panel.innerText(),/0.2294/);
     assert.doesNotMatch(await panel.innerText(),/尚未核对|NaN|undefined/);
     await caption('月结来源').click();
     assert.match(await panel.innerText(),/104/);
