@@ -4,7 +4,7 @@ export const choiceDomains=Object.freeze({
  shopping:{label:'购物',queryLabel:'商品及规格',metrics:{totalCost:['总价（联邦币）','max'],goodsSubtotal:['商品小计（联邦币）','max'],deliveryFee:['配送费（联邦币）','max'],taxCost:['税费（联邦币）','max'],mandatoryFees:['其他必要费用（联邦币）','max'],metres:['距离（米）','max'],deliveryMs:['到货耗时（毫秒）','max'],quality:['品质（原来源尺度）','min'],staticRouteMetres:['原静态路径（米，非当前通行）','max']}},
  jobs:{label:'求职',queryLabel:'职业及岗位',metrics:{wage:['工资（联邦币，原报价周期）','min'],netIncome:['净收入（联邦币，原报价周期）','min'],workMs:['工时（毫秒）','max'],commuteMs:['通勤耗时（毫秒）','max'],commuteMetres:['当前已核通勤距离（米）','max'],staticRouteMetres:['原静态通勤路径（米）','max']}},
  housing:{label:'租购住房',queryLabel:'住房类型及租售条件',metrics:{totalCost:['总价（联邦币，同一报价周期）','max'],areaM2:['使用面积（平方米）','min'],metres:['距离（米）','max'],staticRouteMetres:['原静态路径（米，非当前通行）','max']}},
- transport:{label:'出行',queryLabel:'起点与目的地',metrics:{durationMs:['耗时（毫秒）','max'],totalCost:['总费用（联邦币）','max'],transfers:['换乘次数','max'],walkingMetres:['步行距离（米）','max'],rideMetres:['已核单段车程（米）','max'],staticRouteMetres:['原静态路径（米，非当前通行）','max']}}
+ transport:{label:'出行',queryLabel:'起点与目的地',metrics:{durationMs:['耗时（毫秒）','max'],totalCost:['总费用（联邦币）','max'],transfers:['换乘次数','max'],walkingMetres:['步行距离（米）','max'],rideMetres:['已核单段车程（米）','max'],staticRouteMetres:['原静态路径（米，非当前通行）','max'],stationAccessMetres:['原两端站点静态步行（米，非全程）','max'],originStationWalkMetres:['原出发端静态步行（米）','max'],destinationStationWalkMetres:['原到达端静态步行（米）','max']}}
 });
 const key=x=>typeof x==='string'&&x.trim()===x&&x.length>0&&x.length<=180;
 const copy=x=>structuredClone(x);
@@ -14,10 +14,10 @@ const same=(a,b)=>['epochId','worldVersion','worldMs','regionId','actorScope','m
 const sameLogical=(a,b)=>a&&b&&['epochId','regionId','actorScope'].every(k=>a[k]===b[k])&&a.worldVersion>=b.worldVersion&&a.worldMs>=b.worldMs&&
  ((a.motionMs===undefined&&b.motionMs===undefined)||(Number.isSafeInteger(a.motionMs)&&Number.isSafeInteger(b.motionMs)&&a.clockRevision>=b.clockRevision&&(a.clockRevision>b.clockRevision||a.motionMs>=b.motionMs)));
 const isOption=x=>key(x?.id)&&key(x.version)&&key(x.label)&&['available','unknown','unavailable'].includes(x.availability)&&x.metrics&&typeof x.metrics==='object';
-const sameTerms=(a,b)=>a?.source===b?.source&&a?.fulfillment===b?.fulfillment&&a?.routeStatus===b?.routeStatus&&JSON.stringify(a?.metrics)===JSON.stringify(b?.metrics)&&JSON.stringify(a?.orderLines)===JSON.stringify(b?.orderLines);
+const sameTerms=(a,b)=>a?.source===b?.source&&a?.fulfillment===b?.fulfillment&&a?.routeStatus===b?.routeStatus&&JSON.stringify(a?.stationSource)===JSON.stringify(b?.stationSource)&&JSON.stringify(a?.metrics)===JSON.stringify(b?.metrics)&&JSON.stringify(a?.orderLines)===JSON.stringify(b?.orderLines);
 const savedEntry=x=>key(x?.id)&&key(x.query)&&(x.focusRegionId===undefined||x.focusRegionId===null||key(x.focusRegionId));
 const cleanSaved=x=>({id:x.id,query:x.query,...(Object.hasOwn(x,'focusRegionId')?{focusRegionId:x.focusRegionId}:{})});
-const routeFilters=new Set(['any','current-verified','static-only','static-evidence','unverified']);
+const routeFilters=new Set(['any','current-verified','static-only','static-evidence','station-access-only','unverified']);
 const sanitizeSettings=(domain,x)=>{
  if(!x||!routeFilters.has(x.routeFilter??'any')||!['recommended','self'].includes(x.mode)||!(x.focusRegionId===null||key(x.focusRegionId))||!(x.sortMetric===null||typeof x.sortMetric==='string'&&Object.hasOwn(choiceDomains[domain].metrics,x.sortMetric)))return null;
  const valid=(obj,weights)=>obj&&typeof obj==='object'&&!Array.isArray(obj)&&Object.entries(obj).every(([k,v])=>Object.hasOwn(choiceDomains[domain].metrics,k)&&typeof v==='number'&&Number.isFinite(v)&&v>=0&&v<=Number.MAX_SAFE_INTEGER&&(weights?Number.isSafeInteger(v)&&v<=100:true));

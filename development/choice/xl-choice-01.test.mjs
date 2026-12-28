@@ -122,7 +122,7 @@ test('route evidence filter separates current, static and missing, no usable cur
  options=[option('local-static',{totalCost:8,staticRouteMetres:25,metres:null},{routeStatus:'static-only',availability:'unknown'}),
   option('cross-unknown',{totalCost:2,staticRouteMetres:null,metres:null},{routeStatus:'unverified',availability:'unknown'}),
   option('no-fields',{totalCost:4},{availability:'available'})];complete=true;version='route-filter';
- const cur=await search({routeFilter:'current-verified'});assert(cur.ok);assert.equal(cur.matched,0);assert.equal(cur.noCurrentRoute,true);assert.equal(cur.lowestTotalCost,null);assert.deepEqual(cur.routeCoverage,{currentVerified:0,staticOnly:1,unverified:1,missing:1,notApplicable:0});
+ const cur=await search({routeFilter:'current-verified'});assert(cur.ok);assert.equal(cur.matched,0);assert.equal(cur.noCurrentRoute,true);assert.equal(cur.lowestTotalCost,null);assert.deepEqual(cur.routeCoverage,{currentVerified:0,staticOnly:1,stationAccessOnly:0,unverified:1,missing:1,notApplicable:0});
  const staticView=await search({routeFilter:'static-only',sortMetric:'staticRouteMetres'});assert.equal(staticView.matched,1);assert.equal(staticView.options[0].id,'local-static');assert.equal(staticView.lowestTotalCost,null);
  const unknownView=await search({routeFilter:'unverified'});assert.equal(unknownView.matched,2);assert.equal(unknownView.lowestTotalCost,null);
  options.push(option('current',{totalCost:12,staticRouteMetres:50,metres:50},{routeStatus:'current-verified'}));version='route-current';

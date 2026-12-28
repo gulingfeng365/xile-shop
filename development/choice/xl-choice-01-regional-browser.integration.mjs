@@ -48,7 +48,7 @@ try{
  });
  const multi=page.getByRole('region',{name:'跨区智能选择'}),res=multi.getByRole('region',{name:'跨区结果'}),cards=res.getByRole('article'),search=multi.getByRole('button',{name:'检索所选跨区范围'});
  await multi.getByRole('button',{name:'浏览州、市、区'}).click();await multi.getByRole('button',{name:'喜乐州',exact:true}).click();await multi.getByRole('button',{name:'喜乐城',exact:true}).click();
- await multi.getByRole('button',{name:'选择喜乐城全部区'}).click();await search.click();await res.getByText('全范围最低已核总价：未知',{exact:false}).waitFor();assert.match(await res.innerText(),/原owner未授权 4/);assert.equal(privateReads,2);
+ await multi.getByRole('button',{name:'选择喜乐城全部区'}).click();await search.click();await res.getByText('全范围最低已核总价：未知',{exact:false}).waitFor();assert.match(await res.innerText(),/原owner未授权 4/);await res.getByRole('button',{name:'显示全部逐区状态'}).click();await res.getByText(/当前原区业务未授权/).first().waitFor();assert.equal(privateReads,2);
  await res.getByRole('button',{name:'加载跨区下一页'}).click();await cards.nth(3).waitFor();assert.equal(privateReads,2); // no snapshot re-read
  await cards.first().getByRole('button',{name:'自主选择此原区候选'}).click();const verify=multi.getByRole('button',{name:'重新核验此原区'});await verify.click();await multi.getByText(/已复核当前候选/).waitFor();assert.equal(currentReads,1);assert(allowed.has(lastOriginal));
  allowed.delete(lastOriginal);await verify.click();await multi.getByText('原区授权/报价已变化；不能确认，请重检').waitFor();assert.equal(currentReads,1);

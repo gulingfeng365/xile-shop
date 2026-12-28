@@ -33,7 +33,7 @@ async function bounded(items,max,fn,signal){
  async function worker(){while(!signal?.aborted){const i=next++;if(i>=items.length)return;results[i]=await fn(items[i],i)}}
  await Promise.all(Array.from({length:Math.min(max,items.length)},worker));return results;
 }
-const pinEqual=(a,b)=>a?.status===b?.status&&(a?.status!=='authorized'||a.version===b.version&&same(a.scope,b.scope));
+const pinEqual=(a,b)=>a?.status===b?.status&&(a?.status!=='authorized'?a?.reason===b?.reason:a.version===b.version&&same(a.scope,b.scope));
 export function createRegionalChoiceReader({readActorContext,readRegionAuthority,readRegionSnapshot,readRegionCurrentOption,concurrency=8,maxCandidates=4096,ttlMs=30000,now=()=>Date.now()}={},authority){
  if(authority!==choiceRegionalAuthority||[readActorContext,readRegionAuthority,readRegionSnapshot,readRegionCurrentOption,now].some(f=>typeof f!=='function')||
     !nat(concurrency)||concurrency<1||concurrency>16||!nat(maxCandidates)||maxCandidates<1||maxCandidates>16384||!nat(ttlMs)||ttlMs<1||ttlMs>60000)throw Error('authorized regional original owners required');
@@ -42,13 +42,13 @@ export function createRegionalChoiceReader({readActorContext,readRegionAuthority
  function setSession(s){dropSession();session=s;sessionTimer=setTimeout(()=>{if(session===s)dropSession()},ttlMs);sessionTimer?.unref?.()}
  async function context(){try{const r=await readActorContext();return r?.authorized===true&&contextValid(r.context)?safeScope(r.context):null}catch{return null}}
  async function pin(regionId,domain,query,ctx,signal){
-  if(signal?.aborted)return {status:'unverified'};
+  if(signal?.aborted)return {status:'unverified',reason:'regional-query-cancelled'};
   try{
    const r=await readRegionAuthority({regionId,domain,query,context:clone(ctx),signal});
-   if(r?.authorized===false)return {status:'denied'};
-   if(r?.authorized!==true||!key(r.version)||r.scope?.regionId!==regionId||!contextSame(r.scope,ctx))return {status:'unverified'};
+   if(r?.authorized===false)return {status:'denied',reason:'original-owner-denied'};
+   if(r?.authorized!==true||!key(r.version)||r.scope?.regionId!==regionId||!contextSame(r.scope,ctx))return {status:'unverified',reason:'original-region-pin-unverified'};
    return {status:'authorized',version:r.version,scope:safeScope(r.scope)};
-  }catch{return {status:'unverified'}}
+  }catch{return {status:'unverified',reason:'original-region-source-unavailable'}}
  }
  const configKey=({domain,query,ids,mode,sortMetric,routeFilter,filters,preferences})=>JSON.stringify([domain,query,ids,mode,sortMetric,routeFilter,Object.entries(filters).sort(),Object.entries(preferences).sort()]);
  async function checkPins(pins,ids,domain,query,ctx,signal){
@@ -94,20 +94,21 @@ export function createRegionalChoiceReader({readActorContext,readRegionAuthority
      const batch=ids.slice(start,start+concurrency);
      const received=await bounded(batch,concurrency,async(regionId,j)=>{
       const p=pins[start+j];
-      if(p.status!=='authorized'||signal?.aborted)return {p,status:p.status,rows:[],count:null};
-      if(retained>=maxCandidates)return {p,status:'unread-budget',rows:[],count:null};
+      if(p.status!=='authorized'||signal?.aborted)return {p,status:p.status,reason:p.reason??null,rows:[],count:null};
+      if(retained>=maxCandidates)return {p,status:'unread-budget',reason:'candidate-budget-not-read',rows:[],count:null};
       try{
        const raw=await readRegionSnapshot({regionId,domain,scope:p.scope,query,signal});
-       if(signal?.aborted)return {p,status:'unverified',rows:[],count:null};
+       if(signal?.aborted)return {p,status:'unverified',reason:'regional-query-cancelled',rows:[],count:null};
        const projected=projectScopedChoiceSnapshot({domain,scope:p.scope,query,snapshot:raw},choiceReadAuthority);
-       if(!projected.ok||projected.version!==p.version)return {p,status:'unverified',rows:[],count:null};
-       return {p,status:projected.complete?'complete':'incomplete',rows:projected.rows,count:projected.rows.length};
-      }catch{return {p,status:'unverified',rows:[],count:null}}
+       if(!projected.ok)return {p,status:'unverified',reason:projected.code,rows:[],count:null};
+       if(projected.version!==p.version)return {p,status:'unverified',reason:'original-region-source-version-changed',rows:[],count:null};
+       return {p,status:projected.complete?'complete':'incomplete',reason:projected.complete?null:'original-region-source-incomplete',rows:projected.rows,count:projected.rows.length};
+      }catch{return {p,status:'unverified',reason:'original-region-source-unavailable',rows:[],count:null}}
      },signal);
      if(signal?.aborted||n!==serial)return denied('regional-query-cancelled');
      for(const r of received){
       const take=maxCandidates-retained,sorted=[...r.rows].sort((a,b)=>cmp(a.id,b.id));
-      if(sorted.length>take){truncated=true;r.status='truncated'}
+      if(sorted.length>take){truncated=true;r.status='truncated';r.reason='candidate-budget-truncated'}
       if(r.status==='unread-budget')truncated=true;
       r.rows=sorted.slice(0,take);retained+=r.rows.length;read.push(r);
      }
@@ -117,8 +118,8 @@ export function createRegionalChoiceReader({readActorContext,readRegionAuthority
     const rows=[],coverage=[];
     for(let i=0;i<ids.length;i++){
      const d=ids[i],r=read[i];
-     if(!current[i]){coverage.push({regionId:d,name:byId.get(d).name,status:'changed',candidateCount:null,loadedCount:0});continue}
-     coverage.push({regionId:d,name:byId.get(d).name,status:r.status,candidateCount:r.count,loadedCount:r.rows.length});
+     if(!current[i]){coverage.push({regionId:d,name:byId.get(d).name,status:'changed',reason:'original-region-pin-changed',candidateCount:null,loadedCount:0});continue}
+     coverage.push({regionId:d,name:byId.get(d).name,status:r.status,reason:r.reason??null,candidateCount:r.count,loadedCount:r.rows.length});
      for(const x of r.rows)rows.push({...x,id:'regional:'+await hash([d,x.id]),originalId:x.id,regionId:d,regionName:byId.get(d).name,sourceScope:r.p.scope});
     }
     // A global minimum is deliberately stricter than a single-district
@@ -145,7 +146,7 @@ export function createRegionalChoiceReader({readActorContext,readRegionAuthority
     const ownerInput={domain:s.domain,scope:current.scope,query:s.query,id:picked.originalId,version:picked.version};
     const r=await reader.validateSelection(ownerInput,choiceReadAuthority);
     const after=await pin(picked.regionId,s.domain,s.query,ctx),latest=await context();
-    if(n!==serial||session!==s||!contextSame(latest,ctx)||!pinEqual(after,current)||r?.ok!==true||r.option?.source!==picked.source||r.option.expiresAt!==picked.expiresAt||r.option.expiresMotionMs!==picked.expiresMotionMs||r.option.fulfillment!==picked.fulfillment||r.option.routeStatus!==picked.routeStatus||
+    if(n!==serial||session!==s||!contextSame(latest,ctx)||!pinEqual(after,current)||r?.ok!==true||r.option?.source!==picked.source||r.option.expiresAt!==picked.expiresAt||r.option.expiresMotionMs!==picked.expiresMotionMs||r.option.fulfillment!==picked.fulfillment||r.option.routeStatus!==picked.routeStatus||JSON.stringify(r.option.stationSource)!==JSON.stringify(picked.stationSource)||
       JSON.stringify(r.option?.metrics)!==JSON.stringify(picked.metrics)||JSON.stringify(r.option?.orderLines)!==JSON.stringify(picked.orderLines))return denied('regional-selection-stale');
     return {ok:true,ownerInput,option:r.option,requiresOriginalOwnerConfirmation:true,authorizesWrite:false};
    }catch{return denied('regional-selection-unverified')}

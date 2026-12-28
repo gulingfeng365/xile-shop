@@ -1,3 +1,5 @@
+import {choiceReasonLabels as reasonLabels} from './xl-choice-01-reasons.mjs';
+import {mountIntercityCoverageSection} from './xl-choice-01-intercity-coverage-panel.mjs';
 import {mountRegionalChoiceSection} from './xl-choice-01-regional-panel.mjs';
 import {mountChoiceRegionPicker} from './xl-choice-01-region-panel.mjs';
 import {mountSplitSection} from './xl-choice-01-split-panel.mjs';
@@ -25,8 +27,10 @@ export function mountChoicePanel(root,dependencies){
   }return wrapper;
  };
  const statusName=o=>({available:'当前已核可供选择，仍需确认',unknown:'未知／未验证',unavailable:'不可用'})[o.availability];
- const reasonLabels={'expired-or-unbounded':'报价过期或有效期未知','independent-vacancy-and-qualification-required':'尚无独立空缺及资格证明','independent-applicant-review-required':'需申请人独立核验','review-only-writer-not-connected':'业务写入尚未接入','static-approach-only-dynamic-coverage-required':'仅静态路径，动态通行未核验','proposed':'原餐柜已核验候选','verified-nonbinding-application-only':'资格、工作点及预算收据已核；仅可提交非绑定申请候选，未录用、未到岗、未发薪','qualification-not-verified':'原资格条件未核验','worksite-reservation-not-verified':'原工作点预留未核验','wage-budget-proof-changed':'原工资／预算证明有变化','paid-waiting-quote':'原等待意图对应的单段票价及当前门控；票与座仍须原原子事务确认','paid-waiting-frame-unknown':'已有等待票价，动态门／座未核验','paid-waiting-full':'当前原座位门控已满','virtual-order-only-no-physical-stock':'仅原虚拟商品账户结算，不代表实体库存、自取或配送','virtual-owner-exact-lines-unavailable':'原目录有价；逐行原子确认尚未接入，禁止直接提交','catalogue-no-stock-or-fulfillment':'原目录仅提供商品价，物理库存和履约费用未知','physical-quote-complete':'原同规格数量、库存、营业及必要费用已核；仍需原业务确认','original-single-market-pickup':'原摊前可买单份食材，不代表精确总库存或送货上门','no-original-bulk-or-consumer-delivery':'原摊位没有整篮购买或消费配送接口','actual-market-counter-not-verified':'尚未核验实际摊前位置','b-static-route-only-dynamic-unknown':'原B静态完整道路证据；动态通行与实际到场未知','b-original-route-unverified':'原当前位置、目标或路网连接未核，路线未知','b-cross-district-connector-unverified':'跨区原完整连接未核，不能据局部边界估计距离','b-current-route-proof':'原动态通行证据已核，预计耗时非实际到场'};
+
  let controller;
+ const coverageRoot=typeof dependencies.api.readIntercityCoverage==='function'?el('section',null,{class:'choice-region','aria-label':'原跨城来源覆盖'}):null;
+ const coveragePanel=coverageRoot?mountIntercityCoverageSection(coverageRoot,{readCoverage:()=>dependencies.api.readIntercityCoverage()}):null;
  const multiRoot=dependencies.regionalSearch?el('section',null,{class:'choice-region','aria-label':'跨区智能选择'}):null;
  const multi=multiRoot?mountRegionalChoiceSection(multiRoot,dependencies.regionalSearch):null;
  const regionRoot=typeof dependencies.api.readRegions==='function'?el('section',null,{class:'choice-region','aria-label':'原公开行政范围选择'}):null;
@@ -48,14 +52,14 @@ export function mountChoicePanel(root,dependencies){
   for(const [id,name] of [['','按当前模式（多权重或稳定ID）'],...Object.entries(choiceDomains[s.domain].metrics).map(([k,[label,dir]])=>[k,label+' · '+(dir==='max'?'从小到大':'从大到小')])]){const option=el('option',name);option.value=id;sort.append(option)}
   sort.value=s.sortMetric??'';sort.disabled=disabled(s);sort.dataset.choiceFocus='sort-metric';f.append(el('label','单项排序（可选）',{for:'choice-sort'}),sort,el('small','单项排序暂不应用多权重；硬条件始终生效。'));
   const routeFilter=el('select',null,{id:'choice-route-filter','aria-label':'路线证据筛选'});
-  for(const [id,label] of [['any','全部（明确路线未知）'],['current-verified','只看当前原动态通行已核'],['static-evidence','有原静态路径（含当前已核）'],['static-only','仅原静态路径，当前通行未知'],['unverified','缺原路径证据']]){const option=el('option',label);option.value=id;routeFilter.append(option)}
+  for(const [id,label] of [['any','全部（明确路线未知）'],['current-verified','只看当前原动态通行已核'],['static-evidence','有原静态路径（含当前已核）'],['static-only','仅原静态路径，当前通行未知'],...(s.domain==='transport'?[['station-access-only','仅原两端站点步行（非全程）']]:[]),['unverified','缺原路径证据']]){const option=el('option',label);option.value=id;routeFilter.append(option)}
   routeFilter.value=s.routeFilter;routeFilter.disabled=disabled(s);routeFilter.dataset.choiceFocus='route-filter';
   f.append(el('label','路线证据筛选（不代替原业务资格）',{for:'choice-route-filter'}),routeFilter);
   const fields=el('fieldset',null);fields.disabled=disabled(s);fields.append(el('legend','可选硬条件和权重'));
   const filters={},weights={};
   for(const [metric,[label,dir]] of Object.entries(choiceDomains[s.domain].metrics)){
    const row=el('div',null,{class:'choice-field'});
-   const filter=el('input',null,{type:'number',min:'0',step:['metres','areaM2','walkingMetres','rideMetres','commuteMetres','staticRouteMetres'].includes(metric)?'any':'1',id:'choice-filter-'+metric,placeholder:'不限'});
+   const filter=el('input',null,{type:'number',min:'0',step:['metres','areaM2','walkingMetres','rideMetres','commuteMetres','staticRouteMetres','stationAccessMetres','originStationWalkMetres','destinationStationWalkMetres'].includes(metric)?'any':'1',id:'choice-filter-'+metric,placeholder:'不限'});
    const weight=el('input',null,{type:'number',min:'0',max:'100',step:'1',id:'choice-weight-'+metric,placeholder:'默认'});
    filter.value=s.filters[metric]??'';weight.value=s.preferences[metric]??'';filter.dataset.choiceFocus='filter-'+metric;weight.dataset.choiceFocus='weight-'+metric;
    filters[metric]=filter;weights[metric]=weight;
@@ -75,14 +79,15 @@ export function mountChoicePanel(root,dependencies){
   if(s.result){
    const r=s.result;
    results.append(el('p','范围：'+r.scope.regionId+'；世界版本 '+r.scope.worldVersion+'；数据时间 '+r.scope.worldMs+' 游戏毫秒。'+(r.snapshotStale?'当前列表已是旧快照；仅刚核验的已选项有效，请刷新后再选择其他项。':r.complete?'本范围来源已声明完整。':'本范围来源不完整，不代表全国最低价。')));
-   if(r.routeCoverage){const q=r.routeCoverage;results.append(el('p','路线证据：当前已核 '+q.currentVerified+'；仅静态 '+q.staticOnly+'；未核 '+q.unverified+'；无原路线字段 '+q.missing+'；路线不适用 '+q.notApplicable+'（不代表可达或不可达）。'));if(r.noCurrentRoute)results.append(el('p','没有同时已核当前路线及原业务的候选。可主动改看静态／未核证据；不会替换本人原起点或目的地。',{role:'status'}))}
+   if(r.routeCoverage){const q=r.routeCoverage;results.append(el('p','路线证据：当前已核 '+q.currentVerified+'；仅静态 '+q.staticOnly+'；仅两端站点 '+q.stationAccessOnly+'；未核 '+q.unverified+'；无原路线字段 '+q.missing+'；路线不适用 '+q.notApplicable+'（不代表可达或不可达）。'));if(r.noCurrentRoute)results.append(el('p','没有同时已核当前路线及原业务的候选。可主动改看静态／未核证据；不会替换本人原起点或目的地。',{role:'status'}))}
    if(r.sort?.kind==='single-metric')results.append(el('p','当前单项排序：'+(choiceDomains[s.domain].metrics[r.sort.metric]?.[0]??r.sort.metric)+'；已核可用优先，未知不冒充最低。'));
    results.append(el('p','当前匹配 '+r.matched+' 项；硬条件未核验 '+(r.uncertainFilterCount??0)+' 项。'+(['shopping','housing','transport'].includes(s.domain)?(r.snapshotStale?'旧快照最低总价：':'本范围最低总价：')+(r.lowestTotalCost==null?'未知':r.lowestTotalCost+' 联邦币'):'') ));
    const grid=el('div',null,{class:'choice-grid'});
    for(const o of r.options){
     const card=el('article',null,{class:'choice-card','aria-label':o.label});
     add(card,el('h3',o.label),el('p',statusName(o)),el('small','来源：'+o.source+'；更新 '+o.updatedAt+'；有效至 '+(o.expiresMotionMs!==undefined?o.expiresMotionMs+' 原运动毫秒':(o.expiresAt??'未知')+' 游戏毫秒')+'。'));
-    if(o.routeStatus)card.append(el('p','路线证据：'+({'unverified':'未核','static-only':'仅原静态完整路径，实际通行未知','current-verified':'原当前动态通行已核，未实际到场'})[o.routeStatus]));
+    if(o.routeStatus)card.append(el('p','路线证据：'+({'unverified':'未核','static-only':'仅原静态完整路径，实际通行未知','station-access-only':'仅原两端站点步行，不代表乘车或全程','current-verified':'原当前动态通行已核，未实际到场'})[o.routeStatus]));
+    if(o.stationSource)card.append(el('p','原线路来源：'+o.stationSource.mode+' '+o.stationSource.lineName+'；原站标记（非原乘车站台） '+o.stationSource.originStationName+' → '+o.stationSource.destinationStationName+'；出发端'+(o.stationSource.originWalkVerified?'静态已核':'未知')+'，到达端'+(o.stationSource.destinationWalkVerified?'静态已核':'未知')+'；实际运营、票价、座位、车次、乘车、ETA及到场均未知。'));
     if(o.reason)card.append(el('p',reasonLabels[o.reason]??o.reason,{class:'choice-muted'}));
     const order=orderView(o);if(order)card.append(order);
     for(const [metric,[label]] of Object.entries(choiceDomains[s.domain].metrics))card.append(line(label,metricText(o,metric)));
@@ -121,8 +126,8 @@ export function mountChoicePanel(root,dependencies){
   if(s.last)history.append(button('重新检索上次选择 '+s.last.query+(s.last.focusRegionId?' · '+s.last.focusRegionId:''),()=>controller.revisit(s.last),{disabled:disabled(s),key:'revisit'}));
   const favorites=el('div',null,{class:'choice-actions'});for(let i=0;i<s.favorites.length;i++){const x=s.favorites[i];favorites.append(button(x.query+' · '+x.id+(x.focusRegionId?' · '+x.focusRegionId:''),()=>controller.revisit(x),{disabled:disabled(s),key:'saved-'+i}))}
   history.append(favorites);
-  regionPicker?.setState({disabled:disabled(s),focusRegionId:s.focusRegionId});multi?.update(s,disabled(s));
-  root.replaceChildren(title,domainNav,modes,...(regionRoot?[regionRoot]:[]),f,profile,notice,results,comp,selection,history,...(multiRoot?[multiRoot]:[]),...(splitRoot&&s.domain==='shopping'?[splitRoot]:[]));
+  regionPicker?.setState({disabled:disabled(s),focusRegionId:s.focusRegionId});multi?.update(s,disabled(s));coveragePanel?.update(disabled(s));
+  root.replaceChildren(title,domainNav,modes,...(regionRoot?[regionRoot]:[]),f,profile,notice,results,comp,selection,history,...(s.domain==='transport'&&coverageRoot?[coverageRoot]:[]),...(multiRoot?[multiRoot]:[]),...(splitRoot&&s.domain==='shopping'?[splitRoot]:[]));
   if(focused){for(const x of root.querySelectorAll('[data-choice-focus]'))if(x.dataset.choiceFocus===focused&&!x.disabled){x.focus({preventScroll:true});break}}
  }
  controller=createChoiceInteraction({...dependencies,onChange:render});render(controller.getState());

@@ -5,14 +5,14 @@ const domains = Object.freeze({
   shopping: {totalCost:'min', goodsSubtotal:'min', deliveryFee:'min', taxCost:'min', mandatoryFees:'min', metres:'min', deliveryMs:'min', quality:'max',staticRouteMetres:'min'},
   jobs: {wage:'max', netIncome:'max', workMs:'min', commuteMs:'min',commuteMetres:'min',staticRouteMetres:'min'},
   housing: {totalCost:'min', areaM2:'max', metres:'min',staticRouteMetres:'min'},
-  transport: {durationMs:'min', totalCost:'min', transfers:'min', walkingMetres:'min', rideMetres:'min',staticRouteMetres:'min'}
+  transport: {durationMs:'min', totalCost:'min', transfers:'min', walkingMetres:'min', rideMetres:'min',staticRouteMetres:'min',stationAccessMetres:'min',originStationWalkMetres:'min',destinationStationWalkMetres:'min'}
 });
 const key = x => typeof x === 'string' && x.trim()===x && x.length>0 && x.length<=180;
 const nat = x => Number.isSafeInteger(x)&&x>=0;
-const physicalMetrics = new Set(['metres','walkingMetres','rideMetres','areaM2','commuteMetres','staticRouteMetres']);
+const physicalMetrics = new Set(['metres','walkingMetres','rideMetres','areaM2','commuteMetres','staticRouteMetres','stationAccessMetres','originStationWalkMetres','destinationStationWalkMetres']);
 const metricValue=(k,v)=>physicalMetrics.has(k)?Number.isFinite(v)&&v>=0&&v<=Number.MAX_SAFE_INTEGER:nat(v);
 const states = ['available','unavailable','unknown'];
-const routeFilters=new Set(['any','current-verified','static-only','static-evidence','unverified']);
+const routeFilters=new Set(['any','current-verified','static-only','static-evidence','station-access-only','unverified']);
 const validScope = s => key(s?.epochId)&&nat(s.worldVersion)&&nat(s.worldMs)&&key(s.regionId)&&(s.actorScope===undefined||key(s.actorScope))&&((s.motionMs===undefined&&s.clockRevision===undefined)||(nat(s.motionMs)&&nat(s.clockRevision)));
 const same = (a,b) => ['epochId','worldVersion','worldMs','regionId','actorScope','motionMs','clockRevision'].every(k=>a?.[k]===b?.[k]);
 const deny = code => ({ok:false,code,options:[],authorizesWrite:false});
@@ -51,9 +51,23 @@ function normalized(row,domain,scope) {
     if(!known){state='unknown';reason=physical?'physical-fee-stock-or-fulfillment-unknown':'virtual-owner-exact-lines-unavailable'}
    }
   }
+  let routeStatus=['unverified','static-only','current-verified','station-access-only'].includes(row.routeStatus)?row.routeStatus:null,stationSource=null;
+  if(domain==='transport'&&row.stationSource){
+   const p=row.stationSource;
+   if(key(p.lineName)&&['大巴','城际','公交','高铁','普通铁路'].includes(p.mode)&&key(p.originStationName)&&key(p.destinationStationName)&&typeof p.originWalkVerified==='boolean'&&typeof p.destinationWalkVerified==='boolean')stationSource={lineName:p.lineName,mode:p.mode,originStationName:p.originStationName,destinationStationName:p.destinationStationName,originWalkVerified:p.originWalkVerified,destinationWalkVerified:p.destinationWalkVerified,stationMarkerOnly:p.stationMarkerOnly===true,boardingBerthVerified:false};
+  }
+  if(routeStatus==='station-access-only'){
+   // Original two-end source evidence MUST NOT elevate to available
+   // transport or carry a full journey duration/fare/current distance.
+   if(domain!=='transport'||!stationSource?.originWalkVerified||!stationSource?.destinationWalkVerified||!stationSource?.stationMarkerOnly||!['stationAccessMetres','originStationWalkMetres','destinationStationWalkMetres'].every(k=>metricValue(k,metrics[k])&&metrics[k]>0)||
+      Math.abs(metrics.stationAccessMetres-metrics.originStationWalkMetres-metrics.destinationStationWalkMetres)>1e-6){routeStatus='unverified';if(domain==='transport')for(const k of ['stationAccessMetres','originStationWalkMetres','destinationStationWalkMetres'])metrics[k]=null}
+   if(domain==='transport')for(const k of ['totalCost','durationMs','transfers','walkingMetres','rideMetres','staticRouteMetres'])metrics[k]=null;
+   if(state==='available')state='unknown';
+   reason=routeStatus==='station-access-only'?'b-intercity-station-walks-only':'original-intercity-source-unverified';
+  }
   return {id:row.id,version:row.version,source:row.source,label:row.label,availability:state,
     reason,
-    updatedAt:row.updatedAt,expiresAt:row.expiresAt,...(row.expiresMotionMs!==undefined?{expiresMotionMs:row.expiresMotionMs}:{}),...(order??{}),...(['unverified','static-only','current-verified'].includes(row.routeStatus)?{routeStatus:row.routeStatus}:{}),metrics};
+    updatedAt:row.updatedAt,expiresAt:row.expiresAt,...(row.expiresMotionMs!==undefined?{expiresMotionMs:row.expiresMotionMs}:{}),...(order??{}),...(routeStatus?{routeStatus}:{}),...(stationSource?{stationSource}:{}),metrics};
 }
 function rank(rows,fields,preferences) {
   const ranges=Object.fromEntries(Object.keys(preferences).map(k=>{
@@ -93,10 +107,10 @@ export function evaluateScopedChoices({domain,rows,preferences={},filters={},mod
  const meetsKnown=(r,k,v)=>r.metrics[k]===null||(metrics[k]==='min'?r.metrics[k]<=v:r.metrics[k]>=v);
  const possible=rows.filter(r=>Object.entries(filters).every(([k,v])=>meetsKnown(r,k,v)));
  const routeNotApplicable=r=>domain==='shopping'&&['delivery','virtual-inventory'].includes(r.fulfillment);
- const routeCoverage={currentVerified:0,staticOnly:0,unverified:0,missing:0,notApplicable:0};
- for(const r of possible){if(routeNotApplicable(r))routeCoverage.notApplicable++;else if(r.routeStatus==='current-verified')routeCoverage.currentVerified++;else if(r.routeStatus==='static-only')routeCoverage.staticOnly++;else if(r.routeStatus==='unverified')routeCoverage.unverified++;else routeCoverage.missing++}
+ const routeCoverage={currentVerified:0,staticOnly:0,stationAccessOnly:0,unverified:0,missing:0,notApplicable:0};
+ for(const r of possible){if(routeNotApplicable(r))routeCoverage.notApplicable++;else if(r.routeStatus==='current-verified')routeCoverage.currentVerified++;else if(r.routeStatus==='static-only')routeCoverage.staticOnly++;else if(r.routeStatus==='station-access-only')routeCoverage.stationAccessOnly++;else if(r.routeStatus==='unverified')routeCoverage.unverified++;else routeCoverage.missing++}
  const routeMatch=r=>routeFilter==='any'||!routeNotApplicable(r)&&(routeFilter==='current-verified'&&r.routeStatus==='current-verified'||routeFilter==='static-only'&&r.routeStatus==='static-only'||
-   routeFilter==='static-evidence'&&['static-only','current-verified'].includes(r.routeStatus)||routeFilter==='unverified'&&(!r.routeStatus||r.routeStatus==='unverified'));
+   routeFilter==='static-evidence'&&['static-only','current-verified'].includes(r.routeStatus)||routeFilter==='station-access-only'&&r.routeStatus==='station-access-only'||routeFilter==='unverified'&&(!r.routeStatus||r.routeStatus==='unverified'));
  const routePossiblyMatches=r=>routeMatch(r)||routeFilter==='current-verified'&&!routeNotApplicable(r)&&r.routeStatus!=='current-verified';
  const filtered=possible.filter(r=>Object.keys(filters).every(k=>r.metrics[k]!==null)&&routeMatch(r));
  const unresolved=possible.filter(r=>r.availability!=='unavailable'&&routePossiblyMatches(r)&&(r.availability==='unknown'||Object.keys(filters).some(k=>r.metrics[k]===null)||routeFilter==='current-verified'&&r.routeStatus!=='current-verified'));

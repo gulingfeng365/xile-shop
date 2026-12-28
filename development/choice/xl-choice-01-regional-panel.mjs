@@ -1,3 +1,4 @@
+import {choiceReasonLabels as reasonLabels} from './xl-choice-01-reasons.mjs';
 // Optional multi-region search section of the SAME choice panel. Main
 // user's current query, hard filters and weights are reused; no second
 // ranking/transaction system or automatic confirmation is introduced.
@@ -32,14 +33,16 @@ export function mountRegionalChoiceSection(root,{api,limit=25}={}){
    out.append(el('p','明确范围 '+r.regions+' 区：'+Object.entries(counts).map(([k,n])=>(stateName[k]??k)+' '+n).join('；')+'。'),
     el('p','全范围最低已核总价：'+(r.lowestTotalCost==null?'未知':r.lowestTotalCost+' 联邦币')+'；已核可用候选子集已见最低：'+(r.knownAvailableSubsetMin==null?'未知':r.knownAvailableSubsetMin+' 联邦币')+'（不代表全范围最低）'),
     el('p','当前匹配 '+r.matched+' 项；硬条件未核 '+r.uncertainFilterCount+'，'+(r.searchLimited?'候选预算截断':'未截断')+'。'));
-   if(r.routeCoverage){const q=r.routeCoverage;out.append(el('p','路线证据：当前已核 '+q.currentVerified+'；仅静态 '+q.staticOnly+'；未核 '+q.unverified+'；无原路线字段 '+q.missing+'；路线不适用 '+q.notApplicable+'。'));if(r.noCurrentRoute)out.append(el('p','当前无同时已核路线及原业务的候选；可主动改变路线筛选，不替换原起点。',{role:'status'}))}
+   if(r.routeCoverage){const q=r.routeCoverage;out.append(el('p','路线证据：当前已核 '+q.currentVerified+'；仅静态 '+q.staticOnly+'；仅两端站点 '+q.stationAccessOnly+'；未核 '+q.unverified+'；无原路线字段 '+q.missing+'；路线不适用 '+q.notApplicable+'。'));if(r.noCurrentRoute)out.append(el('p','当前无同时已核路线及原业务的候选；可主动改变路线筛选，不替换原起点。',{role:'status'}))}
    if(r.regionCoverage.length)out.append(button(showCoverage?'收起逐区状态':'显示全部逐区状态','multi-coverage',()=>{showCoverage=!showCoverage;render()}));
-   if(showCoverage){const ul=el('ul');for(const x of r.regionCoverage)ul.append(el('li',x.name+'（'+x.regionId+'）：'+(stateName[x.status]??x.status)+'；来源候选 '+(x.candidateCount??'未知')+'；已读 '+x.loadedCount));out.append(ul)}
+   if(showCoverage){const ul=el('ul');for(const x of r.regionCoverage)ul.append(el('li',x.name+'（'+x.regionId+'）：'+(stateName[x.status]??x.status)+'；来源候选 '+(x.candidateCount??'未知')+'；已读 '+x.loadedCount+(x.reason?'；'+(reasonLabels[x.reason]??x.reason):'')));out.append(ul)}
    const grid=el('div',null,{class:'choice-grid'});
    for(const o of r.options){
     const card=el('article',null,{class:'choice-card'});
     card.append(el('h4',o.regionName+' · '+o.label),el('p',o.availability==='available'?'当前原候选已核，仍须原区复核':o.availability==='unknown'?'未知／未核':'不可用'),el('p','原ID '+o.originalId+'；版本 '+o.version));
-    if(o.routeStatus)card.append(el('p','路线证据：'+({'unverified':'未核','static-only':'仅原静态路径，实际通行未知','current-verified':'原当前动态通行已核，未实际到场'})[o.routeStatus]));
+    if(o.routeStatus)card.append(el('p','路线证据：'+({'unverified':'未核','static-only':'仅原静态路径，实际通行未知','station-access-only':'仅原两端站点步行，不代表全程','current-verified':'原当前动态通行已核，未实际到场'})[o.routeStatus]));
+    if(o.reason)card.append(el('p',reasonLabels[o.reason]??o.reason));
+    if(o.stationSource)card.append(el('p','原线路：'+o.stationSource.lineName+' · 原站标记（非乘车站台） '+o.stationSource.originStationName+' → '+o.stationSource.destinationStationName+'；原运营、票价、座位、乘车及到场未知'));
     for(const [k,[name]] of Object.entries(choiceDomains[base.domain].metrics))card.append(el('p',name+'：'+(o.metrics[k]??'未知')));
     if(Array.isArray(o.reasons))for(const reason of o.reasons)card.append(el('small',(choiceDomains[base.domain].metrics[reason.metric]?.[0]??reason.metric)+' 权重 '+reason.weight+'；贡献 '+(reason.contribution==null?'未知':reason.contribution.toFixed(2))));
     card.append(button('自主选择此原区候选','multi-select-'+o.id,()=>{picked=o;verified=null;message='本人选择原区 '+o.regionId+'；仍需原区复核';render()}));grid.append(card)

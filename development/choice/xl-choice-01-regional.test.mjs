@@ -17,7 +17,7 @@ test('original federal/state/city hierarchy expands exact district IDs, nationwi
  assert.equal(originalRegionalScope({kind:'federal',id:'YD'},A).regions.length,296);assert.equal(originalRegionalScope({kind:'city',id:'YD-XL-XLC'},A).regions.length,6);
  assert.equal(originalRegionalScope({kind:'state',id:'YD-XL'},A).regions.length>6,true);assert.equal(originalRegionalScope({kind:'districts',ids:[a,a]},A).ok,false);
  const f=fixture({concurrency:8});for(const d of originalRegionalScope({kind:'federal',id:'YD'},A).regions)if(![a,b].includes(d.id))f.deny(d.id);
- const r=await f.search({selection:{kind:'federal',id:'YD'}});assert(r.ok);assert.equal(r.regions,296);assert.equal(r.regionCoverage.filter(x=>x.status==='denied').length,294);assert.equal(f.calls.snapshots,2);assert(f.calls.peak<=8);assert.equal(r.lowestTotalCost,null);assert.equal(r.knownAvailableSubsetMin,9);
+ const r=await f.search({selection:{kind:'federal',id:'YD'}});assert(r.ok);assert.equal(r.regions,296);assert.equal(r.regionCoverage.filter(x=>x.status==='denied').length,294);assert(r.regionCoverage.filter(x=>x.status==='denied').every(x=>x.reason==='original-owner-denied'));assert.equal(f.calls.snapshots,2);assert(f.calls.peak<=8);assert.equal(r.lowestTotalCost,null);assert.equal(r.knownAvailableSubsetMin,9);
 });
 test('global weighted and single rank stable with duplicate original ID in separate districts; cached private page rechecks pins only',async()=>{
  const f=fixture(),first=await f.search({limit:2});assert(first.ok&&first.complete);assert.equal(first.lowestTotalCost,9);assert.equal(first.options[0].regionId,b);assert.equal(first.options[0].originalId,'same-door');assert.equal(f.calls.snapshots,3);
@@ -36,7 +36,7 @@ test('revoked authorization or changed role on page and selection refuses old ca
  const again=await f.search({limit:1});assert.equal(again.lowestTotalCost,null);f.changeActor();assert.equal((await f.search({limit:1,cursor:again.nextCursor})).code,'regional-cursor-stale');assert.equal((await f.d.validateOriginalSelection({id:again.options[0].id,version:'r1'},A)).ok,false);
 });
 test('candidate cap stops further regional snapshot reads, deterministic subset/explicit no minimum; TTL and scope/strategy cursor invalidation',async()=>{
- const f=fixture({maxCandidates:2,concurrency:1}),r=await f.search({limit:1});assert.equal(r.searchLimited,true);assert.equal(r.lowestTotalCost,null);assert.equal(f.calls.snapshots,2);assert.equal(r.regionCoverage.filter(x=>x.status==='unread-budget').length,1);assert.equal(r.regionCoverage.filter(x=>x.status==='truncated').length,1);
+ const f=fixture({maxCandidates:2,concurrency:1}),r=await f.search({limit:1});assert.equal(r.searchLimited,true);assert.equal(r.lowestTotalCost,null);assert.equal(f.calls.snapshots,2);assert.equal(r.regionCoverage.filter(x=>x.status==='unread-budget'&&x.reason==='candidate-budget-not-read').length,1);assert.equal(r.regionCoverage.filter(x=>x.status==='truncated'&&x.reason==='candidate-budget-truncated').length,1);
  const p=await f.search({cursor:r.nextCursor,limit:1,sortMetric:'metres'});assert.equal(p.code,'regional-cursor-stale');
  const g=fixture(),q=await g.search({limit:1});g.advance();assert.equal((await g.search({cursor:q.nextCursor,limit:1})).code,'regional-cursor-stale');
 });
