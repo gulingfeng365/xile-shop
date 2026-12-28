@@ -9,3 +9,11 @@ G4 宏观经济周期 · Codex（本对话唯一执行者） · v1.0.0 · `feat/
 - R849 的 `development/freedom/macro` 提供样本压力信号，`development/society/world63-statistics-economy.mjs` 提供横截面，`archive.mjs` 提供城市存量，`world63-formal-economic-pressure-runtime.mjs` 仅供规划。统计局二期 #1315 `8870a968` 的历史投影由原组负责。统计估算和情景不可充当结算回执。
 - 改动限 `development/xl5/macro/`。不动正式资产、账户、定价、税率、入口、绑定和生产库。开关默认关闭。尚无运行接线，移除候选即可回退。
 - 已在 Node 24.22.3 开始原测试。下一步在原 296 区月结复现 2026 年 12 期失衡，追踪银杏、鹭浦、日港破产和缺行。
+
+## P0-1 · 隔离复现已通过
+
+- 登记提交 `6eef223a`。Node v24.22.3，#26 源树 `node --test --test-concurrency=1 development/macro/*.test.mjs development/macro/test/*.test.mjs` 189/189，另跑 `development/macro/territories/*.test.mjs` 两个文件通过。R849 原有 `CITY_NATIONAL=1 node --test --test-concurrency=1 development/freedom/macro/*.test.mjs development/society/{world63-statistics-economy,archive,world63-c38-income-distribution,world63-formal-pop-economic-pressure}.test.mjs` 6 个文件通过。首次稀疏工作区缺 freedom/shark 等依赖，原样补齐后重跑，未修改旧测试。
+- 仓库根先取 `git fetch origin team/macro-v1`，需本地有上述 #26 固定提交及其宏观树与 design/world 下 territories、population、population-structure、regions 四份 JSON。执行 `node development/xl5/macro/src/original.mjs` 生成 [12 期回执与四行业逐企追踪](evidence/original.json)。`node --test --test-concurrency=1 development/xl5/macro/test/*.test.mjs` 3/3，含 6 月末原检查点恢复结果逐字段一致、每月重复结算和下述负例。缺固定源时只运行可独立的断言，不算整链通过。
+- 2026-01 起，UTC+8 月末、xile-63-gdp，无外加交易或冲击。每人月满产 1.1 单位，扣 45% 材料后仅余 0.605，工资按月扣 12，另有固定成本及利息。仅支付工资的下限 21.82 单位，单改生产率仍会被产能截断。每企同给一千万，银杏区单企用工 288,321，人均现金仅 34.68。
+- 首月 7,133,905.90、全年 103,986,027.47 联邦币。银杏第 5 月、鹭浦和日港第 10 月末权益转负，结算月仍有产出，原在营就业行当月消失，下月无企业更新 lastPeriodKey，地区增加值行才缺失。保留 null 和原因。第 12 月全部 1,184 家模型代表企业退出。旧工资汇总仅含期末存续企业，实际支付需按累计工资的差分计算。
+- 下一步为 P0-2/PLN 的分币、实际带薪班、存量保护和同规格消费核验。尚未接入正式统计页。
