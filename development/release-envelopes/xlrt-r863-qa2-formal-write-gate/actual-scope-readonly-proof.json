@@ -1,0 +1,13 @@
+{
+  "row": true,
+  "exactDedicatedUsername": true,
+  "ordinary": true,
+  "nonOwner": true,
+  "identityMatches": true,
+  "epochMatches": true,
+  "topologyMatches": true,
+  "roleAllowed": true,
+  "existingGate": true,
+  "originGate": true,
+  "staticGate": true
+}
