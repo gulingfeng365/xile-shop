@@ -56,3 +56,33 @@ export async function reviewNpcChoiceBatch(events,{readOwnedDecision,createAutho
  }
  return {ok:true,outcomes,writes:0,notEventAcknowledgement:true};
 }
+
+// The existing event owner can hand over a short burst of repeated change
+// notifications. Collapse exact duplicates and superseded revisions before
+// any owner/candidate reads; no durable queue, time tick or acknowledgement.
+export async function reviewCoalescedNpcChoiceBatch(events,dependencies,authority){
+ const deny=code=>({ok:false,code,outcomes:[],writes:0,notEventAcknowledgement:true});
+ if(authority!==npcChoiceReviewAuthority||!Array.isArray(events)||events.length<1||events.length>1024||events.some(e=>!valid(e)))return deny('invalid-bounded-owner-event-burst');
+ const byEvent=new Map(),byActor=new Map();
+ for(const e of events){
+  // Only the declared existing event envelope is compared. Additional
+  // owner data must be recovered via readOwnedDecision, not event payload.
+  const exact=Object.fromEntries(['eventId','actorKey','domain','trigger','epochId','worldVersion','worldMs','revision'].map(k=>[k,e[k]]));
+  const previous=byEvent.get(e.eventId);
+  if(previous){if(!match(previous,e))return deny('conflicting-owner-event-id');continue}
+  byEvent.set(e.eventId,exact);
+  const k=JSON.stringify([e.epochId,e.actorKey,e.domain]),rows=byActor.get(k)??new Map(),old=rows.get(e.revision);
+  if(old&&!match(old,e))return deny('conflicting-owner-event-revision');
+  rows.set(e.revision,exact);byActor.set(k,rows);
+  if(byActor.size>32)return deny('too-many-owner-actor-domains');
+ }
+ const selected=[];
+ for(const rows of byActor.values()){
+  const sorted=[...rows.values()].sort((a,b)=>a.revision-b.revision);
+  for(let i=1;i<sorted.length;i++){if(sorted[i].worldVersion<sorted[i-1].worldVersion||sorted[i].worldMs<sorted[i-1].worldMs)return deny('owner-event-clock-or-revision-regressed')}
+  selected.push(sorted.at(-1));
+ }
+ selected.sort((a,b)=>a.eventId<b.eventId?-1:a.eventId>b.eventId?1:0);
+ const result=await reviewNpcChoiceBatch(selected,dependencies,authority);
+ return {...result,inputEventCount:events.length,distinctEventCount:byEvent.size,coalescedActorDomainCount:selected.length,supersededOrDuplicateCount:events.length-selected.length};
+}

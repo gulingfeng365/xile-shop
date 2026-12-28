@@ -20,7 +20,7 @@ function fixture(){
  const reader=createBIntercitySourceReader({service,readCurrentOriginalPosition:async()=>{ownerReads++;return {authorityVerified:true,scope,...from,room:'street',vehicle:false,sceneRevision:1,outdoorOriginalPositionVerified:true,originalDoorApproachMatched:true,...(fault==='foreign-door'?{id:'other'}:{})}},
  readCurrentOriginalDestination:async()=>({authorityVerified:true,scope,...to,optionId:'offer',optionVersion:'v1'}),
  readCurrentMapPins:async()=>({authorityVerified:true,scope,sourcePin,registryDigest,candidateBaseDigest,districtPagePins:fault==='stale'?stationPagePins.map(p=>({...p,districtDigest:h('wrong')})):stationPagePins,shardPins:lineShardPins.map(p=>({districtId:p.districtId,shardDigest:p.digest})),seamPins:lineSeamPins})},A);
- return {read:()=>reader.readIntercitySource({scope,optionId:'offer',optionVersion:'v1',originId:from.id,destinationId:to.id,lineId:line.lineId,fromStopIndex:0,toStopIndex:1},A),fault:x=>fault=x,
+ return {read:()=>reader.readIntercitySource({scope,optionId:'offer',optionVersion:'v1',originId:from.id,destinationId:to.id,lineId:line.lineId,fromStopIndex:0,toStopIndex:1},A),fault:x=>fault=x,coincident:()=>{origin.point=from.point;body.originWalk={...body.originWalk,stationPoint:origin.point,path:[from.point,[metre,0],from.point],pathDigest:h([from.point,[metre,0],from.point]),distanceMetres:2};body.localWalkingMetres=4},
   option:{id:'offer',version:'v1',scope,source:'isolated-intercity-candidate',label:'synthetic',availability:'available',updatedAt:90,expiresAt:120,metrics:{totalCost:10,durationMs:5000,rideMetres:123}},ownerReads:()=>ownerReads};
 }
 test('exact B two-end station walks are not complete journey, fares/current travel/dynamic availability all absent',async()=>{
@@ -52,4 +52,9 @@ test('defensive core refuses forged two-end source availability and full journey
  const d=createChoiceReader({readSnapshot:async({query})=>({authorized:true,scope,query,version:'x',complete:true,options:[bad]}),readCurrentOption:async()=>({authorized:true,option:bad})},C),q={domain:'transport',scope,query:'source'};
  const out=await d.search({...q,routeFilter:'station-access-only'},C);assert.equal(out.options[0].availability,'unknown');assert.equal(out.options[0].metrics.totalCost,null);assert.equal(out.options[0].metrics.durationMs,null);assert.equal(out.lowestTotalCost,null);
  assert.equal((await d.search({...q,routeFilter:'current-verified'},C)).matched,0);
+});
+
+test('a coincident original marker cannot masquerade as a distinct exterior door even with positive loop or partial flag',async()=>{
+ const f=fixture();f.coincident();const r=await f.read();assert.equal(r.ok,false);assert.equal(r.stationAccessMetres,null);
+ f.fault('partial');const partial=await f.read();assert.equal(partial.partialStationSource.originWalkVerified,false);assert.equal(partial.stationAccessMetres,null);
 });

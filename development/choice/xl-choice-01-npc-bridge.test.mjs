@@ -31,3 +31,12 @@ test('stable per-NPC tie-break spreads equivalent choices and refuses incomplete
  const incomplete=await reviewNpcChoiceBatch([event(1)],dependencies({complete:false}),auth);assert.equal(incomplete.outcomes[0].status,'incomplete-bounded-candidate-scope');
  let count=0;const changed=await reviewNpcChoiceBatch([event(1)],dependencies({read:async e=>({...owner(e),ownerReceipt:'receipt-'+(++count)})}),auth);assert.equal(changed.outcomes[0].status,'owner-state-changed');
 });
+
+test('bounded burst coalesces duplicate envelopes and latest actor/domain revision; rejects conflict/regression before owner read',async()=>{
+ const {reviewCoalescedNpcChoiceBatch}=await import('./xl-choice-01-npc-bridge.mjs');
+ const latest={...event(1),eventId:'evt-latest',revision:3,worldMs:110},prior=event(1),d=dependencies(),rows=[latest,prior,{...latest,displayCalendar:'2009-01-01'},event(2)];
+ const r=await reviewCoalescedNpcChoiceBatch(rows,d,auth);assert.equal(r.inputEventCount,4);assert.equal(r.distinctEventCount,3);assert.equal(r.coalescedActorDomainCount,2);assert.equal(d.count,2);assert(!r.outcomes.some(x=>x.eventId===prior.eventId));
+ for(const batch of [[prior,{...prior,worldMs:101}],[prior,{...prior,eventId:'other-id'}],[prior,{...latest,worldMs:90}],Array.from({length:33},(_,n)=>event(n))]){
+  const z=dependencies();assert.equal((await reviewCoalescedNpcChoiceBatch(batch,z,auth)).ok,false);assert.equal(z.count,0)
+ }
+});

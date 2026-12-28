@@ -30,7 +30,7 @@ const lineValid=q=>key(q?.lineId)&&key(q.name)&&modes.has(q.mode)&&sha(q.pathDig
 const flags=p=>p?.status==='original-station-walks-and-line-source-review-only'&&p.path===null&&p.completeJourneyPath===null&&p.sourceTransitTraversabilityVerified===false&&p.sourceTransitLengthBetweenStations===null&&
  p.recommendationEligible===false&&p.formalArrival===false&&['boardingPermission','operatingTransit','fares','seatAvailability','actualDeparture','actualTravelTime','serviceCapacity','employmentVerified','indoorAdmission'].every(k=>p[k]===null);
 async function walkValid(w,door,station,reverse){
- if(!w||w.doorId!==door.id||w.stationId!==station.id||!pt(w.doorPoint,door.point)||!pt(w.stationPoint,station.point)||w.formalArrival!==false||w.stationMarkerOnly!==true||w.boardingBerthVerified!==false||!nat(w.apronRoadSamples)||!sha(w.pathDigest)||
+ if(!w||!door||!station||door.id===station.id||pt(door.point,station.point)||w.doorId!==door.id||w.stationId!==station.id||!pt(w.doorPoint,door.point)||!pt(w.stationPoint,station.point)||w.formalArrival!==false||w.stationMarkerOnly!==true||w.boardingBerthVerified!==false||!nat(w.apronRoadSamples)||!sha(w.pathDigest)||
     !Array.isArray(w.path)||!pt(w.path[0],reverse?station.point:door.point)||!pt(w.path.at(-1),reverse?door.point:station.point)||await hash(w.path)!==w.pathDigest)return null;
  const m=len(w.path);return Number.isFinite(m)&&m>0&&Math.abs(m-w.distanceMetres)<=1e-6?m:null;
 }
@@ -63,7 +63,7 @@ export function createBIntercitySourceReader({service,readCurrentOriginalPositio
      const [po,pd,pp,pq]=await Promise.all([readCurrentOriginalPosition(op),readCurrentOriginalDestination(dp),readCurrentMapPins(mp),service.query(originId,destinationId,lineId,fromStopIndex,toStopIndex)]);
      if(!validOwner(po,scope)||!validOwner(pd,scope)||po.room!=='street'||po.vehicle!==false||po.sceneRevision!==o.sceneRevision||po.outdoorOriginalPositionVerified!==true||po.originalDoorApproachMatched!==true||
         !endpoint(po,o)||!endpoint(pd,d)||pd.optionId!==optionId||pd.optionVersion!==optionVersion||!mapValid(pp,scope,ids)||!eq(pinBody(pp),pinBody(pins))||!eq(pq,q))return unknown('original-intercity-owner-or-source-changed');
-     return {...failure,scope,optionId,optionVersion,partialStationSource:{lineName:q.line.name,mode:q.line.mode,originStationName:q.fromStation.name,destinationStationName:q.toStation.name,originWalkVerified:p.originWalkVerified===true,destinationWalkVerified:p.destinationWalkVerified===true}};
+     return {...failure,scope,optionId,optionVersion,partialStationSource:{lineName:q.line.name,mode:q.line.mode,originStationName:q.fromStation.name,destinationStationName:q.toStation.name,originWalkVerified:p.originWalkVerified===true&&point(p.sourceStations.origin.point)&&o.id!==p.sourceStations.origin.id&&!pt(o.point,p.sourceStations.origin.point),destinationWalkVerified:p.destinationWalkVerified===true&&point(p.sourceStations.destination.point)&&d.id!==p.sourceStations.destination.id&&!pt(d.point,p.sourceStations.destination.point)}};
     }
     if(!sameLine(q.line,p.sourceLine)||p.sourceLine.passengerSourceCatalogue!==true||p.sourceLine.stationOrderOnly!==true||p.sourceLine.completePhysicalRouteVerified!==false||p.sourceLine.operationAuthority!==null||
        !eq(p.sourceLine.roadOwnerPin,q.road)||p.registryDigest!==pins.registryDigest||p.candidateBaseDigest!==pins.candidateBaseDigest||!eq(p.sourcePin,pins.sourcePin)||
