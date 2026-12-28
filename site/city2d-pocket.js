@@ -914,6 +914,7 @@ export function normalizeMapPoliceDesk(data){
     (!call.locationAttached||!policeAfter(call.assignedAt,call.at))||
     call.status==='review-completed'&&(!call.locationAttached||!policeAfter(call.completedAt,call.at))||
     call.status.startsWith('dispatch-')&&!dispatchTimeline(call)))return null;
+ if(call?.reviewDeskConfirmed!==undefined&&(call.reviewDeskConfirmed!==false||call.status!=='review-assigned'))return null;
  const queue=data.reviewQueue;
  if(queue!=null&&(!Array.isArray(queue)||queue.length>12||queue.some(q=>!Number.isSafeInteger(q?.number)||
   q.number<1||!policeReason(q.reason)||!policeTime(q.at)||q.mine!==undefined&&q.mine!==true)))return null;
@@ -921,6 +922,7 @@ export function normalizeMapPoliceDesk(data){
  if(data.fieldAssignment!=null&&!field)return null;
  // A caller sees receipt milestones, never the officer or exact scene coordinates.
  const own=call==null?null:{at:call.at,reason:call.reason,status:call.status,locationAttached:call.locationAttached};
+ if(own&&call.reviewDeskConfirmed===false)own.reviewDeskConfirmed=false;
  if(own)for(const key of ['assignedAt','completedAt','dispatchAt','departedAt','arrivedAt','resolvedAt','interruptedAt'])
   if(policeTime(call[key]))own[key]=call[key];
  return {paused:data.paused,call:own,queue:queue?.map(({number,at,reason,mine})=>({number,at,reason,...(mine===true?{mine}: {})}))??null,fieldAssignment:field};
@@ -957,6 +959,7 @@ export function installWorld63Phone({link,dialog,frame,scope,submit,refreshPosit
   const call=data?.call,field=data?.fieldAssignment,viewSequence=sequence;
   receipt.hidden=!call;
   receipt.textContent=call?call.reason+' · '+dispatchCallLabels[call.status]+' · '+(call.locationAttached?'已附游戏内位置':'未附游戏内位置'):'';
+  if(call?.reviewDeskConfirmed===false)receipt.textContent+=' · 已有人接手，值班台暂未确认可继续核实';
   desk.hidden=(!data?.queue&&!field)||!same();
   desk.replaceChildren();
   if(!desk.hidden){
