@@ -3,7 +3,8 @@
 // bankruptcy decisions stay in #26. Monetary receipts below are in cents.
 import {operatingCash,payout} from './liquidity.mjs';
 import {add,prorate,requireInt} from './money.mjs';
-import {payroll,check,bps,rate,clamp,sectors} from './calibration.mjs';
+import {wageCost} from './work-bridge.mjs';
+import {check,bps,rate,clamp,sectors} from './calibration.mjs';
 
 export function minor(value){
   const n=Math.round(value*100);
@@ -27,7 +28,7 @@ export function stockQuote(e,output,sales){
   const closingValue=before?prorate(add(z.stockValue,material),end,before):0;
   const change=closingValue-z.stockValue;
   const p=minor(e.price);
-  const wage=payroll(z,e.employees);
+  const wage=wageCost(z,e.employees);
   // No partial payroll from an arbitrary average. Use exact grade counts.
   e.wage=e.employees?wage/e.employees/100:e.wage;
   const r={workers:e.employees,opening:e.inventory,openingValue:z.stockValue,price:p,unitInput:z.input,

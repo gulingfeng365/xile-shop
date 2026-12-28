@@ -48,6 +48,8 @@ export function adaptEngine(dir){
     swap('round(e.lifetime'+k+' + '+v+')','(e.xl5.lifetime'+k+'=sumCents(e.xl5.lifetime'+k+',minor('+v+')))/100');
   swap('  return { output, sales, revenue, valueAdded: e.lastValueAdded,',
        '  recordClosure(e); updateBalanceSheet(e);\n  return { output, sales, revenue, valueAdded: e.lastValueAdded,');
+  swap('function targetHiring(e, demand, price) {',
+       'function targetHiring(e, demand, price) { if(e.xl5.work){e.employees=e.xl5.work.active;return;}');
   swap('const targetOutput = Math.min(e.capacity, demand / Math.max(price, 0.01));',
        'const targetOutput=orderPlan(e,demand);');
   swap('Math.ceil(targetOutput / Math.max(e.productivity, EPS))','Math.ceil(targetOutput / Math.max(e.productivity, EPS)-1e-8)');

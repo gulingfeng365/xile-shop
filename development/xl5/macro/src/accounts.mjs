@@ -1,7 +1,8 @@
 // Production-side accounts for the existing 296 district register.
 // Currency fields are integers in hundredths of a federal coin.
 // Never add physical quantities across unrelated output units.
-import {check,sum,sectorKeys,payroll} from './calibration.mjs';
+import {wageCost} from './work-bridge.mjs';
+import {check,sum,sectorKeys} from './calibration.mjs';
 import {minor} from './firm-inputs.mjs';
 import {add,requireInt} from './money.mjs';
 export const valueFields=['gross','inputs','basic','baseGross','baseInputs','real','tax','subsidy','nominal',
@@ -41,7 +42,7 @@ export function verifyFirm(before,e,period){
     minor(e.lastValueAdded)===r.grossOutput-r.material,'output versus current inventory');
   check(z.lifetimeRevenue===minor(e.lifetimeRevenue)&&z.lifetimePayroll===minor(e.lifetimePayroll)&&
     z.lifetimeTaxes===minor(e.lifetimeTaxes),'cumulative projection');
-  check(r.wage===payroll(z,r.workers)&&minor(e.lifetimePayroll)-minor(before.lifetimePayroll)===r.wage&&
+  check(r.wage===wageCost(z,r.workers)&&minor(e.lifetimePayroll)-minor(before.lifetimePayroll)===r.wage&&
     minor(e.lifetimeTaxes)-minor(before.lifetimeTaxes)===r.tax&&minor(e.lifetimeRevenue)-minor(before.lifetimeRevenue)===r.revenue,'payroll or tax accrual');
   check(r.profit===r.revenue-r.material-r.fixed-r.interest-r.wage-r.tax+r.closingValue-r.openingValue&&
     minor(e.lastProfit)===r.profit&&minor(e.debt)-minor(before.debt)===r.shortfall,'income or loss');
@@ -73,7 +74,7 @@ function record(row,a,b,period){
   row.settledFirms++;
   row.gross+=r.grossOutput;row.inputs+=r.material;row.baseGross+=r.baseOutput;row.baseInputs+=r.baseInputs;
   row[b.industry]+=r.grossOutput-r.material;
-  row.sales+=r.revenue;row.payroll+=r.wage;row.wageShifts+=r.workers*44;
+  row.sales+=r.revenue;row.payroll+=r.wage;row.wageShifts+=b.xl5.work?.shifts??r.workers*44;
   row.profit+=r.profit;row.interest+=r.interest;row.corporateTax+=r.tax;row.fixed+=r.fixed;
   row.gap+=r.shortfall;row.drawn+=r.distribution;row.liquidated+=r.estateCash;
   row.exits+=Number(r.failed);

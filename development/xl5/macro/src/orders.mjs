@@ -4,6 +4,7 @@
 // accounts, IOUs or policy writes are created.
 import {allocate,bps,check,clamp,payroll,rate,sectors,sectorKeys,sum} from './calibration.mjs';
 import {add,prorate,requireInt} from './money.mjs';
+import {verifyWorkPeriod} from './work-bridge.mjs';
 import {attributeReceipts} from './liquidity.mjs';
 import {minor} from './firm-inputs.mjs';
 
@@ -79,6 +80,7 @@ export const shocks=Object.freeze({
 });
 export function prepareOrders(eco,shock){
   const s=eco.xl5;
+  verifyWorkPeriod(eco);
   check(!s.pending&&positions(eco)===s.openingNet,'bad opening balances');
   const month=eco.periodIndex+1,active=month>=shock.start&&month<=shock.end;
   const apply=k=>active?shock[k]:10000;
