@@ -83,6 +83,8 @@ test('stored timings bind both runtimes to the same exact checkpoints, four-leve
  const hash=createHash('sha256');
  for(const file of ['fixtures/archive-run.mjs','fixtures/archive-engine.mjs','src/archive-clone.mjs'])hash.update(read(file));
  const code=hash.digest('hex');
+ assert.deepEqual(runs.filter(q=>q.restart).map(q=>q.scenario).sort(),
+   ['baseline','demand','distress','supply']);
  assert.deepEqual(runs.filter(q=>q.scenario==='baseline').map(q=>[q.mode,q.restart]),
    [['copy',false],['archive',false],['archive',true]]);
  for(const q of runs){

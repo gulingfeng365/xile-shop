@@ -14,6 +14,8 @@
 - 仅替换固定版本一次性副本中的复制调用。任何位置或条数不符即停止。标准路径不变，可直接回到 copy。两边使用相同的计算输入摘要，另存试验代码摘要。未修改源引擎分支、正式 Worker 和数据库。
 - 三条基准线的第 6 月检查点校验值相同，120 期月报按字节核对，账户摘要覆盖 44,640 行地区月表，城表、企业、价格、行业与家庭样本均在摘要内。第 1、6、12、24、60、120 月执行重放。恢复组将当月完整快照序列化后新建会话。历史跨进程恢复仍由原归档单独验证。严重压力组第 6 月恢复后验至第 24 月，退出和资金缺口按原回执保留。
 
+单独重启需求下降与供应中断两条 120 月序列。需求组用时 189.542 秒，峰值 1,778,576 KiB。供应组用时 186.891 秒，峰值 1,623,428 KiB。两组在第 6 月序列化时的校验值均与先前的标准运行一致。四个情景合计核对 384 份逐月回执。
+
 在本组目录执行，不要求生产绑定。
 
 ```sh
@@ -22,5 +24,7 @@ node fixtures/archive-run.mjs copy baseline 120
 node fixtures/archive-run.mjs archive baseline 120
 node fixtures/archive-run.mjs archive baseline 120 resume
 node fixtures/archive-run.mjs archive distress 24 resume
+node fixtures/archive-run.mjs archive demand 120 resume
+node fixtures/archive-run.mjs archive supply 120 resume
 node --test --test-isolation=none test/{archive-clone,operating,verify}.test.mjs
 ```

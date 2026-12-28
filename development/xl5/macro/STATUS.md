@@ -413,3 +413,9 @@ CITY_NATIONAL=1 node --test --test-isolation=none test/{operating-report,industr
 接续 9d279f35。[代码摘要、对照与回退](evidence/archive.md)。仅在 #26 固定副本用带精确锚点的适配，复用本组独立拷贝且递归冻结的历史条目，保留原始 JSON 规则、校验器、财政账和重放。相同 I/O 的 copy / archive 基准分别 435.219 / 199.712 秒，峰值 3,087,384 / 1,753,848 KiB，降低 54.1% / 43.2%。两组及从第 6 月快照另建会话的第三组校验值一致，120 个月报逐字节核对。另跑严重压力 24 月并恢复，原破产结果不变。共享机器，不推断正式服务容量。
 
 CITY_NATIONAL=1 node --test --test-isolation=none test/{archive-clone,operating,verify}.test.mjs 10/10。禁用此项只需回到标准原路径，原模拟器与存档未修改。下一步核验需求、供给恢复及全量回归。
+
+## P0-PLN · 两条单独冲击的恢复 · 18:55 UTC
+
+接续 a61b5864。已运行 node fixtures/archive-run.mjs archive demand 120 resume 与 supply 120 resume。第 6 月快照分别与对应的原版检查点校验值相同，完整 120 期逐月回执及最终摘要无差异。用时 189.542 / 186.891 秒。至此四组 384 期均有第 6 月后恢复证据。该实验不变更正式服务。
+
+node --test --test-isolation=none --test-name-pattern='stored timings|all four scenario' test/{archive-clone,operating-report}.test.mjs 2/2。下一步按站长增量要求核对 200 万至 350 万的付租居民优化区间，免租单列。
