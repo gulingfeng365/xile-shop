@@ -1,0 +1,52 @@
+{
+  "sourceOnly": true,
+  "publishingPaused": true,
+  "formalWrites": 0,
+  "eligibility": {
+    "QA1and5": "prior call",
+    "QA2_3_4_6": "ordinary active, no prior call, no fresh presence; no in-duty police",
+    "QA6": "prior foot visual sample; >24h; outside old station tile; current formal motion head absent; current real browser position unverified"
+  },
+  "actualCandidate": {
+    "version": "88c6ee35-0f3c-400b-9b9f-979779014c27",
+    "deployment": "6091cf53-673b-4a1b-af87-7585aac29a79",
+    "prior": "1f6799a1804632cbf1e1ac2de9a9c57aa187de4a026ed15bf8d918ba79f9378d",
+    "candidate": "e4eaabbd2859809360eaf24128cf6f38175e32662285ff07835e6700912ca712",
+    "gate": "1b13847d34b6e6415dd8478caf4aac23cf223a80276c0de63311c5617cde19dc",
+    "anchors": 24,
+    "inverse": true,
+    "bindingsChanged": 0,
+    "staticAssetsChanged": 0,
+    "modules": 43
+  },
+  "currentPhoneSha": "0ed40cfc4bc7be31a7e137c59a66a512bce2f1c36bccc826d86eb3627d10c54a",
+  "native": {
+    "passed": true,
+    "actualGateSource": true,
+    "actualOriginalRecordOwner": true,
+    "actualPackedSceneBridgeLogic": true,
+    "sqlitePresenceCAS": true,
+    "sqliteCaseFence": true,
+    "syntheticReceipts": 1,
+    "positionChanged": false,
+    "outfitsChanged": false,
+    "dispatchCreated": false
+  },
+  "browser": {
+    "passed": true,
+    "version": "158.0.8127.0",
+    "viewport": [
+      390,
+      844
+    ],
+    "actualOfficialPhone": true,
+    "realLocalHTTP": true,
+    "actualNewGate": true,
+    "actualOriginalNamedOwner": true,
+    "oneSyntheticCall": true,
+    "productionWrites": 0,
+    "positionChanged": false,
+    "dispatchCreated": false
+  },
+  "officialAcceptance": false
+}
