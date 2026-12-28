@@ -45,6 +45,12 @@ try{
    assert((await results.innerText()).includes('未知')||(await results.innerText()).includes('不可用'));
    await cards.first().getByRole('button',{name:'选择',exact:true}).click();
    assert(await page.getByRole('button',{name:'重新核验价格与资格'}).isDisabled());
+   if(name==='租购住房'){
+    assert.match(await cards.first().innerText(),/原独立已核床位\s+未知/);
+    await page.locator('#choice-filter-bedCapacity').fill('2');await page.getByRole('button',{name:'检索当前范围'}).click();
+    await results.getByText(/当前匹配 0 项；硬条件未核验 [1-9][0-9]* 项。/).waitFor();
+    assert.equal(await cards.count(),0);assert.match(await results.innerText(),/本范围最低总价：未知/);
+   }
   }
   const layout=await page.evaluate(()=>({width:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth,minButton:Math.min(...[...document.querySelectorAll('.xl-choice-panel button')].map(x=>x.getBoundingClientRect().height))}));
   assert(layout.scroll<=layout.width+1,JSON.stringify(layout));assert(layout.minButton>=43,JSON.stringify(layout));

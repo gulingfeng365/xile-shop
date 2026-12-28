@@ -153,3 +153,12 @@ test('R857 displayed calendar anchors 1999/2009 do not expire or revive elapsed 
  for(const year of ['1999','2009']){await check(clock(year,month-1,month/50-1,'01-31'),'available');await check(clock(year,month,month/50,'02-01'),'unknown')}
  await check(clock('1999',month,month/50,'01-01'),'unknown'); // display rollback only, elapsed remains expired
 });
+
+test('optional independently verified bed capacity preserves legacy housing metric shape and unknown hard scope',async()=>{
+ const rows=[option('legacy',{totalCost:10,areaM2:40}),option('small',{totalCost:8,bedCapacity:1}),option('fit',{totalCost:20,bedCapacity:3})];
+ const source=createChoiceReader({readSnapshot:async({query})=>({authorized:true,scope,query,complete:true,version:'beds',options:rows}),readCurrentOption:async()=>null},choiceReadAuthority),q={domain:'housing',scope,query:'rent'};
+ const raw=await source.search(q,choiceReadAuthority);assert.equal(Object.hasOwn(raw.options.find(o=>o.id==='legacy').metrics,'bedCapacity'),false);
+ const r=await source.search({...q,filters:{bedCapacity:2},sortMetric:'bedCapacity'},choiceReadAuthority);assert.deepEqual(r.options.map(o=>o.id),['fit']);assert.equal(r.uncertainFilterCount,1);assert.equal(r.lowestTotalCost,null);
+ const ranked=await source.search({...q,sortMetric:'bedCapacity'},choiceReadAuthority);assert.deepEqual(ranked.options.map(o=>o.id),['fit','small','legacy']);
+ const weighted=await source.search({...q,preferences:{bedCapacity:100}},choiceReadAuthority);assert.equal(weighted.options.at(-1).score,null);assert.equal(weighted.options.at(-1).reasons[0].value,null);
+});

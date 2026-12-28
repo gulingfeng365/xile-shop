@@ -4,7 +4,7 @@ export const choiceReadAuthority = Symbol('xl-choice-01 owner read only');
 const domains = Object.freeze({
   shopping: {totalCost:'min', goodsSubtotal:'min', deliveryFee:'min', taxCost:'min', mandatoryFees:'min', metres:'min', deliveryMs:'min', quality:'max',staticRouteMetres:'min'},
   jobs: {wage:'max', netIncome:'max', workMs:'min', commuteMs:'min',commuteMetres:'min',staticRouteMetres:'min'},
-  housing: {totalCost:'min', areaM2:'max', metres:'min',staticRouteMetres:'min'},
+  housing: {totalCost:'min', areaM2:'max',bedCapacity:'max', metres:'min',staticRouteMetres:'min'},
   transport: {durationMs:'min', totalCost:'min', transfers:'min', walkingMetres:'min', rideMetres:'min',staticRouteMetres:'min',stationAccessMetres:'min',originStationWalkMetres:'min',destinationStationWalkMetres:'min'}
 });
 const key = x => typeof x === 'string' && x.trim()===x && x.length>0 && x.length<=180;
@@ -29,6 +29,9 @@ function normalized(row,domain,scope) {
   for(const k of Object.keys(domains[domain])) {
     const v=row.metrics?.[k];
     if(v!=null&&!metricValue(k,v)) return null;
+    // Additive owner-specific capacity: preserve old housing payload and
+    // previous content stamps when the original source never supplied beds.
+    if(k==='bedCapacity'&&!Object.hasOwn(row.metrics??{},k))continue;
     metrics[k]=v??null;
   }
   const expired=row.expiresMotionMs!==undefined?row.expiresMotionMs<=scope.motionMs:row.expiresAt===null||row.expiresAt<=scope.worldMs;
@@ -80,7 +83,7 @@ function normalized(row,domain,scope) {
 function rank(rows,fields,preferences) {
   const ranges=Object.fromEntries(Object.keys(preferences).map(k=>{
     let min=Infinity,max=-Infinity;
-    for(const r of rows){const v=r.metrics[k];if(r.availability==='available'&&v!==null){min=Math.min(min,v);max=Math.max(max,v)}}
+    for(const r of rows){const v=r.metrics[k];if(r.availability==='available'&&v!=null){min=Math.min(min,v);max=Math.max(max,v)}}
     return [k,{min,max}];
   }));
   return rows.map(r=>{
@@ -88,7 +91,7 @@ function rank(rows,fields,preferences) {
     for(const [k,w] of Object.entries(preferences)){
       if(!w)continue;
       const v=r.metrics[k],{min,max}=ranges[k];
-      if(v===null){missing++;reasons.push({metric:k,value:null,weight:w,contribution:null});continue}
+      if(v==null){missing++;reasons.push({metric:k,value:null,weight:w,contribution:null});continue}
       const contribution=max===min||!Number.isFinite(min)?0:w*(fields[k]==='min'?(max-v)/(max-min):(v-min)/(max-min));
       score+=contribution; reasons.push({metric:k,value:v,weight:w,contribution});
     }
@@ -112,7 +115,7 @@ export function evaluateScopedChoices({domain,rows,preferences={},filters={},mod
  if(!routeFilters.has(routeFilter))return deny('invalid-route-filter');
  if(!preferences||!filters||Object.entries(preferences).some(([k,v])=>!Object.hasOwn(metrics,k)||!nat(v)||v>100)||Object.entries(filters).some(([k,v])=>!Object.hasOwn(metrics,k)||!metricValue(k,v)))return deny('invalid-preferences');
  if(new Set(rows.map(r=>r.id)).size!==rows.length)return deny('duplicate-ranked-option');
- const meetsKnown=(r,k,v)=>r.metrics[k]===null||(metrics[k]==='min'?r.metrics[k]<=v:r.metrics[k]>=v);
+ const meetsKnown=(r,k,v)=>r.metrics[k]==null||(metrics[k]==='min'?r.metrics[k]<=v:r.metrics[k]>=v);
  const possible=rows.filter(r=>Object.entries(filters).every(([k,v])=>meetsKnown(r,k,v)));
  const routeNotApplicable=r=>domain==='shopping'&&['delivery','virtual-inventory'].includes(r.fulfillment);
  const routeCoverage={currentVerified:0,staticOnly:0,stationAccessOnly:0,unverified:0,missing:0,notApplicable:0};
@@ -120,11 +123,11 @@ export function evaluateScopedChoices({domain,rows,preferences={},filters={},mod
  const routeMatch=r=>routeFilter==='any'||!routeNotApplicable(r)&&(routeFilter==='current-verified'&&r.routeStatus==='current-verified'||routeFilter==='static-only'&&r.routeStatus==='static-only'||
    routeFilter==='static-evidence'&&['static-only','current-verified'].includes(r.routeStatus)||routeFilter==='station-access-only'&&r.routeStatus==='station-access-only'||routeFilter==='unverified'&&(!r.routeStatus||r.routeStatus==='unverified'));
  const routePossiblyMatches=r=>routeMatch(r)||routeFilter==='current-verified'&&!routeNotApplicable(r)&&r.routeStatus!=='current-verified';
- const filtered=possible.filter(r=>Object.keys(filters).every(k=>r.metrics[k]!==null)&&routeMatch(r));
- const unresolved=possible.filter(r=>r.availability!=='unavailable'&&routePossiblyMatches(r)&&(r.availability==='unknown'||Object.keys(filters).some(k=>r.metrics[k]===null)||routeFilter==='current-verified'&&r.routeStatus!=='current-verified'));
+ const filtered=possible.filter(r=>Object.keys(filters).every(k=>r.metrics[k]!=null)&&routeMatch(r));
+ const unresolved=possible.filter(r=>r.availability!=='unavailable'&&routePossiblyMatches(r)&&(r.availability==='unknown'||Object.keys(filters).some(k=>r.metrics[k]==null)||routeFilter==='current-verified'&&r.routeStatus!=='current-verified'));
  const weights=Object.keys(preferences).length?Object.fromEntries(Object.entries(preferences).sort()):domain==='shopping'?{totalCost:1}:{[Object.keys(metrics)[0]]:1};
  const sorted=sortMetric!==null?filtered.sort((a,b)=>{
-  const av=a.metrics[sortMetric],bv=b.metrics[sortMetric];
+  const av=a.metrics[sortMetric]??null,bv=b.metrics[sortMetric]??null;
   return (a.availability!=='available')-(b.availability!=='available')||(av===null)-(bv===null)||
       (av===null||bv===null?0:metrics[sortMetric]==='min'?av-bv:bv-av)||cmp(a.id,b.id);
  }):mode==='recommended'?rank(filtered,metrics,weights):filtered.sort((a,b)=>cmp(a.id,b.id));
@@ -132,7 +135,7 @@ export function evaluateScopedChoices({domain,rows,preferences={},filters={},mod
  const eligible=filtered.filter(r=>r.availability==='available'),costs=eligible.map(r=>r.metrics.totalCost);
  const min=costs.length&&costs.every(nat)?Math.min(...costs):null;
  const lowestTotalCost=['any','current-verified'].includes(routeFilter)&&complete===true&&min!==null&&!(routeFilter==='current-verified'&&unresolved.some(r=>r.routeStatus!=='current-verified'))&&!unresolved.some(r=>r.metrics.totalCost===null||r.metrics.totalCost<min)?min:null;
- return {ok:true,sorted,sort,weights,unresolved,uncertainFilterCount:possible.filter(r=>Object.keys(filters).some(k=>r.metrics[k]===null)).length,lowestTotalCost,knownAvailableSubsetMin:min,routeCoverage,routeFilter,noCurrentRoute:routeFilter==='current-verified'&&!filtered.some(r=>r.availability==='available')};
+ return {ok:true,sorted,sort,weights,unresolved,uncertainFilterCount:possible.filter(r=>Object.keys(filters).some(k=>r.metrics[k]==null)).length,lowestTotalCost,knownAvailableSubsetMin:min,routeCoverage,routeFilter,noCurrentRoute:routeFilter==='current-verified'&&!filtered.some(r=>r.availability==='available')};
 }
 // The source must return the complete selected scope (or honestly incomplete).
 // Cap prevents an unbounded scan; caller must use original indexed source.
