@@ -1,4 +1,4 @@
-// Read-only reconciliation of local v5–v7 receipts. No clock advance, action
+// Read-only reconciliation of local v5–v8 receipts. No clock advance, action
 // replay or reuse of checkout / payroll / provision implementations.
 import {populationIndexInfo} from '../world63-pop-generated-index.mjs';
 import {industries,shiftMs} from '../../../site/city2d-jobs.js';
@@ -166,18 +166,21 @@ function employers(book,state,prior,windows,retailShifts,returnSlots){
 export function auditDistrict(d,book,state,before={}){
  const {report:r,flags,events,pressure,cash,pantry,careers,receipts}=state;
  const {families,places,units,capacity}=book,n=d.population,homes=families.length-1;
- const hasCover=['c38-local-day-v6','c38-local-day-v7'].includes(r.policy);
+ const cooperative=r.policy==='c38-local-day-v8';
+ const hasCover=cooperative||['c38-local-day-v6','c38-local-day-v7'].includes(r.policy);
  verify((hasCover||r.policy==='c38-local-day-v5')&&r.district===d.district&&r.city===d.city&&
   nat(r.day)&&r.day>0&&(state.day===undefined||state.day===r.day)&&r.population===n&&
   r.households===homes&&r.units===units&&r.jobs===capacity&&r.employed===book.posts&&
   r.places.length===places.length&&d.places.length===places.length&&families[0]===0&&
-  families[homes]===n&&receipts,'v5–v7 scope');
+  families[homes]===n&&receipts,'v5–v8 scope');
  if(hasCover){
   vector(careers.relief,Uint32Array,capacity);
   vector(careers.experience,Uint8Array,n);
  }
  else verify(careers.relief===undefined,'legacy cover');
- const {packs,spent,benefits,shared,taxByUnit}=receipts;
+ const {packs,spent,benefits,shared,taxByUnit,joint}=receipts;
+ if(cooperative)vector(joint,Int32Array,homes);
+ else verify(joint===undefined,'legacy joint purchase');
  for(const a of [flags,events,pressure])vector(a,Uint8Array,n);
  for(const a of [packs,spent,pantry])vector(a,Uint8Array,homes);
  vector(cash,Float64Array,homes);
@@ -194,7 +197,7 @@ export function auditDistrict(d,book,state,before={}){
  }
  const {wages,windows,retailShifts,covered,temporary}=appointments(book,state);
  const hardship=Object.fromEntries(hardshipKeys.map(k=>[k,0])),district=empty();
- let temporaryShifts=0,temporaryEarned=0;
+ let temporaryShifts=0,temporaryEarned=0,jointPacks=0;
  let seen=0,openingCash=0,minimum=Infinity,highest=0,returnSlots=0;
  let minScarce=0,maxScarce=0,doubles=0,priorPantry=0;
  for(let k=0;k<places.length;k++){
@@ -204,7 +207,7 @@ export function auditDistrict(d,book,state,before={}){
    place.population===families[end]-first&&place.employed===closing.employed,'settlement boundary');
   seen=end;
   const a=empty(),shifts=[0,0,0,0];
-  let received=0,localCover=0;
+  let received=0,localCover=0,localJoint=0;
   for(let h=home;h<end;h++){
    const start=families[h],last=families[h+1],size=last-start;
    verify(size>=1&&size<=4&&nat(cash[h]),'household');
@@ -270,11 +273,24 @@ export function auditDistrict(d,book,state,before={}){
     }
    }
 
-   // For p packs, (spent - 15*p)/3 = regular + 3*scarce. Intersect
-   // feasible scarce counts with the actual shelf counts district-wide.
-   const p=packs[h],cost=spent[h],delta=(cost-15*p)/3;
-   const lo=Math.max(0,Math.ceil((delta-p)/2)),hi=Math.min(2,p,Math.floor(delta/3));
-   verify(p<=5&&nat(delta)&&lo<=hi&&(shopper>=0)===(p>0),'household quote');
+   // Check two reciprocal receipts without the checkout code. One adult
+   // pays the higher half and records the whole pack. Both receive one
+   // serving. Reconstruct the regular shelf curve from all other packs.
+   const p=packs[h],cost=spent[h],code=joint?.[h]??0;
+   const lead=code>0,split=Math.abs(code)%32;
+   const paid=lead?Math.ceil(split/2):Math.floor(split/2);
+   if(code){
+    const partner=Math.floor(Math.abs(code)/32)-1;
+    verify([15,18,24].includes(split)&&partner>=home&&partner<end&&partner!==h&&
+     joint[partner]===(lead?-1:1)*((h+1)*32+split)&&cost>=paid&&cash[h]+paid<split,'joint consent or price');
+    if(lead){
+     localJoint++;
+     if(split===24){minScarce++;maxScarce++}
+    }
+   }
+   const regular=p-Number(lead),delta=(cost-paid-15*regular)/3;
+   const lo=Math.max(0,Math.ceil((delta-regular)/2)),hi=Math.min(2,regular,Math.floor(delta/3));
+   verify(p<=5&&regular>=0&&nat(delta)&&lo<=hi&&(shopper>=0)===(p>0||code!==0),'household quote');
    minScarce+=lo;maxScarce+=hi;
    const prior=cash[h]+cost-benefits[h]-salary;
    const balance=prior+salary;
@@ -285,11 +301,12 @@ export function auditDistrict(d,book,state,before={}){
    if(benefits[h])highest=Math.max(highest,cash[h]+cost);
    openingCash+=prior;
 
-   const missing=need-eaten,old=pantry[h]+eaten-2*p-shared[h];
+   const missing=need-eaten,old=pantry[h]+eaten-2*regular-Number(code!==0)-shared[h];
+   if(code)verify(old+2*regular<size&&eaten>=1&&shared[h]>=0,'joint serving');
    verify(nat(old)&&old<=1&&pantry[h]<=1&&(!missing||!pantry[h])&&!(twice&&unfed),'kitchen balance');
    priorPantry+=old;
    if(verifiedBefore)verify(before.cash[h]===prior&&before.pantry[h]===old,'prior household mismatch');
-   const gift=p-Math.ceil((need-old)/2);
+   const gift=regular-Math.ceil((need-old)/2);
    verify(gift<=1&&(gift<=0||shared[h]<0&&cash[h]>=24*Math.ceil(need/2)),'gift funding');
    if(shared[h]<0){
     verify(!missing&&-shared[h]<=3,'donor needs');
@@ -326,6 +343,8 @@ export function auditDistrict(d,book,state,before={}){
   verify((hasCover?closing.temporary:0)===localCover&&
    a.employedNow+localCover===a.worked+a.resting+a.underfunded+a.unreachable&&
    a.employedNow+localCover+closing.jobseekers+closing.students+closing.inactive===a.workingAge,'work categories');
+  verify(localJoint===(cooperative?closing.jointPacks:0),'joint household totals');
+  jointPacks+=localJoint;
   verify(a.sharedPortions===received&&shifts.every((x,i)=>x===closing.shifts[i]),'local exchange or cohort');
   for(const key of metrics){
    verify(a[key]===closing[key],'settlement '+key);
@@ -335,10 +354,11 @@ export function auditDistrict(d,book,state,before={}){
  verify(seen===homes&&openingCash===r.openingCash&&highest<=minimum+2&&
   priorPantry+2*r.bought===r.pantry+r.portions,'opening totals');
  for(const key of metrics)verify(district[key]===r[key],'district '+key);
+ verify(jointPacks===(cooperative?r.jointPacks:0),'joint district totals');
  prices(r,minScarce,maxScarce);
  employers(book,state,before.funds,windows,retailShifts,returnSlots);
  const counts={districts:1,settlements:places.length,people:n,units,employed:r.employedNow,
-  temporary,temporaryShifts,temporaryEarned,singleShifts:r.worked-doubles,doubleShifts:doubles,productionTax:r.productionTax,
+  temporary,temporaryShifts,temporaryEarned,jointPacks,singleShifts:r.worked-doubles,doubleShifts:doubles,productionTax:r.productionTax,
   businessCash:r.businessCash,inventory:r.inventory,openingPantry:priorPantry,...district,...hardship};
  return {day:r.day,district:r.district,verifiedBefore,counts};
 }

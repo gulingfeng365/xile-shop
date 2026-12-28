@@ -40,6 +40,10 @@ test('one discounted pack, two paying adults, two visits and no gift',()=>{
  assert.deepEqual([r.bought,r.spent,r.jointPacks,r.shoppers,r.portions,r.unmet,r.hungry],[1,15,1,2,2,3,1]);
  shoppingVisits(d.book,d.reports,new Uint16Array(3),d.buyers);
  assert.deepEqual(r.visits,[[1080,2]]);
+ shoppingVisits(d.book,d.reports,Uint16Array.of(1040,0,1188),d.buyers,joint);
+ assert.deepEqual(r.visits,[[1188,2]]);
+ const broken=joint.slice();broken[0]=0;
+ assert.throws(()=>shoppingVisits(d.book,d.reports,new Uint16Array(3),d.buyers,broken),/co-buyer-mismatch/);
 });
 
 test('ordinary purchases stay first and each participating home shops only once',()=>{

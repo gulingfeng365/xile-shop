@@ -99,12 +99,17 @@ function mount(mountFollow){
   if(r){
    const grid=show(money,'div','','familyGrid');
    for(const [label,value] of [['早间余额',r.openingCash],['工资',x.earned],['税费返还',r.benefit],
-    ['买餐支出',r.spent],['晚间余额',x.closingCash],['买入餐包',r.bought],['受赠份数',r.received],['赠出份数',r.donated]]){
+    ['买餐支出',r.spent],['晚间余额',x.closingCash],['实收餐份',r.incoming??2*r.bought],['受赠份数',r.received],['赠出份数',r.donated]]){
     const cell=show(grid,'div',label);
     show(cell,'strong',fmt(value));
    }
    show(money,'p','原有 '+r.openingPantry+' 份，今天全家吃了 '+x.served+' 份，剩余 '+x.pantry+' 份。');
    if(r.buyer)show(money,'p','由居民 '+r.buyer+' 负责本户采购。');
+   if(r.joint){
+    show(money,'p','与另一户合购一包 '+r.joint.price+' 元的餐食，各取一份。本户付 '+r.joint.paid+' 元，已计入买餐支出。');
+    const pair=show(money,'button','查看合购人 '+r.joint.partnerBuyer);
+    pair.onclick=()=>load({slot:r.joint.partnerBuyer});
+   }
   }else show(money,'p','此旧版存档没有逐户采购明细。');
   $('jumpHome').disabled=false;
  }
@@ -195,6 +200,7 @@ export function withFamilyPanel(html){
 #members strong{display:block;font-size:15px;margin:4px 0}
 #members button[aria-pressed=true],#members button[aria-pressed=true]:hover{background:#136352;color:#fff}
 #members button[aria-pressed=true] small{color:#deeee6}
+#members button[aria-pressed=true] strong,#members button[aria-pressed=true] span{color:#fff}
 #familyJob,#familyMoney{margin:12px 0 0;border-top:1px solid #dbe9e6;padding:12px 0 4px}
 #familyJob b,#familyMoney b{color:#136352}
 .familyGrid,.buttons{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:10px 0}

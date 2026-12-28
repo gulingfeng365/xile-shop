@@ -57,6 +57,10 @@ test('audit every resident, household and unit from two isolated, committed dist
   corrupt(receipts.packs,0,6);
   corrupt(receipts.spent,0,receipts.spent[0]+1,/quote/);
   corrupt(receipts.shared,0,12);
+  corrupt(receipts.joint,0,32+15,/joint/);
+  corrupt(report,'jointPacks',report.jointPacks+1,/joint/);
+  const pair=receipts.joint.findIndex(v=>v>0);
+  if(pair>=0)corrupt(receipts.joint,pair,receipts.joint[pair]+32,/joint/);
   corrupt(receipts.benefits,0,1);
   corrupt(receipts.taxByUnit,0,1);
   corrupt(state.pantry,0,2);
@@ -79,8 +83,10 @@ test('audit every resident, household and unit from two isolated, committed dist
   const legacy=structuredClone(state);
   legacy.report.policy='c38-local-day-v5';
   delete legacy.careers.relief;
+  delete legacy.receipts.joint;
   for(const p of [legacy.report,...legacy.report.places])delete p.temporary;
-  assert.deepEqual(auditDistrict(d,book,legacy,before),full);
+  if(!report.jointPacks)assert.deepEqual(auditDistrict(d,book,legacy,before),full);
+  else assert.throws(()=>auditDistrict(d,book,legacy,before),/household audit/);
 
   // Synthetic streak counters test the reporting split, not a claim
   // about the previous dates of this one-day fixture. The same

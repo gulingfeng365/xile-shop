@@ -3,6 +3,7 @@
 import {upper,postInfo,dwelling,restoreV3Ranks,child,senior,workedFlag,employedFlag,check} from './national-roster.mjs';
 import {initialSavings} from './national-savings.mjs';
 import {attributes,openingExperience,entryStatus,careerEvent} from './national-careers.mjs';
+import {decodeJoint} from './national-coop.mjs';
 import {foodCollection} from './national-commute.mjs';
 import {passengerTrip} from './national-day-travel.mjs';
 import {routeFor} from './national-worksites.mjs';
@@ -45,7 +46,17 @@ export function districtReader(d,book,origin,state,income){
   return {openingStaff:book.staff[u],currentStaff:staff[u],vacancies:book.seats[u]-staff[u],present:present[u],
    payroll,proceeds,tax:receipts?.taxByUnit[u]??null,closingCash:careers?.funds[u]??null};
  }
- function schedule(slot){
+ function coPurchase(h){
+  if(!receipts?.joint?.[h])return null;
+  const c=decodeJoint(receipts.joint[h]);
+  const {partner}=c,other=decodeJoint(receipts.joint[partner]);
+  check(other?.partner===h&&other.price===c.price&&other.lead!==c.lead&&partner!==h,'co-purchase-disagreement');
+  for(let i=families[partner];i<families[partner+1];i++)if(state.events[i]&buyer){
+   return {partnerBuyer:origin+i,paid:c.paid,price:c.price,lead:c.lead};
+  }
+  throw Error('missing-partner-buyer');
+ }
+ function schedule(slot,sync=true){
   const i=slot-origin,h=upper(families,i)-1,local=book.places.findIndex(p=>p.end>h),p=d.places[local];
   const flags=state?.flags[i]??book.flags[i],events=state?.events?.[i]??0;
   const rank=ranks[i],job=postInfo(book,rank),worked=!!(flags&workedFlag),isBuyer=!!(events&buyer);
@@ -62,7 +73,10 @@ export function districtReader(d,book,origin,state,income){
     employer:employer(rank)});
    if(transit)Object.assign(job,{bus:transit.bus,depart:transit.depart,arrive:transit.arrive});
   }
-  const buyAt=Math.max(1080,worked?job.arrive:0);
+  const pair=isBuyer&&sync?coPurchase(h):null;
+  const partner=pair&&schedule(pair.partnerBuyer,false);
+  if(partner)check(partner.local===local&&partner.isBuyer,'invalid-local-purchase');
+  const buyAt=Math.max(1080,worked?job.arrive:0,partner?.buyAt??0);
   function at(minute){
    let activity='home',position=base.home,mode=null;
    if(isBuyer&&minute>=buyAt&&minute<buyAt+60){
@@ -126,10 +140,13 @@ export function districtReader(d,book,origin,state,income){
   if(receipts){
    const bought=receipts.packs[h],spent=receipts.spent[h],shared=receipts.shared[h],benefit=receipts.benefits[h];
    const buyers=members.filter(p=>p.buyer);
-   const openingCash=closingCash+spent-earned-benefit,openingPantry=pantry+served-2*bought-shared;
-   check(openingCash>=0&&openingPantry>=0&&buyers.length===Number(bought>0)&&spent>=bought*15&&spent<=bought*24,
+   const joint=coPurchase(h);
+   const incoming=2*bought+(joint?(joint.lead?-1:1):0);
+   const openingCash=closingCash+spent-earned-benefit,openingPantry=pantry+served-incoming-shared;
+   const billed=bought-Number(!!joint?.lead),ordinaryCost=spent-(joint?.paid??0);
+   check(openingCash>=0&&openingPantry>=0&&buyers.length===Number(bought>0||!!joint)&&ordinaryCost>=billed*15&&ordinaryCost<=billed*24,
     'household-balance');
-   daily.receipt={openingCash,openingPantry,buyer:buyers[0]?.slot??null,benefit,bought,spent,
+   daily.receipt={openingCash,openingPantry,joint,incoming,buyer:buyers[0]?.slot??null,benefit,bought,spent,
     donated:Math.max(0,-shared),received:Math.max(0,shared)};
   }
   return daily;

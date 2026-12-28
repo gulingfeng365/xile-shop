@@ -59,7 +59,7 @@ function publicRow(row,ids){
  for(const key of ['day','employed','employedNow','newHires','students','jobseekers','retired','minor',
   'households','earned','spent','fedPeople','shoppers','jobs','resting','underfunded','unreachable',
   'busRiders','walkOnly','busDenied','temporary','workingAge','crossSettlement','paidShifts','promotions','transfers','separations','trained','inactive',
-  'portions','hungry','pantry','unaffordable','soldOut','stockGap','sharedPortions','donorHomes','giftPacks','productionTax','residentReturn','relievedHomes']){
+  'portions','hungry','pantry','unaffordable','soldOut','stockGap','sharedPortions','donorHomes','giftPacks','jointPacks','productionTax','residentReturn','relievedHomes']){
   if(row[key]==null)continue;
   if(!natural(row[key]))throw TypeError('invalid '+key);
   r[key]=row[key];
@@ -313,7 +313,7 @@ function runStreet(paint){
    ['采购户数',r.shoppers],['营养餐包',r.bought],['进餐人数',r.fedPeople],['缺口（份）',r.unmet],
    ['采购支出',r.spent],['今日收入',r.earned],['实供（份）',r.portions],['未进餐人数',r.hungry],
    ['余粮（份）',r.pantry],['钱不足（份）',r.unaffordable],['售罄（包）',r.soldOut],['缺货（份）',r.stockGap],
-   ['互助餐（份）',r.sharedPortions],['赠餐家庭',r.donorHomes],['加购赠餐（包）',r.giftPacks],
+   ['互助餐（份）',r.sharedPortions],['赠餐家庭',r.donorHomes],['加购赠餐（包）',r.giftPacks],['两户合购（包）',r.jointPacks],
    ['生产税',r.productionTax],['居民返还',r.residentReturn],['获返还家庭',r.relievedHomes]]);
   if(tab==='routes'){
    $('tripList').replaceChildren(...flows.slice(tripPage*3,tripPage*3+3).map(([start,end,walk,n,id])=>{

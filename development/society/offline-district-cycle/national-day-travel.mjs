@@ -3,6 +3,7 @@
 // never reallocates a seat against a new transport plan.
 import {nationalRidership,ridershipAt} from './national-ridership.mjs';
 import {check} from './national-roster.mjs';
+import {decodeJoint} from './national-coop.mjs';
 
 const ms=60000;
 export function closeJourneys(r,queued,homeAt){
@@ -57,8 +58,20 @@ export function commuteOf(r,i,minute){
 
 // A household sends one adult. Someone on a late shift cannot also be
 // counted in the evening shop until their return trip has finished.
-export function shoppingVisits(book,r,homeAt,buyers){
+export function shoppingVisits(book,r,homeAt,buyers,joint){
+ function shopper(h){
+  for(let i=book.families[h];i<book.families[h+1];i++)if(buyers[i])return i;
+  throw Error('co-buyer-unavailable');
+ }
  for(const [k,{home,end}] of book.places.entries()){
+  // Both households send their adult to one local pickup. Do not start
+  // either walk until the later commuter has actually returned.
+  if(joint)for(let h=home;h<end;h++)if(joint[h]>0){
+   const {partner,price}=decodeJoint(joint[h]);
+   check(partner>=home&&partner<end&&partner!==h&&joint[partner]===-((h+1)*32+price),'co-buyer-mismatch');
+   const a=shopper(h),b=shopper(partner);
+   homeAt[a]=homeAt[b]=Math.max(homeAt[a],homeAt[b]);
+  }
   const groups=new Map();
   let shoppers=0;
   for(let i=book.families[home];i<book.families[end];i++)if(buyers[i]){

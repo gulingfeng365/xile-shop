@@ -30,6 +30,20 @@ test('national census resumes at a district boundary and conserves two full work
  assert.throws(()=>run.advance(2));
  assert.equal(run.advance(1,3),3);
  assert.equal(run.snapshot(1).totals.complete,false);
+ // An interrupted dispatch must have the exact original plan.
+ // Re-tallying on a half-settled district mix could double-spend inventory.
+ const plans=new DatabaseSync(path);
+ const plan=plans.prepare('SELECT * FROM local_census_supply').get();
+ plans.exec('DELETE FROM local_census_supply');
+ assert.throws(()=>run.advance(1,1),/missing-supply-plan/);
+ assert.throws(()=>run.snapshot(1),/missing-supply-plan/);
+ plans.prepare('INSERT INTO local_census_supply VALUES(?,?,?,?)').run(plan.id,plan.day,plan.body,plan.digest);
+ plans.exec("UPDATE local_census_supply SET body='{}'");
+ assert.throws(()=>run.advance(1,1),/supply-checksum/);
+ assert.throws(()=>run.snapshot(1),/census-dispatch/);
+ plans.prepare('UPDATE local_census_supply SET body=?').run(plan.body);
+ plans.close();
+ assert.equal(run.snapshot(1).totals.districts,3);
  assert.throws(()=>run.advance(2));
  run.close();
  run=await openNationalWorkday(path);
@@ -85,6 +99,7 @@ test('national census resumes at a district boundary and conserves two full work
   assert.equal(r.fedPeople+r.hungry,r.population);
  }
  assert.equal(run.advance(1),0);
+ assert.ok(a.jointPacks>=0&&a.jointPacks*2<=a.shoppers);
  assert.deepEqual(run.snapshot(1).totals,a);
  const youngest=run.resident(25000000,600);
  assert.equal(youngest.ageGroup,"minor");
@@ -100,7 +115,7 @@ test('national census resumes at a district boundary and conserves two full work
  const familyToday=run.household(25000000);
  const {receipt}=familyToday;
  assert.equal(familyToday.closingCash,family.closingCash+familyToday.earned+receipt.benefit-receipt.spent);
- assert.equal(familyToday.served+familyToday.pantry,2*receipt.bought+receipt.received-receipt.donated);
+ assert.equal(familyToday.served+familyToday.pantry,receipt.incoming+receipt.received-receipt.donated);
  assert.equal(familyToday.earned,familyToday.members.reduce((s,p)=>s+p.earned,0));
  const {start,end,depart,arrive}=person.job;
  assert.deepEqual([depart-1,depart,start,end,arrive].map(m=>resident(m).activity),
@@ -165,5 +180,6 @@ test('national census resumes at a district boundary and conserves two full work
  db.prepare('UPDATE local_census_day SET cash=zeroblob(length(cash)) WHERE district=?').run(reports[0].district);
  db.close();
  assert.throws(()=>run.resident(1),/census-checksum/);
+ assert.throws(()=>run.advance(2),/census-checksum/);
  assert.throws(()=>run.advance(3));
 });

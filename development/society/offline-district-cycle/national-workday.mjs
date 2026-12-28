@@ -24,7 +24,7 @@ const placeCounts=['population','households','minor','retired','workingAge','job
  'temporary','jobseekers','students','inactive','newHires','promotions','transfers','separations','trained','worked',
  'resting','underfunded','unreachable','paidShifts','commuteLegs','commuteMinutes','crossSettlement',
  'earned','spent','bought','shoppers','portions','fedPeople','unmet','stockGap','unaffordable','soldOut',
- 'hungry','pantry','cash','sharedPortions','donorHomes','giftPacks','productionTax','residentReturn','relievedHomes'];
+ 'hungry','pantry','cash','sharedPortions','donorHomes','giftPacks','jointPacks','productionTax','residentReturn','relievedHomes'];
 const districtCounts=['units','advertised','produced','inventory','businessCash','openingCash','openingBusiness',
  'sent','received','freightPaid','freightEarned','reserved'];
 const total=values=>values.reduce((x,y)=>x+y,0);
@@ -136,7 +136,7 @@ function simulate(d,book,day,old,income,origin,plan,verify){
  const {flags,tasks,events,advertised,homeAt}=work(d,day,book,careers,prior,cash,pressure,places,origin);
  const produced=Math.min(total(tasks[10])*24,total(tasks[8])*32,total(tasks[7])*16,total(tasks[6])*12);
  const buyers=new Uint8Array(d.population),homes=cash.length;
- const receipts={packs:new Uint8Array(homes),spent:new Uint8Array(homes),shared:new Int8Array(homes),
+ const receipts={joint:new Int32Array(homes),packs:new Uint8Array(homes),spent:new Uint8Array(homes),shared:new Int8Array(homes),
   benefits:new Uint16Array(homes),taxByUnit:new Uint32Array(book.units)};
  applyProvision({day,book,careers,flags,events,pressure,cash,pantry,reports:places,produced,
   benefits:receipts.benefits,taxByUnit:receipts.taxByUnit});
@@ -144,7 +144,7 @@ function simulate(d,book,day,old,income,origin,plan,verify){
  check(stock>=0,'supply-inventory');
  const {inventory,businessCash}=feedDistrict({day,book,flags,pressure,cash,pantry,reports:places,
   inventory:stock+produced,businessCash:total(careers.funds),buyers,sharing:true,receipts});
- shoppingVisits(book,places,homeAt,buyers);
+ shoppingVisits(book,places,homeAt,buyers,receipts.joint);
  for(let i=0;i<buyers.length;i++)if(buyers[i])events[i]|=buyer;
  const report={district:d.district,city:d.city,day,tasks,places,policy,
   supplyDigest:plan.digest,units:book.units,reserved:total(book.fixed),advertised,produced,openingCash,
@@ -157,7 +157,8 @@ function simulate(d,book,day,old,income,origin,plan,verify){
   report.productionTax===report.residentReturn&&total(receipts.taxByUnit)===total(receipts.benefits)&&
   report.earned===total(careers.payroll)&&report.inventory+report.bought===stock+produced&&
   report.sharedPortions<=report.fedPeople&&report.donorHomes<=report.households&&
-  report.giftPacks<=report.donorHomes&&report.giftPacks<=report.bought&&
+  report.giftPacks<=report.donorHomes&&report.giftPacks+report.jointPacks<=report.bought&&
+  report.jointPacks*2<=report.shoppers&&
   report.unmet+report.portions===2*d.population-report.minor&&report.unmet===report.unaffordable+report.stockGap&&
   report.pantry+report.portions===(prior?.pantry??0)+2*report.bought&&
   report.walkOnly+report.busRiders===report.worked&&report.busLegs===report.busRiders*2&&
