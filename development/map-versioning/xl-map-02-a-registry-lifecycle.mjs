@@ -16,8 +16,21 @@ export function initialRegistryLifecyclePin(initialArchiveDigest){
  return hash({schema:'xl-map-02-public-registry-lifecycle-v1',initialArchiveDigest});
 }
 const entryPin=(prior,seq,from,to,requestId)=>hash({prior,seq,from,to,requestId});
+const bindingDigestFor=requestId=>/^bind-[a-f0-9]{64}$/.test(requestId)?requestId.slice(5):null;
+function verifyBindingReference(directory,requestId,{candidateArchiveDigest,expectedLifecyclePin,baseArchiveDigest}){
+ const digest=bindingDigestFor(requestId);if(!digest)return null;
+ const file=path.join(directory,digest+'.json'),fd=fs.openSync(file,fs.constants.O_RDONLY|fs.constants.O_NOFOLLOW);
+ try{const stat=fs.fstatSync(fd);if(!stat.isFile()||stat.size>1024*1024)fail('Invalid binding evidence file');
+  const bytes=Buffer.alloc(stat.size);let at=0;while(at<bytes.length){const n=fs.readSync(fd,bytes,at,bytes.length-at,at);if(!n)fail('Incomplete binding evidence');at+=n}
+  if(createHash('sha256').update(bytes).digest('hex')!==digest)fail('Candidate binding digest mismatch');
+  const proof=JSON.parse(bytes.toString('utf8'));
+  if(proof.schema!=='xl-map-02-public-registry-binding-v1'||proof.candidateArchiveDigest!==candidateArchiveDigest||
+    proof.baseArchiveDigest!==baseArchiveDigest||proof.expectedLifecyclePin!==expectedLifecyclePin||proof.activationEligible!==false)fail('Candidate binding reference mismatch');
+  return digest;
+ }finally{fs.closeSync(fd)}
+}
 const receiptFor=r=>({seq:r.seq,requestId:r.request_id,previousLifecyclePin:r.previous_pin,lifecyclePin:r.entry_pin,
- previousArchiveDigest:r.archive_from,currentArchiveDigest:r.archive_to,activationEligible:false,formalPublishAuthorized:false});
+ previousArchiveDigest:r.archive_from,currentArchiveDigest:r.archive_to,bindingDigest:bindingDigestFor(r.request_id),activationEligible:false,formalPublishAuthorized:false});
 function root(directory){
  if(typeof directory!=='string'||!/^\/tmp\/xl-map-02-a-registry-[A-Za-z0-9_-]+$/.test(directory)||fs.realpathSync(directory)!==directory||
   !fs.lstatSync(directory).isDirectory())fail('Explicit real temporary archive directory required');
@@ -91,6 +104,7 @@ export function openPublicRegistryLifecycle({directory,initialArchiveDigest,expe
    return Object.freeze({
      currentPointer:()=>pointer(currentState()),
      recoveredReceipt:()=>recovered?structuredClone(recovered):null,
+     readSwitchReceipt(requestId){const s=currentState(),r=s.rows.find(x=>x.request_id===requestId);return r?receiptFor(r):null},
      acquireCurrentReader({leaseId}={}){return acquire(currentState().archive,leaseId)},
      acquireHistoricalReader({archiveDigest,leaseId}={}){return acquire(archiveDigest,leaseId)},
      switchCandidate({requestId,expectedLifecyclePin:expected,candidateArchiveDigest}={}){
@@ -102,11 +116,13 @@ export function openPublicRegistryLifecycle({directory,initialArchiveDigest,expe
        try{
          const s=state(),prior=s.rows.find(r=>r.request_id===requestId);
          if(prior){
+           verifyBindingReference(directory,requestId,{candidateArchiveDigest,expectedLifecyclePin:prior.previous_pin,baseArchiveDigest:prior.archive_from});
            if(prior.archive_to!==candidateArchiveDigest||!([prior.previous_pin,prior.entry_pin,s.pin].includes(expected)))fail('Same request ID lifecycle conflict');
            db.exec('COMMIT');knownPin=s.pin;
            return {receipt:receiptFor(prior),observedCurrent:pointer(s),replayed:true,activationEligible:false};
          }
          if(s.pin!==expected||knownPin!==s.pin)fail('Stale lifecycle CAS pin');
+         verifyBindingReference(directory,requestId,{candidateArchiveDigest,expectedLifecyclePin:expected,baseArchiveDigest:s.archive});
          const next=inspectPublicRegistryArchiveReferences({directory,expectedArchiveDigest:candidateArchiveDigest});
          const before=inspectPublicRegistryArchiveReferences({directory,expectedArchiveDigest:s.archive});
          if(next.pin.world!==before.pin.world||next.pin.registryDigest===before.pin.registryDigest||next.archiveDigest!==verified.archiveDigest)
@@ -128,6 +144,7 @@ export function openPublicRegistryLifecycle({directory,initialArchiveDigest,expe
        const archivePins=new Set([...s.history,...leases.map(x=>x.archive_digest),...protectedArchiveDigests]),held=new Set();
        // Preserve all rollback/history/active leases and caller-held draft
        // archives even if orphaned. No automatic expiry or deletion.
+       for(const r of s.rows){const d=verifyBindingReference(directory,r.request_id,{candidateArchiveDigest:r.archive_to,expectedLifecyclePin:r.previous_pin,baseArchiveDigest:r.archive_from});if(d)held.add(d)}
        for(const archiveDigest of archivePins)for(const d of inspectPublicRegistryArchiveReferences({directory,expectedArchiveDigest:archiveDigest}).digests)held.add(d);
        const unreferenced=[];let unreferencedBytes=0;
        for(const name of fs.readdirSync(directory)){

@@ -11,7 +11,7 @@ async function command(action,params={},confirmed=false){
   body:JSON.stringify({command:{action,...params},confirmed})});
  const value=await r.json();if(!r.ok||!value.ok)throw Error(value.error??'候选请求失败');return value.value;
 }
-function click(id,fn){$(id).addEventListener('click',async()=>{if(busy)return;busy=true;
+function click(id,fn){$(id).addEventListener('click',async()=>{if(busy)return;busy=true;status('处理中：'+id);
  try{if(id!=='connect'&&!connected)throw Error('请先连接本地会话');await fn();status('完成：'+id)}
  catch(e){status('拒绝 / 未完成：'+e.message)}finally{busy=false}})}
 function showReceipt(r){$('stageId').value=r.stageId;$('snapshot').value=r.candidateSnapshotDigest;output('candidatePlan',r)}
@@ -20,9 +20,10 @@ function clearSelection(){fill('object',[]);fill('candidate',[]);fill('ownerRevi
 click('connect',async()=>{
  const versions=await command('versions');const view=await command('status');connected=true;
  fill('version',versions.versions.map(r=>({label:r.key+(r.current?'（当前）':'（只读）'),value:r.key})));
- $('version').value=view.version;$('listReviews').disabled=!view.ownerReviewsAvailable;$('readReview').disabled=!view.ownerReviewsAvailable;await reloadDistricts();
+ $('version').value=view.version;for(const k of ['prepareBinding','commitBinding','readBinding','bindingPage','bindingReviews','bindingReviewRead','bindingRollback'])$(k).disabled=!view.registryBindingAvailable;$('listReviews').disabled=!view.ownerReviewsAvailable;$('readReview').disabled=!view.ownerReviewsAvailable;await reloadDistricts();
  if(view.districtId)$('district').value=view.districtId;
  if(view.phase==='staged')showReceipt(await command('receipt'));
+ if(view.bindingDigest){$('bindingDigest').value=view.bindingDigest;output('bindingReview',await command('readRegistryBinding',{bindingDigest:view.bindingDigest}));}
 });
 click('versionSelect',async()=>{await command('selectVersion',{key:$('version').value});clearSelection();await reloadDistricts()});
 $('districtFilter').addEventListener('input',renderDistricts);
@@ -41,3 +42,13 @@ click('snapshotDistrict',async()=>output('review',await command('snapshotDistric
 click('snapshotObject',async()=>output('review',await command('snapshotObject',{snapshotDigest:$('snapshot').value,id:$('snapshotId').value})));
 click('archive',async()=>output('review',await command('archiveById',{stageId:$('stageId').value})));
 click('rollback',async()=>output('review',await command('rollbackById',{stageId:$('stageId').value})));
+
+function showBinding(value){$('bindingDigest').value=value.bindingDigest;output('bindingReview',value)}
+click('prepareBinding',async()=>{showBinding(await command('prepareRegistryBinding'));$('confirmBinding').checked=false});
+click('commitBinding',async()=>{if(!$('confirmBinding').checked)throw Error('必须明确确认临时候选公共引用');showBinding(await command('commitRegistryBinding',{bindingDigest:$('bindingDigest').value},true));$('confirmBinding').checked=false});
+click('readBinding',async()=>showBinding(await command('readRegistryBinding',{bindingDigest:$('bindingDigest').value})));
+const bindingQuery=()=>({bindingDigest:$('bindingDigest').value,districtId:$('bindingDistrict').value||$('district').value,side:$('bindingSide').value});
+click('bindingPage',async()=>output('bindingReview',await command('boundRegistryDistrict',bindingQuery())));
+click('bindingReviews',async()=>{const value=await command('boundRegistryReview',bindingQuery());fill('bindingOwnerLink',value.links.map(x=>({label:x.owner+' / '+x.label,value:x.linkId})));output('bindingReview',value)});
+click('bindingReviewRead',async()=>output('bindingReview',await command('boundRegistryReviewRead',{...bindingQuery(),linkId:$('bindingOwnerLink').value})));
+click('bindingRollback',async()=>output('bindingReview',await command('registryRollback',{bindingDigest:$('bindingDigest').value})));

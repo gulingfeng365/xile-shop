@@ -36,6 +36,17 @@
 </section>
 <section>
 <h2>只读旧/新候选、归档与原回退引用</h2>
+<button id="prepareBinding">准备公共候选版本引用（未绑定）</button>
+<label>绑定证据摘要 <input id="bindingDigest"></label>
+<label><input type="checkbox" id="confirmBinding">我明确确认仅推进临时候选公共目录引用，不发布正式地图。</label>
+<button id="commitBinding">确认候选引用 / 同摘要恢复</button>
+<button id="readBinding">只读绑定记录</button>
+<label>候选归档区 <input id="bindingDistrict"></label>
+<label>档案版本 <select id="bindingSide"><option value="candidate">新候选</option><option value="base">原引用</option></select></label>
+<button id="bindingPage">查看精确区页</button><button id="bindingReviews">原 B/E 证据目录（按此版本）</button>
+<label>原owner证据摘要引用 <select id="bindingOwnerLink"></select></label><button id="bindingReviewRead">读取原owner证据</button>
+<button id="bindingRollback">原候选回退引用（不执行）</button>
+<pre id="bindingReview"></pre>
 <label>快照摘要 <input id="snapshot"></label><button id="snapshotDistrict">按当前区查看</button>
 <label>原对象/候选对象ID <input id="snapshotId"></label><button id="snapshotObject">按摘要查看</button>
 <label>原stage ID <input id="stageId"></label><button id="archive">归档</button><button id="rollback">原回退引用（不执行）</button>

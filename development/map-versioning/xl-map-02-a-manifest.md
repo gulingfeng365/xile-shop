@@ -96,3 +96,13 @@ A20补充同量一次性构建独立成本：原R850 22,654对象归档，单独
 实际同量22,654原公开源候选，隔离1个原对象矩形横移候选新版本，原296区中仅1区page manifest变化、295区原页digest及磁盘文件mtime完全不变；原物理owner未被改写。实际独立子进程在SQLite insert后commit前直接退出：原pointer seq0、旧page仍读；另真实事务屏障时旧reader连续10次读取原页，切换后旧页与新页各自精确pin，再让独立新reader进程保持lease与原进程旧reader同时10次旧读，互不混版。独立新reader异常退出保留lease；实际SQLite只读写拒、候选页篡改拒，当前seq仍1。真实HTTP旧页200/304、将旧pin请求新版本409、撤权403；第二次切换后提交子进程直接退出无响应，凭上一外部pin和同请求恢复seq2，异请求拒，同请求幂等，旧回退原页可精确重读。dry-run保留3档历史/活跃与调用者保护草稿，孤立测试blob仅列规划零删除，原正式存储不访问。测试清理整个隔离目录（不含G正在用的另一公开archive）。未触正式数据、签署或部署。
 
 A21全套Native A42/42+原#1250守卫9/9=51/51（含实际Chromium三档），最终候选生命周期目标1/1，真实子进程并发旧新读20次及故障恢复。
+
+第二十二增量：`createCandidateRegistryEditorBridge({directory,lifecycle,journal,resolveOwnerArchive,verifyOwnerArchive,authorize,ownerReviewSource?})` 把原对象stage与全国公共source archive精确候选引用关联。明确两独立SQLite：先有原object journal完整stage/原archive SHA/receipt SHA，再由原owner明确注入完整候选公共archive外部SHA及每个物理对象原kind/id的旧/新recordDigest映射；不复制C/D建筑生成器，不推断施工权。所有实际物理变化区必须等于原stage物理变更集合、视觉区独立不进入公共物理registry；所有声明区都有页，变化区的原全量public refs差异必须恰好等于原物理对象映射（拒绝同区额外对象/未声明区），原source-stop-box几何与原旧快照及实际候选record逐字对照，非stop-box原owner另验。完整候选archive全部区/对象bucket再次独立核验，原owner证据与明确临时权限读前/范围/写前重核。prepare仅写immutable绑定证明（含stage/原对象archive/旧新公开archive/原owner摘要/声明区与变化区/旧新registry pin），未绑定状态可见，无当前指针变化。commit用绑定SHA作为生命周期 requestId 的不可变链前缀、旧外部CAS pin与原证据回检；一次candidate pointer事务仅在全部准备成功后绑定。双库不是一笔物理事务：失败时原对象stage作为未绑定候选历史保留（绝不删除或假称当前），不出现部分区成为当前；提交后响应遗失同原bindingDigest恢复原receipt、不重复推进。生命周期dry-run保留已绑定证据文件及旧archive历史，明确临时范围。
+
+CLI/本机Web新增原候选准备公共引用、明确勾选确认推进候选引用、同摘要重试/历史只读绑定、原/新精确区页、原owner B/E证据目录/读取（精确原registry version）、原回退引用（只读，不执行）。原stage journal、公开候选archive、绑定proof与生命周期链各自有独立pin，刷新恢复原已确认引用，不改正式版本。候选新版若原owner B/E尚未输出同版本证据，拒旧证据而非自动重签旧报告；历史原版本仍可按原owner明确注入读取。没有正式激活、生产发布或正式地图入口。
+
+真实Chromium390px，原A R850两个不同区已有公开建设用地矩形隔离1单位改动+F真实视觉第三不同区，原stage3区/公开物理仅2区变化（不是证明单栋跨区施工）；不完整archive拒、未绑定无法读为当前、未确认/撤权拒、实际SQLite head前故障当前seq0，原stage始终1条；commit后模拟响应失踪当前seq1，同bindingDigest再次明确确认恢复原receipt且仍seq1。绑定SHA 175155262c5fb8d1ac7ac22058a274b991d139794f4d6eb6ea0a9752ffa0a4a0，真实原/新页、原回退、刷新恢复、独立新进程凭精确生命周期pin读绑定receipt与新版原区摘要、dry-run保护绑定文件零删。测试1/1（候选fixture非正式owner审批）。精确B ce88ef325d3fc041bc03b31f152333aa177b7f1b、E 2a5a010291481a9db9f1a8ce1fa2c6e5549a7ceb、D d99d4bcdbc29fa9af97efcc914a4a0e23dd8ad6b、C 07b85999d51ae3f498fbf6e51d827923d4c9d0fe 的原聚合真实fixture另实际Chromium1/1：绑定后原档案YD-BC-01-D01复读B原T0149与E容量原聚合（E1次、B5次、199线路），正式null；切新版后原证据拒且原owner读计数不增加。原证据版本没有偷换，未取得同新版owner输出则未知。所有临时目录测试后清除，非官网/正式数据。
+
+最终精确B/E opt-in 实跑1/1含同bindingDigest响应失踪恢复及journal/lifecycle两个库实际关闭、凭独立外部pins重启后原绑定receipt与原对象回退snapshot精确再读。曾在同时运行三个重载任务时一个单独test进程无断言诊断退出；后串行原套及精确组合复验，不将中断计为通过。
+
+A22最终串行全套Native A43/43+原#1250守卫9/9=52/52（含真实Chromium三档、实际候选绑定与恢复、全量归档），另原B/E精确实际DOM组合1/1。

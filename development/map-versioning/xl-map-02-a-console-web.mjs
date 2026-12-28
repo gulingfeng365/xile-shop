@@ -37,7 +37,7 @@ export async function startCandidateConsoleWeb({controller,authorize,port=0,toke
      const envelope=await boundedJson(req);
      if(!envelope||typeof envelope!=='object'||Array.isArray(envelope)||Object.keys(envelope).sort().join('|')!=='command|confirmed'||typeof envelope.confirmed!=='boolean')return respond(400,{ok:false,error:'Invalid command envelope'});
      const action=envelope.command?.action;
-     if(['stage','retry'].includes(action)&&!envelope.confirmed)return respond(403,{ok:false,error:'Explicit temporary stage confirmation required'});
+     if(['stage','retry','commitRegistryBinding'].includes(action)&&!envelope.confirmed)return respond(403,{ok:false,error:'Explicit temporary stage confirmation required'});
      if(await authorize(req,{phase:'candidate-action',action,confirmed:envelope.confirmed})!==true)return respond(403,{ok:false,error:'Local candidate action denied'});
      const value=await controller.command(envelope.command);
      return respond(200,{ok:true,value});

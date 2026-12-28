@@ -26,7 +26,7 @@ export function journalEditorStore(journal,{getExpectedJournalPin,onCommittedJou
 
 // CLI/GUI controller, with a strict finite command set. No generic HTTP,
 // raw operation, arbitrary URL, activate or mutable legal-rights command.
-export function createCandidateConsole({versions,currentVersion,call,authorizeOwner,listOwnerCandidates,loadOwnerCandidate,ownerReviews=null}={}){
+export function createCandidateConsole({versions,currentVersion,call,authorizeOwner,listOwnerCandidates,loadOwnerCandidate,ownerReviews=null,registryBinding=null}={}){
  if(!Array.isArray(versions)||!versions.length||!id(currentVersion)||typeof call!=='function'||typeof authorizeOwner!=='function'||typeof listOwnerCandidates!=='function'||typeof loadOwnerCandidate!=='function')fail('Explicit candidate console providers required');
  const byKey=new Map();
  for(const v of versions){
@@ -34,10 +34,10 @@ export function createCandidateConsole({versions,currentVersion,call,authorizeOw
    byKey.set(v.key,{key:v.key,pin:checkedPin(v.pin),baseSnapshotDigest:v.baseSnapshotDigest});
  }
  if(!byKey.has(currentVersion))fail('Unknown current candidate version');
- let version=byKey.get(currentVersion),selection=null,selectedObject=null,pending=null,choices=[],receipt=null,retry=null,epoch=0;
+ let version=byKey.get(currentVersion),selection=null,selectedObject=null,pending=null,choices=[],receipt=null,retry=null,binding=null,epoch=0;
  const view=()=>({scope:'isolated-national-candidate-console',version:version.key,readOnly:version.key!==currentVersion,districtId:selection?.districtId??null,
-  object:selectedObject?{kind:selectedObject.kind,id:selectedObject.id}:null,ownerReviewsAvailable:!!ownerReviews,phase:pending?.phase??(receipt?'staged':'idle'),activationEligible:false});
- const invalidate=()=>{epoch++;pending=null;retry=null;receipt=null;choices=[]};
+  object:selectedObject?{kind:selectedObject.kind,id:selectedObject.id}:null,ownerReviewsAvailable:!!ownerReviews,registryBindingAvailable:!!registryBinding,bindingDigest:binding?.bindingDigest??null,bindingStatus:binding?.status??null,phase:pending?.phase??(receipt?'staged':'idle'),activationEligible:false});
+ const invalidate=()=>{epoch++;pending=null;retry=null;receipt=null;binding=null;choices=[]};
  const guard=e=>{if(e!==epoch)fail('Selection changed during request')};
  const req=async(path,{query,body}={})=>{
    const e=epoch,v=version,reply=await call(v.key,{path,query,body});guard(e);
@@ -54,7 +54,9 @@ export function createCandidateConsole({versions,currentVersion,call,authorizeOw
    const keys=Object.keys(cmd).sort().join('|'),allowed={
     versions:'action',selectVersion:'action|key',districts:'action',selectDistrict:'action|districtId',objects:'action|kind|offset',selectObject:'action|id|kind',
     candidates:'action',choose:'action|candidateId|requestId',validate:'action',stage:'action',retry:'action',cancel:'action',receipt:'action',archive:'action',rollback:'action',status:'action',
-    ownerReviews:'action',ownerReview:'action|linkId',snapshotDistrict:'action|snapshotDigest',snapshotObject:'action|id|snapshotDigest',archiveById:'action|stageId',rollbackById:'action|stageId'};
+    ownerReviews:'action',ownerReview:'action|linkId',
+    prepareRegistryBinding:'action',commitRegistryBinding:'action|bindingDigest',readRegistryBinding:'action|bindingDigest',
+    boundRegistryDistrict:'action|bindingDigest|districtId|side',boundRegistryReview:'action|bindingDigest|districtId|side',boundRegistryReviewRead:'action|bindingDigest|districtId|linkId|side',registryRollback:'action|bindingDigest',snapshotDistrict:'action|snapshotDigest',snapshotObject:'action|id|snapshotDigest',archiveById:'action|stageId',rollbackById:'action|stageId'};
    if(!Object.hasOwn(allowed,cmd.action)||allowed[cmd.action]!==keys)fail('Unknown or invalid command');
    switch(cmd.action){
    case 'versions': return {versions:[...byKey.values()].map(v=>({key:v.key,pin:clone(v.pin),current:v.key===currentVersion})),activationEligible:false};
@@ -113,6 +115,26 @@ export function createCandidateConsole({versions,currentVersion,call,authorizeOw
    case 'receipt': if(!receipt)fail('No confirmed receipt');return clone(receipt);
    case 'archive': if(!receipt)fail('No confirmed receipt');return req('/shadow-object/archive',{query:{stageId:receipt.stageId}});
    case 'rollback': if(!receipt)fail('No confirmed receipt');return req('/shadow-object/rollback-reference',{query:{stageId:receipt.stageId}});
+   case 'prepareRegistryBinding': {
+     if(!registryBinding||!receipt||version.key!==currentVersion)fail('Confirmed original stage and binding provider required');
+     binding=await registryBinding.prepare({stageId:receipt.stageId});return clone(binding);
+   }
+   case 'commitRegistryBinding': {
+     if(!registryBinding||version.key!==currentVersion||!sha(cmd.bindingDigest))fail('Exact temporary binding confirmation required');
+     binding=await registryBinding.commit({bindingDigest:cmd.bindingDigest});return clone(binding);
+   }
+   case 'readRegistryBinding': {
+     if(!registryBinding||!sha(cmd.bindingDigest))fail('Exact binding reference required');
+     binding=await registryBinding.read({bindingDigest:cmd.bindingDigest});return clone(binding);
+   }
+   case 'boundRegistryDistrict': case 'boundRegistryReview': case 'boundRegistryReviewRead': {
+     if(!registryBinding||!sha(cmd.bindingDigest)||!id(cmd.districtId)||!['candidate','base'].includes(cmd.side))fail('Exact bound district required');
+     const q={bindingDigest:cmd.bindingDigest,districtId:cmd.districtId,side:cmd.side};
+     return cmd.action==='boundRegistryDistrict'?registryBinding.readDistrict(q):cmd.action==='boundRegistryReview'?registryBinding.readOwnerReviews(q):registryBinding.readOwnerReview({...q,linkId:cmd.linkId});
+   }
+   case 'registryRollback':
+     if(!registryBinding||!sha(cmd.bindingDigest))fail('Exact binding reference required');
+     return registryBinding.rollbackReference({bindingDigest:cmd.bindingDigest});
    case 'ownerReviews':
    case 'ownerReview': {
      if(!selection||!ownerReviews)fail('Select district and injected owner review');
