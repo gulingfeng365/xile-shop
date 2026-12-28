@@ -90,8 +90,12 @@ export function createOriginalPlayerHousingReader({mapReader,readOwnerSnapshot}=
   const scopeReason=title?'original-housing-existing-title':active?'original-housing-existing-lease':roleBlocked?'original-housing-role-blocked':base.options.length===0?'original-housing-no-current-native-quotes':district&&options.length===0?'original-housing-no-native-listing-in-district':null;
   return {authorized:true,scope,query,complete:target===null&&complete,version:await hash([r.version,r.originalMarket.receiptId,rights.ownerReceipt,cityMap.pin,query]),options,intents,scopeReason};
  }
- const reader=createChoiceReader({readSnapshot:collect,readCurrentOption:async q=>{const r=await collect(q,q.id);return r?{authorized:true,option:r.options.find(o=>o.id===q.id)}:null}},C);
- return Object.freeze({reader,async prepareOriginalIntent(q,auth){
+ const current=async q=>{const r=await collect(q,q.id);return r?{authorized:true,option:r.options.find(o=>o.id===q.id)}:null};
+ const reader=createChoiceReader({readSnapshot:collect,readCurrentOption:current},C);
+ return Object.freeze({reader,
+  async readHousingSnapshot(q,auth){if(auth!==authority)return null;const r=await collect(q);if(!r)return null;const {intents,...out}=r;return out},
+  readHousingOption:(q,auth)=>auth===authority?current(q):null,
+  async prepareOriginalIntent(q,auth){
   if(auth!==authority||!key(q?.id)||!key(q.version))return {ok:false,readyToConfirm:false};
   const r=await collect(q,q.id),x=r?.intents.get(q.id);
   if(!x||x.version!==q.version)return {ok:false,readyToConfirm:false};
@@ -99,4 +103,29 @@ export function createOriginalPlayerHousingReader({mapReader,readOwnerSnapshot}=
   // and price CAS. This is an exact read-only proposal, not a transaction.
   return {ok:true,readyToConfirm:true,review:{id:x.id,version:x.version,quoteDigest:x.quoteDigest,operation:x.operation},originalCommand:{type:'homeMarket',op:x.operation,unit:x.unit,price:x.price,revision:x.revision},requiresOriginalRoleScope:true,authorizesWrite:false};
  }});
+}
+
+// Guard-relevant same-role nationwide native housing frame, never a new
+// title/lease store. Independent original rights proofs are not inferred
+// from a public building or even a current original native price.
+const pick=(x,fields)=>Object.fromEntries(fields.filter(k=>x?.[k]!==undefined).map(k=>[k,x[k]]));
+const contextFields=['epochId','worldVersion','worldMs','actorScope','motionMs','clockRevision'];
+const contextSame=(a,b)=>!!a&&!!b&&contextFields.every(k=>a[k]===b[k]);
+export async function projectOriginalNationalHousingFrame(frame,authority){
+ if(authority!==playerHousingAuthority||frame?.source!=='original-authenticated-national-native-housing-frame-v1'||frame.authorized!==true||!key(frame.actorId)||!key(frame.context?.actorScope)||!key(frame.ownerReceipt)||!key(frame.version)||!nat(frame.expiresAt)||frame.expiresAt<=frame.context.worldMs||!Array.isArray(frame.rightsByCity)||frame.rightsByCity.length>63)return null;
+ const p=frame.packet,me=p?.me,market=frame.originalMarket,role=frame.role,c=pick(frame.context,contextFields);
+ if(!me||p.now!==c.worldMs||!nat(p.tick)||!marketValid(p.homeMarket)||p.homeMarket.revision!==(me.homeRevision??0)||market?.source!=='original-homeMarketView-owner-v1'||market.authorityVerified!==true||!contextSame(market.context,c)||market.actorId!==frame.actorId||market.tick!==p.tick||!key(market.receiptId)||!marketValid(market.view)||!eq(market.view,p.homeMarket)||role?.authorityVerified!==true||role.sessionVerified!==true||role.actorScope!==c.actorScope)return null;
+ const mode=role.kind==='isolated-native-preview'&&p.preview===true&&role.originalActorId===frame.actorId?'isolated-original-native':role.kind==='formal-original-role'&&p.preview===false&&key(role.cid)&&nat(role.generation)&&role.generation>0&&me.cid===role.cid&&me.generation===role.generation?'formal-rights-owner-reviewed':null;
+ if(!mode||me.lease&&(!nat(me.lease.until)||!nat(me.lease.unit))||me.homeTitle&&!nat(me.homeTitle.unit)||((me.lease?.until>p.tick||me.homeTitle)&&market.view.quotes.length))return null;
+ const quoted=new Set(market.view.quotes.map(q=>q[0])),rightsByCity=[],seen=new Set();
+ for(const x of frame.rightsByCity){
+  const city=x?.city,listed=new Set(catalogue.cities[city]?.listings.map(r=>r[0])??[]);
+  if(!listed.size||seen.has(city)||x.authorityVerified!==true||!contextSame(x.context,c)||x.actorId!==frame.actorId||x.tick!==p.tick||x.mode!==mode||x.marketReceipt!==market.receiptId||!key(x.ownerReceipt)||!Array.isArray(x.verifiedAvailableUnits)||!Array.isArray(x.verifiedDeniedUnits)||[...x.verifiedAvailableUnits,...x.verifiedDeniedUnits].some(u=>!listed.has(u))||x.verifiedAvailableUnits.some(u=>!quoted.has(u))||new Set([...x.verifiedAvailableUnits,...x.verifiedDeniedUnits]).size!==x.verifiedAvailableUnits.length+x.verifiedDeniedUnits.length)return null;
+  seen.add(city);rightsByCity.push({...pick(x,['authorityVerified','actorId','city','tick','mode','marketReceipt','ownerReceipt','complete']),context:c,verifiedAvailableUnits:[...x.verifiedAvailableUnits].sort((a,b)=>a-b),verifiedDeniedUnits:[...x.verifiedDeniedUnits].sort((a,b)=>a-b)});
+ }
+ const view={quotes:market.view.quotes.map(q=>[...q]),revision:market.view.revision,term:market.view.term,sale:market.view.sale?pick(market.view.sale,['unit','serial','price']):null};
+ const reduced=structuredClone({...pick(frame,['authorized','source','actorId','ownerReceipt','version','expiresAt']),context:c,
+  packet:{...pick(p,['now','tick','preview']),homeMarket:view,account:pick(p.account,['deposit','frozen']),me:{...pick(me,['cid','generation','homeRevision','suspended']),lease:me.lease?pick(me.lease,['unit','until']):null,homeTitle:me.homeTitle?pick(me.homeTitle,['unit']):null,incident:!!me.incident,armory:{case:pick(me.armory?.case,['stage'])}}},
+  role:pick(role,['kind','authorityVerified','sessionVerified','actorScope','originalActorId','cid','generation']),originalMarket:{...pick(market,['source','authorityVerified','actorId','tick','receiptId','complete']),context:c,view},rightsByCity:rightsByCity.sort((a,b)=>a.city-b.city)});
+ return {frame:reduced,digest:await hash(reduced)};
 }
