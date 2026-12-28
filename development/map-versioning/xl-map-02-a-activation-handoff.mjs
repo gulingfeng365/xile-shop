@@ -16,6 +16,14 @@ function requirement(authority,scope,edits){
  return {...value,requirementId:hash(value)};
 }
 function blocker(code,details={}){return {code,...details}}
+function upstreamSummary(value){
+ if(!value||typeof value.release!=='string'||value.release.length>40||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(value.deploymentId??'')||
+ !/^[a-f0-9]{7,20}$/.test(value.workerShaPrefix??'')||!Number.isSafeInteger(value.moduleCount)||value.moduleCount<1||!Number.isSafeInteger(value.bindingCount)||value.bindingCount<1||
+ value.reportedSignedAssets!==66||value.trafficPercent!==100)return null;
+ return {release:value.release,deploymentId:value.deploymentId,workerShaPrefix:value.workerShaPrefix,moduleCount:value.moduleCount,bindingCount:value.bindingCount,
+ reportedSignedAssets:value.reportedSignedAssets,trafficPercent:value.trafficPercent,scope:'upstream-owner-public-release-receipt-only',actualCandidateArtifactVerified:false,formalCandidateApproval:false};
+}
+
 export function createMapActivationHandoff({journal,lifecycle,registryBinding=null,readArchivePin,classifyPhysicalOwner,readAuthorityReceipts,verifyAuthorityReceipt,readPriorOwnerEvidence=()=>[],
  readArtifactEvidence=()=>null,verifyArtifactAuthority=()=>false,readIntegrationBaseline=()=>null,authorize}={}){
  if(!journal||!lifecycle||[readArchivePin,classifyPhysicalOwner,readAuthorityReceipts,verifyAuthorityReceipt,readPriorOwnerEvidence,readArtifactEvidence,verifyArtifactAuthority,readIntegrationBaseline,authorize].some(f=>typeof f!=='function'))
@@ -86,7 +94,7 @@ export function createMapActivationHandoff({journal,lifecycle,registryBinding=nu
     bindingStatus:binding?.status??(physical.length?'unbound-physical-candidate':'visual-only-no-public-geometry-change')};
   let integration=null;try{integration=await readIntegrationBaseline()}catch{}
   const integrationBaseline=integration&&/^[a-f0-9]{40}$/.test(integration.revision)&&typeof integration.release==='string'&&integration.release.length<=40?
-    {revision:integration.revision,release:integration.release,workerSha:sha(integration.workerSha)?integration.workerSha:null}:null;
+    {revision:integration.revision,release:integration.release,workerSha:sha(integration.workerSha)?integration.workerSha:null,observedUpstreamRelease:upstreamSummary(integration.upstreamReceipt)}:null;
   if(!integrationBaseline)blockers.push(blocker('current-formal-integration-baseline-unavailable'));
   else if(integrationBaseline.revision!==originalPin?.revision)blockers.push(blocker('candidate-source-baseline-differs-from-current-integration',
      {candidateSourceRevision:originalPin?.revision??null,currentIntegrationRevision:integrationBaseline.revision}));
@@ -152,7 +160,7 @@ export function createMapActivationHandoff({journal,lifecycle,registryBinding=nu
   if(lifecycle.currentPointer().lifecyclePin!==current.lifecyclePin)blockers.push(blocker('candidate-pointer-changed-during-review'));
   let integrationAfter=null;try{integrationAfter=await readIntegrationBaseline()}catch{}
   if((integrationAfter?.revision??null)!==(integrationBaseline?.revision??null)||(integrationAfter?.release??null)!==(integrationBaseline?.release??null)||
-    (sha(integrationAfter?.workerSha)?integrationAfter.workerSha:null)!==(integrationBaseline?.workerSha??null))blockers.push(blocker('formal-integration-baseline-changed-during-review'));
+    (sha(integrationAfter?.workerSha)?integrationAfter.workerSha:null)!==(integrationBaseline?.workerSha??null)||!same(upstreamSummary(integrationAfter?.upstreamReceipt),integrationBaseline?.observedUpstreamRelease??null))blockers.push(blocker('formal-integration-baseline-changed-during-review'));
   const report={schema:'xl-map-02-candidate-activation-handoff-v1',scope,scopePinDigest,requirements,receipts,priorCandidateEvidence,
     artifact:{ok:artifact.ok,disposition:artifact.disposition,reviewedIntegrationRevision:artifact.ok?integrationBaseline?.revision??null:null,candidateSourceRevision:originalPin?.revision??null,parentWorkerSha:artifact.ok?integrationBaseline?.workerSha??null:null,parentManifestSha256:artifact.parentManifestSha256??null,
       candidateManifestSha256:artifact.candidateManifestSha256??null,reviewedDeltaDigest:artifact.reviewedDeltaDigest??null,signedAssetPinsDigest:artifact.signedAssetPinsDigest??null,verifiedSignedAssets:artifact.verifiedSignedAssets??0},

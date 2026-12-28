@@ -37,6 +37,18 @@ function boundaryView(g){
 const publicPinForScope=scope=>scope?.pin;
 function checkedPin(p){return p&&id(p.world)&&id(p.revision)&&sha(p.manifestDigest)&&sha(p.registryDigest)}
 const mapPinMatches=(q,p)=>q?.sourceRevision===p.revision&&q.manifestDigest===p.manifestDigest;
+export {geometryKm as displaySpatialGeometry};
+export async function readExactSpatialBoundary({pin:p,districtId,readMapManifest,readMapShard,scope}={}){
+ if(!checkedPin(p)||!id(districtId))fail('Exact source boundary pin required');
+ const m=await readMapManifest({world:p.world,revision:p.revision,manifestDigest:p.manifestDigest,districtId},scope);
+ if(m?.scope!=='candidate-admin-index-only'||m.world!==p.world||!mapPinMatches(m.pin,p)||m.districtId!==districtId||m.shards?.length!==1)fail('Wrong selected district source index');
+ const shard=m.shards[0];
+ if(shard.shardId!==districtId||shard.districtId!==districtId||!sha(shard.digest)||!sha(shard.geometryRevision))fail('Invalid source shard reference');
+ const payload=await readMapShard({world:p.world,revision:p.revision,manifestDigest:p.manifestDigest,shardId:shard.shardId,digest:shard.digest},scope);
+ if(!payload||payload.districtId!==districtId||payload.cityId!==shard.cityId||hash(payload)!==shard.digest||hash(payload.boundary)!==shard.geometryRevision)fail('Corrupt source district shard');
+ return {districtId,cityId:shard.cityId,stateId:shard.stateId,shardDigest:shard.digest,boundaryGeometryRevision:shard.geometryRevision,
+  candidateBoundaryM2:measurePolygon(payload.boundary,{unitsPerMetre:.001}),...boundaryView(payload.boundary)};
+}
 export function createSpatialReviewSource({readRegistry,readMapManifest,readMapShard,authorize,readIntegrationBaseline=()=>null}={}){
  if([readRegistry,readMapManifest,readMapShard,authorize,readIntegrationBaseline].some(f=>typeof f!=='function'))fail('Explicit spatial source readers and permission required');
  const permitted=async(scope,action,extra={})=>{if(await authorize({version:scope.version,pin:scope.pin,districtId:scope.districtId??null,action,...extra})!==true)fail('Original spatial review permission denied')};
@@ -68,13 +80,8 @@ export function createSpatialReviewSource({readRegistry,readMapManifest,readMapS
    if(!id(scope?.districtId)||!KINDS.includes(kind)||!Number.isSafeInteger(offset)||offset<0||!Number.isSafeInteger(limit)||limit<1||limit>100)fail('Explicit district/kind and bounded source page required');
    await permitted(scope,'district',{kind,phase:'before-read'});
    const registry=await getRegistry(scope),p=registry.pin(),districtId=scope.districtId;
-   const m=await readMapManifest({world:p.world,revision:p.revision,manifestDigest:p.manifestDigest,districtId},scope);
-   if(m?.scope!=='candidate-admin-index-only'||m.world!==p.world||!mapPinMatches(m.pin,p)||m.districtId!==districtId||m.shards?.length!==1)fail('Wrong selected district source index');
-   const shard=m.shards[0];
-   if(shard.shardId!==districtId||shard.districtId!==districtId||!sha(shard.digest)||!sha(shard.geometryRevision))fail('Invalid source shard reference');
-   const payload=await readMapShard({world:p.world,revision:p.revision,manifestDigest:p.manifestDigest,shardId:shard.shardId,digest:shard.digest},scope);
-   if(!payload||payload.districtId!==districtId||payload.cityId!==shard.cityId||hash(payload)!==shard.digest||hash(payload.boundary)!==shard.geometryRevision)fail('Corrupt source district shard');
-   const boundary=boundaryView(payload.boundary),candidateBoundaryM2=measurePolygon(payload.boundary,{unitsPerMetre:.001}),districtPin=registry.readDistrictPin({...p,districtId});
+   const boundary=await readExactSpatialBoundary({pin:p,districtId,readMapManifest,readMapShard,scope});
+   const districtPin=registry.readDistrictPin({...p,districtId});
    if(!districtPin||!sha(districtPin.districtDigest))fail('Missing public source district content pin');
    const page=registry.readDistrict({...p,districtId,kind,offset,limit,expectedDistrictDigest:districtPin.districtDigest});
    if(!page||page.districtDigest!==districtPin.districtDigest||page.registryDigest!==p.registryDigest||page.districtId!==districtId||page.offset!==offset||page.limit!==limit||page.records.length>limit)fail('Invalid public source page');
@@ -92,7 +99,7 @@ export function createSpatialReviewSource({readRegistry,readMapManifest,readMapS
      if(hash(o.geometry)!==o.geometryRevision)fail('Wrong original object geometry digest');
      coordinateNumbers+=numCount(o.geometry.coordinates);if(coordinateNumbers>200000)fail('Original geometry page exceeds display budget; request a smaller page');
      const view=geometryKm(o.geometry);
-     const sourceRectangleM2=o.geometry.type==='Rectangle'?view.coordinates[2]*view.coordinates[3]*1e6:null;
+     const sourceRectangleM2=o.geometry.type==='Rectangle'?(o.geometry.frame==='world-units'?o.geometry.coordinates[2]*o.geometry.coordinates[3]/576:o.geometry.coordinates[2]*o.geometry.coordinates[3]*1e6):null;
      features.push({id:o.id,kind:o.kind,category:o.category,recordDigest:o.recordDigest,geometryRevision:o.geometryRevision,
        districtIds:o.districtIds,sourceFrame:o.geometry.frame,geometryKm:view,sourceRectangleM2,
        areaScope:sourceRectangleM2===null?null:o.kind==='development-site'?'original-stop-box-only-not-cadastral-footprint':'original-source-rectangle-only-not-floor-area',
@@ -100,8 +107,7 @@ export function createSpatialReviewSource({readRegistry,readMapManifest,readMapS
    }
    await permitted(scope,'district',{kind,phase:'after-read'});
    await getRegistry(scope);
-   return {scope:'district-source-spatial-review-only',pin:p,districtId,cityId:shard.cityId,stateId:shard.stateId,
-      shardDigest:shard.digest,boundaryGeometryRevision:shard.geometryRevision,candidateBoundaryM2,districtDigest:districtPin.districtDigest,
+   return {scope:'district-source-spatial-review-only',pin:p,districtId,districtDigest:districtPin.districtDigest,
       sourceFrame:'XL-KM-SE-1',worldUnitsPerKm:SCALE,...boundary,kind,offset,limit,total:page.total,nextOffset:page.nextOffset,
       features,unresolved,activationEligible:false,formalGeometryVerified:false,sourceCompleteness:false};
   }

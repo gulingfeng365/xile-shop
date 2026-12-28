@@ -30,7 +30,7 @@ function build(report){
  const signedInventory=inventory.map(path=>({path,inventorySource:'historical-R850-path-list-only',
    currentRawSha256:null,currentGzipSha256:null,status:artifact.ok&&artifact.verifiedSignedAssets===66?'external-guard-verified-current-pins-not-embedded':'awaiting-current-publisher-pin'}));
  const publisherRequest={holder:'publisher',currentIntegrationRevision:formalBaseline?.revision??null,currentIntegrationRelease:formalBaseline?.release??null,
-   candidateSourceRevision:registry.parentRegistryPin?.revision??null,currentWorkerSha256:formalBaseline?.workerSha??null,
+   candidateSourceRevision:registry.parentRegistryPin?.revision??null,currentWorkerSha256:formalBaseline?.workerSha??null,observedUpstreamRelease:formalBaseline?.observedUpstreamRelease??null,
    parentArtifactManifestSha256:artifact.parentManifestSha256,candidateArtifactManifestSha256:artifact.candidateManifestSha256,
    reviewedDeltaDigest:artifact.reviewedDeltaDigest??null,signed66CurrentPinSetDigest:artifact.signedAssetPinsDigest??null,
    verifiedSignedAssetCount:artifact.verifiedSignedAssets,artifactDisposition:artifact.disposition,

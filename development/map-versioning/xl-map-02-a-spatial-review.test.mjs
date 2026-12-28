@@ -11,7 +11,7 @@ import {createPublicRegistryHttpHandler} from './xl-map-02-a-registry-http.mjs';
 import {createCandidateConsole} from './xl-map-02-a-console.mjs';
 import {startCandidateConsoleWeb} from './xl-map-02-a-console-web.mjs';
 const require=createRequire(import.meta.url);
-const currentIntegration={release:'R856',revision:'e65369f831ff8a6812c13ef70aa47361d025926c'};
+const currentIntegration={release:'R858',revision:'8932b1c4d2c1262f0ced25bbff9442037e2c5046'};
 const actualArchive=process.env.XL_MAP_A_SPATIAL_ARCHIVE?JSON.parse(process.env.XL_MAP_A_SPATIAL_ARCHIVE):null;
 test('national actual public source spatial index and exact district/geometry/pin/permission through real Chromium',async t=>{
  const {chromium}=require('playwright'),executablePath=process.env.CHROMIUM_PATH??(fs.existsSync('/usr/lib/chromium/chromium')?'/usr/lib/chromium/chromium':chromium.executablePath());
@@ -30,7 +30,7 @@ test('national actual public source spatial index and exact district/geometry/pi
    allowed=false;await assert.rejects(spatial.index(fullScope),/permission/);assert.equal(registryReads,0);assert.equal(mapReads,0);
    allowed=true;const index=await spatial.index(fullScope);
    assert.equal(index.districtCount,296);assert.equal(index.cityCount,63);assert.equal(index.stateCount,12);
-   assert.equal(index.sourceFrame,'XL-KM-SE-1');assert.equal(index.integrationBaseline.release,'R856');assert.equal(index.pin.revision,manifest.sourceRevision);assert.equal(shardReads,0);
+   assert.equal(index.sourceFrame,'XL-KM-SE-1');assert.equal(index.integrationBaseline.release,'R858');assert.equal(index.pin.revision,manifest.sourceRevision);assert.equal(shardReads,0);
    const bad={...fullScope,pin:{...pin,registryDigest:'f'.repeat(64)}};const beforeMaps=mapReads;await assert.rejects(spatial.index(bad),/Stale/);assert.equal(mapReads,beforeMaps);
    let projectedDistricts=0,districtsWithSourceSample=0;
    for(const d of index.districts){
@@ -70,7 +70,7 @@ test('national actual public source spatial index and exact district/geometry/pi
      const errors=[];page.on('pageerror',e=>errors.push(e.message));
      await page.goto(web.origin);await page.locator('#token').fill(web.token);
      const done=async id=>{await page.locator('#'+id).click();await page.waitForFunction(id=>document.querySelector('#status').textContent==='完成：'+id,id)};
-     await done('connect');await done('spatialIndex');assert.match(await page.locator('#spatialIndexSummary').textContent(),/12 州 \/ 63 市 \/ 296 区/);assert.match(await page.locator('#spatialIndexSummary').textContent(),/R856/);
+     await done('connect');await done('spatialIndex');assert.match(await page.locator('#spatialIndexSummary').textContent(),/12 州 \/ 63 市 \/ 296 区/);assert.match(await page.locator('#spatialIndexSummary').textContent(),/R858/);
      await page.locator('#districtFilter').fill(districtId);await page.locator('#district').selectOption(districtId);await done('districtSelect');
      await page.locator('#spatialKind').selectOption(kind);await page.locator('#spatialLimit').fill('100');await done('spatialLoad');
      for(let at=0;at<offset;at+=100)await done('spatialNext');

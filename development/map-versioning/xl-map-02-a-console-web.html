@@ -24,6 +24,14 @@
 <p id="spatialMeta"></p><button id="spatialZoomObject">缩放至选中原对象</button><button id="spatialZoomIn">放大</button><button id="spatialZoomOut">缩小</button><button id="spatialReset">回到全区</button><p id="spatialScale"></p><svg id="spatialGraph" role="group" aria-label="原行政区与公开源几何" viewBox="0 0 1 1"></svg>
 <p>蓝/橙标记用于选取，不等于实际占地或楼面，线条仅原source，不证明道路运营、权利或合法建造。图示样本不等于所有建筑。</p>
 <pre id="spatialObject"></pre>
+<h3>原/新公开候选精确叠层（未放置，非正式）</h3>
+<label>绑定SHA <input id="overlayBinding"></label><label>原对象类别 <select id="overlayKind"><option>building</option><option>development-site</option></select></label>
+<label>原公开对象ID <input id="overlayId"></label><button id="overlayBound">读取已绑定原/新候选</button>
+<button id="overlaySummary">原C区级缺口汇总（不含私室/原编号）</button><button id="overlayOwnerList">读取原owner未放置候选</button>
+<label>原owner候选 <select id="overlayOwnerId"></select></label><button id="overlayOwner">读取原组件/外廓备选</button>
+<button id="overlayBase">只看原几何</button><button id="overlayCandidate">只看候选</button><button id="overlayBoth">原/新叠加</button><button id="overlayWithdraw">撤回显示（不删候选记录）</button>
+<p id="overlayMeta"></p><p>蓝色为原公开矩形；橙色虚线为未放置候选外廓或原owner组件；绿点为已核原公开门。组件不代表已核合法地块并集。</p><svg id="overlayGraph" role="group" aria-label="原公开对象与未放置候选叠层" viewBox="0 0 1 1"></svg>
+<pre id="overlayDetail"></pre>
 </details>
 <label>类别 <select id="kind"><option>development-site</option><option>building</option><option>public-entrance</option><option>road-segment</option><option>bus-stop</option><option>metro-station</option><option>rail-station</option><option>airport-terminal</option><option>bus-curb</option><option>admin-district</option></select></label>
 <button id="listObjects">按区读取</button><button id="nextPage">下一页</button>

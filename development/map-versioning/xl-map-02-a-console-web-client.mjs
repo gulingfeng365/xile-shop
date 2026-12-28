@@ -1,5 +1,5 @@
 const $=id=>document.getElementById(id);
-let districts=[],nextOffset=null,busy=false,connected=false,lastHandoff=null,spatialNextOffset=null,spatialSelected=null,spatialFullBox=null,spatialCurrentBox=null;
+let districts=[],nextOffset=null,busy=false,connected=false,lastHandoff=null,spatialNextOffset=null,spatialSelected=null,spatialFullBox=null,spatialCurrentBox=null,overlayCurrent=null;
 const status=s=>{$('status').textContent=s};
 const output=(id,value)=>{$(id).textContent=JSON.stringify(value,null,2)};
 const option=(text,value)=>{const o=document.createElement('option');o.textContent=text;o.value=value;return o};
@@ -16,11 +16,11 @@ function click(id,fn){$(id).addEventListener('click',async()=>{if(busy)return;bu
  catch(e){status('拒绝 / 未完成：'+e.message)}finally{busy=false}})}
 function showReceipt(r){$('handoffStage').value=r.stageId;$('stageId').value=r.stageId;$('snapshot').value=r.candidateSnapshotDigest;output('candidatePlan',r)}
 async function reloadDistricts(){districts=(await command('districts')).districts;renderDistricts()}
-function clearSelection(){ $('spatialGraph').replaceChildren();$('spatialMeta').textContent='';$('spatialObject').textContent='';spatialNextOffset=null;spatialSelected=null;spatialFullBox=null;spatialCurrentBox=null;$('spatialScale').textContent='';fill('object',[]);fill('candidate',[]);fill('ownerReviewLink',[]);$('ownerReview').textContent='';$('source').textContent='';$('candidatePlan').textContent='';$('confirm').checked=false}
+function clearSelection(){ clearOverlay();fill('overlayOwnerId',[]); $('spatialGraph').replaceChildren();$('spatialMeta').textContent='';$('spatialObject').textContent='';spatialNextOffset=null;spatialSelected=null;spatialFullBox=null;spatialCurrentBox=null;$('spatialScale').textContent='';fill('object',[]);fill('candidate',[]);fill('ownerReviewLink',[]);$('ownerReview').textContent='';$('source').textContent='';$('candidatePlan').textContent='';$('confirm').checked=false}
 click('connect',async()=>{
  const versions=await command('versions');const view=await command('status');connected=true;
  fill('version',versions.versions.map(r=>({label:r.key+(r.current?'（当前）':'（只读）'),value:r.key})));
- $('version').value=view.version;for(const k of ['prepareBinding','commitBinding','readBinding','bindingPage','bindingReviews','bindingReviewRead','bindingRollback'])$(k).disabled=!view.registryBindingAvailable;for(const k of ['handoffPointer','handoffReport','handoffExport'])$(k).disabled=!view.activationHandoffAvailable;for(const k of ['packageCreate','packageRead','packageCompare','packageExport'])$(k).disabled=!view.handoffPackagesAvailable;for(const k of ['spatialIndex','spatialLoad','spatialNext','spatialZoomObject','spatialZoomIn','spatialZoomOut','spatialReset'])$(k).disabled=!view.spatialReviewAvailable;$('listReviews').disabled=!view.ownerReviewsAvailable;$('readReview').disabled=!view.ownerReviewsAvailable;await reloadDistricts();
+ $('version').value=view.version;for(const k of ['prepareBinding','commitBinding','readBinding','bindingPage','bindingReviews','bindingReviewRead','bindingRollback'])$(k).disabled=!view.registryBindingAvailable;for(const k of ['handoffPointer','handoffReport','handoffExport'])$(k).disabled=!view.activationHandoffAvailable;for(const k of ['packageCreate','packageRead','packageCompare','packageExport'])$(k).disabled=!view.handoffPackagesAvailable;for(const k of ['spatialIndex','spatialLoad','spatialNext','spatialZoomObject','spatialZoomIn','spatialZoomOut','spatialReset'])$(k).disabled=!view.spatialReviewAvailable;for(const k of ['overlayBound','overlaySummary','overlayOwnerList','overlayOwner','overlayBase','overlayCandidate','overlayBoth','overlayWithdraw'])$(k).disabled=!view.spatialComparisonAvailable;$('listReviews').disabled=!view.ownerReviewsAvailable;$('readReview').disabled=!view.ownerReviewsAvailable;await reloadDistricts();
  if(view.districtId)$('district').value=view.districtId;
  if(view.phase==='staged')showReceipt(await command('receipt'));
  if(view.bindingDigest){$('bindingDigest').value=view.bindingDigest;output('bindingReview',await command('readRegistryBinding',{bindingDigest:view.bindingDigest}));}
@@ -43,7 +43,7 @@ click('snapshotObject',async()=>output('review',await command('snapshotObject',{
 click('archive',async()=>output('review',await command('archiveById',{stageId:$('stageId').value})));
 click('rollback',async()=>output('review',await command('rollbackById',{stageId:$('stageId').value})));
 
-function showBinding(value){$('handoffBinding').value=value.bindingDigest;if(value.receipt)$('handoffPin').value=value.receipt.lifecyclePin;$('bindingDigest').value=value.bindingDigest;output('bindingReview',value)}
+function showBinding(value){$('overlayBinding').value=value.bindingDigest;$('handoffBinding').value=value.bindingDigest;if(value.receipt)$('handoffPin').value=value.receipt.lifecyclePin;$('bindingDigest').value=value.bindingDigest;output('bindingReview',value)}
 click('prepareBinding',async()=>{showBinding(await command('prepareRegistryBinding'));$('confirmBinding').checked=false});
 click('commitBinding',async()=>{if(!$('confirmBinding').checked)throw Error('必须明确确认临时候选公共引用');showBinding(await command('commitRegistryBinding',{bindingDigest:$('bindingDigest').value},true));$('confirmBinding').checked=false});
 click('readBinding',async()=>showBinding(await command('readRegistryBinding',{bindingDigest:$('bindingDigest').value})));
@@ -80,7 +80,7 @@ function showPackage(value){
  const nodes=rows.map(r=>{const tr=document.createElement('tr');for(const x of r){const td=document.createElement('td');td.textContent=x;tr.appendChild(td)}return tr});
  $('packageRows').replaceChildren(...nodes);
  const p=value.publisherRequest;
- $('packagePublisherSummary').textContent='当前正式整合版本 '+(p.currentIntegrationRelease??'未知')+' / '+(p.currentIntegrationRevision??'未知')+'；当期 worker SHA '+(p.currentWorkerSha256??'待原发布方提供')+'；实际签署已核 '+p.verifiedSignedAssetCount+' / 66；制品 '+p.artifactDisposition;
+ $('packagePublisherSummary').textContent='当前正式整合版本 '+(p.currentIntegrationRelease??'未知')+' / '+(p.currentIntegrationRevision??'未知')+'；当期 worker SHA '+(p.currentWorkerSha256??'待原发布方提供')+'；实际签署已核 '+p.verifiedSignedAssetCount+' / 66；制品 '+p.artifactDisposition+(p.observedUpstreamRelease?'；已观察上游'+p.observedUpstreamRelease.release+'公开部署回执，worker缩写 '+p.observedUpstreamRelease.workerShaPrefix+'（非当前完整pin、非A候选批准）':'');
  $('packageBlockers').replaceChildren(...value.visibleBlockers.map(x=>{const li=document.createElement('li');li.textContent=(authorityLabel[x.authority]??x.authority??'版本/制品')+'：'+x.code;return li}));
  output('packagePublisher',{publisherRequest:p,visibleBlockers:value.visibleBlockers});
  $('packageInventory').replaceChildren(...value.signedInventory.map(x=>{const li=document.createElement('li');li.textContent=x.path+' · '+x.status;return li}));
@@ -115,7 +115,7 @@ function setSpatialBox(box){
 }
 function selectSpatial(f,group){
  for(const g of $('spatialGraph').querySelectorAll('.spatial-feature'))g.removeAttribute('data-selected');
- spatialSelected=f;group.setAttribute('data-selected','true');output('spatialObject',f);
+ spatialSelected=f;$('overlayId').value=f.id;if(['building','development-site'].includes(f.kind))$('overlayKind').value=f.kind;group.setAttribute('data-selected','true');output('spatialObject',f);
 }
 function renderSpatial(value){
  const graph=$('spatialGraph'),[minX,minY,maxX,maxY]=value.extentKm,span=Math.max(maxX-minX,maxY-minY),pad=span*.04,radius=span*.005;
@@ -152,3 +152,36 @@ function scaleSpatial(ratio){if(!spatialCurrentBox)throw Error('先读取原区�
  if(Math.max(nw,nh)>Math.max(spatialFullBox[2],spatialFullBox[3])*5||Math.min(nw,nh)<.0001)throw Error('已达显示缩放上限');
  setSpatialBox([x+(w-nw)/2,y+(h-nh)/2,nw,nh])}
 click('spatialZoomIn',async()=>scaleSpatial(.5));click('spatialZoomOut',async()=>scaleSpatial(2));
+
+function clearOverlay(){overlayCurrent=null;$('overlayGraph').replaceChildren();$('overlayMeta').textContent='';$('overlayDetail').textContent=''}
+function renderOverlay(value){
+ const graph=$('overlayGraph'),old=value.original?.geometryKm??null,next=value.candidate?.geometryKm??null,extents=[old,next].filter(Boolean).map(geoExtent);
+ if(!extents.length)throw Error('原候选未提供几何');
+ const minX=Math.min(...extents.map(x=>x[0])),minY=Math.min(...extents.map(x=>x[1])),maxX=Math.max(...extents.map(x=>x[2])),maxY=Math.max(...extents.map(x=>x[3]));
+ const span=Math.max(maxX-minX,maxY-minY,.03),pad=span*.7,radius=span*.018;
+ graph.setAttribute('viewBox',[minX-pad,minY-pad,maxX-minX+2*pad,maxY-minY+2*pad].join(' '));graph.replaceChildren(makeShape(value.originalBoundary,'spatial-boundary',radius));
+ const a=svgEl('g',{id:'overlayBaseLayer'}),b=svgEl('g',{id:'overlayCandidateLayer'});
+ if(old)a.appendChild(makeShape(old,'overlay-original',radius));
+ if(next){
+   if(value.candidate.geometryScope==='owner-components-not-verified-union'&&next.type==='MultiPolygon'){
+     next.coordinates.forEach((coords,i)=>{const el=makeShape({...next,type:'Polygon',coordinates:coords},'overlay-candidate',radius);el.setAttribute('data-component-index',String(i));b.appendChild(el)});
+   }else b.appendChild(makeShape(next,'overlay-candidate',radius));
+ }
+ graph.append(a,b);
+ if(value.originalDoor)graph.append(svgEl('circle',{cx:value.originalDoor.pointKm[0],cy:value.originalDoor.pointKm[1],r:radius,class:'overlay-door'}));
+ overlayCurrent=value;
+ const oldArea=value.original?.sourceRectangleM2,newArea=value.candidate?.sourceRectangleM2??value.ownerSuppliedCandidateAreaM2??null;
+ $('overlayMeta').textContent='原 '+(oldArea===null||oldArea===undefined?'未知':oldArea.toFixed(3)+'㎡')+' / 候选 '+(newArea===null?'未提供真实外廓':newArea.toFixed(3)+'㎡')+
+  '；仅原矩形或原owner组件面积，非正式地块/楼面；'+value.placement+(value.currentCandidateReference===false?'；历史只读':'')+'；正式导航未改变';
+ output('overlayDetail',value);
+}
+async function overlayCommand(action,params){try{renderOverlay(await command(action,params))}catch(e){clearOverlay();throw e}}
+click('overlayBound',async()=>overlayCommand('spatialBoundComparison',{bindingDigest:$('overlayBinding').value,kind:$('overlayKind').value,id:$('overlayId').value}));
+click('overlaySummary',async()=>output('overlayDetail',await command('spatialOwnerSummary')));
+click('overlayOwnerList',async()=>{const r=await command('spatialOwnerList');fill('overlayOwnerId',r.links.map(x=>({label:x.owner+' / '+x.sourceId+' / '+x.candidateId,value:x.candidateId})));output('overlayDetail',r)});
+click('overlayOwner',async()=>overlayCommand('spatialOwnerComparison',{candidateId:$('overlayOwnerId').value}));
+for(const [id,baseShow,candidateShow] of [['overlayBase',true,false],['overlayCandidate',false,true],['overlayBoth',true,true]])click(id,async()=>{
+ if(!overlayCurrent)throw Error('先读取精确候选叠层');
+ $('overlayBaseLayer').setAttribute('display',baseShow?'inline':'none');$('overlayCandidateLayer').setAttribute('display',candidateShow?'inline':'none');
+});
+click('overlayWithdraw',async()=>clearOverlay());
