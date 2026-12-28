@@ -46,7 +46,7 @@ export function createNamedSchoolFormalAuthority({db,map,owners}={},installation
   try{
    if(installation!==namedSchoolAuthorityInstallation||!owners)return null;
    const needed=['capacity','studentIdentity','guardianConsent','staffDuty','currentEmployment','indoorPresence'];
-   if(!needed.every(k=>typeof owners[k]==='function')||q.operation==='complete-lesson'&&typeof owners.continuousAttendance!=='function')return null;
+   if(!needed.every(k=>typeof owners[k]==='function'))return null;
    const committed=await readNamedSchoolCommittedOwner(db,q);if(!committed)return null;
    const geometry=readNamedPrimarySchoolMappedCapacity(map);if(!geometry.ok||geometry.mapped.verifiedSeatsLowerBound<1)return null;
    const scope=Object.freeze({actor:q.actor,actorIdentity:Object.freeze({...committed.identity}),person:q.person,school:q.school,version:q.version,worldMs:q.worldMs,operation:q.operation});
@@ -65,8 +65,18 @@ export function createNamedSchoolFormalAuthority({db,map,owners}={},installation
    const validDuty=async(d,kind,pos)=>d&&staffDuty(d,await owners.currentEmployment(scope,firm,d,kind),q,firm,kind,pos)?d:null;
    const t=await validDuty(teacher,'teacher',teacherDesk),r=await validDuty(registrar,'registrar',registration);
    if(['enroll','withdraw'].includes(q.operation)?!r:!t)return null;
-   const lessonAttendance=q.operation==='complete-lesson'?await owners.continuousAttendance(scope,student,t):null;
-   if(q.operation==='complete-lesson'&&(!lessonAttendance||lessonAttendance.source!=='formal-school-attendance-owner-v1'||lessonAttendance.confirmed!==true))return null;
+   // Exact replay of an already committed completion must not require a new
+   // interval. This is not an authorization for a new command: the original
+   // CAS owner must independently compare the exact persisted receipt binding.
+   let replayedCompletion=false,lessonAttendance=null;
+   if(q.operation==='complete-lesson'){
+    const prior=validId(q.request)?await db.prepare('SELECT actor,request_id,command,delta,version FROM society_receipts WHERE actor=? AND request_id=?').bind(q.actor,q.request).first():null;
+    if(prior&&prior.delta===0&&positive(prior.version)&&prior.version<=q.version){
+     const wire=JSON.parse(prior.command),b=wire.schoolCapacity;
+     replayedCompletion=wire.type==='school'&&wire.op==='complete-lesson'&&wire.person===q.person&&wire.target===primarySchoolIndex&&wire.request===q.request&&b?.scope===schoolCapacityScope&&b.school===q.school&&b.actorUid===q.actor&&b.actorCid===committed.identity.cid&&b.actorGeneration===committed.identity.generation&&b.studentCid===student.cid&&b.studentGeneration===student.generation&&b.guardianCid===guardian.cid&&b.guardianGeneration===guardian.generation;
+    }
+    if(!replayedCompletion){if(typeof owners.continuousAttendance!=='function')return null;lessonAttendance=await owners.continuousAttendance(scope,student,t);if(!lessonAttendance||lessonAttendance.source!=='formal-school-attendance-owner-v1'||lessonAttendance.confirmed!==true)return null;}
+   }
    // Verify snapshot still exists after asynchronous private owner reads.
    const end=await readNamedSchoolCommittedOwner(db,q),endFirm=await readNamedSchoolCommittedFirm(db,q,cap.firmId);
    if(!end||end.revision!==committed.revision||!endFirm||endFirm.revision!==firm.revision)return null;
