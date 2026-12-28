@@ -4,6 +4,7 @@
 // positive approvals are candidate-only evidence, never actual rights.
 import {createHash} from 'node:crypto';
 import {metre} from '../../site/city2d-grid.js';
+import {verifyCurrentComponentRoadObservation} from './xl-map-02-c-current-road-evidence.mjs';
 import {connectedRectilinearComponents} from './xl-map-02-c-deficient-alternatives.mjs';
 const hash=x=>createHash('sha256').update(JSON.stringify(x)).digest('hex'),eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),EPS=1e-6;
 const id=s=>typeof s==='string'&&s.length>0&&s.length<=256,pt=p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite),rect=r=>Array.isArray(r)&&r.length===4&&r.every(Number.isFinite)&&r[2]>0&&r[3]>0;
@@ -33,8 +34,11 @@ function valid(q){
 const exact=(r,q)=>r?.requestDigest===q.requestDigest&&r.componentDigest===q.componentDigest&&r.mappingDigest===q.mappingDigest&&r.reviewMode===q.reviewMode&&r.mapRevision===q.mapRevision&&r.manifestDigest===q.manifestDigest&&r.sourceGeometryVersion===q.sourceGeometryVersion&&r.rightsRevision===q.rightsRevision&&r.roadRevision===q.roadRevision&&r.topologyRevision===q.topologyRevision&&r.candidateOnly===true&&r.formalWriteAuthorized===false;
 export async function reviewRectilinearResidentialExtension(q,{checkRectangle,readTopologyReview,readParcelRights,readComponentRoadGeometry}={}){
  if(!valid(q))return deny('rectilinear-candidate-request-invalid',q);
- if(typeof checkRectangle!=='function'||typeof readTopologyReview!=='function'||typeof readParcelRights!=='function'||typeof readComponentRoadGeometry!=='function')return deny('rectilinear-original-owners-required',q);
  try{
+  // Explicit negative owner evidence takes precedence even when parcel/topology are absent.
+  const road=typeof readComponentRoadGeometry==='function'?await readComponentRoadGeometry(q):null,observation=verifyCurrentComponentRoadObservation(q,road);
+  if(observation)return {...deny('rectilinear-current-independent-road-conflict',q),currentRoadObservation:observation};
+  if(typeof checkRectangle!=='function'||typeof readTopologyReview!=='function'||typeof readParcelRights!=='function'||typeof readComponentRoadGeometry!=='function')return deny('rectilinear-original-owners-required',q);
   for(const r of q.components){const a=await checkRectangle({rectangle:r,declaredDistricts:[q.districtId]});if(a?.strictContainmentVerified!==true||!Number.isFinite(a.rectangleAreaM2)||Math.abs(a.rectangleAreaM2-area(r))>EPS)return deny('rectilinear-administrative-component-unverified',q);}
   const topology=await readTopologyReview(q);
   if(!exact(topology,q)||topology.scope!=='candidate-rectilinear-topology-review-v1'||topology.componentUnionConnected!==true||topology.originalFootprintPreserved!==true||topology.originalDoorPreserved!==true||topology.requiredRoomAndCoreSpacesRetained!==true||topology.oldAddressMappingVerified!==true||!id(topology.receiptId)||topology.actualConstructionApproved!==false)return deny('rectilinear-topology-owner-review-unverified',q);
@@ -46,7 +50,7 @@ export async function reviewRectilinearResidentialExtension(q,{checkRectangle,re
    rects.push(p.rectWorld);
   }
   if(!original||Math.abs(covered(q.originalRect,[original])-area(q.originalRect))>EPS||rects.some((r,i)=>rects.slice(0,i).some(x=>overlap(x,r)))||q.components.some(c=>Math.abs(covered(c,rects)-area(c))>EPS))return deny('rectilinear-exact-parcel-coverage-unverified',q);
-  const road=await readComponentRoadGeometry(q);
+
   if(!exact(road,q)||road.scope!=='candidate-rectilinear-road-geometry-review-v1'||!eq(road.originalMarker,q.originalMarker)||road.originalDoorPreserved!==true||road.geometryCoverageComplete!==true||road.connectedWalkAccess!==true||road.vehicleEmergencyReviewed!==true||!Array.isArray(road.blockingRects)||road.blockingRects.length||!id(road.receiptId)||road.actualConstructionApproved!==false)return deny('rectilinear-component-road-owner-review-unverified',q);
   const v={scope:'candidate-original-rectilinear-extension-review-v1',status:'candidate-rectilinear-review-complete-only',requestDigest:q.requestDigest,reviewMode:q.reviewMode,componentDigest:q.componentDigest,mappingDigest:q.mappingDigest,placement:{buildingId:q.buildingId,components:q.components,originalMarker:q.originalMarker,originalFootprintPreserved:true,oldAddressCount:q.oldAddressCount,topologyReceiptId:topology.receiptId,parcelReceiptIds:rights.parcels.map(p=>p.receiptId),roadReceiptId:road.receiptId},...auth};
   return {...v,reviewDigest:hash(v)};
