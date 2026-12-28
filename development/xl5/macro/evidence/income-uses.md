@@ -28,3 +28,19 @@
 ## 复核
 
 [三套来源及版本](../fixtures/poland-sectors.json) 包含 Eurostat 2023 至 2025 年的 [机构账户](https://ec.europa.eu/eurostat/databrowser/view/nasa_10_nf_tr/default/table)、[消费明细](https://ec.europa.eu/eurostat/databrowser/view/nama_10_cp18/default/table) 与 [行业资本形成](https://ec.europa.eu/eurostat/databrowser/view/nama_10_a64_p5/default/table)。运行 `node fixtures/sector-accounts.mjs urls` 列出下载地址，三个文件以同一前缀、键名和 .json 保存。运行 `node fixtures/sector-accounts.mjs "$PREFIX"` 重新提取，`node fixtures/uses.mjs` 从已归档汇总离线复算。无正式世界写入。
+
+## 用原交易核对用途
+
+[隔离回执汇总](current-use.json) 使用原全国入口、测试身份和内存 SQLite。在 R849 及 R850 的隔离副本各执行 11 笔原业务操作。每笔重发一次，再对同一回执读两遍。银行和世界版本不会重复推进。保留原整数金额到分的精度换算。
+
+|类别|原币金额|核对方法|
+|---|---:|---|
+|经营者与成员注资|330|个人账户扣除，企业或团体账户增加|
+|取回资金|30|个人到账、企业减少，营业利润没有变化|
+|成员分配|5|先记应收，成员实际领取时个人账户才增加 5|
+|补货和承运|48|店内现金减少，上游和承运方合计增加，个人账户不变|
+|建设付款|240|付款人与承建方一一核对，工地尚在建设，未认定为已完工或全额当期产出|
+
+合计个人净减少 535，企业与团体净增加 247，上游及承建方净增加 288，未领款净变化 0。只在来源完整且同一时点的连续版本中核对，拒绝身份错配、未匹配对手方、跨期混合及重复冲突。这里的经营者对应原门牌企业，无法从单笔取款区分原始出资返还和经营所得。成员分配同样不能证明来自当期生产。以上回执没有与 #26 的地区代表企业及持有人逐户对应，未外推到全国或当作 #26 的利润收款指令。
+
+用 `CITY_NATIONAL=1 node fixtures/current-use.mjs` 复算。工具不会发起生产请求，也不输出身份、地块或回执号。

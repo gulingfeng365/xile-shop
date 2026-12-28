@@ -359,3 +359,9 @@ node fixtures/sector-accounts.mjs "$PREFIX"，node fixtures/uses.mjs。node --te
 接续 94012f27。node fixtures/industry.mjs 120 baseline operating 与 node src/simulation.mjs operating baseline 120 "$RUN" 分别独立执行。120 期 63 市摘要、现价及不变价产出、企业利润与工资、存续与退出、资本采购及四个买方余额全部相符。12 月结果与原首年存档一致。期间未见售前工资或期末资金缺口，1,184 家持续经营。年均人口下降 3.87%，首尾实际总量仅增长 0.34%，实际人均上升约 4.38%。未按人均结果人为提高产量。独立银行只验证已具备考勤的前三个月，仍在执行。
 
 node --test --test-isolation=none test/{industry-long,pl-national,pl-uses}.test.mjs 9/9。18:06 UTC 复核 #29、#32 和同名 PR，本组仍为 #1410，文档与候选引擎无变化。当前集成分支已到 R850 df9f7d64，新增开发期初始化、路网规则和只读更新就绪报告等。未改宏观目录、#26 或统计与银行结算。保持原分支，按新基线另做临时组合，原组未合并或部署。下一步检查 114 期跨进程恢复及冲击。
+
+## P0-PLN · 原交易收款人与企业用途 · 18:14 UTC
+
+接续 84196b57。R849 和 R850 df9f7d64 临时副本分别用原全国身份、原企业、法人及施工操作和内存 SQLite 触发器。逐次核对已提交版本、本人账户、企业现金、待领款与对手方。11 次交易逐笔重发及重复读取。个人 −535，企业与团体 +247，上游及承建单位 +288，待领净变化 0 联邦币。经营者取回的 30 无利润来源证明，成员的 5 只在领取时入账。没有向 #26 的代表岗位假定分配。宏观组只读核算，未改业务入口。
+
+CITY_NATIONAL=1 node --test --test-isolation=none test/current-use.test.mjs 两份副本均 2/2。R850 临时组合首次缺 database/schema.sql，补齐该版本原 database 目录后，原统计页、权限、支出、银行和地区恢复的 11 个测试文件共 35/35，含真实 Chromium 1280 和 390 像素。临时回退直接弃用本组目录，正式开关仍关闭。下一步核验完整 120 月冲击和家庭季度到账。
