@@ -14,8 +14,8 @@ test('actual Chromium six district scene selection, resize, visual edit, close a
  try{
   const origin='http://127.0.0.1:'+server.address().port;
   browser=await chromium.launch({executablePath,headless:true,args:['--no-sandbox']});
-  const page=await browser.newPage({viewport:{width:1200,height:900}});const errors=[],planResponses=[],planTransfers=[];page.on('pageerror',e=>errors.push(e.message));page.on('response',r=>{if(r.url().includes('/f-draft/scene-plan?')){planResponses.push(r.status());
-   planTransfers.push((async()=>{const bytes=r.status()===304?0:(await r.body()).length;const timing=r.request().timing();return {status:r.status(),bytes,ms:timing.responseEnd};})().catch(()=>null));
+  const page=await browser.newPage({viewport:{width:1200,height:900}});const errors=[],planResponses=[],pathResponses=[],planTransfers=[];page.on('pageerror',e=>errors.push(e.message));page.on('response',r=>{if(r.url().includes('/f-draft/scene-plan?')||r.url().includes('/f-draft/scene-paths?')){const type=r.url().includes('/scene-plan?')?'plan':'path';(type==='plan'?planResponses:pathResponses).push(r.status());
+   planTransfers.push((async()=>{const bytes=r.status()===304?0:(await r.body()).length;const timing=r.request().timing();return {type,status:r.status(),bytes,ms:timing.responseEnd};})().catch(()=>null));
   }});
   await page.goto(origin);await page.locator('#token').fill(token);
   const wait=()=>page.waitForFunction(()=>document.querySelector('#loaded-label').textContent.includes('九街块')&&!document.querySelector('#load').disabled);
@@ -30,14 +30,14 @@ test('actual Chromium six district scene selection, resize, visual edit, close a
     await page.locator('#scene-node').selectOption(id);
     assert.equal(await page.locator('#draft [data-selected-link]').count(),2);
     assert.equal(await page.locator('#current [data-scene-path]').count(),2);
-    await page.locator('#scene-route').selectOption('closed-primary');
+    await page.locator('#scene-route').selectOption('closed-primary');await wait();
     assert.equal(await page.locator('#current [data-scene-path]').count(),0);
     assert.equal(await page.locator('#current [data-hypothetical-closure]').count(),1);
     const alternate=await page.locator('#scene-route option').evaluateAll(ns=>ns.find(n=>n.value.startsWith('alt-')&&n.textContent.includes('original-static-pedestrian-sample'))?.value);
-    if(alternate){await page.locator('#scene-route').selectOption(alternate);assert.equal(await page.locator('#current [data-scene-path]').count(),1);assert.equal(await page.locator('#current [data-alternative-door]').count(),1);}
+    if(alternate){await page.locator('#scene-route').selectOption(alternate);await wait();assert.equal(await page.locator('#current [data-scene-path]').count(),1);assert.equal(await page.locator('#current [data-alternative-door]').count(),1);}
     const unknown=await page.locator('#scene-route option').evaluateAll(ns=>ns.find(n=>n.value.startsWith('alt-')&&!n.textContent.includes('original-static-pedestrian-sample'))?.value);
-    if(unknown){await page.locator('#scene-route').selectOption(unknown);assert.equal(await page.locator('#current [data-scene-path]').count(),0);}
-    await page.locator('#scene-route').selectOption('base');
+    if(unknown){await page.locator('#scene-route').selectOption(unknown);await wait();assert.equal(await page.locator('#current [data-scene-path]').count(),0);}
+    await page.locator('#scene-route').selectOption('base');await wait();
     const stagesBefore=scopes.filter(s=>s==='a-stage').length;
     const plans=await page.locator('#scene-plan option').evaluateAll(ns=>ns.map(n=>n.value));assert.equal(plans.length,5);
     await page.locator('#scene-plan').selectOption('all-primary-hypothetical');await wait();assert.ok(await page.locator('#current [data-hypothetical-closure]').count()>0);assert.equal(await page.locator('#current [data-scene-path]').count(),1);
@@ -54,8 +54,8 @@ test('actual Chromium six district scene selection, resize, visual edit, close a
   }
   assert.equal(scenes,11);
   await page.locator('#district').selectOption(districts[0]);await wait();
-  const first=page.waitForResponse(r=>r.url().includes('/f-draft/scene-plan?')&&r.status()===200);
-  await page.locator('#scene-plan').selectOption('source-baseline');await wait();const oldBody=await (await first).json();
+  const first=page.waitForResponse(r=>r.url().includes('/f-draft/scene-plan?')&&r.status()===200),pathsBeforeBaseline=pathResponses.length;
+  await page.locator('#scene-plan').selectOption('source-baseline');await wait();const oldBody=await (await first).json();assert.equal(pathResponses.length,pathsBeforeBaseline,'fresh plan may use exact already authorised base-path digest');
   const repeated=page.waitForResponse(r=>r.url().includes('/f-draft/scene-plan?')&&r.status()===304);
   await page.locator('#scene-plan').selectOption('none');await wait();
   await page.locator('#scene-plan').selectOption('source-baseline');await wait();await repeated;
@@ -72,6 +72,28 @@ test('actual Chromium six district scene selection, resize, visual edit, close a
   await page.route('**/f-draft/scene-plan?*',async route=>{await route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(oldBody)});},{times:1});
   await page.locator('#scene-plan').selectOption('all-primary-hypothetical');
   await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('预案版本不符'));
+  assert.equal(await page.locator('#current [data-scene-path]').count(),0);assert.equal(await page.locator('#current [data-block]').count(),0);
+  await page.locator('#load').click();await wait();
+  await page.route('**/f-draft/scene-plan?*',async route=>{
+   const original=await route.fetch({headers:{...route.request().headers(),'if-none-match':''}});
+   const value=await original.json();value.plan.metrics.reachableNodeSamples=99;
+   await route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(value)});
+  },{times:1});
+  await page.locator('#scene-plan').selectOption('all-primary-hypothetical');
+  await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('预案内容摘要不符'));
+  assert.equal(await page.locator('#current [data-scene-path]').count(),0);assert.equal(await page.locator('#current [data-block]').count(),0);
+  await page.locator('#load').click();await wait();
+  // Content hash rejection: corrupt one actual source point while keeping
+  // its requested digest. The real browser must never draw the forged route.
+  const alternate=await page.locator('#scene-route option').evaluateAll(ns=>ns.find(n=>n.value.startsWith('alt-')&&n.textContent.includes('original-static-pedestrian-sample'))?.value);
+  assert.ok(alternate);
+  await page.route('**/f-draft/scene-paths?*',async route=>{
+   const original=await route.fetch({headers:{...route.request().headers(),'if-none-match':''}});
+   const value=await original.json(),id=Object.keys(value.paths)[0];value.paths[id][0][0]+=1;
+   await route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(value)});
+  },{times:1});
+  await page.locator('#scene-route').selectOption(alternate);
+  await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('实际路径内容摘要不符'));
   assert.equal(await page.locator('#current [data-scene-path]').count(),0);assert.equal(await page.locator('#current [data-block]').count(),0);
   await page.locator('#load').click();await wait();
   await page.setViewportSize({width:390,height:844});
@@ -94,6 +116,6 @@ test('actual Chromium six district scene selection, resize, visual edit, close a
   await page.locator('#token').fill(token);await page.locator('#load').click();await wait();
   assert.equal(await page.locator('#scene-node').inputValue(),scene);assert.equal(scopes.filter(s=>s==='a-stage').length,stageCount);
   assert.deepEqual(errors,[]);
-  const transfers=(await Promise.all(planTransfers)).filter(Boolean);console.log(JSON.stringify({chromium:await browser.version(),districts:districts.length,scenes,viewports:[1200,390],stageCount,planResponses,planTransfers:transfers,formalActivation:false}));
+  const transfers=(await Promise.all(planTransfers)).filter(Boolean);console.log(JSON.stringify({chromium:await browser.version(),districts:districts.length,scenes,viewports:[1200,390],stageCount,planResponses,pathResponses,planTransfers:transfers,formalActivation:false}));
  }finally{await browser?.close();await new Promise(r=>server.close(r));}
 });

@@ -2,6 +2,7 @@ import test from 'node:test';import assert from 'node:assert/strict';import http
 import {readFileSync} from 'node:fs';
 import {ruralDistrictShards} from '../../site/city2d-rural-shard-index.js';
 import {region,simulate} from '../../site/city2d-region.js';import {expand} from '../../site/city2d-roam.js';
+import {hydrateScenePaths,scenePathReferences} from './xl-map-02-f-path-catalogue.mjs';
 import {buildPublicSpaceReview,renderPublicSpaceReviewHTML,createPublicSpaceReader} from './xl-map-02-f-public-space.mjs';
 import {createVisualLayerPackage,reviseDistrictVisualStyle} from './xl-map-02-f-visual-layer.mjs';
 const vars=['XL_MAP_A_MODULE','XL_MAP_A_BOUNDARY_MODULE','XL_MAP_A_OBJECTS_MODULE','XL_MAP_A_HTTP_MODULE','XL_MAP_B_MODULE'];
@@ -81,7 +82,9 @@ test('actual selected district HTTP cold/hot, fresh auth, style-only version and
    for(const [i,p] of obj.scenarioPlans.entries()){
     assert.ok(!p.nodes.some(n=>n.paths));assert.equal(p.planDigest,plans[i].planDigest);assert.deepEqual(p.metrics,plans[i].metrics);
     const u=url.replace('/district?','/plan?')+'&'+new URLSearchParams({planId:p.id,planDigest:p.planDigest});
-    const rr=await get(u);assert.equal(rr.status,200);const exact=await rr.json();assert.deepEqual(exact.plan,plans[i]);assert.ok(!exact.originalGeometry);
+    const rr=await get(u);assert.equal(rr.status,200);const exact=await rr.json();const refs=scenePathReferences(exact.plan),points={};
+    if(refs.length){const r=await get(u.replace('/plan?','/paths?')+'&'+new URLSearchParams({pathDigests:refs.join(',')}));assert.equal(r.status,200);Object.assign(points,(await r.json()).paths);}
+    assert.deepEqual(hydrateScenePaths(exact.plan,points),plans[i]);assert.ok(!exact.originalGeometry);
     assert.equal((await get(u,{...auth,'if-none-match':rr.headers.get('etag')})).status,304);
    }
    const before=aReads,hot=await get(url,{...auth,'if-none-match':etag});assert.equal(hot.status,304);assert.equal(await hot.text(),'');assert.equal(aReads-before,2);

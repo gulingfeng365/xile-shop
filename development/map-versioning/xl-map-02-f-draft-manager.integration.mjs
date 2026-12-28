@@ -1,6 +1,8 @@
 // Native loopback F HTTP + exact A editor Request/Response + VM DOM; no
 // formal game route or real account. Chromium rendering is separate.
 import test from 'node:test';import assert from 'node:assert/strict';import vm from 'node:vm';import {rmSync,existsSync} from 'node:fs';
+import {webcrypto} from 'node:crypto';
+import {hydrateScenePaths,scenePathReferences,sourcePathDigest} from './xl-map-02-f-path-catalogue.mjs';
 import {buildPublicSpaceReview} from './xl-map-02-f-public-space.mjs';
 import {createFLocalDraftServer} from './xl-map-02-f-draft-local.mjs';
 const a=await import(process.env.XL_MAP_A_MODULE??'./xl-map-02-a-manifest.mjs');
@@ -53,12 +55,22 @@ test('local auth, two-step real A plan/validate/stage through actual F UI, close
   const sizes=[Buffer.byteLength(body)];for(const d of start.districts.slice(1)){const response=await req(geomPath(start,d),{headers:auth});assert.equal(response.status,200);const text=await response.text(),value=JSON.parse(text);sizes.push(Buffer.byteLength(text));assert.equal(value.districtId,d.districtId);assert.equal(value.sourceGeometry.blocks.length,9);assert.ok(value.sourceGeometry.objects.every(o=>o.id.includes('/'+d.districtId+'/')));const again=await req(geomPath(start,d),{headers:{...auth,'if-none-match':response.headers.get('etag')}});assert.equal(again.status,304);assert.equal(await again.text(),'');}
   // Every one of the 24 actual plan payloads is unchanged; the index no
   // longer transports any other plan geometry. Measure real loopback bytes.
-  const stats={priorFullBytes:0,baseBytes:0,allPlanBytes:0,firstPlanBytes:0,hotBodyBytes:0,planColdMs:0,planHotMs:0,planReads:0};
-  let oldPlanPath=null,oldPlanETag=null,otherPlanPath=null;
+  const stats={priorFullBytes:0,baseBytes:0,allPlanBytes:0,firstPlanBytes:0,firstPathBytes:0,allUniquePathBytes:0,allNaivePathBytes:0,hotBodyBytes:0,planColdMs:0,planHotMs:0,planReads:0,sourceAlternatives:0,sourceContinuity:0,uniqueSourcePaths:0,basePathCount:0};
+  let oldPlanPath=null,oldPlanETag=null,otherPlanPath=null,firstPathRequest=null,firstPathETag=null,otherPathRequest=null;
   for(const d of start.districts){
    const response=await req(geomPath(start,d),{headers:auth}),raw=await response.text(),value=JSON.parse(raw);
-   const original=completeReview.rows.find(r=>r.districtId===d.districtId).scenarioPlans;
-   const before=structuredClone(value);before.publicScene.scenarioPlans=original;
+   const sourceRow=completeReview.rows.find(r=>r.districtId===d.districtId),original=sourceRow.scenarioPlans;
+   const pathURL=(refs,p=null)=>geomPath(start,d).replace('/geometry?','/scene-paths?')+'&'+new URLSearchParams({reviewDigest:value.publicScene.reviewDigest,pathDigests:refs.join(','),...(p?{planId:p.id,planDigest:p.planDigest}:{})});
+   const initialPaths=value.publicScene.basePaths,sourceRefs=scenePathReferences(value.publicScene.candidates),missingSource=sourceRefs.filter(id=>!Object.hasOwn(initialPaths,id));stats.uniqueSourcePaths+=sourceRefs.length;stats.basePathCount+=Object.keys(initialPaths).length;
+   const sourcePathMap={...initialPaths};
+   if(missingSource.length){const r=await req(pathURL(missingSource),{headers:auth});assert.equal(r.status,200);Object.assign(sourcePathMap,(await r.json()).paths);}
+   const hydratedCandidates=hydrateScenePaths(value.publicScene.candidates,sourcePathMap);
+   for(const c of hydratedCandidates){const exact=sourceRow.candidates.find(x=>x.id===c.id);
+    assert.deepEqual(c.doorPath,exact.doorPath);assert.deepEqual(c.streetPath,exact.streetPath);assert.deepEqual(c.primaryClosure,exact.primaryClosure);assert.deepEqual(c.continuity,exact.continuity);
+    stats.sourceAlternatives+=c.primaryClosure.alternatives.filter(a=>a.status==='original-static-pedestrian-sample').length;stats.sourceContinuity+=c.continuity.filter(a=>a.bothPrimaryDoorsClosedRoute.status==='original-static-pedestrian-sample').length;
+   }
+   const knownPaths={...initialPaths}; // user visiting plans only
+   const before=structuredClone(value);before.publicScene.scenarioPlans=original;before.publicScene.candidates=hydratedCandidates;delete before.publicScene.basePaths;
    stats.priorFullBytes+=Buffer.byteLength(JSON.stringify(before));stats.baseBytes+=Buffer.byteLength(raw);
    assert.equal(value.publicScene.scenarioPlans.length,4);
    for(const [i,p] of value.publicScene.scenarioPlans.entries()){
@@ -66,20 +78,31 @@ test('local auth, two-step real A plan/validate/stage through actual F UI, close
     const path=geomPath(start,d).replace('/geometry?','/scene-plan?')+'&'+new URLSearchParams({planId:p.id,planDigest:p.planDigest});
     const t=performance.now(),res=await req(path,{headers:auth});assert.equal(res.status,200);const b=await res.text(),plan=JSON.parse(b);
     stats.planColdMs+=performance.now()-t;stats.planReads++;stats.allPlanBytes+=Buffer.byteLength(b);if(i===1)stats.firstPlanBytes+=Buffer.byteLength(b);
-    assert.deepEqual(plan.plan,original[i]);assert.equal(plan.planId,p.id);assert.ok(!plan.sourceGeometry&&!plan.publicScene);
+    assert.equal(plan.planEncoding,'path-ref-v1');assert.equal(plan.planTransportDigest,p.transportDigest);assert.equal(plan.planId,p.id);assert.ok(!plan.sourceGeometry&&!plan.publicScene);
+    const refs=scenePathReferences(plan.plan),paths={};if(p.id==='all-verified-doors-stress'){assert.equal(refs.length,0);assert.equal((await req(pathURL([sourceRefs[0]],p),{headers:auth})).status,409);}
+    if(refs.length){
+     const request=pathURL(refs,p),r=await req(request,{headers:auth});assert.equal(r.status,200);const raw=await r.text(),v=JSON.parse(raw);stats.allNaivePathBytes+=Buffer.byteLength(raw);
+     Object.assign(paths,v.paths);if(!otherPathRequest&&d.districtId===start.districts[1].districtId)otherPathRequest=request;assert.equal(v.planId,p.id);for(const [id,points] of Object.entries(paths))assert.equal(sourcePathDigest(points),id);
+     if(!firstPathRequest){firstPathRequest=request;firstPathETag=r.headers.get('etag');assert.equal((await req(request,{headers:{...auth,'if-none-match':firstPathETag}})).status,304);}
+     const missing=refs.filter(id=>!Object.hasOwn(knownPaths,id));
+     if(missing.length){const rr=await req(pathURL(missing,p),{headers:auth});assert.equal(rr.status,200);const content=await rr.text();stats.allUniquePathBytes+=Buffer.byteLength(content);Object.assign(knownPaths,JSON.parse(content).paths);}
+    }
+    assert.deepEqual(hydrateScenePaths(plan.plan,paths),original[i]);assert.deepEqual(hydrateScenePaths(plan.plan,knownPaths),original[i]);
+    if(i===1){const best=plan.plan.nodes[0].best?.route?.path?.pathDigest;if(best){const rr=await req(pathURL([best],p),{headers:auth});assert.equal(rr.status,200);stats.firstPathBytes+=Buffer.byteLength(await rr.text());}}
+
     const etag=res.headers.get('etag');const hotStart=performance.now(),hot=await req(path,{headers:{...auth,'if-none-match':etag}});
     stats.planHotMs+=performance.now()-hotStart;assert.equal(hot.status,304);stats.hotBodyBytes+=(await hot.text()).length;
     if(!oldPlanPath){oldPlanPath=path;oldPlanETag=etag;}if(!otherPlanPath&&d.districtId===start.districts[1].districtId)otherPlanPath=path;
     assert.equal((await req(path.replace(p.planDigest,'0'.repeat(64)),{headers:auth})).status,409);
    }
   }
-  assert.equal(stats.planReads,24);assert.ok(stats.baseBytes<stats.priorFullBytes);assert.ok(stats.baseBytes+stats.firstPlanBytes<stats.priorFullBytes);assert.equal(stats.hotBodyBytes,0);
-  permitGeometry=false;const planDenied=await req(oldPlanPath,{headers:{...auth,'if-none-match':oldPlanETag}});assert.equal(planDenied.status,403);assert.equal(planDenied.headers.get('etag'),null);permitGeometry=true;
+  assert.equal(stats.planReads,24);assert.equal(stats.sourceAlternatives,43);assert.equal(stats.sourceContinuity,10);assert.equal(stats.uniqueSourcePaths,75);assert.equal(stats.basePathCount,22);assert.ok(stats.baseBytes<stats.priorFullBytes);assert.ok(stats.baseBytes+stats.firstPlanBytes+stats.firstPathBytes<stats.priorFullBytes);assert.equal(stats.hotBodyBytes,0);
+  permitGeometry=false;const planDenied=await req(oldPlanPath,{headers:{...auth,'if-none-match':oldPlanETag}});assert.equal(planDenied.status,403);assert.equal(planDenied.headers.get('etag'),null);const deniedPath=await req(firstPathRequest,{headers:{...auth,'if-none-match':firstPathETag}});assert.equal(deniedPath.status,403);assert.equal(deniedPath.headers.get('etag'),null);permitGeometry=true;const forged=new URL(firstPathRequest,'http://fixture.invalid');forged.searchParams.set('pathDigests','0'.repeat(64));assert.equal((await req(forged.pathname+forged.search,{headers:auth})).status,409);forged.searchParams.set('pathDigests',['0'.repeat(64),'0'.repeat(64)].join(','));assert.equal((await req(forged.pathname+forged.search,{headers:auth})).status,409);
   console.log(JSON.stringify({planLazy:stats}));
   const limited={'authorization':'Bearer fixture-limited-d01'};
   assert.equal((await req(path,{headers:limited})).status,200);
   const noOther=await req(geomPath(start,start.districts[1]),{headers:{...limited,'if-none-match':etag}});
-  assert.equal(noOther.status,403);assert.equal(noOther.headers.get('etag'),null);const otherPlan=await req(otherPlanPath,{headers:{...limited,'if-none-match':oldPlanETag}});assert.equal(otherPlan.status,403);assert.equal(otherPlan.headers.get('etag'),null);
+  assert.equal(noOther.status,403);assert.equal(noOther.headers.get('etag'),null);const otherPlan=await req(otherPlanPath,{headers:{...limited,'if-none-match':oldPlanETag}});assert.equal(otherPlan.status,403);assert.equal(otherPlan.headers.get('etag'),null);const otherPath=await req(otherPathRequest,{headers:{...limited,'if-none-match':firstPathETag}});assert.equal(otherPath.status,403);assert.equal(otherPath.headers.get('etag'),null);
   permitRead=false;const revoked=await req(path,{headers:{...auth,'if-none-match':etag}});assert.equal(revoked.status,403);assert.equal(revoked.headers.get('etag'),null);permitRead=true;
   console.log(JSON.stringify({publicShellBytes:Buffer.byteLength(markup),coldSelectedBytes:Buffer.byteLength(body),sixColdTotalBytes:sizes.reduce((n,x)=>n+x,0),minColdBytes:Math.min(...sizes),maxColdBytes:Math.max(...sizes),sixConditionalBytes:0}));
   const boot=()=>{
@@ -87,7 +110,7 @@ test('local auth, two-step real A plan/validate/stage through actual F UI, close
    ids.get('draft-data').textContent=markup.match(/<script id="draft-data" type="application\/json">([\s\S]*?)<\/script>/)[1];
    const script=markup.match(/<script>([\s\S]*?)<\/script>/)[1],get=id=>ids.get(id);
    const document={getElementById:get,createElement:t=>new Element(t),createElementNS:(_,t)=>new Element(t)};
-   vm.runInNewContext(script,{document,fetch:req,URLSearchParams},{timeout:5000});
+   vm.runInNewContext(script,{document,fetch:req,URLSearchParams,crypto:webcrypto,TextEncoder},{timeout:5000});
    return get;
   };let get=boot();
   get('token').value='wrong';await get('load').emit('click');assert.ok(get('status').textContent.includes('forbidden'));
@@ -149,7 +172,7 @@ test('local auth, two-step real A plan/validate/stage through actual F UI, close
   if(aJournal)assert.equal(existsSync(firstJournalDir+'/candidate-journal.sqlite'),false);
   permitStage=true;await get('confirm').emit('click');
   const edited=await stateRead();assert.notEqual(edited.reference,start.reference);assert.equal(edited.physicalObjectCount,252);
-  assert.equal(edited.districts[0].style.pavingColor,'#517d65');const stale=await req(path,{headers:{...auth,'if-none-match':etag}});assert.equal((await req(oldPlanPath,{headers:{...auth,'if-none-match':oldPlanETag}})).status,409);assert.equal(stale.status,409);assert.equal(stale.headers.get('etag'),null);assert.deepEqual(edited.districts.slice(1),start.districts.slice(1));
+  assert.equal(edited.districts[0].style.pavingColor,'#517d65');const stale=await req(path,{headers:{...auth,'if-none-match':etag}});assert.equal((await req(oldPlanPath,{headers:{...auth,'if-none-match':oldPlanETag}})).status,409);assert.equal((await req(firstPathRequest,{headers:{...auth,'if-none-match':firstPathETag}})).status,409);assert.equal(stale.status,409);assert.equal(stale.headers.get('etag'),null);assert.deepEqual(edited.districts.slice(1),start.districts.slice(1));
   assert.ok(get('current').all('data-visual').some(n=>n.getAttribute('fill')==='#517d65'));
   if(aJournal){await get('handoff').emit('click');const packet=JSON.parse(get('handoff-text').value);assert.equal(packet.chain.length,1);assert.ok(packet.chain[0].journalPin);assert.equal(packet.pending,null);}
   get('visible').checked=false;await get('visible').emit('input');

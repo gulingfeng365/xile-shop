@@ -3,6 +3,7 @@
 import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {pathToFileURL} from 'node:url';
+import {createScenePathCatalogue} from './xl-map-02-f-path-catalogue.mjs';
 import {buildQinglanPlan} from './xl-map-02-f-qinglan.mjs';
 import {buildStreetSegmentLayouts} from './xl-map-02-f-segments.mjs';
 import {composeQinglanRead} from './xl-map-02-f-composition.mjs';
@@ -255,35 +256,41 @@ export function summarizePublicSpacePlan(p){
   actualClosure:null,formalServiceImpact:null,activationEligible:false};
 }
 // Scoped read reuses F versioned layer and A HTTP exact pin, never stages.
-export async function readPublicSpaceDistrict(review,pack,{districtId,expectedReviewDigest,expectedPackageDigest,expectedLayerDigest,readA,visible=true,planId=null,planDigest=null}={}){
+export async function readPublicSpaceDistrict(review,pack,{districtId,expectedReviewDigest,expectedPackageDigest,expectedLayerDigest,readA,visible=true,planId=null,planDigest=null,pathDigests=null}={}){
  const {reviewDigest,...body}=review??{};
  if(expectedReviewDigest!==reviewDigest||sha(body)!==reviewDigest||review.activationEligible!==false||!eq(review.aPin,pack.aPin))throw Error('stale public-space review pin');
  const row=review.rows.find(r=>r.districtId===districtId),l=pack.layers.find(l=>l.districtId===districtId);
  if(!row||!l||row.shardDigest!==l.shardDigest||row.sourceDigest!==l.sourceDigest||row.geometryBlocks.length!==9||
   !row.geometryBlocks.every(g=>l.sourceBlocks.some(b=>b.blockKey===g.key&&sha(g)===b.geometryDigest)))throw Error('public-space source mismatch');
  const visual=await readDistrictVisualLayer(pack,{expectedPackageDigest,districtId,expectedLayerDigest,readA,visible});
+ const catalogue=createScenePathCatalogue(row);
+ if(pathDigests){
+  if(!visible)throw Error('hidden public scene path');
+  return {schema:'xl-map-02-f-public-space-path-read-v1',districtId,reviewDigest,layerDigest:visual.visualLayerDigest,aSourcePin:visual.aSourcePin,
+   planId,planDigest,paths:catalogue.readPaths({planId,planDigest,digests:pathDigests.split(',')}),formalPublicAccess:null,activationEligible:false};
+ }
  if(planId||planDigest){
   const selected=row.scenarioPlans.find(p=>p.id===planId&&p.planDigest===planDigest);
   if(!visible||!selected)throw Error('stale public plan pin');
   return {schema:'xl-map-02-f-public-space-plan-read-v1',districtId,reviewDigest,layerDigest:visual.visualLayerDigest,aSourcePin:visual.aSourcePin,
-   plan:structuredClone(selected),formalPublicAccess:null,activationEligible:false};
+   planEncoding:'path-ref-v1',planTransportDigest:catalogue.planTransportDigest(selected.id,selected.planDigest),plan:catalogue.projectPlan(selected.id,selected.planDigest),formalPublicAccess:null,activationEligible:false};
  }
  return {schema:'xl-map-02-f-public-space-district-read-v1',districtId,reviewDigest,layerDigest:visual.visualLayerDigest,aSourcePin:visual.aSourcePin,
   originalGeometry:structuredClone(row.geometryBlocks),observedBlocks:structuredClone(row.blocks),sourceDevelopmentSites:structuredClone(row.sourceDevelopmentSites),
-  candidateLayout:visible?structuredClone(row.candidates):null,scenarioPlans:visible?row.scenarioPlans.map(summarizePublicSpacePlan):null,formalPublicAccess:null,activationEligible:false};
+  candidateLayout:visible?catalogue.projectSource(row.candidates):null,basePaths:visible?catalogue.basePaths():null,scenarioPlans:visible?row.scenarioPlans.map(p=>({...summarizePublicSpacePlan(p),transportDigest:catalogue.planTransportDigest(p.id,p.planDigest)})):null,formalPublicAccess:null,activationEligible:false};
 }
 export function createPublicSpaceReader({review,pack,authorize,readA}={}){
  if(typeof authorize!=='function'||typeof readA!=='function')throw Error('scoped source read required');
  const json=(status,x,headers={})=>new Response(JSON.stringify(x),{status,headers:{'content-type':'application/json','cache-control':'private, no-store','vary':'Authorization',...headers}});
  return async request=>{
-  const url=new URL(request.url);if(!['/f-public-space/district','/f-public-space/plan'].includes(url.pathname)||request.method!=='GET')return json(404,{error:'not-found'});
-  const keys=['districtId','reviewDigest','packageDigest','layerDigest','visible',...(url.pathname==='/f-public-space/plan'?['planId','planDigest']:[])];
+  const url=new URL(request.url);if(!['/f-public-space/district','/f-public-space/plan','/f-public-space/paths'].includes(url.pathname)||request.method!=='GET')return json(404,{error:'not-found'});
+  const keys=['districtId','reviewDigest','packageDigest','layerDigest','visible',...(url.pathname==='/f-public-space/plan'?['planId','planDigest']:[]),...(url.pathname==='/f-public-space/paths'?['pathDigests',...(url.searchParams.has('planId')||url.searchParams.has('planDigest')?['planId','planDigest']:[])]:[])];
   if([...url.searchParams.keys()].some(k=>!keys.includes(k)||url.searchParams.getAll(k).length!==1)||keys.some(k=>!url.searchParams.get(k)))return json(400,{error:'invalid-query'});
   const q=Object.fromEntries(url.searchParams),authority=async()=>{try{return await authorize(request,q.districtId)===true}catch{return false;}};
   if(!await authority())return json(403,{error:'forbidden'});
   if(!['0','1'].includes(q.visible))return json(400,{error:'invalid-visibility'});
   let value;try{value=await readPublicSpaceDistrict(review,pack,{districtId:q.districtId,expectedReviewDigest:q.reviewDigest,
-    expectedPackageDigest:q.packageDigest,expectedLayerDigest:q.layerDigest,visible:q.visible==='1',planId:q.planId,planDigest:q.planDigest,readA:path=>readA(request,path)});}catch(e){return json(/403|forbidden/.test(e.message)?403:409,{error:'candidate-read-unverified'});}
+    expectedPackageDigest:q.packageDigest,expectedLayerDigest:q.layerDigest,visible:q.visible==='1',planId:q.planId,planDigest:q.planDigest,pathDigests:q.pathDigests,readA:path=>readA(request,path)});}catch(e){return json(/403|forbidden/.test(e.message)?403:409,{error:'candidate-read-unverified'});}
   if(!await authority())return json(403,{error:'forbidden'});
   const etag='"'+sha(value)+'"';
   return request.headers.get('if-none-match')===etag?new Response(null,{status:304,headers:{'cache-control':'private, no-store','vary':'Authorization',etag}}):json(200,value,{etag});

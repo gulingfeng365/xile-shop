@@ -7,6 +7,7 @@ import {districtSites} from '../../site/city2d-development.js';
 import {region,simulate} from '../../site/city2d-region.js';
 import {expand} from '../../site/city2d-roam.js';
 import {createVisualLayerPackage,reviseDistrictVisualStyle} from './xl-map-02-f-visual-layer.mjs';
+import {createScenePathCatalogue} from './xl-map-02-f-path-catalogue.mjs';
 import {summarizePublicSpacePlan} from './xl-map-02-f-public-space.mjs';
 import {buildOccupancyReview} from './xl-map-02-f-occupancy.mjs';
 import {exportFObjectDependencies,exportFVisualRecords} from './xl-map-02-f-object-export.mjs';
@@ -35,6 +36,7 @@ export function createFVisualDraftManager({a,b,aBoundary,aObjects,delta,aEditor,
    throw Error('public scene source pin mismatch');
  }
 
+ const pathCatalogues=new Map((publicSceneReview?.rows??[]).map(r=>[r.districtId,createScenePathCatalogue(r)]));
  const manifest=a.createMapManifest({regions:read('regions.json'),boundaries:read('administrative-boundaries.geojson'),
   spatialIndex:read('spatial-index.json'),ruralIndex:ruralDistrictShards,revision:initialPack.aPin.sourceRevision});
  const pin={world:manifest.world,revision:manifest.sourceRevision,manifestDigest:manifest.manifestDigest};
@@ -333,7 +335,7 @@ export function createFVisualDraftManager({a,b,aBoundary,aObjects,delta,aEditor,
   const scene=publicSceneReview?.rows.find(r=>r.districtId===id);
   let registryEvidence=null;
   if(sceneRegistry){try{registryEvidence=sceneRegistry.read(id);}catch{invalid(409,'stale-scene-registry-pin');}}
-  let sceneEvidence=null,selectedPlan=null;
+  let sceneEvidence=null,selectedPlan=null,pathCatalogue=null;
   if(scene){
    if(scene.sourceDigest!==l.sourceDigest||scene.shardDigest!==l.shardDigest||
      !scene.geometryBlocks.every(g=>l.sourceBlocks.some(s=>s.blockKey===g.key&&sha(g)===s.geometryDigest)))invalid(409,'public-scene-source-mismatch');
@@ -350,6 +352,7 @@ export function createFVisualDraftManager({a,b,aBoundary,aObjects,delta,aEditor,
      primaryClosure:c.primaryClosure,continuity:c.continuity,
      lawfulPublicParcel:null,maintenanceOwner:null,formalCapacity:null,formalConstructionEligible:false};
    });
+   pathCatalogue=pathCatalogues.get(id);if(!pathCatalogue)invalid(409,'source-path-catalogue-unavailable');
    const scenarioPlans=scene.scenarioPlans??[];
    if(scenarioPlans.some(plan=>{const {planDigest,...core}=plan;return sha(core)!==planDigest||plan.districtId!==id||plan.sourceDigest!==l.sourceDigest||
      plan.activationEligible!==false||plan.actualClosure!==null||plan.excluded.some(z=>!l.retainedDoorIds.includes(z.doorId))||
@@ -359,9 +362,10 @@ export function createFVisualDraftManager({a,b,aBoundary,aObjects,delta,aEditor,
     selectedPlan=scenarioPlans.find(p=>p.id===q.planId&&p.planDigest===q.planDigest);
     if(!selectedPlan)invalid(409,'stale-or-unknown-scene-plan');
    }
-   const planSummaries=scenarioPlans.map(summarizePublicSpacePlan);
-   sceneEvidence={reviewDigest:publicSceneReview.reviewDigest,candidates,scenarioPlans:planSummaries,sourceDevelopmentSites:scene.sourceDevelopmentSites,
-    sourceSceneryTags:scene.blocks.filter(b=>b.sceneryScope==='existing-source-scenery-tag').length,
+   const detailsOnly=!!(q.planId||q.planDigest||q.pathDigests);
+   sceneEvidence={reviewDigest:publicSceneReview.reviewDigest,...(!detailsOnly?{candidates:pathCatalogue.projectSource(candidates),basePaths:pathCatalogue.basePaths(),
+    scenarioPlans:scenarioPlans.map(p=>({...summarizePublicSpacePlan(p),transportDigest:pathCatalogue.planTransportDigest(p.id,p.planDigest)})),
+    sourceDevelopmentSites:scene.sourceDevelopmentSites,sourceSceneryTags:scene.blocks.filter(b=>b.sceneryScope==='existing-source-scenery-tag').length}:{}),
     scope:'read-only-source-static-scene-review',registryEvidence};
    if(sceneCapacityReader)sceneEvidence.capacityContext=await sceneCapacityReader(authority,{districtId:id,aPin:initialPack.aPin});
    else sceneEvidence.capacityContext={status:'unavailable',reason:'E-owner-not-connected',formalImpact:null,activationEligible:false};
@@ -370,12 +374,20 @@ export function createFVisualDraftManager({a,b,aBoundary,aObjects,delta,aEditor,
    await permit(authority,'geometry-read',id);journalGuard(current);if(current.ref!==q.reference)invalid(409,'stale-scene-capacity-read');
    if(sceneRegistry){try{if(!same(registryEvidence,sceneRegistry.read(id)))invalid(409,'stale-scene-registry-pin');}catch{invalid(409,'stale-scene-registry-pin');}}
   }
+  if(q.pathDigests){
+   if(!sceneEvidence||!pathCatalogue||q.reviewDigest!==sceneEvidence.reviewDigest)invalid(409,'stale-scene-path-review');
+   const digests=q.pathDigests.split(',');let paths;
+   try{paths=pathCatalogue.readPaths({planId:q.planId??null,planDigest:q.planDigest??null,digests});}catch{invalid(409,'unknown-or-out-of-scope-scene-path');}
+   return {schema:'xl-map-02-f-source-path-read-v1',districtId:id,reference:current.ref,snapshotDigest:q.snapshotDigest,packageDigest:q.packageDigest,
+    layerDigest:l.layerDigest,sourceDigest:l.sourceDigest,reviewDigest:sceneEvidence.reviewDigest,planId:selectedPlan?.id??null,planDigest:selectedPlan?.planDigest??null,
+    paths,capacityContext:sceneEvidence.capacityContext,activationEligible:false};
+  }
   if(q.planId||q.planDigest){
    if(!selectedPlan||!sceneEvidence)invalid(409,'stale-or-unknown-scene-plan');
    return {schema:'xl-map-02-f-selected-plan-v1',scope:'candidate-only-selected-plan',districtId:id,
     reference:current.ref,snapshotDigest:q.snapshotDigest,packageDigest:q.packageDigest,layerDigest:l.layerDigest,sourceDigest:l.sourceDigest,
     aShardDigest:l.shardDigest,aVisualDigest:pinned.value.visualDigest,reviewDigest:sceneEvidence.reviewDigest,
-    planId:selectedPlan.id,planDigest:selectedPlan.planDigest,plan:structuredClone(selectedPlan),capacityContext:sceneEvidence.capacityContext,
+    planId:selectedPlan.id,planDigest:selectedPlan.planDigest,planEncoding:'path-ref-v1',planTransportDigest:pathCatalogue.planTransportDigest(selectedPlan.id,selectedPlan.planDigest),plan:pathCatalogue.projectPlan(selectedPlan.id,selectedPlan.planDigest),capacityContext:sceneEvidence.capacityContext,
     registryPin:registryEvidence?.pin??null,registryDependencyDigest:registryEvidence?.dependency?.dependencyDigest??null,activationEligible:false};
   }
   return {schema:'xl-map-02-f-selected-district-v1',scope:'candidate-only-selected-district',districtId:id,
@@ -401,8 +413,8 @@ export function createFVisualDraftHttpHandler(manager,{sourceProvider}={}){
  return async req=>{
   const u=new URL(req.url);
   try{
-   if(['/f-draft/geometry','/f-draft/scene-plan'].includes(u.pathname)&&req.method==='GET'){
-    const required=['districtId','reference','snapshotDigest','packageDigest','layerDigest',...(u.pathname==='/f-draft/scene-plan'?['planId','planDigest']:[])];
+   if(['/f-draft/geometry','/f-draft/scene-plan','/f-draft/scene-paths'].includes(u.pathname)&&req.method==='GET'){
+    const required=['districtId','reference','snapshotDigest','packageDigest','layerDigest',...(u.pathname==='/f-draft/scene-plan'?['planId','planDigest']:[]),...(u.pathname==='/f-draft/scene-paths'?['reviewDigest','pathDigests',...(u.searchParams.has('planId')||u.searchParams.has('planDigest')?['planId','planDigest']:[])]:[])];
     if([...u.searchParams.keys()].some(k=>!required.includes(k)||u.searchParams.getAll(k).length!==1)||required.some(k=>!u.searchParams.get(k)))return json({error:'invalid-geometry-query'},400);
     if(typeof sourceProvider!=='function')return json({error:'source-geometry-unavailable'},404);
     const q=Object.fromEntries(u.searchParams),value=await manager.readDistrictGeometry(req,q,sourceProvider(q.districtId));
