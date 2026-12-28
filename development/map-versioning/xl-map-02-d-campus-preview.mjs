@@ -40,7 +40,7 @@ export function createCampusPreviewReader({manifest,expectedManifestDigest,readA
  const find=(d,buildingId)=>d?.candidates.find(x=>x.sourceBuildingId===buildingId);
  return Object.freeze({
   pin(districtId){return refs.has(districtId)?{revision:current.revision,boundaryManifestDigest:current.boundaryManifestDigest,campusManifestDigest:current.digest,districtId}:null},
-  async readIndex(q){const d=await read(q);return d?{scope:'candidate-campus-index-v1',...q,districtDigest:d.digest,candidates:d.candidates.map(c=>({buildingId:c.sourceBuildingId,campusType:c.campusType,programme:c.sourceProgramme,candidateDigest:c.digest,localCampusRectangleM:c.localCampusRectangleM,...(c.alternativeMode?{alternativeMode:c.alternativeMode,lowRiseComparison:c.lowRiseComparison}:{}),buildings:c.buildings.map(b=>({candidateBuildingId:b.candidateBuildingId,functionalGroup:b.functionalGroup,levels:b.levelPlans.map(f=>f.level),...(b.stackReference?{roofReferenceM2:b.stackReference.roofReference.roofPlateM2,verticalCoreReference:b.stackReference.verticalCoreReference}: {})})),actualPlacement:null,actualOperatingCapacity:null})),unresolved:d.unresolved,actualLandRights:null,actualCapacity:null,formalWriteAuthorized:false}:null},
+  async readIndex(q){const d=await read(q);return d?{scope:'candidate-campus-index-v1',...q,districtDigest:d.digest,...(current.alternativeMode?{alternativeMode:current.alternativeMode,lowRiseManifestDigest:current.lowRiseManifestDigest}:{}),candidates:d.candidates.map(c=>({buildingId:c.sourceBuildingId,campusType:c.campusType,programme:c.sourceProgramme,candidateDigest:c.digest,localCampusRectangleM:c.localCampusRectangleM,...(c.alternativeMode?{alternativeMode:c.alternativeMode,lowRiseComparison:c.lowRiseComparison}:{}),buildings:c.buildings.map(b=>({candidateBuildingId:b.candidateBuildingId,functionalGroup:b.functionalGroup,levels:b.levelPlans.map(f=>f.level),...(b.stackReference?{roofReferenceM2:b.stackReference.roofReference.roofPlateM2,verticalCoreReference:b.stackReference.verticalCoreReference}: {})})),actualPlacement:null,actualOperatingCapacity:null})),unresolved:d.unresolved,actualLandRights:null,actualCapacity:null,formalWriteAuthorized:false}:null},
   async readCampus(q,buildingId){const c=find(await read(q),buildingId);return c?structuredClone(c):null},
   async readCampusSvg(q,buildingId){const c=find(await read(q),buildingId);return c?renderCampusAlternativeSvg(c):null},
   async readFloorSvg(q,buildingId,candidateBuildingId,level){
@@ -77,7 +77,10 @@ export function createCampusPreviewHandler({authorize,readCurrentPin,reader,read
    let link=null;
    if(readCapacityLink){
     try{const v=await readCapacityLink(q),l=typeof v==='string'&&v.startsWith('/')&&!v.startsWith('//')?new URL(v,'http://candidate.local'):null;
-     if(l?.origin==='http://candidate.local'&&l.pathname==='/candidate-campus-comparison/preview'&&l.searchParams.get('scopeId')===q.districtId&&pinKeys.every(k=>l.searchParams.get(k)===q[k])&&hex(l.searchParams.get('policyDigest')))link=v;
+     const common=l?.origin==='http://candidate.local'&&l.searchParams.get('scopeId')===q.districtId&&l.searchParams.get('revision')===q.revision&&l.searchParams.get('boundaryManifestDigest')===q.boundaryManifestDigest&&hex(l.searchParams.get('policyDigest'));
+     const oldComparison=common&&!data.alternativeMode&&l.pathname==='/candidate-campus-comparison/preview'&&l.searchParams.get('campusManifestDigest')===q.campusManifestDigest;
+     const stackedComparison=common&&data.alternativeMode==='stacked-by-original-function-floor'&&l.pathname==='/candidate-campus-three-way/preview'&&l.searchParams.get('stackedManifestDigest')===q.campusManifestDigest&&l.searchParams.get('lowRiseManifestDigest')===data.lowRiseManifestDigest;
+     if(oldComparison||stackedComparison)link=v;
     }catch{}
    }
    let road=null;if(roadContext&&q.roadEvidenceDigest&&c){const selected=await reader.readCampus(q,buildingId);road=await roadContext.read(q,selected)}
