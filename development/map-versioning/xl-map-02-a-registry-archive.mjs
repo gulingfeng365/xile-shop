@@ -196,6 +196,32 @@ export function openPublicRegistryArchive({directory,expectedArchiveDigest,maxCa
    // reference and object permission. Internal only: no new HTTP bulk route.
    // Iterate buckets once, preserve source query order and all-or-nothing
    // semantics, do not pin/expand the process LRU or retain unrequested rows.
+   // Optional caller-local scheduling hint only. Does not open any blob,
+   // confer permission, prove membership, or expose bucket identifiers.
+   // Exact source pin and distinct bounded references are mandatory;
+   // every returned reference still requires the original authorized,
+   // digest-checked readObjects call and final current-pin verification.
+   planExactReferenceBatches(q){
+     if(!match(q)||!Array.isArray(q.references)||q.references.length>4096||
+       q.references.some(r=>!exact(r,['kind','id','expectedRecordDigest'])||!id(r.id)||!kinds.includes(r.kind)||!sha(r.expectedRecordDigest))||
+       new Set(q.references.map(r=>key(r.kind,r.id))).size!==q.references.length)return null;
+     const groups=new Map();
+     for(const r of q.references){
+       const bucket=bucketFor(r.id),rows=groups.get(bucket)??[];rows.push(r);groups.set(bucket,rows);
+     }
+     const result=[];let batch=[];
+     // Keep complete groups together when possible, deterministic first
+     // occurrence order. A large group is necessarily bounded in chunks.
+     for(const rows of groups.values()){
+       if(batch.length&&batch.length+rows.length>100){result.push(batch);batch=[]}
+       for(const r of rows){
+         if(batch.length===100){result.push(batch);batch=[]}
+         batch.push({...r});
+       }
+     }
+     if(batch.length)result.push(batch);
+     return result;
+   },
    readObjects(q){
      if(!match(q)||!Array.isArray(q.references)||q.references.length>100||
        q.references.some(r=>!exact(r,['kind','id','expectedRecordDigest'])||!id(r.id)||!kinds.includes(r.kind)||!sha(r.expectedRecordDigest))||

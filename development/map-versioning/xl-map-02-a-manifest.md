@@ -644,3 +644,22 @@ authority, and explicit local-only/no external disclosure. Actual local owner
 replay, current/historical layer checks, policy denial and 390px DOM 1/1
 (7.50s); existing CLI and real 1100/390/320px browser and original comparison
 regression 6/6 (11.06s). Local private source details are not included.
+
+### A48: bounded exact-reference locality hints
+
+The local archive reader now offers an optional scheduling hint for up to
+4,096 distinct caller-supplied exact public reference triples, yielding
+batches of at most 100. It neither reads archive blobs nor proves membership,
+authorizes access or returns any object payload. Callers retain the original
+owner checks and must still execute the unchanged exact digest-checked
+readObjects operation at the current source pin. No new HTTP route or
+archive byte changes. Actual common national original housing reference
+set (3,780 building/entrance records): exact complete response-content
+digest equal before/after. Shared reference preparation 718 page reads,
+11.63MB, 380ms. In one process, naïve 38 batches 1,928 object blob reads,
+414.23MB, 9.05s; locality 42 batches 256 reads, 54.62MB, 1.07s plus 20ms
+planning. Sampled process RSS 330/337MB; not a separate-process memory
+improvement or production benchmark. Malformed, duplicate, overbound or
+wrong-pin requests are rejected; a well-formed wrong expected digest is
+not endorsed by the scheduler and fails the original exact read. Actual
+targeted national test 1/1 in 10.83s.
