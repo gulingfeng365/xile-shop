@@ -1,0 +1,51 @@
+{
+  "checks": [
+    {
+      "n": "exact original global QA manufacturing gate actually refuses approved QA2 formal POST before original owner",
+      "ok": true
+    },
+    {
+      "n": "legitimate existing scoped QA2 actions reach original owner with untouched body",
+      "ok": true
+    },
+    {
+      "n": "wrong session user, wrong owner, wrong account role cannot cross scope",
+      "ok": true
+    },
+    {
+      "n": "wrong host and other QA write paths remain original global default deny",
+      "ok": true
+    },
+    {
+      "n": "bad origin/site/content-type/map/query refused without owner dispatch",
+      "ok": true
+    },
+    {
+      "n": "bad action, target, UUID, injected coordinates, oversized body denied",
+      "ok": true
+    },
+    {
+      "n": "owner flag or stale world scope denied; other routes untouched",
+      "ok": true
+    },
+    {
+      "n": "admin escalation and generation/identity/death/legal or transport changes refuse",
+      "ok": true
+    },
+    {
+      "n": "GET/HEAD untouched and ordinary main domain never handled by new gate",
+      "ok": true
+    },
+    {
+      "n": "exact main hook reversible and all original deny branches preserved",
+      "ok": true
+    }
+  ],
+  "passed": 10,
+  "originalManufacturingGate": true,
+  "originalNativeAuth": true,
+  "nativeSqlite": true,
+  "ownerDispatchFixture": true,
+  "positiveOwnerCalls": 5,
+  "productionWrites": 0
+}
