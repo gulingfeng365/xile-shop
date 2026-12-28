@@ -29,11 +29,19 @@ function makeIndex(raw){
 const index=makeIndex(populationBaselineV1),byDistrict=new Map(index.map(d=>[d.id,d]));
 export const populationIndexVersion='world63-pop-index-v1';
 function getDistrict(n){let lo=0,hi=index.length-1;while(lo<=hi){const m=(lo+hi)>>1,d=index[m];if(n<d.start)hi=m-1;else if(n>d.end)lo=m+1;else return d}return null}
+const openingRank=(d,n)=>((n-d.start)*d.multiplier+17)%d.population;
+// Zero-based district rank. Occupied ranks precede unclassified ranks.
+// The closure exposes no mutable district records or identity information.
+export function openingRankLookup(district){
+ const d=byDistrict.get(district);
+ if(!d)return null;
+ return ordinal=>nat(ordinal)&&ordinal>=d.start&&ordinal<=d.end?openingRank(d,ordinal):null;
+}
 function validEpoch(epochId,epochAt){return epochs.includes(epochId)&&nat(epochAt)}
 function modelRef(epochId,epochAt,n){return populationIndexVersion+':'+epochId+':'+epochAt+':'+String(n).padStart(8,'0')}
 export function resolveGeneratedPopulation(n,{epochId,epochAt}={}){
  if(!nat(n)||n<1||n>25000000||!validEpoch(epochId,epochAt))return null;
- const d=getDistrict(n),offset=n-d.start,rank=(offset*d.multiplier+17)%d.population;
+ const d=getDistrict(n),offset=n-d.start,rank=openingRank(d,n);
  let current=rank,sector=null,role=null;
  for(let k=0;k<12;k++){
   const workers=d.sectors[k][1];if(current<workers){sector=k;for(const [r,weight] of allocRole(workers).entries()){if(current<weight){role=r;break}current-=weight;}break}current-=workers
@@ -81,7 +89,7 @@ export function openingEmployment(district=null){
 export function openingOccupationSlot(ordinal){
  const d=nat(ordinal)&&getDistrict(ordinal);
  if(!d)return null;
- let rank=((ordinal-d.start)*d.multiplier+17)%d.population;
+ let rank=openingRank(d,ordinal);
  for(const [sector,[key,workers,slots,units]] of d.sectors.entries()){
   if(rank>=workers){rank-=workers;continue}
   const row=markets[key];
