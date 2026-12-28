@@ -1,0 +1,13 @@
+import {readFileSync} from 'node:fs';
+import {createHash} from 'node:crypto';
+import vm from 'node:vm';
+import assert from 'node:assert/strict';
+import {composeExistingPromotionReadout,expectedR850} from './compose-world63-g10-existing-promotion-readout.mjs';
+const path=process.env.XILE_PROMOTION_HOST;if(!path)throw Error('set XILE_PROMOTION_HOST to verified R850 actual asset');
+const original=readFileSync(path,'utf8'),candidate=composeExistingPromotionReadout(original);
+assert.equal(candidate.before,expectedR850);assert.equal(candidate.after,'b32b9b51bda70f36410267265c7b2919fceaeff1090ace10ab712b985541f05a');assert.equal(candidate.edits.length,5);assert.equal(candidate.inverseExact,true);
+const sha=s=>createHash('sha256').update(s).digest('hex');
+const sync=(s)=>s.slice(s.indexOf(' async function sync(command){'),s.indexOf(' function open(c,k,index,section=1'));
+assert.equal(sha(sync(original)),sha(sync(candidate.output)),'shared sync unchanged');
+new vm.SourceTextModule(original);new vm.SourceTextModule(candidate.output);
+console.log(JSON.stringify({pass:true,before:candidate.before,after:candidate.after,fullModuleSyntax:true,sharedSyncUnchanged:true}));
