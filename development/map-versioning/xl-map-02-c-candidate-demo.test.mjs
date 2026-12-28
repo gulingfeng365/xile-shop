@@ -14,6 +14,7 @@ import {settleHome,homeQuote} from '../society/home-market.mjs';
 import {wards} from '../../site/city2d-atlas.js';
 import {shiftMs} from '../../site/city2d-jobs.js';
 import {createOwnNativeHousingQualification} from './xl-map-02-c-owner-qualification.mjs';
+import {readExactCandidateRoomPlan} from './xl-map-02-c-candidate-room-journey.mjs';
 import {installCandidateDemoUI} from './xl-map-02-c-candidate-demo-client.mjs';
 const revision='df9f7d64ef055fa51ee71226381734b749f8b79e',building='road-947021813',district='YD-SY-02-D01',prefix='/xl-map-02-c-demo';
 function actual(){
@@ -61,7 +62,7 @@ test('real loopback HTTP + DOM-port candidate demo, auth, 2F door, refresh and s
   readPublicDistrict:index.readPublicDistrict,
   readCandidateGroup:index.readCandidateGroup,
   authorizeCandidate:(r,q)=>({allowed:authScopes.has(r.headers.get('x-isolated-scope'))&&q.building===building,scope:r.headers.get('x-isolated-scope')}),
-  readOwnRentalQualification,readFloorSvg:(g,f)=>{svgReads++;return readCandidateFloorSvg(map,review,g,f)}});
+  readOwnRentalQualification,readExactRoomPlan:(g,f)=>readExactCandidateRoomPlan(map,review,g,f),readFloorSvg:(g,f)=>{svgReads++;return readCandidateFloorSvg(map,review,g,f)}});
  const http=await listen(handler);t.after(http.close);
  const send=(path,body,scope='isolated-A')=>fetch(http.base+prefix+path,{method:'POST',headers:{'content-type':'application/json','x-isolated-scope':scope},body:JSON.stringify({revision,district,building,...body})});
  const doc=await fetch(http.base+prefix);assert.match(await doc.text(),/住宅候选隔离演示/);
@@ -118,17 +119,38 @@ test('real loopback HTTP + DOM-port candidate demo, auth, 2F door, refresh and s
  assert.equal((await send('/route',{...pin,to:'forged-selector'})).status,400);
  const d2=documentFixture(),fresh=installCandidateDemoUI(d2,{fetchImpl:clientFetch,storage});
  assert.equal(await fresh.resume(),true);assert.equal(fresh.getState().cursor.cursor,2);assert.equal(fresh.getState().cursor.receipt,receipt);
- while(!fresh.getState().cursor.complete)await d2.getElementById('advanceRoute').fire('click');
+ for(let i=0;i<6&&!fresh.getState().cursor.complete;i++)await d2.getElementById('advanceRoute').fire('click');
+ assert.equal(fresh.getState().cursor.complete,true,d2.getElementById('status').textContent);
  assert.equal(fresh.getState().cursor.candidateFloor,2);assert.equal(fresh.getState().cursor.currentLabel,'204室门');
- await d2.getElementById('returnOutside').fire('click');
- while(!fresh.getState().cursor.complete)await d2.getElementById('advanceRoute').fire('click');
- const done=fresh.getState().cursor;assert.deepEqual(done.candidateOriginalDoorPoint,[2553425.5,8183856]);assert.equal(done.mayEnter,false);assert.equal(done.formalRestoreAuthorized,false);assert.equal(done.formalArrivalVerified,false);
+ // Candidate indoor access is only after the exact selected door arrival.
+ const hallReceipt=fresh.getState().cursor.receipt;
+ assert.equal((await send('/room-start',{...pin,receipt:hallReceipt,selector:selected.doors[2].selector})).status,409);
+ d2.getElementById('floorSelect').value='2';await d2.getElementById('floorSelect').fire('change');d2.getElementById('roomSelect').value=selected.doors[3].selector;
+ await d2.getElementById('roomStart').fire('click');assert.equal(fresh.getState().cursor.roomCursor,true);
+ await d2.getElementById('roomAdvance').fire('click');assert.equal(fresh.getState().cursor.cursor,1);
+ await d2.getElementById('returnOutside').fire('click');assert.equal(fresh.getState().cursor.cursor,1);
+ const roomReceipt=fresh.getState().cursor.receipt;
+ assert.equal((await send('/route',{...pin,to:privateContext.originalOutsideSelector,receipt:roomReceipt})).status,409);
+ assert.equal((await send('/room-resume',{...pin,receipt:roomReceipt},'isolated-B')).status,409);
+ assert.equal((await send('/room-advance',{...pin,receipt:roomReceipt,expectedCursor:0})).status,409);
+ const dRoom=documentFixture(),roomUi=installCandidateDemoUI(dRoom,{fetchImpl:clientFetch,storage});
+ assert.equal(await roomUi.resume(),true);assert.equal(roomUi.getState().cursor.cursor,1);
+ for(let i=0;i<6&&!roomUi.getState().cursor.complete;i++)await dRoom.getElementById('roomAdvance').fire('click');
+ assert.equal(roomUi.getState().cursor.complete,true,dRoom.getElementById('status').textContent);
+ assert.equal(roomUi.getState().cursor.currentLabel,'candidate-exit-same-room-opening');
+ assert.equal(roomUi.getState().cursor.formalRestoreAuthorized,false);
+ await dRoom.getElementById('returnOutside').fire('click');
+ for(let i=0;i<6&&!roomUi.getState().cursor.complete;i++)await dRoom.getElementById('advanceRoute').fire('click');
+ assert.equal(roomUi.getState().cursor.complete,true,dRoom.getElementById('status').textContent);
+ assert.deepEqual(roomUi.getState().cursor.candidateOriginalDoorPoint,[2553425.5,8183856]);
+ const done=roomUi.getState().cursor;assert.deepEqual(done.candidateOriginalDoorPoint,[2553425.5,8183856]);assert.equal(done.mayEnter,false);assert.equal(done.formalRestoreAuthorized,false);assert.equal(done.formalArrivalVerified,false);
  // Receipt and client storage do not carry actual room coordinates or formal state.
  const persisted=JSON.parse([...storage.raw.values()][0]);assert.deepEqual(Object.keys(persisted),['revision','district','building','receipt']);
  const signedBody=JSON.parse(Buffer.from(persisted.receipt.split('.')[0],'base64url').toString());assert.ok(!Object.hasOwn(signedBody,'position')&&!Object.hasOwn(signedBody,'homeId'));
  assert.ok(handler.metrics().graphHits>0);assert.equal(handler.metrics().graphMisses,2);
  const oldReceipt=done.receipt;registryDigest='isolated-registry-generation-two';
  const newContext=await (await send('/candidate',{})).json();assert.notEqual(newContext.sourcePinDigest,pin.sourcePinDigest);
+ assert.equal((await send('/room-resume',{graphDigest:newContext.graphDigest,sourcePinDigest:newContext.sourcePinDigest,receipt:roomReceipt})).status,409);
  assert.equal((await send('/resume',{graphDigest:newContext.graphDigest,sourcePinDigest:newContext.sourcePinDigest,receipt:oldReceipt})).status,409);
  assert.equal(handler.metrics().graphMisses,3);assert.equal(handler.metrics().residentGraphs,1);
  assert.equal((await send('/floor',{...pin,floor:2,showSvg:true})).status,409);
@@ -144,4 +166,41 @@ test('real loopback HTTP + DOM-port candidate demo, auth, 2F door, refresh and s
  const d3=documentFixture(),rejected=installCandidateDemoUI(d3,{fetchImpl:clientFetch,storage});
  assert.equal(await rejected.resume(),false);assert.equal(storage.raw.size,0);
  console.log({realHttp:true,domPortFixture:true,actualSourceBuilding:building,forwardFloor:2,roomDoor:'204',refreshCursor:2,originalMarker:done.candidateOriginalDoorPoint,formalWrites:0,publicColdMs:coldMs,publicHotP50Ms:ordered[9],publicHotP95Ms:ordered[18],graphCache:handler.metrics(),publicCache:index.metrics(),sourceVersionInvalidated:true,roomDetailsOnlySelectedFloor:true,coldAssetBytes:Buffer.byteLength(coldAsset),hotAssetBytes:Buffer.byteLength(hotAsset),hotAssetMs});
+});
+test('real Chromium desktop/narrow candidate room marker, exact door and refresh',async t=>{
+ const {createRequire}=await import('node:module'),require=createRequire(import.meta.url);
+ let chromium;try{({chromium}=require('playwright'));}catch{t.skip('Playwright unavailable');return;}
+ const {existsSync}=await import('node:fs'),executablePath=process.env.CHROMIUM_PATH||chromium.executablePath();
+ if(!existsSync(executablePath)){t.skip('Chromium executable unavailable');return;}
+ const {map,review,group,publicRow}=actual(),regions=JSON.parse(readFileSync(new URL('../../design/world/regions.json',import.meta.url)));
+ const archive=createResidentialCandidateArchive(map,regions,[{district,review}],{sourcePins:{mapRevision:revision,scope:'isolated-browser-demo'}});
+ let registryDigest='browser-registry-one';
+ const index=createCandidateDemoIndex(archive,(d,v)=>d===district&&v===revision?{district,revision,registryDigest,rows:[publicRow]}:null);
+ const handler=createCandidateDemoHandler({revision,secret:Buffer.alloc(32,7),clientSource:readFileSync(new URL('./xl-map-02-c-candidate-demo-client.mjs',import.meta.url),'utf8'),readPublicDistrict:index.readPublicDistrict,readCandidateGroup:index.readCandidateGroup,
+  authorizeCandidate:r=>({allowed:r.headers.get('x-isolated-scope')==='browser-candidate',scope:'browser-candidate'}),readExactRoomPlan:(g,f)=>readExactCandidateRoomPlan(map,review,g,f),readFloorSvg:(g,f)=>readCandidateFloorSvg(map,review,g,f)});
+ const http=await listen(handler);t.after(http.close);
+ const browser=await chromium.launch({executablePath,headless:true,args:['--no-sandbox']});t.after(()=>browser.close());
+ for(const viewport of [{width:1100,height:850},{width:390,height:700}]){
+  const page=await browser.newPage({viewport,extraHTTPHeaders:{'x-isolated-scope':'browser-candidate'}}),errors=[];page.on('pageerror',e=>errors.push(e.message));
+  try{
+   await page.goto(http.base+prefix);
+   const click=async(id,pattern)=>{await page.locator('#'+id).click();await page.waitForFunction(p=>document.querySelector('#status').textContent.includes(p),pattern);};
+   await page.locator('#districtId').fill(district);await click('loadBuildings','公开来源楼栋');await click('openCandidate','隔离候选已打开');
+   await page.locator('#floorSelect').selectOption('2');await page.waitForFunction(()=>[...document.querySelector('#roomSelect').options].every(x=>x.textContent.startsWith('2'))&&document.querySelector('#roomSelect').options.length===4);
+   await click('floorPreview','仅候选几何预览');await page.waitForFunction(()=>document.querySelector('#preview').naturalWidth>0);
+   await page.locator('#doorOverlay').getByText('204',{exact:true}).click();await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('已选择候选 204'));
+   await click('startRoute','步 0');for(let i=1;i<=5;i++)await click('advanceRoute','步 '+i);
+   await click('roomStart','candidate-room-door');await click('roomAdvance','candidate-room-opening');
+   assert.equal(await page.locator('#walkMarker').isVisible(),true);
+   await click('roomAdvance','candidate-bed-approach');
+   await page.reload();await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('candidate-bed-approach')&&!document.querySelector('#walkMarker').hidden);
+   await click('roomAdvance','candidate-sanitary-approach');await click('roomAdvance','candidate-return-same-room-entry');await click('roomAdvance','candidate-exit-same-room-opening');
+   await click('returnOutside','步 0');for(let i=1;i<=5;i++)await click('advanceRoute','步 '+i);
+   assert.match(await page.locator('#status').textContent(),/original-outdoor-marker.*完成/);
+   assert.equal(await page.locator('#walkMarker').isVisible(),false);
+   assert.deepEqual(errors,[]);
+   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
+   console.log({realBrowser:true,viewport,actualBuilding:building,room:'204',candidateMarker:true,roomRefresh:true,returnOriginalMarker:true,formalWrites:0});
+  }finally{await page.close();}
+ }
 });
