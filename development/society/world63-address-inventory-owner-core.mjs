@@ -17,6 +17,21 @@ const fields=['domain','basis','approvalId','issuerKeyId','manifestSha','catalog
 const childFields=['domain','basis','grantId','decisionReceipt','issuerKeyId','batchApprovalId','epochId','epochAt','worldVersion','issuedAt','expiresAt','homeId','geometrySha','catalogueProofSha'];
 const pinFields=['epochId','epochAt','worldVersion','worldMs'];
 const same=(a,b,ks)=>ks.every(k=>a?.[k]===b?.[k]);
+function registrationFailureCategory(error){
+ // Bounded labels only. Inspect platform exception locally without copying it
+ // to a response or log.
+ const m=typeof error?.message==='string'?error.message:'';
+ return /address_frame_scope_or_geometry_changed/.test(m)?'frame-guard':
+ /too many (subrequests|sql|queries|variables)|limit exceeded/i.test(m)?'limit':
+ /SQLITE_BUSY|SQLITE_LOCKED|database is (locked|busy|overloaded)|overload/i.test(m)?'busy':
+ /string or blob too big|SQLITE_TOOBIG|row size|result size/i.test(m)?'size':
+ /D1_TYPE_ERROR|unsupported type|bind.*parameter/i.test(m)?'bind':
+ /SQLITE_CONSTRAINT|constraint failed|foreign key|not null/i.test(m)?'constraint':
+ /no such (table|column)|SQLITE_SCHEMA/i.test(m)?'schema':
+ /CPU time|timed? out|timeout/i.test(m)?'timeout':
+ /D1_ERROR|SQLITE_|D1_EXEC_ERROR/i.test(m)?'database':
+ error?.name==='TypeError'?'type':error?.name==='ReferenceError'?'reference':'other';
+}
 const read=(db,q,...a)=>db.prepare(q).bind(...a).first(),all=async(db,q,...a)=>(await db.prepare(q).bind(...a).all()).results;
 const headSQL=`SELECT w.version worldVersion,json_extract(w.body,'$.now') worldMs,e.request_id epochId,e.world_ms epochAt FROM society_world w CROSS JOIN (SELECT request_id,world_ms FROM society_receipts WHERE actor='' AND command='initial-national-world' AND delta=0 AND ((request_id='national-initial-world.formal.v1' AND version=1) OR (request_id='national-initial-world.formal.v2' AND version=2)) ORDER BY version DESC LIMIT 1)e WHERE w.singleton=1 AND json_extract(w.body,'$.format')=2`;
 const readApproval=(db,s)=>read(db,'SELECT * FROM world63_address_inventory_approval_v1 WHERE epoch_id=? AND epoch_at=? AND approval_id=?',s.epochId,s.epochAt,s.approvalId);
@@ -72,12 +87,15 @@ export function createAddressInventoryOwner(deps,authority){
  async function verifyReview(s,offset,p,frame){
   return currentFrame?verifyCurrentAddressOnlyGroup(m,offset,p,addressFramePin(s,frame)):deps.verifyGroupReview(m,offset,p);
  }
- async function saveFrame(s,w){
+ async function saveFrame(s,w,onPhase,onInsertFailure){
   if(!currentFrame)return true;
-  const t=clock(), prior=await readFrame(db,s,w.worldVersion);
+  const t=clock();onPhase('save-frame-read-before');const prior=await readFrame(db,s,w.worldVersion);
   if(prior)return addressFrameMatchesRow(w,prior,s);
-  try{await db.prepare('INSERT INTO world63_address_inventory_frame_v1 VALUES(?,?,?,?,?,?,?,?,?,?,?,?)').bind(s.epochId,s.epochAt,s.approvalId,w.worldVersion,w.worldMs,s.geometryDigest,w.worksType,w.works,w.developmentType,w.development,w.fronts,t).run()}catch{}
-  return addressFrameMatchesRow(w,await readFrame(db,s,w.worldVersion),s);
+  onPhase('save-frame-insert');
+  try{await db.prepare('INSERT INTO world63_address_inventory_frame_v1 VALUES(?,?,?,?,?,?,?,?,?,?,?,?)').bind(s.epochId,s.epochAt,s.approvalId,w.worldVersion,w.worldMs,s.geometryDigest,w.worksType,w.works,w.developmentType,w.development,w.fronts,t).run()}catch(e){onInsertFailure(registrationFailureCategory(e))}
+  // Preserve exactly the original independent readback requirement, including
+  // concurrent authentic frame INSERT recovery. Failure is never success.
+  onPhase('save-frame-read-after');return addressFrameMatchesRow(w,await readFrame(db,s,w.worldVersion),s);
  }
  async function gate(env,context){
   if(env?.WORLD63_ADDRESS_ONLY_MODE!==mode||env.XILE_DB!==db||(await deps.authorizeOwner(env,context))!==true)return false;
@@ -129,7 +147,8 @@ export function createAddressInventoryOwner(deps,authority){
   }catch{return fail('scope-unavailable')}
  }
  async function registerGroup(env,context,{scope:s,offset,maxChildren=64}={}){
-  let added=0,priorCount=0,phase='gate';
+  let added=0,priorCount=0,phase='gate',insertFailure=null;
+  const setPhase=x=>{phase=x},recordInsertFailure=x=>{insertFailure=x};
   const stop=code=>({...fail(code),registrationWrites:added,previouslyRegistered:priorCount,partial:added>0});
   try{
    if(!await gate(env,context)||!N(offset)||offset%64!==0||!N(maxChildren)||maxChildren<1||maxChildren>64)return stop('owner-or-active-scope-unverified');
@@ -143,7 +162,8 @@ export function createAddressInventoryOwner(deps,authority){
    if(!journal){
     phase='verify-review';if(!await verifyReview(s,offset,current,frame))return stop('group-digest-or-rights-changed');
     tuples=current.clearCandidates.map(tupleFor);const planHash=await sha([s.manifestSha,offset,tuples]);
-    phase='save-frame';if(!await saveFrame(s,frame)||!await activeFence(s,active.scope_hash,frame))return stop('scope-or-world-changed');frameSaved=true;
+    phase='save-frame';if(!await saveFrame(s,frame,setPhase,recordInsertFailure))return stop(insertFailure?'registration-unavailable-save-frame-insert-'+insertFailure:'scope-or-world-changed');
+    phase='save-frame-active-fence';if(!await activeFence(s,active.scope_hash,frame))return stop('scope-or-world-changed');frameSaved=true;
     phase='write-group';try{await db.prepare('INSERT INTO world63_address_inventory_group_v1 VALUES(?,?,?,?,?,?,?,?,?)').bind(s.epochId,s.epochAt,s.approvalId,offset,group.candidateDigest,tuples.length,canonical(tuples),planHash,clock()).run()}catch{}
     journal=await readGroup(db,s,offset);
     if(!journal||journal.plan_hash!==planHash||journal.entries_json!==canonical(tuples))return stop('group-plan-cas-conflict');
@@ -171,7 +191,8 @@ export function createAddressInventoryOwner(deps,authority){
     if(!live?.verified||live.homeId!==homeId||live.geometrySha!==gsha||live.sleepingPlacesVerified!==sleep||live.worldVersion!==pin.worldVersion||live.epochId!==s.epochId||live.epochAt!==s.epochAt||live.currentlyResidential!==true||live.safeDoorAndStairs!==true)return stop('geometry-unverified');
     geometry.set(homeId,live);
    }
-   phase='fence-before-child';if((!frameSaved&&!await saveFrame(s,frame))||!await activeFence(s,active.scope_hash,frame))return stop('scope-or-world-changed');
+   phase='fence-before-child';if(!frameSaved&&!await saveFrame(s,frame,setPhase,recordInsertFailure))return stop(insertFailure?'registration-unavailable-save-frame-insert-'+insertFailure:'scope-or-world-changed');
+   phase='save-frame-active-fence';if(!await activeFence(s,active.scope_hash,frame))return stop('scope-or-world-changed');
    let authorized=null;
    phase='registry-owner';const registry=deps.createRegistryOwner({
     db,catalogue:deps.catalogue,now:clock,
@@ -207,9 +228,8 @@ export function createAddressInventoryOwner(deps,authority){
   }catch(error){
    // Only fixed stage/class identifiers reach the existing protected owner API.
    // Never return raw exception, SQL, database data, actor, grant or signature.
-   const message=typeof error?.message==='string'?error.message:'';
-   const category=/too many (subrequests|sql|queries|variables)|limit exceeded/i.test(message)?'limit':/D1_TYPE_ERROR|unsupported type|bind.*parameter/i.test(message)?'bind':/D1_ERROR|SQLITE_|D1_EXEC_ERROR/i.test(message)?'database':/CPU time|timed? out|timeout/i.test(message)?'timeout':error?.name==='TypeError'?'type':error?.name==='ReferenceError'?'reference':'other';
-   return stop('registration-unavailable-'+phase+'-'+category);
+   const category=registrationFailureCategory(error);
+   return stop('registration-unavailable-'+phase+'-'+category+(phase==='save-frame-read-after'&&insertFailure?'-after-insert-'+insertFailure:''));
   }
  }
  async function revoke(env,context,{scope:s,grant,signature}={}){
