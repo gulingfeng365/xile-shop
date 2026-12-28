@@ -1,5 +1,9 @@
 # 隔离复算
 
+本轮 [R849 与 R850 全套测试](evidence/regression.json)覆盖同一组 144 项。每次在单独的测试目录使用同一个 `f0520096` 模块，对应的宿主树为 `0abfc853401852de72573c7d3e76a9830b92e421` 和 `df9f7d64ef055fa51ee71226381734b749f8b79e`。两者均需设置下文的 `PLAYWRIGHT_MODULE`、`CHROMIUM_PATH`、`CITY_NATIONAL=1` 和已安装的 Miniflare 包文件 `MINIFLARE_PACKAGE` 绝对路径，保留可离线访问的 #26 Git 对象。先核查零跳过，再与清单中的完整测试名和浏览器指标比对。当前经营参数与十年证据见[接续经营](evidence/operating/README.md)，付租敏感性见[居住结构](evidence/tenure.md)。
+
+## 原参数与早期联合方案
+
 从联调线 R849 和本 PR 构建。Node 24.22.3，在仓库根运行原测试和本组测试。依赖 Git 中 #26 的只读对象，需要包含 blob 的完整拉取。源码组装器禁用懒获取，离线不下载依赖。
 
 ```sh

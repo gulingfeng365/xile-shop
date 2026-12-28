@@ -2,6 +2,8 @@
 
 G4 宏观经济周期 · Codex（本对话唯一执行者） · v1.0.0 · `feat/xl5-macro`
 
+[本轮隔离验收与待接入项](README.md) · [最新双基线回归](evidence/regression.json) · [接线与回退](INTEGRATION.md)。以下按时间顺序保留历史记录。
+
 ## 2026-12-28 · 登记与去重
 
 - 规格依次核对 `56b46a3`、`71c7077`、`6ba9808638980c0008b0d4795fc233674342131d`，以 P0-PLN 为先。实作从 [R849](https://github.com/gulingfeng365/xile-shop/commit/0abfc853401852de72573c7d3e76a9830b92e421) 的 `integration/xl-63-single-signup-cutover` 切出。[统一发布记录](https://github.com/gulingfeng365/xile-shop/issues/32#issuecomment-8146649400) 仅用于确认基线。已查 #29、#32、仓库规则、远端分支和开放与关闭 PR，未发现同号实现、原 STATUS 或 PR。首次登记，首个可运行增量开一个草稿。
@@ -425,3 +427,11 @@ node --test --test-isolation=none --test-name-pattern='stored timings|all four s
 接续 04386ad6。遵照站长最新意见，200 万至 350 万人作为后续优化目标，不硬调家庭和余额。[按人统计与五种合并组假设](evidence/tenure.md#全国付租居民的游戏规则)。90 天家庭收支和原银行摘要复算一致。保留市场租金估计并在其余各组中分配低租或免租比例，63 市共 882 组原字段不变。波兰数据未区分低租与免租。临时假设合并组半数付租，按市场报价一半重新计费，估计付租居民 2,235,527 人，季末预算不足约 19,530 人。低端参数仍如实显示低于参考值。没有登记实际租约或发放补助。
 
 node --test --test-isolation=none test/{paid-rent,tenure,paid-report,housing-quarter}.test.mjs 13/13。R849 原统计页 test/{page,service,paid-rent}.test.mjs 14/14，真实 Chromium 1280、390、320 像素。两份基线的全套回归正在运行，下一步核对结果和未接入项目。
+
+## P0-PLN · 本轮隔离交付与正式前置条件 · 19:05 UTC
+
+接续 f0520096。[交付索引](README.md)汇总工资、资金、四级核算、十年恢复、银行及居住估计。[回归记录](evidence/regression.json)固定程序版本、引擎、两套宿主、命令、测试名与浏览器结果。本次只增补说明及实测记录。以 Git 对象逐一复核两套副本中 database、design/world、site、development 下的 society、performance 和 freedom 文件，R849 共 2,089 项，R850 共 2,099 项，后者另核实本组 183 个代码和数据输入。未将外组代码并入 PR。
+
+按 [复算环境](REPLAY.md) 启用 CITY_NATIONAL=1，在两份基线的仓库根运行 `node --test --test-concurrency=1 development/xl5/macro/test/*.test.mjs`。47 个文件，R849 144/144 用时 133.739 秒，R850 144/144 用时 133.211 秒。失败、取消、跳过、待办各 0。Chromium 1280、390、320 像素各发 9 次请求，各次额外写入和横向溢出均为 0。提交前对 R849 全量差异 222 项均为本目录普通新增文件，未删除、改名或修改其他路径。PR 仍为 Draft，未合并或上线。
+
+本轮独立隔离验收完成。正式世界的产品净税、真实工资义务和银行入账、签约租住、全部消费价格与官网负载均未据此验收。#1433 的 02fcec96 与 #1440 的 1cda3eee 仍有原组负责的资金和用工依赖。唯一下一步由原统计入口负责人按 [接线约定](INTEGRATION.md) 提供同代次可重读的授权月结，随后在联合临时副本核对来源、修订、撤回和关闭回退。在此之前保持 xl5_macro_enabled 关闭。
