@@ -183,8 +183,21 @@ export function createPoliceDutyEvidenceOwner({readRoleFrame,policeEmployee,fiel
   if(!result.ok)return result;
   return returnVerifier.prepareCompletion({...input,worldKey:result.worldKey},policeReturnV2Authority);
  }
+ // Read-only original field receipt adapters. They do NOT turn either
+ // shared scene reader into a formal action grant.
+ async function readDispatchEvidence(input,a){
+  const duty=await currentDuty(input,a);if(!duty.ok)return duty;
+  const receipt=await originalDispatchReceipt(input.env.XILE_DB,duty,input.s,input.id,input.command?.number);
+  return receipt?{...duty,receipt,privateOnly:true}:deny('dispatch-receipt-unproven');
+ }
+ async function readResolveEvidence(input,a){
+  const duty=await currentDuty(input,a);if(!duty.ok)return duty;
+  const receipt=await originalResolveReceipt(input.env.XILE_DB,duty,input.s,input.id);
+  return receipt?{...duty,receipt,privateOnly:true}:deny('resolve-receipt-unproven');
+ }
  const closed=fn=>async(...a)=>{try{return await fn(...a)}catch{return deny('owner-evidence-unavailable')}};
  return Object.freeze({captureStart:closed(captureStart),afterStart,guardOriginalStartReceipt,currentDuty:closed(currentDuty),
+  readDispatchEvidence:closed(readDispatchEvidence),readResolveEvidence:closed(readResolveEvidence),
   stageEvidence:closed(stageEvidence),captureReturn:closed(captureReturn),returnStreetAttendance:async(...a)=>{try{return await returnStreetAttendance(...a)}catch{return false}},
   completeReturn:closed(completeReturn)});
 
