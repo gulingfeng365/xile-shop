@@ -1,0 +1,87 @@
+// On-demand public candidate preview: no map activation or whole archive
+// download. D's original district verifier and floor SVG are reused.
+import {createHash} from 'node:crypto';
+import {readCampusCandidateDistrict,renderCampusAlternativeSvg} from './xl-map-02-d-multiparcel-campus.mjs';
+import {renderCandidateFloorSVG} from './xl-map-02-d-plan-archive.mjs';
+const h=x=>createHash('sha256').update(JSON.stringify(x)).digest('hex'),hex=x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x);
+const pinKeys=['revision','boundaryManifestDigest','campusManifestDigest'],keys=[...pinKeys,'districtId'],same=(a,b)=>keys.every(k=>a?.[k]===b?.[k]);
+const id=x=>typeof x==='string'&&/^[a-zA-Z0-9][a-zA-Z0-9._:/-]{0,159}$/.test(x);
+export function createCampusPreviewReader({manifest,expectedManifestDigest,readArchive,maxCachedDistricts=2,maxCachedBytes=2*1024*1024}={}){
+ if(typeof readArchive!=='function'||!Number.isSafeInteger(maxCachedDistricts)||maxCachedDistricts<1||!Number.isSafeInteger(maxCachedBytes)||maxCachedBytes<1)throw Error('invalid campus reader options');
+ let current,refs,cache=new Map(),pending=new Map(),reads=0,bytes=0,hits=0,invalidations=0;
+ function use(m,digest,prior){
+  const {digest:actual,...core}=m??{};
+  if(prior!==undefined&&prior!==current.digest)throw Error('stale prior campus manifest');
+  if(!hex(digest)||actual!==digest||h(core)!==digest||core.scope!=='campus-candidate-national-index-v1'||core.formalWriteAuthorized!==false||core.actualCapacity!==null||core.actualAvailableLand!==null||!hex(core.boundaryManifestDigest)||core.districts?.length!==296)throw Error('bad campus manifest pin');
+  const next=new Map();
+  for(const r of m.districts){if(!id(r.districtId)||!hex(r.digest)||next.has(r.districtId))throw Error('bad campus district');next.set(r.districtId,r.digest)}
+  for(const [key,v] of cache)if(next.get(key)!==v.digest||current?.revision!==m.revision||current?.boundaryManifestDigest!==m.boundaryManifestDigest){cache.delete(key);invalidations++}
+  current=structuredClone(m);refs=next;
+ }
+ use(manifest,expectedManifestDigest);
+ const matches=q=>q?.revision===current.revision&&q.boundaryManifestDigest===current.boundaryManifestDigest&&q.campusManifestDigest===current.digest&&refs.has(q.districtId);
+ async function read(q){
+  if(!matches(q))return null;
+  const key=q.districtId,digest=refs.get(key),cached=cache.get(key);
+  if(cached?.digest===digest){hits++;cache.delete(key);cache.set(key,cached);return cached.d}
+  const pendingKey=key+':'+digest+':'+q.revision+':'+q.boundaryManifestDigest;
+  let job=pending.get(pendingKey);
+  if(!job){
+   job=(async()=>{const before=current;reads++;const raw=await readArchive({districtId:key,digest});if(typeof raw!=='string')return null;bytes+=Buffer.byteLength(raw);
+    const d=readCampusCandidateDistrict({manifest:before,expectedManifestDigest:before.digest,districtId:key,json:raw});if(!d)return null;
+    const size=Buffer.byteLength(raw);
+    if(matches(q)&&size<=maxCachedBytes){
+     cache.set(key,{digest,d,size});while(cache.size>maxCachedDistricts||[...cache.values()].reduce((n,v)=>n+v.size,0)>maxCachedBytes)cache.delete(cache.keys().next().value);
+    }return d;})();
+   pending.set(pendingKey,job);job.finally(()=>pending.delete(pendingKey)).catch(()=>{});
+  }
+  const d=await job;return matches(q)?d:null;
+ }
+ const find=(d,buildingId)=>d?.candidates.find(x=>x.sourceBuildingId===buildingId);
+ return Object.freeze({
+  pin(districtId){return refs.has(districtId)?{revision:current.revision,boundaryManifestDigest:current.boundaryManifestDigest,campusManifestDigest:current.digest,districtId}:null},
+  async readIndex(q){const d=await read(q);return d?{scope:'candidate-campus-index-v1',...q,districtDigest:d.digest,candidates:d.candidates.map(c=>({buildingId:c.sourceBuildingId,campusType:c.campusType,programme:c.sourceProgramme,candidateDigest:c.digest,localCampusRectangleM:c.localCampusRectangleM,buildings:c.buildings.map(b=>({candidateBuildingId:b.candidateBuildingId,functionalGroup:b.functionalGroup,levels:b.levelPlans.map(f=>f.level)})),actualPlacement:null,actualOperatingCapacity:null})),unresolved:d.unresolved,actualLandRights:null,actualCapacity:null,formalWriteAuthorized:false}:null},
+  async readCampus(q,buildingId){const c=find(await read(q),buildingId);return c?structuredClone(c):null},
+  async readCampusSvg(q,buildingId){const c=find(await read(q),buildingId);return c?renderCampusAlternativeSvg(c):null},
+  async readFloorSvg(q,buildingId,candidateBuildingId,level){
+   const c=find(await read(q),buildingId),b=c?.buildings.find(b=>b.candidateBuildingId===candidateBuildingId);
+   if(!b||!b.levelPlans.some(f=>f.level===level))return null;
+   return renderCandidateFloorSVG({id:b.candidateBuildingId,scope:'isolated-architectural-candidate-only',constructionEligible:false,unplacedAlternative:{levelPlans:b.levelPlans}},'unplaced-alternative',level);
+  },
+  refresh(next,digest,prior){use(next,digest,prior);return {invalidations}},
+  stats(){return {archiveReads:reads,readBytes:bytes,cacheHits:hits,invalidations,cachedDistricts:cache.size,cachedBytes:[...cache.values()].reduce((n,v)=>n+v.size,0)}}
+ });
+}
+const PATH='/candidate-campus-plan',headers={'Cache-Control':'private, no-store','Vary':'Authorization, Cookie','Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; img-src 'self'; form-action 'self'; base-uri 'none'",'X-Content-Type-Options':'nosniff'},deny=status=>new Response(null,{status,headers});
+const esc=x=>String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const query=(q,extra)=>new URLSearchParams({...q,...extra});
+function page(q,index,buildingId,candidateBuildingId,level,link){
+ const c=index.candidates.find(x=>x.buildingId===buildingId),b=c?.buildings.find(x=>x.candidateBuildingId===candidateBuildingId);
+ const anchor=(extras,label)=>'<a href="'+esc(PATH+'?'+query(q,extras))+'">'+esc(label)+'</a>';
+ return '<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>多栋设施候选</title><style>body{font:16px system-ui;box-sizing:border-box;padding:1rem;max-width:1000px;margin:auto}img{display:block;width:100%;height:auto}nav,section{margin:12px 0;overflow-wrap:anywhere}select,button{max-width:100%}nav a{display:inline-block;margin:5px}</style><h1>多栋设施候选 · '+esc(index.districtId)+'</h1><p>仅审阅未放置设计；原地权、道路、设备、人员与实际容量未知。</p><form method="get">'+keys.map(k=>'<input type="hidden" name="'+k+'" value="'+esc(q[k])+'">').join('')+'<label>原设施 <select name="buildingId">'+index.candidates.map(x=>'<option'+(buildingId===x.buildingId?' selected':'')+' value="'+esc(x.buildingId)+'">'+esc(x.buildingId+' · '+x.campusType)+'</option>').join('')+'</select></label><button>查看设施</button></form>'+(index.candidates.length?'':'<p>本区无此候选来源，不代表没有设施。</p>')+(c?'<section><h2>'+esc(c.campusType+' · '+c.buildingId)+'</h2><img alt="未放置多栋候选总平面" src="'+esc(PATH+'/svg?'+query(q,{buildingId}))+'"><nav aria-label="候选楼栋">'+c.buildings.map(x=>anchor({buildingId,candidateBuildingId:x.candidateBuildingId,level:x.levels[0]},x.functionalGroup)).join('')+'</nav></section>':'')+(b?'<section><h2>'+esc(b.functionalGroup)+' · '+esc(level)+'层</h2><nav aria-label="候选楼层">'+b.levels.map(n=>anchor({buildingId,candidateBuildingId,level:n},n+'层')).join('')+'</nav><img alt="未放置候选单层平面" src="'+esc(PATH+'/floor-svg?'+query(q,{buildingId,candidateBuildingId,level}))+'"></section>':'')+(link?'<a href="'+esc(link)+'">查看本区候选容量对照</a>':'')+'</html>';
+}
+export function createCampusPreviewHandler({authorize,readCurrentPin,reader,readCapacityLink=null}={}){
+ if(typeof authorize!=='function'||typeof readCurrentPin!=='function'||typeof reader?.readIndex!=='function')throw Error('campus scoped owner readers required');
+ return async req=>{
+  const u=new URL(req.url),svg=u.pathname===PATH+'/svg',floor=u.pathname===PATH+'/floor-svg',json=u.pathname===PATH+'/json';
+  if(!svg&&!floor&&!json&&u.pathname!==PATH)return deny(404);if(req.method!=='GET')return deny(405);
+  const q=Object.fromEntries(keys.map(k=>[k,u.searchParams.get(k)])),buildingId=u.searchParams.get('buildingId'),candidateBuildingId=u.searchParams.get('candidateBuildingId'),levelText=u.searchParams.get('level'),level=levelText===null?null:Number(levelText),extras=['buildingId','candidateBuildingId','level'].filter(k=>u.searchParams.has(k));
+  if([...u.searchParams.keys()].length!==keys.length+extras.length||[...keys,...extras].some(k=>u.searchParams.getAll(k).length!==1)||!/^[a-f0-9]{40}$/.test(q.revision)||!hex(q.boundaryManifestDigest)||!hex(q.campusManifestDigest)||!id(q.districtId)||buildingId!==null&&!id(buildingId)||candidateBuildingId!==null&&!id(candidateBuildingId)||level!==null&&(!Number.isSafeInteger(level)||level<1||String(level)!==levelText)||candidateBuildingId!==null&&(buildingId===null||level===null)||level!==null&&candidateBuildingId===null||(svg||floor||json)&&buildingId===null||floor&&candidateBuildingId===null||!floor&&(svg||json)&&extras.length!==1)return deny(400);
+  try{
+   if(await authorize(req,q)!==true)return deny(403);if(!same(q,await readCurrentPin(q.districtId)))return deny(409);
+   let data=svg?await reader.readCampusSvg(q,buildingId):floor?await reader.readFloorSvg(q,buildingId,candidateBuildingId,level):json?await reader.readCampus(q,buildingId):await reader.readIndex(q);
+   if(!same(q,await readCurrentPin(q.districtId)))return deny(409);if(await authorize(req,q)!==true)return deny(403);if(!data)return deny(404);
+   if(svg||floor)return typeof data==='string'&&data.startsWith('<svg')?new Response(data,{headers:{...headers,'Content-Type':'image/svg+xml; charset=utf-8'}}):deny(503);
+   if(json)return data.placement===null&&data.actualOperatingCapacity===null&&data.formalWriteAuthorized===false&&data.sourceDistrictId===q.districtId?new Response(JSON.stringify(data),{headers:{...headers,'Content-Type':'application/json; charset=utf-8'}}):deny(503);
+   const c=data.candidates.find(x=>x.buildingId===buildingId);if(buildingId&&!c||candidateBuildingId&&!c?.buildings.some(b=>b.candidateBuildingId===candidateBuildingId&&b.levels.includes(level)))return deny(404);
+   let link=null;
+   if(readCapacityLink){
+    try{const v=await readCapacityLink(q),l=typeof v==='string'&&v.startsWith('/')&&!v.startsWith('//')?new URL(v,'http://candidate.local'):null;
+     if(l?.origin==='http://candidate.local'&&l.pathname==='/candidate-campus-comparison/preview'&&l.searchParams.get('scopeId')===q.districtId&&pinKeys.every(k=>l.searchParams.get(k)===q[k])&&hex(l.searchParams.get('policyDigest')))link=v;
+    }catch{}
+   }
+   if(!same(q,await readCurrentPin(q.districtId)))return deny(409);if(await authorize(req,q)!==true)return deny(403);
+   return new Response(page(q,data,buildingId,candidateBuildingId,level,link),{headers:{...headers,'Content-Type':'text/html; charset=utf-8'}});
+  }catch{return deny(503)}
+ };
+}
