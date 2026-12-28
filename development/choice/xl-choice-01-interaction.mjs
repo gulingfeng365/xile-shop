@@ -99,8 +99,8 @@ export function createChoiceInteraction({api,storage,storageKey,limit=10,initial
    // This is the existing owner callback, not a transaction implemented here.
    // Its authorization, CAS, idempotency, receipt and error semantics are mandatory.
    const response=await api.confirmSelection({domain,scope,query,id:checked.id,version:checked.version});
-   if(response?.status==='owner-confirmed'&&key(response.receipt)){
-    s.confirmed=true;finish(n,'原业务已确认：'+response.receipt);return
+   if((response?.status==='owner-confirmed'||domain==='jobs'&&response?.status==='owner-candidate-recorded')&&key(response.receipt)){
+    s.confirmed=true;finish(n,response.status==='owner-candidate-recorded'?'原业务仅记录申请候选（未录用、未到岗、未发薪）：'+response.receipt:'原业务已确认：'+response.receipt);return
    }
    if(response?.status==='owner-declined'){
     finish(n,'原业务拒绝','没有自动重试；请重新核验原条件');return
