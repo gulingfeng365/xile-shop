@@ -240,7 +240,7 @@ export function createFormalClinicQueue({db,readAuthority}={}){
    const staff=cap?.staff.find(x=>x.uid===uid&&same(x,c.p));
    // Queue mutations update their independent head without changing the
    // canonical world version. Read both revisions in one final snapshot.
-   const snapshot=await one("SELECT w.version, json_extract(w.body,'$.now') AS now, COALESCE(h.revision,0) AS queue_revision, COALESCE(h.serial,0) AS serial, CAST((julianday('now')-2440587.5)*86400000 AS INTEGER) AS real_ms FROM society_world w LEFT JOIN clinic_queue_heads h ON h.firm=? WHERE w.singleton=1",firm);
+   const snapshot=await one("SELECT w.version, json_extract(w.body,'$.now') AS now, COALESCE(h.revision,0) AS queue_revision, COALESCE(h.serial,0) AS serial, CAST((julianday('now')-2440587.5)*86400000 AS INTEGER) AS real_ms, EXISTS(SELECT 1 FROM clinic_queue_tickets t WHERE t.actor=? AND t.cid=? AND t.generation=? AND t.status IN ('waiting','called') AND (t.firm<>? OR t.expires_ms>?)) AS own_blocked FROM society_world w LEFT JOIN clinic_queue_heads h ON h.firm=? WHERE w.singleton=1",uid,c.p.cid,generation(c.p),firm,c.now,firm);
    if(snapshot?.version!==c.version||snapshot.now!==c.now)return fail('world-snapshot-changed');
    if(snapshot.queue_revision!==queueRevision||snapshot.serial!==serial)return fail('queue-snapshot-changed');
    const signed=e.ownerEvidence==='signed-clinic-evidence-v1';
@@ -248,7 +248,7 @@ export function createFormalClinicQueue({db,readAuthority}={}){
    const available=c.hospital.open===true&&!c.hospital.sealed&&!!cap&&cap.slots>0&&integer(c.hospital.stock,1);
    // Admission readiness is advisory only. A fresh command still validates
    // physical arrival, actor, stock, queue CAS, and capacity under its owner.
-   const myActive=mine.some(t=>live(t,c.now));
+   const myActive=snapshot.own_blocked===1;
    const registrationReadiness=!cap?'capacity-unverified':!available?'unavailable':staff?'on-duty-provider':myActive?'active-ticket':
       waiting.length>=cap.waitingSeats?'waiting-full':!arrival(c,e)?'arrival-unverified':'ready';
    return {ok:true,firm,worldVersion:c.version,worldMs:c.now,queueRevision,ownTickets:mine.map(t=>ticketView(t,c.now)),
