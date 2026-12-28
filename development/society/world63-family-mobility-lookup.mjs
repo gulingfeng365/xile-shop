@@ -40,8 +40,11 @@ export function deliverySpace(world,city,model,used){
  return {pose,key:bay.key,radius:bay.length};
 }
 
+// Up to 50 private models plus the original 12-unit used stock. Each
+// offer contributes both its delivery bay and the later parking right.
+export const familyOfferLimit=64;
 function windows(spaces){
- if(spaces.length>64)throw Error('车辆位置核验范围过大');
+ if(spaces.length>2*familyOfferLimit)throw Error('车辆位置核验范围过大');
  const blocks=new Map();
  for(const {pose,radius=hullRadius} of spaces){
   const {x,y}=pose??{};

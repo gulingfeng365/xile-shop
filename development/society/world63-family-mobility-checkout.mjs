@@ -8,7 +8,7 @@ import {legalRegisteredPark} from './world63-vehicle-parking.mjs';
 import {actualIncomeReadAuthority,equivalenceScale,observedHouseholdIncome} from './world63-c38-income-distribution.mjs';
 import {planHouseholdMobility} from './world63-household-mobility.mjs';
 import {readFamily,privatePassenger,prepareFamilyTrade} from './world63-family-mobility.mjs';
-import {deliverySpace} from './world63-family-mobility-lookup.mjs';
+import {deliverySpace,familyOfferLimit} from './world63-family-mobility-lookup.mjs';
 import {familyFleetSnapshot} from './world63-family-mobility-state.mjs';
 
 export const familyCheckoutAuthority=Symbol('verified household vehicle checkout');
@@ -74,7 +74,7 @@ function market(state,q,offer){
 // does not prove a reserved residential or street bay is still free.
 function marketWindow(state,q,basis){
  const spaces=[],titles=[];
- if(!Array.isArray(basis?.offers)||basis.offers.length>32)return {};
+ if(!Array.isArray(basis?.offers)||basis.offers.length>familyOfferLimit)return {};
  for(const offer of basis.offers){
   const lot=market(state,q,offer);
   if(!lot)continue;
@@ -168,7 +168,7 @@ async function select(db,q,readBasis){
  const {basisRef,revision,cashLimit,protectedReserve,monthlyEssential,monthlyFleetCost}=budget;
  const household={id:householdId,basisRef,revision,cash:Math.min(account.deposit,cashLimit),protectedReserve,
   monthlyEssential,monthlyFleetCost,settledMonthlyIncome:income};
- if(!Array.isArray(offers)||offers.length>32)return hold('no-verified-market');
+ if(!Array.isArray(offers)||offers.length>familyOfferLimit)return hold('no-verified-market');
  const choices=[];
  for(const offer of offers){
   const lot=market(state,q,offer);
