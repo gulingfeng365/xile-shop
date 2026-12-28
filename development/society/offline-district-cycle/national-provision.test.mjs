@@ -133,3 +133,25 @@ test('a multi-site retailer shares one reserve while tax follows the duty sites'
  assert.equal(result.taxByUnit[0],10);
  assert.equal(d.careers.funds[0],190);
 });
+
+test('a funded checkout cover earns one wage but produces no retail batches',()=>{
+ const f=fixture();
+ f.book.role[1]=1;
+ f.events[1]=32;
+ f.flags[1]=employedFlag;
+ f.flags[7]=workedFlag;
+ f.careers.relief=Uint32Array.of(0,8,0,0,0,0);
+ f.book.units++;
+ f.book.unit[1]=5;
+ f.book.seats[0]=1;
+ f.book.seats.push(1);
+ f.book.unitSector.push(6);
+ f.careers.payroll=Uint32Array.of(12,12,12,12,12,14);
+ f.careers.funds=new Float64Array(6).fill(200);
+ f.taxByUnit=new Uint32Array(6);
+ f.retailSupport=1;
+ assert.throws(()=>applyProvision(f),/provision/);
+ f.produced=12;
+ assert.equal(applyProvision(f).productionTax,10);
+ assert.deepEqual([...f.taxByUnit],[10,0,0,0,0,0]);
+});

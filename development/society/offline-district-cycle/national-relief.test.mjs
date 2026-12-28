@@ -156,3 +156,65 @@ test('priority is household hunger, then available cash, with no out-of-area sub
  assert.equal(assignRelief(f),1);
  assert.equal(f.careers.relief[0],3);
 });
+
+function checkoutFixture(n=1){
+ const f=fixture(n);
+ Object.assign(f.prior,{bought:24,soldOut:0,inventory:12,produced:24,shoppers:24,jointPacks:0,
+  places:[{bought:24,shoppers:24,jointPacks:0},{bought:0,shoppers:0,jointPacks:0}]});
+ f.book.seats=[n];
+ f.careers.revenue=Uint32Array.of(16*n);
+ f.careers.funds[0]=280*n;
+ f.cash[0]=f.cash[2]=6;
+ f.pressure[0]=1;
+ f.support={retailSupport:0};
+ return f;
+}
+
+test('retail cover spends each prior local checkout once, including joint buyers',()=>{
+ const f=checkoutFixture(2);
+ f.prior.jointPacks=f.prior.places[0].jointPacks=1;
+ f.book.role[1]=1;
+ assert.equal(assignRelief(f),1);
+ assert.equal(f.support.retailSupport,1);
+ assert.equal(f.assignment[0],-1);
+ assert.notEqual(f.assignment[2],-1);
+ assert.deepEqual(f.careers.holders,Uint32Array.of(5,12));
+ const both=checkoutFixture(2);
+ assert.equal(assignRelief(both),2);
+ assert.equal(both.support.retailSupport,2);
+ const limited=checkoutFixture(2);
+ limited.careers.revenue[0]--;
+ assert.equal(assignRelief(limited),1);
+});
+
+test('service requires a funded local support role, hunger and an unmatched workload',()=>{
+ for(const change of [
+  f=>f.prior.inventory=0,
+  f=>f.prior.places[0].shoppers=11,
+  f=>f.prior.tasks[6][2]=2,
+  f=>{f.prior.places[0].jointPacks=25},
+  f=>f.book.role[0]=0,
+  f=>f.book.sector[0]=7,
+  f=>f.book.fixed[0]=1,
+  f=>f.pressure.fill(0),
+  f=>f.cash.fill(15),
+  f=>f.careers.funds[0]--,
+  f=>f.careers.revenue[0]--,
+  f=>f.book.commute.plan=()=>({reachable:false})
+ ]){
+  const f=checkoutFixture();
+  change(f);
+  assert.equal(assignRelief(f),0,change.toString());
+  assert.equal(f.support.retailSupport,0);
+ }
+});
+
+test('next production shortage ignores yesterday’s checkout support',()=>{
+ const f=checkoutFixture();
+ f.prior.soldOut=24;
+ f.prior.tasks[6][2]=3;
+ assert.equal(assignRelief(f),0);
+ f.prior.retailSupport=1;
+ assert.equal(assignRelief(f),1);
+ assert.equal(f.support.retailSupport,0);
+});

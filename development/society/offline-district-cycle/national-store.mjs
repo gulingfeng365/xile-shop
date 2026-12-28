@@ -193,7 +193,7 @@ export function censusStore(file,layout,markets,industries,{readOnly=false}={}){
   }
   function reports(day){
    return transaction(()=>{
-    const out=[];
+    const out=[],digests=[];
     for(const d of layout){
      const state=row.get(d.district);
      if(state?.day!==day)continue;
@@ -201,6 +201,7 @@ export function censusStore(file,layout,markets,industries,{readOnly=false}={}){
      const r=JSON.parse(state.body);
      check(r.district===d.district&&r.population===d.population&&r.day===day,'census-scope');
      out.push(r);
+     digests.push(state.digest);
     }
     const plan=readPlan.get();
     if(plan?.day!==day){
@@ -209,7 +210,14 @@ export function censusStore(file,layout,markets,industries,{readOnly=false}={}){
     }
     check(validPlan(plan)&&
      out.every(r=>!r.policy||r.supplyDigest===plan.digest),'census-dispatch');
-    return {reports:out,transfers:JSON.parse(plan.body).transfers};
+    const {source,transfers}=JSON.parse(plan.body);
+    // Link complete days in the exact district order used by the coverage
+    // exporter. Partial and mixed predecessor days cannot prove continuity.
+    if(out.length!==layout.length)return {reports:out,transfers};
+    const prior=layout.map(d=>source[d.district]);
+    const checkpoint={headsSha256:hash(...digests),previousHeadsSha256:
+     day>1&&prior.every(h=>typeof h==='string')?hash(...prior):null};
+    return {reports:out,transfers,checkpoint};
    },false);
   }
   return {read,commit,prepare,reports,revision,legacyRoles:versions===earlier,close:()=>db.close()};

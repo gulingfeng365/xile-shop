@@ -47,11 +47,11 @@ function install(path,v,legacyRoles){
  }finally{db.close()}
 }
 
-test('upgrading v3–v10 never replays a settled district or changes its wallet, rank, receipt or shipment',t=>{
+test('upgrading v3–v11 never replays a settled district or changes its wallet, rank, receipt or shipment',t=>{
  const dir=mkdtempSync(join(tmpdir(),'national-kitchen-history-'));
  t.after(()=>rmSync(dir,{recursive:true,force:true}));
- assert.equal(policy,'c38-local-day-v11');
- for(let v=3;v<=10;v++)for(const legacyRoles of v<7?[true]:[false,true]){
+ assert.equal(policy,'c38-local-day-v12');
+ for(let v=3;v<=11;v++)for(const legacyRoles of v<7?[true]:[false,true]){
   const path=join(dir,v+'-'+legacyRoles+'.db'),old=install(path,v,legacyRoles);
   const open=readOnly=>censusStore(path,layout,[],[],{readOnly});
   const read=store=>{
@@ -81,7 +81,7 @@ test('upgrading v3–v10 never replays a settled district or changes its wallet,
    assert.deepEqual(store.reports(1).reports,[old.report]);
   }finally{store.close()}
   const check=new DatabaseSync(path,{readOnly:true});
-  try{assert.equal(check.prepare('SELECT version FROM local_census_version').get().version,marker(11,legacyRoles))}
+  try{assert.equal(check.prepare('SELECT version FROM local_census_version').get().version,marker(12,legacyRoles))}
   finally{check.close()}
   store=open(false);
   try{

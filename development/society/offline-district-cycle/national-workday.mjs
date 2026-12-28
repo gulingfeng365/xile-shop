@@ -58,12 +58,13 @@ export async function openNationalWorkday(file,options={}){
  }
  function snapshot(day){
   check(Number.isSafeInteger(day)&&day>0);
-  const {reports,transfers}=store.reports(day);
+  const {reports,transfers,checkpoint}=store.reports(day);
   const places=reports.flatMap(r=>r.places);
   const totals={formal:false,day,complete:reports.length===296,cities:new Set(reports.map(r=>r.city)).size,
    districts:reports.length,settlements:places.length};
   for(const key of [...placeCounts,...districtCounts]){
-   totals[key]=reports.every(r=>Number.isSafeInteger(r[key]))?sum(reports,key):null;
+   totals[key]=key==='retailSupport'?reports.reduce((n,r)=>n+(r.retailSupport??0),0):
+    reports.every(r=>Number.isSafeInteger(r[key]))?sum(reports,key):null;
   }
   totals.pending=25000000-totals.population;
   if(totals.complete&&reports.every(r=>r.policy)){
@@ -71,7 +72,7 @@ export async function openNationalWorkday(file,options={}){
     totals.freightPaid===totals.freightEarned&&totals.freightPaid===sum(transfers,'price')&&
     totals.businessCash+totals.cash===totals.openingCash+totals.openingBusiness,'national-clearing');
   }
-  return {totals,places,reports,transfers};
+  return {totals,places,reports,transfers,checkpoint};
  }
  function audit(day){
   check(Number.isSafeInteger(day)&&day>0,'audit-day');

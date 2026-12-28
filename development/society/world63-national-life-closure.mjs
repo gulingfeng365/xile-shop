@@ -37,13 +37,17 @@ export function validLifeClosure(result,{root,day}){
   t?.day!==day||t.formal!==false||t.complete!==true||!validNationalCounts(t)||t.cities!==63||
   t.districts!==296||t.settlements!==18138||t.units!==768678||t.jobs!==12678963||t.workingAge!==16414576||
   a?.day!==day||a.verifiedBefore!==true||a.verifiedReturnOrder!==true||c?.people!==t.population||c.employed!==t.employedNow||
-  !['districts','settlements','population','households','units','employedNow','worked','temporary','workingAge',
+  !['districts','settlements','population','households','units','employedNow','worked','temporary','retailSupport','workingAge',
    'minor','retired','resting','underfunded','unreachable','jobseekers','students','inactive','earned','spent',
    'shoppers','hungry','paidShifts','fedPeople','portions','bought','cash','businessCash','inventory','unmet',
    'stockGap','unaffordable','pantry','productionTax','residentReturn'].every(k=>nat(t[k])&&c[k]===t[k])||
   !['sent','received','freightPaid','freightEarned','openingCash','openingBusiness','walkOnly','busLegs'].every(k=>nat(t[k]))||
-  t.sent!==t.received||t.freightPaid!==t.freightEarned||t.freightPaid!==8*t.sent||
+  t.retailSupport>t.temporary||t.retailSupport>t.worked||t.sent!==t.received||t.freightPaid!==t.freightEarned||t.freightPaid!==8*t.sent||
   !nat(t.cash+t.businessCash)||t.cash+t.businessCash!==t.openingCash+t.openingBusiness||
+  t.openingCash+t.earned+t.residentReturn!==t.cash+t.spent||
+  t.openingBusiness+t.spent!==t.businessCash+t.earned+t.productionTax||
+  t.earned%2!==0||t.earned<12*t.paidShifts||t.earned>20*t.paidShifts||
+  t.spent%3!==0||t.spent<15*t.bought||t.spent>24*t.bought||
   t.fedPeople+t.hungry!==t.population||t.portions+t.unmet!==2*t.population-t.minor||t.unmet!==t.stockGap+t.unaffordable||
   t.walkOnly+t.busRiders!==t.worked||t.busLegs!==2*t.busRiders||t.worked>t.paidShifts||t.paidShifts>2*t.worked||
   t.productionTax!==t.residentReturn||!Array.isArray(result.entries)||result.entries.length!==296||

@@ -28,7 +28,7 @@ function sample(){
 async function fixture(){
  const report=sample(),t=report.totals;
  const totals={...t,formal:false,complete:true,day:3,cities:63,districts:296,settlements:18138,units:768678,jobs:12678963,
-  workingAge:16414576,paidShifts:t.worked,fedPeople:t.population,portions:2*t.population-t.minor,bought:0,cash:t.earned,
+  workingAge:16414576,retailSupport:0,paidShifts:t.worked,fedPeople:t.population,portions:2*t.population-t.minor,bought:0,cash:t.earned,
   businessCash:0,inventory:0,unmet:0,stockGap:0,unaffordable:0,pantry:0,productionTax:0,residentReturn:0,sent:0,
   received:0,freightPaid:0,freightEarned:0,openingCash:0,openingBusiness:t.earned,walkOnly:t.worked,busLegs:0};
  const closed={root,day:3,plan:'d'.repeat(64),publicHash:await publicLifeHash(t,report.rows),totals,
@@ -132,7 +132,8 @@ test('incomplete closing records, inconsistent cash, false advances or mixed dis
  assert.equal(validLifeClosure(closed,head),true);
  for(const change of [c=>delete c.audit,c=>c.audit.verifiedBefore=false,c=>c.audit.verifiedReturnOrder=false,
   c=>c.totals.openingBusiness++,c=>c.entries[1].hash=c.entries[0].hash,c=>c.entries.reverse(),
-  c=>c.audit.counts.spent++,c=>c.nextTransfers=[{from:'x',to:'y',meals:6,price:48,km:0}],
+  c=>c.audit.counts.spent++,c=>{c.audit.counts.retailSupport=c.totals.retailSupport=1},
+  c=>{c.audit.counts.cash=--c.totals.cash;c.audit.counts.businessCash=++c.totals.businessCash},c=>c.nextTransfers=[{from:'x',to:'y',meals:6,price:48,km:0}],
   c=>delete c.publicHash,c=>c.plan=null,c=>c.totals.day++]){
   const c=structuredClone(closed);change(c);assert.equal(validLifeClosure(c,head),false);
  }
@@ -237,7 +238,7 @@ test('household reading rechecks the exact district seal, permissions and day af
  const family={...query,first:1,modelOnly:true,district:district.district,homeType:'house',
   closingCash:2,pantry:0,earned:0,served:1,receipt:{openingCash:2,openingPantry:1,spent:0,bought:0,
    benefit:0,donated:0,received:0,incoming:0,joint:null},members:[
-    {local:1,ageGroup:'retired',labourStatus:'retired',occupation:null,openingOccupation:null,event:null,
+    {local:1,ageGroup:'retired',labourStatus:'retired',occupation:null,openingOccupation:null,work:null,openingWork:null,event:null,
      earned:0,paidShifts:0,servings:1,buyer:false,daysWithoutFood:0,timeline:[[0,1440,'retired','home']]}]};
  let calls=0,last,alter=()=>{};
  const env=environment(q);

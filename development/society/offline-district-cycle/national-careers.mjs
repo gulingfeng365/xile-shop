@@ -288,5 +288,6 @@ export function moveCareers(d,b,c,day,prior,origin,previousEvents){
 
  for(let u=0;u<b.units;u++)check(staff[u]<=b.seats[u],'employer-overfilled');
  c.payroll.fill(0);
- return {assignment,events,staff,commitment,advertised,separations};
+ // The vacancy list is dead. Reuse its rank links for cover matching.
+ return {assignment,events,staff,commitment,advertised,separations,rankLinks:next};
 }

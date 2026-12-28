@@ -13,7 +13,7 @@ function check(ok){if(!ok)throw new RangeError('invalid national provision snaps
 // An active unit can return one levy per four-hour period, not once per
 // employee. 08–11 starts fall in one period and 12–15 continuations in the
 // next. Cross-check actual occupants and completed shifts against payroll.
-function assess(book,careers,flags,events,produced,taxByUnit){
+function assess(book,careers,flags,events,produced,taxByUnit,retailSupport){
  const {unit,units,role,sector,sites,seats,unitSector,places}=book;
  const {funds,payroll,holders,relief}=careers;
  check(!relief||relief instanceof Uint32Array&&relief.length===holders.length);
@@ -24,7 +24,7 @@ function assess(book,careers,flags,events,produced,taxByUnit){
   taxByUnit instanceof Uint32Array&&taxByUnit.length===units&&events.length===flags.length);
  const paid=new Uint32Array(units),windows=new Uint8Array(units),assigned=new Uint8Array(flags.length);
  const shifts=new Uint32Array(industries.length),staff=new Uint32Array(units);
- let opportunities=0;
+ let opportunities=0,support=0;
  for(let rank=0;rank<holders.length;rank++){
   if(!holders[rank]){check(!relief?.[rank]);continue}
   const u=unit[rank],s=sector[rank];
@@ -44,6 +44,13 @@ function assess(book,careers,flags,events,produced,taxByUnit){
   if(!done)continue;
   const count=extra?2:1;
   paid[u]+=count*industries[s].jobs[role[rank]].pay;
+  // Support earns its normal wage but cannot manufacture a batch or
+  // trigger a second tax allowance for yesterday's checkout.
+  if(retailSupport&&relief?.[rank]){
+   check(s===6&&role[rank]>0&&!extra);
+   support++;
+   continue;
+  }
   shifts[s]+=count;
   if(windows[u]<count){
    opportunities+=count-windows[u];
@@ -52,7 +59,7 @@ function assess(book,careers,flags,events,produced,taxByUnit){
  }
  for(let i=0;i<flags.length;i++)check((assigned[i]===1)===!!(flags[i]&employedFlag)&&
   (!(flags[i]&workedFlag)||assigned[i])&&(!(events[i]&secondShift)||(flags[i]&workedFlag)));
- check(produced<=Math.min(shifts[10]*24,shifts[8]*32,shifts[7]*16,shifts[6]*12));
+ check(support===retailSupport&&produced<=Math.min(shifts[10]*24,shifts[8]*32,shifts[7]*16,shifts[6]*12));
 
  // Attribute only today's production, proportionally to actual retail
  // shifts. No tax on carried inventory or on packs received from another
@@ -64,7 +71,7 @@ function assess(book,careers,flags,events,produced,taxByUnit){
  }
  let before=0,allocated=0,collectible=0;
  for(let rank=0;rank<holders.length&&batches;rank++){
-  if(sector[rank]!==6||!holders[rank])continue;
+  if(sector[rank]!==6||!holders[rank]||(retailSupport&&relief?.[rank]))continue;
   const i=(relief?.[rank]||holders[rank])-1,u=unit[rank];
   if(!(flags[i]&workedFlag))continue;
   before+=(events[i]&secondShift)?2:1;
@@ -130,11 +137,11 @@ function returnQueue(day,book,cash,pantry,flags,pressure,benefits){
 
 // Run after earned shifts and before checkout. taxByUnit and benefits are
 // same-day audit vectors. Treat them and the district close as one checkpoint.
-export function applyProvision({day,book,careers,flags,events,pressure,cash,pantry,reports,produced,
+export function applyProvision({day,book,careers,flags,events,pressure,cash,pantry,reports,produced,retailSupport=0,
  benefits,taxByUnit=new Uint32Array(book.units)}){
  check(reports.length===book.places.length&&reports.every(r=>r&&!r.productionTax&&
   !r.residentReturn&&!r.relievedHomes));
- const {eligible,collectible,opportunities}=assess(book,careers,flags,events,produced,taxByUnit);
+ const {eligible,collectible,opportunities}=assess(book,careers,flags,events,produced,taxByUnit,retailSupport);
  const distribute=returnQueue(day,book,cash,pantry,flags,pressure,benefits);
  const count=distribute(Math.min(collectible,opportunities));
  for(const r of reports)Object.assign(r,{productionTax:0,residentReturn:0,relievedHomes:0});
