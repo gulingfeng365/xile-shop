@@ -18,7 +18,7 @@ import {apricotBoardingState,stampApricotBoarding,confirmedBusResumePhase,busSea
 import {regionalGapCityBusSpecs,districtBusNetwork,districtSpokes} from './city2d-city-bus-regional-gap.js?v=w63owner2-r149-pr71';
 import {apricotNetwork} from './city2d-apricot-network.js?v=w63owner2-r357-xl32bus507-7ebf1269b533-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34';
 import {apricotLines,apricotMarker} from './city2d-apricot-lines.js?v=w63owner2-r328-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8';
-import {transferRegistry} from './city2d-apricot-transfer.js?v=w63owner2-r328-xl32bus507-7ebf1269b533-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34';
+import {transferRegistry} from './city2d-apricot-transfer.js?v=w63owner2-r328-xl32bus507-7ebf1269b533-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34-rideContinuity1341-1388';
 import {apricotShortBus,apricotShortSpecs} from './city2d-apricot-short-bus.js?v=w63owner2-r149-pr71-xl32bus507-7ebf1269b533-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34';
 import {regionalCityBuses,registerRegionalStops,regionalFirstRelease,regionalSeparatedRelease,interlineDistricts} from './city2d-regional-bus.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34';
 import {northeastCivicBusSpecs} from './city2d-northeast-civic-bus-specs.js?v=w63owner2-r149-pr71';
@@ -26,14 +26,14 @@ import {southwestCityBusSpecs} from './city2d-city-bus-southwest.js?v=w63owner2-
 import {southCityBusSpecs} from './city2d-city-bus-south.js?v=w63owner2-r149-pr71';
 import {westCityBusSpecs} from './city2d-city-bus-west.js?v=w63owner2-r149-pr71';
 import {flightGate} from './city2d-aviation.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8';
-import {civicFeeder,civicFeederRegistry} from './city2d-apricot-civic-bus.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34';
+import {civicFeeder,civicFeederRegistry,civicFeederRideProof} from './city2d-apricot-civic-bus.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34-civicRideProof-r838';
 import {civicFeederPhasePolicy} from './city2d-apricot-civic-geometry.js?v=w63owner2-r149-pr71';
 import {interlinedCityBus,qingheSpecs,linkDistrict} from './city2d-interlined-bus.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34';
 import {apricotBus,apricotBusAt,apricotBusNextArrival,apricotSixSurvey,resolveSurveyedBusCurb,surveyedBusCurbPaint,
  silverRightBus,silverRightBusSurvey,silverRightWalkFor,silverRightApproachWait,silverRightRunAt,silverRightNextArrival,silverRightArrival} from './city2d-physical-bus.js?v=w63owner2-r328-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34';
 import {federalAvenueBus} from './city2d-federal-bus.js?v=w63owner2-r149-pr71';
 import {campusFederalBus,campusFederalWalkLimit} from './city2d-campus-federal-bus.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8';
-import {xuelinBus,xuelinCivicBusRegistry,isXuelinFinderStop} from './city2d-xuelin-bus.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34';
+import {xuelinBus,xuelinCivicBusRegistry,isXuelinFinderStop} from './city2d-xuelin-bus.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34-rideContinuity1341-1388';
 import {silverBusAt,silverBusStops,currentTripPlanner,walkingConnectionDistance,longWalkingConnection,nextProvenWalkingChunk,verifyBusConnector,verifyBusContinuation,publicTripModes} from './city2d-traffic-clock.js?v=w63owner2-r149-pr71-xl32bus507-7ebf1269b533-zebra-foot-4d0cf160bec8-entry44-e16efe6909ed-obliqueCross1340';
 import {twoWheelTypes,twoWheelProps,createTwoWheelRack,cycleCanMount,cycleAccessPoint,advanceCycle,cycleCanDismount,drawTwoWheel} from './city2d-two-wheel.js?v=w63owner2-r149-pr71';
 import {activeCounterTitle,activeDepotTitle,ownerVehiclePlate,registeredParkedLocations} from './city2d-depot-title.js?v=w63owner2-r149-pr71';
@@ -48,7 +48,7 @@ import {createRobberyMemory,nearbyCarjackTarget,nearbyRobberyTarget,resolveCarja
 import {sampleNpcStreetMobility,hijackSeatPose,tramPose,sidewalkSafeFromTraffic,isSpecialStreetShape,npcCarFootprint} from './city2d-npc-street-mobility.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-legacy-street-density-v1';
 import {applyStreetHit,createStreetCombatState,hitPartAlongShot,raycastStreetHit,streetCombatView,streetWeaponDamage} from './city2d-street-combat.js?v=w63owner2-r149-pr71';
 import {weaponClassOf} from './city2d-gear-catalog.js?v=w63owner2-r149-pr71';
-import {autoNavElapsedSeconds,integrateElapsedSteps} from './city2d-auto-nav-progress.js?v=w63owner2-r149-pr71';
+import {autoNavElapsedSeconds,integrateElapsedSteps,autoNavSampleElapsed} from './city2d-auto-nav-progress.js?v=w63owner2-r149-pr71-r838-background-boundary';
 import {rideClockPhase,boardedBusShouldAlight,boardedAlightPoint,persistBoardedRide,readBoardedRide,clearBoardedRide,restoreBoardedRide} from './city2d-bus-ride-resume.js?v=w63owner2-r354-xl32bus507-7ebf1269b533-xl29-329-e50dd7b764cb';
 import {clearDriveHull,sweptDriveGround,easingDriveHull,approachDriveFixture,driveSurface,driveSurfaceSpeed,vehicleDoor,pickupDoorPoint,waterHullClear,clearManualWaterHull,vehicleWaterExitPoint} from './city2d-drive-ground.js?v=w63owner2-r356-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34';
 import {outdoorFarmTrial,inOutdoorFarmTrial,farmPresenceSite} from './city2d-farm-sites.js?v=w63owner2-r149-pr71';
@@ -7950,7 +7950,7 @@ function silverTraffic(key,phase=society?.trafficTime(),selection=null){
 }
 function canEnterSilver(bus,queue=busWait){
  const rendered=renderedBuses.get(bus?.route);
- return (!document.hidden||!!autoTrip)&&!silverRide&&!!queue&&!!bus&&society?.live()===true&&!society.boardingIssue()&&
+ return !document.hidden&&!silverRide&&!!queue&&!!bus&&society?.live()===true&&!society.boardingIssue()&&
   !paused()&&!car&&!cab&&!cycleRide&&!passage&&!indoor()&&!inDetention()&&
   bus?.route===queue.route&&bus.atStop===queue.from&&bus.nextStop===queue.to&&
   arrivedAtTransitPlatform(routeStop(queue.from),'公交')&&
@@ -7968,7 +7968,7 @@ function enterSilverBus(){
  if(bus.route===apricotBus.key&&!apricotStamp)return false;
  silverRide={runAfterRide:running===true,key:bus.route,to:busWait.to,from:busWait.from,line:busWait.line.throughTo?{...busWait.line,throughVehicle:bus.vehicleId}:busWait.line,
   arrivalPhase:bus.arrivalPhase??apricotStamp?.arrivalPhase,serviceRevision:bus.groundRevision,apricotStamp,
-  ...(cross?.owns(bus.route)||world63OwnerPlay&&apricotLocal.owns(bus.route)?{vehicleId:bus.vehicleId,cycle:bus.cycle,boardedPhase:phase}:{}),
+  ...(cross?.owns(bus.route)||world63OwnerPlay&&(apricotLocal.owns(bus.route)||bus.route===civicFeeder.key)?{vehicleId:bus.vehicleId,cycle:bus.cycle,boardedPhase:phase}:{}),
   ...(world63OwnerPlay&&bus.route===silverRightBus.key?{silverStop:true,silverGeometry:getSilverRightRoute(),boardedPhase:phase}:{}),
   scope,lastPhase:phase,wallAt:Date.now()};
  if(autoTrip?.state==='wait')autoTrip.state='ride';busWait=null;transitGuide?.cancel();
@@ -8056,6 +8056,13 @@ function updateSilverBus(confirmedPhase=null){
    confirmedPhase,wallBefore:silverRide.wallAt,wallAfter:Date.now()});
   if(!Number.isFinite(held)){silverRide.waitingClock=true;return}
   phase=held;
+  const civicRide=world63OwnerPlay&&silverRide.key===civicFeeder.key;
+  const civicRun=civicRide?civicFeederRideProof(silverRide,civicValidation.compiled(world),phase):null;
+  if(civicRide&&!civicRun){
+   silverRide.groundBlocked=true;
+   label('原市政厅接驳班次或实际到站点暂无法核验，保留乘车状态。');return
+  }
+  if(civicRun){silverRide.groundBlocked=false;silverRide.cycle=civicRun.cycle}
   const stamp=society?.npcWorldTime?.(),events=society?.tradeSnapshot?.()?.associations?.events;
   const crosstownRideClosures=cross?.owns(silverRide.key)?(Number.isFinite(stamp)&&Array.isArray(events)?
    events.map(event=>assemblyBounds(event,stamp)).filter(Boolean):null):[];
@@ -8113,6 +8120,9 @@ function updateSilverBus(confirmedPhase=null){
    if(identity.routeGroundProof){silverRide.serviceRevision=identity.serviceRevision;silverRide.routeGroundProof=identity.routeGroundProof;delete silverRide.routeGroundNeedsProof}
    bus=cross.rideAt(world,phase,silverRide,crosstownRideClosures);
   }else bus=silverTraffic(silverRide.key,phase);
+  if(civicRun&&!civicRun.arrived&&(!bus||bus.cycle!==civicRun.cycle)){
+   label('正在核对原市政厅接驳车辆，不会替换班次。');return
+  }
   silverRide.lastPhase=phase;silverRide.wallAt=Date.now();
   persistBoardedRide(sessionStorage,silverRide.scope,silverRide,autoTrip);
   if(previousApricot.pendingRoute(world,silverRide.key)||apricotLocal.pendingRoute(world,silverRide.key)||retiredApricot.pendingRoute(world,silverRide.key)){
@@ -8120,11 +8130,11 @@ function updateSilverBus(confirmedPhase=null){
    label('正在核对乘车线路。');return
   }
   const continued=silverRide.apricotStamp&&apricotBoardingState(silverRide.apricotStamp,getApricotRoute(),phase);
-  const proof=cross?.arrived(world,phase,silverRide,crosstownRideClosures)??(silverRide.silverStop?silverRightArrival(silverRide,getSilverRightRoute(),phase):null)??
+  const proof=civicRide?civicRun.curb:cross?.arrived(world,phase,silverRide,crosstownRideClosures)??(silverRide.silverStop?silverRightArrival(silverRide,getSilverRightRoute(),phase):null)??
    (continued?.state==='arrived'?continued.curb:null)??previousApricot.arrived(world,phase,silverRide)??retiredApricot.arrived(world,phase,silverRide)??apricotLocal.arrived(world,phase,silverRide)??qingheBus.arrived(world,phase,silverRide)??regionalBus.arrived(world,phase,silverRide)??campusFederalValidation.arrived(world,phase,silverRide)??xuelinValidation.arrived(world,phase,silverRide);
   const now=phase;
-  const civicArrived=!!bus&&silverRide.key===civicFeeder.key&&Number.isFinite(silverRide.arrivalPhase)&&Number.isFinite(now)&&now>=silverRide.arrivalPhase;
-  const alight=boardedBusShouldAlight({ride:silverRide,phase,proof,bus})||civicArrived;
+  const civicArrived=!civicRide&&!!bus&&silverRide.key===civicFeeder.key&&Number.isFinite(silverRide.arrivalPhase)&&Number.isFinite(now)&&now>=silverRide.arrivalPhase;
+  const alight=civicRide?civicRun.arrived===true&&!!proof:boardedBusShouldAlight({ride:silverRide,phase,proof,bus})||civicArrived;
   if(alight&&silverRide.line?.throughTo&&silverRide.line.throughTo!==silverRide.to){
    label('正在核对原班次，继续乘车到 '+silverRide.line.throughTo+'。');return
   }
@@ -8273,9 +8283,21 @@ const silverService={
  }
 };
 let autoTrip=null;
-let autoNavTimer=null,lastAutoNavAdvance=0;
+let autoNavTimer=null,lastAutoNavAdvance=null;
+// The background timer bypasses frame(), so it must independently keep the
+// same painted character/scene. It is never allowed to restore a stale view.
+function backgroundAutoNavSample(){
+ const route=autoTrip??(waypoint?.transit?waypoint:null)??silverRide;
+ const scope=world63OwnerPlay?society?.visualReturnScope():'local';
+ const ready=!!route&&mapEntryPainted&&!!world&&(!world63OwnerPlay||
+  !!scope&&scope===visualScope&&society?.sessionRejected()===false&&
+  society?.visualReturnPending()===false&&!visualReturn?.locked())&&
+  (!ruralTerrain||indoor()||ruralRegionReady(x,y,{view:true}))&&
+  (!!silverRide||!footRoutePaused());
+ return {at:performance.now(),route,scope,ready};
+}
 function advanceAutoNavByElapsed(elapsedSeconds){
- if(!autoNavKeepsMoving()||car||cycleRide||roadTrip||!(elapsedSeconds>0))return;
+ if(!autoNavKeepsMoving()||car||cycleRide||roadTrip||!(elapsedSeconds>0)||!backgroundAutoNavSample().ready)return;
  // Riding never integrates walking inputs. Reconcile once when visible,
  // before a connector can start or an arrival can clear the saved seat.
  if(silverRide){if(!document.hidden)updateSilverBus();return}
@@ -8286,23 +8308,29 @@ function advanceAutoNavByElapsed(elapsedSeconds){
  canvas.dataset.x=Math.round(x);canvas.dataset.y=Math.round(y);
 }
 function pumpAutoNavBackground(){
- if(!document.hidden||!autoNavKeepsMoving())return;
- const now=performance.now();
- const elapsed=autoNavElapsedSeconds(now-(lastAutoNavAdvance||now));
+ if(!document.hidden)return;
+ if(!autoNavKeepsMoving()){
+  clearInterval(autoNavTimer);autoNavTimer=null;lastAutoNavAdvance=null;return
+ }
+ const now=backgroundAutoNavSample();
+ const elapsed=autoNavSampleElapsed(lastAutoNavAdvance,now);
  lastAutoNavAdvance=now;
  advanceAutoNavByElapsed(elapsed);
- rememberStreetView(true);
+ if(now.ready)rememberStreetView(true);
 }
 function syncAutoNavBackground(){
+ // A previous paint is not a current open door. A visible frame must
+ // enumerate the bus again before an automatic or manual boarding.
+ renderedBuses.clear();
  if(document.hidden&&autoNavKeepsMoving()){
-  lastAutoNavAdvance=performance.now();
+  lastAutoNavAdvance=backgroundAutoNavSample();
   if(autoNavTimer==null)autoNavTimer=setInterval(pumpAutoNavBackground,120);
   return;
  }
  if(autoNavTimer!=null){clearInterval(autoNavTimer);autoNavTimer=null}
  if(lastAutoNavAdvance){
-  const elapsed=autoNavElapsedSeconds(performance.now()-lastAutoNavAdvance);
-  lastAutoNavAdvance=0;
+  const elapsed=autoNavSampleElapsed(lastAutoNavAdvance,backgroundAutoNavSample());
+  lastAutoNavAdvance=null;
   advanceAutoNavByElapsed(elapsed);
   last=performance.now();
  }
@@ -8315,7 +8343,7 @@ function cancelAutoTrip(){
  autoTrip=null;busWait=null;busHud.hidden=true;transitGuide?.cancel();
  delete canvas.dataset.autoTrip;
  if(autoNavTimer!=null){clearInterval(autoNavTimer);autoNavTimer=null}
- lastAutoNavAdvance=0;
+ lastAutoNavAdvance=null;
  tell('已取消自动出行，可继续手动操作。');return true;
 }
 function startAutoWalk(point,exactBusPoint=false){
