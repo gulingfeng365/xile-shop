@@ -59,6 +59,21 @@ function deskCity(location){
  const city=areaAt(i,j)?.city??urbanFootprint(i,j)?.city;
  return Number.isSafeInteger(city)&&city>=0&&city<63?city:null;
 }
+// A canonical existing public police station room is a separate indoor
+// inquiry location domain. The normal fresh presence remains only a visual
+// lead; it never proves attendance or creates a street field location.
+function stationDeskCity(location){
+ if(!national||typeof location?.room!=='string'||![location.x,location.y].every(Number.isSafeInteger)||
+  location.x<30||location.x>810||location.y<90||location.y>525)return null;
+ const m=/^district-(0|[1-5][0-9]|6[0-2]|[1-9])-1:1$/.exec(location.room);
+ if(!m)return null;
+ const city=Number(m[1]);return address(city,1).id+':1'===location.room?city:null;
+}
+function stationDeskAvailable(s,city){
+ if(city==null)return false;
+ const u=s.firms?.[city*12+1];
+ return !!u&&u.city===city&&u.sector===1&&u.open===true&&!u.sealed&&u.owner==null&&!u.publicOffice&&!u.privateOwner;
+}
 function policeEmployee(s,id,now){
  const p=Object.hasOwn(s.people,id)?s.people[id]:null,unit=s.firms[p?.firm],work=p?.work;
  if(!p||p.suspended||p.incident||inCustody(p.armory?.case)||!unit||unit.sector!==1||
@@ -83,7 +98,7 @@ function atStationStreet(spot,city){
 const nearScene=(spot,location,city)=>deskCity(spot)===city&&
  Math.hypot(spot.x-location.x,spot.y-location.y)<=195;
 function dispatchActive(s,caller,call,now){
- const d=call?.dispatch,p=s.people[d?.actor],city=reviewLocation(call,now);
+ const d=call?.dispatch,p=s.people[d?.actor],city=streetReviewLocation(call,now);
  const ref=p?.work?.policeDispatch;
  return !!(d&&!finalDispatch(d)&&city!=null&&Number.isSafeInteger(d.dispatchAt)&&d.dispatchAt>=call.at&&d.dispatchAt<=now&&
   Number.isSafeInteger(d.until)&&d.until-d.dispatchAt===dispatchLease&&now<d.until&&
@@ -103,8 +118,8 @@ function fieldFor(s,id,now){
 export function policeHasFieldAssignment(s,id){return !!fieldFor(s,id,s.now)}
 export function policeFieldAttendance(s,id,spot){
  const f=fieldFor(s,id,s.now);
- if(!f||deskCity(spot)!==reviewLocation(f.call,s.now))return false;
- const d=f.call.dispatch,target=f.call.location,city=reviewLocation(f.call,s.now);
+ if(!f||deskCity(spot)!==streetReviewLocation(f.call,s.now))return false;
+ const d=f.call.dispatch,target=f.call.location,city=streetReviewLocation(f.call,s.now);
  if(d.departedAt==null)return atStationStreet(spot,city);
  if(d.arrivedAt!=null)return Math.hypot(spot.x-target.x,spot.y-target.y)<=265;
  const from=d.departure;
@@ -134,7 +149,7 @@ function handleField(s,id,a,spot,check,formal,clock){
  check(Number.isSafeInteger(a.number)&&a.number>0,'请选择已分配的接警记录');
  const f=fieldFor(s,id,s.now);
  check(f&&f.call.number===a.number,'没有属于本角色的有效出警记录');
- const {call}=f,d=call.dispatch,city=reviewLocation(call,s.now);
+ const {call}=f,d=call.dispatch,city=streetReviewLocation(call,s.now);
  if(a.op==='releaseCall'){
   finishDispatch(s,id,call,'interruptedAt',s.now);
   delete call.review;
@@ -163,8 +178,9 @@ function handleField(s,id,a,spot,check,formal,clock){
  finishDispatch(s,id,call,'resolvedAt',s.now);
  return '现场处理记录已完成；本回执不认定违法、不扣款。';
 }
-const reviewLocation=(call,now)=>Number.isSafeInteger(call?.number)&&call.number>0&&
- Number.isSafeInteger(call.at)&&call.at<=now&&helpKinds.has(call.kind)?deskCity(call.location):null;
+const numberedCall=(call,now)=>Number.isSafeInteger(call?.number)&&call.number>0&&Number.isSafeInteger(call.at)&&call.at<=now&&helpKinds.has(call.kind);
+const streetReviewLocation=(call,now)=>numberedCall(call,now)&&!Object.hasOwn(call,'intakeRoute')?deskCity(call.location):null;
+const reviewLocation=(call,now)=>numberedCall(call,now)&&call.intakeRoute==='station-desk'?stationDeskCity(call.location):streetReviewLocation(call,now);
 function activeReview(s,call,city,now){
  const r=call?.review,scope=r?.actorScope;
  return city!=null&&r&&typeof r.actor==='string'&&Object.hasOwn(s.people,r.actor)&&
@@ -187,6 +203,7 @@ function handleReview(s,id,a,spot,check,formal){
  check(!dispatchActive(s,target[0],call,s.now),'这条记录已有有效出警任务');
  if(a.op==='dispatchCall'){
   check(activeReview(s,call,city,s.now)&&call.review.actor===id,'须由本市当前接手核实人员分配');
+  check(streetReviewLocation(call,s.now)===city,'警局室内问询仅供初核，不能将室内坐标作为街面派警地点。');
   check(!fieldFor(s,id,s.now)&&!(s.people[id].work.post?.until>s.now),'请先完成或退回本人的现有现场勤务');
   dispatchHistory(call,s.now);
   call.dispatch={actor:id,actorScope,dispatchAt:s.now,until:s.now+dispatchLease};
@@ -222,9 +239,11 @@ export async function caseDesk(db,s,id,{worldMs,paused},formal=false){
   if(caller===id||reviewLocation(q,worldMs)!==city||!scopedSubject(p,q)||finishedReview(q,worldMs)||q.dispatch?.resolvedAt!=null||dispatchActive(s,caller,q,worldMs))return [];
   const active=activeReview(s,q,city,worldMs);
   return !active||q.review.actor===id
-   ?[{number:q.number,at:q.at,reason:helpKinds.get(q.kind),...(active?{mine:true}:{})}]:[];
+   ?[{number:q.number,at:q.at,reason:helpKinds.get(q.kind),
+     ...(q.intakeRoute==='station-desk'?{fieldDispatchAvailable:false}:{}),...(active?{mine:true}:{})}]:[];
  }).sort((a,b)=>Number(!!b.mine)-Number(!!a.mine)||a.at-b.at||a.number-b.number).slice(0,12);
- const d=currentSubject?own.dispatch:null;
+ const d=currentSubject&&!Object.hasOwn(own,'intakeRoute')?own.dispatch:null;
+ const intakeRoute=currentSubject&&own?.intakeRoute==='station-desk'&&incomingCity!=null?'station-desk':currentSubject&&own?.location&&incomingCity==null&&!d?'unassigned-location':null;
  const dispatchStatus=d?(d.resolvedAt!=null?'dispatch-completed':
   d.interruptedAt!=null||!dispatchActive(s,id,own,worldMs)?'dispatch-interrupted':
   d.arrivedAt!=null?'dispatch-arrived':d.departedAt!=null?'dispatch-departed':'dispatch-assigned'):null;
@@ -233,13 +252,13 @@ export async function caseDesk(db,s,id,{worldMs,paused},formal=false){
   ...(dispatchStatus==='dispatch-interrupted'?{interruptedAt:d.interruptedAt??Math.min(worldMs,d.until)}:{})}:{};
  const field=activeField?.call,fd=field?.dispatch;
  const fieldAssignment=formal&&field&&fd?{number:field.number,at:field.at,reason:helpKinds.get(field.kind),
-  stage:fd.arrivedAt!=null?'arrived':fd.departedAt!=null?'departed':'assigned',city:reviewLocation(field,worldMs),
+  stage:fd.arrivedAt!=null?'arrived':fd.departedAt!=null?'departed':'assigned',city:streetReviewLocation(field,worldMs),
   x:field.location.x,y:field.location.y,dispatchAt:fd.dispatchAt,
   ...(fd.departedAt!=null?{departedAt:fd.departedAt}:{}),...(fd.arrivedAt!=null?{arrivedAt:fd.arrivedAt}:{})}:null;
  return {paused,atScene:!!at,invitations:invitations(clocked,id),reports:publicCases(clocked,at,195),
   ...(own&&helpKinds.has(own.kind)?{call:{at:own.at,reason:helpKinds.get(own.kind),
    status:dispatchStatus||(finished?'review-completed':assigned?'review-assigned':'awaiting-review'),locationAttached:!!own.location,
-   ...(dispatchStatus?stages:finished?{completedAt:own.review.finishedAt}:assigned?{assignedAt:own.review.at}:{})}}:{}),
+   ...(intakeRoute?{intakeRoute}:{}),...(dispatchStatus?stages:finished?{completedAt:own.review.finishedAt}:assigned?{assignedAt:own.review.at}:{})}}:{}),
   ...(fieldAssignment?{fieldAssignment}:{}),
   ...(queue?{reviewQueue:queue}:{}),revision:law.revision,statutes:law.statutes};
 }
@@ -258,8 +277,11 @@ function recordPoliceCall(s,id,p,a,spot,check,formal){
  // when present, is only a visual lead, not evidence or authority to dispatch.
  const location=typeof spot?.room==='string'&&[spot.x,spot.y].every(Number.isFinite)
   ?{room:spot.room,x:Math.round(spot.x),y:Math.round(spot.y)}:null;
- const number=formal&&deskCity(location)!=null?(s.policeDeskSeq=(s.policeDeskSeq??0)+1):null;
- p.policeCall={at:s.now,kind:a.kind,status:'awaiting-review',location,subjectScope,...(number!=null?{number}:{})};
+ const stationCity=stationDeskCity(location),stationIntake=formal&&stationDeskAvailable(s,stationCity);
+ const number=formal&&(deskCity(location)!=null||stationIntake)?(s.policeDeskSeq=(s.policeDeskSeq??0)+1):null;
+ p.policeCall={at:s.now,kind:a.kind,status:'awaiting-review',location,subjectScope,...(number!=null?{number}:{}),...(stationIntake?{intakeRoute:'station-desk'}:{})};
+ if(stationIntake)return '游戏接警台已记录警局一楼室内求助，待同城在岗警员初核；未派警。';
+ if(formal&&location&&number==null)return '游戏接警台已记录位置，但暂未归属可接手辖区，未派警。';
  return location?'游戏接警台已记录，待核实现场。':'游戏接警台已记录；未同步到位置，暂未派警。';
 }
 
