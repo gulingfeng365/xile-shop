@@ -177,3 +177,9 @@ CITY_NATIONAL=1 node --test --test-isolation=none test/receipts.test.mjs ../soci
 接续 d1ad1f91。15:37 复查活动分支、开放 PR 及 #29/#32，新近湖区刷新 #1421 未涉及本组。规格仍为 a823e200。src/venue.mjs 在 Region 的服务端授权连接上使用原 associationView 及 ActivityCursor，逐人投递版本化阶段与有效期内的动作。加入先发当前状态，缺版重新取快照。身份、代次、房间、受众或权限变化立即撤销。禁止把议会个人选票、名册、会场外的消息发给旁人。未改共享路由和原报名接口。
 
 本目录 CITY_NATIONAL=1 node --test --test-isolation=none test/{venue,assembly}.test.mjs 6/6。原市政厅前 200 个模拟参与者各见另外 199 人，退出一人、结束，600 次阶段投影与原报名一致，逐人重复发送标牌只显示一次。议会大楼取原机构目录，跨层、撤权、旧代次、迟回和归档均拒绝。R849 site/_worker.js 的 /api/assembly 只读历史议案，写入返回 410。标牌触发和受限会议事件采用授权样本，依赖现役会务组提供实时信号。无正式会议或 200 个公网连接的通过结论。下一步工作设备和事故接续。
+
+## S4 · LIFE-07 工作占用与交接 · 16:06 UTC
+
+接续 b5d51ff3。新增 src/scoped-feed.mjs 低频授权状态、src/workplace.mjs 和 test/workplace.test.mjs。使用原 R849 人员、公司、器材柜、出勤和工资回执。本人标志、占用与本人值班状态可见。借用单、身份、现金和物料不出通道。异步撤权、换角色、换层、旧读、低于已确认版本的快照不再显示。退出或开关关闭丢弃临时展示，原回执保留。
+
+本目录 CITY_NATIONAL=1 node --test --test-isolation=none test/{workplace,receipts,venue}.test.mjs 9/9。初版合成新员工未过原考核被拒，改用有 9 班履历的测试角色，未改规则。两个同柜请求只有一人成功，归还后下一人可借，重试旧归还未改变新占用。前置出勤按原 pulse 累计满班，随后经原 HTTP 完成任务、交接、领薪，丢弃回包后逐项查证并重发。耗料 1，产出 2，工资入账 12 个 R849 旧单位，另 1 人由 1 名同事代班，回执共 3 张。非生产结果，未连接正式工厂、共享工资或银行入口。LIFE-08/09 及 S5 仍待复验。
