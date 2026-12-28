@@ -81,3 +81,19 @@ test('288 archived closes retain both the investment baseline and failed retenti
   assert.ok(b.months.every(m=>!m.lossMaking&&!m.preSalesWageGap&&!m.gap));
   assert.ok(a.months.every(m=>!m.preSalesWageGap&&!m.gap));
 });
+
+test('staged capital checks every prior, cancelled and released plan including bankruptcies',async()=>{
+  const {default:q}=await import('../evidence/earnings-staged.json',{with:{type:'json'}});
+  verifyForecast(q,['staged']);
+  for(const {months} of q.trials){
+    for(const [i,row] of months.entries()){
+      const p=row.projects;
+      assert.equal(p.previous,i?months[i-1].projects.carry:0);
+      assert.equal(p.previous+p.proposed,p.cancelled+p.carry+p.released);
+      assert.equal(row.held,p.proposed-p.released);
+      assert.ok(p.cancelled>=0&&p.released<=p.previous&&p.released<=p.proposed);
+    }
+  }
+  assert.ok(q.trials[0].months.every(m=>m.active===1184&&!m.lossMaking&&!m.preSalesWageGap&&!m.gap));
+  assert.equal(q.trials[1].months.at(-1).active,223);
+});

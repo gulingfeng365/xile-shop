@@ -279,3 +279,9 @@ CITY_NATIONAL=1 node --test --test-concurrency=1 test/{earnings,liquidity,orders
 接续 03a284e0。复用 R849 原 bank_accounts、society_receipts、society_guard 和 society_post 的隔离预览。月结键按真实月份区分。消费先检查个人余额并扣款，销售清算对手方收取同额。再由 4 家地区代表企业逐家付税前工资，实际工作者本人收净薪。代扣款和以其为上限的返回额分别有回执。家庭成员间不重复记工资，未成年人无工资户。只有首月校验成人开户有钱，之后允许出现真实的余额不足。重放、错误、消费先于工资时不足、冻结、改月份或金额均有断言。
 
 node --test --test-isolation=none test/{payroll-bank,payroll-posted}.test.mjs 6/6。当前为回执顺序和回滚验证。消费清算对手方不是已核实商户。下一步用真实 90 日出勤及三个月的家庭结余逐笔校验，未写正式银行。
+
+## P0-PLN · 分期投资长期与冲击结果 · 17:29 UTC
+
+接续 3bd183d2。[分期试验](evidence/earnings.md) 的 120 基准月及 24 冲击月已执行，16 次检查点恢复和重结检查。2035 年基准名义增加值 1,615,300,408,899.91 联邦币，年末就业 11,792,196。严重冲击组结束仅余 223 家营业，保留实际退出 961 家及 4 个月的销售前缺口。三组归档共 432 月，原失败组保留。
+
+CITY_NATIONAL=1 node fixtures/earnings.mjs staged。node --test --test-isolation=none --test-name-pattern='staged capital|archived closes' test/earnings.test.mjs 2/2。下一步据波兰国民账户拆分价格、产品净税、就业与每人产出，不按目标 GDP 倒算。
