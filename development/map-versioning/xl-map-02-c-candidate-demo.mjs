@@ -4,6 +4,7 @@ import {createHash,createHmac,timingSafeEqual,randomBytes} from 'node:crypto';
 import {buildCandidateInteriorNavigation,startCandidateJourney,advanceCandidateJourney} from './xl-map-02-c-candidate-navigation.mjs';
 import {compareDoubleBankPlacement} from './xl-map-02-c-double-bank.mjs';
 import {renderResidentialFloorSvg} from './xl-map-02-c-floor-layout.mjs';
+import {createCandidateFurnitureFloorJournal,isCandidateFurnitureJournal} from './xl-map-02-c-candidate-furniture-journal.mjs';
 import {openCandidateFloorFurnitureSession,editCandidateFloorFurnitureSession,readCandidateFloorFurnitureSession} from './xl-map-02-c-candidate-furniture-floor.mjs';
 import {planCandidateFurnitureShadow,revertCandidateFurnitureShadow} from './xl-map-02-c-candidate-furniture.mjs';
 import {buildCandidateRoomWalk,candidateRoomWalkAt} from './xl-map-02-c-candidate-room-journey.mjs';
@@ -69,8 +70,9 @@ export function readCandidateFloorSvg(map,review,group,floor,options={}){
  const exact=c?.alternatives.find(a=>a.placement.candidateFloorDigest===wanted.candidateFloorDigest);
  return exact?renderResidentialFloorSvg({...c.original,expansion:exact.plan},'expansion'):null;
 }
-export function createCandidateDemoHandler({revision,readPublicDistrict,readCandidateGroup,authorizeCandidate,readFloorSvg,readOwnRentalQualification,readExactRoomPlan,clientSource,secret=randomBytes(32),maxResidentGraphs=16,maxResidentFloorAssets=12}={}){
+export function createCandidateDemoHandler({revision,readPublicDistrict,readCandidateGroup,authorizeCandidate,readFloorSvg,readOwnRentalQualification,readExactRoomPlan,clientSource,secret=randomBytes(32),maxResidentGraphs=16,maxResidentFloorAssets=12,furnitureJournal=createCandidateFurnitureFloorJournal()}={}){
  if(!id(revision)||typeof readPublicDistrict!=='function'||typeof readCandidateGroup!=='function'||typeof authorizeCandidate!=='function'||typeof readFloorSvg!=='function'||typeof clientSource!=='string'||!Buffer.isBuffer(secret)||secret.length<32||!Number.isInteger(maxResidentGraphs)||maxResidentGraphs<1||maxResidentGraphs>64)throw Error('isolated demo owner dependencies required');
+ if(!isCandidateFurnitureJournal(furnitureJournal))throw Error('private candidate furniture journal required');
  const assets=createCandidateFloorAssetCache({maxResident:maxResidentFloorAssets});
  const graphs=new Map();let graphHits=0,graphMisses=0;
  const validPin=p=>p?.revision===revision&&id(p.registryDigest)&&id(p.archiveDigest)&&id(p.districtDigest);
@@ -163,21 +165,39 @@ export function createCandidateDemoHandler({revision,readPublicDistrict,readCand
    if(u.pathname.startsWith(BASE+'/floor-furniture-')){
     if(typeof readExactRoomPlan!=='function'||!Number.isSafeInteger(b.floor)||!c.graph.verifiedCandidateFloors.includes(b.floor))return deny('candidate-floor-furniture-unavailable',404);
     const exact=await readExactRoomPlan(c.group,b.floor);
-    let session;
+    const journalKey={scopeDigest:c.scopeDigest,sourcePinDigest:c.sourcePinDigest,graphDigest:c.graph.graphDigest,building:c.building,floor:b.floor};
+    let submitted=null;
     if(b.sessionReceipt){
      const prior=unseal(b.sessionReceipt);
      if(prior?.kind!=='candidate-floor-furniture-v1'||prior.scopeDigest!==c.scopeDigest||prior.sourcePinDigest!==c.sourcePinDigest||prior.graphDigest!==c.graph.graphDigest||prior.session?.floor!==b.floor)return deny('candidate-floor-furniture-session-changed',409);
-     session=prior.session;
-    }else session=openCandidateFloorFurnitureSession(c.group,exact,b.floor,{sourcePinDigest:c.sourcePinDigest});
-    if(!session.sessionDigest)return deny(session.reason??'candidate-floor-furniture-unavailable',409);
+     submitted=prior.session;
+    }
+    const current=await furnitureJournal.read(journalKey);
+    let session=current??openCandidateFloorFurnitureSession(c.group,exact,b.floor,{sourcePinDigest:c.sourcePinDigest});
+    if(!session.sessionDigest||submitted&&!current&&submitted.revision>0)return deny('candidate-floor-furniture-journal-unavailable',409);
     const edit=u.pathname===BASE+'/floor-furniture-edit';let homeId;
     if(edit||b.selector){
      const hall=reconstruct(c,b.receipt),node=hall&&c.graph.nodes.find(n=>n.id===hall.state.current);
      if(!hall?.state.complete||node?.kind!=='private-room-door-only'||node.floor!==b.floor||token(c.graph,node)!==b.selector)return deny('candidate-room-door-mismatch',409);
      homeId=node.id;
     }
-    if(edit){session=editCandidateFloorFurnitureSession(c.group,exact,session,{homeId,requestId:b.requestId,expectedRevision:b.expectedRevision,operation:b.operation,relative:b.relative});
+    if(edit){
+     const before=session,op={homeId,requestId:b.requestId,expectedRevision:b.expectedRevision,operation:b.operation,relative:b.relative};
+     // The signed submitted receipt must be current unless this exact request
+     // is a replay already applied by the journal. No fork of an old revision.
+     if((submitted?.sessionDigest??null)!==(current?.sessionDigest??null)&&!(submitted?.revision===0&&!current)&&!session.requests?.some(r=>r.requestId===op.requestId))return deny('candidate-furniture-revision-changed',409);
+     session=editCandidateFloorFurnitureSession(c.group,exact,before,op);
      if(!session.sessionDigest)return deny(session.reason,session.reason.includes('revision')||session.reason.includes('request-id')?409:400);
+     if(session.sessionDigest!==before.sessionDigest){
+      const result=await furnitureJournal.compareAndSwap(journalKey,current?.sessionDigest??null,session);
+      if(result?.status!=='applied'||result.sessionDigest!==session.sessionDigest){
+       // Same request racing against itself is an idempotent readback; all
+       // other competing layouts must be retried from the current revision.
+       const latest=await furnitureJournal.read(journalKey),retry=latest&&editCandidateFloorFurnitureSession(c.group,exact,latest,op);
+       if(!latest?.sessionDigest||retry?.sessionDigest!==latest.sessionDigest)return deny('candidate-furniture-revision-changed',409);
+       session=latest;
+      }
+     }
     }
     const view=readCandidateFloorFurnitureSession(c.group,exact,session,{sourcePinDigest:c.sourcePinDigest,homeId});
     if(view.status==='blocked')return deny(view.reason,409);
@@ -253,6 +273,6 @@ export function createCandidateDemoHandler({revision,readPublicDistrict,readCand
    return next.route?json(project(c,next,old.from,old.to)):deny('candidate-cursor-unverified',409);
   }catch{return deny('candidate-read-unavailable',503);}
  };
- handler.metrics=()=>({graphHits,graphMisses,residentGraphs:graphs.size,maxResidentGraphs,assets:assets.metrics()});
+ handler.metrics=()=>({graphHits,graphMisses,residentGraphs:graphs.size,maxResidentGraphs,assets:assets.metrics(),furnitureJournal:furnitureJournal.metrics?.()??null});
  return handler;
 }
