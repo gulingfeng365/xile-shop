@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {familyCheckoutEvidence,familyCheckoutSchema} from './world63-family-mobility-checkout.mjs';
 import {DatabaseSync} from 'node:sqlite';
 import {readDealerFrame,readDealerStock,verifyDealerReserve,readPostedDealerSale,readPostedDealerInstalment} from './world63-family-dealer-formal-bridge-core.mjs';
 const native=new DatabaseSync(':memory:');
@@ -52,3 +53,53 @@ assert.equal(await readPostedDealerInstalment(db,q,'contract-a',1),null);
 native.prepare('UPDATE society_entities SET body=?').run(JSON.stringify({city:0,sector:8,open:false}));
 assert.equal(await readDealerFrame(db,q,0),null);
 console.log('PASS: original dealer frame, reserve vs firm cash, made-to-order identity, used stock, duplicate consumption, same-generation posted sale, elapsed instalment and failure paths');
+
+/* Native original checkout evidence predicate, not a fabricated formal transaction.
+ * Only fixture receipts/world/bank are seeded. The original checkout audit writer
+ * must independently verify command, owned car, exact debit and bank deposit. */
+const pNative=new DatabaseSync(':memory:');
+const pDb={prepare(sql){return{bind(...args){return{first:async()=>pNative.prepare(sql).get(...args),run:async()=>pNative.prepare(sql).run(...args)}}}}};
+pNative.exec(`CREATE TABLE society_world(singleton INTEGER PRIMARY KEY,version INTEGER,body TEXT);
+CREATE TABLE society_entities(kind TEXT,entity_id TEXT,body TEXT,revision INTEGER, PRIMARY KEY(kind,entity_id));
+CREATE TABLE society_receipts(actor TEXT,request_id TEXT,command TEXT,delta INTEGER,version INTEGER,world_ms INTEGER,PRIMARY KEY(actor,request_id));
+CREATE TABLE bank_accounts(user_id TEXT PRIMARY KEY,frozen INTEGER,deposit INTEGER);
+CREATE TABLE world63_family_market_v1(approval TEXT PRIMARY KEY,epoch_id TEXT,epoch_at INTEGER,household_id TEXT,ordinal INTEGER,cid TEXT,generation INTEGER,source_kind TEXT,terms TEXT);
+CREATE TABLE world63_family_stock_sales_v1(stock_ref TEXT PRIMARY KEY,approval TEXT UNIQUE,actor TEXT,request_id TEXT);
+CREATE TABLE world63_family_dealer_grants_v1(contract TEXT PRIMARY KEY,approval TEXT,principal INTEGER);
+CREATE TABLE world63_family_dealer_notes_v1(contract TEXT PRIMARY KEY,actor TEXT,request_id TEXT,schedule TEXT,opened_ms INTEGER,periods_paid INTEGER);`);
+for(const sql of familyCheckoutSchema)pNative.exec(sql);
+pNative.prepare('INSERT INTO society_world VALUES(1,8,?)').run('{}');
+for(const used of [false,true]){
+ const id=used?'used':'new',uid='player-'+id,cid='cid-'+id,householdId='household-'+id,approval='approved-'+id,
+ generation=2,price=used?35000:70000,vehicleId='vehicle-'+id,worldVersion=8,worldMs=start+month,city=0,model=1,
+ order=used?{type:'buyUsed',city,listing:7,price}:{type:'registerCar',city,model,price},
+ command={type:'familyTrade',epochId:q.epochId,epochAt:q.epochAt,owner:{cid,generation},order},
+ checkout={uid,request:'sale-'+id,epochId:q.epochId,epochAt:q.epochAt,householdId,owner:{cid,generation},worldVersion,worldMs},
+ chosen={order,model,total:price,quoteRef:(used?'b':'a').repeat(64),bayRightRef:'parking-'+id,operatingEstimateRef:'operating-'+id,delivery:'depot:'+id,condition:used?'used':'new',unitId:vehicleId},
+ result={chosen,plan:{basisRef:'basis-'+id,householdRevision:1,necessitySlot:'need-'+id},deposit:100000,service:'travel-'+id};
+ pNative.prepare('UPDATE society_world SET version=?').run(worldVersion+1);
+ pNative.prepare('INSERT INTO society_entities VALUES(?,?,?,?)').run('people',uid,JSON.stringify({cid,generation,caravan:{vehicleInstanceId:vehicleId,model,vehicleParking:{status:'parked',key:chosen.delivery}}}),worldVersion+1);
+ pNative.prepare('INSERT INTO bank_accounts VALUES(?,?,?)').run(uid,0,result.deposit-price);
+ pNative.prepare('INSERT INTO society_receipts VALUES(?,?,?,?,?,?)').run(uid,checkout.request,JSON.stringify(command),-price,worldVersion+1,worldMs);
+ await familyCheckoutEvidence(pDb,checkout,result).run();
+ const terms={city,model,stockRef:'stock-'+id,maxPrice:price,...(used?{listing:7}:{})};
+ pNative.prepare('INSERT INTO world63_family_market_v1 VALUES(?,?,?,?,?,?,?,?,?)').run(approval,q.epochId,q.epochAt,householdId,1,cid,generation,'player',JSON.stringify(terms));
+ pNative.prepare('INSERT INTO world63_family_stock_sales_v1 VALUES(?,?,?,?)').run(terms.stockRef,approval,uid,checkout.request);
+ const readScope={...q,uid,cid,generation,householdId,sourceKind:'player'};
+ const sale=await readPostedDealerSale(pDb,readScope,approval);
+ assert.equal(sale.vehicleId,vehicleId);assert.equal(sale.price,price);assert.equal(sale.paidAtSale,price);assert.equal(sale.financed,0);
+ assert.equal(await readPostedDealerSale(pDb,{...readScope,uid:'other'},approval),null);
+ assert.equal(await readPostedDealerSale(pDb,{...readScope,uid:undefined},approval),null);
+ const update=val=>pNative.prepare('UPDATE society_receipts SET command=? WHERE actor=? AND request_id=?').run(JSON.stringify(val),uid,checkout.request);
+ for(const value of [order,{...command,epochAt:command.epochAt+1},{...command,owner:{cid:'another',generation}},
+  {...command,owner:{cid,generation:3}},{...command,order:{...order,city:1}},{...command,order:{...order,price:price+1}},
+  {...command,order:{...order,...(used?{listing:8}:{model:2})}},{...command,extra:true}]){
+  update(value);assert.equal(await readPostedDealerSale(pDb,readScope,approval),null);
+ }
+ update(command);
+ pNative.prepare('UPDATE world63_family_market_v1 SET terms=? WHERE approval=?').run(JSON.stringify({...terms,maxPrice:price-1}),approval);
+ assert.equal(await readPostedDealerSale(pDb,readScope,approval),null);
+ pNative.prepare('UPDATE world63_family_market_v1 SET terms=? WHERE approval=?').run(JSON.stringify(terms),approval);
+ assert.equal((await readPostedDealerSale(pDb,readScope,approval)).vehicleId,vehicleId);
+ console.log('PASS original checkout audit verified '+id+' familyTrade receipt and rejects wrong UID/owner/epoch/order/price/budget');
+}
