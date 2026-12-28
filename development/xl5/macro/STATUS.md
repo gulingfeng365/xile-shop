@@ -219,3 +219,9 @@ CITY_NATIONAL=1 node fixtures/bank-market.mjs 全量，node --test --test-isolat
 接续 5013cf30，上一版仓库根目录全测 80/80。按原 30 日班次和原耽银行回读逐人核对，先扣基本生活预算，再计本人净薪、养老金和有来源的补助。13,227,834 户基本支出无缺口，第 30 日轮休的 1,782,464 人都收到此前已赚的工资。另做全部家庭租房的压力试算，喜乐城 6 区合计 10,920 户缺 3,045,735.28 联邦币。基尼 0.25779。无正式交易。
 
 [试算口径与复算命令](evidence/payroll.md)。执行 CITY_NATIONAL=1 node fixtures/household-cash.mjs 读取同月临时档，按分对账 296 区、63 城。node --test --test-concurrency=1 test/{household-cash,paid-households,paid-report,payroll-bank,shift-wages}.test.mjs 14/14。原池其余消费尚未逐户归单，企业留存不作工资，旧生活日账另列。下一步核实原计价家庭余额耗尽的时点和分摊。
+
+## P0-PLN · 首月消费与积蓄 · 16:38 UTC
+
+接续 cd56cf80，上一版根目录 83/83。#1316 的 v17 独立 Worker 月报 79767f53 与 SQLite 相符。复用既有工资档、转移支付和 #26 首月实付消费，不发企业留存。13,227,834 户的当期收入比消费少 1,537,391,138.60 联邦币。两种支付能力分摊各自核平到分。全租压力下仍有 10,920 户缺少必付资金。未写个人交易，静态外推不作跨期通过。
+
+[资金口径及复算命令](evidence/payroll.md)。运行 CITY_NATIONAL=1 node fixtures/household-orders.mjs 与 node --test --test-concurrency=1 test/{household-orders,household-cash,paid-households,paid-report,payroll-bank,shift-wages}.test.mjs，16/16。下一步让原引擎按可用家庭资金约束后期订单，核实供需反馈与存款变化，不把留存计作已发工资。
