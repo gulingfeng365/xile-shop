@@ -1630,6 +1630,9 @@ function useLocalBench(expected){
  return {message:'已坐在长椅上。推动摇杆或开始导航会起身。'};
 }
 let roadBodies=[],visibleRoadScenes=[],roadWalkers=[],contactUntil=0,staticContactUntil=0,trafficContact=null,contactSequence=0;
+// A deferred outdoor paint has cleared its dynamic hull arrays but has
+// not completed the current ground/frame. Feet must not enter that gap.
+let pedestrianRoadFramePending=false;
 const streetCombat=createStreetCombatState();
 const impactTracker=createImpactTracker();
 const impactActors=new Map();
@@ -2067,6 +2070,7 @@ function update(dt){
   if(motionModalActive())return;
   if(footRoutePaused()||silverRide||coastRide)return;
   if(bridgeRide){walkBridge(dt);return}
+  if(pedestrianRoadFramePending&&world63OwnerPlay&&!indoor()&&!car&&!cycleRide&&!cab&&!passage&&!trainRide&&!streetTramRide&&!roadTrip)return;
   const [inputX,inputY]=streetMovementInput(stick,down);
   if(roadTrip&&car){
    const [,top,accel]=cars[garage.selected];
@@ -2582,7 +2586,10 @@ function draw(t){
    canvas.dataset.encounter=scene.escort>=0?'escort':scene.e.stage;
    canvas.dataset.x=Math.round(x);canvas.dataset.y=Math.round(y)
   }else{delete canvas.dataset.encounter;delete canvas.dataset.transfer}
-  if(ruralTerrain&&!indoor()&&!ruralRegionReady(x,y,{view:true}))return;
+  if(ruralTerrain&&!indoor()&&!ruralRegionReady(x,y,{view:true})){
+   if(world63OwnerPlay&&!drawingLandscape)pedestrianRoadFramePending=true;
+   return
+  }
   const {w,h,d}=size,base=Math.min(2.15,Math.max(w/840,h/560,.93));
   const scale=Math.max(base*zoom,indoor()?Math.min(w/840,h/560):Math.max(w/1280,h/960));
   // Street camera look-ahead eases toward heading/speed. Collision still
@@ -3614,6 +3621,7 @@ function draw(t){
    const body=actor.tramBody;
    if(body&&Math.abs(body.x-x)<=body.halfLength+200&&Math.abs(body.y-y)<=200)roadBodies.push(body);
   }
+  if(world63OwnerPlay&&!indoor()&&!drawingLandscape)pedestrianRoadFramePending=false;
   if(!yawAngle)for(const actor of actors.sort((p,q)=>p.y-q.y))actor.draw();
   if(yawAngle){
    for(const tile of blocks)if(tile.avenue?.bridge)
@@ -7021,6 +7029,7 @@ if(world63OwnerPlay){
 const footEscapeQueue=createProgressFootQueue();
 const footEscapeContext=target=>({owner:waypoint,scene:world,from:[x,y],target});
 function startFootSegment(target){
+ if(pedestrianRoadFramePending)return null;
  if(watching)stopWatching();
  const from=[x,y],exactBusPoint=target.exactBusPoint??target.exactFootPoint??target.station?.point?.exactBusPoint??target.station?.point?.exactFootPoint;
  // Match the swept walking hull. A wide safety expansion here can seal
@@ -7305,7 +7314,7 @@ function withinUsableDoor(point){
 const transitGuide=world63OwnerPlay?journeyGuide({
  // A temporary photo/context/equipment sheet pauses walking without
  // cancelling the still-owned route or performing an arrival action.
- suspended:walkingSheetOpen,arrivalHeld:mode=>mode!=='步行'&&pocketModalOpen($),
+ suspended:()=>pedestrianRoadFramePending||walkingSheetOpen(),arrivalHeld:mode=>mode!=='步行'&&pocketModalOpen($),
  atPlatform:(station,mode)=>{
   if(mode!=='步行')return arrivedAtTransitPlatform(station,mode);
   if(indoor())return false;
