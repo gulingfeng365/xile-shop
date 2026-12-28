@@ -619,15 +619,24 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
    refresh:()=>{refreshKit();renderMapBag();void refreshShelf()}
   });
  }
- open.onclick=()=>{
+ // Both direct shortcuts read the same existing scoped private backpack.
+ // The owned-items tab is restored before selecting its category, including
+ // after a user previously viewed the catalog; neither shortcut equips items.
+ const equipmentShortcut=byId('equipmentShortcut');
+ function openOfficialBag(category='pocket'){
   clear();
-  if(official){
-   const pocketTab=byId('kitCategoryTabs')?.querySelector('[data-kit-tab="pocket"]');
-   pocketTab?.click();
-   if(!sheet.open)sheet.showModal();
-   sheet.scrollTop=0;bagView.open();void refreshOwnerEquipment();return
-  }
-  supplies(dialog);intro.textContent='装备后按 J，或用屏幕右侧的操作盘。';dialog.showModal()
+  byId('armoryTabs')?.querySelector('[data-armory-tab="owned"]')?.click();
+  byId('kitCategoryTabs')?.querySelector('[data-kit-tab="'+category+'"]')?.click();
+  if(!sheet.open)sheet.showModal();
+  sheet.scrollTop=0;bagView.open();void refreshOwnerEquipment();
+ }
+ if(official&&equipmentShortcut&&!document.body.hasAttribute('data-world63-auth-readonly')){
+  equipmentShortcut.hidden=false;
+  equipmentShortcut.onclick=()=>openOfficialBag('armor');
+ }
+ open.onclick=()=>{
+  if(official){openOfficialBag();return}
+  clear();supplies(dialog);intro.textContent='装备后按 J，或用屏幕右侧的操作盘。';dialog.showModal()
  };
  for(const [item,name,hint] of [...items,['','空手','把物品收回背包。']]){
   const b=document.createElement('button'),small=document.createElement('small');
@@ -1060,6 +1069,11 @@ export function installCompactMapTools(view,tools,toggle,inventory){
   view.toggleAttribute('data-map-tools-open',open);
   toggle.setAttribute('aria-expanded',String(open));
  };
+ // New official shell has two direct item shortcuts, so the old disclosure
+ // has no remaining content. Keep the legacy shell behavior unchanged.
+ if(tools.querySelector?.('#equipmentShortcut')&&doc.body?.hasAttribute('data-world63-owner-play')){
+  set(false);toggle.hidden=true;return;
+ }
  toggle.addEventListener('click',()=>set(!expanded()));
  tools.addEventListener('click',e=>{
   const tapped=e.target.closest?.('button');

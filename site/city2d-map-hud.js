@@ -41,6 +41,17 @@ export function fullscreenStickPad({viewportWidth = 0, viewportHeight = 0, compa
  return Math.round(Math.min(preferred, widthCap, heightCap));
 }
 
+// Size only the normal-view left stick. The existing paired fullscreen pad
+// and right-side controls retain their own geometry; short landscape maps
+// must not force a large circle over the top HUD or the bottom tool row.
+export function normalStickPad({viewportWidth = 0, viewportHeight = 0, compact = false} = {}) {
+ const width=Math.max(1,Number(viewportWidth)||0),height=Math.max(1,Number(viewportHeight)||0);
+ const preferred=Math.min(120,Math.max(compact?96:106,width*.265));
+ const sideCap=Math.max(72,(width-112)/2);
+ const heightCap=Math.max(72,height-(compact?116:92));
+ return Math.round(Math.min(preferred,sideCap,heightCap));
+}
+
 export function isExpandedViewport({doc, world, frame} = {}) {
  if (!doc) return false;
  const fs = doc.fullscreenElement;
@@ -64,14 +75,17 @@ export function syncStickViewport({world, stick, frame, doc, win, compact = fals
  if (!world || !stick) return null;
  const expanded = isExpandedViewport({doc, world, frame});
  world.toggleAttribute?.('data-stick-expanded', expanded);
+ const box = viewportBox(win, world);
  if (expanded) {
-  const box = viewportBox(win, world);
   const pad = fullscreenStickPad({viewportWidth: box.width, viewportHeight: box.height, compact});
+  world.style?.removeProperty?.('--stick-pad');
   world.style?.setProperty?.('--pad', pad + 'px');
   world.dataset && (world.dataset.stickPad = String(pad));
  } else {
   world.style?.removeProperty?.('--pad');
-  if (world.dataset) delete world.dataset.stickPad;
+  const pad=normalStickPad({viewportWidth:box.width,viewportHeight:box.height,compact});
+  world.style?.setProperty?.('--stick-pad',pad+'px');
+  if (world.dataset) world.dataset.stickPad=String(pad);
  }
  const geometry = readStickGeometry(stick);
  stick.dataset && (stick.dataset.radius = String(geometry.radius));
