@@ -17,3 +17,5 @@ test('read-only selector requires exact authority and refuses active prior write
  let calls=0;const e={SOCIETY:'enabled',WORLD63_OWNER_ROLLOUT:'owner-approved-v1',XILE_DB:{prepare(){calls++;throw Error('unexpected')}}};const p={throughWorldMs:req.throughWorldMs};
  assert.equal((await readNationwideFirstContinuationPlan(e,p,Symbol())).ok,false);assert.equal((await readNationwideFirstContinuationPlan({...e,WORLD63_POP_FORMAL_ACTIVITY_CONTROL_SCOPE:'active'},p,A)).ok,false);assert.equal(calls,0);
 });
+
+test('calendar display 1999 versus 2009 does not change national elapsed work or scope digest',async()=>{const a=await makeNationwideFirstContinuationPlan(rows().map(r=>({...r,displayCalendar:{label:'1999-01-01'}})),req),b=await makeNationwideFirstContinuationPlan(rows().map(r=>({...r,displayCalendar:{label:'2009-01-01'}})),req);assert.equal(a.ok,true);assert.equal(b.ok,true);assert.equal(a.manifestDigest,b.manifestDigest);assert.equal(a.plannedClaims,b.plannedClaims);assert.equal(a.plannedWavesUpper,b.plannedWavesUpper);assert.equal(a.throughWorldMs,b.throughWorldMs)});
