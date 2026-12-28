@@ -62,7 +62,7 @@ export function buildFPlanningReviewPackage({state,geometryRows,activationReview
     C:o.housing?{projectionDigest:o.housing.projectionDigest,sourceCommit:o.housing.sourceCommit,candidateFloorCount:o.housing.candidateFloorCount,
      candidateRectangleDigest:o.housing.candidateRectangle?hash(o.housing.candidateRectangle):null,geometryConflictFloors:o.housing.geometryConflictFloors}:null,
     formalConstructionEligible:false})),unknownCount:arch.unknown.length}:null;
-  const E=cap?.status==='source-district-planning-context'?{pin:cap.pin,districtDigest:cap.sourceDigest,formalImpact:null,attributionToSceneryNode:null}:null;
+  const E=cap?.status==='source-district-planning-context'?{pin:cap.pin,districtDigest:cap.sourceDigest,sourceBindings:cap.sourceBindings??null,formalImpact:null,attributionToSceneryNode:null}:null;
   return {districtId:g.districtId,layerDigest:g.layerDigest,visualRevision:d.revision,reviewDigest:s.reviewDigest,original,
    visual:{sourceGeometryUnchanged:true,style:d.style,visible:d.visible,visualObjectCount:d.visualCount,
     sourceVisualIds:[...g.sourceGeometry.objects,...g.sourceGeometry.segments].map(o=>o.id),

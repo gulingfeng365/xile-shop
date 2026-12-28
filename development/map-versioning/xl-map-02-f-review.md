@@ -14,8 +14,9 @@
 | `/f-draft/scene-paths` | 同区上述 pin + reviewDigest/pathDigests，若是预案再加 planId/planDigest；仅精确原路径 SHA256 内容 |
 | `/f-draft/architecture-floor` | 同区上述 pin + buildingId/registryRecordDigest/档案 manifest/archive digest/placement/level；原 D reader 按需 SVG，未正式放置 |
 | `/f-draft/planning-review` | 当前 reference/snapshotDigest/packageDigest，逐区授权读六区证据；无候选 stage 状态变更 |
+| `/f-draft/frontage` | 所选区 reference/snapshotDigest/packageDigest/layerDigest；精确原游戏立面模型、源门与原断面摘要，无几何或正式状态改变 |
 
-路径与楼层图原内容摘要必须在浏览器复核；旧 pin、不同区、越 scope、篡改或撤权拒绝数据。预案切换不暂存；闭门全部是静态假设，不是实际交通事件、正式到场或容量影响。C 窗外唯一公开候选只另画原/候选外廓插图，不放入原 54 块。D 未放置方案显示原候选楼层 SVG，不画成已建。E 只返回原区级模型/地图样本下界/建筑候选聚合，正式量及节点归因未知。
+路径与楼层图原内容摘要必须在浏览器复核；旧 pin、不同区、越 scope、篡改或撤权拒绝数据。预案切换不暂存；闭门全部是静态假设，不是实际交通事件、正式到场或容量影响。C 窗外唯一公开候选只另画原/候选外廓插图，不放入原 54 块。D 未放置方案显示原候选楼层 SVG，不画成已建。E 只返回原区级模型/地图样本下界/建筑候选聚合，正式量及节点归因未知。E f22217bc 起使用原 bound district/residential reader + owner verifier；F核原返回sourceBinding摘要，历史旧raw读取不可代替当前bound读取。
 
 ## A 原发布前置证据与 F 六区包
 
@@ -35,3 +36,7 @@ F 六区评审只把原街块、原门、道路/路径摘要、原建筑 A 记�
 原生：`CITY_NATIONAL=1 node --test development/map-versioning/xl-map-02-f*.test.mjs`。跨 owner 联验均要求明确原模块 URL，不依赖合并/正式站点。真实浏览器使用 Playwright + `CHROMIUM_PATH`，不能将无 Chromium 的 VM/DOM 测试称为真实浏览验收。
 
 `xl-map-02-f-architecture.integration.mjs` 使用 C 最终公开外廓 projection（C c1bfcb96）、D 基础/专项档案原 manifest/区摘要、A 公开 registry、B 原路/门、E 原区级 proof 与 C/D 回执。可选 `XL_MAP_A_HANDOFF`、`XL_MAP_A_HANDOFF_PACKAGE`、`XL_MAP_A_REGISTRY_ARCHIVE`、`XL_MAP_A_REGISTRY_LIFECYCLE`、`XL_MAP_A_JOURNAL_MODULE` 和 `XL_MAP_F_INTEGRATION_BASELINE`（当前 owner 证据 JSON）时，单独运行浏览器评审流程：本地明确视觉改色 stage、原 A24 包、六区包、撤回/回退、旧引用拒绝与原摘要保持。所有签署与正式权利保持未知或 false。原 C/D/E 公共回执和档案应由对应 owner 提供，不使用合成候选替代源记录。
+
+## 沿街视觉候选
+
+`xl-map-02-f-frontage.mjs` 复用原游戏 `buildingSolid`、实际原门方向和原道路/足道查询，覆盖六区126源楼栋、18原街段断面。既有F铺装关联只按原矩形与立面纵向区间匹配，不解析ID猜坐标。六区不同彩绘分格属于同一原模型外墙的非实体外观方案，原/候选墙壳、门投影、道路及足道宽度完全相同；模型高度与源楼层有不同口径时明确标示，不能据此推断真实高度。D/C未放置候选不画入立面。区级加载与颜色预览不会生成A实体或自动stage。

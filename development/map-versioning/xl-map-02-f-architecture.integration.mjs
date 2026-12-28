@@ -33,7 +33,7 @@ test('actual six district source building scale and off-window C candidate, D/E 
  const src=S.createSpecializedObservationSource({manifestJson,manifestDigest:files.expectedD,summary,
   readArchive:q=>readFileSync(files.dDir+'/'+q.districtId+'.json','utf8'),decodeDistrictArchive:Da.readDistrictArchive});
  const projection=S.createSpecializedSpaceProjection({baseProofJson,baseProofDigest:files.expectedBase,revision:proof.revision});
- assert.equal((await projection.refresh({sourceRevision:proof.revision,refs:src.listReferences(),readDistrictObservation:src.readDistrictObservation})).changed.length,296);
+ assert.equal((typeof projection.refreshBound==='function'?await projection.refreshBound({source:src,expectedManifestDigest:files.expectedD}):await projection.refresh({sourceRevision:proof.revision,refs:src.listReferences(),readDistrictObservation:src.readDistrictObservation})).changed.length,296);
  const ePin={revision:proof.revision,mapManifestDigest:proof.mapManifestDigest,baseProofDigest:files.expectedBase,specializedManifestDigest:files.expectedD,residentialExportDigest:files.expectedC};
  const token='F-architecture-fixture-local',headers={authorization:'Bearer '+token};
  let aJournal=null,releaseReviewProvider=null,lifecycle=null,registryDir=null,packageDir=null,aReviewCalls=0,lastReport=null,lastAPackage=null,lastStageReceipt=null,lastReviewPacketDigest=null,baseline=null;
@@ -62,7 +62,8 @@ test('actual six district source building scale and off-window C candidate, D/E 
    return lastAPackage;
   }};
  }
- const eHandler=E.createPlanningDashboardHandler({authorize:req=>allowE&&req.headers.get('authorization')===headers.authorization,readCurrentPin:()=>ePin,readDistrict:id=>projection.readDistrict(id),readResidential:c.readResidential});
+ const eHandler=E.createPlanningDashboardHandler({authorize:req=>allowE&&req.headers.get('authorization')===headers.authorization,readCurrentPin:()=>ePin,readDistrict:id=>projection.readDistrict(id),readResidential:c.readResidential,
+  ...(typeof projection.readBoundDistrict==='function'?{readBoundDistrict:projection.readBoundDistrict,readBoundResidential:c.readBoundResidential,verifyDistrictBinding:projection.verifyBoundDistrict,verifyResidentialBinding:c.verifyBoundResidential}:{} )});
  const server=createFLocalDraftServer({a,b,aBoundary,aObjects,delta,aEditor,aJournal,registry,registryApi:api,getCurrentRegistry:()=>active,
   authorize:(req,scope)=>req.headers.get('authorization')===headers.authorization&&!(scope.kind==='geometry-read'&&scope.districtId===blockedDistrict),
   capacityProvider:{readCurrentPin:()=>ePin,readE:(authority,path)=>eHandler(new Request('http://e-local-fixture.invalid'+path,{headers:{authorization:authority.headers.get('authorization')}}))},
@@ -80,7 +81,7 @@ test('actual six district source building scale and off-window C candidate, D/E 
   for(const d of state.districts){
    const response=await fetch(path(d),{headers});assert.equal(response.status,200);
    const data=await response.json(),arch=data.publicScene.architecture;
-   assert.equal(arch.districtId,d.districtId);assert.equal(data.publicScene.capacityContext.districtId,d.districtId);
+   assert.equal(arch.districtId,d.districtId);assert.equal(data.publicScene.capacityContext.districtId,d.districtId);if(typeof projection.readBoundDistrict==='function')assert.ok(data.publicScene.capacityContext.sourceBindings?.baseAndSpecialized&&data.publicScene.capacityContext.sourceBindings?.residential);
    assert.equal(arch.activationEligible,false);assert.equal(arch.formalCapacity,null);assert.ok(arch.coverage.dCandidateBuildings>0,d.districtId);
    assert.ok(arch.coverage.cSourceRows>0,d.districtId);
    for(const o of arch.objects){
@@ -131,6 +132,10 @@ test('actual six district source building scale and off-window C candidate, D/E 
     await page.waitForFunction(()=>{const e=document.querySelector('#architecture-d-svg');return !e.hidden&&e.complete&&e.naturalWidth>0});assert.ok((await page.locator('#architecture-d-svg').getAttribute('src')).startsWith('data:image/svg+xml'));
     assert.ok((await page.locator('#architecture-details').textContent()).includes('D原按需SVG摘要'));
     assert.ok((await page.locator('#scene-capacity').textContent()).includes(d.districtId));
+    const actualBuilding=await page.locator('#architecture-object').inputValue();
+    await page.locator('#frontage-load').click();await wait();await page.locator('#frontage-building').selectOption(actualBuilding);
+    assert.ok((await page.locator('#frontage-details').textContent()).includes('A/C/D公开原占地'));assert.ok((await page.locator('#frontage-details').textContent()).includes('原模型占地精确一致'));
+    assert.equal(await page.locator('#frontage-candidate [data-unplaced-only]').count(),0);
     if(d.districtId.endsWith('D01'))assert.equal(await page.locator('#architecture-d-svg').getAttribute('data-owner-d-placement'),'existing-envelope');
     else assert.equal(await page.locator('#architecture-d-svg').getAttribute('data-owner-d-placement'),'unplaced-alternative');
     assert.equal(await page.locator('#current [data-unplaced-only]').count(),0);

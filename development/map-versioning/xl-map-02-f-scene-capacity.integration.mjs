@@ -15,16 +15,22 @@ test('actual E district planning capacity joins F local static scene, no attribu
  const src=S.createSpecializedObservationSource({manifestJson,manifestDigest:fixture.expectedD,summary,
   readArchive:q=>readFileSync(fixture.dDir+'/'+q.districtId+'.json','utf8'),decodeDistrictArchive:D.readDistrictArchive});
  const projection=S.createSpecializedSpaceProjection({baseProofJson,baseProofDigest:fixture.expectedBase,revision:proof.revision});
- const loaded=await projection.refresh({sourceRevision:proof.revision,refs:src.listReferences(),readDistrictObservation:src.readDistrictObservation});assert.equal(loaded.changed.length,296);
+ const loaded=typeof projection.refreshBound==='function'?await projection.refreshBound({source:src,expectedManifestDigest:fixture.expectedD}):await projection.refresh({sourceRevision:proof.revision,refs:src.listReferences(),readDistrictObservation:src.readDistrictObservation});assert.equal(loaded.changed.length,296);
  const pin={revision:proof.revision,mapManifestDigest:proof.mapManifestDigest,baseProofDigest:fixture.expectedBase,
   specializedManifestDigest:fixture.expectedD,residentialExportDigest:fixture.expectedC};
- let current=pin,permitE=true,rotate=false,readIds=[];
+ let current=pin,permitE=true,rotate=false,tamperBinding=false,readIds=[];
  const token='f-e-source-local-fixture',headers={authorization:'Bearer '+token};
  const eHandler=E.createPlanningDashboardHandler({authorize:(req,scope)=>permitE&&req.headers.get('authorization')===headers.authorization&&scope.districtId.startsWith('YD-QL-01-'),
-  readCurrentPin:()=>current,readDistrict:id=>{readIds.push(id);if(rotate)current={...pin,baseProofDigest:'0'.repeat(64)};return projection.readDistrict(id);},readResidential:c.readResidential});
+  readCurrentPin:()=>current,readDistrict:id=>{readIds.push(id);if(rotate)current={...pin,baseProofDigest:'0'.repeat(64)};return projection.readDistrict(id);},readResidential:c.readResidential,
+  ...(typeof projection.readBoundDistrict==='function'?{readBoundDistrict:(id,p)=>{readIds.push(id);if(rotate)current={...pin,baseProofDigest:'0'.repeat(64)};return projection.readBoundDistrict(id,p);},readBoundResidential:c.readBoundResidential,verifyDistrictBinding:projection.verifyBoundDistrict,verifyResidentialBinding:c.verifyBoundResidential}:{} )});
  const fServer=createFLocalDraftServer({a,b,aBoundary,aObjects,delta,aEditor,
   authorize:req=>req.headers.get('authorization')===headers.authorization,
-  capacityProvider:{readCurrentPin:()=>current,readE:(authority,path)=>eHandler(new Request('http://e-owner-fixture.invalid'+path,{headers:{authorization:authority.headers.get('authorization')}}))}});
+  capacityProvider:{readCurrentPin:()=>current,readE:async(authority,path)=>{
+   const r=await eHandler(new Request('http://e-owner-fixture.invalid'+path,{headers:{authorization:authority.headers.get('authorization')}}));
+   if(!tamperBinding||r.status!==200)return r;
+   const value=await r.json();value.sourceBindings.baseAndSpecialized.bindingDigest='0'.repeat(64);
+   return new Response(JSON.stringify(value),{status:200,headers:{'content-type':'application/json'}});
+  }}});
  await new Promise(r=>fServer.listen(0,'127.0.0.1',r));
  let browser;
  try{
@@ -36,7 +42,7 @@ test('actual E district planning capacity joins F local static scene, no attribu
   for(const d of state.districts){
    const response=await fetch(path(d),{headers});assert.equal(response.status,200);
    const etag=response.headers.get('etag'),value=await response.json(),capacity=value.publicScene.capacityContext;
-   assert.equal(capacity.status,'source-district-planning-context');assert.equal(capacity.districtId,d.districtId);
+   assert.equal(capacity.status,'source-district-planning-context');assert.equal(capacity.districtId,d.districtId);if(typeof projection.readBoundDistrict==='function')assert.ok(capacity.sourceBindings?.baseAndSpecialized&&capacity.sourceBindings?.residential);
    assert.equal(capacity.sourceDigest,proof.districts.find(r=>r.districtId===d.districtId).digest);
    assert.equal(capacity.attributionToSceneryNode,null);assert.equal(capacity.formalImpact,null);assert.ok(Object.values(capacity.sections.formal).every(x=>x===null));
    reads.push({district:d.districtId,etag,sourceDigest:capacity.sourceDigest,nodeCount:value.publicScene.candidates.length});
@@ -49,7 +55,7 @@ test('actual E district planning capacity joins F local static scene, no attribu
   const hidden=(await denied.json()).publicScene.capacityContext;assert.equal(hidden.reason,'E-district-read-denied');assert.ok(!hidden.sections);
   permitE=true;rotate=true;const stale=await fetch(path(d),{headers:{...headers,'if-none-match':etag}});assert.equal(stale.status,200);
   assert.equal((await stale.json()).publicScene.capacityContext.status,'unavailable');rotate=false;current=pin;
-  const restored=await fetch(path(d),{headers:{...headers,'if-none-match':etag}});assert.equal(restored.status,304);
+  const restored=await fetch(path(d),{headers:{...headers,'if-none-match':etag}});assert.equal(restored.status,304);if(typeof projection.readBoundDistrict==='function'){tamperBinding=true;const corrupt=await fetch(path(d),{headers:{...headers,'if-none-match':etag}});assert.equal(corrupt.status,200);const bad=(await corrupt.json()).publicScene.capacityContext;assert.equal(bad.reason,'E-source-binding-unverified');assert.ok(!bad.sections);tamperBinding=false;}
   // A changed E source map pin does not suppress independent F static evidence,
   // but must return no old E capacity even if its district ID is unchanged.
   current={...pin,mapManifestDigest:'1'.repeat(64)};const mismatch=await fetch(path(d),{headers});assert.equal(mismatch.status,200);
