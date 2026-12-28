@@ -63,7 +63,7 @@ function forecast(c){
   });
 }
 
-export function exposure({homes,cities},flow,prices,{withSurplus=true}={}){
+export function exposure({homes,cities},flow,prices,{withSurplus=true,inspect=null}={}){
   const n=homes.size.length;
   const byId=new Map(prices.map(c=>[c.id,c]));
   const tables=cities.map(id=>forecast(byId.get(id)));
@@ -106,6 +106,9 @@ export function exposure({homes,cities},flow,prices,{withSurplus=true}={}){
     for(let j=0;j<size;j++)values[p++]=equivalent;
     const index=homes.city[i],q=tables[index][size-1];
     const fixed=q.fixed+working*q.pass,full=fixed+q.rent;
+    // Stream the same allocations to isolated timing tests. No second
+    // estimate of tax, pensions, support, starting cash or family weights.
+    if(inspect)inspect(i,start,afterCharge[i],annuity[i],support,q.food,fixed,q.rent);
     minOpening=Math.min(minOpening,Math.floor(start/adults));
     const group=kids?groups.children:size===homes.older[i]?groups.retiredOnly:groups.others;
     for(let j=0;j<2;j++){

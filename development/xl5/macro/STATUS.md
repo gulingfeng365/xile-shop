@@ -213,3 +213,9 @@ CITY_NATIONAL=1 node fixtures/bank-market.mjs 全量，node --test --test-isolat
 接续 6ccb7dca。复用 #1316 e2079f30 和 1614af17 两份独立月末封账。按原就业单位键、岗位、班次、代班人、轮休与雇主工资单逐条核对，按候选品牌归属估计。7,488 个单位，第 30 日任职 199,542 人，出勤 171,287、轮休 28,255、带薪 227,513 班、未占用岗位 12,928 个。每个单位都有人当天出勤。两版各行各市汇总完全一致，重跑文件逐字节相同。姓名、账户和个人账目未导出。
 
 [复核证据](evidence/banks.md)。配置 Playwright、Chromium，执行 `CITY_NATIONAL=1 node --test --test-concurrency=1 test/{bank-market,bank-payroll,bank-staff,page}.test.mjs` 8/8，含伪造岗位、重复任职、错账和代班。统计页桌面与手机显示用工及领薪两个口径，额外写入、横向溢出均为 0。原子发薪仍由原服务负责，本组不接管经营。下一步从仓库根复查隔离测试和正式接线约束。
+
+## P0-PLN · 月末发薪前的家庭支付能力 · 16:02 UTC
+
+接续 5013cf30，上一版仓库根目录全测 80/80。按原 30 日班次和原耽银行回读逐人核对，先扣基本生活预算，再计本人净薪、养老金和有来源的补助。13,227,834 户基本支出无缺口，第 30 日轮休的 1,782,464 人都收到此前已赚的工资。另做全部家庭租房的压力试算，喜乐城 6 区合计 10,920 户缺 3,045,735.28 联邦币。基尼 0.25779。无正式交易。
+
+[试算口径与复算命令](evidence/payroll.md)。执行 CITY_NATIONAL=1 node fixtures/household-cash.mjs 读取同月临时档，按分对账 296 区、63 城。node --test --test-concurrency=1 test/{household-cash,paid-households,paid-report,payroll-bank,shift-wages}.test.mjs 14/14。原池其余消费尚未逐户归单，企业留存不作工资，旧生活日账另列。下一步核实原计价家庭余额耗尽的时点和分摊。

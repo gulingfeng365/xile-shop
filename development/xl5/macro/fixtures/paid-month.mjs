@@ -29,7 +29,7 @@ function assertProvenance(report,source){
     sum(report.days,d=>d.paidShifts)===source.totals.shifts&&
     sum(report.days,d=>d.gross)===sum(report.parts,d=>d.gross),'days do not reconcile');
 }
-export async function readPaidMonth(repo,path){
+export async function readPaidMonth(repo,path,{lastDuty=false}={}){
   const root=resolve(path);
   check(dirname(root)===realpathSync(tmpdir())&&/^xl5_macro_[A-Za-z0-9_-]+$/.test(basename(root))&&
     lstatSync(root).isDirectory(),'private replay path');
@@ -70,7 +70,8 @@ export async function readPaidMonth(repo,path){
       check(payees===part.workers&&shifts===part.paid&&gross===part.gross&&active===state.report.employedNow,'workday close');
       rows.push({district:id,city,population:d.population,active,gross,payees,shifts});
       if(!cities.includes(city))cities.push(city);
-      slots.push({district:id,records,flags:b.flags,families:b.families,firstHome:i});
+      slots.push({district:id,records,flags:b.flags,families:b.families,firstHome:i,
+        ...(lastDuty?{rest:Uint8Array.from(state.events,x=>Number(!!(x&32)))}:{})});
       current={records,city:cities.indexOf(city),slot:0,people:part.people};
     }
     function home(city,size,kids,older,initialWorkers,young,opening,income,closing){
