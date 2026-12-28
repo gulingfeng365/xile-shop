@@ -23,7 +23,7 @@ function exactScope(base,after,declared){
     !same(base.objects.filter(o=>o.layer==='physical'),after.objects.filter(o=>o.layer==='physical')))invalid(500,'physical-preservation-failed');
  if(!same(base.shards.filter(s=>!declared.includes(s.districtId)),after.shards.filter(s=>!declared.includes(s.districtId))))invalid(500,'other-district-preservation-failed');
 }
-export function createFVisualDraftManager({a,b,aBoundary,aObjects,delta,aEditor,aJournal=null,journalTestFault,publicSceneReview=null,sceneRegistry=null,sceneCapacityReader=null,authorize,maxRevisions=12}={}){
+export function createFVisualDraftManager({a,b,aBoundary,aObjects,delta,aEditor,aJournal=null,journalTestFault,publicSceneReview=null,sceneRegistry=null,sceneCapacityReader=null,architectureReader=null,authorize,maxRevisions=12}={}){
  if(!a||!b||!aBoundary||!aObjects||!delta||typeof aEditor?.createShadowObjectEditor!=='function'||typeof authorize!=='function'||!Number.isSafeInteger(maxRevisions)||maxRevisions<2||maxRevisions>32)
   throw Error('explicit owner candidate dependencies and authorization required');
  const initialPack=createVisualLayerPackage({a,b});
@@ -335,7 +335,7 @@ export function createFVisualDraftManager({a,b,aBoundary,aObjects,delta,aEditor,
   const scene=publicSceneReview?.rows.find(r=>r.districtId===id);
   let registryEvidence=null;
   if(sceneRegistry){try{registryEvidence=sceneRegistry.read(id);}catch{invalid(409,'stale-scene-registry-pin');}}
-  let sceneEvidence=null,selectedPlan=null,pathCatalogue=null;
+  let sceneEvidence=null,selectedPlan=null,pathCatalogue=null,architectureFloor=null;
   if(scene){
    if(scene.sourceDigest!==l.sourceDigest||scene.shardDigest!==l.shardDigest||
      !scene.geometryBlocks.every(g=>l.sourceBlocks.some(s=>s.blockKey===g.key&&sha(g)===s.geometryDigest)))invalid(409,'public-scene-source-mismatch');
@@ -362,17 +362,30 @@ export function createFVisualDraftManager({a,b,aBoundary,aObjects,delta,aEditor,
     selectedPlan=scenarioPlans.find(p=>p.id===q.planId&&p.planDigest===q.planDigest);
     if(!selectedPlan)invalid(409,'stale-or-unknown-scene-plan');
    }
-   const detailsOnly=!!(q.planId||q.planDigest||q.pathDigests);
+   const detailsOnly=!!(q.planId||q.planDigest||q.pathDigests||q.buildingId);
    sceneEvidence={reviewDigest:publicSceneReview.reviewDigest,...(!detailsOnly?{candidates:pathCatalogue.projectSource(candidates),basePaths:pathCatalogue.basePaths(),
     scenarioPlans:scenarioPlans.map(p=>({...summarizePublicSpacePlan(p),transportDigest:pathCatalogue.planTransportDigest(p.id,p.planDigest)})),
     sourceDevelopmentSites:scene.sourceDevelopmentSites,sourceSceneryTags:scene.blocks.filter(b=>b.sceneryScope==='existing-source-scenery-tag').length}:{}),
     scope:'read-only-source-static-scene-review',registryEvidence};
+   if(q.buildingId){
+    if(typeof architectureReader?.readFloor!=='function')invalid(409,'architecture-floor-owner-unavailable');
+    if(!/^[1-9][0-9]*$/.test(q.level??'')||!Number.isSafeInteger(Number(q.level)))invalid(400,'invalid-architecture-floor-level');
+    try{architectureFloor=await architectureReader.readFloor(authority,{row:scene,aPin:initialPack.aPin,role:scene.role,buildingId:q.buildingId,registryRecordDigest:q.registryRecordDigest,archiveManifestDigest:q.archiveManifestDigest,archiveDigest:q.archiveDigest,placement:q.placement,level:Number(q.level)});}catch{invalid(409,'architecture-floor-source-pin-unverified');}
+   }else if(!detailsOnly){
+    if(architectureReader){try{sceneEvidence.architecture=await architectureReader(authority,{row:scene,aPin:initialPack.aPin,role:scene.role});}catch{invalid(409,'stale-architecture-source-pin');}}
+    else sceneEvidence.architecture={scope:'F-architecture-source-unavailable',reason:'A-C-D-owner-not-connected',activationEligible:false};
+   }
    if(sceneCapacityReader)sceneEvidence.capacityContext=await sceneCapacityReader(authority,{districtId:id,aPin:initialPack.aPin});
    else sceneEvidence.capacityContext={status:'unavailable',reason:'E-owner-not-connected',formalImpact:null,activationEligible:false};
    // Never disclose an E result across an F candidate or registry pin-change.
    journalGuard(current);if(current.ref!==q.reference)invalid(409,'stale-scene-capacity-read');
    await permit(authority,'geometry-read',id);journalGuard(current);if(current.ref!==q.reference)invalid(409,'stale-scene-capacity-read');
    if(sceneRegistry){try{if(!same(registryEvidence,sceneRegistry.read(id)))invalid(409,'stale-scene-registry-pin');}catch{invalid(409,'stale-scene-registry-pin');}}
+  }
+  if(q.buildingId){
+   if(!architectureFloor||!sceneEvidence)invalid(409,'architecture-floor-source-pin-unverified');
+   return {schema:'xl-map-02-f-selected-architecture-floor-v1',districtId:id,reference:current.ref,snapshotDigest:q.snapshotDigest,packageDigest:q.packageDigest,
+    layerDigest:l.layerDigest,sourceDigest:l.sourceDigest,reviewDigest:sceneEvidence.reviewDigest,floor:architectureFloor,capacityContext:sceneEvidence.capacityContext,activationEligible:false};
   }
   if(q.pathDigests){
    if(!sceneEvidence||!pathCatalogue||q.reviewDigest!==sceneEvidence.reviewDigest)invalid(409,'stale-scene-path-review');
@@ -413,8 +426,8 @@ export function createFVisualDraftHttpHandler(manager,{sourceProvider}={}){
  return async req=>{
   const u=new URL(req.url);
   try{
-   if(['/f-draft/geometry','/f-draft/scene-plan','/f-draft/scene-paths'].includes(u.pathname)&&req.method==='GET'){
-    const required=['districtId','reference','snapshotDigest','packageDigest','layerDigest',...(u.pathname==='/f-draft/scene-plan'?['planId','planDigest']:[]),...(u.pathname==='/f-draft/scene-paths'?['reviewDigest','pathDigests',...(u.searchParams.has('planId')||u.searchParams.has('planDigest')?['planId','planDigest']:[])]:[])];
+   if(['/f-draft/geometry','/f-draft/scene-plan','/f-draft/scene-paths','/f-draft/architecture-floor'].includes(u.pathname)&&req.method==='GET'){
+    const required=['districtId','reference','snapshotDigest','packageDigest','layerDigest',...(u.pathname==='/f-draft/scene-plan'?['planId','planDigest']:[]),...(u.pathname==='/f-draft/scene-paths'?['reviewDigest','pathDigests',...(u.searchParams.has('planId')||u.searchParams.has('planDigest')?['planId','planDigest']:[])]:[]),...(u.pathname==='/f-draft/architecture-floor'?['buildingId','registryRecordDigest','archiveManifestDigest','archiveDigest','placement','level']:[])];
     if([...u.searchParams.keys()].some(k=>!required.includes(k)||u.searchParams.getAll(k).length!==1)||required.some(k=>!u.searchParams.get(k)))return json({error:'invalid-geometry-query'},400);
     if(typeof sourceProvider!=='function')return json({error:'source-geometry-unavailable'},404);
     const q=Object.fromEntries(u.searchParams),value=await manager.readDistrictGeometry(req,q,sourceProvider(q.districtId));

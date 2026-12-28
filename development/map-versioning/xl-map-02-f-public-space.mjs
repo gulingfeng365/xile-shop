@@ -113,7 +113,7 @@ export function buildPublicSpaceReview({a,b,aBoundary,aObjects}={}){
    const services=g.lots.filter(l=>districtKinds.has(l.use)).map(l=>({id:l.id,name:l.name,use:l.use,door:l.door,
     staticRoadEdgeStatus:doorProof.find(d=>d.id===l.id)?.status??'unknown',registry:registeredDevelopmentSites.find(o=>o.id===l.id)??null,
     formalCapacity:null,operatingStatus:null,publicAccess:null}));
-   return {blockKey:g.key,geometryDigest,scenery:tile.scenery??null,sceneryScope:sceneryKinds.has(tile.scenery)?'existing-source-scenery-tag':'no-public-scenery-tag',
+   return {blockKey:g.key,geometryDigest,sourceDoorStatus:doorProof.map(d=>({id:d.id,status:d.status})),scenery:tile.scenery??null,sceneryScope:sceneryKinds.has(tile.scenery)?'existing-source-scenery-tag':'no-public-scenery-tag',
     services};
   });
   // Inspect real tagged scenery first, then actual civic and retail nodes.
@@ -214,7 +214,7 @@ export function buildPublicSpaceReview({a,b,aBoundary,aObjects}={}){
     actualClosure:null,formalServiceImpact:null,activationEligible:false};
    return {...core,planDigest:sha(core)};
   });
-  return {districtId:row.districtId,shardDigest:fLayer.shardDigest,sourceDigest:fLayer.sourceDigest,
+  return {districtId:row.districtId,role:row.visualCandidate.role,shardDigest:fLayer.shardDigest,sourceDigest:fLayer.sourceDigest,
    geometryBlocks:row.localNeighborhood.blocks.map(b=>b.geometry),blocks,
    sourceDevelopmentSites:registeredDevelopmentSites.filter(s=>s.districtId===row.districtId),
    candidates,checks,scenarioPlans:plans,openGroundUnverified:candidates.length===0,formalPublicSpaceCount:null,
