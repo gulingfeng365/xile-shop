@@ -1,0 +1,40 @@
+{
+  "candidate": "849",
+  "baseline": {
+    "officialRelease": "R850",
+    "workerVersion": "d4aa88ac-1245-489f-9188-4ae794feb1ec",
+    "sourceReadAggregate": [
+      {
+        "version": 6567,
+        "world_ms": 1804925430794,
+        "baseline_population": 25000000,
+        "materialized_count": 4,
+        "generated_count": 4,
+        "event_count": 9
+      }
+    ],
+    "schemaObjects": 19,
+    "officialVacancyActual": null,
+    "approvedPayrollBudget": null,
+    "priorReadinessPR": 1433
+  },
+  "isolation": {
+    "node": "24.24.0",
+    "passed": 9,
+    "queries": 104,
+    "sourceCalls": 16,
+    "sourceTablesUnchanged": true,
+    "actualC38ReaderAndSql": true,
+    "sourceCatalog": "explicit synthetic fixture only",
+    "ownerSignatures": "explicit fixture only",
+    "actualOfficialHttp": false,
+    "actualEmploymentAdded": 0,
+    "productionWrites": 0
+  },
+  "status": "source-only, no deployment, no official qualification or eligibility; checkpoint held unless independently verified actual offers",
+  "remaining": [
+    "wire production verified identity owner and actual signed offer owner to server after authorization",
+    "formal demand, site, payroll obligation and prehire hold evidence per #986/#1433",
+    "actual qualifications, remote D1 throughput and official acceptance"
+  ]
+}
