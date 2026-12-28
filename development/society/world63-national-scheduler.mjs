@@ -1,4 +1,6 @@
-// Internal, read-only. Directory hints are never scope or appointment proofs.
+// The scheduler is read-only. A separately enabled activity owner can
+// submit one prepared wave to the original, registered #1021 queue.
+// Directory hints are never scope or appointment proofs.
 import {readClock} from './worker.mjs';
 import {readFormalProcessedClockContract} from './world63-formal-world-catchup.mjs';
 import {createActivityInitializationJobVerifier} from './world63-pop-national-activity-owner-runtime.mjs';
@@ -7,7 +9,14 @@ import {createFormalPopulationActivityScheduler,formalPopulationActivityAuthorit
 import {createNationalWorkIntents,nationalWorkIntentAuthority} from './world63-national-work-intents.mjs';
 
 export const nationalSchedulerAuthority=Symbol('read approved district activity and verified daily plans');
-const registered=new WeakMap();
+const registered=new WeakMap(),submitters=new WeakMap();
+export const nationalActivityAuthority=Symbol('server-only approved activity handoff');
+export function createNationalActivityRunner(env,scheduler,options,authority){
+ if(authority!==nationalActivityAuthority||options?.enabled!==true||!isNationalScheduler(scheduler,env?.XILE_DB))return null;
+ const submit=submitters.get(scheduler);
+ if(!submit||submit.env!==env)return null;
+ return Object.freeze({advance:wave=>submit.advance(wave,options)});
+}
 export const isNationalScheduler=(scheduler,db)=>!!db&&registered.get(scheduler)===db;
 const pins=['epochId','epochAt','manifestId','sourceIdentityRoot','allocationHash','baseRangePlanHash','appendTrancheId'];
 const stamps=['epochId','epochAt','worldVersion','processedWorldMs','clockRevision'];
@@ -110,9 +119,9 @@ export function createNationalScheduler(env,modules,options={},authority){
   const head=await readSchedulerClock(env);
   if(!live||!head?.readyForActualActivities||!same(head,hint.head,stamps)||!same(head,s,['epochId','epochAt'])||
    head.processedWorldMs<s.startWorldMs||head.processedWorldMs>s.endWorldMs||now()>=s.expiresRealMs)return null;
-  return {s,head,approvalHash:live.approval_hash};
+  return {s,head,approvalHash:live.approval_hash,controller,rawScope:grant.rawScope};
  }
- async function prepareWave(hint){
+ async function prepare(hint,accept){
   try{
    const grant=await check(hint);if(!grant)return no('job-or-clock-unverified');
    const {s,head}=grant;
@@ -121,8 +130,48 @@ export function createNationalScheduler(env,modules,options={},authority){
    const r=await db.prepare(queue.incrementalActivityDueSQL).bind(s.jobId,head.processedWorldMs,Math.min(3,s.maxClaimsHour-used.n)).all();
    if(r?.success!==true||!r.results?.length||r.results.length>3)return no('no-confirmed-due-slots');
    const slots=r.results.map(x=>({receiptId:x.receipt_id,stateId:x.state_id,sequence:x.sequence,hash:x.cursor_hash,target:x.due_world_ms}));
-   return {ok:true,wave:{...pick(s,['jobId','scopeDigest','originDistrict']),head:pick(head,stamps),slots},...flags};
+   const wave={...pick(s,['jobId','scopeDigest','originDistrict']),head:pick(head,stamps),slots};
+   if(accept)return accept(wave,grant);
+   return {ok:true,wave,...flags};
   }catch{return no('wave-read-unavailable')}
+ }
+ const prepareWave=hint=>prepare(hint);
+ // Serialize a given scheduler. Independent instances are serialized by
+ // #1021's durable claim CAS. We never release a claim or authorize a job.
+ let running=false;
+ async function advance(input,activityOptions){
+  const enabled=()=>!off(env)&&env.XILE_DB===db&&options.enabled===true&&activityOptions.enabled===true;
+  if(!enabled()||running)return no('activity-disabled-or-busy');
+  running=true;
+  let submitted=false;
+  const unconfirmed=reason=>({ok:false,code:'queue-advance-unconfirmed',reason,
+   submitted:true,confirmedDurableTicks:null,dispatchAllowed:false,authorizesPay:false,
+   authorizesEmployment:false,authorizesAttendance:false});
+  try{
+   const wave=structuredClone(input);
+   // Retry a lost response against durable tick and claim outcomes first.
+   // Unresolved claims, changed clocks or a different next wave fail closed.
+   const replay=await reviewWave(wave,[]);
+   if(!enabled())return no('activity-disabled-or-busy');
+   if(replay.ok)return {...replay,replayed:true,submitted:false,confirmedNewTicks:0,
+    confirmedDurableTicks:wave.slots.length};
+   return await prepare(wave,async(ready,{controller,rawScope})=>{
+    if(!enabled()||JSON.stringify(ready)!==JSON.stringify(wave)||
+     env.WORLD63_POP_ACTIVITY_INCREMENTAL_SCOPE&&env.WORLD63_POP_ACTIVITY_INCREMENTAL_SCOPE!==rawScope)
+     return no('stale-or-unconfirmed-wave');
+    submitted=true;
+    const result=await controller.runDue({...env,WORLD63_POP_ACTIVITY_INCREMENTAL_SCOPE:rawScope},
+     queue.formalIncrementalActivityQueueAuthority);
+    if(!result?.ok||result.confirmedDurableTicks!==wave.slots.length||result.claimed!==wave.slots.length)
+     return unconfirmed(result?.code);
+    // A committed activity tick is not a job, a check-in, or a wage.
+    const {writes,...review}=await reviewWave(wave,[]);
+    if(!enabled())return unconfirmed('activity-disabled-after-submit');
+    return {...review,replayed:false,submitted:true,confirmedDurableTicks:result.confirmedDurableTicks,
+     confirmedNewTicks:result.confirmedNewTicks};
+   });
+  }catch{return submitted?unconfirmed('queue-result-unknown'):no('wave-read-unavailable')}
+  finally{running=false}
  }
  // One keyset page for a host with multiple independently registered
  // districts. Persist the selected waves before handing them to owners.
@@ -206,5 +255,6 @@ export function createNationalScheduler(env,modules,options={},authority){
  const scheduler=Object.freeze({readDue,prepareWave,preparePage,readCommitted:input=>reviewWave(input,[]),
   readAfterAttendance:(input,proofs)=>Array.isArray(proofs)&&proofs.length<=3*512?reviewWave(input,structuredClone(proofs)):no('invalid-attendance-receipts')});
  registered.set(scheduler,db);
+ submitters.set(scheduler,{env,advance});
  return scheduler;
 }

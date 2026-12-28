@@ -20,6 +20,11 @@ test('all six pinned sources build together and expose only gated server readers
  assert.ok(service);
  assert.equal(service.regional,null);
  assert.equal(service.dispatch,null);
+ assert.equal(service.activity,null);
+ assert.equal(open(env,{...opts,activityOwners:{enabled:false}},A).activity,null);
+ const writable=open(env,{...opts,activityOwners:{enabled:true}},A);
+ assert.equal(typeof writable.activity.advance,'function');
+ assert.equal((await writable.activity.advance({})).ok,false);
  assert.equal(open(env,{...opts,attendanceOwners:{enabled:true}},A).dispatch,null);
  const attendanceOwners={enabled:true,readDutyApproval:unexpected,verifyDutyApproval:unexpected,resolveDutyOwner:unexpected};
  const approved=open(env,{...opts,attendanceOwners},A);

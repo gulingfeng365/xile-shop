@@ -65,3 +65,29 @@ test('paused, wrong district, unapproved, revoked or old clock cannot claim',int
  assert.equal((await f.advance(next.wave,isolated)).ok,false);
  assert.equal(f.sql.prepare('SELECT COUNT(*) n FROM world63_pop_activity_queue_claim_v1').get().n,0);
 });
+
+test('only the bound activity service may submit, and it cannot double-submit a busy district',integrated,async t=>{
+ const {createNationalActivityRunner:runner,nationalActivityAuthority:permission}=await import('./world63-national-scheduler.mjs');
+ const f=await setup(t),{scheduler,env}=f;
+ const page=await scheduler.preparePage();
+ assert.ok(page.ok&&page.waves.length===1);
+ const [wave]=page.waves,option={enabled:true};
+ assert.equal(runner(env,scheduler,option,null),null);
+ assert.equal(runner({...env},scheduler,option,permission),null);
+ assert.equal(runner(env,{...scheduler},option,permission),null);
+ const service=runner(env,scheduler,option,permission);
+ option.enabled=false;
+ assert.equal((await service.advance(wave)).ok,false);
+ option.enabled=true;
+ const fake=structuredClone(wave);fake.slots[0].target++;
+ assert.equal((await service.advance(fake)).ok,false);
+ assert.equal(f.sql.prepare('SELECT count(*) n FROM world63_pop_activity_queue_claim_v1').get().n,0);
+ const [first,other]=await Promise.all([service.advance(wave),service.advance(wave)]);
+ assert.ok(first.ok&&first.submitted&&!first.replayed);
+ assert.equal(other.code,'activity-disabled-or-busy');
+ const replay=await runner(env,scheduler,option,permission).advance(wave);
+ assert.ok(replay.ok&&replay.replayed&&!replay.submitted);
+ assert.equal(replay.confirmedNewTicks,0);
+ assert.equal(f.sql.prepare('SELECT count(*) n FROM world63_pop_activity_queue_claim_v1').get().n,1);
+ assert.equal(f.sql.prepare("SELECT count(*) n FROM society_pop_events WHERE event_type='attendance'").get().n,0);
+});

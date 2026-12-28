@@ -1,6 +1,7 @@
 // Internal assembly only. The host supplies pinned source modules and
 // independent domain owners. There is deliberately no HTTP or cron entry.
-import {createNationalScheduler,nationalSchedulerAuthority,readSchedulerClock} from './world63-national-scheduler.mjs';
+import {createNationalScheduler,nationalSchedulerAuthority,readSchedulerClock,
+ createNationalActivityRunner,nationalActivityAuthority} from './world63-national-scheduler.mjs';
 import {createNationalWorkDispatch,nationalWorkDispatchAuthority} from './world63-national-work-dispatch.mjs';
 import {createNationalWorkIntents,nationalWorkIntentAuthority} from './world63-national-work-intents.mjs';
 
@@ -31,5 +32,6 @@ export function assembleNationalWork(env,modules,options,authority){
  // approval reader or owner to a planner, synthetic role or generic write.
  const dispatch=options.attendanceOwners?.enabled===true?
   createNationalWorkDispatch(env,scheduler,options.attendanceOwners,nationalWorkDispatchAuthority):null;
- return Object.freeze({scheduler,work,regional,dispatch});
+ const activity=createNationalActivityRunner(env,scheduler,options.activityOwners,nationalActivityAuthority);
+ return Object.freeze({scheduler,work,regional,activity,dispatch});
 }

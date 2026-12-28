@@ -1,7 +1,8 @@
 // Node-only build/test of the six PRs. Read pinned files from local Git,
 // never check out another branch or modify any release or application file.
+import {createHash} from 'node:crypto';
 import {execFileSync} from 'node:child_process';
-import {copyFileSync,existsSync,lstatSync,mkdirSync,mkdtempSync,readdirSync,rmSync,writeFileSync} from 'node:fs';
+import {copyFileSync,existsSync,lstatSync,mkdirSync,mkdtempSync,readdirSync,readFileSync,rmSync,writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {dirname,join} from 'node:path';
 import {fileURLToPath,pathToFileURL} from 'node:url';
@@ -39,7 +40,10 @@ function stage(folder){
    let body;
    try{body=git('show',hash+':'+dir+'/'+name)}
    catch{throw Error('Missing pinned object for #'+number+' at '+hash+' ('+name+'). Fetch that PR before composing.')}
-   writeFileSync(join(cwd,name),body,{flag:'wx'});
+   const target=join(cwd,name);
+   if(existsSync(target)){
+    if(!readFileSync(target).equals(body))throw Error('Conflicting source for #'+number+' '+name);
+   }else writeFileSync(target,body,{flag:'wx'});
   }
   console.log('#'+number+' '+hash+' ('+files.length+' files)');
  }
@@ -57,6 +61,8 @@ import * as queue from './world63-pop-activity-incremental-queue.mjs';
 import {assembleNationalWork,nationalAssemblyAuthority} from './world63-national-assembly.mjs';
 const modules=Object.freeze({household,daily,assessment,funded,regional,directory,queue});
 export {nationalAssemblyAuthority};
+export {nationalWorkDispatchAuthority,createBakeryDutyOwner} from './world63-national-work-dispatch.mjs';
+export {nationalEmploymentAuthority,nationalEmploymentReaders,readNationalEmployment,readEmploymentForWorkday} from './world63-national-employment.mjs';
 export function createNationalWorkRuntime(env,options,authority){
  return assembleNationalWork(env,modules,options,authority);
 }
@@ -75,6 +81,7 @@ async function bundle(cwd,contents,name){
  }};
  const r=await build({plugins:[versionedSite],stdin:{contents,sourcefile:name+'.js',resolveDir:cwd},bundle:true,platform:'browser',format:'esm',target:'es2022',
   minify:true,metafile:true,define:{'globalThis.process.env.CITY_NATIONAL':'"1"'},outfile});
+ if(Object.values(r.metafile.outputs).some(o=>o.imports.length))throw Error('Incomplete Worker build');
  console.log(name,Object.values(r.metafile.outputs)[0].bytes,'bytes');
  return outfile;
 }
@@ -90,6 +97,8 @@ async function main(){
    PATH:process.env.PATH,HOME:process.env.HOME,TMPDIR:tmp};
   if(process.argv.includes('--all-districts'))env.NATIONAL_ALL_DISTRICTS='1';
   const native=process.argv.includes('--native');
+  const emit=process.argv.indexOf('--build'),out=emit<0?null:process.argv[emit+1];
+  if(emit>=0&&(!out||out.startsWith('-')||existsSync(out)))throw Error('--build needs a new output directory');
   if(native){
    if(!process.env.MINIFLARE_MODULE||!process.env.CHROMIUM_PATH)throw Error('Set MINIFLARE_MODULE and CHROMIUM_PATH for --native');
    env.MINIFLARE_MODULE=env.MINIFLARE_PACKAGE=process.env.MINIFLARE_MODULE;
@@ -98,8 +107,11 @@ async function main(){
    env.NATIONAL_WORK_BUNDLE=await bundle(cwd,entry,'work-candidate');
   }else{
    env.QUEUE_NATIVE_SQLITE='1';
-   env.NATIONAL_WORK_BUNDLE=join(cwd,'work-candidate.mjs');
-   writeFileSync(env.NATIONAL_WORK_BUNDLE,entry,{flag:'wx'});
+   if(out)env.NATIONAL_WORK_BUNDLE=await bundle(cwd,entry,'work-candidate');
+   else{
+    env.NATIONAL_WORK_BUNDLE=join(cwd,'work-candidate.mjs');
+    writeFileSync(env.NATIONAL_WORK_BUNDLE,entry,{flag:'wx'});
+   }
   }
   const tests=readdirSync(cwd).filter(x=>/^world63-national-(assembly|employment|scheduler|work-).*\.test\.mjs$/.test(x));
   tests.push(...['pop-formal-generated-household','formal-job-assessment-batch-native',
@@ -107,6 +119,20 @@ async function main(){
   if(native)tests.push('world63-formal-npc-day-plan.test.mjs','world63-formal-job-assessment-batch-workerd.test.mjs',
    'world63-formal-funded-vacancy-native.test.mjs','world63-formal-regional-sweep-native.test.mjs');
   verify(cwd,env,tests);
+  // Package only the exact module that passed assembly tests. No external
+  // service, HTTP entry point, scheduled event or automatic binding.
+  if(out){
+   const data=readFileSync(env.NATIONAL_WORK_BUNDLE);
+   const manifest={kind:'national-work-owners-v1',active:false,
+    sourceBase:git('rev-parse','HEAD').toString().trim(),
+    sourceModified:!!git('status','--porcelain','--',dir,'site','design/world').length,
+    sources:sources.map(([pr,commit])=>({pr,commit})),
+    module:'national-work.mjs',length:data.length,sha256:createHash('sha256').update(data).digest('hex')};
+   mkdirSync(out);
+   writeFileSync(join(out,manifest.module),data,{flag:'wx'});
+   writeFileSync(join(out,'manifest.json'),JSON.stringify(manifest,null,2)+'\n',{flag:'wx'});
+   console.log(JSON.stringify(manifest));
+  }
  }finally{rmSync(tmp,{recursive:true,force:true})}
 }
 if(import.meta.main)await main();
