@@ -1,0 +1,20 @@
+{
+  "release": "R841",
+  "main": "1dfdf856a7c484e146a7b5382fa792c217237d4aae5d5a7915ce3ab2d9a04cd6",
+  "commit": "4f22f3c67a300efe036f34bbda3a0424b38ffabd",
+  "sourcePRs": [
+    1354,
+    1379,
+    1384
+  ],
+  "browser": "Cloud Chrome",
+  "observedAt": "2026-12-28T09:28:12Z",
+  "firstBlockedStep": "Select independent authorized vehicle-owning test session before entering official world",
+  "expected": "Unoccupied assigned low-privilege QA account with existing lawful drivable vehicle",
+  "observed": "Available browser sessions were QA1 and other teams' active or owner views; no independently assigned authorized vehicle test session observed.",
+  "actions": "Read browser inventory only, did not open or act on other teams' tabs; no credential, position, transaction, or formal data change.",
+  "status": "blocked-before-gameplay",
+  "officialGameplayVerified": false,
+  "isolatedEvidence": "R838/R840 exact source Native checks inherited; not official gameplay acceptance.",
+  "recoveryCondition": "Root allocates an unoccupied already authorized dedicated account with a lawful existing vehicle; normal sign-in and gameplay, no new vehicle/asset/position changes."
+}
