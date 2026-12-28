@@ -1,3 +1,4 @@
+import {_xileG10PoliceProjectionV2} from './world63-g10-police-reference-display.mjs';
 import {recordCooperation} from './testimony.mjs';
 import {observeCase,statute} from './statutes.mjs';
 import {clearWantedIfImmune,confinementAction,freshArmory,hasWantedImmunity,reportHealthIncident,takeIntoCustody} from './armory-law.mjs';
@@ -39,13 +40,15 @@ export function armoryView(s){
   if((n.health??100)<100||n.combatInjuredAt||n.combatKnockdown)npcCombat[id]=combatSnapshot(n);
  }
  const policeUnits=[];
- for(const p of Object.values(s.people||{})){
-  const c=p.armory?.case;
-  if(!c||inCustody(c))continue;
+ for(const [owner,p] of Object.entries(s.people||{})){
+  const c=p?.armory?.case;
+  if(!c||inCustody(c)||!_xileG10PoliceProjectionV2.room(c.room))continue;
   const stars=Math.max(0,Math.min(5,Number(c.level)||0));
-  for(const unit of c.units||[])policeUnits.push({...combatSnapshot(unit),id:unit.id,x:unit.x,y:unit.y,armed:!!unit.armed,room:c.room,siren:true,level:stars,role:unit.role||(stars>=3?'tactical':unit.armed?'armed':'patrol')});
-  if(c.leadOfficer)policeUnits.push({...combatSnapshot(c.leadOfficer),id:c.leadOfficer.id||c.leadId,x:c.leadOfficer.x,y:c.leadOfficer.y,armed:!!c.leadOfficer.armed,room:c.room,siren:true,lead:true,level:stars,role:c.leadOfficer.role||'patrol'});
-  if(c.cruiser)policeUnits.push({id:'cruiser',x:c.cruiser.x,y:c.cruiser.y,cruiser:true,siren:true,room:c.room});
+  for(const [slot,unit] of _xileG10PoliceProjectionV2.list(c.units).entries()){
+   const projected=_xileG10PoliceProjectionV2.publicUnit(unit,owner,slot,c,stars,combatSnapshot);if(projected)policeUnits.push(projected);
+  }
+  if(c.leadOfficer){const projected=_xileG10PoliceProjectionV2.publicUnit(c.leadOfficer,owner,null,c,stars,combatSnapshot);if(projected)policeUnits.push(projected)}
+  if(_xileG10PoliceProjectionV2.pose(c.cruiser))policeUnits.push({id:'cruiser',x:c.cruiser.x,y:c.cruiser.y,cruiser:true,siren:true,room:c.room});
  }
  return {npcPolicing:s.npcs.flatMap(n=>{
   const c=n.armory?.case;
