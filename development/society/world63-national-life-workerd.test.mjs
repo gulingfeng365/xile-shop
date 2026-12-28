@@ -1,0 +1,156 @@
+// Isolated Workerd test bridge. No test route or credentials are bundled
+// with the host module. Both the bucket and every object are temporary.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync,writeFileSync} from 'node:fs';
+import {pathToFileURL} from 'node:url';
+import {join} from 'node:path';
+import {createHash} from 'node:crypto';
+
+const dir=process.env.NATIONAL_LIFE_BUILD;
+test('Worker settles all residents by district, restarts, seals groups and balances the complete country',
+ {skip:!dir||!process.env.MINIFLARE_PACKAGE},async t=>{
+ const read=name=>readFileSync(join(dir,name));
+ const code=read('national-life.mjs'),catalogue=read('catalogue.json'),{root,sha256}=JSON.parse(read('manifest.json'));
+ assert.equal(createHash('sha256').update(code).digest('hex'),sha256);
+ assert.equal(createHash('sha256').update(catalogue).digest('hex'),root);
+ const {Miniflare}=await import(pathToFileURL(process.env.MINIFLARE_PACKAGE));
+ const epochAt=Math.floor((1700000000000+28800000)/86400000)*86400000-28800000-86400000;
+ const epochId='national-initial-world.formal.v2';
+ const entry=`import {createNationalLife,nationalLifeAuthority,createNationalLifeHost,nationalLifeHostAuthority} from './national-life.mjs';
+ const catalogue=${catalogue.toString()};
+ export default {async fetch(request,env){
+  try{
+   const [op,d,x]=new URL(request.url).pathname.slice(1).split('/');
+   const input=new Uint8Array(await request.arrayBuffer()),day=Number(d);
+   const cfg={root:'${root}',catalogue,archive:env.TEST_ONLY,enabled:true,
+    allowProgress:['advance','seal','close'].includes(op),loadSource:async()=>input};
+   if(op==='step'){
+    let checks=0;
+    const epochAt=${epochAt},epochId='${epochId}',now=1700000000000;
+    const readProcessedClock=async()=>{
+     const paused=x==='paused'||(x==='interrupted'&&++checks===2);
+     const time=x==='rewind'?epochAt:now;
+     return {ok:true,epochId,epochAt,source:'formal-committed-processed-clock-v1',worldVersion:7,
+      clockRevision:2,processedWorldMs:time,authoritativeWorldMs:time+1000,paused,readyForActualActivities:!paused};
+    };
+    // Force both invocations to start from the same stale progress snapshot
+    // even when Workerd serializes the two incoming requests. All writes
+    // and the second read use the real bucket and its original CAS.
+    let firstRead=x==='race';
+    if(firstRead)cfg.archive={
+     get(k){
+      if(firstRead&&k.endsWith('/progress')){firstRead=false;return null}
+      return env.TEST_ONLY.get(k);
+     },
+     put:(...args)=>env.TEST_ONLY.put(...args)
+    };
+    const host=await createNationalLifeHost({...cfg,epochId,epochAt,readProcessedClock},nationalLifeHostAuthority);
+    return Response.json(await host.step());
+   }
+   const service=await createNationalLife(cfg,nationalLifeAuthority);
+   let data;
+   if(op==='seal')data=await service.seal(day,Number(x));
+   else if(op==='advance')data=await service.advance(day,x);
+   else if(op==='close')data=await service.close(day);
+   else if(op==='summary')data=await service.readDay(day);
+   else if(op==='inspect'){
+    if(service.advance||service.close)throw Error('read-only');
+    const slot=Number(x),id=service.districtOf(slot),district=await service.openDistrict(day,id);
+    data={id,household:district.household(slot,600),places:district.streetGroups().length};
+   }else throw Error('unsupported-test');
+   return Response.json(data);
+  }catch(e){return Response.json({error:e.message,reason:e.stack?.slice(0,700)},{status:409})}
+ }};`;
+ const mf=new Miniflare({host:'127.0.0.1',port:0,telemetry:{enabled:false},compatibilityDate:'2025-04-01',
+  r2Buckets:['TEST_ONLY'],modulesRoot:dir,modules:[
+   {type:'ESModule',path:join(dir,'entry.mjs'),contents:entry},
+   {type:'ESModule',path:join(dir,'national-life.mjs'),contents:code.toString()}
+  ]});
+ t.after(()=>mf.dispose());
+ const call=async(path,district,negative=false)=>{
+  const response=await mf.dispatchFetch('https://life.invalid/'+path,{method:'POST',
+   body:district?read('districts/'+district+'.json'):''});
+  const raw=await response.text();
+  assert.equal(response.status,negative?409:200,path+' '+raw.slice(0,800));
+  return JSON.parse(raw);
+ };
+ const {rows}=JSON.parse(catalogue),first=rows[0].district,last=rows.at(-1).district;
+ assert.equal(rows.length,296);
+ const opening=await call('inspect/0/25000000',last);
+ assert.equal(opening.household.members.length,4);
+ assert.equal(opening.household.members.filter(x=>x.job).length,2);
+ assert.equal(opening.places,0);
+ await call('close/1',null,true);
+ await call('seal/1/0',null,true);
+ await call('advance/1/'+first,last,true);
+ await call('advance/2/'+first,first,true);
+ const pair=await Promise.all([0,1].map(()=>call('advance/1/'+first,first)));
+ assert.equal(pair[0].hash,pair[1].hash);
+ assert.equal(pair.filter(x=>x.replayed).length,1);
+ await call('inspect/1/1',first,true);
+ if(process.env.NATIONAL_LIFE_HOST==='1'){
+  assert.equal((await call('step/0/paused')).code,'clock-unavailable');
+  assert.equal((await call('step/0/interrupted',first)).code,'clock-changed');
+  const both=await Promise.all([0,1].map(()=>call('step/0/race',first)));
+  assert.ok(both.every(x=>x.ok&&x.offset===1),JSON.stringify(both));
+  assert.equal(both.filter(x=>x.recovered).length,1);
+  assert.equal((await call('step/0/rewind')).code,'clock-behind-simulation');
+  const bucket=await mf.getR2Bucket('TEST_ONLY');
+  const key='national-life-v1/'+epochId+'/'+epochAt+'/'+root+'/reports/1';
+  for(let i=1;i<rows.length;i++){
+   const response=await call('step/0/ready',rows[i].district);
+   assert.equal(response.code,'district-settled',i+' '+JSON.stringify(response));
+   assert.equal(response.offset,i+1);
+   if(i%64===63)console.log('host committed',i+1,'districts');
+  }
+  assert.equal(await bucket.get(key),null);
+  assert.equal((await call('step/0/ready')).code,'national-day-closed');
+  assert.equal((await call('step/0/ready')).code,'current');
+  const report=await bucket.get(key),raw=await report.text();
+  assert.equal(createHash('sha256').update(raw).digest('hex'),report.customMetadata.digest);
+  const {totals,rows:districts}=JSON.parse(raw);
+  assert.equal(districts.length,296);
+  assert.equal(totals.population,25000000);
+  assert.equal(totals.employed,11791445);
+  assert.equal(totals.employedNow,11791445);
+  if(process.env.NATIONAL_LIFE_SAVE_REPORT)writeFileSync(process.env.NATIONAL_LIFE_SAVE_REPORT,raw,{flag:'wx'});
+ }
+ const days=Number(process.env.NATIONAL_LIFE_DAYS??0);
+ const ref=process.env.NATIONAL_LIFE_REFERENCE;
+ const reference=ref&&readFileSync(ref,'utf8').trim().split('\n').map(x=>JSON.parse(x));
+ for(let day=1;day<=days;day++){
+  for(let group=0;group<37;group++){
+   const batch=rows.slice(group*8,group*8+8);
+   for(const r of batch){
+    const v=await call('advance/'+day+'/'+r.district,r.district);
+    assert.equal(v.report.population,r.population);
+    assert.equal(v.report.employed,r.employed);
+    assert.equal(v.audit.verifiedBefore,true);
+    assert.equal(v.audit.verifiedReturnOrder,true);
+    assert.equal(v.replayed,day===1&&r.district===first);
+   }
+   const seal=await call('seal/'+day+'/'+group);
+   assert.equal(seal.districts,8);
+   assert.equal(seal.people,batch.reduce((x,y)=>x+y.population,0));
+   if(group%8===7)console.log('day',day,'verified',8*(group+1),'districts');
+  }
+  const closed=await call('close/'+day),replay=await call('close/'+day);
+  assert.equal(replay.hash,closed.hash);
+  assert.equal(replay.replayed,true);
+  const result=await call('summary/'+day);
+  assert.deepEqual(result.totals,closed.totals);
+  const q=result.totals;
+  assert.equal(q.population,25000000);assert.equal(q.households,13227834);
+  assert.equal(q.commuteLegs,q.worked*2);
+  if(reference){
+   const x=reference.find(v=>v.day===day);
+   for(const [key,value] of Object.entries(q))assert.equal(value,x[key],key);
+   assert.equal(result.audit.counts.longHungry,x.longHungry);
+  }
+  const h=await call('inspect/'+day+'/25000000',last);
+  assert.equal(h.places,rows.at(-1).settlements);
+  assert.equal(h.household.members.length,4);
+  t.diagnostic(JSON.stringify({day,hash:result.hash,employed:q.employedNow,worked:q.worked,paid:q.earned,spent:q.spent,hungry:q.hungry}));
+ }
+});

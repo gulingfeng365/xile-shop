@@ -61,6 +61,7 @@ import * as queue from './world63-pop-activity-incremental-queue.mjs';
 import {assembleNationalWork,nationalAssemblyAuthority} from './world63-national-assembly.mjs';
 const modules=Object.freeze({household,daily,assessment,funded,regional,directory,queue});
 export {nationalAssemblyAuthority};
+export {bindClockedNationalLife} from './world63-national-assembly.mjs';
 export {nationalWorkDispatchAuthority,createBakeryDutyOwner} from './world63-national-work-dispatch.mjs';
 export {nationalEmploymentAuthority,nationalEmploymentReaders,readNationalEmployment,readEmploymentForWorkday} from './world63-national-employment.mjs';
 export function createNationalWorkRuntime(env,options,authority){

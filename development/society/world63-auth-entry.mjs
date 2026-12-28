@@ -21,6 +21,7 @@ import {readWorld63Epoch,world63VisualReturnScope} from './world63-visual-return
 import {occupationCityParam,readOccupationReadout} from './world63-occupation-readout.mjs';
 import {readAuthorizedOccupationCity} from './world63-occupation-city-feed.mjs';
 import {formalPopTarget,readAuthorizedFormalRegistry} from './world63-pop-formal-registry.mjs';
+import {attachLifeReport} from './world63-national-life-report.mjs';
 import {populationIndexRequest,readAuthorizedPopulationIndex,confirmPublicPopulationIndex,attachPublicAdultGate} from './world63-pop-generated-index.mjs';
 import {generatedAdmissionAuthority} from './world63-pop-formal-generated-admission.mjs';
 import {attachAdmittedPopulationIndex} from './world63-pop-formal-generated-lazy.mjs';
@@ -95,6 +96,7 @@ async function readWorldView(env,user,url,ownerCommunications,backpack,ownerFarm
   const read=async()=>{const result=await readAuthorizedPopulationIndex(env.XILE_DB,{uid:user,version:authority.world.version,processedMs:authority.world.processedMs,query:q});
    if(!result)return null;const formal=await attachAdmittedPopulationIndex(env.XILE_DB,result,generatedAdmissionAuthority);if(!formal)return null;let projected=formal;
    if(historical){if(authority.clock.worldMs<Math.max(formal.asOfWorldMs,formal.unifiedGeneratedAdmission?.asOfWorldMs??0)){const refreshed=await readAuthority(env,user);if(refreshed.ok)authority=refreshed}if(authority.clock.worldMs>=Math.max(formal.asOfWorldMs,formal.unifiedGeneratedAdmission?.asOfWorldMs??0))projected=await attachC38HistoricalPopulationIndex(formal,{worldMs:authority.clock.worldMs,bridge:historical.bridge})}
+   projected=await attachLifeReport(env,projected);
    return await confirmPublicPopulationIndex(env.XILE_DB,user,projected)?attachPublicAdultGate(projected):null};
   let result=await read();
   if(!result){

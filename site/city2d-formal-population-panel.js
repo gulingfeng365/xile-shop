@@ -27,6 +27,24 @@ function showOpening(doc,node,r,district=null){
  for(const s of a.sectors)add(doc,detail,'p',s.name+' · 已就业 '+text(s.employed)+' 人 · 空缺 '+text(s.jobs-s.employed)+' 个');
  add(doc,node,'small','开局人数已包含在基础人口中。正式任职和当天出勤另行核验。');
 }
+function showDailyLife(doc,node,r,district=null){
+ const q=r.modelDay,opening=r.openingEmployment;
+ if(!q||q.source!=='national-settled-model-v1'||q.modelOnly!==true||q.actualAssignment!==false||
+  q.district!==district||q.population!==(district?r.district:r.index)?.population||q.employed!==opening?.employed||
+  !['day','through','population','households','employed','employedNow','temporary','worked','resting','underfunded',
+    'unreachable','jobseekers','students','inactive','minor','retired','commuteLegs','busRiders','shoppers','earned',
+    'spent','hungry'].every(k=>nat(q[k]))||!q.day||!nat(r.asOfWorldMs)||
+  q.through!==Math.ceil((r.epochAt+28800000)/86400000)*86400000-28800000+q.day*86400000||
+  r.asOfWorldMs<q.through||r.asOfWorldMs>=q.through+86400000||
+  q.employedNow+q.temporary!==q.worked+q.resting+q.underfunded+q.unreachable||
+  q.employedNow+q.temporary+q.jobseekers+q.students+q.inactive+q.minor+q.retired!==q.population||
+  q.commuteLegs!==2*q.worked||q.busRiders>q.worked||q.shoppers>q.households||q.households>q.population||q.hungry>q.population)return;
+ add(doc,node,'h4',(district?'本区':'全国')+'生活模拟 · 第 '+text(q.day)+' 天');
+ metrics(doc,node,[['家庭户数',q.households],['当日在职',q.employedNow],['临时代班',q.temporary],['当天出勤',q.worked],
+  ['轮休',q.resting],['正在求职',q.jobseekers],['通勤人次',q.commuteLegs],['乘公交人数',q.busRiders],
+  ['采购居民',q.shoppers],['工资合计',q.earned],['消费合计',q.spent],['当日未进餐',q.hungry]]);
+ add(doc,node,'small','按居住地统计已结算的完整工作日。工资和消费为模拟金额，代班单列。正式任职、交易和街面位置另按回执核验。');
+}
 function showOpeningJob(doc,node,r,p,ext){
  const a=r.openingOccupation,q=p.initialOccupation,extra=r.unifiedGeneratedAdmission?.resident;
  // Legacy responses may lack adultQualification. The title and workplace
@@ -145,6 +163,7 @@ export function mountFormalPopulationPanel(host,{guard=()=>true,endpoint='/api/w
   metrics(doc,node,[['生成基础总人口',r.index.population],['稳定个体编号容量',r.index.nationalOrdinalLast??r.index.population],['城市',r.index.cityCount],['地区',r.index.districtCount]]);
   add(doc,node,'small','2,500万冻结编号是所有模型人口的稳定引用；正式准入是独立层，不能与基础人口相加，也不等于资产、工资或实际到岗。');
   showOpening(doc,node,r);
+  showDailyLife(doc,node,r);
   if(validAdmission(r.formalGeneratedAdmission)){
    const a=r.formalGeneratedAdmission;
    add(doc,node,'h4','首批正式范围准入');
@@ -258,6 +277,7 @@ export function mountFormalPopulationPanel(host,{guard=()=>true,endpoint='/api/w
    if(!validIndex(r)||r.district?.district!==v||!nat(r.district.population)){lookup.textContent='地区统计暂不可核验。';return}
    lookup.replaceChildren();add(doc,lookup,'h4',v+' · 基准人口');metrics(doc,lookup,[['人口',r.district.population]]);
    showOpening(doc,lookup,r,v);
+   showDailyLife(doc,lookup,r,v);
    const u=r.unifiedGeneratedAdmission,d=u?.district;if(validUnified(u)&&d?.originDistrict===v&&validUnifiedCounts(d,r.district.population))metrics(doc,lookup,[['正式范围准入（含保留）',d.registeredRangeTotal],['新增范围准入',d.appendRangeAdmitted],['当前允许新物化范围',d.activeRangeTotal],['实际物化',d.rawGeneratedMaterializedRows]]);
    if(validAggregate(r.currentAggregate))metrics(doc,lookup,[['模型就业',r.currentAggregate.employed],['模型求职池',r.currentAggregate.seeking],['未分类',r.currentAggregate.unclassified]]);
    else add(doc,lookup,'small','现行就业模型暂不可核验。');
