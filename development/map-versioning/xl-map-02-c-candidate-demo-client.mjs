@@ -19,12 +19,17 @@ export function installCandidateDemoUI(document,{fetchImpl=globalThis.fetch,stor
  async function floorDoors(showSvg=false){
   if(!ctx)return;
   const selected=Number(el.floorSelect.value),prior=el.roomSelect.value,owner=ctx,serial=++ctx.floorRequestSerial;
-  select(el.roomSelect,[]);el.doorOverlay.replaceChildren();if(!showSvg)el.preview.src='';
-  const r=await request('/floor',{...fields(),floor:selected,showSvg});
+  select(el.roomSelect,[]);el.doorOverlay.replaceChildren();el.preview.src='';
+  const cached=showSvg?owner.assets.get(selected):null;
+  const r=await request('/floor',{...fields(),floor:selected,showSvg,ifAssetDigest:cached?.assetDigest});
   if(ctx!==owner||ctx.floorRequestSerial!==serial||Number(el.floorSelect.value)!==selected||r.floor!==selected)return;
   select(el.roomSelect,r.doors.map(d=>({value:d.selector,label:d.roomNumber+'室门（候选）'})));if(r.doors.some(d=>d.selector===prior))el.roomSelect.value=prior;
-  if(showSvg&&r.svg){
-   el.preview.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(r.svg);
+  if(showSvg){
+   if(r.notModified&&cached?.assetDigest!==r.assetDigest)throw Error('candidate-preview-digest-unverified');
+   const svg=r.notModified?cached?.svg:r.svg;
+   if(typeof svg!=='string'||typeof r.assetDigest!=='string')throw Error('candidate-preview-unavailable');
+   owner.assets.delete(selected);owner.assets.set(selected,{assetDigest:r.assetDigest,svg});while(owner.assets.size>2)owner.assets.delete(owner.assets.keys().next().value);
+   el.preview.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
    const buttons=r.doors.map(d=>{const b=document.createElement('button');b.type='button';b.textContent=d.roomNumber;b.title='选择候选 '+d.roomNumber+'室门';b.style.left=d.marker.xPercent+'%';b.style.top=d.marker.yPercent+'%';b.addEventListener('click',()=>{if(ctx!==owner||Number(el.floorSelect.value)!==selected)return;el.roomSelect.value=d.selector;label('已选择候选 '+d.roomNumber+'室门，未进入。');});return b;});
    el.doorOverlay.replaceChildren(...buttons);
   }
@@ -41,14 +46,14 @@ export function installCandidateDemoUI(document,{fetchImpl=globalThis.fetch,stor
  }
  async function openCandidate(district=el.districtId.value,building=el.buildingSelect.value,{restore=false}={}){
   const serial=++openSerial;if(!restore){clear();ctx=null;}const r=await request('/candidate',{district,building});if(serial!==openSerial)return false;
-  ctx={district,building,floors:r.floors,graphDigest:r.graphDigest,sourcePinDigest:r.sourcePinDigest,outside:r.originalOutsideSelector,floorRequestSerial:0};
+  ctx={district,building,floors:r.floors,graphDigest:r.graphDigest,sourcePinDigest:r.sourcePinDigest,outside:r.originalOutsideSelector,floorRequestSerial:0,assets:new Map()};
   el.districtId.value=district;if(restore)select(el.buildingSelect,[{value:building,label:building+' · 已恢复候选'}]);el.buildingSelect.value=building;
   select(el.floorSelect,r.floors.map(f=>({value:String(f.floor),label:f.floor+'层候选'+(f.observedConflict?'（观察冲突）':'（权利/完整路网待核）')})));
   await floorDoors(false);if(serial!==openSerial)return false;label('隔离候选已打开；旧房号仅门点，不授予入室权。');return true;
  }
  async function previewFloor(){
   if(!ctx)throw Error('candidate-required');
-  await floorDoors(true);const f=ctx.floors.find(x=>x.floor===Number(el.floorSelect.value));label('仅候选几何预览，'+(f?.observedConflict?'存在原图观察冲突；':'未观察冲突不等于可建；')+'真实楼梯和正式权利仍未知。');
+  const owner=ctx;await floorDoors(true);if(ctx!==owner)return;const f=ctx.floors.find(x=>x.floor===Number(el.floorSelect.value));label('仅候选几何预览，'+(f?.observedConflict?'存在原图观察冲突；':'未观察冲突不等于可建；')+'真实楼梯和正式权利仍未知。');
  }
  async function qualification(){
   if(!ctx||!el.roomSelect.value)throw Error('candidate-selector-required');
@@ -68,7 +73,7 @@ export function installCandidateDemoUI(document,{fetchImpl=globalThis.fetch,stor
   if(!old)return false;if(old.revision!==revision){clear();return false;}
   try{if(!await openCandidate(old.district,old.building,{restore:true}))return false;const owner=ctx,r=await request('/resume',{...fields(),receipt:old.receipt});if(ctx!==owner)return false;showState(r);return true;}catch(e){clear();ctx=null;label('候选刷新恢复拒绝：'+e.message);return false;}
  }
- const bind=(node,event,fn)=>node.addEventListener(event,()=>{let pending;try{pending=fn();}catch(e){pending=Promise.reject(e);}const serial=openSerial;return Promise.resolve(pending).catch(e=>{if(serial!==openSerial)return;if(e.status===403||e.status===409){clear();ctx=null;openSerial++;}label('候选拒绝：'+e.message+'；未恢复正式位置。');});});
+ const bind=(node,event,fn)=>node.addEventListener(event,()=>{let pending;try{pending=fn();}catch(e){pending=Promise.reject(e);}const serial=openSerial;return Promise.resolve(pending).catch(e=>{if(serial!==openSerial)return;if(e.status===403||e.status===409){clear();ctx=null;openSerial++;el.preview.src='';el.doorOverlay.replaceChildren();select(el.roomSelect,[]);}label('候选拒绝：'+e.message+'；未恢复正式位置。');});});
  bind(el.loadBuildings,'click',loadBuildings);bind(el.openCandidate,'click',()=>openCandidate());bind(el.floorSelect,'change',()=>floorDoors(false));bind(el.floorPreview,'click',previewFloor);
  bind(el.qualification,'click',qualification);bind(el.startRoute,'click',()=>routeTo(el.roomSelect.value));bind(el.advanceRoute,'click',advance);bind(el.returnOutside,'click',()=>routeTo(ctx?.outside));
  return {loadBuildings,openCandidate,previewFloor,qualification,routeTo,advance,resume,getState:()=>({context:ctx,cursor})};
