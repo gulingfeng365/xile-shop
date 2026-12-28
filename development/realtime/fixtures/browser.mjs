@@ -4,7 +4,7 @@ import {build,decode,encode} from './packed.mjs';
 import {meter} from './instrument.mjs';
 
 const origin='http://127.0.0.1:41631';
-export async function sharedBrowser({patch=null,expose=null,observe=null}={}){
+export async function sharedBrowser({patch=null,expose=null,observe=null,localWebSocket=false}={}){
  process.env.CITY_NATIONAL='1';
  const {chromium}=await import(process.env.PLAYWRIGHT_MODULE);
  const {world63PlayFixture}=await import('../../society/world63-play-fixture.mjs');
@@ -58,7 +58,13 @@ globalThis.__xlrt={
      stats.measure(index,request,q=>fixture.fetch(q),phase):fixture.fetch(request);
     const response=observe&&u.pathname.startsWith('/api/world/')?
      await observe({index,request,phase,dispatch,fixture}):await dispatch();
-    return await route.fulfill({status:response.status,headers:Object.fromEntries(response.headers),
+    const reply=Object.fromEntries(response.headers);
+    if(localWebSocket&&u.pathname==='/open-world'){
+     const csp=reply['content-security-policy'];
+     if(!csp.includes('connect-src '+origin+'/api/world/'))throw Error('unexpected map CSP');
+     reply['content-security-policy']=csp.replace('connect-src ','connect-src ws://'+u.host+'/api/world/world63/realtime ');
+    }
+    return await route.fulfill({status:response.status,headers:reply,
       body:Buffer.from(await response.arrayBuffer())});
    }catch(e){
     if(!page.isClosed())faults.push([index,e.message.slice(0,120)]);

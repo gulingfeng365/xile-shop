@@ -73,3 +73,9 @@ LIFE-01/05/10 对 map、presence 与会话，S1–3；02/07 对库存、收银�
 - 承接 e08d9ca8。src/worker.mjs 以私有绑定接收白名单字段，复验分区对象 ID，不转发 Cookie。复用原登录，消耗原服务授予的短期区域访问权，支持按连接句柄撤销和整区关停。最后一人断线停表。fixtures/{local-edge,miniflare}.mjs 仅在本机分配临时绑定并禁止外网，原授权服务由本地原登录夹具提供。
 - `CITY_NATIONAL=1 XLRT_REAL=1 MINIFLARE_PACKAGE=<miniflare绝对入口> node --test --test-isolation=none test/worker.test.mjs`，Miniflare 4.20260730.0、esbuild 0.25.12。本轮包 15,968 字节，SHA-256 9c262f54871e733efbafbce4c1ba456daf1d53a09c9359ec1edf89c6b738cd91。1/1，Workerd 用例 4.81 秒。实走 2 个分区 Durable Object 与 WebSocketPair、3 个隔离账号、6 次鉴权含 1 次缺失 Cookie。异源在鉴权前拒绝，同层互见、异层无残影，重复序号、超长、恢复、双设备替换、ping/pong 均按预期，SQL 新增写入 0。
 - LIFE-05/10 增加本机长连接证据。无官方绑定或正式门禁，未减 HTTP、未开线上开关。其余映射不变。下一步验证客户端全量后显示、缺帧、退避重连和回退。
+
+## S1 · 浏览器断线回退 · 13:27 UTC
+
+- 接续 f2eba882。src/channel.mjs 管理 off、握手、只读对照、全量、实时、补缺和断线退避，src/display.mjs 仅切换绘制源。fixtures/browser.mjs、map-channel.mjs 只在内存版 /open-world 放行指定回环 WS 路径并由 Playwright 拦截，保留 HTTP 和原登录。原 R849 正式 CSP 与入口不改，正式接线需由统一合入方增加同源 WSS 白名单。这里的浏览器和上次 Workerd 分别验证，未做线上端到端。
+- `CITY_NATIONAL=1 node --test --test-isolation=none test/{channel,gateway,region}.test.mjs` 10/10。加上前述浏览器变量、MINIFLARE_PACKAGE、XLRT_REAL=1 跑 test/map-channel.test.mjs，1/1、14.54 秒。[双账号记录](evidence/s1-map.json) 4 次打开含切换与重连，下行 10 帧共 3584 字节。两端确认一人，停用后连续 1550ms 无新实时包，恢复原显示且区域连接为零。LIFE-10 补渲染和关停，LIFE-05 原范围不变。
+- 首轮发现浏览器 Web API 作为对象方法调用异常，已改定时器绑定。原账号互见需等待双端心跳。试玩夹具缺正式 visualReturnScope，confirmedFooting 始终为 false，实测切换前后不变且 walkingFresh 有效，不伪造凭证。无正式授权、订阅、数据库或发布变更。MASS、RT 和容量仍依原索引待验。下一步 S2 原地图步行、预测和插值。

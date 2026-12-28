@@ -1,0 +1,50 @@
+{
+    "live": [
+        {
+            "state": "live",
+            "count": 1,
+            "confirmed": false,
+            "fresh": true,
+            "updates": 1,
+            "legacy": 1,
+            "log": [
+                "reset-disabled",
+                "realtime"
+            ]
+        },
+        {
+            "state": "live",
+            "count": 1,
+            "confirmed": false,
+            "fresh": true,
+            "updates": 3,
+            "legacy": 1,
+            "log": [
+                "realtime"
+            ]
+        }
+    ],
+    "ws": {
+        "opens": 4,
+        "up": 4,
+        "down": 10,
+        "bytes": 3584
+    },
+    "after": {
+        "state": "off",
+        "count": 1,
+        "confirmed": false,
+        "fresh": true,
+        "updates": 0,
+        "legacy": 1,
+        "log": [
+            "reset-disabled",
+            "realtime",
+            "legacy",
+            "reset-offline",
+            "realtime",
+            "legacy",
+            "reset-disabled"
+        ]
+    }
+}

@@ -1,0 +1,30 @@
+import {Channel} from './channel.mjs';
+
+// Insert at the map's drawing boundary only. Interaction calls continue to
+// read the original authorized neighbourhood and its business receipts.
+export function attachDisplay({online,room,authorized,point=p=>p,channel={},drop=()=>{}}){
+ let active=null,legacy=true;
+ const client=new Channel({...channel,authorized,display(mode){
+  legacy=mode==='legacy';
+  active=legacy?null:room();
+  channel.display?.(mode);
+ },onReset(reason){
+  active=null;legacy=true;
+  drop(reason);channel.onReset?.(reason);
+ }});
+ function players(){
+  if(legacy)return online.nearby();
+  if(!authorized()||active!==room()||online.alias()!==client.self.alias){
+   client.stop();return online.nearby();
+  }
+  const old=new Map(online.nearby().map(p=>[p.alias,p])),out=[];
+  for(const item of client.views.values()){
+   const meta=old.get(item.alias),p=point(item,client);
+   if(!p)continue;
+   out.push({...(meta?.vehicle===item.vehicle?meta:{}),...p,room:active,
+    actualX:item.x,actualY:item.y,name:'街坊 '+p.alias.slice(0,5)});
+  }
+  return out;
+ }
+ return {client,players};
+}

@@ -1,0 +1,95 @@
+// Inject only into the in-memory, loopback play fixture. No shared router,
+// CSP, DOM entry or build file is modified.
+import {bundle} from './miniflare.mjs';
+import {decode,encode} from './packed.mjs';
+import {Region} from '../src/region.mjs';
+import {regionKey} from '../src/access.mjs';
+import {PATH} from '../src/protocol.mjs';
+import {member,testMap} from './connection.mjs';
+import {time} from './instrument.mjs';
+
+export function mapChannel({extra='',options='',onStart='',create=opt=>new Region(opt),
+ onGrant=(r,c,p)=>r.confirm(c,p),modify=()=>{},record=()=>{},wireTime=()=>0,observeHttp=null}={}){
+ const grants=new Map(),areas=new Map(),channels=new Map(),counts={opens:0,up:0,down:0,bytes:0};
+ const patch=files=>{
+  files['/xlrt.js']=encode(bundle('../src/display.mjs'));
+  const map=decode(files,'/city2d.js');
+  const marker='players=online?.nearby()||[],npcMobilityTiles=';
+  if(map.split(marker).length!==2)throw Error('drawing site changed');
+  files['/city2d.js']=encode(map.replace(marker,"players=globalThis.__rt?.players()??online?.nearby()??[],npcMobilityTiles=")+
+  `\nimport {attachDisplay} from './xlrt.js';
+  const rtLog=[];
+  ${extra}
+  window.__rt={log:rtLog,players:()=>online.nearby(),
+   start(mode='shadow'){
+    this.stop();
+    const rt=attachDisplay({online,room:roomKey,authorized:()=>!document.hidden&&!!society?.live()&&!!online.alias(),
+     channel:{mode,open:()=>new WebSocket('ws://'+location.host+'${PATH}'),display:mode=>rtLog.push(mode),
+       onReset:reason=>rtLog.push('reset-'+reason),onError:reason=>rtLog.push('error-'+reason)},
+      ${options}
+    });
+    this.client=rt.client;this.players=rt.players;this.client.start(true);
+    ${onStart}
+   },
+   stop(){this.client?.stop()},
+   status(){
+    const c=this.client;return {state:c?.state??'off',count:this.players().length,
+     confirmed:online.confirmedFooting(),fresh:online.walkingFresh(),updates:c?.number??0,legacy:online.nearby().length,log:rtLog.slice()};
+   }
+  };\n`);
+  modify(files);
+ };
+ async function observe(input){
+  const {index,request,dispatch}=input;
+  if(!request.url.endsWith('/presence'))return observeHttp?observeHttp(input):dispatch();
+  const pose=await request.clone().json();
+  const response=await (observeHttp?observeHttp(input):dispatch());
+  if(!response.ok)return response;
+  const {alias,paused}=await response.clone().json();
+  const before=grants.get(index);
+  const {x,y,room}=pose,vehicle=!!pose.vehicle;
+  const p=alias&&!paused&&!pose.leave?
+   member(alias,{x,y,room,vehicle,canRide:vehicle,version:1+(before?.version??0),expires:Date.now()+90000}):null;
+  grants.set(index,p);
+  const active=channels.get(index);
+  if(active){
+   const {r,c}=active;
+   if(!p||p.alias!==c.actor.alias||regionKey(p,testMap)!==r.key)r.close(c,'access');
+   else onGrant(r,c,p);
+   r.broadcast();
+  }
+  return response;
+ }
+ async function expose({index,page}){
+  await page.routeWebSocket('**'+PATH,ws=>{
+   const p=grants.get(index);
+   if(!p){void ws.close({code:1000,reason:'access'});return}
+   const key=regionKey(p,testMap);
+   if(!areas.has(key))areas.set(key,create({key,bounds:testMap,current:q=>[...grants.values()].some(
+    g=>g?.handle===q.handle&&g.room===q.room),now:time}));
+   const r=areas.get(key);
+   const later=(fn,dt)=>dt>0?setTimeout(fn,dt):fn();
+   const c=r.connect(p,{
+    send(q){
+     counts.down++;counts.bytes+=Buffer.byteLength(q);
+     record(index,'down',q);
+     later(()=>ws.send(q),wireTime('down'));
+    },close(code,reason){void ws.close({code,reason}).catch(()=>{})}
+   });
+   counts.opens++;channels.set(index,{r,c,ws});
+   ws.onMessage(msg=>later(()=>{
+    const joined=c.ready;
+    counts.up++;record(index,'up',msg);
+    if(!r.receive(c,msg)||!joined&&c.ready)r.broadcast();
+   },wireTime('up')));
+   ws.onClose(()=>{
+    if(channels.get(index)?.c===c)channels.delete(index);
+    r.close(c);r.broadcast();
+   });
+  });
+ }
+ return {patch,expose,observe,localWebSocket:true,channels,areas,grants,counts};
+}
+export const status=page=>page.evaluate(()=>window.__rt.status());
+export const start=(page,mode='display')=>page.evaluate(m=>window.__rt.start(m),mode);
+export const stop=page=>page.evaluate(()=>window.__rt.stop());
