@@ -2,7 +2,7 @@
 // Survey receipts remain historical candidates, not present map or legal rights.
 import {metre} from '../../site/city2d-grid.js';
 import {ruralHousingProfiles} from '../../site/city2d-rural-housing.js';
-export async function censusRuralShardCandidates(loader,descriptors){
+export async function censusRuralShardCandidates(loader,descriptors,{onCandidate}={}){
  const seen=new Set(),districts=[];
  for(const d of descriptors){
   const s=await loader.load(d.district);
@@ -17,6 +17,7 @@ export async function censusRuralShardCandidates(loader,descriptors){
     const gross=z.format===2?r[13]/(metre*metre):r[5];
     const beds=z.format===2?r[14]:r[6],rooms=z.format===2?r[15]:r[7],levels=z.format===2?r[16]:r[8];
     if(typeof id!=='string'||seen.has(id)||!Number.isFinite(gross)||Math.abs(gross-expected)>1e-8||levels!==p.levels||!Number.isSafeInteger(beds)||beds<1||!Number.isSafeInteger(rooms)||rooms<1)throw Error('candidate area or address mismatch '+id);
+    if(typeof onCandidate==='function')onCandidate({id,key,profile,proof:r,format:z.format,district:d.district,gross,levels,beds,rooms});
     seen.add(id);result.homes++;result.grossCandidateM2+=gross;result.bedCandidates+=beds;result.roomCandidates+=rooms;
    }
   }
