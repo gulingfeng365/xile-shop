@@ -1,5 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {choiceBasketAuthority as A,basketQuery,projectPhysicalBasketQuotes,projectOfficialCatalogueBasket,officialPackageId} from './xl-choice-01-basket.mjs';
+import {exactBasketCommitProtocol} from './xl-choice-01-exact-basket.mjs';
 import {createChoiceReader,choiceReadAuthority} from './xl-choice-01-core.mjs';
 const scope={epochId:'fixture',worldVersion:12,worldMs:100,regionId:'fixture-city'};
 const apple={sku:'apples',specificationId:'box-four',quantity:2},milk={sku:'milk',specificationId:'bottle-950ml',quantity:3};
@@ -44,10 +45,11 @@ test('different package, insufficient quantity, unknown fees or closed pickup ca
 test('public official catalogue price never claims physical stock or delivery; virtual quantity requires original checkout proof',async()=>{
  const catalogue={zone:'residential',currency:'联邦币',products:[{id:'red-fuji-apples',name:'红富士苹果',price:15,description:'一袋四枚'},{id:'milk',name:'鲜奶',price:18,description:'950毫升'}]};
  const lines=await Promise.all(catalogue.products.map(async p=>({sku:p.id,specificationId:await officialPackageId(p),quantity:2})));
- const ownerProof={authorityVerified:true,source:'original-virtual-checkout-session',scope,zone:'residential',checkoutAllowed:true};
+ const ownerProof={authorityVerified:true,source:'original-virtual-checkout-session',scope,zone:'residential',checkoutAllowed:true,exactLineCommitProtocol:exactBasketCommitProtocol,atomicLineDigestVerified:true};
  const input={scope,catalogue,ownerProof,expiresAt:120};
  const physical=await projectOfficialCatalogueBasket({...input,query:{fulfillment:'delivery',lines}},A);assert.equal(physical.options[0].metrics.goodsSubtotal,66);assert.equal(physical.options[0].metrics.totalCost,null);assert.equal(physical.options[0].availability,'unknown');assert.equal(physical.options[0].orderLines[0].availableStock,null);
  const virtual=await projectOfficialCatalogueBasket({...input,query:{fulfillment:'virtual-inventory',lines}},A);assert.equal(virtual.options[0].metrics.totalCost,66);assert.equal(virtual.options[0].availability,'available');assert(virtual.options[0].orderLines.every(x=>x.availableStock===null));
+ const noAtomic=await projectOfficialCatalogueBasket({...input,ownerProof:{...ownerProof,atomicLineDigestVerified:false},query:{fulfillment:'virtual-inventory',lines}},A);assert.equal(noAtomic.options[0].availability,'unknown');
  const noAuth=await projectOfficialCatalogueBasket({...input,ownerProof:null,query:{fulfillment:'virtual-inventory',lines}},A);assert.equal(noAuth.options[0].availability,'unknown');
  assert.equal((await projectOfficialCatalogueBasket({...input,query:{fulfillment:'virtual-inventory',lines:[{...lines[0],specificationId:'wrong-pack'}]}},A)).options[0].metrics.totalCost,null);
 });

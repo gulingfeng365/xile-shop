@@ -28,7 +28,7 @@ export function createChoiceInteraction({api,storage,storageKey,limit=10,initial
  const s={domain:start,mode:'recommended',query:initialQueries[start]??'',filters:{},preferences:{},result:null,selected:null,checked:null,comparison:[],
   busy:false,status:'尚未检索',error:null,uncertainOutcome:false,confirmed:false,canConfirm:false};
  let serial=0;
- const snapshot=()=>copy({...s,favorites:saved[s.domain]?.favorites??[],last:saved[s.domain]?.last??null});
+ const snapshot=()=>copy({...s,canRecoverReceipt:!!pendingReceiptReview&&typeof api.readExactBasketReceipt==='function',favorites:saved[s.domain]?.favorites??[],last:saved[s.domain]?.last??null});
  const emit=()=>{onChange(snapshot())};
  const save=()=>{try{storage?.setItem(storageKey,JSON.stringify(saved))}catch{}};
  const markStale=scope=>{if(s.result&&!same(scope,s.result.scope)){s.result.snapshotStale=true;s.result.nextCursor=null;s.comparison=[]}};
@@ -40,7 +40,7 @@ export function createChoiceInteraction({api,storage,storageKey,limit=10,initial
  const cancel=()=>{serial++;s.busy=false};
  const readRequest=async(cursor,scope)=>api.searchOptions({domain:s.domain,scope,query:s.query,mode:s.mode,filters:s.filters,preferences:s.preferences,limit,cursor});
  const inputValid=(o,weights)=>o&&typeof o==='object'&&!Array.isArray(o)&&Object.entries(o).every(([k,v])=>Object.hasOwn(choiceDomains[s.domain].metrics,k)&&typeof v==='number'&&Number.isFinite(v)&&v>=0&&(weights?Number.isSafeInteger(v)&&v<=100:true));
- let pendingOwner=false;
+ let pendingOwner=false,pendingReceiptReview=null;
  async function search({append=false}={}){
   if(pendingOwner||s.uncertainOutcome)return;
   if(!key(s.query)){s.error='请填写明确的检索条件';emit();return}
@@ -85,13 +85,28 @@ export function createChoiceInteraction({api,storage,storageKey,limit=10,initial
     }else clearSelection();
     finish(n,'原条件无法确认','价格、资格或版本可能改变；请检查新条件并主动重新核验');return
    }
-   s.selected=r.option;s.checked={scope,id:picked.id,version:picked.version};s.canConfirm=typeof api.confirmSelection==='function';
+   s.selected=r.option;s.checked={scope,id:picked.id,version:picked.version};
+   if(Array.isArray(r.option.orderLines)){
+    // A general basket must never fall back to a legacy shownTotal callback.
+    // Prepare is a read-only owner capability check; true commit/replay is
+    // exclusively the original atomic line-digest endpoint when installed.
+    if(typeof api.prepareExactBasket==='function'&&typeof api.confirmExactBasketSelection==='function'){
+     const p=await api.prepareExactBasket({domain:s.domain,scope,query:s.query,id:picked.id,version:picked.version});
+     if(!active(n))return;
+     if(p?.ok===true&&p.readyToConfirm===true&&p.review?.id===picked.id&&p.review?.version===picked.version&&key(p.review.lineDigest)&&key(p.review.quoteDigest)){
+      s.checked.review=p.review;s.canConfirm=true
+     }
+    }
+    finish(n,s.canConfirm?'已逐行核验；请选择是否提交原原子结算':'已核验报价；原逐行原子结算能力未接入，禁止提交');return
+   }
+   s.canConfirm=typeof api.confirmSelection==='function';
    finish(n,s.canConfirm?'已重新核验，请自行确认交给原业务入口':'已重新核验；本预览不提供交易或申请');
   }catch{finish(n,'核验失败','网络中断；未提交任何交易')}
  }
  async function confirm(){
-  if(s.busy||pendingOwner||s.uncertainOutcome||s.confirmed||!s.checked||!s.canConfirm||typeof api.confirmSelection!=='function')return;
-  const checked=s.checked,domain=s.domain,query=s.query,picked=s.selected;
+  if(s.busy||pendingOwner||s.uncertainOutcome||s.confirmed||!s.checked||!s.canConfirm)return;
+  const checked=s.checked,domain=s.domain,query=s.query,picked=s.selected,exact=Array.isArray(picked?.orderLines);
+  if(exact?(!checked.review||typeof api.confirmExactBasketSelection!=='function'):typeof api.confirmSelection!=='function')return;
   pendingOwner=true;s.canConfirm=false;s.checked=null;
   const n=begin('再次核验后交给原业务入口…');let submitted=false;
   try{
@@ -107,16 +122,17 @@ export function createChoiceInteraction({api,storage,storageKey,limit=10,initial
    submitted=true;
    // This is the existing owner callback, not a transaction implemented here.
    // Its authorization, CAS, idempotency, receipt and error semantics are mandatory.
-   const response=await api.confirmSelection({domain,scope,query,id:checked.id,version:checked.version});
+   const payload={domain,scope,query,id:checked.id,version:checked.version};
+   const response=exact?await api.confirmExactBasketSelection({...payload,review:checked.review}):await api.confirmSelection(payload);
    if((response?.status==='owner-confirmed'||domain==='jobs'&&response?.status==='owner-candidate-recorded')&&key(response.receipt)){
     s.confirmed=true;finish(n,response.status==='owner-candidate-recorded'?'原业务仅记录申请候选（未录用、未到岗、未发薪）：'+response.receipt:'原业务已确认：'+response.receipt);return
    }
    if(response?.status==='owner-declined'){
     finish(n,'原业务拒绝','没有自动重试；请重新核验原条件');return
    }
-   s.uncertainOutcome=true;finish(n,'原业务结果未知','请通过原业务的回执渠道核实，勿重复提交');
+   s.uncertainOutcome=true;if(exact)pendingReceiptReview=checked.review;finish(n,'原业务结果未知','请通过原业务的回执渠道核实，勿重复提交');
   }catch{
-   if(submitted){s.uncertainOutcome=true;finish(n,'原业务结果未知','请通过原业务的回执渠道核实，勿重复提交')}
+   if(submitted){s.uncertainOutcome=true;if(exact)pendingReceiptReview=checked.review;finish(n,'原业务结果未知','请通过原业务的回执渠道核实，勿重复提交')}
    else finish(n,'核验失败','未提交任何交易');
   }finally{pendingOwner=false;emit()}
  }
@@ -151,6 +167,19 @@ export function createChoiceInteraction({api,storage,storageKey,limit=10,initial
     clearSelection();s.selected=r.option;saved[s.domain].last={id:r.option.id,query:s.query};save();
     finish(n,'已经读取上次选择的当前条件；仍需主动核验');
    }catch{finish(n,'保存选项读取失败','未恢复旧条件')}
+  },
+  async recoverExactReceipt(){
+   if(!s.uncertainOutcome||s.busy||pendingOwner||!pendingReceiptReview||typeof api.readExactBasketReceipt!=='function')return;
+   const review=pendingReceiptReview,n=begin('正在读取原订单回执（不重提交易）…');
+   try{
+    const scope=await api.readScope(s.domain);
+    const r=await api.readExactBasketReceipt({scope,review});
+    if(!active(n))return;
+    if(r?.status==='owner-confirmed'&&key(r.receipt)){
+     pendingReceiptReview=null;s.uncertainOutcome=false;s.confirmed=true;finish(n,'原业务回执已核实：'+r.receipt);return
+    }
+    finish(n,'原业务结果仍未知','未重提交易，请通过原业务回执渠道核实')
+   }catch{finish(n,'原回执读取失败','未重提交易，请稍后仅重查回执')}
   },
   validate,confirm
  });

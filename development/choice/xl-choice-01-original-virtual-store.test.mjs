@@ -43,13 +43,22 @@ async function fixture(t){
  async function project(fulfillment='virtual-inventory'){
   const cat=await get(catalogPath),session=await get('/api/session');
   const proof={authorityVerified:session.user?.id===actor.id,scope,source:'original-virtual-checkout-session',zone:cat.zone,checkoutAllowed:session.user?.id===actor.id&&cat.zone==='residential'};
-  return projectOfficialCatalogueBasket({scope,query:{fulfillment,lines},catalogue:cat,ownerProof:proof,expiresAt:110},A);
+  return {...await projectOfficialCatalogueBasket({scope,query:{fulfillment,lines},catalogue:cat,ownerProof:proof,expiresAt:110},A),legacyAuthorized:proof.checkoutAllowed};
+ }
+ // Legacy original shownTotal checkout evidence only. Strip the general
+ // basket contract from this test-only view so it cannot masquerade as the
+ // new exact-line commit route. The production projector remains UNKNOWN
+ // without an actual exact atomic owner.
+ function legacyOption(p){
+  const original=p.options[0];if(!original||!p.legacyAuthorized||!Number.isSafeInteger(original.metrics.totalCost))return original;
+  const {orderLines,fulfillment,...rest}=original;
+  return {...rest,source:'isolated-legacy-shownTotal-only',availability:'available',reason:'isolated-legacy-owner-evidence'};
  }
  const reader=createChoiceReader({readSnapshot:async({domain,query})=>{
-  const p=await project();for(const o of p.options)if(o.availability==='available')cache.set(o.id+'|'+o.version,o);
-  return {authorized:domain==='shopping'&&query===q.queryKey&&p.ok,scope,query,complete:p.complete,version:p.options[0]?.version,options:p.options};
+  const p=await project(),legacy=legacyOption(p);if(legacy?.availability==='available')cache.set(legacy.id+'|'+legacy.version,p.options[0]);
+  return {authorized:domain==='shopping'&&query===q.queryKey&&p.ok,scope,query,complete:p.legacyAuthorized,version:legacy?.version,options:legacy?[legacy]:[]};
  },readCurrentOption:async({domain,query,id})=>{
-  const p=await project(),o=p.options.find(o=>o.id===id);if(o?.availability==='available')cache.set(o.id+'|'+o.version,o);
+  const p=await project(),legacy=legacyOption(p),o=legacy?.id===id?legacy:null;if(o?.availability==='available')cache.set(o.id+'|'+o.version,p.options[0]);
   return {authorized:domain==='shopping'&&query===q.queryKey&&p.ok,option:o}
  }},choiceReadAuthority);
  const requests=new Map();let hook=null,attempted=[];
@@ -73,12 +82,12 @@ async function fixture(t){
   // vote/legislation or a fabricated new store pricing mechanism.
   env.db.prepare("UPDATE assembly_proposals SET stage='enacted',enacted_at='2000-01-01T00:00:00Z',ends_at='2099-01-01T00:00:00Z' WHERE id='essentials-relief'").run();
  };
- return {env,actor,c,project,api,http,totals,attempted,activateDiscount,setBeforeSubmit:f=>{hook=f}};
+ return {env,actor,c,project,api,http,totals,attempted,scope,lines,q,activateDiscount,setBeforeSubmit:f=>{hook=f}};
 }
 test('original official store virtual package quantities, policy change after final read rejected, explicit new quote one original order/debit and replay',async t=>{
  const f=await fixture(t),physical=await f.project('delivery');
  assert.equal(physical.options[0].metrics.goodsSubtotal,66);assert.equal(physical.options[0].metrics.totalCost,null);assert.equal(physical.options[0].availability,'unknown');
- await f.c.search();let r=f.c.getState().result;assert.equal(r.lowestTotalCost,66);assert(r.options[0].orderLines.every(x=>x.availableStock===null));assert.deepEqual(r.options[0].orderLines.map(x=>x.quantity),[3,2]);
+ await f.c.search();let r=f.c.getState().result;assert.equal(r.lowestTotalCost,66);const typed=await f.project();assert.equal(typed.options[0].availability,'unknown');assert(typed.options[0].orderLines.every(x=>x.availableStock===null));assert.deepEqual(typed.options[0].orderLines.map(x=>x.quantity),[3,2]);
  f.c.select(r.options[0].id);await f.c.validate();assert(f.c.getState().canConfirm);
  f.setBeforeSubmit(f.activateDiscount);await f.c.confirm();assert.equal(f.attempted[0].status,409);assert.equal(f.attempted[0].result.priceChanged,true);assert.deepEqual(f.totals(),[1000,0,0,0]);
  await f.c.search();r=f.c.getState().result;assert.equal(r.lowestTotalCost,60);f.c.select(r.options[0].id);await f.c.validate();await f.c.confirm();assert(f.c.getState().confirmed);
@@ -94,4 +103,19 @@ test('original virtual checkout rejects revoked session and insufficient bank fu
  await f.c.search();f.c.select(f.c.getState().result.options[0].id);await f.c.validate();
  f.setBeforeSubmit(()=>f.env.db.prepare('DELETE FROM sessions WHERE user_id=?').run(f.actor.id));await f.c.confirm();assert.equal(f.attempted[1].status,401);assert.deepEqual(f.totals(),[1000,0,0,0]);
  await f.c.search();assert.equal(f.c.getState().result.options[0].availability,'unknown');assert.equal(f.c.getState().canConfirm,false);
+});
+
+test('actual legacy checkout accepts equal shownTotal although synthetic stale per-line prices differ; new projector forbids confirmation',async t=>{
+ const f=await fixture(t),p=await f.project();
+ assert.equal(p.options[0].availability,'unknown');assert.equal(p.options[0].reason,'virtual-owner-exact-lines-unavailable');
+ // The original source's true current prices are 15/12. The following is
+ // explicitly a stale synthetic displayed client cache (18/10), not a claim
+ // an actual published price policy supports such a swap. Both totals = 66.
+ const stale=[{sku:'red-fuji-apples',quantity:2,unitPrice:18},{sku:'lemon-dish-soap',quantity:3,unitPrice:10}];
+ assert.equal(stale.reduce((n,l)=>n+l.quantity*l.unitPrice,0),p.options[0].metrics.totalCost);
+ const body={requestId:crypto.randomUUID(),items:stale.map(x=>({id:x.sku,quantity:x.quantity})),payment:'debit',zone:'residential',shownTotal:66};
+ const response=await f.http('/api/checkout',body),receipt=await response.json();assert.equal(response.status,201);assert.equal(receipt.order.total,66);
+ const recorded=f.env.db.prepare('SELECT product_id,unit_price FROM order_items ORDER BY product_id').all().map(x=>[x.product_id,x.unit_price]);
+ assert.deepEqual(recorded,[['lemon-dish-soap',12],['red-fuji-apples',15]]);assert.notDeepEqual(recorded,stale.map(x=>[x.sku,x.unitPrice]).sort());
+ assert.deepEqual(f.totals(),[934,1,2,1]);
 });

@@ -1,3 +1,4 @@
+import {exactBasketCommitProtocol} from './xl-choice-01-exact-basket.mjs';
 // General exact-package/quantity/fulfillment projection. The source owner must
 // supply a previously issued/read lawful quote and complete scope; no quote
 // creation, stock reservation, ordering, courier, fee or financial ledger here.
@@ -101,13 +102,13 @@ export async function projectOfficialCatalogueBasket({scope,query,catalogue,owne
   // checkout owner, never inferred from a public catalogue.
   const virtual=q.fulfillment==='virtual-inventory';
   const authorized=virtual&&ownerProof?.authorityVerified===true&&same(ownerProof.scope,scope)&&ownerProof.source==='original-virtual-checkout-session'&&
-     ownerProof.zone===catalogue.zone&&ownerProof.checkoutAllowed===true&&goodsSubtotal!==null&&goodsSubtotal>0&&goodsSubtotal<=100000;
+     ownerProof.zone===catalogue.zone&&ownerProof.checkoutAllowed===true&&ownerProof.exactLineCommitProtocol===exactBasketCommitProtocol&&ownerProof.atomicLineDigestVerified===true&&goodsSubtotal!==null&&goodsSubtotal>0&&goodsSubtotal<=100000;
   const version=await digest([catalogue.zone,catalogue.activePolicy??null,q.queryKey,lines,authorized]);
   return {ok:true,scope,query:q.queryKey,complete:authorized,options:[{
    id:'official-virtual-store:'+catalogue.zone+':'+q.fulfillment,version,source:'original-official-virtual-catalogue',
    label:(catalogue.zone==='arena'?'原分店':'原生活区总店')+' · '+(virtual?'虚拟商品到账':'目录价格（非实体履约报价）'),
    scope,updatedAt:scope.worldMs,expiresAt,availability:authorized?'available':'unknown',
-   reason:virtual?'virtual-order-only-no-physical-stock':'catalogue-no-stock-or-fulfillment',
+   reason:virtual?authorized?'virtual-order-only-no-physical-stock':'virtual-owner-exact-lines-unavailable':'catalogue-no-stock-or-fulfillment',
    fulfillment:q.fulfillment,orderLines:lines,metrics:{goodsSubtotal,totalCost:virtual?goodsSubtotal:null,deliveryFee:null,taxCost:virtual?0:null,mandatoryFees:virtual?0:null}
   }],authorizesWrite:false};
  }catch{return deny()}
