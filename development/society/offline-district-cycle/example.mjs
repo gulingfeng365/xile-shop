@@ -13,7 +13,7 @@ import {createDistrictCycle} from './world63-district-cycle.mjs';
 import {isolatedDistrictCycle} from './world63-district-cycle-store.mjs';
 
 export const startMs=Date.UTC(2026,11,27,0),door='road-962793970';
-export function example(){
+export function example({workdays=false}={}){
  const coverage={};
  const depots=[0,1].map(city=>{
   const rows=regions.filter(r=>r.tier==='district'&&r.cityId===cities[city].id);
@@ -39,13 +39,19 @@ export function example(){
  const entry=cross.book.list[0];
  const passengers=createPassengerSchedule({cross,population:4,startMs,motionMs:0,worldMsPerMotionMs:1,
   lines:[1,-1].map(direction=>({entry,direction,capacity:1}))});
- const initial=createDistrictCycle({passengers,freight,depots,coverage,locations});
+
  const {seed,bindings}=familyActivityFixture(startMs,[west,east]);
  const leg=entry.legs[0],back=entry.legs.at(-1);
  for(const {outbound,inbound} of bindings){
   Object.assign(outbound,{service:entry.id+'/1',from:leg.from,to:leg.to});
   Object.assign(inbound,{service:entry.id+'/-1',from:back.from,to:back.to});
  }
+ const employment=workdays?{mealPrice:3,contracts:bindings.map(b=>{
+  const m=seed.members.find(m=>m.registeredCid===b.cid);
+  return {...b,...m.current.occupation,ordinal:m.ordinal,household:m.current.household,
+   counter:{door,msPerOrder:3600000},budget:120,wage:12,minimumMs:8*3600000};
+ })}:undefined;
+ const initial=createDistrictCycle({passengers,freight,depots,coverage,locations,employment});
  const db=new DatabaseSync(':memory:');
  const family=isolatedFamilyLifecycle(db,seed,familyLifecycleAuthority);
  function change(type,at,details={}){
@@ -64,7 +70,7 @@ export function example(){
 }
 
 if(import.meta.main){
- const run=example(),db=new DatabaseSync(':memory:');
+ const run=example({workdays:true}),db=new DatabaseSync(':memory:');
  try{
   const store=isolatedDistrictCycle(db,run.initial,run.cross);
   const first=run.opening(startMs);

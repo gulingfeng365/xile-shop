@@ -172,7 +172,7 @@ function arrivalsAt(flow,requests,busy,skipped,receipts) {
 // rider is never evicted due to migration. Busy or still-travelling people
 // must present a fresh departure after their current journey actually ends.
 export function advancePassengerSchedule(state,{cross,nowMs,arrivals=[],busyCids=[],
-  population=state.flow.population}) {
+  population=state.flow.population},observer) {
   const start = state.flow.nowMs;
   check(state.version===1 && valid(nowMs) && nowMs>=start && valid(population) &&
     population<=25_000_000, 'schedule boundary');
@@ -193,15 +193,17 @@ export function advancePassengerSchedule(state,{cross,nowMs,arrivals=[],busyCids
   for (const t of [...timeline.keys()].sort((a,b)=>a-b)) {
     const {calls,requests} = timeline.get(t);
     const receipts = new Map(t===start?state.boundary:[]);
-    const accepted = arrivalsAt(flow,requests,busy,skipped,receipts);
+    const accepted = arrivalsAt(flow,observer?requests.filter(observer.allow):requests,busy,skipped,receipts);
     if (t===nowMs) boundary = [...receipts];
     // The order is stable even when an earlier checkpoint contained a
     // pending terminal record, with alighting before boarding in each call.
     calls.sort((a,b)=>a.vehicleId<b.vehicleId?-1:a.vehicleId>b.vehicleId?1:0);
     visits+=calls.length;
     const services = roster(flow.services,[...flow.vehicles,...calls]);
-    flow = advancePassengerFlow({...flow,services},{nowMs:t,arrivals:accepted,calls,
+    const prior={...flow,services};
+    flow = advancePassengerFlow(prior,{nowMs:t,arrivals:accepted,calls,
       travelMinute:localMinute(t,state.clock.calendarOffsetMs)});
+    if(observer&&flow!==prior)observer.observe(t,accepted,flow.events);
     const vehicles = flow.vehicles.filter(v=>v.nextStop!==null);
     flow = {...flow,vehicles,services:roster(services,vehicles),receipts:[]};
   }
