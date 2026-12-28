@@ -1,5 +1,5 @@
 import test from 'node:test';import {readFileSync} from 'node:fs';import assert from 'node:assert/strict';import {createHash} from 'node:crypto';
-import {verifyCurrentComponentRoadObservation,createCurrentDeficientQueueLayer,readCurrentDeficientApprovalQueuePage,readFilteredCurrentDeficientQueuePage} from './xl-map-02-c-current-road-evidence.mjs';
+import {verifyCurrentComponentRoadObservation,verifyCurrentComponentHullObservation,createCurrentDeficientQueueLayer,readCurrentDeficientApprovalQueuePage,readFilteredCurrentDeficientQueuePage} from './xl-map-02-c-current-road-evidence.mjs';
 import {reviewRectilinearResidentialExtension} from './xl-map-02-c-rectilinear-owner-review.mjs';
 const hash=x=>createHash('sha256').update(JSON.stringify(x)).digest('hex');
 test('exact independent B original double-tile evidence blocks owner gate and current historical queue read',async t=>{
@@ -14,4 +14,11 @@ test('exact independent B original double-tile evidence blocks owner gate and cu
  assert.throws(()=>createCurrentDeficientQueueLayer(queue,{observations:[observation],verifyOwnerObservation:()=>false}));
  console.log({ownerCommit,historicalQueueManifestDigest:originalDigest,currentLayerDigest:layer.layerDigest,building:current.buildingId,groundTests:current.groundTests,footwayHits:current.footwayHits,sampledTileKeys:current.sampledTileKeys,actualRights:null});
  if(process.env.XL_MAP_C_CURRENT_LAYER_EXPORT){const {writeFileSync}=await import('node:fs');writeFileSync(process.env.XL_MAP_C_CURRENT_LAYER_EXPORT,JSON.stringify(layer,null,2));}
+});
+
+test('actual independent new C30 full B26 bus-hull loss rejects before missing land owner; old candidate distinct',async t=>{
+ const source=process.env.XL_MAP_C_B_HULL_OBSERVATION,oldPath=process.env.XL_MAP_C_B_OBSERVATION;if(!source||!oldPath){t.skip('actual full B26 receipt not supplied');return;}
+ const x=JSON.parse(readFileSync(source)),old=JSON.parse(readFileSync(oldPath)),v=verifyCurrentComponentHullObservation(x.request,x.receipt);assert.ok(v);assert.notEqual(x.request.componentDigest,old.request.componentDigest);assert.equal(v.validOriginalPoseCount,4775);assert.equal(v.lostPhysicalPoseCount,33);assert.equal(v.lostHypotheticalMarginPoseCount,43);assert.equal(v.physicalGroundSamples,680);assert.equal(v.physicalRoadHits+v.physicalFootwayHits+v.physicalWaterHits,0);assert.equal(v.actualEmergencyVehicleAccess,null);
+ const r=await reviewRectilinearResidentialExtension(x.request,{readCollisionMarginReview:()=>x.receipt});assert.equal(r.reason,'rectilinear-current-independent-static-bus-hull-conflict');assert.equal(r.placement,null);assert.deepEqual(r.currentHullObservation,v);assert.equal(verifyCurrentComponentHullObservation(old.request,x.receipt),null);assert.equal(verifyCurrentComponentHullObservation(x.request,{...x.receipt,componentDigest:'bad'}),null);
+ console.log({currentCandidate:x.request.componentDigest,previousCandidate:old.request.componentDigest,reviewDigest:v.reviewDigest,validPoses:v.validOriginalPoseCount,lostPhysical:v.lostPhysicalPoseCount,lostMargin:v.lostHypotheticalMarginPoseCount,actualEmergency:null});
 });
