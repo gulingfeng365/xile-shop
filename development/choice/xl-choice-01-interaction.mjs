@@ -12,9 +12,9 @@ const same=(a,b)=>['epochId','worldVersion','worldMs','regionId','actorScope','m
 // A changing clock is normal. Explicit revalidation still reads current original
 // authority and exact option version; never demand the clock stand still.
 const sameLogical=(a,b)=>a&&b&&['epochId','regionId','actorScope'].every(k=>a[k]===b[k])&&a.worldVersion>=b.worldVersion&&a.worldMs>=b.worldMs&&
- ((a.motionMs===undefined&&b.motionMs===undefined)||(Number.isSafeInteger(a.motionMs)&&Number.isSafeInteger(b.motionMs)&&a.clockRevision>=b.clockRevision&&(a.clockRevision>b.clockRevision||a.motionMs>=b.motionMs)));
+ ((a.motionMs===undefined&&b.motionMs===undefined)||(Number.isSafeInteger(a.motionMs)&&Number.isSafeInteger(b.motionMs)&&a.clockRevision>=b.clockRevision&&a.motionMs>=b.motionMs));
 const isOption=x=>key(x?.id)&&key(x.version)&&key(x.label)&&['available','unknown','unavailable'].includes(x.availability)&&x.metrics&&typeof x.metrics==='object';
-const sameTerms=(a,b)=>a?.source===b?.source&&a?.fulfillment===b?.fulfillment&&a?.routeStatus===b?.routeStatus&&JSON.stringify(a?.stationSource)===JSON.stringify(b?.stationSource)&&JSON.stringify(a?.metrics)===JSON.stringify(b?.metrics)&&JSON.stringify(a?.orderLines)===JSON.stringify(b?.orderLines);
+const sameTerms=(a,b)=>a?.source===b?.source&&a?.fulfillment===b?.fulfillment&&a?.routeStatus===b?.routeStatus&&JSON.stringify(a?.routeProof)===JSON.stringify(b?.routeProof)&&JSON.stringify(a?.stationSource)===JSON.stringify(b?.stationSource)&&JSON.stringify(a?.metrics)===JSON.stringify(b?.metrics)&&JSON.stringify(a?.orderLines)===JSON.stringify(b?.orderLines);
 const savedEntry=x=>key(x?.id)&&key(x.query)&&(x.focusRegionId===undefined||x.focusRegionId===null||key(x.focusRegionId));
 const cleanSaved=x=>({id:x.id,query:x.query,...(Object.hasOwn(x,'focusRegionId')?{focusRegionId:x.focusRegionId}:{})});
 const routeFilters=new Set(['any','current-verified','static-only','static-evidence','station-access-only','unverified']);
@@ -36,7 +36,7 @@ export function createChoiceInteraction({api,storage,storageKey,limit=10,initial
  const s={domain:start,mode:'recommended',sortMetric:null,routeFilter:'any',focusRegionId:null,query:initialQueries[start]??'',filters:{},preferences:{},result:null,selected:null,checked:null,comparison:[],
   busy:false,status:'尚未检索',error:null,uncertainOutcome:false,confirmed:false,canConfirm:false};
  let serial=0,searchAbort=null;
- const snapshot=()=>copy({...s,canRecoverReceipt:!!pendingReceiptReview&&typeof api.readExactBasketReceipt==='function',favorites:saved[s.domain]?.favorites??[],last:saved[s.domain]?.last??null,savedProfile:saved[s.domain]?.profile??null});
+ const snapshot=()=>copy({...s,canReadRouteEvidence:typeof api.getOptionDetails==='function',canRecoverReceipt:!!pendingReceiptReview&&typeof api.readExactBasketReceipt==='function',favorites:saved[s.domain]?.favorites??[],last:saved[s.domain]?.last??null,savedProfile:saved[s.domain]?.profile??null});
  const emit=()=>{onChange(snapshot())};
  const save=()=>{try{if(typeof storage?.setItem!=='function')return false;storage.setItem(storageKey,JSON.stringify(saved));return true}catch{return false}};
  const markStale=scope=>{if(s.result&&!same(scope,s.result.scope)){s.result.snapshotStale=true;s.result.nextCursor=null;s.comparison=[]}};
@@ -113,6 +113,29 @@ export function createChoiceInteraction({api,storage,storageKey,limit=10,initial
    s.canConfirm=typeof api.confirmSelection==='function';
    finish(n,s.canConfirm?'已重新核验，请自行确认交给原业务入口':'已重新核验；本预览不提供交易或申请');
   }catch{finish(n,'核验失败','网络中断；未提交任何交易')}
+ }
+ async function recheckRouteEvidence(){
+  if(s.busy||pendingOwner||s.uncertainOutcome||!s.selected?.routeProof||s.selected.routeStatus!=='static-only'||typeof api.getOptionDetails!=='function'||!s.result)return;
+  const picked=s.selected,prior=s.result.scope,n=begin('正在仅复核原静态路径证据…');
+  s.checked=null;s.canConfirm=false;s.confirmed=false;
+  try{
+   const scope=await readScope(s.domain);
+   if(!active(n))return;
+   if(!sameLogical(scope,prior)){reset();finish(n,'角色或世界范围已变化','请重新检索并选择');return}
+   markStale(scope);
+   const r=await api.getOptionDetails({domain:s.domain,scope,query:s.query,id:picked.id});
+   if(!active(n))return;
+   if(r?.ok!==true||r.authorizesWrite!==false||!same(r.scope,scope)||r.query!==s.query||!isOption(r.option)||r.option.id!==picked.id){
+    clearSelection();finish(n,'原路径来源无法核验','未授权或来源不可用；没有提交业务');return
+   }
+   s.selected=r.option;
+   s.result.options=s.result.options.map(o=>o.id===picked.id?r.option:o);
+   s.comparison=s.comparison.map(o=>o.id===picked.id?r.option:o);
+   if(r.option.version!==picked.version||!sameTerms(r.option,picked)||r.option.routeStatus!=='static-only'){
+    finish(n,'原路径证据已变化','请重新检索；不替换目标或确认业务');return
+   }
+   finish(n,'原静态路径证据已复核；实际通行与业务资格仍未知，未确认业务');
+  }catch{finish(n,'原路径复核失败','没有提交业务，原证据未获当前核验')}
  }
  async function confirm(){
   if(s.busy||pendingOwner||s.uncertainOutcome||s.confirmed||!s.checked||!s.canConfirm)return;
@@ -195,6 +218,6 @@ export function createChoiceInteraction({api,storage,storageKey,limit=10,initial
     finish(n,'原业务结果仍未知','未重提交易，请通过原业务回执渠道核实')
    }catch{finish(n,'原回执读取失败','未重提交易，请稍后仅重查回执')}
   },
-  validate,confirm
+  validate,recheckRouteEvidence,confirm
  });
 }

@@ -87,6 +87,7 @@ export function mountChoicePanel(root,dependencies){
     const card=el('article',null,{class:'choice-card','aria-label':o.label});
     add(card,el('h3',o.label),el('p',statusName(o)),el('small','来源：'+o.source+'；更新 '+o.updatedAt+'；有效至 '+(o.expiresMotionMs!==undefined?o.expiresMotionMs+' 原运动毫秒':(o.expiresAt??'未知')+' 游戏毫秒')+'。'));
     if(o.routeStatus)card.append(el('p','路线证据：'+({'unverified':'未核','static-only':'仅原静态完整路径，实际通行未知','station-access-only':'仅原两端站点步行，不代表乘车或全程','current-verified':'原当前动态通行已核，未实际到场'})[o.routeStatus]));
+    if(o.routeProof?.kind==='same-district-graph')card.append(el('p','原图静态 '+o.routeProof.hopCount+' 段，跨街块 '+o.routeProof.crossBlockHops+'；不是实际行进时间。'));
     if(o.stationSource)card.append(el('p','原线路来源：'+o.stationSource.mode+' '+o.stationSource.lineName+'；原站标记（非原乘车站台） '+o.stationSource.originStationName+' → '+o.stationSource.destinationStationName+'；出发端'+(o.stationSource.originWalkVerified?'静态已核':'未知')+'，到达端'+(o.stationSource.destinationWalkVerified?'静态已核':'未知')+'；实际运营、票价、座位、车次、乘车、ETA及到场均未知。'));
     if(o.reason)card.append(el('p',reasonLabels[o.reason]??o.reason,{class:'choice-muted'}));
     const order=orderView(o);if(order)card.append(order);
@@ -117,6 +118,7 @@ export function mountChoicePanel(root,dependencies){
    const order=orderView(o);if(order)selection.append(order);
    for(const [k,[label]] of Object.entries(choiceDomains[s.domain].metrics))selection.append(line(label,metricText(o,k)));
    const actions=el('div',null,{class:'choice-actions'});
+   if(s.canReadRouteEvidence&&o.routeStatus==='static-only'&&o.routeProof)actions.append(button('只读复核原路径证据（不确认业务）',()=>controller.recheckRouteEvidence(),{disabled:disabled(s),key:'route-review'}));
    actions.append(button('重新核验价格与资格',()=>controller.validate(),{disabled:disabled(s)||o.availability!=='available',key:'validate'}));
    actions.append(button('确认并交给原业务入口',()=>controller.confirm(),{disabled:disabled(s)||!s.canConfirm||s.confirmed,key:'confirm'}));selection.append(actions);
    if(!s.canConfirm)selection.append(el('small','未知、未核验、预览或结果不明时不会提交任何交易。'));

@@ -13,6 +13,9 @@ const physicalMetrics = new Set(['metres','walkingMetres','rideMetres','areaM2',
 const metricValue=(k,v)=>physicalMetrics.has(k)?Number.isFinite(v)&&v>=0&&v<=Number.MAX_SAFE_INTEGER:nat(v);
 const states = ['available','unavailable','unknown'];
 const routeFilters=new Set(['any','current-verified','static-only','static-evidence','station-access-only','unverified']);
+// Original owner worldMs is its authoritative model elapsed sample, not displayInstantMs.
+// A physical quote uses original motionMs when explicitly supplied; never convert
+// display calendar dates, wall time or clock rate to a business expiration.
 const validScope = s => key(s?.epochId)&&nat(s.worldVersion)&&nat(s.worldMs)&&key(s.regionId)&&(s.actorScope===undefined||key(s.actorScope))&&((s.motionMs===undefined&&s.clockRevision===undefined)||(nat(s.motionMs)&&nat(s.clockRevision)));
 const same = (a,b) => ['epochId','worldVersion','worldMs','regionId','actorScope','motionMs','clockRevision'].every(k=>a?.[k]===b?.[k]);
 const deny = code => ({ok:false,code,options:[],authorizesWrite:false});
@@ -65,9 +68,14 @@ function normalized(row,domain,scope) {
    if(state==='available')state='unknown';
    reason=routeStatus==='station-access-only'?'b-intercity-station-walks-only':'original-intercity-source-unverified';
   }
+  let routeProof=null;
+  const rp=row.routeProof,sha=x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x);
+  if(['static-only','current-verified'].includes(routeStatus)&&rp&&['same-district-source','cross-district-source','same-district-graph'].includes(rp.kind)&&
+    sha(rp.proofDigest)&&sha(rp.pathDigest)&&sha(rp.registryDigest)&&(rp.kind!=='same-district-graph'||nat(rp.hopCount)&&rp.hopCount>0&&nat(rp.crossBlockHops)&&rp.crossBlockHops<=rp.hopCount))
+     routeProof={kind:rp.kind,proofDigest:rp.proofDigest,pathDigest:rp.pathDigest,registryDigest:rp.registryDigest,hopCount:rp.hopCount??null,crossBlockHops:rp.crossBlockHops??null};
   return {id:row.id,version:row.version,source:row.source,label:row.label,availability:state,
     reason,
-    updatedAt:row.updatedAt,expiresAt:row.expiresAt,...(row.expiresMotionMs!==undefined?{expiresMotionMs:row.expiresMotionMs}:{}),...(order??{}),...(routeStatus?{routeStatus}:{}),...(stationSource?{stationSource}:{}),metrics};
+    updatedAt:row.updatedAt,expiresAt:row.expiresAt,...(row.expiresMotionMs!==undefined?{expiresMotionMs:row.expiresMotionMs}:{}),...(order??{}),...(routeStatus?{routeStatus}:{}),...(routeProof?{routeProof}:{}),...(stationSource?{stationSource}:{}),metrics};
 }
 function rank(rows,fields,preferences) {
   const ranges=Object.fromEntries(Object.keys(preferences).map(k=>{

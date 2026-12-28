@@ -137,3 +137,19 @@ test('virtual/delivery fulfilment distinct from unverified pedestrian route, can
  assert.equal((await search({routeFilter:'unverified'})).matched,0);
  assert.equal((await search()).lowestTotalCost,2);
 });
+
+test('R857 displayed calendar anchors 1999/2009 do not expire or revive elapsed and motion scoped offers',async()=>{
+ const {admittedWorldClock}=await import('../society/world-clock-contract.mjs');
+ const month=31*24*60*60*1000,base={epochId:'isolated-calendar',worldVersion:1,regionId:'fixture-region',actorScope:'fixture-role'};
+ const clock=(year,elapsed,motion,day)=>admittedWorldClock({protocol:'world63-dual-phase-v1',worldMs:elapsed,motionMs:motion,revision:1,paused:false,rate:50,calendar:{revision:'display-'+year,localIso:year+'-'+day+'T00:00:00.000+08:00',displayInstantMs:Date.parse(year+'-'+day+'T00:00:00.000+08:00')}},{dual:true});
+ const mkScope=c=>({...base,worldMs:c.worldMs,motionMs:c.motionMs,clockRevision:c.revision});
+ const owner=(scope,id)=>option(id,{totalCost:5},{scope,updatedAt:0,expiresAt:id==='elapsed'?month:null,...(id==='motion'?{expiresMotionMs:month/50}:{})});
+ const choice=createChoiceReader({readSnapshot:async({scope,query})=>({authorized:true,scope,query,complete:true,version:'fixed-owner',options:['elapsed','motion'].map(id=>owner(scope,id))}),readCurrentOption:async({scope,id})=>({authorized:true,option:owner(scope,id)})},choiceReadAuthority);
+ const check=async (c,state)=>{
+  assert(c.calendar);const scope=mkScope(c),query='fixture',q={scope,domain:'transport',query};
+  const r=await choice.search(q,choiceReadAuthority);assert(r.ok);assert(r.options.every(o=>o.availability===state));assert.equal(r.lowestTotalCost,state==='available'?5:null);
+  for(const id of ['elapsed','motion']){const v=await choice.validateSelection({...q,id,version:'r1'},choiceReadAuthority);assert.equal(v.ok,state==='available');assert.equal(v.authorizesWrite,false)}
+ };
+ for(const year of ['1999','2009']){await check(clock(year,month-1,month/50-1,'01-31'),'available');await check(clock(year,month,month/50,'02-01'),'unknown')}
+ await check(clock('1999',month,month/50,'01-01'),'unknown'); // display rollback only, elapsed remains expired
+});

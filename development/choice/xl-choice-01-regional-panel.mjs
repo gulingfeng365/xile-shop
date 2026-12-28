@@ -42,6 +42,7 @@ export function mountRegionalChoiceSection(root,{api,limit=25}={}){
     card.append(el('h4',o.regionName+' · '+o.label),el('p',o.availability==='available'?'当前原候选已核，仍须原区复核':o.availability==='unknown'?'未知／未核':'不可用'),el('p','原ID '+o.originalId+'；版本 '+o.version));
     if(o.routeStatus)card.append(el('p','路线证据：'+({'unverified':'未核','static-only':'仅原静态路径，实际通行未知','station-access-only':'仅原两端站点步行，不代表全程','current-verified':'原当前动态通行已核，未实际到场'})[o.routeStatus]));
     if(o.reason)card.append(el('p',reasonLabels[o.reason]??o.reason));
+    if(o.routeProof?.kind==='same-district-graph')card.append(el('p','原图静态 '+o.routeProof.hopCount+' 段，跨街块 '+o.routeProof.crossBlockHops+'；非实际行进。'));
     if(o.stationSource)card.append(el('p','原线路：'+o.stationSource.lineName+' · 原站标记（非乘车站台） '+o.stationSource.originStationName+' → '+o.stationSource.destinationStationName+'；原运营、票价、座位、乘车及到场未知'));
     for(const [k,[name]] of Object.entries(choiceDomains[base.domain].metrics))card.append(el('p',name+'：'+(o.metrics[k]??'未知')));
     if(Array.isArray(o.reasons))for(const reason of o.reasons)card.append(el('small',(choiceDomains[base.domain].metrics[reason.metric]?.[0]??reason.metric)+' 权重 '+reason.weight+'；贡献 '+(reason.contribution==null?'未知':reason.contribution.toFixed(2))));

@@ -120,3 +120,32 @@ test('saved explicit route evidence condition and no usable current feedback nev
  c.savePreferences();const d=f.create();d.applyPreferences();assert.equal(d.getState().routeFilter,'current-verified');await d.search();assert.equal(d.getState().result.matched,0);
  d.configure({routeFilter:'any'});await d.search();assert.equal(d.getState().result.matched,3);assert.equal(d.getState().result.lowestTotalCost,12);
 });
+
+test('static graph read-only review preserves explicit target, never enables business, and detects equal-length path changes',async()=>{
+ const scope={epochId:'fixture',worldVersion:1,worldMs:100,actorScope:'isolated-role',regionId:'fixture-district'};
+ const routeProof={kind:'same-district-graph',proofDigest:'1'.repeat(64),pathDigest:'2'.repeat(64),registryDigest:'3'.repeat(64),hopCount:2,crossBlockHops:1};
+ const row={id:'exact-target',version:'v1',source:'fixture',label:'original target',availability:'unknown',routeStatus:'static-only',routeProof,metrics:{staticRouteMetres:24,durationMs:null}};
+ let current=row,detailCalls=0,writeCalls=0;const query='fixture';
+ const c=createChoiceInteraction({storageKey:'isolated-graph-unit',initialQueries:{transport:query},api:{
+  readScope:async()=>scope,searchOptions:async({mode})=>({ok:true,scope,query,mode,options:[row],authorizesWrite:false}),
+  getOptionDetails:async()=>{detailCalls++;return {ok:true,scope,query,option:current,authorizesWrite:false}},
+  validateSelection:async()=>{throw Error('should not validate business')},confirmSelection:async()=>{writeCalls++}
+ }});
+ c.setDomain('transport');await c.search();c.select(row.id);await c.recheckRouteEvidence();
+ assert.match(c.getState().status,/证据已复核/);assert.equal(c.getState().checked,null);assert.equal(c.getState().canConfirm,false);await c.confirm();
+ current={...row,routeProof:{...routeProof,pathDigest:'4'.repeat(64)}};await c.recheckRouteEvidence();
+ assert.match(c.getState().status,/证据已变化/);assert.equal(c.getState().selected.id,row.id);assert.equal(c.getState().canConfirm,false);await c.confirm();
+ assert.equal(detailCalls,2);assert.equal(writeCalls,0);
+});
+
+test('explicit current motion rollback even with new clock revision cannot reconfirm a pre-rollback selection',async()=>{
+ const prior={epochId:'fixture',worldVersion:1,worldMs:100,actorScope:'isolated-role',regionId:'fixture-district',motionMs:40,clockRevision:1};
+ let scope=prior,reads=0,writes=0;
+ const row={id:'offer',version:'v1',source:'fixture',label:'offer',availability:'available',metrics:{totalCost:5}},query='fixture';
+ const c=createChoiceInteraction({storageKey:'isolated-clock-rollback',initialQueries:{transport:query},api:{
+  readScope:async()=>scope,searchOptions:async({mode})=>({ok:true,scope,query,mode,options:[row],authorizesWrite:false}),
+  validateSelection:async()=>{reads++;return {ok:true,option:row,authorizesWrite:false,requiresOriginalOwnerConfirmation:true}},confirmSelection:async()=>{writes++}
+ }});
+ c.setDomain('transport');await c.search();c.select(row.id);await c.validate();assert(c.getState().canConfirm);assert.equal(reads,1);
+ scope={...prior,worldVersion:2,clockRevision:2,motionMs:10};await c.confirm();assert.equal(c.getState().canConfirm,false);assert.equal(writes,0);assert.equal(reads,1);assert.equal(c.getState().selected,null);
+});

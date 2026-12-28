@@ -5,7 +5,7 @@ import {choiceReadAuthority as C,createChoiceReader} from './xl-choice-01-core.m
 import {metre} from '../../site/city2d-grid.js';
 const h=x=>createHash('sha256').update(JSON.stringify(x)).digest('hex');
 const a='YD-XL-XLC-YX',b='YD-XL-XLC-SQ',scope={epochId:'fixture',worldVersion:1,worldMs:100,regionId:b,actorScope:'isolated-role'},baseDigest=h('base'),registryDigest=h('registry'),sourcePin={sourceRevision:'fixture-rev',manifestDigest:h('manifest')};
-function fixture({across=true}={}){
+function fixture({across=true,graphMode=false}={}){
  const s={...scope,regionId:across?b:a},origin={id:'original-home',districtId:a,point:[0,0],buildingRecordDigest:h('home-building'),entranceRecordDigest:h('home-door')},
  destination={id:'original-business',districtId:s.regionId,point:[3*metre,0],buildingRecordDigest:h('dest-building'),entranceRecordDigest:h('dest-door')};
  const shardPins=[...new Set([a,s.regionId])].map(id=>({districtId:id,shardDigest:h(id+'shard')})),districtPagePins=[...new Set([a,s.regionId])].map(id=>({districtId:id,districtDigest:h(id+'district')}));
@@ -14,18 +14,21 @@ function fixture({across=true}={}){
  const common={sourcePin,registryDigest,candidateBaseDigest:baseDigest,path,pathDigest:h(path),distanceMetres:3,actualTravelTime:null,formalArrival:false,recommendationEligible:false};
  let body=across?{...common,status:'complete-static-original-cross-district-candidate-only',origin,destination,connectors,edgeEvidence:{edgeId,edgeDigest,road,districtPagePins,edgeShardPins,sourceBoundaryPath:path.slice(1,3)}}
  :{...common,status:'static-original-commute-candidate',from:origin,to:destination,shardPins};
+ const graphDigest=h('graph'),graphPins=[{districtId:a,graphDigest}];
+ if(graphMode)body={...common,status:'static-original-graph-commute-candidate',from:origin,to:destination,districtId:a,graphDigest,shardDigest:shardPins[0].shardDigest,districtPageDigest:districtPagePins[0].districtDigest,baseGraphDigest:h('basegraph'),nodeIds:[origin.id,'original-between',destination.id],edgeProofPins:[{from:origin.id,to:'original-between',kind:'static-local-door-edge',sourceEdgeDigest:h('edge1')},{from:'original-between',to:destination.id,kind:'static-walking-seam',sourceEdgeDigest:h('edge2')}],edgeKinds:['static-local-door-edge','static-walking-seam'],hopCount:2,crossBlockHops:1,multihop:true,surfaceSamples:{unmarkedRoad:0},dynamicSignalCompliance:null,employmentVerified:null,serviceCapacity:null,rights:null,indoorAdmission:null,attachmentPins:[]};
  const proof=()=>({...body,proofDigest:h(body)});
- let move=false,wrongDest=false,badPin=false,partial=false,broken=false,dynamic=false,positionReads=0;
+ let graphBad=false,graphAbsent=false,move=false,wrongDest=false,badPin=false,partial=false,broken=false,dynamic=false,positionReads=0;
  const local={query:async()=>({from:origin,to:destination,expectedBaseDigest:baseDigest,registryDigest}),prove:async()=>proof(),verifyPrior:async()=>true},
  cross={query:async()=>({from:origin,to:destination,expectedBaseDigest:baseDigest,registryDigest,edgeId,edgeDigest,road,districtPagePins,edgeShardPins}),prove:async()=>partial?{status:'source-boundary-edge-chain-only',path:null}:broken?{...proof(),path:[path[0],path.at(-1)]}:proof()};
- const reader=createBChoiceRouteReader({localService:local,crossService:cross,
+ const graphService={query:async()=>graphAbsent?null:{from:origin,to:destination,expectedBaseDigest:baseDigest,registryDigest,districtId:a,graphDigest,shardDigest:shardPins[0].shardDigest,districtPageDigest:districtPagePins[0].districtDigest},prove:async()=>graphBad?{...proof(),edgeProofPins:[]}:proof()};
+ const reader=createBChoiceRouteReader({localService:local,crossService:cross,graphService,
  readCurrentOriginalPosition:async()=>{positionReads++;return {authorityVerified:true,scope:s,...origin,room:'street',vehicle:false,outdoorOriginalPositionVerified:true,originalDoorApproachMatched:true,sceneRevision:1,point:move&&positionReads%2===0?[1,0]:origin.point}},
  readCurrentOriginalDestination:async()=>({authorityVerified:true,scope:s,...destination,optionId:'offer',optionVersion:'v1',...(wrongDest?{id:'different-door'}:{})}),
- readCurrentMapPins:async()=>({authorityVerified:true,scope:s,sourcePin,registryDigest,candidateBaseDigest:baseDigest,shardPins,districtPagePins:badPin?districtPagePins.map(x=>({...x,districtDigest:h('wrong')})):districtPagePins}),
+ readCurrentMapPins:async()=>({authorityVerified:true,scope:s,sourcePin,registryDigest,candidateBaseDigest:baseDigest,shardPins,graphPins:badPin?[{districtId:a,graphDigest:h('changedgraph')}]:graphPins,districtPagePins:badPin?districtPagePins.map(x=>({...x,districtDigest:h('wrong')})):districtPagePins}),
  readCurrentDynamicWalkingRoute:async q=>dynamic?{...q,authorityVerified:true,currentTraversalVerified:true,dynamicSignalCompliance:true,routeMetres:3,estimatedDurationMs:2000}:null},A);
- const read=()=>reader.readRoute({scope:s,domain:'shopping',optionId:'offer',optionVersion:'v1',originId:origin.id,destinationId:destination.id,edgeId:across?edgeId:null},A);
+ const read=()=>reader.readRoute({scope:s,domain:'shopping',optionId:'offer',optionVersion:'v1',originId:origin.id,destinationId:destination.id,edgeId:across?edgeId:null,graphRequired:graphMode},A);
  const option={id:'offer',version:'v1',scope:s,source:'synthetic-original-quote',label:'fixture',availability:'available',updatedAt:90,expiresAt:120,metrics:{totalCost:9,metres:99}};
- return {read,option,scope:s,move:()=>move=true,wrongDest:()=>wrongDest=true,badPin:()=>badPin=true,partial:()=>partial=true,broken:()=>broken=true,dynamic:()=>dynamic=true};
+ return {read,option,scope:s,move:()=>move=true,wrongDest:()=>wrongDest=true,badPin:()=>badPin=true,partial:()=>partial=true,broken:()=>broken=true,dynamic:()=>dynamic=true,graphBad:()=>graphBad=true,graphAbsent:()=>graphAbsent=true};
 }
 test('synthetic exact B two connectors + original edge continuity gives static distance only, not actual traversal or business availability',async()=>{
  const f=fixture(),r=await f.read();assert(r.ok);assert.equal(r.status,'static-only');assert.equal(r.staticRouteMetres,3);assert.equal(r.currentRouteMetres,null);assert.equal(r.currentDurationMs,null);assert.equal(r.formalArrival,false);assert(!JSON.stringify(r).includes('original-home'));
@@ -69,4 +72,10 @@ test('original authoritative-scene projection requires exact role generation, in
  assert.equal(projectBPositionFromOriginalScene({...q,footing:{...footing,vehicle:true}},A),null);
  assert.equal(projectBPositionFromOriginalScene({...q,entrance:{...entrance,point:[1,0]}},A),null);
  assert.equal(projectBPositionFromOriginalScene({...q,footing:null},A),null);
+});
+
+test('exact graph required: correct multihop chain exposes only sanitized static provenance; absent or stale graph never falls back',async()=>{
+ const f=fixture({across:false,graphMode:true}),r=await f.read();assert(r.ok);assert.equal(r.proofKind,'same-district-graph');assert.equal(r.hopCount,2);assert.equal(r.crossBlockHops,1);assert.equal(r.currentDurationMs,null);assert(!JSON.stringify(r).includes('original-between'));
+ const p=applyBRouteChoice({domain:'shopping',option:f.option,route:r},A);assert.equal(p.availability,'unknown');assert.equal(p.routeProof.pathDigest,r.pathDigest);
+ for(const mutate of ['graphBad','graphAbsent','badPin','move']){const x=fixture({across:false,graphMode:true});x[mutate]();assert.equal((await x.read()).ok,false,mutate)}
 });
