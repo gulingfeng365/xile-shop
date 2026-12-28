@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
+import {readFileSync,writeFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {createServer} from 'node:http';
 import {createRequire} from 'node:module';
@@ -48,6 +48,12 @@ test('exact A physical + F visual candidate stage, B transport receipt, C contex
  const cB=reviewer.review(cq);assert.equal(cB.reason,'cross-tile-owner-unknown');assert.ok(cB.reviewDigest);
  const cReference={revision,districtId:cDistrict,buildingId:cId,ownerReferenceDigest:cq.candidateDigest};
  const cRejected=describeRejectedCandidate({reference:cReference,review:cB,verifyOwnerReference:x=>h(x)===h(cReference)});assert.ok(cRejected);assert.equal(cRejected.staged,false);assert.equal(cRejected.selected,false);
+ if(process.env.XL_MAP_E_REVIEW_EXPORT_PATH){
+  const aObject=store.readObject({snapshotDigest:receipt.candidateSnapshotDigest,id:a.id});
+  const exportRecord={scope:'actual-owner-review-test-export-v1',revision,districtId:a.districtId,impact,roadReview:b,aObject:{objectId:a.id,districtId:a.districtId,objectDigest:aObject.objectDigest,snapshotDigest:receipt.candidateSnapshotDigest,ownerReferenceDigest:a.requestDigest,activationEligible:false},sourcePins:{A:manifest.manifestDigest,D:f.dArchiveDigest,C:f.cDigest,B:b.reviewDigest},rejectedC:cRejected};
+  writeFileSync(process.env.XL_MAP_E_REVIEW_EXPORT_PATH,JSON.stringify(exportRecord));
+ }
+
 
  const cExport=JSON.parse(readFileSync(f.cExport,'utf8'));assert.equal(cExport.exportDigest,f.cDigest);assert.equal(CA.verifyCandidateCapacityExport(cExport),true);
  const cContext=cExport.rows.find(r=>r.district===a.districtId);assert.equal(cContext.summary.actualAvailable,null);
