@@ -28,7 +28,7 @@ test('named school SVG renders portable plan without changing original map ID, r
  assert.equal(verifyOriginalDoor(map,{...r,originalDoorWorld:[r.originalDoorWorld[0]+1,r.originalDoorWorld[1]]}),false);
  const a=createDistrictArchive(map,d,'df9f7d64'),p=readDistrictArchive(a.json,a.digest).plans.find(p=>p.id===r.id);
  const svg=renderCandidateFloorSVG(p,'unplaced-alternative',1);
- assert.ok(svg.startsWith('<svg'));assert.ok(svg.includes('CANDIDATE ONLY'));assert.ok(svg.includes('classroom'));assert.equal(p.originalDoorVerified,true);
+ assert.ok(svg.startsWith('<svg'));assert.ok(/width="960" height="[1-9][0-9]{2,}"/.test(svg));assert.ok(svg.includes('CANDIDATE ONLY'));assert.ok(svg.includes('classroom'));assert.equal(p.originalDoorVerified,true);
  assert.equal(readDistrictArchive(a.json+' ',a.digest),null);
  const dir=mkdtempSync(join(tmpdir(),'xl-map-d-plan-'));
  try{
