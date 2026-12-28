@@ -189,3 +189,9 @@ CITY_NATIONAL=1 node --test --test-isolation=none test/receipts.test.mjs ../soci
 接续 3a1a8632。16:07 复查 #29/#32、最新 PR 与警务医疗组。src/response.mjs 只投影原 caseDesk 和 incidentView，事件编号留在服务端。现场支援只经已授权有向关系短时提频，经过原房间、距离和遮挡过滤。结束或撤权清空。保持其他组原报名、调度、伤病、处罚和业务回执。撤下适配即可停止展示。
 
 本目录 CITY_NATIONAL=1 node --test --test-isolation=none test/{response,workplace,handoff,interest}.test.mjs 18/18。原 HTTP 报警、接手、分配、出发、到场和结案共 6 张回执，依次重发后金额变化为零。两次区域交接沿用原事件。原电车事故在急救支援时同时完成另一城市 1 次购买，重试后只减 1 件库存和 1 次支援体力。另用原函数固定测试随机数构造送医前状态，治疗完成与离所走原 HTTP，重试后健康 35 → 80，2 张回执。首轮私有投影与角色代次重名未展示，分开字段后通过。1,000 人同场投影只给指定 1 名响应人提频，遮挡或到期后恢复，无人重复。未覆盖全市持续追捕、救护车实体行驶或 S5 跨城长时间负载。下一步 LIFE-09、MASS-07 及 S5。
+
+## S4 · LIFE-09 同行、对话和精度切换 · 16:14 UTC
+
+接续 47b8de62。src/routine-feed.mjs 使用原 identity、locate、nearbyRoutineReply、pedestrianVehicleBlocked 及原 outing 回执，合并同一居民的重复候选。距离聚合、近景与受控乘车状态互斥。换房、撤权、过期、代次变化和手动输入都能停止原跟随。没有新增人口、路线、对话或记忆账本。
+
+本目录 CITY_NATIONAL=1 node --test --test-isolation=none test/{routine-feed,interest,transit}.test.mjs 11/11。R849 银杏路街坊在去喜乐超市途中 50 个连续样本与原日程一致，步长最大 5.003 图上单位。被车辆阻挡时不再返回直线路径，墙后不能对话。进店后街上消失，室内同一身份接续。同行、抵达、请吃饭共 3 张原 HTTP 回执，重发和重连后库存仅减 1，旧币仅扣 21。乘车互斥使用授权上下车样本，未证明正式车辆出行或全国每名居民由实时连接驱动。撤下订阅回到原日程。下一步 MASS-07，RT 专项及 S5。
