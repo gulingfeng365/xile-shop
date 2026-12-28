@@ -1,0 +1,75 @@
+// Source-only verifier for a separately approved immutable job set after
+// actual first-pilot completion. No D1 manifest is authority. Every job still
+// passes the original #1021 scope parser, independent approval hash, queue
+// owner and claim/receipt SQL guards. No HTTP or production route.
+import {isActualVerifiedRemainingPlan} from './world63-pop-post-pilot-remaining-plan.mjs';
+export const nationalJobSetAuthority=Symbol('private verified national activity job set');
+const pins=['epochId','epochAt','manifestId','sourceIdentityRoot','allocationHash','baseRangePlanHash','appendTrancheId'];
+const mode='approved-national-historical-model-jobset-v1',pinKeys=['mode','verified','verifiedFormalDatabase','simulationOnly','authorizesActualActivity','planDigest','jobSetDigest','pilotScopeDigest','formalDatabaseHash','sourcePlanDigest',...pins,'worldVersion','processedWorldMs','committedCutoff','clockRevision','totalApprovedCount','remainingCount','migrationApprovalReceipt','activityApprovalReceipt','historicalApprovalReceipt','issuedRealMs','expiresRealMs'];
+const N=(v,min=0)=>Number.isSafeInteger(v)&&v>=min,H=v=>typeof v==='string'&&/^[a-f0-9]{64}$/.test(v),K=v=>typeof v==='string'&&/^[A-Za-z0-9:_./-]{1,128}$/.test(v),same=(a,b,ks)=>ks.every(k=>a?.[k]===b?.[k]);
+const strict=(o,ks)=>o&&Object.getPrototypeOf(o)===Object.prototype&&Object.keys(o).length===ks.length&&ks.every(k=>Object.hasOwn(o,k));
+const sha=async x=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(x)))),v=>v.toString(16).padStart(2,'0')).join('');
+const flags={simulationOnly:true,formalPresence:false,rightsAuthority:false,authorizesActualActivity:false,writes:0};
+const fail=code=>({ok:false,code,...flags});
+const brands=new WeakMap(),jobPinBrands=new WeakSet();
+export const isVerifiedNationalHistoricalJobPin=pin=>jobPinBrands.has(pin);
+export const nationalJobSetDigest=(plan,items)=>sha([mode,plan.manifestDigest,plan.pilotScopeDigest,items.map(x=>[x.planDigest,x.scopeRaw])]);
+function pinOK(pin,plan,now){
+ return Object.isFrozen(pin)&&strict(pin,pinKeys)&&pin.mode===mode&&pin.verified===true&&pin.verifiedFormalDatabase===true&&pin.simulationOnly===true&&pin.authorizesActualActivity===false&&
+ [pin.planDigest,pin.jobSetDigest,pin.pilotScopeDigest,pin.formalDatabaseHash,pin.sourcePlanDigest].every(H)&&pins.slice(2).every(k=>H(pin[k]))&&
+ [pin.epochId,pin.migrationApprovalReceipt,pin.activityApprovalReceipt,pin.historicalApprovalReceipt].every(K)&&new Set([pin.migrationApprovalReceipt,pin.activityApprovalReceipt,pin.historicalApprovalReceipt]).size===3&&
+ N(pin.epochAt,1)&&N(pin.worldVersion,2)&&N(pin.processedWorldMs,pin.epochAt)&&N(pin.committedCutoff,pin.epochAt)&&pin.committedCutoff<=pin.processedWorldMs&&N(pin.clockRevision)&&
+ N(pin.issuedRealMs)&&N(pin.expiresRealMs,pin.issuedRealMs+1)&&N(now)&&pin.issuedRealMs<=now&&now<pin.expiresRealMs&&pin.expiresRealMs-pin.issuedRealMs<=21600000&&
+ pin.totalApprovedCount===600000&&pin.remainingCount===598464&&pin.planDigest===plan.manifestDigest&&pin.worldVersion===plan.observedWorldVersion&&pin.processedWorldMs===plan.observedProcessedWorldMs&&pin.committedCutoff===plan.targetWorldMs&&same(pin,plan,['pilotScopeDigest','formalDatabaseHash','sourcePlanDigest',...pins]);
+}
+export async function verifyApprovedNationalJobSet(plan,items,pin,{parseScope,now=Date.now}={},authority){
+ if(authority!==nationalJobSetAuthority||!isActualVerifiedRemainingPlan(plan)||!Array.isArray(items)||items.length!==plan.jobCount||items.length>1322||typeof parseScope!=='function'||!pinOK(pin,plan,now()))return fail('national-jobset-authority-unavailable');
+ try{
+  if(!items.every(x=>strict(x,['planDigest','scopeRaw'])&&H(x.planDigest)&&typeof x.scopeRaw==='string'&&x.scopeRaw.length<=32768))return fail('national-jobset-digest-mismatch');
+  const immutableItems=Object.freeze(items.map(x=>Object.freeze({planDigest:x.planDigest,scopeRaw:x.scopeRaw})));
+  if(await nationalJobSetDigest(plan,immutableItems)!==pin.jobSetDigest)return fail('national-jobset-digest-mismatch');
+  const expected=new Map(plan.privateJobs.map(j=>[j.planDigest,j])),jobs=new Map(),receipts=new Set();let count=0;
+  for(const item of immutableItems){
+   const job=expected.get(item.planDigest),s=await parseScope(item.scopeRaw,now());
+   if(!job||!s||jobs.has(s.jobId)||!K(s.jobId)||s.initializationApprovalId!==plan.initializationApprovalId||s.initializationJobId!==plan.initializationApprovalId||s.priorActivityApprovalId!==plan.priorActivityApprovalId||
+    !same(s,pin,['formalDatabaseHash','sourcePlanDigest','migrationApprovalReceipt','activityApprovalReceipt','issuedRealMs','expiresRealMs',...pins])||s.originDistrict!==job.originDistrict||s.approvedCount!==job.approvedCount||s.startWorldMs!==job.startWorldMs||s.endWorldMs!==pin.committedCutoff||s.entries.length!==job.entryCount||
+    JSON.stringify(s.entries)!==JSON.stringify(job.entries))return fail('national-job-scope-mismatch');
+   for(const e of s.entries){if(receipts.has(e.receiptId))return fail('duplicate-national-receipt');receipts.add(e.receiptId)}
+   expected.delete(item.planDigest);count+=s.approvedCount;
+   // Root's verified immutable whole manifest, not a row read, binds each
+   // original per-job deployment pin. Original queue still re-verifies.
+   const deploymentApproval=Object.freeze({verified:true,verifiedFormalDatabase:true,...Object.fromEntries(['scopeDigest','jobId','formalDatabaseHash','migrationApprovalReceipt','activityApprovalReceipt','issuedRealMs','expiresRealMs'].map(k=>[k,s[k]]))});
+   const historicalPin=Object.freeze({mode,verified:true,simulationOnly:true,authorizesActualActivity:false,scopeDigest:s.scopeDigest,jobId:s.jobId,historicalApprovalReceipt:pin.historicalApprovalReceipt,epochId:s.epochId,epochAt:s.epochAt,worldVersion:pin.worldVersion,processedWorldMs:pin.processedWorldMs,committedCutoff:pin.committedCutoff,clockRevision:pin.clockRevision,approvedCount:s.approvedCount,issuedRealMs:pin.issuedRealMs,expiresRealMs:pin.expiresRealMs});
+   jobPinBrands.add(historicalPin);jobs.set(s.jobId,Object.freeze({scopeRaw:item.scopeRaw,scopeDigest:s.scopeDigest,originDistrict:s.originDistrict,approvedCount:s.approvedCount,deploymentApproval,historicalPin,planDigest:item.planDigest}));
+  }
+  if(expected.size!==0||count!==598464||receipts.size!==1319||now()>=pin.expiresRealMs)return fail('national-job-set-not-conserving');
+  const result=Object.freeze({ok:true,code:'approved-immutable-national-jobset',...flags,jobCount:jobs.size,partitionCount:receipts.size,remainingPeople:count,totalApprovedPeople:600000,jobSetDigest:pin.jobSetDigest});
+  brands.set(result,Object.freeze({jobs,pin}));return result;
+ }catch{return fail('national-jobset-unavailable')}
+}
+// Runtime only: no scope can be selected from an unbranded caller object
+// or a directory hint whose exact scope digest/district is not in the manifest.
+export function pickApprovedNationalJob(set,hint,now=Date.now()){
+ const b=brands.get(set);if(!b||!hint||now<b.pin.issuedRealMs||now>=b.pin.expiresRealMs||!K(hint.jobId)||!H(hint.scopeDigest))return null;
+ const j=b.jobs.get(hint.jobId);return j&&same(j,hint,['scopeDigest','originDistrict'])?j:null;
+}
+export const nationalBoundedDispatchAuthority=Symbol('internal approved due directory dispatch');
+export function createBoundedNationalDispatch({readDueHints,runOriginalQueue,now=Date.now}={}){
+ return async function run(env,set,cursor,authority){
+  const b=brands.get(set);
+  if(authority!==nationalBoundedDispatchAuthority||!b||!env||env.WORLD63_POP_ACTIVITY_INCREMENTAL_SCOPE||typeof readDueHints!=='function'||typeof runOriginalQueue!=='function'||now()>=b.pin.expiresRealMs)return fail('national-dispatch-unavailable');
+  try{
+   const h=await readDueHints(env,cursor,b.pin);
+   if(!h?.ok||h.hintsOnly!==true||h.rightsAuthority!==false||h.activityWrites!==0||!Array.isArray(h.hints)||h.hints.length>8||!same(h.head,b.pin,['epochId','epochAt','worldVersion','processedWorldMs','clockRevision']))return fail('due-hints-unverified');
+   const hint=h.hints.find(v=>N(v.earliestSelectedDueWorldMs)&&v.earliestSelectedDueWorldMs<=b.pin.committedCutoff&&pickApprovedNationalJob(set,v,now()));
+   if(!hint)return {...fail('no-approved-due-job'),nextCursor:h.cursor??null};
+   const job=pickApprovedNationalJob(set,hint,now());if(!job)return fail('due-scope-revoked-or-expired');
+   // Separate scoped env view: no global binding mutation and never run
+   // simultaneously with a separately active first-pilot singleton scope.
+   const scoped=Object.create(env);Object.defineProperty(scoped,'WORLD63_POP_ACTIVITY_INCREMENTAL_SCOPE',{value:job.scopeRaw,writable:false,enumerable:true,configurable:false});
+   const r=await runOriginalQueue(scoped,job);
+   if(!r?.ok)return {...fail(r?.code??'queue-result-unconfirmed'),noResubmit:true};
+   return {ok:true,code:r.code,...flags,confirmedNewTicks:r.confirmedNewTicks??null,confirmedDurableTicks:r.confirmedDurableTicks??null,activePeopleAtCommittedTicks:r.activePeopleAtCommittedTicks??null,noResubmit:r.confirmedNewTicks==null,nextCursor:h.cursor??null};
+  }catch{return {...fail('national-dispatch-unconfirmed'),noResubmit:true}}
+ };
+}
