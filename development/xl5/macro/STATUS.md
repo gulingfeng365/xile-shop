@@ -353,3 +353,9 @@ node fixtures/capital-bridge.mjs，node --test --test-isolation=none test/capita
 接续 63aa0612。追加 Eurostat 机构账户、消费分类与行业资本形成三份公开统计，各含 2023 至 2025 年。按发布批次、住户和国内口径分列。[计算说明](evidence/income-uses.md)。首年住户消费人均差额 19,033.55，其中工资与混合收入合计差额 11,787.63。模型的资本采购付款 10,485.57 亿，97.17% 来源于转出利润。未确认固定资产购买、个人经营收入或分配回执，不能用采购额填入固定资本形成，也不能据此改个人存款。
 
 node fixtures/sector-accounts.mjs "$PREFIX"，node fixtures/uses.mjs。node --test --test-isolation=none test/{pl-national,pl-uses,capital-bridge}.test.mjs 8/8，复核三年机构、行业与资产加总，现金与实物转移、常住与国内消费差异、订单和回款。下一步核查可用原始主体关联和项目用途，维持缺数标记。
+
+## P0-PLN · 接续经营 120 月逐期核验 · 18:08 UTC
+
+接续 94012f27。node fixtures/industry.mjs 120 baseline operating 与 node src/simulation.mjs operating baseline 120 "$RUN" 分别独立执行。120 期 63 市摘要、现价及不变价产出、企业利润与工资、存续与退出、资本采购及四个买方余额全部相符。12 月结果与原首年存档一致。期间未见售前工资或期末资金缺口，1,184 家持续经营。年均人口下降 3.87%，首尾实际总量仅增长 0.34%，实际人均上升约 4.38%。未按人均结果人为提高产量。独立银行只验证已具备考勤的前三个月，仍在执行。
+
+node --test --test-isolation=none test/{industry-long,pl-national,pl-uses}.test.mjs 9/9。18:06 UTC 复核 #29、#32 和同名 PR，本组仍为 #1410，文档与候选引擎无变化。当前集成分支已到 R850 df9f7d64，新增开发期初始化、路网规则和只读更新就绪报告等。未改宏观目录、#26 或统计与银行结算。保持原分支，按新基线另做临时组合，原组未合并或部署。下一步检查 114 期跨进程恢复及冲击。

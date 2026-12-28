@@ -52,3 +52,26 @@ test('operating firms under prolonged severe stress retain pre-sale wage gaps, c
  assert.equal(sum(t.annual,m=>m.exits),756);
  assert.deepEqual(t.months.at(-1).sectors.map(v=>v.active),[0,0,296,132]);
 });
+
+test('all 120 continuing closes retain firm, job and wage checks and exactly reproduce the funded first year',async()=>{
+ const {default:net}=await import('../evidence/industry-operating.json',{with:{type:'json'}});
+ const t=verifyArchive('operating-decade','operating',120,'baseline');
+ assert.deepEqual(t.months.slice(0,12),net.trial.months);
+ let opening=net.trial.months[0].sources.opening;
+ for(const m of t.months){
+  assert.equal(m.lossMaking+m.preSalesWageGap+m.gap+m.exits,0);
+  assert.equal(m.active,1184);
+  assert.equal(m.transferred+m.held,m.profit);
+  const flows=[m.paid,m.sales-m.public-m.paid-m.capital,m.public,m.capital];
+  for(const [i,c] of m.balances.entries()){
+    assert.equal(c,opening[i]-flows[i]+m.inflowBySource[i]);
+    assert.ok(flows[i]>=0&&flows[i]<=m.ordersBySource[i]&&m.ordersBySource[i]<=opening[i]);
+  }
+  assert.equal(m.inflowBySource[2],m.paidCorporateTax+m.payroll-m.income);
+  opening=m.balances;
+ }
+ const end=t.annual.at(-1);
+ assert.equal(end.employed,11792899);
+ assert.equal(end.real,238106964853580);
+ assert.equal(end.nominal,236705862413156);
+});

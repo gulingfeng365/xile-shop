@@ -767,6 +767,218 @@
           "productivity": 18886.898481318643
         }
       }
+    ],
+    "operating": [
+      {
+        "year": "2026",
+        "people": 24962012.330136985,
+        "workers": 11753068.25,
+        "workRatio": 0.47083817180117155,
+        "basic": 2369182499192.98,
+        "basicPerPerson": 94911.51866520925,
+        "basicPerJob": 201579.91503137743,
+        "relativeBasicGap": -0.02794987560604789,
+        "relativeJobGap": -0.01995143266894739,
+        "constantPricePerPerson": 95065.20206400633,
+        "deflator": 99.83833895530606,
+        "wageShare": 0.46395123419052686,
+        "purchasePerPerson": 40083.033301031115,
+        "gap": 9869.493661043045,
+        "components": {
+          "netTax": 12450.130327504723,
+          "employment": -731.2803006614445,
+          "productivity": -1849.3563658002367
+        }
+      },
+      {
+        "year": "2027",
+        "people": 24881744.456164382,
+        "workers": 11775371.333333334,
+        "workRatio": 0.4732534470836115,
+        "basic": 2367974950555.83,
+        "basicPerPerson": 95169.16929709769,
+        "basicPerJob": 201095.56493158263,
+        "relativeBasicGap": -0.030740389747263785,
+        "relativeJobGap": -0.01750072433264238,
+        "constantPricePerPerson": 95552.78931401999,
+        "deflator": 99.59852556929387,
+        "wageShare": 0.46506847240583815,
+        "purchasePerPerson": 40269.44733382726,
+        "gap": 9611.84302915461,
+        "components": {
+          "netTax": 12450.130327504723,
+          "employment": -1211.91726030632,
+          "productivity": -1626.3700380438136
+        }
+      },
+      {
+        "year": "2028",
+        "people": 24795227.346994534,
+        "workers": 11785529.083333334,
+        "workRatio": 0.47531441911791444,
+        "basic": 2367667543747.27,
+        "basicPerPerson": 95488.84188933474,
+        "basicPerJob": 200896.16062256714,
+        "relativeBasicGap": -0.0342026397043409,
+        "relativeJobGap": -0.016491781003000527,
+        "constantPricePerPerson": 95968.77282008914,
+        "deflator": 99.49990927605783,
+        "wageShare": 0.4655300437991405,
+        "purchasePerPerson": 40449.26492182451,
+        "gap": 9292.170436917557,
+        "components": {
+          "netTax": 12450.130327504723,
+          "employment": -1621.9938065488857,
+          "productivity": -1535.9660840382855
+        }
+      },
+      {
+        "year": "2029",
+        "people": 24701927.643835615,
+        "workers": 11789472.25,
+        "workRatio": 0.4772693216491577,
+        "basic": 2367430621272.88,
+        "basicPerPerson": 95839.91401026041,
+        "basicPerJob": 200808.87176886818,
+        "relativeBasicGap": -0.03800496578772461,
+        "relativeJobGap": -0.016050117996185387,
+        "constantPricePerPerson": 96364.21376771039,
+        "deflator": 99.45591860613959,
+        "wageShare": 0.4657326360654059,
+        "purchasePerPerson": 40617.42590422094,
+        "gap": 8941.098315991883,
+        "components": {
+          "netTax": 12450.130327504723,
+          "employment": -2011.0997534393734,
+          "productivity": -1497.9322580734688
+        }
+      },
+      {
+        "year": "2030",
+        "people": 24602005.70547945,
+        "workers": 11791257.916666666,
+        "workRatio": 0.4792803504651035,
+        "basic": 2367338737391.35,
+        "basicPerPerson": 96225.43648398909,
+        "basicPerJob": 200770.6687549572,
+        "relativeBasicGap": -0.04218041029104813,
+        "relativeJobGap": -0.01585681888320223,
+        "constantPricePerPerson": 96769.7777562845,
+        "deflator": 99.43748835130494,
+        "wageShare": 0.4658207465556295,
+        "purchasePerPerson": 40789.09248029148,
+        "gap": 8555.575842263206,
+        "components": {
+          "netTax": 12450.130327504723,
+          "employment": -2411.5113570836115,
+          "productivity": -1483.0431281579126
+        }
+      },
+      {
+        "year": "2031",
+        "people": 24495154.25342466,
+        "workers": 11792074.416666666,
+        "workRatio": 0.4814043747047651,
+        "basic": 2367220993391.32,
+        "basicPerPerson": 96640.37910928279,
+        "basicPerJob": 200746.78209675648,
+        "relativeBasicGap": -0.04667449305416227,
+        "relativeJobGap": -0.015735957480667695,
+        "constantPricePerPerson": 97198.99851985363,
+        "deflator": 99.42528275077161,
+        "wageShare": 0.465876254916105,
+        "purchasePerPerson": 40970.25222291796,
+        "gap": 8140.633216969509,
+        "components": {
+          "netTax": 12450.130327504723,
+          "employment": -2834.4549434074775,
+          "productivity": -1475.0421671277409
+        }
+      },
+      {
+        "year": "2032",
+        "people": 24381363.640710384,
+        "workers": 11792375.333333334,
+        "workRatio": 0.48366348605880305,
+        "basic": 2367190401950.26,
+        "basicPerPerson": 97090.15610585792,
+        "basicPerJob": 200739.06528898867,
+        "relativeBasicGap": -0.05154585339252926,
+        "relativeJobGap": -0.015696912077075797,
+        "constantPricePerPerson": 97655.94029203514,
+        "deflator": 99.42063515595133,
+        "wageShare": 0.4658948554182181,
+        "purchasePerPerson": 41162.60229479022,
+        "gap": 7690.856220394373,
+        "components": {
+          "netTax": 12450.130327504723,
+          "employment": -3284.387734728135,
+          "productivity": -1474.8863723822246
+        }
+      },
+      {
+        "year": "2033",
+        "people": 24260154.92739726,
+        "workers": 11792696.25,
+        "workRatio": 0.4860931962426332,
+        "basic": 2367101449830.91,
+        "basicPerPerson": 97571.57185990253,
+        "basicPerJob": 200726.05955833977,
+        "relativeBasicGap": -0.05675988085141492,
+        "relativeJobGap": -0.015631105850268945,
+        "constantPricePerPerson": 98146.3330153543,
+        "deflator": 99.41438346416686,
+        "wageShare": 0.46592450465186996,
+        "purchasePerPerson": 41369.370838632305,
+        "gap": 7209.44046634977,
+        "components": {
+          "netTax": 12450.130327504723,
+          "employment": -3768.2336315276657,
+          "productivity": -1472.4562296272977
+        }
+      },
+      {
+        "year": "2034",
+        "people": 24131755.53561644,
+        "workers": 11792870,
+        "workRatio": 0.4886867837938569,
+        "basic": 2367066849234.22,
+        "basicPerPerson": 98089.29341011387,
+        "basicPerJob": 200720.1681383938,
+        "relativeBasicGap": -0.062367122318233825,
+        "relativeJobGap": -0.015601296520240338,
+        "constantPricePerPerson": 98669.38507147264,
+        "deflator": 99.41208546000504,
+        "wageShare": 0.4659380377800509,
+        "purchasePerPerson": 41590.16930379583,
+        "gap": 6691.71891613843,
+        "components": {
+          "netTax": 12450.130327504723,
+          "employment": -4284.764711248609,
+          "productivity": -1473.6467001176811
+        }
+      },
+      {
+        "year": "2035",
+        "people": 23996028.517808218,
+        "workers": 11792897.583333334,
+        "workRatio": 0.4914520573511341,
+        "basic": 2367058624131.56,
+        "basicPerPerson": 98643.76608716273,
+        "basicPerJob": 200719.0011958449,
+        "relativeBasicGap": -0.06837240099689268,
+        "relativeJobGap": -0.015595392039506661,
+        "constantPricePerPerson": 99227.65539175502,
+        "deflator": 99.41156595680198,
+        "wageShare": 0.46594076493196346,
+        "purchasePerPerson": 41825.55613793764,
+        "gap": 6137.246239089567,
+        "components": {
+          "netTax": 12450.130327504723,
+          "employment": -4835.533511024303,
+          "productivity": -1477.3505773908566
+        }
+      }
     ]
   }
 }
