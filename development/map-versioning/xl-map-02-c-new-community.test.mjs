@@ -1,18 +1,26 @@
 import test from 'node:test';import {createServer} from 'node:http';import assert from 'node:assert/strict';import {readFileSync,writeFileSync} from 'node:fs';import {createHash} from 'node:crypto';
 import {region,simulate} from '../../site/city2d-region.js';import {expand} from '../../site/city2d-roam.js';import {districtSites} from '../../site/city2d-development.js';import {ruralDistrictShards} from '../../site/city2d-rural-shard-index.js';
 import {collectResidentialSurveyRecords} from './xl-map-02-c-national-source.mjs';import {deriveNewHousingTemplates,designNewHousing} from './xl-map-02-c-new-housing.mjs';
+import {measureCandidateCommunityPlanning,verifyCandidateCommunityPlanning,createCommunityPlanningScenarioExport,verifyCommunityPlanningScenarioExport} from './xl-map-02-c-community-metrics.mjs';
 import {prepareNewCommunityProposal,reviewNewCommunityPlacement,withdrawNewCommunityPlacement,renderNewCommunitySvg} from './xl-map-02-c-new-community.mjs';
 import {createNewHousingSiteIndex} from './xl-map-02-c-new-housing-demo.mjs';
 import {createNewCommunityDemoHandler} from './xl-map-02-c-new-community-demo.mjs';
 import {createNewHousingImpactExport,verifyNewHousingImpactExport} from './xl-map-02-c-new-housing-impact.mjs';
 const hash=x=>createHash('sha256').update(JSON.stringify(x)).digest('hex'),read=p=>JSON.parse(readFileSync(new URL('../../design/world/'+p,import.meta.url))),regions=read('regions.json'),revision='df9f7d64ef055fa51ee71226381734b749f8b79e';
 const map=expand(region(simulate(0)),0,()=>{}),records=collectResidentialSurveyRecords(map,regions,[]).records,library=deriveNewHousingTemplates(map,records),designs=['rural-family','low-density-family'].map(x=>designNewHousing(x,library));
+const multiDesigns=['rural-spacious','multi-generational'].map(x=>designNewHousing(x,library)),browserDesigns=[...designs,...multiDesigns];
 const district=regions.find(r=>r.tier==='district').id;
 const syntheticSource=()=>{const geometry={frame:'world-units',entrance:[1100,600],stopBox:[1100,580,30,30],tileKey:1};return {kind:'development-site',scope:'source-map-development-site-only',id:'road-123',districtId:district,cityId:regions.find(r=>r.id===district).cityId,shardDigest:'fixture-shard',fullFootprintVerified:false,activationEligible:false,geometry,geometryDigest:hash(geometry),pin:{sourceRevision:revision,sourceGeometryVersion:'fixture',manifestDigest:'fixture-manifest'}};};
-function isolatedApproval(p){
+function isolatedApproval(p,{parking=false}={}){
  const base={proposalDigest:p.proposalDigest,sourceSiteId:p.sourceSiteId,districtId:p.districtId,sourcePin:p.sourcePin,sourceGeometryDigest:p.sourceGeometryDigest,sourceShardDigest:p.sourceShardDigest,rightsRevision:'fixture-rights',roadRevision:'fixture-roads'};
  const approvedSiteRect=[0,0,1000,500],parcels=[{candidateParcelId:'xl-cand-fixture-parcel-1',rect:[0,0,400,350],landUseCandidate:'rural-residential'},{candidateParcelId:'xl-cand-fixture-parcel-2',rect:[400,0,400,350],landUseCandidate:'urban-residential'}],
  commonAreas=[{candidateAreaId:'xl-cand-fixture-courtyard-1',kind:'courtyard',rect:[800,0,200,350]},{candidateAreaId:'xl-cand-fixture-walk-1',kind:'public-walk',rect:[0,350,1000,50]},{candidateAreaId:'xl-cand-fixture-emergency-1',kind:'emergency-lane',rect:[0,400,1000,100]}];
+ if(parking){commonAreas.splice(0,2,
+  {candidateAreaId:'xl-cand-fixture-green-1',kind:'green',rect:[800,0,200,100]},
+  {candidateAreaId:'xl-cand-fixture-courtyard-1',kind:'courtyard',rect:[800,100,200,50]},
+  {candidateAreaId:'xl-cand-fixture-parking-1',kind:'parking',rect:[800,150,200,250],aisleRect:[860,150,140,250],spaces:[{candidateSpaceId:'xl-cand-fixture-parking-space-1',rect:[800,150,60,120]},{candidateSpaceId:'xl-cand-fixture-parking-space-2',rect:[800,280,60,120]}]},
+  {candidateAreaId:'xl-cand-fixture-walk-1',kind:'public-walk',rect:[0,350,800,50]});
+ }
  const buildings=p.buildings.map((b,i)=>{const [,,w,h]=b.design.footprint,x=i?450:50,y=20,entrance=[x+w/2,y+h];return {slot:b.slot,candidateBuildingId:'xl-cand-fixture-building-'+i,candidateParcelId:parcels[i].candidateParcelId,candidateUnits:b.design.candidateUnitSlots.map((u,j)=>({slot:u,candidateUnitId:'xl-cand-fixture-unit-'+i+'-'+j})),candidateIdsDistinctFromRegistered:true,footprintRect:[x,y,w,h],entrance,entryPath:[entrance,[entrance[0],375]],accessAreaId:'xl-cand-fixture-walk-1',yardRects:i?[[770,20,20,100]]:[[250,20,100,100]]};});
  return {readCommunityApproval:()=>({...base,scope:'candidate-new-community-site-approval-v1',authorityVerified:true,candidateReviewAuthorized:true,existingSourceSitePreserved:true,oldRegisteredAddressesPreserved:true,actualRightsGranted:false,siteAllocationUnique:true,otherLiveCandidateOverlap:false,candidateCommunityId:'xl-cand-fixture-community-001',approvedSiteRect,parcels,commonAreas,buildings,receiptId:'isolated-community-parcel'}),checkRectangle:()=>({strictContainmentVerified:true}),readCommunityRoadGeometry:q=>({...base,scope:'candidate-new-community-road-geometry-v1',geometryDigest:q.geometryDigest,originalSourceEntrancePreserved:true,sourceGeometryCoverageComplete:true,allBuildingAccessReviewed:true,emergencyReserveReviewed:true,otherLiveCandidateOverlap:false,blockingRects:[],receiptId:'isolated-community-road'})};
 }
@@ -36,6 +44,20 @@ test('community two distinct candidate parcels, housing courtyard/walk/emergency
  await assert.rejects(()=>createNewHousingImpactExport(regions,[{proposal:p,review:r},{proposal:p,review:r}],{scenarioId:'duplicate',scenarioMode:'isolated-synthetic-owner-approval',sourcePins:{mapRevision:revision},verifyReview:()=>true}));
  console.log({syntheticApprovedCommunity:{buildings:2,households:2,beds:6,siteM2:q.siteM2,footprintM2:q.footprintM2,yardM2:q.yardCandidateM2,commonM2:q.commonM2,unallocatedParcelM2:q.unallocatedParcelM2},scenarioMode:scenario.scenarioMode,formalWrites:0});
 });
+test('candidate community planning FAR/density/green/parking split, exact area and E scenario separate',async()=>{
+ const p=prepareNewCommunityProposal(syntheticSource(),designs,{requestId:'fixture-planning-metrics'}),unplaced=measureCandidateCommunityPlanning(p);assert.equal(unplaced.candidateSiteM2,null);assert.equal(unplaced.candidateFAR,null);assert.equal(unplaced.candidateParkingSpaces,null);
+ const owner=isolatedApproval(p,{parking:true}),r=await reviewNewCommunityPlacement(p,owner);assert.equal(r.status,'candidate-community-placement-reviewed-only',r.reason);
+ const m=measureCandidateCommunityPlanning(p,r);assert.equal(verifyCandidateCommunityPlanning(m),true);assert.equal(m.candidateParkingSpaces,2);assert.equal(m.actualParkingSpaces,null);assert.ok(m.candidateGreenM2>0&&m.candidatePublicWalkM2>0&&m.candidateEmergencyLaneM2>0);
+ assert.ok(Math.abs(m.candidateCommonM2-m.candidateGreenM2-m.candidateCourtyardM2-m.candidateParkingM2-m.candidatePublicWalkM2-m.candidateEmergencyLaneM2)<1e-6);
+ assert.ok(Math.abs(m.candidateFAR-m.candidateGrossM2/m.candidateSiteM2)<1e-9);assert.ok(Math.abs(m.candidateBuildingDensity-m.candidateFootprintM2/m.candidateSiteM2)<1e-9);
+ assert.equal(m.parcels.length,2);assert.ok(m.parcels.every(x=>x.candidateParcelM2>x.candidateFootprintM2));assert.equal(m.actualFireEgressVerified,null);
+ for(const mutate of [f=>{f.commonAreas.find(a=>a.kind==='parking').spaces[1].rect=[800,150,60,120];},f=>{f.commonAreas.find(a=>a.kind==='parking').aisleRect=[860,150,40,250];},f=>{f.commonAreas.find(a=>a.kind==='parking').spaces[0].rect=[800,150,30,120];}]){
+  const bad=await reviewNewCommunityPlacement(p,{...owner,readCommunityApproval:()=>{const f=structuredClone(owner.readCommunityApproval());mutate(f);return f;}});assert.equal(bad.status,'blocked-unplaced');
+ }
+ const exportResult=await createCommunityPlanningScenarioExport(regions,[{proposal:p,review:r}],{scenarioId:'fixture-metrics',scenarioMode:'isolated-synthetic-owner-approval',sourcePins:{mapRevision:revision},verifyReview:()=>true});assert.equal(verifyCommunityPlanningScenarioExport(exportResult),true);assert.equal(exportResult.rows.find(x=>x.districtId===district).summary.candidateParkingSpaces,2);assert.equal(exportResult.rows.find(x=>x.districtId!==district).summary.candidateSiteM2,null);
+ const multi=prepareNewCommunityProposal(syntheticSource(),multiDesigns,{requestId:'fixture-multi-floor-planning'}),mr=await reviewNewCommunityPlacement(multi,isolatedApproval(multi,{parking:true})),mm=measureCandidateCommunityPlanning(multi,mr);assert.ok(mm&&mm.candidateFAR>mm.candidateBuildingDensity);assert.equal(mm.candidateHouseholds,2);assert.equal(mm.candidateBeds,12);assert.ok(mm.parcels.every(p=>p.candidateFAR>p.candidateBuildingDensity));
+ console.log({multiFloorScenario:{grossM2:mm.candidateGrossM2,footprintM2:mm.candidateFootprintM2,FAR:mm.candidateFAR,density:mm.candidateBuildingDensity,candidateBeds:mm.candidateBeds},siteM2:m.candidateSiteM2,grossM2:m.candidateGrossM2,footprintM2:m.candidateFootprintM2,FAR:m.candidateFAR,density:m.candidateBuildingDensity,greenM2:m.candidateGreenM2,greenRatio:m.candidateGreenRatio,parkingM2:m.candidateParkingM2,parkingSpaces:m.candidateParkingSpaces,walkM2:m.candidatePublicWalkM2,emergencyM2:m.candidateEmergencyLaneM2,actualParking:null});
+});
 test('national actual A source 252 community requests unplaced; actual-review zero-candidate impact export separate',async t=>{
  let A,AM;try{[A,AM]=await Promise.all([import('./xl-map-02-a-objects.mjs'),import('./xl-map-02-a-manifest.mjs')]);}catch(e){if(e.code==='ERR_MODULE_NOT_FOUND'){t.skip('A source branch not composed');return;}throw e;}
  const manifest=AM.createMapManifest({regions,boundaries:read('administrative-boundaries.geojson'),spatialIndex:read('spatial-index.json'),ruralIndex:ruralDistrictShards,revision}),pin={sourceRevision:manifest.sourceRevision,sourceGeometryVersion:manifest.sourceGeometryVersion,manifestDigest:manifest.manifestDigest},resolver=A.createDevelopmentMapObjectResolver({manifest,map,ownerPin:pin});
@@ -43,6 +65,18 @@ test('national actual A source 252 community requests unplaced; actual-review ze
  for(const src of resolved){const p=prepareNewCommunityProposal(src,designs,{requestId:'actual-source-'+src.id});assert.equal(p.status,'community-unplaced-design-only');assert.equal((await reviewNewCommunityPlacement(p)).placement,null);}
  const exp=await createNewHousingImpactExport(regions,[],{scenarioId:'current-source-no-reviewed-new-community',scenarioMode:'current-authoritative-candidate-review',sourcePins:{mapRevision:revision,manifestDigest:manifest.manifestDigest,A:'0338ecf57fc49577f5ffe0bc197eb32e21195dc3',C:process.env.XL_MAP_C_NEW_IMPACT_PIN??'853faa2d01393691db007b894f40de9cc9d834b7'},verifyReview:()=>false});
  assert.equal(verifyNewHousingImpactExport(exp),true);assert.ok(exp.rows.every(r=>r.summary.candidateNewUnitIds===0&&r.summary.actualNewAddresses===null));if(process.env.XL_MAP_C_NEW_IMPACT_EXPORT_PATH)writeFileSync(process.env.XL_MAP_C_NEW_IMPACT_EXPORT_PATH,JSON.stringify(exp,null,2));
+ const planning=await createCommunityPlanningScenarioExport(regions,[],{scenarioId:'actual-source-no-reviewed-community-planning',scenarioMode:'current-authoritative-candidate-review',sourcePins:exp.sourcePins,verifyReview:()=>false});assert.equal(verifyCommunityPlanningScenarioExport(planning),true);assert.ok(planning.rows.every(r=>r.summary.reviewedCandidateCommunities===0&&r.summary.candidateSiteM2===null&&r.summary.candidateParkingSpaces===null));
+ if(process.env.XL_MAP_C_COMMUNITY_METRICS_EXPORT_PATH)writeFileSync(process.env.XL_MAP_C_COMMUNITY_METRICS_EXPORT_PATH,JSON.stringify(planning,null,2));
+ // Explicit isolated translated owner approval on the actual A district
+ // boundary geometry, NOT actual site/parcel rights or actual road approval.
+ const sample=resolved[0],p=prepareNewCommunityProposal(sample,designs,{requestId:'isolated-boundary-positive'}),owner=isolatedApproval(p,{parking:true}),{createCandidateBoundaryLocator}=await import('./xl-map-02-a-boundary.mjs'),locator=createCandidateBoundaryLocator(manifest),dx=sample.geometry.entrance[0]+1000,dy=sample.geometry.entrance[1]+1000;
+ const shiftRect=r=>[r[0]+dx,r[1]+dy,r[2],r[3]],shiftPoint=q=>[q[0]+dx,q[1]+dy];
+ const translated=await reviewNewCommunityPlacement(p,{...owner,checkRectangle:x=>locator.checkRectangle(x),readCommunityApproval:()=>{const f=structuredClone(owner.readCommunityApproval());f.approvedSiteRect=shiftRect(f.approvedSiteRect);for(const a of f.parcels)a.rect=shiftRect(a.rect);for(const a of f.commonAreas){a.rect=shiftRect(a.rect);if(a.aisleRect)a.aisleRect=shiftRect(a.aisleRect);for(const s of a.spaces??[])s.rect=shiftRect(s.rect);}for(const b of f.buildings){b.footprintRect=shiftRect(b.footprintRect);b.entrance=shiftPoint(b.entrance);b.entryPath=b.entryPath.map(shiftPoint);b.yardRects=b.yardRects.map(shiftRect);}return f;}});
+ assert.equal(translated.status,'candidate-community-placement-reviewed-only',translated.reason);const m=measureCandidateCommunityPlanning(p,translated);assert.ok(m);
+ const polygon=r=>({type:'Polygon',coordinates:[[[r[0],r[1]],[r[0]+r[2],r[1]],[r[0]+r[2],r[1]+r[3]],[r[0],r[1]+r[3]],[r[0],r[1]]]]});
+ assert.ok(Math.abs(AM.measurePolygon(polygon(translated.placement.siteGeometry.siteRect),{unitsPerMetre:24})-m.candidateSiteM2)<1e-5);
+ let sourceRoadObservation=null;try{const BA=await import('./xl-map-02-b-access.mjs');sourceRoadObservation=BA.localDoorAccess(map,map.at(...sample.geometry.entrance),sample.id).status;}catch(e){if(e.code!=='ERR_MODULE_NOT_FOUND')throw e;}
+ console.log({isolatedTranslatedBoundary:true,actualSourceId:sample.id,actualSourceRoadObservation:sourceRoadObservation,syntheticCandidateFAR:m.candidateFAR,syntheticCandidateParkingSpaces:m.candidateParkingSpaces,actualParcelApproval:0,planningScenarioDigest:planning.exportDigest});
  const source=resolved[0],index=await createNewHousingSiteIndex({regions,sourceSites:districtSites,resolveSourceSite:id=>resolver.resolveMapObject({world:manifest.world,revision:manifest.sourceRevision,manifestDigest:manifest.manifestDigest,id})});
  await runBrowserCommunity(t,{index,source,ownerReaders:{},approved:false,label:'actual-A-source-community-unplaced'});
  console.log({actualSiteRequests:252,actualCandidatePlacements:0,districts:296,sourceObservedDistricts:63,unobservedDistricts:233,scenarioExportDigest:exp.exportDigest,actualAvailable:null});
@@ -50,7 +84,7 @@ test('national actual A source 252 community requests unplaced; actual-review ze
 async function runBrowserCommunity(t,{index,source,ownerReaders,approved,label,invalidateSource}){
  const {createRequire}=await import('node:module'),require=createRequire(import.meta.url);let chromium;try{({chromium}=require('playwright'));}catch{console.log('browser skipped',label);return;}
  const {existsSync}=await import('node:fs'),executablePath=process.env.CHROMIUM_PATH||chromium.executablePath();if(!existsSync(executablePath)){console.log('browser skipped',label);return;}
- const handler=createNewCommunityDemoHandler({revision,index,designs,authorize:r=>({allowed:r.headers.get('x-scope')==='candidate',scope:r.headers.get('x-scope')}),ownerReaders,clientSource:readFileSync(new URL('./xl-map-02-c-new-community-demo-client.mjs',import.meta.url),'utf8'),secret:Buffer.alloc(32,21)});
+ const handler=createNewCommunityDemoHandler({revision,index,designs:browserDesigns,authorize:r=>({allowed:r.headers.get('x-scope')==='candidate',scope:r.headers.get('x-scope')}),ownerReaders,clientSource:readFileSync(new URL('./xl-map-02-c-new-community-demo-client.mjs',import.meta.url),'utf8'),secret:Buffer.alloc(32,21)});
  const server=createServer(async(req,res)=>{try{let body='';for await(const c of req)body+=c;const r=await handler(new Request('http://127.0.0.1'+req.url,{method:req.method,headers:req.headers,...(req.method==='GET'?{}:{body})}));res.writeHead(r.status,Object.fromEntries(r.headers));res.end(await r.text());}catch{res.writeHead(500);res.end();}});
  await new Promise(r=>server.listen(0,'127.0.0.1',r));t.after(()=>new Promise(r=>{server.closeAllConnections();server.close(r)}));
  const origin='http://127.0.0.1:'+server.address().port,base='/xl-map-02-c-new-community',send=(p,b,scope='candidate')=>fetch(origin+base+p,{method:'POST',headers:{'content-type':'application/json','x-scope':scope},body:JSON.stringify({revision,...b})});
@@ -62,8 +96,12 @@ async function runBrowserCommunity(t,{index,source,ownerReaders,approved,label,i
    await page.goto(origin+base);await page.locator('#district').fill(source.districtId);await click('load','原建设点');await page.locator('#site').selectOption(source.id);
    await page.locator('#p1').selectOption(designs[0].profile);await page.locator('#p2').selectOption(designs[1].profile);await click('plan','未放置社区方案 · 2楼');await page.waitForFunction(()=>document.querySelector('#svg').naturalWidth>0);
    await click('review',approved?'仅候选社区位置审查':'仍未放置社区');
-   if(approved){assert.match(await page.locator('#status').textContent(),/868.06㎡/);await click('withdraw','候选社区位置已撤回');}
-   await page.reload();await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('未放置社区方案'));assert.equal(await page.locator('#p2').inputValue(),designs[1].profile);assert.deepEqual(errors,[]);assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
+   if(approved){assert.match(await page.locator('#status').textContent(),/868.06㎡/);assert.match(await page.locator('#metrics').textContent(),/车位预留 2个/);assert.match(await page.locator('#metrics').textContent(),/B1 地块.*B2 地块/s);await click('withdraw','候选社区位置已撤回');}
+   await page.locator('#p1').selectOption(multiDesigns[0].profile);await page.locator('#p2').selectOption(multiDesigns[1].profile);await click('plan','未放置社区方案 · 2楼');
+   assert.match(await page.locator('#metrics').textContent(),/设计毛面积 418.67㎡/);
+   await click('review',approved?'仅候选社区位置审查':'仍未放置社区');
+   if(approved){assert.match(await page.locator('#metrics').textContent(),/容积率 0.48 · 密度 24.12%/);await click('withdraw','候选社区位置已撤回');}
+   await page.reload();await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('未放置社区方案'));assert.match(await page.locator('#metrics').textContent(),/候选地块 未知/);assert.equal(await page.locator('#p2').inputValue(),multiDesigns[1].profile);assert.deepEqual(errors,[]);assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
    console.log({realBrowser:true,viewport,case:label,sourceSite:source.id,communityReviewedCandidate:approved,withdrawn:approved,refreshUnplaced:true,formalWrites:0});
   }finally{await page.close();}
  }
@@ -71,6 +109,6 @@ async function runBrowserCommunity(t,{index,source,ownerReaders,approved,label,i
 }
 test('actual Chromium two-building isolated synthetic community preview, owner review, withdrawal, source invalidation',async t=>{
  const source=syntheticSource(),index=await createNewHousingSiteIndex({regions,sourceSites:[{id:source.id,phase:'vacant'}],resolveSourceSite:id=>id===source.id?source:null});let p;
- const ownerReaders={readCommunityApproval:x=>{p=x;return isolatedApproval(x).readCommunityApproval();},checkRectangle:()=>({strictContainmentVerified:true}),readCommunityRoadGeometry:q=>isolatedApproval(p).readCommunityRoadGeometry(q)};
+ const ownerReaders={readCommunityApproval:x=>{p=x;return isolatedApproval(x,{parking:true}).readCommunityApproval();},checkRectangle:()=>({strictContainmentVerified:true}),readCommunityRoadGeometry:q=>isolatedApproval(p,{parking:true}).readCommunityRoadGeometry(q)};
  await runBrowserCommunity(t,{index,source,ownerReaders,approved:true,label:'isolated-synthetic-community-approval',invalidateSource:()=>{source.pin={...source.pin,manifestDigest:'new-fixture-manifest'};}});
 });
