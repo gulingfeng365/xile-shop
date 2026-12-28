@@ -7,9 +7,9 @@ import {region,simulate,width,originY} from '../../site/city2d-region.js';
 import {expand} from '../../site/city2d-roam.js';
 import {reviewResidentialLot} from './xl-map-02-c-residential.mjs';
 import {compareDoubleBankPlacement} from './xl-map-02-c-double-bank.mjs';
-import {groupCompactBuildingCandidates} from './xl-map-02-c-candidate-archive.mjs';
+import {groupCompactBuildingCandidates,createResidentialCandidateArchive} from './xl-map-02-c-candidate-archive.mjs';
 import {publicResidentialBuildingDirectory} from './xl-map-02-c-public-directory.mjs';
-import {createARegistryDistrictReader,createCandidateDemoHandler,readCandidateFloorSvg} from './xl-map-02-c-candidate-demo.mjs';
+import {createARegistryDistrictReader,createCandidateDemoIndex,createCandidateDemoHandler,readCandidateFloorSvg} from './xl-map-02-c-candidate-demo.mjs';
 import {installCandidateDemoUI} from './xl-map-02-c-candidate-demo-client.mjs';
 const revision='df9f7d64ef055fa51ee71226381734b749f8b79e',building='road-947021813',district='YD-SY-02-D01',prefix='/xl-map-02-c-demo';
 function actual(){
@@ -43,34 +43,54 @@ test('A registry pagination adapter reads only public building identities',async
 });
 test('real loopback HTTP + DOM-port candidate demo, auth, 2F door, refresh and same original marker return',async t=>{
  const {map,review,group,publicRow}=actual(),authScopes=new Set(['isolated-A','isolated-B']);
+ const regions=JSON.parse(readFileSync(new URL('../../design/world/regions.json',import.meta.url)));
+ const archive=createResidentialCandidateArchive(map,regions,[{district,review}],{sourcePins:{mapRevision:revision,scope:'isolated-source-demo'}});
+ let registryDigest='isolated-registry-generation-one',publicReads=0,svgReads=0;
+ const index=createCandidateDemoIndex(archive,(d,v)=>{publicReads++;return d===district&&v===revision?{district,revision,registryDigest,rows:[{...publicRow,privateRoom:'never-serialize'}]}:null;});
+
  const handler=createCandidateDemoHandler({revision,secret:Buffer.alloc(32,7),clientSource:readFileSync(new URL('./xl-map-02-c-candidate-demo-client.mjs',import.meta.url),'utf8'),
-  readPublicDistrict:(d,v)=>d===district&&v===revision?{district,revision,rows:[{...publicRow,candidateGraphAvailable:true,candidateFloorCount:2,privateRoom:'never-serialize'}]}:null,
-  readCandidateGroup:(d,b,v)=>d===district&&b===building&&v===revision?group:null,
+  readPublicDistrict:index.readPublicDistrict,
+  readCandidateGroup:index.readCandidateGroup,
   authorizeCandidate:(r,q)=>({allowed:authScopes.has(r.headers.get('x-isolated-scope'))&&q.building===building,scope:r.headers.get('x-isolated-scope')}),
-  readFloorSvg:(g,f)=>readCandidateFloorSvg(map,review,g,f)});
+  readFloorSvg:(g,f)=>{svgReads++;return readCandidateFloorSvg(map,review,g,f)}});
  const http=await listen(handler);t.after(http.close);
  const send=(path,body,scope='isolated-A')=>fetch(http.base+prefix+path,{method:'POST',headers:{'content-type':'application/json','x-isolated-scope':scope},body:JSON.stringify({revision,district,building,...body})});
  const doc=await fetch(http.base+prefix);assert.match(await doc.text(),/住宅候选隔离演示/);
- const publicList=await (await fetch(http.base+prefix+'/district?revision='+revision+'&district='+district)).json();
+ const publicUrl=http.base+prefix+'/district?revision='+revision+'&district='+district;
+ const coldStart=performance.now(),publicList=await (await fetch(publicUrl)).json(),coldMs=performance.now()-coldStart;
+ const hot=[];for(let i=0;i<20;i++){const start=performance.now(),r=await (await fetch(publicUrl)).json();assert.equal(r.sourcePinDigest,publicList.sourcePinDigest);hot.push(performance.now()-start);}
+ const ordered=hot.sort((a,b)=>a-b);
+ assert.equal(index.metrics().misses,1);assert.equal(index.metrics().hits,20);assert.equal(index.metrics().residentDistricts,1);assert.equal(publicReads,21);
  assert.equal(publicList.rows[0].id,building);assert.ok(!JSON.stringify(publicList).includes('privateRoom')&&!JSON.stringify(publicList).includes('#101'));
  assert.equal((await send('/candidate',{},'unauthorized')).status,403);
- const privateContext=await (await send('/candidate',{})).json();assert.equal(privateContext.floors.length,2);assert.equal(privateContext.floors[1].doors[3].roomNumber,'204');
- const clientFetch=(url,opts={})=>fetch(http.base+url,{...opts,headers:{...opts.headers,'x-isolated-scope':'isolated-A'}});
+ const privateContext=await (await send('/candidate',{})).json();assert.equal(privateContext.floors.length,2);assert.equal(privateContext.floors[1].doorCount,4);assert.ok(privateContext.floors.every(f=>!Object.hasOwn(f,'doors')));
+ const pin={graphDigest:privateContext.graphDigest,sourcePinDigest:privateContext.sourcePinDigest};
+ const selected=await (await send('/floor',{...pin,floor:2,showSvg:false})).json();
+ assert.equal(selected.doors[3].roomNumber,'204');assert.equal(selected.doors.length,4);assert.equal(selected.svg,null);assert.equal(svgReads,0);
+ let delayFloor1=false,releaseFloor1=null;
+ const clientFetch=async(url,opts={})=>{
+  const response=await fetch(http.base+url,{...opts,headers:{...opts.headers,'x-isolated-scope':'isolated-A'}});
+  if(delayFloor1&&url.endsWith('/floor')&&JSON.parse(opts.body).floor===1){delayFloor1=false;await new Promise(resolve=>{releaseFloor1=resolve;});}
+  return response;
+ };
  const storage=storageFixture(),d1=documentFixture(),ui=installCandidateDemoUI(d1,{fetchImpl:clientFetch,storage});
  d1.getElementById('districtId').value=district;
  await d1.getElementById('loadBuildings').fire('click');assert.equal(d1.getElementById('buildingSelect').value,building);
  await d1.getElementById('openCandidate').fire('click');assert.equal(d1.getElementById('floorSelect').children.length,2);
- d1.getElementById('floorSelect').value='2';await d1.getElementById('floorSelect').fire('change');
- d1.getElementById('roomSelect').value=privateContext.floors[1].doors[3].selector;
+ delayFloor1=true;d1.getElementById('floorSelect').value='1';const oldFloor=d1.getElementById('floorSelect').fire('change');
+ while(!releaseFloor1)await new Promise(resolve=>setImmediate(resolve));
+ d1.getElementById('floorSelect').value='2';await d1.getElementById('floorSelect').fire('change');releaseFloor1();await oldFloor;
+ assert.ok(d1.getElementById('roomSelect').children.every(o=>o.textContent.startsWith('2')));
+ d1.getElementById('roomSelect').value=selected.doors[3].selector;
  await d1.getElementById('floorPreview').fire('click');assert.match(d1.getElementById('preview').src,/^data:image\/svg\+xml/);
  await d1.getElementById('startRoute').fire('click');assert.equal(ui.getState().cursor.cursor,0);
  await d1.getElementById('advanceRoute').fire('click');await d1.getElementById('advanceRoute').fire('click');
  const st=ui.getState(),receipt=st.cursor.receipt;assert.equal(st.cursor.cursor,2);assert.equal(storage.raw.size,1);
- assert.equal((await send('/resume',{graphDigest:privateContext.graphDigest,receipt},'isolated-B')).status,409);
- assert.equal((await send('/resume',{graphDigest:privateContext.graphDigest,receipt:receipt+'x'})).status,409);
- assert.equal((await send('/resume',{graphDigest:'wrong',receipt})).status,409);
- assert.equal((await send('/advance',{graphDigest:privateContext.graphDigest,receipt,expectedCursor:3})).status,409);
- assert.equal((await send('/route',{graphDigest:privateContext.graphDigest,to:'forged-selector'})).status,400);
+ assert.equal((await send('/resume',{...pin,receipt},'isolated-B')).status,409);
+ assert.equal((await send('/resume',{...pin,receipt:receipt+'x'})).status,409);
+ assert.equal((await send('/resume',{...pin,graphDigest:'wrong',receipt})).status,409);
+ assert.equal((await send('/advance',{...pin,receipt,expectedCursor:3})).status,409);
+ assert.equal((await send('/route',{...pin,to:'forged-selector'})).status,400);
  const d2=documentFixture(),fresh=installCandidateDemoUI(d2,{fetchImpl:clientFetch,storage});
  assert.equal(await fresh.resume(),true);assert.equal(fresh.getState().cursor.cursor,2);assert.equal(fresh.getState().cursor.receipt,receipt);
  while(!fresh.getState().cursor.complete)await d2.getElementById('advanceRoute').fire('click');
@@ -81,8 +101,19 @@ test('real loopback HTTP + DOM-port candidate demo, auth, 2F door, refresh and s
  // Receipt and client storage do not carry actual room coordinates or formal state.
  const persisted=JSON.parse([...storage.raw.values()][0]);assert.deepEqual(Object.keys(persisted),['revision','district','building','receipt']);
  const signedBody=JSON.parse(Buffer.from(persisted.receipt.split('.')[0],'base64url').toString());assert.ok(!Object.hasOwn(signedBody,'position')&&!Object.hasOwn(signedBody,'homeId'));
+ assert.ok(handler.metrics().graphHits>0);assert.equal(handler.metrics().graphMisses,2);
+ const oldReceipt=done.receipt;registryDigest='isolated-registry-generation-two';
+ const newContext=await (await send('/candidate',{})).json();assert.notEqual(newContext.sourcePinDigest,pin.sourcePinDigest);
+ assert.equal((await send('/resume',{graphDigest:newContext.graphDigest,sourcePinDigest:newContext.sourcePinDigest,receipt:oldReceipt})).status,409);
+ assert.equal(handler.metrics().graphMisses,3);
+ const newUi=installCandidateDemoUI(documentFixture(),{fetchImpl:clientFetch,storage});
+ assert.equal(await newUi.resume(),false);assert.equal(storage.raw.size,0);
+ // Reopen a fresh candidate at its original marker only, never at old 204.
+ const restart=await (await send('/route',{graphDigest:newContext.graphDigest,sourcePinDigest:newContext.sourcePinDigest,to:newContext.originalOutsideSelector})).json();
+ assert.deepEqual(restart.candidateOriginalDoorPoint,[2553425.5,8183856]);
+ storage.setItem('xl_map_02_c_isolated_candidate_cursor_v1',JSON.stringify({revision,district,building,receipt:restart.receipt}));
  const revoked=authScopes.delete('isolated-A');assert.equal(revoked,true);
  const d3=documentFixture(),rejected=installCandidateDemoUI(d3,{fetchImpl:clientFetch,storage});
  assert.equal(await rejected.resume(),false);assert.equal(storage.raw.size,0);
- console.log({realHttp:true,domPortFixture:true,actualSourceBuilding:building,forwardFloor:2,roomDoor:'204',refreshCursor:2,originalMarker:done.candidateOriginalDoorPoint,formalWrites:0});
+ console.log({realHttp:true,domPortFixture:true,actualSourceBuilding:building,forwardFloor:2,roomDoor:'204',refreshCursor:2,originalMarker:done.candidateOriginalDoorPoint,formalWrites:0,publicColdMs:coldMs,publicHotP50Ms:ordered[9],publicHotP95Ms:ordered[18],graphCache:handler.metrics(),publicCache:index.metrics(),sourceVersionInvalidated:true,roomDetailsOnlySelectedFloor:true});
 });
