@@ -26,6 +26,12 @@ export function industryView(before,state,row){
   const f=state.economy.xl5.flows;
   row.public=f.publicPurchases;row.stockChange=f.stockMaterials+f.stockFinished;
   check(row.paid+row.public+row.capital+row.stockChange===row.nominal,'industry uses');
+  if(before.economy.xl5.openingTaxBudget!==undefined){
+    row.estimatedTaxBudget=before.economy.xl5.openingTaxBudget;
+    row.paidCorporateTax=f.taxes;
+    row.ordersBySource=f.orders;row.inflowBySource=f.inflows;
+    row.balances=f.closing;
+  }
   if(f.month===1)row.sources={opening:before.economy.xl5.balances,cash:sum(Object.values(before.economy.enterprises),e=>minor(e.cash))};
 }
 export function plannedSectors(p){

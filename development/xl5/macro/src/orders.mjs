@@ -6,7 +6,7 @@ import {allocate,bps,check,clamp,payroll,rate,sectors,sectorKeys,sum} from './ca
 import {add,prorate,requireInt} from './money.mjs';
 import {verifyWorkPeriod} from './work-bridge.mjs';
 import {attributeReceipts} from './liquidity.mjs';
-import {minor} from './firm-inputs.mjs';
+import {minor,costs} from './firm-inputs.mjs';
 
 const firms=eco=>Object.values(eco.enterprises);
 const useRates=[6700,8500,8000,9100]; // fraction of each cash pool normally spent
@@ -85,8 +85,9 @@ export const shocks=Object.freeze({
 export function businessFunding(eco,policy){
   const s=eco.xl5;
   check(s?.variant==='joint'&&!s.funding&&!s.pending&&eco.periodIndex===0&&
-    ['retain','invest','staged','continuing'].includes(policy),'funding policy');
-  const continuing=policy==='continuing';
+    ['retain','invest','staged','continuing','operating'].includes(policy),'funding policy');
+  const afterTax=policy==='operating',continuing=afterTax||policy==='continuing';
+  let estimate=0;
   s.funding=continuing?'staged':policy;
   if(continuing)s.initialPlans=0;
   for(const e of firms(eco)){
@@ -98,10 +99,25 @@ export function businessFunding(eco,policy){
       // and taxes are charged and rechecked at the close before release.
       const due=add(payroll(z,z.workers),z.normalUnits*z.input,prorate(z.fixed,2,1000));
       const margin=Math.max(0,z.normalUnits*z.price-due);
+      if(afterTax){
+        const normal={revenue:z.normalUnits*z.price,material:z.normalUnits*z.input,wage:payroll(z,z.workers),change:0};
+        const line=costs(e,normal,eco.policy.interestRateAnnual/12,eco.policy.incomeTaxRate);
+        estimate=add(estimate,line.tax);
+      }
       z.continuing=true;
       z.projectCarry=Math.min(Math.max(0,minor(e.cash)-due),bps(margin,7000));
       s.initialPlans=add(s.initialPlans,z.projectCarry);
     }
+  }
+  if(afterTax){
+    // Estimate how the EXISTING buyer cash was split before the first
+    // observed month. This is not a tax receipt, credit or public grant.
+    for(const amounts of [s.normal,s.balances,s.inflows]){
+      check(estimate<=amounts[3],'unfunded opening reclassification');
+      amounts[2]=add(amounts[2],estimate);amounts[3]-=estimate;
+    }
+    s.openingTaxBudget=estimate;
+    check(positions(eco)===s.openingNet,'opening tax reclassification');
   }
 }
 

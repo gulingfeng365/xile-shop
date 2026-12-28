@@ -40,13 +40,18 @@ export function stockQuote(e,output,sales){
   return r;
 }
 
-export function recordCosts(e,interestRateMonthly,taxRate){
-  const z=e.xl5,r=z.receipt;
+export function costs(e,r,interestRateMonthly,taxRate){
   const fixed=prorate(minor(e.fixedAssets),2,1000);
   const interest=prorate(minor(e.debt),Math.round(interestRateMonthly*12*10000),120000);
   const beforeTax=add(r.revenue,r.change,-r.material,-r.wage,-fixed,-interest);
   const tax=bps(Math.max(0,beforeTax),rate(clamp(e.taxRate??taxRate,0,1)));
   const profit=beforeTax-tax;
+  return {fixed,interest,tax,profit};
+}
+
+export function recordCosts(e,interestRateMonthly,taxRate){
+  const r=e.xl5.receipt;
+  const {fixed,interest,tax,profit}=costs(e,r,interestRateMonthly,taxRate);
   Object.assign(r,{fixed,interest,tax,profit});
   const opening=minor(e.cash),flow=operatingCash(opening,r);
   if(e.xl5.funding==='staged')r.openingCash=opening;
