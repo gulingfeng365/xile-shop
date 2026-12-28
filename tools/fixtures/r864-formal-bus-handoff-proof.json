@@ -1,0 +1,412 @@
+{
+  "active": {
+    "version_id": "e1b1487c-e537-474b-8ab2-cea8e776fb04",
+    "percentage": 100
+  },
+  "main": "48a7d6b18580e40aa127379922fd1ae5a2104e7c7f7bce227dbd2f9341f9608b",
+  "modules": [
+    [
+      "pop-service-pilot-runtime.mjs",
+      "4818873e368021e40baf370934f36c59a70a49cec95c24ad32543f22a0cf6b4d"
+    ],
+    [
+      "xlrt-observed-protocol.mjs",
+      "a999cc1b9b035565144661cb38add90c973d9a9289548228925dc13b8f321d01"
+    ],
+    [
+      "xlrt-observed-stream.mjs",
+      "c5ef3fcdc89f610a61d8a8007a1562a8f4c74e0f98cf5c58f06c06633a3eb786"
+    ],
+    [
+      "formal-household-economy.mjs",
+      "a8661ac830fca47b806710d0b14f12779f106c72faa8248115b8e348ee55d244"
+    ],
+    [
+      "pop-formal-national-activation-private.mjs",
+      "7ebdec7b15682ad9608fa3009d4b93eacc225fec01808cb4af43b037b366f61d"
+    ],
+    [
+      "world63-address-inventory-runtime.mjs",
+      "0c4c81702f07e809126448f2b32cddb8f06e5b50e996943720aaf9401e99c68f"
+    ],
+    [
+      "xlrt-qa-formal-write-gate.mjs",
+      "4faf515b32cd6efcde81b975a9adfcafcc6d25c5a16c32a7870a777d1523f45a"
+    ],
+    [
+      "world63-residential-inventory-preflight-core.mjs",
+      "b8c3167050eca22ca3ceaf6d8e0c8a0cae3f4a5466ace156314cdeb00e2f5fc2"
+    ],
+    [
+      "world63-address-inventory-control.mjs",
+      "326a50b37df5eb2a5bf64999a736ef9082a934cabb60e19477a50d97b292265e"
+    ],
+    [
+      "world63-address-inventory-owner-core.mjs",
+      "af60cf0efc1ebda20385d03cf7164598f630cda1ee3430fbaba305c6f41ca3f1"
+    ],
+    [
+      "world63-pop-historical-national-due-directory.mjs",
+      "df0dbb30fc89c52c2af517afeed866dd475059c896bc8688ba964161e97a5b44"
+    ],
+    [
+      "xlrt-observed-access.mjs",
+      "e753c31ccda1fc2903f620e531de10148d011c52d73b75eb12cbcb7505ca7f29"
+    ],
+    [
+      "xlrt-observed-host.mjs",
+      "518bd0b915e5e5ef5bc6ce6332731aa28455aee77246dd9d4abddb696dcc91d8"
+    ],
+    [
+      "pop-formal-entry-employer-runtime.mjs",
+      "9103b67debf3830d9053b099c8b1582501c9d960166585f2e79876d60e8ce90e"
+    ],
+    [
+      "pop-formal-world-catchup-runtime.mjs",
+      "fd4ab91bf8a3f81c55f2e4f12382a40e3ab9706b5f7043967de3f4f72b76b775"
+    ],
+    [
+      "world63-owner-rural-rights-runtime.mjs",
+      "b6088703e897500a8cfb9b1ec36b56a2e21da5e63b40fd161eeb8038ed57fd9a"
+    ],
+    [
+      "world63-pop-frozen-continuation-preflight.mjs",
+      "2e69e7278351a32f1c2225a27194a6f73987f9239eb956aee70a65a0ae213478"
+    ],
+    [
+      "world63-statistics-runtime.mjs",
+      "983c78d669c4d21d4c4dec623b2e1d88dd1c5eaaff220e3769537f969f0ed72f"
+    ],
+    [
+      "xlrt-qa-formal-proof.mjs",
+      "2f2e0cf3a3ab51443955707c6c28100891e779108f2c64003a6b83790614f0b6"
+    ],
+    [
+      "pop-formal-bulk-scheduler-pilot-runtime.mjs",
+      "ec3529aef9147141329eeba8aa8416261515f007e90592d2d72b46ff2e18db49"
+    ],
+    [
+      "world63-pop-first-continuous-national-plan.mjs",
+      "44e70c08fe2af72c18f6152025e28462939871682bea7a9534357b90f3c6dcba"
+    ],
+    [
+      "pop-formal-local-scene-runtime.mjs",
+      "ffe6f9765828f7090b7cbbe890af758e189f6557fe13e617f84ae77bc7b053e7"
+    ],
+    [
+      "pop-national-runtime.mjs",
+      "6663b6b5e64decc2c7ab77ef7cad4ee9fe2447a06e9b621c3598969deb5d108f"
+    ],
+    [
+      "world63-initial-housing-runtime.mjs",
+      "d0ce9bdb39c2ddb0e3d21ad33f24b3b8b3f06ac079249a5d64220d4c8b3ec106"
+    ],
+    [
+      "world63-pop-national-historical-clock-fence.mjs",
+      "118b90763187a89bfb3b254808df21f100366ce68e88ae2ba169b77f3b5c3fc3"
+    ],
+    [
+      "pop-catalog-staffing-runtime.mjs",
+      "4b27037c729d6e0e8004ea8089eecd1b8ed90a4da76ef9ef0c12e3de83431e18"
+    ],
+    [
+      "worker.js",
+      "48a7d6b18580e40aa127379922fd1ae5a2104e7c7f7bce227dbd2f9341f9608b"
+    ],
+    [
+      "world63-rural-rights-catalogue-data.mjs",
+      "f64df535bed8d906aa0a7839c489f8824b70a826f5eea1c018bdbd2c2f5a98b6"
+    ],
+    [
+      "rescue-depot-bays-runtime.mjs",
+      "c86f8cfa650efe78c62211f8003bc14c48d42bd7288c2654bfe5dbd55b54bdb5"
+    ],
+    [
+      "pop-formal-physical-worksites-runtime.mjs",
+      "402533e10652f9c0290ae821f8cb4fc77b46ebf3e6a95a909ca0ea8034b84882"
+    ],
+    [
+      "pop-pilot-runtime.mjs",
+      "82b46042f445bd91e19b715b8090a9acb5fc88016063e537d47ff19d3dde57a4"
+    ],
+    [
+      "world63-address-inventory-current-frame.mjs",
+      "48115f45eac9aed939ec2653f5a8c99385b7c1d1dea22867cd8acc6b62438252"
+    ],
+    [
+      "world63-pop-approved-national-jobset.mjs",
+      "04abe67f8a998e3f92a1f1ac0d446a7a8ca2f3db3c7aee61777b9975e4dc4eed"
+    ],
+    [
+      "world63-pop-first-pilot-completion-read.mjs",
+      "6644ab522623390b2e78f4211df6c24d33420cf51c14780d8e43a6334b6126c9"
+    ],
+    [
+      "pop-formal-economic-pressure-runtime.mjs",
+      "40d1a855b075cc69a3dea1947f65f6ed587dbf81a262999270ff8e1f940cb29b"
+    ],
+    [
+      "pop-named-market-runtime.mjs",
+      "0e01ddb3c339b3974d2b05589659b70c2894adb5491679a9697738874f2197b4"
+    ],
+    [
+      "public-services-runtime.mjs",
+      "a677da67f78877e55e8f7fb2d1dd0c564ef7200dd56b26e5845b668f00b0e442"
+    ],
+    [
+      "vehicle-parking-runtime.mjs",
+      "44eea4d22f30aa21095c68c49263f409ef3dd3e88541313b459ef1996bf524c9"
+    ],
+    [
+      "pop-c38-formal-runtime.mjs",
+      "134c8f38baa05e1607362fcf28170a64f4c176e65a1c44e855e528c3971dd8d3"
+    ],
+    [
+      "pop-retail-pilot-runtime.mjs",
+      "f317f47a10df5b6bb42f2e844ccc63c85b6102689635f36c213926beb101173f"
+    ],
+    [
+      "pop-catalog-demand-runtime.mjs",
+      "1fe5cdbfc837015688ed7596e39cda54760de912a34cbf0abc1be3bb561f8c63"
+    ],
+    [
+      "pop-formal-legacy-runtime.mjs",
+      "c7cddd06ab523da80429735d64ca85be6ac44afec9909976956fe95ca3f1d918"
+    ],
+    [
+      "pop-formal-population-review-inspection-runtime.mjs",
+      "2762b0daa21857ddf988cb50697d4b63ffc04cf110886ec22bb8f926d83fb3ad"
+    ],
+    [
+      "pop-formal-workforce-capacity-runtime.mjs",
+      "c6daf503c7803eadc0cc17f6cc389a0752951da18a9de429031b920bff38e101"
+    ],
+    [
+      "pop-compact-simulation-admission-pilot-runtime.mjs",
+      "0f8b2db1d79c08ed9bb7851916aaa9cff3f9e36551a4abc4e090ed2bf379c3bb"
+    ],
+    [
+      "pop-formal-income-runtime.mjs",
+      "2d951230dd4773b13d72d01c7e31427d89391778dff46a6f37ff98e10f45f956"
+    ],
+    [
+      "pop-formal-motion-encounter-runtime.mjs",
+      "770e7464d54a6b35817dc7015464609f2c65cdb4ea65d97b8c2ffad7d5d93106"
+    ],
+    [
+      "world63-residential-inventory-manifest.mjs",
+      "91a9962dc4e43dc8171bd95aad4977d9e9ecdd0fd4a52118b89108fce1c4799c"
+    ],
+    [
+      "pop-formal-append-scene-runtime.mjs",
+      "2486bbb8933ce312313adafb2d7bcfc4b6c0b1305c3403f19dbe588ad926eb6c"
+    ],
+    [
+      "pop-formal-national-activity-owner-runtime.mjs",
+      "5e68ea8e48e57e2651d411a2dfcb413a1dfaafb5fb1bf822d80ff7ddc96e2c6e"
+    ],
+    [
+      "pop-lifecycle-pilot-runtime.mjs",
+      "c74c373a3909955635659e242eb1e3794d31e7b5c725e42ee78a0c1c8fdfb035"
+    ],
+    [
+      "world63-pop-post-pilot-remaining-plan.mjs",
+      "9bbe5b889c57a06002bc2ef40d6e13ddea73b888d2e10435b0a731dfb60995d3"
+    ],
+    [
+      "world63-rural-rights-extension-data.mjs",
+      "54216e6b7ac79dc1b1deca50da6a33590e4960205a0156ef0d8b73d802d11cca"
+    ],
+    [
+      "pop-formal-initial-simulation-runtime.mjs",
+      "fcd141a0ecdd979f250f8b11cf793ce9f68b2424cd6a3793ade5710e4d4b7970"
+    ],
+    [
+      "pop-campus-vocational-runtime.mjs",
+      "a87f4db475c8d9cf8f0b22da0c58edf95f797d6cf9ffc29588f85d1dc9deaf5b"
+    ],
+    [
+      "pop-formal-generated-runtime.mjs",
+      "9e3d465bee577c852747a48f0b8fa8444d8ed6d6c2d12ec8ddacf020a9ae7352"
+    ],
+    [
+      "pop-formal-national-600k-runtime.mjs",
+      "77f7e7640cbdb1aebd57bcb2affd46d5885e577feff19b0eb90ce0176e753173"
+    ],
+    [
+      "world63-pop-national-continuous-owner-host.mjs",
+      "bbf7d68ec8761323518e64902a730ba64b53f2337e3184e01d70c54b1f1514da"
+    ]
+  ],
+  "scope": "Exact active R864 packed Native HTTP uses genuine original formal motion HTTP and actual current map. Isolated synthetic role, signed test clock, synthetic complete external traffic coverage only. Original private fleet route compile/capture/board/seat/arrival owner reused; no production scenario or public route.",
+  "schema": {
+    "productionAbsentObjects": [
+      "world63_confirmed_bus_rides",
+      "world63_confirmed_bus_rides_active",
+      "world63_confirmed_bus_seat_active",
+      "world63_bus_motion",
+      "world63_bus_board",
+      "world63_bus_exit",
+      "world63_birth_motion_origin",
+      "world63_motion_origin",
+      "world63_bus_vehicle_frames",
+      "world63_bus_wait",
+      "world63_wait_on_arrival",
+      "world63_leave_platform",
+      "world63_bus_surfaces",
+      "world63_bus_seat_active_all_cycles",
+      "world63_bus_board_evidence",
+      "world63_commit_seat",
+      "world63_bus_arrival_windows",
+      "world63_note_verified_exit",
+      "world63_bus_formal_handoff_v1",
+      "world63_bus_formal_handoff_active_v1",
+      "world63_bus_formal_arrival_v1",
+      "world63_bus_formal_handoff_guard_v1",
+      "world63_bus_formal_handoff_apply_v1",
+      "world63_bus_formal_exclusive_v1",
+      "world63_bus_formal_arrival_source_v1",
+      "world63_bus_formal_exit_guard_v1",
+      "world63_bus_formal_exit_apply_v1",
+      "world63_bus_formal_retired_cursor_v1"
+    ],
+    "objectsCreated": [
+      "world63_confirmed_bus_rides",
+      "world63_confirmed_bus_rides_active",
+      "world63_confirmed_bus_seat_active",
+      "world63_bus_motion",
+      "world63_bus_board",
+      "world63_bus_exit",
+      "world63_birth_motion_origin",
+      "world63_bus_vehicle_frames",
+      "world63_bus_wait",
+      "world63_wait_on_arrival",
+      "world63_leave_platform",
+      "world63_bus_surfaces",
+      "world63_bus_seat_active_all_cycles",
+      "world63_bus_board_evidence",
+      "world63_commit_seat",
+      "world63_bus_arrival_windows",
+      "world63_note_verified_exit",
+      "world63_bus_formal_handoff_v1",
+      "world63_bus_formal_handoff_active_v1",
+      "world63_bus_formal_arrival_v1",
+      "world63_bus_formal_handoff_guard_v1",
+      "world63_bus_formal_handoff_apply_v1",
+      "world63_bus_formal_exclusive_v1",
+      "world63_bus_formal_arrival_source_v1",
+      "world63_bus_formal_exit_guard_v1",
+      "world63_bus_formal_exit_apply_v1",
+      "world63_bus_formal_retired_cursor_v1"
+    ],
+    "oldGuardSHA": "eca81934b187335fe6e99325ab0f76131d306883181c0ebcb34d23311232a0d3",
+    "migrationSHA": "bb0ca94064f1dde0c30924b7b1b5750ca754c7ddf2e502fc19cab4dee355ba5e",
+    "sourceSHA": "3d5aaec6f2d04bb62b775b426a89fbc4cadbb88d6e4abd58f23474b1e673cbbb",
+    "originalBusSQLSHA": "6b2c6c4d1e4a9b4da59c431f73b3eecb455816d1470cf225857cdccf427b0d9a",
+    "actualGuardSchema": [
+      {
+        "name": "world63_formal_motion_apply",
+        "bytes": 613
+      },
+      {
+        "name": "world63_formal_motion_guard",
+        "bytes": 12444
+      },
+      {
+        "name": "world63_formal_motion_head_update_guard",
+        "bytes": 839
+      },
+      {
+        "name": "world63_formal_motion_static_fence_v1",
+        "bytes": 4812
+      }
+    ]
+  },
+  "originalFleetSource": {
+    "fleet": "3149d77b54f010b2e77b7920ed9ccddfaf9912d4aaa2b0eb9121915fff9c3392",
+    "surface": "a3b82bf31cd171d6013445156ba29ff0935fe98903dfd921433108d95954ddd3",
+    "sharedSeat": "f4ac22bf8e93a5684430a3c4462f8538cb78e763e301746d81ca53e8909b8cdc"
+  },
+  "actualNative": {
+    "route": "apricot-city-v2/6/0",
+    "checks": 17,
+    "httpLog": [
+      {
+        "op": "start",
+        "status": 403
+      },
+      {
+        "op": "start",
+        "status": 403
+      },
+      {
+        "op": "start",
+        "status": 200
+      },
+      {
+        "op": "start",
+        "status": 200
+      },
+      {
+        "op": "cancel",
+        "status": 200
+      },
+      {
+        "op": "start",
+        "status": 200
+      },
+      {
+        "op": "wait",
+        "status": 200
+      },
+      {
+        "op": "board",
+        "status": 409
+      },
+      {
+        "op": "board",
+        "status": 200
+      },
+      {
+        "op": "board",
+        "status": 200
+      },
+      {
+        "op": "status",
+        "status": 200
+      },
+      {
+        "op": "cancel",
+        "status": 409
+      },
+      {
+        "op": "advance",
+        "status": 200
+      },
+      {
+        "op": "advance",
+        "status": 409
+      },
+      {
+        "op": "advance",
+        "status": 200
+      },
+      {
+        "op": "advance",
+        "status": 409
+      }
+    ],
+    "canonicalArrival": true,
+    "dormantBirthTriggerAbsent": true,
+    "postArrivalOwner": true,
+    "productionWrites": 0
+  },
+  "blockedBeforeActivation": [
+    "explicit migration approval and exact current D1 re-pin and backup",
+    "complete actual six-source region/vehicle/seat scene; synthetic fixture not proof",
+    "dedicated official scope and route/front end mount, ordinary canonical location readers must hide bus-owned stale point",
+    "actual scheduler arrival window plus late/missed exit handling; current first segment handles re-open before actual exit, not missed dwell",
+    "fare owner approval/actual fare ledger for broad public operation; no debit in this dedicated synthetic owner"
+  ],
+  "productionWrites": 0
+}
