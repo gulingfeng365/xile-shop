@@ -300,8 +300,8 @@
       "world63_bus_formal_retired_cursor_v1"
     ],
     "oldGuardSHA": "eca81934b187335fe6e99325ab0f76131d306883181c0ebcb34d23311232a0d3",
-    "migrationSHA": "bb0ca94064f1dde0c30924b7b1b5750ca754c7ddf2e502fc19cab4dee355ba5e",
-    "sourceSHA": "3d5aaec6f2d04bb62b775b426a89fbc4cadbb88d6e4abd58f23474b1e673cbbb",
+    "migrationSHA": "e78b0dc5edd32813c17c50f938d7fd8a61446ed4028bd7795313525e45fb8b23",
+    "sourceSHA": "0325e9d3ec908cdc52dbdd19d7aa6367768e502f397ff8b203f6badc6d6df38a",
     "originalBusSQLSHA": "6b2c6c4d1e4a9b4da59c431f73b3eecb455816d1470cf225857cdccf427b0d9a",
     "actualGuardSchema": [
       {
@@ -325,88 +325,172 @@
   "originalFleetSource": {
     "fleet": "3149d77b54f010b2e77b7920ed9ccddfaf9912d4aaa2b0eb9121915fff9c3392",
     "surface": "a3b82bf31cd171d6013445156ba29ff0935fe98903dfd921433108d95954ddd3",
-    "sharedSeat": "f4ac22bf8e93a5684430a3c4462f8538cb78e763e301746d81ca53e8909b8cdc"
+    "sharedSeat": "f4ac22bf8e93a5684430a3c4462f8538cb78e763e301746d81ca53e8909b8cdc",
+    "hookedFleet": "59211cf92cf791d6a9c4c7282b873afaad7bdcc37357c6f45eeba592522b9243",
+    "hookAnchorCount": 3
   },
-  "actualNative": {
-    "route": "apricot-city-v2/6/0",
-    "checks": 17,
-    "httpLog": [
-      {
-        "op": "start",
-        "status": 403
-      },
-      {
-        "op": "start",
-        "status": 403
-      },
-      {
-        "op": "start",
-        "status": 200
-      },
-      {
-        "op": "start",
-        "status": 200
-      },
-      {
-        "op": "cancel",
-        "status": 200
-      },
-      {
-        "op": "start",
-        "status": 200
-      },
-      {
-        "op": "wait",
-        "status": 200
-      },
-      {
-        "op": "board",
-        "status": 409
-      },
-      {
-        "op": "board",
-        "status": 200
-      },
-      {
-        "op": "board",
-        "status": 200
-      },
-      {
-        "op": "status",
-        "status": 200
-      },
-      {
-        "op": "cancel",
-        "status": 409
-      },
-      {
-        "op": "advance",
-        "status": 200
-      },
-      {
-        "op": "advance",
-        "status": 409
-      },
-      {
-        "op": "advance",
-        "status": 200
-      },
-      {
-        "op": "advance",
-        "status": 409
-      }
-    ],
-    "canonicalArrival": true,
-    "dormantBirthTriggerAbsent": true,
-    "postArrivalOwner": true,
-    "productionWrites": 0
-  },
+  "actualNative": [
+    {
+      "route": "apricot-city-v2/6/0",
+      "checks": 17,
+      "httpLog": [
+        {
+          "op": "start",
+          "status": 403
+        },
+        {
+          "op": "start",
+          "status": 403
+        },
+        {
+          "op": "start",
+          "status": 200
+        },
+        {
+          "op": "start",
+          "status": 200
+        },
+        {
+          "op": "cancel",
+          "status": 200
+        },
+        {
+          "op": "start",
+          "status": 200
+        },
+        {
+          "op": "wait",
+          "status": 200
+        },
+        {
+          "op": "board",
+          "status": 409
+        },
+        {
+          "op": "board",
+          "status": 200
+        },
+        {
+          "op": "board",
+          "status": 200
+        },
+        {
+          "op": "status",
+          "status": 200
+        },
+        {
+          "op": "cancel",
+          "status": 409
+        },
+        {
+          "op": "advance",
+          "status": 200
+        },
+        {
+          "op": "advance",
+          "status": 409
+        },
+        {
+          "op": "advance",
+          "status": 200
+        },
+        {
+          "op": "advance",
+          "status": 409
+        }
+      ],
+      "canonicalArrival": true,
+      "mode": "direct",
+      "dormantBirthTriggerAbsent": true,
+      "postArrivalOwner": true,
+      "productionWrites": 0
+    },
+    {
+      "route": "apricot-city-v2/6/0",
+      "checks": 19,
+      "httpLog": [
+        {
+          "op": "start",
+          "status": 403
+        },
+        {
+          "op": "start",
+          "status": 403
+        },
+        {
+          "op": "start",
+          "status": 200
+        },
+        {
+          "op": "start",
+          "status": 200
+        },
+        {
+          "op": "cancel",
+          "status": 200
+        },
+        {
+          "op": "start",
+          "status": 200
+        },
+        {
+          "op": "wait",
+          "status": 200
+        },
+        {
+          "op": "board",
+          "status": 409
+        },
+        {
+          "op": "board",
+          "status": 200
+        },
+        {
+          "op": "board",
+          "status": 200
+        },
+        {
+          "op": "status",
+          "status": 200
+        },
+        {
+          "op": "cancel",
+          "status": 409
+        },
+        {
+          "op": "advance",
+          "status": 200
+        },
+        {
+          "op": "advance",
+          "status": 409
+        },
+        {
+          "op": "advance",
+          "status": 409
+        },
+        {
+          "op": "advance",
+          "status": 200
+        },
+        {
+          "op": "advance",
+          "status": 409
+        }
+      ],
+      "canonicalArrival": true,
+      "mode": "offline-recovery",
+      "dormantBirthTriggerAbsent": true,
+      "postArrivalOwner": true,
+      "productionWrites": 0
+    }
+  ],
   "blockedBeforeActivation": [
     "explicit migration approval and exact current D1 re-pin and backup",
     "complete actual six-source region/vehicle/seat scene; synthetic fixture not proof",
     "dedicated official scope and route/front end mount, ordinary canonical location readers must hide bus-owned stale point",
-    "actual scheduler arrival window plus late/missed exit handling; current first segment handles re-open before actual exit, not missed dwell",
-    "fare owner approval/actual fare ledger for broad public operation; no debit in this dedicated synthetic owner"
+    "fare owner approval/actual fare ledger for broad public operation; no debit in this dedicated synthetic owner",
+    "actual owner-event scheduling with true complete scene; missed-dwell recovery works only if a real arrival window was captured, never from elapsed time alone"
   ],
   "productionWrites": 0
 }
