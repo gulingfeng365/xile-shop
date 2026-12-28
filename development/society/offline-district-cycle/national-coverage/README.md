@@ -170,3 +170,20 @@ CITY_NATIONAL=1 NATIONAL_LIFE_HOST=1 NATIONAL_LIFE_DAYS=30 \
 
 - `node --test --test-isolation=none national-coverage/{v16,v17}.test.mjs` 4/4。重算城市、职工分组及全体与日表一致。
 - 使用第 30 日同一存档生成一次性 `national-portable.mjs` 包，配置 NATIONAL_VIEWER_DB、NATIONAL_VIEWER_DAY、NATIONAL_PACKAGE、PLAYWRIGHT_MODULE、STREET_CHROMIUM 后，本目录 `CITY_NATIONAL=1 node --test --test-isolation=none national-portable.test.mjs ../world63-national-life-family.test.mjs` 5/5，零跳过。18,138 个聚居点首尾 36,276 次定位，Chromium 逐区核对 296 区边界家庭和原读取结果。临时逐户数据未上传。
+
+### 第 30 天成人余额耗尽的时间
+
+同一闭账文件重新逐户只读一次，原 63 城各项结果不变。下表按个人计数，剔除全部 5,823,567 名儿童。三种分组分别加总，组与组之间不能再次相加。
+
+| 日末为零的成年人 | 全国 | 其中当天轮休 |
+| --- | ---: | ---: |
+| 同户合计也为零 | 4,375,304 | 207,113 |
+| 个人为零，同户仍有钱 | 205,462 | 851 |
+| 当天收入入账后、支出前已为零 | 370,729 | 16,917 |
+| 当天有钱，实际付完账后为零 | 4,210,037 | 191,047 |
+| 日初有钱，日末归零 | 613,658 | 120,128 |
+| 日初及日末均为零 | 3,967,108 | 87,836 |
+
+另有 833,638 人日初为零，日末恢复为正。日初、日末同为零仍可能当日有进有出。其中是否有工资单独核实。所有日末为零且当天出勤的 429,137 名正式和代班人员都拿到净薪，随后把当日可用额花完。轮休者的 207,964 人中，只有 851 人还有家人可供分摊。单靠改变家庭分摊无法消除其余缺口。这里的「支出前」沿用原日账先计收入再扣支出的顺序，未复原每笔实际交易时刻。不能由月末截面推断整月连续贫困、开局无钱或缺餐。
+
+复测 `CITY_NATIONAL=1 node --test --test-isolation=none national-coverage/{v16,v17}.test.mjs national-pocket{s,-report}.test.mjs`，同时核对跨日存档、分组和 63 城各列。

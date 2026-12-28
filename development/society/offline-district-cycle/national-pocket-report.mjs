@@ -13,7 +13,11 @@ import {auditDistrict} from './national-household-audit.mjs';
 const amount=v=>Number.isSafeInteger(v)&&v>=0;
 const groups=['worked','cover','resting','absent','other','retired','minor'];
 const fields=['openingPocket','pocket','gross','deduction','net','support','pension','benefit','spent'];
-const all=['people','zeroOpen','zeroClose','shifts',...fields];
+// All liquidity columns below exclude dependent children. A person who
+// started at zero may still have received and spent money during the day.
+const liquidity=['adultZeroHome','adultZeroWithFamilyCash','adultZeroAlone','adultBecameZero',
+ 'adultRecovered','adultStillZero','adultZeroBeforeSpending','adultZeroAfterSpending','adultZeroWithNetWage'];
+const all=['people','zeroOpen','zeroClose','shifts',...fields,...liquidity];
 const empty=keys=>Object.fromEntries(keys.map(key=>[key,0]));
 const sums=()=>Object.fromEntries(groups.map(g=>[g,empty(all)]));
 const combine=(total,line)=>{for(const k of all)total[k]+=line[k]};
@@ -44,7 +48,17 @@ export function collectHome(table,home){
    absence==='rest'?'resting':absence?'absent':retired?'retired':'other'];
   row.people++;
   if(!openingPocket)row.zeroOpen++;
-  if(!pocket)row.zeroClose++;
+  if(!pocket){
+   row.zeroClose++;
+   if(!closingCash)row.adultZeroHome++;
+   else row.adultZeroWithFamilyCash++;
+   if(members.length===1)row.adultZeroAlone++;
+   if(openingPocket)row.adultBecameZero++;
+   else row.adultStillZero++;
+   if(p.spent)row.adultZeroAfterSpending++;
+   else row.adultZeroBeforeSpending++;
+   if(p.net)row.adultZeroWithNetWage++;
+  }else if(!openingPocket)row.adultRecovered++;
   row.shifts+=m.paidShifts;
   for(const k of fields){
    const value=k==='openingPocket'||k==='pocket'?m[k]:p[k];
@@ -70,6 +84,14 @@ export function readBalances(d,book,origin,state){
   collectHome(table,home);
  }
  const t=totalOf(table);
+ for(const g of groups){
+  if(g==='minor')continue;
+  const x=table[g];
+  check(x.adultZeroHome+x.adultZeroWithFamilyCash===x.zeroClose&&x.adultZeroAlone<=x.adultZeroHome&&
+   x.adultBecameZero+x.adultStillZero===x.zeroClose&&x.adultRecovered+x.adultStillZero===x.zeroOpen&&
+   x.adultZeroBeforeSpending+x.adultZeroAfterSpending===x.zeroClose&&
+   x.adultZeroWithNetWage<=x.adultZeroAfterSpending,'personal-transition-mismatch');
+ }
  check(t.people===r.population&&t.gross===r.earned&&t.deduction===r.contributions&&t.spent===r.spent&&
   t.shifts===r.paidShifts&&t.openingPocket===r.openingCash&&t.pocket===r.cash&&t.support===r.incomeSupport&&
   t.pension===r.pensions&&t.benefit===r.residentReturn&&table.resting.people===r.resting&&

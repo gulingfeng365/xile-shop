@@ -68,3 +68,21 @@ test('all salary and pocket display totals agree by city, age, duty and the day-
  assert.equal(g.worked.people+g.cover.people,r.出勤);
  assert.doesNotMatch(JSON.stringify(e),/"(account|holder|slot|name|dwelling|members)"\s*:/);
 });
+
+test('legacy zero balances split by spend timing, transitions and family liquidity without minors',()=>{
+ const {total:t,groups:g,cities}=json('v17-pockets-30.json');
+ for(const row of [t,...cities,...Object.values(g)]){
+  const end=row.adultZeroHome+row.adultZeroWithFamilyCash;
+  assert.equal(row.adultBecameZero+row.adultStillZero,end);
+  assert.equal(row.adultZeroBeforeSpending+row.adultZeroAfterSpending,end);
+  assert.equal(row.zeroOpen-row.zeroClose,row.adultRecovered-row.adultBecameZero);
+  assert.ok(row.adultZeroAlone<=row.adultZeroHome&&row.adultZeroWithNetWage<=row.adultZeroAfterSpending);
+ }
+ for(const [key,row] of Object.entries(g)){
+  assert.equal(row.adultZeroHome+row.adultZeroWithFamilyCash,key==='minor'?0:row.zeroClose);
+  assert.equal(row.adultZeroWithNetWage,['cover','worked'].includes(key)?row.zeroClose:0);
+ }
+ assert.equal(t.adultZeroHome+t.adultZeroWithFamilyCash,t.zeroClose-g.minor.people);
+ assert.deepEqual([t.adultZeroBeforeSpending,t.adultZeroAfterSpending,t.adultZeroWithNetWage],[370729,4210037,429137]);
+ assert.deepEqual([g.resting.adultZeroHome,g.resting.adultZeroWithFamilyCash],[207113,851]);
+});

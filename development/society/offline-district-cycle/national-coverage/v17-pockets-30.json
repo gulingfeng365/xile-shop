@@ -20,7 +20,16 @@
     "support": 12103079,
     "pension": 16571142,
     "benefit": 2860616,
-    "spent": 230421390
+    "spent": 230421390,
+    "adultZeroHome": 4375304,
+    "adultZeroWithFamilyCash": 205462,
+    "adultZeroAlone": 1699208,
+    "adultBecameZero": 613658,
+    "adultRecovered": 833638,
+    "adultStillZero": 3967108,
+    "adultZeroBeforeSpending": 370729,
+    "adultZeroAfterSpending": 4210037,
+    "adultZeroWithNetWage": 429137
   },
   "groups": {
     "worked": {
@@ -36,7 +45,16 @@
       "support": 2259934,
       "pension": 0,
       "benefit": 0,
-      "spent": 173030615
+      "spent": 173030615,
+      "adultZeroHome": 428008,
+      "adultZeroWithFamilyCash": 1104,
+      "adultZeroAlone": 356,
+      "adultBecameZero": 150681,
+      "adultRecovered": 418395,
+      "adultStillZero": 278431,
+      "adultZeroBeforeSpending": 0,
+      "adultZeroAfterSpending": 429112,
+      "adultZeroWithNetWage": 429112
     },
     "cover": {
       "people": 861,
@@ -51,7 +69,16 @@
       "support": 147,
       "pension": 0,
       "benefit": 0,
-      "spent": 12668
+      "spent": 12668,
+      "adultZeroHome": 25,
+      "adultZeroWithFamilyCash": 0,
+      "adultZeroAlone": 16,
+      "adultBecameZero": 1,
+      "adultRecovered": 662,
+      "adultStillZero": 24,
+      "adultZeroBeforeSpending": 0,
+      "adultZeroAfterSpending": 25,
+      "adultZeroWithNetWage": 25
     },
     "resting": {
       "people": 1782464,
@@ -66,7 +93,16 @@
       "support": 376057,
       "pension": 0,
       "benefit": 131531,
-      "spent": 25683281
+      "spent": 25683281,
+      "adultZeroHome": 207113,
+      "adultZeroWithFamilyCash": 851,
+      "adultZeroAlone": 3087,
+      "adultBecameZero": 120128,
+      "adultRecovered": 126,
+      "adultStillZero": 87836,
+      "adultZeroBeforeSpending": 16917,
+      "adultZeroAfterSpending": 191047,
+      "adultZeroWithNetWage": 0
     },
     "absent": {
       "people": 0,
@@ -81,7 +117,16 @@
       "support": 0,
       "pension": 0,
       "benefit": 0,
-      "spent": 0
+      "spent": 0,
+      "adultZeroHome": 0,
+      "adultZeroWithFamilyCash": 0,
+      "adultZeroAlone": 0,
+      "adultBecameZero": 0,
+      "adultRecovered": 0,
+      "adultStillZero": 0,
+      "adultZeroBeforeSpending": 0,
+      "adultZeroAfterSpending": 0,
+      "adultZeroWithNetWage": 0
     },
     "other": {
       "people": 3913727,
@@ -96,7 +141,16 @@
       "support": 8910992,
       "pension": 0,
       "benefit": 2384518,
-      "spent": 12775768
+      "spent": 12775768,
+      "adultZeroHome": 2276578,
+      "adultZeroWithFamilyCash": 185695,
+      "adultZeroAlone": 1012934,
+      "adultBecameZero": 224801,
+      "adultRecovered": 282925,
+      "adultStillZero": 2237472,
+      "adultZeroBeforeSpending": 353812,
+      "adultZeroAfterSpending": 2108461,
+      "adultZeroWithNetWage": 0
     },
     "retired": {
       "people": 2761857,
@@ -111,7 +165,16 @@
       "support": 555949,
       "pension": 16571142,
       "benefit": 344567,
-      "spent": 18919058
+      "spent": 18919058,
+      "adultZeroHome": 1463580,
+      "adultZeroWithFamilyCash": 17812,
+      "adultZeroAlone": 682815,
+      "adultBecameZero": 118047,
+      "adultRecovered": 131530,
+      "adultStillZero": 1363345,
+      "adultZeroBeforeSpending": 0,
+      "adultZeroAfterSpending": 1481392,
+      "adultZeroWithNetWage": 0
     },
     "minor": {
       "people": 5823567,
@@ -126,7 +189,16 @@
       "support": 0,
       "pension": 0,
       "benefit": 0,
-      "spent": 0
+      "spent": 0,
+      "adultZeroHome": 0,
+      "adultZeroWithFamilyCash": 0,
+      "adultZeroAlone": 0,
+      "adultBecameZero": 0,
+      "adultRecovered": 0,
+      "adultStillZero": 0,
+      "adultZeroBeforeSpending": 0,
+      "adultZeroAfterSpending": 0,
+      "adultZeroWithNetWage": 0
     }
   },
   "cities": [
@@ -145,7 +217,16 @@
       "support": 317514,
       "pension": 430500,
       "benefit": 68572,
-      "spent": 6447331
+      "spent": 6447331,
+      "adultZeroHome": 113025,
+      "adultZeroWithFamilyCash": 5100,
+      "adultZeroAlone": 43222,
+      "adultBecameZero": 14301,
+      "adultRecovered": 21979,
+      "adultStillZero": 103824,
+      "adultZeroBeforeSpending": 8424,
+      "adultZeroAfterSpending": 109701,
+      "adultZeroWithNetWage": 11326
     },
     {
       "city": 34,
@@ -162,7 +243,16 @@
       "support": 65957,
       "pension": 93798,
       "benefit": 18658,
-      "spent": 1207310
+      "spent": 1207310,
+      "adultZeroHome": 29297,
+      "adultZeroWithFamilyCash": 1677,
+      "adultZeroAlone": 10295,
+      "adultBecameZero": 5533,
+      "adultRecovered": 5715,
+      "adultStillZero": 25441,
+      "adultZeroBeforeSpending": 3048,
+      "adultZeroAfterSpending": 27926,
+      "adultZeroWithNetWage": 3206
     },
     {
       "city": 35,
@@ -179,7 +269,16 @@
       "support": 41239,
       "pension": 80040,
       "benefit": 14764,
-      "spent": 1089793
+      "spent": 1089793,
+      "adultZeroHome": 27121,
+      "adultZeroWithFamilyCash": 2102,
+      "adultZeroAlone": 9251,
+      "adultBecameZero": 6372,
+      "adultRecovered": 5981,
+      "adultStillZero": 22851,
+      "adultZeroBeforeSpending": 3515,
+      "adultZeroAfterSpending": 25708,
+      "adultZeroWithNetWage": 3532
     },
     {
       "city": 36,
@@ -196,7 +295,16 @@
       "support": 16212,
       "pension": 26142,
       "benefit": 5776,
-      "spent": 367958
+      "spent": 367958,
+      "adultZeroHome": 8424,
+      "adultZeroWithFamilyCash": 550,
+      "adultZeroAlone": 2919,
+      "adultBecameZero": 1734,
+      "adultRecovered": 1706,
+      "adultStillZero": 7240,
+      "adultZeroBeforeSpending": 995,
+      "adultZeroAfterSpending": 7979,
+      "adultZeroWithNetWage": 989
     },
     {
       "city": 52,
@@ -213,7 +321,16 @@
       "support": 830812,
       "pension": 1022340,
       "benefit": 164012,
-      "spent": 14998875
+      "spent": 14998875,
+      "adultZeroHome": 226376,
+      "adultZeroWithFamilyCash": 5306,
+      "adultZeroAlone": 102691,
+      "adultBecameZero": 23031,
+      "adultRecovered": 22440,
+      "adultStillZero": 208651,
+      "adultZeroBeforeSpending": 10490,
+      "adultZeroAfterSpending": 221192,
+      "adultZeroWithNetWage": 17079
     },
     {
       "city": 53,
@@ -230,7 +347,16 @@
       "support": 270667,
       "pension": 345948,
       "benefit": 66792,
-      "spent": 5025747
+      "spent": 5025747,
+      "adultZeroHome": 100780,
+      "adultZeroWithFamilyCash": 5058,
+      "adultZeroAlone": 37883,
+      "adultBecameZero": 14560,
+      "adultRecovered": 20590,
+      "adultStillZero": 91278,
+      "adultZeroBeforeSpending": 7963,
+      "adultZeroAfterSpending": 97875,
+      "adultZeroWithNetWage": 11312
     },
     {
       "city": 54,
@@ -247,7 +373,16 @@
       "support": 225188,
       "pension": 297516,
       "benefit": 50878,
-      "spent": 3841011
+      "spent": 3841011,
+      "adultZeroHome": 81193,
+      "adultZeroWithFamilyCash": 4186,
+      "adultZeroAlone": 32158,
+      "adultBecameZero": 11203,
+      "adultRecovered": 18705,
+      "adultStillZero": 74176,
+      "adultZeroBeforeSpending": 7341,
+      "adultZeroAfterSpending": 78038,
+      "adultZeroWithNetWage": 7708
     },
     {
       "city": 55,
@@ -264,7 +399,16 @@
       "support": 102734,
       "pension": 157842,
       "benefit": 29658,
-      "spent": 2144439
+      "spent": 2144439,
+      "adultZeroHome": 52515,
+      "adultZeroWithFamilyCash": 3540,
+      "adultZeroAlone": 18260,
+      "adultBecameZero": 10282,
+      "adultRecovered": 10700,
+      "adultStillZero": 45773,
+      "adultZeroBeforeSpending": 6269,
+      "adultZeroAfterSpending": 49786,
+      "adultZeroWithNetWage": 6585
     },
     {
       "city": 56,
@@ -281,7 +425,16 @@
       "support": 91420,
       "pension": 133122,
       "benefit": 23976,
-      "spent": 1860559
+      "spent": 1860559,
+      "adultZeroHome": 39347,
+      "adultZeroWithFamilyCash": 2469,
+      "adultZeroAlone": 14693,
+      "adultBecameZero": 5496,
+      "adultRecovered": 8262,
+      "adultStillZero": 36320,
+      "adultZeroBeforeSpending": 4331,
+      "adultZeroAfterSpending": 37485,
+      "adultZeroWithNetWage": 4314
     },
     {
       "city": 57,
@@ -298,7 +451,16 @@
       "support": 30404,
       "pension": 60096,
       "benefit": 11970,
-      "spent": 835556
+      "spent": 835556,
+      "adultZeroHome": 20407,
+      "adultZeroWithFamilyCash": 1731,
+      "adultZeroAlone": 7046,
+      "adultBecameZero": 3623,
+      "adultRecovered": 3836,
+      "adultStillZero": 18515,
+      "adultZeroBeforeSpending": 2895,
+      "adultZeroAfterSpending": 19243,
+      "adultZeroWithNetWage": 2372
     },
     {
       "city": 42,
@@ -315,7 +477,16 @@
       "support": 438159,
       "pension": 561366,
       "benefit": 88800,
-      "spent": 7364997
+      "spent": 7364997,
+      "adultZeroHome": 128257,
+      "adultZeroWithFamilyCash": 4485,
+      "adultZeroAlone": 59280,
+      "adultBecameZero": 13184,
+      "adultRecovered": 22721,
+      "adultStillZero": 119558,
+      "adultZeroBeforeSpending": 9112,
+      "adultZeroAfterSpending": 123630,
+      "adultZeroWithNetWage": 9036
     },
     {
       "city": 43,
@@ -332,7 +503,16 @@
       "support": 153189,
       "pension": 226560,
       "benefit": 40054,
-      "spent": 3047535
+      "spent": 3047535,
+      "adultZeroHome": 65062,
+      "adultZeroWithFamilyCash": 3794,
+      "adultZeroAlone": 25032,
+      "adultBecameZero": 9973,
+      "adultRecovered": 16507,
+      "adultStillZero": 58883,
+      "adultZeroBeforeSpending": 7317,
+      "adultZeroAfterSpending": 61539,
+      "adultZeroWithNetWage": 6413
     },
     {
       "city": 44,
@@ -349,7 +529,16 @@
       "support": 64257,
       "pension": 124968,
       "benefit": 22710,
-      "spent": 1780088
+      "spent": 1780088,
+      "adultZeroHome": 37701,
+      "adultZeroWithFamilyCash": 2546,
+      "adultZeroAlone": 13870,
+      "adultBecameZero": 5927,
+      "adultRecovered": 6436,
+      "adultStillZero": 34320,
+      "adultZeroBeforeSpending": 4808,
+      "adultZeroAfterSpending": 35439,
+      "adultZeroWithNetWage": 4328
     },
     {
       "city": 45,
@@ -366,7 +555,16 @@
       "support": 46794,
       "pension": 111582,
       "benefit": 19932,
-      "spent": 1598981
+      "spent": 1598981,
+      "adultZeroHome": 36909,
+      "adultZeroWithFamilyCash": 3128,
+      "adultZeroAlone": 12927,
+      "adultBecameZero": 7681,
+      "adultRecovered": 7122,
+      "adultStillZero": 32356,
+      "adultZeroBeforeSpending": 5571,
+      "adultZeroAfterSpending": 34466,
+      "adultZeroWithNetWage": 4723
     },
     {
       "city": 46,
@@ -383,7 +581,16 @@
       "support": 24891,
       "pension": 39978,
       "benefit": 8614,
-      "spent": 541664
+      "spent": 541664,
+      "adultZeroHome": 14332,
+      "adultZeroWithFamilyCash": 1016,
+      "adultZeroAlone": 4679,
+      "adultBecameZero": 2899,
+      "adultRecovered": 2514,
+      "adultStillZero": 12449,
+      "adultZeroBeforeSpending": 1774,
+      "adultZeroAfterSpending": 13574,
+      "adultZeroWithNetWage": 1919
     },
     {
       "city": 6,
@@ -400,7 +607,16 @@
       "support": 834239,
       "pension": 1059282,
       "benefit": 191078,
-      "spent": 13591768
+      "spent": 13591768,
+      "adultZeroHome": 235007,
+      "adultZeroWithFamilyCash": 7434,
+      "adultZeroAlone": 111094,
+      "adultBecameZero": 21266,
+      "adultRecovered": 43220,
+      "adultStillZero": 221175,
+      "adultZeroBeforeSpending": 15060,
+      "adultZeroAfterSpending": 227381,
+      "adultZeroWithNetWage": 14303
     },
     {
       "city": 7,
@@ -417,7 +633,16 @@
       "support": 268508,
       "pension": 332802,
       "benefit": 60176,
-      "spent": 4409701
+      "spent": 4409701,
+      "adultZeroHome": 98793,
+      "adultZeroWithFamilyCash": 4067,
+      "adultZeroAlone": 35088,
+      "adultBecameZero": 17778,
+      "adultRecovered": 24935,
+      "adultStillZero": 85082,
+      "adultZeroBeforeSpending": 7097,
+      "adultZeroAfterSpending": 95763,
+      "adultZeroWithNetWage": 10618
     },
     {
       "city": 8,
@@ -434,7 +659,16 @@
       "support": 222260,
       "pension": 277704,
       "benefit": 48054,
-      "spent": 4020628
+      "spent": 4020628,
+      "adultZeroHome": 70422,
+      "adultZeroWithFamilyCash": 2993,
+      "adultZeroAlone": 26187,
+      "adultBecameZero": 10115,
+      "adultRecovered": 10809,
+      "adultStillZero": 63300,
+      "adultZeroBeforeSpending": 4872,
+      "adultZeroAfterSpending": 68543,
+      "adultZeroWithNetWage": 7318
     },
     {
       "city": 9,
@@ -451,7 +685,16 @@
       "support": 136510,
       "pension": 151626,
       "benefit": 30872,
-      "spent": 2241456
+      "spent": 2241456,
+      "adultZeroHome": 47523,
+      "adultZeroWithFamilyCash": 2416,
+      "adultZeroAlone": 16876,
+      "adultBecameZero": 8374,
+      "adultRecovered": 11588,
+      "adultStillZero": 41565,
+      "adultZeroBeforeSpending": 3232,
+      "adultZeroAfterSpending": 46707,
+      "adultZeroWithNetWage": 5986
     },
     {
       "city": 10,
@@ -468,7 +711,16 @@
       "support": 79333,
       "pension": 124386,
       "benefit": 24170,
-      "spent": 1646803
+      "spent": 1646803,
+      "adultZeroHome": 39834,
+      "adultZeroWithFamilyCash": 2650,
+      "adultZeroAlone": 14228,
+      "adultBecameZero": 8267,
+      "adultRecovered": 7567,
+      "adultStillZero": 34217,
+      "adultZeroBeforeSpending": 4837,
+      "adultZeroAfterSpending": 37647,
+      "adultZeroWithNetWage": 4600
     },
     {
       "city": 11,
@@ -485,7 +737,16 @@
       "support": 39469,
       "pension": 52962,
       "benefit": 12040,
-      "spent": 716814
+      "spent": 716814,
+      "adultZeroHome": 18247,
+      "adultZeroWithFamilyCash": 1243,
+      "adultZeroAlone": 5971,
+      "adultBecameZero": 3799,
+      "adultRecovered": 3682,
+      "adultStillZero": 15691,
+      "adultZeroBeforeSpending": 2011,
+      "adultZeroAfterSpending": 17479,
+      "adultZeroWithNetWage": 2296
     },
     {
       "city": 27,
@@ -502,7 +763,16 @@
       "support": 542697,
       "pension": 630072,
       "benefit": 103392,
-      "spent": 8587609
+      "spent": 8587609,
+      "adultZeroHome": 161583,
+      "adultZeroWithFamilyCash": 4370,
+      "adultZeroAlone": 68224,
+      "adultBecameZero": 17911,
+      "adultRecovered": 39407,
+      "adultStillZero": 148042,
+      "adultZeroBeforeSpending": 9348,
+      "adultZeroAfterSpending": 156605,
+      "adultZeroWithNetWage": 13932
     },
     {
       "city": 28,
@@ -519,7 +789,16 @@
       "support": 272468,
       "pension": 311988,
       "benefit": 56676,
-      "spent": 4484787
+      "spent": 4484787,
+      "adultZeroHome": 83246,
+      "adultZeroWithFamilyCash": 2537,
+      "adultZeroAlone": 32697,
+      "adultBecameZero": 11844,
+      "adultRecovered": 13277,
+      "adultStillZero": 73939,
+      "adultZeroBeforeSpending": 4693,
+      "adultZeroAfterSpending": 81090,
+      "adultZeroWithNetWage": 8525
     },
     {
       "city": 29,
@@ -536,7 +815,16 @@
       "support": 211141,
       "pension": 257868,
       "benefit": 44800,
-      "spent": 3815269
+      "spent": 3815269,
+      "adultZeroHome": 74058,
+      "adultZeroWithFamilyCash": 3834,
+      "adultZeroAlone": 25929,
+      "adultBecameZero": 11476,
+      "adultRecovered": 17516,
+      "adultStillZero": 66416,
+      "adultZeroBeforeSpending": 5098,
+      "adultZeroAfterSpending": 72794,
+      "adultZeroWithNetWage": 8494
     },
     {
       "city": 30,
@@ -553,7 +841,16 @@
       "support": 85759,
       "pension": 138144,
       "benefit": 26840,
-      "spent": 1816674
+      "spent": 1816674,
+      "adultZeroHome": 44513,
+      "adultZeroWithFamilyCash": 3369,
+      "adultZeroAlone": 16282,
+      "adultBecameZero": 8872,
+      "adultRecovered": 8736,
+      "adultStillZero": 39010,
+      "adultZeroBeforeSpending": 5864,
+      "adultZeroAfterSpending": 42018,
+      "adultZeroWithNetWage": 4919
     },
     {
       "city": 31,
@@ -570,7 +867,16 @@
       "support": 62799,
       "pension": 118482,
       "benefit": 22362,
-      "spent": 1615481
+      "spent": 1615481,
+      "adultZeroHome": 39920,
+      "adultZeroWithFamilyCash": 3361,
+      "adultZeroAlone": 12894,
+      "adultBecameZero": 7846,
+      "adultRecovered": 8918,
+      "adultStillZero": 35435,
+      "adultZeroBeforeSpending": 5135,
+      "adultZeroAfterSpending": 38146,
+      "adultZeroWithNetWage": 5089
     },
     {
       "city": 32,
@@ -587,7 +893,16 @@
       "support": 32491,
       "pension": 46680,
       "benefit": 10428,
-      "spent": 649762
+      "spent": 649762,
+      "adultZeroHome": 15122,
+      "adultZeroWithFamilyCash": 868,
+      "adultZeroAlone": 5288,
+      "adultBecameZero": 3032,
+      "adultRecovered": 2759,
+      "adultStillZero": 12958,
+      "adultZeroBeforeSpending": 1450,
+      "adultZeroAfterSpending": 14540,
+      "adultZeroWithNetWage": 1963
     },
     {
       "city": 22,
@@ -604,7 +919,16 @@
       "support": 689304,
       "pension": 894318,
       "benefit": 139920,
-      "spent": 11547181
+      "spent": 11547181,
+      "adultZeroHome": 208059,
+      "adultZeroWithFamilyCash": 7232,
+      "adultZeroAlone": 92426,
+      "adultBecameZero": 20195,
+      "adultRecovered": 39707,
+      "adultStillZero": 195096,
+      "adultZeroBeforeSpending": 14649,
+      "adultZeroAfterSpending": 200642,
+      "adultZeroWithNetWage": 14431
     },
     {
       "city": 23,
@@ -621,7 +945,16 @@
       "support": 169214,
       "pension": 253158,
       "benefit": 47394,
-      "spent": 3390052
+      "spent": 3390052,
+      "adultZeroHome": 73194,
+      "adultZeroWithFamilyCash": 3844,
+      "adultZeroAlone": 28484,
+      "adultBecameZero": 11099,
+      "adultRecovered": 17503,
+      "adultStillZero": 65939,
+      "adultZeroBeforeSpending": 7398,
+      "adultZeroAfterSpending": 69640,
+      "adultZeroWithNetWage": 7445
     },
     {
       "city": 24,
@@ -638,7 +971,16 @@
       "support": 53177,
       "pension": 146682,
       "benefit": 25296,
-      "spent": 2047327
+      "spent": 2047327,
+      "adultZeroHome": 44177,
+      "adultZeroWithFamilyCash": 3372,
+      "adultZeroAlone": 16805,
+      "adultBecameZero": 6951,
+      "adultRecovered": 7798,
+      "adultStillZero": 40598,
+      "adultZeroBeforeSpending": 6975,
+      "adultZeroAfterSpending": 40574,
+      "adultZeroWithNetWage": 4679
     },
     {
       "city": 25,
@@ -655,7 +997,16 @@
       "support": 59048,
       "pension": 125838,
       "benefit": 23486,
-      "spent": 1784268
+      "spent": 1784268,
+      "adultZeroHome": 41559,
+      "adultZeroWithFamilyCash": 3314,
+      "adultZeroAlone": 14776,
+      "adultBecameZero": 9575,
+      "adultRecovered": 7933,
+      "adultStillZero": 35298,
+      "adultZeroBeforeSpending": 5800,
+      "adultZeroAfterSpending": 39073,
+      "adultZeroWithNetWage": 5181
     },
     {
       "city": 26,
@@ -672,7 +1023,16 @@
       "support": 26547,
       "pension": 47448,
       "benefit": 9532,
-      "spent": 617905
+      "spent": 617905,
+      "adultZeroHome": 16340,
+      "adultZeroWithFamilyCash": 1223,
+      "adultZeroAlone": 5716,
+      "adultBecameZero": 3672,
+      "adultRecovered": 2831,
+      "adultStillZero": 13891,
+      "adultZeroBeforeSpending": 2108,
+      "adultZeroAfterSpending": 15455,
+      "adultZeroWithNetWage": 2019
     },
     {
       "city": 12,
@@ -689,7 +1049,16 @@
       "support": 498174,
       "pension": 662790,
       "benefit": 104718,
-      "spent": 9651669
+      "spent": 9651669,
+      "adultZeroHome": 150335,
+      "adultZeroWithFamilyCash": 4975,
+      "adultZeroAlone": 60325,
+      "adultBecameZero": 16801,
+      "adultRecovered": 17223,
+      "adultStillZero": 138509,
+      "adultZeroBeforeSpending": 9927,
+      "adultZeroAfterSpending": 145383,
+      "adultZeroWithNetWage": 12713
     },
     {
       "city": 13,
@@ -706,7 +1075,16 @@
       "support": 179121,
       "pension": 224508,
       "benefit": 41554,
-      "spent": 3284414
+      "spent": 3284414,
+      "adultZeroHome": 68459,
+      "adultZeroWithFamilyCash": 4024,
+      "adultZeroAlone": 23982,
+      "adultBecameZero": 11180,
+      "adultRecovered": 15622,
+      "adultStillZero": 61303,
+      "adultZeroBeforeSpending": 5908,
+      "adultZeroAfterSpending": 66575,
+      "adultZeroWithNetWage": 8164
     },
     {
       "city": 14,
@@ -723,7 +1101,16 @@
       "support": 85630,
       "pension": 132396,
       "benefit": 26470,
-      "spent": 1708116
+      "spent": 1708116,
+      "adultZeroHome": 38459,
+      "adultZeroWithFamilyCash": 2371,
+      "adultZeroAlone": 14362,
+      "adultBecameZero": 7114,
+      "adultRecovered": 8409,
+      "adultStillZero": 33716,
+      "adultZeroBeforeSpending": 4413,
+      "adultZeroAfterSpending": 36417,
+      "adultZeroWithNetWage": 3991
     },
     {
       "city": 15,
@@ -740,7 +1127,16 @@
       "support": 47648,
       "pension": 106500,
       "benefit": 18460,
-      "spent": 1453849
+      "spent": 1453849,
+      "adultZeroHome": 36283,
+      "adultZeroWithFamilyCash": 2536,
+      "adultZeroAlone": 11573,
+      "adultBecameZero": 6982,
+      "adultRecovered": 6738,
+      "adultStillZero": 31837,
+      "adultZeroBeforeSpending": 4808,
+      "adultZeroAfterSpending": 34011,
+      "adultZeroWithNetWage": 5099
     },
     {
       "city": 16,
@@ -757,7 +1153,16 @@
       "support": 26973,
       "pension": 39414,
       "benefit": 8666,
-      "spent": 562371
+      "spent": 562371,
+      "adultZeroHome": 13961,
+      "adultZeroWithFamilyCash": 995,
+      "adultZeroAlone": 4439,
+      "adultBecameZero": 2761,
+      "adultRecovered": 2465,
+      "adultStillZero": 12195,
+      "adultZeroBeforeSpending": 1564,
+      "adultZeroAfterSpending": 13392,
+      "adultZeroWithNetWage": 1916
     },
     {
       "city": 37,
@@ -774,7 +1179,16 @@
       "support": 283222,
       "pension": 396708,
       "benefit": 67720,
-      "spent": 5920549
+      "spent": 5920549,
+      "adultZeroHome": 106804,
+      "adultZeroWithFamilyCash": 5376,
+      "adultZeroAlone": 37353,
+      "adultBecameZero": 13843,
+      "adultRecovered": 22757,
+      "adultStillZero": 98337,
+      "adultZeroBeforeSpending": 8797,
+      "adultZeroAfterSpending": 103383,
+      "adultZeroWithNetWage": 11584
     },
     {
       "city": 38,
@@ -791,7 +1205,16 @@
       "support": 153742,
       "pension": 179430,
       "benefit": 34308,
-      "spent": 2286792
+      "spent": 2286792,
+      "adultZeroHome": 49462,
+      "adultZeroWithFamilyCash": 2181,
+      "adultZeroAlone": 18882,
+      "adultBecameZero": 7631,
+      "adultRecovered": 12823,
+      "adultStillZero": 44012,
+      "adultZeroBeforeSpending": 3490,
+      "adultZeroAfterSpending": 48153,
+      "adultZeroWithNetWage": 4669
     },
     {
       "city": 39,
@@ -808,7 +1231,16 @@
       "support": 61893,
       "pension": 106206,
       "benefit": 20328,
-      "spent": 1463325
+      "spent": 1463325,
+      "adultZeroHome": 36668,
+      "adultZeroWithFamilyCash": 2735,
+      "adultZeroAlone": 12605,
+      "adultBecameZero": 8047,
+      "adultRecovered": 7651,
+      "adultStillZero": 31356,
+      "adultZeroBeforeSpending": 4490,
+      "adultZeroAfterSpending": 34913,
+      "adultZeroWithNetWage": 4745
     },
     {
       "city": 40,
@@ -825,7 +1257,16 @@
       "support": 41277,
       "pension": 85248,
       "benefit": 16070,
-      "spent": 1212048
+      "spent": 1212048,
+      "adultZeroHome": 26985,
+      "adultZeroWithFamilyCash": 2046,
+      "adultZeroAlone": 9082,
+      "adultBecameZero": 5452,
+      "adultRecovered": 4935,
+      "adultStillZero": 23579,
+      "adultZeroBeforeSpending": 3713,
+      "adultZeroAfterSpending": 25318,
+      "adultZeroWithNetWage": 3321
     },
     {
       "city": 41,
@@ -842,7 +1283,16 @@
       "support": 24904,
       "pension": 33684,
       "benefit": 7358,
-      "spent": 472061
+      "spent": 472061,
+      "adultZeroHome": 11404,
+      "adultZeroWithFamilyCash": 838,
+      "adultZeroAlone": 3627,
+      "adultBecameZero": 2061,
+      "adultRecovered": 2647,
+      "adultStillZero": 10181,
+      "adultZeroBeforeSpending": 1277,
+      "adultZeroAfterSpending": 10965,
+      "adultZeroWithNetWage": 1520
     },
     {
       "city": 1,
@@ -859,7 +1309,16 @@
       "support": 243461,
       "pension": 363222,
       "benefit": 65112,
-      "spent": 5233607
+      "spent": 5233607,
+      "adultZeroHome": 107827,
+      "adultZeroWithFamilyCash": 6692,
+      "adultZeroAlone": 33988,
+      "adultBecameZero": 16660,
+      "adultRecovered": 30037,
+      "adultStillZero": 97859,
+      "adultZeroBeforeSpending": 11290,
+      "adultZeroAfterSpending": 103229,
+      "adultZeroWithNetWage": 13869
     },
     {
       "city": 2,
@@ -876,7 +1335,16 @@
       "support": 240017,
       "pension": 320034,
       "benefit": 57212,
-      "spent": 4114213
+      "spent": 4114213,
+      "adultZeroHome": 86196,
+      "adultZeroWithFamilyCash": 4241,
+      "adultZeroAlone": 32166,
+      "adultBecameZero": 12518,
+      "adultRecovered": 20124,
+      "adultStillZero": 77919,
+      "adultZeroBeforeSpending": 7555,
+      "adultZeroAfterSpending": 82882,
+      "adultZeroWithNetWage": 7913
     },
     {
       "city": 3,
@@ -893,7 +1361,16 @@
       "support": 70550,
       "pension": 151926,
       "benefit": 26930,
-      "spent": 2086248
+      "spent": 2086248,
+      "adultZeroHome": 52032,
+      "adultZeroWithFamilyCash": 4167,
+      "adultZeroAlone": 18297,
+      "adultBecameZero": 10798,
+      "adultRecovered": 10206,
+      "adultStillZero": 45401,
+      "adultZeroBeforeSpending": 7088,
+      "adultZeroAfterSpending": 49111,
+      "adultZeroWithNetWage": 6851
     },
     {
       "city": 4,
@@ -910,7 +1387,16 @@
       "support": 52497,
       "pension": 138846,
       "benefit": 23110,
-      "spent": 1956525
+      "spent": 1956525,
+      "adultZeroHome": 41429,
+      "adultZeroWithFamilyCash": 3205,
+      "adultZeroAlone": 16127,
+      "adultBecameZero": 7766,
+      "adultRecovered": 7279,
+      "adultStillZero": 36868,
+      "adultZeroBeforeSpending": 6264,
+      "adultZeroAfterSpending": 38370,
+      "adultZeroWithNetWage": 4354
     },
     {
       "city": 5,
@@ -927,7 +1413,16 @@
       "support": 48132,
       "pension": 52932,
       "benefit": 12148,
-      "spent": 764957
+      "spent": 764957,
+      "adultZeroHome": 18221,
+      "adultZeroWithFamilyCash": 1247,
+      "adultZeroAlone": 5194,
+      "adultBecameZero": 3732,
+      "adultRecovered": 4864,
+      "adultStillZero": 15736,
+      "adultZeroBeforeSpending": 1529,
+      "adultZeroAfterSpending": 17939,
+      "adultZeroWithNetWage": 2691
     },
     {
       "city": 0,
@@ -944,7 +1439,16 @@
       "support": 1523781,
       "pension": 1993800,
       "benefit": 317048,
-      "spent": 29076023
+      "spent": 29076023,
+      "adultZeroHome": 438973,
+      "adultZeroWithFamilyCash": 13010,
+      "adultZeroAlone": 174107,
+      "adultBecameZero": 47028,
+      "adultRecovered": 51141,
+      "adultStillZero": 404955,
+      "adultZeroBeforeSpending": 25439,
+      "adultZeroAfterSpending": 426544,
+      "adultZeroWithNetWage": 36031
     },
     {
       "city": 58,
@@ -961,7 +1465,16 @@
       "support": 378721,
       "pension": 497592,
       "benefit": 77644,
-      "spent": 6487271
+      "spent": 6487271,
+      "adultZeroHome": 114658,
+      "adultZeroWithFamilyCash": 4065,
+      "adultZeroAlone": 49201,
+      "adultBecameZero": 12434,
+      "adultRecovered": 21062,
+      "adultStillZero": 106289,
+      "adultZeroBeforeSpending": 8387,
+      "adultZeroAfterSpending": 110336,
+      "adultZeroWithNetWage": 8738
     },
     {
       "city": 59,
@@ -978,7 +1491,16 @@
       "support": 154655,
       "pension": 187002,
       "benefit": 35644,
-      "spent": 2486017
+      "spent": 2486017,
+      "adultZeroHome": 56261,
+      "adultZeroWithFamilyCash": 2637,
+      "adultZeroAlone": 19825,
+      "adultBecameZero": 9402,
+      "adultRecovered": 13632,
+      "adultStillZero": 49496,
+      "adultZeroBeforeSpending": 4151,
+      "adultZeroAfterSpending": 54747,
+      "adultZeroWithNetWage": 6142
     },
     {
       "city": 60,
@@ -995,7 +1517,16 @@
       "support": 50340,
       "pension": 112824,
       "benefit": 20032,
-      "spent": 1582691
+      "spent": 1582691,
+      "adultZeroHome": 35044,
+      "adultZeroWithFamilyCash": 2351,
+      "adultZeroAlone": 12884,
+      "adultBecameZero": 5905,
+      "adultRecovered": 5889,
+      "adultStillZero": 31490,
+      "adultZeroBeforeSpending": 4767,
+      "adultZeroAfterSpending": 32628,
+      "adultZeroWithNetWage": 4063
     },
     {
       "city": 61,
@@ -1012,7 +1543,16 @@
       "support": 43108,
       "pension": 92508,
       "benefit": 17840,
-      "spent": 1322678
+      "spent": 1322678,
+      "adultZeroHome": 30236,
+      "adultZeroWithFamilyCash": 2404,
+      "adultZeroAlone": 10556,
+      "adultBecameZero": 5529,
+      "adultRecovered": 5358,
+      "adultStillZero": 27111,
+      "adultZeroBeforeSpending": 4218,
+      "adultZeroAfterSpending": 28422,
+      "adultZeroWithNetWage": 3693
     },
     {
       "city": 62,
@@ -1029,7 +1569,16 @@
       "support": 23678,
       "pension": 47118,
       "benefit": 8776,
-      "spent": 648097
+      "spent": 648097,
+      "adultZeroHome": 15925,
+      "adultZeroWithFamilyCash": 1061,
+      "adultZeroAlone": 5416,
+      "adultBecameZero": 3410,
+      "adultRecovered": 2640,
+      "adultStillZero": 13576,
+      "adultZeroBeforeSpending": 2095,
+      "adultZeroAfterSpending": 14891,
+      "adultZeroWithNetWage": 2158
     },
     {
       "city": 47,
@@ -1046,7 +1595,16 @@
       "support": 422419,
       "pension": 563016,
       "benefit": 93210,
-      "spent": 7658599
+      "spent": 7658599,
+      "adultZeroHome": 142658,
+      "adultZeroWithFamilyCash": 5228,
+      "adultZeroAlone": 53230,
+      "adultBecameZero": 16535,
+      "adultRecovered": 39573,
+      "adultStillZero": 131351,
+      "adultZeroBeforeSpending": 10177,
+      "adultZeroAfterSpending": 137709,
+      "adultZeroWithNetWage": 12910
     },
     {
       "city": 48,
@@ -1063,7 +1621,16 @@
       "support": 153272,
       "pension": 214188,
       "benefit": 40880,
-      "spent": 3015604
+      "spent": 3015604,
+      "adultZeroHome": 54869,
+      "adultZeroWithFamilyCash": 2131,
+      "adultZeroAlone": 22397,
+      "adultBecameZero": 7266,
+      "adultRecovered": 7705,
+      "adultStillZero": 49734,
+      "adultZeroBeforeSpending": 4318,
+      "adultZeroAfterSpending": 52682,
+      "adultZeroWithNetWage": 4889
     },
     {
       "city": 49,
@@ -1080,7 +1647,16 @@
       "support": 68239,
       "pension": 117786,
       "benefit": 22680,
-      "spent": 1706320
+      "spent": 1706320,
+      "adultZeroHome": 39875,
+      "adultZeroWithFamilyCash": 2789,
+      "adultZeroAlone": 12798,
+      "adultBecameZero": 7098,
+      "adultRecovered": 7549,
+      "adultStillZero": 35566,
+      "adultZeroBeforeSpending": 4881,
+      "adultZeroAfterSpending": 37783,
+      "adultZeroWithNetWage": 5536
     },
     {
       "city": 50,
@@ -1097,7 +1673,16 @@
       "support": 39868,
       "pension": 100992,
       "benefit": 16808,
-      "spent": 1348502
+      "spent": 1348502,
+      "adultZeroHome": 32282,
+      "adultZeroWithFamilyCash": 2399,
+      "adultZeroAlone": 11371,
+      "adultBecameZero": 5648,
+      "adultRecovered": 5869,
+      "adultStillZero": 29033,
+      "adultZeroBeforeSpending": 4623,
+      "adultZeroAfterSpending": 30058,
+      "adultZeroWithNetWage": 3975
     },
     {
       "city": 51,
@@ -1114,7 +1699,16 @@
       "support": 17151,
       "pension": 39510,
       "benefit": 8118,
-      "spent": 539460
+      "spent": 539460,
+      "adultZeroHome": 14165,
+      "adultZeroWithFamilyCash": 1217,
+      "adultZeroAlone": 4585,
+      "adultBecameZero": 3338,
+      "adultRecovered": 2781,
+      "adultStillZero": 12044,
+      "adultZeroBeforeSpending": 2194,
+      "adultZeroAfterSpending": 13188,
+      "adultZeroWithNetWage": 1951
     },
     {
       "city": 17,
@@ -1131,7 +1725,16 @@
       "support": 373812,
       "pension": 500034,
       "benefit": 81128,
-      "spent": 7439514
+      "spent": 7439514,
+      "adultZeroHome": 133676,
+      "adultZeroWithFamilyCash": 6226,
+      "adultZeroAlone": 52513,
+      "adultBecameZero": 18159,
+      "adultRecovered": 25352,
+      "adultStillZero": 121743,
+      "adultZeroBeforeSpending": 10838,
+      "adultZeroAfterSpending": 129064,
+      "adultZeroWithNetWage": 13838
     },
     {
       "city": 18,
@@ -1148,7 +1751,16 @@
       "support": 164869,
       "pension": 191436,
       "benefit": 35934,
-      "spent": 2471841
+      "spent": 2471841,
+      "adultZeroHome": 53073,
+      "adultZeroWithFamilyCash": 1959,
+      "adultZeroAlone": 19365,
+      "adultBecameZero": 7549,
+      "adultRecovered": 12885,
+      "adultStillZero": 47483,
+      "adultZeroBeforeSpending": 3328,
+      "adultZeroAfterSpending": 51704,
+      "adultZeroWithNetWage": 5338
     },
     {
       "city": 19,
@@ -1165,7 +1777,16 @@
       "support": 63400,
       "pension": 111864,
       "benefit": 20048,
-      "spent": 1544823
+      "spent": 1544823,
+      "adultZeroHome": 37064,
+      "adultZeroWithFamilyCash": 2600,
+      "adultZeroAlone": 12343,
+      "adultBecameZero": 6852,
+      "adultRecovered": 7527,
+      "adultStillZero": 32812,
+      "adultZeroBeforeSpending": 4207,
+      "adultZeroAfterSpending": 35457,
+      "adultZeroWithNetWage": 4828
     },
     {
       "city": 20,
@@ -1182,7 +1803,16 @@
       "support": 34148,
       "pension": 93306,
       "benefit": 15210,
-      "spent": 1318016
+      "spent": 1318016,
+      "adultZeroHome": 27946,
+      "adultZeroWithFamilyCash": 2072,
+      "adultZeroAlone": 9510,
+      "adultBecameZero": 4118,
+      "adultRecovered": 4828,
+      "adultStillZero": 25900,
+      "adultZeroBeforeSpending": 4473,
+      "adultZeroAfterSpending": 25545,
+      "adultZeroWithNetWage": 3478
     },
     {
       "city": 21,
@@ -1199,7 +1829,16 @@
       "support": 29976,
       "pension": 33084,
       "benefit": 7770,
-      "spent": 469861
+      "spent": 469861,
+      "adultZeroHome": 11731,
+      "adultZeroWithFamilyCash": 869,
+      "adultZeroAlone": 3934,
+      "adultBecameZero": 2170,
+      "adultRecovered": 2667,
+      "adultStillZero": 10430,
+      "adultZeroBeforeSpending": 1040,
+      "adultZeroAfterSpending": 11560,
+      "adultZeroWithNetWage": 1529
     }
   ]
 }

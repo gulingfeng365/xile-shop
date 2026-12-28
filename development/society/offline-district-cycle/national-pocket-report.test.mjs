@@ -40,3 +40,23 @@ test('normal household reader and independent district ledger agree before and a
   if(day===1)assert.equal(result.resting.zeroOpen,0);
  }
 });
+
+test('zero after buying, no starting funds and a personal zero in a solvent household differ',()=>{
+ const row=()=>new Proxy({},{get:(o,k)=>o[k]??0});
+ const table={worked:row(),resting:row(),minor:row()};
+ const resting=(openingPocket,pocket)=>({ageGroup:'workingAge',absence:'rest',paidShifts:0,earned:0,
+  openingPocket,pocket,personal:{gross:0,deduction:0,net:0,pension:0,support:0,benefit:0,spent:openingPocket-pocket}});
+ const paid={...resting(0,0),worked:true,job:{pay:10},paidShifts:1,absence:null,earned:10,
+  personal:{gross:10,deduction:1,net:9,pension:0,support:0,benefit:0,spent:9}};
+ collectHome(table,{members:[paid],closingCash:0,earned:10,receipt:{openingCash:0,spent:9}});
+ collectHome(table,{members:[resting(0,0),resting(8,6)],closingCash:6,earned:0,receipt:{openingCash:8,spent:2}});
+ collectHome(table,{members:[resting(9,0)],closingCash:0,earned:0,receipt:{openingCash:9,spent:9}});
+ assert.equal(table.worked.adultZeroWithNetWage,1);
+ assert.equal(table.worked.adultZeroAfterSpending,1);
+ assert.equal(table.worked.adultStillZero,1);
+ assert.equal(table.resting.adultZeroBeforeSpending,1);
+ assert.equal(table.resting.adultZeroAfterSpending,1);
+ assert.equal(table.resting.adultZeroWithFamilyCash,1);
+ assert.equal(table.resting.adultZeroHome,1);
+ assert.equal(table.resting.adultBecameZero,1);
+});
