@@ -107,3 +107,9 @@ G4 宏观经济周期 · Codex（本对话唯一执行者） · v1.0.0 · `feat/
 - 接续 `0c25f0e7`。直接核对波兰社保局 ZUS、税务部门及家庭部[公开规则](fixtures/pl-household.json)。`node src/household-table.mjs` 生成 [63 市到手与家庭负担表](evidence/pl-household.md)。普通本地劳动合同口径下，税前 4,806 与 7,574.76 的月度到手示例为 3,605.85 与 5,494.00。保留原联合模型的简化假设作对照。波兰规则仅作敏感性分析，本组未设定游戏税率或补贴。
 - `node --test --test-isolation=none test/pl-household.test.mjs` 3/3。复算 37,800 个城市月份样例。喜乐城最低薪单亲租户不得待遇时缺 1,027.56，假设获批 800 后仍缺 227.56。其余 62 城该基期案例余额非负。十年同类 7,560 个样本，负结余分别为 48 和 7。未将价格负担直接等同于缺餐、贫困率或无工作。
 - 下一步交付默认关闭的统计入口与权限、字段登记及隔离页回退。
+
+## 只读接入 · 原统计接口
+
+- 接续 `92f09c47`。新增 [manifest.json](manifest.json) 及 Worker 只读入口 `src/index.mjs`。开关 `xl5_macro_enabled` 默认关闭，仅布尔 true 生效。未授权、版本回退、源缺失、撤权、世界视图改变时不附加数据。统计页只可由原站长会话查看。临时世界只返回标记 test 的 preview。公开需要已批准的全国活动汇总、独立授权摘要、同一世界代次及可核实回执，不自动发布。
+- 原 `CITY_NATIONAL=1 node --test --test-isolation=none ../../society/world63-statistics-runtime.test.mjs` 7/7。本组 `node --test --test-isolation=none test/{revisions,observations,service}.test.mjs` 12/12。复用 R849 原所有者路由与其内存测试库，仅调用查询，接入前后总写次数一致。原样本 7 日工资 12 元及累计利润 25 元保持各自期间，不转换为月度 GDP。初次装配因导入地图早于全国模式设置报错，已改为先设测试环境后加载原入口。
+- 下一步在临时副本挂载原经济页，验证桌面、窄屏、空数据、无权限、异常后恢复和关闭回退。官方月结源及公开授权均未启用。

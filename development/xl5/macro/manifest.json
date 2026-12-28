@@ -1,0 +1,64 @@
+{
+  "id": "XL5-MACRO",
+  "version": "1.0.0",
+  "specification": "6ba9808638980c0008b0d4795fc233674342131d",
+  "group": "G4",
+  "base": "0abfc853401852de72573c7d3e76a9830b92e421",
+  "entry": "./src/index.mjs",
+  "runtime": {
+    "read": "ES modules, structuredClone and Web Crypto; Cloudflare Worker compatible",
+    "offline": "Node 24.22.3, Git objects of PR #26, no bindings"
+  },
+  "load": "import {createMacro} from './src/index.mjs'; inject host and territories on the server",
+  "inputs": [
+    {
+      "name": "world63-statistics-v1",
+      "access": "original statisticsOwner only",
+      "unit": "major-v1"
+    },
+    {
+      "name": "statistics.settled-month",
+      "schemaVersion": 1,
+      "source": "statistics.settlements",
+      "access": "injected authoritative reader",
+      "unit": "cent-v2"
+    },
+    {
+      "name": "statistics.withdrawn",
+      "schemaVersion": 1,
+      "source": "statistics.settlements",
+      "access": "injected authoritative reader"
+    }
+  ],
+  "outputs": [
+    {
+      "name": "macro.period",
+      "schemaVersion": 1,
+      "access": "explicit releaseReader and original public aggregate approval",
+      "scope": "activity/federal only, no private IDs; isolated fixtures emit preview only"
+    }
+  ],
+  "permissions": {
+    "statisticsOwner": "read only, same session and snapshot",
+    "releaseReader": "read only, exact approved facts or signed withdrawal",
+    "writes": [],
+    "externalNetwork": false,
+    "automaticPublication": false
+  },
+  "switches": [
+    {
+      "name": "xl5_macro_enabled",
+      "default": false,
+      "enabledValue": true
+    }
+  ],
+  "rollback": "Disable xl5_macro_enabled and discard the scoped reader. R849 HTML/JSON unchanged. Retain locked references and audit under xl5_macro_.",
+  "isolatedScenario": {
+    "entry": "./src/simulation.mjs",
+    "source": "0523f66c4c7d7b49d6604ff8b61d81350c189adb",
+    "worldWrites": false,
+    "unit": "cent-v2",
+    "publicOutput": false
+  },
+  "tests": "node --test --test-concurrency=1 development/xl5/macro/test/*.test.mjs"
+}

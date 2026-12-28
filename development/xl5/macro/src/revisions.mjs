@@ -41,7 +41,7 @@ function validateEvent(e,ref,head,prior){
   shape(e,'schemaVersion worldId epoch source eventId revision worldMs scope visibility kind payload');
   shape(e.scope,'period cohort synthetic');
   insist(e.schemaVersion===1&&same(e,head)&&e.source===ref.source&&e.eventId===ref.eventId&&
-    e.revision===ref.revision&&nat(e.worldMs)&&e.worldMs<=head.worldMs,'event mismatch');
+    e.revision===ref.revision&&nat(e.worldMs)&&e.worldMs>=(head.epochAt??0)&&e.worldMs<=head.worldMs,'event mismatch');
   const {period,cohort,synthetic}=e.scope;
   insist(validMonth(period)&&period<=head.through&&cohorts.includes(cohort)&&synthetic===head.isolated,'snapshot scope');
   insist(['owner','public'].includes(e.visibility)&&(cohort==='activity'||e.visibility==='owner'),'visibility');
@@ -143,5 +143,11 @@ export function revisionReader({head,readRevision,onAlarm=()=>{},validatePayload
       histories.clear();holds.set('recovery',{reason:'restore'});alarm('restore',0);throw e;
     }
   }
-  return {sync,snapshot,checkpoint,restore,acknowledge(){earliest=null}};
+  function advanceHead(next){
+    requireHead(next);
+    insist(!busy&&same(head,next)&&head.isolated===next.isolated&&head.epochAt===next.epochAt&&
+      next.through>=head.through&&next.worldMs>=head.worldMs&&next.worldVersion>=head.worldVersion,'head rollback');
+    head=structuredClone(next);
+  }
+  return {sync,snapshot,checkpoint,restore,advanceHead,acknowledge(){earliest=null}};
 }
