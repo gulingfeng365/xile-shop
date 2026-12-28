@@ -17,9 +17,9 @@ export async function isFormalBusMotionOwned(db,s,authority){
  if(authority!==formalBusHandoffAuthority||!db?.prepare||!T(s?.uid)||!T(s?.cid)||!N(s?.generation)||!T(s?.epochId)||!N(s?.epochAt))return null;
  try{return !!await db.prepare('SELECT 1 FROM world63_bus_formal_handoff_v1 WHERE (uid,cid,generation,epoch_id,epoch_at)=(?,?,?,?,?) AND closed_receipt IS NULL').bind(s.uid,s.cid,s.generation,s.epochId,s.epochAt).first()}catch{return null}
 }
-export function createFormalBusHandoff({env,world,readSnapshot,readFootProof,readMotionContext,authorizeScope,numbers=[6],wall=Date.now},authority){
- if(authority!==formalBusHandoffAuthority||!env?.XILE_DB?.prepare||!world||[readSnapshot,readFootProof,readMotionContext,authorizeScope,wall].some(f=>typeof f!=='function')||!Array.isArray(numbers)||numbers.length!==1||numbers[0]!==6)return null;
- const db=env.XILE_DB,ground=world.busGroundRevision?.()??0,fleet=serverCityFleet({world,db,numbers,readSurface:sceneSurface(readSnapshot)});
+export function createFormalBusHandoff({env,world,readSnapshot,readFootProof,readMotionContext,authorizeScope,numbers=[6],wall=Date.now,buildFleet=serverCityFleet},authority){
+ if(authority!==formalBusHandoffAuthority||!env?.XILE_DB?.prepare||!world||[readSnapshot,readFootProof,readMotionContext,authorizeScope,wall,buildFleet].some(f=>typeof f!=='function')||!Array.isArray(numbers)||numbers.length!==1||numbers[0]!==6)return null;
+ const db=env.XILE_DB,ground=world.busGroundRevision?.()??0,fleet=buildFleet({world,db,numbers,readSurface:sceneSurface(readSnapshot),prepareVerifiedRelease:prepareRelease});
  if(!fleet)return null;
  const work=surveyLine(world,apricotLines[5],new Map());let node;do{node=work.next()}while(!node.done);const table=node.value,first=table?.runs?.[0],platform=first&&table.points.get(first.from);if(!platform||first.r.key!=='apricot-city-v2/6/0')return null;
  const geometry=digest(['apricot-city-v2/verified-frame/1',ground,apricotLines,apricotTiming]);
@@ -37,25 +37,24 @@ export function createFormalBusHandoff({env,world,readSnapshot,readFootProof,rea
   const result=await db.prepare(`INSERT INTO world63_bus_formal_handoff_v1(handoff_id,uid,cid,generation,epoch_id,epoch_at,topology_hash,head_seq,head_receipt,origin_x,origin_y,world_version,world_ms,motion_ms,clock_revision,bus_geometry,created_real_ms) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT DO NOTHING RETURNING handoff_id`).bind(id,...key(again),q.topologyHash,f.receiptRevision,f.receiptId,...f.position,again.expectedVersion,again.clock.worldMs,again.clock.motionMs,again.clock.revision,g,wall()).first();
   return result?{ok:true,replay:false,mode:'bus-owner'}:fail('formal-foot-race');
  }
+ async function prepareRelease({request:req,env:actual,actor:a,held,mode,frameId,surfaceToken,worldMs,motionMs,groundRevision}){
+  if(actual!==env||!['door','recovered'].includes(mode)||!T(frameId)||!T(surfaceToken)||!N(worldMs)||!N(motionMs)||!N(groundRevision)||groundRevision!==ground)return false;
+  const b=await row(a),q=b&&await context(a);if(!q||q.topologyHash!==b.topology_hash||held.geometry_digest!==b.bus_geometry||held.clock_revision!==a.clock.revision)return false;
+  const check=await allowed(req,env),q2=check&&await context(check);
+  if(!same(a,check)||q2?.topologyHash!==b.topology_hash||motionMs>check.clock.motionMs||check.clock.motionMs-motionMs>100||worldMs>check.clock.worldMs)return false;
+  const from=wall(),receipt='bus-arrival:'+held.lease_id,hash=await digest(['formal-bus-exit-v2',b.handoff_id,held.lease_id,mode,frameId,surfaceToken,groundRevision,a.expectedVersion,worldMs,motionMs,held.curb_x,held.curb_y]);
+  const prepared=await db.prepare(`INSERT INTO world63_bus_formal_arrival_v1 VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+ ON CONFLICT(handoff_id) DO UPDATE SET frame_id=excluded.frame_id,surface_token=excluded.surface_token,mode=excluded.mode,ground_revision=excluded.ground_revision,world_version=excluded.world_version,world_ms=excluded.world_ms,motion_ms=excluded.motion_ms,clock_revision=excluded.clock_revision,x=excluded.x,y=excluded.y,payload_hash=excluded.payload_hash,created_real_ms=excluded.created_real_ms,expires_real_ms=excluded.expires_real_ms
+ WHERE world63_bus_formal_arrival_v1.lease_id=excluded.lease_id AND NOT EXISTS(SELECT 1 FROM world63_confirmed_bus_rides r WHERE r.lease_id=excluded.lease_id AND r.delivered_motion_ms IS NOT NULL)
+ RETURNING handoff_id`).bind(b.handoff_id,held.lease_id,frameId,surfaceToken,mode,groundRevision,a.expectedVersion,worldMs,motionMs,a.clock.revision,held.curb_x,held.curb_y,receipt,hash,from,from+1500).first();
+  return !!prepared
+ }
  async function advance(req,a,b){
   const held=await seat(a);if(!held)return fail('not-riding');
   const observed=await fleet.resume(req,env);if(!observed.ok||observed.state!=='awaiting-exit')return observed;
-  const q=await context(a);if(!q||q.topologyHash!==b.topology_hash||held.geometry_digest!==b.bus_geometry||held.clock_revision!==a.clock.revision)return fail('arrival-scope-changed');
-  const frame=await db.prepare(`SELECT f.*,s.token AS surface_token FROM world63_bus_vehicle_frames f JOIN world63_bus_surfaces s ON s.token=json_extract(f.body,'$.surfaceToken')
- WHERE f.world_epoch=? AND f.vehicle_id=? AND f.revision=? AND f.world_version=? AND json_extract(f.body,'$.safe')=1 AND json_extract(f.body,'$.doorOpen')=1
- AND json_extract(f.body,'$.atStop')=? AND json_extract(f.body,'$.cycle')=? AND f.motion_ms>=?`).bind(a.worldEpoch,held.vehicle_id,a.clock.revision,a.expectedVersion,held.to_stop,held.cycle,held.arrival_phase).first();
-  if(!frame||frame.motion_ms>a.clock.motionMs||a.clock.motionMs-frame.motion_ms>100)return fail('actual-arrival-frame-required');
-  const check=await allowed(req,env),q2=check&&await context(check);
-  if(!same(a,check)||q2?.topologyHash!==b.topology_hash)return fail('arrival-scope-changed');
-  const from=wall(),receipt='bus-arrival:'+held.lease_id,hash=await digest(['formal-bus-exit-v1',b.handoff_id,held.lease_id,frame.capture_id,frame.surface_token,a.expectedVersion,frame.world_ms,frame.motion_ms,held.curb_x,held.curb_y]);
-  const prepared=await db.prepare(`INSERT INTO world63_bus_formal_arrival_v1 VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)
- ON CONFLICT(handoff_id) DO UPDATE SET frame_id=excluded.frame_id,surface_token=excluded.surface_token,world_version=excluded.world_version,world_ms=excluded.world_ms,motion_ms=excluded.motion_ms,clock_revision=excluded.clock_revision,x=excluded.x,y=excluded.y,payload_hash=excluded.payload_hash,created_real_ms=excluded.created_real_ms,expires_real_ms=excluded.expires_real_ms
- WHERE world63_bus_formal_arrival_v1.lease_id=excluded.lease_id AND NOT EXISTS(SELECT 1 FROM world63_confirmed_bus_rides r WHERE r.lease_id=excluded.lease_id AND r.delivered_motion_ms IS NOT NULL)
- RETURNING handoff_id`).bind(b.handoff_id,held.lease_id,frame.capture_id,frame.surface_token,a.expectedVersion,frame.world_ms,frame.motion_ms,a.clock.revision,held.curb_x,held.curb_y,receipt,hash,from,from+1500).first();
-  if(!prepared)return fail('arrival-intent-race');
   const done=await fleet.release(req,env);if(!done.ok)return done;
   const closed=await db.prepare('SELECT closed_receipt FROM world63_bus_formal_handoff_v1 WHERE handoff_id=?').bind(b.handoff_id).first();
-  return closed?.closed_receipt===receipt?{ok:true,state:'arrived',stop:done.stop,canonicalArrival:true}:fail('canonical-arrival-unconfirmed');
+  return closed?.closed_receipt==='bus-arrival:'+held.lease_id?{ok:true,state:'arrived',stop:done.stop,canonicalArrival:true,recovered:done.recovered===true}:fail('canonical-arrival-unconfirmed');
  }
  let busy=false;
  async function action(req,actual,intent,cap){
@@ -84,7 +83,17 @@ export function createFormalBusHandoff({env,world,readSnapshot,readFootProof,rea
  async function readMode(req,actual,cap){if(cap!==formalBusHandoffAuthority)return null;try{const a=await allowed(req,actual);return a&&await row(a)?{mode:'bus-owner',canonicalHeadVisible:false}:null}catch{return null}}
  // Private scheduler only; never mount capture to public HTTP.
  async function capture(req,actual,route,cap){if(cap!==formalBusHandoffAuthority||busy)return fail('bus-owner-unavailable');busy=true;try{const a=await allowed(req,actual);return a&&await row(a)?await fleet.capture(req,actual,route):fail('scope-denied')}finally{busy=false}}
- return Object.freeze({action,readMode,capture})
+ // Actual original scheduler observes the real door even if no browser session.
+ async function observeOffline(actual,cap){
+  if(cap!==formalBusHandoffAuthority||busy||actual!==env||actual.WORLD63_FORMAL_ENCOUNTER_ACTIVE!=='owner-approved-formal-encounter-v1')return fail('bus-owner-unavailable');
+  busy=true;try{const scope=JSON.parse(actual.WORLD63_FORMAL_ENCOUNTER_SCOPE),g=await geometry;
+   if(!T(scope?.uid)||!T(scope.cid)||!N(scope.generation)||!T(scope.epochId)||!N(scope.epochAt)||!H(scope.topologyHash)||!T(scope.approvalId))return fail('scope-denied');
+   const bad=await db.prepare(`SELECT 1 FROM world63_confirmed_bus_rides r LEFT JOIN world63_bus_formal_handoff_v1 b ON (b.uid,b.cid,b.generation,b.epoch_id||':'||b.epoch_at)=(r.uid,r.cid,r.generation,r.world_epoch) AND b.closed_receipt IS NULL
+ WHERE r.geometry_digest=? AND r.delivered_motion_ms IS NULL AND (b.handoff_id IS NULL OR (b.uid,b.cid,b.generation,b.epoch_id,b.epoch_at,b.topology_hash)<>(?,?,?,?,?,?)) LIMIT 1`).bind(g,scope.uid,scope.cid,scope.generation,scope.epochId,scope.epochAt,scope.topologyHash).first();
+   if(bad)return fail('scope-denied');return await fleet.observeArrivals(actual)
+  }catch{return fail('observer-unavailable')}finally{busy=false}
+ }
+ return Object.freeze({action,readMode,capture,observeOffline})
 }
 
 export const formalBusHandoffPath='/api/world/world63/society/formal-bus-v1';
