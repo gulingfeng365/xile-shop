@@ -20,3 +20,16 @@ test('action backgrounded, stale reply discarded and visible resumes only GET',a
 test('unconfirmed selection never automatically replays; explicit retry only reads',async()=>{const x=fixture();await x.reply(0,{...pilot('answer'),question:{title:'题目',choices:['甲','乙']}});const act=x.pick('button');act.onclick();act.onclick();assert.equal(JSON.parse(x.calls[1].init.body).selection,'answer-0');await x.reply(1,{},401);x.pick('button').onclick();assert.deepEqual(x.calls.map(r=>r.method),['GET','POST','GET']);await x.reply(2,pilot())});
 test('wrong scope, unpaid or partial response cannot present completion',async()=>{for(const bad of [{...complete,formal:true},{...complete,status:'held'},{...complete,settlements:0},{...complete,intervals:23},{...complete,wallet:0},{...complete,title:'高中'}]){const x=fixture();await x.reply(0,bad);assert.doesNotMatch(x.texts(),/本独立班次完成|已付/);x.pick('button').onclick();await x.reply(1,complete);assert.match(x.texts(),/本独立班次完成/)}});
 test('host revocation or close cancels request and cannot revive disposed mount',async()=>{for(const close of [x=>x.dialog.dispatchEvent(new Event('close')),x=>{x.deactivate();x.p.remove()}]){const x=fixture();const old=x.calls[0];close(x);assert(old.init.signal.aborted);await x.reply(0,pilot());x.hide(true);x.hide(false);assert.equal(x.calls.length,1);assert.doesNotMatch(x.texts(),/职业实训|已付/)}});
+
+import {gateSource} from './compose-world63-g10-vocational-campus.mjs';
+test('default-off, wrong flag, alias, wrong owner and malformed path stay hidden before archived runtime import',async()=>{
+ const gate=runInNewContext(gateSource+'\n({page:campusVocationalPageEnabled,run:runCampusVocational})',{URL,Response,Request});
+ const db={prepare(){},batch(){}},base={SOCIETY:'enabled',WORLD63_OWNER_ROLLOUT:'owner-approved-v1',WORLD63_POP_CAMPUS_TEAM_ACTIVE:'isolated-nonplayer-v1',WORLD63_POP_CAMPUS_TEAM_UID:'owner',POP_CAMPUS_TEAM_4_DB:db,XILE_DB:{prepare(){}},WORLD_CLOCK:{fetch(){}}};
+ const page=new URL('https://example.invalid/open-world?pop-campus-vocational=1'),api=new Request('https://example.invalid/api/world/world63/pop-campus-vocational');
+ let imports=0;const load=()=>{imports++;throw Error('must stay hidden')};
+ for(const bad of [{...base,POP_CAMPUS_TEAM_4_DB:null},{...base,WORLD63_POP_CAMPUS_TEAM_ACTIVE:'off'},{...base,other:db},{...base,XILE_DB:db}]){
+  assert.equal(gate.page(page,bad,'owner'),false);assert.equal((await gate.run(api,bad,()=> 'owner',load)).status,404);
+ }
+ assert.equal(gate.page(page,base,'guest'),false);assert.equal(gate.page(new URL(page+'&pop-pilot=1'),base,'owner'),false);
+ assert.equal((await gate.run(api,base,()=> 'guest',load)).status,404);assert.equal((await gate.run(new Request(api.url+'?campus=4'),base,()=> 'owner',load)).status,404);assert.equal(imports,0);
+});
