@@ -3,7 +3,7 @@ import {interlinedCityBus} from './city2d-interlined-bus.js';
 import {compiledPhysicalBusAt,physicalBusWork,surveyBusBerth} from './city2d-physical-bus.js';
 import {blocker} from './city2d-geometry.js';
 import {transitSize} from './city2d-vehicles.js';
-import {roadVehicleFootprint,streetBusStandingPoint,visibleStreetBusBoarding} from './city2d-traffic.js';
+import {roadVehicleFootprint,streetBusStandingPoint,visibleStreetBusBoarding} from './city2d-traffic.js?v=w63owner2-r350-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-r849-transport-qa-v1';
 
 const near=(spec,x,y,pad)=>x>=spec.bounds.west-pad&&x<=spec.bounds.east+pad&&
  y>=spec.bounds.north-pad&&y<=spec.bounds.south+pad;

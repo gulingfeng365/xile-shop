@@ -8,7 +8,7 @@ import {project as ruralProject} from './city2d-nation.js';
 import {streetInset as ruralStreetInset} from './city2d-grid.js';
 import {createFormalLocalSceneOverlay,formatFormalLocalSceneStatus} from './city2d-formal-local-scene-overlay.js?v=formal-committed-scene-layer-v3';
 import {sameRun,rideGroups,throughTrip,throughCandidates} from './city2d-through-service.js?v=w63owner2-r345';
-import {previousService,previousLines} from './city2d-apricot-previous.js?v=w63owner2-r328-xl32bus507-7ebf1269b533-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34';
+import {previousService,previousLines} from './city2d-apricot-previous.js?v=w63owner2-r328-xl32bus507-7ebf1269b533-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34-r849-transport-qa-v1';
 import {misplacedRailArrival,transitCabinLocation,checkpointRailArrival,confirmedPendingRailArrival,clearPendingRailArrival} from './city2d-rail-resume.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-xl58-railrole-v1';
 import {schools} from './city2d-schools.js?v=w63owner2-r149-pr71';
 import {busFinderIdentity,civicDestination,destinationAccess,rentalDoorAccess,destinationSurveyCells,destinationSearchTerm,searchDestinations,nearbyDestinations,usableDestination,destinationDistanceLabel,unboardedTripCaption,partialTripCaption,unreachableDestinationCaption,resolveSafeDestination,walkShortcutIds,bulkTransitModes} from './city2d-destination-search.js?v=w63owner2-r149-pr71-entry44-d81d0588cce6';
@@ -16,11 +16,11 @@ import {savePlatformWait,takePlatformWait,clearMetroWalk,rememberMetroWalk,resum
 import {createCoastFerry,coastFerryStops,coastFerryWater,coastSea,coastDeck,nearCoastFerry,paintCoastFerry,planCoastAutoTrip,coastBerthVisible,coastArrival,coastAutoBoard} from './city2d-coast-ferry.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8';
 import {apricotBoardingState,stampApricotBoarding,confirmedBusResumePhase,busSeatScope,armBusClockRetry,createBusVisualContinuity} from './city2d-bus-continuation.js?v=w63owner2-r149-pr71-xl32bus507-7ebf1269b533-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34';
 import {regionalGapCityBusSpecs,districtBusNetwork,districtSpokes} from './city2d-city-bus-regional-gap.js?v=w63owner2-r149-pr71';
-import {apricotNetwork} from './city2d-apricot-network.js?v=w63owner2-r357-xl32bus507-7ebf1269b533-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34';
+import {apricotNetwork} from './city2d-apricot-network.js?v=w63owner2-r357-xl32bus507-7ebf1269b533-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34-r849-transport-qa-v1';
 import {apricotLines,apricotMarker} from './city2d-apricot-lines.js?v=w63owner2-r328-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8';
 import {transferRegistry} from './city2d-apricot-transfer.js?v=w63owner2-r328-xl32bus507-7ebf1269b533-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34';
 import {apricotShortBus,apricotShortSpecs} from './city2d-apricot-short-bus.js?v=w63owner2-r149-pr71-xl32bus507-7ebf1269b533-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34';
-import {regionalCityBuses,registerRegionalStops,regionalFirstRelease,regionalSeparatedRelease,interlineDistricts} from './city2d-regional-bus.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34';
+import {regionalCityBuses,registerRegionalStops,regionalFirstRelease,regionalSeparatedRelease,interlineDistricts} from './city2d-regional-bus.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34-r849-transport-qa-v1';
 import {northeastCivicBusSpecs} from './city2d-northeast-civic-bus-specs.js?v=w63owner2-r149-pr71';
 import {southwestCityBusSpecs} from './city2d-city-bus-southwest.js?v=w63owner2-r149-pr71';
 import {southCityBusSpecs} from './city2d-city-bus-south.js?v=w63owner2-r149-pr71';
@@ -45,7 +45,7 @@ import {createPathBudget,UI_PATH_SLICE_MS} from './city2d-path-budget.js?v=w63ow
 import {createGunshotPanic} from './city2d-traffic-panic.js?v=w63owner2-r149-pr71';
 import {applyImpactVitals,createImpactTracker,impactCaption,knockbackPerson,recoverImpactActor,vehiclePersonOverlap,streetImpactIdentity,createStreetImpactContinuity} from './city2d-vehicle-impact.js?v=w63owner2-r149-pr71-street-impact-continuity-v1';
 import {createRobberyMemory,nearbyCarjackTarget,nearbyRobberyTarget,resolveCarjack,resolveRobbery} from './city2d-street-actions.js?v=w63owner2-r149-pr71';
-import {sampleNpcStreetMobility,hijackSeatPose,tramPose,sidewalkSafeFromTraffic,isSpecialStreetShape,npcCarFootprint} from './city2d-npc-street-mobility.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-legacy-street-density-v1';
+import {sampleNpcStreetMobility,hijackSeatPose,tramPose,sidewalkSafeFromTraffic,isSpecialStreetShape,npcCarFootprint} from './city2d-npc-street-mobility.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-legacy-street-density-v1-r849-transport-qa-v1';
 import {applyStreetHit,createStreetCombatState,hitPartAlongShot,raycastStreetHit,streetCombatView,streetWeaponDamage} from './city2d-street-combat.js?v=w63owner2-r149-pr71';
 import {weaponClassOf} from './city2d-gear-catalog.js?v=w63owner2-r149-pr71';
 import {autoNavElapsedSeconds,integrateElapsedSteps} from './city2d-auto-nav-progress.js?v=w63owner2-r149-pr71';
@@ -54,9 +54,9 @@ import {clearDriveHull,sweptDriveGround,easingDriveHull,approachDriveFixture,dri
 import {outdoorFarmTrial,inOutdoorFarmTrial,farmPresenceSite} from './city2d-farm-sites.js?v=w63owner2-r149-pr71';
 import {farmCropStage,drawFarmCrop} from './city2d-farm-visual.js?v=w63owner2-r149-pr71';
 import {saveMetroApproach,takeMetroApproach,saveBusQueue,takeBusQueue,saveWalkIntent,takeWalkIntent,visualReturnMemory,streetReentryStatus,preferLocalPose,originPose} from './city2d-visual-return.js?v=w63owner2-r330-ruralDistrictShardV1-metro261-1d45b321fa39';
-import {drawCameras} from './city2d-road-camera.js?v=w63owner2-r356-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8';
+import {drawCameras} from './city2d-road-camera.js?v=w63owner2-r356-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-r849-transport-qa-v1';
 import {crossing,installation,instruction,vanPosition,departure} from './city2d-junction.js?v=w63owner2-r356-zebra-foot-4d0cf160bec8';
-import {streetDesk} from './city2d-traffic-desk.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8';
+import {streetDesk} from './city2d-traffic-desk.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-r849-transport-qa-v1';
 let dutyOrders=[];
 import {activeAssembly,nearAssembly,marchers,marchPoint,placard,assemblyBounds,attendance} from './city2d-associations.js?v=w63owner2-r149-pr71';
 import {stacks,libraryPanel,libraryFloor,libraryTable,librarySpread,tableReader,paintLibraryReadingBook} from './city2d-reading.js?v=w63owner2-r149-pr71';
@@ -67,7 +67,7 @@ import {workPanel} from './city2d-works.js?v=w63owner2-r149-pr71';
 import {drawStall,closeStall} from './city2d-stalls.js?v=w63owner2-r149-pr71';
 import {coreX,coreY,blockCoords} from './city2d-grid.js?v=w63owner2-r149-pr71';
 import {silverRightStationAt} from './city2d-physical-bus.js?v=w63owner2-r328-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34';
-import {approach,stopPanel,motorway,drive as driveRoad,paintRoad,roadLabel,verifiedRoadMouth,roadMotion,passGate,roadAccount,expressLinks} from './city2d-highway.js?v=road297-toll81c04cfb';
+import {approach,stopPanel,motorway,drive as driveRoad,paintRoad,roadLabel,verifiedRoadMouth,roadMotion,passGate,roadAccount,expressLinks} from './city2d-highway.js?v=road297-toll81c04cfb-r849-transport-qa-v1';
 import {availableTopics,streetInvite} from './city2d-life.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8';
 import {directoryPanel,landmarks} from './city2d-institutions.js?v=w63owner2-r149-pr71';
 import {shopCounter,shopDoorNotice,similarShopDestinations,sunnyMallFloor,sunnyShowcase,showcaseLight,paintSunnyShowcaseLight} from './city2d-enterprise.js?v=w63owner2-r149-pr71-delivery-clock-v1';
@@ -98,7 +98,7 @@ import {upright as stand,screenLift,coversPerson,groundPitch,createDrivingLook} 
 import {sport} from './city2d-sport.js?v=w63owner2-r149-pr71';
 import {camera,rotate,streetBearing,wrap,streetscape,hitFace} from './city2d-orbit.js?v=w63owner2-r340-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-orbitBitmap-390eb59bf059-serviceWall514-920b72a37215';
 import {pickup} from './city2d-escort.js?v=w63owner2-r149-pr71';
-import {streetResponse,streetScene} from './city2d-incident.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8';
+import {streetResponse,streetScene} from './city2d-incident.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-r849-transport-qa-v1';
 import {avenues,rail,express,pavement,railClock} from './city2d-corridors.js?v=w63owner2-r149-pr71';
 import {paintFor,liveryFor,paintNames,specialPermit} from './city2d-fleet.js?v=w63owner2-r149-pr71';
 import {catalog,workingKits} from './city2d-catalog.js?v=w63owner2-r149-pr71';
@@ -114,9 +114,9 @@ import {boulevard,bridgePoint,footbridge,subwayScene} from './city2d-boulevard.j
 import {advanceFootbridge,footbridgeRoute,footbridgeEntryReady} from './city2d-footbridge-nav.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8';
 import {roadDetails,arterialHalf,rampPlan,rampPoint} from './city2d-network.js?v=w63owner2-r149-pr71';
 import {parkingBays,onRoad,followLane,throughLane,drawStreetLight,streetLightPoints} from './city2d-streets.js?v=w63owner2-r149-pr71-zebra-foot-4d0cf160bec8';
-import {models,beams,transitVehicle,tramGroundBody,tramLength} from './city2d-vehicles.js?v=w63owner2-r338';
+import {models,beams,transitVehicle,tramGroundBody,tramLength} from './city2d-vehicles.js?v=w63owner2-r338-r849-transport-qa-v1';
 const manageQueues=junctionTraffic();
-import {occupiedLanding,flows,drawTraffic,visibleStreetBusBoarding,streetBusStandingPoint,ordinaryApproachGuard,responseTraffic,junctionTraffic,roadVehicleFootprint,busOcclusionBounds,pedestrianVehicleBlocked,roadVehicleContact,stationaryRoadOverlap,createRoadClearance,createRoadContactEpisodes,inspectableRoadVehicle} from './city2d-traffic.js?v=w63owner2-r350-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8';
+import {occupiedLanding,flows,drawTraffic,visibleStreetBusBoarding,streetBusStandingPoint,ordinaryApproachGuard,responseTraffic,junctionTraffic,roadVehicleFootprint,busOcclusionBounds,pedestrianVehicleBlocked,roadVehicleContact,stationaryRoadOverlap,createRoadClearance,createRoadContactEpisodes,inspectableRoadVehicle} from './city2d-traffic.js?v=w63owner2-r350-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-r849-transport-qa-v1';
 import {createAmbientMotion,createTransitPriority} from './city2d-ambient-motion.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34';
 import {pocket,renderItem,installCompactMapTools,installWorld63Phone} from './city2d-pocket.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32pack533-b6d4bc03fb4c-g10-direct-gear-hud-v1';
 import {readStickGeometry,stickFromDelta,installStickViewportSync,installCompactMapSpace} from './city2d-map-hud.js?v=w63owner2-r149-pr71-g10-direct-gear-hud-v1-short-stick-clamp-v1';
@@ -127,8 +127,8 @@ import {wards,villages,apartment} from './city2d-atlas.js?v=w63owner2-r149-pr71'
 import {post as workplacePost} from './city2d-service.js?v=w63owner2-r149-pr71';
 import {address,frontage,counters,industries as products,jobAt as workplaceJob} from './city2d-jobs.js?v=w63owner2-r149-pr71';
 import {neighborhood,closeDialog,bindDialogDismiss,closeMapDialogs} from './city2d-online.js?v=w63owner2-r149-pr71-presenceAck-r591v1';
-import {dockLegacyRailConfirmation,cars,colors,lines as transportLines,stops as baseTransportStops,transitPlatformKind,tramPlatformAnchor,transport} from './city2d-transit.js?v=w63owner2-r354-xl32bus507-7ebf1269b533-xl32rail507-54fbdc7d3533-railqueryfix-30fec83c68cd-zebra-foot-4d0cf160bec8-xl32frontage581-bd4dddcc83e0-xl32junction514-6058e30dfe09-districtInfill692-8e069f14-ruralIndependent572v1-ruralFeederTyped595v1-ruralParcelBatch603v1-ruralParcel6504v1-ruralParcel16822v1-ruralDistrictShardV1-ruralLongFeeder10kmV1-ruralVerifiedTownChainV1-xl58-railrole-v1-obliqueCross1340';
-import {connect} from './city2d-society.js?v=w63owner2-r477-pop-lifecycle-host-v2-pop-market-v2-pop-retail-v1-farm-cb3541c9a1-sync-ac19345df8-stock-fe30ede898-xl32bus507-7ebf1269b533-delivery-clock-v1-xl32rail507-54fbdc7d3533-catalog-e880d65296cf-catalog-response-15b835371515-zebra-foot-4d0cf160bec8-xl32pack533-b6d4bc03fb4c-outdoorfarm-964c8762cf8d-formalpop657v3-vehicleWater-80952aa7dd34-legacyregistry667v1-formal-clinic-v1-formal-sanitation-v1-formal-household-5afbbdb25913-vehicleRescue-2b2f26ac8c27-formal600k-admission-v1-vehiclePull-aeaea2a7d9ff-municipal649v2-vehicleHaul-6f5d13d80d7b-vehicleRepair-07b6f42e965f-c38-alias-domain-v1-formal-manufacturing-evidence-v1-formal-manufacturing-lots-v1-formal-batch-freight-v1-public-services707v1-formal-economic-pressure-v1-formal-response-diagnostic-v1-rescueAuto-febf80c1c409-formal-income-v1-formal-workforce-capacity-v1-workforce-guard-v2-physical-sites-v1-clinic-availability-v1-obliqueCross1340';
+import {dockLegacyRailConfirmation,cars,colors,lines as transportLines,stops as baseTransportStops,transitPlatformKind,tramPlatformAnchor,transport} from './city2d-transit.js?v=w63owner2-r354-xl32bus507-7ebf1269b533-xl32rail507-54fbdc7d3533-railqueryfix-30fec83c68cd-zebra-foot-4d0cf160bec8-xl32frontage581-bd4dddcc83e0-xl32junction514-6058e30dfe09-districtInfill692-8e069f14-ruralIndependent572v1-ruralFeederTyped595v1-ruralParcelBatch603v1-ruralParcel6504v1-ruralParcel16822v1-ruralDistrictShardV1-ruralLongFeeder10kmV1-ruralVerifiedTownChainV1-xl58-railrole-v1-obliqueCross1340-r849-transport-qa-v1';
+import {connect} from './city2d-society.js?v=w63owner2-r477-pop-lifecycle-host-v2-pop-market-v2-pop-retail-v1-farm-cb3541c9a1-sync-ac19345df8-stock-fe30ede898-xl32bus507-7ebf1269b533-delivery-clock-v1-xl32rail507-54fbdc7d3533-catalog-e880d65296cf-catalog-response-15b835371515-zebra-foot-4d0cf160bec8-xl32pack533-b6d4bc03fb4c-outdoorfarm-964c8762cf8d-formalpop657v3-vehicleWater-80952aa7dd34-legacyregistry667v1-formal-clinic-v1-formal-sanitation-v1-formal-household-5afbbdb25913-vehicleRescue-2b2f26ac8c27-formal600k-admission-v1-vehiclePull-aeaea2a7d9ff-municipal649v2-vehicleHaul-6f5d13d80d7b-vehicleRepair-07b6f42e965f-c38-alias-domain-v1-formal-manufacturing-evidence-v1-formal-manufacturing-lots-v1-formal-batch-freight-v1-public-services707v1-formal-economic-pressure-v1-formal-response-diagnostic-v1-rescueAuto-febf80c1c409-formal-income-v1-formal-workforce-capacity-v1-workforce-guard-v2-physical-sites-v1-clinic-availability-v1-obliqueCross1340-r849-transport-qa-v1';
 let weather=[],society,development={},companyList=[],streetEvents=[];
 function applyMeetings(){
  if(!world)return;
@@ -171,7 +171,7 @@ import {superWalkPaces,sweepOwnerSteps} from './city2d-super-walk.js?v=w63owner2
 import {observers,speech,incidentSignal} from './city2d-witness.js?v=w63owner2-r149-pr71';
 const witnesses=observers();
 import {outsideCrowd,indoorCrowd,rosterPeople} from './city2d-crowd.js?v=w63owner2-r360-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8';
-import {frontStamp,treeStamp,weatherLayer,reliefPost,streetMeeting,cityBackdrops,figure,upperRoom,motor,animateBlock,raceGate,shelves,fieldPhase,blockArt,lobby,furniture,detentionArt} from '/world63-assets/city2d-art.js?v=w63owner2-r359-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8';
+import {frontStamp,treeStamp,weatherLayer,reliefPost,streetMeeting,cityBackdrops,figure,upperRoom,motor,animateBlock,raceGate,shelves,fieldPhase,blockArt,lobby,furniture,detentionArt} from '/world63-assets/city2d-art.js?v=w63owner2-r359-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-r849-transport-qa-v1';
 import {region,simulate,services,width,height,column,row,originY} from './city2d-region.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8';
 
 const world63ReadOnly=document.body.hasAttribute('data-world63-auth-readonly');
@@ -1970,9 +1970,16 @@ function driverBody(a=x,b=y,angle=bodyYaw){
 function carContactAt(a,b,angle,prior=bodyYaw){
  if(!world63OwnerPlay||!roadBodies.length&&!roadWalkers.length)return null;
  const from=driverBody(x,y,prior),to=driverBody(a,b,angle);
- roadContactEpisodes.observe(from,roadBodies);
+ // A parked NPC or recovery vehicle is still a real road body. Exclude
+ // only the already driven vehicle's own previous paint, by its exact key.
+ const ownDepot=car&&typeof drivingRegistered==='string'&&drivingRegistered||null;
+ const ownStreet=car&&!ownDepot&&hijackedCar&&!hijackedCar.parked&&
+  typeof hijackedCar.route==='string'&&hijackedCar.route||null;
+ const others=roadBodies.filter(body=>!(body?.kind==='car'&&(
+  ownDepot&&body.depotKey===ownDepot||ownStreet&&body.route===ownStreet)));
+ roadContactEpisodes.observe(from,others);
  roadContactEpisodes.observe(from,roadWalkers);
- return roadVehicleContact(roadBodies,from,to,{ignoreSelfParked:true})||roadVehicleContact(roadWalkers,from,to)
+ return roadVehicleContact(others,from,to)||roadVehicleContact(roadWalkers,from,to)
 }
 function stopOnVehicleContact(body){
  const now=performance.now();
@@ -2874,7 +2881,7 @@ function draw(t){
    canvas.dataset.couriers=onScreenRuns;
    const watchedRoadCar=v=>v.x>cam.left-180&&v.x<cam.right+180&&v.y>cam.top-180&&v.y<cam.bottom+180;
    const scheduled=responseTraffic(manageQueues(traffic,rules,ambientTime??streetTime,world,
-    world63OwnerPlay?watchedRoadCar:undefined),scenes,closures);
+    world63OwnerPlay?watchedRoadCar:undefined,node=>streetInstruction(node,streetEventsNow,roadTime)),scenes,closures);
    const parkedVehicle=registeredParked&&!drivingRegistered?registeredParked:null;
    const streetParking=parkedVehicle?.spot??(!car?garage.parked:null);
    const parked=streetParking?localRoadBody({...streetParking,angle:streetParking.heading,style:cars[parkedVehicle?.model??garage.selected][4]}):null;
@@ -6215,13 +6222,13 @@ function fillRoadGuide(){
  if(!world63OwnerPlay&&example)box.append(button('收费站练习 · 人工 / ETC',()=>openTollPractice(example)));
  if(!world63OwnerPlay)box.append(button('驾驶练习 · 转向与刹车',async()=>{
   try{
-   const {openDrivePractice}=await import('./city2d-drive-practice.js?v=w63-r310');
+   const {openDrivePractice}=await import('./city2d-drive-practice.js?v=w63-r310-r849-transport-qa-v1');
    if($('travel').open)openDrivePractice()
   }catch{tell('驾驶练习未能加载，请稍后重试。')}
  }));
  if(!world63OwnerPlay)box.append(button('路口车流演练',async()=>{
   try{
-   const {openRoadView}=await import('./city2d-road-view.js?v=w63-r308-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32roadview514-893fa9d3800b-xl32frontage581-bd4dddcc83e0-xl32junction514-6058e30dfe09-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34-districtInfill692-8e069f14-ruralIndependent572v1-ruralFeederTyped595v1-ruralParcelBatch603v1-ruralParcel6504v1-ruralParcel16822v1-ruralDistrictShardV1-ruralLongFeeder10kmV1-ruralVerifiedTownChainV1');
+   const {openRoadView}=await import('./city2d-road-view.js?v=w63-r308-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32roadview514-893fa9d3800b-xl32frontage581-bd4dddcc83e0-xl32junction514-6058e30dfe09-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34-districtInfill692-8e069f14-ruralIndependent572v1-ruralFeederTyped595v1-ruralParcelBatch603v1-ruralParcel6504v1-ruralParcel16822v1-ruralDistrictShardV1-ruralLongFeeder10kmV1-ruralVerifiedTownChainV1-r849-transport-qa-v1');
    if($('travel').open)openRoadView(city)
   }catch{tell('路口演练未能加载，请稍后重试。')}
  }));

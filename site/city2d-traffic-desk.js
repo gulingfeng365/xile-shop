@@ -1,7 +1,7 @@
 import {directions} from './city2d-junction.js';
 import {fleet} from './city2d-fleet.js';
 
-import {cameraImage} from './city2d-road-camera.js';
+import {cameraImage} from './city2d-road-camera.js?v=w63owner2-r356-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-r849-transport-qa-v1';
 
 const worldTime=n=>Number.isSafeInteger(n)&&n>=0;
 const positive=n=>Number.isSafeInteger(n)&&n>0;

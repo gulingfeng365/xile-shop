@@ -2,7 +2,7 @@ import {cameraAt,cameraFoot,directions} from './city2d-junction.js';
 import {streetSurface} from './city2d-streets.js';
 import {roadDetails} from './city2d-network.js';
 import {boulevard} from './city2d-boulevard.js';
-import {automobile} from './city2d-vehicles.js';
+import {automobile} from './city2d-vehicles.js?v=w63owner2-r338-r849-transport-qa-v1';
 import {colors} from './city2d-fleet.js';
 import {upright,groundPitch} from './city2d-projection.js';
 
