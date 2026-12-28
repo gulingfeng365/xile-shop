@@ -910,20 +910,20 @@ export function normalizeMapPoliceDesk(data){
     !Number.isSafeInteger(data?.revision))return null;
  const call=data.call;
  if(call!=null&&(!policeTime(call.at)||!policeReason(call.reason)||typeof call.status!=='string'||!Object.hasOwn(dispatchCallLabels,call.status)||
-    typeof call.locationAttached!=='boolean'||call.status==='review-assigned'&&
+    typeof call.locationAttached!=='boolean'||call.intakeRoute!==undefined&&(!['station-desk','unassigned-location'].includes(call.intakeRoute)||!call.locationAttached||call.intakeRoute==='station-desk'&&call.status.startsWith('dispatch-'))||call.status==='review-assigned'&&
     (!call.locationAttached||!policeAfter(call.assignedAt,call.at))||
     call.status==='review-completed'&&(!call.locationAttached||!policeAfter(call.completedAt,call.at))||
     call.status.startsWith('dispatch-')&&!dispatchTimeline(call)))return null;
  const queue=data.reviewQueue;
  if(queue!=null&&(!Array.isArray(queue)||queue.length>12||queue.some(q=>!Number.isSafeInteger(q?.number)||
-  q.number<1||!policeReason(q.reason)||!policeTime(q.at)||q.mine!==undefined&&q.mine!==true)))return null;
+  q.number<1||!policeReason(q.reason)||!policeTime(q.at)||q.mine!==undefined&&q.mine!==true||q.fieldDispatchAvailable!==undefined&&q.fieldDispatchAvailable!==false)))return null;
  const field=normalizeFieldAssignment(data.fieldAssignment);
  if(data.fieldAssignment!=null&&!field)return null;
  // A caller sees receipt milestones, never the officer or exact scene coordinates.
- const own=call==null?null:{at:call.at,reason:call.reason,status:call.status,locationAttached:call.locationAttached};
+ const own=call==null?null:{at:call.at,reason:call.reason,status:call.status,locationAttached:call.locationAttached,...(call.intakeRoute!==undefined?{intakeRoute:call.intakeRoute}:{})};
  if(own)for(const key of ['assignedAt','completedAt','dispatchAt','departedAt','arrivedAt','resolvedAt','interruptedAt'])
   if(policeTime(call[key]))own[key]=call[key];
- return {paused:data.paused,call:own,queue:queue?.map(({number,at,reason,mine})=>({number,at,reason,...(mine===true?{mine}: {})}))??null,fieldAssignment:field};
+ return {paused:data.paused,call:own,queue:queue?.map(({number,at,reason,mine,fieldDispatchAvailable})=>({number,at,reason,...(mine===true?{mine}: {}),...(fieldDispatchAvailable===false?{fieldDispatchAvailable}: {})}))??null,fieldAssignment:field};
 }
 export const mapPoliceRequest=kind=>typeof kind==='string'&&Object.hasOwn(mapPoliceReasons,kind)
  ?{type:'legal',op:'call',kind}:null;
@@ -941,7 +941,7 @@ export function installWorld63Phone({link,dialog,frame,scope,submit,refreshPosit
  const panel=node('section','',{id:'world63PolicePanel','aria-labelledby':'world63PoliceTitle'});
  const telecom=node('a','打开站内电话与短信 ↗',{href:'/phone?app=calls',target:'_blank',rel:'noopener noreferrer'});
  const title=node('h2','游戏接警台',{id:'world63PoliceTitle'});
- const about=node('p','只有主动提交才会留下游戏内记录。这不接入现实电话，也不会自动派警；出警、到场和处置状态以服务端正式回执为准。');
+ const about=node('p','只有主动提交才会留下游戏内记录。这不接入现实电话，也不会自动派警；警局一楼室内求助只进入初核，出警、到场和处置状态以服务端正式回执为准。');
  const status=node('p','',{id:'world63PoliceStatus',role:'status'});
  const receipt=node('p','',{id:'world63PoliceReceipt'});
  const choices=node('div','',{id:'world63PoliceReasons'});
@@ -956,7 +956,7 @@ export function installWorld63Phone({link,dialog,frame,scope,submit,refreshPosit
   refresh.disabled=!!posting||!same();
   const call=data?.call,field=data?.fieldAssignment,viewSequence=sequence;
   receipt.hidden=!call;
-  receipt.textContent=call?call.reason+' · '+dispatchCallLabels[call.status]+' · '+(call.locationAttached?'已附游戏内位置':'未附游戏内位置'):'';
+  receipt.textContent=call?call.reason+' · '+dispatchCallLabels[call.status]+' · '+(call.locationAttached?'已附游戏内位置':'未附游戏内位置')+(call.intakeRoute==='station-desk'?' · 警局室内问询，仅初核，不派警':call.intakeRoute==='unassigned-location'?' · 暂未归属可接手辖区':''):'';
   desk.hidden=(!data?.queue&&!field)||!same();
   desk.replaceChildren();
   if(!desk.hidden){
@@ -987,12 +987,13 @@ export function installWorld63Phone({link,dialog,frame,scope,submit,refreshPosit
     desk.append(node('h3','在岗核实台'));
     if(!data.queue.length)desk.append(node('p','本市暂无可接手的来电。'));
     for(const entry of data.queue){
-     const stillMine=()=>same(viewSequence)&&data?.queue?.some(q=>q.number===entry.number&&q.mine===entry.mine);
+     const stillMine=()=>same(viewSequence)&&data?.queue?.some(q=>q.number===entry.number&&q.mine===entry.mine&&q.fieldDispatchAvailable===entry.fieldDispatchAvailable);
      const take=button((entry.mine?'完成来电初核 #':'接手核实 #')+entry.number+' · '+entry.reason,()=>{
       return send(stillMine()?{type:'legal',op:entry.mine?'finishCallReview':'reviewCall',number:entry.number}:null)
      });
      take.disabled=disabled;desk.append(take);
-     if(entry.mine&&!field){
+     if(entry.fieldDispatchAvailable===false)desk.append(node('p','此记录为警局室内问询，仅初核，不直接派警。'));
+     if(entry.mine&&!field&&entry.fieldDispatchAvailable!==false){
       const dispatch=button('派警并领取现场任务 #'+entry.number,()=>{
        return send(stillMine()&&!data?.fieldAssignment?{type:'legal',op:'dispatchCall',number:entry.number}:null)
       });
