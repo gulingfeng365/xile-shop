@@ -1,0 +1,75 @@
+{
+  "pin": {
+    "active": [
+      {
+        "version_id": "1526b200-78fc-42f9-ac95-293517fab9dd",
+        "percentage": 100
+      }
+    ],
+    "moduleCount": 36,
+    "assetCount": 265,
+    "main": "b914c0dea103c95e2467f79b0bfe76dcacb5eb49b6a8e162175781c8ff9c2eed",
+    "panel": "2a16e88c70f619aa79530aa380dcd8cfe78cfa6d16e3c6db3609856ffdb882ad",
+    "panelNext": "4bb28e72779c42d23604e71a671221eaa2731eb5aa61ff23c3aa2fedf585551b",
+    "society": "1f4d258cd4d40a8e4403070dd643b2a3dc68e3ae488a783ae01e35208ada6a9d",
+    "city": "817bfcec020aa5e721dc5b5a4679fb6b4c71489bb9c55d0d256479fe2ea13c8f",
+    "shell": "22500963a782feb71334dd84db032dee56c441241d7cac560462eeac0642c68e"
+  },
+  "proof": {
+    "before": "b914c0dea103c95e2467f79b0bfe76dcacb5eb49b6a8e162175781c8ff9c2eed",
+    "after": "331a3a16c78dedf7f5548440b70fec377d8e25b57fe0e6d4f2b12bbd2ec3acb7",
+    "inverse": "b914c0dea103c95e2467f79b0bfe76dcacb5eb49b6a8e162175781c8ff9c2eed",
+    "changes": [
+      {
+        "path": "/city2d-municipal-panel.js",
+        "before": "2a16e88c70f619aa79530aa380dcd8cfe78cfa6d16e3c6db3609856ffdb882ad",
+        "after": "4bb28e72779c42d23604e71a671221eaa2731eb5aa61ff23c3aa2fedf585551b"
+      },
+      {
+        "path": "/city2d-society.js",
+        "before": "1f4d258cd4d40a8e4403070dd643b2a3dc68e3ae488a783ae01e35208ada6a9d",
+        "after": "87ea449689f4a668c08e472380000e3ac4bdd96ba7bf1d346e6cf3c6c3f408eb"
+      },
+      {
+        "path": "/city2d.js",
+        "before": "817bfcec020aa5e721dc5b5a4679fb6b4c71489bb9c55d0d256479fe2ea13c8f",
+        "after": "42522d31ecce9767c6a22ed7d2d040b40ea2555427e697f3f8b3f7a62fc411e3"
+      },
+      {
+        "path": "/open-world.html",
+        "before": "22500963a782feb71334dd84db032dee56c441241d7cac560462eeac0642c68e",
+        "after": "0d2f0a37f2b34aedd1f50a8d119e679b07b29b60634ba0550deba0f44817e1ec"
+      }
+    ],
+    "unchangedAssets": 261,
+    "unchangedModules": 35,
+    "noNewNetwork": true,
+    "formalWrites": 0,
+    "serverStateChanged": false,
+    "staticMapChanged": false
+  },
+  "actualPanelEqualsGitParent": true,
+  "activeStable": true,
+  "static66": {
+    "count": 66,
+    "digest": "39c81bb241a8f8b56fddb70d152ba66f514e33b3cb52af97ab1c8e064ff1297c",
+    "allGzipUnchanged": true,
+    "allUncompressedHashesVerified": true
+  },
+  "native": {
+    "node": "24.24.0",
+    "oldUI": {
+      "total": 4,
+      "passed": 4
+    },
+    "newUI": {
+      "total": 5,
+      "passed": 5
+    },
+    "officialBrowserAccepted": false,
+    "syntheticFixtureOnly": true
+  },
+  "productionWrites": 0,
+  "deployed": false,
+  "original645CoreSupersededByFormal649": "https://github.com/gulingfeng365/xile-shop/issues/32#issuecomment-8094268014"
+}
