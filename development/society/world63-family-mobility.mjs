@@ -19,7 +19,7 @@ const check=(ok,message='家庭车辆凭证不完整')=>{if(!ok)throw Error(mess
 const same=(a,b)=>typeof a?.cid==='string'&&a.cid.length>0&&a.cid===b?.cid&&
  Number.isSafeInteger(a.generation)&&a.generation>0&&a.generation===b.generation;
 const identity=m=>({cid:m.cid,generation:m.generation});
-const purposes=['work','school','shopping','escort','long-distance','home'];
+const purposes=['parking','work','school','shopping','escort','long-distance','home'];
 
 // Same catalog policy as the independently deployable demand model. The
 // seat column counts passengers, excluding the driver.

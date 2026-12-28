@@ -1,11 +1,9 @@
 // Private event handler. The owner calls a bounded step on its existing
 // motion / economy pass. No timer, HTTP selector or ambient population.
-import {national,across} from '../../site/city2d-grid.js';
+import {across} from '../../site/city2d-grid.js';
 import {width} from '../../site/city2d-region.js';
 import {findFootPath,footGait} from '../../site/city2d-journey-guide.js';
 import {chooseRegisteredDepotBay} from '../../site/city2d-depot-bays.js';
-import {readClock} from './worker.mjs';
-import {readFormalProcessedClockContract} from './world63-formal-world-catchup.mjs';
 import {readFormalSceneTopology,formalMotionContextAuthority} from './world63-pop-formal-local-scene-feed.mjs';
 import {readFamily} from './world63-family-mobility-roster.mjs';
 import {readFamilyLicence,readFamilyParking} from './world63-family-mobility-rights.mjs';
@@ -15,25 +13,15 @@ import {payNpcPeriod,familyDealerOffice} from './world63-family-mobility-credit.
 import {advanceNpcBuyer,familyNpcWalkAuthority,npcScene,walkable} from './world63-family-mobility-npc-walk.mjs';
 import {stageNpcPurchase,familyNpcBuyer} from './world63-family-mobility-npc-purchase.mjs';
 
-export const familyDispatchAuthority=Symbol('approved family vehicle dispatch');
+import {readDispatchPin,familyDispatchAuthority,version,manifest} from './world63-family-mobility-dispatch-clock.mjs';
+import {createNpcRoad} from './world63-family-mobility-npc-road.mjs';
+import {familyNpcDriver} from './world63-family-mobility-npc-route.mjs';
+import {routes,crossings,live} from './world63-family-mobility-npc-road-schema.mjs';
+export {readDispatchPin,familyDispatchAuthority};
 const read=(db,sql,...a)=>db.prepare(sql).bind(...a).first();
 const ok=v=>{if(!v)throw Error('全国车辆任务缺少核验')};
 const valid=s=>typeof s==='string'&&s.length>0&&s.length<=128&&s.trim()===s;
 const cityScope=city=>city===null||Number.isInteger(city)&&city>=0&&city<63;
-const version='EXISTS(SELECT 1 FROM society_world WHERE singleton=1 AND version=? AND json_extract(body,\'$.now\')=?)';
-const manifest=`EXISTS(SELECT 1 FROM world63_c38_allocation_manifest m
- WHERE m.manifest_id=? AND m.epoch_id=? AND m.epoch_at=? AND NOT EXISTS(
-  SELECT 1 FROM world63_c38_allocation_revocations r WHERE r.manifest_id=m.manifest_id))`;
-export async function readDispatchPin(env,manifestId,authority){
- if(authority!==familyDispatchAuthority||!national||!valid(manifestId)||
-   env?.WORLD63_OWNER_ROLLOUT!=='owner-approved-v1')return null;
- const c=await readFormalProcessedClockContract(env,{readClock});
- if(!c.ok||!c.readyForActualActivities||c.maxActualEventWorldMs!==c.processedWorldMs)return null;
- const {epochId,epochAt,worldVersion,processedWorldMs:worldMs}=c;
- if(!(await read(env.XILE_DB,'SELECT 1 ok WHERE '+manifest+' AND '+version,
-  manifestId,epochId,epochAt,worldVersion,worldMs)))return null;
- return {epochId,epochAt,manifestId,worldVersion,worldMs,clockRunning:true,processedMs:worldMs,processedClock:c};
-}
 async function sameClock(env,pin){
  const c=await readDispatchPin(env,pin.manifestId,familyDispatchAuthority);
  return !!c&&['epochId','epochAt','worldVersion','worldMs'].every(k=>pin[k]===c[k])&&
@@ -73,11 +61,17 @@ async function claim(db,pin,kind,city){
    AND lease_until<=? ORDER BY ready,id LIMIT 1`;
  return read(db,`UPDATE ${jobs} SET lease_until=?,revision=revision+1
   WHERE id=(${select}) AND ${version} AND ${manifest} RETURNING *`,now+15000,
-  pin.epochId,pin.epochAt,pin.manifestId,...(national?[]:[city]),kind,kind==='buyer'?now:pin.worldMs,now,
+  pin.epochId,pin.epochAt,pin.manifestId,...(national?[]:[city]),kind,kind==='payment'?pin.worldMs:now,now,
   pin.worldVersion,pin.worldMs,pin.manifestId,pin.epochId,pin.epochAt);
 }
 async function release(db,pin,task,status){
- if(['purchased','paid'].includes(status))return; // consumed by original receipt triggers
+ if(['purchased','paid','parked'].includes(status))return; // consumed by original receipt triggers
+ if(status==='expired'&&task.kind==='drive'){
+  await db.prepare(`DELETE FROM ${jobs} WHERE id=? AND revision=? AND kind='drive' AND EXISTS(
+   SELECT 1 FROM ${routes} j WHERE route=? AND until_ms<=? AND NOT EXISTS(
+   SELECT 1 FROM ${crossings} t WHERE t.route=j.route AND t.phase='depart'))`)
+   .bind(task.id,task.revision,task.ref,pin.worldMs).run();return;
+ }
  if(status==='expired'){
   await db.prepare(`DELETE FROM ${jobs} WHERE id=? AND revision=? AND kind='buyer' AND EXISTS(
    SELECT 1 FROM world63_family_market_v1 WHERE approval=? AND until_ms<=?)`)
@@ -144,14 +138,26 @@ async function payment(env,pin,task){
 }
 export function createFamilyDispatch({manifestId}={},authority){
  if(authority!==familyDispatchAuthority||!valid(manifestId))return null;
+ const roads=createNpcRoad({manifestId},familyNpcDriver);
+ async function drive(env,pin,task){
+  const active=await read(env.XILE_DB,`SELECT j.first_ms,j.until_ms,l.seq FROM ${routes} j
+   JOIN society_npc_economic_principals p ON p.principal_key=j.actor AND p.epoch_id=? AND p.epoch_at=?
+   LEFT JOIN ${live} l ON l.owner=j.actor AND l.vehicle_id=j.vehicle_id AND l.grant_request='vehicle-out-'||j.route
+   WHERE j.route=? AND j.manifest_id=?`,pin.epochId,pin.epochAt,task.ref,manifestId);
+  ok(active);
+  if(active.seq===null&&active.until_ms<=pin.worldMs)return 'expired';
+  if(active.first_ms>pin.worldMs)return 'waiting';
+  const result=await roads.advance(env,{route:task.ref,seq:active.seq??-1});
+  return result.status;
+ }
  async function step(env,{kind,city=null}={}){
-  ok(['buyer','payment'].includes(kind)&&cityScope(city));
+  ok(['buyer','payment','drive'].includes(kind)&&cityScope(city));
   const pin=await readDispatchPin(env,manifestId,authority);
   if(!pin)return {status:'unavailable'};
   const task=await claim(env.XILE_DB,pin,kind,city);
   if(!task)return {status:'idle'};
   let status;
-  try{status=await (kind==='buyer'?purchase:payment)(env,pin,task)}
+  try{status=await (kind==='buyer'?purchase:kind==='drive'?drive:payment)(env,pin,task)}
   catch{status='held'}
   await release(env.XILE_DB,pin,task,status);
   return {status};

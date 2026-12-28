@@ -1,6 +1,7 @@
 // One world version for actor, firm, inventory, and title lookups. All
 // short writes are still conditional on the same original world head.
 import {readFleetWindow} from './world63-family-mobility-lookup.mjs';
+import {parkingMotionKey} from './world63-vehicle-parking.mjs';
 import {writeState} from './storage.mjs';
 
 // Bounded backward compatibility for earlier callers without a selector.
@@ -22,6 +23,28 @@ const sql=scoped=>`WITH wanted(id) AS (SELECT value FROM json_each(?1)),
  ${scoped?'':legacy}
  UNION ALL SELECT 'firms',entity_id,revision,body FROM required
   JOIN society_entities ON kind='firms' AND entity_id=CAST(required.id AS TEXT)`;
+
+// The departure anchor stays on the title for recovery. A valid live
+// sample supersedes it for occupancy only. Do not rewrite the bystander,
+// mistake stale legacy data for a free bay, or copy the motion into a title.
+async function movingNeighbours(db,state,ids){
+ const moving=Object.entries(state.people).filter(([id,p])=>!ids.has(id)&&p.caravan?.vehicleParking?.status==='driving');
+ if(!moving.length)return;
+ const exists=await db.prepare("SELECT 1 FROM sqlite_schema WHERE type='table' AND name='world63_family_vehicle_live_v1'").first();
+ if(!exists)return;
+ const {results}=await db.prepare(`SELECT l.owner,l.vehicle_id,l.detail FROM json_each(?) j
+   CROSS JOIN world63_family_vehicle_live_v1 l WHERE l.owner=j.value AND l.stage='driving'`)
+  .bind(JSON.stringify(moving.map(([id])=>id))).all();
+ for(const r of results){
+  const c=state.people[r.owner]?.caravan,{binding,trip}=JSON.parse(r.detail);
+  const point=trip?.motion?.pose;
+  if(!c||r.vehicle_id!==c.vehicleInstanceId||binding?.revision!==c.vehicleParking.revision||
+    binding.id!==r.vehicle_id||!trip?.motion?.key||trip.motion.key!==parkingMotionKey(c,binding.driver)||
+    !Number.isSafeInteger(point?.x)||!Number.isSafeInteger(point.y)||!Number.isFinite(point.angle))
+   throw Error('在途车位待核验');
+  c.vehicleParking={...c.vehicleParking,pose:point};
+ }
+}
 
 export async function familyFleetSnapshot(db,uids,firmIds=[],select){
  if(!Array.isArray(uids)||!uids.length||uids.some(id=>typeof id!=='string'||!id||id.trim()!==id)||
@@ -64,6 +87,7 @@ export async function familyFleetSnapshot(db,uids,firmIds=[],select){
    }
   }
  }
+ await movingNeighbours(db,state,ids);
  // Append-only entities omitted from writeState are untouched. Even a
  // mutated bystander projection can never be written over its full record.
  function write(uid){

@@ -1,3 +1,4 @@
+import {familyNpcRoadSchema,roadActor,roadCommand} from './world63-family-mobility-npc-road-schema.mjs';
 import {familyDispatchSchema} from './world63-family-mobility-dispatch-schema.mjs';
 // Reviewable compatibility delta for #929. No automatic installer.
 // The original bank, receipts and typed actor remain the sole sources.
@@ -9,7 +10,7 @@ export const familyNpcBankReview=Symbol('typed NPC vehicle compatibility review'
 const orders='world63_family_npc_orders_v1';
 const actor='society_npc_economic_principals';
 const purchase="NEW.actor LIKE 'npc-economy:%' AND NEW.command='npc-vehicle-buy'";
-const vehicleMoney='('+purchase+') OR ('+dealerPayment+')';
+const vehicleMoney='('+purchase+') OR ('+dealerPayment+') OR ('+roadCommand+')';
 const original=name=>principalMigrationDDL.find(sql=>sql.startsWith('CREATE TRIGGER '+name+' '));
 const nextActor=(old,car)=>`json_set(${old},'$.caravan',json(${car}))`;
 const names=['society_guard','society_post','npc_economic_actor_guard'];
@@ -26,7 +27,7 @@ function extend(name){
    AND r.command='npc-vehicle-buy' AND r.delta=-o.charge AND r.version=o.world_version+1
    AND r.version=(SELECT version+1 FROM society_world WHERE singleton=1)
    AND o.actor_old=OLD.actor_json AND NEW.actor_json=${nextActor('OLD.actor_json','o.car_json')}
- ) AND NOT EXISTS`);
+ ) AND NOT ${roadActor} AND NOT EXISTS`);
 }
 
 const paths=['vehicleInstanceId','plate','vehicleParking.key'];
@@ -105,7 +106,7 @@ export async function prepareFamilyNpcBank(db,authority){
   batch.push(['INSERT INTO world63_family_npc_schema_check_v1 '+sql,name,source]);
  }
  batch.push(['DROP TABLE world63_family_npc_schema_check_v1']);
- for(const sql of [...tables,...familyDispatchSchema])batch.push([sql]);
+ for(const sql of [...tables,...familyNpcRoadSchema,...familyDispatchSchema])batch.push([sql]);
  for(const name of names)batch.push(['DROP TRIGGER '+name],[extend(name)]);
  return batch;
 }

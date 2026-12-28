@@ -1,5 +1,6 @@
 // Private service only. The owner host provides the actor, clock, licence,
 // frame, activity and consent. No poses, CIDs, titles or proofs in commands.
+import {clearVehicleBays} from './world63-family-mobility-bay-fence.mjs';
 import {familyRightsFence} from './world63-family-mobility-fence.mjs';
 import {readFamilyParking,readFamilyLicence} from './world63-family-mobility-rights.mjs';
 import {legalRegisteredPark} from './world63-vehicle-parking.mjs';
@@ -328,10 +329,16 @@ async function transition(db,q,body){
  if(!reserve){
   // A concurrent heartbeat must invalidate a prepared park, even though
   // it intentionally did not write the shared world version.
+  // A typed NPC has no society_presence account. Protect the shared
+  // doorway against live traffic too, in the same short transition CAS.
+  const mixed=await db.prepare("SELECT 1 FROM sqlite_schema WHERE type='table' AND name='world63_family_npc_journeys_v1'").first();
+  const dims=models[spot.style];
+  const gap=mixed?clearVehicleBays(q,[{pose:spot,radius:Math.ceil(Math.hypot(dims[0],dims[1])*2+2)}],id,q.uid):
+   {sql:'1',bind:[]};
   batch.push(stmt(db,`UPDATE ${live} SET seq=CASE WHEN seq=? AND stage=? AND grant_request=?
-    AND EXISTS(SELECT 1 FROM society_presence WHERE actor=? AND seen=? AND vehicle=1 AND room='street'
+    AND (${gap.sql}) AND EXISTS(SELECT 1 FROM society_presence WHERE actor=? AND seen=? AND vehicle=1 AND room='street'
       AND x=? AND y=?) THEN seq ELSE -1 END WHERE vehicle_id=?`,
-   row.seq,row.stage,row.grant_request,q.uid,spot.seen,spot.x,spot.y,id));
+   row.seq,row.stage,row.grant_request,...gap.bind,q.uid,spot.seen,spot.x,spot.y,id));
   batch.push(remove(db,row));
  }
  if(depart&&walk){
@@ -432,13 +439,31 @@ export async function resumeFamilyCabin(db,q,authority){
  trusted(q,authority);
  const {row,holder,p,session}=await active(db,q);
  ok(row.stage==='driving','当前未在驾驶');
- const car=holder.caravan,motion=session.trip?.motion,pose=motion?.pose;
+ return verifiedFamilyCabin(q,holder.caravan,p,session.trip?.motion,row.seq);
+}
+
+export function verifiedFamilyCabin(q,car,p,motion,sequence){
+ const pose=motion?.pose;
  const dims=models[fleet[car.model]?.[4]],key=parkingMotionKey(car,p);
  ok(key&&motion?.key===key&&integer(motion.seen)&&dims&&car.condition>0&&car.insuredUntil>q.worldMs&&
   Number.isSafeInteger(pose?.x)&&Number.isSafeInteger(pose?.y)&&Number.isFinite(pose?.angle)&&
   q.map.at(pose.x,pose.y)&&clearDriveHull(q.map,dims,pose.x,pose.y,pose.angle),'原驾驶位置待复核');
  const door=resumeFamilyTrip(car,p,q.map);
- return {stage:'driving',sequence:row.seq,pose:{x:pose.x,y:pose.y,angle:pose.angle},hasDoor:!!door};
+ return {stage:'driving',sequence,pose:{x:pose.x,y:pose.y,angle:pose.angle},hasDoor:!!door};
+}
+
+export function verifiedFamilyTurn(prior,pose,style){
+ const dx=pose.x-prior.pose.x,dy=pose.y-prior.pose.y,travel=Math.hypot(dx,dy);
+ // Do not accept lateral translation of a car. Allow reversing, rounded
+ // street coordinates and a short turn between successive samples.
+ const turn=Math.atan2(Math.sin(pose.angle-prior.pose.angle),Math.cos(pose.angle-prior.pose.angle));
+ const halfLength=models[style]?.[0];
+ // The shortest allowed turning radius scales with this vehicle's hull.
+ // No stationary pivot. Allow for rounding to whole map units and 0.01 rad.
+ ok(halfLength>0&&Math.abs(turn)<=Math.min(Math.PI/2,travel?(travel+2)/halfLength+.01:0),'车辆不能原地转向');
+ const angle=prior.pose.angle+turn/2;
+ ok(Math.abs(dx*Math.sin(angle)-dy*Math.cos(angle))<=2+travel*.25,'驾驶方向与位移不一致');
+ return travel;
 }
 
 export async function recordFamilyMotion(db,q,expected,authority){
@@ -450,16 +475,7 @@ export async function recordFamilyMotion(db,q,expected,authority){
  const frame=frameFor(q,family,holder,p,holder.caravan,people,spot,session);
  const next=familyTrip(frame,'motion');
  const {pose}=next.familyTrip.motion;
- const dx=pose.x-prior.pose.x,dy=pose.y-prior.pose.y,travel=Math.hypot(dx,dy);
- // Do not accept lateral translation of a car. Allow reversing, rounded
- // street coordinates and a short turn between successive samples.
- const turn=Math.atan2(Math.sin(pose.angle-prior.pose.angle),Math.cos(pose.angle-prior.pose.angle));
- const halfLength=models[spot.style]?.[0];
- // The shortest allowed turning radius scales with this vehicle's hull.
- // No stationary pivot. Allow for rounding to whole map units and 0.01 rad.
- ok(halfLength>0&&Math.abs(turn)<=Math.min(Math.PI/2,travel?(travel+2)/halfLength+.01:0),'车辆不能原地转向');
- const angle=prior.pose.angle+turn/2;
- ok(Math.abs(dx*Math.sin(angle)-dy*Math.cos(angle))<=2+travel*.25,'驾驶方向与位移不一致');
+ const travel=verifiedFamilyTurn(prior,pose,spot.style);
  session.distance+=travel;
  // Retain only the start of this segment for the regional occupancy
  // reader. The title and the CAS-governed trip remain the sole authority.

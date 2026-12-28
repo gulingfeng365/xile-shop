@@ -7,16 +7,16 @@ const inside=(a,b)=>`${a} BETWEEN s.x-s.r AND s.x+s.r AND ${b} BETWEEN s.y-s.r A
 const clear=`NOT EXISTS(WITH spots(x,y,r) AS (
  SELECT json_extract(value,'$[0]'),json_extract(value,'$[1]'),json_extract(value,'$[2]') FROM json_each(?))
  SELECT 1 FROM spots s CROSS JOIN society_presence p INDEXED BY society_nearby
- WHERE p.room='street' AND p.vehicle=1 AND p.seen>=CAST(unixepoch('subsec')*1000 AS INTEGER)-2000
+ WHERE p.room='street' AND p.vehicle=1 AND p.actor IS NOT ? AND p.seen>=CAST(unixepoch('subsec')*1000 AS INTEGER)-2000
   AND ${inside('p.x','p.y')}
  UNION ALL SELECT 1 FROM spots s CROSS JOIN world63_family_vehicle_live_v1 l INDEXED BY world63_family_vehicle_traffic_scope_v1
  WHERE l.stage='driving' AND json_extract(l.detail,'$.binding.epochId')=? AND json_extract(l.detail,'$.binding.epochAt')=?
-  AND ${inside(x,y)})`;
-export function clearVehicleBays(q,spots){
+  AND l.vehicle_id IS NOT ? AND ${inside(x,y)})`;
+export function clearVehicleBays(q,spots,own=null,actor=null){
  if(!Array.isArray(spots)||!spots.length||spots.length>2||spots.some(({pose:p,radius:r})=>
    !Number.isSafeInteger(p?.x)||!Number.isSafeInteger(p.y)||!Number.isFinite(r)||r<=0||r>1000))
   throw Error('泊位范围不可核验');
- return {sql:clear,bind:[JSON.stringify(spots.map(s=>[s.pose.x,s.pose.y,s.radius])),q.epochId,q.epochAt]};
+ return {sql:clear,bind:[JSON.stringify(spots.map(s=>[s.pose.x,s.pose.y,s.radius])),actor,q.epochId,q.epochAt,own]};
 }
 export async function marketBays(db,q,result,right){
  const {chosen:c,state}=result;

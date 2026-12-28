@@ -97,7 +97,7 @@ const digest=async value=>Array.from(new Uint8Array(await crypto.subtle.digest('
  new TextEncoder().encode(JSON.stringify(value)))),x=>x.toString(16).padStart(2,'0')).join('');
 const reject=reason=>({ok:false,complete:false,authorizesMovement:false,writes:0,reason});
 const same=(a,b)=>a?.cid===b?.cid&&a?.generation===b?.generation;
-const query=`WITH current AS (
+const query=typed=>`WITH current AS (
  SELECT l.* FROM ${live} l WHERE l.stage='driving' AND ${pin('epochId')}=?1 AND ${pin('epochAt')}=?2
   AND ${point('x')} BETWEEN ?3 AND ?4 AND ${point('y')} BETWEEN ?5 AND ?6
   AND max(${point('x')},coalesce(${prior('x')},${point('x')}))>=?7
@@ -105,12 +105,18 @@ const query=`WITH current AS (
   AND max(${point('y')},coalesce(${prior('y')},${point('y')}))>=?9
   AND min(${point('y')},coalesce(${prior('y')},${point('y')}))<=?10 LIMIT 129)
  SELECT w.version,l.vehicle_id,l.seq,l.detail,l.grant_request,
-  json_extract(o.body,'$.caravan') title,json_extract(o.body,'$.cid') ownerCid,
+  ${typed?`CASE WHEN n.principal_key IS NULL THEN json_extract(o.body,'$.caravan')
+   WHEN o.entity_id IS NULL AND d.entity_id IS NULL THEN json_extract(n.actor_json,'$.caravan') END title,
+  coalesce(n.cid,json_extract(o.body,'$.cid')) ownerCid,coalesce(n.generation,json_extract(o.body,'$.generation')) ownerGeneration,
+  coalesce(n.cid,json_extract(d.body,'$.cid')) driverCid,coalesce(n.generation,json_extract(d.body,'$.generation')) driverGeneration`:
+  `json_extract(o.body,'$.caravan') title,json_extract(o.body,'$.cid') ownerCid,
   json_extract(o.body,'$.generation') ownerGeneration,
-  json_extract(d.body,'$.cid') driverCid,json_extract(d.body,'$.generation') driverGeneration
+  json_extract(d.body,'$.cid') driverCid,json_extract(d.body,'$.generation') driverGeneration`}
  FROM society_world w LEFT JOIN current l ON 1
  LEFT JOIN society_entities o ON o.kind='people' AND o.entity_id=l.owner AND o.revision<=w.version
  LEFT JOIN society_entities d ON d.kind='people' AND d.entity_id=l.driver AND d.revision<=w.version
+ ${typed?`LEFT JOIN society_npc_economic_principals n ON n.principal_key=l.owner AND n.principal_key=l.driver
+  AND n.epoch_id=?1 AND n.epoch_at=?2`:''}
  WHERE w.singleton=1 AND w.version=?11 AND json_extract(w.body,'$.format')=2 AND json_extract(w.body,'$.now')=?12
  AND EXISTS(SELECT 1 FROM (SELECT request_id,world_ms FROM society_receipts
   WHERE actor='' AND command='initial-national-world' AND delta=0 AND
@@ -130,7 +136,8 @@ export function createFamilyTraffic({regionalCellsForRect,map}={},authority){
    const cells=regionalCellsForRect(map,rect);
    if(!cells?.length||cells.length>9||new Set(cells.map(t=>t.cellKey)).size!==cells.length)return reject('cells');
    const [left,top,right,bottom]=rect,margin=bound+maximumStep;
-   const {results}=await env.XILE_DB.prepare(query).bind(epochId,epochAt,left-margin,right+margin,
+   const typed=await env.XILE_DB.prepare("SELECT 1 FROM sqlite_schema WHERE type='table' AND name='world63_family_npc_journeys_v1'").first();
+   const {results}=await env.XILE_DB.prepare(query(!!typed)).bind(epochId,epochAt,left-margin,right+margin,
     top-margin,bottom+margin,left-bound,right+bound,top-bound,bottom+bound,worldVersion,worldMs).all();
    if(!results?.length||results.length>128)return reject('head-or-limit');
    const bodies=[];
