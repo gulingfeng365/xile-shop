@@ -34,6 +34,15 @@ const labels=Object.freeze({...reasons,
 });
 const label=code=>Object.hasOwn(labels,code)?labels[code]:'场景暂不可核验';
 const displayablePlan=q=>q!==null&&text(q?.destination?.type)&&text(q.destination.name);
+const compactActivityLabels=Object.freeze({rest:'休息',self_care:'个人日常',learning:'自主学习意向（非入学）',livelihood_planning:'生计筹划（非就业）',provisioning_planning:'物资需求（非交易）',social:'社交意向（非到访）',leisure:'休闲'});
+function verifiedCompactActivity(plan,scope,clock=scope){
+ const a=plan?.compactActivityEvidence;
+ if(!a||a.source!=='formal-compact-model-activity-evidence-v1'||!['committed-at-processed-cursor','committed-historical'].includes(a.status)||a.simulationOnly!==true||a.actualPresence!==false||a.rightsAuthority!==false||
+    typeof a.modelIntent!=='string'||!Object.hasOwn(compactActivityLabels,a.modelIntent)||!natural(a.asOfWorldMs)||a.asOfWorldMs<scope.epochAt||a.asOfWorldMs>scope.worldMs||
+    !natural(clock.worldMs)||clock.worldMs<a.asOfWorldMs||clock.worldMs-a.asOfWorldMs>86400000)return null;
+ return Object.freeze({source:a.source,status:clock.worldVersion===scope.worldVersion?a.status:'committed-historical',modelIntent:a.modelIntent,asOfWorldMs:a.asOfWorldMs,simulationOnly:true,actualPresence:false,rightsAuthority:false});
+}
+
 const transient=new Set(['transport-unavailable','request-timeout','server-busy']);
 function rejected(p,request,current){
  if(p?.ok===true&&p.available===false)
@@ -147,13 +156,15 @@ export function createFormalLocalSceneOverlay({fetcher=(...args)=>fetch(...args)
   const seen=new Set(),result=[];
   for(const plan of plans){
    const q=sampleFormalVisualPlan(plan,clock);
-   if(q&&!seen.has(q.registeredCid)&&Math.hypot(q.x-c.x,q.y-c.y)<=1500){seen.add(q.registeredCid);result.push(q)}
+   if(q&&!seen.has(q.registeredCid)&&Math.hypot(q.x-c.x,q.y-c.y)<=1500){seen.add(q.registeredCid);const evidence=verifiedCompactActivity(plan,scope,clock);if(evidence){const prefix=(evidence.status==="committed-historical"?"历史已提交模型：":"已提交模型：")+compactActivityLabels[evidence.modelIntent]+" · ";result.push({...q,activity:prefix+q.activity,phase:prefix+q.phase,compactActivityEvidence:evidence})}else result.push(q)}
   }
   return result;
  }
  function status(){
   const plans=snapshot?.plans??[];
-  return {active:!!current,pending:!!pending,ready:!!snapshot,unavailable:!!lastResult&&lastResult!=='ready',
+  const clock=snapshot&&current?{...snapshot.scope,worldMs:Math.floor(Math.max(current.worldMs,snapshot.scope.worldMs)),worldVersion:Math.max(current.worldVersion,snapshot.scope.worldVersion)}:null;
+  const evidence=clock?plans.map(p=>verifiedCompactActivity(p,snapshot.scope,clock)).filter(Boolean):[];
+  return {compactActivityPlans:evidence.length,compactActivityHistorical:evidence.filter(x=>x.status==='committed-historical').length,compactActivityUnknown:plans.length-evidence.length,active:!!current,pending:!!pending,ready:!!snapshot,unavailable:!!lastResult&&lastResult!=='ready',
    diagnostic,baseLastResult:lastResult,plans:plans.length,omittedPlans:snapshot?.omittedPlans??0,
    appendPlans:plans.filter(p=>p.admissionRange==='append').length,
    rangeKnown:!!snapshot&&plans.every(p=>p.admissionRange==='append'||p.admissionRange==='first-batch')};
@@ -167,5 +178,6 @@ export function formatFormalLocalSceneStatus(v,visible=0,appendVisible=0){
  if(!v.ready)return '居民日程推演：'+(v.pending?'正在核对当前街景':'当前未获有效场景（不代表无人）')+' · 基础：'+result;
  const range=v.rangeKnown?' · 追加范围可见 '+appendVisible+' / 计划 '+v.appendPlans:' · 范围来源暂未核对';
  const omitted=v.omittedPlans>0?' · '+v.omittedPlans+' 条计划格式待核验':'';
- return '居民日程推演：可见 '+visible+' / 计划 '+v.plans+range+omitted+' · 基础：'+result+'（非正式在场、住所或岗位）';
+ const activity=natural(v.compactActivityPlans)&&natural(v.compactActivityUnknown)&&v.compactActivityPlans+v.compactActivityUnknown===v.plans?' · 已提交模型活动 '+v.compactActivityPlans+' / '+v.plans+'（未知 '+v.compactActivityUnknown+'）':'';
+ return '居民日程推演：可见 '+visible+' / 计划 '+v.plans+range+omitted+activity+' · 基础：'+result+'（非正式在场、住所或岗位）';
 }
