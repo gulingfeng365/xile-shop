@@ -81,9 +81,12 @@ export function installCandidateDemoUI(document,{fetchImpl=globalThis.fetch,stor
  }
  async function furnitureEdit(operation){
   if(!ctx||!cursor?.complete||cursor.roomCursor)throw Error('candidate-room-door-required');
-  const relative=el.furnitureRect.value.split(',').map(x=>Number(x.trim())),owner=ctx,receipt=cursor.receipt,selector=el.roomSelect.value,floor=Number(el.floorSelect.value),session=ctx.furnitureSessions.get(floor);
+  const relative=el.furnitureRect.value.split(',').map(x=>Number(x.trim())),owner=ctx,receipt=cursor.receipt,selector=el.roomSelect.value,floor=Number(el.floorSelect.value);let session=ctx.furnitureSessions.get(floor);
+  if(!session){const current=await request('/floor-furniture-read',{...fields(),floor,receipt,selector});if(ctx!==owner||cursor?.receipt!==receipt||el.roomSelect.value!==selector)return;applyFurnitureView(current);session=ctx.furnitureSessions.get(floor);}
   if(operation==='undo'&&!session)throw Error('candidate-furniture-shadow-required');
-  const requestId=globalThis.crypto?.randomUUID?.()??'isolated-'+Date.now()+'-'+(++editSerial),r=await request('/floor-furniture-edit',{...fields(),receipt,selector,floor,sessionReceipt:session?.receipt,expectedRevision:session?.revision??0,requestId,operation,...(operation==='set'?{relative}:{})});
+  const requestId=globalThis.crypto?.randomUUID?.()??'isolated-'+Date.now()+'-'+(++editSerial);let r;
+  try{r=await request('/floor-furniture-edit',{...fields(),receipt,selector,floor,sessionReceipt:session?.receipt,expectedRevision:session?.revision??0,requestId,operation,...(operation==='set'?{relative}:{})});}
+  catch(e){if(e.message!=='candidate-furniture-revision-changed')throw e;const current=await request('/floor-furniture-read',{...fields(),floor,receipt,selector,sessionReceipt:session?.receipt});if(ctx===owner&&cursor?.receipt===receipt&&el.roomSelect.value===selector){applyFurnitureView(current);label('另一候选编辑已更新，已重读 '+current.editedUnitCount+'室编辑 · 版本 '+current.revision+'，未自动提交；请重新核验。');}return;}
   if(ctx!==owner||cursor?.receipt!==receipt||el.roomSelect.value!==selector||ctx.furnitureSessions.get(floor)!==session)return;
   applyFurnitureView(r);label((operation==='set'?'候选家具可保原门和床/卫浴侧路径；':'候选家具已回退；')+' '+r.editedUnitCount+'室编辑 · 版本 '+r.revision+' · 真实消防未知，未写正式资产。');
  }
