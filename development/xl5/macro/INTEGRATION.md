@@ -74,3 +74,11 @@ R849 联调可复算，#26 为未并入该线的固定离线依赖。#1315 的 4
 本组只提供 [候选网点分布](evidence/banks.md)。在隔离统计入口由集成方将 `site/city2d-territories.js` 的 territories、`site/city2d-institutions.js` 的 directory、`site/city2d-employment.js` 的 markets 与 establishment 注入 `src/bank-network.mjs` 的 bankNetwork。要求全国模式，权限、读版本及原开关检查通过才加载，不随正式页面启动。
 
 `await salaryDestination(network, {world,epoch,worker,period}, readApproved)` 只接受服务器注入的原工资服务对当期、同世界、同代次和本人的核验结果，返回银行键或 null。R849 原 `development/society/worker.mjs` 与 `database/migrations/city2d-society.sql` 未提供多行收款服务。未接入时禁止按地理位置、候选网点或客户端声明补造指令。名录跨组接线须由原银行服务统一提供收款、冻结及回执能力。正式接线关闭。
+
+## 站长统计局的隔离比较
+
+页面沿用原“民生与经济”的站长授权及错误处理。预览装配在 [fixtures/page.mjs](fixtures/page.mjs)，只允许测试服务注入。模拟数据不会随正式响应、原导出、公开 macro.period 或客户端遥测发送。正式接入仅由持有原统计入口的集成方调用 [ui/panel.mjs](ui/panel.mjs) 的 mountMacro，保留原服务端权限及数据版本核验。缺少预测授权时只展示获准月结。关停开关、撤权或读取失败时移除面板，保留原站点的重试流程。
+
+- [全国推演](evidence/xl5_macro_390_chart.png)和[年度核算](evidence/xl5_macro_1280_annual.png)取自[税后经营的十年预测](evidence/operating/README.md)。地区按生产地归属，可查看 12 州、63 市和 296 区。产品税和补贴缺失，显示增加值，单列波兰市场价 GDP 及净税参照。年度用工按原引擎和标准班数估计。
+- [资本订单](evidence/xl5_macro_1280_orders.png)取自[三份资金流](evidence/capital-bridge.json)。调整开局假设时比较同月的订单、实际成交、未成交、来源和余额。尚无足够凭据将这些成交全部列作固定资产。
+- [家庭收支](evidence/xl5_macro_390_cash.png)和[个人到账](evidence/xl5_macro_390_payments.png)只取同一经营口径的前三个 30 天窗口。页面只收全国和 63 市的匿名汇总，按地区验证企业扣款、代扣、个人实收和家庭消费。这里的 90 天有逐人带薪班次，不能替代十年的就业预测。工资与银行页上的网点和机构分配均为估计，不能据此开户。

@@ -377,3 +377,9 @@ CITY_NATIONAL=1 node --test --test-concurrency=1 test/{operating-report,decade,v
 接续 181acb51。原 R849 银行内存副本逐人读回并结转 19,176,433 名成年人，覆盖全部 296 区、63 市和连续 90 天。1,568,595,076 班，企业扣款 276,615,270,916.55，个人净薪 221,292,216,733.25，代扣 55,323,054,183.30 联邦币。888 区月共 842 批，跨区只调剂已代扣的资金。各月零余额和低于一元人数均为 0，月末最低从 640.54 降到 59.73。轮休只计三个月末当日。未计市场租金，不推定无居住压力。未接正式账户。
 
 CITY_NATIONAL=1 node fixtures/payroll-continuity.mjs "$LIFE_REPO" "$MONTH1" "$MONTH2" "$MONTH3"。node --test --test-isolation=none test/{posted-quarter,pay-account,payroll-bank,pool,funded-families,payroll-posted}.test.mjs 15/15。18:27 UTC 核对远端原分支和任务书未变。下一步接入统计局隔离预览，另查住房预算和季度分布。
+
+## P0-PLN · 全国统计局隔离页与 372 地区年度对账 · 18:34 UTC
+
+接续 032d0ab2。站长隔离页接续经营情景，12、60、120 月视图均可查。年度核算可浏览 2026–2035 年全国、12 州、63 市及 296 区，逐级比对 3,720 行。展示三种资本订单方案的付款来源和未成交金额，家庭收支按原银行 90 天回执分别展示个人实收和轮休。未把市场价 GDP 与增加值混用，逐人信息未交给浏览器。[接入说明及截图](INTEGRATION.md#站长统计局的隔离比较)。
+
+首次本地驱动指向 CommonJS，2 个页面用例未启动。按 REPLAY.md 改回 Playwright ES 模块后，R849 与 R850 df9f7d64 两份临时组合各执行 CITY_NATIONAL=1 node --test --test-isolation=none test/{page,service,posted-quarter}.test.mjs，分别 12/12。真实 Chromium 分别 1280、390、320 像素，无越宽、额外写入或跳过，验证撤权、读取失败、无数据及关停回退。尚未接正式统计入口。下一步核对三个月家庭收入和按市租金压力。

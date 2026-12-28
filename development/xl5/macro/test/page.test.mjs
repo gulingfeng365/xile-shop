@@ -16,13 +16,41 @@ test('the isolated scenario has 63 city comparisons, 120 monthly points and no o
   assert.deepEqual(scenario.wages,[480600,360585,757476,549400]);
   assert.deepEqual(scenario.areas[0].incomes.low,[360585,293259,463341,-102756,-22756,1]);
   assert.equal(scenario.areas.length,63);
-  assert.deepEqual(scenario.familyCash.map(r=>r.policy),['retain','invest']);
+  assert.deepEqual(scenario.familyCash.map(r=>r.policy),['operating']);
   for(const {months} of scenario.familyCash)for(const q of months){
     assert.equal(q.records.length,64);
+    assert.equal(q.payments.length,64);
+    for(const [i,a] of q.payments.entries()){
+      assert.equal(a[2],a[3]+a[4]);
+      assert.equal(a[4]+a[5],q.records[i][2]);
+      assert.equal(a[6],q.records[i][3]);
+      assert.ok(a[1]<=a[0]&&a[8]<=a[7]);
+    }
+    for(const [i,n] of q.payments[0].entries()){
+      const parts=q.payments.slice(1).map(r=>r[i]);
+      assert.equal(n,i===12?Math.min(...parts):parts.reduce((s,r)=>s+r,0));
+    }
     for(const [i,n] of q.records[0].entries())assert.equal(n,q.records.slice(1).reduce((a,r)=>a+r[i],0));
   }
   assert.doesNotMatch(JSON.stringify(scenario.familyCash),/Seal|digest|actor|slot|alias|account/);
   assert.equal(scenario.scenarios.demand.length,120);
+  const {byArea,periods,funding}=scenario.accounts;
+  assert.equal(byArea.length,372);
+  assert.equal(periods.length,10);
+  for(const [level,total] of [['state',12],['city',63],['district',296]]){
+    assert.equal(byArea.filter(a=>a[2]===level).length,total);
+  }
+  for(const [id,,layer,,rows] of byArea){
+    if(layer==='district')continue;
+    const children=byArea.filter(a=>a[3]===id&&a[0]!==id);
+    for(const [i,r] of rows.entries())for(const k of [0,1,4,5,6,7,8,9,10,11,12,14])
+      assert.equal(r[k],children.reduce((s,a)=>s+a[4][i][k],0));
+  }
+  assert.equal(funding.length,3);
+  for(const [,months] of funding)for(const [i,r] of months.entries()){
+    if(i)assert.equal(r[1],months[i-1][6]);
+    assert.equal(r[1]+r[5],r[6]+r[3]);
+  }
   const raw=await (await f.get({html:true,suffix:''})).text();
   const old=await (await f.get({html:true,suffix:'',owner:false})).text();
   assert.equal(previewMarkup(raw,{...opts,enabled:false}),raw);
@@ -35,7 +63,7 @@ test('the isolated scenario has 63 city comparisons, 120 monthly points and no o
   assert.doesNotMatch(html,/throw 5<\/script>/);
 });
 
-for(const [width,height] of [[1280,800],[390,844]])test('R849 authenticated economy page '+width+'px, denial, retry, no data and rollback',
+for(const [width,height] of [[1280,800],[390,844],[320,720]])test('R849 authenticated economy page '+width+'px, denial, retry, no data and rollback',
   {skip:!driver||!browserPath,timeout:60000},async t=>{
     const {chromium}=await import(driver);
     const f=await statsFixture();
@@ -88,15 +116,49 @@ for(const [width,height] of [[1280,800],[390,844]])test('R849 authenticated econ
     await visit();
     await panel.waitFor();
     assert.ok(await old.count()>=5);
-    assert.match(await panel.innerText(),/-21\.07%/);
+    assert.match(await panel.innerText(),/-14\.85%/);
     await capture('chart');
     await pick('对照情景','supply');
-    assert.match(await panel.innerText(),/-13\.35%/);
+    assert.match(await panel.innerText(),/-11\.26%/);
     await pick('时长',120);
     await pick('查看月份',120);
     assert.match(await panel.innerText(),/2035-12/);
     await pick('时长',12);
     assert.equal(await panel.getByLabel('查看月份').inputValue(),'12');
+    await caption('年度核算').click();
+    assert.match(await panel.innerText(),/94,911\.52/);
+    assert.match(await panel.innerText(),/92,330\.88/);
+    assert.match(await panel.innerText(),/104,781\.01/);
+    await capture('annual');
+    for(const [level,total] of [['state',12],['city',63],['district',296]]){
+      await pick('核算层级',level);
+      assert.equal(await panel.getByLabel('核算地区').locator('option').count(),total);
+      if(level==='city'){
+        await pick('核算地区','YD-XL-XLC');
+        assert.match(await panel.innerText(),/喜乐城 · 2026 年/);
+        assert.match(await panel.innerText(),/3,213\.32 亿/);
+      }
+    }
+    await pick('核算地区','YD-XL-XLC-YX');
+    assert.equal(await overflow(),0);
+    await pick('核算年份',9);
+    assert.match(await panel.innerText(),/银杏区 · 2035 年/);
+    assert.doesNotMatch(await panel.innerText(),/NaN|undefined|波兰/);
+    await pick('核算层级','federal');
+    assert.equal(await panel.getByLabel('核算地区').count(),0);
+    await caption('资本订单').click();
+    assert.match(await panel.innerText(),/-1\.16%/);
+    assert.match(await panel.innerText(),/97\.17%/);
+    await capture('orders');
+    await pick('开局方案','continuing');
+    assert.match(await panel.innerText(),/-16\.52%/);
+    await pick('开局方案','staged');
+    assert.match(await panel.innerText(),/-69\.16%/);
+    await pick('采购月份',0);
+    assert.match(await panel.innerText(),/没有上期数据/);
+    await pick('开局方案','operating');
+    await pick('采购月份',11);
+    assert.match(await panel.innerText(),/2026-12/);
     await caption('63 城与购买力').click();
     assert.equal(await panel.getByLabel('城市').locator('option').count(),63);
     assert.match(await panel.innerText(),/-1,027\.56/);
@@ -138,19 +200,31 @@ for(const [width,height] of [[1280,800],[390,844]])test('R849 authenticated econ
     await capture('local');
     await caption('家庭收支').click();
     assert.equal(await panel.getByLabel('收支地区').locator('option').count(),64);
-    assert.match(await panel.innerText(),/6,594,859 户/);
-    assert.match(await panel.innerText(),/15.37 亿/);
+    assert.match(await panel.innerText(),/6,593,220 户/);
+    assert.match(await panel.innerText(),/15\.14 亿/);
     assert.match(await panel.innerText(),/0.2578/);
     assert.match(await panel.innerText(),/未计市场租金/);
     await capture('cash');
     await pick('收支地区','YD-XL-XLC');
-    await pick('盈余用途','invest');
+
     assert.match(await panel.innerText(),/喜乐城 · 家庭资金/);
     assert.equal(await panel.getByLabel('收支月份').locator('option').count(),3);
     const last=await panel.getByLabel('收支月份').locator('option').last().getAttribute('value');
     await pick('收支月份',last);
     assert.match(await panel.innerText(),/0.2294/);
     assert.doesNotMatch(await panel.innerText(),/尚未核对|NaN|undefined/);
+    await pick('收支明细','payments');
+    assert.match(await panel.innerText(),/喜乐城 · 工资到账/);
+    await pick('收支地区','YD');
+    assert.match(await panel.innerText(),/12,502,235 人/);
+    assert.match(await panel.innerText(),/1,783,757 人/);
+    assert.match(await panel.innerText(),/59\.73/);
+    assert.match(await panel.innerText(),/762\.46 亿/);
+    await capture('payments');
+    assert.doesNotMatch(await panel.innerText(),/NaN|undefined|个人姓名/);
+    await pick('收支月份','2026-01');
+    assert.match(await panel.innerText(),/640\.54/);
+    assert.match(await panel.innerText(),/1,782,464 人/);
     await caption('月结来源').click();
     assert.match(await panel.innerText(),/104/);
     await pick('结算月','2026-01');

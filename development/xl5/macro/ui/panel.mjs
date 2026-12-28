@@ -72,10 +72,10 @@ export function mountMacro(content,projection,scenario=null){
       if(word!==undefined)e.textContent=word;
       return e;
     };
-    const axis=svg('svg',{viewBox:'0 0 550 188',role:'img','aria-label':'全国月度不变价 GDP 曲线，单位为亿联邦币'});
+    const axis=svg('svg',{viewBox:'0 0 550 188',role:'img','aria-label':'全国月度不变价增加值曲线，单位为亿联邦币'});
     const all=[...trial,...basis].map(a=>a[1]/1e8);
-    const gap=Math.max(10,Math.ceil((Math.max(...all)-Math.min(...all))/30)*10);
     const floor=10*Math.floor(Math.min(...all)/10);
+    const gap=Math.max(10,Math.ceil((Math.max(...all)-floor)/30)*10);
     const x=i=>53+482*i/(trial.length-1),y=value=>151-42*(value-floor)/gap;
     for(let i=0;i<=3;i++){
       const v=floor+i*gap;
@@ -102,16 +102,16 @@ export function mountMacro(content,projection,scenario=null){
       const trial=scenario.scenarios[shock].slice(0,limit);
       const b=base[month-1],q=trial[month-1];
       const name=shock==='demand'?'需求下降':'供应中断';
-      const legend=div('xm-legend',el('b','','实际 GDP · 亿联邦币'),el('span','xm-base','无冲击'),el('span','xm-shock',name));
+      const legend=div('xm-legend',el('b','','不变价增加值 · 亿联邦币'),el('span','xm-base','无冲击'),el('span','xm-shock',name));
       const figure=el('figure','xm-plot',legend,graphic(base,trial,month));
       const values=div('xm-values',
-        metric('相对无冲击月',n((q[1]/b[1]-1)*100)+'%','不变价 GDP 差异'),
+        metric('相对无冲击月',n((q[1]/b[1]-1)*100)+'%','不变价增加值差异'),
         metric('期末就业',n(q[2]),'人'),
         metric('企业利润',n(q[3]/1e8),'亿联邦币'),
-        metric('消费价格指数',n(q[4]),'基期 100'));
-      const note=shock==='demand'?'下单需求降低 28%':'可用供应降至 63%，材料成本提高 26%';
+        metric('消费样本指数',n(q[4]),'基期 100'));
+      const note=shock==='demand'?'家庭和资本下单额降低 28%':'农业和工业产能降至 63%，材料成本提高 26%';
       body.replaceChildren(div('xm-split',figure,values),
-        label('模拟预测 · 第 4 至 8 月'+note+'。基期为 2026 年 1 月，指数覆盖参考支出的 63.1%。'));
+        label('模拟预测 · 第 4 至 8 月'+note+'。按接续项目和税后预算核算，基期为 2026 年 1 月。样本指数覆盖参考支出的 63.1%。'));
     }
     function periods(){
       month=Math.min(limit,month);
@@ -124,6 +124,82 @@ export function mountMacro(content,projection,scenario=null){
       select('时长',[[12,'1 年'],[60,'5 年'],[120,'10 年']],limit,x=>{limit=Number(x);periods()}),choose);
     periods();
   }
+  const accountLine=(k,v)=>div('xm-line',label(k),el('b','',v));
+  const hundredMillion=x=>n(x/1e10)+' 亿';
+  function annualView(){
+    const {periods,byArea,reference}=scenario.accounts;
+    let level='federal',current=byArea.find(q=>q[0]==='YD'),year=0;
+    const layers=[['federal','全国'],['state','12 州'],['city','63 市'],['district','296 区']];
+    const lookup=new Map(byArea.map(r=>[r[0],r]));
+    const location=div('xm-place');
+    function render(){
+      const [id,name,,,history]=current;
+      const [nominal,real,per,constant,wage,profit,jobs,active,exits,ag,industry,services,build,people,gap]=history[year];
+      const last=history[year-1];
+      const [baseYear,plBasic,plMarket,netTax]=reference;
+      const local=div('xm-city',el('h3','',name+' · '+periods[year]+' 年'),
+        accountLine('年均人口',n(Math.round(people))+' 人'),
+        accountLine('期末在职',n(jobs)+' 人'),
+        accountLine('税前工资',hundredMillion(wage)),accountLine('税后利润',hundredMillion(profit)),
+        accountLine('期末企业 / 当年退出',n(active)+' / '+n(exits)+' 家'),
+        accountLine('经营资金缺口',cash(gap)));
+      const parts=div('xm-city',el('h3','','行业贡献 · 现价增加值'),
+        ...[['农业',ag],['工业',industry],['服务业',services],['建筑业',build]].map(([key,x])=>
+          accountLine(key,hundredMillion(x)+' · '+n(100*x/nominal)+'%')),
+        accountLine('工资占增加值',n(100*wage/nominal)+'%'),
+        accountLine('实际增速',last?n((real/last[1]-1)*100)+'%':'基期'));
+      const stats=div('xm-values xm-annual',
+        metric('现价增加值',hundredMillion(nominal),'联邦币'),metric('不变价增加值',hundredMillion(real),'联邦币'),
+        metric('人均现价',cash(per),'联邦币 / 人'),metric('人均不变价',cash(constant),'联邦币 / 人'));
+      body.replaceChildren(stats,div('xm-columns xm-cash',local,parts),
+        ...(id==='YD'?[el('p','xm-bank-note','波兰 '+baseYear+' 年人均增加值 '+n(plBasic)+' 兹罗提，加人均产品净税 '+
+          n(netTax)+' 后，市场价 GDP 为每人 '+n(plMarket)+' 兹罗提。')]:[]),
+        label('模拟预测 · 2026 年 1 月基价，按生产地归属。产品税和补贴尚未接入，按增加值比较。工资采用标准 44 班。'));
+    }
+    function chooseArea(){
+      const list=byArea.filter(r=>r[2]===level);
+      current=list[0];
+      location.replaceChildren(...(level==='federal'?[]:[select('核算地区',list.map(r=>[r[0],
+        level==='district'?lookup.get(r[3])[1]+' · '+r[1]:r[1]]),current[0],v=>{current=lookup.get(v);render()})]));
+      render();
+    }
+    controls.replaceChildren(select('核算层级',layers,level,v=>{level=v;chooseArea()}),location,
+      select('核算年份',periods.map((v,i)=>[i,v]),year,v=>{year=Number(v);render()}));
+    chooseArea();
+  }
+  function capitalView(){
+    const {funding,reference}=scenario.accounts;
+    const labels=[['operating','税后预算 · 接续项目'],['continuing','税前预算 · 接续项目'],['staged','税前预算 · 无前期项目']];
+    let policy='operating',month=1;
+    const where=div('xm-place');
+    function update(){
+      const list=funding.find(r=>r[0]===policy)[1];
+      month=Math.min(month,list.length-1);
+      function render(){
+        const [period,start,orders,paid,unfilled,credits,end,profit,fixed,interest,held]=list[month];
+        const last=list[month-1];
+        const change=last?n(100*(paid/last[3]-1))+'%':'首期';
+        const row=(key,v)=>accountLine(key,hundredMillion(v));
+        const left=div('xm-city',el('h3','',period+' · 资金进出'),
+          row('期初余额',start),row('本期转入',credits),row('实际付款',paid),row('期末余额',end));
+        const right=div('xm-city',el('h3','','本期转入来源'),
+          row('企业转出利润',profit),row('固定费用',fixed),row('利息',interest),
+          row('另列 · 延至下期的计划资金',held));
+        const note=policy==='operating'?'首年付款资金的 '+n(100*reference[6])+'% 来自企业转出利润。初始预算已扣除应缴税款，前期项目按进度结转。':
+          policy==='continuing'?'开局按税前利润安排采购，后续按税后可用资金结算。':'首月没有前期项目可结转，延后的项目资金使次月下单额减少。';
+        body.replaceChildren(div('xm-values xm-annual',metric('下单额',hundredMillion(orders),'联邦币'),
+          metric('实际成交',hundredMillion(paid),'联邦币'),
+          metric('未成交',cash(unfilled),'联邦币'),
+          metric('成交环比',change,last?'上月成交 '+hundredMillion(last[3]):'没有上期数据')),
+          div('xm-columns xm-cash',left,right),el('p','xm-bank-note',note),
+          label('模拟预测 · 资金按联邦币核算。采购用途尚未逐笔确认，不能全部计为固定资本形成。'));
+      }
+      where.replaceChildren(select('采购月份',list.map((r,i)=>[i,r[0]]),month,v=>{month=Number(v);render()}));
+      render();
+    }
+    controls.replaceChildren(select('开局方案',labels,policy,v=>{policy=v;update()}),where);
+    update();
+  }
   function burden(){
     const {areas,wages}=scenario;
     let id=areas[0].id,group='low';
@@ -133,8 +209,8 @@ export function mountMacro(content,projection,scenario=null){
       const [net,rent,needs,left,extra,children]=c.incomes[group];
       const row=(k,v)=>div('xm-line',label(k),el('b','',v));
       const local=div('xm-city',el('h3','',c.name+' · 2026 模拟年'),
-        row('名义 GDP（亿联邦币）',n(c.nominal/1e10)),
-        row('实际人均 GDP（联邦币）',cash(c.perCapita)),row('年末就业人数',n(c.employed)),
+        row('现价增加值（亿联邦币）',n(c.nominal/1e10)),
+        row('人均不变价增加值（联邦币）',cash(c.perCapita)),row('年末就业人数',n(c.employed)),
         row('基期月租（联邦币）',cash(rent)));
       const family=div('xm-city',el('h3','','波兰扣缴参照 · 月度联邦币'),
         row('家庭到手工资',cash(net)),row('必要支出（含租金）',cash(needs)),
@@ -200,16 +276,36 @@ export function mountMacro(content,projection,scenario=null){
   function familyView(){
     const groups=scenario.familyCash;
     const locations=[['YD','全国'],...scenario.areas.map(c=>[c.id,c.name])];
-    let policy=groups[0].policy,period=groups[0].months[0].period,area='YD';
+    let detail='family',period=groups[0].months[0].period,area='YD';
     const line=(title,value)=>div('xm-line',label(title),el('b','',value));
     const money=x=>Math.abs(x)>=1e10?n(x/1e10)+' 亿':cash(x);
     function render(){
       const i=locations.findIndex(r=>r[0]===area);
-      const month=groups.find(g=>g.policy===policy)?.months.find(q=>q.period===period);
+      const month=groups.find(g=>g.policy==='operating')?.months.find(q=>q.period===period);
       if(!month?.records[i]){
         body.replaceChildren(el('p','','本期家庭收支尚未核对。'));return;
       }
       const [homes,people,income,paid,food,bills,opening,closing,short,shortFood,draws,empty]=month.records[i];
+      if(detail==='payments'){
+        const [adults,workers,gross,tax,net,transfers,purchases,off,offPaid,offEmpty,zero,below,minimum,shifts]=month.payments[i];
+        const wages=div('xm-city',el('h3','',locations[i][1]+' · 工资到账'),
+          line('用人单位扣款',money(gross)),line('代扣缴费',money(tax)),
+          line('本人实收工资',money(net)),line('养老金与补助',money(transfers)),
+          line('家庭总收入',money(income)));
+        const personal=div('xm-city',el('h3','','成年人个人账户'),
+          line('消费扣款',money(purchases)),line('月末轮休且有薪',n(offPaid)+' 人'),
+          line('轮休且零余额',n(offEmpty)+' 人'),line('月末零余额',n(zero)+' 人'),
+          line('月末低于 1 联邦币',n(below)+' 人'));
+        body.replaceChildren(div('xm-values xm-annual',
+          metric('工资到账',n(workers)+' 人',n(shifts)+' 个带薪班次'),
+          metric('成年人',n(adults)+' 人','逐人核对余额'),
+          metric('月末轮休',n(off)+' 人','只计当月末日'),
+          metric('最低月末余额',cash(minimum),'联邦币')),
+          div('xm-columns xm-cash',wages,personal),
+          label('隔离银行回执 · 每 30 个游戏日核算，薪资只发给当月实际工作者。轮休不扣除已完成班次的工资。'),
+          el('p','xm-bank-note','金额为联邦币。沿用原银行的隔离账户，不含市场租金。未开通候选银行代发。'));
+        return;
+      }
       const balance=closing-opening,ratio=income?paid/income:null;
       const summary=div('xm-city',el('h3','',locations[i][1]+' · 家庭资金'),
         line('期初结余',money(opening)),line('当期收入',money(income)),
@@ -219,7 +315,7 @@ export function mountMacro(content,projection,scenario=null){
         line('基本支出预算',money(bills)),line('其中食品预算',money(food)),
         line('基本支出不足',n(short)+' 户'),line('其中食品预算不足',n(shortFood)+' 户'),
         line('发薪前余额为零',n(empty)+' 户'));
-      const totals=div('xm-values',
+      const totals=div('xm-values xm-annual',
         metric('家庭数',n(homes),'共 '+n(people)+' 人'),
         metric('消费占收入',ratio===null?'—':n(100*ratio)+'%','按本期总额计算'),
         metric('动用积蓄',n(draws)+' 户',n(100*draws/homes)+'% 的家庭'),
@@ -231,10 +327,11 @@ export function mountMacro(content,projection,scenario=null){
     controls.replaceChildren(
       select('收支地区',locations,area,v=>{area=v;render()}),
       select('收支月份',groups[0].months.map(q=>[q.period,q.period]),period,v=>{period=v;render()}),
-      select('盈余用途',[['retain','企业保留七成'],['invest','全额进入投资预算']],policy,v=>{policy=v;render()}));
+      select('收支明细',[['family','家庭预算'],['payments','个人到账']],detail,v=>{detail=v;render()}));
     render();
   }
-  const options=enabled?[['全国推演',projectionView],['63 城与购买力',burden],
+  const options=enabled?[['全国推演',projectionView],
+    ...(scenario.accounts?[['年度核算',annualView],['资本订单',capitalView]]:[]),['63 城与购买力',burden],
     ...(scenario.banking?[['工资与银行',salaryView]]:[]),
     ...(scenario.familyCash?.length?[['家庭收支',familyView]]:[]),['月结来源',monthly]]:[['月结来源',monthly]];
   function show(active){
@@ -282,6 +379,7 @@ export const macroStyles=`
 .xm-line{justify-content:space-between;border-top:1px solid var(--line);padding:8px 0}
 .xm-line:last-child{padding-bottom:0}
 .xm-cash{margin:14px 0}
+.xm-annual{grid-template-columns:repeat(4,minmax(0,1fr))}
 @media (max-width:900px){
  .xl5_macro_panel{padding:18px}.xm-split{grid-template-columns:minmax(0,1fr);gap:10px}
  .xm-split .xm-values{grid-template-columns:repeat(4,minmax(0,1fr))}.xm-value{padding:10px 13px}
@@ -292,7 +390,7 @@ export const macroStyles=`
  .xm-tabs{width:100%;gap:2px}.xm-tabs button{flex:auto;padding:10px 2px;font-size:13px}
  .xm-legend{font-size:11px;gap:6px}.xm-legend b{font-size:12px}
  .xm-header{gap:10px;padding-bottom:10px}.xm-field{display:grid;gap:3px;flex:auto}
- .xm-place{flex:auto}.xm-tools{gap:6px;margin:12px 0 17px}.xm-field select{padding:6px 0;font-size:13px;min-height:38px}
+ .xm-place{flex:auto}.xm-place:empty{display:none}.xm-tools{gap:6px;margin:12px 0 17px}.xm-field select{padding:6px 0;font-size:13px;min-height:38px}
  .xm-city{padding:9px 14px}.xm-plot text{font-size:16px}
  .xm-value b{font-size:18px}.xm-value small{font-size:12px}
 }

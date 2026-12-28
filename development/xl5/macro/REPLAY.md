@@ -66,3 +66,17 @@ MINIFLARE_PACKAGE=1 CITY_NATIONAL=1 node --test --test-concurrency=1 \
   development/society/world63-statistics-{history,living,transport,runtime}.test.mjs \
   development/xl5/macro/test/{page,service}.test.mjs
 ```
+
+## 接续经营与工资到账
+
+当前默认展示的经营情景见[四组复算命令](evidence/operating/README.md)，上文 joint 为第一轮对照。生产核算以日历月为步长，工资隔离对账另用 30 个游戏日窗口。按[带薪班次复现方法](evidence/payroll.md)准备三个临时月档和可读取 #1316 两个固定提交的本地仓库。月档使用 1–30、31–60、61–90 日的顺序。个人向量只在本机处理，禁止上传临时月档。
+
+```sh
+cd development/xl5/macro
+export CITY_NATIONAL=1
+node fixtures/payroll-continuity.mjs "$LIFE_REPO" "$MONTH1" "$MONTH2" "$MONTH3" > "$TMPDIR/xl5_macro_paid.json"
+node --test --test-isolation=none test/{posted-quarter,pay-account,payroll-bank,pool,funded-families,payroll-posted}.test.mjs
+XL5_MACRO_SHOTS=1 node --test --test-isolation=none test/{page,service}.test.mjs
+```
+
+[原银行三个月汇总](evidence/payroll-quarter.json.gz)以分计量，校验用例同时读取原逐月考勤与首次银行回执。页面实测需按前文设置 Chromium 和 Playwright 的 ES 模块路径。浏览器仅访问拦截到原内存服务的测试地址。
