@@ -3,8 +3,10 @@
 // until the labor owner confirms release. No production writer or HTTP route.
 import {ageFromC38Birth} from '../world63-c38-origin-identity-read.mjs';
 import {equivalenceScale} from '../world63-c38-income-distribution.mjs';
+import {ownerReplayBefore,ownerReplayAfter,ownerReplayRecord,validOwnerAnchor} from './world63-family-lifecycle-owner-contract.mjs';
 
 export const familyLifecycleAuthority = Symbol('isolated household lifecycle owner');
+export const familyOwnerReplayAuthority = Symbol('isolated verified committed lifecycle relay');
 const scope = 'isolated-world63-family-lifecycle-v1';
 const nat = (v,min=0) => Number.isSafeInteger(v) && v>=min;
 const key = v => typeof v==='string' && v.length>0 && v.length<=160 &&
@@ -50,6 +52,7 @@ function validate(s) {
         (!m.attendance || m.attendance.assignmentId===id),'conflicting-assignment');
       jobs.add(id);
     } else requireProof(!m.attendance,'orphan-attendance');
+    if(s.ownerReplay===true) requireProof(validOwnerAnchor(m),'unverified-owner-anchor');
     ids.add(m.cid);
     ordinals.add(m.ordinal);
   }
@@ -74,7 +77,7 @@ function initial(seed) {
     seed.members.length<=512 && Array.isArray(seed.housingLinks),'unverified-seed');
   const {epochId,epochAt,worldVersion,processedWorldMs,retirementAge}=seed;
   const s={scope,synthetic:true,formal:false,epochId,epochAt,worldVersion,processedWorldMs,
-    retirementAge,revision:0,people:[],homes:[]};
+    retirementAge,revision:0,people:[],homes:[],...(seed.ownerReplay===true?{ownerReplay:true}:{})};
   for(const p of seed.members) {
     const c=p.current;
     requireProof(p.materialized===true && p.epochId===epochId && p.epochAt===epochAt &&
@@ -83,7 +86,8 @@ function initial(seed) {
       key(c.household) && key(c.homeId) && key(c.district),'current-overlay-required');
     s.people.push({cid:p.registeredCid,generation:p.registeredGeneration,ordinal:p.ordinal,
       household:c.household,lifeState:c.lifeState,sourceBirthMs:p.sourceBirthMs,
-      occupation:c.occupation,attendance:c.attendance??null,retired:p.retired,spouseCid:p.spouseCid});
+      occupation:c.occupation,attendance:c.attendance??null,retired:p.retired,spouseCid:p.spouseCid,
+      ...(s.ownerReplay===true?{ownerAnchor:{revision:p.overlayRevision,hash:p.stateHash}}:{})});
   }
   for(const link of seed.housingLinks) {
     requireProof(link?.ok===true && link.contract==='initialized-household-existing-housing-link-v1' &&
@@ -220,6 +224,8 @@ function apply(s,e) {
     e.expectedRevision===s.revision && e.worldVersion>=s.worldVersion &&
     e.processedWorldMs>=s.processedWorldMs &&
     (e.worldVersion>s.worldVersion || e.processedWorldMs===s.processedWorldMs),'stale-world');
+  const claims=s.ownerReplay===true?ownerReplayBefore(s,e):null;
+  requireProof(s.ownerReplay===true?!!claims:e.ownerEvidence===undefined,'unverified-committed-owner-event');
   const before=project(s), prior=s.processedWorldMs;
   s.worldVersion=e.worldVersion;
   s.processedWorldMs=e.processedWorldMs;
@@ -280,6 +286,7 @@ function apply(s,e) {
     default: requireProof(false,'unknown-event');
   }
   s.revision++;
+  if(s.ownerReplay===true) requireProof(ownerReplayAfter(s,e),'owner-postcondition-mismatch');
   validate(s);
   const after=project(s);
   requireProof(after.national.people===before.national.people+Number(e.type==='birth'),
@@ -301,25 +308,55 @@ export function isolatedFamilyLifecycle(db,seed,authority) {
   const first=initial(seed), baseline=serial(first);
   function isolatedDb() {
     const names=db.prepare("SELECT name FROM sqlite_master WHERE name NOT LIKE 'sqlite_%'").all();
-    requireProof(names.every(r=>['family_projection','family_events'].includes(r.name)),
-      'dedicated-store-required');
+    const expected=['family_projection','family_events',...(first.ownerReplay===true?['family_owner_source_claims']:[])];
+    requireProof(names.every(r=>expected.includes(r.name)),'dedicated-store-required');
+    if(first.ownerReplay===true && names.length)requireProof(names.length===expected.length,'incomplete-owner-store');
+    return names.length;
   }
-  isolatedDb();
+  function setup() {
+  const existed=isolatedDb();
   db.exec(`CREATE TABLE IF NOT EXISTS family_projection(
     id INTEGER PRIMARY KEY CHECK(id=1), seed TEXT NOT NULL, revision INTEGER NOT NULL, body TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS family_events(
     event_id TEXT PRIMARY KEY, source_ref TEXT UNIQUE NOT NULL, payload TEXT NOT NULL, result TEXT NOT NULL);`);
-  db.prepare('INSERT OR IGNORE INTO family_projection VALUES(1,?,0,?)').run(baseline,baseline);
+  if(first.ownerReplay===true) db.exec(`CREATE TABLE IF NOT EXISTS family_owner_source_claims(
+    source_ref TEXT PRIMARY KEY, event_id TEXT NOT NULL REFERENCES family_events(event_id));`);
+  if(first.ownerReplay===true && existed)requireProof(db.prepare('SELECT id FROM family_projection WHERE id=1').get()?.id===1,'missing-owner-checkpoint');
+  else db.prepare('INSERT OR IGNORE INTO family_projection VALUES(1,?,0,?)').run(baseline,baseline);
+  }
+  if(first.ownerReplay===true) {
+    db.exec('BEGIN IMMEDIATE');
+    try{setup();verifyRestored();db.exec('COMMIT');}
+    catch(error){db.exec('ROLLBACK');throw error;}
+  } else setup();
   function load() {
     isolatedDb();
     const row=db.prepare('SELECT * FROM family_projection WHERE id=1').get();
     requireProof(row?.seed===baseline,'seed-changed');
     const s=JSON.parse(row.body);
-    requireProof(row.revision===s.revision,'checkpoint-mismatch');
+    requireProof(row.revision===s.revision && s.ownerReplay===first.ownerReplay,'checkpoint-mismatch');
     validate(s);
     return s;
   }
-  load();
+  function verifyRestored() {
+    const restored=load(), replay=JSON.parse(baseline);
+    const rows=db.prepare("SELECT * FROM family_events ORDER BY json_extract(result,'$.revision')").all();
+    requireProof(rows.length===restored.revision,'owner-history-length-mismatch');
+    const claims=new Map();
+    for(const r of db.prepare('SELECT source_ref,event_id FROM family_owner_source_claims').all()) {
+      const list=claims.get(r.event_id)??[];list.push(r.source_ref);claims.set(r.event_id,list);
+    }
+    let total=0;
+    for(const row of rows) {
+      const e=JSON.parse(row.payload);
+      requireProof(row.event_id===e.eventId&&row.source_ref===e.sourceRef&&serial(apply(replay,e))===row.result,'owner-history-replay-mismatch');
+      const refs=(claims.get(row.event_id)??[]).sort();claims.delete(row.event_id);
+      requireProof(serial(refs)===serial(e.ownerEvidence.claims),'owner-source-history-mismatch');
+      total+=refs.length;
+    }
+    requireProof(claims.size===0 && db.prepare('SELECT count(*) n FROM family_owner_source_claims').get().n===total&&serial(replay)===serial(restored),'owner-checkpoint-history-mismatch');
+  }
+  if(first.ownerReplay!==true)load();
   return {read:()=>project(load()),apply(e,permit) {
     if(permit!==familyLifecycleAuthority || !key(e?.eventId) || !key(e.sourceRef) ||
       e.verified!==true) return failure('verified-event-required');
@@ -340,6 +377,11 @@ export function isolatedFamilyLifecycle(db,seed,authority) {
           .run(s.revision,serial(s),e.expectedRevision).changes===1,'stale-world');
         db.prepare('INSERT INTO family_events VALUES(?,?,?,?)')
           .run(e.eventId,e.sourceRef,payload,serial(receipt));
+        if(s.ownerReplay===true) for(const ref of e.ownerEvidence.claims) {
+          requireProof(!db.prepare('SELECT 1 FROM family_owner_source_claims WHERE source_ref=?').get(ref),
+            'source-already-used');
+          db.prepare('INSERT INTO family_owner_source_claims VALUES(?,?)').run(ref,e.eventId);
+        }
         db.exec('COMMIT');
         return {ok:true,replay:false,receipt};
       } catch(error) {
@@ -348,4 +390,27 @@ export function isolatedFamilyLifecycle(db,seed,authority) {
       }
     } catch { return failure('isolated-store-unavailable'); }
   }};
+}
+
+// No production reader, writer, route or activation. Only the selected
+// dedicated synthetic fixture and a server-owned committed-event reader.
+// The reader (not a browser or event request) supplies verified complete
+// BEFORE and AFTER snapshots of the existing canonical owners.
+export function createIsolatedFamilyOwnerReplay({db,seed,readCommittedLifecycleEvent}={},authority) {
+  if(authority!==familyOwnerReplayAuthority||seed?.synthetic!==true||seed?.formal!==false||
+    typeof readCommittedLifecycleEvent!=='function')
+    return Object.freeze({available:false,replay:async()=>failure('committed-owner-source-unavailable')});
+  const store=isolatedFamilyLifecycle(db,{...seed,ownerReplay:true},familyLifecycleAuthority);
+  const fixed={epochId:seed.epochId,epochAt:seed.epochAt};
+  return Object.freeze({available:true,read:store.read,async replay(eventRef) {
+    if(!key(eventRef)) return failure('invalid-owner-event-reference');
+    try {
+      // Retrieval by immutable reference allows replay even after a later
+      // event advances the roster. The existing transactional CAS handles
+      // stale new events and exact replay without consuming any new source.
+      const record=await readCommittedLifecycleEvent(Object.freeze({...fixed,eventRef}));
+      const e=ownerReplayRecord(record,fixed,eventRef);
+      return e?store.apply(e,familyLifecycleAuthority):failure('committed-owner-evidence-required');
+    } catch { return failure('committed-owner-source-unavailable'); }
+  }});
 }
