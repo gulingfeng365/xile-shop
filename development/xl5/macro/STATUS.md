@@ -273,3 +273,9 @@ CITY_NATIONAL=1 node fixtures/earnings.mjs 及 node --test --test-isolation=none
 接续 48cae899。沿用原 #26 月结，增加独立分期实验。每家先支付本期经营费用，再留足准备金和一期应付费用两者的较大值。可分配余款先转三成，七成列作下一期计划。只有当期仍有可分配利润且销售前资金充足才允许动用上期计划，释放额不超过本期拟留金额。过期或无资金的计划取消。计划不计资产，不得进入家庭收入。逐家、全国和跨月核对期初计划加新增等于拨付加取消加结转。
 
 CITY_NATIONAL=1 node --test --test-concurrency=1 test/{earnings,liquidity,orders}.test.mjs 11/11。验证三期从下单到重放、无资金、亏损、破产、应付增加、四舍五入和撤销。待用 node fixtures/earnings.mjs staged 独立复测十年基准和两年冲击。
+
+## P0-PLN · 工资、家庭支出和转移分账 · 17:23 UTC
+
+接续 03a284e0。复用 R849 原 bank_accounts、society_receipts、society_guard 和 society_post 的隔离预览。月结键按真实月份区分。消费先检查个人余额并扣款，销售清算对手方收取同额。再由 4 家地区代表企业逐家付税前工资，实际工作者本人收净薪。代扣款和以其为上限的返回额分别有回执。家庭成员间不重复记工资，未成年人无工资户。只有首月校验成人开户有钱，之后允许出现真实的余额不足。重放、错误、消费先于工资时不足、冻结、改月份或金额均有断言。
+
+node --test --test-isolation=none test/{payroll-bank,payroll-posted}.test.mjs 6/6。当前为回执顺序和回滚验证。消费清算对手方不是已核实商户。下一步用真实 90 日出勤及三个月的家庭结余逐笔校验，未写正式银行。

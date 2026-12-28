@@ -15,11 +15,12 @@ import {lifePin,monthEnd} from './life-sample.mjs';
 const staff=j=>'xl5_macro_p'+j;
 const employer=j=>'xl5_macro_f'+j;
 const withheld='xl5_macro_withheld';
-const request='xl5_macro_salary_2026-01';
+const merchant='xl5_macro_sellers';
 function seal(q){
   const hash=createHash('sha256');
-  hash.update(JSON.stringify([request,q.worldMs,q.district,q.firms,q.records.length]));
+  hash.update(JSON.stringify([q.period,q.worldMs,q.district,q.firms,q.records.length]));
   for(const column of [q.flags,q.records,q.opening,q.charges])hash.update(column);
+  if(q.spend){hash.update(q.spend);hash.update(q.returned)}
   return hash.digest('hex');
 }
 
@@ -35,7 +36,13 @@ export async function bankPreview(q,visit){
   const {sandbox}=await import('../../../society/preview.mjs');
   const {db}=sandbox();
   try{
-    const {firms,worldMs,records,opening,flags,charges}=q;
+    const {period,firms,worldMs,records,opening,flags,charges,spend,returned}=q;
+    check(typeof period==='string'&&/^2026-0[123]$/.test(period),'payroll period');
+    const request='xl5_macro_salary_'+period;
+    const order='xl5_macro_expense_'+period,benefit='xl5_macro_return_'+period;
+    const extended=spend!==undefined||returned!==undefined;
+    if(extended)check([spend,returned].every(a=>a instanceof Uint32Array&&a.length===records.length),
+      'missing expense or transfer');
     check(flags instanceof Uint8Array&&records instanceof Uint32Array&&
       [opening,charges].every(v=>v instanceof Uint32Array)&&[flags,opening,charges].every(v=>v.length===records.length)&&
       records.length>0&&firms.length===4&&requireInt(worldMs,1)>0,'payroll columns');
@@ -49,12 +56,12 @@ export async function bankPreview(q,visit){
     let adults=0,start=0,minOpening=Infinity;
     transaction(db,()=>{
       for(const [i,f] of firms.entries())seed(employer(i),f.opening);
-      seed(withheld,0);
+      seed(withheld,0);if(extended)seed(merchant,0);
       for(let i=0;i<records.length;i++){
         if(flags[i]&1){
-          check(!(records[i]||opening[i]||charges[i]),'minor payroll');continue;
+          check(!(records[i]||opening[i]||charges[i]||spend?.[i]||returned?.[i]),'minor payroll');continue;
         }
-        check(opening[i]>0,'empty adult account');
+        if(period==='2026-01')check(opening[i]>0,'empty adult account');
         seed(staff(i),opening[i]);
         start+=opening[i];minOpening=Math.min(minOpening,opening[i]);adults++;
       }
@@ -68,6 +75,19 @@ export async function bankPreview(q,visit){
         return {...summary,replay:true};
       }
       let debited=0,net=0,paid=0,chargesPaid=0,shifts=0,closing=0;
+      let purchases=0,transfers=0,bills=0,recipients=0,zeroAtPay=0;
+      if(extended){
+        for(let i=0;i<records.length;i++){
+          if(flags[i]&1)continue;
+          if(spend[i]){
+            credit.run(staff(i),order,'{"type":"xl5_macro_expense","unit":"cent-v2"}',-spend[i],worldMs);
+            purchases+=spend[i];bills++;
+          }
+          if(opening[i]===spend[i])zeroAtPay++;
+        }
+        credit.run(merchant,order,'{"type":"xl5_macro_sales","unit":"cent-v2"}',purchases,worldMs);
+        check(balance(merchant)===purchases,'seller receipt');
+      }
       for(const [i,f] of firms.entries()){
         const gross=requireInt(f.gross);
         credit.run(employer(i),request,'{"type":"xl5_macro_payroll","unit":"cent-v2"}',-gross,worldMs);
@@ -85,20 +105,36 @@ export async function bankPreview(q,visit){
           net+=takeHome;shifts+=count;chargesPaid+=deduction;paid++;
         }else check(!gross&&!deduction,'no time worked');
         const deposit=balance(id);
-        check(deposit===opening[i]+gross-deduction,'personal deposit');
+        check(deposit===opening[i]-(spend?.[i]??0)+gross-deduction,'personal deposit');
         closing+=deposit;
+      }
+      if(extended){
+        for(let i=0;i<records.length;i++)if(returned[i])transfers+=returned[i];
+        check(requireInt(transfers)<=chargesPaid,'unfunded return');
       }
       const summary={adults,paid,unchanged:adults-paid,minOpening,opening:start,closing,shifts,
         debited,net,charges:chargesPaid,employers:firms.length};
-      check(add(net,chargesPaid)===debited&&add(start,net)===closing,'unbalanced payroll');
+      check(add(net,chargesPaid)===debited&&add(start,net,-purchases)===closing,'unbalanced payroll');
+      if(extended)Object.assign(summary,{purchases,transfers,bills,recipients:returned.reduce((n,v)=>n+Number(v>0),0),
+        zeroAtPay,closing:add(closing,transfers)});
       credit.run(withheld,request,JSON.stringify({type:'xl5_macro_withholding',unit:'cent-v2',digest:tag,summary}),chargesPaid,worldMs);
       check(balance(withheld)===chargesPaid,'withholding deposit');
+      if(extended){
+        credit.run(withheld,benefit,'{"type":"xl5_macro_funded_returns","unit":"cent-v2"}',-transfers,worldMs);
+        for(let i=0;i<records.length;i++)if(returned[i]){
+          const id=staff(i);
+          credit.run(id,benefit,'{"type":"xl5_macro_support","unit":"cent-v2"}',returned[i],worldMs);
+          recipients++;
+          check(balance(id)===opening[i]-spend[i]+(records[i]>>>6)-charges[i]+returned[i],'personal return');
+        }
+        check(recipients===summary.recipients&&balance(withheld)===chargesPaid-transfers,'return clearing');
+      }
       const audit=db.prepare('SELECT COUNT(*) n, SUM(delta) delta FROM society_receipts').get();
-      check(audit.n===paid+firms.length+1&&audit.delta===0,'bank receipts');
+      check(audit.n===paid+firms.length+1+(extended?bills+recipients+2:0)&&audit.delta===0,'bank receipts');
       db.prepare('INSERT INTO society_world VALUES(1,1,?)').run(JSON.stringify({xl5_macro_payroll:tag}));
       return {...summary,replay:false};
     });
-    return await visit({run,db,balance,staff,employer,withheld,request});
+    return await visit({run,db,balance,staff,employer,withheld,request,merchant,order,benefit});
   }finally{db.close()}
 }
 
@@ -132,7 +168,7 @@ export async function payrollBank(repo,path){
         const id=district+'-'+k;
         return {opening:minor(funds.economy.enterprises[id].cash),gross:funds.next.enterprises[id].xl5.receipt.wage};
       });
-      const input={worldMs:funds.worldMs,district,firms,flags,records,opening,charges};
+      const input={period:clock,worldMs:funds.worldMs,district,firms,flags,records,opening,charges};
       const row=await bankPreview(input,({run})=>{
         const {replay,...closed}=run(),next=run();
         check(!replay&&next.replay&&next.net===closed.net&&closed.debited===d.gross&&

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {bankPreview} from '../fixtures/payroll-bank.mjs';
 
 const fixture=()=>({
-  district:'XL5',worldMs:1770000000000,
+  period:'2026-01',district:'XL5',worldMs:1770000000000,
   // A working parent, an adult on rotation, a minor, a retiree, a substitute.
   flags:new Uint8Array([4,4,1,2,0]),
   records:new Uint32Array([480600*64+44,0,0,0,17215*64+1]),
@@ -71,6 +71,51 @@ test('reject insufficient payer cash, divergence, unworked wages and minor wages
     const q=fixture();edit(q);
     await assert.rejects(bankPreview(q,({run,db})=>{
       try{run()}finally{assert.equal(db.prepare('SELECT COUNT(*) n FROM society_receipts').get().n,0)}
+    }),error);
+  }
+});
+
+function family(){
+  return {...fixture(),period:'2026-02',spend:new Uint32Array([235000,200000,0,1000,5100]),
+    returned:new Uint32Array([110,111,0,80000,0])};
+}
+test('a later pay run posts spending before pay, then net salary and financed transfers separately',async()=>{
+  const q=family();
+  await bankPreview(q,({run,balance,staff,employer,merchant,withheld,request,order,benefit,db})=>{
+    const r=run();
+    assert.equal(request,'xl5_macro_salary_2026-02');
+    assert.equal(r.purchases,441100);assert.equal(r.transfers,80221);
+    assert.equal(balance(merchant),r.purchases);
+    assert.equal(balance(employer(0)),2345);
+    assert.equal(balance(withheld),r.charges-80221);
+    assert.equal(balance(staff(0)),250000-235000+384480+110);
+    assert.equal(balance(staff(1)),50111);assert.equal(balance(staff(2)),undefined);
+    assert.equal(balance(staff(3)),199100);
+    const rows=db.prepare('SELECT request_id FROM society_receipts WHERE actor=? ORDER BY rowid').all(staff(0));
+    assert.deepEqual(rows.map(x=>x.request_id),[order,request,benefit]);
+    assert.equal(r.opening-r.purchases+r.net+r.transfers,r.closing);
+    assert.deepEqual(run(),{...r,replay:true});
+    for(const field of ['returned','spend']){
+      q[field][0]++;assert.throws(run,/conflict/);q[field][0]--;
+    }
+    q.period='2026-03';assert.throws(run,/conflict/);
+  });
+});
+test('no salary advance, implicit child account, unsupported month or unfinanced transfer',async()=>{
+  for(const [edit,error] of [
+    [q=>q.period='2026-04',/period/],
+    [q=>q.spend[0]=q.opening[0]+1,/society_bank/],
+    [q=>q.spend[2]=1,/minor payroll/],
+    [q=>q.returned[2]=1,/minor payroll/],
+    [q=>q.returned=undefined,/expense or transfer/],
+    [q=>q.returned[3]=100000,/unfunded return/]
+  ]){
+    const q=family();edit(q);
+    await assert.rejects(bankPreview(q,({db,run,balance,staff})=>{
+      try{run()}finally{
+        assert.equal(db.prepare('SELECT COUNT(*) n FROM society_receipts').get().n,0);
+        assert.equal(balance(staff(0)),q.opening[0]);
+      }
     }),error);
   }
 });
