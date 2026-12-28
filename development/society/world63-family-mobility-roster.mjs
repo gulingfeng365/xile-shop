@@ -91,6 +91,13 @@ export function verifiedTradeFamily(db,q,family){
  return family;
 }
 
+// For decisions received across an asynchronous office boundary, the
+// original household must still match in full, even within one clock tick.
+export function sameFamilySnapshot(db,first,second){
+ const a=snapshots.get(first),b=snapshots.get(second);
+ return a?.db===db&&b?.db===db&&a.args.every((v,i)=>v===b.args[i])&&a.value===b.value;
+}
+
 // readVerifiedFormalObserver already checked the immutable motion receipt.
 // Require the very same head and its original two-second deadline at commit.
 // Do not extend it by another two seconds starting at the time of the quote.

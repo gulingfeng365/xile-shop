@@ -2,11 +2,12 @@
 // principals. Never issue a Youdan personal loan to a simulated player.
 import {dealerGrants as grants,dealerNotes as notes,dealerMandates as mandates,dealerPeriod} from './world63-family-mobility-credit-schema.mjs';
 import {readFormalNpcPrincipal,formalNpcEconomyPrincipalAuthority} from './world63-formal-npc-economy-principal.mjs';
+import {FamilyOfferDeclined} from './world63-family-mobility-declined.mjs';
 export const familyDealerOffice=Symbol('dealer underwriting and approved collection');
 export const familyDebitOffice=Symbol('borrower standing instruction owner');
 const code=s=>typeof s==='string'&&/^[a-zA-Z0-9][a-zA-Z0-9:_-]{0,79}$/.test(s);
 const money=n=>Number.isSafeInteger(n)&&n>=0;
-const ok=(v,msg='车行分期未通过授权核验')=>{if(!v)throw Error(msg)};
+const ok=(v,msg='车行分期未通过授权核验')=>{if(!v)throw new FamilyOfferDeclined(msg)};
 const read=(db,sql,...a)=>db.prepare(sql).bind(...a).first();
 const scope=['epochId','epochAt','ordinal','cid','generation','worldVersion','worldMs'];
 const matches=(v,q)=>!!v&&scope.every(k=>q[k]===v[k]);
@@ -36,28 +37,65 @@ function schedule(f){
  return {principal,totalDue,amounts,peak:Math.max(...amounts),kind:'dealer',grantRef,aprBps,periods};
 }
 
-export async function approveDealerFunding(db,q,proof,authority){
+function fundingProof(q,proof,authority){
  ok(authority===familyDealerOffice&&matches(proof,q)&&proof.verified===true&&proof.underwritten===true&&
   sameTime(q)&&code(proof.contract)&&code(proof.evidence)&&money(proof.floor)&&money(proof.until)&&proof.until>q.worldMs);
+}
+function sameTerms(proof,city,terms){
+ const s=schedule(terms);
+ ok(city===proof.city&&s.grantRef===proof.contract&&s.principal===proof.principal&&s.aprBps===proof.aprBps&&
+  s.periods===proof.periods&&s.totalDue===proof.totalDue&&money(proof.floor+s.principal));
+ return s;
+}
+// Independently underwritten terms may be evaluated by the NPC while
+// deciding. This preflight creates neither a borrowing mandate nor a loan.
+export async function reviewDealerFunding(db,q,proof,{approval,terms,household,offer},authority){
+ fundingProof(q,proof,authority);
+ const s=sameTerms(proof,offer.order.city,terms);
+ ok(proof.approval===approval&&money(q.worldMs+dealerPeriod*s.periods)&&
+  s.principal===offer.total-(household.cash-household.protectedReserve));
+ ok(await read(db,`SELECT 1 ok FROM society_world WHERE singleton=1 AND version=? AND json_extract(body,'$.now')=?
+  AND json_extract(body,'$.districts['||?||'].dealer')>=?`,q.worldVersion,q.worldMs,String(proof.city),proof.floor+s.principal));
+ return {...s,floor:proof.floor,reserve:household.protectedReserve};
+}
+// The same guarded statement works after an existing order or immediately
+// after a newly accepted NPC application in a single native batch.
+export function prepareDealerGrant(db,q,proof,authority,order){
+ fundingProof(q,proof,authority);
  const {approval,contract,evidence,city,floor,until}=proof;
+ ok(order.approval===approval&&order.until>=until);
+ const s=sameTerms(proof,order.city,order.finance);
+ const values=[contract,approval,evidence,city,s.principal,s.periods,s.aprBps,floor,until,q.worldVersion];
+ const existing=()=>read(db,`SELECT 1 ok FROM ${grants} WHERE contract=? AND approval=? AND evidence=? AND city=?
+  AND principal=? AND periods=? AND apr_bps=? AND floor=? AND until_ms=? AND issued_version=?`,...values);
+ const write=db.prepare(`INSERT INTO ${grants} VALUES(CASE WHEN EXISTS(
+  SELECT 1 FROM society_world w JOIN world63_family_market_v1 a ON a.approval=?
+   WHERE w.singleton=1 AND w.version=? AND json_extract(w.body,'$.now')=?
+   AND json_extract(w.body,'$.districts['||?||'].dealer')>=?
+   AND a.epoch_id=? AND a.epoch_at=? AND a.ordinal=? AND a.cid=? AND a.generation=?
+   AND a.source_kind='generated-npc' AND a.issued_version<=? AND a.issued_ms<=? AND a.until_ms>=?
+   AND json_extract(a.terms,'$.city')=? AND json_extract(a.terms,'$.finance')=?
+   AND NOT EXISTS(SELECT 1 FROM world63_family_market_cancel_v1 WHERE approval=a.approval)
+   AND NOT EXISTS(SELECT 1 FROM world63_family_stock_sales_v1 WHERE approval=a.approval))
+   THEN ? END,?,?,?,?,?,?,?,?,?) RETURNING contract`).bind(
+   approval,q.worldVersion,q.worldMs,String(city),floor+s.principal,q.epochId,q.epochAt,q.ordinal,q.cid,
+   q.generation,q.worldVersion,q.worldMs,until,city,JSON.stringify(order.finance),...values);
+ return {write,existing};
+}
+export async function approveDealerFunding(db,q,proof,authority){
+ fundingProof(q,proof,authority);
+ const {approval,until}=proof;
  const a=await read(db,`SELECT terms FROM world63_family_market_v1 a WHERE approval=? AND epoch_id=? AND epoch_at=?
   AND ordinal=? AND cid=? AND generation=? AND source_kind='generated-npc' AND issued_version<=?
   AND issued_ms<=? AND until_ms>=? AND NOT EXISTS(SELECT 1 FROM world63_family_market_cancel_v1 WHERE approval=a.approval)`,
   approval,q.epochId,q.epochAt,q.ordinal,q.cid,q.generation,q.worldVersion,q.worldMs,until);
  ok(a);
- const t=JSON.parse(a.terms),s=schedule(t.finance);
- ok(t.city===city&&s.grantRef===contract&&s.principal===proof.principal&&s.aprBps===proof.aprBps&&
-  s.periods===proof.periods&&s.totalDue===proof.totalDue&&money(floor+s.principal));
- const values=[contract,approval,evidence,city,s.principal,s.periods,s.aprBps,floor,until,q.worldVersion];
+ const {write,existing}=prepareDealerGrant(db,q,proof,authority,{...JSON.parse(a.terms),approval,until});
  try{
-  const row=await read(db,`INSERT INTO ${grants} SELECT ?,?,?,?,?,?,?,?,?,?
-   FROM society_world w WHERE singleton=1 AND version=? AND json_extract(body,'$.now')=?
-    AND json_extract(body,'$.districts['||?||'].dealer')>=? RETURNING contract`,
-   ...values,q.worldVersion,q.worldMs,String(city),floor+s.principal);
+  const row=await write.first();
   ok(row,'车行现有资金不足');return {ok:true,replayed:false};
  }catch(error){
-  if(await read(db,`SELECT 1 ok FROM ${grants} WHERE contract=? AND approval=? AND evidence=? AND city=?
-   AND principal=? AND periods=? AND apr_bps=? AND floor=? AND until_ms=? AND issued_version=?`,...values))
+  if(await existing())
    return {ok:true,replayed:true};
   throw error;
  }
@@ -82,12 +120,16 @@ export async function changeDealerDebit(db,q,proof,authority){
   code(proof.contract)&&code(proof.evidence)&&typeof proof.enabled==='boolean'&&money(proof.prior));
  const v=await readFormalNpcPrincipal(db,q,formalNpcEconomyPrincipalAuthority);
  ok(v.ok&&matches(v,q)&&v.nativeMarketAccount);
+ if(proof.memberRevision!==undefined)ok(v.memberRevision===proof.memberRevision&&v.memberHash===proof.stateHash);
  const {contract,prior,evidence,enabled}=proof;
  const row=await read(db,`INSERT INTO ${mandates} SELECT c.contract,?,?,? FROM ${notes} c
   JOIN society_world w ON w.singleton=1 AND w.version=? AND json_extract(w.body,'$.now')=?
   WHERE c.contract=? AND c.actor=? AND c.closed_ms IS NULL AND
+   EXISTS(SELECT 1 FROM society_pop_members WHERE epoch_id=? AND epoch_at=? AND ordinal=? AND cid=?
+    AND generation=? AND revision=? AND state_hash=?) AND
    COALESCE((SELECT max(revision) FROM ${mandates} WHERE contract=c.contract),0)=? RETURNING revision`,
-  prior+1,Number(enabled),evidence,q.worldVersion,q.worldMs,contract,v.principalKey,prior);
+  prior+1,Number(enabled),evidence,q.worldVersion,q.worldMs,contract,v.principalKey,
+  v.epochId,v.epochAt,v.ordinal,v.cid,v.generation,v.memberRevision,v.memberHash,prior);
  if(row)return {...row,replayed:false};
  const priorRow=await read(db,`SELECT revision FROM ${mandates} d JOIN ${notes} c USING(contract)
   WHERE d.contract=? AND c.actor=? AND d.revision=? AND d.evidence=? AND d.enabled=?`,

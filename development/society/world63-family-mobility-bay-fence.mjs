@@ -1,6 +1,7 @@
 // Server presence can block an occupied space. It can never establish
 // ownership, confer parking rights or stand in for a motion receipt.
 import {deliverySpace} from './world63-family-mobility-lookup.mjs';
+import {FamilyOfferDeclined} from './world63-family-mobility-declined.mjs';
 const x="json_extract(l.detail,'$.trip.motion.pose.x')",y="json_extract(l.detail,'$.trip.motion.pose.y')";
 const inside=(a,b)=>`${a} BETWEEN s.x-s.r AND s.x+s.r AND ${b} BETWEEN s.y-s.r AND s.y+s.r
  AND (${a}-s.x)*(${a}-s.x)+(${b}-s.y)*(${b}-s.y)<=s.r*s.r`;
@@ -21,11 +22,11 @@ export function clearVehicleBays(q,spots,own=null,actor=null){
 export async function marketBays(db,q,result,right){
  const {chosen:c,state}=result;
  const used=c.condition==='used'?state.districts[q.city]?.preowned?.find(v=>v.vehicleInstanceId===c.unitId):null;
- if(c.condition==='used'&&!used)throw Error('原车行库存已变化');
+ if(c.condition==='used'&&!used)throw new FamilyOfferDeclined('原车行库存已变化');
  const delivery=deliverySpace(q.world,q.city,c.model,used);
- if(!delivery||delivery.key!==c.delivery)throw Error('无原车行交车位');
+ if(!delivery||delivery.key!==c.delivery)throw new FamilyOfferDeclined('无原车行交车位');
  const fence=clearVehicleBays(q,[delivery,{pose:right.pose,radius:delivery.radius}]);
  const row=await db.prepare('SELECT '+fence.sql+' AS available').bind(...fence.bind).first();
- if(row?.available!==1)throw Error('交车位或停车位已占用');
+ if(row?.available!==1)throw new FamilyOfferDeclined('交车位或停车位已占用');
  return fence;
 }

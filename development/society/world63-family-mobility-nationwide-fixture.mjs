@@ -133,28 +133,34 @@ export async function oneWorld(t,cities=towns.map((_,i)=>i)){
    }
    await tick(from+month);
   }
-  async function approve(row){
-   const {m,householdId,city,pose,ordinal}=row,q={...await pin(),...topology,...m,householdId,city};
+  function documents(row){
+   const {city,pose,ordinal}=row;
    const until=from+month+day,approval='order-'+city,contract='credit-'+city;
-   const issue=(office,evidence,extra)=>recordFamilyRight(database,q,{...m,op:'issue',verified:true,prior:null,
-    evidence:evidence+'-'+city,until,...extra},office);
-   await issue(familyTitleOffice,'vacancy',{holderRevision:1});
-   await issue(familyLicenceOffice,'licence');
-   await issue(familyParkingOffice,'parking',{pose,model:1,city,monthlyCost:0});
+   const issue=(evidence,extra)=>({op:'issue',verified:true,prior:null,evidence:evidence+'-'+city,until,...extra});
+   const rights={vacancy:issue('vacancy',{holderRevision:1}),licence:issue('licence'),
+    parking:issue('parking',{pose,model:1,city,monthlyCost:0})};
    const finance={kind:'dealer',grantRef:contract,principal:22422,periodDays:30,periods:6,aprBps:1200,
     maximumInterest:784,consent:true,autoDebit:true,holdTitle:true};
-   const proof={...q,verified:true,consent:true,budgetApproved:true,stockVerified:true,travelVerified:true,completePeriod:true,
+   const proof={verified:true,consent:true,budgetApproved:true,stockVerified:true,travelVerified:true,completePeriod:true,
     approval,driverOrdinal:ordinal,city,model:1,stockRef:'dealer-'+city,
     bayKey:legalRegisteredPark(world,{city,model:1},pose).key,operatingEstimateRef:'operating-'+city,
     monthlyFuel:120,serviceVisitsPerYear:1,from,closedAt:from+month,until,maxPrice:price,
     budget:{basisRef:'payroll-'+city,revision:1,monthlyEssential:1400,cashLimit:city%2?80000:50000,
      protectedReserve:5000,monthlyFleetCost:0},need:{serviceRef:'verified-'+city,slot:'work',requiredTrips:30,
      tripsCoveredByCurrentFleet:0,tripsCoveredByAlternatives:4,monthlyAlternativeCost:360},finance:city%2?undefined:finance};
-   await approveFamilyPurchase(database,q,proof,familyMarketOffice);
-   if(!city||city%2===0)await approveDealerFunding(database,q,{...q,approval,underwritten:true,verified:true,contract,
-    evidence:'lender-'+city,city,floor:2000,until,principal:22422,periods:6,aprBps:1200,totalDue:23206},familyDealerOffice);
+   const funding=city%2?null:{approval,underwritten:true,verified:true,contract,
+    evidence:'lender-'+city,city,floor:2000,until,principal:22422,periods:6,aprBps:1200,totalDue:23206};
+   return {rights,proof,funding};
   }
-  return {env,pin,step,payroll,approve,read,age:n=>tick(from+month*(1+n)),db:database};
+  async function approve(row){
+   const {m,householdId,city}=row,q={...await pin(),...topology,...m,householdId,city};
+   const {rights,proof,funding}=documents(row);
+   for(const [kind,office] of [['vacancy',familyTitleOffice],['licence',familyLicenceOffice],['parking',familyParkingOffice]])
+    await recordFamilyRight(database,q,{...m,...rights[kind]},office);
+   await approveFamilyPurchase(database,q,{...q,...proof},familyMarketOffice);
+   if(funding)await approveDealerFunding(database,q,{...q,...funding},familyDealerOffice);
+  }
+  return {env,pin,step,payroll,approve,documents,read,age:n=>tick(from+month*(1+n)),db:database};
  };
- return {e,store,on,rows,world,manifestId};
+ return {e,store,on,rows,world,manifestId,event:base.event};
 }

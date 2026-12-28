@@ -2,7 +2,8 @@
 // service neither signs a budget nor turns a C38 tendency into consent.
 import {readFamilyWagePeriod} from './world63-family-mobility-income.mjs';
 import {marketBays} from './world63-family-mobility-bay-fence.mjs';
-import {readFamily,familyCivilFence} from './world63-family-mobility-roster.mjs';
+import {readFamily,familyCivilFence,sameFamilySnapshot} from './world63-family-mobility-roster.mjs';
+import {FamilyOfferDeclined} from './world63-family-mobility-declined.mjs';
 import {privatePassenger} from './world63-family-mobility.mjs';
 import {readFamilyLicence,readFamilyParking,verifiedVacancy} from './world63-family-mobility-rights.mjs';
 import {readFormalNpcPrincipal,formalNpcEconomyPrincipalAuthority} from './world63-formal-npc-economy-principal.mjs';
@@ -44,7 +45,7 @@ export const familyMarketSchema=Object.freeze([
   BEGIN SELECT RAISE(ABORT,'family_stock_history'); END`,
  `CREATE INDEX world63_family_monthly_receipts_v1 ON society_receipts(actor,world_ms,version) WHERE delta<>0`
 ]);
-const ok=(value,msg='家庭购车授权不完整')=>{if(!value)throw Error(msg)};
+const ok=(value,msg='家庭购车授权不完整')=>{if(!value)throw new FamilyOfferDeclined(msg)};
 const read=(db,sql,...a)=>db.prepare(sql).bind(...a).first();
 const code=x=>typeof x==='string'&&/^[a-zA-Z0-9][a-zA-Z0-9:_-]{0,127}$/.test(x);
 const nat=x=>Number.isSafeInteger(x)&&x>=0;
@@ -55,8 +56,8 @@ const where='epoch_id=? AND epoch_at=? AND manifest_id=? AND household_id=? AND 
 const unspent=`NOT EXISTS(SELECT 1 FROM ${withdrawals} c WHERE c.approval=a.approval)
  AND NOT EXISTS(SELECT 1 FROM world63_family_stock_sales_v1 s WHERE s.approval=a.approval)`;
 
-export async function approveFamilyPurchase(db,q,proof,authority){
- ok(authority===familyMarketOffice&&proof?.verified===true&&proof.consent===true&&proof.completePeriod===true&&
+async function application(db,q,proof,authority){
+ ok(authority===familyMarketOffice&&proof?.verified===true&&proof.completePeriod===true&&
   proof.stockVerified===true&&proof.budgetApproved===true&&proof.travelVerified===true&&
   ['epochId','epochAt','manifestId','householdId','worldVersion','worldMs'].every(k=>proof[k]===q[k]));
  const {approval,ordinal,cid,generation,driverOrdinal,city,model,listing,stockRef,bayKey,monthlyFuel,
@@ -67,6 +68,7 @@ export async function approveFamilyPurchase(db,q,proof,authority){
   from>=q.epochAt&&closedAt<=q.worldMs&&closedAt-from>=28*day&&closedAt-from<=31*day&&
   q.worldMs-closedAt<31*day&&until<=closedAt+31*day);
  const family=await readFamily(db,q),m=family?.members.find(x=>x.ordinal===ordinal);
+ if(q.eventFamily&&!sameFamilySnapshot(db,q.eventFamily,family))throw Error('购车审批期间家庭成员已变更');
  ok(m&&m.cid===cid&&m.generation===generation&&['generated-npc','player'].includes(m.sourceKind)&&
   m.lifeState==='active'&&m.age>=18&&family.members.some(x=>x.ordinal===driverOrdinal));
  ok(code(budget?.basisRef)&&code(need?.slot)&&code(need?.serviceRef)&&
@@ -74,14 +76,24 @@ export async function approveFamilyPurchase(db,q,proof,authority){
    need.requiredTrips,need.tripsCoveredByCurrentFleet,need.tripsCoveredByAlternatives,need.monthlyAlternativeCost].every(nat));
  const terms=JSON.stringify({members:family.members.map(memberRef),driverOrdinal,city,model,listing,stockRef,bayKey,
   monthlyFuel,serviceVisitsPerYear,operatingEstimateRef,from,closedAt,budget,need,maxPrice,finance});
+ return {family,m,terms,approval,until};
+}
+export async function prepareFamilyApplication(db,q,proof,authority){
+ ok(proof?.consent===true);
+ const {family,m,terms,approval,until}=await application(db,q,proof,authority);
  const civil=familyCivilFence(db,family);
  const existing=()=>read(db,`SELECT seq FROM ${orders} WHERE approval=? AND ${where} AND terms=? AND until_ms=?`,
   approval,...key(q,m),terms,until);
- try{
-  const row=await read(db,`INSERT INTO ${orders}(approval,epoch_id,epoch_at,manifest_id,household_id,ordinal,cid,
+ const write=db.prepare(`INSERT INTO ${orders}(approval,epoch_id,epoch_at,manifest_id,household_id,ordinal,cid,
     generation,source_kind,issued_version,issued_ms,until_ms,terms)
-   VALUES(CASE WHEN ${civil.sql} THEN ? END,?,?,?,?,?,?,?,?,?,?,?,?) RETURNING seq`,
+   VALUES(CASE WHEN ${civil.sql} THEN ? END,?,?,?,?,?,?,?,?,?,?,?,?) RETURNING seq`).bind(
    ...civil.bind,approval,...key(q,m),q.worldVersion,q.worldMs,until,terms);
+ return {write,existing};
+}
+export async function approveFamilyPurchase(db,q,proof,authority){
+ const {write,existing}=await prepareFamilyApplication(db,q,proof,authority);
+ try{
+  const row=await write.first();
   return {...row,replayed:false};
  }catch(error){
   const row=await existing();if(row)return {...row,replayed:true};
@@ -116,6 +128,22 @@ export async function readMarketSelection(db,q,approval,authority,finance){
   AND issued_ms<=? AND until_ms>? AND ${unspent}`,approval,...key(q,m),q.worldVersion,q.worldMs,q.worldMs);
  ok(row,'授权已失效或已成交');
  const t=JSON.parse(row.terms);
+ return evaluate(db,q,family,m,t,approval,row.until_ms,finance);
+}
+
+// A server-owned NPC can consider an already verified opportunity before
+// accepting it. This read cannot post money, issue an order or sign a loan.
+export async function reviewNpcOpportunity(db,q,proof,authority,finance){
+ const {family,m,terms,approval,until}=await application(db,q,proof,authority);
+ ok(m.ordinal===q.ordinal&&m.cid===q.cid&&m.generation===q.generation&&m.sourceKind==='generated-npc'&&
+  family.members.every(v=>v.sourceKind==='generated-npc')&&q.world?.at&&q.clockRunning===true&&
+  q.processedMs===q.worldMs&&Array.isArray(q.peers));
+ const result=await evaluate(db,q,family,m,JSON.parse(terms),approval,until,finance);
+ return {price:result.quote.total,monthly:result.quote.monthlyCost,
+  interest:result.payment?result.payment.totalDue-result.payment.principal:0};
+}
+
+async function evaluate(db,q,family,m,t,approval,until,finance){
  ok(JSON.stringify(t.members)===JSON.stringify(family.members.map(memberRef))&&
   !await read(db,'SELECT 1 blocked FROM world63_family_stock_sales_v1 WHERE stock_ref=?',t.stockRef));
  const register=createNationalVehicleRegister({manifestId:q.manifestId,world:q.world},familyVehicleReadAuthority);
@@ -132,7 +160,7 @@ export async function readMarketSelection(db,q,approval,authority,finance){
  const right=await readFamilyParking(db,{...q,map:q.world,city:t.city},t.bayKey,t.model);
  ok(driver&&right&&right.monthlyCost===0,'驾驶或免费停车许可无效');
  const period=await readFamilyWagePeriod(db,family,t);
- const readBasis=(_,scope)=>({...scope,payer:m,driver,period,verified:true,until:row.until_ms,fence:'world-head',
+ const readBasis=(_,scope)=>({...scope,payer:m,driver,period,verified:true,until,fence:'world-head',
   budget:t.budget,need:t.need,offers:[{model:t.model,listing:t.listing,stockRef:t.stockRef,stockVerified:true,right,
    monthlyFuel:t.monthlyFuel,serviceVisitsPerYear:t.serviceVisitsPerYear,operatingEstimateRef:t.operatingEstimateRef}]});
  const context={...q,uid,owner:m,kind:'private',city:t.city};

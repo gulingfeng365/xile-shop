@@ -2,6 +2,7 @@
 // projections. Dispatch and the licence / activity / budget offices stay
 // server-side. Neither startup nor a request performs a schema migration.
 import {familyVehiclePath,createFamilyVehicleGateway,familyGatewayAuthority} from './world63-family-mobility-gateway.mjs';
+import {createFamilyService,familyServiceAuthority} from './world63-family-mobility-service.mjs';
 import {familyVehicleReadAuthority} from './world63-family-vehicle-feed-core.mjs';
 import {createNationalVehicleRegister} from './world63-family-vehicle-feed-national.mjs';
 import {createFamilyHandoff,familyHandoffAuthority,familyHandoffPath} from './world63-family-mobility-handoff.mjs';
@@ -30,7 +31,8 @@ async function readPeers(env,q){
  return results;
 }
 
-export function createFamilyVehicleRuntime({site,bank=site,manifestId,readModes,readFrame,readServices,projectionProof,mapLink=false}={},authority){
+export function createFamilyVehicleRuntime({site,bank=site,manifestId,readModes,readFrame,readServices,projectionProof,mapLink=false,
+ channels=null}={},authority){
  if(authority!==familyRuntimeAuthority||typeof site?.fetch!=='function'||typeof bank?.fetch!=='function'||typeof manifestId!=='string'||
    !manifestId||manifestId.length>128||manifestId.trim()!==manifestId||
    [readModes,readFrame,readServices].some(f=>f!=null&&typeof f!=='function')||readServices&&!projectionProof)return null;
@@ -71,6 +73,8 @@ export function createFamilyVehicleRuntime({site,bank=site,manifestId,readModes,
  ]);
  const dispatch=createFamilyDispatch({manifestId},familyDispatchAuthority);
  if(!dispatch||[...routes.values()].some(handle=>!handle))return null;
+ const service=channels===null?null:createFamilyService({manifestId,channels,step:dispatch.step},familyServiceAuthority);
+ if(channels!==null&&!service)return null;
  const worker=Object.freeze({...site,async fetch(request,env,ctx){
   const path=new URL(request.url).pathname;
   if(path==='/open-world'){
@@ -94,5 +98,5 @@ export function createFamilyVehicleRuntime({site,bank=site,manifestId,readModes,
   if(path===familyVehiclePath&&request.method!=='GET')return denied(405);
   return handle(request,env);
  }});
- return Object.freeze({worker,step:dispatch.step,snapshot});
+ return Object.freeze({worker,step:dispatch.step,snapshot,...(service?{service}:{})});
 }

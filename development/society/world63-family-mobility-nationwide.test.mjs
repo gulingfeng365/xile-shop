@@ -7,6 +7,7 @@ import {oneWorld,regional,assemblyFixture,initializeAssembly,applyFixtureStateme
 import {prepareFamilyAssembly,familySchemaReview} from './world63-family-mobility-assembly.mjs';
 import {familyVehicleReadAuthority} from './world63-family-vehicle-feed-core.mjs';
 import {createNationalVehicleRegister} from './world63-family-vehicle-feed-national.mjs';
+import {serviceFixture} from './world63-family-mobility-service-fixture.mjs';
 
 const all=process.env.FAMILY_NPC_ALL_CITIES==='1';
 const enabled=national&&regional;
@@ -71,25 +72,43 @@ async function nationwide(t,f,db,sqlite){
  const s=f.on(db);
  await s.payroll();
  const before=await cash(s);assert.ok(Number.isSafeInteger(before));
- for(const row of f.rows)await s.approve(row);
+ const {prepare,page,advance}=serviceFixture(f,s);
+ const phase=name=>{if(all)t.diagnostic(JSON.stringify({engine:sqlite?'sqlite':'d1',phase:name,cities:count}))};
+ phase('payroll');
+ for(const row of f.rows)await prepare(row);
+ phase('rights');
+ let cursor=null,queued=0;
+ do{
+  const result=await page({cursor,limit:4});
+  assert.equal(result.status,'processed');assert.equal(result.counts.held,0);
+  queued+=result.counts.queued;
+  cursor=result.next;
+ }while(cursor);
+ assert.equal(queued,count);
+ phase('decisions');
  assert.equal((await peerCounts(s)).cars,0);
  const start=await reconcile(f,s);
  assert.equal(start.linked.verifiedZero,count);
  assert.equal(start.nationwideOwnedVehicles,null);
- for(const [i,row] of f.rows.entries()){
-  const result=await s.step('buyer',i%2===0?row.city:null);
-  assert.equal(result.status,'purchased','buyer #'+i);
- }
- assert.equal((await s.step('buyer')).status,'idle');
+ for(const row of f.rows.filter((_,i)=>i%2===0))
+  assert.equal((await advance({kind:'buyer',city:row.city})).counts.purchased,1);
+ for(let i=0;i<Math.floor(count/2);i++)
+  assert.equal((await advance({kind:'buyer'})).counts.purchased,1);
+ assert.equal((await advance({kind:'buyer'})).status,'idle');
+ phase('registered');
  assert.deepEqual({...await peerCounts(s)},{members:count,cars:count,plates:count,occupied:count,purchases:count,
   payments:0,sold:count,posted:count,users:0,players:0});
  assert.equal(await cash(s),before);
- assert.equal((await s.step('payment')).status,'idle');
+ assert.equal((await advance({kind:'payment'})).status,'idle');
  for(let cycle=1;cycle<=6;cycle++){
   await s.age(cycle);
-  for(let i=0;i<notes;i++)assert.equal((await s.step('payment')).status,'paid','due #'+i);
-  assert.equal((await s.step('payment')).status,'idle');
+  for(let i=0;i<notes;i+=4){
+   const limit=Math.min(4,notes-i);
+   assert.equal((await advance({kind:'payment',limit})).counts.paid,limit,'due #'+i);
+  }
+  assert.equal((await advance({kind:'payment'})).status,'idle');
   assert.equal(await cash(s),before);
+  phase('period-'+cycle);
  }
  for(const {city,ordinal} of f.rows){
   const v=await s.read(`SELECT b.deposit,json_extract(p.actor_json,'$.caravan.city') city,
@@ -108,7 +127,7 @@ async function nationwide(t,f,db,sqlite){
  assert.equal(stock.byCity.filter(r=>r.verifiedOne===1).length,count);
  assert.equal(stock.nationwideOwnedVehicles,null);assert.equal(stock.mapVehicles,null);
  assert.deepEqual((await db.prepare('PRAGMA foreign_key_check').all()).results,[]);
- t.diagnostic(JSON.stringify({cities:count,originalOrdinals:count,reviewedZero:start.linked.verifiedZero,delivered:a.verifiedParked,
+ t.diagnostic(JSON.stringify({cities:count,originalOrdinals:count,queued,reviewedZero:start.linked.verifiedZero,delivered:a.verifiedParked,
   cashPurchases:count-notes,contracts:notes,periodPayments:6*notes,principalAndInterest:debts.paid,
   players:0,balanced:true,nationalTitleCount:stock.nationwideOwnedVehicles,visible:stock.mapVehicles}));
 }

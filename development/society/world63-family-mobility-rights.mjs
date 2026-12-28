@@ -1,6 +1,6 @@
 // Server-side decisions from the licence office, title examiner or parking
 // operator. No automatic grants, schema installation or public command.
-import {readFamily} from './world63-family-mobility-roster.mjs';
+import {readFamily,sameFamilySnapshot} from './world63-family-mobility-roster.mjs';
 import {privatePassenger} from './world63-family-mobility.mjs';
 import {legalRegisteredPark} from './world63-vehicle-parking.mjs';
 import {formalDistrictAtScene} from './world63-pop-formal-local-scene.mjs';
@@ -81,6 +81,7 @@ export async function recordFamilyRight(db,q,decision,office){
  const revoke=op==='revoke';
  requireRight(!revoke||prior!==null);
  const family=await readFamily(db,q);
+ if(q.eventFamily)requireRight(sameFamilySnapshot(db,q.eventFamily,family));
  const m=family?.members.find(v=>isMember(decision,v));
  requireRight(m&&q.manifestId&&['player','generated-npc'].includes(m.sourceKind));
  const data=revoke?{}:details(domain,decision,q.map);

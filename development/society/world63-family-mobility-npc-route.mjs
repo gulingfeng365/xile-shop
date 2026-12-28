@@ -91,6 +91,7 @@ export async function approveNpcRoute(env,manifestId,proof,authority){
  const {route,path,activity,firstMs,until}=proof;
  const s=await context(env,manifestId,proof,activity);
  const {db,q,v,car,family,licence,right}=s;
+ if(proof.memberRevision!==undefined)guard(v.memberRevision===proof.memberRevision&&v.memberHash===proof.stateHash);
  guard(match(q,proof,['worldMs','worldVersion','topologyHash'])&&q.worldMs<=firstMs&&
   until<=Math.min(car.insuredUntil,right.until,licence.until)&&car.vehicleParking?.status==='parked'&&
   car.vehicleParking.key!==right.key);
