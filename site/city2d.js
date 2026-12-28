@@ -1,4 +1,4 @@
-import {drawStreetLightTwilight} from './city2d-twilight-visual.js';
+import {drawStreetLightTwilight,drawElevationTwilight} from './city2d-twilight-visual.js';
 import {configureRuralParcelShards,prepareRuralParcelDistrict,ruralParcelDistrictReady} from './city2d-rural-parcel-mount.js?v=rural-parcel-batch-ruralParcelBatch603v1-ruralParcel6504v1-ruralParcel16822v1-ruralDistrictShardV1-ruralLongFeeder10kmV1-ruralVerifiedTownChainV1';
 import {createRuralDistrictShardLoader} from './city2d-rural-district-shard-loader.js?v=ruralDistrictShardV1-ruralDistrictShardV1';
 import {createRuralTerrainGate} from './city2d-rural-terrain-gate.js?v=ruralDistrictShardV1-ruralDistrictShardV1';
@@ -3640,7 +3640,7 @@ function draw(t){
    for(const tile of [...new Set([...blocks,...fringe])])for(const lot of tile.towers||[]){
     const u=tile.x+lot.u,v=tile.y+lot.v;
     if(u+205<cam.left||u-157>cam.right||v+14<cam.top||v-towerExtent(lot)>cam.bottom)continue;
-    drawElevation(ctx,tile,lot,x,y,night,nav&&street[nav],focus,fadeBuildings)
+    drawElevationTwilight(ctx,tile,lot,x,y,nightMix,nav&&street[nav],focus,fadeBuildings,drawElevation,towerExtent)
    }
   }
 
