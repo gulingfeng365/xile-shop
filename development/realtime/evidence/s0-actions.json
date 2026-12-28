@@ -1,0 +1,294 @@
+{
+  "schema": 1,
+  "firstReplyDelayMs": 680,
+  "before": {
+    "held": "negev",
+    "view": 60,
+    "badge": "60/90",
+    "raw": 60
+  },
+  "afterKey": {
+    "held": "negev",
+    "view": 58,
+    "badge": "58/90",
+    "raw": 59
+  },
+  "after": {
+    "held": "negev",
+    "view": 57,
+    "badge": "57/90",
+    "raw": 57
+  },
+  "reload": "ok",
+  "change": "ok",
+  "player": [
+    {
+      "type": "predict",
+      "before": 60,
+      "ms": 40.6
+    },
+    {
+      "type": "queue",
+      "op": "fire",
+      "seq": 3,
+      "local": 58,
+      "raw": 59,
+      "ms": 146.1
+    },
+    {
+      "type": "submit",
+      "op": "fire",
+      "seq": 3,
+      "ms": 146.2
+    },
+    {
+      "type": "draw",
+      "key": "armory-2",
+      "ms": 748.7
+    },
+    {
+      "type": "predict",
+      "before": 58,
+      "ms": 1009.2
+    },
+    {
+      "type": "queue",
+      "op": "fire",
+      "seq": 6,
+      "local": 56,
+      "raw": 59,
+      "ms": 1009.7
+    },
+    {
+      "type": "predict",
+      "before": 56,
+      "ms": 1408.9
+    },
+    {
+      "type": "queue",
+      "op": "fire",
+      "seq": 9,
+      "local": 54,
+      "raw": 59,
+      "ms": 1411
+    },
+    {
+      "type": "submit",
+      "op": "fire",
+      "seq": 6,
+      "ms": 1694
+    },
+    {
+      "type": "draw",
+      "key": "armory-3",
+      "ms": 2015.1
+    },
+    {
+      "type": "submit",
+      "op": "fire",
+      "seq": 9,
+      "ms": 2275.2
+    },
+    {
+      "type": "draw",
+      "key": "armory-4",
+      "ms": 2696.9
+    },
+    {
+      "type": "queue",
+      "op": "reload",
+      "seq": null,
+      "local": 57,
+      "raw": 57,
+      "ms": 4670.8
+    },
+    {
+      "type": "submit",
+      "op": "reload",
+      "seq": null,
+      "ms": 4670.9
+    },
+    {
+      "type": "draw",
+      "key": "armory-5",
+      "ms": 4925.9
+    },
+    {
+      "type": "queue",
+      "op": "issue",
+      "seq": null,
+      "ms": 4961.6
+    },
+    {
+      "type": "submit",
+      "op": "issue",
+      "seq": null,
+      "ms": 4961.7
+    }
+  ],
+  "requests": [
+    {
+      "op": "presence",
+      "phase": "single",
+      "receiptMs": 149.64,
+      "persistedByMs": null,
+      "replyReadyMs": 152.06
+    },
+    {
+      "action": "a2",
+      "seq": 3,
+      "op": "fire",
+      "model": "negev",
+      "phase": "turn",
+      "status": 200,
+      "rounds": 59,
+      "error": null,
+      "receiptMs": 269.92,
+      "persistedByMs": 551.9,
+      "replyReadyMs": 1244.38
+    },
+    {
+      "op": "presence",
+      "phase": "turn",
+      "receiptMs": 598.79,
+      "persistedByMs": null,
+      "replyReadyMs": 603.18
+    },
+    {
+      "action": "a3",
+      "seq": null,
+      "op": "streetCrime",
+      "phase": "turn",
+      "status": 200,
+      "rounds": null,
+      "error": null,
+      "receiptMs": 1415.19,
+      "persistedByMs": 1616.95,
+      "replyReadyMs": 1619.19
+    },
+    {
+      "op": "presence",
+      "phase": "turn",
+      "receiptMs": 1699.32,
+      "persistedByMs": null,
+      "replyReadyMs": 1708.15
+    },
+    {
+      "action": "a4",
+      "seq": 6,
+      "op": "fire",
+      "model": "negev",
+      "phase": "turn",
+      "status": 200,
+      "rounds": 58,
+      "error": null,
+      "receiptMs": 1867.25,
+      "persistedByMs": 1941.79,
+      "replyReadyMs": 1943.96
+    },
+    {
+      "op": "presence",
+      "phase": "turn",
+      "receiptMs": 2284.11,
+      "persistedByMs": null,
+      "replyReadyMs": 2286.3
+    },
+    {
+      "action": "a5",
+      "seq": 9,
+      "op": "fire",
+      "model": "negev",
+      "phase": "turn",
+      "status": 200,
+      "rounds": 57,
+      "error": null,
+      "receiptMs": 2440.76,
+      "persistedByMs": 2515.02,
+      "replyReadyMs": 2517.24
+    },
+    {
+      "op": "presence",
+      "phase": "turn",
+      "receiptMs": 2993.2,
+      "persistedByMs": null,
+      "replyReadyMs": 2996.04
+    },
+    {
+      "op": "presence",
+      "phase": "turn",
+      "receiptMs": 4169.82,
+      "persistedByMs": null,
+      "replyReadyMs": 4174.73
+    },
+    {
+      "op": "presence",
+      "phase": "reload",
+      "receiptMs": 4682.59,
+      "persistedByMs": null,
+      "replyReadyMs": 4686.52
+    },
+    {
+      "action": "a6",
+      "seq": null,
+      "op": "reload",
+      "model": "negev",
+      "phase": "reload",
+      "status": 200,
+      "rounds": 60,
+      "error": null,
+      "receiptMs": 4759.98,
+      "persistedByMs": 4812.09,
+      "replyReadyMs": 4814.29
+    },
+    {
+      "op": "presence",
+      "phase": "switch",
+      "receiptMs": 4969.54,
+      "persistedByMs": null,
+      "replyReadyMs": 4971.76
+    },
+    {
+      "action": "a7",
+      "seq": null,
+      "op": "issue",
+      "model": "ak47",
+      "phase": "switch",
+      "status": 200,
+      "rounds": 30,
+      "error": null,
+      "receiptMs": 5085.2,
+      "persistedByMs": 5139.82,
+      "replyReadyMs": 5143.48
+    },
+    {
+      "op": "presence",
+      "phase": "switch",
+      "receiptMs": 5382.71,
+      "persistedByMs": null,
+      "replyReadyMs": 5384.86
+    }
+  ],
+  "viewer": [
+    {
+      "type": "draw",
+      "key": "armory-2",
+      "ms": 983.2
+    },
+    {
+      "type": "draw",
+      "key": "armory-3",
+      "ms": 2254.9
+    },
+    {
+      "type": "draw",
+      "key": "armory-4",
+      "ms": 3483.9
+    },
+    {
+      "type": "draw",
+      "key": "armory-5",
+      "ms": 5390.2
+    }
+  ],
+  "errors": []
+}

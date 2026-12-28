@@ -52,3 +52,10 @@
 ## LIFE 与 MASS 映射
 
 LIFE-01/05/10 对 map、presence 与会话，S1–3；02/07 对库存、收银和原岗位回执，S3–4；03/04 对交通车籍与票务，S4；06/08 对会场权限与救援执法，S3–4；09 对原 NPC 运动与岗位，S4。MASS-01/02/04 对集会投影，03/05/10 对随队及跨区，06 对活动版本，07/08 对交通与局部事件，09 对退场和资源释放，均在 S1–4 对接、S5 重验。两套千人组合、远景鲜度、其他城市对照、故障与耐久均待实测，不另立任务。
+
+## S0 · 原动作链路 · 13:17 UTC
+
+- [本组 Draft #1420](https://github.com/gulingfeng365/xile-shop/pull/1420)，承接 [d5e7663](https://github.com/gulingfeng365/xile-shop/commit/d5e7663dd35dda73f82288c967157fc6eccd801a)。规格 a823e200 不变。保留 LIFE/MASS 与两套负载原映射。
+- RT-01/03/04/05 实际复现。两个 R849 浏览器账号中，用原始 guest 世界、原 issue、按 J、左右移动、按住与松开、reload、再选另一模型。仅对第一发返回额外延后 680ms，原事务照常。首发预测前 60，队列中原快照字段已误变为 59，界面 58/90，原事务返回 59。后续两发预测 56、54，最终确认后 57，重装后 60，换型后 30。可确定同一路径 predictShot 修改引用再 touchOptimistic 减一，服务端每发只扣一弹。
+- [原始时间线](evidence/s0-actions.json) 以按键前本机时刻为零。首发 146.2ms 进入 submit，同路 presence 于 149.64ms 收件，269.92ms 服务端收件，551.90ms 已处理完，1244.38ms 回包可发。第二发 1009.70ms 入队但到 1694.00ms 才 submit，1867.25ms 才收件。三次 fire 前均观察到位置请求。对端首个同号效果 983.2ms。仅此轮额外注入，不把本机执行时间当网络 RTT。保留序号和回执关联，动作号以本轮代号代替，未保存身份凭据。
+- 增加 fixtures/action-trace.mjs，扩展 fixtures/browser.mjs 的请求观察。与上次相同环境，`XLRT_REAL=1 node --test --test-isolation=none test/action-baseline.test.mjs` 录制 1/1，补充回包扣弹、序号及双端绘制断言后复验 1/1。RT-02/06～12 及修复均待后续。无线上或入口变化。下一步 S1 默认关闭的只读区域连接、原授权接口和回退。

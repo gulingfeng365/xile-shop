@@ -4,7 +4,7 @@ import {build,decode,encode} from './packed.mjs';
 import {meter} from './instrument.mjs';
 
 const origin='http://127.0.0.1:41631';
-export async function sharedBrowser({patch=null,expose=null}={}){
+export async function sharedBrowser({patch=null,expose=null,observe=null}={}){
  process.env.CITY_NATIONAL='1';
  const {chromium}=await import(process.env.PLAYWRIGHT_MODULE);
  const {world63PlayFixture}=await import('../../society/world63-play-fixture.mjs');
@@ -54,8 +54,10 @@ globalThis.__xlrt={
     const headers={...req.headers(),cookie};
     if(offline.has(index))return await route.abort('internetdisconnected');
     const request=new Request(req.url(),{method:req.method(),headers,body:req.postDataBuffer()??undefined});
-    const response=u.pathname.endsWith('/presence')?
-     await stats.measure(index,request,q=>fixture.fetch(q),phase):await fixture.fetch(request);
+    const dispatch=()=>u.pathname.endsWith('/presence')?
+     stats.measure(index,request,q=>fixture.fetch(q),phase):fixture.fetch(request);
+    const response=observe&&u.pathname.startsWith('/api/world/')?
+     await observe({index,request,phase,dispatch,fixture}):await dispatch();
     return await route.fulfill({status:response.status,headers:Object.fromEntries(response.headers),
       body:Buffer.from(await response.arrayBuffer())});
    }catch(e){
