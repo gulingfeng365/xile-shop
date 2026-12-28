@@ -454,17 +454,26 @@ export function verticalLaneInterpolator(world,from,to){
 export function junctionTraffic(){
  const queues=new Map(),diverted=new Map(),priorRules=new Map();
  let scope;
- return function apply(cars,rules,time,world,track=()=>false){
+ return function apply(cars,rules,time,world,track=()=>false,resolveRule=()=>null){
   if(world!==scope){queues.clear();diverted.clear();priorRules.clear();scope=world}
   for(const [id,until] of diverted)if(time>until)diverted.delete(id);
   const visible=new Map();
-  for(const {node,lights,mode} of rules.values()){
-   if(mode!=='自动'||queues.has(node.key))visible.set(node.key,{node,lights})
+  for(const [tile,{node,lights,mode}] of rules){
+   if(mode!=='自动'||queues.has(node.key))visible.set(node.key,{tile,node,lights})
   }
   for(const [key,lanes] of queues)if(!visible.has(key)){
    const prior=priorRules.get(key);
-   if(prior&&lanes.some(lane=>lane.some(e=>!e.car.bus&&e.pose&&track(e.pose))))visible.set(key,prior);
-   else{queues.delete(key);priorRules.delete(key)}
+   if(prior&&lanes.some(lane=>lane.some(e=>!e.car.bus&&e.pose&&track(e.pose)))){
+    // The approach is still visible, even if its signal tile left this
+    // paint set. An old red/green is not a current signal instruction.
+    const fresh=typeof resolveRule==='function'?resolveRule(prior.node):null;
+    const rule=Array.isArray(fresh?.lights)&&fresh.lights.length===2&&fresh.lights.every(v=>[0,1,2].includes(v))?
+     fresh:{mode:'等待同步',lights:[0,0]};
+    visible.set(key,{tile:prior.tile,node:prior.node,lights:rule.lights});
+    // The downstream physical entry guard must receive the same current
+    // instruction for this retained approach, not lose the offscreen node.
+    if(prior.tile)rules.set(prior.tile,{...rule,node:prior.node});
+   }else{queues.delete(key);priorRules.delete(key)}
   }
   if(!visible.size&&!diverted.size)return cars;
   const queuedRoutes=new Set();
@@ -496,8 +505,8 @@ export function junctionTraffic(){
    if(!queued)result.push(car)
   }
   for(const [key,lanes] of queues){
-   const {node,lights}=visible.get(key);
-   priorRules.set(key,{node,lights});
+   const {tile,node,lights}=visible.get(key);
+   priorRules.set(key,{tile,node,lights});
    for(const lane of lanes){
     let lead;
     for(const entry of lane){
@@ -727,23 +736,35 @@ function followingFootEnvelope(car,body,foot){
 // A genuine separation, not a UI timer or one missing sample, re-arms the
 // same local contact cue. Anonymous bodies retain the old bounded UI notice.
 export function createRoadContactEpisodes(){
- const touching=new Set();
+ const touching=new Map();
  const key=b=>b?.route?JSON.stringify([b.kind,b.route]):b?.id!=null?JSON.stringify([b.kind,b.id]):null;
+ const pose=b=>b&&[b.x,b.y,b.halfLength,b.halfWidth].every(Number.isFinite)&&b.halfLength>=0&&b.halfWidth>=0?
+  {x:b.x,y:b.y,radius:Math.hypot(b.halfLength,b.halfWidth)}:null;
  return {
   reset:()=>touching.clear(),
   observe(mover,bodies){
    if(!touching.size||!mover)return;
-   const separated={...mover,halfLength:mover.halfLength+6,halfWidth:mover.halfWidth+6};
+   const separated={...mover,halfLength:mover.halfLength+6,halfWidth:mover.halfWidth+6},seen=new Set();
    for(const body of bodies){
     const k=key(body);
-    if(touching.has(k)&&!stationaryRoadOverlap(separated,body))touching.delete(k);
+    if(!touching.has(k))continue;
+    seen.add(k);
+    if(!stationaryRoadOverlap(separated,body))touching.delete(k);
+    else if(pose(body))touching.set(k,pose(body));
+   }
+   // A missing render sample alone never re-arms a cue. If the driver
+   // has actually travelled well beyond that last observed local body,
+   // however, it no longer belongs to this local contact episode.
+   const here=pose(mover);
+   if(here)for(const [k,last] of touching){
+    if(!seen.has(k)&&last&&Math.hypot(here.x-last.x,here.y-last.y)>here.radius+last.radius+600)touching.delete(k);
    }
   },
   enter(body){
    const k=key(body);
    if(!k)return null;
    if(touching.has(k)||touching.size>=64)return false;
-   touching.add(k);return true
+   touching.set(k,pose(body));return true
   }
  }
 }
@@ -764,7 +785,12 @@ function passageDelay(route){
 // Real seconds, 24 street units per metre. Keep the low recovery
 // speed for delayed queues and routes without a known street axis.
 export function civilPace(v,world){
- if(v.bus||!world||!/^([ahv])\d+\//.test(v.route))return TRAFFIC_CRUISE;
+ if(!world||!/^([ahv])\d+\//.test(v.route))return TRAFFIC_CRUISE;
+ // Ordinary westbound street buses follow the same 2.5x motion clock as
+ // cars. Match the downstream ambient solver's existing surface speed cap;
+ // the 92u/s recovery pace permanently lagged their nominal street path.
+ // Published scheduled services have their own clocks, not this route id.
+ if(v.bus)return /^h\d+\//.test(v.route)?245:TRAFFIC_CRUISE;
  if(v.route[0]==='a'&&world.at(v.x,v.y)?.network?.tunnel)return 504;
  return v.axis===1?180:210
 }
@@ -833,6 +859,9 @@ export function createRoadClearance(){
    const sameHeading=Math.cos(v.angle-prior.angle)>.995;
    if((v.brake||entry.queueClamp)&&sameHeading&&dx*Math.cos(prior.angle)+dy*Math.sin(prior.angle)<-.01){
     const held={...prior,brake:true};
+    // A red/closure queue clamp is not continued pedestrian contact.
+    // Keep the actual pose, but never carry yesterday's crossing/road cue.
+    delete held.yieldPrompt;
     tracked.set(v.route,{car:held,held:true,queueClamp:true,heldSince:entry.heldSince??time});output.push(held);continue
    }
    // Ignore discontinuities only when not crossing a same-level foot/vehicle.
