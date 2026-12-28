@@ -367,3 +367,7 @@ CITY_NATIONAL=1 node --test --test-isolation=none test/{driving,route,region,cha
 接续 536fb554。[分阶段数据](evidence/load/MIXED.md)及 mixed-five.json.gz 来自 8621fb1c。原命令 node fixtures/load/run.mjs daily 1000 300 和 gathering 1000 300 各一次，RTT 60ms。333 笔购买原回执均结清，其中 46 笔模拟成功响应丢失并按号核对。大型活动 650 人入场、650 人离开，最大批次 6，其他城市 112 笔付款结清。原普通位置写入折合 10.14 和 25.543 行/秒。两组在线各 1,000 人，关闭后无残留。
 
 散场步行及转向数据 P95 188 和 356 毫秒，活动期间车辆中位 103 毫秒，未达到门槛。非绘制时延。node --test --test-isolation=none test/{load-summary,load-audience,load-wave}.test.mjs 13/13。此次归档不改变运行逻辑。下一步核对原分散 50 人稳态和 492adc13 修复后的逐人抽检。
+
+## S5 · 分散 50 人稳态 · 19:33 UTC
+
+接续 7bf2816d。9ee1511e 原副本 462 个文件逐一核实。node fixtures/load/run.mjs spread 50 1800 完整六阶段，50 人重连后全数在线，交接 70 次，步行更新 P95 为 111 毫秒，混合驾驶期间步行 P95 为 165 毫秒，车辆更新中位数 80 毫秒，10 次重取帧。0 超时、0 所有权冲突、0 残留，普通位置每秒 0.974 行。4 次步行转向仍在途时阶段已截止，未当作成功。原试验未覆盖真实画面。更新 [REPORT](evidence/load/REPORT.md) 和 steady-spread.json.gz，node --test --test-isolation=none test/load-summary.test.mjs 8/8。无运行时改动。下一步核对逐人抽检中混合负载各阶段归属及延迟。

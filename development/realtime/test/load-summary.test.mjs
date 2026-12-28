@@ -95,6 +95,16 @@ test('steady records retain the original short hash and a verified source anchor
  assert.equal(list[0].observations[1].nearWalk.p95,109);
  assert.equal(list[0].observations[1].turn.p95,162);
  assert.equal(list[0].online,2);
+ assert.deepEqual(list.map(x=>x.n),[2,50]);
+ for(const q of list){
+  assert.equal(q.online,q.n);assert.equal(q.server,q.n);
+  assert.equal(q.seconds,1800);assert.equal(q.observations.length,6);
+  assert.equal(q.timeout+q.remaining+q.mismatches+q.conflicts+q.unresolved,0);
+  assert.equal(q.reanchored,q.lateDrive);
+ }
+ assert.equal(list[1].lateDrive,10);
+ assert.equal(list[1].observations[1].nearWalk.p95,111);
+ assert.equal(list[1].observations[2].drive.p50,80);
  assert.ok(readFileSync(new URL('../evidence/load/REPORT.md',import.meta.url),'utf8').includes(rows(list)));
  first.revision='0'.repeat(40);
  assert.throws(()=>summary(first),/source verification/);
