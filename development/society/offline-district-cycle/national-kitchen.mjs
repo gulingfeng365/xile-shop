@@ -77,34 +77,113 @@ function queue(day,book,flags,pressure,cash,pantry,reports,buyers,store){
  return {head,next,buyer,place,need};
 }
 
+// The designated adult's simulated preference is stable across days and
+// restarts. Roughly one in three volunteers. This is local model behavior,
+// never permission to spend from a registered household or player account.
+function volunteers(slot,seed){
+ return (Math.imul(slot+seed,2654435761)>>>0)<0x100000000/3;
+}
+
+function shareLocally(day,book,pressure,cash,pantry,reports,store,buyer,need,buy){
+ const {families,places}=book,seed=Math.imul(book.rows?.[0]?.key??0,2246822507);
+ const donated=new Uint8Array(cash.length);
+ // Households with leftovers supply their own locality first. New gifts
+ // compete for district stock only after all ordinary purchases are over.
+ const start=rotation(places.length,day);
+ for(let j=0;j<places.length;j++){
+  const k=(start+j)%places.length,{home,end}=places[k],count=end-home;
+  const offset=rotation(count,day),r=reports[k],waiting=[];
+  let short=0;
+  for(let z=0;z<count;z++){
+   const h=home+(offset+z)%count,first=families[h],last=families[h+1];
+   const gap=last-first-pantry[h];
+   if(gap<=0)continue;
+   // Existing servings go to the hungriest members. Queue only residents
+   // still waiting for a first serving, not every member of a short home.
+   short+=gap;
+   for(let i=first;i<last;i++){
+    const p=pressure[i];
+    if(pantry[h]){
+     let before=0;
+     for(let u=first;u<last;u++)
+      if(pressure[u]<p||(pressure[u]===p&&u<i))before++;
+     if(before>=gap)continue;
+    }
+    (waiting[p]??=[]).push(h);
+   }
+  }
+  if(!short)continue;
+  let offered=0;
+  for(let z=0;z<count&&offered<short;z++){
+   const h=home+(offset+z)%count,spare=pantry[h]-need[h];
+   if(spare<=0||!volunteers(buyer[h],seed))continue;
+   const gift=Math.min(spare,short-offered);
+   pantry[h]-=gift;
+   offered+=gift;
+   donated[h]=1;
+   r.donorHomes++;
+  }
+  for(let z=0;z<count&&offered<short&&store.stock;z++){
+   const h=home+(offset+z)%count;
+   if(pantry[h]<need[h]||!volunteers(buyer[h],seed))continue;
+   const price=quote(store);
+   // One extra pack at most. Keep enough cash for another day at the
+   // highest unowned local quote, independently of any future pay.
+   if(cash[h]<price+24*Math.ceil(need[h]/2))continue;
+   buy(h,price);
+   const gift=Math.min(2,short-offered);
+   pantry[h]-=gift;
+   offered+=gift;
+   r.giftPacks++;
+   if(!donated[h])r.donorHomes++;
+  }
+  r.sharedPortions=offered;
+  for(let p=waiting.length-1;p>=0&&offered;p--){
+   const homes=waiting[p];
+   if(!homes)continue;
+   for(let i=0;i<homes.length&&offered;i++){
+    pantry[homes[i]]++;
+    offered--;
+   }
+  }
+  check(offered===0);
+ }
+}
+
 // Spend only for the shortfall after the household's existing servings.
 // A pack bought in the first round may already cover a second serving.
-export function feedDistrict({day,book,flags,pressure,cash,pantry,reports,inventory,businessCash,buyers}){
+export function feedDistrict({day,book,flags,pressure,cash,pantry,reports,inventory,businessCash,buyers,sharing=false}){
+ check(typeof sharing==='boolean');
  const store={stock:inventory,cash:businessCash};
  const {head,next,buyer,place,need}=queue(day,book,flags,pressure,cash,pantry,reports,buyers,store);
  const {families}=book,n=cash.length;
  for(const r of reports)Object.assign(r,{spent:0,bought:0,soldOut:0,unaffordable:0,unmet:0,
-  fedPeople:0,hungry:0,cash:0,shoppers:0,portions:0,pantry:0,stockGap:0});
+  fedPeople:0,hungry:0,cash:0,shoppers:0,portions:0,pantry:0,stockGap:0,
+  sharedPortions:0,donorHomes:0,giftPacks:0});
+ function buy(h,price){
+  cash[h]-=price;
+  store.cash+=price;
+  store.stock--;
+  pantry[h]+=2;
+  const r=reports[place[h]],i=buyer[h];
+  r.spent+=price;
+  r.bought++;
+  if(!buyers[i]){
+   buyers[i]=1;
+   r.shoppers++;
+  }
+ }
  for(let round=0;round<2&&store.stock;round++){
   for(let h=head;h<n&&store.stock;h=next[h]){
    const requested=round?need[h]:families[h+1]-families[h];
    while(pantry[h]<requested&&store.stock){
     const price=quote(store);
     if(cash[h]<price)break;
-    cash[h]-=price;
-    store.cash+=price;
-    store.stock--;
-    pantry[h]+=2;
-    const r=reports[place[h]],i=buyer[h];
-    r.spent+=price;
-    r.bought++;
-    if(!buyers[i]){
-     buyers[i]=1;
-     r.shoppers++;
-    }
+    buy(h,price);
    }
   }
  }
+ if(sharing)shareLocally(day,book,pressure,cash,pantry,reports,store,buyer,need,buy);
  for(let h=0;h<n;h++){
   const r=reports[place[h]],first=families[h],end=families[h+1],size=end-first;
   const missing=Math.max(0,need[h]-pantry[h]),served=need[h]-missing;

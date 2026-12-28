@@ -29,7 +29,7 @@ test('one adult shops for the family, split meals carry over without a second pu
  assert.deepEqual([...d.flags],[child+16,worker+32]);
  assert.deepEqual([...d.pantry],[1]);
  assert.deepEqual(d.reports,[{name:'local',spent:36,bought:2,soldOut:0,unaffordable:0,unmet:0,
-  fedPeople:2,hungry:0,cash:64,shoppers:1,portions:3,pantry:1,stockGap:0}]);
+  fedPeople:2,hungry:0,cash:64,shoppers:1,portions:3,pantry:1,stockGap:0,sharedPortions:0,donorHomes:0,giftPacks:0}]);
  nextDay(d,result);
  assert.deepEqual(feedDistrict(d),{inventory:7,businessCash:54});
  assert.equal(d.reports[0].portions,3);
@@ -161,4 +161,115 @@ test('daily rotation, pockets and kitchen leftovers reconcile through repeated s
   }
   nextDay(d,result);
  }
+});
+
+test('sharing is opt-in and only the volunteer pays for a gift at the new shelf quote',()=>{
+ const d=sample([[worker],[senior],[worker]],{inventory:3});
+ d.cash.set([66,0,0]);
+ const plain=structuredClone(d);
+ feedDistrict(plain);
+ assert.equal(plain.reports[0].hungry,2);
+ assert.equal(plain.reports[0].giftPacks,0);
+ assert.deepEqual([...plain.cash],[48,0,0]);
+ d.sharing=true;
+ const result=feedDistrict(d);
+ const r=d.reports[0];
+ assert.deepEqual(result,{inventory:1,businessCash:42});
+ assert.deepEqual([...d.cash],[24,0,0]);
+ assert.deepEqual([...d.buyers],[1,0,0]);
+ assert.deepEqual([...d.flags],[worker+32,senior+16,worker+16]);
+ assert.deepEqual([r.bought,r.shoppers,r.giftPacks,r.donorHomes,r.sharedPortions],[2,1,1,1,2]);
+ assert.deepEqual([r.hungry,r.unmet,r.unaffordable,r.stockGap],[0,2,2,0]);
+});
+
+test('hold tomorrow’s meal reserve and do not force a well-funded non-volunteer to pay',()=>{
+ for(const day of [1,7,24]){
+  // The first adult volunteers but cannot meet the reserve. The second
+  // has both spare money and spare food but a different stable preference.
+  const d=sample([[senior],[worker],[0]],{day,sharing:true,inventory:2});
+  d.cash.set([47,200,0]);
+  d.pantry.set([2,3,0]);
+  const result=feedDistrict(d);
+  assert.deepEqual(result,{inventory:2,businessCash:0});
+  assert.deepEqual([...d.cash],[47,200,0]);
+  assert.deepEqual([...d.pantry],[0,1,0]);
+  assert.equal(d.reports[0].hungry,1);
+  assert.equal(d.reports[0].donorHomes,0);
+ }
+});
+
+test('existing servings go first to the longest unfed local residents still waiting after pantry use',()=>{
+ const d=sample([[senior],[worker,child],[worker],[senior]],{sharing:true,inventory:0});
+ d.cash.fill(0);
+ d.pantry.set([3,1,0,0]);
+ d.pressure.set([0,9,2,5,4]);
+ feedDistrict(d);
+ assert.deepEqual([...d.flags],[senior+32,worker+16,child,worker+16,senior]);
+ assert.deepEqual([...d.pressure],[0,0,3,0,5]);
+ const r=d.reports[0];
+ assert.deepEqual([r.sharedPortions,r.donorHomes,r.giftPacks,r.bought,r.hungry],[1,1,0,0,2]);
+ assert.equal(r.portions,4);
+});
+
+test('use leftovers before buying, count a donor once and keep unused half of an extra pack',()=>{
+ const d=sample([[worker],[worker,child]],{sharing:true});
+ d.cash.set([60,0]);
+ d.pantry[0]=3;
+ const result=feedDistrict(d);
+ assert.deepEqual(result,{inventory:9,businessCash:18});
+ assert.deepEqual([...d.cash],[42,0]);
+ assert.deepEqual([...d.pantry],[1,0]);
+ assert.deepEqual([...d.buyers],[1,0,0]);
+ const r=d.reports[0];
+ assert.deepEqual([r.sharedPortions,r.donorHomes,r.giftPacks,r.portions,r.unmet],[2,1,1,4,1]);
+ assert.equal(r.portions+r.pantry,3+2*r.bought);
+ nextDay(d,result);
+ d.pantry[0]=4;
+ const second=feedDistrict(d);
+ assert.deepEqual(second,result);
+ assert.equal(d.reports[0].sharedPortions,2);
+ assert.equal(d.reports[0].giftPacks,0);
+});
+
+test('no sharing across localities, no spending for a second serving while everyone has eaten',()=>{
+ const d=sample([[worker],[senior],[worker]],{sharing:true});
+ d.book.places=[{first:0,home:0,end:2},{first:2,home:2,end:3}];
+ d.reports=[{},{}];
+ d.cash.set([500,0,0]);
+ d.pantry.set([3,1,0]);
+ const result=feedDistrict(d);
+ assert.deepEqual(result,{inventory:10,businessCash:0});
+ assert.deepEqual([...d.pantry],[1,0,0]);
+ assert.deepEqual([...d.cash],[500,0,0]);
+ assert.deepEqual(d.reports.map(r=>r.donorHomes),[0,0]);
+ assert.deepEqual(d.reports.map(r=>r.hungry),[0,1]);
+});
+
+test('multi-day local gifts conserve food and funds and never debit a receiving household',()=>{
+ const total=a=>a.reduce((s,x)=>s+x,0);
+ const d=sample(Array.from({length:121},()=>[worker]),{sharing:true});
+ d.cash.fill(0);
+ let gifts=0;
+ for(let day=1;day<=30;day++){
+  for(let h=0;h<d.cash.length;h+=2)d.cash[h]+=50;
+  d.inventory=(day*37)%150;
+  const oldCash=total(d.cash),oldFood=total(d.pantry);
+  const result=feedDistrict(d),r=d.reports[0];
+  gifts+=r.giftPacks;
+  assert.equal(result.businessCash+total(d.cash),d.businessCash+oldCash);
+  assert.equal(total(d.pantry)+r.portions,oldFood+2*r.bought);
+  assert.equal(result.inventory+r.bought,d.inventory);
+  assert.equal(r.unaffordable+r.stockGap,r.unmet);
+  assert.equal(r.portions+r.unmet,2*d.flags.length);
+  assert.equal(total(d.buyers),r.shoppers);
+  assert.ok(r.giftPacks<=r.donorHomes&&r.donorHomes<=r.sharedPortions);
+  assert.ok(r.sharedPortions<=r.portions&&r.giftPacks<=r.bought);
+  for(let h=1;h<d.cash.length;h+=2){
+   assert.equal(d.cash[h],0);
+   assert.equal(d.buyers[h],0);
+   assert.equal(d.pantry[h],0);
+  }
+  nextDay(d,result);
+ }
+ assert.ok(gifts>0);
 });
