@@ -2,7 +2,7 @@
 // contains only aggregate figures. It never requests a family or a network.
 import {mountFollow,followPanel} from './national-follow.mjs';
 
-function mount(mountFollow){
+function mount(mountFollow,read=(...args)=>fetch(...args)){
  const $=id=>document.getElementById(id),dialog=$('family');
  const activity={home:'在家',outbound:'上班途中',working:'在岗',returning:'下班途中',shopping:'采买',
   rest:'轮休',cancelled:'未能出勤',study:'学习',retired:'退休生活',training:'参加培训',inactive:'未求职',seeking:'求职'};
@@ -22,7 +22,7 @@ function mount(mountFollow){
  };
  const f=$('findSlot'),moment=$('familyTime');
  let household=null,chosen=1,pending,update;
- const follow=mountFollow({$,clock,moment,activity,mode,seek,show});
+ const follow=mountFollow({$,clock,moment,activity,mode,seek,show,read});
  function seek(m){
   moment.value=m;
   load({slot:chosen});
@@ -123,7 +123,7 @@ function mount(mountFollow){
   $('familyMessage').textContent='读取记录中…';
   $('jumpHome').disabled=true;
   try{
-   const r=await fetch(url,{signal:request.signal,cache:'no-store',credentials:'omit'});
+   const r=await read(url,{signal:request.signal,cache:'no-store',credentials:'omit'});
    if(!r.ok)throw Error();
    const x=await r.json();
    if(pending!==request||request.signal.aborted)return;
@@ -167,7 +167,7 @@ function mount(mountFollow){
  };
 }
 
-export function withFamilyPanel(html){
+export function withFamilyPanel(html,{portable=false}={}){
  const button='<button id="inspect">查家庭</button>';
  const panel=`<dialog id="family" aria-labelledby="familyTitle">
 <div class="line"><h2 id="familyTitle">家庭工作日</h2><button id="familyClose" aria-label="关闭家庭查询">关闭</button></div>
@@ -243,6 +243,7 @@ export function withFamilyPanel(html){
  #family{padding:12px}
  #family small{font-size:11px}
 }
-</style><script>(${mount.toString()})(${mountFollow.toString()});</script>`;
+</style>${portable?'<script src="reader.js"></script>':''}
+<script>(${mount.toString()})(${mountFollow.toString()}${portable?',nationalView.read':''});</script>`;
  return html.replace('</header>',button+'</header>').replace('</body>',panel+'</body>');
 }

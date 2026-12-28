@@ -242,7 +242,8 @@ export async function openNationalWorkday(file,options={}){
   const k=index.findIndex(d=>d.ordinalLast>=slot),d=layout[k],revision=store.revision();
   if(!recent||recent.k!==k||recent.revision!==revision){
    const book=bookOf(d);
-   const reader=districtReader(d,book,index[k].ordinalFirst,store.read(d,book),incomes.get(d.district));
+   const state=store.read(d,book);
+   const reader=districtReader(d,book,index[k].ordinalFirst,state,state?null:initialSavings(d,book,incomes.get(d.district)));
    recent={k,revision,reader};
   }
   return recent.reader;

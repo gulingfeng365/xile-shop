@@ -1,7 +1,6 @@
 // Read one model family from an internally verified district checkpoint.
 // Slot numbers, dwelling doors and work units belong only to this model.
 import {upper,postInfo,dwelling,restoreV3Ranks,child,senior,workedFlag,employedFlag,check} from './national-roster.mjs';
-import {initialSavings} from './national-savings.mjs';
 import {attributes,openingExperience,entryStatus,careerEvent} from './national-careers.mjs';
 import {decodeJoint} from './national-coop.mjs';
 import {foodCollection} from './national-commute.mjs';
@@ -12,10 +11,11 @@ import {industries,shiftMs} from '../../../site/city2d-jobs.js';
 const buyer=8,second=16,rest=32,unfunded=64,noRoute=128;
 
 // Invert one district once, not a nationwide linear search per lookup.
-export function districtReader(d,book,origin,state,income){
+export function districtReader(d,book,origin,state,reserves){
  const {families}=book,day=state?.day??0,old=!!state&&!state.careers;
  const {careers,receipts}=state??{};
- const cash=state?.cash??initialSavings(d,book,income);
+ const cash=state?.cash??reserves;
+ check(cash?.length===families.length-1,'missing-reserves');
  const ranks=old?restoreV3Ranks(d,book,day):careers?new Int32Array(d.population).fill(-1):book.assignment;
  const staff=new Uint32Array(book.units),present=new Uint32Array(book.units);
  if(careers)for(let rank=0;rank<careers.holders.length;rank++){

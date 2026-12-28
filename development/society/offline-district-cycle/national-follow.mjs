@@ -1,6 +1,6 @@
 // Standalone browser helper. Screen geometry is projected solely from the
 // checkpoint; missing samples never become interpolated resident positions.
-export function mountFollow({$,clock,moment,activity,mode,seek,show}){
+export function mountFollow({$,clock,moment,activity,mode,seek,show,read=(...args)=>fetch(...args)}){
  const canvas=$('routeMap'),play=$('follow'),reduced=matchMedia('(prefers-reduced-motion: reduce)');
  let person,day,minute,trace,controller,timer,playing=false;
  function stop(){
@@ -133,7 +133,7 @@ export function mountFollow({$,clock,moment,activity,mode,seek,show}){
    if(!trace){
     const url=new URL('trace',location.href);
     url.searchParams.set('slot',person.slot);
-    const res=await fetch(url,{signal:request.signal,cache:'no-store',credentials:'omit'});
+    const res=await read(url,{signal:request.signal,cache:'no-store',credentials:'omit'});
     if(!res.ok)throw Error();
     const data=await res.json();
     if(controller!==request)return;
