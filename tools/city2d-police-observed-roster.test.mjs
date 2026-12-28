@@ -1,0 +1,20 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {registerHooks} from 'node:module';
+import * as after from '../site/city2d-routine.js';
+import * as region from '../site/city2d-region.js';
+import * as roam from '../site/city2d-roam.js';
+import * as jobs from '../site/city2d-jobs.js';
+import {restorePoliceRosterCanonical} from './world63-g10-police-observed-roster-packed.mjs';
+import {runPoliceObservedRosterRegression} from './city2d-police-observed-roster-regression.mjs';
+assert.equal(process.env.CITY_NATIONAL,'1');
+test('actual mapped police scene uses individually observed fixed roles, never ghost duties',async t=>{
+ const u=new URL('../site/city2d-routine.js',import.meta.url),s=restorePoliceRosterCanonical(readFileSync(u,'utf8'));
+ u.searchParams.set('g10-pre-observed-roster','1');
+ const hook=registerHooks({load(url,ctx,next){return url===u.href?{format:'module',source:s,shortCircuit:true}:next(url,ctx)}});
+ t.after(()=>hook.deregister());
+ const before=await import(u.href);
+ assert.notEqual(before.locate,after.locate);
+ t.diagnostic(JSON.stringify(runPoliceObservedRosterRegression({before,after,region,roam,jobs})));
+});
