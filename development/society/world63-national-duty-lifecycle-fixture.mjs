@@ -62,7 +62,7 @@ export async function fixture(t,config={}){
  const topologyOverride=await init({db,actors,get,run,map});
  ${[46,47].map((n,i)=>`{
   const person=actors[${i}],{q,cid,assignmentId,siteId,employerId}=person;
-  ${actor(setup,n).replace("topology='9'.repeat(64)","topology=topologyOverride??'9'.repeat(64)").replace('assert.equal(principal.deposit,0)','assert.equal(principal.deposit,q.ordinal===46?20:0)')}
+  ${actor(setup,n).replace('expiresAt:100000','expiresAt:7200000').replace("topology='9'.repeat(64)","topology=topologyOverride??'9'.repeat(64)").replace('assert.equal(principal.deposit,0)','assert.equal(principal.deposit,q.ordinal===46?20:0)')}
   actualRecord=record;
   Object.assign(person,{pin,record,scene,commute,workflow,publicKey:kp.publicKey,principal});
   assert.equal((await commute.begin(q)).initialPlacement,true);
@@ -131,7 +131,7 @@ export async function landedFixture(t,config={}){
    const approvalId=q.ordinal+'-'+op;
    grants.set(approvalId,{...q,...pin,cid,generation:1,assignmentId,principalKey:principal.principalKey,
     budgetApprovalId:budget.owner_approval_id,approvalDigest:record.approvalDigest,op,approvalId,
-    authorityVerified:true,issuedAt:9000,expiresAt:99000});
+    authorityVerified:true,issuedAt:9000,expiresAt:7199000});
   }
  }
  const readGrant=async x=>({...grants.get(x.ordinal+'-'+x.op),revoked:blocked===x.ordinal||blocked===x.op});
@@ -150,7 +150,7 @@ export async function landedFixture(t,config={}){
  };
  await advance(shiftStart+1000);
  paused=true;await failed('clock-unavailable',rows);paused=false;
- realMs=100000;await failed('trip-expired');realMs=11000;
+ realMs=7200000;await failed('trip-expired');realMs=11000;
  await failed('reservation-or-duty-changed',[{...a.q,reservationId:b.q.reservationId}]);
  await failed('trip-changed',[a.q],createNationalDutyLifecycle({...options,readApprovedTrip:async()=>b.record}));
  assert.equal(await count('world63_formal_npc_retail_production_tasks'),0);
@@ -203,7 +203,7 @@ export async function landedFixture(t,config={}){
   await failed('residence-unconfirmed',rows,probe);
   return scopes;
  };
- return {...base,env,options,rows,scopes:await readScopes(),readScopes,failed};
+ return {...base,env,options,rows,scopes:await readScopes(),readScopes,failed,setRealMs:ms=>{realMs=ms}};
 }
 // For isolated fixtures only. Never part of the owner or a migration runner.
 export async function installReturnFixture({db,get}){

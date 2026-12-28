@@ -52,7 +52,7 @@ const candidates=`WITH h AS MATERIALIZED (
  WHERE epoch_id=? AND epoch_at=? AND subject_kind='generated-npc'
  AND x BETWEEN ? AND ? AND y BETWEEN ? AND ? AND real_ms>? AND real_ms<=?
  AND topology_hash=? AND seq>0 AND generation=1 AND subject_key<>'46'
- AND last_request NOT LIKE 'bakery-commute:%' LIMIT 48
+ AND last_request NOT LIKE 'bakery-commute:%' AND last_request NOT LIKE 'npc-return-bridge:%' LIMIT 48
 )
 SELECT h.*,r.x0,r.y0,r.payload_hash,r.source_receipt,m.ordinal,m.revision,m.current_json,m.state_hash,
  m.population_ref,a.manifest_id,j.payload_json appointment,j.payload_hash job_hash,
