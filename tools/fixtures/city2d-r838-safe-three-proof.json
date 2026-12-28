@@ -1,0 +1,53 @@
+{
+  "pin": {
+    "mainSha": "1f6799a1804632cbf1e1ac2de9a9c57aa187de4a026ed15bf8d918ba79f9378d",
+    "assetCount": 266,
+    "assets": {
+      "/city2d-steering.js": "e8005066b65eaa6a5b4557acf6e5a6bbad58242bf58a83488893b64c0e4bcb62",
+      "/city2d.js": "3e2c3aeaef0dbb2e6d5a5fdf4f7362c5821408db12e5e6fe51252fd54fe0f719",
+      "/open-world.html": "8a0cf05f99a7d141f3c06e35ea535707d40433105730d2da96308003652fdfb6"
+    }
+  },
+  "proof": {
+    "mainBefore": "1f6799a1804632cbf1e1ac2de9a9c57aa187de4a026ed15bf8d918ba79f9378d",
+    "mainAfter": "cb456d5a2ab65a661e39e00558a45686d1a1ac8981fb8afcd205db03c5e13111",
+    "assetCount": 266,
+    "assets": {
+      "/city2d-steering.js": {
+        "before": "e8005066b65eaa6a5b4557acf6e5a6bbad58242bf58a83488893b64c0e4bcb62",
+        "after": "7b1be4a644e1bcbc636f6668fd86b95d0156e72e17b0b3221e93433cd3971e5c"
+      },
+      "/city2d.js": {
+        "before": "3e2c3aeaef0dbb2e6d5a5fdf4f7362c5821408db12e5e6fe51252fd54fe0f719",
+        "after": "f9a5bec3786191cdb6eb30101cbd730bf6279a250296bcfe62d46a3959e083a9"
+      },
+      "/open-world.html": {
+        "before": "8a0cf05f99a7d141f3c06e35ea535707d40433105730d2da96308003652fdfb6",
+        "after": "ce73aefaca1e30dd58571ee2920ec427881b0a22f0c41bd09d5cfc9ef4397bec"
+      }
+    },
+    "staticCount": 66,
+    "staticBytesPreserved": true,
+    "unchanged": 263,
+    "inverse": true,
+    "counts": {
+      "city": 14
+    },
+    "cache": {
+      "steering": "city2d-steering.js?v=w63-r310-auto-transmission-v1-r834-user-ui-e8005066b65e-r838-lane-distance-r838-safe-three-v1",
+      "shell": "/world63-assets/city2d.js?v=w63owner2-r477-pop-lifecycle-host-v2-pop-market-v2-pop-retail-v1-farm-cb3541c9a1-sync-ac19345df8-rooms-517127a2ca2c-rescue-91381c77e0a9-community-39f005c43465-stock-fe30ede898-inquiry-69f0767df52f-entry-00b48fd73480-firefloor-74e9f130e646-art514-bddcf359f1-xl32bus507-7ebf1269b533-delivery-clock-v1-culture532-8c25f0a8fd-door533-83faef5130-xl32rail507-54fbdc7d3533-railqueryfix-30fec83c68cd-home532-7580c114a7-inside-08d100fda9-resume509-fba780d0a6f7-catalog-1e06a8647721-catalog-response-8b594f7b6500-resume511-local-b4baa26f17eb-zebra-foot-4d0cf160bec8-xl32roadview514-893fa9d3800b-xl32pack533-b6d4bc03fb4c-xl32frontage581-bd4dddcc83e0-xl32furniture532-df8b3109beca-xl32daily532-754acf4f206d-xl32junction514-6058e30dfe09-xl32fixture514-d3474dc3da63-toll81c04cfb-waterHull-2e58066ea37c-outdoorfarm-0417a59ca0c8-formalpop657v3-vehicleWater-80952aa7dd34-legacyregistry667v1-formal-clinic-v1-formal-sanitation-v1-formal-household-5afbbdb25913-vehicleRescue-2b2f26ac8c27-formal600k-admission-v1-vehiclePull-aeaea2a7d9ff-municipal649v2-vehicleHaul-6f5d13d80d7b-vehicleRepair-07b6f42e965f-districtInfill692-8e069f14-c38-alias-domain-v1-formal-local-scene-v2-formal-manufacturing-evidence-v1-formal-manufacturing-lots-v1-formal-motion-v6-formal-batch-freight-v1-orbitBitmap-390eb59bf059-public-services707v1-formal-economic-pressure-v1-heavyYard-d8a55aa1c993-formal-response-diagnostic-v1-encounter-pending-v1-progress-foot-r561-formal-scene-readout-v7-secureRegisteredParking-bc3cd5e5ab81-rescueAuto-febf80c1c409-formal-income-v1-legacy-street-density-v1-ruralIndependent572v1-street-impact-continuity-v1-presenceAck-r591v1-formal-workforce-capacity-v1-workforce-guard-v2-ruralFeederTyped595v1-physical-sites-v1-ruralParcelBatch603v1-ruralParcel6504v1-ruralParcel16822v1-ruralDistrictShardV1-legacyLandmark621v1-ruralLongFeeder10kmV1-ruralLongFeeder10kmBatch2V1-ruralVerifiedTownChainV1-urbanApartmentAddressV1-stats-e2efe140b8d4-firm-6532f33bdc98-industry-cc62a29daece-legacy-b92c42e1594d-entry44-5fc8c45350c1-retail-9c2364bbeeaf-compact-route-v1-clinic-guide-5cf58fa5d390-bakery-e3cf65bfcb1e-metro261-9c57454e4ea8-lease532-6ca576d60cdd-stick533-e21e0efd2394-contacts23-1ba1f32aabe1-popview-4dc094ddd496-weather24-958c158593ff-directorysync-0b8f2f803719-metroqueue-b6d51af1f551-clinicread-de437b33d294-firmowner-431708a159b8-industryread-6e75e7966443-shopfoot-bd33da0d8831-crew34-9415716a1450-rideowner-6b6035a4a014-clinicwait-7d962de51e47-life-568f6692b5d0-g10armor-04d65d8e50b3-g10policepos-7d90d5979817-g10policehandover-530491c33ba8-g10ticket-26b40c24ceeb-g10court-86a10e2878da-g10-practice-50179b8e5613-g10yunbu-389d80357e3b-serviceWall514-920b72a37215-r602diag-c899e9497f28-g10scene1132-bd50cc92a7f5-g10rent-a2c5f0f6341a-g10probe-c2d66cf60d4a-g10weather24-v1-g10alight1177-aa1d6cd05b2e-xl58-railrole-v1-g10mealquote-9b4472a16767-housing1060-v1-housing1060-search-v1-walk-cancel-caption-v1-housing705-R797-v1-rail-placed-visual-r797-v1-g10pilot-lifecycle-v1-rural-visit-scoped-r797-v1-perspective-touch-v1-g10rural-visit-finder-v1-bakery-handoff-visible-v1-g10finder-mode-v1-municipal-case-timeline-v1-g10vocational-v1-recovered-depot-status-v1-timed-freight-status-v1-g10-station-readout-v1-g10fc-3d45f9787c71-food-quote-known-v1-family-mobility-reference-v1-g10utility-07c3d0e59e1c-single-visit-v1-g10-lakeashore-b960a561b0b7-retail-exact-door-v1-g10-six-campus-v1-live-closure-v1-clinic-availability-v1-rural-shoulder-bad0f14c39f7-r834-user-ui-c3f99d3cbf40-compact-activity-v1-g10campusrev-17d6267311ac-original-run-3e2c3aeaef0d-r838-safe-three-v1"
+    },
+    "releaseSafePRs": [
+      1354,
+      1379,
+      1384
+    ]
+  },
+  "sourcePRs": [
+    1354,
+    1379,
+    1384
+  ],
+  "staticScope": "True 66 mapped assets preserved byte-for-byte. Only steering/city/shell change. No additional authority.",
+  "priorNative": "Existing exact #1354 real lane Native3/3, #1379 actual controls, #1384 actual client 9 denials + valid + concurrency; joined nine-slot graph and two client cases passed. Unchanged logic anchors reused. No production deploy."
+}
