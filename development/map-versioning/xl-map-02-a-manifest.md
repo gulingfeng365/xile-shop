@@ -258,3 +258,47 @@ No activation, legal boundary change, road topology or formal writes.
 
 Targeted original national manifest, actual loopback HTTP/archive (296 cold and
 296 conditional reads) and independent SQLite journal regression: 16/16.
+
+### A39 — pinned on-demand candidate client
+
+`createPinnedShardClient` consumes the existing isolated manifest/shard GET
+routes with an injected current source pin and authorization headers. It has
+no official route or persistence. A caller may bind existing candidate
+page controls with `bindPinnedShardSelection`; changing selection or clearing
+the controls aborts in-flight loads and removes the old displayed scope.
+No automatic official-version discovery or navigation is introduced.
+
+The lightweight national index is verified against its 296 ordered digest
+references; it is not itself accepted as geometric authority. Each selected
+district and optional destination district expands only its direct original
+tile/seam load dependencies. Exact shard bytes must match their SHA-256,
+and their actual tile rows and seam edges independently cross-check the
+index incidence. Thus a forged index cannot hide an original neighbour
+while retaining a valid national digest. Geometric adjacency is not a road
+or destination-access proof: navigation and formal topology remain unknown.
+
+A bounded private cache (default 24 entries / 4 MiB) retains exact strong
+ETags by source version. Every reused response is independently authorized
+and conditionally requested; no cached/offline fallback on denial, unknown
+scope, altered source pin, missing ETag or invalid source. Capture a
+caller-provided owner access epoch when available and invalidate if it
+changes during loading; owners must call `clear()` on explicit external
+authorization/session changes. Source switching, including identical
+bytes with another source revision, drops old cache entries. Complete
+selection is published only after all dependencies and the current pin
+have been rechecked.
+
+Real loopback selected source YD-YJ-03-D02 plus destination YD-XL-XLC-YX:
+17 exact dependency shards, 18 source requests, cold 594,673 response
+body bytes, hot 18 exact 304 / zero body bytes; owner pin probes separate
+(20 callback reads in the browser fixture). Source-only geometry, not
+real route service. The complete original 296 district scope exercise
+read 2,394 dependency shards plus 296 indexes, 2,690 GETs (2,023
+conditional), cumulative 10,576,281 body bytes, peak cached 720,896
+bytes (not process RSS). Original source 12 states/63 cities, no sampling
+reduction or production inference. Actual Chromium at 390 and 320
+clears displayed rows after version switch/denial/control change, with
+same pinned geometry and exact ETag revalidation.
+
+Current client suite 6/6 (10.43s); preceding full original manifest/HTTP
+and client regression 16/16 before the two additional nationwide/epoch cases.
