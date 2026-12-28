@@ -1,0 +1,340 @@
+{
+  "mainBefore": "cb5f0e05b3c118ff7eaba2ad2575c23f12d4b9d448a08f70b1728a38e6e19518",
+  "mainAfter": "55a38f63b24c97e6706b166a58da15f457d7dfad8b1f943e9e8a3c78166b8421",
+  "assetCount": 267,
+  "assets": {
+    "/city2d-traffic.js": {
+      "before": "71ef6a3c1944325d2d747c04d2c87c8898c03a6b94938974a6277133009c759f",
+      "after": "96d69f3fe5bd90ebf5f75da4782314f65968747e27f12a851a78c26879ec23b7"
+    },
+    "/city2d-npc-street-mobility.js": {
+      "before": "48a0a5c0fcba87e0cb2c3418903f501844655520cdeda18c01ad81da712812b6",
+      "after": "224f482d609fba09ff32d94e92c827ded0e5a6cd026e0dced880531b73a3f3d1"
+    },
+    "/city2d.js": {
+      "before": "d66c9d0f8275e701f1442903f1b002ac4df0de3e8482b8648f96c9dacac3d34a",
+      "after": "7b880e4edf755c3ca4a7c63204fa29c4ff68bc64dd0e9647587a21362095136b"
+    },
+    "/open-world.html": {
+      "before": "acdd623db859e3a4c8b97c344e36f404b18f0bed217ea25f06aa5b1c7280b3d2",
+      "after": "2af1445b6e691a01cd930fb9482bb2b28db908753883f39175a5e47b8c1d3d14"
+    },
+    "/city2d-vehicles.js": {
+      "before": "b8be59655c2c66887aa7308686d06ed89accb84d24e4e7bb235284d82b656c86",
+      "after": "4c89ce267b35d665aba1e418fce675c6606cee8cbbf9db5fc89d93d684a25527"
+    },
+    "/city2d-apricot-network.js": {
+      "before": "ea67d8b5f2eec18ab48bdea522b3788178a9e95c2e77d3d8374649a9c9395ea6",
+      "after": "536219a93d29d6e5224a8eb5477d8f9f3782b04f664fbd7424c2d264d307eb87"
+    },
+    "/city2d-apricot-previous.js": {
+      "before": "f9875dd153ccd15e1bb8f11ff9913f16ca56626b17bd27ed3d8b264e2c4a6fdd",
+      "after": "15b165a571d32d01e46aeba22aa6fff28b3e74aa7c3ccfa6e02ec169dbe95f91"
+    },
+    "/city2d-regional-bus.js": {
+      "before": "fa7f337c3fb0f18d4d85def2c40c209d7ef71ca5ffcd77059ef6b92fe2ec72df",
+      "after": "1abb2249290d8eb9b65e68950180e1c4eb967c5a7c3cc09726b40b9ba19d9521"
+    },
+    "/city2d-road-view.js": {
+      "before": "f15aaa7ad1274eabcb6e9c768e8e6a719420ea43b6864e26b5693fc15725772d",
+      "after": "1f3dbfddb4db8a31d9ac8535d0df4f14dc8b2bf3188956506276ccfa9180c86a"
+    },
+    "/city2d-highway.js": {
+      "before": "caf07de39746b4014d8cdb36691df87e7bdd090a095b7224d407a41286b7b561",
+      "after": "92b5c5b7e18db9ce158b7790756f69cbae40165831728362135c4ab5290689ef"
+    },
+    "/city2d-drive-practice.js": {
+      "before": "85fffe96199789ccabbfb7a5bc2c20945e4df76e64444a4870de48c7c4f3a97d",
+      "after": "9f0537b85a5cc227bbbdd9e48013048578d50cf39750536918d3a6edaa43174a"
+    },
+    "/city2d-art.js": {
+      "before": "a8d5e8e03dbd47012d1692a4fe379bdabb99a80c84e508ce70a5334299ed95f5",
+      "after": "49b9bd68ec225d1234bf4b64e60568deba24e76673983de60e0bb6619a9ecab9"
+    },
+    "/city2d-incident.js": {
+      "before": "36d0e1c8d22ba6ec12d10f691fbde7c042031297cbcfef5442d055868626e318",
+      "after": "385e19f54b85e3860a1843967e8fdf5c28a60381114f541ee714130681d21a2c"
+    },
+    "/city2d-road-camera.js": {
+      "before": "427776fd04df510420f0b11a37b51c809e1bdc75a5a8f39e99f653269d324ff5",
+      "after": "9ae528e2d159bbed5068ae0d952bd9903a27ad15aeb6f68d15f1b1c878d7af03"
+    },
+    "/city2d-society.js": {
+      "before": "d177396e343c0e3e5a27262b76c7c0f70226b2db3229360846ab16239f391407",
+      "after": "7174a120202c4c3a0565f643f586199529684ab169ce220e0ebcd03562cefea3"
+    },
+    "/city2d-traffic-desk.js": {
+      "before": "937781edd5ecbbb09c7fd3bef8baf10b819929fe1134213de844734f60a8bfeb",
+      "after": "38537ef0ea6650ba91eabf59148ef0b93073bf53868708504424b750a7983d10"
+    },
+    "/city2d-transit.js": {
+      "before": "6de62fc2b58a50ce3e8703fc466926197f293cdab4773a2ca626b0a4b7c34f34",
+      "after": "cf683f6856278f545a5de01eda83fe2a90c98dcb7d4a9c573a4daf85f8dbe38c"
+    }
+  },
+  "counts": {
+    "/city2d-traffic.js": 12,
+    "/city2d-npc-street-mobility.js": 9,
+    "/city2d-vehicles.js": 3,
+    "/city2d.js": 2
+  },
+  "referenceChanges": [
+    {
+      "path": "/city2d-npc-street-mobility.js",
+      "file": "city2d-traffic.js"
+    },
+    {
+      "path": "/city2d-apricot-network.js",
+      "file": "city2d-traffic.js"
+    },
+    {
+      "path": "/city2d-apricot-previous.js",
+      "file": "city2d-traffic.js"
+    },
+    {
+      "path": "/city2d-regional-bus.js",
+      "file": "city2d-traffic.js"
+    },
+    {
+      "path": "/city2d-road-view.js",
+      "file": "city2d-traffic.js"
+    },
+    {
+      "path": "/city2d-highway.js",
+      "file": "city2d-vehicles.js"
+    },
+    {
+      "path": "/city2d-drive-practice.js",
+      "file": "city2d-vehicles.js"
+    },
+    {
+      "path": "/city2d-art.js",
+      "file": "city2d-vehicles.js"
+    },
+    {
+      "path": "/city2d-incident.js",
+      "file": "city2d-vehicles.js"
+    },
+    {
+      "path": "/city2d-road-camera.js",
+      "file": "city2d-vehicles.js"
+    },
+    {
+      "path": "/city2d-traffic.js",
+      "file": "city2d-vehicles.js"
+    },
+    {
+      "path": "/city2d-society.js",
+      "file": "city2d-vehicles.js"
+    },
+    {
+      "path": "/city2d-incident.js",
+      "file": "city2d-art.js"
+    },
+    {
+      "path": "/city2d-traffic-desk.js",
+      "file": "city2d-road-camera.js"
+    },
+    {
+      "path": "/city2d-transit.js",
+      "file": "city2d-art.js"
+    },
+    {
+      "path": "/city2d-society.js",
+      "file": "city2d-art.js"
+    },
+    {
+      "path": "/city2d-society.js",
+      "file": "city2d-incident.js"
+    },
+    {
+      "path": "/city2d-society.js",
+      "file": "city2d-traffic-desk.js"
+    },
+    {
+      "path": "/city2d.js",
+      "file": "city2d-traffic.js"
+    },
+    {
+      "path": "/city2d.js",
+      "file": "city2d-vehicles.js"
+    },
+    {
+      "path": "/city2d.js",
+      "file": "city2d-npc-street-mobility.js"
+    },
+    {
+      "path": "/city2d.js",
+      "file": "city2d-apricot-network.js"
+    },
+    {
+      "path": "/city2d.js",
+      "file": "city2d-apricot-previous.js"
+    },
+    {
+      "path": "/city2d.js",
+      "file": "city2d-regional-bus.js"
+    },
+    {
+      "path": "/city2d.js",
+      "file": "city2d-road-view.js"
+    },
+    {
+      "path": "/city2d.js",
+      "file": "city2d-highway.js"
+    },
+    {
+      "path": "/city2d.js",
+      "file": "city2d-drive-practice.js"
+    },
+    {
+      "path": "/city2d.js",
+      "file": "city2d-art.js"
+    },
+    {
+      "path": "/city2d.js",
+      "file": "city2d-incident.js"
+    },
+    {
+      "path": "/city2d.js",
+      "file": "city2d-road-camera.js"
+    },
+    {
+      "path": "/city2d.js",
+      "file": "city2d-society.js"
+    },
+    {
+      "path": "/city2d.js",
+      "file": "city2d-traffic-desk.js"
+    },
+    {
+      "path": "/city2d.js",
+      "file": "city2d-transit.js"
+    },
+    {
+      "path": "/open-world.html",
+      "file": "city2d.js"
+    }
+  ],
+  "tokens": {
+    "city2d-traffic.js": "city2d-traffic.js?v=w63owner2-r350-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-r849-transport-qa-v1",
+    "city2d-vehicles.js": "city2d-vehicles.js?v=w63owner2-r338-r849-transport-qa-v1",
+    "city2d-npc-street-mobility.js": "city2d-npc-street-mobility.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-legacy-street-density-v1-r849-transport-qa-v1",
+    "city2d-apricot-network.js": "city2d-apricot-network.js?v=w63owner2-r357-xl32bus507-7ebf1269b533-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34-original-run-ea67d8b5f2ee-r849-transport-qa-v1",
+    "city2d-apricot-previous.js": "city2d-apricot-previous.js?v=w63owner2-r328-xl32bus507-7ebf1269b533-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34-r849-transport-qa-v1",
+    "city2d-regional-bus.js": "city2d-regional-bus.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34-r849-transport-qa-v1",
+    "city2d-road-view.js": "city2d-road-view.js?v=w63-r308-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32roadview514-893fa9d3800b-xl32frontage581-bd4dddcc83e0-xl32junction514-6058e30dfe09-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34-districtInfill692-8e069f14-ruralIndependent572v1-ruralFeederTyped595v1-ruralParcelBatch603v1-ruralParcel6504v1-ruralParcel16822v1-ruralDistrictShardV1-ruralLongFeeder10kmV1-ruralVerifiedTownChainV1-housing1060-v1-housing705-R797-v1-r849-transport-qa-v1",
+    "city2d-highway.js": "city2d-highway.js?v=road297-toll81c04cfb-r849-transport-qa-v1",
+    "city2d-drive-practice.js": "city2d-drive-practice.js?v=w63-r310-stick533-85fffe9619-r849-transport-qa-v1",
+    "city2d-art.js": "city2d-art.js?v=w63owner2-r359-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-g10weather24-v1-r849-transport-qa-v1",
+    "city2d-incident.js": "city2d-incident.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-r849-transport-qa-v1",
+    "city2d-road-camera.js": "city2d-road-camera.js?v=w63owner2-r356-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-r849-transport-qa-v1",
+    "city2d-society.js": "city2d-society.js?v=w63owner2-r477-pop-lifecycle-host-v2-pop-market-v2-pop-retail-v1-farm-cb3541c9a1-sync-ac19345df8-stock-fe30ede898-xl32bus507-7ebf1269b533-delivery-clock-v1-xl32rail507-54fbdc7d3533-catalog-e880d65296cf-catalog-response-15b835371515-zebra-foot-4d0cf160bec8-xl32pack533-b6d4bc03fb4c-outdoorfarm-964c8762cf8d-formalpop657v3-vehicleWater-80952aa7dd34-legacyregistry667v1-formal-clinic-v1-formal-sanitation-v1-formal-household-5afbbdb25913-vehicleRescue-2b2f26ac8c27-formal600k-admission-v1-vehiclePull-aeaea2a7d9ff-municipal649v2-vehicleHaul-6f5d13d80d7b-vehicleRepair-07b6f42e965f-c38-alias-domain-v1-formal-manufacturing-evidence-v1-formal-manufacturing-lots-v1-formal-batch-freight-v1-public-services707v1-formal-economic-pressure-v1-formal-response-diagnostic-v1-rescueAuto-febf80c1c409-formal-income-v1-formal-workforce-capacity-v1-workforce-guard-v2-physical-sites-v1-stats-e2efe140b8d4-industry-cc62a29daece-legacy-b92c42e1594d-bakery-8d87c517b7dd-lease532-40b56bdd2867-contacts23-cee8898e8195-popview-262a26f0274f-directorysync-a6a239ccecf6-firmowner-a2e9badb50f4-industryread-6149badc53b8-crew34-09f109772227-clinicread-563f1918d7f0-g10ticket-045716cd4165-g10court-b1243e2c26d5-g10rent-f10fcb537228-g10mealquote-6de07b4c29a9-g10pilot-lifecycle-v1-bakery-handoff-visible-v1-municipal-case-timeline-v1-g10vocational-v1-recovered-depot-status-v1-timed-freight-status-v1-g10fc-7eb5d5751f96-family-mobility-reference-v1-g10utility-f697df69e333-g10-six-campus-v1-clinic-availability-v1-g10campusrev-327b7efcaea9-g10-privacy-4ed6c029c529-g07-6a35f682ffab-g07-d8f04c9c86ae-g10-recruitment-2ec2f074ad40-obliqueCross1340-r849-transport-qa-v1",
+    "city2d-traffic-desk.js": "city2d-traffic-desk.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-g10ticket-3f51eb02a93d-g10fc-937781edd5ec-r849-transport-qa-v1",
+    "city2d-transit.js": "city2d-transit.js?v=w63owner2-r354-xl32bus507-7ebf1269b533-xl32rail507-54fbdc7d3533-railqueryfix-30fec83c68cd-zebra-foot-4d0cf160bec8-xl32frontage581-bd4dddcc83e0-xl32junction514-6058e30dfe09-districtInfill692-8e069f14-ruralIndependent572v1-ruralFeederTyped595v1-ruralParcelBatch603v1-ruralParcel6504v1-ruralParcel16822v1-ruralDistrictShardV1-ruralLongFeeder10kmV1-ruralVerifiedTownChainV1-xl58-railrole-v1-housing1060-v1-housing705-R797-v1-obliqueCross1340-r849-transport-qa-v1"
+  },
+  "staticAffected": [
+    "/city2d-traffic.js",
+    "/city2d-vehicles.js"
+  ],
+  "unchanged": 250,
+  "inverse": true,
+  "groupPRs": [
+    1342,
+    1346,
+    1349,
+    1364,
+    1369,
+    1375,
+    1386
+  ],
+  "qaOnly": true,
+  "sourceBase": "0abfc853401852de72573c7d3e76a9830b92e421",
+  "originalHeads": {
+    "1342": "fd29bc63ef222f6b5b729b342121cf84127466a0",
+    "1346": "24d4d0279b393fbf03d5fee23d08c81915e81751",
+    "1349": "3698992c448546fb5c50ae3d0f3452c9afaed7b1",
+    "1364": "b06c2edbdcd91456d166970a8da463d1a4a89183",
+    "1369": "e2ccbc2d158930c121649362bab522c66a911d96",
+    "1375": "d9ee8a8d978dbd0fdab924f54236c9d673cc39d4",
+    "1386": "b18236c853284a4b0eb100b662875a8859a681ef"
+  },
+  "priorEvidence": {
+    "trafficGroup": "qa/10-r838-transport-group-compatibility @084da86adee4122105da612a83e357310e06d00b, real Native joint16/16 and warmed cache3/3; related subset original exact source/geometry pins retained. Only 7 requested candidates included; already published #1354/#1379/#1384 unchanged.",
+    "vehicleRenderer": "Original #1342 fd29bc63 exact candidate renderer SHA 4c89ce267b35d665aba1e418fce675c6606cee8cbbf9db5fc89d93d684a25527 (actual Chromium158 126/126 and 3/3 native; unchanged exact in this R849 bundle).",
+    "rail": "Rail agent confirmed #1346 original not further modified; other rail candidate #1341/#1388 not included."
+  },
+  "targetedR849": {
+    "cacheOnly": {
+      "/open-world.html": true,
+      "/city2d-apricot-network.js": true,
+      "/city2d-apricot-previous.js": true,
+      "/city2d-regional-bus.js": true,
+      "/city2d-road-view.js": true,
+      "/city2d-highway.js": true,
+      "/city2d-drive-practice.js": true,
+      "/city2d-art.js": true,
+      "/city2d-incident.js": true,
+      "/city2d-road-camera.js": true,
+      "/city2d-society.js": true,
+      "/city2d-traffic-desk.js": true,
+      "/city2d-transit.js": true
+    },
+    "actualLensFunctionSamples": [
+      {
+        "w": 15,
+        "oldSpan": 0,
+        "newSpan": 2,
+        "mouth": 1
+      },
+      {
+        "w": 16,
+        "oldSpan": 1,
+        "newSpan": 2.5,
+        "mouth": 1.25
+      },
+      {
+        "w": 17,
+        "oldSpan": 2,
+        "newSpan": 2.5,
+        "mouth": 1.25
+      },
+      {
+        "w": 18,
+        "oldSpan": 3,
+        "newSpan": 3,
+        "mouth": 1.5
+      },
+      {
+        "w": 19,
+        "oldSpan": 4,
+        "newSpan": 4,
+        "mouth": 1.5
+      },
+      {
+        "w": 20,
+        "oldSpan": 5,
+        "newSpan": 5,
+        "mouth": 1.5
+      },
+      {
+        "w": 24,
+        "oldSpan": 9,
+        "newSpan": 9,
+        "mouth": 1.5
+      },
+      {
+        "w": 30,
+        "oldSpan": 15,
+        "newSpan": 15,
+        "mouth": 1.5
+      }
+    ],
+    "exactOriginalLensBlob": "ed346edda3ed68eb4c2c500d2952e0924600c73f"
+  },
+  "sourceOnly": true,
+  "formalWriteCount": 0,
+  "productionDeploy": false,
+  "publicationBlockedBy": "Two actual signed static66 resources (/city2d-traffic.js,/city2d-vehicles.js) would change in hypothetical product. Current production and housing batch must remain unchanged; static signed migration/version review plus normal release/website acceptance required later.",
+  "officialAcceptance": "Not executed; isolated original and targeted combined source proof only."
+}

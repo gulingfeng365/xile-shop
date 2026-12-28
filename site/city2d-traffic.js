@@ -5,7 +5,7 @@ import {upright as stand} from './city2d-projection.js';
 import {streetCar,streetOwner} from './city2d-fleet.js';
 import {corridorFlow,laneMotion,bodyStopBeforeBar} from './city2d-boulevard.js';
 import {layout,onRoad,roadCenter,roadSignalGround} from './city2d-streets.js';
-import {automobile,beams,models,transitSize,transitVehicle,streetBusAccess} from './city2d-vehicles.js';
+import {automobile,beams,models,transitSize,transitVehicle,streetBusAccess} from './city2d-vehicles.js?v=w63owner2-r338-r849-transport-qa-v1';
 import {rampSpeed,TRAFFIC_ACCEL,TRAFFIC_CRUISE} from './city2d-traffic-panic.js';
 // One signal cycle per block. Axes enter the junction half a cycle apart.
 // Absolute lane numbers keep cars moving when the tile under them is evicted.
@@ -254,6 +254,28 @@ export function streetBusStandingPoint(bus,door=streetBusAccess(bus,busMode(bus)
  const shift=Math.max(0,reach+.75-margin);
  return {x:curbX-shift*s,y:curbY+shift*c};
 }
+// Passenger visuals and the physical gate share the same open right-side
+// aperture and cleared standing point. A terminal unloading hold is evidence
+// for drawing/alighting only: it can never become a boarding stop.
+export function streetBusPassengerDoor(bus){
+ if(!bus?.bus||bus.doors!=null&&(!Number.isFinite(bus.doors)||bus.doors<.6))return null;
+ let witness=bus,alightOnly=bus.alightOnly===true;
+ const held=bus.passengerLayover;
+ if(held&&!(Number.isFinite(held.elapsed)&&held.elapsed>=2400&&
+    bus.alightOnly===true&&bus.stopped===true&&bus.atStop)){
+  if(![held.elapsed,held.x,held.y,held.footX,held.footY,held.doorX,held.doorY,
+       bus.x,bus.y,bus.angle].every(Number.isFinite)||held.elapsed<0||held.elapsed>=2400||
+     typeof held.name!=='string'||!held.name||![1,-1].includes(held.d)||
+     Math.hypot(bus.x-held.x,bus.y-held.y)>.01||Math.abs(Math.sin(bus.angle))>.002||
+     Math.cos(bus.angle)*held.d<.999)return null;
+  witness={...bus,stopped:true,atStop:held.name,footX:held.footX,footY:held.footY,
+   doorX:held.doorX,doorY:held.doorY};
+  alightOnly=true;
+ }
+ const door=streetBusAccess(witness,busMode(bus));
+ const standing=streetBusStandingPoint(witness,door);
+ return door&&standing?{door,standing,alightOnly}:null;
+}
 // Keep the boarding gate anchored to exactly the same aperture/ground
 // projection used by drawTraffic. The curb marker alone is not proof that
 // the two physical metres from curb to vehicle have remained passable.
@@ -262,8 +284,10 @@ export function visibleStreetBusBoarding(bus,rendered,x,y,{walkable,bodies=[]}={
     rendered.route!==bus.route||rendered.vehicleId!==bus.vehicleId||rendered.cycle!==bus.cycle||
     rendered.atStop!==bus.atStop||rendered.nextStop!==bus.nextStop||
     rendered.groundRevision!==bus.groundRevision||bus.alightOnly||rendered.alightOnly)return false;
- const mode=busMode(bus),door=streetBusAccess(bus,mode),shown=streetBusAccess(rendered,busMode(rendered));
- if(!door||!shown||door.side!==shown.side||
+ const access=streetBusPassengerDoor(bus),painted=streetBusPassengerDoor(rendered);
+ if(!access||!painted||access.alightOnly||painted.alightOnly)return false;
+ const mode=busMode(bus),{door}=access,shown=painted.door;
+ if(door.side!==shown.side||
     Math.hypot(door.thresholdX-shown.thresholdX,door.thresholdY-shown.thresholdY)>.01||
     Math.hypot(door.curbX-shown.curbX,door.curbY-shown.curbY)>.01||
     Math.hypot(x-bus.doorX,y-bus.doorY)>=44||!walkable(x,y))return false;
@@ -275,7 +299,7 @@ export function visibleStreetBusBoarding(bus,rendered,x,y,{walkable,bodies=[]}={
   return true
  };
  const {thresholdX:u,thresholdY:v}=door;
- const {x:a,y:b}=streetBusStandingPoint(bus,door);
+ const {x:a,y:b}=access.standing;
  const surface=bodies.filter(q=>q&&q.level!=='underpass');
  // Walking may escape an existing overlap. Boarding must start from a
  // clear platform, even if the approach is zero length at the exact curb.
@@ -299,8 +323,7 @@ export function drawTraffic(c,vehicles,t,{lowBeam=false}={}){
    const mode=busMode(a),[length,width]=transitSize[mode];
    if(lowBeam)beams(c,a.x,a.y,a.angle,[length/2,width/2],'low');
    c.save();c.translate(a.x,a.y);
-   const door=streetBusAccess(a,mode);
-   const standing=streetBusStandingPoint(a,door);
+   const access=streetBusPassengerDoor(a),door=access?.door,standing=access?.standing;
    if(door){
     // Ground paint uses map coordinates, not the side facing the camera.
     c.strokeStyle='#fbcd76';c.lineWidth=2.6;c.beginPath();
@@ -313,7 +336,7 @@ export function drawTraffic(c,vehicles,t,{lowBeam=false}={}){
     c.strokeStyle='#254635';c.lineWidth=1.4;c.stroke();
     c.beginPath();c.moveTo(0,-4);c.lineTo(0,-35);c.stroke();
     c.fillStyle='#254635';c.beginPath();c.roundRect(-24,-53,48,18,6);c.fill();
-    c.font='bold 11px system-ui';c.textAlign='center';c.fillStyle='#ffeaaf';c.fillText(a.alightOnly?'下车侧':'车门侧',0,-40)
+    c.font='bold 11px system-ui';c.textAlign='center';c.fillStyle='#ffeaaf';c.fillText(access.alightOnly?'下车侧':'车门侧',0,-40)
    }
    c.restore()
   }else{
@@ -454,17 +477,26 @@ export function verticalLaneInterpolator(world,from,to){
 export function junctionTraffic(){
  const queues=new Map(),diverted=new Map(),priorRules=new Map();
  let scope;
- return function apply(cars,rules,time,world,track=()=>false){
+ return function apply(cars,rules,time,world,track=()=>false,resolveRule=()=>null){
   if(world!==scope){queues.clear();diverted.clear();priorRules.clear();scope=world}
   for(const [id,until] of diverted)if(time>until)diverted.delete(id);
   const visible=new Map();
-  for(const {node,lights,mode} of rules.values()){
-   if(mode!=='自动'||queues.has(node.key))visible.set(node.key,{node,lights})
+  for(const [tile,{node,lights,mode}] of rules){
+   if(mode!=='自动'||queues.has(node.key))visible.set(node.key,{tile,node,lights})
   }
   for(const [key,lanes] of queues)if(!visible.has(key)){
    const prior=priorRules.get(key);
-   if(prior&&lanes.some(lane=>lane.some(e=>!e.car.bus&&e.pose&&track(e.pose))))visible.set(key,prior);
-   else{queues.delete(key);priorRules.delete(key)}
+   if(prior&&lanes.some(lane=>lane.some(e=>!e.car.bus&&e.pose&&track(e.pose)))){
+    // The approach is still visible, even if its signal tile left this
+    // paint set. An old red/green is not a current signal instruction.
+    const fresh=typeof resolveRule==='function'?resolveRule(prior.node):null;
+    const rule=Array.isArray(fresh?.lights)&&fresh.lights.length===2&&fresh.lights.every(v=>[0,1,2].includes(v))?
+     fresh:{mode:'等待同步',lights:[0,0]};
+    visible.set(key,{tile:prior.tile,node:prior.node,lights:rule.lights});
+    // The downstream physical entry guard must receive the same current
+    // instruction for this retained approach, not lose the offscreen node.
+    if(prior.tile)rules.set(prior.tile,{...rule,node:prior.node});
+   }else{queues.delete(key);priorRules.delete(key)}
   }
   if(!visible.size&&!diverted.size)return cars;
   const queuedRoutes=new Set();
@@ -496,8 +528,8 @@ export function junctionTraffic(){
    if(!queued)result.push(car)
   }
   for(const [key,lanes] of queues){
-   const {node,lights}=visible.get(key);
-   priorRules.set(key,{node,lights});
+   const {tile,node,lights}=visible.get(key);
+   priorRules.set(key,{tile,node,lights});
    for(const lane of lanes){
     let lead;
     for(const entry of lane){
@@ -727,23 +759,35 @@ function followingFootEnvelope(car,body,foot){
 // A genuine separation, not a UI timer or one missing sample, re-arms the
 // same local contact cue. Anonymous bodies retain the old bounded UI notice.
 export function createRoadContactEpisodes(){
- const touching=new Set();
+ const touching=new Map();
  const key=b=>b?.route?JSON.stringify([b.kind,b.route]):b?.id!=null?JSON.stringify([b.kind,b.id]):null;
+ const pose=b=>b&&[b.x,b.y,b.halfLength,b.halfWidth].every(Number.isFinite)&&b.halfLength>=0&&b.halfWidth>=0?
+  {x:b.x,y:b.y,radius:Math.hypot(b.halfLength,b.halfWidth)}:null;
  return {
   reset:()=>touching.clear(),
   observe(mover,bodies){
    if(!touching.size||!mover)return;
-   const separated={...mover,halfLength:mover.halfLength+6,halfWidth:mover.halfWidth+6};
+   const separated={...mover,halfLength:mover.halfLength+6,halfWidth:mover.halfWidth+6},seen=new Set();
    for(const body of bodies){
     const k=key(body);
-    if(touching.has(k)&&!stationaryRoadOverlap(separated,body))touching.delete(k);
+    if(!touching.has(k))continue;
+    seen.add(k);
+    if(!stationaryRoadOverlap(separated,body))touching.delete(k);
+    else if(pose(body))touching.set(k,pose(body));
+   }
+   // A missing render sample alone never re-arms a cue. If the driver
+   // has actually travelled well beyond that last observed local body,
+   // however, it no longer belongs to this local contact episode.
+   const here=pose(mover);
+   if(here)for(const [k,last] of touching){
+    if(!seen.has(k)&&last&&Math.hypot(here.x-last.x,here.y-last.y)>here.radius+last.radius+600)touching.delete(k);
    }
   },
   enter(body){
    const k=key(body);
    if(!k)return null;
    if(touching.has(k)||touching.size>=64)return false;
-   touching.add(k);return true
+   touching.set(k,pose(body));return true
   }
  }
 }
@@ -764,7 +808,12 @@ function passageDelay(route){
 // Real seconds, 24 street units per metre. Keep the low recovery
 // speed for delayed queues and routes without a known street axis.
 export function civilPace(v,world){
- if(v.bus||!world||!/^([ahv])\d+\//.test(v.route))return TRAFFIC_CRUISE;
+ if(!world||!/^([ahv])\d+\//.test(v.route))return TRAFFIC_CRUISE;
+ // Ordinary westbound street buses follow the same 2.5x motion clock as
+ // cars. Match the downstream ambient solver's existing surface speed cap;
+ // the 92u/s recovery pace permanently lagged their nominal street path.
+ // Published scheduled services have their own clocks, not this route id.
+ if(v.bus)return /^h\d+\//.test(v.route)?245:TRAFFIC_CRUISE;
  if(v.route[0]==='a'&&world.at(v.x,v.y)?.network?.tunnel)return 504;
  return v.axis===1?180:210
 }
@@ -833,6 +882,9 @@ export function createRoadClearance(){
    const sameHeading=Math.cos(v.angle-prior.angle)>.995;
    if((v.brake||entry.queueClamp)&&sameHeading&&dx*Math.cos(prior.angle)+dy*Math.sin(prior.angle)<-.01){
     const held={...prior,brake:true};
+    // A red/closure queue clamp is not continued pedestrian contact.
+    // Keep the actual pose, but never carry yesterday's crossing/road cue.
+    delete held.yieldPrompt;
     tracked.set(v.route,{car:held,held:true,queueClamp:true,heldSince:entry.heldSince??time});output.push(held);continue
    }
    // Ignore discontinuities only when not crossing a same-level foot/vehicle.

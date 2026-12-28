@@ -1,0 +1,254 @@
+{
+  "base": "3bb3800f2e0009f45094bd2c4280fe1fd1235896",
+  "previousIndependentTraffic": "80382063103e0d621c2fde6e9ae1f53d336344cd",
+  "includedTrafficPRs": [
+    1342,
+    1346,
+    1349,
+    1364,
+    1369,
+    1375,
+    1386
+  ],
+  "retainedRidePRs": [
+    1341,
+    1388
+  ],
+  "counts": {
+    "/city2d-traffic.js": 12,
+    "/city2d-npc-street-mobility.js": 9,
+    "/city2d-vehicles.js": 3,
+    "/city2d.js": 2
+  },
+  "cacheReferenceChanges": [
+    {
+      "path": "/city2d-npc-street-mobility.js",
+      "file": "city2d-traffic.js"
+    },
+    {
+      "path": "/city2d-apricot-network.js",
+      "file": "city2d-traffic.js"
+    },
+    {
+      "path": "/city2d-apricot-previous.js",
+      "file": "city2d-traffic.js"
+    },
+    {
+      "path": "/city2d-regional-bus.js",
+      "file": "city2d-traffic.js"
+    },
+    {
+      "path": "/city2d-road-view.js",
+      "file": "city2d-traffic.js"
+    },
+    {
+      "path": "/city2d-highway.js",
+      "file": "city2d-vehicles.js"
+    },
+    {
+      "path": "/city2d-drive-practice.js",
+      "file": "city2d-vehicles.js"
+    },
+    {
+      "path": "/city2d-art.js",
+      "file": "city2d-vehicles.js"
+    },
+    {
+      "path": "/city2d-incident.js",
+      "file": "city2d-vehicles.js"
+    },
+    {
+      "path": "/city2d-road-camera.js",
+      "file": "city2d-vehicles.js"
+    },
+    {
+      "path": "/city2d-traffic.js",
+      "file": "city2d-vehicles.js"
+    },
+    {
+      "path": "/city2d-society.js",
+      "file": "city2d-vehicles.js"
+    },
+    {
+      "path": "/city2d-incident.js",
+      "file": "city2d-art.js"
+    },
+    {
+      "path": "/city2d-traffic-desk.js",
+      "file": "city2d-road-camera.js"
+    },
+    {
+      "path": "/city2d-transit.js",
+      "file": "city2d-art.js"
+    },
+    {
+      "path": "/city2d-society.js",
+      "file": "city2d-art.js"
+    },
+    {
+      "path": "/city2d-society.js",
+      "file": "city2d-incident.js"
+    },
+    {
+      "path": "/city2d-society.js",
+      "file": "city2d-traffic-desk.js"
+    },
+    {
+      "path": "/city2d.js",
+      "file": "city2d-traffic.js"
+    },
+    {
+      "path": "/city2d.js",
+      "file": "city2d-vehicles.js"
+    },
+    {
+      "path": "/city2d.js",
+      "file": "city2d-npc-street-mobility.js"
+    },
+    {
+      "path": "/city2d.js",
+      "file": "city2d-apricot-network.js"
+    },
+    {
+      "path": "/city2d.js",
+      "file": "city2d-apricot-previous.js"
+    },
+    {
+      "path": "/city2d.js",
+      "file": "city2d-regional-bus.js"
+    },
+    {
+      "path": "/city2d.js",
+      "file": "city2d-road-view.js"
+    },
+    {
+      "path": "/city2d.js",
+      "file": "city2d-highway.js"
+    },
+    {
+      "path": "/city2d.js",
+      "file": "city2d-drive-practice.js"
+    },
+    {
+      "path": "/city2d.js",
+      "file": "city2d-art.js"
+    },
+    {
+      "path": "/city2d.js",
+      "file": "city2d-incident.js"
+    },
+    {
+      "path": "/city2d.js",
+      "file": "city2d-road-camera.js"
+    },
+    {
+      "path": "/city2d.js",
+      "file": "city2d-society.js"
+    },
+    {
+      "path": "/city2d.js",
+      "file": "city2d-traffic-desk.js"
+    },
+    {
+      "path": "/city2d.js",
+      "file": "city2d-transit.js"
+    },
+    {
+      "path": "/open-world.html",
+      "file": "city2d.js"
+    }
+  ],
+  "exactRideFunctionBytesPreserved": {
+    "canEnterSilver": true,
+    "enterSilverBus": true,
+    "updateSilverBus": true,
+    "backgroundAutoNavSample": true,
+    "advanceAutoNavByElapsed": true,
+    "pumpAutoNavBackground": true,
+    "syncAutoNavBackground": true
+  },
+  "exactRideCacheRefsPreserved": true,
+  "priorShellCachePrefixPreserved": true,
+  "cacheOnlySourceNormalization": {
+    "/open-world.html": true,
+    "/city2d-apricot-network.js": true,
+    "/city2d-apricot-previous.js": true,
+    "/city2d-regional-bus.js": true,
+    "/city2d-road-view.js": true,
+    "/city2d-highway.js": true,
+    "/city2d-drive-practice.js": true,
+    "/city2d-art.js": true,
+    "/city2d-incident.js": true,
+    "/city2d-road-camera.js": true,
+    "/city2d-society.js": true,
+    "/city2d-traffic-desk.js": true,
+    "/city2d-transit.js": true
+  },
+  "targetedHostedV8ActualFunctions": [
+    {
+      "name": "visible normal",
+      "board": true,
+      "physical": true,
+      "door": true
+    },
+    {
+      "name": "hidden normal",
+      "board": false,
+      "physical": true,
+      "door": true
+    },
+    {
+      "name": "old active car",
+      "board": false,
+      "physical": true,
+      "door": true
+    },
+    {
+      "name": "stale vehicle",
+      "board": false,
+      "physical": false,
+      "door": true
+    },
+    {
+      "name": "closed door",
+      "board": false,
+      "physical": false,
+      "door": false
+    },
+    {
+      "name": "wrong side",
+      "board": false,
+      "physical": false,
+      "door": false
+    },
+    {
+      "name": "terminal alight-only",
+      "board": false,
+      "physical": false,
+      "door": true
+    }
+  ],
+  "priorNative": "Actual isolated R838 joint traffic group 16/16, warm cache3/3, original #1342 Chrome126/126 and rail prior joint with #1346; reusing those as code/geometry evidence. Current total-QA R849 merge exact source and targeted V8 synthetic gate cases, not actual full map/DOM or official acceptance. No fresh Native due reconnecting/offline cloud; no repeated retry.",
+  "signedStaticAffected": [
+    "site/city2d-traffic.js",
+    "site/city2d-vehicles.js"
+  ],
+  "stage": "QA only. No main integration mutation, no production writes, no official deployment or PR state changes.",
+  "reusedPriorTrafficQAFileBytes": [
+    "/city2d-traffic.js",
+    "/city2d-npc-street-mobility.js",
+    "/city2d-vehicles.js",
+    "/city2d-apricot-network.js",
+    "/city2d-apricot-previous.js",
+    "/city2d-regional-bus.js",
+    "/city2d-road-view.js",
+    "/city2d-highway.js",
+    "/city2d-drive-practice.js",
+    "/city2d-art.js",
+    "/city2d-incident.js",
+    "/city2d-road-camera.js",
+    "/city2d-society.js",
+    "/city2d-traffic-desk.js",
+    "/city2d-transit.js"
+  ]
+}

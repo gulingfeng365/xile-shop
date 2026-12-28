@@ -1,10 +1,10 @@
 import {rail} from './city2d-corridors.js';
 import {upright as stand} from './city2d-projection.js';
 import {encounterPoint,escortScene,pickup,escortPair} from './city2d-escort.js';
-import {automobile,beams,tramSet,tramLength,tramGroundBody} from './city2d-vehicles.js';
+import {automobile,beams,tramSet,tramLength,tramGroundBody} from './city2d-vehicles.js?v=w63owner2-r338-r849-transport-qa-v1';
 import {fleet,colors,stockPaint} from './city2d-fleet.js';
 import {address} from './city2d-jobs.js';
-import {figure} from './city2d-art.js';
+import {figure} from './city2d-art.js?v=w63owner2-r359-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-r849-transport-qa-v1';
 
 const $=id=>document.getElementById(id);
 const cream='#fff0c7',ink='#214e43';

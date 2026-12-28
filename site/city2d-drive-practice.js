@@ -1,6 +1,6 @@
 import {stickGeometry,stickFromDelta} from './city2d-map-hud.js';
 import {streetInput,steerStreet,streetMotion} from './city2d-steering.js';
-import {automobile} from './city2d-vehicles.js';
+import {automobile} from './city2d-vehicles.js?v=w63owner2-r338-r849-transport-qa-v1';
 import {fleet} from './city2d-fleet.js';
 
 // Local exercise. Never open a garage, start a trip or persist a vehicle.

@@ -11,7 +11,7 @@ import {roadDetails,parkEntrances} from './city2d-network.js';
 import {rooftop,forecourt} from './city2d-towers.js';
 import {boulevard,trackScene} from './city2d-boulevard.js';
 import {streetSurface,junctionLights} from './city2d-streets.js';
-import {automobile,transitVehicle,tramSet} from './city2d-vehicles.js';
+import {automobile,transitVehicle,tramSet} from './city2d-vehicles.js?v=w63owner2-r338-r849-transport-qa-v1';
 // Original vector sprites. All world coordinates are feet on a 10-unit grid.
 let c,seed;
 const rand=()=>((seed=(Math.imul(1664525,seed)+1013904223)>>>0)/4294967296);
