@@ -4,6 +4,7 @@
 // accounts, IOUs or policy writes are created.
 import {allocate,bps,check,clamp,payroll,rate,sectors,sectorKeys,sum} from './calibration.mjs';
 import {add,prorate,requireInt} from './money.mjs';
+import {attributeReceipts} from './liquidity.mjs';
 import {minor} from './firm-inputs.mjs';
 
 const firms=eco=>Object.values(eco.enterprises);
@@ -115,11 +116,13 @@ export function prepareOrders(eco,shock){
 export function closeBuyers(eco){
   const q=eco.xl5,{values,active,month}=q.pending;
   check(eco.periodIndex===month,'settlement month');
+  const receipts=[];
   const a={sales:0,output:0,materials:0,wages:0,taxes:0,fixed:0,interest:0,distribution:0,estate:0,shortfall:0,
     profits:0,exits:0,real:0};
   for(const e of firms(eco)){
     if(e.lastPeriodKey!==eco.periodKey)continue;
     const r=e.xl5.receipt;
+    receipts.push(r);
     a.sales+=r.revenue;a.output+=r.grossOutput;a.materials+=r.material;
     a.wages+=r.wage;a.taxes+=r.tax;a.fixed+=r.fixed;a.interest+=r.interest;
     a.distribution+=r.distribution;a.estate+=r.estateCash;a.shortfall+=r.shortfall;
@@ -127,6 +130,7 @@ export function closeBuyers(eco){
   }
   check(a.sales<=total(values),'sales exceed authorised orders');
   const paid=apportion(a.sales,values);
+  attributeReceipts(receipts,paid,values,q.balances);
   const deductions=bps(a.wages,2000),returns=bps(deductions,5500);
   const householdSurplus=bps(a.distribution,7000);
   const disposable=a.wages-deductions+returns+householdSurplus;

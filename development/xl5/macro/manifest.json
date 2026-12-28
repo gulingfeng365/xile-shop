@@ -67,7 +67,24 @@
       "minimumGrossCents": 480600,
       "nationalMedianGrossCents": 757476,
       "legacyFallback": false,
-      "missingRate": "reject"
+      "missingRate": "reject",
+      "operatingCash": {
+        "reconcileSales": [
+          "consumption",
+          "procurement",
+          "publicPurchases",
+          "investment"
+        ],
+        "reserveBeforeDistribution": [
+          "wage",
+          "material",
+          "fixed",
+          "interest",
+          "tax"
+        ],
+        "allowUnfundedRevenue": false,
+        "bankruptcy": true
+      }
     }
   },
   "tests": "node --test --test-concurrency=1 development/xl5/macro/test/*.test.mjs"

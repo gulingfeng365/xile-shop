@@ -1,6 +1,7 @@
 // Called only by the pinned temporary #26 copy. The inherited monthly
 // scheduler, firm register, sector loop, hiring bound, losses, debt and
 // bankruptcy decisions stay in #26. Monetary receipts below are in cents.
+import {operatingCash,payout} from './liquidity.mjs';
 import {add,prorate,requireInt} from './money.mjs';
 import {payroll,check,bps,rate,clamp,sectors} from './calibration.mjs';
 
@@ -45,8 +46,12 @@ export function recordCosts(e,interestRateMonthly,taxRate){
   const beforeTax=add(r.revenue,r.change,-r.material,-r.wage,-fixed,-interest);
   const tax=bps(Math.max(0,beforeTax),rate(clamp(e.taxRate??taxRate,0,1)));
   const profit=beforeTax-tax;
-  const cash=add(minor(e.cash),profit,-r.change);
-  Object.assign(r,{fixed,interest,tax,profit,shortfall:Math.max(0,-cash)});
+  Object.assign(r,{fixed,interest,tax,profit});
+  const opening=minor(e.cash),flow=operatingCash(opening,r);
+  const cash=flow.unfinanced;
+  check(cash===add(opening,profit,-r.change),'cash profit divergence');
+  Object.assign(r,{cashDue:flow.due,shortfall:flow.shortfall,wageTimingGap:flow.wagesBeforeReceipts,
+    costTimingGap:flow.costsBeforeReceipts});
   return {profit:profit/100,taxes:tax/100,interest:interest/100,cash:cash/100};
 }
 
@@ -55,7 +60,7 @@ export function recordClosure(e){
   r.failed=e.status==='bankrupt';
   r.estateStock=r.failed?r.closing:0;
   r.estateCash=r.failed?r.cashBeforeExit:0;
-  r.distribution=r.failed?0:Math.min(Math.max(0,r.profit),Math.max(0,minor(e.cash)-z.reserve));
+  r.distribution=payout(minor(e.cash),z.reserve,r);
   e.cash=(minor(e.cash)-r.distribution)/100;
   if(r.failed)z.stockValue=0;
   // Clear stock and cash in the original bankruptcy handler. The separate

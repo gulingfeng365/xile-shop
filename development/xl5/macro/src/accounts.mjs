@@ -45,6 +45,13 @@ export function verifyFirm(before,e,period){
     minor(e.lifetimeTaxes)-minor(before.lifetimeTaxes)===r.tax&&minor(e.lifetimeRevenue)-minor(before.lifetimeRevenue)===r.revenue,'payroll or tax accrual');
   check(r.profit===r.revenue-r.material-r.fixed-r.interest-r.wage-r.tax+r.closingValue-r.openingValue&&
     minor(e.lastProfit)===r.profit&&minor(e.debt)-minor(before.debt)===r.shortfall,'income or loss');
+  check(r.collected?.length===4&&r.collected.every(v=>Number.isSafeInteger(v)&&v>=0)&&
+    add(...r.collected)===r.revenue&&r.cashDue===r.material+r.wage+r.fixed+r.interest+r.tax&&
+    r.wageTimingGap===Math.max(0,r.wage-minor(before.cash))&&
+    r.costTimingGap===Math.max(0,r.cashDue-minor(before.cash))&&
+    r.shortfall===Math.max(0,r.cashDue-minor(before.cash)-r.revenue)&&
+    (!r.distribution||(!r.shortfall&&!r.failed&&r.distribution<=r.profit&&
+      minor(e.cash)>=Math.max(z.reserve,r.cashDue))),'cash source and retained bills');
   check(minor(before.cash)+r.revenue+r.shortfall===minor(e.cash)+r.material+r.wage+r.fixed+r.interest+
     r.tax+r.distribution+r.estateCash,'firm cash');
   check(minor(e.assets)===minor(e.fixedAssets)+minor(e.cash)+z.stockValue&&

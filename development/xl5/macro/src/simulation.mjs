@@ -16,7 +16,7 @@ import {householdSamples,industrySamples} from './monthly.mjs';
 const sha=text=>createHash('sha256').update(text).digest('hex');
 export const digest=x=>sha(JSON.stringify(x));
 const schema='xl5_macro_scenario_2';
-const files=['engine','calibration','accounts','indicators','overlay','firm-inputs','orders','simulation','money','basket','monthly','burden'];
+const files=['engine','calibration','accounts','indicators','overlay','firm-inputs','orders','simulation','money','basket','monthly','burden','liquidity'];
 function rootOf(params,scenario){
   const implementation=files.map(f=>sha(readFileSync(new URL('./'+f+'.mjs',import.meta.url))));
   return digest({pin,seed,scenario,shock:shocks[scenario],implementation,params});
