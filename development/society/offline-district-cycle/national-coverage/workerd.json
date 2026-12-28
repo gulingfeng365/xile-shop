@@ -1,0 +1,335 @@
+{
+  "formal": false,
+  "source": "local Miniflare 4.20260730.0 / temporary R2 / world63-national-life-workerd.test.mjs",
+  "testedHead": "868ecf4336f9822d7c75276ff326881eaaf45d1b",
+  "durationMs": 2415621.520534,
+  "build": {
+    "root": "841f23ace25380bb75402ccdda8c6362d65e99167525c5b170831d455913dc0c",
+    "policy": "c38-local-day-v15",
+    "kernelSha": "93bde29ea075f04b1d8746ab09aa95518b4462676f9e931801738d2c2d41f657",
+    "districts": 296,
+    "bytes": 910426,
+    "gzip": 244763,
+    "sha256": "68406c37eee2c30fac55982c8be26f7cb2efb94be562ba837113226df97be0d8",
+    "owner": "national-life-owner.mjs",
+    "ownerSha256": "fbd32d319078ea1870f0468cee846f346b5177b119b9657146fcfae92e7d5573",
+    "formal": false
+  },
+  "days": 30,
+  "groupsPerDay": 37,
+  "repeatedCloses": 30,
+  "daily": [
+    {
+      "day": 1,
+      "hash": "1981ba0a6df93990f21ebf98f2e510806048d18abe596c31de75df967be4d24e",
+      "employed": 11791445,
+      "worked": 10106196,
+      "retailSupport": 0,
+      "paid": 234588816,
+      "spent": 320352939,
+      "hungry": 0
+    },
+    {
+      "day": 2,
+      "hash": "86f564ae142bb0b11ff9e4f495b71f0b0f183588e6d4785691c7ca561114305a",
+      "employed": 12441804,
+      "worked": 10667633,
+      "retailSupport": 0,
+      "paid": 207018390,
+      "spent": 261717959,
+      "hungry": 0
+    },
+    {
+      "day": 3,
+      "hash": "751346e0ea8e1ed5e6aab3f0439fbff66e4c1fbcb0ca2d3be19a6b1f7ca27ce1",
+      "employed": 12444012,
+      "worked": 10662863,
+      "retailSupport": 0,
+      "paid": 233868312,
+      "spent": 287905539,
+      "hungry": 0
+    },
+    {
+      "day": 4,
+      "hash": "c3b2d23d6980bf8ecc3a4f2c021202300e76e271ec9156adae12dca02741415f",
+      "employed": 12444983,
+      "worked": 10669671,
+      "retailSupport": 0,
+      "paid": 207621046,
+      "spent": 280496030,
+      "hungry": 0
+    },
+    {
+      "day": 5,
+      "hash": "1762e44bed8c674ead52bb60b8a3af033e380075eca0970b455ba351419d5143",
+      "employed": 12445436,
+      "worked": 10665417,
+      "retailSupport": 0,
+      "paid": 238593990,
+      "spent": 267918540,
+      "hungry": 0
+    },
+    {
+      "day": 6,
+      "hash": "585219ab6cb093138fae7840cc3fc8f3f311c60b1b7ffe56b9d470336767f478",
+      "employed": 12445694,
+      "worked": 10669724,
+      "retailSupport": 0,
+      "paid": 210553836,
+      "spent": 294365349,
+      "hungry": 0
+    },
+    {
+      "day": 7,
+      "hash": "8722c391994a9b5b5a3eb0596357c05b4156bcfedaaf8513aa5012bd6b75e1f1",
+      "employed": 12445897,
+      "worked": 10670690,
+      "retailSupport": 0,
+      "paid": 244670960,
+      "spent": 249534234,
+      "hungry": 0
+    },
+    {
+      "day": 8,
+      "hash": "b7d0d8de1f3690d72b1a52a7d57722e913163813295cb92820b69b6c1c545f36",
+      "employed": 12446181,
+      "worked": 10666440,
+      "retailSupport": 0,
+      "paid": 203650466,
+      "spent": 300298190,
+      "hungry": 0
+    },
+    {
+      "day": 9,
+      "hash": "f3923b58809535546277faacc6bcd62de68c63c72127cee42983b0f708168087",
+      "employed": 12486604,
+      "worked": 10711297,
+      "retailSupport": 0,
+      "paid": 250517178,
+      "spent": 252004842,
+      "hungry": 0
+    },
+    {
+      "day": 10,
+      "hash": "bba01cd55be7b27081b5b5777208d5dee2108904dfe449ee058fede6c4c049d1",
+      "employed": 12491616,
+      "worked": 10704338,
+      "retailSupport": 0,
+      "paid": 210019842,
+      "spent": 278411345,
+      "hungry": 0
+    },
+    {
+      "day": 11,
+      "hash": "814ce6fac43fe0ce929c9a5456c057a5d6414d01f57103d933f8c7047c06e717",
+      "employed": 12497485,
+      "worked": 10718155,
+      "retailSupport": 0,
+      "paid": 250685012,
+      "spent": 258459416,
+      "hungry": 0
+    },
+    {
+      "day": 12,
+      "hash": "1343a9f703b982aa2155a14da90f9028630b1da9f565890330fee9e20a84c854",
+      "employed": 12498198,
+      "worked": 10710792,
+      "retailSupport": 0,
+      "paid": 222258898,
+      "spent": 258442074,
+      "hungry": 0
+    },
+    {
+      "day": 13,
+      "hash": "cc22a6517bcc8270f79aadf62944d24dd393aa35648070e883d0398d5cf07875",
+      "employed": 12499049,
+      "worked": 10716931,
+      "retailSupport": 0,
+      "paid": 250759144,
+      "spent": 264977471,
+      "hungry": 0
+    },
+    {
+      "day": 14,
+      "hash": "4dfcc94501bb4f561d7aee51d09b435dc259baba69952dbc59f707fb1bc2f14f",
+      "employed": 12499354,
+      "worked": 10716849,
+      "retailSupport": 0,
+      "paid": 229996964,
+      "spent": 239171336,
+      "hungry": 0
+    },
+    {
+      "day": 15,
+      "hash": "5ab9e389c93e54749fe77157282ec9363f3c9a43705ddaae722973ab02a1fe09",
+      "employed": 12499465,
+      "worked": 10713110,
+      "retailSupport": 0,
+      "paid": 247196834,
+      "spent": 267086790,
+      "hungry": 0
+    },
+    {
+      "day": 16,
+      "hash": "b3a1cb995fe8e0fc3327aa1eecc2b195a138713b387906a4905a6a1dc8999bd4",
+      "employed": 12499542,
+      "worked": 10720425,
+      "retailSupport": 0,
+      "paid": 237792660,
+      "spent": 240619040,
+      "hungry": 0
+    },
+    {
+      "day": 17,
+      "hash": "4dd83df07a987280eecd6203dffd8cf2b239f848b7d8b89305c1e5a2abbe53f8",
+      "employed": 12499604,
+      "worked": 10711040,
+      "retailSupport": 0,
+      "paid": 248069644,
+      "spent": 252632787,
+      "hungry": 0
+    },
+    {
+      "day": 18,
+      "hash": "a9d80fc2a5c1b40d04841587c14233af3e4f5ea32c7c9eb458d14dd4a1bc084b",
+      "employed": 12499666,
+      "worked": 10718535,
+      "retailSupport": 0,
+      "paid": 237605432,
+      "spent": 246431432,
+      "hungry": 0
+    },
+    {
+      "day": 19,
+      "hash": "c483daa6a80996a9f941c7189b09339df571756d3aa14cadf29ebd9bb009a5d7",
+      "employed": 12499919,
+      "worked": 10711529,
+      "retailSupport": 0,
+      "paid": 254232446,
+      "spent": 240419678,
+      "hungry": 0
+    },
+    {
+      "day": 20,
+      "hash": "3d7e8f083431978c3e93261846bc8f6ad8be74cb530a43f5fceb235260b978d6",
+      "employed": 12499921,
+      "worked": 10716172,
+      "retailSupport": 0,
+      "paid": 237823172,
+      "spent": 252384791,
+      "hungry": 0
+    },
+    {
+      "day": 21,
+      "hash": "bad2063f90e05f4edaf022f2b5c997c31ba7e598a3be749618444184abc587b4",
+      "employed": 12499961,
+      "worked": 10715155,
+      "retailSupport": 0,
+      "paid": 260642596,
+      "spent": 229038589,
+      "hungry": 0
+    },
+    {
+      "day": 22,
+      "hash": "05bfaf37b042f069f88521a3ca3d16b9fe6e3a6cccd0da718ab5dca120af34bc",
+      "employed": 12499964,
+      "worked": 10712442,
+      "retailSupport": 0,
+      "paid": 233184226,
+      "spent": 257116178,
+      "hungry": 0
+    },
+    {
+      "day": 23,
+      "hash": "e989a83776a2cb55515d3bdf74c708dd4e096677fa887f0de990ed66f260c708",
+      "employed": 12499973,
+      "worked": 10720847,
+      "retailSupport": 0,
+      "paid": 262928676,
+      "spent": 231776488,
+      "hungry": 0
+    },
+    {
+      "day": 24,
+      "hash": "ee88e34402898bfd37722b3b257fbd5d4aff4730087b69e7cd97aa8c4a46d8a1",
+      "employed": 12499974,
+      "worked": 10712791,
+      "retailSupport": 0,
+      "paid": 236908738,
+      "spent": 246242787,
+      "hungry": 0
+    },
+    {
+      "day": 25,
+      "hash": "bda6fc6d33d2fa7f9906b979d2eaf82a176c6d0838621b103b7a914731dec301",
+      "employed": 12499975,
+      "worked": 10717706,
+      "retailSupport": 0,
+      "paid": 260311886,
+      "spent": 238013768,
+      "hungry": 0
+    },
+    {
+      "day": 26,
+      "hash": "ebaab1bc174158d4f21381aa8d16b9901a5a072dadacfd4192735490793fb2c7",
+      "employed": 12499976,
+      "worked": 10711664,
+      "retailSupport": 0,
+      "paid": 243040312,
+      "spent": 237192134,
+      "hungry": 0
+    },
+    {
+      "day": 27,
+      "hash": "f3948af71db66e418e6adb24a13019262b46d03015f70cc84d5f854fac35449f",
+      "employed": 12499987,
+      "worked": 10716564,
+      "retailSupport": 0,
+      "paid": 258895830,
+      "spent": 244204634,
+      "hungry": 0
+    },
+    {
+      "day": 28,
+      "hash": "6639a9c5b9e19d041777d1e8bfe3dc493494e7f4be60ab19eeda6de295f7f982",
+      "employed": 12499987,
+      "worked": 10714658,
+      "retailSupport": 0,
+      "paid": 249810292,
+      "spent": 227405221,
+      "hungry": 0
+    },
+    {
+      "day": 29,
+      "hash": "1a6562a778fd8bb4843474d68f3cb9a3479a4ee6814c9586190b193c36fc2d4f",
+      "employed": 12499987,
+      "worked": 10712458,
+      "retailSupport": 0,
+      "paid": 257103888,
+      "spent": 248068908,
+      "hungry": 24
+    },
+    {
+      "day": 30,
+      "hash": "625ebfcee41d9ea4c6488f0b826c2e335b6deb0b05c8cd599be866ecc5496bb5",
+      "employed": 12499988,
+      "worked": 10718360,
+      "retailSupport": 1,
+      "paid": 250513584,
+      "spent": 230310346,
+      "hungry": 0
+    }
+  ],
+  "replayedMonth": {
+    "day": 30,
+    "people": 25000000,
+    "median": 387.77777777777777,
+    "mean": 399.8317738986645,
+    "gini": 0.24615726750308964,
+    "s80s20": 4.086425734972442,
+    "poverty": 0.184605,
+    "households": 13227834,
+    "periodIncome": 7251878902,
+    "zeroIncomePeople": 0
+  }
+}

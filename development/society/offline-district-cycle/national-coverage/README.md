@@ -57,3 +57,18 @@ node national-coverage.mjs "$dir/third.db" 90 national-coverage --check
 ```
 
 日结时逐户和逐单位比较前一日余额及饥饿次序。闭日后重读只能独立复算当日回执和汇总，无法复原每个已进食者此前的连续日数。日报与区表通过 `headsSha256` 交叉核对。汇总文件不能取代原始存档。
+
+## 同一首月在隔离 Workerd 上的复验
+
+[首月逐日摘要及重放结果](workerd.json) 来自 868ecf43 的独立构建，临时 Miniflare 4.20260730.0、R2 与内存测试服务。执行时间 2415.62 秒，1 项通过、0 跳过。原生命令在仓库根执行。以下变量分别指向上述同版本的第一月日表、月末核账输出、本地构建目录和 Miniflare 模块入口。不得接正式存储。
+
+```sh
+CITY_NATIONAL=1 NATIONAL_LIFE_HOST=1 NATIONAL_LIFE_DAYS=30 \
+  NATIONAL_LIFE_REFERENCE="$dir/first.jsonl" NATIONAL_PERIOD_PROOF="$dir/period30.json" \
+  NATIONAL_LIFE_BUILD="$build" MINIFLARE_PACKAGE="$miniflare" \
+  node --test --test-isolation=none development/society/world63-national-life-workerd.test.mjs
+```
+
+每天验收 296 区、37 组，重发闭日请求并复读全国汇总。30 次均返回相同闭日摘要。每日汇总逐项对照 SQLite，首月重新读取与重复关账得到同一份月表。共 25,000,000 人、13,227,834 户。期间家庭收入 7,251,878,902 旧币，零收入家庭覆盖人数为 0。等价收入中位数 387.78，基尼系数 0.24615727，S80/S20 为 4.08642573。未作 PLN 重估。家庭收入不等同于劳动者税前工资。
+
+仅第 29 日有 24 人全天零份。其余 29 天每人均至少一份。这不能证明每个人都吃足两份。未达目标的份数及原因见 [90 日日表](history.csv)。以上复验覆盖第一月，第二月和第三月当前仅有 SQLite 全量对账。未绑定生产存储，也未在正式玩家上结算。
