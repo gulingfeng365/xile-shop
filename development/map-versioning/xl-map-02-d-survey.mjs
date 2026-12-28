@@ -20,7 +20,7 @@ export function measureNonresidential(lot){
   if(!lot||!uses.has(lot.use)||lot.site||typeof lot.plotId!=='string'||!lot.plotId)return null;
   const footprintM2=finitePositive(lot.w)&&finitePositive(lot.footprint)?lot.w*lot.footprint/metre**2:null;
   const mappedLevels=Number.isSafeInteger(lot.levels)&&lot.levels>0?lot.levels:null;
-  return {id:lot.plotId,use:lot.use,footprintM2,mappedLevels,
+  return {id:lot.plotId,use:lot.use,sector:Number.isSafeInteger(lot.sector)?lot.sector:null,schoolStage:schools[lot.schoolIndex]?.id===lot.plotId?schools[lot.schoolIndex].stage:null,footprintM2,mappedLevels,
     rectangularRepeatScenarioM2:footprintM2!=null&&mappedLevels!=null?footprintM2*mappedLevels:null,
     verifiedGrossM2:null,verifiedUsableM2:null,verifiedOperatingCapacity:null};
 }
@@ -84,7 +84,8 @@ export function surveyNonresidential(map,designRows){
     for(const lot of tile?.lots??[]){
       const row=measureNonresidential(lot);if(!row)continue;
       const district=districtAtKm(project(tile.x+lot.u,tile.y+lot.v-lot.footprint/2));
-      const record={...row,district,source:[...s.sources],tileKey:tile.key,doorMapped:!!tile.stops?.[row.id]};
+      const terminal=terminals.find(t=>t.i===s.i&&t.j===s.j&&row.id==='metro-'+tile.key);
+      const record={...row,terminalMode:terminal?.mode??null,district,source:[...s.sources],tileKey:tile.key,doorMapped:!!tile.stops?.[row.id]};
       if(seen.has(row.id))throw Error('duplicate mapped building: '+row.id);seen.set(row.id,record);
       if(!reports.has(district)){orphan.push(record);continue}
       const r=reports.get(district);r.buildings.push(record);
