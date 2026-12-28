@@ -10,7 +10,8 @@ import {collectResidentialSurveyRecords} from './xl-map-02-c-national-source.mjs
 import {compareDoubleBankPlacement} from './xl-map-02-c-double-bank.mjs';
 import {reviewResidentialOwnerPlacement} from './xl-map-02-c-placement.mjs';
 import {createResidentialCandidateArchive,readDistrictCandidateArchive,candidateCapacityRows,groupCompactBuildingCandidates,createCandidateCapacityExport,verifyCandidateCapacityExport} from './xl-map-02-c-candidate-archive.mjs';
-import {surveyCandidateRoomWalks} from './xl-map-02-c-candidate-room-journey.mjs';
+import {surveyCandidateFurnitureFeasibility} from './xl-map-02-c-candidate-furniture-floor.mjs';
+import {surveyCandidateRoomWalks,readExactCandidateRoomPlan} from './xl-map-02-c-candidate-room-journey.mjs';
 import {surveyCandidateNavigation} from './xl-map-02-c-candidate-navigation.mjs';
 import {publicResidentialBuildingDirectory} from './xl-map-02-c-public-directory.mjs';
 import {createARegistryDistrictReader,createCandidateDemoIndex,createCandidateDemoHandler} from './xl-map-02-c-candidate-demo.mjs';
@@ -81,6 +82,14 @@ test('source archive groups original exterior and aligned vertical reserve, dist
   assert.equal(roomWalkStats.sourceBuildings,records.length);assert.equal(roomWalkStats.candidateRoomDoors,totals.rooms);
   assert.equal(roomWalkStats.verifiedLocalRoomWalks+roomWalkStats.blockedLocalRoomWalks,totals.rooms);assert.equal(survey.actualRoomAccess,null);
  }
+ let furnitureStats=null;
+ if(process.env.XL_MAP_C_FURNITURE_SURVEY==='1'){
+  const survey=surveyCandidateFurnitureFeasibility(map,archive,records,{options,readExact:readExactCandidateRoomPlan});
+  assert.equal(survey.districts.length,296);
+  furnitureStats=survey.districts.reduce((a,r)=>{for(const k of ['sourceBuildings','candidateFloors','candidateRooms','storageShadowFeasible','noFeasibleBoundedProbe','sourceUnverified'])a[k]=(a[k]??0)+r[k];return a;},{});
+  assert.equal(furnitureStats.sourceBuildings,records.length);assert.equal(furnitureStats.candidateRooms,totals.rooms);
+  assert.equal(furnitureStats.storageShadowFeasible+furnitureStats.noFeasibleBoundedProbe+furnitureStats.sourceUnverified,totals.rooms);assert.equal(survey.actualFurnitureTitle,null);
+ }
  const capExport=createCandidateCapacityExport(archive);assert.equal(verifyCandidateCapacityExport(capExport),true);
  assert.deepEqual(capExport.rows.map(x=>x.summary),rows);
  const tamperedExport=structuredClone(capExport);tamperedExport.rows[0].summary.candidateBedPlaces++;
@@ -113,5 +122,5 @@ test('source archive groups original exterior and aligned vertical reserve, dist
   assert.equal(groupCompactBuildingCandidates(source,broken).status,'no-common-envelope-or-core');
   if(process.env.XL_MAP_C_DISTRICT_ARCHIVE_PATH)writeFileSync(process.env.XL_MAP_C_DISTRICT_ARCHIVE_PATH,JSON.stringify(readback,null,2));
  }
- console.log(JSON.stringify({sourcePins,archiveDigest:archive.manifest.digest,capacityExportDigest:capExport.exportDigest,...totals,publicDirectory:{mapped:publicDirectory.rows.length,unverified:publicDirectory.unverified.length},demoIndexStats,navStats,roomWalkStats,actualAvailable:null,witness:g?{door:g.door,floors:g.floors.map(f=>f.floor),core:g.commonCoreWorld,allDwellingFloorsCandidate:g.allDwellingFloorsCandidate,unreviewedDwellingFloors:g.unreviewedDwellingFloors,candidateRect:g.candidateRect}:null}));
+ console.log(JSON.stringify({sourcePins,archiveDigest:archive.manifest.digest,capacityExportDigest:capExport.exportDigest,...totals,publicDirectory:{mapped:publicDirectory.rows.length,unverified:publicDirectory.unverified.length},demoIndexStats,navStats,roomWalkStats,furnitureStats,actualAvailable:null,witness:g?{door:g.door,floors:g.floors.map(f=>f.floor),core:g.commonCoreWorld,allDwellingFloorsCandidate:g.allDwellingFloorsCandidate,unreviewedDwellingFloors:g.unreviewedDwellingFloors,candidateRect:g.candidateRect}:null}));
 });
