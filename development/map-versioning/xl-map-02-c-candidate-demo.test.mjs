@@ -124,6 +124,12 @@ test('real loopback HTTP + DOM-port candidate demo, auth, 2F door, refresh and s
  assert.equal(fresh.getState().cursor.candidateFloor,2);assert.equal(fresh.getState().cursor.currentLabel,'204室门');
  // Candidate indoor access is only after the exact selected door arrival.
  const hallReceipt=fresh.getState().cursor.receipt;
+ const furnish={...pin,receipt:hallReceipt,selector:selected.doors[3].selector,relative:[44,8,12,12]};
+ assert.equal((await send('/furniture-plan',{...furnish,relative:[8,8,12,12]})).status,400);
+ const furniture=await (await send('/furniture-plan',furnish)).json();assert.equal(furniture.ok,true);assert.equal(furniture.actualFireEgressVerified,null);assert.ok(furniture.shadowReceipt);
+ assert.equal((await send('/furniture-revert',{...furnish,shadowReceipt:furniture.shadowReceipt},'isolated-B')).status,409);
+ assert.equal((await send('/furniture-revert',{...furnish,selector:selected.doors[2].selector,shadowReceipt:furniture.shadowReceipt})).status,409);
+ assert.equal((await (await send('/furniture-revert',{...furnish,shadowReceipt:furniture.shadowReceipt})).json()).reverted,true);
  assert.equal((await send('/room-start',{...pin,receipt:hallReceipt,selector:selected.doors[2].selector})).status,409);
  d2.getElementById('floorSelect').value='2';await d2.getElementById('floorSelect').fire('change');d2.getElementById('roomSelect').value=selected.doors[3].selector;
  await d2.getElementById('roomStart').fire('click');assert.equal(fresh.getState().cursor.roomCursor,true);
@@ -150,6 +156,7 @@ test('real loopback HTTP + DOM-port candidate demo, auth, 2F door, refresh and s
  assert.ok(handler.metrics().graphHits>0);assert.equal(handler.metrics().graphMisses,2);
  const oldReceipt=done.receipt;registryDigest='isolated-registry-generation-two';
  const newContext=await (await send('/candidate',{})).json();assert.notEqual(newContext.sourcePinDigest,pin.sourcePinDigest);
+ assert.equal((await send('/furniture-revert',{...furnish,graphDigest:newContext.graphDigest,sourcePinDigest:newContext.sourcePinDigest,shadowReceipt:furniture.shadowReceipt})).status,409);
  assert.equal((await send('/room-resume',{graphDigest:newContext.graphDigest,sourcePinDigest:newContext.sourcePinDigest,receipt:roomReceipt})).status,409);
  assert.equal((await send('/resume',{graphDigest:newContext.graphDigest,sourcePinDigest:newContext.sourcePinDigest,receipt:oldReceipt})).status,409);
  assert.equal(handler.metrics().graphMisses,3);assert.equal(handler.metrics().residentGraphs,1);
@@ -190,6 +197,11 @@ test('real Chromium desktop/narrow candidate room marker, exact door and refresh
    await click('floorPreview','仅候选几何预览');await page.waitForFunction(()=>document.querySelector('#preview').naturalWidth>0);
    await page.locator('#doorOverlay').getByText('204',{exact:true}).click();await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('已选择候选 204'));
    await click('startRoute','步 0');for(let i=1;i<=5;i++)await click('advanceRoute','步 '+i);
+   await page.locator('#furnitureRect').fill('8,8,12,12');
+   await click('furniturePlan','候选拒绝：');
+   await page.locator('#furnitureRect').fill('44,8,12,12');
+   await click('furniturePlan','候选家具可保原门');assert.equal(await page.locator('#furnitureMarker').isVisible(),true);
+   await click('furnitureRevert','候选家具已回退');assert.equal(await page.locator('#furnitureMarker').isVisible(),false);
    await click('roomStart','candidate-room-door');await click('roomAdvance','candidate-room-opening');
    assert.equal(await page.locator('#walkMarker').isVisible(),true);
    await click('roomAdvance','candidate-bed-approach');
