@@ -19,7 +19,7 @@ import {formalDistrictAtScene} from './world63-pop-formal-local-scene.mjs';
 import {readFormalSceneTopology,formalMotionContextAuthority} from './world63-pop-formal-local-scene-feed.mjs';
 import {principalMigrationDDL,openFormalNpcPrincipal,commitFormalNpcEconomicReceipt,
  formalNpcEconomyPrincipalAuthority as economy} from './world63-formal-npc-economy-principal.mjs';
-import {familySchemaReview,prepareFamilyAssembly} from './world63-family-mobility-assembly.mjs';
+import {familySchemaReview,prepareFamilyAssembly,verifyFamilyInstallation} from './world63-family-mobility-assembly.mjs';
 import {recordFamilyRight,familyLicenceOffice,familyParkingOffice,familyTitleOffice} from './world63-family-mobility-rights.mjs';
 import {approveFamilyPurchase,familyMarketOffice} from './world63-family-mobility-market.mjs';
 import {approveDealerFunding,familyDealerOffice} from './world63-family-mobility-credit.mjs';
@@ -35,10 +35,10 @@ const day=86400000,month=30*day;
 const districts=populationIndexInfo().districts;
 const price=quoteCar(1).total;
 const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
-export async function assemblyFixture(t,cities=[0],{withRegion=regional}={}){
+export async function assemblyFixture(t,cities=[0],{withRegion=regional,nativeAllocation=false}={}){
  const e=sandbox(),{db}=e;
  t.after(()=>db.close());
- const base=await localFamily(e,{members:[],initialize(state){
+ const base=await localFamily(e,{members:[],nativeAllocation,initialize(state){
   for(const city of cities){
    state.firms[city*12].cash=600000;
    state.districts[city].dealer=26000;
@@ -62,6 +62,7 @@ export async function initializeAssembly(db,sql){
  const initial=await prepareFamilyAssembly(db,familySchemaReview);
  assert.ok(initial?.ok,JSON.stringify(initial?.missing??initial?.code));
  await applyFixtureStatements(db,sql,initial.statements);
+ assert.equal(await verifyFamilyInstallation(db,initial.expected,familySchemaReview),true);
  return initial.statements.length;
 }
 

@@ -1,8 +1,7 @@
 // Chromium, the original national /open-world page and the signed Worker.
 // All requests terminate here. No listener, external site or real user.
 import {createRequire} from 'node:module';
-import {readdirSync} from 'node:fs';
-import {gzipSync} from 'node:zlib';
+import {gunzipSync,gzipSync} from 'node:zlib';
 import assert from 'node:assert/strict';
 import {world63OwnerEntry} from '../development/society/world63-owner-entry.mjs';
 import {readFormalSceneTopology,formalMotionContextAuthority} from '../development/society/world63-pop-formal-local-scene-feed.mjs';
@@ -13,19 +12,19 @@ import {runtimeFixture} from '../development/society/world63-family-mobility-run
 import {familyVehiclePath} from '../development/society/world63-family-mobility-gateway.mjs';
 import {createFamilyVehicleRuntime,familyRuntimeAuthority} from '../development/society/world63-family-mobility-runtime.mjs';
 import {composeFamilyVehicleAssets} from './world63-family-mobility-compose.mjs';
-import {source} from './world63-family-mobility-browser-entry.mjs';
+import {ownerSource,files} from './fixtures/world63-family-mobility-source.mjs';
 
 export async function withFamilyPage(run,{mapLink=false}={}){
 const {chromium}=createRequire(import.meta.url)('playwright');
-const files=readdirSync('site').filter(f=>['open-world.html','city-lab-engine.mjs','xile-owned-inventory.mjs'].includes(f)||
- /^city2d.*\.(css|js)$/.test(f));
-const assets=new Map(files.map(f=>['/'+f,source(f)]));
+const {original,candidate,proof}=ownerSource();
+const assets=new Map(Object.entries(original).map(([k,v])=>[k,gunzipSync(Buffer.from(v,'base64')).toString()]));
 const {next,undo,tag}=composeFamilyVehicleAssets(assets,{mapLink});
 assert.deepEqual(undo(next),assets);
 assert.throws(()=>composeFamilyVehicleAssets(next));
 assert.throws(()=>undo(new Map(next).set('/city2d.js','different entry')));
 const pack=contents=>Object.fromEntries([...contents].map(([path,src])=>[path,gzipSync(src).toString('base64')]));
-const site=world63OwnerEntry(pack(next));
+if(mapLink)assert.equal(tag,proof.tag);
+const site=world63OwnerEntry(mapLink?files(candidate):pack(next));
 const s=await runtimeFixture(),{worker}=createFamilyVehicleRuntime({site,bank:s.bank,manifestId:'test',mapLink},familyRuntimeAuthority);
 const browser=await chromium.launch({executablePath:process.argv[2]||'/usr/bin/chromium',headless:true});
 const sizes=[[320,640],[640,320],[1280,820]];

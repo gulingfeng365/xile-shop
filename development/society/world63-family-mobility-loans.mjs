@@ -59,9 +59,12 @@ export function originalBankReader(bank,request,env){
   if(principal!==undefined){
    url.searchParams.set('principal',String(principal));url.searchParams.set('weeks',String(weeks));
   }
+  // Workerd supports manual or follow. Never forward the login cookie
+  // across a redirect, even when the bank is an internal Worker binding.
   const response=await bank.fetch(new Request(url,{headers:{cookie:request.headers.get('cookie')??''},
-   redirect:'error'}),env,{waitUntil(){},passThroughOnException(){}});
-  ok(response.ok);return response.json();
+   redirect:'manual'}),env,{waitUntil(){},passThroughOnException(){}});
+  ok(response.status===200&&!response.redirected&&!response.headers.has('Location'));
+  return response.json();
  };
 }
 

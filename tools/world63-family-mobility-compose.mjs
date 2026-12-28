@@ -19,24 +19,30 @@ function update(src,identifier,tag){
 }
 const controls=`
  let familySlot=null;
+ function familyScope(){
+  if(!world63OwnerPlay||world63ReadOnly||!dialog.open||tab!==9||sessionRejected||document.hidden||
+    !visualReturnScope||data?.visualReturnScope!==visualReturnScope||!data.me?.cid||data.me.deceased||
+    data.paused||data.preview||!Number.isSafeInteger(roleGeneration(data)))return null;
+  return JSON.stringify([visualReturnScope,data.me.cid,roleGeneration(data),data.trafficClock?.epoch??null]);
+ }
  function clearFamilySlot(){
   if(!familySlot)return;
   const slot=familySlot;familySlot=null;
   slot.ui?.dispose();slot.box.remove();
  }
  function attachFamilySlot(){
-  if(!world63OwnerPlay||world63ReadOnly||!dialog.open||sessionRejected||document.hidden||
-    !visualReturnScope||!data?.me||data.me.deceased||data.paused||data.preview)return clearFamilySlot();
-  if(familySlot?.scope===visualReturnScope){body.append(familySlot.box);return}
+  const scope=familyScope();
+  if(!scope)return clearFamilySlot();
+  if(familySlot?.scope===scope){body.append(familySlot.box);return}
   clearFamilySlot();
   const box=el(body,'div'),node=document.createElement('div');
-  const slot=familySlot={box,scope:visualReturnScope,ui:null};
+  const slot=familySlot={box,scope,ui:null};
   const toggle=button(box,'家庭车辆',()=>{
-   if(slot!==familySlot||slot.scope!==visualReturnScope||!dialog.open||document.hidden||sessionRejected)return;
+   if(slot!==familySlot||slot.scope!==familyScope()||!box.isConnected)return;
    if(slot.ui){slot.ui.dispose();slot.ui=null;node.hidden=true}
    else{
     node.hidden=false;
-    slot.ui=mountFamilyConsole(node,{onChange:()=>{if(familySlot===slot&&!busy)void sync()}});
+    slot.ui=mountFamilyConsole(node,{onChange:()=>{if(familySlot===slot&&slot.scope===familyScope()&&!busy)void sync()}});
    }
    toggle.setAttribute('aria-expanded',String(!!slot.ui));
   });
@@ -46,6 +52,7 @@ const controls=`
   node.hidden=true;box.append(node);
  }
  dialog.addEventListener('close',clearFamilySlot);
+ window.addEventListener('pagehide',clearFamilySlot);
 `;
 export function composeFamilyVehicleAssets(assets,{mapLink=false}={}){
  const next=new Map(assets),original=new Map(),client=new Map();
@@ -67,8 +74,8 @@ export function composeFamilyVehicleAssets(assets,{mapLink=false}={}){
  need(src?.includes("const endpoint='/api/world/world63/society';")&&src.includes("'X-Xile-Map-Mode':'national-63'")&&
   !src.includes('mountFamilyConsole('),'非全国入口或已装配');
  const importCode="import {mountFamilyConsole} from './world63-family-mobility-runtime-panel.mjs?v="+tag+"';\n";
- src=importCode+replace(src,' let drafting;',controls+' let drafting;');
- src=replace(src,' function resetPersonalView(){',' function resetPersonalView(){\n  clearFamilySlot();');
+ need(src.includes('const roleGeneration='),'角色代际');
+ src=importCode+replace(src,' function resetPersonalView(){',controls+' function resetPersonalView(){\n  clearFamilySlot();');
  src=replace(src,'  if(tab===9){','  if(tab===9){\n   attachFamilySlot();');
  src=replace(src,'  if(tab!==0)lifecyclePilotHost.detach();',
   '  if(tab!==9||!data)clearFamilySlot();\n  if(tab!==0)lifecyclePilotHost.detach();');

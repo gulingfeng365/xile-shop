@@ -17,7 +17,7 @@ export const household={...stamp,householdId:'isolated',manifestId:'test',worldV
 export const testMembers=[1,2,3].map(ordinal=>({ordinal,cid:'local-resident-'+ordinal,generation:1,age:30,lifeState:'active'}));
 const schema=readFileSync(new URL('./world63-pop-formal-durable-candidate.sql',import.meta.url),'utf8');
 
-export async function localFamily(env,{members=testMembers,initialize=()=>{}}={}){
+export async function localFamily(env,{members=testMembers,initialize=()=>{},nativeAllocation=false}={}){
  const {db,XILE_DB:store}=env,s=create(familyWorldMs),ids=[];
  assert.equal(env.SOCIETY,'sandbox');
  for(const m of members){
@@ -31,12 +31,18 @@ export async function localFamily(env,{members=testMembers,initialize=()=>{}}={}
   .bind('',epochId,'initial-national-world',0,2,epochAt),...writeState(store,s,2)]);
  // Only the C38 provenance tables are minimal column fixtures.
  db.exec(schema);
+ if(nativeAllocation){
+  assert.equal(members.length,0);
+  for(const name of ['pop-formal-generated-admission','c38-formal-allocation','c38-initial-household'])
+   db.exec(readFileSync(new URL('./world63-'+name+'-candidate.sql',import.meta.url),'utf8'));
+ }else{
  db.exec(`CREATE TABLE world63_c38_initial_household_receipt_v1(epoch_id,epoch_at,household_id,manifest_id,district,member_count,members_json);
  CREATE TABLE world63_c38_alias_index(manifest_id,formal_ordinal,formal_cid,generation,source_ordinal,origin_district);
  CREATE TABLE world63_c38_allocation_revocations(manifest_id);
  CREATE TABLE world63_c38_allocation_manifest(manifest_id,epoch_id,epoch_at);
  CREATE TABLE society_pop_generated_ranges(epoch_id,epoch_at,ranges_json);`);
  db.prepare('INSERT INTO world63_c38_allocation_manifest VALUES(?,?,?)').run(household.manifestId,epochId,epochAt);
+ }
  db.exec(readFileSync(new URL('./world63-formal-motion-encounter-candidate.sql',import.meta.url),'utf8'));
  db.prepare('INSERT INTO society_pop_registry_meta(epoch_id,epoch_at,baseline_sha,baseline_population) VALUES(?,?,?,25000000)')
   .run(epochId,epochAt,'44b6091f5789693b23c6cb6358d59ac4b2ae6cf23f225d2e548706f71130e7f6');

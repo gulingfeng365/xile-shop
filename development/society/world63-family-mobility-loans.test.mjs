@@ -122,3 +122,26 @@ if(national)test('a stale starting position cannot be renewed by confirming a pu
  assert.equal((await s.call(offer.actionRef)).status,409);
  assert.deepEqual(head(),start);assert.deepEqual(await s.read(),before);
 });
+
+test('private bank quote never forwards a signed request to a redirected destination',async()=>{
+ const {originalBankReader}=await import('./world63-family-mobility-loans.mjs');
+ const url='https://isolated.invalid/api/world/world63/society/family-vehicles/finance';
+ const request=new Request(url,{method:'POST',headers:{cookie:'test-session=fixture',authorization:'do-not-copy'}});
+ const called=[];
+ let response;
+ const read=originalBankReader({fetch(internal){
+  assert.equal(internal.method,'GET');
+  assert.equal(internal.headers.has('authorization'),false);
+  assert.equal(internal.headers.get('cookie'),'test-session=fixture');
+  assert.equal(internal.redirect,'manual');
+  called.push(internal.url);return response;
+ }},request,{});
+ for(const status of [301,302,303,307,308,200]){
+  response=Response.json({ok:true},{status,headers:{location:'https://other.invalid/loan'}});
+  await assert.rejects(read({principal:600,weeks:12}),/原银行/);
+ }
+ response=Response.json({quote:'verified'});
+ assert.deepEqual(await read(),{quote:'verified'});
+ assert.deepEqual(called,[...Array(6).fill('https://isolated.invalid/api/loan?principal=600&weeks=12'),
+  'https://isolated.invalid/api/loan']);
+});

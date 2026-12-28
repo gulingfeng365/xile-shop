@@ -56,10 +56,33 @@ export const familyNpcParkSchema=Object.freeze([
 // The original bank applies deposits, funds and collections with triggers.
 // A namesake or a disabled guard is not a compatible ledger.
 const originalBank='dd6759c736052ccc95e2a6581dcbe6faaf8d3cbf31776dc11337b87adb66a298';
-async function bankDigest(rows){
- const text=JSON.stringify(rows.filter(r=>r.name.startsWith('bank_')).map(r=>[r.name,r.sql]));
+async function schemaDigest(rows){
+ const text=JSON.stringify(rows.map(r=>[r.name,r.sql]));
  return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(text))),
   n=>n.toString(16).padStart(2,'0')).join('');
+}
+const bankDigest=rows=>schemaDigest(rows.filter(r=>r.name.startsWith('bank_')));
+const installedKeys=[...new Set([...required,'society_guard','society_post','npc_economic_actor_guard'])];
+const inspectInstalled=`SELECT name,sql FROM sqlite_schema WHERE name GLOB 'world63_family_*'
+ OR name IN (SELECT value FROM json_each(?)) ORDER BY name`;
+// SQLite retains these exact CREATE statements. Compute the expected
+// post-install digest during read-only review, before any database changes.
+async function installation(rows,changes){
+ const definitions=new Map(rows.map(({name,sql})=>[name,sql]));
+ for(const [sql] of changes){
+  const create=sql.match(/^CREATE (?:UNIQUE )?(?:TRIGGER|INDEX|TABLE) (\w+)/);
+  const drop=sql.match(/^DROP (?:TRIGGER|INDEX|TABLE) (\w+)/);
+  if(drop)definitions.delete(drop[1]);
+  if(create)definitions.set(create[1],sql);
+ }
+ const ordered=[...definitions.keys()].sort().map(name=>({name,sql:definitions.get(name)}));
+ return Object.freeze({objects:ordered.length,sha256:await schemaDigest(ordered)});
+}
+export async function verifyFamilyInstallation(db,expected,authority){
+ if(authority!==familySchemaReview||!db?.prepare||!Number.isSafeInteger(expected?.objects)||
+  expected.objects<=installedKeys.length||!(/^[0-9a-f]{64}$/).test(expected.sha256))return false;
+ const {results}=await db.prepare(inspectInstalled).bind(JSON.stringify(installedKeys)).all();
+ return results?.length===expected.objects&&await schemaDigest(results)===expected.sha256;
 }
 const prerequisites=`SELECT name,type,sql FROM sqlite_schema WHERE name IN (SELECT value FROM json_each(?)) ORDER BY name`;
 const additions=[
@@ -83,8 +106,7 @@ export async function prepareFamilyAssembly(db,authority){
  const created=changes.map(([sql])=>sql.match(/^CREATE (?:UNIQUE )?(?:TRIGGER|INDEX|TABLE) (\w+)/)?.[1])
   .filter(name=>name?.startsWith('world63_family_'));
  if(new Set(created).size!==created.length)throw Error('重复的车辆数据库对象');
- const prior=await db.prepare('SELECT name FROM sqlite_schema WHERE name IN (SELECT value FROM json_each(?)) LIMIT 1')
-  .bind(JSON.stringify(created)).first();
+ const prior=await db.prepare("SELECT name FROM sqlite_schema WHERE name GLOB 'world63_family_*' LIMIT 1").first();
  if(prior)return failed('already-present',[prior.name]);
  // Pin every reviewed prerequisite to this exact sqlite_schema before the
  // first change. Do not use IF NOT EXISTS to accept partially installed DDL.
@@ -95,5 +117,6 @@ export async function prepareFamilyAssembly(db,authority){
     WHERE name=? AND type=? AND sql=?`,name,type,sql]),
   ['DROP TABLE '+check]
  ];
- return Object.freeze({ok:true,writes:0,statements:Object.freeze([...preflight,...changes].map(row=>Object.freeze(row)))});
+ const expected=await installation(rows,changes);
+ return Object.freeze({ok:true,writes:0,expected,statements:Object.freeze([...preflight,...changes].map(row=>Object.freeze(row)))});
 }
