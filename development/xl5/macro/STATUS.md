@@ -317,3 +317,9 @@ node fixtures/capital-bridge.mjs 实跑 6 月。node --test --test-isolation=non
 接续 1d57777e。[三组对照和计量说明](evidence/pl-gap.md)。四方买家资金总计 551,011,727,944.76 联邦币，所有企业、材料与家庭现金不变。按需收税企业的正常收入、劳动、材料、固定开支、利息及原税率区分开局公共与资本预算，后续仍逐家按实际经营结算。首两月资本成交降幅从 69.16% 降到 1.16%。全年现价基本价格增加值 2,369,182,499,192.98，人均 94,911.52，较波兰 2025 同口径高 2.79%。年末 11,765,329 人在职、1,184 家营业。未补收产品税，仍有资本采购偏高与居民消费偏低问题。
 
 node fixtures/industry.mjs 12 baseline operating。CITY_NATIONAL=1 node --test --test-concurrency=1 test/{operating,capital-bridge,liquidity,pipeline,orders}.test.mjs 15/15。核对各池每月余额、税率、重复禁止、个人及企业现金不变和实际收款。下一步验证压力、长期与逐户银行收支。
+
+## P0-PLN · 连续三期个人存款核对适配 · 17:45 UTC
+
+接续 5e7b6eec。在已校准的经营情景按同一份家庭预算盘点结果拆到出资人。只在第一期按原家庭开局权重分一次，之后读回上期实际入账后的个人存款，消费从各成年人现有余额分摊，税后工资只进本人账户。未成年不出资，养老金与补助另列。R849 原银行每区每期独立内存副本。返回金额先核对本区已扣款，超出则报错，不向其他地区自动融资。跨期校验出勤摘要、地区、户序、年龄分类与个人余额摘要，只输出城市汇总和全区核验结果。
+
+node --test --test-isolation=none test/{pay-account,payroll-bank,funded-families,household-cash}.test.mjs 13/13，覆盖误换人员、错误重分、越月和冻结。全国实测命令为 CITY_NATIONAL=1 node fixtures/payroll-continuity.mjs "$LIFE_REPO" "$MONTH1" "$MONTH2" "$MONTH3"。正在执行，未标记全年或季度到账通过。

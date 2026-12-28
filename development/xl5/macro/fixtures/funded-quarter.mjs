@@ -11,6 +11,7 @@ import {basePrices} from '../src/basket.mjs';
 import {samplePrices} from '../src/indicators.mjs';
 import {prorate} from '../src/money.mjs';
 import {readPaidMonth} from './paid-month.mjs';
+import {annualPlan} from './industry.mjs';
 import {snapshot,restored} from './earnings.mjs';
 import {payPeriod} from './life-sample.mjs';
 
@@ -27,10 +28,13 @@ function quotes(p,last){
     return {...c,quotes:q};
   });
 }
-export async function quarter(repo,paths,policies=['retain','invest']){
+export async function quarter(repo,paths,policies=['retain','invest'],bank=null){
+  if(bank)check(policies.length===1,'independent bank replay');
   check(paths.length>0&&paths.length<=3&&new Set(paths).size===paths.length,'quarter inputs');
   return withEngine(async ctx=>{
-    const p=await calibration(ctx.source);
+    const operating=policies.includes('operating');
+    check(!operating||policies.length===1,'distinct production assumptions');
+    const p=operating?(await annualPlan(ctx.source)).p:await calibration(ctx.source);
     const runs=policies.map(policy=>{
       const state=initialize(ctx.initial(),p);
       businessFunding(state.economy,policy);
@@ -53,12 +57,15 @@ export async function quarter(repo,paths,policies=['retain','invest']){
         const accounts=monthAccounts(state,next,p,ctx.api);
         verifyWorkTotals(accounts.leaves,receipt);
         const firms=snapshot(state,next,p,ctx.api);
-        const paid=plan.reconcile(next.economy.xl5.flows);
+        const flows=next.economy.xl5.flows;
+        const audit=bank?.begin(data,flows);
+        const paid=plan.reconcile(flows,audit?.inspect);
         check(firms.payroll===receipt.gross&&firms.income===paid.report.total.income&&
           firms.closing===paid.report.total.closing&&firms.employed===receipt.active&&
           paid.report.total.people===receipt.population,'cash and attendance');
         const earnings={reference:period.revision,head:receipt.digest,prior:period.prior,shifts:receipt.shifts,
           employees:receipt.active,payees:receipt.payees,gross:receipt.gross,...statistics};
+        if(audit)await audit.check({period:ctx.clock(i),before:eco,after:next.economy,households:paid.report});
         run.carry=paid.carry;
         run.state=restored(ctx,next,i);
         run.last=samplePrices(p,next).prices;

@@ -59,7 +59,7 @@ export function planPurchases(data,prices,opening,prior=null){
   const limit=requireInt(add(essential,optional));
   check(limit<=opening,'order limit');
   let done=false;
-  function reconcile(flow){
+  function reconcile(flow,inspectPaid=null){
     check(!done&&verify(receipt)&&layoutKey(data)===layout&&
       flow.month===receipt.month&&flow.opening[0]===opening&&flow.wages===receipt.gross&&
       flow.orders[0]<=limit&&flow.paid[0]===flow.consumption&&flow.consumption<=flow.orders[0]&&
@@ -76,6 +76,7 @@ export function planPurchases(data,prices,opening,prior=null){
         const income=net+pension+benefit,remaining=cash-paid,closing=remaining+income;
         check(basic<=a.essential&&extra<=a.optional&&remaining>=0&&Number.isSafeInteger(closing),
           'overdrawn pre-pay household');
+        if(inspectPaid)inspectPaid(i,cash,paid,net,pension,benefit,closing);
         result[i]=closing;
         r.homes++;r.people+=homes.size[i];r.opening+=cash;r.income+=income;
         r.food+=food;r.bills+=bill;r.paidBills+=basic;r.paid+=paid;
