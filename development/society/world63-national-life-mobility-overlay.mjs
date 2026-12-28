@@ -1,7 +1,8 @@
 // Independent, versioned counterfactual household mobility overlay. Original
 // #1316 sealed checkpoint, household wallets, trips, sources and formal
 // registration are NEVER modified. This module issues no title or receipt.
-import {fingerprint,unpackLifeDay} from './world63-national-life-checkpoint.mjs';
+import {fingerprint} from './world63-national-life-checkpoint.mjs';
+import {unpackMobilityLifeDay} from './world63-national-life-mobility-checkpoint.mjs';
 import {validLifeClosure,validLifeProgress,validLifeCounts,validNationalCounts,lifeMetrics,publicLifeHash} from './world63-national-life-closure.mjs';
 import {selectLifeReport,lifeCalendar} from './world63-national-life-report.mjs';
 import {populationIndexInfo} from './world63-pop-generated-index.mjs';
@@ -142,7 +143,7 @@ export async function projectSealedMobilityDistrict(pin,{district,sourceBytes,ch
   const {d,income}=await exact(sourceBytes,row.digest,4*1024*1024);
   check(matched(d,row,['district','city','population'])&&income.district===district&&d.places.length===row.settlements&&
    bytes(checkpointBytes)&&await fingerprint(checkpointBytes)===entry.hash,'overlay-checkpoint-digest');
-  const state=await unpackLifeDay(checkpointBytes,closed,row);
+  const state=await unpackMobilityLifeDay(checkpointBytes,closed,row);
   check(state.report.policy===catalogue.policy&&state.report.incomeDays===pin.observedIncomeDays&&state.receipts.periodIncome?.length===row.households&&
    (!('cash' in original)||state.report.cash===original.cash)&&state.report.worked===original.worked&&state.report.busRiders===original.busRiders&&state.report.commuteLegs===original.commuteLegs,'overlay-checkpoint-public-counts');
   const book=books(d,state),{families}=book,{bus,long}=busAndLongWalk(state,d,book);
@@ -196,7 +197,7 @@ export async function projectSealedMobilityDistrict(pin,{district,sourceBytes,ch
     check(w<=targetWalk[h],'overlay-walk-quota');
     const upkeep=operable*policy.upkeepPerVehicleDay,variable=(b+w)*2*policy.variablePerLeg,cost=upkeep+variable;
     check(cost<=budget.allowance,'overlay-expense-conservation');
-    const v={...empty(),households:1,people:size,adults:adultCount[h],tenureUnknownHouseholds:1,
+    const v={households:1,people:size,adults:adultCount[h],tenureUnknownHouseholds:1,
      noCarHouseholds:Number(count===0),oneCarHouseholds:Number(count===1),twoCarHouseholds:Number(count===2),
      scenarioVehicles:count,assumedCapitalValue:Math.round(pin.referenceMedian*policy.capitalMedianMonths[group]*count),
      originalPeriodIncome:budget.earned,originalClosingCash:budget.cash,originalWorked:busWorkers[h]+walkWorkers[h],
