@@ -72,7 +72,8 @@ export async function buildFixedLegacyFixtureSources({motionSchema,interiorSourc
  const spaceAnchor="   if(room!=='street'&&(space.room!==room||current.plot_id!==input.plotId))";
  source=replace(source,spaceAnchor,`   if(s.kind==='legacy-npc'){
     const actual=space.stations.find(t=>t.key==='base-'+c.p.role);
-    if(c.p.firm!==space.city*12+space.sector||space.sector!==1||!await permittedStation(s,c,space,actual))return fail('fixed-duty-assignment-unverified');
+    const departure=room!=='street'&&(['release','hold','exit'].includes(input.op)||input.op==='walk'&&input.target==='exit');
+     if(c.p.firm!==space.city*12+space.sector||space.sector!==1||!await permittedStation(s,c,space,actual,departure?'departure':'active'))return fail('fixed-duty-assignment-unverified');
    }\n`+spaceAnchor);
  const patrolAnchor="   }else if(input.op==='enter'){";
  source=replace(source,patrolAnchor,`   }else if(input.op==='patrol-step'){
@@ -86,8 +87,28 @@ export async function buildFixedLegacyFixtureSources({motionSchema,interiorSourc
     street=to;\n`+patrolAnchor);
  source=replace(source,"if(input.op==='street-walk'&&fresh.q.nowMs","if(['street-walk','patrol-step'].includes(input.op)&&fresh.q.nowMs");
  source=replace(source,"input.op==='street-walk'?'walk':'hold'","['street-walk','patrol-step'].includes(input.op)?'walk':'hold'");
+ source=replace(source,"to=walkAlong(path,limit);","to=walkAlong(path,s.kind==='legacy-npc'&&input.target==='exit'?Math.min(limit,60):limit);");
+ source=replace(source,"async function permittedStation(s,c,space,station)","async function permittedStation(s,c,space,station,purpose='active')");
+ source=replace(source,"stationId:station.id,roleRevision:c.role.revision}","stationId:station.id,roleRevision:c.role.revision,purpose}");
+ const departureAnchor=" // Only an isolated trust domain can use this SQL fence.";
+ source=replace(source,departureAnchor,` const departures=new WeakMap();
+ async function departureProof(s){
+  const c=await context(s),f=c?.current;if(!c||!f||c.room==='street'||f.lease_id||!['walk','hold'].includes(f.operation)||f.request_id!==c.h.last_request||f.expected_seq+1!==c.h.seq||f.world_version!==c.q.worldVersion||f.processed_ms!==c.q.processedMs||f.role_revision!==c.role.revision||f.role_hash!==await rawHash(c.role.body)||c.q.nowMs-f.real_ms>5000)return null;
+  const space=publicSpace(c.q,f.plot_id),station=space?.stations.find(v=>v.key==='base-'+c.p.role);
+  if(!space||!station||await geoHash(space)!==f.geometry_hash||dist(c.position,station.position)<16||!await permittedStation(s,c,space,station,'departure'))return null;
+  const a=await collision(s,c,space);if(!a||a.receipt!==f.source_proof||a.others.some(o=>o.room===space.room&&dist(o.position,c.position)<18))return null;
+  const proof=Object.freeze({scope:MARK,kind:'isolated-actual-fixed-departure-v1',subjectKind:s.kind,subjectKey:s.key,cid:s.cid,generation:s.generation,epochId:c.q.epochId,epochAt:c.q.epochAt,worldVersion:c.q.worldVersion,processedMs:c.q.processedMs,worldMs:c.q.worldMs,topologyHash:c.q.topologyHash,staticMapRevision:c.q.staticMapRevision,plotId:space.plotId,room:space.room,stationId:station.id,position:Object.freeze([...c.position]),sceneRevision:c.h.seq,receiptId:f.request_id,formalMutationEligible:false,ownerLeaseHeld:false});
+  departures.set(proof,s);return proof;
+ }
+ async function verifyDeparture(proof,next){
+  const s=departures.get(proof);if(!scopeOpen(next)||!s)return false;
+  const now=await departureProof(s);return !!now&&now.receiptId===proof.receiptId&&now.sceneRevision===proof.sceneRevision&&now.worldVersion===proof.worldVersion&&now.worldMs===proof.worldMs&&now.topologyHash===proof.topologyHash&&now.staticMapRevision===proof.staticMapRevision;
+ }
+`+departureAnchor);
  const method="  async readNpcEvidence(cap,next,ordinal)";
  source=replace(source,method,`  async actLegacyNpc(cap,next,index,input){return cap===schedulerCapability&&scopeOpen(next)&&env.WORLD63_FIXED_LEGACY_FIXTURE==='isolated-fixed-legacy-duty-v1'?execute(subjects.get('legacy-npc:'+index),input,null):fail('fixed-scheduler-closed')},
+  async readLegacyDepartureEvidence(cap,next,index){const s=cap===schedulerCapability&&scopeOpen(next)&&env.WORLD63_FIXED_LEGACY_FIXTURE==='isolated-fixed-legacy-duty-v1'&&subjects.get('legacy-npc:'+index);return s?departureProof(s):null},
+  verifyLegacyDeparture:verifyDeparture,
   async readLegacyNpcEvidence(cap,next,index){const s=cap===schedulerCapability&&scopeOpen(next)&&env.WORLD63_FIXED_LEGACY_FIXTURE==='isolated-fixed-legacy-duty-v1'&&subjects.get('legacy-npc:'+index);return s?sceneProof(s,null):null},\n`+method);
  return {scope:fixedLegacyMark,motionSchema:sql,interiorSource:source,claimDDL:fixedClaimDDL,isolatedOnly:true,formalMutationEligible:false};
 }
