@@ -25,7 +25,7 @@ import {southwestCityBusSpecs} from './city2d-city-bus-southwest.js?v=w63owner2-
 import {southCityBusSpecs} from './city2d-city-bus-south.js?v=w63owner2-r149-pr71';
 import {westCityBusSpecs} from './city2d-city-bus-west.js?v=w63owner2-r149-pr71';
 import {flightGate} from './city2d-aviation.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8';
-import {civicFeeder,civicFeederRegistry} from './city2d-apricot-civic-bus.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34';
+import {civicFeeder,civicFeederRegistry,civicFeederRideProof} from './city2d-apricot-civic-bus.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34-civicRideProof-r838';
 import {civicFeederPhasePolicy} from './city2d-apricot-civic-geometry.js?v=w63owner2-r149-pr71';
 import {interlinedCityBus,qingheSpecs,linkDistrict} from './city2d-interlined-bus.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34';
 import {apricotBus,apricotBusAt,apricotBusNextArrival,apricotSixSurvey,resolveSurveyedBusCurb,surveyedBusCurbPaint,
@@ -7810,7 +7810,7 @@ function enterSilverBus(){
  if(bus.route===apricotBus.key&&!apricotStamp)return false;
  silverRide={runAfterRide:running===true,key:bus.route,to:busWait.to,from:busWait.from,line:busWait.line.throughTo?{...busWait.line,throughVehicle:bus.vehicleId}:busWait.line,
   arrivalPhase:bus.arrivalPhase??apricotStamp?.arrivalPhase,serviceRevision:bus.groundRevision,apricotStamp,
-  ...(cross?.owns(bus.route)||world63OwnerPlay&&apricotLocal.owns(bus.route)?{vehicleId:bus.vehicleId,cycle:bus.cycle,boardedPhase:phase}:{}),
+  ...(cross?.owns(bus.route)||world63OwnerPlay&&(apricotLocal.owns(bus.route)||bus.route===civicFeeder.key)?{vehicleId:bus.vehicleId,cycle:bus.cycle,boardedPhase:phase}:{}),
   ...(world63OwnerPlay&&bus.route===silverRightBus.key?{silverStop:true,silverGeometry:getSilverRightRoute(),boardedPhase:phase}:{}),
   scope,lastPhase:phase,wallAt:Date.now()};
  if(autoTrip?.state==='wait')autoTrip.state='ride';busWait=null;transitGuide?.cancel();
@@ -7898,6 +7898,13 @@ function updateSilverBus(confirmedPhase=null){
    confirmedPhase,wallBefore:silverRide.wallAt,wallAfter:Date.now()});
   if(!Number.isFinite(held)){silverRide.waitingClock=true;return}
   phase=held;
+  const civicRide=world63OwnerPlay&&silverRide.key===civicFeeder.key;
+  const civicRun=civicRide?civicFeederRideProof(silverRide,civicValidation.compiled(world),phase):null;
+  if(civicRide&&!civicRun){
+   silverRide.groundBlocked=true;
+   label('原市政厅接驳班次或实际到站点暂无法核验，保留乘车状态。');return
+  }
+  if(civicRun){silverRide.groundBlocked=false;silverRide.cycle=civicRun.cycle}
   const stamp=society?.npcWorldTime?.(),events=society?.tradeSnapshot?.()?.associations?.events;
   const crosstownRideClosures=cross?.owns(silverRide.key)?(Number.isFinite(stamp)&&Array.isArray(events)?
    events.map(event=>assemblyBounds(event,stamp)).filter(Boolean):null):[];
@@ -7955,6 +7962,9 @@ function updateSilverBus(confirmedPhase=null){
    if(identity.routeGroundProof){silverRide.serviceRevision=identity.serviceRevision;silverRide.routeGroundProof=identity.routeGroundProof;delete silverRide.routeGroundNeedsProof}
    bus=cross.rideAt(world,phase,silverRide,crosstownRideClosures);
   }else bus=silverTraffic(silverRide.key,phase);
+  if(civicRun&&!civicRun.arrived&&(!bus||bus.cycle!==civicRun.cycle)){
+   label('正在核对原市政厅接驳车辆，不会替换班次。');return
+  }
   silverRide.lastPhase=phase;silverRide.wallAt=Date.now();
   persistBoardedRide(sessionStorage,silverRide.scope,silverRide,autoTrip);
   if(previousApricot.pendingRoute(world,silverRide.key)||apricotLocal.pendingRoute(world,silverRide.key)||retiredApricot.pendingRoute(world,silverRide.key)){
@@ -7962,11 +7972,11 @@ function updateSilverBus(confirmedPhase=null){
    label('正在核对乘车线路。');return
   }
   const continued=silverRide.apricotStamp&&apricotBoardingState(silverRide.apricotStamp,getApricotRoute(),phase);
-  const proof=cross?.arrived(world,phase,silverRide,crosstownRideClosures)??(silverRide.silverStop?silverRightArrival(silverRide,getSilverRightRoute(),phase):null)??
+  const proof=civicRide?civicRun.curb:cross?.arrived(world,phase,silverRide,crosstownRideClosures)??(silverRide.silverStop?silverRightArrival(silverRide,getSilverRightRoute(),phase):null)??
    (continued?.state==='arrived'?continued.curb:null)??previousApricot.arrived(world,phase,silverRide)??retiredApricot.arrived(world,phase,silverRide)??apricotLocal.arrived(world,phase,silverRide)??qingheBus.arrived(world,phase,silverRide)??regionalBus.arrived(world,phase,silverRide)??campusFederalValidation.arrived(world,phase,silverRide)??xuelinValidation.arrived(world,phase,silverRide);
   const now=phase;
-  const civicArrived=!!bus&&silverRide.key===civicFeeder.key&&Number.isFinite(silverRide.arrivalPhase)&&Number.isFinite(now)&&now>=silverRide.arrivalPhase;
-  const alight=boardedBusShouldAlight({ride:silverRide,phase,proof,bus})||civicArrived;
+  const civicArrived=!civicRide&&!!bus&&silverRide.key===civicFeeder.key&&Number.isFinite(silverRide.arrivalPhase)&&Number.isFinite(now)&&now>=silverRide.arrivalPhase;
+  const alight=civicRide?civicRun.arrived===true&&!!proof:boardedBusShouldAlight({ride:silverRide,phase,proof,bus})||civicArrived;
   if(alight&&silverRide.line?.throughTo&&silverRide.line.throughTo!==silverRide.to){
    label('正在核对原班次，继续乘车到 '+silverRide.line.throughTo+'。');return
   }
