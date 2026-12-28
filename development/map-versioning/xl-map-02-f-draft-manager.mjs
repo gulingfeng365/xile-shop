@@ -349,7 +349,12 @@ export function createFVisualDraftManager({a,b,aBoundary,aObjects,delta,aEditor,
      primaryClosure:c.primaryClosure,continuity:c.continuity,
      lawfulPublicParcel:null,maintenanceOwner:null,formalCapacity:null,formalConstructionEligible:false};
    });
-   sceneEvidence={reviewDigest:publicSceneReview.reviewDigest,candidates,sourceDevelopmentSites:scene.sourceDevelopmentSites,
+   const scenarioPlans=scene.scenarioPlans??[];
+   if(scenarioPlans.some(plan=>{const {planDigest,...core}=plan;return sha(core)!==planDigest||plan.districtId!==id||plan.sourceDigest!==l.sourceDigest||
+     plan.activationEligible!==false||plan.actualClosure!==null||plan.excluded.some(z=>!l.retainedDoorIds.includes(z.doorId))||
+     plan.nodes.some(n=>!candidates.some(c=>c.id===n.candidateId)||n.paths.some(p=>!l.retainedDoorIds.includes(p.doorId)));}))
+    invalid(409,'scene-scenario-plan-pin-mismatch');
+   sceneEvidence={reviewDigest:publicSceneReview.reviewDigest,candidates,scenarioPlans,sourceDevelopmentSites:scene.sourceDevelopmentSites,
     sourceSceneryTags:scene.blocks.filter(b=>b.sceneryScope==='existing-source-scenery-tag').length,
     scope:'read-only-source-static-scene-review',registryEvidence};
    if(sceneCapacityReader)sceneEvidence.capacityContext=await sceneCapacityReader(authority,{districtId:id,aPin:initialPack.aPin});

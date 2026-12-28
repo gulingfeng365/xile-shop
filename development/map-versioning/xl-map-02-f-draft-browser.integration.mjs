@@ -36,6 +36,15 @@ test('actual Chromium six district scene selection, resize, visual edit, close a
     const unknown=await page.locator('#scene-route option').evaluateAll(ns=>ns.find(n=>n.value.startsWith('alt-')&&!n.textContent.includes('original-static-pedestrian-sample'))?.value);
     if(unknown){await page.locator('#scene-route').selectOption(unknown);assert.equal(await page.locator('#current [data-scene-path]').count(),0);}
     await page.locator('#scene-route').selectOption('base');
+    const stagesBefore=scopes.filter(s=>s==='a-stage').length;
+    const plans=await page.locator('#scene-plan option').evaluateAll(ns=>ns.map(n=>n.value));assert.equal(plans.length,5);
+    await page.locator('#scene-plan').selectOption('all-primary-hypothetical');assert.ok(await page.locator('#current [data-hypothetical-closure]').count()>0);assert.equal(await page.locator('#current [data-scene-path]').count(),1);
+    await page.locator('#scene-plan').selectOption('all-verified-doors-stress');assert.equal(await page.locator('#current [data-scene-path]').count(),0);assert.ok((await page.locator('#scene-plan-details').textContent()).includes('未核，无路线'));
+    // Contradictory input must suppress routes even when DOM is tampered.
+    await page.locator('#scene-route').evaluate(e=>{e.value='closed-primary';e.dispatchEvent(new Event('change'));});
+    assert.ok((await page.locator('#scene-plan-details').textContent()).includes('拒绝矛盾'));assert.equal(await page.locator('#current [data-scene-path]').count(),0);
+    await page.locator('#scene-plan').selectOption('none');await page.locator('#scene-route').selectOption('base');assert.equal(await page.locator('#current [data-scene-path]').count(),2);
+    assert.equal(stagesBefore,scopes.filter(s=>s==='a-stage').length);
     assert.ok((await page.locator('#scene-details').textContent()).includes('维护者'));
     const door=page.locator('#draft [data-door][data-selected-link]');await door.focus();await door.press('Enter');
     assert.equal(await page.locator('#scene-node').inputValue(),id);

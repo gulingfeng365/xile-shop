@@ -24,6 +24,21 @@ test('54 real source blocks, scenery/service and original A development registry
  const safe=(path,excluded)=>{for(let j=1;j<path.length;j++){const u=path[j-1],v=path[j],n=Math.max(1,Math.ceil(Math.hypot(v[0]-u[0],v[1]-u[1])));for(let i=0;i<=n;i++){const point=[u[0]+(v[0]-u[0])*i/n,u[1]+(v[1]-u[1])*i/n];assert.ok(excluded.every(z=>Math.hypot(point[0]-z.point[0],point[1]-z.point[1])>z.radiusWorld));}}};
  for(const r of review.rows){
   assert.ok(r.candidates.length>=1&&r.candidates.length<=2);
+  assert.equal(r.scenarioPlans.length,4);
+  for(const p of r.scenarioPlans){
+   assert.equal(p.districtId,r.districtId);assert.equal(p.sourceDigest,r.sourceDigest);assert.equal(p.actualClosure,null);assert.equal(p.formalServiceImpact,null);
+   assert.equal(new Set(p.excluded.map(z=>z.doorId)).size,p.excluded.length);
+   assert.equal(p.metrics.totalNodes,r.candidates.length);assert.equal(p.metrics.reachableNodeSamples+p.metrics.unknownNodeSamples,p.metrics.totalNodes);
+   for(const node of p.nodes){
+    const candidate=r.candidates.find(c=>c.id===node.candidateId);assert.ok(candidate);
+    const eligible=[candidate.serviceDoor.id,...candidate.primaryClosure.alternatives.filter(a=>a.status==='original-static-pedestrian-sample').map(a=>a.serviceDoor.id)];
+    assert.deepEqual(node.paths.map(x=>x.doorId),eligible);
+    for(const x of node.paths){if(x.route.path)safe(x.route.path,p.excluded);else assert.notEqual(x.route.status,'original-static-pedestrian-sample');}
+    if(node.best)assert.ok(node.paths.some(x=>x.doorId===node.best.doorId&&x.route.status==='original-static-pedestrian-sample'));
+   }
+   if(p.id==='all-verified-doors-stress'){assert.equal(p.metrics.reachableNodeSamples,0);assert.equal(p.metrics.knownDistanceSumM,null);assert.equal(p.metrics.unknownNodeSamples,r.candidates.length);}
+   else assert.equal(p.metrics.reachableNodeSamples,r.candidates.length);
+  }
   assert.ok(r.blocks.every(b=>b.services.every(s=>s.operatingStatus===null&&s.formalCapacity===null&&s.publicAccess===null)));
   for(const c of r.candidates){
    assert.equal(c.adminRectangle.strictContainmentVerified,true);assert.ok(c.groundAreaM2>0);
@@ -67,8 +82,8 @@ test('actual selected district HTTP cold/hot, fresh auth, style-only version and
   const original=await (await get(path(pack,target))).json();handler=newer;
   assert.equal((await get(path(pack,target))).status,409);
   const edited=await (await get(path(next,next.layers[0]))).json();
-  assert.deepEqual(edited.originalGeometry,original.originalGeometry);assert.deepEqual(edited.candidateLayout,original.candidateLayout);
-  const off=await (await get(path(next,next.layers[0],false))).json();assert.deepEqual(off.originalGeometry,original.originalGeometry);assert.equal(off.candidateLayout,null);
+  assert.deepEqual(edited.originalGeometry,original.originalGeometry);assert.deepEqual(edited.candidateLayout,original.candidateLayout);assert.deepEqual(edited.scenarioPlans,original.scenarioPlans);
+  const off=await (await get(path(next,next.layers[0],false))).json();assert.deepEqual(off.originalGeometry,original.originalGeometry);assert.equal(off.candidateLayout,null);assert.equal(off.scenarioPlans,null);
   handler=base;const rollback=await (await get(path(pack,target))).json();assert.deepEqual(rollback,original);
   authorize=false;const denied=await get(path(pack,target),{...auth,'if-none-match':'"x"'});assert.equal(denied.status,403);assert.equal(denied.headers.get('etag'),null);authorize=true;
   console.log(JSON.stringify({selectedColdBytes:sizes,sixHotBodies:0,sourceRollbackMatches:true}));
