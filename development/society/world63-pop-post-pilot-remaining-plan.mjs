@@ -10,6 +10,8 @@ const N=(x,min=0)=>Number.isSafeInteger(x)&&x>=min,H=x=>typeof x==='string'&&/^[
 const sha=async x=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(x)))),v=>v.toString(16).padStart(2,'0')).join('');
 const flags={writes:0,simulationOnly:true,rightsAuthority:false,authorizesRegistration:false,authorizesNewApproval:false,actualActivity:null,requiresSeparatelyVerifiedNationalApproval:true};
 const fail=code=>({ok:false,code,...flags});
+const actualReadPlans=new WeakSet();
+export const isActualVerifiedRemainingPlan=value=>actualReadPlans.has(value);
 export async function planRemainingFirstContinuation(rows,pilot,{realMs,maxPartitions=24}={}){
  if(!isVerifiedFirstPilotCompletion(pilot)||pilot.approvedCount!==1536||pilot.partitions!==3||!Array.isArray(pilot.privateEntries)||pilot.privateEntries.length!==3||!N(realMs)||!N(maxPartitions,1)||maxPartitions>24)return fail('first-pilot-proof-required');
  if(!Array.isArray(rows)||rows.length!==1319)return fail('not-exact-remaining-1319');
@@ -39,5 +41,5 @@ export async function planRemainingFirstContinuation(rows,pilot,{realMs,maxParti
 }
 export async function readRemainingFirstContinuationPlan(env,pilot,{maxPartitions=24}={},authority,{now=Date.now}={}){
  if(authority!==remainingContinuousPlanAuthority||!isVerifiedFirstPilotCompletion(pilot)||!env?.XILE_DB?.prepare||env.SOCIETY!=='enabled'||env.WORLD63_OWNER_ROLLOUT!=='owner-approved-v1'||oldWriters.some(k=>!!env[k]&&env[k]!=='disabled'))return fail('remaining-read-unavailable');
- try{const a=await env.XILE_DB.prepare(firstContinuousNationalSQL).bind(0,1323).all();if(a?.success!==true||oldWriters.some(k=>!!env[k]&&env[k]!=='disabled'))return fail('remaining-read-unconfirmed');return planRemainingFirstContinuation(a.results,pilot,{realMs:now(),maxPartitions})}catch{return fail('remaining-read-failed')}
+ try{const a=await env.XILE_DB.prepare(firstContinuousNationalSQL).bind(0,1323).all();if(a?.success!==true||oldWriters.some(k=>!!env[k]&&env[k]!=='disabled'))return fail('remaining-read-unconfirmed');const result=await planRemainingFirstContinuation(a.results,pilot,{realMs:now(),maxPartitions});if(result.ok){Object.freeze(result);actualReadPlans.add(result)}return result}catch{return fail('remaining-read-failed')}
 }
