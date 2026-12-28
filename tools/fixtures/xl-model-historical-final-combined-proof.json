@@ -1,0 +1,32 @@
+{
+  "phase1Owner": "61d7709f49b48a3384e3cd1e154ff31a538f3b8d7050a5a0504027551b5c3d9e",
+  "core": "f8f037ce4d1268ddce28899c8b7859c62311ff6a95fc22175a4e56ad5078f2c6",
+  "phase1ActualFirstBatchIsolatedProof": "xl10-original-model-historical-initial12-final-proof.json",
+  "phase2CombinedOwner": "0baed048e34b742ce4d03a855bc8205404c2387359689fdc635936885d2ac7e5",
+  "bytes": 326472,
+  "actualWorkerdRead": {
+    "actualDay1And2SealedFixtures": true,
+    "day1DefaultStrictNormalClock": true,
+    "day2HistoricalScopeLagMs": 600000,
+    "economy296Districts25000000": true,
+    "anonymousRoutineBlocks": [
+      [
+        5,
+        9
+      ],
+      [
+        9,
+        5
+      ]
+    ],
+    "full1440Minutes": true,
+    "defaultOffBoth": true,
+    "wrongOrdinalDenied": true,
+    "heldLeaseRoutineDeniedEconomyUnaffected": true,
+    "publicSummary200": true,
+    "privateHttp404": true,
+    "tamperWithheld": true,
+    "formalReceiptCountUnchanged": 1
+  },
+  "boundary": "Do not change currently running phase1 until actual authorized same-epoch sealed day. Phase2 appends read-only named RPCs only to exact final owner; preserves core, frozen scope, cron and existing bindings. No acceleration or new queue. No production changes in this PR."
+}
