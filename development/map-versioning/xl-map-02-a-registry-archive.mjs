@@ -136,7 +136,7 @@ export function openPublicRegistryArchive({directory,expectedArchiveDigest,maxCa
    objects+=b.count;buckets.set(b.bucket,b);
  }
  if(refs!==m.districtRefs||objects!==m.objectCount)fail('Incomplete archive manifest');
- const cache=new Map(),checkedBuckets=new WeakSet();let cacheBytes=0,blobReads=0,readBytes=0,hits=0,misses=0,corruptReads=0;
+ const cache=new Map(),checkedBuckets=new WeakSet();let cacheBytes=0,blobReads=0,readBytes=0,hits=0,misses=0,corruptReads=0,batchCalls=0,batchObjects=0;
  function load(ref){
    const hit=cache.get(ref.digest);if(hit){cache.delete(ref.digest);cache.set(ref.digest,hit);hits++;return hit.value;}
    misses++;const result=verified(directory,ref.digest,MAX_BLOB_BYTES);blobReads++;readBytes+=result.bytes;
@@ -159,14 +159,18 @@ export function openPublicRegistryArchive({directory,expectedArchiveDigest,maxCa
    }
    if(rows.length!==end-offset)fail('Incomplete archive page response');return rows;
  }
- function recordsFor(sourceId){
-   const ref=buckets.get(bucketFor(sourceId));if(!ref)return [];
+ function loadBucket(ref){
    const b=load(ref);
    if(!checkedBuckets.has(b)){
      if(b?.schema!=='xl-map-02-public-object-bucket-v1'||b.bucket!==ref.bucket||!Array.isArray(b.records)||b.records.length!==ref.count||
        b.records.some(r=>!validObject(r)||bucketFor(r.id)!==ref.bucket))fail('Wrong archive object bucket');
      checkedBuckets.add(b);
    }
+   return b;
+ }
+ function recordsFor(sourceId){
+   const ref=buckets.get(bucketFor(sourceId));if(!ref)return [];
+   const b=loadBucket(ref);
    const rows=b.records.filter(r=>r.id===sourceId);if(new Set(rows.map(r=>r.kind)).size!==rows.length)fail('Ambiguous duplicate object bucket key');return rows;
  }
  return Object.freeze({
@@ -183,6 +187,37 @@ export function openPublicRegistryArchive({directory,expectedArchiveDigest,maxCa
    },
    readObject(q){if(!match(q)||!id(q.id)||!kinds.includes(q.kind))return null;
      return safe(()=>{const r=recordsFor(q.id).find(r=>r.kind===q.kind);return r&&(q.expectedRecordDigest===undefined||r.recordDigest===q.expectedRecordDigest)?structuredClone(r):null})},
+   // Exact bounded request-local batch; callers must have verified every
+   // reference and object permission. Internal only: no new HTTP bulk route.
+   // Iterate buckets once, preserve source query order and all-or-nothing
+   // semantics, do not pin/expand the process LRU or retain unrequested rows.
+   readObjects(q){
+     if(!match(q)||!Array.isArray(q.references)||q.references.length>100||
+       q.references.some(r=>!exact(r,['kind','id','expectedRecordDigest'])||!id(r.id)||!kinds.includes(r.kind)||!sha(r.expectedRecordDigest))||
+       new Set(q.references.map(r=>key(r.kind,r.id))).size!==q.references.length)return null;
+     return safe(()=>{
+       batchCalls++;batchObjects+=q.references.length;
+       const groups=new Map(),out=new Array(q.references.length);
+       for(const [i,r] of q.references.entries()){
+         const bucket=bucketFor(r.id),rows=groups.get(bucket)??[];rows.push({i,r});groups.set(bucket,rows);
+       }
+       // Visit already-resident buckets first. Loading a cold bucket before
+       // visiting a warm one would evict a ref still needed by this page.
+       // Stable sort of request-local groups leaves output order untouched.
+       const order=[...groups.entries()].sort(([a],[b])=>Number(cache.has(buckets.get(b)?.digest))-Number(cache.has(buckets.get(a)?.digest)));
+       for(const [bucket,rows] of order){
+         const ref=buckets.get(bucket);if(!ref)return null;
+         const b=loadBucket(ref),wanted=new Map(rows.map(({i,r})=>[key(r.kind,r.id),{i,r}]));
+         for(const record of b.records){
+           const hit=wanted.get(key(record.kind,record.id));if(!hit)continue;
+           if(out[hit.i]!==undefined||record.recordDigest!==hit.r.expectedRecordDigest)return null;
+           out[hit.i]=structuredClone(record);
+         }
+         if(rows.some(({i})=>out[i]===undefined))return null;
+       }
+       return out;
+     });
+   },
    inspectId(q){if(!match(q)||!id(q.id))return null;
      return safe(()=>{const rows=recordsFor(q.id);if(!rows.length)return null;
        const types=rows.map(r=>r.kind).sort(),districtIds=[...new Set(rows.flatMap(r=>r.districtIds))].sort();
@@ -192,7 +227,7 @@ export function openPublicRegistryArchive({directory,expectedArchiveDigest,maxCa
    districtPagePins:q=>match(q)?m.districts.map(({districtId,districtDigest,groups})=>({districtId,districtDigest,
      groups:Object.fromEntries(Object.entries(groups).map(([kind,g])=>[kind,g.pages.map(p=>p.digest)]))})):null,
    stats:()=>({archiveDigest:expectedArchiveDigest,manifestBytes,districtCount:districts.size,objectCount:m.objectCount,districtRefs:m.districtRefs,
-    cachedBlobs:cache.size,cachedBytes:cacheBytes,blobReads,readBytes,hits,misses,corruptReads})
+    cachedBlobs:cache.size,cachedBytes:cacheBytes,blobReads,readBytes,hits,misses,corruptReads,batchCalls,batchObjects})
  });
 }
 

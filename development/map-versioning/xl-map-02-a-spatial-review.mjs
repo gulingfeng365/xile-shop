@@ -86,14 +86,27 @@ export function createSpatialReviewSource({readRegistry,readMapManifest,readMapS
    const page=registry.readDistrict({...p,districtId,kind,offset,limit,expectedDistrictDigest:districtPin.districtDigest});
    if(!page||page.districtDigest!==districtPin.districtDigest||page.registryDigest!==p.registryDigest||page.districtId!==districtId||page.offset!==offset||page.limit!==limit||page.records.length>limit)fail('Invalid public source page');
    const features=[],unresolved=[];let coordinateNumbers=numCount(boundary.boundary.coordinates);
+   // Authorize every candidate reference before opening any object bucket.
+   // The immutable archive groups only the exact allowed page by source
+   // bucket; response order and digest remain the original source page.
+   const refs=[];
    for(const ref of page.records){
-     await permitted(scope,'object',{kind:ref.kind,objectId:ref.id,phase:'before-read'});
      if(ref.kind!==kind||!id(ref.id))fail('Wrong source object reference');
+     await permitted(scope,'object',{kind:ref.kind,objectId:ref.id,phase:'before-read'});
+     if(ref.status==='source-record'){
+       if(!sha(ref.recordDigest))fail('Wrong source reference digest');
+       refs.push({kind:ref.kind,id:ref.id,expectedRecordDigest:ref.recordDigest});
+     }
+   }
+   const batch=typeof registry.readObjects==='function'?registry.readObjects({...p,references:refs}):null;
+   if(typeof registry.readObjects==='function'&&(!Array.isArray(batch)||batch.length!==refs.length))fail('Source object batch changed or missing');
+   let batchIndex=0;
+   for(const ref of page.records){
      if(ref.status!=='source-record'){
        unresolved.push({id:ref.id,kind:ref.kind,status:ref.status,sourceGeometry:null});continue;
      }
-     const o=registry.readObject({...p,kind:ref.kind,id:ref.id,expectedRecordDigest:ref.recordDigest});
-     if(!o||o.status!==ref.status||o.recordDigest!==ref.recordDigest||o.geometryRevision!==ref.geometryRevision||!o.districtIds.includes(districtId))fail('Source object changed or missing');
+     const o=batch?batch[batchIndex++]:registry.readObject({...p,kind:ref.kind,id:ref.id,expectedRecordDigest:ref.recordDigest});
+     if(!o||o.kind!==ref.kind||o.id!==ref.id||o.status!==ref.status||o.recordDigest!==ref.recordDigest||o.geometryRevision!==ref.geometryRevision||!o.districtIds.includes(districtId))fail('Source object changed or missing');
      await permitted(scope,'object',{kind:ref.kind,objectId:ref.id,declaredDistricts:o.districtIds,phase:'after-read'});
      if(o.geometry===null){unresolved.push({id:o.id,kind:o.kind,status:'source-geometry-unknown',sourceGeometry:null});continue}
      if(hash(o.geometry)!==o.geometryRevision)fail('Wrong original object geometry digest');
