@@ -34,7 +34,8 @@ function normalized(row,domain,scope) {
     if(k==='bedCapacity'&&!Object.hasOwn(row.metrics??{},k))continue;
     metrics[k]=v??null;
   }
-  const expired=row.expiresMotionMs!==undefined?row.expiresMotionMs<=scope.motionMs:row.expiresAt===null||row.expiresAt<=scope.worldMs;
+  const staticReview=domain==='transport'&&row.source==='original-apricot-static-pair-review';
+  const expired=staticReview&&row.expiresAt===null&&row.expiresMotionMs===undefined?false:row.expiresMotionMs!==undefined?row.expiresMotionMs<=scope.motionMs:row.expiresAt===null||row.expiresAt<=scope.worldMs;
   let state=expired?'unknown':row.availability,reason=expired?'expired-or-unbounded':key(row.reason)?row.reason:null;
   let order;
   if(row.fulfillment!==undefined||row.orderLines!==undefined){
@@ -71,12 +72,18 @@ function normalized(row,domain,scope) {
    if(state==='available')state='unknown';
    reason=routeStatus==='station-access-only'?'b-intercity-station-walks-only':'original-intercity-source-unverified';
   }
+  if(row.source==='original-player-paid-waiting-choice-v1'&&domain==='transport'){for(const k of ['durationMs','transfers','walkingMetres'])metrics[k]=null;routeStatus=metrics.staticRouteMetres>0?'static-only':'unverified'}
+  if(staticReview){
+   state='unknown';for(const k of ['totalCost','durationMs','transfers','walkingMetres','rideMetres'])metrics[k]=null;
+   if(routeStatus!=='static-only'||!(metrics.staticRouteMetres>0)){routeStatus='unverified';metrics.staticRouteMetres=null}
+   if(!['original-active-wait-no-current-offer','original-alternative-static-pair-no-offer','original-alternative-platform-unverified'].includes(reason))reason=routeStatus==='static-only'?'original-alternative-static-pair-no-offer':'original-alternative-platform-unverified';
+  }
   let routeProof=null;
   const rp=row.routeProof,sha=x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x);
   if(['static-only','current-verified'].includes(routeStatus)&&rp&&['same-district-source','cross-district-source','same-district-graph'].includes(rp.kind)&&
     sha(rp.proofDigest)&&sha(rp.pathDigest)&&sha(rp.registryDigest)&&(rp.kind!=='same-district-graph'||nat(rp.hopCount)&&rp.hopCount>0&&nat(rp.crossBlockHops)&&rp.crossBlockHops<=rp.hopCount))
      routeProof={kind:rp.kind,proofDigest:rp.proofDigest,pathDigest:rp.pathDigest,registryDigest:rp.registryDigest,hopCount:rp.hopCount??null,crossBlockHops:rp.crossBlockHops??null};
-  const confirmationPolicy=row.source==='original-player-recruitment-packet-v1'?'review-only':row.source==='original-native-player-housing-v1'?'original-native-housing':null;
+  const confirmationPolicy=['original-player-recruitment-packet-v1','original-apricot-static-pair-review'].includes(row.source)?'review-only':row.source==='original-native-player-housing-v1'?'original-native-housing':row.source==='original-player-paid-waiting-choice-v1'?'original-paid-waiting':null;
   return {id:row.id,version:row.version,source:row.source,label:row.label,availability:state,...(confirmationPolicy?{confirmationPolicy}:{}),
     reason,
     updatedAt:row.updatedAt,expiresAt:row.expiresAt,...(row.expiresMotionMs!==undefined?{expiresMotionMs:row.expiresMotionMs}:{}),...(order??{}),...(routeStatus?{routeStatus}:{}),...(routeProof?{routeProof}:{}),...(stationSource?{stationSource}:{}),metrics};
@@ -159,7 +166,8 @@ export function createChoiceReader({readSnapshot,readCurrentOption},authority) {
     const projected=projectScopedChoiceSnapshot({domain,scope,query,snapshot},authority);if(!projected.ok)return projected;
     const evaluated=evaluateScopedChoices({domain,rows:projected.rows,preferences,filters,mode,sortMetric,routeFilter,complete:projected.complete},authority);if(!evaluated.ok)return evaluated;
     const {sorted,sort,weights,unresolved,uncertainFilterCount,lowestTotalCost,routeCoverage,noCurrentRoute}=evaluated;
-    const scopeReason=domain==='housing'&&['original-housing-existing-title','original-housing-existing-lease','original-housing-role-blocked','original-housing-no-current-native-quotes','original-housing-no-native-listing-in-district'].includes(snapshot.scopeReason)?snapshot.scopeReason:null;
+    const safeScopeReasons={housing:['original-housing-existing-title','original-housing-existing-lease','original-housing-role-blocked','original-housing-no-current-native-quotes','original-housing-no-native-listing-in-district'],transport:['original-active-wait-only','original-active-wait-no-current-offer','original-current-trip-protected','original-no-waiting-intent']};
+    const scopeReason=safeScopeReasons[domain]?.includes(snapshot.scopeReason)?snapshot.scopeReason:null;
     const stamp=await hash([domain,scope,query,snapshot.version,snapshot.complete===true,weights,Object.entries(filters).sort(),mode,sortMetric,routeFilter,sorted,unresolved]);
     if(signal?.aborted)return deny('query-cancelled');
     const offset=cursor===null?0:cursor?.stamp===stamp&&nat(cursor.offset)&&cursor.offset<sorted.length?cursor.offset:null;

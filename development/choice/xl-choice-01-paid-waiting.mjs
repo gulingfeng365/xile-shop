@@ -28,12 +28,13 @@ export async function readPaidWaitingChoice({request,env,owner,scope,offerId,sur
   if(!run||run.to!==waiting.to||!Number.isFinite(run.leg?.length)||run.leg.length<=0)return null;
   // The original offer, waiting foot and active tariff are queried exactly
   // rather than trusting a client price or issuing a replacement offer.
-  const row=await env.XILE_DB.prepare(`SELECT o.id,o.rate_id,o.route,o.sequence,o.expires,o.revision,r.amount,r.line
+  const row=await env.XILE_DB.prepare(`SELECT o.id,o.rate_id,o.route,o.sequence,o.expires,o.revision,r.amount,r.line,buyer.deposit AS buyerDeposit,buyer.frozen AS buyerFrozen
     FROM bus_wait_offer o JOIN bus_active_rate r USING(rate_id)
     JOIN world63_bus_motion m ON m.uid=o.uid AND m.cid=o.cid AND m.generation=o.generation AND m.world_epoch=o.epoch
       AND m.receipt=o.foot AND m.seq=o.sequence AND m.revision=o.revision AND m.lease IS NULL
     JOIN world63_bus_wait w ON w.receipt=m.receipt AND w.route=o.route
     JOIN bank_accounts b ON b.user_id=r.payee AND b.frozen=0
+    JOIN bank_accounts buyer ON buyer.user_id=o.uid
     WHERE o.id=? AND o.uid=? AND o.cid=? AND o.generation=? AND o.epoch=? AND o.route=? AND o.sequence=?
       AND o.revision=? AND o.issued<=? AND o.expires>? AND r.approved_at<=? AND r.payee<>o.uid
       AND EXISTS(SELECT 1 FROM society_world WHERE singleton=1 AND version=?)`)
@@ -49,9 +50,10 @@ export async function readPaidWaitingChoice({request,env,owner,scope,offerId,sur
   const full=live&&load.boardingGate==='full'&&load.boardableSeatCount===0;
   const current=await readPaidChoiceScope({request,env,regionId:scope.regionId},authority);
   if(!same(scope,current))return null;
+  const buyerKnown=nat(row.buyerDeposit)&&[0,1].includes(row.buyerFrozen),buyerAble=buyerKnown&&row.buyerFrozen===0&&row.buyerDeposit>=row.amount;
   return {id:'paid-bus:'+waiting.route,version:await digest([row.id,row.rate_id,row.route,row.sequence,row.amount,row.revision]),source:'original-paid-bus-wait-offer',
    label:surveyedTable.line.name+' · '+waiting.from+' → '+waiting.to+'（单段）',scope,updatedAt:scope.worldMs,expiresAt:null,expiresMotionMs:row.expires,
-   availability:space?'available':full?'unavailable':'unknown',reason:space?'paid-waiting-quote':full?'paid-waiting-full':'paid-waiting-frame-unknown',
+   availability:buyerKnown&&!buyerAble?'unavailable':!buyerKnown?'unknown':space?'available':full?'unavailable':'unknown',reason:buyerKnown&&!buyerAble?'paid-waiting-buyer-budget-unavailable':!buyerKnown?'paid-waiting-buyer-budget-unverified':space?'paid-waiting-quote':full?'paid-waiting-full':'paid-waiting-frame-unknown',
    metrics:{totalCost:row.amount,rideMetres:run.leg.length/metre}};
  }catch{return null}
 }

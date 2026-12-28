@@ -151,7 +151,7 @@ export function mountChoicePanel(root,dependencies){
    actions.append(button('重新核验价格与资格',()=>controller.validate(),{disabled:disabled(s)||o.availability!=='available',key:'validate'}));
    actions.append(button('确认并交给原业务入口',()=>controller.confirm(),{disabled:disabled(s)||!s.canConfirm||s.confirmed,key:'confirm'}));selection.append(actions);
    if(!s.canConfirm)selection.append(el('small','未知、未核验、预览或结果不明时不会提交任何交易。'));
-   if(s.uncertainOutcome&&s.canRecoverReceipt)selection.append(button(s.nativeReceiptRecovery?'仅查询原租购回执（不重提）':'仅查询原订单回执（不重提）',()=>controller.recoverExactReceipt(),{disabled:s.busy,key:'recover-receipt'}));
+   if(s.uncertainOutcome&&s.canRecoverReceipt)selection.append(button(s.nativeReceiptRecovery?'仅查询原租购回执（不重提）':s.paidReceiptRecovery?'仅查询原车票回执（不重提）':'仅查询原订单回执（不重提）',()=>controller.recoverExactReceipt(),{disabled:s.busy,key:'recover-receipt'}));
   }else selection.append(el('p','先手动选择一个候选。推荐不会自动购买、申请、签约或出发。'));
   const history=el('section',null,{'aria-label':'收藏及上次选择'});history.append(el('h3','收藏和上次选择'));
   if(s.last)history.append(button('重新检索上次选择 '+(counterMode?counterName(s.last.query):s.last.query)+(s.last.focusRegionId?' · '+s.last.focusRegionId:''),()=>controller.revisit(s.last),{disabled:disabled(s),key:'revisit'}));
