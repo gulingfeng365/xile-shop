@@ -35,7 +35,7 @@ async function returnState(home,scope){
  let previous={phase:'landing',position:[landing.x,landing.y],worldMs:landing.world_ms};
  const seen=new Set();
  for(const step of journey.steps){
-  const transitions={landing:['street'],street:['street','door'],door:['inside'],inside:[]};
+  const transitions={landing:['street'],street:['street','door'],door:['lobby','inside'],lobby:['floor'],floor:['floor','inside'],inside:[]};
   requireProof(transitions[previous.phase].includes(step.phase)&&key(step.receiptId)&&!seen.has(step.receiptId)&&
    nat(step.worldMs)&&step.worldMs>previous.worldMs&&step.worldMs<=worldMs&&
    same(step.from,previous.position)&&position(step.position)&&
