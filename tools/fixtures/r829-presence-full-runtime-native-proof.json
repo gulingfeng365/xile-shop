@@ -1,0 +1,105 @@
+{
+  "scope": "exact-full-default-export-http-native-sqlite-isolated-v1",
+  "release": "R829",
+  "actualVersion": "661c2274-19ae-4721-b5b0-0e11055a42cb",
+  "main": {
+    "before": "cdff8c7fca2911eb3649af20a6c34879955958f945dee2f53181a18c3489eff0",
+    "after": "ec7fe308e00c0db24911633b22aa0a0959cfc5f6a8e494701301f26035d92d0a",
+    "staticImport": "c5d0eb63efa8ae00e8451dd1acd2f9d1dba18ae4f23368fa9af2dbfb858084cd"
+  },
+  "runtime": "Node 24.24.0 vm.SourceTextModule; original full default export and original static import, original auth, preflight, writer; native node:sqlite isolated D1 facade, no lazy imports attempted",
+  "actualCases": [
+    [
+      "original independent head race",
+      503,
+      2,
+      1,
+      0
+    ],
+    [
+      "candidate recoverable head race",
+      200,
+      3,
+      1,
+      1
+    ],
+    [
+      "original ordinary",
+      200,
+      2,
+      0,
+      1
+    ],
+    [
+      "candidate ordinary",
+      200,
+      2,
+      0,
+      1
+    ],
+    [
+      "candidate second head advances",
+      503,
+      3,
+      2,
+      0
+    ],
+    [
+      "candidate still behind",
+      503,
+      3,
+      1,
+      0
+    ],
+    [
+      "candidate second paused",
+      200,
+      3,
+      1,
+      0
+    ],
+    [
+      "candidate second malformed clock",
+      503,
+      3,
+      1,
+      0
+    ],
+    [
+      "candidate missing 756th firm",
+      503,
+      1,
+      0,
+      0
+    ],
+    [
+      "candidate invalid auth",
+      401,
+      0,
+      0,
+      0
+    ],
+    [
+      "candidate invalid origin",
+      403,
+      0,
+      0,
+      0
+    ],
+    [
+      "candidate invalid room",
+      409,
+      2,
+      0,
+      0
+    ]
+  ],
+  "columns": [
+    "scenario",
+    "HTTP",
+    "clockRequests",
+    "independentHeadCommits",
+    "presenceRows"
+  ],
+  "checks": "all 12 assertions passed. Actual original writer produced outfit and onlineSince caught-up clock. All bank deposits remained 100. Society receipts equal initial receipt + independent head commits. Separate hash-check transfer of both exact gzip modules; no production traffic, DDL, data writes, or deployment."
+}
