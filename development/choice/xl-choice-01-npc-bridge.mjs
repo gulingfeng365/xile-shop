@@ -11,7 +11,7 @@ const hash=async v=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-25
 const valid=e=>key(e?.eventId)&&key(e.actorKey)&&domains.has(e.domain)&&triggers.has(e.trigger)&&key(e.epochId)&&nat(e.worldVersion)&&nat(e.worldMs)&&nat(e.revision)&&e.revision>0;
 const match=(e,p)=>['eventId','actorKey','domain','trigger','epochId','worldVersion','worldMs','revision'].every(k=>e[k]===p?.[k]);
 const result=(e,status,extra={})=>({eventId:e.eventId,status,...extra,authorizesWrite:false,authorizesEmployment:false,authorizesDebit:false});
-export async function reviewNpcChoiceBatch(events,{readOwnedDecision,createAuthorizedReader}={},authority){
+export async function reviewNpcChoiceBatch(events,{readOwnedDecision,createAuthorizedReader,signal}={},authority){
  if(authority!==npcChoiceReviewAuthority||typeof readOwnedDecision!=='function'||typeof createAuthorizedReader!=='function'||
     !Array.isArray(events)||events.length>32||events.some(e=>!valid(e))||
     new Set(events.map(e=>e.eventId)).size!==events.length||
@@ -19,8 +19,10 @@ export async function reviewNpcChoiceBatch(events,{readOwnedDecision,createAutho
    return {ok:false,code:'invalid-or-uncoalesced-bounded-owner-batch',outcomes:[],writes:0};
  const outcomes=[];
  for(const e of events){
+  if(signal?.aborted){outcomes.push(result(e,'owner-review-cancelled'));continue}
   try{
-   const p=await readOwnedDecision(e);
+   const p=await readOwnedDecision(e,{signal});
+   if(signal?.aborted){outcomes.push(result(e,'owner-review-cancelled'));continue}
    if(!match(e,p)||p.ownerVerified!==true||p.roleKind!=='npc'||!key(p.ownerReceipt)||!nat(p.processedRevision)||
       !nat(p.cooldownUntilWorldMs)||!key(p.regionId)||!key(p.query)||!p.preferences||!p.filters){
     outcomes.push(result(e,'unverified-owner-state'));continue;
@@ -29,10 +31,12 @@ export async function reviewNpcChoiceBatch(events,{readOwnedDecision,createAutho
    if(p.cooldownUntilWorldMs>e.worldMs){outcomes.push(result(e,'cooldown-active'));continue}
    if(p.needActive!==true){outcomes.push(result(e,'no-verified-active-need'));continue}
    // The owner supplies a reader bound to this NPC; never cache personal options.
-   const r=await createAuthorizedReader(p);
+   const r=await createAuthorizedReader(p,{signal});
+   if(signal?.aborted){outcomes.push(result(e,'owner-review-cancelled'));continue}
    if(typeof r?.search!=='function'){outcomes.push(result(e,'source-unavailable'));continue}
    const scope={epochId:e.epochId,worldVersion:e.worldVersion,worldMs:e.worldMs,regionId:p.regionId,...(key(p.actorScope)?{actorScope:p.actorScope}:{})};
-   const s=await r.search({domain:e.domain,scope,query:p.query,preferences:p.preferences,filters:p.filters,limit:100},choiceReadAuthority);
+   const s=await r.search({domain:e.domain,scope,query:p.query,preferences:p.preferences,filters:p.filters,limit:100,signal},choiceReadAuthority);
+   if(signal?.aborted){outcomes.push(result(e,'owner-review-cancelled'));continue}
    // A bounded exact scope, not arbitrary first page. Never manufacture a
    // choice when source cannot certify complete or the best is unknown.
    if(s?.ok!==true||s.complete!==true||s.nextCursor!==null||s.uncertainFilterCount>0){outcomes.push(result(e,'incomplete-bounded-candidate-scope'));continue}
@@ -45,22 +49,23 @@ export async function reviewNpcChoiceBatch(events,{readOwnedDecision,createAutho
    const selected=keyed[0].o;
    // Recheck the unchanged event/need checkpoint and do not propose on a
    // concurrent owner decision, cooldown, preference or region change.
-   const current=await readOwnedDecision(e);
+   const current=await readOwnedDecision(e,{signal});
+   if(signal?.aborted){outcomes.push(result(e,'owner-review-cancelled'));continue}
    if(!match(e,current)||current.ownerVerified!==true||current.ownerReceipt!==p.ownerReceipt||
       JSON.stringify(current)!==JSON.stringify(p)){
     outcomes.push(result(e,'owner-state-changed'));continue;
    }
    outcomes.push(result(e,'proposal-only',{optionId:selected.id,optionVersion:selected.version,ownerReceipt:p.ownerReceipt,
       proposedEventRevision:e.revision,requiresOriginalOwnerConfirmation:true}));
-  }catch{outcomes.push(result(e,'owner-source-unavailable'))}
+  }catch{outcomes.push(result(e,signal?.aborted?'owner-review-cancelled':'owner-source-unavailable'))}
  }
- return {ok:true,outcomes,writes:0,notEventAcknowledgement:true};
+ return {ok:true,outcomes:signal?.aborted?events.map(e=>result(e,'owner-review-cancelled')):outcomes,writes:0,notEventAcknowledgement:true};
 }
 
 // The existing event owner can hand over a short burst of repeated change
 // notifications. Collapse exact duplicates and superseded revisions before
 // any owner/candidate reads; no durable queue, time tick or acknowledgement.
-export async function reviewCoalescedNpcChoiceBatch(events,dependencies,authority){
+export function coalesceNpcChoiceEvents(events,authority){
  const deny=code=>({ok:false,code,outcomes:[],writes:0,notEventAcknowledgement:true});
  if(authority!==npcChoiceReviewAuthority||!Array.isArray(events)||events.length<1||events.length>1024||events.some(e=>!valid(e)))return deny('invalid-bounded-owner-event-burst');
  const byEvent=new Map(),byActor=new Map();
@@ -83,6 +88,9 @@ export async function reviewCoalescedNpcChoiceBatch(events,dependencies,authorit
   selected.push(sorted.at(-1));
  }
  selected.sort((a,b)=>a.eventId<b.eventId?-1:a.eventId>b.eventId?1:0);
- const result=await reviewNpcChoiceBatch(selected,dependencies,authority);
- return {...result,inputEventCount:events.length,distinctEventCount:byEvent.size,coalescedActorDomainCount:selected.length,supersededOrDuplicateCount:events.length-selected.length};
+ return {ok:true,selected,inputEventCount:events.length,distinctEventCount:byEvent.size,coalescedActorDomainCount:selected.length,supersededOrDuplicateCount:events.length-selected.length};
+}
+export async function reviewCoalescedNpcChoiceBatch(events,dependencies,authority){
+ const packed=coalesceNpcChoiceEvents(events,authority);if(!packed.ok)return packed;
+ const {selected,...counts}=packed,result=await reviewNpcChoiceBatch(selected,dependencies,authority);return {...counts,...result};
 }

@@ -19,8 +19,9 @@ const setup=original.slice(0,original.indexOf(anchor)).replace(/from ['"](\.\/[^
  '\nexport {adapter,init,oldOrdinal,oldPlain,seedFixtureMember,scope,worldVersion,epochId,epochAt,read,U,create};';
 const F=await import('data:text/javascript;base64,'+Buffer.from(setup).toString('base64'));
 const hash=x=>createHash('sha256').update(x).digest('hex');
-const firms=[7,6,8],roles=[0,1,2];
-export async function fixture(t,{alternateMember=false,jobDurations=null,npcEvent=false}={}){
+const roles=[0,1,2];
+export async function fixture(t,{alternateMember=false,jobDurations=null,npcEvent=false,jobFirms=[7,6,8],extraNpcMember=false}={}){
+ const firms=jobFirms;assert(firms.length===3&&new Set(firms).size===3);
  const raw=new DatabaseSync(':memory:'),db=F.adapter(raw);t.after(()=>raw.close());
  // Original first-batch admission only; no complement activation/production.
  await F.init(db,true);
@@ -28,7 +29,7 @@ export async function fixture(t,{alternateMember=false,jobDurations=null,npcEven
  if(alternateMember)await F.seedFixtureMember(db,ordinal,'isolated-alternate-npc');
  const member=await F.read(db,{...F.scope,ordinal},F.U);
  assert(member.materialized);
- if(npcEvent){
+ const seedEvent=ordinal=>{
   // Explicit synthetic existing-POP event row in the original schema.
   // The real POP read validates the latest revision/hash; this fixture does
   // not access or modify any national identity source or production event.
@@ -36,7 +37,9 @@ export async function fixture(t,{alternateMember=false,jobDurations=null,npcEven
   const eventId='fixture-original-pop-event-'+ordinal,at=F.epochAt+1000;
   raw.prepare('INSERT INTO society_pop_events VALUES(?,?,?,?,?,?,?)').run(F.epochId,F.epochAt,ordinal,eventId,2,current.state_hash,at);
   raw.prepare('UPDATE society_pop_members SET revision=2,last_world_ms=?,last_request=? WHERE epoch_id=? AND epoch_at=? AND ordinal=?').run(at,eventId,F.epochId,F.epochAt,ordinal);
- }
+ };
+ if(npcEvent)seedEvent(ordinal);
+ let extraQ=null;if(extraNpcMember){assert(npcEvent&&!alternateMember);await F.seedFixtureMember(db,F.oldPlain,'isolated-extra-npc-no-home');const other=await F.read(db,{...F.scope,ordinal:F.oldPlain},F.U);assert(other.materialized);seedEvent(other.ordinal);extraQ={...F.scope,ordinal:other.ordinal,cid:other.registeredCid,generation:1,populationReference:other.populationReference,worldVersion:F.worldVersion,worldMs:F.epochAt+1000}}
  const now=F.epochAt+1000,world=F.create(now),scope={epochId:F.epochId,worldVersion:F.worldVersion,worldMs:now,regionId:'fixture-city-0'};
  raw.exec(readFileSync(new URL('../society/world63-formal-job-choice-candidate.sql',import.meta.url),'utf8'));
  // Exact independent synthetic domain receipt fixture table from original
@@ -97,5 +100,5 @@ export async function fixture(t,{alternateMember=false,jobDurations=null,npcEven
  const receipts=()=>raw.prepare('SELECT outcome,wage_quote,request_id FROM world63_formal_job_choice_receipts ORDER BY rowid').all();
  const currentOccupation=async()=> (await F.read(db,{...F.scope,ordinal},F.U)).current.occupation;
  const cash=()=>firms.map(f=>JSON.parse(raw.prepare("SELECT body FROM society_entities WHERE kind='firms' AND entity_id=?").get(String(f)).body).cash);
- return {c,db,raw,rows,scope,attempts,readers,changeProof,occupied,receipts,currentOccupation,cash,setBeforeSubmit:f=>{beforeSubmit=f}};
+ return {c,db,raw,rows,scope,extraQ,attempts,readers,changeProof,occupied,receipts,currentOccupation,cash,setBeforeSubmit:f=>{beforeSubmit=f}};
 }

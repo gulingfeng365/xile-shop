@@ -19,3 +19,10 @@ export async function readCurrentNpcPopEvent(db,x){
     member.current?.lifeState!=='active'||member.overlayRevision!==x.memberRevision||!npcNat(member.current.age)||member.current.age<18||member.current.age>130)return null;
  return member;
 }
+
+// Cooperatively prevent subsequent original SQL calls on a cancelled route.
+// In-flight external reads may settle; the caller suppresses their result.
+export function npcAbortableReadDb(db,signal){
+ if(!signal)return db;
+ return new Proxy(db,{get(target,key){const value=Reflect.get(target,key,target);return typeof value==='function'?function(...args){if(signal.aborted)throw Error('original owner read cancelled');return value.apply(target,args)}:value}});
+}
