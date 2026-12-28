@@ -34,7 +34,7 @@
 <h3>公共建筑与楼层面积证据（原占地、原楼层未知、各owner候选分开）</h3>
 <button id="areaIndex">读取全国296区公开面积索引</button><p id="areaIndexMeta"></p><pre id="areaIndexDetail"></pre>
 <label>原公开building ID <input id="areaBuildingId" autocomplete="off" placeholder="仅当前区已有原建筑"></label><button id="areaUseSelected">采用图上选中原建筑</button><button id="areaSummary">读取原建筑面积参考摘要</button>
-<p id="areaSummaryMeta"></p><pre id="areaVariantRows"></pre>
+<p id="areaSummaryMeta"></p><div id="areaComparisonCards" aria-label="独立互斥候选面积参考"></div><pre id="areaVariantRows"></pre>
 <label>按需原owner参考楼层 <select id="areaFloor" disabled></select></label><button id="areaReadFloor" disabled>读取所选楼面摘要与公共外廓</button>
 <p id="areaFloorMeta"></p><svg id="areaFloorGraph" role="group" aria-label="公开候选楼面外廓与空洞，不含房间" viewBox="0 0 1 1"></svg>
 <pre id="areaFloorDetail"></pre>

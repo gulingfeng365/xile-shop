@@ -40,7 +40,9 @@ test('actual C35 roof hole/setback + D school complete candidate-only references
  const da=readDistrictArchive(fs.readFileSync(fixture.dDistrict,'utf8'),districtDigest);assert.ok(da);
  const plan=da.plans.find(p=>p.id===dId);assert.ok(plan);assert.equal(plan.existingPlateFloorPlans.length,0);
  const sourceBundle=id=>({building:archive.readObject({...pin,kind:'building',id}),entrance:archive.readObject({...pin,kind:'public-entrance',id})});
- const cb=adaptCOriginalRoofPublicArea({proof:c,...sourceBundle(cId),verifyOwnerProof:x=>same(x,c)});
+ const cVerifier=fixture.cVerifier?(await import(fixture.cVerifier)).verifyPublicRoofFloorProof:null;
+ if(cVerifier)assert.equal(cVerifier(c,c.proofDigest),true);
+ const cb=adaptCOriginalRoofPublicArea({proof:c,...sourceBundle(cId),verifyOwnerProof:x=>same(x,c)&&(!cVerifier||cVerifier(x,c.proofDigest))});
  const dp={ownerCommit:'65f1579ae5b2addbfc5ae16e099cdc49ab55e9fd',sourceRevision:manifest.sourceRevision,archiveDigest:dManifestDigest,ownerDistrictDigest:districtDigest,ownerBuildingDigest:hash(plan),scope:'national-district-candidate-archive'};
  const dArgs={plan,sourcePin:dp,...sourceBundle(dId),verifyOwnerPlan:(p,q)=>same(p,plan)&&same(q,dp),validateFloorGeometry};
  // Original D owner declares these two exact unplaced programme reference

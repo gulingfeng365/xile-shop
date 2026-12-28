@@ -15,17 +15,23 @@ function makeBundle({owner,sourcePin,building,districtId,entrance,sourceFootprin
    fail('Owner public area projection original identity mismatch');
  const floorMap=new Map();
  const summaries=variants.map(v=>{
-   const floorRefs=v.floors.map(f=>{
-     const body={schema:'owner-public-floor-area-reference-v1',owner,buildingId:building.id,variantId:v.variantId,floorId:f.floorId,ordinal:f.ordinal,sourcePin,
+   const ref=(f,candidateBuildingId=null)=>{
+     const body={schema:'owner-public-floor-area-reference-v1',owner,buildingId:building.id,variantId:v.variantId,floorId:f.floorId,
+       ...(candidateBuildingId?{candidateBuildingId}:{}),ordinal:f.ordinal,sourcePin,
        geometry:f.geometry,metrics:fill(f.metrics),actualGrossM2:null,actualUsableM2:null,actualLandRights:null,actualAvailable:null,activationEligible:false};
-     const floor={...body,floorDigest:hash(body)};floorMap.set(v.variantId+'\0'+f.floorId,floor);
+     const floor={...body,floorDigest:hash(body)},key=v.variantId+'\0'+f.floorId;if(floorMap.has(key))fail('Duplicate owner floor reference');floorMap.set(key,floor);
      return {floorId:f.floorId,ordinal:f.ordinal,metrics:body.metrics,floorDigest:floor.floorDigest};
-   });
-   return {variantId:v.variantId,scope:v.scope,coverage:v.coverage,expectedFloorIds:v.expectedFloorIds,floorRefs};
+   };
+   if(v.buildings){
+     return {variantId:v.variantId,scope:v.scope,coverage:v.coverage,expectedBuildingIds:v.expectedBuildingIds,
+       buildings:v.buildings.map(b=>({candidateBuildingId:b.candidateBuildingId,localGroundRectM:b.localGroundRectM,roofReference:b.roofReference,coverage:b.coverage,
+         expectedFloorIds:b.expectedFloorIds,floorRefs:b.floors.map(f=>ref(f,b.candidateBuildingId))})),campusReference:v.campusReference,mutuallyExclusive:true,linkedAlternative:v.linkedAlternative};
+   }
+   return {variantId:v.variantId,scope:v.scope,coverage:v.coverage,expectedFloorIds:v.expectedFloorIds,floorRefs:v.floors.map(f=>ref(f))};
  });
  const body={schema:'owner-public-building-area-reference-v1',owner,buildingId:building.id,districtId,sourcePin,sourceRecordDigest:building.recordDigest,sourceEntranceRecordDigest:entrance.recordDigest,
    sourceFootprint,originalDoor,variants:summaries,actualGrossM2:null,actualUsableM2:null,actualLandRights:null,actualAvailable:null,activationEligible:false};
- return Object.freeze({summary:{...body,evidenceDigest:hash(body)},readFloor(q){const f=floorMap.get(q.variantId+'\0'+q.floorId);return f&&f.floorDigest===q.expectedFloorDigest?structuredClone(f):null}});
+ return Object.freeze({summary:{...body,evidenceDigest:hash(body)},readFloor(q){const f=floorMap.get(q.variantId+'\0'+q.floorId);return f&&f.floorDigest===q.expectedFloorDigest&&f.candidateBuildingId===q.candidateBuildingId?structuredClone(f):null}});
 }
 // C original C35 source proof deliberately exposes old floor classification
 // and upper bound only, never old apartment/room IDs or actual area.
@@ -81,4 +87,60 @@ export function adaptDOriginalPublicArea({plan,sourcePin,building,entrance,verif
  }
  return makeBundle({owner:'D',sourcePin,building,entrance,districtId:plan.sourceDistrictId,sourceFootprint:rectangle(plan.sourceFootprintRectWorld,'world-units'),
    originalDoor:plan.originalMarkerWorld,variants});
+}
+
+// D low-rise/stacked references reuse exact owner archive geometry and
+// building/level IDs. They are mutually exclusive alternatives of ONE stable
+// original source building, not extra public registered facilities.
+export function adaptDOriginalCampusPublicArea({candidate,sourcePin,manifestDigest,building,entrance,verifyOwnerCampus,validateFloorGeometry,verifyOwnerReferenceCoverage=()=>false,lowRiseArchiveDigest=null}={}){
+ const {digest,...body}=candidate??{},stacked=candidate?.alternativeMode==='stacked-by-original-function-floor';
+ if(!candidate||candidate.scope!=='unplaced-multi-building-campus-design-v1'||sourcePin?.scope!=='national-district-candidate-archive'||
+    sourcePin.ownerBuildingDigest!==digest||hash(body)!==digest||sourcePin.sourceRevision!==candidate.sourceRevision||candidate.boundaryManifestDigest!==manifestDigest||
+    candidate.sourceBuildingId!==building?.id||candidate.sourceContext?.originalBuildingId!==building.id||
+    candidate.placement!==null||candidate.actualLandRights!==null||candidate.actualRoadCapacity!==null||candidate.actualOperatingCapacity!==null||
+    candidate.constructionEligible!==false||candidate.formalWriteAuthorized!==false||
+    stacked&&(candidate.mutuallyExclusiveWithLowRise!==true||candidate.lowRiseComparison?.alternativesMutuallyExclusive!==true||!sha(lowRiseArchiveDigest))||!stacked&&lowRiseArchiveDigest!==null||!Array.isArray(candidate.buildings)||!candidate.buildings.length||
+    typeof verifyOwnerCampus!=='function'||verifyOwnerCampus(candidate,sourcePin,{lowRiseArchiveDigest})!==true||typeof validateFloorGeometry!=='function'||typeof verifyOwnerReferenceCoverage!=='function')
+    fail('Unverified D original campus public area reference');
+ const variantId=stacked?'unplaced-stacked-campus-reference':'unplaced-low-rise-campus-reference',scope=stacked?'unplaced-stacked-campus':'unplaced-low-rise-campus';
+ const complete=verifyOwnerReferenceCoverage({candidate,sourcePin,variantId,buildingIds:candidate.buildings.map(b=>b.candidateBuildingId),
+   floorIds:candidate.buildings.map(b=>b.levelPlans.map(f=>f.candidateFloorId))})===true;
+ const buildings=candidate.buildings.map(b=>{
+   if(b.actualPlacement!==null||b.actualVerticalRouteVerified!==null||!Array.isArray(b.localFootprintM)||b.localFootprintM.length!==4||
+      !Array.isArray(b.levelPlans)||!b.levelPlans.length||stacked&&!b.stackReference||!stacked&&b.stackReference)fail('Unverified original D candidate block reference');
+   let roofReference=null;
+   if(stacked){
+     const r=b.stackReference.roofReference,vertical=b.stackReference.verticalCoreReference;
+     if(!r||r.notAnAdditionalStorey!==true||r.actualRoofStructure!==null||r.actualRoofAccess!==null||r.actualRoofEquipment!==null||
+        !vertical||vertical.actualVerticalRouteVerified!==null||!Array.isArray(vertical.reserveByLevel)||vertical.reserveByLevel.length!==b.levelPlans.length||
+        !Array.isArray(b.stackReference.levelAreaReference)||b.stackReference.levelAreaReference.length!==b.levelPlans.length)
+       fail('D roof/core reference must remain separate and actual unknown');
+     roofReference={localRoofRectM:[...r.localRoofPlateM],areaM2:r.roofPlateM2,notAdditionalFloor:true,actualRoofStructure:null,actualRoofAccess:null,actualRoofEquipment:null};
+   }
+   const floors=b.levelPlans.map(f=>{
+     if(!validateFloorGeometry(f)||!f.candidateFloorId||!near(f.widthM,b.localFootprintM[2])||!near(f.depthM,b.localFootprintM[3])||f.projectedEntryWorld!==null)fail('D exact candidate campus floor plate mismatch');
+     const geometry=rectangle([0,0,f.widthM,f.depthM],'local-metres'),area=measurePublicFloorOutline(geometry);
+     if(!near(area.grossM2,f.grossM2))fail('D candidate campus floor geometry mismatch');
+     const core=f.verticalLink?.reservedRect;
+     if(stacked){
+       const ref=b.stackReference.levelAreaReference.find(x=>x.level===f.level),v=b.stackReference.verticalCoreReference.reserveByLevel.find(x=>x.level===f.level);
+       if(!ref||!near(ref.grossM2,f.grossM2)||!near(ref.functionalM2,f.roomM2)||!near(ref.equipmentM2,f.equipmentM2)||!near(ref.commonM2,f.commonM2)||
+         !v||!core||!same(v.localCoreRectM,core)||!near(v.coreReserveM2,core.w*core.h)||v.actualInstalledStairs!==null||v.actualLift!==null||v.actualServiceShaft!==null)fail('D stacked owner floor/core reference mismatch');
+     }
+     return {floorId:f.candidateFloorId,ordinal:f.level,geometry,metrics:{grossM2:f.grossM2,exteriorM2:f.grossM2,voidM2:0,functionalRoomM2:f.roomM2,equipmentM2:f.equipmentM2,commonM2:f.commonM2,
+       trafficSubsetM2:f.corridor?f.corridor.w*f.corridor.h:null,verticalCoreSubsetM2:core?core.w*core.h:null}};
+   });
+   return {candidateBuildingId:b.candidateBuildingId,localGroundRectM:[...b.localFootprintM],roofReference,coverage:complete?'complete-candidate-reference':'partial-candidate-reference',
+     expectedFloorIds:complete?floors.map(f=>f.floorId):null,floors};
+ });
+ const lc=candidate.lowRiseComparison;
+ const linkedAlternative=stacked?{scope:'unplaced-low-rise-campus',ownerArchiveDigest:lowRiseArchiveDigest,ownerBuildingDigest:lc.lowRiseCandidateDigest,grossM2:lc.lowRiseCandidateGrossM2,
+   buildingGroundM2:lc.lowRiseBuildingGroundM2,envelopeM2:lc.lowRiseCampusEnvelopeM2,grossDeltaM2:lc.candidateGrossDeltaM2,buildingGroundDeltaM2:lc.buildingGroundDeltaM2,envelopeDeltaM2:lc.campusEnvelopeDeltaM2}:null;
+ const c=candidate.campusCandidate,ref={localEnvelopeRectM:[...candidate.localCampusRectangleM],envelopeM2:c.campusEnvelopeM2,buildingGroundM2:c.buildingGroundM2,
+   internalAccessM2:c.internalAccessM2,unallocatedLocalReserveM2:c.unallocatedLocalReserveM2,candidateGrossM2:c.buildingGrossM2,candidateFunctionalM2:c.functionalM2,
+   candidateEquipmentM2:c.equipmentReserveM2,candidateCommonM2:c.buildingCommonM2};
+ return makeBundle({owner:'D',sourcePin,building,entrance,districtId:candidate.sourceDistrictId,
+   sourceFootprint:rectangle(candidate.sourceContext.originalFootprintRectWorld,'world-units'),originalDoor:candidate.sourceContext.originalDoorWorld,
+   variants:[{variantId,scope,coverage:complete?'complete-candidate-reference':'partial-candidate-reference',expectedBuildingIds:complete?buildings.map(b=>b.candidateBuildingId):null,
+     buildings,campusReference:ref,mutuallyExclusive:true,linkedAlternative}]});
 }

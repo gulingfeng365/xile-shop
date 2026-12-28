@@ -215,17 +215,17 @@ function scaleSpatial(ratio){if(!spatialCurrentBox)throw Error('先读取原区�
 click('spatialZoomIn',async()=>scaleSpatial(.5));click('spatialZoomOut',async()=>scaleSpatial(2));
 
 const areaNumber=n=>n===null||n===undefined?'未知':n.toFixed(3)+'㎡';
-const variantLabels={'original-floor-classification':'原楼层分类（实际未核）','existing-envelope-reference':'原外廓内候选参照','unplaced-alternative':'未放置功能候选','unplaced-roof-addition':'未放置屋顶增层参考'};
+const variantLabels={'original-floor-classification':'原楼层分类（实际未核）','existing-envelope-reference':'原外廓内候选参照','unplaced-alternative':'未放置功能候选','unplaced-roof-addition':'未放置屋顶增层参考','unplaced-low-rise-campus':'未放置低层综合体候选','unplaced-stacked-campus':'未放置叠层综合体候选'};
 const metricLabels={grossM2:'楼面参考',exteriorM2:'外廓面积',voidM2:'空洞',privateEnvelopeM2:'私有外框参考',privateClearM2:'私有净参考',functionalRoomM2:'功能房参考',commonM2:'公共面积参考',equipmentM2:'设备面积参考',trafficSubsetM2:'交通子集（不另加）',verticalCoreSubsetM2:'垂直交通子集（不另加）',unassignedM2:'未分配',rectangleUpperBoundM2:'原矩形上界（非实测）'};
 function clearAreaFloor(){ $('areaFloorMeta').textContent='';$('areaFloorDetail').textContent='';$('areaFloorGraph').replaceChildren();$('areaFloorGraph').setAttribute('viewBox','0 0 1 1')}
 function clearAreaReview(resetInput=false){
  areaSummaryView=null;areaChoices=[];areaIndexView=null;fill('areaFloor',[]);$('areaFloor').disabled=true;$('areaReadFloor').disabled=true;
- $('areaSummaryMeta').textContent='';$('areaVariantRows').textContent='';$('areaIndexMeta').textContent='';$('areaIndexDetail').textContent='';clearAreaFloor();
+ $('areaSummaryMeta').textContent='';$('areaVariantRows').textContent='';$('areaComparisonCards').replaceChildren();$('areaIndexMeta').textContent='';$('areaIndexDetail').textContent='';clearAreaFloor();
  if(resetInput)$('areaBuildingId').value='';
 }
 function clearAreaBuilding(){
  areaSummaryView=null;areaChoices=[];fill('areaFloor',[]);$('areaFloor').disabled=true;$('areaReadFloor').disabled=true;
- $('areaSummaryMeta').textContent='';$('areaVariantRows').textContent='';clearAreaFloor();
+ $('areaSummaryMeta').textContent='';$('areaVariantRows').textContent='';$('areaComparisonCards').replaceChildren();clearAreaFloor();
 }
 $('areaBuildingId').addEventListener('input',clearAreaBuilding);
 $('areaFloor').addEventListener('change',clearAreaFloor);
@@ -246,10 +246,23 @@ click('areaSummary',async()=>{
    const rows=[];
    for(const o of v.owners)for(const a of o.variants){
      const g=a.referenceTotals.grossM2,n=a.referenceTotals.privateClearM2,f=a.referenceTotals.functionalRoomM2;
+     if(a.scope!=='original-floor-classification'&&(g.completeCandidateReferenceTotalM2!==null||a.campusReference)){
+       const card=document.createElement('article');card.className='area-reference-card';card.dataset.areaVariant=a.variantId;
+       const title=document.createElement('h4');title.textContent=o.owner+' / '+(variantLabels[a.scope]??a.scope);card.appendChild(title);
+       const item=text=>{const p=document.createElement('p');p.textContent=text;card.appendChild(p)};
+       item('候选完整参考楼面 '+areaNumber(g.completeCandidateReferenceTotalM2));
+       item('功能房参考 '+areaNumber(f.completeCandidateReferenceTotalM2)+'；参考层 '+a.floorRefs.length);
+       if(a.campusReference){item('局部建筑占地 '+areaNumber(a.campusReference.buildingGroundM2));item('局部综合体外廓 '+areaNumber(a.campusReference.envelopeM2));item(a.buildings.length+' 候选栋；仅屋顶参考，不另算楼层。');if(a.pairedReferenceDelta)item('与精确原低层参考：楼面差 '+areaNumber(a.pairedReferenceDelta.grossM2)+'；建筑占地差 '+areaNumber(a.pairedReferenceDelta.buildingGroundM2)+'；外廓差 '+areaNumber(a.pairedReferenceDelta.envelopeM2))}
+       item('不同候选不相加；实际可用未知。');$('areaComparisonCards').appendChild(card);
+     }
      rows.push(o.owner+' / '+(variantLabels[a.scope]??a.scope)+'；已提供 '+a.floorRefs.length+' 层 / '+(a.expectedFloorCount??'未知')+'；'+
        '候选完整引用楼面 '+areaNumber(g.completeCandidateReferenceTotalM2)+'；已供楼面小计 '+areaNumber(g.suppliedSubtotalM2)+
        '；私有净参考 '+areaNumber(n.completeCandidateReferenceTotalM2)+'；功能房参考 '+areaNumber(f.completeCandidateReferenceTotalM2));
-     for(const r of a.floorRefs)areaChoices.push({owner:o.owner,variantId:a.variantId,floorId:r.floorId,floorDigest:r.floorDigest,label:o.owner+' / '+(variantLabels[a.scope]??a.scope)+' / '+r.floorId});
+     if(a.campusReference){
+       const c=a.campusReference;rows.push('仅局部候选地面：建筑占地 '+areaNumber(c.buildingGroundM2)+'；综合体外廓 '+areaNumber(c.envelopeM2)+'；内部通道 '+areaNumber(c.internalAccessM2)+'；未分配 '+areaNumber(c.unallocatedLocalReserveM2)+'；不同方案互斥，不与楼面相加。');
+       for(const b of a.buildings)rows.push('  候选栋 '+b.candidateBuildingId+'；局部占地 '+areaNumber(b.groundReferenceM2)+'；参考层 '+b.floorRefs.length+'；屋顶参考 '+areaNumber(b.roofReference?.areaM2)+'（不计新增楼层，实际可用未知）');
+     }
+     for(const r of a.floorRefs)areaChoices.push({owner:o.owner,variantId:a.variantId,floorId:r.floorId,floorDigest:r.floorDigest,label:o.owner+' / '+(variantLabels[a.scope]??a.scope)+' / '+(r.candidateBuildingId?r.candidateBuildingId+' / ':'')+r.floorId});
    }
    $('areaVariantRows').textContent=rows.join('\n');
    fill('areaFloor',areaChoices.map((r,i)=>({value:String(i),label:r.label})));$('areaFloor').disabled=!areaChoices.length;$('areaReadFloor').disabled=!areaChoices.length;
@@ -261,7 +274,7 @@ click('areaReadFloor',async()=>{
  try{
    const result=await command('buildingAreaFloor',{buildingId:v.buildingId,owner:r.owner,variantId:r.variantId,floorId:r.floorId,expectedFloorDigest:r.floorDigest,expectedSummaryDigest:v.summaryDigest});
    if(areaSummaryView!==v||areaChoices[Number($('areaFloor').value)]!==r)throw Error('原楼层选择已变');
-   $('areaFloorMeta').textContent=result.owner+' / '+result.floorId+'；'+(variantLabels[result.variantScope]??result.variantScope)+'；实际可用面积、权益未知。\n'+
+   $('areaFloorMeta').textContent=result.owner+' / '+(result.candidateBuildingId?result.candidateBuildingId+' / ':'')+result.floorId+'；'+(variantLabels[result.variantScope]??result.variantScope)+'；实际可用面积、权益未知。\n'+
      Object.entries(metricLabels).map(([k,label])=>label+' '+areaNumber(result.metrics[k])).join('；');
    if(result.publicGrossOutline){const g=result.publicGrossOutline,[a,b,c,d]=geoExtent(g),span=Math.max(c-a,d-b,0.001),pad=span*.08,el=$('areaFloorGraph');
      el.setAttribute('viewBox',[a-pad,b-pad,c-a+2*pad,d-b+2*pad].join(' '));el.appendChild(makeShape(g,'area-floor-outline',span*.005))}
