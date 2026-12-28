@@ -2056,7 +2056,7 @@ function joinWalk(e){
  stop();clearInput();walkingMarch=e.id;tell('随队步行中，移动摇杆或按方向键可自行走动。')
 }
 let stride,exerting=false,wasMoving=false,sprintedThisFrame=false,frameSprintSeconds=0,footPaceThisFrame=0;
-import {streetInput,steerStreet,streetMotion,createStreetTransmission,transmissionPreference,saveTransmissionPreference} from './city2d-steering.js?v=w63-r310-auto-transmission-v1';
+import {streetInput,steerStreet,streetMotion,createStreetTransmission,transmissionPreference,saveTransmissionPreference,laneStepWithinDistance} from './city2d-steering.js?v=w63-r310-auto-transmission-v1-r838-lane-distance-r838-safe-three-v1';
 function streetInstruction(node,events,motion){
  const shared=world63OwnerPlay||world63ReadOnly;
  if(motion===undefined)motion=shared?society?.trafficTime():transportTime();
@@ -2065,6 +2065,8 @@ function streetInstruction(node,events,motion){
  return instruction(node,calendar,dutyOrders,events,motion)
 }
 function update(dt){
+  // A new frame without lawful street control is not a held brake input.
+  streetControlBrake=false;
   if(motionModalActive())return;
   if(footRoutePaused()||silverRide||coastRide)return;
   if(bridgeRide){walkBridge(dt);return}
@@ -2179,6 +2181,7 @@ function update(dt){
     }
     const moving=control?control.strength>0:a||b;
     const braking=heldBrake||control?.brake;
+    streetControlBrake=Boolean(braking);
     if(world63OwnerPlay&&drivingRegistered&&recovered?.recoveryDeparturePending===true){throttle=0;if(moving&&!braking&&!waterCommandPending)void submitVehicleWater('departRecovered',{x:Math.round(x),y:Math.round(y),angle:bodyYaw});return}
     if(world63OwnerPlay&&drivingRegistered&&(waterCommandPending||currentWetVehicle())){
      const wet=currentWetVehicle();throttle=0;
@@ -2234,8 +2237,10 @@ function update(dt){
     for(let left=motion.distance;left>0;left-=4){
       const len=Math.min(left,4),road=world.at(x,y);
       const stepX=direction*len*Math.cos(heading),stepY=direction*len*Math.sin(heading);
-      const [dx,dy]=!world63OwnerPlay||driveSurface(road,x,y)==='paved'
-       ?followLane(road,x-road.x,y-road.y,stepX,stepY):[stepX,stepY];
+      const [dx,dy]=world63OwnerPlay
+       ?driveSurface(road,x,y)==='paved'?laneStepWithinDistance(stepX,stepY,
+        (a,b)=>followLane(road,x-road.x,y-road.y,a,b)):[stepX,stepY]
+       :followLane(road,x-road.x,y-road.y,stepX,stepY);
       const nx=x+dx,ny=y+dy;
       const hullAngle=world63OwnerPlay?heading+laneYaw:heading;
       if(ruralTerrain&&!ruralHullReady(nx,ny,hullAngle)){throttle=0;break}
@@ -3820,7 +3825,7 @@ function leverInput(v){
  return true
 }
 function release(){leverChoice='';stickPointer=null;stick=[0,0];stickEl.firstElementChild.style.transform=''}
-function clearInput(){brakePointer=null;cab?.stop();gear?.release();release();down.clear()}
+function clearInput(){brakePointer=null;streetControlBrake=false;cab?.stop();gear?.release();release();down.clear()}
 function joystick(e){
   if(stickPointer!==e.pointerId)return;
   stickViewport.sync();
@@ -5683,6 +5688,7 @@ function rally(t){
 }
 
 var brakePointer=null;
+var streetControlBrake=false;
 let operating=false,reverse=false,lamp=0,wheelRoll=0,brakeUntil=0,honkUntil=0,hornSound;
 const transmissionStorage=(()=>{try{return window.localStorage}catch{return null}})();
 const streetTransmission=createStreetTransmission();
@@ -5701,11 +5707,11 @@ if(transmissionButton)transmissionButton.onclick=()=>{
  if(!car||!world63OwnerPlay)return;
  transmissionMode=transmissionMode==='auto'?'manual':'auto';
  saveTransmissionPreference(transmissionStorage,transmissionMode);
- streetTransmission.reset();syncTransmissionMode();
+ streetTransmission.reset();streetControlBrake=false;syncTransmissionMode();
  tell(transmissionMode==='auto'?'已切换自动挡；停车后按行驶方向自动换向，空格只刹车。':'已切换手动挡；使用 R 或挡位按钮换向。')
 };
-addEventListener('blur',()=>streetTransmission.reset());
-document.addEventListener('visibilitychange',()=>streetTransmission.reset());
+addEventListener('blur',()=>{streetTransmission.reset();streetControlBrake=false});
+document.addEventListener('visibilitychange',()=>{streetTransmission.reset();streetControlBrake=false});
 syncTransmissionMode();
 function operate(enabled){
  if(enabled&&(throttle>1||parking||inTunnel(world.at(x,y),x,y,heading))){tell('到地面靠边停稳后再操作设备。');return}
@@ -5718,7 +5724,7 @@ function toggleReverse(){
  if(!car)return;
  if((roadTrip?.speed??throttle)>1){tell('请先刹停再换挡。');return}
  if(roadTrip){roadTrip.speed=0;roadTrip.cruise=false}
- streetTransmission.reset();resetRamp();throttle=0;reverse=!reverse;
+ streetTransmission.reset();streetControlBrake=false;resetRamp();throttle=0;reverse=!reverse;
  $('reverse').setAttribute('aria-pressed',String(reverse));
  $('reverse').textContent=reverse?'前进挡':'倒挡';
  tell(reverse?'已挂倒挡，方向键控制车头方向。':'已挂前进挡。')
@@ -5726,7 +5732,10 @@ function toggleReverse(){
 function currentVehicleLights(t,below=false,road=world.at(x,y)){
  const h=hour();
  const roadBrake=roadTrip&&(stick[1]+Number(down.has('ArrowDown')||down.has('KeyS'))-Number(down.has('ArrowUp')||down.has('KeyW'))>.26);
- return vehicleLights(lamp,{driving:car,reverse,brake:roadBrake||brakePointer!==null||(world63OwnerPlay&&down.has('KeyS'))||down.has('Space')||t<brakeUntil,
+ // On automatic street gears S may demand traction in R, while W or
+ // the opposite joystick direction may demand braking. Use the same
+ // frame decision that actually fed streetMotion; highway stays legacy.
+ return vehicleLights(lamp,{driving:car,reverse,brake:roadBrake||brakePointer!==null||(world63OwnerPlay&&(roadTrip?down.has('KeyS'):streetControlBrake))||down.has('Space')||t<brakeUntil,
   dark:below||(h!==null&&(h>=18||h<7))||Boolean(weather[road.place?.area?.city??road.place?.city]?.active)});
 }
 function cycleLamp(){
@@ -5787,12 +5796,19 @@ async function submitVehicleWater(op,to){
  const from={x:Math.round(x),y:Math.round(y),angle:bodyYaw};
  waterCommandPending=true;throttle=0;
  try{
-  await online.refresh();
+  const refreshed=await online.refresh();
   if(!car||drivingRegistered!==key||society?.visualReturnScope()!==scope)return false;
+  if(op==='stop'&&!refreshed){tell('涉水状态未刷新，请保留当前车辆后重试。');return false}
   const result=await society.compete({type:'vehicleWater',op,plate:title.plate,purchased:title.purchased,revision:title.waterIncident?.revision??0,from,to,scope});
   if(!result?.me){tell(result?.error||'涉水记录未确认，请刷新核对');return false}
-  const q=result.me.caravan?.waterIncident;
+  const returned=result.me.caravan,q=returned?.waterIncident;
   if(!q||drivingRegistered!==key||society?.visualReturnScope()!==scope)return false;
+  // The existing server stop action advances exactly one incident revision
+  // and acknowledges a stalled vehicle with the same registered title.
+  if(op==='stop'&&(returned.plate!==title.plate||returned.purchased!==title.purchased||
+    q.stage!=='stalled'||!Number.isSafeInteger(title.waterIncident?.revision)||q.revision!==title.waterIncident.revision+1)){
+   tell('涉水停机回执未确认，请保留当前车辆后刷新重试。');return false
+  }
   if(op!=='stop'){x=q.pose.x;y=q.pose.y;heading=bodyYaw=q.pose.angle;laneYaw=0;wheelTurn=0;garage.distance+=Math.hypot(x-from.x,y-from.y)}
   if(op==='departRecovered'&&result.me.caravan?.vehicleParking?.status==='driving'&&!specialPermit(garage.selected)){
    registeredParkingReady=key;await online.refresh()
@@ -6567,7 +6583,14 @@ function setCar(on,direction=0,revoked=false,confirmed=false){
  const normalExit=!on&&car&&confirmed&&world63OwnerPlay&&society?.tradeSnapshot()?.me?.caravan?.vehicleParking?.status==='parked'&&drivingRegistered&&!String(drivingRegistered).startsWith('combat:')?
   pickupDoorPoint({x,y,heading:bodyYaw},x,y,pickupGuard()):null;
  if(on&&world63OwnerPlay&&wet){tell('登记车辆涉水熄火，不能继续驾驶；请到干岸申请救援。');return}
- if(!on&&car&&wet?.stage==='wading'&&!revoked&&!confirmed&&!waterCommandPending){void submitVehicleWater('stop').finally(()=>{if(car)setCar(false,0,false,true)});return}
+ if(!on&&car&&wet?.stage==='wading'&&!revoked&&!confirmed&&!waterCommandPending){
+  const key=drivingRegistered,scope=society?.visualReturnScope();
+  if(!scope||!key)return;
+  void submitVehicleWater('stop').then(ok=>{
+   if(ok&&car&&drivingRegistered===key&&society?.visualReturnScope()===scope)setCar(false,0,false,true);
+  },()=>{if(car&&drivingRegistered===key&&society?.visualReturnScope()===scope)tell('涉水停机操作未确认，请重试。')});
+  return
+ }
  if(waterCommandPending&&!on&&!revoked&&!confirmed)return;
  let wetExit=null;
  if(!on&&car&&world63OwnerPlay&&wet){
@@ -6693,7 +6716,7 @@ function setCar(on,direction=0,revoked=false,confirmed=false){
     }
   }
   saveBook();destinations();
-  streetTransmission.reset();resetRamp();bodyYaw=heading;reverse=false;wheelTurn=0;$('dashboard').hidden=!on;drivingDashboard?.driving(on);
+  streetTransmission.reset();streetControlBrake=false;resetRamp();bodyYaw=heading;reverse=false;wheelTurn=0;$('dashboard').hidden=!on;drivingDashboard?.driving(on);
   $('reverse').textContent='倒挡';$('reverse').setAttribute('aria-pressed','false');
   $('speedometer').textContent='D　0 km/h';
   const style=cars[garage.selected][4];
