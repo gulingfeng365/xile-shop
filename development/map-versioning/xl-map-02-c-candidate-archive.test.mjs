@@ -9,6 +9,8 @@ import {collectResidentialSurveyRecords} from './xl-map-02-c-national-source.mjs
 import {compareDoubleBankPlacement} from './xl-map-02-c-double-bank.mjs';
 import {reviewResidentialOwnerPlacement} from './xl-map-02-c-placement.mjs';
 import {createResidentialCandidateArchive,readDistrictCandidateArchive,candidateCapacityRows,groupCompactBuildingCandidates} from './xl-map-02-c-candidate-archive.mjs';
+import {surveyCandidateNavigation} from './xl-map-02-c-candidate-navigation.mjs';
+import {publicResidentialBuildingDirectory} from './xl-map-02-c-public-directory.mjs';
 const read=p=>JSON.parse(readFileSync(new URL('../../design/world/'+p,import.meta.url)));
 const regions=read('regions.json'),designRows=JSON.parse(readFileSync(new URL('../society/world63-pop-district-settlement-candidate.json',import.meta.url)));
 async function optional(path){try{return await import(path)}catch(e){if(e.code==='ERR_MODULE_NOT_FOUND'&&String(e.message).includes('xl-map-02-'))return null;throw e;}}
@@ -22,6 +24,13 @@ test('source archive groups original exterior and aligned vertical reserve, dist
  if(A&&AM)options.boundaryLocator=A.createCandidateBoundaryLocator(AM.createMapManifest({regions,boundaries:read('administrative-boundaries.geojson'),spatialIndex:read('spatial-index.json'),ruralIndex:ruralDistrictShards,revision:sourcePins.mapRevision}));
  const archive=createResidentialCandidateArchive(map,regions,records,options);
  assert.equal(archive.districts.length,296);assert.equal(archive.manifest.mayActivate,false);
+ const publicDirectory=publicResidentialBuildingDirectory(map,records);
+ assert.equal(publicDirectory.rows.length+publicDirectory.unverified.length,records.length);
+ assert.equal(new Set(publicDirectory.rows.map(r=>r.id)).size,publicDirectory.rows.length);
+ assert.ok(publicDirectory.rows.every(r=>r.id.startsWith('road-')&&!Object.hasOwn(r,'legacyRoomKeys')&&!Object.hasOwn(r,'floors')&&!r.activationEligible));
+ const nav=surveyCandidateNavigation(archive,records),navStats=nav.districts.reduce((a,d)=>({sourceBuildings:a.sourceBuildings+d.sourceBuildings,graphBuildings:a.graphBuildings+d.candidateGraphBuildings,noCandidateBuildings:a.noCandidateBuildings+d.noCandidateBuildings,entryBuildings:a.entryBuildings+d.candidateOnlyEntryBuildings,reachableRoomDoors:a.reachableRoomDoors+d.candidateReachableRoomDoors,zeroObservedConflictRoomDoors:a.zeroObservedConflictRoomDoors+d.candidateReachableRoomDoorsZeroObservedConflict,adjacentLinks:a.adjacentLinks+d.candidateAdjacencyLinks,unverifiedSourceFloors:a.unverifiedSourceFloors+d.unverifiedSourceFloors}),{sourceBuildings:0,graphBuildings:0,noCandidateBuildings:0,entryBuildings:0,reachableRoomDoors:0,zeroObservedConflictRoomDoors:0,adjacentLinks:0,unverifiedSourceFloors:0});
+ assert.equal(navStats.sourceBuildings,records.length);assert.equal(navStats.sourceBuildings,navStats.graphBuildings+navStats.noCandidateBuildings);
+ assert.ok(navStats.reachableRoomDoors>0);assert.equal(nav.actualArrivalVerified,null);
  const rows=candidateCapacityRows(archive),totals=rows.reduce((a,d)=>({floors:a.floors+d.reviewOnlyCandidateFloors,rooms:a.rooms+d.candidateOldAddressCount,beds:a.beds+d.candidateBedPlaces,conflict:a.conflict+d.conflictFloors,zero:a.zero+d.zeroObservedConflictFloors,buildings:a.buildings+d.consistentBuildings,inconsistent:a.inconsistent+d.inconsistentBuildings}),{floors:0,rooms:0,beds:0,conflict:0,zero:0,buildings:0,inconsistent:0});
  assert.ok(totals.floors>0);assert.equal(totals.rooms,totals.beds);assert.equal(totals.floors,totals.conflict+totals.zero);assert.ok(rows.every(d=>d.actualAvailable===null));
  for(const d of archive.districts)for(const g of d.data.buildings){
@@ -49,5 +58,5 @@ test('source archive groups original exterior and aligned vertical reserve, dist
   assert.equal(groupCompactBuildingCandidates(source,broken).status,'no-common-envelope-or-core');
   if(process.env.XL_MAP_C_DISTRICT_ARCHIVE_PATH)writeFileSync(process.env.XL_MAP_C_DISTRICT_ARCHIVE_PATH,JSON.stringify(readback,null,2));
  }
- console.log(JSON.stringify({sourcePins,archiveDigest:archive.manifest.digest,...totals,actualAvailable:null,witness:g?{door:g.door,floors:g.floors.map(f=>f.floor),core:g.commonCoreWorld,allDwellingFloorsCandidate:g.allDwellingFloorsCandidate,unreviewedDwellingFloors:g.unreviewedDwellingFloors,candidateRect:g.candidateRect}:null}));
+ console.log(JSON.stringify({sourcePins,archiveDigest:archive.manifest.digest,...totals,publicDirectory:{mapped:publicDirectory.rows.length,unverified:publicDirectory.unverified.length},navStats,actualAvailable:null,witness:g?{door:g.door,floors:g.floors.map(f=>f.floor),core:g.commonCoreWorld,allDwellingFloorsCandidate:g.allDwellingFloorsCandidate,unreviewedDwellingFloors:g.unreviewedDwellingFloors,candidateRect:g.candidateRect}:null}));
 });
