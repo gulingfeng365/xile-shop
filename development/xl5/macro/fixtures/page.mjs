@@ -47,7 +47,7 @@ export function comparisonFixture(){
     payroll.offices!==network.officeDigest||payroll.attendance!==posted.digest||
     payroll.total.gross!==posted.total.debited||payroll.total.net!==posted.total.net||
     payroll.total.charges!==posted.total.charges)throw Error('bank evidence mismatch');
-  const banks=network.banks.map(({id,name,tier,branches,source})=>[id,name,tier,branches,source]);
+  const banks=network.banks.map(({id,name,tier,branches,source,serviceNames})=>[id,name,tier,branches,source,serviceNames??null]);
   const view=({id,workers,gross,charges,net})=>[id,workers,gross,charges,net];
   const banking={banks,regions:[['YD','全国',network.totals.reduce((s,r)=>s+r.branches,0),
     view({...payroll.total,id:'YD'}),payroll.banks.map(view)]]};

@@ -103,9 +103,14 @@ for(const [width,height] of [[1280,800],[390,844]])test('R849 authenticated econ
     assert.equal(await panel.getByLabel('银行地区').locator('option').count(),64);
     assert.match(await panel.innerText(),/12,531,590/);
     assert.match(await panel.innerText(),/7,488 个候选网点/);
+    assert.equal(await panel.getByLabel('银行名称').locator('option').count(),9);
+    assert.match(await panel.innerText(),/全国性商业银行 9 家 · 州银行 6 家/);
+    await pick('银行名称','xile-commercial');
+    assert.match(await panel.innerText(),/喜乐商业银行/);
+    assert.match(await panel.innerText(),/候选机构，未开通代发/);
     await pick('银行名称','wangxian');
     assert.match(await panel.innerText(),/忘羡银行/);
-    assert.match(await panel.innerText(),/2,400,659/);
+    assert.match(await panel.innerText(),/909,469/);
     assert.match(await panel.innerText(),/未开通代发/);
     await capture('banks');
     await pick('银行地区','YD-XL-03');
@@ -113,6 +118,7 @@ for(const [width,height] of [[1280,800],[390,844]])test('R849 authenticated econ
     assert.match(await panel.innerText(),/松泽银行/);
     await pick('银行类型','state');
     assert.match(await panel.innerText(),/喜乐州银行/);
+    assert.match(await panel.innerText(),/喜乐州、镜湖州/);
     await pick('银行类型','cooperative');
     assert.equal(await panel.getByLabel('银行名称').locator('option').count(),5);
     assert.match(await panel.innerText(),/合作银行/);

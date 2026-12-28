@@ -3,8 +3,18 @@
 const brands=[
   ['yuandan','原耽银行','existing-account'],
   ['wangxian','忘羡银行','directory-only'],
-  ['xueyang','薛洋银行','directory-only']
+  ['xueyang','薛洋银行','directory-only'],
+  ['xile-commercial','喜乐商业银行','candidate'],
+  ['federal-industry','联邦工商银行','candidate'],
+  ['federal-agriculture','联邦农业银行','candidate'],
+  ['minfeng','民丰银行','candidate'],
+  ['changxin','长信银行','candidate'],
+  ['wanjia','万家储蓄银行','candidate']
 ];
+// Pairs minimize total centre-to-centre distance on the R849 map.
+// The larger state supplies the proposed name, not an ownership right.
+const servicePairs=[['YD-XL','YD-JH'],['YD-HT','YD-YL'],['YD-QL','YD-YJ'],
+  ['YD-JC','YD-FY'],['YD-CG','YD-BC'],['YD-XL2','YD-SY']];
 export const directoryPin='fdecacaf9b149b3110b6e381967dc321d7d016ba';
 const validate=(ok,msg)=>{if(!ok)throw Error('xl5_macro_bank: '+msg)};
 const tiers=['national','state','city','cooperative'];
@@ -29,7 +39,17 @@ export function bankNetwork({territories,directory,markets,establishment}){
     byId.set(id,bank);banks.push(bank);return bank;
   }
   const nationwide=brands.map(([id,name,source])=>record(id,name,'national','YD',source));
-  for(const s of states)record('state/'+s.id,s.name+'银行','state',s.id);
+  const regional=new Map();
+  for(const [home,second] of servicePairs){
+    const s=regions.get(home);
+    validate(s?.tier==='state'&&regions.get(second)?.tier==='state'&&home!==second&&
+      !regional.has(home)&&!regional.has(second),'invalid state pair');
+    const bank=record('state/'+home,s.name+'银行','state',home);
+    bank.serviceStates=[home,second];
+    bank.serviceNames=bank.serviceStates.map(code=>regions.get(code).name);
+    regional.set(home,bank);regional.set(second,bank);
+  }
+  validate(regional.size===states.length,'incomplete state coverage');
   for(const c of cities){
     validate(regions.get(c.parentId)?.tier==='state','city parent');
     record('city/'+c.id,cityName(c)+'银行','city',c.id);
@@ -55,7 +75,9 @@ export function bankNetwork({territories,directory,markets,establishment}){
   const cityRows=[];
   function assign(office,bank,city){
     const area=bank.scope;
-    validate(!seen.has(office.id)&&[office.district,city.id,city.parentId,'YD'].includes(area),'office coverage');
+    const covered=bank.tier==='state'?bank.serviceStates.includes(city.parentId):
+      [office.district,city.id,'YD'].includes(area);
+    validate(!seen.has(office.id)&&covered,'office coverage');
     seen.add(office.id);
     const label=regions.get(office.district).name;
     const branch={...office,city:city.id,state:city.parentId,bank:bank.id,
@@ -65,7 +87,7 @@ export function bankNetwork({territories,directory,markets,establishment}){
   }
   for(const c of cities){
     const start=offices.length;
-    const local=byId.get('city/'+c.id),state=byId.get('state/'+c.parentId);
+    const local=byId.get('city/'+c.id),state=regional.get(c.parentId);
     const open=[];
     for(const d of districts.filter(r=>r.parentId===c.id)){
       const list=byDistrict.get(d.id);
@@ -79,10 +101,14 @@ export function bankNetwork({territories,directory,markets,establishment}){
     open.sort((a,b)=>b.branch.positions-a.branch.positions||ascending(a.branch,b.branch));
     const anchors=[local,nationwide[0],state,nationwide[1],nationwide[2]];
     validate(open.length>=3,'insufficient city coverage');
-    // Proposed service mix after the anchors. No assumption of market share.
-    const mix=[...nationwide,local,state,nationwide[0],local,nationwide[1],state,null];
+    // Keep all city and cooperative assignments. Every ten remaining
+    // sites now include six national locations and one regional location.
+    // Rotate through all nine brands before repeating a brand in the city.
+    let brand=3;
     for(const [i,{branch,coop}] of open.entries()){
-      const bank=i<anchors.length?anchors[i]:mix[(i-anchors.length)%mix.length]??coop;
+      const seat=(i-anchors.length)%10;
+      const bank=i<anchors.length?anchors[i]:seat===3||seat===6?local:
+        seat===4?state:seat===9?coop:nationwide[brand++%nationwide.length];
       assign(branch,bank,c);
     }
     const list=offices.slice(start);

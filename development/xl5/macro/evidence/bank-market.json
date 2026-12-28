@@ -14,9 +14,9 @@
       "tier": "national",
       "scope": "YD",
       "source": "existing-account",
-      "branches": 1463,
-      "staff": 41550,
-      "positions": 44673
+      "branches": 508,
+      "staff": 16740,
+      "positions": 18008
     },
     {
       "id": "wangxian",
@@ -24,9 +24,9 @@
       "tier": "national",
       "scope": "YD",
       "source": "directory-only",
-      "branches": 1445,
-      "staff": 38924,
-      "positions": 41839
+      "branches": 502,
+      "staff": 14829,
+      "positions": 15950
     },
     {
       "id": "xueyang",
@@ -34,89 +34,69 @@
       "tier": "national",
       "scope": "YD",
       "source": "directory-only",
-      "branches": 768,
-      "staff": 22460,
-      "positions": 24173
+      "branches": 499,
+      "staff": 14480,
+      "positions": 15571
     },
     {
-      "id": "state/YD-BC",
-      "name": "北辰州银行",
-      "tier": "state",
-      "scope": "YD-BC",
+      "id": "xile-commercial",
+      "name": "喜乐商业银行",
+      "tier": "national",
+      "scope": "YD",
       "source": "candidate",
-      "branches": 45,
-      "staff": 1147,
-      "positions": 1227
+      "branches": 488,
+      "staff": 13533,
+      "positions": 14544
     },
     {
-      "id": "state/YD-CG",
-      "name": "晨港州银行",
-      "tier": "state",
-      "scope": "YD-CG",
+      "id": "federal-industry",
+      "name": "联邦工商银行",
+      "tier": "national",
+      "scope": "YD",
       "source": "candidate",
-      "branches": 164,
-      "staff": 4438,
-      "positions": 4767
+      "branches": 485,
+      "staff": 13072,
+      "positions": 14044
     },
     {
-      "id": "state/YD-FY",
-      "name": "枫原州银行",
-      "tier": "state",
-      "scope": "YD-FY",
+      "id": "federal-agriculture",
+      "name": "联邦农业银行",
+      "tier": "national",
+      "scope": "YD",
       "source": "candidate",
-      "branches": 79,
-      "staff": 2038,
-      "positions": 2192
+      "branches": 481,
+      "staff": 12348,
+      "positions": 13296
     },
     {
-      "id": "state/YD-HT",
-      "name": "海棠州银行",
-      "tier": "state",
-      "scope": "YD-HT",
+      "id": "minfeng",
+      "name": "民丰银行",
+      "tier": "national",
+      "scope": "YD",
       "source": "candidate",
-      "branches": 175,
-      "staff": 4565,
-      "positions": 4899
+      "branches": 467,
+      "staff": 11277,
+      "positions": 12121
     },
     {
-      "id": "state/YD-JC",
-      "name": "霁川州银行",
-      "tier": "state",
-      "scope": "YD-JC",
+      "id": "changxin",
+      "name": "长信银行",
+      "tier": "national",
+      "scope": "YD",
       "source": "candidate",
-      "branches": 114,
-      "staff": 2828,
-      "positions": 3045
+      "branches": 458,
+      "staff": 11023,
+      "positions": 11845
     },
     {
-      "id": "state/YD-JH",
-      "name": "镜湖州银行",
-      "tier": "state",
-      "scope": "YD-JH",
+      "id": "wanjia",
+      "name": "万家储蓄银行",
+      "tier": "national",
+      "scope": "YD",
       "source": "candidate",
-      "branches": 118,
-      "staff": 3092,
-      "positions": 3314
-    },
-    {
-      "id": "state/YD-QL",
-      "name": "青岚州银行",
-      "tier": "state",
-      "scope": "YD-QL",
-      "source": "candidate",
-      "branches": 87,
-      "staff": 2224,
-      "positions": 2390
-    },
-    {
-      "id": "state/YD-SY",
-      "name": "松野州银行",
-      "tier": "state",
-      "scope": "YD-SY",
-      "source": "candidate",
-      "branches": 60,
-      "staff": 1491,
-      "positions": 1603
+      "branches": 455,
+      "staff": 10644,
+      "positions": 11448
     },
     {
       "id": "state/YD-XL",
@@ -124,9 +104,89 @@
       "tier": "state",
       "scope": "YD-XL",
       "source": "candidate",
-      "branches": 366,
-      "staff": 10145,
-      "positions": 10910
+      "branches": 251,
+      "staff": 7358,
+      "positions": 7901,
+      "serviceStates": [
+        "YD-XL",
+        "YD-JH"
+      ],
+      "serviceNames": [
+        "喜乐州",
+        "镜湖州"
+      ]
+    },
+    {
+      "id": "state/YD-HT",
+      "name": "海棠州银行",
+      "tier": "state",
+      "scope": "YD-HT",
+      "source": "candidate",
+      "branches": 128,
+      "staff": 3711,
+      "positions": 3982,
+      "serviceStates": [
+        "YD-HT",
+        "YD-YL"
+      ],
+      "serviceNames": [
+        "海棠州",
+        "云岭州"
+      ]
+    },
+    {
+      "id": "state/YD-QL",
+      "name": "青岚州银行",
+      "tier": "state",
+      "scope": "YD-QL",
+      "source": "candidate",
+      "branches": 89,
+      "staff": 2581,
+      "positions": 2777,
+      "serviceStates": [
+        "YD-QL",
+        "YD-YJ"
+      ],
+      "serviceNames": [
+        "青岚州",
+        "远岬州"
+      ]
+    },
+    {
+      "id": "state/YD-JC",
+      "name": "霁川州银行",
+      "tier": "state",
+      "scope": "YD-JC",
+      "source": "candidate",
+      "branches": 104,
+      "staff": 3111,
+      "positions": 3346,
+      "serviceStates": [
+        "YD-JC",
+        "YD-FY"
+      ],
+      "serviceNames": [
+        "霁川州",
+        "枫原州"
+      ]
+    },
+    {
+      "id": "state/YD-CG",
+      "name": "晨港州银行",
+      "tier": "state",
+      "scope": "YD-CG",
+      "source": "candidate",
+      "branches": 111,
+      "staff": 3378,
+      "positions": 3629,
+      "serviceStates": [
+        "YD-CG",
+        "YD-BC"
+      ],
+      "serviceNames": [
+        "晨港州",
+        "北辰州"
+      ]
     },
     {
       "id": "state/YD-XL2",
@@ -134,29 +194,17 @@
       "tier": "state",
       "scope": "YD-XL2",
       "source": "candidate",
-      "branches": 68,
-      "staff": 1641,
-      "positions": 1764
-    },
-    {
-      "id": "state/YD-YJ",
-      "name": "远岬州银行",
-      "tier": "state",
-      "scope": "YD-YJ",
-      "source": "candidate",
-      "branches": 78,
-      "staff": 1951,
-      "positions": 2102
-    },
-    {
-      "id": "state/YD-YL",
-      "name": "云岭州银行",
-      "tier": "state",
-      "scope": "YD-YL",
-      "source": "candidate",
-      "branches": 67,
-      "staff": 1635,
-      "positions": 1757
+      "branches": 71,
+      "staff": 2044,
+      "positions": 2193,
+      "serviceStates": [
+        "YD-XL2",
+        "YD-SY"
+      ],
+      "serviceNames": [
+        "西陇州",
+        "松野州"
+      ]
     },
     {
       "id": "city/YD-BC-01",
@@ -3752,17 +3800,17 @@
   "totals": [
     {
       "tier": "national",
-      "banks": 3,
-      "branches": 3676,
-      "staff": 102934,
-      "positions": 110685
+      "banks": 9,
+      "branches": 4343,
+      "staff": 117946,
+      "positions": 126827
     },
     {
       "tier": "state",
-      "banks": 12,
-      "branches": 1421,
-      "staff": 37195,
-      "positions": 39970
+      "banks": 6,
+      "branches": 754,
+      "staff": 22183,
+      "positions": 23828
     },
     {
       "tier": "city",
@@ -3788,7 +3836,7 @@
       "branches": 177,
       "staff": 4741,
       "positions": 5084,
-      "represented": 11
+      "represented": 17
     },
     {
       "id": "YD-BC-02",
@@ -3798,7 +3846,7 @@
       "branches": 33,
       "staff": 639,
       "positions": 686,
-      "represented": 10
+      "represented": 16
     },
     {
       "id": "YD-BC-03",
@@ -3808,7 +3856,7 @@
       "branches": 29,
       "staff": 558,
       "positions": 601,
-      "represented": 10
+      "represented": 16
     },
     {
       "id": "YD-BC-04",
@@ -3828,7 +3876,7 @@
       "branches": 480,
       "staff": 13527,
       "positions": 14545,
-      "represented": 11
+      "represented": 17
     },
     {
       "id": "YD-CG-02",
@@ -3838,7 +3886,7 @@
       "branches": 137,
       "staff": 3600,
       "positions": 3871,
-      "represented": 10
+      "represented": 16
     },
     {
       "id": "YD-CG-03",
@@ -3848,7 +3896,7 @@
       "branches": 114,
       "staff": 2874,
       "positions": 3094,
-      "represented": 10
+      "represented": 16
     },
     {
       "id": "YD-CG-04",
@@ -3858,7 +3906,7 @@
       "branches": 58,
       "staff": 1373,
       "positions": 1476,
-      "represented": 9
+      "represented": 15
     },
     {
       "id": "YD-CG-05",
@@ -3868,7 +3916,7 @@
       "branches": 46,
       "staff": 1104,
       "positions": 1188,
-      "represented": 9
+      "represented": 15
     },
     {
       "id": "YD-CG-06",
@@ -3878,7 +3926,7 @@
       "branches": 19,
       "staff": 407,
       "positions": 438,
-      "represented": 8
+      "represented": 14
     },
     {
       "id": "YD-FY-01",
@@ -3888,7 +3936,7 @@
       "branches": 236,
       "staff": 6397,
       "positions": 6880,
-      "represented": 11
+      "represented": 17
     },
     {
       "id": "YD-FY-02",
@@ -3898,7 +3946,7 @@
       "branches": 94,
       "staff": 2375,
       "positions": 2556,
-      "represented": 10
+      "represented": 16
     },
     {
       "id": "YD-FY-03",
@@ -3908,7 +3956,7 @@
       "branches": 48,
       "staff": 1068,
       "positions": 1146,
-      "represented": 10
+      "represented": 16
     },
     {
       "id": "YD-FY-04",
@@ -3918,7 +3966,7 @@
       "branches": 41,
       "staff": 904,
       "positions": 974,
-      "represented": 9
+      "represented": 15
     },
     {
       "id": "YD-FY-05",
@@ -3928,7 +3976,7 @@
       "branches": 12,
       "staff": 210,
       "positions": 228,
-      "represented": 9
+      "represented": 12
     },
     {
       "id": "YD-HT-01",
@@ -3938,7 +3986,7 @@
       "branches": 461,
       "staff": 12889,
       "positions": 13857,
-      "represented": 11
+      "represented": 17
     },
     {
       "id": "YD-HT-02",
@@ -3948,7 +3996,7 @@
       "branches": 216,
       "staff": 5921,
       "positions": 6361,
-      "represented": 10
+      "represented": 16
     },
     {
       "id": "YD-HT-03",
@@ -3958,7 +4006,7 @@
       "branches": 109,
       "staff": 2748,
       "positions": 2958,
-      "represented": 10
+      "represented": 16
     },
     {
       "id": "YD-HT-04",
@@ -3968,7 +4016,7 @@
       "branches": 60,
       "staff": 1413,
       "positions": 1520,
-      "represented": 9
+      "represented": 15
     },
     {
       "id": "YD-HT-05",
@@ -3978,7 +4026,7 @@
       "branches": 45,
       "staff": 1025,
       "positions": 1106,
-      "represented": 9
+      "represented": 15
     },
     {
       "id": "YD-HT-06",
@@ -3988,7 +4036,7 @@
       "branches": 15,
       "staff": 226,
       "positions": 241,
-      "represented": 8
+      "represented": 12
     },
     {
       "id": "YD-JC-01",
@@ -3998,7 +4046,7 @@
       "branches": 264,
       "staff": 7241,
       "positions": 7788,
-      "represented": 11
+      "represented": 17
     },
     {
       "id": "YD-JC-02",
@@ -4008,7 +4056,7 @@
       "branches": 131,
       "staff": 3465,
       "positions": 3721,
-      "represented": 10
+      "represented": 16
     },
     {
       "id": "YD-JC-03",
@@ -4018,7 +4066,7 @@
       "branches": 100,
       "staff": 2594,
       "positions": 2785,
-      "represented": 10
+      "represented": 16
     },
     {
       "id": "YD-JC-04",
@@ -4028,7 +4076,7 @@
       "branches": 50,
       "staff": 1153,
       "positions": 1238,
-      "represented": 9
+      "represented": 15
     },
     {
       "id": "YD-JC-05",
@@ -4038,7 +4086,7 @@
       "branches": 44,
       "staff": 970,
       "positions": 1055,
-      "represented": 9
+      "represented": 15
     },
     {
       "id": "YD-JC-06",
@@ -4048,7 +4096,7 @@
       "branches": 14,
       "staff": 202,
       "positions": 217,
-      "represented": 8
+      "represented": 12
     },
     {
       "id": "YD-JH-01",
@@ -4058,7 +4106,7 @@
       "branches": 410,
       "staff": 11533,
       "positions": 12393,
-      "represented": 11
+      "represented": 17
     },
     {
       "id": "YD-JH-02",
@@ -4068,7 +4116,7 @@
       "branches": 98,
       "staff": 2457,
       "positions": 2644,
-      "represented": 10
+      "represented": 16
     },
     {
       "id": "YD-JH-03",
@@ -4078,7 +4126,7 @@
       "branches": 54,
       "staff": 1246,
       "positions": 1343,
-      "represented": 10
+      "represented": 16
     },
     {
       "id": "YD-JH-04",
@@ -4088,7 +4136,7 @@
       "branches": 45,
       "staff": 997,
       "positions": 1070,
-      "represented": 9
+      "represented": 15
     },
     {
       "id": "YD-JH-05",
@@ -4098,7 +4146,7 @@
       "branches": 15,
       "staff": 258,
       "positions": 279,
-      "represented": 9
+      "represented": 13
     },
     {
       "id": "YD-QL-01",
@@ -4108,7 +4156,7 @@
       "branches": 278,
       "staff": 7745,
       "positions": 8328,
-      "represented": 11
+      "represented": 17
     },
     {
       "id": "YD-QL-02",
@@ -4118,7 +4166,7 @@
       "branches": 94,
       "staff": 2394,
       "positions": 2570,
-      "represented": 10
+      "represented": 16
     },
     {
       "id": "YD-QL-03",
@@ -4128,7 +4176,7 @@
       "branches": 45,
       "staff": 911,
       "positions": 971,
-      "represented": 10
+      "represented": 16
     },
     {
       "id": "YD-QL-04",
@@ -4138,7 +4186,7 @@
       "branches": 39,
       "staff": 801,
       "positions": 860,
-      "represented": 9
+      "represented": 15
     },
     {
       "id": "YD-QL-05",
@@ -4148,7 +4196,7 @@
       "branches": 12,
       "staff": 186,
       "positions": 201,
-      "represented": 9
+      "represented": 12
     },
     {
       "id": "YD-SY-01",
@@ -4158,7 +4206,7 @@
       "branches": 180,
       "staff": 4816,
       "positions": 5177,
-      "represented": 11
+      "represented": 17
     },
     {
       "id": "YD-SY-02",
@@ -4168,7 +4216,7 @@
       "branches": 74,
       "staff": 1714,
       "positions": 1843,
-      "represented": 10
+      "represented": 16
     },
     {
       "id": "YD-SY-03",
@@ -4178,7 +4226,7 @@
       "branches": 38,
       "staff": 772,
       "positions": 833,
-      "represented": 10
+      "represented": 16
     },
     {
       "id": "YD-SY-04",
@@ -4188,7 +4236,7 @@
       "branches": 31,
       "staff": 617,
       "positions": 662,
-      "represented": 9
+      "represented": 15
     },
     {
       "id": "YD-SY-05",
@@ -4208,7 +4256,7 @@
       "branches": 153,
       "staff": 4169,
       "positions": 4485,
-      "represented": 10
+      "represented": 16
     },
     {
       "id": "YD-XL-03",
@@ -4218,7 +4266,7 @@
       "branches": 126,
       "staff": 3265,
       "positions": 3513,
-      "represented": 10
+      "represented": 16
     },
     {
       "id": "YD-XL-04",
@@ -4228,7 +4276,7 @@
       "branches": 58,
       "staff": 1391,
       "positions": 1493,
-      "represented": 9
+      "represented": 15
     },
     {
       "id": "YD-XL-05",
@@ -4238,7 +4286,7 @@
       "branches": 54,
       "staff": 1207,
       "positions": 1299,
-      "represented": 9
+      "represented": 15
     },
     {
       "id": "YD-XL-06",
@@ -4248,7 +4296,7 @@
       "branches": 16,
       "staff": 246,
       "positions": 263,
-      "represented": 8
+      "represented": 13
     },
     {
       "id": "YD-XL-XLC",
@@ -4258,7 +4306,7 @@
       "branches": 1457,
       "staff": 41688,
       "positions": 44830,
-      "represented": 11
+      "represented": 17
     },
     {
       "id": "YD-XL2-01",
@@ -4268,7 +4316,7 @@
       "branches": 209,
       "staff": 5634,
       "positions": 6067,
-      "represented": 11
+      "represented": 17
     },
     {
       "id": "YD-XL2-02",
@@ -4278,7 +4326,7 @@
       "branches": 75,
       "staff": 1793,
       "positions": 1928,
-      "represented": 10
+      "represented": 16
     },
     {
       "id": "YD-XL2-03",
@@ -4288,7 +4336,7 @@
       "branches": 41,
       "staff": 847,
       "positions": 915,
-      "represented": 10
+      "represented": 16
     },
     {
       "id": "YD-XL2-04",
@@ -4298,7 +4346,7 @@
       "branches": 32,
       "staff": 724,
       "positions": 779,
-      "represented": 9
+      "represented": 15
     },
     {
       "id": "YD-XL2-05",
@@ -4308,7 +4356,7 @@
       "branches": 14,
       "staff": 267,
       "positions": 286,
-      "represented": 9
+      "represented": 12
     },
     {
       "id": "YD-YJ-01",
@@ -4318,7 +4366,7 @@
       "branches": 253,
       "staff": 6952,
       "positions": 7514,
-      "represented": 11
+      "represented": 17
     },
     {
       "id": "YD-YJ-02",
@@ -4328,7 +4376,7 @@
       "branches": 83,
       "staff": 2089,
       "positions": 2245,
-      "represented": 10
+      "represented": 16
     },
     {
       "id": "YD-YJ-03",
@@ -4338,7 +4386,7 @@
       "branches": 44,
       "staff": 919,
       "positions": 983,
-      "represented": 10
+      "represented": 16
     },
     {
       "id": "YD-YJ-04",
@@ -4348,7 +4396,7 @@
       "branches": 34,
       "staff": 722,
       "positions": 774,
-      "represented": 9
+      "represented": 15
     },
     {
       "id": "YD-YJ-05",
@@ -4358,7 +4406,7 @@
       "branches": 12,
       "staff": 216,
       "positions": 233,
-      "represented": 9
+      "represented": 12
     },
     {
       "id": "YD-YL-01",
@@ -4368,7 +4416,7 @@
       "branches": 200,
       "staff": 5447,
       "positions": 5861,
-      "represented": 11
+      "represented": 17
     },
     {
       "id": "YD-YL-02",
@@ -4378,7 +4426,7 @@
       "branches": 82,
       "staff": 2056,
       "positions": 2213,
-      "represented": 10
+      "represented": 16
     },
     {
       "id": "YD-YL-03",
@@ -4388,7 +4436,7 @@
       "branches": 42,
       "staff": 920,
       "positions": 989,
-      "represented": 10
+      "represented": 16
     },
     {
       "id": "YD-YL-04",
@@ -4398,7 +4446,7 @@
       "branches": 32,
       "staff": 605,
       "positions": 650,
-      "represented": 9
+      "represented": 15
     },
     {
       "id": "YD-YL-05",
@@ -6485,5 +6533,5 @@
       "positions": 14
     }
   ],
-  "officeDigest": "1e53634beaf683d158e21172070ae86d3f81c165dc32df297f354704091a5c93"
+  "officeDigest": "4b3f670aac6b9406fddf118d5b8c0ad7248febc0f7ea80c1fccf51f8e62306e7"
 }

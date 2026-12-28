@@ -201,3 +201,9 @@ CITY_NATIONAL=1 node fixtures/bank-market.mjs 全量，node --test --test-isolat
 接续 ab285bd8。更新 [全部情景审计信息](evidence/comparison.json) 和 [首年月摘要](evidence/2026-digests.json)。计算版本 0615689c，以原 #26 供给、用工和交易模型完成五条 120 月情景、24 月压力和第 6 月检查点恢复。基准 443.502 秒、峰值 RSS 3,006,880 KiB。恢复的 114 个月与连续运行完全一致，期末摘要 2bcb4832。逐一比较八份压缩表均未改变，首年每月核算摘要不变。首年联合 GDP 1,800,230,533,707.51，压力期末剩余 272 家。
 
 按 REPLAY.md 执行 simulation、verify 和 report。配置 Playwright / Chromium 并执行 `CITY_NATIONAL=1 node --test --test-concurrency=1 test/*.test.mjs` 78/78 通过，0 跳过。区分十年情景与一个月出勤核薪，后者不用于替代长期用工。继续核对全国个人工资来源、集成边界及待验事项。
+
+## P0-PLN · 全国银行增加、州银行减少 · 15:48 UTC
+
+接续 cf221e4a。按用户最新反馈，采用 9 家全国品牌、6 家州银行作为候选，规则写入本组 AGENTS.md。原耽、忘羡、薛洋保留，新提议喜乐商业银行、联邦工商银行、联邦农业银行、民丰银行、长信银行、万家储蓄银行。每个全国品牌覆盖 12 州。按各州中心点距离最小配对，六家州银行各服务两州。63 家市银行和 296 家合作银行保持原候选归属，央行单列。
+
+实测 CITY_NATIONAL=1，运行 fixtures/bank-market.mjs 与 fixtures/bank-payroll.mjs。7,488 个原单位、197,568 人开局在岗不变。全国品牌候选网点 3,676 → 4,343，州行 1,421 → 754。与上版逐市比对，63 城的各项工资、人数、企业、余额汇总相同，两类地方行的全部汇总一致。全国净薪 69,677,604,570.46 联邦币。Playwright / Chromium 执行 `node --test --test-concurrency=1 test/{bank-market,bank-payroll,page}.test.mjs` 6/6。桌面与窄屏均无溢出，无新增写入。[新名录和覆盖依据](evidence/banks.md)。原服务只读接线不变，下一步独立核对这些单位的雇用、出勤和轮休。

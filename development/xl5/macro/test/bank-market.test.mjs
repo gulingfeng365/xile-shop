@@ -12,15 +12,28 @@ test('real national workplace keys map to exactly one proposed bank in the prope
     const q=bankNetwork(input);
     assert.deepEqual(bankCoverage(q),proof);
     assert.equal(q.formal,false);assert.equal(q.central.retail,false);
-    assert.deepEqual(q.totals.map(row=>row.banks),[3,12,63,296]);
+    assert.deepEqual(q.totals.map(row=>row.banks),[9,6,63,296]);
     assert.equal(new Set(q.offices.map(o=>o.id)).size,7488);
     assert.equal(q.offices.length,7488);
     const bank=new Map(q.banks.map(b=>[b.id,b]));
     assert.equal(bank.size,374);
+    const regional=q.banks.filter(b=>b.tier==='state');
+    assert.equal(new Set(regional.flatMap(b=>b.serviceStates)).size,12);
+    for(const b of q.banks.filter(b=>['national','state'].includes(b.tier))){
+      const served=new Set(q.offices.filter(o=>o.bank===b.id).map(o=>o.state));
+      if(b.tier==='national')assert.equal(served.size,12);
+      else{
+        assert.equal(b.serviceStates.length,2);
+        assert.deepEqual(served,new Set(b.serviceStates));
+        assert.deepEqual(b.serviceNames,b.serviceStates.map(id=>input.territories.find(t=>t.id===id).name));
+      }
+    }
+    assert.deepEqual(q.totals.map(t=>t.branches),[4343,754,1436,955]);
     assert.equal(bank.has(q.central.id),false);
     for(const o of q.offices){
       const b=bank.get(o.bank);
-      assert.equal(b.scope,({national:'YD',state:o.state,city:o.city,cooperative:o.district})[b.tier]);
+      if(b.tier==='state')assert.ok(b.serviceStates.includes(o.state));
+      else assert.equal(b.scope,({national:'YD',city:o.city,cooperative:o.district})[b.tier]);
       assert.ok(o.name.startsWith(b.name));
     }
     const offices=q.offices.slice().sort((a,b)=>a.id.localeCompare(b.id));
@@ -51,7 +64,7 @@ test('no payroll switch by location, directory membership, partner label or clie
   });
   assert.deepEqual(await destination({}),{bank:'yuandan'});
   for(const patch of [{verified:false},{worker:'other'},{world:'another'},{epoch:'02'},{period:'2026-02'},
-    {frozen:true},{active:false},{salaryEnabled:false},{bank:'unknown'},{bank:'wangxian'},{bank:'xueyang'},
+    {frozen:true},{active:false},{salaryEnabled:false},{bank:'unknown'},{bank:'wanjia'},{bank:'state/YD-XL'},{bank:'wangxian'},{bank:'xueyang'},
     {bank:'YD/central-bank'},{bank:'city/YD-XL-03'}])assert.equal(await destination(patch),null);
   assert.equal(await salaryDestination(proof,scope,async()=>{throw Error('unavailable')}),null);
   assert.equal(await salaryDestination(proof,scope),null);

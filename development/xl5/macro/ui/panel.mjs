@@ -159,7 +159,7 @@ export function mountMacro(content,projection,scenario=null){
     function render(){
       const [id,name,branches,all,records]=current;
       const q=records.find(r=>r[0]===bank);
-      const [,title,,branchesAll,source]=brands.get(bank);
+      const [,title,,branchesAll,source,service]=brands.get(bank);
       const share=100*q[4]/all[4];
       const progress=el('progress','xm-pct');
       progress.setAttribute('aria-label',title+'占本地区模拟净薪比例');
@@ -170,10 +170,12 @@ export function mountMacro(content,projection,scenario=null){
         label('联邦币 · 此情景按工资总额代扣 20%'));
       const note=source==='existing-account'?'原有收款行':source==='directory-only'?'原名录品牌，未开通代发':'候选机构，未开通代发';
       const detail=div('xm-city',el('h3','',title+' · '+tiers[tier]),
+        ...(service?[row('服务州',service.join('、'))]:[]),
         row('全国估计网点',n(branchesAll)),row(name+'估计领薪人数',n(q[1])),
         row('估计净薪',money(q[4])),row('占当地净薪',n(share)+'%'),progress,label(note));
       body.replaceChildren(div('xm-columns',area,detail),
         el('p','xm-bank-note',name+'有 '+n(branches)+' 个候选网点，覆盖 '+n(records.length)+' 家银行。中央银行另列。'),
+        el('p','xm-bank-note',options.map(([key,text])=>text+' '+records.filter(r=>brands.get(r[0])[2]===key).length+' 家').join(' · ')),
         label('隔离推演 · 工资按出勤核算。收款行按原网点岗位分布估计，不代表已开户或已跨行支付。'));
     }
     function bankSelect(){
