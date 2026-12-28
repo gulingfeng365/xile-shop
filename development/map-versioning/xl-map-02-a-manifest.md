@@ -86,3 +86,13 @@ G同量基准：独立 `CITY_NATIONAL=1 node development/map-versioning/xl-map-0
 独立隔离源地块矩形横移1世界单位，A同原ID source candidate新版本（不是正式建设）：仅1区digest及页refs变化，295区全部页refs完全相同，旧/新各有精确archive digest，旧pin查新版拒、精确未变区保持；篡改已归档页及对象bucket fail closed、错误外部pin拒。实际独立C2865343/D025961ae/B9c1d5e1扩展组合 `XL_MAP_A_FULL_ARCHIVE_CHECK=1` 同此前A原owner联验：70,976原公开对象、73,726区refs，611页/17,630,309 B响应SHA38c14680bf984b082bb384edb88f3acd9f5fba0b453d7fa0e3c88719cb22edc2完全一致，完整manifest517,912 B、独立只读进程RSS80,330,752 B。源组合测试进程含原地图/档案验证RSS826,494,976 B，不混作同量独立G基线；全国公开样本仍非完整正式物理世界。所有独立归档/测试数据从真实源目录生成，测试清理临时目录，不上传模拟容量/正式记录，不改变正式资产与站点。
 
 A20最终全套A41/41 + 原#1250守卫9/9=50/50（含实际Chromium三档），扩展精确B/C/D组合1/1。最终独立同量RSS 550,883,328→62,078,976 B、wall106.38→114.23ms、P95 0.79→0.86ms，原完整page SHA/数量保持。目标区/对象归档篡改负例拒绝。
+
+A20补充同量一次性构建独立成本：原R850 22,654对象归档，单独新进程 import916.83ms、原registry构建4003.85ms、archive写1386.97ms、总6307.65ms，process.resourceUsage().maxRSS 623,083,520 B，实际内容29,577,262 B/2390文件/manifest384,374 B，archiveDigest与此前完全一致。该成本不是请求进程运行RSS或延迟。
+
+第二十一增量：`verifyPublicRegistryArchive` 为切换前独立完整源校验（所有原对象bucket逐字SHA、公开schema与semantic recordDigest，全部296区原顺序页+完整districtDigest，各kind分页与原全区过滤逐条一致、所有对象/区交叉引用精确且完整）。独立候选版本生命周期 `openPublicRegistryLifecycle({directory,initialArchiveDigest,expectedLifecyclePin,recoveryRequest?})`，同A原SQLite对象journal的FULL synchronous/BEGIN IMMEDIATE/外部独立pin/CAS原则，固定临时candidate-registry-lifecycle.sqlite，不是正式发布服务。初始化原完整archive验证，`switchCandidate({requestId,expectedLifecyclePin,candidateArchiveDigest})` 先验新完整archive，锁内再次验证精确外部manifest、当前world/原版本、原指针及request，事务插入不可变引用链及原子CAS head；旧pin/同号异单/错archive/坏页拒绝。所有历史archive引用永久留存（仅隔离候选目录），同请求重放返回原receipt及当前观察指针，不能假称旧回执仍是当前；重启当前pin不匹配拒，失去提交响应仅上一外部pin+完全相同最后requestId与archiveDigest可恢复原receipt。绝无正式激活入口。
+
+`acquireCurrentReader` / `acquireHistoricalReader` 独立lease绑定原archive精确pin，旧已获reader无须追新head，旧实例发新lease须重开当前独立pin；release只记lease结束、不删快照。进程异常退出的未释放lease保守留存，不自动过期或猜测无人使用。`dryRunCleanup({protectedArchiveDigests})` 只在明确临时目录计算保留当前/全部历史/原回退引用/活跃或异常未释放lease/明确调用者保护的草稿archive及其全部内容寻址文件，列未引用digest和字节数，deletedCount恒0，无任何实际删除或正式存储操作。外部文件恶意改变仍由内容SHA读拒绝；候选导出永不覆盖原有内容寻址字节。
+
+实际同量22,654原公开源候选，隔离1个原对象矩形横移候选新版本，原296区中仅1区page manifest变化、295区原页digest及磁盘文件mtime完全不变；原物理owner未被改写。实际独立子进程在SQLite insert后commit前直接退出：原pointer seq0、旧page仍读；另真实事务屏障时旧reader连续10次读取原页，切换后旧页与新页各自精确pin，再让独立新reader进程保持lease与原进程旧reader同时10次旧读，互不混版。独立新reader异常退出保留lease；实际SQLite只读写拒、候选页篡改拒，当前seq仍1。真实HTTP旧页200/304、将旧pin请求新版本409、撤权403；第二次切换后提交子进程直接退出无响应，凭上一外部pin和同请求恢复seq2，异请求拒，同请求幂等，旧回退原页可精确重读。dry-run保留3档历史/活跃与调用者保护草稿，孤立测试blob仅列规划零删除，原正式存储不访问。测试清理整个隔离目录（不含G正在用的另一公开archive）。未触正式数据、签署或部署。
+
+A21全套Native A42/42+原#1250守卫9/9=51/51（含实际Chromium三档），最终候选生命周期目标1/1，真实子进程并发旧新读20次及故障恢复。

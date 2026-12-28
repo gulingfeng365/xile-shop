@@ -195,3 +195,51 @@ export function openPublicRegistryArchive({directory,expectedArchiveDigest,maxCa
     cachedBlobs:cache.size,cachedBytes:cacheBytes,blobReads,readBytes,hits,misses,corruptReads})
  });
 }
+
+// Explicit archive inspection for candidate lifecycle management. Ordinary
+// request readers never enumerate all blob references/records.
+export function inspectPublicRegistryArchiveReferences({directory,expectedArchiveDigest}={}){
+ directory=root(directory);
+ const reader=openPublicRegistryArchive({directory,expectedArchiveDigest,maxCachedBlobs:0,maxCachedBytes:0});
+ const {value:m}=verified(directory,expectedArchiveDigest,MAX_MANIFEST_BYTES),digests=new Set([expectedArchiveDigest]);
+ for(const d of m.districts)for(const g of Object.values(d.groups))for(const p of g.pages)digests.add(p.digest);
+ for(const b of m.buckets)digests.add(b.digest);
+ return {archiveDigest:expectedArchiveDigest,pin:reader.pin(),objectCount:m.objectCount,districtRefs:m.districtRefs,
+   digests:[...digests].sort(),activationEligible:false};
+}
+export function verifyPublicRegistryArchive({directory,expectedArchiveDigest}={}){
+ directory=root(directory);
+ const reader=openPublicRegistryArchive({directory,expectedArchiveDigest,maxCachedBlobs:0,maxCachedBytes:0});
+ const {value:m}=verified(directory,expectedArchiveDigest,MAX_MANIFEST_BYTES),pin=reader.pin(),objects=new Map();
+ // Full candidate verification occurs at lifecycle stage/switch, never per
+ // request. Ensure each complete source object and district page agrees.
+ for(const ref of m.buckets){
+   const {value:b,bytes}=verified(directory,ref.digest,MAX_BLOB_BYTES);
+   if(bytes!==ref.bytes||b?.schema!=='xl-map-02-public-object-bucket-v1'||b.bucket!==ref.bucket||!Array.isArray(b.records)||b.records.length!==ref.count)fail('Wrong archived object bucket');
+   for(const r of b.records){
+     const k=key(r.kind,r.id);if(!validObject(r)||bucketFor(r.id)!==ref.bucket||objects.has(k))fail('Invalid archived source object');
+     const row=r.status==='source-record'?{kind:r.kind,id:r.id,status:r.status,geometryRevision:r.geometryRevision,recordDigest:r.recordDigest}:
+        {kind:r.kind,id:r.id,status:r.status,conflictDigest:r.conflictDigest};
+     objects.set(k,{row,districts:new Set(r.districtIds)});
+   }
+ }
+ if(objects.size!==m.objectCount)fail('Incomplete archived source object count');
+ let refs=0;
+ for(const d of m.districts){
+   const q={...pin,districtId:d.districtId,expectedDistrictDigest:d.districtDigest},all=[];
+   const readAll=kind=>{
+     const rows=[];for(let offset=0;;){const p=reader.readDistrict({...q,...(kind?{kind}:{}),offset,limit:PAGE});
+       if(!p)fail('Broken archived source page');rows.push(...p.records);if(p.nextOffset===null)break;offset=p.nextOffset}
+     return rows;
+   };
+   all.push(...readAll(null));
+   if(all.length!==d.recordCount||hash({districtId:d.districtId,records:all})!==d.districtDigest)fail('Wrong full district content digest');
+   for(const row of all){const object=objects.get(key(row.kind,row.id));if(!object||!same(row,object.row)||!object.districts.delete(d.districtId))fail('Archived district/object reference mismatch')}
+   for(const kind of Object.keys(d.groups).filter(x=>x!=='all')){
+     const grouped=readAll(kind);if(!same(grouped,all.filter(r=>r.kind===kind)))fail('Archived kind page inconsistent');
+   }
+   refs+=all.length;
+ }
+ if(refs!==m.districtRefs||[...objects.values()].some(o=>o.districts.size))fail('Missing archived district references');
+ return {...inspectPublicRegistryArchiveReferences({directory,expectedArchiveDigest}),fullyVerified:true,activationEligible:false};
+}
