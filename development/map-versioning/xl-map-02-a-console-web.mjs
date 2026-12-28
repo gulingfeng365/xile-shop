@@ -8,6 +8,7 @@ import fs from 'node:fs';
 import {createCandidateConsole} from './xl-map-02-a-console.mjs';
 const html=fs.readFileSync(new URL('./xl-map-02-a-console-web.html',import.meta.url),'utf8');
 const script=fs.readFileSync(new URL('./xl-map-02-a-console-web-client.mjs',import.meta.url),'utf8');
+const shardScript=fs.readFileSync(new URL('./xl-map-02-a-shard-client.mjs',import.meta.url),'utf8');
 const css=fs.readFileSync(new URL('./xl-map-02-a-console-web.css',import.meta.url),'utf8');
 const baseHeaders={'cache-control':'private, no-store','x-content-type-options':'nosniff','referrer-policy':'no-referrer',
  'content-security-policy':"default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"};
@@ -31,6 +32,26 @@ export async function startCandidateConsoleWeb({controller,authorize,port=0,toke
      if(req.method==='GET'&&path==='/')return respond(200,html,'text/html; charset=utf-8');
      if(req.method==='GET'&&path==='/client.mjs')return respond(200,script,'text/javascript; charset=utf-8');
      if(req.method==='GET'&&path==='/console.css')return respond(200,css,'text/css; charset=utf-8');
+     if(req.method==='GET'&&path==='/shard-client.mjs')return respond(200,shardScript,'text/javascript; charset=utf-8');
+     const sourceUrl=new URL(path,origin),sourcePin=sourceUrl.pathname==='/api/shard-source-pin',
+       sourceRoute=['/shadow-map/manifest','/shadow-map/shard'].includes(sourceUrl.pathname);
+     if(req.method==='GET'&&(sourcePin||sourceRoute)){
+       if(!eq(req.headers.authorization,'Bearer '+token))return respond(403,{ok:false,error:'Local console token required'});
+       if(await authorize(req,{phase:'before-map-source',path:sourceUrl.pathname})!==true)return respond(403,{ok:false,error:'Local source authorization denied'});
+       if(sourcePin){
+         if(sourceUrl.search||typeof controller.readShardSourcePin!=='function')return respond(404,{ok:false,error:'No selected candidate source'});
+         const pin=await controller.readShardSourcePin();if(await authorize(req,{phase:'after-map-source',path:sourceUrl.pathname})!==true)return respond(403,{ok:false,error:'Local source authorization denied'});return respond(200,pin);
+       }
+       if(typeof controller.readShardClientResponse!=='function')return respond(404,{ok:false,error:'No selected candidate source'});
+       const beforeScope=await controller.readShardSourcePin();
+       const original=await controller.readShardClientResponse(new Request(sourceUrl,{headers:req.headers['if-none-match']?{'if-none-match':req.headers['if-none-match']}:undefined}));
+       if(await authorize(req,{phase:'after-map-source',path:sourceUrl.pathname})!==true)return respond(403,{ok:false,error:'Local source authorization denied'});
+       if(![200,304].includes(original.status))return respond([400,403,404,409].includes(original.status)?original.status:422,{ok:false,error:'Original source read rejected'});
+       const headers={...baseHeaders};for(const key of ['content-type','cache-control','vary','etag','x-xl-map-source-revision','x-xl-map-manifest-digest']){const value=original.headers.get(key);if(value!==null)headers[key]=value}
+       const body=original.status===304?undefined:Buffer.from(await original.arrayBuffer());
+       const afterScope=await controller.readShardSourcePin();if(JSON.stringify(beforeScope)!==JSON.stringify(afterScope))return respond(409,{ok:false,error:'Candidate source scope changed'});
+       res.writeHead(original.status,headers);res.end(body);return;
+     }
      if(req.method!=='POST'||path!=='/api/command')return respond(404,{ok:false,error:'No such candidate endpoint'});
      if(!eq(req.headers.authorization,'Bearer '+token))return respond(403,{ok:false,error:'Local console token required'});
      if(await authorize(req,{phase:'before-command'})!==true)return respond(403,{ok:false,error:'Local authorization denied'});

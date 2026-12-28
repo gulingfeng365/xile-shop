@@ -302,3 +302,42 @@ same pinned geometry and exact ETag revalidation.
 
 Current client suite 6/6 (10.43s); preceding full original manifest/HTTP
 and client regression 16/16 before the two additional nationwide/epoch cases.
+
+### A40 — existing candidate web console uses the pinned shard client
+
+The existing loopback candidate console now optionally injects
+`readMapHttp(versionKey, request)` for its original map owner. No new formal
+entry point. The existing selected version and already selected administrative
+district remain the sole source of the read scope. An optional explicit
+destination expands the exact original dependency set using the shared A39
+index calculation, server-side and client-side. The same scope is reused on
+a repeated load after fresh owner authorization; selection/version change,
+explicit clear, or cancellation withdraws the scope. All map requests use
+the same local console token/origin checks and separately recheck original
+owner scope before/after each read. Only exact shard IDs/digests in the
+selected scope and the selected original map source pin may reach the owner.
+The browser console token is not forwarded to the original owner; only the
+strong conditional tag is forwarded with the constrained GET. A changed
+scope before response publication fails closed. All existing candidate
+actions, spatial/area review, CLI and temporary journal remain available.
+
+Actual original A32 public archive
+`99613386ee742d8094fa3558c6e755792e4258933e85a37be793e3b2b9409772`
+and isolated A38 actual two-shard administrative candidate archive
+`15528e5ab04ddeecd8bbc09b5ac8e6b445b3b64a22e8c22f8920f0b62c91dc20`
+(294 unchanged, recovered through the original archive lifecycle) were
+selected through the existing console at Chromium 390 and 320px. Original
+YX source plus YJ destination loaded 17 exact dependencies; repeat 18
+source GETs all 304 with zero body. Existing original spatial page rendered
+ten public building features and original school area reference 152.75 m²
+(no D floor owner evidence injected in this test, hence no actual floor
+area claim) in the same original selection. Switching to the isolated
+archive clears those old panes and old source cache, loads only the new
+source, and rejects original-school area evidence against the other version.
+The fixture's isolated registry is administrative-only, not a new national
+building catalogue or formal version. Original valid-but-out-of-scope IDs,
+old version pins, local web denial, original map permission denial, owner
+scope withdrawal and explicit server-side scope clear are tested. No
+navigation, formal authority, publication or live writes.
+
+Final A40 actual original console/CLI/Chromium and independent national shard client suite: 12/12, 31.0s.

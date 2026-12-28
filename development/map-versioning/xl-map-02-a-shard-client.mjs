@@ -33,6 +33,21 @@ function validateIndex(value,pin){
  for(const s of seams.values())if(s.holders.size!==2||!s.ids.every(id=>byId.has(id)&&s.holders.has(id)))fail('Missing seam dependency');
  return {byId,tiles,seams};
 }
+// The console server and read client share the same original-index scope
+// calculation; the client additionally checks each fetched source payload.
+export async function resolvePinnedShardDependencies(index,pin,{districtId,destinationDistrictId=null}={}){
+ pin=checkedPin(pin);
+ const refs=validateIndex(index,pin);
+ if(await sha(JSON.stringify(index.shards.map(s=>[s.shardId,s.digest])))!==pin.manifestDigest)fail('Wrong national index digest');
+ const roots=[...new Set([districtId,destinationDistrictId].filter(x=>x!==null))];
+ if(typeof districtId!=='string'||!districtId||roots.some(id=>!refs.byId.has(id)))fail('Unknown source district or destination');
+ const exact=new Set(roots);
+ for(const id of roots){const row=refs.byId.get(id);
+  for(const t of row.tileDependencies)for(const h of refs.tiles.get(t))exact.add(h);
+  for(const s of row.seamDependencies)for(const h of refs.seams.get(s.seamId).ids)exact.add(h);
+ }
+ return {refs,dependencyDistrictIds:[...exact].sort()};
+}
 export function createPinnedShardClient({fetcher=fetch,readCurrentPin,readAccessEpoch=()=>null,readHeaders=()=>({}),onChange=()=>{},maxEntries=24,maxBytes=4*1024*1024}={}){
  if(typeof fetcher!=='function'||typeof readCurrentPin!=='function'||typeof readAccessEpoch!=='function'||typeof readHeaders!=='function'||typeof onChange!=='function'||
  !Number.isSafeInteger(maxEntries)||maxEntries<1||!Number.isSafeInteger(maxBytes)||maxBytes<1)fail('Invalid candidate client options');
@@ -84,17 +99,9 @@ export function createPinnedShardClient({fetcher=fetch,readCurrentPin,readAccess
     if(!same(pin,activePin)||epoch!==accessEpoch){clearCache();activePin=pin;accessEpoch=epoch}
     const q=queryFor(pin);
     const index=await checkedGet('/shadow-map/manifest',q,pin,epoch,g,signal);
-    const refs=validateIndex(index.value,pin);
-    if(await sha(JSON.stringify(index.value.shards.map(s=>[s.shardId,s.digest])))!==pin.manifestDigest)fail('Wrong national index digest');
+    const {refs,dependencyDistrictIds}=await resolvePinnedShardDependencies(index.value,pin,{districtId,destinationDistrictId});
     checkGeneration(g);index.admit?.();
-    const roots=[...new Set([districtId,destinationDistrictId].filter(x=>x!==null))];
-    if(typeof districtId!=='string'||!districtId||roots.some(id=>!refs.byId.has(id)))fail('Unknown source district or destination');
-    const exact=new Set(roots);
-    for(const id of roots){const row=refs.byId.get(id);
-      for(const t of row.tileDependencies)for(const h of refs.tiles.get(t))exact.add(h);
-      for(const s of row.seamDependencies)for(const h of refs.seams.get(s.seamId).ids)exact.add(h);
-    }
-    const dependencyDistrictIds=[...exact].sort(),shards=[];
+    const shards=[];
     // Sequential bounded reads retain exact authorization and avoid flooding
     // a service. All dependencies must succeed before any geometry is shown.
     for(const id of dependencyDistrictIds){

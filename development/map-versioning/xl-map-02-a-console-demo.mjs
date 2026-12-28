@@ -34,6 +34,11 @@ export async function createLocalCandidateProviders(){
        return handlers[group](new Request('http://127.0.0.1'+path+(query?'?'+new URLSearchParams(query):''),{method:body?'POST':'GET',
          headers:{authorization:token,'content-type':'application/json'},...(body?{body:JSON.stringify(body)}:{})}));
      },
+     readMapHttp:(key,request)=>{
+       if(key!=='R850-local')throw Error('Unknown local source version');
+       const headers=new Headers(request.headers);headers.set('authorization',token);
+       return handlers.map(new Request(request.url,{headers}));
+     },
      authorizeOwner:()=>true,
      listOwnerCandidates:s=>s.districtId===visual.districtIds[0]&&!s.object?[candidate]:[],
      loadOwnerCandidate:s=>{

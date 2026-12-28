@@ -1,5 +1,6 @@
 // Candidate-only operator workflow. This module does not mount a production
 // route or grant ownership. Versions/owner candidates are explicit injection.
+import {resolvePinnedShardDependencies} from './xl-map-02-a-shard-client.mjs';
 const sha=x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x);
 const id=x=>typeof x==='string'&&/^[A-Za-z0-9][A-Za-z0-9._:/-]{0,159}$/.test(x);
 const fail=m=>{throw Error(m)};
@@ -26,18 +27,18 @@ export function journalEditorStore(journal,{getExpectedJournalPin,onCommittedJou
 
 // CLI/GUI controller, with a strict finite command set. No generic HTTP,
 // raw operation, arbitrary URL, activate or mutable legal-rights command.
-export function createCandidateConsole({versions,currentVersion,call,authorizeOwner,listOwnerCandidates,loadOwnerCandidate,ownerReviews=null,registryBinding=null,activationHandoff=null,handoffPackages=null,spatialReview=null,spatialComparison=null,buildingAreaReview=null}={}){
- if(!Array.isArray(versions)||!versions.length||!id(currentVersion)||typeof call!=='function'||typeof authorizeOwner!=='function'||typeof listOwnerCandidates!=='function'||typeof loadOwnerCandidate!=='function')fail('Explicit candidate console providers required');
+export function createCandidateConsole({versions,currentVersion,call,authorizeOwner,listOwnerCandidates,loadOwnerCandidate,ownerReviews=null,registryBinding=null,activationHandoff=null,handoffPackages=null,spatialReview=null,spatialComparison=null,buildingAreaReview=null,readMapHttp=null}={}){
+ if(!Array.isArray(versions)||!versions.length||!id(currentVersion)||typeof call!=='function'||typeof authorizeOwner!=='function'||typeof listOwnerCandidates!=='function'||typeof loadOwnerCandidate!=='function'||readMapHttp!==null&&typeof readMapHttp!=='function')fail('Explicit candidate console providers required');
  const byKey=new Map();
  for(const v of versions){
    if(!id(v.key)||byKey.has(v.key)||!sha(v.baseSnapshotDigest))fail('Invalid version entry');
    byKey.set(v.key,{key:v.key,pin:checkedPin(v.pin),baseSnapshotDigest:v.baseSnapshotDigest});
  }
  if(!byKey.has(currentVersion))fail('Unknown current candidate version');
- let version=byKey.get(currentVersion),selection=null,selectedObject=null,pending=null,choices=[],receipt=null,retry=null,binding=null,epoch=0;
+ let version=byKey.get(currentVersion),selection=null,selectedObject=null,pending=null,choices=[],receipt=null,retry=null,binding=null,epoch=0,shardScope=null;
  const view=()=>({scope:'isolated-national-candidate-console',version:version.key,readOnly:version.key!==currentVersion,districtId:selection?.districtId??null,
-  object:selectedObject?{kind:selectedObject.kind,id:selectedObject.id}:null,ownerReviewsAvailable:!!ownerReviews,registryBindingAvailable:!!registryBinding,activationHandoffAvailable:!!activationHandoff,handoffPackagesAvailable:!!handoffPackages,spatialReviewAvailable:!!spatialReview,spatialComparisonAvailable:!!spatialComparison,buildingAreaReviewAvailable:!!buildingAreaReview,bindingDigest:binding?.bindingDigest??null,bindingStatus:binding?.status??null,phase:pending?.phase??(receipt?'staged':'idle'),activationEligible:false});
- const invalidate=()=>{epoch++;pending=null;retry=null;receipt=null;binding=null;choices=[]};
+  object:selectedObject?{kind:selectedObject.kind,id:selectedObject.id}:null,ownerReviewsAvailable:!!ownerReviews,registryBindingAvailable:!!registryBinding,activationHandoffAvailable:!!activationHandoff,handoffPackagesAvailable:!!handoffPackages,spatialReviewAvailable:!!spatialReview,spatialComparisonAvailable:!!spatialComparison,buildingAreaReviewAvailable:!!buildingAreaReview,shardClientAvailable:!!readMapHttp,bindingDigest:binding?.bindingDigest??null,bindingStatus:binding?.status??null,phase:pending?.phase??(receipt?'staged':'idle'),activationEligible:false});
+ const invalidate=()=>{epoch++;shardScope=null;pending=null;retry=null;receipt=null;binding=null;choices=[]};
  const guard=e=>{if(e!==epoch)fail('Selection changed during request')};
  const req=async(path,{query,body}={})=>{
    const e=epoch,v=version,reply=await call(v.key,{path,query,body});guard(e);
@@ -52,7 +53,7 @@ export function createCandidateConsole({versions,currentVersion,call,authorizeOw
  const execute=async cmd=>{
    if(!cmd||typeof cmd!=='object'||Array.isArray(cmd))fail('Invalid command');
    const keys=Object.keys(cmd).sort().join('|'),allowed={
-    versions:'action',selectVersion:'action|key',districts:'action',selectDistrict:'action|districtId',objects:'action|kind|offset',selectObject:'action|id|kind',
+    shardClientScope:'action|destinationDistrictId',shardClientClear:'action',versions:'action',selectVersion:'action|key',districts:'action',selectDistrict:'action|districtId',objects:'action|kind|offset',selectObject:'action|id|kind',
     candidates:'action',choose:'action|candidateId|requestId',validate:'action',stage:'action',retry:'action',cancel:'action',receipt:'action',archive:'action',rollback:'action',status:'action',
     ownerReviews:'action',ownerReview:'action|linkId',
     prepareRegistryBinding:'action',commitRegistryBinding:'action|bindingDigest',readRegistryBinding:'action|bindingDigest',
@@ -68,6 +69,20 @@ export function createCandidateConsole({versions,currentVersion,call,authorizeOw
    }
    case 'selectDistrict': {if(!id(cmd.districtId))fail('Invalid district');invalidate();selection=null;selectedObject=null;
      const value=await registry('district-pin',{districtId:cmd.districtId});selection=value;return clone(value);}
+   case 'shardClientClear': shardScope=null;return {activationEligible:false};
+   case 'shardClientScope': {
+     if(!readMapHttp||!selection||cmd.destinationDistrictId!==null&&!id(cmd.destinationDistrictId))fail('Select original district and optional destination first');
+     const e=epoch,destinationDistrictId=cmd.destinationDistrictId;
+     if(await authorizeOwner('map-shard-client',{...ownerScope(),destinationDistrictId})!==true)fail('Candidate map owner permission denied');guard(e);
+     if(shardScope?.epoch===e&&shardScope.destinationDistrictId===destinationDistrictId)return clone(shardScope.public);
+     shardScope=null;
+     const value=await req('/shadow-map/manifest',{query:{world:version.pin.world,revision:version.pin.revision,manifestDigest:version.pin.manifestDigest}});
+     const sourcePin={world:version.pin.world,sourceRevision:version.pin.revision,sourceGeometryVersion:value.pin?.sourceGeometryVersion??null,manifestDigest:version.pin.manifestDigest};
+     const {refs,dependencyDistrictIds}=await resolvePinnedShardDependencies(value,sourcePin,{districtId:selection.districtId,destinationDistrictId});guard(e);
+     const publicScope={pin:sourcePin,districtId:selection.districtId,destinationDistrictId,dependencyDistrictIds,accessEpoch:String(e)+':'+(destinationDistrictId??''),activationEligible:false};
+     shardScope={epoch:e,destinationDistrictId,public:publicScope,refs:new Map(dependencyDistrictIds.map(id=>[id,refs.byId.get(id).digest]))};
+     return clone(publicScope);
+   }
    case 'objects': {
      if(!selection||!id(cmd.kind)||!Number.isSafeInteger(cmd.offset)||cmd.offset<0)fail('Select district and kind first');
      return registry('district',{districtId:selection.districtId,kind:cmd.kind,offset:cmd.offset,limit:100,expectedDistrictDigest:selection.districtDigest});
@@ -217,5 +232,32 @@ export function createCandidateConsole({versions,currentVersion,call,authorizeOw
    busy=cmd?.action??'invalid';
    try{return await execute(cmd)}finally{busy=null}
  };
- return Object.freeze({command});
+ const currentShardScope=async({sourceShardId=null}={})=>{
+   const current=shardScope,e=epoch;
+   if(!readMapHttp||!current||current.epoch!==e||!selection||current.public.districtId!==selection.districtId)fail('No exact selected source scope');
+   if(await authorizeOwner('map-shard-client',{...ownerScope(),destinationDistrictId:current.destinationDistrictId,sourceShardId})!==true)fail('Candidate map owner permission denied');
+   guard(e);if(current!==shardScope)fail('Candidate shard scope changed');
+   return current;
+ };
+ const readShardSourcePin=async()=>clone((await currentShardScope()).public);
+ const readShardClientResponse=async request=>{
+   if(!(request instanceof Request)||request.method!=='GET')fail('Candidate source GET required');
+   const u=new URL(request.url),isShard=u.pathname==='/shadow-map/shard';
+   if(!isShard&&u.pathname!=='/shadow-map/manifest')fail('Unknown candidate source route');
+   const required=isShard?['digest','manifestDigest','revision','shardId','world']:['manifestDigest','revision','world'];
+   if([...u.searchParams.keys()].sort().join('|')!==required.join('|'))fail('Unexpected source query');
+   const q=Object.fromEntries(u.searchParams),current=await currentShardScope({sourceShardId:isShard?q.shardId:null});
+   const {pin}=current.public;
+   if(q.world!==pin.world||q.revision!==pin.sourceRevision||q.manifestDigest!==pin.manifestDigest||isShard&&current.refs.get(q.shardId)!==q.digest)fail('Source query outside selected candidate version/scope');
+   // No console credential, arbitrary headers or arbitrary provider URL
+   // forwarded. The explicitly injected original owner authenticates itself.
+   const headers=new Headers();const tag=request.headers.get('if-none-match');if(tag!==null)headers.set('if-none-match',tag);
+   const result=await readMapHttp(version.key,new Request('http://127.0.0.1'+u.pathname+'?'+u.searchParams,{headers}));
+   if(current!==shardScope||epoch!==current.epoch)fail('Candidate shard scope changed during read');
+   if(!(result instanceof Response))fail('Invalid original source response');
+   if([200,304].includes(result.status)&&(result.headers.get('x-xl-map-source-revision')!==pin.sourceRevision||result.headers.get('x-xl-map-manifest-digest')!==pin.manifestDigest))fail('Wrong original source response pin');
+   if(await currentShardScope({sourceShardId:isShard?q.shardId:null})!==current)fail('Candidate shard scope changed before response');
+   return result;
+ };
+ return Object.freeze({command,readShardSourcePin,readShardClientResponse});
 }

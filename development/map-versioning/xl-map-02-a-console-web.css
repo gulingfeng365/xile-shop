@@ -33,3 +33,6 @@ pre{max-width:100%;white-space:pre-wrap;overflow-wrap:anywhere;background:#eef2f
 .area-reference-card{border:1px solid #a7b9c9;background:#f5f9fc;padding:.55rem;border-radius:.35rem;min-width:0;overflow-wrap:anywhere}
 .area-reference-card h4,.area-reference-card p{margin:.12rem 0}
 @media(max-width:480px){#areaComparisonCards{grid-template-columns:minmax(0,1fr)}}
+
+#shardStatus,#shardRows{overflow-wrap:anywhere}
+#shardRows{max-height:14rem;overflow:auto;margin:.35rem 0;padding-left:1.3rem;font-size:.9rem}

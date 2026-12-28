@@ -1,3 +1,4 @@
+import {createPinnedShardClient} from '/shard-client.mjs';
 const $=id=>document.getElementById(id);
 let districts=[],nextOffset=null,busy=false,connected=false,lastHandoff=null,spatialNextOffset=null,spatialSelected=null,spatialFullBox=null,spatialCurrentBox=null,overlayCurrent=null,spatialEntries=new Map(),spatialPageInfo=null,spatialPageDetail=null,spatialGeneration=0,areaSummaryView=null,areaChoices=[],areaIndexView=null;
 const status=s=>{$('status').textContent=s};
@@ -11,34 +12,64 @@ async function command(action,params={},confirmed=false){
   body:JSON.stringify({command:{action,...params},confirmed})});
  const value=await r.json();if(!r.ok||!value.ok)throw Error(value.error??'候选请求失败');return value.value;
 }
+let shardScopeEpoch=null,shardGeneration=0;
+function renderShardScope(value){
+ $('shardRows').replaceChildren(...(value?.shards??[]).map(row=>{
+   const el=document.createElement('li');el.textContent=row.districtId;el.dataset.digest=row.digest;return el
+ }));
+ $('shardStatus').textContent=value?'已读取 '+value.shards.length+' 个原分片；版本 '+value.pin.sourceRevision+'；实际导航未知':'尚未读取。';
+}
+const shardClient=createPinnedShardClient({
+ readHeaders:()=>({authorization:'Bearer '+$('token').value}),
+ readCurrentPin:async()=>{
+   const r=await fetch('/api/shard-source-pin',{headers:{authorization:'Bearer '+$('token').value},cache:'no-store'});
+   if(!r.ok)throw Error('原分片授权或选定版本已变化');const v=await r.json();shardScopeEpoch=v.accessEpoch;return v.pin;
+ },
+ readAccessEpoch:()=>shardScopeEpoch,
+ onChange:renderShardScope
+});
+function clearShardScope(){shardGeneration++;shardScopeEpoch=null;shardClient.clear()}
+for(const id of ['district','shardDestination','version','token'])$(id).addEventListener(id==='token'?'input':'change',clearShardScope);
+$('shardClear').addEventListener('click',async()=>{clearShardScope();try{await command('shardClientClear')}catch{/* no local geometry remains */}});
+click('shardLoad',async()=>{
+ const g=++shardGeneration;renderShardScope(null);
+ try{
+  const destinationDistrictId=$('shardDestination').value||null;
+  const scope=await command('shardClientScope',{destinationDistrictId});
+  if(g!==shardGeneration||scope.districtId!==$('district').value||scope.destinationDistrictId!==destinationDistrictId){await command('shardClientClear');throw Error('原分片选择已改变')}
+  await shardClient.select({districtId:scope.districtId,destinationDistrictId});
+ }catch(error){if(g===shardGeneration){clearShardScope();$('shardStatus').textContent='拒绝 / 未完成：'+error.message}throw error}
+});
 function click(id,fn){$(id).addEventListener('click',async()=>{if(busy)return;busy=true;status('处理中：'+id);
  try{if(id!=='connect'&&!connected)throw Error('请先连接本地会话');await fn();status('完成：'+id)}
  catch(e){status('拒绝 / 未完成：'+e.message)}finally{busy=false}})}
 function showReceipt(r){$('handoffStage').value=r.stageId;$('stageId').value=r.stageId;$('snapshot').value=r.candidateSnapshotDigest;output('candidatePlan',r)}
-async function reloadDistricts(){districts=(await command('districts')).districts;renderDistricts()}
-function clearSelection(){ clearAreaReview(true);clearOverlay();fill('overlayOwnerId',[]);clearSpatialPage(true);fill('object',[]);fill('candidate',[]);fill('ownerReviewLink',[]);$('ownerReview').textContent='';$('source').textContent='';$('candidatePlan').textContent='';$('confirm').checked=false}
+async function reloadDistricts(){districts=(await command('districts')).districts;renderDistricts();
+ const old=$('shardDestination').value;fill('shardDestination',[{label:'无',value:''},...districts.map(r=>({label:r.districtId+' / '+r.cityId,value:r.districtId}))]);if(districts.some(r=>r.districtId===old))$('shardDestination').value=old;
+}
+function clearSelection(){ clearShardScope();clearAreaReview(true);clearOverlay();fill('overlayOwnerId',[]);clearSpatialPage(true);fill('object',[]);fill('candidate',[]);fill('ownerReviewLink',[]);$('ownerReview').textContent='';$('source').textContent='';$('candidatePlan').textContent='';$('confirm').checked=false}
 click('connect',async()=>{
- clearAreaReview(true);clearSpatialPage(true);
+ clearShardScope();clearAreaReview(true);clearSpatialPage(true);
  const versions=await command('versions');const view=await command('status');connected=true;
  fill('version',versions.versions.map(r=>({label:r.key+(r.current?'（当前）':'（只读）'),value:r.key})));
- $('version').value=view.version;for(const k of ['prepareBinding','commitBinding','readBinding','bindingPage','bindingReviews','bindingReviewRead','bindingRollback'])$(k).disabled=!view.registryBindingAvailable;for(const k of ['handoffPointer','handoffReport','handoffExport'])$(k).disabled=!view.activationHandoffAvailable;for(const k of ['packageCreate','packageRead','packageCompare','packageExport'])$(k).disabled=!view.handoffPackagesAvailable;for(const k of ['spatialIndex','spatialLoad','spatialNext','spatialZoomObject','spatialZoomIn','spatialZoomOut','spatialReset'])$(k).disabled=!view.spatialReviewAvailable;$('spatialFilter').disabled=!view.spatialReviewAvailable;for(const k of ['areaIndex','areaUseSelected','areaSummary','areaBuildingId'])$(k).disabled=!view.buildingAreaReviewAvailable;for(const k of ['overlayBound','overlaySummary','overlayOwnerList','overlayOwner','overlayBase','overlayCandidate','overlayBoth','overlayWithdraw'])$(k).disabled=!view.spatialComparisonAvailable;$('listReviews').disabled=!view.ownerReviewsAvailable;$('readReview').disabled=!view.ownerReviewsAvailable;await reloadDistricts();
+ $('version').value=view.version;for(const k of ['prepareBinding','commitBinding','readBinding','bindingPage','bindingReviews','bindingReviewRead','bindingRollback'])$(k).disabled=!view.registryBindingAvailable;for(const k of ['handoffPointer','handoffReport','handoffExport'])$(k).disabled=!view.activationHandoffAvailable;for(const k of ['packageCreate','packageRead','packageCompare','packageExport'])$(k).disabled=!view.handoffPackagesAvailable;for(const k of ['spatialIndex','spatialLoad','spatialNext','spatialZoomObject','spatialZoomIn','spatialZoomOut','spatialReset'])$(k).disabled=!view.spatialReviewAvailable;$('spatialFilter').disabled=!view.spatialReviewAvailable;for(const k of ['areaIndex','areaUseSelected','areaSummary','areaBuildingId'])$(k).disabled=!view.buildingAreaReviewAvailable;for(const k of ['overlayBound','overlaySummary','overlayOwnerList','overlayOwner','overlayBase','overlayCandidate','overlayBoth','overlayWithdraw'])$(k).disabled=!view.spatialComparisonAvailable;for(const k of ['shardDestination','shardLoad','shardClear'])$(k).disabled=!view.shardClientAvailable;$('listReviews').disabled=!view.ownerReviewsAvailable;$('readReview').disabled=!view.ownerReviewsAvailable;await reloadDistricts();
  if(view.districtId)$('district').value=view.districtId;
  if(view.phase==='staged')showReceipt(await command('receipt'));
  if(view.bindingDigest){$('bindingDigest').value=view.bindingDigest;output('bindingReview',await command('readRegistryBinding',{bindingDigest:view.bindingDigest}));}
 });
-click('versionSelect',async()=>{clearAreaReview(true);clearSpatialPage(true);$('spatialIndexSummary').textContent='';await command('selectVersion',{key:$('version').value});clearSelection();await reloadDistricts()});
+click('versionSelect',async()=>{clearShardScope();clearAreaReview(true);clearSpatialPage(true);$('spatialIndexSummary').textContent='';await command('selectVersion',{key:$('version').value});clearSelection();await reloadDistricts()});
 $('districtFilter').addEventListener('input',renderDistricts);
-click('districtSelect',async()=>{clearAreaReview(true);clearSpatialPage(true);const r=await command('selectDistrict',{districtId:$('district').value});clearSelection();output('source',r)});
+click('districtSelect',async()=>{clearShardScope();clearAreaReview(true);clearSpatialPage(true);const r=await command('selectDistrict',{districtId:$('district').value});clearSelection();output('source',r)});
 async function list(offset){const r=await command('objects',{kind:$('kind').value,offset});nextOffset=r.nextOffset;fill('object',r.records.map(x=>({label:x.id,value:x.id})));output('source',{districtId:r.districtId,total:r.total,offset:r.offset,nextOffset:r.nextOffset})}
 click('listObjects',()=>list(0));click('nextPage',async()=>{if(nextOffset===null)throw Error('无下一页');await list(nextOffset)});
-click('objectSelect',async()=>{output('source',await command('selectObject',{kind:$('kind').value,id:$('object').value}));fill('candidate',[])});
+click('objectSelect',async()=>{clearShardScope();output('source',await command('selectObject',{kind:$('kind').value,id:$('object').value}));fill('candidate',[])});
 click('listReviews',async()=>{const r=await command('ownerReviews');fill('ownerReviewLink',r.links.map(x=>({label:x.owner+' / '+x.label,value:x.linkId})))});
 click('readReview',async()=>output('ownerReview',await command('ownerReview',{linkId:$('ownerReviewLink').value})));
 click('listCandidates',async()=>{const r=await command('candidates');fill('candidate',r.candidates.map(c=>({label:c.owner+' / '+c.candidateId+' / '+c.evidenceDigest,value:c.candidateId})))});
 click('plan',async()=>{if(!$('requestId').value)$('requestId').value='ui-'+crypto.randomUUID();output('candidatePlan',await command('choose',{candidateId:$('candidate').value,requestId:$('requestId').value}));$('confirm').checked=false});
 click('validate',async()=>output('candidatePlan',await command('validate')));
 for(const action of ['stage','retry'])click(action,async()=>{if(!$('confirm').checked)throw Error('必须明确确认临时候选暂存');showReceipt(await command(action,{},true));$('confirm').checked=false});
-click('cancel',async()=>{await command('cancel');clearSelection();$('requestId').value=''});
+click('cancel',async()=>{clearShardScope();await command('cancel');clearSelection();$('requestId').value=''});
 click('snapshotDistrict',async()=>output('review',await command('snapshotDistrict',{snapshotDigest:$('snapshot').value})));
 click('snapshotObject',async()=>output('review',await command('snapshotObject',{snapshotDigest:$('snapshot').value,id:$('snapshotId').value})));
 click('archive',async()=>output('review',await command('archiveById',{stageId:$('stageId').value})));
