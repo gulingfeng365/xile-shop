@@ -151,3 +151,26 @@ export function createParallelNationalDispatch({readDueHints,runOriginalQueue,no
   }catch{return stop('national-parallel-dispatch-unconfirmed')}finally{batchBusy=false}
  };
 }
+
+// Internal registration enumerator: only branded immutable manifest jobs.
+// No client-supplied scope; never run overlapping districts concurrently.
+export function nextNationalRegistrationJobs(set,index=0,now=Date.now(),limit=4){
+ const b=brands.get(set);if(!b||!N(index)||!N(limit,1)||limit>4||index>b.jobs.size||now<b.pin.issuedRealMs||now>=b.pin.expiresRealMs)return null;
+ const all=[...b.jobs.entries()],selected=[],districts=new Set();let next=index;
+ while(next<all.length&&selected.length<limit){const [id,j]=all[next];if(districts.has(j.originDistrict))break;districts.add(j.originDistrict);selected.push(Object.freeze({jobId:id,...j}));next++;}
+ return Object.freeze({jobs:Object.freeze(selected),nextIndex:next,jobCount:all.length,exhausted:next===all.length});
+}
+
+// Internal actual progress read. Counts only persisted matching registered
+// slots; not a simulation head inferred from the approved manifest.
+export async function readNationalRegisteredProgress(env,set,now=Date.now()){
+ const b=brands.get(set);if(!b||!env?.XILE_DB?.batch||now<b.pin.issuedRealMs||now>=b.pin.expiresRealMs)return fail('national-progress-unavailable');
+ try{const entries=[...b.jobs.entries()],db=env.XILE_DB,queries=[];
+  for(let i=0;i<entries.length;i+=64){const ids=entries.slice(i,i+64).map(x=>x[0]);queries.push(db.prepare('SELECT j.job_id,j.scope_digest,j.approved_slots,j.approved_people,COUNT(s.state_id) slots,SUM(s.last_ordinal-s.first_ordinal+1) approved_span,SUM(CASE WHEN s.status=\'complete\' THEN 1 ELSE 0 END) complete,SUM(CASE WHEN s.status=\'complete\' THEN s.last_ordinal-s.first_ordinal+1 ELSE 0 END) completed_span,SUM(CASE WHEN s.status=\'claimed\' THEN 1 ELSE 0 END) unresolved,MIN(s.through_world_ms) oldest,MAX(s.through_world_ms) newest FROM world63_pop_activity_queue_job_v1 j JOIN world63_pop_activity_queue_slot_v1 s ON s.job_id=j.job_id WHERE j.job_id IN ('+ids.map(()=>'?').join(',')+') GROUP BY j.job_id').bind(...ids))}
+  const r=await db.batch(queries);if(r.length!==queries.length||r.some(x=>x?.success!==true||!Array.isArray(x.results)))return fail('national-progress-unconfirmed');
+  let jobs=0,registeredPartitions=0,registeredSpan=0,completePartitions=0,completedSpan=0,unresolved=0,oldest=null,newest=null;const seen=new Set();
+  for(const x of r.flatMap(y=>y.results)){const j=b.jobs.get(x.job_id),scope=j&&JSON.parse(j.scopeRaw);if(!j||seen.has(x.job_id)||x.scope_digest!==j.scopeDigest||x.approved_slots!==scope.entries.length||x.slots!==x.approved_slots||x.approved_people!==j.approvedCount||x.approved_span!==x.approved_people||!N(x.complete)||x.complete>x.slots||!N(x.completed_span)||x.completed_span>x.approved_span||!N(x.unresolved)||x.unresolved>x.slots||!N(x.oldest)||!N(x.newest,x.oldest)||x.newest>scope.endWorldMs)return fail('national-progress-job-mismatch');
+   seen.add(x.job_id);jobs++;registeredPartitions+=x.slots;registeredSpan+=x.approved_span;completePartitions+=x.complete;completedSpan+=x.completed_span;unresolved+=x.unresolved;oldest=oldest===null?x.oldest:Math.min(oldest,x.oldest);newest=newest===null?x.newest:Math.max(newest,x.newest);
+  }return {ok:true,code:'national-actual-registered-progress',simulationOnly:true,formalPresence:false,rightsAuthority:false,authorizesActualActivity:false,registeredJobs:jobs,approvedJobs:entries.length,registeredPartitions,registeredOrdinalSpan:registeredSpan,completePartitions,completedOrdinalSpan:completedSpan,unresolved,oldest,newest,pilotCompletedOrdinalSpan:1536,targetOrdinalSpan:600000,allComplete:completePartitions===1319&&completedSpan===598464&&unresolved===0,writes:0};
+ }catch{return fail('national-progress-unavailable')}
+}
