@@ -10,7 +10,10 @@ import {metre} from '../../site/city2d-grid.js';
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 const canvas=(w,h)=>Object.assign(document.createElement('canvas'),{width:w,height:h});
 const hex=s=>{if(!/^#[0-9a-f]{6}$/i.test(s))throw Error('original candidate colour invalid');return [1,3,5].map(i=>parseInt(s.slice(i,i+2),16));};
-let world;
+let world,sourceResources=null;
+export function clearOriginalEngineResources(){
+ if(sourceResources)for(const [,img] of sourceResources.ground)img.width=0;sourceResources=null;
+}
 function readTiles(geometry,frontage){
  if(!geometry||!frontage||geometry.id!==frontage.districtId||geometry.blocks.length!==9)throw Error('selected source geometry unavailable');
  world??=expand(region(simulate(0)),0,()=>{});
@@ -59,20 +62,32 @@ function paintedGround(ctx,geometry,tiles,style,stats){
  }
  ctx.restore();
 }
+// Cache only immutable original renderer/ground for one authorized source
+// district. The caller must recheck source scope before each comparison and
+// discard this resource on region/version/authorization changes; no proposal,
+// permission, candidate style or response is cached by this adapter.
+function originalResources(tiles,frontage){
+ const key=JSON.stringify([frontage.districtId,frontage.sourceDigest,frontage.aPin,frontage.frontageDigest]);
+ if(sourceResources?.key===key)return {data:sourceResources,reused:true};
+ clearOriginalEngineResources();
+ const atlas=cityBackdrops(),ground=tiles.map(b=>[b,blockArt(b,true,.75,null)]),common={treeStamp,trees,original:atlas.street,fade:()=>false};
+ sourceResources={key,ground,common,draw:streetscape({...common,frontStamp})};
+ return {data:sourceResources,reused:false};
+}
 function framePair({geometry,frontage,tiles,blockKey,angle,scale,style,visible,width,height}){
  const target=tiles.find(b=>b.key===blockKey);if(!target)throw Error('original selected block missing');
  const x=target.x+420,y=target.y+280,cam=camera(angle,x,y,width,height,scale,0,0);
  // Draw all nine authenticated source blocks at the same exact world coords.
- const atlas=cityBackdrops(),cached=tiles.map(b=>[b,blockArt(b,true,.75,null)]);
+ const base=originalResources(tiles,frontage),cached=base.data.ground;
  const allowed=new Set(frontage.facades.map(f=>f.id)),stats={stamps:new Set(),tintedPixels:0,pavement:0,reviewTreeMarks:0,sections:0};
- const common={treeStamp,trees,original:atlas.street,fade:()=>false},original=streetscape({...common,frontStamp}),candidate=streetscape({...common,frontStamp:lot=>visible?tintStamp(lot,style,frontage.design,allowed,stats):frontStamp(lot)});
+ const original=base.data.draw,candidate=streetscape({...base.data.common,frontStamp:lot=>visible?tintStamp(lot,style,frontage.design,allowed,stats):frontStamp(lot)});
  const one=(output,draw,decorative,step)=>{const ctx=output.getContext('2d');ctx.resetTransform();ctx.fillStyle='#d8e5d4';ctx.fillRect(0,0,width,height);ctx.save();cam.apply(ctx);
   for(const [b,img] of cached)ctx.drawImage(img,b.x,b.y,840,560+b.dy);
   if(decorative&&visible)paintedGround(ctx,geometry,tiles,style,stats);
   const hits=draw(ctx,tiles,cam,x,y,false,width,height,[],step);
   ctx.restore();return hits;
  };
- return {one,original,candidate,stats,view:{x,y,angle,scale,width,height},blockKey};
+ return {one,original,candidate,stats,reusedSourceResources:base.reused,sourceGroundRasterBytes:cached.reduce((n,[,img])=>n+img.width*img.height*4,0),view:{x,y,angle,scale,width,height},blockKey};
 }
 function pixelStats(a,b){
  const x=a.getContext('2d').getImageData(0,0,a.width,a.height).data,y=b.getContext('2d').getImageData(0,0,b.width,b.height).data;let changed=0,alphaChanges=0;
@@ -92,6 +107,6 @@ export function renderOriginalEngineComparison({geometry,frontage,blockKey,angle
  }
  if(before!==JSON.stringify(sourceProjection(tiles)))throw Error('original geometry, doors or planting changed');
  const pixels=pixelStats(source,proposal);if(pixels.alphaChanges||!visible&&pixels.changed)throw Error('original renderer coverage changed');
- return {source,proposal,metrics:{...r.view,blockKey,prepMs,frames,timingScope:'isolated-paired-canvas-draw-with-readback-ms-not-fps',pixels,hitFaces:hitsA.length,identicalHitFaces:true,unchangedSourceGeometry:true,
+ return {source,proposal,metrics:{...r.view,blockKey,prepMs,frames,reusedSourceResources:r.reusedSourceResources,sourceGroundRasterBytes:r.sourceGroundRasterBytes,timingScope:'isolated-paired-canvas-draw-with-readback-ms-not-fps',pixels,hitFaces:hitsA.length,identicalHitFaces:true,unchangedSourceGeometry:true,
   tintedOriginalStampIds:[...r.stats.stamps],tintedPixels:r.stats.tintedPixels,paintedPavementPerFrame:r.stats.pavement/3,treeReviewMarksPerFrame:r.stats.reviewTreeMarks/3,paintedSectionsPerFrame:r.stats.sections/3,groundCountsAreSubmittedSourceObjectsNotVisiblePixels:true,actualTreePlacements:0,formal:false}};
 }

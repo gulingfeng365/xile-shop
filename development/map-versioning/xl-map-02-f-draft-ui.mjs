@@ -29,7 +29,7 @@ export function renderFVisualDraftUI(data,{initialDistrict=null,initialScene=nul
 <script id="draft-data" type="application/json">${encode(publicIndex)}</script><script>
 'use strict';
 const data=JSON.parse(document.getElementById('draft-data').textContent),$=id=>document.getElementById(id),ns='http://www.w3.org/2000/svg';
-let state=null,pending=null,busy=false,seq=0,loaded=null,activePlan=null,planLoading=false,routeLoading=false,capacityRefreshing=false,architectureSvg=null,architectureSvgStatus='',reviewPack=null,frontageData=null,sceneSelection=data.initialScene??null;const cache=new Map(),planCache=new Map(),pathCache=new Map(),resolvedPaths=new Map(),architectureFloorCache=new Map(),frontageCache=new Map();
+let state=null,pending=null,busy=false,seq=0,loaded=null,activePlan=null,planLoading=false,routeLoading=false,capacityRefreshing=false,architectureSvg=null,architectureSvgStatus='',reviewPack=null,frontageData=null,engineModule=null,sceneSelection=data.initialScene??null;const cache=new Map(),planCache=new Map(),pathCache=new Map(),resolvedPaths=new Map(),architectureFloorCache=new Map(),frontageCache=new Map();
 const nextId=()=> 'f-ui-'+Date.now().toString(36)+'-'+(++seq)+'-'+Math.random().toString(36).slice(2,8);
 function el(tag,attrs={}){const n=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);return n;}
 function text(tag,s){const e=document.createElement(tag);e.textContent=s;return e;}
@@ -63,7 +63,7 @@ function updateCapacityContext(next){
 function clearReviewPack(message='尚未读取本页评审包。'){reviewPack=null;$('review-json').value='';$('review-summary').textContent=message;}
 function clearStreetGroup(){for(const id of ['frontage-group-original','frontage-group-candidate','frontage-group'])$(id).replaceChildren();$('frontage-group-details').textContent='';}
 function clearEngine(message='待重核当前原世界与视觉参数。'){ $('engine-source').replaceChildren();$('engine-candidate').replaceChildren();$('engine-details').textContent=message;}
-function clearGeometry(){clearReviewPack();clearEngine();$('engine-block').replaceChildren();frontageData=null;frontageCache.clear();clearStreetGroup();$('frontage-building').replaceChildren();$('frontage-section').replaceChildren();$('frontage-original').replaceChildren();$('frontage-candidate').replaceChildren();$('frontage-section-svg').replaceChildren();$('frontage-details').textContent='等待当前区授权读取原立面与断面。';loaded=null;activePlan=null;planCache.clear();pathCache.clear();resolvedPaths.clear();architectureFloorCache.clear();architectureSvg=null;architectureSvgStatus='';$('architecture-d-svg').hidden=true;planLoading=false;routeLoading=false;$('current').replaceChildren();$('draft').replaceChildren();$('rejected').replaceChildren();$('scene-node').replaceChildren();$('scene-route').replaceChildren();$('scene-plan').replaceChildren();$('scene-plan').value='none';$('scene-plan-details').textContent='';$('scene-route-details').textContent='';$('scene-capacity').textContent='等待当前区授权源读取';$('architecture-object').replaceChildren();$('architecture-option').replaceChildren();$('architecture-floor').replaceChildren();$('architecture-link').disabled=true;$('architecture-original').replaceChildren();$('architecture-candidate').replaceChildren();$('architecture-details').textContent='等待当前区A/C/D授权来源';$('scene-details').textContent='等待当前区场景源证据';$('loaded-label').textContent='未加载本区几何';}
+function clearGeometry(){clearReviewPack();clearEngine();engineModule?.clearOriginalEngineResources();$('engine-block').replaceChildren();frontageData=null;frontageCache.clear();clearStreetGroup();$('frontage-building').replaceChildren();$('frontage-section').replaceChildren();$('frontage-original').replaceChildren();$('frontage-candidate').replaceChildren();$('frontage-section-svg').replaceChildren();$('frontage-details').textContent='等待当前区授权读取原立面与断面。';loaded=null;activePlan=null;planCache.clear();pathCache.clear();resolvedPaths.clear();architectureFloorCache.clear();architectureSvg=null;architectureSvgStatus='';$('architecture-d-svg').hidden=true;planLoading=false;routeLoading=false;$('current').replaceChildren();$('draft').replaceChildren();$('rejected').replaceChildren();$('scene-node').replaceChildren();$('scene-route').replaceChildren();$('scene-plan').replaceChildren();$('scene-plan').value='none';$('scene-plan-details').textContent='';$('scene-route-details').textContent='';$('scene-capacity').textContent='等待当前区授权源读取';$('architecture-object').replaceChildren();$('architecture-option').replaceChildren();$('architecture-floor').replaceChildren();$('architecture-link').disabled=true;$('architecture-original').replaceChildren();$('architecture-candidate').replaceChildren();$('architecture-details').textContent='等待当前区A/C/D授权来源';$('scene-details').textContent='等待当前区场景源证据';$('loaded-label').textContent='未加载本区几何';}
 const fields=['facade0','facade1','facade2','surface','paving','visible'];
 const draftStyle=()=>({facadePalette:[$('facade0').value,$('facade1').value,$('facade2').value],surfacePalette:$('surface').value,pavingColor:$('paving').value});
 function currentPin(){return {expectedReference:state.reference,expectedPackageDigest:state.packageDigest,expectedSnapshotDigest:state.snapshotDigest};}
@@ -227,23 +227,24 @@ function drawFrontage(){
 async function loadFrontage(){
  const s=selected();frontageData=null;clearStreetGroup();clearEngine();$('frontage-original').replaceChildren();$('frontage-candidate').replaceChildren();$('frontage-section-svg').replaceChildren();$('frontage-details').textContent='等待授权原源读取…';
  if(!s||!loaded)return;
+ const token=$('token').value,reference=state.reference,source=loaded.sourceDigest,valid=()=>state?.reference===reference&&selected()?.districtId===s.districtId&&$('token').value===token&&loaded?.sourceDigest===source;
  const q=new URLSearchParams({districtId:s.districtId,reference:state.reference,snapshotDigest:state.snapshotDigest,packageDigest:state.packageDigest,layerDigest:s.layerDigest});
  const path='/f-draft/frontage?'+q,old=frontageCache.get(path);
  try{
-  const res=await fetch(path,{headers:{authorization:'Bearer '+$('token').value,...(old?.etag?{'if-none-match':old.etag}:{})}});let r;
+  const res=await fetch(path,{headers:{authorization:'Bearer '+token,...(old?.etag?{'if-none-match':old.etag}:{})}});let r;
   if(res.status===304){if(!old)throw Error('缺少原立面缓存');r=old.result;}else{r=await res.json();if(!res.ok){const error=Error(r.error??'立面源证据未核');error.status=res.status;throw error;}}
-  const f=r.frontage,{frontageDigest,...core}=f??{};
+  if(!valid())throw Error('原立面授权或选区已变化');const f=r.frontage,{frontageDigest,...core}=f??{};
   if(r.schema!=='xl-map-02-f-selected-frontage-v1'||r.districtId!==s.districtId||r.reference!==state.reference||r.layerDigest!==s.layerDigest||
     r.sourceDigest!==loaded.sourceDigest||r.activationEligible!==false||f.sourceDigest!==loaded.sourceDigest||f.geometryChanged!==false||
     await digestJSON(core)!==frontageDigest)throw Error('立面源摘要或版本不符');
-  frontageData=f;frontageCache.set(path,{etag:res.headers.get('etag')??old?.etag,result:r});while(frontageCache.size>1)frontageCache.delete(frontageCache.keys().next().value);
+  if(!valid())throw Error('原立面授权或选区已变化');frontageData=f;frontageCache.set(path,{etag:res.headers.get('etag')??old?.etag,result:r});while(frontageCache.size>1)frontageCache.delete(frontageCache.keys().next().value);
   if(r.capacityContext)updateCapacityContext(r.capacityContext);
   const building=$('frontage-building'),section=$('frontage-section');building.replaceChildren();section.replaceChildren();
   for(const o of f.facades){const n=text('option',o.id+' · '+o.use+' · '+o.facing);n.value=o.id;building.append(n);}
   for(const o of f.sections){const n=text('option',o.segmentId+' · '+o.roadWidthM+'m');n.value=o.segmentId;section.append(n);}
   building.value=(f.facades.find(x=>x.roadFacingStatus==='source-facing-road-side'&&!x.modelFloorConflict&&x.existingVisualSegmentIds.length)??f.facades.find(x=>x.roadFacingStatus==='source-facing-road-side'&&!x.modelFloorConflict&&x.existingVisualPavingIds.length)??f.facades[0])?.id??'';
   section.value=f.sections[0]?.segmentId??'';const group=$('frontage-group');const none=text('option','未核同街侧多楼栋');none.value='';group.append(none);for(const g of f.streetGroups){const n=text('option',g.blockKey+' · '+g.facing+' · '+g.members.length+'栋');n.value=g.id;group.append(n);}selectStreetGroupForBuilding();drawFrontage();const blocks=$('engine-block'),keep=blocks.value;blocks.replaceChildren();for(const g of geometry().blocks){const o=text('option',String(g.key));o.value=String(g.key);blocks.append(o);}blocks.value=geometry().blocks.some(g=>String(g.key)===keep)?keep:String(frontageCurrent()?.blockKey??geometry().blocks[4].key);
- }catch(e){frontageData=null;frontageCache.clear();if(e.status===403||e.status===409){cache.clear();clearGeometry();}$('frontage-building').replaceChildren();$('frontage-section').replaceChildren();$('frontage-details').textContent='未核原立面：'+e.message;throw e;}
+ }catch(e){frontageData=null;frontageCache.clear();engineModule?.clearOriginalEngineResources();if(e.status===403||e.status===409){cache.clear();clearGeometry();}$('frontage-building').replaceChildren();$('frontage-section').replaceChildren();$('frontage-details').textContent='未核原立面：'+e.message;throw e;}
 }
 async function engineComparison(){
  const begun=performance.now(),prior=$('engine-block').value,token=$('token').value,reference=state?.reference,district=selected()?.districtId;clearEngine('重核原区授权与原源摘要…');await loadFrontage();const authorizationReadMs=performance.now()-begun;
@@ -251,7 +252,7 @@ async function engineComparison(){
  if(g.blocks.some(b=>String(b.key)===prior))$('engine-block').value=prior;
  const block=g.blocks.find(b=>String(b.key)===$('engine-block').value);if(!block)throw Error('未选原街块');
  const start=performance.now(),mod=await import('/f-engine/development/map-versioning/xl-map-02-f-engine-preview.mjs'),importMs=performance.now()-start;
- if(!valid()||geometry()!==g||frontageData!==f)throw Error('原游戏选区或授权已变化');const angle=Number($('engine-angle').value)*Math.PI/180;
+ if(!valid()||geometry()!==g||frontageData!==f){mod.clearOriginalEngineResources();throw Error('原游戏选区或授权已变化');}engineModule=mod;const angle=Number($('engine-angle').value)*Math.PI/180;
  const pair=mod.renderOriginalEngineComparison({geometry:g,frontage:f,blockKey:block.key,angle,scale:Number($('engine-scale').value),style:draftStyle(),visible:$('visible').checked});
  pair.source.setAttribute('aria-label','原游戏真实源渲染');pair.proposal.setAttribute('aria-label','原游戏视觉候选渲染');
  if(!valid())throw Error('原游戏授权已变化');$('engine-source').replaceChildren(pair.source);$('engine-candidate').replaceChildren(pair.proposal);
