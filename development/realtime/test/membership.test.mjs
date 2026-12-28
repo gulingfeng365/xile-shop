@@ -57,3 +57,17 @@ test('uninitialized inputs, replaced or revoked first frames and flooded malform
  assert.equal(a.wire.frames.length,1);
  assert.throws(()=>membershipBatch({windowMs:500}));
 });
+
+test('a transfer cannot outrun a deferred initial full frame',async()=>{
+ const {Handoff}=await import('../src/handoff.mjs');
+ const {temporaryFence}=await import('../fixtures/fence.mjs');
+ const h=fixture(),p=member('new'),c=h.join(p),owner=temporaryFence(p);
+ const handoff=new Handoff({owner,check:()=>true,drain:()=>({event:11,revision:31}),
+  stage:({intent,mark})=>({token:intent.token,area:intent.target,mark})});
+ const next={...p,owner:2,version:2,x:p.x+testMap.cell};
+ assert.equal(await handoff.move(h.region,c,next),'denied');
+ assert.equal(c.wire.frames.length,0);assert.deepEqual(owner.changes,[]);
+ h.drain();
+ assert.equal(await handoff.move(h.region,c,next),'transferred');
+ assert.deepEqual(c.wire.frames.map(q=>q.type),['full','freeze','transfer']);
+});

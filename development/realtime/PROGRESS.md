@@ -213,3 +213,9 @@ CITY_NATIONAL=1 node --test --test-isolation=none test/receipts.test.mjs ../soci
 接续 03f54153。src/worker.mjs 在私有区域对象用 16ms 窗口合并同批成员进出后的可见性重算。src/region.mjs 仍立即注销旧连接，客户端收到首帧前禁止发送动作。最后一人离开清理待发任务。业务回执及撤权不进合并队列。撤掉 membership 参数恢复原逐次首帧。
 
 本目录 CITY_NATIONAL=1 node --test --test-isolation=none test/{region,plaza,pressure,membership,channel}.test.mjs 17/17。1,000 人同轮握手仅一次重算，每人计到另外 999 人。Node 内存协议首轮含序列化及测试接收端解析 268.25ms。500 人同时离场另 1 人替换旧设备，余下每人 499 人，最终队列和连接清零。300 次无效握手未额外触发重算。配置 MINIFLARE_PACKAGE 和 XLRT_REAL=1，运行同参数 test/worker.test.mjs 1/1，两区真实 WebSocketPair、原登录离线访客，6 次授权读、正式写 0。隔离脚本 19,362 字节，SHA-256 9a3a7f9c7e0f6eaa22e57eaf7b7bdfa4cd5141f5daf148341ea2d6484e892e6b。未将 1,000 个内存连接作为真实 WS 测试。下一步同区长稳与正常、弱网分档。
+
+## S5 · LIFE-01/04/09/10、MASS-04/10 回环协议短测 · 16:29 UTC
+
+接续 0c2ead87。fixtures/load/ 在 127.0.0.1 运行独立客户端线程、真实 WS、Region、Channel、步行与驾驶步进、原加速与步速、条件写入内存 SQLite。合成身份、路面、班次和 NPC 落点。测试时间为同进程 performance.timeOrigin + performance.now()。按方向变化测到对端采纳耗时，没有计入渲染。每个连接的双向延迟保持帧顺序，弱网模式以重传等待模拟丢失。新增批量同步步进与受控本地实体注入。回退可关闭批处理并继续原通道。
+
+第一次 2 人 24 秒切换期 1 端无效包断开。核实延后首帧与换区竞争，Handoff 拒绝首帧前移交，注入器保持同方向先后，原回执和业务不变。配置 MINIFLARE_PACKAGE、CITY_NATIONAL=1，node --test --test-isolation=none test/{membership,handoff,region,step,channel}.test.mjs 22/22。node fixtures/load/run.mjs spread 2 18 /tmp/xlrt_ws2b.json，60ms ±10ms 2 人全部恢复，2 次正式模拟移交、2 次断线，0 身份冲突、0 计数差、0 待重建、0 残留。步行 100/111ms，驾驶 82/110ms（中位/P95），NPC 段步行 P95 208ms 和换区期间 1 次转向未见仍须追查。非 5 分钟冒烟或 30 分钟容量通过结论。下一步分级增压。

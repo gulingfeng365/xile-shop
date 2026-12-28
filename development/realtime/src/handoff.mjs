@@ -30,7 +30,7 @@ export class Handoff{
  }
  async move(region,c,destination){
   const actor=c.actor,now=region.now(),end=now+this.timeout;
-  if(!current(region,c)||c.frozen||!region.check(c,now)||
+  if(!current(region,c)||!c.number||c.frozen||!region.check(c,now)||
    !validGrant(destination,region.bounds,region.wall())||!sameActor(actor,destination)||
    destination.owner!==actor.owner+1||destination.version<=actor.version)return 'denied';
   const target=regionKey(destination,region.bounds);

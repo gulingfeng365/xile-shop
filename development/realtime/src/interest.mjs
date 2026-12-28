@@ -218,18 +218,25 @@ export class Interest{
 
 // Adapt an existing Region's active connections to the same projection as
 // external area subscriptions. The host owns all membership and permissions.
-export function regionalView({bounds,visible,priority,maxDetail,activityVisible,feed,neighbours,batched=true,budget=c=>({slow:c.number-c.seen>=18,detailBudget:c.number-c.seen>=18?96:undefined})}){
+export function regionalView({bounds,visible,priority,maxDetail,activityVisible,feed,neighbours,localActors,batched=true,budget=c=>({slow:c.number-c.seen>=18,detailBudget:c.number-c.seen>=18?96:undefined})}){
  const project=(c,members,at,full,batch)=>{
   const view=c.interest??=new Interest({metre:bounds.metre,visible,priority,activityVisible,maxDetail});
   if(full)view.reset();
   if(batch)return view.project(c.actor,null,at,budget(c),batch);
   const actors=new Map(neighbours?neighbours(c,at):feed?.peers(c,at));
+  if(localActors)for(const [key,v] of localActors())if(!v.closed&&!actors.has(key))actors.set(key,v.actor);
   for(const [key,v] of members){
    const other=actors.get(key);
    if(!other||v.actor.owner>=other.owner)actors.set(key,v.actor);
   }
   return view.project(c.actor,actors,at,budget(c));
  };
- if(batched&&!neighbours&&!feed)project.prepare=members=>members.size>=96?new Plaza(members,bounds.metre):null;
+ if(batched&&!neighbours&&!feed)project.prepare=members=>{
+  if(members.size<96)return null;
+  if(!localActors)return new Plaza(members,bounds.metre);
+  const combined=new Map(members);
+  for(const [k,v] of localActors())if(!v.closed&&!combined.has(k))combined.set(k,v);
+  return new Plaza(combined,bounds.metre);
+ };
  return {project,same:sameView,release:c=>feed?.forget(c)};
 }

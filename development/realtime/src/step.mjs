@@ -56,7 +56,7 @@ export class FootSteps{
   this.dirty=true;
   return true;
  }
- tick(region,at=region.now()){
+ tick(region,at=region.now(),publish=true){
   for(const c of this.awake){
    if(c.closed||c.frozen){this.awake.delete(c);continue}
    const s=c.motion;
@@ -68,7 +68,9 @@ export class FootSteps{
     s.next=Math.max(s.next+cadence,at+quantum);
    }
   }
-  if(this.dirty){this.dirty=false;region.broadcast()}
+  const dirty=this.dirty;this.dirty=false;
+  if(dirty&&publish)region.broadcast();
+  return dirty;
  }
  remove(c){this.awake.delete(c);delete c.motion}
 }
