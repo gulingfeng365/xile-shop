@@ -66,3 +66,22 @@ test('loss of server permission revokes the input stream rather than stepping th
  r.send(c,intent(c,1));open=false;r.tick(100);
  assert.equal(c.wire.reason,'access');close(c.actor.x,a.x);
 });
+
+test('aligned groups preserve held time and the last valid step on a cell boundary',()=>{
+ const a=walker(),r=footRoom(a),c=r.join(a);
+ const old=c.actor;
+ r.send(c,intent(c,1));
+ for(const dt of [1,3,7,99,1,90,6,19,44,20]){
+  r.advance(dt);r.sim.tick(r.region,r.now(),false,true);
+ }
+ close(old.x,a.x);close(c.actor.x,a.x+160*.29);
+ const cell=r.region.bounds.cell;
+ const b={...walker(),x:cell-4},room=footRoom(b,{},{
+  allowed:()=>true,step:p=>({x:p.x+1.6,y:p.y})
+ });
+ const d=room.join(b),history=[];
+ room.sim.cross=(_,q,t)=>{history.push({x:q.x,t});return false};
+ room.send(d,intent(d,1));room.advance(100);room.sim.tick(room.region,room.now(),false,true);
+ assert.equal(history.length,1);close(history[0].x,cell+.8);close(d.actor.x,cell-.8);
+ assert.equal(history[0].t,1030);assert.equal(room.sim.awake.size,0);
+});

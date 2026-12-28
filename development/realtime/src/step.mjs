@@ -1,4 +1,4 @@
-import {regionKey} from './access.mjs';
+import {validPoint,regionKey} from './access.mjs';
 export const quantum=10,hold=360;
 const still=Object.freeze({dx:0,dy:0,run:false});
 const moving=i=>i.dx!==0||i.dy!==0;
@@ -16,15 +16,21 @@ export class FootSteps{
   if(at-s.at>hold){
    s.at=at;s.input=still;
   }
+  // One owned pose per observation. Keep the original position intact
+  // for the previous snapshot and for a handoff at the last valid step.
+  let pose=null;
   while(s.at+quantum<=until&&moving(s.input)){
    const q=this.rules.step(c.actor,s.input,quantum);
    if(!q)return false;
-   const next={...c.actor,...q};
-   if(regionKey(next,s.bounds)!==s.key){
-    if(!this.cross(c,next,s.at+quantum))s.input=still;
+   const {x,y}=q,{cell}=s.bounds,p=c.actor;
+   if(!validPoint({room:p.room,x,y},s.bounds))return false;
+   if(p.room==='street'&&(Math.floor(p.x/cell)!==Math.floor(x/cell)||Math.floor(p.y/cell)!==Math.floor(y/cell))){
+    const next={...p,x,y};
+    if(regionKey(next,s.bounds)===s.key||!this.cross(c,next,s.at+quantum))s.input=still;
     break;
    }
-   c.actor=next;s.at+=quantum;
+   pose??={...p};pose.x=x;pose.y=y;
+   c.actor=pose;s.at+=quantum;
   }
   if(at>=s.until)s.input=still;
   if(!moving(s.input)){
@@ -56,16 +62,19 @@ export class FootSteps{
   this.dirty=true;
   return true;
  }
- tick(region,at=region.now(),publish=true){
+ // A walk-only region may own one shared 100 ms publication clock.
+ // This only aligns sampling. advance() still charges observed time in
+ // quanta, with the same collision, hold and permission checks.
+ tick(region,at=region.now(),publish=true,aligned=false){
   for(const c of this.awake){
    if(c.closed||c.frozen){this.awake.delete(c);continue}
    const s=c.motion;
-   if(at<s.next&&at<s.until)continue;
+   if(!aligned&&at<s.next&&at<s.until)continue;
    if(!region.check(c,at)||!this.advance(c,at)){
     this.awake.delete(c);region.close(c,'access');this.dirty=true;
    }else{
     const cadence=s.input.run?50:100;
-    s.next=Math.max(s.next+cadence,at+quantum);
+    s.next=aligned?at+cadence:Math.max(s.next+cadence,at+quantum);
    }
   }
   const dirty=this.dirty;this.dirty=false;

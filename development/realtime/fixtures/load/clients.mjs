@@ -14,7 +14,7 @@ const roster=slots(scenario,n),rand=unit(2139);
 const byPhase=Object.fromEntries(phaseList(scenario).map(k=>[k,{
  ...metrics(['walking','driving','turnToPeer','turnToSelf','delivery','farInterval','acrossCity','crossCityTurn','recovery']),
  frames:0,near:0,far:0,inputs:0,turns:0,missed:0,maxPopulation:0}]));
-const totals={connections:0,opens:0,full:0,disconnects:{},errors:{},up:0,down:0,
+const totals={connections:0,opens:0,full:0,disconnects:{},resets:{},errors:{},up:0,down:0,
  attempts:0,retransmit:0,peakBuffered:0,peakOnline:0,wireFrames:0,late:0};
 let start=0,duration=0,online=0,ending=false,ready=false;
 const clients=[];
@@ -67,7 +67,10 @@ function client(i){
   onReset(reason){
    if(live){online--;live=false;if(!ending)offline=now()}
    sample=null;turn=null;oldInput=null;farAt=0;
-   if(!ending)issue(totals.disconnects,reason);
+   if(!ending){
+    issue(totals.disconnects,reason);
+    issue(totals.resets,[start?step(now()):'warmup',ch.state,reason].join('/'));
+   }
   },
   onError:reason=>issue(totals.errors,reason),
   onFrame(q,view,at){
@@ -123,12 +126,15 @@ function client(i){
  function update(t){
   if(!live||!run(t))return;
   const stage=step(t),phase=byPhase[stage],kind=roleAt(role,i,stage);
-  if(stage!==lastMode){lastMode=stage;sample=null;farAt=0;oldInput=null;turn=null;next=0}
+  // Packet phases differ across sessions. Keep each pair in sync and
+  // leave all drops simultaneous for the reconnect-storm test.
+  const cadence=kind==='drive'?80:140;
+  if(stage!==lastMode){lastMode=stage;sample=null;farAt=0;oldInput=null;turn=null;next=t+(Math.floor(i/2)*37%cadence)}
   if(stage==='reconnect'&&!dropped&&t-start>duration*(4+.15)/6){
    dropped=true;ch.socket.drop();return;
   }
   if(t<next||ch.frozen)return;
-  next=t+(kind==='drive'?80:140);
+  next=t+cadence;
   const action=input(i,t-start,kind);
   if(!action||!ch.self||!!ch.self.vehicle!==(kind==='drive'))return;
   const seq=ch.send(action);

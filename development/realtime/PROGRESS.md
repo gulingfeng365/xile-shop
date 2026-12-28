@@ -219,3 +219,9 @@ CITY_NATIONAL=1 node --test --test-isolation=none test/receipts.test.mjs ../soci
 接续 0c2ead87。fixtures/load/ 在 127.0.0.1 运行独立客户端线程、真实 WS、Region、Channel、步行与驾驶步进、原加速与步速、条件写入内存 SQLite。合成身份、路面、班次和 NPC 落点。测试时间为同进程 performance.timeOrigin + performance.now()。按方向变化测到对端采纳耗时，没有计入渲染。每个连接的双向延迟保持帧顺序，弱网模式以重传等待模拟丢失。新增批量同步步进与受控本地实体注入。回退可关闭批处理并继续原通道。
 
 第一次 2 人 24 秒切换期 1 端无效包断开。核实延后首帧与换区竞争，Handoff 拒绝首帧前移交，注入器保持同方向先后，原回执和业务不变。配置 MINIFLARE_PACKAGE、CITY_NATIONAL=1，node --test --test-isolation=none test/{membership,handoff,region,step,channel}.test.mjs 22/22。node fixtures/load/run.mjs spread 2 18 /tmp/xlrt_ws2b.json，60ms ±10ms 2 人全部恢复，2 次正式模拟移交、2 次断线，0 身份冲突、0 计数差、0 待重建、0 残留。步行 100/111ms，驾驶 82/110ms（中位/P95），NPC 段步行 P95 208ms 和换区期间 1 次转向未见仍须追查。非 5 分钟冒烟或 30 分钟容量通过结论。下一步分级增压。
+
+## S5 · 首帧顺序与步行分批 · 16:40 UTC
+
+接续 c9696b59。千人分散 72 秒首轮 999 人恢复，一名用户在切换驾驶角色时先收到换区消息。测试宿主现在等首帧发出后才送该消息，尚未建基线则走关闭重连。增加按阶段与握手状态区分的重置统计，各区峰值取最大。步行区将发布对齐至错开的 100ms 时钟，保留 10ms 碰撞、租约及跨格边界，单次观察只复制一次角色，客户端发送分散，同步断网不变。
+
+中途复测分散千人 1,000/1,000 恢复，无人数差、双控或残留。仍有 2 次握手超时，步行 101/194ms，中位及 P95。50 人、200 人同区短测分别为 100/111、101/115ms。此后又减少了位置复制和输入同峰，尚待当前提交 5 分钟冒烟与稳态实测。隔离协议吞吐不代表远端实际渲染。测试 node --test --test-isolation=none test/{step,interpolation,channel,gateway,region,interest,pressure,handoff,checkpoints,position,constraints,assembly,subscriptions,receipts,transit,bus-owner,driving,venue,workplace,response,routine-feed,traffic,plaza,membership}.test.mjs 83/83，含未跨界快照、10ms 积分与临界交接。

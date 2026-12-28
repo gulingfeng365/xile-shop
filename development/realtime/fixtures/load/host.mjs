@@ -83,7 +83,7 @@ export function host({scenario,n,extend}){
     a.delivered+=s.full+s.delta-num;a.bytes+=s.bytes-bytes;
    }
   };
-  const local={region,npcs,batch,sim,cars,next:0,until:0,dirty:false};
+  const local={region,npcs,batch,sim,cars,next:0,slot:areas.size*37,dirty:false};
   areas.set(key,local);return local;
  }
  function connect(i,ws){
@@ -126,7 +126,7 @@ export function host({scenario,n,extend}){
    stats.swaps++;
    if(s){
     const {c,area:{region:r}}=s;
-    r.send(c,{type:'transfer',generation:c.generation,version:next.owner,target:regionKey(next,bounds)});
+    if(c.number)r.send(c,{type:'transfer',generation:c.generation,version:next.owner,target:regionKey(next,bounds)});
     r.close(c,'transfer');
    }
   }
@@ -176,13 +176,14 @@ export function host({scenario,n,extend}){
    const {region:r,sim,cars}=z;
    if(!r.connections.size)continue;
    if(check){r.expire();if(r.deferred.size)r.pump()}
+   const interval=cars.active.size?40:100;
+   if(!z.next)z.next=t+(z.slot%interval);
+   if(z.next>t+interval)z.next=t+(z.slot%interval);
    if(t>=z.next){
-    const driving=cars.active.size>0;
-    const moved=sim.tick(r,t,false),driven=cars.tick(r,t);
+    const moved=sim.tick(r,t,false,interval===100),driven=cars.tick(r,t);
     if(moved||driven||z.dirty){r.broadcast();z.dirty=false}
     // Fixed deadlines without late catch-up bursts.
-    const interval=driving?40:50;
-    z.next=Math.max(t+5,z.next+interval);
+    z.next+=interval*(1+Math.floor((t-z.next)/interval));
    }
    stats.queuedPeak=Math.max(stats.queuedPeak,r.deferred.size);
   }
@@ -200,7 +201,7 @@ export function host({scenario,n,extend}){
    }
    r.stop();batch.clear();npcs.clear();
    remaining+=r.members.size+r.deferred.size+r.connections.size;
-   for(const [k,v] of Object.entries(r.stats))counters[k]=(counters[k]||0)+v;
+   for(const [k,v] of Object.entries(r.stats))counters[k]=k.endsWith('Peak')?Math.max(counters[k]||0,v):(counters[k]||0)+v;
   }
   const saved=db.changed();db.close();
   const result={...stats,activeAtEnd:count,remaining,checkpointRows:saved,checkpoints:points.stats,areas:areas.size,counters};
