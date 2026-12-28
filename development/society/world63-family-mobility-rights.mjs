@@ -6,11 +6,14 @@ import {legalRegisteredPark} from './world63-vehicle-parking.mjs';
 import {formalDistrictAtScene} from './world63-pop-formal-local-scene.mjs';
 import {populationIndexInfo} from './world63-pop-generated-index.mjs';
 import {parkingChargeSchema,parkingSettled} from './world63-family-mobility-parking-schema.mjs';
+import {readFormalNpcPrincipal,formalNpcEconomyPrincipalAuthority} from './world63-formal-npc-economy-principal.mjs';
 
 export const familyLicenceOffice=Symbol('private driving licence office');
 export const familyParkingOffice=Symbol('marked parking operator');
 export const familyTitleOffice=Symbol('caravan absence examiner');
-const offices=new Map([[familyLicenceOffice,'licence'],[familyParkingOffice,'parking'],[familyTitleOffice,'vacancy']]);
+export const familyPeriodOffice=Symbol('certified non-earning period for an unbanked household member');
+const offices=new Map([[familyLicenceOffice,'licence'],[familyParkingOffice,'parking'],[familyTitleOffice,'vacancy'],
+ [familyPeriodOffice,'nonEarner']]);
 const table='world63_family_vehicle_rights_v1';
 const key='epoch_id=? AND epoch_at=? AND domain=? AND resource=?';
 const latest='SELECT * FROM '+table+' WHERE '+key+' ORDER BY revision DESC LIMIT 1';
@@ -19,7 +22,7 @@ const cityByDistrict=new Map(populationIndexInfo().districts.map(d=>[d.district,
 export const familyRightsSchema=Object.freeze([
  `CREATE TABLE ${table}(
   evidence TEXT PRIMARY KEY NOT NULL,epoch_id TEXT NOT NULL,epoch_at INTEGER NOT NULL,
-  domain TEXT NOT NULL CHECK(domain IN ('licence','parking','vacancy')),resource TEXT NOT NULL,
+  domain TEXT NOT NULL CHECK(domain IN ('licence','parking','vacancy','nonEarner')),resource TEXT NOT NULL,
   revision INTEGER NOT NULL CHECK(revision>=1),prior TEXT,
   ordinal INTEGER NOT NULL,cid TEXT NOT NULL,generation INTEGER NOT NULL,household_id TEXT NOT NULL,
   manifest_id TEXT NOT NULL,world_version INTEGER NOT NULL,issued_ms INTEGER NOT NULL,until_ms INTEGER NOT NULL,
@@ -47,6 +50,36 @@ const civilArgs=(q,m)=>[q.epochId,q.epochAt,m.ordinal,m.cid,m.generation,m.revis
 const active=m=>m?.lifeState==='active'&&nat(m.age)&&m.age>=18;
 const current=(r,q)=>r&&r.world_version<=q.worldVersion&&r.issued_ms<=q.worldMs&&r.until_ms>q.worldMs;
 const isMember=(r,m)=>r.ordinal===m.ordinal&&r.cid===m.cid&&r.generation===m.generation;
+const dependent=m=>m?.lifeState==='active'&&nat(m.age)&&m.age<18;
+const noPrincipal=`m.source_kind='generated-npc'
+ AND NOT EXISTS(SELECT 1 FROM society_npc_economic_principals p
+  WHERE p.epoch_id=m.epoch_id AND p.epoch_at=m.epoch_at AND p.ordinal=m.ordinal)
+ AND NOT EXISTS(SELECT 1 FROM society_npc_economic_principals p WHERE p.cid=m.cid AND p.generation=m.generation)
+ AND NOT EXISTS(SELECT 1 FROM users WHERE id IN (m.cid,m.source_key))`;
+async function originalWithoutAccount(db,q,m){
+ if(m.sourceKind!=='generated-npc'||!dependent(m))return null;
+ const v=await readFormalNpcPrincipal(db,{...q,ordinal:m.ordinal},formalNpcEconomyPrincipalAuthority);
+ return v.ok&&v.nativeMarketAccount===false&&v.actor===null&&v.actorRevision===null&&isMember(v,m)&&
+  v.memberRevision===m.revision&&v.memberHash===m.stateHash&&v.current.household===q.householdId&&
+  v.worldVersion===q.worldVersion&&v.worldMs===q.worldMs?v:null;
+}
+// No bank account is evidence of neither title nor earnings. Two
+// independent offices must confirm their own findings before use.
+async function dependentDetails(db,q,m,domain,decision){
+ requireRight(decision.noPrincipal===true&&decision.memberRevision===m.revision&&decision.stateHash===m.stateHash);
+ const v=await originalWithoutAccount(db,q,m);
+ requireRight(v);
+ const data={noPrincipal:true,memberRevision:m.revision,stateHash:m.stateHash};
+ if(domain==='vacancy'){
+  requireRight(decision.holderRevision===null&&decision.titleClear===true);
+  return {...data,holderRevision:null,titleClear:true};
+ }
+ const {from,closedAt}=decision,day=86400000;
+ requireRight(domain==='nonEarner'&&decision.completePeriod===true&&decision.noEarnings===true&&
+  nat(from)&&nat(closedAt)&&from>=q.epochAt&&closedAt<=q.worldMs&&q.worldMs-closedAt<31*day&&
+  closedAt-from>=28*day&&closedAt-from<=31*day&&decision.until<=closedAt+31*day);
+ return {...data,from,closedAt,noEarnings:true};
+}
 function details(domain,value,map){
  if(domain==='licence')return {};
  if(domain==='vacancy'){
@@ -93,15 +126,16 @@ export async function recordFamilyRight(db,q,decision,office){
  if(q.eventFamily)requireRight(sameFamilySnapshot(db,q.eventFamily,family));
  const m=family?.members.find(v=>isMember(decision,v));
  requireRight(m&&q.manifestId&&['player','generated-npc'].includes(m.sourceKind));
- const data=revoke?{}:details(domain,decision,q.map);
+ const unbanked=!revoke&&(domain==='nonEarner'||domain==='vacancy'&&decision.holderRevision===null);
+ const data=revoke?{}:unbanked?await dependentDetails(db,q,m,domain,decision):details(domain,decision,q.map);
  const until=revoke?q.worldMs:decision.until;
- requireRight(nat(until)&&(revoke||until>q.worldMs&&active(m)));
+ requireRight(nat(until)&&(revoke||until>q.worldMs&&(active(m)||dependent(m)&&['vacancy','nonEarner'].includes(domain))));
  const old=prior?await get(db,'SELECT * FROM '+table+' WHERE evidence=?',prior):null;
  const resource=domain==='parking'?(revoke?old?.resource:data.key):person(m);
  requireRight(resource&&(!prior||old?.domain===domain&&old.resource===resource&&old.epoch_id===q.epochId&&old.epoch_at===q.epochAt));
  if(revoke)requireRight(isMember(old,m));
  if(!revoke&&domain==='parking'&&current(old,q))requireRight(old.household_id===q.householdId&&isMember(old,m));
- const absence=domain==='vacancy'&&!revoke;
+ const absence=domain==='vacancy'&&!revoke&&!unbanked;
  const revision=(old?.revision??0)+1;
  const input=[evidence,...context(q,domain,resource),revision,prior,ordinal,cid,generation,q.householdId,
   q.manifestId,q.worldVersion,q.worldMs,until,JSON.stringify(data)];
@@ -121,7 +155,8 @@ export async function recordFamilyRight(db,q,decision,office){
    FROM society_world w JOIN society_pop_members m ON ${civil}
    WHERE w.singleton=1 AND w.version=? AND json_extract(w.body,'$.now')=?
     AND EXISTS(SELECT 1 FROM world63_c38_allocation_manifest WHERE manifest_id=? AND epoch_id=? AND epoch_at=?)
-    AND NOT EXISTS(SELECT 1 FROM world63_c38_allocation_revocations WHERE manifest_id=?) AND ${absence?missing(m):'1'} RETURNING revision`,
+    AND NOT EXISTS(SELECT 1 FROM world63_c38_allocation_revocations WHERE manifest_id=?)
+    AND (${unbanked?noPrincipal:absence?missing(m):'1'}) RETURNING revision`,
    ...input,...civilArgs(q,m),q.worldVersion,q.worldMs,q.manifestId,q.epochId,q.epochAt,q.manifestId,...(absence?[data.holderRevision]:[]));
   requireRight(row?.revision===revision);
   return {evidence,revision,replayed:false};
@@ -165,6 +200,10 @@ export const readFamilyParking=(db,q,key,model)=>parking(db,q,key,model,false);
 export const readUsableFamilyParking=(db,q,key,model)=>parking(db,q,key,model,true);
 
 export async function verifiedVacancy(db,q,m,revision){
+ if(revision===null){
+  const r=await readDependentProof(db,q,m,'vacancy');
+  return r?.data.titleClear===true&&r.data.holderRevision===null?r.evidence:null;
+ }
  if(!nat(revision))return null;
  const r=await get(db,`SELECT r.* FROM (${latest}) r JOIN society_pop_members m ON ${civil}
   JOIN society_world w ON w.singleton=1 AND w.version=? AND json_extract(w.body,'$.now')=?
@@ -173,6 +212,39 @@ export async function verifiedVacancy(db,q,m,revision){
   ...context(q,'vacancy',person(m)),...civilArgs(q,m),q.worldVersion,q.worldMs,revision);
  return current(r,q)&&isMember(r,m)&&r.manifest_id===q.manifestId&&r.household_id===q.householdId&&
   JSON.parse(r.details).holderRevision===revision?r.evidence:null;
+}
+
+async function readDependentProof(db,q,m,domain){
+ const v=await originalWithoutAccount(db,q,m);
+ if(!v)return null;
+ const r=await get(db,`SELECT r.* FROM (${latest}) r JOIN society_pop_members m ON ${civil}
+  JOIN society_world w ON w.singleton=1 AND w.version=? AND json_extract(w.body,'$.now')=?
+  WHERE json_extract(m.current_json,'$.household')=r.household_id AND ${noPrincipal}
+   AND NOT EXISTS(SELECT 1 FROM world63_c38_allocation_revocations WHERE manifest_id=r.manifest_id)`,
+  ...context(q,domain,person(m)),...civilArgs(q,m),q.worldVersion,q.worldMs);
+ if(!current(r,q)||!isMember(r,m)||r.manifest_id!==q.manifestId||r.household_id!==q.householdId)return null;
+ const data=JSON.parse(r.details);
+ return data.noPrincipal===true&&data.memberRevision===m.revision&&data.stateHash===m.stateHash?
+  {data,evidence:r.evidence,key:v.principalKey}:null;
+}
+export async function verifiedNonEarner(db,q,m,{from,closedAt}){
+ const r=await readDependentProof(db,q,m,'nonEarner');
+ if(!r||r.data.from!==from||r.data.closedAt!==closedAt||r.data.noEarnings!==true)return null;
+ const paid=await get(db,`SELECT 1 FROM society_receipts INDEXED BY world63_family_monthly_receipts_v1
+  WHERE actor=? AND world_ms>=? AND world_ms<? AND delta<>0 LIMIT 1`,r.key,from,closedAt);
+ return paid?null:r.evidence;
+}
+
+// A principal can open without changing either the world version or
+// civil member. A new account always invalidates the unbanked decision.
+export function dependentFence(q,dependants){
+ if(!dependants?.length)return {sql:'1',bind:[]};
+ const ordinals=dependants.map(m=>m.ordinal);
+ requireRight(ordinals.every(nat)&&new Set(ordinals).size===ordinals.length);
+ return {sql:`(SELECT count(*) FROM json_each(?) j JOIN society_pop_members m
+  ON m.epoch_id=? AND m.epoch_at=? AND m.ordinal=j.value
+  WHERE json_extract(m.current_json,'$.household')=? AND ${noPrincipal})=?`,
+  bind:[JSON.stringify(ordinals),q.epochId,q.epochAt,q.householdId,ordinals.length]};
 }
 
 // Adapter for the existing signed /use handler. An activity owner may

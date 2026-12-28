@@ -74,8 +74,8 @@ export async function localFamily(env,{members=testMembers,initialize=()=>{},nat
   await event(m,'life-state',{lifeState:m.lifeState,age:m.age});
   await event(m,'household',{householdId});
  }
- async function addGenerated(ordinal,householdId){
-  const m={ordinal,generation:1,age:33,lifeState:'active',cid:await generatedFormalCidProposal({...stamp,ordinal})};
+ async function addGenerated(ordinal,householdId,age=33){
+  const m={ordinal,generation:1,age,lifeState:'active',cid:await generatedFormalCidProposal({...stamp,ordinal})};
   await admit(m,null,householdId);
   db.prepare('INSERT INTO world63_c38_alias_index VALUES(?,?,?,?,?,?)').run(household.manifestId,ordinal,m.cid,1,ordinal,resolveGeneratedPopulation(ordinal,stamp).baselineDistrict);
   return m;

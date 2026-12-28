@@ -79,7 +79,7 @@ function space(world,city,used=[]){
 }
 // Prepare real isolated civil events before copying the original schema
 // and accounts into an ephemeral D1. No live bindings accepted.
-export async function oneWorld(t,cities=towns.map((_,i)=>i)){
+export async function oneWorld(t,cities=towns.map((_,i)=>i),children=[],{joint=false}={}){
  const {e,base}=await assemblyFixture(t,cities);
  const {db,XILE_DB:store}=e;
  const initial=base.head(),{epochId,epochAt,manifestId,worldMs:from}=initial;
@@ -95,9 +95,9 @@ export async function oneWorld(t,cities=towns.map((_,i)=>i)){
   return {city,ordinal,sample:i?city+'-'+i:String(city)};
  });
  db.prepare('INSERT INTO society_pop_generated_ranges VALUES(?,?,?)').run(epochId,epochAt,
-  JSON.stringify(rows.map(r=>[r.ordinal,r.ordinal]).sort((a,b)=>a[0]-b[0])));
+  JSON.stringify([...rows,...children].map(r=>[r.ordinal,r.ordinal]).sort((a,b)=>a[0]-b[0])));
  for(const row of rows){
-  const {city,ordinal,sample}=row,householdId='isolated-test-'+sample;
+  const {city,ordinal,sample}=row,householdId='isolated-test-'+(joint?rows[0].sample:sample);
   const cid=await generatedFormalCidProposal({epochId,epochAt,ordinal});
   const door=chooseRegisteredDepotBay(world,{city,model:1}).pickup.door;
   const [x,y]=[Math.round(door.x),Math.round(door.y)];
@@ -116,6 +116,11 @@ export async function oneWorld(t,cities=towns.map((_,i)=>i)){
   assert.equal(v.deposit,0);
   Object.assign(row,{m,householdId,pose,firmKey,assignmentId,principal:v.principalKey,foot:{x,y},
    memberRevision:v.memberRevision,attendanceReceipt:v.current.attendance.proofReceipt});
+ }
+ for(const child of children){
+  const {householdId}=rows[child.parent];
+  const m=await base.addGenerated(child.ordinal,householdId,child.age);
+  Object.assign(child,{m,householdId});
  }
  const on=database=>{
   const {env,controls}=dispatchFixture(database);

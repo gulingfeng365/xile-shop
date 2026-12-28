@@ -1,4 +1,6 @@
 import {familyCivilFence} from './world63-family-mobility-roster.mjs';
+import {verifiedNonEarner} from './world63-family-mobility-rights.mjs';
+import {FamilyOfferDeclined} from './world63-family-mobility-declined.mjs';
 // Private read shared by the original market and the national assessment.
 // Calling code verifies the closed payroll interval. No missing period is
 // turned into salary. An empty complete interval is a real zero.
@@ -14,16 +16,22 @@ export async function readFamilyWagePeriod(db,family,terms){
  ok(Number.isSafeInteger(terms?.from)&&terms.from>=q.epochAt&&Number.isSafeInteger(terms.closedAt)&&
    terms.closedAt<=q.worldMs&&q.worldMs-terms.closedAt<31*day&&
    terms.closedAt-terms.from>=28*day&&terms.closedAt-terms.from<=31*day);
- const receipts=[];
+ const receipts=[],dependants=[];
  for(const m of family.members){
   const npc=m.sourceKind==='generated-npc';
   const actor=npc?(await read(db,`SELECT principal_key k FROM society_npc_economic_principals
    WHERE epoch_id=? AND epoch_at=? AND ordinal=? AND cid=? AND generation=?`,
    q.epochId,q.epochAt,m.ordinal,m.cid,m.generation))?.k:m.sourceKey;
-  ok(actor);
   const changes=await read(db,`SELECT 1 changed FROM society_pop_events WHERE epoch_id=? AND epoch_at=?
     AND ordinal=? AND event_type='household' AND world_ms>? LIMIT 1`,q.epochId,q.epochAt,m.ordinal,terms.from);
   ok(!changes,'家庭构成在结算期内已变更');
+  if(npc&&!actor&&Number.isSafeInteger(m.age)&&m.age>=0&&m.age<18){
+   const period=await verifiedNonEarner(db,q,m,terms);
+   if(!period)throw new FamilyOfferDeclined('未开户成员当期收入待核实');
+   dependants.push({ordinal:m.ordinal,period});
+   continue;
+  }
+  ok(actor);
   const {results}=await db.prepare(`SELECT r.request_id,r.command,r.delta,r.version FROM society_receipts r
     INDEXED BY world63_family_monthly_receipts_v1 WHERE actor=? AND world_ms>=? AND world_ms<?
     AND version<=? AND delta<>0 ORDER BY world_ms,version LIMIT 2049`)
@@ -45,5 +53,5 @@ export async function readFamilyWagePeriod(db,family,terms){
     kind:'payroll',amount:r.delta,verified:true,committed:true});
   }
  }
- return {unit:'game-month',periodComplete:true,closedAt:terms.closedAt,receipts};
+ return {unit:'game-month',periodComplete:true,closedAt:terms.closedAt,receipts,...(dependants.length?{dependants}:{})};
 }

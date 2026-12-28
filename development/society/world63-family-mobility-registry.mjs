@@ -15,6 +15,12 @@ const match=(a,b)=>a?.length===b?.length&&a.every(m=>b.some(p=>same(m,p,identity
 const certified=(proof,pin)=>proof?.verified===true&&same(proof,pin,context);
 const nonnegative=n=>Number.isSafeInteger(n)&&n>=0;
 const read=(db,sql,...a)=>db.prepare(sql).bind(...a).first();
+const vacancyProofs=new WeakMap();
+// Bind every reviewed absence to its original read. No receipt IDs or
+// economic actor keys are serialized with the returned registry.
+export function reviewedVacancies(record,authority){
+ return authority===familyRegistryAuthority?vacancyProofs.get(record)??null:null;
+}
 
 async function readHolder(db,pin,m,typed,reviewMissing){
  const vacancy=async revision=>{
@@ -26,9 +32,11 @@ async function readHolder(db,pin,m,typed,reviewMissing){
   // An unopened or frozen wallet is never a no-vehicle certificate.
   const v=await readFormalNpcPrincipal(db,{epochId:pin.epochId,epochAt:pin.epochAt,ordinal:m.ordinal},
    formalNpcEconomyPrincipalAuthority);
-  if(!v.ok||!v.nativeMarketAccount||!v.actor||!same(v,pin,context.slice(0,4))||
+  if(!v.ok||!same(v,pin,context.slice(0,4))||
    !same(v,m,['ordinal','cid','generation'])||v.memberRevision!==m.revision||v.memberHash!==m.stateHash||
    v.current.household!==pin.householdId)return null;
+  if(v.nativeMarketAccount===false&&nonnegative(m.age)&&m.age<18)return vacancy(null);
+  if(!v.nativeMarketAccount||!v.actor)return null;
   const own=await read(db,`SELECT actor_revision r FROM society_npc_economic_principals WHERE principal_key=?
     AND epoch_id=? AND epoch_at=? AND ordinal=? AND cid=? AND generation=? AND actor_json=?`,
    v.principalKey,pin.epochId,pin.epochAt,m.ordinal,m.cid,m.generation,v.actorRaw);
@@ -81,7 +89,7 @@ function bindTitles(members,holders,data){
   const c=holder.caravan;
   // Only a confirmed absence in the canonical holder row counts as zero.
   if(c===null)return {...binding,kind:'private',titleChecked:true,caravan:null};
-  if(!vehicleInstanceId(c?.vehicleInstanceId)||!nonnegative(holder.revision)||
+  if(!nonnegative(owner.age)||owner.age<18||!vehicleInstanceId(c?.vehicleInstanceId)||!nonnegative(holder.revision)||
     proof.titleRevision!==holder.revision||proof.vehicleInstanceId!==c.vehicleInstanceId||
     !kinds.includes(proof.kind))return binding;
   return {...binding,kind:proof.kind,titleChecked:true,caravan:c};
@@ -127,6 +135,9 @@ export function createFamilyRegistry({manifestId,world,readInputs,reviewMissing,
   const after=await readFamily(db,q);
   if(!after||!match(after.members,members))return null;
   if(garage)garage.cars=garage.cars.map(c=>take(c,['owner','householdId','id','tenure']));
-  return {...pin,verified:true,completeTitleRead:complete,garage,demand};
+  const result={...pin,verified:true,completeTitleRead:complete,garage,demand};
+  if(complete)vacancyProofs.set(result,Object.freeze(holders.flatMap((h,i)=>h.evidence?
+   [Object.freeze({ordinal:members[i].ordinal,evidence:h.evidence,revision:h.revision})]:[])));
+  return result;
  };
 }

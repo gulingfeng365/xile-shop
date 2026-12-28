@@ -13,7 +13,7 @@ import {createFamilyVehicleRuntime,familyRuntimeAuthority} from './world63-famil
 const licence = bindFamilySource('licence', readVerifiedLicenceReceipt, familyLicenceOffice)
 const runtime = createFamilyVehicleRuntime({
   site, bank, manifestId, mapLink: true,
-  channels: [licence, parking, parkingPayment, vacancy, opportunity, underwriting, debit, route, sharing, care, workshop]
+  channels: [licence, parking, parkingPayment, vacancy, nonEarner, opportunity, underwriting, debit, route, sharing, care, workshop]
 },familyRuntimeAuthority)
 const {worker,service} = runtime
 
@@ -33,6 +33,7 @@ await service.advance(env,{kind:'drive',limit:1})
 | --- | --- | --- |
 | licence、parking、vacancy | familyLicenceOffice、familyParkingOffice、familyTitleOffice | 证据号等于 evidence，指定前驱并签发或撤销。已有原车禁止清除。车位须有真实地面标线和城市归属。 |
 | parkingPayment | familyParkingPaymentOffice | 仅纯 NPC 家庭。独立核实申请人对一张[市政停车账单](world63-family-mobility-parking.md)的支出批准、确切金额和生活保留金。 |
+| nonEarner | familyPeriodOffice | 独立核验[尚未开户的未成年成员](world63-family-mobility-dependants.md)在指定完整期间确无收入。不能代替车籍方的无车证明。 |
 | opportunity | familyMarketOffice | 已批准的 NPC 家庭决策规则、完整工资期、生活保留金与必要出行缺口。仅接纳纯 NPC 家庭，排除玩家。 |
 | underwriting | familyDealerOffice | 由借款申请按 grantRef 独立读取。核实签约主体、同意、期限、首付缺口、利息上限、本息与出资车行可用资金。不能单独触发签约。 |
 | debit | familyDebitOffice | 借款人用原合同和授权版本撤回或恢复自动扣款。保留原车和未偿债务。 |

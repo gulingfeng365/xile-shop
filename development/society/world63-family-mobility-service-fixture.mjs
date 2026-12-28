@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import bank from '../../site/_worker.js';
 import {bindFamilySource} from './world63-family-mobility-service.mjs';
-import {familyTitleOffice,familyLicenceOffice,familyParkingOffice} from './world63-family-mobility-rights.mjs';
+import {familyTitleOffice,familyLicenceOffice,familyParkingOffice,familyPeriodOffice} from './world63-family-mobility-rights.mjs';
 import {familyMarketOffice} from './world63-family-mobility-market.mjs';
 import {familyDealerOffice,familyDebitOffice} from './world63-family-mobility-credit.mjs';
 import {familyParkingPaymentOffice} from './world63-family-mobility-parking.mjs';
@@ -32,7 +32,8 @@ export function serviceFixture(f,s){
  },office);
  const channels=[bind('licence',familyLicenceOffice),bind('vacancy',familyTitleOffice),
   bind('parking',familyParkingOffice),bind('opportunity',familyMarketOffice),
-  bind('underwriting',familyDealerOffice),bind('debit',familyDebitOffice),bind('parkingPayment',familyParkingPaymentOffice)];
+  bind('underwriting',familyDealerOffice),bind('debit',familyDebitOffice),bind('parkingPayment',familyParkingPaymentOffice),
+  bind('nonEarner',familyPeriodOffice)];
  const mount=(readers=channels)=>createFamilyVehicleRuntime({site:bank,manifestId:f.manifestId,channels:readers},familyRuntimeAuthority);
  const {service,worker}=mount();
  const apply=(row,kind,receipt=files.get(row.ordinal)[kind].receipt)=>

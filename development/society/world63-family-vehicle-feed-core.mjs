@@ -82,9 +82,9 @@ async function roster(db,pin,deps,indexed){
  return {members,value,first:JSON.stringify(first??null)};
 }
 async function holder(db,pin,m,deps){
- // An unknown life or minor cannot be a verified adult owner in this adapter.
- // This does not assert a minor can never inherit property. Treat as unknown.
- if(m.lifeState!=='active'||!nat(m.age)||m.age<18)return {record:'unverified-life-or-age',raw:null,revision:null};
+ // Only the reviewed reader can establish an empty slot for a minor.
+ // Never infer an empty title, grant driving or dispose of a child's assets.
+ if(m.lifeState!=='active'||!nat(m.age)||m.age<18&&!deps.reviewMissing)return {record:'unverified-life-or-age',raw:null,revision:null};
  if(m.sourceKind==='player'){
   const r=await read(db,playerSQL,m.sourceKey,pin.worldVersion,m.cid,m.generation);
   if(!r||!nat(r.revision))return {record:'holder-unverified',raw:null,revision:null};
@@ -92,6 +92,10 @@ async function holder(db,pin,m,deps){
   return {record:Object.hasOwn(p,'caravan')?'recorded':'missing',raw:Object.hasOwn(p,'caravan')?JSON.stringify(p.caravan):null,revision:r.revision};
  }
  const v=await deps.readNpc(db,{epochId:pin.epochId,epochAt:pin.epochAt,ordinal:m.ordinal});
+ if(v?.ok&&v.nativeMarketAccount===false&&m.age<18&&deps.reviewMissing&&v.actor===null&&v.actorRevision===null&&
+  same(v,pin,['epochId','epochAt','worldVersion','worldMs'])&&same(v,m,['ordinal','cid','generation'])&&
+  v.memberRevision===m.revision&&v.memberHash===m.stateHash&&v.current?.household===pin.householdId)
+  return {record:'missing',raw:null,revision:null};
  if(!v?.ok||!v.nativeMarketAccount||!v.actor||!same(v,pin,['epochId','epochAt','worldVersion','worldMs'])||
   !same(v,m,['ordinal','cid','generation'])||v.memberRevision!==m.revision||v.memberHash!==m.stateHash||
   v.current?.household!==pin.householdId||!nat(v.actorRevision))return {record:'holder-unverified',raw:null,revision:null};
@@ -111,6 +115,7 @@ async function slots(db,pin,members,deps,indexed){
   if(h.record==='recorded'){
    const car=JSON.parse(h.raw);
    if(car===null)status='explicit-empty-slot';
+   else if(m.age<18)status='record-unverified';
    else if(!car||typeof car!=='object'||Array.isArray(car)||!deps.vehicleInstanceId(car.vehicleInstanceId)||!nat(car.purchased)||car.purchased>pin.worldMs)status='record-unverified';
    else{
     const title=deps.registeredOwner(car);

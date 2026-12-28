@@ -5,11 +5,12 @@ import {marketBays} from './world63-family-mobility-bay-fence.mjs';
 import {readFamily,familyCivilFence,sameFamilySnapshot} from './world63-family-mobility-roster.mjs';
 import {FamilyOfferDeclined} from './world63-family-mobility-declined.mjs';
 import {privatePassenger} from './world63-family-mobility.mjs';
-import {readFamilyLicence,readUsableFamilyParking,verifiedVacancy} from './world63-family-mobility-rights.mjs';
+import {readFamilyLicence,readUsableFamilyParking,verifiedVacancy,dependentFence} from './world63-family-mobility-rights.mjs';
 import {readFormalNpcPrincipal,formalNpcEconomyPrincipalAuthority} from './world63-formal-npc-economy-principal.mjs';
 import {createNationalVehicleRegister} from './world63-family-vehicle-feed-national.mjs';
 import {familyVehicleReadAuthority} from './world63-family-vehicle-feed-core.mjs';
 import {familyRightsFence} from './world63-family-mobility-fence.mjs';
+import {reviewedVacancies,familyRegistryAuthority} from './world63-family-mobility-registry.mjs';
 import {selectFamilyOffer,familyCheckoutAuthority} from './world63-family-mobility-checkout.mjs';
 
 export const familyMarketOffice=Symbol('approved household decisions and stock');
@@ -110,9 +111,10 @@ export async function cancelFamilyPurchase(db,{approval,evidence},authority){
 export function marketFence(q,selection){
  const {approval,rights,terms,bays}=selection;
  const r=familyRightsFence(q,rights);
- return {sql:`(${r.sql}) AND (${bays.sql}) AND EXISTS(SELECT 1 FROM ${orders} a WHERE approval=? AND ${unspent}
+ const d=dependentFence(q,selection.dependants);
+ return {sql:`(${r.sql}) AND (${d.sql}) AND (${bays.sql}) AND EXISTS(SELECT 1 FROM ${orders} a WHERE approval=? AND ${unspent}
   AND NOT EXISTS(SELECT 1 FROM world63_family_stock_sales_v1 WHERE stock_ref=?))`,
- bind:[...r.bind,...bays.bind,approval,terms.stockRef]};
+ bind:[...r.bind,...d.bind,...bays.bind,approval,terms.stockRef]};
 }
 export function takeStock(db,selection,actor,request,check=false){
  const fence=check?marketFence(selection.context,selection):{sql:'1',bind:[]};
@@ -168,7 +170,12 @@ async function evaluate(db,q,family,m,t,approval,until,finance){
  const funding=t.finance?args=>finance({...args,terms:t.finance,approval}):null;
  const result=await selectFamilyOffer(db,context,readBasis,{npc,vacancy,finance:funding},familyCheckoutAuthority);
  ok(result?.quote&&result.quote.total<=t.maxPrice,result?.reason??'车价超出授权范围');
- const rights=[driver.evidence,right.ref,...(vacancy?[vacancy]:[])];
+ const dependants=period.dependants??[];
+ const reviewed=reviewedVacancies(fleet,familyRegistryAuthority);
+ ok(reviewed&&(!vacancy||reviewed.some(r=>r.ordinal===m.ordinal&&r.evidence===vacancy))&&
+  dependants.every(d=>d.period&&reviewed.some(r=>r.ordinal===d.ordinal&&r.revision===null))&&
+  reviewed.every(r=>r.revision!==null||dependants.some(d=>d.ordinal===r.ordinal)),'家庭无车核验或当期收入已变更');
+ const rights=[driver.evidence,right.ref,...reviewed.map(r=>r.evidence),...dependants.map(d=>d.period)];
  const bays=await marketBays(db,context,result,right);
- return {context,approval,rights,terms:t,npc,vacancy,bays,...result};
+ return {context,approval,rights,terms:t,npc,vacancy,bays,...result,dependants};
 }

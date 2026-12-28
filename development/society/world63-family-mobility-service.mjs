@@ -4,7 +4,7 @@ import {familyDispatchAuthority,readDispatchPin} from './world63-family-mobility
 import {readFormalSceneTopology,formalMotionContextAuthority} from './world63-pop-formal-local-scene-feed.mjs';
 import {readFamily} from './world63-family-mobility-roster.mjs';
 import {FamilyOfferDeclined} from './world63-family-mobility-declined.mjs';
-import {recordFamilyRight,familyLicenceOffice,familyParkingOffice,familyTitleOffice} from './world63-family-mobility-rights.mjs';
+import {recordFamilyRight,familyLicenceOffice,familyParkingOffice,familyTitleOffice,familyPeriodOffice} from './world63-family-mobility-rights.mjs';
 import {familyMarketOffice,prepareFamilyApplication,reviewNpcOpportunity} from './world63-family-mobility-market.mjs';
 import {familyDealerOffice,reviewDealerFunding,prepareDealerGrant,changeDealerDebit,familyDebitOffice} from './world63-family-mobility-credit.mjs';
 import {familyRouteOffice,approveNpcRoute} from './world63-family-mobility-npc-route.mjs';
@@ -17,7 +17,7 @@ const sources=new WeakMap();
 const offices=new Map([['licence',familyLicenceOffice],['parking',familyParkingOffice],['vacancy',familyTitleOffice],
  ['opportunity',familyMarketOffice],['underwriting',familyDealerOffice],['debit',familyDebitOffice],
  ['route',familyRouteOffice],['sharing',familyActivityOffice],['parkingPayment',familyParkingPaymentOffice],
- ['care',familyCareOffice],['workshop',familyShopOffice]]);
+ ['care',familyCareOffice],['workshop',familyShopOffice],['nonEarner',familyPeriodOffice]]);
 const word=s=>typeof s==='string'&&s.length>0&&s.length<=128&&s.trim()===s;
 const integer=n=>Number.isSafeInteger(n)&&n>=0;
 const need=v=>{if(!v)throw Error('未通过家庭车辆事件核验')};
@@ -139,7 +139,7 @@ export function createFamilyService({manifestId,channels,step}={},authority){
   }
   need(await current(env,pin));
   let result;
-  if(['licence','parking','vacancy'].includes(kind)){
+  if(['licence','parking','vacancy','nonEarner'].includes(kind)){
    need(proof.evidence===receipt);
    result=await recordFamilyRight(db,q,proof,offices.get(kind));
   }else if(kind==='route'){

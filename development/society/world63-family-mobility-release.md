@@ -7,7 +7,7 @@
 | 项目 | 已核验范围 | 结论 |
 | --- | --- | --- |
 | [需求分布](world63-family-mobility-demand.md) | 原 C38 2,500 万人、13,227,834 户、六档收入和原城乡家庭结构，基尼系数 0.249 | 参考波兰 GUS 和 Eurostat，模型约 353.71 万无车户、614.05 万一车户、355.03 万多车户。分布不写入产权。 |
-| [登记](world63-family-mobility-nationwide.md) | 全部 63 城、296 区和 48,976 个原始人口窗口。首期 60 万人有 1,322 个初始化窗口 | 按批准身份、当前家庭、原个人或非登录经济主体、实例号、车牌与停车状态核验。租用与自有单列。家庭变更重读，产权不按比例重分。 |
+| [登记](world63-family-mobility-nationwide.md) | 全部 63 城、296 区和 48,976 个原始人口窗口。首期 60 万人有 1,322 个初始化窗口 | 按批准身份、当前家庭、原个人或非登录经济主体、实例号、车牌与停车状态核验。租用与自有单列。家庭变更重读，产权不按比例重分。[与子女同户](world63-family-mobility-dependants.md)时独立核对未开户成员无车及当期收入证明。 |
 | [清单与地图](world63-family-mobility-observe.md) | 同一时钟和世界版本下的权属、同一帧的完整实例集合 | 未拿到正式账本或完整同帧证据时，各自的全国合计均为未知。隔离车数不外推。 |
 
 ## 统一入口挂接顺序
@@ -40,6 +40,8 @@ node tools/fixtures/world63-family-mobility-release.test.mjs
 node development/society/world63-family-mobility-service.test.mjs
 node development/society/world63-family-mobility-aftercare.test.mjs
 node development/society/world63-family-mobility-aftercare-road.test.mjs
+node development/society/world63-family-mobility-dependants.test.mjs
+node development/society/world63-family-mobility-dependants-road.test.mjs
 FAMILY_NPC_ALL_CITIES=1 node development/society/world63-family-mobility-nationwide.test.mjs
 node development/society/world63-family-mobility-npc-road.test.mjs
 node tools/world63-family-mobility-maplink-browser.mjs
