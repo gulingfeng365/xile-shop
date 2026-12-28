@@ -27,7 +27,7 @@ export async function createOriginalAOwner({retainMap=false}={}){
  let cat=[readSourceRoadCatalogue(manifest),readSourceTransitMarkers(map,{sourceRevision}).catalogue,adaptDevelopmentObjects(districtSites.map(s=>resolver.resolveMapObject({...pin,id:s.id})),{sourceCommit:sourceRevision,sourceRevision})];
  // Same isolated one-unit hypothetical original development-site edit used
  // for the previous benchmark. Never modify the actual original source.
- const edit=cat[2].records.find(r=>r.districtIds.length===1);edit.geometry.coordinates[0]+=1;
+ if(process.env.XL_CHOICE_BENCH_UNEDITED!=='1'){const edit=cat[2].records.find(r=>r.districtIds.length===1);edit.geometry.coordinates[0]+=1}
  const registry=createPublicMapRegistry({manifest,catalogues:cat,verifyCatalogue:c=>cat.includes(c)});
  const kept=retainMap?{map,manifest,cat,resolver}:null;
  map=null;manifest=null;cat=null;resolver=null;

@@ -24,3 +24,11 @@ test('coalesce only opt-in stable service in-flight pins, never retain auth resu
  const noOpt=createRemoteChoiceRegistry({getCurrentPin:()=>pin,readAuthorized},A);
  await Promise.all([noOpt.readDistrictPin({...pin,districtId}),noOpt.readDistrictPin({...pin,districtId})]);assert.equal(calls,5);
 });
+test('bounded public service pin microbatch does not suppress later owner reauthorization',async()=>{
+ let calls=0,allow=true;
+ const deps={getCurrentPin:()=>pin,readAuthorized:async()=>{calls++;return {status:allow?200:403,data:{districtId,registryDigest:pin.registryDigest,districtDigest,activationEligible:false,recordCount:1}}}};
+ assert.throws(()=>createRemoteChoiceRegistry({...deps,pinBatchMs:1},A));assert.throws(()=>createRemoteChoiceRegistry({...deps,pinBatchMs:6,coalesceServicePins:true},A));
+ const d=createRemoteChoiceRegistry({...deps,coalesceServicePins:true,pinBatchMs:1},A);
+ const out=await Promise.all(Array.from({length:30},()=>d.readDistrictPin({...pin,districtId})));assert(out.every(x=>x?.recordCount===1));assert.equal(calls,1);
+ allow=false;assert.equal(await d.readDistrictPin({...pin,districtId}),null);assert.equal(calls,2);
+});

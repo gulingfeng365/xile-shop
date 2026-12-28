@@ -37,6 +37,13 @@ async function terms(scope,query,option){
     lines,lineDigest,quoteDigest,goodsSubtotal,fees,total};
 }
 const matching=(a,b)=>a&&b&&['protocol','query','id','version','source','fulfillment','lineDigest','quoteDigest','goodsSubtotal','total'].every(k=>a[k]===b[k]);
+// Read-only verification of a previously reviewed original quote for receipt
+// recovery. Original quote expiry is checked against its ORIGINAL scope;
+// this never authorizes a new purchase or refreshes an old quote.
+export async function verifyOriginalBasketReview({scope,query,option,review}={},authority){
+ if(authority!==exactBasketCommitAuthority||!same(scope,review?.scope)||!key(review?.originalRequestId)||!key(review?.ownerKey)||!key(review?.capabilityRevision))return false;
+ try{const t=await terms(scope,query,option);return matching(t,review)===true}catch{return false}
+}
 function capability(c,t,requestId=null){
  return c?.authorityVerified===true&&c.protocol===exactBasketCommitProtocol&&c.atomicLineDigestCheck===true&&
   c.atomicSourceVersionCheck===true&&c.originalIdempotency===true&&same(c.scope,t.scope)&&c.quoteDigest===t.quoteDigest&&c.lineDigest===t.lineDigest&&

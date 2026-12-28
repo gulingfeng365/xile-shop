@@ -6,8 +6,8 @@ const sha=x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x);
 const key=x=>typeof x==='string'&&/^[A-Za-z0-9][A-Za-z0-9._:/-]{0,159}$/.test(x);
 const pinKeys=['world','revision','manifestDigest','registryDigest'];
 const validPin=p=>key(p?.world)&&key(p.revision)&&sha(p.manifestDigest)&&sha(p.registryDigest);
-export function createRemoteChoiceRegistry({getCurrentPin,readAuthorized,coalesceServicePins=false}={},authority){
- if(authority!==choiceDirectoryAuthority||typeof getCurrentPin!=='function'||typeof readAuthorized!=='function')throw Error('authorized original A read transport required');
+export function createRemoteChoiceRegistry({getCurrentPin,readAuthorized,coalesceServicePins=false,pinBatchMs=0}={},authority){
+ if(authority!==choiceDirectoryAuthority||typeof getCurrentPin!=='function'||typeof readAuthorized!=='function'||!Number.isSafeInteger(pinBatchMs)||pinBatchMs<0||pinBatchMs>5||pinBatchMs&&!coalesceServicePins)throw Error('authorized original A read transport required');
  const stats={pinReads:0,districtPinReads:0,pageReads:0,rejections:0,physicalDistrictPinReads:0,coalescedPinReads:0};
  const inFlight=new Map();
  const deny=()=>{stats.rejections++;return null};
@@ -37,7 +37,7 @@ export function createRemoteChoiceRegistry({getCurrentPin,readAuthorized,coalesc
    if(inFlight.has(k)){stats.coalescedPinReads++;return structuredClone(await inFlight.get(k))}
    if(inFlight.size>=296)return deny();
    stats.physicalDistrictPinReads++;
-   const p=request('district-pin',q,['expectedDistrictDigest']).finally(()=>inFlight.delete(k));inFlight.set(k,p);
+   const p=(async()=>{if(pinBatchMs)await new Promise(r=>setTimeout(r,pinBatchMs));return request('district-pin',q,['expectedDistrictDigest'])})().finally(()=>inFlight.delete(k));inFlight.set(k,p);
    return structuredClone(await p);
   },
   async readDistrict(q){stats.pageReads++;return request('district',q,['offset','limit','expectedDistrictDigest'])},
