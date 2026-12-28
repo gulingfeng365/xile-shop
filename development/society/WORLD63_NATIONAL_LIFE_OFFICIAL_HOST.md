@@ -28,3 +28,25 @@ Actual 296 source documents: 24,660,967 bytes, largest 255,484 bytes. Actual iso
 
 Next: site owner approves exact resource subscription/bindings, physically confirms source roots and existing clock, verifies model-specific first epoch, imports verified immutable inputs and runs authoritative committed-clock progression; an independently approved C38 identity/action bridge uses own records. No need to delete old game saves merely to mount this model.
 
+
+## Final candidate execution evidence (source-only)
+
+- Real isolated original model day 1 and day 2 all 296 districts, 37 group seals/day and national closure. Day 1 aggregate matches prior v17 exactly: population 25,000,000, households 13,227,834, employed 11,791,445, worked 10,106,196, earned 234,588,816, spent 320,352,939. Day 2 matches prior v17 exactly: employedNow 12,441,804, worked 10,667,633, earned 207,018,390, spent 261,717,959, hungry 0. Exact hashes differ because root/kernel differs, not disguised as old seals. Day 2 bytes 160,241,833, max checkpoint 12,076,127 bytes; incremental 1,262 archive GET, 928 PUT, 296 source GET. See world63-national-life-official-host-proof.json.
+- Actual original Miniflare 4.20260730.0 Workerd D1 test 1/1 passed, full 297 objects verified by SHA on R2 Workerd test 1/1 and idempotent replay, native import interruption/replay/tamper 1/1, actual Workerd real day-1 sealed aggregate with committed-clock SQL head and R2 1/1 and tampered seal returned 503. Workerd data stores and clock are isolated fixture only.
+- Input pack audited recursively for private identity/credential field names; only original modeled geography, anonymous income quotas/ranks; no uid/cid, account names, password, secrets, session, email, phone or bank account keys. No actual player records or private household credentials provided. 297 exact object names/byte lengths/SHA and 20 module SHA listed in world63-national-life-official-input-manifest.json. Generated artifacts do not need to be committed as duplicate datasets.
+
+### Rebuild and import without overwrite
+
+```sh
+ESBUILD_MODULE=/path/to/esbuild node development/society/world63-national-life-official-import-build.mjs /new/build /new/input-package
+MINIFLARE_PACKAGE=/path/to/miniflare/dist/src/index.js NATIONAL_LIFE_INPUT_PACKAGE=/new/input-package node --test development/society/world63-national-life-official-import-workerd.test.mjs
+NATIONAL_LIFE_BUILD=/new/build node --test development/society/world63-national-life-official-import.test.mjs
+```
+
+Temporary importer has 20 ES modules, 5,805,065 bytes JavaScript; source bytes 24,737,413 inclusive catalogue. Deploy only as a separate temporary owner, workers.dev disabled, no public route, no XILE_DB or formal bindings, exactly one approved new dedicated R2 namespace bound as WORLD63_NATIONAL_LIFE_INPUTS and two plain-text pins: WORLD63_NATIONAL_LIFE_SOURCE=<exact manifest root>, WORLD63_NATIONAL_LIFE_IMPORT=owner-approved-original-source-v1. Default no operation; invoke a one-shot explicitly authorized scheduled execution only. HTTP fetch always 404. Each PUT uses native R2 onlyIf etagDoesNotMatch *, then exact GET SHA, catalogue last, original matching objects reused and conflicting bytes rejected. No API REST overwrite; can re-run after interruption only under same root. After receipt confirms 296/25M and catalogue SHA, disable/remove only importer trigger/gate; no bucket delete or mutation. The real owner uses read-only input binding, archive binding, and existing physical clock/DB reference. R859 official WORLD_CLOCK points to xile-local-transit-scope/production; exact same XILE_DB physical identity must be verified by root and only read by owner clock contract. No additional formal data or write authority. Keep primary official Worker existing bindings and other owners unchanged; a separate explicit same-origin routing mount may proxy aggregate GET to dedicated owner service. Model still not a formal person entitlement.
+
+```sh
+MINIFLARE_PACKAGE=/path/to/miniflare/dist/src/index.js NATIONAL_LIFE_BUILD=/new/build NATIONAL_LIFE_SEALED_FIXTURE=/isolated/full-day-object-bodies node --test development/society/world63-national-life-official-live-summary.test.mjs
+```
+
+For full-day measurement/fixture, package retains no actual private data; original generated model artifacts and exact logic are reproducible from pinned source. Candidate archive package: xile-national-life-v17-original-input-host-candidate.zip, 4,699,744 bytes, sha256 8f1471dfa07194a9e5512443e86b75ccc674682f3e960fc59b3ea2a1baee98e1. Production release and R2 subscription remain root-owned; code and tests alone are not live activation.
