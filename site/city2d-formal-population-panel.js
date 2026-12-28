@@ -9,6 +9,35 @@ function metrics(doc,host,pairs){
  const dl=add(doc,host,'dl');dl.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,8rem),1fr));gap:.4rem .75rem;min-width:0';
  for(const [label,value] of pairs){const div=add(doc,dl,'div');add(doc,div,'dt',label);const dd=add(doc,div,'dd',text(value));dd.style.cssText='margin:0;font-weight:600;overflow-wrap:anywhere'}
 }
+function showOpening(doc,node,r,district=null){
+ const a=r.openingEmployment,source=district?r.district:r.index;
+ if(a?.source!=='world63-pop-index-v1'||a.modelOnly!==true||a.actualAssignment!==false||
+    a.district!==district||a.population!==source?.population||![a.units,a.employed,a.jobs,a.vacant].every(nat)||
+    a.employed>a.population||a.employed+a.vacant!==a.jobs||
+    !Array.isArray(a.sectors)||a.sectors.length!==12||
+    !a.sectors.every((s,i)=>s?.sector===i&&typeof s.name==='string'&&s.name.length<=40&&
+      [s.units,s.jobs,s.employed].every(nat)&&s.employed<=s.jobs)||
+    !['units','jobs','employed'].every(k=>a.sectors.reduce((n,s)=>n+s[k],0)===a[k]))return;
+ const count=district?source.baselineEmployed:source.districts.reduce((n,s)=>n+s?.baselineEmployed,0);
+ if(count!==a.employed)return;
+ add(doc,node,'h4',district?'本区开局就业模型':'全国开局就业模型');
+ metrics(doc,node,[['开局已有工作',a.employed],['开局空缺',a.vacant],['岗位总数',a.jobs],['用工单位',a.units]]);
+ const detail=add(doc,node,'details');
+ add(doc,detail,'summary','查看 12 个行业的开局就业和空缺');
+ for(const s of a.sectors)add(doc,detail,'p',s.name+' · 已就业 '+text(s.employed)+' 人 · 空缺 '+text(s.jobs-s.employed)+' 个');
+ add(doc,node,'small','开局人数已包含在基础人口中。正式任职和当天出勤另行核验。');
+}
+function showOpeningJob(doc,node,r,p,ext){
+ const a=r.openingOccupation,q=p.initialOccupation;
+ if(p.materialized||ext?.materialized||p.current?.occupation||r.adultQualification?.adult===false||
+    a?.source!=='world63-pop-index-v1'||a.modelOnly!==true||a.actualAssignment!==false||
+    a.ordinal!==p.ordinal||a.district!==p.baselineDistrict||q.status!=='model-employed'||
+    a.sector!==q.sector||a.role!==q.role||a.title!==q.roleTitle||!nat(a.post)||!a.post||
+    ![a.title,a.duty,a.unit].every(v=>typeof v==='string'&&v.trim()&&v.length<96))return;
+ add(doc,node,'p','开局模型单位 · '+a.unit+' · 第 '+text(a.post)+' 个在编岗位');
+ add(doc,node,'p','岗位任务 · '+a.duty);
+ add(doc,node,'small','这里只显示开局分配。当前工作、出勤和工资以正式记录为准。');
+}
 function validFormal(r){
  const p=r?.formal?.players,n=r?.formal?.npcs,e=r?.formal?.employers;
  return epoch(r)&&r.schema==='world63-formal-pop-registry-v1'&&r.source==='official-society-entities-snapshot'&&r.readOnly===true&&r.model?.population===25000000&&r.model.addedPopulation===0&&
@@ -102,6 +131,7 @@ export function mountFormalPopulationPanel(host,{guard=()=>true,endpoint='/api/w
   add(doc,node,'h4','生成基础人口 · '+r.worldVersion+' 版');
   metrics(doc,node,[['生成基础总人口',r.index.population],['稳定个体编号容量',r.index.nationalOrdinalLast??r.index.population],['城市',r.index.cityCount],['地区',r.index.districtCount]]);
   add(doc,node,'small','2,500万冻结编号是所有模型人口的稳定引用；正式准入是独立层，不能与基础人口相加，也不等于资产、工资或实际到岗。');
+  showOpening(doc,node,r);
   if(validAdmission(r.formalGeneratedAdmission)){
    const a=r.formalGeneratedAdmission;
    add(doc,node,'h4','首批正式范围准入');
@@ -161,6 +191,7 @@ export function mountFormalPopulationPanel(host,{guard=()=>true,endpoint='/api/w
    const p=r.resident,ext=validAppendResident(r,n);lookup.replaceChildren();add(doc,lookup,'h4',(admitted(p)||ext?.formalRangeAdmitted?'正式准入生成NPC · ':'生成基础人口 · ')+p.ordinal);
    add(doc,lookup,'p','稳定身份引用：'+p.populationReference);add(doc,lookup,'p','基准地区：'+p.baselineDistrict);
    add(doc,lookup,'p','初始模型职业：'+(p.initialOccupation.roleTitle??'未分类'));
+   showOpeningJob(doc,lookup,r,p,ext);
    add(doc,lookup,'p','模型家庭：'+p.household.modelSize+'人；本人位置 '+(p.household.position+1)+'。正式亲缘、实际住址和权属尚未核证。');
    if(admitted(p)){
     add(doc,lookup,'p','正式 CID：'+p.registeredCid+' · 第'+p.registeredGeneration+'代');
@@ -214,6 +245,7 @@ export function mountFormalPopulationPanel(host,{guard=()=>true,endpoint='/api/w
    if(!current(signal))return;
    if(!validIndex(r)||r.district?.district!==v||!nat(r.district.population)){lookup.textContent='地区统计暂不可核验。';return}
    lookup.replaceChildren();add(doc,lookup,'h4',v+' · 基准人口');metrics(doc,lookup,[['人口',r.district.population]]);
+   showOpening(doc,lookup,r,v);
    const u=r.unifiedGeneratedAdmission,d=u?.district;if(validUnified(u)&&d?.originDistrict===v&&validUnifiedCounts(d,r.district.population))metrics(doc,lookup,[['正式范围准入（含保留）',d.registeredRangeTotal],['新增范围准入',d.appendRangeAdmitted],['当前允许新物化范围',d.activeRangeTotal],['实际物化',d.rawGeneratedMaterializedRows]]);
    if(validAggregate(r.currentAggregate))metrics(doc,lookup,[['模型就业',r.currentAggregate.employed],['模型求职池',r.currentAggregate.seeking],['未分类',r.currentAggregate.unclassified]]);
    else add(doc,lookup,'small','现行就业模型暂不可核验。');
