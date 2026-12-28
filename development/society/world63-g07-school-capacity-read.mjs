@@ -10,8 +10,8 @@ export function readNamedPrimarySchoolMappedCapacity(map){
  const space=workplaceSpace(map,school.id,1);
  if(!space||space.plotId!==school.id||space.city!==school.city||space.floor!==1||space.name!==school.name)return denied();
  const from={room:space.room,position:space.landing};
- const reachable=space.stations.filter(station=>['service','teacher','student'].includes(station.key)&&!!workplaceRoute(map,{plotId:school.id,floor:1,from,target:station.id,others:[]}));
- if(!['service','teacher','student'].every(key=>reachable.some(s=>s.key===key)))return denied();
+ const reachable=space.stations.filter(station=>['service','teacher','student','registration-staff','registration-guardian','lesson-guardian'].includes(station.key)&&!!workplaceRoute(map,{plotId:school.id,floor:1,from,target:station.id,others:[]}));
+ if(!['service','teacher','student','registration-staff','registration-guardian','lesson-guardian'].every(key=>reachable.some(s=>s.key===key)))return denied();
  const seats=reachable.filter(s=>s.key==='student').length;
  const copy=a=>Array.isArray(a)?[...a]:null;
  return {ok:true,scope:'formal-map-read-only',formalEnrollment:false,school:{index:school.index,plotId:school.id,name:school.name,city:school.city,floor:space.floor,room:space.room,entrance:copy(space.entrance.position),approach:copy(space.entrance.approach)},

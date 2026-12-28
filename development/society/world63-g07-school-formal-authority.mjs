@@ -4,7 +4,7 @@
 import {schoolCapacityScope} from './world63-g07-school-capacity-formal.mjs';
 import {readNamedPrimarySchoolMappedCapacity,primarySchoolPlot,primarySchoolIndex} from './world63-g07-school-capacity-read.mjs';
 export const namedSchoolAuthorityInstallation=Symbol('named-school-owner-installation');
-const room=primarySchoolPlot+':1',seat=room+'/student',teacherDesk=room+'/teacher',service=room+'/service';
+const room=primarySchoolPlot+':1',seat=room+'/student',teacherDesk=room+'/teacher',service=room+'/service',registration=room+'/registration-staff',regGuardian=room+'/registration-guardian',lessonGuardian=room+'/lesson-guardian';
 const validId=x=>typeof x==='string'&&/^[A-Za-z0-9_.:-]{1,128}$/.test(x);
 const nat=x=>Number.isSafeInteger(x)&&x>=0;
 const positive=x=>nat(x)&&x>0;
@@ -15,7 +15,7 @@ const ageAt=(birth,now)=>{if(!nat(birth)||birth>now)return -1;const b=new Date(b
 const snapshot=(p,q)=>p?.school===primarySchoolPlot&&p.worldVersion===q.version&&p.worldMs===q.worldMs;
 const source=(p,s,q)=>p?.source===s&&snapshot(p,q);
 const exactStation=(p,station)=>p?.room===room&&p.stationId===station;
-function location(p,principal,q){return p?.source==='authoritative-school-presence-v1'&&same(p,principal)&&p.worldVersion===q.version&&p.sampleWorldMs===q.worldMs&&p.room===room&&[seat,teacherDesk,service].includes(p.stationId)&&Number.isFinite(p.x)&&Number.isFinite(p.y);}
+function location(p,principal,q){return p?.source==='authoritative-school-presence-v1'&&same(p,principal)&&p.worldVersion===q.version&&p.sampleWorldMs===q.worldMs&&p.room===room&&[seat,teacherDesk,service,registration,regGuardian,lessonGuardian].includes(p.stationId)&&Number.isFinite(p.x)&&Number.isFinite(p.y);}
 function actualSite(f){
  return f?.sector===5&&f.city===0&&f.closed!==true&&(f.worksite?.plotId===primarySchoolPlot||f.worksite?.siteId===primarySchoolPlot||
  (Array.isArray(f.sites)&&f.sites.some(s=>s?.siteId===primarySchoolPlot||s?.plotId===primarySchoolPlot))||
@@ -37,7 +37,7 @@ export async function readNamedSchoolCommittedFirm(db,q,firmId){
  return {firmId,revision:row.revision};
 }
 function staffDuty(d,s,q,firm,kind,position){
- return source(d,'formal-school-duty-owner-v1',q)&&d.kind===kind&&identity(d)&&d.active===true&&d.onDuty===true&&d.qualified===true&&d.firmId===firm.firmId&&d.firmRevision===firm.revision&&validId(d.assignmentId)&&positive(d.assignmentRevision)&&validId(d.shiftId)&&validId(d.receiptId)&&nat(d.startsAt)&&d.startsAt<=q.worldMs&&nat(d.endsAt)&&d.endsAt>q.worldMs&&d.sampleWorldMs===q.worldMs&&d.stationId===position&&location(d.presence,d,q)&&exactStation(d.presence,position)&&source(s,'formal-current-school-employment-owner-v1',q)&&same(s,d)&&s.active===true&&s.qualified===true&&s.sector===5&&s.firmId===firm.firmId&&s.firmRevision===firm.revision&&s.assignmentId===d.assignmentId&&s.assignmentRevision===d.assignmentRevision&&s.shiftId===d.shiftId&&s.roleKey===d.roleKey&&s.siteId===primarySchoolPlot&&(kind==='teacher'?d.roleKey==='extra:primary-teacher':s.registrationAuthorized===true);
+ return source(d,'formal-school-duty-owner-v1',q)&&d.kind===kind&&identity(d)&&d.active===true&&d.onDuty===true&&d.qualified===true&&d.firmId===firm.firmId&&d.firmRevision===firm.revision&&validId(d.assignmentId)&&positive(d.assignmentRevision)&&validId(d.shiftId)&&validId(d.receiptId)&&nat(d.startsAt)&&d.startsAt<=q.worldMs&&nat(d.endsAt)&&d.endsAt>q.worldMs&&d.sampleWorldMs===q.worldMs&&d.stationId===position&&location(d.presence,d,q)&&exactStation(d.presence,position)&&source(s,'formal-current-school-employment-owner-v1',q)&&same(s,d)&&s.active===true&&s.qualified===true&&s.sector===5&&s.firmId===firm.firmId&&s.firmRevision===firm.revision&&s.assignmentId===d.assignmentId&&s.assignmentRevision===d.assignmentRevision&&s.shiftId===d.shiftId&&s.roleKey===d.roleKey&&s.siteId===primarySchoolPlot&&(kind==='teacher'?d.roleKey==='extra:primary-teacher':s.registrationAuthorized===true&&d.roleKey==='extra:campus-administrator');
 }
 // Readers are explicit owner capabilities; no request/body supplied proof is passed through.
 // Until the civil birth/guardian/registration/duty/indoor owner exists, leave these absent.
@@ -63,7 +63,7 @@ export function createNamedSchoolFormalAuthority({db,map,owners}={},installation
    const [studentPresence,actorPresence,teacher,registrar]=await Promise.all([owners.indoorPresence(scope,student),owners.indoorPresence(scope,committed.identity),owners.staffDuty(scope,firm,'teacher'),owners.staffDuty(scope,firm,'registrar')]);
    if(!location(studentPresence,student,q)||!location(actorPresence,committed.identity,q))return null;
    const validDuty=async(d,kind,pos)=>d&&staffDuty(d,await owners.currentEmployment(scope,firm,d,kind),q,firm,kind,pos)?d:null;
-   const t=await validDuty(teacher,'teacher',teacherDesk),r=await validDuty(registrar,'registrar',service);
+   const t=await validDuty(teacher,'teacher',teacherDesk),r=await validDuty(registrar,'registrar',registration);
    if(['enroll','withdraw'].includes(q.operation)?!r:!t)return null;
    const lessonAttendance=q.operation==='complete-lesson'?await owners.continuousAttendance(scope,student,t):null;
    if(q.operation==='complete-lesson'&&(!lessonAttendance||lessonAttendance.source!=='formal-school-attendance-owner-v1'||lessonAttendance.confirmed!==true))return null;

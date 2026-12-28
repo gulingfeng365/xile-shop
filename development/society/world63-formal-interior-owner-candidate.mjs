@@ -78,8 +78,26 @@ function walkAlong(path,limit){
  for(let i=1;i<path.len.length;i++)if(path.len[i]>=limit){const u=(limit-path.len[i-1])/(path.len[i]-path.len[i-1]);return path.pts[i-1].map((v,j)=>v+(path.pts[i][j]-v)*u)}
  return null;
 }
-const geoHash=s=>hash(['workplace-room-v1',s.scope,s.plotId,s.room,s.city,s.sector,s.floor,s.entrance,s.landing,s.stations.map(t=>[t.id,t.kind,t.position,t.roles,t.capacity])]);
-function publicSpace(q,plot){const s=workplaceSpace(q.map,plot,1);return s?.scope==='world63-workplace-v1'&&s.floor===1&&s.entrance.room==='street'&&intPoint(s.entrance.position)&&intPoint(s.entrance.approach)&&point(s.landing)&&[0,1,4,5].includes(s.sector)&&['district','academy','school'].includes(s.type)?s:null}
+const geoHash=s=>s.canonicalEntrance?hash(['workplace-room-v1-projected',s.scope,s.plotId,s.room,s.city,s.sector,s.floor,s.canonicalEntrance,s.entrance,s.landing,s.stations.map(t=>[t.id,t.kind,t.position,t.roles,t.capacity])]):hash(['workplace-room-v1',s.scope,s.plotId,s.room,s.city,s.sector,s.floor,s.entrance,s.landing,s.stations.map(t=>[t.id,t.kind,t.position,t.roles,t.capacity])]);
+// The original street ledger is integer-only. Select a deterministic same-offset
+// lattice projection of the verified canonical door and approach; never widen the
+// target area or accept caller coordinates. Both tiny segments and actual path
+// must be legal. Integer map doors preserve their original geometry digest.
+function projectEntrance(map,e){
+ if(intPoint(e.position)&&intPoint(e.approach))return e;
+ if(!point(e.position)||!point(e.approach))return null;
+ const [x,y]=e.position;
+ for(const dx of [...new Set([Math.round(x)-x,Math.floor(x)-x,Math.ceil(x)-x])])for(const dy of [...new Set([Math.round(y)-y,Math.floor(y)-y,Math.ceil(y)-y])]){
+  if(Math.hypot(dx,dy)>.5)continue;
+  const position=[x+dx,y+dy],approach=[e.approach[0]+dx,e.approach[1]+dy];
+  if(!intPoint(position)||!intPoint(approach)||!streetSegment(map,e.position,position)||!streetSegment(map,e.approach,approach)||!streetSegment(map,approach,position))continue;
+  return {...e,position,approach};
+ }
+ return null;
+}
+function publicSpace(q,plot){const s=workplaceSpace(q.map,plot,1);if(!(s?.scope==='world63-workplace-v1'&&s.floor===1&&s.entrance.room==='street'&&point(s.landing)&&[0,1,4,5].includes(s.sector)&&['district','academy','school'].includes(s.type)))return null;
+ const entrance=projectEntrance(q.map,s.entrance);return !entrance?null:entrance===s.entrance?s:{...s,canonicalEntrance:s.entrance,entrance};
+}
 const qReady=q=>q&&S(q.epochId)&&N(q.epochAt)&&N(q.worldVersion)&&q.worldVersion>0&&N(q.processedMs)&&N(q.worldMs)&&q.worldMs>=q.processedMs&&N(q.nowMs)&&Math.abs(Date.now()-q.nowMs)<1500&&q.clockRunning===true&&q.source==='formal-motion-context-v2'&&H(q.topologyHash)&&H(q.staticMapRevision)&&q.map?.at;
 export function createIsolatedFormalInteriorOwner({env,db,authority,approveSubjects,authorize,readCurrentContext,readPhysicalScene,readVenueAssignment,schedulerCapability}={}){
  if(authority!==isolatedInteriorAuthority||env?.WORLD63_FORMAL_INTERIOR_FIXTURE!==MARK||env?.XILE_DB!==db||!db?.prepare||!db?.batch||typeof schedulerCapability!=='symbol'||![authorize,readCurrentContext,readPhysicalScene,readVenueAssignment].every(x=>typeof x==='function')||!Array.isArray(approveSubjects)||!approveSubjects.length)return null;

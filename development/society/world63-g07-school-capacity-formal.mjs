@@ -5,7 +5,7 @@ import {schooling} from './qualifications.mjs';
 import {localDay} from '../../site/city2d-leisure.js';
 import {readNamedPrimarySchoolMappedCapacity,primarySchoolPlot,primarySchoolIndex} from './world63-g07-school-capacity-read.mjs';
 export const schoolCapacityScope='formal-named-school-capacity-v1';
-const room=primarySchoolPlot+':1',seatId=room+'/student',teacherStation=room+'/teacher',serviceStation=room+'/service';
+const room=primarySchoolPlot+':1',seatId=room+'/student',teacherStation=room+'/teacher',serviceStation=room+'/service',registrationStation=room+'/registration-staff',registrationGuardian=room+'/registration-guardian',lessonGuardian=room+'/lesson-guardian';
 const minute=60000,lessonMinutes=20,operations=new Set(['enroll','start-lesson','complete-lesson','withdraw']);
 const nat=n=>Number.isSafeInteger(n)&&n>=0,positive=n=>nat(n)&&n>0;
 const key=s=>typeof s==='string'&&/^[A-Za-z0-9_.:-]{1,128}$/.test(s);
@@ -39,7 +39,7 @@ function duty(x,proof,kind,station,xy,now){
  return x?.source==='formal-school-duty-owner-v1'&&x.kind===kind&&x.school===primarySchoolPlot&&x.stationId===station&&
   identity(x)&&key(x.roleKey)&&key(x.assignmentId)&&positive(x.assignmentRevision)&&key(x.shiftId)&&key(x.receiptId)&&x.active===true&&x.onDuty===true&&x.qualified===true&&x.worldVersion===proof.worldVersion&&x.sampleWorldMs===now&&
   nat(x.startsAt)&&nat(x.endsAt)&&x.startsAt<=now&&now<x.endsAt&&near(x.presence,station,xy)&&same(x,x.presence)&&
-  (kind!=='teacher'||x.roleKey==='extra:primary-teacher');
+  (kind==='teacher'?x.roleKey==='extra:primary-teacher':x.roleKey==='extra:campus-administrator');
 }
 function validate(state,actor,wire,ctx){
  const proof=ctx?.proof,owner=state.people?.[actor],now=state.now,version=ctx?.worldVersion;
@@ -89,10 +89,10 @@ export async function prepareNamedSchoolCapacityCommand(state,actor,command,ctx=
  }
  if(!dayOpen(a.now))return fail('school-closed');
  const teacher=duty(a.proof.teacher,a.proof,'teacher',teacherStation,[359,153],a.now);
- const registrar=duty(a.proof.registrar,a.proof,'registrar',serviceStation,[420,250],a.now);
+ const registrar=duty(a.proof.registrar,a.proof,'registrar',registrationStation,[420,274],a.now);
  const book=owner.students?.[wire.person];
- const nearService=near(a.actorPos,serviceStation,[420,250])&&near(a.pos,serviceStation,[420,250]);
- const nearSeat=near(a.pos,seatId,[193,248])&&near(a.actorPos,seatId,[193,248]);
+ const nearService=near(a.pos,serviceStation,[420,250])&&(wire.person==='self'?near(a.actorPos,serviceStation,[420,250]):near(a.actorPos,registrationGuardian,[396,250]));
+ const nearSeat=near(a.pos,seatId,[193,248])&&(wire.person==='self'?near(a.actorPos,seatId,[193,248]):near(a.actorPos,lessonGuardian,[193,274]));
  if(wire.op==='enroll'||wire.op==='withdraw'){
   if(!nearService||!registrar)return fail('registration-duty-or-presence-unverified');
   if(wire.op==='withdraw'){
