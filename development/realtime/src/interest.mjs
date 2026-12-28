@@ -99,11 +99,12 @@ export class Neighbours{
 
 const bounded=(n,max)=>natural(n)&&n<=max?n:0;
 const tag=x=>label(x)?x:undefined;
-function detail(p,tier){
+function detail(p,tier,showActivity){
  const q=basic(p);q.tier=tier;
  // The source supplies only already-public, already-authorized identifiers.
  // Messages and placard text arrive via the original activity projection.
- q.action=tag(p.action);q.flag=tag(p.flag);q.placard=tag(p.placard);
+ q.action=tag(p.action);
+ if(showActivity){q.flag=tag(p.flag);q.placard=tag(p.placard)}
  if(tier<=1){
   q.outfit=bounded(p.avatar?.outfit,255);
   if(p.vehicle){
@@ -154,9 +155,9 @@ export const countVisible=view=>{
 // before ranking. Direct interactions do not compete for the decorative
 // budget. Excess decorative detail becomes counted silhouettes, not a cut.
 export class Interest{
- constructor({metre,visible,priority,maxDetail=192}){
+ constructor({metre,visible,priority,activityVisible=()=>false,maxDetail=192}){
   if(!positive(metre)||typeof visible!=='function'||typeof priority!=='function'||!natural(maxDetail))throw Error('missing visibility');
-  Object.assign(this,{metre,visible,priority,maxDetail});
+  Object.assign(this,{metre,visible,priority,activityVisible,maxDetail});
   this.cache=new Map();this.aggregates=new Map();this.degraded=false;
  }
  reset(){this.cache.clear();this.aggregates.clear();this.degraded=false}
@@ -164,11 +165,13 @@ export class Interest{
   const candidates=[],out=new Map(),groups=new Map(),next=new Map();
   const m=this.metre;
   const install=(p,tier,known,high)=>{
-   const urgent=high&&!known?.high;
+   const showActivity=!!(p.flag||p.placard)&&this.activityVisible(viewer,p)===true;
+   const urgent=high&&!known?.high||known?.showActivity!==showActivity||
+    showActivity&&(known?.item?.flag!==tag(p.flag)||known?.item?.placard!==tag(p.placard));
    const reuse=!urgent&&tier===known?.tier&&at<known.next;
-   const item=reuse?known.item:detail(p,tier);
+   const item=reuse?known.item:detail(p,tier,showActivity);
    const cadence=period[tier]*(slow&&!high&&tier>0?2:1);
-   next.set(p.alias,reuse?known:{tier,high,next:at+cadence,item});
+   next.set(p.alias,reuse?known:{tier,high,showActivity,next:at+cadence,item});
    out.set(p.alias,item);
   };
   for(const [alias,p] of peers){
@@ -209,9 +212,9 @@ export class Interest{
 
 // Adapt an existing Region's active connections to the same projection as
 // external area subscriptions. The host owns all membership and permissions.
-export function regionalView({bounds,visible,priority,maxDetail,neighbours=()=>new Map(),budget=c=>({slow:c.number-c.seen>=18,detailBudget:c.number-c.seen>=18?96:undefined})}){
+export function regionalView({bounds,visible,priority,maxDetail,activityVisible,feed,neighbours=(c,at)=>feed?.peers(c,at)??new Map(),budget=c=>({slow:c.number-c.seen>=18,detailBudget:c.number-c.seen>=18?96:undefined})}){
  const project=(c,members,at,full)=>{
-  const view=c.interest??=new Interest({metre:bounds.metre,visible,priority,maxDetail});
+  const view=c.interest??=new Interest({metre:bounds.metre,visible,priority,activityVisible,maxDetail});
   if(full)view.reset();
   const actors=new Map(neighbours(c,at));
   for(const [key,v] of members){
@@ -220,5 +223,5 @@ export function regionalView({bounds,visible,priority,maxDetail,neighbours=()=>n
   }
   return view.project(c.actor,actors,at,budget(c));
  };
- return {project,same:sameView};
+ return {project,same:sameView,release:c=>feed?.forget(c)};
 }

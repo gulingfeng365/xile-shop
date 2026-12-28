@@ -15,11 +15,11 @@ function nearby(c,peers){
 // view supplied by the owning service, never a per-frame SQL lookup.
 export class Region{
  constructor({key,bounds,current,now,wall=Date.now,id=generation,project=nearby,
-  same=identical,accept=()=>true,extend=null,maximum=1500,bytesPerSecond=96*1024*1024,lagLimit=32}){
+  same=identical,release=()=>{},accept=()=>true,extend=null,maximum=1500,bytesPerSecond=96*1024*1024,lagLimit=32}){
   if(!key||typeof current!=='function'||typeof now!=='function')throw Error('missing owner');
   this.key=key;this.bounds=bounds;this.current=current;this.id=id;this.epoch=id();
   this.clock=now;this.wall=wall;this.time=now();
-  this.project=project;this.same=same;this.accept=accept;this.extend=extend;
+  this.release=release;this.project=project;this.same=same;this.accept=accept;this.extend=extend;
   this.maximum=maximum;this.members=new Map();this.connections=new Set();
   this.limit=new Budget(this.time,30000,6000);
   this.lagLimit=lagLimit;this.deferred=new Set();
@@ -67,6 +67,7 @@ export class Region{
   c.closed=true;this.connections.delete(c);
   if(this.members.get(c.actor.alias)===c)this.members.delete(c.actor.alias);
   c.views.clear();c.interest?.reset();this.deferred.delete(c);this.stats.closed++;
+  try{this.release(c)}catch{this.stats.rejected++}
   try{
    if(reason!=='offline')c.wire.send(JSON.stringify({type:'revoke',generation:c.generation,reason}));
   }catch{}
@@ -138,7 +139,7 @@ export class Region{
  expire(now=this.now()){
   for(const c of this.connections)this.check(c,now);
  }
- snapshot(c,full=false){
+ snapshot(c,full=false,swept=false){
   const at=this.now();
   if(!c.ready||!this.check(c,at))return false;
   const lag=c.number-c.seen;
@@ -148,8 +149,10 @@ export class Region{
   const repair=c.delayed!==null;
   full=full||repair;
   // Filter expiring peers even between scheduled sweeps.
-  if(full)this.expire(at);
-  const visible=this.project(c,this.members,at,full);
+  if(!swept)this.expire(at);
+  let visible;
+  try{visible=this.project(c,this.members,at,full)}
+  catch{this.close(c,'unavailable');return false}
   const self=basic(c.actor),up=[],remove=[];
   for(const [key,item] of visible)if(full||!this.same(c.views.get(key),item))up.push(item);
   if(!full)for(const key of c.views.keys())if(!visible.has(key))remove.push(key);
@@ -163,7 +166,7 @@ export class Region{
  }
  broadcast(){
   this.expire();
-  for(const c of this.members.values())this.snapshot(c);
+  for(const c of this.members.values())this.snapshot(c,false,true);
  }
  revoke(handle){
   for(const c of this.connections)if(c.actor.handle===handle)this.close(c,'access');

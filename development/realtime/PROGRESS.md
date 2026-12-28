@@ -141,3 +141,11 @@ LIFE-01/05/10 对 map、presence 与会话，S1–3；02/07 对库存、收银�
 接续 e7cea1d4。src/density.mjs、display.mjs、interest.mjs、fixtures/map-channel.mjs 及 test/map-crowd.test.mjs。在原 R849 地图临时副本的绘制处挂载，保持旧许可列表供车辆、瞄准、行人及案件逻辑使用。分区抽象轮廓不加入角色表，不改变真实准入或报名。关闭实时显示后清空。
 
 本目录 CITY_NATIONAL=1、XLRT_REAL=1，配置既有浏览器路径，node --test --test-isolation=none 分别运行 test/map-channel.test.mjs 及 test/map-crowd.test.mjs，均 1/1。单测回归 48/48。[实测](evidence/s4-canvas.json)为一个真实浏览器接收合成授权邻区视图，1000 人的 25 名近场及优先对象、四块共 975 人的远景分开绘制，300 人多次调档再升回千人。跨室及拒绝样本未投递，散场后图层为零。MASS-01/02/04/09 仅绘制侧，无千人并发结论。下一步队伍穿越网格、重连与释放。
+
+## S4 · 双队相遇与逐人交接 · 14:06 UTC
+
+接续 e96f106d。src/subscriptions.mjs、interest.mjs、region.mjs 及 test/subscriptions.test.mjs。同一区域按需共用邻区订阅，成员逐一保留观察范围。订阅中断及撤权时清理状态，重连换句柄。队标须单独授权，撤回立即生效。独立快照先排除已过期对端。
+
+本目录 node --test --test-isolation=none test/subscriptions.test.mjs 3/3，含原单测共 51/51。最初稀疏路线单步越区 500 人，不能用于连续移动验证。改按每 100ms 至多 16 地图单位，在 4 区两队共 500 人往返 378 步，2 次停步、5 次重连。逐人执行 2000 次交接，每步最多 50 人，旧端全部拒写。2418 个抽查视图各 499 名对端，未发现串队。租约超时释放 38/38 订阅，无成员、待发视图或水位残留。
+
+MASS-03/05/09/10 的协议和内存接入证据。双队、转弯和返程使用隔离路线输入及临时权属接口，不修改原业务，不是公网迁移时延。下一步对接出行、交易和 NPC 回执。
