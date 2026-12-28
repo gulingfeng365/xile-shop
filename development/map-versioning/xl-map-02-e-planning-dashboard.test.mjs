@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {createServer} from 'node:http';
 import {readFileSync} from 'node:fs';
+import {createRequire} from 'node:module';
 import {createPlanningDashboardHandler,createResidentialDashboardSource} from './xl-map-02-e-planning-dashboard.mjs';
 import {createSpecializedObservationSource,createSpecializedSpaceProjection} from './xl-map-02-e-specialized-overlay.mjs';
 const h=x=>createHash('sha256').update(x).digest('hex');
@@ -30,7 +31,23 @@ test('real owner archive HTTP preview, scoped authorization, ETag, and stale pin
  const stale=new URLSearchParams(query);stale.set('baseProofDigest','0'.repeat(64));assert.equal((await get('',stale)).status,409);assert.equal(reads,0);
  const response=await get();assert.equal(response.status,200);const etag=response.headers.get('etag'),v=await response.json();assert.equal(v.districtId,id);assert.equal(v.sections.model.modelPopulation,r.readDistrict(id).base.metrics.modelPopulation);assert.equal(v.sections.formal.formalResidents,null);assert.equal(v.activationEligible,false);assert.ok(v.residentialReview);
  const cached=await get('',query,{...headers,'If-None-Match':etag});assert.equal(cached.status,304);
- const preview=await get('/preview');assert.equal(preview.status,200);assert.notEqual(preview.headers.get('etag'),etag);const html=await preview.text();assert.match(html,/正式容量与实际缺口/);assert.match(html,/未知/);assert.doesNotMatch(html,/<script/);
+ const preview=await get('/preview');assert.equal(preview.status,200);assert.notEqual(preview.headers.get('etag'),etag);const html=await preview.text();assert.match(html,/正式容量与实际缺口/);assert.match(html,/未知/);assert.doesNotMatch(html,/<script/);assert.match(html,/模型需求与模型供给对照/);
+ if(process.env.CHROMIUM_PATH){
+  const {chromium}=createRequire(import.meta.url)('playwright');const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--no-sandbox','--disable-dev-shm-usage']});
+  try{
+   for(const viewport of [{width:1280,height:800},{width:390,height:844}]){
+    const page=await browser.newPage({viewport,extraHTTPHeaders:headers});
+    const nav=await page.goto(url+'/preview?'+query);assert.equal(nav.status(),200);
+    assert.equal(await page.locator('h1').textContent(),'候选规划容量 · '+id);
+    assert.equal(await page.locator('.demand').count(),4);assert.equal(await page.locator('.supply').count(),4);
+    assert.ok(await page.getByText('正式容量与实际缺口',{exact:true}).isVisible());
+    const dimension=await page.evaluate(()=>({scroll:document.documentElement.scrollWidth,inner:innerWidth}));assert.ok(dimension.scroll<=dimension.inner+1,JSON.stringify(dimension));
+    if(f.screenshots)await page.screenshot({path:f.screenshots+'/e-dashboard-'+viewport.width+'.png',fullPage:true});
+    await page.close();
+   }
+  }finally{await browser.close()}
+ }
+
  allowed=false;assert.equal((await get('',query,{...headers,'If-None-Match':etag})).status,403);
  allowed=true;rotate=true;assert.equal((await get()).status,409);
  rotate=false;current=pin;
