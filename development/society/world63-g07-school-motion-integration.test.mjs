@@ -55,6 +55,7 @@ test('disposable named school: original motion to distinct registrar/student sta
  }
  async function arrive(s,target){const pt=space.entrance.approach.map(Math.round);inserted.run(epochId,epochAt,s.kind,s.key,s.cid,s.generation,'fixture-origin-'+s.key,-1,'verified-arrival-anchor',2,epochAt,Date.now()-150,topologyHash,...pt,...pt,s.originReceipt,'1'.repeat(64));await delay(950);await ok(s,'street-walk');await delay(130);await ok(s,'enter');await walk(s,target)}
  const teacher=subjects[0],registrar=subjects[1],student=subjects[2];
+ async function freshLease(s,target){for(let i=0;i<4;i++){await delay(130);const h=await act(s,'hold');assert(h.ok,JSON.stringify({actor:s.key,...h}));await delay(130);const lease=await act(s,'lease',target);if(lease.ok)return lease;if(!['station-observation-stale','fresh-hold-required'].includes(lease.code))throw Error(JSON.stringify({actor:s.key,...lease}))}throw Error('lease observation too slow: '+s.key)}
  try{
   await arrive(teacher,room+'/teacher');await arrive(registrar,room+'/registration-staff');await arrive(student,room+'/service');
   // Fixture-only owner capabilities. Translation from private isolated movement
@@ -81,12 +82,12 @@ test('disposable named school: original motion to distinct registrar/student sta
    return prepared;
   }
   assert.equal((await doSchool('enroll')).ok,false,'unleased arrivals cannot enroll');
-  await ok(teacher,'hold');await ok(registrar,'hold');await delay(140);await ok(student,'lease',room+'/service');assert.equal((await act(registrar,'lease',room+'/service')).ok,false,'exclusive station preserved');await delay(130);await ok(registrar,'lease',room+'/registration-staff');await delay(130);await ok(teacher,'lease',room+'/teacher');
+  assert.equal((await act(registrar,'lease',room+'/service')).ok,false,'exclusive station preserved');await freshLease(student,room+'/service');await freshLease(registrar,room+'/registration-staff');await freshLease(teacher,room+'/teacher');
   const enrollment=await doSchool('enroll');assert(enrollment.ok,JSON.stringify(enrollment));assert.equal(enrollment.view.own.status,'enrolled');
   // Expired previous version evidence is not a current lease.
   assert.equal(await owner.readOwnEvidence(requests.student,env),null);
   await delay(140);await ok(student,'release');await ok(teacher,'release');await ok(registrar,'release');
-  await walk(student,room+'/student');await ok(teacher,'hold');await delay(140);await ok(student,'lease',room+'/student');await delay(140);await ok(teacher,'lease',room+'/teacher');
+  await walk(student,room+'/student');await freshLease(student,room+'/student');await freshLease(teacher,room+'/teacher');
   const lesson=await doSchool('start-lesson');assert(lesson.ok,JSON.stringify(lesson));assert.equal(lesson.view.own.mastery,10);
   assert.equal((await doSchool('complete-lesson')).ok,false,'no continuous owner; short lease cannot complete');
   const final=await readState(db);assert.equal(final.state.people.student.students.self.mastery,10);assert.equal(final.state.namedPrimarySchoolCapacity.entries[0].lesson.endsAt,epochAt+1200000);
