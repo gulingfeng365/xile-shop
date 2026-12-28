@@ -90,11 +90,21 @@ export function createResidentialCandidateArchive(map,regions,records,{sourcePin
  const manifest={schema:'xl-map-02-c-candidate-archive-v1',sourcePins:{...sourcePins},districts:list.map(d=>({district:d.district,digest:d.digest})),actualAvailable:null,constructionEligible:false,mayActivate:false};
  return {manifest:{...manifest,digest:hash(manifest)},districts:list};
 }
-export function readDistrictCandidateArchive(archive,districtId,expectedDigest){
+function checkedDistrictEntry(archive,districtId,expectedDigest){
  const entry=archive?.districts?.find(d=>d.district===districtId),pin=archive?.manifest?.districts?.find(d=>d.district===districtId);
  if(!entry||!pin||entry.digest!==expectedDigest||pin.digest!==expectedDigest||hash(entry.data)!==entry.digest)return null;
  const {digest,...core}=archive.manifest;if(hash(core)!==digest)return null;
+ return entry;
+}
+export function readDistrictCandidateArchive(archive,districtId,expectedDigest){
+ const entry=checkedDistrictEntry(archive,districtId,expectedDigest);if(!entry)return null;
  return {schema:archive.manifest.schema,sourcePins:{...archive.manifest.sourcePins},districtId,digest:entry.digest,data:structuredClone(entry.data),actualAvailable:null,mayActivate:false};
+}
+// Validate the complete pinned scope but clone only the requested building,
+// not every private candidate room in the district archive.
+export function readBuildingCandidateArchive(archive,districtId,expectedDigest,door){
+ const entry=checkedDistrictEntry(archive,districtId,expectedDigest),building=entry?.data.buildings.find(b=>b.door===door);
+ return building?{districtId,digest:entry.digest,archiveDigest:archive.manifest.digest,sourceRevision:archive.manifest.sourcePins.mapRevision,group:structuredClone(building),mayActivate:false}:null;
 }
 // E consumes only immutable summary rows. It never treats candidate bed
 // quantities, old room numbers or zero-observed-conflict as actual supply.
