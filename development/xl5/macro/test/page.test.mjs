@@ -34,6 +34,14 @@ test('the isolated scenario has 63 city comparisons, 120 monthly points and no o
   }
   assert.doesNotMatch(JSON.stringify(scenario.familyCash),/Seal|digest|actor|slot|alias|account/);
   assert.equal(scenario.scenarios.demand.length,120);
+  assert.equal(scenario.rent.regions.length,64);
+  assert.doesNotMatch(JSON.stringify(scenario.rent),/receipt|digest|actor|payee|groups|band|identity/);
+  for(const [i,x] of scenario.rent.regions[0].entries()){
+    const total=scenario.rent.regions.slice(1).reduce((s,r)=>s+r[i],0);
+    if(i===3)assert.ok(x<=total);
+    else if(i===4)assert.ok(x>=total);
+    else assert.ok(Math.abs(x-total)<1e-5);
+  }
   const {byArea,periods,funding}=scenario.accounts;
   assert.equal(byArea.length,372);
   assert.equal(periods.length,10);
@@ -225,6 +233,30 @@ for(const [width,height] of [[1280,800],[390,844],[320,720]])test('R849 authenti
     await pick('收支月份','2026-01');
     assert.match(await panel.innerText(),/640\.54/);
     assert.match(await panel.innerText(),/1,782,464 人/);
+    await caption('居住压力').click();
+    assert.match(await panel.innerText(),/1,246,983 人/);
+    assert.match(await panel.innerText(),/17,805 人/);
+    assert.match(await panel.innerText(),/1\.43%/);
+    assert.match(await panel.innerText(),/0 – 158,162/);
+    assert.match(await panel.innerText(),/0\.2377/);
+    assert.match(await panel.innerText(),/0\.249/);
+    assert.match(await panel.innerText(),/25,714 人/);
+    assert.match(await panel.innerText(),/市场租住 5%/);
+    await capture('rent');
+    await pick('居住地区','YD-XL-XLC');
+    assert.match(await panel.innerText(),/8,996 人/);
+    assert.doesNotMatch(await panel.innerText(),/25,714 人/);
+    await pick('租住假设','all');
+    assert.match(await panel.innerText(),/151,199 户/);
+    assert.doesNotMatch(await panel.innerText(),/8,996 人/);
+    await pick('居住地区','YD');
+    assert.match(await panel.innerText(),/452,887 户/);
+    assert.match(await panel.innerText(),/3\.42%/);
+    assert.match(await panel.innerText(),/614,799,032\.2/);
+    await capture('allrent');
+    await pick('居住地区','YD-BC-04');
+    assert.match(await panel.innerText(),/无缺口/);
+    assert.doesNotMatch(await panel.innerText(),/NaN|Infinity|undefined/);
     await caption('月结来源').click();
     assert.match(await panel.innerText(),/104/);
     await pick('结算月','2026-01');

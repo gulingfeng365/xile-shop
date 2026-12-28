@@ -395,3 +395,9 @@ CITY_NATIONAL=1 node fixtures/housing-quarter.mjs "$LIFE_REPO" "$MONTH1" "$MONTH
 接续 6ffa6a0e。[2023–2025 EU-SILC 三表、条件、分组和上下限](evidence/tenure.md)。波兰 2025 年市场租住人口 5%，低价或免租 7.8%，家庭等价收入基尼 0.249。用同一季度重算 63 市、两档收入与七类家庭结构，三期银行摘要和预算全部相符。按全国 5% 估计季末存在缺口的市场租户约 25,714 人。游戏家庭构成明显不同，保留各类相对租住倾向并约束两档收入租住率后约 17,805 人。没有逐户租约时上下限很宽，不建立租约或从任何人扣款。
 
 node fixtures/tenure-report.mjs 和 node --test --test-isolation=none test/{tenure,housing-quarter,posted-quarter,pl-national,pl-uses}.test.mjs 15/15。首次错误地对分市与全国交集上下限要求简单相加，改为逐市约束形成的区间须包含点估计且不超过全国区间，人口和估计数仍须同源相加。接下来把假设、实际统计与压力范围分开展示，另复核月结长期复制开销。
+
+## P0-PLN · 统计局居住压力对照 · 18:48 UTC
+
+接续 5eea1484。[隔离预览与切换](INTEGRATION.md#居住压力)。全国与 63 市显示同一季末、两种假设。按调查和家庭结构估计时用人口，明确条件界限与模型基尼。全租房压力用户数和预算缺口，不与市场租住估计相加。三个来源重算核对后只向已授权的隔离页传匿名汇总。
+
+两份临时基线 CITY_NATIONAL=1 node --test --test-isolation=none test/{page,tenure,housing-quarter,service}.test.mjs 分别 17/17。1280、390、320 像素覆核无溢出，含喜乐城、零缺口地区、无授权、错误恢复和关停退回。站长正式页未接入。下一步将十年整数账、企业摘要和恢复结果同归档复制优化逐项比对。

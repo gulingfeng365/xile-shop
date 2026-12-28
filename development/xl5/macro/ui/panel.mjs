@@ -330,10 +330,55 @@ export function mountMacro(content,projection,scenario=null){
       select('收支明细',[['family','家庭预算'],['payments','个人到账']],detail,v=>{detail=v;render()}));
     render();
   }
+  function housingView(){
+    const data=scenario.rent;
+    const locations=[['YD','全国'],...scenario.areas.map(c=>[c.id,c.name])];
+    const [own,free,market,reference]=data.pl;
+    let id='YD',stress=false;
+    const people=x=>n(Math.round(x))+' 人';
+    function render(){
+      const i=locations.findIndex(c=>c[0]===id);
+      const [all,tenants,short,lo,hi,early,kids,homes,before,after,gap,base]=data.regions[i];
+      const area=locations[i][1];
+      const note=el('p','xm-bank-note','波兰 '+data.year+' 年调查按人统计，自有住房 '+n(own)+
+        '%，低租或免租 '+n(free)+'%，市场租住 '+n(market)+'%。');
+      const income=div('xm-city',el('h3','','全国等价收入基尼'),
+        accountLine('游戏 · 90 天累计',data.gini.toFixed(4)),
+        accountLine('波兰 · 年度调查',reference.toFixed(3)),
+        label('统计期不同。游戏按家庭规模折算，再按人数加权。'));
+      if(stress){
+        body.replaceChildren(div('xm-values xm-annual',metric('全部家庭',n(homes)+' 户',area+' · '+people(all)),
+          metric('第三次发薪前不足',n(before)+' 户','前两个月的收入已计入'),
+          metric('季末预算不足',n(after)+' 户','计入三个月全部收入'),
+          metric('季末不足户占比',n(100*after/homes)+'%','占所选地区全部家庭')),
+          div('xm-columns xm-cash',div('xm-city',el('h3','',area+' · 预算压力'),
+            accountLine('不计租金时不足',n(base)+' 户'),
+            accountLine('全租房累计缺口',cash(gap)+' 联邦币'),
+            accountLine('预算不足户均缺口',after?cash(gap/after)+' 联邦币':'无缺口')),income),
+          note,label('压力测试 · 假设每户均按当地市场价租房，预留基本生活费，取消其他可选消费。未从个人账户扣租金。'));
+        return;
+      }
+      const detail=div('xm-city',el('h3','',area+' · 估计人数'),
+        accountLine('至少一次发薪前不足',people(early)),
+        accountLine('季末缺口涉及儿童',people(kids)),
+        ...(i===0?[accountLine('统一按 '+n(market)+'% 估计季末不足',people(data.flat))]:[]));
+      body.replaceChildren(div('xm-values xm-annual',metric('市场租户',people(tenants),area+' · 约占 '+n(100*tenants/all)+'%'),
+        metric('季末预算不足',people(short),'按组内租住率估算'),
+        metric('可行范围',n(Math.floor(lo))+' – '+n(Math.ceil(hi)),'季末预算不足人数'),
+        metric('预算不足占比',tenants?n(100*short/tenants)+'%':'—','占估计市场租户')),
+        div('xm-columns xm-cash',detail,income),note,
+        label('统计估算 · 同一季度，两档收入和七类家庭。估计时假设同组居民租房的可能性相同。若组内租房情况有别，实际人数可能在所列范围内变化。未核实租约和补贴资格。'));
+    }
+    controls.replaceChildren(select('居住地区',locations,id,v=>{id=v;render()}),
+      select('租住假设',[['adjusted','按收入和家庭结构估算'],['all','每户租房压力测试']],
+        'adjusted',v=>{stress=v==='all';render()}));
+    render();
+  }
   const options=enabled?[['全国推演',projectionView],
     ...(scenario.accounts?[['年度核算',annualView],['资本订单',capitalView]]:[]),['63 城与购买力',burden],
     ...(scenario.banking?[['工资与银行',salaryView]]:[]),
-    ...(scenario.familyCash?.length?[['家庭收支',familyView]]:[]),['月结来源',monthly]]:[['月结来源',monthly]];
+    ...(scenario.familyCash?.length?[['家庭收支',familyView]]:[]),
+    ...(scenario.rent?[['居住压力',housingView]]:[]),['月结来源',monthly]]:[['月结来源',monthly]];
   function show(active){
     for(const [i,b] of [...tabs.children].entries())b.setAttribute('aria-pressed',String(i===active));
     options[active][1]();

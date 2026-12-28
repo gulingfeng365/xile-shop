@@ -2,6 +2,10 @@
 // file tree stay unchanged. An integrator installs the named hooks in source.
 import {readFileSync} from 'node:fs';
 import {gunzipSync} from 'node:zlib';
+import {isDeepStrictEqual} from 'node:util';
+import {marketRent,read} from './tenure-report.mjs';
+import {validateRent} from '../src/quarter-housing.mjs';
+import rentEvidence from '../evidence/tenure.json' with {type:'json'};
 import bridge from '../evidence/capital-bridge.json' with {type:'json'};
 import benchmark from '../evidence/pl-gap.json' with {type:'json'};
 import uses from '../evidence/income-uses.json' with {type:'json'};
@@ -61,6 +65,24 @@ function accountsFixture(){
   const p=benchmark.observed[benchmark.referenceYear];
   return {byArea,periods,funding,reference:[benchmark.referenceYear,p.basicPerPerson,p.gdpPerPerson,
     p.netTaxPerPerson,p.householdPerPerson,uses.year.purchasePerPerson,uses.model.capital.shares.profits]};
+}
+
+function rentFixture(areas,bank){
+  const estimate=marketRent(),budget=read('housing-quarter');
+  if(!isDeepStrictEqual(estimate,rentEvidence)||estimate.receipt!==bank.posts.at(-1).digest)
+    throw Error('different bank and rent source');
+  for(const [i,r] of budget.results.entries()){
+    if(r.receipt!==bank.posts[i].digest)throw Error('different payroll period');
+    validateRent(r,bank.runs[0].months[i].homes,budget.results[i-1]);
+  }
+  const end=budget.results.at(-1),last=estimate.series.at(-1),d=last.source;
+  const excerpt=({people,renters,central,lower,upper,earlier,shortChildren})=>
+    [people,renters,central,lower,upper,earlier,shortChildren];
+  const full=r=>[r.homes,r.beforePayShort,r.afterPayShort,r.afterPayGap,r.noRentShort];
+  return {year:last.year,pl:[d.tenure.OWN,d.tenure.RENT_FR,d.tenure.RENT_MKT,d.gini],
+    gini:end.cumulativeIncome.gini,flat:last.models.national.central,
+    regions:[[...excerpt(last.models.adjusted),...full(end.total)],
+      ...areas.map(c=>[...excerpt(estimate.cities.find(r=>r.id===c.id)),...full(end.cities.find(r=>r.id===c.id))])]};
 }
 
 // CSV national series are already in major units. City and payroll evidence
@@ -131,7 +153,7 @@ export function comparisonFixture(){
         records:[show(homes.total),...areas.map(c=>show(homes.cities.find(row=>row.id===c.id)))]};
     })
   }));
-  return {synthetic:true,scenarios,areas,banking,familyCash,accounts:accountsFixture(),
+  return {synthetic:true,scenarios,areas,banking,familyCash,accounts:accountsFixture(),rent:rentFixture(areas,funded),
     wages:[pay.minimum.gross,pay.minimum.net,pay.median.gross,pay.median.net]};
 }
 
