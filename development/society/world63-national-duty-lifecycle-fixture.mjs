@@ -37,6 +37,7 @@ export async function fixture(t,config={}){
  `;
  const shared=part(' await batch(freshPrincipalMealSchema()', ' const space=workplaceSpace')
    .replace('await batch(freshPrincipalMealSchema());',legacy)
+   .replace("'fixture-district'","resolveGeneratedPopulation(46,{epochId,epochAt}).baselineDistrict")
    .replace("46,46,'[[46,46]]'","46,47,'[[46,47]]'");
  const appointment=part(' const cid=await',' await batch(freshPrincipalMealSchema()');
  const setup=part(' const space=workplaceSpace',' assert.equal((await reserveFormalNpcWage(db,q,{readApprovedBudget:async()=>{throw')+
@@ -58,10 +59,10 @@ export async function fixture(t,config={}){
   actors.push({q,cid,assignmentId,siteId,employerId});
  }`).join('\n')}
  ${shared}
- await init({db,actors,get,run,map});
+ const topologyOverride=await init({db,actors,get,run,map});
  ${[46,47].map((n,i)=>`{
   const person=actors[${i}],{q,cid,assignmentId,siteId,employerId}=person;
-  ${actor(setup,n).replace('assert.equal(principal.deposit,0)','assert.equal(principal.deposit,q.ordinal===46?20:0)')}
+  ${actor(setup,n).replace("topology='9'.repeat(64)","topology=topologyOverride??'9'.repeat(64)").replace('assert.equal(principal.deposit,0)','assert.equal(principal.deposit,q.ordinal===46?20:0)')}
   actualRecord=record;
   Object.assign(person,{pin,record,scene,commute,workflow,publicKey:kp.publicKey,principal});
   assert.equal((await commute.begin(q)).initialPlacement,true);
@@ -87,7 +88,10 @@ export async function fixture(t,config={}){
  const mod=await import('data:text/javascript;base64,'+Buffer.from(body).toString('base64'));
  return mod.setupFixture(t,async context=>{
   if(config.beforeWork)await config.beforeWork(context);
-  for(const [i,home] of (config.homes??[]).entries())await residence(context,context.actors[i],home);
+  for(const [i,home] of (config.homes??[]).entries())if(!home.skipEvent)await residence(context,context.actors[i],home);
+  const topology=typeof config.topology==='function'?await config.topology(context):config.topology;
+  if(topology!==undefined)assert.match(topology,/^[a-f0-9]{64}$/);
+  return topology;
  });
 }
 
