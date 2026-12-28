@@ -9,6 +9,7 @@ const finite=p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite),rect=r=
 const inRect=(p,r)=>p[0]>=r[0]&&p[0]<=r[0]+r[2]&&p[1]>=r[1]&&p[1]<=r[1]+r[3],inside=(a,b)=>inRect(a,b)&&inRect([a[0]+a[2],a[1]+a[3]],b);
 const overlap=(a,b)=>a[0]<b[0]+b[2]&&a[0]+a[2]>b[0]&&a[1]<b[1]+b[3]&&a[1]+a[3]>b[1];
 const area=r=>r[2]*r[3]/(metre*metre),EPS=1e-6;
+export const communityPlanningAssumptions=Object.freeze({scope:'candidate-planning-assumptions-not-code-or-operating-standard',unitsPerMetre:metre,walkReserveWidthM:2,emergencyReserveWidthM:4,parkingSpaceWidthM:2.5,parkingSpaceLengthM:5,parkingAisleWidthM:4});
 const auth={candidateOnly:true,mayActivate:false,mayRegister:false,mayEnter:false,formalWriteAuthorized:false,actualOwnership:null,actualOccupants:null,actualAvailable:null,actualLandAvailability:null,actualFireEgressVerified:null};
 const blocked=reason=>({status:'blocked-unplaced',reason,placement:null,...auth});
 const id=s=>typeof s==='string'&&/^xl-cand-[a-zA-Z0-9_.:-]{8,100}$/.test(s);
@@ -41,13 +42,20 @@ export async function reviewNewCommunityPlacement(p,{readCommunityApproval,check
   const allRects=[];
   for(const parcel of f.parcels){if(!take(parcel.candidateParcelId)||!rect(parcel.rect)||!inside(parcel.rect,f.approvedSiteRect)||!['urban-residential','rural-residential'].includes(parcel.landUseCandidate))return blocked('candidate-community-parcel-invalid');allRects.push(parcel.rect);}
   for(const common of f.commonAreas){
-   if(!take(common.candidateAreaId)||!rect(common.rect)||!inside(common.rect,f.approvedSiteRect)||!['public-walk','emergency-lane','courtyard','green','unallocated'].includes(common.kind))return blocked('candidate-community-common-area-invalid');
-   if(common.kind==='public-walk'&&Math.min(common.rect[2],common.rect[3])<48||common.kind==='emergency-lane'&&Math.min(common.rect[2],common.rect[3])<96)return blocked('candidate-community-access-reserve-too-small');
+   if(!take(common.candidateAreaId)||!rect(common.rect)||!inside(common.rect,f.approvedSiteRect)||!['public-walk','emergency-lane','courtyard','green','parking','unallocated'].includes(common.kind))return blocked('candidate-community-common-area-invalid');
+   if(common.kind==='public-walk'&&Math.min(common.rect[2],common.rect[3])<communityPlanningAssumptions.walkReserveWidthM*metre||common.kind==='emergency-lane'&&Math.min(common.rect[2],common.rect[3])<communityPlanningAssumptions.emergencyReserveWidthM*metre)return blocked('candidate-community-access-reserve-too-small');
    allRects.push(common.rect);
   }
   if(allRects.some((r,i)=>allRects.slice(0,i).some(q=>overlap(q,r)))||Math.abs(allRects.reduce((n,r)=>n+area(r),0)-area(f.approvedSiteRect))>EPS)return blocked('candidate-community-site-area-not-conserved');
   const access=f.commonAreas.filter(a=>['public-walk','emergency-lane'].includes(a.kind)),emergency=access.filter(a=>a.kind==='emergency-lane');
   if(!emergency.length||!access.some(a=>a.kind==='public-walk'))return blocked('candidate-community-access-reservation-missing');
+  for(const parking of f.commonAreas.filter(a=>a.kind==='parking')){
+   const aisle=parking.aisleRect,spaces=parking.spaces;
+   if(!rect(aisle)||!inside(aisle,parking.rect)||Math.min(aisle[2],aisle[3])<communityPlanningAssumptions.parkingAisleWidthM*metre||!emergency.some(a=>touch(a.rect,aisle))||!Array.isArray(spaces)||!spaces.length||spaces.length>100)return blocked('candidate-community-parking-aisle-unverified');
+   for(const [i,s] of spaces.entries()){const r=s.rect,w=communityPlanningAssumptions.parkingSpaceWidthM*metre,h=communityPlanningAssumptions.parkingSpaceLengthM*metre;
+    if(!take(s.candidateSpaceId)||!rect(r)||!inside(r,parking.rect)||!((r[2]===w&&r[3]===h)||(r[2]===h&&r[3]===w))||overlap(r,aisle)||!touch(r,aisle)||spaces.slice(0,i).some(q=>overlap(r,q.rect)))return blocked('candidate-community-parking-space-unverified');
+   }
+  }
   const connected=new Set(emergency.map(a=>a.candidateAreaId));for(let pass=0;pass<access.length;pass++)for(const a of access)if(access.some(b=>connected.has(b.candidateAreaId)&&touch(a.rect,b.rect)))connected.add(a.candidateAreaId);
   let footprintM2=0,yardM2=0,unallocatedParcelM2=0;const buildings=[],usedParcels=new Set;
   for(const d of p.buildings){const b=f.buildings.find(x=>x.slot===d.slot),parcel=b&&f.parcels.find(x=>x.candidateParcelId===b.candidateParcelId);
@@ -71,7 +79,7 @@ export async function reviewNewCommunityPlacement(p,{readCommunityApproval,check
   if(!frame(p,road)||road.scope!=='candidate-new-community-road-geometry-v1'||road.geometryDigest!==geometryDigest||road.rightsRevision!==f.rightsRevision||road.roadRevision!==f.roadRevision||road.originalSourceEntrancePreserved!==true||road.sourceGeometryCoverageComplete!==true||road.allBuildingAccessReviewed!==true||road.emergencyReserveReviewed!==true||road.otherLiveCandidateOverlap!==false||!Array.isArray(road.blockingRects)||road.blockingRects.length||typeof road.receiptId!=='string')return blocked('candidate-community-road-collision-review-unverified');
   const commonM2=f.commonAreas.reduce((n,a)=>n+area(a.rect),0),siteM2=area(f.approvedSiteRect);
   if(Math.abs(siteM2-footprintM2-yardM2-unallocatedParcelM2-commonM2)>EPS)return blocked('candidate-community-final-area-conservation');
-  const placement={candidateCommunityId:f.candidateCommunityId,siteGeometry,geometryDigest,siteM2,footprintM2,yardCandidateM2:yardM2,unallocatedParcelM2,commonM2,actualYardM2:null,sourceSiteUnchanged:true,parcelReviewReceiptId:f.receiptId,roadReviewReceiptId:road.receiptId,rightsRevision:f.rightsRevision,roadRevision:f.roadRevision};
+  const placement={candidateCommunityId:f.candidateCommunityId,siteGeometry,geometryDigest,siteM2,footprintM2,yardCandidateM2:yardM2,unallocatedParcelM2,commonM2,actualYardM2:null,planningAssumptions:communityPlanningAssumptions,sourceSiteUnchanged:true,parcelReviewReceiptId:f.receiptId,roadReviewReceiptId:road.receiptId,rightsRevision:f.rightsRevision,roadRevision:f.roadRevision};
   const v={scope:p.scope,status:'candidate-community-placement-reviewed-only',proposalDigest:p.proposalDigest,placement,...auth};return {...v,reviewDigest:hash(v)};
  }catch{return blocked('candidate-community-owner-read-failed');}
 }
@@ -82,14 +90,14 @@ export function withdrawNewCommunityPlacement(p,r,{expectedReviewDigest}={}){
 }
 export function renderNewCommunitySvg(proposal,review=null){
  if(!validProposal(proposal))return null;
- const palette={'public-walk':'#a9cfbd','emergency-lane':'#888b96',courtyard:'#d6d5a7',green:'#a8c688',unallocated:'#eee','parcel':'#f4dfb7','yard':'#bfd5a3','building':'#94b6d6'};
+ const palette={'public-walk':'#a9cfbd','emergency-lane':'#888b96',courtyard:'#d6d5a7',green:'#a8c688',parking:'#b7b8bb','parking-space':'#ded9ce','parking-aisle':'#8e91a0',unallocated:'#eee','parcel':'#f4dfb7','yard':'#bfd5a3','building':'#94b6d6'};
  const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  let w,h,rects=[],paths=[];
  if(review?.status==='candidate-community-placement-reviewed-only'&&review.proposalDigest===proposal.proposalDigest){
   const {reviewDigest,...body}=review;if(hash(body)!==reviewDigest)return null;const g=review.placement.siteGeometry,[x,y,W,H]=g.siteRect;w=W;h=H;
   const add=(r,kind,label)=>rects.push({r:[r[0]-x,r[1]-y,r[2],r[3]],kind,label});
   for(const p of g.parcels)add(p.rect,'parcel','候选地块');
-  for(const c of g.commonAreas)add(c.rect,c.kind,c.kind);
+  for(const c of g.commonAreas){add(c.rect,c.kind,c.kind);if(c.kind==='parking'){add(c.aisleRect,'parking-aisle','候选车道');for(const s of c.spaces)add(s.rect,'parking-space','候选车位');}}
   for(const b of g.buildings){for(const y0 of b.yardRects)add(y0,'yard','候选院落');add(b.footprintRect,'building',b.slot);paths.push(b.entryPath.map(q=>[q[0]-x,q[1]-y]));}
  }else{
   w=proposal.buildings.reduce((n,b)=>n+b.design.footprint[2]+24,24);h=Math.max(...proposal.buildings.map(b=>b.design.footprint[3]))+48;let x=24;
