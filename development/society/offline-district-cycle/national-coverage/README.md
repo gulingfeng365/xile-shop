@@ -149,3 +149,9 @@ CITY_NATIONAL=1 NATIONAL_LIFE_HOST=1 NATIONAL_LIFE_DAYS=30 \
 - `CITY_NATIONAL=1 node --test --test-isolation=none national-{pockets,provision,kitchen,kitchen-upgrade,household-audit,workday,dining,coop,return-audit}.test.mjs` 56/56，含中断后两个完整全国工作日。
 - 独立构建 e9bd2112，gzip 247,663 字节。按上方原生流程以 NATIONAL_LIFE_DAYS=1 和首日参考档复核，221.59 秒，18,138 个街组、12 户权限边界、23 次街面选择、296 区。原始金额 234,588,816，消费 320,352,939，10,106,196 人实际工作，无全天零餐。
 - 以 `node --expose-gc ../world63-national-life-memory.mjs BUILD_DIR SAVED_REPORT` 同类分配点加调用栈抽查，第一天 127,269,833 字节，第二天 132,752,602 字节，单户读取 124,804,054 字节。首日摘要与原生回执一致。这是 Node 存活内存抽样，尚无线上内存、并发或 CPU 通过结论。
+
+### 逐人核对已闭账的工资
+
+`CITY_NATIONAL=1 node national-pocket-report.mjs 临时存档.db 30` 只读已封存的指定日期。先由独立核账器重建岗位、班次与家庭账，再逐户通过实际家庭读接口核对全体居民的应发、代扣、净薪、支出和次日可用额。代班、轮休、其他缺勤、退休和儿童分别列出。输出只有城市与全国汇总，沿用本线生活模型计量，没有按汇率推算。不能把某日的个人工资重复加到月结。
+
+`CITY_NATIONAL=1 node --test --test-isolation=none national-pocket{s,-report}.test.mjs` 5/5，验证轮替休班、跨日余额、儿童零工资、代扣、重复记账和错误工资拒绝。全国结果单独记录。
