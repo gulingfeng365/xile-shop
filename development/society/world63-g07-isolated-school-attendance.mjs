@@ -5,7 +5,8 @@ export const isolatedSchoolAttendanceInstallation=Symbol('isolated-school-attend
 const MARK='isolated-formal-interior-owner-v1',SCHOOL='road-964043736',ROOM=SCHOOL+':1',T='world63_formal_interior_frame_v1';
 const int=n=>Number.isSafeInteger(n)&&n>=0,positive=n=>int(n)&&n>0,point=(a,b)=>a[0]===b[0]&&a[1]===b[1];
 const id=(a,b)=>a?.cid===b?.cid&&a?.generation===b?.generation;
-const digest=async x=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(x)))),b=>b.toString(16).padStart(2,'0')).join('');
+const rawHash=async x=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(x))),b=>b.toString(16).padStart(2,'0')).join('');
+const digest=async x=>rawHash(JSON.stringify(x));
 const get=(db,sql,...args)=>db.prepare(sql).bind(...args).first();
 const mid=p=>p?.scope===MARK&&p.kind==='isolated-authoritative-interior-lease-v1'&&p.formalMutationEligible===false&&p.arrivalVerified===true&&p.ownerLeaseHeld===true&&p.room===ROOM&&p.plotId===SCHOOL;
 const stationary=f=>['hold','lease','release'].includes(f.operation)&&f.room_before===ROOM&&f.room_after===ROOM&&f.from_x===f.to_x&&f.from_y===f.to_y;
@@ -45,9 +46,11 @@ export function createIsolatedNamedSchoolAttendance({db,env,interiorOwner,author
    const s=await frames(studentPresence,[193,248],start,end,clock),t=await frames(teacherPresence,[359,153],start,end,clock);
    if(!s||!t)return null;
    const [currentStudent,currentTeacher]=await Promise.all([get(db,"SELECT revision,body FROM society_entities WHERE kind='people' AND entity_id=?",studentPresence.subjectKey),get(db,"SELECT revision,body FROM society_entities WHERE kind='people' AND entity_id=?",teacherPresence.subjectKey)]);
-   if(!currentStudent||!currentTeacher||!id(JSON.parse(currentStudent.body),student)||!id(JSON.parse(currentTeacher.body),teacher)||t.some(f=>f.role_revision!==currentTeacher.revision||f.role_hash!==t[0].role_hash))return null;
+   if(!currentStudent||!currentTeacher||!id(JSON.parse(currentStudent.body),student)||!id(JSON.parse(currentTeacher.body),teacher))return null;
+   const studentHash=await rawHash(currentStudent.body),teacherHash=await rawHash(currentTeacher.body);
+   if(t.some(f=>f.role_revision!==currentTeacher.revision||f.role_hash!==teacherHash)||s.some(f=>f.role_revision===currentStudent.revision?f.role_hash!==studentHash:f.role_hash!==s[0].role_hash))return null;
    const startRow=await get(db,`SELECT version FROM society_receipts WHERE actor=? AND json_extract(command,'$.op')='start-lesson' AND json_extract(command,'$.schoolCapacity.studentCid')=? AND json_extract(command,'$.schoolCapacity.studentGeneration')=? AND world_ms=? ORDER BY version DESC LIMIT 1`,actorUid,student.cid,student.generation,lesson.startsAt);
-   if(!startRow||startRow.version!==currentStudent.revision||s.at(-1).role_revision!==currentStudent.revision||s.some(f=>f.world_version>=startRow.version?f.role_revision!==currentStudent.revision:f.role_revision!==s[0].role_revision||f.role_revision>=currentStudent.revision))return null;
+   if(!startRow||currentStudent.revision>startRow.version||s.at(-1).role_revision!==currentStudent.revision||s.some(f=>f.role_revision!==currentStudent.revision&&!(currentStudent.revision===startRow.version&&f.world_version<startRow.version&&f.role_revision===s[0].role_revision&&f.role_revision<currentStudent.revision)))return null;
    // Recheck both branded head leases immediately before exporting the read.
    if(!await interiorOwner.verifyIsolatedEvidence(studentPresence,env)||!await interiorOwner.verifyIsolatedEvidence(teacherPresence,env))return null;
    const receiptId='isolated-lesson:'+await digest([actorUid,lesson,s.map(f=>f.payload_hash),t.map(f=>f.payload_hash),clock.revision]);
