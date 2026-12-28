@@ -192,3 +192,76 @@ test('one approved wave retains all receipts after successive 16 and 1 check-ins
  const last=await service.run([f.wave],next.receipts);
  assert.equal(last.ok,true);assert.equal(last.confirmed,0);
 });
+
+test('page every approved district at one committed head across industry-specific incumbent appointments',
+ integrated,async t=>{
+ const full=process.env.NATIONAL_ALL_DISTRICTS==='1';
+ const count=full?296:9,people=full?12:1;
+ const f=await setup(t,{districtPeople:Array(count).fill(people),byIndustry:true});
+ const seen=new Set(),sites=new Set(),employees=new Set(),roles=new Set();
+ const service=dispatcher(f,{ownerId:'synthetic-station',async checkIn(q){
+  assert.equal(q.siteId,'worksite-'+q.ordinal);
+  assert.equal(q.employerId,'unit-'+q.originDistrict+'-'+q.sector);
+  assert.equal(q.assignmentId,'assignment-'+q.ordinal);
+  assert.equal(employees.has(q.ordinal),false);
+  employees.add(q.ordinal);
+  sites.add(q.siteId);
+  roles.add(q.sector+'/'+q.roleKey);
+  return simulatedCheckIn(f,q);
+ }});
+ let cursor=null,pages=0,confirmed=0,claims=0;
+ for(;;){
+  // No claim or attendance follows from reading a directory cursor.
+  const page=await f.scheduler.preparePage(cursor);
+  assert.ok(page.ok,page.code);
+  assert.equal(page.writes,0);
+  assert.equal(page.dispatchAllowed,false);
+  assert.equal(page.reset,!cursor);
+  assert.deepEqual(page.blocked,[]);
+  assert.ok(page.waves.length>0&&page.waves.length<=8);
+  assert.equal(f.sql.prepare('SELECT count(*) n FROM world63_pop_activity_queue_claim_v1').get().n,claims);
+  for(const wave of page.waves){
+   assert.ok(!seen.has(wave.originDistrict));
+   seen.add(wave.originDistrict);
+   const next=await f.advance(wave,isolatedSchedulerAuthority);
+   assert.ok(next.ok,next.code);
+   assert.equal(next.dueWork.length,people);
+   assert.ok(next.partitions[0].plans.every(p=>p.status==='already-employed'));
+   claims++;
+  }
+  const waves=structuredClone(page.waves);
+  let receipts=[],batch=0;
+  for(;;){
+   const result=await service.run(waves,receipts);
+   assert.deepEqual(result.failures,result.hasMore?['person-limit']:[]);
+   assert.ok(result.outcomes.every(o=>o.ok),JSON.stringify(result.outcomes.find(o=>!o.ok)));
+   batch+=result.confirmed;
+   receipts=structuredClone(result.receipts);
+   if(!result.hasMore)break;
+   assert.equal(result.confirmed,16);
+   assert.ok(batch<people*waves.length);
+  }
+  assert.equal(batch,people*waves.length);
+  confirmed+=batch;
+  const replay=await service.run(waves,receipts);
+  assert.ok(replay.ok,JSON.stringify(replay.failures));
+  assert.equal(replay.confirmed,0);
+  pages++;
+  if(full&&pages%4===0)console.log('verified',pages,'pages,',seen.size,'districts,',confirmed,'on-duty receipts');
+  if(!page.mayHaveMore)break;
+  cursor=structuredClone(page.cursor);
+  assert.ok(cursor&&pages<=Math.ceil(count/8));
+ }
+ assert.equal(pages,Math.ceil(count/8));
+ assert.equal(seen.size,count);
+ assert.equal(sites.size,count*people);
+ assert.equal(employees.size,count*people);
+ assert.equal(roles.size,people*5);
+ assert.equal(confirmed,count*people);
+ assert.equal(f.sql.prepare("SELECT COUNT(*) n FROM society_pop_events WHERE event_type='attendance'").get().n,confirmed);
+ assert.equal(f.sql.prepare("SELECT COUNT(*) n FROM society_pop_events WHERE event_type='appointment'").get().n,confirmed);
+ assert.equal(f.sql.prepare("SELECT COUNT(*) n FROM society_receipts WHERE command='npc-wage'").get().n,0);
+ const end=await f.scheduler.preparePage();
+ assert.ok(end.ok&&!end.waves.length&&!end.mayHaveMore);
+ t.diagnostic(JSON.stringify({syntheticOnly:true,districts:count,pages,confirmed,roles:roles.size}));
+});

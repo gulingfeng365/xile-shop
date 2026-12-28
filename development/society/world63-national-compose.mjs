@@ -88,6 +88,7 @@ async function main(){
   const cwd=stage(tmp);
   const env={CITY_NATIONAL:'1',NATIONAL_WORK_UPSTREAM:'1',NATIONAL_SCHEDULER_UPSTREAM:'1',
    PATH:process.env.PATH,HOME:process.env.HOME,TMPDIR:tmp};
+  if(process.argv.includes('--all-districts'))env.NATIONAL_ALL_DISTRICTS='1';
   const native=process.argv.includes('--native');
   if(native){
    if(!process.env.MINIFLARE_MODULE||!process.env.CHROMIUM_PATH)throw Error('Set MINIFLARE_MODULE and CHROMIUM_PATH for --native');

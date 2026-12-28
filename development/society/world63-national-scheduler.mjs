@@ -124,6 +124,30 @@ export function createNationalScheduler(env,modules,options={},authority){
    return {ok:true,wave:{...pick(s,['jobId','scopeDigest','originDistrict']),head:pick(head,stamps),slots},...flags};
   }catch{return no('wave-read-unavailable')}
  }
+ // One keyset page for a host with multiple independently registered
+ // districts. Persist the selected waves before handing them to owners.
+ // The cursor never claims a slot, and blocked jobs remain visible.
+ async function preparePage(cursor=null){
+  try{
+   const page=await readDue(cursor);
+   if(!page.ok)return page;
+   if(!Array.isArray(page.hints)||page.hints.length>8||
+    new Set(page.hints.map(h=>h.jobId)).size!==page.hints.length||
+    page.mayHaveMore&&(!page.cursor||!same(page.cursor.head,page.head,stamps)||
+     !page.reset&&same(page.cursor,cursor,['jobId','dueWorldMs','stateId'])))return no('unverified-directory-page');
+   const waves=[],blocked=[];
+   for(const hint of page.hints){
+    const next=await prepareWave(hint);
+    if(!next.ok)blocked.push({...pick(hint,['jobId','originDistrict']),code:next.code});
+    else waves.push(next.wave);
+   }
+   const end=await readSchedulerClock(env);
+   if(off(env)||options.enabled!==true||env.XILE_DB!==db||!end?.readyForActualActivities||
+    !same(end,page.head,stamps))return no('directory-head-changed');
+   return {ok:true,code:'prepared-page-only',head:page.head,reset:page.reset,consumed:page.consumed,
+    cursor:page.cursor,mayHaveMore:page.mayHaveMore,waves,blocked,...flags};
+  }catch{return no('directory-page-unavailable')}
+ }
  async function inspect(grant,x,proofs){
   const {s,head,approvalHash}=grant,entry=s.entries.find(y=>y.receiptId===x.receiptId);
   if(!entry)return null;
@@ -179,7 +203,7 @@ export function createNationalScheduler(env,modules,options={},authority){
    return {ok:true,code:'confirmed-review-only',jobId:s.jobId,originDistrict:s.originDistrict,head:wave.head,waveId,partitions,dueWork,...flags};
   }catch{return no('wave-read-unavailable')}
  }
- const scheduler=Object.freeze({readDue,prepareWave,readCommitted:input=>reviewWave(input,[]),
+ const scheduler=Object.freeze({readDue,prepareWave,preparePage,readCommitted:input=>reviewWave(input,[]),
   readAfterAttendance:(input,proofs)=>Array.isArray(proofs)&&proofs.length<=3*512?reviewWave(input,structuredClone(proofs)):no('invalid-attendance-receipts')});
  registered.set(scheduler,db);
  return scheduler;

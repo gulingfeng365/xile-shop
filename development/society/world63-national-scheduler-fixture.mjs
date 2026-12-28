@@ -33,7 +33,7 @@ function schema(sql){
  for(const name of ['formal-durable','compact-identity-review','compact-simulation-admission','initial-simulation-state','national-daily-activity','activity-incremental','activity-incremental-directory'])
   sql.exec(readFileSync(new URL('./world63-pop-'+name+'-candidate.sql',import.meta.url),'utf8'));
 }
-async function member(f,ordinal,d){
+async function member(f,ordinal,d,appointment=role){
  const {sql,env:{XILE_DB:db}}=f,ref=resolveGeneratedPopulation(ordinal,stamp).populationReference;
  const cid=await generatedFormalCidProposal({...stamp,ordinal});
  const p={...stamp,ordinal,cid,generation:1,populationReference:ref,worldVersion:4};
@@ -43,7 +43,7 @@ async function member(f,ordinal,d){
  grant(await formalPopAdmissionProofDescriptor(create,owner));
  const a=await materializeFormalPopMember(db,create,owner);assert.ok(a.ok,a.code);
  let m=a.member;
- for(const [type,data] of Object.entries({'life-state':{age:33,lifeState:'active'},household:{householdId:'family'},residence:{homeId:'residence',district:d.district},appointment:role})){
+ for(const [type,data] of Object.entries({'life-state':{age:33,lifeState:'active'},household:{householdId:'family'},residence:{homeId:'residence',district:d.district},appointment})){
   const q={...p,expectedRevision:m.overlayRevision,type,data,requestId:'event-'+ordinal+type,proofId:'proof-'+ordinal+type,worldMs:start};
   grant(await formalPopEventProofDescriptor(q,owner));
   const e=await appendFormalPopEvent(db,q,owner);assert.ok(e.ok,e.code);m=e.member;
@@ -52,14 +52,23 @@ async function member(f,ordinal,d){
   .run(p.epochId,p.epochAt,ordinal,cid,1,m.overlayRevision,Math.floor((due+28800000)/86400000),5,due,pins.manifestId,'day');
  return m;
 }
-async function setup(t,{people=1,beforeDue,site='counter',districtPeople=[people]}={}){
+async function setup(t,{people=1,beforeDue,site='counter',districtPeople=[people],byIndustry=false}={}){
  const queue=await import('./world63-pop-activity-incremental-queue.mjs'),directory=await import('./world63-pop-activity-incremental-directory.mjs');
  const real=Date.now(),groups=districtPeople.map((size,i)=>{
-  const d=districts.at(-1-36*i),last=d.ordinalLast,count=8*Math.ceil(size/8),first=last-count+1;
+  // The default spread retains the original eight-district fixture.
+  const d=districts.at(byIndustry?i:-1-36*i),last=d.ordinalLast,count=8*Math.ceil(size/8),first=last-count+1;
   const entry={receiptId:hash(['part',i]),approvalHash:hash(['init',i]),firstOrdinal:first,lastOrdinal:last};
   return {size,count,d,first,last,entry,jobId:'district-'+i,priorId:'prior-'+i,stateId:hash(['state',i]),stateHash:hash(['state-hash',i]),
    sourceDigest:hash(['source-digest',i]),full:new Uint8Array(count/8).fill(255),blank:new Uint8Array(count/8)};
  });
+ // A distinct, pre-existing synthetic position for every industry.
+ // The mock owner never consumes an unassigned opening index as a job.
+ const roles=new Map(),siteFor=n=>byIndustry?'worksite-'+n:site;
+ for(const [k,{d,last,size}] of groups.entries())for(let i=0;i<size;i++){
+  const ordinal=last-i,sector=i%12;
+  roles.set(ordinal,byIndustry?{assignmentId:'assignment-'+ordinal,
+   employerId:'unit-'+d.district+'-'+sector,sector,roleKey:'base:'+(k%5)}:role);
+ }
  const grants=new Map();
  let ms=init,version=3,paused=false,current=null,failReview=false;
  const clock=async()=>({worldMs:ms,motionMs:ms,protocol:'world63-dual-phase-v1',revision:12,rate:paused?0:1.5,paused});
@@ -84,7 +93,7 @@ async function setup(t,{people=1,beforeDue,site='counter',districtPeople=[people
   const rows=await Promise.all(Array.from({length:count},async(_,i)=>{
    const ordinal=first+i,materialized=!!current&&ordinal>last-size;
    return {ordinal,generation:1,registeredCid:await generatedFormalCidProposal({...pins,ordinal}),admissionSource:'append-only-tranche-v1',
-    materialized,currentOccupation:materialized?role:null,lifeState:materialized?'active':'unknown',
+    materialized,currentOccupation:materialized?roles.get(ordinal):null,lifeState:materialized?'active':'unknown',
     adultQualification:{adult:true,source:'verified-c38-current-birth',worldMs:ms}};
   }));
   return {ok:true,contract:'formal-pop-identity-batch-v1',scope:{...pins,worldVersion:version,worldMs:ms},rows,firstOrdinal:q.firstOrdinal,
@@ -92,11 +101,11 @@ async function setup(t,{people=1,beforeDue,site='counter',districtPeople=[people
  },verifyIdentityBatch:v=>v?{ok:true,batchReceipt:v.batchReceipt}:null};
  const daily={formalDailyPlanAuthority:Symbol(),scheduleFormalNpcDay:async(_e,q)=>({
   ok:true,replayed:true,identitySnapshotCurrent:true,writes:0,dispatchAllowed:false,planId:q.requestId,worldVersion:version,memberRevision:current.overlayRevision,
-  day:Math.floor((ms+28800000)/86400000),plan:{tasks:[{kind:'work-check-in',from:due,to:due+60000,target:site,
+  day:Math.floor((ms+28800000)/86400000),plan:{tasks:[{kind:'work-check-in',from:due,to:due+60000,target:siteFor(q.ordinal),
    sourceReceipt:'shift',status:'pending',requiresFreshDomainRevalidation:true}]}})};
  const workOwners={identityReaders,
   readVerifiedHome:s=>({...s,source:'formal-residence-household-owner',committed:true,receiptId:'home',currentHomeVerified:true,siteId:'door'}),
-  readVerifiedWorkShift:s=>({...s,...role,source:'formal-employment-shift-owner',committed:true,receiptId:'shift',from:due,to:due+60000,siteId:site,canSchedule:true})};
+  readVerifiedWorkShift:s=>({...s,...roles.get(s.ordinal),source:'formal-employment-shift-owner',committed:true,receiptId:'shift',from:due,to:due+60000,siteId:siteFor(s.ordinal),canSchedule:true})};
  const options={enabled:true,readFixtureClock:clock,readInitializedPartition,readApprovedInitializationJob,readApprovedDistrict:async hint=>grants.get(hint.jobId),workOwners};
  const f=createIsolatedNationalScheduler({queue,directory,daily},options,isolated);
  t.after(f.close);
@@ -150,7 +159,7 @@ async function setup(t,{people=1,beforeDue,site='counter',districtPeople=[people
  assert.ok(registered.ok,registered.code);
  }
  assert.deepEqual((await f.scheduler.readDue()).hints,[]);
- for(const {size,last,d} of groups)for(let i=0;i<size;i++)current=await member(f,last-i,d);
+ for(const {size,last,d} of groups)for(let i=0;i<size;i++)current=await member(f,last-i,d,roles.get(last-i));
  await beforeDue?.(f,current);
  move(5,due);
  return {...f,move,pause:x=>paused=x,breakReview:x=>failReview=x,revoke:(job=groups[0].jobId)=>insert('world63_pop_activity_revocation_v1',job,'stop-'+job,Date.now())};
