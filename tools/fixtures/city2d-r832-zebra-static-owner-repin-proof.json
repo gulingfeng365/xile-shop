@@ -1,0 +1,448 @@
+{
+  "schema": "xile-r832-zebra-static-owner-repin-v1",
+  "scope": "Source-only superseding exact packed pins for #1290/#1282; no new activation or deployment authority",
+  "baseRelease": {
+    "name": "R832",
+    "active": [
+      {
+        "version_id": "c2accd5b-3c2b-47a1-8da0-a878d510c6ff",
+        "percentage": 100
+      }
+    ],
+    "deployment": "cea2b5bb-2930-4947-8908-2f6c2d6c3f4f",
+    "stable": true,
+    "bindingsExpected": 73,
+    "mainSha": "4904c77f31e16ae4c229b47883073c6ec390832b7cf062f952a59a60d4c76b0f"
+  },
+  "sourceComposer": {
+    "file": "tools/city2d-r829-boulevard-zebra-server-pack.mjs",
+    "privateLocalPinOverrides": {
+      "worker.js": "4904c77f31e16ae4c229b47883073c6ec390832b7cf062f952a59a60d4c76b0f",
+      "pop-formal-local-scene-runtime.mjs": "f4129acd7554b741803294e823cca29af3d6191a3cc753baf0d905f6d009d574"
+    },
+    "invocation": "In a copy of exact #1282 composer in private release isolate, override only serverClassifierPins[name].oldSha for the two named modules; composeR829ZebraWithServer(exact current modules,{oldAssetSha,newAssetSha,assetCount:266}); verify complete all37 SHA pairs, use current optimized append unchanged. Do not reuse R830 whole bundle."
+  },
+  "result": {
+    "activeStaticDigestBefore": "39c81bb241a8f8b56fddb70d152ba66f514e33b3cb52af97ab1c8e064ff1297c",
+    "candidateStaticDigest": "664c1cef3a3f7143d549a76ad07591af74c6f74e8beb21bb02e49d61678252e6",
+    "requiresNewApprovedStaticRevision": true,
+    "server": [
+      {
+        "name": "world63-initial-housing-runtime.mjs",
+        "oldSha": "05d6af6483851526900aea26a6fa6bc2e22064d401ad9319d9cf82dcccd6ce15",
+        "newSha": "a2a257f1cc127e025b15efcf83b19cda7f074ad1a8817e342308f6700d8dfca3",
+        "functions": [
+          "k4"
+        ],
+        "inverseExact": true
+      },
+      {
+        "name": "pop-retail-pilot-runtime.mjs",
+        "oldSha": "f15a595ba82bfa14842302110bcdc6ada7bbc362261bff431a4e2e8a6ccdbfc0",
+        "newSha": "f317f47a10df5b6bb42f2e844ccc63c85b6102689635f36c213926beb101173f",
+        "functions": [
+          "W4"
+        ],
+        "inverseExact": true
+      },
+      {
+        "name": "pop-service-pilot-runtime.mjs",
+        "oldSha": "33db1b25adc979401654f18c13fd3bde69dfa1b7f545c784727879e0a96fdd3a",
+        "newSha": "4818873e368021e40baf370934f36c59a70a49cec95c24ad32543f22a0cf6b4d",
+        "functions": [
+          "J4"
+        ],
+        "inverseExact": true
+      },
+      {
+        "name": "pop-pilot-runtime.mjs",
+        "oldSha": "c5d0eb63efa8ae00e8451dd1acd2f9d1dba18ae4f23368fa9af2dbfb858084cd",
+        "newSha": "82b46042f445bd91e19b715b8090a9acb5fc88016063e537d47ff19d3dde57a4",
+        "functions": [
+          "pedestrianRoadPlace"
+        ],
+        "inverseExact": true
+      },
+      {
+        "name": "pop-catalog-staffing-runtime.mjs",
+        "oldSha": "9c130cccb3cdf2b4d7a457a539f33c915bf7712f99216a90c73fd9c32ee64bb8",
+        "newSha": "4b27037c729d6e0e8004ea8089eecd1b8ed90a4da76ef9ef0c12e3de83431e18",
+        "functions": [
+          "pedestrianRoadPlace"
+        ],
+        "inverseExact": true
+      },
+      {
+        "name": "pop-formal-local-scene-runtime.mjs",
+        "oldSha": "f4129acd7554b741803294e823cca29af3d6191a3cc753baf0d905f6d009d574",
+        "newSha": "93d27fe2ab0df784d4b4a70c5b7387a19bafe2c40cca000f77588c25c21c379f",
+        "functions": [
+          "o4"
+        ],
+        "inverseExact": true
+      },
+      {
+        "name": "vehicle-parking-runtime.mjs",
+        "oldSha": "a142de72d9e815dacc72e6b504a31a1ff2a5bb74c9feee2efd18f294a6a0b685",
+        "newSha": "44eea4d22f30aa21095c68c49263f409ef3dd3e88541313b459ef1996bf524c9",
+        "functions": [
+          "p4"
+        ],
+        "inverseExact": true
+      },
+      {
+        "name": "pop-campus-vocational-runtime.mjs",
+        "oldSha": "e70620b1ebc24ddde14213d89c948611d7b179b51c0bc93cd5852ad89c76f667",
+        "newSha": "a87f4db475c8d9cf8f0b22da0c58edf95f797d6cf9ffc29588f85d1dc9deaf5b",
+        "functions": [
+          "y4"
+        ],
+        "inverseExact": true
+      },
+      {
+        "name": "worker.js",
+        "oldSha": "4904c77f31e16ae4c229b47883073c6ec390832b7cf062f952a59a60d4c76b0f",
+        "newSha": "e61578115353dabfd3d414b6bfd0b4803de95c5711d72c9e78b51633dc60eb1e",
+        "functions": [
+          "$4",
+          "c1"
+        ],
+        "inverseExact": true
+      },
+      {
+        "name": "world63-owner-rural-rights-runtime.mjs",
+        "oldSha": "c18a15fa9fa8d4446b403f8f7a5b772894f72633d6d7b475ac804d31763a22a1",
+        "newSha": "b6088703e897500a8cfb9b1ec36b56a2e21da5e63b40fd161eeb8038ed57fd9a",
+        "functions": [
+          "pedestrianRoadPlace",
+          "pedestrianRoadPlace2"
+        ],
+        "inverseExact": true
+      },
+      {
+        "name": "pop-named-market-runtime.mjs",
+        "oldSha": "a22af03744f76942d6a8653b94f5c534a3ebffd49be5f780cd3d13bfde2f3076",
+        "newSha": "0e01ddb3c339b3974d2b05589659b70c2894adb5491679a9697738874f2197b4",
+        "functions": [
+          "y4"
+        ],
+        "inverseExact": true
+      },
+      {
+        "name": "public-services-runtime.mjs",
+        "oldSha": "38a7370ead0b35ed7c26653bb20976eac6d7a00cbb183a3ec48318f62be766b8",
+        "newSha": "a677da67f78877e55e8f7fb2d1dd0c564ef7200dd56b26e5845b668f00b0e442",
+        "functions": [
+          "k1"
+        ],
+        "inverseExact": true
+      }
+    ],
+    "asset": {
+      "oldMainSha": "e61578115353dabfd3d414b6bfd0b4803de95c5711d72c9e78b51633dc60eb1e",
+      "mainSha": "0d2f79b637b2896d848279dec72312b1b1c717485af8cc8128a2531d8f732e6e",
+      "oldAssetSha": "4d0cf160bec88cef00596136e27e2f571a67946cb559ee4649abf54b95e4a265",
+      "newAssetSha": "bd35cb763beabaa8dcf7188fb155297fae47a1ea8b4816a714116d3f1e16d7e6",
+      "assetCount": 266,
+      "unchangedAssets": 265,
+      "changedAssets": [
+        "/city2d-streets.js"
+      ],
+      "inverseExact": true
+    },
+    "mainSha": "0d2f79b637b2896d848279dec72312b1b1c717485af8cc8128a2531d8f732e6e",
+    "unchangedModules": 25,
+    "changedModules": 12,
+    "changedClassifierCount": 14,
+    "inverseExact": true
+  },
+  "moduleHashes": [
+    {
+      "name": "pop-named-market-runtime.mjs",
+      "old": "a22af03744f76942d6a8653b94f5c534a3ebffd49be5f780cd3d13bfde2f3076",
+      "next": "0e01ddb3c339b3974d2b05589659b70c2894adb5491679a9697738874f2197b4"
+    },
+    {
+      "name": "pop-retail-pilot-runtime.mjs",
+      "old": "f15a595ba82bfa14842302110bcdc6ada7bbc362261bff431a4e2e8a6ccdbfc0",
+      "next": "f317f47a10df5b6bb42f2e844ccc63c85b6102689635f36c213926beb101173f"
+    },
+    {
+      "name": "pop-formal-initial-simulation-runtime.mjs",
+      "old": "fcd141a0ecdd979f250f8b11cf793ce9f68b2424cd6a3793ade5710e4d4b7970",
+      "next": "fcd141a0ecdd979f250f8b11cf793ce9f68b2424cd6a3793ade5710e4d4b7970"
+    },
+    {
+      "name": "pop-formal-economic-pressure-runtime.mjs",
+      "old": "40d1a855b075cc69a3dea1947f65f6ed587dbf81a262999270ff8e1f940cb29b",
+      "next": "40d1a855b075cc69a3dea1947f65f6ed587dbf81a262999270ff8e1f940cb29b"
+    },
+    {
+      "name": "pop-formal-national-activity-owner-runtime.mjs",
+      "old": "f14c41760cb7277afd8b8829fc72900cacdc2e0b30a79d48a7946637d390f813",
+      "next": "f14c41760cb7277afd8b8829fc72900cacdc2e0b30a79d48a7946637d390f813"
+    },
+    {
+      "name": "pop-lifecycle-pilot-runtime.mjs",
+      "old": "c74c373a3909955635659e242eb1e3794d31e7b5c725e42ee78a0c1c8fdfb035",
+      "next": "c74c373a3909955635659e242eb1e3794d31e7b5c725e42ee78a0c1c8fdfb035"
+    },
+    {
+      "name": "vehicle-parking-runtime.mjs",
+      "old": "a142de72d9e815dacc72e6b504a31a1ff2a5bb74c9feee2efd18f294a6a0b685",
+      "next": "44eea4d22f30aa21095c68c49263f409ef3dd3e88541313b459ef1996bf524c9"
+    },
+    {
+      "name": "world63-owner-rural-rights-runtime.mjs",
+      "old": "c18a15fa9fa8d4446b403f8f7a5b772894f72633d6d7b475ac804d31763a22a1",
+      "next": "b6088703e897500a8cfb9b1ec36b56a2e21da5e63b40fd161eeb8038ed57fd9a"
+    },
+    {
+      "name": "pop-formal-income-runtime.mjs",
+      "old": "2d951230dd4773b13d72d01c7e31427d89391778dff46a6f37ff98e10f45f956",
+      "next": "2d951230dd4773b13d72d01c7e31427d89391778dff46a6f37ff98e10f45f956"
+    },
+    {
+      "name": "pop-formal-legacy-runtime.mjs",
+      "old": "c7cddd06ab523da80429735d64ca85be6ac44afec9909976956fe95ca3f1d918",
+      "next": "c7cddd06ab523da80429735d64ca85be6ac44afec9909976956fe95ca3f1d918"
+    },
+    {
+      "name": "pop-formal-national-600k-runtime.mjs",
+      "old": "77f7e7640cbdb1aebd57bcb2affd46d5885e577feff19b0eb90ce0176e753173",
+      "next": "77f7e7640cbdb1aebd57bcb2affd46d5885e577feff19b0eb90ce0176e753173"
+    },
+    {
+      "name": "pop-formal-world-catchup-runtime.mjs",
+      "old": "fd4ab91bf8a3f81c55f2e4f12382a40e3ab9706b5f7043967de3f4f72b76b775",
+      "next": "fd4ab91bf8a3f81c55f2e4f12382a40e3ab9706b5f7043967de3f4f72b76b775"
+    },
+    {
+      "name": "pop-pilot-runtime.mjs",
+      "old": "c5d0eb63efa8ae00e8451dd1acd2f9d1dba18ae4f23368fa9af2dbfb858084cd",
+      "next": "82b46042f445bd91e19b715b8090a9acb5fc88016063e537d47ff19d3dde57a4"
+    },
+    {
+      "name": "rescue-depot-bays-runtime.mjs",
+      "old": "c86f8cfa650efe78c62211f8003bc14c48d42bd7288c2654bfe5dbd55b54bdb5",
+      "next": "c86f8cfa650efe78c62211f8003bc14c48d42bd7288c2654bfe5dbd55b54bdb5"
+    },
+    {
+      "name": "world63-initial-housing-runtime.mjs",
+      "old": "05d6af6483851526900aea26a6fa6bc2e22064d401ad9319d9cf82dcccd6ce15",
+      "next": "a2a257f1cc127e025b15efcf83b19cda7f074ad1a8817e342308f6700d8dfca3"
+    },
+    {
+      "name": "world63-rural-rights-extension-data.mjs",
+      "old": "54216e6b7ac79dc1b1deca50da6a33590e4960205a0156ef0d8b73d802d11cca",
+      "next": "54216e6b7ac79dc1b1deca50da6a33590e4960205a0156ef0d8b73d802d11cca"
+    },
+    {
+      "name": "pop-campus-vocational-runtime.mjs",
+      "old": "e70620b1ebc24ddde14213d89c948611d7b179b51c0bc93cd5852ad89c76f667",
+      "next": "a87f4db475c8d9cf8f0b22da0c58edf95f797d6cf9ffc29588f85d1dc9deaf5b"
+    },
+    {
+      "name": "pop-catalog-staffing-runtime.mjs",
+      "old": "9c130cccb3cdf2b4d7a457a539f33c915bf7712f99216a90c73fd9c32ee64bb8",
+      "next": "4b27037c729d6e0e8004ea8089eecd1b8ed90a4da76ef9ef0c12e3de83431e18"
+    },
+    {
+      "name": "formal-household-economy.mjs",
+      "old": "987ac33203a36c4f565040280ae9eb808f8a3ec94fe782f0b74853d6679b768b",
+      "next": "987ac33203a36c4f565040280ae9eb808f8a3ec94fe782f0b74853d6679b768b"
+    },
+    {
+      "name": "pop-compact-simulation-admission-pilot-runtime.mjs",
+      "old": "0f8b2db1d79c08ed9bb7851916aaa9cff3f9e36551a4abc4e090ed2bf379c3bb",
+      "next": "0f8b2db1d79c08ed9bb7851916aaa9cff3f9e36551a4abc4e090ed2bf379c3bb"
+    },
+    {
+      "name": "pop-formal-local-scene-runtime.mjs",
+      "old": "f4129acd7554b741803294e823cca29af3d6191a3cc753baf0d905f6d009d574",
+      "next": "93d27fe2ab0df784d4b4a70c5b7387a19bafe2c40cca000f77588c25c21c379f"
+    },
+    {
+      "name": "public-services-runtime.mjs",
+      "old": "38a7370ead0b35ed7c26653bb20976eac6d7a00cbb183a3ec48318f62be766b8",
+      "next": "a677da67f78877e55e8f7fb2d1dd0c564ef7200dd56b26e5845b668f00b0e442"
+    },
+    {
+      "name": "world63-statistics-runtime.mjs",
+      "old": "9419b30b003cab7a0b4a54b5900c8b7a1c0a501931fcc7bf6eb1be81c51a50af",
+      "next": "9419b30b003cab7a0b4a54b5900c8b7a1c0a501931fcc7bf6eb1be81c51a50af"
+    },
+    {
+      "name": "pop-formal-generated-runtime.mjs",
+      "old": "9e3d465bee577c852747a48f0b8fa8444d8ed6d6c2d12ec8ddacf020a9ae7352",
+      "next": "9e3d465bee577c852747a48f0b8fa8444d8ed6d6c2d12ec8ddacf020a9ae7352"
+    },
+    {
+      "name": "pop-c38-formal-runtime.mjs",
+      "old": "134c8f38baa05e1607362fcf28170a64f4c176e65a1c44e855e528c3971dd8d3",
+      "next": "134c8f38baa05e1607362fcf28170a64f4c176e65a1c44e855e528c3971dd8d3"
+    },
+    {
+      "name": "pop-catalog-demand-runtime.mjs",
+      "old": "1fe5cdbfc837015688ed7596e39cda54760de912a34cbf0abc1be3bb561f8c63",
+      "next": "1fe5cdbfc837015688ed7596e39cda54760de912a34cbf0abc1be3bb561f8c63"
+    },
+    {
+      "name": "pop-formal-append-scene-runtime.mjs",
+      "old": "2486bbb8933ce312313adafb2d7bcfc4b6c0b1305c3403f19dbe588ad926eb6c",
+      "next": "2486bbb8933ce312313adafb2d7bcfc4b6c0b1305c3403f19dbe588ad926eb6c"
+    },
+    {
+      "name": "pop-formal-entry-employer-runtime.mjs",
+      "old": "9103b67debf3830d9053b099c8b1582501c9d960166585f2e79876d60e8ce90e",
+      "next": "9103b67debf3830d9053b099c8b1582501c9d960166585f2e79876d60e8ce90e"
+    },
+    {
+      "name": "pop-formal-physical-worksites-runtime.mjs",
+      "old": "402533e10652f9c0290ae821f8cb4fc77b46ebf3e6a95a909ca0ea8034b84882",
+      "next": "402533e10652f9c0290ae821f8cb4fc77b46ebf3e6a95a909ca0ea8034b84882"
+    },
+    {
+      "name": "pop-formal-workforce-capacity-runtime.mjs",
+      "old": "c6daf503c7803eadc0cc17f6cc389a0752951da18a9de429031b920bff38e101",
+      "next": "c6daf503c7803eadc0cc17f6cc389a0752951da18a9de429031b920bff38e101"
+    },
+    {
+      "name": "pop-national-runtime.mjs",
+      "old": "6663b6b5e64decc2c7ab77ef7cad4ee9fe2447a06e9b621c3598969deb5d108f",
+      "next": "6663b6b5e64decc2c7ab77ef7cad4ee9fe2447a06e9b621c3598969deb5d108f"
+    },
+    {
+      "name": "pop-formal-population-review-inspection-runtime.mjs",
+      "old": "2762b0daa21857ddf988cb50697d4b63ffc04cf110886ec22bb8f926d83fb3ad",
+      "next": "2762b0daa21857ddf988cb50697d4b63ffc04cf110886ec22bb8f926d83fb3ad"
+    },
+    {
+      "name": "pop-service-pilot-runtime.mjs",
+      "old": "33db1b25adc979401654f18c13fd3bde69dfa1b7f545c784727879e0a96fdd3a",
+      "next": "4818873e368021e40baf370934f36c59a70a49cec95c24ad32543f22a0cf6b4d"
+    },
+    {
+      "name": "worker.js",
+      "old": "4904c77f31e16ae4c229b47883073c6ec390832b7cf062f952a59a60d4c76b0f",
+      "next": "0d2f79b637b2896d848279dec72312b1b1c717485af8cc8128a2531d8f732e6e"
+    },
+    {
+      "name": "world63-rural-rights-catalogue-data.mjs",
+      "old": "f64df535bed8d906aa0a7839c489f8824b70a826f5eea1c018bdbd2c2f5a98b6",
+      "next": "f64df535bed8d906aa0a7839c489f8824b70a826f5eea1c018bdbd2c2f5a98b6"
+    },
+    {
+      "name": "pop-formal-bulk-scheduler-pilot-runtime.mjs",
+      "old": "ec3529aef9147141329eeba8aa8416261515f007e90592d2d72b46ff2e18db49",
+      "next": "ec3529aef9147141329eeba8aa8416261515f007e90592d2d72b46ff2e18db49"
+    },
+    {
+      "name": "pop-formal-motion-encounter-runtime.mjs",
+      "old": "770e7464d54a6b35817dc7015464609f2c65cdb4ea65d97b8c2ffad7d5d93106",
+      "next": "770e7464d54a6b35817dc7015464609f2c65cdb4ea65d97b8c2ffad7d5d93106"
+    }
+  ],
+  "staticAssetDigestAndR832RoutePreservation": {
+    "active": [
+      {
+        "version_id": "c2accd5b-3c2b-47a1-8da0-a878d510c6ff",
+        "percentage": 100
+      }
+    ],
+    "dep": "cea2b5bb-2930-4947-8908-2f6c2d6c3f4f",
+    "stable": true,
+    "mainSha": "0d2f79b637b2896d848279dec72312b1b1c717485af8cc8128a2531d8f732e6e",
+    "staticPairs": 66,
+    "oldDigest": "39c81bb241a8f8b56fddb70d152ba66f514e33b3cb52af97ab1c8e064ff1297c",
+    "newDigest": "664c1cef3a3f7143d549a76ad07591af74c6f74e8beb21bb02e49d61678252e6",
+    "unchangedStaticPairs": 65,
+    "routeAssets": [
+      {
+        "name": "/city2d-journey-guide.js",
+        "old": "4be610e06815fdc4c5e04dd17d60f20f39e0d4cb8b0f96b5308a9987c5ba1c3e",
+        "next": "4be610e06815fdc4c5e04dd17d60f20f39e0d4cb8b0f96b5308a9987c5ba1c3e",
+        "packedSame": true
+      },
+      {
+        "name": "/city2d.js",
+        "old": "bad0f14c39f733ee3bf53f3966baeaea5a03a4d192a0e2293076bd8e16de95a4",
+        "next": "bad0f14c39f733ee3bf53f3966baeaea5a03a4d192a0e2293076bd8e16de95a4",
+        "packedSame": true
+      },
+      {
+        "name": "/open-world.html",
+        "old": "d500c62d40bc2e5da97ed96f566c7e0b37034b6c3bc41fe3dea5e3ee06056b06",
+        "next": "d500c62d40bc2e5da97ed96f566c7e0b37034b6c3bc41fe3dea5e3ee06056b06",
+        "packedSame": true
+      }
+    ],
+    "inverse": true,
+    "assetCount": 266
+  },
+  "readOnlyActivationDescriptor": {
+    "ok": true,
+    "version": 6543,
+    "processed": 1804885329199,
+    "epochId": "national-initial-world.formal.v2",
+    "epochAt": 1802479753842,
+    "priorRevision": 1,
+    "currentDigest": "39c81bb241a8f8b56fddb70d152ba66f514e33b3cb52af97ab1c8e064ff1297c",
+    "priorTopologyHash": "920003930392cba7b3baa90a484d2ba7bc657441eae8f5eedad543dfcd5b7e3e",
+    "legacyTopologyHash": "f3c364affe311c1538877bf535ebcf00024441d9aaa3470f010ad5ddb924e321",
+    "candidateDigest": "664c1cef3a3f7143d549a76ad07591af74c6f74e8beb21bb02e49d61678252e6",
+    "candidateTopologyHash": "2997c788617c1568cd6d91dc45e1a9c74903ce8937c3f1a07dae77afef3f8dd0",
+    "geometryVerified": true,
+    "frontCount": 63,
+    "stagedVersionRequired": true,
+    "activationSQL": "INSERT INTO world63_formal_motion_static_revision_v1(epoch_id,epoch_at,revision,static_map_revision,topology_hash,prior_topology_hash,release_proof,works,development,fronts) SELECT a.epoch_id,a.epoch_at,a.revision+1,?,?,a.topology_hash,?,a.works,a.development,a.fronts FROM world63_formal_motion_static_revision_v1 a WHERE a.epoch_id=? AND a.epoch_at=? AND a.revision=? AND a.static_map_revision=? AND a.topology_hash=? AND a.release_proof=? AND a.revision=(SELECT MAX(z.revision) FROM world63_formal_motion_static_revision_v1 z WHERE z.epoch_id=a.epoch_id AND z.epoch_at=a.epoch_at) AND EXISTS(SELECT 1 FROM (SELECT request_id,world_ms FROM society_receipts WHERE actor='' AND delta=0 AND command='initial-national-world' AND request_id IN ('national-initial-world.formal.v1','national-initial-world.formal.v2') ORDER BY version DESC LIMIT 1) current_epoch WHERE current_epoch.request_id=a.epoch_id AND current_epoch.world_ms=a.epoch_at)",
+    "bindOrdinals": [
+      "candidateDigest",
+      "candidateTopologyHash",
+      "newVerifiedReleaseProof",
+      "epochId",
+      "epochAt",
+      "priorRevision",
+      "currentDigest",
+      "priorTopologyHash",
+      "oldReleaseProof"
+    ],
+    "writes": 0
+  },
+  "nativeEvidenceReuse": {
+    "source": "#1290 R831 actual optimized scene test, exact same old/new scene hashes and relevant public map assets",
+    "result": [
+      {
+        "oldLegalSamePoint": true,
+        "nextLegalSamePoint": true,
+        "phantomRejectedNoWrite": true,
+        "appendOnlyRollback": true,
+        "originalReceiptsRetained": 2,
+        "actualDDLObjects": 32,
+        "formalWrites": 0
+      },
+      {
+        "results": [
+          {
+            "name": "exact packed R831 scene owner and live schema: legacy to rev1 to rev2 same point, phantom forbidden and append-only rollback",
+            "pass": true
+          }
+        ],
+        "modules": 79,
+        "actualMapSources": 77,
+        "auth": "exact full old/new R831 optimized formal scene + current native installed schema + public map"
+      }
+    ],
+    "reason": "Only main packed non-static route assets changed in R832; formal scene, append, 65 of 66 static candidate inputs and all existing untouched geometry byte exact. Earlier native still exact relevant implementation.",
+    "newNativeRun": false
+  },
+  "productionWrites": 0,
+  "activationPerformed": false,
+  "deployed": false,
+  "userApprovalPending": true,
+  "releaseGates": [
+    "Fresh exact version/73 binding read and all37 hashes plus 66 static digest pair verification",
+    "Fresh current epoch/activation/geometry and aggregate affected heads/parking/transit check using #1290 descriptor and public rectangles; bind current prior ReleaseProof privately, never expose credentials/backup bookmark",
+    "Fresh private D1 bookmark; stage exact candidate; authorized append rev2 only, deploy 100%; rollback via append rev3 old static digest and exact R832 v2-compatible runtime, never remove immutable history"
+  ]
+}
