@@ -2,6 +2,7 @@
 // file tree stay unchanged. An integrator installs the named hooks in source.
 import {readFileSync} from 'node:fs';
 import {gunzipSync} from 'node:zlib';
+import staff from '../evidence/bank-staff.json' with {type:'json'};
 import network from '../evidence/bank-market.json' with {type:'json'};
 import payroll from '../evidence/bank-payroll.json' with {type:'json'};
 import posted from '../evidence/payroll-posted.json' with {type:'json'};
@@ -47,16 +48,28 @@ export function comparisonFixture(){
     payroll.offices!==network.officeDigest||payroll.attendance!==posted.digest||
     payroll.total.gross!==posted.total.debited||payroll.total.net!==posted.total.net||
     payroll.total.charges!==posted.total.charges)throw Error('bank evidence mismatch');
+  if(staff.formal!==false||staff.day!==30||staff.offices!==network.officeDigest||
+    staff.comparison?.identical!==true||staff.comparison.source!==posted.reference)
+    throw Error('unverified employment evidence');
+  function match(rows,day){
+    const map=new Map(day.map(r=>[r.id,r]));
+    if(map.size!==day.length||day.length!==rows.length)throw Error('duplicate or missing coverage');
+    return rows.map(r=>{
+      const q=map.get(r.id);
+      if(!q||q.appointed+q.cover!==q.worked+q.rest+q.absent)throw Error('bank office attendance');
+      return [...view(r),q.offices,q.appointed,q.worked,q.rest,q.shifts,q.cover,q.idle,q.positions];
+    });
+  }
   const banks=network.banks.map(({id,name,tier,branches,source,serviceNames})=>[id,name,tier,branches,source,serviceNames??null]);
   const view=({id,workers,gross,charges,net})=>[id,workers,gross,charges,net];
   const banking={banks,regions:[['YD','全国',network.totals.reduce((s,r)=>s+r.branches,0),
-    view({...payroll.total,id:'YD'}),payroll.banks.map(view)]]};
+    view({...payroll.total,id:'YD'}),match(payroll.banks,staff.banks)]]};
   for(const c of areas){
     const r=payroll.cities.find(r=>r.id===c.id);
     const b=network.cities.find(b=>b.id===c.id);
     if(!r||!b||r.workers<=0||r.gross!==r.charges+r.net||r.rows.length!==b.represented)
       throw Error('missing bank region');
-    banking.regions.push([c.id,c.name,b.branches,view(r),r.rows.map(view)]);
+    banking.regions.push([c.id,c.name,b.branches,view(r),match(r.rows,staff.cities.find(p=>p.id===c.id).rows)]);
   }
   return {synthetic:true,scenarios,areas,banking,
     wages:[pay.minimum.gross,pay.minimum.net,pay.median.gross,pay.median.net]};

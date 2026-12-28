@@ -112,10 +112,17 @@ for(const [width,height] of [[1280,800],[390,844]])test('R849 authenticated econ
     assert.match(await panel.innerText(),/忘羡银行/);
     assert.match(await panel.innerText(),/909,469/);
     assert.match(await panel.innerText(),/未开通代发/);
+    assert.match(await panel.locator('.xm-staff').innerText(),/14,925/);
+    assert.match(await panel.locator('.xm-staff').innerText(),/12,871/);
+    assert.match(await panel.locator('.xm-staff').innerText(),/1,025/);
     await capture('banks');
+    await panel.locator('.xm-staff').scrollIntoViewIfNeeded();
+    await capture('office');
     await pick('银行地区','YD-XL-03');
     await pick('银行类型','city');
     assert.match(await panel.innerText(),/松泽银行/);
+    assert.match(await panel.locator('.xm-staff').innerText(),/松泽银行在松泽市的用工/);
+    assert.match(await panel.locator('.xm-staff').innerText(),/572/);
     await pick('银行类型','state');
     assert.match(await panel.innerText(),/喜乐州银行/);
     assert.match(await panel.innerText(),/喜乐州、镜湖州/);

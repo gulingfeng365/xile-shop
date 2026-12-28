@@ -207,3 +207,9 @@ CITY_NATIONAL=1 node fixtures/bank-market.mjs 全量，node --test --test-isolat
 接续 cf221e4a。按用户最新反馈，采用 9 家全国品牌、6 家州银行作为候选，规则写入本组 AGENTS.md。原耽、忘羡、薛洋保留，新提议喜乐商业银行、联邦工商银行、联邦农业银行、民丰银行、长信银行、万家储蓄银行。每个全国品牌覆盖 12 州。按各州中心点距离最小配对，六家州银行各服务两州。63 家市银行和 296 家合作银行保持原候选归属，央行单列。
 
 实测 CITY_NATIONAL=1，运行 fixtures/bank-market.mjs 与 fixtures/bank-payroll.mjs。7,488 个原单位、197,568 人开局在岗不变。全国品牌候选网点 3,676 → 4,343，州行 1,421 → 754。与上版逐市比对，63 城的各项工资、人数、企业、余额汇总相同，两类地方行的全部汇总一致。全国净薪 69,677,604,570.46 联邦币。Playwright / Chromium 执行 `node --test --test-concurrency=1 test/{bank-market,bank-payroll,page}.test.mjs` 6/6。桌面与窄屏均无溢出，无新增写入。[新名录和覆盖依据](evidence/banks.md)。原服务只读接线不变，下一步独立核对这些单位的雇用、出勤和轮休。
+
+## P0-PLN · 实际工作岗位与领薪客户分开统计 · 15:53 UTC
+
+接续 6ccb7dca。复用 #1316 e2079f30 和 1614af17 两份独立月末封账。按原就业单位键、岗位、班次、代班人、轮休与雇主工资单逐条核对，按候选品牌归属估计。7,488 个单位，第 30 日任职 199,542 人，出勤 171,287、轮休 28,255、带薪 227,513 班、未占用岗位 12,928 个。每个单位都有人当天出勤。两版各行各市汇总完全一致，重跑文件逐字节相同。姓名、账户和个人账目未导出。
+
+[复核证据](evidence/banks.md)。配置 Playwright、Chromium，执行 `CITY_NATIONAL=1 node --test --test-concurrency=1 test/{bank-market,bank-payroll,bank-staff,page}.test.mjs` 8/8，含伪造岗位、重复任职、错账和代班。统计页桌面与手机显示用工及领薪两个口径，额外写入、横向溢出均为 0。原子发薪仍由原服务负责，本组不接管经营。下一步从仓库根复查隔离测试和正式接线约束。

@@ -173,7 +173,14 @@ export function mountMacro(content,projection,scenario=null){
         ...(service?[row('服务州',service.join('、'))]:[]),
         row('全国估计网点',n(branchesAll)),row(name+'估计领薪人数',n(q[1])),
         row('估计净薪',money(q[4])),row('占当地净薪',n(share)+'%'),progress,label(note));
-      body.replaceChildren(div('xm-columns',area,detail),
+      const employees=el('section','xm-staff',
+        el('h3','',title+'在'+name+'的用工 · 第 30 天'),
+        div('xm-values',metric('工作单位',n(q[5]),'处'),metric('任职员工',n(q[6]),'人'),
+          metric('当天出勤',n(q[7]),'人'),metric('当天轮休',n(q[8]),'人'),
+          metric('带薪班次',n(q[9]),'班'),metric('未占用岗位',n(q[12]-q[6]),'个')),
+        label('按候选网点归属统计原单位排班。'+(q[10]?'其中代班 '+n(q[10])+' 人。':'')+
+          (q[11]?n(q[11])+' 处全天无人出勤。':'每处均有员工出勤。')));
+      body.replaceChildren(div('xm-columns',area,detail),employees,
         el('p','xm-bank-note',name+'有 '+n(branches)+' 个候选网点，覆盖 '+n(records.length)+' 家银行。中央银行另列。'),
         el('p','xm-bank-note',options.map(([key,text])=>text+' '+records.filter(r=>brands.get(r[0])[2]===key).length+' 家').join(' · ')),
         label('隔离推演 · 工资按出勤核算。收款行按原网点岗位分布估计，不代表已开户或已跨行支付。'));
@@ -214,6 +221,9 @@ export const macroStyles=`
 .xm-tabs{gap:5px}.xm-tabs button{font-weight:600;font-size:14px;padding:8px 14px;border-radius:6px;color:var(--muted)}
 .xm-tabs button[aria-pressed=true]{color:white;background:#11695f}
 .xm-pct{display:block;width:100%;height:9px;margin:2px 0 12px;accent-color:#11695f}
+.xm-staff{margin-top:16px}.xm-staff h3{margin:0 0 8px}.xm-staff .xm-values{grid-template-columns:repeat(6,minmax(0,1fr))}
+@media(max-width:1000px){.xm-staff .xm-values{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:670px){.xm-staff .xm-values{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .xm-bank-note{font-size:14px;margin:12px 0 3px}
 .xm-tools{margin:16px 0 20px;gap:10px 22px}
 .xm-field{gap:8px}.xm-field select{max-width:100%;padding:6px 7px;border:1px solid #becfd4;color:var(--ink);border-radius:6px;font-size:14px;background:white}

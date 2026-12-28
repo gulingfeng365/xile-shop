@@ -100,14 +100,16 @@ export async function visitMonth(repo,file,visitor){
   });
 }
 
-export async function withLife(repo,run){
+export const personalPin='1614af173acf9651f76a3a12e94f6f4092f270df';
+export async function withLife(repo,run,revision=lifePin){
+  check(revision===lifePin||revision===personalPin,'unknown life revision');
   check(process.env.CITY_NATIONAL==='1'&&repo,'use CITY_NATIONAL=1 and local #1316 objects');
   const dir=mkdtempSync(join(tmpdir(),'xl5_macro_'));
   try{
     // Only the dependency trees already present in a sparse checkout.
     const git=(args,input)=>execFileSync('git',['--no-replace-objects','-C',resolve(repo),...args],{
       input,env:{...process.env,GIT_NO_LAZY_FETCH:'1'},maxBuffer:96*1024*1024});
-    const files=git(['ls-tree','-r',lifePin,'--','development/society','site','design/world']).toString().split('\n')
+    const files=git(['ls-tree','-r',revision,'--','development/society','site','design/world']).toString().split('\n')
       .map(line=>line.match(/^100(?:644|755) blob ([a-f0-9]{40})\t((?:site\/[A-Za-z0-9._-]+\.(?:m?js|json)|design\/world\/[a-zA-Z0-9._-]+\.json|development\/society\/[a-zA-Z0-9._\/-]+\.(?:mjs|json|gz.b64|csv)))$/))
       .filter(m=>m&&!m[2].includes('..')&&!m[2].endsWith('.test.mjs'));
     const blobs=git(['cat-file','--batch'],files.map(m=>m[1]+'\n').join(''));
