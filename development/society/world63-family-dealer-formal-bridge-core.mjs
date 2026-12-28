@@ -66,7 +66,21 @@ export async function readPostedDealerSale(db,q,approval){
   if(s.command!=='npc-vehicle-buy'||(s.principal!=null&&(!s.contract||s.opened_ms!==s.world_ms))||-s.delta+(s.principal??0)!==s.price)return null;
   const order=await read(db,`SELECT 1 ok FROM world63_family_npc_orders_v1 WHERE principal_key=? AND request_id=? AND approval=? AND world_version=? AND world_ms=? AND charge=? AND json_extract(car_json,'$.vehicleInstanceId')=?`,s.actor,s.request_id,approval,s.version-1,s.world_ms,-s.delta,s.vehicle_id);
   if(!order)return null;
- }else if(!['registerCar','buyUsed'].includes(command?.type)||-s.delta!==s.price)return null;
+ }else if(s.source_kind==='player'){
+  // Original prepareFamilyTrade and familyCheckoutEvidence persist this exact
+  // versioned household command envelope, never a raw registerCar/buyUsed.
+  const exactKeys=(v,keys)=>!!v&&typeof v==='object'&&!Array.isArray(v)&&Object.keys(v).length===keys.length&&keys.every(k=>Object.hasOwn(v,k));
+  if(q.uid!==s.actor||(q.sourceKind!=null&&q.sourceKind!=='player')||s.principal!=null||s.contract!=null||
+   !exactKeys(command,['type','epochId','epochAt','owner','order'])||command.type!=='familyTrade'||
+   command.epochId!==q.epochId||command.epochAt!==q.epochAt||
+   !exactKeys(command.owner,['cid','generation'])||command.owner.cid!==q.cid||command.owner.generation!==q.generation||
+   !nat(terms.city)||terms.city>=63||!nat(terms.maxPrice)||s.price>terms.maxPrice||-s.delta!==s.price)return null;
+  const order=command.order;
+  if(terms.listing===undefined){
+   if(!exactKeys(order,['type','city','model','price'])||order.type!=='registerCar'||order.model!==s.model)return null;
+  }else if(!nat(terms.listing)||!exactKeys(order,['type','city','listing','price'])||order.type!=='buyUsed'||order.listing!==terms.listing)return null;
+  if(order.city!==terms.city||order.price!==s.price)return null;
+ }else return null;
  return Object.freeze({approval,vehicleId:s.vehicle_id,price:s.price,paidAtSale:-s.delta,financed:s.principal??0,postedVersion:s.version,postedWorldMs:s.world_ms,contract:s.contract??null});
 }
 export async function readPostedDealerInstalment(db,q,contract,period){
