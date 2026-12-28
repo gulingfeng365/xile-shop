@@ -121,13 +121,25 @@ function openShift(s,{family,bindings,privateCarCids,busyCids,output=[],cities={
  // mid-day. An outstanding order stays at the original shop until fulfilled.
  const covered=new Set(s.meals?.day===activity.mealDay?s.meals.people:[]);
  const wallets=new Map(s.workdays?.wallets.map(a=>[a.household,a]));
+ const travelling=new Set([...unavailable,...bindings?.map(b=>b.cid)??[],
+  ...s.passengers.flow.waiting.map(p=>p.cid),...s.passengers.flow.vehicles.flatMap(v=>v.riders.map(p=>p.cid))]);
+ for(const a of wallets.values())a.residentBuyer=false;
  const orders=new Map(),food=structuredClone(s.food);
  for(const h of family.households){
   const door=s.coverage[h.district]?.door;
   check(door&&Object.hasOwn(s.coverage,h.district),'no food catchment');
   const account=food[door].accounts.find(row=>row.district===h.district);
-  const wallet=wallets.get(h.householdId);
-  if(wallet)wallet.district=h.district;
+  let wallet=wallets.get(h.householdId);
+  if(s.workdays){
+   if(!wallet){
+    wallet={household:h.householdId,cash:0,needs:0,consumed:0};
+    s.workdays.wallets.push(wallet);
+    wallets.set(h.householdId,wallet);
+   }
+   wallet.district=h.district;
+   wallet.residentBuyer=h.members.some(m=>m.homeId===h.homeId&&m.age>=18&&m.lifeState==='active'&&
+    !m.occupation&&!travelling.has(m.cid));
+  }
   for(const m of h.members){
    const token=JSON.stringify([m.cid,m.ordinal,m.generation]);
    if(covered.has(token))continue;
@@ -215,7 +227,7 @@ export function advanceDistrictCycle(previous,{nowMs,opening},cross){
 export function districtCycleScene(s,filter){
  consistent(s);
  return {scope,formal:false,nowMs:s.nowMs,passengers:passengerScene(s.passengers.flow,filter),
-  ...(s.workdays?{arrivals:s.workdays.workers.map(p=>p.arrival)
+  ...(s.workdays?{arrivals:s.workdays.workers.map(p=>p.valid&&p.arrival)
    .filter(r=>r&&s.nowMs-r.atMs<walkMs&&(!filter?.stops||filter.stops.includes(r.stop)))
    .slice(0,filter?.limit??48).map(r=>({...r}))}:{}),
   traffic:supplyChainTraffic(s.freight)};

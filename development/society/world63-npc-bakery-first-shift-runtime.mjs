@@ -1,4 +1,5 @@
 // Owner-only one shift pilot, default disabled. No signing, schedule or data writes on load.
+import {nextReservedWorkdayAction} from './world63-npc-reserved-workday.mjs';
 import {readOriginalBakeryClosure} from './world63-formal-entry-renewal.mjs';
 import {region,simulate} from '../../site/city2d-region.js';
 import {expand} from '../../site/city2d-roam.js';
@@ -64,11 +65,21 @@ export function createFormalBakeryFirstShiftRuntime({authorize,readClock}={}){
   const id='npc-wage-reservation:'+await rawHash([EPOCH,AT,j.choice,j.cid,j.generation,j.assignment]);if(id!==c.p.reservationId||res&&res.reservation_id!==id)return reply({error:'reservation-scope-mismatch'},409);
   if(r.method==='GET')return reply({ok:true,scopeVerified:true,reservationExists:!!res,actualProcessedWorldMs:w.now,clockWorldMs:clock.worldMs,shiftStart:j.shift_start,shiftEnd:j.shift_end,authorizesPay:false});
   if(r.headers.get('origin')!==ORIGIN||r.headers.get('content-type')!=='application/json'||r.headers.get('X-Xile-Map-Mode')!=='national-63')return reply({error:'invalid-request'},403);
-  const raw=await r.text();if(raw.length>80)return reply({error:'invalid-request'},400);const input=JSON.parse(raw);if(!X(input,['op'])||!stages.includes(input.op))return reply({error:'invalid-operation'},403);
+  const raw=await r.text();if(raw.length>80)return reply({error:'invalid-request'},400);const input=JSON.parse(raw);if(!X(input,['op'])||(!stages.includes(input.op)&&input.op!=='advance'))return reply({error:'invalid-operation'},403);
   const q={epochId:EPOCH,epochAt:AT,ordinal:O,choiceId:j.choice,reservationId:id};
   const readScene=x=>scene(db,x,c.trip),budget=async x=>x.firmRevision===c.s.firmRevision&&x.worldVersion===c.s.worldVersion&&x.reservationId===id&&x.amount===12?{...x,approved:true,source:'formal-employer-cash-reservation-grant-v1',approvalId:c.s.approvalId}:null;
   const workflow=createBakeryWorkflow(db,{readScene,readApprovedBudget:budget},bakeryWorkflowAuthority),commute=createBakeryCommuteOwner(db,{readScene,readApprovedTrip:async()=>c.trip,readTrustedIssuer:async(key,purpose)=>key===c.p.issuerKeyId&&purpose==='npc-bakery-commute-attendance'?{valid:true,purpose,publicKey:c.pk}:null,pin:{epochId:EPOCH,epochAt:AT,ordinal:O,firmKey:FIRM,roleKey:'base:0',siteId:SITE,subjectHash:c.s.subjectHash}},bakeryCommuteAuthority);
-  let out;const op=input.op;if(op==='reserve'){if(!res){if(clock.worldMs>=j.shift_start||w.now>=j.shift_start||p.deposit!==0)return reply({error:'first-shift-not-ready'},409);const head=await F(db,"SELECT count(*) n FROM world63_formal_motion_heads WHERE epoch_id=? AND epoch_at=? AND subject_kind='generated-npc' AND subject_key='46'",EPOCH,AT);if(head?.n!==0)return reply({error:'existing-location-preserved'},409);const paid=await F(db,"SELECT count(*) n FROM society_receipts WHERE actor=? AND command='npc-wage'",p.principal_key);if(paid?.n!==0)return reply({error:'first-wage-already-exists'},409);if(!await readScene({epochId:EPOCH,epochAt:AT,ordinal:O,cid:j.cid,generation:j.generation,worldVersion:w.version,worldMs:w.now,siteId:SITE}))return reply({error:'actual-scene-or-occupancy-changed'},409);}out=await workflow.reserve(q)}
+  let out,op=input.op;
+  if(op==='advance'){
+   // Owner must still approve and reserve explicitly. Each authenticated
+   // event performs at most one operation under the original owner checks.
+   if(!res)return reply({error:'actual-reservation-required'},409);
+   const next=await nextReservedWorkdayAction(db,c.trip,w);
+   if(!next.ok)return reply({error:next.code},409);
+   if(!next.op)return reply({...next,authorizesPay:false});
+   op=next.op;
+  }
+  if(op==='reserve'){if(!res){if(clock.worldMs>=j.shift_start||w.now>=j.shift_start||p.deposit!==0)return reply({error:'first-shift-not-ready'},409);const head=await F(db,"SELECT count(*) n FROM world63_formal_motion_heads WHERE epoch_id=? AND epoch_at=? AND subject_kind='generated-npc' AND subject_key='46'",EPOCH,AT);if(head?.n!==0)return reply({error:'existing-location-preserved'},409);const paid=await F(db,"SELECT count(*) n FROM society_receipts WHERE actor=? AND command='npc-wage'",p.principal_key);if(paid?.n!==0)return reply({error:'first-wage-already-exists'},409);if(!await readScene({epochId:EPOCH,epochAt:AT,ordinal:O,cid:j.cid,generation:j.generation,worldVersion:w.version,worldMs:w.now,siteId:SITE}))return reply({error:'actual-scene-or-occupancy-changed'},409);}out=await workflow.reserve(q)}
   else if(!res)return reply({error:'actual-reservation-required'},409);
   else if(op==='begin'||op==='step')out=await commute[op](q);
   else if(op==='on-duty'||op==='off-duty')out=await commute.attendance(q,op);

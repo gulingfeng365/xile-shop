@@ -1,3 +1,4 @@
+import {nextReservedWorkdayAction} from './world63-npc-reserved-workday.mjs';
 import test from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';import {pathToFileURL} from 'node:url';import{createHash}from'node:crypto';
 import{resolveGeneratedPopulation}from'./world63-pop-generated-index.mjs';import{generatedFormalCidProposal}from'./world63-pop-formal-durable.mjs';
 import{formalNpcEconomyPrincipalAuthority as E,installPrincipalCandidateMigration,readFormalNpcPrincipal,openFormalNpcPrincipal,commitFormalNpcEconomicReceipt}from'./world63-formal-npc-economy-principal.mjs';
@@ -67,20 +68,28 @@ test('actual Workerd approved canonical generated commute, attendance, original 
  const kp=await crypto.subtle.generateKey('Ed25519',true,['sign','verify']),policy={domain:'world63-npc-bakery-commute-v1',basis:'explicit-initial-legal-placement-and-bounded-commute-attendance',issuerKeyId:'synthetic-issuer',issuedAt:9000,expiresAt:100000,epochId,epochAt,ordinal:46,cid,generation:1,subjectHash:pin.subjectHash,choiceId:q.choiceId,reservationId:q.reservationId,assignmentId,firmKey:'402',siteId,shiftStart,shiftEnd,topologyHash:topology,originReceipt:'synthetic-legal-initial-origin',originKind:'verified-initial-legal-scene-origin-not-prior-travel',path:[origin,entrance],attendanceAuthorized:true};
  const signature=Buffer.from(await crypto.subtle.sign('Ed25519',kp.privateKey,bakeryCommuteBytes(policy))).toString('hex'),record={policy,signature,approvalDigest:H([policy,signature]),authorityVerified:true,revoked:false};
  let actualRecord=null;const commute=createBakeryCommuteOwner(db,{pin,readScene:scene,readApprovedTrip:async()=>actualRecord,readTrustedIssuer:async(key,purpose)=>key==='synthetic-issuer'?{valid:true,purpose,publicKey:kp.publicKey}:null,now:()=>realMs},U);
+ const world=()=>get("SELECT version,json_extract(body,'$.now') now FROM society_world WHERE singleton=1");
+ const next=async()=>nextReservedWorkdayAction(db,record,await world());
+ async function action(expected){
+  const step=await next();
+  assert.deepEqual(step,{ok:true,op:expected});
+  return step.op;
+ }
+ assert.equal((await nextReservedWorkdayAction(db,record,{version:0,now})).ok,false);
  const task={...q};assert.equal((await commute.begin(task)).ok,false);assert.equal((await workflow.walk(task)).ok,false);actualRecord=record;
- assert.equal((await commute.begin(task)).initialPlacement,true);assert.equal((await workflow.walk(task)).ok,false); // anchor cannot count as street travel.
+ assert.equal((await commute[await action('begin')](task)).initialPlacement,true);assert.equal((await workflow.walk(task)).ok,false); // anchor cannot count as street travel.
  assert.equal((await commute.attendance(task,'on-duty')).ok,false);
  assert.equal((await commute.step(task)).ok,false);realMs+=1000;
- const moved=await commute.step(task);assert.equal(moved.ok,true,JSON.stringify(moved));assert.equal(moved.arrived,true);assert.equal((await get("SELECT count(*) n FROM world63_formal_motion_receipts WHERE subject_kind='generated-npc' AND kind='walk'")).n,1);
+ const moved=await commute[await action('step')](task);assert.equal(moved.ok,true,JSON.stringify(moved));assert.equal(moved.arrived,true);assert.equal((await get("SELECT count(*) n FROM world63_formal_motion_receipts WHERE subject_kind='generated-npc' AND kind='walk'")).n,1);
  const street=await commute.readPresence(task);assert.equal(street.phase,'street');
- const entered=await workflow.walk(task);assert.equal(entered.ok,true,entered.code);assert.equal(entered.arrived,false);
+ const entered=await workflow[await action('walk')](task);assert.equal(entered.ok,true,entered.code);assert.equal(entered.arrived,false);
  assert.equal((await workflow.walk(task)).code,'actual-time-must-advance');
  let arrived=false,version=31;
- for(let i=1;i<30;i++){await run("UPDATE society_world SET version=?,body=json_set(body,'$.now',?)",++version,now+i*1000);const move=await workflow.walk(task);assert.equal(move.ok,true,move.code);if(move.arrived){arrived=true;break}}
+ for(let i=1;i<30;i++){await run("UPDATE society_world SET version=?,body=json_set(body,'$.now',?)",++version,now+i*1000);const move=await workflow[await action('walk')](task);assert.equal(move.ok,true,move.code);if(move.arrived){arrived=true;break}}
  assert.equal(arrived,true);assert.equal((await workflow.produce(task)).code,'verified-station-and-attendance-required');
  const wrongScene=createBakeryWorkflow(db,{readScene:async x=>({...await scene(x),topologyHash:'0'.repeat(64)}),readApprovedBudget:budget},bakeryWorkflowAuthority);
  assert.equal((await wrongScene.produce(task)).ok,false);
- await run("UPDATE society_world SET version=?,body=json_set(body,'$.now',?)",++version,shiftStart);const on=await commute.attendance(task,'on-duty');assert.ok(on.ok,JSON.stringify(on));assert.equal((await commute.attendance(task,'on-duty')).replayed,true);assert.equal((await commute.readPresence(task)).phase,'indoor');assert.equal((await commute.readPresence(task)).atStation,true);
+ await run("UPDATE society_world SET version=?,body=json_set(body,'$.now',?)",++version,shiftStart);const on=await commute.attendance(task,await action('on-duty'));assert.ok(on.ok,JSON.stringify(on));assert.equal((await commute.attendance(task,'on-duty')).replayed,true);assert.equal((await commute.readPresence(task)).phase,'indoor');assert.equal((await commute.readPresence(task)).atStation,true);
  // The D1 task guard also rejects a route bypass even with fake callbacks.
  const fake={...task,motionReceiptId:'fake',acceptedTaskReceiptId:'fake'};
  const motion=async x=>({...x,source:'authoritative-scene',committed:true,collisionVerified:true,actualWorkstationPresence:true,sceneRevision:1});
@@ -93,7 +102,9 @@ test('actual Workerd approved canonical generated commute, attendance, original 
  // A naturally advancing world alone does not invalidate the one accepted task;
  // original production still reads current exact world and current balances.
  await run("UPDATE society_world SET version=?,body=json_set(body,'$.now',?)",++version,shiftStart+1000);
- const results=await Promise.all([workflow.produce(task),workflow.produce(task)]);
+ const produce=await action('produce');
+ const results=await Promise.all([workflow[produce](task),workflow[produce](task)]);
+ assert.deepEqual(await next(),{ok:true,waiting:true,until:shiftEnd});
  const performed=results.find(x=>x.ok&&!x.replayed);assert.ok(performed,JSON.stringify(results));assert.equal(results.filter(x=>x.ok&&!x.replayed).length,1);
  assert.deepEqual([performed.activity.inputUnits,performed.activity.outputUnits,performed.activity.firmCost,performed.activity.sourceCredit,performed.activity.treasuryCredit],[1,2,32,30,2]);
  const buyer=JSON.parse((await get("SELECT body FROM society_entities WHERE kind='firms' AND entity_id='402'")).body),supplier=JSON.parse((await get("SELECT body FROM society_entities WHERE kind='firms' AND entity_id='403'")).body);
@@ -101,9 +112,11 @@ test('actual Workerd approved canonical generated commute, attendance, original 
  assert.equal((await workflow.produce(task)).replayed,true);
  assert.equal((await completeFormalNpcRetailWork(db,task,B)).code,'full-shift-not-ended');
  assert.equal((await readFormalNpcPrincipal(db,q,E)).deposit,0);
- assert.equal((await commute.attendance(task,'off-duty')).ok,false);await run("UPDATE society_world SET version=version+1,body=json_set(body,'$.now',?)",shiftEnd);const off=await commute.attendance(task,'off-duty');assert.ok(off.ok,JSON.stringify(off));assert.equal((await get("SELECT count(*) n FROM world63_npc_bakery_attendance_receipts")).n,2);
- const completed=await workflow.complete(task);assert.equal(completed.ok,true,completed.code);
- const paid=await workflow.pay({...q,completionId:completed.completionId,requestId:'fixture-bakery-paid'});assert.equal(paid.ok,true,paid.code);
+ assert.equal((await commute.attendance(task,'off-duty')).ok,false);await run("UPDATE society_world SET version=version+1,body=json_set(body,'$.now',?)",shiftEnd);const off=await commute.attendance(task,await action('off-duty'));assert.ok(off.ok,JSON.stringify(off));assert.equal((await get("SELECT count(*) n FROM world63_npc_bakery_attendance_receipts")).n,2);
+ const completed=await workflow[await action('complete')](task);assert.equal(completed.ok,true,completed.code);
+ const paid=await workflow[await action('pay')]({...q,completionId:completed.completionId,requestId:'fixture-bakery-paid'});assert.equal(paid.ok,true,paid.code);
+ assert.deepEqual(await next(),{ok:true,finished:true});
+ assert.deepEqual(await next(),{ok:true,finished:true});
  assert.equal((await readFormalNpcPrincipal(db,q,E)).deposit,12);
  assert.equal(JSON.parse((await get("SELECT body FROM society_entities WHERE kind='firms' AND entity_id='402'")).body).cash,56);
  assert.equal((await get("SELECT count(*) n FROM world63_formal_npc_retail_production_tasks")).n,1);assert.equal((await get("SELECT count(*) n FROM society_receipts WHERE command='npc-wage'")).n,1);

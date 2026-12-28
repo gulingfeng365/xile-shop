@@ -6,10 +6,15 @@ const nat=n=>Number.isSafeInteger(n)&&n>=0;
 const key=s=>typeof s==='string'&&s.length>0&&s.trim()===s;
 function check(ok,msg){if(!ok)throw new RangeError('workday: '+msg)}
 
-export function createWorkdays({contracts,mealPrice}){
- check(nat(mealPrice)&&mealPrice>0&&Array.isArray(contracts)&&contracts.length,'terms');
+export function createWorkdays({contracts,mealPrice,savings=[]}){
+ check(nat(mealPrice)&&mealPrice>0&&Array.isArray(contracts)&&Array.isArray(savings),'terms');
  const people=new Set(),jobs=new Set(),wallets=new Map();
- let funding=0;
+ let funding=0,openingCash=0;
+ for(const {household,cash} of savings){
+  check(key(household)&&nat(cash)&&!wallets.has(household),'opening savings');
+  wallets.set(household,{household,cash,needs:0,consumed:0});
+  openingCash+=cash;
+ }
  const workers=contracts.map(c=>{
   const {cid,assignmentId,household,employerId,roleKey,homeId,district,generation,ordinal,
    wage,budget,minimumMs,outbound,inbound}=c;
@@ -25,8 +30,8 @@ export function createWorkdays({contracts,mealPrice}){
   if(!wallets.has(household))wallets.set(household,{household,cash:0,needs:0,consumed:0});
   return {contract:structuredClone(c),remaining:budget,phase:'home',paid:0,orders:0};
  });
- check(nat(funding),'funding overflow');
- return {workers,wallets:[...wallets.values()],funding,mealPrice,sales:[],paidShifts:0};
+ check(nat(funding+openingCash),'funding overflow');
+ return {workers,wallets:[...wallets.values()],funding,openingCash,mealPrice,sales:[],paidShifts:0};
 }
 
 // Revalidate every opening. Old trips cannot credit a successor or a new
@@ -42,8 +47,16 @@ export function openWorkdays(state,family,start,end,excluded,bindings){
    m.homeId===c.homeId&&h.district===c.district&&m.lifeState==='active'&&!m.retired&&
    Number.isSafeInteger(m.age)&&m.age>=18&&!excluded.has(c.cid)&&
    ['assignmentId','employerId','roleKey'].every(k=>m.occupation?.[k]===c[k]);
-  if(!p.valid){p.phase='inactive'; delete p.arrival; continue}
-  if(p.phase==='inactive')p.phase='home';
+  // Interrupting employment does not move the person. Keep the last
+  // physical leg until a real alighting, even across several missed shifts.
+  if(!p.valid){
+   if(p.phase!=='home')p.interrupted=true;
+   continue;
+  }
+  if(p.phase==='work'&&p.returnMs<start){
+   p.returnMs+=day*Math.ceil((start-p.returnMs)/day);
+   p.interrupted=true;
+  }
   const trip={...c,outbound:null,inbound:null};
   for(const direction of ['outbound','inbound']){
    const leg=c[direction],n=Math.max(0,Math.ceil((start-leg.atMs)/day));
@@ -76,10 +89,11 @@ export function workdayObserver(w){
     delete p.arrival;
     if(outbound(p,t)){
      p.phase='outbound';
+     p.interrupted=false;
      p.returnMs=t+c.inbound.atMs-c.outbound.atMs;
     }else{
      p.phase='inbound';
-     const worked=Math.max(0,t-p.workStart);
+     const worked=p.interrupted?0:Math.max(0,t-p.workStart);
      if(c.counter)p.orders+=Math.floor(worked/c.counter.msPerOrder);
      if(worked>=c.minimumMs){
       p.remaining-=c.wage;
@@ -100,7 +114,7 @@ export function workdayObserver(w){
      if(work){
       p.workStart=t+walkMs;
       // A missed return must wait for the next scheduled service.
-      if(t>=p.returnMs){p.returnMs+=day*(1+Math.floor((t-p.returnMs)/day));p.workStart=p.returnMs}
+      if(t>=p.returnMs){p.returnMs+=day*(1+Math.floor((t-p.returnMs)/day));p.interrupted=true}
      }
      p.arrival={cid,atMs:t,stop:e.stop,route:e.route,service:e.service,work};
     }
@@ -117,7 +131,7 @@ export function settleMeals(w,food,nowMs){
  for(const {contract:{counter},orders} of w.workers)if(counter){
   counters.set(counter.door,(counters.get(counter.door)??0)+orders);
  }
- for(const a of w.wallets)if(home.has(a.household)&&a.needs){
+ for(const a of w.wallets)if((home.has(a.household)||a.residentBuyer)&&a.needs){
   if(!buyersByDistrict.has(a.district))buyersByDistrict.set(a.district,[]);
   buyersByDistrict.get(a.district).push(a);
  }
@@ -145,7 +159,7 @@ export function workdayReport(w){
  const wages=w.funding-total(w.workers,'remaining');
  check(w.workers.every(p=>nat(p.remaining)&&nat(p.orders)&&p.remaining+p.paid*p.contract.wage===p.contract.budget)&&
   w.wallets.every(a=>nat(a.cash)&&nat(a.needs)&&nat(a.consumed))&&total(w.workers,'paid')===w.paidShifts&&
-  nat(wages)&&nat(spent)&&wages===total(w.wallets,'cash')+spent&&consumed===total(w.sales,'units'),
+  nat(wages)&&nat(spent)&&wages+(w.openingCash??0)===total(w.wallets,'cash')+spent&&consumed===total(w.sales,'units'),
   'unbalanced household accounts');
  return {paidShifts:w.paidShifts,wages,spent,consumed,unmet:total(w.wallets,'needs')};
 }

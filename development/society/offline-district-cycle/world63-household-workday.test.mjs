@@ -138,7 +138,8 @@ test('two earners share one household balance and each budget funds just one shi
   k.members=[child,k.members.find(m=>m.cid!==b.cid)];
   s=r.advance(s,i*shift,opening);
   if(i===3){
-   assert.equal(s.workdays.wallets.length,1);
+   assert.equal(s.workdays.wallets.length,2);
+   assert.equal(result(s).unmet,2);
    assert.equal(s.workdays.wallets[0].cash,18);
   }
  }
@@ -181,4 +182,45 @@ test('national district roster projection preserves IDs and rejects stale genera
  assert.equal(a.population,592);
  assert.equal(a.arrivals.length,148);
  assert.equal(new Set(a.arrivals.map(p=>p.cid)).size,148);
+});
+
+test('interruption keeps the worker away until the next actual return, without crediting missed hours',t=>{
+ for(const missed of [false,true]){
+  const r=fixture(t);
+  let s=r.initial;
+  for(let i=1;i<=9;i++){
+   const o=r.opening(s.nowMs);
+   if(i===2||missed&&i===3)o.busyCids=['A'];
+   s=r.advance(s,i*shift,o);
+   const a=s.workdays.workers[0];
+   if(i===2||missed&&i>=3&&i<=7)assert.equal(a.phase,'work');
+   if(i===3||missed&&i===9){
+    assert.equal(a.paid,0);
+    assert.equal(a.orders,0);
+    if(!missed||i===9){
+     assert.equal(a.phase,'home');
+     assert.equal(a.arrival.stop,a.contract.inbound.to);
+     assert.ok(a.arrival.atMs>=a.returnMs);
+    }
+   }
+  }
+ }
+});
+
+test('unemployed households count every resident and can only spend existing savings',t=>{
+ for(const cash of [0,4,6]){
+  const r=fixture(t);
+  const [a,b]=r.initial.workdays.workers.map(p=>p.contract);
+  r.initial.workdays=createWorkdays({contracts:[a],mealPrice:3,savings:[{household:b.household,cash}]});
+  let s=r.initial;
+  for(let i=1;i<=3;i++){
+   const o=r.opening(s.nowMs);
+   o.bindings=[];
+   o.family.households[1].members[0].occupation=null;
+   s=r.advance(s,i*shift,o);
+  }
+  const meals=Math.floor(cash/3);
+  assert.deepEqual(result(s),{paidShifts:1,wages:12,spent:6+3*meals,consumed:2+meals,unmet:2-meals});
+  assert.equal(s.workdays.wallets.find(a=>a.household===b.household).cash,cash%3);
+ }
 });
