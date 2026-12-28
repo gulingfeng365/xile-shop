@@ -2,6 +2,8 @@
 // and a previously issued parking right. Only the route provider supplies
 // the planned path. A plan has no effect on actual location or attendance.
 import {address} from '../../site/city2d-jobs.js';
+import {chooseRegisteredDepotBay} from '../../site/city2d-depot-bays.js';
+import {legalRegisteredPark} from './world63-vehicle-parking.mjs';
 import {metre} from '../../site/city2d-grid.js';
 import {width,originY} from '../../site/city2d-region.js';
 import {readDispatchPin,familyDispatchAuthority} from './world63-family-mobility-dispatch-clock.mjs';
@@ -32,7 +34,7 @@ const validPose=p=>nat(p?.x)&&nat(p.y)&&Number.isFinite(p.angle)&&Math.abs(p.ang
 const fields=['epochId','epochAt','ordinal','cid','generation'];
 export function roadFence(s){
  const {db,family,q,licence,right,v}=s;
- const civil=familyCivilFence(db,family),rights=familyRightsFence(q,[licence.evidence,right.ref]);
+ const civil=familyCivilFence(db,family),rights=familyRightsFence(q,right.depot?[licence.evidence]:[licence.evidence,right.ref]);
  const map=staticMotionContextFence(q)??{sql:'1',bind:[]};
  return {sql:`(${civil.sql}) AND (${rights.sql}) AND (${map.sql}) AND EXISTS(
   SELECT 1 FROM society_npc_economic_principals WHERE principal_key=? AND actor_revision=?)`,
@@ -41,7 +43,15 @@ export function roadFence(s){
 async function assignment(db,q,v,car,activity,right,family){
  const {purpose,receipt,city,sector,siteId}=activity;
  guard(safeCode(receipt)&&city===right.city&&v.current.attendance?.duty!=='on-duty');
- if(purpose==='parking')return;
+ if(purpose==='parking'){
+  if(right.depot){
+   const row=await first(db,"SELECT body FROM society_entities WHERE kind='firms' AND entity_id=? AND revision<=?",
+    String(city*12+8),q.worldVersion);
+   const dealer=JSON.parse(row?.body??'null');
+   guard(dealer?.open&&!dealer.sealed&&dealer.city===city&&dealer.sector===8);
+  }
+  return;
+ }
  if(purpose==='home'){
   guard(v.current.homeId===siteId&&safeCode(siteId)&&activity.residenceVerified===true);
   return;
@@ -66,6 +76,19 @@ async function assignment(db,q,v,car,activity,right,family){
   m.generation===activity.passengerGeneration&&m.lifeState==='active'));
  else guard(nat(activity.originCity)&&activity.originCity<63&&activity.originCity!==city);
 }
+// Returning to the vehicle's own original dealer uses the same canonical
+// loading bay as the initial sale. Its existence never reserves it. Every
+// departure, sample and arrival still runs the live collision checks.
+function dealerReturn(q,car,activity,destination){
+ guard(activity.purpose==='parking'&&activity.city===car.city&&activity.siteId===address(car.city,8).id&&
+  safeCode(activity.receipt)&&activity.receptionApproved===true);
+ const bay=chooseRegisteredDepotBay(q.map,car).pickup;
+ guard(bay&&bay.key===destination);
+ const pose={x:Math.round(bay.x),y:Math.round(bay.y),angle:bay.heading};
+ const at=legalRegisteredPark(q.map,car,pose);
+ guard(at?.kind==='depot'&&at.key===bay.key);
+ return {depot:true,city:car.city,key:bay.key,pose,ref:'depot:'+activity.receipt,until:car.insuredUntil};
+}
 async function context(env,manifestId,record,activity){
  const db=env.XILE_DB,pin=await readDispatchPin(env,manifestId,familyDispatchAuthority);
  guard(pin&&record.manifestId===manifestId&&match(pin,record,['epochId','epochAt']));
@@ -80,7 +103,8 @@ async function context(env,manifestId,record,activity){
  guard(m&&m.sourceKind==='generated-npc'&&m.lifeState==='active'&&m.age>=18&&car?.vehicleInstanceId===record.vehicleId&&
   privatePassenger(car.model)&&registeredOwner(car)?.role==='own'&&car.condition>0&&car.insuredUntil>pin.worldMs&&
   !v.actor.incident&&!v.actor.suspended&&!v.actor.ride);
- const [licence,right]=await Promise.all([readFamilyLicence(db,q,m),readUsableFamilyParking(db,q,record.destination,car.model)]);
+ const [licence,right]=await Promise.all([readFamilyLicence(db,q,m),activity.returnToDealer===true?
+  dealerReturn(q,car,activity,record.destination):readUsableFamilyParking(db,q,record.destination,car.model)]);
  guard(licence&&right,'驾驶资格或目的停车权不可用');
  return {db,q,v,family,m,car,licence,right,activity};
 }

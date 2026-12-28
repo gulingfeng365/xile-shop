@@ -1,6 +1,7 @@
 // Narrow, reviewed continuation of an EXISTING generated NPC motion head.
 // Never initializes a position or accepts coordinates from an order.
 import {roadHold,roadArrival} from './world63-family-mobility-npc-road-schema.mjs';
+import {careHold} from './world63-family-mobility-aftercare-schema.mjs';
 import {footGait} from '../../site/city2d-journey-guide.js';
 import {blocker} from '../../site/city2d-geometry.js';
 import {pedestrianRoadPlace} from '../../site/city2d-streets.js';
@@ -40,7 +41,7 @@ export async function prepareFamilyNpcWalk(db,auth){
  if(!sql||await hash(sql)!==digest||sql.split(anchor).length!==2)return null;
  const entered="OR (NEW.expected_seq>=0 AND (NEW.kind NOT IN ('walk','hold')";
  if(sql.split(entered).length!==2)return null;
- const next=sql.replace(anchor,"OR (NEW.subject_kind<>'player' AND NOT "+gate+" AND NOT "+roadHold+") OR NOT EXISTS(")
+ const next=sql.replace(anchor,"OR (NEW.subject_kind<>'player' AND NOT "+gate+" AND NOT "+roadHold+" AND NOT "+careHold+") OR NOT EXISTS(")
   .replace(entered,"OR (NEW.expected_seq>=0 AND NOT "+roadArrival+" AND (NEW.kind NOT IN ('walk','hold')");
  return [
   ["CREATE TABLE world63_family_step_review_v1(n INTEGER NOT NULL CHECK(n=1))"],

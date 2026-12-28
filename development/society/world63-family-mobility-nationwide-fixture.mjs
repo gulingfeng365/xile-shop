@@ -66,12 +66,13 @@ export async function initializeAssembly(db,sql){
  return initial.statements.length;
 }
 
-function space(world,city){
+function space(world,city,used=[]){
  const [i,j]=anchors[city];
  for(const site of [{i,j},address(city,8)]){
   for(const {pose} of familyStreetSpaces(world,{city,model:1,i:site.i,j:site.j,rings:12})){
    const d=formalDistrictAtScene(pose.x,pose.y);
-   if(districts.some(region=>region.district===d&&region.city===city))return pose;
+   if(!used.some(p=>Math.hypot(p.x-pose.x,p.y-pose.y)<150)&&
+    districts.some(region=>region.district===d&&region.city===city))return pose;
   }
  }
  throw Error('no actual street parking in '+city);
@@ -84,22 +85,30 @@ export async function oneWorld(t,cities=towns.map((_,i)=>i)){
  const initial=base.head(),{epochId,epochAt,manifestId,worldMs:from}=initial;
  const topology=await readFormalSceneTopology(e,initial,formalMotionContextAuthority);
  const {map:world,topologyHash}=topology;
- const rows=cities.map(city=>({city,ordinal:districts.find(d=>d.city===city).ordinalFirst}));
+ const counts=new Map();
+ const rows=cities.map(city=>{
+  const i=counts.get(city)??0;
+  counts.set(city,i+1);
+  const district=districts.find(d=>d.city===city);
+  const ordinal=district.ordinalFirst+i;
+  assert.ok(ordinal<=district.ordinalLast);
+  return {city,ordinal,sample:i?city+'-'+i:String(city)};
+ });
  db.prepare('INSERT INTO society_pop_generated_ranges VALUES(?,?,?)').run(epochId,epochAt,
   JSON.stringify(rows.map(r=>[r.ordinal,r.ordinal]).sort((a,b)=>a[0]-b[0])));
  for(const row of rows){
-  const {city,ordinal}=row,householdId='isolated-test-'+city;
+  const {city,ordinal,sample}=row,householdId='isolated-test-'+sample;
   const cid=await generatedFormalCidProposal({epochId,epochAt,ordinal});
   const door=chooseRegisteredDepotBay(world,{city,model:1}).pickup.door;
   const [x,y]=[Math.round(door.x),Math.round(door.y)];
-  const pose=space(world,city);
-  const anchor='prior-scene-'+city;
+  const pose=space(world,city,rows.filter(r=>r.city===city&&r.pose).map(r=>r.pose));
+  const anchor='prior-scene-'+sample;
   db.prepare('INSERT INTO world63_formal_motion_receipts VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)').run(
    epochId,epochAt,'generated-npc',String(ordinal),cid,1,anchor,-1,'generated-scene-anchor',2,from,
    Date.now()-4000,topologyHash,x,y,x,y,'fixture-scene',hash(anchor));
   const m=await base.addGenerated(ordinal,householdId);
   assert.equal(m.cid,cid);
-  const firmKey=String(city*12),assignmentId='original-assignment-'+city;
+  const firmKey=String(city*12),assignmentId='original-assignment-'+sample;
   const employerId='formal-unit:'+hash([epochId,epochAt,firmKey]);
   await base.event(m,'appointment',{employerId,assignmentId,roleKey:'base:0',sector:0});
   await base.event(m,'attendance',{assignmentId,duty:'off-duty',siteId:address(city,0).id});
@@ -124,20 +133,20 @@ export async function oneWorld(t,cities=towns.map((_,i)=>i)){
    controls.revision++;
   }
   async function payroll(){
-   for(const {city,ordinal,firmKey,assignmentId,memberRevision,principal,attendanceReceipt} of rows){
+   for(const {sample,ordinal,firmKey,assignmentId,memberRevision,principal,attendanceReceipt} of rows){
     const q=await pin();
     const {revision:firmRevision}=await read("SELECT revision FROM society_entities WHERE kind='firms' AND entity_id=?",firmKey);
-    const r=await commitFormalNpcEconomicReceipt(database,{...q,ordinal,kind:'npc-wage',requestId:'shift-'+city},{
-     verifyOwner:()=>({verified:true,principalKey:principal,memberRevision,proofId:'work-'+city,firmKey,firmRevision,
+    const r=await commitFormalNpcEconomicReceipt(database,{...q,ordinal,kind:'npc-wage',requestId:'shift-'+sample},{
+     verifyOwner:()=>({verified:true,principalKey:principal,memberRevision,proofId:'work-'+sample,firmKey,firmRevision,
       amount:80000,completedWork:true,assignmentId,escrowReservedNotDebited:true,attendanceReceipt})},economy);
     assert.ok(r.ok,r.code);
    }
    await tick(from+month);
   }
   function documents(row){
-   const {city,pose,ordinal}=row;
-   const until=from+month+day,approval='order-'+city,contract='credit-'+city;
-   const issue=(evidence,extra)=>({op:'issue',verified:true,prior:null,evidence:evidence+'-'+city,until,...extra});
+   const {city,pose,ordinal,sample}=row;
+   const until=from+month+day,approval='order-'+sample,contract='credit-'+sample;
+   const issue=(evidence,extra)=>({op:'issue',verified:true,prior:null,evidence:evidence+'-'+sample,until,...extra});
    const rights={vacancy:issue('vacancy',{holderRevision:1}),licence:issue('licence'),
     parking:issue('parking',{pose,model:1,city,monthlyCost:0})};
    const finance={kind:'dealer',grantRef:contract,principal:22422,periodDays:30,periods:6,aprBps:1200,

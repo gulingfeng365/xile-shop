@@ -4,6 +4,7 @@ import {familyDispatchSchema} from './world63-family-mobility-dispatch-schema.mj
 // The original bank, receipts and typed actor remain the sole sources.
 import {familyDealerCreditSchema,dealerPayment} from './world63-family-mobility-credit-schema.mjs';
 import {npcParkingSchema,npcParkingPayment} from './world63-family-mobility-parking-schema.mjs';
+import {careActor,careCommand,familyCareSchema} from './world63-family-mobility-aftercare-schema.mjs';
 import {principalMigrationDDL} from './world63-formal-npc-economy-principal.mjs';
 import {familyNpcWindowIndexes} from './world63-family-mobility-lookup.mjs';
 
@@ -11,7 +12,7 @@ export const familyNpcBankReview=Symbol('typed NPC vehicle compatibility review'
 const orders='world63_family_npc_orders_v1';
 const actor='society_npc_economic_principals';
 const purchase="NEW.actor LIKE 'npc-economy:%' AND NEW.command='npc-vehicle-buy'";
-const vehicleMoney=[purchase,dealerPayment,roadCommand,npcParkingPayment].map(sql=>'('+sql+')').join(' OR ');
+const vehicleMoney=[purchase,dealerPayment,roadCommand,npcParkingPayment,careCommand].map(sql=>'('+sql+')').join(' OR ');
 const original=name=>principalMigrationDDL.find(sql=>sql.startsWith('CREATE TRIGGER '+name+' '));
 const nextActor=(old,car)=>`json_set(${old},'$.caravan',json(${car}))`;
 const names=['society_guard','society_post','npc_economic_actor_guard'];
@@ -28,7 +29,7 @@ function extend(name){
    AND r.command='npc-vehicle-buy' AND r.delta=-o.charge AND r.version=o.world_version+1
    AND r.version=(SELECT version+1 FROM society_world WHERE singleton=1)
    AND o.actor_old=OLD.actor_json AND NEW.actor_json=${nextActor('OLD.actor_json','o.car_json')}
- ) AND NOT ${roadActor} AND NOT EXISTS`);
+ ) AND NOT ${roadActor} AND NOT ${careActor} AND NOT EXISTS`);
 }
 
 const paths=['vehicleInstanceId','plate','vehicleParking.key'];
@@ -45,7 +46,7 @@ function protect(event){
   BEGIN SELECT RAISE(ABORT,'npc_vehicle_occupied') WHERE ${conflict(actor,'actor_json','NEW.body','')}; END`;
 }
 const tables=[
- ...familyNpcWindowIndexes,...familyDealerCreditSchema,...npcParkingSchema,
+ ...familyNpcWindowIndexes,...familyDealerCreditSchema,...npcParkingSchema,...familyCareSchema,
  `CREATE TABLE ${orders}(
   principal_key TEXT NOT NULL REFERENCES ${actor}(principal_key),request_id TEXT NOT NULL,
   approval TEXT NOT NULL UNIQUE,world_version INTEGER NOT NULL,world_ms INTEGER NOT NULL,

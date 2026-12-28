@@ -10,12 +10,14 @@ import {familyDealerOffice,reviewDealerFunding,prepareDealerGrant,changeDealerDe
 import {familyRouteOffice,approveNpcRoute} from './world63-family-mobility-npc-route.mjs';
 import {familyActivityOffice,approveFamilyUse} from './world63-family-mobility-assignment.mjs';
 import {familyParkingPaymentOffice,payNpcParking} from './world63-family-mobility-parking.mjs';
+import {familyCareOffice,familyShopOffice,settleNpcCare} from './world63-family-mobility-aftercare.mjs';
 
 export const familyServiceAuthority=Symbol('national household vehicle event coordinator');
 const sources=new WeakMap();
 const offices=new Map([['licence',familyLicenceOffice],['parking',familyParkingOffice],['vacancy',familyTitleOffice],
  ['opportunity',familyMarketOffice],['underwriting',familyDealerOffice],['debit',familyDebitOffice],
- ['route',familyRouteOffice],['sharing',familyActivityOffice],['parkingPayment',familyParkingPaymentOffice]]);
+ ['route',familyRouteOffice],['sharing',familyActivityOffice],['parkingPayment',familyParkingPaymentOffice],
+ ['care',familyCareOffice],['workshop',familyShopOffice]]);
 const word=s=>typeof s==='string'&&s.length>0&&s.length<=128&&s.trim()===s;
 const integer=n=>Number.isSafeInteger(n)&&n>=0;
 const need=v=>{if(!v)throw Error('未通过家庭车辆事件核验')};
@@ -126,8 +128,15 @@ export function createFamilyService({manifestId,channels,step}={},authority){
   };
   const proof=await get(kind,receipt);
   if(!proof)return {status:'missing'};
-  const q={...pin,...scope,eventFamily:family,map:topology.map,world:topology.map,peers:[]};
+  const q={...pin,...topology,...scope,eventFamily:family,world:topology.map,peers:[]};
   if(kind==='opportunity')return acceptOpportunity(env,q,scope,proof,get);
+  if(kind==='care'){
+   need(scope.sourceKind==='generated-npc'&&word(proof.quote));
+   const shop=await get('workshop',proof.quote);
+   need(shop&&await current(env,pin));
+   const receipt=await settleNpcCare(db,q,proof,shop,familyCareOffice,familyShopOffice,()=>current(env,pin));
+   return {status:receipt.replayed?'replayed':'recorded'};
+  }
   need(await current(env,pin));
   let result;
   if(['licence','parking','vacancy'].includes(kind)){
@@ -149,7 +158,7 @@ export function createFamilyService({manifestId,channels,step}={},authority){
   return {status:result.replayed?'replayed':'recorded'};
  }
  async function apply(env,event){
-  need(only(event,['kind','ordinal','receipt'])&&readers.has(event.kind)&&event.kind!=='underwriting'&&
+  need(only(event,['kind','ordinal','receipt'])&&readers.has(event.kind)&&!['underwriting','workshop'].includes(event.kind)&&
    integer(event.ordinal)&&word(event.receipt));
   const f=await frame(env);
   if(!f)return {status:'unavailable'};

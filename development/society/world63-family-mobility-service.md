@@ -13,7 +13,7 @@ import {createFamilyVehicleRuntime,familyRuntimeAuthority} from './world63-famil
 const licence = bindFamilySource('licence', readVerifiedLicenceReceipt, familyLicenceOffice)
 const runtime = createFamilyVehicleRuntime({
   site, bank, manifestId, mapLink: true,
-  channels: [licence, parking, parkingPayment, vacancy, opportunity, underwriting, debit, route, sharing]
+  channels: [licence, parking, parkingPayment, vacancy, opportunity, underwriting, debit, route, sharing, care, workshop]
 },familyRuntimeAuthority)
 const {worker,service} = runtime
 
@@ -38,6 +38,8 @@ await service.advance(env,{kind:'drive',limit:1})
 | debit | familyDebitOffice | 借款人用原合同和授权版本撤回或恢复自动扣款。保留原车和未偿债务。 |
 | route | familyRouteOffice | 同一车主、车辆、原活动、交通许可、路径及合法目的车位。每次由原运动事件推进。 |
 | sharing | familyActivityOffice | 原玩家家庭活动的参与者与原车选择。车主须另行确认，驾驶人须经原车门核位。 |
+| care | familyCareOffice | 纯 NPC 家庭的[自愿出售、保养或到期续保](world63-family-mobility-aftercare.md)。只许原车主提交本人委托。 |
+| workshop | familyShopOffice | 车行、维修厂或保险方的独立凭证。仅在委托内读取，须和原车、报价、委托号及期限逐项一致。 |
 
 购车服务取 `automaticPurchaseApproved, completePeriod, budgetApproved, stockVerified, travelVerified` 五项真值，以及 `driverOrdinal, from, closedAt, until, budget, need, maxPrice`。一次申请只接纳 1 至 8 个独立核验的 `offers`。每项含原交易的 `city, model, listing, stockRef, bayKey, monthlyFuel, serviceVisitsPerYear, operatingEstimateRef, finance`，新车无 listing，全款无 finance。字段规则见 [市场](world63-family-mobility-market.md) 与 [分期](world63-family-mobility-credit.md)。
 
