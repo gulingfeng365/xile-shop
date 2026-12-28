@@ -26,3 +26,10 @@ test('actual two-storey main/marker preserved; isolated hypothetical review supp
  assert.equal((await reviewRuralCompoundCandidate({...p,agriculturalLandM2:0},{readOwnerParcel:()=>rights,readOwnerMapGeometry:()=>g})).status,'blocked');
  console.log({source:source.id,originalDoor:source.originalDoor,mainFootprintM2:source.mainFootprintM2,mainGrossRectangleM2:source.mainFloorRectangleSumM2,isolatedHypotheticalParcelM2:p.parcelM2,yardM2:p.yardM2,auxiliaryFarmBuildingM2:p.auxiliaryFarmBuildingM2,agriculturalLandM2:p.agriculturalLandM2,actualRights:null});
 });
+test('all 44 digest checked lazy historical shards distinguish main and collision margin; not cadastral parcels',async()=>{
+ const {createRuralDistrictShardLoader}=await import('../../site/city2d-rural-district-shard-loader.js'),{censusRuralCompoundShardGeometry}=await import('./xl-map-02-c-rural-compound.mjs');
+ const loader=createRuralDistrictShardLoader(ruralDistrictShards,{origin:'https://isolated.example',maxResident:2,fetchImpl:async u=>new Response(readFileSync(new URL('../../site/'+u.pathname.split('/').at(-1),import.meta.url)))});
+ const r=await censusRuralCompoundShardGeometry(loader,ruralDistrictShards,records.map(r=>r.review.door));assert.equal(r.distinctCandidateAddresses,43106);assert.equal(r.districts.length,44);assert.equal(r.currentMapVerified,false);assert.equal(r.actualAvailable,null);assert.ok(loader.metrics().resident.length<=2);
+ const totals={};for(const d of r.districts){for(const k of ['sourceCandidateHouses','sourceCandidateFloors','sourceCandidateGroundM2','sourceCandidateFloorRectangleSumM2','sourceCollisionEnvelopeM2','sourceOverlappingExistingPublicIds','sourceVerifiedEnvelopeCount','sourceYardEvidence','sourceAuxiliaryFarmBuildingEvidence','sourceAgriculturalParcelEvidence'])totals[k]=(totals[k]??0)+d[k];assert.ok(d.sourceCollisionEnvelopeM2>d.sourceCandidateGroundM2&&d.actualAgriculturalParcelM2===null);}
+ assert.equal(totals.sourceVerifiedEnvelopeCount,43106);assert.equal(totals.sourceYardEvidence+totals.sourceAuxiliaryFarmBuildingEvidence+totals.sourceAgriculturalParcelEvidence,0);console.log({districts:44,totals,currentMapVerified:false});
+});
