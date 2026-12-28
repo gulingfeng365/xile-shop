@@ -1,0 +1,52 @@
+{
+  "before": "cb5f0e05b3c118ff7eaba2ad2575c23f12d4b9d448a08f70b1728a38e6e19518",
+  "candidate": "89da5830fc95fd2af87e45edee0ca861dace22dcf5a82833cf834483de2570a0",
+  "modules": 43,
+  "unmodifiedModules": 42,
+  "assets": 267,
+  "unchangedAssets": 264,
+  "changed": [
+    {
+      "path": "/city2d-society.js",
+      "before": "d177396e343c0e3e5a27262b76c7c0f70226b2db3229360846ab16239f391407",
+      "after": "450c86a3eed3c43e0fe30155bbbef092a606fb5ac07a444185fa1375188c8e76"
+    },
+    {
+      "path": "/city2d.js",
+      "before": "d66c9d0f8275e701f1442903f1b002ac4df0de3e8482b8648f96c9dacac3d34a",
+      "after": "24b10eb4711609bd517000aa54e759a4b200229a41a65e56ce8af66000110e2c"
+    },
+    {
+      "path": "/open-world.html",
+      "before": "acdd623db859e3a4c8b97c344e36f404b18f0bed217ea25f06aa5b1c7280b3d2",
+      "after": "dd2111e678f55074cd48b4a67a680d80d229ee6d2a2bef8e679cf342a96892a3"
+    }
+  ],
+  "inverseExact": true,
+  "productionWrites": 0,
+  "sourceBase": "0abfc853401852de72573c7d3e76a9830b92e421",
+  "ownerOriginalBlob": "a7a04e4350c96147e8c1bd39350f1551cda8cf69",
+  "ownerPackedSha": "586cbbea0ed2f25761fc835dd891b9e6aba8460d109eb1858ee9480c16472c65",
+  "metadataOnlyDdl": true,
+  "signedGeometry66Unchanged": true,
+  "ownerModuleChanged": false,
+  "nativeNode": "v24.24.0",
+  "nativeSqliteTests": {
+    "pass": 6,
+    "fail": 0,
+    "scope": "synthetic in-memory SQLite, exact live table+trigger metadata and actual packed owner functions; no production rows, no full Worker/browser HTTP"
+  },
+  "actualHostUiVm": {
+    "pass": 2,
+    "fail": 0,
+    "scope": "exact R849 public society JS old/after, exact sync fragment, synthetic actor; not actual browser"
+  },
+  "jsSyntax": true,
+  "sourceOnly": true,
+  "notOfficialAcceptance": true,
+  "releasePending": [
+    "root shared city/society/cache composition and overlap order verification",
+    "actual official current protected dedicated QA clinic transaction under authorized scope; may need specific approval",
+    "no new production permissions or data writes"
+  ]
+}
