@@ -54,7 +54,7 @@ import {attachLifeReport,lifeReportMode,lifeNamespace,lifeCalendar,lifeMetrics} 
 import {publicLifeHash,validLifeClosure} from './world63-national-life-closure.mjs';
 import {lifeFamilyMode} from './world63-national-life-family.mjs';
 import {policy} from './offline-district-cycle/national-editions.mjs';
-const unit=86400000,epochAt=1700000000000;
+const unit=86400000,epochAt=1800000000000;
 const hash=q=>createHash('sha256').update(JSON.stringify(q)).digest('hex');
 const share=(n,d)=>Math.floor(n*d.ordinalLast/25000000)-Math.floor(n*(d.ordinalFirst-1)/25000000);
 const catalogue={format:'national-life-source-v2',policy,kernelSha:'c'.repeat(64),
@@ -170,4 +170,91 @@ assert.equal(calls,1);
 alter=()=>{q.progress.offset++};
 assert.equal(await readSealedPopulationVehiclePlanning(env,input,query,popVehiclePlanningAuthority),null);
 assert.equal(calls,2);
+});
+
+import {DatabaseSync} from 'node:sqlite';
+import {readFileSync} from 'node:fs';
+import {resolveGeneratedPopulation} from './world63-pop-generated-index.mjs';
+import {describeGeneratedAdmissionApproval,activateGeneratedAdmission,generatedAdmissionAuthority} from './world63-pop-formal-generated-admission.mjs';
+import {readFormalC38Bridge,commitFormalC38AllocationApproval,c38AllocationApprovalAuthority} from './world63-c38-formal-allocation-owner.mjs';
+import {identityBridgeAuthority,bridgeManifestBytes,bridgeHash} from './world63-c38-identity-bridge.mjs';
+import {C38_CATALOG_MANIFEST} from './world63-c38-origin-identity-read.mjs';
+import {formalPopDurableAuthority as auth,generatedFormalCidProposal,formalPopAdmissionProofDescriptor,formalPopEventProofDescriptor,materializeFormalPopMember,appendFormalPopEvent} from './world63-pop-formal-durable.mjs';
+test('real signed C38 allocation and native civil events support a district context, never a model household match',async t=>{
+ const db=new DatabaseSync(':memory:');t.after(()=>db.close());
+ const {epochId,epochAt,worldVersion,processedWorldMs:worldMs}=scope,operatorUid='isolation-fixture-reviewer';
+ db.exec("PRAGMA foreign_keys=ON;CREATE TABLE users(id TEXT PRIMARY KEY);CREATE TABLE society_world(singleton INTEGER PRIMARY KEY,version INTEGER,body TEXT);CREATE TABLE society_receipts(actor TEXT,request_id TEXT,command TEXT,delta INTEGER,version INTEGER,world_ms INTEGER);CREATE TABLE society_entities(kind TEXT,entity_id TEXT,revision INTEGER,body TEXT,PRIMARY KEY(kind,entity_id));");
+ db.prepare('INSERT INTO users VALUES(?)').run(operatorUid);
+ db.prepare('INSERT INTO society_world VALUES(1,?,?)').run(worldVersion,JSON.stringify({now:worldMs,format:2}));
+ db.prepare('INSERT INTO society_receipts VALUES(?,?,?,?,?,?)').run('',epochId,'initial-national-world',0,2,epochAt);
+ for(const name of ['pop-formal-durable','pop-formal-generated-admission','c38-formal-allocation'])
+  db.exec(readFileSync(new URL('./world63-'+name+'-candidate.sql',import.meta.url),'utf8'));
+ db.prepare('INSERT INTO society_pop_registry_meta(epoch_id,epoch_at,baseline_sha,baseline_population) VALUES(?,?,?,25000000)').run(epochId,epochAt,'44b6091f5789693b23c6cb6358d59ac4b2ae6cf23f225d2e548706f71130e7f6');
+ const store={prepare(sql){return {bind(...args){return {first:async()=>db.prepare(sql).get(...args),all:async()=>({results:db.prepare(sql).all(...args)}),run:async()=>({success:true,meta:{changes:db.prepare(sql).run(...args).changes}})}}}}};
+ const request={epochId,epochAt,operatorUid,worldVersion,approvalId:'isolation-fixture-admission'};
+ const sha=x=>createHash('sha256').update(x).digest('hex'),hex=x=>Buffer.from(x).toString('hex');
+ const decision=await describeGeneratedAdmissionApproval(store,request,generatedAdmissionAuthority);
+ assert.equal(decision?.generated,600000);
+ const {planHash,planJson}=decision;
+ db.prepare('INSERT INTO society_pop_generated_approvals VALUES(?,?,?,?,?,?,?,?,0)').run(epochId,epochAt,request.approvalId,operatorUid,worldVersion,planJson,planHash,sha('isolation-fixture-sweep'));
+ assert.equal((await activateGeneratedAdmission(store,{...request,planHash},generatedAdmissionAuthority)).ok,true);
+ const allocation=JSON.parse(readFileSync(new URL('./world63-c38-allocation-proposal-R530.json',import.meta.url),'utf8'));
+ const archive={active:true,verified:true,permanent:true,scope:'nationwide-referendum-only',namespace:'political-cid',population:25000000,registered:19176433,
+  manifest:sha('isolated-archive'),identityRoot:sha('isolated-root'),catalogManifest:C38_CATALOG_MANIFEST,cutoffWorldMs:epochAt};
+ const owner=await crypto.subtle.generateKey('Ed25519',true,['sign','verify']),pub=await crypto.subtle.exportKey('raw',owner.publicKey),publicKeyRawHex=hex(pub);
+ const ownerKeyId='formal-c38-allocation-v1-'+sha(Buffer.from(pub)).slice(0,32);
+ const manifest={domain:'formal-c38-population-allocation-v1',scope:'identity-alias-only',sourceArchiveManifest:archive.manifest,sourceIdentityRoot:archive.identityRoot,
+  sourceCatalogManifest:archive.catalogManifest,sourceCutoffWorldMs:archive.cutoffWorldMs,epochId,epochAt,rangePlanHash:planHash,allocationHash:await bridgeHash(allocation),
+  population:25000000,admitted:600000,geography:'new-authorized-world63-assignment-not-historical-voting-geography',ownerKeyId,approvalId:'isolated-c38-review',issuedAt:Date.now()-1000};
+ const signature=hex(await crypto.subtle.sign('Ed25519',owner.privateKey,bridgeManifestBytes(manifest)));
+ const approve=await commitFormalC38AllocationApproval(store,{manifest,signature,allocation,publicKeyRawHex,operatorUid,approvedWorldVersion:worldVersion,nowMs:Date.now(),readVerifiedArchive:()=>archive},c38AllocationApprovalAuthority);
+ assert.equal(approve.ok,true,approve.code);
+ const {manifest_id:manifestId}=db.prepare('SELECT manifest_id FROM world63_c38_allocation_manifest').get();
+ const q=await fixture(),env={...environment(q),XILE_DB:store,WORLD63_C38_ALIAS_SCOPE:JSON.stringify({manifestId,ownerKeyId,publicKeyRawHex}),
+  C38_FORMAL_ORIGIN:{readArchiveReceipt:()=>archive,readIdentity:()=>{throw Error('must not expand historical personal records')}}};
+ const bound=await readFormalC38Bridge(env);assert.ok(bound);
+ assert.equal((await bound.bridge.readVerifiedManifestSummary(identityBridgeAuthority))?.manifestId,manifestId);
+ const selected=baseResult.index.districts.at(-1);
+ const ordinal=JSON.parse(db.prepare('SELECT ranges_json FROM society_pop_generated_ranges WHERE origin_district=?').get(selected.district).ranges_json)[0][0];
+ const mapping=bound.batchAllocation().fromFormal(ordinal),cid=await generatedFormalCidProposal({epochId,epochAt,ordinal}),populationReference=resolveGeneratedPopulation(ordinal,scope).populationReference;
+ // This is an isolated fixture-only signed map and existing immutable sparse alias,
+ // not a historical PN assertion, production admission or actual person.
+ db.prepare('INSERT INTO world63_c38_alias_index VALUES(?,?,?,?,?,?,?)').run(manifestId,'PN'+String(mapping.sourceOrdinal).padStart(9,'0'),mapping.sourceOrdinal,cid,ordinal,1,mapping.originDistrict);
+ const common={epochId,epochAt,ordinal,cid,generation:1,populationReference,worldVersion};
+ const proof=p=>{assert.ok(p);db.prepare('INSERT INTO society_pop_authority_proofs(epoch_id,epoch_at,proof_id,kind,ordinal,cid,generation,expected_revision,world_version,payload_hash,authority_domain) VALUES(?,?,?,?,?,?,?,?,?,?,?)').run(p.epochId,p.epochAt,p.proofId,p.kind,p.ordinal,p.cid,p.generation,p.expectedRevision,p.worldVersion,p.payloadHash,p.authorityDomain)};
+ const admit={...common,sourceKey:populationReference,sourceKind:'generated-npc',sourceRevision:0,requestId:'isolated-admit',proofId:'isolated-admit-proof'};
+ proof(await formalPopAdmissionProofDescriptor(admit,auth));
+ assert.equal((await materializeFormalPopMember(store,admit,auth)).ok,true);
+ let rev=1;
+ async function event(type,data){
+  const e={...common,type,data,worldMs,expectedRevision:rev,requestId:'isolated-event-'+rev,proofId:'isolated-event-proof-'+rev};
+  proof(await formalPopEventProofDescriptor(e,auth));const r=await appendFormalPopEvent(store,e,auth);assert.equal(r.ok,true,r.code);rev++;
+ }
+ await event('life-state',{lifeState:'active',age:30});
+ await event('household',{householdId:'isolated-event-household'});
+ const query={epochId,epochAt,worldVersion,worldMs,formalOrdinal:ordinal,registeredCid:cid,generation:1,manifestId};
+ let anchor=await readFormalC38VehicleDistrictContext(env,query,popVehiclePlanningAuthority);
+ assert.ok(anchor);assert.equal(anchor.district,null);assert.equal(anchor.originIsNotCurrentResidence,true);
+ await event('residence',{district:selected.district,homeId:'isolated-home'});
+ anchor=await readFormalC38VehicleDistrictContext(env,query,popVehiclePlanningAuthority);
+ assert.equal(anchor?.district,selected.district);assert.equal(anchor?.formalIdentityVerified,true);
+ assert.equal(Object.hasOwn(anchor,'registeredCid'),false);assert.equal(Object.hasOwn(anchor,'householdId'),false);
+ const model=await readSealedPopulationVehiclePlanning(env,{...baseResult,index:undefined,district:selected},undefined,popVehiclePlanningAuthority);
+ assert.ok(model);
+ const before=db.prepare('SELECT total_changes() n').get().n;
+ const joined=await joinDistrictMobilityPlanningContext(env,anchor,model,popVehiclePlanningAuthority);
+ assert.equal(joined?.modelPersonOrHouseholdMatched,false);assert.equal(joined?.modelIdentityLink,false);
+ assert.equal(joined?.formalHouseholdContextVerified,true);assert.equal(joined?.grantsPurchase,false);
+ assert.equal(await readFormalC38VehicleDistrictContext(env,{...query,registeredCid:'npc-cid-'+'e'.repeat(64)},popVehiclePlanningAuthority),null);
+ assert.equal(await readFormalC38VehicleDistrictContext(env,{...query,local:1},popVehiclePlanningAuthority),null);
+ assert.equal(await joinDistrictMobilityPlanningContext(env,{...anchor},model,popVehiclePlanningAuthority),null);
+ assert.equal(await joinDistrictMobilityPlanningContext(env,anchor,{...model},popVehiclePlanningAuthority),null);
+ assert.equal(db.prepare('SELECT total_changes() n').get().n,before);
+ q.progress.offset++;
+ assert.equal(await joinDistrictMobilityPlanningContext(env,anchor,model,popVehiclePlanningAuthority),null);
+ q.progress.offset--;
+ assert.equal((await joinDistrictMobilityPlanningContext(env,anchor,model,popVehiclePlanningAuthority))?.formalHouseholdContextVerified,true);
+ // No stale token may survive a real civil residence or household change.
+ await event('household',{householdId:'isolated-second-homehold'});
+ assert.equal(await joinDistrictMobilityPlanningContext(env,anchor,model,popVehiclePlanningAuthority),null);
 });
