@@ -111,3 +111,10 @@ LIFE-01/05/10 对 map、presence 与会话，S1–3；02/07 对库存、收银�
 
 - `CITY_NATIONAL=1 node --test --test-isolation=none test/{step,interpolation,channel,gateway,region,interest,pressure,handoff}.test.mjs` 32/32。交接途中同时写入者最多 1。覆盖超时、拒绝、旧事件水位、错区、错号、丢提交回执、迟到写、换设备和异世界重放。补测交接时遇到同代位置刷新触发误断，已改为校验当前身份和原许可后冻结刷新，不覆盖交接点。加世界代次后的独立 Workerd 测试 1/1（4.27 秒），非真实双区域迁移验证。
 - MASS-03/10、LIFE-05/10、RT-09/11 加入隔离契约。临时条件写夹具只在 tests 使用，不能充当正式归属服务。原授权、门禁、车籍及位置服务必须在唯一合入方协调后提供同一条件写接口。无 D1 高频路径、未降原心跳。下一步有界检查点及原事件水位恢复。
+
+## S3 · 检查点与恢复 · 13:46 UTC
+
+承接 e1fe1cf2。src/checkpoints.mjs 按原活动来源错峰采样和分批保存，NPC 与公共交通沿用原持久化，不再写个人位置。每人仅保留最近待写项，批次由原服务校验单写权、角色代次、位置版本和事件水位。未核齐的回执、断裂的事件尾或更换身份时不恢复。位置提示不含资产、寿命、职业或乘车权。离开交战用 immediate 立即请求保存，关键结算仍由原服务即时处理。
+
+- fixtures/position-store.mjs 为本地 SQLite 条件写夹具，无正式表变更。关闭并重开文件，验证后续已确认事件覆盖旧位置、过期写入拒绝、失败重试、慢写期间返回原处不丢最后位置、退场清理。`CITY_NATIONAL=1 node --test --test-isolation=none test/{step,interpolation,channel,gateway,region,interest,pressure,handoff,checkpoints}.test.mjs` 37/37。
+- 1000 人步行，每人每秒 10 次，模拟时钟 90 秒，90 万次观察，临时 SQLite 实写 3644 行、883 批、单批峰值 10，均值 40.49 行/模拟秒。此项不含 HTTP、交易或跨区开销，不代表 S5 稳态。原 HTTP 1200/240ms 均保留。LIFE-10、RT-09 新增本地证据。未在原数据服务建表。下一步 S3 原位置依赖联测及跨区域场景，随后 S4。
