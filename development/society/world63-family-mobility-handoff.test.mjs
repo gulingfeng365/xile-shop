@@ -22,6 +22,12 @@ if(national&&coupled)test('an action belongs to the signed viewer, member, title
  const first=await a.view(0),op={actionRef:first.actions.grant};
  assert.equal(first.phase,'available');
  assert.equal(first.labels.memberLabel,'已选家庭成员乙');
+ assert.equal(first.labels.purposeLabel,'上学');
+ const changed=a.route.schoolStop({...a.s.head(),uid:a.driver});
+ changed.pose={...changed.pose,x:changed.pose.x+1};
+ a.change({intent:changed});
+ assert.equal((await a.use(0,op)).status,409);
+ a.change({});
  const {actions}=await a.view(1);
  assert.deepEqual(actions,{});
  assert.equal((await a.use(2,op)).status,401);

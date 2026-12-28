@@ -402,3 +402,19 @@ test('fallback modes use actual availability, activity receipts bind the destina
  const wrong=make('escort',8);wrong.activity.passengerGeneration=2;
  assert.equal(planFamilyStop({...inputs,intent:wrong}).drive,null);
 });
+
+test('same key cannot change parking or switch the authorized trip before departure',async t=>{
+ const env=sandbox();t.after(()=>env.db.close());
+ const s=await drivingScene(env);
+ await s.command('grant');
+ await s.anchor(1);
+ const changed={purpose:'work',pose:{...end,x:end.x+1}};
+ await assert.rejects(s.command('preparePickup',1,undefined,env,{intent:changed}),/重新授权/);
+ await s.command('preparePickup');
+ await s.drive(start);
+ await assert.rejects(s.command('depart',1,undefined,env,{intent:schoolStop(s.frame())}),/重新授权/);
+ const status=()=>env.db.prepare('SELECT stage FROM world63_family_vehicle_live_v1').get().stage;
+ assert.equal(status(),'reserved');
+ await s.command('depart');
+ assert.equal(status(),'driving');
+});

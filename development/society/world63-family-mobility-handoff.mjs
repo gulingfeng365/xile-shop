@@ -2,6 +2,7 @@
 // the current, approved member/vehicle selection. No schema installation,
 // new identity, position input, public mount or payment path.
 import {createFamilySessionHandler,familyGatewayAuthority,familyVehiclePath} from './world63-family-mobility-gateway.mjs';
+import {familyStopFields} from './world63-family-mobility-activities.mjs';
 import {readFamily} from './world63-family-mobility.mjs';
 import {readRegisteredVehicleKey} from './world63-registered-vehicle-key.mjs';
 
@@ -16,11 +17,14 @@ const digest=async values=>Array.from(new Uint8Array(await crypto.subtle.digest(
  new TextEncoder().encode(JSON.stringify(values)))),x=>x.toString(16).padStart(2,'0')).join('');
 const person=m=>[m.ordinal,m.cid,m.generation,m.revision];
 const player=(family,n)=>family?.members.find(m=>m.sourceKind==='player'&&m.ordinal===n);
+const purposeNames=new Map([['work','通勤'],['school','上学'],['shopping','购物'],
+ ['escort','接送'],['long-distance','跨城出行'],['home','回家']]);
 const walking=['advance','hold','turnBack','handoff'];
 
 function actionReference(frame,selection,op,seq,walk){
  return digest(['family-use-action-v1',frame.grant,selection.ordinal,selection.memberLabel,
-  selection.activityRef,selection.expires,op,seq??null,walk?.grant??null]);
+  selection.activityRef,selection.expires,op,seq??null,walk?.grant??null,
+  op==='grant'?familyStopFields(selection.intent):null]);
 }
 
 async function resolve(env,{pin,subject,motion},selection,input){
@@ -93,6 +97,7 @@ function permitted(phase,op,canDrive,frame){
  if(['cancel','revoke'].includes(op))return true;
  if(op==='turnBack')return phase==='entrance';
  if(!canDrive)return false;
+ if(op==='grant'&&!purposeNames.has(frame.intent?.purpose))return false;
  if(op==='grant'||op==='renew')return frame.expires>frame.worldMs&&frame.expires<=frame.licence.until;
  return ['preparePickup','depart','park'].includes(op);
 }
@@ -131,7 +136,7 @@ export function createFamilyHandoff({drive,readAssignment}={},capability){
    [op,await actionReference(q,selection,op,track?.sequence??walk?.sequence,walkFrame)]));
   if(!input){
    const labels=mine&&(available.includes('grant')||available.includes('renew'))?
-    {memberLabel:selection.memberLabel,expiryLabel:'剩余 '+Math.ceil((q.expires-q.worldMs)/1000)+' 游戏秒'}:null;
+    {memberLabel:selection.memberLabel,purposeLabel:purposeNames.get(q.intent?.purpose),expiryLabel:'剩余 '+Math.ceil((q.expires-q.worldMs)/1000)+' 游戏秒'}:null;
    return response({phase,labels,actions:Object.fromEntries(entries),
     // Coordinates only to the current driver via their own session.
     drive:track?.pose?{pose:track.pose,sequence:track.sequence}:null,

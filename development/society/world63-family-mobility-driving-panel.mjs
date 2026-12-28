@@ -15,7 +15,7 @@ const phases={
  unavailable:['暂不可用','请核对家庭授权和车辆状态。']
 };
 const actions={turnBack:'步行返回下车处',renew:'同意续期',grant:'同意本次用车',revoke:'撤回授权',preparePickup:'在车门提车',cancel:'取消提车',depart:'上车出发',park:'确认停放'};
-export function renderFamilyDrive(root,summary,submit,{memberLabel,expiryLabel}={}){
+export function renderFamilyDrive(root,summary,submit,{memberLabel,expiryLabel,purposeLabel}={}){
  const doc=root.ownerDocument;
  const panel=doc.createElement('section');
  panel.lang='zh-CN';
@@ -31,7 +31,7 @@ export function renderFamilyDrive(root,summary,submit,{memberLabel,expiryLabel}=
  add('span','家庭用车','color:#376356;font-size:14px');
  add('h2',title,'font-size:22px;margin:6px 0');
  if(['available','expired'].includes(summary.phase)&&memberLabel&&expiryLabel)
-  add('strong',memberLabel+' · '+expiryLabel);
+  add('strong',[memberLabel,purposeLabel,expiryLabel].filter(Boolean).join(' · '));
  add('p',copy,'margin:8px 0 16px');
  const status=add('div','','color:#8a301b');
  status.setAttribute('role','status');
@@ -48,7 +48,7 @@ export function renderFamilyDrive(root,summary,submit,{memberLabel,expiryLabel}=
    status.textContent='正在核验…';
    try{
     const next=await submit(op);
-    if(panel.parentNode===root)renderFamilyDrive(root,next,submit,{memberLabel,expiryLabel});
+    if(panel.parentNode===root)renderFamilyDrive(root,next,submit,{memberLabel,expiryLabel,purposeLabel});
    }catch{
     status.textContent='操作未确认，请在当前位置核对车辆状态。';
     for(const b of buttons)b.disabled=false;

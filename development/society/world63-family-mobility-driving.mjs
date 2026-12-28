@@ -5,7 +5,7 @@ import {readFamily,familyReceipt} from './world63-family-mobility-roster.mjs';
 import {familyGarage,familyTrip,resumeFamilyTrip} from './world63-family-mobility.mjs';
 import {readRegisteredVehicleKey} from './world63-registered-vehicle-key.mjs';
 import {readVerifiedFormalObserver,formalMotionEncounterAuthority} from './world63-formal-motion-encounter.mjs';
-import {planFamilyStop} from './world63-family-mobility-activities.mjs';
+import {familyStopFields,planFamilyStop} from './world63-family-mobility-activities.mjs';
 import {planLastLeg,continueLastLeg,returnPath,walkView} from './world63-family-mobility-walk.mjs';
 import {parkingMotionKey} from './world63-vehicle-parking.mjs';
 import {clearDriveHull} from '../../site/city2d-drive-ground.js';
@@ -158,13 +158,24 @@ export async function familyDriveCommand(db,q,command,authority){
   throw error;
  }
 }
+// Stable across world ticks, private to the key. Consent must not follow
+// a changed passenger, destination, parking pose or replacement appointment.
+async function stopKey(intent){
+ const {purpose,pose}=intent??{};
+ ok(typeof purpose==='string'&&Number.isSafeInteger(pose?.x)&&Number.isSafeInteger(pose.y)&&
+   Number.isFinite(pose.angle),'需先确定用车任务和停车位置');
+ const bytes=new TextEncoder().encode(JSON.stringify(familyStopFields(intent)));
+ return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),
+  n=>n.toString(16).padStart(2,'0')).join('');
+}
+
 async function transition(db,q,body){
  const {op,request}=body;
  const family=await readFamily(db,q);
  ok(family,'当前家庭名册不可用');
  const owner=member(family,q.ownerOrdinal),driver=member(family,q.driverOrdinal);
  const activity=q.intent?.activity;
- const site=op==='preparePickup'&&integer(activity?.city)&&integer(activity.sector)?
+ const site=(op==='preparePickup'||op==='depart')&&integer(activity?.city)&&integer(activity.sector)?
   [activity.city*12+activity.sector]:[];
  let scene;
  const {state,version,write}=await familyFleetSnapshot(db,
@@ -225,6 +236,7 @@ async function transition(db,q,body){
  const id=entry.id,binding=linkage(q,owner,driver,car);
  const existing=await loadLive(db,id);
  if(op==='grant'){
+  binding.stopKey=await stopKey(q.intent);
   ok(!existing&&entry.bay&&q.consent===true&&q.grant===request&&integer(q.expires)&&
    q.expires>q.worldMs&&q.expires<=car.insuredUntil&&q.expires<=q.licence.until,'请由车主确认有效的用车范围');
   batch.push(stmt(db,`INSERT INTO ${keys}(owner,request,driver,vehicle_id,binding,expires) VALUES(?,?,?,?,?,?)`,
@@ -249,6 +261,9 @@ async function transition(db,q,body){
  ok(right&&right.expires>q.worldMs,'未获本次用车授权');
  const reserve=op==='preparePickup',depart=op==='depart';
  let row,session;
+ if(reserve||depart){
+  ok(JSON.parse(right.binding).stopKey===await stopKey(q.intent),'本次活动或停车位置已变更，请重新授权');
+ }
  if(reserve){
   ok(!existing&&!right.consumed&&compatible(JSON.parse(right.binding),binding),'车辆已占用或授权已变更');
   const {drive}=planFamilyStop({state,uid:q.uid,car,world:q.map,intent:q.intent,family});
@@ -263,6 +278,10 @@ async function transition(db,q,body){
    row.stage===(depart?'reserved':'driving'),'车辆当前未由本人使用');
   session=JSON.parse(row.detail);
   ok(compatible(session.binding,binding)&&session.expires===right.expires);
+ }
+ if(depart){
+  const {drive}=planFamilyStop({state,uid:q.uid,car,world:q.map,intent:q.intent,family});
+  ok(drive&&JSON.stringify(drive)===JSON.stringify(session.activity),'出发前活动、岗位或目的地已变化');
  }
  const spot=scene??await atScene(db,q,!reserve);
  const walk=reserve||depart?await pickupWalk(db,q,car,driver,reserve,session):null;

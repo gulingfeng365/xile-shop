@@ -6,6 +6,11 @@ import {legalRegisteredPark} from './world63-vehicle-parking.mjs';
 import {travelOptions} from './world63-family-mobility.mjs';
 import {atWork} from './attendance.mjs';
 
+export function familyStopFields(intent){
+ const {purpose,siteId,pose,activity:a}=intent??{};
+ return [purpose,siteId,pose?.x,pose?.y,pose?.angle,a?.receipt,a?.city,a?.sector,
+  a?.originCity,a?.passengerCid,a?.passengerGeneration,a?.homeId,a?.i,a?.j];
+}
 const tasks=['school','shopping','escort','long-distance','home'];
 const open=f=>f?.open&&!f.sealed;
 const door=(world,site)=>site&&world.at(site.i*width,originY(site.j))?.stops?.[site.id]?.slice(0,2);
@@ -36,7 +41,8 @@ export function planFamilyStop({state,uid,car,world,intent,family,alternatives=[
  }else if(tasks.includes(purpose)){
   if(!activity||activity.uid!==uid||activity.cid!==m.cid||activity.generation!==m.generation||
     activity.householdId!==family.householdId||activity.worldVersion!==family.worldVersion||
-    activity.purpose!==purpose||activity.siteId!==siteId||!activity.receipt||
+    activity.purpose!==purpose||activity.siteId!==siteId||typeof activity.receipt!=='string'||!activity.receipt.trim()||
+    !Number.isSafeInteger(activity.start)||!Number.isSafeInteger(activity.end)||
     !(activity.start<=state.now&&state.now<activity.end))return no('activity-unverified');
   const {city,sector,i,j}=activity;
   if(!Number.isSafeInteger(city)||city<0||city>=63||!Number.isSafeInteger(i)||!Number.isSafeInteger(j))return no('site');
@@ -44,11 +50,12 @@ export function planFamilyStop({state,uid,car,world,intent,family,alternatives=[
    if(!activity.residenceVerified||activity.homeId!==siteId)return no('residence');
   }else{
    if(!Number.isInteger(sector)||sector<0||sector>=12||address(city,sector).id!==siteId||
+     address(city,sector).i!==i||address(city,sector).j!==j||
      !open(state.firms[city*12+sector]))return no('site');
    if(purpose==='school'&&sector!==5||purpose==='shopping'&&sector!==6||
      purpose==='escort'&&(!activity.passengerCid||!family.members.some(p=>p.cid!==m.cid&&
       p.cid===activity.passengerCid&&p.generation===activity.passengerGeneration))||
-     purpose==='long-distance'&&(!Number.isInteger(activity.originCity)||city===activity.originCity))
+     purpose==='long-distance'&&(!Number.isInteger(activity.originCity)||activity.originCity<0||activity.originCity>=63||city===activity.originCity))
      return no('purpose');
   }
   const entry=door(world,{id:siteId,i,j});
