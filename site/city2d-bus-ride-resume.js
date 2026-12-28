@@ -67,6 +67,7 @@ function validLeg(l){
 function validRide(ride,scope){
  return typeof scope==='string'&&/^[a-f0-9]{64}$/.test(scope)&&validLeg(ride)&&named(ride.key)&&
   (ride.line?.route==null||ride.line.route===ride.key)&&
+  (ride.vehicleId==null||named(ride.vehicleId))&&(ride.cycle==null||Number.isSafeInteger(ride.cycle))&&
   [ride.lastPhase,ride.wallAt,ride.arrivalPhase,ride.boardedPhase].every(v=>v==null||finite(v)&&v>=0)&&
   (ride.boardedPhase==null||ride.arrivalPhase==null||ride.arrivalPhase>ride.boardedPhase)
 }
@@ -123,7 +124,7 @@ export function restoreBoardedRide(saved,scope){
   // The page-local counter is not reusable evidence across document loads.
   ...(typeof saved.key==='string'&&saved.key.startsWith('ct329/')?{routeGroundNeedsProof:true}:{}),
   ...(saved.routeGroundProof?{routeGroundProof:saved.routeGroundProof}:{}),
-  apricotStamp:saved.apricotStamp,scope,lastPhase:saved.lastPhase,wallAt:saved.wallAt??Date.now(),
-  ...(saved.silverStop?{silverStop:true,boardedPhase:saved.boardedPhase}:{})
+  apricotStamp:saved.apricotStamp,scope,lastPhase:saved.lastPhase,wallAt:saved.wallAt??Date.now(),boardedPhase:saved.boardedPhase??null,
+  ...(saved.silverStop?{silverStop:true}:{})
  };
 }
