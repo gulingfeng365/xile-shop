@@ -90,3 +90,7 @@ export function readRoofCandidateFloor(proposal,{proposalDigest,ordinal}={}){
  const svg=renderRoofSetbackCandidateSvg(proposal,ordinal),f=proposal.floors?.find(f=>f.candidateOrdinal===ordinal);if(!svg||!f)return null;
  return {scope:'new-roof-setback-selected-story-v1',proposalDigest,candidateId:proposal.candidateId,sourceBuildingId:proposal.sourceBuildingId,ordinal,floor:f,svg,oldDeficitResolvedFloors:0,oldAddressMovedCount:0,...auth};
 }
+export function verifyOriginalRoofClassSummary(report,expectedDigest){
+ if(!report||report.classificationDigest!==expectedDigest||!/^[0-9a-f]{64}$/.test(expectedDigest??''))return false;const {classificationDigest,...body}=report;if(hash(body)!==classificationDigest||report.scope!=='original-roof-and-mixed-floor-source-classes-v1'||!Array.isArray(report.districts)||report.districts.length!==296||new Set(report.districts.map(d=>d.district)).size!==296||report.actualAvailable!==null||report.mayActivate!==false||report.formalWriteAuthorized!==false)return false;
+ return report.districts.every(d=>{const {districtDigest,...v}=d;return hash(v)===districtDigest&&d.actualRoofUsableM2===null&&d.sourceExistingCommercialFloorEvidence===null&&d.sourceBuildings===d.lowPhysicalLevels1To3+d.midPhysicalLevels4To6+d.highPhysicalLevels7Plus&&d.sourcePhysicalLevels===d.sourceDwellingFloors+d.sourceLobbyFloors+d.sourcePropertyDutyFloors+d.sourceSkyGardenFloors+d.sourceRoofGardenFloors+d.sourceUseUnknownFloors;});
+}
