@@ -1,7 +1,7 @@
-// Source-only exact packed R833 current-frame v2 release preparation. No network or deploy.
+// Source-only exact packed R834 current-frame v2 release preparation. No network or deploy.
 import {createHash} from 'node:crypto';import assert from 'node:assert/strict';
 const sha=x=>createHash('sha256').update(x).digest('hex');
-const mainPin='0d2f79b637b2896d848279dec72312b1b1c717485af8cc8128a2531d8f732e6e';
+const mainPin='96c8150086aea1df3dd988a46bf0e1375e192d9dd78b8d7c5adc6e559b2251d6';
 const housingPin='a2a257f1cc127e025b15efcf83b19cda7f074ad1a8817e342308f6700d8dfca3';
 const serviceSplices=[
  ['function Ur(e,t,o){','function Ur(e,t,o,addressOnly){'],
@@ -14,13 +14,13 @@ const mainSplices=[
 ];
 const once=(s,a,b)=>{assert.equal(s.split(a).length,2,'unique packed anchor');return s.replace(a,b)};
 export function patchHousingServices(housing){
- assert.equal(sha(housing),housingPin,'exact R833 housing module');
+ assert.equal(sha(housing),housingPin,'exact R834 housing module');
  let out=housing;for(const [a,b] of serviceSplices)out=once(out,a,b);out+=serviceExport;
  let undo=out.slice(0,-serviceExport.length);for(const [a,b] of serviceSplices.slice().reverse())undo=once(undo,b,a);assert.equal(undo,housing);
  return out;
 }
 export function patchAddressMain(main){
- assert.equal(sha(main),mainPin,'exact R833 main');let out=main;for(const [a,b] of mainSplices)out=once(out,a,b);
+ assert.equal(sha(main),mainPin,'exact R834 main');let out=main;for(const [a,b] of mainSplices)out=once(out,a,b);
  let undo=out;for(const [a,b] of mainSplices.slice().reverse())undo=once(undo,b,a);assert.equal(undo,main);
  return out;
 }
