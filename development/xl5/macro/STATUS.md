@@ -329,3 +329,9 @@ node --test --test-isolation=none test/{pay-account,payroll-bank,funded-families
 接续 a3abdf36。首月先验检查拦下 14 个本区代扣少于本区养老金与补助的地区。#26 实际只有全国缴费返还上限，逐区强制自给与原模型不符。改在同一批次内组合有结余的区和有缺口的区，沿用原 R849 代扣回执，按原净薪、支出和应返金额分到个人。仅用于控制隔离数据库的内存，未设立新财政账户或银行。工资逐区落实到原 4 家企业，未互相代发。终态按原区序读回存款，覆盖区数与真实事务数分列。资金总额不足直接失败。
 
 node --test --test-isolation=none test/{pool,payroll-bank,pay-account}.test.mjs 9/9。多区合计、雇主冻结整批回滚、重复支付、跨月、重户及全国不足均有验证。季度全量按上条命令重跑，待记录结果。
+
+## P0-PLN · 分行业长期对照与持续冲击 · 17:52 UTC
+
+接续 15e987ff。[开局空项目十年](evidence/industry-empty-decade.json.gz) 与 [接续营业税后预算两年严重冲击](evidence/industry-shock.json.gz) 分别测量。前者复核前三期行业量价及完整结果与 01bb5f9b 一致。120 月中 79 个月有企业亏损，未整体退出。后者第 2 至 19 月按既有严重冲击，2026 年 11 月至 2027 年 1 月发生销售前工资时点缺口，12 月及次年 1 月经营缺口合计 200,688,402.42 联邦币。原机制累计退出 756 家，农业和工业各 296 家全部退出，服务业 296、建筑业 132 家仍营业。没有自动补足亏损。极端情景下原引擎缺行业重建，不能称完全恢复。
+
+node fixtures/industry.mjs 120 baseline staged，node fixtures/industry.mjs 24 distress operating。node --test --test-isolation=none test/industry-long.test.mjs 2/2。核对 144 个月、16 次恢复、月度投入产出和支出、用工、营业家数及年度逐分汇总。17:51 复查 #29、#32 未见新归属，XL5 公开标题仍仅原 PR #1410。下一步核验新税后基准十年，不将空项目结果代替。
