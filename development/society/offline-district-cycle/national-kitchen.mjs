@@ -2,6 +2,7 @@
 // matching model.divideMeal. No player orders or formal account operations.
 import {quote} from '../model.mjs';
 import {child} from './national-roster.mjs';
+import {checkJoint,combinePurchases} from './national-coop.mjs';
 
 const nat=n=>Number.isSafeInteger(n)&&n>=0;
 function check(ok){if(!ok)throw new RangeError('invalid national kitchen snapshot')}
@@ -155,8 +156,11 @@ function shareLocally(day,book,pressure,cash,pantry,reports,store,buyer,need,buy
 
 // Spend only for the shortfall after the household's existing servings.
 // A pack bought in the first round may already cover a second serving.
-export function feedDistrict({day,book,flags,pressure,cash,pantry,reports,inventory,businessCash,buyers,sharing=false,receipts}){
+export function feedDistrict({day,book,flags,pressure,cash,pantry,reports,inventory,businessCash,buyers,
+ sharing=false,receipts,jointConsent}){
  check(typeof sharing==='boolean');
+ const joint=receipts?.joint;
+ if(joint!==undefined)checkJoint(joint,jointConsent,cash.length);
  if(receipts){
   for(const [key,Type] of [['spent',Uint8Array],['packs',Uint8Array],['shared',Int8Array]])
    check(receipts[key] instanceof Type&&receipts[key].length===cash.length&&receipts[key].every(n=>n===0));
@@ -167,23 +171,36 @@ export function feedDistrict({day,book,flags,pressure,cash,pantry,reports,invent
  for(const r of reports)Object.assign(r,{spent:0,bought:0,soldOut:0,unaffordable:0,unmet:0,
   fedPeople:0,hungry:0,cash:0,shoppers:0,portions:0,pantry:0,stockGap:0,
   sharedPortions:0,donorHomes:0,giftPacks:0});
- function buy(h,price){
-  if(receipts){
-   check(receipts.spent[h]+price<256&&receipts.packs[h]<5);
-   receipts.spent[h]+=price;
-   receipts.packs[h]++;
-  }
-  cash[h]-=price;
-  store.cash+=price;
-  store.stock--;
-  pantry[h]+=2;
-  const r=reports[place[h]],i=buyer[h];
-  r.spent+=price;
-  r.bought++;
+ if(joint)for(const r of reports)r.jointPacks=0;
+ function visit(h,r){
+  const i=buyer[h];
   if(!buyers[i]){
    buyers[i]=1;
    r.shoppers++;
   }
+ }
+ function buy(h,price,partner=-1){
+  const r=reports[place[h]],split=partner<0?0:Math.floor(price/2);
+  if(receipts){
+   check(receipts.spent[h]+price-split<256&&receipts.packs[h]<5);
+   if(split){
+    check(receipts.spent[partner]+split<256&&buyer[h]!==buyer[partner]);
+    receipts.spent[partner]+=split;
+    cash[partner]-=split;
+    pantry[partner]++;
+    visit(partner,r);
+    r.jointPacks++;
+   }
+   receipts.spent[h]+=price-split;
+   receipts.packs[h]++;
+  }
+  cash[h]-=price-split;
+  store.cash+=price;
+  store.stock--;
+  pantry[h]+=split?1:2;
+  r.spent+=price;
+  r.bought++;
+  visit(h,r);
  }
  for(let round=0;round<2&&store.stock;round++){
   for(let h=head;h<n&&store.stock;h=next[h]){
@@ -195,6 +212,7 @@ export function feedDistrict({day,book,flags,pressure,cash,pantry,reports,invent
    }
   }
  }
+ if(joint)combinePurchases({families,head,next,place,pressure,cash,pantry,store,joint,consent:jointConsent,buy});
  if(sharing)shareLocally(day,book,pressure,cash,pantry,reports,store,buyer,need,buy,receipts);
  for(let h=0;h<n;h++){
   const r=reports[place[h]],first=families[h],end=families[h+1],size=end-first;
