@@ -44,7 +44,7 @@ function nearSource(p,hit){
  const t=d?Math.max(0,Math.min(1,((q[0]-a[0])*step[0]+(q[1]-a[1])*step[1])/d)):0;
  return length(sub(q,a.map((v,i)=>v+t*step[i])))<(.03+hit.tier*.008)&&roadTier(...q)>=0;
 }
-function painted(world,p){
+export function isOriginalPaintedFootway(world,p){
  const t=world.at(...p),type=pedestrianRoadPlace(t,...p);
  if(!t||blocker('street',...p,world,true)||type==='road')return false;
  if(type==='zebra')return true;
@@ -70,7 +70,7 @@ function checkPath(world,seam,segment,hit,anchor,angle,mode){
   if(district===null){if(Math.abs(cross(sub(p,c),tangent)/norm)>1e-4)return false}
   else if(!seam.districtIds.includes(district)||district!==(k<72?da:db)&&k!==72)return false;
   const tile=world.at(...p);
-  if(mode==='walk')return painted(world,p);
+  if(mode==='walk')return isOriginalPaintedFootway(world,p);
   return tile&&onRoad(tile,...p)&&(!full||clearDriveHull(world,model,...p,angle));
  };
  for(const k of [0,36,72,108,144]){

@@ -138,9 +138,18 @@ export function verifySameDistrictConnector(world,{from,to,districtId,evidence,s
  }
  return {status:'static-same-district-connector',path:structuredClone(path),lengthUnits:length,ownerAuthorityVerified:false,recommendationEligible:false,formalArrival:false};
 }
-export function compileCrossDistrictCandidate(world,{graph,index,from,to,ownerRead=null}){
+function directBoundaryChain(graph,index,start,end,requested){
+ if(typeof requested?.edgeId!=='string'||!(/^[a-f0-9]{64}$/.test(requested?.edgeDigest??'')))return unavailable('requested-original-boundary-edge-pin-required');
+ const e=graph.readEdge(requested?.edgeId,index,requested?.edgeDigest),m=e?.row?.footway;
+ if(!e||!m||e.row.status!=='static-crossing-dependency-review-required'||!e.row.districtIds.includes(start)||!e.row.districtIds.includes(end)||start===end)return unavailable('requested-original-boundary-edge-unverified');
+ const path=m.fromDistrict===start?m.path:[...m.path].reverse();
+ if(district(path[0])!==start||district(path.at(-1))!==end)return unavailable('requested-original-boundary-edge-orientation-unverified');
+ return {status:'boundary-evidence-only',snapshot:{...index.pin},mode:'footway',edges:[{edgeId:e.id,edgeDigest:e.digest,fromDistrict:start,toDistrict:end,path,pin:e.pin}],gaps:[{districtId:start,from:null,to:path[0],kind:'origin-door-to-seam'},{districtId:end,from:path.at(-1),to:null,kind:'seam-to-destination-door'}],recommendationEligible:false,formalArrival:false,path:null};
+}
+export function compileCrossDistrictCandidate(world,{graph,index,from,to,ownerRead=null,directEdge=null,connectorMaxUnits=4096}){
+ if(!Number.isSafeInteger(connectorMaxUnits)||connectorMaxUnits<1||connectorMaxUnits>8192)return unavailable('invalid-connector-budget');
  if(!exactEndpoint(world,from)||!exactEndpoint(world,to)||from.kind==='seam'||to.kind==='seam')return unavailable('unverified-original-door-or-station');
- const start=district(from.point),end=district(to.point),chain=graph.chain(start,end,'footway',index);
+ const start=district(from.point),end=district(to.point),chain=directEdge?directBoundaryChain(graph,index,start,end,directEdge):graph.chain(start,end,'footway',index);
  if(chain.status!=='boundary-evidence-only')return chain;
  if(typeof ownerRead!=='function')return {...chain,reason:'original-route-owner-connection-missing'};
  // The cached boundary proofs must still match actual current static ground.
@@ -160,8 +169,8 @@ export function compileCrossDistrictCandidate(world,{graph,index,from,to,ownerRe
  for(let i=0;i<chain.gaps.length;i++){
   const gap=chain.gaps[i],a=gap.from?{kind:'seam',point:gap.from}:from,b=gap.to?{kind:'seam',point:gap.to}:to,shard=by.get(gap.districtId);
   const q={from:a,to:b,districtId:gap.districtId,sourceRevision:snapshot.sourceRevision,manifestDigest:snapshot.manifestDigest,geometryRevision:shard.geometryRevision,navRevision:shard.navRevision};
-  const evidence=ownerRead(structuredClone(q));
-  const verified=verifySameDistrictConnector(world,{from:a,to:b,districtId:gap.districtId,shard,snapshot,evidence});
+  let evidence;try{evidence=ownerRead(structuredClone(q));}catch{return {...chain,reason:'original-connector-owner-read-failed',failedGap:i,path:null};}
+  const verified=verifySameDistrictConnector(world,{from:a,to:b,districtId:gap.districtId,shard,snapshot,evidence,maxUnits:connectorMaxUnits});
   if(verified.status!=='static-same-district-connector')return {...chain,reason:verified.reason,failedGap:i,path:null};
   segments.push(verified.path);
   if(i<chain.edges.length)segments.push(chain.edges[i].path);
