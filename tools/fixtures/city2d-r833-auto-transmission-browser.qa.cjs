@@ -15,18 +15,31 @@ async function run(data){
  const ds=city.indexOf('function compactDrivingDashboard('),de=city.indexOf('const drivingDashboard=',ds);assert.ok(ds>0&&de>ds);const dashboardFn=city.slice(ds,de);
  const match=shell.match(/<div id="dashboard" hidden>.*?<\/div>/s);assert.ok(match);const dashboard=match[0].replace(' hidden>','>');
  const html='<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>'+css+'</style></head><body data-world63-owner-play><div class="frame"><main><section class="world" id="world"><canvas width="800" height="400"></canvas>'+dashboard+'</section><section id="play"></section></main></div><script type="module">import {streetInput,steerStreet,streetMotion,createStreetTransmission,transmissionPreference,saveTransmissionPreference} from "/steering.js"; const $=id=>document.getElementById(id),world63OwnerPlay=true,car=true,tell=m=>document.body.dataset.notice=m; '+dashboardFn+'; const view=compactDrivingDashboard({world:$( "world"),play:$( "play"),dashboard:$( "dashboard"),reverse:$( "reverse"),doc:document,media:matchMedia("(max-width:680px), (orientation:landscape) and (max-height:500px)")});view.driving(true);'+ui+';window.fixture={streetInput,steerStreet,streetMotion,createStreetTransmission,transmissionPreference,saveTransmissionPreference,mode:()=>transmissionMode};window.ready=true;</script></body></html>';
- const browser=await chromium.launch({executablePath:'/usr/bin/chromium',headless:true});
- const errors=[];let views=[];
+ // Real loopback HTTP server: avoid route interception on an invalid DNS host.
+ const http=require('node:http');
+ const requests=[];
+ const server=http.createServer((req,res)=>{
+  const path=new URL(req.url,'http://127.0.0.1').pathname;requests.push(path);
+  res.setHeader('Cache-Control','no-store');
+  res.setHeader('Content-Security-Policy',"default-src 'self' data: blob:; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'none'; font-src 'self' data:; img-src 'self' data: blob:; object-src 'none'; frame-src 'none'");
+  const body=path==='/'?html:path==='/steering.js'?st:path==='/city2d-highway.js'?motion:null;
+  if(body===null){res.writeHead(404,{'Content-Type':'text/plain'});return res.end('fixture missing')}
+  res.writeHead(200,{'Content-Type':path==='/'?'text/html; charset=utf-8':'application/javascript; charset=utf-8'});return res.end(body)
+ });
+ await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(0,'127.0.0.1',resolve)});
+ const base='http://127.0.0.1:'+server.address().port+'/';
+ let browser;const errors=[];let views=[];
  try{
+  browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',headless:true,args:['--no-proxy-server','--disable-background-networking']});
   const context=await browser.newContext();
   const page=await context.newPage();page.on('pageerror',e=>errors.push(String(e)));
-  await page.route('**/*',route=>{const p=new URL(route.request().url()).pathname;if(p==='/')return route.fulfill({contentType:'text/html',body:html});if(p==='/steering.js')return route.fulfill({contentType:'application/javascript',body:st});if(p==='/city2d-highway.js')return route.fulfill({contentType:'application/javascript',body:motion});return route.abort()});
+
   for(const [width,height] of [[390,844],[844,390],[1280,900]]){
-   await page.setViewportSize({width,height});await page.goto('http://xile-fixture.invalid/');await page.waitForFunction(()=>window.ready===true);
+   await page.setViewportSize({width,height});await page.goto(base,{waitUntil:'domcontentloaded',timeout:15000});await page.waitForFunction(()=>window.ready===true,{},{timeout:12000});
    const b=page.locator('#transmissionMode');assert.ok(await b.isVisible());const box=await b.boundingBox();assert.ok(box&&box.x>=0&&box.x+box.width<=width+1&&box.y>=0&&box.y+box.height<=height+1,JSON.stringify({width,height,box}));if(width===390||height===390)assert.ok(box.width>=44&&box.height>=44,JSON.stringify(box));
    assert.equal(await b.textContent(),'自动挡');assert.equal(await b.getAttribute('aria-pressed'),'true');
    await b.click();assert.equal(await b.textContent(),'手动挡');assert.equal(await b.getAttribute('aria-pressed'),'false');
-   await page.reload();await page.waitForFunction(()=>window.ready===true);assert.equal(await b.textContent(),'手动挡');
+   await page.reload({waitUntil:'domcontentloaded',timeout:15000});await page.waitForFunction(()=>window.ready===true,{},{timeout:12000});assert.equal(await b.textContent(),'手动挡');
    await b.click();assert.equal(await b.textContent(),'自动挡');
    views.push({width,height,button:box,visible:true,manualRetainedAcrossReload:true,autoSwitchBack:true});
   }
@@ -52,7 +65,7 @@ async function run(data){
    const noStorage=fixture.transmissionPreference({getItem(){throw Error('denied')}});check(noStorage==='auto','storage denial retains default auto');
    return {normalDirectionShifts:shifts,finalSpeed:speed,manualPreserved:true,dedicatedBrake:true,protectedOwnerDisabled:true,screenReverse:true,storageFailureDefault:true};
   });
-  assert.deepEqual(errors,[]);return { views,drive,actualBrowser:true,isolated:true,formalWrites:0 };
- }finally{await browser.close()}
+  assert.deepEqual(errors,[]);assert.ok(requests.includes('/')&&requests.includes('/steering.js')&&requests.includes('/city2d-highway.js'));return { views,drive,actualBrowser:true,isolated:true,loopback:true,formalWrites:0 };
+ }finally{if(browser)await browser.close();await new Promise(resolve=>server.close(resolve))}
 }
 let input='';process.stdin.setEncoding('utf8');process.stdin.on('data',d=>{input+=d;let i=input.indexOf('\n__XILE_OWNER_DONE__\n');if(i>=0){process.stdin.pause();run(JSON.parse(input.slice(0,i))).then(x=>{console.log(JSON.stringify(x));process.exit(0)},e=>{console.error(e);process.exit(1)})}});
