@@ -33,6 +33,7 @@ export function mountRegionalChoiceSection(root,{api,limit=25}={}){
    out.append(el('p','明确范围 '+r.regions+' 区：'+Object.entries(counts).map(([k,n])=>(stateName[k]??k)+' '+n).join('；')+'。'),
     el('p',base?.domain==='jobs'?'全范围最高已核工资：'+(r.highestWage==null?'未知':r.highestWage+' 联邦币（原报价周期）')+'；已核候选子集已见最高：'+(r.knownAvailableSubsetMaxWage==null?'未知':r.knownAvailableSubsetMaxWage+' 联邦币（原报价周期）')+'（不代表全范围最高）':'全范围最低已核总价：'+(r.lowestTotalCost==null?'未知':r.lowestTotalCost+' 联邦币')+'；已核可用候选子集已见最低：'+(r.knownAvailableSubsetMin==null?'未知':r.knownAvailableSubsetMin+' 联邦币')+'（不代表全范围最低）'),
     el('p','当前匹配 '+r.matched+' 项；硬条件未核 '+r.uncertainFilterCount+'，'+(r.searchLimited?'候选预算截断':'未截断')+'。'));
+   if(r.scopeReason&&Object.hasOwn(reasonLabels,r.scopeReason))out.append(el('p',reasonLabels[r.scopeReason],{role:'status'}));
    if(r.routeCoverage){const q=r.routeCoverage;out.append(el('p','路线证据：当前已核 '+q.currentVerified+'；仅静态 '+q.staticOnly+'；仅两端站点 '+q.stationAccessOnly+'；未核 '+q.unverified+'；无原路线字段 '+q.missing+'；路线不适用 '+q.notApplicable+'。'));if(r.noCurrentRoute)out.append(el('p','当前无同时已核路线及原业务的候选；可主动改变路线筛选，不替换原起点。',{role:'status'}))}
    if(r.regionCoverage.length)out.append(button(showCoverage?'收起逐区状态':'显示全部逐区状态','multi-coverage',()=>{showCoverage=!showCoverage;render()}));
    if(showCoverage){const ul=el('ul');for(const x of r.regionCoverage)ul.append(el('li',x.name+'（'+x.regionId+'）：'+(stateName[x.status]??x.status)+'；来源候选 '+(x.candidateCount??'未知')+'；已读 '+x.loadedCount+(x.reason?'；'+(reasonLabels[x.reason]??x.reason):'')));out.append(ul)}
@@ -44,6 +45,7 @@ export function mountRegionalChoiceSection(root,{api,limit=25}={}){
     if(o.reason)card.append(el('p',reasonLabels[o.reason]??o.reason));
     if(o.routeProof?.kind==='same-district-graph')card.append(el('p','原图静态 '+o.routeProof.hopCount+' 段，跨街块 '+o.routeProof.crossBlockHops+'；非实际行进。'));
     if(o.stationSource)card.append(el('p','原线路：'+o.stationSource.lineName+' · 原站标记（非乘车站台） '+o.stationSource.originStationName+' → '+o.stationSource.destinationStationName+'；原运营、票价、座位、乘车及到场未知'));
+    if(o.source==='original-native-market-single-portion-v1'&&Array.isArray(o.orderLines))for(const l of o.orderLines)card.append(el('p',l.name+' · '+l.specificationLabel+' × '+l.quantity+'；'+(l.stockAtLeastOne===true?'至少一份已核（总库存未知）':'库存未知')));
     for(const [k,[name]] of Object.entries(choiceDomains[base.domain].metrics))card.append(el('p',name+'：'+(o.metrics[k]??'未知')));
     if(Array.isArray(o.reasons))for(const reason of o.reasons)card.append(el('small',(choiceDomains[base.domain].metrics[reason.metric]?.[0]??reason.metric)+' 权重 '+reason.weight+'；贡献 '+(reason.contribution==null?'未知':reason.contribution.toFixed(2))));
     card.append(button('自主选择此原区候选','multi-select-'+o.id,()=>{picked=o;verified=null;message='本人选择原区 '+o.regionId+'；仍需原区复核';render()}));grid.append(card)
@@ -53,7 +55,7 @@ export function mountRegionalChoiceSection(root,{api,limit=25}={}){
   const detail=el('section',null,{'aria-label':'原区重新核验'});
   if(picked){
    detail.append(el('p','本人所选：'+picked.regionName+' · '+picked.label),button('重新核验此原区','multi-verify',verify,picked.availability!=='available'));
-   if(verified)detail.append(el('p','原区 '+verified.ownerInput.scope.regionId+' 已复核当前候选；仍需本人经同一原业务确认。此处不提交任何交易。'));
+   if(verified)detail.append(el('p','原区 '+verified.ownerInput.scope.regionId+' 已复核当前候选；'+(verified.confirmationPolicy==='review-only'?'只读审阅，须本人返回同一原业务，通用确认未接入。':'仍需本人经同一原业务确认。')+'此处不提交任何交易。'));
   }
   root.replaceChildren(el('h3','跨市／州／全国范围比较'),el('p','沿用上方本人查询、硬条件与权重。当前明确范围：'+selectedText),controls,list,search,status,out,detail);
   if(focus)for(const x of root.querySelectorAll('[data-choice-focus]'))if(x.dataset.choiceFocus===focus&&!x.disabled){x.focus({preventScroll:true});break}
