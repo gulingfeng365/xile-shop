@@ -33,9 +33,9 @@ function showOpeningJob(doc,node,r,p,ext){
     a?.source!=='world63-pop-index-v1'||a.modelOnly!==true||a.actualAssignment!==false||
     a.ordinal!==p.ordinal||a.district!==p.baselineDistrict||q.status!=='model-employed'||
     a.sector!==q.sector||a.role!==q.role||a.title!==q.roleTitle||!nat(a.post)||!a.post||
-    ![a.title,a.duty,a.unit].every(v=>typeof v==='string'&&v.trim()&&v.length<96))return;
+    ![a.title,a.positionTitle??a.title,a.duty,a.unit].every(v=>typeof v==='string'&&v.trim()&&v.length<96))return;
  add(doc,node,'p','开局模型单位 · '+a.unit+' · 第 '+text(a.post)+' 个在编岗位');
- add(doc,node,'p','岗位任务 · '+a.duty);
+ add(doc,node,'p','岗位任务 · '+(a.positionTitle??a.title)+' · '+a.duty);
  add(doc,node,'small','这里只显示开局分配。当前工作、出勤和工资以正式记录为准。');
 }
 function validFormal(r){
@@ -190,7 +190,8 @@ export function mountFormalPopulationPanel(host,{guard=()=>true,endpoint='/api/w
    if(!validNumber(r,n)){lookup.textContent='人口编号暂不可核验。';return}
    const p=r.resident,ext=validAppendResident(r,n);lookup.replaceChildren();add(doc,lookup,'h4',(admitted(p)||ext?.formalRangeAdmitted?'正式准入生成NPC · ':'生成基础人口 · ')+p.ordinal);
    add(doc,lookup,'p','稳定身份引用：'+p.populationReference);add(doc,lookup,'p','基准地区：'+p.baselineDistrict);
-   add(doc,lookup,'p','初始模型职业：'+(p.initialOccupation.roleTitle??'未分类'));
+   if(!p.materialized&&!ext?.materialized&&!p.current?.occupation&&r.adultQualification?.adult!==false)
+    add(doc,lookup,'p','初始模型职业：'+(p.initialOccupation.roleTitle??'未分类'));
    showOpeningJob(doc,lookup,r,p,ext);
    add(doc,lookup,'p','模型家庭：'+p.household.modelSize+'人；本人位置 '+(p.household.position+1)+'。正式亲缘、实际住址和权属尚未核证。');
    if(admitted(p)){

@@ -1,6 +1,7 @@
 // Internal assembly only. The host supplies pinned source modules and
 // independent domain owners. There is deliberately no HTTP or cron entry.
 import {createNationalScheduler,nationalSchedulerAuthority,readSchedulerClock} from './world63-national-scheduler.mjs';
+import {createNationalWorkDispatch,nationalWorkDispatchAuthority} from './world63-national-work-dispatch.mjs';
 import {createNationalWorkIntents,nationalWorkIntentAuthority} from './world63-national-work-intents.mjs';
 
 export const nationalAssemblyAuthority=Symbol('compose verified national work owners');
@@ -26,5 +27,9 @@ export function assembleNationalWork(env,modules,options,authority){
   .every(k=>typeof m[k]==='function')?modules.regional.createFormalRegionalSweepProvider({
    ...m,readProcessedClock:readSchedulerClock,now:options.now??Date.now
   }):null;
- return Object.freeze({scheduler,work,regional});
+ // Independent explicit opt-in. There is no fallback from a missing
+ // approval reader or owner to a planner, synthetic role or generic write.
+ const dispatch=options.attendanceOwners?.enabled===true?
+  createNationalWorkDispatch(env,scheduler,options.attendanceOwners,nationalWorkDispatchAuthority):null;
+ return Object.freeze({scheduler,work,regional,dispatch});
 }

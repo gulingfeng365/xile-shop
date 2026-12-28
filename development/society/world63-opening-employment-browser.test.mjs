@@ -50,7 +50,7 @@ test('signed population panel shows occupied opening slots before any hiring and
   await page.getByLabel('人口编号',{exact:true}).fill('1');
   await page.getByText('查询编号',{exact:true}).click();
   await page.getByText(/开局模型单位/).waitFor({timeout:5000});
-  assert.match(await page.locator('main').innerText(),/岗位任务/);
+  assert.match(await page.locator('main').innerText(),/岗位任务 · 窗口办事员/);
   await page.getByLabel('按地区查询人口').selectOption({index:1});
   await page.getByText('本区开局就业模型').waitFor({timeout:5000});
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);

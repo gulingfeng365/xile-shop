@@ -91,9 +91,10 @@ export function openingOccupationSlot(ordinal){
   if(!site)return null;
   let role=0;
   for(const n of allocRole(workers)){if(rank<n)break;rank-=n;role++}
-  const {title,duty}=jobAt(site.firm,role);
+  const {title:positionTitle,duty}=jobAt(site.firm,role);
+  const {title}=industries[sector].jobs[role];
   return {source:populationIndexVersion,modelOnly:true,actualAssignment:false,ordinal,district:d.id,sector,role,
-   title,duty,unit:site.firm.name,unitId:site.firm.id,post:site.seat+1};
+   title,positionTitle,duty,unit:site.firm.name,unitId:site.firm.id,post:site.seat+1};
  }
  return null;
 }
