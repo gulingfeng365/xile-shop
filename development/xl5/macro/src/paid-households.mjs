@@ -10,7 +10,7 @@ import source from '../fixtures/poland.json' with {type:'json'};
 
 const pensionReference=cents(source.householdSurvey.averageSpendPerPersonMonthly);
 const needReference=referencePay(minimum).net;
-const scale=(size,young)=>10+5*(size-1)-2*young;
+export const scale=(size,young)=>10+5*(size-1)-2*young;
 
 // Cent-exact allocation with a running remainder. It pays only the
 // available envelope. A zero denominator cannot absorb a positive amount.
@@ -32,7 +32,8 @@ export function portions(amount,total){
 export function distribution(values){
   const m=values.length;
   check(m>0,'missing income');
-  values.sort();
+  if(Array.isArray(values))values.sort((a,b)=>a-b);
+  else values.sort();
   const median=values[Math.ceil(m/2)-1];
   let low=0,high=0,sum=0,numerator=0,below=0;
   for(let i=0;i<m;i++){

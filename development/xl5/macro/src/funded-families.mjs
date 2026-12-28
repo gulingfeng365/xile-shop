@@ -70,13 +70,13 @@ export function planPurchases(data,prices,opening,prior=null){
     const rows=cities.map(id=>({id,homes:0,people:0,opening:0,income:0,food:0,bills:0,paidBills:0,paid:0,
       shortHomes:0,shortFoodHomes:0,shortAmount:0,emptyBeforePay:0,emptyAfterPay:0,draws:0,closing:0}));
     const q=exposure(data,flow,prices,{carried:start,withSurplus:false,
-      inspect(i,cash,net,pension,benefit,food,bill){
+      inspect(i,cash,net,pension,benefit,food,bill,rent){
         const r=rows[homes.city[i]],a=beforePay(cash,bill,homes.size[i]-homes.kids[i]);
         const basic=first.take(a.essential),extra=extras.take(a.optional),paid=basic+extra;
         const income=net+pension+benefit,remaining=cash-paid,closing=remaining+income;
         check(basic<=a.essential&&extra<=a.optional&&remaining>=0&&Number.isSafeInteger(closing),
           'overdrawn pre-pay household');
-        if(inspectPaid)inspectPaid(i,cash,paid,net,pension,benefit,closing);
+        if(inspectPaid)inspectPaid(i,cash,paid,net,pension,benefit,closing,bill,rent);
         result[i]=closing;
         r.homes++;r.people+=homes.size[i];r.opening+=cash;r.income+=income;
         r.food+=food;r.bills+=bill;r.paidBills+=basic;r.paid+=paid;

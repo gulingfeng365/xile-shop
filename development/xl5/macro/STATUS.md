@@ -383,3 +383,9 @@ CITY_NATIONAL=1 node fixtures/payroll-continuity.mjs "$LIFE_REPO" "$MONTH1" "$MO
 接续 032d0ab2。站长隔离页接续经营情景，12、60、120 月视图均可查。年度核算可浏览 2026–2035 年全国、12 州、63 市及 296 区，逐级比对 3,720 行。展示三种资本订单方案的付款来源和未成交金额，家庭收支按原银行 90 天回执分别展示个人实收和轮休。未把市场价 GDP 与增加值混用，逐人信息未交给浏览器。[接入说明及截图](INTEGRATION.md#站长统计局的隔离比较)。
 
 首次本地驱动指向 CommonJS，2 个页面用例未启动。按 REPLAY.md 改回 Playwright ES 模块后，R849 与 R850 df9f7d64 两份临时组合各执行 CITY_NATIONAL=1 node --test --test-isolation=none test/{page,service,posted-quarter}.test.mjs，分别 12/12。真实 Chromium 分别 1280、390、320 像素，无越宽、额外写入或跳过，验证撤权、读取失败、无数据及关停回退。尚未接正式统计入口。下一步核对三个月家庭收入和按市租金压力。
+
+## P0-PLN · 90 天家庭分布与全租房压力 · 18:38 UTC
+
+接续 11a2abe7。[压力、低余额和分城数据](evidence/housing-quarter.md)。重算 13,227,834 户三个月预算，原银行逐人摘要和三个月家庭账完全一致。按 2,500 万人权重和季度累计家庭等价收入，基尼 0.237660、S80/S20 为 3.68。季末个人不足 100 的 8,763 人均为当月无薪且有其他成人同住者。基本开销无总缺口。若全部按市场租住且替换可选支出，季末有 452,887 户缺 614,799,032.20 联邦币。不是实际欠租统计。
+
+CITY_NATIONAL=1 node fixtures/housing-quarter.mjs "$LIFE_REPO" "$MONTH1" "$MONTH2" "$MONTH3"。首次本机只读 Git 调用受限，获准重跑完成。小样本反例暴露普通数组的默认字典序问题，改为按数值排序，全国浮点数组路径不变。node --test --test-isolation=none test/{housing-quarter,posted-quarter,funded-families,paid-households,pay-account,household-cash}.test.mjs 为 17/17。复查 #29、#32、#1433、#1440。其他组披露 R850 正式预算与义务表缺失，本组严禁用模型补正式工资证明。下一步用波兰公开居住方式按人分层做敏感性分析。
