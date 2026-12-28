@@ -1,5 +1,5 @@
 import {readPublicClock,clockAnchorAccepted} from './city2d-world-calendar.js';
-import {findFootPath,roadsideWalkingPath} from './city2d-journey-guide.js';
+import {findFootPath,roadsideWalkingPath} from './city2d-journey-guide.js?v=obliqueCross1340';
 import {budgetExpired} from './city2d-path-budget.js';
 // Cosmetic road phase only. The authoritative published sample never
 // substitutes for the server's persisted world or any business time.

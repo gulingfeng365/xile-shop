@@ -352,8 +352,9 @@ export function roadsideWalkingPath(from,target,{roadPlace,edgePassable,keepOnSi
 // an unmarked lane just because a parked/moving actor masks that crossing.
 export function localMarkedCrossing(from,target,{roadPlace,groundPassable,edgePassable}){
  const dx=target[0]-from[0],dy=target[1]-from[1],span=Math.hypot(dx,dy);
- if(!Number.isFinite(span)||span<96||span>420||roadPlace(...from)!=null||
-  Math.min(Math.abs(dx),Math.abs(dy))>Math.max(Math.abs(dx),Math.abs(dy))*.22)return null;
+ if(!Number.isFinite(span)||span<96||span>420||roadPlace(...from)!=null)return null;
+ const oblique=Math.min(Math.abs(dx),Math.abs(dy))>Math.max(Math.abs(dx),Math.abs(dy))*.22;
+ if(oblique&&roadPlace(...target)!=null)return null;
  const measure=path=>{
   let road=0,zebra=0,a=from;
   for(const b of path){
@@ -372,6 +373,52 @@ export function localMarkedCrossing(from,target,{roadPlace,groundPassable,edgePa
   return m.zebra>=Math.max(24,direct*.65)&&m.road+12<direct
  };
  const clear=(path,edge)=>path.every((p,i)=>edge(...(i?path[i-1]:from),...p));
+ // A diagonal destination on the opposite pavement previously skipped this
+ // entire marked-crossing guard (and could fall through to an unmarked road).
+ // Try both physical axes, but only in the bounded local crossing envelope.
+ // A candidate must have dry approach and exit along the two pavements,
+ // a continuous surveyed zebra, and the same swept static/dynamic checks.
+ if(oblique){
+  const choices=[];
+  for(const horizontal of [Math.abs(dx)>=Math.abs(dy),Math.abs(dx)<Math.abs(dy)]){
+   const side=horizontal?1:0,axis=1-side;
+   const low=Math.min(from[side],target[side]),high=Math.max(from[side],target[side]);
+   const midpoint=(from[axis]+target[axis])/2;
+   // Sample the actual paint bands, group adjacent samples, and test the
+   // centre before edges. Never let repeated samples of one band exhaust
+   // every candidate before another open crossing is considered.
+   let band=[];
+   const flush=()=>{
+    if(!band.length)return;
+    const middle=band[Math.floor(band.length/2)];
+    for(const value of new Set([middle,band[0],band.at(-1)])){
+     const entry=[...from],exit=[...target];entry[side]=exit[side]=value;
+     choices.push({entry,exit,score:Math.abs(value-from[side])+Math.abs(value-target[side])+Math.abs(dx)+Math.abs(dy)});
+    }
+    band=[];
+   };
+   const sideOffset=96;
+   for(let value=low-sideOffset;value<=high+sideOffset;value+=4){
+    const p=horizontal?[midpoint,value]:[value,midpoint];
+    if(roadPlace(...p)==='zebra')band.push(value);else flush();
+   }flush();
+  }
+  choices.sort((a,b)=>a.score-b.score);
+  let known=false;
+  for(const {entry,exit} of choices.slice(0,24)){
+   if(roadPlace(...entry)!=null||roadPlace(...exit)!=null)continue;
+   const path=[entry,exit,target].filter((p,i,a)=>p[0]!== (i?a[i-1][0]:from[0])||p[1]!== (i?a[i-1][1]:from[1]));
+   const m=measure(path);
+   // Refuse a path that merely touches stripes while cutting traffic on
+   // another leg. Small curb classification margins only (same policy as
+   // the ordinary roadside marked-crossing branch).
+   if(m.zebra<Math.max(24,direct*.65)||m.road>Math.min(12,m.zebra*.08))continue;
+   if(!clear(path,groundPassable))continue;
+   known=true;
+   if(clear(path,edgePassable))return {path,waiting:false};
+  }
+  return known?{path:null,waiting:true}:null;
+ }
  const horizontal=Math.abs(dx)>=Math.abs(dy),dir=Math.sign(horizontal?dx:dy);
  let proved=false;
  // A two-unit curb-side shift can clear a fixed planter/stone without
