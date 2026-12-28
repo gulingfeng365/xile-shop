@@ -1,0 +1,92 @@
+// Private read-only projection. Only the original owner's authorized adapter
+// may supply a scope-bound snapshot; a recommendation is never a transaction.
+export const choiceReadAuthority = Symbol('xl-choice-01 owner read only');
+const domains = Object.freeze({
+  shopping: {totalCost:'min', metres:'min', deliveryMs:'min', quality:'max'},
+  jobs: {wage:'max', netIncome:'max', workMs:'min', commuteMs:'min'},
+  housing: {totalCost:'min', areaM2:'max', metres:'min'},
+  transport: {durationMs:'min', totalCost:'min', transfers:'min', walkingMetres:'min'}
+});
+const key = x => typeof x === 'string' && x.trim()===x && x.length>0 && x.length<=180;
+const nat = x => Number.isSafeInteger(x)&&x>=0;
+const states = ['available','unavailable','unknown'];
+const validScope = s => key(s?.epochId)&&nat(s.worldVersion)&&nat(s.worldMs)&&key(s.regionId);
+const same = (a,b) => ['epochId','worldVersion','worldMs','regionId'].every(k=>a?.[k]===b?.[k]);
+const deny = code => ({ok:false,code,options:[],authorizesWrite:false});
+const cmp = (a,b)=>a<b?-1:a>b?1:0;
+function normalized(row,domain,scope) {
+  if(!key(row?.id)||!key(row.version)||!key(row.source)||!key(row.label)||!states.includes(row.availability)||
+    !same(row.scope,scope)||!nat(row.updatedAt)||row.updatedAt>scope.worldMs||
+    !(row.expiresAt===null||nat(row.expiresAt)&&row.expiresAt>row.updatedAt)) return null;
+  const metrics = {};
+  for(const k of Object.keys(domains[domain])) {
+    const v=row.metrics?.[k];
+    if(v!=null&&!nat(v)) return null;
+    metrics[k]=v??null;
+  }
+  const state=row.expiresAt===null||row.expiresAt<=scope.worldMs?'unknown':row.availability;
+  return {id:row.id,version:row.version,source:row.source,label:row.label,availability:state,
+    reason:state!==row.availability?'expired-or-unbounded':key(row.reason)?row.reason:null,
+    updatedAt:row.updatedAt,expiresAt:row.expiresAt,metrics};
+}
+function rank(rows,fields,preferences) {
+  const ranges=Object.fromEntries(Object.keys(preferences).map(k=>{
+    let min=Infinity,max=-Infinity;
+    for(const r of rows){const v=r.metrics[k];if(r.availability==='available'&&v!==null){min=Math.min(min,v);max=Math.max(max,v)}}
+    return [k,{min,max}];
+  }));
+  return rows.map(r=>{
+    const reasons=[];let score=0,missing=0;
+    for(const [k,w] of Object.entries(preferences)){
+      if(!w)continue;
+      const v=r.metrics[k],{min,max}=ranges[k];
+      if(v===null){missing++;reasons.push({metric:k,value:null,weight:w,contribution:null});continue}
+      const contribution=max===min||!Number.isFinite(min)?0:w*(fields[k]==='min'?(max-v)/(max-min):(v-min)/(max-min));
+      score+=contribution; reasons.push({metric:k,value:v,weight:w,contribution});
+    }
+    return {...r,score:missing||r.availability!=='available'?null:score,reasons};
+  }).sort((a,b)=>(a.availability!=='available')-(b.availability!=='available')||
+    (a.score===null)-(b.score===null)||(b.score??0)-(a.score??0)||cmp(a.id,b.id));
+}
+const hash = async v => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(v)))),b=>b.toString(16).padStart(2,'0')).join('');
+// The source must return the complete selected scope (or honestly incomplete).
+// Cap prevents an unbounded scan; caller must use original indexed source.
+export function createChoiceReader({readSnapshot,readCurrentOption},authority) {
+ if(authority!==choiceReadAuthority||typeof readSnapshot!=='function'||typeof readCurrentOption!=='function') throw Error('authorized choice sources required');
+ return Object.freeze({
+  async search({domain,scope,query,preferences={},filters={},mode='recommended',limit=25,cursor=null}={},auth){
+   if(auth!==authority||!Object.hasOwn(domains,domain??'')||!validScope(scope)||!key(query)||!['recommended','self'].includes(mode)||!nat(limit)||limit<1||limit>100)return deny('invalid-scope');
+   const metrics=domains[domain];
+   if(!preferences||!filters||Object.entries(preferences).some(([k,v])=>!Object.hasOwn(metrics,k)||!nat(v)||v>100)||
+      Object.entries(filters).some(([k,v])=>!Object.hasOwn(metrics,k)||!nat(v))) return deny('invalid-preferences');
+   try{
+    const snapshot=await readSnapshot({domain,scope,query});
+    if(snapshot?.authorized!==true||!same(snapshot.scope,scope)||snapshot.query!==query||!key(snapshot.version)||!Array.isArray(snapshot.options)||snapshot.options.length>4096)return deny('source-snapshot-unverified');
+    const rows=snapshot.options.map(r=>normalized(r,domain,scope));
+    if(rows.some(r=>!r)||new Set(rows.map(r=>r.id)).size!==rows.length)return deny('malformed-or-duplicate-option');
+    const filtered=rows.filter(r=>Object.entries(filters).every(([k,v])=>r.metrics[k]!==null&&(metrics[k]==='min'?r.metrics[k]<=v:r.metrics[k]>=v)));
+    const weights=Object.keys(preferences).length?Object.fromEntries(Object.entries(preferences).sort()):domain==='shopping'?{totalCost:1}:{[Object.keys(metrics)[0]]:1};
+    const sorted=mode==='recommended'?rank(filtered,metrics,weights):filtered.sort((a,b)=>cmp(a.id,b.id));
+    const stamp=await hash([domain,scope,query,snapshot.version,snapshot.complete===true,weights,Object.entries(filters).sort(),mode,sorted]);
+    const offset=cursor===null?0:cursor?.stamp===stamp&&nat(cursor.offset)&&cursor.offset<sorted.length?cursor.offset:null;
+    if(offset===null)return deny('cursor-stale');
+    const next=offset+limit;
+    const eligible=filtered.filter(r=>r.availability==='available');
+    const costs=eligible.map(r=>r.metrics.totalCost);
+    const lowestTotalCost=snapshot.complete===true&&costs.length&&costs.every(nat)&&!filtered.some(r=>r.availability==='unknown')?Math.min(...costs):null;
+    return {ok:true,scope,query,mode,complete:snapshot.complete===true,matched:sorted.length,lowestTotalCost,
+       options:sorted.slice(offset,next),nextCursor:next<sorted.length?{stamp,offset:next}:null,authorizesWrite:false};
+   }catch{return deny('source-unavailable')}
+  },
+  async validateSelection({domain,scope,id,version,query}={},auth){
+   if(auth!==authority||!Object.hasOwn(domains,domain??'')||!validScope(scope)||!key(id)||!key(version)||!key(query))return deny('invalid-selection');
+   try{
+    const result=await readCurrentOption({domain,scope,id,query});
+    const row=result?.authorized===true?normalized(result.option,domain,scope):null;
+    if(!row||row.id!==id)return deny('selection-unverified');
+    if(row.version!==version||row.availability!=='available')return {ok:false,code:'selection-changed',option:row,authorizesWrite:false};
+    return {ok:true,option:row,requiresOriginalOwnerConfirmation:true,authorizesWrite:false};
+   }catch{return deny('source-unavailable')}
+  }
+ });
+}
