@@ -93,5 +93,15 @@
     ]
   ],
   "originalNative": "2/2 R838 actual public-map ESM; 79/80 unchanged on R850, only civic feeder ride module differs, no claim old native freshly rerun",
-  "notes": "Independent R850 source and actual read-only packed candidate splits #1349 from other six #1419 traffic PRs. No production deploy or data write. Current V8 cases use exact original/candidate carContactAt and source SAT function on synthetic rectangles, not new full native map or website acceptance. No signatures or geometry altered; user authorized 9 previous PRs only."
+  "notes": "Independent R850 source and actual read-only packed candidate splits #1349 from other six #1419 traffic PRs. No production deploy or data write. Current V8 cases use exact original/candidate carContactAt and source SAT function on synthetic rectangles, not new full native map or website acceptance. No signatures or geometry altered; user authorized 9 previous PRs only.",
+  "nativeNodeReplay": {
+    "node": "v24.24.0",
+    "testedGit": "694f9f89f77af3682b64f9cc500e993f765850f7",
+    "exit": 0,
+    "cases": 10,
+    "source": "actual Git code",
+    "syntheticRectangles": true,
+    "notBrowser": true,
+    "productionWrites": 0
+  }
 }
