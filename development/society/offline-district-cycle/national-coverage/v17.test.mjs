@@ -1,0 +1,43 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+const file=name=>readFileSync(new URL(name,import.meta.url),'utf8');
+const json=name=>JSON.parse(file(name));
+function days(v=17){
+ const [header,...lines]=file('v'+v+'-days1-30.csv').trimEnd().split('\n');
+ const keys=header.split(',');
+ assert.equal(keys.length,107);
+ assert.equal(lines.length,30);
+ return lines.map(line=>{
+  const row=line.split(',');
+  assert.equal(row.length,keys.length);
+  return Object.fromEntries(keys.map((key,i)=>[key,!i||key.includes('摘要')?row[i]:Number(row[i])]));
+ });
+}
+test('every v17 close agrees with the original 104 economic and attendance columns',()=>{
+ const previous=days(16),monthly=json('v17-month-30.json');
+ let prior='',deductions=0,earned=0,short=0;
+ const hashes=new Set();
+ for(const [i,r] of days().entries()){
+  assert.equal(r.日序,i+1);
+  assert.equal(r.核账规则,'c38-local-day-v17');
+  assert.equal(r.前日区存档摘要,prior);
+  assert.match(r.当日区存档摘要,/^[0-9a-f]{64}$/);
+  prior=r.当日区存档摘要;hashes.add(prior);
+  assert.notEqual(prior,previous[i].当日区存档摘要);
+  for(const key of Object.keys(r))if(!key.includes('摘要')&&key!=='核账规则')
+   assert.equal(r[key],previous[i][key],key+' day '+r.日序);
+  assert.equal(r.当日核验区数,296);assert.equal(r.期初逐户比对区数,296);
+  assert.equal(r.家庭期末余额,r.家庭期初余额+r.工资-r.缴费+r.养老金+r.收入补助+r.居民返还-r.家庭净消费);
+  assert.equal(r.有餐人数,25000000);assert.equal(r.零餐人数,0);
+  assert.equal(r.缺餐份,r.买不起份+r.缺货份);
+  deductions+=r.缴费;earned+=r.工资;short+=r.缺餐份;
+ }
+ assert.equal(hashes.size,30);
+ assert.equal(monthly.headsSha256,prior);
+ assert.equal(monthly.previousHeadsSha256,days()[28].当日区存档摘要);
+ assert.equal(earned,monthly.flows.earned);assert.equal(deductions,monthly.flows.contributions);
+ assert.equal(short,5721499);
+ const old=json('v16-month-30.json');
+ for(const key of ['flows','coverage','national','urban','rural'])assert.deepEqual(monthly[key],old[key]);
+});
