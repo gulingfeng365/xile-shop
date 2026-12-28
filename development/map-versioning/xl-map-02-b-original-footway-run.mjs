@@ -131,3 +131,7 @@ export function compactOriginalFootwayNationalSummary(summary,rows){
  const {districts,...top}=summary;
  return {...top,scope:summary.scope+'-durable',sourceSummaryDigest:hash(summary),actualObservedAxisSides:sideAxis,pathSampleTotals:samples,observedStaticDistanceRangeMetres:distances.length?[Math.min(...distances),Math.max(...distances)]:null,districtColumns:['districtId','stateId','cityId','tileKey','sourceSampleDigest','districtReviewDigest','status','candidateRuns','queryAttempts','proofDigest','originalDoorId','axis','side','requestedRun','originalTargetPoint','staticDistanceMetres','sourceSamples'],districts:dRows};
 }
+
+// Reused by independent longitudinal native-run source evidence; these are
+// the original source coordinate helpers, not new public map records.
+export {worldPoint as originalFootwayWorldPoint,local as originalFootwayLocalPoint,sourceSide as originalNativeRoadSide,clearSameSide as originalClearSameSide};
