@@ -48,7 +48,7 @@ export function collectOriginalBoundaryDoorSources({index,registry,registryPin}=
  }
  return {scope:'original-A-public-source-pages-only',registryPin,districtPins:[...districtPins.values()],unavailableDistricts:[...new Set(unavailableDistricts)],publicEntranceRefs:ids.size,unknownEntranceRecords:unknown,homes,destinations,formalCompleteness:false};
 }
-function routeRecord(registry,registryPin,id,expectedRecordDigest){
+export function readOriginalRoadRecordPin(registry,registryPin,id,expectedRecordDigest){
  const raw=roadById.get(id),r=raw&&registry.readObject({...registryPin,id,kind:'road-segment',...(expectedRecordDigest?{expectedRecordDigest}:{})});
  if(r?.status!=='source-record'||r.geometry?.type!=='LineString'||r.geometry.frame!=='XL-KM-SE-1'||!r.claims.some(c=>c.owner==='original-road-catalogue')||!eq(r.geometry.coordinates,raw))return null;
  return {id:r.id,recordDigest:r.recordDigest,geometryRevision:r.geometryRevision,sourceClaims:r.claims.map(c=>({owner:c.owner,sourceCommit:c.sourceCommit})),sourcePathDigest:hash(raw)};
@@ -87,7 +87,7 @@ export function createCrossDistrictCommuteProof(world,{graph,index,registry,regi
  const sourcePin={...index.pin};
  function current(q){try{const p=readCurrentPins();return q?.expectedBaseDigest===expectedBaseDigest&&q.registryDigest===registryPin.registryDigest&&p.baseDigest===expectedBaseDigest&&p.registryPin.registryDigest===registryPin.registryDigest&&eq(p.index.pin,sourcePin)?p:null}catch{return null}}
  function edgeSource(edgeId,edgeDigest){
-  const edge=graph.readEdge(edgeId,index,edgeDigest??null),row=edge?.row?.footway,road=row&&routeRecord(registry,registryPin,row.routeId);
+  const edge=graph.readEdge(edgeId,index,edgeDigest??null),row=edge?.row?.footway,road=row&&readOriginalRoadRecordPin(registry,registryPin,row.routeId);
   if(!edge||!row||!road)return null;
   const districtPagePins=edge.row.districtIds.map(d=>registry.readDistrictPin({...registryPin,districtId:d}));if(districtPagePins.some(x=>!x))return null;
   return {edge,road,districtPagePins:districtPagePins.map(p=>({districtId:p.districtId,districtDigest:p.districtDigest}))};

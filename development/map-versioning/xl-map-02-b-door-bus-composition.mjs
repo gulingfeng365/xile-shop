@@ -52,14 +52,19 @@ export function localBusDoorSourceCatalogue(rows,{sourceRevision,sourceCommit=so
  return {owner:'B-local-bus-source',scope:'existing-original-local-bus-endpoint-markers-and-doors',sourceCommit,sourceRevision,records:[...records.values()]};
 }
 function sweep(a,b,visit){const n=Math.max(1,Math.ceil(dist(a,b)));for(let i=0;i<=n;i++)if(!visit(a.map((v,k)=>v+(b[k]-v)*i/n)))return false;return true;}
-function walk(world,station,door,cityId,maxNodes){
+function walk(world,station,door,cityId,maxNodes,allowAdjacent=false){
+ const stationTile=world.at(...station.point),doorTile=world.at(...door.point),keys=new Set([station.tileKey]);
+ if(doorTile?.key!==stationTile?.key){if(!allowAdjacent||!stationTile||!doorTile||!(Math.abs(stationTile.x-doorTile.x)===width&&stationTile.y===doorTile.y||stationTile.x===doorTile.x&&[560,720,880].includes(Math.abs(stationTile.y-doorTile.y))))return null;keys.add(doorTile.key);}
  const candidates=existingStationFootways(world,station,cityId,door.point).sort((a,b)=>Number(a.roadSamples>0)-Number(b.roadSamples>0)||dist(a.point,door.point)-dist(b.point,door.point));
- const seen=new Set();let attempts=0;
+ const seen=new Set(),groundCache=new Map(),costCache=new Map();let attempts=0;
+ // Same original source map and door only: reuse the exact static geometric
+ // point checks across multiple real apron searches, not a route or permission.
+ const passable=(x,y)=>{const k=x+','+y;if(groundCache.has(k))return groundCache.get(k);const t=world.at(x,y),ok=!!(t&&keys.has(t.key)&&district([x,y])===door.districtId&&!blocker('street',x,y,world,true)&&pedestrianRoadPlace(t,x,y)!=='road');if(groundCache.size>=50000)groundCache.clear();groundCache.set(k,ok);return ok;};
  for(const a of candidates){
   const key=a.point.map(v=>Math.round(v/12)).join(',');if(seen.has(key))continue;seen.add(key);if(attempts++>=8)break;
-  const passable=(x,y)=>{const t=world.at(x,y);return t?.key===station.tileKey&&district([x,y])===door.districtId&&!blocker('street',x,y,world,true)&&pedestrianRoadPlace(t,x,y)!=='road'};
   if(!passable(...door.point)||!passable(...a.point))continue;
-  const path=findFootPath(door.point,a.point,{width:world.w,cell:8,maxNodes,passable,edgePassable:(x,y,u,v)=>sweep([x,y],[u,v],p=>passable(...p)),costAt:(x,y)=>pedestrianWalkingPenalty(world.at(x,y),x,y)});
+  const costAt=(x,y)=>{const k=x+','+y;if(!costCache.has(k)){if(costCache.size>=50000)costCache.clear();costCache.set(k,pedestrianWalkingPenalty(world.at(x,y),x,y));}return costCache.get(k)};
+  const path=findFootPath(door.point,a.point,{width:world.w,cell:8,maxNodes,passable,edgePassable:(x,y,u,v)=>sweep([x,y],[u,v],p=>passable(...p)),costAt,lazySweep:allowAdjacent});
   if(!path?.length)continue;
   const offRoad=[door.point,...path,a.point].filter((p,i,l)=>!i||!same(p,l[i-1]));
   if(offRoad.slice(1).some((p,i)=>!sweep(offRoad[i],p,v=>passable(...v))))continue;
@@ -68,6 +73,16 @@ function walk(world,station,door,cityId,maxNodes){
   return {doorId:door.id,doorPoint:door.point,stationId:station.id,stationPoint:station.point,apronKind:a.kind,apronRoadSamples:a.roadSamples,path:steps,pathDigest:hash(steps),distanceMetres:steps.slice(1).reduce((n,p,i)=>n+dist(steps[i],p),0)/metre,formalArrival:false};
  }
  return null;
+}
+// Existing public source station marker (not an assumed vehicle berth).
+// Intercity bus signs and rail terminal gates remain distinct actual IDs.
+export function proveOriginalDoorToMappedStation(world,{station,door,cityId,maxNodes=1600,allowAdjacent=true}={}){
+ if(!station||!door||!point(station.point)||!point(door.point)||!Number.isSafeInteger(maxNodes)||maxNodes<1||maxNodes>5000)return null;
+ const a=world.at(...station.point),b=world.at(...door.point),m=a?.stops?.[station.id];
+ const bus=station.id==='stop'+a?.key&&m?.[2]==='公交站'&&m?.[3]==='查看公交站牌',rail=station.id==='metro-'+a?.key&&['进入高铁候车厅','进入铁路候车厅'].includes(m?.[3]);
+ if(!a||!b||a.key!==station.tileKey||b.key!==door.tileKey||(!bus&&!rail)||!same(m.slice(0,2),station.point)||!b.lots?.some(l=>l.plotId===door.id&&l.use)||!same(b.stops?.[door.id]?.slice(0,2),door.point)||district(station.point)!==door.districtId||cityByDistrict.get(door.districtId)!==cityId)return null;
+ const r=walk(world,station,door,cityId,maxNodes,allowAdjacent);
+ return r?{...r,sourceStationKind:bus?'original-mapped-bus-stop-marker':'original-mapped-rail-terminal-gate',stationMarkerOnly:true,boardingBerthVerified:false,indoorAdmission:null,actualAccessPermission:null}:null;
 }
 export function createDoorBusComposition(world,{index,registry,registryPin,expectedBaseDigest,readCurrentPins,maxCompilerWork=30000,maxNodes=1600,maxCachedRoutes=32}={}){
  if(index?.shards?.length!==296||!registry?.summary(registryPin)||registryPin.revision!==index.pin.sourceRevision||registryPin.manifestDigest!==index.pin.manifestDigest||!sha(expectedBaseDigest)||typeof readCurrentPins!=='function'||!Number.isSafeInteger(maxCompilerWork)||maxCompilerWork<1||maxCompilerWork>80000||!Number.isSafeInteger(maxNodes)||maxNodes<1||maxNodes>5000||!Number.isSafeInteger(maxCachedRoutes)||maxCachedRoutes<1||maxCachedRoutes>64)throw Error('exact A source/base pins and bounded work required');
