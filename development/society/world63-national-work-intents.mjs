@@ -121,6 +121,33 @@ async function assess(mod,q,batch,verify,person,cert,recheck){
   r.identityBatchReceipt===batch.batchReceipt&&r.offerSnapshotReceipt===cert.receipt?r.digest:null;
 }
 
+// #986 proves funding. Separate review campaigns may already have used
+// this post, its site window, or the remaining budget. Keep the check
+// per offer so a collision does not suppress unrelated opportunities.
+async function reviewAvailable(db,q,{offer:o,budget:b}){
+ const epoch=[q.epochId,q.epochAt];
+ const row=await db.prepare(`SELECT 1 AS available
+  WHERE NOT EXISTS(SELECT 1 FROM formal_employment_review_proposal
+   WHERE epoch_id=? AND epoch_at=? AND offer_id=?)
+  AND NOT EXISTS(SELECT 1 FROM formal_employment_review_proposal
+   WHERE epoch_id=? AND epoch_at=? AND site_id=? AND shift_start<? AND shift_end>?)
+  AND (SELECT COALESCE(SUM(wage_quote),0) FROM formal_employment_review_proposal
+   WHERE epoch_id=? AND epoch_at=? AND budget_id=?)+?<=?
+  AND NOT EXISTS(SELECT 1 FROM formal_employment_review_budget
+   WHERE epoch_id=? AND epoch_at=? AND employer_id=? AND budget_id<>?)
+  AND NOT EXISTS(SELECT 1 FROM formal_employment_review_budget
+   WHERE epoch_id=? AND epoch_at=? AND firm_key=? AND budget_id<>?)
+  AND NOT EXISTS(SELECT 1 FROM formal_employment_review_budget
+   WHERE epoch_id=? AND epoch_at=? AND receipt=? AND budget_id<>?)
+  AND NOT EXISTS(SELECT 1 FROM formal_employment_review_budget
+   WHERE epoch_id=? AND epoch_at=? AND budget_id=?
+   AND (employer_id,firm_key,firm_revision,receipt,cap)<>(?,?,?,?,?))`)
+  .bind(...epoch,o.offerId,...epoch,o.siteId,o.shiftEnd,o.shiftStart,...epoch,o.budgetId,o.wageQuote,b.approvedAvailable,
+   ...epoch,b.employerId,b.budgetId,...epoch,b.firmKey,b.budgetId,...epoch,b.receipt,b.budgetId,
+   ...epoch,b.budgetId,b.employerId,b.firmKey,b.firmRevision,b.receipt,b.approvedAvailable).first();
+ return row?.available===1;
+}
+
 async function vacancies(db,modules,owners,q,batch,verify,seekers,states){
  if(!seekers.length||!modules.funded||!modules.assessment||!owners.deploymentApproval)return [];
  const {funded,assessment}=modules;
@@ -131,7 +158,7 @@ async function vacancies(db,modules,owners,q,batch,verify,seekers,states){
  const prepared=await prepareFormalEmploymentSourceBatch(db,q,{
   readIdentityBatch:()=>batch,verifyIdentityBatch:verify,readOfferCertificate:bridge.readOfferCertificate,
   async verifyOfferCertificate(cert,input){
-   const recheck=()=>bridge.verifyOfferCertificate(cert,input);
+   const recheck=async()=>await bridge.verifyOfferCertificate(cert,input)===true&&await safe(()=>reviewAvailable(db,q,cert))===true;
    if(!await recheck())return false;
    entries.set(cert.offer,{cert,recheck});return true;
   }

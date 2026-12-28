@@ -1,3 +1,4 @@
+import {installReview,holdReview} from './world63-national-employment-review-fixture.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
@@ -26,6 +27,7 @@ function fixture(t){
  CREATE TABLE world63_formal_job_choice_receipts(epoch_id,epoch_at,ordinal,cid,generation,post_receipt,outcome,shift_end);
  CREATE TABLE world63_formal_entry_actor_decisions(epoch_id,epoch_at,ordinal,cid,generation,post_receipt);`);
  sql.exec(readFileSync(new URL('./world63-pop-formal-durable-candidate.sql',import.meta.url),'utf8'));
+ installReview(sql);
  sql.prepare('INSERT INTO society_pop_registry_meta(epoch_id,epoch_at,baseline_sha,baseline_population) VALUES(?,?,?,25000000)').run(epochId,epochAt,'44b6091f5789693b23c6cb6358d59ac4b2ae6cf23f225d2e548706f71130e7f6');
  const db={prepare:s=>({bind:(...a)=>({first:()=>sql.prepare(s).get(...a),all:()=>({results:sql.prepare(s).all(...a)}),run:()=>sql.prepare(s).run(...a)})})};
  function proof(p){
@@ -138,4 +140,40 @@ test('full read-only 512-person slice never manufactures an initial job or a see
  const r=await f.read(query(1,512));assert.ok(r.ok,r.code);
  assert.equal(r.rows.length,512);assert.ok(r.rows.some(x=>x.initialOccupation.status==='model-employed'));
  assert.ok(r.rows.every(x=>x.currentOccupation===null));assert.deepEqual(r.workers,[]);assert.deepEqual(r.seekers,[]);
+});
+
+test('a model role alone allows a verified applicant, never an unversioned or stale intent',async t=>{
+ const f=fixture(t);await f.member(1);
+ const r=await f.read();
+ assert.equal(r.rows[0].initialOccupation.status,'model-employed');assert.equal(r.rows[0].initialOccupation.actualAssignment,false);
+ assert.deepEqual(r.seekers.map(x=>x.ordinal),[1]);
+ for(const revision of [undefined,r.rows[0].memberRevision-1]){
+  const v=await f.read(query(),{readApplicantState:p=>({...f.deps.readApplicantState(p),memberRevision:revision})});
+  assert.equal(v.rows[0].status,'intent-unverified');assert.deepEqual(v.seekers,[]);
+ }
+});
+
+test('expired selection is for owner recovery, and never replaces an appointment',async t=>{
+ const f=fixture(t);await f.member(1);
+ f.sql.prepare("INSERT INTO world63_formal_job_choice_receipts VALUES(?,?,1,?,1,'old','candidate-selected',?)")
+  .run(epochId,epochAt,await generatedFormalCidProposal({...scope,ordinal:1}),worldMs-1);
+ assert.equal((await f.read()).rows[0].status,'selection-recovery-required');
+ await f.event(1,'appointment',appointment);
+ const r=await f.read();assert.equal(r.rows[0].status,'already-employed');assert.equal(r.workers.length,1);
+ await f.event(1,'leave',{assignmentId:appointment.assignmentId});
+ const v=await f.read();assert.equal(v.rows[0].status,'selection-recovery-required');assert.deepEqual(v.seekers,[]);
+});
+
+test('review exclusivity follows both unique keys across campaigns and missing ledger only blocks hiring',async t=>{
+ const f=fixture(t);for(let i=1;i<=3;i++)await f.member(i);
+ // A conflicting ordinal/CID pair must quarantine both keys, not every neighbour.
+ holdReview(f.sql,scope,{ordinal:1,cid:await generatedFormalCidProposal({...scope,ordinal:2})});
+ f.sql.exec('PRAGMA query_only=ON');
+ const r=await f.read(query(1,3));assert.deepEqual(r.rows.map(x=>x.status),['review-pending','review-pending','seeking']);
+ assert.deepEqual(r.seekers.map(x=>x.ordinal),[3]);assert.deepEqual(r.workers,[]);
+ f.sql.exec('PRAGMA query_only=OFF');await f.event(1,'appointment',appointment);
+ assert.equal((await f.read()).rows[0].status,'already-employed');
+ f.sql.exec('DROP TABLE formal_employment_review_proposal');
+ const v=await f.read(query(1,3));assert.deepEqual(v.rows.map(x=>x.status),['already-employed','selection-unverified','selection-unverified']);
+ assert.equal(v.workers.length,1);assert.deepEqual(v.seekers,[]);
 });

@@ -33,8 +33,9 @@ const checkpointSQL=`WITH e AS (SELECT request_id,world_ms FROM society_receipts
  ON m.epoch_id=e.request_id AND m.epoch_at=e.world_ms AND m.ordinal=json_extract(r.value,'$[0]')
  WHERE m.revision IS NOT json_extract(r.value,'$[1]') OR m.cid IS NOT json_extract(r.value,'$[2]')
  OR m.generation IS NOT json_extract(r.value,'$[3]') OR m.last_world_ms>?)`;
+const checkpointArgs=(q,versions)=>[q.worldVersion,q.worldMs-300000,q.worldMs,q.epochId,q.epochAt,JSON.stringify(versions),q.worldMs];
 async function checkpoint(db,q,versions){
- const x=await db.prepare(checkpointSQL).bind(q.worldVersion,q.worldMs-300000,q.worldMs,q.epochId,q.epochAt,JSON.stringify(versions),q.worldMs).first();
+ const x=await db.prepare(checkpointSQL).bind(...checkpointArgs(q,versions)).first();
  return x?.checked===1;
 }
 function coherent(m){
@@ -78,23 +79,43 @@ export function nationalEmploymentReaders(env,readApplicantState,{includeHistory
 function willing(p,s,age){
  return s?.source==='formal-npc-applicant-state-owner'&&s.committed===true&&key(s.receiptId)&&
   same(p,s,[...stamps,'ordinal','cid','generation','populationReference'])&&s.age===age&&
-  (s.memberRevision===undefined||s.memberRevision===p.memberRevision)&&s.active===true&&s.currentOccupation===null&&
+  s.memberRevision===p.memberRevision&&s.active===true&&s.currentOccupation===null&&
   s.available===true&&s.seekingEmployment===true&&nat(s.minimumPay)&&Array.isArray(s.preferredSectors)&&
   s.preferredSectors.length<=12&&new Set(s.preferredSectors).size===s.preferredSectors.length&&s.preferredSectors.every(n=>nat(n)&&n<12);
 }
-// One query for the slice. An unresolved entry decision also reserves a
-// candidate before a corresponding job-choice receipt exists.
-async function reservations(db,q){
- const sql=`SELECT ordinal FROM world63_formal_job_choice_receipts WHERE epoch_id=? AND epoch_at=?
-  AND ordinal BETWEEN ? AND ? AND outcome='candidate-selected' AND shift_end>?
-  UNION SELECT d.ordinal FROM world63_formal_entry_actor_decisions d WHERE d.epoch_id=? AND d.epoch_at=?
-  AND d.ordinal BETWEEN ? AND ? AND NOT EXISTS(SELECT 1 FROM world63_formal_job_choice_receipts c
-   WHERE c.epoch_id=d.epoch_id AND c.epoch_at=d.epoch_at AND c.ordinal=d.ordinal AND c.cid=d.cid
-    AND c.generation=d.generation AND c.post_receipt=d.post_receipt)`;
+// Match the entry owner and vacancy adapter: a selected post is resumed
+// by its own owner. Its shift ending does not release that decision. A
+// review proposal is also exclusive across campaigns, by either ordinal
+// or CID. It is neither an appointment nor a reason to alter an incumbent.
+async function reservations(db,q,versions){
+ const sql=`WITH verified AS (${checkpointSQL}), holds AS (
+  SELECT ordinal,CASE WHEN shift_end>? THEN 1 ELSE 2 END priority
+  FROM world63_formal_job_choice_receipts WHERE epoch_id=? AND epoch_at=?
+   AND ordinal BETWEEN ? AND ? AND outcome='candidate-selected'
+  UNION ALL SELECT d.ordinal,1 FROM world63_formal_entry_actor_decisions d WHERE d.epoch_id=? AND d.epoch_at=?
+   AND d.ordinal BETWEEN ? AND ? AND NOT EXISTS(SELECT 1 FROM world63_formal_job_choice_receipts c
+    WHERE c.epoch_id=d.epoch_id AND c.epoch_at=d.epoch_at AND c.ordinal=d.ordinal AND c.cid=d.cid
+     AND c.generation=d.generation AND c.post_receipt=d.post_receipt)
+  UNION ALL SELECT m.ordinal,3 FROM society_pop_members m
+   WHERE m.epoch_id=? AND m.epoch_at=? AND m.ordinal BETWEEN ? AND ?
+    AND (EXISTS(SELECT 1 FROM formal_employment_review_proposal p
+      WHERE p.epoch_id=m.epoch_id AND p.epoch_at=m.epoch_at AND p.ordinal=m.ordinal)
+     OR EXISTS(SELECT 1 FROM formal_employment_review_proposal p
+      WHERE p.epoch_id=m.epoch_id AND p.epoch_at=m.epoch_at AND p.cid=m.cid)))
+  SELECT checked,ordinal,min(priority) priority FROM verified LEFT JOIN holds ON 1 GROUP BY checked,ordinal`;
  const args=[q.epochId,q.epochAt,q.firstOrdinal,q.firstOrdinal+q.count-1];
  try{
-  const r=await db.prepare(sql).bind(...args,q.worldMs,...args).all();
-  return r?.success===false||!Array.isArray(r?.results)?null:new Set(r.results.map(x=>x.ordinal));
+  const r=await db.prepare(sql).bind(...checkpointArgs(q,versions),q.worldMs,...args,...args,...args).all();
+  if(r?.success===false||!Array.isArray(r?.results)||!r.results.length)return null;
+  const statuses=[null,'selection-pending','selection-recovery-required','review-pending'];
+  const held=new Map();
+  for(const row of r.results){
+   if(row.checked!==1)return null;
+   if(row.ordinal===null&&row.priority===null)continue;
+   if(!nat(row.ordinal)||!statuses[row.priority])return null;
+   held.set(row.ordinal,statuses[row.priority]);
+  }
+  return held;
  }catch{return null}
 }
 
@@ -139,13 +160,15 @@ export async function readNationalEmployment(db,input,deps,authority){
     if(typeof deps.readApplicantState==='function'&&willing(p,await deps.readApplicantState({...p}),m.current.age))available.push({p,row});
    }
   }
-  const held=available.length?await reservations(db,q):null;
+  const held=available.length?await reservations(db,q,versions):null;
+  // Missing selection/review tables preclude new applications. An existing
+  // worker can still be read against the durable membership checkpoint.
+  if(!held&&!await checkpoint(db,q,versions))return no('employment-snapshot-changed');
   for(const {p,row} of available){
    if(!held)row.status='selection-unverified';
-   else if(held.has(p.ordinal))row.status='selection-pending';
+   else if(held.has(p.ordinal))row.status=held.get(p.ordinal);
    else{row.status='seeking';seekers.push(p)}
   }
-  if(!await checkpoint(db,q,versions))return no('employment-snapshot-changed');
   return {ok:true,scope:batch.scope,batchReceipt:proof.batchReceipt,rows,workers,seekers,...flags};
  }catch{return no('employment-unavailable')}
 }

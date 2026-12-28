@@ -1,3 +1,4 @@
+import {installReview,holdReview} from './world63-national-employment-review-fixture.mjs';
 import {populationIndexInfo} from './world63-pop-generated-index.mjs';
 import {address,shiftMs} from '../../site/city2d-jobs.js';
 import {identity,routinePhase,delayAt} from '../../site/city2d-routine.js';
@@ -122,16 +123,38 @@ test('signed C38 local day, household, current shift and fresh receipt checks',{
  env.db.exec('PRAGMA query_only=OFF');await put('leave',{assignmentId:appointment.assignmentId});
  assert.equal((await reader.readPartition(query)).ok,false);
  batch.rows[0].currentOccupation=null;
- const {approval,revoke}=await fundedPost(env,funded,p,scope);
+ const {approval,revoke,funds}=await fundedPost(env,funded,p,scope);
  owners.deploymentApproval=approval;
  owners.readApplicantState=s=>({...s,source:'formal-npc-applicant-state-owner',committed:true,receiptId:'applicant',age:ageFromC38Birth(Date.UTC(1990,0,1),worldMs),active:true,currentOccupation:null,available:true,seekingEmployment:true,minimumPay:10,preferredSectors:[6]});
  env.db.exec('PRAGMA query_only=ON');
+ const missing=await reader.readPartition(query);
+ assert.equal(missing.plans[0].status,'selection-unverified');assert.equal(missing.plans[0].application,null);
+ env.db.exec('PRAGMA query_only=OFF');installReview(env.db);env.db.exec('PRAGMA query_only=ON');
  const sought=await reader.readPartition(query);
  assert.ok(sought.ok,sought.code);assert.equal(sought.plans[0].status,'seeking');
  assert.equal(sought.plans[0].daily,null);
  assert.equal(sought.plans[0].application?.offerId,'open-job');
  assert.equal((await reader.readPartition(query)).digest,sought.digest);
- env.db.exec('PRAGMA query_only=OFF');revoke();
+ const {siteId,shiftStart,shiftEnd}=sought.plans[0].application;
+ // Isolate alternate ledger states without deleting immutable proposals.
+ const other={ordinal:p.ordinal+1,cid:'another'};
+ for(const [claim,status,allowed] of [
+  [p,'review-pending',false],
+  [{...other,offerId:'open-job'},'seeking',false],
+  [{...other,funds},'seeking',false],
+  [{...other,funds:{employerId:funds.employerId}},'seeking',false],
+  [{...other,siteId,shiftStart,shiftEnd},'seeking',false],
+  [{...other,siteId,shiftStart:shiftEnd,shiftEnd:shiftEnd+1000},'seeking',true]
+ ]){
+  env.db.exec('PRAGMA query_only=OFF; SAVEPOINT alternate');
+  holdReview(env.db,scope,claim);
+  env.db.exec('PRAGMA query_only=ON');
+  const v=await reader.readPartition(query);
+  assert.ok(v.ok,v.code);assert.equal(v.plans[0].status,status);
+  assert.deepEqual(v.plans[0].application,allowed?sought.plans[0].application:null);
+  env.db.exec('PRAGMA query_only=OFF; ROLLBACK TO alternate; RELEASE alternate');
+ }
+ revoke();
  assert.equal((await reader.readPartition(query)).plans[0].application,null);
 });
 
@@ -180,5 +203,6 @@ async function fundedPost(env,funded,p,scope){
  }
  db.prepare('INSERT INTO world63_formal_vacancy_hold_v1 VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
   .run(grant.holdId,post.requestId,epochId,epochAt,p.ordinal,p.cid,1,'402',8,siteId,shiftStart,shiftEnd,12,8,worldMs,JSON.stringify(grant),JSON.stringify(proofs));
- return {approval,revoke:()=>db.prepare("INSERT INTO world63_formal_vacancy_hold_revocation_v1 VALUES(?,'revoked',8,?)").run(grant.holdId,worldMs)};
+ return {approval,funds:{...proofs.budget.payload,employerId:grant.employerId,firmKey:grant.firmKey,firmRevision:grant.firmRevision},
+  revoke:()=>db.prepare("INSERT INTO world63_formal_vacancy_hold_revocation_v1 VALUES(?,'revoked',8,?)").run(grant.holdId,worldMs)};
 }
