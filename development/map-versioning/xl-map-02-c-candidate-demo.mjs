@@ -4,6 +4,7 @@ import {createHash,createHmac,timingSafeEqual,randomBytes} from 'node:crypto';
 import {buildCandidateInteriorNavigation,startCandidateJourney,advanceCandidateJourney} from './xl-map-02-c-candidate-navigation.mjs';
 import {compareDoubleBankPlacement} from './xl-map-02-c-double-bank.mjs';
 import {renderResidentialFloorSvg} from './xl-map-02-c-floor-layout.mjs';
+import {createCandidateFloorAssetCache} from './xl-map-02-c-candidate-floor-assets.mjs';
 import {readBuildingCandidateArchive} from './xl-map-02-c-candidate-archive.mjs';
 const hash=x=>createHash('sha256').update(JSON.stringify(x)).digest('hex');
 const BASE='/xl-map-02-c-demo',id=s=>typeof s==='string'&&s.length>0&&s.length<160;
@@ -65,9 +66,9 @@ export function readCandidateFloorSvg(map,review,group,floor,options={}){
  const exact=c?.alternatives.find(a=>a.placement.candidateFloorDigest===wanted.candidateFloorDigest);
  return exact?renderResidentialFloorSvg({...c.original,expansion:exact.plan},'expansion'):null;
 }
-const cleanSvg=s=>typeof s==='string'&&s.length<250000&&s.startsWith('<svg ')&&!/<script|foreignObject|\son\w+=|(?:href|src)\s*=|<!/i.test(s);
-export function createCandidateDemoHandler({revision,readPublicDistrict,readCandidateGroup,authorizeCandidate,readFloorSvg,readOwnRentalQualification,clientSource,secret=randomBytes(32),maxResidentGraphs=16}={}){
+export function createCandidateDemoHandler({revision,readPublicDistrict,readCandidateGroup,authorizeCandidate,readFloorSvg,readOwnRentalQualification,clientSource,secret=randomBytes(32),maxResidentGraphs=16,maxResidentFloorAssets=12}={}){
  if(!id(revision)||typeof readPublicDistrict!=='function'||typeof readCandidateGroup!=='function'||typeof authorizeCandidate!=='function'||typeof readFloorSvg!=='function'||typeof clientSource!=='string'||!Buffer.isBuffer(secret)||secret.length<32||!Number.isInteger(maxResidentGraphs)||maxResidentGraphs<1||maxResidentGraphs>64)throw Error('isolated demo owner dependencies required');
+ const assets=createCandidateFloorAssetCache({maxResident:maxResidentFloorAssets});
  const graphs=new Map();let graphHits=0,graphMisses=0;
  const validPin=p=>p?.revision===revision&&id(p.registryDigest)&&id(p.archiveDigest)&&id(p.districtDigest);
  const pinKey=p=>hash([p.revision,p.registryDigest,p.archiveDigest,p.districtDigest]);
@@ -142,7 +143,8 @@ export function createCandidateDemoHandler({revision,readPublicDistrict,readCand
       marker:{xPercent:(n.point[0]-origin[0]+5)/(w+10)*100,yPercent:(n.point[1]-origin[1]+24)/(h+30)*100}}));
     if(doors.some(d=>![d.marker.xPercent,d.marker.yPercent].every(x=>Number.isFinite(x)&&x>=0&&x<=100)))return deny('candidate-marker-unverified');
     if(!b.showSvg)return json({ok:true,floor:b.floor,doors,svg:null,...authority});
-    const svg=await readFloorSvg(c.group,b.floor);return cleanSvg(svg)?json({ok:true,floor:b.floor,doors,svg,...authority}):deny('candidate-preview-unavailable',404);
+    const asset=await assets.read({scopeDigest:c.scopeDigest,sourcePinDigest:c.sourcePinDigest,building:c.building,floor:b.floor,ifAssetDigest:b.ifAssetDigest},()=>readFloorSvg(c.group,b.floor));
+    return asset?json({ok:true,floor:b.floor,doors,...asset,...authority}):deny('candidate-preview-unavailable',404);
    }
    if(u.pathname===BASE+'/qualification'){
     const node=c.selectors.get(b.selector);if(node?.kind!=='private-room-door-only')return deny('unknown-candidate-selector');
@@ -169,6 +171,6 @@ export function createCandidateDemoHandler({revision,readPublicDistrict,readCand
    return next.route?json(project(c,next,old.from,old.to)):deny('candidate-cursor-unverified',409);
   }catch{return deny('candidate-read-unavailable',503);}
  };
- handler.metrics=()=>({graphHits,graphMisses,residentGraphs:graphs.size,maxResidentGraphs});
+ handler.metrics=()=>({graphHits,graphMisses,residentGraphs:graphs.size,maxResidentGraphs,assets:assets.metrics()});
  return handler;
 }
