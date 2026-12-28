@@ -41,11 +41,11 @@ export function assessFloorProposal({footprintM2,floors}={}){
   }
   return {grossM2,usableM2,scope:'proposal-only',verifiedOperatingCapacity:null};
 }
-export function surveyNonresidential(map,designRows){
+export function enumerateSurveySampleTiles(designRows){
   if(!national||metre!==24||mapCities.length!==63)throw Error('wrong-national-map-baseline');
   const districts=territories.filter(t=>t.tier==='district');
   if(districts.length!==296||territories.filter(t=>t.tier==='state').length!==12)throw Error('wrong-administrative-baseline');
-  const reports=new Map(districts.map(d=>[d.id,{district:d.id,city:d.parentId,buildings:[],observedCount:0,observedFootprintM2:null,designPointCount:0}]));
+  const reports=new Map(districts.map(d=>[d.id,{district:d.id,city:d.parentId,designPointCount:0}]));
   const samples=new Map();
   function add(q,source,id=q.id){
     const key=q.i+','+q.j;
@@ -71,8 +71,14 @@ export function surveyNonresidential(map,designRows){
       report.designPointCount++;
     }
   }
+  return {samples:[...samples.values()],districts:[...reports.values()]};
+}
+export function surveyNonresidential(map,designRows){
+  const selection=enumerateSurveySampleTiles(designRows);
+  const reports=new Map(selection.districts.map(d=>[d.district,{...d,buildings:[],observedCount:0,observedFootprintM2:null}]));
+  const samples=selection.samples;
   const orphan=[],missing=[],seen=new Map();
-  for(const s of samples.values()){
+  for(const s of samples){
     const tile=map.at(s.i*width+300,originY(s.j)+200);
     for(const [id,source] of s.expected)if(!tile?.lots?.some(l=>l.plotId===id&&l.use&&!l.site))missing.push({id,source});
     for(const lot of tile?.lots??[]){
@@ -86,7 +92,7 @@ export function surveyNonresidential(map,designRows){
       if(row.footprintM2!=null)r.observedFootprintM2=(r.observedFootprintM2??0)+row.footprintM2;
     }
   }
-  return {scope:'source-map-atlas-catalogues-and-design-settlement-samples-only',sampledTileCount:samples.size,
+  return {scope:'source-map-atlas-catalogues-and-design-settlement-samples-only',sampledTileCount:samples.length,
     districts:[...reports.values()],orphan,missing,observedCount:seen.size,verifiedOperatingCapacity:null};
 }
 export function buildSurvey(){return surveyNonresidential(expand(region(simulate(0)),0,()=>{}),JSON.parse(readFileSync(new URL('../society/world63-pop-district-settlement-candidate.json',import.meta.url),'utf8')))}
