@@ -201,3 +201,12 @@ export async function composePoliceRosterServerModules(modules,profiles=serverSt
  }
  return {modules:candidates,proof};
 }
+
+export async function extractPoliceRosterFixture(main,expect=exactParent){
+ if(await sha(main)!==expect.main)throw Error('parent main changed');
+ const routine=slot(main,paths.routine),society=slot(main,paths.society);
+ if(await sha(await unzip(routine))!==expect.routine||await sha(await unzip(society))!==expect.society)throw Error('fixture asset changed');
+ const jobs=await unzip(slot(main,'/city2d-jobs.js')),start=jobs.indexOf('export function resident('),end=jobs.indexOf('\n}',start)+2;
+ if(start<0||end<=start)throw Error('exact public resident function not found');
+ const resident=jobs.slice(start,end);return {routine,society,resident,residentSha:await sha(resident)};
+}
