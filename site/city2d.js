@@ -2542,6 +2542,14 @@ function visibleGround(tile,cam,w,h,x,y){
  return !(px+dx<0||px-dx>w||py+dy<0||py-dy>h)
 }
 let walkingClockScale=1;
+// A selected destination's visual arrow is not a new hit target or route.
+// On ordinary outdoor maps it is painted once above the street scene;
+// its ground ring still belongs at the original verified door/ground point.
+function drawSelectedMapCue(ctx,u,v){
+ ctx.save();ctx.translate(u,v);stand(ctx);ctx.translate(-u,-v);
+ ctx.fillStyle='#ffcf50';ctx.strokeStyle='#815815';ctx.lineWidth=2;
+ ctx.beginPath();ctx.moveTo(u-9,v-27);ctx.lineTo(u+9,v-27);ctx.lineTo(u,v-15);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore()
+}
 function draw(t){
   // Use the last painted street actors. The current crowd still includes
   // drivers and riders until the mobility pass has settled their poses.
@@ -2917,13 +2925,14 @@ function draw(t){
   if(race)raceGate(ctx,...race.gates[race.index],race.index+1);
   ctx.save();ctx.beginPath();ctx.moveTo(x,y);for(const p of path.slice(0,450))ctx.lineTo(...p);
   ctx.lineWidth=4;ctx.lineCap='round';ctx.strokeStyle='#fff4bf';ctx.setLineDash([2,10]);ctx.stroke();ctx.restore();
+  let selectedExteriorCue=null;
   for(const group of visible)for(const [id,[u,v]] of Object.entries(group)){
     const focus=(nav||target())===id;
     ctx.fillStyle=focus?'#ffcf50':'#fff2c9';ctx.strokeStyle=focus?'#815815':'#486951';ctx.lineWidth=2;
     ctx.beginPath();ctx.ellipse(u,v,focus?20:13,focus?8:5,0,0,Math.PI*2);ctx.fill();ctx.stroke();
     if(focus&&near()!==id){
-      ctx.save();ctx.translate(u,v);stand(ctx);ctx.translate(-u,-v);
-      ctx.beginPath();ctx.moveTo(u-9,v-27);ctx.lineTo(u+9,v-27);ctx.lineTo(u,v-15);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore()
+      if(!indoor()&&!scene&&!perspective&&!cab&&!bridgeRide&&!sports.active())selectedExteriorCue=[u,v];
+      else drawSelectedMapCue(ctx,u,v)
     }
   }
   if(inStore())for(let [u,v,p,color] of npc){
@@ -3711,6 +3720,7 @@ function draw(t){
    const weatherTime=world63OwnerPlay||world63ReadOnly?(Number.isFinite(ambientTime)?ambientTime:0):t;
    weatherLayer(ctx,weather[city]?.sky,weatherTime,w,h,d)
   }
+  if(selectedExteriorCue)drawSelectedMapCue(ctx,...selectedExteriorCue);
   if(bridgeRide||sports.active())drawPlayer();
   if(perspective){
    const policePeople=[
