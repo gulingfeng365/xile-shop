@@ -261,3 +261,9 @@ CITY_NATIONAL=1 PLAYWRIGHT_MODULE=… CHROMIUM_PATH=… XL5_MACRO_SHOTS=1 node -
 接续 152ee7f8。已归档 [两组连续三个月](evidence/funded-quarter.json) 和 [结果表](evidence/payroll.md)。与原首月两组完整断言相等。逐月按原工作日档回放并恢复 #26 检查点，首月后没有重新分配期初存款。季度末 13,227,834 户结余分别为 128,668,743,550.75 和 129,366,234,250.28 联邦币。未计市场租金的基本篮子支付缺口均为零。代表企业每月 1,184 家营业，销货前工资缺口零。未断言个人连续三月入账或已完成实际用餐。
 
 CITY_NATIONAL=1 node fixtures/funded-quarter.mjs "$LIFE_REPO" "$MONTH1" "$MONTH2" "$MONTH3"。R849 Chromium 与 test/{page,funded-families,shift-wages,paid-report,household-cash,household-orders}.test.mjs 合跑 18/18，含第三月喜乐城与切换投资组，双屏额外写入和横向溢出均为零。下一步核验长期资金用途和个人到账。
+
+## P0-PLN · 资金去向与长期经营压力 · 17:15 UTC
+
+接续 a0ce3a29。[两组十年基准和两组两年冲击](evidence/earnings.md) 共 288 月，32 次恢复后同月不重结，按 44 班预测，与 90 日实际出勤分列。未将无回执的盈余发给居民。基准两组工资准备资金均充足，长期留存七成组第三年仍倒闭 1,182 家，标为失败。全额投资组 2035 年末营业 1,184 家、就业 11,792,995。两组严重冲击分别退出 962 和 894 家，均保留销售前缺口。全额投资只是敏感性对照。下一步增加受现金约束的分期投资。
+
+CITY_NATIONAL=1 node fixtures/earnings.mjs 及 node --test --test-isolation=none test/{earnings,liquidity,orders}.test.mjs 10/10。检查每月家庭承接、销售、工资、退出和年度流量。

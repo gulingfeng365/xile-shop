@@ -30,3 +30,47 @@ test('spending cap is set before pricing and settlement, held cash never funds a
     assert.ok(a.months[1].capital<b.months[1].capital);
   },adaptEngine);
 });
+
+export function verifyForecast(q,policies){
+  assert.equal(q.formal,false);assert.equal(q.unit,'cent-v2');assert.deepEqual(q.pin,pin);
+  assert.equal(q.assumedShifts,44);
+  assert.deepEqual(q.trials.map(t=>[t.policy,t.shock]),policies.flatMap(k=>[[k,'baseline'],[k,'distress']]));
+  for(const {months,annual,recovered,shock,policy} of q.trials){
+    const length=shock==='baseline'?120:24;
+    assert.equal(months.length,length);assert.equal(annual.length,length/12);
+    assert.deepEqual(recovered,[1,6,...annual.map((_,i)=>(i+1)*12)]);
+    let active=1184;
+    for(const [i,m] of months.entries()){
+      assert.equal(m.period,(2026+Math.floor(i/12))+'-'+String(i%12+1).padStart(2,'0'));
+      assert.match(m.cityDigest,/^[0-9a-f]{64}$/);
+      if(i)assert.equal(m.opening,months[i-1].closing);
+      assert.equal(m.opening+m.income,m.paid+m.closing);
+      assert.equal(m.paid+m.unfilled,m.orders);
+      assert.ok(m.orders<=m.opening&&m.unfilled>=0);
+      assert.equal(m.active,active-=m.exits);
+      assert.ok(m.transferred>=0&&m.held>=0&&m.income<=m.payroll);
+      if(policy==='invest')assert.equal(m.held,0);
+    }
+    for(const [i,y] of annual.entries()){
+      const rows=months.slice(12*i,12*(i+1)),last=rows.at(-1);
+      assert.equal(y.year,String(2026+i));
+      for(const k of ['nominal','real','payroll','profit','income','paid','capital','held','transferred','gap','exits'])
+        assert.equal(y[k],sum(rows,r=>r[k]));
+      for(const k of ['active','employed','closing'])assert.equal(y[k],last[k]);
+      assert.equal(y.index,last.priceIndex);
+    }
+    if(shock==='distress')assert.ok(annual.at(-1).exits>0&&months.some(m=>m.preSalesWageGap>0));
+  }
+}
+test('288 archived closes retain both the investment baseline and failed retention control',async()=>{
+  const {default:q}=await import('../evidence/earnings.json',{with:{type:'json'}});
+  verifyForecast(q,['retain','invest']);
+  const [a,,b]=q.trials;
+  assert.equal(a.months.find(r=>r.lossMaking).period,'2027-02');
+  assert.equal(a.months.find(r=>r.exits).period,'2028-01');
+  assert.equal(a.annual.at(-1).active,2);
+  assert.equal(b.annual.at(-1).active,1184);
+  assert.ok(a.annual.at(-1).real<a.annual[0].real/500);
+  assert.ok(b.months.every(m=>!m.lossMaking&&!m.preSalesWageGap&&!m.gap));
+  assert.ok(a.months.every(m=>!m.preSalesWageGap&&!m.gap));
+});
