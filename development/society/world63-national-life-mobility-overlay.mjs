@@ -228,19 +228,88 @@ export async function projectSealedMobilityDistrict(pin,{district,sourceBytes,ch
   const proof=await fingerprint(encode(body));const out=freezeTree({...body,overlayDigest:proof});rowIndex.set(out,pin);return out
  }catch{return null}
 }
-export async function closeSealedMobilityOverlay(pin,rows,authority){
- if(authority!==mobilityOverlayAuthority||!tokenIndex.has(pin)||!Array.isArray(rows)||rows.length!==296||rows.some(r=>rowIndex.get(r)!==pin))return null;
- const {catalogue,report,closed}=tokenIndex.get(pin),byDistrict=new Map(rows.map(r=>[r.district,r]));
- if(byDistrict.size!==296||catalogue.rows.some(r=>!byDistrict.has(r.district)))return null;
+const groupTokens=new WeakMap();
+function sameMetricPartition(rows,v){return metrics.every(k=>sum(rows,k)===v[k])}
+function validPartitions(v){
+ return validateTotals(v)&&Array.isArray(v.byIncome)&&v.byIncome.length===6&&v.byIncome.every((x,i)=>x.group===GROUPS[i]&&validateTotals(x))&&sameMetricPartition(v.byIncome,v)&&
+ v.byHousing&&Object.keys(v.byHousing).length===ownedHousing.length&&ownedHousing.every(k=>validateTotals(v.byHousing[k]))&&sameMetricPartition(Object.values(v.byHousing),v)&&
+ v.bySettlement&&Object.keys(v.bySettlement).length===settlements.length&&settlements.every(k=>validateTotals(v.bySettlement[k]))&&sameMetricPartition(Object.values(v.bySettlement),v);
+}
+function verifiedAuthority(v){return Object.keys(noAuthority).every(k=>v[k]===noAuthority[k])}
+async function restoreDistrictBody(pin,row){
+ const {catalogue,closed,report}=tokenIndex.get(pin),i=catalogue.rows.findIndex(r=>r.district===row.district),expected=catalogue.rows[i],original=report.rows[i],entry=closed.entries[i];
+ if(!expected||!entry||!original||!verifiedAuthority(row)||row.source!=='sealed-household-mobility-district-overlay-v1'||
+  row.sourceRoot!==pin.root||row.sourceSeal!==pin.sourceSeal||row.sourceDay!==pin.sourceDay||row.policy!==pin.policy||row.city!==expected.city||
+  row.incomeBasis!==pin.incomeBasis||row.completeMonth!==pin.completeMonth||row.monthlyStockAvailable!==pin.completeMonth||row.observedIncomeDays!==pin.observedIncomeDays||
+  row.referenceMedian!==pin.referenceMedian||row.moneyUnit!=='legacy-model-unit'||row.originalCashUnchanged!==true||
+  row.sourceCheckpoint!==entry.hash||row.sourceDistrictDigest!==expected.digest||row.households!==expected.households||row.people!==expected.population||
+  row.originalWorked!==original.worked||row.originalBusLegs!==original.busRiders*2||row.originalCommuteLegs!==original.commuteLegs||
+  !nat(row.sourceLongWalkCapacityWorkers)||row.longWalkAllocatedWorkers>row.sourceLongWalkCapacityWorkers||!validPartitions(row))return null;
+ const {overlayDigest,...body}=row;
+ if(!sha(overlayDigest)||await fingerprint(encode(body))!==overlayDigest)return null;
+ const out=freezeTree(row);rowIndex.set(out,pin);return out;
+}
+// Only the private cache owner may restore prior district computations;
+// verifyOwner must authenticate the owner-authored immutable scope envelope.
+export async function restoreSealedMobilityDistrict(pin,row,verifyOwner,authority){
+ if(authority!==mobilityOverlayAuthority||!tokenIndex.has(pin)||!row||typeof verifyOwner!=='function')return null;
+ try{return await verifyOwner(row)===true?await restoreDistrictBody(pin,row):null}catch{return null}
+}
+function accumulate(rows){
  const totals=empty(),byIncome=groups(),byHousing=Object.fromEntries(ownedHousing.map(k=>[k,empty()])),bySettlement=Object.fromEntries(settlements.map(k=>[k,empty()]));
- for(const row of catalogue.rows){const v=byDistrict.get(row.district);add(totals,v);for(let i=0;i<6;i++)add(byIncome[i],v.byIncome[i]);for(const k of ownedHousing)add(byHousing[k],v.byHousing[k]);for(const k of settlements)add(bySettlement[k],v.bySettlement[k])}
+ for(const v of rows){add(totals,v);for(let i=0;i<6;i++)add(byIncome[i],v.byIncome[i]);for(const k of ownedHousing)add(byHousing[k],v.byHousing[k]);for(const k of settlements)add(bySettlement[k],v.bySettlement[k])}
+ return {...totals,sourceLongWalkCapacityWorkers:sum(rows,'sourceLongWalkCapacityWorkers'),byIncome:byIncome.map((v,i)=>({group:GROUPS[i],...v})),byHousing,bySettlement};
+}
+function groupRows(pin,group){
+ const {catalogue}=tokenIndex.get(pin);return Number.isInteger(group)&&group>=0&&group<37?catalogue.rows.slice(group*8,group*8+8):null
+}
+export async function sealMobilityGroup(pin,group,rows,authority){
+ if(authority!==mobilityOverlayAuthority||!tokenIndex.has(pin)||!Array.isArray(rows)||rows.length!==8||rows.some(r=>rowIndex.get(r)!==pin))return null;
+ const expected=groupRows(pin,group),byDistrict=new Map(rows.map(r=>[r.district,r]));
+ if(!expected||byDistrict.size!==8||expected.some(r=>!byDistrict.has(r.district)))return null;
+ const ordered=expected.map(r=>byDistrict.get(r.district));
+ const body=freezeTree({...noAuthority,source:'sealed-household-mobility-group-overlay-v1',sourceRoot:pin.root,sourceSeal:pin.sourceSeal,sourceDay:pin.sourceDay,
+  policy:pin.policy,group,...accumulate(ordered),districts:ordered.map(r=>({district:r.district,digest:r.overlayDigest}))});
+ const result=freezeTree({...body,groupDigest:await fingerprint(encode(body))});groupTokens.set(result,pin);return result
+}
+export async function restoreMobilityGroup(pin,row,verifyOwner,authority){
+ if(authority!==mobilityOverlayAuthority||!tokenIndex.has(pin)||!row||typeof verifyOwner!=='function')return null;
+ try{
+  if(await verifyOwner(row)!==true||!verifiedAuthority(row)||row.source!=='sealed-household-mobility-group-overlay-v1'||row.sourceRoot!==pin.root||
+   row.sourceSeal!==pin.sourceSeal||row.sourceDay!==pin.sourceDay||row.policy!==pin.policy||!validPartitions(row))return null;
+  const expected=groupRows(pin,row.group),{catalogue,report}=tokenIndex.get(pin);if(!expected||row.districts?.length!==8)return null;
+  const originals=expected.map(r=>report.rows[catalogue.rows.indexOf(r)]);
+  if(row.districts.some((d,i)=>d.district!==expected[i].district||!sha(d.digest))||row.households!==sum(expected,'households')||
+   row.people!==sum(expected,'population')||row.originalWorked!==sum(originals,'worked')||row.originalBusLegs!==2*sum(originals,'busRiders')||
+   row.originalCommuteLegs!==sum(originals,'commuteLegs')||!nat(row.sourceLongWalkCapacityWorkers)||row.longWalkAllocatedWorkers>row.sourceLongWalkCapacityWorkers)return null;
+  const {groupDigest,...body}=row;
+  if(!sha(groupDigest)||await fingerprint(encode(body))!==groupDigest)return null;
+  const result=freezeTree(row);groupTokens.set(result,pin);return result
+ }catch{return null}
+}
+async function nationalFromAggregate(pin,aggregated,districts){
+ const {report,closed}=tokenIndex.get(pin);
+ const {sourceLongWalkCapacityWorkers,byIncome,byHousing,bySettlement,...totals}=aggregated;
  if(!validateTotals(totals)||!validNationalCounts(report.totals)||totals.people!==25000000||totals.households!==13227834||totals.originalWorked!==report.totals.worked||
   totals.originalBusLegs!==report.totals.busRiders*2||totals.originalCommuteLegs!==report.totals.commuteLegs||totals.originalPeriodIncome!==closed.periodIncome)return null;
  const out=freezeTree({...noAuthority,source:'sealed-household-mobility-national-overlay-v1',sourceRoot:pin.root,sourceSeal:pin.sourceSeal,sourceDay:pin.sourceDay,
   policy:pin.policy,incomeBasis:pin.incomeBasis,completeMonth:pin.completeMonth,monthlyStockAvailable:pin.completeMonth,observedIncomeDays:pin.observedIncomeDays,
   referenceMedian:pin.referenceMedian,moneyUnit:'legacy-model-unit',capitalBasis:'assumed-opening-stock-scenario-no-cash-debit',originalCashUnchanged:true,
-  ...totals,sourceLongWalkCapacityWorkers:sum(rows,'sourceLongWalkCapacityWorkers'),byIncome:byIncome.map((v,i)=>({group:GROUPS[i],...v})),byHousing,bySettlement,
-  districts:catalogue.rows.map(r=>({district:r.district,digest:byDistrict.get(r.district).overlayDigest})),
+  ...totals,sourceLongWalkCapacityWorkers,byIncome,byHousing,bySettlement,districts,
   originalWalkInference:'settlement-flow-quota-not-individual-route',scenarioTransportRecipient:'hypothetical-mobility-business-not-original-firm'});
  return freezeTree({...out,overlayDigest:await fingerprint(encode(out))})
+}
+export async function closeSealedMobilityOverlay(pin,rows,authority){
+ if(authority!==mobilityOverlayAuthority||!tokenIndex.has(pin)||!Array.isArray(rows)||rows.length!==296||rows.some(r=>rowIndex.get(r)!==pin))return null;
+ const {catalogue}=tokenIndex.get(pin),byDistrict=new Map(rows.map(r=>[r.district,r]));
+ if(byDistrict.size!==296||catalogue.rows.some(r=>!byDistrict.has(r.district)))return null;
+ const ordered=catalogue.rows.map(r=>byDistrict.get(r.district));
+ return nationalFromAggregate(pin,accumulate(ordered),ordered.map(r=>({district:r.district,digest:r.overlayDigest})))
+}
+export async function closeSealedMobilityGroups(pin,groups,authority){
+ if(authority!==mobilityOverlayAuthority||!tokenIndex.has(pin)||!Array.isArray(groups)||groups.length!==37||groups.some(r=>groupTokens.get(r)!==pin))return null;
+ const byGroup=new Map(groups.map(r=>[r.group,r]));if(byGroup.size!==37)return null;
+ const ordered=Array.from({length:37},(_,i)=>byGroup.get(i));
+ if(ordered.some(x=>!x))return null;
+ return nationalFromAggregate(pin,accumulate(ordered),ordered.flatMap(r=>r.districts))
 }
