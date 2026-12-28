@@ -1,0 +1,66 @@
+{
+  "definition": "R852 actual owner schema-only, no formal records",
+  "sourceVersion": "2a960a48-2bbd-48f3-8f7d-b9eabd1fdbf9",
+  "tables": [
+    {
+      "name": "bank_accounts",
+      "sql": "CREATE TABLE bank_accounts (\n user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,\n deposit INTEGER NOT NULL DEFAULT 0 CHECK (deposit BETWEEN 0 AND 9007199254740991),\n card_token TEXT NOT NULL UNIQUE,\n frozen INTEGER NOT NULL DEFAULT 0 CHECK (frozen IN (0,1)),\n created_at TEXT NOT NULL\n, npc_principal_key TEXT REFERENCES society_npc_economic_principals(principal_key))"
+    },
+    {
+      "name": "player_homes",
+      "sql": "CREATE TABLE player_homes(\n user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,\n home_name TEXT NOT NULL CHECK(length(home_name) BETWEEN 1 AND 32),\n family_json TEXT NOT NULL CHECK(json_valid(family_json)),\n revision INTEGER NOT NULL DEFAULT 1 CHECK(revision>=1),\n updated_at TEXT NOT NULL\n)"
+    },
+    {
+      "name": "society_entities",
+      "sql": "CREATE TABLE society_entities(\n kind TEXT NOT NULL, entity_id TEXT NOT NULL, revision INTEGER NOT NULL,\n body TEXT NOT NULL CHECK(json_valid(body)), PRIMARY KEY(kind,entity_id)\n)"
+    },
+    {
+      "name": "society_npc_economic_principals",
+      "sql": "CREATE TABLE society_npc_economic_principals(principal_key TEXT PRIMARY KEY,epoch_id TEXT NOT NULL,epoch_at INTEGER NOT NULL,ordinal INTEGER NOT NULL,cid TEXT NOT NULL,generation INTEGER NOT NULL,member_revision INTEGER NOT NULL,created_world_ms INTEGER NOT NULL,actor_revision INTEGER NOT NULL DEFAULT 0,actor_json TEXT NOT NULL CHECK(json_valid(actor_json)),UNIQUE(epoch_id,epoch_at,ordinal),UNIQUE(cid,generation),CHECK(principal_key LIKE 'npc-economy:%'))"
+    },
+    {
+      "name": "society_pop_events",
+      "sql": "CREATE TABLE society_pop_events (\n epoch_id TEXT NOT NULL, epoch_at INTEGER NOT NULL, ordinal INTEGER NOT NULL, cid TEXT NOT NULL, generation INTEGER NOT NULL,\n request_id TEXT NOT NULL, proof_id TEXT NOT NULL, event_type TEXT NOT NULL CHECK(event_type IN ('residence','household','appointment','leave','attendance','life-state')),\n world_version INTEGER NOT NULL CHECK(world_version>0), world_ms INTEGER NOT NULL CHECK(world_ms>=0), expected_revision INTEGER NOT NULL CHECK(expected_revision>=1),\n revision INTEGER NOT NULL CHECK(revision=expected_revision+1), payload_json TEXT NOT NULL CHECK(json_valid(payload_json)), payload_hash TEXT NOT NULL CHECK(length(payload_hash)=64),\n prior_state_hash TEXT NOT NULL CHECK(length(prior_state_hash)=64), next_state_json TEXT NOT NULL CHECK(json_valid(next_state_json)), next_state_hash TEXT NOT NULL CHECK(length(next_state_hash)=64),\n PRIMARY KEY(epoch_id,epoch_at,request_id), UNIQUE(epoch_id,epoch_at,ordinal,revision), UNIQUE(epoch_id,epoch_at,proof_id),\n FOREIGN KEY(epoch_id,epoch_at,ordinal) REFERENCES society_pop_members(epoch_id,epoch_at,ordinal)\n)"
+    },
+    {
+      "name": "society_pop_members",
+      "sql": "CREATE TABLE society_pop_members (\n epoch_id TEXT NOT NULL, epoch_at INTEGER NOT NULL, ordinal INTEGER NOT NULL CHECK(ordinal BETWEEN 1 AND 25000000), population_ref TEXT NOT NULL,\n source_kind TEXT NOT NULL CHECK(source_kind IN ('legacy-npc','player','generated-npc')), source_key TEXT NOT NULL, source_revision INTEGER NOT NULL CHECK(source_revision>=0),\n cid TEXT NOT NULL, generation INTEGER NOT NULL CHECK(generation>0), registration_request TEXT NOT NULL, admission_proof TEXT NOT NULL, registration_hash TEXT NOT NULL CHECK(length(registration_hash)=64),\n world_version INTEGER NOT NULL CHECK(world_version>0), revision INTEGER NOT NULL CHECK(revision>=1), current_json TEXT NOT NULL CHECK(json_valid(current_json)),\n state_hash TEXT NOT NULL CHECK(length(state_hash)=64), last_world_ms INTEGER NOT NULL CHECK(last_world_ms>=0), last_request TEXT,\n PRIMARY KEY(epoch_id,epoch_at,ordinal), UNIQUE(epoch_id,epoch_at,population_ref), UNIQUE(epoch_id,epoch_at,source_kind,source_key),\n UNIQUE(epoch_id,epoch_at,cid), UNIQUE(epoch_id,epoch_at,registration_request),\n FOREIGN KEY(epoch_id,epoch_at) REFERENCES society_pop_registry_meta(epoch_id,epoch_at)\n)"
+    },
+    {
+      "name": "society_receipts",
+      "sql": "CREATE TABLE society_receipts(\n actor TEXT NOT NULL, request_id TEXT NOT NULL, command TEXT NOT NULL,\n delta INTEGER NOT NULL, version INTEGER NOT NULL, world_ms INTEGER NOT NULL,\n PRIMARY KEY(actor,request_id)\n)"
+    },
+    {
+      "name": "society_world",
+      "sql": "CREATE TABLE society_world(\n singleton INTEGER PRIMARY KEY CHECK(singleton=1),\n version INTEGER NOT NULL, body TEXT NOT NULL\n)"
+    },
+    {
+      "name": "xile_marriage_app_v1",
+      "sql": "CREATE TABLE xile_marriage_app_v1 (\n id TEXT PRIMARY KEY, proposer TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n recipient TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n state TEXT NOT NULL CHECK(state IN ('pending','issued','declined','cancelled','superseded')),\n created_at TEXT NOT NULL, updated_at TEXT NOT NULL, CHECK(proposer<>recipient)\n) STRICT"
+    },
+    {
+      "name": "xile_marriage_certificate_v1",
+      "sql": "CREATE TABLE xile_marriage_certificate_v1 (\n id TEXT PRIMARY KEY REFERENCES xile_marriage_app_v1(id) ON DELETE CASCADE,\n issued_at TEXT NOT NULL\n, source TEXT NOT NULL DEFAULT 'mutual' CHECK(source IN ('mutual','admin'))) STRICT"
+    },
+    {
+      "name": "xile_marriage_member_v1",
+      "sql": "CREATE TABLE xile_marriage_member_v1 (\n user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,\n certificate_id TEXT NOT NULL REFERENCES xile_marriage_certificate_v1(id) ON DELETE CASCADE\n) STRICT"
+    },
+    {
+      "name": "world63_c38_allocation_manifest",
+      "sql": "CREATE TABLE world63_c38_allocation_manifest(\n manifest_id TEXT PRIMARY KEY CHECK(length(manifest_id)=64),\n epoch_id TEXT NOT NULL,epoch_at INTEGER NOT NULL CHECK(epoch_at>0),\n approval_id TEXT NOT NULL UNIQUE,operator_uid TEXT NOT NULL,\n approved_world_version INTEGER NOT NULL CHECK(approved_world_version>0),\n owner_key_id TEXT NOT NULL,public_key_raw_hex TEXT NOT NULL CHECK(length(public_key_raw_hex)=64),\n signature_hex TEXT NOT NULL CHECK(length(signature_hex)=128),\n range_plan_hash TEXT NOT NULL CHECK(length(range_plan_hash)=64),\n allocation_hash TEXT NOT NULL CHECK(length(allocation_hash)=64),\n district_ranges_hash TEXT NOT NULL CHECK(length(district_ranges_hash)=64),\n manifest_json TEXT NOT NULL CHECK(json_valid(manifest_json)),\n allocation_json TEXT NOT NULL CHECK(json_valid(allocation_json)),\n archive_receipt_json TEXT NOT NULL CHECK(json_valid(archive_receipt_json)),\n committed_at_ms INTEGER NOT NULL CHECK(committed_at_ms>0),\n UNIQUE(epoch_id,epoch_at)\n)"
+    },
+    {
+      "name": "world63_c38_allocation_revocations",
+      "sql": "CREATE TABLE world63_c38_allocation_revocations(\n manifest_id TEXT PRIMARY KEY,approval_id TEXT NOT NULL UNIQUE,operator_uid TEXT NOT NULL,\n reason TEXT NOT NULL CHECK(length(reason) BETWEEN 1 AND 160),revoked_at_ms INTEGER NOT NULL CHECK(revoked_at_ms>0),\n FOREIGN KEY(manifest_id) REFERENCES world63_c38_allocation_manifest(manifest_id)\n)"
+    },
+    {
+      "name": "world63_family_vehicle_rights_v1",
+      "sql": "CREATE TABLE world63_family_vehicle_rights_v1(\n  evidence TEXT PRIMARY KEY NOT NULL,epoch_id TEXT NOT NULL,epoch_at INTEGER NOT NULL,\n  domain TEXT NOT NULL CHECK(domain IN ('licence','parking','vacancy','nonEarner')),resource TEXT NOT NULL,\n  revision INTEGER NOT NULL CHECK(revision>=1),prior TEXT,\n  ordinal INTEGER NOT NULL,cid TEXT NOT NULL,generation INTEGER NOT NULL,household_id TEXT NOT NULL,\n  manifest_id TEXT NOT NULL,world_version INTEGER NOT NULL,issued_ms INTEGER NOT NULL,until_ms INTEGER NOT NULL,\n  details TEXT NOT NULL CHECK(json_valid(details)),UNIQUE(epoch_id,epoch_at,domain,resource,revision),\n  CHECK(until_ms>=issued_ms))"
+    },
+    {
+      "name": "world63_family_vehicle_household_v1",
+      "sql": "CREATE INDEX world63_family_vehicle_household_v1 ON society_pop_members(epoch_id,epoch_at,json_extract(current_json,'$.household'),ordinal)"
+    }
+  ]
+}
