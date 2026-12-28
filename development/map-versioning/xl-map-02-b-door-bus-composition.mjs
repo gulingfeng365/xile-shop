@@ -4,7 +4,7 @@ import {createHash} from 'node:crypto';
 import {mapCities} from '../../site/city2d-cities.js';
 import {territories} from '../../site/city2d-territories.js';
 import {width,originY} from '../../site/city2d-region.js';
-import {pixelsPerKm,metre} from '../../site/city2d-grid.js';
+import {pixelsPerKm,metre,blockCoords} from '../../site/city2d-grid.js';
 import {districtAtKm} from '../../site/city2d-district-infill-geography.js';
 import {blocker} from '../../site/city2d-geometry.js';
 import {pedestrianRoadPlace,pedestrianWalkingPenalty} from '../../site/city2d-streets.js';
@@ -52,25 +52,26 @@ export function localBusDoorSourceCatalogue(rows,{sourceRevision,sourceCommit=so
  return {owner:'B-local-bus-source',scope:'existing-original-local-bus-endpoint-markers-and-doors',sourceCommit,sourceRevision,records:[...records.values()]};
 }
 function sweep(a,b,visit){const n=Math.max(1,Math.ceil(dist(a,b)));for(let i=0;i<=n;i++)if(!visit(a.map((v,k)=>v+(b[k]-v)*i/n)))return false;return true;}
-function walk(world,station,door,cityId,maxNodes,allowAdjacent=false){
- const stationTile=world.at(...station.point),doorTile=world.at(...door.point),keys=new Set([station.tileKey]);
- if(doorTile?.key!==stationTile?.key){if(!allowAdjacent||!stationTile||!doorTile||!(Math.abs(stationTile.x-doorTile.x)===width&&stationTile.y===doorTile.y||stationTile.x===doorTile.x&&[560,720,880].includes(Math.abs(stationTile.y-doorTile.y))))return null;keys.add(doorTile.key);}
+function walk(world,station,door,cityId,maxNodes,allowAdjacent=false,corridorKeys=null,maxAprons=8){
+ const stationTile=world.at(...station.point),doorTile=world.at(...door.point),keys=new Set(corridorKeys??[station.tileKey]);
+ if(corridorKeys){if(!keys.has(stationTile?.key)||!keys.has(doorTile?.key))return null;}
+ else if(doorTile?.key!==stationTile?.key){if(!allowAdjacent||!stationTile||!doorTile||!(Math.abs(stationTile.x-doorTile.x)===width&&stationTile.y===doorTile.y||stationTile.x===doorTile.x&&[560,720,880].includes(Math.abs(stationTile.y-doorTile.y))))return null;keys.add(doorTile.key);}
  const candidates=existingStationFootways(world,station,cityId,door.point).sort((a,b)=>Number(a.roadSamples>0)-Number(b.roadSamples>0)||dist(a.point,door.point)-dist(b.point,door.point));
  const seen=new Set(),groundCache=new Map(),costCache=new Map();let attempts=0;
  // Same original source map and door only: reuse the exact static geometric
  // point checks across multiple real apron searches, not a route or permission.
  const passable=(x,y)=>{const k=x+','+y;if(groundCache.has(k))return groundCache.get(k);const t=world.at(x,y),ok=!!(t&&keys.has(t.key)&&district([x,y])===door.districtId&&!blocker('street',x,y,world,true)&&pedestrianRoadPlace(t,x,y)!=='road');if(groundCache.size>=50000)groundCache.clear();groundCache.set(k,ok);return ok;};
  for(const a of candidates){
-  const key=a.point.map(v=>Math.round(v/12)).join(',');if(seen.has(key))continue;seen.add(key);if(attempts++>=8)break;
+  const key=a.point.map(v=>Math.round(v/12)).join(',');if(seen.has(key))continue;seen.add(key);if(attempts++>=maxAprons)break;
   if(!passable(...door.point)||!passable(...a.point))continue;
   const costAt=(x,y)=>{const k=x+','+y;if(!costCache.has(k)){if(costCache.size>=50000)costCache.clear();costCache.set(k,pedestrianWalkingPenalty(world.at(x,y),x,y));}return costCache.get(k)};
-  const path=findFootPath(door.point,a.point,{width:world.w,cell:8,maxNodes,passable,edgePassable:(x,y,u,v)=>sweep([x,y],[u,v],p=>passable(...p)),costAt,lazySweep:allowAdjacent});
+  const path=findFootPath(door.point,a.point,{width:world.w,cell:8,maxNodes,passable,edgePassable:(x,y,u,v)=>sweep([x,y],[u,v],p=>passable(...p)),costAt,lazySweep:allowAdjacent||!!corridorKeys});
   if(!path?.length)continue;
   const offRoad=[door.point,...path,a.point].filter((p,i,l)=>!i||!same(p,l[i-1]));
   if(offRoad.slice(1).some((p,i)=>!sweep(offRoad[i],p,v=>passable(...v))))continue;
   if(!same(a.path[0],station.point)||!same(a.path.at(-1),a.point)||a.path.slice(1).some((p,i)=>!sweep(a.path[i],p,v=>world.at(...v)?.key===station.tileKey&&district(v)===door.districtId&&!blocker('street',...v,world,true))))continue;
   const steps=[...offRoad,...a.path.slice(0,-1).reverse()];
-  return {doorId:door.id,doorPoint:door.point,stationId:station.id,stationPoint:station.point,apronKind:a.kind,apronRoadSamples:a.roadSamples,path:steps,pathDigest:hash(steps),distanceMetres:steps.slice(1).reduce((n,p,i)=>n+dist(steps[i],p),0)/metre,formalArrival:false};
+  return {doorId:door.id,doorPoint:door.point,stationId:station.id,stationPoint:station.point,apronKind:a.kind,apronRoadSamples:a.roadSamples,path:steps,pathDigest:hash(steps),distanceMetres:steps.slice(1).reduce((n,p,i)=>n+dist(steps[i],p),0)/metre,formalArrival:false,...(corridorKeys?{originalOffRoadPath:offRoad,originalApronPath:a.path}:{} )};
  }
  return null;
 }
@@ -83,6 +84,29 @@ export function proveOriginalDoorToMappedStation(world,{station,door,cityId,maxN
  if(!a||!b||a.key!==station.tileKey||b.key!==door.tileKey||(!bus&&!rail&&!air)||!same(m.slice(0,2),station.point)||!b.lots?.some(l=>l.plotId===door.id&&l.use)||!same(b.stops?.[door.id]?.slice(0,2),door.point)||district(station.point)!==door.districtId||cityByDistrict.get(door.districtId)!==cityId)return null;
  const r=walk(world,station,door,cityId,maxNodes,allowAdjacent);
  return r?{...r,sourceStationKind:bus?'original-mapped-bus-stop-marker':air?'original-mapped-airport-terminal-gate':'original-mapped-rail-terminal-gate',stationMarkerOnly:true,boardingBerthVerified:false,indoorAdmission:null,actualAccessPermission:null}:null;
+}
+// New bounded multi-block ground source proof. All corridor tile keys must
+// identify actual original mapped cardinal-connected blocks. The same native
+// original foot planner/apron and independent unit sweeps are used; arbitrary
+// caller points, diagonal jumps or unmarked-road fallback are never accepted.
+export function proveOriginalDoorToMappedStationAcrossBlocks(world,{station,door,cityId,corridorTileKeys,corridorTileFrames=null,maxNodes=5000,maxAprons=3}={}){
+ if(!station||!door||!point(station.point)||!point(door.point)||!Number.isSafeInteger(maxNodes)||maxNodes<1||maxNodes>5000||!Number.isSafeInteger(maxAprons)||maxAprons<1||maxAprons>8||!Array.isArray(corridorTileKeys)||corridorTileKeys.length<1||corridorTileKeys.length>9||new Set(corridorTileKeys).size!==corridorTileKeys.length||corridorTileKeys.some(k=>!Number.isSafeInteger(k)))return null;
+ const a=world.at(...station.point),b=world.at(...door.point),m=a?.stops?.[station.id],bus=station.id==='stop'+a?.key&&m?.[2]==='公交站'&&m?.[3]==='查看公交站牌';
+ if(!a||!b||a.key!==station.tileKey||b.key!==door.tileKey||!bus||!same(m.slice(0,2),station.point)||!b.lots?.some(l=>l.plotId===door.id&&l.use)||!same(b.stops?.[door.id]?.slice(0,2),door.point)||district(station.point)!==door.districtId||cityByDistrict.get(door.districtId)!==cityId||same(door.point,station.point))return null;
+ if(corridorTileFrames!==null&&(!Array.isArray(corridorTileFrames)||corridorTileFrames.length!==corridorTileKeys.length))return null;
+ const tiles=corridorTileKeys.map((k,i)=>{const c=corridorTileFrames?.[i]??blockCoords(k);
+  if(!c||!Number.isSafeInteger(c.i)||!Number.isSafeInteger(c.j)||corridorTileFrames&&c.tileKey!==k)return null;
+  return world.at(c.i*width+300,originY(c.j)+200);});
+ if(tiles.some((t,i)=>t?.key!==corridorTileKeys[i])||!corridorTileKeys.includes(a.key)||!corridorTileKeys.includes(b.key))return null;
+ const adjacent=(x,y)=>Math.abs(x.x-y.x)===width&&x.y===y.y||x.x===y.x&&[560,720,880].includes(Math.abs(x.y-y.y)),seen=new Set([a.key]);
+ for(let old=-1;old!==seen.size;){old=seen.size;for(const x of tiles.filter(t=>seen.has(t.key)))for(const y of tiles)if(adjacent(x,y))seen.add(y.key)}
+ if(seen.size!==tiles.length)return null;
+ const r=walk(world,station,door,cityId,maxNodes,true,corridorTileKeys,maxAprons);
+ if(!r||!r.originalOffRoadPath?.length||r.distanceMetres<=0)return null;
+ let offRoadSamples=0,zebraSamples=0;const tileTrace=[];
+ for(let i=1;i<r.originalOffRoadPath.length;i++)if(!sweep(r.originalOffRoadPath[i-1],r.originalOffRoadPath[i],p=>{const t=world.at(...p);if(!t)return false;const place=pedestrianRoadPlace(t,...p);if(!corridorTileKeys.includes(t.key)||district(p)!==door.districtId||blocker('street',...p,world,true)||place==='road')return false;offRoadSamples++;if(place==='zebra')zebraSamples++;if(tileTrace.at(-1)!==t.key)tileTrace.push(t.key);return true}))return null;
+ if(tileTrace[0]!==b.key||tileTrace.at(-1)!==a.key)return null;
+ return {...r,sourceStationKind:'original-mapped-bus-stop-marker',stationMarkerOnly:true,boardingBerthVerified:false,indoorAdmission:null,actualAccessPermission:null,corridorSourceOnly:true,originalCorridorTileKeys:corridorTileKeys,sourceTileTrace:tileTrace,originalOffRoadSamples:offRoadSamples,markedZebraSamples:zebraSamples,originalOffRoadUnmarkedRoadSamples:0};
 }
 export function createDoorBusComposition(world,{index,registry,registryPin,expectedBaseDigest,readCurrentPins,maxCompilerWork=30000,maxNodes=1600,maxCachedRoutes=32}={}){
  if(index?.shards?.length!==296||!registry?.summary(registryPin)||registryPin.revision!==index.pin.sourceRevision||registryPin.manifestDigest!==index.pin.manifestDigest||!sha(expectedBaseDigest)||typeof readCurrentPins!=='function'||!Number.isSafeInteger(maxCompilerWork)||maxCompilerWork<1||maxCompilerWork>80000||!Number.isSafeInteger(maxNodes)||maxNodes<1||maxNodes>5000||!Number.isSafeInteger(maxCachedRoutes)||maxCachedRoutes<1||maxCachedRoutes>64)throw Error('exact A source/base pins and bounded work required');
