@@ -69,7 +69,7 @@ export function createDistrictCandidateCapacityReader({regions,readDistrictIndex
      rows.push({...fallback,status:result?'candidate-evaluated':'candidate-evidence-rejected'});
     }
     let originalMappedObservation=null;
-    if(typeof readNamedSchoolObservation==='function'){
+    if(policy.programme==='school'&&typeof readNamedSchoolObservation==='function'){
      const o=await readNamedSchoolObservation({districtId:query.districtId,revision:query.revision});
      if(o?.scope==='original-owner-named-school-map-observation'&&o.districtId===query.districtId&&o.revision===query.revision&&
        o.formalTotalSeats===null&&o.formalStaffedSeats===null&&o.formalEnrollment===null&&o.availableSeats===null&&o.authorizesFormalWrite===false)originalMappedObservation=o;
