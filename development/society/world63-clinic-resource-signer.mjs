@@ -37,17 +37,20 @@ export function createClinicResourceSigner({authority,db,capacitySigningKey,posi
  async function receipt(entry,s,ctx,wall,kind,stationId){
   if(!key(entry?.resourceId)||!key(entry.receiptId)||entry.operational!==true||entry.occupied!==false||entry.reserved!==false)return false;
   const r=await readResourceReceipt({receiptId:entry.receiptId,resourceId:entry.resourceId,kind,stationId,...ctx,resourceLeaseId:s.resourceLeaseId});
-  return match(r,ctx)&&r.scope==='formal-clinic-resource-receipt-v1'&&r.formal===true&&r.receiptId===entry.receiptId&&r.resourceId===entry.resourceId&&
+  const observed=now();
+  return n(observed,wall)&&match(r,ctx)&&r.scope==='formal-clinic-resource-receipt-v1'&&r.formal===true&&r.receiptId===entry.receiptId&&r.resourceId===entry.resourceId&&
    r.kind===kind&&r.stationId===stationId&&r.resourceLeaseId===s.resourceLeaseId&&r.registryRevision===s.revision&&
-   r.operational===true&&r.occupied===false&&r.reserved===false&&fresh(r,wall)&&r.expiresRealMs>=s.expiresRealMs;
+   r.operational===true&&r.occupied===false&&r.reserved===false&&fresh(r,observed)&&r.expiresRealMs>=s.expiresRealMs;
  }
  async function staff(c,ctx,h,station,wall,expiry){
   const env=await readDutyEvidence({actorId:c.actorId,stationId:station.id,...ctx});
-  const p=env?.payload;
+  // Evidence may be issued during its asynchronous owner lookup; check at
+  // observation rather than the pre-read timestamp, without extending expiry.
+  const observed=now(),p=env?.payload;if(!n(observed,wall,expiry-1))return false;
   if(!p||!match(p,ctx)||p.scope!=='world63-clinic-position-signed-v1'||p.source!=='authoritative-duty-scene'||p.kind!=='provider'||
    p.actorId!==c.actorId||p.role!==c.role||p.stationId!==station.id||p.room!==station.room||
    p.position?.[0]!==station.position[0]||p.position?.[1]!==station.position[1]||p.sceneRevision!==ctx.sceneRevision||
-   p.sceneLeaseId!==ctx.sceneLeaseId||p.employerRevision!==h.revision||!fresh(p,wall)||p.expiresRealMs<expiry||
+   p.sceneLeaseId!==ctx.sceneLeaseId||p.employerRevision!==h.revision||!fresh(p,observed)||p.expiresRealMs<expiry||
    !h.h.staff.includes(p.actorId)||!key(p.attendanceReceipt)||!n(p.shiftStart,0,ctx.worldMs)||!n(p.checkedInAt,p.shiftStart,ctx.worldMs)||
    ctx.worldMs-p.shiftStart>=14400000||typeof env.signature!=='string'||!/^[A-Za-z0-9_-]{86}$/.test(env.signature))return false;
   try{if(!await crypto.subtle.verify('Ed25519',positionVerifyKey,bytes(env.signature),encodeClinicOwnerEvidence(p)))return false}catch{return false}
@@ -65,20 +68,20 @@ export function createClinicResourceSigner({authority,db,capacitySigningKey,posi
    const space=workplaceSpace(map.map,'district-'+h.h.city+'-4',1),g=await clinicGeometryReference(space,ctx.firmIndex);
    if(!g||g.geometrySha!==ctx.geometrySha)return null;
    const stations=new Map(space.stations.map(s=>[s.id,s]));
-   const s=await readResourceSnapshot(ctx);if(!validSnapshot(s,ctx,wall))return null;
+   const s=await readResourceSnapshot(ctx),observed=now();if(!n(observed,wall)||!validSnapshot(s,ctx,observed))return null;
    const waiting=[],consultations=[],ids=[],receipts=[];
    for(const w of s.waiting){
     const st=stations.get(w.stationId);if(st?.key!=='waiting'||st.kind!=='visitor')return null;
     if(w.occupied===true||w.reserved===true||w.operational===false)continue;
-    if(!await receipt(w,s,ctx,wall,'ordinary-waiting-seat',st.id))return null;
+    if(!await receipt(w,s,ctx,observed,'ordinary-waiting-seat',st.id))return null;
     waiting.push(st.id);ids.push(w.resourceId);receipts.push(w.receiptId);
    }
    for(const c of s.consultations){
     const p=stations.get(c.patientStationId),st=stations.get(c.providerStationId);
     if(!n(c.role,0,1)||p?.key!=='service'||p.kind!=='service'||st?.key!=='base-'+c.role||st.kind!=='staff'||!st.roles.includes('base:'+c.role))return null;
     if(c.occupied===true||c.reserved===true||c.operational===false||h.h.stock===0)continue;
-    if(!await receipt(c,s,ctx,wall,'ordinary-consultation-equipment',p.id))return null;
-    if(!await staff(c,ctx,h,st,wall,s.expiresRealMs))continue;
+    if(!await receipt(c,s,ctx,observed,'ordinary-consultation-equipment',p.id))return null;
+    if(!await staff(c,ctx,h,st,observed,s.expiresRealMs))continue;
     consultations.push({patientStationId:p.id,providerStationId:st.id,role:c.role,equipmentId:c.resourceId,equipmentReceipt:c.receiptId});
     ids.push(c.resourceId);receipts.push(c.receiptId);
    }
