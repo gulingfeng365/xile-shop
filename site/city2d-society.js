@@ -1,3 +1,4 @@
+import {playerWalletLabel} from './city2d-player-wallet.js';
 import {titleLabel} from './city2d-registered-owner.js';
 import {connections} from './city2d-hubs.js';
 import {createStrideSync} from './city2d-stride-sync.js';
@@ -2027,7 +2028,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     officialShelf={state:'idle'};
     if(world63OwnerPlay)showCommunications(false);
     status.textContent='正式登录 · '+(result.admission==='new-player'?'暂无地图存档':'世界尚未初始化')+
-     (result.account?' · 原耽银行 '+result.account.deposit+' 元':' · 未开银行账户')+
+     ' · '+playerWalletLabel(result)+(result.account?'原耽银行 '+result.account.deposit+' 元'+(result.account.frozen?'（冻结）':''):'未开银行账户')+
      (result.paused?' · 世界已暂停':'');
     renderWorldCalendar(status,result.calendar);
     notice.textContent=world63OwnerPlay?'注册与建档都在官网账户完成。此处只显示正式状态，不会创建第二个账号。':'可浏览地图和出行线路。本页没有为你创建存档，也没有搬入试玩资产。';
@@ -2066,7 +2067,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    const waiting=data.cases.filter(c=>!c.result&&c.agent&&!c.reply).length;
    tabs.children[4].textContent='案件'+(waiting?' '+waiting:'');
    document.querySelector('#civic').textContent=waiting||data.me.suspended?'待办公务':data.life?.meters?.some(m=>m.stage)?'身体不适':'城市生活';
-   status.textContent=(world63ReadOnly?'只读 · ':'')+(data.preview?'试玩银行':'原耽银行')+' · '+(data.account?data.account.deposit+' 元'+(data.account.frozen?'（冻结）':''):'未开户')+'　'+(data.paused?'世界已暂停':(readPublicClock(data.trafficClock)?.rate??50)+' 倍时间');
+   status.textContent=(world63ReadOnly?'只读 · ':'')+((world63ReadOnly||world63OwnerPlay)?playerWalletLabel(data):'')+(data.preview?'试玩银行':'原耽银行')+' · '+(data.account?data.account.deposit+' 元'+(data.account.frozen?'（冻结）':''):'未开户')+'　'+(data.paused?'世界已暂停':(readPublicClock(data.trafficClock)?.rate??50)+' 倍时间');
    if(towns.length>3)renderWorldCalendar(status,data.calendar);
    if(command?.type==='pulse'&&data.me.lastShift?.at===data.now){
     notice.textContent=data.me.history[0];

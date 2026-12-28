@@ -51,14 +51,36 @@ export async function authorizeWorld63(request,env){
     WHERE s.token_hash=? AND s.expires_at>?`).bind(await hash(token),new Date().toISOString()).first();
  return row?.user_id??reply('请先登录官网账号。',401)
 }
+// One snapshot of the signed-in user's two balances. A historical welcome
+// receipt is informational only, never an extra credit or a work payment.
+async function playerFunds(db,user){
+ const select=fields=>db.prepare(`SELECT u.id AS uid,b.deposit,b.frozen${fields}
+  FROM users u LEFT JOIN bank_accounts b ON b.user_id=u.id WHERE u.id=?`).bind(user).first();
+ let row;
+ try{
+  row=await select(`,u.balance AS wallet,
+   (SELECT CASE WHEN COUNT(*)=1 AND MAX(reference_id)=u.id AND MAX(created_at)=u.created_at
+    THEN MAX(amount) END FROM wallet_ledger WHERE user_id=u.id AND kind='welcome') AS welcome`);
+ }catch(error){
+  // Some older, read-only deployments have only the original bank schema.
+  if(!/no such (table: (?:main\.)?wallet_ledger|column: u\.(balance|created_at))/i.test(error.message))throw error;
+  try{row=await select(',u.balance AS wallet')}catch(missing){
+   if(!/no such column: u\.balance/i.test(missing.message))throw missing;
+   row=await select('');
+  }
+ }
+ if(!row||row.uid!==user||
+    row.deposit!=null&&(!Number.isSafeInteger(row.deposit)||row.deposit<0||![0,1].includes(row.frozen)))
+  return null;
+ const welcome=Number.isSafeInteger(row.welcome)&&row.welcome>0?row.welcome:null;
+ return {wallet:Number.isSafeInteger(row.wallet)&&row.wallet>=0?{balance:row.wallet,welcome}:null,
+  account:row.deposit==null?null:{deposit:row.deposit,frozen:row.frozen===1}};
+}
 async function readAdmission(env,user,reason,ownerVisualReturn=false){
  let clock;
  try{clock=await readClock(env)}catch{return authorityError('clock-unavailable')}
- const row=await env.XILE_DB.prepare(`SELECT u.id AS uid,b.deposit,b.frozen
-  FROM users u LEFT JOIN bank_accounts b ON b.user_id=u.id WHERE u.id=?`).bind(user).first();
- if(!row||row.uid!==user||
-    row.deposit!=null&&(!Number.isSafeInteger(row.deposit)||row.deposit<0||![0,1].includes(row.frozen)))
-  return unavailable();
+ const funds=await playerFunds(env.XILE_DB,user);
+ if(!funds)return unavailable();
  // Existing login is authority; this branch neither creates a game character
  // nor reads a legacy save to populate one. Missing bank is not zero balance.
  const epoch=reason==='new-player'?await readWorld63Epoch(env.XILE_DB):null;
@@ -68,7 +90,7 @@ async function readAdmission(env,user,reason,ownerVisualReturn=false){
   ...(epoch?{npcAgeOriginMs:epoch.world_ms}:{}),
   trafficClock:trafficClockProjection(clock),
   ...(clock.calendar?{calendar:clock.calendar}:{}),
-  account:row.deposit==null?null:{deposit:row.deposit,frozen:row.frozen===1}},
+  ...funds},
  {headers});
 }
 async function readWorldView(env,user,url,ownerCommunications,backpack,ownerFarmRead,ownerVisualReturn,ownerSuperWalk){
@@ -192,7 +214,9 @@ async function readWorldView(env,user,url,ownerCommunications,backpack,ownerFarm
  const superWalk=ownerSuperWalk===true&&typeof env.XILE_OWNER_UID==='string'&&
   env.XILE_OWNER_UID.length>0&&user===env.XILE_OWNER_UID&&!authority.clock.paused&&
   !projected.me.suspended&&!projected.me.incident;
- return Response.json({...projected,...(superWalk?{ownerEquipment:['super-walk']}:{}),account:authority.account,ledger,readOnly:true,preview:false,
+ const funds=await playerFunds(env.XILE_DB,user);
+ if(!funds)return unavailable();
+ return Response.json({...projected,...(superWalk?{ownerEquipment:['super-walk']}:{}),...funds,ledger,readOnly:true,preview:false,
   ...(crop?{officialFarm:crop}:{}),
   ...(court?{ownCourtReview:court}:{}),
   ...(ownerCommunications?{worldLifePolicy:world63LifePolicy}:{}),
