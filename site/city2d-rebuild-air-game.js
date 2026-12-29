@@ -1,6 +1,8 @@
 import {sameRevision} from './city2d-map-contract.js';
 import {airPin,airSite} from './city2d-rebuild-air-sites.js';
 import {airGap} from './city2d-rebuild-air-geometry.js';
+import {projectAirport} from './city2d-rebuild-air-terminal.js';
+import {drawAirportView} from './city2d-rebuild-air-terminal-view.js';
 import {projectRotor} from './city2d-rebuild-air-trip.js';
 import {drawRotorView} from './city2d-rebuild-air-view.js';
 import {airControls,airPanel,loadAirStyles} from './city2d-rebuild-air-ui.js';
@@ -11,6 +13,7 @@ const holdMs=30000,refreshMs=20000,readGap=1000;
 const count=n=>Number.isSafeInteger(n)&&n>=0;
 function projection(reply,ms){
   if(reply.itinerary?.kind==='helicopter')return projectRotor(reply.itinerary,ms);
+  if(reply.itinerary?.kind==='air')return projectAirport(reply.itinerary,ms);
   throw Error('unsupported air journey');
 }
 function validated(raw,pin,prior){
@@ -151,7 +154,12 @@ export function createAirGame({session,context,act,read,navigate,controls,readou
       const bottomInset=controls.hidden?0:Math.ceil((canvas.clientHeight-controls.offsetTop+5)*ratio);
       insets={key,topInset,bottomInset};
     }
-    return drawRotorView(ctx,{width,height,...context.appearance?.(),...insets,...options,district,...rendered});
+    const frame={width,height,...context.appearance?.(),...insets,...options,district,...rendered};
+    if(p.kind==='air'){
+      const {lesson,crew,itinerary,commercial}=accepted;
+      return drawAirportView(ctx,{...frame,lesson,crew,itinerary,commercial});
+    }
+    return drawRotorView(ctx,frame);
   }
   function close(){
     panel.close();

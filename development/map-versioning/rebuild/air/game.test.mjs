@@ -4,6 +4,10 @@ import {createAirGame} from '../../../../site/city2d-rebuild-air-game.js';
 import {helicopterSites as sites} from '../../../../site/city2d-rebuild-air-sites.js';
 import {projectRotor} from '../../../../site/city2d-rebuild-air-trip.js';
 import {drawRotorView} from '../../../../site/city2d-rebuild-air-view.js';
+import {airports,airAirport,airDestination} from '../../../../site/city2d-rebuild-air-airport.js';
+import {drawAirportView} from '../../../../site/city2d-rebuild-air-terminal-view.js';
+import {projectAirport} from '../../../../site/city2d-rebuild-air-terminal.js';
+import {passengerContext} from './airport-fixture.mjs';
 import {airStep} from './host.mjs';
 import {clone,fakeClock,practiceContext,testMap} from './fixture.mjs';
 import {elements,tracedCanvas} from './ui-fixture.mjs';
@@ -60,7 +64,7 @@ async function cockpit(site=sites[0],start){
   async function key(code){
     let stopped=false;
     viewport.listeners.get('keydown')({code,preventDefault(){stopped=true},stopPropagation(){}});
-    assert.ok(stopped,'key not consumed '+code);
+    assert.ok(stopped,'key not consumed '+code+' '+last?.notice+' '+last?.actions.map(a=>a.id).join(','));
     await settle();await done();
   }
   return {game,doc,controls,canvas,readout,context,viewport,button,settle,click,key,done,forward,frames,notices,guides,
@@ -153,4 +157,70 @@ test('all phases draw into the caller canvas at upright and phone aspect ratios,
     assert.ok(seen.has(phase),phase);
   assert.ok(state.words.includes('救援专用')&&state.words.includes('地速')&&state.draws>10000);
   q.game.dispose();
+});
+
+test('airport tab finds the original station, navigation never jumps to the gate',async()=>{
+  const q=await cockpit();
+  await q.game.open();
+  assert.ok(q.button('enter'));
+  await q.click('airports');
+  assert.equal(q.button('enter'),undefined);
+  const [search]=q.viewport.querySelectorAll('input');
+  search.value='xl101';search.oninput();
+  const airport=airAirport(q.button('guide-airport').dataset.airSite);
+  assert.ok(airport.doors.some(d=>d.service==='XL101'));
+  await q.click('guide-airport');
+  assert.deepEqual(q.guides,['station/'+airport.id]);
+  assert.equal(q.game.active(),false);
+  assert.equal(q.writes(),0);
+  q.game.dispose();
+});
+
+test('airport officer training, manual captain inputs and safe recovery all render from the signed event log',async()=>{
+  const a=airports[0],q=await cockpit(a,{context:await passengerContext(a)});
+  await q.game.open();
+  assert.equal(q.button('airports').getAttribute('aria-pressed'),'true');
+  await q.click('enter-airport');
+  assert.ok(q.button('train-captain').disabled);
+  await q.click('train-first-officer');
+  const {service,from}=q.read().itinerary,b=airAirport(airDestination(service,from));
+  for(const id of ['jet-manifest','jet-'+a.designator,'jet-v1','jet-vr','jet-gear','jet-field-'+b.city,
+    'jet-'+b.designator,'jet-locked','jet-clear','jet-stopped','finish-training'])await q.click(id);
+  assert.equal(q.button('train-captain').disabled,false);
+  await q.click('train-captain');await q.click('jet-release');await q.key('KeyT');
+  await q.click('jet-reject');await q.click('jet-again');await q.key('KeyT');await q.click('jet-continue');
+  q.timeout();await q.key('KeyR');
+  assert.equal(q.read().pose.trainer.aircraft.airborne,true);
+  q.game.dispose();
+  const next=await cockpit(a,{context:q.context,reply:q.read()});
+  assert.equal(next.game.active(),true);
+  await next.key('KeyG');await next.click('jet-final');await next.click('jet-down');
+  const {trim}=next.read().itinerary;
+  for(let i=0;i<Math.floor(Math.abs(trim.y)/2);i++)await next.key(trim.y>0?'ArrowLeft':'ArrowRight');
+  for(let i=0;i<Math.floor(Math.abs(trim.z)/2);i++)await next.key(trim.z>0?'ArrowDown':'ArrowUp');
+  await next.click('jet-fly');await next.click('jet-hold');
+  await next.key('KeyF');await next.key('KeyB');
+  await next.click('jet-shutdown');await next.click('finish-training');
+  assert.equal(next.read().crew.captain.qualified,true);
+  await next.click('train-cabin');await next.click('jet-brief');
+  await next.click('jet-row-'+Math.ceil(next.read().lesson.attention/2));await next.click('stop-training');
+  await next.click('train-ground');await next.click('jet-chocks');
+  const {ctx,state}=tracedCanvas();
+  assert.equal(next.game.draw(ctx,{width:320,height:220}),true);
+  for(const reply of [...q.frames,...next.frames]){
+    for(const fraction of [0,.44,1]){
+      const nowMs=reply.nowMs+Math.floor(fraction*reply.pose.remainingMs);
+      const pose=projectAirport(reply.itinerary,nowMs);
+      for(const [width,height] of [[280,174],[882,408],[340,680]]){
+        assert.equal(drawAirportView(ctx,{...reply,width,height,pose,nowMs,topInset:44,bottomInset:76}),true);
+        assert.equal(state.depth,0);assert.equal(ctx.orbit,.4);assert.equal(ctx.flatOrbit,false);
+      }
+    }
+  }
+  for(const word of ['机组训练中心','客舱巡检','空速 m/s','机位检查'])
+    assert.ok(state.words.includes(word),word);
+  await next.click('stop-training');await next.click('exit');await next.click('ack');
+  assert.equal(next.game.active(),false);
+  assert.deepEqual(q.context.ground.point,a.point);
+  next.game.dispose();
 });

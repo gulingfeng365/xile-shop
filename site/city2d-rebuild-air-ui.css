@@ -85,3 +85,18 @@ dialog.xl-air-panel::backdrop{background:#072c2ca6;backdrop-filter:blur(5px)}
   .xl-air-panel .xl-air-card strong{font-size:14px}
   .xl-air-panel .xl-air-card{align-items:flex-start}
 }
+
+.xl-air-panel .xl-air-tabs{
+  display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;
+  background:#dde8df;border:1px solid #ccd4c8;border-radius:14px;
+}
+.xl-air-panel .xl-air-tabs button.xl-air-button{
+  background:transparent;border:none;padding:6px 8px;min-height:36px;color:#376158;
+}
+.xl-air-panel .xl-air-tabs button.xl-air-button[aria-pressed=true]{
+  background:#145c55;color:#fff8e4;box-shadow:0 2px 5px #123b3835;
+}
+.xl-air-panel .xl-air-tabs button.xl-air-button:hover{color:#123d40;background:#ffdc89}
+.world[data-map-scene=air] .xl-air-controls button[data-air-disabled="1"]{
+  cursor:not-allowed;background:#ccd4c8;color:#48605b;
+}

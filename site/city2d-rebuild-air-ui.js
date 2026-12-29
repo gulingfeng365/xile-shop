@@ -1,5 +1,7 @@
 // Native, keyboard-accessible street dialog. All content is assigned as
 // text; names, destinations and action fields come from pinned game data.
+import {nearestAirports} from './city2d-rebuild-air-airport.js';
+import {drawJet} from './city2d-rebuild-air-jet-art.js';
 import {nearestSites} from './city2d-rebuild-air-sites.js';
 import {distanceText,drawRotor} from './city2d-rebuild-air-art.js';
 
@@ -40,75 +42,107 @@ export function airPanel({context,navigate,send}){
     const shot=tag(doc,'canvas','xl-air-badge');
     shot.width=shot.height=150;shot.setAttribute('aria-hidden','true');
     const pen=shot.getContext('2d');
-    if(pen)drawRotor(pen,{x:76,y:73,ppm:11,heading:-.54,shadow:3});
+
     const intro=tag(doc,'div'),heading=tag(doc,'h2','xl-air-title','航空服务台');
     heading.id='xlAirHeading';
-    intro.append(heading,tag(doc,'p','xl-air-kicker','公共通航 · 直升机带飞'));
+    const kicker=tag(doc,'p','xl-air-kicker');
+    intro.append(heading,kicker);
     handle.append(shot,intro,button(doc,'close',reply.blocked?'返回':'关闭',close));
     const body=tag(doc,'div','xl-air-body');
     const notice=tag(doc,'output','xl-air-alert');
     notice.setAttribute('role','status');notice.hidden=true;
     const tell=text=>{notice.textContent=text;notice.hidden=!text};
-    const all=nearestSites(foot,296);
-    const entry=reply.actions.find(a=>a.id==='enter');
-    const primary=entry?.fields?.siteId;
+    const pads=nearestSites(foot,296),fields=nearestAirports(foot,20);
+    const publicDoor=reply.actions.find(a=>a.id==='enter');
+    const terminal=reply.actions.find(a=>a.id==='enter-airport');
+    let airport=!!terminal,working=false;
     const training=reply.training;
     const progress=training?.lessons?'已通过 '+training.lessons+' 次基础带飞，完成 '+training.journeys+' 次转场。':
       '从文化馆或医院公共门厅乘电梯上楼。';
+    const tabs=tag(doc,'div','xl-air-tabs');
+    const rotor=button(doc,'helicopters','直升机通航',()=>choose(false));
+    const air=button(doc,'airports','机场与机组',()=>choose(true));
+    tabs.append(rotor,air);
     const headingRow=tag(doc,'div','xl-air-section');
-    headingRow.append(tag(doc,'h3','xl-air-name','找一处通航点'),tag(doc,'span','xl-air-note',all.length+' 处'));
-    const note=tag(doc,'p','xl-air-note',progress+' 教练陪同操纵，无需购买机票。教学进度只用于游戏内训练。');
+    const title=tag(doc,'h3','xl-air-name'),count=tag(doc,'span','xl-air-note');
+    headingRow.append(title,count);
+    const note=tag(doc,'p','xl-air-note'),footnote=tag(doc,'p','xl-air-note');
     const search=tag(doc,'input','xl-air-search');
-    search.type='search';search.placeholder='搜索区名、通航点或楼门牌';search.maxLength=64;
-    search.setAttribute('aria-label',search.placeholder);
+    search.type='search';search.maxLength=64;
     const list=tag(doc,'div','xl-air-list');
-    let working=false;
+    function choose(value){
+      if(working)return;
+      airport=value;
+      if(pen){
+        pen.clearRect(0,0,150,150);
+        if(airport)drawJet(pen,{x:75,y:75,scale:.45,heading:-.58,shadow:4});
+        else drawRotor(pen,{x:76,y:73,ppm:11,heading:-.54,shadow:3});
+      }
+      rotor.setAttribute('aria-pressed',String(!airport));air.setAttribute('aria-pressed',String(airport));
+      kicker.textContent=airport?'原客站 · 机场捷运 · 岗位训练':'公共通航 · 直升机带飞';
+      title.textContent=airport?'选择实体机场':'找一处通航点';
+      count.textContent=airport?fields.length+' 座':pads.length+' 处';
+      note.textContent=airport?'在机场服务台学习副驾驶、机长、空乘或地勤。'
+        +(reply.commercial?'客运登机需乘机场捷运。':'客运尚未核准，可先进行原地模拟。'):
+        progress+' 教练陪同操纵，无需购买机票。教学进度只用于游戏内训练。';
+      footnote.textContent=airport?'导航终点为原航站楼正门。城市候机厅可供咨询，不能在当地登机。':
+        '导航使用真实楼门，距离按直线列出。专用机请在原部门报到后按授权办理。';
+      search.value='';
+      search.placeholder=airport?'搜索机场、区号或 XL 航路':'搜索区名、通航点或楼门牌';
+      search.setAttribute('aria-label',search.placeholder);
+      render();
+    }
     async function invoke(site,here){
       if(working||q!==panel||!q.open)return;
       working=true;
-      search.disabled=true;
+      search.disabled=rotor.disabled=air.disabled=true;
       for(const b of list.querySelectorAll('button'))b.disabled=true;
       try{
-        const result=here?await send(entry):await navigate(site.door);
+        const entry=airport?terminal:publicDoor;
+        const target=airport?'station/'+site.id:site.door;
+        const result=here?await send(entry):await navigate(target);
         if(panel!==q)return;
         if(result===true)close();
-        else tell(here?'尚未确认到达通航楼正门，请刷新后重试。':'暂时无法核对步行或换乘路线。请选择其它入口。');
+        else tell(here?'尚未确认到达正门，请刷新后重试。':'暂时无法核对步行或换乘路线。请选择其它入口。');
       }catch{if(panel===q)tell('连接中断，稍后重新核实位置。')}
       finally{
         working=false;
-        if(panel===q){search.disabled=false;render()}
+        search.disabled=rotor.disabled=air.disabled=false;
+        if(panel===q)render();
       }
     }
     function render(){
+      const all=airport?fields:pads,primary=(airport?terminal:publicDoor)?.fields?.siteId;
       const term=search.value.trim().toLowerCase();
-      const rows=all.filter(({site:s})=>[s.name,s.doorName,s.door,s.district]
-        .some(text=>text.toLowerCase().includes(term)));
+      const rows=all.filter(({site:s})=>(airport?[s.name,s.district,...s.doors.map(d=>d.service)]:
+        [s.name,s.doorName,s.door,s.district]).some(text=>text.toLowerCase().includes(term)));
       if(primary){
         const k=rows.findIndex(({site})=>site.id===primary);
         if(k>0)rows.unshift(...rows.splice(k,1));
       }
       list.replaceChildren();
-      for(const {site:s,distanceM:d} of rows.slice(0,term?9:4)){
+      for(const {site:s,distanceM:d} of rows.slice(0,term?9:airport?3:4)){
         const here=s.id===primary;
         const card=tag(doc,'div','xl-air-card'+(here?' xl-air-here':''));
         const content=tag(doc,'div');
         const status=here?'已在门外':'直线 '+distanceText(d);
-        content.append(tag(doc,'strong','',s.name),tag(doc,'small','',s.doorName),
+        const detail=airport?s.district+' · 机坪捷运 '+distanceText(s.tunnel.distanceM):s.doorName;
+        content.append(tag(doc,'strong','',s.name),tag(doc,'small','',detail),
           tag(doc,'div','xl-air-dist',status+(s.reserve?'　救援坪优先使用':'')));
-        const next=button(doc,here?'enter':'guide',here?'进入':'导航',()=>void invoke(s,here),
+        const id=here?(airport?'enter-airport':'enter'):airport?'guide-airport':'guide';
+        const next=button(doc,id,here?'进入':'导航',()=>void invoke(s,here),
           here||!list.childElementCount?'xl-air-main':'');
         next.dataset.airSite=s.id;
         next.setAttribute('aria-label',next.textContent+' · '+s.name);
         next.disabled=!!(working||reply.blocked||reply.paused);
         card.append(content,next);list.append(card);
       }
-      if(!rows.length)list.append(tag(doc,'p','xl-air-note','没有匹配的通航点，换一个区名试试。'));
+      if(!rows.length)list.append(tag(doc,'p','xl-air-note',airport?'没有匹配的机场，请搜索机场名或区号。':
+        '没有匹配的通航点，换一个区名试试。'));
     }
     if(reply.blocked||reply.paused||!reply.ok)tell(reply.notice);
-    search.oninput=render;render();
-    body.append(notice,headingRow,note,search,list);
-    const footnote=tag(doc,'p','xl-air-note','导航使用真实楼门，距离按直线列出。专用机请在原部门报到后按授权办理。');
-    body.append(footnote);q.append(handle,body);
+    search.oninput=render;choose(airport);
+    body.append(notice,tabs,headingRow,note,search,list,footnote);q.append(handle,body);
     q.addEventListener('close',()=>{if(panel===q)panel=null;q.remove()},{once:true});
     panel=q;viewport.append(q);q.showModal();
   }
@@ -120,10 +154,20 @@ const keyMap=Object.freeze({
   KeyW:'forward',KeyS:'back',KeyE:'rise',ArrowUp:'rise',KeyQ:'lower',ArrowDown:'lower',
   KeyR:'align',KeyL:'land',Space:'hover',KeyN:'navigate',KeyH:'return'
 });
-const keyName={lift:'T',left:'A',right:'D',forward:'W',back:'S',rise:'E',lower:'Q',align:'R',
+const trainerKeys=Object.freeze({KeyA:'jet-left',ArrowLeft:'jet-left',KeyD:'jet-right',ArrowRight:'jet-right',
+  KeyW:'jet-raise',ArrowUp:'jet-raise',KeyS:'jet-lower',ArrowDown:'jet-lower',
+  KeyB:'jet-brake',KeyR:'jet-rotate',KeyT:'jet-power',KeyG:'jet-gear',KeyF:'jet-flare'});
+const keyName={'jet-left':'←','jet-right':'→','jet-raise':'↑','jet-lower':'↓',
+  'jet-brake':'B','jet-rotate':'R','jet-power':'T','jet-gear':'G','jet-flare':'F',lift:'T',left:'A',right:'D',forward:'W',back:'S',rise:'E',lower:'Q',align:'R',
   land:'L',hover:'空格',navigate:'N',return:'H'};
 function best(reply){
   const p=reply.pose,has=id=>reply.actions.some(a=>a.id===id);
+  if(p.kind==='air'){
+    if(has('finish-training'))return 'finish-training';
+    if(has('retry-training'))return 'retry-training';
+    if(has('jet-fly'))return 'jet-fly';
+    return p.stage==='trainer'?null:reply.actions.find(a=>!a.disabled)?.id;
+  }
   if(p.stage==='brief'&&has('unsafe'))return null;
   if(p.stage!=='flight'||!p.complete)return reply.actions[0]?.id;
   if(p.from===p.to){
@@ -163,7 +207,7 @@ export function airControls({context,controls,readout,send}){
       if(reply.pose.from!==reply.pose.to)rank.unshift('navigate','return','hover','course','fast','approach','land');
       main.sort((a,b)=>priority(a)-priority(b));
     }
-    const count=compact?5:9;
+    const count=compact?(reply.pose.stage==='trainer'?6:5):9;
     const group=main.length>count?(more?main.slice(count):main.slice(0,count)):main;
     for(const action of group){
       const {id,label,disabled}=action;
@@ -196,7 +240,7 @@ export function airControls({context,controls,readout,send}){
   function key(event){
     if(!current||locked||event.repeat||event.metaKey||event.ctrlKey||event.altKey||
       ['INPUT','SELECT','TEXTAREA'].includes(event.target?.tagName)||event.target?.isContentEditable)return;
-    const id=keyMap[event.code];
+    const id=(current.pose.stage==='trainer'?trainerKeys:keyMap)[event.code];
     if(!id||event.code==='Space'&&event.target?.tagName==='BUTTON')return;
     const a=current.actions.find(q=>q.id===id&&!q.disabled);
     if(!a)return;

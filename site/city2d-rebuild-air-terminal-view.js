@@ -1,0 +1,87 @@
+import {airAirport} from './city2d-rebuild-air-airport.js';
+import {airFlight} from './city2d-rebuild-air-jet.js';
+import {drawHall,drawDesk} from './city2d-rebuild-air-hall.js';
+import {drawApron,drawCabin} from './city2d-rebuild-air-crew-view.js';
+import {drawCockpit} from './city2d-rebuild-air-cockpit.js';
+import {ink,ivory,gold,jade,storm,mist,box,line,dot,clamp,type,timeText} from './city2d-rebuild-air-art.js';
+
+function trainer(c,w,h,frame){
+  const {pose:p,itinerary:q,lesson}=frame;
+  const plan=airFlight(q.service,q.from),{aircraft:plane,position,siteId}=p.trainer;
+  const site=airAirport(siteId),gate=site===plan.from?plan.a:plan.b;
+  const {role}=q;
+  if(role==='ground')return drawApron(c,{w,h,site,gate,plane,position,frame});
+  if(role==='cabin')return drawCabin(c,{w,h,site,gate,plane,position,frame,seat:role,attention:lesson?.attention});
+  const trim=role==='captain'&&['align','stable'].includes(q.node)?q.trim:null;
+  drawCockpit(c,{w,h,field:site,plane,role,trim});
+}
+
+function heading(p,site,frame){
+  if(p.stage==='trainer'){
+    const {lesson,itinerary:q}=frame,plan=airFlight(q.service,q.from);
+    return ['原地模拟 · '+lesson.label,lesson.title,
+      q.role==='ground'?plan.from.name:plan.from.name+' → '+plan.to.name];
+  }
+  if(p.stage==='desk')return ['机场服务台',site.name,frame.commercial?'客运已核准':'客运待核准'];
+  return ['航站楼',site.name,p.stage==='entry'?'前往服务台':'地面出口'];
+}
+function header(c,w,h,frame,site,p){
+  const [label,title,detail]=heading(p,site,frame);
+  const compact=w<540||h<34,pad=compact?5:11;
+  box(c,'#102e35',0,0,w,h);
+  const tag=Math.min(Math.max(50,label.length*(compact?10.5:12)+16),w*.44);
+  box(c,p.stage==='trainer'?'#ffcf72':'#8edfc4',pad,4,tag,h-8,6);
+  type(c,label,pad+tag/2,h/2,compact?10:12,ink,'center',tag-8);
+  const tail=compact?0:Math.min(w*.45,detail.length*13+14),x=pad*2+tag+6;
+  type(c,title,x,h/2,compact?12:15,ivory,'left',w-x-tail-pad);
+  if(tail)type(c,detail,w-pad,h/2,12,mist,'right',tail);
+  line(c,'#6ebcaa77',1,0,h-.5,w,h-.5);
+}
+function footer(c,w,h,p,frame){
+  const compact=w<540||h<24;
+  box(c,'#102e35',0,0,w,h);
+  const practice=p.stage==='trainer';
+  const text=practice?frame.itinerary.outcome==='passed'?'训练完成 · 等待登记':
+    frame.itinerary.outcome==='failed'?'考核未通过':p.remainingMs?'演示中 · '+timeText(p.remainingMs):'模拟暂停 · 等待操作':
+    p.remainingMs?'步行 · '+timeText(p.remainingMs):'已到达';
+  const color=practice&&frame.itinerary.outcome==='failed'?'#ffb69a':p.remainingMs?jade:gold;
+  dot(c,color,11,h*.48,3);
+  type(c,text,21,h/2,compact?10:12,ivory,'left',w*.65);
+  if(practice){
+    const n=frame.lesson.errors;
+    type(c,'失误 '+n+' / 3',w-10,h/2,compact?10:12,n?'#ffc99d':mist,'right',w*.28);
+    if(w>480&&frame.itinerary.preview.durationMs){
+      const f=clamp(1-p.remainingMs/frame.itinerary.preview.durationMs,0,1);
+      const width=Math.min(185,w*.3);
+      box(c,'#395662',(w-width)/2,h/2-2,width,4,2);
+      if(f>0)box(c,color,(w-width)/2,h/2-2,width*f,4,2);
+    }
+  }
+}
+export function drawAirportView(c,frame){
+  const {pose:p,width:w,height}=frame;
+  if(!p||p.kind!=='air'||![w,height,frame.nowMs].every(Number.isFinite)||w<8||height<8)return false;
+  const site=airAirport(p.siteId);
+  if(!site)return false;
+  const top=clamp(frame.topInset??0,0,height*.30),below=clamp(frame.bottomInset??0,0,height*.42);
+  const h=height-top-below,hh=h<140?20:h<250||w<480?27:36;
+  const foot=p.stage==='desk'||h<130?0:h<280?20:27;
+  const inner=Math.max(1,h-hh-foot);
+  c.save();
+  try{
+    c.lineJoin='round';c.lineCap='round';c.globalAlpha=1;c.setLineDash([]);
+    box(c,storm,0,0,w,height);
+    c.translate(0,top);
+    header(c,w,hh,frame,site,p);
+    c.translate(0,hh);
+    c.save();
+    try{
+      c.beginPath();c.rect(0,0,w,inner);c.clip();
+      if(p.stage==='desk')drawDesk(c,{w,h:inner,site,p,frame});
+      else if(p.stage==='trainer')trainer(c,w,inner,frame);
+      else drawHall(c,{w,h:inner,site,p,frame});
+    }finally{c.restore()}
+    if(foot){c.translate(0,inner);footer(c,w,foot,p,frame)}
+    return true;
+  }finally{c.restore()}
+}

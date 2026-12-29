@@ -98,6 +98,7 @@ export function trainingBoard(context,record,blocked){
   const feedback=q.outcome==='passed'?'本次模拟已完成，登记后可按班次申请值勤。':
     q.outcome==='failed'?'教练已结束本次考核。未登记新资格。':q.feedback;
   const lesson={title,prompt:t.prompt,feedback,errors:q.errors,role:q.role,label:role.label,exercise:q.count+1};
+  if(q.role==='cabin'&&['call','inspect'].includes(q.node))lesson.attention=q.variant%8+1;
   const notice=blocked?reasonText[blocked]:feedback??t.prompt;
   return {pose,itinerary,lesson,actions,notice};
 }

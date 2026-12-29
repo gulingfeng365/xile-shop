@@ -12,7 +12,7 @@ const menu=airQualifications(prior?.air);
 
 | 岗位代码 | 岗位 | 上岗前的游戏内要求 |
 | --- | --- | --- |
-| captain | 机长 | 先通过副驾驶，再完成机长带飞 |
+| captain | 机长 | 先通过副驾驶，再完成机长原地实操 |
 | first-officer | 副驾驶 | 通过副驾驶实操 |
 | cabin | 空乘 | 通过客舱实操 |
 | ground | 地勤 | 通过地面保障实操 |
@@ -72,4 +72,14 @@ CITY_NATIONAL=1 node development/map-versioning/rebuild/air/schedule.test.mjs
 
 ```sh
 CITY_NATIONAL=1 node development/map-versioning/rebuild/air/training.test.mjs
+```
+
+### 客户端操作与复位
+
+`createAirGame` 的街道面板可切换直升机、机场与机组。输入区号、机场名称或 XL 航路可搜索最近的实体机场，导航目标为 `station/<机场编号>`。进入后，手指可使用屏幕下侧操作区，手机上其余按钮在“更多操纵”中。机长模拟可用 T 加油门、R 抬轮、G 收起落架、方向键修正、F 拉平、B 制动。仅当该按钮已可用时响应，按住不连发。键盘事件限游戏窗口，文字与列表输入不拦截。
+
+读档后由 `createAirGame.step` 接收服务器确认快照，`draw` 绘制实际走廊、站位、训练舱、跑道透视或机位。右下角显示本轮失误次数。时钟暂停时不作推演。响应丢失只重读，不重复提交。画面估算最多跟进 30 秒，且不写入持有人记录。运行下列命令可在无网络的合成身份下用同一场景依次验证路径、触屏、键盘、重连与绘制。
+
+```sh
+CITY_NATIONAL=1 node development/map-versioning/rebuild/air/game.test.mjs
 ```
