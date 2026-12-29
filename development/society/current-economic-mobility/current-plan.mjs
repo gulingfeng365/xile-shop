@@ -108,33 +108,49 @@ function planStatic(model,proof){
   Math.abs(total.vehiclesAtTwo-calibration.scenarioExpected)<1e-5,'national-conservation');
  return {districts,national:total,sourceSHA:EXPECTED_SHA};
 }
-// Exact immutable source validation on initial load, then cache by closure;
-// current reads do not decompress 25M identities or enumerate individuals.
-export async function createCurrentEconomicMobilityReader({projectionBytes,proof,readHead,db}={},authority){
- assert(authority===currentMobilityReadAuthority&&typeof readHead==='function'&&db&&
-  projectionBytes instanceof Uint8Array&&projectionBytes.length===1556514,'trusted-model-source-required');
- const sha=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',projectionBytes)),x=>x.toString(16).padStart(2,'0')).join('');
- assert(sha===EXPECTED_SHA,'model-source-hash');
+// Compile once from the verified static aggregate; bind only to each trusted
+// request's current environment. No auth, DB, head or user objects in cache.
+async function checkedProof(proof){
  const proofSHA=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(proof)))),x=>x.toString(16).padStart(2,'0')).join('');
  assert(proofSHA===EXPECTED_PROOF_SHA,'proof-source-mismatch');
- const staticModel=planStatic(JSON.parse(new TextDecoder().decode(projectionBytes)),proof);
- return Object.freeze({async read(){
-  try{
-   const pinned=await readHead();checkHead(pinned);
-   const rows=await readCurrentInitializedCoverage(db,pinned,authority);
-   const c=coverage(rows,pinned,staticModel.districts);
-   const fresh=await readHead();checkHead(fresh);
-   assert(headPins.every(k=>pinned[k]===fresh[k])&&pinned.paused===fresh.paused&&
-     fresh.authoritativeWorldMs>=pinned.authoritativeWorldMs,'clock-head-changed');
-   return {ok:true,scope:'read-only-current-opening-scenario',model:true,actual:actualNone(),
-    clock:{...Object.fromEntries(headPins.map(k=>[k,pinned[k]])),elapsedMs:pinned.processedWorldMs-pinned.epochAt,
-      currentPlanStartWorldMs:pinned.processedWorldMs,currentPlanEndWorldMs:pinned.processedWorldMs+HORIZON,
-      paused:fresh.paused,actualActivitiesReady:fresh.readyForActualActivities,actualEventThroughWorldMs:pinned.processedWorldMs},
-    sourceSHA:staticModel.sourceSHA,national:structuredClone(staticModel.national),
-    cohort:{districtCount:c.districts,status:c.status,counts:c.counts,verifiedPartitionRehash:false,
-      cohortHouseholds:null,cohortVehicleDemand:null,actualTrips:null},
-    districts:staticModel.districts.map(d=>({...structuredClone(d),matchedInitialization:c.byDistrict.get(d.district)??null})),
-    writes:0,clockWrites:0,historyReplay:false};
-  }catch{ return {ok:false,code:'current-opening-unavailable-or-changed',writes:0,clockWrites:0,actual:actualNone()} }
+}
+function readerFactory(staticModel){
+ return Object.freeze({bind({readHead,db}={},authority){
+  assert(authority===currentMobilityReadAuthority&&typeof readHead==='function'&&db,'trusted-model-source-required');
+  async function read(withCoverage){
+   try{
+    const pinned=await readHead();checkHead(pinned);
+    const c=withCoverage?coverage(await readCurrentInitializedCoverage(db,pinned,authority),pinned,staticModel.districts):null;
+    const fresh=await readHead();checkHead(fresh);
+    assert(headPins.every(k=>pinned[k]===fresh[k])&&pinned.paused===fresh.paused&&
+      fresh.authoritativeWorldMs>=pinned.authoritativeWorldMs,'clock-head-changed');
+    const view={ok:true,scope:'read-only-current-opening-scenario',model:true,actual:actualNone(),
+     clock:{...Object.fromEntries(headPins.map(k=>[k,pinned[k]])),elapsedMs:pinned.processedWorldMs-pinned.epochAt,
+       currentPlanStartWorldMs:pinned.processedWorldMs,currentPlanEndWorldMs:pinned.processedWorldMs+HORIZON,
+       paused:fresh.paused,actualActivitiesReady:fresh.readyForActualActivities,actualEventThroughWorldMs:pinned.processedWorldMs},
+     sourceSHA:staticModel.sourceSHA,national:structuredClone(staticModel.national),writes:0,clockWrites:0,historyReplay:false};
+    if(c)Object.assign(view,{cohort:{districtCount:c.districts,status:c.status,counts:c.counts,verifiedPartitionRehash:false,
+       cohortHouseholds:null,cohortVehicleDemand:null,actualTrips:null},
+     districts:staticModel.districts.map(d=>({...structuredClone(d),matchedInitialization:c.byDistrict.get(d.district)??null}))});
+    return view;
+   }catch{return {ok:false,code:'current-opening-unavailable-or-changed',writes:0,clockWrites:0,actual:actualNone()}}
+  }
+  return Object.freeze({read:()=>read(true),readModelOnly:()=>read(false)});
  }});
+}
+export async function createCurrentEconomicMobilityReader({projectionBytes,proof,readHead,db}={},authority){
+ assert(authority===currentMobilityReadAuthority&&projectionBytes instanceof Uint8Array&&projectionBytes.length===1556514,'trusted-model-source-required');
+ const sha=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',projectionBytes)),x=>x.toString(16).padStart(2,'0')).join('');
+ assert(sha===EXPECTED_SHA,'model-source-hash');await checkedProof(proof);
+ return readerFactory(planStatic(JSON.parse(new TextDecoder().decode(projectionBytes)),proof)).bind({readHead,db},authority);
+}
+// Production-source reader deliberately reuses the exact existing packed
+// static source verifier: no second archive decompression in this path.
+export async function createCurrentEconomicMobilityFactoryFromEncoded({encoded,proof}={},authority){
+ assert(authority===currentMobilityReadAuthority&&typeof encoded==='string'&&encoded.length<=1000000,'trusted-model-source-required');
+ await checkedProof(proof);
+ const {readIncomeAggregate}=await import('../pop-formal-income-runtime.mjs');
+ const model=await readIncomeAggregate(encoded);
+ assert(model,'model-source-hash');
+ return readerFactory(planStatic(model,proof));
 }
