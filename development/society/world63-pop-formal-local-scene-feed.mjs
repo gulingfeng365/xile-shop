@@ -11,13 +11,14 @@ import {footGait} from '../../site/city2d-journey-guide.js';
 import {playerProfile} from '../../site/city2d-avatar.js';
 import {inCustody} from '../../site/city2d-law.js';
 import {populationIndexInfo} from './world63-pop-generated-index.mjs';
-import {formalPopSceneAuthority,readLocalFormalPopScene,formalDistrictAtScene,formalLocalSceneTileOrigin,readFixedFormalModelOrigin} from './world63-pop-formal-local-scene.mjs';
+import {formalPopSceneAuthority,readLocalFormalPopScene,formalDistrictAtScene,formalLocalSceneTileOrigin,readFixedFormalModelOrigin,createAnonymousCurrentStreetGeometry} from './world63-pop-formal-local-scene.mjs';
 import {createCommittedLocalSceneReader,committedLocalSceneAuthority} from './world63-pop-committed-local-scene.mjs';
 import {world63VisualReturnScope} from './world63-visual-return.mjs';
 import {staticMotionReleaseRuntime} from './world63-static-motion-release-adapter.mjs';
 import {stableFormalSceneSchedule} from './world63-formal-scene-elapsed-schedule.mjs';
 import {createCurrentAnonymousSceneSummary,createVerifiedNearbyPositionAggregate,attachCurrentActivitySceneReadout,prepareCurrentActivitySceneModel,attachPreparedAnonymousSceneReadout,currentActivitySceneReadAuthority} from './world63-current-anonymous-scene-readout.mjs';
 import * as currentActivityMotionRuntime from './world63-formal-motion-encounter.mjs';
+import {createCurrentAnonymousStreetReader,anonymousCurrentStreetAuthority,readAnonymousStreetOrdinalCandidates,filterMaterializedAnonymousStreet,ANON_STREET_CAPS} from './world63-current-anonymous-street-reader.mjs';
 
 const api='/api/world/world63/society',feed='formal-local-scene';
 const headers={'Cache-Control':'private, no-store','Vary':'Cookie','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'};
@@ -240,8 +241,8 @@ export function createFormalLocalSceneRuntime(){
 
 export async function readAuthorizedFormalLocalScene(env,user,authority,url,appendScene,refreshAuthority,committedC38){
  const readoutDeadline=Date.now()+6500;
- const requestedLayer=url.searchParams.get('layer'),committedOnly=requestedLayer==='committed-v1',requestedReadout=url.searchParams.get('activity-readout');
- if(url.pathname!==api||url.searchParams.getAll('feed').length!==1||url.searchParams.get('feed')!==feed||url.searchParams.getAll('layer').length>1||requestedLayer!==null&&!committedOnly||url.searchParams.getAll('activity-readout').length>1||requestedReadout!==null&&(!['model-v1','identity-v1'].includes(requestedReadout)||committedOnly)||[...url.searchParams.keys()].some(k=>!['feed','layer','activity-readout'].includes(k)))return reply({error:'场景查询不接受坐标、角色或地区参数。'},400);
+ const requestedLayer=url.searchParams.get('layer'),committedOnly=requestedLayer==='committed-v1',requestedReadout=url.searchParams.get('activity-readout'),requestedStreet=url.searchParams.get('anonymous-street');
+ if(url.pathname!==api||url.searchParams.getAll('feed').length!==1||url.searchParams.get('feed')!==feed||url.searchParams.getAll('layer').length>1||requestedLayer!==null&&!committedOnly||url.searchParams.getAll('activity-readout').length>1||requestedReadout!==null&&(!['model-v1','identity-v1'].includes(requestedReadout)||committedOnly)||url.searchParams.getAll('anonymous-street').length>1||requestedStreet!==null&&(!['live-v1','historical-v1'].includes(requestedStreet)||requestedLayer!==null||requestedReadout!==null)||[...url.searchParams.keys()].some(k=>!['feed','layer','activity-readout','anonymous-street'].includes(k)))return reply({error:'场景查询不接受坐标、角色或地区参数。'},400);
  if(committedOnly&&env.WORLD63_COMMITTED_LOCAL_SCENE_LAYER!=='committed')return absent('committed-layer-unavailable');
  if(!authority?.ok||authority.uid!==user||!N(authority.clock?.worldMs)||!N(authority.world?.version)||authority.world.version===0)return unavailable();
  if(authority.clock.paused)return absent('clock-paused');
@@ -278,6 +279,30 @@ export async function readAuthorizedFormalLocalScene(env,user,authority,url,appe
   if(!schedule)return absent('schedule-clock-unavailable');
   const {scheduleOffsetMs}=schedule;
   const scope={epochId:row.epochId,epochAt:row.epochAt,worldVersion:row.version,worldMs:first.clock.worldMs,sceneRevision:row.seen,topologyRevision,scheduleOffsetMs};
+  if(requestedStreet!==null){
+   if(env.WORLD63_ANONYMOUS_STREET_PROJECTION!=='owner-approved-read-v1'||env.WORLD63_CURRENT_ACTIVITY_SCENE_READ!=='owner-approved-read-v1'||env.WORLD63_CURRENT_ACTIVITY_SCENE_LAYOUT!=='wide-v1')return reply({error:'匿名街景投影未获启用。'},403);
+   const sceneScope={...scope,district},observer={room:'street',city,position:[row.x,row.y]};
+   const geometry=createAnonymousCurrentStreetGeometry({map,observer,visibleTiles:viewport(map,row),scope:sceneScope},formalPopSceneAuthority);
+   if(!geometry)return absent('verified-map-viewport-unavailable');
+   const enabled=()=>env.WORLD63_ANONYMOUS_STREET_PROJECTION==='owner-approved-read-v1'&&env.WORLD63_CURRENT_ACTIVITY_SCENE_READ==='owner-approved-read-v1'&&env.WORLD63_CURRENT_ACTIVITY_SCENE_LAYOUT==='wide-v1';
+   const reader=createCurrentAnonymousStreetReader({archive:env.XILE_CURRENT_LIFE_R2,input:env.WORLD63_NATIONAL_LIFE_INPUTS,enabled});
+   let timer;const projected=await Promise.race([reader.read({scope:sceneScope,mode:requestedStreet,observer,geometry,deadline:readoutDeadline-500},anonymousCurrentStreetAuthority),new Promise(resolve=>{timer=setTimeout(()=>resolve(null),Math.max(0,readoutDeadline-Date.now()-500))})]).finally(()=>clearTimeout(timer));
+   // The same original final viewport/role/map fence as the registered layer.
+   // No query parameters name a district, actor, or location.
+   const final=await readViewport(initial.authority);if(final.code)return absent(final.code);const {record:next,view:last}=final;
+   if(!next||next.version<row.version||next.processedMs<row.processedMs||next.cid!==row.cid||next.generation!==row.generation||next.epochId!==row.epochId||next.epochAt!==row.epochAt||next.seen<row.seen||Math.hypot(next.x-row.x,next.y-row.y)>420||formalDistrictAtScene(next.x,next.y,city)!==district)return absent('viewport-changed');
+   if(!actorReady(next,user,last,Date.now())||!await lifeViewportValid(db,next,user))return absent('own-recent-viewport-unavailable');
+   const nextMap=await sceneMap(next,staticMotionReleaseRuntime.compiledStaticMapRevision);if(!nextMap||nextMap.digest!==mapped.digest)return absent('map-topology-changed');
+   const finalScope={...scope,worldVersion:next.version,worldMs:last.clock.worldMs};
+   const viewerScope=await world63VisualReturnScope(db,user,{generation:row.generation},{request_id:row.epochId,world_ms:row.epochAt});if(!S(viewerScope)||!enabled())return unavailable();
+   if(!projected)return reply({ok:true,available:false,source:'anonymous-current-street-scene-v1',reason:'projection-timeout',mode:requestedStreet,plans:[],formalWrites:0,formalPresence:false,modelOnly:true});
+   const ordinals=readAnonymousStreetOrdinalCandidates(projected,anonymousCurrentStreetAuthority);if(!ordinals)return unavailable();
+   let occupied=[];if(ordinals.length){const r=await db.prepare('SELECT ordinal FROM society_pop_members WHERE epoch_id=? AND epoch_at=? AND ordinal IN ('+ordinals.map(()=>'?').join(',')+')').bind(scope.epochId,scope.epochAt,...ordinals).all();occupied=r.results.map(v=>v.ordinal)}
+   let publicScene=filterMaterializedAnonymousStreet(projected,occupied,anonymousCurrentStreetAuthority);if(!publicScene)return unavailable();
+   if(requestedStreet==='live-v1'&&publicScene.available&&finalScope.worldMs-publicScene.sealAsOfWorldMs>ANON_STREET_CAPS.liveLagMs)publicScene={...publicScene,available:false,reason:'sealed-model-stale',plans:[]};
+   if(publicScene.available)publicScene={...publicScene,lagWorldMs:finalScope.worldMs-publicScene.sealAsOfWorldMs,plans:publicScene.plans.filter(p=>requestedStreet==='historical-v1'||finalScope.worldMs>=p.startWorldMs&&finalScope.worldMs<p.endWorldMs)};
+   return reply({...publicScene,ok:true,viewerScope,viewerCid:row.cid,viewerGeneration:row.generation,viewport:{city,district,x:row.x,y:row.y,seen:row.seen,radius:1500},scope:finalScope});
+  }
   const preparedModel=requestedReadout==='model-v1'?prepareCurrentActivitySceneModel(createCurrentAnonymousSceneSummary({archive:env.XILE_CURRENT_LIFE_R2,layout:env.WORLD63_CURRENT_ACTIVITY_SCENE_LAYOUT,enabled:()=>env.WORLD63_CURRENT_ACTIVITY_SCENE_READ==='owner-approved-read-v1'}),{...scope,district},currentActivitySceneReadAuthority):null;
   const committedScene=env.WORLD63_COMMITTED_LOCAL_SCENE==='read-only-v1'&&committedC38?createCommittedLocalSceneReader({c38:committedC38}).open(env,scope,committedLocalSceneAuthority):null;
   const scene=await readLocalFormalPopScene(db,{map,observer:{room:'street',city,position:[row.x,row.y],worldVersion:scope.worldVersion,worldMs:scope.worldMs,sceneRevision:scope.sceneRevision},visibleTiles:viewport(map,row),scope,appendScene,committedScene,publicVisual:true,committedOnly},formalPopSceneAuthority);

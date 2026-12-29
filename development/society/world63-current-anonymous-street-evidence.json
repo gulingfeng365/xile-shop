@@ -1,0 +1,168 @@
+{
+  "sourceBase": "09553a6085e432d79b030109a50bed4f22486854",
+  "scope": "anonymous sealed model only",
+  "nativeTests": "3/3",
+  "genuineNewSequence2": {
+    "checked": 401,
+    "phaseMatches": 17,
+    "routeAttempts": 8,
+    "lanes": 1,
+    "plans": 1,
+    "routePoints": 34,
+    "coldR2Gets": 10,
+    "warmR2Gets": 3,
+    "coldMs": 805,
+    "warmMs": 60,
+    "disjointSampleOffsets": 654
+  },
+  "actualWorkerd": {
+    "rawHistoryMs": 140,
+    "rawLiveMs": 9,
+    "newGzipOldGridMs": 96,
+    "newGzipOldGridPlans": 0,
+    "newGzipParityHistoryMs": 1013,
+    "newGzipParityLiveMs": 31,
+    "newGzipParityPlans": 1,
+    "newGzipRoutePoints": 34,
+    "actualElapsedMoved": true,
+    "historyFrozen": true,
+    "immutableObjectsUnchanged": true
+  },
+  "productionWrites": 0,
+  "officialAcceptance": false,
+  "browserBlocker": "local binary absent, regular download 403; cloud data URL unsupported; no bypass",
+  "fixtures": {
+    "rawSequence1": {
+      "manifest": {
+        "bucket": "xile-current-life-v1-393539cd",
+        "key": "current-opening/v6590/4b8ec7471a44e92c4c6f91190741bf0742082e4bddd9fa7b0aee98f045aae831/manifest.json",
+        "sha": "0e6c2bfd4f22c6b30edd39f96c36a741a4a9f4d0c4101439e4291a8b54f66d47",
+        "len": 78293
+      },
+      "catalogue": {
+        "bucket": "xile-national-life-v17-input-a3bdaddd",
+        "key": "national-life-inputs/a3bdaddd5a666f73c5cdba4efb56d01e1c54ac7963c0fdddf28e76d4882221e5/catalogue.json",
+        "sha": "a3bdaddd5a666f73c5cdba4efb56d01e1c54ac7963c0fdddf28e76d4882221e5",
+        "len": 76446
+      },
+      "district-source": {
+        "bucket": "xile-national-life-v17-input-a3bdaddd",
+        "key": "national-life-inputs/a3bdaddd5a666f73c5cdba4efb56d01e1c54ac7963c0fdddf28e76d4882221e5/districts/YD-XL-XLC-YX.json",
+        "sha": "3c429071ce9e40560fff7b5f913581ebc3a63e0136637e9a4c28d2add717f3fe",
+        "len": 81548
+      },
+      "head": {
+        "bucket": "xile-current-life-v1-393539cd",
+        "key": "current-phase-v3/14a52b8fcea05c90ed7c5f77304d81d873c48381b4f79e1aab7601a84435dcfd/wide-v1/seals/national-head.json",
+        "sha": "c67e93976ec242c61d46fad8656c3650cfe2c9e833f163432e9c7a4c328059da",
+        "len": 256,
+        "capture": "Genuine prior R2 head before sequence2 activation; isolated frozen sequence1 fixture"
+      },
+      "nation": {
+        "bucket": "xile-current-life-v1-393539cd",
+        "key": "current-phase-v3/14a52b8fcea05c90ed7c5f77304d81d873c48381b4f79e1aab7601a84435dcfd/wide-v1/seals/1805046630409/national/3289222b8aafbe994d5836e1bfe8382dd1637e72955b2028f5a6538c22ce2306.json",
+        "sha": "3289222b8aafbe994d5836e1bfe8382dd1637e72955b2028f5a6538c22ce2306",
+        "len": 25297
+      },
+      "district-seal": {
+        "bucket": "xile-current-life-v1-393539cd",
+        "key": "current-phase-v3/14a52b8fcea05c90ed7c5f77304d81d873c48381b4f79e1aab7601a84435dcfd/wide-v1/seals/1805046630409/YD-XL-XLC-YX/df6c0b9365437a99c896e0df7932ea5b20526d630a633a0ec8cacd3f6dc31721.json",
+        "sha": "df6c0b9365437a99c896e0df7932ea5b20526d630a633a0ec8cacd3f6dc31721",
+        "len": 3369
+      },
+      "frame15": {
+        "bucket": "xile-current-life-v1-393539cd",
+        "key": "current-phase-v3/14a52b8fcea05c90ed7c5f77304d81d873c48381b4f79e1aab7601a84435dcfd/wide-v1/YD-XL-XLC-YX/983040/85d0d088871013b9ef854a9b1b60dea3283a21db9a062cab2240f3ef8a1083e2.phase",
+        "sha": "85d0d088871013b9ef854a9b1b60dea3283a21db9a062cab2240f3ef8a1083e2",
+        "len": 66584
+      },
+      "descriptor-head15": {
+        "bucket": "xile-current-life-v1-393539cd",
+        "key": "current-phase-v3/14a52b8fcea05c90ed7c5f77304d81d873c48381b4f79e1aab7601a84435dcfd/wide-v1/plan-cache-v1/YD-XL-XLC-YX/983040/head.json",
+        "sha": "3fbe975ee1c159915ed627f5f807579fe0344d033ef9e1981dcaf8ef49936b79",
+        "len": 320
+      },
+      "descriptor15": {
+        "bucket": "xile-current-life-v1-393539cd",
+        "key": "current-phase-v3/14a52b8fcea05c90ed7c5f77304d81d873c48381b4f79e1aab7601a84435dcfd/wide-v1/plan-cache-v1/YD-XL-XLC-YX/983040/6a4018ce1b55bc40c7464d0acef2a866ffba55719344f01409fdd4947180b0a7.gz",
+        "sha": "6a4018ce1b55bc40c7464d0acef2a866ffba55719344f01409fdd4947180b0a7",
+        "len": 32704
+      }
+    },
+    "actualGzipSequence2": {
+      "manifest": {
+        "bucket": "xile-current-life-v1-393539cd",
+        "key": "current-opening/v6590/4b8ec7471a44e92c4c6f91190741bf0742082e4bddd9fa7b0aee98f045aae831/manifest.json",
+        "sha": "0e6c2bfd4f22c6b30edd39f96c36a741a4a9f4d0c4101439e4291a8b54f66d47",
+        "len": 78293
+      },
+      "catalogue": {
+        "bucket": "xile-national-life-v17-input-a3bdaddd",
+        "key": "national-life-inputs/a3bdaddd5a666f73c5cdba4efb56d01e1c54ac7963c0fdddf28e76d4882221e5/catalogue.json",
+        "sha": "a3bdaddd5a666f73c5cdba4efb56d01e1c54ac7963c0fdddf28e76d4882221e5",
+        "len": 76446
+      },
+      "district-source": {
+        "bucket": "xile-national-life-v17-input-a3bdaddd",
+        "key": "national-life-inputs/a3bdaddd5a666f73c5cdba4efb56d01e1c54ac7963c0fdddf28e76d4882221e5/districts/YD-XL-XLC-YX.json",
+        "sha": "3c429071ce9e40560fff7b5f913581ebc3a63e0136637e9a4c28d2add717f3fe",
+        "len": 81548
+      },
+      "head": {
+        "bucket": "xile-current-life-v1-393539cd",
+        "key": "current-phase-v3/14a52b8fcea05c90ed7c5f77304d81d873c48381b4f79e1aab7601a84435dcfd/wide-v1/seals/national-head.json",
+        "sha": "c54cd700936fc3f1665cd1080adba9614fef3823e99d98dcaa39b58922f73b77",
+        "len": 256,
+        "capture": "Parsed genuine sequence2 head observed in one read; frozen for local fixture"
+      },
+      "nation": {
+        "bucket": "xile-current-life-v1-393539cd",
+        "key": "current-phase-v3/14a52b8fcea05c90ed7c5f77304d81d873c48381b4f79e1aab7601a84435dcfd/wide-v1/seals/1805061030409/national/8f5ec44c3b6419c88fd5137ac001c3fa7ccf779d4ea12c9e9d06c561c587a35f.json",
+        "sha": "8f5ec44c3b6419c88fd5137ac001c3fa7ccf779d4ea12c9e9d06c561c587a35f",
+        "len": 25283
+      },
+      "district-seal": {
+        "bucket": "xile-current-life-v1-393539cd",
+        "key": "current-phase-v3/14a52b8fcea05c90ed7c5f77304d81d873c48381b4f79e1aab7601a84435dcfd/wide-v1/seals/1805061030409/YD-XL-XLC-YX/0f9448c23bba00d002b830bebdab8eb1869ce731e67d33eee79c78951fb9682f.json",
+        "sha": "0f9448c23bba00d002b830bebdab8eb1869ce731e67d33eee79c78951fb9682f",
+        "len": 3357
+      },
+      "frame15": {
+        "bucket": "xile-current-life-v1-393539cd",
+        "key": "current-phase-v3/14a52b8fcea05c90ed7c5f77304d81d873c48381b4f79e1aab7601a84435dcfd/wide-v1/YD-XL-XLC-YX/983040/276045e3c1e19443ee42e85e71a4025e278ad8801b706542c08dbf930560173f.phase",
+        "sha": "276045e3c1e19443ee42e85e71a4025e278ad8801b706542c08dbf930560173f",
+        "len": 8556
+      },
+      "descriptor-head15": {
+        "bucket": "xile-current-life-v1-393539cd",
+        "key": "current-phase-v3/14a52b8fcea05c90ed7c5f77304d81d873c48381b4f79e1aab7601a84435dcfd/wide-v1/plan-cache-v1/YD-XL-XLC-YX/983040/head.json",
+        "sha": "3fbe975ee1c159915ed627f5f807579fe0344d033ef9e1981dcaf8ef49936b79",
+        "len": 320
+      },
+      "descriptor15": {
+        "bucket": "xile-current-life-v1-393539cd",
+        "key": "current-phase-v3/14a52b8fcea05c90ed7c5f77304d81d873c48381b4f79e1aab7601a84435dcfd/wide-v1/plan-cache-v1/YD-XL-XLC-YX/983040/6a4018ce1b55bc40c7464d0acef2a866ffba55719344f01409fdd4947180b0a7.gz",
+        "sha": "6a4018ce1b55bc40c7464d0acef2a866ffba55719344f01409fdd4947180b0a7",
+        "len": 32704
+      },
+      "frame2": {
+        "bucket": "xile-current-life-v1-393539cd",
+        "key": "current-phase-v3/14a52b8fcea05c90ed7c5f77304d81d873c48381b4f79e1aab7601a84435dcfd/wide-v1/YD-XL-XLC-YX/131072/8f20b2c50a76734272f84e1939a36c9798a7f1fdb9ec15adf31ff0b0fa2ebc73.phase",
+        "sha": "8f20b2c50a76734272f84e1939a36c9798a7f1fdb9ec15adf31ff0b0fa2ebc73",
+        "len": 9767
+      },
+      "descriptor-head2": {
+        "bucket": "xile-current-life-v1-393539cd",
+        "key": "current-phase-v3/14a52b8fcea05c90ed7c5f77304d81d873c48381b4f79e1aab7601a84435dcfd/wide-v1/plan-cache-v1/YD-XL-XLC-YX/131072/head.json",
+        "sha": "d434a3481e262bf08cd2d990120140d860471bce884649b7b731568f5dcb616a",
+        "len": 320
+      },
+      "descriptor2": {
+        "bucket": "xile-current-life-v1-393539cd",
+        "key": "current-phase-v3/14a52b8fcea05c90ed7c5f77304d81d873c48381b4f79e1aab7601a84435dcfd/wide-v1/plan-cache-v1/YD-XL-XLC-YX/131072/10b133e4415070c12130195e482cde93ede0af0f29f2af36d67e4628f0607dc2.gz",
+        "sha": "10b133e4415070c12130195e482cde93ede0af0f29f2af36d67e4628f0607dc2",
+        "len": 29206
+      }
+    }
+  }
+}
