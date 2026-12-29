@@ -7,6 +7,7 @@ import {readArtifact} from './artifact.mjs';
 import {createMetroHost} from './metro-host.mjs';
 import {openDistrict,readBlock} from '../../../site/city2d-rebuild-district.js';
 import {routeMetres} from '../../../site/city2d-map-contract.js';
+import {nativeProjection} from '../../../site/city2d-rebuild-native.js';
 import {streetGround} from '../../../site/city2d-rebuild-ground.js';
 import {expand} from '../../../site/city2d-roam.js';
 import {region,simulate} from '../../../site/city2d-region.js';
@@ -20,7 +21,7 @@ const tick=motionMs=>({protocol:railMotionProtocol,paused:false,rate:50,revision
 
 // Execute the manual decisions at the predicted events against a fresh host.
 // Arrival estimates cannot grant admission, choose the car or open the doors.
-function replay(plan,lines,ground) {
+export function replay(plan,lines,ground) {
   let now=plan.startMs,point=plan.from.point,seq=0;
   const scope='offline-itinerary';
   const host=createMetroHost({pin:plan.pin,lines,clock:()=>tick(now)});
@@ -79,11 +80,18 @@ function replay(plan,lines,ground) {
   close(plan.distanceM,plan.walkM+plan.liftM+plan.rideM);
 }
 
+// Reuse the gameplay projection. Removing retired walls must leave original
+// crossings, graded streets and train entrances on their surveyed ground.
+export function itineraryWorld(artifact) {
+  const ids=new Set(artifact.directory().flatMap(row=>row.doors));
+  return nativeProjection({isLegacy:id=>ids.has(id)}).streets(expand(region(simulate(0)),0,()=>{}));
+}
+
 export function auditItineraries(root,output) {
   const artifact=readArtifact(root),{pin}=artifact;
-  const shards=artifact.manifest.districts.filter(r=>r.summary.streets.extraBlocks)
+  const shards=artifact.manifest.districts.filter(r=>r.summary.streets.extraBlocks||r.lines.length)
     .map(row=>artifact.district(row.id));
-  const original=expand(region(simulate(0)),0,()=>{});
+  const original=itineraryWorld(artifact);
   const lines=shards.flatMap(s=>s.metro.lines.map(compileMetroLine));
   const startMs=17982110634;
   const metro=createRebuildMetro({pin,lines,clock:()=>tick(startMs)});
