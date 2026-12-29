@@ -11,7 +11,7 @@ import {serviceFloor} from './city2d-rebuild-services.js';
 import {lines,stops,officialCivilCharter,metro2ArrivalConfirmed} from './city2d-transit.js';
 import {terminals,hasOrdinaryRail} from './city2d-hubs.js';
 import {aircraft,flightPlan} from './city2d-aviation.js';
-import {metro2Gate,metro2Name,metro2Stops,metro2Run,metro2JourneyDuration,metro2Sample,metro2SampleAtMotion} from './city2d-corridors.js';
+import {pavement,metro2Gate,metro2Name,metro2Stops,metro2Run,metro2JourneyDuration,metro2Sample,metro2SampleAtMotion} from './city2d-corridors.js';
 import {railwayRestorablePassage,railwayReceiptConfirms,railwayElapsed,railMotionProtocol} from './city2d-rail-resume.js';
 import {busSeatScope} from './city2d-bus-continuation.js';
 import {silverRightRunAt,silverRightBus,apricotBus,apricotBusAt,compiledPhysicalBusAt} from './city2d-physical-bus.js';
@@ -70,10 +70,19 @@ function hall(stop,mode,lot) {
 export function originalTransitPlatform(world,{id,name,mode,i,j}) {
   const tile=world.at(i*width+300,originY(j)+200);
   const marker=tile?.stops?.[id];
-  const source=mode==='地铁'?tile?.subway:tile?.avenue?.station;
+  const source=mode==='地铁'?(tile?.subway??tile?.avenue?.station):tile?.avenue?.station;
   if (source?.name!==name||!marker||marker[0]==null||marker[1]==null||
       id!==(mode==='地铁'?'metro-':'tram-')+tile.key) return null;
   const [x,y]=marker;
+  // Some old district gates were left in a six-lane bypass. Use the same
+  // avenue's surveyed north pavement as a new access point, keeping the old
+  // marker available for migration and requiring a new interaction there.
+  if (mode==='地铁' && tile.avenue && !tile.avenue.tram && pedestrianRoadPlace(tile,x,y)==='road') {
+    const v=tile.y+pavement(false,-1);
+    if (pedestrianRoadPlace(tile,x,v)===null && !blocker('street',x,v,world,true))
+      return {id,name,point:[x,v],marker:[x,y],relocated:true};
+    return null;
+  }
   for (let n=0;n<29;n++) for (const [dx,dy] of [[0,-1],[0,1],[-1,0],[1,0]]) {
     const u=x+dx*n,v=y+dy*n;
     if (world.at(u,v)?.key!==tile.key || pedestrianRoadPlace(tile,u,v)!==null) continue;
@@ -98,7 +107,7 @@ function stopPlatform(stop,mode,lookup,pin) {
     for (let y=local[1];y<=exit[1];y++) if (blocker(room,local[0],y,null,true)) return null;
     const access=[exit,[420,470],local].map(([x,y])=>[p.point[0]+x-exit[0],p.point[1]+y-exit[1]]);
     return {id,name:stop.name,mode,street:access[0],point:access.at(-1),access,
-      checkpoint:'service',level:1,room,local};
+      checkpoint:'service',level:1,room,local,relocated:p.relocated===true};
   }
   const access=p.access??[p.point];
   if (!Array.isArray(access) || !access.every(point) || !same(access.at(-1),p.point)) return null;
@@ -133,11 +142,32 @@ export function bindRebuildBus({pin,route,at,clearDoor}) {
   return {pin:Object.freeze({...pin}),key,name,stations,at};
 }
 
+// Bind a currently validated regional dispatcher. Its shared vehicle, route
+// ordering, layovers, cycle and departure phase must come from that owner.
+export function bindRegionalTransitBus({pin,dispatcher,world,line}) {
+  requirePin(pin);
+  if (!dispatcher||!world||line?.mode!=='公交'||!text(line.route)||line.path?.length!==2) return null;
+  const key=line.route,stations=[],revision=world.busGroundRevision?.();
+  const valid=()=>world.busGroundRevision?.()===revision;
+  const at=t=>valid()?dispatcher.at(world,t,key):null;
+  for (const name of line.path) {
+    const due=dispatcher.nextArrival(world,0,key,name);
+    if (!finite(due)) return null;
+    const v=at(due+1),p=dispatcher.platform(world,name,key);
+    if (!p||!text(p.id)||!v?.stopped||v.alightOnly||v.route!==key||v.atStop!==name||
+        !text(v.vehicleId)||!Number.isSafeInteger(v.cycle)||!finite(v.arrivalPhase)) return null;
+    const standing=streetBusStandingPoint(v);
+    if (!standing||standing.x!==p.x||standing.y!==p.y) return null;
+    stations.push({id:p.id,name,point:[p.x,p.y],door:[v.doorX,v.doorY]});
+  }
+  return {pin:Object.freeze({...pin}),key,name:line.name,stations,at,valid};
+}
+
 // A signed map edge is not a bus. Register only a physically compiled route
 // with both surveyed curbs, its original key and its actual clock sampler.
 function busSource(binding,pin) {
   expectRevision(binding.pin,pin);
-  const {key,name,stations,at}=binding;
+  const {key,name,stations,at,valid}=binding;
   if (!text(key)||!text(name)||typeof at!=='function'||!Array.isArray(stations)||
       stations.length!==2||stations[0].name===stations[1].name) throw Error('invalid physical bus route');
   const entries=new Map();
@@ -149,6 +179,7 @@ function busSource(binding,pin) {
   }
   const line={name,route:key,mode:'公交',path:[...entries.keys()]};
   return {line,at,station:name=>{
+    if (valid && !valid()) return null;
     const p=entries.get(name);
     return p ? structuredClone(p) : null;
   }};
