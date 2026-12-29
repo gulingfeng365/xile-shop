@@ -38,6 +38,9 @@ export function wrapNational(base,{bundle,bundleDigest,releaseDigest,authorize,r
  async function world(env){
   const key=env.XL_MAP_296_ASSETS;
   if(worlds.has(key))return worlds.get(key);
+  // Deduplicate only public geometry for the same existing binding. No request,
+  // actor, clock or private response state is retained in this promise.
+  const flight=(async()=>{
   const read=path=>readAsset(prefix+path,{XL_MAP_296_ASSETS:key});
   const [view,rows]=await Promise.all([
     openMapSnapshot({pin,read,limit:5,cacheBlocks:48,acceptCandidate:true}),openNames(names,pin)
@@ -53,15 +56,24 @@ export function wrapNational(base,{bundle,bundleDigest,releaseDigest,authorize,r
   const openActor=liveActor({view,original,readClock,activeRelease,redirects:rows});
   const host=createOwnerScene({view,original,index,openActor,read});
   const opened={host,original,view};
-  worlds.set(key,opened);
   return opened;
+  })();
+  worlds.set(key,flight);
+  try{return await flight}catch(error){
+    if(worlds.get(key)===flight)worlds.delete(key);
+    throw error;
+  }
  }
  let handlers;
  async function obtain(){
   if(handlers)return handlers;
-  handlers=await createReviewedMapAssets({bundle,bundleDigest,origin,authorize,readAsset,readActive,
+  const flight=createReviewedMapAssets({bundle,bundleDigest,origin,authorize,readAsset,readActive,
    scene:async(request,env,context)=>(await world(env)).host(request,env,context)});
-  return handlers;
+  handlers=flight;
+  try{return await flight}catch(error){
+    if(handlers===flight)handlers=undefined;
+    throw error;
+  }
  }
  async function serve(req,url,env,ctx){
   const key='/'+url.pathname.slice(browser.prefix.length);
