@@ -8,24 +8,24 @@
     "revision": "xl-map-02-abaac880d253f4eb34be3271",
     "manifestDigest": "83dec8a41e65826f5a3cc6227710e0a48525ca2949ecad6ac2fcd781fa8b34ee"
   },
-  "bundleDigest": "5417a12b79f5d23de49796d8f7f940d90e736dcb746d932aa07243ef7773a2a5",
+  "bundleDigest": "e46918d9c7cf354cb478bf903fca8acde2f84f0be7d0d80975252a46031ae5ea",
   "mapDigest": "0d27b8c3c54f282b8003b9441772d02a539ee31de10503de2463af1b208c30ec",
   "districts": 296,
   "mapFiles": 298,
   "mapBytes": 84395874,
   "browser": {
-    "builderDigest": "2c0d2af1a4e7d821e60f960fb5be9d02c39acd0d97e07bf9a9b168eef92988ae",
-    "count": 302,
-    "assetTreeDigest": "ae2f44dbbbe8c80af5546dc5c64aa07cebe090e43dbd9c44cc8c8c5625384ee0",
+    "builderDigest": "9f3feabd1ea8f4d8aacebbb8cda77f318f348e76e3be11333222cb2620cb079a",
+    "count": 304,
+    "assetTreeDigest": "abfa589fdc163c4a1daafc7fa083544972bf0d4103009646f5ef2549210ad948",
     "prefix": "/world63-assets/national/xl-map-02-abaac880d253f4eb34be3271/",
     "links": [
       "/world63-assets/national/xl-map-02-abaac880d253f4eb34be3271/city2d.css?v=w63owner3-nation296",
       "/world63-assets/national/xl-map-02-abaac880d253f4eb34be3271/city2d-build.css?v=w63owner3-nation296",
       "/world63-assets/national/xl-map-02-abaac880d253f4eb34be3271/city2d.js?v=w63owner3-nation296"
     ],
-    "references": 295,
-    "digest": "6da1c51c55af7519f16fb97be275082237d621ec5b679cf90dbf954e523eed47",
-    "bytes": 3011086
+    "references": 297,
+    "digest": "5568f04a6e9b7b56e860324659b00c82bbdc7573a7b8f7e4edf631bb9264b23d",
+    "bytes": 3016382
   },
   "releaseApproved": false,
   "authorizesWrite": false

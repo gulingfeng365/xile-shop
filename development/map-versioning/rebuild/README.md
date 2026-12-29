@@ -13,7 +13,7 @@
 | 地理 | YD · 350,000 km² · XL-KM-SE-1 · 24 游戏单位 / 米 |
 | 地图修订 | `xl-map-02-abaac880d253f4eb34be3271` |
 | 清单 SHA-256 | `83dec8a41e65826f5a3cc6227710e0a48525ca2949ecad6ac2fcd781fa8b34ee` |
-| 候选浏览器资源与地图交接摘要 | `5417a12b79f5d23de49796d8f7f940d90e736dcb746d932aa07243ef7773a2a5` |
+| 候选浏览器资源与地图交接摘要 | `e46918d9c7cf354cb478bf903fca8acde2f84f0be7d0d80975252a46031ae5ea` |
 | 原始索引 | `dcf5642eff4f8f3c0ed7d1c6c9c78e564a242533` |
 | 修轨前量测版 | `xl-map-02-01d8bea03c29def0a16893cb` |
 
@@ -77,12 +77,12 @@ do
   node "$name-audit.mjs" "$ROOT" > "$TEMP_MAP/$name.json"
 done
 node worker-bundle.mjs prepare "$ROOT" "$PIN" "$OUT" > "$TEMP_MAP/worker.json"
-DIGEST=5417a12b79f5d23de49796d8f7f940d90e736dcb746d932aa07243ef7773a2a5
+DIGEST=e46918d9c7cf354cb478bf903fca8acde2f84f0be7d0d80975252a46031ae5ea
 node worker-bundle.mjs verify "$OUT" "$PIN" "$DIGEST"
 node review/run-tests.mjs "$BASE" "$OUT" > "$TEMP_MAP/tests.json"
 ```
 
-`review/run-tests.mjs` 串行运行本目录全部测试和原地图、交通模块的相关回归，逐个测试计数，遇到失败、取消或跳过时返回非零。整包测试还比对本次编译的资源和 302 个浏览器对象。重放使用内存或临时 SQLite。最终只读发布检查见 [交接说明](release-gate.md)。没有正式持有人时，预期返回 `live-head-unconfirmed`、`attempted=false` 和退出码 2。
+`review/run-tests.mjs` 串行运行本目录全部测试和原地图、交通模块的相关回归，逐个测试计数，遇到失败、取消或跳过时返回非零。整包测试还比对本次编译的资源和 304 个浏览器对象。重放使用内存或临时 SQLite。最终只读发布检查见 [交接说明](release-gate.md)。没有正式持有人时，预期返回 `live-head-unconfirmed`、`attempted=false` 和退出码 2。
 
 ## 四条工作线的验收口径
 
