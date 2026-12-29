@@ -46,3 +46,12 @@ export function ownerFundedOrganizationCashTotal(s,heldTotal,authority){
  for(const f of s.firms){if(!N(f?.cash)||!N(total+f.cash))return null;total+=f.cash}
  return total;
 }
+
+// One dedicated authorized identity and one existing firm only. The feature
+// is off unless all four exact values match the current committed role.
+export function readOwnerFundedOfferGate(env,formal,uid,state){
+ if(formal!==true||env?.WORLD63_OWNER_FUNDED_JOB_OFFER!==ownerFundedOfferFeature||!key(uid)||env.WORLD63_OWNER_FUNDED_JOB_OFFER_UID!==uid||state?.format!==2)return null;
+ const p=state.people?.[uid],cid=env.WORLD63_OWNER_FUNDED_JOB_OFFER_CID,gen=env.WORLD63_OWNER_FUNDED_JOB_OFFER_GENERATION,firm=env.WORLD63_OWNER_FUNDED_JOB_OFFER_FIRM;
+ if(!key(cid)||cid.trim()!==cid||p?.cid!==cid||typeof gen!=='string'||!/^([1-9][0-9]{0,8})$/.test(gen)||p.generation!==Number(gen)||typeof firm!=='string'||!/^(0|[1-9][0-9]{0,6})$/.test(firm))return null;
+ const i=Number(firm),f=state.firms?.[i];return f?.owner===uid&&f.privateOwner===true?i:null;
+}
