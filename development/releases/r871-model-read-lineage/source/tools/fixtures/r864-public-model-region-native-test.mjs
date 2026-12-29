@@ -1,0 +1,66 @@
+import assert from 'node:assert/strict';import {DatabaseSync} from 'node:sqlite';import {readFileSync} from 'node:fs';import {createHash} from 'node:crypto';
+const old=readFileSync(process.argv[2]??'/tmp/xile-econ-r864-stat-public.mjs','utf8'),steps=JSON.parse(readFileSync(new URL('./r862-model-economy-stats-steps.json',import.meta.url),'utf8'));
+assert.equal(createHash('sha256').update(old).digest('hex'),'983c78d669c4d21d4c4dec623b2e1d88dd1c5eaaff220e3769537f969f0ed72f');
+const candidate=steps.reduce((s,[a,b])=>{assert.equal(s.split(a).length,2);return s.replace(a,b)},old);
+assert.equal(createHash('sha256').update(candidate).digest('hex'),'7dc5b42a42410c077670a70ffe637b94d773038e69d67b50023c11630f17380b');
+const compile=s=>new Function(s.replace(/export\{\$6 as fetchNationalStatistics,Oe as statisticsFeed\};\s*$/,"")+"\nreturn {fetch:$6,m4,territories:i1};")();
+const before=compile(candidate),publicSteps=JSON.parse(readFileSync(new URL('./r864-public-model-region-steps.json',import.meta.url),'utf8')),patched=publicSteps.reduce((s,[a,b])=>{assert.equal(s.split(a).length,2);return s.replace(a,b)},candidate),after=compile(patched),territories=after.territories;
+assert.ok(publicSteps[0][1].includes(readFileSync(new URL('../../development/society/world63-public-model-region.mjs',import.meta.url),'utf8').replace('export function createPublicModelRegionReader','function createPublicModelRegionReader')));
+assert.equal([...publicSteps].reverse().reduce((s,[a,b])=>s.replace(b,a),patched),candidate);
+assert.equal(createHash('sha256').update(patched).digest('hex'),'fe2dad322980a4425916c8e823be58c9063f9c3e50783264aecc8a032b9e7db8');
+const sha=x=>createHash('sha256').update(x).digest('hex'),fixture=process.env.NATIONAL_LIFE_SEALED_FIXTURE??'/tmp/xile-life-measure',pointer=JSON.parse(readFileSync(fixture+'/6141e8b45ce71e32240f657a43b17d1f711bddf43a614a3b035e050570f4181d'));
+const rawReport=readFileSync(fixture+'/'+pointer.reportHash),rawClosed=readFileSync(fixture+'/'+pointer.closedHash);
+assert.equal(sha(rawReport),pointer.reportHash);assert.equal(sha(rawClosed),pointer.closedHash);
+const report=JSON.parse(rawReport),closure=JSON.parse(rawClosed),now=pointer.processedWorldMs,epochAt=pointer.epochAt,epochId=pointer.epochId,root=pointer.root,worldVersion=2;
+const frame={schema:'xl5-model-economic-frame-v1',modelOnly:true,formal:false,actualAssignment:false,root,epochId,epochAt,worldVersion:report.worldVersion,day:report.day,through:report.through,seal:pointer.closedHash,publicHash:closure.publicHash,rows:report.rows,totals:report.totals,nationalClose:Object.fromEntries(['openingCash','cash','openingBusiness','businessCash','productionTax','residentReturn','inventory','sent','received','freightPaid','freightEarned'].map(k=>[k,closure.totals[k]])),lastMonth:null};
+const n=new DatabaseSync(':memory:');
+n.exec(`CREATE TABLE society_world(singleton INTEGER PRIMARY KEY,version INTEGER,body TEXT);
+CREATE TABLE society_entities(kind TEXT,entity_id TEXT,body TEXT,revision INTEGER,PRIMARY KEY(kind,entity_id));
+CREATE TABLE society_receipts(actor TEXT,request_id TEXT,command TEXT,delta INTEGER,version INTEGER,world_ms INTEGER,PRIMARY KEY(actor,request_id));
+CREATE TABLE society_npc_economic_principals(principal_key TEXT PRIMARY KEY,epoch_id TEXT,epoch_at INTEGER,actor_revision INTEGER,created_world_ms INTEGER);
+CREATE TABLE society_npc_economic_authorizations(principal_key TEXT,request_id TEXT,kind TEXT,delta INTEGER,world_version INTEGER,world_ms INTEGER,actor_revision INTEGER,firm_old TEXT,firm_next TEXT,actor_next TEXT);
+CREATE TABLE bank_accounts(user_id TEXT,npc_principal_key TEXT);
+CREATE TABLE world63_residential_unit_registration_v1(epoch_id TEXT,epoch_at INTEGER,world_version INTEGER,city INTEGER,district TEXT,home_id TEXT,verified_sleeping_places INTEGER);`);
+n.prepare('INSERT INTO society_world VALUES(1,?,?)').run(worldVersion,JSON.stringify({format:2,now,tick:Math.floor(now/14400000),enterprises:{},development:{}}));
+n.prepare('INSERT INTO society_receipts VALUES(?,?,?,?,?,?)').run('',epochId,'initial-national-world',0,2,epochAt);
+const mfg={schema:'world63-formal-manufacturing-receipt-v1',formal:true,currency:'联邦币',operationId:'isolated-native',kind:'production',firmId:7,city:0,worldMs:now,publicFee:2,rawUsed:1,output:2,rawPurchase:30,wagePosted:10,wageEscrow:0,factoryCashDelta:-42};
+n.prepare('INSERT INTO society_entities VALUES(?,?,?,?)').run('firms','7',JSON.stringify({city:0,sector:7,name:'厂',ownership:'私营企业',manufacturingEvidence:[mfg]}),worldVersion);
+const db={prepare(sql){let args=[];return{bind(...a){args=a;return this},async first(){return n.prepare(sql).get(...args)},async all(){return {success:true,results:n.prepare(sql).all(...args)}}}},async batch(list){return Promise.all(list.map(x=>x.all()))}};
+const env={XILE_DB:db,WORLD63_OWNER_ROLLOUT:'owner-approved-v1',SOCIETY:'enabled',XILE_OWNER_UID:'owner'};
+const opts=uid=>({authorize:async()=>uid,readClock:async()=>({worldMs:now,paused:false,calendar:{displayInstantMs:now}})});
+
+const req=area=>new Request('https://xile.shop/api/world/world63/society?feed=national-statistics&section=population&area='+area+'&population=index&period=day',{headers:{Accept:'application/json','X-Xile-Map-Mode':'national-63'}});
+let r=await before.fetch(req('YD'),env,opts('nonowner'));console.log('population base',r.status,(await r.clone().text()).slice(0,300));assert.equal(r.status,200);const baseline=await r.json();
+let count=0;
+const rpc=async q=>{count++;assert.deepEqual(q,{epochId,epochAt,worldVersion,worldMs:now,root});return {schema:'xl5-official-model-economy-rpc-v1',formal:false,modelOnly:true,readOnly:true,head:q,model:frame}};
+const service={readEconomy:rpc},e={...env,WORLD63_NATIONAL_LIFE_PUBLIC_REGION:'owner-approved-model-region-v1',WORLD63_NATIONAL_LIFE_ECONOMY:service};
+r=await after.fetch(req('YD'),{...env,WORLD63_NATIONAL_LIFE_ECONOMY:service},opts('nonowner'));assert.deepEqual(await r.json(),baseline);assert.equal(count,0);
+r=await after.fetch(req('YD'),e,opts('nonowner'));assert.equal(r.status,200);const publicReport=await r.json(),model=publicReport.modelActivity;assert.ok(model);assert.equal(model.counts.population,25000000);assert.equal(model.counts.worked,10106196);assert.equal(model.seal,pointer.closedHash);
+const copy=structuredClone(publicReport);delete copy.modelActivity;assert.deepEqual(copy,baseline);
+assert.equal(model.formal,false);assert.equal(model.actualAssignment,false);assert.equal(model.cached,false);
+assert.doesNotMatch(JSON.stringify(model),/"(?:uid|cid|members|places|ordinal|account|cash|balances?|earned|spent|wages?|GDP|seat|coordinates)"\s*:/i);
+for(const tier of ['state','city','district']){
+ const area=territories.find(x=>x.tier===tier).id;
+ const o=await before.fetch(req(area),env,opts('nonowner'));assert.equal(o.status,200);
+ const rr=await after.fetch(req(area),e,opts('nonowner'));assert.equal(rr.status,200);
+ const body=await rr.json();assert.equal(body.modelActivity.counts.population,body.cohort.modelPopulation);assert.equal(body.modelActivity.area,area);assert.equal(body.modelActivity.seal,pointer.closedHash);assert.equal(body.modelActivity.cached,true);
+ const c=structuredClone(body);delete c.modelActivity;assert.deepEqual(c,await o.json());
+}
+assert.equal(count,1,'one owner read reused for all hierarchy levels');
+r=await after.fetch(req('YD'),e,opts(''));assert.equal(r.status,401);assert.equal(count,1);
+const check=async bad=>{const rr=await after.fetch(req('YD'),{...e,WORLD63_NATIONAL_LIFE_ECONOMY:{readEconomy:bad}},opts('nonowner'));assert.deepEqual(await rr.json(),baseline)};
+await check(async q=>({...await rpc(q),head:{...q,worldVersion:1}}));
+await check(async()=>null);
+await check(async q=>({...await rpc(q),model:{...frame,rows:[{...frame.rows[0],population:1},...frame.rows.slice(1)]}}));
+await check(async q=>{const v=await rpc(q);n.prepare('UPDATE society_world SET version=3').run();return v});
+n.prepare('UPDATE society_world SET version=?').run(worldVersion);
+const beforeTTL=count;await new Promise(resolve=>setTimeout(resolve,2100));r=await after.fetch(req('YD'),e,opts('nonowner'));assert.equal((await r.json()).modelActivity.cached,false);assert.equal(count,beforeTTL+1);
+console.log('PASS exact packed public population HTTP: logged-in federal/state/city/district actual day 1 model, cached one owner RPC; old formal report identical, invalid/stale/disabled/unauth/tampered sources withheld, no monetary/private fields');
+console.log('formal receipts',n.prepare('SELECT count(*) n FROM society_receipts').get().n);
+
+class Element{constructor(tag){this.tag=tag;this.children=[];this.textContent=''}append(...x){this.children.push(...x)}text(){return this.textContent+' '+this.children.map(x=>typeof x==='string'?x:x.text()).join(' ')}}
+const tag=(t,...ch)=>{const e=new Element(t);e.append(...ch);return e};
+const i0=patched.indexOf('function xl5PublicModelActivityPanel(s)'),i1=patched.indexOf('function y2(s){',i0);
+const panel=new Function('F','L','I','_','$','p','A',patched.slice(i0,i1)+'\nreturn xl5PublicModelActivityPanel;')((...ch)=>tag('section',...ch),v=>tag('h2',v),v=>tag('p',v),(t,_c,...ch)=>tag(t,...ch),(k,v)=>tag('row',k,v),v=>String(v),v=>String(v))(publicReport);
+assert.ok(panel.text().includes('已封存活动（非正式实时记录）'));assert.ok(panel.text().includes('25000000'));assert.ok(panel.text().includes('不代表当前实际可见NPC'));assert.ok(!panel.text().includes('工资'));
+console.log('PASS original packed population model panel DOM source and explicit scope labels');

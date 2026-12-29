@@ -1,0 +1,76 @@
+{
+  "releaseGraph": {
+    "phase1": {
+      "owner": "36d94228f30e6d518fafa630f438f95b9a99fa86ca8862568e3f3cfe01c243ac",
+      "core": "f8f037ce4d1268ddce28899c8b7859c62311ff6a95fc22175a4e56ad5078f2c6",
+      "explicitHistoricalScope": "WORLD63_NATIONAL_LIFE_HISTORICAL_MODEL_SCOPE",
+      "needsActualFirstCheckpoint": true,
+      "retainsExistingOwnerBindingsAndCron": true,
+      "noNewQueue": true,
+      "privateRpcNotYetActivated": true
+    },
+    "phase2": {
+      "owner": "56cf97a881bf7317c84dedb494324c7182b2358c73cae30020f263f9767b4a34",
+      "core": "f8f037ce4d1268ddce28899c8b7859c62311ff6a95fc22175a4e56ad5078f2c6",
+      "afterActualApprovedSameEpochSeal": true,
+      "privateReadGatesSeparate": true
+    },
+    "phase3": "No acceleration here; independently review bounded overlay after actual first checkpoint and CPU telemetry. No new resource or queue."
+  },
+  "historicalPatchSourceHead": "b14a58c2c8d0513598afd9cecb42f940780a5888",
+  "autonomyWorkerdSourceHead": "77390c3c9ae24f8107234cb593a496a60834bae8",
+  "actualClosureWorkerd": {
+    "pass": true,
+    "source": "Same official Workerd original model code, actual 74 group objects and 2 original seal fixtures; local fixture setup via dispatchFetch",
+    "authoritativeLagMs": 8004117,
+    "defaultStrictDenial": "clock-unavailable",
+    "badPinDenial": "historical-model-clock-unavailable",
+    "rollbackDenial": "historical-model-clock-unavailable",
+    "strictOriginalEqualsLaggedHistorical": true,
+    "days": [
+      {
+        "day": 1,
+        "closureHash": "8a69ac003878232aa9f9386f5a3b501233d09073060150865f0401bf22c582d4",
+        "reportHash": "0c58eb7314fea29c0f4265bb5119a10803f3f1057a1ac2509b87f9bb09557097",
+        "pointerHash": "1c3d8b213b7d14384e98c3cf5136645cf1bb434190a40bbd3f02659ad2f8a9a4"
+      },
+      {
+        "day": 2,
+        "closureHash": "3d0c472f6c42fd2a69e8eb0d84c16bb26fc8b8ae0d651cf00264f69805aa2820",
+        "reportHash": "019c9d592ffcdb5b33488f614680d646c7b88a0054b16e68fa1d837f35cb1909",
+        "pointerHash": "e10acf365c3329dbe45d6aa9410a7068ed59cd4d465a962c4bc3691747a5fc75"
+      }
+    ],
+    "formalWorldAndReceiptsUnchanged": true,
+    "formalWrites": 0
+  },
+  "actualCombinedNamedReadWorkerd": {
+    "pass": true,
+    "day1StrictDefault": true,
+    "day2ApprovedHistoricalScope": true,
+    "day2LagMs": 600000,
+    "actualSeals": [
+      "8a69ac003878232aa9f9386f5a3b501233d09073060150865f0401bf22c582d4",
+      "3d0c472f6c42fd2a69e8eb0d84c16bb26fc8b8ae0d651cf00264f69805aa2820"
+    ],
+    "economic296Districts25M": true,
+    "routineBlocks": [
+      [
+        5,
+        9
+      ],
+      [
+        9,
+        5
+      ]
+    ],
+    "full1440Minutes": true,
+    "oldPublic200": true,
+    "privatePublic404": true,
+    "bothDefaultGatesDenied": true,
+    "heldLeaseDeniesRoutineNotEconomy": true,
+    "tamperedClosureDenied": true,
+    "formalReceiptCountUnchanged": 1
+  },
+  "status": "Isolated actual read + compute closure proof; not official deployment or official seal. Original model algorithm/kernel, source catalogue, checkpoint format unchanged; host and core bytes deliberately changed by historical guard. Explicit named scope must be generated from actual processed formal head by authorized release owner."
+}

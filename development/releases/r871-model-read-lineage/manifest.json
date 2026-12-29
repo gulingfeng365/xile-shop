@@ -1,0 +1,462 @@
+{
+  "schema": "xile.r871-model-read-lineage.v1",
+  "sourceOnly": true,
+  "runtimeActivation": false,
+  "canonicalBase": "9e08a41ba3cd885cea21fcfb0c99d86f784c22f4",
+  "originalModel": {
+    "pr": 1316,
+    "commit": "79767f5394c1d64939ad17af81202a39cef624ec",
+    "root": "a3bdaddd5a666f73c5cdba4efb56d01e1c54ac7963c0fdddf28e76d4882221e5",
+    "population": 25000000
+  },
+  "originalHost": {
+    "pr": 1482,
+    "restoreBase": "076b0855bb51bbc92a960623f588808ffc6de6f0",
+    "economyForkMergeBase": "fefc10015aece6674ea423ea522c05931adbdaf8",
+    "directDependencies": [
+      {
+        "file": "development/society/world63-national-life-report.mjs",
+        "sha": "b4bd5636e64f946a7c47916f73607438ccb4dfa5",
+        "source": "076b0855bb51bbc92a960623f588808ffc6de6f0",
+        "imports": [
+          "./world63-national-life-income.mjs",
+          "./world63-national-life-closure.mjs",
+          "./offline-district-cycle/national-evening.mjs",
+          "./world63-national-life-traveller.mjs",
+          "./world63-national-life-family.mjs",
+          "./world63-national-life-street.mjs",
+          "./world63-pop-generated-index.mjs"
+        ]
+      },
+      {
+        "file": "development/society/world63-national-life-binding.mjs",
+        "sha": "0815a6fe967af6336d4bd740c1aab91530d46526",
+        "source": "076b0855bb51bbc92a960623f588808ffc6de6f0",
+        "imports": [
+          "./worker.mjs",
+          "./world63-formal-world-catchup.mjs"
+        ]
+      },
+      {
+        "file": "development/society/world63-national-life-checkpoint.mjs",
+        "sha": "eee54f1044b40d0eacf629d654750356b78387ff",
+        "source": "076b0855bb51bbc92a960623f588808ffc6de6f0",
+        "imports": [
+          "./offline-district-cycle/national-columns.mjs",
+          "./offline-district-cycle/national-roster.mjs",
+          "./offline-district-cycle/national-editions.mjs"
+        ]
+      },
+      {
+        "file": "development/society/world63-national-life-official-host.mjs",
+        "sha": "e20d1164b2024c30fa35ad94bd37a84179817bfe",
+        "source": "076b0855bb51bbc92a960623f588808ffc6de6f0",
+        "imports": [
+          "./world63-national-life-official-continuation.mjs",
+          "./world63-national-life-official-lease.mjs",
+          "./world63-national-life-service.mjs",
+          "./world63-national-life-binding.mjs",
+          "./world63-national-life-report.mjs",
+          "./world63-national-life-closure.mjs",
+          "./world63-national-life-checkpoint.mjs",
+          "./world63-national-life-d1-archive.mjs"
+        ]
+      }
+    ]
+  },
+  "economicSource": {
+    "pr": 1484,
+    "commit": "7a009a11ceada781c1d1339c2d7c2c9a1b40c674"
+  },
+  "lineage": [
+    {
+      "pr": 1513,
+      "head": "2cb741070c0345607bf6b32e603239348e8718ca",
+      "merged": false
+    },
+    {
+      "pr": 1521,
+      "head": "c8da2848cc4c780b92d6996b19de178043f1bb7c",
+      "merged": false
+    },
+    {
+      "pr": 1533,
+      "head": "d4e637602309b63757a0d302fae7ce371121f288",
+      "merged": false
+    },
+    {
+      "pr": 1551,
+      "head": "2d3c6fef13b70e33e1cae5f6b29cd27c8a0de0ca",
+      "merged": true,
+      "canonicalMerge": "9e08a41ba3cd885cea21fcfb0c99d86f784c22f4"
+    },
+    {
+      "pr": 1531,
+      "head": "b0d15a0c929c07651f1dcd45ff3ed080ba12188e",
+      "merged": false
+    }
+  ],
+  "artifacts": [
+    {
+      "pr": 1513,
+      "sourceCommit": "2cb741070c0345607bf6b32e603239348e8718ca",
+      "gitBlob": "eaccb78d5f23362683579ad889fb2a3315c8eba2",
+      "originalPath": "development/society/world63-national-life-official-economy.mjs",
+      "archivePath": "source/development/society/world63-national-life-official-economy.mjs"
+    },
+    {
+      "pr": 1513,
+      "sourceCommit": "2cb741070c0345607bf6b32e603239348e8718ca",
+      "gitBlob": "afdbece23aa461856e482f57082d49a1f5cd961a",
+      "originalPath": "tools/fixtures/r862-model-economy-stats-native-test.mjs",
+      "archivePath": "source/tools/fixtures/r862-model-economy-stats-native-test.mjs"
+    },
+    {
+      "pr": 1513,
+      "sourceCommit": "2cb741070c0345607bf6b32e603239348e8718ca",
+      "gitBlob": "e86a5177c88a2473bd10f7a9fcd7d7e92ae3bcc2",
+      "originalPath": "tools/fixtures/r862-model-economy-stats-readonly.mjs",
+      "archivePath": "source/tools/fixtures/r862-model-economy-stats-readonly.mjs"
+    },
+    {
+      "pr": 1513,
+      "sourceCommit": "2cb741070c0345607bf6b32e603239348e8718ca",
+      "gitBlob": "85537816521af5e36e36e4cb9f89aa3c02011877",
+      "originalPath": "tools/fixtures/r862-model-economy-stats-steps.json",
+      "archivePath": "source/tools/fixtures/r862-model-economy-stats-steps.json"
+    },
+    {
+      "pr": 1513,
+      "sourceCommit": "2cb741070c0345607bf6b32e603239348e8718ca",
+      "gitBlob": "227524c30053be0f35a71b4a28425a363d5e6b60",
+      "originalPath": "tools/fixtures/r862-sealed-model-economy-rpc-proof.json",
+      "archivePath": "source/tools/fixtures/r862-sealed-model-economy-rpc-proof.json"
+    },
+    {
+      "pr": 1513,
+      "sourceCommit": "2cb741070c0345607bf6b32e603239348e8718ca",
+      "gitBlob": "49c6836df5d9cd06b663ed0c7a97b77bae4fcf4f",
+      "originalPath": "tools/fixtures/xl5-model-economy-host-append.mjs",
+      "archivePath": "source/tools/fixtures/xl5-model-economy-host-append.mjs"
+    },
+    {
+      "pr": 1513,
+      "sourceCommit": "2cb741070c0345607bf6b32e603239348e8718ca",
+      "gitBlob": "de9e5eb9c23998988be2cae865df40cc07d61dbb",
+      "originalPath": "tools/fixtures/xl5-model-economy-host-native-test.mjs",
+      "archivePath": "source/tools/fixtures/xl5-model-economy-host-native-test.mjs"
+    },
+    {
+      "pr": 1513,
+      "sourceCommit": "2cb741070c0345607bf6b32e603239348e8718ca",
+      "gitBlob": "e6fd6e7bbb91988469daa5c8c0d16c374e338122",
+      "originalPath": "tools/fixtures/xl5-model-economy-host-workerd-test.mjs",
+      "archivePath": "source/tools/fixtures/xl5-model-economy-host-workerd-test.mjs"
+    },
+    {
+      "pr": 1521,
+      "sourceCommit": "c8da2848cc4c780b92d6996b19de178043f1bb7c",
+      "gitBlob": "c76fa8c447198e9da79eed1f26ee08e25fa83871",
+      "originalPath": "development/society/world63-public-model-region.mjs",
+      "archivePath": "source/development/society/world63-public-model-region.mjs"
+    },
+    {
+      "pr": 1521,
+      "sourceCommit": "c8da2848cc4c780b92d6996b19de178043f1bb7c",
+      "gitBlob": "c6beb1ef461114896bfe7131d0650ba9576ea769",
+      "originalPath": "tools/fixtures/r864-public-model-region-native-test.mjs",
+      "archivePath": "source/tools/fixtures/r864-public-model-region-native-test.mjs"
+    },
+    {
+      "pr": 1521,
+      "sourceCommit": "c8da2848cc4c780b92d6996b19de178043f1bb7c",
+      "gitBlob": "1a2cdacac5d37f4179b6fb20adef728b7317a0a3",
+      "originalPath": "tools/fixtures/r864-public-model-region-proof.json",
+      "archivePath": "source/tools/fixtures/r864-public-model-region-proof.json"
+    },
+    {
+      "pr": 1521,
+      "sourceCommit": "c8da2848cc4c780b92d6996b19de178043f1bb7c",
+      "gitBlob": "95cdfbaf855523fcde92f4206b20584a189077e5",
+      "originalPath": "tools/fixtures/r864-public-model-region-readonly.mjs",
+      "archivePath": "source/tools/fixtures/r864-public-model-region-readonly.mjs"
+    },
+    {
+      "pr": 1521,
+      "sourceCommit": "c8da2848cc4c780b92d6996b19de178043f1bb7c",
+      "gitBlob": "1e2953ca510384ca7655aefe8b83ea68217fa57c",
+      "originalPath": "tools/fixtures/r864-public-model-region-steps.json",
+      "archivePath": "source/tools/fixtures/r864-public-model-region-steps.json"
+    },
+    {
+      "pr": 1521,
+      "sourceCommit": "c8da2848cc4c780b92d6996b19de178043f1bb7c",
+      "gitBlob": "73f937be378e3f342b51f4ca72a0b48f16434264",
+      "originalPath": "tools/fixtures/r864-public-model-region-workerd-test.mjs",
+      "archivePath": "source/tools/fixtures/r864-public-model-region-workerd-test.mjs"
+    },
+    {
+      "pr": 1533,
+      "sourceCommit": "d4e637602309b63757a0d302fae7ce371121f288",
+      "gitBlob": "4d3045f3c28a3d831631e3f0dda37a36676e261d",
+      "originalPath": "tools/fixtures/r868-model-economy-after-retail-readonly.mjs",
+      "archivePath": "source/tools/fixtures/r868-model-economy-after-retail-readonly.mjs"
+    },
+    {
+      "pr": 1533,
+      "sourceCommit": "d4e637602309b63757a0d302fae7ce371121f288",
+      "gitBlob": "a912e0caae234239e5927abeeb184ed98cacbf6e",
+      "originalPath": "tools/fixtures/r869-model-economy-after-rail-readonly.mjs",
+      "archivePath": "source/tools/fixtures/r869-model-economy-after-rail-readonly.mjs"
+    },
+    {
+      "pr": 1533,
+      "sourceCommit": "d4e637602309b63757a0d302fae7ce371121f288",
+      "gitBlob": "55d58bd7a687f5da00e253f6b02eb58b5c7f31ab",
+      "originalPath": "tools/fixtures/xl-model-historical-combined-compose.mjs",
+      "archivePath": "source/tools/fixtures/xl-model-historical-combined-compose.mjs"
+    },
+    {
+      "pr": 1533,
+      "sourceCommit": "d4e637602309b63757a0d302fae7ce371121f288",
+      "gitBlob": "7985eb6874b680d1a449c475cf394b291acf4f82",
+      "originalPath": "tools/fixtures/xl-model-historical-combined-proof.json",
+      "archivePath": "source/tools/fixtures/xl-model-historical-combined-proof.json"
+    },
+    {
+      "pr": 1533,
+      "sourceCommit": "d4e637602309b63757a0d302fae7ce371121f288",
+      "gitBlob": "ce70c0f0531e3ff492e0a8493ed1ba7e50444e55",
+      "originalPath": "tools/fixtures/xl-model-historical-combined-workerd-test.mjs",
+      "archivePath": "source/tools/fixtures/xl-model-historical-combined-workerd-test.mjs"
+    },
+    {
+      "pr": 1533,
+      "sourceCommit": "d4e637602309b63757a0d302fae7ce371121f288",
+      "gitBlob": "b05294f7e27b14b1f8adc614ea7375eb348f2af9",
+      "originalPath": "tools/fixtures/xl-model-historical-final-combined-compose.mjs",
+      "archivePath": "source/tools/fixtures/xl-model-historical-final-combined-compose.mjs"
+    },
+    {
+      "pr": 1533,
+      "sourceCommit": "d4e637602309b63757a0d302fae7ce371121f288",
+      "gitBlob": "17dcca9326b705a7c7eaefb30b3f711fe82c5c58",
+      "originalPath": "tools/fixtures/xl-model-historical-final-combined-proof.json",
+      "archivePath": "source/tools/fixtures/xl-model-historical-final-combined-proof.json"
+    },
+    {
+      "pr": 1533,
+      "sourceCommit": "d4e637602309b63757a0d302fae7ce371121f288",
+      "gitBlob": "2800583b50c31c4fe2472a7992589285fccad6b4",
+      "originalPath": "tools/fixtures/xl-model-historical-final-combined-workerd-test.mjs",
+      "archivePath": "source/tools/fixtures/xl-model-historical-final-combined-workerd-test.mjs"
+    },
+    {
+      "pr": 1533,
+      "sourceCommit": "d4e637602309b63757a0d302fae7ce371121f288",
+      "gitBlob": "2940a66e170973841d6c1fea0a80f51113999a08",
+      "originalPath": "tools/fixtures/xl10-original-model-historical-clock-driver-workerd.mjs",
+      "archivePath": "source/tools/fixtures/xl10-original-model-historical-clock-driver-workerd.mjs"
+    },
+    {
+      "pr": 1533,
+      "sourceCommit": "d4e637602309b63757a0d302fae7ce371121f288",
+      "gitBlob": "381e73c889f6c140c49baf977b3c725ffc6b9464",
+      "originalPath": "tools/fixtures/xl10-original-model-historical-clock-final-patch.mjs",
+      "archivePath": "source/tools/fixtures/xl10-original-model-historical-clock-final-patch.mjs"
+    },
+    {
+      "pr": 1533,
+      "sourceCommit": "d4e637602309b63757a0d302fae7ce371121f288",
+      "gitBlob": "df7d53830a6a4c180ca8b31ee64fdf379f971fd0",
+      "originalPath": "tools/fixtures/xl10-original-model-historical-clock-patch.mjs",
+      "archivePath": "source/tools/fixtures/xl10-original-model-historical-clock-patch.mjs"
+    },
+    {
+      "pr": 1533,
+      "sourceCommit": "d4e637602309b63757a0d302fae7ce371121f288",
+      "gitBlob": "9a48ac4003d4f3f258dd724cca545d2a6a3918b3",
+      "originalPath": "tools/fixtures/xl10-original-model-historical-initial12-final-proof.json",
+      "archivePath": "source/tools/fixtures/xl10-original-model-historical-initial12-final-proof.json"
+    },
+    {
+      "pr": 1533,
+      "sourceCommit": "d4e637602309b63757a0d302fae7ce371121f288",
+      "gitBlob": "ae56a86ce8e3c9a32c47085996f0a50b7c03227f",
+      "originalPath": "tools/fixtures/xl10-original-model-historical-initial12-final-workerd.mjs",
+      "archivePath": "source/tools/fixtures/xl10-original-model-historical-initial12-final-workerd.mjs"
+    },
+    {
+      "pr": 1531,
+      "sourceCommit": "b0d15a0c929c07651f1dcd45ff3ed080ba12188e",
+      "gitBlob": "97e408f8e216cbfbd4d89edfbf6ece3c61e725fb",
+      "originalPath": "tools/fixtures/r867-model-economy-after-farm-readonly.mjs",
+      "archivePath": "source/tools/fixtures/r867-model-economy-after-farm-readonly.mjs"
+    },
+    {
+      "pr": 1531,
+      "sourceCommit": "b0d15a0c929c07651f1dcd45ff3ed080ba12188e",
+      "gitBlob": "f1f5aa6c60d2371823bce263d7bc3cfe79733d98",
+      "originalPath": "tools/fixtures/xl-model-shared-owner-compose.mjs",
+      "archivePath": "source/tools/fixtures/xl-model-shared-owner-compose.mjs"
+    },
+    {
+      "pr": 1531,
+      "sourceCommit": "b0d15a0c929c07651f1dcd45ff3ed080ba12188e",
+      "gitBlob": "11ebefbaa2f8cb518b00b754fe1cbc5a7921155e",
+      "originalPath": "tools/fixtures/xl-model-shared-owner-proof.json",
+      "archivePath": "source/tools/fixtures/xl-model-shared-owner-proof.json"
+    },
+    {
+      "pr": 1531,
+      "sourceCommit": "b0d15a0c929c07651f1dcd45ff3ed080ba12188e",
+      "gitBlob": "287b3f9f7f6e142fd0be581236aa8c09b2bc86cf",
+      "originalPath": "tools/fixtures/xl-model-shared-owner-workerd-test.mjs",
+      "archivePath": "source/tools/fixtures/xl-model-shared-owner-workerd-test.mjs"
+    },
+    {
+      "pr": 1531,
+      "sourceCommit": "b0d15a0c929c07651f1dcd45ff3ed080ba12188e",
+      "gitBlob": "e3768823461ec9dfeb90f5a332617f1b23ab3e84",
+      "originalPath": "tools/fixtures/xl10-model-routine-host-append.mjs",
+      "archivePath": "source/tools/fixtures/xl10-model-routine-host-append.mjs"
+    },
+    {
+      "pr": 1484,
+      "sourceCommit": "7a009a11ceada781c1d1339c2d7c2c9a1b40c674",
+      "gitBlob": "f5ad5998478c78c948f1bb0121557560a5d9ab05",
+      "originalPath": "development/society/world63-economy-model-source.mjs",
+      "archivePath": "source/development/society/world63-economy-model-source.mjs"
+    },
+    {
+      "pr": 1484,
+      "sourceCommit": "7a009a11ceada781c1d1339c2d7c2c9a1b40c674",
+      "gitBlob": "6da791dc845161d3c5587e28f64b11cad58dc8a3",
+      "originalPath": "development/society/world63-economy-model-source.test.mjs",
+      "archivePath": "source/development/society/world63-economy-model-source.test.mjs"
+    },
+    {
+      "pr": 1484,
+      "sourceCommit": "7a009a11ceada781c1d1339c2d7c2c9a1b40c674",
+      "gitBlob": "263013510fafae1ff559728cf9ddc20663249349",
+      "originalPath": "development/society/world63-economy-two-layer-ui.mjs",
+      "archivePath": "source/development/society/world63-economy-two-layer-ui.mjs"
+    },
+    {
+      "pr": 1484,
+      "sourceCommit": "7a009a11ceada781c1d1339c2d7c2c9a1b40c674",
+      "gitBlob": "bcd7cd2e65d4a5fe196672b9ea2cf946b07420f8",
+      "originalPath": "development/society/world63-economy-two-layer.mjs",
+      "archivePath": "source/development/society/world63-economy-two-layer.mjs"
+    },
+    {
+      "pr": 1484,
+      "sourceCommit": "7a009a11ceada781c1d1339c2d7c2c9a1b40c674",
+      "gitBlob": "e57f174a7c5c46134fb7cdb580e8c055fa7227bc",
+      "originalPath": "development/society/world63-economy-two-layer.test.mjs",
+      "archivePath": "source/development/society/world63-economy-two-layer.test.mjs"
+    },
+    {
+      "pr": 1484,
+      "sourceCommit": "7a009a11ceada781c1d1339c2d7c2c9a1b40c674",
+      "gitBlob": "ded27bfd143e89bd3958a33f3d8a8c6c331dd14c",
+      "originalPath": "tools/fixtures/xl5-v17-two-layer-economy-proof.json",
+      "archivePath": "source/tools/fixtures/xl5-v17-two-layer-economy-proof.json"
+    },
+    {
+      "pr": 1551,
+      "sourceCommit": "9e08a41ba3cd885cea21fcfb0c99d86f784c22f4",
+      "gitBlob": "8eda91ad3053d531ceea0d5aeb10e11b8aa7e166",
+      "originalPath": "tools/fixtures/r870-sealed-model-read-latency-compose.mjs",
+      "archivePath": "source/tools/fixtures/r870-sealed-model-read-latency-compose.mjs"
+    },
+    {
+      "pr": 1551,
+      "sourceCommit": "9e08a41ba3cd885cea21fcfb0c99d86f784c22f4",
+      "gitBlob": "8b3a438ca09f48d4e0050553109681ad20353252",
+      "originalPath": "tools/fixtures/r870-sealed-model-read-latency-native.mjs",
+      "archivePath": "source/tools/fixtures/r870-sealed-model-read-latency-native.mjs"
+    },
+    {
+      "pr": 1551,
+      "sourceCommit": "9e08a41ba3cd885cea21fcfb0c99d86f784c22f4",
+      "gitBlob": "550b3f8dd16df45d53370227e5fded92d0113769",
+      "originalPath": "tools/fixtures/r870-sealed-model-read-latency-proof.md",
+      "archivePath": "source/tools/fixtures/r870-sealed-model-read-latency-proof.md"
+    }
+  ],
+  "releaseGraph": {
+    "owner": {
+      "original": "b7d04a3e4e3178b557d2ccd942c19de62dbd278cf983c3e11ede0024e60df21b",
+      "historical": "61d7709f49b48a3384e3cd1e154ff31a538f3b8d7050a5a0504027551b5c3d9e",
+      "combined": "0baed048e34b742ce4d03a855bc8205404c2387359689fdc635936885d2ac7e5",
+      "readRepair": "d23ad42f84a2f26384bdeb941d39343f2c5a63c4efe7a65ca7de6ca2f56da608"
+    },
+    "core": {
+      "historical": "f8f037ce4d1268ddce28899c8b7859c62311ff6a95fc22175a4e56ad5078f2c6",
+      "original": "33373dd3a8cbb6965150fccdc14713cc9b27b801c892afae42d2900ea19616a1"
+    },
+    "stats": {
+      "R869": "d14904eb66035e15ae792b059d47adbec7173390ad977ed54f16ef1c551a5d6c",
+      "R870": "da4cf53bbfa1ac95ff58b6d425e0a2ecb9abeaaa7ac5c60403b8bbe93e8d9806",
+      "R871": "2051e3a999cdce2fcf5fc88f2c896b35731dda59b5ebb6e508d7d82c481946b5"
+    }
+  },
+  "officialAcceptance": {
+    "issue": 32,
+    "comment": 8169201081,
+    "day": 1,
+    "reportHash": "7dab0384e6ae7940e564c8f70a3998db34ed48714d3e85b7d649d4436be0d1b2",
+    "sealedHash": "8a69ac003878232aa9f9386f5a3b501233d09073060150865f0401bf22c582d4",
+    "modelOnly": true,
+    "formal": false,
+    "earnedLegacyModelUnits": 234588816,
+    "spentLegacyModelUnits": 320352939,
+    "coverage": 372
+  },
+  "liveReadbackAfterR871": [
+    {
+      "worker": "xile-world63-official",
+      "active": [
+        {
+          "version_id": "54d91bdb-4b63-4548-9587-00d50f61561b",
+          "percentage": 100
+        }
+      ],
+      "modules": 58,
+      "bindings": 84,
+      "selected": [
+        {
+          "module": "worker.js",
+          "sha": "ee79025938f520f085c776266f82580d3e416d84ec3db1d1aec56f21a2ec897f"
+        },
+        {
+          "module": "world63-statistics-runtime.mjs",
+          "sha": "2051e3a999cdce2fcf5fc88f2c896b35731dda59b5ebb6e508d7d82c481946b5"
+        }
+      ]
+    },
+    {
+      "worker": "xile-national-life-owner-v17",
+      "active": [
+        {
+          "version_id": "8b593a35-d98f-4038-aed0-1da88e873909",
+          "percentage": 100
+        }
+      ],
+      "modules": 2,
+      "bindings": 16,
+      "selected": [
+        {
+          "module": "national-life-official-owner.mjs",
+          "sha": "d23ad42f84a2f26384bdeb941d39343f2c5a63c4efe7a65ca7de6ca2f56da608"
+        },
+        {
+          "module": "national-life.mjs",
+          "sha": "f8f037ce4d1268ddce28899c8b7859c62311ff6a95fc22175a4e56ad5078f2c6"
+        }
+      ]
+    }
+  ],
+  "boundary": "No production writes, private identities, raw credentials, formal financial rights or release activation. Archive historical source only; use final exact pins and original immutable source checkout."
+}

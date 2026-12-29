@@ -1,0 +1,40 @@
+{
+  "owner": "61d7709f49b48a3384e3cd1e154ff31a538f3b8d7050a5a0504027551b5c3d9e",
+  "core": "f8f037ce4d1268ddce28899c8b7859c62311ff6a95fc22175a4e56ad5078f2c6",
+  "sourceHead": "2f3d89549229db817ae94c952b9b607e7b0f656e",
+  "actualWorkerdInitialEmpty": {
+    "historicalLagMs": 8004117,
+    "firstBatchDistricts": 12,
+    "residents": 841959,
+    "firstDistrict": "YD-BC-01-D01",
+    "firstDistrictPopulation": 415574,
+    "checkpointBytes": 1923187,
+    "checkpointSHA": "b004696eee896ef8d1b6bb8f57873911ed293d0541b7e24fc79950437e1b8613",
+    "pointerSHA": "9427dbac933f0e8b4e2c0deefb536d9fa5d3e9561e3c2c3e9a7390655b73f2c6",
+    "offset": 12,
+    "strictOldMs": 4776,
+    "historicalMs": 4434,
+    "all12Hashes": [
+      "b004696eee896ef8d1b6bb8f57873911ed293d0541b7e24fc79950437e1b8613",
+      "043edb03cba75c903558f2203e8c62d0624d4a337b557829e8d40ef5d00b5d5a",
+      "87fab00a3c76e2b57136a16c927bcae21410dd5d862e67b776c0faec159d24a1",
+      "2e2b56c4575ebb03b1e505d8a8ad027225f3cb37e97b424b7df2d7b25caeaac9",
+      "d541ff6b60a758421b0d8f40e5e22253a4b26aec246fc9f7032b23a6f768991d",
+      "c86e91eb78a74723847230aaca2c4068b0cb0c9cd8bc4348115ca82a79a62e3d",
+      "801ea2a8faacce7700a370d818a27517f0a3ec326197ffefc612e2c1a91aaaf4",
+      "2e671efec76c1738896d6a1fd94c8a09bc36740eecf0143364c624921900e279",
+      "08769cc1a5bb33be966d3f9565fbd7316ea66048a02fceab4baa69fa8d53afd8",
+      "9a7351d50457640aeb6938462ec931c4dcdaa7760bd645678b8cad9c53457987",
+      "2c0c3039b9cf13e530cfdec46fa5c844a7e5f913929b885175285e9b63a56870",
+      "87e8863dbb90994d0652e79ba40896447fd5364757947f5115448178cb302ab1"
+    ],
+    "strictEqualsHistorical": true,
+    "defaultLagDenial": "clock-unavailable",
+    "badEpochDenial": "historical-model-clock-unavailable",
+    "expiredDenial": "historical-model-scope-expired",
+    "expiredCronQuiet": true,
+    "negativeArchiveEmpty": true,
+    "formalWorldAndReceiptUnchanged": true
+  },
+  "boundary": "Actual isolated Workerd, not production first checkpoint. Only phase1 owner/core; no extra RPC/queue or schedule acceleration; root release owner controls explicit scope."
+}
