@@ -46,6 +46,10 @@ try{
       await page.waitForSelector('#message:not(:empty)');
       await search('xlb-yd-yl-01-main-0001-500');
       await ready('street','YD-YL-01-D01');
+      await search('xlu-yd-bc-01-main-0001-l2');
+      await ready('metro','YD-BC-01-D01');
+      assert.equal(await page.locator('aside select').inputValue(),'xlu-yd-bc-01-main-0001-l2');
+      assert.match(await page.locator('aside').textContent(),/配车\s*\d+ 列/);
       await search('银杏区');
       if(await page.locator('#matches').isVisible())await page.locator('#matches button').first().click();
       await ready('country');

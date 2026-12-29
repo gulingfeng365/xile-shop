@@ -80,7 +80,7 @@ function jumpRow(e,code,key){
   options(e,[...rows.keys()].map(id=>[id,name(id)]),ref[code],id=>select(rows.get(id).id,mode==='floor'?'street':mode));
 }
 
-async function select(id,next=mode,door=null,floor=1,unit=null){
+async function select(id,next=mode,door=null,floor=1,unit=null,lineId=null){
   const ticket=++epoch;
   $('matches').hidden=true;
   $('message').textContent='正在核对'+name(id)+'…';
@@ -96,7 +96,8 @@ async function select(id,next=mode,door=null,floor=1,unit=null){
     if(!first)throw Error('此区没有可显示的街区。');
     ref=data;district=d;network=createStreetNetwork(d);
     lines=[...(d.metro?.lines??[])].sort((a,b)=>b.stations.length-a.stations.length||b.lengthM-a.lengthM);
-    line=lines[0];
+    line=lineId?lines.find(l=>l.id===lineId):lines[0];
+    if(lineId&&!line)throw Error('线路与分区清单不一致。');
     types=null;
     picked(chosen??first.lots.find(b=>b.spec.kind==='housing'&&b.spec.levels>1)??first.lots[0]);
     level=floor;
@@ -149,7 +150,7 @@ function details(){
       table(['模型人口',fmt(h.people)+' 人'],['家庭数',fmt(h.households)+' 户'],
         ['住宅',fmt(h.buildings)+' 栋  ·  '+fmt(h.units)+' 套'],['非住宅',fmt(s.buildings)+' 栋'],
         ['街区占地',fmt(r.landM2/1e6,2)+' km²'],['建筑占地',fmt((s.footprintM2+h.footprintM2)/1e6,2)+' km²'],
-        ['停车位',fmt(r.parking)+' 个'],['地铁',fmt(r.metroLines)+' 条  ·  '+km(r.railLengthM)],
+        ['停车位',fmt(r.parking)+' 个'],['地铁 / 铺轨',fmt(r.metroLines)+' 条  ·  '+km(r.railLengthM)],
         ['聚落',fmt(ref.settlements)+' 个']),
       node('h3','公共设施与生产能力'),table(['学校学位',fmt(s.schoolSeats)],['医院床位',fmt(s.hospitalBeds)],
         ['工厂工位',fmt(s.factoryStations)],['商场顾客位',fmt(s.mallCustomerPlaces)],['办公工位',fmt(s.officeWorkstations)]));
@@ -157,10 +158,12 @@ function details(){
     for(const color of colors){const swatch=node('i',null,'swatch');swatch.style.background=color;ramp.append(swatch)}
     legend('区人口', '少',ramp,'多','点击任一区查看数据');
   }else if(mode==='metro'){
+    const [headwayMs,trains]=schedule[line.id];
     const pick=node('select');pick.setAttribute('aria-label','选择地铁线');
     options(pick,lines.map(l=>[l.id,l.name]),line.id,id=>{line=lines.find(q=>q.id===id);show('metro')});
     el.append(node('div',place(ref),'eyebrow'),node('h2','地铁 · '+lines.length+' 条'),pick,
-      table(['线路长度',km(line.lengthM)],['计划间隔',fmt(line.headwayMs/1000,1)+' 秒'],
+      table(['单程长度',km(line.lengthM)],['发车间隔',fmt(headwayMs/1000,1)+' 秒'],
+        ['配车',fmt(trains)+' 列'],['轨道',line.returnTrack?'双向分轨':'单轨往返'],
         ['停靠站',fmt(line.stations.length)+' 座'],['隧道埋深',fmt(line.depthM,1)+' m']),
       node('h3','沿线站点'),listOf(line.stations.map(s=>[s.id,s.name]),null,id=>{
         const s=line.stations.find(q=>q.id===id);
@@ -429,6 +432,8 @@ function search(){
   const term=signature($('query').value),matches=$('matches');
   matches.hidden=true;matches.replaceChildren();$('message').textContent='';
   if(!term||!view||!ref)return;
+  const rail=all.find(row=>row.lines.includes(term));
+  if(rail)return select(rail.id,'metro',null,1,null,term);
   const exact=term.match(/^([^:#]+)(?:(?:#([1-9]\d{0,2})0([1-4]))|(?::([1-9]\d{0,2})))?$/);
   const id=exact?.[1],region=view.districtFor(id);
   if(region){

@@ -7,6 +7,7 @@ import {createHash} from 'node:crypto';
 import {readArtifact,sha} from '../artifact.mjs';
 import {national} from '../../../../site/city2d-grid.js';
 import {readBlock} from '../../../../site/city2d-rebuild-district.js';
+import {compileMetroLine} from '../../../../site/city2d-rebuild-metro.js';
 
 const read=name=>readFileSync(new URL(name,import.meta.url),'utf8');
 const requireOK=(v,message)=>{if(!v)throw Error(message)};
@@ -31,7 +32,7 @@ const [root,pinFile,output]=process.argv.slice(2);
 requireOK(national&&root&&pinFile&&output,'CITY_NATIONAL=1 node review/build.mjs MAP INDEPENDENT_PIN NEW_HTML');
 const {pin,manifest,district}=readArtifact(root,JSON.parse(readFileSync(pinFile)));
 requireOK(manifest.districts.length===296,'incomplete country');
-const files={},examples={};
+const files={},examples={},schedule={};
 function add(path,digest){
   const bytes=readFileSync(join(root,path));
   requireOK(sha(bytes)===digest,'changed '+path);
@@ -44,6 +45,12 @@ for(const row of manifest.districts){
   // Index one real door per type instead of constructing every building
   // in a metropolis each time somebody opens the type picker on a phone.
   const shard=district(row.id),types=new Map();
+  // Only ship the compiled timetable, not game session or vehicle code.
+  for(const source of shard.metro.lines){
+    const line=compileMetroLine(source);
+    requireOK(!Object.hasOwn(schedule,line.id)&&row.lines.includes(line.id),'invalid line '+line.id);
+    schedule[line.id]=[line.headwayMs,line.vehicles.length];
+  }
   const todo=q=>!types.has(shard.specs[q<0?shard.legacy[-q-1][1]:q].type);
   for(const place of shard.places)for(const r of place.blocks){
     if(!r[5].some(todo)&&!r[6].some(todo))continue;
@@ -51,7 +58,8 @@ for(const row of manifest.districts){
   }
   examples[row.id]=[...types.values()];
 }
-const main=portable(read('view.js')),map=json({imports});
+requireOK(Object.keys(schedule).length===manifest.summary.streets.metroLines,'missing metro timetable');
+const main='const schedule='+json(schedule)+';\n'+portable(read('view.js')),map=json({imports});
 const source=read('page.html').replace('%%STYLE%%',()=>read('style.css'))
   .replace('%%MAP%%',()=>map).replace('%%SCRIPT%%',()=>main)
   .replace('%%HASHES%%',()=>cspHash(map)+' '+cspHash(main))
