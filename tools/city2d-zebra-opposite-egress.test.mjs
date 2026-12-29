@@ -1,3 +1,5 @@
+import {layout as streetLayout,localFootwaySpan} from '../site/city2d-streets.js';
+import {surveyedRuralShoulderPath,createProgressFootQueue} from '../site/city2d-journey-guide.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -19,9 +21,10 @@ const groundPassable=(a,b,u,v)=>{const n=Math.max(1,Math.ceil(Math.hypot(u-a,v-b
  for(let i=1;i<=n;i++)if(!walkable(a+(u-a)*i/n,b+(v-b)*i/n))return false;return true};
 const edge=traffic=>(...a)=>groundPassable(...a)&&!pedestrianVehicleBlocked(traffic,...a);
 const source=readFileSync(new URL('../site/city2d.js',import.meta.url),'utf8');
-const fn=source.slice(source.indexOf('function startFootSegment(target){'),source.indexOf('function updateBridgeApproach(manual){'));
+const fn=source.slice(source.indexOf('const footEscapeQueue='),source.indexOf('function updateBridgeApproach(manual){'));
 function client(traffic){
- const state={x:from[0],y:from[1],watching:false,roadBodies:traffic,roadWalkers:[],world,walkable,
+ const state={streetLayout,localFootwaySpan,surveyedRuralShoulderPath,createProgressFootQueue,
+  x:from[0],y:from[1],watching:false,pedestrianRoadFramePending:false,outerCrossings:[],roadBodies:traffic,roadWalkers:[],world,walkable,
   pedestrianVehicleBlocked,occupiedLanding,surveyedZebraExit,pedestrianRoadPlace,pedestrianWalkingPenalty,world63OwnerPlay:true,
   waypoint:{mode:'步行'},silverRightSurvey:{relevant:()=>false},nav:'',path:[],curbEgressPath:null,refresh(){},performance};
  return {state,start:runInNewContext(fn+'\nstartFootSegment',state)};
@@ -46,7 +49,18 @@ test('actual north-side zebra at 8349/10898 exits west when closer east exit is 
 });
 test('both actual surveyed ends occupied must remain blocked; never skip swept vehicle collision',()=>{
  const body={...roadVehicleFootprint({x:tile.x+312,y:tile.y+272,angle:Math.PI/2,shape:'heavy'}),level:'surface'};
- const blocked=[...bodies,body];assert.equal(edge(blocked)(...from,...west),false);assert.equal(edge(blocked)(...from,...east),false);
+ // The second painted exit admits a bounded sidestep even when both
+ // straight exits are blocked. Check its two sweeps before closing it.
+ const direct=[...bodies,body];
+ assert.equal(edge(direct)(...from,...west),false);assert.equal(edge(direct)(...from,...east),false);
+ const detour=surveyedZebraExit(tile,from,{groundPassable,edgePassable:edge(direct)});
+ assert(detour.approach&&detour.point&&!detour.waiting);
+ assert(edge(direct)(...from,...detour.approach)&&edge(direct)(...detour.approach,...detour.point));
+ assert.equal(pedestrianRoadPlace(tile,...detour.approach),'zebra');
+ assert.equal(pedestrianRoadPlace(tile,...detour.point),null);
+ const eastCar={...roadVehicleFootprint({x:tile.x+528,y:from[1],angle:-Math.PI/2,shape:'sedan'}),level:'surface'};
+ const blocked=[...direct,eastCar];
+ assert.equal(occupiedLanding(blocked,...from),false);
  assert.deepEqual(surveyedZebraExit(tile,from,{groundPassable,edgePassable:edge(blocked)}),{point:null,waiting:true});
  const c=client(blocked);assert.equal(c.start(hospital),null);assert.deepEqual(c.state.path,[]);assert.deepEqual([c.state.x,c.state.y],from);
 });

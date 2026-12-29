@@ -35,10 +35,11 @@ import * as impact from '../site/city2d-vehicle-impact.js';
 import {roadVehicleFootprint} from '../site/city2d-traffic.js';
 function replay(){
  return new Function('impact','roadVehicleFootprint',`
- const {createImpactTracker,vehiclePersonOverlap,IMPACT_CRAWL_SPEED,knockbackPerson,applyImpactVitals,impactCaption}=impact;
+ const {streetImpactIdentity,createStreetImpactContinuity,createImpactTracker,vehiclePersonOverlap,IMPACT_CRAWL_SPEED,knockbackPerson,applyImpactVitals,impactCaption}=impact;
  const world63OwnerPlay=true,indoor=()=>false,car=false,crowd=[],world={at:()=>({})},walkable=()=>true,
  silverRide=false,streetTramRide=false,trainRide=false,coastRide=false,cab=false,bridgeRide=false,passage=false,
  inTunnel=()=>false,pedestrianRoadPlace=()=>'road',sidewalkSafeFromTraffic=()=>false,society=null,
+ document={hidden:false},streetImpactContinuity=createStreetImpactContinuity(),
  impactTracker=createImpactTracker(),tell=()=>hits++;
  let x=0,y=0,hits=0,roadBodies=[],lastVehiclePose=new Map(),playerImpact=null;
  ${source.slice(source.indexOf('function localRoadBody('),source.indexOf('function drivenStreetStyle('))}
@@ -69,9 +70,12 @@ for(const pace of [45,125])for(const fps of [15,30,60,120]){
  });
 }
 test('an actual moving car still hits once through continuous contact',()=>{
- const step=replay();
+ const step=replay(),car={x:0,y:0,route:'a',shape:'sedan'};
+ // Approach from one unit outside the collision hull. A player already
+ // inside on the first frame or moving at the same speed cannot be hit.
+ const foot=roadVehicleFootprint(car).halfLength+8+1;
  for(let i=0;i<65;i++){
-  const result=step({x:2*i,y:0,route:'a'},2*i,16*i);
+  const result=step({...car,x:2*i},foot,16*i);
   assert.equal(result.hits,i===0?0:1);
  }
 });
