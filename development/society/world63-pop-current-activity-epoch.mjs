@@ -58,7 +58,7 @@ const readBaseline=(db,id)=>db.prepare('SELECT * FROM world63_pop_current_activi
 function rowMatchesScope(r,s){return r&&same(r,{scope_id:s.scopeId,scope_digest:s.scopeDigest,scope_json:canonScope(s),signature_hex:s.signatureHex,...Object.fromEntries(pins.map(k=>[pinsToSql[k],s[k]])),baseline_world_version:s.baselineWorldVersion,baseline_world_ms:s.baselineWorldMs,baseline_clock_revision:s.baselineClockRevision,baseline_clock_world_ms:s.baselineClockWorldMs,end_world_ms:s.endWorldMs,issued_real_ms:s.issuedRealMs,expires_real_ms:s.expiresRealMs,approved_partition_count:s.approvedPartitionCount,approved_initialized_count:s.approvedInitializedCount},baselineCols.filter(k=>k!=='opened_real_ms'))}
 async function runBatch(db,stmts){try{const r=await db.batch(stmts);return r?.length===stmts.length&&r.every(x=>x?.success===true&&x.meta?.changes===1)}catch{return false}}
 async function parallelMap(rows,f){const out=[];for(let i=0;i<rows.length;i+=4)out.push(...await Promise.all(rows.slice(i,i+4).map(f)));return out}
-export function createCurrentModelSegmentOwner({deploymentApproval=null,readVerifiedDatabaseIdentity,readInitializedPartition,readClock,now=()=>Date.now()}={}){
+export function createCurrentModelSegmentOwner({deploymentApproval=null,readVerifiedDatabaseIdentity,readInitializedPartition,readInitializedPartitions,readClock,now=()=>Date.now()}={}){
  // deploymentApproval is a compiled trusted pin, never a user request or mutable env assertion.
  const approved=async(env,s,verifyAt=now())=>{if(!env?.XILE_DB?.batch||!deploymentApproval||deploymentApproval.mode!==CURRENT_SEGMENT_MODE||deploymentApproval.verifiedFormalDatabase!==true||!H(deploymentApproval.publicKeyHex)||deploymentApproval.scopeDigest!==s?.scopeDigest||deploymentApproval.databaseHash!==s.databaseHash||typeof readVerifiedDatabaseIdentity!=='function'||!validScope(s,verifyAt)||await currentSegmentScopeDigest(s)!==s.scopeDigest)return false;const proof=await readVerifiedDatabaseIdentity(env);if(proof?.verified!==true||proof.databaseHash!==s.databaseHash)return false;try{const key=await crypto.subtle.importKey('raw',dehex(deploymentApproval.publicKeyHex),'Ed25519',false,['verify']);return await crypto.subtle.verify('Ed25519',key,dehex(s.signatureHex),currentSegmentSigningBytes(s))}catch{return false}};
  const knownGap=s=>({approvedPartitions:s.approvedPartitionCount,approvedInitializedCount:s.approvedInitializedCount,baselineWorldMs:s.baselineWorldMs,historicalGapExcludedPartitionCount:s.entries.filter(e=>e.previousScopeId===null&&e.oldThroughWorldMs<s.baselineWorldMs).length,renewedPartitionCount:s.entries.filter(e=>e.previousScopeId!==null).length,historicalGapModeledPersonMs:0,historyReplayed:false});
@@ -76,10 +76,37 @@ export function createCurrentModelSegmentOwner({deploymentApproval=null,readVeri
   if(authority!==currentSegmentAuthority||typeof readInitializedPartition!=='function'||typeof readClock!=='function'||!strict(q,['scopeId','partitions'])||!S(q.scopeId)||!Array.isArray(q.partitions)||!q.partitions.length||q.partitions.length>12||q.partitions.some(e=>!strict(e,['receiptId','expectedSequence'])||!H(e.receiptId)||!N(e.expectedSequence))||new Set(q.partitions.map(e=>e.receiptId)).size!==q.partitions.length)return deny('wave-authority-or-shape-invalid');
   try{const db=env.XILE_DB,b=await readBaseline(db,q.scopeId);if(!b)return deny('baseline-missing-or-revoked');const s=JSON.parse(b.scope_json);if(!rowMatchesScope(b,s)||!await approved(env,s))return deny('signed-scope-unverified');
    const w=await db.prepare(worldSQL).first(),c=clockOf(await readClock(env));if(!worldMatches(w,s,c))return deny('current-clock-head-unverified');
-   const entries=new Map(s.entries.map(e=>[e.receiptId,e])),at=now();
-   const prep=await parallelMap(q.partitions,async req=>{
-    const e=entries.get(req.receiptId);if(!e)return {error:'partition-not-in-current-segment'};
-    const p=await readInitializedPartition(env,{...P(s),receiptId:e.receiptId});if(!validPartition(p,s,e,w))return {error:'initialized-source-unverified'};
+   const entries=new Map(s.entries.map(e=>[e.receiptId,e])),at=now(),requests=q.partitions.map(req=>({req,e:entries.get(req.receiptId)}));
+   if(requests.some(x=>!x.e))return deny('partition-not-in-current-segment',{noResubmit:true,confirmedNewTicks:0,confirmedDurableTicks:0});
+   // Use only the existing original initializer's verified grouped reader.
+   // Each group gets one fresh signed archive verification and one exact D1
+   // snapshot containing every lane's original state and canonical overlays.
+   // Never replace an unavailable group with cached state or an assumed world head.
+   const groups=[];for(let i=0;i<requests.length;i+=3)groups.push(requests.slice(i,i+3));
+   const qs=groups.map(g=>g.map(x=>({...P(s),receiptId:x.e.receiptId})));
+   const batch=typeof readInitializedPartitions==='function';
+   let sourceGroups;
+   if(batch){
+    sourceGroups=await parallelMap(qs,async group=>{
+     if(group.length===1)return [await readInitializedPartition(env,group[0])];
+     const result=await readInitializedPartitions(env,group);
+     return Array.isArray(result)&&result.length===group.length?result:group.map(()=>null);
+    });
+   }else{
+    // Preserve the original single-reader contract for existing isolated callers.
+    const singles=await parallelMap(qs.flat(),query=>readInitializedPartition(env,query));
+    sourceGroups=groups.map((_,i)=>singles.slice(i*3,i*3+3));
+   }
+   const sources=sourceGroups.flat(),sourceValid=sources.length===requests.length&&requests.every((x,i)=>validPartition(sources[i],s,x.e,w));
+   if(!sourceValid){
+    // No write was even prepared. If the real committed head advanced while
+    // the source read was outstanding, distinguish that verified event from
+    // a stationary-head source proof failure; never auto-repeat this request.
+    const observed=await db.prepare(worldSQL).first();
+    const changed=!!observed&&same(w,observed,['epoch_id','epoch_at'])&&N(observed.world_version,w.world_version)&&N(observed.world_ms,w.world_ms)&&!same(w,observed,['world_version','world_ms']);
+    return deny(changed?'current-source-head-changed-before-write':'initialized-source-unverified',{noResubmit:true,confirmedNewTicks:0,confirmedDurableTicks:0,preWriteHeadChanged:changed,sourceVerification:'not-confirmed',expectedWorldVersion:w.world_version,observedWorldVersion:observed?.world_version??null,groupedSourceRead:batch});
+   }
+   const prep=await parallelMap(requests.map((x,i)=>({...x,p:sources[i]})),async({req,e,p})=>{
     const old=await db.prepare(oldHeadSQL).bind(e.stateId).first();if(!old||!same(old,{state_id:e.stateId,receipt_id:e.receiptId,state_hash:e.stateHash,sequence:e.oldSequence,tick_hash:e.oldHash,through_world_ms:e.oldThroughWorldMs},['state_id','receipt_id','state_hash','sequence','tick_hash','through_world_ms'])||await rowHash(old,ACTIVITY_POLICY)!==e.oldHash)return {error:'old-head-changed-or-unverified'};
     const h=await db.prepare(headSQL).bind(e.stateId).first(),seq=h?.sequence??0;
     if(h&&(!same(h,{state_id:e.stateId,receipt_id:e.receiptId,state_hash:e.stateHash},['state_id','receipt_id','state_hash'])||await rowHash(h,CURRENT_SEGMENT_MODE)!==h.tick_hash||h.world_version>w.world_version||h.processed_world_ms>w.world_ms||h.clock_revision>c.revision||h.clock_world_ms>c.worldMs))return {error:'current-head-unverified-or-regressed'};
@@ -93,7 +120,7 @@ export function createCurrentModelSegmentOwner({deploymentApproval=null,readVeri
    });
    if(prep.some(v=>v.error))return deny(prep.find(v=>v.error).error,{noResubmit:true});
    const rows=prep.filter(v=>v.r).map(v=>v.r),unchanged=prep.filter(v=>v.unchanged);if(!rows.length)return ok('up-to-date-or-bound-exhausted',{confirmedNewTicks:0,confirmedDurableTicks:0,unchanged,...knownGap(s)});
-   const next=clockOf(await readClock(env)),w2=await db.prepare(worldSQL).first();if(!next||next.revision!==c.revision||next.worldMs<c.worldMs||!worldMatches(w2,s,next)||!same(w,w2,['world_version','world_ms','epoch_id','epoch_at'])||!await approved(env,s))return deny('current-scope-or-clock-changed-before-commit',{noResubmit:true});
+   const next=clockOf(await readClock(env)),w2=await db.prepare(worldSQL).first();if(!next||next.revision!==c.revision||next.worldMs<c.worldMs||!worldMatches(w2,s,next)||!same(w,w2,['world_version','world_ms','epoch_id','epoch_at'])||!await approved(env,s))return deny('current-scope-or-clock-changed-before-commit',{noResubmit:true,confirmedNewTicks:0,confirmedDurableTicks:0,preWriteHeadChanged:!!w2&&!same(w,w2,['world_version','world_ms','epoch_id','epoch_at'])});
    const nominal=await runBatch(db,rows.map(r=>db.prepare(tickSQL).bind(...tickCols.map(k=>r[k]))));
    const durable=await parallelMap(rows,async r=>{const found=await db.prepare('SELECT * FROM world63_pop_current_activity_tick_v1 WHERE state_id=? AND sequence=?').bind(r.state_id,r.sequence).first();return found&&found.tick_hash===r.tick_hash&&await rowHash(found,CURRENT_SEGMENT_MODE)===r.tick_hash?found:null});
    if(!durable.every(Boolean))return deny('current-wave-write-unconfirmed',{noResubmit:true,confirmedNewTicks:null,confirmedDurableTicks:null});
