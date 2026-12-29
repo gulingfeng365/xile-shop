@@ -13,10 +13,12 @@ const index=x=>Number.isSafeInteger(x);
 export async function createNationalMobilityMaterializer(options,authority){
  if(authority!==mobilityCacheAuthority||options?.enabled!==true||!options.inputs?.get||!options.archive?.get||!options.cache?.get||!options.cache?.put||
   options.cache===options.archive||options.cache===options.inputs||typeof options.readScope!=='function'||!sha(options.root))return null;
- const {inputs,archive,cache,key,root,readScope}=options;
+ const {inputs,archive,cache,key,root,readScope,expectedSeal,expectedReportHash,expectedDay}=options;
+ const pinned=expectedSeal!==undefined||expectedReportHash!==undefined||expectedDay!==undefined;
+ if(pinned&&(!sha(expectedSeal)||!sha(expectedReportHash)||!index(expectedDay)||expectedDay<1))return null;
  if(key?.type!=='secret'||key.extractable||key.algorithm?.name!=='HMAC'||key.algorithm?.hash?.name!=='SHA-256'||
   !key.usages.includes('sign')||!key.usages.includes('verify'))return null;
- const active=()=>options.enabled===true&&options.inputs===inputs&&options.archive===archive&&options.cache===cache&&options.key===key&&options.root===root&&options.readScope===readScope;
+ const active=()=>options.enabled===true&&options.inputs===inputs&&options.archive===archive&&options.cache===cache&&options.key===key&&options.root===root&&options.readScope===readScope&&options.expectedSeal===expectedSeal&&options.expectedReportHash===expectedReportHash&&options.expectedDay===expectedDay;
  const raw=async(store,id,limit,digest=null,metadata=true,optional=false)=>{
   check(active(),'disabled');const file=await store.get(id);check(active(),'disabled');
   if(!file&&optional)return null;
@@ -37,6 +39,7 @@ export async function createNationalMobilityMaterializer(options,authority){
    catalogueBytes=await raw(inputs,'national-life-inputs/'+root+'/catalogue.json',512*1024,root,false);
   const pin=await openSealedMobilityOverlay({scope,catalogueBytes,progressBytes,reportBytes,closureBytes},auth);
   check(pin&&active(),'invalid-sealed-model');
+  check(!pinned||pin.sourceSeal===expectedSeal&&pin.reportHash===expectedReportHash&&pin.sourceDay===expectedDay,'job-source-seal-changed');
   return {pin,entries:parse(closureBytes).entries,catalogue:parse(catalogueBytes),
    sourcePrefix:prefix+'national-life/'+root+'/'+day+'/',
    cachePrefix:'national-life-mobility-overlay-v1/'+scope.epochId+'/'+scope.epochAt+'/'+root+'/'+pin.sourceSeal+'/',
