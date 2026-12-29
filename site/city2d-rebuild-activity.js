@@ -87,12 +87,28 @@ function commute(f,q) {
     attendance:select(f.attendance,['siteId','worldMs'])};
 }
 
+// A dedicated capability owns the underground position. Ignore any alleged
+// train, station, or passage in the caller's input or in a ground sample.
+// Until an exit has been acknowledged, neither side may claim ground arrival.
+function journeyPosition(sample,query,pin) {
+  if(sample?.verified!==true||!['epochId','epochAt','cid','generation','worldMs'].every(k=>sample[k]===query[k]))
+    throw Error('journey subject mismatch');
+  expectRevision(sample.pin,pin);
+  if(sample.state==='absent'&&sample.position===null)return undefined;
+  if(sample.state==='handoff'&&sample.position===null)return null;
+  const {stage,status,point:xy,depthM,lineId,stationId,toId}=sample.position??{};
+  if(sample.state!=='present'||!['enter','platform','ride','exit','passage'].includes(stage)||
+     !point(xy)||!Number.isFinite(depthM)||depthM<0||![status,lineId,stationId].every(id)||
+     (toId!==null&&!id(toId)))throw Error('invalid journey observation');
+  return {scene:stage==='passage'?'passage':'metro',stage,status,point:[...xy],depthM,lineId,stationId,toId};
+}
+
 // pin() is synchronous. All other callbacks may be async. clear must confirm
 // the entire street segment for this revision, including dynamic restrictions.
 // authorize is scoped to the requesting principal by its owner. No callbacks
 // may infer access from a floor, an address, or a scheduled appointment.
-export function createRebuildActivity({pin,locate,route,clear,authorize,readPerson}={}) {
-  if(![pin,locate,route,clear,authorize,readPerson].every(fn=>typeof fn==='function'))
+export function createRebuildActivity({pin,locate,route,clear,authorize,readPerson,readJourney}={}) {
+  if((readJourney!=null&&typeof readJourney!=='function')||![pin,locate,route,clear,authorize,readPerson].every(fn=>typeof fn==='function'))
     throw Error('missing activity reader');
   async function read(input,expected) {
     const query=subject(input);
@@ -194,8 +210,12 @@ export function createRebuildActivity({pin,locate,route,clear,authorize,readPers
       // A live train journey owns the passenger until actual arrival. An old
       // outdoor sample may still be retained by its owner, but cannot be used
       // to walk the passenger across a map during that trip.
-      const observed=receipts?.rail?null:frame.actual;
-      const pos=await position(observed?.position);
+      // Never query a compact schedule as if it were an active character.
+      let journey;
+      if(!receipts?.rail&&frame.actual&&readJourney)
+        journey=journeyPosition(await call(readJourney,query,bound),query,bound);
+      const observed=receipts?.rail||journey!==undefined?null:frame.actual;
+      const pos=journey===undefined?await position(observed?.position):journey;
       const event=await crossing(observed?.crossing,pos);
       const end=pos?.scene==='street'?pos.point:event?.street;
       const walked=observed?.walk;

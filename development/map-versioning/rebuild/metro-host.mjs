@@ -117,6 +117,26 @@ export function createMetroHost({pin,currentPin,lines=[],clock,resolveLine}) {
     try { check(); } catch { return deny('map-unavailable'); }
     return freeze({ok:true,pin:fixed,clock:tick,seq:row.seq,settled:row.settled,saved,pose,actions});
   }
+  // Private population observation. The population owner authenticates the
+  // full subject first. This owner independently checks the same character,
+  // map and tick. Scope strings (managed guests) cannot identify a resident.
+  // No boarding proof, ticket, seat, chosen action or writable visit escapes.
+  function observe(scope,expected) {
+    if(!scope||typeof scope!=='object')throw Error('resident scope required');
+    expectRevision(fixed,expected);
+    const result=query(scope,null,null,false);
+    if(!result.ok||result.clock.worldMs!==scope.worldMs)throw Error('journey sample unavailable');
+    const {epochId,epochAt,cid,generation}=scope;
+    const {pose}=result;
+    const state=!pose?'absent':pose.stage==='outside'?'handoff':'present';
+    let position=null;
+    if(state==='present'){
+      const {stage,status,point,depthM,lineId,stationId,toId}=pose;
+      position=freeze({stage,status,point:freeze([...point]),depthM,lineId,stationId,toId:toId??null});
+    }
+    return freeze({verified:true,pin:result.pin,epochId,epochAt,cid,generation,
+      worldMs:result.clock.worldMs,state,position});
+  }
   // A map switch stages every live visit before exposing the new pointer.
   // Rejected preparations leave the original owner, clock and receipts live.
   // The hook is internal to createNationalMap. It is never an HTTP action.
@@ -150,6 +170,6 @@ export function createMetroHost({pin,currentPin,lines=[],clock,resolveLine}) {
       return freeze({commit,cancel});
     }catch(error){cancel();throw error}
   }
-  return freeze({stageMapChange,read:scope=>query(scope,null,null,false),
+  return freeze({stageMapChange,observe,read:scope=>query(scope,null,null,false),
     act:(scope,request,verifiedFoot)=>query(scope,request,verifiedFoot,true)});
 }
