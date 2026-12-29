@@ -188,17 +188,33 @@ export async function openRebuildSession(binding) {
         await restore(before);return true;
       }
       if(seq!==saved.seq||!same(p.point,saved.point))return false;
-      let reply;
+      let reply=null;
       try{reply=await exchange('pose',{action:'handoff',pin,seq,points:[]})}
       catch(e){
         if(e?.status===401||e?.status===403)throw e;
-        // Only a read can settle an ambiguous write; never repeat POST here.
-        reply=await exchange('pose');
+        // A lost write response is indeterminate; never resend the POST.
       }
-      const next=bind(reply);
-      if(reply.parkArrivalPending===true||next.seq!==seq+1||
-          expected&&!same(next.point,expected))return false;
-      await restore(reply);return true;
+      if(reply?.scope!=null&&reply.scope!==scope)throw Error('parking owner changed');
+      let confirmed=null;
+      if(reply?.ok===true||reply?.pose){
+        // The actual POST replies with ground, not the full journey view.
+        // Bind its exact observed foot before a separate read-only GET.
+        const observed=verified(reply);
+        if(observed.scene!=='street'||observed.seq<seq||observed.seq>seq+1||
+           observed.seq===seq&&!same(observed.point,p.point)||
+           reply.ok===true&&observed.seq!==seq+1)return false;
+        if(observed.seq===seq+1){
+          if(expected&&!same(observed.point,expected))return false;
+          confirmed=observed;
+        }
+      }
+      // A stale HTTP 200 rejection can mean another page already consumed
+      // the same original parking arrival. Read once and adopt only the
+      // currently confirmed ground, never an assumed new parking receipt.
+      const snapshot=await exchange('pose'),next=bind(snapshot);
+      if(snapshot.parkArrivalPending===true||next.seq!==seq+1||
+          expected&&!same(next.point,expected)||confirmed&&!same(next.point,confirmed.point))return false;
+      await restore(snapshot);return true;
     }finally{locked=false}
   }
   if(initial.parkArrivalPending===true&&saved.scene==='street'&&!riding()&&!trip.pose){
