@@ -11068,6 +11068,7 @@ function holdRebuildFrame(message){
  $('world63LoadingText').textContent=message;
 }
 if(rebuilt)rebuilt.bind({
+ halt:holdRebuildFrame,
  readLegacyRide:()=>{
   const scope=society?.visualReturnScope();
   if(scope&&scope===rebuilt.session.scope&&!society.sessionRejected())return readBoardedRide(sessionStorage,scope);

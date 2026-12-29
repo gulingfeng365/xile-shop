@@ -22,6 +22,20 @@ function append(steps,a,b){
   steps.push([...b]);
 }
 
+// Called only after checking the owner's scope, pin and pose. Never let a
+// competing tab change rooms or overlay a journey during recovery.
+export function movementRecovery(saved,request,current){
+  const p=current?.pose;
+  if(!saved||request?.action!=='move'||!current?.ok||!current.journey?.ok||current.journey.pose||
+    current.air?.held||current.air?.pose||current.link?.held||current.link?.pose||
+    request.seq!==saved.seq||!Number.isSafeInteger(p?.seq)||p.seq<saved.seq||
+    saved.scene!==p.scene||p.scene==='indoor'&&(p.door!==saved.door||p.level!==saved.level)||
+    !point(p.point)||!request.points?.length)return 'reconnect';
+  if(p.seq===request.seq+1&&same(p.point,request.points.at(-1)))return 'committed';
+  if(p.seq===saved.seq&&!same(saved.point,p.point))return 'reconnect';
+  return 'restore';
+}
+
 export async function openRebuildSession(binding) {
   const {mode}=binding,pin=Object.freeze({...requirePin(binding.pin)});
   // The owner binds a reviewed digest to this response after verifying the
@@ -45,7 +59,7 @@ export async function openRebuildSession(binding) {
     }
     if(signal)options.signal=signal;
     const res=await fetch(base+'scene/'+path,options);
-    if(!res.ok)throw Error('scene unavailable');
+    if(!res.ok)throw Object.assign(Error('scene unavailable'),{status:res.status});
     return res.json();
   }
   // Restore the ground foot and any journey from the same committed
@@ -193,7 +207,25 @@ export async function openRebuildSession(binding) {
         if(action==='move')saved=p;
         else {await restore(reply);onChange('scene')}
         return true;
-      }catch{fault='角色位置未同步。请重新连接，已确认的位置已保留。';return false}
+      }catch(error){
+        // Never repeat a write on an ambiguous response. A single owner
+        // snapshot can settle a lost movement receipt, not a trip or purchase.
+        const status=error?.status;
+        if(action==='move'&&!keepalive&&(!status||status===409||status>=500)){
+          try{
+            const current=await exchange('pose'),p=verified(current);
+            const result=movementRecovery(saved,request,current);
+            if(result==='committed'){saved=p;return true}
+            if(result==='restore'){
+              await restore(current);onChange('rejected','movement-uncertain');
+              return false;
+            }
+          }catch{/* Keep the last verified checkpoint and surface reconnect below. */}
+        }
+        const code=Number.isInteger(status)?'（'+status+'）':'';
+        fault='角色位置未同步'+code+'。请重新连接，已确认的位置已保留。';
+        return false;
+      }
     })();
     sending=flight;
     try{return await flight}finally{if(sending===flight)sending=null}

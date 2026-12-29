@@ -33,7 +33,8 @@ const combat=process.argv.includes('--combat');
 const mobility=process.argv.includes('--mobility');
 const atlas=process.argv.includes('--atlas');
 const population=process.argv.includes('--population');
-const rail=population||process.argv.includes('--rail')||directory||combat||mobility||atlas;
+const recover=process.argv.includes('--recover-walk');
+const rail=recover||population||process.argv.includes('--rail')||directory||combat||mobility||atlas;
 const desktop=process.argv.includes('--desktop');
 const trialDistrict=rail?JSON.parse(file('map/districts/YD-XL-XLC-YX.json')):null;
 const plans=population?(await import('./play-population.mjs')).sampleStreet(trialDistrict,pin):null;
@@ -95,6 +96,8 @@ const browser=await chromium.launch({executablePath:CHROMIUM_PATH,headless:true,
 const ctx=await browser.newContext({viewport:desktop?{width:1440,height:900}:{width:390,height:844},
  isMobile:!desktop,hasTouch:!desktop,serviceWorkers:'block'});
 const errors=[],assets=new Set(),counts={};
+let outage='unused';
+const walkReceipt=[];
 await ctx.route('**/*',async route=>{
  const r=route.request(),u=new URL(r.url());
  if(u.origin!==local)return route.abort();
@@ -109,7 +112,28 @@ await ctx.route('**/*',async route=>{
    counts.crowd=(counts.crowd??0)+1;
    return route.fulfill({json});
   }
+  const pose=recover&&u.pathname===api+'scene/pose';
+  const move=pose&&r.method()==='POST'?JSON.parse(r.postData()):null;
+  if(pose&&outage==='read-missing'&&r.method()==='GET'){
+   outage='untouched';walkReceipt.push('lost read');
+   return route.fulfill({status:503,json:{ok:false}});
+  }
+  if(move?.action==='move'&&outage==='drop-before'){
+   outage='read-missing';walkReceipt.push('lost write');
+   return route.fulfill({status:503,json:{ok:false}});
+  }
   const out=await app.fetch(req,env,{});
+  if(move?.action==='move'&&outage==='drop-receipt'){
+   const v=await out.clone().json();
+   if(v.ok){
+    outage='read-confirm';walkReceipt.push('lost receipt',v.pose.seq);
+    return route.fulfill({status:503,json:{ok:false}});
+   }
+  }
+  if(pose&&r.method()==='GET'&&outage==='read-confirm'){
+   const v=await out.clone().json();walkReceipt.push('reconciled',v.pose.seq);
+   outage='drop-before';
+  }
   if(u.pathname.startsWith(api)||u.pathname==='/open-world')counts[u.pathname.split('/').at(-1)]=out.status;
   if(u.pathname.startsWith(prefix))assets.add(u.pathname);
   if(out.status>=400&&!u.pathname.startsWith('/api/'))errors.push([u.pathname,out.status]);
@@ -133,7 +157,24 @@ const state=()=>page.locator('#game').evaluate(el=>[el.dataset.mapScene,el.datas
 const scene=(name,timeout=65000)=>page.locator('body:not([data-world63-map-loading]) #game[data-map-scene="'+name+'"]').waitFor({state:'visible',timeout});
 try{
  await page.goto(local+'/open-world',{waitUntil:'domcontentloaded',timeout:55000});
- if(population){
+ if(recover){
+  await scene('street');
+  const sign=page.locator('#xlStreetSign');
+  await click(sign);
+  const doors=page.locator('#xlCityGuide [data-place-action="door"]');
+  await doors.first().waitFor({state:'visible'});
+  const target=doors.filter({hasText:/直线 (?:[3-9]\d|[1-9]\d{2}) 米/}).first();
+  outage='drop-receipt';await click(await target.count()?target:doors.last());
+  const reconnect=page.locator('#world63LoadingText');
+  await reconnect.filter({hasText:'角色位置未同步'}).waitFor({timeout:45000,state:'visible'});
+  assert.match(await reconnect.innerText(),/503/);
+  assert.deepEqual(walkReceipt,['lost receipt',walkReceipt[1],'reconciled',walkReceipt[1],'lost write','lost read']);
+  await shot('reconnect');
+  await page.reload({waitUntil:'domcontentloaded',timeout:65000});
+  await scene('street');await sign.waitFor({state:'visible'});
+  await shot('restored');
+  console.log('movement',walkReceipt);
+ }else if(population){
   const {playPeople}=await import('./play-population.mjs');
   console.log('projection',JSON.stringify(await playPeople({page,click,shot,scene})));
  }else if(atlas){
@@ -194,6 +235,7 @@ try{
  assert.equal(errors.length,0);
 } catch(e){
  const note=await page.locator('#world63LoadingText').textContent({timeout:500}).catch(()=>null);
+ if(recover)console.log('interruption test',outage,walkReceipt);
  console.log('halted',note,await state().catch(()=>null));
  await shot('failed').catch(()=>{});
  throw e;

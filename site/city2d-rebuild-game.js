@@ -164,7 +164,8 @@ export async function prepareRebuildGame(binding) {
       if(mode==='metro'&&!inside()){guide.exited();selectedGate=null}
       floorPath=[];projection=null;menu='';gateKey='';
       ui.place(session.street());
-      if(type==='rejected')ui.tell(reason==='access-denied'?'这户住宅需要住户授权。':
+      if(type==='rejected')ui.tell(reason==='movement-uncertain'?'已重新核对位置。请从这里继续步行。':
+        reason==='access-denied'?'这户住宅需要住户授权。':
         reason==='arrival-unconfirmed'?'尚未核实下车位置，已保留出发地点。':'已保留上次核实的位置，请从门口或楼梯旁继续。');
       else if(!inside())ui.tell('已回到街面。');
       sync();
