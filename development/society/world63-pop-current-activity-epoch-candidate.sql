@@ -39,8 +39,7 @@ CREATE TRIGGER world63_pop_current_epoch_guard_v1 BEFORE INSERT ON world63_pop_c
  WHERE w.singleton=1 AND w.version=NEW.baseline_world_version AND json_extract(w.body,'$.format')=2 AND json_extract(w.body,'$.now')=NEW.baseline_world_ms AND e.request_id=NEW.epoch_id AND e.world_ms=NEW.epoch_at);
  -- Ordered disjoint ranges; strict JSON membership is rechecked against immutable actual initialized rows below.
  SELECT RAISE(ABORT,'current segment entries overlap or not sorted') WHERE EXISTS(
- SELECT 1 FROM json_each(NEW.scope_json,'$.entries') x JOIN json_each(NEW.scope_json,'$.entries') y ON CAST(y.key AS INTEGER)=CAST(x.key AS INTEGER)-1
- WHERE COALESCE(json_extract(y.value,'$.lastOrdinal')<json_extract(x.value,'$.firstOrdinal'),0)=0);
+ SELECT 1 FROM (SELECT CAST(key AS INTEGER) position,json_extract(value,'$.firstOrdinal') first_ordinal,LAG(json_extract(value,'$.lastOrdinal')) OVER(ORDER BY CAST(key AS INTEGER)) previous_last FROM json_each(NEW.scope_json,'$.entries')) WHERE position>0 AND COALESCE(previous_last<first_ordinal,0)=0);
  -- An existing partition may renew only from its latest durable segment, without
  -- re-basing its cursor. Expired/revoked scopes cannot be reactivated.
  SELECT RAISE(ABORT,'overlapping active or unanchored segment') WHERE EXISTS(
