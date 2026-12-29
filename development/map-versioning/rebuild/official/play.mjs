@@ -109,14 +109,22 @@ try{
  assert.equal(p[1],'shop');assert.equal(p[3],pin.revision);
  await shot('floor');
  console.log('indoor',p);
+ const cameraAssets=['city2d-rebuild-interior3d.js','three-walk/vendor/three.module.min.js',
+  'three-walk/vendor/three.core.min.js'].map(name=>prefix+name);
+ assert(!cameraAssets.some(path=>assets.has(path)));
  assert(!Array.from(assets).some(p=>p.includes('three-walk/')));
  await act('camera');
  await page.locator('canvas#xlFloorEye').waitFor({state:'visible',timeout:15000});
- await page.waitForFunction(()=>document.fullscreenElement&&document.querySelector('#xlFloorEye')?.width>0);
- await page.waitForFunction(()=>performance.getEntriesByType('resource').some(r=>r.name.includes('three.core.min.js')));
+ // The full site can fill Chromium's Resource Timing buffer before fullscreen.
+ // Wait for the live camera control and check the routed requests directly.
+ await page.waitForFunction(()=>document.fullscreenElement&&document.querySelector('#xlFloorEye')?.width>300&&
+  document.querySelector('[data-map-action="camera"]')?.textContent==='回到俯视');
+ for(const path of cameraAssets)assert(assets.has(path),path);
+ assert.deepEqual(await state(),p);
  await shot('camera');
  await act('camera');
- await page.locator('canvas#xlFloorEye').waitFor({state:'hidden'});
+ await page.waitForFunction(()=>!document.fullscreenElement&&!document.querySelector('#xlFloorEye'));
+ assert.deepEqual(await state(),p);
  await act('exit');await scene('street');
  await page.waitForFunction(()=>document.querySelector('#game')?.dataset.near==='shop');
  const street=await state();
