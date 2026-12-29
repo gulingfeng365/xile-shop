@@ -83,7 +83,8 @@ function active(trip,t,scale) {
   while(k<ends.length-1&&ends[k]<u)k++;
   const a=p[k-1],b=p[k],dx=b[0]-a[0],dy=b[1]-a[1];
   const f=(u-ends[k-1])/(ends[k]-ends[k-1]);
-  return {wave,k,x:a[0]+dx*f,y:a[1]+dy*f,reverse,
+  return {wave,k,departAt:t-elapsed*scale,arriveAt:t+(length/speed-elapsed)*scale,
+    x:a[0]+dx*f,y:a[1]+dy*f,reverse,
     dir:Math.sign(dx||dy)*(reverse?-1:1),step:Math.sin(elapsed*10)*2.4,progress:distance/length};
 }
 
@@ -106,13 +107,35 @@ export function createRebuildWalkers({ground,person}={}) {
   if(typeof ground?.walk!=='function'||typeof ground.clear!=='function'||
      person!=null&&typeof person!=='function')throw Error('invalid street sampler');
   let paths=new WeakMap();
-  function sample(tile,ms,hour,scale=1) {
+  // Admission is independent of the nationwide seal: only the existing local
+  // door-to-door artwork may drain. No historic position is ever replayed.
+  // Cache IDs and deadlines, not coordinates or player data. Half-open tiles
+  // share a key even when the ground's block object has been re-created.
+  const admitted=new Map(),maxLocalTrips=2048;
+  let previous=null,previousMs=-1,previousScale=null,admitFrom=-Infinity,firstExpiry=Infinity;
+  function reset(){
+    admitted.clear();previous=null;previousMs=-1;previousScale=null;admitFrom=-Infinity;firstExpiry=Infinity;
+  }
+  function sample(tile,ms,hour,scale=1,admission='start') {
+    if(admission!=='start'&&admission!=='drain'){reset();return []}
     const view=tile?.rebuild;
     if(!Number.isFinite(ms)||ms<0||ms>Number.MAX_SAFE_INTEGER/50||
        (scale!==1&&scale!==1.5/50)||!Array.isArray(view?.blocks)||
        !Array.isArray(view.bounds)||view.bounds.length!==4||!view.bounds.every(Number.isFinite))return [];
     const t=ms/1000+DAY_SECONDS/3;
     if(hour!==hourAt(t))return [];
+    if(ms<previousMs||previousScale!==null&&scale!==previousScale)reset();
+    // On a return to fallback don't materialize unseen people halfway along
+    // their route. New trips start at their own measured door, on their clock.
+    if(previous==='drain'&&admission==='start')admitFrom=t;
+    previous=admission;previousMs=ms;previousScale=scale;
+    if(t>firstExpiry){
+      firstExpiry=Infinity;
+      for(const [key,end] of admitted){
+        if(t>end)admitted.delete(key);else firstExpiry=Math.min(firstExpiry,end);
+      }
+    }
+    if(admission==='drain'&&!admitted.size)return [];
     const [x,y,w,h]=view.bounds,people=[];
     for(const block of view.blocks) {
       if(!paths.has(block))paths.set(block,plan(ground,block));
@@ -120,10 +143,15 @@ export function createRebuildWalkers({ground,person}={}) {
         const q=active(trip,t,scale);
         if(!q||q.x<x||q.x>=x+w||q.y<y||q.y>=y+h)continue;
         if(!ground.clear(trip.p[q.k-1],trip.p[q.k]))continue;
+        const id=JSON.stringify([trip.key,trip.i,q.wave,trip.a.id,trip.b.id]);
+        if(!admitted.has(id)){
+          if(admission!=='start'||q.departAt<admitFrom||admitted.size>=maxLocalTrips)continue;
+          admitted.set(id,q.arriveAt);firstExpiry=Math.min(firstExpiry,q.arriveAt);
+        }
         people.push(walker(person,trip,q));
       }
     }
     return people;
   }
-  return Object.freeze({sample,invalidate(){paths=new WeakMap()}});
+  return Object.freeze({sample,invalidate(){paths=new WeakMap();reset()}});
 }
