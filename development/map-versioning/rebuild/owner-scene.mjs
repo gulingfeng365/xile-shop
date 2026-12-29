@@ -186,7 +186,7 @@ export function createOwnerScene({view,original=null,openActor,index,read}={}) {
     const services=owner.mobility;
     const commerce=services?.commerce;
     let meter=prior?.metroMeter??null;
-    const legacy=ground.scene==='street'&&!!services?.legacy?.active;
+    const legacy=ground.scene==='street'&&!!(services?.legacy?.active||services?.legacy?.unclaimedArrival);
     const heldAir=!!air?.trip,heldLink=!!link?.trip,heldMetro=!!metro.read(actor).pose;
     const away=heldAir||heldLink||legacy;
     check(Number(heldAir)+Number(heldLink)+Number(heldMetro)<=1);

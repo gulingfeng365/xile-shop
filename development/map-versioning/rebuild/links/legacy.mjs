@@ -8,9 +8,9 @@ import {railMotionProtocol,railwayRestorablePassage,railwayReceiptConfirms,legac
 
 const cols={
   linkRail:['railJourney','line from to id generation motionProtocol timing departMotion arriveMotion departedAt until cid worldScope'],
-  linkRailReceipt:['railHistory[0]','id generation line from to departedAt arrivedAt confirmedMotion cid worldScope legacyBoardReceipt'],
+  linkRailReceipt:['railHistory[0]','id generation line from to departedAt arrivedAt confirmedMotion cid worldScope legacyBoardReceipt departMotion arriveMotion timing'],
   linkMetro:['metro2Journey','id from to depart until generation motionProtocol'],
-  linkMetroReceipt:['metro2History','id to at']
+  linkMetroReceipt:['metro2History','id to at cid generation worldScope motionProtocol boardRequest boardedWorldMs boardedMotionMs arrivalRequest confirmedMotion from depart until']
 };
 // Omitted role bindings must remain omitted. A partial or null binding is
 // not a pre-binding ticket. Keep private JSON out of both this projection
@@ -118,6 +118,14 @@ async function originalReceipt(a,{legacy,subject,scope,clock}){
 export async function legacyLinkPhase(options){
   if(!validOwner(options)||!options.legacy)return null;
   const held=options.record?.trip?.legacy;
+  // Only the private authenticated live actor can supply this receipt proof.
+  // Historical recovery is never a new seat or receipt authorization.
+  const historic=options.legacy.unclaimedArrival;
+  if(historic?.historical===true&&!options.legacy.active){
+    if(!held)return {phase:'resume',accepted:historic};
+    if(held.historical===true&&identical(held,historic,['historical',...fields]))return {phase:'arrived',accepted:held};
+  }
+  if(held?.historical)return null;
   const active=await acceptedLegacyLink(options);
   if(!held)return active?{phase:'resume',accepted:active}:null;
   if(!active)return await originalReceipt(held,options)?{phase:'arrived',accepted:held}:null;

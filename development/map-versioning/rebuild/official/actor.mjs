@@ -2,6 +2,7 @@
 // facts come from the original services. No ownership or session data is
 // copied into the journey table, sent to another user or returned as a key.
 import {legacyLinkColumns,legacyLinkOwner} from '../links/legacy.mjs';
+import {readUnclaimedLegacyArrival,latestOriginalArrivalGuard} from '../links/legacy-arrived.mjs';
 import {openCommerce} from '../mobility/account.mjs';
 import {travelOffers} from '../mobility/travel-offers.mjs';
 import {housingAccess} from '../../../society/home-market.mjs';
@@ -96,6 +97,8 @@ function visible(token,lot) {
 export function liveActor({view,original,readClock,activeRelease,redirects,onJourneyHold}){
  const normal=journeyRevision(view,ownerGuard,onJourneyHold,original);
  const walking=normal&&journeyRevision(view,atFoot,onJourneyHold,original);
+ const arrivedGuard=atFoot+latestOriginalArrivalGuard;
+ const arrived=normal&&journeyRevision(view,arrivedGuard,onJourneyHold,original);
  return async function openActor(env,context){
   const {user,pin,bundleDigest,releaseDigest}=context,db=env.XILE_DB;
   check(user&&sameRecord(view.pin,pin)&&activeRelease()===releaseDigest);
@@ -123,6 +126,11 @@ export function liveActor({view,original,readClock,activeRelease,redirects,onJou
   // The life key already binds the current subject. Do not duplicate
   // personal identifiers inside flight progress in the database.
   if(record?.air)record.air={...record.air,scope,subject};
+  if(record&&!row.occupied&&!row.vehicle&&['pose','link'].includes(context.action)&&!branch?.migrate){
+   const unclaimed=await readUnclaimedLegacyArrival({db,user,subject,scope,clock,worldVersion:row.worldVersion,
+    legacy,record,view,original,pin});
+   if(unclaimed)legacy.unclaimedArrival=unclaimed;
+  }
   const commerce=transport&&row.commerce?await openCommerce({db,key,user,subject,clock,record,
    action:context.action,version,rights,ground:record?.ground?.pose}):null;
   const claim=residence(row);
@@ -165,10 +173,17 @@ export function liveActor({view,original,readClock,activeRelease,redirects,onJou
      journey.air=flight;
     }
     const post=commerce?.attach(journey);
-    if(branch)return branch.finish(ownerArgs,journey,post);
+    const recovering=journey.link?.trip?.legacy?.historical===true&&!record?.link?.trip;
+    if(recovering&&(!legacy.unclaimedArrival||journey.link.trip.legacy.proof!==legacy.unclaimedArrival.proof))return false;
+    if(branch){
+     if(!recovering)return branch.finish(ownerArgs,journey,post);
+     const exact=await arrived({db,key,subject,vehicle:row.vehicle});
+     if(exact.migrate||exact.version!==version||!sameRecord(exact.data,branch.data))return false;
+     return exact.finish(ownerArgs,journey,post);
+    }
     const json=JSON.stringify({...journey,scope:key});
     check(json.length<=65536);
-    const prepare=sql=>db.prepare(transport?sql.replace(ownerGuard,atFoot):sql);
+    const prepare=sql=>db.prepare(recovering?sql.replace(ownerGuard,arrivedGuard):transport?sql.replace(ownerGuard,atFoot):sql);
     const s=version===0?prepare(insert).bind(...args,json):
      prepare(update).bind(...args,json,version);
     if(post)return post(s,key,version+1);

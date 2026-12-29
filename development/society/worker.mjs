@@ -4,7 +4,7 @@ import {highwayEnabled} from './highway-authority.mjs';
 import {farmAction,farmAllowed} from './world63-farm-trade.mjs';
 import {world63VisualReturnScope} from './world63-visual-return.mjs';
 import {formalHighSpeedBoard} from './rail-life.mjs';
-import {hasRailwayRoleBinding,railwayRoleBinding,sameRailwayRole} from '../../site/city2d-rail-resume.js';
+import {hasRailwayRoleBinding,railwayRoleBinding,sameRailwayRole,railMotionProtocol} from '../../site/city2d-rail-resume.js';
 import {homeMarketView} from './home-market.mjs';
 import {keepOfficialPayEvidence} from './world63-official-pay-evidence.mjs';
 import {continuationBlocked,continuationBlockedMessage,world63LifePolicy} from './world63-life-policy.mjs';
@@ -133,6 +133,20 @@ export async function processWorld(env,user=null,command=null,focus,policeFeed=f
      if(!railBinding)throw new RuleError('当前角色身份或正式世界尚未核实，请重新同步后检票。');
     }
    }
+   // Same original authoritative role binding, also for ordinary Metro 2.
+   const metroActor=command.type==='metro2'?s.people[user]:null;
+   const newMetro=!!metroActor&&env[existingWorld63]===true&&!receipt&&command.op==='board'&&clock?.protocol===railMotionProtocol;
+   const boundMetro=hasRailwayRoleBinding(metroActor?.metro2Journey)?metroActor.metro2Journey:null;
+   const mh=metroActor?.metro2History,boundMetroHistory=receipt&&hasRailwayRoleBinding(mh)&&
+    (mh.boardRequest===command.request||mh.arrivalRequest===command.request)?mh:null;
+   let metroBinding=null;
+   if(newMetro||boundMetro||boundMetroHistory){
+    const scope=env[existingWorld63]===true?await world63VisualReturnScope(db,user,metroActor):null;
+    if(boundMetro&&!sameRailwayRole(boundMetro,metroActor,scope)||boundMetroHistory&&!sameRailwayRole(boundMetroHistory,metroActor,scope))
+     throw new RuleError('地铁行程不属于当前正式角色或世界，请重新同步。');
+    if(newMetro){metroBinding=railwayRoleBinding(metroActor,scope);if(!metroBinding)
+     throw new RuleError('当前角色身份或正式世界尚未核实，请重新同步后检票。')}
+   }
    if(receipt){if(row.version<receipt.version)continue;replay=true}
    else{
     if(env.SOCIETY==='sandbox'&&env.SOCIETY_WORLD_EVENTS==='isolated'&&env.SOCIETY_WORLD_EVENT_ARCHIVE==='auto-isolated'){
@@ -258,6 +272,12 @@ export async function processWorld(env,user=null,command=null,focus,policeFeed=f
      if(!issued||issued.id!==command.request||issued.generation!==railBinding.generation)
       throw new RuleError('未核对到本次正式铁路行程，未写入数据。');
      Object.assign(issued,railBinding);
+    }
+    if(metroBinding){
+     const issued=s.people[user]?.metro2Journey;
+     if(!issued||issued.id!==command.service||issued.generation!==metroBinding.generation||clock?.protocol!==railMotionProtocol)
+      throw new RuleError('未核对到本次正式地铁行程，未写入数据。');
+     Object.assign(issued,metroBinding,{boardRequest:command.request,boardedWorldMs:now,boardedMotionMs:clock.motionMs});
     }
     if(formalBefore)keepOfficialPayEvidence(s.people[user],{command,before:formalBefore,amount:delta,worldMs:now});
     if(captureEvents)recordSocietyReceipt(s,{actor:user,command,delta,worldMs:now,previousJob,previousWork,previousAppointment,archivedAppointment,resale:payout?.offer,acceptedGift,previousDiplomas,previousFirmCount,previousLoan,archivedLoan,previousLife});
