@@ -1,7 +1,7 @@
 // Independent current-model elapsed activity cursor. No formal world/finance writes.
 // Original roster and worksite/route adapters are supplied by the trusted host;
 // the opening blob remains immutable and is the reference for all other columns.
-const dayMs=86400000,minMs=60000,maxStep=3600000;
+const dayMs=86400000,minMs=60000,maxStep=14400000;
 export const phaseNames=Object.freeze(['home','plannedOutbound','plannedWork','plannedReturn','rest','plannedStudy','seeking','retired','inactive','unreachable','plannedShopping','plannedLeisure']);
 const assert=(ok,why)=>{if(!ok)throw Error(why)};
 const H=x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x);
