@@ -4911,10 +4911,11 @@ function frame(t){
    holdRebuildFrame('角色已变化。请重新连接以核实该角色的地图位置。');
    last=t;queueMainFrame();return;
   }
+  const nativeTrip=!!(car||cab||cycleRide||passage||silverRide||streetTramRide||coastRide||bridgeRide||trainRide||roadTrip);
   const scene=rebuilt.frame({time:t,width:size.w,height:size.h,ratio:size.d,scale:zoom,
    input:streetMovementInput(stick,down),paused:paused()||document.hidden,
    run:running||down.has('ShiftLeft')||down.has('ShiftRight'),
-   onFoot:!indoor()&&!car&&!cab&&!cycleRide&&!passage&&!silverRide&&!streetTramRide&&!coastRide});
+   outdoor:!indoor()&&!!(car||cycleRide||cab||silverRide||streetTramRide),nativeTrip,onFoot:!indoor()&&!nativeTrip});
   if(scene){
    if(rebuilt.inside()&&!rebuilt.session.fault())revealStreetView();
    last=t;queueMainFrame();return;

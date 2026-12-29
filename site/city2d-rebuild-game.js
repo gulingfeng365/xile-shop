@@ -32,7 +32,7 @@ export async function prepareRebuildGame(binding) {
   let stride=0,face=1;
   let mode='',menu='',bar,readout,shortcut,nearestGate,gateKey='',priorTime=0;
   let guide,choices,connection,shop,stopGuide,suggestion,stationKey='';
-  let lines,selectedGate=null;
+  let lines,selectedGate=null,away=false;
   const counter=createRebuildCounter({session,
     identity:()=>context?.counter?.identity(),venue:id=>context?.counter?.venue(hallId(id)),
     open:(request,current)=>openRebuildCounter(request,current,{...context.counter,walk:planFloor})
@@ -115,7 +115,8 @@ export async function prepareRebuildGame(binding) {
       if(mode==='metro'&&!inside()){guide.exited();selectedGate=null}
       floorPath=[];projection=null;menu='';gateKey='';
       ui.place(session.street());
-      if(type==='rejected')ui.tell(reason==='access-denied'?'这户住宅需要住户授权。':'已保留上次核实的位置，请从门口或楼梯旁继续。');
+      if(type==='rejected')ui.tell(reason==='access-denied'?'这户住宅需要住户授权。':
+        reason==='arrival-unconfirmed'?'尚未核实下车位置，已保留出发地点。':'已保留上次核实的位置，请从门口或楼梯旁继续。');
       else if(!inside())ui.tell('已回到街面。');
       sync();
     });
@@ -263,7 +264,7 @@ export async function prepareRebuildGame(binding) {
     return main;
   }
   function interact(id){
-    if(session.locked())return true;
+    if(session.locked()||session.metro().pending())return true;
     const v=session.floor();
     if(v){
       const primary=controls(v,v.pose());
@@ -377,6 +378,9 @@ export async function prepareRebuildGame(binding) {
       lines.value=nearestGate.exitId;
     }
     shortcut.hidden=!near;
+    // At the intended entrance the next useful action is entering. Keep the
+    // bookmark, but avoid offering another zero-length walk to the same gate.
+    if(near?.arrived&&preferred===nearestGate.exitId&&!link?.arrived)connection.hidden=true;
     if(near){
       const name=nearestGate.entry.name;
       const tube=!!nearestGate.passage;
@@ -392,8 +396,22 @@ export async function prepareRebuildGame(binding) {
     if(session.fault()) {context.halt(session.fault());return true}
     sync();
     if(mode==='street'){
-      if(!options.onFoot){choices.hidden=true;gateKey='';return session.locked()}
       const p=context.point();
+      if(!options.onFoot){
+        choices.hidden=true;gateKey='';
+        if(options.nativeTrip)away=true;
+        // Driving needs the same district window as walking. A passenger
+        // must not submit an entire journey as one pedestrian stride.
+        return session.locked()||options.outdoor&&!session.ready(...p);
+      }
+      if(away){
+        if(session.locked()||session.metro().pending())return true;
+        away=false;
+        if(distance(p,session.street())>.01){
+          void session.transition('handoff',{});
+          return true;
+        }
+      }
       if(!session.ready(...p))return true;
       session.mark(p);
       nearby(p);

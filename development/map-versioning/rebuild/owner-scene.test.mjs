@@ -21,7 +21,7 @@ const setup=async(t,initialDoor=source)=>{
   const db=new DatabaseSync(':memory:');
   t.after(()=>db.close());
   db.exec('CREATE TABLE player(id TEXT PRIMARY KEY,version INTEGER,record TEXT)');
-  let now=1000,allowed=true,active=true,paused=false,generation=4,migration,deny=false;
+  let now=1000,allowed=true,active=true,paused=false,generation=4,migration,deny=false,arrival=null;
   const at=n=>{assert(Number.isSafeInteger(n)&&n>=now);now=n};
   const clock=()=>({motionMs:now,worldMs:now*50+1,revision:1,protocol:railMotionProtocol,
     rate:paused?0:50,paused});
@@ -36,12 +36,17 @@ const setup=async(t,initialDoor=source)=>{
     return {verified:active,user,version:r?.version??0,scope:user.repeat(64),clock:clock(),pin,
       releaseDigest,bundleDigest,initialDoor,migration,record:JSON.parse(r?.record??'null'),
       subject:{epochId:'test-world',epochAt:1,cid:'actor-'+user,generation},
+      readArrival:()=>arrival,
       visibleUnits:lot=>allowed&&lot.id===initialDoor?[lot.spec.unnumbered?'home':'101']:[],
-      finish:async({context:ctx,version,record,subject,scope,tick})=>{
+      finish:async({context:ctx,version,record,subject,scope,tick,arrival:consumed})=>{
         assert.deepEqual(tick,clock());
         if(deny||subject.generation!==generation||!active||ctx.releaseDigest!==releaseDigest||
           scope!==user.repeat(64)||version!==(read(user)?.version??0))return false;
         if(!record)return true;
+        if(consumed!==null){
+          assert.equal(consumed,arrival.receiptId);
+          arrival=null;
+        }
         const args=[JSON.stringify(record),user,version];
         return version?db.prepare('UPDATE player SET record=?,version=version+1 WHERE id=? AND version=?').run(...args).changes===1:
           db.prepare('INSERT INTO player VALUES(?,1,?)').run(user,args[0]).changes===1;
@@ -59,7 +64,7 @@ const setup=async(t,initialDoor=source)=>{
   const move=(seq,points,extra={})=>request('pose',{pin,seq,points,action:'move',...extra});
   const version=()=>read()?.version??0;
   return {request,move,read,version,at,now:()=>now,allow:v=>allowed=v,active:v=>active=v,pause:v=>paused=v,
-    generation:v=>generation=v,migrate:v=>migration=v,deny:v=>deny=v};
+    generation:v=>generation=v,migrate:v=>migration=v,deny:v=>deny=v,arrival:v=>arrival=v};
 };
 
 test('fresh instance per request preserves a private interior, bookmark, access revocation and actor isolation',enabled,async t=>{
@@ -132,6 +137,39 @@ test('only an owner migration can choose the initial location',enabled,async t=>
   assert.equal(restored.pose.seq,1);
   migrate({ok:false});
   assert.deepEqual(await request('pose'),restored);
+});
+
+test('a native trip resumes solely from one verified arrival, with the same atomic owner as parking',enabled,async t=>{
+  const {request,arrival,read,at,deny}=await setup(t);
+  const start=await request('pose');
+  const lot=await view.locate(destination);
+  const handoff={action:'handoff',pin,seq:0,points:[]};
+  const proof={verified:true,pin,scope:start.scope,subject:JSON.parse(read().record).subject,
+    position:lot.point,receiptId:'park-1',fromSeq:0,motionMs:9900};
+  at(10000);
+  const old=read();
+  for(const invalid of [null,{...proof,verified:false},{...proof,scope:'0'.repeat(64)},
+    {...proof,subject:{...proof.subject,generation:2}},{...proof,fromSeq:1},
+    {...proof,motionMs:10001},{...proof,motionMs:999},{...proof,position:lot.threshold}]){
+    arrival(invalid);
+    assert(!(await request('pose',handoff)).ok);
+    assert.deepEqual(read(),old);
+  }
+  arrival(proof);
+  for(const field of [{points:[lot.point]},{position:lot.point},{receiptId:proof.receiptId}]){
+    assert(!(await request('pose',{...handoff,...field})).ok);
+    assert.deepEqual(read(),old);
+  }
+  deny(true);
+  await request('pose',handoff,{status:409});
+  deny(false);
+  assert.deepEqual(read(),old);
+  const next=await request('pose',handoff);
+  assert.equal(next.pose.seq,1);
+  assert.deepEqual(next.pose.point,lot.point);
+  assert(!(await request('pose',handoff)).ok);
+  assert(!(await request('pose',{...handoff,seq:1})).ok);
+  assert.deepEqual(await request('pose'),next);
 });
 
 async function journey(t,line,foot){

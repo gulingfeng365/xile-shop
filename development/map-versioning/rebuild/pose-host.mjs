@@ -286,6 +286,18 @@ export function createPoseHost({pin,view,initial,clock,access=()=>[],original=nu
     }catch{return null}
   }
 
+  // An original transport or parking owner has confirmed a completed
+  // trip. This method is never dispatched by move(); no browser coordinate
+  // or saved ticket can be substituted for the owner's verified endpoint.
+  function handoff(scope,seq,position) {
+    const end=point(position)?copy(position):null;
+    return transact(scope,async record=>{
+      check(record.pose.seq===seq&&!record.lot,'stale-pose');
+      check(end,'invalid-arrival');
+      return {credit:0,position:end,district:await street([end])};
+    });
+  }
+
   // Trusted owner checkpoint, never returned to a player. Carry the
   // unspent time allowance across process boundaries to prevent accumulating
   // a fresh movement budget on every request. No location is read from HTTP.
@@ -491,5 +503,5 @@ export function createPoseHost({pin,view,initial,clock,access=()=>[],original=nu
       return Object.freeze({commit,cancel});
     }catch(error){cancel();throw error}
   }
-  return Object.freeze({read,move,land,exportPose,recover,stageMapChange,checkpoint,restore});
+  return Object.freeze({read,move,land,exportPose,recover,stageMapChange,checkpoint,restore,handoff});
 }

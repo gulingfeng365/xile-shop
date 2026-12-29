@@ -128,10 +128,30 @@ export function createOwnerScene({view,original=null,openActor,index}={}) {
       }
       await metro.restore(actor,prior.transit,ground.point);
     }
+    let arrival=null;
+    async function resumeNative(){
+      // A native parking, bus, tram, rail, ferry or other completed arrival
+      // stays with its original owner. The browser requests a sync by seq.
+      const reject=()=>({ok:false,reason:'arrival-unconfirmed',pose:ground});
+      if(!body.pin||body.seq!==ground.seq||!Array.isArray(body.points)||body.points.length||
+          Object.keys(body).some(k=>!['action','seq','pin','points'].includes(k))||
+          typeof owner.readArrival!=='function'||ground.scene!=='street'||tick.paused||metro.read(actor).pose)
+        return reject();
+      expectRevision(body.pin,pin);
+      const proof=structuredClone(await owner.readArrival(ground));
+      if(proof?.verified!==true||proof.scope!==scope||!sameActor(proof.subject,actor)||
+         proof.fromSeq!==ground.seq||!Number.isSafeInteger(proof.motionMs)||
+         proof.motionMs<ground.motionMs||proof.motionMs>tick.motionMs)return reject();
+      expectRevision(proof.pin,pin);
+      const outcome=await pose.handoff(scope,body.seq,proof.position);
+      if(outcome.ok)arrival=requireId(proof.receiptId);
+      return outcome;
+    }
     let result;
     let changed=first||ground.seq!==prior.ground.pose.seq;
     if(action==='pose'){
-      const move=body?await pose.move(scope,body):{ok:true,pose:ground};
+      const move=body?.action==='handoff'?await resumeNative():
+        body?await pose.move(scope,body):{ok:true,pose:ground};
       check(move.pose);
       ground=move.pose;
       const lot=ground.scene==='indoor'?await view.locate(ground.door,pin):null;
@@ -168,7 +188,7 @@ export function createOwnerScene({view,original=null,openActor,index}={}) {
       ground:pose.checkpoint(scope),transit:metro.checkpoint(actor)}:null;
     if(changed)check(record.ground&&record.ground.pose.seq===ground.seq);
     expectRevision(view.pin,pin);
-    const accepted=await owner.finish({context,scope,subject:actor,version,tick,record});
+    const accepted=await owner.finish({context,scope,subject:actor,version,tick,record,arrival});
     return accepted===true?reply(200,result):reply(409);
   }
   return async function scene(request,env,binding){
