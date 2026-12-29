@@ -31,7 +31,7 @@ function nativeWalk(ground,water,a,b){
   return result;
 }
 
-function platforms(lines,byId){
+export function platforms(lines,byId,{both=false}={}){
   const gates=[];
   for(const raw of lines){
     const line=compileMetroLine(raw);
@@ -39,14 +39,16 @@ function platforms(lines,byId){
       const lot=byId.get(g.plotId),point=g.point;
       const old=raw.id.startsWith('xlt-')&&g.id.endsWith('-station');
       const sidewalk=lot&&close(lot.point,point)?lot.sidewalk:point;
-      const accessM=routeMetres(g.access)+g.depthM;
+      // A physically different return platform can require a longer
+      // concourse. A round-trip witness must fit both approaches.
+      const accessM=Math.max(routeMetres(g.access),both&&g.returnAccess?routeMetres(g.returnAccess):0)+g.depthM;
       gates.push({line,stop:s.id,index:s.trackIndex,id:g.id,point,sidewalk,accessM,old});
     }
   }
   return gates;
 }
 
-function borderShop(g,ground,water,shops){
+export function borderShop(g,ground,water,shops){
   const radiusM=radius-g.accessM;
   const local=shops.filter(s=>within(g.point,s.point,radiusM));
   if(!local.length)return null;
@@ -74,7 +76,7 @@ function usefulGates(gates,ground,water,shops){
     for(const b of reachable){
       if(a.line!==b.line||a.stop===b.stop)continue;
       const back=a.index>b.index,low=Math.min(a.index,b.index),high=Math.max(a.index,b.index);
-      const track=back?a.line.returnTrack:a.line.track;
+      const track=back?a.line.returnTrack??a.line.track:a.line.track;
       const rideM=routeMetres(track.slice(low,high+1));
       const exitM=b.accessM+b.shop.walkM;
       if(!best||rideM+exitM<best.rideM+best.exitM)best={rideM,exitM,station:b.stop,gate:b.id,shop:b.shop.id};
@@ -84,7 +86,7 @@ function usefulGates(gates,ground,water,shops){
   return useful;
 }
 
-function verifyPlatforms(ground,water,homes,gates){
+export function verifyPlatforms(ground,water,homes,gates){
   const standard=gates.filter(g=>!g.old),historical=gates.filter(g=>g.old);
   const rows=standard.length?verifyWalkLimit(ground,homes,standard,{water}).recovered:[];
   const accepted=new Map(rows.map(row=>[row[0],row]));
