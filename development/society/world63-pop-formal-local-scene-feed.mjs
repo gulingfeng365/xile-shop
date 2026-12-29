@@ -15,6 +15,7 @@ import {formalPopSceneAuthority,readLocalFormalPopScene,formalDistrictAtScene,fo
 import {createCommittedLocalSceneReader,committedLocalSceneAuthority} from './world63-pop-committed-local-scene.mjs';
 import {world63VisualReturnScope} from './world63-visual-return.mjs';
 import {staticMotionReleaseRuntime} from './world63-static-motion-release-adapter.mjs';
+import {stableFormalSceneSchedule} from './world63-formal-scene-elapsed-schedule.mjs';
 
 const api='/api/world/world63/society',feed='formal-local-scene';
 const headers={'Cache-Control':'private, no-store','Vary':'Cookie','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'};
@@ -247,7 +248,6 @@ export async function readAuthorizedFormalLocalScene(env,user,authority,url,appe
   // read is running. Refresh the server's real clock/authority once when
   // the existing authoritative timestamp would otherwise be older than it.
   // Never extend the 8s real-time presence check or invent game time.
-  const offsetOf=a=>a.clock.calendar?a.clock.calendar.displayInstantMs-a.clock.worldMs:0;
   const readViewport=async base=>{
    let current=base,record;
    for(let attempt=0;attempt<2;attempt++){
@@ -258,7 +258,6 @@ export async function readAuthorizedFormalLocalScene(env,user,authority,url,appe
     if(attempt||typeof refreshAuthority!=='function')return {code:'presence-clock-ahead'};
     const latest=await refreshAuthority(env,user);
     if(!latest?.ok||latest.uid!==user||latest.clock.paused||!N(latest.clock.worldMs)||latest.clock.worldMs<current.clock.worldMs||!N(latest.world?.version)||!N(latest.world?.processedMs)||latest.world.version<record.version||latest.world.processedMs<record.processedMs)return {code:'presence-clock-ahead'};
-    if(offsetOf(latest)!==offsetOf(authority))return {code:'schedule-clock-changed'};
     current=latest;
    }return {code:'presence-clock-ahead'};
   };
@@ -270,10 +269,11 @@ export async function readAuthorizedFormalLocalScene(env,user,authority,url,appe
   // road. It is never a movement/spawn proof; every model route still uses
   // verified sidewalk/public lot frontages independently.
   if(!N(city)||city>=63||!tile||tile.lake||tile.water||tile.network?.tunnel||blocker('street',row.x,row.y,map,true))return absent('verified-map-viewport-unavailable');
-  // Calendar and lighting use the same authenticated world clock display offset.
-  // It is only a schedule projection; raw worldMs remains the actual receipt time.
-  const scheduleOffsetMs=authority.clock.calendar?authority.clock.calendar.displayInstantMs-authority.clock.worldMs:0;
-  if(!Number.isSafeInteger(scheduleOffsetMs)||!Number.isSafeInteger(first.clock.worldMs+scheduleOffsetMs)||first.clock.worldMs+scheduleOffsetMs<0)return absent('schedule-clock-unavailable');
+  // Scene plans follow the fixed simulation schedule anchored at the formal
+  // epoch. A display-calendar rebase is not an elapsed-time or identity change.
+  const schedule=stableFormalSceneSchedule({epochId:row.epochId,epochAt:row.epochAt,worldMs:first.clock.worldMs});
+  if(!schedule)return absent('schedule-clock-unavailable');
+  const {scheduleOffsetMs}=schedule;
   const scope={epochId:row.epochId,epochAt:row.epochAt,worldVersion:row.version,worldMs:first.clock.worldMs,sceneRevision:row.seen,topologyRevision,scheduleOffsetMs};
   const committedScene=env.WORLD63_COMMITTED_LOCAL_SCENE==='read-only-v1'&&committedC38?createCommittedLocalSceneReader({c38:committedC38}).open(env,scope,committedLocalSceneAuthority):null;
   const scene=await readLocalFormalPopScene(db,{map,observer:{room:'street',city,position:[row.x,row.y],worldVersion:scope.worldVersion,worldMs:scope.worldMs,sceneRevision:scope.sceneRevision},visibleTiles:viewport(map,row),scope,appendScene,committedScene,publicVisual:true,committedOnly},formalPopSceneAuthority);
