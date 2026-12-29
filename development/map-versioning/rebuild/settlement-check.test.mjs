@@ -6,6 +6,8 @@ import {openDistrict,readBlock} from '../../../site/city2d-rebuild-district.js';
 import {streetGround} from '../../../site/city2d-rebuild-ground.js';
 import {housingDesign} from './housing-design.mjs';
 import {checkPassages,verifyComponentTree} from './settlement-check.mjs';
+import {compareAccess} from './settlement-compare.mjs';
+import {verifyGateBlock} from './settlement-gates.mjs';
 import {hash} from './artifact.mjs';
 import {auditSettlementLinks,settlementParent} from './settlement-plan.mjs';
 
@@ -85,4 +87,37 @@ test('the pre-link pin, ordinal inventory, bridge declarations and transfer cate
   assert.deepEqual(kinds,{'no-safe-street':196,distance:12,'existing-gallery':2});
   assert.deepEqual(auditSettlementLinks({}),{});
   assert.throws(()=>auditSettlementLinks({district:'none',footways:{}}),/unauthorized/);
+});
+
+test('the same door pair must preserve lift geometry and both directions of each approach',()=>{
+  const {shard}=example(),view=openDistrict(shard);
+  const routes=new Map(),summary={revision:'prior'};
+  checkPassages(shard,view,streetGround(view),undefined,(kind,q,p,paths)=>{
+    assert.equal(paths.length,4);
+    assert.equal(kind,'passage');
+    const key=JSON.stringify([q.settlement,q.from,q.to]);
+    routes.set(key,{kind,geometry:hash(p),travel:hash(paths)});
+  });
+  const prior={routes,summary};
+  assert.equal(compareAccess(prior,prior).same.passage,1);
+  for(const key of ['geometry','travel','kind']){
+    const changed=structuredClone(prior);
+    changed.routes.values().next().value[key]='different';
+    assert.equal(compareAccess(prior,changed).changed.length,1);
+  }
+  const missing={summary,routes:new Map()};
+  assert.equal(compareAccess(prior,missing).changed[0].after,null);
+  assert.equal(compareAccess(missing,prior).changed[0].before,null);
+});
+
+test('adding a street lift keeps every bay and permits out-and-back visits to the neighbouring dwelling',()=>{
+  const {shard,place,left}=example(),view=openDistrict(shard),ground=streetGround(view);
+  const old=readBlock(shard,place,place.blocks[0].slice(0,9));
+  const result=verifyGateBlock(old,left,view,ground);
+  assert.equal(result.housing,1);
+  assert.equal(result.lifts,1);
+  assert.equal(result.walks,2);
+  assert.throws(()=>verifyGateBlock(left,old,view,ground),/prior gate/);
+  old.lots[0].bays.pop();
+  assert.throws(()=>verifyGateBlock(old,left,view,ground),/parking/);
 });
