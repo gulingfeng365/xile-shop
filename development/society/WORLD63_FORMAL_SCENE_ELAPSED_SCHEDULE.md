@@ -1,0 +1,15 @@
+# Formal resident scene schedule: display date is not elapsed time
+
+## Defect and candidate
+
+The public clock `attachWorldCalendar` is already a display-only projection, and original #970 formal settlement uses raw authoritative worldMs. The actual read-only resident scene feed nevertheless used the display offset as its schedule offset. Its admitted-scene household rotation, public ordinal sampling, plan time, route cache/identity and day slot derived from that value. A ten-year display rebase with unchanged raw clock selected different residents; a display hour rebase changed their paths and plans. A fresh valid clock response with changed calendar offset also caused an avoidable schedule-clock-changed result.
+
+This patch mints `scope.scheduleOffsetMs` only from the immutable formal epoch, raw worldMs, and the fixed original scene convention. The currently active formal v2 epoch has original schedule origin 1995-01-01 00:00 UTC+08 (788889600000 ms), same as the original existing presentation configuration at epochAt 1802479753842; hence no change to normal existing plans at this baseline. Future presentation revisions cannot alter selection, route/time slot, or cause a stale-schedule false rejection. Other valid historical/fixture epochs retain the existing raw-clock convention (no inferred display anchor); unsupported/rewound/overflow raw clocks fail closed. Any future new immutable formal schedule origin must be specified by its own authoritative new epoch contract, never derived from a mutable display setting.
+
+The public clock presentation, lighting label, and formal/business settlement, persisted cursor, approved population, allocation, actual motion, identity, household, accounts and receipt paths are untouched. No additional query or mutation is triggered by date display change. The feed response shape, privacy filtering, source proofs and genuine scope/day-change checks stay in place. Existing plan `calendarDay` field remains the internal schedule coordinate (not an assertion of the displayed date or a formal arrival).
+
+## Tests
+
+The direct Workerd test uses original `pop-formal-append-scene-runtime.mjs` (current integration blob 185dc120121f49a8f36c670937d0ac95f68e7b82) and original calendar projection in isolated Worker/D1. Reproduced the previous rebase bug, then verified identical selected ordinals and plans at exactly unchanged raw time for a date rebase, backwards hour, or missing display label. The original baseline unchanged. The original phase and processed head, version and paused state were unchanged; truly advancing one elapsed day changes selection. Invalid epoch, rollback, impossible raw clock bounds rejected. No production writes.
+
+Integration must package the helper with the exact existing scene feed, preserve the other groups' fields and current version metadata, and verify the ordinary public scene in the authorized candidate/production read path. No new Worker or database is required. No production deployment or site acceptance is claimed here.
