@@ -1,0 +1,362 @@
+import {linkPose} from './city2d-rebuild-link-visit.js';
+import {followApproach,nearbyInterchange,stopApproach} from './city2d-rebuild-link-guide.js';
+import {drawLinkView,serviceTitle,stationTitle} from './city2d-rebuild-link-view.js';
+
+const lookup=(r,id)=>r?.actions?.find(a=>a.id===id);
+const stationFields=(station,o)=>({siteId:station.siteId,service:o.service,to:o.to});
+const feeText=f=>f?.payable?(f.free?'免付':f.amount+' 币'):'票务待核';
+const clockHold=8000,refreshMs=4000;
+const selectors=[['all','附近'],['rail','铁路'],['tram','电车'],['bus','公交']];
+
+// The client only displays a projection of the owner's acknowledged visit.
+// A user's choice to board on opening is transient, scoped to one quoted
+// vehicle and consumed once. It never retries, crosses a tab hold or follows
+// the next departure. No paid action is reconstructed on a reload.
+export function createLinkGame(options){
+  const {session,context,act,read,navigate,controls,readout,sync}=options;
+  const doc=controls.ownerDocument,canvas=context.canvas;
+  const now=options.now??(()=>performance.now());
+  let page=null,journey=null,pose=null,anchor=0,stamp='',lastRead=-Infinity;
+  let stopped=false,held=false,hidden=doc.hidden,armed=null,acknowledging=false;
+  let busy=null,serial=0,menuKey='',notice='',motion=0,local=0;
+  let survey=null,filter='all',choice=null,station=null,option=null,plan=null,path=null,nearMetro=null;
+  let nextStation=null,settledSeq=-1,retryAfter=0,failures=0;
+  const projected=at=>journey?.nowMs+Math.floor(Math.min(clockHold,Math.max(0,at-anchor)));
+  const usable=()=>!hidden&&!held&&!journey?.paused&&!session.locked();
+  const validOffer=()=>{
+    const a=lookup(journey,'board');
+    return a?.runId===pose?.run?.runId&&a?.offer&&journey.fare?.payable?a:null;
+  };
+  function note(text){
+    notice=text??'';
+    readout.hidden=!notice;
+    readout.textContent=notice;
+  }
+  function closeView(){
+    if(!page)return;
+    page=null;menuKey='';station=option=plan=path=nearMetro=choice=null;
+    note('');controls.replaceChildren();controls.hidden=true;
+    delete canvas.dataset.linkStage;
+    if(canvas.dataset.mapScene==='link')delete canvas.dataset.mapScene;
+  }
+  function accept(r,confirmed=false){
+    if(!r||!r.ok||stopped)return;
+    if(r.pose&&r.model){
+      if(r.seq<=settledSeq)return;
+      if(journey&&(r.seq<journey.seq||r.seq===journey.seq&&r.nowMs<journey.nowMs))return;
+      const k=r.seq+'/'+r.nowMs+'/'+r.paused+'/'+r.pose.stage;
+      if(k===stamp&&(!confirmed||!held))return;
+      stamp=k;journey=r;pose=r.pose;anchor=now();motion=r.nowMs;
+      held=false;page='visit';retryAfter=failures=0;
+      if(r.paused)disarm('世界暂停，已撤销本班上车确认。');
+      else if(armed&&armed.offer!==validOffer()?.offer)disarm('本班已过或票价变动，请重新确认。');
+    }else if(r.settled||journey&&r.seq>journey.seq){
+      const name=journey?.model.leg.to,back=pose?.cancelled;
+      settledSeq=r.seq;journey=pose=armed=null;held=false;stamp='';acknowledging=false;
+      closeView();
+      context.tell(back?'已返回候车前的位置。':(name?'已到'+name+'。':'已出站。')+'可打开公共交通继续换乘。');
+    }
+  }
+  function received(){
+    if(stopped)return;
+    const r=read();
+    if(r?.ok&&(r.pose||journey&&r.seq>journey.seq))accept(r);
+    else if(r?.held&&!journey&&!page){held=true;page='hold';note('未能核对上次行程，请重新同步。')}
+  }
+  function active(){
+    if(stopped)return false;
+    if(!page)received();
+    return !!page;
+  }
+  function close(){
+    if(stopped||journey||held||busy?.write)return false;
+    serial++;busy=null;nextStation=null;
+    closeView();
+    return true;
+  }
+  function disarm(message=''){
+    if(!armed)return;
+    armed=null;menuKey='';
+    if(message)note(message);
+  }
+  function failed(message){
+    disarm();acknowledging=false;
+    if(journey){held=true;retryAfter=now()+Math.min(30000,1000*2**failures++)}
+    note(message||'连接暂时中断。请重新同步后再操作。');
+  }
+  async function send(fields,write=false){
+    if(stopped||busy||hidden)return null;
+    const key=++serial;
+    busy={key,write};lastRead=now();
+    if(fields||!journey)note('');
+    controlsForPage();
+    try{
+      const value=await (fields?act(fields):sync?sync():act(null));
+      if(stopped||key!==serial)return null;
+      const r=value?.reply??(typeof value==='boolean'?value&&read():value??read());
+      if(!r?.ok){failed(r?.notice);return null}
+      if(held&&!r.pose&&!r.held&&!journey){
+        held=false;closeView();
+        return r;
+      }
+      if(!fields&&r.pose&&!armed&&held)note('');
+      accept(r,true);
+      return r;
+    }catch{
+      if(!stopped&&key===serial)failed();
+      return null;
+    }finally{
+      if(!stopped&&busy?.key===key){busy=null;controlsForPage()}
+    }
+  }
+  async function operate(id,fields={}){
+    if(!usable()||busy)return;
+    disarm();
+    const r=await send({id,...fields},true);
+    if(!r?.ok&&journey&&page&&!hidden){
+      const reason=notice;
+      await send(null);
+      if(page&&reason&&!held)note(reason);
+    }
+  }
+  async function board(a){
+    if(!a||!usable()||busy||a.runId!==pose?.run?.runId||a.offer!==validOffer()?.offer)return;
+    disarm();
+    await operate('board',{runId:a.runId,offer:a.offer});
+  }
+  function toggleBoard(){
+    if(armed){disarm('已撤销本班上车确认。');controlsForPage();return}
+    const a=validOffer();
+    if(!a||busy||!usable()||pose.stage!=='wait')return;
+    if(pose.vehicle?.canBoard){void board(a);return}
+    if(motion>=pose.run.openMs)return;
+    armed={runId:a.runId,offer:a.offer};
+    note('仅本班开门时上车，错过不扣费。');
+    controlsForPage();
+  }
+  function roster(){
+    if(!survey)return [];
+    if(filter==='rail')return survey.railway;
+    return filter==='all'?survey.stations:survey.stations.filter(s=>s.kind===filter);
+  }
+  function list(){
+    page='list';station=option=plan=path=null;
+    const rows=roster();
+    choice=rows.find(s=>s.siteId===choice?.siteId)??rows[0]??null;
+    controlsForPage(true);
+  }
+  async function open(preferred){
+    if(stopped)return false;
+    received();
+    if(journey||held){controlsForPage(true);return true}
+    if(busy||session.locked()||session.scene()!=='street')return false;
+    if(context.walking()){
+      context.tell('请先走到目的地或停止当前步行。');return false;
+    }
+    page='list';survey=null;choice=null;nearMetro=null;filter='all';menuKey='';
+    const r=await send({id:'nearby'});
+    if(!r||!page||journey)return false;
+    survey=r;
+    if(!survey.stations.length)filter='rail';
+    const wanted=typeof preferred==='string'?preferred:nextStation?.siteId;
+    choice=[...survey.stations,...survey.railway].find(s=>s.siteId===wanted)??null;
+    if(choice&&!survey.stations.includes(choice))filter='rail';
+    list();
+    if(wanted&&choice?.siteId===wanted){
+      await inspect();
+      if(station&&option&&nextStation?.siteId===wanted)await planTrip();
+    }
+    return true;
+  }
+  async function inspect(){
+    if(!choice)return;
+    const r=await send({id:'inspect',siteId:choice.siteId});
+    if(!r?.station||!page||journey)return;
+    station=r.station;page='station';
+    option=station.options.find(o=>o.service===nextStation?.service&&o.to===nextStation?.to)??station.options[0];
+    plan=path=null;controlsForPage(true);
+  }
+  async function planTrip(){
+    if(!station||!option)return;
+    const r=await send({id:'plan',...stationFields(station,option)});
+    if(!r?.plan||!page||journey)return;
+    plan={...r.plan,quotedMs:r.nowMs};page='plan';path=null;
+    if(!plan.canStart){
+      const key=++serial;
+      busy={key};controlsForPage(true);
+      try{
+        const p=await stopApproach(session,station,plan.accessM);
+        if(!stopped&&key===serial&&page==='plan')path=p;
+      }catch{
+        if(!stopped&&key===serial)note('暂时无法核对步行与换乘路线。');
+      }finally{
+        if(busy?.key===key)busy=null;
+      }
+    }
+    controlsForPage(true);
+  }
+  async function startWalk(item){
+    if(busy||!item)return;
+    const target=page==='plan'&&station&&option?stationFields(station,option):null;
+    if(!close())return;
+    try{
+      const ok=target?.siteId.startsWith('station/')&&navigate?
+        await navigate(target.siteId):await followApproach(options,item);
+      if(ok){nextStation=target;return}
+    }catch{}
+    context.tell('未能核对完整接驳路线。请回到街面重新规划。');
+  }
+  function interchange(){
+    if(busy)return;
+    try{nearMetro=nearbyInterchange(session,context.point())}catch{nearMetro=null}
+    if(!nearMetro){note('附近暂未找到步行与进站合计 800 米内的可用地铁口。');return}
+    note('');page='interchange';controlsForPage(true);
+  }
+  function wait(){
+    if(!station||!option||!plan?.canStart||!page||busy)return;
+    nextStation=null;
+    void operate('wait',stationFields(station,option));
+  }
+
+  function controlsForPage(force=false){
+    if(!page||stopped)return;
+    const stage=page==='visit'?pose?.stage:page;
+    const offer=validOffer(),disabled=!!busy||!usable();
+    const signature=[page,stage,filter,!!survey,!!busy,disabled,!!armed,held,
+      offer?.offer,!!pose?.vehicle?.canBoard,!!pose?.vehicle?.canAlight,pose?.run?.runId,
+      !!path,!!choice,!!plan?.canStart,pose?.cancelled].join('|');
+    if(!force&&signature===menuKey)return;
+    menuKey=signature;
+    canvas.dataset.mapScene='link';canvas.dataset.linkStage=stage??'hold';
+    controls.hidden=false;
+    const pane=doc.createElement('div');
+    Object.assign(pane.style,{display:'flex',flexWrap:'wrap',justifyContent:'center',alignItems:'center',
+      maxWidth:'min(640px,calc(100vw - 34px))',width:'100%',gap:'6px'});
+    function button(id,label,run,off=false,main=false){
+      const b=doc.createElement('button');
+      b.type='button';b.textContent=label;b.dataset.mapAction='link-'+id;
+      b.disabled=!!off;
+      Object.assign(b.style,{fontWeight:'700',background:off?'#d5dfdb':main?'#ffcc65':'#fff8e6',
+        color:off?'#4e6763':'#103c39',minHeight:'40px',padding:'7px 12px',borderRadius:'10px',
+        border:'1px solid #153e3728',fontSize:'13px',lineHeight:'1.3',height:'auto',whiteSpace:'normal'});
+      b.onclick=()=>{if(!b.disabled)void run()};
+      pane.append(b);
+    }
+    function select(id,label,values,index,change,small=false){
+      const s=doc.createElement('select');
+      s.dataset.mapAction='link-'+id;s.setAttribute('aria-label',label);
+      Object.assign(s.style,{minWidth:'0',maxWidth:'100%',flex:small?'0 1 76px':'1 1 180px',
+        fontSize:'14px',fontWeight:'700',height:'42px',padding:'6px 8px',
+        border:'1px solid #bdd2c9',color:'#143c3b',background:'#f6fbef',borderRadius:'10px'});
+      for(const [i,v] of values.entries()){
+        const o=doc.createElement('option');o.textContent=v;o.value=String(i);s.append(o);
+      }
+      s.selectedIndex=index;s.disabled=!!busy||values.length<2;
+      s.onchange=()=>{if(!s.disabled&&s.selectedIndex>=0)change(s.selectedIndex)};
+      pane.append(s);
+    }
+    const lineBreak=()=>{const b=doc.createElement('span');b.style.flexBasis='100%';pane.append(b)};
+    if(!journey&&!held){
+      if(page==='list'){
+        const rows=roster();
+        select('kind','交通方式',selectors.map(q=>q[1]),selectors.findIndex(q=>q[0]===filter),i=>{
+          filter=selectors[i][0];choice=null;note('');list();
+        },true);
+        select('station','乘车站点',rows.length?rows.map(stationTitle):[busy?'正在查找站点':'附近没有此类站点'],
+          rows.length?rows.indexOf(choice):0,i=>{choice=rows[i];note('')});
+        lineBreak();
+        button('inspect','查看路线',inspect,!choice||disabled,true);
+        button('interchange','换乘地铁',interchange,disabled);
+        if(!survey&&!busy)button('retry','刷新',()=>open());
+      }else if(page==='station'){
+        select('destination','路线与目的站',station.options.map(o=>serviceTitle(o)+' → '+o.to),
+          station.options.indexOf(option),i=>{option=station.options[i];note('')});
+        lineBreak();
+        button('plan','查看班次和票价',planTrip,!option||disabled,true);
+        button('back','换站',list,!!busy);
+      }else if(page==='plan'){
+        if(plan.canStart)button('wait','进站候车',wait,disabled,true);
+        else button('approach',path?.leg?.transfer?'步行至换乘口':'前往站点',
+          ()=>startWalk(path??{mode:'registered'}),disabled||(!path&&station.kind!=='rail'),true);
+        button('back','修改目的站',()=>{page='station';plan=path=null;note('');controlsForPage(true)},!!busy);
+      }else if(page==='interchange'){
+        button('guide',nearMetro.arrived?'返回地铁口':'步行至地铁口',()=>startWalk(nearMetro),disabled,true);
+        button('back','返回',list,!!busy);
+      }
+      button('close','关闭',close,!!busy?.write);
+    }else if(held||journey?.paused){
+      button('refresh','重新同步',()=>send(null),!!busy,true);
+    }else{
+      if(stage==='wait'){
+        const title=armed?'撤销本班确认':(pose.vehicle?.canBoard?'现在上车':'确认本班开门上车')+' · '+feeText(journey.fare);
+        button(armed?'disarm':'board',title,toggleBoard,!armed&&(disabled||!offer),true);
+      }
+      if(stage==='enter'||stage==='wait')button('cancel','取消候车并返回',()=>operate('cancel'),disabled);
+      if(stage==='ride')button('alight',pose.vehicle?.canAlight?'下车':'到站开门后下车',
+        ()=>operate('alight'),disabled||!pose.vehicle?.canAlight,true);
+      if(stage==='platform')button('exit','步行出站',()=>operate('exit'),disabled,true);
+      if(stage==='outside')button('ack','返回街面',()=>operate('ack'),disabled,true);
+      if(!armed)button('refresh','同步',()=>send(null),!!busy);
+    }
+    controls.replaceChildren(pane);
+  }
+
+  function step(at=now()){
+    if(stopped)return;
+    received();
+    if(!page||hidden)return;
+    if(!journey){controlsForPage();return}
+    local=Number.isFinite(at)?at:now();
+    const age=Math.max(0,local-anchor);
+    if(age>clockHold&&!held){held=true;disarm();note('交通时钟待同步。')}
+    if(!held)motion=journey.paused?journey.nowMs:projected(local);
+    const p=linkPose(journey.model.leg,journey.model.visit,motion);
+    if(!p){failed('未能推算当前车辆位置。');controlsForPage();return}
+    pose=p;
+    if(armed&&(!validOffer()||armed.runId!==p.run?.runId||armed.offer!==validOffer().offer))
+      disarm('本班已过或票价变动，请重新确认。');
+    controlsForPage();
+    if(busy)return;
+    if(usable()&&p.stage==='outside'&&!acknowledging){
+      acknowledging=true;void operate('ack');return;
+    }
+    if(usable()&&armed&&p.vehicle?.canBoard){
+      void board(armed);return;
+    }
+    const changed=p.stage==='wait'&&(journey.pose.stage!=='wait'||journey.pose.run.runId!==p.run.runId);
+    const imminent=armed&&p.run.openMs-motion<1500;
+    if(!imminent&&local>=retryAfter&&(changed||age>=refreshMs||held)&&local-lastRead>650)void send(null);
+  }
+  function draw(ctx,frame){
+    if(!page)return;
+    const {width,height}=frame;
+    const h=canvas.clientHeight||height;
+    const bottomInset=Math.min(height*.56,Math.max(58,((controls.offsetHeight||48)+22)*height/h));
+    drawLinkView(ctx,{width,height,bottomInset,topInset:notice?Math.min(62,height*.16):0,
+      page,point:context.point(),survey,choice,station,option,plan,path,interchange:nearMetro,
+      pose,model:journey?.model,fare:journey?.fare,receipt:journey?.receipt,
+      motion,held,armed:!!armed,paused:!!journey?.paused,busy:!!busy,appearance:context.appearance?.(),
+      avatar:context.avatar?.bind(context)});
+  }
+  function suspend(){
+    hidden=true;disarm('已撤销本班上车确认。');
+    if(journey)held=true;
+  }
+  function resume(){
+    hidden=doc.hidden;
+    if(!hidden&&journey&&!busy)void send(null);
+  }
+  const visibility=()=>doc.hidden?suspend():resume();
+  doc.addEventListener('visibilitychange',visibility);
+  doc.defaultView?.addEventListener('pagehide',suspend);
+  doc.defaultView?.addEventListener('pageshow',resume);
+  function dispose(){
+    serial++;stopped=true;busy=null;armed=null;
+    doc.removeEventListener('visibilitychange',visibility);
+    doc.defaultView?.removeEventListener('pagehide',suspend);
+    doc.defaultView?.removeEventListener('pageshow',resume);
+    closeView();
+  }
+  received();
+  return Object.freeze({open,draw,step,close,active,dispose});
+}

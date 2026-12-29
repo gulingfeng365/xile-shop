@@ -1,0 +1,216 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createRequire} from 'node:module';
+import {linksFixture} from './fixture.mjs';
+import {linkStep} from './host.mjs';
+import {linkGround} from './net.mjs';
+import {silverGroup} from './bus.mjs';
+import {createLinkGame} from '../../../../site/city2d-rebuild-link-game.js';
+import {railSites,railOptions,railLeg} from '../../../../site/city2d-rebuild-link-rail.js';
+import {tramSites,tramOptions,tramLeg} from '../../../../site/city2d-rebuild-link-tram.js';
+import {busOptions,busLeg} from '../../../../site/city2d-rebuild-link-bus.js';
+import {linkCall} from '../../../../site/city2d-rebuild-link-visit.js';
+
+const fixture=await linksFixture(),{pin,view,original}=fixture;
+const groundAt=linkGround(fixture);
+const rail=railLeg(original,railOptions(railSites[0].siteId)[0]);
+const tram=await tramLeg(original,tramOptions(tramSites[0].siteId)[0],groundAt);
+const silver=await silverGroup(original,groundAt);
+const bus=busLeg(silver,busOptions(silver,silver.stations[0].siteId)[0]);
+let createCanvas;
+try{({createCanvas}=createRequire(import.meta.url)('@napi-rs/canvas'))}catch{}
+class Element{
+  constructor(doc){this.ownerDocument=doc;this.children=[];this.dataset={};this.style={}}
+  setAttribute(k,v){this[k]=v}
+  append(...children){this.children.push(...children)}
+  replaceChildren(...children){this.children=children}
+}
+class Page extends EventTarget{
+  constructor(){
+    super();this.hidden=false;this.defaultView=new EventTarget();
+  }
+  createElement(){return new Element(this)}
+  visibility(hidden){this.hidden=hidden;this.dispatchEvent(new Event('visibilitychange'))}
+}
+function client(l,{price=1,stall=false}={}){
+  const subject={epochId:'local',epochAt:0,cid:'sample',generation:1},scope='f'.repeat(64);
+  const run=linkCall(l,1_500_000);
+  let time=run.openMs-2500-l.origin.access.durationMs,record=null,latest=null,paused=false;
+  const point=l.origin.street;
+  const ground={pin,point,seq:52,motionMs:time,district:view.districtAt(...point),scene:'street'};
+  const session={pin,scene:()=>'street',street:()=>point,locked:()=>false};
+  const doc=new Page(),controls=doc.createElement(),readout=doc.createElement(),canvas=doc.createElement();
+  controls.offsetHeight=95;
+  const notices=[],requests=[],grants=[],landed=[],pending=new Set();
+  const tickets={
+    quote:()=>({payable:true,currency:'联邦币',free:price===0,amount:price}),
+    authorize(q){
+      grants.push({...q,price});
+      return {ok:true,amount:price,free:price===0,receipt:{...q,id:'qa/'+q.runId,amount:price}};
+    }
+  };
+  const context={canvas,point:()=>point,walking:()=>false,appearance:()=>({shirt:'#1568ad'}),tell:t=>notices.push(t)};
+  let release;
+  const gate=new Promise(resolve=>{release=resolve});
+  async function dispatch(fields){
+    requests.push(fields);
+    if(stall)await gate;
+    const clock={motionMs:time,worldMs:time*50,revision:1,rate:50,paused,protocol:'world63-dual-phase-v1'};
+    const q=await linkStep({...fixture,clock,nowMs:time,tick:1,subject,scope,ground,record,tickets,
+      rights:{vehicle:false},journeyBusy:false,body:fields?{...fields,seq:record?.seq??0}:null});
+    if(q.ok)latest=q.reply;
+    if(q.changed)record=JSON.parse(JSON.stringify(q.state));
+    if(q.land)landed.push(q.land);
+    return q.reply;
+  }
+  function act(fields){
+    const task=dispatch(fields);
+    pending.add(task);
+    task.finally(()=>pending.delete(task));
+    return task;
+  }
+  async function settle(){
+    for(let i=0;i<4||pending.size;i++){
+      if(pending.size)await Promise.all([...pending]);
+      else await Promise.resolve();
+    }
+  }
+  const setup={context,session,act,controls,readout,read:()=>latest,now:()=>time};
+  let game=createLinkGame(setup);
+  const find=id=>controls.children[0]?.children.find(e=>e.dataset.mapAction==='link-'+id);
+  async function click(id){
+    const b=find(id);
+    assert.ok(b,'missing '+id+' in '+canvas.dataset.linkStage);
+    assert.ok(!b.disabled,'disabled '+id);
+    b.onclick();
+    await settle();
+  }
+  async function step(t=time){
+    time=t;
+    game.step(time);await settle();
+    game.step(time);await settle();
+  }
+  async function start(){
+    assert.equal(await game.open(l.siteId),true);
+    assert.equal(canvas.dataset.linkStage,'station');
+    await click('plan');
+    assert.equal(canvas.dataset.linkStage,'plan');
+    await click('wait');
+    assert.equal(game.close(),false);
+    await step(run.openMs-2500);
+    assert.equal(canvas.dataset.linkStage,'wait');
+    assert.equal(latest.pose.run.runId,run.runId);
+  }
+  return {start,click,step,doc,controls,readout,canvas,find,run,notices,requests,grants,landed,release,settle,
+    get game(){return game},state:()=>record,reply:()=>latest,setPrice:p=>{price=p},pause:p=>{paused=p},
+    reload:()=>{game.dispose();game=createLinkGame(setup)}};
+}
+test('selection closes cleanly while an old lookup is still in flight',async()=>{
+  const c=client(rail,{stall:true}),pending=c.game.open();
+  assert.ok(c.game.active());
+  assert.ok(c.game.close());
+  c.release();
+  assert.equal(await pending,false);
+  assert.equal(c.game.active(),false);
+  assert.equal(c.state(),null);
+  assert.equal(c.controls.children.length,0);
+});
+
+test('mobile door confirmation waits for one live vehicle, can be revoked and cannot survive a hidden tab',async()=>{
+  const c=client(tram);
+  await c.start();
+  await c.click('board');
+  assert.ok(c.find('disarm'));
+  assert.equal(c.grants.length,0);
+  await c.click('disarm');
+  assert.ok(c.find('board'));
+  await c.click('board');
+  c.doc.visibility(true);
+  c.doc.visibility(false);
+  await c.settle();
+  await c.step(c.run.openMs+20);
+  assert.equal(c.grants.length,0);
+  assert.ok(c.find('board'));
+  await c.click('board');
+  assert.equal(c.grants.length,1);
+  assert.equal(c.grants[0].runId,c.run.runId);
+  assert.equal(c.canvas.dataset.linkStage,'board');
+  await c.step(c.run.alightMs);
+  assert.ok(c.find('alight'));
+  await c.click('alight');
+  await c.step(c.run.clearMs);
+  assert.equal(c.canvas.dataset.linkStage,'platform');
+  await c.click('exit');
+  await c.step(c.reply().pose.stageEndsMs+5);
+  assert.deepEqual(c.landed,[tram.destination.street]);
+  assert.equal(c.game.active(),false);
+  assert.equal(c.canvas.dataset.linkStage,undefined);
+});
+
+test('no automatic next run, charge or duplicate confirmation after a missed tram or changed fare',async()=>{
+  const c=client(tram);
+  await c.start();await c.click('board');
+  await c.step(c.run.boardUntilMs+20);
+  assert.equal(c.grants.length,0);
+  assert.ok(!c.find('disarm'));
+  await c.step(c.run.openMs+6400);
+  assert.equal(c.grants.length,0);
+  assert.equal(c.requests.some(a=>a?.id==='board'),false);
+  const b=client(bus,{price:0});
+  await b.start();await b.click('board');
+  b.setPrice(3);
+  await b.step(b.run.openMs+10);
+  assert.equal(b.grants.length,0);
+  assert.equal(b.requests.filter(a=>a?.id==='board').length,1);
+  assert.ok(!b.find('disarm'));
+  assert.equal(b.reply().fare.amount,3);
+  assert.equal(b.canvas.dataset.linkStage,'wait');
+});
+
+test('confirmed rail passenger returns from a reload and exits at the booked street after real motion',async()=>{
+  const c=client(rail,{price:5});
+  await c.start();
+  await c.click('board');
+  await c.step(c.run.openMs-1);
+  assert.equal(c.grants.length,0);
+  await c.step(c.run.openMs+15);
+  assert.equal(c.grants.length,1);
+  c.reload();
+  assert.ok(c.game.active());
+  await c.step(c.run.clearMs+65000);
+  assert.equal(c.canvas.dataset.linkStage,'platform');
+  assert.equal(c.landed.length,0);
+  await c.click('exit');
+  const end=c.reply().pose.stageEndsMs;
+  await c.step(end-100);
+  assert.equal(c.landed.length,0);
+  await c.step(end);
+  assert.deepEqual(c.landed,[rail.destination.street]);
+  assert.equal(c.grants.length,1);
+  assert.equal(c.requests.filter(q=>q?.id==='ack').length,1);
+  c.game.dispose();
+});
+
+test('offline mobile and desktop canvases draw lists, platforms and rides without resetting the outer projection',
+  {skip:!createCanvas},async()=>{
+    for(const l of [bus,tram,rail]){
+      const c=client(l);
+      const paint=()=>{
+        for(const [w,h] of [[360,540],[760,310],[1100,670]]){
+          const sheet=createCanvas(w,h),ctx=sheet.getContext('2d');
+          ctx.flatOrbit=false;ctx.orbit=.27;c.canvas.clientHeight=h;
+          c.game.draw(ctx,{width:w,height:h});
+          assert.equal(ctx.flatOrbit,false);assert.equal(ctx.orbit,.27);
+          assert.ok(sheet.toBuffer('image/png').length>2400);
+        }
+      };
+      await c.game.open();paint();
+      c.game.close();
+      await c.start();paint();
+      await c.step(c.run.openMs+5);paint();
+      await c.click('board');
+      await c.step(c.run.departMs+500);paint();
+      await c.step(c.run.clearMs+1000);paint();
+      c.game.dispose();
+    }
+  });
