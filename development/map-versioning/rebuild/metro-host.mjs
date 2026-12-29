@@ -45,9 +45,9 @@ export function createMetroHost({pin,currentPin=()=>pin,lines,clock}) {
   // dispatch checks. Only motionMs advances the trains. No client clock is
   // permitted to advance the ledger or influence an acceptance window.
   function sample() {
-    const c=clock(),value=readPublicClock(c);
-    if (value?.epoch!==railMotionProtocol||!clockAnchorAccepted(previous,value,0)) return null;
-    previous={...value,receivedAt:0};
+    const c=clock(),value=readPublicClock(c),receivedAt=performance.now();
+    if (value?.epoch!==railMotionProtocol||!clockAnchorAccepted(previous,value,receivedAt)) return null;
+    previous={...value,receivedAt};
     const {protocol,revision,worldMs,motionMs,rate,paused}=c;
     return freeze({protocol,revision,worldMs,motionMs,rate,paused});
   }

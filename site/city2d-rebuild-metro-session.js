@@ -19,7 +19,7 @@ export function createMetroSession({pin,currentPin=()=>pin,lines,read,act,clock,
   const byId=new Map(roster.map(l=>[l.id,l]));
   if (byId.size!==roster.length) throw Error('duplicate metro line');
   let mirror=null,landing=null,anchor=null,seq=0,settled=false,error=null;
-  let inflight=null,lastRead=-Infinity,deadline=null,expired=false;
+  let inflight=null,lastRead=-Infinity,lastExitRead=-Infinity,deadline=null,expired=false;
 
   function projected() {
     if (!anchor) return null;
@@ -56,6 +56,9 @@ export function createMetroSession({pin,currentPin=()=>pin,lines,read,act,clock,
       error='stale-response';return false;
     }
     const {saved,pose}=reply;
+    if (typeof reply.settled!=='boolean'||!Object.hasOwn(reply,'pose')||!Object.hasOwn(reply,'saved')||
+        !pose&&(saved!==null||pose!==null||!reply.settled&&reply.seq!==0))
+      throw Error('incomplete metro snapshot');
     let visit=null,outside=null;
     if (saved) {
       const proof=metroVisitProof(pose?.proof);
@@ -110,8 +113,11 @@ export function createMetroSession({pin,currentPin=()=>pin,lines,read,act,clock,
     expired=age>=holdMs;
     let ready=false;
     try { ready=deadline!=null&&projected()?.motionMs>=deadline; } catch { expired=true; }
-    if (!inflight&&(ready||age>=refreshMs||p.blocked)&&
-        (ready&&lastRead<=anchor.receivedAt||at-lastRead>=minimumReadInterval)) void sync();
+    if (!inflight&&ready&&at-lastExitRead>=minimumReadInterval) {
+      lastExitRead=at;
+      void sync();
+    } else if (!inflight&&!ready&&(age>=refreshMs||p.blocked)&&
+        at-lastRead>=minimumReadInterval) void sync();
     return p;
   }
   function actions() {
