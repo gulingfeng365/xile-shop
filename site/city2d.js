@@ -5093,7 +5093,9 @@ function frame(t){
   // may catch up by real elapsed time, in the same short collision steps.
   if(active&&!document.hidden){
    const raw=Math.max(0,(t-last)/1000);
-   const elapsed=(autoNavKeepsMoving()&&!car&&!cycleRide&&!roadTrip&&!manual?autoNavElapsedSeconds(raw*1000,{maxSeconds:120}):raw>2.5?0:Math.min(raw,.16))*(t<staggerUntil?.52:1);
+   const direct=directNamedFootRoute();
+   const elapsed=(direct&&raw>.16&&!backgroundAutoNavSample().ready?0:
+    autoNavKeepsMoving()&&!car&&!cycleRide&&!roadTrip&&!manual?autoNavElapsedSeconds(raw*1000,{maxSeconds:direct?NAMED_FOOT_CATCHUP_SECONDS:120}):raw>2.5?0:Math.min(raw,.16))*(t<staggerUntil?.52:1);
    const count=Math.max(1,Math.ceil(elapsed/.04));
    if(elapsed>0)for(let n=0;n<count;n++)update(elapsed/count)
   }
@@ -7629,7 +7631,13 @@ function guideWalkingDestination(name,u,v,{allowBridge=true}={}){
  if(!transitGuide?.start({name,point:{...target,personalWalk:true}},'步行',target,{retryObstructions:true}))
   tell('未能从当前地点开始步行，请重新选择入口。')
 }
-const autoNavKeepsMoving=()=>!!autoTrip||waypoint?.transit===true||!!silverRide;
+// Direct measured building-to-door walking owns its path array without a
+// separate transit marker. Continue it in the background under the same
+// identity and scene checks, but never classify a vehicle or onboard leg.
+const NAMED_FOOT_CATCHUP_SECONDS=2;
+const directNamedFootRoute=()=>world63OwnerPlay&&rebuilt&&!autoTrip&&!waypoint&&
+ !!nav&&path.length>0&&canPlanAtFeet()&&!streetTramRide?path:null;
+const autoNavKeepsMoving=()=>!!autoTrip||waypoint?.transit===true||!!silverRide||!!directNamedFootRoute();
 // Both the route controller and movement tick must agree. Boarding and
 // actual equipment pages keep their independent modal guards.
 const pocketFootAllowed=()=>world63OwnerPlay&&pocketFootRoute($,waypoint)&&!streetTramRide&&canPlanAtFeet();
@@ -8541,12 +8549,14 @@ let autoNavTimer=null,lastAutoNavAdvance=null;
 // The background timer bypasses frame(), so it must independently keep the
 // same painted character/scene. It is never allowed to restore a stale view.
 function backgroundAutoNavSample(){
- const route=autoTrip??(waypoint?.transit?waypoint:null)??silverRide;
+ const direct=directNamedFootRoute();
+ const route=autoTrip??(waypoint?.transit?waypoint:null)??silverRide??direct;
  const scope=world63OwnerPlay?society?.visualReturnScope():'local';
  const ready=!!route&&mapEntryPainted&&!!world&&(!world63OwnerPlay||
   !!scope&&scope===visualScope&&society?.sessionRejected()===false&&
   society?.visualReturnPending()===false&&!visualReturn?.locked())&&
   (!ruralTerrain||indoor()||ruralRegionReady(x,y,{view:true}))&&
+  (!direct||society?.sceneClockReady?.()===true)&&
   (!!silverRide||!footRoutePaused());
  return {at:performance.now(),route,scope,ready};
 }
@@ -8555,10 +8565,20 @@ function advanceAutoNavByElapsed(elapsedSeconds){
  // Riding never integrates walking inputs. Reconcile once when visible,
  // before a connector can start or an arrival can clear the saved seat.
  if(silverRide){if(!document.hidden)updateSilverBus();return}
- for(const dt of integrateElapsedSteps(elapsedSeconds))update(dt);
- transitGuide?.tick({manual:false});
- updateAutoTrip();updateSilverBus();updateMetro2();
- if(coastService)updateCoastRide();
+ const direct=directNamedFootRoute();
+ // A frozen browser cannot establish road conditions for the entire gap.
+ // Keep the original bounded physics steps and resume the remaining route
+ // from the last verified feet instead of replaying minutes in one paint.
+ const budget=direct?Math.min(elapsedSeconds,NAMED_FOOT_CATCHUP_SECONDS):elapsedSeconds;
+ for(const dt of integrateElapsedSteps(budget)){
+  if(direct&&directNamedFootRoute()!==direct)break;
+  update(dt)
+ }
+ if(!direct){
+  transitGuide?.tick({manual:false});
+  updateAutoTrip();updateSilverBus();updateMetro2();
+  if(coastService)updateCoastRide()
+ }
  canvas.dataset.x=Math.round(x);canvas.dataset.y=Math.round(y);
 }
 function pumpAutoNavBackground(){
@@ -8577,8 +8597,10 @@ function syncAutoNavBackground(){
  // enumerate the bus again before an automatic or manual boarding.
  renderedBuses.clear();
  if(document.hidden&&autoNavKeepsMoving()){
-  lastAutoNavAdvance=backgroundAutoNavSample();
-  if(autoNavTimer==null)autoNavTimer=setInterval(pumpAutoNavBackground,120);
+  if(autoNavTimer==null){
+   lastAutoNavAdvance=backgroundAutoNavSample();
+   autoNavTimer=setInterval(pumpAutoNavBackground,120)
+  }else if(!lastAutoNavAdvance)lastAutoNavAdvance=backgroundAutoNavSample();
   return;
  }
  if(autoNavTimer!=null){clearInterval(autoNavTimer);autoNavTimer=null}
@@ -9956,24 +9978,98 @@ function tileDestinationEntries(tile){
    aliases:label.includes(' · ')?[label.split(' · ')[0]+p[2]]:[],
    point:()=>publicDoorPoint(destinationTile(i,j),key)}));
 }
+// Verify the exact already-migrated birth door against the current map
+// before using it as a public navigation target. A birth record is not a
+// title, tenancy, key, settlement or permission to enter a room.
+async function mappedBirthDoor(session,birth,current,loadSlots=()=>import('./city2d-rebuild-housing.js')){
+ if(!current()||!Number.isSafeInteger(birth.floor)||birth.floor<1||
+    birth.home!==(birth.room==null?birth.door:birth.door+'#'+birth.room))return null;
+ const pin=session.pin,map=session.map,district=map.view().districtFor(birth.door);
+ if(!district)return null;
+ try{
+  const [lot,{housingSlots}]=await Promise.all([session.destination(birth.door),loadSlots()]);
+  const now=map.pin();
+  if(!current()||now.revision!==pin.revision||now.manifestDigest!==pin.manifestDigest||now.minor!==pin.minor||
+     map.view().districtFor(birth.door)!==district||lot?.id!==birth.door||lot.district!==district||
+     lot.spec?.kind!=='housing'||lot.spec.use!=='residential'||!Array.isArray(lot.point)||lot.point.length!==2||
+     !lot.point.every(Number.isFinite)||birth.floor>lot.spec.levels)return null;
+  return housingSlots(lot.spec,birth.floor).some(s=>s.room===birth.room)?lot:null;
+ }catch{return null}
+}
+// The same server snapshot, role generation, and housing scope used for
+// residential access. A preview book.home is never production authority.
+function formalHomeDestinationRecord(){
+ if(!world63OwnerPlay||typeof visualScope!=='string'||!/^[a-f0-9]{64}$/.test(visualScope)||
+    society?.live()!==true||society.sessionRejected()!==false||
+    society.visualReturnScope()!==visualScope)return null;
+ const data=society.tradeSnapshot(),me=data?.me,right=verifiedHousing(data);
+ if(!me||data.visualReturnScope!==visualScope||me.deceased||me.lifeStatus==='deceased'||
+    !Number.isSafeInteger(data.tick)||!Number.isSafeInteger(right?.unit)||!wards[right.unit]||
+    (!me.homeTitle&&homeLeaseTiming(data)?.active!==true))return null;
+ const address=apartment(right.unit),level=right.floor??1;
+ if(!matchesHomeAddress(address,right,level))return null;
+ const room=right.room??null;
+ const stamp=JSON.stringify([visualScope,right.unit,address.id,right.city,level,right.home??null,room,right.until]);
+ return {address,level,room,stamp};
+}
+async function resolveOfficialResidenceDoor(session,binding,current,loadSlots=()=>import('./city2d-rebuild-housing.js')){
+ if(!current())return null;
+ const id=binding.address.id,pin=session.pin,map=session.map,district=map.view().districtFor(id);
+ if(!district)return null;
+ try{
+  const [lot,{housingSlots}]=await Promise.all([session.destination(id),loadSlots()]);
+  const now=map.pin();
+  if(!current()||now.revision!==pin.revision||now.manifestDigest!==pin.manifestDigest||now.minor!==pin.minor||
+     map.view().districtFor(id)!==district||lot?.id!==id||lot.district!==district||
+     lot.spec?.kind!=='housing'||lot.spec.use!=='residential'||!Array.isArray(lot.point)||lot.point.length!==2||
+     !lot.point.every(Number.isFinite)||binding.level>lot.spec.levels)return null;
+  // Legacy tenancy proves only a building, never an invented room number.
+  return housingSlots(lot.spec,binding.level).some(q=>binding.room===null||q.room===binding.room)?lot:null;
+ }catch{return null}
+}
+function officialResidenceLandmark(binding=formalHomeDestinationRecord()){
+ if(!binding||!rebuilt||!rebuilt.measuredKey('door:'+binding.address.id))return null;
+ const id=binding.address.id,lot=world.venues.get(id),session=rebuilt.session;
+ const current=()=>rebuilt?.session===session&&formalHomeDestinationRecord()?.stamp===binding.stamp;
+ const known=lot?.measured?.id===id&&[...residentialUnits(lot)].some(q=>q.floor===binding.level&&
+   (binding.room===null||q.room===binding.room&&q.home===id+'#'+binding.room));
+ return {key:'home:official',doorKey:'door:'+id,name:known?lot.name:'我的住所',
+  near:known?[...lot.measured.point]:null,detail:'我的正式住所 · 选择时核对楼栋入口',
+  aliases:['我的住所','我的家','家','回家'],measured:id,current,point:()=>null,
+  resolveMeasured:()=>resolveOfficialResidenceDoor(session,binding,current)};
+}
 // Birth registration is a personal landmark, never a tenancy or entry grant.
-function birthLandmark(){
+function birthLandmark(hasCurrentHome=false){
  if(!world63OwnerPlay||!visualScope||society?.sessionRejected()||society?.visualReturnScope()!==visualScope)return null;
  const me=society.tradeSnapshot()?.me,b=me?.birthHome;
+
  if(!b||!b.home||!b.door||!Number.isSafeInteger(b.x)||!Number.isSafeInteger(b.y))return null;
+ const scope=visualScope,{x:u,y:v,door,home,floor,room}=b;
+ const current=()=>{
+  if(society.sessionRejected()||scope!==visualScope||scope!==society.visualReturnScope())return false;
+  const latest=society.tradeSnapshot()?.me?.birthHome;
+  return latest?.home===home&&latest.door===door&&latest.room===room&&latest.floor===floor&&latest.x===u&&latest.y===v;
+ };
+ const aliases=['出生住宅','出生地','出生门牌',...(!book.home&&!hasCurrentHome?['回家','我的家']:[])];
+ // The authoritative old door may have moved kilometres away, or be in
+ // an unloaded district. Do not probe the old street coordinate or move
+ // the scene just to build a shortcut. Resolve the real door on selection.
+ if(rebuilt&&rebuilt.measuredKey('door:'+door)){
+  const birth={x:u,y:v,door,home,floor,room},lot=world.venues.get(door);
+  const known=lot?.measured?.id===door&&[...residentialUnits(lot)].some(q=>q.home===home&&q.floor===floor&&q.room===room);
+  return {key:'birth:entrance',doorKey:'door:'+door,name:known?lot.name:'出生住宅',
+   near:known?[...lot.measured.point]:null,detail:'我的出生住宅 · 选择时核对正式楼栋入口',aliases,
+   measured:door,current,point:()=>null,resolveMeasured:()=>mappedBirthDoor(rebuilt.session,birth,current)};
+ }
  // Registration stores a safe sidewalk spawn 24–40 units away.
  // Navigation must end at the actual interactable frontage.
  const tile=world.at(b.x,b.y),entry=tile?.stops?.[b.door];
  if(!Number.isFinite(entry?.[0])||!Number.isFinite(entry[1]))return null;
  const lot=tile.lots?.find(l=>l.plotId===b.door);
  if(!lot?.name||![...residentialUnits(lot)].some(u=>u.home===b.home&&u.floor===b.floor&&u.room===b.room))return null;
- const scope=visualScope,{x:u,y:v,door,home,floor,room}=b;
- return {key:'birth:entrance',doorKey:'door:'+door,name:lot.name,near:entry.slice(0,2),detail:'我的出生住宅 · 楼栋入口',
-  aliases:['出生住宅','出生地','出生门牌',...(!book.home?['回家','我的家']:[])],
+ return {key:'birth:entrance',doorKey:'door:'+door,name:lot.name,near:entry.slice(0,2),detail:'我的出生住宅 · 楼栋入口',aliases,
   point:()=>{
-   if(society.sessionRejected()||scope!==visualScope||scope!==society.visualReturnScope())return null;
-   const latest=society.tradeSnapshot()?.me?.birthHome;
-   if(latest?.home!==home||latest.door!==door||latest.room!==room||latest.floor!==floor||latest.x!==u||latest.y!==v)return null;
+   if(!current())return null;
    const block=world.at(u,v),front=block?.stops?.[door];
    if(!front||front[0]!==entry[0]||front[1]!==entry[1])return null;
    const fresh=block.lots?.find(l=>l.plotId===door);
@@ -10133,11 +10229,11 @@ const workplaceContinuity=communityContinuity({directory:workplaceCommunity,resu
  survey:{"profiles":[[180,496,-29,22],[190,496,-29,22],[170,496,-29,22],[180,680,-15,29],[190,680,-15,29],[170,680,-15,29],[650,496,-29,22],[650,680,-15,29],[630,680,-15,29],[640,680,-15,29]],"lots":{"road-962793970":[0,null,3],"road-969792530":[1,null,4],"road-894313166":[1,null,4],"road-894313142":[1,null,4],"road-903635414":[1,null,4],"road-910633958":[1,null,4],"road-1062684062":[1,null,4],"road-1057351822":[0,null,3],"road-1099351326":[2,2,5],"road-1094019086":[1,null,4],"road-1046367802":[0,null,3],"road-1041035586":[2,2,5],"road-129128702":[1,null,4],"road-123796486":[0,null,3],"road-161699386":[0,null,3],"road-156367146":[2,2,5],"road-224864574":[2,2,5],"road-219532358":[1,null,4],"road-279921518":[1,null,4],"road-274589302":[0,null,3],"road-290094878":[1,null,4],"road-284762662":[0,null,3],"road-337006822":[0,null,3],"road-331674606":[2,2,5],"road-644758842":[2,2,5],"road-639426626":[1,null,4],"road-551022554":[1,null,4],"road-545690338":[0,null,3],"road-573445714":[0,null,3],"road-568113498":[2,2,5],"road-746741486":[1,null,4],"road-741409270":[0,null,3],"road-722236010":[1,null,4],"road-716903794":[0,null,3],"road-569379426":[2,2,5],"road-564047210":[1,null,4],"road-485806682":[1,null,4],"road-480474466":[0,null,3],"road-491985070":[0,null,3],"road-486652854":[2,2,5],"road-693774070":[0,null,3],"road-688441854":[2,2,5],"road-661104130":[0,null,3],"road-655771914":[2,2,5],"road-997472890":[0,null,3],"road-992140674":[2,2,5],"road-924066290":[1,null,4],"road-918734074":[0,null,3],"road-915912146":[1,null,4],"road-910579930":[0,null,3],"road-1127950362":[2,2,5],"road-1122618146":[1,null,4],"road-1123859318":[1,null,4],"road-1118527102":[0,null,3],"road-1421480178":[2,2,5],"road-1416147962":[1,null,4],"road-1297168430":[1,null,4],"road-1291836214":[0,null,3],"road-1276765406":[1,null,4],"road-1271433190":[0,null,3],"road-1407241282":[0,null,3],"road-1401909066":[2,2,5],"road-1582530426":[2,2,5],"road-1577198210":[1,null,4],"road-1551947330":[1,null,4],"road-1546615114":[0,null,3],"road-626476810":[0,null,3],"road-621144594":[2,2,5],"road-569398386":[2,2,5],"road-564066170":[1,null,4],"road-528670118":[1,null,4],"road-523337902":[0,null,3],"road-763034838":[2,2,5],"road-757702622":[1,null,4],"road-1050422266":[0,null,3],"road-1045090050":[2,2,5],"road-950521094":[1,null,4],"road-945188878":[0,null,3],"road-972944762":[1,null,4],"road-967612546":[0,null,3],"road-1172734346":[1,null,4],"road-1167402130":[0,null,3],"road-1150314122":[1,null,4],"road-1144981906":[0,null,3],"road-1484612814":[2,2,5],"road-1479280598":[1,null,4],"road-1335805994":[1,null,4],"road-1330473778":[0,null,3],"road-1348062590":[1,null,4],"road-1342730374":[0,null,3],"road-1598762198":[1,null,4],"road-1593429982":[0,null,3],"road-1533595662":[2,2,5],"road-1528263446":[1,null,4],"road-363474294":[2,2,5],"road-358142078":[1,null,4],"road-312574258":[0,null,3],"road-307242042":[2,2,5],"road-479696422":[0,null,3],"road-474364206":[2,2,5],"road-359386774":[0,null,3],"road-354054558":[2,2,5],"road-214678798":[0,null,3],"road-209346582":[2,2,5],"road-265708714":[0,null,3],"road-260376498":[2,2,5],"road-241207518":[2,2,5],"road-235875302":[1,null,4],"road-231055634":[1,null,4],"road-225723418":[0,null,3],"road-279967914":[2,2,5],"road-274635698":[1,null,4],"road-388020546":[2,2,5],"road-382688330":[1,null,4],"road-383928494":[1,null,4],"road-378596278":[0,null,3],"road-1337873622":[2,2,5],"road-1332541406":[1,null,4],"road-1305208214":[1,null,4],"road-1299875998":[0,null,3],"road-1235982014":[1,null,4],"road-1230649798":[0,null,3],"road-1439775466":[0,null,3],"road-1434443250":[2,2,5],"road-1401025474":[0,null,3],"road-1395693258":[2,2,5],"road-962793971":[6,null,7],"road-1057351823":[6,null,7],"road-1046367803":[6,null,7],"road-123796487":[6,null,7],"road-161699387":[6,null,7],"road-274589303":[6,null,7],"road-284762663":[6,null,7],"road-337006823":[6,null,7],"road-545690339":[6,null,7],"road-573445715":[6,null,7],"road-741409271":[6,null,7],"road-716903795":[6,null,7],"road-480474467":[6,null,7],"road-491985071":[6,null,7],"road-693774071":[6,null,7],"road-661104131":[6,null,7],"road-997472891":[6,null,7],"road-918734075":[6,null,7],"road-910579931":[6,null,7],"road-1118527103":[6,null,7],"road-1291836215":[6,null,7],"road-1271433191":[6,null,7],"road-1407241283":[6,null,7],"road-1546615115":[6,null,7],"road-626476811":[6,null,7],"road-523337903":[6,null,7],"road-1050422267":[6,null,7],"road-945188879":[6,null,7],"road-967612547":[6,null,7],"road-1167402131":[6,null,7],"road-1144981907":[6,null,7],"road-1330473779":[6,null,7],"road-1342730375":[6,null,7],"road-1593429983":[6,null,7],"road-312574259":[6,null,7],"road-479696423":[6,null,7],"road-359386775":[6,null,7],"road-214678799":[6,null,7],"road-265708715":[6,null,7],"road-225723419":[6,null,7],"road-378596279":[6,null,7],"road-1299875999":[6,null,7],"road-1230649799":[6,null,7],"road-1439775467":[6,null,7],"road-1401025475":[6,null,7],"road-969792531":[null,null,8],"road-894313167":[null,null,8],"road-894313143":[null,null,8],"road-903635415":[null,null,8],"road-910633959":[null,null,8],"road-1062684063":[null,null,8],"road-1099351327":[null,null,9],"road-1094019087":[null,null,8],"road-1041035587":[null,null,9],"road-129128703":[null,null,8],"road-156367147":[null,null,9],"road-224864575":[null,null,9],"road-219532359":[null,null,8],"road-279921519":[null,null,8],"road-290094879":[null,null,8],"road-331674607":[null,null,9],"road-644758843":[null,null,9],"road-639426627":[null,null,8],"road-551022555":[null,null,8],"road-568113499":[null,null,9],"road-746741487":[null,null,8],"road-722236011":[null,null,8],"road-569379427":[null,null,9],"road-564047211":[null,null,8],"road-485806683":[null,null,8],"road-486652855":[null,null,9],"road-688441855":[null,null,9],"road-655771915":[null,null,9],"road-992140675":[null,null,9],"road-924066291":[null,null,8],"road-915912147":[null,null,8],"road-1127950363":[null,null,9],"road-1122618147":[null,null,8],"road-1123859319":[null,null,8],"road-1421480179":[null,null,9],"road-1416147963":[null,null,8],"road-1297168431":[null,null,8],"road-1276765407":[null,null,8],"road-1401909067":[null,null,9],"road-1582530427":[null,null,9],"road-1577198211":[null,null,8],"road-1551947331":[null,null,8],"road-621144595":[null,null,9],"road-569398387":[null,null,9],"road-564066171":[null,null,8],"road-528670119":[null,null,8],"road-763034839":[null,null,9],"road-757702623":[null,null,8],"road-1045090051":[null,null,9],"road-950521095":[null,null,8],"road-972944763":[null,null,8],"road-1172734347":[null,null,8],"road-1150314123":[null,null,8],"road-1484612815":[null,null,9],"road-1479280599":[null,null,8],"road-1335805995":[null,null,8],"road-1348062591":[null,null,8],"road-1598762199":[null,null,8],"road-1533595663":[null,null,9],"road-1528263447":[null,null,8],"road-363474295":[null,null,9],"road-358142079":[null,null,8],"road-307242043":[null,null,9],"road-474364207":[null,null,9],"road-354054559":[null,null,9],"road-209346583":[null,null,9],"road-260376499":[null,null,9],"road-241207519":[null,null,9],"road-235875303":[null,null,8],"road-231055635":[null,null,8],"road-279967915":[null,null,9],"road-274635699":[null,null,8],"road-388020547":[null,null,9],"road-382688331":[null,null,8],"road-383928495":[null,null,8],"road-1337873623":[null,null,9],"road-1332541407":[null,null,8],"road-1305208215":[null,null,8],"road-1235982015":[null,null,8],"road-1434443251":[null,null,9],"road-1395693259":[null,null,9]}},byDoor,builds,width,originY,workplaceDoorApproach,
  getMap:()=>world,getRecords:()=>development,
  active:()=>world63OwnerPlay&&national&&society?.live()===true&&!society.sessionRejected()});
-function destinationEntriesStamp(operating){
+function destinationEntriesStamp(operating,home){
  const birth=society?.tradeSnapshot()?.me?.birthHome;
  const firms=society?.tradeSnapshot()?.firms??[];
  return [
-  book.home?.id??'',book.home?.x??'',book.home?.y??'',
+  book.home?.id??'',book.home?.x??'',book.home?.y??'',home?.stamp??'',
   visualScope??'',birth?.home??'',birth?.x??'',birth?.y??'',birth?.room??'',birth?.floor??'',birth?.door??'',
   firms.map(firm=>firm.name+':'+(firm.sites||[]).join(',')).join('|'),
   workplaceCommunity.stamp(),
@@ -10150,7 +10246,7 @@ function destinationEntriesStamp(operating){
 function destinationEntries(){
  // Validation can finish without changing the regional lookup status.
  const operating=availableBusServices().map(numberedService);
- const stamp=destinationEntriesStamp(operating);
+ const home=formalHomeDestinationRecord(),stamp=destinationEntriesStamp(operating,home);
  if(destinationEntryCache&&destinationEntryCacheKey===stamp)return destinationEntryCache;
  const rows=[];
  const place=(q,detail,aliases=[],kind='site')=>{
@@ -10175,11 +10271,12 @@ function destinationEntries(){
  // canonical place name. This includes the original in-world bank.
  for(const s of southFronts)door(s.plotId,s.name,street[s.plotId],cityNames[s.city]+' · 银杏路',[street[s.plotId]?.[2]]);
  door('shop','喜乐超市',street.shop,'喜乐城 · 银杏路',['超市']);
- const landmark=birthLandmark();
+ const residence=officialResidenceLandmark(home),landmark=birthLandmark(!!home);
+ if(residence)rows.push(residence);
  if(landmark)rows.push(landmark);
- if(book.home)rows.push({key:'home:registered',name:book.home.name,near:[book.home.x,book.home.y],
+ if(book.home&&!world63OwnerPlay)rows.push({key:'home:registered',name:book.home.name,near:[book.home.x,book.home.y],
   detail:'我的住所',aliases:['家','回家'],point:()=>[book.home?.x,book.home?.y]});
- else if(!landmark)door('home','家门口',street.home,'喜乐城 · 银杏路',['家']);
+ else if(!landmark&&!home)door('home','家门口',street.home,'喜乐城 · 银杏路',['家']);
  const descriptors=[...landmarks,...schools];
  for(const q of descriptors)rows.push({key:'door:'+q.id,name:q.name,near:[q.i*width+420,originY(q.j)+360],
   detail:cityNames[q.city]||'喜乐城 · 联邦大道',
@@ -10257,7 +10354,8 @@ function distinguishMapDoors(rows,at){
  // Materializing the birth block also adds the same public map door.
  // Retain its verified personal action, without hiding namesakes.
  const birth=rows.find(q=>q.key==='birth:entrance');
- if(birth?.doorKey)rows=rows.filter(q=>q.key!==birth.doorKey);
+ const exactNear=q=>Array.isArray(q?.near)&&Number.isFinite(q.near[0])&&Number.isFinite(q.near[1]);
+ if(birth?.doorKey&&exactNear(birth))rows=rows.filter(q=>q.key!==birth.doorKey);
  if(!at)return rows;
  const names=new Set(),repeated=new Set();
  for(const q of rows){
@@ -10268,6 +10366,7 @@ function distinguishMapDoors(rows,at){
   // Only exact street points carry the original frontage label.
   // Tile centres used to rank distant areas are not door coordinates.
   if(q!==birth&&(!repeated.has(q.name)||!q.key.startsWith('door:')||!q.near?.[2]))return q;
+  if(!exactNear(q))return q;
   const dx=q.near[0]-at[0],dy=q.near[1]-at[1];
   const distance=destinationDistanceLabel(metresFor(Math.hypot(dx,dy)));
   if(!distance)return q;
@@ -10408,12 +10507,19 @@ function installDestinationSearch(){
   if(blockIndoorFinderRoute())return;
   if(rebuilt&&entry.measured){
    const request=serial,mode=formalFinderMode($);
-   const current=()=>$('travel').open&&request===serial&&formalFinderMode($)===mode;
-   if(!mode||!allowedFormalFinderRoad())return;
+   const current=()=>$('travel').open&&request===serial&&formalFinderMode($)===mode&&(!entry.current||entry.current());
+   if(!mode||!allowedFormalFinderRoad()||!current())return;
    count.textContent='正在核对入口、街道和班次…';
-   void rebuilt.navigate(entry.measured,mode,current).then(ok=>{
+   const navigate=()=>rebuilt.navigate(entry.measured,mode,current).then(ok=>{
     if(!ok&&current())count.textContent='未找到可以走通的行程。可改选方向指引，或先前往附近公交站。';
    });
+   if(entry.resolveMeasured){
+    void entry.resolveMeasured().then(lot=>{
+     if(!current())return;
+     if(!lot){count.textContent=entry.key==='home:official'?'尚未核对正式住所的原门牌或房号，请稍后重试。':'尚未核对出生住宅的原门牌及房号，请稍后重试。';return}
+     return navigate();
+    }).catch(()=>{if(current())count.textContent=entry.key==='home:official'?'正式住所入口暂时无法核对。':'出生住宅入口暂时无法核对。'});
+   }else void navigate();
    return;
   }
   if(entry.ruralVisitPhysical&&deferRuralRoute(entry.name,entry.near[0],entry.near[1],()=>{
@@ -10965,9 +11071,15 @@ function openDestinationFinder(shortcut=null,doorSearch=''){
    const saved=document.createElement('details'),savedLabel=document.createElement('summary');
    saved.id='destinationSaved';
    savedLabel.textContent='家与喜乐城常用地点';saved.append(savedLabel);
-   const birthEntry=birthLandmark();
-   if(birthEntry)saved.append(button('出生住宅 · '+birthEntry.name,()=>selectFormalDestination(birthEntry.name,birthEntry.point())));
-   if(book.home){
+   const home=formalHomeDestinationRecord(),residence=officialResidenceLandmark(home),birthEntry=birthLandmark(!!home);
+   if(residence)saved.append(button(residence.name==='我的住所'?'我的住所':('我的住所 · '+residence.name),()=>{
+    if(residence.current())resetDestinationSearch('我的住所');else $('tripIntro').textContent='原住房权利已变化，请重新核对。';
+   }));
+   if(birthEntry)saved.append(button(birthEntry.measured&&birthEntry.name==='出生住宅'?'出生住宅':('出生住宅 · '+birthEntry.name),()=>{
+    if(birthEntry.measured){if(birthEntry.current())resetDestinationSearch('出生住宅');return}
+    selectFormalDestination(birthEntry.name,birthEntry.point());
+   }));
+   if(book.home&&!world63OwnerPlay){
     const choice=button('我的住所 · '+book.home.name,()=>{
      if(rebuilt&&book.home.door&&rebuilt.measuredKey('door:'+book.home.door)){resetDestinationSearch(book.home.door);return}
      const current=resolveMapAccess(book.home.name,[book.home.x,book.home.y]);
@@ -10977,7 +11089,7 @@ function openDestinationFinder(shortcut=null,doorSearch=''){
     saved.append(choice)
    }
    for(const id of new Set([...Object.keys(oldStreet),...favorites])){
-    if((book.home||birthEntry)&&id==='home')continue;
+    if((book.home||birthEntry||home)&&id==='home')continue;
     if(rebuilt?.measuredKey('door:'+id)){
      const label=oldStreet[id]?.[2]||locNames[id]||id;
      saved.append(button(label,()=>resetDestinationSearch(id)));continue;
