@@ -14,7 +14,7 @@ const originalPhone=take(mapSource,"$('streetPhone').onclick=async()=>{","const 
 const fixedPhone=originalPhone.replace('clearInput();stop();','clearInput();');
 function phoneFixture(handler,{readOnly=false,scoped=false}={}){
  return new Function('readOnly','scoped',`
-  const world63ReadOnly=readOnly,world63ScopedPlay=scoped;
+  const world63ReadOnly=readOnly,world63ScopedPlay=scoped,world63OwnerPlay=false;
   const oldPath=[[10,20]], nodes={streetPhone:{},streetPhoneFrame:{},streetPhoneDialog:{open:false,showModal(){this.open=true;}}};
   let path=oldPath,nav='station',held=true,rural=0,resolve,reject;
   const $=id=>nodes[id],clearInput=()=>{held=false;},stop=()=>{rural++;path=[];nav='';};
