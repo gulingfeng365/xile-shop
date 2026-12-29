@@ -9,8 +9,8 @@ import {walkLine,lane,streetX,streetY} from '../../../site/city2d-rebuild-block.
 import {isRetailStore} from '../../../site/city2d-rebuild-services.js';
 import {routeMetres} from '../../../site/city2d-map-contract.js';
 import {hydrography,verifyWalkLimit} from './settlement-audit.mjs';
-import {walkBounds} from './station-roads-groups.mjs';
-import {roadSurvey,roadAddition,withStationRoads} from './station-roads-land.mjs';
+import {walkBounds,distinctPlatforms} from './station-roads-groups.mjs';
+import {roadSurvey,roadAddition,sweptTurns,withStationRoads} from './station-roads-land.mjs';
 import {roadSearch} from './station-roads-search.mjs';
 
 export {stationRoadUnion,withStationRoads} from './station-roads-land.mjs';
@@ -25,12 +25,12 @@ function prepare(input){
   if(input.line){
     const id=typeof input.line==='string'?input.line:input.line.id;
     const line=shard.metro?.lines?.find(l=>l.id===id);
-    if(!line?.id.startsWith('xlr-')||line.stations.length!==2||!(line.lengthM<1000)||
+    if(!line?.id.startsWith('xlr-')||!distinctPlatforms(line)||!(line.lengthM>0&&line.lengthM<1000)||
       !shard.metro.regional.some(r=>r.line===id&&['local','rural'].includes(r.kind)))return null;
   }
   function actual(lot){
-    const p=lot&&view.locate(lot.id);
-    return p?.district===shard.district&&same(lot.point,p.point)?p:null;
+    const p=typeof lot?.id==='string'&&view.locate(lot.id);
+    return p?.district===shard.district&&lot.district===p.district&&same(lot.point,p.point)?p:null;
   }
   const occupants=homes.map(actual);
   if(!occupants.every(h=>h?.spec.kind==='housing'))return null;
@@ -52,8 +52,8 @@ function validRoad(ground,link){
     return false;
   // Each lane must be clear at car width and have a through leg or turn.
   // Test both continuous pavements including their kerb-to-kerb endpoints.
-  for(const l of segment.lanes)if(l.width!==lane||!ground.clear(...l.points,metre)||
-    !segment.turns.some(t=>t.direction===l.direction))return false;
+  for(const l of segment.lanes)if(l.width!==lane||!ground.clear(...l.points,metre))return false;
+  if(!sweptTurns(ground,link.edge))return false;
   for(const side of [-1,1]){
     const a=[streetX(i)+walkLine*(k?side:1),streetY(j)+walkLine*(k?1:side)];
     const b=[streetX(i+1-k)+walkLine*(k?side:-1),streetY(j+k)+walkLine*(k?-1:side)];
@@ -62,15 +62,20 @@ function validRoad(ground,link){
   return true;
 }
 
-function measured(ground,native,from,to){
+export function measureRoadWalk(ground,native,from,to,water){
   const route=ground.walk(from,to,{limit:12000});
   if(!route||route.distanceM>limit||route.distanceM!==routeMetres(route.points)||
     !same(route.points[0],from)||!same(route.points.at(-1),to))return null;
   for(let i=1;i<route.points.length;i++){
     const a=route.points[i-1],b=route.points[i];
     if(!ground.clear(a,b)||!native.clear(a,b)||!native.clear(b,a))return null;
-    if(water(a,b)&&!ground.bridgeDeck(Math.floor((a[0]+b[0])/1680),streetRow((a[1]+b[1])/2),a,b))
-      return null;
+    if(water(a,b)){
+      const i=Math.floor((a[0]+b[0])/1680),j=streetRow((a[1]+b[1])/2);
+      if(!ground.bridgeDeck(i,j,a,b)){
+        const {tile}=ground.lookup(i,j);
+        if(!tile?.avenue?.bridge&&!tile?.network?.bridge)return null;
+      }
+    }
   }
   return route.distanceM;
 }
@@ -85,7 +90,8 @@ function inspect(ctx,shop,links){
     return {missing:new Set([...checked.unresolved,...checked.over].map(q=>q[0]))};
   const native=streetGround(next,ctx.original),walks=[];
   for(const home of ctx.homes){
-    const outM=measured(ground,native,home.point,shop.point),backM=measured(ground,native,shop.point,home.point);
+    const outM=measureRoadWalk(ground,native,home.point,shop.point,water);
+    const backM=measureRoadWalk(ground,native,shop.point,home.point,water);
     if(outM===null||backM===null)return {};
     walks.push({home:home.id,outM,backM});
   }
@@ -136,6 +142,7 @@ export function stationRoads(input){
 // grant access and cannot replace the caller's authorized catchment.
 export function auditStationRoads(input,result){
   if(!Array.isArray(result?.roads)||result.line&&(input.line?.id??input.line)!==result.line)return false;
+  if(result.homes&&!same(result.homes,input.homes?.map(h=>h?.id)))return false;
   const ctx=prepare(input);
   const shop=ctx?.shops.get(result.shop);
   if(!shop||result.roads.length>ctx.maxRoads)return false;

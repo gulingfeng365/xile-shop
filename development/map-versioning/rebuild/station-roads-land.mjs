@@ -6,7 +6,7 @@ import {isDeepStrictEqual as same} from 'node:util';
 import {onRoad} from '../../../site/city2d-streets.js';
 import {metre,pixelsPerKm,blockKey,streetTop,across,deep} from '../../../site/city2d-grid.js';
 import {streetX,streetY,streetRect,verge,lane} from '../../../site/city2d-rebuild-block.js';
-import {streetId} from '../../../site/city2d-rebuild-streets.js';
+import {streetId,createStreetNetwork} from '../../../site/city2d-rebuild-streets.js';
 import {siteConstraints,surface,touches} from './land.mjs';
 
 const world=file=>JSON.parse(readFileSync(new URL('../../../design/world/'+file,import.meta.url)));
@@ -57,6 +57,27 @@ function bareCrossroads(t,i,j){
     for(let v=t.y;v<streetTop(j+1);v+=metre)if(!onRoad(t,x+n,v))return false;
   }
   return true;
+}
+
+// A normal shortest drive can bypass the new street entirely. Isolate
+// each permitted pair so the actual car must sweep that turn at its
+// posted radius, against the same ground and all surrounding obstacles.
+const arms=[[1,0],[0,1],[-1,0],[0,-1]];
+export function sweptTurns(ground,edge){
+  const segment=ground.segment(...edge);
+  if(!segment?.connector||new Set(segment.turns.map(t=>t.direction)).size!==2)return 0;
+  const [a,b]=ends(edge);
+  for(const turn of segment.turns){
+    const forward=turn.direction==='forward',[u,v]=forward?b:a;
+    const dir=arms.find(([x,y])=>streetId(u+Math.min(0,x),v+Math.min(0,y),Math.abs(y))===turn.to);
+    if(!dir)return 0;
+    const [dx,dy]=dir,allowed=new Set([segment.id,turn.to]);
+    const isolated=createStreetNetwork({at:()=>null,around:()=>[],groundClear:ground.clear,
+      external:(i,j,k)=>allowed.has(streetId(i,j,k))});
+    const path=isolated.drive(forward?a:b,[u+dx,v+dy]);
+    if(!path||!same(path.streets,[segment.id,turn.to]))return 0;
+  }
+  return segment.turns.length;
 }
 
 export function roadSurvey({shard,view,boundary,constraints,original}){
