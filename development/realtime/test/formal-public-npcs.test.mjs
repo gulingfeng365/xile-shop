@@ -58,7 +58,9 @@ function fixture(indoor=false){
   return {...base,grant:g,subject:{kind:'player',uid:'viewer-row',cid:'viewer-cid',generation:1,viewerHandle:g.handle,viewerAlias:g.alias,owner:g.owner},head,receipt:staleViewer?{...receipt,kind:'approved-test-anchor'}:receipt,roomProof:p}
  };
  let observedRequest;
- const key=n=>JSON.stringify([n.head.subject_key,n.head.cid,n.head.generation,n.head.seq,n.head.last_request]);
+ const key=n=>JSON.stringify([n.head.subject_key,n.head.cid,n.head.generation,n.head.seq,n.head.last_request,
+  n.identity.source,n.identity.lifeState,n.identity.actualMotionGrant===true,n.roomProof.kind,n.roomProof.room,n.roomProof.venue??null,
+  n.roomProof.floor??null,n.roomProof.position,n.roomProof.interiorReceiptId??null,n.roomProof.expiresRealMs]);
  const api=createFormalPublicNpcView({bounds,enabled:()=>enabled,secret:new Uint8Array(32).fill(42),now:()=>wall,
   geometry:(p,s)=>p.kind==='public-street'?legal(p.position):indoor&&p.venue==='public-shop'&&p.position.every(x=>x>=16&&x<=540),
   readViewer:async()=>viewer(),
