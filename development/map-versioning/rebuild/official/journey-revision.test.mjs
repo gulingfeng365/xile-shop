@@ -8,6 +8,7 @@ import {createHash} from 'node:crypto';
 import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {openMapSnapshot} from '../../../../site/city2d-map-reader.js';
+import {routeMetres} from '../../../../site/city2d-map-contract.js';
 import {createOwnerScene} from '../owner-scene.mjs';
 import {liveActor} from './actor.mjs';
 import {database} from './isolated.mjs';
@@ -634,8 +635,80 @@ if(process.env.JOURNEY_CHILD||process.env.JOURNEY_CHILD_PIN)
   assert.equal(ids.size,0);
   assert.equal(bridges.size,0);
   assert.equal(retired.size,0);
+  assert.equal(urban.size,0);
 
   t.diagnostic(JSON.stringify(summary));
+ });
+
+if(process.env.JOURNEY_CHILD||process.env.JOURNEY_CHILD_PIN)
+ test('a retained street entrance opens a reviewed detour with one commit and reloads every bend',async t=>{
+  const child=await snapshot(process.env.JOURNEY_CHILD,process.env.JOURNEY_CHILD_PIN);
+  assert.deepEqual(child.manifest.stationReview.parent,pinned.pin);
+  let match;
+  for(const row of child.manifest.districts){
+   if(row.digest===pinned.ref(row.id).digest||!row.lines.some(id=>id.startsWith('xlr-')))continue;
+   const area=await child.district(row.id);
+   for(const line of area.metro.lines){
+    if(!line.id.startsWith('xlr-'))continue;
+    for(const s of line.stations){
+     const link=s.transfers?.find(q=>q.via?.length&&!q.lineId.startsWith('xlt-'));
+     if(!link)continue;
+     const old=await pinned.district(row.id);
+     const gate=old.metro?.lines.flatMap(q=>q.stations).find(q=>q.id===s.id);
+     if(!gate)continue;
+     const target=area.metro.lines.find(l=>l.id===link.lineId).stations.find(q=>q.id===link.stationId);
+     match={line,s,link,gate,target};
+     break;
+    }
+    if(match)break;
+   }
+   if(match)break;
+  }
+  if(!match)return t.skip('this pair of pins has no measured bend at a retained regional gate');
+  const {line,s,link,gate,target}=match;
+  assert.deepEqual(gate.point,s.point);
+  const w=setup(t,gate,child),before=await w.old('pose');
+  assert.deepEqual(before.pose.point,gate.point);
+  const preserved=w.row(parent),initial=await w.next('pose');
+  assert.deepEqual(initial.pose.point,gate.point);
+  const enter=await w.next('metro',{id:'enter',seq:initial.journey.seq,lineId:line.id,stationId:s.id});
+  assert(enter.ok,enter.reason);
+  w.advance(enter.pose.proof.readyMs);
+  const request={id:'transfer:'+link.lineId+':'+link.stationId,seq:enter.seq};
+  const start=await w.next('metro',request);
+  assert(start.ok,start.reason);
+  const active=w.row(child),proof=start.pose.proof;
+  assert.equal((await w.next('metro',request)).reason,'out-of-date');
+  assert.equal((await w.next('metro',{...request,seq:start.seq,via:[]})).reason,'invalid-request');
+  const first=s.access.findIndex(([x,y])=>x===s.shaft[0]&&y===s.shaft[1]);
+  assert(first>=0);
+  const walk=(a,b)=>Math.ceil(routeMetres([a,b])/1.4*1000);
+  const lift=dz=>4000+Math.ceil(dz/2*1000);
+  let at=proof.startedMs+(s.galleryDepthM?lift(s.depthM-s.galleryDepthM)+lift(s.galleryDepthM-12):lift(s.depthM-12));
+  for(let i=first+1;i<s.access.length;i++)at+=walk(s.access[i-1],s.access[i]);
+  let p=s.shaft;
+  for(const turn of link.via){
+   at+=walk(p,turn);p=turn;w.advance(at);
+   const {journey,pose}=await w.next('pose');
+   assert.deepEqual(pose.point,gate.point);
+   assert.equal(journey.pose.stage,'transfer');
+   assert.equal(journey.pose.depthM,12);
+   assert.deepEqual(journey.pose.point,turn);
+   assert.equal(journey.pose.remainingMs,proof.readyMs-at);
+   assert.deepEqual(w.row(child),active);
+  }
+  w.advance(proof.readyMs);
+  const arrived=await w.next('metro');
+  assert.equal(arrived.pose.stage,'platform');
+  assert.deepEqual(arrived.pose.point,target.platform);
+  const out=await w.next('metro',{id:'exit',seq:start.seq});
+  assert(out.ok,out.reason);
+  w.advance(out.pose.proof.readyMs);
+  assert((await w.next('metro',{id:'ack',seq:out.seq})).settled);
+  assert.deepEqual((await w.next('pose')).pose.point,target.point);
+  assert.deepEqual(w.row(parent),preserved);
+  assert.deepEqual((await w.old('pose')).pose,before.pose);
+  t.diagnostic(JSON.stringify({line:line.id,station:s.id,to:target.id,turns:link.via.length}));
  });
 
 
