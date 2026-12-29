@@ -29,5 +29,20 @@
   },
   "actualAdvancedPointerVerified": true,
   "actualAdvancedSeal": "3d0c472f6c42fd2a69e8eb0d84c16bb26fc8b8ae0d651cf00264f69805aa2820",
-  "actualAdvancedReport": "9912ee6c982c1a6e065117d303d3d5dcf1018df94de57d31d8103cfa2d3bda2f"
+  "actualAdvancedReport": "9912ee6c982c1a6e065117d303d3d5dcf1018df94de57d31d8103cfa2d3bda2f",
+  "workerd": {
+    "actualPackedOwner": true,
+    "actualCore": true,
+    "actualNamedRPC": true,
+    "originalDay1Seal": "8a69ac003878232aa9f9386f5a3b501233d09073060150865f0401bf22c582d4",
+    "actualLaterSealedDay": 2,
+    "scenarioVehicles": 7475851,
+    "scenarioCarLegs": 607396,
+    "existingTrendRetained": true,
+    "existingFrameRetained": true,
+    "staleAndTamperRejected": true,
+    "wallMs": 56,
+    "isolatedFormalRowsUnchanged": true,
+    "archiveObjectsUnchanged": true
+  }
 }
