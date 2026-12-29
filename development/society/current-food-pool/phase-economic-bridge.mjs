@@ -69,3 +69,26 @@ export async function createSealedPhaseEconomicBridge({openingManifest,readPhase
  }
  return Object.freeze({window,district,confirmEconomicStage,initialPrevious});
 }
+
+// Adapter consumed only by the independent compact economic archive. The
+// exact immutable authorized phase reference is chosen by a private coordinator,
+// never a public request/estimated current head. Previous economic head stores
+// phase proof in its same immutable compact envelope and CAS.
+export function createPhaseBoundPublication({bridge,approvedRef}={},authority){
+ check(authority===phaseEconomicBridgeAuthority&&typeof bridge?.window==='function'&&typeof bridge?.district==='function'&&typeof bridge?.confirmEconomicStage==='function'&&N(approvedRef?.sequence)&&N(approvedRef?.target)&&H(approvedRef?.digest),'private phase publication');
+ const ref=Object.freeze({...approvedRef});let cached=null;
+ async function prepare({priorHead,district,through}){
+  check(through===ref.target,'bound economic window target');
+  const p=priorHead?.phaseProof;
+  if(priorHead)check(p?.modelOnly===true&&p.formalWrites===0&&p.phaseCountsVerified===true&&p.economicStateDigest===priorHead.stateDigest&&p.through===priorHead.through&&H(p.phaseDigest)&&N(p.phaseSequence),'previous economic phase proof');
+  const previous=p?{phaseSequence:p.phaseSequence,phaseDigest:p.phaseDigest,through:p.through}:bridge.initialPrevious();
+  const k=JSON.stringify(previous);
+  if(!cached||cached.key!==k)cached={key:k,window:await bridge.window({...ref,previous})};
+  return bridge.district(cached.window,district);
+ }
+ async function confirm({ticket,receipt,checkpoint}){return bridge.confirmEconomicStage({ticket,receipt,checkpoint})}
+ async function replayAllowed({head,district,through}){
+  const p=head?.phaseProof;return through===ref.target&&head?.district===district&&head.through===through&&p?.through===through&&p.phaseDigest===ref.digest&&p.phaseSequence===ref.sequence&&p.modelOnly===true&&p.formalWrites===0&&p.authorizesPay===false&&p.phaseCountsVerified===true&&p.economicStateDigest===head.stateDigest&&H(head.phaseEnvelopeSha);
+ }
+ return Object.freeze({prepare,confirm,replayAllowed});
+}
