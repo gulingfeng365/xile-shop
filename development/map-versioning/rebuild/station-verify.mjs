@@ -3,6 +3,9 @@
 // against their immutable, ordered survey. Recomputing that greedy survey
 // after a removal could silently move a retained platform.
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {applyNetwork} from './rail-network.mjs';
+import {rules} from './through-plan.mjs';
 import {originalStations} from './station-baseline.mjs';
 import {hash} from './artifact.mjs';
 import {parentPin,physicalNetwork,classify,demandIndex} from './station-scan.mjs';
@@ -58,7 +61,17 @@ export function stationVerifier(artifact){
   if(!base)return null;
   const {original,retired}=base,{stationReview:review}=artifact.manifest;
   const {decisions,scanDigest}=review;
-  assert.equal(review.planDigest,hash({parent:parentPin,policy,scanDigest,decisions}),'station ledger mismatch');
+  const plan={parent:parentPin,policy,scanDigest,decisions};
+  let demand;
+  if(review.through){
+    assert.deepEqual(review.extensionRules,rules);
+    const {extensionRules,through,crossTown,demandHash,linkDigest}=review;
+    Object.assign(plan,{extensionRules,through,crossTown,demandHash,linkDigest});
+    demand=JSON.parse(readFileSync(new URL('./review/stations/demand.json',import.meta.url)));
+    assert.deepEqual(demand.parent,parentPin);
+    assert.equal(hash(demand),demandHash,'invalid prior public demand');
+  }
+  assert.equal(review.planDigest,hash(plan),'station ledger mismatch');
   assert.equal(retired.size,decisions.length);
   assert.deepEqual(new Set(decisions.map(d=>d.line)),retired);
   const event=mapUpdate(parentPin,artifact.pin,review.changes);
@@ -68,27 +81,37 @@ export function stationVerifier(artifact){
   const groups=Map.groupBy(decisions,q=>q.district);
   const places=demandIndex(),world=retainedWorld(original),water=hydrography();
   const network=physicalNetwork(original.manifest.districts.flatMap(r=>original.district(r.id).metro.lines));
-  const changes=[],addedRoads=[],addedBridges=[],addedPassages=[];
+  const changes=[],railChanges=[],links=[],addedRoads=[],addedBridges=[],addedPassages=[];
   function district(shard,ref,boundary,constraints){
     const id=ref.id,edits=groups.get(id);
-    if(!edits)return null;
+    if(!edits&&!demand)return null;
     const prior=base.before(shard),old=original.manifest.districts.find(q=>q.id===id);
-    const {users,items}=inventory(prior,edits,network,places);
     const ctx={boundary,constraints,original:world,water};
-    const rebuilt=rebuildDistrict(prior,old,items,users,ctx);
+    let rebuilt={shard:prior,summary:old.summary,passages:[]},computed={};
+    if(edits){
+      const {users,items}=inventory(prior,edits,network,places);
+      rebuilt=rebuildDistrict(prior,old,items,users,ctx);
+      certifyDecision(prior,shard,items,users,ctx,{runHost:false,cache:true});
+      changes.push(...rebuilt.changes);
+      addedRoads.push(...rebuilt.addition.roads.map(edge=>[id,...edge]));
+      addedBridges.push(...rebuilt.addition.bridges.map(b=>[id,...b.edge]));
+      addedPassages.push(...rebuilt.passages.map(p=>p.id));
+      groups.delete(id);
+    }
+    const passages=rebuilt.passages;
+    if(demand){
+      rebuilt=applyNetwork(rebuilt.shard,rebuilt.summary,plan,ctx,demand.districts[id]);
+      computed=rebuilt.counters;
+      railChanges.push(...rebuilt.changes);links.push(...rebuilt.links);
+    }
     assert.equal(hash(rebuilt.shard),ref.digest,'unexpected changes to '+id);
     assert.deepEqual(ref.summary,rebuilt.summary);
-    certifyDecision(prior,shard,items,users,ctx,{runHost:false,cache:true});
-    changes.push(...rebuilt.changes);
-    addedRoads.push(...rebuilt.addition.roads.map(edge=>[id,...edge]));
-    addedBridges.push(...rebuilt.addition.bridges.map(b=>[id,...b.edge]));
-    addedPassages.push(...rebuilt.passages.map(p=>p.id));
-    groups.delete(id);
-    return {prior,passages:rebuilt.passages,stats:rebuilt.summary.streets};
+    return {prior,passages,computed,stats:rebuilt.summary.streets};
   }
   function finish(){
     assert.equal(groups.size,0);
-    assert.deepEqual(review.changes,changes);
+    if(demand)assert.equal(hash(links),review.linkDigest,'unapproved interchange');
+    assert.deepEqual(review.changes,[...changes,...railChanges]);
     assert.deepEqual(review.addedRoads,addedRoads);
     assert.deepEqual(review.addedBridges,addedBridges);
     assert.deepEqual(review.addedPassages,addedPassages);

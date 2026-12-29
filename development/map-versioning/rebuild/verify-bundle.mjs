@@ -252,7 +252,9 @@ function stationAudit(shard,ref,stats,lifts,extensionPlaces,land,inputs) {
   ensure((stats.extraBlocks || metro.terminals?.length || metro.city || metro.regional?.length) && same(metro.lines.map(l=>l.id),ref.lines) &&
     same(metro.access.map(a=>a.settlement).sort(),[...extensionPlaces].sort()),'metro access ledger mismatch');
   const boundary=surface(inputs.boundary),view=openDistrict(shard);
-  ensure(fields(metro,['lines','links','access',...(metro.terminals?['terminals']:[]),...(metro.city?['city']:[]),...(metro.regional?['regional']:[])]) && new Set(metro.links.map(e=>e.join(','))).size===metro.links.length,
+  ensure(fields(metro,['lines','links','access',...(metro.terminals?['terminals']:[]),...(metro.city?['city']:[]),
+    ...(metro.regional?['regional']:[]),...(inputs.station?.computed?.yardLines!=null?['yards']:[]),
+    ...(inputs.station?.computed?.crossTownLines?['crossTown']:[])]) && new Set(metro.links.map(e=>e.join(','))).size===metro.links.length,
     'metro link ledger mismatch');
   const destinations=new Set();
   for(const a of metro.access){
@@ -264,6 +266,7 @@ function stationAudit(shard,ref,stats,lifts,extensionPlaces,land,inputs) {
   for(const t of metro.terminals??[])if(t.line)destinations.add(t.line);
   for(const r of metro.regional??[])if(r.line)destinations.add(r.line);
   for(const hub of metro.city?.stations??[])for(const line of hub.lines)destinations.add(line);
+  for(const id of metro.crossTown??[])destinations.add(id);
   ensure(same([...destinations].sort(),ref.lines.slice().sort()),'unconnected metro line');
   for(const e of metro.links){
     const [i,j,axis]=e;
@@ -280,6 +283,11 @@ function stationAudit(shard,ref,stats,lifts,extensionPlaces,land,inputs) {
     ensure(entrances.every(Boolean),'missing physical station');
     if(line.id.startsWith('xlr-')){
       for(const entry of entrances)ensure(lifts.delete(entry.id),'duplicate regional entrance');
+      if(line.id.startsWith('xlr-through-'))for(const s of line.stations)for(const e of [s,...s.exits??[]]){
+        if(e!==s)ensure(lifts.delete(e.id),'missing or duplicate secondary exit');
+        const actual=view.at(...e.point).stations.find(q=>q.id===e.id);
+        ensure(actual&&Object.keys(actual).every(k=>same(actual[k],e[k])),'unverified regional gate');
+      }
       continue; // numeric depth, clearance and timetable are checked in auditRegional
     }
     const rebuilt=metroLine(line.id,line.name,shard.district,entrances);
@@ -294,7 +302,8 @@ function stationAudit(shard,ref,stats,lifts,extensionPlaces,land,inputs) {
           access:[lift.point,[x,y],[u,y],[u,v],s.platform]};
       });
     }
-    ensure(same(line,rebuilt),'station, platform or track mismatch');
+    const original=inputs.station?.prior?.metro.lines.find(l=>l.id===line.id)??line;
+    ensure(same(original,rebuilt),'station, platform or track mismatch');
   }
   ensure(!lifts.size,'unreported station fixture');
   const audit=auditMetro(inputs.station?.prior??shard,inputs,inputs.constraints);
@@ -306,6 +315,7 @@ function stationAudit(shard,ref,stats,lifts,extensionPlaces,land,inputs) {
     // Counts are derived independently from the original sealed fragment,
     // its diff and the surviving stations, not copied from the manifest.
     const q=inputs.station.stats;
+    Object.assign(stats,inputs.station.computed);
     for(const k of ['metroLines','stationLifts','railLengthM','regionalLines','regionalSingleTracks',
       'regionalTrackM','localRoutes','ruralWalks','ruralReuses'])if(k in q)stats[k]=q[k];
     ensure(stats.metroLines===metro.lines.length,'unverified station reduction');

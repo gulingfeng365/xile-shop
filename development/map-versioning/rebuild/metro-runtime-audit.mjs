@@ -248,7 +248,7 @@ async function auditRows(root,pin,districts) {
         close(line.returnLengthM,line.lengthM);
         stats.singleTracks++;
       }
-      if(source.id.startsWith('xlu-'))assert.ok(line.stations.length>=3);
+      if(source.id.startsWith('xlu-')||source.id.startsWith('xlr-through-'))assert.ok(line.stations.length>=3);
       else assert.equal(line.stations.length,2);
       stats.lines++;
       stats.trackM+=line.lengthM+(line.returnTrack?line.returnLengthM:0);

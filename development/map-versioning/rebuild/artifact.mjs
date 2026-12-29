@@ -49,9 +49,16 @@ export function sumDistricts(rows,review=null) {
   if(review){
     const {retired}=review,edges=new Set(roads.map(q=>q.join('/')));
     requirePin(review.parent);
-    if(!Array.isArray(retired)||!retired.length||new Set(retired).size!==retired.length||
-      retired.some(id=>!id.startsWith('xlr-'))||r.metroLines+retired.length!==6783||
-      r.stationLifts+2*retired.length!==13876||r.regionalLines+retired.length!==6711||
+    const through=review.through??[],cities=review.crossTown??[],members=through.flatMap(q=>q.members);
+    const reduction=retired.length+members.length-through.length-cities.length;
+    if(!Array.isArray(retired)||!retired.length&&!through.length||new Set([...retired,...members]).size!==retired.length+members.length||
+      [...retired,...members].some(id=>!id.startsWith('xlr-'))||r.metroLines+reduction!==6783||
+      r.stationLifts+2*retired.length-(r.crossTownEntrances??0)!==13876||r.regionalLines+reduction!==6711||
+      (review.through&&(r.throughLines!==through.length||r.throughMembers!==members.length||
+       r.crossTownLines!==cities.length||r.crossTownStops!==cities.reduce((n,c)=>n+c.plots.length,0)||
+       r.crossTownEntrances!==cities.reduce((n,c)=>n+c.plots.reduce((v,p)=>v+p.length-1,0),0)||
+       r.yardLines!==r.metroLines||r.yardStorage<r.yardLines||r.railYards!==r.railDepots+r.railWorkshops||
+       r.yardFoundationIntrusions!==0||r.connectionPairs!==r.connectionPassages+r.cityMetroTransfers))||
       edges.size!==roads.length||bridges.some(q=>!edges.has(q.join('/')))||
       new Set(bridges.map(q=>q.join('/'))).size!==bridges.length||
       new Set(passages).size!==passages.length||passages.some(q=>!q.startsWith('xlp-')))
@@ -66,7 +73,8 @@ export function sumDistricts(rows,review=null) {
     ((r.metroDoors??0)+(r.walkDoors??0)!==r.extraBuildings)||
     (r.terminalDoors!=null&&(r.terminalDoors!==30||r.terminalDoors!==r.terminalWalkDoors+r.terminalMetroDoors))||
     (r.cityMetroPlanned!=null&&(r.cityMetroPlanned!==350||r.cityMetroStations!==r.cityMetroPlanned))||
-    (r.regionalLines!=null&&(r.ruralRoutes!==5477||r.regionalLines+r.ruralWalks+(review?r.ruralReuses??0:0)!==r.ruralRoutes+r.localRoutes+r.gapRoutes))||
+    (r.regionalLines!=null&&(r.ruralRoutes!==5477||r.regionalLines+r.ruralWalks+(review?r.ruralReuses??0:0)+
+      (r.throughMembers??0)-(r.throughLines??0)-(r.crossTownLines??0)!==r.ruralRoutes+r.localRoutes+r.gapRoutes))||
     (r.settlementRoads!=null&&(r.settlementRoads!==1290+roads.length||r.settlementBridges!==289+bridges.length||r.settlementPairs!==295||r.settlementTransfers!==210))||
     (r.shoppingDoors!=null&&(r.shoppingDoors<r.shoppingRoutes||r.shoppingRoutes<r.localRoutes))||
     (r.passages!=null&&(r.passages!==196+passages.length||r.passageLifts!==2*r.passages||r.passageM<=0))||

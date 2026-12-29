@@ -14,6 +14,8 @@ import {readArtifact,hash} from './artifact.mjs';
 import {hydrography,retainedWorld,surveyTiles,auditSettlements} from './settlement-audit.mjs';
 import {settlementParent,settlementRailAccess,topologyDigest} from './settlement-plan.mjs';
 import {settlementComponents} from './settlement-components.mjs';
+import {originalStations} from './station-baseline.mjs';
+import {withStationRoads} from './station-roads-land.mjs';
 
 const ensure=(ok,message)=>{if(!ok)throw Error(message)};
 function *indices(runs){
@@ -111,8 +113,8 @@ function checkLift(view,ground,entry,passage,index,registered) {
 // Audit the two surface approaches separately. The underground path includes
 // both door-to-lift segments. A passenger must actually travel the gallery
 // and both 6 m lift runs. The map alone never authorizes a transit action.
-export function checkPassages(shard,view,ground,water=()=>null,observe){
-  const pending=shard.footways?.transfers.filter(q=>q.reason==='no-safe-street')??[];
+export function checkPassages(shard,view,ground,water=()=>null,observe,replacements=[]){
+  const pending=[...shard.footways?.transfers.filter(q=>q.reason==='no-safe-street')??[],...replacements];
   const records=shard.passages??[],registered=new Map(),ids=new Set();
   const planned=new Map(pending.map(q=>[transferKey(q),q]));
   ensure(planned.size===pending.length,'duplicate underground connection');
@@ -167,18 +169,32 @@ export function checkSettlementAccess(root,{previous,stage=false,progress,observ
   ensure(revision===settlementParent.revision&&digest===hash({revision,districts}),'invalid connection inventory');
   const evidence=witnesses(previous,districts);
   const a=readArtifact(root,stage?settlementParent:null),retained=retainedWorld(a),water=hydrography();
+  const baseline=originalStations(a),review=a.manifest.stationReview;
+  const records=[...districts],visited=new Set(districts.map(r=>r.district));
+  const projects=Map.groupBy(review?.decisions??[],q=>q.district);
+  for(const [district,edits] of projects)if(!visited.has(district)&&edits.some(e=>e.plots||e.roads)){
+    const old=baseline.original.district(district);
+    ensure(!old.footways,'missing original connection record');
+    records.push({district,groups:[],footways:undefined,topology:topologyDigest(old)});
+  }
   const counts={revision:a.pin.revision,staged:stage,districts:0,settlements:0,walks:0,sidewalks:0,
     rail:0,galleries:0,passages:0,pending:0,worstDoorM:0,longestPassageMs:0,worstWalkM:0,worstPlatformM:0,priorRoutes:previous?0:null};
-  for(const record of districts){
+  for(const record of records){
     const shard=a.district(record.district);
     if(stage){
       ensure(!shard.footways,'cannot overlay an existing ledger');
       shard.footways=record.footways;
     }
-    ensure(record.topology===topologyDigest(shard)&&isDeepStrictEqual(record.footways,shard.footways),
+    const prior=baseline?.before(shard)??shard;
+    const changes=projects.get(shard.district)??[];
+    const rows=all=>(all??[]).filter(([id])=>id===shard.district).map(([, ...q])=>q);
+    const roadsAdded=rows(review?.addedRoads),spans=rows(review?.addedBridges);
+    const bridgeRecords=spans.map(q=>shard.footways.bridges.find(b=>same(b.edge,q)));
+    const approved=withStationRoads(prior,{roads:roadsAdded,bridges:bridgeRecords});
+    ensure(record.topology===topologyDigest(shard)&&same(record.footways,prior.footways)&&same(approved.footways,shard.footways),
       'street ledger mismatch in '+record.district);
     const original=surveyTiles(retained),view=openDistrict(shard,{cacheLimit:512}),ground=streetGround(view,original);
-    const {roads,pairs,transfers}=shard.footways;
+    const {roads=[],pairs=[],transfers=[]}=shard.footways??{};
     for(const [i,j,axis] of roads)for(const side of [-1,1]){
       const p=[streetX(i)+walkLine*(axis?side:1),streetY(j)+walkLine*(axis?1:side)];
       const q=[streetX(i+1-axis)+walkLine*(axis?side:-1),streetY(j+axis)+walkLine*(axis?-1:side)];
@@ -220,7 +236,15 @@ export function checkSettlementAccess(root,{previous,stage=false,progress,observ
       }
       if(rail.railM)counts.rail++;else counts.galleries++;
     }
-    const check=checkPassages(shard,view,ground,water,observe);
+    const additional=changes.filter(q=>q.plots).map(q=>{
+      const r=prior.metro.regional.find(s=>s.line===q.line);
+      ensure(r?.kind==='local'&&r.settlement===r.destination,'unverified replacement underpass');
+      const from=r.sourceDoor,to=r.targetDoor,id='xlp-'+from+'-'+to;
+      const proposed=shard.passages?.find(q=>q.id===id);
+      ensure(review.addedPassages.includes(id)&&same(proposed?.ends.map(e=>e.plotId),q.plots),'unapproved pedestrian shafts');
+      return {settlement:r.settlement,from,to,start:view.locate(from).point,end:view.locate(to).point,reason:'replacement'};
+    });
+    const check=checkPassages(shard,view,ground,water,observe,additional);
     counts.pending+=check.pending;counts.passages+=check.passages;
     counts.worstDoorM=Math.max(counts.worstDoorM,check.maxDoorM);
     counts.longestPassageMs=Math.max(counts.longestPassageMs,check.maxDurationMs);
