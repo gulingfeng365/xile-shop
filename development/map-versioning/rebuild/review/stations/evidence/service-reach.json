@@ -1,0 +1,302 @@
+{
+  "pin": {
+    "world": "YD",
+    "major": 1,
+    "minor": 0,
+    "frame": "XL-KM-SE-1",
+    "unitsPerMetre": 24,
+    "revision": "xl-map-02-05f56dbbb7a3b6f9ac5af2f9",
+    "manifestDigest": "306a19c71791438119c08d496c866bd3bdf143c1320e52a7f1f57f9b2feeaa27"
+  },
+  "parent": {
+    "world": "YD",
+    "major": 1,
+    "minor": 0,
+    "frame": "XL-KM-SE-1",
+    "unitsPerMetre": 24,
+    "revision": "xl-map-02-abaac880d253f4eb34be3271",
+    "manifestDigest": "83dec8a41e65826f5a3cc6227710e0a48525ca2949ecad6ac2fcd781fa8b34ee"
+  },
+  "planDigest": "63df17756e182f38b0b53d000f340f6096b31d592407c8411bde0b4b74dcae46",
+  "original": {
+    "cities": 63,
+    "districts": 296,
+    "gates": 13876,
+    "lines": 6783,
+    "links": 0,
+    "interCityLines": 0,
+    "interDistrictLines": 0,
+    "stations": 13812,
+    "uniqueGates": 13814,
+    "multipleExits": 2,
+    "nearPairs": 14943,
+    "nearAdjacent": 2303,
+    "interCityPairs": [
+      {
+        "a": "xlr-yd-xl-05-hamlet-0033-from",
+        "b": "xlr-yd-xl-xlc-hamlet-0202-from",
+        "distanceM": 985.13
+      }
+    ],
+    "histogram": {
+      "2": 6731,
+      "5": 3,
+      "6": 9,
+      "7": 11,
+      "8": 15,
+      "9": 5,
+      "10": 6,
+      "13": 1,
+      "14": 2
+    },
+    "examples": [
+      {
+        "district": "YD-XL-XLC-YX",
+        "line": "xlu-yd-xl-xlc-main-0001-l6",
+        "name": "喜乐城通勤6号线",
+        "stops": 14,
+        "metres": 11222.958,
+        "transfers": 0
+      },
+      {
+        "district": "YD-XL-XLC-YX",
+        "line": "xlu-yd-xl-xlc-main-0001-l3",
+        "name": "喜乐城通勤3号线",
+        "stops": 14,
+        "metres": 10850,
+        "transfers": 0
+      },
+      {
+        "district": "YD-XL-XLC-YX",
+        "line": "xlu-yd-xl-xlc-main-0001-l2",
+        "name": "喜乐城通勤2号线",
+        "stops": 13,
+        "metres": 10869.75,
+        "transfers": 0
+      }
+    ]
+  },
+  "current": {
+    "cities": 63,
+    "districts": 296,
+    "gates": 13951,
+    "lines": 5500,
+    "links": 1352,
+    "interCityLines": 0,
+    "interDistrictLines": 0,
+    "stations": 13110,
+    "uniqueGates": 13889,
+    "multipleExits": 779,
+    "nearPairs": 12741,
+    "nearAdjacent": 2498,
+    "interCityPairs": [
+      {
+        "a": "xlr-yd-xl-05-hamlet-0033-from",
+        "b": "xlr-yd-xl-xlc-hamlet-0202-from",
+        "distanceM": 985.13
+      }
+    ],
+    "histogram": {
+      "2": 4492,
+      "3": 484,
+      "4": 274,
+      "5": 117,
+      "6": 36,
+      "7": 43,
+      "8": 22,
+      "9": 8,
+      "10": 11,
+      "11": 1,
+      "12": 2,
+      "13": 5,
+      "14": 2,
+      "15": 1,
+      "17": 1,
+      "20": 1
+    },
+    "examples": [
+      {
+        "district": "YD-XL-XLC-YX",
+        "line": "xlr-through-d452178842c3fc21a999",
+        "name": "喜乐城外缘联络线",
+        "stops": 20,
+        "metres": 17502.811,
+        "transfers": 5
+      },
+      {
+        "district": "YD-HT-06-D02",
+        "line": "xlr-through-a78e5f5f1cee88ee8a71",
+        "name": "紫港区新村12中心站—紫港区河湾村51商贸2站贯通线",
+        "stops": 17,
+        "metres": 29764.245,
+        "transfers": 3
+      },
+      {
+        "district": "YD-HT-01-D01",
+        "line": "xlr-through-b030e0c11907d4cf8374",
+        "name": "海棠市外缘联络线",
+        "stops": 15,
+        "metres": 12714.708,
+        "transfers": 3
+      },
+      {
+        "district": "YD-XL-XLC-YX",
+        "line": "xlu-yd-xl-xlc-main-0001-l6",
+        "name": "喜乐城通勤6号线",
+        "stops": 14,
+        "metres": 11222.958,
+        "transfers": 4
+      },
+      {
+        "district": "YD-XL-XLC-YX",
+        "line": "xlu-yd-xl-xlc-main-0001-l3",
+        "name": "喜乐城通勤3号线",
+        "stops": 14,
+        "metres": 10850,
+        "transfers": 4
+      },
+      {
+        "district": "YD-CG-04-D02",
+        "line": "xlr-through-9aada4f670c84d2e086b",
+        "name": "明港区田园村34商贸1站—明港区田园村78中心站贯通线",
+        "stops": 13,
+        "metres": 22631.007,
+        "transfers": 0
+      },
+      {
+        "district": "YD-XL2-01-D01",
+        "line": "xlr-through-b04dd1b0f6340418ab7f",
+        "name": "西陇市外缘联络线",
+        "stops": 13,
+        "metres": 11154.448,
+        "transfers": 5
+      },
+      {
+        "district": "YD-QL-01-D01",
+        "line": "xlr-through-a69edd5d4df5791e43ed",
+        "name": "青岚市外缘联络线",
+        "stops": 13,
+        "metres": 11124.481,
+        "transfers": 4
+      },
+      {
+        "district": "YD-FY-01-D01",
+        "line": "xlr-through-76da6f8998a8c34da2c3",
+        "name": "枫原市外缘联络线",
+        "stops": 13,
+        "metres": 11084.216,
+        "transfers": 3
+      },
+      {
+        "district": "YD-XL-XLC-YX",
+        "line": "xlu-yd-xl-xlc-main-0001-l2",
+        "name": "喜乐城通勤2号线",
+        "stops": 13,
+        "metres": 10869.75,
+        "transfers": 4
+      },
+      {
+        "district": "YD-JC-01-D01",
+        "line": "xlr-through-1545249f46a44e9d10f8",
+        "name": "霁川市外缘联络线",
+        "stops": 12,
+        "metres": 10307.883,
+        "transfers": 4
+      },
+      {
+        "district": "YD-YL-01-D01",
+        "line": "xlr-through-7ad12304295d21c35a35",
+        "name": "云岭市外缘联络线",
+        "stops": 12,
+        "metres": 9973.082,
+        "transfers": 4
+      },
+      {
+        "district": "YD-YJ-01-D01",
+        "line": "xlr-through-4a08e72b20b2decf7072",
+        "name": "远岬市外缘联络线",
+        "stops": 11,
+        "metres": 9775.132,
+        "transfers": 2
+      }
+    ]
+  },
+  "retired": {
+    "retired": 81,
+    "removedStations": 162,
+    "vehicles": 81,
+    "doors": 1298,
+    "units": 2283,
+    "sameShop": 79,
+    "lengthM": 29697,
+    "meanBeforeMs": 290742,
+    "meanAfterMs": 290972,
+    "maxDelayMs": 172314,
+    "maxEntryM": 703.905,
+    "maxExitM": 115.875,
+    "maxCorridorM": 532.176,
+    "districts": 59,
+    "roads": 33,
+    "bridges": 12,
+    "passages": 46
+  },
+  "combined": 678,
+  "branchEffects": {
+    "faster": {
+      "branches": 1642,
+      "doors": 131504,
+      "units": 154493
+    },
+    "equal": {
+      "branches": 0,
+      "doors": 0,
+      "units": 0
+    },
+    "slower": {
+      "branches": 516,
+      "doors": 34402,
+      "units": 58268
+    },
+    "maxOneWayIncreaseMs": 74279,
+    "maxPositiveOnlyMeanMs": 29799
+  },
+  "through": {
+    "lines": 945,
+    "members": 2158,
+    "doors": 165906,
+    "units": 212761,
+    "trainsetsBefore": 2303,
+    "trainsetsAfter": 2915,
+    "weightedSeconds": -21.863
+  },
+  "linesByType": {
+    "市内联络": 11,
+    "贯通线": 945,
+    "城市通勤": 52,
+    "城乡接驳": 3526,
+    "区内接驳": 946,
+    "客运枢纽": 8,
+    "外扩街区": 12
+  },
+  "keptPairs": {
+    "接入换乘": 856,
+    "平均延误超限": 78,
+    "承接撤线客流": 3,
+    "总出行损失超限": 86,
+    "暂无完整往返替代": 750,
+    "单户延误超限": 267,
+    "旧站口间接驳超限": 26,
+    "客运枢纽": 5,
+    "周围一公里无邻站": 2038,
+    "目的地方向不同": 376,
+    "原换乘接驳": 4,
+    "街区外扩": 3
+  },
+  "entranceChanges": {
+    "原口保留": 9398,
+    "贯通保留出入口": 3638,
+    "并站保留出入口": 678,
+    "改为步行": 118,
+    "改乘邻线": 44
+  }
+}
