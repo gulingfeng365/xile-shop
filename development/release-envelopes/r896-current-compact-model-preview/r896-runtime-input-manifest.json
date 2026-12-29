@@ -1,0 +1,19 @@
+{
+  "version": "R896",
+  "versionId": "ee2d8410-ff0f-497e-8556-92fe93e74eb9",
+  "main": "3544d0f03cf2b0ac4893cd3374ddc04e44084584cced3dcd25bb2fac9155a4db",
+  "candidateMain": "21ff37a771f7e36f31fbb34ad71bcfa33fa5b798184b20973a82561de40cbdb9",
+  "modules": {
+    "pop-formal-national-activity-owner-runtime.mjs": "5e68ea8e48e57e2651d411a2dfcb413a1dfaafb5fb1bf822d80ff7ddc96e2c6e",
+    "pop-formal-population-review-inspection-runtime.mjs": "2762b0daa21857ddf988cb50697d4b63ffc04cf110886ec22bb8f926d83fb3ad",
+    "world63-pop-approved-national-jobset.mjs": "04abe67f8a998e3f92a1f1ac0d446a7a8ca2f3db3c7aee61777b9975e4dc4eed",
+    "world63-pop-first-continuous-national-plan.mjs": "44e70c08fe2af72c18f6152025e28462939871682bea7a9534357b90f3c6dcba",
+    "world63-pop-first-pilot-completion-read.mjs": "6644ab522623390b2e78f4211df6c24d33420cf51c14780d8e43a6334b6126c9",
+    "world63-pop-frozen-continuation-preflight.mjs": "2e69e7278351a32f1c2225a27194a6f73987f9239eb956aee70a65a0ae213478",
+    "world63-pop-historical-national-due-directory.mjs": "df0dbb30fc89c52c2af517afeed866dd475059c896bc8688ba964161e97a5b44",
+    "world63-pop-national-continuous-owner-host.mjs": "bbf7d68ec8761323518e64902a730ba64b53f2337e3184e01d70c54b1f1514da",
+    "world63-pop-national-historical-clock-fence.mjs": "118b90763187a89bfb3b254808df21f100366ce68e88ae2ba169b77f3b5c3fc3",
+    "world63-pop-post-pilot-remaining-plan.mjs": "9bbe5b889c57a06002bc2ef40d6e13ddea73b888d2e10435b0a731dfb60995d3"
+  },
+  "releaseStatus": "source-only, formal inspection binding remains disabled, no deployment"
+}
