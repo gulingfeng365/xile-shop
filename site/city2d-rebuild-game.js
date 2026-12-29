@@ -67,6 +67,12 @@ export async function prepareRebuildGame(binding) {
   const inside=()=>current()!=='street';
   const active=()=>inside()||session.locked();
   const population=createStreetPopulation(session,{enabled:binding.mode==='approved'});
+  if(binding.mode==='approved')population.watch(info=>{
+    // Scope exit clears all owner-read anonymous packets; only local
+    // deterministic artwork may retain its already admitted route IDs.
+    if(info.mode!=='live-v1')sampler?.invalidate();
+    else if(info.suspended)sampler?.suspend();
+  });
   const retailModels=createRetailModelVisitors(session,{enabled:binding.mode==='approved',mode:()=>population.snapshot().mode});
   const gatePreview=createGatePreview();
   function walkers(tile,person,frame,scale) {
@@ -74,7 +80,7 @@ export async function prepareRebuildGame(binding) {
     // screen. Historical/off and ineligible scenes must still hide immediately.
     const allow=population.ambient();
     const s=allow?null:population.snapshot();
-    const admission=allow?'start':s.mode==='live-v1'&&s.plans>0?'drain':'off';
+    const admission=allow?'start':s.mode==='live-v1'?(s.suspended?'suspend':s.plans>0?'drain':'off'):'off';
     if(admission==='off'&&!sampler)return [];
     if(ground!==world.ground()){
       ground=world.ground();
