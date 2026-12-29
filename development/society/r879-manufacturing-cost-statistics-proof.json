@@ -1,0 +1,43 @@
+{
+  "sourceBaseline": "b8d1144374856ba03103f42eb4a9ba8eb4a42a996207e2d09382655cb7f29381",
+  "candidate": "8449b4bf1bea6193a0d898a31c26021ef6b2cd9e32acacb18cb3dc4ae5d8843d",
+  "candidateBytes": 530074,
+  "owner": "068a6a2d22fed7419075d8e716af446a80f013731e8cbf1ab1a40ea2fb2378fe",
+  "core": "f8f037ce4d1268ddce28899c8b7859c62311ff6a95fc22175a4e56ad5078f2c6",
+  "inverseExact": true,
+  "workerd": {
+    "mfgExactR878Stats": true,
+    "ownerOnly": true,
+    "strictQuery": true,
+    "actualOriginalReceipts": 4,
+    "excluded": 5,
+    "producerOut": 110,
+    "npcPosted": 32,
+    "playerEscrow": 12,
+    "shipmentBuyer": 32,
+    "shipmentSeller": 30,
+    "cityStateNationalConservation": true,
+    "districtUnknown": true,
+    "noDefaultCalls": true,
+    "noRegionRequery": true,
+    "domActualClick": true,
+    "existingMobilityTrendRetained": true,
+    "tamperedBatchRejected": true,
+    "headChangeRejected": true,
+    "latencyMs": 14,
+    "formalWrites": 0
+  },
+  "preserved": {
+    "actualNamedRpc": true,
+    "sourceDay": 1,
+    "latestSealedDay": 2,
+    "scenarioVehicles": 7475851,
+    "scenarioCarLegs": 607396,
+    "actualUiClick": true,
+    "existingTrendRetained": true,
+    "tamperRejected": true,
+    "privateFieldsFiltered": true,
+    "latencyMs": 58
+  },
+  "scope": "Exact single statistics module source-only. No new bindings/resources/default reads. Existing owner auth and current head checks; no production writes/deployment."
+}
