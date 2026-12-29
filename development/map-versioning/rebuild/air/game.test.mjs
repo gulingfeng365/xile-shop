@@ -316,7 +316,8 @@ test('qualified crew use the duty selector without a passenger charge, guided by
   }
   assert.ok(state.words.some(t=>t==='可应聘'));
   assert.ok(state.words.some(t=>t==='需实操'));
-  assert.ok(state.words.some(t=>t==='12 联邦币 / 班'));
+  assert.ok(state.words.some(t=>t==='47 联邦币 / 4 小时'));
+  assert.ok(!state.words.some(t=>t.includes('联邦币 / 班')));
   await q.click('apply-ground');
   assert.equal(q.game.draw(ctx,{width:305,height:225}),true);
   assert.ok(state.words.some(t=>t==='拟签约'));
@@ -328,9 +329,17 @@ test('qualified crew use the duty selector without a passenger charge, guided by
   await q.click('select-flight',false);
   const link=q.read().connection;
   assert.ok(link.duty);
+  let gate=tracedCanvas();
+  assert.ok(q.game.draw(gate.ctx,{width:370,height:510}));
+  assert.ok(gate.state.words.includes('地勤 · 47 联邦币 / 4 小时'));
   await q.click('to-apron',false);
   await syncAt(q,Math.max(link.transfer.endMs,link.run.boardOpenMs)+1001);
   assert.equal(q.button('admit'),undefined);
+  gate=tracedCanvas();
+  assert.ok(q.game.draw(gate.ctx,{width:365,height:470}));
+  assert.ok(gate.state.words.includes('合同费率'));
+  assert.ok(gate.state.words.includes('47 联邦币 / 4 小时'));
+  assert.ok(!gate.state.words.includes('按班完勤'));
   await q.click('sign-duty',false);
   const leg=airJourney(q.read().itinerary),tasks=dutyTasks(leg.carriage);
   for(const task of tasks){

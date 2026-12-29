@@ -123,16 +123,22 @@ CITY_NATIONAL=1 node --test --test-concurrency=1 development/map-versioning/rebu
 
 ## 人事、岗位与工资
 
-`air/workforce.mjs` 的 `airWorkforce` 读取 `site/city2d-jobs.js` 的交通物流行业 `sector=8`。原五个行业岗位的满班期为四个游戏小时，工资档为 12、14、16、18、20 联邦币。航空岗位使用独立岗位号，保留原职业、企业编制、其他角色及行业授薪条件。下表只给运营方提供定价参考，场景不会自行签发这些金额。
+`air/workforce.mjs` 的 `airWorkforce` 使用交通物流业 `sector=8`，每项含 `{sector,key,title,duty,proposed:true}`，符合 #431 原 `occupationRole(employer,key,additionalRoles)` 接口。保留 `role`、`label`、`industry`、`referenceShiftMs` 及 `currency` 供服务台和主机使用。四项均不带工资、档位、编制和授薪资格。
 
-| 航空岗位 | 岗位号 | 行业参考档（从 0 起） | 原档工资（联邦币） | 一班实操项 |
-| --- | --- | ---: | ---: | ---: |
-| 机长 | `extra:air-captain` | 4 | 20 | 7 |
-| 副驾驶 | `extra:air-first-officer` | 3 | 18 | 6 |
-| 空乘 | `extra:air-cabin` | 1 | 14 | 6 |
-| 地勤 | `extra:air-ground` | 0 | 12 | 4 |
+| 岗位 | 岗位号 | 工作内容 | 每班实操项 |
+| --- | --- | --- | ---: |
+| 机长 | `extra:air-captain` | 签派复核，起飞、进近与着陆 | 7 |
+| 副驾驶 | `extra:air-first-officer` | 载重、速度、爬升和进场复核 | 6 |
+| 空乘 | `extra:air-cabin` | 安全广播、巡检、离机值守 | 6 |
+| 地勤 | `extra:air-ground` | 油单、行李、机位净空和滑出引导 | 4 |
 
-运营方可独立核准每航班完勤计件合同。批准时把实际单价登记为 `wages[role]`，只按该班的已签合同预留资金和核销。不能把一个短航段折算成普通岗位的四小时满班，不能占用旧 `base:0..4`、旧公交、货运或电车当班身份，不能从规划就业容量推断真实雇佣关系。
+本轮用户核准的标准为地勤 20、空乘 26、副驾驶 38、机长 52 联邦币，每项均为 4 游戏小时的费率。运营主机负责把经核准的报价注入对应承运企业。服务台不内置这些数字，报价缺失时继续显示未核价。
+
+原目录和预算的核对依据如下。
+
+- #431、#439、#562 使用稳定岗位号、雇主认可名单与个人资格。以 `80f025b1` 的 `site/city2d-jobs.js`、`site/city2d-occupation-catalog.js` 为原目录，12 个行业共 60 个基础岗位和 144 个扩展岗位。交通业原有的列车乘务员、站务员、售票员、调度员继续保留。航空四项通过相同角色接口查询，是否纳入雇主目录及实际空缺须另查。原 `base:0..4` 和其他扩展岗位的工资不适用于航空。
+- #441、#528、#566 规定按已核实的雇主、预算、空缺、资格和岗位工资确认。#441 的交通行业旧试点服务凭据为 `bus-run`，只用于该服务。#1660 的旧预留候选只验证企业门面五个基础岗位的意向金额，不能据此签入机组或发放工资。分支 1、2 的军用、救援飞行仍走原调度。
+- #1653 中 `current-economic-events/events.mjs` 按实际工时折算 4 小时工资率并保留余数。其匿名模型工资不作为正式合同、收入、预算或支付凭据。航空费率只能由已核准的原雇主提供。
 
 ### 持有人传入
 
@@ -154,10 +160,39 @@ const step=await airStep({...ownerContext,airServices,tickets});
 ```
 
 - `employerId` 为原雇主键，支持非负安全整数或不超过 160 字符的标识。合同标识 `contractId` 使用字母、数字、点、下划线、冒号、斜杠或连字符，长度 1 至 160。雇主名不超过 80 字。合同内容发生变化应另发新合同号。
-- `wages` 是四项正整数，键为 `captain`、`first-officer`、`cabin`、`ground`。`openings` 是允许新签约的岗位代码数组。已持约角色上岗还须满足 `eligible===true`、本雇主、本合同、本单价、本人已通过实操，且 `confirm(run).roles` 包含该空岗。原有军警、救援、出租、驾驶、其它当班及人事限制由权威主机先核对。签约不自动解除任何旧职。
+- `wages` 是本雇主每 4 游戏小时的合同报价表，键为 `captain`、`first-officer`、`cabin`、`ground`。实价须为 1 至 100 的整数联邦币。未核价的岗位填 `null` 或省略该键，仍显示岗位和训练状态。对应报价未核定时，即使 `openings` 包含该岗位也不能签约或上岗。其他已核价岗位可分别办理。
+- `openings` 是允许应聘的岗位代码数组。已持约角色上岗还须满足 `eligible===true`、本雇主、本合同、本费率、本人已通过实操，且 `confirm(run).roles` 包含该空岗。原有军警、救援、出租、驾驶、其他当班及人事限制由主机按可信记录核对。签约不会自动解除旧职。
 - 缺少或无效的人事授权时不办理新签约或正式上岗。只有隔离夹具明确给出 `trial:true` 且不含 `staff` 字段时可演练无薪试岗。传 `staff:null` 即可显式封闭岗位。试岗不写正式考勤，不生成核销凭证。
-- `staff.last` 按当前实名主体跨城读取最近的已登记结果，可省略。格式为 `{id,runId,role,passed,status,amount,receiptId?}`，状态为 `pending`、`paid` 或 `not-earned`。只有 ID、班次、岗位、通过状态与原考勤匹配，金额等于原合同单价且存在真实支付回执时才显示“已入账”。已通过尚未验到账时仅显示完勤或待付。未通过必须留存结果且不计薪。私有凭据不进入客户端。
+- `staff.last` 按实名主体跨城读取最近的已登记结果，可省略。岗位卡保留本人的原雇主和最近一次可核实的考勤。缺少有效入账凭证时不会显示已入账。
 - 现场 `jobs` 打开岗位卡。`apply-<role>` 核对合同，再由 `accept-job` 确认。实际离职分两步，先 `review-leave` 再 `leave-job`。在异地仍显示原雇主并允许核对原合同办理离职。本次出发承运方与已签合约不同，不能自动调岗。
+
+### 已核实的单班考勤与结算
+
+```js
+// Private read of the result already matched to this actor and original contract.
+const last={
+  id,runId,role,passed,
+  status,amount,workedMs,rate,priorCarry,carry,
+  ...(status==='paid'?{receiptId}:{})
+};
+```
+
+`id,runId,role,passed` 对应 `record.log.airAttendance` 的原结果。过时、错班、错岗和不匹配的回执只保留可核实的考勤状态。未通过的班次固定为未计薪。通过时，`rate` 必须与签入时合同 `job.wage` 一致，`workedMs` 为主机核定的该班游戏工时，正安全整数。计时以原时钟 `worldMs` 的正式签到和最后一个已确认任务为边界，由主机核定有效工作区间，扣除未工作的时间。不能用交通时间、浏览器秒数、退场时间、两次显示日期、班次标称时长或固定速率倍数代替。机组端只校验已签结果。
+
+分母 `D = 14_400_000` 来自 `shiftMs`。上次结转分子 `priorCarry` 首次为零，本次分子为 `carry`，两者必须在 0 至 14,399,999 之间。对同一份原始签入记录、费率和单班结果，用精确整数核对下式。
+
+```
+priorCarry + workedMs × rate = amount × D + carry
+```
+
+| 状态 | 核对条件 | 画面 |
+| --- | --- | --- |
+| `paid` | 正整数实付额，另有同笔有效 `receiptId` | 已入账金额和工时 |
+| `pending` | 正整数应付额，尚无支付凭据 | 待领取金额和工时 |
+| `accrued` | 应付整币数为 0，尚无支付凭据 | 不足 1 联邦币，已结转，显示工时 |
+| `not-earned` | 原考勤未通过 | 接替项数，未计薪 |
+
+前一班的零头可与本班工时合并。应付金额和本次结转由同一笔账务决定。回执号、合同号和角色身份不下发给客户端。没有核准报价时岗位仍可训练，训练和试岗不产生上述结算。测试夹具中的票价和合同数字只用于验证分支。
 
 ### 确定承运方
 
@@ -172,8 +207,8 @@ const shown = airAirport(step.reply.pose?.siteId);
 
 ### 条件提交与核销
 
-1. 私有 `record.log.airJob` 保存 `{revision,employerId,employerName,contractId,role,wage,hiredMs}`。确认签约或离职时才有 `step.jobChange={action:'hire'|'leave',...airJob}`。主机以原实名记录核对。签约检查岗位空缺、未占其他合同、在场、有效培训和预算，离职检查同一旧约及无在途岗位，不能随异地服务台覆盖原雇主。失败时整单保留原记录。
-2. 登机口的 `reserveDuty` 在单班岗位和实名互斥键上核查空缺，按合同预留该班工资，申请体包括班次以及 `role,employerId,contractId,wage`。乘客 `reserve` 使用相同实名互斥键，另有席位和真实客票号，不能兼任该班付薪岗位。正式机组的私有 `trip.job` 固定签入时合同，异地承运方或后续报价不能改动它。
+1. 私有 `record.log.airJob` 保存 `{revision,employerId,employerName,contractId,role,wage,hiredMs}`，其中 `wage` 为每四游戏小时的合同费率。确认签约或离职时才有 `step.jobChange={action:'hire'|'leave',...airJob}`。主机以原实名记录核对。签约检查岗位空缺、未占其他合同、在场、有效培训和预算，离职检查同一旧约及无在途岗位，不能随异地服务台覆盖原雇主。失败时整单保留原记录。
+2. 登机口的 `reserveDuty` 在单班岗位和实名互斥键上核查空缺，按同一份授权合同预留所需资金，申请体包括班次以及 `role,employerId,contractId,wage`。乘客 `reserve` 使用相同实名互斥键，另有席位和真实客票号，不能兼任该班付薪岗位。正式机组的私有 `trip.job` 固定签入时合同，异地承运方或后续报价不能改动它。
 3. 实班的唯一完工编号是 `step.dutyResult.id`。主机对比 `airDutyResult(prior.air,clock.motionMs)` 和本次结果，匹配原实名、原班次、角色、原合同和岗位占用，成功到达时保存结果。已完成及有接替这两种结果都保留在 `step.state.log.airAttendance`，其中 `job` 为原合约。若 `passed` 为假则工资为零，释放对应预留，拒绝补报、重复发薪、提前退出领薪。答错、缺项和超时均不能由后续重连补签。
 4. 工资与营运成本由统一账务主机处理。真实入账走原余额和条件提交机制，避免双重增加余额。沿用 `database/migrations/city2d-society.sql` 时，`society_guard` 校验下一世界版本、银行开户、冻结和存款安全范围，`society_post` 已按 `society_receipts.delta` 更新银行存款。该路径不可再直接增加同笔存款，不复用隔离工资演练的证据。支付没有有效凭据时不得把完勤显示为已付。
 

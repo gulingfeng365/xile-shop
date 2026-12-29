@@ -36,7 +36,7 @@ export function personnelBoard(context,record,blocked){
     }
     actions.push({id:'jobs',label:'暂不变更'});
     notice=!ready?reasonText['air-contract']:leaving?'确认离开原雇主。保留已登记的训练和考勤记录。':
-      '按实班计件。每项当班操作都须在时限内完成，漏做或接替不计薪。签约不产生工资。';
+      '合同按 4 游戏小时报价，完勤后按实际工时核算。漏做或被接替不计薪。';
   }else{
     const job=staff?.current;
     if(job){
@@ -48,7 +48,9 @@ export function personnelBoard(context,record,blocked){
         if(row.mayApply)actions.push({id:'apply-'+row.role,label:'应聘'+row.label,fields:{role:row.role}});
       }
       notice=staff?.notice??(!staff?.eligible?'暂不能办理新签约。':
-        actions.length?'请选择已通过实操的岗位，再核对合同。':'当前没有符合条件的空缺。可返回服务台完成岗位实操。');
+        actions.length?'请选择已通过实操的岗位，再核对合同。':
+        staff.roles.every(r=>r.wage===null)?'用人单位尚未核价，可先返回服务台完成岗位实操。':
+        '当前没有符合条件的空缺。可返回服务台完成岗位实操。');
     }
     actions.push({id:'close-jobs',label:'返回服务台'});
   }

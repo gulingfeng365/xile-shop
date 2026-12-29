@@ -3,7 +3,6 @@
 import assert from 'node:assert/strict';
 import {airports} from '../../../../site/city2d-rebuild-air-airport.js';
 import {airJourney} from '../../../../site/city2d-rebuild-air-journey.js';
-import {airWorkforce} from './workforce.mjs';
 import {airRoles} from './crew.mjs';
 import {airScheduleRevision,airRun} from './schedule.mjs';
 import {visit} from './airport-fixture.mjs';
@@ -20,7 +19,8 @@ export function isolatedCarrier(){
       return {ok:true,amount,free,receipt:{...q,amount,id:'test-only-receipt-'+calls.payments.length}};
     }
   };
-  const wages=Object.fromEntries(airWorkforce.map(q=>[q.role,q.referencePay]));
+  // Arbitrary amounts for independent rate, whole-coin and carry tests only.
+  const wages={captain:73,'first-officer':59,cabin:53,ground:47};
   const staff={revision:airScheduleRevision,employerId:'example-test-operator',employerName:'隔离试验航空队',
     contractId:'test-employer-v1',wages,openings:airRoles.slice(),eligible:true};
   const airServices={approved:true,revision:airScheduleRevision,staff,

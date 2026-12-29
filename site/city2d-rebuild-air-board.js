@@ -3,6 +3,7 @@
 import {airAirport,airGate} from './city2d-rebuild-air-airport.js';
 import {airConnection} from './city2d-rebuild-air-connection.js';
 import {dutyClose} from './city2d-rebuild-air-dispatch.js';
+import {wageText} from './city2d-rebuild-air-career.js';
 import {airLocality} from './city2d-rebuild-air-place.js';
 import {jetSeat} from './city2d-rebuild-air-plane.js';
 import {drawJet} from './city2d-rebuild-air-jet-art.js';
@@ -158,7 +159,7 @@ export function drawConnection(c,{w,h,frame}){
 function roleOrFare(frame,quote){
   const role=frame.itinerary.role;
   const current=frame.staff?.current;
-  return role?['轮值岗位',frame.crew[role].label+(current?' · 完勤 '+current.wage+' 联邦币':' · 隔离试岗')]:
+  return role?['轮值岗位',frame.crew[role].label+' · '+(current?wageText(current.role===role?current.wage:null):'隔离试岗')]:
     ['参考票价',fareLabel(quote)];
 }
 export function drawGate(c,{w,h,frame}){
@@ -171,7 +172,7 @@ export function drawGate(c,{w,h,frame}){
   const charge=q.role?['签入状态',checkin?.available?'可签入':'待确认']:
     ['本次票价',fareLabel(checkin?.fare),true];
   const offer=frame.staff?.current;
-  const tail=q.role?['按班完勤',offer?offer.wage+' 联邦币':'隔离试岗，不计薪',true]:
+  const tail=q.role?['合同费率',offer?wageText(offer.role===q.role?offer.wage:null):'隔离试岗，不计薪',true]:
     ['剩余座位',Number.isInteger(checkin?.remaining)?checkin.remaining+' / '+run.capacity:'待核验'];
   const items=[[label,t?countdown(t):'已截止',true],[selected,'G'+gate.code+' · '+who],charge,
     tail,['距飞机离位',countdown(run.departMs-nowMs)]];

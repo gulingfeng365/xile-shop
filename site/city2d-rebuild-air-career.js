@@ -2,36 +2,53 @@
 // a matched settlement. Completion counts alone are never shown as pay.
 import {ink,ivory,pine,gold,jade,mist,box,type,line,dot,fade,clamp} from './city2d-rebuild-air-art.js';
 
+export const wageText=n=>Number.isSafeInteger(n)&&n>0&&n<=100?n+' 联邦币 / 4 小时':'未核价';
+export function workedText(ms){
+  if(!Number.isSafeInteger(ms)||ms<=0)return '';
+  const seconds=Math.floor(ms/1000),hours=Math.floor(seconds/3600),minutes=Math.floor(seconds/60)%60;
+  if(!seconds)return '不足 1 秒';
+  const hm=(hours?hours+'时':'')+(hours||minutes?minutes+'分':'');
+  return hm+(seconds%60||!hm?seconds%60+'秒':'');
+}
 export function attendanceText(last){
   if(!last)return '暂无实班考勤';
   if(!last.passed)return '接替 '+last.missed+' 项 · 未计薪';
   if(last.status==='paid')return '已入账 '+last.amount+' 联邦币';
-  if(last.status==='pending')return '已完勤 · 待支付';
-  return '已完勤 · 未核实入账';
+  if(last.status==='pending')return '待领取 '+last.amount+' 联邦币';
+  if(last.status==='accrued')return '不足 1 联邦币 · 已结转';
+  return '已完勤 · 待核账';
+}
+function hours(last){
+  const duration=workedText(last.workedMs);
+  if(!duration)return '';
+  return '工时 '+duration+(last.carry&&last.status!=='accrued'?' · 零头结转':'');
 }
 export function staffSummary(reply){
   const {current,last}=reply.staff??{},parts=[];
   if(current)parts.push(current.employerName+' · '+reply.crew[current.role].label);
-  if(last)parts.push(last.service+' '+attendanceText(last));
+  if(last)parts.push([last.employerName,last.service,attendanceText(last),hours(last)].filter(Boolean).join(' · '));
   return parts.join('。');
 }
-const wageText=n=>Number.isSafeInteger(n)?n+' 联邦币 / 班':'未开放报价';
 function drawRecord(c,x,y,w,h,last,crew,small){
   if(!last)return;
-  const fs=small?11:13;
+  const fs=h<33?10:small?11:13;
   box(c,'#133741',x,y,w,h,7);
-  const detail=h>41,center=detail?y+h*.34:y+h*.5;
+  const detail=h>=27,center=detail?y+h*.3:y+h*.5;
   const role=crew[last.role].label;
-  type(c,last.service+' · '+role,x+11,center,fs,ivory,'left',w*.39);
-  type(c,attendanceText(last),x+w-11,center,fs,last.passed?jade:'#ffbc91','right',w*.52);
+  const title=!detail&&last.workedMs?'工时 '+workedText(last.workedMs):last.service+' · '+role;
+  const tone=last.status==='paid'?jade:!last.passed?'#ffbc91':gold;
+  type(c,title,x+11,center,fs,ivory,'left',w*.39);
+  type(c,attendanceText(last),x+w-11,center,fs,tone,'right',w*.52);
   if(detail){
-    type(c,last.employerName,x+11,y+h*.73,fs-1,mist,'left',w*.56,false);
-    type(c,'通过 '+last.accepted+' / '+last.total,x+w-11,y+h*.73,fs-1,mist,'right',w*.34,false);
+    const summary=hours(last)||'通过 '+last.accepted+' / '+last.total;
+    type(c,last.employerName,x+11,y+h*.73,fs-1,mist,'left',w*.40,false);
+    type(c,summary,x+w-11,y+h*.73,fs-1,mist,'right',w*.52,false);
   }
 }
 function roleState(row,current){
   if(current?.role===row.role&&current.local)return current.eligible?'当前岗位':'待复核';
   if(!row.trained)return '需实操';
+  if(row.wage===null)return '已实操';
   if(!row.open)return '未招录';
   return row.mayApply?'可应聘':'已通过';
 }
@@ -54,7 +71,7 @@ function listing(c,w,h,{crew,staff}){
     type(c,'在职 · '+job,left+width-5,top+head*.3,fs,jade,'right',width*.34);
   }
   if(head>36){
-    const next=current&&!current.local?'本地招聘 · '+(staff.employerName??'待核实'):'实班计件 · 按完整考勤核销';
+    const next=current&&!current.local?'本地招聘 · '+(staff.employerName??'待核实'):'每 4 游戏小时报价 · 完勤按工时核算';
     type(c,next,left+5,top+head*.72,fs-2,mist,'left',current?width*.62:width-12,false);
     if(current)type(c,wageText(current.wage),left+width-5,top+head*.72,fs-2,gold,'right',width*.34);
   }
@@ -69,7 +86,8 @@ function listing(c,w,h,{crew,staff}){
     box(c,bg,x,y,u,v,7);
     const state=roleState(role,current);
     if(v<30){
-      type(c,role.label,x+u/2,y+v/2,10,fg,'center',u-5);
+      const rate=role.wage===null?'未核价':role.wage+'币/4时';
+      type(c,role.label+' · '+rate,x+u/2,y+v/2,10,fg,'center',u-5);
       continue;
     }
     if(u>100){
@@ -77,8 +95,8 @@ function listing(c,w,h,{crew,staff}){
       type(c,state,x+u-10,y+v*.32,fs-2,secondary,'right',u*.41);
       type(c,wageText(role.wage),x+10,y+v*.72,fs-1,secondary,'left',u-18);
     }else{
-      type(c,role.label,x+u/2,y+v*.30,10,fg,'center',u-5);
-      type(c,state,x+u/2,y+v*.70,9,secondary,'center',u-5);
+      type(c,role.label+' · '+state,x+u/2,y+v*.30,9,fg,'center',u-5);
+      type(c,wageText(role.wage),x+u/2,y+v*.70,9,secondary,'center',u-5);
     }
   }
   if(foot)drawRecord(c,left,top+head+rows*cardH,width,foot,last,crew,small);
@@ -105,7 +123,7 @@ function review(c,w,h,{proposal:q,crew}){
     const b=y+height*.8;
     box(c,leave?'#ead5bf':'#d9e6d5',x+pad,b-14,width-2*pad,28,7);
     dot(c,leave?'#993d2a':pine,x+pad+13,b,3);
-    const text=leave?'离职后保留原考勤记录':'本人实操通过 · 完成整班任务后核销';
+    const text=leave?'离职后保留原考勤记录':'通过实操 · 完勤按实际工时核算，零头结转';
     type(c,text,x+pad+24,b,small?10:13,ink,'left',width-2*pad-31);
   }
 }
