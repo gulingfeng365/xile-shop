@@ -7,6 +7,7 @@ import {Readable} from 'node:stream';
 import {readFileSync} from 'node:fs';
 import {openMapSnapshot} from '../../../site/city2d-map-reader.js';
 import {mapFormat} from '../../../site/city2d-map-contract.js';
+import {mapUpdate} from '../../../site/city2d-map-updates.js';
 import {railMotionProtocol} from '../../../site/city2d-rail-resume.js';
 import {sceneHost} from './scene-host.mjs';
 
@@ -48,23 +49,31 @@ test('guest station actions survive eviction, recheck both ends and retain only 
  const missing=structuredClone(area.metro);
  delete missing.lines.find(q=>q.id===right.id).stations.find(q=>q.id===t.id).transfers;
  blocked.set('withdrawn',{...area,metro:missing});
- let cold=false,available=true,closed=null,reads=0,now=100000;
- const game=sceneHost({initial,units:[],scope:req=>req.verified,
-  clock:()=>({worldMs:now*50,motionMs:now,rate:50,revision:1,paused:false,protocol:railMotionProtocol}),
-  view:{...view,pin,cached:id=>id===area.district?cold?null:area:view.cached(id),
+ let cold=false,available=true,closed=null,reads=0,now=100000,current=pin;
+ const changes=[{kind:'building',id:'sample',layer:'interiors',before:{
+  district:area.district,bounds:[0,0,1,1],plots:['sample'],streets:[]}}];
+ function snapshot(version){
+  const districts=view.manifest.districts.map(d=>d.id===area.district?{...d,digest:version.manifestDigest}:d);
+  const amendment=version===pin?null:{parent:pin,changes};
+  return {...view,pin:version,manifest:{...view.manifest,districts,amendment},
+   ref:id=>districts.find(d=>d.id===id),cached:id=>id===area.district?cold?null:area:view.cached(id),
    async district(id,p){
-    assert.deepEqual(p,pin);
+    assert.deepEqual(p,version);
     assert.equal(id,area.district);
     if(!available)throw Error('temporarily unavailable');
     reads++;
     return blocked.get(closed)??area;
-   }}});
+   }};
+ }
+ const previous=snapshot(pin),child=snapshot({...pin,revision:'isolated-child',manifestDigest:'c'.repeat(64)});
+ const game=sceneHost({initial,units:[],scope:req=>req.verified,view:previous,
+  clock:()=>({worldMs:now*50,motionMs:now,rate:50,revision:1,paused:false,protocol:railMotionProtocol})});
  cold=true;
  const host='localhost';
  async function call(scope,body=null,action='metro',status=200){
   const req=Readable.from(body?[Buffer.from(JSON.stringify(body))]:[]);
   Object.assign(req,{method:body?'POST':'GET',verified:scope,headers:{host,origin:'http://'+host,
-    'content-type':'application/json','if-match':'"'+pin.manifestDigest+'"'}});
+    'content-type':'application/json','if-match':'"'+current.manifestDigest+'"'}});
   let code,result;
   await game(req,{writeHead(n){code=n},end(text){result=JSON.parse(text)}},action);
   assert.equal(code,status);
@@ -93,6 +102,27 @@ test('guest station actions survive eviction, recheck both ends and retain only 
  assert.equal(pair.find(q=>!q.ok).reason,'out-of-date');
  assert.equal(started.pose.stage,'transfer');
  assert(offers(await call(b)));
+ now+=Math.floor((started.pose.proof.readyMs-now)/2);
+ for(const [from,to] of [[previous,child],[child,previous]]){
+  const before=await call(a);
+  const delta=from===previous?changes:changes.map(({before,...q})=>({...q,before:undefined,after:before}));
+  const event=mapUpdate(from.pin,to.pin,delta),change={previous:from,current:to,event};
+  available=false;
+  await assert.rejects(game.stageMapChange(change));
+  available=true;
+  assert.deepEqual(await call(a),before);
+  const stage=await game.stageMapChange(change);
+  assert.equal((await call(a,null,'metro',503)).reason,'map-update-pending');
+  stage.commit();
+  current=to.pin;
+  const after=await call(a);
+  assert.equal(after.seq,before.seq+1);
+  assert.equal(after.pose.stage,'transfer');
+  assert.deepEqual(after.pose.point,before.pose.point);
+  assert.equal(after.pose.remainingMs,before.pose.remainingMs);
+  assert.equal(after.saved.proof.manifestDigest,current.manifestDigest);
+  assert(offers(await call(b)));
+ }
  now=started.pose.proof.readyMs;
  const arrival=await call(a);
  assert.deepEqual(arrival.pose.point,t.platform);
