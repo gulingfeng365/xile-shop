@@ -24,7 +24,7 @@ export function mountOwnerFundedJobOffer(host,{firm,firmState:f,worldNow,shiftMs
   return box;
  }
  if(!f.open||f.sealed||!f.hiring||!Array.isArray(f.staff)||!Array.isArray(f.ownerFundedJobOfferQuotes)||!N(f.cash)||!N(worldNow+shiftMs)){status.textContent='当前企业或招聘状态不可发布。';return box}
- const rows=[];for(const q of f.ownerFundedJobOfferQuotes){if(!q||!N(q.role)||q.role>4||f.staff.includes(q.role)||rows.some(r=>r.role===q.role)||!['original-role-quote-v1','linked-nonpersonal-role-quote-v1'].includes(q.source)||typeof q.title!=='string'||!N(q.quote)||!q.quote||!N(q.operatingCash)||q.operatingCash>f.cash||q.canFund!==(q.operatingCash>=q.quote)||q.actualVacancy!==null||q.authorizesPay!==false||q.individualQualificationAndWageUnknown!==true)continue;rows.push({role:q.role,pay:q.quote,title:q.title,source:q.source,canFund:q.canFund})}
+ const rows=[];for(const q of f.ownerFundedJobOfferQuotes){if(!q||!N(q.role)||q.role>4||f.staff.includes(q.role)||rows.some(r=>r.role===q.role)||!['original-role-quote-v1','linked-nonpersonal-role-quote-v1'].includes(q.source)||!['original-firm-cash-v1','linked-operating-cash-v1'].includes(q.cashBasis)||q.source==='linked-nonpersonal-role-quote-v1'&&q.cashBasis!=='linked-operating-cash-v1'||typeof q.title!=='string'||!N(q.quote)||!q.quote||!N(q.operatingCash)||q.operatingCash>f.cash||q.canFund!==(q.operatingCash>=q.quote)||q.actualVacancy!==null||q.authorizesPay!==false||q.individualQualificationAndWageUnknown!==true)continue;rows.push({role:q.role,pay:q.quote,title:q.title,source:q.source,cashBasis:q.cashBasis,canFund:q.canFund})}
  if(!rows.length){status.textContent='没有可提出的岗位；不是全国实际空缺统计。';return box}
  const label=make(box,'label','选择岗位 '),select=make(label,'select');select.setAttribute('aria-label','企业出资招聘岗位');
  for(const j of rows){const opt=make(select,'option',j.title+' · '+j.pay+' 联邦币/班');opt.value=String(j.role)}
@@ -33,6 +33,6 @@ export function mountOwnerFundedJobOffer(host,{firm,firmState:f,worldNow,shiftMs
  const picked=()=>rows.find(j=>String(j.role)===select.value);
  const update=()=>{const j=picked();b.textContent=j?'确认发布并锁定 '+j.pay+' 联邦币':'选择岗位';b.disabled=paused||!j||!j.canFund||pending;status.textContent='计划从当前服务器记录经过一个班次后开始；未确认正式录用前，到期自动退回原企业。'};
  select.onchange=update;update();
- b.onclick=()=>{const j=picked();if(!j||!j.canFund)return;return send(b,{type:'jobOffer',op:'publish',firm,role:j.role,shiftStart:worldNow+shiftMs,quote:j.pay},x=>x?.mine===true&&x.fundedJobOffer?.source===DOMAIN&&x.fundedJobOffer.role===j.role&&x.fundedJobOffer.approvedReservedBudget===j.pay&&x.fundedJobOffer.quoteBasis===j.source&&x.fundedJobOffer.authorizesPay===false)};
+ b.onclick=()=>{const j=picked();if(!j||!j.canFund)return;return send(b,{type:'jobOffer',op:'publish',firm,role:j.role,shiftStart:worldNow+shiftMs,quote:j.pay},x=>x?.mine===true&&x.fundedJobOffer?.source===DOMAIN&&x.fundedJobOffer.role===j.role&&x.fundedJobOffer.approvedReservedBudget===j.pay&&x.fundedJobOffer.quoteBasis===j.source&&x.fundedJobOffer.cashBasis===j.cashBasis&&x.fundedJobOffer.authorizesPay===false)};
  return box;
 }
