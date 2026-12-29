@@ -55,6 +55,7 @@ export function sumDistricts(rows) {
     (r.terminalDoors!=null&&(r.terminalDoors!==30||r.terminalDoors!==r.terminalWalkDoors+r.terminalMetroDoors))||
     (r.cityMetroPlanned!=null&&(r.cityMetroPlanned!==350||r.cityMetroStations!==r.cityMetroPlanned))||
     (r.regionalLines!=null&&(r.ruralRoutes!==5477||r.regionalLines+r.ruralWalks!==r.ruralRoutes+r.localRoutes+r.gapRoutes))||
+    (r.settlementRoads!=null&&(r.settlementRoads!==1290||r.settlementBridges!==289||r.settlementPairs!==295||r.settlementTransfers!==210))||
     ((r.stationLifts??0)<2*(r.metroLines??0)))
       throw Error('partial or inconsistent national map');
   return summary;

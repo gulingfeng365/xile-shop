@@ -4,7 +4,7 @@
 import {isDeepStrictEqual as same} from 'node:util';
 import {readFileSync} from 'node:fs';
 import {buildingPrefix,routeMetres} from '../../../site/city2d-map-contract.js';
-import {openDistrict,stationLift} from '../../../site/city2d-rebuild-district.js';
+import {openDistrict,sideLift} from '../../../site/city2d-rebuild-district.js';
 import {streetGround} from '../../../site/city2d-rebuild-ground.js';
 import {clearance} from './regional-clearance.mjs';
 
@@ -16,11 +16,17 @@ let book;
 export function regionalBook(id){
   if(!book){
     book=JSON.parse(readFileSync(new URL('./regional-ledger.json',import.meta.url)));
-    check(book.format===1&&Object.keys(book.districts).length===296,'incomplete regional survey');
+    check(book.format===2&&Object.keys(book.baseDigests).length===296&&Object.keys(book.districts).length===296,'incomplete regional survey');
   }
   const ledger=book.districts[id];
   check(ledger?.length,'missing regional survey '+id);
   return ledger;
+}
+// Every public serial is fixed by the exact pre-rail block book. A newly
+// discovered old address must go through the separately proved alias path.
+export function checkAllocation(id,digest) {
+  regionalBook(id);
+  check(book.baseDigests[id]===digest,'changed permanent allocation before network build '+id);
 }
 const regional=l=>l.id.startsWith('xlr-');
 
@@ -28,7 +34,11 @@ export function branchId(kind,source){
   if(kind==='rural')return 'xlr-'+buildingPrefix(source.settlementId).slice(4,-1);
   return 'xlr-'+kind+'-'+source.id;
 }
-export function stationName(place,slot=0){
+export function stationName(place,slot=0,localSource=null){
+  if(localSource){
+    const key=localSource.slice(localSource.lastIndexOf('-')+1);
+    return place.name+'居住区'+(localSource.startsWith('xlb-')?parseInt(key,36):'原'+key)+'号站';
+  }
   return place.name+(slot?'商贸'+slot:'中心')+'站';
 }
 export function regionalLine(metroLine,request,source,target,lifts,depthM) {
@@ -54,10 +64,11 @@ export function reserveBranch(shard,view,index,lot,lift){
   const block=view.at(...lot.point);
   const record=index.get(block.i+','+block.j);
   const slot=block.lots.findIndex(b=>b.id===lot.id);
-  check(slot>=0&&lot.id.startsWith('xlb-')&&lot.bays.length>=2&&record&&!record[9],
+  check(slot>=0&&record,
     'station would consume a protected or occupied bay '+lot.id);
   record[8]??=0;
-  record[9]=[slot,lift.id,lift.name];
+  const value=[-slot-1,lift.id,lift.name],old=record[9];
+  record[9]=!old?value:Array.isArray(old[0])?[...old,value]:[old,value];
 }
 export const recordIndex=shard=>new Map(shard.places.flatMap(p=>p.blocks.map(r=>[r[0]+','+r[1],r])));
 
@@ -79,8 +90,8 @@ export function applyRegional({shard,summary},input,metroLine,ledger){
     const lifts=[start,end].map((door,i)=>{
       const lot=view.locate(door);
       check(lot?.settlementId===(i?b:a).settlementId,'wrong station settlement '+door);
-      const name=stationName(places.get(lot.settlementId),i?slot:0);
-      const lift=stationLift(lot,id+(i?'-to':'-from'),name);
+      const name=stationName(places.get(lot.settlementId),i?slot:0,!i&&kind==='local'?source:null);
+      const lift=sideLift(view.at(...lot.point),lot,id+(i?'-to':'-from'),name);
       reserveBranch(shard,view,index,lot,lift);
       return lift;
     });
@@ -91,7 +102,7 @@ export function applyRegional({shard,summary},input,metroLine,ledger){
   const t=auditRegional(shard,input,metroLine);
   const s=summary.streets;
   Object.assign(s,t.counts);
-  s.parking-=t.lifts;s.stationLifts=(s.stationLifts??0)+t.lifts;s.metroLines=(s.metroLines??0)+t.lines;
+  s.stationLifts=(s.stationLifts??0)+t.lifts;s.metroLines=(s.metroLines??0)+t.lines;
   s.railLengthM=(s.railLengthM??0)+t.trackM;s.feederLinks=m.links.length;
   s.metroDoors??=0;s.walkDoors??=0;
 }
@@ -141,11 +152,11 @@ export function auditRegional(shard,input,metroLine) {
     const lifts=line.stations.map((station,i)=>{
       const lot=view.locate(station.plotId),owner=i?b:a;
       const lift=lot&&view.at(...lot.point)?.stations?.find(s=>s.id===station.id);
-      check(lift&&lift.plotId===lot.id&&lot.id.startsWith('xlb-')&&lot.settlementId===owner.settlementId&&
+      check(lift&&lift.plotId===lot.id&&lot.settlementId===owner.settlementId&&
         lift.id===id+(i?'-to':'-from'),'incorrect station lot '+id);
       const slot=i?(hubs.get(owner.settlementId)??0)+1:0;
       if(i)hubs.set(owner.settlementId,slot);
-      check(lift.name===stationName(places.get(owner.settlementId),slot),'reassigned station name '+id);
+      check(lift.name===stationName(places.get(owner.settlementId),slot,!i&&kind==='local'?sourceDoor:null),'reassigned station name '+id);
       const walk=walkBoth(ground,owner.point,lift.point,
         800-line.depthM-routeMetres(station.access));
       check(walk!=null,'missing regional footway '+owner.id+' '+id);

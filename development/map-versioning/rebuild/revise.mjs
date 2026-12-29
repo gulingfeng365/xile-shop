@@ -16,6 +16,7 @@ import {districtPath,encode,hash,prepareDirectory,put,readArtifact,seal,sha} fro
 import {nationalIndex} from './build.mjs';
 import {housingDesign} from './housing-design.mjs';
 import {landIndex,siteConstraints} from './land.mjs';
+import {auditSettlementLinks} from './settlement-plan.mjs';
 import {auditMetro} from './metro-plan.mjs';
 import {auditBlock,emptyStats} from './placement.mjs';
 import {designService} from './services.mjs';
@@ -192,6 +193,7 @@ function measure(shard,inputs) {
       } else if(capacities.has(s.type))services[capacities.get(s.type)]+=s.capacity.amount;
     }
   }
+  Object.assign(streets,auditSettlementLinks(shard,inputs,inputs.constraints));
   if(shard.metro){
     const m=auditMetro(shard,inputs,inputs.constraints);
     assert(m.metroDoors+m.walkDoors===streets.extraBuildings,'unserved extension buildings');

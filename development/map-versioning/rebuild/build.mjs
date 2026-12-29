@@ -12,7 +12,8 @@ import {createMapManifest} from '../xl-map-02-a-manifest.mjs';
 import {siteConstraints} from './land.mjs';
 import {planDistrict} from './placement.mjs';
 import {planMetro,metroLine} from './metro-plan.mjs';
-import {applyRegional,regionalBook} from './regional.mjs';
+import {planSettlementLinks} from './settlement-plan.mjs';
+import {applyRegional,regionalBook,checkAllocation} from './regional.mjs';
 import {planCityMetro} from './metro-city.mjs';
 import {planTerminals} from './transit-terminal.mjs';
 import {prepareDirectory,put,hash,districtPath,seal} from './artifact.mjs';
@@ -54,7 +55,11 @@ if(!isMainThread&&workerData?.nationalBuild){
     planMetro({shard,summary},input,constraints);
     planTerminals({shard,summary},metroLine);
     planCityMetro({shard,summary},input,constraints);
-    if(input.regional)applyRegional({shard,summary},input,metroLine,input.regional);
+    if(input.regional){
+      checkAllocation(shard.district,hash(shard));
+      planSettlementLinks({shard,summary},input,constraints);
+      applyRegional({shard,summary},input,metroLine,input.regional);
+    }
     const {district:id,state,city}=shard;
     const ref=put(districtPath(workerData.root,id),shard);
     // Housing mix stays in the district reconciliation report. The public
@@ -98,6 +103,7 @@ async function distribute(root,inputs,workers,progress) {
 export async function build({output,surveyBase=false,extraAddresses=[],workers=Math.min(4,availableParallelism()),progress}={}){
   if(!national||!output||!Number.isSafeInteger(workers)||workers<1||workers>16||!Array.isArray(extraAddresses))
     throw Error('usage: CITY_NATIONAL=1 node development/map-versioning/rebuild/build.mjs NEW_DIRECTORY [WORKERS]');
+  if(!surveyBase&&extraAddresses.length)throw Error('supplemental addresses require a new surveyed baseline or authorized aliases');
   const root=prepareDirectory(output);
   const {base,inputs,summary}=await readInput(extraAddresses);
   if(!surveyBase)for(const input of inputs)input.regional=regionalBook(input.district.id);
