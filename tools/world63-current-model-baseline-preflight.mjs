@@ -22,6 +22,10 @@ export async function signCurrentBaselineForPrivateDeployment(base,{scopeId,data
  if(!base||!K(scopeId)||!H(databaseHash)||!K(migrationApprovalReceipt)||!K(approvalReceipt)||!N(issuedRealMs)||!N(expiresRealMs)||expiresRealMs<=issuedRealMs||expiresRealMs-issuedRealMs>21600000||!N(endWorldMs)||endWorldMs<=base.baselineWorldMs||endWorldMs-base.baselineWorldMs>86400000)throw Error('scope approval bounds invalid');
  const mode='formal-population-current-segment-v1',s={mode,scopeId,databaseHash,migrationApprovalReceipt,approvalReceipt,...base,endWorldMs,issuedRealMs,expiresRealMs,simulationOnly:true,authorizesActualActivity:false,historicalGapPolicy:'not-simulated'};
  const signedFields=['mode','scopeId','databaseHash','migrationApprovalReceipt','approvalReceipt','epochId','epochAt','manifestId','sourceIdentityRoot','allocationHash','baseRangePlanHash','appendTrancheId','baselineWorldVersion','baselineWorldMs','baselineClockRevision','baselineClockWorldMs','endWorldMs','issuedRealMs','expiresRealMs','simulationOnly','authorizesActualActivity','historicalGapPolicy','approvedPartitionCount','approvedInitializedCount','entries'];
+ if(Object.hasOwn(s,'registrationClockPolicy')){
+  if(s.registrationClockPolicy!=='committed-head-only'||s.entries.some(e=>e.previousScopeId===null||e.currentSequence<=0))throw Error('committed-only registration requires durable renewal');
+  signedFields.push('registrationClockPolicy');
+ }
  const bytes=new TextEncoder().encode(JSON.stringify(signedFields.map(k=>k==='entries'?s.entries.map(e=>fields.map(k=>e[k])):s[k])));
  const hex=a=>Array.from(new Uint8Array(a),b=>b.toString(16).padStart(2,'0')).join('');
  s.scopeDigest=hex(await crypto.subtle.digest('SHA-256',bytes));
