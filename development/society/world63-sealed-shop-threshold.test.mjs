@@ -31,7 +31,7 @@ function setup(t=a,seal=a,kind='stay'){
  const id='anon-model-'+'a'.repeat(64),spec=serviceShell('shop'),lot={id:'store',district:'D',spec,point:[35,55],sidewalk:[35,65]};
  const floor={level:1,spec,plan:serviceFloor(spec,1)};
  const common={modelId:id,district:'D',city:0,modelOnly:true,formalPresence:false,formalPurchase:false,retailWindow:v};
- const stay={...common,source:'anonymous-sealed-retail-stay-v1',venue:lot.id,sidewalk:lot.sidewalk,door:lot.point,confirmedVisit:false};
+ const stay={...common,...scope,sealSequence:2,sealAsOfWorldMs:seal,source:'anonymous-sealed-retail-stay-v1',venue:lot.id,sidewalk:lot.sidewalk,door:lot.point,confirmedVisit:false};
  const walk={...common,...scope,source:'anonymous-current-sealed-street-plan-v1',mode:'live-v1',sealAsOfWorldMs:seal,
  sealSequence:2,samplingPartition:'public-only-v1',direction:'outbound',intent:'shopping',startWorldMs:a-15*min,endWorldMs:a,
  formalResidence:false,formalAssignment:false,interactable:false,solid:false,routeProof:'verified-public-walk-no-car-lane-v1',
