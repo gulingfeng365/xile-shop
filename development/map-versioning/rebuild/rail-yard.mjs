@@ -77,6 +77,8 @@ export function planRailYards(shard,options){
     const lanes=tracksFor(count),ends=[0,line.stations.length-1];
     let best=null;
     const rejected=new Set();
+    const entrances=ends.filter(index=>site.access(line.stations[index]));
+    if(!entrances.length)throw Error('no physical staff entrance '+line.id);
     function tryEnd(index,layout){
       const yard=design(line,index,0,count,layout),part=railYardGeometry(yard,lines).feeds[0];
       const test=site.check(part);
@@ -89,14 +91,14 @@ export function planRailYards(shard,options){
       if(!best||score<best.score)best={yard,part,test,score,join};
     }
     for(const angle of [0,30,60,90]){
-      for(const index of ends){
+      for(const index of entrances){
         tryEnd(index,[12,angle,lanes]);
         if(angle)tryEnd(index,[12,-angle,lanes]);
       }
       if(best)break;
     }
     if(!best)for(const angle of [30,45,60,90]){
-      for(const index of ends){
+      for(const index of entrances){
         const side=pocket(line,index);
         if(side)tryEnd(index,[12,angle*side,lanes,1]);
       }

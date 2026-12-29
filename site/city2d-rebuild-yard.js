@@ -122,12 +122,14 @@ function expand(row,layout,line,id){
       const centre=x+slotM/2,axle=centre+orientation*doorU/m;
       const polygon=[[x,y-1.8],[x+slotM,y-1.8],[x+slotM,y+1.8],[x,y+1.8]].map(p=>frame(...p));
       const bay={id:bayId,kind,lineId,trackId:track.id,depthM,polygon,angle,point:frame(axle,y),
+        lengthM:slotM,widthM:3.6,
         carCenter:frame(centre,y),distanceM:before+axle-nose,clearFirst:[...prior],
         staffPoint:frame(centre,y+side*walkM)};
       if(kind==='storage')bay.vehicleId=lineId+'/train/'+(++vehicle);
       else{
         work++;
         bay.pit=[frame(centre-6.5,y),frame(centre+6.5,y)];
+        bay.pitWidthM=.9;bay.pitDepthM=1.2;
       }
       bays.push(bay);prior.push(bayId);
     }
@@ -144,7 +146,7 @@ function expand(row,layout,line,id){
   ok(dist(access[0],gate.point)<1e-6&&dist(access.at(-1),gate.platform)<1e-6,'missing staff access');
   const staff={lineId,stationId:gate.id,plotId:gate.plotId,point:copy(gate.point),shaft:copy(gate.shaft),
     platform:copy(gate.platform),depthM,path:[...access,...path],access,walk:[copy(gate.platform),...path],
-    spine,aisles,service:arrival};
+    spine,aisles,service:arrival,distanceM:routeMetres([...access,...path])+depthM};
   return {id,lineId,stationId:gate.id,stationIndex,first,count,inspection,origin:copy(origin),
     rear:frame(end,0),inner:frame(end-1,0),outward,side,inbound:!!inbound,leadM,depthM,heading,polygon,areaM2:area(polygon),tracks,bays,staff};
 }
