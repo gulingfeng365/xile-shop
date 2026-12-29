@@ -285,7 +285,17 @@ function section(v,w,h) {
     const active=elapsed>=t&&elapsed<t+s.durationMs;
     const depth=active?progress.depthM:ratio===0?s.fromM:s.toM;
     const screen=u=>job.kind==='exit'?w-u:u;
-    parts.push({lift,x:screen(x),u:screen(next),y:floor(s.fromM),v:floor(s.toM),cabin:floor(depth),active});
+    const part={lift,x:screen(x),u:screen(next),y:floor(s.fromM),v:floor(s.toM),cabin:floor(depth),active};
+    const last=parts.at(-1);
+    if(job.kind==='transfer'&&lift&&last?.lift&&part.x===last.x){
+      // Two timed rides may use the same physical shaft. A waiting car
+      // must not cover the cabin that is currently carrying the player.
+      const top=Math.min(last.y,last.v,part.y,part.v);
+      last.v=Math.max(last.y,last.v,part.y,part.v);
+      last.y=top;
+      if(elapsed>=t)last.cabin=part.cabin;
+      last.active||=active;
+    }else parts.push(part);
     if (active||elapsed>=t+s.durationMs) px=screen(x+step*ratio);
     if (active&&!lift) walkingNow=true;
     x=next;t+=s.durationMs;
