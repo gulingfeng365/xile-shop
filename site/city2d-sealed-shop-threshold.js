@@ -31,6 +31,8 @@ export function projectSealedShopThreshold({packet,plan,lot,floor,view}={}){
   if(stay){
    if(plan.modelOnly!==true||plan.formalPresence!==false||plan.formalPurchase!==false||
       plan.confirmedVisit!==false||plan.district!==packet.district||plan.city!==view.city||
+      plan.epochId!==packet.scope.epochId||plan.epochAt!==packet.scope.epochAt||plan.topologyRevision!==packet.scope.topologyRevision||
+      plan.sealSequence!==packet.sealSequence||plan.sealAsOfWorldMs!==packet.sealAsOfWorldMs||
       !/^anon-model-[0-9a-f]{64}$/.test(plan.modelId)||plan.ordinal!==undefined||plan.cid!==undefined||
       plan.registeredCid!==undefined)return null;
   }else if(!packet.plans.includes(plan)||plan?.intent!=='shopping'||
