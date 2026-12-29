@@ -1120,6 +1120,28 @@ const drivingDashboard=world63OwnerPlay?compactDrivingDashboard({world:worldView
  reverse:$('reverse'),doc:document,media:matchMedia('(max-width:680px), (orientation:landscape) and (max-height:500px)')}):null;
 function phoneWorldPresentation({frame,enter,leave,returnFocus,media,doc,notice}){
  let mode=null,pending=false;
+ const win=doc.defaultView,history=win?.history,historyKey='__xileMapImmersiveBack';
+ let backTicket=null,knownTicket=null,backTimer=null,serial=0;
+ const historyTicket=()=>history?.state?.[historyKey]??null;
+ function armImmersiveBack(){
+  if(!history?.pushState)return;
+  // Forward may revisit our own same-document guard. Reuse it instead of
+  // stacking another entry, and never touch a non-owned history entry.
+  if(knownTicket&&historyTicket()===knownTicket){backTicket=knownTicket;return}
+  const ticket=win?.crypto?.randomUUID?.()??('xile-immersive-'+Date.now()+'-'+(++serial));
+  const previous=history.state;
+  const state=previous&&Object.getPrototypeOf(previous)===Object.prototype?{...previous}:{};
+  try{
+   history.pushState({...state,[historyKey]:ticket},'');
+   knownTicket=backTicket=ticket
+  }catch{}
+ }
+ function clearBackTimer(){
+  if(backTimer!==null){win?.clearTimeout(backTimer);backTimer=null}
+ }
+ function leaveImmersive(){
+  clearBackTimer();backTicket=null;pending=false;show(null);restoredFocus()
+ }
  function show(next){
   mode=next;
   if(mode)frame.setAttribute('data-map-presentation',mode);
@@ -1141,7 +1163,7 @@ function phoneWorldPresentation({frame,enter,leave,returnFocus,media,doc,notice}
    if(doc.fullscreenElement&&doc.fullscreenElement!==frame)return false;
    if(doc.fullscreenElement===frame)show('native');
    else{
-    show('immersive');
+    show('immersive');armImmersiveBack();
     notice('浏览器未进入全屏，已切到页内沉浸。');
    }
    leave.focus({preventScroll:true});return true;
@@ -1153,10 +1175,23 @@ function phoneWorldPresentation({frame,enter,leave,returnFocus,media,doc,notice}
    try{await doc.exitFullscreen()}catch{notice('暂未退出浏览器全屏，请使用系统返回。');return false}
    if(doc.fullscreenElement===frame)return false;
   }
+  if(mode==='immersive'&&backTicket&&historyTicket()===backTicket){
+   const ticket=backTicket;pending=true;show(null);restoredFocus();
+   try{
+    // Pop only our known same-URL entry. Do not replay Back on timeout:
+    // an unusually late browser traversal must not leave the actual map.
+    backTimer=win.setTimeout(()=>{if(pending&&backTicket===ticket)leaveImmersive()},1000);
+    history.back();return true
+   }catch{leaveImmersive();return true}
+  }
+  backTicket=null;
   // Browser exit may already have cleared the mode through its own event.
   if(mode){show(null);restoredFocus()}
   return true
  }
+ win?.addEventListener('popstate',()=>{
+  if((mode==='immersive'||pending&&mode===null)&&backTicket&&historyTicket()!==backTicket)leaveImmersive()
+ });
  media.addEventListener('change',sync);
  doc.addEventListener('fullscreenchange',()=>{
    if(mode==='native'&&doc.fullscreenElement!==frame){show(null);restoredFocus()}
