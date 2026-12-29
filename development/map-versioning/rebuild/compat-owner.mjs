@@ -21,7 +21,7 @@ const groups=[['actor','actors'],['title','titles'],['lease','leases'],['parking
 
 // Check source-reader results against actual current works, frontages and
 // development. A mounted rural source must still be present on the live map.
-function checkedSource(map,source) {
+export function checkedSource(map,source) {
   if (!source || !Array.isArray(source.point)) return null;
   const {id,point}=source;
   if (source.core) return same(point,streetStops[id]?.slice(0,2)) ? source : null;
