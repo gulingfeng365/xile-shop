@@ -162,7 +162,9 @@
 
 | 业务 | 依据与使用方法 |
 | --- | --- |
-| 人口与时钟 | [#1642](https://github.com/gulingfeng365/xile-shop/pull/1642) 和 [#1648](https://github.com/gulingfeng365/xile-shop/pull/1648) 定义 296 区、2,500 万人匿名活动模型及连续推进。核对开点、全国与各区封存版本，按权威累计游戏时长计算。显示日历回调、暂停、刷新及重试不能产生额外工时或重复结算。 |
+| 人口与时钟 | [#1642](https://github.com/gulingfeng365/xile-shop/pull/1642) 和 [#1648](https://github.com/gulingfeng365/xile-shop/pull/1648) 接续 [#1316](https://github.com/gulingfeng365/xile-shop/pull/1316) 的家庭与在职人员基础，定义 296 区、2,500 万人匿名活动模型及连续推进。核对开点、全国与各区封存版本，按权威累计游戏时长计算。显示日历回调、暂停、刷新及重试不能产生额外工时或重复结算。 |
+| 职业与招聘 | 按 [#431](https://github.com/gulingfeng365/xile-shop/pull/431)、[#439](https://github.com/gulingfeng365/xile-shop/pull/439) 和 [#562](https://github.com/gulingfeng365/xile-shop/pull/562) 的完整职业编号核对岗位。现有目录含 12 个行业、60 个基础岗位和 144 个扩展岗位，共 204 种。新增职业复用已有编号或按同一接口扩展，避免同岗重建。先查 [#528](https://github.com/gulingfeng365/xile-shop/pull/528) 和 [#566](https://github.com/gulingfeng365/xile-shop/pull/566) 的雇主、编制、资质与供需依据。职业目录、预算岗位、招聘空缺和已经到岗的人数分列。 |
+| 合同与工资率 | 依 [#441](https://github.com/gulingfeng365/xile-shop/pull/441) 核实雇主批准的岗位报价、工资来源、排班和合同，参考 [#1660](https://github.com/gulingfeng365/xile-shop/pull/1660) 的资金预留候选。扩展岗位不能按职业排列顺序套用基础五档工资。缺报价时标明未核价，测算值与已签合同分列。生活成本核算要覆盖完整职业目录，并说明有多少种有实际可用的工资依据。 |
 | 工资与企业 | [#1653](https://github.com/gulingfeng365/xile-shop/pull/1653) 的 v3 使用原行业岗位表每 4 小时工资率。按实际工作时长累计，满 4 小时或提前离岗时结算整联邦币，余数接续。工作 8 小时对应两个原班次。企业资金不足要记录缺口，不能凭空发币。核对企业实付和家庭实收，不能把一趟车或一次签到直接当作一整班。 |
 | 食品与生活成本 | [#1663](https://github.com/gulingfeng365/xile-shop/pull/1663) 提供同一经济窗口内家庭购买、区级有限库存、零售服务能力和企业清算的候选实现。核对家庭支出、商家收入、库存变化、未满足需求与同窗工资。局部样本不能外推成全国实付，未核实的房租和消费不得填零。 |
 | 负担能力与通勤 | [#1626](https://github.com/gulingfeng365/xile-shop/pull/1626) 和 [#1635](https://github.com/gulingfeng365/xile-shop/pull/1635) 提供家庭收入分布、住房与车辆对照。用同币种、同周期、分收入组的通勤和生活支出检验价格。收入投影、可支配收入和实发工资分列。交通按实际承运分账，同车同一班次的运行成本只计一次。 |
