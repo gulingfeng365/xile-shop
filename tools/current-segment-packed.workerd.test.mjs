@@ -215,7 +215,7 @@ const oldJobSchema="CREATE TABLE world63_pop_activity_queue_job_v1(\n job_id TEX
  const renewal=await sign(renewedEntries,'fixture-committed-renewal',{registrationClockPolicy:'committed-head-only',baselineWorldVersion:8,baselineWorldMs:renewedWorld,baselineClockWorldMs:renewedWorld});
  const renewArtifact=renderCurrentModelPrivateModule(JSON.stringify(renewal),{...approval,scopeDigest:renewal.scopeDigest},physical);
  writeFileSync(join(work,privateFile),renewArtifact.source);
- writeFileSync(workerFile,fixtureWorker+'\\n// synthetic committed-only renewal runtime\\n');
+ writeFileSync(workerFile,fixtureWorker+'\n// synthetic committed-only renewal runtime\n');
  await mf.setOptions(options);db=await mf.getD1Database('XILE_DB');
  v=await call({paused:true});assert.equal(v.status,200,JSON.stringify(v));assert.equal(v.body.registrationReady,true);assert.equal(v.body.activityReady,false);assert.equal(v.body.scopeOpened,false);
  v=await call({lagged:true});assert.equal(v.status,200,JSON.stringify(v));assert.equal(v.body.registrationReady,true);assert.equal(v.body.activityReady,false);
