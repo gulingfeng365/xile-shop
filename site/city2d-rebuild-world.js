@@ -184,7 +184,9 @@ export function createRebuildWorld(map,{maxTiles=144}={}) {
   let native,world,register,ground,area,active=[],localKey='',focus=null,requested=null;
   let generation=0,rev=map.pin(),lastError=null;
   const tiles=new Map(),doors=new Map(),gates=new Map();
+  let newest=null;
   function remove(tile) {
+    if(newest===tile)newest=null;
     register(tile,false);
     for(const l of tile.lots){
       if(world.venues.get(l.plotId)===l)world.venues.delete(l.plotId);
@@ -209,8 +211,14 @@ export function createRebuildWorld(map,{maxTiles=144}={}) {
   function at(x,y) {
     if(!Number.isFinite(x)||!Number.isFinite(y)||x<0||y<world.top||x>=world.w||y>=world.h)return;
     const key=tileKey(x,y);
+    // Consecutive collision/pavement queries in the same measured tile
+    // already point at the MRU slot. Preserve the exact LRU ordering
+    // without deleting/reinserting that slot for each sample.
     let tile=tiles.get(key);
-    if(tile){tiles.delete(key);tiles.set(key,tile);return tile}
+    if(tile){
+      if(tile!==newest){tiles.delete(key);tiles.set(key,tile);newest=tile}
+      return tile;
+    }
     const i=column(x),j=streetRow(y);
     const info=ground.lookup(i,j);
     if(!info.changed)return info.tile?.airfieldShaft?info.tile:native.at(x,y);
@@ -221,7 +229,7 @@ export function createRebuildWorld(map,{maxTiles=144}={}) {
       doors.set(lot.plotId,lot.measured);
     }
     for(const [id,gate] of tile.rebuild.gates)gates.set(id,gate);
-    tiles.set(key,tile);
+    tiles.set(key,tile);newest=tile;
     register(tile,true);
     return tile;
   }
