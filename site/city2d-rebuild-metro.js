@@ -117,7 +117,8 @@ function entrance(source,station) {
     gate.shaft=copy(source.shaft??(path.length>2?path[1]:path[0]));
     if (!equal(path[0],gate.point)||!equal(path.at(-1),gate.platform)||
         !path.some(p=>equal(p,gate.shaft))) throw Error('invalid metro access path');
-    if (galleryDepthM!=null && (path.length<4||!equal(path[1],gate.shaft)||
+    const first=path.findIndex(p=>equal(p,gate.shaft));
+    if (galleryDepthM!=null && (path.length<4||first<1||first>=path.length-2||
         !validTime(galleryDepthM)||galleryDepthM<=0||galleryDepthM>=depthM))
       throw Error('invalid metro gallery');
   } else if (station||galleryDepthM!=null) throw Error('missing metro access path');
@@ -155,6 +156,7 @@ export function compileMetroLine(source) {
     }
     last=k;
     const station={...entrance(s),trackIndex:k,atM:distances[k]};
+    if(s.hub!=null)station.hub=requireId(s.hub);
     const exits=new Set([station.id]);
     station.exits=freeze((s.exits??[]).map(source=>{
       const exit=entrance(source,station);
