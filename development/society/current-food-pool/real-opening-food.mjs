@@ -3,6 +3,7 @@
 // This is a one-window combined-stage candidate; no formal/model production CAS.
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {gzipSync} from 'node:zlib';
 import {fingerprint} from '../current-national-model-baseline/current-phase-owner.mjs';
 import {verifyCurrentOpening} from '../current-national-model-baseline/current-phase-opening-adapter.mjs';
 import {createCurrentDistrictEconomy,currentEconomicEventAuthority,privateEconomicReceiptAuthority} from '../current-economic-events/events.mjs';
@@ -23,13 +24,19 @@ const wageOwner=await createCurrentDistrictEconomy({verifiedOpening:v,book,wage:
 const r=await wageOwner.advance({expectedSequence:0,through}),proof=wageOwner.privateReceiptProof(privateEconomicReceiptAuthority),cp=await wageOwner.exportPrivateCheckpoint();
 assert.equal(r.actualWages,null);assert.equal(r.wageNumeratorDenominator,roster.originalShiftMs);
 let verify=()=>false,localTestCommitOnly=false;const pool=await createOpeningFoodPool({verifiedOpening:v,book,wage:roster.wage,quote:roster.quote,closePayroll:roster.closePayroll,verifyAccountStage:args=>verify(args),verifyCombinedCommit:async()=>localTestCommitOnly},A);
-const stage=await createFoodAccountStage({checkpoint:cp,receipt:r,verifiedOpening:v,parentFoodDigest:pool.inspect().digest},A);verify=stage.verifyAccountStage;
+function measureFood(cp){
+ const s=cp.state,{pantry,served,payroll,queue,...meta}=s;
+ const q=Buffer.alloc(queue.size*12);let off=0;for(const [h,t] of [...queue].sort((a,b)=>a[0]-b[0])){q.writeUInt32LE(h,off);q.writeDoubleLE(t,off+4);off+=12}
+ const header=Buffer.from(JSON.stringify({kind:'food-stage-size-fixture-v1',meta,receipt:cp.receipt,foodDigest:cp.foodDigest,queueEntries:queue.size,columns:[pantry.byteLength,served.byteLength,payroll.byteLength,q.byteLength]}));
+ const raw=Buffer.concat([header,Buffer.from(pantry.buffer,pantry.byteOffset,pantry.byteLength),Buffer.from(served.buffer,served.byteOffset,served.byteLength),Buffer.from(payroll.buffer,payroll.byteOffset,payroll.byteLength),q]);
+ const packed=gzipSync(raw);return {rawBytes:raw.length,gzipBytes:packed.length,queueEntries:queue.size,foodColumnBytes:pantry.byteLength+served.byteLength+payroll.byteLength,modelOnly:true};}
+ const stage=await createFoodAccountStage({checkpoint:cp,receipt:r,verifiedOpening:v,parentFoodDigest:pool.inspect().digest},A);verify=stage.verifyAccountStage;
 const s=await pool.apply({expectedSequence:0,through,proof,accounts:stage.accounts});assert(s.ok);assert.equal(pool.inspect().sequence,0);
 assert.equal(s.stockPacks+s.newPoolPurchasedPacks,v.header.openingModelInventory);assert.equal(s.newPoolConsumedServings+s.newPoolPantryServings,2*s.newPoolPurchasedPacks);
 assert.equal(s.closingModelHouseholdCash+s.closingModelBusinessFunds+s.unallocatedModelRevenue,v.header.openingModelCash+v.header.openingModelBusinessFunds);
 assert.equal(s.actualConsumption,null);assert.equal(s.actualSales,null);assert.equal(s.formalWrites,0);assert(s.events.sales<=s.events.retailServicePacksEarned);
 const prepared=pool.exportPreparedState();assert.equal(prepared.foodDigest,s.digest);
-const {privateStage,...safe}=s;console.log(JSON.stringify({district:entry.district,population:v.header.population,households:v.header.households,openingStock:v.header.openingModelInventory,actualVerifiedModelWageReceipt:{digest:r.eventDigest,modelPaid:r.events.wageModelPaid,events:r.events.wagePaidEvents},preparedOnly:true,...safe}));
+const {privateStage,...safe}=s;console.log(JSON.stringify({district:entry.district,population:v.header.population,households:v.header.households,openingStock:v.header.openingModelInventory,actualVerifiedModelWageReceipt:{digest:r.eventDigest,modelPaid:r.events.wageModelPaid,events:r.events.wagePaidEvents},preparedOnly:true,foodCheckpointMeasurement:measureFood(prepared),...safe}));
 if(secondWindow){
  // Only possible to continue the independent original wage engine when the
  // first local food stage did not change its account vectors. Never apply
@@ -43,6 +50,6 @@ if(secondWindow){
  assert.equal(s2.newPoolConsumedServings+s2.newPoolPantryServings,2*s2.newPoolPurchasedPacks);
  assert.equal(s2.closingModelHouseholdCash+s2.closingModelBusinessFunds+s2.unallocatedModelRevenue,v.header.openingModelCash+v.header.openingModelBusinessFunds);
  assert.equal(s2.formalWrites,0);assert.equal(s2.actualConsumption,null);assert.equal(s2.actualSales,null);assert.equal(s2.unallocatedModelRevenue,0);
- const {privateStage:p,...safe2}=s2;console.log(JSON.stringify({district:entry.district,population:v.header.population,actualVerifiedModelWageReceipt:{digest:r2.eventDigest,modelPaid:r2.events.wageModelPaid,events:r2.events.wagePaidEvents},preparedOnly:true,...safe2}));
+ const {privateStage:p,...safe2}=s2;console.log(JSON.stringify({district:entry.district,population:v.header.population,actualVerifiedModelWageReceipt:{digest:r2.eventDigest,modelPaid:r2.events.wageModelPaid,events:r2.events.wagePaidEvents},preparedOnly:true,foodCheckpointMeasurement:measureFood(pool.exportPreparedState()),...safe2}));
  await assert.rejects(()=>pool.commit({foodDigest:s2.digest,accountStageDigest:s2.privateStage.accountStageDigest,economicCombinedHead:'c'.repeat(64)}),/not verified/);assert.equal(pool.inspect().sequence,1);pool.discardUncommitted(s2.digest);
 }else{await assert.rejects(()=>pool.commit({foodDigest:s.digest,accountStageDigest:s.privateStage.accountStageDigest,economicCombinedHead:'b'.repeat(64)}),/not verified/);assert.equal(pool.inspect().sequence,0);pool.discardUncommitted(s.digest)}
