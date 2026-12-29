@@ -3,6 +3,8 @@ import {municipalAction,municipalView} from './world63-municipal-formal.mjs';
 import {highwayEnabled} from './highway-authority.mjs';
 import {farmAction,farmAllowed} from './world63-farm-trade.mjs';
 import {world63VisualReturnScope} from './world63-visual-return.mjs';
+import {prepareVehicleWaterActionWorld} from './world63-vehicle-water-map.mjs';
+import {waterCommandFence} from './world63-vehicle-water-presence-fence.mjs';
 import {formalHighSpeedBoard} from './rail-life.mjs';
 import {hasRailwayRoleBinding,railwayRoleBinding,sameRailwayRole} from '../../site/city2d-rail-resume.js';
 import {homeMarketView} from './home-market.mjs';
@@ -141,7 +143,19 @@ export async function processWorld(env,user=null,command=null,focus,policeFeed=f
      if(rotation.rotated)continue;
     }
     let at,peers;
-    if(command.type==='vehicleWater')at=await query(`SELECT p.room,p.x,p.y,p.vehicle,p.seen,json_extract(o.detail,'$.style') AS style,json_extract(o.detail,'$.angle') AS angle FROM society_presence p LEFT JOIN society_outfits o ON o.actor=p.actor WHERE p.actor=? AND p.seen>?`,user,Date.now()-5000).first();
+    if(command.type==='vehicleWater'){at=await query(`SELECT p.room,p.x,p.y,p.vehicle,p.seen,json_extract(o.detail,'$.style') AS style,json_extract(o.detail,'$.angle') AS angle FROM society_presence p LEFT JOIN society_outfits o ON o.actor=p.actor WHERE p.actor=? AND p.seen>?`,user,Date.now()-5000).first();
+     if(at){
+      try{
+       const waterWorld=await prepareVehicleWaterActionWorld(db,s,user,command,at);
+       if(waterWorld){
+        Object.defineProperty(at,'waterWorld',{value:waterWorld});
+        // This and vehicleParking are mutually exclusive owner commands.
+        // Reuse the original receipt transaction's authoritative CAS guard.
+        parkingFence=waterCommandFence(user,at,Date.now()-5000);
+       }
+      }catch{throw new RuleError('正式地图涉水地形未核实，请保留当前车辆位置后重试')}
+     }
+    }
     if(command.type==='vehicleParking'){
      at=await query(`SELECT p.room,p.x,p.y,p.vehicle,p.seen,json_extract(o.detail,'$.style') AS style,json_extract(o.detail,'$.angle') AS angle,json_extract(o.detail,'$.registeredMotion') AS motion FROM society_presence p LEFT JOIN society_outfits o ON o.actor=p.actor WHERE p.actor=? AND p.seen>?`,user,Date.now()-5000).first();
      if(!at&&command.op==='footStep')at={};
