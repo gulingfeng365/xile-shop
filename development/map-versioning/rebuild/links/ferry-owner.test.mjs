@@ -87,18 +87,29 @@ test('full actual original gate + signed map owner + real ferry + reload + same 
  const clock={protocol:'world63-dual-phase-v1',revision:3,motionMs:1000,worldMs:12000,paused:false,rate:1.5};
  const releaseDigest='a'.repeat(64),bundleDigest='b'.repeat(64);
  const anchor=(await view.district(ground.district)).blocks().next().value.lots[0];
+ const approach=originalService.portApproach(coastFerryStops[0].name),targetApproach=originalService.portApproach(coastFerryStops[1].name),startPoint=approach[0];
+ const network=await linkGround(base)(startPoint);
+ assert.ok(network.walk(startPoint,ground.point));assert.ok(network.walk(terminal(coastFerryStops[1]),targetApproach[0]));
  const open=liveActor({view,original,readClock:()=>clock,activeRelease:()=>releaseDigest,redirects:new Map([[ground.district,[null,null,null,anchor.id,null,[]]]])});
  const env={XILE_DB:d1,WORLD63_COAST_PILOT:'authorized-north-coast-v1',WORLD63_COAST_PILOT_UID:rider};
  function advance(ms){assert.ok(ms>=clock.motionMs);clock.worldMs+=Math.ceil((ms-clock.motionMs)*1.5);clock.motionMs=ms}
  const row=()=>JSON.parse(db.prepare('SELECT state_json FROM world63_map_journeys_v1').get().state_json);
  async function call(action='pose',intent=null){
   const openActor=async(e,c)=>{const a=await open(e,c);return a.record?a:{...a,initialDoor:anchor.id,migration:{ok:true,
-   pose:{mode:'national-63',version:2,mapRevision:pin.revision,mapManifestDigest:pin.manifestDigest,scene:'street',x:ground.point[0],y:ground.point[1]}}}};
+   pose:{mode:'national-63',version:2,mapRevision:pin.revision,mapManifestDigest:pin.manifestDigest,scene:'street',x:startPoint[0],y:startPoint[1]}}}};
   const h=createOwnerScene({view,original,openActor}),origin='https://coast-fixture.invalid';
   const response=await h(new Request(origin+'/scene/'+action,{method:intent?'POST':'GET',headers:{'If-Match':'"'+pin.manifestDigest+'"','X-Map-Actor':scope,Origin:origin,'Content-Type':'application/json'},...(intent?{body:JSON.stringify(intent)}:{})}),env,{user:rider,pin,action,bundleDigest,releaseDigest});
   return {status:response.status,...await response.json()};
  }
- const initial=await call();assert.ok(initial.ok);assert.deepEqual(initial.pose.point,ground.point);
+ async function walk(points){let q=await call();assert.deepEqual(q.pose.point,points[0]);
+  for(let i=1;i<points.length;i++){const a=points[i-1],b=points[i],len=Math.hypot(b[0]-a[0],b[1]-a[1]),parts=Math.max(1,Math.ceil(len/80));
+   for(let k=1;k<=parts;k++){const end=[a[0]+(b[0]-a[0])*k/parts,a[1]+(b[1]-a[1])*k/parts];
+    advance(clock.motionMs+Math.ceil(Math.hypot(end[0]-q.pose.point[0],end[1]-q.pose.point[1])*1000/120)+10);
+    q=await call('pose',{action:'move',seq:q.pose.seq,pin,points:[end]});assert.ok(q.ok,q.reason);assert.deepEqual(q.pose.point,end);
+   }
+  }return q;
+ }
+ const initial=await walk(approach);assert.deepEqual(initial.pose.point,ground.point);
  const stations=await call('link',{id:'nearby',seq:0});assert.ok(stations.ok);
  const wanted={siteId:'coast-ferry:0',service,to:coastFerryStops[1].name};
  const plan=await call('link',{id:'plan',seq:0,...wanted});assert.equal(plan.plan.fare.amount,0);assert.ok(plan.plan.canStart);
@@ -129,4 +140,6 @@ test('full actual original gate + signed map owner + real ferry + reload + same 
  assert.equal((await call('link',{id:'ack',seq:exit.seq})).ok,false);
  assert.equal(db.prepare('SELECT count(*) n FROM society_receipts').get().n,1);
  assert.deepEqual((await call('link',{id:'nearby',seq:landed.seq})).stations.filter(s=>s.kind==='ferry'),[]);
+ const further=await walk(targetApproach.toReversed());assert.deepEqual(further.pose.point,targetApproach[0]);
+ assert.deepEqual((await call()).pose.point,targetApproach[0]);
 });

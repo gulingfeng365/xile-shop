@@ -410,8 +410,9 @@ export function createLinkGame(options){
     if(!journey&&!held){
       if(page==='list'){
         const rows=roster();
-        select('kind','交通方式',selectors.map(q=>q[1]),selectors.findIndex(q=>q[0]===filter),i=>{
-          filter=selectors[i][0];choice=null;note(['bus','rural'].includes(filter)?survey?.busNotice:'');list();
+        const modes=selectors.filter(q=>q[0]!=='ferry'||survey?.stations.some(s=>s.kind==='ferry'));
+        select('kind','交通方式',modes.map(q=>q[1]),modes.findIndex(q=>q[0]===filter),i=>{
+          filter=modes[i][0];choice=null;note(['bus','rural'].includes(filter)?survey?.busNotice:'');list();
         },true);
         select('station','乘车站点',rows.length?rows.map(stationTitle):[busy?'正在查找站点':'附近没有此类站点'],
           rows.length?rows.indexOf(choice):0,i=>{choice=rows[i];note('')});
