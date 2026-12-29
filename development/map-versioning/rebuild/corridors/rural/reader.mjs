@@ -1,5 +1,6 @@
 // Worker-side loader. Nothing is selected until the caller supplies a
 // separate map-bound ruralTablePin. No schedule follows a mutable pointer.
+import {ruralReplacements} from './replacement.mjs';
 import {expectRevision} from '../../../../../site/city2d-map-contract.js';
 import {ruralModel} from '../../../../../site/city2d-rebuild-rural-stop.js';
 export {verifyRuralStop} from '../../../../../site/city2d-rebuild-rural-stop.js';
@@ -113,7 +114,12 @@ export function ruralDirectory({read,view,pin,ruralTablePin}={}){
         Array.isArray(m.routes)&&m.routes.length<=9999&&m.routes.length===m.stats.groups);
       const refs=new Map(m.routes.map(r=>[r.group,r]));
       verify(refs.size===m.routes.length);
-      state.index={refs,cities:m.cities};
+      const candidates=new Map();
+      for(const ref of refs.values())for(const id of ref.lines??[]){
+        verify(safe(id)&&id.startsWith('xlr-')&&!candidates.has(id));
+        candidates.set(id,ref.group);
+      }
+      state.index={refs,cities:m.cities,candidates};
     }
     return state.index;
   }
@@ -146,14 +152,24 @@ export function ruralDirectory({read,view,pin,ruralTablePin}={}){
         verify(data.city===ref.city&&Array.isArray(data.stops)&&data.stops.length===ref.stops);
         state.city=loaded={digest:ref.digest,stops:data.stops};
       }
-      for(const [siteId,name,u,v,service,anchorId,anchor,routeName,fleet,headwayMs] of loaded.stops){
+      for(const [siteId,name,u,v,service,anchorId,anchor,routeName,fleet,headwayMs,approach] of loaded.stops){
         if(Math.hypot(x-u,y-v)>d)continue;
         verify(refs.get(ruralGroupKey(siteId))?.city===ref.city&&point([u,v])&&point(anchor)&&
-          ruralModel(fleet)&&int(headwayMs,9100)&&typeof routeName==='string'&&routeName);
-        rows.push({kind:'bus',siteId,name,city:ref.city,point:[u,v],service,anchorId,anchor,routeName,fleet,headwayMs});
+          (approach===undefined||point(approach))&&ruralModel(fleet)&&int(headwayMs,9100)&&typeof routeName==='string'&&routeName);
+        rows.push({kind:'bus',siteId,name,city:ref.city,point:[u,v],service,anchorId,anchor,routeName,fleet,headwayMs,approach});
       }
     }
     return rows;
   }
-  return {nearby,group};
+  async function lines(){return [...(await index()).candidates.keys()].sort()}
+  async function has(lineId){return (await index()).candidates.has(lineId)}
+  async function replacement(lineId){
+    const key=(await index()).candidates.get(lineId);
+    if(!key)return null;
+    const g=await group(ruralSiteId(key,0));
+    const result=ruralReplacements(g).find(q=>q.lineId===lineId);
+    verify(result);
+    return result;
+  }
+  return {nearby,group,lines,has,replacement};
 }

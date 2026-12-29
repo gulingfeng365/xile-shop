@@ -7,7 +7,7 @@ import {pathToFileURL} from 'node:url';
 import {pilot} from './pilot.mjs';
 import {dispatch} from './schedule.mjs';
 import {reserveOwners,intersectionPlan,conflictingTime} from './conflicts.mjs';
-import {validRuralGroup} from './reader.mjs';
+import {validRuralGroup,ruralDirectory} from './reader.mjs';
 
 const od=process.env.CORRIDOR_OD;
 const root=process.env.CORRIDOR_LINK_ROOT??resolve(import.meta.dirname,'../../../../..');
@@ -26,7 +26,12 @@ test('time separation accounts for later laps, unrelated periods and the last si
 
 test('two villages share one existing-model vehicle with complete round trips and no owner conflicts',
   {skip:!od},async()=>{
-    const {group,draft,plan}=await open();
+    const {group,draft,plan,receipt,files}=await open();
+    const {ruralTablePin}=receipt,pin=ruralTablePin.pin;
+    const reader=ruralDirectory({read:k=>files.get(k),ruralTablePin,pin,view:{pin}});
+    assert.equal(await reader.replacement('unlisted'),null);
+    assert.deepEqual(await reader.lines(),plan.rows.map(q=>q.line).sort());
+    let allocation=0;
     assert.equal(plan.rows.length,2);assert.equal(group.stations.length,4);assert.equal(group.calls.length,6);
     assert.equal(group.vehicles.length,1);assert.equal(group.period,840_000);
     const shared=intersectionPlan(reserveOwners());
@@ -37,6 +42,10 @@ test('two villages share one existing-model vehicle with complete round trips an
     assert(gap.phaseMs>group.phaseMs);
     const {busOptions,busLeg,busCall,busVehicle}=await bus();
     for(const pair of plan.rows){
+      assert(await reader.has(pair.line));
+      const row=await reader.replacement(pair.line);
+      assert.equal(row.cost.vehicles,group.vehicles.length);
+      allocation+=row.cost.allocationShare;
       for(const i of [0,1]){
         const [a,b]=[i,1-i].map(n=>group.stations.find(q=>q.anchorId===pair.stops[n].anchorId));
         const choice=busOptions(group,a.siteId).find(o=>o.to===b.name&&o.stops===1);
@@ -44,8 +53,13 @@ test('two villages share one existing-model vehicle with complete round trips an
         assert.deepEqual(leg.destination.street,b.street);
         assert(busVehicle(leg,run,run.openMs).canBoard);
         assert(busVehicle(leg,run,run.alightMs).canAlight);
+        const deadline=run.boardUntilMs+1,next=busCall(leg,deadline),estimate=row.legs[i];
+        assert.equal(next.openMs-deadline,estimate.worstWaitMs);
+        assert.equal(next.alightMs-deadline+row.stops[1-i].doorMs+estimate.accessMs,estimate.worstMs);
+        assert.equal(estimate.lengthM,leg.sections[0].length/24);
       }
     }
+    assert(Math.abs(allocation-1)<1e-8);
     const extra=await dispatch({...draft,vehicles:[draft.vehicleId,'offline-second']},9000);
     assert(validRuralGroup(extra));
     const leg=busLeg(extra,busOptions(extra,extra.stations[0].siteId)[0]);
