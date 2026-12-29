@@ -970,7 +970,17 @@ function refresh(){
    $('step').textContent='街道';$('routeMode').textContent='';
    $('routeIntro').textContent='点地图步行，或在找地点中选择入口。';
   }
-  $('guide').textContent=canStopGuide?'停止导航':path.length?'停下':point===k?'互动':'带路';
+  const guide=$('guide');
+  guide.textContent=canStopGuide?'停止导航':path.length?'停下':point===k?'互动':'带路';
+  if(world63OwnerPlay){
+   // A measured door route can have path/nav but no transit marker. The
+   // retired recommendation card is hidden, so its stop button needs a
+   // real touch target on the existing walk/interaction surface.
+   const showStop=!!path.length&&!car&&!cab&&!passage&&!bridgeRide&&!cycleRide&&
+    !canvas.dataset.passenger&&!inDetention()&&(!canStopGuide||$('bearing').hidden);
+   guide.hidden=!showStop;
+   if(showStop)guide.textContent='停止步行';
+  }
   for(let [id,b] of buttons)b.classList.toggle('selected',id===(nav||k));
   const action=$('action');delete action.dataset.roadInspection;delete action.dataset.silverPlatform;action.disabled=!k||!!path.length;
   action.textContent=path.length?'步行中…':k?pois()[k][3]:'靠近入口互动';
@@ -1665,10 +1675,17 @@ function interact(preferStall=false){
 
 $('action').onclick=interact;
 $('guide').onclick=()=>{if(car){setCar(false);return}if(path.length||world63OwnerPlay&&waypoint?.transit){
-  if(!cancelAutoTrip())transitGuide?.cancel();stop();tell('已停止步行导航。')
+  const focusGuide=document.activeElement===$('guide');
+  if(!cancelAutoTrip())transitGuide?.cancel();stop();tell('已停止步行导航。');
+  if(world63OwnerPlay&&focusGuide&&$('guide').hidden)canvas.focus({preventScroll:true})
 }else if(near()===target()){
   interact()
 }else plan(target())};
+if(world63OwnerPlay){
+ const guide=$('guide');
+ guide.dataset.mapWalkStop='';guide.hidden=true;
+ $('action').after(guide)
+}
 const benchPosture=streetBenchPosture();
 function benchScope(){
  return world63OwnerPlay&&mapEntryPainted&&!society?.sessionRejected()&&society?.live()===true
@@ -2619,8 +2636,12 @@ function localFlight(leg,east,south,altitude,t){
  return center.terminal?.name||center.area||'银杏路'
 }
 const drivingLook=createDrivingLook(),paintSurveyedCurb=surveyedBusCurbPaint();
-function crossingWalkers(walkers,elapsed,placeAt){
- if(!(elapsed>=0&&elapsed<=250))return [];
+function crossingWalkers(walkers,elapsed,placeAt,sameScene=true){
+ // A delayed rendering frame still advances traffic by up to its capped
+ // physical step. Dropping every actually painted crossing foot would
+ // let that step enter an occupied zebra. Preserve this one frame only;
+ // no extrapolated foot or previous scene receives collision authority.
+ if(sameScene!==true||!Number.isFinite(elapsed)||elapsed<0)return [];
  const visible=[];
  for(const p of walkers){
   if(p.kind!=='pedestrian'||p.level!=='surface'||!Number.isFinite(p.x)||!Number.isFinite(p.y))continue;
@@ -2632,9 +2653,15 @@ function crossingWalkers(walkers,elapsed,placeAt){
  }
  return visible;
 }
+function sameCrossingScene(a,b,elapsed=0){
+ // Opaque local scene affinity, not an identity or position snapshot.
+ // A long interrupted frame needs a still-confirmed formal role scope.
+ return !!a&&!!b&&a.world===b.world&&a.room===b.room&&a.scope===b.scope&&
+  (elapsed<=250||!!b.scope)
+}
 // Only expand the ambient crossing sample. Keep the player's nearby
 // driving, parking and foot-contact list at its original distance.
-let lastFootFrame=null,outerCrossings=[];
+let lastFootFrame=null,lastFootScene=null,outerCrossings=[];
 // Only skip the ground raster. Keep the lot, roofs, hit boxes, traffic
 // and actors even when the ground rectangle misses a rotated screen.
 function visibleGround(tile,cam,w,h,x,y){
@@ -2650,9 +2677,13 @@ function draw(t){
   // Use the last painted street actors. The current crowd still includes
   // drivers and riders until the mobility pass has settled their poses.
   if(roadsideChecks.size)expireRoadChecks(performance.now());
-  const crossers=world63OwnerPlay&&!indoor()&&lastFootFrame!==null
-   ?crossingWalkers(outerCrossings.length?roadWalkers.concat(outerCrossings):roadWalkers,t-lastFootFrame,(u,v)=>pedestrianRoadPlace(world.at(u,v),u,v)):[];
-  lastFootFrame=world63OwnerPlay&&!indoor()?t:null;
+  const footScene=world63OwnerPlay&&!indoor()&&!society?.sessionRejected?.()
+   ?{world,room:roomKey(),scope:society?.visualReturnScope?.()??null}:null;
+  const elapsed=lastFootFrame===null?-1:t-lastFootFrame;
+  const crossers=footScene&&lastFootFrame!==null
+   ?crossingWalkers(outerCrossings.length?roadWalkers.concat(outerCrossings):roadWalkers,elapsed,
+    (u,v)=>pedestrianRoadPlace(world.at(u,v),u,v),sameCrossingScene(lastFootScene,footScene,elapsed)):[];
+  lastFootFrame=footScene?t:null;lastFootScene=footScene;
   // Snapshot the actual rendered road actors, not a second clock/queue
   // simulation. The next movement step tests the same poses as the screen.
   roadBodies=[];visibleRoadScenes=[];roadWalkers=[];outerCrossings=[];
