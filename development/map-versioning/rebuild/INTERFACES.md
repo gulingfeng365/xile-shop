@@ -19,6 +19,34 @@
 | 人口活动 | 由已授权的人口源提供同一人的家、工作、学校、购物地址及当前进度。计划与实际位置分列，到门口和进楼分开判定。住址不从坐标、收入或设计容量猜测。 |
 | 碰撞、地形 | 地面使用 `lot.rect` 与道路实体，楼层使用 `walls` 和 `fixtures[].rect`，位置和扫掠都检查角色半径。车辆、水域、桥面使用对应图层的实物边界和高度。 |
 | 存档、资产 | `createRebuildCompatibility` 解析旧号、角色姿态和回滚副本，`planMigration` 对照原产权、租约及停车分配。权利记录须由原系统复核，冲突时整批保留。 |
-| 更新事件 | `createMapUpdates(pin).subscribe(system,callback,districtIds?)`。版本切换后 `apply(next,changes,expected)` 发一次 `map.changed`，范围取旧、新地块、街段、依赖区的并集。事件仅含公共 ID 与范围，禁止携带私有记录。 |
+| 更新事件 | `createNationalMap(options).subscribe(system, callback, districtIds?, scope?)`。版本切换后发一次 `map.changed`，范围取旧、新地块、街段、依赖区的并集。事件仅含公共 ID 与范围，禁止携带私有记录。 |
+
+## 按区并行读取与局部修订
+
+消费者先取得 `const expected = map.pin()`，在一组查询中向 `map.district(id, expected)`、`map.locate(id, expected)`、`map.at(x, y, expected)` 传入同一版本。返回期间若有更新，应以新版本重做这一组查询。旧快照可独立读取。只有正式入口核对当前激活记录、身份和授权后方可使用角色能力。
+
+制图方用 `revise({root, expected, output, edits})` 建立子版，按永久 ID 提交楼栋转向或已量测的设计。原目录不变。变更记录为 `{kind,id,layer,before,after}`，每一侧保留 `{district,dependencies,plots,streets,bounds}`。新增或移除对象时只填存在的一侧。未固定的权利、需要另行分配的车位、失效的出入口和不成立的几何不能由客户端补写。
+
+运行方将已验证的子版与其变更表一同交给读取器。读取器验证父子关系、完整变更范围及改变区片的摘要。原持有人可通过 `stageMapChange({previous,current,event})` 暂存行程和存档投影，返回同步的 `commit()` 和 `cancel()`。切换失败保留原快照。回退由 `rollbackRevision` 核对父版，交换变更前后的范围。
+
+```js
+const unsubscribe = map.subscribe('economy', event => {
+  for (const area of event.districts) {
+    for (const part of area.parts) {
+      invalidateShopAccess(area.district, part.plots, part.streets, part.bounds)
+    }
+  }
+}, watchedDistricts, { plots: storePlots, streets: accessStreets })
+const { failures } = await map.replace({ pin: child.pin, read }, child.changes, child.previous)
+unsubscribe()
+```
+
+第四个参数可省略。传入 `plots`、`streets`、`bounds` 中至少一项后，匹配任一项就收到该分段。先按订阅系统和区号筛选，再过滤每个独立范围。一个商店只需关注其地块或依赖街段。门牌搬动两端之间的其他街区不会因外接矩形覆盖而一并失效。行政区层在所订区内始终通知。订阅函数返回取消订阅方法，某个回调抛错会记入 `failures`，其余回调继续执行。已切换版本不会因通知失败而二次提交。
+
+## 空间、行程和存档
+
+- `planFootway`、`planItinerary` 读取门外脚点、过街限制、地下通道和真实车站。购物接驳用 800 米作为每一段步行的设计上限。它不截断地理坐标、轨道长度和乘车时间。候车、停站、进出站、换乘、过桥均保留独立路段。换乘站的线路停站 ID 与共用入口 ID 分开，不能用同名站代替已选站台。
+- `createRebuildActivity(...).read(query, expected)` 在原时间与角色权限内返回 `addresses`、`plan` 和 `actual`。活动历史或班表缺失时返回未知或拒读。住宅户型和服务容量不能证明人在场。公共地图不携带个人活动。
+- `createOwnerScene` 将地面位置、楼层、引导目标和在途班次绑定到一个角色版本。用原凭据和原系统的到达记录才能从既有交通恢复地面位置。具体调用见 [交接说明](release-gate.md)。
 
 复验入口为 `CITY_NATIONAL=1 node development/map-versioning/rebuild/contract.test.mjs`。约定升级时同时修改兼容测试。未认证的目录、资产、运营、人数和实际许可均保留未知状态。

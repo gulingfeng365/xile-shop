@@ -8,7 +8,9 @@ import xlsxwriter
 from xlsxwriter.utility import xl_col_to_name
 
 
-source, output = map(Path, sys.argv[1:])
+source, output, *proofs = map(Path, sys.argv[1:])
+if len(proofs) > 1:
+    raise ValueError("expected TABLES NEW_WORKBOOK [NATIONAL_SERVICES]")
 if output.exists():
     raise FileExistsError(output)
 data = json.loads(source.read_text(encoding="utf8"))
@@ -129,6 +131,27 @@ sheet("土地与路网", "面积单位为平方公里，外扩占地另以公顷
 sheet("家庭分组", "每区按城镇和乡村、六档收入及 1 至 4 人家庭分组。各栏为估算户数，合计同时满足 C38 的户数和人数约束。",
       regions + ["区域", "收入组", "1 人户", "2 人户", "3 人户", "4 人户", "合计户数", "对应人数"],
       size + [13, 16] + [15]*6, data["cohorts"], sums=range(6, 12), bars=[10])
+
+if proofs:
+    rail = json.loads(proofs[0].read_text(encoding="utf8"))
+    if rail["pin"] != pin or rail["scope"] != "all-residential-doors" or not rail["ok"]:
+        raise ValueError("incomplete or mismatched shopping audit")
+    by_id = {d["id"]: d["total"] for d in rail["districts"]}
+    if len(by_id) != len(rail["districts"]) or len(by_id) != totals["districts"]:
+        raise ValueError("missing or repeated shopping district")
+    coverage = []
+    for d in data["districts"]:
+        q = by_id[d["area"][3]]
+        if (q["homes"] != d["h"]["buildings"] or q["units"] != d["h"]["units"]
+                or q["pending"] or q["walk"] + q["rail"] != q["homes"]):
+            raise ValueError("inconsistent door count")
+        coverage.append(d["area"] + [q[k] for k in ("homes", "units", "walk", "rail", "transfer", "passage", "pending")]
+                        + [q[field] if q[kind] else None for field, kind in (
+                            ("maxWalkM", "walk"), ("maxEntryM", "rail"), ("maxExitM", "rail"), ("maxChangeM", "transfer"))])
+    sheet("购物接驳", "步行和地铁按住宅楼栋计，换乘及通道为其中子集。每段接驳上限 800 米，乘车距离另计。没有对应行程时距离留空。",
+          regions + ["住宅门牌", "住房套数", "直接步行", "有地铁接驳", "其中换乘", "经过通道", "待核门牌",
+                     "最长步行 m", "最长进站 m", "最长出站 m", "最长换乘 m"],
+          size + [16]*11, coverage, exact=range(11, 15), sums=range(4, 11), bars=[6, 7])
 
 types = {"detached": "独立住宅", "lowrise": "低层住宅", "midrise": "多层公寓", "tower": "高层公寓"}
 residential, facilities = [], []

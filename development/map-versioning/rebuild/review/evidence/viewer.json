@@ -1,0 +1,15 @@
+{
+  "pin": {
+    "world": "YD",
+    "major": 1,
+    "minor": 0,
+    "frame": "XL-KM-SE-1",
+    "unitsPerMetre": 24,
+    "revision": "xl-map-02-abaac880d253f4eb34be3271",
+    "manifestDigest": "83dec8a41e65826f5a3cc6227710e0a48525ca2949ecad6ac2fcd781fa8b34ee"
+  },
+  "bytes": 24263667,
+  "digest": "fe9300f059f595e8156ea7eaa3b4ad25e9fd74737935fb54ee5484a8583fd1d7",
+  "modules": 18,
+  "mapFiles": 298
+}

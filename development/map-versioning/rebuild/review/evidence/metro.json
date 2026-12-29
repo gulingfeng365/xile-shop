@@ -1,0 +1,38 @@
+{
+  "pin": {
+    "world": "YD",
+    "major": 1,
+    "minor": 0,
+    "frame": "XL-KM-SE-1",
+    "unitsPerMetre": 24,
+    "revision": "xl-map-02-abaac880d253f4eb34be3271",
+    "manifestDigest": "83dec8a41e65826f5a3cc6227710e0a48525ca2949ecad6ac2fcd781fa8b34ee"
+  },
+  "stats": {
+    "livePassengers": null,
+    "admissions": null,
+    "lines": 6783,
+    "regional": 6711,
+    "singleTracks": 134,
+    "undersea": 1,
+    "stations": 13874,
+    "entrances": 13876,
+    "galleries": 414,
+    "intermediateCalls": 4596,
+    "vehicles": 7738,
+    "runs": 15476,
+    "resumedTrips": 15482,
+    "visitRestores": 77410,
+    "hostedVisits": 15482,
+    "metroDoors": 114,
+    "walkDoors": 28,
+    "maxAccessM": 580.0416666666666,
+    "trackM": 29616765.611733526,
+    "minHeadwayMs": 180000,
+    "maxHeadwayMs": 718368,
+    "minRideMs": 28675,
+    "maxRideMs": 3436254,
+    "physicalStations": 13812,
+    "publicEntrances": 13814
+  }
+}

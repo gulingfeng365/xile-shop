@@ -38,6 +38,17 @@ node "$BASE/release-gate.mjs" "$OUT" "$PIN" "$DIGEST" "$GEOMETRY" "$COMPAT" "$RE
 4. `readActive(env)` 必须由发布持有人核验当前生效记录，返回 `{status:'verified-active',pin,bundleDigest,releaseDigest}`。releaseDigest 是核实过的当前激活记录摘要。已确认未启用返回 null，取证失败抛错。调用 `map(request,env)` 若返回 null 则沿原 Worker 流程。把原授权入口的响应交给 `page(request,response,env)`，它只为成功的正式页面切换三个启动链接、注入绑定，并只给原 CSP 追加本版同源地图路径。原登录重定向和个性化标记保留。原页面或 CSP 结构不符将阻断。地图路径和四项 scene 请求不能通过 URL 另选制品。
 5. 复核最终所有模块及原始、压缩资源，测实际 Worker 体积、既有路由、浏览器、回退与授权。原 #1250 和 `reviewShadowMapArtifact` 校验原签名 66 项。缺少任何原件、任一旧资源改写、部分区披露、与审核范围不符的模块变动或新绑定都不能在这条路径发布。
 
+## 原角色持有人提供的场景接口
+
+向 `createReviewedMapAssets` 传入 `scene = createOwnerScene({view, original, openActor, index})`。实现位于 `owner-scene.mjs`。使用经核准且绑定到同一份地图的 `view`、原街景能力 `original` 与公共门牌检索能力 `index`。门牌简称检索只返回经本版重新定位的公开条目。原持有人在私有环境实现 `openActor(env, context)`，不可用隔离预览的用户或时钟替代。
+
+1. 每次请求从原系统取一次一致的角色、世代、世界时刻、权利及位置快照。会话经原 HTTP 入口鉴权，`context` 固定本次用户、动作、地图 pin、制品摘要和激活摘要。核对成功后提供 `verified`、同名用户和摘要、角色 `subject`、不可跨用户使用的 `scope`、`clock`、`version` 与 `record`。首次建档使用版本 0 和经核实的 `initialDoor`，不得用客户端坐标为旧存档重新选址。
+2. 若是旧存档首次载入，由原系统提供已经核对的 `migration` 投影。缺少证明时原系统须拒绝作为新角色建档。`visibleUnits(lot)` 只列本角色获准访问的房号。服务端再与每层真实住房位置逐项求交，旧号备注和其他房号不得进入响应。`GET pose` 同次返回位置和 `journey`。无权、旅程未核清或读不到匹配版本时，保留旧档。
+3. 既有公交、轨道、车位等系统交回落脚点时，浏览器只能请求 `handoff` 和提交当前序号、版本及空点列。由 `readArrival(ground)` 读取原系统回执，核对角色、作用域、地图、出发序号和实际到达时刻。无凭证、既有行程尚未结束、时钟暂停或回执过期均不接收落点。读取回执本身不消耗凭证。
+4. `finish({context,scope,subject,version,tick,record,arrival})` 在同一事务中复核原角色、时钟、权利、版本、激活状态和回执。只在核对成功时按版本条件保存地面、引导和在途记录，并在该提交点处理对应回执。只读请求的 `record` 可为空。返回 true 才能向客户端确认。并发冲突返回 409，读取可重新观察一次，写命令不自动重发。
+
+本地 `owner-scene.test.mjs` 使用临时 SQLite，覆盖重启、竞争、原门房号、在途恢复、既有交通到达和不完整授权。它不产生官网服务端接入资格。
+
 ## 一次切换与回退
 
 `createReleaseGate({root:OUT,expected,bundleDigest,geometry,compatibility,regionalBase,owner})` 接收两个原始报告 Buffer 和发布持有人的可信进程内接口。禁止接收普通用户请求作为 owner、审批或权利结果。工具没有默认线上实现。下列回调投影现有 #32 资料，不能以本地填表、布尔开关或测试报告代替原始凭证。

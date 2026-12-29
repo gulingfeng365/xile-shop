@@ -1,0 +1,16 @@
+{
+  "revision": "xl-map-02-abaac880d253f4eb34be3271",
+  "districts": 296,
+  "settlements": 18138,
+  "blocks": 664597,
+  "protectedMetroAlignments": 6783,
+  "checkedRegionalShafts": 13422,
+  "underseaAlignments": 1,
+  "protectedPassages": 196,
+  "buildings": 4936772,
+  "hectares": 320639.223333,
+  "extensionBlocks": 29,
+  "extensionBuildings": 142,
+  "extensionHectares": 12.39,
+  "farthestExtensionKm": 30.2511
+}

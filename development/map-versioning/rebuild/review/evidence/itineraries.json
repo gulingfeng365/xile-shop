@@ -1,0 +1,38 @@
+{
+  "pin": {
+    "world": "YD",
+    "major": 1,
+    "minor": 0,
+    "frame": "XL-KM-SE-1",
+    "unitsPerMetre": 24,
+    "revision": "xl-map-02-abaac880d253f4eb34be3271",
+    "manifestDigest": "83dec8a41e65826f5a3cc6227710e0a48525ca2949ecad6ac2fcd781fa8b34ee"
+  },
+  "startMs": 17982110634,
+  "summary": {
+    "doors": 142,
+    "metro": 114,
+    "walk": 28,
+    "secondaryEntrances": 7,
+    "verifiedDirections": 284,
+    "metroTrips": 228,
+    "maxStreetWalkM": 579.2175885176938,
+    "maxAccessM": 579.2175885176938,
+    "maxWaitMs": 299173,
+    "maxDurationMs": 2151173,
+    "regional": {
+      "pairs": 6712,
+      "rural": 5477,
+      "local": 1235,
+      "gap": 0,
+      "directions": 13424,
+      "train": 13422,
+      "walk": 2,
+      "policy": "directory",
+      "preferredAlternatives": 0,
+      "maxAccessM": 600.8634218510273,
+      "maxRideM": 56874.073405414674,
+      "maxWaitMs": 687590
+    }
+  }
+}

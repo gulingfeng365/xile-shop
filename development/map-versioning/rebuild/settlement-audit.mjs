@@ -402,7 +402,10 @@ export function thresholdCandidates({district,p,service,retail}) {
 // distance from below. Store minima over *whole* grid squares. This pruning
 // cannot hide a qualifying path on either side of the boundary.
 function destinationBounds(doors,cap) {
-  const extent=12,step=cap/extent,bound=new Map();
+  // This grid only gives a lower bound. For a town-wide reverse search,
+  // coarsen the cells instead of expanding 729 cells at every front door.
+  // Actual lengths, obstacles, crossings and cutoffs stay at full precision.
+  const extent=doors.length>512?1:doors.length>64?3:12,step=cap/extent,bound=new Map();
   const key=(i,j)=>i+1000000*j;
   for(const {point:[x,y]} of doors){
     const u=Math.floor(x/step),v=Math.floor(y/step);
@@ -415,13 +418,15 @@ function destinationBounds(doors,cap) {
   return ([x,y])=>bound.get(key(Math.floor(x/step),Math.floor(y/step)))??Infinity;
 }
 
-function verifiedAccess(ground,door) {
+function verifiedAccess(ground,door,water) {
   const options=ground.anchors(door.point),ends=new Map();
   const q=door.sidewalk??door.point;
   if(!options.length)throw Error('no real door access for '+door.id);
+  if(length(door.point,q)>0&&!accessClear(ground,water,door.point,q))
+    return {options:[],ends};
   function attach(node){
     const p=node.p;
-    if(p[0]!==q[0]&&p[1]!==q[1]||!ground.clear(q,p,8)||!ground.clear(p,q,8))return;
+    if(p[0]!==q[0]&&p[1]!==q[1]||!accessClear(ground,water,q,p))return;
     ends.set(node.key,{node,dist:length(door.point,q)+length(q,p)});
   }
   for(const {node,contact} of options){
@@ -431,8 +436,13 @@ function verifiedAccess(ground,door) {
       if(axisLength(q,p)+axisLength(q,contact)===axisLength(p,contact))attach(other);
     }
   }
-  if(!ends.size)throw Error('no usable street corner for '+door.id);
+  // A bank can cut both corners but still allow a direct walk to a
+  // neighbour on the same side. Check that segment independently below.
   return {options,ends};
+}
+
+function accessClear(ground,water,a,b){
+  return ground.clear(a,b,8)&&ground.clear(b,a,8)&&(!water(a,b)||bridgeDeck(ground,a,b));
 }
 
 function bridgeDeck(ground,a,b){
@@ -477,7 +487,7 @@ export function verifyWalkLimit(ground,origins,goals,{water=()=>null,radius=radi
       todo.add(node,dist);
     }
     for(const e of active){
-      const {options,ends}=verifiedAccess(ground,e.door);
+      const {options,ends}=verifiedAccess(ground,e.door,water);
       for(const {id,sign} of options)if(id){
         const k=id+'/'+sign;
         if(!direct.has(k))direct.set(k,new Set());
@@ -489,12 +499,12 @@ export function verifyWalkLimit(ground,origins,goals,{water=()=>null,radius=radi
       }
     }
     for(const goal of eligible){
-      const {options,ends}=verifiedAccess(ground,goal);
+      const {options,ends}=verifiedAccess(ground,goal,water);
       const transfer=(goal.accessM??0)*metre;
       for(const {node,dist} of ends.values())relax(node,dist+transfer,goal);
       for(const {id,sign} of options)if(id)for(const e of direct.get(id+'/'+sign)??[]){
         const a=e.door.sidewalk??e.door.point,b=goal.sidewalk??goal.point;
-        if((a[0]===b[0]||a[1]===b[1])&&ground.clear(a,b,8))
+        if((a[0]===b[0]||a[1]===b[1])&&accessClear(ground,water,a,b))
           improve(e,goal,length(e.door.point,a)+length(a,b)+length(b,goal.point)+transfer);
       }
     }

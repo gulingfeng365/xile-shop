@@ -1,0 +1,17 @@
+{
+  "revision": "xl-map-02-abaac880d253f4eb34be3271",
+  "staged": false,
+  "districts": 188,
+  "settlements": 466,
+  "walks": 295,
+  "sidewalks": 2580,
+  "rail": 12,
+  "galleries": 2,
+  "passages": 196,
+  "pending": 0,
+  "worstDoorM": 361.3902212920417,
+  "longestPassageMs": 160842,
+  "worstWalkM": 641.0335200460627,
+  "worstPlatformM": 467.72916666665276,
+  "priorRoutes": 105
+}

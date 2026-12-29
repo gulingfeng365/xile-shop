@@ -23,10 +23,29 @@ export const emptyReach=()=>({rural:count(),over:count(),unresolved:count()});
 
 export const emptyExposure=()=>({excludedDoors:0,homes:0,assigned:0,rural:0,walk:0,maxWalkM:0});
 
+// For a countrywide proof, start at the installed front doors and never
+// rely on a previous list of exceptions. A settlement containing no venue
+// must have its own published regional link, even if it has just one home.
+const allDoors=Symbol('all residential doors');
+function inventory(places){
+  const groups=[];
+  for(const {id,doors} of places){
+    const homes=doors.filter(d=>d.home);
+    if(homes.length)groups.push({kind:homes.length===doors.length?'rural':'local',place:id,homes});
+  }
+  return groups;
+}
+
+export function allServiceDistrict(shard,pin,water,world){
+  const stats={rural:count(),local:count()},exposure=emptyExposure();
+  const rows=finalDistrict(shard,allDoors,pin,water,world,stats,exposure);
+  return {rows,stats,exposure};
+}
+
 export function finalDistrict(shard,cases,pin,water,world,stats,exposure=emptyExposure()){
   const {places,view}=districtIndex(shard,water);
   view.passages=shard.passages??[];
-  const groups=serviceCohorts(places,cases);
+  const groups=cases===allDoors?inventory(places):serviceCohorts(places,cases);
   const built=streetGround(view);
   let original;
   const native=()=>original??=streetGround(view,surveyTiles(world));

@@ -131,3 +131,27 @@ test('two adjacent rebuilt tiles on opposing banks do not authorize an implicit 
   assert.equal(districtSurvey(shard,centres)[0].components,1);
   assert.equal(districtSurvey(shard,centres,{water})[0].components,2);
 });
+test('a short direct walk also requires dry frontage, a valid return and a dry door approach',()=>{
+  // Two separate corners, only joined along this one continuous sidewalk.
+  const a={id:'a',point:[0,0],units:1},b={id:'b',point:[96,0]};
+  const ground={anchors:p=>[{id:'same',sign:1,node:{key:p[0],p}}],
+    clear:()=>true,neighbours:()=>[],lookup:()=>({})};
+  assert.equal(verifyWalkLimit(ground,[a],[b]).recovered[0][5],4);
+  const water=(p,q)=>(p[0]-48)*(q[0]-48)<0;
+  assert.equal(verifyWalkLimit(ground,[a],[b],{water}).unresolved.length,1);
+  assert.equal(verifyWalkLimit({...ground,bridgeDeck:()=>true},[a],[b],{water}).recovered.length,1);
+  assert.equal(verifyWalkLimit({...ground,clear:(p,q)=>p[0]<=q[0]},[a],[b]).unresolved.length,1);
+  const c={...a,point:[0,24],sidewalk:[0,0]};
+  assert.equal(verifyWalkLimit(ground,[c],[b],{water:(p,q)=>p[1]!==q[1]}).unresolved.length,1);
+});
+
+test('large door batches retain the same physical cut-off as an individual walk',()=>{
+  const {view,lots}=sample([0,0,1]);
+  const ground=streetGround(view),shop=lots[2];
+  const distance=verifyWalkLimit(ground,[lots[0]],[shop],{exact:true}).recovered[0][5];
+  for(const size of [65,515]){
+    const doors=Array.from({length:size},(_,i)=>({...lots[0],id:'home'+i}));
+    assert.equal(verifyWalkLimit(ground,doors,[shop],{radius:distance}).recovered.length,size);
+    assert.equal(verifyWalkLimit(ground,doors,[shop],{radius:distance-1/24}).unresolved.length,size);
+  }
+});
