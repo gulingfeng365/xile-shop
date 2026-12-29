@@ -16,9 +16,21 @@ export const currentRenewalCTE=currentBaselineEligibleCTE+`
  h.clock_revision currentClockRevision,h.clock_world_ms currentClockWorldMs,e.oldClockRevision,e.oldClockWorldMs,
  e.epochId,e.epochAt,e.manifestId,e.sourceIdentityRoot,e.allocationHash,e.baseRangePlanHash,e.appendTrancheId,e.baselineWorldVersion,e.baselineWorldMs
  FROM eligible e JOIN prior p ON json_extract(p.entry,'$.stateId')=e.stateId
- JOIN heads h ON h.state_id=e.stateId AND h.rn=1 AND h.activity_approval_id=p.scope_id
- AND h.approval_hash=p.scope_digest AND h.receipt_id=e.receiptId AND h.state_hash=e.stateHash
- WHERE p.expires_real_ms<=CAST(strftime('%s','now') AS INTEGER)*1000
+ JOIN heads h ON h.state_id=e.stateId AND h.rn=1 AND h.receipt_id=e.receiptId AND h.state_hash=e.stateHash
+ JOIN world63_pop_current_activity_epoch_v1 hs ON hs.scope_id=h.activity_approval_id AND hs.scope_digest=h.approval_hash
+ JOIN json_each(hs.scope_json,'$.entries') hx ON json_extract(hx.value,'$.stateId')=e.stateId
+ AND json_extract(hx.value,'$.receiptId')=e.receiptId AND json_extract(hx.value,'$.stateHash')=e.stateHash
+ AND json_extract(hx.value,'$.firstOrdinal')=e.firstOrdinal AND json_extract(hx.value,'$.lastOrdinal')=e.lastOrdinal
+ AND json_extract(hx.value,'$.initializedCount')=e.initializedCount
+ WHERE (h.activity_approval_id=p.scope_id AND h.approval_hash=p.scope_digest OR
+  (h.activity_approval_id<>p.scope_id
+   AND hs.rowid<(SELECT rowid FROM world63_pop_current_activity_epoch_v1 WHERE scope_id=p.scope_id)
+   AND json_extract(p.entry,'$.previousScopeId') IS NOT NULL
+   AND json_extract(p.entry,'$.currentSequence')=h.sequence
+   AND json_extract(p.entry,'$.currentHash')=h.tick_hash
+   AND json_extract(p.entry,'$.currentThroughWorldMs')=h.through_world_ms
+   AND NOT EXISTS(SELECT 1 FROM world63_pop_current_activity_tick_v1 z WHERE z.state_id=e.stateId AND z.activity_approval_id=p.scope_id AND z.approval_hash=p.scope_digest)))
+ AND p.expires_real_ms<=CAST(strftime('%s','now') AS INTEGER)*1000
  AND h.sequence>0 AND h.through_world_ms<=e.baselineWorldMs AND h.world_version<=e.baselineWorldVersion
  AND h.processed_world_ms<=e.baselineWorldMs AND h.clock_world_ms<=e.baselineWorldMs+300000
  AND json_extract(p.entry,'$.receiptId')=e.receiptId AND json_extract(p.entry,'$.stateHash')=e.stateHash
