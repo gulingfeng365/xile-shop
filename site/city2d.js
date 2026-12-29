@@ -8902,7 +8902,24 @@ function* surveyBusWalks(from,to,services,platform,{width,passable,roadway,walkC
   if(total<(best?.walkingDistance??direct))best={...leg,kind:'bus',legs:leg.legs??[leg],accessProof:approach,
    walkingDistance:total,longEgress:true,lastWalkDistance:exit.distance,checkedStart:{x:start.x,y:start.y},checkedEnd:{x:end.x,y:end.y}};
  }
- return best;
+ if(best)return best;
+ // A local full-walk proof must not restart the short UI deadline.
+ // This survey is only a dialog preview, never a movement permission.
+ if(direct>4800)return null;
+ const proof=yield* surveyBoardingWalk(from,to,{width,passable,roadway,walkCost,sliceMs});
+ if(!proof||!proof.points.length||!passable(from.x,from.y))return null;
+ let u=from.x,v=from.y,distance=0,until=performance.now()+sliceMs;
+ for(const [px,py] of proof.points){
+  if(!Number.isFinite(px)||!Number.isFinite(py))return null;
+  const length=Math.hypot(px-u,py-v),n=Math.max(1,Math.ceil(length/2));
+  for(let k=1;k<=n;k++){
+   if(!passable(u+(px-u)*k/n,v+(py-v)*k/n))return null;
+   if(performance.now()>=until){yield;until=performance.now()+sliceMs}
+  }
+  distance+=length;u=px;v=py
+ }
+ if(u!==to.x||v!==to.y||distance+1e-6<direct||Math.abs(distance-proof.distance)>1e-6)return null;
+ return {kind:'walk',walkingProof:proof,liveWalkSurvey:true};
 }
 function previewBusServices(from,to){
  if(cross)return [...throughCandidates(cross,from,to,3000/metresFor(1)),...silverService.services()];
@@ -8916,42 +8933,66 @@ function offerAutomaticTrip(name,px,py,allowedModes){
   tell('请先到街上并离开正在使用的车辆，再使用自动出行。');return;
  }
  const destination={name,x:px,y:py};
- const chosen=allowedModes??new Set(Array.from(document.querySelectorAll('#publicModeFilters input[value]:checked:enabled'),p=>p.value));
+ const currentModes=()=>allowedModes??new Set(Array.from(document.querySelectorAll('#publicModeFilters input[value]:checked:enabled'),p=>p.value));
+ const chosen=new Set(currentModes()),modeKey=JSON.stringify([...chosen].sort());
+ const modesCurrent=()=>modeKey===JSON.stringify([...currentModes()].sort());
  const busRequested=chosen.has('公交');
  let preview={from:{x,y},plan:{kind:'unavailable'}};
  const openedSerial=tripApprovalSerial;
  let stablePreview=null;
- let pendingSlices=0,survey=null,surveyResult=null,surveyDone=false;
+ let pendingSlices=0,survey=null,surveyResult=null,surveyAttempt=null,surveyDone=false;
  const platform=n=>transitPlatformPoint(routeStop(n),'公交');
  const samePoint=(a,b)=>!!a&&!!b&&a.x===b.x&&a.y===b.y;
+ const contextCurrent=job=>!!job&&openedSerial===tripApprovalSerial&&tripApproval.open&&modesCurrent()&&
+  job.scene===world&&job.rev===world.busGroundRevision?.()&&canPlanAtFeet()&&samePoint(job.from,{x,y})&&!!job.scope&&
+  job.scope===society.visualReturnScope()&&!society.sessionRejected();
+ const discardStale=()=>{
+  if(surveyAttempt&&!contextCurrent(surveyAttempt)){
+   survey=null;surveyResult=null;surveyAttempt=null;surveyDone=false;stablePreview=null;pendingSlices=0;return true
+  }
+  return false
+ };
  const reusable=()=>{
-  if(!surveyResult||surveyResult.rev!==world.busGroundRevision?.()||!canPlanAtFeet()||!samePoint(surveyResult.from,{x,y})||!surveyResult.scope||
-     surveyResult.scope!==society.visualReturnScope()||society.sessionRejected())return false;
+  if(!contextCurrent(surveyResult))return false;
   const p=surveyResult.plan;
+  if(p.kind==='walk'&&p.liveWalkSurvey)return walkable(x,y,0)&&walkable(destination.x,destination.y,0);
+
   return previewBusServices(surveyResult.from,destination).some(leg=>leg.line.mode==='公交'&&leg.line.route===p.line.route&&
    leg.from===p.from&&leg.to===p.to&&leg.line.name===p.line.name&&
    (!leg.legs||sameAutoPlan({...leg,kind:p.kind,longEgress:p.longEgress},p)))&&samePoint(p.checkedStart,platform(p.from))&&samePoint(p.checkedEnd,platform(p.to))&&
    walkable(x,y,0)&&walkable(destination.x,destination.y,0);
  };
- function resumeSurvey(){
-  if(openedSerial!==tripApprovalSerial||!tripApproval.open||!survey)return;
-  const {search,from,scope,rev}=survey;
-  const step=search.next();
-  if(!step.done){setTimeout(resumeSurvey,0);return}
+ function resumeSurvey(job){
+  if(openedSerial!==tripApprovalSerial||!tripApproval.open||!survey||survey!==job)return;
+  if(!contextCurrent(survey)){discardStale();return}
+  const step=job.search.next();
+  if(!contextCurrent(job)){discardStale();return}
+  if(!step.done){setTimeout(()=>resumeSurvey(job),0);return}
   survey=null;surveyDone=true;
-  if(step.value)surveyResult={from,scope,rev,plan:step.value};
+  if(step.value)surveyResult={from:job.from,scope:job.scope,rev:job.rev,scene:job.scene,plan:step.value};
   preview=planWithBudget();describe(preview.plan);
  }
  const planWithBudget=()=>{
   uiPathBudget=createPathBudget({sliceMs:UI_PATH_SLICE_MS,maxProbes:7000});
   try{
-   if(reusable())return surveyResult;
+   discardStale();
+   if(reusable()){
+    if(!surveyResult.plan.liveWalkSurvey)return surveyResult;
+    // Keep a completed one-shot walk when the normal deadline expires again.
+    // A fresh, provably better operating service still wins.
+    const fresh=sampleAutomaticTrip(destination,chosen),p=fresh.plan,w=surveyResult.plan.walkingProof.distance;
+    if(p.kind==='coast-ferry'||p.kind==='metro2'&&Number.isFinite(p.score)&&p.score<w||
+       p.kind==='bus'&&Number.isFinite(p.walkingDistance)&&p.walkingDistance<w)return fresh;
+    return surveyResult
+   }
    return sampleAutomaticTrip(destination,chosen)
   }
   finally{uiPathBudget=null}
  };
  function describe(plan,changed=false){
   if(openedSerial!==tripApprovalSerial)return;
+  if(!modesCurrent()){closeTripApproval();tell('交通方式已变化，请重新规划。');return}
+  discardStale();
   stablePreview=null;
   const pending=busRequested&&regionalBus.planningPending?.(world),campusPending=busRequested&&campusFederalValidation.planningPending(world),
    shortPending=busRequested&&(silverRightSurvey.relevant(x,y,regionalPlanningAccess)&&silverRightSurvey.state(world)==='validating'||!world63OwnerPlay&&apricotSix.relevant(x,y,regionalPlanningAccess)&&apricotSix.state(world)==='validating'),
@@ -8988,14 +9029,15 @@ function offerAutomaticTrip(name,px,py,allowedModes){
     const search=surveyBusWalks(from,destination,previewBusServices(from,destination),platform,{width:world.w,passable:(u,v)=>walkable(u,v,0),
      roadway:(u,v)=>{const place=pedestrianRoadPlace(world.at(u,v),u,v);return place==='road'?1:place==='zebra'?.18:0},
    walkCost:(u,v)=>pedestrianWalkingPenalty(world.at(u,v),u,v)});
-    survey={search,from,scope,rev:world.busGroundRevision?.()};setTimeout(resumeSurvey,0);
+    if(!scope||society.sessionRejected()){surveyDone=true;describe(plan);return}
+    survey={search,from,scope,scene:world,rev:world.busGroundRevision?.()};surveyAttempt=survey;const job=survey;setTimeout(()=>resumeSurvey(job),0);
    }
    tripConfirm.hidden=true;tripWalkInstead.hidden=true;
    tripSummary.textContent='正在核对公交站与目的地之间的步行路线…';return
   }
   if(survey){survey=null;surveyDone=true}
   if(!checking&&(!busRequested||!civicStopPending())&&plan.kind!=='coast-ferry')
-   stablePreview={x,y,scope:society.visualReturnScope(),rev:world.busGroundRevision?.()};
+   stablePreview={x,y,scope:society.visualReturnScope(),scene:world,rev:world.busGroundRevision?.()};
   const noRoute=plan.kind==='unavailable';
   tripConfirm.hidden=noRoute;tripWalkInstead.hidden=!noRoute;
   tripWalkInstead.onclick=()=>{
@@ -9029,8 +9071,10 @@ function offerAutomaticTrip(name,px,py,allowedModes){
  }
  refreshTripPlanning=(changed=false)=>{
   if(openedSerial!==tripApprovalSerial||!tripApproval.open||!canPlanAtFeet())return;
-  if(!changed&&stablePreview&&samePoint(stablePreview,{x,y})&&stablePreview.rev===world.busGroundRevision?.()&&
-     stablePreview.scope===society.visualReturnScope())return;
+  if(!modesCurrent()){closeTripApproval();tell('交通方式已变化，请重新规划。');return}
+  discardStale();
+  if(!changed&&stablePreview&&stablePreview.scene===world&&samePoint(stablePreview,{x,y})&&stablePreview.rev===world.busGroundRevision?.()&&
+     stablePreview.scope===society.visualReturnScope()&&!society.sessionRejected())return;
   if(!changed&&survey)return;
   if(busRequested&&['pending','unavailable'].includes(preview.plan.kind)&&civicStopPending())return;
   preview=planWithBudget();
@@ -9038,7 +9082,10 @@ function offerAutomaticTrip(name,px,py,allowedModes){
  };
  // Only a sampled plan may start the one-shot long walk survey.
  tripConfirm.onclick=()=>{
+  if(openedSerial!==tripApprovalSerial||!tripApproval.open)return;
   if(!canPlanAtFeet()){closeTripApproval();tell('当前位置不能开始自动出行，请先回到街上。');return}
+  if(!modesCurrent()){closeTripApproval();tell('交通方式已变化，请重新规划。');return}
+  if(discardStale()){preview=planWithBudget();describe(preview.plan,true);return}
   const fresh=planWithBudget();
   const {plan}=fresh;
   if(plan.kind==='unavailable'||plan.kind==='pending'){preview=fresh;describe(plan,true);return}
@@ -9065,7 +9112,9 @@ function offerAutomaticTrip(name,px,py,allowedModes){
    return
   }
   if(!partial&&plan.kind!=='bus'){
-   if(plan.walkingProof){
+   // The verified preview establishes reachability, not permission to
+   // traverse a now-occupied segment. The normal live guide checks obstacles.
+   if(plan.walkingProof&&!plan.liveWalkSurvey){
     if(!startAutoWalk({...destination,walkingProof:plan.walkingProof}))
      tell('已核验步行路线，但从当前位置没能起步。请稍后再试或改选手动步行。');
    }else guideWalkingDestination(name,px,py);
