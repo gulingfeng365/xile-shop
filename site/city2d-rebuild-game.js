@@ -161,13 +161,14 @@ export async function prepareRebuildGame(binding) {
       if(!document.fullscreenElement)closeFirst();
     });
     document.addEventListener('visibilitychange',()=>{
-      if(document.hidden)void session.flush(true);
+      if(document.hidden){population.suspend();retailModels.clear();void session.flush(true);}
       else if(session.metro().pose())void session.metro().sync();
     });
-    addEventListener('pagehide',()=>void session.flush(true));
+    addEventListener('pagehide',()=>{population.suspend();retailModels.clear();void session.flush(true)});
     session.listen((type,reason)=>{
       if(type==='train')return;
       if(type==='district'){ui.invalidate();return}
+      if(type==='scene')retailModels.clear(); // accepted in/out or floor change; never per movement frame
       if(first&&(!session.floor()||type==='rejected'))closeFirst();
       if(mode==='metro'&&!inside()){guide.exited();selectedGate=null}
       floorPath=[];projection=null;menu='';gateKey='';
@@ -185,7 +186,7 @@ export async function prepareRebuildGame(binding) {
     const next=current();
     if(next===mode)return;
     mode=next;menu='';gateKey='';nearestGate=null;travelNotice='';gatePreview.reset();
-    if(mode!=='street')access?.refresh(null,false);
+    if(mode!=='street'){population.suspend();access?.refresh(null,false);}
     if(mode!=='metro')$('xlRailPanel')?.close();
     viewport.dataset.mapScene=mode;canvas.dataset.mapScene=mode;
     choices.hidden=true;bar.hidden=readout.hidden=!['metro','floor'].includes(mode);
@@ -504,12 +505,15 @@ export async function prepareRebuildGame(binding) {
     const {ctx}=context,{time,ratio}=options;
     const dt=Math.min(.08,Math.max(0,(time-priorTime)/1000));priorTime=time;
     session.advance(time);
-    if(session.fault()) {context.halt(session.fault());return true}
+    if(session.fault()) {population.suspend();retailModels.clear();context.halt(session.fault());return true}
     sync();
     if(mode!=='floor'){retailModels.clear();delete context.canvas.dataset.sealedRetailModelCount}
     if(mode==='street'){
       const p=context.point();
       if(!options.onFoot){
+        // Native interiors/passenger views can bypass street drawing. Ordinary
+        // outdoor driving keeps the existing per-render eligibility decision.
+        if(!options.outdoor)population.suspend();
         access.refresh(null,false);
         choices.hidden=true;gateKey='';gatePreview.reset();
         if(options.nativeTrip)away=true;
