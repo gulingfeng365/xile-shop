@@ -158,6 +158,10 @@ test('real amended and restored national snapshots stay independently readable',
   assert.throws(()=>rollbackRevision(reverse),/changed district/);
   assert.deepEqual(readFileSync(original),bytes);
   writeFileSync(path,bytes);
+  const manifest=join(output,'manifest.json'),manifestBytes=readFileSync(manifest);
+  appendFileSync(manifest,Buffer.alloc(4*1024*1024,32));
+  assert.throws(()=>rollbackRevision(reverse),/map reader limit/);
+  writeFileSync(manifest,manifestBytes);
   assert.deepEqual(readPin(root),expected);
   t.diagnostic('One dirty district from '+expected.revision+' to '+result.pin.revision+' and back');
 });
