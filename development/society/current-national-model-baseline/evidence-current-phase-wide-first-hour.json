@@ -91,5 +91,17 @@
   "actualAssets": null,
   "streetVisibleCount": null,
   "productionExecutionByThisEvidence": false,
-  "actualFullWorkerdNotClaimed": true
+  "actualFullWorkerdNotClaimed": true,
+  "workerdQueueTerminalCap": {
+    "actualQueue": true,
+    "actualR2": true,
+    "syntheticDistricts": 296,
+    "preseeded295": true,
+    "oneInitialStart": true,
+    "nationalSequence": 1,
+    "fixtureTarget": 3600001,
+    "events": 4,
+    "wallMs": 6716,
+    "terminalNoRepeat": true
+  }
 }
