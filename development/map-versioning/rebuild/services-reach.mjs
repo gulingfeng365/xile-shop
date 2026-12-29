@@ -1,4 +1,4 @@
-// CITY_NATIONAL=1 node development/map-versioning/rebuild/services-reach.mjs BUNDLE 800.jsonl OUTPUT.jsonl [all|unresolved|rural|over] [PROPOSED-ROADS.json]
+// CITY_NATIONAL=1 node development/map-versioning/rebuild/services-reach.mjs BUNDLE 800.jsonl OUTPUT.jsonl [all|unresolved|rural|over|crossings] [PROPOSED-ROADS.json]
 // Only previous exceptions and service-free settlements. The original
 // threshold survey is a list of doors to remeasure, never a route proof.
 // Optional proposed roads are a planning scenario, not part of the pin.
@@ -11,6 +11,7 @@ import {nextMetroDeparture} from '../../../site/city2d-rebuild-metro.js';
 import {districtIndex,hydrography,retainedWorld,surveyTiles,verifyWalkLimit} from './settlement-audit.mjs';
 import {borderShop,platforms,verifyPlatforms} from './services-coverage.mjs';
 import {nearestIndex} from './services-rural-audit.mjs';
+import {passageWalks,extensionTransfers} from './services-connections.mjs';
 
 const keys=['rural','over','unresolved'],radius=800;
 const rounded=n=>Math.round(100*n)/100;
@@ -20,7 +21,7 @@ const routes=(ground,water,origins,goals)=>origins.length&&goals.length?
   verifyWalkLimit(ground,origins,goals,{water,radius}).recovered:[];
 const load=path=>readFileSync(path,'utf8').trim().split('\n').map(s=>JSON.parse(s));
 const count=()=>({places:0,homes:0,units:0,walk:0,rail:0,pending:0,pendingUnits:0,
-  maxWalkM:0,maxEntryM:0,maxExitM:0,viaRetained:0});
+  maxWalkM:0,maxEntryM:0,maxExitM:0,viaRetained:0,viaPassage:0,changes:0,maxChangeM:0});
 
 export function serviceCohorts(places,cases,scope='all'){
   assert.ok(scope==='all'||keys.includes(scope));
@@ -95,9 +96,13 @@ export function retailGates(gates,ground,water,shops,{retained=false}={}){
   return useful;
 }
 
-function inspect(shard,cases,scope,water,world,stats){
+function inspect(shard,cases,scope,water,world,stats,pin){
   const {view,places}=districtIndex(shard,water);
-  const groups=serviceCohorts(places,cases,scope);
+  // On an incremental pass limit the recheck to settlements that gained
+  // a crossing and the separated extensions that may need two trains.
+  const crossing=scope==='crossings';
+  const renewed=new Set([...(shard.passages??[]),...(shard.metro?.access??[])].map(r=>r.settlement));
+  const groups=serviceCohorts(places,cases,crossing?'all':scope).filter(g=>!crossing||renewed.has(g.place));
   if(!groups.length)return [];
   const lots=new Map(),shops=[];
   for(const p of places)for(const d of p.doors){
@@ -112,6 +117,9 @@ function inspect(shard,cases,scope,water,world,stats){
     const direct=pending.filter(h=>(nearest(h.point)?.lowerM??Infinity)<=radius);
     const ground=streetGround(view,retained?surveyTiles(world):null);
     for(const [id,,,,goal,m] of routes(ground,water,direct,shops))matched.set(id,{goal,m,retained});
+    const unmatched=direct.filter(h=>!matched.has(h.id));
+    for(const [id,walk] of passageWalks(ground,water,unmatched,shops,shard.passages))
+      matched.set(id,{goal:walk.target,m:rounded(walk.m),via:walk.via,retained});
     pending=pending.filter(h=>!matched.has(h.id));
     if(!pending.length)break;
     if(!gates.length)continue;
@@ -123,18 +131,27 @@ function inspect(shard,cases,scope,water,world,stats){
     const lookup=new Map(useful.map(g=>[g.id,g]));
     const possible=active.filter(h=>useful.some(g=>related(h,g)));
     const walks=verifyPlatforms(ground,water,possible,useful);
+    const through=passageWalks(ground,water,possible.filter(h=>!walks.has(h.id)),useful,shard.passages);
+    for(const [id,{target,m}] of through)walks.set(id,[id,null,null,null,target,rounded(m)]);
     for(const [id,[,,,,gate,m]] of walks){
       const g=lookup.get(gate),goal=g.best.shop;
       assert.ok(m<=radius&&g.best.exitM<=radius&&lots.get(goal)?.retail);
       const key=gate+'/'+g.best.gate+'/'+goal;
       if(!use.has(key))use.set(key,[g.line.id,gate,g.best.gate,goal,g.best.exitM]);
-      matched.set(id,{goal,m,retained,key,exitM:g.best.exitM});
+      matched.set(id,{goal,m,retained,key,exitM:g.best.exitM,via:through.get(id)?.via});
     }
     pending=pending.filter(h=>!matched.has(h.id));
   }
   const all=[];
+  let accessGround;
   for(const {kind,place,homes} of groups){
-    const walk=[],rail=[],unmatched=[],used=new Set(),s=stats[kind];
+    const walk=[],rail=[],unmatched=[],used=new Set(),s=stats[kind],passages=[],transfers=[];
+    const extensions=homes.filter(h=>h.extension&&!matched.has(h.id));
+    if(kind==='rural'&&extensions.length){
+      const ground=accessGround??=streetGround(view,surveyTiles(world));
+      for(const [id,journey] of extensionTransfers({pin,shard,ground,place,homes:extensions,lots}))
+        matched.set(id,{...journey,m:rounded(journey.m),exitM:rounded(journey.exitM),changeM:rounded(journey.changeM)});
+    }
     s.places++;
     for(const h of homes){
       s.homes++;s.units+=h.units;
@@ -147,7 +164,12 @@ function inspect(shard,cases,scope,water,world,stats){
       }
       const {goal,m,retained,key,exitM}=answer;
       if(retained)s.viaRetained++;
-      if(key){
+      if(answer.via){passages.push([h.id,...answer.via]);s.viaPassage++}
+      if(answer.ids){
+        transfers.push([h.id,h.units,goal,answer.ids,m,answer.changeM,exitM]);
+        s.rail++;s.changes++;s.maxChangeM=Math.max(s.maxChangeM,answer.changeM);
+        s.maxEntryM=Math.max(s.maxEntryM,m);s.maxExitM=Math.max(s.maxExitM,exitM);
+      }else if(key){
         s.rail++;s.maxEntryM=Math.max(s.maxEntryM,m);s.maxExitM=Math.max(s.maxExitM,exitM);
         used.add(key);rail.push([h.id,h.units,use.get(key)[1],m,use.get(key)[2],goal]);
       }else{
@@ -155,14 +177,14 @@ function inspect(shard,cases,scope,water,world,stats){
         walk.push([h.id,h.units,goal,m]);
       }
     }
-    all.push({district:shard.district,place,kind,walk,rail,paths:[...used].map(k=>use.get(k)),unmatched});
+    all.push({district:shard.district,place,kind,walk,rail,paths:[...used].map(k=>use.get(k)),passages,transfers,unmatched});
   }
   return all;
 }
 
 export function auditServiceReach(root,thresholds,output,scope='all',proposal=null,{select=()=>true,progress}={}){
   assert.ok(national&&metre===24);
-  assert.ok(scope==='all'||keys.includes(scope));
+  assert.ok(scope==='all'||scope==='crossings'||keys.includes(scope));
   const artifact=readArtifact(root),{pin}=artifact,world=retainedWorld(artifact),water=hydrography();
   const chart=proposal&&JSON.parse(readFileSync(proposal,'utf8'));
   const projected=new Map((chart?.districts??[]).map(d=>[d.district,d.footways]));
@@ -173,10 +195,11 @@ export function auditServiceReach(root,thresholds,output,scope='all',proposal=nu
   for(const {id} of artifact.manifest.districts){
     const cases=records.get(id)??[];
     records.delete(id);
-    if(!select(id)||!['all','rural'].includes(scope)&&!cases.some(r=>r.retail?.[scope]?.length))continue;
+    if(!select(id)||!['all','rural','crossings'].includes(scope)&&!cases.some(r=>r.retail?.[scope]?.length))continue;
     const input=artifact.district(id),footways=projected.get(id);
     if(footways)assert.ok(!input.footways,'cannot replace existing roads');
-    const rows=inspect(footways?{...input,footways}:input,cases,scope,water,world,stats);
+    if(scope==='crossings'&&!input.passages?.length&&!input.metro?.access?.length)continue;
+    const rows=inspect(footways?{...input,footways}:input,cases,scope,water,world,stats,pin);
     if(output)for(const row of rows)appendFileSync(output,JSON.stringify(row)+'\n');
     progress?.(id,stats);
   }
