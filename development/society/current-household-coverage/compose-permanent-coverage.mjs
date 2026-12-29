@@ -36,7 +36,7 @@ export const householdPanelSource=`function xl5HouseholdEvidencePanel(s){
 }`;
 export async function composeHouseholdCoverage({main,statisticsSource,openingSource,incomeSource,candidate}={}){
  if(![main,statisticsSource,openingSource,incomeSource,candidate].every(s=>typeof s==='string')||
- await sha(candidate)!=='e737f0aebc96a6acdbbcbf3d23239294529a56da05ef703b5ae41babe63eca98'||await sha(main)!==MAIN||await sha(statisticsSource)!==STATS||await sha(openingSource)!==OPENING||await sha(incomeSource)!==INCOME||
+ await sha(candidate)!=='7b86fe912b55eccdbc9666e0c2aa0b2746acfa288cd890fa2011e7afd8f4be79'||await sha(main)!==MAIN||await sha(statisticsSource)!==STATS||await sha(openingSource)!==OPENING||await sha(incomeSource)!==INCOME||
  main.includes(moduleName)||statisticsSource.includes('xl5HouseholdEvidencePanel')||
  !main.includes('const __xOpeningView=await __xOpeningReader.forStatistics({request:r,env:o,actor:__xOpeningActor,report:__xOpeningBody});if(__xOpeningView)')||
  !incomeSource.includes('export async function readIncomeAggregate(')||!incomeSource.includes('export function pickIncomeProjection(')||!incomeSource.includes('export const TARGET='))throw Error('exact permanent deployment sources required');
