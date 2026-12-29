@@ -1,0 +1,25 @@
+<!doctype html>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>选货手势 · 离线验收</title>
+<h1>装箱清单预览</h1>
+<p>点商品选中，再点同一商品将数量加一；第二次长按可连续增加，松开即停。拖动、换货架或退出取消手势。</p>
+<section id="shelf" aria-label="货架（仅预览）"><button data-item="梨">梨</button> <button data-item="茶">茶</button></section>
+<p><button id="change">换货架</button> <button id="add" disabled>确认添加选中商品</button></p>
+<p id="state" aria-live="polite"></p>
+<style>body{font:18px system-ui;max-width:35rem;margin:2rem auto;padding:1rem}button{font:inherit;padding:.8rem}#shelf button[aria-pressed=true]{outline:4px solid #286c9c}#shelf{touch-action:manipulation}</style>
+<script type="module">
+import {bindSelectionPad} from '../../site/selection-pad.mjs';
+const shelf=document.querySelector('#shelf'),state=document.querySelector('#state'),add=document.querySelector('#add');
+let revision=1,selected=null; const counts=new Map();
+function draw(){for(const b of shelf.querySelectorAll('button')) b.setAttribute('aria-pressed',String(b.dataset.item===selected));
+  add.disabled=!selected;state.textContent='货架 '+revision+'；选中：'+(selected||'无')+'；梨 '+(counts.get('梨')||0)+'，茶 '+(counts.get('茶')||0);}
+function choose(id){selected=id;draw();}
+function count(id){counts.set(id,(counts.get(id)||0)+1);draw();}
+const pad=bindSelectionPad(shelf,{context:()=>revision,canRepeat:()=>true,
+  hit:e=>{const b=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-item]');
+    return b && shelf.contains(b)?b.dataset.item:null;},onSelect:choose,onConfirm:count});
+shelf.addEventListener('click',e=>{if(e.detail===0 && e.target.dataset.item) choose(e.target.dataset.item);});
+add.onclick=()=>{if(selected) count(selected);};
+document.querySelector('#change').onclick=()=>{pad.reset();revision++;choose(null);};
+draw();
+</script>
