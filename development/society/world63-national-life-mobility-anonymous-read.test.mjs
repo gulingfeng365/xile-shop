@@ -50,7 +50,8 @@ async function fixture(){
  const file=async b=>({size:b.length,customMetadata:{digest:await fingerprint(b)},arrayBuffer:async()=>b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength)});
  const publish=async v=>{const payload={...v,overlayDigest:await fingerprint(encode(v))},mac=hex(await crypto.subtle.sign('HMAC',sign,encode(['mobility-cache-envelope-v1',path,payload])));
   cacheObject=await file(encode({body:payload,mac}));return {payload,mac}};
- const opts={enabled:true,cache,key:verify,root,readVerifiedSeal:async(_q,a)=>{assert.equal(a,auth);return reads>0&&after!==null?after:original}};
+ const trusted=Object.assign(async(_q,a)=>{assert.equal(a,auth);return original},{recheck:async(_q,expected,a)=>{assert.equal(a,auth);return JSON.stringify(after??original)===JSON.stringify(expected)}});
+ const opts={enabled:true,cache,key:verify,root,readVerifiedSeal:trusted};
  await publish(body());
  return {opts,sign,verify,publish,file,get reads(){return reads},setOriginal(v){original=v},setAfter(v){after=v},setObject(v){cacheObject=v},reader:()=>createAnonymousMobilityReader(opts,auth)}
 }
