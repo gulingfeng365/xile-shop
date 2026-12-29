@@ -23,7 +23,7 @@ export function createCurrentPhaseWorkerServices(env){
  // Only specifically dedicated queue may be bound; no legacy queue names or
  // access to old national-life history worker/control namespaces.
  const queue=env.WORLD63_CURRENT_PHASE_QUEUE_MODE==='dedicated-v1'?env.WORLD63_CURRENT_PHASE_TASKS:null;
- if(env.WORLD63_CURRENT_PHASE_QUEUE_MODE==='dedicated-v1')check(typeof queue?.send==='function'&&typeof queue?.sendBatch==='function','dedicated queue missing');
+ if(env.WORLD63_CURRENT_PHASE_QUEUE_MODE==='dedicated-v1')check(env.WORLD63_CURRENT_PHASE_QUEUE_NAME==='xile-national-current-phase-wide-v1-1h'&&typeof queue?.send==='function'&&typeof queue?.sendBatch==='function','dedicated queue binding mismatch');
  const coordinator=createCurrentPhaseCoordinator({archive:scope.archive,manifestHash:pin.manifestHash,openingWorldMs:pin.anchor[3],throughLimit:Number(env.WORLD63_CURRENT_PHASE_THROUGH_WORLD_MS)||pin.anchor[3]+1,districts,enabled,readModelClock,createRuntime,queue});
  return Object.freeze({enabled,coordinator,readModelClock});
 }
