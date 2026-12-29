@@ -28,6 +28,8 @@
 CITY_NATIONAL=1 node development/map-versioning/rebuild/places/compile.mjs
 CITY_NATIONAL=1 node --test --test-isolation=none --test-concurrency=1 development/map-versioning/rebuild/places/*.test.mjs
 CITY_NATIONAL=1 node development/map-versioning/rebuild/places/audit.mjs
+CITY_NATIONAL=1 node development/map-versioning/rebuild/places/visit.mjs
+CITY_NATIONAL=1 node development/map-versioning/rebuild/places/retained.mjs
 ```
 
 如需回退，撤下上述挂接及新增模块，保留原搜索、导航、存档和地图。此处没有居民数据、迁移写入、权限变化或独立发布步骤。
