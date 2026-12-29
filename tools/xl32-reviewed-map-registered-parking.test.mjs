@@ -54,13 +54,13 @@ test('real signed source Worker: direct heartbeat cannot authorize pickup; revie
  env.WORLD63_FORMAL_ENCOUNTER_SCOPE=JSON.stringify({approvalId:'local-fixture-only',uid:a.id,cid:ctx.actorCid,generation:ctx.actorGeneration,epochId:ctx.epochId,epochAt:ctx.epochAt,anchorPosition:[door.x,door.y],topologyHash:ctx.topologyHash,targetOrdinal:1});
  const mapScenario=await openParkScenario({env,actor:a.id,world,door:{...door,x:door.x+10},clock:async()=>await(await env.WORLD_CLOCK.fetch()).json()});
  await fresh(a,door,false);await action(a,as,car,'preparePickup',409);
- let walk=await mapScenario.call({action:'move',pin:mapScenario.pin,seq:mapScenario.initial.pose.seq,points:[[door.x+1,door.y],[door.x,door.y]],acceptPrefix:true});
+ let walk=await mapScenario.call({action:'move',pin:mapScenario.pin,seq:mapScenario.initial.pose.seq,points:[[door.x+1.25,door.y+.25],[door.x+.25,door.y+.25]],acceptPrefix:true});
  assert.equal(walk.ok,true,JSON.stringify(walk));assert.equal(walk.pose.seq,mapScenario.initial.pose.seq+1);
  assert.equal(env.db.prepare("SELECT count(*) n FROM world63_formal_motion_heads").get().n,0);
  let prep=await action(a,as,car,'preparePickup');let permit=prep.me.caravan.vehicleParking.pickup.id;assert.ok(permit);assert.equal(prep.me.caravan.vehicleParking.pickup.proof,undefined);assert.equal(prep.me.caravan.vehicleParking.pickup.title,undefined);
  assert.equal((await own(a)).caravan.vehicleParking.pickup.proof.source,'server-owned-reviewed-map-foot');
  await fresh(b,door,false);await action(b,bs,other,'preparePickup',409);
- const newer=await mapScenario.call({action:'move',pin:mapScenario.pin,seq:walk.pose.seq,points:[[door.x+1,door.y],[door.x,door.y]],acceptPrefix:true});
+ const newer=await mapScenario.call({action:'move',pin:mapScenario.pin,seq:walk.pose.seq,points:[[door.x+1.25,door.y+.25],[door.x+.25,door.y+.25]],acceptPrefix:true});
  assert.equal(newer.ok,true);assert.equal(newer.pose.seq,walk.pose.seq+1);walk=newer;
  // A map cursor can keep the same location yet have changed. The old
  // once-only permit must not authorize departure from that newer cursor.
@@ -73,7 +73,7 @@ test('real signed source Worker: direct heartbeat cannot authorize pickup; revie
  // No post-depart movement sample has been sent, yet restore the legitimate
  // committed departure anchor. Never restore a raw client position.
  assert.equal(dep.me.caravan.vehicleParking.lastPickupProof,undefined);
- const di=(await own(a)).caravan.vehicleParking.lastPickupProof.mapDeparture;assert.ok(di,'original departure captured');assert.deepEqual(di.origin,[door.x,door.y]);
+ const di=(await own(a)).caravan.vehicleParking.lastPickupProof.mapDeparture;assert.ok(di,'original departure captured');assert.deepEqual(di.origin,[door.x+.25,door.y+.25]);
  const immediate=await call(a);assert.deepEqual(immediate.me.verifiedVehicleResume,p);
  await action(a,as,car,'depart',409,{pickupId:permit});
  await fresh(a,p);await new Promise(r=>setTimeout(r,200));await fresh(a,q);

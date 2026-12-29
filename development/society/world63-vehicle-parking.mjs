@@ -114,7 +114,7 @@ function ownParkingFootProof(car,id,identity,spot){
 }
 function footAtDoor(world,car,id,identity,anchor,spot,preview=false){
  const mapped=spot?.footAuthority?.source==='server-owned-reviewed-map-foot',local=mapped?null:ownParkingFootProof(car,id,identity,spot),q=local??spot?.footAuthority,dim=models[style(car)];
- if(!q||!local&&!mapped&&q.source!==(preview?'server-owned-motion-preview':'server-owned-motion-receipt')||q.uid!==id||q.actorCid!==identity.cid||q.actorGeneration!==identity.generation||q.room!=='street'||!natural(q.receiptRevision)||typeof q.receiptId!=='string'||!q.receiptId||!local&&!/^[a-f0-9]{64}$/.test(q.topologyHash)||!Array.isArray(q.position)||q.position.length!==2||!q.position.every(Number.isSafeInteger)||!dim||!anchor)return null;
+ if(!q||!local&&!mapped&&q.source!==(preview?'server-owned-motion-preview':'server-owned-motion-receipt')||q.uid!==id||q.actorCid!==identity.cid||q.actorGeneration!==identity.generation||q.room!=='street'||!natural(q.receiptRevision)||typeof q.receiptId!=='string'||!q.receiptId||!local&&!/^[a-f0-9]{64}$/.test(q.topologyHash)||!Array.isArray(q.position)||q.position.length!==2||!q.position.every(mapped?Number.isFinite:Number.isSafeInteger)||!dim||!anchor)return null;
  const [x,y]=q.position;
  if(!vehicleDoor({x:anchor.x,y:anchor.y,heading:anchor.angle},x,y,{halfWidth:dim[1],walkable:(u,v)=>!blocker('street',u,v,world,true),clear:(u,v,a)=>clearDriveHull(world,dim,u,v,a)}))return null;
  // The raw feed is only an additional compatibility check, never the proof.

@@ -6,6 +6,7 @@ import {readRegisteredParkExit} from './registered-park-exit.mjs';
 import {combineStaticMotionFences,staticMotionContextFence} from '../../../society/world63-static-motion-release-adapter.mjs';
 const owners=new WeakMap(),ok=n=>Number.isSafeInteger(n)&&n>=0,digest=s=>typeof s==='string'&&/^[a-f0-9]{64}$/.test(s);
 const point=p=>Array.isArray(p)&&p.length===2&&p.every(Number.isSafeInteger);
+const mapPoint=p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite);
 export function installRegisteredParkMap(db,provider){if(db&&typeof provider==='function')owners.set(db,provider)}
 const validClock=c=>c?.protocol==='world63-dual-phase-v1'&&c.paused===false&&ok(c.motionMs)&&ok(c.revision);
 export const reviewedMapFootSource='server-owned-reviewed-map-foot';
@@ -37,7 +38,7 @@ export async function readReviewedMapParkingFoot(env,user,command,person,clock,n
     ctx.subject?.cid!==a.cid||ctx.subject.generation!==a.generation||
     ctx.subject.epochId!==a.epochId||ctx.subject.epochAt!==a.epochAt||
     !digest(ctx.pin?.manifestDigest)||!g||g.scene!=='street'||g.seq<1||!ok(g.seq)||!ok(g.motionMs)||
-    g.motionMs>clock.motionMs||ctx.record.ground.revision!==clock.revision||!point(g.point)||!same(g.pin,ctx.pin)||
+    g.motionMs>clock.motionMs||ctx.record.ground.revision!==clock.revision||!mapPoint(g.point)||!same(g.pin,ctx.pin)||
     ctx.record.transit?.saved||ctx.record.air?.trip||ctx.record.link?.trip)return null;
   // Bind the actual stored map cursor and point, not a caller-specified ID.
   const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(
@@ -51,7 +52,7 @@ export async function readReviewedMapParkingFoot(env,user,command,person,clock,n
   return {proof,fence:combineStaticMotionFences(checkpointFence(ctx,g,expiresAt),staticMotionContextFence(proof))};
  }catch{return null}
 }
-const equalPoint=(x,y)=>point(x)&&point(y)&&x[0]===y[0]&&x[1]===y[1];
+const equalPoint=(x,y)=>mapPoint(x)&&mapPoint(y)&&x[0]===y[0]&&x[1]===y[1];
 // Runs ONLY after original act() has accepted depart/park, before the
 // source owner's existing atomic receipt + entity transaction. Absence of
 // an eligible map checkpoint does not invent or change a parking grant.
@@ -68,7 +69,7 @@ export async function stagedParkingMapWitness(env,user,p,before,command,clock){
    !digest(ctx.pin?.manifestDigest)||typeof ctx.pin.revision!=='string'||
    !ctx.record?.ground?.pose||ctx.record.transit?.saved||ctx.record.air?.trip||ctx.record.link?.trip)return null;
  const g=ctx.record.ground.pose;
- if(g.scene!=='street'||!point(g.point)||!ok(g.seq)||!ok(g.motionMs)||g.motionMs>clock.motionMs||!same(g.pin,ctx.pin))return null;
+ if(g.scene!=='street'||!mapPoint(g.point)||!ok(g.seq)||!ok(g.motionMs)||g.motionMs>clock.motionMs||!same(g.pin,ctx.pin))return null;
  const {epochId,epochAt}=ctx.subject;
  const identity=h=>h?.epochId===epochId&&h.epochAt===epochAt;
  const fields={v:1,vehicleId:car.vehicleInstanceId,scope:ctx.scope,pin:ctx.pin,groundSeq:g.seq,
