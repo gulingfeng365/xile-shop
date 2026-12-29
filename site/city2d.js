@@ -970,7 +970,17 @@ function refresh(){
    $('step').textContent='街道';$('routeMode').textContent='';
    $('routeIntro').textContent='点地图步行，或在找地点中选择入口。';
   }
-  $('guide').textContent=canStopGuide?'停止导航':path.length?'停下':point===k?'互动':'带路';
+  const guide=$('guide');
+  guide.textContent=canStopGuide?'停止导航':path.length?'停下':point===k?'互动':'带路';
+  if(world63OwnerPlay){
+   // A measured door route can have path/nav but no transit marker. The
+   // retired recommendation card is hidden, so its stop button needs a
+   // real touch target on the existing walk/interaction surface.
+   const showStop=!!path.length&&!car&&!cab&&!passage&&!bridgeRide&&!cycleRide&&
+    !canvas.dataset.passenger&&!inDetention()&&(!canStopGuide||$('bearing').hidden);
+   guide.hidden=!showStop;
+   if(showStop)guide.textContent='停止步行';
+  }
   for(let [id,b] of buttons)b.classList.toggle('selected',id===(nav||k));
   const action=$('action');delete action.dataset.roadInspection;delete action.dataset.silverPlatform;action.disabled=!k||!!path.length;
   action.textContent=path.length?'步行中…':k?pois()[k][3]:'靠近入口互动';
@@ -1665,10 +1675,17 @@ function interact(preferStall=false){
 
 $('action').onclick=interact;
 $('guide').onclick=()=>{if(car){setCar(false);return}if(path.length||world63OwnerPlay&&waypoint?.transit){
-  if(!cancelAutoTrip())transitGuide?.cancel();stop();tell('已停止步行导航。')
+  const focusGuide=document.activeElement===$('guide');
+  if(!cancelAutoTrip())transitGuide?.cancel();stop();tell('已停止步行导航。');
+  if(world63OwnerPlay&&focusGuide&&$('guide').hidden)canvas.focus({preventScroll:true})
 }else if(near()===target()){
   interact()
 }else plan(target())};
+if(world63OwnerPlay){
+ const guide=$('guide');
+ guide.dataset.mapWalkStop='';guide.hidden=true;
+ $('action').after(guide)
+}
 const benchPosture=streetBenchPosture();
 function benchScope(){
  return world63OwnerPlay&&mapEntryPainted&&!society?.sessionRejected()&&society?.live()===true
