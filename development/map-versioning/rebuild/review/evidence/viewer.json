@@ -8,8 +8,16 @@
     "revision": "xl-map-02-abaac880d253f4eb34be3271",
     "manifestDigest": "83dec8a41e65826f5a3cc6227710e0a48525ca2949ecad6ac2fcd781fa8b34ee"
   },
-  "bytes": 24263667,
-  "digest": "fe9300f059f595e8156ea7eaa3b4ad25e9fd74737935fb54ee5484a8583fd1d7",
-  "modules": 18,
-  "mapFiles": 298
+  "bytes": 45923279,
+  "digest": "ac66becd7f77b0efc8101a67600bbb5decfe7818f68ff608f727b4efc125c618",
+  "modules": 19,
+  "mapFiles": 298,
+  "accessFiles": 296,
+  "routes": {
+    "homes": 4811184,
+    "walk": 4336666,
+    "rail": 474518,
+    "transfer": 101,
+    "passage": 11381
+  }
 }

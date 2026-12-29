@@ -52,7 +52,7 @@ canvas:active{cursor:grabbing}
 .swatch{width:25px;height:11px;display:inline-block;border-radius:2px;margin-right:2px;vertical-align:middle}
 .key span:last-child{margin-left:auto}
 aside{height:clamp(550px,calc(100dvh - 310px),810px);overflow:auto;padding:22px;scrollbar-width:thin}
-h2{font-size:25px;line-height:1.35;margin:4px 0 9px;letter-spacing:.3px;overflow-wrap:anywhere}
+h2{font-size:25px;line-height:1.35;margin:4px 0 9px;letter-spacing:.3px;overflow-wrap:anywhere;text-wrap:balance}
 h3{font-size:15px;margin:19px 0 6px}
 code{color:#537368;font:12px/1.5 ui-monospace,Consolas,monospace;overflow-wrap:anywhere}
 .table{margin-top:13px}
@@ -63,6 +63,14 @@ code{color:#537368;font:12px/1.5 ui-monospace,Consolas,monospace;overflow-wrap:a
 .hint{margin:13px 0;background:#f0f5ee;border-radius:10px;padding:10px 13px}
 .switches{display:flex;gap:8px;margin:15px 0 10px}
 .switches button{flex:1;padding:0 10px}
+.longest{width:100%;margin-top:16px;background:var(--sky);color:var(--green);font-size:14px}
+.journey{display:grid;gap:6px;padding:13px 15px;margin:14px 0;background:#eff6f2;border-radius:12px;font-size:13px}
+.journey strong{font-size:14px}
+.journey button{border:0;height:auto;text-align:left;white-space:normal;text-wrap:balance;padding:7px 10px;line-height:1.55}
+.journey .shop{background:transparent;color:var(--green);font-size:15px;justify-self:start;padding:3px 0}
+.journey .shop:hover{text-decoration:underline}
+.journey .leg span{display:inline-block;max-width:100%}
+.journey small{display:block;font-size:12px;font-weight:400;opacity:.86}
 aside select{width:100%;font-size:14px}
 .list{display:grid;grid-template-columns:1fr;gap:5px}
 .list button{width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left;font-size:14px;font-weight:500}

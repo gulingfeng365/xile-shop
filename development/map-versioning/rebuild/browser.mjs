@@ -6,6 +6,7 @@ import {mkdir} from 'node:fs/promises';
 import {resolve} from 'node:path';
 import {readArtifact} from './artifact.mjs';
 import {openDistrict} from '../../../site/city2d-rebuild-district.js';
+import {compileMetroLine} from '../../../site/city2d-rebuild-metro.js';
 import {hallId} from '../../../site/city2d-rebuild-native.js';
 import {streetGround} from '../../../site/city2d-rebuild-ground.js';
 import {streetId} from '../../../site/city2d-rebuild-streets.js';
@@ -19,10 +20,12 @@ const artifact=readArtifact(root);
 const mobile=process.argv.includes('--mobile'),ride=process.argv.includes('--ride');
 const noCamera=process.argv.includes('--no-camera'),smoke=process.argv.includes('--smoke');
 const passage=process.argv.includes('--passage'),bridge=process.argv.includes('--bridge');
-const regional=process.argv.includes('--regional');
+const transfer=process.argv.includes('--transfer');
+const regional=transfer||process.argv.includes('--regional');
 const finder=process.argv.includes('--finder')||passage||bridge,guided=process.argv.includes('--guided')||regional;
 const counter=process.argv.includes('--counter'),changeFloor=process.argv.includes('--stairs');
 const city=process.argv.includes('--city');
+if(transfer)assert.ok(ride&&!city&&!finder&&!smoke,'a transfer needs two full train rides');
 const name=mobile?'phone':'desktop';
 const browser=await chromium.launch({headless:true,...(CHROMIUM_PATH?{executablePath:CHROMIUM_PATH}:{}),
   args:['--enable-unsafe-swiftshader','--disable-dev-shm-usage']});
@@ -152,7 +155,8 @@ try{
   const access=district.metro?.access?.find(q=>q.settlement===lot.settlementId);
   const tube=passage&&district.passages.find(q=>q.from===key);
   const pair=bridge&&district.footways.pairs.find(q=>q.from===key);
-  const demand=regional&&district.metro.regional.find(q=>q.sourceDoor===key);
+  const demand=regional&&district.metro.regional.find(q=>transfer?
+    q.kind==='rural'&&q.settlement===lot.settlementId:q.sourceDoor===key);
   if(passage)assert(tube);
   if(bridge)assert(pair);
   if(regional)assert(demand?.line);
@@ -249,86 +253,140 @@ try{
       if(regional)assert.match(await item.innerText(),/乘地铁去商店/);
       await click(item);
     }
-    if(city){
-      const chooser=page.locator('#xlMapLines');
-      await chooser.waitFor({state:'visible'});
-      assert.equal(await chooser.locator('option').count(),hub.lines.length);
-      await chooser.selectOption(origin.id);
-      assert.equal(await chooser.inputValue(),origin.id);
-      await shot('interchange');
-    }else if(!terminal){
-      if(!finder&&!guided)await click(page.locator('#xlMapStation'));
-      await wait('[data-route="walking"]');
-      await wait('[data-route="idle"][data-near="'+origin.id+'"]',60000);
-    }else if(guided)await action('cancel-guide').waitFor({state:'visible'});
-    const reached=await state();
-    assert.ok(Math.hypot(reached.x-origin.point[0],reached.y-origin.point[1])<1);
-    status('walked '+Math.round(Math.hypot(out.x-reached.x,out.y-reached.y)/metre)+'m displacement to '+origin.name);
-    await click(page.locator('#xlMapStation'));
-    await wait('[data-metro-stage="enter"]');
-    await shot('lift');
-    await wait('[data-metro-stage="platform"]',330000);
-    if(city){
-      const choices=page.locator('#xlMapStops');
-      assert.equal((await state()).station,origin.id);
-      await choices.waitFor({state:'visible'});
-      assert.equal(await choices.locator('option').count(),line.stations.length-1);
-      await choices.selectOption('choose:'+destination.id);
-      await page.waitForFunction(name=>document.querySelector('[data-map-action="wait"]')?.textContent.includes(name),
-        destination.name);
-      await shot('selected');
-      await reload();
-      await wait('[data-metro-stage="platform"]');
-      assert.equal(await choices.inputValue(),'choose:'+destination.id);
-      status('resumed selected stop '+destination.name);
-    }
-    await click(action('wait'));
-    await action('board').waitFor({state:'visible'});
-    await shot('platform');
-    status('platform');
-    if(ride){
-      await page.waitForFunction(()=>document.querySelector('[data-map-action="board"]')?.disabled===false,
-        null,{timeout:390000});
-      await click(action('board'));
-      await wait('[data-metro-stage="ride"]');
-      const boarded=await state();
-      status('boarded '+line.name+' '+boarded.remaining+'s left');
-      await page.waitForTimeout(4000);
-      await shot('train');
-      await reload();
-      await wait('[data-metro-stage="ride"]');
-      const resumed=await state();
-      assert.equal(resumed.station,origin.id);
-      assert.ok(Number(resumed.remaining)<=Number(boarded.remaining));
-      status('resumed train '+resumed.remaining+'s left');
-      // The train must actually move after reconnection. Observe 12 m on
-      // the public map before the destination doors open, without warping time.
-      if(Number(resumed.remaining)>30){
-        await page.waitForFunction(({x,y,threshold})=>{
-          const d=document.querySelector('#game').dataset;
-          return d.metroStage==='ride'&&d.metroStatus==='riding'&&
-            Math.hypot(Number(d.x)-x,Number(d.y)-y)>threshold;
-        },{x:resumed.x,y:resumed.y,threshold:12*metre},{timeout:Number(resumed.remaining)*1000});
-        assert.match(await page.locator('#status').innerText(),/目的站/);
-        assert.equal(await page.locator('#action').isVisible(),false);
-        await shot('motion');
-        status('observed train motion after reconnect');
+    // Exercise each leg via the same visible controls. In particular, the
+    // interchange must end on the first exit's own plot before the player
+    // can request a new walk. Keep both rides' screenshots separately.
+    async function takeTrain(line,origin,destination,from,prefix=''){
+      const snapshot=title=>shot(prefix+title);
+      if(city){
+        const chooser=page.locator('#xlMapLines');
+        await chooser.waitFor({state:'visible'});
+        assert.equal(await chooser.locator('option').count(),hub.lines.length);
+        await chooser.selectOption(origin.id);
+        assert.equal(await chooser.inputValue(),origin.id);
+        await snapshot('interchange');
+      }else if(!terminal){
+        if(!finder&&!guided)await click(page.locator('#xlMapStation'));
+        await wait('[data-route="walking"]');
+        await wait('[data-route="idle"][data-near="'+origin.id+'"]',660000);
+      }else if(guided)await action('cancel-guide').waitFor({state:'visible'});
+      const reached=await state();
+      assert.ok(Math.hypot(reached.x-origin.point[0],reached.y-origin.point[1])<1);
+      status('walked '+Math.round(Math.hypot(from.x-reached.x,from.y-reached.y)/metre)+'m displacement to '+origin.name);
+      await click(page.locator('#xlMapStation'));
+      await wait('[data-metro-stage="enter"]');
+      await snapshot('lift');
+      await wait('[data-metro-stage="platform"]',330000);
+      if(city){
+        const choices=page.locator('#xlMapStops');
+        assert.equal((await state()).station,origin.id);
+        await choices.waitFor({state:'visible'});
+        assert.equal(await choices.locator('option').count(),line.stations.length-1);
+        await choices.selectOption('choose:'+destination.id);
+        await page.waitForFunction(name=>document.querySelector('[data-map-action="wait"]')?.textContent.includes(name),
+          destination.name);
+        await snapshot('selected');
+        await reload();
+        await wait('[data-metro-stage="platform"]');
+        assert.equal(await choices.inputValue(),'choose:'+destination.id);
+        status('resumed selected stop '+destination.name);
       }
-      await page.waitForFunction(()=>document.querySelector('[data-map-action="alight"]')?.disabled===false,
-        null,{timeout:(Number(resumed.remaining)+45)*1000});
-      await click(action('alight'));
-      await wait('[data-metro-stage="platform"][data-map-stop="'+destination.id+'"]');
-      await shot('arrived');
+      await click(action('wait'));
+      await action('board').waitFor({state:'visible'});
+      await snapshot('platform');
+      status('platform');
+      if(ride){
+        await page.waitForFunction(()=>document.querySelector('[data-map-action="board"]')?.disabled===false,
+          null,{timeout:Math.ceil(compileMetroLine(line).headwayMs)+60000});
+        await click(action('board'));
+        await wait('[data-metro-stage="ride"]');
+        const boarded=await state();
+        status('boarded '+line.name+' '+boarded.remaining+'s left');
+        await page.waitForTimeout(4000);
+        await snapshot('train');
+        await reload();
+        await wait('[data-metro-stage="ride"]');
+        const resumed=await state();
+        assert.equal(resumed.station,origin.id);
+        assert.ok(Number(resumed.remaining)<=Number(boarded.remaining));
+        status('resumed train '+resumed.remaining+'s left');
+        // The train must actually move after reconnection. Observe 12 m on
+        // the public map before the destination doors open, without warping time.
+        if(Number(resumed.remaining)>30){
+          await page.waitForFunction(({x,y,threshold})=>{
+            const d=document.querySelector('#game').dataset;
+            return d.metroStage==='ride'&&d.metroStatus==='riding'&&
+              Math.hypot(Number(d.x)-x,Number(d.y)-y)>threshold;
+          },{x:resumed.x,y:resumed.y,threshold:12*metre},{timeout:Number(resumed.remaining)*1000});
+          assert.match(await page.locator('#status').innerText(),/目的站/);
+          assert.equal(await page.locator('#action').isVisible(),false);
+          await snapshot('motion');
+          status('observed train motion after reconnect');
+        }
+        // Long journeys can leave the camera's initial district tiles and
+        // outlive a browser session. Use the real timetable, never seek.
+        if(Number(resumed.remaining)>600){
+          let prior=resumed;
+          for(const quarter of [1,2,3]){
+            const until=Math.ceil(Number(resumed.remaining)*(4-quarter)/4);
+            await page.waitForFunction(limit=>{
+              const d=document.querySelector('#game').dataset;
+              return d.metroStage==='ride'&&d.metroStatus==='riding'&&Number(d.mapRemaining)<=limit;
+            },until,{polling:1000,timeout:(Number(prior.remaining)-until+90)*1000});
+            const mid=await state();
+            assert.equal(mid.station,origin.id);
+            const metres=Math.hypot(mid.x-prior.x,mid.y-prior.y)/metre;
+            assert.ok(metres>12&&metres<=(Number(prior.remaining)-Number(mid.remaining)+3)*60/3.6);
+            status('journey '+quarter+'/4 · '+Math.round(metres)+'m displacement · '+mid.remaining+'s left');
+            await snapshot('journey-'+quarter);
+            prior=mid;
+            if(quarter===2){
+              await reload();
+              await wait('[data-metro-stage="ride"]');
+              prior=await state();
+              assert.equal(prior.station,origin.id);
+              assert.ok(Number(prior.remaining)<=Number(mid.remaining));
+              assert.ok(Math.hypot(prior.x-mid.x,prior.y-mid.y)/metre<=
+                (Number(mid.remaining)-Number(prior.remaining)+3)*60/3.6);
+              status('resumed mid-route '+prior.remaining+'s left');
+            }
+          }
+        }
+        await page.waitForFunction(()=>document.querySelector('[data-map-action="alight"]')?.disabled===false,
+          null,{timeout:(Number(resumed.remaining)+45)*1000});
+        await click(action('alight'));
+        await wait('[data-metro-stage="platform"][data-map-stop="'+destination.id+'"]');
+        await snapshot('arrived');
+      }
+      await click(action('exit'));
+      await wait('[data-metro-stage="exit"]');
+      await wait('[data-map-scene="street"]',330000);
+      const arrived=await state(),target=ride?destination:origin;
+      assert.ok(Math.hypot(arrived.x-target.point[0],arrived.y-target.point[1])<1);
+      await snapshot('landing');
+      await reload();
+      assert.deepEqual([(await state()).x,(await state()).y],[arrived.x,arrived.y]);
+      status('verified landing and reload '+target.name);
+      return arrived;
     }
-    await click(action('exit'));
-    await wait('[data-metro-stage="exit"]');
-    await wait('[data-map-scene="street"]',330000);
-    const arrived=await state(),target=ride?destination:origin;
-    assert.ok(Math.hypot(arrived.x-target.point[0],arrived.y-target.point[1])<1);
-    await shot('landing');
-    await reload();
-    assert.deepEqual([(await state()).x,(await state()).y],[arrived.x,arrived.y]);
-    status('verified landing and reload '+target.name);
+    let start=out;
+    if(transfer){
+      const feeder=district.metro.lines.find(l=>l.id===access?.line);
+      assert.ok(feeder&&feeder.id!==line.id&&feeder.stations.length===2);
+      const entry=feeder.stations.find(s=>s.id.endsWith('-extension'));
+      const exit=feeder.stations.find(s=>s.id.endsWith('-centre'));
+      assert.ok(entry&&exit&&entry.plotId===key);
+      start=await takeTrain(feeder,entry,exit,out,'feeder-');
+      const follow=page.locator('#xlMapConnection');
+      await follow.waitFor({state:'visible'});
+      await page.waitForFunction(name=>document.querySelector('#xlMapConnection')?.textContent
+        ?.includes('继续前往 '+name),destinationLot.name);
+      assert.ok(Math.hypot(start.x-origin.point[0],start.y-origin.point[1])>metre);
+      await shot('transfer');
+      status('continuing to second station '+origin.name);
+      await click(follow);
+    }
+    await takeTrain(line,origin,destination,start);
     if((finder||guided)&&ride){
       const follow=page.locator('#xlMapConnection');
       await follow.waitFor({state:'visible'});
@@ -339,7 +397,7 @@ try{
         destinationLot??=district.locate(access.destination);
         await page.waitForFunction(id=>document.querySelector('#xlMapConnection')?.textContent?.includes(id),destinationLot.name);
         await click(follow);
-        await wait('[data-route="idle"][data-near="'+hallId(destinationLot.id)+'"]',150000);
+        await wait('[data-route="idle"][data-near="'+hallId(destinationLot.id)+'"]',660000);
         const final=await state();
         assert.ok(Math.hypot(final.x-destinationLot.point[0],final.y-destinationLot.point[1])<1);
         status('walked to verified destination '+destinationLot.name);
@@ -349,7 +407,7 @@ try{
   }
   assert.deepEqual(problems,[]);
   assert.ok(!await page.evaluate(()=>Object.keys(localStorage).some(k=>k.startsWith('xile.world63.visual-return.'))));
-  status(JSON.stringify({ok:true,name,ride,smoke,finder,guided,counter,changeFloor,city,passage,regional,bridge,actions:events.filter(e=>e!=='move'),requests:requests.length}));
+  status(JSON.stringify({ok:true,name,ride,smoke,finder,guided,counter,changeFloor,city,passage,regional,transfer,bridge,actions:events.filter(e=>e!=='move'),requests:requests.length}));
 }catch(e){
   console.warn(await state().catch(()=>null),await page.locator('body').innerText({timeout:3000}).then(s=>s.slice(-330)).catch(()=>''));
   await shot('failure').catch(()=>{});

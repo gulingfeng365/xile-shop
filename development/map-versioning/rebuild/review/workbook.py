@@ -9,8 +9,8 @@ from xlsxwriter.utility import xl_col_to_name
 
 
 source, output, *proofs = map(Path, sys.argv[1:])
-if len(proofs) > 1:
-    raise ValueError("expected TABLES NEW_WORKBOOK [NATIONAL_SERVICES]")
+if len(proofs) > 2:
+    raise ValueError("expected TABLES NEW_WORKBOOK [NATIONAL_SERVICES [INTERCHANGES]]")
 if output.exists():
     raise FileExistsError(output)
 data = json.loads(source.read_text(encoding="utf8"))
@@ -175,16 +175,57 @@ sheet("设施类型", "容量只可在单位相同时相加。本页不混算不
       ["用途", "容量单位", "每栋容量", "采用栋数", "该设计总容量", "工位", "床位", "使用层数"] + areas,
       [26, 18, 16, 15, 18, 12, 12, 13] + [15]*8, sorted(facilities, key=lambda row: (row[0],row[1],row[2],row[8])),
       decimal=measures, sums=[3], fixed=2)
-sheet("地铁线路", "复制线路 ID 到离线地图可跨区定位。按列车往返周期和车数计算发车间隔。共轨线路的返程距离计入行程，铺轨只计一次。",
-      regions + ["用途", "线路名称", "线路 ID", "起点站", "终点站", "停站数", "去程 km", "回程 km", "铺轨 km", "配车数", "间隔 秒", "往返 秒",
-                 "埋深 m", "去回程", "海底段"],
-      size + [15, 49, 48, 36, 36, 12, 16, 16, 16, 12, 15, 15, 12, 12, 12], data["lines"],
-      exact=[10, 11, 12, 14, 15], sums=[9, 10, 11, 12, 13], bars=[10], fixed=3)
+sheet("地铁线路", "复制线路 ID 到离线地图定位。车程按首末站计，进出站和候车另计。运行周期含折返和停站。共轨只计一次铺轨。",
+      regions + ["用途", "线路名称", "线路 ID", "起点站", "终点站", "停站数", "去程 km", "回程 km", "铺轨 km", "配车数", "间隔 秒", "运行周期 秒",
+                 "埋深 m", "去回程", "海底段", "去程车程 秒", "回程车程 秒"],
+      size + [15, 49, 48, 36, 36, 12, 16, 16, 16, 12, 15, 17, 12, 12, 12, 17, 17], data["lines"],
+      exact=[10, 11, 12, 14, 15, 19, 20], sums=[9, 10, 11, 12, 13], bars=[10, 19], fixed=3)
 sheet("地铁站口", "每行对应一条线路、一个停站及入口。换乘站在各线分别列出，按实体站 ID 和入口 ID 去重。坐标向东、向南为正，每米 24 单位。",
       regions + ["线路 ID", "线路名称", "站序", "站名", "实体站 ID", "线路停站 ID", "站口类型", "入口 ID", "临近地块 ID",
-                 "站口 X", "站口 Y", "站台 X", "站台 Y", "埋深 m"],
-      size + [48, 48, 11, 36, 46, 48, 14, 48, 42] + [19]*4 + [11], data["entrances"],
+                 "站口 X", "站口 Y", "站台 X", "站台 Y", "埋深 m", "站口名称", "线路入口 ID"],
+      size + [48, 48, 11, 36, 46, 48, 14, 48, 42] + [19]*4 + [11, 42, 52], data["entrances"],
       decimal=range(13, 17), fixed=3)
+if len(proofs) == 2:
+    audit = json.loads(proofs[1].read_text(encoding="utf8"))
+    if audit["pin"] != pin or audit["scope"] != "shopping-interchanges" or audit["writes"]:
+        raise ValueError("wrong interchange audit")
+    lines = {row[6]: row for row in data["lines"]}
+    gates = {(row[4], row[19]): row for row in data["entrances"]}
+    interchanges = []
+    homes = Counter()
+    different, secondary = set(), set()
+    for trip in audit["journeys"]:
+        homes[trip["district"]] += 1
+        for key, direction in (("out", "去程"), ("back", "回程")):
+            plan = trip[key]
+            calls, rides, ids = [], [], []
+            for line_id, a, b in plan["legs"]:
+                src, dest = gates[line_id, a], gates[line_id, b]
+                track = lines[line_id]
+                if track[3] != trip["district"] or track[9] != 2 or {src[6], dest[6]} != {1, 2}:
+                    raise ValueError("missing terminal pair " + line_id)
+                calls.extend([src, dest])
+                ids.append(line_id)
+                rides.append(track[19 if src[6] == 1 else 20])
+            if len(calls) != 4 or any(not 0 <= n <= 800 for n in plan["metres"]):
+                raise ValueError("unverified connection")
+            cross = calls[1][12] != calls[2][12]
+            if cross:
+                different.add(trip["id"])
+            if any(r[10] == "附加口" for r in calls):
+                secondary.add(trip["id"])
+            interchanges.append(calls[0][:4] + [direction, trip["id"], trip["target"]] +
+                                [r[18] for r in calls] + ["跨地块" if cross else "同地块"] +
+                                plan["metres"] + rides + ids)
+    assert all(homes[k] == t["transfer"] for k, t in by_id.items())
+    assert audit["homes"] == len({q[5] for q in interchanges}) == rail["stats"]["transfer"]
+    assert len(interchanges) == audit["directions"] == 2 * audit["homes"]
+    assert len(different) == audit["alternatePlots"] and len(secondary) == audit["secondary"]
+    sheet("换乘明细", "每个住宅门牌各列去回一行。四个站口按乘车顺序排列。距离含升降和通道，乘车时间按方向列出，候车另计。",
+          regions + ["方向", "住宅门牌 ID", "商店门牌 ID", "第一程进站口", "第一程出站口", "第二程进站口", "第二程出站口",
+                     "换乘位置", "起点接驳 m", "换乘 m", "终点接驳 m", "第一程 秒", "第二程 秒", "第一程线路 ID", "第二程线路 ID"],
+          size + [11, 40, 40] + [39]*4 + [14] + [16]*5 + [42, 42], interchanges,
+          exact=range(12, 17), bars=[13], fixed=3)
 ws = overview
 ws.hide_gridlines(2)
 ws.set_tab_color(warm)
@@ -214,12 +255,13 @@ for i, (name, note) in enumerate(entries, 10):
     ws.merge_range(i, 0, i, 1, "", sheet_link)
     ws.write_url(i, 0, f"internal:'{name}'!A1", sheet_link, "  →  " + name)
     ws.merge_range(i, 2, i, 7, note, note_style)
+notes_start = 10 + len(entries)
 for i, row in enumerate([
         "房间可用面积只累计功能房间。净空扣除墙体和固定家具。可走面积按半径 8 单位的角色中心计算，含可走的公共区域。",
         "模型共 2,500 万人。家庭分组为估算，床位、学位和工位为设计容量。未读取个人收入、产权、租约、车辆或玩家存档。",
-        "版本清单 SHA-256    " + pin["manifestDigest"]], 19):
+        "版本清单 SHA-256    " + pin["manifestDigest"]], notes_start):
     ws.set_row(i, 29)
-    ws.merge_range(i, 0, i, 7, row, subtitle if i == 21 else note_style)
+    ws.merge_range(i, 0, i, 7, row, subtitle if i == notes_start + 2 else note_style)
 assert sum(r[6] for r in population) == sum(r[7] for r in residential)
 assert sum(r[4] for r in service) == sum(r[3] for r in facilities)
 assert sum(r[14] for r in ground) == totals["stations"]

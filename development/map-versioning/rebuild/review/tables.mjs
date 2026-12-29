@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync,writeFileSync} from 'node:fs';
 import {national,metre} from '../../../../site/city2d-grid.js';
 import {territories} from '../../../../site/city2d-territories.js';
-import {compileMetroLine} from '../../../../site/city2d-rebuild-metro.js';
+import {compileMetroLine,nextMetroDeparture} from '../../../../site/city2d-rebuild-metro.js';
 import {readIncomeAggregate} from '../../../society/world63-c38-income-read-runtime.mjs';
 import {GROUPS} from '../../../society/world63-c38-income-distribution.mjs';
 import {readArtifact,hash} from '../artifact.mjs';
@@ -59,10 +59,16 @@ for(const ref of manifest.districts){
     assert.ok(!lineIds.has(line.id)&&ref.lines.includes(line.id)&&kind&&line.district===id);
     lineIds.add(line.id);
     const lengthM=line.lengthM+(line.returnTrack?line.returnLengthM:0);
+    const rideSeconds=(from,to)=>{
+      const departure=nextMetroDeparture(line,from.id,to.id,0);
+      assert.ok(departure?.rideMs>0);
+      return departure.rideMs/1000;
+    };
     rail+=lengthM;trains+=line.vehicles.length;
     lines.push([...area,kind,line.name,line.id,stops[0].name,stops.at(-1).name,stops.length,
       line.lengthM/1000,line.returnLengthM/1000,lengthM/1000,line.vehicles.length,line.headwayMs/1000,
-      line.cycleMs/1000,src.depthM,line.returnTrack?'分轨':'共轨',src.undersea?'海底':'']);
+      line.cycleMs/1000,src.depthM,line.returnTrack?'分轨':'共轨',src.undersea?'海底':'',
+      rideSeconds(stops[0],stops.at(-1)),rideSeconds(stops.at(-1),stops[0])]);
     for(const [order,station] of stops.entries()){
       const hub=station.hub??station.id;
       localHubs.add(hub);stations.add(hub);
@@ -70,7 +76,7 @@ for(const ref of manifest.districts){
         const primary=gate===station,gateKey=primary?hub:gate.id;
         gates.add(gateKey);
         entrances.push([...area,line.id,line.name,order+1,station.name,hub,station.id,primary?'主口':'附加口',
-          gateKey,gate.plotId,...gate.point,...station.platform,station.depthM]);
+          gateKey,gate.plotId,...gate.point,...station.platform,station.depthM,gate.name,gate.id]);
       }
     }
   }
