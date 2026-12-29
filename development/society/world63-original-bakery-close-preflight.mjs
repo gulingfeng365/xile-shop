@@ -33,12 +33,12 @@ export function createOriginalBakeryClosePreflight({readClock,expectedHistorical
  const leave=await get(db,`SELECT event_type,world_ms,revision,json_extract(payload_json,'$.data.assignmentId') assignment FROM society_pop_events WHERE epoch_id=? AND epoch_at=? AND ordinal=? AND cid=? AND generation=1 AND request_id=?`,E,AT,O,row.cid,request);
  if(leave)return leave.event_type==='leave'&&leave.revision>old.revision&&leave.world_ms>=END&&leave.assignment===assignment?result('canonical-closure-already-committed',{worldVersion:row.version}):result('closure-receipt-conflict');
  if(state.occupation?.assignmentId!==assignment||state.attendance?.duty==='on-duty'||state.lifeState!=='active')return result('unrelated-assignment-or-duty-owner-required');
- if(row.now<END)return result('contract-not-ended');
+ if(row.now<END)return result('contract-not-ended',{worldVersion:row.version,historicalSourceVerified:true,closureBusinessClockVerified:false});
  const clock=await readClock();
- if(clock?.paused!==false||!safe(clock.worldMs)||clock.worldMs<row.now||clock.worldMs-row.now>300000)return result('clock-unverified',{worldVersion:row.version});
+ if(clock?.paused!==false||!safe(clock.worldMs)||clock.worldMs<row.now||clock.worldMs-row.now>300000)return result('clock-unverified',{worldVersion:row.version,historicalSourceVerified:true,closureBusinessClockVerified:false,requiresOriginalSignedScope:true});
  const current=await get(db,`SELECT w.version,m.revision,m.state_hash FROM society_world w JOIN society_pop_members m ON m.epoch_id=? AND m.epoch_at=? AND m.ordinal=? WHERE w.singleton=1`,E,AT,O);
  if(!current||current.version!==row.version||current.revision!==row.revision||current.state_hash!==row.state_hash)return result('source-advanced-retry');
- return result('ready-for-existing-signed-closure',{worldVersion:row.version,contractEnded:true,requiresOriginalSignedScope:true});
+ return result('ready-for-existing-signed-closure',{worldVersion:row.version,historicalSourceVerified:true,closureBusinessClockVerified:true,contractEnded:true,requiresOriginalSignedScope:true});
  }catch{return result('source-unavailable')}
  }
 }
