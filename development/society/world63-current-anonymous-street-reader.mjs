@@ -123,6 +123,9 @@ export function createCurrentAnonymousStreetReader({archive,input,enabled=()=>fa
    if(Date.now()>=deadline)return nope(mode,scope,'projection-deadline');const origins=geometry.origins(places);assert(Array.isArray(origins)&&origins.length<=C.visibleTiles,'origin budget');
    const usedLanes=new Map(),selected=new Set(),plans=[],retailStays=[],ordinals=new Map();let checked=0,phaseMatches=0,windowMatches=0,routeAttempts=0,workOmitted=0;
    const sampleAt=mode==='historical-v1'?seal.h.target:scope.worldMs;
+   // This field belongs to the already authenticated map owner, not to the
+   // public request. Scope only indoor reads to their actual measured venue.
+   const retailVenue=includeRetailWindows===true&&mode==='live-v1'&&observer.surface==='retail-floor'&&S(observer.venue)?observer.venue:null;
    for(const o of origins){
     if(plans.length+retailStays.length>=C.plans||routeAttempts>=C.routeAttempts||Date.now()>=deadline)break;
     const place=byPlace.get(o.placeId),range=place&&rangeFor(o,place);if(!range)continue;
@@ -138,21 +141,30 @@ export function createCurrentAnonymousStreetReader({archive,input,enabled=()=>fa
      const phaseInput={ordinal,...desc,phase,target:seal.h.target,epoch:P.epochAt,openingWorldMs:P.openingWorldMs};
      const stay=phase===10?inspectSealedShopWindow(phaseInput):null;
      const win=stay?{intent:'shopping',startWorldMs:stay.enteredWorldMs,endWorldMs:stay.leftWorldMs}:inspectSealedTravelWindow(phaseInput);
-     if(!win||sampleAt<win.startWorldMs||sampleAt>=win.endWorldMs)continue;windowMatches++;
+     if(!win)continue;
+     // The seal already proves this shopping phase and its deterministic
+     // interval. On a fresh floor read, an outbound model may have just
+     // crossed its *same* shop door since the seal. Its travel interval is
+     // over, but its independently verified shopping interval is current.
+     const shop=stay??(includeRetailWindows===true&&win.intent==='shopping'?inspectSealedShopWindow(phaseInput):null);
+     if(retailVenue!==null){
+      if(win.intent!=='shopping'||!shop||sampleAt<shop.enteredWorldMs||sampleAt>=shop.leftWorldMs)continue;
+     }else if(sampleAt<win.startWorldMs||sampleAt>=win.endWorldMs)continue;
+     windowMatches++;
      // The original phase descriptor does not identify an exact workplace.
      // Until a distinct model workplace/place owner joins it, do not paint a
      // worker en route to a guessed business. Other intents have verified
      // real compatible public venue endpoints, never actual visits.
      if(win.intent==='work'){workOmitted++;continue}
-     const r=geometry.route(o,place,ordinal,win,()=>{if(routeAttempts>=C.routeAttempts||Date.now()>=deadline)return false;routeAttempts++;return true});
-     if(!r||!Array.isArray(r.pathPoints)||r.pathPoints.length<2||r.pathPoints.length>C.pathPoints||!r.pathPoints.every(xy)||!S(r.destinationVenue)||!S(r.destinationName)||r.routeProof!=='verified-public-walk-no-car-lane-v1')continue;
+     const r=geometry.route(o,place,ordinal,win,()=>{if(routeAttempts>=C.routeAttempts||Date.now()>=deadline)return false;routeAttempts++;return true},retailVenue);
+     if(!r||retailVenue!==null&&r.destinationVenue!==retailVenue||!Array.isArray(r.pathPoints)||r.pathPoints.length<2||r.pathPoints.length>C.pathPoints||!r.pathPoints.every(xy)||!S(r.destinationVenue)||!S(r.destinationName)||r.routeProof!=='verified-public-walk-no-car-lane-v1')continue;
      const partition=enableVerifiedRouteSegments===true&&geometry.routeBudget==='verified-segments-v1'?verifiedModelRouteSegments(r.pathPoints):null;
      const segments=partition?.length>1?partition:undefined;
      if(!stay&&!readBoundedModelRoute(r.pathPoints,segments))continue;
-     const sample=stay?r.pathPoints.at(-1):samplePoints(r.pathPoints,win,sampleAt,segments);if(!sample||!geometry.sampleLegal(sample))continue;
-     // Optional consumer-only interval. Uses the same already verified lane descriptor;
-     // zero extra bucket reads, absent by default and never a formal visit.
-     const shop=stay??(includeRetailWindows===true&&win.intent==='shopping'?inspectSealedShopWindow(phaseInput):null);
+     // An indoor model has arrived at the exact verified public door, not
+     // an invented room position. Preserve its original sealed path/identity
+     // for the existing foyer consumer. The outdoor path sampler is unchanged.
+     const sample=stay||retailVenue!==null?r.pathPoints.at(-1):samplePoints(r.pathPoints,win,sampleAt,segments);if(!sample||!geometry.sampleLegal(sample))continue;
      const id='anon-model-'+await sha(enc.encode(P.manifestHash+':'+P.epochId+':'+P.epochAt+':'+ordinal));
      selected.add(ordinal);ordinals.set(id,ordinal);tileN++;
      if(stay){
