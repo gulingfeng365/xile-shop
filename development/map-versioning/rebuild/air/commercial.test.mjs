@@ -1,12 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {airAirport,airports} from '../../../../site/city2d-rebuild-air-airport.js';
+import {airAirport,airports,airOperatorSite} from '../../../../site/city2d-rebuild-air-airport.js';
 import {airJourney} from '../../../../site/city2d-rebuild-air-journey.js';
 import {scheduledJet} from '../../../../site/city2d-rebuild-air-connection.js';
 import {airSupply} from './schedule.mjs';
 import {airStep} from './host.mjs';
 import {clone} from './fixture.mjs';
-import {atCounter,selectRun,enterGate,streetExit} from './operator-fixture.mjs';
+import {atCounter,selectRun,enterGate,streetExit,isolatedCarrier} from './operator-fixture.mjs';
+
+import {visit} from './airport-fixture.mjs';
 
 const includes=(text,q)=>JSON.stringify(q).includes(text);
 function privateOnly(f){
@@ -213,4 +215,40 @@ test('an admitted journey survives interruption and operator closure without rep
   assert.equal(result.state.trip,null);
   assert.deepEqual(calls,hold);
   await failed(f,'ack',{},'invalid-action');
+});
+
+test('the original terminal and the departing carrier stay distinct from a city hall or arrival',async()=>{
+  assert.equal(airports.length,20);
+  for(const site of airports){
+    const {tickets,airServices}=isolatedCarrier();
+    const f=await visit(site,{tickets,airServices});
+    const origin=()=>airOperatorSite(f.context.record?.trip,f.context.ground);
+    const {ground,view,pin}=f.context;
+    const district=await view.district(site.district,pin);
+    const hall=district.locate(site.id);
+    assert.equal(origin(),site);
+    assert.equal(origin().city,site.city);
+    assert.equal(airOperatorSite({kind:'helicopter',from:site.id},ground),null);
+    assert.equal(airOperatorSite({kind:'air',from:'not-a-port'},ground),null);
+    const dock={point:site.dock.point,district:site.fieldDistrict};
+    for(const changes of [{scene:'indoor'},{district:'remote'},{point:hall.point},dock,
+      {point:[]},{point:[NaN,0]},{point:[site.point[0],site.point[1]+37]}]){
+      assert.equal(airOperatorSite(null,{...ground,...changes}),null);
+    }
+    await f.step();await f.choose('enter-airport');
+    assert.equal(f.reply.pose.stage,'entry');assert.equal(origin(),site);
+    await f.ready();assert.equal(f.reply.pose.stage,'desk');assert.equal(origin(),site);
+    for(const command of ['jobs','close-jobs','train-cabin','stop-training']){
+      await f.choose(command);assert.equal(origin(),site);
+      assert.equal(f.reply.pose.siteId,site.id);
+    }
+    const {run}=await enterGate(f);assert.equal(origin(),site);
+    assert.equal(f.reply.pose.siteId,site.id);assert.equal(run.from,site.id);
+    await f.choose('admit');assert.equal(origin(),site);
+    const leg=airJourney(f.reply.itinerary);
+    f.setTime(leg.returning.startMs+1);await f.step();
+    assert.equal(f.reply.pose.siteId,run.to);assert.equal(origin(),site);
+    const result=await streetExit(f),dest=airAirport(run.to);
+    assert.equal(airOperatorSite(result.state.trip,{...ground,district:dest.district,point:result.land}),dest);
+  }
 });

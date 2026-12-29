@@ -159,6 +159,17 @@ const step=await airStep({...ownerContext,airServices,tickets});
 - `staff.last` 按当前实名主体跨城读取最近的已登记结果，可省略。格式为 `{id,runId,role,passed,status,amount,receiptId?}`，状态为 `pending`、`paid` 或 `not-earned`。只有 ID、班次、岗位、通过状态与原考勤匹配，金额等于原合同单价且存在真实支付回执时才显示“已入账”。已通过尚未验到账时仅显示完勤或待付。未通过必须留存结果且不计薪。私有凭据不进入客户端。
 - 现场 `jobs` 打开岗位卡。`apply-<role>` 核对合同，再由 `accept-job` 确认。实际离职分两步，先 `review-leave` 再 `leave-job`。在异地仍显示原雇主并允许核对原合同办理离职。本次出发承运方与已签合约不同，不能自动调岗。
 
+### 确定承运方
+
+```js
+import {airOperatorSite,airAirport} from '../../../../site/city2d-rebuild-air-airport.js';
+const origin = airOperatorSite(prior?.air?.trip, ground);
+const city = origin?.city ?? null;
+const shown = airAirport(step.reply.pose?.siteId);
+```
+
+`ground` 来自服务端街道记录，`city` 为原交通网中的城市整数索引，0 有效。未进站时只识别本区航站楼实体正门 1.5 米范围，城市候机厅和机坪电梯井不能代替正门。大厅、服务台、训练、捷运与登机口持续使用出发机场。机组到达异地核销仍认原承运方，成功交还街道后再按新门口取当地用人单位。画面中的 `shown` 仅供显示。位置查询本身不授予进站、签约和核销权限。
+
 ### 条件提交与核销
 
 1. 私有 `record.log.airJob` 保存 `{revision,employerId,employerName,contractId,role,wage,hiredMs}`。确认签约或离职时才有 `step.jobChange={action:'hire'|'leave',...airJob}`。主机以原实名记录核对。签约检查岗位空缺、未占其他合同、在场、有效培训和预算，离职检查同一旧约及无在途岗位，不能随异地服务台覆盖原雇主。失败时整单保留原记录。

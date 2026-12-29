@@ -20,6 +20,16 @@ for(const row of terminalRecords){
 for(const {a,b} of airways)if(!fields.has(a)||!fields.has(b))throw Error('missing airline terminal');
 export const airports=Object.freeze([...fields.values()]);
 export const airAirport=id=>fields.get(id)??null;
+
+// Carrier lookup for a server-owned visit. The departure employer remains
+// responsible through the last receipt, including at another airport.
+// The actual door, clock and trip lock must still pass airStep.
+export function airOperatorSite(trip,ground){
+  if(trip!=null)return trip.kind==='air'?airAirport(trip.from):null;
+  const p=ground?.point;
+  if(ground?.scene!=='street'||!Array.isArray(p)||p.length!==2||!p.every(Number.isFinite))return null;
+  return airports.find(s=>s.district===ground.district&&airGap(s.point,p)<=1.5)??null;
+}
 export const airRoute=id=>roads.get(id)??null;
 export const airGate=(id,service)=>airAirport(id)?.doors.find(d=>d.service===service)??null;
 export function airDestination(service,from){

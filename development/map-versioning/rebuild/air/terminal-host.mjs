@@ -1,4 +1,4 @@
-import {airports,airAirport} from '../../../../site/city2d-rebuild-air-airport.js';
+import {airOperatorSite,airAirport} from '../../../../site/city2d-rebuild-air-airport.js';
 import {commercialStages} from '../../../../site/city2d-rebuild-air-journey.js';
 import {isPersonnel,jobsOption,startPersonnel,personnelBoard,personnelAct} from './personnel.mjs';
 import {serviceOptions,enterService,serviceBoard,serviceAct} from './commercial.mjs';
@@ -9,14 +9,10 @@ import {verifyAirport} from './airport.mjs';
 import {startTraining,trainingBoard,trainingAct} from './training.mjs';
 import {requireAir as check,reasonText,equal} from './guard.mjs';
 
-const nearby=(ground,site)=>site&&ground.scene==='street'&&ground.district===site.district&&
-  airGap(ground.point,site.point)<=1.5;
 const begin=(site,stage,at)=>({kind:'air',stage,from:site.id,at});
 export function terminalDoors({ground,original}){
-  if(!original?.at)return [];
-  return airports.filter(s=>nearby(ground,s)).map(site=>({
-    id:'enter-airport',label:'进入'+site.name,fields:{siteId:site.id}
-  }));
+  const site=original?.at&&airOperatorSite(null,ground);
+  return site?[{id:'enter-airport',label:'进入'+site.name,fields:{siteId:site.id}}]:[];
 }
 function trainingOptions(record){
   const book=airQualifications(record);
@@ -64,7 +60,7 @@ export async function terminalAct(context,record,board,action,blocked){
   const {nowMs,ground}=context;
   if(action.id==='enter-airport'){
     const site=airAirport(action.fields.siteId);
-    check(nearby(ground,site),'door-required');
+    check(site&&site===airOperatorSite(null,ground),'door-required');
     check(await verifyAirport(context,site,ground.point),'blocked-door');
     return {trip:{...begin(site,'entry',nowMs),access:[...ground.point]}};
   }
