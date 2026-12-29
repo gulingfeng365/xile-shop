@@ -1,4 +1,4 @@
-// CITY_NATIONAL=1 node station-reuse-audit.mjs BUNDLE [PROOF_DIR|-] [--scan SCAN.json] [--any-store] [DISTRICT ...] > report.jsonl
+// CITY_NATIONAL=1 node station-reuse-audit.mjs BUNDLE [PROOF_DIR|-] [--scan SCAN.json] [--any-store] [--uncached] [DISTRICT ...] > report.jsonl
 // Sequential. One JSON line per district, progress and totals on stderr.
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -16,13 +16,15 @@ export function auditStationReuse(root,dir,ids=[]){
   }
   const sameTypeOnly=ids[0]!=='--any-store';
   if(!sameTypeOnly)ids=ids.slice(1);
+  const cache=ids[0]!=='--uncached';
+  if(!cache)ids=ids.slice(1);
   const selected=scan&&Map.groupBy(scan.lines.filter(r=>!r.reason),r=>r.district);
-  const stats={pin,sameTypeOnly,districts:0,local:0,rural:0,homes:0,matched:0,matchedHomes:0,sameShop:0,reasons:{}};
+  const stats={pin,sameTypeOnly,cache,districts:0,local:0,rural:0,homes:0,matched:0,matchedHomes:0,sameShop:0,reasons:{}};
   for(const id of ids.length?ids:artifact.manifest.districts.map(d=>d.id)){
     const proof=dir&&dir!=='-'?JSON.parse(readFileSync(join(dir,id+'.json'))):null;
     const desired=selected?.get(id)??[];
     const selection=scan?{closed:new Set(desired.map(q=>q.line)),individually:true}:{};
-    const report=surveyStationReuse(artifact.district(id),{pin,proof,world,water,sameTypeOnly,...selection});
+    const report=surveyStationReuse(artifact.district(id),{pin,proof,world,water,sameTypeOnly,cache,...selection});
     if(scan){
       const previous=new Map(desired.map(r=>[r.line,r]));
       for(const row of report.rows){
