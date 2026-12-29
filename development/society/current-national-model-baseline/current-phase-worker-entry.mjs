@@ -3,7 +3,7 @@ import {createCurrentPhaseWorkerServices} from './current-phase-worker.mjs';
 // No public URL, no default scheduled event. Release must bind this private
 // entrypoint only to the authorized owner host, and verify no public routes.
 export class CurrentPhaseControl extends WorkerEntrypoint {
- async start(options){const service=createCurrentPhaseWorkerServices(this.env);return service.coordinator.start({allowPartial:options?.allowPartial===true})}
+ async start(options){const service=createCurrentPhaseWorkerServices(this.env);return service.coordinator.start({allowPartial:options?.allowPartial===true,windowMs:options?.windowMs??14400000})}
  async status(){return createCurrentPhaseWorkerServices(this.env).coordinator.status()}
  // Standalone/manual flow without queue: caller uses exact returned tasks;
  // use only through the authorized internal private binding.
