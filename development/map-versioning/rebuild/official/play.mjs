@@ -25,7 +25,8 @@ assert(trial?.startsWith('trial_id='));
 const clean=[];
 const {db,d1,set}=database({after:f=>clean.push(f)});
 const directory=process.argv.includes('--directory');
-const rail=process.argv.includes('--rail')||directory;
+const combat=process.argv.includes('--combat');
+const rail=process.argv.includes('--rail')||directory||combat;
 const desktop=process.argv.includes('--desktop');
 const trialDistrict=rail?JSON.parse(file('map/districts/YD-XL-XLC-YX.json')):null;
 const startDoor=trialDistrict?.metro.lines.find(l=>l.stations.length===20).stations[0].plotId;
@@ -116,7 +117,11 @@ const state=()=>page.locator('#game').evaluate(el=>[el.dataset.mapScene,el.datas
 const scene=(name,timeout=65000)=>page.locator('body:not([data-world63-map-loading]) #game[data-map-scene="'+name+'"]').waitFor({state:'visible',timeout});
 try{
  await page.goto(local+'/open-world',{waitUntil:'domcontentloaded',timeout:55000});
- if(directory){
+ if(combat){
+  const {playCombat}=await import('./play-combat.mjs');
+  const receipt=await playCombat({page,click,shot,scene,pin,desktop});
+  console.log('combat',JSON.stringify(receipt));
+ }else if(directory){
   const {playDirectory}=await import('./play-directory.mjs');
   const receipt=await playDirectory({page,click,shot,scene,pin,desktop});
   console.log('directory',JSON.stringify(receipt));

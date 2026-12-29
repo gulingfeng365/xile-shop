@@ -370,6 +370,7 @@ export function grantCatalogLoadout(armory,itemId){
  if(item.kind==='vehicle')return grantCombatVehicle(armory,item);
  if(item.kind==='firearm'||item.kind==='throwable'||item.kind==='melee'){
   const separate=item.kind==='firearm'&&item.explosive===true;
+  if(separate)reconcileLauncher(armory,item.id);
   if(!separate||!armory.items[item.id])
    armory.items[item.id]={model:item.id,finish:0,trim:false,ammo:item.ammo,rounds:item.kind==='firearm'?separate?0:magazineSize(item.id):1};
   if(item.kind==='firearm'&&item.ammo&&!separate){
@@ -389,7 +390,23 @@ export function oldSaveCompatible(actor){
  return view.health?.max===100&&view.shield?.max>=20&&(actor?.health===undefined||actor.health>=0);
 }
 
+// Some early catalog records used the five-round launcher default. Only an
+// exact, already-owned match can be split. Never turn a mismatch into stock.
+export function reconcileLauncher(armory,model){
+ const spec=catalogItem(model),item=armory?.items?.[model];
+ if(!item||item.model!==model||spec?.class!=='launcher')return;
+ if(item.rounds==null&&item.ammo==null){
+  item.rounds=0;item.ammo=spec.ammo;return;
+ }
+ const size=magazineSize(model);
+ if(item.ammo!==spec.ammo||!Number.isSafeInteger(item.rounds)||item.rounds<=size||item.rounds>5)return;
+ const surplus=item.rounds-size,stock=reserveAmmo(armory,spec.ammo);
+ if(stock<0||!Number.isSafeInteger(stock+surplus))return;
+ addAmmoReserve(armory,spec.ammo,surplus);
+ item.rounds=size;
+}
 export function reloadWorld63Magazine(armory,model){
+ reconcileLauncher(armory,model);
  const spec=catalogItem(model);
  const item=spec?.kind==='vehicle'?mountedCannonState(armory,model)?.record:armory?.items?.[model];
  if(!item)return {ok:false,reason:'no-item'};

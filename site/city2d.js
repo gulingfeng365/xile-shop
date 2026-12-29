@@ -2223,7 +2223,8 @@ function update(dt){
   const cabinJourney=society?.tradeSnapshot()?.me?.railJourney;
   const cabinCarry=g102CabinCarryPace(!!canvas.dataset.cabin&&isG102CabinLeg(passage?.leg),cabinJourney);
   const swimPaceTraining=waterBefore?.kind==='deep'&&currentLakeCondition()?.swimTrained===true;
-  const waterPace=fast.manual*lakePace(waterBefore,swimPaceTraining)*cabinCarry;
+  const damagePace=armory.field.terrain(x,y,roomKey()).speed;
+  const waterPace=fast.manual*lakePace(waterBefore,swimPaceTraining)*cabinCarry*damagePace;
   if(canvas.dataset.cabin&&isG102CabinLeg(passage?.leg))canvas.dataset.cabinLuggage=g102LuggageCarrying(cabinJourney)?'carrying':'stowed';
   else delete canvas.dataset.cabinLuggage;
   const noteStep=()=>{if(x!==px||y!==py){
@@ -2311,7 +2312,7 @@ function update(dt){
      roadMotion(throttle,dt,moving,braking,limit,accel);
     throttle=motion.speed;
     const direction=reverse?-1:1;
-    for(let left=motion.distance;left>0;left-=4){
+    for(let left=motion.distance*damagePace;left>0;left-=4){
       const len=Math.min(left,4),road=world.at(x,y);
       const stepX=direction*len*Math.cos(heading),stepY=direction*len*Math.sin(heading);
       const [dx,dy]=world63OwnerPlay
@@ -2358,14 +2359,15 @@ function update(dt){
        !carContactAt(x,y,heading+nextLaneYaw,heading+laneYaw))laneYaw=nextLaneYaw;
     bodyYaw=heading+laneYaw;
     }
-    const speed=Math.round(kmh(throttle));
+    const speed=Math.round(kmh(throttle)*damagePace);
+    const terrainTag=damagePace<1?'弹坑减速 · ':'';
     const fastRoad=world.at(x,y)?.avenue;
     const fastTag=fastRoad&&!fastRoad.tram&&!inTunnel(world.at(x,y),x,y,heading)&&Math.abs(y-world.at(x,y).y-rail.mid)<=express.half?'快 · 80 | ':'';
     $('step').textContent=fastTag+speed+' km/h';
     const condition=world63OwnerPlay&&drivingRegistered?society?.tradeSnapshot()?.me?.caravan?.condition:null;
-    const label=(reverse?'R':'D')+'　'+speed+' km/h'+(Number.isSafeInteger(condition)&&condition>=0&&condition<=100?' · 车况 '+condition+'%':'');
+    const label=terrainTag+(reverse?'R':'D')+'　'+speed+' km/h'+(Number.isSafeInteger(condition)&&condition>=0&&condition<=100?' · 车况 '+condition+'%':'');
     if($('speedometer').textContent!==label)$('speedometer').textContent=label;
-    drivingDashboard?.speed(fastTag+(reverse?'R':'D')+' · '+speed+' km/h');
+    drivingDashboard?.speed(terrainTag+fastTag+(reverse?'R':'D')+' · '+speed+' km/h');
     canvas.dataset.heading=bodyYaw.toFixed(3);canvas.dataset.speed=speed;
     const tile=world.at(x,y),below=inTunnel(tile,x,y,heading);
     canvas.dataset.tunnel=String(below);
@@ -2410,7 +2412,7 @@ function update(dt){
   }else if(path.length){
     if(waterBefore){stop();tell('请先手动返回岸上，再继续导航。');return}
     // The navigation route chooses direction, not speed or stamina.
-    let m=dt*fast.navigation;
+    let m=dt*fast.navigation*damagePace;
     while(m>0&&path.length){
       const [i,j]=path[0],d=Math.hypot(i-x,j-y);
       if(d<.01){path.shift();continue}
@@ -3134,6 +3136,8 @@ function draw(t){
   const visualClock=world63OwnerPlay?{worldMs:society?.npcWorldTime(),rate:data?.trafficClock?.rate,
    paused:data?.trafficClock?.paused}:undefined;
   const combat=armory.frameEffects(events,t,now,alias,visualClock);
+  if(!scene)armory.field.drawGround(ctx,cam,combat.reduced);
+  else ctx.fieldDamage=null;
   const ownHit=combat.hits.get(alias);
   if(ownHit?.damage&&ownHit.age<650)staggerUntil=t+(650-ownHit.age);
   const hit=events.findLast(e=>e.impact)?.impact;
@@ -3191,8 +3195,7 @@ function draw(t){
    cabinet(ctx,i%12,data.firms[i].onShelf??4)
   }
   for(const shot of combat.drawing){
-   const side=Math.sign(rotate(shot.dx,shot.dy,cam.a)[0])||1;
-   actors.push({x:shot.x+shot.dx*.5,y:shot.y+shot.dy*.5,draw:()=>armory.flight(ctx,shot,stand,side)});
+   actors.push({x:shot.x+shot.dx*.5,y:shot.y+shot.dy*.5,draw:()=>armory.flight(ctx,shot,stand)});
   }
   for(const drop of data?.armoryDrops||[]){
    if(drop.room!==place||drop.expires<=now||Math.hypot(drop.x-x,drop.y-y)>900)continue;
@@ -3487,7 +3490,11 @@ function draw(t){
     actors.push({x:p.x,y:p.y,focus:p.vehicle&&!tram?cameraFocus(p):undefined,range:tram?300:145,long:tram,rx:tram?tramLength/2:9,ry:tram?23:6,
      tramBody:tram?tramGroundBody(u,v,Math.cos(p.angle||0)):null,draw:()=>{
      if(tram)peerTram(ctx,u,v,p.angle,t);
-     else if(p.vehicle)motor(ctx,u,v,p.angle||0,colors[p.paint]||'#bc6241',p.brake,p.style,{livery:p.livery,working:p.working,time:t,spin:p.dx||p.dy?t*.015:0});
+     else if(p.vehicle){
+      const cannon=shot&&catalogItem(shot.item?.model)?.cannon&&catalogItem(shot.item.model).garageStyle===p.style;
+      motor(ctx,u,v,p.angle||0,colors[p.paint]||'#bc6241',p.brake,p.style,{livery:p.livery,working:p.working,time:t,
+       turretYaw:cannon?Math.atan2(shot.dy,shot.dx):undefined,cannonAge:cannon?shot.age:undefined,spin:p.dx||p.dy?t*.015:0});
+     }
      else{
       const style=bounce?{gesture:'back',wave:bounce,flinch:bounce}:
        p.sidearm?{heldSide:facing}:daily.pose(p.emote,t);
@@ -3601,7 +3608,11 @@ function draw(t){
     if(below)tunnelView(ctx,road,heading);
     const lights=currentVehicleLights(t,below,road);
     beams(ctx,x,y,bodyYaw,style,lights.beam);
-    motor(ctx,x,y,bodyYaw,drivenStreetColor(),lights.brake,style,{livery:drivenStreetLivery(),working:operating,spin:wheelRoll/(models[style]||models.sedan)[10],steer:wheelTurn,time:t,...lights,plate:hijackedCar&&!hijackedCar.parked?null:localRegisteredPlate(drivingRegistered)});
+    const turret=drivingCannonId(),salvo=combat.shots.get(alias);
+    const recoil=turret&&salvo?.item?.model===turret?salvo:null;
+    motor(ctx,x,y,bodyYaw,drivenStreetColor(),lights.brake,style,{livery:drivenStreetLivery(),working:operating,
+     turretYaw:recoil&&recoil.age<180?Math.atan2(recoil.dy,recoil.dx):turret?armory.aimAngle():undefined,
+     cannonAge:recoil?.age,spin:wheelRoll/(models[style]||models.sedan)[10],steer:wheelTurn,time:t,...lights,plate:hijackedCar&&!hijackedCar.parked?null:localRegisteredPlate(drivingRegistered)});
 
     if(t<honkUntil){
      ctx.save();ctx.strokeStyle='#fff5b8';ctx.lineWidth=3;
@@ -3742,6 +3753,7 @@ function draw(t){
    }
   }
 
+  if(!scene)armory.field.drawAir(ctx,combat.reduced);
   canvas.dataset.streetCases=scenes.length;
   canvas.dataset.occluded=String(occluded);
 
@@ -3836,9 +3848,6 @@ function draw(t){
     props.push({...propPose(o,'drop:'+o.key),draw:brush=>armory.groundItem(brush,o.item)});
    perspective.frame({x,y,room:place,world,people,props,item:armory.held(),aiming:armory.aiming(),shot:combat.shots.get(alias),hit:ownHit,night,nightMix,t});
   }
-  armory.tickFx?.(1/60);
-  armory.drawFx?.(ctx);
-  armory.drawScreenFx?.(ctx,cam,d);
   armory.finishFrame(canvas);
   const hurt=playerImpact||data?.me;
   if(hurt&&((hurt.health??100)<100||hurt.combatKnockdown||combat.hits.get(online?.alias())?.damage||playerImpact)){

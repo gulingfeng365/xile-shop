@@ -2,6 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {mountedQuery} from '../development/society/world63-armory-field.mjs';
 import {DatabaseSync} from 'node:sqlite';
 import {create,act,advance} from '../development/society/model.mjs';
 import {grantCatalogLoadout,reloadWorld63Magazine} from '../development/society/world63-combat.mjs';
@@ -130,7 +131,8 @@ test('garage reads never fabricate a vehicle; unrelated vehicles and malformed r
 });
 test('the actual SQL joins the same vehicle and position and ignores stale poses and passengers',()=>{
  const source=readFileSync(new URL('../development/society/worker.mjs',import.meta.url),'utf8');
- const sql=source.match(/SELECT p\.room,p\.x,p\.y,p\.alias,p\.vehicle,json_extract\(o\.detail,'\$\.drive\.style'\) AS driverStyle[^\x60]+/)[0];
+ assert.match(source,/at=await query\(drivingCannon\s*\?mountedQuery\s*:/);
+ const sql=mountedQuery;
  const db=new DatabaseSync(':memory:');
  try{
   db.exec(`CREATE TABLE society_presence(actor,room,x,y,alias,vehicle,seen);
@@ -150,3 +152,28 @@ test('the actual SQL joins the same vehicle and position and ignores stale poses
  }finally{db.close()}
 });
 
+test('older five-round handheld launchers keep surplus rounds in the matching stock exactly once',()=>{
+ for(const id of ['m79','at4','rpg7']){
+  const spec=catalogItem(id),a={items:{[id]:{model:id,ammo:spec.ammo,rounds:5}},ammoByType:{[spec.ammo]:3}};
+  assert.equal(magazineSize(id),1);
+  assert.equal(reloadWorld63Magazine(a,id).loaded,0);
+  assert.equal(a.items[id].rounds,1);assert.equal(reserveAmmo(a,spec.ammo),7);
+  assert.equal(reloadWorld63Magazine(a,id).loaded,0);
+  assert.equal(reserveAmmo(a,spec.ammo),7);
+  a.items[id].rounds=0;
+  assert.equal(reloadWorld63Magazine(a,id).loaded,1);
+  assert.equal(reserveAmmo(a,spec.ammo),6);
+  for(const bad of [{model:'other',rounds:3},{rounds:9},{ammo:'invalid',rounds:4}]){
+   const fake=structuredClone(a);Object.assign(fake.items[id],bad);
+   const copy=structuredClone(fake);
+   assert.equal(reloadWorld63Magazine(fake,id).ok,false);
+   assert.deepEqual(fake,copy);
+  }
+  const old={items:{[id]:{model:id,finish:0,trim:false}}};
+  assert.equal(reloadWorld63Magazine(old,id).reason,'no-ammo');
+  grantCatalogLoadout(old,pack(spec).id);
+  assert.equal(reloadWorld63Magazine(old,id).loaded,1);
+  assert.equal(old.items[id].ammo,spec.ammo);
+ }
+ assert.equal(magazineSize('mgl'),6);
+});

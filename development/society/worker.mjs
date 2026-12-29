@@ -1,3 +1,4 @@
+import {mountedQuery,prepareArmoryField} from './world63-armory-field.mjs';
 import {municipalAction,municipalView} from './world63-municipal-formal.mjs';
 import {highwayEnabled} from './highway-authority.mjs';
 import {farmAction,farmAllowed} from './world63-farm-trade.mjs';
@@ -178,12 +179,9 @@ export async function processWorld(env,user=null,command=null,focus,policeFeed=f
     if(command.type==='armory'){
      const drivingCannon=command.mounted===true&&['fire','reload'].includes(command.op);
      at=await query(drivingCannon
-      ?`SELECT p.room,p.x,p.y,p.alias,p.vehicle,json_extract(o.detail,'$.drive.style') AS driverStyle
-         FROM society_presence p JOIN society_outfits o ON o.actor=p.actor
-         WHERE p.actor=? AND p.seen>? AND p.vehicle=1 AND p.room='street'
-           AND json_extract(o.detail,'$.style')=json_extract(o.detail,'$.drive.style')
-           AND json_extract(o.detail,'$.drive.x')=p.x AND json_extract(o.detail,'$.drive.y')=p.y`
+      ?mountedQuery
       :'SELECT room,x,y,alias FROM society_presence WHERE actor=? AND vehicle=0 AND seen>?',user,walkingPresenceSince()).first();
+     await prepareArmoryField(env,command,at);
     }
     if(at&&(command.type==='social'||command.type==='leisure'&&command.op==='join')&&typeof command.alias==='string'){
      peers=(await query('SELECT actor,alias,x,y FROM society_presence WHERE alias=? AND actor<>? AND room=? AND vehicle=0 AND seen>? LIMIT 1',

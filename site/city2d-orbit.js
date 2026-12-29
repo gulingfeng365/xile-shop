@@ -1,4 +1,5 @@
 import {orbitLightMix,twilightColor} from './city2d-twilight-visual.js';
+import {drawWallDamage} from './city2d-rebuild-impact-art.js';
 import {drawAirRoof} from './city2d-rebuild-air-roof.js';
 import {southFronts,streetBench} from './city2d-geometry.js';
 import {upright as stand,groundPitch,orderScene,coversPerson} from './city2d-projection.js';
@@ -344,7 +345,7 @@ function measuredWall(c,lot,span,h,side,front,sign,colors,key,night){
   box(trim,left-21,-55,18,18);box('#c74d42',left-14,-53,4,14);box('#c74d42',left-19,-48,14,4)
  }
 }
-function measuredBuilding(c,lot,a,night,hits){
+export function measuredBuilding(c,lot,a,night,hits){
  const m=lot.measured,{spec,rect:[,,w,d]}=m,front=facadeSides.indexOf(m.facing);
  const key=parcelSeed(m.id),colors=spec.kind==='housing'?skin.residential[key%4]:skin[spec.use]??skin.civic;
  const h=facadeHeight(lot);
@@ -667,6 +668,8 @@ export function streetscape({treeStamp,frontStamp,trees,original,fade=()=>true})
    image=mask
   }
   c.drawImage(image,0,0,q.b.width,q.b.height,i-q.left,j-q.top,q.width,q.height);
+  const scars=l.measured&&c.fieldDamage?.get(l.measured.id);
+  if(scars?.length)drawWallDamage(c,l.measured,i,j,a,scars);
   promote(q)
  }
  return function draw(c,blocks,cam,x,y,night,w,h,actors,t,railLayer=null){

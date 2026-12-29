@@ -35,7 +35,7 @@ const result=await build({
 }).catch(e=>{console.error(e.errors?.slice(0,4).map(v=>[v.location?.file,v.location?.line,v.text]));throw Error('bundle failed')});
 const [output]=result.outputFiles;
 const entry=Object.values(result.metafile.outputs)[0];
-if(entry.imports.length||entry.exports.join(',')!=='attachNational'||
+if(entry.imports.length||entry.exports.sort().join(',')!=='attachNational,nationalCombat'||
  Object.keys(entry.inputs).some(k=>/(^|\/)(preview|scene-host|browser|fixture|test)\./.test(k)))throw Error('unexpected dependencies');
 writeFileSync(dest,output.contents);
 writeFileSync(dest+'.meta.json',JSON.stringify(entry.inputs));

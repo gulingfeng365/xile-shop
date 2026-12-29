@@ -1,4 +1,5 @@
 import {fillScene,roomTile} from '../../site/city2d-routine.js';
+import {fieldWall} from './world63-armory-field.mjs';
 import {blocker,isClassroom,metroRiders,projectileBlocker,shopStaff} from '../../site/city2d-geometry.js';
 import {classmates} from '../../site/city2d-lesson.js';
 import {outsideCrowd,indoorCrowd,rosterPeople} from '../../site/city2d-crowd.js';
@@ -69,6 +70,8 @@ function wallAt(spot,x,y,map){
  return projectileBlocker(spot.room,x,y,map);
 }
 function firstWall(spot,dx,dy,map){
+ const field=fieldWall(spot,dx,dy);
+ if(field)return field;
  const steps=Math.ceil(Math.hypot(dx,dy)/3);
  for(let i=1;i<=steps;i++){
   const along=i/steps;

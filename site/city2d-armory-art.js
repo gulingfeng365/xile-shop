@@ -223,7 +223,7 @@ export function drawDisplayHaze(ctx,x,y,radius,alpha,pigment){
  ctx.globalAlpha=alpha;ctx.fillStyle=pigment;
  ctx.beginPath();ctx.ellipse(x,y,radius,radius*.65,-.23,0,Math.PI*2);ctx.fill()
 }
-export function drawDisplayResidue(ctx,cue,{scale=1,reduced=displayFxReducedMotion()}={}){
+export function drawDisplayResidue(ctx,cue,{scale=1,reduced=displayFxReducedMotion(),fleck=true}={}){
  const {age,key}=cue??{};
  if(typeof key!=='string'||!Number.isFinite(age)||age<0||age>=displayResidueMs||
     !Number.isFinite(scale)||scale<=0)return false;
@@ -236,7 +236,7 @@ export function drawDisplayResidue(ctx,cue,{scale=1,reduced=displayFxReducedMoti
    3.2+i*.6+drift*5,Math.min(1,age/78)*opacity*(.23-i*.022),
    i%2?'#c4c2b6':'#e2ddd0')
  }
- if(!reduced&&age>=40&&age<610){
+ if(fleck&&!reduced&&age>=40&&age<610){
   // One brass-colored cartoon fleck. Its placement is illustration, not a
   // simulation of any equipment component or of physical motion.
   const q=(age-40)/570;

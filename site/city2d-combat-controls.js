@@ -46,6 +46,8 @@ export function mapTapIntent(armory){
  return isCombatHeld(armory)?'aim':'walk';
 }
 export function magazineSize(model){
+ if(model==='mgl')return 6;
+ if(['m79','at4','rpg7'].includes(model))return 1;
  const cls=weaponClassOf(model);
  if(cls==='lmg')return 60;
  if(cls==='shotgun')return 8;
@@ -105,7 +107,7 @@ export function fireButtonState(armory){
  if(!item||!isCombatHeld(armory))return {visible:false};
  const throwable=isThrowableHeld(armory);
  const melee=isMeleeHeld(armory);
- const rounds=Number.isSafeInteger(item.rounds)?item.rounds:magazineSize(item.model);
+ const rounds=Number.isSafeInteger(item.rounds)?item.rounds:catalogItem(item.model)?.explosive?0:magazineSize(item.model);
  const reserve=throwable||melee?0:reserveAmmo(armory,ammoLabel(item.model));
  return {
   visible:true,

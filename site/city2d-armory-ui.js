@@ -8,13 +8,57 @@ import {
  fireJoystickIntent,isAutoFire,isCombatHeld,isMeleeHeld,isThrowableHeld,isVehicleItem,mapTapIntent,
  magazineSize,resolveCombatAim,selectAutoTarget,throwPreview,weaponFireDelayMs
 } from './city2d-combat-controls.js';
-import {cameraShakeOffset,createCasingPool,createExplosionPool,createSmokePool,drawBloodlessImpact,drawImpactSpark,drawLayeredMuzzleFlash,drawMeleeArc,drawPredictedShotFx,drawThrowArc,drawTracer,muzzleFlashSpec,MUZZLE_FLASH_MS,TRACER_MS} from './city2d-combat-fx.js';
+import {groundPitch,heightFactor} from './city2d-projection.js';
+import {cannonPoints} from './city2d-rebuild-armor-art.js';
+import {arrivalTime,createImpactDisplay} from './city2d-rebuild-impact-art.js';
+import {cameraShakeOffset,createCasingPool,createExplosionPool,drawBloodlessImpact,drawImpactSpark,drawLayeredMuzzleFlash,drawMeleeArc,drawThrowArc,drawTracer,muzzleFlashSpec,MUZZLE_FLASH_MS,TRACER_MS} from './city2d-combat-fx.js';
 import {weaponClassOf} from './city2d-gear-catalog.js';
 import {mountedCannonDisplay} from './city2d-combat-vehicles.js';
 import {illustratedModels,drawAmmoPack} from './city2d-rebuild-weapon-detail.js';
 import {automobile} from './city2d-vehicles.js';
 import {armorPanelState,catalogEquipmentCards,equippedSlots,filterEquipmentTab} from './city2d-equipment-panel.js';
 import {applyHeldWeaponTransform,drawCatalogWeapon,heldWeaponWorldMuzzle} from './city2d-weapon-art.js';
+
+export function drawConfirmedFlight(ctx,shot,stand,light=()=>{}){
+ const {age,dx,dy,x,y,impact}=shot;
+ const reduced=displayFxReducedMotion(),model=shot.item?.model;
+ const spec=catalogItem(model),hitAt=arrivalTime(shot);
+ const human=impact?.kind==='player'||impact?.kind==='npc'||impact?.kind==='protected';
+ if(shot.kind==='throw'){
+  if(!reduced&&age<hitAt)drawThrowArc(ctx,shot,age);
+ }else if(age<TRACER_MS&&Math.hypot(dx,dy)>3&&spec?.kind!=='melee'&&model!=='fists'){
+  const aim=Math.atan2(dy,dx),a=ctx.orbit||0,c=Math.cos(a),s=Math.sin(a);
+  const pitch=ctx.orbit&&!ctx.flatOrbit?groundPitch:1;
+  const barrel=spec?.cannon?cannonPoints(model,aim,age):null;
+  const muzzle=barrel?null:heldWeaponWorldMuzzle({x:0,y:0},shot.item,aim+a,Math.cos(aim+a)<0?-1:1,age);
+  // Convert the projected hand offset back to a point on the same ground
+  // plane as the confirmed hit. Vehicle geometry is already in world axes.
+  const lift=barrel?barrel.nose[2]*heightFactor(ctx.orbit?groundPitch:.54):16;
+  const mx=barrel?barrel.nose[0]:c*muzzle.x+s*muzzle.y/pitch;
+  const my=barrel?barrel.nose[1]*(ctx.orbit?1:.54):-s*muzzle.x+c*muzzle.y/pitch;
+  const u=x+mx-s*lift/pitch,v=y+my-c*lift/pitch;
+  const end=(human?15:impact?.id?5:1)/pitch;
+  if(barrel&&age<MUZZLE_FLASH_MS){
+   ctx.save();ctx.translate(u,v);stand(ctx);
+   ctx.rotate(Math.atan2(Math.sin(aim+a)*(ctx.orbit?groundPitch:.54),Math.cos(aim+a)));
+   drawLayeredMuzzleFlash(ctx,age,muzzleFlashSpec('tank'),{reduced});ctx.restore();
+   light();
+  }
+  if(!reduced&&(!barrel||Math.hypot(dx,dy)>Math.hypot(mx,my)))drawTracer(ctx,{
+   x:u,y:v,dx:x+dx-s*end-u,dy:y+dy-c*end-v,
+   pellets:spec?.pellets||1,airgun:weaponClassOf(model)==='airgun',
+   duration:hitAt,heavy:!!spec?.explosive
+  },age);
+ }
+ const since=age-hitAt;
+ if(!impact||since<0||since>1400||![impact.x,impact.y].every(Number.isFinite))return;
+ ctx.save();ctx.translate(impact.x,impact.y);stand(ctx);
+ ctx.translate(0,human?-17:impact.id?-5:-1);
+ if(!reduced&&!spec?.explosive&&since<200)drawImpactSpark(ctx,since);
+ if(human)drawBloodlessImpact(ctx,impact.kind,since);
+ else if(!spec?.explosive)drawImpact(ctx,impact.kind,since);
+ ctx.restore();
+}
 
 export function armoryUI({snapshot,clock,position,submit,available,clear,notice,aimPoint,walkable,ordinary,facing,solid,lockPoint,refreshWorld,firstPerson,standalone=true,combatTargets=()=>[],combatViewport=()=>null,drivingCannon=()=>null,parkVehicle=()=>{},guideVehicle=()=>{},vehicleBay=()=>null,onStreetShot=()=>null}){
  const panel=document.getElementById('armory');
@@ -27,12 +71,12 @@ export function armoryUI({snapshot,clock,position,submit,available,clear,notice,
  const firePad=document.getElementById('combatFire');
  const reloadPad=document.getElementById('combatReload');
  const autoTargetPad=document.getElementById('combatAutoTarget');
- const casings=createCasingPool(),blasts=createExplosionPool(),smoke=createSmokePool();
+ const field=createImpactDisplay({cases:createCasingPool(),blasts:createExplosionPool()});
  let autoTimer=0,holdingFire=false,fireSource=null,lastFxShot=null,lastFxAt=0,shakeAt=-Infinity,localSeq=0;
- const localShots=[],combatQueue=[];
+ const combatQueue=[];
  const pendingArmor=new Map();
  const pendingSupply=new Set();
- let combatPumping=false,ownedTab='weapon',fxStamp=0;
+ let combatPumping=false,ownedTab='weapon';
  let autoTargetEnabled=AUTO_TARGET_DEFAULT,manualPinned=false,dragAim=null,fireGesture=null,lockTarget=null;
  let firePointer=null,triggerLatched=false;
  let optimistic=null,nextLocalShot=0,combatInFlight=0,nextServerShot=0;
@@ -152,11 +196,6 @@ export function armoryUI({snapshot,clock,position,submit,available,clear,notice,
   if(angle==null)return null;
   return Math.cos(angle)<0?-1:1;
  }
- function rotatedMuzzle(pos,dx,dy,item){
-  const angle=Math.atan2(dy,dx);
-  const face=Math.cos(angle)<0?-1:1;
-  return heldWeaponWorldMuzzle(pos,item||combatHeld()||{model:'ak47'},angle,face,0);
- }
  function drawReticle(ctx,cam,x,y,w,h,d){
   if(!aiming()||firstPerson())return;
   const [u,v]=targetPoint();
@@ -226,7 +265,10 @@ export function armoryUI({snapshot,clock,position,submit,available,clear,notice,
   card.dataset.model=spec.id;
   const art=document.createElement('canvas');
   art.width=360;art.height=124;art.setAttribute('aria-hidden','true');
-  art.style.objectFit='contain';
+  // The world canvas is absolute. A catalog thumbnail must occupy its own
+  // grid row so it cannot hide behind the dialog or absorb a tap.
+  Object.assign(art.style,{position:'static',display:'block',objectFit:'contain',width:'100%',
+   height:'auto',aspectRatio:'360 / 124',maxHeight:'96px',pointerEvents:'none',cursor:'auto'});
   const brush=art.getContext('2d');
   const illustration=illustratedModels[spec.id];
   brush.scale(2,2);
@@ -244,7 +286,7 @@ export function armoryUI({snapshot,clock,position,submit,available,clear,notice,
   }else if(spec.kind==='melee'||spec.kind==='throwable'){
    brush.translate(spec.kind==='throwable'?83:59,32);brush.scale(1.5,1.5);
    drawCatalogWeapon(brush,{model:spec.id},{preview:true});
-  }else art.hidden=true;
+  }else {art.hidden=true;art.style.display='none'}
   const title=document.createElement('strong');
   title.textContent=spec.name;
   const sub=document.createElement('small');
@@ -635,30 +677,14 @@ export function armoryUI({snapshot,clock,position,submit,available,clear,notice,
   }
   return {dx,dy};
  }
- function predictShot(item,dx,dy){
-  const pos=position();
+ // A trigger press may animate the hands immediately. Only an accepted
+ // event can produce a projectile, muzzle light, case or environmental mark.
+ function trigger(item){
   const spec=catalogItem(item.model);
-  const side=dx<0?-1:1;
-  const muzzle=rotatedMuzzle(pos,dx,dy,item);
-  const muzzleX=muzzle.x,muzzleY=muzzle.y;
-  lastFxShot={model:item.model,dx,dy,x:pos.x,y:pos.y,muzzleX,muzzleY,at:performance.now(),item};
-  lastFxAt=performance.now();
-  shakeAt=performance.now();
-  if(spec?.kind!=='melee'&&spec?.kind!=='throwable'){
-   casings.spawn({
-    x:muzzleX-side*6,y:muzzleY+2,dx,dy,key:item.model+':'+(++localSeq),
-    side,color:spec?.class==='shotgun'?'#c4503a':'#d4a24a'
-   });
-   smoke.spawn({x:muzzleX,y:muzzleY,dx,dy,smoke:muzzleFlashSpec(spec?.class||'rifle').smoke});
+  if(!spec?.cannon&&!spec?.explosive&&spec?.kind!=='throwable'){
+   lastFxShot={model:item.model};lastFxAt=performance.now();
+   if(!displayFxReducedMotion())shakeAt=lastFxAt;
   }
-  if(spec?.kind==='throwable'||spec?.explosive)blasts.spawn({x:pos.x+dx,y:pos.y+dy,radius:48,kind:spec?.class});
-  localShots.push({
-   key:'local-'+(++localSeq),kind:spec?.kind==='throwable'?'throw':'shot',
-   room:pos.room,x:pos.x,y:pos.y,dx,dy,at:clock(),item,source:snapshot()?.me?.alias||'local',born:performance.now()
-  });
-  if(localShots.length>12)localShots.shift();
-  const canvas=document.getElementById('game');
-  if(canvas)canvas.dataset.muzzleFlash='true';
  }
  function fire(){
   if(!canUse())return;
@@ -675,7 +701,6 @@ export function armoryUI({snapshot,clock,position,submit,available,clear,notice,
   }
   if(throwing()){
    nextLocalShot=performance.now()+weaponFireDelayMs(item.model);
-   predictShot(item,dx,dy);
    post('throw',{model:item.model,dx,dy,seed:item.model+':'+Math.round(dx)+':'+Math.round(dy)+':'+localSeq});
    return;
   }
@@ -687,18 +712,23 @@ export function armoryUI({snapshot,clock,position,submit,available,clear,notice,
    post('strike',{model:item.model,dx,dy});
    return;
   }
-  if(item?.rounds===0){
+  if(item?.rounds===0||catalogItem(item?.model)?.explosive&&item?.rounds==null){
    stopAuto();
    const ammo=catalogItem(item.model)?.ammo||item.ammo;
    notice(reserveAmmo(inventory(),ammo)>0?'请先装填'+ammo:'请在军械库单独领取'+(ammo||'弹药'));
    return;
   }
   nextLocalShot=performance.now()+weaponFireDelayMs(item.model);
-  predictShot(item,dx,dy);
+  trigger(item);
   if(!item.mounted&&item.model)touchOptimistic({rounds:{[item.model]:Math.max(0,(item.rounds??1)-1)}});
-  onStreetShot?.({model:item.model,dx,dy,x:position().x,y:position().y,melee:false});
-  beep()();
-  post('fire',{model:item.model,dx,dy,mounted:!!item.mounted,seq:optimistic?.seq});
+  const sound=beep(),place=position().room;
+  post('fire',{model:item.model,dx,dy,mounted:!!item.mounted,seq:optimistic?.seq}).then(result=>{
+   if(!result||result.error||position().room!==place)return;
+   const confirmed=result.armorySignals?.find(e=>e.key===result.me?.armory?.lastShot);
+   if(!confirmed||confirmed.kind!=='shot'||confirmed.room!==place||confirmed.item?.model!==item.model)return;
+   sound();
+   onStreetShot?.({...confirmed,model:item.model,melee:false});
+  });
   update();
  }
  function reload(){
@@ -892,7 +922,7 @@ export function armoryUI({snapshot,clock,position,submit,available,clear,notice,
   const canvas=document.getElementById('game');
   const state=String(!!aiming());
   if(canvas.dataset.aiming!==state)canvas.dataset.aiming=state;
-  if(canUse()){
+  if(canUse()&&(tossing||!firePad)){
    pad.hidden=false;
    pad.toggleAttribute('data-sidearm',!tossing);
    pad.toggleAttribute('data-throw',tossing);
@@ -992,13 +1022,14 @@ export function armoryUI({snapshot,clock,position,submit,available,clear,notice,
  }
  function frameEffects(events,t,now,alias,visualClock){
   const hits=new Map(), shots=new Map(), drawing=[];
-  const merged=[...events,...localShots.filter(shot=>performance.now()-shot.born<900)];
-  for(const ev of merged){
-   if((ev.kind!=='shot'&&ev.kind!=='throw')||now-ev.at>seconds*3)continue;
-   const local=String(ev.key||'').startsWith('local-');
-   const age=local?Math.max(0,performance.now()-(ev.born||performance.now())):cueAge(ev.key,t),since=t-age;
+  const cues=[];
+  for(const ev of events){
+   if(!['shot','throw','wreck'].includes(ev.kind)||now-ev.at>seconds*3||ev.key?.startsWith?.('local-'))continue;
+   const age=cueAge(ev.key,t),since=t-age;
    if(!Number.isFinite(age))continue;
-   const visualAge=local?age:displayCueAge(age,ev.at,visualClock);
+   const visualAge=displayCueAge(age,ev.at,visualClock);
+   if(Number.isFinite(visualAge))cues.push({...ev,age:visualAge});
+   if(ev.kind==='wreck')continue;
    const shot={...ev,age:visualAge};
    if(ev.source&&(visualClock===undefined||visualAge<displayResidueMs))shots.set(ev.source,shot);
    if(ev.impact?.id){
@@ -1017,6 +1048,8 @@ export function armoryUI({snapshot,clock,position,submit,available,clear,notice,
    }
    if(visualAge<=680)drawing.push(shot);
   }
+  const reduced=displayFxReducedMotion();
+  field.frame(t,now,position?.().room??events[0]?.room,snapshot?.()?.combatSurface,visualClock?.paused===true,cues,reduced);
   // The added cues have a per-frame mobile budget. The viewer's own cue
   // takes the first slot when present, then the newest distinct people.
   let remaining=5;
@@ -1039,24 +1072,25 @@ export function armoryUI({snapshot,clock,position,submit,available,clear,notice,
    if(hitNotice.textContent!==feedback)hitNotice.textContent=feedback;
   }
   activeMuzzle=false;
-  return {hits,shots,drawing};
+  return {hits,shots,drawing,reduced};
  }
  function weapon(ctx,item,dir,shot,remote=false){
   if(!item)return;
   if(!item.model&&item.id)item={...item,model:item.id};
-  const age=shot?.age??1000;
+  const flashAge=shot?.age??1000;
   const angle=remote?shot&&Number.isFinite(shot.dy)&&Number.isFinite(shot.dx)?
     Math.atan2(shot.dy,shot.dx)+(ctx.orbit||0):null:available?aimAngle():null;
   const face=angle==null?(dir<0?-1:1):(Math.cos(angle)<0?-1:1);
   ctx.save();
   applyHeldWeaponTransform(ctx,{angle,face});
-  drawSidearm(ctx,item,{age});
   const localAge=!remote&&lastFxShot&&lastFxShot.model===item.model?performance.now()-lastFxAt:1000;
-  const flashAge=Math.min(age,localAge);
-  if((shot&&age>=0&&(age<MUZZLE_FLASH_MS||shot.displayResidue&&age<displayResidueMs))||localAge<MUZZLE_FLASH_MS){
+  const age=Math.min(flashAge,localAge);
+  drawSidearm(ctx,item,{age});
+  if(shot&&flashAge>=0&&shot.kind!=='throw'&&(flashAge<MUZZLE_FLASH_MS||shot.displayResidue&&flashAge<displayResidueMs)&&
+     (!shot.item?.model||shot.item.model===item.model)){
    const [u,v]=sidearmMuzzle(item,flashAge),reduced=displayFxReducedMotion();
    ctx.translate(u,v);
-   if(shot?.displayResidue)drawDisplayResidue(ctx,shot,{reduced});
+   if(shot?.displayResidue)drawDisplayResidue(ctx,shot,{reduced,fleck:!shot.item?.model});
    if(flashAge<MUZZLE_FLASH_MS){
     const spec=catalogItem(item.model);
     if(spec)drawLayeredMuzzleFlash(ctx,flashAge,muzzleFlashSpec(spec.class,{suppressed:spec.suppressed}),{reduced});
@@ -1071,107 +1105,15 @@ export function armoryUI({snapshot,clock,position,submit,available,clear,notice,
   ctx.save();ctx.translate(-10,-5);ctx.scale(.76,.76);
   drawSidearm(ctx,item);ctx.restore();
  }
- function flight(ctx,shot,stand,side){
-  const {age,dx,dy,x,y,impact}=shot;
-  if(age<TRACER_MS&&Math.hypot(dx,dy)>3){
-   const height=[16,impact?.kind==='player'||impact?.kind==='npc'||impact?.kind==='protected'?15:5];
-   const aim=Math.atan2(dy,dx);
-   const face=Math.cos(aim)<0?-1:1;
-   const muzzle=heldWeaponWorldMuzzle({x,y},shot.item,aim,face,age);
-   const pointAt=f=>{
-    const lift=height[0]+(height[1]-height[0])*f;
-    const hx=(muzzle.x-x)*(1-f),hy=(muzzle.y-y)*(1-f);
-    const a=ctx.orbit||0,pitch=a?.62:1;
-    return [x+dx*f+Math.cos(a)*hx-Math.sin(a)*hy-Math.sin(a)*lift/pitch,
-     y+dy*f+Math.sin(a)*hx+Math.cos(a)*hy-Math.cos(a)*lift/pitch];
-   };
-   const muzzlePoint=pointAt(0),impactPoint=pointAt(1);
-   drawTracer(ctx,{
-    x:muzzlePoint[0],y:muzzlePoint[1],
-    dx:impactPoint[0]-muzzlePoint[0],dy:impactPoint[1]-muzzlePoint[1],
-    pellets:catalogItem(shot.item?.model)?.pellets||1,
-    airgun:weaponClassOf(shot.item?.model)==='airgun'
-   },age);
-  }
-  if(shot.kind==='throw')drawThrowArc(ctx,shot,age);
-  if(!impact||age>1400)return;
-  const human=impact.kind==='player'||impact.kind==='npc'||impact.kind==='protected';
-  ctx.save();ctx.translate(impact.x,impact.y);stand(ctx);
-  ctx.translate(0,human?-17:impact.id?-5:-1);
-  if(age<260)drawImpactSpark(ctx,age);
-  if(age>=40){
-   if(human)drawBloodlessImpact(ctx,impact.kind,age-40);
-   else drawImpact(ctx,impact.kind,age-40);
-  }
-  ctx.restore();
- }
- function tickFx(dt){
-  const step=Number.isFinite(dt)?dt:1/60;
-  casings.step(step);smoke.step(step);blasts.step(step);
- }
- function drawFx(ctx){
-  casings.draw(ctx);smoke.draw(ctx);blasts.draw(ctx);
-  if(lastFxShot){
-   const age=performance.now()-lastFxAt;
-   const spec=catalogItem(lastFxShot.model);
-   drawPredictedShotFx(ctx,{
-    ...lastFxShot,
-    weaponClass:spec?.class||'rifle',
-    pellets:spec?.pellets||1,
-    airgun:spec?.class==='airgun'
-   },age);
-   if(age<MUZZLE_FLASH_MS)activeMuzzle=true;
-  }
+ function flight(ctx,shot,stand){
+  drawConfirmedFlight(ctx,shot,stand,()=>{activeMuzzle=true});
  }
  function cameraShake(now=performance.now()){
   return cameraShakeOffset(now-shakeAt,1);
- }
- function drawScreenFx(ctx,cam,dpr=1){
-  if(!lastFxShot||!cam)return;
-  const age=performance.now()-lastFxAt;
-  if(age>Math.max(TRACER_MS,640))return;
-  const origin=cam.point?.(cam.sx,cam.sy);
-  const project=(wx,wy)=>{
-   if(!origin)return [wx,wy];
-   const a=cam.a||0,c=Math.cos(a),s=Math.sin(a);
-   const rx=(wx-origin[0])*c-(wy-origin[1])*s;
-   const ry=(wx-origin[0])*s+(wy-origin[1])*c;
-   return [cam.sx+rx*cam.scale,cam.sy+ry*cam.scale*(cam.pitch||1)];
-  };
-  const muzzle=project(lastFxShot.muzzleX??lastFxShot.x,lastFxShot.muzzleY??(lastFxShot.y-16));
-  const impact=project(lastFxShot.x+(lastFxShot.dx||0),lastFxShot.y+(lastFxShot.dy||0)-8);
-  ctx.save();
-  ctx.setTransform(dpr,0,0,dpr,0,0);
-  if(age<TRACER_MS){
-   const fade=age<150?1:1-(age-150)/Math.max(1,TRACER_MS-150);
-   ctx.globalAlpha=Math.max(0,fade);
-   ctx.lineCap='round';
-   ctx.beginPath();ctx.moveTo(muzzle[0],muzzle[1]);ctx.lineTo(impact[0],impact[1]);
-   ctx.strokeStyle='#ff9a2e';ctx.lineWidth=8;ctx.stroke();
-   ctx.strokeStyle='#fff6c8';ctx.lineWidth=3.5;ctx.stroke();
-   ctx.strokeStyle='#ffffff';ctx.lineWidth=1.6;ctx.stroke();
-   const travel=Math.min(1,.2+age/90);
-   const tipX=muzzle[0]+(impact[0]-muzzle[0])*travel,tipY=muzzle[1]+(impact[1]-muzzle[1])*travel;
-   ctx.fillStyle='#fffef2';ctx.beginPath();ctx.arc(tipX,tipY,5.5,0,Math.PI*2);ctx.fill();
-  }
-  if(age<MUZZLE_FLASH_MS){
-   ctx.globalAlpha=age<90?1:1-(age-90)/Math.max(1,MUZZLE_FLASH_MS-90);
-   const glow=ctx.createRadialGradient(muzzle[0],muzzle[1],0,muzzle[0],muzzle[1],28);
-   glow.addColorStop(0,'#ffffff');glow.addColorStop(.35,'#ffe27a');glow.addColorStop(1,'#ff8a2200');
-   ctx.fillStyle=glow;ctx.beginPath();ctx.arc(muzzle[0],muzzle[1],28,0,Math.PI*2);ctx.fill();
-  }
-  if(age<520){
-   ctx.globalAlpha=Math.max(0,1-age/520)*.7;
-   ctx.fillStyle='#ece6da';
-   for(let i=0;i<3;i++){
-    ctx.beginPath();ctx.ellipse(muzzle[0]+8+i*7,muzzle[1]-10-i*8-age/40,10+i*3,7+i*2,-.3,0,Math.PI*2);ctx.fill();
-   }
-  }
-  ctx.restore();
  }
  function finishFrame(canvas){
   const next=String(activeMuzzle);
   if(canvas.dataset.muzzleFlash!==next)canvas.dataset.muzzleFlash=next;
  }
- return {held,canUse,aiming,holdingCombat,choose,update,frameEffects,weapon,groundItem,flight,finishFrame,drawReticle,post,fire,reload,tickFx,drawFx,drawScreenFx,cameraShake,mapTapIntent:()=>holdingCombat()?'aim':'walk',autoTargetEnabled:()=>autoTargetEnabled,aimAngle,aimFacing,targetPoint};
+ return {held,canUse,aiming,holdingCombat,choose,update,frameEffects,weapon,groundItem,flight,finishFrame,drawReticle,post,fire,reload,field,cameraShake,mapTapIntent:()=>holdingCombat()?'aim':'walk',autoTargetEnabled:()=>autoTargetEnabled,aimAngle,aimFacing,targetPoint};
 }

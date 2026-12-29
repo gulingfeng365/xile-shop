@@ -1,5 +1,6 @@
 // Only the original live Worker (and an isolated local test) constructs
 // this wrapper. It has no independent host, guest session or game clock.
+import {installArmoryMap} from '../../../society/world63-armory-field.mjs';
 import {createReviewedMapAssets} from '../worker-bundle-map.mjs';
 import {createOwnerScene} from '../owner-scene.mjs';
 import {openMapSnapshot} from '../../../../site/city2d-map-reader.js';
@@ -51,14 +52,15 @@ export function wrapNational(base,{bundle,bundleDigest,releaseDigest,authorize,r
   }});
   const openActor=liveActor({view,original,readClock,activeRelease,redirects:rows});
   const host=createOwnerScene({view,original,index,openActor});
-  worlds.set(key,host);
-  return host;
+  const opened={host,original,view};
+  worlds.set(key,opened);
+  return opened;
  }
  let handlers;
  async function obtain(){
   if(handlers)return handlers;
   handlers=await createReviewedMapAssets({bundle,bundleDigest,origin,authorize,readAsset,readActive,
-   scene:async(request,env,context)=>(await world(env))(request,env,context)});
+   scene:async(request,env,context)=>(await world(env)).host(request,env,context)});
   return handlers;
  }
  async function serve(req,url,env,ctx){
@@ -81,6 +83,15 @@ export function wrapNational(base,{bundle,bundleDigest,releaseDigest,authorize,r
  const fetch=async(request,env,ctx)=>{
   const url=new URL(request.url);
   if(url.origin!==origin)return base.fetch(request,env,ctx);
+  const key=env?.XL_MAP_296_ASSETS;
+  if(request.method==='POST'&&key&&activeRelease()){
+   const open=()=>world({XL_MAP_296_ASSETS:key});
+   // The owner forwards the same D1 binding object into the authenticated
+   // worker, which has a deliberately narrower environment than the page.
+   // Only an opaque weak key is used. No database statement is cached.
+   installArmoryMap(key,open);
+   installArmoryMap(env.XILE_DB,open);
+  }
   const page=url.pathname==='/open-world'&&request.method==='GET';
   const api=url.pathname.startsWith('/world63-map/');
   const asset=url.pathname.startsWith(browser.prefix);
