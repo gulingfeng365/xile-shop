@@ -216,7 +216,7 @@ async function cashReplay(db,q,ref){
  q.uid,'family-order-'+ref,q.cid,q.generation,q.epochId,q.epochAt,q.householdId,q.ordinal,q.manifestId,q.worldVersion,q.worldMs,
  'self-'+ref,q.epochId,q.epochAt,q.manifestId,q.householdId,q.ordinal,q.cid,q.generation);
 }
-async function settleCashOnly(env,identity,q,ref,readLoan,readPeers){
+async function settleCashOnly(env,identity,q,ref,readLoan,readPeers,authorizeIdentity){
  const db=env.XILE_DB,done=replayed=>reply({ok:true,replayed});
  const posted=()=>cashReplay(db,q,ref);
  if(await posted())return done(true);
@@ -224,6 +224,7 @@ async function settleCashOnly(env,identity,q,ref,readLoan,readPeers){
   const approved=await latestApproval(db,q);
   if(!approved||approved.funding!==null)return ref?reply({error:'check-again'},409):reply({bill:null,offer:null});
   if(ref&&approved.withdrawal.actionRef===ref){
+   ok(!authorizeIdentity||await authorizeIdentity(env,identity)===true);
    const result=await withdrawFamilyOrder(db,{...q,sourceKind:'player'}, {approval:approved.approval,evidence:'self-'+ref},familyMarketOffice);
    return done(result.replayed);
   }
@@ -247,12 +248,12 @@ async function settleCashOnly(env,identity,q,ref,readLoan,readPeers){
    order.offer.footing=confirmation;
   }
   if(!ref)return reply({bill:null,offer:order.offer,...extras});
-  ok(order.offer.actionRef===ref);
+  ok(order.offer.actionRef===ref&&(!authorizeIdentity||await authorizeIdentity(env,identity)===true));
   await buy(db,q,order);
   return done(false);
  }catch{if(await posted())return done(true);return reply({error:'check-again'},409)}
 }
-export function createFamilyFinance({bank,manifestId,readPeers,mapLink=false,cashOnly=false}={},authority){
+export function createFamilyFinance({bank,manifestId,readPeers,mapLink=false,cashOnly=false,authorizeIdentity}={},authority){
  if(authority!==familyFinanceAuthority||!bank?.fetch||!manifestId||typeof readPeers!=='function'||typeof cashOnly!=='boolean'||cashOnly&&mapLink!==true)return null;
  // Collapse simultaneous identical requests within this binding. Other
  // workers and late retries use the durable receipt, never this map.
@@ -263,7 +264,7 @@ export function createFamilyFinance({bank,manifestId,readPeers,mapLink=false,cas
   const q={...subject,manifestId,world:motion.map,motion,processedClock:clock,confirmAtDealer,streetConfirmation:mapLink===true,
    processedMs:clock.processedWorldMs,clockRunning:true};
   const ref=input?.actionRef;
-  if(cashOnly)return settleCashOnly(env,identity,q,ref,readLoan,readPeers);
+  if(cashOnly)return settleCashOnly(env,identity,q,ref,readLoan,readPeers,authorizeIdentity);
   const done=replayed=>reply({ok:true,replayed});
   const posted=async()=>ref&&(await replay(db,q,ref)||await parkingReplay(db,q,ref));
   if(await posted())return done(true);
@@ -331,5 +332,5 @@ export function createFamilyFinance({bank,manifestId,readPeers,mapLink=false,cas
   }).catch(()=>({ok:false}));
   pending.set(key,receipt);
   try{return await result}finally{pending.delete(key)}
- },familyGatewayAuthority);
+ },familyGatewayAuthority,{authorizeIdentity});
 }
