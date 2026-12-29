@@ -166,6 +166,11 @@ test('airport tab finds the original station, navigation never jumps to the gate
   await q.click('airports');
   assert.equal(q.button('enter'),undefined);
   const [search]=q.viewport.querySelectorAll('input');
+  search.value='喜乐城银杏区';search.oninput();
+  assert.equal(q.button('guide-airport').dataset.airSite,airports[0].id);
+  const labels=q.viewport.querySelectorAll('small').map(q=>q.textContent);
+  assert.ok(labels.some(t=>t.includes('喜乐城银杏区')));
+  assert.ok(labels.every(t=>!t.includes('YD-')));
   search.value='xl101';search.oninput();
   const airport=airAirport(q.button('guide-airport').dataset.airSite);
   assert.ok(airport.doors.some(d=>d.service==='XL101'));

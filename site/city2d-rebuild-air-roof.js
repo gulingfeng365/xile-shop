@@ -4,6 +4,7 @@
 import {metre} from './city2d-grid.js';
 import {toFloor} from './city2d-rebuild-block.js';
 import {padRadiusM} from './city2d-rebuild-air-geometry.js';
+import {airLocality} from './city2d-rebuild-air-place.js';
 import {roofAt} from './city2d-rebuild-air-sites.js';
 
 const ivory='#fff6cf',ink='#264953',apron='#267f7d',gold='#ffd568';
@@ -99,7 +100,7 @@ export function drawHelideck(c,site){
   box(c,ink,middle-width/2,D-128,width,70);
   box(c,'#63d3c1',middle-width/2,D-128,8,70);
   label(c,clinic?'医院 · 通航入口':'文化馆 · 通航入口',middle,D-104,22,width-28,ivory);
-  label(c,site.district+'  /  '+site.levels+'F ↑',middle,D-78,15,width-24,'#a6ded5');
+  label(c,airLocality(site)+'  /  '+site.levels+'F ↑',middle,D-78,15,width-24,'#a6ded5');
   wind(c,clinic?u+66:W-95,62);
   c.restore();
 }

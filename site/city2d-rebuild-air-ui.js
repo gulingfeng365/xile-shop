@@ -2,7 +2,8 @@
 // text; names, destinations and action fields come from pinned game data.
 import {nearestAirports} from './city2d-rebuild-air-airport.js';
 import {drawJet} from './city2d-rebuild-air-jet-art.js';
-import {nearestSites} from './city2d-rebuild-air-sites.js';
+import {airCity,airLocality} from './city2d-rebuild-air-place.js';
+import {airSite,nearestSites} from './city2d-rebuild-air-sites.js';
 import {distanceText,drawRotor} from './city2d-rebuild-air-art.js';
 
 export function loadAirStyles(doc){
@@ -88,7 +89,7 @@ export function airPanel({context,navigate,send}){
       footnote.textContent=airport?'导航终点为原航站楼正门。城市候机厅可供咨询，不能在当地登机。':
         '导航使用真实楼门，距离按直线列出。专用机请在原部门报到后按授权办理。';
       search.value='';
-      search.placeholder=airport?'搜索机场、区号或 XL 航路':'搜索区名、通航点或楼门牌';
+      search.placeholder=airport?'搜索城市、机场或 XL 航路':'搜索城市、区名或通航点';
       search.setAttribute('aria-label',search.placeholder);
       render();
     }
@@ -114,8 +115,8 @@ export function airPanel({context,navigate,send}){
     function render(){
       const all=airport?fields:pads,primary=(airport?terminal:publicDoor)?.fields?.siteId;
       const term=search.value.trim().toLowerCase();
-      const rows=all.filter(({site:s})=>(airport?[s.name,s.district,...s.doors.map(d=>d.service)]:
-        [s.name,s.doorName,s.door,s.district]).some(text=>text.toLowerCase().includes(term)));
+      const rows=all.filter(({site:s})=>(airport?[s.name,s.district,airLocality(s),...s.doors.map(d=>d.service)]:
+        [s.name,s.doorName,s.door,s.district,airLocality(s)]).some(text=>text.toLowerCase().includes(term)));
       if(primary){
         const k=rows.findIndex(({site})=>site.id===primary);
         if(k>0)rows.unshift(...rows.splice(k,1));
@@ -126,8 +127,8 @@ export function airPanel({context,navigate,send}){
         const card=tag(doc,'div','xl-air-card'+(here?' xl-air-here':''));
         const content=tag(doc,'div');
         const status=here?'已在门外':'直线 '+distanceText(d);
-        const detail=airport?s.district+' · 机坪捷运 '+distanceText(s.tunnel.distanceM):s.doorName;
-        content.append(tag(doc,'strong','',s.name),tag(doc,'small','',detail),
+        const detail=airport?airLocality(s)+' · 机坪捷运 '+distanceText(s.tunnel.distanceM):s.doorName;
+        content.append(tag(doc,'strong','',airport?s.name:airCity(s)+s.name),tag(doc,'small','',detail),
           tag(doc,'div','xl-air-dist',status+(s.reserve?'　救援坪优先使用':'')));
         const id=here?(airport?'enter-airport':'enter'):airport?'guide-airport':'guide';
         const next=button(doc,id,here?'进入':'导航',()=>void invoke(s,here),
@@ -225,7 +226,7 @@ export function airControls({context,controls,readout,send}){
       const select=tag(doc,'select','xl-air-select');
       select.setAttribute('aria-label','申请转场带飞的目的地');
       for(const a of choices){
-        const item=tag(doc,'option','',a.label);item.value=a.fields.siteId;select.append(item);
+        const item=tag(doc,'option','',airCity(airSite(a.fields.siteId))+a.label);item.value=a.fields.siteId;select.append(item);
       }
       if(choices.some(q=>q.fields.siteId===selection))select.value=selection;
       select.onchange=()=>{selection=select.value};
