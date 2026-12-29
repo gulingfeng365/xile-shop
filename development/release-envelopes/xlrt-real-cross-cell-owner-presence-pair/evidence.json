@@ -1,0 +1,89 @@
+{
+  "exactCurrentOfficialSource": {
+    "active": "0b851436-bb0e-45b8-82f5-72460505c6c3",
+    "motionSHA": "770e7464d54a6b35817dc7015464609f2c65cdb4ea65d97b8c2ffad7d5d93106",
+    "sceneSHA": "ffe6f9765828f7090b7cbbe890af758e189f6557fe13e617f84ae77bc7b053e7"
+  },
+  "actualIsolation": {
+    "workerd": "miniflare@4.20260107.0",
+    "district": "YD-XL-XLC-YX",
+    "topologyHash": "a5201df4a17fcc8dcd0d792ed04546e86d3891f0677814dbd516e9ea82f635bd",
+    "originalMapLegalSamples": 30,
+    "stepFrom": [
+      7899648,
+      8331240
+    ],
+    "stepTo": [
+      7899648,
+      8331269
+    ],
+    "distanceUnits": 29,
+    "cells": [
+      "1285:1355",
+      "1285:1356"
+    ],
+    "old": {
+      "actualThreeWS101": true,
+      "originalTiming409": {
+        "elapsedMs": 761,
+        "minimumMs": 800
+      },
+      "fixedTimingActualOriginalStep200": true,
+      "ordinaryPresenceRemainedPrior": true,
+      "commitBridge": false,
+      "oldSocket": "access",
+      "newCellWS403": true
+    },
+    "candidate": {
+      "actualThreeWS101": true,
+      "renewOriginalOwnerHoldAllThree": true,
+      "bridgeRenewals": [
+        true,
+        true,
+        true
+      ],
+      "actualOriginalMotionReceipt": {
+        "seq": 4,
+        "kind": "walk",
+        "elapsedMs": 817,
+        "durationMs": 800,
+        "ordinaryPresenceRemainedPrior": true
+      },
+      "bridge": true,
+      "oldSocket": "transfer",
+      "oldSourceOff": true,
+      "newCellWS101": true,
+      "newObserverActualFrame": true,
+      "sameSessionWSRefresh101": true,
+      "replayNoDuplicate": true,
+      "thirdPoint403": true,
+      "newerStale403": true,
+      "original2sExpiry403": true
+    },
+    "expiredOldLeaseFallback": {
+      "oldSocket": "access",
+      "bridge": false,
+      "newCellWS101": true,
+      "exactCurrentPoint": true,
+      "notContinuousTransfer": true
+    },
+    "nativePairSQL": {
+      "pass": 1,
+      "missingHoldRejected": true,
+      "wrongGenerationRejected": true,
+      "wrongRoleRejected": true,
+      "wrongSourceRejected": true,
+      "wrongSequenceRejected": true,
+      "wrongCoordinateRejected": true,
+      "newerSeenRejected": true,
+      "tooOldSeenRejected": true,
+      "thirdPointRejected": true,
+      "ordinaryCurrentPreserved": true
+    }
+  },
+  "syntheticFixtureExistingRoles": true,
+  "formalHomeWorkAssignmentVerified": false,
+  "mass1000Steady": false,
+  "productionWrites": 0,
+  "officialBrowser": false
+}
