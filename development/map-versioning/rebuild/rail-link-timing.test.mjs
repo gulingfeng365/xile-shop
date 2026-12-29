@@ -18,7 +18,7 @@ function sample(shared=false){
   if(shared)x.hub=y.hub='hub';
   x.galleryDepthM=24;
   x.access=[x.point,x.shaft,pt(-10,12),x.platform];
-  const shard={district,metro:{lines:[a,b]}};
+  const shard={format:mapFormat,city:'TEST',state:'TEST',legacy:[],places:[],specs:[],district,metro:{lines:[a,b]}};
   const {links,stats}=planRailLinks(shard,dry);
   assert.deepEqual(links,[{a:'a1',b:'b0',viaM:12}]);
   const descriptor=(l,s)=>({lineId:l.id,lineName:l.name,stationId:s.id,stationName:s.name,viaM:12,shaft:[...s.shaft]});
