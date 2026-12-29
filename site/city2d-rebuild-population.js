@@ -1,7 +1,7 @@
 // Render-only adapter for the #1664 plans. The authoritative viewport and
 // map revision travel with every response. Neither mode supplies an actor
 // to interactions, movement, witness collection, weapons or the economy.
-import {sampleAnonymousCurrentStreetPlan} from './city2d-anonymous-current-street-overlay.js';
+import {sampleAnonymousCurrentStreetPlan} from './city2d-anonymous-current-street-overlay.js?v=retail-current-model-v1';
 import {sameRevision} from './city2d-map-contract.js';
 
 const near=(a,b)=>Array.isArray(a)&&Array.isArray(b)&&Math.hypot(a[0]-b[0],a[1]-b[1])<=420;

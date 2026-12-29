@@ -75,8 +75,8 @@ const phaseTargets=new Map([[2,'work'],[5,'education'],[6,'job-search'],[10,'sho
 // Only phase 1/3 travel in the sealed byte is eligible. Inspect exactly the
 // original policy's surrounding activity boundaries incl. midnight/activation;
 // if the phase differs, there is no valid visual candidate.
-export function inspectSealedTravelWindow({ordinal,flag,sector,route,phase,target,epoch,openingWorldMs}){
- if(!N(ordinal)||ordinal<1||ordinal>25000000||!N(flag)||flag>15||!(sector===255||N(sector)&&sector<12)||![1,3].includes(phase)||!N(target)||!N(epoch)||!N(openingWorldMs)||target<=openingWorldMs||openingWorldMs<epoch||target<epoch)return null;
+function inspectWindow({ordinal,flag,sector,route,phase,target,epoch,openingWorldMs},shop=false){
+ if(!N(ordinal)||ordinal<1||ordinal>25000000||!N(flag)||flag>15||!(sector===255||N(sector)&&sector<12)||!(shop?[1,10,3]:[1,3]).includes(phase)||!N(target)||!N(epoch)||!N(openingWorldMs)||target<=openingWorldMs||openingWorldMs<epoch||target<epoch)return null;
  if(sector!==255&&!(flag&(child|senior))&&(!route||typeof route.reachable!=='boolean'||(route.reachable?['depart','start','end','arrive','walkMinutes'].some(k=>!Number.isSafeInteger(route[k])):!Number.isSafeInteger(route.walkMinutes)||['depart','start','end','arrive'].some(k=>route[k]!==null&&!Number.isSafeInteger(route[k])))))return null;
  let window=null;
  try{
@@ -94,6 +94,16 @@ export function inspectSealedTravelWindow({ordinal,flag,sector,route,phase,targe
    for(let i=sorted.length-1;i>=0;i--){const x=sorted[i];if(x<=target&&phaseAt(x-1)!==phase&&phaseAt(x)===phase){start=x;break}}
    for(const x of sorted)if(x>target&&phaseAt(x)!==phase){end=x;break}
    if(start===null||end===null||end<=start||end-start>4*3600000)return;
+   if(shop){
+    const entered=phase===10?start:phase===1?end:sorted.findLast(x=>x<start&&phaseAt(x-1)!==10&&phaseAt(x)===10);
+    if(!N(entered)||phaseAt(entered-1)!==1||phaseAt(entered)!==10)return;
+    const left=sorted.find(x=>x>entered&&phaseAt(x)!==10);
+    if(!N(left)||left-entered>4*3600000||phaseAt(left-1)!==10||phaseAt(left)!==3||
+       (phase===3&&left!==start))return;
+    window={kind:'sealed-model-shopping-window-v1',enteredWorldMs:entered,leftWorldMs:left,
+      modelOnly:true,confirmedVisit:false,formalPurchase:false};
+    return;
+   }
    const destinationPhase=phase===1?phaseAt(end):phaseAt(start-1),intent=phaseTargets.get(destinationPhase);
    if(!intent)return;
    window={direction:phase===1?'outbound':'return',intent,sector:sector===255?null:sector,startWorldMs:start,endWorldMs:end,asOfWorldMs:target};
@@ -101,3 +111,7 @@ export function inspectSealedTravelWindow({ordinal,flag,sector,route,phase,targe
  }catch{return null}
  return window;
 }
+
+export const inspectSealedTravelWindow=input=>inspectWindow(input);
+// Model phase 1 → 10 → 3 only; neither an eyewitness report nor a purchase.
+export const inspectSealedShopWindow=input=>inspectWindow(input,true);
