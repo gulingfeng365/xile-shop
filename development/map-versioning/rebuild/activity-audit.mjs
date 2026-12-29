@@ -7,47 +7,59 @@ import {readArtifact} from './artifact.mjs';
 import {openDistrict,readBlock} from '../../../site/city2d-rebuild-district.js';
 import {housingFloor,housingSlots} from '../../../site/city2d-rebuild-housing.js';
 import {serviceFloor} from '../../../site/city2d-rebuild-services.js';
-import {blockClear} from '../../../site/city2d-rebuild-physics.js';
+import {createStreetNetwork} from '../../../site/city2d-rebuild-streets.js';
 import {createRebuildActivity} from '../../../site/city2d-rebuild-activity.js';
-import {routeMetres,unitId} from '../../../site/city2d-map-contract.js';
+import {unitId} from '../../../site/city2d-map-contract.js';
 
 const uses=new Map([['residential','home'],['office','work'],['education','school'],['retail','shop']]);
 function examples(shard) {
-  const candidates=new Map();
-  // Search compact codes before expanding blocks in very large districts.
-  for(const place of shard.places)for(const r of place.blocks)for(const row of [r[5],r[6]])for(const code of row) {
-    const spec=shard.specs[code<0?shard.legacy[-code-1][1]:code],kind=uses.get(spec.use);
-    if(!kind||candidates.has(kind))continue;
-    const block=readBlock(shard,place,r),lot=block.lots.find(l=>l.spec===spec);
-    let homeId=null,unit=null;
-    if(kind==='home'){
-      for(let floor=spec.levels;floor>0&&!unit;floor--)unit=housingSlots(spec,floor).at(-1);
-      homeId=unit.room===null?lot.id:unitId(lot.id,unit.room);
+  // Select one settlement with all four real uses. Work in compact codes
+  // when finding nearby test doors, expanding only the selected blocks.
+  const kinds=shard.specs.map(s=>uses.get(s.use));
+  for(const place of shard.places) {
+    const byUse=new Map();
+    for(const r of place.blocks)for(const row of [r[5],r[6]])for(const code of row) {
+      const kind=kinds[code<0?shard.legacy[-code-1][1]:code];
+      if(!kind)continue;
+      if(!byUse.has(kind))byUse.set(kind,new Set());
+      byUse.get(kind).add(r);
     }
-    const ref={district:shard.district,door:lot.id,homeId,floor:unit?.floor??1};
-    candidates.set(kind,{lot,block,unit,ref});
-    if(candidates.size===uses.size)return candidates;
+    if(byUse.size!==uses.size)continue;
+    const [office]=byUse.get('work');
+    const distance=r=>(r[0]-office[0])**2+(r[1]-office[1])**2;
+    const candidates=new Map();
+    for(const [kind,rows] of byUse) {
+      const record=[...rows].reduce((a,b)=>distance(a)<=distance(b)?a:b);
+      const block=readBlock(shard,place,record),lot=block.lots.find(l=>uses.get(l.spec.use)===kind);
+      const {spec}=lot;
+      let homeId=null,unit=null;
+      if(kind==='home'){
+        for(let floor=spec.levels;floor>0&&!unit;floor--)unit=housingSlots(spec,floor).at(-1);
+        homeId=unit.room===null?lot.id:unitId(lot.id,unit.room);
+      }
+      const ref={district:shard.district,door:lot.id,homeId,floor:unit?.floor??1};
+      candidates.set(kind,{lot,unit,ref});
+    }
+    return candidates;
   }
   throw Error('missing activity address type');
 }
-const leg=(a,b)=>({points:[a,b],distanceM:routeMetres([a,b]),streets:[]});
 const street=point=>({scene:'street',point});
 
-export async function auditActivity(root) {
+export async function auditActivity(root,{onGap}={}) {
   const artifact=readArtifact(root),{pin}=artifact;
-  const totals={districts:0,approaches:0,arrivals:0,entries:0,exits:0,units:0,rejected:0};
+  const totals={districts:0,routed:0,unreachable:0,segments:0,approaches:0,arrivals:0,entries:0,exits:0,units:0,rejected:0};
   const q={uid:'local-test',cid:'test-person',generation:1,epochId:'fixture',epochAt:1,worldMs:2,worldVersion:1};
   for(const {id} of artifact.manifest.districts) {
     const shard=artifact.district(id),district=openDistrict(shard),cases=examples(shard);
     const addresses=Object.fromEntries([...cases].map(([kind,v])=>[kind,v.ref]));
-    let target,actual,block;
+    const network=createStreetNetwork(district);
+    let target,actual;
     const activity=createRebuildActivity({
       pin:()=>pin,authorize:()=>true,
       readPerson:()=>({...q,pin,verified:true,addresses,plan:{target,progress:1},actual}),
       locate:(d,door)=>d===id?district.locate(door):null,
-      // A half-step on a private approach with no street crossings. The rest
-      // of the transport graph is checked by the navigation and transit tests.
-      route:leg,clear:(a,b)=>blockClear(block,a,b)
+      route:(a,b)=>network.walk(a,b),clear:(a,b)=>network.clear(a,b)
     });
     const sample=async data=>{
       actual={target,...data};
@@ -58,16 +70,38 @@ export async function auditActivity(root) {
     };
     for(const [kind,row] of cases) {
       target=kind;
-      block=row.block;
       const {lot,ref,unit}=row,{spec,point,sidewalk}=lot;
-      const mid=point.map((n,i)=>(n+sidewalk[i])/2);
-      const walk={...leg(sidewalk,mid),verified:true,progress:.5};
-      const approach=await sample({position:street(mid),walk});
-      assert.equal(approach.actual.walk.progress,.5);
-      assert.equal(approach.actual.walk.distanceM+approach.plan.route.distanceM,routeMetres([sidewalk,point]));
+      const origin=cases.get(kind==='home'?'work':'home').lot;
+      const from=origin.point;
+      const dispatch=await sample({position:street(from)});
+      assert.equal(dispatch.actual.walk,null);
+      assert.equal(dispatch.actual.visits[kind].atDoor,false);
+      const route=dispatch.plan.route;
+      if(route) {
+        assert.ok(route.streets.length);
+        totals.routed++;
+        totals.segments+=route.streets.length;
+      } else {
+        // Retain this exact pair so a subsequent revision can recheck it.
+        // Never start a substitute trip nearer to a disconnected target.
+        assert.equal(dispatch.actual.crossing,null);
+        totals.unreachable++;
+        onGap?.({district:id,from:origin.id,to:lot.id,kind,fromPoint:from,toPoint:point});
+        continue;
+      }
+      // Reobserve the same actual legs at the destination walkway. The
+      // requested route from there is calculated independently by the network.
+      const prefix=network.walk(from,sidewalk);
+      assert.ok(prefix&&prefix.distanceM>0&&prefix.distanceM<route.distanceM);
+      const progress=prefix.distanceM/route.distanceM;
+      const walk={...prefix,verified:true,progress};
+      const approach=await sample({position:street(sidewalk),walk});
+      assert.equal(approach.actual.walk.progress,progress);
+      assert.ok(approach.plan.route.distanceM>0);
       assert.equal(approach.actual.visits[kind].atDoor,false);
       totals.approaches++;
-      const arrival=await sample({position:street(point),walk:{...leg(sidewalk,point),verified:true,progress:1}});
+      const arrival=await sample({position:street(point),walk:{...route,verified:true,progress:1}});
+      assert.equal(arrival.actual.walk.distanceM,route.distanceM);
       assert.equal(arrival.actual.visits[kind].atDoor,true);
       assert.equal(arrival.actual.visits[kind].inside,false);
       assert.equal(arrival.actual.crossing,null);
@@ -90,15 +124,19 @@ export async function auditActivity(root) {
       assert.equal(exit.actual.crossing.action,'exit');
       assert.equal(exit.actual.visits[kind].inside,false);
       totals.exits++;
-      const wrong=await sample({position:street(mid),crossing:{...crossing,action:'exit'}});
+      const wrong=await sample({position:street(sidewalk),crossing:{...crossing,action:'exit'}});
       assert.equal(wrong.actual.crossing,null);
       totals.rejected++;
     }
     totals.districts++;
   }
   assert.equal(totals.districts,296);
+  assert.equal(totals.routed+totals.unreachable,totals.districts*uses.size);
   return {revision:pin.revision,fixture:true,...totals};
 }
 
-if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href)
-  console.log(JSON.stringify(await auditActivity(process.argv[2])));
+if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
+  const summary=await auditActivity(process.argv[2]);
+  console.log(JSON.stringify(summary));
+  if(summary.unreachable)process.exitCode=1;
+}
