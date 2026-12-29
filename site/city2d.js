@@ -2914,7 +2914,7 @@ function draw(t){
    // The official scene never asks the renderer to shove or despawn cars.
    // Local legacy scenes retain their prior traffic presentation untouched.
    const wideBlocks=new Set(blocks.filter(t=>t.fourLane).map(t=>t.key));
-   const traffic=ambientTime===null?[]:blocks.flatMap(tile=>flows(tile,ambientTime,
+   const traffic=!Number.isFinite(roadTime)?[]:blocks.flatMap(tile=>flows(tile,roadTime,
     world63OwnerPlay?undefined:car?{x,y}:garage.parked,wideBlocks));
    const closures=[];
    const stamp=society?.npcWorldTime();
