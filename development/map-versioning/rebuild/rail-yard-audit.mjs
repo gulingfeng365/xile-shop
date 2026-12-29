@@ -16,9 +16,9 @@ function occupied(pose){
   return corners.map(([u,v])=>[x+u*c-v*s,y+u*s+v*c]);
 }
 function angleBetween(a,b){return Math.abs(Math.atan2(Math.sin(a-b),Math.cos(a-b)))}
-function paths(part,common){
+function paths(part,common,approach){
   const s=part.staff;
-  return [s.walk,s.spine,...s.aisles,...(common?[[s.service,part.inner,part.rear,common.center]]:[])];
+  return [approach,s.walk,s.spine,...s.aisles,...(common?[[s.service,part.inner,part.rear,common.center]]:[])];
 }
 function pathSafe(pose,walks){
   const [x,y]=pose.carCenter,c=Math.cos(pose.angle),s=Math.sin(pose.angle);
@@ -45,10 +45,26 @@ function within(part,p){
   return along<=1e-5&&along>=-dx-Math.abs(yardBody.doorU)-1e-5&&Math.abs(y*c-x*s)<=dy+.25*m;
 }
 
-function inspectTrack(geometry,part,track,start,stats,sweep){
+// A train leaves only its own route empty. Adjacent sidings may remain
+// occupied, including while a vehicle is rotating through the last switch.
+// Add half a metre on each side of both bodies and check all four axes.
+export function trainClearance(a,b){
+  const x=b.carCenter[0]-a.carCenter[0],y=b.carCenter[1]-a.carCenter[1];
+  const u=dx+.5*m,v=dy+.5*m;
+  if(x*x+y*y>4*(u*u+v*v))return true;
+  const c=Math.abs(Math.cos(a.angle-b.angle)),s=Math.abs(Math.sin(a.angle-b.angle));
+  function apart(theta){
+    const i=Math.cos(theta),j=Math.sin(theta);
+    return Math.abs(x*i+y*j)>=u*(1+c)+v*s||Math.abs(y*i-x*j)>=v*(1+c)+u*s;
+  }
+  return apart(a.angle)||apart(b.angle);
+}
+
+function inspectTrack(geometry,part,track,start,stats,sweep,approach){
   const points=track.points,bays=part.bays.filter(b=>b.trackId===track.id);
   assert.ok(bays.length&&same(points[0],start.point)&&track.lengthM===routeMetres(points));
-  const walks=paths(part,geometry.common),ahead=[],distances=[0];
+  const walks=paths(part,geometry.common,approach),ahead=[],distances=[0];
+  const adjacent=part.bays.filter(b=>b.trackId!==track.id);
   for(let k=1;k<points.length;k++){
     const a=points[k-1],b=points[k],d=gap(a,b);
     assert.ok(d>0,'zero length turnout');
@@ -83,6 +99,7 @@ function inspectTrack(geometry,part,track,start,stats,sweep){
   for(const v of distancesM){
     const pose=yardMove(geometry,dest.id,v);
     assert.ok(occupied(pose).every(p=>within(part,p)),'sweep beyond reserved area '+track.id+' '+v);
+    for(const other of adjacent)assert.ok(trainClearance(pose,other),'fouls occupied berth '+other.id);
     assert.ok(pathSafe(pose,walks),'staff conflict '+track.id+' '+v);
     stats.poses++;
   }
@@ -120,13 +137,14 @@ export function verifyYardGeometry(shard,options,{sweep=true}={}){
       assert.deepEqual(parked.map(b=>b.vehicleId),expected.map(v=>v.id),'different assigned consist');
       assert.ok(part.bays.some(b=>b.kind==='inspection'&&!b.vehicleId));
       for(const slot of parked)assert.ok(remaining.delete(slot.vehicleId),'double booking '+slot.id);
-      for(const [i,bay] of part.bays.entries())for(const b of part.bays.slice(0,i)){
-        const u=bay.carCenter[0]-b.carCenter[0],v=bay.carCenter[1]-b.carCenter[1];
-        const c=Math.cos(bay.angle),s=Math.sin(bay.angle);
-        assert.ok(Math.abs(u*c+v*s)>=yardBody.length+m||Math.abs(v*c-u*s)>=yardBody.width+m,
-          'insufficient clearance between bays');
-      }
-      for(const track of part.tracks)inspectTrack(g,part,track,start,stats,sweep);
+      for(const [i,bay] of part.bays.entries())for(const b of part.bays.slice(0,i))
+        assert.ok(trainClearance(bay,b),'insufficient clearance between bays');
+      // Only the final lift-to-platform leg shares the train level in
+      // stations with an intermediate mezzanine.
+      const access=station.access;
+      const approach=station.galleryDepthM!=null?access.slice(-2):
+        access.slice(access.findIndex(p=>same(p,station.shaft)));
+      for(const track of part.tracks)inspectTrack(g,part,track,start,stats,sweep,approach);
       stats.tracks+=part.tracks.length;
     }
     if(g.common){

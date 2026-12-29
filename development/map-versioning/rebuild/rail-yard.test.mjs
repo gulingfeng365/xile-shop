@@ -8,7 +8,7 @@ import {railYardGeometry,yardMove,yardBody} from '../../../site/city2d-rebuild-y
 import {metroLine} from './metro-plan.mjs';
 import {yardSite,foundationM,workroomVolumes} from './rail-yard-site.mjs';
 import {planRailYards,auditRailYards} from './rail-yard.mjs';
-import {verifyYardGeometry} from './rail-yard-audit.mjs';
+import {verifyYardGeometry,trainClearance} from './rail-yard-audit.mjs';
 
 const boundary={type:'Polygon',coordinates:[[[0,0],[70,0],[70,70],[0,70],[0,0]]]};
 const options={boundary,water:()=>null};
@@ -210,4 +210,20 @@ test('public galleries and pedestrian passages follow their bends at their surve
   assert.equal(reason(),'gallery');
   shard.passages[0].depthM=z-6;
   assert.equal(reason(),undefined);
+});
+
+test('a turning car may not foul an occupied neighboring siding',()=>{
+  const parked={carCenter:[0,0],angle:0};
+  const moving={carCenter:[0,4*m],angle:0};
+  assert.ok(trainClearance(parked,moving));
+  moving.angle=Math.PI/2;
+  assert.equal(trainClearance(parked,moving),false);
+  assert.equal(trainClearance(moving,parked),false);
+  moving.carCenter=[3*m,10*m];
+  assert.ok(trainClearance(parked,moving));
+  moving.angle=0;
+  moving.carCenter=[0,yardBody.width+m-1];
+  assert.equal(trainClearance(parked,moving),false);
+  moving.carCenter=[0,yardBody.width+m];
+  assert.ok(trainClearance(parked,moving));
 });
