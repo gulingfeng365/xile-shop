@@ -45,7 +45,8 @@ export function createAirGame({session,context,act,read,navigate,controls,readou
   let accepted=null,source=null,rendered=null,opening=false,lastUI='',lastMessage=null;
   let insets=null;
   const sim=createAirSimulator({context,controls,readout,send,now});
-  const strip=airControls({context,controls,readout,send,sync:()=>exchange(null),simKey:sim.keyDown});
+  const preference={}; // Local airport suggestion only, never a booking.
+  const strip=airControls({context,controls,readout,send,preference,sync:()=>exchange(null),simKey:sim.keyDown});
   const lockUI=value=>(sim.active()?sim:strip).lock(value);
   let hitList=null;
   function pick(event){
@@ -56,7 +57,7 @@ export function createAirGame({session,context,act,read,navigate,controls,readou
     if(row&&strip.pickRun(row.runId)){event.preventDefault();event.stopPropagation()}
   }
   canvas.addEventListener?.('click',pick,true);
-  const panel=airPanel({context,navigate,send});
+  const panel=airPanel({context,navigate,send,preference});
   function updateUI(message=null){
     const size=(viewport.clientWidth<540||viewport.clientHeight<390)?'small':'wide';
     const key=size+':'+(accepted?.pose?.stage??'street');
@@ -159,6 +160,7 @@ export function createAirGame({session,context,act,read,navigate,controls,readou
     }
     updateUI(message);
     if(!sim.active()&&canvas.dataset.airStatus!==rendered.pose.phase)canvas.dataset.airStatus=rendered.pose.phase;
+    strip.advance(ms);
     const lock=uncertain||expired||complete||requesting;
     if(controls.getAttribute('aria-busy')!==String(lock))lockUI(lock);
     return true;
@@ -187,7 +189,7 @@ export function createAirGame({session,context,act,read,navigate,controls,readou
     return drawRotorView(ctx,frame);
   }
   function close(){
-    panel.close();
+    panel.close();strip.closeRoutes();
     if(active())return false;
     strip.clear();return true;
   }

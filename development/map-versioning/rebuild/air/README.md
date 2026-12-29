@@ -93,3 +93,18 @@ CITY_NATIONAL=1 node development/map-versioning/rebuild/air/game.test.mjs
 ```sh
 CITY_NATIONAL=1 node --test --test-concurrency=1 development/map-versioning/rebuild/air/*.test.mjs
 ```
+
+### 直飞与中转
+
+在“机场与机组”中点“查直飞与中转”，选择出发机场和到达机场。导航只到出发机场的真实正门。街面查询按打开面板时已在该正门估算，实际赶到后须在航站楼内重查。未开放的客运不提供时刻查询。
+
+到达服务台后选“客运航班”，再点“直飞与中转”。列表支持按预计出站时间或实际飞行里程排序。展开“捷运车程与办理时限”可核对各程机场捷运、办理截止和换乘余量。“选首程”或“选本班”只在原班表中选中相应班次。点“查看本班”核对出发信息。每程均须在相应登机口确认余座和报价，转机时需先回到街道，再从同一机场正门进入并重新选班。未购买的下一程不保留座位。关闭游戏后可按原旅程恢复已确认的一程，再查询其余行程。
+
+选路只比较原班表中直飞和一次中转的组合。计算时按实际 8 个座位中最后一人离机，接到达捷运，步行到正门，步行回服务台，再接下一程出发捷运。另留 60 秒供玩家办理退场、重入和选班，不强制等待。各程保留原有 15 秒登机口办理余量。机场之间的直线距离只用于提示绕行程度。用时不代表票价或余座。
+
+```sh
+CITY_NATIONAL=1 node development/map-versioning/rebuild/air/connections-audit.mjs
+CITY_NATIONAL=1 node --test --test-concurrency=1 development/map-versioning/rebuild/air/{connections,game}.test.mjs
+```
+
+审计使用同一版候选班表的 20 个机场，按 2 小时交通周期每 5 分钟采样。380 个有向组合中有 54 个可直达，其余 326 个可一次中转。对比的是从航站楼正门出发至目的地正门的预计用时，含等车、候机和中转。报告不对需求、收入或利润作推算。

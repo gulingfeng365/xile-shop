@@ -136,3 +136,77 @@ dialog.xl-air-panel::backdrop{background:#072c2ca6;backdrop-filter:blur(5px)}
     min-height:36px;border-radius:8px;font-size:12px;
   }
 }
+/* Flight finder. Keep the route and boarding deadlines readable on phones. */
+.xl-air-panel .xl-air-routes,.xl-air-panel .xl-air-route-list{
+  display:flex;flex-direction:column;gap:12px;min-width:0;
+}
+.xl-air-panel .xl-air-route-fields{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;
+}
+.xl-air-panel label.xl-air-route-field{
+  min-width:0;display:grid;gap:5px;font-size:12px;color:#406356;font-weight:700;
+}
+.xl-air-panel select.xl-air-route-select{
+  display:block;width:100%;height:auto;min-height:42px;max-width:none;
+  background:#fffff8;color:#153e35;text-overflow:ellipsis;
+  border:1px solid #95b8a8;font:inherit;font-size:14px;
+  margin:0;padding:8px 10px;border-radius:11px;cursor:pointer;
+}
+.xl-air-panel select.xl-air-route-select:disabled{background:#e3ebdf;opacity:1;color:#2e5a4b;cursor:default}
+.xl-air-panel button.xl-air-order{
+  font-size:13px;min-height:33px;line-height:1.3;padding:5px 12px;
+  color:#135543;border-color:#b4cec1;background:#eaf4e9;
+}
+.xl-air-panel button.xl-air-order:hover{background:#ffe085}
+.xl-air-panel .xl-air-route{
+  display:block;border:1px solid #c9d6c7;border-radius:15px;
+  background:#fffef7;overflow:hidden;font-variant-numeric:tabular-nums;
+}
+.xl-air-panel .xl-air-route-first{border-color:#83afa0}
+.xl-air-route .xl-air-section{
+  color:#235447;background:#deebdf;padding:11px 13px;
+  font-size:14px;line-height:1.45;
+}
+.xl-air-route-first .xl-air-section{background:#15584c;color:#f4ffec}
+.xl-air-route .xl-air-eta{font-size:13px;text-align:right}
+.xl-air-route-first .xl-air-eta{color:#ffe3a3}
+.xl-air-route .xl-air-hop,.xl-air-route .xl-air-route-tail{
+  display:flex;align-items:center;gap:13px;justify-content:space-between;
+  padding:12px 13px;font-size:14px;
+}
+.xl-air-route small{display:block;color:#47675a;font-size:12px;line-height:1.4;margin-top:3px}
+.xl-air-route .xl-air-hop-code{
+  flex:none;text-align:center;min-width:70px;padding:5px 8px;
+  border-radius:10px;color:#17483f;background:#e8f0e6;
+}
+.xl-air-route .xl-air-hop-code small{font-weight:700;font-size:11px}
+.xl-air-route .xl-air-hop-place{flex:1;min-width:0}
+.xl-air-route .xl-air-change{
+  color:#815125;background:#fcf2d8;margin:0 13px;
+  font-size:12px;padding:6px 9px;border-radius:8px;line-height:1.5;
+}
+.xl-air-route .xl-air-route-tail{border-top:1px dashed #b5c9b9;font-size:13px}
+.xl-air-route-tail .xl-air-button{flex:none}
+@media(max-width:490px){
+  .xl-air-panel .xl-air-routes,.xl-air-panel .xl-air-route-list{gap:10px}
+  .xl-air-panel .xl-air-route-fields{grid-template-columns:minmax(0,1fr);gap:7px}
+  .xl-air-panel label.xl-air-route-field{
+    grid-template-columns:56px minmax(0,1fr);gap:4px;align-items:center;
+  }
+  .xl-air-panel select.xl-air-route-select{font-size:13px;padding:6px;min-height:38px}
+  .xl-air-route .xl-air-hop,.xl-air-route .xl-air-route-tail,.xl-air-route .xl-air-section{
+    gap:8px;padding:10px;font-size:13px;
+  }
+  .xl-air-route .xl-air-hop-code{min-width:59px;padding:4px;font-size:12px}
+  .xl-air-route .xl-air-change{margin:0 10px}
+  .xl-air-route .xl-air-eta{font-size:12px}
+}
+.xl-air-route .xl-air-route-times{
+  padding:0 13px 9px;font-size:12px;color:#174e41;
+}
+.xl-air-route .xl-air-route-times summary{
+  cursor:pointer;font-weight:700;padding:6px 0;
+}
+.xl-air-route .xl-air-times{
+  display:block;padding:6px 0;border-top:1px dashed #cfdbce;line-height:1.5;
+}

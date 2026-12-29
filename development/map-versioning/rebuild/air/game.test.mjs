@@ -9,6 +9,7 @@ import {drawAirportView} from '../../../../site/city2d-rebuild-air-terminal-view
 import {projectAirport} from '../../../../site/city2d-rebuild-air-terminal.js';
 import {passengerContext} from './airport-fixture.mjs';
 import {airJourney} from '../../../../site/city2d-rebuild-air-journey.js';
+import {airConnections} from '../../../../site/city2d-rebuild-air-connections.js';
 import {airFlight} from '../../../../site/city2d-rebuild-air-jet.js';
 import {isolatedCarrier} from './operator-fixture.mjs';
 import {dutyTasks} from './mission.mjs';
@@ -168,6 +169,7 @@ test('airport tab finds the original station, navigation never jumps to the gate
   await q.game.open();
   assert.ok(q.button('enter'));
   await q.click('airports');
+  assert.equal(q.button('routes'),undefined);
   assert.equal(q.button('enter'),undefined);
   const [search]=q.viewport.querySelectorAll('input');
   search.value='喜乐城银杏区';search.oninput();
@@ -328,6 +330,7 @@ test('qualified crew use the duty selector without a passenger charge, guided by
   const field=q.controls.querySelectorAll('select')[0];
   assert.equal(field.value,'ground');
   await q.click('duty-list',false);
+  assert.equal(q.button('routes'),undefined);
   await q.click('select-flight',false);
   const link=q.read().connection;
   assert.ok(link.duty);
@@ -384,4 +387,118 @@ test('qualified crew use the duty selector without a passenger charge, guided by
   assert.equal(q.read().crew.ground.duties,1);
   assert.equal(calls.duties.length,1);assert.equal(calls.payments.length,0);
   q.game.dispose();
+});
+
+async function routeUI(site){
+  const {calls,airServices,tickets,terms}=isolatedCarrier();
+  const context={...await passengerContext(site),tickets,airServices};
+  const q=await cockpit(site,{context});
+  await q.game.open();
+  const field=id=>q.viewport.querySelectorAll('select').find(s=>s.dataset.airPlace===id);
+  const choose=(id,site)=>{
+    const target=field(id);
+    assert.ok(target&&!target.disabled&&target.children.some(c=>c.value===site.id));
+    target.value=site.id;target.onchange();
+  };
+  return {q,calls,field,choose,airServices,terms};
+}
+const wordsOf=node=>[node.textContent,...node.children.map(wordsOf)].filter(Boolean).join(' ');
+
+test('street planner displays genuine itineraries but navigates only to the selected departure door',async()=>{
+  const {q,choose,field,calls}=await routeUI(airports[10]);
+  const before=q.reads();
+  await q.click('routes',false);
+  assert.equal(field('from').children.length,20);
+  assert.equal(field('to').children.length,19);
+  assert.equal(q.button('route-guide').textContent,'进入出发机场');
+  choose('from',airports[6]);choose('to',airports[7]);
+  assert.equal(q.button('route-guide').dataset.airSite,airports[6].id);
+  assert.match(wordsOf(q.viewport),/可比较地面交通/);
+  assert.match(wordsOf(q.viewport),/637 公里/);
+  assert.match(wordsOf(q.viewport),/捷运车程与办理时限/);
+  assert.match(wordsOf(q.viewport),/距登机截止/);
+  assert.ok(!q.button('admit')&&!q.button('route-pick'));
+  await q.click('route-back',false);
+  assert.ok(q.button('enter-airport')&&!field('to'));
+  await q.click('routes',false);
+  choose('from',airports[0]);choose('to',airports[1]);
+  const ids=()=>q.viewport.querySelectorAll('article').map(wordsOf);
+  assert.equal(ids().length,6);
+  const order=ids();
+  await q.click('route-order',false);
+  assert.equal(ids().length,6);
+  assert.deepEqual(ids().sort(),order.sort());
+  await q.click('route-guide',false);
+  assert.deepEqual(q.guides,['station/'+airports[0].id]);
+  assert.equal(q.writes(),0);assert.equal(q.reads(),before);
+  assert.equal(calls.quotes.length+calls.seats.length+calls.payments.length,0);
+  assert.equal(q.doc.getElementById('xlAirPanel'),undefined);
+  q.game.dispose();
+});
+
+test('the desk adviser refreshes at an expired train, refuses stale picks and closes on revoked service',async()=>{
+  const {q,choose,field,calls,airServices}=await routeUI(airports[10]);
+  await q.click('enter-airport');await q.click('flight-list',false);
+  const count=q.writes();
+  await q.click('routes',false);
+  assert.ok(field('from').disabled);
+  choose('to',airports[19]);
+  const prior=q.button('route-pick'),link=q.read().departures[0];
+  assert.equal(prior.dataset.airRun,link.run.runId);
+  await syncAt(q,link.latestDeskMs+1001);
+  assert.notEqual(q.button('route-pick').dataset.airRun,prior.dataset.airRun);
+  prior.onclick();await q.settle();
+  assert.equal(q.doc.getElementById('xlAirRoutes')?.open,true);
+  assert.equal(q.writes(),count);
+  airServices.approved=false;
+  await syncAt(q,q.context.nowMs+25000);
+  assert.equal(q.doc.getElementById('xlAirRoutes'),undefined);
+  assert.equal(q.button('routes'),undefined);
+  assert.equal(calls.quotes.length+calls.payments.length,0);
+  q.game.dispose();
+});
+
+test('a transfer pick is a local suggestion until each independent counter and gate confirmation',async()=>{
+  const from=airports[10],to=airports[19];
+  const {q,choose,calls,field}=await routeUI(from);
+  await q.click('routes',false);
+  choose('to',to);await q.click('route-guide');
+  await q.click('flight-list',false);
+  const [plan]=airConnections(from.id,to.id,q.context.nowMs);
+  const count=q.writes(),reads=q.reads();
+  await q.click('routes',false);
+  assert.equal(field('to').value,to.id);
+  assert.ok(plan.change);
+  for(const leg of plan.legs)assert.ok(wordsOf(q.viewport).includes(leg.run.service));
+  const picked=q.button('route-pick');
+  await q.click('route-pick',false);
+  assert.equal(q.doc.getElementById('xlAirRoutes'),undefined);
+  assert.equal(q.controls.querySelectorAll('select')[0].value,picked.dataset.airRun);
+  assert.equal(q.writes(),count);assert.equal(q.reads(),reads);
+  assert.equal(calls.stock.length+calls.payments.length+calls.quotes.length,0);
+  await q.click('select-flight',false);await q.click('to-apron',false);
+  const link=plan.legs[0];
+  await syncAt(q,Math.max(link.transfer.endMs,link.run.boardOpenMs)+1001);
+  await q.click('admit',false);
+  const trip=airJourney(q.read().itinerary);
+  const middle=airAirport(plan.change.siteId);
+  assert.equal(trip.run.to,middle.id);
+  await syncAt(q,trip.returning.endMs+15000);
+  assert.match(q.readout.textContent,/转机请先回到街道/);
+  assert.ok(!q.button('routes'));
+  await q.click('ack',false);
+  q.context.ground={...q.context.ground,point:middle.point,district:middle.district,
+    motionMs:q.context.nowMs,seq:q.context.ground.seq+1};
+  await q.game.open();await q.click('enter-airport');
+  await syncAt(q,plan.change.readyMs);await q.click('flight-list',false);
+  await q.click('routes',false);
+  assert.equal(field('to').value,to.id);
+  assert.equal(field('from').value,middle.id);
+  assert.equal(q.button('route-pick').dataset.airRun,plan.legs[1].run.runId);
+  await q.click('route-pick',false);
+  assert.equal(calls.seats.length,1);assert.equal(calls.payments.length,1);
+  assert.ok(calls.quotes.every(r=>r.runId===plan.legs[0].run.runId));
+  await q.click('routes',false);
+  q.game.dispose();
+  assert.equal(q.doc.getElementById('xlAirRoutes'),undefined);
 });
