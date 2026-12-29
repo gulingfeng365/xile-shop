@@ -111,12 +111,12 @@ test('cold map opens the verified parking side door; lost handoff response recov
   const fetch=t.mock.method(globalThis,'fetch',async(_,o)=>{
    if(o.body){
     posts++;assert.deepEqual(JSON.parse(o.body),{action:'handoff',pin,seq:saved.seq,points:[]});
-    return lost?new Response(null,{status:503}):Response.json(snapshot(dest));
+    return lost?new Response(null,{status:503}):Response.json({ok:true,scope,pose:dest}); // actual POST shape has no journey
    }
    gets++;return Response.json(gets===1?{...snapshot(),parkArrivalPending:true}:snapshot(dest));
   });
   const session=await openRebuildSession({pin,mode:'approved',reviewedManifestDigest:pin.manifestDigest});
-  assert.deepEqual(session.street(),dest.point);assert.equal(posts,1);assert.equal(gets,lost?2:1);fetch.mock.restore();
+  assert.deepEqual(session.street(),dest.point);assert.equal(posts,1);assert.equal(gets,2);fetch.mock.restore();
  }
 });
 
@@ -131,5 +131,23 @@ test('cold parking reload respects identity failure without recovery traffic; a 
   if(first===401){await assert.rejects(attempt);assert.equal(gets,1)}
   else{assert.deepEqual((await attempt).street(),next.point);assert.equal(gets,2)}
   assert.equal(posts,1);f.mock.restore();
+ }
+});
+test('parking handoff does not adopt a competing transfer, unconsumed park, changed identity or different acknowledged foot',async t=>{
+ for(const [reply,current,reads] of [
+  [{ok:true,scope,pose:next},snapshot({...next,point:[444,555]}),2],
+  [{ok:false,scope,pose:next},snapshot({...next,point:[444,555]}),2],
+  [{ok:false},{...snapshot(next),parkArrivalPending:true},2],
+  [{ok:false},{...snapshot(next),link:{held:true}},2],
+  [{ok:false},{...snapshot(next),scope:'f'.repeat(64)},2],
+  [{ok:false,scope:'f'.repeat(64)},snapshot(next),1],
+  [{ok:false},snapshot({...next,seq:next.seq+1}),2]
+ ]){
+  let gets=0,posts=0;const f=t.mock.method(globalThis,'fetch',async(_,o)=>{
+    if(o.body){posts++;return Response.json(reply)}
+    return Response.json(++gets===1?{...snapshot(),parkArrivalPending:true}:current);
+  });
+  await assert.rejects(openRebuildSession({pin,mode:'approved',reviewedManifestDigest:pin.manifestDigest}));
+  assert.equal(gets,reads);assert.equal(posts,1);f.mock.restore();
  }
 });

@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {openMapSnapshot} from '../../site/city2d-map-reader.js';
+import {openRebuildSession} from '../../site/city2d-rebuild-session.js';
 import {nativeProjection} from '../../site/city2d-rebuild-native.js';
 import {createOwnerScene} from '../../development/map-versioning/rebuild/owner-scene.mjs';
 import {liveActor} from '../../development/map-versioning/rebuild/official/actor.mjs';
@@ -34,5 +35,34 @@ export async function openParkScenario({env,actor,door,world,clock}){
  };
  const initial=await call();assert.equal(initial.status,200);assert.deepEqual(initial.pose.point,point);
  installRegisteredParkMap(env.XILE_DB,async(e,user)=>(await base(e,{...bind,user})).parkingCheckpoint());
- return {call,pin,initial};
+ // Only the isolated test uses this browser adapter. A competing tab
+ // consumes the exact same original parking proof through the real owner,
+ // before this browser's one original POST reaches that owner.
+ async function browserHandoff(t,expected,competing){
+  const prefix='/world63-map/'+pin.revision+'/',counts={posts:0,reads:0},toResponse=({status,...data})=>Response.json(data,{status});
+  let committed=null;
+  const f=t.mock.method(globalThis,'fetch',async(url,options={})=>{
+   assert.ok(url.startsWith(prefix));const path=url.slice(prefix.length);
+   if(path!=='scene/pose')return new Response(await read(path));
+   if(options.body){
+    counts.posts++;const body=JSON.parse(options.body);
+    assert.equal(body.action,'handoff');assert.deepEqual(body.points,[]);
+    if(competing){committed=await call(body);assert.equal(committed.ok,true);}
+    const actual=await call(body);assert.equal(actual.status,200);
+    assert.equal(actual.ok,!competing);
+    assert.equal(Object.hasOwn(actual,'journey'),false,'actual POST lacks full journey snapshot');
+    if(!competing)committed=actual;
+    return toResponse(actual);
+   }
+   counts.reads++;return toResponse(await call());
+  });
+  try{
+   const session=await openRebuildSession({pin,mode:'approved',reviewedManifestDigest:pin.manifestDigest});
+   assert.equal(session.scene(),'street');assert.equal(session.fault(),null);assert.equal(session.locked(),false);
+   assert.deepEqual(session.street(),expected);assert.equal(session.saved().seq,initial.pose.seq+1);
+   assert.deepEqual(counts,{posts:1,reads:2});assert.deepEqual(committed.pose.point,expected);
+   return committed;
+  }finally{f.mock.restore()}
+ }
+ return {call,pin,initial,browserHandoff};
 }
