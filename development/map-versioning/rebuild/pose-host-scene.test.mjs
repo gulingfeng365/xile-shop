@@ -6,25 +6,27 @@ import {readFile} from 'node:fs/promises';
 import {join} from 'node:path';
 import {Readable} from 'node:stream';
 import {openMapSnapshot} from '../../../site/city2d-map-reader.js';
+import {isRetailStore} from '../../../site/city2d-rebuild-services.js';
+import {metre} from '../../../site/city2d-grid.js';
 import {housingSlots} from '../../../site/city2d-rebuild-housing.js';
 import {openRebuildSession} from '../../../site/city2d-rebuild-session.js';
 import {sceneHost} from './scene-host.mjs';
 import {readArtifact} from './artifact.mjs';
 import {createDoorSearch} from './door-search.mjs';
-import {createDoorGuide,firstLeg,connectionFrom} from '../../../site/city2d-rebuild-guide.js';
+import {createDoorGuide,firstLeg,connectionFrom,shoppingFrom} from '../../../site/city2d-rebuild-guide.js';
 import {expand} from '../../../site/city2d-roam.js';
 import {region,simulate} from '../../../site/city2d-region.js';
 
 const root=process.env.REVISE_ROOT;
 const visitor='a'.repeat(64),other='b'.repeat(64),host='127.0.0.1';
 const origin='http://'+host;
-async function memoryGame({lineId,directory}={}) {
+async function memoryGame({lineId,directory,initialDoor}={}) {
   const read=path=>readFile(join(root,path)),pin=JSON.parse(await read('pin.json'));
   const view=await openMapSnapshot({pin,read,acceptCandidate:true}),lines=[];
   for(const d of view.manifest.districts)if(lineId?d.lines.includes(lineId):d.lines.some(l=>l.startsWith('xlm-')))
     lines.push(...(await view.district(d.id)).metro.lines.filter(l=>l.id===lineId||l.id.startsWith('xlm-')));
   const route=lineId?lines.find(l=>l.id===lineId):lines.reduce((a,b)=>a.lengthM>b.lengthM?a:b),station=route.stations.at(-1);
-  const initial=await view.locate(station.plotId);
+  const initial=await view.locate(initialDoor??station.plotId);
   const units=initial.spec.kind==='housing'?[housingSlots(initial.spec,1)[0]?.room??'home']:[];
   let now=72000;
   const clock=()=>({motionMs:now,worldMs:50*now,rate:50,revision:1,paused:false,protocol:'world63-dual-phase-v1'});
@@ -57,7 +59,7 @@ async function memoryGame({lineId,directory}={}) {
     assert.match(part,/^(?:manifest|directory|districts\/[a-zA-Z0-9-]+)\.json$/);
     return new Response(await read(part));
   }
-  return {request,api,pin,view,initial,station,route,units,localFetch,at:ms=>{assert(ms>=now);now=ms}};
+  return {request,api,pin,view,initial,station,route,units,localFetch,clock,at:ms=>{assert(ms>=now);now=ms}};
 }
 
 test('scene HTTP rejects unknown identities, wrong pins, foreign writes and stale tabs',{skip:!root},async()=>{
@@ -268,5 +270,104 @@ test('all city lounge lines return to the real gate and to their measured door v
     assert.deepEqual(reload.street(),initial.point);
     assert(await reload.transition('enter',{door:initial.id}));
     assert.equal(reload.lot().spec.cityHall,true);
+  });
+});
+
+// Advance the test clock by the actual walk, split into ordinary packets.
+// The pose host independently sweeps every segment and enforces its limit.
+async function followShoppingPath(session,game,points){
+  const room=session.floor();
+  assert.deepEqual(points[0],session.saved().point);
+  let packet=0;
+  for(let i=1;i<points.length;i++){
+    const a=points[i-1],b=points[i],distance=Math.hypot(b[0]-a[0],b[1]-a[1]);
+    const steps=Math.ceil(distance/(10*metre));
+    for(let k=1;k<=steps;k++){
+      const p=k===steps?b:a.map((x,j)=>x+(b[j]-x)*k/steps);
+      if(packet+distance/steps>12*metre){
+        assert(await session.flush(),session.fault());
+        packet=0;
+      }
+      if(room){
+        const {x,y}=room.pose();
+        room.move(p[0]-x,p[1]-y);
+        assert.ok(Math.hypot(p[0]-room.pose().x,p[1]-room.pose().y)<1e-6);
+      }else assert(await session.world.ensure(...p));
+      game.at(game.clock().motionMs+Math.ceil(distance/steps/metre/1.4*1000));
+      session.mark(p);
+      packet+=distance/steps;
+    }
+  }
+  assert(await session.flush(),session.fault());
+  assert.deepEqual((await game.api('pose')).pose.point,points.at(-1));
+}
+
+test('all six corrected shopping routes reach the sales room through the game and the scoped host',{skip:!root},async t=>{
+  const artifact=readArtifact(root);
+  // This regression is specific to the post-survey catalogue. Earlier
+  // candidate versions retain their own tests and original destinations.
+  if(!artifact.manifest.summary.streets.shoppingDoors)return t.skip('no local shopping directory');
+  const sources=[
+    ['YD-XL-05-D03','road-1183247865','road-1183247866',1],
+    ['YD-XL-05-D04','road-1086767937','road-1086767938',4],
+    ['YD-XL-XLC-YX','road-968959560','road-972792490',1]
+  ];
+  const cases=[];
+  for(const [district,store,old,count] of sources){
+    const {routes,doors}=artifact.district(district).shopping;
+    if(routes.some(r=>r[3]===old)&&artifact.manifest.summary.streets.shoppingDoors<=53043)
+      return t.skip('legacy directory before lodging reclassification');
+    const matches=routes.flatMap(([lineId,entryId,exitId,target],i)=>target===store?
+      [{lineId,entryId,exitId,store,old,initialDoor:doors.find(row=>row[1]===i)[0]}]:[]);
+    assert.equal(matches.length,count);
+    cases.push(...matches);
+  }
+  assert.equal(new Set(cases.map(c=>c.lineId)).size,6);
+  for(const c of cases)await t.test(c.lineId,async t=>{
+    const game=await memoryGame(c),{api,view,initial,at}=game;
+    const load=installLocalGame(t,game),session=await load();
+    const hint=shoppingFrom(session.world.area(),initial.point);
+    assert.equal(hint.from,c.initialDoor);
+    assert.equal(hint.destination,c.store);
+    assert.equal((await view.locate(c.old)).spec.type,'lodging');
+    const plan=await session.directions(hint.destination);
+    assert.ok(isRetailStore(plan.to.spec));
+    assert.equal(plan.route.entry.lineId,c.lineId);
+    assert.equal(plan.route.entry.exitId,c.entryId);
+    const ride=plan.route.legs.find(leg=>leg.kind==='ride');
+    assert.equal(ride.to,c.exitId);
+    await session.bookmark(c.store);
+    assert.deepEqual((await api('pose')).pose.point,initial.point);
+    await followShoppingPath(session,game,firstLeg(plan).points);
+    assert(await session.transition('metro',plan.route.entry));
+    const sync=async ms=>{at(ms);assert(await session.metro().sync())};
+    const act=async id=>assert(await session.transition('ride',{id}),id);
+    await sync((await api('metro')).pose.proof.readyMs);
+    if(session.metro().pose().toId!==ride.to)await act('choose:'+ride.to);
+    await act('wait');
+    const wait=await api('metro');
+    await sync(Math.max(wait.clock.motionMs,wait.pose.openMs));
+    await act('board');
+    const trip=(await api('metro')).pose.trip;
+    assert.equal(trip.runId,wait.pose.runId);
+    await sync(trip.arriveMs+400);
+    await act('alight');
+    assert.equal(session.metro().pose().stationId,c.exitId);
+    await act('exit');
+    await sync((await api('metro')).pose.proof.readyMs);
+    assert(await session.transition('landing'),session.fault());
+    assert.equal((await api('pose')).guide,c.store);
+    const last=await session.directions(c.store,{transit:false});
+    assert.equal(last.route.mode,'walk');
+    await followShoppingPath(session,game,firstLeg(last).points);
+    assert.deepEqual(session.street(),plan.to.point);
+    assert(await session.transition('enter',{door:c.store}));
+    assert.equal(session.lot().id,c.store);
+    const floor=session.floor(),sales=floor.pose().plan.rooms.find(r=>r.kind==='sales');
+    assert.ok(sales);
+    await followShoppingPath(session,game,floor.planTo(...sales.point));
+    const result=await session.confirm();
+    assert.equal(result.pose.door,c.store);
+    assert.deepEqual(result.pose.point,sales.point);
   });
 });
