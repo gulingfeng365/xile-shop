@@ -4,6 +4,7 @@ import {test} from 'node:test';
 import {appendFileSync,existsSync,mkdtempSync,readFileSync,rmSync,statSync,writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
+import {isDeepStrictEqual} from 'node:util';
 import {mapFormat,newBuildingId,parkingSpaces} from '../../../site/city2d-map-contract.js';
 import {createMapUpdates} from '../../../site/city2d-map-updates.js';
 import {createRevisionCompatibility} from '../../../site/city2d-rebuild-compat.js';
@@ -240,14 +241,22 @@ test('real metro frontage blocks the entire batch, other lots retain audited acc
   const parent=readArtifact(root,expected),output=join(temp,'child');
   const districtWithMetro='YD-YL-05-D02';
   const old=parent.district(districtWithMetro);
-  const station=[...openDistrict(old).blocks()].find(b=>b.stations?.length);
+  const blocks=[...openDistrict(old).blocks()];
+  const station=blocks.find(b=>b.stations?.length);
   assert(station && station.lots.length>1);
   const other=station.lots.find(l=>l.id!==station.stations[0].plotId);
   assert.throws(()=>revise({root,expected,output,edits:[turn,{
     district:districtWithMetro,id:other.id,facing:other.facing==='N'?'W':'N'
   }]}),/transit rebuild/);
   assert(!existsSync(output));
-  const store={district:districtWithMetro,id:'xlb-yd-yl-05-dispersed-0002-1',spec:taller};
+  // Some former ordinary shops have gained station entrances. Use an
+  // actual non-station block for the positive case on both survey and
+  // operating snapshots, while retaining the rejection above.
+  const ordinary=blocks.filter(b=>!b.stations?.length&&!b.passages?.length&&
+    !b.lots.some(l=>l.source?.terminalMode||l.spec.capacity?.unit==='waiting-seats'))
+    .flatMap(b=>b.lots).find(l=>isDeepStrictEqual(l.spec,shop));
+  assert(ordinary);
+  const store={district:districtWithMetro,id:ordinary.id,spec:taller};
   const result=revise({root,expected,output,edits:[turn,store]});
   const child=readArtifact(output,result.pin);
   assert.deepEqual(result.dirty,[district,districtWithMetro]);
