@@ -1,5 +1,6 @@
 // Private host adapter. Only a separately verified storage-closure reader may
 // supply the immutable opening bytes; never mount a public/financial endpoint.
+import {encodeDescriptor} from './current-phase-plan-cache.mjs';
 import {fingerprint,buildPhasePlan,phaseNames} from './current-phase-owner.mjs';
 const enc=new TextEncoder(),dec=new TextDecoder('utf-8',{fatal:true});
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
@@ -43,6 +44,7 @@ export async function verifyCurrentOpening({manifest,entry,row,sourceBytes,compr
  // No fabricated transactions: all five original columns survive unchanged.
  // The continuation changes only activity phase, which is separate from actual life/financial owner.
  return {verified:true,openingSha:entry.sha,phase,openingColumns:raw,header:h,
+  descriptor(first,count){return encodeDescriptor({d,book,roster,row,entry,header:h,phase,first,count})},
   range(first,count){return {verified:true,openingSha:entry.sha,phase:phase.subarray(first,first+count),plan:buildPhasePlan({d,book,...roster,epoch,openingWorldMs,first,count})}}};
 }
 

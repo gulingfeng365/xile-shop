@@ -25,14 +25,15 @@ export default {async fetch(req,env){
  const u=new URL(req.url),scenario=u.searchParams.get('s'),a=pin.anchor,enabled=()=>scenario!=='disabled';
  const worldClock={fetch:async()=>Response.json({protocol:'world63-dual-phase-v1',worldMs:a[3]+7200000,motionMs:123456,revision:4,rate:scenario==='paused'?0:1.5,paused:scenario==='paused',calendar:{revision:'different-display-year',displayInstantMs:scenario==='calendar-relabel'?1890000000000:820000000000,localIso:'not-used'}})};
  try{const readModelClock=createCurrentModelClock({worldClock,enabled},currentModelClockAuthority);
- const h=await createSealedCurrentPhaseHost({input:env.INPUT,opening:env.OPENING,archive:env.OUT,enabled,readModelClock,roster},currentPhaseHostAuthority);
+ let sourceReads=0,openingReads=0;const input={get(k){sourceReads++;return env.INPUT.get(k)}},opening={get(k){openingReads++;return env.OPENING.get(k)}};
+ const h=await createSealedCurrentPhaseHost({input,opening,archive:env.OUT,enabled,readModelClock,roster,planCache:true},currentPhaseHostAuthority);
  const args=await req.json(),op=u.searchParams.get('op');if(op==='runtime'){
  const env2={WORLD63_NATIONAL_LIFE_INPUTS:env.INPUT,XILE_CURRENT_LIFE_R2:env.OPENING,XILE_CURRENT_PHASE_R2:env.OUT,WORLD_CLOCK:worldClock,WORLD63_CURRENT_PHASE_MODE:'owner-approved-current-activity-v3',WORLD63_CURRENT_PHASE_MANIFEST_HASH:pin.manifestHash,WORLD63_CURRENT_PHASE_CLOSURE_HASH:pin.closureHash,WORLD63_CURRENT_PHASE_SOURCE_ROOT:pin.sourceRoot,WORLD63_CURRENT_PHASE_EXPIRES_REAL_MS:scenario==='expired'?'1700000000000':'1999999999999'};
  const rt=await createCurrentPhaseRuntime(env2,currentPhaseRuntimeAuthority);return Response.json(await rt.inspectBatch(args));
- }return Response.json(await (op==='continue'?h.continueBatch(args):op==='inspect'?h.inspectBatch(args):h.advanceBatch(args)))}catch(e){return Response.json({error:e.message},{status:422})}
+ }const result=await (op==='continue'?h.continueBatch(args):op==='inspect'?h.inspectBatch(args):h.advanceBatch(args));return Response.json({...result,sourceReads,openingReads})}catch(e){return Response.json({error:e.message},{status:422})}
 }};
 `;
-const files=['current-phase-owner.mjs','current-phase-opening-adapter.mjs','current-phase-host.mjs','current-phase-clock.mjs','current-phase-seal.mjs','current-phase-runtime.mjs'];
+const files=['current-phase-owner.mjs','current-phase-opening-adapter.mjs','current-phase-host.mjs','current-phase-clock.mjs','current-phase-seal.mjs','current-phase-runtime.mjs','current-phase-plan-cache.mjs'];
 const mods=[['worker.mjs',wrapper],['original.mjs',original],...await Promise.all(files.map(async n=>[n,(await readFile(join(import.meta.dirname,n),'utf8')).replace(/\.\.\/offline-district-cycle\/national-(roster|careers|worksites)\.mjs/g,'./original.mjs')]))];
 const mf=new Miniflare({host:'127.0.0.1',port:0,telemetry:{enabled:false},compatibilityDate:'2025-04-01',modulesRoot:import.meta.dirname,modules:mods.map(([name,contents])=>({type:'ESModule',path:join(import.meta.dirname,name),contents})),r2Buckets:['INPUT','OPENING','OUT']});
 try{
@@ -45,8 +46,8 @@ try{
  const t=m.anchor[3],d=cat.rows[0].district;
  const req=(first,expectedSequence,through)=>({first,expectedSequence,through});
  const a=await run(d,[req(0,0,t+3600000),req(16384,0,t+3600000)]);
- assert.equal(a[0],200,JSON.stringify(a));assert.equal(a[1].results.length,2);assert.equal(a[1].results.filter(x=>x.ok).length,2);
- const b=await run(d,[req(0,1,t+7200000)],'calendar-relabel');assert.equal(b[0],200,JSON.stringify(b));assert.equal(b[1].results[0].sequence,2);
+ assert.equal(a[0],200,JSON.stringify(a));assert.equal(a[1].results.length,2);assert.equal(a[1].results.filter(x=>x.ok).length,2);assert.equal(a[1].sourceReads,2);assert.equal(a[1].openingReads,3);
+ const b=await run(d,[req(0,1,t+7200000)],'calendar-relabel');assert.equal(b[0],200,JSON.stringify(b));assert.equal(b[1].results[0].sequence,2);assert.equal(b[1].sourceReads,1);assert.equal(b[1].openingReads,2);
  const paused=await run(d,[req(0,2,t+7300000)],'paused');assert.equal(paused[0],422);
  const denied=await run(d,[req(0,2,t+7200000)],'disabled');assert.equal(denied[0],422);
  const tooMany=await run(d,[0,1,2,3,4].map(i=>req(i*16384,0,t+3600000)));assert.equal(tooMany[0],422);
@@ -56,7 +57,7 @@ try{
  const inspect=await auto('inspect',{district:d,first:0,limit:2});assert.equal(inspect[0],200,JSON.stringify(inspect));assert.ok(inspect[1].results.every(x=>x.sequence===2&&x.through===t+7200000));
  const runtime=await auto('runtime',{district:d,first:0,limit:1});assert.equal(runtime[0],200,JSON.stringify(runtime));assert.equal(runtime[1].results[0].sequence,2);
  const expired=await mf.dispatchFetch('https://test.invalid/?op=runtime&s=expired',{method:'POST',body:JSON.stringify({district:d,first:0,limit:1})});assert.equal(expired.status,422);
- const output=(await out.list()).objects;assert.equal(output.filter(x=>x.key.endsWith('/head.json')).length,3);
- console.log('Exact original 296 district/297 part sealed metadata verified in isolation; first + split largest genuine model opening Workerd R2; calendar changed independently, paused/disabled/oversized blocked; no formal ledger or economic cursor; output heads 3.');
+ const output=(await out.list()).objects;assert.equal(output.filter(x=>x.key.endsWith('/head.json')&&!x.key.includes('plan-cache-v1')).length,3);assert.equal(output.filter(x=>x.key.includes('plan-cache-v1')&&x.key.endsWith('/head.json')).length,3);
+ console.log('Exact original 296 district/297 part sealed metadata verified in isolation; first + split largest genuine model opening Workerd R2; calendar changed independently, paused/disabled/oversized blocked; no formal ledger or economic cursor; output heads 3. Warm cache avoided re-reading entire district source and opening; only pinned metadata reads remain.');
 }finally{await mf.dispose()}
 

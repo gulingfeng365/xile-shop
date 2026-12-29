@@ -1,5 +1,6 @@
 // Candidate private model host, dormant unless exact storage seal + scope.
 import {fingerprint,currentPhaseAuthority,createCurrentPhaseOwner} from './current-phase-owner.mjs';
+import {createCurrentPhasePlanCache} from './current-phase-plan-cache.mjs';
 import {createCurrentPhaseSealer} from './current-phase-seal.mjs';
 import {verifyCurrentOpening} from './current-phase-opening-adapter.mjs';
 export const currentPhaseHostAuthority=Symbol('private current-model host');
@@ -13,7 +14,7 @@ const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 const parse=b=>JSON.parse(dec.decode(b));
 const digest=x=>fingerprint(enc.encode(JSON.stringify(x)));
 async function read(bucket,key,max,wanted){const r=await bucket.get(key);check(r&&N(r.size)&&r.size>0&&r.size<=max&&(wanted===undefined||wanted===r.size),'R2 source missing or bound');const b=new Uint8Array(await r.arrayBuffer());check(b.length===r.size,'R2 source truncated');return b}
-export async function createSealedCurrentPhaseHost({input,opening,archive,enabled,readModelClock,roster},authority){
+export async function createSealedCurrentPhaseHost({input,opening,archive,enabled,readModelClock,roster,planCache=false},authority){
  check(authority===currentPhaseHostAuthority&&input!==opening&&input!==archive&&opening!==archive&&enabled?.()===true&&typeof readModelClock==='function','host authorization');
  const [manifestBytes,closureBytes,catalogueBytes]=await Promise.all([read(opening,pin.prefix+'manifest.json',100000),read(opening,pin.prefix+'storage-closure.json',200000),read(input,'national-life-inputs/'+pin.sourceRoot+'/catalogue.json',524288)]);
  const manifest=parse(manifestBytes),closure=parse(closureBytes),catalogue=parse(catalogueBytes);
@@ -31,9 +32,10 @@ export async function createSealedCurrentPhaseHost({input,opening,archive,enable
  check(physical.size===297&&population===25000000&&households===13227834&&manifest.totals.population===population&&manifest.totals.households===households,'national conserved');
  // One private request may load only one district. The verified complete opening
  // is cached only for the lifetime of this host; never across untrusted requests.
- let cached=null,active=false;
+ let cached=null,active=false;const cache=planCache?createCurrentPhasePlanCache({archive,manifestHash,enabled,roster,epoch:pin.anchor[1],openingWorldMs:pin.anchor[3]}):null;
  async function loadVerifiedOpening(row,{first,count}){
   const x=rows.get(row.district);check(x&&x.e.sha===row.sha&&enabled(),'district scope');
+  if(cache){const hit=await cache.get({row:x.r,entry:x.e,first,count});if(hit)return hit}
   if(cached?.district!==row.district){
    const compressed=new Uint8Array(x.e.bytes);let n=0;
    for(const f of x.c.parts){const b=await read(opening,f.key,4194304,f.bytes);check(await fingerprint(b)===f.sha,'physical checksum');compressed.set(b,n);n+=b.length}
@@ -41,6 +43,7 @@ export async function createSealedCurrentPhaseHost({input,opening,archive,enable
    const v=await verifyCurrentOpening({manifest,entry:x.e,row:x.r,sourceBytes,compressed,roster,epoch:pin.anchor[1],openingWorldMs:pin.anchor[3]});
    cached={district:row.district,v};
   }
+  if(cache){const d=cached.v.descriptor(first,count);return (await cache.put({row:x.r,entry:x.e,first,count,descriptor:d})).verified}
   return cached.v.range(first,count);
  }
  const engine=createCurrentPhaseOwner({archive,manifestHash,epochId:pin.anchor[0],epoch:pin.anchor[1],openingWorldMs:pin.anchor[3],districts:[...rows.values()].map(({r,e})=>({district:r.district,population:r.population,sha:e.sha})),loadVerifiedOpening,enabled,readModelClock},currentPhaseAuthority);
@@ -52,7 +55,7 @@ export async function createSealedCurrentPhaseHost({input,opening,archive,enable
    if(clock?.ok!==true||clock.paused!==false)return {district,nextFirst:first,results,stop:'clock-inactive',modelOnly:true,formalWrites:0};
    const observed=clock.epochAt+clock.elapsedWorldMs;check(target===undefined||(N(target)&&target<=observed&&target>pin.anchor[3]),'unverified model target');const throughMax=target??observed;
    for(let i=0;i<limit&&next<rows.get(district).r.population;i++,next+=16384){
-    const h=await engine.inspect({district,first:next}),through=Math.min(h.through+3600000,throughMax);
+    const h=await engine.inspect({district,first:next}),through=Math.min(h.through+14400000,throughMax);
     if(through<=h.through){results.push({first:next,sequence:h.sequence,through:h.through,atClock:true});continue}
     const x=await engine.advance({district,first:next,expectedSequence:h.sequence,through});
     results.push({first:next,...x});if(!x.ok)return {district,nextFirst:next,results,stop:'unconfirmed',modelOnly:true,formalWrites:0};
