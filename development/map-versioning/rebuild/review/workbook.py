@@ -61,7 +61,7 @@ def sheet(name, note, headings, widths, rows, *, decimal=(), exact=(), sums=(), 
     ws.set_paper(8)
     ws.fit_to_pages(1, 0)
     ws.repeat_rows(0, 3)
-    ws.set_footer("&L原耽国 · 候选版　" + name + "&R&P / &N")
+    ws.set_footer("&L原耽国 · 全国版　" + name + "&R&P / &N")
     for col, width in enumerate(widths):
         ws.set_column(col, col, width)
     for r, h in enumerate([34, 28, 25, 34]):
@@ -69,7 +69,7 @@ def sheet(name, note, headings, widths, rows, *, decimal=(), exact=(), sums=(), 
     ws.set_default_row(21)
     ws.write_url(0, 0, "internal:全国总览!A1", home_link, "返回总览")
     last = len(headings) - 1
-    ws.merge_range(0, 1, 0, last, name + "     /     全国候选版     ·     " + format(len(rows), ",") + " 行", title)
+    ws.merge_range(0, 1, 0, last, name + "     /     全国分区表     ·     " + format(len(rows), ",") + " 行", title)
     ws.merge_range(1, 0, 1, last, note, subtitle)
     ws.write(2, 0, "筛选小计", total_text)
     numeric = [precise if j in exact else area if j in decimal else integer for j in range(last + 1)]
@@ -237,7 +237,7 @@ ws.set_column(0, 7, 17)
 ws.set_row(0, 43)
 ws.merge_range("A1:H1", "原耽国   /   全国地图     ·     分区与地铁", title)
 ws.set_row(1, 30)
-ws.merge_range("A2:H2", "候选版 · 未上线　　　 12 州   /   63 市   /   296 区　　　 24 游戏单位 = 1 米　　　 " + pin["revision"], subtitle)
+ws.merge_range("A2:H2", "全国版 · 离线查阅　　　 12 州   /   63 市   /   296 区　　　 24 游戏单位 = 1 米　　　 " + pin["revision"], subtitle)
 for col, (label, value) in enumerate([
         ("住宅需求  /  户", sum(r[5] for r in population)), ("住房供给  /  套", sum(r[6] for r in population)),
         ("全部建筑  /  栋", totals["buildings"]), ("地铁线路  /  条", totals["lines"]),
