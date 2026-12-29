@@ -42,7 +42,7 @@ export function checkedBusGroup(data,row){
     'input registration');
   return group;
 }
-async function reviewOne(row,input,spec,options){
+async function reviewOne(row,input,spec,options,extended=false){
   const {groundAt,original}=options;
   if(row.status==='verified'){
     check(row.name==='r-'+row.id+'.json','input key');
@@ -60,12 +60,26 @@ async function reviewOne(row,input,spec,options){
     if(row.status!=='clearance')return {unavailable:row.status,detail:row.detail};
   }
   if(!spec)return {group:await silverGroup(original,groundAt),unavailable:'clearance'};
-  return rerouteRegionalGroup(spec,options,{measureRetime:true});
+  return rerouteRegionalGroup(spec,options,{measureRetime:true,extended});
 }
 
-export async function reviewBusMap(input,output,first=0,end=1809){
+// Revisit only groups whose previous pass could not resolve a physical
+// obstruction. The previous pass, input and output are distinct trees.
+// No working or rescheduled group is eligible to be overwritten.
+export function unresolvedBus(row){
+  return !!row&&row.review===busReview&&row.status==='clearance'&&!row.proposal&&
+    !row.digest&&!row.name&&!row.adjustment&&!row.retryOf;
+}
+export function checkedRelief(prior,row){
+  check(unresolvedBus(prior)&&row?.retryOf===sha(raw(prior))&&
+    ['id','key','source','legs','before','review'].every(k=>prior[k]===row[k])&&
+    !row.adjustment&&['clearance','verified','berth','district','owner','geometry'].includes(row.status),
+    'ineligible relief '+prior?.id);
+  return row;
+}
+export async function reviewBusMap(input,output,first=0,end=1809,{retry}={}){
   const root=resolve(output),dir=join(root,busRoot),info=join(root,'survey'),retime=join(root,'retime');
-  check(resolve(input)!==root&&Number.isSafeInteger(first)&&Number.isSafeInteger(end)&&
+  check((!retry||![root,resolve(input)].includes(resolve(retry)))&&resolve(input)!==root&&Number.isSafeInteger(first)&&Number.isSafeInteger(end)&&
     first>=0&&first<end&&end<=1809,'expected different input/output directories and [first,end) indices');
   for(const path of [dir,info,retime])mkdirSync(path,{recursive:true});
   const fixture=await linksFixture(),options={...fixture,groundAt:linkGround(fixture)};
@@ -77,19 +91,26 @@ export async function reviewBusMap(input,output,first=0,end=1809){
     const id=String(i).padStart(4,'0'),meta=id+'.json',name='r-'+meta,t=Date.now();
     const q=JSON.parse(readFileSync(join(input,'survey',meta))),spec=specs[i];
     check(q.id===id&&q.key===(spec?.key??'silver-bus:01')&&q.source===source,'original reference '+id);
+    const before=sha(raw(q));
+    const failed=retry&&JSON.parse(readFileSync(join(retry,'survey',meta)));
+    if(retry){
+      check(failed?.before===before&&failed.id===id&&failed.key===q.key&&failed.source===source&&
+        failed.review===busReview&&failed.legs===q.legs&&!failed.retryOf&&failed.status!=='error','retry input '+id);
+      if(!unresolvedBus(failed))continue;
+    }
     const held=join(info,meta),path=join(dir,name),prior=existsSync(held)&&JSON.parse(readFileSync(held));
     let result=prior;
-    const before=sha(raw(q));
+    const retryOf=retry?sha(raw(failed)):undefined;
     if(prior){
-      check(prior.before===before&&prior.review===busReview&&prior.source===source&&prior.key===q.key,
+      check(prior.retryOf===retryOf&&prior.before===before&&prior.review===busReview&&prior.source===source&&prior.key===q.key,
         'different prior result '+id);
       if(prior.digest)check(prior.digest===sha(readFileSync(path)),'prior geometry '+id);
       if(prior.proposal)check(prior.proposal.digest===sha(readFileSync(join(retime,meta))),'prior proposal '+id);
     }
     if(!prior||prior.status==='error'){
-      result={id,key:q.key,source,legs:q.legs,before,review:busReview};
+      result={id,key:q.key,source,legs:q.legs,before,review:busReview,...(retry?{retryOf}:{})};
       try{
-        const {group,unavailable,detail,changes,candidate}=await reviewOne(q,input,spec,options);
+        const {group,unavailable,detail,changes,candidate}=await reviewOne(q,input,spec,options,!!retry);
         if(group){
           const {ref,data}=encodeBusGroup(group);
           write(path,data);
@@ -123,9 +144,10 @@ export async function reviewBusMap(input,output,first=0,end=1809){
   return summary;
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
-  const [input,output,first='0',end='1809']=process.argv.slice(2);
-  if(!input||!output)throw Error('expected separate survey and review directories');
-  const summary=await reviewBusMap(input,output,Number(first),Number(end));
+  const [input,output,first='0',end='1809',flag,retry,...extra]=process.argv.slice(2);
+  check(input&&output&&!extra.length&&(!flag&&!retry||flag==='--retry'&&retry),
+    'usage: bus-review.mjs RAW OUTPUT [first] [end] [--retry REVIEWED]');
+  const summary=await reviewBusMap(input,output,Number(first),Number(end),{retry});
   console.log(JSON.stringify({summary}));
   if(summary.error)process.exitCode=1;
 }

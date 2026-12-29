@@ -79,13 +79,27 @@ function bendRows(x,y,enter,exit,r){
     return [k,x,y,Math.atan2(q[1]-p[1],q[0]-p[0])];
   });
 }
-function grid(spec,grounds,original){
+function grid(spec,grounds,original,extended=false){
   const b=boundsFor(spec),edges=new Map(),bends=new Map();
   const inside=(i,j)=>i*840>=b.west&&(i+1)*840<=b.east&&streetTop(j)>=b.north&&streetTop(j+1)<=b.south;
   const possible=(x,y,a)=>{
     const tile=original.at(x,y);
     return tile&&onRoad(tile,x,y)&&clearDriveHull(original,model,x,y,a);
   };
+  // The original lane centre migrates continuously on bent retained
+  // streets. An upright bus at the midpoint can fit while the real body
+  // clips a lamp or a wall approaching a seam at its actual heading.
+  function curveOpen(i,j,v){
+    const u=streetY(j),w=streetY(v),d=Math.sign(w-u),left=i*840;
+    const tile=y=>original.at(left+420,y);
+    if(!tile(u)?.place?.bend&&!tile(w)?.place?.bend)return true;
+    const x=y=>{const t=tile(y);return t?left+roadCenter(t,y-t.y)-d*lane:NaN};
+    for(let s=124;s<=Math.abs(w-u)-124;s+=8){
+      const y=u+d*s,a=x(y-4*d),b=x(y+4*d),m=x(y);
+      if(![a,b,m].every(Number.isFinite)||!possible(m,y,Math.atan2(8*d,b-a)))return false;
+    }
+    return true;
+  }
   function radius(i,j,d,e){
     if(d===e)return 0;
     const key=coord(i,j)*16+d*4+e;
@@ -93,7 +107,7 @@ function grid(spec,grounds,original){
     const y=streetY(j),tile=original.at(streetX(i),y);
     if(!tile)return null;
     const x=i*840+roadCenter(tile,y-tile.y);
-    for(const r of [75,100,120,150,180]){
+    for(const r of (extended?[75,100,120,150,180,80,85,90,95,110,130,140,160,170]:[75,100,120,150,180])){
       const rows=bendRows(x,y,dirs[d],dirs[e],r);
       if(busObstruction(rows,grounds))continue;
       if(!rows.every(([,x,y,a])=>possible(x,y,a)))continue;
@@ -116,26 +130,31 @@ function grid(spec,grounds,original){
       const tile=original.at(x,y);
       const X=axis&&tile?i*840+roadCenter(tile,y-tile.y)-sign*lane:x;
       const Y=axis?y:y+sign*lane;
-      edges.set(key,!erased&&possible(X,Y,Math.atan2(v-j,u-i)));
+      edges.set(key,!erased&&possible(X,Y,Math.atan2(v-j,u-i))&&(!axis||!extended||curveOpen(i,j,v)));
     }
     return edges.get(key);
   }
   return {inside,open,radius};
 }
-function candidates(route,k,grid,limit){
+function candidates(route,k,grid,limit,extended=false){
   const a=route.stations[k],b=route.stations[1-k],old=route.legs[k];
-  if(a.d!==-1||b.d!==-1||a.court||b.court||a.pullIn||b.pullIn)return [];
+  // A court needs the full 285-unit throat and a pull-in needs 365.
+  // In extended mode the original physicalBusWork compiler sweeps both,
+  // including the tangent at the exact original accessible door.
+  if(a.d!==-1||b.d!==-1||!extended&&(a.court||b.court||a.pullIn||b.pullIn))return [];
   const start=column(a.x),first=start-1,j=streetRow(a.y),u=column(b.x),v=streetRow(b.y);
   const last=u+1,prior=routeTurns(old,{corridor:true,turns:[[],[]]},k);
   if(!grid.inside(first,j)||!grid.inside(last,v)||!grid.open(start,j,first,j)||
     !grid.open(last,v,u,v))return [];
   const initial=a.x-streetX(first),final=streetX(last)-b.x;
-  const pending=[{i:first,j,d:west,travel:initial,turns:[],seen:[coord(first,j)],rank:0}];
+  const state=(i,j,d)=>extended?coord(i,j)*4+d:coord(i,j);
+  const pending=[{i:first,j,d:west,travel:initial,turns:[],seen:[state(first,j,west)],rank:0}];
   const scores=new Map(),out=[];
   let count=0;
   // The envelope contains a handful of blocks. Bound the search and try
-  // several incoming streets per heading, but never a U-turn or a repeated
-  // junction. A missed candidate leaves the group closed.
+  // several incoming streets per heading. A legal one-way detour can
+  // traverse a junction twice in different directions. A U-turn or a
+  // repeated heading at the same junction is never needed.
   while(pending.length&&count++<4096&&out.length<limit){
     pending.sort((p,q)=>q.rank-p.rank||q.turns.length-p.turns.length);
     const p=pending.pop(),{i,j:y,d,turns,travel}=p;
@@ -151,7 +170,7 @@ function candidates(route,k,grid,limit){
       continue;
     }
     for(const e of [d,(d+1)%4,(d+3)%4]){
-      const x=i+dirs[e][0],z=y+dirs[e][1],id=coord(x,z);
+      const x=i+dirs[e][0],z=y+dirs[e][1],id=state(x,z,e);
       if(!grid.open(i,y,x,z)||p.seen.includes(id))continue;
       const radius=grid.radius(i,y,d,e);
       if(radius===null)continue;
@@ -184,11 +203,11 @@ export function preserveBusWindow(leg,ms){
   const poses=leg.poses.map((p,i)=>({...p,travel:i===leg.poses.length-1?ms:p.travel*duration}));
   return {...leg,travel:ms,poses};
 }
-function adjustRoute(source,old,env,{grid,grounds,work,original,limit,measureRetime,trace}){
+function adjustRoute(source,old,env,{grid,grounds,work,original,limit,measureRetime,trace,extended}){
   const blocked=old.legs.map(l=>busObstruction(compactBusRows(l.poses),grounds));
   if(!blocked.some(Boolean))return {route:old};
   if(!source.corridor||!source.surveyedEnvelope)return {reason:'unreserved',blocked};
-  const paths=old.legs.map((l,k)=>blocked[k]?candidates(old,k,grid,limit):
+  const paths=old.legs.map((l,k)=>blocked[k]?candidates(old,k,grid,limit,extended):
     [{turns:routeTurns(l,source,k),cost:l.travel*maxPace}]);
   if(paths.some(p=>!p.length))return {reason:'no-road',blocked};
   const pairs=paths[0].flatMap(a=>paths[1].map(b=>[a,b]));
@@ -223,7 +242,7 @@ function adjustRoute(source,old,env,{grid,grounds,work,original,limit,measureRet
   }
   return fallback??{reason:'no-clear-route',blocked};
 }
-export async function rerouteRegionalGroup(spec,options,{measureRetime=false,limit=6,trace}={}){
+export async function rerouteRegionalGroup(spec,options,{measureRetime=false,limit=6,trace,extended=false}={}){
   const {original,groundAt}=options;
   const initial=dispatchRegionalGroup(spec,original);
   if(initial.unavailable)return initial;
@@ -231,11 +250,13 @@ export async function rerouteRegionalGroup(spec,options,{measureRetime=false,lim
   if(!grounds)return {unavailable:'district',detail:[spec.key]};
   const {routes,work}=initial;
   const context={original,grounds,work,grid:grid(spec,grounds,original),limit,measureRetime,trace};
+  const further=extended?{...context,grid:grid(spec,grounds,original,true),limit:Math.max(12,limit),extended:true}:null;
   const replayed=new Map(),changes=[];
   const sources=spec.runs??[spec];
   let changedClock=false;
   for(const [i,r] of routes.entries()){
-    const result=adjustRoute(sources[i],r,boundsFor(spec),context);
+    let result=adjustRoute(sources[i],r,boundsFor(spec),context);
+    if(further&&!result.route&&result.reason!=='retime')result=adjustRoute(sources[i],r,boundsFor(spec),further);
     if(!result.route)return {unavailable:'clearance',detail:[r.key,result.reason,result.blocked?.find(Boolean)]};
     if(result.reason==='retime')changedClock=true;
     changes.push(...result.changes??[]);

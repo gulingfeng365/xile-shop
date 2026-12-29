@@ -7,7 +7,7 @@ import {pathToFileURL} from 'node:url';
 import {createHash} from 'node:crypto';
 import {busDwellMs} from '../../../../site/city2d-rebuild-link-bus.js';
 import {busRoot} from './bus-reader.mjs';
-import {checkedBusGroup,encodeBusGroup} from './bus-review.mjs';
+import {checkedBusGroup,encodeBusGroup,unresolvedBus,checkedRelief} from './bus-review.mjs';
 import {busReview,sealBusRows} from './bus-seal.mjs';
 import {releasedRegionalGroups,auditBusMotion} from './bus-survey.mjs';
 
@@ -93,21 +93,26 @@ export function cityBusEvidence(manifest){
   });
 }
 
-export function packageBusDirectory(input,output,{admit=false}={}){
+export function packageBusDirectory(input,output,{admit=false,relief}={}){
   const root=resolve(input),out=resolve(output);
-  check(root!==out&&(!existsSync(out)||!readdirSync(out).length),'use an empty, separate output directory');
-  const read=key=>readFileSync(join(root,key)),write=(key,data)=>writeFileSync(join(out,key),data,{flag:'wx'});
+  check((!relief||![root,out].includes(resolve(relief)))&&root!==out&&(!existsSync(out)||!readdirSync(out).length),'use an empty, separate output directory');
+  const write=(key,data)=>writeFileSync(join(out,key),data,{flag:'wx'});
   const pin=JSON.parse(readFileSync(new URL('../rail-map/pin.json',import.meta.url)));
   const specs=[null,...releasedRegionalGroups()];
   check(specs.length===1809,'expected the whole national directory');
   const keys=specs.map(s=>s&&(s.runs??[s]).map(r=>r.key));
   const source=sha(raw({pin,keys}));
-  const rows=[],adjustments=[],declined=[],unavailable=[],sameClock=[];
+  const rows=[],adjustments=[],declined=[],unavailable=[],sameClock=[],retried=[];
   mkdirSync(join(out,busRoot),{recursive:true});
   mkdirSync(join(out,'survey'),{recursive:true});
   for(const [i,spec] of specs.entries()){
     const id=String(i).padStart(4,'0'),key=spec?.key??'silver-bus:01',services=keys[i]??[key];
-    const path='survey/'+id+'.json',q=JSON.parse(read(path));
+    const path='survey/'+id+'.json',base=JSON.parse(readFileSync(join(root,path)));
+    check(!base.retryOf,'relief cannot be the primary input '+id);
+    const useRelief=relief&&unresolvedBus(base);
+    const read=k=>readFileSync(join(useRelief?relief:root,k));
+    const q=useRelief?checkedRelief(base,JSON.parse(read(path))):base;
+    if(useRelief)retried.push({id,status:q.proposal?'retime':q.status,reason:base.detail?.[1],retryOf:q.retryOf});
     check(q.id===id&&q.source===source&&q.review===busReview&&q.legs===services.length&&q.key===key&&
       !q.adjustment&&q.status!=='error','unverified source '+id);
     let result=q;
@@ -137,17 +142,20 @@ export function packageBusDirectory(input,output,{admit=false}={}){
   const largest=Math.max(anchor.bytes,...cities.flatMap(c=>c.files.map(f=>f.bytes)));
   const report={anchor,source,stats:manifest.stats,cities,largest,
     bytes:cities.reduce((sum,c)=>sum+c.bytes,anchor.bytes),files:cities.reduce((sum,c)=>sum+c.files.length,1),
-    sameClock,adjustments,declined,unavailable};
+    sameClock,adjustments,declined,unavailable,retried};
   write('links-bus-evidence.json',raw(report));
   write('links-bus-pin.json',raw(anchor));
   return report;
 }
 
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
-  const [input,output,flag,...over]=process.argv.slice(2);
-  check(input&&output&&!over.length&&(!flag||flag==='--include-retimed'),
-    'usage: bus-reschedule.mjs REVIEWED NEW_OUTPUT [--include-retimed]');
-  const r=packageBusDirectory(input,output,{admit:flag==='--include-retimed'});
+  const [input,output,...args]=process.argv.slice(2);
+  const admit=args[0]==='--include-retimed';
+  if(admit)args.shift();
+  const [flag,relief,...over]=args;
+  check(input&&output&&!over.length&&(!flag&&!relief||flag==='--relief'&&relief),
+    'usage: bus-reschedule.mjs REVIEWED NEW_OUTPUT [--include-retimed] [--relief RETRIED]');
+  const r=packageBusDirectory(input,output,{admit,relief});
   const {anchor,stats,largest,bytes,files}=r;
   console.log(JSON.stringify({anchor,stats,largest,bytes,files,
     unchangedDetours:r.sameClock.length,proposed:r.declined.length,unavailable:r.unavailable.length}));

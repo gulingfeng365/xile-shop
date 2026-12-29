@@ -76,3 +76,34 @@ test('a longer verified bypass stays a proposal with the matching bends and the 
     assert.ok(c.offset+c.travel+9000>=arrive-1e-5);
   }
 });
+
+test('a full court detour is checked by the owner and can only replace a failed clearance',async()=>{
+  const {createHash}=await import('node:crypto');
+  const {busReview}=await import('./bus-seal.mjs');
+  const {checkedRelief,unresolvedBus}=await import('./bus-review.mjs');
+  const {measureBusRevision}=await import('./bus-reschedule.mjs');
+  const fixture=await linksFixture(),groundAt=linkGround(fixture),spec=releasedRegionalGroups()[96];
+  const options={...fixture,groundAt};
+  const original=await rerouteRegionalGroup(spec,options,{measureRetime:true});
+  assert.equal(original.unavailable,'clearance');
+  assert.equal(original.candidate,undefined);
+  const base={id:'0097',key:spec.key,legs:(spec.runs??[spec]).length,before:'origin',source:'source',
+    review:busReview,status:'clearance',detail:original.detail};
+  assert.ok(unresolvedBus(base));
+  const retried=await rerouteRegionalGroup(spec,options,{measureRetime:true,extended:true});
+  assert.equal(retried.group,undefined);
+  assert.equal(retried.detail[1],'retime');
+  const {group,changes,previous}=retried.candidate;
+  const {ref,data}=encodeBusGroup(group);
+  const retryOf=createHash('sha256').update(JSON.stringify(base)).digest('hex');
+  const row={...base,retryOf,detail:retried.detail,proposal:{...ref,changes,previous,
+    oldPeriod:previous.at(-1)[4],period:group.period}};
+  assert.equal(checkedRelief(base,row),row);
+  assert.equal(measureBusRevision(spec,row,data).group.period,group.period);
+  for(const patch of [{status:'owner'},{status:'verified'},{proposal:{}},{retryOf},{digest:'registered'}]){
+    assert.equal(unresolvedBus({...base,...patch}),false);
+    assert.throws(()=>checkedRelief({...base,...patch},row),/ineligible/);
+  }
+  for(const patch of [{key:'other'},{id:'0009'},{before:'different'},{retryOf:'bad'},{status:'error'}])
+    assert.throws(()=>checkedRelief(base,{...row,...patch}),/ineligible/);
+});
