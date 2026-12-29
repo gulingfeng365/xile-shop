@@ -128,6 +128,31 @@ function measureFan(part,stats){
   stats.switches+=switches.length+Number(part.inbound);
 }
 
+// Visit one complete departure sequence. Even trains using the same
+// station and track carry different clock offsets and berth assignments.
+function terminalRoster(geometry,parked,line,from,to){
+  const awaiting=new Map(parked.map(b=>[b.vehicleId,b]));
+  let time=line.cycleMs,start;
+  for(let i=0;i<line.vehicles.length;i++){
+    const dep=nextMetroDeparture(line,from,to,time);
+    assert.ok(dep&&awaiting.has(dep.vehicleId),'missing or repeated siding duty '+line.id);
+    const slot=awaiting.get(dep.vehicleId);
+    awaiting.delete(dep.vehicleId);
+    const prev=metroTrainAt(line,dep.dueMs-1,dep.vehicleId);
+    const docked=metroTrainAt(line,dep.dueMs,dep.vehicleId);
+    const entrance=yardMove(geometry,slot.id,0);
+    assert.ok(docked.docked&&docked.atStop===from&&docked.doors===0&&docked.speedKmh===0,
+      'entry requires a stopped and closed train '+slot.id);
+    assert.ok(gap(prev.carCenter,docked.carCenter)<.001&&entrance?.vehicleId===dep.vehicleId&&
+      same(entrance.point,docked.point)&&same(entrance.carCenter,docked.carCenter)&&
+      angleBetween(entrance.angle,docked.angle)<1e-6,'discontinuous terminal approach '+slot.id);
+    start??=docked;
+    time=dep.closeMs+1;
+  }
+  assert.equal(awaiting.size,0,'assigned train does not serve the terminal');
+  return start;
+}
+
 export function verifyYardGeometry(shard,options,{sweep=true}={}){
   const site=yardSite(shard,options),lines=new Map(shard.metro.lines.map(l=>[l.id,l]));
   const services=new Map(shard.metro.lines.map(l=>[l.id,compileMetroLine(l)]));
@@ -147,9 +172,6 @@ export function verifyYardGeometry(shard,options,{sweep=true}={}){
       reserve(part);
       const line=services.get(part.lineId),station=line.stations[part.stationIndex];
       const other=line.stations[part.stationIndex?0:line.stations.length-1];
-      const departure=nextMetroDeparture(line,station.id,other.id,line.cycleMs);
-      const start=metroTrainAt(line,departure.dueMs,departure.vehicleId);
-      assert.equal(start.atStop,station.id);
       assert.ok(site.access(lines.get(part.lineId).stations[part.stationIndex]),'missing public entrance '+station.id);
       assert.deepEqual(part.staff.access,station.access);
       assert.ok(same(part.staff.walk[0],station.platform)&&same(part.staff.access[0],station.point)&&
@@ -162,6 +184,7 @@ export function verifyYardGeometry(shard,options,{sweep=true}={}){
       for(const slot of parked)assert.ok(remaining.delete(slot.vehicleId),'double booking '+slot.id);
       for(const [i,bay] of part.bays.entries())for(const b of part.bays.slice(0,i))
         assert.ok(trainClearance(bay,b),'insufficient clearance between bays');
+      const start=terminalRoster(g,parked,line,station.id,other.id);
       // Only the final lift-to-platform leg shares the train level in
       // stations with an intermediate mezzanine.
       const access=station.access;
