@@ -1,0 +1,21 @@
+{
+  "pin": {
+    "world": "YD",
+    "major": 1,
+    "minor": 0,
+    "frame": "XL-KM-SE-1",
+    "unitsPerMetre": 24,
+    "revision": "xl-map-02-05f56dbbb7a3b6f9ac5af2f9",
+    "manifestDigest": "306a19c71791438119c08d496c866bd3bdf143c1320e52a7f1f57f9b2feeaa27"
+  },
+  "districts": 296,
+  "publicDecks": 296,
+  "culture": 253,
+  "hospital": 43,
+  "rescueReserves": 43,
+  "alignedElevators": 296,
+  "streetAccess": 296,
+  "metroWithin800M": 213,
+  "maxAccessMs": 33042,
+  "maxLevels": 6
+}
