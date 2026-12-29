@@ -40,7 +40,7 @@ function pathLength(path) {
 // acknowledging a completed server metro trip. land is never a client action.
 // Optional migrate(scope,pin) is a private, trusted projection supplied by
 // the original owner. It may restore an untouched scope once, via recover.
-export function createPoseHost({pin,view,initial,clock,access=()=>[],original=null,readPin=()=>view.pin,
+export function createPoseHost({pin,view,initial,clock,access=()=>[],original=null,readPin=()=>view.pin,retained,
   validScope=defaultScope,maxSpeed=speedLimit,canMove=()=>true,migrate,resumeOnly=false}={}) {
   let bound=Object.freeze({...requirePin(pin)}),records=new Map(),grounds=new WeakMap(),transition=null;
   const busy=new Set();
@@ -243,7 +243,7 @@ export function createPoseHost({pin,view,initial,clock,access=()=>[],original=nu
       if(!ground(district).clear(p,p,8))return false;
       const block=district.at(...p);
       const raw=district.metro.lines.find(l=>l.id===line.id)?.stations.find(s=>s.id===station.id);
-      if(!raw||raw.district!==id)return false;
+      if(!raw||raw.district!==id||!equal(raw.transfers,station.transfers))return false;
       if(line.id.startsWith('xlt-')){
         const t=district.metro.terminals?.find(t=>t.line===line.id&&t.id===raw.plotId);
         if(!t)return false;
@@ -278,8 +278,8 @@ export function createPoseHost({pin,view,initial,clock,access=()=>[],original=nu
       checkMap();
       const old=records.get(scope),t=time(true);
       if(!old || old.lot || t.ms<old.pose.motionMs || t.revision<old.revision)return null;
-      const id=view.districtAt(...p),district=id && view.cached(id),block=district?.at(...p);
-      if(!district||receipt&&(receipt.stage!=='outside'||receipt.depthM!==0||
+      const id=view.districtAt(...p),district=id && (retained?.(id)??view.cached(id)),block=district?.at(...p);
+      if(!district||district.district!==id||receipt&&(receipt.stage!=='outside'||receipt.depthM!==0||
          !point(receipt.point)||!same(receipt.point,p)))return null;
       const lines=district.metro?.lines??[];
       let gate=block?.stations?.find(s=>s.district===id && same(s.point,p));
