@@ -87,10 +87,17 @@ export function interiorLayout({spec,plan,level,visibleUnits}) {
   const concealed=(plan.units??[]).filter(u=>!allowed.has(privateKey(u))).map(u=>u.rect);
   if(spec.type==='detached'&&!rooms.length&&!concealed.length)
     concealed.push([8,8,spec.frontage-16,spec.depth-16]);
+  // A running visit seals each hidden unit and its threshold for collision.
+  // Draw the privacy panel and closed door once, without any internal walls.
+  const locked=plan.locked??[];
+  const masks=new Set(locked.flatMap(q=>[q.rect,q.door.rect]));
+  const walls=locked.length?plan.walls.filter(w=>!masks.has(w)):plan.walls;
+  const doors=openings(plan,spec,level,allowed);
+  for(const q of locked){concealed.push(q.rect);doors.push(q.door)}
   const [accent,light,base]=palette[spec.use]??palette.civic;
   return {width:spec.frontage,depth:spec.depth,level,entry:plan.entry,core:plan.core,
-    auxCore:plan.auxCore,walls:plan.walls,fixtures,rooms,concealed,accent,light,base,
-    windows:windows(spec,rooms),doors:openings(plan,spec,level,allowed)};
+    auxCore:plan.auxCore,walls,fixtures,rooms,concealed,accent,light,base,
+    windows:windows(spec,rooms),doors};
 }
 
 function fill(c,color,x,y,w,h,r=0) {
