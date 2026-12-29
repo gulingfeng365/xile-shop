@@ -112,7 +112,7 @@ function selectOrigins(places,rows){
     const lookup=new Map(p.doors.map(d=>[d.id,d]));
     const homes=row.retail.over.map(([id,x,y,units,goal,upper])=>{
       const d=lookup.get(id);
-      assert.ok(d?.home&&d.units===units&&close(d.point,[x,y])&&lookup.get(goal)?.retail&&upper>=radius,
+      assert.ok(d?.home&&d.units===units&&close(d.point,[x,y])&&lookup.get(goal)?.retailZone&&upper>=radius,
         'threshold and door geometry differ '+id);
       return d;
     });

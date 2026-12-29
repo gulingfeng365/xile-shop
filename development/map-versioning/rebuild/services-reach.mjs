@@ -42,7 +42,9 @@ export function serviceCohorts(places,cases,scope='all'){
         const door=byId.get(id);
         assert.ok(!seen.has(id)&&door?.home&&door.units===units&&door.point[0]===x&&door.point[1]===y,
           'changed or duplicate residential door '+id);
-        assert.ok(kind==='over'?byId.get(witness)?.retail&&Number.isFinite(upperM)&&upperM>=radius:
+        // A historic retail-zone witness only selects doors to remeasure.
+        // Every current goal must be a measured sales venue.
+        assert.ok(kind==='over'?byId.get(witness)?.retailZone&&Number.isFinite(upperM)&&upperM>=radius:
           witness===null&&upperM===null,'incorrect previous coverage class '+id);
         seen.add(id);return door;
       });

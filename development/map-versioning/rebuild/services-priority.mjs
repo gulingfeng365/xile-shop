@@ -53,7 +53,7 @@ export function priorityRequests(root,report,output,members,proposal=null,previo
       const homes=row.unmatched.map(([id,x,y,units,nearest,lowerM])=>{
         const d=homeSet.get(id);
         assert.ok(d?.home&&d.units===units&&d.point[0]===x&&d.point[1]===y);
-        assert.ok(byId.get(nearest)?.retail&&Math.abs(distance(d,byId.get(nearest))-lowerM)<.001);
+        assert.ok(byId.get(nearest)?.retailZone&&Math.abs(distance(d,byId.get(nearest))-lowerM)<.001);
         return {...d,priorityM:lowerM};
       });
       const reached=reserved.length?verifyWalkLimit(ground,homes,reserved,{water,radius:500}).recovered:[];

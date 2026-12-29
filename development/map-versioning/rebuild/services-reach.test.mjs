@@ -16,7 +16,7 @@ function sample(){
   for(const i of [1,2,3,10,11,12,17])p.blocks.push([i,30,1,1,0,[i===12||i===17?1:0],[],p.blocks.length+1]);
   const size={frontage:288,depth:192};
   const shard={district:'d',places:[p],specs:[{...size,kind:'housing',units:1},
-    {...size,kind:'service',use:'retail'}],legacy:[]};
+    {...size,kind:'service',type:'shop',use:'retail'}],legacy:[]};
   const {view,places}=districtIndex(shard),ground=streetGround(view);
   const lots=places[0].doors,byId=new Map(lots.map(d=>[d.id,d]));
   const door=(lot,id)=>({id,name:id,plotId:lot.id,point:lot.point,shaft:[lot.point[0],lot.point[1]+54]});

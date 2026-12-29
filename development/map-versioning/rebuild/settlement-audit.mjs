@@ -11,6 +11,7 @@ import {streetX,streetY,walkLine} from '../../../site/city2d-rebuild-block.js';
 import {createStreetNetwork,shortestPath} from '../../../site/city2d-rebuild-streets.js';
 import {terrainClear} from '../../../site/city2d-rebuild-physics.js';
 import {nativeProjection} from '../../../site/city2d-rebuild-native.js';
+import {isRetailStore} from '../../../site/city2d-rebuild-services.js';
 import {readBlock} from '../../../site/city2d-rebuild-district.js';
 import {streetGround} from '../../../site/city2d-rebuild-ground.js';
 import {region,simulate} from '../../../site/city2d-region.js';
@@ -37,7 +38,8 @@ export function districtIndex(shard,water=null) {
       for(const q of lots){
         const {id,point,rect,approach,sidewalk,spec}=q;
         const d={id,point,rect,approach,sidewalk,extension,block,
-          home:spec.kind==='housing',units:spec.units??0,retail:spec.use==='retail',station:citySites.has(spec.type)};
+          home:spec.kind==='housing',units:spec.units??0,retail:isRetailStore(spec),
+          retailZone:spec.use==='retail',station:citySites.has(spec.type)};
         block.lots.push(d);place.doors.push(d);
       }
       for(const q of stations??[])place.lifts.push({id:q.id,point:q.point,sidewalk:q.point,block});

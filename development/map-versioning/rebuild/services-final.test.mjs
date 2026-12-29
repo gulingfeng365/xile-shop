@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {mapFormat} from '../../../site/city2d-map-contract.js';
 import {metroLine} from './metro-plan.mjs';
 import {districtIndex} from './settlement-audit.mjs';
-import {finalDistrict,emptyReach} from './services-final.mjs';
+import {finalDistrict,emptyReach,emptyExposure} from './services-final.mjs';
 import {planFootway} from '../../../site/city2d-rebuild-itinerary.js';
 import {passageGeometry} from '../../../site/city2d-rebuild-passage.js';
 import {accessMetres,replay} from './itinerary-audit.mjs';
@@ -16,7 +16,7 @@ test('the final door check follows the advertised settlement route and accounts 
   const home=groups('1',1,3),centre=groups('2',41,3);
   centre.blocks[2][5][0]=1;
   const shard={district:'test',places:[home,centre],legacy:[],
-    specs:[{...size,kind:'housing',units:2},{...size,kind:'service',use:'retail'}],
+    specs:[{...size,kind:'housing',units:2},{...size,kind:'service',type:'shop',use:'retail'}],
     shopping:{routes:[],doors:[]}};
   const {places}=districtIndex(shard);
   const [a,b]=places[0].doors,[c,d,store]=places[1].doors;
@@ -30,6 +30,9 @@ test('the final door check follows the advertised settlement route and accounts 
   assert.equal(results[1].walk[0][1],store.id);
   assert.equal(stats.rural.units,6);assert.equal(stats.rural.rail,3);
   assert.equal(stats.unresolved.walk,1);
+  shard.specs[1].type='lodging';
+  assert.throws(()=>finalDistrict(shard,cases,pin,()=>null,null,emptyReach()),/no real store near reclassified venue/);
+  shard.specs[1].type='shop';
   shard.metro.regional[0].targetDoor=d.id;
   assert.throws(()=>finalDistrict(shard,cases,pin,()=>null,null,emptyReach()),/missing real store/);
 });
@@ -46,4 +49,21 @@ test('the host verifies a continuous public passage in both directions within on
     assert.deepEqual(accessMetres(plan),[126.5]);
     replay(plan,[],ground);
   }
+});
+
+test('reclassification also measures nearby doors absent from the original threshold list',()=>{
+  const place={id:'TEST/town/1',name:'镇',blocks:[0,1,2].map(i=>[i+1,30,1,1,0,[i],[],i+1])};
+  const size={frontage:288,depth:192};
+  const shard={district:'test',places:[place],legacy:[],specs:[
+    {...size,kind:'housing',units:2},{...size,kind:'service',type:'lodging',use:'retail'},
+    {...size,kind:'service',type:'shop',use:'retail'}],
+    shopping:{routes:[],doors:[]},metro:{lines:[],regional:[]}};
+  const exposure=emptyExposure();
+  finalDistrict(shard,[],pin,()=>null,null,emptyReach(),exposure);
+  assert.equal(exposure.excludedDoors,1);
+  assert.equal(exposure.homes,1);
+  assert.equal(exposure.walk,1);
+  assert.ok(exposure.maxWalkM>70);
+  shard.specs[2].type='lodging';
+  assert.throws(()=>finalDistrict(shard,[],pin,()=>null,null,emptyReach()),/no real store/);
 });
