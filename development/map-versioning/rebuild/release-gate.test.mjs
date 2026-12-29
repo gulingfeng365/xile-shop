@@ -191,6 +191,10 @@ test('real map reports do not certify a live head or permit a partial review',en
   if(JSON.parse(files.geometry).streets.regionalLines){
     const noBase=await createReleaseGate({...files,regionalBase:undefined}).inspect();
     assert.equal(noBase.reason,'regional-baseline-required');
+    const missingBaseline=JSON.parse(files.geometry);
+    missingBaseline.baselineVerified=false;
+    const incomplete=await createReleaseGate({...files,geometry:Buffer.from(JSON.stringify(missingBaseline))}).inspect();
+    assert.equal(incomplete.reason,'incomplete-geometry-review');
     await rejected({readRights:q=>({...owner.readRights(q),supplements:null})},'unreconciled-supplemental-addresses');
     const missingPin=JSON.parse(files.compatibility);
     delete missingPin.externalPinMatched;
@@ -198,6 +202,10 @@ test('real map reports do not certify a live head or permit a partial review',en
     assert.equal(denied.reason,'incomplete-compatibility-review');
   }
   await rejected({readRights:q=>{const r=owner.readRights(q);r.counts.parking.mapped=0;return r}},'unreconciled-parking');
+  for(const patch of [{queue:31},{exclusiveSlot:false},{specialReviewVerified:false},
+    {publicationScopeVerified:false},{browserAcceptanceVerified:false}]){
+    await rejected({verifyReview:q=>({...owner.verifyReview(q),...patch})},'unverified-release-scope');
+  }
   await rejected({verifyReview:q=>({...owner.verifyReview(q),districtIds:q.districtIds.slice(1)})},'unverified-release-scope');
   await rejected({verifyReview:q=>({...owner.verifyReview(q),scopePinDigest:sha('old')})},'unverified-release-scope');
   for(const field of ['oldHomeKeys','syntheticRoundTrips','retainedStationEntrances','verifiedTitles']){

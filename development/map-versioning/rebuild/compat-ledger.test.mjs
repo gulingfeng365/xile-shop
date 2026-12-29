@@ -36,6 +36,36 @@ test('multiple side lifts keep every existing bay and retain any preexisting sta
   assert.equal(openDistrict(current).at(...openDistrict(current).locate(first).point).stations.length,3);
 });
 
+test('editions with the same original doors must agree on every route and station serial',()=>{
+  const original=fixture(),next=fixture(),second=newBuildingId(place,2),id='xlr-local-'+first;
+  const row=['local',first,second,first,second,18,1];
+  next.metro={
+    regional:[{kind:'local',settlement:place,sourceDoor:first,destination:place,targetDoor:second,line:id}],
+    lines:[{id,depthM:18,stations:[
+      {id:id+'-from',name:'示例村居住区1号站',plotId:first},
+      {id:id+'-to',name:'示例村商贸1站',plotId:second}
+    ]}]
+  };
+  assert.equal(reviewRegionalDistrict(original,next,[row]).anchors,2);
+  for(const other of [
+    [row,row], [['local',second,first,first,second,18,1]],
+    [['local',first,second,second,first,18,1]],[[...row.slice(0,5),24,1]],
+    [[...row.slice(0,6),2]]
+  ])assert.throws(()=>reviewRegionalDistrict(original,next,other),/route ledger/);
+  for(const edit of [
+    m=>m.regional[0].destination+='-other',
+    m=>m.regional[0].line=null,
+    m=>m.lines[0].stations[0].name='新站',
+    m=>m.lines[0].stations.reverse(),
+    m=>m.lines.push(m.lines[0]),
+    m=>m.regional.pop()
+  ]){
+    const bad=structuredClone(next);
+    edit(bad.metro);
+    assert.throws(()=>reviewRegionalDistrict(original,bad,[row]),/route ledger/);
+  }
+});
+
 test('unchanged anchors cannot conceal reallocation of a different block or a dwelling design',()=>{
   for(const change of [
     s=>s.places[0].blocks[1][0]++,
