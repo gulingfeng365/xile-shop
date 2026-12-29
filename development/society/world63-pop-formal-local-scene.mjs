@@ -18,6 +18,7 @@ import {npcSceneSample,day} from '../../site/city2d-routine.js';
 import {COMMUTE_PACE,clampWalkSpeed} from '../../site/city2d-npc-activity.js';
 import {annotateCommittedScenePlan,COMMITTED_DENSITY_MODE,DENSE_CANDIDATES} from './world63-pop-committed-local-scene.mjs';
 import {sampleFormalVisualPlan} from '../../site/city2d-formal-local-scene-render.js';
+import {createAppendSceneReadRuntime} from './pop-formal-append-scene-runtime.mjs';
 export const formalPopSceneAuthority=Symbol('verified regional generated-NPC scene owner');
 export const FORMAL_SCENE_LIMIT=12,FORMAL_ORIGIN_LIMIT=12,FORMAL_TILE_CAP=4,FORMAL_DISTRICT_LIMIT=4;
 const SOURCE='admitted-npc-model-scene-v1',S=x=>typeof x==='string'&&x.length>0&&x.length<=128,N=n=>Number.isSafeInteger(n)&&n>=0;
@@ -431,4 +432,60 @@ export async function readFixedFormalModelOrigin(db,{map,observer,visibleTiles,s
   if(!again?.formalRangeAdmitted||again.materialized||again.registeredCid!==p.registeredCid||again.registeredGeneration!==p.registeredGeneration)return null;
   return {source:'fixed-approved-model-origin-v1',ordinal,cid:p.registeredCid,generation:1,originDistrict:p.originDistrict,city:origin.city,position,formalPresence:false,confirmedHome:false};
  }catch{return null}
+}
+
+// Separate anonymous sealed-life geometry. Uses the exact existing verified
+// public origin grid, real map lots/stops, strict pedestrian frontage and
+// route validation. Never invokes registered-NPC admission or position owners.
+const anonymousPublicOrigin=createAppendSceneReadRuntime(async()=>null).publicOrigin;
+const anonVenue=(v,intent)=>intent==='shopping'?v.use==='retail':intent==='education'?v.use==='education':intent==='job-search'?['office','civic'].includes(v.use):intent==='leisure'?['retail','civic'].includes(v.use)&&/文化|图书|公园|体育|剧场|博物|展览|咖啡|书店|社区|休闲|影院|游乐|茶馆/.test(v.name):false;
+const placeReach=p=>Math.sqrt(p.areaKm2/Math.PI)*1.18;
+const placeDistance=(p,x,y)=>Math.hypot(x/pixelsPerKm-p.center[0],y/pixelsPerKm-p.center[1]);
+export function createAnonymousCurrentStreetGeometry({map,observer,visibleTiles,scope,samplingPolicy='surveyed-parity-v2'}={},authority){
+ if(authority!==formalPopSceneAuthority||!['public-only-v1','surveyed-parity-v2'].includes(samplingPolicy)||!map||!observer||observer.room!=='street'||!xy(observer.position)||!N(observer.city)||!scope||!N(scope.topologyRevision)||formalDistrictAtScene(...observer.position,observer.city)!==scope.district||!Array.isArray(visibleTiles)||visibleTiles.length>9||!visibleTiles.length)return null;
+ const poly=byDistrict.get(scope.district);if(!poly)return null;
+ const seen=new Set(),tiles=[];
+ for(const t of visibleTiles){if(!t||!xy([t.x,t.y])||d([t.x+width/2,t.y+220],observer.position)>3000)return null;
+  const actual=map.at(t.x+width/2,t.y+220);if(actual?.key!==t.key)return null;
+  if(seen.has(t.key)||formalDistrictAtScene(t.x+width/2,t.y+220,observer.city)!==scope.district)continue;seen.add(t.key);tiles.push(actual);
+ }
+ tiles.sort((a,b)=>d([a.x+width/2,a.y+220],observer.position)-d([b.x+width/2,b.y+220],observer.position)||String(a.key).localeCompare(String(b.key)));
+ const routeFor=(o,place,ordinal,window,allowPath=()=>true)=>{
+  if(!N(ordinal)||ordinal<1||o?.placeId!==place?.id||!window||window.intent==='work')return null;
+  const seed=hash(scope.epochId+':'+scope.epochAt+':'+ordinal),inside=v=>placeDistance(place,...v.position)<=placeReach(place);
+  const venues=candidates(map,o,poly,seed).filter(inside),byId=(a,b)=>String(a.candidateVenue).localeCompare(String(b.candidateVenue));
+  const homes=venues.filter(v=>v.use==='residential'&&v.tileKey===o.tileKey).sort(byId);
+  if(!homes.length)return null;
+  const home=homes[seed%homes.length],ends=venues.filter(v=>anonVenue(v,window.intent)&&v.candidateVenue!==home.candidateVenue&&d(home.position,v.position)>10&&d(home.position,v.position)<=1100).sort((a,b)=>d(a.position,home.position)-d(b.position,home.position)||byId(a,b));
+  if(!ends.length)return null;
+  // One bounded path proof per candidate; no repeated arbitrary relocation
+  // when a real route cannot be verified. Next candidate may try a different
+  // stable home/destination, but the same ordinal never changes by viewer.
+  const target=ends[hash(seed+':'+window.intent)%Math.min(3,ends.length)];if(allowPath()!==true)return null;const p=route(map,poly,home.position,target.position,scope.topologyRevision);
+  if(!p||p.pts.length>64||p.pts.some(v=>!pass(map,poly,v)))return null;
+  const art=appearance(o.i,o.j,seed%19);
+  return {pathPoints:p.pts.map(v=>v.slice()),destinationVenue:target.candidateVenue,destinationName:target.name,originVenue:home.candidateVenue,cosmetic:{color:art.color,hair:art.hair},routeProof:'verified-public-walk-no-car-lane-v1'};
+ };
+ return Object.freeze({samplingPolicy,
+  origins(places){
+   if(!Array.isArray(places)||!places.length)return [];
+   const out=[];
+   for(const tile of tiles.slice(0,6)){
+    const x=tile.x+width/2,y=tile.y+220,eligible=places.filter(p=>xy(p.center)&&Number.isFinite(p.areaKm2)&&p.areaKm2>0&&placeDistance(p,x,y)<=placeReach(p)).sort((a,b)=>placeDistance(a,x,y)/placeReach(a)-placeDistance(b,x,y)/placeReach(b)||a.id.localeCompare(b.id));
+    const place=eligible[0];if(!place)continue;
+    // Exactly one original model-place envelope per tile. The existing
+    // public grid supplies deterministic index/count; it must still find
+    // a genuine built lot and exact district geometry.
+    if(samplingPolicy==='surveyed-parity-v2'){
+     const surveyed=formalLocalSceneTileOrigin(tile);
+     if(surveyed?.district===scope.district&&surveyed.city===observer.city){out.push({...surveyed,placeId:place.id,partition:'surveyed-even-v2'});continue}
+    }
+    const o=anonymousPublicOrigin(tile,observer.city,scope.district,poly,{center:place.center,reach:placeReach(place)},column,row,width,pixelsPerKm);
+    if(o)out.push({...o,placeId:place.id,partition:samplingPolicy==='public-only-v1'?'public-only-v1':'public-odd-v2'});
+   }
+   return out;
+  },
+  route:routeFor,
+  sampleLegal(p){return xy(p)&&d(p,observer.position)<=1500&&pass(map,poly,p)}
+ });
 }
