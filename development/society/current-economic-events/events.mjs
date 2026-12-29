@@ -48,7 +48,7 @@ async function stateHash(state,market){
  return digest([state.through,state.sequence,await Promise.all([state.cash,state.funds,state.phase,state.accrued,state.experience].map(x=>fingerprint(bytes(x)))),market?.sourceHash??null,market?[...state.stock]:null,market?[...state.remaining]:null,state.unpaidModel]);
 }
 function packCheckpoint(s,last,head,v,market){
- const meta={kind:'anonymous-current-economic-checkpoint-v1',openingSha:v.openingSha,district:v.header.district,anchor:v.header.anchor,sequence:s.sequence,through:s.through,stateDigest:head,marketSourceHash:market?.sourceHash??null,stock:market?[...s.stock]:null,remaining:market?[...s.remaining]:null,unpaidModel:s.unpaidModel,last};
+ const meta={kind:'anonymous-current-economic-checkpoint-v2',openingSha:v.openingSha,district:v.header.district,anchor:v.header.anchor,sequence:s.sequence,through:s.through,stateDigest:head,marketSourceHash:market?.sourceHash??null,stock:market?[...s.stock]:null,remaining:market?[...s.remaining]:null,unpaidModel:s.unpaidModel,last};
  const h=enc.encode(JSON.stringify(meta)),base=Math.ceil((4+h.length)/8)*8,cols=[s.cash,s.funds,s.phase,s.experience,s.accrued];
  const out=new Uint8Array(base+cols.reduce((n,a)=>n+a.byteLength,0));new DataView(out.buffer).setUint32(0,h.length,true);out.set(h,4);let offset=base;
  for(const a of cols){out.set(bytes(a),offset);offset+=a.byteLength}
@@ -58,11 +58,11 @@ async function restoreCheckpoint({checkpoint,market,state,v,opening,openingTotal
  check(checkpoint?.bytes instanceof Uint8Array&&H(checkpoint.sha)&&await fingerprint(checkpoint.bytes)===checkpoint.sha,'checkpoint seal');
  const raw=checkpoint.bytes,d=new DataView(raw.buffer,raw.byteOffset,raw.byteLength),n=d.getUint32(0,true),base=Math.ceil((4+n)/8)*8,meta=JSON.parse(new TextDecoder().decode(raw.subarray(4,4+n)));
  const fields=[state.cash,state.funds,state.phase,state.experience,state.accrued];check(n>0&&n<=raw.length&&base+fields.reduce((sum,x)=>sum+x.byteLength,0)===raw.length,'checkpoint shape');
- check(meta.kind==='anonymous-current-economic-checkpoint-v1'&&meta.openingSha===v.openingSha&&meta.district===v.header.district&&JSON.stringify(meta.anchor)===JSON.stringify(v.header.anchor)&&N(meta.sequence)&&meta.sequence>0&&N(meta.through)&&meta.through>opening&&N(meta.unpaidModel)&&H(meta.stateDigest)&&meta.marketSourceHash===(market?.sourceHash??null),'checkpoint metadata');
+ check(meta.kind==='anonymous-current-economic-checkpoint-v2'&&meta.openingSha===v.openingSha&&meta.district===v.header.district&&JSON.stringify(meta.anchor)===JSON.stringify(v.header.anchor)&&N(meta.sequence)&&meta.sequence>0&&N(meta.through)&&meta.through>opening&&N(meta.unpaidModel)&&H(meta.stateDigest)&&meta.marketSourceHash===(market?.sourceHash??null),'checkpoint metadata');
  const last=meta.last;check(last?.ok===true&&last.openingSha===v.openingSha&&last.district===v.header.district&&last.sequence===meta.sequence&&last.through===meta.through&&last.digest===meta.stateDigest&&last.modelOnly===true&&last.formalWrites===0&&last.authorizesPay===false&&last.actualWages===null&&last.actualPurchases===null&&last.actualRent===null,'checkpoint receipt');
  const s={through:meta.through,sequence:meta.sequence,cash:new Float64Array(state.cash.length),funds:new Float64Array(state.funds.length),phase:new Uint8Array(state.phase.length),experience:new Uint8Array(state.experience.length),accrued:new Float64Array(state.accrued.length),stock:market?new Map(meta.stock):null,remaining:market?new Map(meta.remaining):null,unpaidModel:meta.unpaidModel};
  let offset=base;for(const a of [s.cash,s.funds,s.phase,s.experience,s.accrued]){bytes(a).set(raw.subarray(offset,offset+a.byteLength));offset+=a.byteLength}
- check(sum(s.cash)+sum(s.funds)===openingTotal&&s.phase.every(x=>x<12)&&s.accrued.every(x=>N(x)&&x<=s.through-opening),'checkpoint conservation');
+ check(sum(s.cash)+sum(s.funds)===openingTotal&&s.phase.every(x=>x<12)&&s.accrued.every(x=>N(x)&&x<=(s.through-opening)*100000),'checkpoint conservation');
  if(market){check(s.stock.size===market.stock.size&&s.remaining.size===market.needed.size,'checkpoint model inventory');for(const [i,n] of s.stock)check(market.stock.has(i)&&N(n)&&n<=market.stock.get(i),'checkpoint stock');for(const [i,n] of s.remaining)check(market.needed.has(i)&&N(n)&&n<=market.needed.get(i).units,'checkpoint demand')}
  check(await stateHash(s,market)===meta.stateDigest,'checkpoint state hash');return {state:s,head:meta.stateDigest,last};
 }
@@ -84,7 +84,7 @@ export async function createCurrentDistrictEconomy({verifiedOpening:v,book,wage,
  if(checkpoint){const saved=await restoreCheckpoint({checkpoint,market,state,v,opening,openingTotal});state=saved.state;head=saved.head;last=saved.last}
  const inspect=()=>({district:hd.district,openingSha:v.openingSha,sequence:state.sequence,through:state.through,digest:head,modelOnly:true,
  householdCash:sum(state.cash),businessFunds:sum(state.funds),unpaidModel:state.unpaidModel,
- actualWages:null,actualPurchases:null,actualRent:null,formalWrites:0,authorizesPay:false});
+ unissuedModelWageNumerator:sum(state.accrued),wageNumeratorDenominator:SHIFT,actualWages:null,actualPurchases:null,actualRent:null,formalWrites:0,authorizesPay:false});
  async function advance({expectedSequence,through}={}){
   if(inFlight)return {ok:false,code:'busy',formalWrites:0};
   inFlight=true;
@@ -110,10 +110,10 @@ export async function createCurrentDistrictEconomy({verifiedOpening:v,book,wage,
       let bound=Math.min(through,start+DAY);
       if(activation>cursor&&activation<bound)bound=activation;
       for(const b of bounds){if(typeof b!=='number'||!Number.isFinite(b))continue;const t=start+Math.ceil(b)*MIN;if(t>cursor&&t<bound&&t<=start+DAY)bound=t}
-      if(prior===2){check(rate[i]>0,'work without model post');add(s.accrued,i,bound-cursor);metrics.workedPersonMs+=bound-cursor;check(N(metrics.workedPersonMs),'work duration overflow')}
+      if(prior===2){check(rate[i]>0,'work without model post');check(N((bound-cursor)*rate[i]),'work numerator overflow');add(s.accrued,i,(bound-cursor)*rate[i]);metrics.workedPersonMs+=bound-cursor;check(N(metrics.workedPersonMs),'work duration overflow')}
       const after=phase(date(bound,epoch),minute(bound,epoch),bound);check(N(after)&&after<12,'phase value');
       // Activation is a policy transition, not an activity arrival or due event.
-      if(bound!==activation&&after!==prior){if(prior===2&&s.accrued[i]>0){emit(bound,0,i,s.accrued[i]);s.accrued[i]=0}if(after===10&&market&&market.needed.has(family[i]))emit(bound,2,i)}
+      if(bound!==activation&&after!==prior){if(prior===2&&s.accrued[i]>0){emit(bound,0,i,s.accrued[i]);s.accrued[i]%=SHIFT}if(after===10&&market&&market.needed.has(family[i]))emit(bound,2,i)}
       prior=after;cursor=bound;
      }
      s.phase[i]=prior;
@@ -130,14 +130,15 @@ export async function createCurrentDistrictEconomy({verifiedOpening:v,book,wage,
     for(const [at,kind,i,elapsed] of b){
      if(kind===0){
       const h=family[i],u=payUnit[i],p=rate[i];
-      // Pay original per-shift rate prorated by actual model work elapsed
-      // after opening. Partial units remain unissued, not fabricated cash.
-      check(N(elapsed)&&elapsed>0&&N(elapsed*p),'wage accrued overflow');
-      const amount=Math.floor(elapsed*p/SHIFT);metrics.eligibleWageEvents++;
+      // Accrued stores the exact integer numerator (actual elapsed ms * original
+      // wage rate), carrying sub-unit remainder into the next model work exit.
+      // No fabricated cash; only complete original currency units can transfer.
+      check(N(elapsed)&&elapsed>0,'wage accrued overflow');
+      const amount=Math.floor(elapsed/SHIFT);metrics.eligibleWageEvents++;
       let paid=0;
-      if(amount>0){if(s.funds[u]>=amount){s.funds[u]-=amount;add(s.cash,h,amount);paid=amount;metrics.wagePaidEvents++;metrics.wageModelPaid+=paid;s.experience[i]=Math.min(255,s.experience[i]+Math.floor(elapsed/SHIFT))}
+      if(amount>0){if(s.funds[u]>=amount){s.funds[u]-=amount;add(s.cash,h,amount);paid=amount;metrics.wagePaidEvents++;metrics.wageModelPaid+=paid;s.experience[i]=Math.min(255,s.experience[i]+Math.floor(elapsed/(SHIFT*p)))}
       else{metrics.wageUnfundedEvents++;metrics.wageModelUnfunded+=amount;s.unpaidModel+=amount;check(N(s.unpaidModel),'unpaid overflow')}}
-      await receipt([at,kind,i,elapsed,amount,paid]);
+      await receipt([at,kind,i,elapsed,elapsed%SHIFT,amount,paid]);
      }else if(kind===1){
       const l=market.leases.get(i);metrics.rentDueEvents++;
       const paid=s.cash[i]>=l.amount?l.amount:0;
@@ -161,7 +162,7 @@ export async function createCurrentDistrictEconomy({verifiedOpening:v,book,wage,
    const fresh=await readModelClock();check(validClock(fresh,epoch,opening,through,hd.anchor[0])&&sameClock(clock,fresh)&&!fresh.paused,'clock changed');
    check(Object.values(metrics).every(N),'metric overflow');
    const next=await stateHash(s,market),eventDigest=await digest(chunkHashes);
-   last={ok:true,replayed:false,district:hd.district,openingSha:v.openingSha,sequence:s.sequence,from,through,parent:head,digest:next,eventDigest,events:metrics,closingModelHouseholdCash:sum(s.cash),closingModelBusinessFunds:sum(s.funds),cumulativeUnfundedModelWage:s.unpaidModel,marketSourceHash:market?.sourceHash??null,actualWages:null,actualPurchases:null,actualRent:null,formalWrites:0,authorizesPay:false,modelOnly:true};
+   last={ok:true,replayed:false,district:hd.district,openingSha:v.openingSha,sequence:s.sequence,from,through,parent:head,digest:next,eventDigest,events:metrics,closingModelHouseholdCash:sum(s.cash),closingModelBusinessFunds:sum(s.funds),cumulativeUnfundedModelWage:s.unpaidModel,unissuedModelWageNumerator:sum(s.accrued),wageNumeratorDenominator:SHIFT,marketSourceHash:market?.sourceHash??null,actualWages:null,actualPurchases:null,actualRent:null,formalWrites:0,authorizesPay:false,modelOnly:true};
    state=s;head=next;return structuredClone(last);
   }finally{inFlight=false}
  }
@@ -175,13 +176,13 @@ export async function summarizeCurrentDistrictEconomicReceipts({manifest,receipt
  check(authority===currentEconomicEventAuthority&&manifest?.complete===true&&manifest.modelOnly===true&&manifest.formalWrites===0&&manifest.executedEvents===0&&manifest.priorHistoryReplayed===false&&Array.isArray(manifest.entries)&&manifest.entries.length===296&&Array.isArray(receipts)&&receipts.length===296&&N(from)&&N(through)&&through>from,'incomplete national model window');
  const {manifestHash,...body}=manifest;check(H(manifestHash)&&await digest(body)===manifestHash&&from>=manifest.anchor[3],'manifest seal');
  const by=new Map(manifest.entries.map(e=>[e.district,e]));check(by.size===296,'duplicate opening district');
- const aggregate=empty(),heads=[],seen=new Set();let households=0,business=0,unfunded=0,marketDistricts=0;
+ const aggregate=empty(),heads=[],seen=new Set();let households=0,business=0,unfunded=0,unissued=0,marketDistricts=0;
  for(const r of [...receipts].sort((a,b)=>a.district.localeCompare(b.district))){
-  const e=by.get(r.district);check(e&&!seen.has(r.district)&&r.ok===true&&r.modelOnly===true&&r.formalWrites===0&&r.authorizesPay===false&&r.actualWages===null&&r.actualPurchases===null&&r.actualRent===null&&r.openingSha===e.sha&&r.from===from&&r.through===through&&H(r.digest)&&H(r.eventDigest)&&H(r.parent)&&N(r.sequence)&&r.sequence>0&&N(r.closingModelHouseholdCash)&&N(r.closingModelBusinessFunds)&&N(r.cumulativeUnfundedModelWage)&&Object.keys(r.events??{}).length===Object.keys(aggregate).length,'mixed district window');
-  seen.add(r.district);heads.push([r.district,r.digest,r.eventDigest]);households+=r.closingModelHouseholdCash;business+=r.closingModelBusinessFunds;unfunded+=r.cumulativeUnfundedModelWage;
+  const e=by.get(r.district);check(e&&!seen.has(r.district)&&r.ok===true&&r.modelOnly===true&&r.formalWrites===0&&r.authorizesPay===false&&r.actualWages===null&&r.actualPurchases===null&&r.actualRent===null&&r.openingSha===e.sha&&r.from===from&&r.through===through&&H(r.digest)&&H(r.eventDigest)&&H(r.parent)&&N(r.sequence)&&r.sequence>0&&N(r.closingModelHouseholdCash)&&N(r.closingModelBusinessFunds)&&N(r.cumulativeUnfundedModelWage)&&N(r.unissuedModelWageNumerator)&&r.wageNumeratorDenominator===SHIFT&&Object.keys(r.events??{}).length===Object.keys(aggregate).length,'mixed district window');
+  seen.add(r.district);heads.push([r.district,r.digest,r.eventDigest]);households+=r.closingModelHouseholdCash;business+=r.closingModelBusinessFunds;unfunded+=r.cumulativeUnfundedModelWage;unissued+=r.unissuedModelWageNumerator;
   if(r.marketSourceHash!==null){check(H(r.marketSourceHash),'market source');marketDistricts++}
   for(const k of Object.keys(aggregate)){check(N(r.events[k]),'metric');aggregate[k]+=r.events[k]}
  }
- check(seen.size===296&&N(households)&&N(business)&&N(unfunded)&&Object.values(aggregate).every(N),'national conservation');
- return {modelOnly:true,formalWrites:0,authorizesPay:false,manifestHash,from,through,districts:296,headDigest:await digest(heads),events:aggregate,closingModelHouseholdCash:households,closingModelBusinessFunds:business,cumulativeUnfundedModelWage:unfunded,marketSourceDistricts:marketDistricts,actualWages:null,actualPurchases:null,actualRent:null};
+ check(seen.size===296&&N(households)&&N(business)&&N(unfunded)&&N(unissued)&&Object.values(aggregate).every(N),'national conservation');
+ return {modelOnly:true,formalWrites:0,authorizesPay:false,manifestHash,from,through,districts:296,headDigest:await digest(heads),events:aggregate,closingModelHouseholdCash:households,closingModelBusinessFunds:business,cumulativeUnfundedModelWage:unfunded,unissuedModelWageNumerator:unissued,wageNumeratorDenominator:SHIFT,marketSourceDistricts:marketDistricts,actualWages:null,actualPurchases:null,actualRent:null};
 }
