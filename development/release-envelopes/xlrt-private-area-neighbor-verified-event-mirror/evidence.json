@@ -1,0 +1,64 @@
+{
+  "source": "#1420 existing real Region current grant and neighbor concept; #1560 retirement; #1577 protected exact epoch",
+  "actualWorkerd": {
+    "map": "YD-XL-XLC-YX",
+    "initialSockets": [
+      101,
+      101,
+      101,
+      101
+    ],
+    "neighborBeforeTransfer": true,
+    "actualOriginalHold": true,
+    "originalMoveHTTP200": true,
+    "oldSocketTransfer": true,
+    "actualBridgeEvents": [
+      true,
+      true,
+      true,
+      true
+    ],
+    "newSocket101": true,
+    "oldObserverSeesActualNewRemotePoint": true,
+    "ordinaryOutsiderNoPrivateLeak": true,
+    "unsealedPrivateSource403": true,
+    "neighborPathD1ReadsByImplementation": 0
+  },
+  "nativeNegative": {
+    "pass": 1,
+    "replayDenied": true,
+    "wrongEpochDenied": true,
+    "claimedCompleteDenied": true,
+    "expiryOver250msDenied": true,
+    "expiredFrameCannotResurrect": true,
+    "removedCurrentOwnerClears": true
+  },
+  "rejectedAlternative": {
+    "crossRequestWorkerBatch": true,
+    "actualWorkerdWarnings": "promise created in another completed request context; continuations canceled",
+    "targets": 8,
+    "opened": 8,
+    "peak": 8,
+    "current": 0,
+    "closes": 8,
+    "steadyRounds": 0,
+    "originalHolds": 20,
+    "batchSizes": [
+      1,
+      3,
+      3,
+      5,
+      1,
+      7
+    ],
+    "independentRowsProved": 20,
+    "applied": 4,
+    "compatibilityFlagNotChanged": true,
+    "rejected": true
+  },
+  "scope": "default-off exact one protected epoch, 2s original grant and 250ms neighbor proof, max24 peers per source, no new binding",
+  "productionWrites": 0,
+  "officialBrowser": false,
+  "formalHomeWorkAssignment": false,
+  "mass1000Steady": false
+}
