@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {airports,airAirport} from '../../../../site/city2d-rebuild-air-airport.js';
 import {airRun,airSupply} from '../air/schedule.mjs';
+import {dutyAffordable} from '../mobility/flight-desk.mjs';
 import {baseQuote,holdFor} from '../mobility/crew-pay.mjs';
 import {airLeg,normalize} from '../mobility/economy.mjs';
 import {baseRoles,occupationList} from './catalog.mjs';
@@ -37,6 +38,12 @@ test('all 54 scheduled departures have a bounded reserve for each crew role',()=
   for(const [role,wage] of Object.entries(quote.rates)){
    const {held}=holdFor(r,r.boardOpenMs,{role,wage});
    assert.ok(Number.isSafeInteger(held)&&held>0&&held<1000000);
+   const prior={firm:leg.firm,mode:'air',service:leg.service,vehicle:leg.vehicleId};
+   assert.equal(dutyAffordable(held,{held},leg,null),false);
+   assert.equal(dutyAffordable(held,{held},leg,prior),true);
+   assert.equal(dutyAffordable(held-1,{held},leg,prior),false);
+   assert.equal(dutyAffordable(held,{held},leg,{...prior,vehicle:'other'}),false);
+   assert.equal(dutyAffordable(held+leg.dispatch+leg.maintenance,{held},leg,null),true);
   }
  }
 });

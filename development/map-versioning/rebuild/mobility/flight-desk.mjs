@@ -16,6 +16,13 @@ const currentCrew=`SELECT c.role,c.run,c.contract,c.held,c.prior_carry AS priorC
  WHERE c.scope=?1 AND c.epoch=?2 AND c.run=?3 AND c.result IS NULL`;
 const staffing=`SELECT role,COUNT(*) AS n FROM world63_transit_jobs_v1
  WHERE firm=?1 AND resigned IS NULL GROUP BY role`;
+const dispatched=`SELECT firm,mode,vehicle,service FROM world63_transit_runs_v1 WHERE epoch=?1 AND run=?2`;
+export function dutyAffordable(cash,work,leg,prior){
+ if(!whole(cash)||!whole(work.held)||!work.held)return false;
+ if(prior&&(prior.firm!==leg.firm||prior.mode!=='air'||prior.vehicle!==leg.vehicleId||
+     prior.service!==(leg.dispatchService??leg.service)))return false;
+ return cash>=work.held+(prior?0:leg.dispatch+leg.maintenance);
+}
 const held=`SELECT (SELECT COUNT(*) FROM world63_transit_tickets_v1 WHERE epoch=?1 AND run=?2) AS used,
  (SELECT json_group_array(role) FROM world63_transit_crews_v1 WHERE epoch=?1 AND run=?2) AS taken`;
 const signed=`SELECT contract,firm,role,wage FROM world63_transit_jobs_v1 WHERE scope=?1 AND resigned IS NULL`;
@@ -77,7 +84,10 @@ export async function flightDesk({db,key,epoch,available,firmAt,enabled,clock,st
    const leg=normalize(airLeg(run));
    ensure(leg.firm===job.employerId);
    const work=holdFor(run,clock.motionMs,job);
-   if(firm.cash<work.held+leg.dispatch+leg.maintenance)return null;
+   // A passenger or another member of this exact crew may already
+   // have funded departure. The final batch rechecks the current run.
+   const prior=await db.prepare(dispatched).bind(epoch,leg.dispatchId??leg.runId).first();
+   if(!dutyAffordable(firm.cash,work,leg,prior))return null;
    stage({action:'duty',leg,job,work});
    return {ok:true,runId:run.runId,role:job.role};
   }

@@ -1,6 +1,7 @@
 import {airAirport} from '../../../../site/city2d-rebuild-air-airport.js';
 import {airCarriage} from '../../../../site/city2d-rebuild-air-carriage.js';
 import {airSupply} from '../air/schedule.mjs';
+import {dutyTasks} from '../air/mission.mjs';
 import {airWorkforce} from '../air/workforce.mjs';
 import {validCarrier,ensure,whole} from './economy.mjs';
 import {evaluateOpening,workInterval,earned,referenceMs} from '../economy/contract.mjs';
@@ -35,7 +36,7 @@ export function carrierOpenings(firm,city,rows){
  const quote=baseQuote(city);
  if(!quote)return {wages,vacancies};
  const {source:authority,rates}=quote;
- const employer={ ...firm,verified:true,revision:authority,hiring:firm.hiring===1,spendable:firm.cash};
+ const employer={...firm,verified:true,revision:authority,hiring:firm.hiring===1,spendable:firm.cash};
  for(const role of airWorkforce){
   const rate=rates[role.role],filled=rows.find(q=>q.role===role.role)?.n??0;
   const terms={employerId:firm.id,sector:8,authority,revision:authority,currency:'联邦币',
@@ -53,7 +54,11 @@ export function carrierOpenings(firm,city,rows){
 // this amount a second time or use it to start another duty.
 export function holdFor(run,at,job){
  const carriage=airCarriage(run.runId,job.role,at);
- const maximum=(carriage.endMs-at)*50+1;
+ // A successful check cannot occur at or after the last exclusive
+ // deadline. Passenger disembarkation after this instant is unpaid.
+ const last=dutyTasks(carriage).at(-1)?.closeMs-1;
+ ensure(whole(last)&&last>=at&&last<carriage.endMs);
+ const maximum=(last-at)*50+1;
  ensure(whole(maximum)&&maximum>1);
  const held=earned({workedMs:maximum,rate:job.wage,priorCarry:referenceMs-1}).amount;
  ensure(held>0&&held<1000000);
