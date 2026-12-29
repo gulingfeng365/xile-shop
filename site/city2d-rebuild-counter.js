@@ -146,7 +146,7 @@ export function createRebuildCounter({session,identity,venue,open}) {
         }catch{return false}
       }
       if(!current())return false;
-      const request={door:b.id,name:b.name,level,room,unit,venue:v,spec:pose.spec,
+      const request={door:b.id,name:b.name,level,room,unit,venue:v,spec:pose.spec,place:reply.place,
         registry:room&&!unit?registry(b):null,targets:adjacentRooms(from)};
       return (await open(request,current))!==false;
     } catch {return false}
@@ -182,6 +182,15 @@ export function openRebuildCounter(request,current,ui) {
   function leave(fn){modal.close();fn()}
   function office(label,section){
     add(label,()=>leave(()=>society(r.city,r.sector,undefined,section)));
+  }
+  const {place}=request;
+  if(!unit&&level===1&&place?.kind==='business')lines.push(place.label,place.detail,place.status);
+  if(!unit&&level===1&&((spec.type==='municipal-service'&&place?.kind==='municipal')||
+      (spec.type==='civic'&&place?.kind==='reception'))){
+    lines.push(place.label,place.status);
+    for(const {href,label} of place.links??[]){
+      if(href==='/elections'||href==='/city-hall')add(label,()=>leave(()=>modal.ownerDocument.defaultView.location.assign(href)));
+    }
   }
   if(unit){
     lines.push((unit==='home'?'家':unit+' 室')+' · 套内 '+spec.unitM2.toFixed(1)+' 平方米 · '+spec.bedsPerUnit+' 个床位。');

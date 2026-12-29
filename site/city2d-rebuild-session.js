@@ -118,7 +118,7 @@ export async function openRebuildSession(binding) {
     const reply=await exchange('pose'),p=verified(reply);
     if(!reply.ok||p.seq!==saved.seq||p.scene!=='indoor'||p.door!==lot?.id||
        !same(p.point,position)||locked||fault)return null;
-    return {scope,pose:p,units:reply.units??[]};
+    return {scope,pose:p,units:reply.units??[],place:reply.place};
   }
   const destination=id=>guideDestination(map.view(),id,pin);
   async function directions(id,{transit=true}={}) {

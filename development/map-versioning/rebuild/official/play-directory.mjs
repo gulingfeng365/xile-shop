@@ -35,6 +35,17 @@ export async function playDirectory({page,click,shot,scene,pin,desktop}){
  await panel.locator('[data-place-action="more"]').waitFor({state:'visible',timeout:30000});
  assert.equal(await doors.first().getAttribute('data-destination'),door);
  await shot('address');
+ const lookup=async label=>{
+  await click(panel.locator('.xl-chip',{hasText:label}));
+  await panel.locator('[data-place-action="more"]').waitFor({state:'visible',timeout:30000});
+  assert(await doors.count()>0,'no results for '+label);
+  await fit();
+ };
+ await lookup('商店');
+ await lookup('商务中心');
+ assert.equal(await doors.first().getAttribute('data-place-kind'),'business');
+ assert.match(await doors.first().textContent(),/办公楼 .+ 栋 · 商务工位 .+ 个/);
+ await shot('business');
  await tab(1);await fit();
  assert.equal(await panel.locator('[data-place-action="pad"]').count(),3);
  await shot('travel');
@@ -46,9 +57,13 @@ export async function playDirectory({page,click,shot,scene,pin,desktop}){
  await shot('airfare');
  await tab(3);await fit();
  assert.deepEqual(await panel.locator('a').evaluateAll(items=>items.map(l=>l.getAttribute('href'))),['/city-hall','/elections']);
+ await panel.locator('[data-place-kind="municipal"]').waitFor({state:'visible',timeout:30000});
+ assert.equal(await panel.locator('[data-place-kind="municipal"]').count(),1);
+ assert(await panel.locator('[data-place-kind="reception"]').count()>0);
+ await fit();
  await shot('civic');
  await click(panel.locator('[data-place-action="close"]'));
  assert.deepEqual(await pos(),before);
  await hit('#xlMapStation');
- return {name,door,term,desktop,actions:['sign','address','travel','fare','civic'],stationReady:true};
+ return {name,door,term,desktop,actions:['sign','address','shop','business','travel','fare','civic'],stationReady:true};
 }

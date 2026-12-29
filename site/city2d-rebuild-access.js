@@ -2,6 +2,7 @@
 // Search and wayfinding only reference public doors in the signed map.
 import {metre} from './city2d-grid.js';
 import {roadAt,addressOf} from './city2d-rebuild-place-roads.js';
+import {businessAt} from './city2d-rebuild-place-centres.js';
 import {airPin,nearestSites} from './city2d-rebuild-air-sites.js';
 import {sameRevision} from './city2d-map-contract.js';
 import {fareKinds,quoteRide,fareDescription,monthlyLimit,transferMs} from './city2d-rebuild-fares.js';
@@ -78,6 +79,7 @@ export function createStreetAccess({session,context,navigate,actions=()=>[],onOp
    .filter(Boolean).join(' · ');
   const rowEl=row(label,hint,()=>go(q.id),'door','导航');
   rowEl.dataset.destination=q.id;
+  if(place?.kind)rowEl.dataset.placeKind=place.kind;
   return rowEl;
  }
  function nearby(){
@@ -93,7 +95,11 @@ export function createStreetAccess({session,context,navigate,actions=()=>[],onOp
    try{
     const found=await session.search(term);if(serial!==expected||!panel.open)return;
     const p=point();
-    for(const q of found)results.append(doorRow(q,Math.hypot(q.point[0]-p[0],q.point[1]-p[1])/metre));
+    for(const [i,q] of found.entries()){
+     if(i===1&&found[0].place?.kind==='business'&&q.place?.kind!=='business')results.append(section('周边配套'));
+     results.append(doorRow(q,Math.hypot(q.point[0]-p[0],q.point[1]-p[1])/metre));
+     if(q.place?.kind==='business'&&q.place.status)results.append(note(q.place.status));
+    }
     say(found.length?'': '没找到匹配的楼门。也可以按街名查找人行道。');
     results.append(row('在「找地点」中查看',term,()=>{panel.close();context.find(term)},'more'));
    }catch{if(serial===expected)say('地点暂时无法核对，请稍后再试。')}
@@ -103,6 +109,8 @@ export function createStreetAccess({session,context,navigate,actions=()=>[],onOp
   for(const [label,term] of [['本街',here.place?.street],['商务中心','商务中心'],['政务服务','政务服务'],['商店','商店']]){
    if(term)detail.append(tap('xl-chip',label,()=>lookup(term)));
   }
+  const centre=businessAt(session.pin,point());
+  if(centre)results.append(row(centre.label,centre.detail,()=>lookup('商务中心'),'district','查看'));
   results.append(section('街边楼门'));
   const doors=here.nearby.slice(0,6);
   if(!doors.length)results.append(note('身边 17 米内没有登记楼门。试试查找道路或建筑名称。'));
@@ -147,8 +155,9 @@ export function createStreetAccess({session,context,navigate,actions=()=>[],onOp
   box.append(section('单程费用试算'),inputs,result,tip);
   body.append(card,box,note('试算不扣款，不发卡，不占座。实际价格以正式购票时显示的金额为准。'));
  }
- function civic(){
-  body.append(section('政务和选举'));
+ async function civic(){
+  const expected=serial;
+  body.append(section('线上办事'));
   for(const [href,label,hint] of [['/city-hall','市政大厅','查看本市公共事务'],['/elections','选举服务','查看可参加的选举和资格']]){
    if(!publicLinks.has(href))continue;
    const a=el('a','xl-destination');a.href=href;
@@ -156,6 +165,18 @@ export function createStreetAccess({session,context,navigate,actions=()=>[],onOp
    a.append(text,el('span','xl-cta','打开'));body.append(a);
   }
   body.append(note('选民资格和投票归属以选举服务的正式记录为准。'));
+  say('正在查询本市政务地址…');
+  const responses=await Promise.allSettled([session.search('选举服务'),session.search('政务服务')]);
+  if(expected!==serial||!panel.open)return;
+  const p=point(),seen=new Set();
+  for(const q of responses.flatMap(v=>v.status==='fulfilled'?v.value:[])){
+   const kind=q.place?.kind;
+   if(!['municipal','reception'].includes(kind)||seen.has(q.id))continue;
+   if(!seen.has(kind))body.append(section(kind==='municipal'?'本市选举服务入口':'本区政务接待'));
+   seen.add(kind);seen.add(q.id);
+   body.append(doorRow(q,Math.hypot(q.point[0]-p[0],q.point[1]-p[1])/metre));
+  }
+  say(responses.some(v=>v.status==='rejected')?'部分地点暂时查不到，请稍后再试。':seen.size?'':'暂未查到本地政务入口。');
  }
  const tabs=[['附近',nearby],['出行',travel],['票价',fare],['政务',civic]];
  function show(i){

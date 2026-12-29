@@ -61,9 +61,10 @@ async function publicDoors(index,view,pin,term,position) {
   // Personal aliases have already been converted to a public door ID. Do
   // not let a new street name shadow that door or expose any room metadata.
   const exact=shortlist.filter(r=>r.id===term||r.name===term);
-  const extra=exact.length?[]:await searchPlaces(view,term,{point:[...position],limit:12});
+  const extra=exact.length&&exact.some(r=>r.id===term)?[]:await searchPlaces(view,term,{point:[...position],limit:12});
+  const featured=['business','municipal','reception'].includes(extra[0]?.place?.kind);
   const rows=[],seen=new Set();
-  for(const ref of [...exact,...extra,...shortlist]){
+  for(const ref of featured?extra:[...exact,...extra,...shortlist]){
     if(rows.length===12)break;
     if(seen.has(ref.id))continue;
     seen.add(ref.id);
@@ -176,6 +177,10 @@ export function createOwnerScene({view,original=null,openActor,index}={}) {
       ground=move.pose;
       const lot=ground.scene==='indoor'?await view.locate(ground.door,pin):null;
       result={...move,scope,guide,units:lot?access(lot):[]};
+      if(lot&&ground.level===1&&lot.spec.kind==='service'){
+        const place=describePlace(lot,pin);
+        if(place?.kind)result.place=place;
+      }
       if(!body){
         result.journey=metro.read(actor);
         check(result.journey.ok&&(!result.journey.pose||!lot));
