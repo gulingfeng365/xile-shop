@@ -134,7 +134,7 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
   ctx.fillStyle=sky;ctx.fillRect(0,0,w,h);
   ctx.fillStyle=indoor?roomGround(room):lightColor([181,188,136],[119,125,111]);
   ctx.fillRect(0,horizon,w,h-horizon);
-  const queue=[];
+  const queue=[],renderedBridgeRails=new Set();
   function face(vertices,color,edge=null,ground=false,wallDepth){
    const camera=vertices.map(p=>view(...p));
    if(camera.every(p=>p[2]<near)||camera.every(p=>p[2]>1100)||
@@ -243,6 +243,20 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
      }
      for(const e of b.stations??[])if(tile.rebuild.gates.has(e.id))
       boxShape(...e.rect,72,'#227e74','#f7d270');
+    }
+    // The signed wet rectangles already exclude all bridge decks. Paint
+    // them after the road/apron/pavement so the first-person surface
+    // agrees with collision classification. The same solid rail can
+    // intersect more than one tile; draw its original footprint once.
+    if(Array.isArray(tile.rebuild.waterRects)){
+     for(const [x,y,w,h] of tile.rebuild.waterRects)
+      patch([tile.x+x,tile.y+y,w,h],'#589ba9',.14);
+     for(const [x,y,w,h,kind] of tile.boxes??[])if(kind==='bridge-bank'){
+      const rect=[tile.x+x,tile.y+y,w,h],key=rect.join('/');
+      if(renderedBridgeRails.has(key))continue;
+      renderedBridgeRails.add(key);
+      boxShape(...rect,metre,'#466163',null);
+     }
     }
     return;
    }
