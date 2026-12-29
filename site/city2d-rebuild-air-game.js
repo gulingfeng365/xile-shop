@@ -5,6 +5,7 @@ import {projectAirport} from './city2d-rebuild-air-terminal.js';
 import {drawAirportView} from './city2d-rebuild-air-terminal-view.js';
 import {projectRotor} from './city2d-rebuild-air-trip.js';
 import {drawRotorView} from './city2d-rebuild-air-view.js';
+import {createAirSimulator} from './city2d-rebuild-air-simulator.js';
 import {airControls,airPanel,loadAirStyles} from './city2d-rebuild-air-ui.js';
 
 // Rendering is a bounded mirror of one signed owner reply. No movement,
@@ -29,7 +30,11 @@ function validated(raw,pin,prior){
   }
   return raw.pose===null&&!raw.itinerary;
 }
-const sameAction=(a,b)=>a.id===b.id&&JSON.stringify(a.fields)===JSON.stringify(b.fields)&&!a.disabled;
+function sameAction(a,b){
+  if(a.id!==b.id||a.disabled)return false;
+  if(a.id==='sim-save')return typeof b.fields?.inputs==='string'&&Object.keys(b.fields).length===1;
+  return JSON.stringify(a.fields)===JSON.stringify(b.fields);
+}
 
 export function createAirGame({session,context,act,read,navigate,controls,readout,sync,
   now=()=>performance.now()}){
@@ -39,7 +44,9 @@ export function createAirGame({session,context,act,read,navigate,controls,readou
   let receivedAt=0,lastRead=-Infinity,requesting=false,disposed=false,uncertain=false;
   let accepted=null,source=null,rendered=null,opening=false,lastUI='',lastMessage=null;
   let insets=null;
-  const strip=airControls({context,controls,readout,send,sync:()=>exchange(null)});
+  const sim=createAirSimulator({context,controls,readout,send,now});
+  const strip=airControls({context,controls,readout,send,sync:()=>exchange(null),simKey:sim.keyDown});
+  const lockUI=value=>(sim.active()?sim:strip).lock(value);
   let hitList=null;
   function pick(event){
     if(disposed||requesting||uncertain||!accepted?.pose||accepted.pose.stage!=='departures'||
@@ -55,7 +62,11 @@ export function createAirGame({session,context,act,read,navigate,controls,readou
     const key=size+':'+(accepted?.pose?.stage??'street');
     if(lastUI!==key||message!==lastMessage||accepted?.pose&&accepted.actions.length&&!controls.childElementCount){
       lastUI=key;lastMessage=message;insets=null;
-      strip.update(accepted,message);
+      if(accepted?.pose?.stage==='sim'){
+        strip.clear();sim.bind(accepted);
+      }else{
+        sim.clear();strip.update(accepted,message);
+      }
     }
   }
   function accept(value){
@@ -87,7 +98,7 @@ export function createAirGame({session,context,act,read,navigate,controls,readou
   }
   const active=()=>!!observe()?.pose;
   function blocked(){
-    uncertain=true;
+    uncertain=true;sim.interrupt();
     const message='航空进度待核实，已保留原位置。请稍后同步。';
     if(accepted?.pose)updateUI(message);
     else context.tell(message);
@@ -97,7 +108,7 @@ export function createAirGame({session,context,act,read,navigate,controls,readou
     if(disposed||requesting)return false;
     const current=observe();
     if(action&&(uncertain||!current||current.paused||!current.actions.some(q=>sameAction(q,action))))return false;
-    requesting=true;strip.lock(true);
+    requesting=true;lockUI(true);
     if(!action)lastRead=now();
     try{
       const result=action?await act({id:action.id,...action.fields}):await (sync?sync():act(null));
@@ -109,12 +120,12 @@ export function createAirGame({session,context,act,read,navigate,controls,readou
       if(raw.settled)context.tell(raw.notice);
       return raw.ok;
     }catch{if(!disposed)return blocked();return false}
-    finally{requesting=false;if(!disposed)strip.lock(uncertain)}
+    finally{requesting=false;if(!disposed)lockUI(uncertain)}
   }
   // Never enqueue or retry a write. A timed-out RPC can have committed.
   async function send(action){
     const ok=await exchange(action);
-    if(uncertain&&!disposed&&!requesting)void exchange(null);
+    if((uncertain||!ok&&action.id==='sim-save')&&!disposed&&!requesting)void exchange(null);
     return ok;
   }
   async function open(){
@@ -140,15 +151,16 @@ export function createAirGame({session,context,act,read,navigate,controls,readou
     const message=uncertain||expired?'等待核对航空进度，已保留上次操作。':
       complete?'正在核对操作结果…':null;
     const refresh=uncertain||complete||age>=(reply.paused?3000:refreshMs);
+    if(sim.active())sim.step(at,!expired&&!uncertain,!requesting);
     if(refresh&&!requesting&&at-lastRead>=readGap)void exchange(null);
     if(!rendered||rendered.nowMs!==ms){
       try{rendered={pose:projection(reply,ms),nowMs:ms,grade:reply.grade}}
       catch{return blocked()}
     }
     updateUI(message);
-    if(canvas.dataset.airStatus!==rendered.pose.phase)canvas.dataset.airStatus=rendered.pose.phase;
+    if(!sim.active()&&canvas.dataset.airStatus!==rendered.pose.phase)canvas.dataset.airStatus=rendered.pose.phase;
     const lock=uncertain||expired||complete||requesting;
-    if(controls.getAttribute('aria-busy')!==String(lock))strip.lock(lock);
+    if(controls.getAttribute('aria-busy')!==String(lock))lockUI(lock);
     return true;
   }
   function draw(ctx,{width,height,...options}){
@@ -168,7 +180,8 @@ export function createAirGame({session,context,act,read,navigate,controls,readou
       const {lesson,crew,itinerary,commercial,departures,connection,quote,run,checkin,duty,staff,proposal}=accepted;
       hitList=departures?{seq:accepted.seq,width,height,rows:[]}:null;
       return drawAirportView(ctx,{...frame,lesson,crew,itinerary,commercial,departures,connection,
-        quote,run,checkin,duty,staff,proposal,camera:strip.camera(),selectedRun:strip.selectedRun(),rows:hitList?.rows});
+        quote,run,checkin,duty,staff,proposal,sim:sim.frame(),selectedService:strip.selectedService(),
+        camera:strip.camera(),selectedRun:strip.selectedRun(),rows:hitList?.rows});
     }
     return drawRotorView(ctx,frame);
   }
@@ -179,7 +192,7 @@ export function createAirGame({session,context,act,read,navigate,controls,readou
   }
   function dispose(){
     canvas.removeEventListener?.('click',pick,true);
-    disposed=true;panel.close();strip.dispose();accepted=source=rendered=hitList=null;
+    disposed=true;panel.close();sim.dispose();strip.dispose();accepted=source=rendered=hitList=null;
   }
   return Object.freeze({open,draw,step,close,active,dispose});
 }

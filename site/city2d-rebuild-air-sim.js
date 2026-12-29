@@ -92,10 +92,14 @@ function gearAct(q,command,guide,plan){
   q.gear=slew(q.gear,Number(q.gearDown),.32);
 }
 
-function climbOut(plan,s,q){
+export function canGoAround(plan,s){
+  if(s.status!=='flight'||s.phase!=='approach')return false;
   const target=runwayRelative(plan.to,s);
-  if(s.status!=='flight'||s.phase!=='approach'||target.height<14||
-    target.along< -3800||target.along>=0||Math.abs(target.right)>100)return false;
+  return target.height>=14&&target.along>= -3800&&target.along<0&&Math.abs(target.right)<=100;
+}
+function climbOut(plan,s,q){
+  if(!canGoAround(plan,s))return false;
+  const target=runwayRelative(plan.to,s);
   q.loop={atM:6500+target.along,elevationM:s.elevationM};
   q.trackM=q.loop.atM;q.goArounds++;
   q.phase='missed';q.aid=all;q.throttle=1;

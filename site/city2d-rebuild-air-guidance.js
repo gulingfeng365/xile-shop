@@ -95,6 +95,14 @@ function circuitElevation(site,path,loop,d){
   const low=(a,b)=>Math.min(a,b)-Math.max(0,1-Math.abs(a-b)/140)**2*35;
   return low(path.topM,low(climb,final));
 }
+export function simTarget(plan,s,d){
+  const path=simPath(plan,!!s.loop);
+  const q=path.parts.find(t=>d>=t.startM&&d<=t.startM+t.lengthM);
+  if(!q)return null;
+  const p=sampleSegment(q,d-q.startM);
+  const elevationM=s.loop?circuitElevation(plan.to,path,s.loop,d):airElevation(plan,d);
+  return {...p,elevationM};
+}
 export function simGuide(plan,s){
   const path=simPath(plan,!!s.loop);
   const {part,trackM,missM,crossM,d,heading}=closest(path,s);

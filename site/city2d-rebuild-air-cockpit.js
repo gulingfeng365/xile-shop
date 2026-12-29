@@ -9,21 +9,21 @@ import {ink,ivory,pine,jade,gold,orange,storm,clamp,box,dot,line,poly,arc,type,f
 
 const pi=Math.PI;
 const metric=n=>String(Math.round(n));
-function camera(c,w,h,field,plane,role){
-  const a=plane.heading,sn=Math.sin(a),cs=Math.cos(a);
-  const s=Math.sin(plane.pitch),f=Math.cos(plane.pitch);
+export function drawFlightScene(c,{w,h,field,plane,role,view,overlay}){
+  const a=view?.heading??plane.heading,sn=Math.sin(a),cs=Math.cos(a);
+  const pitch=view?.pitch??plane.pitch,s=Math.sin(pitch),f=Math.cos(pitch);
   const seat=jetSeat(role)?.point??[79,0];
-  const [x,y]=jetPoint(plane,seat);
-  const eye=plane.elevationM+2.03;
-  const scale=Math.max(w*.76,h*.85);
-  const origin=h*.38;
-  const horizon=origin+scale*Math.tan(plane.pitch);
-  const depth=(u,v,z)=>{
-    const [px,py]=airfieldPoint(field,u,v);
-    const dx=(px-x)/m,dy=(py-y)/m,dz=field.deckM+z-eye;
+  const [x,y]=view?.point??jetPoint(plane,seat);
+  const eye=view?.elevationM??plane.elevationM+2.03;
+  const scale=view?.scale??Math.max(w*.76,h*.85);
+  const origin=view?.origin??h*.38;
+  const horizon=origin+scale*Math.tan(pitch);
+  const world=([px,py],elevationM)=>{
+    const dx=(px-x)/m,dy=(py-y)/m,dz=elevationM-eye;
     const along=cs*dx+sn*dy;
     return [cs*dy-sn*dx,s*along-f*dz,f*along+s*dz];
   };
+  const depth=(u,v,z)=>world(airfieldPoint(field,u,v),field.deckM+z);
   const screen=([u,v,d])=>[u*scale/d,origin+v*scale/d];
   const paint=(color,points)=>{
     const body=points.map(([u,v,z=0])=>depth(u,v,z)),projected=[];
@@ -116,9 +116,10 @@ function camera(c,w,h,field,plane,role){
       if(tint>0){c.save();c.globalAlpha=tint;box(c,'#a4d1e7',-w,-h,2*w,3*h);c.restore()}
     }
   }
-  c.save();c.translate(w/2,h/2);c.rotate(-plane.bank);c.translate(0,-h/2);
+  c.save();c.translate(w/2,h/2);c.rotate(-(view?.bank??plane.bank));c.translate(0,-h/2);
   sky();
   if(Math.hypot(x-field.center[0],y-field.center[1])<8500*m)pavement();
+  overlay?.({world,screen,scale,origin});
   c.restore();
 }
 
@@ -193,9 +194,9 @@ function dials(c,w,h,plane,field,trim){
 }
 
 const mist='#a9d6cf';
-export function drawCockpit(c,{w,h,field,plane,role,trim}){
+export function drawCockpit(c,{w,h,field,plane,role,trim,overlay}){
   c.save();c.beginPath();c.rect(0,0,w,h);c.clip();
-  camera(c,w,h,field,plane,role);
+  drawFlightScene(c,{w,h,field,plane,role,overlay});
   dials(c,w,h,plane,field,trim);
   c.restore();
 }

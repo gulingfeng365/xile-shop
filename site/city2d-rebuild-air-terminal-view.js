@@ -1,5 +1,6 @@
 import {airAirport} from './city2d-rebuild-air-airport.js';
 import {airFlight} from './city2d-rebuild-air-jet.js';
+import {drawSimulator} from './city2d-rebuild-air-sim-view.js';
 import {drawCareer} from './city2d-rebuild-air-career.js';
 import {drawDepartures,drawConnection,drawGate,countdown} from './city2d-rebuild-air-board.js';
 import {drawTransfer,transferTitle} from './city2d-rebuild-air-shuttle-view.js';
@@ -91,6 +92,7 @@ export function drawAirportView(c,frame){
   if(!p||p.kind!=='air'||![w,height,frame.nowMs].every(Number.isFinite)||w<8||height<8)return false;
   const site=airAirport(p.siteId);
   if(!site)return false;
+  if(p.stage==='sim-menu'||p.stage==='sim')return drawSimulator(c,frame);
   const top=clamp(frame.topInset??0,0,height*.30),below=clamp(frame.bottomInset??0,0,height*.42);
   const h=height-top-below,hh=h<140?20:h<250||w<480?27:36;
   const plain=['desk','jobs','contract','departures','selection','gate'].includes(p.stage);

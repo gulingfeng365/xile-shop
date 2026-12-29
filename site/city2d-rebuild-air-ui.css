@@ -114,3 +114,25 @@ dialog.xl-air-panel::backdrop{background:#072c2ca6;backdrop-filter:blur(5px)}
     min-height:36px;font-size:12px;max-width:min(234px,calc(100vw - 45px));padding:6px;
   }
 }
+
+/* Scope touch capture to the trainer's two-handed control strip. */
+.world[data-map-scene=air] .xl-air-controls[data-air-yoke="1"]:not([hidden]){
+  display:grid;grid-template-columns:repeat(7,minmax(0,1fr));align-items:stretch;
+  width:min(660px,calc(100% - 10px));max-width:none;max-height:none;
+  padding:5px;gap:4px;user-select:none;touch-action:none;
+}
+.world[data-map-scene=air] .xl-air-controls[data-air-yoke="1"] button.xl-air-button{
+  width:100%;min-width:0;padding:6px 2px;line-height:1.25;min-height:42px;white-space:nowrap;
+  border-radius:10px;touch-action:none;user-select:none;-webkit-touch-callout:none;
+}
+.world[data-map-scene=air] .xl-air-controls[data-air-yoke="1"] button[data-air-held="1"]{
+  color:#102d2a;background:#6ce0b6;box-shadow:inset 0 3px 5px #12544155;
+}
+@media(max-width:390px),(max-height:400px){
+  .world[data-map-scene=air] .xl-air-controls[data-air-yoke="1"]:not([hidden]){
+    gap:3px;padding:4px;bottom:max(4px,env(safe-area-inset-bottom));
+  }
+  .world[data-map-scene=air] .xl-air-controls[data-air-yoke="1"] button.xl-air-button{
+    min-height:36px;border-radius:8px;font-size:12px;
+  }
+}

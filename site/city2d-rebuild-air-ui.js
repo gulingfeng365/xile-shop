@@ -169,7 +169,7 @@ function best(reply){
     if(has('finish-training'))return 'finish-training';
     if(has('retry-training'))return 'retry-training';
     if(has('jet-fly'))return 'jet-fly';
-    if(['trainer','aboard','jobs'].includes(p.stage)||p.stage==='contract'&&has('leave-job'))return null;
+    if(['trainer','aboard','jobs','sim-menu'].includes(p.stage)||p.stage==='contract'&&has('leave-job'))return null;
     if(p.stage==='departures')return 'select-flight';
     return reply.actions.find(a=>!a.disabled)?.id;
   }
@@ -189,12 +189,13 @@ function best(reply){
   return ['depart','course','fast','navigate','return','hover'].find(has);
 }
 
-export function airControls({context,controls,readout,send,sync}){
+export function airControls({context,controls,readout,send,sync,simKey}){
   const doc=controls.ownerDocument;
   let current=null,signature='',more=false,locked=false,picker=null;
   const selections=new Map();
   let camera='normal';
-  const keyOf=q=>q.fields.runId??q.fields.role??q.fields.siteId;
+  const keyOf=q=>q.fields.runId??q.fields.role??q.fields.siteId??q.fields.service;
+  const selectedService=()=>picker?.dataset.airPicker==='sim-launch'?picker.value:null;
   const selectedRun=()=>picker?.dataset.airPicker==='select-flight'?picker.value:null;
   function pickRun(id){
     if(locked||!id||!selectedRun()||!current?.actions.some(a=>a.id==='select-flight'&&keyOf(a)===id))return false;
@@ -217,11 +218,12 @@ export function airControls({context,controls,readout,send,sync}){
     const groups={
       practice:['申请转场带飞的目的地','申请转场'],
       'duty-list':['选择已通过考核的值勤岗位','选择排班'],
-      'select-flight':['选择班次和目的地','查看本班']
+      'select-flight':['选择班次和目的地','查看本班'],
+      'sim-launch':['选择模拟航线','全程驾驶']
     };
     const grouped=actions.find(a=>Object.hasOwn(groups,a.id))?.id;
     const choices=actions.filter(a=>a.id===grouped);
-    const main=actions.filter(a=>a.id!==grouped);
+    const main=actions.filter(a=>a.id!==grouped&&a.id!=='sim-final');
     const rank=['hover','left','right','forward','back','align','land','depart','course','fast','approach',
       'navigate','return','rise','lower','slow'];
     const priority=q=>q.id===preferred?-1:rank.includes(q.id)?rank.indexOf(q.id):rank.length;
@@ -259,6 +261,12 @@ export function airControls({context,controls,readout,send,sync}){
         const selected=choices.find(q=>keyOf(q)===select.value&&!q.disabled);
         if(selected)invoke(selected);
       },grouped==='duty-list'?'':'xl-air-main'));
+      if(grouped==='sim-launch'){
+        controls.append(button(doc,'sim-final','着陆练习',()=>{
+          const action=actions.find(q=>q.id==='sim-final'&&q.fields.service===select.value&&!q.disabled);
+          if(action)invoke(action);
+        }));
+      }
     }
     if(reply.pose.stage==='gate'&&reply.pose.phase==='gate-open'&&sync){
       controls.append(button(doc,'recheck','刷新',()=>{if(!locked)void sync()},'xl-air-more'));
@@ -278,6 +286,7 @@ export function airControls({context,controls,readout,send,sync}){
     lock(locked);
   }
   function key(event){
+    if(simKey?.(event))return;
     if(!current||locked||event.repeat||event.metaKey||event.ctrlKey||event.altKey||
       ['INPUT','SELECT','TEXTAREA'].includes(event.target?.tagName)||event.target?.isContentEditable)return;
     if(selectedRun()&&['ArrowUp','ArrowDown'].includes(event.code)){
@@ -324,5 +333,5 @@ export function airControls({context,controls,readout,send,sync}){
     if(readout.textContent!==note)readout.textContent=note;
   }
   context.viewport.addEventListener('keydown',key,true);
-  return {update,lock,clear,selectedRun,pickRun,camera:()=>camera,dispose(){clear();context.viewport.removeEventListener('keydown',key,true)}};
+  return {update,lock,clear,selectedRun,selectedService,pickRun,camera:()=>camera,dispose(){clear();context.viewport.removeEventListener('keydown',key,true)}};
 }
