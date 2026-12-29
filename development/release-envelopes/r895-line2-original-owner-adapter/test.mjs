@@ -116,6 +116,7 @@ globalThis.line2IntegrationFixture=async(f,a)=>{
   this.seat=seat.seat_id;
  },async afterRelease(){
   const released=await generatedGuard.originalUserSeatConflict(f.db,f.epoch,vehicle,this.seat,generatedGuard.generatedTransitOverlayAuthority);assert.deepEqual(released,{occupied:false,verifiedOriginalUserLease:false,generatedAuthority:false,complete:false});
+  if(process.env.R895_OFFLINE_RECOVERY==='1'){const r=f.sql.prepare('SELECT lease_id,delivered_motion_ms FROM world63_confirmed_bus_rides WHERE uid=?').get(a.uid),w=f.sql.prepare('SELECT opened_motion_ms FROM world63_bus_arrival_windows WHERE lease_id=?').get(r.lease_id),landing=f.sql.prepare('SELECT token FROM world63_bus_surfaces WHERE world_epoch=? AND vehicle_id=?').get(f.epoch,'landing:'+r.lease_id);assert(w&&landing,'must consume actual historical window and current landing proof');assert(r.delivered_motion_ms-w.opened_motion_ms>=120000);}
  }};
 };
 const original=path.join(root,p+'world63-seat-owner-candidate.test.mjs'),base=pathToFileURL(original),fixture=fs.readFileSync(original,'utf8');
