@@ -4,6 +4,7 @@ import {createRequire} from 'node:module';
 import {linksFixture} from './fixture.mjs';
 import {linkStep} from './host.mjs';
 import {linkGround} from './net.mjs';
+import {linkApproachGround} from '../../../../site/city2d-rebuild-link-ground.js';
 import {silverGroup} from './bus.mjs';
 import {createLinkGame} from '../../../../site/city2d-rebuild-link-game.js';
 import {railSites,railOptions,railLeg} from '../../../../site/city2d-rebuild-link-rail.js';
@@ -11,6 +12,7 @@ import {tramSites,tramOptions,tramLeg} from '../../../../site/city2d-rebuild-lin
 import {busOptions,busLeg} from '../../../../site/city2d-rebuild-link-bus.js';
 import {linkCall} from '../../../../site/city2d-rebuild-link-visit.js';
 import {railAction} from '../../../society/rail-life.mjs';
+import {createPoseHost} from '../pose-host.mjs';
 
 const fixture=await linksFixture(),{pin,view,original}=fixture;
 const groundAt=linkGround(fixture);
@@ -134,7 +136,8 @@ function client(l,{price=(l===bus?0:1),stall=false,legacy=false,previous,at}={})
   return {start,click,step,doc,controls,readout,canvas,find,run,notices,requests,grants,landed,release,settle,
     walks,oldArrival,settlements,sync:()=>act(null),tramDelayUntil,session,
     arriveLocally:p=>{point=[...p];walking=false},
-    confirmFoot:p=>{ground.point=[...p];ground.district=view.districtAt(...p);ground.seq++;ground.motionMs=time},
+    confirmFoot:(p,proof)=>{if(proof)Object.assign(ground,proof);else{ground.point=[...p];ground.district=view.districtAt(...p);ground.seq++;ground.motionMs=time}},
+    time:()=>time,setTime:t=>{time=t},ownerAction:fields=>act(fields),
     newRoute:()=>{walkToken={};walking=false},
     get game(){return game},state:()=>record,reply:()=>latest,setPrice:p=>{price=p},pause:p=>{paused=p},
     reload:()=>{game.dispose();game=createLinkGame(setup)}};
@@ -390,8 +393,8 @@ test('native board gesture uses current formal stop and option, never creates a 
 
 async function approachClient(leg,{alterStation}={}){
  const n=await groundAt(leg.origin.street),[x,y]=leg.origin.street;
- const point=[[72,0],[-72,0],[0,72],[0,-72],[144,0],[-144,0],[0,144],[0,-144]]
-  .map(([u,v])=>[x+u,y+v]).find(q=>n.clear(q)&&n.walk(q,leg.origin.street));
+ const point=[[40,0],[-40,0],[0,40],[0,-40],[72,0],[-72,0],[0,72],[0,-72],[144,0],[-144,0],[0,144],[0,-144]]
+  .map(([u,v])=>[x+u,y+v]).find(q=>n.clear(q)&&linkApproachGround(n,[q,leg.origin.street]).walk(q,leg.origin.street));
  assert.ok(point,'nearby real signed pavement with a route to the original stop');
  const world={ground:()=>n,area:()=>({metro:{lines:[]}}),at:()=>{}};
  const c=client(leg,{at:{point,world,tracking:true,alterStation}});
@@ -411,6 +414,30 @@ async function beginNativeWalk(leg,arrivals,opts){
  assert.equal(c.grants.length,0);assert.equal(c.state(),null);
  return c;
 }
+// Use the real server position owner on the actual signed approach, with
+// a private isolated fixture spawn at its first safe point. No local foot
+// or browser-supplied receipt is used for this positive handoff.
+async function commitActualApproach(c){
+ const points=c.walks.at(-1).points,scope=c.session.scope;
+ let motionMs=c.time();
+ const district=await view.district(view.districtAt(...points[0]),pin),lot=district.blocks().next().value.lots[0];
+ const initial=await view.locate(lot.id,pin);
+ const host=createPoseHost({pin,view,initial,original,clock:()=>({motionMs,revision:1,paused:false,protocol:'world63-dual-phase-v1'}),
+  validScope:q=>q===scope,migrate:()=>({ok:true,pose:{version:2,mode:'national-63',mapRevision:pin.revision,
+   mapManifestDigest:pin.manifestDigest,scene:'street',x:points[0][0],y:points[0][1]}})});
+ host.read(scope);let result=await host.recover(scope);assert.ok(result.ok,result.reason);
+ for(let i=1;i<points.length;i++){
+  const a=points[i-1],b=points[i],pieces=Math.max(1,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/80));
+  for(let k=1;k<=pieces;k++){
+   const q=[a[0]+(b[0]-a[0])*k/pieces,a[1]+(b[1]-a[1])*k/pieces];
+   motionMs+=Math.ceil(Math.hypot(q[0]-result.pose.point[0],q[1]-result.pose.point[1])*1000/120)+20;
+   result=await host.move(scope,{pin,seq:result.pose.seq,action:'move',points:[q]});
+   assert.ok(result.ok,result.reason);assert.deepEqual(result.pose.point,q);
+  }
+ }
+ const actual=host.read(scope);assert.deepEqual(actual.point,points.at(-1));
+ c.setTime(motionMs);c.confirmFoot(actual.point,actual);
+}
 test('original native route reopens only on accepted exact stop foot; explicit boarding and actual landing retain its remainder',async()=>{
  for(const leg of [bus,tram]){
   const arrivals=[],c=await beginNativeWalk(leg,arrivals);
@@ -418,7 +445,7 @@ test('original native route reopens only on accepted exact stop foot; explicit b
   c.game.approachFrame();await c.settle();assert.equal(c.requests.length,pre);
   c.arriveLocally(leg.origin.street);c.game.approachFrame();await c.settle();
   assert.equal(c.requests.length,pre,'uncommitted local foot cannot reopen');
-  c.confirmFoot(leg.origin.street);c.game.approachFrame();await c.settle();
+  await commitActualApproach(c);c.game.approachFrame();c.game.approachFrame();await c.settle();
   assert.equal(c.canvas.dataset.linkStage,'plan');
   assert.deepEqual(c.requests.slice(pre),[{id:'nearby'},{id:'inspect',siteId:leg.siteId},{id:'plan',siteId:leg.siteId,service:leg.service,to:leg.to}]);
   assert.equal(c.state(),null);assert.equal(c.grants.length,0);
@@ -434,7 +461,7 @@ test('original native route reopens only on accepted exact stop foot; explicit b
  }
 });
 test('manual replacement, changed role, hidden page or a rejection invalidates the old local walking continuation',async()=>{
- for(const cancel of [c=>c.newRoute(),c=>{c.session.scope='other';},c=>{c.doc.visibility(true);c.doc.visibility(false)},c=>c.game.cancelApproach()]){
+ for(const cancel of [c=>c.newRoute(),c=>{c.session.scope='other';},c=>{c.doc.visibility(true);c.doc.visibility(false)},c=>c.game.cancelApproach(),c=>c.game.close()]){
   const arrivals=[],c=await beginNativeWalk(bus,arrivals),pre=c.requests.length;
   cancel(c);c.arriveLocally(bus.origin.street);c.confirmFoot(bus.origin.street);
   c.game.approachFrame();await c.settle();assert.equal(c.requests.length,pre);assert.equal(c.game.active(),false);
@@ -449,4 +476,22 @@ test('arrival at a station with a replaced route does not silently plan or board
  assert.deepEqual(c.requests.slice(pre),[{id:'nearby'},{id:'inspect',siteId:bus.siteId}]);
  assert.ok(c.readout.textContent.includes('原接驳班次已变化'));assert.equal(c.grants.length,0);
  assert.equal(c.state(),null);assert.equal(arrivals.length,0);c.game.dispose();
+});
+
+test('another page cannot adopt a local native remainder merely by boarding the same route',async()=>{
+ const arrivals=[],c=client(bus),intent={mode:bus.mode,service:bus.service,siteId:bus.siteId,from:bus.from,to:bus.to};
+ assert.equal(await c.game.openNative(intent,a=>arrivals.push(a)),true);
+ // The same real owner, but no local wait/board gesture or local successful
+ // receipt association: a separate tab completed those authorized actions.
+ const waiting=await c.ownerAction({id:'wait',siteId:bus.siteId,service:bus.service,to:bus.to});
+ assert.ok(waiting.ok);
+ const t=Math.max(waiting.pose.readyMs,waiting.pose.run.openMs);await c.step(t);
+ const q=await c.ownerAction(null),board=q.actions.find(a=>a.id==='board');
+ assert.ok(board&&!board.disabled);
+ const boarded=await c.ownerAction({id:'board',runId:board.runId,offer:board.offer});
+ assert.ok(boarded.ok);assert.equal(c.grants.length,1);
+ await c.step(t);c.setTime(boarded.pose.run.alightMs);await c.sync();await c.step(boarded.pose.run.alightMs);await c.click('alight');
+ await c.step(boarded.pose.run.clearMs);await c.click('exit');await c.step(c.reply().pose.stageEndsMs+1);
+ assert.deepEqual(c.landed,[bus.destination.street]);assert.equal(c.grants.length,1);
+ assert.equal(arrivals.length,0);c.game.dispose();
 });

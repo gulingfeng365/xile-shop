@@ -32,6 +32,8 @@ export function createLinkGame(options){
   }
   const matches=(q,station,option)=>sameIdentity(q)&&q.siteId===station?.siteId&&q.intent.mode===option?.mode&&
     q.intent.from===option.from&&q.intent.to===option.to&&q.service===option.service;
+  const sameVisit=(q,r)=>sameIdentity(q)&&r?.model?.leg?.siteId===q.siteId&&
+    r.model.leg.mode===q.intent.mode&&r.model.leg.service===q.service&&r.model.leg.from===q.intent.from&&r.model.leg.to===q.intent.to;
   const pad=point=>isLinkPoint(point)&&session.scene()==='street'&&isLinkPoint(session.street())&&
     metresBetween(session.street(),point)<=1.5;
   const confirmedAt=point=>pad(point)&&samePoint(context.point(),session.street())&&
@@ -80,7 +82,7 @@ export function createLinkGame(options){
       journey=pose=null;held=false;stamp='';closeView();
       context.tell('原行程已由其他页面处理，街面位置保持不变。');
     }else if(r.settled||journey&&r.seq>journey.seq){
-      const leg=journey?.model.leg,name=leg?.to,back=pose?.cancelled,arrival=nativeArrival;
+      const leg=journey?.model.leg,name=leg?.to,back=pose?.cancelled,arrival=nativeArrival,receipt=journey?.receipt;
       settledSeq=r.seq;journey=pose=armed=null;held=false;stamp='';acknowledging=false;
       closeView();
       const onward=r.nextRail?'打开公共交通，重新核对至'+r.nextRail.to+'的车次和票价。':'可打开公共交通继续换乘。';
@@ -89,6 +91,7 @@ export function createLinkGame(options){
       // local bus record. The session has already verified the committed foot.
       if(r.settled&&!back&&sameIdentity(arrival)&&leg?.siteId===arrival.siteId&&leg.mode===arrival.intent.mode&&
          leg.from===arrival.intent.from&&leg.to===arrival.intent.to&&leg.service===arrival.service&&
+         typeof arrival.receiptId==='string'&&arrival.receiptId===receipt?.id&&
          samePoint(session.saved?.()?.point,leg.destination?.street)&&samePoint(session.street(),leg.destination?.street)){
         const p=session.street();if(isLinkPoint(p))
           try{arrival.complete?.({mode:leg.mode,service:leg.service,from:leg.from,to:leg.to,point:p,seq:r.seq})}catch{/* settlement already committed */}
@@ -150,7 +153,15 @@ export function createLinkGame(options){
   async function operate(id,fields={}){
     if(!usable()||busy)return;
     disarm();
+    const native=nativeArrival;
     const r=await send({id,...fields},true);
+    // Only this tab's actual accepted wait and board responses can bind a
+    // local downstream intent. A competing page's journey never inherits it.
+    if(native&&native===nativeArrival&&r?.ok&&sameVisit(native,r)){
+      if(id==='wait'&&Number.isSafeInteger(r.seq)&&!r.receipt)native.visitSeq=r.seq;
+      if(id==='board'&&Number.isSafeInteger(native.visitSeq)&&r.seq===native.visitSeq+1&&typeof r.receipt?.id==='string')
+        native.receiptId=r.receipt.id;
+    }
     if(!r?.ok&&journey&&page&&!hidden){
       const reason=notice;
       await send(null);
