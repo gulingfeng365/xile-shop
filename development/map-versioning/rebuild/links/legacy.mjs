@@ -4,13 +4,13 @@
 import {connections} from '../../../../site/city2d-hubs.js';
 import {metro2JourneyDuration,metro2Run,metro2Name,metro2Sample} from '../../../../site/city2d-corridors.js';
 import {railMotionProtocol,railwayRestorablePassage,railwayReceiptConfirms,legacyRailArrival,
-  hasRailwayRoleBinding} from '../../../../site/city2d-rail-resume.js';
+  hasRailwayRoleBinding,sameRailwayRole} from '../../../../site/city2d-rail-resume.js';
 
 const cols={
   linkRail:['railJourney','line from to id generation motionProtocol timing departMotion arriveMotion departedAt until cid worldScope'],
-  linkRailReceipt:['railHistory[0]','id generation line from to departedAt arrivedAt confirmedMotion cid worldScope legacyBoardReceipt'],
-  linkMetro:['metro2Journey','id from to depart until generation motionProtocol'],
-  linkMetroReceipt:['metro2History','id to at']
+  linkRailReceipt:['railHistory[0]','id generation line from to departedAt arrivedAt confirmedMotion cid worldScope legacyBoardReceipt departMotion arriveMotion timing'],
+  linkMetro:['metro2Journey','id from to depart until generation motionProtocol cid worldScope boardRequest'],
+  linkMetroReceipt:['metro2History','id to at cid generation worldScope motionProtocol boardRequest boardedWorldMs boardedMotionMs arrivalRequest confirmedMotion from depart until']
 };
 // Omitted role bindings must remain omitted. A partial or null binding is
 // not a pre-binding ticket. Keep private JSON out of both this projection
@@ -61,13 +61,13 @@ function readActive({legacy,subject,scope,clock}){
     return {...base,kind:'train',ticket:j.id,bound:hasRailwayRoleBinding(j),
       departMs:j.departMotion,arriveMs:j.arriveMotion};
   }
-  const duration=metro2JourneyDuration(m);
+  const duration=metro2JourneyDuration(m),bound=hasRailwayRoleBinding(m);
   if(!duration||!text(m.id)||m.generation!==subject.generation||
-    m.motionProtocol!=null&&m.motionProtocol!==railMotionProtocol)return null;
+    m.motionProtocol!=null&&m.motionProtocol!==railMotionProtocol||m.boardRequest!=null&&!bound||bound&&(!sameRailwayRole(m,subject,scope)||!text(m.boardRequest)))return null;
   const sample=metro2Sample(m.depart);
   if(duration===metro2Run&&(!identical(m,sample,['id','from','to','depart','until'])||
     clock.motionMs*50<sample.due))return null;
-  return {kind:'metro',service:metro2Name,from:m.from,to:m.to,ticket:m.id,
+  return {kind:'metro',service:metro2Name,from:m.from,to:m.to,ticket:bound?[m.id,m.boardRequest]:m.id,...(bound?{bound:true}:{}),
     departMs:Math.ceil(m.depart/50),arriveMs:Math.ceil(m.until/50)};
 }
 const fields=['kind','proof','service','from','to','departedAt','until','bound','departMs','arriveMs'];
@@ -98,7 +98,9 @@ async function originalReceipt(a,{legacy,subject,scope,clock}){
   if(a.kind==='metro'){
     const h=legacy.metro2History;
     if(!h||!text(h.id)||h.to!==a.to||!nat(h.at)||h.at<subject.epochAt||h.at>clock.worldMs)return false;
-    ticket=h.id;
+    if(hasRailwayRoleBinding(h)!==!!a.bound)return false;
+    if(a.bound&&(!sameRailwayRole(h,subject,scope)||!text(h.boardRequest)||!text(h.arrivalRequest)||!nat(h.confirmedMotion)||h.confirmedMotion>clock.motionMs))return false;
+    ticket=a.bound?[h.id,h.boardRequest]:h.id;
   }else{
     const h=legacy.railHistory;
     if(!h||h.generation!==subject.generation||h.line!==a.service||!identical(a,h,['from','to','departedAt'])||
@@ -118,6 +120,14 @@ async function originalReceipt(a,{legacy,subject,scope,clock}){
 export async function legacyLinkPhase(options){
   if(!validOwner(options)||!options.legacy)return null;
   const held=options.record?.trip?.legacy;
+  // Only the private authenticated live actor can supply this receipt proof.
+  // Historical recovery is never a new seat or receipt authorization.
+  const historic=options.legacy.unclaimedArrival;
+  if(historic?.historical===true&&!options.legacy.active){
+    if(!held)return {phase:'resume',accepted:historic};
+    if(held.historical===true&&identical(held,historic,['historical',...fields]))return {phase:'arrived',accepted:held};
+  }
+  if(held?.historical)return null;
   const active=await acceptedLegacyLink(options);
   if(!held)return active?{phase:'resume',accepted:active}:null;
   if(!active)return await originalReceipt(held,options)?{phase:'arrived',accepted:held}:null;

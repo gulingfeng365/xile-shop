@@ -5,6 +5,8 @@ import {expand} from '../../site/city2d-roam.js';
 import {models} from '../../site/city2d-vehicles.js';
 import {waterSweepClear} from '../../site/city2d-drive-ground.js';
 import {permittedWaterPose,wetVehicle} from './world63-vehicle-water.mjs';
+import {hasVehicleWaterMap,prepareVehicleWaterPresenceWorld} from './world63-vehicle-water-map.mjs';
+import {writeWaterFencedPresence} from './world63-vehicle-water-presence-fence.mjs';
 import {registeredParkingMotion} from './world63-vehicle-parking.mjs';
 let motorWaterMap;
 import {playerProfile} from '../../site/city2d-avatar.js';
@@ -64,6 +66,7 @@ export async function presence(db,user,a,stamp=Date.now(),worldMs,recordCrossing
  const record=JSON.parse(own?.legal||'null');
  if(confinement(record)&&room!==detentionRoom(record.city)+':1')return {nearby:[],legalStage:record.stage};
  const vehicle=street&&a.vehicle===true;
+ const waterFence=vehicle&&a.style!=='tram'&&formalParking&&hasVehicleWaterMap(db);
  if(vehicle&&a.style!=='tram'){
   motorWaterMap??=expand(region(simulate(0)),0,()=>{});
   const prev=a.driving===true&&own?.seen>0&&stamp-own.seen<5000?JSON.parse(own.drive||'null'):null;
@@ -71,7 +74,16 @@ export async function presence(db,user,a,stamp=Date.now(),worldMs,recordCrossing
   const title=JSON.parse(own?.caravan||'null'),pose={x,y,angle};
   const authorized=permittedWaterPose(title,style,pose);
   if(wetVehicle(title)&&!authorized)throw new RuleError('车辆在水域熄火或涉水中，须使用实际涉水命令');
-  if(!authorized&&!waterSweepClear(motorWaterMap,models[style]??models.sedan,prev?.style===style?prev:null,pose))throw new RuleError('未获服务器涉水位置确认');
+  if(!authorized){
+   const prior=prev?.style===style?prev:null;
+   let waterMap=motorWaterMap;
+   if(waterFence){
+    try{waterMap=await prepareVehicleWaterPresenceWorld(db,pose,prior)}
+    catch{throw new RuleError('正式地图涉水地形未核实，请保留当前车辆位置后重试')}
+    if(!waterMap)throw new RuleError('正式地图涉水地形未核实，请保留当前车辆位置后重试');
+   }
+   if(!waterSweepClear(waterMap,models[style]??models.sedan,prior,pose))throw new RuleError('未获服务器涉水位置确认');
+  }
  }
  if(vehicle){
   const model=fleet.findIndex(v=>v[4]===a.style);
@@ -105,13 +117,19 @@ export async function presence(db,user,a,stamp=Date.now(),worldMs,recordCrossing
  if(Number.isSafeInteger(worldMs))detail.onlineSince=own?.seen>0&&stamp-own.seen<5000?
   own.onlineSince??worldMs:worldMs;
  if(!vehicle&&typeof a.emote==='string'&&Object.hasOwn(emotes,a.emote))detail.emote=a.emote;
- const row=await db.prepare(`INSERT INTO society_presence VALUES(?,?,?,?,?,?,?)
+ let row;
+ if(waterFence){
+  try{row=await writeWaterFencedPresence(db,user,own,{room,x,y,vehicle,stamp,detail})}
+  catch{throw new RuleError('车辆或人物状态已变化，请刷新后重试')}
+ }else{
+ row=await db.prepare(`INSERT INTO society_presence VALUES(?,?,?,?,?,?,?)
    ON CONFLICT(actor) DO UPDATE SET room=excluded.room,x=excluded.x,y=excluded.y,
    vehicle=excluded.vehicle,seen=excluded.seen RETURNING alias`)
    .bind(user,crypto.randomUUID(),room,x,y,Number(vehicle),stamp).first();
  await db.prepare(`INSERT INTO society_outfits VALUES(?,?)
    ON CONFLICT(actor) DO UPDATE SET detail=excluded.detail WHERE detail<>excluded.detail`)
    .bind(user,JSON.stringify(detail)).run();
+ }
  let ticket;
  if(crossing){
   const {results:peers}=await db.prepare(`SELECT p.x,p.y,o.detail FROM society_presence p
