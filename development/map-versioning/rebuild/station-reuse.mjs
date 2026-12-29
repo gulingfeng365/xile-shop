@@ -56,16 +56,19 @@ function roster(shard,view,proof){
   const places=new Map(shard.places.map(p=>[p.id,p]));
   const {routes,doors}=shard.shopping;
   const slots=Map.groupBy(doors,([,slot])=>slot);
-  const previous=proof&&new Map(),transfers=new Set();
+  const previous=new Map(),counts=new Map(),transfers=new Set();
+  const group=(slot,place)=>slot<0?place:slot;
+  function member(id,slot,place){
+    assert.ok(!previous.has(id),'duplicate proof '+id);
+    previous.set(id,{slot,place});
+    const key=group(slot,place);
+    counts.set(key,(counts.get(key)??0)+1);
+  }
   if(proof)for(const r of proof){
     assert.equal(r.district,shard.district,'district mismatch in previous proof');
-    for(const [id,slot] of r.rail){
-      assert.ok(!previous.has(id),'duplicate proof '+id);
-      previous.set(id,{slot,place:r.place});
-    }
+    for(const [id,slot] of r.rail)member(id,slot,r.place);
     for(const [id,,ids] of r.transfers){
-      assert.ok(!previous.has(id),'duplicate transfer '+id);
-      previous.set(id,{slot:-1,place:r.place});
+      member(id,-1,r.place);
       for(const line of ids)transfers.add(line);
     }
   }
@@ -80,7 +83,7 @@ function roster(shard,view,proof){
       assert.equal(matches.length,1,'expected a single original route '+r.line);
       slot=matches[0];
       assert.deepEqual(routes[slot],[line.id,...line.stations.map(s=>s.id),r.targetDoor]);
-      homes=slots.get(slot).map(([id])=>view.locate(id));
+      homes=(slots.get(slot)??[]).map(([id])=>view.locate(id));
     }
     const seen=new Set();
     for(const h of homes){
@@ -89,6 +92,7 @@ function roster(shard,view,proof){
       if(proof)assert.deepEqual(previous.get(h.id),{slot,place:h.settlementId},'previous assignment '+h.id);
     }
     assert.ok(homes.length,'no homes for '+r.line);
+    if(proof)assert.equal(homes.length,counts.get(group(slot,r.settlement)),'omitted dwelling '+r.line);
     const transfer=transfers.has(line.id)||!proof&&r.kind==='rural'&&
       shard.metro.access?.some(a=>a.settlement===r.settlement&&a.mode==='metro');
     return {homes,transfer};
