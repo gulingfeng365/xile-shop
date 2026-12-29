@@ -2963,7 +2963,7 @@ function draw(t){
    // Local legacy scenes retain their prior traffic presentation untouched.
    const wideBlocks=new Set(blocks.filter(t=>t.fourLane).map(t=>t.key));
    const traffic=!Number.isFinite(roadTime)?[]:blocks.flatMap(tile=>flows(tile,roadTime,
-    world63OwnerPlay?undefined:car?{x,y}:garage.parked,wideBlocks));
+    world63OwnerPlay?undefined:car?{x,y}:garage.parked,wideBlocks,world));
    const closures=[];
    const stamp=society?.npcWorldTime();
    for(const e of society?.tradeSnapshot()?.associations?.events||[]){
