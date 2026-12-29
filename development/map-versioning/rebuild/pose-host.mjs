@@ -9,8 +9,9 @@ import {contains} from '../../../site/city2d-rebuild-block.js';
 import {createFloorVisit} from '../../../site/city2d-rebuild-floor.js';
 import {streetGround} from '../../../site/city2d-rebuild-ground.js';
 import {isPassage} from '../../../site/city2d-rebuild-passage.js';
-import {cityEntrance} from '../../../site/city2d-rebuild-metro-city.js';
-import {originalTerminal} from '../../../site/city2d-rebuild-transit-station.js';
+import {cityEntrance,serviceLift} from '../../../site/city2d-rebuild-metro-city.js';
+import {originalTerminal,terminalHall} from '../../../site/city2d-rebuild-transit-station.js';
+import {blocker} from '../../../site/city2d-geometry.js';
 import {blockClear,floorClear} from '../../../site/city2d-rebuild-physics.js';
 import {railMotionProtocol} from '../../../site/city2d-rail-resume.js';
 
@@ -239,10 +240,29 @@ export function createPoseHost({pin,view,initial,clock,access=()=>[],original=nu
       checkMap();
       const id=district.district,p=station.point;
       if(line.district!==id||view.lineDistrict(line.id)!==id||view.districtAt(...p)!==id)return false;
+      if(!ground(district).clear(p,p,8))return false;
       const block=district.at(...p);
-      if(!blockClear(block,p)||!ground(district).clear(p,p,8))return false;
       const raw=district.metro.lines.find(l=>l.id===line.id)?.stations.find(s=>s.id===station.id);
-      const gate=raw?.hub?cityEntrance(district,line.id,station.id):
+      if(!raw||raw.district!==id)return false;
+      if(line.id.startsWith('xlt-')){
+        const t=district.metro.terminals?.find(t=>t.line===line.id&&t.id===raw.plotId);
+        if(!t)return false;
+        if(station.id===line.id+'-station'){
+          const owner=originalTerminal(original,t.id),[x,y]=p;
+          if(!owner||owner.district!==id||!same(owner.point,p)||!same(t.point,p)||
+            !same(station.shaft,[x-60,y-90])||!equal(raw.rect,[x-84,y-114,48,48])||
+            !contains(owner.rect,x-84,y-114)||!contains(owner.rect,x-36,y-66))return false;
+          for(let u=360;u<=420;u++)if(blocker(owner.room,u,409,null,true))return false;
+          return equal(station.access,[p,[x,y-30],[x,y-90],station.shaft,station.platform]);
+        }
+        const lot=district.locate(t.id);
+        if(!lot?.spec.cityHall||station.id!==line.id+'-hall'||!terminalHall(lot)||!blockClear(block,p))return false;
+        const lift=serviceLift(lot);
+        return !!lift&&same(lift.point,p)&&same(lift.shaft,station.shaft)&&equal(raw.rect,lift.rect)&&
+          equal(station.access,[...lift.path,station.platform]);
+      }
+      if(!blockClear(block,p))return false;
+      const gate=raw.hub?cityEntrance(district,line.id,station.id):
         block.stations?.find(g=>g.id===station.id);
       return !!gate&&gate.district===id&&gate.plotId===raw.plotId&&same(p,gate.point)&&
         same(station.shaft,gate.shaft)&&equal(station.access,raw.access)&&

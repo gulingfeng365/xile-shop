@@ -60,8 +60,12 @@ export function streetRevision(view,review,original){
  for(const edge of bridges)check(roads.has(edge));
  const ids=review.addedPassages??[];
  check(Array.isArray(ids)&&ids.every(isPassage));
- const passages=new Set(ids);
- check(passages.size===ids.length);
+ const passages=new Set(ids),urban=new Map();
+ check(passages.size===ids.length&&Array.isArray(review.crossTown??[]));
+ for(const {id,district,plots} of review.crossTown??[]){
+  check(typeof id==='string'&&!urban.has(id)&&Array.isArray(plots)&&plots.length>=2);
+  urban.set(id,{district,plots});
+ }
 
  return async function project({district,point:p}){
   check(Array.isArray(p)&&p.length===2&&p.every(Number.isFinite)&&view.districtAt(...p)===district);
@@ -71,6 +75,24 @@ export function streetRevision(view,review,original){
   const fw=area.footways,hits=[];
   for(const passage of area.passages)if(passages.has(passage.id)){
    for(const gate of passage.ends)if(clip(gate.rect,p,p,radius))hits.push(shoulder(area,gate,p));
+  }
+  // A through service reuses old shafts. Only separately certified
+  // cross-town construction may introduce new primary street structures.
+  for(const id of area.metro?.crossTown??[]){
+   const row=urban.get(id);
+   if(row?.district!==district)continue;
+   const line=area.metro.lines.find(l=>l.id===id);
+   check(line?.district===district&&line.stations.length===row.plots.length);
+   for(const [i,station] of line.stations.entries()){
+    const doors=[station,...(station.exits??[])],plots=row.plots[i];
+    check((doors.length===1||doors.length===2)&&doors.length===plots.length-1);
+    for(const [k,s] of doors.entries())if(clip(s.rect,p,p,radius)){
+     const gate=area.at(...s.point)?.stations?.find(g=>g.id===s.id);
+     check(gate&&s.id.startsWith('xlr-urban-')&&gate.plotId===plots[k?2:0]&&
+       Object.keys(gate).every(field=>same(gate[field],s[field])));
+     hits.push(shoulder(area,gate,p));
+    }
+   }
   }
   for(const bridge of fw?.bridges??[])if(bridges.has(key(district,bridge.edge))){
    for(const rail of bridgeRails(bridge.edge))if(clip(rail,p,p,radius))hits.push(railing(bridge.edge,rail,p));
