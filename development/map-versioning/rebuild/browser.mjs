@@ -301,6 +301,17 @@ try{
       assert.equal(resumed.station,origin.id);
       assert.ok(Number(resumed.remaining)<=Number(boarded.remaining));
       status('resumed train '+resumed.remaining+'s left');
+      // The train must actually move after reconnection. Observe 12 m on
+      // the public map before the destination doors open, without warping time.
+      if(Number(resumed.remaining)>30){
+        await page.waitForFunction(({x,y,threshold})=>{
+          const d=document.querySelector('#game').dataset;
+          return d.metroStage==='ride'&&d.metroStatus==='riding'&&
+            Math.hypot(Number(d.x)-x,Number(d.y)-y)>threshold;
+        },{x:resumed.x,y:resumed.y,threshold:12*metre},{timeout:Number(resumed.remaining)*1000});
+        await shot('motion');
+        status('observed train motion after reconnect');
+      }
       await page.waitForFunction(()=>document.querySelector('[data-map-action="alight"]')?.disabled===false,
         null,{timeout:(Number(resumed.remaining)+45)*1000});
       await click(action('alight'));

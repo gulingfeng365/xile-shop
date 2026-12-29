@@ -6,6 +6,7 @@ import {expectRevision,requireId,requirePin} from '../../../site/city2d-map-cont
 import {readPublicClock} from '../../../site/city2d-world-calendar.js';
 import {railMotionProtocol} from '../../../site/city2d-rail-resume.js';
 import {guideDestination} from '../../../site/city2d-rebuild-native.js';
+import {housingSlots} from '../../../site/city2d-rebuild-housing.js';
 import {isPassage} from '../../../site/city2d-rebuild-passage.js';
 import {createMetroHost} from './metro-host.mjs';
 import {createPoseHost} from './pose-host.mjs';
@@ -95,9 +96,19 @@ export function createOwnerScene({view,original=null,openActor,index}={}) {
     const initial=first?await view.locate(owner.initialDoor,pin):null;
     if(first)check(initial?.id===owner.initialDoor);
     const access=lot=>{
+      if(lot.spec.kind!=='housing')return [];
       const units=owner.visibleUnits(lot);
       check(Array.isArray(units)&&units.every(q=>typeof q==='string'));
-      return [...units];
+      // Only return the intersection of the grant and the public unit
+      // register for this door. Never echo notes or retired unit keys.
+      const grants=new Set(units),visible=[];
+      for(let floor=1;floor<=lot.spec.levels;floor++){
+        for(const slot of housingSlots(lot.spec,floor)){
+          const key=slot.room??'home';
+          if(grants.has(key))visible.push(key);
+        }
+      }
+      return visible;
     };
     // Retain the actual district object for this transaction. Other actors
     // may concurrently evict their own districts from the bounded cache.
@@ -156,6 +167,10 @@ export function createOwnerScene({view,original=null,openActor,index}={}) {
       ground=move.pose;
       const lot=ground.scene==='indoor'?await view.locate(ground.door,pin):null;
       result={...move,scope,guide,units:lot?access(lot):[]};
+      if(!body){
+        result.journey=metro.read(actor);
+        check(result.journey.ok&&(!result.journey.pose||!lot));
+      }
       changed||=!!body&&move.ok;
     }else if(action==='metro'){
       if(body?.id==='enter'&&ground.scene==='street')district=await view.district(ground.district,pin);

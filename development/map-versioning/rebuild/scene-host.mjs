@@ -73,7 +73,8 @@ export function sceneHost({view,initial,lines,clock,scope,units,directory}) {
     }
     if(action==='pose'){
       const outcome=body?await positions.move(key,body):{pose:positions.read(key),ok:true};
-      return {...outcome,scope:key,guide:guides.get(key)??null,units:outcome.pose?.door===initial.id?units:[]};
+      return {...outcome,scope:key,guide:guides.get(key)??null,units:outcome.pose?.door===initial.id?units:[],
+        ...(!body?{journey:metro.read(key)}:{})};
     }
     if(action!=='metro')return {ok:false,reason:'invalid-action'};
     if(!body)return metro.read(key);

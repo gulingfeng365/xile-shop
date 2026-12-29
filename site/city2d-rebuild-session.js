@@ -46,10 +46,14 @@ export async function openRebuildSession(binding) {
     if(!res.ok)throw Error('scene unavailable');
     return res.json();
   }
-  const [map,initial,trip]=await Promise.all([
-    createNationalMap({pin,read,acceptCandidate:managed||reviewed,limit:12}),exchange('pose'),exchange('metro')
+  // Restore the ground foot and any journey from the same committed
+  // snapshot. Two independent first reads could race to initialize a save.
+  const [map,initial]=await Promise.all([
+    createNationalMap({pin,read,acceptCandidate:managed||reviewed,limit:12}),exchange('pose')
   ]);
-  if(!initial.ok||!trip.ok||!/^[a-f0-9]{64}$/.test(initial.scope))throw Error('actor unavailable');
+  const trip=initial.journey;
+  if(!initial.ok||!trip?.ok||trip.pose&&initial.pose?.scene!=='street'||
+    !/^[a-f0-9]{64}$/.test(initial.scope))throw Error('actor unavailable');
   const scope=initial.scope,world=createRebuildWorld(map);
   let saved,street,position,lot=null,floor=null,metro=null,lines=null;
   let guide=initial.guide??null;

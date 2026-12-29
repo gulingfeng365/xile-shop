@@ -37,7 +37,8 @@ const setup=async(t,initialDoor=source)=>{
       releaseDigest,bundleDigest,initialDoor,migration,record:JSON.parse(r?.record??'null'),
       subject:{epochId:'test-world',epochAt:1,cid:'actor-'+user,generation},
       readArrival:()=>arrival,
-      visibleUnits:lot=>allowed&&lot.id===initialDoor?[lot.spec.unnumbered?'home':'101']:[],
+      visibleUnits:lot=>allowed&&lot.id===initialDoor?
+        [lot.spec.unnumbered?'home':'101','101','99904','private-note']:[],
       finish:async({context:ctx,version,record,subject,scope,tick,arrival:consumed})=>{
         assert.deepEqual(tick,clock());
         if(deny||subject.generation!==generation||!active||ctx.releaseDigest!==releaseDigest||
@@ -71,6 +72,7 @@ test('fresh instance per request preserves a private interior, bookmark, access 
   const {request,move,read,version,allow,active,generation,deny}=await setup(t);
   const [initial,trip]=await Promise.all([request('pose'),request('metro')]);
   assert(initial.ok&&trip.ok&&!trip.pose);
+  assert.deepEqual(initial.journey,trip);
   assert.equal(version(),1);
   const search=await request('search',{term:source});
   assert.equal(search.rows[0].id,source);assert.equal(search.rows[0].privateField,undefined);
@@ -79,7 +81,7 @@ test('fresh instance per request preserves a private interior, bookmark, access 
   assert(entered.ok);assert.equal(entered.pose.scene,'indoor');
   assert.deepEqual(entered.units,['101']);
   assert.equal(entered.guide,destination);
-  assert.deepEqual(await request('pose'),entered);
+  assert.deepEqual(await request('pose'),{...entered,journey:trip});
   assert.equal((await request('pose',null,{user:'b'})).pose.scene,'street');
   assert.equal((await request('pose',null,{user:'b'})).guide,null);
   assert.equal((await move(0,[],{action:'exit'})).reason,'stale-pose');
@@ -169,7 +171,7 @@ test('a native trip resumes solely from one verified arrival, with the same atom
   assert.deepEqual(next.pose.point,lot.point);
   assert(!(await request('pose',handoff)).ok);
   assert(!(await request('pose',{...handoff,seq:1})).ok);
-  assert.deepEqual(await request('pose'),next);
+  assert.deepEqual(await request('pose'),{...next,journey:await request('metro')});
 });
 
 async function journey(t,line,foot){
@@ -208,6 +210,7 @@ async function journey(t,line,foot){
     const {departMs,arriveMs}=on.pose.trip;
     at(Math.floor((departMs+arriveMs)/2));
     const riding=await request('metro');
+    assert.deepEqual((await request('pose')).journey,riding);
     assert.equal(riding.pose.trip.runId,on.pose.trip.runId);
     assert.notDeepEqual(riding.pose.point,on.pose.point);
     pause(true);
@@ -223,6 +226,7 @@ async function journey(t,line,foot){
     const entryTime=now();
     at(entryTime+Math.floor(line.durationMs/2));
     const walk=await request('metro');
+    assert.deepEqual((await request('pose')).journey,walk);
     assert.equal(walk.pose.status,'walk');
     assert(walk.pose.depthM>0);
     at(entryTime+line.durationMs);
