@@ -60,16 +60,24 @@ function openings(plan,spec,level,allowed) {
 }
 
 // Windows are inset finishes on the existing exterior wall, never passages.
-function windows(spec,rooms) {
+function windows(spec,rooms,walls) {
   const glass=[],wall=spec.kind==='housing'?8:6;
   for(const {rect:[x,y,w,h],kind} of rooms) {
     if(wet.has(kind)||industrial.has(kind))continue;
     const top=y===wall,bottom=y+h===spec.depth-wall;
     if(w>=72&&(top||bottom)) {
-      const count=Math.max(1,Math.floor(w/100));
-      for(let n=0;n<count;n++){
-        const span=Math.min(54,w/count*.54),cx=x+w*(n+.5)/count;
-        glass.push({rect:[cx-span/2,top?0:y+h,span,wall],face:top?'S':'N'});
+      // Split a living room or lobby at the street doorway first. A pane
+      // fitted across the full room width could cover an open threshold.
+      const line=top?0:y+h;
+      for(const [u,v,a,b] of walls) {
+        if(v!==line||b!==wall)continue;
+        const start=Math.max(x,u),length=Math.min(x+w,u+a)-start;
+        if(length<2*metre)continue;
+        const count=Math.max(1,Math.floor(length/100));
+        for(let n=0;n<count;n++) {
+          const span=Math.min(54,length/count*.54),cx=start+length*(n+.5)/count;
+          glass.push({rect:[cx-span/2,line,span,wall],face:top?'S':'N'});
+        }
       }
     } else if(h>92&&(x===wall||x+w===spec.frontage-wall)) {
       const span=Math.min(48,h/2),left=x===wall;
@@ -97,7 +105,7 @@ export function interiorLayout({spec,plan,level,visibleUnits}) {
   const [accent,light,base]=palette[spec.use]??palette.civic;
   return {width:spec.frontage,depth:spec.depth,level,entry:plan.entry,core:plan.core,
     auxCore:plan.auxCore,walls,fixtures,rooms,concealed,accent,light,base,
-    windows:windows(spec,rooms),doors};
+    windows:windows(spec,rooms,walls),doors};
 }
 
 function fill(c,color,x,y,w,h,r=0) {

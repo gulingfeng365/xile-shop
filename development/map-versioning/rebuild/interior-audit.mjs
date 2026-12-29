@@ -6,10 +6,11 @@ import {readArtifact} from './artifact.mjs';
 import {interiorLayout} from '../../../site/city2d-rebuild-interior.js';
 import {housingFloor} from '../../../site/city2d-rebuild-housing.js';
 import {serviceFloor} from '../../../site/city2d-rebuild-services.js';
+import {contains,overlaps} from '../../../site/city2d-rebuild-block.js';
 
 export function auditInteriors(root) {
   const artifact=readArtifact(root),specs=new Map(),kinds=new Set();
-  const counts={districts:0,housingFloors:0,serviceFloors:0,entrances:0,serviceDoors:0,unitDoors:0};
+  const counts={districts:0,housingFloors:0,serviceFloors:0,entrances:0,windows:0,serviceDoors:0,unitDoors:0};
   for(const {id} of artifact.manifest.districts) {
     const shard=artifact.district(id);
     for(const spec of shard.specs)specs.set(JSON.stringify(spec),spec);
@@ -24,6 +25,12 @@ export function auditInteriors(root) {
     assert.equal(view.rooms.length,plan.rooms.length);
     assert.equal(view.fixtures.length,plan.fixtures.length);
     for(const fixture of view.fixtures)kinds.add(fixture.kind);
+    for(const {rect} of view.windows) {
+      const [x,y,w,h]=rect;
+      assert.ok(plan.walls.some(r=>contains(r,x,y)&&contains(r,x+w,y+h)));
+      assert.ok(!view.doors.some(d=>overlaps(rect,d.rect)));
+      counts.windows++;
+    }
     const exits=view.doors.filter(d=>d.main);
     assert.equal(exits.length,Number(level===1));
     if(level===1)assert.equal(exits[0].x,plan.entry[0]);
