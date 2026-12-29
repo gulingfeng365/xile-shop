@@ -4,17 +4,21 @@
 import {airPin} from '../../../../site/city2d-rebuild-air-sites.js';
 import {Refused,requireAir,reasonText,selectAction,whole,flightRights,verifyMap,
   readAirRecord,saveAirRecord} from './guard.mjs';
+import {terminalDoors,terminalBoard,terminalAct} from './terminal-host.mjs';
+import {airQualifications,validCrewProgress} from './crew.mjs';
 import {rotorDoors,rotorLog,validateRotorLog,rotorBoard,rotorAct} from './rotor.mjs';
 
-function boardFor(context,record,blocked){
+async function boardFor(context,record,blocked){
   validateRotorLog(record.log);
+  requireAir(!Object.hasOwn(record.log,'crew')||validCrewProgress(record.log.crew),'record-unavailable');
   if(!record.trip){
     const reason=blocked??(context.ground.scene==='street'?null:'ground-required');
-    const actions=reason?[]:rotorDoors(context);
-    const notice=reason?reasonText[reason]:actions.length?'已到通航入口，请从公共门厅进入。':
+    const actions=reason?[]:[...rotorDoors(context),...terminalDoors(context)];
+    const notice=reason?reasonText[reason]:actions[0]?.id==='enter-airport'?'已到原机场正门，可进入航站楼。':actions.length?'已到通航入口，请从公共门厅进入。':
       '可前往公共通航点学习直升机起降。先选入口开始步行导览。';
     return {pose:null,actions,notice};
   }
+  if(record.trip.kind==='air')return terminalBoard(context,record,blocked);
   requireAir(record.trip.kind==='helicopter','record-unavailable');
   return rotorBoard(context,record,blocked);
 }
@@ -22,7 +26,7 @@ function publicReply(context,record,board,blocked){
   const {paused,revision}=context.clock;
   const {lessons,journeys,metres}=record.log.rotor;
   const reply={...board,ok:true,seq:record.seq,pin:airPin,nowMs:context.nowMs,
-    revision,paused,blocked,training:{lessons,journeys,metres}};
+    revision,paused,blocked,crew:airQualifications(record),training:{lessons,journeys,metres}};
   if(paused){reply.actions=[];reply.notice=reasonText.paused}
   return reply;
 }
@@ -32,20 +36,21 @@ export async function airStep(context={}){
   try{
     const record=readAirRecord(context,{rotor:rotorLog()});
     const blocked=flightRights(context.rights,context.journeyBusy);
-    const board=boardFor(context,record,blocked);
+    const board=await boardFor(context,record,blocked);
     snapshot=publicReply(context,record,board,blocked);
     if(body===null)return {ok:true,state:prior,reply:snapshot};
     if(!record.trip){
       requireAir(!blocked,blocked);
       requireAir(context.ground.scene==='street','ground-required');
-      requireAir(body?.id!=='enter'||board.actions.length,'door-required');
+      requireAir(!['enter','enter-airport'].includes(body?.id)||board.actions.some(a=>a.id===body.id),'door-required');
     }
     const action=selectAction(body,record.seq,board.actions,context.clock.paused);
-    const {land,...next}=await rotorAct(context,record,board,action,blocked);
+    const apply=record.trip?.kind==='air'||action.id==='enter-airport'?terminalAct:rotorAct;
+    const {land,...next}=await apply(context,record,board,action,blocked);
     verifyMap(context);
     const state=saveAirRecord(context,record,next);
     const after=land?{pose:null,actions:[],settled:true,notice:'已从楼门回到街道。'}:
-      boardFor(context,state,blocked);
+      await boardFor(context,state,blocked);
     const reply=publicReply(context,state,after,blocked);
     return {ok:true,state,reply,...land?{land}:{}};
   }catch(error){

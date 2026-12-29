@@ -1,0 +1,68 @@
+import {airports,airAirport} from '../../../../site/city2d-rebuild-air-airport.js';
+import {airGap} from '../../../../site/city2d-rebuild-air-geometry.js';
+import {projectAirport} from '../../../../site/city2d-rebuild-air-terminal.js';
+import {airQualifications,mayServe} from './crew.mjs';
+import {verifyAirport} from './airport.mjs';
+import {startTraining,trainingBoard,trainingAct} from './training.mjs';
+import {requireAir as check,reasonText,equal} from './guard.mjs';
+
+const nearby=(ground,site)=>site&&ground.scene==='street'&&ground.district===site.district&&
+  airGap(ground.point,site.point)<=1.5;
+const begin=(site,stage,at)=>({kind:'air',stage,from:site.id,at});
+export function terminalDoors({ground,original}){
+  if(!original?.at)return [];
+  return airports.filter(s=>nearby(ground,s)).map(site=>({
+    id:'enter-airport',label:'进入'+site.name,fields:{siteId:site.id}
+  }));
+}
+function trainingOptions(record){
+  const book=airQualifications(record);
+  return ['first-officer','captain','cabin','ground'].map(role=>{
+    const {label,qualified}=book[role],locked=role==='captain'&&!mayServe(record,'first-officer');
+    return {id:'train-'+role,label:label+(locked?' · 先通过副驾':qualified?'复训':'训练'),
+      fields:{role},...locked?{disabled:true}:{}};
+  });
+}
+export async function terminalBoard(context,record,blocked){
+  const {trip,lock}=record,site=airAirport(trip.from);
+  check(site&&site.district===lock.district&&airGap(lock.point,site.point)<=1.5,'record-unavailable');
+  if(trip.stage==='trainer')return trainingBoard(context,record,blocked);
+  check(['entry','desk','exit'].includes(trip.stage)&&
+    (trip.stage!=='entry'||equal(lock.point,trip.access)),'record-unavailable');
+  const itinerary={...trip},pose=projectAirport(itinerary,context.nowMs);
+  const actions=[];
+  let notice='从原航站楼正门进入一层，沿公共走廊前往航空服务台。';
+  if(pose.stage==='desk'){
+    notice='现场模拟训练不收费，不产生客票或工资。请先选择岗位。';
+    if(!blocked)actions.push(...trainingOptions(record));
+    actions.push({id:'exit',label:'离开航站楼'});
+  }else if(pose.stage==='exit')notice='正在沿公共走廊返回原机场门口。';
+  else if(pose.stage==='outside'){
+    actions.push({id:'ack',label:'回到街道'});notice='已到航站楼门口。';
+  }
+  return {pose,itinerary,actions,notice:blocked?reasonText[blocked]:notice};
+}
+export async function terminalAct(context,record,board,action,blocked){
+  const {nowMs,ground}=context;
+  if(action.id==='enter-airport'){
+    const site=airAirport(action.fields.siteId);
+    check(nearby(ground,site),'door-required');
+    check(await verifyAirport(context,site,ground.point),'blocked-door');
+    return {trip:{...begin(site,'entry',nowMs),access:[...ground.point]}};
+  }
+  const site=airAirport(record.trip.from);
+  if(record.trip.stage==='trainer'){
+    return trainingAct(context,record,board,action,blocked,begin(site,'desk',nowMs));
+  }
+  if(action.id==='exit')return {trip:begin(site,'exit',nowMs)};
+  if(action.id==='ack'){
+    check(board.pose.stage==='outside'&&equal(board.pose.point,site.point),'door-required');
+    check(await verifyAirport(context,site),'map-unavailable');
+    return {trip:null,land:[...site.point]};
+  }
+  check(!blocked,blocked);
+  if(action.id.startsWith('train-')){
+    return {trip:startTraining(record,site,action.fields.role,nowMs)};
+  }
+  check(false,'invalid-action');
+}
