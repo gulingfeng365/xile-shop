@@ -1,0 +1,167 @@
+{
+  "scope": "isolated source only; no production writes; no QA account access",
+  "sourceBase": "04d4bb0371b7220ff02e9fd1390a93afd9cc3940",
+  "composer": {
+    "source": "e8bf22ad-3096-41ab-9a46-f098007d0a46",
+    "modules": 62,
+    "assets": 271,
+    "bindings": 85,
+    "changedModule": "xlrt-qa-formal-write-gate.mjs",
+    "before": "4faf515b32cd6efcde81b975a9adfcafcc6d25c5a16c32a7870a777d1523f45a",
+    "after": "92d83bc68a2dc7f0aef42d642271355fe0e6d960abdc4fa354d3ae467a7d0064",
+    "ownerUnchangedSHA256": "960a4dcb6841e8a767d2b0a363eb214ccb893352ecc016853d44cebf9ad43f8c",
+    "motionUnchangedSHA256": "cc510c9380202d7c427d90457927dede2185c70f4dbc49d3180b508525c40c1b",
+    "noBindingChanges": true,
+    "scopeHash": "bb360d8e74a6bd611479b398de85335e853eed61e37f5b367f44c254262f8251",
+    "exactInverse": true
+  },
+  "tests": {
+    "pass": 34,
+    "checks": [
+      {
+        "name": "exact production candidate SHA and restored inverse; exact L2 and owner SHA",
+        "ok": true
+      },
+      {
+        "name": "old gate genuinely rejects new exact action, original rows unchanged",
+        "ok": true
+      },
+      {
+        "name": "actual original L2 native transaction via patched L1: one hold+target+intent, same feet, exact repeat zero additional writes",
+        "ok": true
+      },
+      {
+        "name": "wrong user",
+        "ok": true
+      },
+      {
+        "name": "owner identity",
+        "ok": true
+      },
+      {
+        "name": "wrong username",
+        "ok": true
+      },
+      {
+        "name": "shop admin",
+        "ok": true
+      },
+      {
+        "name": "wrong role CID",
+        "ok": true
+      },
+      {
+        "name": "wrong role generation",
+        "ok": true
+      },
+      {
+        "name": "wrong role status",
+        "ok": true
+      },
+      {
+        "name": "wrong target",
+        "ok": true
+      },
+      {
+        "name": "wrong expected sequence",
+        "ok": true
+      },
+      {
+        "name": "another sequence",
+        "ok": true
+      },
+      {
+        "name": "string ordinal",
+        "ok": true
+      },
+      {
+        "name": "string expected sequence",
+        "ok": true
+      },
+      {
+        "name": "unrecognized field",
+        "ok": true
+      },
+      {
+        "name": "missing field",
+        "ok": true
+      },
+      {
+        "name": "invalid UUID",
+        "ok": true
+      },
+      {
+        "name": "flag disabled",
+        "ok": true
+      },
+      {
+        "name": "original gate disabled",
+        "ok": true
+      },
+      {
+        "name": "static gate disabled",
+        "ok": true
+      },
+      {
+        "name": "scope replaced even if same uid/target",
+        "ok": true
+      },
+      {
+        "name": "new alternate approved target scope",
+        "ok": true
+      },
+      {
+        "name": "cross site",
+        "ok": true
+      },
+      {
+        "name": "wrong origin",
+        "ok": true
+      },
+      {
+        "name": "wrong map mode",
+        "ok": true
+      },
+      {
+        "name": "query string",
+        "ok": true
+      },
+      {
+        "name": "invalid payload",
+        "ok": true
+      },
+      {
+        "name": "too large payload",
+        "ok": true
+      },
+      {
+        "name": "gate does not change other valid or invalid operations (old/new parity)",
+        "ok": true
+      },
+      {
+        "name": "gate remains neutral on unrelated route or host",
+        "ok": true
+      },
+      {
+        "name": "actual L2 delayed >2 seconds reaches owner then rolls back all statements",
+        "ok": true
+      },
+      {
+        "name": "actual L2 member race passes L1 then refuses zero hold/target/intent",
+        "ok": true
+      },
+      {
+        "name": "actual L2 current player sequence changed fails after L1 without writes",
+        "ok": true
+      }
+    ],
+    "scopeFixtureOnly": true,
+    "dbNative": true,
+    "productionWrites": 0,
+    "originalGuardSha": "eca81934b187335fe6e99325ab0f76131d306883181c0ebcb34d23311232a0d3",
+    "newGuardSha": "0cf29462c855a29ec5d59a8ff143a879490d2d3187810272e148b3981c925b1b",
+    "gatePatchSHA256": "92d83bc68a2dc7f0aef42d642271355fe0e6d960abdc4fa354d3ae467a7d0064"
+  },
+  "native": "Node v24.24.0 SQLite :memory:",
+  "testLimit": "Synthetic fixture substitutes only the scope digest, exact production candidate and L2 hashes separately verified; original formal CAS/2s receipts implemented by unchanged real runtime and exact #1605 DDL fixture. Not official browser acceptance."
+}
