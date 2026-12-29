@@ -115,3 +115,22 @@ function inspectWindow({ordinal,flag,sector,route,phase,target,epoch,openingWorl
 export const inspectSealedTravelWindow=input=>inspectWindow(input);
 // Model phase 1 → 10 → 3 only; neither an eyewitness report nor a purchase.
 export const inspectSealedShopWindow=input=>inspectWindow(input,true);
+
+// Server-only phase prediction, not sealed presence. Caller first verifies the
+// original frame/descriptor digests and shares neither ordinal nor future state.
+// Allow at most one hour between reads even if the source missed more seals.
+export function forecastAnonymousPhase({ordinal,flag,sector,route,phase,target,epoch,openingWorldMs},worldMs){
+ if(!N(worldMs)||!N(target)||worldMs<=target||worldMs-target>3600000)return null;
+ if(!N(ordinal)||ordinal<1||ordinal>25000000||!N(flag)||flag>15||!(sector===255||N(sector)&&sector<12)||(!N(phase)||phase>11)||!N(target)||!N(epoch)||!N(openingWorldMs)||target<=openingWorldMs||openingWorldMs<epoch||target<epoch)return null;
+ if(sector!==255&&!(flag&(child|senior))&&(!route||typeof route.reachable!=='boolean'||(route.reachable?['depart','start','end','arrive','walkMinutes'].some(k=>!Number.isSafeInteger(route[k])):!Number.isSafeInteger(route.walkMinutes)||['depart','start','end','arrive'].some(k=>route[k]!==null&&!Number.isSafeInteger(route[k])))))return null;
+ let observed=null;
+ try{
+  const plan=buildPhasePlan({d:{population:1,ordinalFirst:ordinal,places:[{population:1}]},book:{flags:[flag],assignment:[sector===255?-1:0],sector:[sector]},child,senior,resting,entryStatus,routeFor:()=>route,epoch,openingWorldMs});
+  plan.forEach((_idx,activity,boundaries,activation)=>{
+   const phaseAt=t=>{const rel=t-epoch,day=Math.floor(rel/dayMs)+1,m=Math.floor((rel%dayMs)/minMs);return rel>=0?activity(day,m,t):null};
+   if(phaseAt(target)!==phase)return;
+   observed=phaseAt(worldMs);
+  });
+ }catch{return null}
+ return N(observed)&&observed<12?observed:null;
+}
