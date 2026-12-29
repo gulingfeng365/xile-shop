@@ -190,3 +190,40 @@ test('a centre island faces the selected direction and labels intermediate desti
     }
   }
 });
+
+test('a transfer section stays underground and renders both lift rides and the corridor on small and large screens',()=>{
+  const first=metroLine('west','西线','test',[
+    {id:'w1',name:'西站',point:[0,-54],shaft:[0,0]},
+    {id:'w2',name:'西区公园',point:[50000,-54],shaft:[50000,0]}
+  ]);
+  const second=metroLine('east','东线','test',[
+    {id:'e1',name:'东区公园',point:[52000,-54],shaft:[52000,0]},
+    {id:'e2',name:'东站',point:[120000,-54],shaft:[120000,0]}
+  ]);
+  const a=first.stations[1],b=second.stations[0];
+  for(const [s,l,t] of [[a,second,b],[b,first,a]])s.transfers=[
+    {lineId:l.id,lineName:l.name,stationId:t.id,stationName:t.name,viaM:12,shaft:t.shaft}];
+  const clock={protocol:railMotionProtocol,motionMs:0,paused:false};
+  const api=createRebuildMetro({pin,lines:[first,second],clock:()=>clock});
+  clock.motionMs=api.enter(first.id,a.id,a.point).readyMs;
+  const job=api.interchange(first.id,a.id,a.platform,'transfer:east:e1');
+  for(const step of job.segments){
+    clock.motionMs+=step.durationMs/2;
+    const progress=api.accessAt(job);
+    assert.ok(progress.depthM>=12);
+    for(const [width,height] of [[360,720],[820,390],[1440,900]]){
+      const view={width,height,topInset:28,bottomInset:96,line:api.line(second.id),
+        stage:'transfer',station:b,shirt,job,progress};
+      const {labels,text,rects}=drawing(view);
+      assert.match(labels,/换乘剖面/);
+      assert.match(labels,/换乘层 · 12 m/);
+      assert.match(labels,/西区公园/);assert.match(labels,/东区公园/);
+      if(step.kind==='lift')assert.match(labels,/乘电梯/);
+      if(step.fromM===12&&step.kind==='walking')assert.match(labels,/站内联络通道/);
+      assert.ok(text.every(t=>t.x>=0&&t.x<=width&&t.y>=28&&t.y<=height-96));
+      const torso=rects.find(r=>r.fill===shirt&&r.w===18);
+      assert.ok(torso&&torso.y>28&&torso.y<height-96);
+    }
+    clock.motionMs+=step.durationMs/2;
+  }
+});

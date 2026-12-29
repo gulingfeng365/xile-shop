@@ -60,19 +60,22 @@ async function resume(view,parent,pin,actor,ground,transit){
  const line=passage?area.passages?.find(p=>p.id===saved.lineId):
   view.lineDistrict(saved.lineId)===district&&area.metro?.lines.find(l=>l.id===saved.lineId);
  check(line&&line.district===district);
- const entrances=passage?line.ends:line.stations.flatMap(s=>[s,...(s.exits??[])]);
- const from=passage?saved.stationId:saved.proof?.kind==='enter'?saved.proof.exitId:null;
+ const resolveLine=id=>view.lineDistrict(id)===district?area.metro?.lines.find(l=>l.id===id):null;
+ const start=transit.anchor?resolveLine(transit.anchor.lineId):line;
+ check(start&&start.district===district);
+ const entrances=passage?line.ends:start.stations.flatMap(s=>[s,...(s.exits??[])]);
+ const from=transit.anchor?.exitId??(passage?saved.stationId:saved.proof?.kind==='enter'?saved.proof.exitId:null);
  check(entrances.some(s=>(!from||s.id===from)&&Math.hypot(s.point[0]-point[0],s.point[1]-point[1])<=16));
 
  // First reconstruct the old owner's exact receipt at its saved clock. Then
  // rebind through the original transport verifier without issuing an enter,
  // wait, board, exit or acknowledgement. The live clock is sampled later by
  // createOwnerScene, just as for a cold worker on the same revision.
- const previous=createMetroHost({pin:parent,lines:[line],clock:()=>clock});
+ const previous=createMetroHost({pin:parent,clock:()=>clock,resolveLine:id=>id===line.id?line:resolveLine(id)});
  await previous.restore(actor,transit,point);
  check(same(previous.checkpoint(actor),transit));
  const {visit,exit}=await rebindMetroVisit({source:saved,lines:[line],previous:parent,current:pin,
-   row:{clock},livePin:()=>pin});
+   row:{clock},livePin:()=>pin,resolveLine});
  const next=visit.save()??exit;
  check(next&&same(next,{...saved,proof:{...saved.proof,revision:pin.revision,manifestDigest:pin.manifestDigest}}));
  return {...transit,pin,seq:transit.seq+1,saved:next};
@@ -83,8 +86,19 @@ export function journeyRevision(view,ownerGuard,onHold=code=>console.warn('natio
  if(review===undefined)return null;
  const pin=requirePin(view.pin),parent=requirePin(review?.parent);
  check(pin.revision!==parent.revision&&pin.manifestDigest!==parent.manifestDigest&&Array.isArray(review.retired));
- const retired=new Set(review.retired);
- check(retired.size===review.retired.length);
+ const retired=new Set(review.retired),added=new Set();
+ check(retired.size===review.retired.length&&Array.isArray(review.through??[]));
+ for(const {id,district,members} of review.through??[]){
+  check(typeof id==='string'&&id.startsWith('xlr-through-')&&!added.has(id)&&typeof district==='string'&&
+   view.lineDistrict(id)===district&&Array.isArray(members));
+  added.add(id);
+  // A new corridor may have no predecessors. A superseded timetable is
+  // never a boarding authority on its successor, even with the same doors.
+  for(const member of members){
+   check(!retired.has(member)&&typeof member==='string'&&member.startsWith('xlr-'));
+   retired.add(member);
+  }
+ }
  for(const id of retired)check(typeof id==='string'&&/^xl[umtr]-[a-z0-9-]+$/.test(id)&&!view.lineDistrict(id));
  const sql=prepared(ownerGuard);
  const project=streetRevision(view,review,original);
@@ -111,7 +125,8 @@ export function journeyRevision(view,ownerGuard,onHold=code=>console.warn('natio
   }else if(prior){
    const source=JSON.parse(pair.previousState);
    valid(source,key,parent);
-   if(retired.has(source.transit.saved?.lineId))hold('retired-line-pending');
+   const {saved,anchor}=source.transit;
+   if([saved?.lineId,saved?.proof?.fromLineId,anchor?.lineId].some(id=>retired.has(id)))hold('retired-line-pending');
    if(source.guide!==null&&(retired.has(source.guide)||!await guideDestination(view,source.guide,pin)))
     hold('unresolved-guide');
    let transit;

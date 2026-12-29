@@ -1,7 +1,7 @@
 // One visit to the measured branches. Each successful action consumes a
 // real entry, departure or train. step() never auto-boards or auto-alights.
 // Host controls use actions() and act(id). Only outside returns to the map.
-import {metroVisitProof} from './city2d-rebuild-metro.js';
+import {metroVisitProof,transferAction} from './city2d-rebuild-metro.js';
 import {drawMetroView} from './city2d-rebuild-metro-view.js';
 
 const schema='xl-metro-visit-v1';
@@ -11,7 +11,7 @@ const copy=p=>freeze([...p]);
 const failure=e=>/revision/.test(e?.message)?'map-unavailable':'clock-unavailable';
 
 function controller({metro,avatar,shirt},origin) {
-  const {line}=origin,id=line.id;
+  let {line}=origin,id=line.id;
   let {station,job=null,trip=null,toId=null}=origin;
   let stage=trip?'ride':job?.kind??'platform';
   let waiting=null,restoreRun=origin.runId??null;
@@ -48,7 +48,7 @@ function controller({metro,avatar,shirt},origin) {
     train=null;preview=[];
     if (!trains.length) { blocked='clock-unavailable';return; }
     blocked=trains[0].paused?'paused':null;
-    if (stage==='enter'||stage==='exit') {
+    if (stage==='enter'||stage==='exit'||stage==='transfer') {
       const p=metro.accessAt(job);
       if (!p) { blocked='access-unavailable';return; }
       progress=p;
@@ -102,6 +102,11 @@ function controller({metro,avatar,shirt},origin) {
         if (waiting) add('board','上车 · '+target.name,!canBoard());
         else add('wait','候车 · '+target.name,!preview.length);
       }
+      if(station.transfers?.length)for(const link of metro.connections(id,station.id,position)){
+        const {lineId:targetLineId,stationId:targetStationId,lineName:targetLineName,stationName:targetStationName}=link;
+        out.push({id:transferAction(targetLineId,targetStationId),label:'换乘 · '+targetLineName+' · '+targetStationName,
+          disabled:!!blocked,targetLineId,targetStationId,targetLineName,targetStationName});
+      }
       add('exit',station.exits.length?'1 号口出站':'出站');
       for(const [index,s] of station.exits.entries()) add('exit:'+s.id,(index+2)+' 号口出站');
     } else if (stage==='ride') {
@@ -129,6 +134,12 @@ function controller({metro,avatar,shirt},origin) {
       position=copy(arrived.point);
       toId=null;
       platform();
+    } else if(action.startsWith('transfer:')){
+      const next=metro.interchange(id,station.id,position,action);
+      if(!next)return false;
+      id=next.lineId;line=metro.line(id);station=at(line,next.stationId);
+      job=next;proof=metroVisitProof(job);
+      waiting=restoreRun=toId=null;stage='transfer';
     } else if (action==='exit'||action.startsWith('exit:')) {
       const exitId=action==='exit'?station.id:action.slice(5);
       const exit=metro.exit(id,station.id,position,exitId);
@@ -192,9 +203,10 @@ export async function resumeMetroVisit(options) {
     const landing=proof.status==='alighted';
     if (landing?proof.to!==station.id||saved.stage!=='platform':
         proof.stationId!==station.id||saved.stage!==proof.kind&&
-          !(proof.kind==='enter'&&saved.stage==='platform')) return null;
+          !(['enter','transfer'].includes(proof.kind)&&saved.stage==='platform')) return null;
+    if(proof.kind==='transfer'&&saved.stage==='transfer'&&(saved.runId!==null||saved.toId!==null))return null;
     const original=await metro.resumeAccess(proof);
-    if (!original) return null;
+    if (!original||proof.kind==='transfer'&&saved.stage==='platform'&&metro.clock()?.motionMs<original.readyMs)return null;
     const origin=landing?{landing:original,point:original.point,depthM:station.depthM}:
       {job:original,point:original.segments[0].a,depthM:original.segments[0].fromM};
     return controller(options,{line,station,...origin,toId:saved.toId,

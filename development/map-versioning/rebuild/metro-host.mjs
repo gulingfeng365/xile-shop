@@ -33,11 +33,13 @@ function action(request) {
     if (request.exitId!=null) requireId(request.exitId);
     return true;
   }
+  if(typeof request.id==='string'&&request.id.startsWith('transfer:'))
+    return request.id.length<=522&&/^transfer:[^:]{1,256}:[^:]{1,256}$/.test(request.id);
   return typeof request.id==='string'&&request.id.length<=264&&
     (/^(?:wait|board|alight|exit|ack)$/.test(request.id)||/^(?:choose|exit):.+$/.test(request.id));
 }
 
-export function createMetroHost({pin,currentPin,lines=[],clock,resolveLine}) {
+export function createMetroHost({pin,currentPin,lines=[],clock,resolveLine,canTransfer}) {
   let fixed=freeze({...requirePin(pin)}),active=new Map(),transition=null;
   currentPin??=()=>fixed;
   const check=()=>expectRevision(currentPin(),fixed);
@@ -63,6 +65,25 @@ export function createMetroHost({pin,currentPin,lines=[],clock,resolveLine}) {
     const source=resolveLine(id,foot);
     if(source?.id!==id)return null;
     return isPassage(id)?compilePassage(source):compileMetroLine(source);
+  }
+  function links(row){
+    return {canTransfer,resolveLine:id=>{
+      if(isPassage(id))return null;
+      const target=resolve(id,row.foot);
+      return target?.district===row.line.district?target:null;
+    }};
+  }
+  // Preserve the original verified street gate through any number of
+  // changes. Nothing in a client action may move that outdoor foot.
+  function entrance(row,anchor){
+    const line=anchor?resolve(anchor.lineId,row.foot):row.line;
+    if(!line||line.district!==row.line.district||!line.stations)return null;
+    for(const s of line.stations)for(const gate of [s,...s.exits]){
+      if(anchor&&(anchor.stationId!==s.id||anchor.exitId!==gate.id))continue;
+      if(Math.hypot(gate.point[0]-row.foot[0],gate.point[1]-row.foot[1])<=16)
+        return freeze({lineId:line.id,stationId:s.id,exitId:gate.id});
+    }
+    return null;
   }
   function query(scope,request,verifiedFoot,write) {
     if(transition)return deny('map-update-pending');
@@ -91,12 +112,13 @@ export function createMetroHost({pin,currentPin,lines=[],clock,resolveLine}) {
         // cannot provide geometry, a timetable or a resident district.
         const line=resolve(lineId,verifiedFoot);
         if(!line)return deny('invalid-entrance');
+        row.line=line;row.foot=freeze([...verifiedFoot]);
         const options={pin:fixed,currentPin,clock:()=>row.clock};
         const intent={lineId,stationId,exitId,point:[...verifiedFoot]};
         const visit=isPassage(lineId)?createPassageVisit({...intent,...options,passage:line}):
-          createMetroVisit({...intent,metro:createRebuildMetro({...options,lines:[line]})});
+          createMetroVisit({...intent,metro:createRebuildMetro({...options,lines:[line],...links(row)})});
         if (!visit) return deny('invalid-entrance');
-        row.visit=visit;row.line=line;
+        row.visit=visit;
         row.settled=false;
       } else if (id==='ack') {
         // Read the *committed* foot from the ground owner after handoff.
@@ -104,8 +126,14 @@ export function createMetroHost({pin,currentPin,lines=[],clock,resolveLine}) {
         const end=row.visit?.step();
         if (end?.stage!=='outside'||!point(verifiedFoot)||
             verifiedFoot.some((x,k)=>x!==end.point[k])) return deny('ground-unconfirmed');
-        row.visit=null;row.exit=null;row.line=null;
+        row.visit=null;row.exit=null;row.line=null;row.anchor=null;row.foot=null;
         row.settled=true;
+      } else if(id.startsWith('transfer:')){
+        if(!row.visit||!point(verifiedFoot)||!row.foot.every((n,k)=>n===verifiedFoot[k]))
+          return deny('foot-required');
+        const anchor=row.anchor??entrance(row);
+        if(!anchor||!row.visit.act(id))return deny('action-unavailable');
+        row.anchor=anchor;
       } else if (!row.visit?.act(id)) return deny('action-unavailable');
       row.seq++;
       active.set(key,row);
@@ -126,7 +154,8 @@ export function createMetroHost({pin,currentPin,lines=[],clock,resolveLine}) {
     const record=active.get(subject(scope));
     const saved=packet.saved??record?.exit??null;
     if(!!packet.pose!==!!saved)throw Error('lost pending exit');
-    return freeze({pin:fixed,seq:packet.seq,settled:packet.settled,clock:packet.clock,saved});
+    return freeze({pin:fixed,seq:packet.seq,settled:packet.settled,clock:packet.clock,saved,
+      ...(record?.anchor?{anchor:record.anchor}:{})});
   }
   async function restore(scope,entry,verifiedFoot){
     const key=subject(scope),{pin,seq,settled,clock:prior,saved}=structuredClone(entry);
@@ -138,12 +167,19 @@ export function createMetroHost({pin,currentPin,lines=[],clock,resolveLine}) {
        (saved===null?settled!==(seq>0):!saved||!seq||settled||!point(verifiedFoot)))
       throw Error('invalid metro checkpoint');
     const row={seq,settled,clock:tick,visit:null};
+    if(entry.anchor&&(!saved||isPassage(saved.lineId))||saved?.proof?.kind==='transfer'&&!entry.anchor)
+      throw Error('invalid transfer anchor');
     if(saved){
       const line=resolve(saved.lineId,verifiedFoot);
       if(!line)throw Error('missing active line');
+      row.foot=freeze([...verifiedFoot]);row.line=line;
+      if(entry.anchor){
+        row.anchor=entrance(row,entry.anchor);
+        if(!row.anchor)throw Error('invalid transfer origin');
+      }
       const visit=await rebindMetroVisit({source:saved,lines:[line],previous:fixed,current:fixed,
-        row,livePin:currentPin});
-      Object.assign(row,visit,{line});
+        row,livePin:currentPin,...links(row)});
+      Object.assign(row,visit);
     }
     check();expectRevision(fixed,pin);
     if(transition||active.has(key))throw Error('metro busy');
@@ -188,8 +224,11 @@ export function createMetroHost({pin,currentPin,lines=[],clock,resolveLine}) {
         const row={seq:old.seq+1,settled:old.settled,visit:null,clock:tick};
         if(old.visit){
           const source=old.visit.save()??old.exit;
-          const migrated=await rebindMetroVisit({source,lines:[old.line],previous:fixed,current:next,row,livePin});
-          Object.assign(row,migrated,{line:old.line});
+          row.foot=old.foot;row.anchor=old.anchor;
+          row.line=source.lineId===old.line.id?old.line:resolve(source.lineId,old.foot);
+          if(!row.line||row.line.district!==old.line.district)throw Error('missing transfer line');
+          const migrated=await rebindMetroVisit({source,lines:[row.line],previous:fixed,current:next,row,livePin,...links(row)});
+          Object.assign(row,migrated);
         }
         rows.set(key,row);
       }

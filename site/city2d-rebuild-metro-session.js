@@ -24,6 +24,7 @@ export function createMetroSession({pin,currentPin=()=>pin,lines,passages=[],rea
   const tubes=new Map(passages.map(p=>[p.id,compilePassage(p)]));
   if(tubes.size!==passages.length)throw Error('duplicate passage');
   let mirror=null,landing=null,anchor=null,seq=0,settled=false,error=null;
+  let linked=new Set(),confirmedStage=null;
   let inflight=null,lastRead=-Infinity,lastExitRead=-Infinity,deadline=null,expired=false;
 
   function projected() {
@@ -95,7 +96,9 @@ export function createMetroSession({pin,currentPin=()=>pin,lines,passages=[],rea
       const p=visit?.pose();
       if (!p||p.stage!==pose.stage||p.lineId!==pose.lineId||p.stationId!==pose.stationId||
           !samePoint(p.point,pose.point)||p.depthM!==pose.depthM||p.toId!==pose.toId||
-          !reply.clock.paused&&p.runId!==pose.runId) throw Error('unverified metro progress');
+          !reply.clock.paused&&p.runId!==pose.runId||
+          p.stage==='transfer'&&(p.remainingMs!==pose.remainingMs||p.status!==pose.status))
+        throw Error('unverified metro progress');
       replay=false;
     } else if (pose) {
       outside=exterior(pose,reply.clock);
@@ -104,6 +107,10 @@ export function createMetroSession({pin,currentPin=()=>pin,lines,passages=[],rea
     check();
     anchor={...value,receivedAt,server:freeze(reply.clock)};
     deadline=saved?.stage==='exit'||saved?.stage==='passage'?saved.proof.readyMs:null;
+    // The host additionally checks both real public entrances. Local
+    // geometry alone must never re-enable a rejected or blocked change.
+    linked=new Set((reply.actions??[]).filter(q=>q.id?.startsWith('transfer:')&&!q.disabled).map(q=>q.id));
+    confirmedStage=pose?.stage??null;
     seq=reply.seq;settled=reply.settled===true;
     mirror=visit;landing=outside;
     expired=false;error=null;
@@ -137,7 +144,9 @@ export function createMetroSession({pin,currentPin=()=>pin,lines,passages=[],rea
     expired=age>=holdMs;
     let ready=false;
     try { ready=deadline!=null&&projected()?.motionMs>=deadline; } catch { expired=true; }
-    if (!inflight&&ready&&at-lastExitRead>=minimumReadInterval) {
+    const landed=p.stage==='platform'&&['enter','transfer'].includes(confirmedStage)&&
+      byId.get(p.lineId)?.stations.find(s=>s.id===p.stationId)?.transfers?.length;
+    if (!inflight&&(ready||landed)&&at-lastExitRead>=minimumReadInterval) {
       lastExitRead=at;
       void sync();
     } else if (!inflight&&!ready&&(age>=refreshMs||p.blocked)&&
@@ -160,7 +169,8 @@ export function createMetroSession({pin,currentPin=()=>pin,lines,passages=[],rea
       lineId,entryId,exitId,requireMetro});
   }
   function actions() {
-    return (mirror?.actions()??[]).map(q=>({...q,disabled:q.disabled||!!inflight||expired}));
+    return (mirror?.actions()??[]).filter(q=>!q.id.startsWith('transfer:')||linked.has(q.id))
+      .map(q=>({...q,disabled:q.disabled||!!inflight||expired}));
   }
   return freeze({
     sync,step,pose,actions,plan,

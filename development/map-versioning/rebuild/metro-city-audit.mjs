@@ -133,9 +133,15 @@ export function auditCityJourneys({pin,shards,world,routes}){
         if(leg.kind==='wait')stats.maxWaitMs=Math.max(stats.maxWaitMs,leg.durationMs);
         if(leg.kind==='transfer'){
           const i=plan.legs.indexOf(leg),a=plan.legs[i-1],b=plan.legs[i+1];
-          assert.equal(a.kind,'exit');assert.equal(b.kind,'enter');
-          assert.ok(a.durationMs>0&&b.durationMs>0);
-          const length=a.distanceM+leg.distanceM+b.distanceM;
+          if(leg.actionId){
+            assert.equal(a.kind,'alight');assert.equal(b.kind,'wait');
+            assert.equal(leg.viaM,12);assert.equal(leg.outdoorM,0);
+            assert.ok(leg.liftM>0&&leg.durationMs>0);
+          }else{
+            assert.equal(a.kind,'exit');assert.equal(b.kind,'enter');
+            assert.ok(a.durationMs>0&&b.durationMs>0);
+          }
+          const length=leg.actionId?leg.distanceM:a.distanceM+leg.distanceM+b.distanceM;
           assert.ok(length<=800);stats.maxInterchangeM=Math.max(stats.maxInterchangeM,length);
         }
       }
@@ -153,7 +159,15 @@ export function auditCityJourneys({pin,shards,world,routes}){
         const transfer=plan.legs.find(l=>l.kind==='transfer');
         assert.equal(transfer.from.stationId,a.stop.id);
         assert.equal(transfer.to.stationId,b.stop.id);
-        assert.equal(transfer.distanceM,0);
+        const marked=a.stop.transfers?.some(t=>t.lineId===b.line.id&&t.stationId===b.stop.id);
+        if(marked){
+          assert.equal(transfer.actionId,'transfer:'+b.line.id+':'+b.stop.id);
+          const half=s=>routeMetres(s.access.slice(s.access.findIndex(p=>
+            p[0]===s.shaft[0]&&p[1]===s.shaft[1])))+s.depthM-12;
+          close(transfer.distanceM,half(a.stop)+half(b.stop));
+          assert.equal(transfer.liftM,a.stop.depthM+b.stop.depthM-24);
+          assert.equal(transfer.segments.filter(s=>s.kind==='lift').length,4);
+        }else assert.equal(transfer.distanceM,0);
         stats.transferJourneys++;
         // Also route an unfiltered ordinary trip in each direction per city.
         if(first){itinerary(origin,destination,lines);stats.networkJourneys++}

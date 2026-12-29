@@ -23,7 +23,20 @@ const axis=p=>freeze(p.map(copy));
 const compiled=new WeakMap();
 // Paths and segments are immutable attributes of one compiled gate. Timed
 // passage receipts and an actor's progress always belong to a fresh visit.
-const passages=new WeakMap();
+const passages=new WeakMap(),gateOwners=new WeakMap();
+export const transferAction=(lineId,stationId)=>'transfer:'+lineId+':'+stationId;
+function transferLinks(station,id){
+  const links=new Set();
+  return freeze(station.transfers.map(t=>{
+    const {lineId,stationId,lineName,stationName,viaM}=t;
+    for(const value of [lineId,stationId,lineName,stationName])requireId(value);
+    const key=transferAction(lineId,stationId);
+    if(lineId===id||lineId.includes(':')||stationId.includes(':')||viaM!==12||links.has(key))
+      throw Error('invalid station interchange');
+    links.add(key);
+    return freeze({lineId,stationId,lineName,stationName,viaM,shaft:copy(t.shaft)});
+  }));
+}
 
 // Index of the last element whose key does not exceed x.
 function before(list,x,key) {
@@ -160,6 +173,7 @@ export function compileMetroLine(source) {
     last=k;
     const station={...entrance(s),trackIndex:k,atM:distances[k]};
     if(s.hub!=null)station.hub=requireId(s.hub);
+    if(s.transfers!=null)station.transfers=transferLinks(s,id);
     const exits=new Set([station.id]);
     station.exits=freeze((s.exits??[]).map(source=>{
       const exit=entrance(source,station);
@@ -359,16 +373,42 @@ function accessPlan(line,id,exitId,direction=1) {
   const plan=freeze({lineId:line.id,stationId:id,exitId:gate.id,point:gate.point,platform,shaft,points,
     depthM,galleryDepthM,horizontalM,distanceM:horizontalM+depthM,durationMs:sumMs(steps),
     segments:freeze(steps)});
+  gateOwners.set(plan,{line,station});
   const plans=cache??[];
   plans[face]=plan;
   if(!cache)passages.set(gate,plans);
   return plan;
 }
 
-// Only matching geometry grants an underground transfer. A distinct
-// station needs both measured passages and a verified surface walk.
+// The reviewed connection joins two main shafts at 12 m. Reuse every
+// measured platform leg, including the second lift on a gallery station.
+// An identical shaft saves the horizontal walk, never either lift ride.
+function markedConcourse(a,b) {
+  const left=gateOwners.get(a),right=gateOwners.get(b);
+  if(!left||!right||left.line.district!==right.line.district||a.lineId===b.lineId||
+     a.exitId!==a.stationId||b.exitId!==b.stationId)return null;
+  function half(plan,source,target) {
+    const link=source.station.transfers?.find(t=>t.lineId===target.line.id&&t.stationId===target.station.id);
+    if(!link||link.lineName!==target.line.name||link.stationName!==target.station.name||
+       !equal(link.shaft,target.station.shaft)||!equal(plan.platform,source.station.platform)||
+       !equal(source.station.platform,source.station.returnPlatform))return null;
+    const k=plan.segments.findIndex(s=>s.kind==='lift'),first=plan.segments[k];
+    if(!first||first.fromM!==0||first.toM<=link.viaM||!equal(first.a,plan.shaft))return null;
+    return [liftStep(plan.shaft,link.viaM,first.toM),...plan.segments.slice(k+1)];
+  }
+  const out=half(a,left,right),into=half(b,right,left);
+  if(!out||!into)return null;
+  const corridor=equal(a.shaft,b.shaft)?[]:[walkStep(a.shaft,b.shaft,12)];
+  return freeze([...reverseSteps(out),...corridor,...into]);
+}
+
 export function metroConcourse(a,b) {
-  if (!a||!b||a.depthM!==b.depthM) return null;
+  if (!a||!b) return null;
+  if(gateOwners.get(a)?.station.transfers||gateOwners.get(b)?.station.transfers)
+    return markedConcourse(a,b);
+  // Legacy, unmarked single-landing geometry is still understood by the
+  // offline route auditor. It never authorizes a station action.
+  if(a.depthM!==b.depthM)return null;
   if (equal(a.platform,b.platform)) return freeze([]);
   if (!equal(a.shaft,b.shaft)||a.galleryDepthM!=null||b.galleryDepthM!=null) return null;
   const below=plan=>plan.segments.filter(s=>s.kind==='walking'&&s.fromM===plan.depthM);
@@ -397,13 +437,14 @@ function beside(train,p) {
 const departureKeys=['lineId','vehicleId','runId','from','to','departMs','arriveMs','direction'];
 const receiptKeys=[...departureKeys,'boardedMs','revision','manifestDigest','ticketId','seatId'];
 const accessKeys=['kind','lineId','stationId','exitId','startedMs','readyMs','revision','manifestDigest'];
+const transferKeys=['kind','lineId','stationId','fromLineId','fromStationId','viaM','startedMs','readyMs','revision','manifestDigest'];
 const landingKeys=[...receiptKeys,'status','arrivedMs','arrivalDirection'];
 const matches=(a,b,keys)=>!!a&&!!b&&keys.every(k=>a[k]===b[k]);
 
 // Save only the clocks and identities needed to reconcile a previous
 // admission. A point, mesh, interpolated progress or path is never proof.
 export function metroVisitProof(value) {
-  const keys=value?.kind==='enter'||value?.kind==='exit'?accessKeys:
+  const keys=value?.kind==='transfer'?transferKeys:value?.kind==='enter'||value?.kind==='exit'?accessKeys:
     value?.status==='alighted'?landingKeys:value?.status==='riding'?[...receiptKeys,'status']:null;
   if (!keys||keys.some(k=>value[k]===undefined)) return null;
   return freeze(Object.fromEntries(keys.map(k=>[k,value[k]])));
@@ -412,7 +453,7 @@ export function metroVisitProof(value) {
 // One controller per passenger, with an arbitrary number of lines. A saved
 // receipt cannot grant authority. readAccepted, when supplied, is a separate
 // trusted transport-owner read. No saved clock or position is ever sampled.
-export function createRebuildMetro({pin,currentPin=()=>pin,lines,clock,walk,readAccepted}) {
+export function createRebuildMetro({pin,currentPin=()=>pin,lines,clock,walk,readAccepted,resolveLine,canTransfer}) {
   const fixed=freeze({...requirePin(pin)});
   const check=()=>expectRevision(currentPin(),fixed);
   const read=fn=>(...args)=>{ check();try { return fn(...args); } finally { check(); } };
@@ -437,7 +478,15 @@ export function createRebuildMetro({pin,currentPin=()=>pin,lines,clock,walk,read
     const c=time();
     return !c||c.paused?null:c.motionMs;
   };
-  const line=read(id=>all.get(id)??null);
+  // A signed-in host resolves only this landing's reviewed neighbours.
+  // Reject missing, foreign and misidentified lines before exposing a lift.
+  const line=read(id=>{
+    if(!all.has(id)&&resolveLine){
+      const source=resolveLine(id);
+      if(source?.id===id)all.set(id,compileMetroLine(source));
+    }
+    return all.get(id)??null;
+  });
   const sample=(l,c,id)=>{
     const t=metroTrainAt(l,c.motionMs,id);
     if (t) t.paused=c.paused;
@@ -482,7 +531,8 @@ export function createRebuildMetro({pin,currentPin=()=>pin,lines,clock,walk,read
     const now=running(),plan=access(id,sid,exitId),entering=kind==='enter';
     if (now==null||active||job&&now<job.readyMs||!plan||!near(entering?plan.point:plan.platform,p))
       return null;
-    if (job&&(entering?job.kind!=='exit':job.kind==='exit'||!equal(job.end,plan.platform))) return null;
+    if (job&&(entering?job.kind!=='exit':job.kind==='exit'||job.lineId!==id||
+        (job.stationId??job.from)!==sid||!equal(job.end,plan.platform))) return null;
     if (entering?arrival||intent:!atLanding(id,sid,plan.platform)) return null;
     intent=arrival=null;
     job=passage(kind,plan,now);
@@ -492,7 +542,42 @@ export function createRebuildMetro({pin,currentPin=()=>pin,lines,clock,walk,read
   const exit=read((...args)=>begin('exit',...args));
   const accessAt=read(token=>{
     const c=time();
-    return job&&job===token&&job.kind!=='transfer'&&c?atProgress(job,c.motionMs):null;
+    return job&&job===token&&(job.kind!=='transfer'||job.viaM===12)&&c?atProgress(job,c.motionMs):null;
+  });
+  function connection(fromLineId,fromStationId,lineId,stationId,startedMs){
+    const a=line(fromLineId),b=line(lineId);
+    if(!a||!b||a.district!==b.district||!validTime(startedMs))return null;
+    const s=stationAt(a,fromStationId),t=stationAt(b,stationId);
+    if(!s||!t||!s.transfers||!t.transfers)return null;
+    const segments=markedConcourse(accessPlan(a,s.id),accessPlan(b,t.id));
+    if(!segments||canTransfer&&(canTransfer(a,s)!==true||canTransfer(b,t)!==true))return null;
+    const durationMs=sumMs(segments),readyMs=startedMs+durationMs;
+    if(!validTime(readyMs)||!durationMs)return null;
+    const horizontalM=segments.reduce((n,r)=>n+gap(r.a,r.b)/metre,0);
+    const liftM=segments.reduce((n,r)=>n+Math.abs(r.fromM-r.toM),0);
+    return freeze({...stamp,kind:'transfer',fromLineId,fromStationId,lineId,stationId,
+      fromName:s.name,toName:t.name,viaM:12,startedMs,readyMs,durationMs,segments,
+      depthM:Math.max(s.depthM,t.depthM),horizontalM,distanceM:horizontalM+liftM,
+      end:t.platform,endDepthM:t.depthM});
+  }
+  // The caller can select a public action, not supply a route or a token.
+  // Departure has to be earned through entry, alighting, or the completion
+  // of a previous transfer. A pending wait is cancelled when leaving.
+  const connections=read((id,sid,p)=>{
+    const s=stationAt(all.get(id),sid),c=time();
+    if(!c||active||!s?.transfers?.length||!equal(p,s.platform)||!atLanding(id,sid,p)||
+       !(arrival||intent||job&&job.kind!=='exit'&&job.lineId===id&&job.stationId===sid&&
+         job.readyMs<=c.motionMs&&equal(p,job.end)))return [];
+    return s.transfers.filter(t=>connection(id,sid,t.lineId,t.stationId,c.motionMs));
+  });
+  const interchange=read((id,sid,p,action)=>{
+    const target=connections(id,sid,p).find(t=>transferAction(t.lineId,t.stationId)===action);
+    const now=running();
+    if(!target||now==null)return null;
+    const next=connection(id,sid,target.lineId,target.stationId,now);
+    if(!next)return null;
+    arrival=intent=null;
+    return job=next;
   });
   const wait=read((id,from,to,p,runId)=>{
     const now=running(),l=all.get(id);
@@ -550,16 +635,23 @@ export function createRebuildMetro({pin,currentPin=()=>pin,lines,clock,walk,read
       if (!saved) return null;
       if (mode==='ride'&&active) return ride(saved);
       if (mode==='passage'&&job&&matches(saved,job,accessKeys)) return job;
+      if (mode==='transfer'&&job&&matches(saved,job,transferKeys)) return job;
       if (mode==='landing'&&arrival&&matches(saved,arrival,landingKeys)) return arrival;
       if (!readAccepted||active||arrival||intent||job) return null;
       let live;
       try { live=await readAccepted(fixed); } catch { return null; }
       check();
       if (live?.pin) expectRevision(live.pin,fixed);
-      const keys=mode==='passage'?accessKeys:mode==='landing'?landingKeys:receiptKeys;
+      const keys=mode==='transfer'?transferKeys:mode==='passage'?accessKeys:mode==='landing'?landingKeys:receiptKeys;
       if (active||arrival||intent||job||!matches(saved,live,keys)) return null;
       const l=all.get(live.lineId),c=time();
       if (!c||!l) return null;
+      if(mode==='transfer'){
+        if(live.startedMs>c.motionMs)return null;
+        const original=connection(live.fromLineId,live.fromStationId,live.lineId,live.stationId,live.startedMs);
+        if(!matches(live,original,transferKeys))return null;
+        return job=original;
+      }
       if (mode==='passage') {
         if (!['enter','exit'].includes(live.kind)||!validTime(live.startedMs)||live.startedMs>c.motionMs)
           return null;
@@ -588,7 +680,7 @@ export function createRebuildMetro({pin,currentPin=()=>pin,lines,clock,walk,read
     } finally { check(); }
   }
   const resume=saved=>recover(saved,'ride');
-  const resumeAccess=saved=>recover(saved,saved?.status==='alighted'?'landing':'passage');
+  const resumeAccess=saved=>recover(saved,saved?.kind==='transfer'?'transfer':saved?.status==='alighted'?'landing':'passage');
 
   // Reuse a surveyed common shaft, or take the verified street route
   // between the actual exit and entry. Matching display names alone never
@@ -641,5 +733,5 @@ export function createRebuildMetro({pin,currentPin=()=>pin,lines,clock,walk,read
       departure:ready?preview(job.lineId,job.from,job.to)[0]:job.departure};
   });
   check();
-  return freeze({pin:fixed,clock:observe,line,train,trains,preview,access,enter,exit,accessAt,wait,board,ride,alight,resume,resumeAccess,transfer,transferAt});
+  return freeze({pin:fixed,clock:observe,line,train,trains,preview,access,enter,exit,accessAt,wait,board,ride,alight,resume,resumeAccess,transfer,transferAt,connections,interchange});
 }

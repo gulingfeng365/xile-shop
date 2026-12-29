@@ -13,7 +13,7 @@ import {streetGround} from '../../../site/city2d-rebuild-ground.js';
 import {expand} from '../../../site/city2d-roam.js';
 import {region,simulate} from '../../../site/city2d-region.js';
 import {railMotionProtocol} from '../../../site/city2d-rail-resume.js';
-import {compileMetroLine,createRebuildMetro} from '../../../site/city2d-rebuild-metro.js';
+import {compileMetroLine,createRebuildMetro,nextMetroDeparture} from '../../../site/city2d-rebuild-metro.js';
 import {planItinerary} from '../../../site/city2d-rebuild-itinerary.js';
 
 const close=(a,b)=>assert.ok(Math.abs(a-b)<1e-5,a+' versus '+b);
@@ -35,14 +35,14 @@ export function accessMetres(plan){
 // Execute the manual decisions at the predicted events against a fresh host.
 // Arrival estimates cannot grant admission, choose the car or open the doors.
 export function replay(plan,lines,ground) {
-  let now=plan.startMs,point=plan.from.point,seq=0,entries=0;
+  let now=plan.startMs,point=plan.from.point,foot=null,seq=0,entries=0,interior=0;
   const scope='offline-itinerary';
   const required=new Set(plan.legs.filter(l=>l.kind==='passage'||l.kind==='ride').map(q=>q.lineId));
   const sources=[...lines,...ground.passages??[]].filter(l=>required.delete(l.id));
   assert.equal(required.size,0,'missing operated line or passage');
   const host=createMetroHost({pin:plan.pin,lines:sources,clock:()=>tick(now)});
   function act(id,details={}) {
-    const result=host.act(scope,{id,seq,...details},point);
+    const result=host.act(scope,{id,seq,...details},id.startsWith('transfer:')?foot:point);
     assert.ok(result.ok,result.reason);
     seq=result.seq;
     return result.pose;
@@ -72,10 +72,30 @@ export function replay(plan,lines,ground) {
     } else if (leg.kind==='enter') {
       const {lineId,stationId,exitId}=leg;
       if(!entries)assert.deepEqual(plan.entry,{lineId,stationId,exitId});
-      entries++;
+      entries++;foot=point;
       const p=act('enter',{lineId,stationId,exitId});
       assert.equal(p.proof.readyMs,leg.endMs);
+    } else if (leg.kind==='transfer'&&leg.actionId) {
+      const start=act(leg.actionId);
+      assert.equal(start.stage,'transfer');
+      assert.equal(start.proof.fromLineId,leg.from.lineId);
+      assert.equal(start.proof.fromStationId,leg.from.stationId);
+      assert.equal(start.proof.readyMs,leg.endMs);
+      assert.deepEqual(start.point,leg.points[0]);
+      now=leg.endMs-1;
+      assert.equal(host.read(scope).pose.stage,'transfer');
+      now=leg.endMs;
+      const landing=host.read(scope).pose;
+      assert.equal(landing.stage,'platform');
+      assert.equal(landing.lineId,leg.to.lineId);assert.equal(landing.stationId,leg.to.stationId);
+      assert.deepEqual(landing.point,leg.points.at(-1));
+      interior++;
     } else if (leg.kind==='wait') {
+      const line=compileMetroLine(sources.find(l=>l.id===leg.lineId));
+      const departure=nextMetroDeparture(line,leg.from,leg.to,now);
+      assert.equal(leg.runId,departure.runId);
+      assert.equal(leg.durationMs,departure.waitMs);
+      assert.ok(leg.durationMs<=Math.ceil(line.cycleMs/line.vehicles.length));
       if(host.read(scope).pose.toId!==leg.to)assert.equal(act('choose:'+leg.to).toId,leg.to);
       assert.equal(act('wait').runId,leg.runId);
     } else if (leg.kind==='board') {
@@ -105,7 +125,7 @@ export function replay(plan,lines,ground) {
     now=leg.endMs;
     point=leg.points.at(-1);
   }
-  assert.equal(entries,plan.mode==='metro'?1+plan.transfers:0);
+  assert.equal(entries+interior,plan.mode==='metro'?1+plan.transfers:0);
   assert.equal(now,plan.arriveMs);
   assert.deepEqual(point,plan.to.point);
   assert.equal(host.read(scope).pose,null);
@@ -125,6 +145,9 @@ export function auditItineraries(root,output,policy='automatic') {
   const original=itineraryWorld(artifact);
   const startMs=17982110634;
   const doors=new Set();
+  const independent=new Set((artifact.manifest.stationReview?.through??[])
+    .filter(q=>!q.members.length).map(q=>q.id));
+  let trainPairs=0;
   // Stream optional evidence by direction. The summary and closing bracket
   // are only appended once the entire pinned source has been verified.
   const file=output?openSync(output,'wx',0o600):null;
@@ -145,7 +168,7 @@ export function auditItineraries(root,output,policy='automatic') {
       const shard=artifact.district(ref.id);
       const assigned=shard.metro?.regional??[];
       if(!assigned.length&&!shard.metro?.access.length){
-        assert.ok(!ref.summary.streets.extraBuildings&&!ref.lines.some(id=>id.startsWith('xlr-')));
+        assert.ok(!ref.summary.streets.extraBuildings&&!ref.lines.some(id=>id.startsWith('xlr-')&&!independent.has(id)));
         continue;
       }
       const lines=shard.metro.lines.map(compileMetroLine);
@@ -161,31 +184,41 @@ export function auditItineraries(root,output,policy='automatic') {
           assert.equal(from.spec.kind,'housing');
           assert.ok(isRetailStore(to.spec));
         }
-        if(row.line!==null)assert.ok(reserved,'unresolved regional train '+row.line);
+        if(row.line!==null){
+          assert.ok(reserved,'unresolved regional train '+row.line);
+          const station=id=>reserved.stations.find(s=>s.id===id||s.exits.some(g=>g.id===id));
+          const entry=station(row.entryId??reserved.stations[0].id);
+          const exit=station(row.exitId??reserved.stations[1].id);
+          assert.ok(entry&&exit&&entry!==exit,'one physical stop cannot serve both ends '+row.line);
+          trainPairs++;
+        }
         regional.pairs++;regional[row.kind]++;
         for(const [a,b] of [[from,to],[to,from]]){
           const args={pin,from:a,to:b,metro,lines,ground};
           // The shopping button initially asks for its assigned service.
           // Keep the unrestricted earlier-arrival search as a separate mode.
-          if(policy==='directory'&&row.kind!=='gap'){
-            args.lines=reserved?[reserved]:[];
-            if(reserved){
-              const [entry,exit]=a===from?reserved.stations:reserved.stations.toReversed();
-              Object.assign(args,{lineId:reserved.id,entryId:entry.id,exitId:exit.id,requireMetro:true});
-            }
-          }
+          const pair=reserved?[row.entryId??reserved.stations[0].id,row.exitId??reserved.stations[1].id]:[];
+          const [entryId,exitId]=a===from?pair:pair.toReversed();
+          const assignedRoute=reserved?{lines:[reserved],lineId:reserved.id,entryId,exitId,requireMetro:true}:{lines:[]};
+          if(policy==='directory'&&row.kind!=='gap')Object.assign(args,assignedRoute);
           const selected=planItinerary(args);
           assert.ok(selected,'no regional journey '+a.id+' to '+b.id);
           // An earlier alternative is valid. Prove the designated branch too,
           // rather than silently crediting it with the alternative's doorstep.
           let plan=selected;
-          if((reserved&&(selected.entry?.lineId!==row.line||selected.transfers))||(!reserved&&selected.mode!=='walk')){
+          if((reserved&&(selected.entry?.lineId!==row.line||selected.transfers||
+              selected.entry.exitId!==entryId||selected.legs.findLast(q=>q.kind==='exit')?.exitId!==exitId))||
+              (!reserved&&selected.mode!=='walk')){
             replay(selected,lines,ground);regional.preferredAlternatives++;
-            plan=planItinerary({...args,requireMetro:!!reserved,lines:reserved?[reserved]:[]});
+            plan=planItinerary({...args,...assignedRoute});
           }
           assert.ok(plan,'unverified regional link '+a.id+' to '+b.id);
           assert.equal(plan.mode,reserved?'metro':'walk');
           assert.equal(plan.entry?.lineId??null,row.line);assert.equal(plan.transfers,0);
+          if(reserved){
+            assert.equal(plan.entry.exitId,entryId);
+            assert.equal(plan.legs.findLast(q=>q.kind==='exit').exitId,exitId);
+          }
           replay(plan,lines,ground);
           regional[reserved?'train':'walk']++;
           regional.directions++;
@@ -197,7 +230,7 @@ export function auditItineraries(root,output,policy='automatic') {
         }
       }
       const planned=new Set(assigned.map(a=>a.line));
-      for(const l of lines)if(l.id.startsWith('xlr-'))assert.ok(planned.has(l.id),'unused regional line '+l.id);
+      for(const l of lines)if(l.id.startsWith('xlr-')&&!independent.has(l.id))assert.ok(planned.has(l.id),'unused regional line '+l.id);
       for (const row of shard.metro.access) {
         // The catalogue selects the requested destination door only. Never
         // feed the recorded mode, branch, settlement or entrance to the router.
@@ -242,7 +275,7 @@ export function auditItineraries(root,output,policy='automatic') {
     assert.ok(summary.maxAccessM<=800);
     assert.equal(regional.directions,2*regional.pairs);assert.ok(regional.maxAccessM<=800);
     for(const k of ['rural','local','gap'])assert.equal(regional[k],totals[k+'Routes']??0);
-    assert.equal(regional.train,2*(totals.regionalLines??0));
+    assert.equal(regional.train,2*trainPairs);
     assert.equal(regional.walk,2*(totals.ruralWalks??0));
     readArtifact(root,pin);
     if(file!=null)writeFileSync(file,'],"summary":'+JSON.stringify(summary)+'}\n');

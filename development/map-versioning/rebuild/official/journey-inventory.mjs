@@ -13,23 +13,31 @@ export const retirementInventorySQL=`WITH
    SELECT line,'station/'||s.value FROM candidates JOIN json_each(candidates.stops) s),
  inventory AS (
    SELECT json_extract(state_json,'$.transit.saved.lineId') line,
+     json_extract(state_json,'$.transit.saved.proof.fromLineId') fromLine,
+     json_extract(state_json,'$.transit.anchor.lineId') originLine,
      json_extract(state_json,'$.guide') guide,
      CASE WHEN ${pinGuard}
        AND json_type(state_json,'$.guide') IN ('text','null')
        AND (json_type(state_json,'$.transit.saved')='null' OR (
          json_type(state_json,'$.transit.saved')='object'
          AND json_type(state_json,'$.transit.saved.lineId')='text'
-         AND json_extract(state_json,'$.transit.saved.stage') IN ('enter','platform','ride','exit','passage')
+         AND json_extract(state_json,'$.transit.saved.stage') IN ('enter','platform','ride','exit','passage','transfer')
+         AND (coalesce(json_extract(state_json,'$.transit.saved.proof.kind'),'')<>'transfer' OR (
+           json_type(state_json,'$.transit.saved.proof.fromLineId')='text'
+           AND json_type(state_json,'$.transit.anchor.lineId')='text'
+           AND json_extract(state_json,'$.transit.saved.proof.viaM')=12))
          AND json_extract(state_json,'$.transit.saved.proof.lineId')=json_extract(state_json,'$.transit.saved.lineId')
          AND json_extract(state_json,'$.transit.saved.proof.revision') IS ?1
          AND json_extract(state_json,'$.transit.saved.proof.manifestDigest') IS ?2))
        THEN 0 ELSE 1 END bad
    FROM world63_map_journeys_v1 WHERE revision=?1
  ),
- affected AS (SELECT c.line FROM candidates c WHERE c.line IN (SELECT line FROM inventory) UNION
+ activeLines AS (SELECT line FROM inventory UNION SELECT fromLine FROM inventory UNION SELECT originLine FROM inventory),
+ affected AS (SELECT c.line FROM candidates c WHERE c.line IN (SELECT line FROM activeLines) UNION
    SELECT g.line FROM guides g WHERE g.target IN (SELECT guide FROM inventory))
  SELECT count(*) total,count(line) active,count(guide) guides,coalesce(sum(bad),0) inconsistent,
-   count(*) FILTER (WHERE line IN (SELECT line FROM candidates)) affectedActive,
+   count(*) FILTER (WHERE line IN (SELECT line FROM candidates) OR
+     fromLine IN (SELECT line FROM candidates) OR originLine IN (SELECT line FROM candidates)) affectedActive,
    count(*) FILTER (WHERE guide IN (SELECT target FROM guides)) affectedGuides,
    (SELECT json_group_array(line) FROM (SELECT line FROM affected ORDER BY line)) blockedLines
  FROM inventory`;
