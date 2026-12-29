@@ -1,3 +1,4 @@
+import {oldStopPair,sameOldStops} from './city2d-rebuild-link-intent.js';
 import {linkPose} from './city2d-rebuild-link-visit.js';
 import {followApproach,nearbyInterchange,stopApproach} from './city2d-rebuild-link-guide.js';
 import {drawLinkView,serviceTitle,stationTitle} from './city2d-rebuild-link-view.js';
@@ -20,7 +21,7 @@ export function createLinkGame(options){
   let stopped=false,held=false,hidden=doc.hidden,armed=null,acknowledging=false;
   let busy=null,serial=0,menuKey='',notice='',motion=0,local=0;
   let survey=null,filter='all',choice=null,station=null,option=null,plan=null,path=null,nearMetro=null;
-  let nextStation=null,settledSeq=-1,retryAfter=0,failures=0;
+  let hint=null,nextStation=null,settledSeq=-1,retryAfter=0,failures=0;
   const projected=at=>journey?.nowMs+Math.floor(Math.min(clockHold,Math.max(0,at-anchor)));
   const usable=()=>!hidden&&!held&&!journey?.paused&&!session.locked();
   const validOffer=()=>{
@@ -34,7 +35,7 @@ export function createLinkGame(options){
   }
   function closeView(){
     if(!page)return;
-    page=null;menuKey='';station=option=plan=path=nearMetro=choice=null;
+    page=null;menuKey='';hint=station=option=plan=path=nearMetro=choice=null;
     note('');controls.replaceChildren();controls.hidden=true;
     delete canvas.dataset.linkStage;
     if(canvas.dataset.mapScene==='link')delete canvas.dataset.mapScene;
@@ -183,6 +184,7 @@ export function createLinkGame(options){
     const r=await send({id:'nearby'});
     if(!r||!page||journey)return false;
     survey=r;
+    try{hint=oldStopPair(r.stations,options.readLegacyIntent?.())}catch{hint=null}
     if(r.busNotice)note(r.busNotice);
     if(!survey.stations.length)filter='rail';
     const wanted=typeof preferred==='string'?preferred:nextStation?.siteId;
@@ -194,6 +196,29 @@ export function createLinkGame(options){
       if(station&&option&&nextStation?.siteId===wanted)await planTrip();
     }
     return true;
+  }
+  async function oldWalk(){
+    if(!usable()||busy||!hint||page!=='list')return;
+    // Inspect only a public stop id from the last server response.
+    const pair=hint;
+    const r=await send({id:'inspect',siteId:pair.from.siteId});
+    if(!r||!usable()||page!=='list'||pair!==hint)return;
+    if(!sameOldStops(pair,r.station)){
+      hint=null;note('原公交站对暂时无法核实，请重新选站。');controlsForPage(true);return;
+    }
+    const key=++serial;
+    busy={key};controlsForPage(true);
+    try{
+      const route=await stopApproach(session,pair.to,0,{walkOnly:true});
+      if(stopped||key!==serial||!usable()||page!=='list')return;
+      if(route?.mode==='here'){note('已到原行程目的站。');return}
+      if(!route?.leg){note('尚未核实到原目的站的步行路线。');return}
+      path=route;choice=pair.to;page='oldWalk';
+    }catch{
+      if(!stopped&&key===serial)note('步行方向暂时无法核实，请重新选站。');
+    }finally{
+      if(busy?.key===key){busy=null;controlsForPage(true)}
+    }
   }
   async function inspect(){
     if(!choice)return;
@@ -294,6 +319,7 @@ export function createLinkGame(options){
         lineBreak();
         button('inspect','查看路线',inspect,!choice||disabled,true);
         button('interchange','换乘地铁',interchange,disabled);
+        if(hint)button('oldWalk','查看旧公交步行方案',oldWalk,disabled);
         if((!survey||survey.busNotice)&&!busy)button('retry','刷新',()=>open());
       }else if(page==='station'){
         select('destination','路线与目的站',station.options.map(o=>serviceTitle(o)+' → '+o.to),
@@ -306,6 +332,9 @@ export function createLinkGame(options){
         else button('approach',path?.leg?.transfer?'步行至换乘口':'前往站点',
           ()=>startWalk(path??{mode:'registered'}),disabled||(!path&&station.kind!=='rail'),true);
         button('back','修改目的站',()=>{page='station';plan=path=null;note('');controlsForPage(true)},!!busy);
+      }else if(page==='oldWalk'){
+        button('oldGuide',path.leg.transfer?'步行至地道口':'步行到原目的站',()=>startWalk(path),disabled,true);
+        button('back','返回',list,!!busy);
       }else if(page==='interchange'){
         button('guide',nearMetro.arrived?'返回地铁口':'步行至地铁口',()=>startWalk(nearMetro),disabled,true);
         button('back','返回',list,!!busy);

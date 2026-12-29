@@ -8,7 +8,7 @@ import {createRebuildMetro} from './city2d-rebuild-metro.js';
 import {isLinkPoint,samePoint,metresBetween} from './city2d-rebuild-link-motion.js';
 
 const still=(session,p)=>session.scene()==='street'&&!session.locked()&&samePoint(session.street(),p);
-export async function stopApproach(session,station,insideM=0){
+export async function stopApproach(session,station,insideM=0,{walkOnly=false}={}){
   if(!isLinkPoint(station?.point)||!Number.isFinite(insideM)||insideM<0)return null;
   const start=session.street(),limit=800-insideM;
   if(!still(session,start)||limit<=0)return null;
@@ -22,8 +22,8 @@ export async function stopApproach(session,station,insideM=0){
   const outside=metresBetween(start,target.point);
   const surface=outside<=limit?planFootway(query):null;
   let route=surface;
-  const metro=session.metro();
-  if((!surface||surface.distanceM>160)&&world.area().metro.lines.length&&await metro.sync()){
+  const metro=walkOnly?null:session.metro();
+  if(metro&&(!surface||surface.distanceM>160)&&world.area().metro.lines.length&&await metro.sync()){
     if(!still(session,start)||metro!==session.metro()||original!==world.ground())return null;
     const rail=metro.plan({...query,requireMetro:true});
     if(rail&&(!route||rail.durationMs<route.durationMs))route=rail;

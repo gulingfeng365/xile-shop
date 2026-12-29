@@ -395,6 +395,10 @@ function info(v){
     return {mode:l.mode,title:l.from+'  →  '+l.to,sub:serviceTitle(l),top,cost,note,
       time:seconds>0?duration(seconds):'',progress:p.stage==='ride'||p.stage==='platform'?p.progress:null};
   }
+  if(v.page==='oldWalk'){
+    return {mode:'bus',title:'步行至'+v.choice.name,sub:'原公交目的站',top:metres(v.path.walkM),
+      time:duration(v.path.durationMs),cost:'步行',note:'按现在的位置规划步行。旧记录仅用于查找站点。'};
+  }
   if(v.page==='interchange'){
     const q=v.interchange;
     return {mode:'interchange',title:q.station,sub:q.line,top:'换乘地铁',time:duration(q.durationMs),

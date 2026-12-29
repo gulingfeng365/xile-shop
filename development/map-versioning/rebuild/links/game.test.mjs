@@ -33,7 +33,7 @@ class Page extends EventTarget{
   createElement(){return new Element(this)}
   visibility(hidden){this.hidden=hidden;this.dispatchEvent(new Event('visibilitychange'))}
 }
-function client(l,{price=1,stall=false,legacy=false}={}){
+function client(l,{price=1,stall=false,legacy=false,previous}={}){
   const subject={epochId:'local',epochAt:0,cid:'sample',generation:1},scope='f'.repeat(64);
   const run=linkCall(l,1_500_000);
   let time=run.openMs-2500-l.origin.access.durationMs,record=null,latest=null,paused=false;
@@ -42,7 +42,7 @@ function client(l,{price=1,stall=false,legacy=false}={}){
   const session={pin,scene:()=>'street',street:()=>point,locked:()=>false};
   const doc=new Page(),controls=doc.createElement(),readout=doc.createElement(),canvas=doc.createElement();
   controls.offsetHeight=95;
-  const notices=[],requests=[],grants=[],landed=[],pending=new Set();
+  const notices=[],requests=[],grants=[],landed=[],pending=new Set(),walks=[];
   const person={cid:subject.cid,generation:subject.generation},settlements=[];
   const clockAt=()=>({motionMs:time,worldMs:time*50,revision:1,rate:50,paused,protocol:'world63-dual-phase-v1'});
   const check=(v,m)=>assert.ok(v,m);
@@ -61,6 +61,11 @@ function client(l,{price=1,stall=false,legacy=false}={}){
     }
   };
   const context={canvas,point:()=>point,walking:()=>false,appearance:()=>({shirt:'#1568ad'}),tell:t=>notices.push(t)};
+  if(previous){
+    session.world={ground:()=>previous.ground,at:()=>{}};
+    session.guide=()=>null;
+    context.follow=q=>walks.push(q);
+  }
   let release;
   const gate=new Promise(resolve=>{release=resolve});
   async function dispatch(fields){
@@ -88,6 +93,7 @@ function client(l,{price=1,stall=false,legacy=false}={}){
     }
   }
   const setup={context,session,act,controls,readout,read:()=>latest,now:()=>time,
+    readLegacyIntent:previous&&(()=>previous.intent),
     settleLegacy:async()=>{
       const cmd=latest.legacyCommand;
       settlements.push(cmd);
@@ -120,10 +126,31 @@ function client(l,{price=1,stall=false,legacy=false}={}){
     assert.equal(latest.pose.run.runId,run.runId);
   }
   return {start,click,step,doc,controls,readout,canvas,find,run,notices,requests,grants,landed,release,settle,
-    oldArrival,settlements,sync:()=>act(null),
+    walks,oldArrival,settlements,sync:()=>act(null),
     get game(){return game},state:()=>record,reply:()=>latest,setPrice:p=>{price=p},pause:p=>{paused=p},
     reload:()=>{game.dispose();game=createLinkGame(setup)}};
 }
+test('a same-tab bus hint only guides a physical walk after checking the two current stops',async()=>{
+  const ground=await groundAt(bus.origin.street);
+  const intent={service:bus.service,from:bus.from,to:bus.to};
+  const c=client(bus,{previous:{ground,intent}});
+  assert.equal(await c.game.open(),true);
+  assert.equal(c.canvas.dataset.linkStage,'list');
+  assert.equal(c.requests.length,1);
+  await c.click('oldWalk');
+  assert.equal(c.canvas.dataset.linkStage,'oldWalk',c.readout.textContent);
+  assert.deepEqual(c.requests,[{id:'nearby'},{id:'inspect',siteId:bus.siteId}]);
+  assert.equal(c.walks.length,0);
+  await c.click('oldGuide');
+  assert.equal(c.walks.length,1);
+  const path=c.walks[0].points;
+  assert.deepEqual(path[0],bus.origin.street);
+  assert.deepEqual(path.at(-1),bus.destination.street);
+  assert.ok(path.every((q,i)=>!i||ground.clear(path[i-1],q)));
+  assert.equal(c.grants.length,0);assert.equal(c.landed.length,0);assert.equal(c.state(),null);
+  assert.equal(c.game.active(),false);
+  c.game.dispose();
+});
 test('selection closes cleanly while an old lookup is still in flight',async()=>{
   const c=client(rail,{stall:true}),pending=c.game.open();
   assert.ok(c.game.active());
