@@ -1,0 +1,128 @@
+// Local visual pedestrians only. The host supplies its existing person()
+// appearance sampler and the same npcSceneSample used by the street scene.
+// These models do not create households, duties, visits or vehicle claims.
+import {blockKey,metre} from './city2d-grid.js';
+import {DAY_SECONDS,clampWalkSpeed} from './city2d-npc-activity.js';
+import {contains} from './city2d-rebuild-block.js';
+import {clip} from './city2d-rebuild-physics.js';
+
+const same=(a,b)=>a&&b&&a[0]===b[0]&&a[1]===b[1];
+const hash=n=>Math.imul((n^(n>>>16))+17,2654435761)>>>0;
+const valid=p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite);
+const hourAt=t=>Math.floor(((t%DAY_SECONDS+DAY_SECONDS)%DAY_SECONDS)*24/DAY_SECONDS);
+
+// Stay on this block's own pavement. The only non-sidewalk segments are the
+// two measured approaches. A route that goes outside this envelope could
+// otherwise vanish in a neighbouring tile or pass through a parked car.
+function trace(ground,block,a,b,used) {
+  if(!a.id||!b.id||a.id===b.id||!valid(a.point)||!valid(b.point))return null;
+  const route=ground.walk(a.point,b.point,{limit:128}),p=route?.points;
+  if(!Array.isArray(p)||p.length<4||!p.every(valid)||!route.streets?.length||
+     !same(p[0],a.point)||!same(p.at(-1),b.point)||
+     !same(p[1],a.sidewalk)||!same(p.at(-2),b.sidewalk))return null;
+  let length=0;
+  const ends=[0],strips=[];
+  for(let k=1;k<p.length;k++) {
+    const u=p[k-1],v=p[k];
+    // Each approach starts at the edge of the sidewalk. Its axis is
+    // certified by the actual door and sidewalk endpoints above.
+    const paved=k===1?contains(a.approach,...u,8):k===p.length-1?contains(b.approach,...v,8):
+      block.walks.some(r=>contains(r,...u,8)&&contains(r,...v,8));
+    if(!paved||!contains(block.envelope,...v,8)||!ground.clear(u,v)||
+       block.lots.some(l=>l.bays.some(r=>clip(r,u,v,8)))||used.some(r=>clip(r,u,v,16)))return null;
+    const dx=Math.abs(v[0]-u[0]),dy=Math.abs(v[1]-u[1]);
+    if(!(dx||dy))return null;
+    length+=Math.hypot(dx,dy);
+    ends.push(length);
+    strips.push([Math.min(u[0],v[0]),Math.min(u[1],v[1]),dx,dy]);
+  }
+  if(!Number.isFinite(route.distanceM)||Math.abs(route.distanceM*metre-length)>1e-6)return null;
+  used.push(...strips);
+  return {a,b,p,ends,length};
+}
+
+function plan(ground,block) {
+  const rows=[[],[]],trips=[],used=[];
+  for(const lot of block.lots) {
+    const second=lot.facing==='S'||lot.facing==='E';
+    rows[second?1:0].push(lot);
+  }
+  // Pair adjacent real entrances around the perimeter, including the walk
+  // round a corner between opposing rows. Never invent a second address.
+  const ring=rows[0].concat(rows[1].reverse());
+  if(rows[0].length&&rows[1].length)ring.push(...ring.splice(0,rows[0].length-1));
+  const key=blockKey(block.i,block.j);
+  for(let i=0;i+1<ring.length;i+=2) {
+    const trip=trace(ground,block,ring[i],ring[i+1],used);
+    if(!trip)continue;
+    const seed=hash(key*17+i);
+    const quiet=[trip.a,trip.b].every(l=>l.spec.type==='detached');
+    const speed=clampWalkSpeed(24+seed%11);
+    const gap=(quiet?47:11)+(seed>>>8)%19;
+    trips.push({...trip,key,i,seed,speed,gap,span:trip.length/speed+gap});
+  }
+  return trips;
+}
+
+// Art time is worldMs / 50. The scale adjusts walking duration, independently
+// of the local calendar. Use the departure hour for night thinning so that
+// changing the hour can never remove a pedestrian halfway through a walk.
+function active(trip,t,scale) {
+  const {seed,span,gap,speed,length,ends,p}=trip;
+  const seconds=t/scale+span*((seed>>>12)%997)/997;
+  const wave=Math.floor(seconds/span);
+  const n=hash(seed+wave*97);
+  const elapsed=seconds-wave*span-(n%479)*gap/1000;
+  if(elapsed<0||elapsed*speed>length)return null;
+  const departure=hourAt(t-elapsed*scale);
+  if((departure<6||departure>=22)&&(n>>>16)%6!==0)return null;
+  const reverse=!!(n&4),distance=elapsed*speed;
+  const u=reverse?length-distance:distance;
+  let k=1;
+  while(k<ends.length-1&&ends[k]<u)k++;
+  const a=p[k-1],b=p[k],dx=b[0]-a[0],dy=b[1]-a[1];
+  const f=(u-ends[k-1])/(ends[k]-ends[k-1]);
+  return {wave,k,x:a[0]+dx*f,y:a[1]+dy*f,reverse,
+    dir:Math.sign(dx||dy)*(reverse?-1:1),step:Math.sin(elapsed*10)*2.4,progress:distance/length};
+}
+
+function walker(person,trip,{wave,x,y,dir,step,reverse,progress}) {
+  const {key,i}=trip,from=reverse?trip.b:trip.a,to=reverse?trip.a:trip.b;
+  const shop=to.spec.use==='retail',intent=shop?'shop':to.spec.kind==='housing'?'visit':'travel';
+  const activity='走向'+to.name+'门口';
+  const slot=i+wave*16;
+  const art=person?.(key,slot,shop?'retail':'stroll',x,y,dir,step)??{};
+  return {id:'xl-walk-'+key+'-'+i+'-'+wave,name:art.name??'街坊',color:art.color??'#487668',
+    hat:!!art.hat,hair:art.hair??0,bag:!!art.bag,child:false,x,y,dir,step,
+    job:'街区行人',role:'街区行人（模型）',room:'street',entrance:'street',
+    intent,activity,phase:activity,purpose:activity,progress,origin:from.name,destination:to.name,
+    originDoor:from.id,destinationDoor:to.id,door:to.point.slice(),home:null,workplace:null,
+    greeting:'我从'+from.name+'门口过来。',reply:'沿人行道走到'+to.name+'门口。',
+    modelOnly:true,formalPresence:false,actualDuty:false,activitySource:'rebuild-ambient-model-v1'};
+}
+
+export function createRebuildWalkers({ground,person}={}) {
+  if(typeof ground?.walk!=='function'||typeof ground.clear!=='function'||
+     person!=null&&typeof person!=='function')throw Error('invalid street sampler');
+  let paths=new WeakMap();
+  function sample(tile,ms,hour,scale=1) {
+    const view=tile?.rebuild;
+    if(!Number.isFinite(ms)||ms<0||ms>Number.MAX_SAFE_INTEGER/50||
+       (scale!==1&&scale!==1.5/50)||!Array.isArray(view?.blocks)||
+       !Array.isArray(view.bounds)||view.bounds.length!==4||!view.bounds.every(Number.isFinite))return [];
+    const t=ms/1000+DAY_SECONDS/3;
+    if(hour!==hourAt(t))return [];
+    const [x,y,w,h]=view.bounds,people=[];
+    for(const block of view.blocks) {
+      if(!paths.has(block))paths.set(block,plan(ground,block));
+      for(const trip of paths.get(block)) {
+        const q=active(trip,t,scale);
+        if(!q||q.x<x||q.x>=x+w||q.y<y||q.y>=y+h)continue;
+        if(!ground.clear(trip.p[q.k-1],trip.p[q.k]))continue;
+        people.push(walker(person,trip,q));
+      }
+    }
+    return people;
+  }
+  return Object.freeze({sample,invalidate(){paths=new WeakMap()}});
+}
