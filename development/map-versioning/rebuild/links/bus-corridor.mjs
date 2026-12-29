@@ -301,3 +301,19 @@ export async function rerouteRegionalGroup(spec,options,settings={}){
   }
   return {group,changes};
 }
+
+// Permit a dedicated traffic conflict planner to exclude unsafe junctions
+// without changing how the original operator surveys, prices or opens a road.
+export function busDiversions(spec,grounds,original){
+  const base=grid(spec,grounds,original,true);
+  return {
+    turns(route,k,allows,limit){
+      const checked={...base,radius:(i,j,d,e)=>allows(i,j,d,e)?base.radius(i,j,d,e):null};
+      return candidates(route,k,checked,limit,true);
+    },
+    measure(work,service,turns){
+      return replay(work,original,{...service,corridor:false,bounds:boundsFor(spec),surveyedEnvelope:true,turns});
+    },
+    originalTurns(route,service,k){return routeTurns(route.legs[k],service,k)}
+  };
+}
