@@ -1,0 +1,39 @@
+// Generic pre-month historical mobility comparison: deterministic sealed
+// anonymous model only. No daily stock resampling or formal sale/purchase.
+// A completed month, changed household roster or root requires a separately
+// designed stock-transition policy; fail closed rather than regenerate stock.
+import assert from 'node:assert/strict';import fs from 'node:fs';import path from 'node:path';import {createHash} from 'node:crypto';
+import {mobilityOverlayAuthority as auth,openSealedMobilityOverlay,projectSealedMobilityDistrict,closeSealedMobilityOverlay} from './world63-national-life-mobility-overlay.mjs';
+import {unpackMobilityLifeDay} from './world63-national-life-mobility-checkpoint.mjs';import {child} from './offline-district-cycle/national-roster.mjs';
+const [sourceDir,archiveDir,indexFile,replayProofFile,priorDirsJson,priorProofFile,outputFile]=process.argv.slice(2);
+assert(sourceDir&&archiveDir&&indexFile&&replayProofFile&&priorDirsJson&&priorProofFile&&outputFile);
+const root='a3bdaddd5a666f73c5cdba4efb56d01e1c54ac7963c0fdddf28e76d4882221e5',epochId='national-initial-world.formal.v2',epochAt=1802479753842,digest=b=>createHash('sha256').update(b).digest('hex'),read=p=>new Uint8Array(fs.readFileSync(p)),parse=b=>JSON.parse(new TextDecoder().decode(b)),sha=x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x);
+const checked=(p,h)=>{assert(sha(h));const b=read(p);assert.equal(digest(b),h,p);return b};
+const timer=Date.now(),replay=parse(read(replayProofFile)),priorProof=parse(read(priorProofFile)),prior=priorProof.aggregate,day=replay.sourceDay;
+assert.equal(replay.sourceRoot,root);assert(replay.modelOnly&&replay.productionWrites===0&&replay.verifiedCheckpoints===296&&replay.verifiedInputs===296);assert(Number.isSafeInteger(day)&&day>=2&&day<30,'closed month requires explicit stock transition');assert.equal(prior.sourceDay,day-1);assert.equal(prior.sourceRoot,root);assert.equal(priorProof.verifiedCheckpoints,296);assert.equal(prior.completeMonth,false);assert.equal(prior.modelOnly,true);assert.equal(prior.actualRegisteredVehicles,null);assert.equal(prior.formalDebit,0);
+const {overlayDigest:priorOverlay,...priorBody}=prior;assert.equal(digest(new TextEncoder().encode(JSON.stringify(priorBody))),priorOverlay);
+const priorDirs=JSON.parse(priorDirsJson).map(x=>path.resolve(x));assert(priorDirs.length>0&&priorDirs.length<=32);
+function priorObject(h){for(const d of priorDirs){try{return checked(path.join(d,h),h)}catch(e){if(e.code!=='ENOENT')throw e}}throw Error('missing original prior object '+h)}
+const catalogueBytes=checked(path.join(sourceDir,'catalogue.json'),root),closureBytes=checked(path.join(archiveDir,replay.productionSeal),replay.productionSeal),reportBytes=checked(path.join(archiveDir,replay.productionReportHash),replay.productionReportHash),catalogue=parse(catalogueBytes),closure=parse(closureBytes),priorClosure=parse(priorObject(prior.sourceSeal)),index=parse(read(indexFile));
+const pointer=index.find(([k])=>k.endsWith('/progress'));assert(pointer);const progressBytes=checked(path.join(archiveDir,pointer[1].etag),replay.localPointerHash),progress=parse(progressBytes);
+assert.equal(progress.closedHash,replay.productionSeal);assert.equal(progress.reportHash,replay.productionReportHash);assert.equal(progress.day,day+1);assert.equal(progress.offset,0);assert.equal(progress.epochId,epochId);assert.equal(progress.epochAt,epochAt);assert.equal(closure.day,day);assert.equal(priorClosure.day,day-1);
+const scope={root,epochId,epochAt,worldVersion:progress.worldVersion,processedWorldMs:progress.processedWorldMs};
+const pin=await openSealedMobilityOverlay({scope,catalogueBytes,progressBytes,reportBytes,closureBytes},auth);assert(pin);assert.equal(pin.completeMonth,false);assert.equal(pin.observedIncomeDays,day);
+assert.equal(closure.entries.length,296);assert.equal(priorClosure.entries.length,296);assert.equal(catalogue.rows.length,296);
+let checkpointBytes=0,inputBytes=0,stableRosterPersons=0;const checkpointProof=createHash('sha256'),rosterProof=createHash('sha256'),rows=[];
+for(const [i,e] of closure.entries.entries()){
+ const row=catalogue.rows[i],previous=priorClosure.entries[i];assert.equal(row.district,e.district);assert.equal(previous.district,e.district);
+ const input=checked(path.join(sourceDir,'districts',e.district+'.json'),row.digest),currentBytes=checked(path.join(archiveDir,e.hash),e.hash);checkpointBytes+=currentBytes.length;inputBytes+=input.length;
+ checkpointProof.update(JSON.stringify([e.district,e.hash,row.digest])+'\n');
+ const oldState=await unpackMobilityLifeDay(priorObject(previous.hash),{root,day:day-1,plan:priorClosure.plan},row),newState=await unpackMobilityLifeDay(currentBytes,{root,day,plan:closure.plan},row);
+ assert.equal(oldState.flags.length,row.population);assert.equal(newState.flags.length,row.population);
+ const mask=new Uint8Array(row.population);for(let j=0;j<row.population;j++){const v=oldState.flags[j]&child;assert.equal(newState.flags[j]&child,v,'changed immutable household composition; no automatic stock reset');mask[j]=v}
+ rosterProof.update(JSON.stringify([e.district,row.digest,digest(mask)])+'\n');stableRosterPersons+=row.population;
+ const v=await projectSealedMobilityDistrict(pin,{district:e.district,sourceBytes:input,checkpointBytes:currentBytes},auth);assert(v,'project '+i);rows.push(v);if((i+1)%50===0)console.log('mobility stable roster checked day',day,i+1)
+}
+const aggregate=await closeSealedMobilityOverlay(pin,rows,auth);assert(aggregate);assert.equal(aggregate.people,25000000);assert.equal(aggregate.households,13227834);assert.equal(aggregate.formalDebit,0);assert.equal(aggregate.writes,0);assert.equal(aggregate.authorizesMovement,false);assert.equal(aggregate.actualRegisteredVehicles,null);assert.equal(aggregate.originalCommuteLegs,aggregate.scenarioCarLegs+aggregate.scenarioBusLegs+aggregate.scenarioWalkLegs);assert.equal(aggregate.originalClosingCash,aggregate.protectedCash+aggregate.scenarioTransportAllocation+aggregate.hypotheticalUnallocatedCash);
+const stock=['households','people','adults','tenureUnknownHouseholds','noCarHouseholds','oneCarHouseholds','twoCarHouseholds','scenarioVehicles','assumedCapitalValue'];for(const k of stock)assert.equal(aggregate[k],prior[k],k);for(const [i,v] of aggregate.byIncome.entries()){assert.equal(v.group,prior.byIncome[i].group);for(const k of stock)assert.equal(v[k],prior.byIncome[i][k],v.group+' '+k)}
+for(const kind of ['byHousing','bySettlement'])for(const n of Object.keys(aggregate[kind]))for(const k of stock)assert.equal(aggregate[kind][n][k],prior[kind][n][k],kind+' '+n+' '+k);
+assert.equal(stableRosterPersons,25000000);const mh=checkpointProof.digest('hex'),rh=rosterProof.digest('hex');assert.equal(mh,replay.checkpointInputManifestDigest);if(priorProof.stableRosterManifestDigest)assert.equal(rh,priorProof.stableRosterManifestDigest,'prior stable roster manifest changed');
+const evidence={sourceRoot:root,sourceDay:day,productionSeal:replay.productionSeal,productionReportHash:replay.productionReportHash,productionPointerHash:replay.productionPointerHash,replayPointerHash:replay.localPointerHash,priorOverlay,modelStockStable:true,stableRosterPersons,stableRosterManifestDigest:rh,verifiedCheckpoints:296,verifiedDistrictInputs:296,checkpointInputManifestDigest:mh,checkpointBytes,inputBytes,elapsedMs:Date.now()-timer,modelOnly:true,unsigned:true,formalWrites:0,formalCarsRegistered:null,formalSales:null,formalPurchases:null,aggregate};
+fs.writeFileSync(outputFile,JSON.stringify(evidence));console.log(JSON.stringify({day,overlayDigest:aggregate.overlayDigest,scenarioVehicles:aggregate.scenarioVehicles,scenarioOperableVehicles:aggregate.scenarioOperableVehicles,scenarioCarLegs:aggregate.scenarioCarLegs,stableRosterManifestDigest:rh,elapsedMs:evidence.elapsedMs,aggregateBytes:fs.statSync(outputFile).size}));
