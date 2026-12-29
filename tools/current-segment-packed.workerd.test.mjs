@@ -133,7 +133,7 @@ const oldJobSchema="CREATE TABLE world63_pop_activity_queue_job_v1(\n job_id TEX
  import {createCurrentModelSegmentRuntime} from './${runtime}';
  import {scopeJson,deploymentApproval,physicalBindingProof} from './${privateFile}';
  import * as largePrivate from './${largePrivateFile}';
- const pins=${JSON.stringify(p)},pin=Object.freeze(${JSON.stringify(pin)}),now=()=>${now};
+ const pins=${JSON.stringify(p)},pin=Object.freeze(${JSON.stringify(pin)});let fixtureExpired=false;const now=()=>fixtureExpired?${now+3600001}:${now};
  const identityBridgeAuthority=Symbol('fixture-C38'),C={identityBridgeAuthority,async readFormalC38Bridge(){return {bridge:{async readVerifiedManifestSummary(a){if(a!==identityBridgeAuthority)throw Error('wrong synthetic C38 brand');return {...pins,rangePlanHash:pins.baseRangePlanHash,aliasOnly:true,authorizesEmployment:false,authorizesAssets:false}}}}}};
  const readWorld=async e=>{const r=await e.XILE_DB.prepare("SELECT version,json_extract(body,'$.now') at FROM society_world WHERE singleton=1").first();return {version:r.version,worldMs:r.at}};
  const readClock=async e=>{const w=await readWorld(e);return {protocol:'world63-dual-phase-v1',worldMs:w.worldMs+1000,motionMs:w.worldMs+1000,revision:3,paused:false,rate:1.5}};
@@ -141,23 +141,46 @@ const oldJobSchema="CREATE TABLE world63_pop_activity_queue_job_v1(\n job_id TEX
  const create=a=>createCurrentModelSegmentRuntime({authorize:async r=>r.headers.get('X-Fixture-Owner'),c38:C,readClock,readProcessedClock,initializationDeploymentApproval:pin,privateScopeJson:a.scopeJson,deploymentApproval:a.deploymentApproval,physicalBindingProof:a.physicalBindingProof,now});
  const h=create({scopeJson,deploymentApproval,physicalBindingProof}),largeH=create(largePrivate);
  if(!h||!largeH)throw Error('synthetic verified private artifact rejected');
- export default {async fetch(req,env){const u=new URL(req.url);u.protocol='https:';u.host='xn--fjqs1p.shop';const d=env.XILE_DB,proxy={prepare:s=>d.prepare(s),batch:async ss=>{try{return await d.batch(ss)}catch(e){console.error('isolated D1 batch failure',String(e?.message??e),String(e?.cause?.message??''));throw e}}};return (req.headers.get('X-Fixture-Large')?largeH:h)(new Request(u,req),{...env,XILE_DB:proxy,SOCIETY:'enabled',WORLD63_OWNER_ROLLOUT:'owner-approved-v1',WORLD63_DUAL_PHASE:'cutover-v1',XILE_OWNER_UID:'${owner}',...(req.headers.get('X-Fixture-OldScope')?{WORLD63_POP_ACTIVITY_INCREMENTAL_SCOPE:'fixture-open'}:{})})}};
+ export default {async fetch(req,env){fixtureExpired=req.headers.get('X-Fixture-Expired')==='yes';const u=new URL(req.url);u.protocol='https:';u.host='xn--fjqs1p.shop';const d=env.XILE_DB,proxy={prepare:s=>d.prepare(s),batch:async ss=>{try{return await d.batch(ss)}catch(e){console.error('isolated D1 batch failure',String(e?.message??e),String(e?.cause?.message??''));throw e}}};return (req.headers.get('X-Fixture-Large')?largeH:h)(new Request(u,req),{...env,XILE_DB:proxy,SOCIETY:'enabled',WORLD63_OWNER_ROLLOUT:'owner-approved-v1',WORLD63_DUAL_PHASE:'cutover-v1',XILE_OWNER_UID:'${owner}',...(req.headers.get('X-Fixture-OldScope')?{WORLD63_POP_ACTIVITY_INCREMENTAL_SCOPE:'fixture-open'}:{})})}};
  `;
  writeFileSync(workerFile,fixtureWorker);
  await mf.setOptions(options);db=await mf.getD1Database('XILE_DB');
  const origin='https://xn--fjqs1p.shop',route='/api/world/world63/society?feed=formal-national-pop-continuous-activity-national-owner-v1';
- const call=async({method='GET',who=owner,from=origin,body={op:'open'},url=route,old=false,largeScope=false,site='same-origin'}={})=>{
- const r=await mf.dispatchFetch('http://localhost'+url,{method,headers:{'X-Fixture-Owner':who,'Origin':from,'X-Xile-Map-Mode':'national-63','Sec-Fetch-Site':site,'Content-Type':'application/json',...(old?{'X-Fixture-OldScope':'yes'}:{}),...(largeScope?{'X-Fixture-Large':'yes'}:{})},...(method==='POST'?{body:JSON.stringify(body)}:{})});return {status:r.status,body:await r.json()}};
+ const call=async({method='GET',who=owner,from=origin,body={op:'open'},url=route,old=false,largeScope=false,expired=false,site='same-origin'}={})=>{
+ const r=await mf.dispatchFetch('http://localhost'+url,{method,headers:{'X-Fixture-Owner':who,'Origin':from,'X-Xile-Map-Mode':'national-63','Sec-Fetch-Site':site,'Content-Type':'application/json',...(old?{'X-Fixture-OldScope':'yes'}:{}),...(largeScope?{'X-Fixture-Large':'yes'}:{}),...(expired?{'X-Fixture-Expired':'yes'}:{})},...(method==='POST'?{body:JSON.stringify(body)}:{})});return {status:r.status,body:await r.json()}};
  const keep=()=>Promise.all([...domainTables.filter(x=>x!=='society_world'),'world63_pop_activity_tick_v1','world63_pop_activity_approval_v1','world63_pop_activity_queue_slot_v1'].map(s=>all('SELECT * FROM '+s)));
+ const pageCall=async(who=owner,site='same-origin')=>mf.dispatchFetch('http://localhost'+route,{headers:{'X-Fixture-Owner':who,'Sec-Fetch-Site':site,Accept:'text/html'}});
+ let page=await pageCall('nonowner');assert.equal(page.status,403);assert.match(page.headers.get('Content-Type'),/application\/json/);
+ page=await pageCall(owner,'cross-site');assert.equal(page.status,400);assert.match(page.headers.get('Content-Type'),/application\/json/);
+ page=await pageCall();assert.equal(page.status,200);assert.match(page.headers.get('Content-Type'),/text\/html/);assert.equal(page.headers.get('Cache-Control'),'private, no-store');assert.match(page.headers.get('Content-Security-Policy'),/frame-ancestors 'none'/);
+ const html=await page.text();assert.match(html,/登记一次当前模型基线/);assert.match(html,/推进当前模型（最多108批）/);assert.match(html,/id=open disabled/);assert.match(html,/id=advance disabled/);
+ const script=html.match(/<script nonce="([^"]+)">([\s\S]+)<\/script>/);assert.ok(script);assert.ok(page.headers.get('Content-Security-Policy').includes("'nonce-"+script[1]+"'"));assert.ok(!html.includes(scope.signatureHex)&&!html.includes(entry.stateHash));
+ const vm=await import('node:vm');const controls=Object.fromEntries(['status','out','refresh','open','advance','stop'].map(id=>[id,{disabled:false,textContent:''}]));let posts=[],expiredUI=false;
+ const fetchUI=async(_url,opt)=>{const q=opt.body?JSON.parse(opt.body):null;if(q)posts.push(q.op);const r=q?await call({method:'POST',body:q,expired:expiredUI}):await call({expired:expiredUI});return {ok:r.status>=200&&r.status<300,json:async()=>r.body}};
+ vm.runInNewContext(script[2],{document:{getElementById:id=>controls[id]},location:{pathname:'/api/world/world63/society',search:'?feed=formal-national-pop-continuous-activity-national-owner-v1'},fetch:fetchUI,setTimeout,Number,JSON,Promise,Error});
+ for(let i=0;controls.refresh.disabled&&i<80;i++)await new Promise(r=>setTimeout(r,25));assert.equal(controls.open.disabled,false);assert.equal(controls.advance.disabled,true);assert.deepEqual(posts,[]);
+ // Verify the same real Workerd route is exposed only through the intended buttons.
+ // Positive POST and advancement checks below remain exact HTTP controls.
+ t.diagnostic('protected owner HTML, same-origin CSP, private payload excluded, initial read-only button state verified in an isolated DOM fixture');
  const before=await keep();assert.equal((await call({who:'nonowner'})).status,403);assert.equal((await call({old:true})).status,404);assert.equal((await call({site:'cross-site'})).status,400);assert.equal((await call({method:'POST',from:'https://unrelated.invalid'})).status,400);assert.equal((await call({method:'POST',body:{op:'open',scope:'forged'}})).status,400);assert.equal((await call({url:route+'&extra=1'})).status,404);
  let v=await call({largeScope:true});assert.equal(v.status,200,JSON.stringify(v));assert.equal(v.body.approvedPartitions,1291);assert.equal(v.body.scopeOpened,false);assert.equal(v.body.modelCurrentPartitionsWithReceipts,0);
  v=await call({largeScope:true,method:'POST'});assert.equal(v.status,409,JSON.stringify(v));assert.equal((await all('SELECT * FROM world63_pop_current_activity_epoch_v1')).length,0,'unproven large scope must not write');
  v=await call();assert.equal(v.status,200,JSON.stringify(v));assert.equal(v.body.scopeOpened,false);
- v=await call({method:'POST'});assert.equal(v.status,200,JSON.stringify(v));assert.equal(v.body.confirmedNewBaselines,1);assert.equal(v.body.confirmedNewTicks,0);
- v=await call({method:'POST',body:{op:'advance'}});assert.equal(v.status,200,JSON.stringify(v));assert.equal(v.body.confirmedNewTicks,0);
+ await controls.open.onclick();assert.deepEqual(posts,['open']);assert.equal(controls.open.disabled,true);assert.equal(controls.advance.disabled,false);const openedStatus=JSON.parse(controls.out.textContent);assert.equal(openedStatus.scopeOpened,true);assert.equal(openedStatus.modelCurrentPartitionsWithReceipts,0);assert.equal((await all('SELECT * FROM world63_pop_current_activity_epoch_v1')).length,1);
+ // Same browser button on an already opened baseline is disabled and cannot issue a second POST.
+ await controls.open.onclick();assert.deepEqual(posts,['open']);
+ await controls.advance.onclick();assert.deepEqual(posts,['open','advance']);assert.match(controls.status.textContent,/无自动重试/);assert.equal(controls.advance.disabled,true);
+ await controls.refresh.onclick();assert.equal(controls.advance.disabled,false);assert.deepEqual(posts,['open','advance']);
+ v=await call({method:'POST'});assert.equal(v.status,200,JSON.stringify(v));assert.equal(v.body.confirmedNewBaselines,0);assert.equal(v.body.confirmedNewTicks,0);
  await setWorld(6,start+3600000);v=await call({method:'POST',body:{op:'advance'}});assert.equal(v.status,200,JSON.stringify(v));assert.equal(v.body.confirmedNewTicks,1);assert.equal(v.body.activeModelActorsAtTicks,511);assert.equal(v.body.historicalGapModeledPersonMs,0);assert.equal(v.body.formalPresence,false);
  const ticks=await all('SELECT * FROM world63_pop_current_activity_tick_v1');assert.equal(ticks.length,1);assert.equal(ticks[0].from_world_ms,start);assert.equal(ticks[0].through_world_ms,start+3600000);assert.equal(ticks[0].active_count,511);
  v=await call();assert.equal(v.status,200,JSON.stringify(v));assert.equal(v.body.modelCurrentPartitionsWithReceipts,1);assert.equal(v.body.modelActorsAtLastReceipts,511);
+ // Expiry must leave durable evidence readable only, even if current clock is no longer ready.
+ v=await call({expired:true});assert.equal(v.status,200,JSON.stringify(v));assert.equal(v.body.code,'read-only-expired-model-status');assert.equal(v.body.expired,true);assert.equal(v.body.readOnly,true);assert.equal(v.body.modelCurrentPartitionsWithReceipts,1);assert.equal(v.body.modelActorsAtLastReceipts,511);assert.equal(v.body.scopeOpened,true);
+ assert.equal((await call({expired:true,method:'POST'})).status,409);assert.equal((await call({expired:true,method:'POST',body:{op:'advance'}})).status,409);assert.equal((await call({expired:true,largeScope:true})).status,409);
+ assert.equal((await call({expired:true,who:'nonowner'})).status,403);
+ expiredUI=true;await controls.refresh.onclick();assert.equal(controls.open.disabled,true);assert.equal(controls.advance.disabled,true);assert.match(controls.status.textContent,/授权期限已结束/);await controls.advance.onclick();await controls.open.onclick();assert.deepEqual(posts,['open','advance']);
+ assert.equal((await all('SELECT * FROM world63_pop_current_activity_tick_v1')).length,1);assert.equal((await all('SELECT * FROM world63_pop_current_activity_epoch_v1')).length,1);
  assert.deepEqual(await keep(),before);
  t.diagnostic(JSON.stringify({packedSHA:pack.sha256,ddlObjects:ddlCount,largeFixtureScopeBytes:largeJson.length,largePrivateArtifactBytes:Buffer.byteLength(largeArtifact.source),largeBindMs:bindMs,largeJSONEntries:largeD1.entries,actualWorkerdD1:true,actualPackedOriginalAuthority:true,syntheticSource:true,actualPersistedModelTicks:1,initializedActors:511,oldTicksUnchanged:true,historicalGapModeledPersonMs:0,productionWrites:0}));
 });
