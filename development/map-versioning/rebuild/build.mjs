@@ -44,7 +44,7 @@ async function readInput(extraAddresses){
 }
 
 if(!isMainThread&&workerData?.nationalBuild){
-  const constraints=siteConstraints(world('hydrology.json'));
+  const constraints=siteConstraints(world('hydrology.json'),world('transport-network.json'));
   parentPort.on('message',input=>{
     const {shard,summary}=planDistrict(input,constraints);
     const {district:id,state,city}=shard;
@@ -103,7 +103,8 @@ export async function build({output,extraAddresses=[],workers=Math.min(4,availab
   const districts=await distribute(root,inputs,workers,progress);
   const {pin,manifest}=seal(root,{sourceRevision,sourceManifestDigest:base.manifestDigest,
     sourceGeometryVersion:base.sourceGeometryVersion,seams:base.seams.length,
-    sourceSurvey:summary,waterDigest:hash(world('hydrology.json')),directory,districts});
+    sourceSurvey:summary,waterDigest:hash(world('hydrology.json')),
+    transportDigest:hash(world('transport-network.json')),directory,districts});
   return {pin,summary:manifest.summary};
 }
 if(isMainThread&&import.meta.main){

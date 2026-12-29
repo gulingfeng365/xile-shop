@@ -8,11 +8,15 @@ import {avenues} from '../../../site/city2d-corridors.js';
 import {railAxes,terminals} from '../../../site/city2d-hubs.js';
 import {spines} from '../../../site/city2d-network.js';
 import {districtSites} from '../../../site/city2d-development.js';
-import {wards} from '../../../site/city2d-atlas.js';
+import {wards,apartment} from '../../../site/city2d-atlas.js';
+import {capitals,regionStyle,expansion} from '../../../site/city2d-cities.js';
+import {landmarks} from '../../../site/city2d-institutions.js';
+import {schools} from '../../../site/city2d-schools.js';
+import {post} from '../../../site/city2d-service.js';
 import {column,row} from '../../../site/city2d-region.js';
 import {routes,seats} from '../../../site/city2d-nation-data.js';
 import {coastFerryStops} from '../../../site/city2d-coast-ferry.js';
-import {layouts} from '../../../site/city2d-jobs.js';
+import {layouts,towns,frontage} from '../../../site/city2d-jobs.js';
 import {campusFederalBus} from '../../../site/city2d-campus-federal-bus.js';
 import {readCityBusSourceSpecs} from '../xl-map-02-b-transit-transfer.mjs';
 
@@ -59,7 +63,20 @@ export function surface(geometry) {
     return {bounds,bbox,inside,rings};
   });
   return {
-    bounds:polygons[0].bounds,
+    bounds:[0,1,2,3].map(k=>(k<2?Math.min:Math.max)(...polygons.map(p=>p.bounds[k]))),
+    distance2([x,y],best=Infinity){
+      for(const p of polygons){
+        const [left,top,right,bottom]=p.bounds;
+        if(Math.max(0,left-x,x-right)**2+Math.max(0,top-y,y-bottom)**2>=best)continue;
+        if(p.inside(x,y))return 0;
+        for(const ring of p.rings)for(let i=1;i<ring.length;i++){
+          const [a,b]=ring[i-1],dx=ring[i][0]-a,dy=ring[i][1]-b;
+          const t=Math.max(0,Math.min(1,((x-a)*dx+(y-b)*dy)/(dx*dx+dy*dy||1)));
+          best=Math.min(best,(x-a-t*dx)**2+(y-b-t*dy)**2);
+        }
+      }
+      return best;
+    },
     contains:r=>polygons.some(p=>covered(p.bounds,r)&&p.inside(r[0],r[1])&&!contact(p.rings,r)),
     intersects:r=>polygons.some(p=>overlaps(p.bbox,r,1)&&(p.inside(r[0],r[1])||contact(p.rings,r)))
   };
@@ -81,14 +98,30 @@ function protectedJunctions(){
   const localRoutes=seats.flatMap((_,i)=>readCityBusSourceSpecs(i));
   for(const {bounds:b} of [...localRoutes,campusFederalBus])
     reserve(column(b.west),row(b.north),column(b.east),row(b.south));
-  // The old atlas's 72 by 60 named precincts also carry canal, courtyard,
-  // police, tram, ticketing, and company-frontage placements. Leave these
-  // junctions available to their current owners during a geometry transition.
-  for(const {i,j,n} of wards)if(n===0)reserve(i-6,j-6,i+65,j+53);
+  // Protect actual infrastructure rather than assuming every metre in a
+  // named 72x60 precinct is an immutable station, waterway or service desk.
+  for(const {i,j} of [...capitals,...schools,...landmarks])reserve(i,j);
+  for(let city=0;city<towns.length;city++){
+    const {i,j}=post(city,2);reserve(i,j);
+    for(let n=0;n<648;n+=2){
+      const q=frontage(city,n);reserve(q.i,q.j);
+    }
+  }
+  for(const [k,{i,j,n,city}] of wards.entries()){
+    const lease=apartment(k);
+    reserve(i,j);reserve(lease.i,lease.j);
+    if(n===0&&regionStyle(city)===1){
+      const extra=expansion[city-3];
+      for(let y=j-6;y<=j+53;y++){
+        const canal=extra?(y-extra.top)%extra.water===0:y%4===0;
+        if(canal)reserve(i-6,y,i+65,y);
+      }
+    }
+  }
   return fixed;
 }
 
-export function siteConstraints(hydrology) {
+export function siteConstraints(hydrology,transport) {
   const fixed=protectedJunctions();
   const lines=new Map(),bucket=p=>Math.floor(p/pixelsPerKm);
   function keepLine(a,b,pad) {
@@ -105,7 +138,11 @@ export function siteConstraints(hydrology) {
   function keepPath(path,marginM){
     for(let i=1;i<path.length;i++)keepLine(worldPoint(path[i-1]),worldPoint(path[i]),marginM*metre);
   }
-  for(const [tier,,path] of routes)keepPath(path,30+8*tier);
+  // roadTier's 30-54 m influence selects the scenery of the nearest tile.
+  // The protected physical reserve uses 1-4 lanes per side, a 7.5 m
+  // shoulder/footway allowance and the block's own external setback.
+  for(const [tier,,path] of routes)keepPath(path,10.5+3*tier);
+  for(const route of transport?.routes??[])if(route.mode.endsWith('铁路'))keepPath(route.path,10);
   // The source only supplies river axes. Ten metres each side is a
   // conservative local planning allowance, not a surveyed water boundary.
   for(const {path} of hydrology.rivers)keepPath(path,10);
