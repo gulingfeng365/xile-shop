@@ -6,7 +6,7 @@ import {readBlock,openDistrict} from '../../../site/city2d-rebuild-district.js';
 import {compileMetroLine,metroTrainAt} from '../../../site/city2d-rebuild-metro.js';
 import {railYardGeometry,yardMove,yardBody} from '../../../site/city2d-rebuild-yard.js';
 import {metroLine} from './metro-plan.mjs';
-import {yardSite,foundationM} from './rail-yard-site.mjs';
+import {yardSite,foundationM,workroomVolumes} from './rail-yard-site.mjs';
 import {planRailYards,auditRailYards} from './rail-yard.mjs';
 import {verifyYardGeometry} from './rail-yard-audit.mjs';
 
@@ -136,6 +136,16 @@ test('a shared staff lift joins only the workrooms, never two running tracks',()
   const g=railYardGeometry(merged,[line,second]);
   assert.equal(g.common.lift.toM-g.common.lift.fromM,12);
   assert.equal(g.common.galleries.length,2);
+  const volumes=workroomVolumes(g.common);
+  assert.equal(volumes.length,3);
+  const lift=volumes.at(-1);
+  assert.deepEqual([lift.topM,lift.depthM,lift.areaM2],[18,30,0]);
+  const [x,y]=g.common.center;
+  shard.metro.lines=[{id:'between',stations:[{id:'mid',shaft:[x,y-20*m],depthM:30,
+    transfers:[{shaft:[x,y+20*m],viaM:24}]}]}];
+  const site=yardSite(shard,options);
+  assert.ok(g.common.galleries.every(room=>!site.check(room).reason));
+  assert.equal(site.check(lift).reason,'gallery');
   assert.notEqual(g.tracks[0].lock,g.tracks[1].lock);
   assert.deepEqual(yardMove(g,g.bays[0].id,0).point,line.track[0]);
   assert.deepEqual(yardMove(g,g.bays[2].id,0).point,second.track[0]);
