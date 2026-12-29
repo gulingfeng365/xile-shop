@@ -10688,6 +10688,7 @@ function regionalDirectory(provider,choose){
   city.value=String(cities.includes(id)?id:cities[0]);
  }};
 }
+let finderOpenSerial=0;
 function installDestinationSearch(){
  const group=document.createElement('div');group.id='destinationSearch';
  const label=document.createElement('label');label.htmlFor='findMapDestination';label.textContent='搜索目的地';
@@ -10707,12 +10708,18 @@ function installDestinationSearch(){
   if(next===busLookup&&!servicesChanged)return;
   busLookup=next;catalogue=destinationEntries();renderMatches(input.value.trim(),false);
  };
- let measured=[],searchWait=0,awaiting=false,failed=false;
+ let measured=[],searchWait=0,awaiting=false,failed=false,selectionSerial=0;
+ // A search may retain the same results but a later tap is a new intent.
+ // Neither an old address resolution nor an old mode survives that intent.
+ $('travel').addEventListener('change',e=>{
+  if(['autoPublicTrip','walkTrip','navigate','motorwayMode'].includes(e.target?.id))selectionSerial++;
+ });
  const select=entry=>{
   if(blockIndoorFinderRoute())return;
+  const request=serial,selection=++selectionSerial,opened=finderOpenSerial,mode=formalFinderMode($);
+  const currentSelection=()=>$('travel').open&&request===serial&&selection===selectionSerial&&opened===finderOpenSerial&&formalFinderMode($)===mode;
   if(rebuilt&&entry.measured){
-   const request=serial,mode=formalFinderMode($);
-   const current=()=>$('travel').open&&request===serial&&formalFinderMode($)===mode&&(!entry.current||entry.current());
+   const current=()=>currentSelection()&&(!entry.current||entry.current());
    if(!mode||!allowedFormalFinderRoad()||!current())return;
    count.textContent='正在核对入口、街道和班次…';
    const navigate=()=>rebuilt.navigate(entry.measured,mode,current).then(ok=>{
@@ -10728,7 +10735,7 @@ function installDestinationSearch(){
    return;
   }
   if(entry.ruralVisitPhysical&&deferRuralRoute(entry.name,entry.near[0],entry.near[1],()=>{
-   if(!$('travel').open)return;
+   if(!currentSelection())return;
    const current=matched.find(q=>q.key===entry.key&&q.ruralVisitPhysical);
    if(current)select(current);
   }))return;
@@ -11207,6 +11214,7 @@ function appendClinicGuide(saved,worldPoint,lookupOnly){
  }
 }
 function openDestinationFinder(shortcut=null,doorSearch=''){
+  finderOpenSerial++;
   const finder=$('travel'),lookupOnly=world63OwnerPlay&&indoor();
   finder.toggleAttribute('data-finder-lookup-only',lookupOnly);
   if($('roadGuide')?.parentElement.open)fillRoadGuide();
