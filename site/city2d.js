@@ -7294,6 +7294,27 @@ function startFootSegment(target){
   // local range use the same swept curb planner as a resumed approach.
   // Keep authored crossings and all other itineraries on their proof.
   const curb=target.station?.point;
+  // A long, verified bus approach can be interrupted on the actual zebra.
+  // Only retreat to the existing connected pavement when the original
+  // forward proof is blocked by a real vehicle and no next chunk exists.
+  // The exact boarding target and its proof cursor remain unchanged.
+  if(world63OwnerPlay&&!surveyed&&exactBusPoint&&curb?.exactBusPoint===true&&curb.walkingProof===proof&&remaining>1350&&
+     autoTrip?.state==='approach'&&autoTrip.leg?.from===target.name&&curb.x===target.x&&curb.y===target.y&&
+     autoTrip.scope&&autoTrip.scope===society?.visualReturnScope()&&!society.sessionRejected()&&roadPlace(...from)==='zebra'&&
+     proof.points?.at(-1)?.[0]===target.x&&proof.points.at(-1)[1]===target.y){
+   const forward=proof.points[proof.rejoinGoal??proof.cursor??0];
+   if(forward&&forward.every(Number.isFinite)&&groundPassable(x,y,...forward)&&pedestrianVehicleBlocked(roadBodies,x,y,...forward)){
+    const clear=(a,b,u,v)=>edgePassable(a,b,u,v)&&!pedestrianVehicleBlocked(roadWalkers.concat(outerCrossings),a,b,u,v);
+    const exit=surveyedZebraExit(world.at(x,y),from,{groundPassable,edgePassable:clear});
+    if(exit&&!exit.waiting&&exit.point&&roadPlace(...exit.point)==null&&
+       (exit.point[0]-x)*(forward[0]-x)+(exit.point[1]-y)*(forward[1]-y)<0){
+     const retreat=exit.approach?[exit.approach,exit.point]:[exit.point];
+     if(retreat.every((p,i)=>clear(...(i?retreat[i-1]:from),...p))){
+      nav='';curbEgressPath=path=retreat;refresh();return path
+     }
+    }
+   }
+  }
   if(surveyed||!curb?.exactBusPoint||remaining>1350||autoTrip?.state!=='approach'||
      autoTrip.leg?.from!==target.name||curb.x!==target.x||curb.y!==target.y||
      !autoTrip.scope||autoTrip.scope!==society?.visualReturnScope()||society.sessionRejected())return null;
