@@ -64,3 +64,27 @@ test('retail canvas sampler renders the genuine model at same authorized foyer, 
  assert.equal(models.sample({...ctx,active:false}).length,0);
 });
 
+
+test('bounded same-door read comparison and no render on missing clock, wrong scope, wrong shop, or inactive view',{skip:!FIXTURE},async()=>{
+ const f=fixture(),b=fixture(),p=b.actor.record.ground.pose,streetActor={...b.actor,record:{...b.actor.record,ground:{pose:{...p,scene:'street',point:b.lot.point}}}};
+ const objects=fixtures().objects,measure=(rec,q)=>({gets:rec.archive.reads.length,bytes:rec.archive.reads.reduce((n,k)=>n+(objects.get(k)?.length??0),0),packetBytes:Buffer.byteLength(JSON.stringify(q)),identityChecks:rec.checks.length,paths:q.plans.length,stays:q.retailStays?.length??0});
+ const street=await b.call(streetActor),retail=await f.call();
+ assert.ok(street.ok&&retail.ok&&retail.retailStays.length);
+ const cold={street:measure(b,street),retail:measure(f,retail)};
+ const before=measure(f,retail);await f.call();const after=measure(f,retail);
+ console.log(JSON.stringify({isolatedSamePublicDoor:cold,retailWarm:{gets:after.gets-before.gets,bytes:after.bytes-before.bytes,identityChecks:after.identityChecks-before.identityChecks},formalWrites:0}));
+ assert.ok(cold.retail.gets<=cold.street.gets+2);assert.equal(cold.retail.identityChecks,1);assert.ok(after.gets-before.gets<=3);
+ let reply=retail,calls=0,mode='live-v1',stamp=0,room='floor';
+ const pose={...f.floor,x:f.floor.plan.entry[0],y:f.floor.plan.entry[1]},session={scope:scopeId,pin:f.pin,map:{view:()=>f.view},lot:()=>f.lot,floor:()=>({pose:()=>pose}),scene:()=>room,population:async()=>{calls++;return reply}};
+ const view=createRetailModelVisitors(session,{enabled:true,mode:()=>mode,now:()=>stamp}),ctx={active:true,worldMs:qms,lot:f.lot,pose};
+ assert.deepEqual(view.sample({...ctx,worldMs:undefined}),[]);assert.deepEqual(view.sample({...ctx,active:false}),[]);assert.equal(calls,0);
+ for(const corrupt of [{...retail,viewerScope:'wrong'},{...retail,venue:'wrong-shop'},{...retail,surface:'street'},
+   {...retail,scope:{...retail.scope,epochAt:0}},{...retail,worldMs:target+300001}]){
+  reply=corrupt;view.clear();view.sample(ctx);await settle();assert.deepEqual(view.sample(ctx),[]);
+ }
+ reply={...retail,retailStays:[retail.retailStays[0],retail.retailStays[0]]};view.clear();view.sample(ctx);await settle();assert.equal(view.sample(ctx).length,1,'same authenticated anonymous model must never render twice');
+ // The first-person branch invokes clear() instead of sample(), and an
+ // inactive floor frame cannot issue another read or render a model.
+ view.clear();const n=calls;for(let i=0;i<100;i++)assert.deepEqual(view.sample({...ctx,active:false}),[]);assert.equal(calls,n);
+ mode='off';assert.deepEqual(view.sample(ctx),[]);assert.equal(calls,n);
+});
