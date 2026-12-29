@@ -54,7 +54,7 @@ try{
  [status,x]=await req({op:'inspect'});assert.equal(x.sequence,2);const committed=x,sequenceTwo=await o.list();
  [status,x]=await req({expectedSequence:2,through:start+1.5*hh,scenario:'paused'});assert.equal(status,200);assert(x.frozen&&x.zeroDelta);
  [status,x]=await req({op:'inspect'});assert.equal(x.sequence,2);assert.equal(x.stateDigest,committed.stateDigest);
- const lane='current-model-economic-compact-v2/'+m.manifestHash+'/'+e.district+'/',frame=JSON.parse(await (await o.get(lane+committed.compactManifestSha+'.json')).text());
+ const lane='current-model-economic-compact-v3/'+m.manifestHash+'/'+e.district+'/',frame=JSON.parse(await (await o.get(lane+committed.compactManifestSha+'.json')).text());
  const objects=sequenceTwo.objects;const committedSize=frame.rawBytes,storedSize=objects.reduce((s,x)=>s+x.size,0);const key=lane+frame.parts.find(p=>p.storedSha).storedSha+'.part',b=new Uint8Array(await (await o.get(key)).arrayBuffer());b[0]^=1;await o.put(key,b);
  [status,x]=await req({expectedSequence:2,through:start+1.5*hh});assert.equal(status,422);assert.match(x.error,/stored part hash/);
  [status,x]=await req({op:'inspect'});assert.equal(x.sequence,2);
