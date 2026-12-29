@@ -1,0 +1,139 @@
+// Only the original authenticated scene owner calls this adapter. The child
+// manifest has been checked against the active release. Its stationReview
+// certifies the exact parent and preservation of the remaining timetables,
+// station approaches, passages and buildings. It grants no trip or access.
+import {expectRevision,requirePin} from '../../../../site/city2d-map-contract.js';
+import {guideDestination} from '../../../../site/city2d-rebuild-native.js';
+import {isPassage} from '../../../../site/city2d-rebuild-passage.js';
+import {sameRecord as same} from '../json-equal.mjs';
+import {createMetroHost} from '../metro-host.mjs';
+import {rebindMetroVisit} from '../metro-revision.mjs';
+
+const check=ok=>{if(!ok)throw Error('unverified journey revision')};
+const seq=n=>Number.isSafeInteger(n)&&n>=0&&n<Number.MAX_SAFE_INTEGER;
+async function digest(text){
+ const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(text));
+ return Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,'0')).join('');
+}
+function valid(data,key,pin){
+ check(data?.format==='xl-owner-scene-v1'&&data.scope===key&&same(data.pin,pin)&&
+   same(data.ground?.pose?.pin,pin)&&same(data.transit?.pin,pin)&&
+   seq(data.ground.pose.seq)&&seq(data.transit.seq)&&
+   (data.guide===null||typeof data.guide==='string'));
+}
+
+// Read both versions in a single observation. The parent key is the original
+// private life hash. It is never changed, retired or copied to a new user.
+const read=`SELECT p.revision previous,p.seq previousSeq,p.state_json previousState,
+ c.revision currentRevision,c.seq currentSeq,c.state_json currentState
+ FROM (SELECT 1) seed
+ LEFT JOIN world63_map_journeys_v1 p ON p.scope=?1
+ LEFT JOIN world63_map_journeys_v1 c ON c.scope=?2`;
+const table='world63_map_journeys_v1';
+// Recheck the exact source row, including absence, in the same SQL statement
+// as the child compare-and-swap. A concurrent parent write during cutover or
+// a subsequent rollback cannot silently overwrite either branch.
+function prepared(ownerGuard){
+ const guard=`EXISTS(${ownerGuard}) AND
+ ((?12=0 AND NOT EXISTS(SELECT 1 FROM ${table} WHERE scope=?9)) OR
+  (?12>0 AND EXISTS(SELECT 1 FROM ${table} WHERE scope=?9 AND revision=?10 AND seq=?12 AND state_json=?11)))`;
+ const head=`scope=?13 AND revision=?14 AND seq=?15 AND state_json=?16 AND ${guard}`;
+ return {
+  confirm:`SELECT seq FROM ${table} WHERE ${head}`,
+  insert:`INSERT INTO ${table}(scope,revision,seq,state_json)
+   SELECT ?13,?14,?12+1,?15 WHERE ${guard} ON CONFLICT(scope) DO NOTHING RETURNING seq`,
+  update:`UPDATE ${table} SET seq=seq+1,state_json=?17 WHERE ${head} RETURNING seq`
+ };
+}
+
+async function resume(view,parent,pin,actor,ground,transit){
+ const {saved,clock}=transit;
+ if(saved===null)return {...transit,pin,seq:transit.seq===0?0:transit.seq+1};
+ const {point,district}=ground.pose;
+ check(saved&&ground.pose.scene==='street'&&view.districtAt(...point)===district);
+ const area=await view.district(district,pin);
+ const passage=isPassage(saved.lineId);
+ const line=passage?area.passages?.find(p=>p.id===saved.lineId):
+  view.lineDistrict(saved.lineId)===district&&area.metro?.lines.find(l=>l.id===saved.lineId);
+ check(line&&line.district===district);
+ const entrances=passage?line.ends:line.stations.flatMap(s=>[s,...(s.exits??[])]);
+ const from=passage?saved.stationId:saved.proof?.kind==='enter'?saved.proof.exitId:null;
+ check(entrances.some(s=>(!from||s.id===from)&&Math.hypot(s.point[0]-point[0],s.point[1]-point[1])<=16));
+
+ // First reconstruct the old owner's exact receipt at its saved clock. Then
+ // rebind through the original transport verifier without issuing an enter,
+ // wait, board, exit or acknowledgement. The live clock is sampled later by
+ // createOwnerScene, just as for a cold worker on the same revision.
+ const previous=createMetroHost({pin:parent,lines:[line],clock:()=>clock});
+ await previous.restore(actor,transit,point);
+ check(same(previous.checkpoint(actor),transit));
+ const {visit,exit}=await rebindMetroVisit({source:saved,lines:[line],previous:parent,current:pin,
+   row:{clock},livePin:()=>pin});
+ const next=visit.save()??exit;
+ check(next&&same(next,{...saved,proof:{...saved.proof,revision:pin.revision,manifestDigest:pin.manifestDigest}}));
+ return {...transit,pin,seq:transit.seq+1,saved:next};
+}
+
+export function journeyRevision(view,ownerGuard,onHold=code=>console.warn('national journey preserved',code)){
+ const review=view.manifest?.stationReview;
+ if(review===undefined)return null;
+ const pin=requirePin(view.pin),parent=requirePin(review?.parent);
+ check(pin.revision!==parent.revision&&pin.manifestDigest!==parent.manifestDigest&&Array.isArray(review.retired));
+ const retired=new Set(review.retired);
+ check(retired.size===review.retired.length);
+ for(const id of retired)check(typeof id==='string'&&/^xl[umtr]-[a-z0-9-]+$/.test(id)&&!view.lineDistrict(id));
+ const sql=prepared(ownerGuard);
+ function hold(code){
+  // Stable operational category only. Never log a life key or location.
+  onHold(code);
+  throw Error('journey held for revision review');
+ }
+ return async function open({db,key,subject}){
+  const child=await digest(JSON.stringify(['world63-map-child-v1',key,parent.revision,parent.manifestDigest,
+   pin.revision,pin.manifestDigest]));
+  check(child!==key);
+  const pair=await db.prepare(read).bind(key,child).first();
+  const prior=pair.previousSeq??0,current=pair.currentSeq??0;
+  check(seq(prior)&&seq(current)&&(!prior||pair.previous===parent.revision)&&
+   (!current||pair.currentRevision===pin.revision));
+  const origin={pin:parent,seq:prior,digest:prior?await digest(pair.previousState):null};
+  let data=null;
+  if(current){
+   const {parentCheckpoint,...record}=JSON.parse(pair.currentState);
+   if(current<=prior||!same(parentCheckpoint,origin))hold('parent-progress-changed');
+   valid(record,child,pin);
+   data=record;
+  }else if(prior){
+   const source=JSON.parse(pair.previousState);
+   valid(source,key,parent);
+   if(retired.has(source.transit.saved?.lineId))hold('retired-line-pending');
+   if(source.guide!==null&&(retired.has(source.guide)||!await guideDestination(view,source.guide,pin)))
+    hold('unresolved-guide');
+   let transit;
+   try{transit=await resume(view,parent,pin,subject,source.ground,source.transit)}
+   catch{hold('unverified-parent-trip')}
+   const {pose}=source.ground;
+   data={format:source.format,scope:child,pin,guide:source.guide,
+    ground:{...source.ground,pose:{...pose,pin,seq:pose.seq+1}},transit};
+  }
+  const version=current||prior;
+  // No mutation until the normal scene reader has verified ground, private
+  // access, current clock, active transit and the action. A first GET also
+  // pins the validated migration exactly once, even with no player input.
+  return {key:child,version,data,migrate:!!prior&&!current,async finish(ownerArgs,journey){
+   expectRevision(view.pin,pin);
+   const args=[...ownerArgs,key,parent.revision,pair.previousState,prior,child,pin.revision];
+   if(current)args.push(current,pair.currentState);
+   if(!journey){
+    check(current);
+    return (await db.prepare(sql.confirm).bind(...args).first())?.seq===current;
+   }
+   const state={...journey,scope:child,parentCheckpoint:origin};
+   valid(state,child,pin);
+   const json=JSON.stringify(state);
+   check(json.length<=65536);
+   const result=await db.prepare(current?sql.update:sql.insert).bind(...args,json).first();
+   return result?.seq===version+1;
+  }};
+ };
+}

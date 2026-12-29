@@ -1,0 +1,399 @@
+// CITY_NATIONAL=1 node official/journey-revision.test.mjs
+// No network or user data. The in-memory SQLite database, requests and
+// service clock are isolated. Geometry comes from a pinned national reader.
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {readFileSync} from 'node:fs';
+import {createHash} from 'node:crypto';
+import {join} from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {openMapSnapshot} from '../../../../site/city2d-map-reader.js';
+import {createOwnerScene} from '../owner-scene.mjs';
+import {liveActor} from './actor.mjs';
+import {database} from './isolated.mjs';
+import {retirementInventory} from './journey-inventory.mjs';
+
+const sha=s=>createHash('sha256').update(s).digest('hex');
+const home=fileURLToPath(new URL('../candidate',import.meta.url));
+function snapshot(root,expected){
+ const read=key=>readFileSync(join(root,key));
+ const pin=JSON.parse(readFileSync(expected));
+ assert.deepEqual(JSON.parse(read('pin.json')),pin);
+ return openMapSnapshot({pin,read,acceptCandidate:true});
+}
+const pinned=await snapshot(process.env.JOURNEY_PARENT??home,
+ process.env.JOURNEY_PARENT_PIN??new URL('../review/evidence/pin.json',import.meta.url));
+// After the checked-in map advances, the isolated test can still use its
+// measured geometry to seed an original-version owner. Paired release tests
+// below always require the independently pinned original reader.
+const parent=pinned.manifest.stationReview&&!process.env.JOURNEY_PARENT?
+ {...pinned,manifest:{...pinned.manifest,stationReview:undefined}}:pinned;
+const ref=parent.manifest.districts.find(d=>d.summary.streets.passages&&d.lines.filter(id=>id.startsWith('xlr-')).length>=2);
+const area=await parent.district(ref.id);
+const [line,removed]=area.metro.lines.filter(l=>l.id.startsWith('xlr-'));
+const passage=area.passages[0];
+
+// Isolated child: drop one other line in the same district. Never write a
+// map, approval, deployment receipt, signature or identity to the checkout.
+async function replacement(){
+ const root=process.env.JOURNEY_PARENT??home,read=key=>readFileSync(join(root,key));
+ const manifest=structuredClone(parent.manifest),row=manifest.districts.find(d=>d.id===ref.id);
+ const path='districts/'+ref.id+'.json',district=JSON.parse(read(path));
+ district.metro.lines=district.metro.lines.filter(l=>l.id!==removed.id);
+ district.metro.regional=district.metro.regional.filter(r=>r.line!==removed.id);
+ const stops=new Set(removed.stations.map(s=>s.id));
+ for(const place of district.places)for(const block of place.blocks)if(block[9]){
+  const list=(Array.isArray(block[9][0])?block[9]:[block[9]]).filter(s=>!stops.has(s[1]));
+  if(!list.length)block.length=9;
+  else block[9]=list.length===1?list[0]:list;
+ }
+ const raw=Buffer.from(JSON.stringify(district));
+ row.lines=row.lines.filter(id=>id!==removed.id);row.bytes=raw.length;row.digest=sha(raw);
+ manifest.revision='isolated-retirement-test';
+ manifest.stationReview={parent:parent.pin,retired:[removed.id]};
+ const meta=Buffer.from(JSON.stringify(manifest));
+ const pin={...parent.pin,revision:manifest.revision,manifestDigest:sha(meta)};
+ return openMapSnapshot({pin,acceptCandidate:true,read:k=>k===path?raw:k==='manifest.json'?meta:read(k)});
+}
+const changed=await replacement();
+const actor='isolated-rider',releaseDigest=sha('test-local-release'),bundleDigest=sha('test-local-bundle');
+function setup(t,gate,view=changed){
+ const {db,set,d1}=database(t);set(actor);
+ const tick={motionMs:80000,worldMs:5000000,rate:50,paused:false,protocol:'world63-dual-phase-v1',revision:1};
+ const advance=ms=>{assert(ms>=tick.motionMs);tick.worldMs+=50*(ms-tick.motionMs);tick.motionMs=ms};
+ const notices=[],redirects=new Map();
+ if(gate){
+  redirects.set(parent.districtAt(...gate.point),[null,null,null,gate.plotId]);
+  db.prepare('INSERT INTO society_presence VALUES(?,?,?,?,?,?)').run(actor,'street',...gate.point,0,1);
+ }
+ const rows=()=>db.prepare('SELECT * FROM world63_map_journeys_v1 ORDER BY revision').all();
+ const row=v=>rows().find(r=>r.revision===v.pin.revision);
+ const inventory=async(lines=[removed])=>{
+  const {sql,params}=retirementInventory(parent.pin,lines);
+  const r=await d1.prepare(sql).bind(...params).first();
+  return {...r,blockedLines:JSON.parse(r.blockedLines)};
+ };
+ const active=()=>releaseDigest;
+ function open(v){
+  return liveActor({view:v,redirects,activeRelease:active,readClock:()=>({...tick}),
+   onJourneyHold:code=>notices.push(code)});
+ }
+ const binding=(v,action,user)=>({user,action,pin:v.pin,releaseDigest,bundleDigest});
+ const env={XILE_DB:d1};
+ const call=v=>async(action,body=null,{status=200,user=actor,match=v.pin}={})=>{
+  // A fresh instance for each request, including the post-swap restart.
+  const handle=createOwnerScene({view:v,openActor:open(v)});
+  const origin='https://isolated.invalid',headers={'If-Match':'"'+match.manifestDigest+'"',Origin:origin,
+   'Content-Type':'application/json'};
+  const request=new Request(origin+'/'+action,{headers,...(body?{method:'POST',body:JSON.stringify(body)}:{})});
+  const response=await handle(request,env,binding(v,action,user));
+  assert.equal(response.status,status,action+' on '+v.pin.revision);
+  return response.json();
+ };
+ async function pending(){
+  const context=binding(view,'pose',actor),a=await open(view)(env,context);
+  return ()=>a.finish({scope:a.scope,context,version:a.version,record:null,arrival:null});
+ }
+ return {db,set,rows,row,inventory,tick,advance,notices,old:call(parent),next:call(view),pending};
+}
+
+async function board(w,track){
+ const gate=track.stations[0],p=await w.old('pose');
+ assert.deepEqual(p.pose.point,gate.point);
+ const entry=await w.old('metro',{id:'enter',seq:0,lineId:track.id,stationId:gate.id});
+ assert(entry.ok,entry.reason);
+ w.advance(entry.pose.proof.readyMs);
+ const queue=await w.old('metro',{id:'wait',seq:entry.seq});
+ assert(queue.ok,queue.reason);
+ w.advance(Math.max(queue.pose.openMs,w.tick.motionMs));
+ const riding=await w.old('metro',{id:'board',seq:queue.seq});
+ assert(riding.ok,riding.reason);
+ assert.equal(riding.pose.stage,'ride');
+ return riding;
+}
+async function exit(w,call,riding){
+ w.advance(riding.pose.trip.arriveMs+400);
+ const left=await call('metro',{id:'alight',seq:riding.seq});
+ assert(left.ok,left.reason);
+ const out=await call('metro',{id:'exit',seq:left.seq});
+ assert(out.ok,out.reason);
+ w.advance(out.pose.proof.readyMs);
+ return out;
+}
+test('parallel child preserves the parent snapshot, guide and indoor feet across overlapping reads',async t=>{
+ const w=setup(t);
+ w.db.prepare('INSERT INTO society_presence VALUES(?,?,?,?,?,?)').run(actor,'shop:1',420,420,0,1);
+ const start=await w.old('pose');
+ assert.equal(start.pose.scene,'indoor');
+ assert((await w.old('guide',{door:'school'})).ok);
+ const original=w.row(parent);
+ const [p,m]=await Promise.all([w.next('pose'),w.next('metro')]);
+ assert.deepEqual(p.journey,m);
+ assert.deepEqual(p.pose,{...start.pose,pin:changed.pin,seq:start.pose.seq+1});
+ assert.equal(p.guide,'school');
+ assert.equal(p.scope,start.scope);
+ assert.equal(w.rows().length,2);
+ assert.deepEqual(w.row(parent),original);
+ assert.notEqual(w.row(changed).scope,original.scope);
+ assert.equal(w.row(changed).seq,original.seq+1);
+ assert(!w.row(changed).state_json.includes(actor));
+ assert.deepEqual((await w.old('pose')).pose,start.pose);
+ assert.equal((await w.next('pose',{action:'exit',points:[],seq:start.pose.seq,pin:changed.pin})).reason,'stale-pose');
+ assert((await w.next('guide',{door:'bank'})).ok);
+ assert.equal((await w.next('pose')).guide,'bank');
+ assert.equal((await w.old('pose')).guide,'school');
+ const child=w.row(changed);
+ assert((await w.old('guide',{door:'shop'})).ok);
+ await w.next('pose',null,{status:503});
+ assert.deepEqual(w.row(changed),child);
+ assert.deepEqual(w.notices,['parent-progress-changed']);
+});
+
+test('unchanged operating train keeps run, boarding time and real exit, stale bodies never board or land',async t=>{
+ const w=setup(t,line.stations[0]);
+ const trip=await board(w,line),original=w.row(parent);
+ await w.next('metro',null,{status:412,match:parent.pin});
+ assert.equal(w.rows().length,1);
+ const next=await w.next('metro');
+ assert.equal(next.seq,trip.seq+1);
+ assert.deepEqual(next.saved,{...trip.saved,proof:{...trip.saved.proof,
+  revision:changed.pin.revision,manifestDigest:changed.pin.manifestDigest}});
+ assert.deepEqual(next.pose.point,trip.pose.point);
+ assert.deepEqual(next.clock,trip.clock);
+ assert.equal((await w.next('metro',{id:'alight',seq:trip.seq})).reason,'out-of-date');
+ assert.equal((await w.next('metro',{id:'board',seq:next.seq,proof:trip.saved.proof})).reason,'invalid-request');
+ const leaving=await exit(w,w.next,next);
+ const outside=await w.next('metro');
+ assert.equal(outside.pose.stage,'outside');
+ assert.deepEqual(outside.pose.point,line.stations[1].point);
+ const ack={id:'ack',seq:leaving.seq};
+ assert((await w.next('metro',ack)).settled);
+ assert(!(await w.next('metro',ack)).ok);
+ assert.deepEqual((await w.next('pose')).pose.point,line.stations[1].point);
+ assert.deepEqual(w.row(parent),original);
+});
+
+test('retirement inventory holds riders and unacknowledged exits, then retains their exact settled foot',async t=>{
+ const w=setup(t,removed.stations[0]);
+ const empty={total:0,active:0,guides:0,inconsistent:0,affectedActive:0,affectedGuides:0,blockedLines:[]};
+ assert.deepEqual(await w.inventory(),empty);
+ const riding=await board(w,removed);
+ const before=w.rows();
+ const occupied={...empty,total:1,active:1,affectedActive:1,blockedLines:[removed.id]};
+ assert.deepEqual(await w.inventory(),occupied);
+ assert.deepEqual(await w.inventory([]),{...empty,total:1,active:1});
+ assert.deepEqual(await w.inventory([line]),{...empty,total:1,active:1});
+ assert.deepEqual(await w.next('pose',null,{status:503}),{ok:false});
+ assert.deepEqual(w.rows(),before);
+ const exitRequest=await exit(w,w.old,riding),pending=w.rows();
+ assert.equal((await w.old('metro')).pose.stage,'outside');
+ await w.next('metro',null,{status:503});
+ assert.deepEqual(await w.inventory(),occupied);
+ assert.deepEqual(w.rows(),pending);
+ assert.deepEqual(w.notices,['retired-line-pending','retired-line-pending']);
+ const landed=await w.old('metro',{id:'ack',seq:exitRequest.seq});
+ assert(landed.settled);
+ const oldFoot=(await w.old('pose')).pose;
+ assert.deepEqual(await w.inventory(),{...empty,total:1});
+ const after=await w.next('pose');
+ assert.deepEqual(after.pose,{...oldFoot,pin:changed.pin,seq:oldFoot.seq+1});
+ assert.deepEqual(after.pose.point,removed.stations[1].point);
+ assert(after.journey.settled&&!after.journey.pose);
+ assert.equal(after.journey.seq,landed.seq+1);
+ const denied=await w.next('metro',{id:'enter',seq:after.journey.seq,lineId:removed.id,stationId:removed.stations[1].id});
+ assert.equal(denied.reason,'invalid-entrance');
+});
+
+test('a waiting rider cannot implicitly board, and a confirmed unchanged exit still needs one handoff',async t=>{
+ const gate=line.stations[0],w=setup(t,gate);
+ const enter=await w.old('metro',{id:'enter',seq:0,lineId:line.id,stationId:gate.id});
+ w.advance(enter.pose.proof.readyMs);
+ const waiting=await w.old('metro',{id:'wait',seq:enter.seq});
+ w.advance(Math.max(waiting.pose.openMs,w.tick.motionMs));
+ const ready=await w.next('metro');
+ assert.equal(ready.pose.stage,'platform');
+ assert.equal(ready.pose.runId,waiting.pose.runId);
+ assert.equal(ready.seq,waiting.seq+1);
+ assert.equal((await w.next('metro',{id:'board',seq:waiting.seq})).reason,'out-of-date');
+ const accepted=await w.next('metro',{id:'board',seq:ready.seq});
+ assert.equal(accepted.pose.stage,'ride');
+
+ const other=setup(t,gate);
+ const trip=await board(other,line),out=await exit(other,other.old,trip);
+ const pending=await other.next('metro');
+ assert.equal(pending.pose.stage,'outside');
+ assert.equal(pending.seq,out.seq+1);
+ assert.equal((await other.next('metro',{id:'ack',seq:out.seq})).reason,'ground-unconfirmed');
+ assert((await other.next('metro',{id:'ack',seq:pending.seq})).settled);
+ assert.deepEqual((await other.next('pose')).pose.point,line.stations[1].point);
+});
+
+test('walking passage never becomes a train and keeps its own elapsed time and exit',async t=>{
+ const [a,b]=passage.ends,w=setup(t,a);
+ const enter=await w.old('metro',{id:'enter',seq:0,lineId:passage.id,stationId:a.id,exitId:a.id});
+ assert(enter.ok,enter.reason);
+ w.advance(enter.pose.proof.readyMs-1);
+ const p=await w.next('metro');
+ assert.equal(p.pose.proof.kind,'passage');
+ assert.equal(p.pose.proof.readyMs,enter.pose.proof.readyMs);
+ assert.equal(p.pose.remainingMs,1);
+ assert.equal((await w.next('metro',{id:'board',seq:p.seq})).reason,'action-unavailable');
+ w.advance(p.pose.proof.readyMs);
+ assert((await w.next('metro',{id:'ack',seq:p.seq})).settled);
+ assert.deepEqual((await w.next('pose')).pose.point,b.point);
+});
+
+test('parent mutation, changed life or expired authority before insert cannot commit a child',async t=>{
+ for(const edit of [
+  w=>w.old('guide',{door:'school'}),
+  w=>w.db.prepare("UPDATE world63_map_journeys_v1 SET state_json=json_set(state_json,'$.guide','shop')").run(),
+  w=>w.set(actor,{generation:2}),
+  w=>w.set(actor,{cid:'another'}),
+  w=>w.set(actor,{lifeStatus:'deceased'}),
+  w=>w.db.prepare('UPDATE society_receipts SET world_ms=world_ms+1').run(),
+  w=>w.db.prepare('UPDATE society_entities SET revision=revision+1').run()
+ ]){
+  const w=setup(t);
+  await w.old('pose');
+  const commit=await w.pending();
+  await edit(w);
+  assert.equal(await commit(),false);
+  assert.equal(w.rows().length,1);
+  assert.equal(w.row(changed),undefined);
+ }
+});
+
+test('prior movement after rollback cannot be lost to a child write, even if a copy has already opened',async t=>{
+ const w=setup(t);
+ await w.old('pose');
+ await w.next('pose');
+ const child=w.row(changed);
+ const confirm=await w.pending();
+ assert((await w.old('guide',{door:'school'})).ok);
+ assert.equal(await confirm(),false);
+ await w.next('guide',{door:'shop'},{status:503});
+ assert.deepEqual(w.row(changed),child);
+ assert.deepEqual(w.notices,['parent-progress-changed']);
+});
+
+test('a fresh life can start on the child but never inherits an old trip or its private bookmark',async t=>{
+ const w=setup(t,line.stations[0]);
+ const trip=await board(w,line);
+ await w.old('guide',{door:'school'});
+ const first=w.row(parent);
+ w.set(actor,{generation:2});
+ const fresh=await w.next('pose');
+ assert(fresh.ok&&fresh.guide===null&&!fresh.journey.pose&&!fresh.journey.saved);
+ assert.equal(fresh.journey.seq,0);
+ assert.equal((await w.next('metro',{id:'alight',seq:trip.seq})).reason,'out-of-date');
+ assert.deepEqual(w.row(parent),first);
+ assert.equal(w.row(changed).seq,1);
+ w.set(actor,{generation:2,lifeStatus:'deceased'});
+ await w.next('pose',null,{status:503});
+ assert.equal(w.rows().length,2);
+});
+
+test('a removed station guide, stale proof, wrong pin or a rewind leaves the old snapshot intact',async t=>{
+ const change=(w,path,value)=>w.db.prepare('UPDATE world63_map_journeys_v1 SET state_json=json_set(state_json,?,?)')
+   .run(path,value);
+ for(const mutate of [
+  w=>change(w,'$.guide',removed.stations[0].id),
+  w=>change(w,'$.transit.saved.proof.manifestDigest',sha('another live release')),
+  w=>change(w,'$.transit.saved.proof.ticketId','unsupported'),
+  w=>change(w,'$.transit.saved.proof.runId','another run'),
+  w=>change(w,'$.ground.pose.pin.manifestDigest',sha('another map')),
+  w=>change(w,'$.transit.saved.lineId','unknown'),
+  w=>w.tick.motionMs=1
+ ]){
+  const w=setup(t,line.stations[0]);await board(w,line);
+  mutate(w);
+  const rows=w.rows(),original=JSON.parse(rows[0].state_json),stats=await w.inventory();
+  if(original.guide){
+   assert.equal(stats.affectedGuides,1);
+   assert.deepEqual(stats.blockedLines,[removed.id]);
+   assert(!JSON.stringify(stats).includes(original.guide));
+  }
+  if(original.transit.saved.proof.manifestDigest!==parent.pin.manifestDigest||
+    original.ground.pose.pin.manifestDigest!==parent.pin.manifestDigest)assert.equal(stats.inconsistent,1);
+  await w.next('pose',null,{status:503});
+  assert.deepEqual(w.rows(),rows);
+ }
+});
+
+test('a lease expiring during handoff grants no room and never changes the original tenancy',async t=>{
+ const w=setup(t);
+ let lot;
+ for(const block of area.blocks()){
+  lot=block.lots.find(q=>q.spec.type==='detached'&&!q.spec.unnumbered);
+  if(lot)break;
+ }
+ const lease={until:6,door:lot.id,room:'101',home:lot.id+'#101',floor:1};
+ w.set(actor,{lease});
+ w.db.prepare('INSERT INTO society_presence VALUES(?,?,?,?,?,?)').run(actor,lot.id+':1',420,420,0,1);
+ const p=await w.old('pose');
+ assert.equal(p.pose.scene,'indoor');
+ assert.deepEqual(p.units,['101']);
+ const original=w.rows(),commit=await w.pending();
+ const assets=()=>w.db.prepare('SELECT * FROM society_entities').all(),before=assets();
+ w.db.exec("UPDATE society_world SET body=json_set(body,'$.tick',6)");
+ assert.equal(await commit(),false);
+ assert.deepEqual(w.rows(),original);
+ const next=await w.next('pose');
+ assert.equal(next.pose.scene,'street');
+ assert.deepEqual(next.pose.point,lot.point);
+ assert.deepEqual(next.units,[]);
+ assert.deepEqual(w.row(parent),original[0]);
+ assert.deepEqual(assets(),before);
+});
+
+test('a malformed retirement list cannot shadow a retained line or silently grant a new journey',()=>{
+ const forged=review=>({...changed,manifest:{...changed.manifest,stationReview:review}});
+ for(const review of [
+  null,{parent:parent.pin,retired:[line.id]}, {parent:changed.pin,retired:[]},
+  {parent:parent.pin,retired:[passage.id]}, {parent:parent.pin,retired:[removed.id,removed.id]},
+  {parent:{...parent.pin,unitsPerMetre:1},retired:[removed.id]}
+ ])assert.throws(()=>liveActor({view:forged(review)}));
+ assert.throws(()=>retirementInventory(parent.pin,[removed,removed]));
+});
+
+if(process.env.JOURNEY_CHILD||process.env.JOURNEY_CHILD_PIN)
+ test('two independent release pins preserve the actual retained train and hold the retired branch',async t=>{
+  const child=await snapshot(process.env.JOURNEY_CHILD,process.env.JOURNEY_CHILD_PIN);
+  assert.equal(parent,pinned);
+  assert.deepEqual(child.manifest.stationReview.parent,parent.pin);
+  const retired=new Set(child.manifest.stationReview.retired);
+  assert(retired.size);
+  let kept,old;
+  for(const id of retired){
+   assert(!child.lineDistrict(id));
+   const district=await parent.district(parent.lineDistrict(id));
+   const l=district.metro.lines.find(l=>l.id===id);
+   assert(l);
+   if(!old&&id.startsWith('xlr-'))old=l;
+   kept??=district.metro.lines.find(l=>l.id.startsWith('xlr-')&&child.lineDistrict(l.id));
+  }
+  kept??=[line,removed].find(l=>child.lineDistrict(l.id));
+  assert(kept);
+  const target=await child.district(kept.district);
+  assert.deepEqual(target.metro.lines.find(l=>l.id===kept.id),kept);
+  const w=setup(t,kept.stations[0],child);
+  const trip=await board(w,kept),before=w.row(parent);
+  const next=await w.next('metro');
+  assert.equal(next.pose.trip.runId,trip.pose.trip.runId);
+  assert.equal(next.pose.trip.boardedMs,trip.pose.trip.boardedMs);
+  const leave=await exit(w,w.next,next);
+  assert((await w.next('metro',{id:'ack',seq:leave.seq})).settled);
+  assert.deepEqual((await w.next('pose')).pose.point,kept.stations[1].point);
+  assert.deepEqual(w.row(parent),before);
+  if(old){
+   const retiredTrip=setup(t,old.stations[0],child);
+   const ride=await board(retiredTrip,old),preserved=retiredTrip.rows();
+   await retiredTrip.next('pose',null,{status:503});
+   assert.deepEqual(retiredTrip.rows(),preserved);
+   const outside=await exit(retiredTrip,retiredTrip.old,ride);
+   assert((await retiredTrip.old('metro',{id:'ack',seq:outside.seq})).settled);
+   assert.deepEqual((await retiredTrip.next('pose')).pose.point,old.stations[1].point);
+  }
+  t.diagnostic(JSON.stringify({parent:parent.pin.revision,child:child.pin.revision,retired:retired.size,
+   retainedTrip:kept.id,retiredTrip:old?.id??null}));
+ });

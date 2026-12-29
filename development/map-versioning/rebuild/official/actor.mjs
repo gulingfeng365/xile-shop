@@ -6,7 +6,9 @@ import {world63VisualReturnScope} from '../../../society/world63-visual-return.m
 import {readPublicClock} from '../../../../site/city2d-world-calendar.js';
 import {railMotionProtocol} from '../../../../site/city2d-rail-resume.js';
 import {housingSlots} from '../../../../site/city2d-rebuild-housing.js';
+import {sameRecord} from '../json-equal.mjs';
 import {projectEntry,resolveBirth,formerStreet} from './entry-point.mjs';
+import {journeyRevision} from './journey-revision.mjs';
 
 const epoch=`SELECT request_id,world_ms FROM society_receipts
  WHERE actor='' AND command='initial-national-world' AND delta=0
@@ -35,7 +37,7 @@ const ownerGuard=`SELECT 1 FROM society_entities p CROSS JOIN society_world w CR
  AND json_extract(p.body,'$.cid')=?5 AND coalesce(json_extract(p.body,'$.generation'),1)=?6
  AND (?7 IS NULL OR json_extract(w.body,'$.tick')<?7)
  AND json_extract(w.body,'$.now')>=?8`;
-const current=`SELECT seq,state_json FROM world63_map_journeys_v1 WHERE scope=?1 AND revision=?2`;
+const current=`SELECT revision,seq,state_json FROM world63_map_journeys_v1 WHERE scope=?1`;
 // An old request can never recreate a missing row at an arbitrary sequence
 // or replace an existing journey using a different map or life. RETURNING
 // distinguishes a successful commit from a stale read or race.
@@ -72,10 +74,11 @@ function visible(token,lot) {
 }
 // The caller is createReviewedMapAssets, which authenticated the request
 // with the original World63 entry and verified the active release digest.
-export function liveActor({view,original,readClock,activeRelease,redirects}){
+export function liveActor({view,original,readClock,activeRelease,redirects,onJourneyHold}){
+ const revised=journeyRevision(view,ownerGuard,onJourneyHold);
  return async function openActor(env,context){
   const {user,pin,bundleDigest,releaseDigest}=context,db=env.XILE_DB;
-  check(user&&view.pin.manifestDigest===pin.manifestDigest&&activeRelease()===releaseDigest);
+  check(user&&sameRecord(view.pin,pin)&&activeRelease()===releaseDigest);
   const [row,clock]=await Promise.all([db.prepare(actorSQL).bind(user).first(),readClock(env)]);
   check(row&&typeof row.cid==='string'&&row.cid&&nat(row.generation)&&row.generation>0&&
    nat(row.revision)&&nat(row.tick)&&nat(row.epochAt)&&nat(row.worldMs)&&row.worldMs>=row.epochAt&&
@@ -86,16 +89,18 @@ export function liveActor({view,original,readClock,activeRelease,redirects}){
   const subject={epochId,epochAt,cid,generation},key=await lifeScope(user,subject);
   const scope=await world63VisualReturnScope(db,user,{generation},{request_id:epochId,world_ms:epochAt});
   check(scope);
-  const saved=await db.prepare(current).bind(key,pin.revision).first();
-  const version=saved?.seq??0;
-  const data=saved?parse(saved.state_json):null;
-  check(!saved||data?.scope===key);
-  const record=saved?{...data,scope,subject}:null;
+  const branch=revised?await revised({db,key,subject}):null;
+  const saved=branch?null:await db.prepare(current).bind(key).first();
+  const version=branch?.version??saved?.seq??0;
+  const data=branch?branch.data:saved?parse(saved.state_json):null;
+  check(!saved||saved.revision===pin.revision&&data?.scope===key&&sameRecord(data.pin,pin));
+  const record=data?{...data,scope,subject}:null;
   const claim=residence(row);
   const visibleUnits=lot=>visible(claim,lot);
   const birth=parse(row.birth);
   const initial=record?{}:await projectEntry({row,claim,birth,view,original,redirects});
-  const args=[user,row.revision,epochId,epochAt,cid,generation,claim?.expires??null,row.worldMs,key,pin.revision];
+  const ownerArgs=[user,row.revision,epochId,epochAt,cid,generation,claim?.expires??null,row.worldMs];
+  const args=[...ownerArgs,key,pin.revision];
   return {verified:true,user,scope,pin,bundleDigest,releaseDigest,subject,version,record,clock,visibleUnits,...initial,
    async destinationKey(term){
     const q=term.trim().toLowerCase();
@@ -113,14 +118,16 @@ export function liveActor({view,original,readClock,activeRelease,redirects}){
    async finish(change){
     if(change.scope!==scope||change.context!==context||change.version!==version||
       change.context.releaseDigest!==activeRelease()||change.arrival!=null)return false;
-    const next=change.record;
+    const next=change.record??(branch?.migrate?record:null);
     if(!next){
+     if(branch)return branch.finish(ownerArgs,null);
      const q=await db.prepare(readGuard).bind(...args,version).first();
      return q?.seq===version;
     }
     const {subject:who,...journey}=next;
     check(who.cid===cid&&who.generation===generation&&who.epochId===epochId&&who.epochAt===epochAt&&
-      journey.scope===scope&&journey.pin.manifestDigest===pin.manifestDigest);
+      journey.scope===scope&&sameRecord(journey.pin,pin));
+    if(branch)return branch.finish(ownerArgs,journey);
     const json=JSON.stringify({...journey,scope:key});
     check(json.length<=65536);
     const s=version===0?db.prepare(insert).bind(...args,json):
