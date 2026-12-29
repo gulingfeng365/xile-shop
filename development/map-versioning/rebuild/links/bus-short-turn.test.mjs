@@ -12,6 +12,7 @@ import {proposeShortTurn,validateShortTurn} from './bus-short-turn.mjs';
 import {shortTurnBasis,approvedShortTurn} from './bus-short-turn-build.mjs';
 import {extendBusRows} from './bus-extend.mjs';
 import {auditBusTable} from './bus-audit.mjs';
+import {auditBusExtension,verifyBusBaseline} from './bus-increment.mjs';
 import {silverRightBus} from '../../../../site/city2d-physical-bus.js';
 import {busOptions,busLeg,busCall,validBusClock} from '../../../../site/city2d-rebuild-link-bus.js';
 import {serviceTitle} from '../../../../site/city2d-rebuild-link-view.js';
@@ -95,6 +96,18 @@ test('a separate edition admits only reviewed sections and keeps every prior veh
   const call=busCall(busLeg(g,option),3311111);
   assert.ok(call.runId.endsWith('/'+report.shortTurns[0].dispatchTag));
   assert.equal(await directory.group('regional:'+key+':'+spec.runs[0].stops[0].name),null);
-  const clinical=await auditBusTable(read,report.anchor,{fixture,specs});
+  const prior=await auditBusTable(readBase,old.anchor,{fixture,specs});
+  const proof=raw(prior),baseline={read:readBase,anchor:old.anchor,proof,trustedDigest:hash(prior)};
+  assert.ok(baseline.proof.length);
+  assert.throws(()=>verifyBusBaseline(read,report.anchor,{...baseline,trustedDigest:'0'.repeat(64)}));
+  for(const patch of [{scope:'short-turns-only'},{end:0},{errors:[{reason:'legacy'}]},{digest:'0'.repeat(64)}]){
+    const p={...prior,...patch};
+    assert.throws(()=>verifyBusBaseline(read,report.anchor,{...baseline,proof:raw(p),trustedDigest:hash(p)}));
+  }
+  assert.throws(()=>verifyBusBaseline(k=>k===first.key?data:read(k),report.anchor,baseline));
+  const clinical=await auditBusExtension(read,report.anchor,baseline,{fixture,specs});
   assert.deepEqual(clinical.errors,[]);assert.equal(clinical.counts.replayed,8);
+  assert.equal(clinical.reused.counts.replayed,2);
+  assert.equal(clinical.added.counts.replayed,6);
+  assert.equal(clinical.added.dispatches.length,1);assert.ok(clinical.added.reserve[0].marginM>0);
 });

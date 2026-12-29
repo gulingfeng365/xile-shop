@@ -67,7 +67,7 @@ function checkJourney(leg){
   }
   return run;
 }
-async function exercise(o,spec,ref,index,directory,groundAt){
+async function exercise(o,spec,ref,index,directory,groundAt,observe){
   assert.equal(index.city,ref.city);assert.equal(index.stops,ref.stops);
   const g=await directory.group(index.id);
   assert.equal(g.key,spec.key);assert.equal(g.city,ref.city);
@@ -114,9 +114,12 @@ async function exercise(o,spec,ref,index,directory,groundAt){
     }
   }
   assert.equal(calls.size,g.calls.length);
+  observe?.(g);
   return counts;
 }
-export async function auditBusTable(read,busTablePin,{fixture,specs,start=0,end=Infinity,progress}={}){
+export async function auditBusTable(read,busTablePin,{
+  fixture,specs,start=0,end=Infinity,progress,additionsOnly=false,observe
+}={}){
   fixture??=await linksFixture();
   specs??=[silverRightBus,...releasedRegionalGroups()];
   const {pin}=fixture,keys=specs.map((s,i)=>i?(s.runs??[s]).map(r=>r.key):null);
@@ -137,17 +140,19 @@ export async function auditBusTable(read,busTablePin,{fixture,specs,start=0,end=
   const groundAt=linkGround(fixture),counts={},errors=[];
   for(let i=start;i<end;i++){
     const ref=routes[i];
+    if(additionsOnly&&!ref.shortTurn)continue;
     try{
-      const c=await exercise(options,sources.get(ref.group),ref,curbs.get(ref.group),directory,groundAt);
+      const c=await exercise(options,sources.get(ref.group),ref,curbs.get(ref.group),directory,groundAt,observe);
       for(const [k,v] of Object.entries(c))counts[k]=(counts[k]??0)+v;
     }catch(e){errors.push({i,group:ref.group,reason:e.message.slice(0,240),at:e.stack.match(/\/links\/([\w.-]+:\d+:\d+)/)?.[1]})}
     progress?.({i,groups:counts.groups,replayed:counts.replayed,failed:errors.length});
   }
-  if(start===0&&end===routes.length&&!errors.length){
+  if(!additionsOnly&&start===0&&end===routes.length&&!errors.length){
     for(const k of ['groups','stops','calls','services','journeys','rescheduled','shortTurns','suspendedSections'])assert.equal(counts[k],stats[k]??0,k);
     assert.equal(counts.replayed,counts.journeys);assert.equal(counts.trials,2);
   }
-  return {pin,digest:busTablePin.digest,start,end,total:routes.length,counts,unavailable:stats.unavailable,errors};
+  return {pin,digest:busTablePin.digest,start,end,total:routes.length,
+    ...(additionsOnly?{scope:'short-turns-only'}:{}),counts,unavailable:stats.unavailable,errors};
 }
 if(import.meta.main){
   const [root,file,start='0',end='Infinity']=process.argv.slice(2);
