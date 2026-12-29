@@ -1,10 +1,11 @@
+import {createRebuildCounter,openRebuildCounter} from './city2d-rebuild-counter.js';
 import {openRebuildSession} from './city2d-rebuild-session.js';
 import {createRebuildWalkers} from './city2d-rebuild-walkers.js';
 import {contains} from './city2d-rebuild-block.js';
-import {metre} from './city2d-grid.js';
+import {createDoorGuide,finderDoor,reachableGate,walkLabel} from './city2d-rebuild-guide.js';
+import {hallId,originalStation} from './city2d-rebuild-native.js';
 
 const distance=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
-const describe=m=>m>=1000?(m/1000).toFixed(1)+' 公里':Math.ceil(m)+' 米';
 const $=id=>document.getElementById(id);
 const set=(el,value)=>{if(el.textContent!==value)el.textContent=value};
 const button=(id,name,action)=>{
@@ -23,6 +24,11 @@ export async function prepareRebuildGame(binding) {
   let context,sampler,ground,floorPath=[],projection,first=null,viewCanvas,ticket=0;
   let stride=0,face=1;
   let mode='',menu='',bar,readout,shortcut,nearestGate,gateKey='',priorTime=0;
+  let guide,choices,connection,stopGuide,suggestion,stationKey='';
+  const counter=createRebuildCounter({session,
+    identity:()=>context?.counter?.identity(),venue:id=>context?.counter?.venue(hallId(id)),
+    open:(request,current)=>openRebuildCounter(request,current,{...context.counter,walk:planFloor})
+  });
   const inside=()=>session.scene()!=='street';
   const active=()=>inside()||session.locked();
   function walkers(tile,person,frame,scale) {
@@ -34,6 +40,8 @@ export async function prepareRebuildGame(binding) {
   }
   function bind(ui){
     context=ui;
+    guide=createDoorGuide(session,ui);
+    void guide.resume().then(()=>{gateKey=''});
     const {viewport,canvas}=ui;
     canvas.dataset.mapRevision=session.pin.revision;
     bar=document.createElement('div');bar.id='xlMapControls';bar.hidden=true;
@@ -44,10 +52,27 @@ export async function prepareRebuildGame(binding) {
       const {entry}=nearestGate;
       world.at(...entry.point);
       if(distance(ui.point(),entry.point)<=16)interact(entry.id);
-      else ui.go(entry.id);
+      else if(entry.id.startsWith('xlt-')){
+        const route=world.walk(ui.point(),entry.point,{limit:6000});
+        if(route)ui.follow({id:entry.id,points:route.points,message:'步行到'+entry.name+' · '+walkLabel(route.distanceM)});
+      }else ui.go(entry.id);
     });
     shortcut.id='xlMapStation';shortcut.hidden=true;
-    viewport.append(bar,readout,shortcut);
+    connection=button('connection','',async()=>{
+      const link=guide.stage(ui.point());
+      if(!link||active()||guide.pending())return;
+      if(link.arrived){await guide.cancel();gateKey='';return}
+      connection.disabled=true;
+      try{
+        if(!await guide.begin(link.id))ui.tell('未能核对接驳路线，请到门口重新规划。');
+      }finally{connection.disabled=false;gateKey=''}
+    });
+    connection.id='xlMapConnection';connection.hidden=true;
+    stopGuide=button('cancel-guide','取消',()=>void guide.cancel().then(()=>{gateKey=''}));
+    stopGuide.hidden=true;
+    choices=document.createElement('div');choices.id='xlMapChoices';choices.hidden=true;
+    choices.append(shortcut,connection,stopGuide);
+    viewport.append(bar,readout,choices);
     document.addEventListener('fullscreenchange',()=>{
       if(!document.fullscreenElement)closeFirst();
     });
@@ -60,6 +85,7 @@ export async function prepareRebuildGame(binding) {
       if(type==='train')return;
       if(type==='district'){ui.invalidate();return}
       if(first&&(!session.floor()||type==='rejected'))closeFirst();
+      if(mode==='metro'&&!inside())guide.exited();
       floorPath=[];projection=null;menu='';gateKey='';
       ui.place(session.street());
       if(type==='rejected')ui.tell(reason==='access-denied'?'这户住宅需要住户授权。':'已保留上次核实的位置，请从门口或楼梯旁继续。');
@@ -74,7 +100,7 @@ export async function prepareRebuildGame(binding) {
     if(next===mode)return;
     mode=next;menu='';gateKey='';nearestGate=null;
     viewport.dataset.mapScene=mode;canvas.dataset.mapScene=mode;
-    shortcut.hidden=true;bar.hidden=readout.hidden=mode==='street';
+    choices.hidden=true;bar.hidden=readout.hidden=mode==='street';
     bar.replaceChildren();
     for(const field of ['metroStage','metroStatus','mapFloor','mapDoor','mapRemaining','mapLevel','mapStop','mapLine'])
       delete canvas.dataset[field];
@@ -144,6 +170,14 @@ export async function prepareRebuildGame(binding) {
     if(session.locked())return;
     const visit=session.floor(),pose=visit?.pose();
     if(visit){
+      if(id.startsWith('counter-')){
+        const action=counter.actions().find(q=>q.id===id);
+        if(!action)return;
+        if(action.point)return planFloor(action.point);
+        floorPath=[];context.hold();
+        if(!await counter.act(id))context.tell('请在服务台重新核对位置与身份。');
+        return;
+      }
       if(id==='camera')return toggleFirst();
       if(id==='go-exit')return planFloor(pose.plan.entry);
       if(id==='go-stairs')return planFloor(pose.plan.core);
@@ -169,10 +203,12 @@ export async function prepareRebuildGame(binding) {
       if(pose.level>1)out.push({id:'level-'+(pose.level-1),label:'下到 '+(pose.level-1)+' 层'});
       if(pose.level<n.levels)out.push({id:'level-'+(pose.level+1),label:'上到 '+(pose.level+1)+' 层'});
     }else if(pose.spec.levels>1&&pose.plan.core)out.push({id:'go-stairs',label:'去楼梯间'});
+    const [service]=counter.actions();
+    if(service)out.push(service);
     out.push({id:'camera',label:first?'回到俯视':'第一人称'});
     const label=n?.locked?'住户门 · 需授权':n?.label;
     set(readout,session.lot().name+'　'+pose.level+' / '+pose.spec.levels+' 层'+(label?'　'+label:''));
-    const main=n?.kind==='exit'?out[0]:n?.kind==='stairs'?out.find(a=>a.id.startsWith('level-')):null;
+    const main=n?.kind==='exit'?out[0]:n?.kind==='stairs'?out.find(a=>a.id.startsWith('level-')):service?.id==='counter-open'?service:null;
     set($('action'),main?.label??'靠近出口或楼梯');
     $('action').disabled=!main;
     offer(out);
@@ -191,6 +227,7 @@ export async function prepareRebuildGame(binding) {
       if(primary&&!primary.disabled)void act(primary.id);
       return true;
     }
+    if(id?.startsWith('former/')){context.find(id.slice(7));return true}
     const b=world.door(id),g=world.gate(id);
     if(!b&&!g)return false;
     const p=context.point(),door=b?.point??g.entry.point;
@@ -257,6 +294,9 @@ export async function prepareRebuildGame(binding) {
     canvas.dataset.mapRemaining=Math.ceil((p.remainingMs??0)/1000);
     canvas.dataset.x=Math.round(p.point[0]);canvas.dataset.y=Math.round(p.point[1]);
     const actions=metro.actions();
+    const here=p.stage+'/'+p.stationId+'/'+session.guide()+'/'+guide.goal()?.id;
+    if(stationKey!==here){stationKey=here;suggestion=guide.exitSuggestion(p)}
+    if(suggestion)for(const action of actions)if(action.id===suggestion)action.label+=' · 推荐';
     offer(actions);
     readout.hidden=!p.blocked;
     if(p.blocked)set(readout,p.blocked==='paused'?'世界已暂停':'正在核对列车位置…');
@@ -264,23 +304,21 @@ export async function prepareRebuildGame(binding) {
   }
   function nearby(p){
     const [x,y]=p;
-    const k=Math.round(x/12)+'/'+Math.round(y/12);
+    const k=Math.round(x/12)+'/'+Math.round(y/12)+'/'+session.guide()+'/'+context.walking();
     if(k===gateKey)return;
     gateKey=k;
-    const area=world.area();
-    nearestGate=null;
-    let min=800*metre;
-    for(const gate of area.metro.gates.values()){
-      const d=distance(p,gate.entry.point);
-      if(d<min){min=d;nearestGate=gate}
+    const link=guide.stage(p),walking=context.walking();
+    connection.hidden=!link||walking;
+    if(link)set(connection,link.label);
+    stopGuide.hidden=!guide.goal()||link?.arrived;
+    const near=walking?null:reachableGate(world,p,guide.preferred());
+    nearestGate=near?.gate;
+    shortcut.hidden=!near;
+    if(near){
+      const name=near.gate.entry.name;
+      set(shortcut,near.arrived?'进站 · '+name:'地铁　'+name+'　'+walkLabel(near.distanceM));
     }
-    shortcut.hidden=true;
-    if(!nearestGate)return;
-    const {entry}=nearestGate;
-    const arrived=min<=16,route=arrived?null:world.walk(p,entry.point,{limit:1800});
-    if(!arrived&&!route)return;
-    shortcut.hidden=false;
-    set(shortcut,arrived?'进站 · '+entry.name:'地铁　'+entry.name+'　'+describe(route.distanceM));
+    choices.hidden=shortcut.hidden&&connection.hidden&&stopGuide.hidden;
   }
   function frame(options) {
     const {ctx}=context,{time,ratio}=options;
@@ -289,7 +327,7 @@ export async function prepareRebuildGame(binding) {
     if(session.fault()) {context.halt(session.fault());return true}
     sync();
     if(mode==='street'){
-      if(!options.onFoot){shortcut.hidden=true;gateKey='';return session.locked()}
+      if(!options.onFoot){choices.hidden=true;gateKey='';return session.locked()}
       const p=context.point();
       if(!session.ready(...p))return true;
       session.mark(p);
@@ -305,9 +343,16 @@ export async function prepareRebuildGame(binding) {
     const block=world.area().at(x,y);
     if(!block)return null;
     const item=[...(block.stations??[]),...block.lots].find(r=>contains(r.rect,x,y)||distance(r.point,[x,y])<22);
-    if(item){world.at(...item.point);return item.id}
+    if(item){world.at(...item.point);return hallId(item.id)}
     return null;
   }
+  function measuredKey(key) {
+    if(!key?.startsWith('door:'))return false;
+    const id=key.slice(5);
+    return id.startsWith('hall/')||(!originalStation(id)&&!!session.map.view().districtFor(id));
+  }
   return Object.freeze({managed:binding.mode==='managed-memory',session,world,bind,frame,active,inside,interact,walkers,hit,canvasClick,
+    measuredKey,search:async term=>(await session.search(/^hall\/metro-\d+$/.test(term)?term.slice(5):term)).map(finderDoor),
+    navigate:async(...args)=>{const ok=await guide.begin(...args);gateKey='';return ok},
     turn:amount=>first?.turn(amount),cancel:()=>{floorPath=[]}});
 }

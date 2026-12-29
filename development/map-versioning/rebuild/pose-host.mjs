@@ -5,6 +5,7 @@ import {across,deep,metre,streetRow,streetTop} from '../../../site/city2d-grid.j
 import {expectRevision,requirePin,verifyLot} from '../../../site/city2d-map-contract.js';
 import {createFloorVisit} from '../../../site/city2d-rebuild-floor.js';
 import {streetGround} from '../../../site/city2d-rebuild-ground.js';
+import {originalTerminal} from '../../../site/city2d-rebuild-transit-station.js';
 import {blockClear,floorClear} from '../../../site/city2d-rebuild-physics.js';
 import {railMotionProtocol} from '../../../site/city2d-rail-resume.js';
 
@@ -216,18 +217,40 @@ export function createPoseHost({pin,view,initial,clock,access=()=>[],original=nu
 
   // Called only by the server after a completed exit proof. A client cannot
   // supply this endpoint through move or choose a nearby 'close enough' bay.
-  function land(scope,p) {
+  function land(scope,p,receipt) {
     if(!valid(scope) || !point(p))return null;
     try {
       checkMap();
       const old=records.get(scope),t=time(true);
       if(!old || old.lot || t.ms<old.pose.motionMs || t.revision<old.revision)return null;
       const id=view.districtAt(...p),district=id && view.cached(id),block=district?.at(...p);
-      const gate=block?.stations?.find(s=>s.district===id && same(s.point,p));
-      if(!gate || !blockClear(block,p))return null;
-      const official=district.metro?.lines.some(l=>l.stations.some(s=>[s,...s.exits??[]]
-        .some(entry=>entry.id===gate.id && entry.plotId===gate.plotId && same(entry.point,p))));
-      if(!official)return null;
+      if(!district?.metro||receipt&&(receipt.stage!=='outside'||receipt.depthM!==0||
+         !point(receipt.point)||!same(receipt.point,p)))return null;
+      const lines=district.metro.lines;
+      let gate=block?.stations?.find(s=>s.district===id && same(s.point,p));
+      if(gate){
+        if(!blockClear(block,p)||!lines.some(l=>(!receipt||l.id===receipt.lineId)&&l.stations.some(s=>
+            (!receipt||s.id===receipt.stationId)&&[s,...s.exits??[]].some(entry=>
+              entry.id===gate.id&&entry.plotId===gate.plotId&&same(entry.point,p)&&
+              (!receipt||receipt.exitId===entry.id)))))return null;
+      }else{
+        // These shafts are inside existing buildings, not on a pavement
+        // bay. Require the host's precise line / station receipt and verify
+        // the original transport owner or the measured city hall again.
+        const terminal=district.metro.terminals?.find(t=>t.line&&t.line===receipt?.lineId);
+        if(!terminal)return null;
+        const line=lines.find(l=>l.id===terminal.line);
+        gate=line?.stations.find(s=>s.id===receipt.stationId&&s.id===receipt.exitId&&
+          s.district===id&&s.plotId===terminal.id&&same(s.point,p));
+        if(!gate)return null;
+        if(same(terminal.point,p)){
+          const t=originalTerminal(original,terminal.id);
+          if(!t||t.district!==id||!same(t.point,p)||!ground(district).clear(p,p,8))return null;
+        }else{
+          const hall=district.locate(terminal.id);
+          if(!hall?.spec.cityHall||!same(hall.point,p)||!block||!blockClear(block,p))return null;
+        }
+      }
       checkMap();
       return store(scope,old,t,0,gate.point,id);
     }catch{return null}

@@ -2,6 +2,7 @@
 // The exact same /open-world entry is used. No client-supplied pathname,
 // coordinates, entitlement or query can select the revision or the fixture.
 import {sceneHost} from './scene-host.mjs';
+import {createDoorSearch} from './door-search.mjs';
 import {readFile} from 'node:fs/promises';
 import {join} from 'node:path';
 import {readArtifact,sha} from './artifact.mjs';
@@ -11,7 +12,7 @@ import {housingSlots} from '../../../site/city2d-rebuild-housing.js';
 export async function previewMap(env,db) {
   if(env.TRIAL_DB!==':memory:'||env.TRIAL_MANAGED!=='1'||env.CITY_NATIONAL!=='1')
     throw Error('National candidate requires a managed memory-only preview');
-  const root=env.CITY_REBUILD_BUNDLE,{pin}=readArtifact(root);
+  const root=env.CITY_REBUILD_BUNDLE,artifact=readArtifact(root),{pin}=artifact;
   const dir='/world63-map/'+pin.revision+'/';
   const paths=new Set(['manifest.json','directory.json']);
   const read=path=>readFile(join(root,path));
@@ -41,7 +42,8 @@ export async function previewMap(env,db) {
       .get(sha(token),new Date().toISOString());
     return row?sha('candidate/'+row.user_id):null;
   }
-  const scene=sceneHost({view,initial:lot,clock,units,scope,lines});
+  const directory=createDoorSearch(artifact);
+  const scene=sceneHost({view,initial:lot,clock,units,scope,lines,directory});
   return Object.freeze({
     async project(req,res) {
       const key=scope(req);
@@ -60,7 +62,7 @@ export async function previewMap(env,db) {
       res.setHeader('Cache-Control','no-store');
       res.setHeader('X-Content-Type-Options','nosniff');
       const path=url.pathname.slice(dir.length);
-      if(url.pathname.startsWith(dir)&&!url.search&&['scene/pose','scene/metro'].includes(path)){
+      if(url.pathname.startsWith(dir)&&!url.search&&['scene/pose','scene/metro','scene/search','scene/guide'].includes(path)){
         await scene(req,res,path.slice(6));
         return true;
       }

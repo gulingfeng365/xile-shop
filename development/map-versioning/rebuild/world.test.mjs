@@ -12,19 +12,21 @@ import {streetX,streetY} from '../../../site/city2d-rebuild-block.js';
 import {residentialUnits} from '../../../site/city2d-residential-units.js';
 import {buildingSolid} from '../../../site/city2d-perspective.js';
 import {flows} from '../../../site/city2d-traffic.js';
-import {metre} from '../../../site/city2d-grid.js';
+import {metre,coreX,coreY} from '../../../site/city2d-grid.js';
+import {hallId,nativeProjection} from '../../../site/city2d-rebuild-native.js';
+import {originalTerminal} from '../../../site/city2d-rebuild-transit-station.js';
 
 const root=process.env.REVISE_ROOT;
 const live={skip:!root};
 async function mount(){
   const read=path=>readFile(join(root,path)),pin=JSON.parse(await read('pin.json'));
   const map=await createNationalMap({read,pin,acceptCandidate:true});
-  const world=expand(region(simulate(0)),0,()=>{}),streets=createRebuildWorld(map);
+  const original=expand(region(simulate(0)),0,()=>{}),streets=createRebuildWorld(map);
   const poi=new Map();
-  streets.install(world,(tile,add)=>{
+  const world=streets.install(original,(tile,add)=>{
     for(const [key,p] of Object.entries(tile.stops))if(add)poi.set(key,p);else poi.delete(key);
   });
-  return {world,streets,map,poi};
+  return {world,streets,map,poi,original};
 }
 test('all remote entrances use one physical street, parcel, perspective volume, platform and parking geometry',live,async()=>{
   const {world,streets,map,poi}=await mount();
@@ -36,6 +38,18 @@ test('all remote entrances use one physical street, parcel, perspective volume, 
         assert.ok(await streets.ensure(...stop.point));
         assert.ok(streets.ready(...stop.point));
         const tile=world.at(...stop.point),block=district.at(...stop.point);
+        if(line.id.startsWith('xlt-')){
+          const orig=originalTerminal(world,stop.plotId);
+          assert.ok(orig);
+          const key=stop.id.endsWith('-hall')?hallId(stop.plotId):stop.plotId;
+          assert.deepEqual(tile.stops[key].slice(0,2),stop.point);
+          assert.equal(streets.gate(stop.id).stationId,station.id);
+          assert.equal(blocker('street',...stop.point,world,true),undefined);
+          assert.ok(blocker('street',...stop.shaft,world,true));
+          if(tile.rebuild)assert.ok(world.venues.get(key).measured.spec.cityHall);
+          else assert.equal(orig.name,tile.terminal.name);
+          count++;continue;
+        }
         assert.ok(tile.rebuild);
         assert.equal(streets.gate(stop.id).stationId,station.id);
         assert.deepEqual(poi.get(stop.id).slice(0,2),stop.point);
@@ -76,6 +90,54 @@ test('all remote entrances use one physical street, parcel, perspective volume, 
       }
     }
   }
-  assert.equal(count,26);
+  assert.equal(count,map.view().manifest.summary.streets.stationLifts);
   assert.ok(doors>100);
+});
+
+test('reclaimed frontage releases precisely its own wall and retains non-enumerable taper functions',()=>{
+  const id='road-123',key='stop33',stop=[120,130,'房屋','进入',[104,106,17,18]];
+  const tile={key:33,x:100,y:100,stops:{[id]:stop,[key]:[123,123,'公交站']},
+    lots:[{plotId:id,use:'residential',tower:{floors:5}}],boxes:[[4,6,17,18],[4,6,17,19],[1,1,5,6,'bus-sign']]};
+  tile.towers=[...tile.lots];
+  const grader=()=>({half:96});
+  Object.defineProperty(tile,'streetSection',{value:grader});
+  const projection=nativeProjection({isLegacy:q=>q===id});
+  const displayed=projection.project(tile);
+  assert.equal(displayed.streetSection,grader);
+  assert.equal(Object.getOwnPropertyDescriptor(displayed,'streetSection').enumerable,false);
+  assert.deepEqual(displayed.boxes,tile.boxes.slice(1));
+  assert.deepEqual(displayed.towers,[]);
+  assert.deepEqual(displayed.stops,{[key]:tile.stops[key]});
+  assert.equal(displayed.lots[0].use,undefined);
+  assert.equal(tile.stops[id],stop);
+  assert.equal(tile.towers.length,1);
+  assert.equal(tile.boxes.length,3);
+  for(const lot of [{firm:0},{site:'work'},{rebuilt:true},{terminal:'航空'}]){
+    const retained={...tile,lots:[{...tile.lots[0],...lot}]};
+    assert.equal(projection.project(retained),retained);
+  }
+});
+
+test('the old map cache cannot overwrite a new home or a registered district service',live,async()=>{
+  const {world,streets,map,original}=await mount();
+  for(const [id,old] of [['plot-ginkgo-003',[7844110,8347160]],['district-0-0',[7893670,8350040]]]){
+    const lot=await map.locate(id);
+    await streets.ensure(...lot.point);
+    assert.ok(world.at(...lot.point).stops[id]);
+    const venue=world.venues.get(id);
+    assert.equal(venue.measured.id,id);
+    assert.equal(world.at(...old).stops[id],undefined);
+    assert.ok(original.at(...old).stops[id]);
+    assert.equal(world.venues.get(id),venue);
+    assert.ok(!world.at(...old).lots.some(l=>l.plotId===id));
+    for(let n=0;n<264;n++)original.at(3000000+n*840,4000000);
+    original.at(...old);
+    assert.equal(world.venues.get(id),venue);
+    assert.deepEqual(streets.door(id).point,lot.point);
+  }
+  const core=world.at(coreX+100,coreY+100);
+  for(const id of ['bank','home','shop','school']){
+    assert.ok(!core.stops[id]);
+    assert.equal(core.stops['former/'+id][3],'查找新址');
+  }
 });
