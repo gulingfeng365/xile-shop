@@ -36,7 +36,7 @@ export function installCab({travel,snapshot,send,now,feet,canLand,land,scope,sto
    async send(command){
     const {journey}=read();
     if(!session||session!==scope()||generation!==read().generation||!Number.isFinite(now()))throw Error('请重新核对角色和交通时间');
-    if(command.op==='arrive'&&(!journey||origin()!==journey.index||!canLand(cabLegs[1-journey.index].point)))
+    if(command.op==='arrive'&&(!journey||origin()!==journey.index||!canLand(journey.exitDoor)))
      throw Error('请确认仍在原站且下车点畅通');
     if(command.op==='arrive'&&!rememberCabExit(local,session,snapshot()?.me,command.id))
      throw Error('无法保存下车凭据，请核对回执或浏览器存储');

@@ -4,6 +4,7 @@ import {readFileSync} from 'node:fs';
 import {cabMapFrame,cabExitPath} from '../site/city2d-cab-map-frame.js';
 import {cabLegs} from '../site/city2d-cab-route.js';
 import {cabDoorGeometry} from '../site/city2d-cab-physical.js';
+import * as recovery from '../site/city2d-cab-pilot-exit.js';
 // Physical frame logic uses the real surveyed route, projection and receipt;
 // DOM, request transport, collision predicate and clock are deterministic fixtures.
 const source=readFileSync(new URL('../site/city2d-cab-pilot-host.js',import.meta.url),'utf8')
@@ -18,8 +19,8 @@ test('empty cab and riding occupancy hold; no catch-up jump or premature board; 
   showModal(){this.open=true},close(){this.open=false;this.onclose?.()}});
  const travel=element();travel.open=true;
  const document={hidden:false,createElement:element,body:{append(){}}};let seq=0;
- const install=new Function('cabMapFrame','cabExitPath','mountCab','cabLegs','cabDoorGeometry','document','MutationObserver','setInterval','clearInterval','performance','crypto',
-  source+';return installCabPilotMap')(cabMapFrame,cabExitPath,(_,opts)=>{panel=opts;return()=>{}},cabLegs,cabDoorGeometry,document,
+ const install=new Function('cabMapFrame','cabExitPath','mountCab','cabLegs','cabDoorGeometry',...Object.keys(recovery),'document','MutationObserver','setInterval','clearInterval','performance','crypto',
+  source+';return installCabPilotMap')(cabMapFrame,cabExitPath,(_,opts)=>{panel=opts;return()=>{}},cabLegs,cabDoorGeometry,...Object.values(recovery),document,
   class{observe(){} disconnect(){}},()=>1,()=>{}, {now:()=>wall},{randomUUID:()=>`req-${++seq}`});
  const model=install({travel,scope:()=>scope,clock,feet:()=>feet,
   canFollow:()=>!blocked,canExit:()=>true,follow:()=>followed++,onClaim:()=>{claim++;return true},onRelease:()=>release++,onStatus:()=>{},
