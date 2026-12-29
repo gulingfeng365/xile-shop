@@ -11,6 +11,7 @@ import {isLinkPoint} from '../../../../site/city2d-rebuild-link-motion.js';
 import {busOptions,busLeg,busCall,busVehicle,busDwellMs} from '../../../../site/city2d-rebuild-link-bus.js';
 import {busFormat,busRoot,busManifest,busSiteId} from './bus-reader.mjs';
 
+export const busReview='world63-signed-lanes-v2';
 const check=(ok,msg)=>{if(!ok)throw Error('bus seal '+msg)};
 const sha=b=>createHash('sha256').update(b).digest('hex');
 const raw=b=>Buffer.from(JSON.stringify(b));
@@ -68,7 +69,7 @@ export function sealBusRows({pin,rows,source,read,write}){
   const names=new Set(),operators=new Set(),places=new Map(),routes=[];
   const stats={groups:0,services:0,calls:0,stops:0,journeys:0,unavailable:{}};
   for(const {result:q,services,key,id} of rows){
-    check(q.id===id&&/^\d{4}$/.test(id)&&q.key===key&&q.legs===services.length&&q.source===source,'survey '+key);
+    check(q.id===id&&/^\d{4}$/.test(id)&&q.key===key&&q.legs===services.length&&q.source===source&&q.review===busReview,'survey '+key);
     check(!names.has(key),'duplicate group '+key);names.add(key);
     for(const k of services){check(!operators.has(k),'duplicate service '+k);operators.add(k)}
     if(q.status!=='verified'){
@@ -76,7 +77,7 @@ export function sealBusRows({pin,rows,source,read,write}){
       stats.unavailable[q.status]=(stats.unavailable[q.status]??0)+1;
       continue;
     }
-    check(q.name==='r-'+id+'.json'&&q.raw>0&&q.raw<=6_000_000,'asset '+key);
+    check(!q.proposal&&q.name==='r-'+id+'.json'&&q.raw>0&&q.raw<=6_000_000,'asset '+key);
     const path=busRoot+q.name,bytes=Buffer.from(read(path));
     const checkRef=ref(path,bytes);
     check(q.bytes===bytes.length&&q.digest===checkRef.digest,'digest '+key);

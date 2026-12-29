@@ -9,8 +9,7 @@ import {gzipSync} from 'node:zlib';
 import {linksFixture} from './fixture.mjs';
 import {linkGround} from './net.mjs';
 import {silverGroup} from './bus.mjs';
-import {releasedRegionalGroups,surveyRegionalGroup} from './bus-survey.mjs';
-import {busLeg,busOptions,busCall,busVehicle,turnDelta} from '../../../../site/city2d-rebuild-link-bus.js';
+import {releasedRegionalGroups,surveyRegionalGroup,auditBusMotion} from './bus-survey.mjs';
 
 const [out,first='0',end='1809']=process.argv.slice(2);
 if(!out||!/^\d+$/.test(first)||!/^\d+$/.test(end)||Number(end)<=Number(first))throw Error('expected directory and [first,end) indices');
@@ -23,31 +22,6 @@ const specs=[null,...releasedRegionalGroups()];
 if(specs.length!==1809)throw Error('review changed bus directory');
 const source=sha(JSON.stringify({pin,keys:specs.map(s=>s&&(s.runs??[s]).map(r=>r.key))}));
 const started=Date.now(),counts={};
-function audit(group,dispatcher){
-  let checks=0;
-  const ref=(t,k)=>dispatcher?.at(original,t,k);
-  for(const s of group.stations){
-    for(const o of busOptions(group,s.siteId).filter(o=>o.stops===1)){
-      const l=busLeg(group,o),run=busCall(l,407_548_545);
-      const sample=t=>busVehicle(l,run,t);
-      if(!sample(run.openMs)?.canBoard||!sample(run.alightMs)?.canAlight)throw Error('invalid bus door');
-      if(dispatcher){
-        const t=run.alightMs,d=l.destination;
-        const other=dispatcher.nearby(original,t,...d.street).find(b=>b.vehicleId===l.vehicleId);
-        if(!other?.stopped||other.atStop!==l.to||Math.hypot(other.x-d.axisPoint[0],other.y-d.axisPoint[1])>1e-5)
-          throw Error('missing next dispatcher leg');
-        for(const at of [run.openMs,run.departMs+11,Math.floor((run.departMs+run.arriveMs)/2),run.arriveMs-1]){
-          const a=sample(at),b=ref(at,o.service);
-          if(!b||b.vehicleId!==a.vehicleId||b.stopped!==a.stopped||
-            Math.hypot(a.point[0]-b.x,a.point[1]-b.y)>.001||Math.abs(turnDelta(a.heading,b.angle))>1e-5)
-            throw Error('dispatcher mismatch '+o.service);
-        }
-      }
-      checks++;
-    }
-  }
-  if(checks!==group.calls.length)throw Error('omitted bus call');
-}
 for(let i=Number(first);i<Math.min(specs.length,Number(end));i++){
   const id=String(i).padStart(4,'0'),name='r-'+id+'.json',file=join(target,name),meta=join(info,id+'.json');
   const spec=specs[i],key=spec?.key??'silver-bus:01',legs=spec?.runs?.length??1,t=Date.now();
@@ -64,7 +38,7 @@ for(let i=Number(first);i<Math.min(specs.length,Number(end));i++){
       const {group,dispatcher}=result;
       if(!group){row.status=result.unavailable??'unknown';row.detail=result.detail}
       else{
-        audit(group,dispatcher);
+        auditBusMotion(group,dispatcher,original);
         const bytes=Buffer.from(JSON.stringify(group));
         const data=Buffer.from(JSON.stringify({codec:'gzip',data:gzipSync(bytes,{level:9}).toString('base64')}));
         if(data.length>1_000_000||bytes.length>6_000_000)throw Error('bus payload too large');

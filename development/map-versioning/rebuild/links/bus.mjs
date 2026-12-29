@@ -6,6 +6,9 @@ import {roadVehicleFootprint,stationaryRoadOverlap,roadVehicleContact,
 import {streetBusAccess} from '../../../../site/city2d-vehicles.js';
 import {blocker} from '../../../../site/city2d-geometry.js';
 import {streetRow} from '../../../../site/city2d-grid.js';
+import {lane,parkingDepth} from '../../../../site/city2d-rebuild-block.js';
+import {clip} from '../../../../site/city2d-rebuild-physics.js';
+import {crossesWater} from '../../../../site/city2d-rebuild-links.js';
 import {isLinkPoint,metresBetween,samePoint} from '../../../../site/city2d-rebuild-link-motion.js';
 import {busDwellMs,busPathSample,turnDelta} from '../../../../site/city2d-rebuild-link-bus.js';
 
@@ -36,26 +39,41 @@ export function compactBusRows(poses){
 function poseBody([,x,y,angle]){
   return roadVehicleFootprint({bus:true,x,y,angle});
 }
-function rectangle([x,y,w,h]){
-  return {x:x+w/2,y:y+h/2,c:1,s:0,halfLength:w/2,halfWidth:h/2};
+function rectangle([x,y,w,h],inset=0){
+  return {x:x+w/2,y:y+h/2,c:1,s:0,halfLength:w/2-inset,halfWidth:h/2-inset};
 }
 // The legacy dispatcher has already swept the original chassis, road and
 // shoreline. Check the signed map's added plots, station wells, bridge
 // railings and wet crossings too. A bus is never a pedestrian shortcut.
-function clearSection(rows,grounds){
+export function busObstruction(rows,grounds){
   const tiles=new Map();
   const obstacles=(i,j)=>{
     const k=i+','+j;
     if(!tiles.has(k)){
-      const objects=new Set(),solids=[];
+      const objects=new Set(),solids=[],inside=[];
       for(const ground of grounds){
         const {blocks,bridgeSolids}=ground.lookup(i,j);
-        for(const b of blocks)for(const l of [...b.lots,...b.stations??[]]){
-          if(!objects.has(l)){objects.add(l);solids.push(rectangle(l.rect))}
+        for(const b of blocks){
+          // Only perimeter lanes remain after a superblock replaces its
+          // internal streets. Even an empty lawn cannot serve as a lane.
+          if(!objects.has(b)){
+            objects.add(b);
+            const [x,y,w,h]=b.envelope;
+            inside.push([x+lane,y+lane,w-2*lane,h-2*lane]);
+            // A 10 m bus turning at a real junction can overhang the
+            // unallocated corner shoulder. Keep the axle on the lane and
+            // exclude the entire swept body from sidewalks and all bays.
+            solids.push(rectangle(b.envelope,lane+parkingDepth));
+            for(const l of b.lots)for(const r of l.bays)solids.push(rectangle(r));
+            for(const r of b.aprons??[])solids.push(rectangle(r));
+          }
+          for(const l of [...b.lots,...b.stations??[]]){
+            if(!objects.has(l)){objects.add(l);solids.push(rectangle(l.rect))}
+          }
         }
         for(const r of bridgeSolids??[])solids.push(rectangle(r));
       }
-      tiles.set(k,solids);
+      tiles.set(k,{solids,inside});
     }
     return tiles.get(k);
   };
@@ -66,14 +84,23 @@ function clearSection(rows,grounds){
     const first=Math.floor((Math.min(a.x,b.x)-pad)/840),last=Math.floor((Math.max(a.x,b.x)+pad)/840);
     const north=streetRow(Math.min(a.y,b.y)-pad),south=streetRow(Math.max(a.y,b.y)+pad);
     for(let i=first;i<=last;i++)for(let j=north;j<=south;j++){
-      const solids=obstacles(i,j);
+      const {solids,inside}=obstacles(i,j);
+      if(inside.some(r=>clip(r,[a.x,a.y],[b.x,b.y],0)))
+        return {type:'retired-lane',from:[a.x,a.y],to:[b.x,b.y]};
       if(solids.length){
         const hit=solids.find(q=>stationaryRoadOverlap(a,q))??roadVehicleContact(solids,a,b);
         if(hit)return {type:'new-structure',from:[a.x,a.y],to:[b.x,b.y],obstacle:hit};
       }
     }
-    for(const g of grounds)if(!g.clear([a.x,a.y],[b.x,b.y],sweptRadius))
-      return {type:'street',from:[a.x,a.y],to:[b.x,b.y]};
+    const from=[a.x,a.y],to=[b.x,b.y];
+    if(crossesWater(from,to)){
+      const i=Math.floor((a.x+b.x)/1680),j=streetRow((a.y+b.y)/2);
+      if(!Array.from(grounds).some(g=>{
+        const {tile}=g.lookup(i,j);
+        return g.bridgeDeck(i,j,from,to)||tile?.avenue?.bridge||tile?.network?.bridge;
+      }))return {type:'water',from,to};
+    }
+    for(const g of grounds)if(!g.clear(from,to,sweptRadius))return {type:'street',from,to};
     a=b;
   }
   return null;
@@ -99,9 +126,13 @@ export async function verifyBusStop(original,s,groundAt){
     footX:s.foot[0],footY:s.foot[1]};
   const actual=actualStop(original,v),g=await groundAt(s.street);
   if(!actual||!samePoint(actual.street,s.street)||!samePoint(actual.door,s.door))return false;
+  if(!g?.clear(s.street)||!g.clear(s.street,s.door,sweptRadius))return false;
+  for(const b of g.lookup(Math.floor(s.street[0]/840),streetRow(s.street[1])).blocks){
+    if(b.lots.some(l=>l.bays.some(r=>clip(r,s.street,s.door,8))))return false;
+  }
   // The last step enters this vehicle through its certified right-side
   // aperture. Only this step is allowed to end over the painted lane.
-  return !!g?.clear(s.street)&&g.clear(s.street,s.door,sweptRadius);
+  return true;
 }
 
 export async function surveyBusGroup({original,groundAt,key,city,routes,at,next,vehicleId,reject=()=>null}){
@@ -156,7 +187,7 @@ export async function surveyBusGroup({original,groundAt,key,city,routes,at,next,
     const a=stations[c.from],b=stations[c.to];
     check(metresBetween(a.axisPoint,c.rows[0].slice(1,3))<epsilon&&
       metresBetween(b.axisPoint,c.rows.at(-1).slice(1,3))<epsilon,'misplaced berth');
-    const blocked=clearSection(c.rows,grounds);
+    const blocked=busObstruction(c.rows,grounds);
     if(blocked)return reject('clearance',c.service,stations[c.from].name,blocked);
     period=c.offset+busDwellMs+c.travel;
   }

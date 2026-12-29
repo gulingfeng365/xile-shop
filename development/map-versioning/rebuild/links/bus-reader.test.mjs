@@ -9,7 +9,7 @@ import {surveyRegionalGroup,releasedRegionalGroups} from './bus-survey.mjs';
 import {silverGroup} from './bus.mjs';
 import {busOptions,busLeg} from '../../../../site/city2d-rebuild-link-bus.js';
 import {busDirectory,busRoot,busManifest} from './bus-reader.mjs';
-import {sealBusRows} from './bus-seal.mjs';
+import {sealBusRows,busReview} from './bus-seal.mjs';
 
 const fixture=await linksFixture(),{pin,original,view}=fixture,groundAt=linkGround(fixture);
 const spec=releasedRegionalGroups().find(s=>s.key==='city-physical-bus:0:9403:11569:9399:11565');
@@ -25,7 +25,7 @@ const rows=[silver,group].map((g,i)=>{
   const raw=bytes(g),data=bytes({codec:'gzip',data:gzipSync(raw).toString('base64')});
   files.set(busRoot+name,data);
   const services=[...new Set(g.calls.map(c=>c.service))];
-  return {id,key,services,result:{id,key,status:'verified',legs:services.length,name,source,city:g.city,
+  return {id,key,services,result:{id,key,review:busReview,status:'verified',legs:services.length,name,source,city:g.city,
     digest:sha(data),raw:raw.length,bytes:data.length,stations:g.stations.map(s=>[s.siteId,s.name,...s.street])}};
 });
 function seal(checked=rows){
