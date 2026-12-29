@@ -6,23 +6,30 @@ export const drivingLookTarget=(heading,speed)=>[Math.cos(heading)*speed*.15,Mat
 // Only the cosmetic street camera look-ahead eases. The caller still draws
 // the real stopped vehicle at its real position and speed on the same frame.
 export function createDrivingLook(){
- let x=0,y=0,last=null;
- function reset(){x=y=0;last=null;return [0,0]}
- return {reset,sample(t,{active,heading,speed,scale}){
+ let x=0,y=0,last=null,lastContact=false,contactHold=0,settlingContact=false;
+ function reset(){x=y=0;last=null;lastContact=false;contactHold=0;settlingContact=false;return [0,0]}
+ return {reset,sample(t,{active,heading,speed,scale,contact=false}){
   if(!active||!Number.isFinite(t)||!Number.isFinite(heading)||!Number.isFinite(speed)||!(scale>0)||!Number.isFinite(scale))return reset();
-  if(last===null){last=t;return [x,y]}
+  if(last===null){last=t;lastContact=contact;return [x,y]}
   if(t<=last)return [x,y];
   // A late render/background return cannot consume the whole camera offset.
   // Bound both elapsed smoothing time and CSS-pixel motion of each paint.
   const elapsed=Math.min(34,t-last);last=t;
+  // A stopped civilian car stays visually pinned on the impact frame.
+  // Avoid repeated bounce/recentre when input is still held against a hull.
+  // Only the independent cosmetic lead settles; actual pose is untouched.
+  if(contact&&!lastContact){contactHold=t+120;settlingContact=true}
+  lastContact=contact;
+  if(settlingContact&&t<contactHold)return [x,y];
   const [u,v]=drivingLookTarget(heading,speed),dx=u-x,dy=v-y;
   const distance=Math.hypot(dx,dy)*scale;
-  const budget=Math.min(12,.52*elapsed);
+  const budget=settlingContact?Math.min(3,.18*elapsed):Math.min(12,.52*elapsed);
   if(distance&&distance<=Math.min(.2,budget)){x=u;y=v}
   else if(distance){
-   const blend=Math.min(-Math.expm1(-elapsed/140),budget/distance);
+   const blend=Math.min(-Math.expm1(-elapsed/(settlingContact?260:140)),budget/distance);
    x+=dx*blend;y+=dy*blend;
   }
+  if(settlingContact&&!contact&&Math.hypot(u-x,v-y)*scale<=.2)settlingContact=false;
   return [x,y];
  }};
 }
