@@ -6,6 +6,7 @@ import {tracedCanvas} from './ui-fixture.mjs';
 import {airConnection,airDepartures} from '../../../../site/city2d-rebuild-air-connection.js';
 import {airJourney} from '../../../../site/city2d-rebuild-air-journey.js';
 import {projectAirport} from '../../../../site/city2d-rebuild-air-terminal.js';
+import {wageText} from '../../../../site/city2d-rebuild-air-career.js';
 import {countdown,liveConnection} from '../../../../site/city2d-rebuild-air-board.js';
 import {drawAirportView} from '../../../../site/city2d-rebuild-air-terminal-view.js';
 
@@ -88,4 +89,32 @@ test('all transfer, boarding and service camera stages draw without changing the
   for(const phase of ['concourse','lift','platform','wait-express','board-express','express','leave-express',
     'hall','wait-gate','gate-open','gate-closed','queue','board-aisle','seated','line-up','takeoff-roll',
     'enroute','approach','rollout','leave-stairs','clear-stand','outside'])assert.ok(phases.has(phase),phase);
+});
+
+test('district offers and the original signed contract remain distinct at the desk and gate',()=>{
+  for(const n of [1,41,99,100,101,253,500])assert.equal(wageText(n),n+' 联邦币 / 4 小时');
+  for(const n of [0,501,-1,'200',250.01,null,NaN,Infinity,undefined])assert.equal(wageText(n),'未核价');
+  const run=plans[0],{from,runId}=run,at=run.boardOpenMs-950000;
+  const role='captain',proposal={role,action:'hire',employerName:'测试基地',wage:500};
+  const desk={kind:'air',stage:'jobs',at,from};
+  const roles=Object.values(crew).map(({role,label},i)=>({role,label,trained:true,open:true,
+    mayApply:false,wage:[500,101,null,501][i]}));
+  const staff={employerName:proposal.employerName,roles};
+  const board=render(desk,run,at,{staff});
+  assert.ok(board.words.includes(wageText(500))&&board.words.includes(wageText(101)));
+  assert.ok(board.words.includes('未核价'));
+  assert.ok(!board.words.some(s=>s.includes('501币')||s.includes('501 联邦币')));
+  const review=render({...desk,stage:'contract'},run,at,{proposal,staff});
+  assert.ok(review.words.includes(wageText(500)));
+  for(const wage of [41,253,500]){
+    const current={role,wage,local:true,eligible:true,employerName:'签约基地'};
+    const itinerary={kind:'air',stage:'selection',at,from,runId,role};
+    const connection=airConnection(runId,at,true);
+    const options={connection,staff:{...staff,current}};
+    const chosen=render(itinerary,run,at,options);
+    assert.ok(chosen.words.includes(crew[role].label+' · '+wageText(wage)));
+    const gate=render({...itinerary,stage:'express'},run,run.boardOpenMs,options);
+    assert.ok(gate.words.includes(wageText(wage)));
+    if(wage!==500)assert.ok(!gate.words.includes(wageText(500)));
+  }
 });

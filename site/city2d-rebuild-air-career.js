@@ -2,7 +2,8 @@
 // a matched settlement. Completion counts alone are never shown as pay.
 import {ink,ivory,pine,gold,jade,mist,box,type,line,dot,fade,clamp} from './city2d-rebuild-air-art.js';
 
-export const wageText=n=>Number.isSafeInteger(n)&&n>0&&n<=100?n+' 联邦币 / 4 小时':'未核价';
+const hasRate=n=>Number.isSafeInteger(n)&&n>0&&n<=500;
+export const wageText=n=>hasRate(n)?n+' 联邦币 / 4 小时':'未核价';
 export function workedText(ms){
   if(!Number.isSafeInteger(ms)||ms<=0)return '';
   const seconds=Math.floor(ms/1000),hours=Math.floor(seconds/3600),minutes=Math.floor(seconds/60)%60;
@@ -48,7 +49,7 @@ function drawRecord(c,x,y,w,h,last,crew,small){
 function roleState(row,current){
   if(current?.role===row.role&&current.local)return current.eligible?'当前岗位':'待复核';
   if(!row.trained)return '需实操';
-  if(row.wage===null)return '已实操';
+  if(!hasRate(row.wage))return '已实操';
   if(!row.open)return '未招录';
   return row.mayApply?'可应聘':'已通过';
 }
@@ -80,13 +81,14 @@ function listing(c,w,h,{crew,staff}){
     const u=width/cols-gap,v=cardH-gap;
     const x=left+i%cols*width/cols+gap/2,y=top+head+Math.floor(i/cols)*cardH;
     const active=current?.role===role.role&&current.local;
-    const bg=active?'#8bdbbe':role.mayApply?'#f8dda2':'#2b5056';
-    const fg=active||role.mayApply?ink:ivory;
-    const secondary=active||role.mayApply?pine:mist;
+    const available=role.mayApply&&hasRate(role.wage);
+    const bg=active?'#8bdbbe':available?'#f8dda2':'#2b5056';
+    const fg=active||available?ink:ivory;
+    const secondary=active||available?pine:mist;
     box(c,bg,x,y,u,v,7);
     const state=roleState(role,current);
     if(v<30){
-      const rate=role.wage===null?'未核价':role.wage+'币/4时';
+      const rate=hasRate(role.wage)?role.wage+'币/4时':'未核价';
       type(c,role.label+' · '+rate,x+u/2,y+v/2,10,fg,'center',u-5);
       continue;
     }
