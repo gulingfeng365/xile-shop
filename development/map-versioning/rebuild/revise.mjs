@@ -5,7 +5,7 @@ import {constants,copyFileSync,existsSync,lstatSync,mkdirSync,mkdtempSync,readFi
 import {basename,dirname,join,resolve,sep} from 'node:path';
 import {isDeepStrictEqual as same} from 'node:util';
 import {metre,national} from '../../../site/city2d-grid.js';
-import {bayId,expectRevision,mapFormat,requireId,requirePin,verifySpec} from '../../../site/city2d-map-contract.js';
+import {bayId,buildingPrefix,expectRevision,mapFormat,requireId,requirePin,verifySpec} from '../../../site/city2d-map-contract.js';
 import {mapUpdate} from '../../../site/city2d-map-updates.js';
 import {openDistrict,readBlock} from '../../../site/city2d-rebuild-district.js';
 import {housingFloor} from '../../../site/city2d-rebuild-housing.js';
@@ -224,8 +224,15 @@ function directoryIndex(parent,base) {
   const places=new Set(),doors=new Set();
   assert(list.length===296 && index.size===296,'incomplete directory');
   for(const d of list) {
-    for(const id of d.places){assert(!places.has(requireId(id)),'duplicate settlement');places.add(id)}
-    for(const id of d.doors){assert(!doors.has(requireId(id)),'duplicate door');doors.add(id)}
+    for(const id of d.places){
+      const prefix=buildingPrefix(id);
+      assert(!places.has(prefix),'duplicate settlement');
+      places.add(prefix);
+    }
+    for(const id of d.doors){
+      assert(!requireId(id).startsWith('xlb-') && !doors.has(id),'duplicate or reserved door');
+      doors.add(id);
+    }
   }
   const m=parent.manifest;
   assert(places.size===18138 && doors.size===m.sourceSurvey.housing+m.sourceSurvey.services,
@@ -233,7 +240,8 @@ function directoryIndex(parent,base) {
   const source=new Map(base.shards.map(s=>[s.districtId,s]));
   for(const row of m.districts){
     const d=index.get(row.id),admin=source.get(row.id);
-    assert(d && admin && row.adminDigest===admin.digest && admin.payload.cityId===row.city &&
+    assert(d && admin && d.doors.length===row.summary.housing.legacyBuildings+row.summary.services.legacyBuildings &&
+      row.adminDigest===admin.digest && admin.payload.cityId===row.city &&
       admin.payload.stateId===row.state && d.places.length===row.settlements,'district evidence mismatch');
   }
   return {index,source};
@@ -275,6 +283,14 @@ function prepare(parent,edits) {
 // Digest every unchanged file too. Copies are independent files, never links
 // back to live data. An interrupted transaction has no public child directory.
 function verified(root,expected) {
+  // Keep the transaction within the game reader's per-file allocations. A
+  // large batch can otherwise seal successfully and fail on its first load.
+  for(const [name,maxMiB] of [['manifest.json',4],['directory.json',32]]){
+    const stat=lstatSync(join(root,name));
+    assert(stat.isFile() && stat.size<=maxMiB*1024*1024,'snapshot outside map reader limit');
+  }
+  assert(lstatSync(join(root,'pin.json')).isFile() && lstatSync(join(root,'districts')).isDirectory(),
+    'unverified map link');
   const snapshot=readArtifact(root,requirePin(expected));
   const {revision,...content}=snapshot.manifest;
   assert(same(snapshot.pin,{...mapFormat,revision,manifestDigest:expected.manifestDigest}) &&
@@ -282,7 +298,8 @@ function verified(root,expected) {
   snapshot.directory();
   for(const row of snapshot.manifest.districts){
     const path=districtPath(root,row.id);
-    assert(lstatSync(path).isFile(),'unverified district link');
+    const stat=lstatSync(path);
+    assert(stat.isFile() && stat.size<=16*1024*1024,'district outside map reader limit');
     const bytes=readFileSync(path);
     assert(bytes.length===row.bytes && sha(bytes)===row.digest,'changed district bytes');
   }
