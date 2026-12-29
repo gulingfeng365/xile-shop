@@ -11,7 +11,7 @@ import {linkGround} from './net.mjs';
 import {reserveOwners} from '../corridors/rural/conflicts.mjs';
 import {sweptReserve} from './bus-reserve.mjs';
 import {releasedRegionalGroups} from './bus-survey.mjs';
-import {readIntersections,readService,clockBasis} from './bus-tram-build.mjs';
+import {readIntersections,readService,clockBasis,planningArgs,retryList} from './bus-tram-build.mjs';
 import {checkedBusGroup,encodeBusGroup} from './bus-review.mjs';
 import {validateTramDiversion} from './bus-tram-route.mjs';
 import {metre} from '../../../../site/city2d-grid.js';
@@ -63,15 +63,18 @@ export async function approveTramGroup({g,record,source,asset,spec,owners,origin
     changes:record.replacements.map(({turns,...q})=>q),separation,surrounding};
   return {data,result:{...base,...adoption},summary};
 }
-export async function certifyTramDirectory(root,anchor,check,digest,proposals,out,{start=0,end=Infinity,progress}={}){
+export async function certifyTramDirectory(root,anchor,check,digest,proposals,out,{start=0,end=Infinity,progress,retry}={}){
   const folder=resolve(out),read=key=>readFileSync(join(root,key));
   assert.ok(![resolve(root),resolve(proposals)].includes(folder));
-  const list=readIntersections(read,anchor,check,digest);
+  const initial=readIntersections(read,anchor,check,digest);
+  const list=retry?retryList(initial,retry):initial;
+  if(retry)assert.notEqual(folder,resolve(retry.folder));
   assert.ok(Number.isSafeInteger(start)&&start>=0&&end>start&&start<list.length);
   const fixture=await linksFixture(),groundAt=linkGround(fixture);
   assert.deepEqual(fixture.pin,anchor.pin);
   const owners=reserveOwners(),specs=new Map(releasedRegionalGroups().map(s=>[s.key,s]));
   const summary={pin:anchor.pin,source:anchor.digest,report:digest,start,end:Math.min(end,list.length),accepted:[],blocked:[],errors:[]};
+  if(retry)summary.prior=retry.digest;
   for(const d of ['audit','assets'])mkdirSync(join(folder,d),{recursive:true});
   for(let i=start;i<Math.min(end,list.length);i++){
     const ref=list[i],id=ref.key.slice(-9,-5),filename=id+'.json';
@@ -80,6 +83,7 @@ export async function certifyTramDirectory(root,anchor,check,digest,proposals,ou
     try{
       const record=JSON.parse(readFileSync(join(proposals,'audit',filename)));
       assert.ok(record.id===id&&record.source===anchor.digest&&record.report===digest&&record.basis===clockBasis(record));
+      assert.equal(record.prior?.digest,retry?.digest);
       if(record.status==='investigate'){
         summary.blocked.push({id,key:ref.group,reason:record.reason});
         continue;
@@ -100,10 +104,10 @@ export async function certifyTramDirectory(root,anchor,check,digest,proposals,ou
   return summary;
 }
 if(import.meta.main){
-  const [root,pin,file,digest,proposals,out,start='0',end='Infinity',...extra]=process.argv.slice(2);
-  assert.ok(root&&pin&&file&&digest&&proposals&&out&&!extra.length,
-    'bus-tram-certify.mjs ROOT PIN SEPARATION SHA PROPOSALS NEW_ROOT [START END]');
+  const [root,pin,file,digest,proposals,out,...parts]=process.argv.slice(2);
+  assert.ok(root&&pin&&file&&digest&&proposals&&out,
+    'bus-tram-certify.mjs ROOT PIN SEPARATION SHA PROPOSALS NEW_ROOT [--repair-prior DIR PROGRESS_SHA] [START END]');
   const result=await certifyTramDirectory(root,JSON.parse(readFileSync(pin)),readFileSync(file),digest,proposals,out,
-    {start:Number(start),end:Number(end),progress:r=>console.error(JSON.stringify(r))});
+    {...planningArgs(parts),progress:r=>console.error(JSON.stringify(r))});
   console.log(JSON.stringify(result));if(result.errors.length)process.exitCode=1;
 }
