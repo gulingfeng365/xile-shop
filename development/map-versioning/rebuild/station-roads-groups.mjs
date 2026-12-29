@@ -3,6 +3,7 @@
 // solely on the basis of a walk from its primary origin.
 import {openDistrict,readBlock} from '../../../site/city2d-rebuild-district.js';
 import {isRetailStore} from '../../../site/city2d-rebuild-services.js';
+import {buildingPrefix} from '../../../site/city2d-map-contract.js';
 import {metre} from '../../../site/city2d-grid.js';
 
 const assert=(ok,message)=>{if(!ok)throw Error(message)};
@@ -32,6 +33,55 @@ function shopsOf(shard){
   return out;
 }
 
+// The service proof contains one walk/rail/transfer record per dwelling
+// door. Passage records describe a route leg and are not additional homes.
+// Reconcile against the actual parcel ledger, especially rural doors with
+// slot -1 that have no explicit row in shopping.doors.
+function catchments(shard,proof,byPlace){
+  const groups=new Map(proof.map(q=>[q.place,q]));
+  assert(proof.length===groups.size,'duplicate service catchment');
+  for(const place of shard.places){
+    const prefix=buildingPrefix(place.id),homes=new Set(),extension=new Set();
+    for(const r of place.blocks){
+      let serial=r[7];
+      for(const row of [r[5],r[6]])for(const code of row){
+        const old=code<0?shard.legacy[-1-code]:null;
+        const id=old?old[0]:prefix+(serial++).toString(36);
+        if(shard.specs[old?old[1]:code].kind!=='housing')continue;
+        homes.add(id);
+        if(r[8]===1)extension.add(id);
+      }
+    }
+    if(!homes.size)continue;
+    const q=groups.get(place.id),rural=byPlace.get(place.id);
+    assert(q?.district===shard.district&&q.kind===(rural?'rural':'local')&&!q.pending.length,
+      'missing or incomplete service catchment '+place.id);
+    for(const [id] of q.walk)
+      assert(!rural?.line&&homes.delete(id),'unexpected walking assignment '+id);
+    for(const [id,slot] of q.rail)
+      assert(Number.isSafeInteger(slot)&&(rural?slot===-1:slot>=0)&&homes.delete(id),'unexpected rail assignment '+id);
+    for(const [id,shop,lines] of q.transfers){
+      const feeder=shard.metro.access?.find(a=>a.settlement===place.id&&a.mode==='metro');
+      assert(rural?.line&&feeder?.line&&lines.length===2&&lines[0]===feeder.line&&lines[1]===rural.line&&
+        shop===rural.targetDoor&&extension.has(id)&&homes.delete(id),'unknown transfer '+id);
+    }
+    assert(!homes.size,'unreported homes '+place.id);
+    groups.delete(place.id);
+  }
+  assert(!groups.size,'unknown service catchment');
+}
+
+// An extra lift may have its own ID and coordinates, yet meet its parent
+// platform at exactly the same boarding stop. Count track stops only.
+export function distinctPlatforms(line){
+  if(line?.stations?.length!==2)return false;
+  const [a,b]=line.stations;
+  const valid=s=>s?.id&&Number.isSafeInteger(s.trackIndex)&&s.trackIndex>=0&&
+    Array.isArray(s.platform)&&s.platform.length===2&&s.platform.every(Number.isFinite);
+  return !!(valid(a)&&valid(b)&&a.id!==b.id&&a.trackIndex!==b.trackIndex&&
+    key(a.platform,b.platform)>0&&!a.exits?.some(e=>e.id===b.id)&&!b.exits?.some(e=>e.id===a.id));
+}
+
 export function shortBranches(shard,proof){
   const {routes,doors}=shard.shopping;
   const view=openDistrict(shard),lines=new Map(shard.metro.lines.map(s=>[s.id,s]));
@@ -40,13 +90,14 @@ export function shortBranches(shard,proof){
     if(row.kind==='rural')byPlace.set(row.settlement,row);
     if(!row.line||!['local','rural'].includes(row.kind))continue;
     const line=lines.get(row.line);
-    assert(line?.id.startsWith('xlr-')&&line.stations.length===2,'invalid branch');
+    assert(line?.id.startsWith('xlr-')&&distinctPlatforms(line)&&Number.isFinite(line.lengthM)&&line.lengthM>0,'invalid branch');
     if(line.lengthM>=1000)continue;
     assert(!groups.has(row.line),'duplicate short service');
     groups.set(row.line,{row,line,ids:[],venues:new Set([row.targetDoor])});
   }
+  assert(assigned.size===doors.length,'duplicate shopping assignment');
+  catchments(shard,proof,byPlace);
   for(const group of proof){
-    assert(group.district===shard.district&&!group.pending.length,'incomplete prior shopping catchment');
     for(const [,,ids] of group.transfers)for(const id of ids)exempt.add(id);
     for(const [home,slot] of group.rail){
       const service=slot<0?byPlace.get(group.place)?.line:routes[slot]?.[0];

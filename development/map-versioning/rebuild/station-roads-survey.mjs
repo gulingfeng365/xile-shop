@@ -1,7 +1,7 @@
-// CITY_NATIONAL=1 node station-roads-survey.mjs <door-proofs> <new-report.json> [road budget per branch]
+// CITY_NATIONAL=1 node station-roads-survey.mjs <door-proofs> <new-report.json> [maxRoads] [parent-directory parent-pin.json]
 // Read only the pinned map and door proof. Assess each branch against the
 // same baseline so that rejecting one proposal cannot invalidate another.
-import {readFileSync,writeFileSync,renameSync} from 'node:fs';
+import {readFileSync,writeFileSync} from 'node:fs';
 import {join,resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {readArtifact,encode} from './artifact.mjs';
@@ -16,17 +16,17 @@ import {national} from '../../../site/city2d-grid.js';
 const read=path=>JSON.parse(readFileSync(path));
 const world=path=>read(new URL('../../../design/world/'+path,import.meta.url));
 const root=fileURLToPath(new URL('./candidate',import.meta.url));
-export function surveyInput(){
+export function surveyInput({parent=root,pin=new URL('./review/evidence/pin.json',import.meta.url)}={}){
   if(!national)throw Error('CITY_NATIONAL=1 required');
-  const artifact=readArtifact(root,read(new URL('./review/evidence/pin.json',import.meta.url)));
+  const artifact=readArtifact(parent,read(pin));
   const original=retainedWorld(artifact),constraints=siteConstraints(world('hydrology.json'),world('transport-network.json'));
   const boundaries=new Map(world('administrative-boundaries.geojson').features.map(f=>[f.properties.id,f.geometry]));
   return {artifact,original,constraints,boundaries};
 }
 
-export function survey(doors,progress=()=>{},maxRoads=6){
+export function survey(doors,progress=()=>{},maxRoads=6,source){
   if(!Number.isInteger(maxRoads)||maxRoads<0||maxRoads>12)throw Error('invalid construction budget');
-  const {artifact,original,constraints,boundaries}=surveyInput();
+  const {artifact,original,constraints,boundaries}=surveyInput(source);
   const summary={maxRoads,districts:0,branches:0,eligible:0,accepted:0,buildings:0,originalShops:0,
     roads:0,bridges:0,lengthM:0,reused:0,omitted:{}};
   const report={revision:artifact.pin.revision,districts:{},summary,omitted:[],shared:[]};
@@ -69,13 +69,12 @@ export function survey(doors,progress=()=>{},maxRoads=6){
   return report;
 }
 if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
-  const [doors,output,budget='6']=process.argv.slice(2);
+  const [doors,output,budget='6',parent,pin]=process.argv.slice(2);
   if(!output||!doors)throw Error('expected door proof directory and new output path');
-  const partial=output+'.partial.json';
+  if(!!parent!==!!pin)throw Error('expected both parent directory and external pin');
   const report=survey(doors,({summary},id)=>{
     if(summary.districts%10===0)console.error(id,JSON.stringify(summary));
-  },Number(budget));
-  writeFileSync(partial,encode(report),{flag:'wx',mode:0o600});
-  renameSync(partial,output);
+  },Number(budget),{parent,pin});
+  writeFileSync(output,encode(report),{flag:'wx',mode:0o600});
   console.log(JSON.stringify(report.summary));
 }
