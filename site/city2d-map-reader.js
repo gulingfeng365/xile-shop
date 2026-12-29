@@ -158,6 +158,7 @@ export async function createNationalMap(options) {
     if(changing)throw Error('map update already pending');
     expectRevision(active.pin,expected);
     changing=true;
+    let stage;
     try{
       const fresh=await readSnapshot({...policy,pin:next.pin,read:next.read??policy.read},active);
       const add=fresh.manifest.amendment,undo=active.manifest.amendment;
@@ -177,9 +178,19 @@ export async function createNationalMap(options) {
       // making the new pointer visible to the first subscriber.
       for(const row of dirty)await fresh.district(row.id);
       expectRevision(active.pin,expected);
+      // Optional server-only staging happens before the synchronous swap.
+      // Refusal or a failed read cannot discard an in-progress journey.
+      if(policy.stageMapChange){
+        stage=await policy.stageMapChange({previous:active,current:fresh,event});
+        expectRevision(active.pin,expected);
+        if(typeof stage?.commit!=='function'||typeof stage?.cancel!=='function')
+          throw Error('invalid map owner transaction');
+        stage.commit();
+        stage=null;
+      }
       active=fresh;
       return updates.apply(active.pin,recorded,expected);
-    }finally{changing=false}
+    }finally{changing=false;stage?.cancel?.()}
   }
   return Object.freeze({
     pin:updates.pin,subscribe:updates.subscribe,replace,view:()=>active,
