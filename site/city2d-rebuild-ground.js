@@ -1,7 +1,7 @@
 // Connections to unchanged streets are tested against the pre-existing
 // junctions, crosswalks, bridge decks, walls and verge objects. A missing
 // district or a failed terrain sample never authorizes travel.
-import {streetRow,streetTop,streetInset,blockKey} from './city2d-grid.js';
+import {streetRow,streetTop,streetInset,blockKey,across,deep} from './city2d-grid.js';
 import {streetX,streetY} from './city2d-rebuild-block.js';
 import {terrainClear} from './city2d-rebuild-physics.js';
 import {streetId,createStreetNetwork} from './city2d-rebuild-streets.js';
@@ -19,14 +19,60 @@ export function streetGround(view,original=null) {
   for(const [i,j,axis] of view.metro?.links??[]){
     ties.add(blockKey(i,j));ties.add(blockKey(i+1-axis,j+axis));
   }
-  const cache=new Map();
+  const cache=new Map(),coverage=new Map();
+  let profiles=new WeakMap();
+  function cover(i,j){
+    if(i<0||j<0||i>=across||j>=deep)return {changed:false};
+    const key=blockKey(i,j);
+    if(coverage.has(key))return coverage.get(key);
+    const bounds=[i*840,streetTop(j),840,560+streetInset(j)],blocks=view.around(bounds);
+    const changed=blocks.length>0||ties.has(key)||local.junctions.has(key);
+    const result={bounds,blocks,changed};
+    if(coverage.size>=512)coverage.delete(coverage.keys().next().value);
+    coverage.set(key,result);
+    return result;
+  }
+  // The original four-lane tile's hidden roadLink closure reads its old
+  // procedural neighbour. A measured neighbour is two lanes, even when
+  // that retired procedural neighbour used to have four. Taper on the
+  // retained existing pavement, using the original merge lengths.
+  function nativeRoadTile(tile,i,j){
+    if(!tile?.fourLane||typeof tile.streetSection!=='function'||typeof tile.roadLink!=='function')return tile;
+    const cached=profiles.get(tile);
+    if(cached)return cached;
+    const replacement=(axis,d)=>cover(i+(axis?0:d),j+(axis?d:0)).changed;
+    if(![replacement(0,-1),replacement(0,1),replacement(1,-1),replacement(1,1)].some(Boolean)){
+      profiles.set(tile,tile);return tile;
+    }
+    const descriptors=Object.getOwnPropertyDescriptors(tile);
+    delete descriptors.roadLink;delete descriptors.streetSection;
+    const result=Object.create(Object.getPrototypeOf(tile),descriptors);
+    const links=new Map();
+    Object.defineProperties(result,{
+      roadLink:{value(direction){
+        const axis=Math.abs(direction)===across?1:0,d=Math.sign(direction);
+        if(!replacement(axis,d))return tile.roadLink(direction);
+        if(links.has(direction))return links.get(direction);
+        const link={x:(i+(axis?0:d))*840,y:streetTop(j+(axis?d:0)),dy:streetInset(j+(axis?d:0)),
+          wide:false,fourLane:false,rebuild:true};
+        links.set(direction,link);return link;
+      }},
+      streetSection:{value(axis,pos){
+        const size=axis?560+tile.dy:840,sign=pos<size/2?-1:1;
+        if(!replacement(axis,sign))return tile.streetSection(axis,pos);
+        const span=axis?210:235,distance=sign<0?pos:size-pos;
+        const f=Math.max(0,Math.min(1,distance/span)),mix=f*f*(3-2*f);
+        return {half:72*(1+mix),mix,slope:-sign*6*f*(1-f)/span};
+      }}
+    });
+    profiles.set(tile,result);profiles.set(result,result);
+    return result;
+  }
   function lookup(i,j){
     const key=blockKey(i,j);
     if(cache.has(key))return cache.get(key);
-    const x=i*840,y=streetTop(j),h=560+streetInset(j),bounds=[x,y,840,h];
-    const blocks=view.around(bounds);
-    const changed=blocks.length>0||ties.has(key)||local.junctions.has(key);
-    let tile=!changed&&original?original.at(x+420,streetY(j)):null;
+    const {bounds,blocks,changed}=cover(i,j),[x,y]=bounds;
+    let tile=!changed&&original?nativeRoadTile(original.at(x+420,streetY(j)),i,j):null;
     const shaft=tile&&airfieldShaft(i,j);
     if(shaft&&tile.key===shaft.key){
       const [left,top,width,height]=shaft.rect;
@@ -196,7 +242,7 @@ export function streetGround(view,original=null) {
     const extra=road&&local.roads.get(road.id);
     return extra?{...road,...extra}:road;
   }
-  return Object.freeze({...network,lookup,external,segment,bridgeDeck:local.over,passages:view.passages??[],
-    invalidate(){cache.clear();network.invalidate()}
+  return Object.freeze({...network,lookup,nativeRoadTile,external,segment,bridgeDeck:local.over,passages:view.passages??[],
+    invalidate(){cache.clear();coverage.clear();profiles=new WeakMap();network.invalidate()}
   });
 }
