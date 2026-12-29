@@ -57,7 +57,7 @@ test('nearby homes on separate footways cannot share a cluster through the gap',
   for(const i of [1,2,3,8,9,10,11])p.blocks.push([i,30,1,1,0,[i===11?1:0],[],p.blocks.length+1]);
   const size={frontage:288,depth:192};
   const district={district:'d',places:[p],specs:[{...size,kind:'housing',units:1},
-    {...size,kind:'service',use:'retail'}],legacy:[]};
+    {...size,kind:'service',type:'shop',use:'retail'}],legacy:[]};
   const {view,places}=districtIndex(district),ground=streetGround(view),lots=places[0].doors;
   const shop=lots.at(-1),homes=lots.slice(0,-1).map(d=>({...d,witness:shop.id,upperM:900}));
   const groups=groupLocal(ground,()=>null,homes,[shop]);

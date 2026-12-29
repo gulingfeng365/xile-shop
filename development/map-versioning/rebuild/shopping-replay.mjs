@@ -20,19 +20,20 @@ export function replayShopping(root,mode='routes',prior=null){
   assert.ok(mode==='routes'||mode==='all');
   const artifact=readArtifact(root),{pin}=artifact,world=itineraryWorld(artifact);
   const totals=artifact.manifest.summary.streets;
-  const stats={assignments:0,routes:0,replayedHomes:0,existing:0,added:0,directions:0,passages:0,maxAccessM:0,maxWaitMs:0};
+  const stats={assignments:0,routes:0,replayedHomes:0,existing:0,added:0,corrected:0,directions:0,passages:0,maxAccessM:0,maxWaitMs:0};
   const clock=()=>({protocol:railMotionProtocol,motionMs:17982110634,paused:false});
   for(const ref of artifact.manifest.districts){
     const shard=artifact.district(ref.id),{doors,routes}=shard.shopping;
     const members=Map.groupBy(doors,([,slot])=>slot);
     const earlier=before?.district(ref.id).shopping;
     const previous=new Map(earlier?.doors);
-    const newDoors=new Set();
+    const newDoors=new Set(),corrected=new Set();
     for(const [id,k] of doors){
       if(previous.has(id)){
         const old=earlier.routes[previous.get(id)];
         const expected=[...old.slice(0,3),surveyStoreId(ref.id,old[3])];
         assert.deepEqual(routes[k],expected,'reassigned shopping directions '+id);
+        if(old[3]!==expected[3])corrected.add(id);
         previous.delete(id);
       }else if(before)newDoors.add(id);
     }
@@ -52,7 +53,7 @@ export function replayShopping(root,mode='routes',prior=null){
       const reused=!line.id.startsWith('xlr-');
       const bound=h=>Math.hypot(h.point[0]-gate.point[0],h.point[1]-gate.point[1]);
       const longest=homes.reduce((a,b)=>bound(a)>=bound(b)?a:b);
-      const selected=mode==='all'||reused?homes:homes.filter(h=>h===longest||newDoors.has(h.id));
+      const selected=mode==='all'||reused?homes:homes.filter(h=>h===longest||newDoors.has(h.id)||corrected.has(h.id));
       stats.assignments+=homes.length;stats.routes++;
       for(const home of selected){
         assert.equal(home.spec.kind,'housing');
@@ -70,9 +71,11 @@ export function replayShopping(root,mode='routes',prior=null){
         }
         if(reused)stats.existing++;
         if(newDoors.has(home.id))stats.added++;
+        if(corrected.delete(home.id))stats.corrected++;
         stats.replayedHomes++;
       }
     }
+    assert.equal(corrected.size,0,'unverified replacement destination');
   }
   assert.equal(stats.assignments,totals.shoppingDoors);
   assert.equal(stats.routes,totals.shoppingRoutes);

@@ -21,7 +21,9 @@ const count=()=>({places:0,homes:0,units:0,walk:0,rail:0,transfer:0,passage:0,re
 
 export const emptyReach=()=>({rural:count(),over:count(),unresolved:count()});
 
-export function finalDistrict(shard,cases,pin,water,world,stats){
+export const emptyExposure=()=>({excludedDoors:0,homes:0,assigned:0,rural:0,walk:0,maxWalkM:0});
+
+export function finalDistrict(shard,cases,pin,water,world,stats,exposure=emptyExposure()){
   const {places,view}=districtIndex(shard,water);
   view.passages=shard.passages??[];
   const groups=serviceCohorts(places,cases);
@@ -41,6 +43,7 @@ export function finalDistrict(shard,cases,pin,water,world,stats){
   function approach(homes,goals){
     let pending=homes;
     const verified=new Map();
+    if(!homes.length||!goals.length)return verified;
     if(goals[0]?.old){
       assert.equal(goals.length,1);
       for(const [id,[,,,,goal,m]] of verifyPlatforms(native(),water,pending,goals))
@@ -71,6 +74,29 @@ export function finalDistrict(shard,cases,pin,water,world,stats){
       }
     }
     return verified;
+  }
+  // The previous inventory identified retail by zoning. Recheck every
+  // dwelling close enough to have relied on a misclassified entrance,
+  // including dwellings absent from the original exception list. The
+  // radius only selects candidates. Every positive result needs a walk.
+  const excluded=[...lots.values()].filter(d=>d.retailZone&&!d.retail);
+  if(excluded.length){
+    exposure.excludedDoors+=excluded.length;
+    const direct=[];
+    for(const p of places)for(const h of p.doors){
+      if(!h.home||!excluded.some(d=>Math.hypot(d.point[0]-h.point[0],d.point[1]-h.point[1])<=cap*metre))continue;
+      exposure.homes++;
+      if(assigned.has(h.id))exposure.assigned++;
+      else if(regions.has(p.id))exposure.rural++;
+      else direct.push(h);
+    }
+    const rechecked=approach(direct,shops);
+    for(const h of direct){
+      const result=rechecked.get(h.id);
+      assert.ok(result&&lots.get(result.goal)?.retail&&result.m<=cap,'no real store near reclassified venue '+h.id);
+      exposure.walk++;
+      exposure.maxWalkM=Math.max(exposure.maxWalkM,round(result.m));
+    }
   }
   for(const {kind,place,homes} of groups){
     const row={district:shard.district,kind,place,walk:[],rail:[],transfers:[],passages:[],pending:[]};
@@ -149,10 +175,10 @@ export function auditFinalServices(root,thresholds,output){
   assert.ok(national&&metre===24);
   const artifact=readArtifact(root),{pin}=artifact,world=retainedWorld(artifact),water=hydrography();
   const rows=readFileSync(thresholds,'utf8').trim().split('\n').map(s=>JSON.parse(s));
-  const cases=Map.groupBy(rows,r=>r.district),stats=emptyReach();
+  const cases=Map.groupBy(rows,r=>r.district),stats=emptyReach(),exposure=emptyExposure();
   if(output)writeFileSync(output,JSON.stringify({pin,cap,scope:'advertised-routes'})+'\n',{flag:'wx',mode:0o600});
   for(const {id} of artifact.manifest.districts){
-    const checked=finalDistrict(artifact.district(id),cases.get(id)??[],pin,water,world,stats);
+    const checked=finalDistrict(artifact.district(id),cases.get(id)??[],pin,water,world,stats,exposure);
     cases.delete(id);
     if(output)for(const row of checked)appendFileSync(output,JSON.stringify(row)+'\n');
   }
@@ -162,9 +188,10 @@ export function auditFinalServices(root,thresholds,output){
     assert.equal(stats[kind].homes,rows.reduce((n,r)=>n+(r.retail?.[kind]?.length??0),0));
   for(const s of Object.values(stats))assert.equal(s.walk+s.rail+s.pending,s.homes);
   readArtifact(root,pin);
-  if(output)appendFileSync(output,JSON.stringify({stats})+'\n');
+  assert.equal(exposure.homes,exposure.assigned+exposure.rural+exposure.walk);
+  if(output)appendFileSync(output,JSON.stringify({stats,exposure})+'\n');
   assert.equal(Object.values(stats).reduce((n,s)=>n+s.pending,0),0,'remaining unverified shopping doors');
-  return {pin,cap,stats};
+  return {pin,cap,stats,exposure};
 }
 
 if(import.meta.main)console.log(JSON.stringify(auditFinalServices(...process.argv.slice(2)),null,2));

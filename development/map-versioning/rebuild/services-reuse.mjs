@@ -3,6 +3,7 @@
 // option must accept both directions and the actual doors at the chosen tick.
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {isRetailStore} from '../../../site/city2d-rebuild-services.js';
 import {readArtifact} from './artifact.mjs';
 import {replay} from './itinerary-audit.mjs';
 import {retainedWorld,surveyTiles} from './settlement-audit.mjs';
@@ -27,7 +28,7 @@ export function auditReusedServices(root,coverage){
     const metro=createRebuildMetro({pin,lines,clock});
     for(const row of items)for(const option of [...row.direct,...row.rail]){
       const home=view.locate(option.id),store=view.locate(option.goal);
-      assert.ok(home.spec.kind==='housing'&&home.spec.units===option.units&&store.spec.use==='retail');
+      assert.ok(home.spec.kind==='housing'&&home.spec.units===option.units&&isRetailStore(store.spec));
       assert.equal(home.settlementId,row.place);
       for(const [from,to] of [[home,store],[store,home]]){
         const plan=planItinerary({pin,from,to,ground,metro,lines:option.line?[option.line]:[],requireMetro:!!option.line});

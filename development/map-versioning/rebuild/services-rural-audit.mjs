@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import {readFileSync,writeFileSync} from 'node:fs';
 import {readArtifact} from './artifact.mjs';
 import {national,metre,pixelsPerKm,streetTop} from '../../../site/city2d-grid.js';
+import {isRetailStore} from '../../../site/city2d-rebuild-services.js';
 import {readBlock} from '../../../site/city2d-rebuild-district.js';
 import {routeMetres} from '../../../site/city2d-map-contract.js';
 import {streetRect,streetY} from '../../../site/city2d-rebuild-block.js';
@@ -28,7 +29,7 @@ const shops=new Set(['shop','supermarket','multi-tenant-shopping-centre',
   'produce-market-agricultural-service','food-retail-production']);
 const schools=new Set(['school','primary-school','lower-secondary-school','upper-secondary-school']);
 const clinics=new Set(['clinic','hospital-outpatient-and-ward']);
-const retail=q=>q.use==='retail';
+const retail=isRetailStore;
 const daily=q=>shops.has(q.type);
 const clinic=q=>clinics.has(q.type);
 const school=q=>schools.has(q.type);
@@ -103,7 +104,7 @@ export function ruralInventory(artifact){
           const d=sq(foot,point);
           if(!block.extension&&d<best){central={id:door,point:foot};best=d}
           if(kind==='service'){
-            const q={id:door,point:foot,settlement:p.id,district:id,type,use};
+            const q={id:door,point:foot,settlement:p.id,district:id,kind,type,use};
             venues.push(q);service.push(q);
           }
         }

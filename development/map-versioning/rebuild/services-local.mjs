@@ -85,9 +85,9 @@ export function localRequests(root,cases,coverage,output,members){
       const homes=[];
       for(const [key,x,y,n,witness,upperM] of retail.over){
         const door=lots.get(key);
-        assert.ok(door?.home&&door.point[0]===x&&door.point[1]===y&&door.units===n&&lots.get(witness)?.retail&&upperM>=800);
+        assert.ok(door?.home&&door.point[0]===x&&door.point[1]===y&&door.units===n&&lots.get(witness)?.retailZone&&upperM>=800);
         if(used.delete(key)){skipped++;continue}
-        homes.push({...door,witness,upperM});units+=n;
+        homes.push({...door,witness:lots.get(witness).retail?witness:null,upperM});units+=n;
       }
       assert.equal(used.size,0);
       for(const {sourceDoor,goals,maxWalkM,members} of groupLocal(ground,water,homes,shops)){

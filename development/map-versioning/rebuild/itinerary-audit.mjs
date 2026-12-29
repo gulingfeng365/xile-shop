@@ -3,6 +3,7 @@
 // no actor record, route preference or live transport transaction.
 import assert from 'node:assert/strict';
 import {closeSync,openSync,writeFileSync} from 'node:fs';
+import {isRetailStore} from '../../../site/city2d-rebuild-services.js';
 import {readArtifact} from './artifact.mjs';
 import {createMetroHost} from './metro-host.mjs';
 import {openDistrict,readBlock} from '../../../site/city2d-rebuild-district.js';
@@ -158,7 +159,7 @@ export function auditItineraries(root,output,policy='automatic') {
         assert.equal(to?.settlementId,row.destination);
         if(row.kind!=='gap'){
           assert.equal(from.spec.kind,'housing');
-          assert.equal(to.spec.use,'retail');
+          assert.ok(isRetailStore(to.spec));
         }
         if(row.line!==null)assert.ok(reserved,'unresolved regional train '+row.line);
         regional.pairs++;regional[row.kind]++;

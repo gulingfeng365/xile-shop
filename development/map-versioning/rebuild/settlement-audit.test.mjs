@@ -16,7 +16,7 @@ function sample(codes){
   const size={frontage:288,depth:192,levels:1};
   const shard={district:'YD-TEST-01-D01',places:[place],legacy:[],specs:[
     {...size,kind:'housing',type:'detached',units:1},
-    {...size,kind:'service',type:'store',use:'retail'},
+    {...size,kind:'service',type:'shop',use:'retail'},
     {...size,kind:'service',type:'hospital',use:'healthcare'},
     {...size,kind:'service',type:'terminal',use:'transport'}
   ]};
