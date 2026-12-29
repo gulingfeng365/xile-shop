@@ -1,0 +1,148 @@
+{
+  "scope": "source only; no actual QA account access, no production writes; no identity digest in assets",
+  "sourceBase": "f3abc6ee01482bfaae5734c498dafa0bca7a9761",
+  "composer": {
+    "source": "d030eecd-a003-4741-8615-51f6ce854a15",
+    "modules": 62,
+    "assets": 271,
+    "bindings": 85,
+    "assetNames": [
+      "/city2d-formal-encounter.js",
+      "/city2d.js",
+      "/open-world.html"
+    ],
+    "rawBefore": [
+      "6ad6e1ab15bfffd2771939492860c1d96d802ec040a95794eb1cf5db85bcfdbc",
+      "987e1840f9d2c859e9a861f4d2890796d078a1a65e07c036fc646c8b643296ce",
+      "055903b44fb704021deaefdc823e97236f40cc30f6775355f820a41a82727f4d"
+    ],
+    "rawAfter": [
+      "e921560b862eeb22c7267ee96c0cac4554a5cd35a79bc043a0988b4c408c7ce1",
+      "563b59d7a9e989fb2cc585002b2be077a7b3e8b18b536231842d761c7b59592d",
+      "3c99eafd33669534c22cbf036723466f119eb74a6ce33c676995189cd2d65755"
+    ],
+    "gzipBefore": [
+      "d09f856555339b7e0323c864d82597bc973b50451a64d07411b20e91a30f68d0",
+      "1613ad80eb057cb0abf8aff396c596e08b68682cad68fbee34c1c466e1a65fa4",
+      "d41e9e5e4a54c87046b560adb3492edc3c09fd5cc721e88ee859142f8c3220db"
+    ],
+    "gzipAfter": [
+      "f6da565a274be767e4616aaf3e785db291e0d27b75680110d956caeea4ffb894",
+      "428ff3c1191a1917a5699414891ca7d869d4c6ed563e8fd775bbaa5ffd422b60",
+      "cdbc43748e467bffd08288677f0eede8155de6a035c4f272dbc4c9b684b624c0"
+    ],
+    "mainAfter": "3544d0f03cf2b0ac4893cd3374ddc04e44084584cced3dcd25bb2fac9155a4db",
+    "exactInverse": true,
+    "otherModulesUnchanged": true,
+    "noBindingChanges": true,
+    "noRoleIdentityInStaticAssets": true
+  },
+  "tests": {
+    "pass": 24,
+    "tests": [
+      {
+        "name": "exact candidate and baseline SHA, no role identity digest or persistent storage added",
+        "ok": true
+      },
+      {
+        "name": "unqualified initial 401 identical anonymous generic and no target leakage",
+        "ok": true
+      },
+      {
+        "name": "unqualified initial 403 identical anonymous generic and no target leakage",
+        "ok": true
+      },
+      {
+        "name": "unqualified initial 404 identical anonymous generic and no target leakage",
+        "ok": true
+      },
+      {
+        "name": "unqualified initial 409 identical anonymous generic and no target leakage",
+        "ok": true
+      },
+      {
+        "name": "unqualified initial 503 identical anonymous generic and no target leakage",
+        "ok": true
+      },
+      {
+        "name": "unqualified initial network identical anonymous generic and no target leakage",
+        "ok": true
+      },
+      {
+        "name": "one explicit retry actual GET only; repeat direct click and auto refresh suppressed",
+        "ok": true
+      },
+      {
+        "name": "old automatic transient bounded once, then one independent manual GET",
+        "ok": true
+      },
+      {
+        "name": "server qualified 409-approved displays only coarse own code, no write enabled",
+        "ok": true
+      },
+      {
+        "name": "server qualified 503-approved displays only coarse own code, no write enabled",
+        "ok": true
+      },
+      {
+        "name": "server qualified 503-runtime displays only coarse own code, no write enabled",
+        "ok": true
+      },
+      {
+        "name": "same prior qualified scope 401 coarse category no target evidence",
+        "ok": true
+      },
+      {
+        "name": "same prior qualified scope 403 coarse category no target evidence",
+        "ok": true
+      },
+      {
+        "name": "same prior qualified scope 404 coarse category no target evidence",
+        "ok": true
+      },
+      {
+        "name": "same prior qualified scope network coarse category no target evidence",
+        "ok": true
+      },
+      {
+        "name": "fresh successful ordinary GET is existing sole owner authorization, clears diagnostic",
+        "ok": true
+      },
+      {
+        "name": "scope change discards old manual response even if 200",
+        "ok": true
+      },
+      {
+        "name": "new scope cannot inherit previous qualified code",
+        "ok": true
+      },
+      {
+        "name": "missing current official identity hides both generic and explicit retry",
+        "ok": true
+      },
+      {
+        "name": "session evidence lost or hidden document immediately hides retry",
+        "ok": true
+      },
+      {
+        "name": "non QA2 origin never shows diagnostic or retry",
+        "ok": true
+      },
+      {
+        "name": "actual city callback verified signed-in own read-only snapshot only (synthetic fixtures)",
+        "ok": true
+      },
+      {
+        "name": "existing #1610 POST-close/read-only diagnostics regression preserved (synthetic request stub)",
+        "ok": true
+      }
+    ],
+    "source": "6ad6e1ab15bfffd2771939492860c1d96d802ec040a95794eb1cf5db85bcfdbc",
+    "candidate": "e921560b862eeb22c7267ee96c0cac4554a5cd35a79bc043a0988b4c408c7ce1",
+    "productionWrites": 0,
+    "officialBrowser": false,
+    "syntheticDomAndFetch": true
+  },
+  "native": "Node v24.24.0 actual composed UI source + synthetic DOM/fetch fixture; existing #1610 close/refresh regression reused",
+  "testLimit": "No browser rendering or official actual button acceptance; ordinary authoritative GET can still fail and anonymous first-failure only shows generic text."
+}
