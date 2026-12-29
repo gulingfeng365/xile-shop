@@ -14,7 +14,7 @@ export function pocketFootRoute(lookup,marker){
  return marker.mode==='步行'||!!marker.station&&['公交','地铁'].includes(marker.mode);
 }
 export const walkingOverlaySuspends=(lookup,hidden,allowHidden=false,allowPocketFoot=false)=>
- (!!hidden&&allowHidden!==true)||(!allowPocketFoot&&!!lookup('armory')?.open)||
+ (!!hidden&&allowHidden!==true)||(!allowPocketFoot&&pocketModalOpen(lookup))||
  walkingOverlayIds.some(id=>lookup(id)?.open);
 
 // This controller may request ordinary walking, but cannot move a character,
