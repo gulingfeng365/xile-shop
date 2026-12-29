@@ -2,6 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {mapFormat,newBuildingId} from '../../../site/city2d-map-contract.js';
+import {createStreetNetwork} from '../../../site/city2d-rebuild-streets.js';
 import {openDistrict} from '../../../site/city2d-rebuild-district.js';
 import {metroLine} from './metro-plan.mjs';
 import {stationSpanM,surveyStationReuse} from './station-reuse.mjs';
@@ -48,6 +49,7 @@ test('an existing line works in reverse for every local home, including the actu
   const snapshot=structuredClone(shard);
   assert.ok(stationSpanM(short)<1000&&stationSpanM(long)>1000);
   const {rows}=run({runHost:true});
+  assert.deepEqual(run({cache:false}).rows,rows);
   assert.equal(rows.length,1);
   const [r]=rows,[q]=r.options;
   assert.equal(r.homes,2);assert.equal(r.units,2);assert.equal(r.reason,null);
@@ -95,4 +97,19 @@ test('one inaccessible door, uncovered water, or an over-budget lift prevents a 
   shard.shopping.doors.pop();proof[0].rail.pop();
   long.stations[0].depthM=798;
   assert.equal(run().rows[0].options.length,0);
+});
+
+test('cached and ordinary crossing searches agree and invalidation drops the offline snapshot',()=>{
+  const {shard,ids}=fixture(),view=openDistrict(shard);
+  let open=true;
+  const network=n=>createStreetNetwork({...view,groundClear:()=>open,neighbourCacheSize:n});
+  const fresh=network(0),memo=network(256);
+  const home=view.locate(ids[5]).point,shop=view.locate(ids[26]).point;
+  const node=fresh.anchors(home)[0].node;
+  assert.deepEqual(memo.walk(home,shop),fresh.walk(home,shop));
+  assert.ok([...memo.neighbours(node)].length>0);
+  open=false;
+  assert.equal([...fresh.neighbours(node)].length,0);
+  memo.invalidate();
+  assert.equal([...memo.neighbours(node)].length,0);
 });

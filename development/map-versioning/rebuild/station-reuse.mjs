@@ -98,17 +98,28 @@ function roster(shard,view,proof){
 // Match the browser surface, with the national hydrography veto also
 // applied on districts without a newly built bridge. Cache *directed*
 // routes. A successful walk in one direction never proves the other.
-function checkedGround(view,world,water){
-  const streets=streetGround(view,surveyTiles(world)),paths=new Map();
-  function clear(a,b){
-    if(!streets.clear(a,b))return false;
+export function checkedGround(view,world,water,cache=true){
+  const streets=streetGround({...view,neighbourCacheSize:cache?32768:0},surveyTiles(world));
+  const paths=new Map(),segments=new Map();
+  function valid(a,b,radius){
+    if(!streets.clear(a,b,radius))return false;
     if(!water(a,b))return true;
     const i=Math.floor((a[0]+b[0])/1680),j=streetRow((a[1]+b[1])/2);
     if(streets.bridgeDeck(i,j,a,b))return true;
     const {tile}=streets.lookup(i,j);
     return !!(tile?.avenue?.bridge||tile?.network?.bridge);
   }
-  function walk(a,b,opts){
+  function clear(a,b=a,radius=8){
+    if(!cache)return valid(a,b,radius);
+    const key=a.join(',')+'/'+b.join(',')+'/'+radius;
+    if(!segments.has(key)){
+      if(segments.size>=65536)segments.clear();
+      segments.set(key,valid(a,b,radius));
+    }
+    return segments.get(key);
+  }
+  function walk(a,b,opts={}){
+    if(!cache)return streets.walk(a,b,opts);
     const key=a.join(',')+'/'+b.join(',')+'/'+opts.limit;
     if(!paths.has(key)){
       if(paths.size>=2048)paths.delete(paths.keys().next().value);
@@ -116,10 +127,10 @@ function checkedGround(view,world,water){
     }
     return paths.get(key);
   }
-  return {...streets,clear,walk};
+  return {...streets,clear,walk,invalidate(){paths.clear();segments.clear();streets.invalidate()}};
 }
 
-function pairCost(args,line,entry,exit,home,shop){
+export function pairCost(args,line,entry,exit,home,shop){
   const {pin,metro,ground,runHost}=args,record=[];
   for(const [from,to,entryId,exitId,back] of [[home,shop,entry.id,exit.id,false],[shop,home,exit.id,entry.id,true]]){
     const plan=planItinerary({pin,metro,ground,from,to,lines:[line],lineId:line.id,entryId,exitId,
@@ -141,7 +152,8 @@ function pairCost(args,line,entry,exit,home,shop){
   return record;
 }
 
-function comparison(before,after){
+export function comparison(before,after){
+  assert.ok(before.length&&before.length===after.length,'unmatched journey costs');
   const rows=after.map((q,i)=>({q,old:before[i]})),out={};
   for(const [field,code] of [['walkM','Walk'],['timeMs','Time'],['expectedMs','Expected']]){
     const unit=field==='walkM'?'M':'Ms',fmt=unit==='M'?round:Math.round;
@@ -176,7 +188,7 @@ const toSet=ids=>{
 // plan. A caller must lock the selected dependency before retirement.
 // This never edits a branch, entrance, hint, door or save.
 export function surveyStationReuse(shard,{pin,world,water,proof,closed,retained,
-  motionMs=17982110634,runHost=false,individually=false,sameTypeOnly=true}={}){
+  motionMs=17982110634,runHost=false,individually=false,sameTypeOnly=true,cache=true}={}){
   requirePin(pin);
   assert.ok(national&&metre===24&&Number.isSafeInteger(motionMs)&&motionMs>=0);
   const {district}=shard,regional=shoppingLines(shard);
@@ -200,7 +212,7 @@ export function surveyStationReuse(shard,{pin,world,water,proof,closed,retained,
   function evaluator(){
     if(analysis)return analysis;
     world??=retainedWorld({directory:()=>[{doors:shard.legacy.map(d=>d[0])}]});
-    const ground=checkedGround(view,world,water??hydrography());
+    const ground=checkedGround(view,world,water??hydrography(),cache);
     const metro=createRebuildMetro({pin,clock,lines:[...new Set([...proposed,...active].map(q=>q.line))]});
     return analysis={ground,metro,pin,runHost};
   }

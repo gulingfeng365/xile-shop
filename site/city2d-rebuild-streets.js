@@ -127,10 +127,23 @@ function arc(a,b,center) {
 // neighbourhood. external accepts only a verified, physically connected
 // outside road. It must not return true for an unloaded neighbouring shard.
 export function createStreetNetwork({at,around,external=()=>false,rules=()=>[],
-  groundClear=()=>true,turnAllowed=()=>true,cornerPoint,walkEdge,footways,cacheSize=4096}={}) {
+  groundClear=()=>true,turnAllowed=()=>true,cornerPoint,walkEdge,footways,cacheSize=4096,
+  neighbourCacheSize=0}={}) {
   if(typeof at!=='function'||typeof around!=='function'||!Number.isSafeInteger(cacheSize)||cacheSize<1)
     throw Error('missing street geometry');
+  if(!Number.isSafeInteger(neighbourCacheSize)||neighbourCacheSize<0)throw Error('invalid walk cache size');
   const edges=new Map();
+  // Repeated offline surveys may opt in on a single immutable district.
+  // Game walks continue to inspect every crossing against the live scene.
+  const saved=neighbourCacheSize?new Map():null;
+  function cached(n){
+    if(saved.has(n.key))return saved.get(n.key).values();
+    const list=[...neighbours(n)];
+    if(saved.size>=neighbourCacheSize)saved.delete(saved.keys().next().value);
+    saved.set(n.key,list);
+    return list.values();
+  }
+  const steps=saved?cached:neighbours;
   function clear(a,b=a,radius=8) {
     if(!point(a)||!point(b)||!Number.isFinite(radius)||radius<0||distance(a,b)>840*90)return false;
     const box=[Math.min(a[0],b[0])-radius,Math.min(a[1],b[1])-radius,
@@ -285,7 +298,7 @@ export function createStreetNetwork({at,around,external=()=>false,rules=()=>[],
       if(!direct||trial.distanceM<direct.distanceM)direct=trial;
     }
     if(direct)return direct;
-    const parts=shortestPath(a,b.map(v=>({...v,path:[...v.path].reverse()})),neighbours,to,limit);
+    const parts=shortestPath(a,b.map(v=>({...v,path:[...v.path].reverse()})),steps,to,limit);
     return parts?result('walk',parts):null;
   }
   // Directed lane route between junctions. Each turn starts before the
@@ -324,5 +337,7 @@ export function createStreetNetwork({at,around,external=()=>false,rules=()=>[],
     const n=node(i,j,x,y);
     return clear(n.p)&&!neighbours(n).next().done?n.p:null;
   }
-  return Object.freeze({walk,drive,segment,clear,footCorner,anchors,neighbours,invalidate:()=>edges.clear()});
+  return Object.freeze({walk,drive,segment,clear,footCorner,anchors,neighbours:steps,
+    invalidate(){edges.clear();saved?.clear()}
+  });
 }
