@@ -9,6 +9,7 @@ import {busFleet,busSource,clockTag} from '../../../../site/city2d-rebuild-link-
 import {linkCatalog} from './catalog.mjs';
 import {priorStep} from './legacy-step.mjs';
 import {dispatchOf} from './dispatch.mjs';
+import {railConnection,railHint} from './rail-plan.mjs';
 
 const format='world63-physical-links-v1';
 const number=motionTime;
@@ -16,9 +17,10 @@ const token=s=>typeof s==='string'&&s.length>0&&s.length<=240&&!/[\u0000-\u001f]
 const own=(o,k)=>Object.hasOwn(o,k);
 const actionKeys={
   nearby:[],inspect:['siteId'],plan:['siteId','service','to'],wait:['siteId','service','to'],
+  railPlan:['siteId','to'],waitRail:['siteId','service','to','destination'],dismissRail:[],
   board:['runId'],cancel:[],alight:[],exit:[],ack:[],resume:[]
 };
-const questions=new Set(['nearby','inspect','plan']);
+const questions=new Set(['nearby','inspect','plan','railPlan']);
 const labels={
   'invalid-operation':'请刷新后重试。','unverified-actor':'请先确认当前角色。','invalid-clock':'等待交通时钟同步。',
   'stale-clock':'交通时钟已变化，请重新同步。','paused':'当前交通时钟暂停。','stale-visit':'行程已更新，请刷新。',
@@ -27,6 +29,7 @@ const labels={
   'closed':'当前班次尚未开门或已过检票时间。','wrong-run':'车次已经变化，请核对新班次。',
   'no-payment':'当前票务无法确认，未上车。','bad-receipt':'票据未通过核验，未上车。',
   'fare-changed':'请重新核对当前票价和班次后确认乘车。',
+  'rail-changed':'当前最早到达的换乘路线已变化，请重新核对首程。',
   'tram-suspended':'电车临时停运，恢复后请重新确认班次和票价。',
   'invalid-phase':'当前行程不支持这个操作。','recovery':'行程待核实，请重新同步。'
 };
@@ -176,11 +179,32 @@ async function current(leg,trip,pose,options,state){
   }
   if(clock.paused)for(const a of actions)a.disabled=true;
   const {enteredMs,start,runId,boardedMs,alightedMs,exitMs,cancelMs,receipt}=trip;
-  return {pose,actions,fare,receipt,model:{leg,visit:{enteredMs,start,runId,boardedMs,alightedMs,exitMs,cancelMs,...(disrupted?{disrupted}:{})}}};
+  const nextRail=cancelMs==null?railHint(leg.destination?.siteId,trip.destination):null;
+  return {pose,actions,fare,receipt,...(nextRail?{nextRail}:{}),model:{leg,visit:{enteredMs,start,runId,boardedMs,alightedMs,exitMs,cancelMs,...(disrupted?{disrupted}:{})}}};
 }
 
 async function consultation(body,catalog,options){
-  if(body.id==='nearby')return catalog.nearby();
+  if(body.id==='nearby'){
+    const survey=await catalog.nearby(),hint=options.record?.nextRail;
+    const nextRail=railHint(hint?.siteId,hint?.to);
+    if(nextRail&&survey.stations.some(s=>s.siteId===nextRail.siteId&&s.canStart))survey.nextRail=nextRail;
+    return survey;
+  }
+  if(body.id==='railPlan'){
+    check(railHint(body.siteId,body.to),'unavailable');
+    const station=await catalog.station(body.siteId);
+    check(station,'unavailable');
+    const railPlan=railConnection({siteId:body.siteId,to:body.to,original:options.original,
+      nowMs:options.nowMs,point:station.canStart?options.ground.point:null});
+    check(railPlan,'unavailable');
+    // The first leg alone gets the live signed-entrance and pricing check.
+    // No quotes or seat requests are made on behalf of later services.
+    const {siteId,service,to,departMs}=railPlan.legs[0];
+    const {plan}=await consultation({id:'plan',siteId,service,to},catalog,options);
+    check(plan.run?.departMs===departMs,'rail-changed');
+    const next={siteId,service,to,destination:body.to};
+    return {railPlan,plan,actions:[action('waitRail','首程候车',!plan.canStart||options.clock.paused,next)]};
+  }
   if(body.id==='inspect'){
     const station=await catalog.station(body.siteId);
     check(station,'unavailable');
@@ -231,8 +255,8 @@ export async function linkStep(options){
     if(writing)check(!clock.paused,'paused');
     check(ground.scene==='street'&&isLinkPoint(ground.point),'not-on-street');
     const catalog=linkCatalog(options);
-    const save=async trip=>writing?{format,pin,seq:seq+1,owner:record?.owner??await digest(identity),
-      tick,motionMs:nowMs,revision:clock.revision,worldMs:clock.worldMs,trip}:record;
+    const save=async (trip,nextRail=null)=>writing?{format,pin,seq:seq+1,owner:record?.owner??await digest(identity),
+      tick,motionMs:nowMs,revision:clock.revision,worldMs:clock.worldMs,trip,...(nextRail?{nextRail}:{})}:record;
     if(prior){
       check(!record?.trip||record.trip.legacy,'busy');
       if(record?.trip)checkAnchor(record.trip,ground);
@@ -252,14 +276,26 @@ export async function linkStep(options){
       return {ok:true,state:record,changed:false,reply:{...base,...info}};
     }
     if(writing)check(!options.journeyBusy&&!options.rights?.vehicle,'busy');
-    let trip=record?.trip?{...record.trip}:null,leg,pose,land;
-    if(id==='wait'){
+    if(id==='dismissRail'){
+      check(!held&&railHint(record?.nextRail?.siteId,record?.nextRail?.to),'invalid-phase');
+      const state=await save(null);
+      return {ok:true,state,changed:true,reply:{...base,seq:state.seq,dismissed:true}};
+    }
+    let trip=record?.trip?{...record.trip}:null,leg,pose,land,nextRail;
+    if(id==='wait'||id==='waitRail'){
       check(!trip,'busy');
+      const linked=id==='waitRail';
+      if(linked)check(railHint(body.siteId,body.destination),'unavailable');
       leg=await catalog.resolve(body);
       check(leg,'unavailable');
       check(await catalog.canStart(leg.origin.street),'not-here');
       const {siteId,service,to}=leg;
-      trip={siteId,service,to,enteredMs:nowMs,start:[...ground.point],anchorSeq:ground.seq,district:ground.district,
+      if(linked){
+        const q=railConnection({original,siteId,to:body.destination,nowMs,point:ground.point});
+        const first=q?.legs[0];
+        check(first?.service===service&&first.to===to,'rail-changed');
+      }
+      trip={siteId,service,to,...(linked?{destination:body.destination}:{}),enteredMs:nowMs,start:[...ground.point],anchorSeq:ground.seq,district:ground.district,
         ...(clockTag(leg)?{timetableTag:clockTag(leg)}:{})};
     }else{
       check(trip,'invalid-phase');
@@ -297,6 +333,7 @@ export async function linkStep(options){
         const end=trip.cancelMs!=null?trip.start:leg.destination.street;
         check(samePoint(end,pose.point)&&(await catalog.groundAt(end))?.clear(end),'unavailable');
         land=[...end];
+        if(trip.cancelMs==null)nextRail=railHint(leg.destination.siteId,trip.destination);
         trip=null;
       }
     }
@@ -305,8 +342,8 @@ export async function linkStep(options){
       pose=linkPose(leg,trip,nowMs,original);
       check(pose,'recovery');
     }
-    const state=await save(trip);
-    const reply={...base,seq:state.seq,...(trip?await current(leg,trip,pose,options,state):{settled:true})};
+    const state=await save(trip,nextRail);
+    const reply={...base,seq:state.seq,...(trip?await current(leg,trip,pose,options,state):{settled:true,...(nextRail?{nextRail}:{})})};
     return {ok:true,state,changed:writing,reply,...(land?{land}:{})};
   }catch(error){
     return failure(error instanceof Refusal?error.message:'unavailable');
