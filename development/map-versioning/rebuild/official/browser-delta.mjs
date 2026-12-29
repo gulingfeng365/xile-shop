@@ -48,3 +48,17 @@ export function applyBrowserDelta(file,source,changes){
  check(lines.join('\n')===source&&output!==source,'undo');
  return output;
 }
+
+// Absolute imports resolve outside a versioned script's directory. Keep
+// cache suffixes, shared loaders and their index in the same namespace.
+export function relocateBrowserReferences(file,source,prefix){
+ const root='/world63-assets/';
+ if(!/^\/world63-assets\/national\/xl-map-02-[0-9a-f]{24}\/$/.test(prefix)||
+    !/\.(?:m?js|css)$/.test(file)||source.includes(root+'national/'))
+  throw Error('mixed browser revisions '+file);
+ const count=source.split(root).length-1;
+ const code=source.replaceAll(root,prefix);
+ if(code.replaceAll(prefix,'').includes(root)||code.replaceAll(prefix,root)!==source)
+  throw Error('unreversible browser relocation '+file);
+ return {code,count};
+}

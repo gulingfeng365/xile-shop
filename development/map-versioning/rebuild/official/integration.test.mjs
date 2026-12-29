@@ -9,6 +9,7 @@ import {gunzipSync} from 'node:zlib';
 import {lifeScope} from './actor.mjs';
 import {formerStreet,replacementFor} from './entry-point.mjs';
 import {sameRecord} from '../json-equal.mjs';
+import {relocateBrowserReferences} from './browser-delta.mjs';
 
 const sha=x=>createHash('sha256').update(x).digest('hex');
 const origin='https://xn--fjqs1p.shop';
@@ -17,6 +18,30 @@ const read=k=>readFileSync(join(base,k.replace(/^worker-r912\//,(process.env.WOR
 const run=process.env.MAP_REVIEW_ROOT?test:test.skip;
 const epochId='national-initial-world.formal.v2',epochAt=10000;
 const url='/open-world';
+test('absolute module imports keep their cache key but cannot bypass the reviewed painter',()=>{
+ const prefix='/world63-assets/national/xl-map-02-'+'3'.repeat(24)+'/';
+ const original="import {blockArt} from '/world63-assets/city2d-art.js?v=r912';";
+ const {code,count}=relocateBrowserReferences('/city2d.js',original,prefix);
+ assert.equal(count,1);
+ assert.equal(code,"import {blockArt} from '"+prefix+"city2d-art.js?v=r912';");
+ assert.throws(()=>relocateBrowserReferences('/city2d.js',code,prefix),/mixed browser/);
+ assert.throws(()=>relocateBrowserReferences('/city2d.js',original,'/world63-assets/'),/mixed browser/);
+});
+run('all original absolute paths resolve to the same reviewed modules as the offline bundle',()=>{
+ const bundle=JSON.parse(read('worker-r912/handoff.json'));
+ const prefix=bundle.browser.prefix;
+ const assets=JSON.parse(read('worker-r912/owner-assets.json'));
+ const unpack=k=>gunzipSync(Buffer.from(assets[prefix.slice('/world63-assets'.length)+k],'base64')).toString();
+ for(const [file,expected] of [['city2d.js',1],['city2d-rural-shard-index.js',44],['city2d-rural-district-shard-loader.js',1]]){
+  const approved=unpack(file);
+  const original=approved.replaceAll(prefix,'/world63-assets/');
+  const {code,count}=relocateBrowserReferences('/'+file,original,prefix);
+  assert.equal(count,expected);
+  assert.equal(code,approved);
+ }
+ assert(unpack('city2d.js').includes(prefix+'city2d-art.js'));
+ assert(unpack('city2d-art.js').includes('block.rebuild.paint('));
+});
 async function setup(t){
  const {db,d1,set}=database(t),bundle=JSON.parse(read('worker-r912/handoff.json'));
  const {pin}=bundle,releaseDigest=sha('isolated-test-release');
