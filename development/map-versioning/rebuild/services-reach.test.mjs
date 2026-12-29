@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {metre} from '../../../site/city2d-grid.js';
+import {readBlock,sideLift} from '../../../site/city2d-rebuild-district.js';
+import {passageGeometry} from '../../../site/city2d-rebuild-passage.js';
+import {createStreetNetwork} from '../../../site/city2d-rebuild-streets.js';
+import {passageWalks} from './services-connections.mjs';
 import {streetGround} from '../../../site/city2d-rebuild-ground.js';
 import {metroLine} from './metro-plan.mjs';
 import {districtIndex} from './settlement-audit.mjs';
@@ -18,7 +22,7 @@ function sample(){
   const door=(lot,id)=>({id,name:id,plotId:lot.id,point:lot.point,shaft:[lot.point[0],lot.point[1]+54]});
   const line=metroLine('xlr-test','Test','d',[door(lots[1],'a'),door(lots[3],'b')],{shortShuttle:true});
   const gates=platforms([line],byId,{both:true});
-  return {places,ground,lots,gates};
+  return {places,ground,lots,gates,shard,view};
 }
 
 test('service scope partitions actual missing and historic long or uncertain residential doors',()=>{
@@ -54,4 +58,41 @@ test('a new shuttle proves both last miles with separate physical stops and pric
   assert.deepEqual(retailGates([gates[1]],ground,water,[shop]),[]);
   assert.deepEqual(retailGates([gates[0],{...gates[1],accessM:800-distance+.0001}],ground,water,[shop]),[]);
   assert.equal(retailGates([gates[0],{...gates[1],accessM:800-distance}],ground,water,[shop]).length,1);
+});
+
+
+test('a static district road catalogue cannot shadow the protected entrance callback',()=>{
+  const {view,lots}=sample();
+  const [a,b]=lots;
+  const net=createStreetNetwork({...view,footways:{roads:[],bridges:[]}});
+  assert.ok(net.walk(a.point,b.point));
+  const barred=createStreetNetwork({...view,footways:()=>[]});
+  assert.equal(barred.walk(a.point,b.point),null);
+});
+
+test('two real pedestrian underpasses join three isolated blocks only within the exact budget',()=>{
+  const {shard,ground,lots}=sample();
+  const p=shard.places[0];
+  function pair(i,j){
+    const from=lots[i].id,to=lots[j].id;
+    const ends=[i,j].map((k,n)=>{
+      const block=readBlock(shard,p,p.blocks[k]);
+      return sideLift(block,block.lots[0],'xlp-'+from+'-'+to+(n?'-b':'-a'),'入口');
+    });
+    return passageGeometry({district:'d',settlement:p.id,name:'地下通道',from,to,ends});
+  }
+  const links=[pair(2,3),pair(5,6)],home=lots[0],shop=lots.at(-1);
+  const reach=(paths,cap)=>passageWalks(ground,()=>null,[home],[shop],paths,cap).get(home.id);
+  assert.equal(reach(links.slice(0,1)),undefined);
+  assert.equal(reach(links.slice(1)),undefined);
+  const best=reach(links,1100);
+  assert.equal(best.target,shop.id);
+  assert.deepEqual(best.via,links.map(p=>p.ends[0].id));
+  const walk=(a,b)=>ground.walk(a.point,b.point).distanceM;
+  const measured=walk(home,links[0].ends[0])+links[0].distanceM+
+    walk(links[0].ends[1],links[1].ends[0])+links[1].distanceM+walk(links[1].ends[1],shop);
+  assert.ok(Math.abs(best.m-measured)<1e-6);
+  assert.equal(reach(links,measured-.00001),undefined);
+  assert.ok(reach(links,measured+.00001));
+  assert.throws(()=>reach([{...links[0],distanceM:1}]),/changed pedestrian/);
 });
