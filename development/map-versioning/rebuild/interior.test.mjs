@@ -144,7 +144,10 @@ test('eye-height rays through actual Three geometry agree with open corridors an
   const {createRebuildInterior3D}=await import('../../../site/city2d-rebuild-interior3d.js');
   const {Raycaster,Vector3}=await import('../../../site/three-walk/vendor/three.module.min.js');
   const view=createRebuildInterior3D(canvas,{renderer});
-  for(const data of [frame(apartment,1,['101']),frame(apartment,3,['303']),
+  const house=housingDesign({type:'detached',levels:2,perFloor:1,grade:2,householdSize:4,bedsPerUnit:6});
+  const tower=housingDesign({type:'tower',levels:24,perFloor:4,grade:1,householdSize:2});
+  for(const data of [frame(apartment,1,['101']),frame(apartment,3,['303']),frame(house,1,['101']),frame(tower),
+    createFloorVisit({lot:{spec:apartment},visibleUnits:['101']}).pose(),
     frame(designService('primary-school')),frame(designService('hospital-outpatient-and-ward'),3),
     frame(designService('manufacturing-workshop')),frame(designService('shop'))]) {
     view.frame(data);
@@ -158,8 +161,15 @@ test('eye-height rays through actual Three geometry agree with open corridors an
       return new Raycaster(origin,normal,0,span).intersectObjects(meshes).length>0;
     }
     const v=interiorLayout(data);
-    for(const door of v.doors)
-      assert.equal(blocked(door.x,door.y,door.vertical,door.rect[door.vertical?2:3]),door.hidden);
+    for(const door of v.doors) {
+      const half=door.rect[door.vertical?3:2]/2;
+      // Include both sides, since the centre may remain clear even when a
+      // lobby window cuts across the usable width of the entrance.
+      for(const offset of [0,1-half,half-1]) {
+        const x=door.x+(door.vertical?0:offset),y=door.y+(door.vertical?offset:0);
+        assert.equal(blocked(x,y,door.vertical,door.rect[door.vertical?2:3]),door.hidden);
+      }
+    }
     assert.ok(blocked(v.width*.25,v.walls[0][3]/2,false,v.walls[0][3]));
   }
   view.dispose();

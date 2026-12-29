@@ -57,6 +57,7 @@ function furnish({kind,rect:[x,y,w,d],slot},v,box,height) {
   switch(kind) {
     case 'bed':case 'patient-bed':case 'exam-couch': {
       const home=kind==='bed',sheet=home?linen[((slot??1)-1)%4]:'#8cc3d4';
+      for(const a of [.05,.88])for(const b of [.06,.87])add(a,b,.07,.07,0,.12,home?wood:metal);
       fill(.12,.23,home?wood:metal);
       add(0,0,1,.045,.34,.54,home?oak:'#b7cfc8');
       add(.03,.05,.94,.93,.35,.18,cream);
@@ -93,7 +94,11 @@ function furnish({kind,rect:[x,y,w,d],slot},v,box,height) {
       }
       break;
     }
-    case 'wardrobe':fill(0,2.1,wood);add(0,0,.95,.95,.12,1.94,oak);break;
+    case 'wardrobe':
+      add(.08,0,.92,1,0,2.1,wood);
+      for(const b of [.02,.51])add(.035,b,.045,.47,.12,1.93,oak);
+      for(const b of [.45,.53])add(0,b,.035,.02,.91,.28,metal);
+      break;
     case 'counter':case 'lectern':case 'stall':
       fill(.02,.88,kind==='counter'?v.light:wood);fill(.9,.09,oak);
       if(kind==='stall'){
@@ -198,6 +203,51 @@ function glazing({rect:[x,y,w,d],face},box) {
   pane(0,1,.94,.08,1.5,oak);
 }
 
+// Jambs sit on the neighbouring walls. They never narrow the measured
+// opening. Private door panels and handles face the public corridor only.
+function doorway({rect,vertical,hidden,face},box) {
+  const [x,y,w,d]=rect;
+  for(const offset of [-2,vertical?d:w]) {
+    const trim=vertical?[x-.2,y+offset,w+.4,2]:[x+offset,y-.2,2,d+.4];
+    box(trim,0,2.26,wood);
+  }
+  if(!hidden)return;
+  box(rect,0,2.18,'#996545');
+  const front=face==='E'?x+w:x,sign=face==='E'?1:-1;
+  for(const base of [.18,1.14])box([front+sign*.25-.25,y+3,.5,d-6],base,.83,'#b57a52');
+  box([front+sign*.56-.56,y+1,1.12,4],.95,.18,'#eec26f');
+}
+
+function serviceDetails(v,spec,box,signs) {
+  const {width:w,depth:d,level}=v;
+  // A reversible wayfinding sign at the end of each hall points towards
+  // the south exit on the ground floor and the north stairs upstairs.
+  for(const face of ['E','W']) {
+    const left=face==='E',target=level===1?'出口':'楼梯';
+    const label=left===(level===1)?'← '+target:target+' →';
+    const rect=[left?0:w-6,d/2-24,6,48];
+    signs.push({rect,face,base:1.4,label,color:teal});
+    signs.push({rect,face,base:1.76,label:level+'F · '+spec.label,color:v.accent});
+  }
+  if(!v.core)signs.push({rect:[w/2-32,0,64,6],face:'S',base:1.52,label:spec.label,color:v.accent});
+  for(const room of v.rooms) {
+    if(!['classroom','small-classroom','seminar','graduate','research','practice','training'].includes(room.kind))continue;
+    const [x,y,a,b]=room.rect,north=y<d/2,wall=north?y:y+b;
+    const margin=v.windows.find(q=>q.face===(north?'S':'N')&&q.rect[0]>=x&&q.rect[0]<x+a);
+    const width=Math.min(64,(margin?.rect[0]??x+a)-x-12);
+    if(width<32)continue;
+    const z=wall+(north?.3:-.3);
+    // The board shares the lectern end of the room and stops at the first
+    // window. All surfaces stay inside the solid wall's collision margin.
+    box([x+7,z-.3,width,.6],1.08,1.2,wood);
+    box([x+8,z+(north?.2:-.6),width-2,.4],1.13,1.1,'#255e52');
+    const chalk=z+(north?.62:-.82);
+    for(let i=0;i<3;i++)
+      box([x+11,chalk,(width-7)*[.6,.84,.37][i],.2],2-.21*i,.022,'#ecedc9');
+    box([x+7,z-.95,width,1.9],1.08,.05,oak);
+  }
+}
+
 function disposeScene(scene) {
   for(const object of scene.children) {
     if(!object.isMesh)continue;
@@ -242,12 +292,12 @@ function build(doc,frame) {
       box(rect,height-.1,.1,'#dcc9ab');
     }
     for(const door of v.doors) {
-      const {rect,main,label,hidden}=door;
+      const {rect,main,label}=door;
       // A header over an opening must not become a wall across it. Only an
       // undisclosed apartment shows a closed leaf, with no private details.
       box(rect,2.18,.09,wood);
       box(rect,2.27,height-2.27,'#fbebd1');
-      if(hidden)box(rect,0,2.18,'#996545');
+      doorway(door,box);
       if(label)signs.push({...door,color:main?teal:v.accent});
       if(main)box([v.entry[0]-metre,d,metre*2,metre*2],-.08,.08,'#bdc4b7');
     }
@@ -256,6 +306,7 @@ function build(doc,frame) {
       furnish(f,v,box,height);
       if(f.kind==='lift')signs.push({rect:f.rect,face:'S',base:1.5,label:v.level+'F',color:metal});
     }
+    if(frame.spec.kind==='service')serviceDetails(v,frame.spec,box,signs);
     plaques(doc,scene,signs);
     finish();
     return scene;
