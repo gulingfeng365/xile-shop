@@ -58,7 +58,11 @@ test('read only the needed city index, then one verified group, and preserve exa
   const asked=[];
   const directory=fresh({read:async k=>{asked.push(k);return read(k)}});
   const rows=await directory.nearby(from.street,800);
-  assert.ok(rows.some(q=>q.siteId===from.siteId));
+  const found=rows.find(q=>q.siteId===from.siteId);
+  assert.ok(found?.service&&found.routeName&&found.city===group.city);
+  assert.equal(found.headwayMs,Math.ceil(group.period));
+  assert.equal(found.source,'regional');assert.equal(found.originalTrial,false);
+  assert.equal(found.fleet,'v-city');
   assert.deepEqual(asked,[busManifest,city]);
   const result=await directory.group(from.siteId);
   assert.deepEqual(result,JSON.parse(JSON.stringify(group)));

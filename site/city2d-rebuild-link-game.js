@@ -7,7 +7,7 @@ const lookup=(r,id)=>r?.actions?.find(a=>a.id===id);
 const stationFields=(station,o)=>({siteId:station.siteId,service:o.service,to:o.to});
 const feeText=f=>f?.payable?(f.free?'免付':f.amount+' 币'):'票务待核';
 const clockHold=8000,refreshMs=4000;
-const selectors=[['all','附近'],['rail','铁路'],['tram','电车'],['bus','公交']];
+const selectors=[['all','附近'],['rail','铁路'],['tram','电车'],['bus','公交'],['rural','乡村小巴']];
 
 // The client only displays a projection of the owner's acknowledged visit.
 // A user's choice to board on opening is transient, scoped to one quoted
@@ -164,6 +164,7 @@ export function createLinkGame(options){
   function roster(){
     if(!survey)return [];
     if(filter==='rail')return survey.railway;
+    if(filter==='rural')return survey.stations.filter(s=>s.source==='rural');
     return filter==='all'?survey.stations:survey.stations.filter(s=>s.kind===filter);
   }
   function list(){
@@ -312,7 +313,7 @@ export function createLinkGame(options){
       if(page==='list'){
         const rows=roster();
         select('kind','交通方式',selectors.map(q=>q[1]),selectors.findIndex(q=>q[0]===filter),i=>{
-          filter=selectors[i][0];choice=null;note(filter==='bus'?survey?.busNotice:'');list();
+          filter=selectors[i][0];choice=null;note(['bus','rural'].includes(filter)?survey?.busNotice:'');list();
         },true);
         select('station','乘车站点',rows.length?rows.map(stationTitle):[busy?'正在查找站点':'附近没有此类站点'],
           rows.length?rows.indexOf(choice):0,i=>{choice=rows[i];note('')});

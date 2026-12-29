@@ -4,7 +4,7 @@
 import {expectRevision} from '../../../../site/city2d-map-contract.js';
 import {isLinkPoint,metresBetween} from '../../../../site/city2d-rebuild-link-motion.js';
 import {busTablePin as sealed} from './bus-pin.mjs';
-import {validBusClock} from '../../../../site/city2d-rebuild-link-bus.js';
+import {validBusClock,busFleet} from '../../../../site/city2d-rebuild-link-bus.js';
 
 export const busFormat='world63-bus-table-v1';
 export const busRoot='links/bus-map/';
@@ -60,7 +60,7 @@ async function inflate(data,size){
 }
 
 export function busDirectory({read,view,pin,busTablePin=sealed}){
-  if(typeof read!=='function')return null;
+  if(typeof read!=='function'||!busTablePin)return null;
   const cache=active.get(view);
   const state=cache&&cache.anchor===busTablePin?cache:{anchor:busTablePin};
   active.set(view,state);
@@ -103,11 +103,15 @@ export function busDirectory({read,view,pin,busTablePin=sealed}){
         check(data.city===ref.city&&Array.isArray(data.stops)&&data.stops.length===ref.stops);
         state.curb={digest:ref.digest,data};
       }
-      for(const [siteId,name,x,y] of state.curb.data.stops){
+      for(const [siteId,name,x,y,service,routeName,fleet,headwayMs] of state.curb.data.stops){
         if(metresBetween(point,[x,y])>radius)continue;
         const key=keyOf(siteId);
         check(m.routes.get(key)?.city===ref.city&&siteId===busSiteId(key,name));
-        found.push({kind:'bus',siteId,name,city:ref.city,point:[x,y]});
+        check(typeof service==='string'&&service&&typeof routeName==='string'&&routeName&&
+          typeof fleet==='string'&&busFleet(fleet)&&count(headwayMs));
+        const trial=key===silver&&service===silver;
+        found.push({kind:'bus',siteId,name,city:ref.city,point:[x,y],service,routeName,
+          fleet,headwayMs,source:trial?'silver':'regional',originalTrial:trial});
       }
     }
     return found;

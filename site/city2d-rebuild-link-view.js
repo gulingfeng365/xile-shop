@@ -9,7 +9,7 @@ import {drawLinkPlan,linkPlanSections} from './city2d-rebuild-link-plan.js';
 
 const ink='#10373b',deep='#0b2e34',paper='#fffae9',mint='#8fe2c8',gold='#ffd071';
 const face='"Noto Sans CJK SC","PingFang SC","Microsoft YaHei",sans-serif';
-const hues={hsr:'#126aab',rail:'#287653',tram:'#b34324',bus:'#14755f',metro:'#136c8c',interchange:'#127984'};
+const hues={hsr:'#126aab',rail:'#287653',tram:'#b34324',bus:'#14755f',rural:'#875026',metro:'#136c8c',interchange:'#127984'};
 const modes={rail:'铁路',hsr:'高铁',bus:'公交',tram:'电车'};
 const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
 const gap=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1])/24;
@@ -21,8 +21,8 @@ export function duration(ms){
   if(s>=3600)return Math.floor(s/3600)+' 小时 '+Math.floor(s/60)%60+' 分';
   return Math.floor(s/60)+' 分 '+String(s%60).padStart(2,'0')+' 秒';
 }
-export const stationTitle=s=>modes[s.kind]+' · '+s.name+(s.canStart?' · 在此':s.lowerM!=null?' · 直线 '+metres(s.lowerM):'');
-export const serviceTitle=l=>l.mode==='bus'?l.name+(l.retiming?' · 绕行':''):l.mode==='rail'?'普铁 '+l.service:
+export const stationTitle=s=>(s.source==='rural'?'乡村小巴':modes[s.kind])+' · '+s.name+(s.canStart?' · 在此':s.lowerM!=null?' · 直线 '+metres(s.lowerM):'');
+export const serviceTitle=l=>l.mode==='bus'?(l.source==='rural'?'乡村小巴 · ':'')+l.name+(l.retiming?' · 绕行':''):l.mode==='rail'?'普铁 '+l.service:
   l.mode==='hsr'?'高铁 '+l.service:l.service;
 
 function rect(c,x,y,w,h,fill,r=0){
@@ -102,6 +102,14 @@ function city(c,w,h,along=0){
   }
 }
 
+function feederIcon(c,x,y){
+  dot(c,x,y,12,paper);dot(c,x,y,10,hues.rural);
+  rect(c,x-6,y-7,12,12,paper,2);rect(c,x-5,y-5,10,5,hues.rural,1);
+  for(const d of [-1,1]){
+    dot(c,x+d*3.8,y+2,1.3,hues.rural);
+    rect(c,x+d*4.2-1.2,y+4,2.4,3,paper,.6);
+  }
+}
 function blueprint(c,v,w,h){
   const point=v.point,metro=v.interchange;
   const picked=v.page==='interchange'?{point:metro.leg.points.at(-1),name:metro.station,kind:'interchange'}:v.choice;
@@ -129,11 +137,15 @@ function blueprint(c,v,w,h){
     if(row.siteId===picked?.siteId)continue;
     const [u,z]=xy(row.point);
     if(Math.hypot(x-u,y-z)<18)continue;
-    dot(c,u,z,5,paper);dot(c,u,z,3,hues[row.kind]);
+    if(row.source==='rural')feederIcon(c,u,z);
+    else{dot(c,u,z,5,paper);dot(c,u,z,3,hues[row.kind])}
   }
   if(picked){
-    const [u,z]=xy(picked.point),color=hues[picked.kind];
-    if(Math.hypot(u-x,z-y)>18){dot(c,u,z,10,paper);dot(c,u,z,7,color)}
+    const [u,z]=xy(picked.point),rural=picked.source==='rural',color=hues[rural?'rural':picked.kind];
+    if(Math.hypot(u-x,z-y)>18){
+      if(rural)feederIcon(c,u,z);
+      else{dot(c,u,z,10,paper);dot(c,u,z,7,color)}
+    }
     const width=clamp(picked.name.length*14+30,94,w*.5),cx=clamp(u,width/2+9,w-width/2-9);
     const cy=z>h*.47?z-32:z+32;
     rect(c,cx-width/2,cy-14,width,28,color,10);
@@ -280,6 +292,46 @@ function body(c,{mode,color,doors,inside,title,phase}){
     rect(c,-19,-10,38,4,'#ffce6f');
   }
 }
+// One common door centre sits 1.5 metres ahead of each vehicle axle.
+// Use the same physical body and passenger door as the curb inspection.
+function minibus(c,{inside,doors,phase},leg){
+  const model=busFleet(leg.fleet);
+  const small=model.id==='v-taxibus',scale=1.37;
+  const w=model.length*scale,h=model.height*scale;
+  const x=-(model.length/2+36)*scale,front=x+w;
+  const band=leg.source==='rural'?hues.rural:hues.bus;
+  const shade=small?'#d6e8e4':'#f3e5bf';
+  rect(c,x+5,-5,w-10,10,'#415158',4);
+  for(const u of [x+20,front-16])wheel(c,u,0,11,phase);
+  rect(c,x,-h,w,h-7,gradient(c,-h,h,paper,shade,'#b0beaf'),small?13:9);
+  rect(c,x+15,-h-3,w*.42,5,'#677e80',2);
+  rect(c,x+4,-h+8,w-8,h*.42,'#284654',3);
+  for(let dx=x+8;dx<-36;dx+=22){
+    rect(c,dx,-h+11,19,h*.36,'#698c91',2);
+    poly(c,'#fffded4d',dx+2,-h+12,dx+7,-h+12,dx+16,-h*.54,dx+12,-h*.54);
+  }
+  rect(c,x,-h*.43,w,12,band);rect(c,x,-h*.43+13,w,3,'#de9f46');
+  text(c,leg.name,x+9,-h*.43+6,9,paper,-x-32);
+  rect(c,front-6,-h*.36,5,9,'#fdefa1',2);rect(c,x+2,-h*.36,4,9,'#d66243',1);
+  if(inside){
+    rect(c,-34,-h+3,Math.min(69,front+29),h-9,'#dbdec5',4);
+    rect(c,-31,-h+10,31,h*.4,'#6b999a',2);
+    rect(c,-28,-39,16,29,band,4);rect(c,-30,-20,26,8,'#608881',3);
+    line(c,-7,-h+8,-7,-11,'#e6ad3f',2);
+  }else{
+    rect(c,-16,-h+5,31,h-10,'#223b45',3);
+    rect(c,-13,-h+9,25,h-17,'#47727b',2);
+    rect(c,-14-doors*28,-h+7,28,h-13,band,3);
+    rect(c,-11-doors*28,-h+11,22,h*.36,'#6b9299',2);
+    line(c,9-doors*28,-h*.5,9-doors*28,-h*.3,paper,1.5);
+    rect(c,-15,-7,30,4,'#ffd870',1);
+    if(doors>0){
+      rect(c,-13,-3,26,11*doors,'#c4cbb7',1);
+      rect(c,-13,-4+11*doors,26,2,gold);
+    }
+  }
+}
+
 function platform(c,v,w,h){
   const p=v.pose,l=v.model.leg,m=l.mode,car=p.vehicle,road=m==='bus',tram=m==='tram';
   const inside=p.stage==='ride',along=(car?.progress??0)*l.km*24000;
@@ -326,7 +378,8 @@ function platform(c,v,w,h){
         line(c,-23,-128,22,-128,ink,2);
       }
     }
-    body(c,frame);
+    if(road&&car.fleet&&car.fleet!=='v-city')minibus(c,frame,l);
+    else body(c,frame);
     c.restore();
   }
   if(!inside&&!car){
@@ -407,6 +460,13 @@ function info(v){
         a.mode==='rail'?'从普铁检票口进入，使用独立班次。':'查看真实进站路径、班次和应付票价。'};
   }
   const name=v.choice?.name;
+  if(v.choice?.kind==='bus'&&v.choice.routeName){
+    const s=v.choice,rural=s.source==='rural';
+    return {mode:rural?'rural':'bus',title:name,
+      sub:(rural?'乡村小巴':'公交')+' · '+s.routeName,top:s.canStart?'已到候车点':s.lowerM!=null?'直线 '+metres(s.lowerM):'候车点',
+      time:s.headwayMs?'约 '+duration(s.headwayMs)+' 一班':'',cost:s.originalTrial?'原线试乘':busFleet(s.fleet)?.name,
+      note:rural?'从原站口沿人行道前往实际停靠点，车辆停稳后再上车。':'选择目的站后可核对实际路线、票价和候车时间。'};
+  }
   return {mode:v.choice?.kind,title:name??'公共交通',sub:name?'乘车站点':'选站与换乘',
     top:v.busy?'正在核对站点':v.page==='hold'?'行程待确认':'选择乘车站',
     time:v.survey?'附近 '+v.survey.stations.length+' 站':'',cost:v.choice?.canStart?'已到达站点':'',

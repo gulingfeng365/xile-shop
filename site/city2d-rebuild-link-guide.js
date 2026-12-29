@@ -4,17 +4,32 @@
 import {linkApproachGround} from './city2d-rebuild-link-ground.js';
 import {firstLeg,walkLabel} from './city2d-rebuild-guide.js';
 import {planFootway} from './city2d-rebuild-itinerary.js';
+import {routeMetres} from './city2d-map-contract.js';
 import {createRebuildMetro} from './city2d-rebuild-metro.js';
 import {isLinkPoint,samePoint,metresBetween} from './city2d-rebuild-link-motion.js';
 
 const still=(session,p)=>session.scene()==='street'&&!session.locked()&&samePoint(session.street(),p);
+// A converted sign retains its original public access. Use both surveyed
+// pavement segments, not a diagonal to a door across the parking edge.
+function feederApproach(station,start,ground){
+  const {anchor,approach,point}=station;
+  if(station.source!=='rural'||![anchor,approach,point].every(isLinkPoint)||
+    !(samePoint(start,anchor)||samePoint(start,approach)))return ground;
+  const points=[start,approach,point].filter((p,i,a)=>!i||!samePoint(a[i-1],p));
+  const route={points,distanceM:routeMetres(points),streets:[]};
+  return {...ground,walk:(a,b,options)=>{
+    if(samePoint(a,start)&&samePoint(b,point))return route;
+    return ground.walk(a,b,options);
+  }};
+}
 export async function stopApproach(session,station,insideM=0,{walkOnly=false}={}){
   if(!isLinkPoint(station?.point)||!Number.isFinite(insideM)||insideM<0)return null;
   const start=session.street(),limit=800-insideM;
   if(!still(session,start)||limit<=0)return null;
   const {world,pin}=session;
   const target={id:station.siteId,name:station.name,point:station.point};
-  const original=world.ground(),ground=linkApproachGround(original,[start,target.point]);
+  const original=world.ground();
+  const ground=feederApproach(station,start,linkApproachGround(original,[start,target.point]));
   const from={id:'pedestrian',point:start,name:'当前位置'};
   const query={pin,from,to:target,ground,walkLimitM:limit};
   if(station.canStart&&metresBetween(start,target.point)<=1.5&&ground.clear(start,target.point))

@@ -8,7 +8,7 @@ import {createHash} from 'node:crypto';
 import {gunzipSync} from 'node:zlib';
 import {requirePin} from '../../../../site/city2d-map-contract.js';
 import {isLinkPoint} from '../../../../site/city2d-rebuild-link-motion.js';
-import {busOptions,busLeg,busCall,busVehicle,busDwellMs,validBusClock} from '../../../../site/city2d-rebuild-link-bus.js';
+import {busOptions,busLeg,busCall,busVehicle,busDwellMs,validBusClock,busStationService} from '../../../../site/city2d-rebuild-link-bus.js';
 import {busFormat,busRoot,busManifest,busSiteId} from './bus-reader.mjs';
 
 export const busReview='world63-signed-lanes-v2';
@@ -99,7 +99,11 @@ export function sealBusRows({pin,rows,source,read,write}){
     }else check(q.adjustment===undefined,'missing revised clock '+key);
     stats.journeys+=validate(g,services);
     const city=places.get(g.city)??{city:g.city,stops:[]};
-    city.stops.push(...q.stations);places.set(g.city,city);
+    for(const [i,s] of q.stations.entries()){
+      const {service,routeName,fleet,headwayMs}=busStationService(g,i);
+      city.stops.push([...s,service,routeName,fleet,headwayMs]);
+    }
+    places.set(g.city,city);
     routes.push({...checkRef,raw:q.raw,group:key,city:g.city,calls:g.calls.length,stops:g.stations.length,
       ...(g.retiming?{timetableTag:g.retiming.tag}:{})});
     stats.groups++;stats.services+=services.length;stats.calls+=g.calls.length;stats.stops+=g.stations.length;
