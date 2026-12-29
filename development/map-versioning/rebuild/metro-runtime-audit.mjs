@@ -6,6 +6,7 @@ import {readArtifact} from './artifact.mjs';
 import {auditMetro} from './metro-plan.mjs';
 import {railMotionProtocol} from '../../../site/city2d-rail-resume.js';
 import {routeMetres} from '../../../site/city2d-map-contract.js';
+import {createMetroVisit,resumeMetroVisit} from '../../../site/city2d-rebuild-metro-trip.js';
 import {compileMetroLine,createRebuildMetro,nextMetroDeparture} from '../../../site/city2d-rebuild-metro.js';
 
 const close=(a,b,tolerance=1e-6)=>assert.ok(Math.abs(a-b)<tolerance,a+' versus '+b);
@@ -79,10 +80,55 @@ async function journey(pin,line,from,to,entry,exit,d) {
   access(resumed,t,line,to,exit,false);
 }
 
+// The controls follow the same departures. At each checkpoint reload the
+// player's scene on an independent runtime at the same verified clock.
+async function visit(pin,line,from,to,entry,exit,d) {
+  const t={motionMs:0,protocol:railMotionProtocol,paused:false};
+  const fresh=proof=>createRebuildMetro({pin,lines:[line],clock:()=>t,readAccepted:()=>proof});
+  const metro=fresh();
+  t.motionMs=d.dueMs-metro.access(line.id,from.id,entry.id).durationMs;
+  let ui=createMetroVisit({metro,lineId:line.id,stationId:from.id,point:entry.point,exitId:entry.id});
+  let restores=0;
+  async function restore() {
+    const saved=structuredClone(ui.save()),owner=ui.pose().proof;
+    const next=await resumeMetroVisit({metro:fresh(owner),saved});
+    assert.deepEqual(next.pose().point,ui.pose().point);
+    assert.deepEqual(next.save(),saved);
+    ui=next;
+    restores++;
+  }
+  await restore();
+  t.motionMs=d.dueMs;
+  assert.equal(ui.step().stage,'platform');
+  assert.ok(ui.act('wait'));
+  assert.equal(ui.pose().runId,d.runId);
+  await restore();
+  assert.equal(ui.act('board'),false);
+  t.motionMs=d.openMs;
+  assert.ok(ui.act('board'));
+  assert.equal(ui.pose().trip.vehicleId,d.vehicleId);
+  t.motionMs=d.departMs+d.rideMs/2;
+  assert.equal(ui.step().stage,'ride');
+  await restore();
+  t.motionMs=d.arriveMs+500;
+  assert.ok(ui.act('alight'));
+  assert.equal(ui.pose().stationId,to.id);
+  await restore();
+  assert.ok(ui.act(exit.id===to.id?'exit':'exit:'+exit.id));
+  t.motionMs+=ui.pose().remainingMs/2;
+  assert.equal(ui.step().stage,'exit');
+  await restore();
+  t.motionMs=ui.pose().proof.readyMs;
+  assert.equal(ui.step().stage,'outside');
+  assert.deepEqual(ui.pose().point,exit.point);
+  assert.equal(ui.save(),null);
+  return restores;
+}
+
 export async function auditMetroRuntime(root) {
   const artifact=readArtifact(root),{pin}=artifact;
   const totals=artifact.manifest.summary.streets;
-  const stats={lines:0,stations:0,entrances:0,galleries:0,vehicles:0,runs:0,resumedTrips:0,
+  const stats={lines:0,stations:0,entrances:0,galleries:0,vehicles:0,runs:0,resumedTrips:0,visitRestores:0,
     metroDoors:0,walkDoors:0,maxAccessM:0,trackM:0,minHeadwayMs:Infinity,maxHeadwayMs:0,
     minRideMs:Infinity,maxRideMs:0,livePassengers:null,admissions:null};
   const runs=new Set(),vehicles=new Set(),stations=new Set();
@@ -123,6 +169,7 @@ export async function auditMetroRuntime(root) {
           stats.maxRideMs=Math.max(stats.maxRideMs,d.rideMs);
           for (const a of gates(from)) for (const b of gates(to)) {
             await journey(pin,line,from,to,a,b,d);
+            stats.visitRestores+=await visit(pin,line,from,to,a,b,d);
             stats.resumedTrips++;
           }
           served.add(d.vehicleId);

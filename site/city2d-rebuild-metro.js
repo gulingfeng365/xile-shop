@@ -439,11 +439,20 @@ export function createRebuildMetro({pin,currentPin=()=>pin,lines,clock,walk,read
       segments:entering?plan.segments:reverseSteps(plan.segments),
       end:entering?plan.platform:plan.point,endDepthM:entering?plan.depthM:0});
   };
+  // Once a platform has been reached, an unrelated caller-supplied
+  // coordinate cannot replace it. A transfer or exit must happen first.
+  const atLanding=(id,sid,p)=>{
+    if (arrival) return arrival.lineId===id&&arrival.to===sid&&equal(arrival.point,p);
+    if (intent) return intent.lineId===id&&intent.from===sid&&
+      equal(platformAt(stationAt(all.get(id),sid),intent.direction),p);
+    return true;
+  };
   const begin=(kind,id,sid,p,exitId)=>{
     const now=running(),plan=access(id,sid,exitId),entering=kind==='enter';
     if (now==null||active||job&&now<job.readyMs||!plan||!near(entering?plan.point:plan.platform,p))
       return null;
     if (job&&(entering?job.kind!=='exit':job.kind==='exit'||!equal(job.end,plan.platform))) return null;
+    if (entering?arrival||intent:!atLanding(id,sid,plan.platform)) return null;
     intent=arrival=null;
     job=passage(kind,plan,now);
     return job;
@@ -459,8 +468,9 @@ export function createRebuildMetro({pin,currentPin=()=>pin,lines,clock,walk,read
     if (now==null||active||!l||job&&(now<job.readyMs||job.kind==='exit'||
         job.lineId!==id||(job.stationId??job.from)!==from)) return null;
     const d=nextMetroDeparture(l,from,to,now);
-    if (!d||runId!=null&&runId!==d.runId||!near(platformAt(stationAt(l,from),d.direction),p))
-      return null;
+    if (!d||runId!=null&&runId!==d.runId) return null;
+    const platform=platformAt(stationAt(l,from),d.direction);
+    if (!near(platform,p)||!atLanding(id,from,platform)) return null;
     arrival=job=null;
     intent=freeze({...stamp,...d,status:'waiting'});
     return intent;
