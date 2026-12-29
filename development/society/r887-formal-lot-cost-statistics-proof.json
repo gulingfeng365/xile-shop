@@ -1,0 +1,155 @@
+{
+  "base": "ab33829ac3f1a0658f2b1f7c11fa0a7eccd38dda1dfdad7d4861143cc3577535",
+  "candidate": "84efdbf0cb5ddd99cf8e8f5e665147ede89627d449ae135de6252ee9d2f86abf",
+  "bytes": 540688,
+  "module": "d1e009083670895dd178e628a8570231f04a94c4d8faa4c673eb71a0cf8b948a",
+  "moduleBytes": 21720,
+  "baselineMainUnchanged": true,
+  "newModule": "world63-manufacturing-lot-cost-owner-read.mjs",
+  "workerGraph": "60 original + one lazy module; no new binding",
+  "originalFarmLazy": "8ff570751a4d48284e0677a673976cf6be08ad3a7d092bffd185f1a050c01c99",
+  "originalPrivateOwner": "068a6a2d22fed7419075d8e716af446a80f013731e8cbf1ab1a40ea2fb2378fe",
+  "originalCore": "f8f037ce4d1268ddce28899c8b7859c62311ff6a95fc22175a4e56ad5078f2c6",
+  "originalMobility": "47a05e8d5d6feb26af335f3e24d3be1bf785e5fe1e8c869de74c9f0bf9c152c6",
+  "originalHistoryLazy": "aa1d2eb0109b4700888f8f7b1b6bb050c377d537506e381623c844d2c1322ee3",
+  "actualLotSource": {
+    "h": {
+      "worldVersion": 6582,
+      "worldMs": 1805007644290,
+      "epochId": "national-initial-world.formal.v2",
+      "epochAt": 1802479753842
+    },
+    "sameHead": true,
+    "elapsedMs": 975,
+    "coverage": {
+      "firmsScanned": 819,
+      "receiptsScanned": 6582,
+      "observedLots": 1,
+      "verifiedLots": 1,
+      "observedFreightTags": 1,
+      "verifiedFreightTags": 1
+    },
+    "out": {
+      "schema": "xl5-formal-manufacturing-lot-costs-v1",
+      "formal": true,
+      "readOnly": true,
+      "unit": "federation-coin",
+      "epochId": "national-initial-world.formal.v2",
+      "epochAt": 1802479753842,
+      "worldVersion": 6582,
+      "worldMs": 1805007644290,
+      "coverage": {
+        "firmsScanned": 819,
+        "receiptsScanned": 6582,
+        "observedLots": 1,
+        "verifiedLots": 1,
+        "observedFreightTags": 1,
+        "verifiedFreightTags": 1
+      },
+      "regions": [
+        {
+          "city": 0,
+          "lots": 1,
+          "units": 2,
+          "held": 1,
+          "shipped": 1,
+          "released": 0,
+          "localRawLots": 1,
+          "receivedRawLots": 0,
+          "rawPurchaseCash": 30,
+          "processingFee": 2,
+          "operatorWageEscrow": 12,
+          "inspectionWageEscrow": 16,
+          "inspectedLots": 1,
+          "verifiedFreightUnits": 1,
+          "knownBookedCashOut": 60,
+          "unresolvedShippedUnits": 0,
+          "paidOperatorWages": null,
+          "paidInspectorWages": null,
+          "totalProductionCost": null,
+          "netProfit": null
+        }
+      ],
+      "freight": [
+        {
+          "sourceCity": 0,
+          "buyerCity": 1,
+          "status": "consumed",
+          "entries": 1,
+          "sourcePayment": 30,
+          "carrierFee": 3,
+          "buyerDispatchCost": 33
+        }
+      ],
+      "district": null,
+      "costOfGoodsSold": null,
+      "paidPayroll": null,
+      "totalProductionCost": null,
+      "netProfit": null,
+      "gdp": null,
+      "basis": "Verified original lot and cross-city dispatch/arrival/consumption tag. Original manufacturing receipt costs overlap the existing regional manufacturing report. Source payment and buyer dispatch cost represent one transfer, not GDP. Inspector/operator wage escrow is not paid wage; received input cost and subsequent cost of goods sold unknown."
+    }
+  },
+  "isolatedWorkerd": {
+    "actualOriginalLotFreightOwners": true,
+    "ownerOnly": true,
+    "strictQuery": true,
+    "lotUnits": 2,
+    "held": 1,
+    "shipped": 1,
+    "rawCash": 30,
+    "fee": 2,
+    "operatorEscrow": 12,
+    "inspectorEscrow": 16,
+    "knownBookedCashOut": 60,
+    "sellerPayment": 30,
+    "carrierFee": 3,
+    "buyerDispatchCost": 33,
+    "downstreamConsumed": true,
+    "cityStateNationalConservation": true,
+    "buyerInboundNotProduction": true,
+    "districtUnknown": true,
+    "noDefaultCalls": true,
+    "noRegionRequery": true,
+    "domActualClick": true,
+    "tamperedBatchRejected": true,
+    "tamperedTransferExcluded": true,
+    "headChangeRejected": true,
+    "latencyMs": 109,
+    "formalWrites": 0
+  },
+  "preserved": {
+    "farm": {
+      "actualOriginalFarmOperations": 10,
+      "seedVerified": 4,
+      "buybackVerified": 2,
+      "harvestVerified": 3,
+      "paidSeedCashMatched": 8,
+      "latencyMs": 22
+    },
+    "manufacturing": {
+      "actualOriginalReceipts": 4,
+      "excluded": 5,
+      "producerOut": 110,
+      "npcPosted": 32,
+      "playerEscrow": 12,
+      "latencyMs": 29
+    },
+    "model": {
+      "latestSealedDay": 3,
+      "trendDays": 3,
+      "scenarioVehicles": 7475851,
+      "scenarioCarLegs": 607396,
+      "operableDay2": 6779215,
+      "carLegsDay2": 584156,
+      "verifiedDistricts": 296,
+      "stableRosterPersons": 25000000,
+      "latencyMs": 217,
+      "localReadyMs": 4830,
+      "actualUiClick": true,
+      "originalNamedRpc": true,
+      "tamperRejected": true
+    }
+  },
+  "scope": "Exact current R887 source-only candidate, explicit dynamic import. No full Worker startup test, production deployment or writes."
+}
