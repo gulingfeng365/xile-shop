@@ -12042,11 +12042,17 @@ const world63Phone=world63OwnerPlay?installWorld63Phone({
 $('streetPhone').onclick=async()=>{
  if(world63ReadOnly||world63ScopedPlay)return;
  clearInput();
- // The official phone installs one native, scope-bound desk and removes
- // the obsolete iframe. Both visible openers must use that same desk.
- if(world63OwnerPlay){$('world63PhoneLink').click();return}
+ if(world63OwnerPlay){
+  // The official installer removed the old iframe; both phone openers
+  // must enter its same real read-only/authorized report panel.
+  const opener=$('world63PhoneLink');
+  if(opener)opener.click();else tell('游戏接警台暂不可用，请刷新后重试。');
+  return
+ }
  await online.refresh();
- $('streetPhoneFrame').src='/phone?embed=city2d&app=police';
+ const frame=$('streetPhoneFrame');
+ if(!frame){tell('随身手机暂不可用，请刷新后重试。');return}
+ frame.src='/phone?embed=city2d&app=police';
  $('streetPhoneDialog').showModal();
 };
 const online=neighborhood(()=>({room:roomKey(),emote:daily.key(),
