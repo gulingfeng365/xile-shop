@@ -11,7 +11,7 @@ const check=ok=>{if(!ok)throw Error('unavailable national release')};
 const headers={'Cache-Control':'private, no-store','Vary':'Cookie','X-Content-Type-Options':'nosniff'};
 const refused=status=>new Response(null,{status,headers});
 const json=x=>JSON.stringify(x).replaceAll('<','\\u003c');
-const scenePaths=new Set(['scene/pose','scene/metro','scene/search','scene/guide']);
+const scenePaths=new Set(['scene/pose','scene/metro','scene/air','scene/link','scene/search','scene/guide']);
 
 function policy(csp,prefix) {
   const parts=csp?.split(';');

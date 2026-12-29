@@ -3708,6 +3708,13 @@ function draw(t){
     item.draw=()=>{if(pedestrianPainted)occluded=true;paint()}
    }
   }
+  if(rebuilt&&!indoor())for(const tile of blocks){
+   const shaft=tile.airfieldShaft;
+   if(shaft){
+    const [u,v,w,h]=shaft.rect;
+    actors.push({x:u+w/2,y:v+h,range:Math.max(w,h)+120,draw:()=>rebuilt.drawAirShaft(ctx,shaft)});
+   }
+  }
   if(railLayers.length)beneathTracks(actors,railLayers);
   if(coastService&&!indoor()){
    for(let k=actors.length-1;k>=0;k--)if(coastSea(actors[k].x,actors[k].y))actors.splice(k,1);
@@ -11034,6 +11041,17 @@ function holdRebuildFrame(message){
  $('world63LoadingText').textContent=message;
 }
 if(rebuilt)rebuilt.bind({
+ readLegacyRide:()=>{
+  const scope=society?.visualReturnScope();
+  if(scope&&scope===rebuilt.session.scope&&!society.sessionRejected())return readBoardedRide(sessionStorage,scope);
+ },
+ settleLegacy:async command=>{
+  if(document.hidden||!society?.live()||society.sessionRejected()||
+      society.visualReturnScope()!==rebuilt.session.scope||!command||
+      !(command.type==='railLife'&&['arrive','legacyArrive'].includes(command.op)||
+        command.type==='metro2'&&command.op==='arrive'))return false;
+  return society.compete(command);
+ },
  viewport:worldViewport,canvas,ctx,tell,point:()=>[x,y],go:id=>plan(id),
  counter:{
    identity:()=>!document.hidden&&society?.live()===true&&!society.sessionRejected()?society.visualReturnScope():null,

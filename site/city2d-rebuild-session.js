@@ -38,6 +38,7 @@ export async function openRebuildSession(binding) {
   }
   async function exchange(path,request=null,keepalive=false){
     const headers={'If-Match':'"'+pin.manifestDigest+'"'};
+    if(path==='air'||path==='link')headers['X-Map-Actor']=scope;
     const options={headers,mode:'same-origin',credentials:'same-origin',redirect:'error',cache:'no-store',keepalive};
     if(request){
       options.method='POST';headers['Content-Type']='application/json';options.body=JSON.stringify(request);
@@ -55,6 +56,9 @@ export async function openRebuildSession(binding) {
   if(!initial.ok||!trip?.ok||trip.pose&&initial.pose?.scene!=='street'||
     !/^[a-f0-9]{64}$/.test(initial.scope))throw Error('actor unavailable');
   const scope=initial.scope,world=createRebuildWorld(map);
+  const transfers={air:initial.air,link:initial.link};
+  const inTransit=r=>!!(r?.pose||r?.held);
+  const riding=()=>inTransit(transfers.air)?'air':inTransit(transfers.link)?'link':null;
   let saved,street,position,lot=null,floor=null,metro=null,lines=null;
   let guide=initial.guide??null;
   let sending=null,locked=false,landing=false,fault=null,steps=[],lastSave=0,onChange=()=>{};
@@ -163,7 +167,7 @@ export async function openRebuildSession(binding) {
   }
 
   function mark(p) {
-    if(locked||fault||metro.pose()||!point(p)||same(position,p))return;
+    if(locked||fault||riding()||metro.pose()||!point(p)||same(position,p))return;
     append(steps,position,p);
     position=[...p];
     if(!floor)street=[...p];
@@ -199,7 +203,7 @@ export async function openRebuildSession(binding) {
     return !fault;
   }
   async function transition(action,fields) {
-    if(locked||fault||metro.pending())return false;
+    if(locked||fault||riding()||metro.pending())return false;
     locked=true;
     try{
       if(!await flush())return false;
@@ -231,6 +235,41 @@ export async function openRebuildSession(binding) {
     }catch{fault='尚未确认行程。请重新连接以核对当前位置。';return false}
     finally{locked=false}
   }
+  // The mode has an independent sequence. A pending write may have
+  // committed even on a disconnect. Only a fresh read can resolve it.
+  async function travel(mode,fields=null){
+    if(!Object.hasOwn(transfers,mode)||!transfers[mode]||locked||fault||
+       riding()&&riding()!==mode||floor||metro.pose())return null;
+    locked=true;
+    const last=transfers[mode];
+    try{
+      if(!await flush())return null;
+      const request=fields?{...fields,seq:last.seq}:null;
+      const response=await exchange(mode,request);
+      expectRevision(response.pin,pin);
+      if(!Number.isSafeInteger(response.seq)||response.seq<last.seq||
+          response.ok&&response.nowMs<last.nowMs)throw Error('invalid journey');
+      if(!response.ok)return response;
+      if(response.settled||inTransit(last)&&!inTransit(response)){
+        const snapshot=await exchange('pose');
+        const p=verified(snapshot);
+        if(!snapshot.ok||!snapshot.journey?.ok||snapshot.journey.pose||p.scene!=='street'||
+           snapshot[mode]?.seq!==response.seq||inTransit(snapshot.air)||inTransit(snapshot.link))
+          throw Error('unconfirmed arrival');
+        await restore(snapshot);
+        transfers.air=snapshot.air;transfers.link=snapshot.link;
+        guide=snapshot.guide??null;
+        transfers[mode]=response;
+        onChange('scene');
+      }else transfers[mode]=response;
+      return response;
+    }catch{
+      // A lookup never requests a move. A failed write must not let a
+      // pedestrian walk away until the committed pose is re-read.
+      if(fields&&!['inspect','plan','nearby'].includes(fields.id))transfers[mode]={...last,held:true};
+      return null;
+    }finally{locked=false}
+  }
   function advance(now){
     if(fault)return;
     const p=metro.step();
@@ -252,8 +291,9 @@ export async function openRebuildSession(binding) {
   }
   return Object.freeze({
     pin,map,world,scope,advance,ready,flush,mark,transition,search,destination,directions,bookmark,confirm,guide:()=>guide,
+    travel,journey:kind=>transfers[kind],
     listen(fn){onChange=fn},
     fault:()=>fault,locked:()=>locked||!!fault,saved:()=>saved,street:()=>[...street],
-    floor:()=>floor,lot:()=>lot,metro:()=>metro,scene:()=>(landing||metro.pose())?'metro':floor?'floor':'street'
+    floor:()=>floor,lot:()=>lot,metro:()=>metro,scene:()=>(landing||metro.pose())?'metro':floor?'floor':riding()??'street'
   });
 }

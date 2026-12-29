@@ -51,7 +51,7 @@ export function wrapNational(base,{bundle,bundleDigest,releaseDigest,authorize,r
     return JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));
   }});
   const openActor=liveActor({view,original,readClock,activeRelease,redirects:rows});
-  const host=createOwnerScene({view,original,index,openActor});
+  const host=createOwnerScene({view,original,index,openActor,read});
   const opened={host,original,view};
   worlds.set(key,opened);
   return opened;

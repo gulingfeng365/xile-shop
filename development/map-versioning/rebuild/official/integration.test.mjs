@@ -201,3 +201,99 @@ run('old indoor key restores a real floor and expired rights never open a new ho
  assert.equal(denied.ok,false);
  assert.equal(denied.pose.scene,'street');
 });
+
+// A single synthetic record is created and positioned in :memory: before
+// each scenario. Neither the worker nor a public command has a setter.
+function placeTestActor(db,point,district){
+ assert.equal(db.prepare('SELECT COUNT(*) n FROM world63_map_journeys_v1').get().n,1);
+ const record=JSON.parse(db.prepare('SELECT state_json FROM world63_map_journeys_v1').get().state_json);
+ Object.assign(record.ground.pose,{point,district});
+ db.prepare('UPDATE world63_map_journeys_v1 SET state_json=?').run(JSON.stringify(record));
+}
+function progress(clock,time){
+ assert(Number.isSafeInteger(time)&&time>=clock.motionMs);
+ clock.motionMs=time;clock.worldMs=time*50;
+}
+
+run('one pedestrian or passenger per life, cold rotorcraft exit and original street confirmation',async t=>{
+ const {db,call,appReset,clock,pin}=await setup(t);
+ const {helicopterSites}=await import('../../../../site/city2d-rebuild-air-sites.js');
+ const site=helicopterSites.find(s=>!s.reserve);
+ const start=await call('pose'),headers={'X-Map-Actor':start.scope};
+ assert(start.air.ok&&start.link.ok);
+ placeTestActor(db,site.point,site.district);
+ await call('air',null,{status:409});
+ await call('air',null,{headers,user:'two',status:409});
+ const request=(body=null)=>call('air',body,{headers});
+ const menu=await request();
+ const entry=menu.actions.find(a=>a.id==='enter');
+ assert.equal(entry?.fields.siteId,site.id);
+ const command={seq:menu.seq,id:entry.id,...entry.fields};
+ assert.equal((await request({...command,seat:2})).ok,false);
+ const begun=await request(command);
+ assert(begun.ok,begun.reason);
+ assert.equal((await request(command)).reason,'out-of-date');
+ assert.equal((await call('pose',{action:'move',pin,seq:0,points:[]})).reason,'journey-active');
+ assert.equal((await call('metro',{id:'enter',seq:0})).reason,'journey-active');
+ assert.equal((await call('link',{id:'wait',seq:0,siteId:'tram-0',to:'a',service:'b'},{headers})).reason,'busy');
+ await call('guide',{door:site.door});
+ appReset();
+ const reboot=await call('pose');
+ assert(reboot.air.held);assert.deepEqual(reboot.air.pose,begun.pose);
+ assert.equal(reboot.guide,site.door);
+ progress(clock,begun.nowMs+begun.pose.remainingMs);
+ const desk=await request();assert.equal(desk.pose.stage,'desk');
+ const exit=await request({id:'exit',seq:desk.seq});
+ assert.equal(exit.pose.stage,'exit');
+ assert.equal((await request({id:'ack',seq:exit.seq})).ok,false);
+ progress(clock,exit.nowMs+exit.pose.remainingMs);
+ assert.equal((await request({id:'ack',seq:exit.seq})).settled,true);
+ appReset();
+ const finish=await call('pose');
+ assert.deepEqual(finish.pose.point,site.point);
+ assert.equal(finish.pose.seq,start.pose.seq+1);assert.equal(finish.air.pose,null);
+ const row=db.prepare('SELECT state_json FROM world63_map_journeys_v1').get();
+ assert(!row.state_json.includes('person-one'));assert(!row.state_json.includes(start.scope));
+});
+
+run('real K102 gate, confirmed free trial, wrong offers, cold resumption and arrival on a different street',async t=>{
+ const {db,call,appReset,clock}=await setup(t);
+ const {railOptions}=await import('../../../../site/city2d-rebuild-link-rail.js');
+ const start=await call('pose'),headers={'X-Map-Actor':start.scope};
+ const request=(body=null)=>call('link',body,{headers});
+ const get=await request({id:'nearby',seq:0});
+ assert(get.ok,get.reason);assert.equal(get.railway.length,10);
+ const station=get.railway.find(s=>railOptions(s.siteId).some(a=>a.service==='K102'));
+ const leg=railOptions(station.siteId).find(a=>a.service==='K102');
+ const {siteId,to,service}=leg;
+ const district=(await call('search',{term:siteId.slice(8)})).rows[0].district;
+ placeTestActor(db,station.point,district);
+ const before=await request({id:'plan',seq:0,siteId,to,service});
+ assert(before.plan.canStart);
+ assert.equal(before.plan.fare.amount,0);assert.equal(before.plan.fare.payable,true);
+ const begun=await request({id:'wait',seq:0,siteId,to,service});
+ assert(begun.ok,begun.reason);
+ const {readyMs,run}=begun.pose;progress(clock,Math.max(run.openMs,readyMs));
+ const menu=await request(),board=menu.actions.find(a=>a.id==='board');
+ assert.equal(board.disabled,false);
+ const ticket={id:'board',seq:menu.seq,runId:board.runId,offer:board.offer};
+ assert.equal((await request({...ticket,offer:'f'.repeat(64)})).reason,'fare-changed');
+ const seat=await request(ticket);assert(seat.ok,seat.reason);assert.equal(seat.receipt.amount,0);
+ assert.equal((await request(ticket)).reason,'stale-visit');
+ appReset();progress(clock,Math.floor((run.departMs+run.arriveMs)/2));
+ const mid=await call('pose');
+ assert.equal(mid.link.pose.stage,'ride');assert.equal(mid.link.receipt.id,seat.receipt.id);
+ assert.deepEqual(mid.pose.point,station.point);
+ assert.equal((await call('air',{id:'enter',seq:0},{headers})).reason,'journey-active');
+ progress(clock,run.alightMs);
+ const out=await request({id:'alight',seq:seat.seq});
+ assert.equal(out.pose.stage,'alight');progress(clock,out.pose.stageEndsMs);
+ const exit=await request({id:'exit',seq:out.seq});
+ assert.equal(exit.pose.stage,'exit');progress(clock,exit.pose.stageEndsMs);
+ const done=await request({id:'ack',seq:exit.seq});assert.equal(done.settled,true);
+ appReset();
+ const end=await call('pose');
+ assert.equal(end.link.pose,null);assert.deepEqual(end.pose.point,before.plan.toPoint);
+ assert.equal(end.pose.seq,start.pose.seq+1);
+ assert.equal(db.prepare('SELECT COUNT(*) n FROM society_receipts WHERE delta!=0').get().n,0);
+});

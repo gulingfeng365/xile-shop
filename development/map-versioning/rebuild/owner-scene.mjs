@@ -8,6 +8,8 @@ import {railMotionProtocol} from '../../../site/city2d-rail-resume.js';
 import {guideDestination} from '../../../site/city2d-rebuild-native.js';
 import {housingSlots} from '../../../site/city2d-rebuild-housing.js';
 import {isPassage} from '../../../site/city2d-rebuild-passage.js';
+import {airStep} from './air/host.mjs';
+import {linkStep} from './links/host.mjs';
 import {createMetroHost} from './metro-host.mjs';
 import {createPoseHost} from './pose-host.mjs';
 import {describePlace,searchPlaces} from '../../../site/city2d-rebuild-place-directory.js';
@@ -84,7 +86,7 @@ async function publicDoors(index,view,pin,term,position) {
 // original migration projection. finish() rechecks those facts and the
 // active release in the SAME transaction as the conditional replacement.
 // A false result means no write. Never acknowledge a speculative position.
-export function createOwnerScene({view,original=null,openActor,index}={}) {
+export function createOwnerScene({view,original=null,openActor,index,read}={}) {
   const pin=freeze({...requirePin(view?.pin)});
   check(typeof openActor==='function');
   async function execute(env,context,body) {
@@ -170,8 +172,40 @@ export function createOwnerScene({view,original=null,openActor,index}={}) {
     }
     let result;
     let changed=first||ground.seq!==prior.ground.pose.seq;
-    if(action==='pose'){
-      const move=body?.action==='handoff'?await resumeNative():
+    let air=prior?.air??null,link=prior?.link??null;
+    const services=owner.mobility;
+    const legacy=ground.scene==='street'&&!!services?.legacy?.active;
+    const heldAir=!!air?.trip,heldLink=!!link?.trip,heldMetro=!!metro.read(actor).pose;
+    const away=heldAir||heldLink||legacy;
+    check(Number(heldAir)+Number(heldLink)+Number(heldMetro)<=1);
+    // A new claim on the street is forbidden until the transport owner
+    // confirms the final threshold crossing in this same conditional write.
+    const travel=(mode,intent)=> {
+      const flying=mode==='air';
+      const journeyBusy=heldMetro||!!services.occupied||(flying?heldLink||legacy:heldAir);
+      return (flying?airStep:linkStep)({...services,pin,original,view,read,ground,subject:actor,scope,
+        journeyBusy,body:intent,clock:tick,nowMs:tick.motionMs,record:flying?air:link});
+    };
+    if(action==='air'||action==='link'){
+      if(!services)return reply(404);
+      if(context.ownerScope!==scope)return reply(409);
+      const step=await travel(action,body);
+      result=step.reply;
+      if(step.ok&&body&&step.changed!==false){
+        if(step.land){
+          check(step.reply.settled&&!step.state?.trip&&!heldMetro);
+          const landed=await pose.handoff(scope,ground.seq,step.land);
+          if(!landed.ok)return reply(409);
+          ground=landed.pose;
+        }
+        if(action==='air')air=step.state;
+        else link=step.state;
+        check(Number(!!air?.trip)+Number(!!link?.trip)+Number(heldMetro)<=1);
+        changed=true;
+      }
+    }else if(action==='pose'){
+      const move=body&&away?{ok:false,reason:'journey-active',pose:ground}:
+        body?.action==='handoff'?await resumeNative():
         body?await pose.move(scope,body):{ok:true,pose:ground};
       check(move.pose);
       ground=move.pose;
@@ -184,9 +218,19 @@ export function createOwnerScene({view,original=null,openActor,index}={}) {
       if(!body){
         result.journey=metro.read(actor);
         check(result.journey.ok&&(!result.journey.pose||!lot));
+        if(services){
+          // A single snapshot suffices for resume. Failed recovery keeps
+          // movement locked and the original checkpoint intact.
+          result.air=(await travel('air',null)).reply;
+          result.link=(await travel('link',null)).reply;
+          if(heldAir)result.air.held=true;
+          if(heldLink||legacy)result.link.held=true;
+        }
       }
       changed||=!!body&&move.ok;
     }else if(action==='metro'){
+      if(body&&(away||!heldMetro&&(services?.rights?.vehicle||services?.occupied)))
+        return reply(200,{ok:false,reason:'journey-active'});
       if(body?.id==='enter'&&ground.scene==='street')district=await view.district(ground.district,pin);
       if(body?.id==='ack'){
         const pending=metro.read(actor),outside=pending.pose;
@@ -217,7 +261,8 @@ export function createOwnerScene({view,original=null,openActor,index}={}) {
     }
 
     const record=changed?{format,pin,scope,subject:actor,guide,
-      ground:pose.checkpoint(scope),transit:metro.checkpoint(actor)}:null;
+      ground:pose.checkpoint(scope),transit:metro.checkpoint(actor),
+      ...(air?{air}:{}),...(link?{link}:{})}:null;
     if(changed)check(record.ground&&record.ground.pose.seq===ground.seq);
     expectRevision(view.pin,pin);
     const accepted=await owner.finish({context,scope,subject:actor,version,tick,record,arrival});
@@ -228,15 +273,16 @@ export function createOwnerScene({view,original=null,openActor,index}={}) {
       const {user,action,bundleDigest,releaseDigest}=binding;
       check(sha(bundleDigest)&&sha(releaseDigest)&&typeof user==='string'&&user);
       expectRevision(binding.pin,pin);
-      if(!['pose','metro','guide','search'].includes(action))return reply(404);
+      if(!['pose','metro','air','link','guide','search'].includes(action))return reply(404);
       const post=request.method==='POST';
-      if(!post&&(request.method!=='GET'||!['pose','metro'].includes(action)))return reply(405);
+      if(!post&&(request.method!=='GET'||!['pose','metro','air','link'].includes(action)))return reply(405);
       if(request.headers.get('If-Match')!=='"'+pin.manifestDigest+'"')return reply(412);
       if(post&&(request.headers.get('Content-Type')!=='application/json'||
           request.headers.get('Origin')!==new URL(request.url).origin))return reply(403);
       const body=post?await readBody(request):null;
       if(post&&!body)return reply(400);
-      const context=freeze({user,action,pin,bundleDigest,releaseDigest});
+      const context=freeze({user,action,pin,bundleDigest,releaseDigest,
+        ...['link','air'].includes(action)?{ownerScope:request.headers.get('X-Map-Actor')}:{}});
       const response=await execute(env,context,body);
       // The game opens pose and metro concurrently. A second first read
       // can observe the winner's committed record. Never retry a command.

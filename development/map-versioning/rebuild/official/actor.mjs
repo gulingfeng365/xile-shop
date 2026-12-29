@@ -1,6 +1,8 @@
 // One scene record per signed-in life and national world epoch. All owner
 // facts come from the original services. No ownership or session data is
 // copied into the journey table, sent to another user or returned as a key.
+import {legacyLinkColumns,legacyLinkOwner} from '../links/legacy.mjs';
+import {travelOffers} from '../mobility/travel-offers.mjs';
 import {housingAccess} from '../../../society/home-market.mjs';
 import {world63VisualReturnScope} from '../../../society/world63-visual-return.mjs';
 import {readPublicClock} from '../../../../site/city2d-world-calendar.js';
@@ -25,6 +27,17 @@ const actorSQL=`SELECT e.request_id epochId,e.world_ms epochAt,p.revision,
  json_extract(w.body,'$.tick') tick,json_extract(w.body,'$.now') worldMs,
  json_extract(p.body,'$.homeTitle') title,json_extract(p.body,'$.homeRevision') homeRevision,
  json_extract(p.body,'$.lease') lease,json_extract(p.body,'$.birthHome') birth,
+ ${legacyLinkColumns},
+ json_extract(p.body,'$.unit.branch') branch,
+ CASE WHEN json_extract(p.body,'$.work') IS NOT NULL THEN
+  coalesce(json_extract(p.body,'$.work.job'),json_extract(p.body,'$.role'),'duty') END work,
+ json_extract(p.body,'$.assignment') IS NOT NULL OR json_extract(p.body,'$.work') IS NOT NULL AS assigned,
+ json_extract(p.body,'$.tram') IS NOT NULL OR json_extract(p.body,'$.ride') IS NOT NULL OR
+ json_extract(p.body,'$.busRide') IS NOT NULL OR json_extract(p.body,'$.coastRide') IS NOT NULL OR
+ coalesce(json_extract(p.body,'$.flight.until'),0)>json_extract(w.body,'$.now') OR
+ coalesce(json_extract(p.body,'$.swimming.active'),0)<>0 OR
+ coalesce(json_extract(p.body,'$.armory.case.stage'),'') IN ('custody','criminalHold','sentence') OR
+ coalesce(json_extract(p.body,'$.knockedOutUntil'),0)>json_extract(w.body,'$.now') AS occupied,
  a.room,a.x,a.y,a.vehicle, h.x mx,h.y my,h.real_ms since,a.seen
  FROM society_entities p CROSS JOIN society_world w CROSS JOIN (${epoch}) e
  LEFT JOIN society_presence a ON a.actor=p.entity_id
@@ -37,6 +50,8 @@ const ownerGuard=`SELECT 1 FROM society_entities p CROSS JOIN society_world w CR
  AND json_extract(p.body,'$.cid')=?5 AND coalesce(json_extract(p.body,'$.generation'),1)=?6
  AND (?7 IS NULL OR json_extract(w.body,'$.tick')<?7)
  AND json_extract(w.body,'$.now')>=?8`;
+const atFoot=ownerGuard+` AND NOT EXISTS(SELECT 1 FROM society_presence
+ WHERE actor=?1 AND coalesce(vehicle,0)<>0)`;
 const current=`SELECT revision,seq,state_json FROM world63_map_journeys_v1 WHERE scope=?1`;
 // An old request can never recreate a missing row at an arbitrary sequence
 // or replace an existing journey using a different map or life. RETURNING
@@ -75,7 +90,8 @@ function visible(token,lot) {
 // The caller is createReviewedMapAssets, which authenticated the request
 // with the original World63 entry and verified the active release digest.
 export function liveActor({view,original,readClock,activeRelease,redirects,onJourneyHold}){
- const revised=journeyRevision(view,ownerGuard,onJourneyHold,original);
+ const normal=journeyRevision(view,ownerGuard,onJourneyHold,original);
+ const walking=normal&&journeyRevision(view,atFoot,onJourneyHold,original);
  return async function openActor(env,context){
   const {user,pin,bundleDigest,releaseDigest}=context,db=env.XILE_DB;
   check(user&&sameRecord(view.pin,pin)&&activeRelease()===releaseDigest);
@@ -89,12 +105,20 @@ export function liveActor({view,original,readClock,activeRelease,redirects,onJou
   const subject={epochId,epochAt,cid,generation},key=await lifeScope(user,subject);
   const scope=await world63VisualReturnScope(db,user,{generation},{request_id:epochId,world_ms:epochAt});
   check(scope);
+  const legacy=legacyLinkOwner(row);
+  const rights={branch:row.branch,assigned:!!row.assigned,work:row.work==null?null:String(row.work),
+   vehicle:!!row.vehicle};
+  const transport=['air','link','metro'].includes(context.action)&&!rights.vehicle;
+  const revised=transport?walking:normal;
   const branch=revised?await revised({db,key,subject,vehicle:row.vehicle}):null;
   const saved=branch?null:await db.prepare(current).bind(key).first();
   const version=branch?.version??saved?.seq??0;
   const data=branch?branch.data:saved?parse(saved.state_json):null;
   check(!saved||saved.revision===pin.revision&&data?.scope===key&&sameRecord(data.pin,pin));
   const record=data?{...data,scope,subject}:null;
+  // The life key already binds the current subject. Do not duplicate
+  // personal identifiers inside flight progress in the database.
+  if(record?.air)record.air={...record.air,scope,subject};
   const claim=residence(row);
   const visibleUnits=lot=>visible(claim,lot);
   const birth=parse(row.birth);
@@ -102,6 +126,7 @@ export function liveActor({view,original,readClock,activeRelease,redirects,onJou
   const ownerArgs=[user,row.revision,epochId,epochAt,cid,generation,claim?.expires??null,row.worldMs];
   const args=[...ownerArgs,key,pin.revision];
   return {verified:true,user,scope,pin,bundleDigest,releaseDigest,subject,version,record,clock,visibleUnits,...initial,
+   mobility:{tick:row.tick,rights,legacy,occupied:!!row.occupied,tickets:travelOffers()},
    async destinationKey(term){
     const q=term.trim().toLowerCase();
     if(['我的家','回家','我的住宅'].includes(q)){
@@ -127,11 +152,17 @@ export function liveActor({view,original,readClock,activeRelease,redirects,onJou
     const {subject:who,...journey}=next;
     check(who.cid===cid&&who.generation===generation&&who.epochId===epochId&&who.epochAt===epochAt&&
       journey.scope===scope&&sameRecord(journey.pin,pin));
+    if(journey.air){
+     const {scope:airScope,subject:airSubject,...flight}=journey.air;
+     check(airScope===scope&&sameRecord(airSubject,subject));
+     journey.air=flight;
+    }
     if(branch)return branch.finish(ownerArgs,journey);
     const json=JSON.stringify({...journey,scope:key});
     check(json.length<=65536);
-    const s=version===0?db.prepare(insert).bind(...args,json):
-     db.prepare(update).bind(...args,json,version);
+    const prepare=sql=>db.prepare(transport?sql.replace(ownerGuard,atFoot):sql);
+    const s=version===0?prepare(insert).bind(...args,json):
+     prepare(update).bind(...args,json,version);
     const q=await s.first();
     return q?.seq===version+1;
    }

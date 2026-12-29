@@ -8,6 +8,7 @@ import {streetId,createStreetNetwork} from './city2d-rebuild-streets.js';
 import {pedestrianRoadPlace,onRoad,roadCenter,streetZebraOffset,
   boulevardSideZebraY,boulevardZebraOffset} from './city2d-streets.js';
 import {settlementStreets,crossesWater} from './city2d-rebuild-links.js';
+import {airfieldShaft} from './city2d-rebuild-air-airport.js';
 import {section} from './city2d-corridors.js';
 
 export function streetGround(view,original=null) {
@@ -25,7 +26,16 @@ export function streetGround(view,original=null) {
     const x=i*840,y=streetTop(j),h=560+streetInset(j),bounds=[x,y,840,h];
     const blocks=view.around(bounds);
     const changed=blocks.length>0||ties.has(key)||local.junctions.has(key);
-    const tile=!changed&&original?original.at(x+420,streetY(j)):null;
+    let tile=!changed&&original?original.at(x+420,streetY(j)):null;
+    const shaft=tile&&airfieldShaft(i,j);
+    if(shaft&&tile.key===shaft.key){
+      const [left,top,width,height]=shaft.rect;
+      const obstacle=[left-x,top-y,width,height,'airfield-shaft'];
+      // Preserve original street identity and registration. The equipment
+      // shed has no public door. It occupies one surveyed solid rectangle.
+      tile=Object.create(tile,{boxes:{value:[...tile.boxes,obstacle],enumerable:true},
+        airfieldShaft:{value:shaft,enumerable:true}});
+    }
     let terrain;
     if(tile){
       const solids=[];

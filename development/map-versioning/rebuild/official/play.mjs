@@ -26,7 +26,8 @@ const clean=[];
 const {db,d1,set}=database({after:f=>clean.push(f)});
 const directory=process.argv.includes('--directory');
 const combat=process.argv.includes('--combat');
-const rail=process.argv.includes('--rail')||directory||combat;
+const mobility=process.argv.includes('--mobility');
+const rail=process.argv.includes('--rail')||directory||combat||mobility;
 const desktop=process.argv.includes('--desktop');
 const trialDistrict=rail?JSON.parse(file('map/districts/YD-XL-XLC-YX.json')):null;
 const startDoor=trialDistrict?.metro.lines.find(l=>l.stations.length===20).stations[0].plotId;
@@ -108,7 +109,10 @@ await ctx.route('**/*',async route=>{
  }
 });
 const page=await ctx.newPage();
-page.on('pageerror',e=>errors.push(['page',e.message.slice(0,125)]));
+page.on('pageerror',e=>{
+ if(!errors.length)console.log('Page error',e.stack?.slice(0,820));
+ errors.push(['page',e.message.slice(0,125)]);
+});
 mkdirSync(MAP_SHOTS,{recursive:true});
 const shot=name=>page.screenshot({path:join(MAP_SHOTS,name+'.png'),timeout:12000});
 const click=loc=>desktop?loc.click({timeout:15000}):loc.tap({timeout:15000});
@@ -117,7 +121,10 @@ const state=()=>page.locator('#game').evaluate(el=>[el.dataset.mapScene,el.datas
 const scene=(name,timeout=65000)=>page.locator('body:not([data-world63-map-loading]) #game[data-map-scene="'+name+'"]').waitFor({state:'visible',timeout});
 try{
  await page.goto(local+'/open-world',{waitUntil:'domcontentloaded',timeout:55000});
- if(combat){
+ if(mobility){
+  const {playMobility}=await import('./play-mobility.mjs');
+  console.log('mobility',JSON.stringify(await playMobility({page,click,shot,scene,desktop})));
+ }else if(combat){
   const {playCombat}=await import('./play-combat.mjs');
   const receipt=await playCombat({page,click,shot,scene,pin,desktop});
   console.log('combat',JSON.stringify(receipt));

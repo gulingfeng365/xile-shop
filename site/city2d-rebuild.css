@@ -19,17 +19,17 @@
 #xlMapControls{bottom:max(12px,env(safe-area-inset-bottom));display:flex;align-items:center;justify-content:center;
   flex-wrap:wrap;gap:5px;padding:5px;background:#123f39f2}
 #xlMapControls:empty{display:none}
-.world[data-map-scene=metro] #xlMapControls{max-height:40%;overflow-y:auto;overscroll-behavior:contain}
+.world:is([data-map-scene=air],[data-map-scene=link],[data-map-scene=metro]) #xlMapControls{max-height:40%;overflow-y:auto;overscroll-behavior:contain}
 #xlMapControls button{padding:8px 14px;min-height:40px;max-width:100%;height:auto;
   color:#143e37;background:#fff9e8;border-radius:12px;font-weight:700;white-space:normal}
 #xlMapControls button:first-child{background:#f7cc69}
 #xlMapControls button[data-map-action=recommended]{background:#f7cc69}
 #xlMapControls button:disabled{background:#cad6c9;color:#476760;opacity:1}
 #xlFloorEye{display:block;position:absolute;inset:0;z-index:2;width:100%;height:100%;touch-action:none}
-.world:is([data-map-scene=floor],[data-map-scene=metro]) :is(#tools,#pin,#orbit,#wallet,#world63Condition,#viewToolsToggle,#zoom,#thumb,#formalSceneStatus,#meet,#walkingWith,#streetActions,#breath,#useItem,#combatFire),
-.world[data-map-scene=metro] #stick,
-main:has(.world[data-map-scene=metro]) #play .act > #action,
-main:has(.world:is([data-map-scene=metro],[data-map-scene=floor])) :is(.directions,#routeCard){display:none!important}
+.world:is([data-map-scene=floor],:is([data-map-scene=air],[data-map-scene=link],[data-map-scene=metro])) :is(#tools,#pin,#orbit,#wallet,#world63Condition,#viewToolsToggle,#zoom,#thumb,#formalSceneStatus,#meet,#walkingWith,#streetActions,#breath,#useItem,#combatFire),
+.world:is([data-map-scene=air],[data-map-scene=link],[data-map-scene=metro]) #stick,
+main:has(.world:is([data-map-scene=air],[data-map-scene=link],[data-map-scene=metro])) #play .act > #action,
+main:has(.world:is(:is([data-map-scene=air],[data-map-scene=link],[data-map-scene=metro]),[data-map-scene=floor])) :is(.directions,#routeCard){display:none!important}
 .world[data-map-scene=floor] #stick{z-index:11}
 @media (max-width:760px),(max-height:500px){
   .world[data-map-scene=street] #xlMapChoices{
@@ -184,3 +184,29 @@ main:has(.world:is([data-map-scene=metro],[data-map-scene=floor])) :is(.directio
 #xlCityGuide output{display:block;padding:12px 0 0;color:#0c6256;font-size:17px;font-weight:700}
 @media(max-width:390px){#xlCityGuide .xl-body{padding:12px}#xlCityGuide .xl-panes{margin:12px 12px 0}
  #xlCityGuide .xl-tariff-row{gap:6px;font-size:13px}#xlCityGuide :is(input,select){padding-left:7px;padding-right:3px}}
+
+.world :is(#xl-air-controls,#xl-air-info,#xl-link-controls,#xl-link-info)[hidden]{display:none!important}
+.world:not([data-map-scene=link]) :is(#xl-link-controls,#xl-link-info),
+.world:not([data-map-scene=air]) :is(#xl-air-controls,#xl-air-info){display:none!important}
+.world[data-map-scene=link] :is(#xl-link-controls,#xl-link-info){
+  box-sizing:border-box;position:absolute;left:50%;transform:translateX(-50%);z-index:12;
+  background:#0b3a38f5;color:#eff5e9;font:700 14px/1.4 system-ui,sans-serif;
+  border:1px solid #87b9aa59;border-radius:17px;text-align:center;
+  width:max-content;max-width:calc(100% - 20px);box-shadow:0 5px 18px #061a2538;
+}
+#xl-link-info{top:max(8px,env(safe-area-inset-top));padding:9px 16px;pointer-events:none}
+#xl-link-controls{bottom:max(10px,env(safe-area-inset-bottom));padding:7px;overflow-y:auto;max-height:44%;overscroll-behavior:contain}
+#xl-link-controls:empty{display:none}
+#xl-link-controls :is(button,select){touch-action:manipulation;position:static;display:inline-block;
+  letter-spacing:0;font:inherit;max-width:100%;white-space:normal;width:auto;height:auto;min-height:40px;
+  box-sizing:border-box;border:1px solid #95c4ba5c;background:#24564f;color:#fff9ed;
+  border-radius:11px;padding:8px 12px;cursor:pointer}
+#xl-link-controls select{max-width:min(430px,calc(100vw - 56px));background:#f8f6ec;color:#13463b}
+#xl-link-controls :is(select,button):focus-visible{outline:3px solid #ffcf71;outline-offset:1px}
+#xl-link-controls button:hover{background:#397168}
+#xl-link-controls button[aria-pressed=true],#xl-link-controls button[data-primary]{background:#ffd77c;color:#113831}
+#xl-link-controls :disabled{opacity:.62;cursor:auto}
+@media(max-width:520px),(max-height:460px){
+  #xl-link-controls :is(button,select){font-size:13px;min-height:38px;padding:7px 9px}
+  #xl-link-controls{max-height:40%;padding:5px}
+}

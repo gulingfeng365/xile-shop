@@ -39,7 +39,7 @@ function line(c,x,y,u,v,color,size=1){
   c.strokeStyle=color;c.lineWidth=size;c.beginPath();c.moveTo(x,y);c.lineTo(u,v);c.stroke();
 }
 function dot(c,x,y,r,color,h=r){
-  c.beginPath();c.ellipse(x,y,r,h,0,Math.PI*2);c.fillStyle=color;c.fill();
+  c.beginPath();c.ellipse(x,y,r,h,0,0,Math.PI*2);c.fillStyle=color;c.fill();
 }
 function gradient(c,y,h,...colors){
   const g=c.createLinearGradient(0,y,0,y+h);
