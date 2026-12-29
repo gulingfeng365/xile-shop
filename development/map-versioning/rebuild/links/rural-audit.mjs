@@ -14,7 +14,7 @@ import {stopApproach} from '../../../../site/city2d-rebuild-link-guide.js';
 import {ruralDirectory,ruralManifest,ruralSiteId,verifyRuralStop} from '../corridors/rural/reader.mjs';
 
 const hash=b=>createHash('sha256').update(b).digest('hex');
-export async function auditRuralLinks(root,ruralTablePin,{start=0,end=Infinity}={}){
+export async function auditRuralLinks(root,ruralTablePin,{start=0,end=Infinity,indices}={}){
   const fixture=await linksFixture(),{pin,view,original}=fixture;
   assert.deepEqual(ruralTablePin.pin,pin);assert.equal(ruralTablePin.key,ruralManifest);
   const read=k=>readFileSync(join(root,k)),bytes=read(ruralManifest);
@@ -26,8 +26,10 @@ export async function auditRuralLinks(root,ruralTablePin,{start=0,end=Infinity}=
   assert.ok(Number.isSafeInteger(start)&&Number.isSafeInteger(end)&&0<=start&&start<end);
   const counts={groups:0,stops:0,services:0,vehicles:0,slots:0,journeys:0,replayed:0,through:0,
     maxApproachM:0,longestKm:0};
+  if(indices)assert.ok(indices.length&&indices.every((n,i)=>Number.isSafeInteger(n)&&n>=start&&n<end&&
+    (!i||n>indices[i-1])));
   const errors=[];
-  for(const ref of manifest.routes.slice(start,end)){
+  for(const ref of indices?indices.map(n=>manifest.routes[n]):manifest.routes.slice(start,end)){
     try{
       const group=await directory.group(ruralSiteId(ref.group,0));
       const fleet=busFleet(group.fleet);
@@ -70,7 +72,7 @@ export async function auditRuralLinks(root,ruralTablePin,{start=0,end=Infinity}=
       counts.vehicles+=group.vehicles.length;counts.services+=seen.size;counts.groups++;
     }catch(e){errors.push({group:ref.group,reason:String(e.message).slice(0,240)})}
   }
-  return {pin,digest:ruralTablePin.digest,start,end,counts,errors};
+  return {pin,digest:ruralTablePin.digest,...(indices?{scope:'selected',indices}:{start,end}),counts,errors};
 }
 if(import.meta.main){
   const [root,survey,start='0',end='Infinity']=process.argv.slice(2);
