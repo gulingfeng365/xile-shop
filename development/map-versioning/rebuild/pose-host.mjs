@@ -40,7 +40,7 @@ function pathLength(path) {
 // Optional migrate(scope,pin) is a private, trusted projection supplied by
 // the original owner. It may restore an untouched scope once, via recover.
 export function createPoseHost({pin,view,initial,clock,access=()=>[],original=null,readPin=()=>view.pin,
-  validScope=defaultScope,maxSpeed=speedLimit,canMove=()=>true,migrate}={}) {
+  validScope=defaultScope,maxSpeed=speedLimit,canMove=()=>true,migrate,resumeOnly=false}={}) {
   let bound=Object.freeze({...requirePin(pin)}),records=new Map(),grounds=new WeakMap(),transition=null;
   const busy=new Set();
   const topology=()=>original?.busGroundRevision?.();
@@ -49,12 +49,18 @@ export function createPoseHost({pin,view,initial,clock,access=()=>[],original=nu
     catch{throw new Refused('stale-map-revision')}
   }
   checkMap();
-  verifyLot(initial);
-  const initialId=initial.id,area=initial.district;
-  let start=copy(initial.point);
-  const first=view.cached(area)?.locate(initial.id);
-  check(first && same(first.point,start) && view.districtFor(initial.id)===area &&
-    view.districtAt(...start)===area && blockClear(view.cached(area).at(...start),start),'invalid-initial-door');
+  // A cold owner can have a verified record but no default spawn. Never
+  // assign a temporary stranger's residence when recovery is unavailable.
+  let initialId=null,area=null,start=null;
+  if(resumeOnly)check(initial==null,'unexpected-initial-door');
+  else {
+    verifyLot(initial);
+    initialId=initial.id;area=initial.district;
+    start=copy(initial.point);
+    const first=view.cached(area)?.locate(initial.id);
+    check(first && same(first.point,start) && view.districtFor(initial.id)===area &&
+      view.districtAt(...start)===area && blockClear(view.cached(area).at(...start),start),'invalid-initial-door');
+  }
 
   function time(active=false) {
     const t=clock();
@@ -91,7 +97,7 @@ export function createPoseHost({pin,view,initial,clock,access=()=>[],original=nu
     try {
       checkMap();
       const r=records.get(scope);
-      if(!r)return store(scope,null,time(),jitterMs,start,area);
+      if(!r)return start?store(scope,null,time(),jitterMs,start,area):null;
       if(r.lot && !visit(scope,r.lot,r.pose.level,r.pose.point)) {
         // Revocation closes the old private floor. Only its public doorstep
         // can be returned, never another apartment or an indoor coordinate.
@@ -280,6 +286,44 @@ export function createPoseHost({pin,view,initial,clock,access=()=>[],original=nu
     }catch{return null}
   }
 
+  // Trusted owner checkpoint, never returned to a player. Carry the
+  // unspent time allowance across process boundaries to prevent accumulating
+  // a fresh movement budget on every request. No location is read from HTTP.
+  function checkpoint(scope) {
+    const pose=read(scope);
+    if(!pose||busy.has(scope))return null;
+    const {credit,revision}=records.get(scope);
+    return Object.freeze({pose,credit,revision});
+  }
+  async function restore(scope,entry) {
+    check(resumeOnly&&!transition&&valid(scope)&&!records.has(scope)&&!busy.has(scope),'unexpected-recovery');
+    checkMap();
+    busy.add(scope);
+    try{
+      const {pose:p,credit,revision}=structuredClone(entry),now=time();
+      expectRevision(p.pin,bound);
+      check(Number.isSafeInteger(p.seq)&&p.seq>=0&&point(p.point)&&
+        Number.isFinite(p.motionMs)&&p.motionMs>=0&&p.motionMs<=now.ms&&
+        Number.isSafeInteger(revision)&&revision>=0&&revision<=now.revision&&
+        Number.isFinite(credit)&&credit>=0&&credit<=jitterMs,'invalid-checkpoint');
+      let lot=null;
+      if(p.scene==='indoor'){
+        lot=await view.locate(p.door,bound);
+        check(lot?.id===p.door&&lot.district===p.district,'unavailable-lot');
+      }else check(p.scene==='street'&&await street([p.point])===p.district,'unavailable-street');
+      const row=prepare(bound,{pose:{seq:p.seq-1}},{ms:p.motionMs,revision},credit,p.point,p.district,lot,p.level);
+      check(equal(p,row.pose)&&!transition&&valid(scope)&&!records.has(scope),'invalid-checkpoint');
+      checkMap();
+      records.set(scope,row);
+      // read() also reapplies today's access and, if revoked, returns
+      // only the same public doorstep with an incremented sequence.
+      const result=read(scope);
+      check(result,'unavailable-checkpoint');
+      return result;
+    }catch(error){records.delete(scope);throw error}
+    finally{busy.delete(scope)}
+  }
+
   function exportPose(scope) {
     const p=read(scope);
     if(!p)return null;
@@ -383,7 +427,7 @@ export function createPoseHost({pin,view,initial,clock,access=()=>[],original=nu
       }
       // Group by district so the two bounded caches need not retain the
       // entire country. A staged record holds only its lot or street point.
-      const groups=new Map([[area,[]]]);
+      const groups=new Map(area?[[area,[]]]:[]);
       for(const entry of records){
         const id=entry[1].pose.district;
         if(!groups.has(id))groups.set(id,[]);
@@ -447,5 +491,5 @@ export function createPoseHost({pin,view,initial,clock,access=()=>[],original=nu
       return Object.freeze({commit,cancel});
     }catch(error){cancel();throw error}
   }
-  return Object.freeze({read,move,land,exportPose,recover,stageMapChange});
+  return Object.freeze({read,move,land,exportPose,recover,stageMapChange,checkpoint,restore});
 }

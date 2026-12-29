@@ -59,7 +59,7 @@ export async function rebindMetroVisit({source,lines,previous,current,row,livePi
     const saved=Object.freeze({...source,proof:Object.freeze({...proof,
       revision:current.revision,manifestDigest:current.manifestDigest})});
     const visit=createPassageVisit({passage,pin:current,currentPin:livePin,clock:()=>row.clock,saved});
-    valid(visit&&!visit.pose().blocked);
+    valid(visit&&(!visit.pose().blocked||row.clock.paused&&visit.pose().blocked==='paused'));
     return {visit,exit:saved};
   }
   const proof=metroVisitProof(source?.proof);
@@ -71,6 +71,6 @@ export async function rebindMetroVisit({source,lines,previous,current,row,livePi
   const metro=createRebuildMetro({pin:current,lines,currentPin:livePin,clock:()=>row.clock,
     readAccepted:()=>confirmed});
   const visit=await resumeMetroVisit({metro,saved});
-  valid(visit&&!visit.pose().blocked);
+  valid(visit&&(!visit.pose().blocked||row.clock.paused&&visit.pose().blocked==='paused'));
   return {visit,exit:saved.stage==='exit'?saved:null};
 }

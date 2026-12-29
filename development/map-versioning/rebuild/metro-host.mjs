@@ -58,6 +58,12 @@ export function createMetroHost({pin,currentPin,lines=[],clock,resolveLine}) {
     const {protocol,revision,worldMs,motionMs,rate,paused}=c;
     return freeze({protocol,revision,worldMs,motionMs,rate,paused});
   }
+  function resolve(id,foot){
+    if(!resolveLine)return compiled.get(id);
+    const source=resolveLine(id,foot);
+    if(source?.id!==id)return null;
+    return isPassage(id)?compilePassage(source):compileMetroLine(source);
+  }
   function query(scope,request,verifiedFoot,write) {
     if(transition)return deny('map-update-pending');
     let key;
@@ -83,12 +89,7 @@ export function createMetroHost({pin,currentPin,lines=[],clock,resolveLine}) {
         const {lineId,stationId,exitId}=request;
         // Pin just this rider's authenticated district line. A browser
         // cannot provide geometry, a timetable or a resident district.
-        let line=compiled.get(lineId);
-        if(resolveLine){
-          const source=resolveLine(lineId,verifiedFoot);
-          if(source?.id!==lineId)return deny('invalid-entrance');
-          line=isPassage(lineId)?compilePassage(source):compileMetroLine(source);
-        }
+        const line=resolve(lineId,verifiedFoot);
         if(!line)return deny('invalid-entrance');
         const options={pin:fixed,currentPin,clock:()=>row.clock};
         const intent={lineId,stationId,exitId,point:[...verifiedFoot]};
@@ -116,6 +117,37 @@ export function createMetroHost({pin,currentPin,lines=[],clock,resolveLine}) {
     const actions=freeze((row.visit?.actions()??[]).map(freeze));
     try { check(); } catch { return deny('map-unavailable'); }
     return freeze({ok:true,pin:fixed,clock:tick,seq:row.seq,settled:row.settled,saved,pose,actions});
+  }
+  // Serialize only a verified in-process visit. A pending exit keeps its
+  // last receipt even after the lift is outside, until ground acknowledges.
+  function checkpoint(scope){
+    const packet=query(scope,null,null,false);
+    if(!packet.ok)throw Error('metro unavailable');
+    const record=active.get(subject(scope));
+    const saved=packet.saved??record?.exit??null;
+    if(!!packet.pose!==!!saved)throw Error('lost pending exit');
+    return freeze({pin:fixed,seq:packet.seq,settled:packet.settled,clock:packet.clock,saved});
+  }
+  async function restore(scope,entry,verifiedFoot){
+    const key=subject(scope),{pin,seq,settled,clock:prior,saved}=structuredClone(entry);
+    check();expectRevision(fixed,pin);
+    const tick=sample(),old=readPublicClock(prior);
+    if(transition||active.has(key)||!tick||!old||old.epoch!==railMotionProtocol||
+       old.worldMs>tick.worldMs||old.phase>tick.motionMs||old.revision>tick.revision||
+       !Number.isSafeInteger(seq)||seq<0||typeof settled!=='boolean'||
+       (saved===null?settled!==(seq>0):!saved||!seq||settled||!point(verifiedFoot)))
+      throw Error('invalid metro checkpoint');
+    const row={seq,settled,clock:tick,visit:null};
+    if(saved){
+      const line=resolve(saved.lineId,verifiedFoot);
+      if(!line)throw Error('missing active line');
+      const visit=await rebindMetroVisit({source:saved,lines:[line],previous:fixed,current:fixed,
+        row,livePin:currentPin});
+      Object.assign(row,visit,{line});
+    }
+    check();expectRevision(fixed,pin);
+    if(transition||active.has(key))throw Error('metro busy');
+    active.set(key,row);
   }
   // Private population observation. The population owner authenticates the
   // full subject first. This owner independently checks the same character,
@@ -170,6 +202,6 @@ export function createMetroHost({pin,currentPin,lines=[],clock,resolveLine}) {
       return freeze({commit,cancel});
     }catch(error){cancel();throw error}
   }
-  return freeze({stageMapChange,observe,read:scope=>query(scope,null,null,false),
+  return freeze({stageMapChange,observe,checkpoint,restore,read:scope=>query(scope,null,null,false),
     act:(scope,request,verifiedFoot)=>query(scope,request,verifiedFoot,true)});
 }

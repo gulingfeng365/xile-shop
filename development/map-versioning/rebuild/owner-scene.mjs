@@ -1,0 +1,194 @@
+// Private callback for createReviewedMapAssets. Reconstruct from the original
+// owner's one committed character record on EVERY request. Process lifetime,
+// browser storage, and which instance serves the next request are irrelevant.
+// No account lookup, guest, SQL binding, public route or publication here.
+import {expectRevision,requireId,requirePin} from '../../../site/city2d-map-contract.js';
+import {readPublicClock} from '../../../site/city2d-world-calendar.js';
+import {railMotionProtocol} from '../../../site/city2d-rail-resume.js';
+import {guideDestination} from '../../../site/city2d-rebuild-native.js';
+import {isPassage} from '../../../site/city2d-rebuild-passage.js';
+import {createMetroHost} from './metro-host.mjs';
+import {createPoseHost} from './pose-host.mjs';
+
+const freeze=Object.freeze;
+const format='xl-owner-scene-v1';
+const sha=value=>typeof value==='string'&&/^[a-f0-9]{64}$/.test(value);
+const count=n=>Number.isSafeInteger(n)&&n>0;
+const check=ok=>{if(!ok)throw Error('scene unavailable')};
+const fields=['epochId','epochAt','cid','generation'];
+const sameActor=(a,b)=>a&&b&&fields.every(k=>a[k]===b[k]);
+const reply=(status,body={ok:false})=>Response.json(body,{status,headers:{'Cache-Control':'private, no-store'}});
+const one=(value,key)=>value&&Object.keys(value).length===1&&Object.hasOwn(value,key);
+
+// The HTTP owner already checked the active release, session and origin.
+// Bound memory before parsing. No request fields enter the storage key.
+async function readBody(request) {
+  const reader=request.body?.getReader();
+  if(!reader)return null;
+  let length=0;
+  const bytes=new Uint8Array(32768);
+  try{
+    for(;;){
+      const {value,done}=await reader.read();
+      if(done)break;
+      if(length+value.length>bytes.length){await reader.cancel();return null}
+      bytes.set(value,length);length+=value.length;
+    }
+    const body=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes.subarray(0,length)));
+    if(body&&typeof body==='object'&&!Array.isArray(body))return body;
+  }catch{return null}
+  finally{reader.releaseLock()}
+  return null;
+}
+
+function subject(owner,context) {
+  check(owner?.verified===true&&owner.user===context.user&&sha(owner.scope)&&
+    owner.bundleDigest===context.bundleDigest&&owner.releaseDigest===context.releaseDigest&&
+    Number.isSafeInteger(owner.version)&&owner.version>=0);
+  expectRevision(owner.pin,context.pin);
+  const {epochId,epochAt,cid,generation}=owner.subject;
+  requireId(epochId);requireId(cid);
+  check(count(epochAt)&&count(generation));
+  return freeze({epochId,epochAt,cid,generation});
+}
+
+async function publicDoors(index,view,pin,term,position) {
+  expectRevision(index.pin,pin);
+  const shortlist=await index.search(term,{point:[...position],limit:12});
+  check(Array.isArray(shortlist)&&shortlist.length<=12);
+  const rows=[];
+  for(const ref of shortlist){
+    // Re-read public identity and geometry, even for an owner-hosted index.
+    const lot=await view.locate(ref.id,pin);
+    check(lot?.id===ref.id&&lot.district===ref.district&&lot.name===ref.name&&
+      lot.settlementId===ref.settlementId&&lot.point.every((n,k)=>n===ref.point[k]));
+    const {id,district,point,settlementId,name,spec:{kind,use,type}}=lot;
+    const settlementName=requireId(ref.settlementName),{city}=view.hierarchy(district);
+    rows.push({id,district,city,point,settlementId,settlementName,name,kind,use,type});
+  }
+  return rows;
+}
+
+// openActor(env, context) is an internal capability. Its verified snapshot
+// supplies the character, tick, current rights, scene version and optional
+// original migration projection. finish() rechecks those facts and the
+// active release in the SAME transaction as the conditional replacement.
+// A false result means no write. Never acknowledge a speculative position.
+export function createOwnerScene({view,original=null,openActor,index}={}) {
+  const pin=freeze({...requirePin(view?.pin)});
+  check(typeof openActor==='function');
+  async function execute(env,context,body) {
+    const {action}=context;
+    const owner=await openActor(env,context);
+    const actor=subject(owner,context),{scope,version}=owner;
+    const tick=freeze(structuredClone(owner.clock));
+    check(readPublicClock(tick)?.epoch===railMotionProtocol&&tick.worldMs>=actor.epochAt);
+    const clock=()=>tick;
+    const prior=structuredClone(owner.record);
+    const first=prior===null;
+    if(first){
+      check(version===0&&typeof owner.initialDoor==='string');
+    }else{
+      check(version>0&&prior?.format===format&&prior.scope===scope&&sameActor(prior.subject,actor));
+      expectRevision(prior.pin,pin);
+    }
+    const initial=first?await view.locate(owner.initialDoor,pin):null;
+    if(first)check(initial?.id===owner.initialDoor);
+    const access=lot=>{
+      const units=owner.visibleUnits(lot);
+      check(Array.isArray(units)&&units.every(q=>typeof q==='string'));
+      return [...units];
+    };
+    // Retain the actual district object for this transaction. Other actors
+    // may concurrently evict their own districts from the bounded cache.
+    let district=null;
+    const metro=createMetroHost({pin,clock,resolveLine:(id,p)=>{
+      if(!district||view.districtAt(...p)!==district.district)return null;
+      if(isPassage(id))return district.passages?.find(t=>t.id===id);
+      return view.lineDistrict(id)===district.district?district.metro.lines.find(l=>l.id===id):null;
+    }});
+    const pose=createPoseHost({pin,view,initial,resumeOnly:!first,original,clock,access,
+      migrate:()=>owner.migration,validScope:key=>key===scope,canMove:()=>{
+        const state=metro.read(actor);
+        return state.ok&&!state.pose;
+      }});
+    let guide=prior?.guide??null;
+    let ground=first?pose.read(scope):await pose.restore(scope,prior.ground);
+    check(ground);
+    if(first&&owner.migration!=null){
+      // Migrations are accepted only from the original private owner.
+      check(owner.migration.ok===true);
+      const recovered=await pose.recover(scope);
+      check(recovered.ok);ground=recovered.pose;
+    }
+    if(!first){
+      if(prior.transit.saved){
+        check(ground.scene==='street');
+        district=await view.district(ground.district,pin);
+      }
+      await metro.restore(actor,prior.transit,ground.point);
+    }
+    let result;
+    let changed=first||ground.seq!==prior.ground.pose.seq;
+    if(action==='pose'){
+      const move=body?await pose.move(scope,body):{ok:true,pose:ground};
+      check(move.pose);
+      ground=move.pose;
+      const lot=ground.scene==='indoor'?await view.locate(ground.door,pin):null;
+      result={...move,scope,guide,units:lot?access(lot):[]};
+      changed||=!!body&&move.ok;
+    }else if(action==='metro'){
+      if(body?.id==='enter'&&ground.scene==='street')district=await view.district(ground.district,pin);
+      if(body?.id==='ack'){
+        const pending=metro.read(actor),outside=pending.pose;
+        if(!pending.ok||pending.seq!==body.seq||outside?.stage!=='outside'||Object.keys(body).length!==2||tick.paused)
+          return reply(200,{ok:false,reason:'ground-unconfirmed'});
+        const destination=view.districtAt(...outside.point);
+        check(destination);
+        await view.district(destination,pin);
+        ground=pose.land(scope,outside.point,outside);
+        check(ground);
+      }
+      result=body?metro.act(actor,body,ground.scene==='street'?ground.point:null):metro.read(actor);
+      if(body?.id==='ack')check(result.ok&&result.settled);
+      changed||=!!body&&result.ok;
+    }else if(action==='guide'){
+      if(!one(body,'door')||body.door!==null&&!(typeof body.door==='string'&&body.door.length<=256&&
+          await guideDestination(view,body.door,pin)))return reply(400);
+      changed||=body.door!==guide;
+      guide=body.door;
+      result={ok:true,pin,door:guide};
+    }else{
+      if(!one(body,'term')||typeof body.term!=='string'||body.term.length>80)return reply(400);
+      const p=ground.scene==='street'?ground.point:(await view.locate(ground.door,pin))?.point;
+      result={ok:true,pin,rows:await publicDoors(index,view,pin,body.term,p)};
+    }
+
+    const record=changed?{format,pin,scope,subject:actor,guide,
+      ground:pose.checkpoint(scope),transit:metro.checkpoint(actor)}:null;
+    if(changed)check(record.ground&&record.ground.pose.seq===ground.seq);
+    expectRevision(view.pin,pin);
+    const accepted=await owner.finish({context,scope,subject:actor,version,tick,record});
+    return accepted===true?reply(200,result):reply(409);
+  }
+  return async function scene(request,env,binding){
+    try{
+      const {user,action,bundleDigest,releaseDigest}=binding;
+      check(sha(bundleDigest)&&sha(releaseDigest)&&typeof user==='string'&&user);
+      expectRevision(binding.pin,pin);
+      if(!['pose','metro','guide','search'].includes(action))return reply(404);
+      const post=request.method==='POST';
+      if(!post&&(request.method!=='GET'||!['pose','metro'].includes(action)))return reply(405);
+      if(request.headers.get('If-Match')!=='"'+pin.manifestDigest+'"')return reply(412);
+      if(post&&(request.headers.get('Content-Type')!=='application/json'||
+          request.headers.get('Origin')!==new URL(request.url).origin))return reply(403);
+      const body=post?await readBody(request):null;
+      if(post&&!body)return reply(400);
+      const context=freeze({user,action,pin,bundleDigest,releaseDigest});
+      const response=await execute(env,context,body);
+      // The game opens pose and metro concurrently. A second first read
+      // can observe the winner's committed record. Never retry a command.
+      return !post&&response.status===409?await execute(env,context,null):response;
+    }catch{return reply(503)}
+  };
+}
