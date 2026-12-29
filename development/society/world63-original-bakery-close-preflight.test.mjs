@@ -22,7 +22,7 @@ async function runCase(db,exec){
  await p('INSERT INTO society_pop_events VALUES(?,?,?,?,?,?,?,?,?,?,?,?)',e,at,46,cid,1,'appt','appointment',2,start,dig(state),'{}',JSON.stringify(state));
  let clock={paused:false,worldMs:now};let race=false;
  const make=createOriginalBakeryClosePreflight({expectedHistoricalHash:subject,readClock:async()=>{if(race)await p('UPDATE society_world SET version=51');return clock}},A);
- const check=async status=>{const r=await make(db);assert.equal(r.status,status);assert.equal(r.writes,0);assert.equal(r.authorizesClose,false);assert.equal(r.authorizesPay,false);assert.equal(r.attendanceConfirmed,false);assert.equal(r.positionChanged,false);assert.ok(!JSON.stringify(r).includes(cid));};
+ const check=async status=>{const r=await make(db);assert.equal(r.status,status);assert.equal(r.writes,0);assert.equal(r.authorizesClose,false);assert.equal(r.authorizesPay,false);assert.equal(r.attendanceConfirmed,false);assert.equal(r.positionChanged,false);assert.ok(!JSON.stringify(r).includes(cid));if(status==='clock-unverified'){assert.equal(r.historicalSourceVerified,true);assert.equal(r.closureBusinessClockVerified,false)}if(status==='ready-for-existing-signed-closure'){assert.equal(r.historicalSourceVerified,true);assert.equal(r.closureBusinessClockVerified,true)}};
  assert.equal(createOriginalBakeryClosePreflight({},Symbol()),null);
  await check('ready-for-existing-signed-closure');
  clock.worldMs=now+300001;await check('clock-unverified');clock.worldMs=now;
