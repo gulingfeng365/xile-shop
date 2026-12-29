@@ -157,3 +157,36 @@ test('the station camera restores street orbit and the arrow clears every avatar
     assert.ok(lowest<crown,'arrow overlaps hair '+hair);
   }
 });
+
+test('a centre island faces the selected direction and labels intermediate destinations',()=>{
+  const raw=metroLine('city','中心线','test',[
+    {id:'a',name:'西站',point:[0,-54],shaft:[0,0]},
+    {id:'b',name:'东站',point:[120000,-54],shaft:[120000,0]}
+  ]);
+  const stops=[40000,80000].map((x,i)=>{
+    const point=[x,-54],shaft=[x,0],platform=[x,raw.track[0][1]+54];
+    return {id:'mid-'+i,name:'中心'+(i+1)+'站',trackIndex:14+i,point,shaft,platform,
+      access:[point,shaft,platform],depthM:18};
+  });
+  for(const track of [raw.track,raw.returnTrack])track.splice(14,0,...stops.map(s=>[s.point[0],track[13][1]]));
+  raw.stations[1].trackIndex+=2;
+  raw.stations.splice(1,0,...stops);
+  for(const [from,to] of [[1,2],[2,1]]){
+    const t={protocol:railMotionProtocol,motionMs:1000000,paused:false};
+    const metro=createRebuildMetro({pin,lines:[raw],clock:()=>t}),line=metro.line(raw.id);
+    const station=line.stations[from],target=line.stations[to];
+    const preview=()=>metro.preview(raw.id,station.id,target.id);
+    t.motionMs=Math.max(t.motionMs,preview()[0].openMs);
+    for(const [width,height] of [[320,560],[1280,820]]){
+      const paint=drawing({width,height,station,stage:'platform',line,shirt,trains:metro.trains(line.id),
+        position:station.platform,platform:station.platform,preview:preview()});
+      assert.match(paint.labels,/可以上车/);
+      assert.ok(paint.labels.includes('下车 · '+target.name));
+      assert.equal(paint.cars.length,1);
+      const w=transitDoorSlots('地铁')[0].b-transitDoorSlots('地铁')[0].a-2;
+      const threshold=paint.rects.find(r=>Math.abs(r.w-w)<1e-6&&r.h===2&&Math.abs(r.x-width/2)<1e-6);
+      const player=paint.rects.find(r=>r.fill===shirt&&r.w===18);
+      assert.ok(player&&threshold);close(player.x,threshold.x);
+    }
+  }
+});
