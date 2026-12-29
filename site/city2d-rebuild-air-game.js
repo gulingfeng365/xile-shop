@@ -39,7 +39,16 @@ export function createAirGame({session,context,act,read,navigate,controls,readou
   let receivedAt=0,lastRead=-Infinity,requesting=false,disposed=false,uncertain=false;
   let accepted=null,source=null,rendered=null,opening=false,lastUI='',lastMessage=null;
   let insets=null;
-  const strip=airControls({context,controls,readout,send});
+  const strip=airControls({context,controls,readout,send,sync:()=>exchange(null)});
+  let hitList=null;
+  function pick(event){
+    if(disposed||requesting||uncertain||!accepted?.pose||accepted.pose.stage!=='departures'||
+      !hitList||hitList.seq!==accepted.seq||!canvas.clientWidth||!canvas.clientHeight)return;
+    const x=event.offsetX*hitList.width/canvas.clientWidth,y=event.offsetY*hitList.height/canvas.clientHeight;
+    const row=hitList.rows.find(q=>x>=q.x&&y>=q.y&&x<q.x+q.w&&y<q.y+q.h);
+    if(row&&strip.pickRun(row.runId)){event.preventDefault();event.stopPropagation()}
+  }
+  canvas.addEventListener?.('click',pick,true);
   const panel=airPanel({context,navigate,send});
   function updateUI(message=null){
     const size=(viewport.clientWidth<540||viewport.clientHeight<390)?'small':'wide';
@@ -156,8 +165,10 @@ export function createAirGame({session,context,act,read,navigate,controls,readou
     }
     const frame={width,height,...context.appearance?.(),...insets,...options,district,...rendered};
     if(p.kind==='air'){
-      const {lesson,crew,itinerary,commercial}=accepted;
-      return drawAirportView(ctx,{...frame,lesson,crew,itinerary,commercial});
+      const {lesson,crew,itinerary,commercial,departures,connection,quote,run,checkin,duty}=accepted;
+      hitList=departures?{seq:accepted.seq,width,height,rows:[]}:null;
+      return drawAirportView(ctx,{...frame,lesson,crew,itinerary,commercial,departures,connection,
+        quote,run,checkin,duty,camera:strip.camera(),selectedRun:strip.selectedRun(),rows:hitList?.rows});
     }
     return drawRotorView(ctx,frame);
   }
@@ -167,7 +178,8 @@ export function createAirGame({session,context,act,read,navigate,controls,readou
     strip.clear();return true;
   }
   function dispose(){
-    disposed=true;panel.close();strip.dispose();accepted=source=rendered=null;
+    canvas.removeEventListener?.('click',pick,true);
+    disposed=true;panel.close();strip.dispose();accepted=source=rendered=hitList=null;
   }
   return Object.freeze({open,draw,step,close,active,dispose});
 }

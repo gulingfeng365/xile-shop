@@ -100,3 +100,17 @@ dialog.xl-air-panel::backdrop{background:#072c2ca6;backdrop-filter:blur(5px)}
 .world[data-map-scene=air] .xl-air-controls button[data-air-disabled="1"]{
   cursor:not-allowed;background:#ccd4c8;color:#48605b;
 }
+
+.world[data-map-scene=air] .xl-air-controls select.xl-air-select{
+  box-sizing:border-box;color:#123d40;background-color:#edf3e3;max-width:min(325px,calc(100vw - 46px));
+  min-height:39px;height:auto;border:1px solid #9bc9ac;border-radius:10px;
+  font:inherit;font-weight:700;padding:7px 10px;white-space:nowrap;text-overflow:ellipsis;
+}
+.world[data-map-scene=air] .xl-air-controls select.xl-air-select:disabled{
+  color:#405d56;background-color:#dbe6db;
+}
+@media(max-width:540px),(max-height:390px){
+  .world[data-map-scene=air] .xl-air-controls select.xl-air-select{
+    min-height:36px;font-size:12px;max-width:min(234px,calc(100vw - 45px));padding:6px;
+  }
+}

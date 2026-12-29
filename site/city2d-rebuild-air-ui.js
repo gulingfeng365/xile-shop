@@ -167,7 +167,9 @@ function best(reply){
     if(has('finish-training'))return 'finish-training';
     if(has('retry-training'))return 'retry-training';
     if(has('jet-fly'))return 'jet-fly';
-    return p.stage==='trainer'?null:reply.actions.find(a=>!a.disabled)?.id;
+    if(p.stage==='trainer'||p.stage==='aboard')return null;
+    if(p.stage==='departures')return 'select-flight';
+    return reply.actions.find(a=>!a.disabled)?.id;
   }
   if(p.stage==='brief'&&has('unsafe'))return null;
   if(p.stage!=='flight'||!p.complete)return reply.actions[0]?.id;
@@ -185,9 +187,18 @@ function best(reply){
   return ['depart','course','fast','navigate','return','hover'].find(has);
 }
 
-export function airControls({context,controls,readout,send}){
+export function airControls({context,controls,readout,send,sync}){
   const doc=controls.ownerDocument;
-  let current=null,signature='',more=false,selection='',locked=false;
+  let current=null,signature='',more=false,locked=false,picker=null;
+  const selections=new Map();
+  let camera='normal';
+  const keyOf=q=>q.fields.runId??q.fields.role??q.fields.siteId;
+  const selectedRun=()=>picker?.dataset.airPicker==='select-flight'?picker.value:null;
+  function pickRun(id){
+    if(locked||!id||!selectedRun()||!current?.actions.some(a=>a.id==='select-flight'&&keyOf(a)===id))return false;
+    picker.value=id;selections.set('select-flight',id);
+    return true;
+  }
   const invoke=action=>{if(!locked&&current?.actions.includes(action))void send(action)};
   function lock(value){
     locked=value;
@@ -199,8 +210,16 @@ export function airControls({context,controls,readout,send}){
     if(!reply)return;
     const {actions}=reply,compact=context.viewport.clientWidth<540||context.viewport.clientHeight<390;
     controls.replaceChildren();
-    const preferred=best(reply),choices=actions.filter(a=>a.id==='practice');
-    const main=actions.filter(a=>a.id!=='practice');
+    picker=null;
+    const preferred=best(reply);
+    const groups={
+      practice:['申请转场带飞的目的地','申请转场'],
+      'duty-list':['选择已通过考核的值勤岗位','选择排班'],
+      'select-flight':['选择班次和目的地','查看本班']
+    };
+    const grouped=actions.find(a=>Object.hasOwn(groups,a.id))?.id;
+    const choices=actions.filter(a=>a.id===grouped);
+    const main=actions.filter(a=>a.id!==grouped);
     const rank=['hover','left','right','forward','back','align','land','depart','course','fast','approach',
       'navigate','return','rise','lower','slow'];
     const priority=q=>q.id===preferred?-1:rank.includes(q.id)?rank.indexOf(q.id):rank.length;
@@ -223,24 +242,49 @@ export function airControls({context,controls,readout,send}){
       more=!more;paint();
     },'xl-air-more'));
     if(choices.length){
-      const select=tag(doc,'select','xl-air-select');
-      select.setAttribute('aria-label','申请转场带飞的目的地');
+      const [name,label]=groups[grouped],select=tag(doc,'select','xl-air-select');
+      select.dataset.airPicker=grouped;picker=select;
+      select.setAttribute('aria-label',name);
       for(const a of choices){
-        const item=tag(doc,'option','',airCity(airSite(a.fields.siteId))+a.label);item.value=a.fields.siteId;select.append(item);
+        const text=grouped==='practice'?airCity(airSite(a.fields.siteId))+a.label:a.label;
+        const item=tag(doc,'option','',text);
+        item.value=keyOf(a);item.disabled=!!a.disabled;select.append(item);
       }
-      if(choices.some(q=>q.fields.siteId===selection))select.value=selection;
-      select.onchange=()=>{selection=select.value};
-      controls.append(select,button(doc,'practice','申请转场',()=>{
-        const selected=choices.find(q=>q.fields.siteId===select.value);
+      const value=selections.get(grouped);
+      if(choices.some(q=>keyOf(q)===value))select.value=value;
+      select.onchange=()=>{selections.set(grouped,select.value)};
+      controls.append(select,button(doc,grouped,label,()=>{
+        const selected=choices.find(q=>keyOf(q)===select.value&&!q.disabled);
         if(selected)invoke(selected);
-      },'xl-air-main'));
+      },grouped==='duty-list'?'':'xl-air-main'));
     }
+    if(reply.pose.stage==='gate'&&reply.pose.phase==='gate-open'&&sync){
+      controls.append(button(doc,'recheck','刷新',()=>{if(!locked)void sync()},'xl-air-more'));
+    }
+    if(reply.pose.stage==='aboard'&&reply.itinerary.role!=='ground'){
+      const role=reply.itinerary.role;
+      const views=role?['normal','map']:['normal','map','window'];
+      const labels={normal:role&&role!=='cabin'?'驾驶舱':'客舱',map:'航路图',window:'舷窗'};
+      const next=()=>views[(views.indexOf(camera)+1)%views.length];
+      const b=button(doc,'camera','换到'+labels[next()],()=>{
+        if(locked)return;
+        camera=next();b.textContent='换到'+labels[next()];
+      },'xl-air-more');
+      controls.append(b);
+    }else camera='normal';
     controls.hidden=!controls.childElementCount;
     lock(locked);
   }
   function key(event){
     if(!current||locked||event.repeat||event.metaKey||event.ctrlKey||event.altKey||
       ['INPUT','SELECT','TEXTAREA'].includes(event.target?.tagName)||event.target?.isContentEditable)return;
+    if(selectedRun()&&['ArrowUp','ArrowDown'].includes(event.code)){
+      const entries=current.actions.filter(q=>q.id==='select-flight');
+      const i=entries.findIndex(q=>keyOf(q)===selectedRun());
+      const next=entries[(i+(event.code==='ArrowDown'?1:entries.length-1))%entries.length];
+      if(next&&pickRun(keyOf(next))){event.preventDefault();event.stopPropagation()}
+      return;
+    }
     const id=(current.pose.stage==='trainer'?trainerKeys:keyMap)[event.code];
     if(!id||event.code==='Space'&&event.target?.tagName==='BUTTON')return;
     const a=current.actions.find(q=>q.id===id&&!q.disabled);
@@ -250,7 +294,7 @@ export function airControls({context,controls,readout,send}){
   }
   function clear(){
     if(!current)return;
-    current=null;signature='';more=false;locked=false;
+    current=null;signature='';more=false;locked=false;picker=null;selections.clear();camera='normal';
     controls.replaceChildren();controls.classList.remove('xl-air-controls');
     readout.textContent='';readout.classList.remove('xl-air-readout');
     controls.hidden=readout.hidden=true;
@@ -268,7 +312,7 @@ export function airControls({context,controls,readout,send}){
     context.canvas.dataset.airStatus=p.phase;
     context.canvas.dataset.airSite=p.siteId;
     const compact=context.viewport.clientWidth<540||context.viewport.clientHeight<390;
-    const offered=JSON.stringify([reply.seq,reply.actions,compact]);
+    const offered=JSON.stringify([reply.seq,reply.actions,compact,p.stage]);
     if(current?.seq!==reply.seq)more=false;
     if(signature!==offered||!current||reply.actions.length&&!controls.childElementCount){
       current=reply;signature=offered;paint();
@@ -278,5 +322,5 @@ export function airControls({context,controls,readout,send}){
     if(readout.textContent!==note)readout.textContent=note;
   }
   context.viewport.addEventListener('keydown',key,true);
-  return {update,lock,clear,dispose(){clear();context.viewport.removeEventListener('keydown',key,true)}};
+  return {update,lock,clear,selectedRun,pickRun,camera:()=>camera,dispose(){clear();context.viewport.removeEventListener('keydown',key,true)}};
 }

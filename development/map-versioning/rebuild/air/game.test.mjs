@@ -8,6 +8,10 @@ import {airports,airAirport,airDestination} from '../../../../site/city2d-rebuil
 import {drawAirportView} from '../../../../site/city2d-rebuild-air-terminal-view.js';
 import {projectAirport} from '../../../../site/city2d-rebuild-air-terminal.js';
 import {passengerContext} from './airport-fixture.mjs';
+import {airJourney} from '../../../../site/city2d-rebuild-air-journey.js';
+import {airFlight} from '../../../../site/city2d-rebuild-air-jet.js';
+import {isolatedCarrier} from './operator-fixture.mjs';
+import {dutyTasks} from './mission.mjs';
 import {airStep} from './host.mjs';
 import {clone,fakeClock,practiceContext,testMap} from './fixture.mjs';
 import {elements,tracedCanvas} from './ui-fixture.mjs';
@@ -228,4 +232,107 @@ test('airport officer training, manual captain inputs and safe recovery all rend
   assert.equal(next.game.active(),false);
   assert.deepEqual(q.context.ground.point,a.point);
   next.game.dispose();
+});
+
+async function terminalUI(){
+  const fixtures=isolatedCarrier(),site=airports[0];
+  const context={...await passengerContext(site),tickets:fixtures.tickets,airServices:fixtures.airServices};
+  const q=await cockpit(site,{context});
+  await q.game.open();await q.click('enter-airport');
+  return {q,...fixtures};
+}
+async function syncAt(q,at){
+  if(q.context.nowMs<at)q.forward(at-q.context.nowMs);
+  await q.settle();
+}
+
+test('a table touch only selects, a changed fare asks again, and a lost admission response never duplicates a sale',async()=>{
+  const {q,terms,calls}=await terminalUI(),{ctx,state}=tracedCanvas();
+  await q.click('flight-list',false);
+  const roster=q.read().departures;
+  const control=q.controls.querySelectorAll('select')[0];
+  assert.equal(control.children.length,roster.length);
+  assert.equal(control.dataset.airPicker,'select-flight');
+  assert.equal(control.value,roster[0].run.runId);
+  const before=q.writes();
+  q.game.draw(ctx,{width:640,height:440});
+  const pick=q.canvas.listeners.get('click');
+  let picked=false;
+  pick({offsetX:100,offsetY:192,preventDefault(){picked=true},stopPropagation(){}});
+  assert.equal(picked,true);
+  assert.equal(control.value,roster[1].run.runId);
+  assert.equal(q.writes(),before);
+  assert.ok(state.words.includes('最迟出发余时'));
+  await q.click('select-flight',false);
+  const {connection}=q.read();
+  assert.equal(connection.run.runId,roster[1].run.runId);
+  assert.equal(q.game.draw(ctx,{width:330,height:580}),true);
+  assert.ok(state.words.includes('最迟出发还剩'));
+  await q.click('to-apron',false);
+  const t=q.read().pose.transfer;
+  await syncAt(q,t.departMs+60000);assert.equal(q.read().pose.phase,'express');
+  q.game.draw(ctx,{width:320,height:500});
+  await syncAt(q,Math.max(t.endMs,connection.run.boardOpenMs)+700);
+  assert.equal(q.read().pose.phase,'gate-open');
+  terms.amount+=1;await q.click('admit',false);
+  assert.equal(q.read().reason,'air-price');
+  assert.equal(calls.payments.length,0);
+  assert.ok(q.button('admit').textContent.includes(terms.amount+' 联邦币'));
+  await q.click('recheck',false);
+  const issued=q.writes();
+  q.timeout();await q.click('admit',false);
+  assert.equal(q.read().pose.stage,'aboard');
+  assert.equal(calls.payments.length,1);assert.equal(calls.seats.length,1);
+  const journey=airJourney(q.read().itinerary);
+  await syncAt(q,journey.run.departMs+90000);
+  for(let i=0;i<3;i++){
+    await q.click('camera',false);
+    q.game.draw(ctx,{width:360,height:440});
+  }
+  assert.ok(state.words.some(q=>q.includes('左侧舷窗')));
+  assert.equal(q.writes(),issued+1);
+  await syncAt(q,journey.returning.startMs+20000);
+  assert.equal(q.button('camera'),undefined);
+  assert.equal(q.read().pose.stage,'from-gate');
+  await syncAt(q,journey.returning.endMs+21000);
+  await q.click('ack',false);
+  assert.equal(q.game.active(),false);
+  assert.equal(calls.seats.length,1);
+  q.game.dispose();
+  assert.equal(q.canvas.listeners.size,0);
+});
+
+test('qualified crew use the duty selector without a passenger charge, guided by signed task windows',async()=>{
+  const {q,calls}=await terminalUI();
+  q.viewport.clientWidth=365;
+  await q.click('train-ground');
+  const {service,from}=q.read().itinerary,plan=airFlight(service,from);
+  for(const id of ['jet-chocks','jet-fuel-'+plan.dispatch.fuelKg,'jet-unload','jet-remove','jet-move',
+    'jet-report','finish-training'])await q.click(id);
+  const field=q.controls.querySelectorAll('select')[0];
+  assert.equal(field.value,'ground');
+  await q.click('duty-list',false);
+  await q.click('select-flight',false);
+  const link=q.read().connection;
+  assert.ok(link.duty);
+  await q.click('to-apron',false);
+  await syncAt(q,Math.max(link.transfer.endMs,link.run.boardOpenMs)+1001);
+  assert.equal(q.button('admit'),undefined);
+  await q.click('sign-duty',false);
+  const leg=airJourney(q.read().itinerary),tasks=dutyTasks(leg.carriage);
+  const {ctx,state}=tracedCanvas();
+  for(const task of tasks){
+    await syncAt(q,task.openMs+1001);
+    assert.equal(q.button('camera'),undefined);
+    assert.ok(q.button(task.answer));
+    assert.equal(q.game.draw(ctx,{width:365,height:520}),true);
+    await q.click(task.answer,false);
+  }
+  assert.ok(state.words.some(t=>t.startsWith('操作还剩')));
+  assert.equal(q.read().duty.passed,true);
+  await syncAt(q,leg.returning.endMs+30000);
+  await q.click('ack',false);
+  assert.equal(q.read().crew.ground.duties,1);
+  assert.equal(calls.duties.length,1);assert.equal(calls.payments.length,0);
+  q.game.dispose();
 });

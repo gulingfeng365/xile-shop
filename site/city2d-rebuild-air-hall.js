@@ -78,13 +78,21 @@ export function drawHall(c,{w,h,site,p,frame}){
   hallFloor(c,site);
   const x=420+p.point[0]-site.point[0],y=499+p.point[1]-site.point[1];
   const entering=p.stage==='entry',door=entering?220:499;
-  line(c,'#29646166',22,420,220,420,499);
-  c.setLineDash([9,7]);line(c,ivory,3,420,y,420,door);c.setLineDash([]);
-  for(const j of [273,371,429]){
-    const u=entering?-1:1;
-    line(c,pine,4,411,j-4*u,420,j+4*u,429,j-4*u);
+  if(p.phase==='concourse'){
+    const world=site.concourse.map(([x,y])=>[420+x-site.point[0],499+y-site.point[1]]);
+    const target=p.transfer.reverse?world[0]:world.at(-1);
+    line(c,'#29646166',18,...world.flat());
+    c.setLineDash([9,7]);line(c,ivory,3,...world.flat());c.setLineDash([]);
+    dot(c,gold,...target,11);dot(c,ink,...target,6);
+  }else{
+    line(c,'#29646166',22,420,220,420,499);
+    c.setLineDash([9,7]);line(c,ivory,3,420,y,420,door);c.setLineDash([]);
+    for(const j of [273,371,429]){
+      const u=entering?-1:1;
+      line(c,pine,4,411,j-4*u,420,j+4*u,429,j-4*u);
+    }
+    dot(c,gold,420,door,11);dot(c,ink,420,door,6);
   }
-  dot(c,gold,420,door,11);dot(c,ink,420,door,6);
   pilotFigure(c,frame,x,y,1.26,p.speedMps>0?frame.nowMs*.014:0,entering?-1:1);
   c.restore();
 }
@@ -118,9 +126,9 @@ export function drawDesk(c,{w,h,site,frame}){
     const x=left+Math.min(22,width*.035);
     const band=portrait?width-24:width*.49;
     const y=portrait?head+10:head+banner*.33;
-    type(c,'机组训练中心',x,y,compact?17:24,ivory,'left',band);
+    type(c,frame.commercial?'出发与值勤':'机组训练中心',x,y,compact?17:24,ivory,'left',band);
     if(banner>70)type(c,site.name+' · 航站楼一层',x,y+(compact?22:31),size,mist,'left',band);
-    if(banner>115&&!portrait)type(c,'原地模拟  /  分岗位考核',x,y+59,13,gold,'left',band);
+    if(banner>115&&!portrait)type(c,frame.commercial?'实班乘机  /  岗位训练':'原地模拟  /  分岗位考核',x,y+59,13,gold,'left',band);
   }
   if(h<36){
     type(c,'机组训练中心',w/2,h/2,11,ivory,'center',w-12);
@@ -130,7 +138,7 @@ export function drawDesk(c,{w,h,site,frame}){
     const x=left+gap/2+(width/col)*(i%col),y=top+row*Math.floor(i/col);
     const u=width/col-gap;
     box(c,role.qualified?'#286b60':'#35555b',x,y,u,row-gap,7);
-    const status=role.qualified?'已通过':role.role==='captain'&&!frame.crew['first-officer'].qualified?'副驾通过后开放':'可训练';
+    const status=role.qualified?(frame.commercial?'完勤 '+role.duties+' 班':'已通过'):role.role==='captain'&&!frame.crew['first-officer'].qualified?'副驾通过后开放':'可训练';
     const wide=u>125||portrait;
     type(c,role.label,x+u*.5,y+row*.29,compact?11:14,ivory,'center',u-8);
     type(c,status,x+u*.5,y+row*.65,compact?9:11,role.qualified?jade:gold,'center',u-6);

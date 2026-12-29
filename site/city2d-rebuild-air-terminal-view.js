@@ -1,5 +1,8 @@
 import {airAirport} from './city2d-rebuild-air-airport.js';
 import {airFlight} from './city2d-rebuild-air-jet.js';
+import {drawDepartures,drawConnection,drawGate,countdown} from './city2d-rebuild-air-board.js';
+import {drawTransfer,transferTitle} from './city2d-rebuild-air-shuttle-view.js';
+import {drawOnBoard,airPhase,serviceFooter} from './city2d-rebuild-air-service-view.js';
 import {drawHall,drawDesk} from './city2d-rebuild-air-hall.js';
 import {drawApron,drawCabin} from './city2d-rebuild-air-crew-view.js';
 import {drawCockpit} from './city2d-rebuild-air-cockpit.js';
@@ -22,6 +25,18 @@ function heading(p,site,frame){
     return ['原地模拟 · '+lesson.label,lesson.title,
       q.role==='ground'?plan.from.name:plan.from.name+' → '+plan.to.name];
   }
+  const {run,crew,itinerary:q}=frame;
+  const role=q.role?crew[q.role].label:null;
+  if(p.stage==='departures')return [role?role+'排班':'出港航班',site.name,'按飞机离位时间排序'];
+  if(p.stage==='selection')return [frame.connection.run.service,airAirport(frame.connection.run.to).name+
+    ' · '+(role?role+'值勤':'航班与接驳'),'捷运后预留 15 秒办理'];
+  if(p.transfer)return ['机场换乘',transferTitle(p),site.name+' · G'+p.transfer.gate];
+  if(p.stage==='gate')return [run.service,airAirport(run.to).name+' · '+(role?role+'签入':'登机口'),site.name];
+  if(p.stage==='aboard'){
+    const flight=airFlight(run.service,run.from);
+    const where=q.role==='ground'?flight.from.name:flight.from.name+' → '+flight.to.name;
+    return [run.service+(role?' · '+role:''),frame.duty?.title??airPhase(p),where];
+  }
   if(p.stage==='desk')return ['机场服务台',site.name,frame.commercial?'客运已核准':'客运待核准'];
   return ['航站楼',site.name,p.stage==='entry'?'前往服务台':'地面出口'];
 }
@@ -40,6 +55,16 @@ function header(c,w,h,frame,site,p){
 function footer(c,w,h,p,frame){
   const compact=w<540||h<24;
   box(c,'#102e35',0,0,w,h);
+  if(p.stage==='aboard')return serviceFooter(c,w,h,p,frame);
+  if(p.transfer){
+    const text=p.transfer.reverse?'前往航站楼':'前往 G'+p.transfer.gate;
+    type(c,text,10,h/2,compact?10:12,mist,'left',w*.38);
+    type(c,'余 '+countdown(p.remainingMs),w-10,h/2,compact?10:12,ivory,'right',w*.27);
+    const length=w*.33,x=w*.35,f=clamp(1-p.remainingMs/p.transfer.durationMs,0,1);
+    line(c,'#527672',4,x,h/2,x+length,h/2);
+    line(c,jade,4,x,h/2,x+length*f,h/2);dot(c,gold,x+length*f,h/2,3.3);
+    return;
+  }
   const practice=p.stage==='trainer';
   const text=practice?frame.itinerary.outcome==='passed'?'训练完成 · 等待登记':
     frame.itinerary.outcome==='failed'?'考核未通过':p.remainingMs?'演示中 · '+timeText(p.remainingMs):'模拟暂停 · 等待操作':
@@ -65,7 +90,8 @@ export function drawAirportView(c,frame){
   if(!site)return false;
   const top=clamp(frame.topInset??0,0,height*.30),below=clamp(frame.bottomInset??0,0,height*.42);
   const h=height-top-below,hh=h<140?20:h<250||w<480?27:36;
-  const foot=p.stage==='desk'||h<130?0:h<280?20:27;
+  const plain=['desk','departures','selection','gate'].includes(p.stage);
+  const foot=plain||h<(p.stage==='aboard'?76:130)?0:h<280?20:27;
   const inner=Math.max(1,h-hh-foot);
   c.save();
   try{
@@ -77,9 +103,15 @@ export function drawAirportView(c,frame){
     c.save();
     try{
       c.beginPath();c.rect(0,0,w,inner);c.clip();
-      if(p.stage==='desk')drawDesk(c,{w,h:inner,site,p,frame});
+      const options={w,h:inner,site,p,frame,offset:top+hh};
+      if(p.stage==='desk')drawDesk(c,options);
       else if(p.stage==='trainer')trainer(c,w,inner,frame);
-      else drawHall(c,{w,h:inner,site,p,frame});
+      else if(p.stage==='departures')drawDepartures(c,options);
+      else if(p.stage==='selection')drawConnection(c,options);
+      else if(p.stage==='gate')drawGate(c,options);
+      else if(p.transfer)drawTransfer(c,options);
+      else if(p.stage==='aboard')drawOnBoard(c,options);
+      else drawHall(c,options);
     }finally{c.restore()}
     if(foot){c.translate(0,inner);footer(c,w,foot,p,frame)}
     return true;

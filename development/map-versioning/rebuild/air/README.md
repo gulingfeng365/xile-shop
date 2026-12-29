@@ -7,15 +7,15 @@
 ```js
 const air = await airStep({
   view, original, pin, ground, tick, nowMs:clock.motionMs, clock,
-  subject, scope, record:prior?.air??null, body, rights, tickets, journeyBusy
+  subject, scope, record:prior?.air??null, body, rights, tickets, airServices, journeyBusy
 })
 ```
 
 - `subject` 是原服务核验过的 `{epochId,epochAt,cid,generation}`。`ground` 是已提交的步行姿态。`tick` 是世界业务轮次。`nowMs` 是连续的交通毫秒。显示日历、浏览器时间和点击次数都不推进航程。
 - `body=null` 读取，写入示例为 `{id:'enter',seq:0,siteId:site.id}`。后续只能使用响应中允许的操作。拒绝客户端传入身份、时间、坐标、授权、余额或费率。
 - `rights` 只读，字段为 `branch`、`assigned`、`vehicle`、`work`。军救值勤、原包机业务仍由既有服务核定。免费教学和岗位训练不签发已付乘机凭证，不给账户或人物发放工资及新产权。
-- `tickets.quote({mode,from,to,km,service})` 和 `tickets.authorize(...)` 由主机提供。未核实票据时不开放付费登机。模式采用 `air` 或 `helicopter`。
-- 结果为 `{ok,reason?,state,reply,land?}`。`reply` 才可交给浏览器，包含 `ok,pin,seq,nowMs,pose,actions` 等。`state` 是私有行程记录，与步行和其他交通状态一次提交。`state?.trip` 存在时禁止提交其他移动与上下车。
+- `tickets.quote({mode,from,to,km,service,runId})` 和 `tickets.authorize(...)` 由主机提供。未核实票据时不开放付费登机。机场客运采用 `air`，通航教学无客票。`airServices` 绑定签入或购票的实名主体。
+- 结果为 `{ok,reason?,state,reply,land?,dutyResult?}`。`reply` 才可交给浏览器，包含 `ok,pin,seq,nowMs,pose,actions` 等。`state` 及 `dutyResult` 分别是私有行程和实班考勤结果，与步行和其他交通状态一次提交。`state?.trip` 存在时禁止提交其他移动与上下车。
 - 最终出舱和步行到地面均已完成时才返回 `land`。主机调用 `await pose.handoff(scope,ground.seq,land)`，仅在交接通过且原持有人事务成功后确认到达。冲突时重新读取，不能重发可能已经提交的动作。
 - 主机的 `GET pose` 应从同一条已提交记录返回 `air` 的公开响应。浏览器用 `scene/air` 读写，地面行程与空中行程不能分开初始化。回退前处理在途记录或保留只读恢复路径，不清空原记录。
 
@@ -74,4 +74,19 @@ CITY_NATIONAL=1 node development/map-versioning/rebuild/air/host.test.mjs
 
 ```sh
 CITY_NATIONAL=1 node development/map-versioning/rebuild/air/game.test.mjs
+```
+
+## 乘机与轮值
+
+选择“机场与机组”可以查城市、区县、机场或 XL 航路。导航终点是原客运机场。公共面板不出售远程客票。到达服务台后可以练习岗位、查询实班或查找当前资格可签入的岗位。
+
+1. 用列表、方向键或点按航班表选择目的地，按“查看本班”核对出发余时、可衔接的末班捷运、办理截止和参考票价。所有倒计时依照主机交通时钟。
+2. 确认前往机坪后，沿航站楼内通道到达电梯，经地下捷运、候车岛和机坪步道前往本班登机口。视图采用实际列车位置、车号、站位和电梯高度。尚未签入时可乘原捷运返回，截止时间不顺延。
+3. 在登机口确认自己的座位与实际报价，或按已通过的岗位签入。价格或座位发生变化必须重新确认。实名登记后按批次排队与登机，乘客可切换客舱、航路图和本人座位的舷窗。机组按照服务器下发的工作时间操作。漏做或错误触发接替，保留本班旅程，不登记完勤。
+4. 停稳后按顺序离机，经到达机场的捷运回到航站楼再步行至街道。地勤从本班出发机位返回原航站楼。按“回到街道”时由主机核对原班次、落点和必要的考勤回执，确认后才可切换其它交通方式。
+
+完整主机合同和演练流程见 [客运与机组接线约定](OPERATOR.md)，跑道、机型、机坪和机场捷运参数见 [场地说明](AIRFIELDS.md)。以下命令在隔离身份和只读地图下执行回归，测试不会登记真实供给、出售客票或改动正式持有人。
+
+```sh
+CITY_NATIONAL=1 node --test --test-concurrency=1 development/map-versioning/rebuild/air/*.test.mjs
 ```
