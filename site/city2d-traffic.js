@@ -44,16 +44,32 @@ function localFleet(seed,park){
  }
  return {...car,shape:'compact',owner:streetOwner(seed,1)}
 }
+// A retained grade-separated spine is the same vertical street before,
+// beneath and after the expressway. Do not infer it from avenue paint:
+// both live adjoining road tiles must actually carry the same spine.
+function throughUnderpass(tile,world){
+ const n=tile.network,spine=n?.spine;
+ if(!tile.avenue||tile.avenue.tram||!n?.tunnel||!spine||n.edge||n.closed||
+    ![spine.number,spine.i,spine.city].every(Number.isSafeInteger)||
+    typeof world?.at!=='function')return false;
+ const same=t=>t&&!t.lake&&!t.rebuild&&!t.network?.closed&&t.network?.spine?.number===spine.number&&
+  t.network.spine.i===spine.i&&t.network.spine.city===spine.city;
+ const middle=world.at(tile.x+420,tile.y+rail.mid);
+ if(!same(middle)||middle.x!==tile.x||middle.y!==tile.y||!middle.network.tunnel||
+    middle.network.edge||!middle.avenue||middle.avenue.tram)return false;
+ return same(world.at(tile.x+420,tile.y-1))&&same(world.at(tile.x+420,tile.y+560+tile.dy));
+}
 export function flows(tile,t,vehicle,wideBlocks,world){
  if(tile.lake)return [];
- if(tile.avenue)return corridorFlow(tile,t,vehicle);
- const out=[],i=tile.x/840,j=streetRow(tile.y);
+ const underpass=throughUnderpass(tile,world);
+ if(tile.avenue&&!underpass)return corridorFlow(tile,t,vehicle);
+ const out=underpass?corridorFlow(tile,t,vehicle):[],i=tile.x/840,j=streetRow(tile.y);
  const geometry=layout(tile),signal=geometry.signal&&!tile.network?.tunnel?roadSignalGround(tile,geometry):null;
  t=streetMotionMs(t);
  const seconds=t/cycle;
  // Cars pass intersections at t = 0. The bus stops at the north curb on its
  // westward trip, making up the time between stations.
- for(const d of [-1,1]){
+ if(!underpass)for(const d of [-1,1]){
   const origin=i-d*Math.floor(seconds+.5);
   const n=mod(origin+j*7+(d>0?1:0),8);
   if((n%2===1&&d<0||n%2===0&&d>0)&&(!national&&!tile.fourLane||n===1||n===0))continue;
@@ -147,7 +163,8 @@ export function flows(tile,t,vehicle,wideBlocks,world){
   let angle=Math.atan2(d*8,d*(bendAt(tile,v+4)-bendAt(tile,v-4)));
   const outer=models[vehicleSpec.shape][0]<=54&&mod(id+i*3+(d<0?2:0),4)===2;
   if((tile.fourLane||national&&tile.network?.spine)&&outer){
-   const [mix,slope]=laneBlend(tile,1,v,wideBlocks);
+   // Same outer lane as the two full-width adjoining arterial blocks.
+   const [mix,slope]=underpass?[tile.network.spine.kind>=2?0:1,0]:laneBlend(tile,1,v,wideBlocks);
    x-=d*localLane*mix;angle+=Math.atan(d*localLane*slope)
   }
   if(vehicle&&Math.abs(vehicle.x-x)<42){
@@ -158,7 +175,8 @@ export function flows(tile,t,vehicle,wideBlocks,world){
   // Keep north/south traffic in its own lane so opposing noses cannot meet.
   if(d>0)x=Math.min(x,laneX);
   else x=Math.max(x,laneX);
-  out.push({route:"v"+i+"/"+id+"/"+d,axis:1,d,x,y,angle,outer,lane:outer&&Math.abs(x-laneX)>36?1:0,stopped:!!motion?.stopped,brake:motion?.braking??false,...vehicleSpec,spin:(motion?.x??f*840)/8})
+  out.push({route:"v"+i+"/"+id+"/"+d,axis:1,d,x,y,angle,outer,lane:outer&&Math.abs(x-laneX)>36?1:0,
+   ...(underpass?{underpassSlot:true}:{}),stopped:!!motion?.stopped,brake:motion?.braking??false,...vehicleSpec,spin:(motion?.x??f*840)/8})
   }
  }
  return out
