@@ -14,8 +14,12 @@ const pins=['epochId','epochAt','manifestId','sourceIdentityRoot','allocationHas
 const fieldKeys=['mode','scopeId','databaseHash','migrationApprovalReceipt','approvalReceipt',...pins,'baselineWorldVersion','baselineWorldMs','baselineClockRevision','baselineClockWorldMs','endWorldMs','issuedRealMs','expiresRealMs','simulationOnly','authorizesActualActivity','historicalGapPolicy','approvedPartitionCount','approvedInitializedCount','entries'];
 const entryKeys=['stateId','receiptId','stateHash','initializationApprovalId','initializationApprovalHash','originDistrict','firstOrdinal','lastOrdinal','initializedCount','oldSequence','oldHash','oldThroughWorldMs','previousScopeId','currentSequence','currentHash','currentThroughWorldMs'];
 const districts=new Map(populationIndexInfo().districts.map(x=>[x.district,x]));
+export const CURRENT_REGISTRATION_CLOCK_POLICY='committed-head-only';
+const committedRegistration=s=>s?.registrationClockPolicy===CURRENT_REGISTRATION_CLOCK_POLICY;
+const signedKeys=s=>committedRegistration(s)?[...fieldKeys,'registrationClockPolicy']:fieldKeys;
+const exactCommittedHead=(w,s)=>w?.epoch_id===s.epochId&&w.epoch_at===s.epochAt&&w.world_version===s.baselineWorldVersion&&w.world_ms===s.baselineWorldMs;
 const stableEntries=x=>x.entries.map(e=>entryKeys.map(k=>e[k]));
-const tuple=x=>fieldKeys.map(k=>k==='entries'?stableEntries(x):x[k]);
+const tuple=x=>signedKeys(x).map(k=>k==='entries'?stableEntries(x):x[k]);
 export const currentSegmentSigningBytes=x=>new TextEncoder().encode(JSON.stringify(tuple(x)));
 const hex=a=>Array.from(new Uint8Array(a),b=>b.toString(16).padStart(2,'0')).join('');
 const dehex=s=>Uint8Array.from(s.match(/../g),x=>Number.parseInt(x,16));
@@ -30,8 +34,9 @@ const ok=(code,extra={})=>({ok:true,code,...flag,...extra});
 const bit=(b,i)=>(b[i>>3]&(1<<(i&7)))!==0;
 function validEntry(e,s){const d=districts.get(e?.originDistrict);return strict(e,entryKeys)&&d&&H(e.stateId)&&H(e.receiptId)&&H(e.stateHash)&&S(e.initializationApprovalId)&&H(e.initializationApprovalHash)&&N(e.firstOrdinal,d.ordinalFirst,d.ordinalLast)&&N(e.lastOrdinal,e.firstOrdinal,Math.min(d.ordinalLast,e.firstOrdinal+511))&&N(e.initializedCount,1,e.lastOrdinal-e.firstOrdinal+1)&&N(e.oldSequence,1)&&H(e.oldHash)&&N(e.oldThroughWorldMs,s.epochAt,s.baselineWorldMs)&&((e.previousScopeId===null&&e.currentSequence===0&&e.currentHash===null&&e.currentThroughWorldMs===s.baselineWorldMs)||(S(e.previousScopeId)&&e.previousScopeId!==s.scopeId&&N(e.currentSequence)&&H(e.currentHash)&&N(e.currentThroughWorldMs,e.oldThroughWorldMs,s.baselineWorldMs)))}
 function validScope(s,at){
- if(!strict(s,[...fieldKeys,'scopeDigest','signatureHex'])||s.mode!==CURRENT_SEGMENT_MODE||!S(s.scopeId)||!H(s.databaseHash)||!S(s.migrationApprovalReceipt)||!S(s.approvalReceipt)||!S(s.epochId)||!N(s.epochAt,1)||pins.slice(2).some(k=>!H(s[k]))||!N(s.baselineWorldVersion,1)||!N(s.baselineWorldMs,s.epochAt)||!N(s.baselineClockRevision)||!N(s.baselineClockWorldMs,s.baselineWorldMs,s.baselineWorldMs+300000)||!N(s.endWorldMs,s.baselineWorldMs+1,s.baselineWorldMs+86400000)||!N(s.issuedRealMs,1)||!N(s.expiresRealMs,s.issuedRealMs+1,s.issuedRealMs+21600000)||s.issuedRealMs>at||at>=s.expiresRealMs||s.simulationOnly!==true||s.authorizesActualActivity!==false||s.historicalGapPolicy!=='not-simulated'||!H(s.scopeDigest)||!(/^[a-f0-9]{128}$/.test(s.signatureHex)))return false;
+ if(!strict(s,[...signedKeys(s),'scopeDigest','signatureHex'])||s.mode!==CURRENT_SEGMENT_MODE||!S(s.scopeId)||!H(s.databaseHash)||!S(s.migrationApprovalReceipt)||!S(s.approvalReceipt)||!S(s.epochId)||!N(s.epochAt,1)||pins.slice(2).some(k=>!H(s[k]))||!N(s.baselineWorldVersion,1)||!N(s.baselineWorldMs,s.epochAt)||!N(s.baselineClockRevision)||!N(s.baselineClockWorldMs,s.baselineWorldMs,s.baselineWorldMs+300000)||!N(s.endWorldMs,s.baselineWorldMs+1,s.baselineWorldMs+86400000)||!N(s.issuedRealMs,1)||!N(s.expiresRealMs,s.issuedRealMs+1,s.issuedRealMs+21600000)||s.issuedRealMs>at||at>=s.expiresRealMs||s.simulationOnly!==true||s.authorizesActualActivity!==false||s.historicalGapPolicy!=='not-simulated'||!H(s.scopeDigest)||!(/^[a-f0-9]{128}$/.test(s.signatureHex)))return false;
  if(!Array.isArray(s.entries)||!N(s.approvedPartitionCount,1,1322)||s.approvedPartitionCount!==s.entries.length||!N(s.approvedInitializedCount,1,599999))return false;
+ if(committedRegistration(s)&&s.entries.some(e=>e.previousScopeId===null||e.currentSequence<=0))return false;
  if(s.entries.some((e,i)=>!validEntry(e,s)||i>0&&s.entries[i-1].lastOrdinal>=e.firstOrdinal)||new Set(s.entries.map(e=>e.stateId)).size!==s.entries.length||new Set(s.entries.map(e=>e.receiptId)).size!==s.entries.length||s.entries.reduce((n,e)=>n+e.initializedCount,0)!==s.approvedInitializedCount)return false;
  return true
 }
@@ -42,7 +47,7 @@ const baselineCols=['scope_id','scope_digest','scope_json','signature_hex',...pi
 const baselineSQL='INSERT INTO world63_pop_current_activity_epoch_v1('+baselineCols.join(',')+') VALUES('+baselineCols.map(()=>'?').join(',')+')';
 const tickCols=stored.slice();tickCols.splice(7,0,'tick_hash');
 const tickSQL='INSERT INTO world63_pop_current_activity_tick_v1('+tickCols.join(',')+') VALUES('+tickCols.map(()=>'?').join(',')+')';
-const canonScope=s=>JSON.stringify(Object.fromEntries([...fieldKeys,'scopeDigest','signatureHex'].map(k=>[k,k==='entries'?s.entries.map(e=>Object.fromEntries(entryKeys.map(x=>[x,e[x]]))):s[k]])));
+const canonScope=s=>JSON.stringify(Object.fromEntries([...signedKeys(s),'scopeDigest','signatureHex'].map(k=>[k,k==='entries'?s.entries.map(e=>Object.fromEntries(entryKeys.map(x=>[x,e[x]]))):s[k]])));
 const baselineValues=(s,at)=>[s.scopeId,s.scopeDigest,canonScope(s),s.signatureHex,...pins.map(k=>s[k]),s.baselineWorldVersion,s.baselineWorldMs,s.baselineClockRevision,s.baselineClockWorldMs,s.endWorldMs,s.issuedRealMs,s.expiresRealMs,at,s.approvedPartitionCount,s.approvedInitializedCount];
 const headSQL='SELECT * FROM world63_pop_current_activity_tick_v1 WHERE state_id=? ORDER BY sequence DESC LIMIT 1',oldHeadSQL='SELECT * FROM world63_pop_activity_tick_v1 WHERE state_id=? ORDER BY sequence DESC LIMIT 1';
 const worldSQL="SELECT w.version world_version,json_extract(w.body,'$.now') world_ms,e.request_id epoch_id,e.world_ms epoch_at FROM society_world w CROSS JOIN (SELECT request_id,world_ms FROM society_receipts WHERE actor='' AND command='initial-national-world' AND delta=0 AND ((request_id='national-initial-world.formal.v1' AND version=1) OR (request_id='national-initial-world.formal.v2' AND version=2)) ORDER BY version DESC LIMIT 1) e WHERE w.singleton=1 AND json_extract(w.body,'$.format')=2";
@@ -66,8 +71,16 @@ export function createCurrentModelSegmentOwner({deploymentApproval=null,readVeri
   if(authority!==currentSegmentAuthority||typeof readClock!=='function'||!s)return deny('authority-invalid');
   try{if(!await approved(env,s))return deny('signed-scope-unverified');const db=env.XILE_DB,r=await readBaseline(db,s.scopeId);
    if(r)return rowMatchesScope(r,s)?ok('baseline-already-durable-no-resubmit',{...knownGap(s),confirmedNewBaselines:0,confirmedNewTicks:0}):deny('baseline-collision');
-   const w=await db.prepare(worldSQL).first(),c=clockOf(await readClock(env));if(!worldMatches(w,s,c)||w.world_version!==s.baselineWorldVersion||w.world_ms!==s.baselineWorldMs||c.revision!==s.baselineClockRevision)return deny('current-world-head-not-exact');
-   const next=clockOf(await readClock(env)),at=now();if(!next||next.revision!==c.revision||next.worldMs<c.worldMs||!worldMatches(w,s,next)||!await approved(env,s))return deny('scope-or-clock-changed');
+   const w=await db.prepare(worldSQL).first();if(!exactCommittedHead(w,s))return deny('current-world-head-not-exact');
+   // A committed-only renewal registers existing durable receipts, not elapsed
+   // activity. D1 trigger rechecks committed head, predecessor and old/current cursor.
+   // It does not need a live or caught-up clock, nor cause economic settlement.
+   if(!committedRegistration(s)){
+    const c=clockOf(await readClock(env));if(!worldMatches(w,s,c)||c.revision!==s.baselineClockRevision)return deny('current-world-head-not-exact');
+    const next=clockOf(await readClock(env));if(!next||next.revision!==c.revision||next.worldMs<c.worldMs||!worldMatches(w,s,next))return deny('scope-or-clock-changed');
+   }
+   if(!await approved(env,s))return deny('scope-or-clock-changed');
+   const at=now();
    const nominal=await runBatch(db,[db.prepare(baselineSQL).bind(...baselineValues(s,at))]),stored=await readBaseline(db,s.scopeId);
    return rowMatchesScope(stored,s)?ok(nominal?'baseline-opened-no-history-ticks':'baseline-durable-recovered-no-resubmit',{...knownGap(s),confirmedNewBaselines:nominal?1:null,confirmedNewTicks:0}):deny('baseline-write-not-confirmed',{noResubmit:true,confirmedNewBaselines:null,confirmedNewTicks:0})
   }catch{return deny('baseline-unavailable',{noResubmit:true})}
@@ -120,7 +133,13 @@ export function createCurrentModelSegmentOwner({deploymentApproval=null,readVeri
    });
    if(prep.some(v=>v.error))return deny(prep.find(v=>v.error).error,{noResubmit:true});
    const rows=prep.filter(v=>v.r).map(v=>v.r),unchanged=prep.filter(v=>v.unchanged);if(!rows.length)return ok('up-to-date-or-bound-exhausted',{confirmedNewTicks:0,confirmedDurableTicks:0,unchanged,...knownGap(s)});
-   const next=clockOf(await readClock(env)),w2=await db.prepare(worldSQL).first();if(!next||next.revision!==c.revision||next.worldMs<c.worldMs||!worldMatches(w2,s,next)||!same(w,w2,['world_version','world_ms','epoch_id','epoch_at'])||!await approved(env,s))return deny('current-scope-or-clock-changed-before-commit',{noResubmit:true,confirmedNewTicks:0,confirmedDurableTicks:0,preWriteHeadChanged:!!w2&&!same(w,w2,['world_version','world_ms','epoch_id','epoch_at'])});
+   const next=clockOf(await readClock(env)),w2=await db.prepare(worldSQL).first();
+   const clockStillAdmissible=!!next&&next.revision===c.revision&&next.worldMs>=c.worldMs&&worldMatches(w2,s,next);
+   const stillApproved=clockStillAdmissible&&await approved(env,s);
+   if(!stillApproved||!same(w,w2,['world_version','world_ms','epoch_id','epoch_at'])){
+    const safeHeadChange=stillApproved&&w2.epoch_id===w.epoch_id&&w2.epoch_at===w.epoch_at&&w2.world_version>w.world_version&&w2.world_ms>=w.world_ms;
+    return deny('current-scope-or-clock-changed-before-commit',{noResubmit:true,confirmedNewTicks:0,confirmedDurableTicks:0,preWriteHeadChanged:safeHeadChange,...(safeHeadChange?{expectedWorldVersion:w.world_version,observedWorldVersion:w2.world_version}:{})});
+   }
    const nominal=await runBatch(db,rows.map(r=>db.prepare(tickSQL).bind(...tickCols.map(k=>r[k]))));
    const durable=await parallelMap(rows,async r=>{const found=await db.prepare('SELECT * FROM world63_pop_current_activity_tick_v1 WHERE state_id=? AND sequence=?').bind(r.state_id,r.sequence).first();return found&&found.tick_hash===r.tick_hash&&await rowHash(found,CURRENT_SEGMENT_MODE)===r.tick_hash?found:null});
    if(!durable.every(Boolean))return deny('current-wave-write-unconfirmed',{noResubmit:true,confirmedNewTicks:null,confirmedDurableTicks:null});
