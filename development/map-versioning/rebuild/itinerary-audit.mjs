@@ -145,8 +145,7 @@ export function auditItineraries(root,output,policy='automatic') {
   const original=itineraryWorld(artifact);
   const startMs=17982110634;
   const doors=new Set();
-  const independent=new Set((artifact.manifest.stationReview?.through??[])
-    .filter(q=>!q.members.length).map(q=>q.id));
+  const independent=new Set((artifact.manifest.stationReview?.crossTown??[]).map(q=>q.id));
   let trainPairs=0;
   // Stream optional evidence by direction. The summary and closing bracket
   // are only appended once the entire pinned source has been verified.
@@ -167,6 +166,8 @@ export function auditItineraries(root,output,policy='automatic') {
     for(const ref of artifact.manifest.districts){
       const shard=artifact.district(ref.id);
       const assigned=shard.metro?.regional??[];
+      const urban=shard.metro?.crossTown??[];
+      assert.deepEqual([...urban].sort(),ref.lines.filter(id=>independent.has(id)).sort());
       if(!assigned.length&&!shard.metro?.access.length){
         assert.ok(!ref.summary.streets.extraBuildings&&!ref.lines.some(id=>id.startsWith('xlr-')&&!independent.has(id)));
         continue;

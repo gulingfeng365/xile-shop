@@ -34,8 +34,13 @@ function cabin(spec){
 }
 
 export function cityLobby(lot){
-  if(!cityLobbyEligible(lot))return null;
-  const fixture=cabin(lot.spec);
+  return cityLobbyEligible(lot)?serviceLift(lot):null;
+}
+
+// Geometry only. The caller checks the original terminal or public-lobby
+// register before using a service lift as a transfer entrance.
+export function serviceLift(lot){
+  const fixture=cabin(verifyLot(lot).spec);
   if(!fixture)return null;
   const [a,b]=fixture.corners.map(q=>fromFloor(lot,q));
   const rect=[Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.abs(a[0]-b[0]),Math.abs(a[1]-b[1])];

@@ -374,13 +374,15 @@ if(process.env.JOURNEY_CHILD||process.env.JOURNEY_CHILD_PIN)
   const {retired:list,through=[]}=child.manifest.stationReview;
   const retired=new Set([...list,...through.flatMap(r=>r.members)]);
   assert(retired.size);
-  let kept,old;
+  let kept,old,merged;
+  const plain=new Set(list);
   for(const id of retired){
    assert(!child.lineDistrict(id));
    const district=await parent.district(parent.lineDistrict(id));
    const l=district.metro.lines.find(l=>l.id===id);
    assert(l);
-   if(!old&&id.startsWith('xlr-'))old=l;
+   if(plain.has(id))old??=l;
+   else merged??=l;
    kept??=district.metro.lines.find(l=>l.id.startsWith('xlr-')&&child.lineDistrict(l.id));
   }
   kept??=[line,removed].find(l=>child.lineDistrict(l.id));
@@ -396,17 +398,17 @@ if(process.env.JOURNEY_CHILD||process.env.JOURNEY_CHILD_PIN)
   assert((await w.next('metro',{id:'ack',seq:leave.seq})).settled);
   assert.deepEqual((await w.next('pose')).pose.point,kept.stations[1].point);
   assert.deepEqual(w.row(parent),before);
-  if(old){
-   const retiredTrip=setup(t,old.stations[0],child);
-   const ride=await board(retiredTrip,old),preserved=retiredTrip.rows();
+  for(const route of [old,merged].filter(Boolean)){
+   const retiredTrip=setup(t,route.stations[0],child);
+   const ride=await board(retiredTrip,route),preserved=retiredTrip.rows();
    await retiredTrip.next('pose',null,{status:503});
    assert.deepEqual(retiredTrip.rows(),preserved);
    const outside=await exit(retiredTrip,retiredTrip.old,ride);
    assert((await retiredTrip.old('metro',{id:'ack',seq:outside.seq})).settled);
-   assert.deepEqual((await retiredTrip.next('pose')).pose.point,old.stations[1].point);
+   assert.deepEqual((await retiredTrip.next('pose')).pose.point,route.stations[1].point);
   }
-  t.diagnostic(JSON.stringify({parent:parent.pin.revision,child:child.pin.revision,retired:retired.size,
-   retainedTrip:kept.id,retiredTrip:old?.id??null}));
+  t.diagnostic(JSON.stringify({parent:parent.pin.revision,child:child.pin.revision,retired:list.length,merged:retired.size-list.length,
+   retainedTrip:kept.id,retiredTrip:old?.id??null,mergedTrip:merged?.id??null}));
  });
 
 test('a secondary entrance restores the same physical station, without a second service or a new boarding',async t=>{
@@ -534,8 +536,10 @@ if(process.env.JOURNEY_CHILD||process.env.JOURNEY_CHILD_PIN)
   const original=nativeProjection(pinned).streets(expand(region(simulate(0)),0,()=>{}));
   const project=streetRevision(child,review,original);
   const ids=new Set(review.addedPassages),bridges=new Set(review.addedBridges.map(row=>row.join('/')));
-  const retired=new Set([...review.retired,...(review.through??[]).flatMap(q=>q.members)]);
-  const summary={formerStations:0,retainedLines:0,entrances:0,gates:0,recovered:0,occupiedBefore:0,
+  const merged=new Map((review.through??[]).flatMap(q=>q.members.map(id=>[id,q])));
+  const retired=new Set([...review.retired,...merged.keys()]);
+  const urban=new Set((review.crossTown??[]).map(q=>q.id));
+  const summary={formerStations:0,retainedLines:0,entrances:0,reusedEntrances:0,urbanGates:0,gates:0,recovered:0,occupiedBefore:0,
     rails:0,railRecovered:0,railWet:0,railBlocked:0};
   for(const row of child.manifest.districts){
    const district=row.id;
@@ -548,7 +552,18 @@ if(process.env.JOURNEY_CHILD||process.env.JOURNEY_CHILD_PIN)
    for(const track of previous.metro?.lines??[]){
     if(retired.delete(track.id)){
      assert(!lines.has(track.id));
-     summary.formerStations+=track.stations.length;
+     const corridor=merged.get(track.id);
+     if(corridor){
+      const newLine=lines.get(corridor.id);
+      assert.equal(corridor.district,district);
+      const doors=newLine.stations.flatMap(s=>[s,...(s.exits??[])]);
+      for(const old of track.stations.flatMap(s=>[s,...(s.exits??[])])){
+       const gate=doors.find(g=>g.id===old.id);
+       assert(gate,'missing through entrance '+old.id);
+       for(const k of ['point','shaft','rect','plotId','district'])assert.deepEqual(gate[k],old[k]);
+       summary.reusedEntrances++;
+      }
+     }else summary.formerStations+=track.stations.length;
     }else{
      retainedService(track,lines.get(track.id));
      summary.retainedLines++;
@@ -557,6 +572,21 @@ if(process.env.JOURNEY_CHILD||process.env.JOURNEY_CHILD_PIN)
      assert(before.clear(gate.point,gate.point,8),gate.id);
      assert(now.clear(gate.point,gate.point,8),gate.id);
      summary.entrances++;
+    }
+   }
+   for(const id of area.metro?.crossTown??[]){
+    assert(urban.delete(id));
+    assert(!pinned.lineDistrict(id));
+    for(const gate of lines.get(id).stations.flatMap(s=>[s,...(s.exits??[])])){
+     summary.urbanGates++;
+     assert.deepEqual(await project({district,point:gate.point}),gate.point);
+     assert(!now.clear(gate.shaft,gate.shaft,8));
+     assert(before.clear(gate.shaft,gate.shaft,8));
+     const next=await project({district,point:gate.shaft});
+     assert(before.clear(gate.shaft,next,8));
+     assert(now.clear(next,gate.point,8));
+     assert(area.at(...next).walks.some(r=>contains(r,...next,8)));
+     assert.equal(Math.hypot(next[0]-gate.shaft[0],next[1]-gate.shaft[1]),38);
     }
    }
    for(const p of area.passages)if(ids.delete(p.id)){
@@ -693,4 +723,42 @@ test('official shared lobby uses verified floor geometry, a single CAS and an or
  const before=await blocked.next('metro');
  assert(!before.actions.some(q=>q.id===action));
  assert.equal((await blocked.next('metro',{id:action,seq:before.seq})).reason,'action-unavailable');
+});
+
+
+test('an absorbed train cannot grant admission on its successor, even at the identical old door',async t=>{
+ const id='xlr-through-isolated',district=removed.district;
+ const review={parent:parent.pin,retired:[],through:[{id,district,members:[removed.id]}]};
+ const child={...changed,lineDistrict:key=>key===id?district:changed.lineDistrict(key),
+   manifest:{...changed.manifest,stationReview:review}};
+ const w=setup(t,removed.stations[0],child);
+ await board(w,removed);
+ const preserved=w.rows();
+ await w.next('pose',null,{status:503});
+ assert.deepEqual(w.rows(),preserved);
+ assert.deepEqual(w.notices,['retired-line-pending']);
+});
+
+test('only declared urban station and exit plots can resolve a new primary or secondary shaft overlap',async()=>{
+ const district=area.district,id='xlr-through-isolated';
+ const [main,secondary]=passage.ends.map((s,i)=>({...s,id:'xlr-urban-isolated-'+i}));
+ const replace=b=>b&&({...b,stations:b.stations?.map(s=>s.id===passage.ends[0].id?main:
+   s.id===passage.ends[1].id?secondary:s)});
+ const last={...removed.stations[0],id:'xlr-urban-isolated-2'};
+ const line={id,district,stations:[{...main,exits:[secondary]},last]};
+ const plots=[[main.plotId,main.name,secondary.plotId],[removed.stations[0].plotId,removed.stations[0].name]];
+ const data={...area,at:(x,y)=>replace(area.at(x,y)),around:r=>area.around(r).map(replace),
+   metro:{...area.metro,crossTown:[id],lines:[line]}};
+ const view={districtAt:parent.districtAt,district:()=>data};
+ const project=streetRevision(view,{crossTown:[{id,district,plots}]});
+ for(const end of [main,secondary]){
+  const pose={district,point:end.shaft};
+  const q=await project(pose);
+  assert.equal(Math.hypot(q[0]-end.shaft[0],q[1]-end.shaft[1]),38);
+  assert.deepEqual(await project({district,point:end.point}),end.point);
+  const wrong=structuredClone(plots);
+  wrong[0][end===main?0:2]='wrong-plot';
+  await assert.rejects(streetRevision(view,{crossTown:[{id,district,plots:wrong}]})(pose));
+  await assert.rejects(streetRevision(view,{})(pose));
+ }
 });

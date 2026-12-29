@@ -88,6 +88,11 @@ export function journeyRevision(view,ownerGuard,onHold=code=>console.warn('natio
  check(pin.revision!==parent.revision&&pin.manifestDigest!==parent.manifestDigest&&Array.isArray(review.retired));
  const retired=new Set(review.retired),added=new Set();
  check(retired.size===review.retired.length&&Array.isArray(review.through??[]));
+ for(const {id,district} of review.crossTown??[]){
+  check(typeof id==='string'&&id.startsWith('xlr-through-')&&!added.has(id)&&
+   typeof district==='string'&&view.lineDistrict(id)===district);
+  added.add(id);
+ }
  for(const {id,district,members} of review.through??[]){
   check(typeof id==='string'&&id.startsWith('xlr-through-')&&!added.has(id)&&typeof district==='string'&&
    view.lineDistrict(id)===district&&Array.isArray(members));
