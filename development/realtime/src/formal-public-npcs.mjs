@@ -13,7 +13,7 @@ const deny=reason=>({ok:false,reason,source:'formal-public-npc-view-v1',entities
 const encoder=new TextEncoder();
 function exactRequest(q){return q?.mode==='current-public-v1'&&Object.keys(q).length===1}
 function currentConnection(c,g,bounds,t){
- return c?.ready===true&&!c.closed&&!c.frozen&&label(c.generation)&&validGrant(g,bounds,t)&&
+ return c?.ready===true&&!c.closed&&!c.frozen&&label(c.generation)&&validGrant(c.actor,bounds,t)&&validGrant(g,bounds,t)&&
   sameActor(c.actor,g)&&same(c.actor,g,['owner','room','version'])&&c.actor?.vehicle===false&&g.vehicle===false;
 }
 function scopeOK(s,t){return s?.source==='existing-formal-public-owner-v1'&&s.complete===true&&s.ownerClass==='non-test-public'&&
@@ -92,11 +92,13 @@ export function createFormalPublicNpcView({
     const id=n.head.cid+'|'+n.head.generation;
     if(unique.has(id))continue;unique.add(id);selected.push(n);
    }
-   const receiptKey=n=>JSON.stringify([n.head.subject_key,n.head.cid,n.head.generation,n.head.seq,n.head.last_request]);
+   const receiptKey=n=>JSON.stringify([n.head.subject_key,n.head.cid,n.head.generation,n.head.seq,n.head.last_request,
+    n.identity.source,n.identity.lifeState,n.identity.actualMotionGrant===true,n.roomProof.kind,n.roomProof.room,n.roomProof.venue??null,
+    n.roomProof.floor??null,n.roomProof.position,n.roomProof.interiorReceiptId??null,n.roomProof.expiresRealMs]);
    const proofKeys=selected.map(receiptKey);
    const checked=await confirm(c,{revision:batch.revision,proofKeys,viewerReceipt:s.head.last_request});
    const last=checked?.viewer,wall=now();
-   if(enabled()!==true||c.generation!==handle||checked?.revision!==batch.revision||!Array.isArray(checked?.currentProofKeys)||
+   if(enabled()!==true||c.generation!==handle||checked?.revision!==batch.revision||(!Array.isArray(checked?.currentProofKeys)||checked.currentProofKeys.length>C.maxRows||new Set(checked.currentProofKeys).size!==checked.currentProofKeys.length)||
       !viewerOK(last,c,bounds,wall,geometry)||!same(last,s,scopeFields)||last.worldMs<s.worldMs||
       !same(last.head,s.head,['cid','generation','seq','last_request'])||!coords(last.roomProof.position,s.roomProof.position)||
       last.grant.room!==s.grant.room)return deny('viewer-or-owner-changed');
