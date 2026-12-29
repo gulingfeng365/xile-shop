@@ -31,7 +31,7 @@ export function ferryCatalog({original,view,pin,ground,...options},groundAt){
     const terminal=port(s),a=deck(s),p=foot(s),b=berth(s),network=await groundAt(terminal);
     const district=view.districtAt(...terminal),city=view.hierarchy(district)?.city;
     const originalPort=ferry.result.portData.find(q=>q.name===s.name);
-    if(!network||!Number.isSafeInteger(city)||!originalPort||!samePoint(originalPort.terminal,terminal)||
+    if(!network||typeof city!=='string'||!city||!originalPort||!samePoint(originalPort.terminal,terminal)||
        !samePoint(originalPort.foot,p)||!network.clear(terminal))return null;
     // The original gangway's landward stretch must really be a safe,
     // swept foot route; the original deck-only stretch must stay on that

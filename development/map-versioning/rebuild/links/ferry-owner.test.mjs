@@ -107,7 +107,8 @@ test('signed coast entrance only appears after the two actual port approaches ar
 test('full actual original gate + signed map owner + real ferry + reload + same ground CAS', {skip:!positive},async t=>{
  const {db,set,d1}=database(t);set(rider);
  const actor=JSON.parse(db.prepare("SELECT body FROM society_entities WHERE entity_id=?").get(rider).body);
- const scope=await world63VisualReturnScope(d1,rider,actor);
+ const epoch=db.prepare("SELECT request_id,world_ms FROM society_receipts WHERE command='initial-national-world' AND actor='' AND delta=0 ORDER BY version DESC LIMIT 1").get();
+ const scope=await world63VisualReturnScope(d1,rider,actor,epoch);assert.ok(scope);
  const clock={protocol:'world63-dual-phase-v1',revision:3,motionMs:1000,worldMs:12000,paused:false,rate:1.5};
  const releaseDigest='a'.repeat(64),bundleDigest='b'.repeat(64);
  const anchor=(await view.district(ground.district)).blocks().next().value.lots[0];
@@ -134,7 +135,7 @@ test('full actual original gate + signed map owner + real ferry + reload + same 
   }return q;
  }
  const initial=await walk(approach);assert.deepEqual(initial.pose.point,ground.point);
- const stations=await call('link',{id:'nearby',seq:0});assert.ok(stations.ok);
+ const stations=await call('link',{id:'nearby',seq:0});assert.ok(stations.ok,JSON.stringify(stations));
  const wanted={siteId:'coast-ferry:0',service,to:coastFerryStops[1].name};
  const plan=await call('link',{id:'plan',seq:0,...wanted});assert.equal(plan.plan.fare.amount,0);assert.ok(plan.plan.canStart);
  const waiting=await call('link',{id:'wait',seq:0,...wanted});assert.ok(waiting.ok);
