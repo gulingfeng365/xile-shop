@@ -42,3 +42,15 @@ export async function signCurrentRenewalForPrivateDeployment(base,opts){
  if(!base||base.entries?.length!==1291||base.entries.some(e=>!K(e.previousScopeId)||e.previousScopeId===opts?.scopeId||!N(e.currentSequence)||e.currentSequence<=0||!H(e.currentHash)))throw Error('renewal must retain all durable heads');
  return signCurrentBaselineForPrivateDeployment(base,opts);
 }
+
+// Pure preparation: exact committed DB state and durable clock floors, not a
+// simulated live time packet. Registration does not require positive elapsed time.
+export function prepareCurrentRenewalRegistration(rows,{previousScopeId,committedHead}={}){
+ const pins=['epochId','epochAt','manifestId','sourceIdentityRoot','allocationHash','baseRangePlanHash','appendTrancheId','baselineWorldVersion','baselineWorldMs'];
+ const fields=['stateId','receiptId','stateHash','initializationApprovalId','initializationApprovalHash','originDistrict','firstOrdinal','lastOrdinal','initializedCount','oldSequence','oldHash','oldThroughWorldMs','previousScopeId','currentSequence','currentHash','currentThroughWorldMs'];
+ if(!K(previousScopeId)||!Array.isArray(rows)||rows.length!==1291||rows.reduce((n,e)=>n+e.initializedCount,0)!==585570||new Set(rows.map(e=>e.stateId)).size!==1291||new Set(rows.map(e=>e.receiptId)).size!==1291)throw Error('renewal partition proof changed');
+ const h=rows[0];
+ if(committedHead?.source!=='formal-committed-head-only-v1'||committedHead.worldVersion!==h.baselineWorldVersion||committedHead.processedWorldMs!==h.baselineWorldMs||committedHead.epochId!==h.epochId||committedHead.epochAt!==h.epochAt||!N(h.baselineWorldMs)||!N(h.baselineWorldVersion))throw Error('exact committed head required');
+ if(rows.some((e,i)=>!pins.every(k=>e[k]===h[k])||i>0&&rows[i-1].lastOrdinal>=e.firstOrdinal||e.previousScopeId!==previousScopeId||!N(e.currentSequence)||e.currentSequence<=0||!H(e.currentHash)||!N(e.currentThroughWorldMs)||e.currentThroughWorldMs<e.oldThroughWorldMs||e.currentThroughWorldMs>e.baselineWorldMs||!N(e.oldClockRevision)||!N(e.currentClockRevision)||!N(e.oldClockWorldMs)||!N(e.currentClockWorldMs)||e.oldClockWorldMs>h.baselineWorldMs+300000||e.currentClockWorldMs>h.baselineWorldMs+300000))throw Error('exact durable renewal evidence changed');
+ return {...Object.fromEntries(pins.map(k=>[k,h[k]])),baselineClockRevision:Math.max(...rows.flatMap(e=>[e.oldClockRevision,e.currentClockRevision])),baselineClockWorldMs:Math.max(h.baselineWorldMs,...rows.flatMap(e=>[e.oldClockWorldMs,e.currentClockWorldMs])),entries:rows.map(e=>Object.fromEntries(fields.map(k=>[k,e[k]]))),approvedPartitionCount:1291,approvedInitializedCount:585570,registrationClockPolicy:'committed-head-only'};
+}
