@@ -32,7 +32,7 @@ mkdirSync(out,{recursive:true});writeFileSync(resolve(out,'world63-reviewed-park
 const outputs={};
 async function compile(name,entry,expected){
  const result=await build({absWorkingDir:root,entryPoints:[resolve(root,entry)],format:'esm',platform:'browser',target:'es2022',bundle:true,charset:'utf8',minify:true,legalComments:'none',write:false,metafile:true,treeShaking:true,logLevel:'silent',plugins:[plugin]});
- const module=result.outputFiles[0],meta=Object.values(result.metafile.outputs)[0],actual=meta.imports.filter(x=>x.external).map(x=>x.path).sort();
+ const module=result.outputFiles[0],meta=Object.values(result.metafile.outputs)[0],actual=[...new Set(meta.imports.filter(x=>x.external).map(x=>x.path))].sort();
  if(actual.join(',')!==expected.sort().join(','))throw Error(name+' wrong external owner modules '+actual.join(','));
  for(const p of aliases.keys())if(Object.keys(meta.inputs).some(k=>resolve(root,k)===p)&&resolve(root,entry)!==p)throw Error(name+' duplicated provider '+p);
  if(name==='world63-map296-runtime.mjs'&&meta.exports.sort().join(',')!=='attachNational,nationalCombat')throw Error('map exports changed');
