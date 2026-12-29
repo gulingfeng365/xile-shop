@@ -10,6 +10,7 @@ import {railSites,railOptions,railLeg} from '../../../../site/city2d-rebuild-lin
 import {tramSites,tramOptions,tramLeg} from '../../../../site/city2d-rebuild-link-tram.js';
 import {busOptions,busLeg} from '../../../../site/city2d-rebuild-link-bus.js';
 import {linkCall} from '../../../../site/city2d-rebuild-link-visit.js';
+import {railAction} from '../../../society/rail-life.mjs';
 
 const fixture=await linksFixture(),{pin,view,original}=fixture;
 const groundAt=linkGround(fixture);
@@ -32,7 +33,7 @@ class Page extends EventTarget{
   createElement(){return new Element(this)}
   visibility(hidden){this.hidden=hidden;this.dispatchEvent(new Event('visibilitychange'))}
 }
-function client(l,{price=1,stall=false}={}){
+function client(l,{price=1,stall=false,legacy=false}={}){
   const subject={epochId:'local',epochAt:0,cid:'sample',generation:1},scope='f'.repeat(64);
   const run=linkCall(l,1_500_000);
   let time=run.openMs-2500-l.origin.access.durationMs,record=null,latest=null,paused=false;
@@ -42,6 +43,16 @@ function client(l,{price=1,stall=false}={}){
   const doc=new Page(),controls=doc.createElement(),readout=doc.createElement(),canvas=doc.createElement();
   controls.offsetHeight=95;
   const notices=[],requests=[],grants=[],landed=[],pending=new Set();
+  const person={cid:subject.cid,generation:subject.generation},settlements=[];
+  const clockAt=()=>({motionMs:time,worldMs:time*50,revision:1,rate:50,paused,protocol:'world63-dual-phase-v1'});
+  const check=(v,m)=>assert.ok(v,m);
+  if(legacy){
+    const [x,y]=l.origin.local;
+    railAction({now:time*50},person,{op:'board',request:'old-service-command',
+      line:l.service,from:l.from,to:l.to},check,{room:l.origin.room,x,y},clockAt());
+    Object.assign(person.railJourney,{cid:subject.cid,worldScope:scope});
+  }
+  const oldArrival=person.railJourney?.arriveMotion;
   const tickets={
     quote:()=>({payable:true,currency:'联邦币',free:price===0,amount:price}),
     authorize(q){
@@ -55,8 +66,9 @@ function client(l,{price=1,stall=false}={}){
   async function dispatch(fields){
     requests.push(fields);
     if(stall)await gate;
-    const clock={motionMs:time,worldMs:time*50,revision:1,rate:50,paused,protocol:'world63-dual-phase-v1'};
+    const clock=clockAt();
     const q=await linkStep({...fixture,clock,nowMs:time,tick:1,subject,scope,ground,record,tickets,
+      legacy:legacy?{active:!!person.railJourney,railJourney:person.railJourney,railHistory:person.railHistory?.[0]}:null,
       rights:{vehicle:false},journeyBusy:false,body:fields?{...fields,seq:record?.seq??0}:null});
     if(q.ok)latest=q.reply;
     if(q.changed)record=JSON.parse(JSON.stringify(q.state));
@@ -75,7 +87,13 @@ function client(l,{price=1,stall=false}={}){
       else await Promise.resolve();
     }
   }
-  const setup={context,session,act,controls,readout,read:()=>latest,now:()=>time};
+  const setup={context,session,act,controls,readout,read:()=>latest,now:()=>time,
+    settleLegacy:async()=>{
+      const cmd=latest.legacyCommand;
+      settlements.push(cmd);
+      railAction({now:time*50},person,cmd,check,null,clockAt());
+      return true;
+    }};
   let game=createLinkGame(setup);
   const find=id=>controls.children[0]?.children.find(e=>e.dataset.mapAction==='link-'+id);
   async function click(id){
@@ -102,6 +120,7 @@ function client(l,{price=1,stall=false}={}){
     assert.equal(latest.pose.run.runId,run.runId);
   }
   return {start,click,step,doc,controls,readout,canvas,find,run,notices,requests,grants,landed,release,settle,
+    oldArrival,settlements,sync:()=>act(null),
     get game(){return game},state:()=>record,reply:()=>latest,setPrice:p=>{price=p},pause:p=>{paused=p},
     reload:()=>{game.dispose();game=createLinkGame(setup)}};
 }
@@ -114,6 +133,33 @@ test('selection closes cleanly while an old lookup is still in flight',async()=>
   assert.equal(c.game.active(),false);
   assert.equal(c.state(),null);
   assert.equal(c.controls.children.length,0);
+});
+test('an old railway ticket needs a user gesture and the original receipt before egress',async()=>{
+  const c=client(rail,{legacy:true});
+  await c.sync();
+  await c.step();
+  assert.ok(c.find('resume'));
+  assert.equal(c.find('board'),undefined);
+  await c.click('resume');
+  assert.equal(c.canvas.dataset.linkStage,'ride');
+  c.reload();
+  await c.step(c.oldArrival+2);
+  assert.equal(c.settlements.length,0);
+  assert.equal(c.find('exit'),undefined);
+  assert.ok(c.find('settleLegacy'));
+  if(createCanvas){
+    const ctx=createCanvas(375,620).getContext('2d');
+    c.game.draw(ctx,{width:375,height:620});
+  }
+  await c.click('settleLegacy');
+  assert.deepEqual(c.settlements,[{type:'railLife',op:'arrive',line:rail.service,journey:'old-service-command'}]);
+  assert.equal(c.find('settleLegacy'),undefined);
+  assert.equal(c.landed.length,0);
+  await c.click('exit');
+  await c.step(c.reply().pose.stageEndsMs);
+  assert.deepEqual(c.landed,[rail.destination.street]);
+  assert.equal(c.grants.length,0);
+  assert.equal(c.requests.some(a=>a?.id==='board'||a?.id==='settleLegacy'),false);
 });
 
 test('mobile door confirmation waits for one live vehicle, can be revoked and cannot survive a hidden tab',async()=>{

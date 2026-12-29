@@ -6,6 +6,7 @@ import {railMotionProtocol} from '../../../../site/city2d-rail-resume.js';
 import {isLinkPoint,motionTime,samePoint} from '../../../../site/city2d-rebuild-link-motion.js';
 import {linkCall,linkVehicle,linkPose,stationEntry} from '../../../../site/city2d-rebuild-link-visit.js';
 import {linkCatalog} from './catalog.mjs';
+import {priorStep} from './legacy-step.mjs';
 
 const format='world63-physical-links-v1';
 const number=motionTime;
@@ -13,7 +14,7 @@ const token=s=>typeof s==='string'&&s.length>0&&s.length<=240&&!/[\u0000-\u001f]
 const own=(o,k)=>Object.hasOwn(o,k);
 const actionKeys={
   nearby:[],inspect:['siteId'],plan:['siteId','service','to'],wait:['siteId','service','to'],
-  board:['runId'],cancel:[],alight:[],exit:[],ack:[]
+  board:['runId'],cancel:[],alight:[],exit:[],ack:[],resume:[]
 };
 const questions=new Set(['nearby','inspect','plan']);
 const labels={
@@ -179,10 +180,26 @@ export async function linkStep(options){
     validBody(body,seq);
     const id=body?.id,writing=!!body&&!questions.has(id);
     const base={ok:true,pin,seq,nowMs,paused:clock.paused,pose:null,actions:[]};
+    const prior=!!(options.legacy?.active||record?.trip?.legacy);
+    held||=prior;
     if(!body&&!held)return {ok:true,state:record,changed:false,reply:base};
     if(writing)check(!clock.paused,'paused');
     check(ground.scene==='street'&&isLinkPoint(ground.point),'not-on-street');
     const catalog=linkCatalog(options);
+    const save=async trip=>writing?{format,pin,seq:seq+1,owner:record?.owner??await digest(identity),
+      tick,motionMs:nowMs,revision:clock.revision,worldMs:clock.worldMs,trip}:record;
+    if(prior){
+      check(!record?.trip||record.trip.legacy,'busy');
+      if(record?.trip)checkAnchor(record.trip,ground);
+      if(writing)check(!options.journeyBusy&&!options.rights?.vehicle,'busy');
+      check(!id||id==='resume'||id==='exit'||id==='ack','busy');
+      const result=await priorStep(options,catalog);
+      check(result&&catalog.groundAt.stable(),'recovery');
+      const state=await save(result.trip);
+      return {ok:true,state,changed:writing,reply:{...base,...result.reply,seq:state?.seq??0},
+        ...(result.land?{land:result.land}:{})};
+    }
+    check(id!=='resume','invalid-phase');
     if(questions.has(id)){
       check(!held,'busy');
       const info=await consultation(body,catalog,options);
@@ -241,8 +258,7 @@ export async function linkStep(options){
       pose=linkPose(leg,trip,nowMs,original);
       check(pose,'recovery');
     }
-    const state=writing?{format,pin,seq:seq+1,owner:record?.owner??await digest(identity),
-      tick,motionMs:nowMs,revision:clock.revision,worldMs:clock.worldMs,trip}:record;
+    const state=await save(trip);
     const reply={...base,seq:state.seq,...(trip?await current(leg,trip,pose,options,state):{settled:true})};
     return {ok:true,state,changed:writing,reply,...(land?{land}:{})};
   }catch(error){

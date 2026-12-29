@@ -4,6 +4,7 @@ import {linkWalk,linkWalker,motionTime,clamp01} from './city2d-rebuild-link-moti
 import {railCall,railVehicle} from './city2d-rebuild-link-rail.js';
 import {tramCall,tramVehicle,renderTramVehicle} from './city2d-rebuild-link-tram.js';
 import {busCall,busVehicle} from './city2d-rebuild-link-bus.js';
+import {priorPose} from './city2d-rebuild-link-legacy.js';
 
 export function linkCall(leg,t){
   switch(leg?.mode){
@@ -44,6 +45,7 @@ function carriagePoint(leg,vehicle){
 }
 
 export function linkPose(leg,visit,nowMs,original){
+  if(leg&&visit?.legacy&&motionTime(nowMs))return priorPose(leg,visit,nowMs);
   if(!leg||!visit||!motionTime(nowMs)||nowMs<visit.enteredMs)return null;
   const enter=stationEntry(leg,visit),entered=visit.enteredMs,ready=entered+enter.durationMs;
   const base={mode:leg.mode,label:leg.label,service:leg.service,siteId:leg.siteId,

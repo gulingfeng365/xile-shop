@@ -44,12 +44,15 @@ export function createLinkGame(options){
     if(r.pose&&r.model){
       if(r.seq<=settledSeq)return;
       if(journey&&(r.seq<journey.seq||r.seq===journey.seq&&r.nowMs<journey.nowMs))return;
-      const k=r.seq+'/'+r.nowMs+'/'+r.paused+'/'+r.pose.stage;
+      const k=r.seq+'/'+r.nowMs+'/'+r.paused+'/'+r.pose.stage+'/'+(r.model.visit.legacy?.phase??'');
       if(k===stamp&&(!confirmed||!held))return;
       stamp=k;journey=r;pose=r.pose;anchor=now();motion=r.nowMs;
       held=false;page='visit';retryAfter=failures=0;
       if(r.paused)disarm('世界暂停，已撤销本班上车确认。');
       else if(armed&&armed.offer!==validOffer()?.offer)disarm('本班已过或票价变动，请重新确认。');
+    }else if(journey?.model.visit.legacy?.phase==='resume'&&r.seq===journey.seq&&r.nowMs>=journey.nowMs){
+      journey=pose=null;held=false;stamp='';closeView();
+      context.tell('原行程已由其他页面处理，街面位置保持不变。');
     }else if(r.settled||journey&&r.seq>journey.seq){
       const name=journey?.model.leg.to,back=pose?.cancelled;
       settledSeq=r.seq;journey=pose=armed=null;held=false;stamp='';acknowledging=false;
@@ -60,7 +63,7 @@ export function createLinkGame(options){
   function received(){
     if(stopped)return;
     const r=read();
-    if(r?.ok&&(r.pose||journey&&r.seq>journey.seq))accept(r);
+    if(r?.ok&&(r.pose||journey&&r.seq>journey.seq||journey?.model.visit.legacy?.phase==='resume'))accept(r);
     else if(r?.held&&!journey&&!page){held=true;page='hold';note('未能核对上次行程，请重新同步。')}
   }
   function active(){
@@ -118,6 +121,29 @@ export function createLinkGame(options){
       await send(null);
       if(page&&reason&&!held)note(reason);
     }
+  }
+  async function settle(){
+    if(!usable()||busy||!journey?.legacyCommand||!options.settleLegacy)return;
+    const live=read();
+    if(!live?.ok||live.seq!==journey.seq||JSON.stringify(live.legacyCommand)!==JSON.stringify(journey.legacyCommand)){
+      await send(null);return;
+    }
+    const key=++serial;
+    busy={key,write:true};
+    note('正在向原服务核对到站记录。');controlsForPage();
+    let failed=false;
+    try{
+      const result=await options.settleLegacy();
+      failed=result===false||result?.ok===false||!!result?.error;
+    }catch{failed=true}
+    finally{
+      if(busy?.key===key)busy=null;
+    }
+    if(stopped||key!==serial)return;
+    if(hidden){held=true;return}
+    const refreshed=await send(null);
+    if(refreshed?.pose?.stage==='platform')note('');
+    else if(failed||refreshed?.legacyCommand)note('到站记录尚未确认，请重新同步。');
   }
   async function board(a){
     if(!a||!usable()||busy||a.runId!==pose?.run?.runId||a.offer!==validOffer()?.offer)return;
@@ -225,7 +251,7 @@ export function createLinkGame(options){
     const offer=validOffer(),disabled=!!busy||!usable();
     const signature=[page,stage,filter,!!survey,!!busy,disabled,!!armed,held,
       offer?.offer,!!pose?.vehicle?.canBoard,!!pose?.vehicle?.canAlight,pose?.run?.runId,
-      !!path,!!choice,!!plan?.canStart,pose?.cancelled].join('|');
+      !!path,!!choice,!!plan?.canStart,pose?.cancelled,journey?.model.visit.legacy?.phase].join('|');
     if(!force&&signature===menuKey)return;
     menuKey=signature;
     canvas.dataset.mapScene='link';canvas.dataset.linkStage=stage??'hold';
@@ -287,6 +313,14 @@ export function createLinkGame(options){
       button('close','关闭',close,!!busy?.write);
     }else if(held||journey?.paused){
       button('refresh','重新同步',()=>send(null),!!busy,true);
+    }else if(journey?.model.visit.legacy){
+      for(const a of journey.actions){
+        const settleAction=a.id==='settleLegacy';
+        if(!settleAction&&!['resume','exit','ack'].includes(a.id))continue;
+        button(a.id,a.label,settleAction?settle:()=>operate(a.id),
+          disabled||a.disabled||settleAction&&!options.settleLegacy,true);
+      }
+      button('refresh','同步原行程',()=>send(null),!!busy);
     }else{
       if(stage==='wait'){
         const title=armed?'撤销本班确认':(pose.vehicle?.canBoard?'现在上车':'确认本班开门上车')+' · '+feeText(journey.fare);
@@ -324,7 +358,9 @@ export function createLinkGame(options){
     if(usable()&&armed&&p.vehicle?.canBoard){
       void board(armed);return;
     }
-    const changed=p.stage==='wait'&&(journey.pose.stage!=='wait'||journey.pose.run.runId!==p.run.runId);
+    const prior=journey.model.visit.legacy;
+    const changed=p.stage==='wait'&&(journey.pose.stage!=='wait'||journey.pose.run.runId!==p.run.runId)||
+      prior?.phase==='ride'&&motion>=prior.arriveMs;
     const imminent=armed&&p.run.openMs-motion<1500;
     if(!imminent&&local>=retryAfter&&(changed||age>=refreshMs||held)&&local-lastRead>650)void send(null);
   }

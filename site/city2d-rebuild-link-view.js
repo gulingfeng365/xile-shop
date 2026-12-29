@@ -7,7 +7,7 @@ import {clamp01} from './city2d-rebuild-link-motion.js';
 
 const ink='#10373b',deep='#0b2e34',paper='#fffae9',mint='#8fe2c8',gold='#ffd071';
 const face='"Noto Sans CJK SC","PingFang SC","Microsoft YaHei",sans-serif';
-const hues={hsr:'#126aab',rail:'#287653',tram:'#b34324',bus:'#14755f',interchange:'#127984'};
+const hues={hsr:'#126aab',rail:'#287653',tram:'#b34324',bus:'#14755f',metro:'#136c8c',interchange:'#127984'};
 const modes={rail:'铁路',hsr:'高铁',bus:'公交',tram:'电车'};
 const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
 const gap=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1])/24;
@@ -356,6 +356,31 @@ function platform(c,v,w,h){
     ['board','alight'].includes(p.stage)?Math.sin(v.motion/88)*1.9:0,p.stage==='board'?-1:1);
 }
 
+function legacyDisplay(c,v,w,h){
+  const p=v.pose,l=v.model.leg,a=v.model.visit.legacy;
+  const effect=hues[l.mode]??'#187668';
+  const x=w*.08,y=h*.12,u=w*.84,z=h*.76,r=clamp(w*.018,5,9);
+  city(c,w,h);
+  rect(c,x+2,y+5,u,z,'#0a292d33',12);
+  rect(c,x,y,u,z,paper,12);
+  rect(c,x,y,u,z*.26,effect,10);
+  rect(c,x,y+z*.15,u,z*.11,effect);
+  text(c,'原行程  /  '+serviceTitle(l),x+14,y+z*.13,clamp(z*.11,11,18),'#ffffff',u*.62);
+  text(c,a.phase==='due'?'待确认':a.phase==='resume'?'待恢复':'途中',x+u-14,y+z*.13,
+    clamp(z*.1,10,16),'#fff4b8',u*.28,'right');
+  const start=x+u*.2,end=x+u*.8,railY=y+z*.47;
+  line(c,start,railY,end,railY,'#aac3be',4);
+  if(a.phase!=='resume'&&a.kind!=='calendar'){
+    line(c,start,railY,start+(end-start)*p.progress,railY,effect,5);
+    dot(c,start+(end-start)*p.progress,railY,r+2,gold);
+  }
+  for(const [pos,label] of [[start,l.from],[end,l.to]]){
+    dot(c,pos,railY,r,effect);dot(c,pos,railY,r*.44,paper);
+    text(c,label,pos,y+z*.68,clamp(z*.105,11,19),ink,u*.37,'center');
+  }
+  if(z>96)text(c,'原票继续有效 · 无需再次购票',w/2,y+z*.88,clamp(z*.08,10,14),'#356760',u*.9,'center');
+}
+
 function info(v){
   const p=v.pose;
   if(v.page==='visit'&&p){
@@ -364,7 +389,8 @@ function info(v){
     const cost=v.receipt?'车票 '+v.receipt.amount+' 币':v.fare?.payable?
       (v.fare.free?'本次免付':'票价 '+v.fare.amount+' 币'):'';
     const top=v.held?'等待重新同步':v.paused?'世界暂停':v.armed?'已确认本班上车':p.status;
-    const note=v.fare?.notice??(p.stage==='ride'?'错过开门时段仍会在预定站下车':
+    const note=p.legacy?(p.stage==='platform'||p.stage==='exit'?'出站后可在街面步行或换乘。':
+      '由原服务核对本次到站记录，不会再次扣款。'):v.fare?.notice??(p.stage==='ride'?'错过开门时段仍会在预定站下车':
       p.stage==='wait'?'仅在所选车次开门时验票':'');
     return {mode:l.mode,title:l.from+'  →  '+l.to,sub:serviceTitle(l),top,cost,note,
       time:seconds>0?duration(seconds):'',progress:p.stage==='ride'||p.stage==='platform'?p.progress:null};
@@ -412,7 +438,8 @@ export function drawLinkView(c,v){
     text(c,a.time,w-pad,top+header*.55,small?14:19,gold,w*.3,'right');
     if(bodyH>72&&w>145)clipped(c,0,top+header,w,bodyH,(u,z)=>{
       if(v.page==='visit'&&v.pose){
-        if(['enter','exit','outside'].includes(v.pose.stage))accessView(c,v,u,z);
+        if(v.pose.stage==='legacy')legacyDisplay(c,v,u,z);
+        else if(['enter','exit','outside'].includes(v.pose.stage))accessView(c,v,u,z);
         else platform(c,v,u,z);
       }else blueprint(c,v,u,z);
     });
