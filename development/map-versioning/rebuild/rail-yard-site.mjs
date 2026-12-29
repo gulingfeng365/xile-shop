@@ -4,6 +4,8 @@
 import {metre as m,pixelsPerKm} from '../../../site/city2d-grid.js';
 import {riverAxes} from '../../../site/city2d-rebuild-links.js';
 import {openDistrict} from '../../../site/city2d-rebuild-district.js';
+import {streetGround} from '../../../site/city2d-rebuild-ground.js';
+import {cityLobby} from '../../../site/city2d-rebuild-metro-city.js';
 import {surface} from './land.mjs';
 
 const cross=(a,b,c)=>(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);
@@ -54,7 +56,22 @@ export const foundationM=levels=>Number.isSafeInteger(levels)&&levels>0?3+.6*lev
 export function yardSite(shard,{boundary,water}){
   if(!boundary||typeof water!=='function')throw Error('missing land or water survey');
   const district=surface(boundary),view=openDistrict(shard,{cacheLimit:512});
-  const barriers=[];
+  const barriers=[],ground=streetGround(view);
+  function access(station){
+    const {point,plotId,shaft,id}=station;
+    const matches=(p,q)=>p&&q&&sq(p,q)<1e-8;
+    const door=view.at(...point)?.stations?.find(s=>s.id===id&&s.plotId===plotId&&
+      matches(s.point,point)&&matches(s.shaft,shaft));
+    const lobby=!door&&view.locate(plotId);
+    if(!door&&!(lobby&&matches(lobby.point,point)&&matches(cityLobby(lobby)?.shaft,shaft))){
+      // The original terminal keeps its external apron. Its immutable
+      // surveyed anchors remain in the terminal inventory, not the city
+      // waiting hall with the same old parcel ID.
+      const old=view.metro.terminals?.find(t=>t.id===plotId&&matches(t.point,point));
+      return !!old?.anchors?.some(a=>a.path.length>1&&matches(a.path[0],point));
+    }
+    return ground.anchors(point).some(a=>!ground.neighbours(a.node).next().done);
+  }
   function obstacle(kind,p,depthM,marginM,owner,surface=false){
     barriers.push({kind,p,box:box(p),z:depthM,r:marginM*m,owner,surface});
   }
@@ -115,5 +132,5 @@ export function yardSite(shard,{boundary,water}){
     return {projected};
   }
   function occupy(part){obstacle('yard',part.polygon,part.depthM,1,part.id)}
-  return {check,occupy};
+  return {check,occupy,access};
 }
