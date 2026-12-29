@@ -16,6 +16,8 @@ import {districtPath,encode,hash,prepareDirectory,put,readArtifact,seal,sha} fro
 import {nationalIndex} from './build.mjs';
 import {housingDesign} from './housing-design.mjs';
 import {landIndex,siteConstraints} from './land.mjs';
+import {auditShopping} from './shopping.mjs';
+import {auditPassages} from './passage-plan.mjs';
 import {auditSettlementLinks} from './settlement-plan.mjs';
 import {auditMetro} from './metro-plan.mjs';
 import {auditBlock,emptyStats} from './placement.mjs';
@@ -194,6 +196,8 @@ function measure(shard,inputs) {
     }
   }
   Object.assign(streets,auditSettlementLinks(shard,inputs,inputs.constraints));
+  if(shard.passages)Object.assign(streets,auditPassages(shard,inputs));
+  if(shard.shopping)Object.assign(streets,auditShopping(shard,inputs));
   if(shard.metro){
     const m=auditMetro(shard,inputs,inputs.constraints);
     assert(m.metroDoors+m.walkDoors===streets.extraBuildings,'unserved extension buildings');

@@ -12,6 +12,8 @@ import {createMapManifest} from '../xl-map-02-a-manifest.mjs';
 import {siteConstraints} from './land.mjs';
 import {planDistrict} from './placement.mjs';
 import {planMetro,metroLine} from './metro-plan.mjs';
+import {applyShopping} from './shopping.mjs';
+import {planPassages} from './passage-plan.mjs';
 import {planSettlementLinks} from './settlement-plan.mjs';
 import {applyRegional,regionalBook,checkAllocation} from './regional.mjs';
 import {planCityMetro} from './metro-city.mjs';
@@ -59,6 +61,8 @@ if(!isMainThread&&workerData?.nationalBuild){
       checkAllocation(shard.district,hash(shard));
       planSettlementLinks({shard,summary},input,constraints);
       applyRegional({shard,summary},input,metroLine,input.regional);
+      planPassages({shard,summary},input);
+      applyShopping({shard,summary},input);
     }
     const {district:id,state,city}=shard;
     const ref=put(districtPath(workerData.root,id),shard);

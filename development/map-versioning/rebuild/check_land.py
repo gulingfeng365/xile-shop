@@ -67,7 +67,7 @@ def audit(root):
     water = geo.union_all(wet)
     geo.prepare(water)
     seen, allocated = set(), set()
-    tracks, shafts = [], []
+    tracks, shafts, tubes, wells = [], [], [], []
     crossings = {f['origin'] for f in read(WORLD / 'rural-links.json') if f['mode'] == '渡轮'}
     undersea = 0
     nblocks = buildings = extension_blocks = extension_buildings = 0
@@ -107,6 +107,14 @@ def audit(root):
         district = boundaries[code]
         geo.prepare(district)
         check(geo.contains_properly(district, tiles).all(), 'district seam encroachment ' + code)
+        for tube in data.get('passages', []):
+            path = geo.LineString(np.array(tube['path'][1:3]) / KM).buffer(.0015)
+            check(geo.contains_properly(district, path) and tube['depthM'] == 6,
+                  'invalid pedestrian bore ' + tube['id'])
+            tubes.append((tube['id'], path))
+            for portal in tube['ends']:
+                x, y, w, h = np.array(portal['rect']) / KM
+                wells.append((tube['id'], geo.box(x, y, x + w, y + h)))
         for line in data.get('metro', {}).get('lines', []):
             alignments = [geo.LineString(np.array(line[k]) / KM)
                           for k in ('track', 'returnTrack') if line[k] is not None]
@@ -128,8 +136,12 @@ def audit(root):
                 for entry in [station, *station.get('exits', [])]:
                     corridor = geo.LineString(np.array(entry['access']) / KM).buffer(.0015)
                     check(geo.contains_properly(district, corridor), 'access outside district')
-                    if line['id'].startswith('xlr-'):
+                    if entry.get('rect'):
                         x, y, w, h = np.array(entry['rect']) / KM
+                        wells.append((line['id'], geo.box(x, y, x + w, y + h)))
+                    else:
+                        wells.append((line['id'], geo.Point(np.array(entry['shaft']) / KM).buffer(.002)))
+                    if line['id'].startswith('xlr-'):
                         shafts.append((depth, geo.box(x, y, x + w, y + h), line['id']))
         check(geo.disjoint(water, rectangles).all(), 'water encroachment ' + code)
         expansion = np.array(ext)
@@ -165,9 +177,16 @@ def audit(root):
         for i in index.query(g, predicate='intersects'):
             z, _, other = tracks[i]
             check(name == other or z > d, 'shaft conflict ' + name + ' / ' + other)
+    check(len(tubes) == s.get('passages', 0), 'missing pedestrian connections')
+    tubes_index = geo.STRtree([g for _, g in tubes])
+    for k, (name, g) in enumerate(tubes):
+        check(list(tubes_index.query(g, predicate='intersects')) == [k], 'intersecting passage ' + name)
+    for name, g in wells:
+        for k in tubes_index.query(g, predicate='intersects'):
+            check(tubes[k][0] == name, 'shaft crosses independent passage ' + name)
     return dict(revision=pin['revision'], districts=len(seen), settlements=len(allocated), blocks=nblocks,
                 protectedMetroAlignments=len(tracks), checkedRegionalShafts=len(shafts),
-                underseaAlignments=undersea,
+                underseaAlignments=undersea, protectedPassages=len(tubes),
                 buildings=buildings, hectares=round(hectares, 6), extensionBlocks=extension_blocks,
                 extensionBuildings=extension_buildings, extensionHectares=round(extension_hectares, 6),
                 farthestExtensionKm=round(farthest, 4))
