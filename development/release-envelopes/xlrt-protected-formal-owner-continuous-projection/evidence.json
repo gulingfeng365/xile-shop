@@ -1,0 +1,97 @@
+{
+  "source": {
+    "formalMotionOriginal": "770e7464d54a6b35817dc7015464609f2c65cdb4ea65d97b8c2ffad7d5d93106",
+    "timingFix": "#1571 formally deployed R881 by root; test original+exact timing composer",
+    "scene": "ffe6f9765828f7090b7cbbe890af758e189f6557fe13e617f84ae77bc7b053e7",
+    "privateScope": "default-off, max24 exact roles, original one formal owner, max15min, 2s current owner receipt unchanged"
+  },
+  "geometry": {
+    "district": "YD-XL-XLC-YX",
+    "legalSamples": 88,
+    "cells": [
+      "1285:1355",
+      "1285:1356"
+    ]
+  },
+  "continuous": {
+    "firstThreePass": true,
+    "tenPass": true,
+    "steps": 10,
+    "bridgeSuccess": 10,
+    "transfers": 8,
+    "headSeq": 22,
+    "ordinaryPositionUnchanged": true,
+    "ordinaryAgeMs": 11657,
+    "explicitLeave403": true,
+    "otherObserverAfter7sNotClaimed": true,
+    "outsiderNoPrivatePeers": true,
+    "actualNewWS101": true,
+    "refresh101": true
+  },
+  "scale": {
+    "target20Baseline": {
+      "opened": 20,
+      "peak": 8,
+      "current": 4,
+      "closes": 16,
+      "steadyRounds": 0,
+      "fulls": 10,
+      "positive": 3,
+      "bridge": 2,
+      "wallMs": 6089,
+      "originalHolds": 36
+    },
+    "target20Fast": {
+      "opened": 20,
+      "peak": 12,
+      "current": 4,
+      "closes": 16,
+      "steadyRounds": 0,
+      "fulls": 14,
+      "positive": 12,
+      "bridge": 8,
+      "wallMs": 5416,
+      "originalHolds": 36
+    },
+    "target20FastRenewAll": {
+      "opened": 20,
+      "peak": 12,
+      "current": 4,
+      "closes": 16,
+      "steadyRounds": 0,
+      "fulls": 14,
+      "positive": 8,
+      "bridge": 12,
+      "wallMs": 6895,
+      "originalHolds": 60
+    },
+    "target8Fast": {
+      "opened": 8,
+      "peak": 8,
+      "current": 8,
+      "closes": 0,
+      "steadyRounds": 3,
+      "refreshes": 24,
+      "steadyMs": 2234,
+      "totalMs": 3556,
+      "fulls": 8,
+      "positive": 8,
+      "bridge": 28,
+      "originalHolds": 36
+    },
+    "ordinaryHeartbeatFixtureOnly": true
+  },
+  "optionalFast": {
+    "actualGeometryRace403": true,
+    "restoredExactGeometry101": true,
+    "oneContinuousRerunEarlyEventFalse": true,
+    "continuousDefaultProofNotFast": true
+  },
+  "scopeNativePass": 1,
+  "scopeExpiresNoOrdinaryCrossLeak": true,
+  "actualWorkerd": true,
+  "productionWrites": 0,
+  "officialBrowser": false,
+  "actualFormalHomeWorkAssignment": false,
+  "mass1000Steady": false
+}
