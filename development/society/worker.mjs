@@ -2,7 +2,7 @@ import {mountedQuery,prepareArmoryField} from './world63-armory-field.mjs';
 import {municipalAction,municipalView} from './world63-municipal-formal.mjs';
 import {highwayEnabled} from './highway-authority.mjs';
 import {farmAction,farmAllowed} from './world63-farm-trade.mjs';
-import {stagedParkingMapWitness} from '../map-versioning/rebuild/official/registered-park-handoff.mjs';
+import {stagedParkingMapWitness,readReviewedMapParkingFoot,reviewedMapFootSource} from '../map-versioning/rebuild/official/registered-park-handoff.mjs';
 import {combineStaticMotionFences} from './world63-static-motion-release-adapter.mjs';
 import {world63VisualReturnScope} from './world63-visual-return.mjs';
 import {formalHighSpeedBoard} from './rail-life.mjs';
@@ -162,6 +162,18 @@ export async function processWorld(env,user=null,command=null,focus,policeFeed=f
        at.footAuthority=await readParkingFootProof(env,user,{resume:command.op==='depart'});at.serverNow=Date.now();
        const expiresAt=command.op==='depart'?s.people[user]?.caravan?.vehicleParking?.pickup?.expiresAtReal:null;
        if(at.footAuthority&&(expiresAt===null||Number.isSafeInteger(expiresAt)))parkingFence=parkingHeadFence(at.footAuthority,expiresAt);
+      }
+      // The reviewed national map may be the sole genuine current foot
+      // source. Do not switch an already-issued permit's authority.
+      if(['preparePickup','depart'].includes(command.op)){
+       const me=s.people[user],permitSource=me?.caravan?.vehicleParking?.pickup?.proof?.source;
+       const native=command.op==='depart'&&permitSource!==reviewedMapFootSource?null:
+        (!at.footAuthority||permitSource===reviewedMapFootSource)?await (await import('./world63-parking-arrival-anchor.mjs')).readParkingCurrentMap(env,user,me,row.version):null;
+       if(native){
+        const mapped=await readReviewedMapParkingFoot(env,user,command,me,clock,native);
+        if(mapped){at.footAuthority=mapped.proof;at.parkingMap=native.map;at.parkingContext=native;parkingFence=mapped.fence}
+       }
+       if(command.op==='depart'&&permitSource===reviewedMapFootSource&&at.footAuthority?.source!==reviewedMapFootSource)at.footAuthority=null;
       }
       if(Number.isSafeInteger(at.x)&&Number.isSafeInteger(at.y)){const {results}=await query(`SELECT p.x,p.y,json_extract(o.detail,'$.style') AS style,json_extract(o.detail,'$.angle') AS angle FROM society_presence p LEFT JOIN society_outfits o ON o.actor=p.actor WHERE p.actor<>? AND p.room='street' AND p.vehicle=1 AND p.seen>? AND p.x BETWEEN ? AND ? AND p.y BETWEEN ? AND ? LIMIT 64`,user,Date.now()-5000,at.x-400,at.x+400,at.y-400,at.y+400).all();peers=results;}
      }

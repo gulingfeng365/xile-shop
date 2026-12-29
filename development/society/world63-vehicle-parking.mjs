@@ -89,7 +89,7 @@ function trustedDeparture(car,identity,previous){
  return previous==null||retiredSameTitleMotion(car,identity,previous)?pose(q.pose):null
 }
 function sameProof(a,b){
- return !!a&&!!b&&['uid','actorCid','actorGeneration','epochId','epochAt','topologyHash','receiptRevision','receiptId'].every(k=>a[k]===b[k])&&Array.isArray(a.position)&&Array.isArray(b.position)&&a.position[0]===b.position[0]&&a.position[1]===b.position[1]
+ return !!a&&!!b&&['source','uid','actorCid','actorGeneration','epochId','epochAt','topologyHash','receiptRevision','receiptId'].every(k=>a[k]===b[k])&&Array.isArray(a.position)&&Array.isArray(b.position)&&a.position[0]===b.position[0]&&a.position[1]===b.position[1]
 }
 const proofRef=q=>q&&{source:q.source,epochId:q.epochId,epochAt:q.epochAt,receiptId:q.receiptId,receiptRevision:q.receiptRevision};
 const sameProofRef=(a,b)=>!!a&&!!b&&['source','epochId','epochAt','receiptId','receiptRevision'].every(k=>a[k]===b[k]);
@@ -113,13 +113,13 @@ function ownParkingFootProof(car,id,identity,spot){
  return {source:'server-owned-parking-foot',uid:id,actorCid:identity.cid,actorGeneration:identity.generation,position:h.position.slice(),room:'street',epochId:h.epochId,epochAt:h.epochAt,topologyHash:h.topologyHash,receiptRevision:h.seq,receiptId:h.receiptId}
 }
 function footAtDoor(world,car,id,identity,anchor,spot,preview=false){
- const local=ownParkingFootProof(car,id,identity,spot),q=local??spot?.footAuthority,dim=models[style(car)];
- if(!q||!local&&q.source!==(preview?'server-owned-motion-preview':'server-owned-motion-receipt')||q.uid!==id||q.actorCid!==identity.cid||q.actorGeneration!==identity.generation||q.room!=='street'||!natural(q.receiptRevision)||typeof q.receiptId!=='string'||!q.receiptId||!local&&!/^[a-f0-9]{64}$/.test(q.topologyHash)||!Array.isArray(q.position)||q.position.length!==2||!q.position.every(Number.isSafeInteger)||!dim||!anchor)return null;
+ const mapped=spot?.footAuthority?.source==='server-owned-reviewed-map-foot',local=mapped?null:ownParkingFootProof(car,id,identity,spot),q=local??spot?.footAuthority,dim=models[style(car)];
+ if(!q||!local&&!mapped&&q.source!==(preview?'server-owned-motion-preview':'server-owned-motion-receipt')||q.uid!==id||q.actorCid!==identity.cid||q.actorGeneration!==identity.generation||q.room!=='street'||!natural(q.receiptRevision)||typeof q.receiptId!=='string'||!q.receiptId||!local&&!/^[a-f0-9]{64}$/.test(q.topologyHash)||!Array.isArray(q.position)||q.position.length!==2||!q.position.every(Number.isSafeInteger)||!dim||!anchor)return null;
  const [x,y]=q.position;
  if(!vehicleDoor({x:anchor.x,y:anchor.y,heading:anchor.angle},x,y,{halfWidth:dim[1],walkable:(u,v)=>!blocker('street',u,v,world,true),clear:(u,v,a)=>clearDriveHull(world,dim,u,v,a)}))return null;
  // The raw feed is only an additional compatibility check, never the proof.
  if(!preview&&(spot.room!=='street'||!!spot.vehicle||!natural(spot.seen)||Math.hypot(spot.x-x,spot.y-y)>8))return null;
- return {source:local?'server-owned-parking-foot':'server-owned-motion-receipt',uid:q.uid,actorCid:q.actorCid,actorGeneration:q.actorGeneration,epochId:q.epochId,epochAt:q.epochAt,topologyHash:q.topologyHash,position:q.position.slice(),receiptRevision:q.receiptRevision,receiptId:q.receiptId}
+ return {source:local?'server-owned-parking-foot':mapped?'server-owned-reviewed-map-foot':'server-owned-motion-receipt',uid:q.uid,actorCid:q.actorCid,actorGeneration:q.actorGeneration,epochId:q.epochId,epochAt:q.epochAt,topologyHash:q.topologyHash,position:q.position.slice(),receiptRevision:q.receiptRevision,receiptId:q.receiptId}
 }
 
 // Position hints become a server-owned parking continuity record only from a

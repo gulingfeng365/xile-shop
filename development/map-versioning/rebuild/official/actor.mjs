@@ -141,7 +141,7 @@ export function liveActor({view,original,readClock,activeRelease,redirects,onJou
    row.mapParkSeq===record.ground.pose.seq&&!row.occupied&&!record?.transit?.saved&&!record?.air?.trip&&!record?.link?.trip);
   return {canCheckPark,
    // Only server-side code called by the existing registered-car owner can see this.
-   parkingCheckpoint(){return !record||branch?.migrate?null:{key:branch?.key??key,scope,subject,version,pin,record}},
+   parkingCheckpoint(){return !record||branch?.migrate||row.occupied||legacy.active?null:{key:branch?.key??key,scope,subject,version,pin,record}},
    async readArrival(ground){
     if(!canCheckPark||!sameRecord(ground,record.ground.pose))return null;
     currentPark=await readParkMapArrival(db,{user,scope,...subject,revision:row.revision},ground,clock);

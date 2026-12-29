@@ -3,10 +3,54 @@
 // contain scene checkpoints, clock values, release pins or positions here.
 import {sameRecord as same} from '../json-equal.mjs';
 import {readRegisteredParkExit} from './registered-park-exit.mjs';
+import {combineStaticMotionFences,staticMotionContextFence} from '../../../society/world63-static-motion-release-adapter.mjs';
 const owners=new WeakMap(),ok=n=>Number.isSafeInteger(n)&&n>=0,digest=s=>typeof s==='string'&&/^[a-f0-9]{64}$/.test(s);
 const point=p=>Array.isArray(p)&&p.length===2&&p.every(Number.isSafeInteger);
 export function installRegisteredParkMap(db,provider){if(db&&typeof provider==='function')owners.set(db,provider)}
 const validClock=c=>c?.protocol==='world63-dual-phase-v1'&&c.paused===false&&ok(c.motionMs)&&ok(c.revision);
+export const reviewedMapFootSource='server-owned-reviewed-map-foot';
+function checkpointFence(ctx,g,expiresAt=null){
+ return {sql:`EXISTS(SELECT 1 FROM world63_map_journeys_v1 j WHERE j.scope=? AND j.revision=? AND j.seq=?
+ AND json_extract(j.state_json,'$.ground.pose.seq')=?
+ AND json_extract(j.state_json,'$.ground.pose.motionMs')=?
+ AND json_extract(j.state_json,'$.ground.revision')=?
+ AND json_extract(j.state_json,'$.ground.pose.scene')='street'
+ AND json_extract(j.state_json,'$.ground.pose.point[0]')=?
+ AND json_extract(j.state_json,'$.ground.pose.point[1]')=?
+ AND json_extract(j.state_json,'$.pin.manifestDigest')=?)`+
+ (expiresAt===null?'':" AND CAST(unixepoch('subsec')*1000 AS INTEGER)<=?"),
+ bind:[ctx.key,ctx.pin.revision,ctx.version,g.seq,g.motionMs,ctx.record.ground.revision,...g.point,ctx.pin.manifestDigest,...(expiresAt===null?[]:[expiresAt])]};
+}
+// Exact same approved formal parking scope and original topology. A map
+// checkpoint is its own durable record, never a fabricated formal-motion head.
+export async function readReviewedMapParkingFoot(env,user,command,person,clock,nativeContext){
+ try{
+  if(env?.WORLD63_FORMAL_ENCOUNTER_ACTIVE!=='owner-approved-formal-encounter-v1'||
+    !['preparePickup','depart'].includes(command?.op)||!validClock(clock)||!nativeContext)return null;
+  const a=JSON.parse(env.WORLD63_FORMAL_ENCOUNTER_SCOPE),q=nativeContext;
+  if(!digest(q.topologyHash)||a?.uid!==user||q.uid!==user||
+    a.cid!==person?.cid||a.cid!==q.actorCid||a.generation!==person?.generation||a.generation!==q.actorGeneration||
+    a.epochId!==q.epochId||a.epochAt!==q.epochAt||a.topologyHash!==q.topologyHash||!q.clockRunning)return null;
+  const read=owners.get(env.XILE_DB);if(!read)return null;
+  const ctx=await read(env,user),g=ctx?.record?.ground?.pose;
+  if(!ctx||!digest(ctx.key)||ctx.scope!==command.scope||!ok(ctx.version)||ctx.version<1||
+    ctx.subject?.cid!==a.cid||ctx.subject.generation!==a.generation||
+    ctx.subject.epochId!==a.epochId||ctx.subject.epochAt!==a.epochAt||
+    !digest(ctx.pin?.manifestDigest)||!g||g.scene!=='street'||g.seq<1||!ok(g.seq)||!ok(g.motionMs)||
+    g.motionMs>clock.motionMs||ctx.record.ground.revision!==clock.revision||!point(g.point)||!same(g.pin,ctx.pin)||
+    ctx.record.transit?.saved||ctx.record.air?.trip||ctx.record.link?.trip)return null;
+  // Bind the actual stored map cursor and point, not a caller-specified ID.
+  const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(
+   ['reviewed-map-ground-v1',ctx.key,ctx.pin.manifestDigest,g.seq,g.motionMs,g.point])));
+  const receiptId='map-ground:'+Array.from(new Uint8Array(bytes),n=>n.toString(16).padStart(2,'0')).join('');
+  const expiresAt=command.op==='depart'?person.caravan?.vehicleParking?.pickup?.expiresAtReal:null;
+  if(expiresAt!==null&&!ok(expiresAt))return null;
+  const proof={source:reviewedMapFootSource,uid:user,actorCid:a.cid,actorGeneration:a.generation,
+   room:'street',position:g.point.slice(),epochId:a.epochId,epochAt:a.epochAt,topologyHash:a.topologyHash,
+   receiptRevision:g.seq,receiptId,...(q.staticMotionFence?{staticMotionFence:q.staticMotionFence}:{})};
+  return {proof,fence:combineStaticMotionFences(checkpointFence(ctx,g,expiresAt),staticMotionContextFence(proof))};
+ }catch{return null}
+}
 const equalPoint=(x,y)=>point(x)&&point(y)&&x[0]===y[0]&&x[1]===y[1];
 // Runs ONLY after original act() has accepted depart/park, before the
 // source owner's existing atomic receipt + entity transaction. Absence of
@@ -33,7 +77,7 @@ export async function stagedParkingMapWitness(env,user,p,before,command,clock){
  if(command.op==='depart'){
   const permit=before.pickup,proof=permit?.proof;
   if(after.status!=='driving'||!after.lastPickupProof||permit?.id!==command.pickupId||
-    !proof||!['server-owned-parking-foot','server-owned-motion-receipt'].includes(proof.source)||
+    !proof||!['server-owned-parking-foot','server-owned-motion-receipt',reviewedMapFootSource].includes(proof.source)||
     !identity(proof)||proof.uid!==user||proof.actorCid!==p.cid||proof.actorGeneration!==ctx.subject.generation||
     !equalPoint(proof.position,g.point)||!digest(proof.topologyHash)||after.lastPickupProof.receiptId!==proof.receiptId)return null;
   target=after.lastPickupProof;name='mapDeparture';value={...fields,departure:command.request,carRevision:after.revision,
