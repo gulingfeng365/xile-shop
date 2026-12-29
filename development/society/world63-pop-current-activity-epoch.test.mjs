@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {currentRenewalManifestSQL} from '../../tools/world63-current-model-renewal-preflight.mjs';
 import {DatabaseSync} from 'node:sqlite';
 import {readFileSync} from 'node:fs';
 import {populationIndexInfo} from './world63-pop-generated-index.mjs';
@@ -137,6 +138,9 @@ const badCommitted=await sign(latestRenewEntries.map((e,i)=>i?e:{...e,currentSeq
 paused=true;rawWorld=committedBaseline+1200000;
 result=await owner(badCommitted).open(env,badCommitted,a);check('paused registration still rejects incorrect previous durable sequence',()=>{assert.equal(result.ok,false);assert.equal(baseCount(),4)});
 let rawClockCalls=0;result=await owner(committedScope,{readClock:async()=>{rawClockCalls++;throw Error('no live clock needed')}}).open(env,committedScope,a);check('committed-only registration persists in paused/stale state with no raw clock calls or ticks',()=>{assert.equal(result.ok,true,JSON.stringify(result));assert.equal(baseCount(),5);assert.equal(result.confirmedNewTicks,0);assert.equal(tickCount(),beforeCommittedTicks);assert.equal(rawClockCalls,0);assert.deepEqual(worldSnapshot(),committedHead)});
+const fixtureRenewalSQL=currentRenewalManifestSQL.replace('a.approved_partition_count=1291 AND a.approved_initialized_count=585570','a.approved_partition_count=2 AND a.approved_initialized_count=1024').replace("p.expires_real_ms<=CAST(strftime('%s','now') AS INTEGER)*1000","p.expires_real_ms<="+(at+3600001));
+const noTickRenewalRows=all(fixtureRenewalSQL,committedScope.scopeId);
+check('latest registration with zero own ticks preserves matching exact older durable receipts and rejects earlier predecessor',()=>{assert.equal(noTickRenewalRows.length,2);assert.equal(noTickRenewalRows.every((x,i)=>x.previousScopeId===committedScope.scopeId&&x.currentSequence===latestRenewEntries[i].currentSequence&&x.currentHash===latestRenewEntries[i].currentHash&&x.currentThroughWorldMs===latestRenewEntries[i].currentThroughWorldMs),true);assert.equal(all(fixtureRenewalSQL,renew.scopeId).length,0)});
 const committedWave=()=>owner(committedScope).advanceWave(env,{scopeId:committedScope.scopeId,partitions:latestRenewEntries.map(e=>({receiptId:e.receiptId,expectedSequence:e.currentSequence}))},a);
 result=await committedWave();check('paused current advance remains fail closed',()=>{assert.equal(result.ok,false);assert.equal(tickCount(),beforeCommittedTicks)});
 paused=false;rawWorld=committedBaseline+1200000;result=await committedWave();check('lagging live clock still cannot create activity ticks',()=>{assert.equal(result.ok,false);assert.equal(tickCount(),beforeCommittedTicks)});
