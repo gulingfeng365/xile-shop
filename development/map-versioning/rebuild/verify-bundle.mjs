@@ -19,6 +19,8 @@ import {planHousing} from './housing.mjs';
 import {designService,planServices} from './services.mjs';
 import {collectSources} from './sources.mjs';
 import {landIndex,siteConstraints,surface} from './land.mjs';
+import {auditShopping} from './shopping.mjs';
+import {auditPassages} from './passage-plan.mjs';
 import {auditSettlementLinks} from './settlement-plan.mjs';
 import {regionalBaseline,reviewRegionalDistrict} from './compat-ledger.mjs';
 import {regionalBook} from './regional.mjs';
@@ -376,7 +378,8 @@ function verifyDistrict(shard,ref,input,ctx) {
   const names=settlements.slice().sort((a,b)=>compare(a.id,b.id));
   const plan=programmes(input,land);
   ensure(hash(shard)===ref.digest && same(shard.format,mapFormat) && shard.places.length===names.length &&
-    fields(shard,['format','district','city','state','legacy','specs','places',...(shard.metro?['metro']:[]),...(shard.footways?['footways']:[])]),
+    fields(shard,['format','district','city','state','legacy','specs','places',...(shard.metro?['metro']:[]),...(shard.footways?['footways']:[]),...(shard.passages?['passages']:[]),
+      ...(shard.shopping?['shopping']:[])]),
     'district shape or digest differs');
   const designs=new Map(),stock=new Map();
   for(const spec of shard.specs){
@@ -453,6 +456,8 @@ function verifyDistrict(shard,ref,input,ctx) {
       'unfulfilled settlement programme or serial ledger');
   }
   Object.assign(stats,auditSettlementLinks(shard,input,constraints));
+  if(shard.shopping||ctx.expectShopping)Object.assign(stats,auditShopping(shard,input));
+  if(shard.passages||ctx.expectPassages)Object.assign(stats,auditPassages(shard,input,lifts));
   stationAudit(shard,ref,stats,lifts,extensionPlaces,land,{boundary,settlements,constraints,regional:input.regional});
   return reconcile(plan,stock,stats,ref,interiors,counts);
 }
@@ -465,7 +470,8 @@ export async function verifyBundle(root,{expectedPin,parents=[],progress,baseRoo
   const baseline=baseRoot?regionalBaseline(baseRoot):null;
   const {list,constraints}=await inputs(artifact,directory);
   const counts=newCounts();
-  const ctx={...chain,constraints,counts,interiors:new Map(),occupy:occupiedCells()};
+  const ctx={...chain,constraints,counts,expectPassages:!!manifest.summary.streets.passages,
+    expectShopping:!!manifest.summary.streets.shoppingDoors,interiors:new Map(),occupy:occupiedCells()};
   const rows=[];
   for(const [n,ref] of manifest.districts.entries()){
     expectRevision(readPin(root),pin);

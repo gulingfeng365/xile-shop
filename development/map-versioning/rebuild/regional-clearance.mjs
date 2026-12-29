@@ -56,5 +56,19 @@ export function clearance(boundary,base=[]) {
     for(const {p,z} of lifts)if(near(p,a,b,18*m))min=Math.max(min,z+12);
     return levels.find(z=>z<=max&&z>=min&&!conflicts.has(z))??null;
   }
-  return {reserve,depth};
+  // Pedestrian tubes run at -6 m above all tracks. A crossing may
+  // not cut a lift, a shallower platform gallery, or another such tube.
+  const passages=[];
+  function allowTube(a,b){
+    if(sq(a,b)<(12*m)**2||![a,b].every(([x,y])=>area.contains([x-5*m,y-5*m,10*m,10*m])))return false;
+    for(const ring of limits)for(let i=1;i<ring.length;i++)
+      if(clash(a,b,ring[i-1],ring[i],5*m))return false;
+    if(lifts.some(({p})=>near(p,a,b,7*m)))return false;
+    return passages.every(([c,d])=>!clash(a,b,c,d,8*m));
+  }
+  function reserveTube(a,b){
+    if(!allowTube(a,b))throw Error('occupied pedestrian passage');
+    passages.push([a,b]);
+  }
+  return {reserve,depth,allowTube,reserveTube};
 }

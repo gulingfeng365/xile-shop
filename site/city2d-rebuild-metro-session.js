@@ -123,15 +123,18 @@ export function createMetroSession({pin,currentPin=()=>pin,lines,read,act,clock,
   }
   // Planning is read-only and uses the same server anchor even while the
   // traveller is outside. A stale anchor cannot book or predict a train.
-  function plan({from,to,ground,walkLimitM,walkMps}) {
+  function plan({from,to,ground,walkLimitM,walkMps,lineId,entryId,exitId,requireMetro}) {
     check();
     const at=now(),age=anchor?at-anchor.receivedAt:Infinity;
     if (age>=refreshMs&&!inflight&&at-lastRead>=minimumReadInterval) void sync();
     if (age>=holdMs||age<0) { error='clock-expired';return null; }
     const c=projected();
     if (!c||c.paused) { error=c?.paused?'paused':'clock-unavailable';return null; }
-    const metro=createRebuildMetro({pin:fixed,currentPin,lines:roster,clock:()=>c});
-    return planItinerary({pin:fixed,currentPin,metro,lines:roster,from,to,ground,walkLimitM,walkMps});
+    if(lineId!=null&&!byId.has(lineId))return null;
+    const lines=lineId==null?roster:[byId.get(lineId)];
+    const metro=createRebuildMetro({pin:fixed,currentPin,lines,clock:()=>c});
+    return planItinerary({pin:fixed,currentPin,metro,lines,from,to,ground,walkLimitM,walkMps,
+      lineId,entryId,exitId,requireMetro});
   }
   function actions() {
     return (mirror?.actions()??[]).map(q=>({...q,disabled:q.disabled||!!inflight||expired}));

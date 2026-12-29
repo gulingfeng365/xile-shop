@@ -235,6 +235,10 @@ test('the shared session planner follows the verified host phase and refreshes a
   assert.equal(result.startMs,160);
   assert.equal(result.entry.lineId,line.id);
   assert.equal(result.entry.stationId,a.id);
+  const selected={from,to,ground,lineId:line.id,entryId:a.id,exitId:b.id,requireMetro:true};
+  assert.deepEqual(s.plan(selected),result);
+  for(const change of [{lineId:'unknown'},{entryId:b.id},{exitId:a.id}])
+    assert.equal(s.plan({...selected,...change}),null);
   assert.equal(read().pose,null);
   assert.equal(s.pose(),null);
   local=31000;at(local);

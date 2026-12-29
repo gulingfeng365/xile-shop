@@ -128,7 +128,7 @@ function result(path,pin,startMs,from,to) {
 // landing earlier always permits waiting for a later service. Explore
 // downstream stops on the same run before considering another line.
 export function planItinerary({pin,currentPin=()=>pin,from,to,metro,lines,ground,
-  walkLimitM=800,walkMps=1.4,requireMetro=false}) {
+  walkLimitM=800,walkMps=1.4,requireMetro=false,lineId=null,entryId=null,exitId=null}) {
   const fixed=freeze({...requirePin(pin)});
   const check=()=>expectRevision(currentPin(),fixed);
   check();
@@ -151,17 +151,18 @@ export function planItinerary({pin,currentPin=()=>pin,from,to,metro,lines,ground
     const start={time:startMs,changes:0,walkM:0,legs:[]};
     // A traveller explicitly selecting a train can also check that option
     // when a shorter road has reopened. The ordinary fastest route is unchanged.
-    const direct=requireMetro?null:walk(a.point,b.point);
+    const direct=requireMetro||lineId!=null||entryId!=null||exitId!=null?null:walk(a.point,b.point);
     let best=direct?streetLink(start,direct):null;
     const stops=[],seen=new Set();
     for (const source of lines??[]) {
       const id=typeof source==='string'?source:source.id;
-      if (seen.has(id)) continue;
+      if (lineId!=null&&lineId!==id||seen.has(id)) continue;
       seen.add(id);
       const line=metro.line(id);
       if (!line) continue;
       for (const station of line.stations) for (const sign of [1,-1]) {
-        const targets=line.stations.filter(s=>(s.trackIndex-station.trackIndex)*sign>0);
+        const targets=line.stations.filter(s=>(s.trackIndex-station.trackIndex)*sign>0&&
+          (lineId==null||exitId==null||s.id===exitId||s.exits.some(g=>g.id===exitId)));
         if (!targets.length) continue;
         const gates=entranceList(metro,line,station,sign);
         if (gates.length) stops.push({line,station,targets,gates});
@@ -175,7 +176,7 @@ export function planItinerary({pin,currentPin=()=>pin,from,to,metro,lines,ground
       if (current.key&&labels.get(current.key)!==current) continue;
       const arrivals=current.station?entranceList(metro,current.line,current.station,current.sign):[null];
       for (const arrival of arrivals) {
-        if (arrival) {
+        if (arrival&&(exitId==null||arrival.exitId===exitId)) {
           const last=walk(arrival.point,b.point,arrival.distanceM);
           if (last&&arrival.distanceM+last.distanceM<=walkLimitM) {
             const candidate=streetLink(passage(current,arrival,false),last);
@@ -185,6 +186,7 @@ export function planItinerary({pin,currentPin=()=>pin,from,to,metro,lines,ground
         for (const {line,station,targets,gates} of stops) {
           if (line===current.line) continue;
           for (const gate of gates) {
+            if (!arrival&&entryId!=null&&gate.exitId!==entryId) continue;
             const at=approach(current,a.point,arrival,gate,walk,walkLimitM);
             if (!at||best&&at.time>=best.time) continue;
             for (const target of targets) {
