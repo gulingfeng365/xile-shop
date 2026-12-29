@@ -52,6 +52,7 @@ export function createPoseHost({pin,view,initial,clock,access=()=>[],original=nu
   function time(active=false) {
     const t=clock();
     check(t && Number.isFinite(t.motionMs) && t.motionMs>=0 && t.motionMs<=Number.MAX_SAFE_INTEGER &&
+      Number.isSafeInteger(t.revision??0) && (t.revision??0)>=0 &&
       (t.protocol==null || t.protocol===railMotionProtocol),'invalid-clock');
     if(active)check(!t.paused,'paused');
     return {ms:t.motionMs,revision:t.revision??0};
@@ -67,7 +68,8 @@ export function createPoseHost({pin,view,initial,clock,access=()=>[],original=nu
   }
   function store(scope,old,t,credit,position,district,lot=null,level=null) {
     const seq=old?old.pose.seq+1:0;
-    check(Number.isSafeInteger(seq) && point(position),'invalid-pose');
+    check(Number.isSafeInteger(seq) && point(position) && district && (!lot ||
+      (lot.district===district && Number.isSafeInteger(level) && level>=1 && level<=lot.spec.levels)),'invalid-pose');
     const pose=Object.freeze({pin:bound,seq,motionMs:t.ms,scene:lot?'indoor':'street',district,
       point:copy(position),...(lot?{door:lot.id,level}:{})});
     records.set(scope,{pose,credit,revision:t.revision,lot});
@@ -87,6 +89,7 @@ export function createPoseHost({pin,view,initial,clock,access=()=>[],original=nu
         checkMap();
         return store(scope,r,t,0,r.lot.point,r.lot.district);
       }
+      checkMap();
       return r.pose;
     }catch{return null}
   }
@@ -124,7 +127,6 @@ export function createPoseHost({pin,view,initial,clock,access=()=>[],original=nu
     const speed=typeof maxSpeed==='function'?maxSpeed(scope,record.pose.scene):maxSpeed;
     check(Number.isFinite(speed) && speed>0 && speed<=speedLimit(scope,record.pose.scene),'invalid-speed-limit');
     const elapsed=t.ms-record.pose.motionMs;
-    check(elapsed>=0 && t.revision>=record.revision,'clock-rewound');
     const available=Math.min(maxPathMs,elapsed+record.credit);
     const used=1000*pathLength(path)/speed;
     check(used<=available+1e-8,'too-fast');
@@ -141,6 +143,7 @@ export function createPoseHost({pin,view,initial,clock,access=()=>[],original=nu
       check(pose && record?.pose===pose,'pose-unavailable');
       check(canMove(scope)===true,'transit-active');
       const t=time(true),revision=topology();
+      check(t.ms>=record.pose.motionMs && t.revision>=record.revision,'clock-rewound');
       const next=await op(record,t);
       checkMap();
       check(valid(scope) && canMove(scope)===true,'transit-active');
@@ -242,13 +245,15 @@ export function createPoseHost({pin,view,initial,clock,access=()=>[],original=nu
     return transact(scope,async(record,t)=>{
       check(record.pose.seq===0 && typeof migrate==='function','recovery-unavailable');
       const outcome=await migrate(scope,bound);
-      const p=outcome?.pose;
+      // Snapshot the projection before looking up another district asynchronously.
+      const p={...outcome?.pose};
       check(outcome?.ok===true && p?.version===2 && p.mode==='national-63' && p.mapRevision===bound.revision &&
         (p.mapManifestDigest==null || p.mapManifestDigest===bound.manifestDigest),'invalid-migration');
       const position=[p.x,p.y];
       check(point(position),'invalid-point');
       if(p.scene==='street')return {credit:0,position,district:await street([position])};
-      check(p.scene==='indoor' && typeof p.locationId==='string','invalid-migration');
+      check(p.scene==='indoor' && typeof p.locationId==='string' &&
+        Number.isSafeInteger(p.floor) && p.floor>=1,'invalid-migration');
       const lot=await view.locate(p.locationId,bound);
       check(lot?.id===p.locationId && same([p.streetX,p.streetY],lot.point) &&
         visit(scope,lot,p.floor,position),'access-denied');
