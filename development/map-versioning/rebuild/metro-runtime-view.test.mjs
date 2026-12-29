@@ -201,8 +201,10 @@ test('a transfer section stays underground and renders both lift rides and the c
     {id:'e2',name:'东站',point:[120000,-54],shaft:[120000,0]}
   ]);
   const a=first.stations[1],b=second.stations[0];
+  const via=[[50500,420],[51500,420]];
   for(const [s,l,t] of [[a,second,b],[b,first,a]])s.transfers=[
-    {lineId:l.id,lineName:l.name,stationId:t.id,stationName:t.name,viaM:12,shaft:t.shaft}];
+    {lineId:l.id,lineName:l.name,stationId:t.id,stationName:t.name,viaM:12,shaft:t.shaft,
+     via:s===a?via:via.toReversed()}];
   const clock={protocol:railMotionProtocol,motionMs:0,paused:false};
   const api=createRebuildMetro({pin,lines:[first,second],clock:()=>clock});
   clock.motionMs=api.enter(first.id,a.id,a.point).readyMs;
@@ -217,6 +219,7 @@ test('a transfer section stays underground and renders both lift rides and the c
       const {labels,text,rects}=drawing(view);
       assert.match(labels,/换乘剖面/);
       assert.match(labels,/换乘层 · 12 m/);
+      assert.match(labels,/联络通道 · 平面/);
       assert.match(labels,/西区公园/);assert.match(labels,/东区公园/);
       if(step.kind==='lift')assert.match(labels,/乘电梯/);
       if(step.fromM===12&&step.kind==='walking')assert.match(labels,/站内联络通道/);

@@ -6,6 +6,7 @@ import {join} from 'node:path';
 import {readFileSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import {openMapSnapshot} from '../../../site/city2d-map-reader.js';
+import {routeMetres} from '../../../site/city2d-map-contract.js';
 import {openDistrict} from '../../../site/city2d-rebuild-district.js';
 import {compileMetroLine,transferAction} from '../../../site/city2d-rebuild-metro.js';
 import {nativeProjection} from '../../../site/city2d-rebuild-native.js';
@@ -28,12 +29,34 @@ function proposed(district,links){
  const raw=json(join(trial,district+'.json'));
  assert.equal(raw.district,district);
  const nodes=new Map(raw.metro.lines.flatMap(line=>line.stations.map(s=>[s.id,{s,line}])));
- for(const {a,b,viaM} of links)for(const [first,second] of [[a,b],[b,a]]){
+ for(const {a,b,viaM,via} of links)for(const [first,second] of [[a,b],[b,a]]){
   const {s}=nodes.get(first),{s:other,line}=nodes.get(second);
   (s.transfers??=[]).push({lineId:line.id,lineName:line.name,stationId:other.id,
-    stationName:other.name,shaft:other.shaft,viaM});
+    stationName:other.name,shaft:other.shaft,viaM,...(via?{via:first===a?via:via.toReversed()}:{})});
  }
  return openDistrict(raw);
+}
+
+// Independently measure each public station approach and the surveyed
+// bends, including the change of lifts inside a deep gallery station.
+function timing(station,stop,via){
+ const walk=(a,b)=>Math.ceil(routeMetres([a,b])/1.4*1000);
+ const lift=dz=>4000+Math.ceil(dz/2*1000);
+ function approach(s){
+  const gate=s.access.findIndex(([x,y])=>x===s.shaft[0]&&y===s.shaft[1]);
+  assert(gate>=0);
+  let ms=s.galleryDepthM?lift(s.depthM-s.galleryDepthM)+lift(s.galleryDepthM-12):lift(s.depthM-12);
+  for(let i=gate+1;i<s.access.length;i++)ms+=walk(s.access[i-1],s.access[i]);
+  return ms;
+ }
+ const samples=[];
+ let point=station.shaft,ms=approach(station);
+ for(const bend of via){
+  ms+=walk(point,bend);
+  samples.push({ms,bend});
+  point=bend;
+ }
+ return {samples,duration:ms+walk(point,stop.shaft)+approach(stop)};
 }
 
 async function direction({view,area,lookup,original},line,station,target,stop){
@@ -74,13 +97,22 @@ async function direction({view,area,lookup,original},line,station,target,stop){
  assert.equal(transition.pose.stage,'transfer');
  assert.deepEqual(transition.pose.point,station.platform);
  const duration=proof.readyMs-now;
- assert(duration>0);
- now+=Math.floor(duration/2);
- const halfway=read(),checkpoint=host.checkpoint(scope);
- host=create();
- await host.restore(scope,checkpoint,ground.read(scope).point);
- assert.deepEqual(read().pose,halfway.pose);
- assert.deepEqual(ground.read(scope).point,entry.point);
+ const link=station.transfers.find(t=>t.lineId===target.id&&t.stationId===stop.id);
+ const {samples,duration:measured}=timing(station,stop,link.via??[]);
+ assert.equal(duration,measured);
+ samples.push({ms:Math.floor(duration/2)});
+ for(const {ms,bend} of samples.sort((a,b)=>a.ms-b.ms)){
+  now=proof.startedMs+ms;
+  const observed=read(),checkpoint=host.checkpoint(scope);
+  if(bend){
+   assert.equal(observed.pose.depthM,12);
+   assert.deepEqual(observed.pose.point,bend);
+  }
+  host=create();
+  await host.restore(scope,checkpoint,ground.read(scope).point);
+  assert.deepEqual(read().pose,observed.pose);
+  assert.deepEqual(ground.read(scope).point,entry.point);
+ }
  now=proof.readyMs-1;
  assert.equal(read().pose.remainingMs,1);
  assert.equal(host.act(scope,{id:'board',seq:transition.seq},entry.point).ok,false);
@@ -106,7 +138,7 @@ if(root||expected||trial||survey)test('all reviewed interchange directions board
  const pin=trial?{...source.pin,revision:'isolated-geometry',manifestDigest:'d'.repeat(64)}:source.pin;
  const original=nativeProjection(source).streets(expand(region(simulate(0)),0,()=>{}));
  const counts={districts:0,served:0,directions:0,links:0,stationKeys:0,multiStationLines:0,
-   secondaryEntriesOrExits:0,maxMs:0,terminalDirections:0};
+   secondaryEntriesOrExits:0,maxMs:0,terminalDirections:0,bentDirections:0,turns:0};
  const seen=new Set(),pairs=new Set(),served=new Map();
  for(const {id} of source.manifest.districts){
   counts.districts++;
@@ -135,6 +167,7 @@ if(root||expected||trial||survey)test('all reviewed interchange directions board
    const {duration,secondary}=await direction({view,area,lookup,original},l,station,other,stop);
    counts.maxMs=Math.max(counts.maxMs,duration);
    counts.secondaryEntriesOrExits+=secondary;
+   if(target.via?.length){counts.bentDirections++;counts.turns+=target.via.length}
    if([l,other].some(line=>line.id.startsWith('xlt-')))counts.terminalDirections++;
    counts.directions++;
   }
