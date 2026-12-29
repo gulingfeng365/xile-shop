@@ -51,7 +51,8 @@ export function createCurrentModelSegmentRuntime({authorize,c38,readClock,readPr
   return {verified:true,databaseHash:physicalBindingProof.databaseHash};
  };
  const readPartition=(env,q)=>stateInitializer.readInitializedPartition(env,q,formalPopulationStateAuthority);
- const owner=createCurrentModelSegmentOwner({deploymentApproval,readVerifiedDatabaseIdentity:verifyDatabase,readInitializedPartition:readPartition,readClock,now});
+ const readPartitions=(env,qs)=>stateInitializer.readInitializedPartitions(env,qs,formalPopulationStateAuthority);
+ const owner=createCurrentModelSegmentOwner({deploymentApproval,readVerifiedDatabaseIdentity:verifyDatabase,readInitializedPartition:readPartition,readInitializedPartitions:readPartitions,readClock,now});
  let busy=false;
  return async function handle(request,env){
   let u;try{u=new URL(request.url)}catch{return fail(404,'not-found')};
@@ -89,19 +90,42 @@ export function createCurrentModelSegmentRuntime({authorize,c38,readClock,readPr
 
 function currentModelOwnerUI(){
  const by=id=>document.getElementById(id),status=by('status'),out=by('out'),refresh=by('refresh'),open=by('open'),advance=by('advance'),stop=by('stop');
- let busy=false,ready=false,opened=false,halt=false,expired=false;
+ let busy=false,ready=false,opened=false,halt=false,expired=false,lastStatus=null;
  function ui(){refresh.disabled=busy;open.disabled=busy||!ready||opened||expired;advance.disabled=busy||!ready||!opened||expired;stop.disabled=!busy}
- async function call(op){const r=await fetch(location.pathname+location.search,{method:op?'POST':'GET',cache:'no-store',credentials:'same-origin',headers:{Accept:'application/json',...(op?{'Content-Type':'application/json','X-Xile-Map-Mode':'national-63'}:{})},...(op?{body:JSON.stringify({op})}:{})});const v=await r.json();out.textContent=JSON.stringify(v,null,2);if(!r.ok||v.ok!==true)throw Error(v.code||'核验失败');return v}
- async function read(){const v=await call(null);if(!['read-only-model-status','read-only-expired-model-status'].includes(v.code)||typeof v.scopeOpened!=='boolean'||!Number.isSafeInteger(v.approvedPartitions)||!Number.isSafeInteger(v.approvedInitializedCount)||!Number.isSafeInteger(v.modelCurrentPartitionsWithReceipts)||!Number.isSafeInteger(v.modelActorsAtLastReceipts)||v.historicalGapModeledPersonMs!==0)throw Error('当前模型状态未核实');opened=v.scopeOpened;expired=v.code==='read-only-expired-model-status';ready=true;status.textContent=(expired?'授权期限已结束，仅可读取正式模型回执':opened?'正式当前模型基线已核验':'正式当前模型基线尚未登记')+'；当前模型活动回执覆盖 '+v.modelCurrentPartitionsWithReceipts+' / '+v.approvedPartitions+' 分区，'+v.modelActorsAtLastReceipts+' 人（模型）。';return v}
+ async function call(op){const r=await fetch(location.pathname+location.search,{method:op?'POST':'GET',cache:'no-store',credentials:'same-origin',headers:{Accept:'application/json',...(op?{'Content-Type':'application/json','X-Xile-Map-Mode':'national-63'}:{})},...(op?{body:JSON.stringify({op})}:{})});const v=await r.json();out.textContent=JSON.stringify(v,null,2);if(!r.ok||v.ok!==true){const error=Error(v.code||'核验失败');error.result=v;throw error}return v}
+ async function read(){const v=await call(null);if(!['read-only-model-status','read-only-expired-model-status'].includes(v.code)||typeof v.scopeOpened!=='boolean'||!Number.isSafeInteger(v.approvedPartitions)||!Number.isSafeInteger(v.approvedInitializedCount)||!Number.isSafeInteger(v.modelCurrentPartitionsWithReceipts)||!Number.isSafeInteger(v.modelActorsAtLastReceipts)||v.historicalGapModeledPersonMs!==0)throw Error('当前模型状态未核实');opened=v.scopeOpened;expired=v.code==='read-only-expired-model-status';lastStatus=v;ready=true;status.textContent=(expired?'授权期限已结束，仅可读取正式模型回执':opened?'正式当前模型基线已核验':'正式当前模型基线尚未登记')+'；当前模型活动回执覆盖 '+v.modelCurrentPartitionsWithReceipts+' / '+v.approvedPartitions+' 分区，'+v.modelActorsAtLastReceipts+' 人（模型）。';return v}
  async function recover(){if(busy)return;busy=true;ready=false;ui();try{await read()}catch(e){status.textContent='核验失败，禁止写入：'+e.message}finally{busy=false;ui()}}
  async function start(){if(busy||!ready||opened||expired)return;busy=true;ready=false;ui();try{const v=await call('open');if(!['baseline-opened-no-history-ticks','baseline-already-durable-no-resubmit','baseline-durable-recovered-no-resubmit'].includes(v.code)||v.confirmedNewTicks!==0)throw Error('基线回执尚未核实');await read();if(!opened)throw Error('基线未持久化')}catch(e){ready=false;status.textContent='已停止，无自动重试，请重新核查：'+e.message}finally{busy=false;ui()}}
  async function run(){if(busy||!ready||!opened||expired)return;busy=true;halt=false;ready=false;ui();try{
-  for(let i=0;i<108&&!halt;i++){const v=await call('advance');if(v.noResubmit===true){status.textContent='已停止，无自动重试，请重新核查：'+v.code;return}if(!Number.isSafeInteger(v.confirmedNewTicks)||v.confirmedNewTicks<0||v.confirmedNewTicks>12)throw Error('新回执数量未核实');status.textContent='本轮第 '+(i+1)+' 批，新确认模型回执 '+v.confirmedNewTicks;if(!v.confirmedNewTicks)break;await new Promise(r=>setTimeout(r,100))}
+  let freshRequestAfterHeadChange=false;
+  for(let i=0;i<108&&!halt;i++){
+   let v;
+   try{v=await call('advance')}catch(error){
+    const x=error.result,before=lastStatus;
+    // Only this exact server-certified PRE-WRITE branch is eligible. It
+    // performed zero D1 write attempts and returned zero confirmed ticks.
+    // Re-read the real durable status and a strictly advanced committed head;
+    // then one fresh request may be issued within the same 108-request action.
+    // A second consecutive race or any unknown/ambiguous commit stops.
+    if(!freshRequestAfterHeadChange&&x?.code==='current-source-head-changed-before-write'&&x.preWriteHeadChanged===true&&x.noResubmit===true&&x.confirmedNewTicks===0&&x.confirmedDurableTicks===0&&Number.isSafeInteger(x.expectedWorldVersion)&&Number.isSafeInteger(x.observedWorldVersion)&&x.observedWorldVersion>x.expectedWorldVersion&&before?.scopeOpened===true&&!halt){
+     const checked=await read();ready=false;
+     if(!halt&&checked.code==='read-only-model-status'&&checked.scopeOpened===true&&checked.baselineWorldMs===before.baselineWorldMs&&checked.approvedPartitions===before.approvedPartitions&&checked.approvedInitializedCount===before.approvedInitializedCount&&checked.modelCurrentPartitionsWithReceipts>=before.modelCurrentPartitionsWithReceipts&&Number.isSafeInteger(checked.worldVersion)&&checked.worldVersion>=x.observedWorldVersion&&Number.isSafeInteger(checked.committedWorldMs)&&checked.committedWorldMs>=before.committedWorldMs){
+      freshRequestAfterHeadChange=true;status.textContent='已核验正常时钟推进，上一请求尚未尝试写入；下一批按新已提交时间处理。';continue
+     }
+    }
+    throw error
+   }
+   freshRequestAfterHeadChange=false;
+   if(v.noResubmit===true){status.textContent='已停止，无自动重试，请重新核查：'+v.code;return}
+   if(!Number.isSafeInteger(v.confirmedNewTicks)||v.confirmedNewTicks<0||v.confirmedNewTicks>12)throw Error('新回执数量未核实');
+   status.textContent='本轮第 '+(i+1)+' 批，新确认模型回执 '+v.confirmedNewTicks;
+   if(!v.confirmedNewTicks)break;await new Promise(r=>setTimeout(r,100))
+  }
   await read();
  }catch(e){ready=false;status.textContent='已停止，无自动重试，请重新核查：'+e.message}finally{busy=false;ui()}}
  refresh.onclick=recover;open.onclick=start;advance.onclick=run;stop.onclick=()=>{halt=true;status.textContent='停止下一批，等待在途结果。'};ui();recover()
 }
 function currentModelOwnerPage(){
  const nonce=crypto.randomUUID();
- return new Response('<!doctype html><html lang="zh-CN"><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>全国当前人口模型</title><h1>全国当前人口模型</h1><p>仅已批准的当前模型基线和活动；不补历史缺口，不等于实际在场、就业、资产、工资或消费。</p><button id=refresh>核查正式当前模型状态</button> <button id=open disabled>登记一次当前模型基线</button> <button id=advance disabled>推进当前模型（最多108批）</button> <button id=stop disabled>停止后续</button><p id=status role=status></p><pre id=out></pre><script nonce="'+nonce+'">('+currentModelOwnerUI.toString()+')()</script>',{headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'private, no-store','Vary':'Cookie, Accept','X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'none'; script-src 'nonce-"+nonce+"'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"}});
+ return new Response('<!doctype html><html lang="zh-CN"><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>全国当前人口模型</title><h1>全国当前人口模型</h1><p>仅已批准的当前模型基线和活动；不补历史缺口，不等于实际在场、就业、资产、工资或消费。</p><button id=refresh>核查正式当前模型状态</button> <button id=open disabled>登记一次当前模型基线</button> <button id=advance disabled>推进当前模型（最多108请求）</button> <button id=stop disabled>停止后续</button><p id=status role=status></p><pre id=out></pre><script nonce="'+nonce+'">('+currentModelOwnerUI.toString()+')()</script>',{headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'private, no-store','Vary':'Cookie, Accept','X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'none'; script-src 'nonce-"+nonce+"'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"}});
 }
