@@ -23,7 +23,7 @@ async function document(read,ref){
   assert.equal(hash(b),ref.digest);
   return JSON.parse(b);
 }
-async function indices(read,manifest){
+export async function busIndices(read,manifest){
   const curbs=new Map(),ids=new Set(),cities=new Set();
   for(const ref of manifest.cities){
     assert.ok(!cities.has(ref.city));cities.add(ref.city);
@@ -126,7 +126,7 @@ export async function auditBusTable(read,busTablePin,{fixture,specs,start=0,end=
   assert.equal(manifest.format,busFormat);assert.deepEqual(manifest.pin,pin);
   assert.equal(manifest.source,hash(JSON.stringify({pin,keys})));
   const sources=new Map(specs.map(s=>[s.key,s]));
-  const curbs=await indices(read,manifest),{routes,stats}=manifest;
+  const curbs=await busIndices(read,manifest),{routes,stats}=manifest;
   assert.equal(new Set(routes.map(r=>r.group)).size,routes.length);
   assert.equal(new Set(routes.map(r=>r.key)).size,routes.length);
   assert.equal(routes.length+Object.values(stats.unavailable).reduce((n,x)=>n+x,0),specs.length);
