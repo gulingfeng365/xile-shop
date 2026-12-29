@@ -5,7 +5,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {createHash} from 'node:crypto';
+import {createRequire} from 'node:module';
+import {linkPose} from '../../../../site/city2d-rebuild-link-visit.js';
+import {drawLinkView} from '../../../../site/city2d-rebuild-link-view.js';
 import {openMapSnapshot} from '../../../../site/city2d-map-reader.js';
 import {nativeProjection} from '../../../../site/city2d-rebuild-native.js';
 import {coastFerryStops,createCoastFerry} from '../../../../site/city2d-coast-ferry.js';
@@ -29,6 +31,7 @@ const originalService=createCoastFerry(original),route=originalService?.result;
 const terminal=s=>[s.x,s.landY],berth=s=>[s.x,s.berthY],foot=s=>[s.x,s.endY];
 const service='north-bay-ferry:coast-pilot-v1',rider='isolated-coast-owner';
 const positive=process.env.COAST_PIER_VERIFIED==='1';
+let createCanvas;try{({createCanvas}=createRequire(import.meta.url)('@napi-rs/canvas'))}catch{}
 const ground={scene:'street',point:terminal(coastFerryStops[0]),district:view.districtAt(...terminal(coastFerryStops[0])),pin,seq:1,motionMs:1000};
 const base={view,original,pin,ground};
 const makeLeg=(i)=>{const a=coastFerryStops[i],b=coastFerryStops[1-i];return {
@@ -55,6 +58,27 @@ test('real original vessel, both directions, actual docking and crossing windows
   assert.notEqual((await ferryReceipt({...args,owner:'b'.repeat(64)})).id,receipt.id);
   assert.equal(await ferryReceipt({...args,boardedMs:run.departMs}),null);
   assert.equal(await ferryReceipt({...args,trip:{...args.trip,ferryTag:'different-route'}}),null);
+ }
+});
+
+test('real vessel waits and rides in distinct mobile and desktop ferry projections',{skip:!createCanvas},()=>{
+ const a=coastFerryStops[0],b=coastFerryStops[1],leg=makeLeg(0);
+ Object.assign(leg,{label:'渡轮',name:'晓港海岸渡轮',siteId:'coast-ferry:0'});
+ for(const [s,port] of [[a,leg.origin],[b,leg.destination]]){
+  port.street=terminal(s);port.access=linkWalk(originalService.portAccess?.(s.name)??[port.street,[s.x,s.y+12],foot(s)]);
+ }
+ const visit={enteredMs:0,start:terminal(a)},ready=port=>linkWalk([visit.start,...port.access.nodes]).durationMs;
+ const run=ferryCall(leg,ready(leg.origin)),boarding=Math.max(ready(leg.origin),run.openMs);
+ assert.ok(boarding<=run.boardUntilMs);
+ const boarded={...visit,boardedMs:boarding,runId:run.runId};
+ for(const [motion,state] of [[boarding,visit],[boarding,boarded],[run.departMs+30,boarded],[run.alightUntilMs+10000,boarded]]){
+  const pose=linkPose(leg,state,motion,original);assert.ok(pose);
+  for(const [width,height] of [[360,540],[760,310]]){
+   const canvas=createCanvas(width,height),ctx=canvas.getContext('2d');
+   drawLinkView(ctx,{width,height,page:'visit',pose,model:{leg,visit:state},motion,
+     fare:{amount:0,free:true,payable:true},appearance:{shirt:'#2468b6'}});
+   assert.ok(canvas.toBuffer('image/png').length>2400);
+  }
  }
 });
 test('same original pilot gate, no audience expansion or unconfirmed actor',async t=>{

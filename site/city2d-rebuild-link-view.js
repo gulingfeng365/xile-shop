@@ -431,12 +431,12 @@ function info(v){
   if(v.page==='visit'&&p){
     const l=v.model.leg,run=p.run;
     const seconds=p.stage==='wait'&&p.vehicle?.canBoard?run.boardUntilMs-v.motion:p.stageEndsMs-v.motion;
-    const cost=v.receipt?'车票 '+v.receipt.amount+' 币':v.fare?.payable?
+    const cost=v.receipt?(l.mode==='ferry'?'免费乘船凭证':'车票 '+v.receipt.amount+' 币'):v.fare?.payable?
       (v.fare.free?'本次免付':'票价 '+v.fare.amount+' 币'):'';
-    const top=v.held?'等待重新同步':v.paused?'世界暂停':v.armed?'已确认本班上车':p.status;
+    const top=v.held?'等待重新同步':v.paused?'世界暂停':v.armed?(l.mode==='ferry'?'已确认本班登船':'已确认本班上车'):p.status;
     const note=p.legacy?(p.stage==='platform'||p.stage==='exit'?'出站后可在街面步行或换乘。':
-      '由原服务核对本次到站记录，不会再次扣款。'):v.fare?.notice??(p.stage==='ride'?'错过开门时段仍会在预定站下车':
-      p.stage==='wait'?'仅在所选车次开门时验票':'');
+      '由原服务核对本次到站记录，不会再次扣款。'):v.fare?.notice??(p.stage==='ride'?(l.mode==='ferry'?'按原船实际到港时刻核对下船':'错过开门时段仍会在预定站下车'):
+      p.stage==='wait'?(l.mode==='ferry'?'仅在原船靠岸开放时登船':'仅在所选车次开门时验票'):'');
     return {mode:l.mode,title:l.from+'  →  '+l.to,sub:serviceTitle(l),top,cost,note,
       time:seconds>0?duration(seconds):'',progress:p.stage==='ride'||p.stage==='platform'?p.progress:null};
   }
