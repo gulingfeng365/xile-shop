@@ -4,12 +4,15 @@ import {processWorld} from './worker.mjs';
 import {sandbox,guest} from './preview.mjs';
 import {readState} from './storage.mjs';
 import {existingWorld63} from './world63-boundary.mjs';
-import {shiftMs} from '../../site/city2d-jobs.js';
+import {shiftMs,jobAt} from '../../site/city2d-jobs.js';
+import {mountOwnerFundedJobOffer} from '../../site/city2d-owner-funded-job-offer.js';
 import {ownerFundedOfferEscrow,ownerFundedOfferAuthority,applyOwnerFundedOffer,readOwnerFundedOfferEvidence} from './world63-owner-funded-job-offer.mjs';
 const snap=async e=>(await readState(e.XILE_DB)).state;
 const balance=(e,uid)=>e.db.prepare('SELECT deposit FROM bank_accounts WHERE user_id=?').get(uid).deposit;
 const total=async e=>{const s=await snap(e);return s.treasury+s.npcs.reduce((n,p)=>n+p.funds,0)+s.firms.reduce((n,f)=>n+f.cash,0)+Object.values(s.people).reduce((n,p)=>n+(p.work?.escrow||0),0)+ownerFundedOfferEscrow(s,ownerFundedOfferAuthority)+e.db.prepare('SELECT SUM(deposit) n FROM bank_accounts').get().n+(s.reserve??0)};
 const go=(e,uid,c)=>processWorld(e,uid,c);
+class E{constructor(tag,doc){Object.assign(this,{tag,ownerDocument:doc,children:[],dataset:{},isConnected:true,value:'',label:'',disabled:false});}append(...x){this.children.push(...x)}setAttribute(){}set textContent(x){this.label=x;this.children=[]}get textContent(){return [this.label,...this.children.map(c=>c.textContent)].join(' ')}}
+const doc={createElement:tag=>new E(tag,doc)},root=()=>new E('section',doc),deep=(node,tag)=>node.tag===tag?node:node.children.map(x=>deep(x,tag)).find(Boolean);
 test('original model / native SQLite CAS: owner funds one job offer, ordinary operations continue, single cancellation restores original firm cash',async()=>{
  const e=sandbox(),db=e.db;let now=3600000;e.WORLD_CLOCK={fetch:()=>Response.json({worldMs:now,rate:50,paused:false})};
  try{
@@ -34,7 +37,7 @@ test('original model / native SQLite CAS: owner funds one job offer, ordinary op
   const read=()=>readOwnerFundedOfferEvidence(e.XILE_DB,a,firm,ownerFundedOfferAuthority);
   const beforeRead=db.prepare('SELECT total_changes() n').get().n;
   const ev=await read();assert.equal(ev?.approvedReservedBudget,o.amount);assert.equal(ev.actualVacancy,null);assert.equal(ev.requiresIndependentTargetProof,true);assert.equal(await readOwnerFundedOfferEvidence(e.XILE_DB,b,firm,ownerFundedOfferAuthority),null);assert.equal(db.prepare('SELECT total_changes() n').get().n,beforeRead);assert.equal(p.firms[firm].fundedJobOffer?.approvedReservedBudget??q.firms[firm].fundedJobOffer?.approvedReservedBudget,o.amount);
-  const publicView=await go(e,b,null);assert.equal(publicView.firms[firm].fundedJobOffer.actualVacancy,null);assert.equal('owner' in publicView.firms[firm].fundedJobOffer,false);assert.equal('offerId' in publicView.firms[firm].fundedJobOffer,false);assert.equal('approvedReservedBudget' in publicView.firms[firm].fundedJobOffer,false);
+  const publicView=await go(e,b,null);assert.equal(publicView.firms[firm].fundedJobOffer.actualVacancy,null);assert.equal(publicView.firms[firm].ownerFundedJobOfferAvailable,undefined);assert.equal('owner' in publicView.firms[firm].fundedJobOffer,false);assert.equal('offerId' in publicView.firms[firm].fundedJobOffer,false);assert.equal('approvedReservedBudget' in publicView.firms[firm].fundedJobOffer,false);
   assert.equal(db.prepare('SELECT count(*) n FROM society_receipts WHERE actor=? AND request_id=? AND delta=0').get(a,command.request).n,1);
   await assert.rejects(go(e,a,{...command,request:'duplicate-offer-one'}));await assert.rejects(go(e,a,{...command,role:1}));assert.equal((await snap(e)).firms[firm].cash,cash-o.amount);
   await go(e,b,{type:'invest',firm:other,request:'fixture-other-invest'});
@@ -51,6 +54,14 @@ test('original model / native SQLite CAS: owner funds one job offer, ordinary op
   await assert.rejects(go(e,a,{...command,request:'closed-offer-one'}));
   await go(e,a,{type:'hiring',firm,request:'fixture-hiring-reopen'});const expires={...command,request:'expiring-job-offer',shiftStart:now+1000};await go(e,a,expires);const headBefore=(await readState(e.XILE_DB)).version;
   now+=1000;await go(e,a,null);s=await snap(e);assert.equal(s.firms[firm].fundedJobOffer,undefined);assert.ok((await readState(e.XILE_DB)).version>headBefore);assert.equal(s.firms[firm].cash,cash-50);assert.equal(await total(e),totalBefore);
+  // Actual panel events now drive the original worker and original receipt/CAS,
+  // using the existing sync command contract and actual server-derived state.
+  const ownerView=await go(e,a,null);assert.equal(ownerView.firms[firm].ownerFundedJobOfferAvailable,true);
+  const build=(view,request)=>mountOwnerFundedJobOffer(root(),{firm,firmState:view.firms[firm],worldNow:view.now,shiftMs,jobAt,sync:c=>go(e,a,{...c,request})});
+  const publishPanel=build(ownerView,'fixture-panel-publish');assert.ok(publishPanel);await deep(publishPanel,'button').onclick();assert.match(publishPanel.textContent,/原企业服务器已确认/);
+  const live=await go(e,a,null),heldByPanel=live.firms[firm].fundedJobOffer;assert.equal(heldByPanel.approvedReservedBudget,o.amount);assert.equal((await read()).offerId,'fixture-panel-publish');
+  const cancelPanel=build(live,'fixture-panel-cancel');await deep(cancelPanel,'button').onclick();assert.match(cancelPanel.textContent,/原企业服务器已确认/);
+  assert.equal((await read()).approvedReservedBudget,0);assert.equal((await snap(e)).firms[firm].cash,cash-50);assert.equal(await total(e),totalBefore);
   assert.equal(db.prepare("SELECT count(*) n FROM society_receipts WHERE json_valid(command) AND json_extract(command,'$.type')='jobOffer' AND delta<>0").get().n,0);
   console.log('original CAS/replay, firm escrow conservation, public redaction, unrelated original invest/draw, owner cancel and pause recruitment PASS');
  }finally{db.close()}
