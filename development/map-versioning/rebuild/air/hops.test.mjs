@@ -1,5 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {drawHops} from '../../../../site/city2d-rebuild-air-hops-view.js';
+import {tracedCanvas} from './ui-fixture.mjs';
 import {metre} from '../../../../site/city2d-grid.js';
 import {helicopterSites as sites} from '../../../../site/city2d-rebuild-air-sites.js';
 import {rotorGuide} from '../../../../site/city2d-rebuild-air-hops.js';
@@ -130,4 +132,24 @@ test('an unavailable or restricted first leg cannot be promoted by a route sugge
   assert.equal(reroute.legs[0].to,first);
   assert.equal(reroute.to,other);
   assert.equal(open.path(other.id).legs.length,1);
+});
+
+test('the north-up chart keeps every numbered waypoint and both terminal labels',()=>{
+  const charts=new Set();
+  for(const site of sites){
+    const guide=rotorGuide(site.id);
+    for(const goal of sites){
+      const count=guide.summary(goal.id)?.hops;
+      if(!count||charts.has(count))continue;
+      const plan=guide.path(goal.id),{ctx,state}=tracedCanvas();
+      drawHops(ctx,plan);
+      assert.equal(state.depth,0);
+      assert.ok(state.words.some(s=>s.includes(site.districtName)));
+      assert.ok(state.words.some(s=>s.includes(goal.districtName)));
+      for(let i=1;i<=count;i++)assert.ok(state.words.includes(String(i)));
+      charts.add(count);
+    }
+    if(charts.size===11)break;
+  }
+  assert.equal(charts.size,11);
 });

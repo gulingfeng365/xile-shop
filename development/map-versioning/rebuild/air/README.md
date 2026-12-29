@@ -69,6 +69,18 @@ CITY_NATIONAL=1 node development/map-versioning/rebuild/air/flight.test.mjs
 CITY_NATIONAL=1 node development/map-versioning/rebuild/air/host.test.mjs
 ```
 
+### 跨区转场
+
+街面选择“直升机通航”，可按城市、区名、门牌或设施名称搜索全部 296 处起降点。用“浏览全部”查看未在前几行展示的结果。通过首次起降训练后，可在街面点“规划转场”预选出发点和目的地。导航只引导到原楼门。进入通航层后，点“转场路线”核对停靠点，点“选定下一段”只高亮已有训练选项，还要点“申请转场”才提交本段。
+
+每段都要重新检查、登机、启动、升空、操纵或选择教练领航、进近、着陆、关车、离机和结束训练。中途停靠时可直接在所在通航层重新确认下一段，亦可下楼离开。断线恢复只依赖已确认的当前任务。规划目的地仅在本次界面保留，重开后可重新查找。救援专用坪和专用机不参与调度。
+
+航线图以北为上方，按实际机坪中心与同一比例绘制，黄色标出下一段。先选停靠次数最少的路线，同样段数取总航程最短者。参考时间使用真实登离机、启停、起降和教练领航的游戏运行时长，不含地面通行和玩家操作等待。所有 87,320 个有向起终点组合均有路径，最多 11 段。当前允许的首段必须来自主机已确认的申请选项。每次申请仍需复核当前权限与两端地块。
+
+```sh
+CITY_NATIONAL=1 node --test --test-concurrency=1 development/map-versioning/rebuild/air/{hops,game}.test.mjs
+```
+
 ## 客户端
 
 `createAirGame({session,context,act,read,navigate,controls,readout,sync})` 返回 `open()`、`active()`、`step(time)`、`draw(ctx,{width,height})`、`close()` 和 `dispose()`。使用原地图视口、独立控制条和信息栏。`city2d-rebuild-air-ui.css` 由初始化函数从当前资源版本加载。服务端投影是唯一有效进度，客户端只在已确认运行时间上短暂插值，临近阶段结束主动复核。写入结果不确定时只读回，不重试原指令。
