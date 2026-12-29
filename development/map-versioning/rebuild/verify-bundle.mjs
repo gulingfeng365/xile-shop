@@ -237,14 +237,14 @@ function occupiedCells() {
 
 function stationAudit(shard,ref,stats,lifts,extensionPlaces,land,inputs) {
   if(!shard.metro){
-    ensure(!stats.extraBlocks && !lifts.size && !ref.lines.length,'missing extension access');
+    ensure(!shard.legacy.some(r=>r[3]?.terminalMode) && !stats.extraBlocks && !lifts.size && !ref.lines.length,'missing extension access');
     return;
   }
   const {metro}=shard;
-  ensure(stats.extraBlocks && same(metro.lines.map(l=>l.id),ref.lines) &&
+  ensure((stats.extraBlocks || metro.terminals?.length) && same(metro.lines.map(l=>l.id),ref.lines) &&
     same(metro.access.map(a=>a.settlement).sort(),[...extensionPlaces].sort()),'metro access ledger mismatch');
   const boundary=surface(inputs.boundary),view=openDistrict(shard);
-  ensure(fields(metro,['lines','links','access']) && new Set(metro.links.map(e=>e.join(','))).size===metro.links.length,
+  ensure(fields(metro,['lines','links','access',...(metro.terminals?['terminals']:[])]) && new Set(metro.links.map(e=>e.join(','))).size===metro.links.length,
     'metro link ledger mismatch');
   const destinations=new Set();
   for(const a of metro.access){
@@ -253,6 +253,7 @@ function stationAudit(shard,ref,stats,lifts,extensionPlaces,land,inputs) {
       lot?.settlementId===a.settlement && !view.at(...lot.point)?.extension,'invalid extension destination');
     if(a.mode==='metro')destinations.add(a.line);
   }
+  for(const t of metro.terminals??[])if(t.line)destinations.add(t.line);
   ensure(same([...destinations].sort(),ref.lines.slice().sort()),'unconnected metro line');
   for(const e of metro.links){
     const [i,j,axis]=e;
@@ -263,6 +264,8 @@ function stationAudit(shard,ref,stats,lifts,extensionPlaces,land,inputs) {
       'feeder outside construction reserve');
   }
   for(const line of metro.lines){
+    // Both station shafts are inside existing halls and checked by auditTerminals.
+    if(line.id.startsWith('xlt-'))continue;
     const entrances=line.stations.map(s=>lifts.get(s.id));
     ensure(entrances.every(Boolean),'missing physical station');
     const rebuilt=metroLine(line.id,line.name,shard.district,entrances);
@@ -283,7 +286,7 @@ function stationAudit(shard,ref,stats,lifts,extensionPlaces,land,inputs) {
   const audit=auditMetro(shard);
   ensure(audit.metroDoors+audit.walkDoors===stats.extraBuildings && Math.abs(land.extraAreaM2()-stats.extraAreaM2)<.001,
     'extension demand mismatch');
-  Object.assign(stats,{metroLines:audit.lines,stationLifts:audit.lifts,railLengthM:audit.trackM,
+  Object.assign(stats,{...audit.terminalCounts,metroLines:audit.lines,stationLifts:audit.lifts,railLengthM:audit.trackM,
     feederLinks:metro.links.length,metroDoors:audit.metroDoors,walkDoors:audit.walkDoors});
 }
 

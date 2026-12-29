@@ -7,6 +7,7 @@ import {streetRect,verge,overlaps} from '../../../site/city2d-rebuild-block.js';
 import {createStreetNetwork,streetId} from '../../../site/city2d-rebuild-streets.js';
 import {openDistrict,readBlock,stationLift} from '../../../site/city2d-rebuild-district.js';
 import {surface} from './land.mjs';
+import {auditTerminals} from './transit-terminal.mjs';
 
 export const walkLimitM=800;
 const length=(p,q)=>Math.hypot(p[0]-q[0],p[1]-q[1]);
@@ -151,17 +152,17 @@ export function planMetro({shard,summary},{boundary,settlements},constraints) {
     proof.keep(footWalk(proof,origin.point,from.point));
     metro.access.push({settlement:place.id,mode:'metro',destination:origin.id,line:id});
   }
-  const audit=auditMetro(shard);
+  const audit=auditExtensions(shard);
   stats.metroLines=audit.lines;stats.stationLifts=audit.lifts;
   stats.railLengthM=audit.trackM;stats.feederLinks=metro.links.length;
   stats.metroDoors=audit.metroDoors;stats.walkDoors=audit.walkDoors;
 }
 
-export function auditMetro(shard) {
+function auditExtensions(shard) {
   const view=openDistrict(shard),{metro}=shard;
   const ids=new Set(metro.links.map(e=>streetId(...e)));
   const network=createStreetNetwork({...view,external:(...edge)=>ids.has(streetId(...edge))});
-  const stats={lines:metro.lines.length,lifts:0,trackM:0,walkDoors:0,metroDoors:0,maxWalkM:0};
+  const stats={lines:metro.lines.filter(l=>!l.id.startsWith('xlt-')).length,lifts:0,trackM:0,walkDoors:0,metroDoors:0,maxWalkM:0};
   const sites=new Set();
   function verify(a,b){
     const path=network.walk(a,b,{limit:6000});
@@ -204,5 +205,13 @@ export function auditMetro(shard) {
     }
   }
   if(stats.lifts<2*stats.lines)throw Error('missing metro stations');
+  return stats;
+}
+
+export function auditMetro(shard) {
+  const stats=auditExtensions(shard),terminals=auditTerminals(shard,metroLine);
+  stats.lines+=terminals.lines;stats.lifts+=terminals.lifts;stats.trackM+=terminals.trackM;
+  stats.terminalCounts=terminals.doors?{terminalDoors:terminals.doors,
+    terminalMetroDoors:terminals.metroDoors,terminalWalkDoors:terminals.walkDoors}:{};
   return stats;
 }

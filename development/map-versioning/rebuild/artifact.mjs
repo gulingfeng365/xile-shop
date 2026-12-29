@@ -52,6 +52,7 @@ export function sumDistricts(rows) {
     Object.values(r.facing).some(n=>n<=0)||r.parking<r.buildings||s.hospitalBeds<s.bedDemand||
     s.officeWorkstations<s.officeDemand||s.mallCustomerPlaces<s.mallDemand||
     ((r.metroDoors??0)+(r.walkDoors??0)!==r.extraBuildings)||
+    (r.terminalDoors!=null&&(r.terminalDoors!==30||r.terminalDoors!==r.terminalWalkDoors+r.terminalMetroDoors))||
     ((r.stationLifts??0)<2*(r.metroLines??0)))
       throw Error('partial or inconsistent national map');
   return summary;

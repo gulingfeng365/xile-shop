@@ -11,7 +11,8 @@ import {readIncomeAggregate} from '../../society/world63-c38-income-read-runtime
 import {createMapManifest} from '../xl-map-02-a-manifest.mjs';
 import {siteConstraints} from './land.mjs';
 import {planDistrict} from './placement.mjs';
-import {planMetro} from './metro-plan.mjs';
+import {planMetro,metroLine} from './metro-plan.mjs';
+import {planTerminals} from './transit-terminal.mjs';
 import {prepareDirectory,put,hash,districtPath,seal} from './artifact.mjs';
 
 const sourceRevision='dcf5642eff4f8f3c0ed7d1c6c9c78e564a242533';
@@ -49,6 +50,7 @@ if(!isMainThread&&workerData?.nationalBuild){
   parentPort.on('message',input=>{
     const {shard,summary}=planDistrict(input,constraints);
     planMetro({shard,summary},input,constraints);
+    planTerminals({shard,summary},metroLine);
     const {district:id,state,city}=shard;
     const ref=put(districtPath(workerData.root,id),shard);
     // Housing mix stays in the district reconciliation report. The public
