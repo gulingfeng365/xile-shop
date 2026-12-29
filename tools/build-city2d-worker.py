@@ -83,6 +83,24 @@ def map_shell(content):
 
 assets = {}
 for name in ('city2d-formal-encounter.js',
+             'city2d-rebuild-activity.js', 'city2d-rebuild-area.js',
+             'city2d-rebuild-block.js', 'city2d-rebuild-compat.js',
+             'city2d-rebuild-counter.js', 'city2d-rebuild-district.js',
+             'city2d-rebuild-exterior.js', 'city2d-rebuild-floor.js',
+             'city2d-rebuild-game.js', 'city2d-rebuild-ground.js',
+             'city2d-rebuild-guide.js', 'city2d-rebuild-housing.js',
+             'city2d-rebuild-interior.js', 'city2d-rebuild-interior3d.js',
+             'city2d-rebuild-itinerary.js', 'city2d-rebuild-metro-city.js',
+             'city2d-rebuild-metro-session.js', 'city2d-rebuild-metro-trip.js',
+             'city2d-rebuild-metro-view.js', 'city2d-rebuild-metro.js',
+             'city2d-rebuild-native.js', 'city2d-rebuild-physics.js',
+             'city2d-rebuild-services.js', 'city2d-rebuild-session.js',
+             'city2d-rebuild-streets.js', 'city2d-rebuild-transit-station.js',
+             'city2d-rebuild-transit.js', 'city2d-rebuild-walkers.js',
+             'city2d-rebuild-world.js', 'city2d-rebuild.css',
+             'city2d-map-contract.js', 'city2d-map-reader.js',
+             'city2d-map-updates.js', 'three-walk/vendor/three.core.min.js',
+             'three-walk/vendor/three.module.min.js',
              'city2d-rural-district-shard-loader.js', 'city2d-rural-shard-index.js',
              'city2d-rural-existing-manifest.js', 'city2d-rural-existing.js',
              'city2d-rural-family-interior.js', 'city2d-rural-interior.js',
@@ -128,7 +146,7 @@ for name in ('city2d-formal-encounter.js',
         elif name == 'city2d.css':
             content += '\nbody[data-world63-auth-readonly] :is(#wallet,#streetPhone,#npcOpen,#publicWorks,#grow,#armoryOpen,#eyeToggle){display:none!important}\n'
         if scoped_play:
-            content = content.replace('?v=w63r1','?v=w63play1' if args.world63_play_fixture else '?v=w63owner2-bridge-walk')
+            content = content.replace('?v=w63r1','?v=w63play1' if args.world63_play_fixture else '?v=w63owner3-nation296')
             if name == 'open-world.html':
                 content = content.replace('data-world63-auth-readonly',
                                           'data-world63-fixture-play' if args.world63_play_fixture else 'data-world63-owner-play')

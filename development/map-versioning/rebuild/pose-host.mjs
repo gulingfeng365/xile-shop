@@ -8,6 +8,7 @@ import {mapUpdate} from '../../../site/city2d-map-updates.js';
 import {contains} from '../../../site/city2d-rebuild-block.js';
 import {createFloorVisit} from '../../../site/city2d-rebuild-floor.js';
 import {streetGround} from '../../../site/city2d-rebuild-ground.js';
+import {cityEntrance} from '../../../site/city2d-rebuild-metro-city.js';
 import {originalTerminal} from '../../../site/city2d-rebuild-transit-station.js';
 import {blockClear,floorClear} from '../../../site/city2d-rebuild-physics.js';
 import {railMotionProtocol} from '../../../site/city2d-rail-resume.js';
@@ -242,6 +243,11 @@ export function createPoseHost({pin,view,initial,clock,access=()=>[],original=nu
             (!receipt||s.id===receipt.stationId)&&[s,...s.exits??[]].some(entry=>
               entry.id===gate.id&&entry.plotId===gate.plotId&&same(entry.point,p)&&
               (!receipt||receipt.exitId===entry.id)))))return null;
+      }else if(receipt?.lineId?.startsWith('xlu-')){
+        // Shared city lobbies have separate platforms. A nearby platform
+        // or a second line with the same coordinates is not an exit proof.
+        gate=cityEntrance(district,receipt.lineId,receipt.stationId);
+        if(!gate||receipt.exitId!==gate.id||!same(gate.point,p)||!block||!blockClear(block,p))return null;
       }else{
         // These shafts are inside existing buildings, not on a pavement
         // bay. Require the host's precise line / station receipt and verify

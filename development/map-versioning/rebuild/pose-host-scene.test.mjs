@@ -96,6 +96,10 @@ test('game session survives reloads, rejects an invented foot and hands off only
     return reply;
   });
   const load=()=>openRebuildSession({mode:'managed-memory',pin});
+  await assert.rejects(openRebuildSession({mode:'approved',pin}),/untrusted/);
+  await assert.rejects(openRebuildSession({mode:'approved',pin,reviewedManifestDigest:'0'.repeat(64)}),/untrusted/);
+  const bound=await openRebuildSession({mode:'approved',pin,reviewedManifestDigest:pin.manifestDigest});
+  assert.deepEqual(bound.street(),initial.point);
   let session=await load();
   assert.deepEqual(session.street(),initial.point);
   assert(await session.transition('enter',{door:initial.id}));

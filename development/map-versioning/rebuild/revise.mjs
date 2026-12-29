@@ -193,9 +193,9 @@ function measure(shard,inputs) {
     }
   }
   if(shard.metro){
-    const m=auditMetro(shard);
+    const m=auditMetro(shard,inputs,inputs.constraints);
     assert(m.metroDoors+m.walkDoors===streets.extraBuildings,'unserved extension buildings');
-    Object.assign(streets,{...m.terminalCounts,metroLines:m.lines,stationLifts:m.lifts,railLengthM:m.trackM,
+    Object.assign(streets,{...m.terminalCounts,...m.cityCounts,metroLines:m.lines,stationLifts:m.lifts,railLengthM:m.trackM,
       feederLinks:shard.metro.links.length,metroDoors:m.metroDoors,walkDoors:m.walkDoors});
   }else assert(!streets.extraBlocks,'missing extension transit evidence');
   return {housing,services,streets};
@@ -257,6 +257,7 @@ function prepare(parent,edits) {
   const {index,source}=directoryIndex(parent,base);
   const constraints=siteConstraints(hydrology,transport);
   const footprints=Object.groupBy(world('settlement-footprints.geojson').features,f=>f.properties.districtId);
+  const places=Object.groupBy(world('settlements.json'),s=>s.districtId);
   const cells=Object.groupBy(world('land-cells.json'),r=>r[0]);
   const requests=Map.groupBy(edits,e=>e.district),shards=new Map(),changes=[];
   body.districts=body.districts.map(row=>{
@@ -267,7 +268,7 @@ function prepare(parent,edits) {
       same(old.places.map(p=>p.id).sort(),stored.places) &&
       same(old.legacy.map(([door])=>door).sort(),stored.doors),'affected ledger disagrees with directory');
     const {shard,changes:affected}=previewGeometry(old,requests.get(id));
-    const inputs={boundary:source.get(id).payload.boundary,footprints:footprints[id],landCells:cells[id],
+    const inputs={settlements:places[id],boundary:source.get(id).payload.boundary,footprints:footprints[id],landCells:cells[id],
       constraints,expansionKm2:region.constructionKm2.expansion};
     const summary=reconcile(row.summary,measure(old,inputs),measure(shard,inputs),region);
     const bytes=encode(shard);

@@ -110,8 +110,12 @@ def audit(root):
             reserve = geo.union_all(alignments).buffer(.004)
             check(all(g.is_simple for g in alignments) and geo.contains_properly(district, reserve),
                   'station alignment or district seam ' + code)
-            check(not any(reserve.intersects(g) for g in tracks), 'intersecting track reservations')
-            tracks.append(reserve)
+            depth = line['stations'][0]['depthM']
+            check(depth in (18, 30, 42) and all(s['depthM'] == depth for s in line['stations']),
+                  'inconsistent platform depth')
+            check(not any(abs(depth - d) < 12 and reserve.intersects(g) for d, g in tracks),
+                  'intersecting track reservations at the same depth')
+            tracks.append((depth, reserve))
             for station in line['stations']:
                 for entry in [station, *station.get('exits', [])]:
                     corridor = geo.LineString(np.array(entry['access']) / KM).buffer(.0015)

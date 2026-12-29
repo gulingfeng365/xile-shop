@@ -22,7 +22,11 @@ function append(steps,a,b){
 
 export async function openRebuildSession(binding) {
   const {mode}=binding,pin=Object.freeze({...requirePin(binding.pin)});
-  if(!['managed-memory','approved'].includes(mode)||mode==='managed-memory'&&location.hostname!=='127.0.0.1')
+  // The owner binds a reviewed digest to this response after verifying the
+  // exact sealed candidate. Never rewrite the manifest to indicate approval.
+  const managed=mode==='managed-memory'&&location.hostname==='127.0.0.1';
+  const reviewed=mode==='approved'&&binding.reviewedManifestDigest===pin.manifestDigest;
+  if(!managed&&!reviewed)
     throw Error('untrusted national map binding');
   const base='/world63-map/'+encodeURIComponent(pin.revision)+'/';
   async function read(path){
@@ -41,7 +45,7 @@ export async function openRebuildSession(binding) {
     return res.json();
   }
   const [map,initial,trip]=await Promise.all([
-    createNationalMap({pin,read,acceptCandidate:mode==='managed-memory',limit:12}),exchange('pose'),exchange('metro')
+    createNationalMap({pin,read,acceptCandidate:managed||reviewed,limit:12}),exchange('pose'),exchange('metro')
   ]);
   if(!initial.ok||!trip.ok||!/^[a-f0-9]{64}$/.test(initial.scope))throw Error('actor unavailable');
   const scope=initial.scope,world=createRebuildWorld(map);
