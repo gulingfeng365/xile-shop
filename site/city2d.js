@@ -3494,7 +3494,7 @@ function draw(t){
      crowd.some(close)||players.some(close)||registeredScene.some(close)||painted.some(close))continue;
     const sx=cam.sx+((q.x-x)*Math.cos(cam.a)-(q.y-y)*Math.sin(cam.a))*scale;
     const sy=cam.sy+((q.x-x)*Math.sin(cam.a)+(q.y-y)*Math.cos(cam.a))*scale*cam.pitch;
-    if(sx<0||sx>w||sy<0||sy>h)continue;
+    if(!population.inViewport(sx,sy,w,h,scale))continue;
     const historical=population.historical();
     painted.push(q);
     actors.push({x:q.x,y:q.y,draw:()=>{
