@@ -34,6 +34,16 @@ function stairsAt(walk,elapsedMs,plane){
     speedMps:phase==='aisle' ? .9 : phase==='stairs' ? .75 : 1.4};
 }
 
+// The planner needs the real disembarkation time for every seat without
+// constructing an aircraft trajectory or inventing a speculative ticket.
+export function airSeatExit(site,gate,id,arriveMs){
+  const index=leaving.indexOf(id);
+  requirePlan(index>=0&&Number.isSafeInteger(arriveMs)&&arriveMs>=0);
+  const exitPath=seatWalk(site,gate,id,true);
+  const exitMs=arriveMs+(crewRole(id)?36000+(index-8)*3000:4500+index*2200);
+  return {exitPath,exitMs,endMs:exitMs+exitPath.durationMs};
+}
+
 function queueFor(flight,id,run,at){
   const {from,a}=flight,crew=crewRole(id);
   const rank=(crew?staffing:boarding).indexOf(id);
@@ -49,11 +59,9 @@ function queueFor(flight,id,run,at){
   const mergeMs=run.departMs+(crew?-77500+rank*2500:-37500+rank*1750);
   const approachMs=mergeMs-approach.durationMs,aisleMs=mergeMs-join;
   const seatedMs=aisleMs+seatPath.durationMs;
-  const exitPath=seatWalk(flight.to,flight.b,id,true);
-  const exitMs=run.arriveMs+(crew?36000+(leaving.indexOf(id)-8)*3000:4500+leaving.indexOf(id)*2200);
   requirePlan(rank>=0&&approachMs>=at+enter.durationMs&&seatedMs<=run.departMs-(crew?60000:15000));
-  return {id,rank,enter,approach,seatPath,exitPath,approachMs,mergeMs,aisleMs,seatedMs,exitMs,
-    endMs:exitMs+exitPath.durationMs};
+  return {id,rank,enter,approach,seatPath,approachMs,mergeMs,aisleMs,seatedMs,
+    ...airSeatExit(flight.to,flight.b,id,run.arriveMs)};
 }
 function cartFor(flight,run,at){
   const {from,a}=flight,pt=(u,v)=>airfieldPoint(from,a.x+u,v);
