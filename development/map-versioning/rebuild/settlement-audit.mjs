@@ -53,7 +53,8 @@ export function districtIndex(shard,water=null) {
     }
     places.push(place);
   }
-  for(const [i,j,axis] of shard.metro?.links??[]){
+  const built=new Set((shard.footways?.roads??[]).map(([i,j,axis])=>blockKey(i,j)*2+axis));
+  for(const [i,j,axis] of [...(shard.metro?.links??[]),...(shard.footways?.roads??[])]){
     junctions.add(blockKey(i,j));junctions.add(blockKey(i+1-axis,j+axis));
   }
   const at=(x,y)=>cells.get(blockKey(column(x),row(y)));
@@ -68,6 +69,7 @@ export function districtIndex(shard,water=null) {
   // Both endpoints are remade tiles. streetGround.roadEnd grants these same
   // short links with a retained world attached. Exclude all undrawn terrain.
   function external(i,j,axis){
+    if(built.has(blockKey(i,j)*2+axis))return true;
     if(!junctions.has(blockKey(i,j))||!junctions.has(blockKey(i+1-axis,j+axis)))return false;
     // Adjacent rebuilt junctions can straddle an unoccupied river channel.
     // A pair of changed tiles alone is not evidence of a bridge deck.
@@ -77,7 +79,13 @@ export function districtIndex(shard,water=null) {
     }
     return true;
   }
-  return {places,view:{at,around,metro:shard.metro},external,junctions};
+  return {places,view:{at,around,metro:shard.metro,footways:shard.footways},external,junctions};
+}
+
+function surveyedStreets(view,external,junctions){
+  const projected=view.footways&&streetGround(view);
+  return createStreetNetwork({...view,external,cacheSize:4*junctions.size+64,
+    ...(projected?{groundClear:(a,b,r)=>projected.clear(a,b,r)}:{})});
 }
 
 function queue() {
@@ -337,7 +345,7 @@ function summarize(rows){
 
 export function districtSurvey(shard,centres,{only=()=>true,retained=null,water=()=>null,detail}={}) {
   const {view,places,external,junctions}=districtIndex(shard,water);
-  const network=createStreetNetwork({...view,external,cacheSize:4*junctions.size+64});
+  const network=surveyedStreets(view,external,junctions);
   const graph=pathways(network),results=[];
   const ground=retained&&streetGround(view,retained);
   for(const p of places)if(only(p)){
@@ -426,7 +434,9 @@ function verifiedAccess(ground,door) {
 }
 
 function bridgeDeck(ground,a,b){
-  const tile=ground.lookup(Math.floor((a[0]+b[0])/1680),streetRow((a[1]+b[1])/2)).tile;
+  const i=Math.floor((a[0]+b[0])/1680),j=streetRow((a[1]+b[1])/2);
+  if(ground.bridgeDeck?.(i,j,a,b))return true;
+  const tile=ground.lookup(i,j).tile;
   return tile?.avenue?.bridge||tile?.network?.bridge;
 }
 
@@ -651,7 +661,7 @@ function inspectFrontier(graph,ground,junctions,p,joins,water,reach) {
 export function districtFrontiers(shard,rows,{retained,water=()=>null,reachM=400}={}){
   const {view,places,junctions,external}=districtIndex(shard,water);
   const ground=streetGround(view,retained&&surveyTiles(retained));
-  const graph=pathways(createStreetNetwork({...view,external,cacheSize:4*junctions.size+64}));
+  const graph=pathways(surveyedStreets(view,external,junctions));
   return rows.map(row=>{
     const p=places.find(p=>p.id===row.id);
     if(!p||p.blocks.length!==row.blocks||row.joins?.pieces.length!==row.components)
