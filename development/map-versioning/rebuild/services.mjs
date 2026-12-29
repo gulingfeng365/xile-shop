@@ -155,7 +155,7 @@ const areaKeys=['grossM2','usableM2','freeM2','walkableM2'];
 const specs=new Map();
 export function designService(type, options={}) {
   const spec=serviceShell(type,options);
-  const key=[type,spec.use,spec.levels,spec.programLevels].join('/');
+  const key=[type,spec.use,spec.levels,spec.programLevels,spec.cityHall].join('/');
   if (specs.has(key)) return specs.get(key);
   if (!uses.has(spec.use)) throw Error('invalid building use');
   for (const k of areaKeys) spec[k]=0;
@@ -169,7 +169,7 @@ export function designService(type, options={}) {
     }
     workstations+=floor.fixtures.filter(f=>f.kind==='workstation').length;
   }
-  spec.capacity.label=labels[spec.capacity.unit];
+  spec.capacity.label=type==='airport'?'候机座位':labels[spec.capacity.unit];
   if (!spec.capacity.label || !Number.isSafeInteger(spec.capacity.amount) || spec.capacity.amount<=0)
     throw Error('unmeasured service capacity');
   spec.beds=['beds','guest-beds'].includes(spec.capacity.unit) ? spec.capacity.amount : null;
@@ -284,7 +284,7 @@ export function planServices({district,settlements,services=[]}) {
     for (const {settlementId,count,legacy} of items) {
       const emit=(n,levels)=>{
         if (!n) return;
-        const spec=designService(type,{use:legacy?.use,programLevels:levels,
+        const spec=designService(type,{use:legacy?.use,programLevels:levels,cityHall:legacy?.terminalMode!=null,
           levels:Math.max(legacy?.levels??1, legacy?.accessibleLevels??1)});
         const run={settlementId,count:n,spec};
         if (legacy) run.legacy=legacy;

@@ -9,7 +9,7 @@ import {lines,stops} from '../../../site/city2d-transit.js';
 import {findFootPath} from '../../../site/city2d-journey-guide.js';
 import {pedestrianRoadPlace} from '../../../site/city2d-streets.js';
 import {expectRevision,routeMetres} from '../../../site/city2d-map-contract.js';
-import {bindRebuildBus,originalTransitPlatform} from '../../../site/city2d-rebuild-transit.js';
+import {bindRebuildBus,originalTransitPlatform,originalTerminal} from '../../../site/city2d-rebuild-transit.js';
 import {federalAvenueBus} from '../../../site/city2d-federal-bus.js';
 import {northeastCivicBusSpecs} from '../../../site/city2d-northeast-civic-bus-specs.js';
 import {southwestCityBusSpecs} from '../../../site/city2d-city-bus-southwest.js';
@@ -31,6 +31,10 @@ export function protectedTransitSources(pin) {
   const ground=(x,y)=>!blocker('street',x,y,world,true);
   if (!installSilverMetro2Entrance(world,stops.get(metro2Stops[0]),ground))
     throw Error('missing original metro entrance');
+  const terminal=(id,expected)=>{
+    expectRevision(pin,expected);
+    return originalTerminal(world,id);
+  };
   const platform=(s,expected)=>{
     expectRevision(pin,expected);
     return originalTransitPlatform(world,s);
@@ -57,7 +61,7 @@ export function protectedTransitSources(pin) {
     // These original blocks have no v1 local segment IDs.
     return {points,distanceM:routeMetres(points),streets:[]};
   }
-  return {world,platform,walk,buses};
+  return {world,terminal,platform,walk,buses};
 }
 
 // Reuse the original regional opening, including its coupled circuits.

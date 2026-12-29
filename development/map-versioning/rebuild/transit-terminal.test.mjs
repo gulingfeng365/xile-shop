@@ -43,3 +43,19 @@ test('a shifted marker, missing native building, city-hall alias or other statio
     assert.equal(originalTerminal({at:()=>({...tile,...patch})},id),null);
   }
 });
+
+test('a city lounge preserves its footprint, elevator and waiting capacity without a ticket gate',async()=>{
+  const {designService}=await import('./services.mjs');
+  const {serviceFloor}=await import('../../../site/city2d-rebuild-services.js');
+  for(const type of ['airport','terminal']){
+    const old=designService(type),s=designService(type,{cityHall:true});
+    assert.notEqual(s,old);
+    for(const k of ['frontage','depth','levels','usableM2','freeM2','walkableM2'])assert.equal(s[k],old[k]);
+    assert.equal(s.capacity.amount,old.capacity.amount);
+    assert.equal(s.operatingCapacity,null);
+    const floor=serviceFloor(s,1);
+    assert.ok(floor.fixtures.some(f=>f.kind==='lift'));
+    assert.deepEqual(floor.rooms.map(r=>r.kind),['lounge','lounge','information','timetable','sanitary']);
+    assert.equal(designService(type,s),s);
+  }
+});
