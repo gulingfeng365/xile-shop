@@ -17,20 +17,19 @@ CREATE TABLE world63_pop_current_activity_revocation_v1(
  scope_id TEXT PRIMARY KEY REFERENCES world63_pop_current_activity_epoch_v1(scope_id),revocation_receipt TEXT NOT NULL,revoked_real_ms INTEGER NOT NULL CHECK(revoked_real_ms>0)
 );
 CREATE TRIGGER world63_pop_current_epoch_guard_v1 BEFORE INSERT ON world63_pop_current_activity_epoch_v1 BEGIN
- SELECT RAISE(ABORT,'current segment scope shape mismatch') WHERE
- COALESCE(json_extract(NEW.scope_json,'$.mode')='formal-population-current-segment-v1'
+ SELECT RAISE(ABORT,'current segment scope shape mismatch 1') WHERE COALESCE(json_extract(NEW.scope_json,'$.mode')='formal-population-current-segment-v1'
  AND json_extract(NEW.scope_json,'$.simulationOnly')=1 AND json_extract(NEW.scope_json,'$.authorizesActualActivity')=0
- AND json_extract(NEW.scope_json,'$.historicalGapPolicy')='not-simulated'
- AND json_extract(NEW.scope_json,'$.scopeId')=NEW.scope_id AND json_extract(NEW.scope_json,'$.scopeDigest')=NEW.scope_digest AND json_extract(NEW.scope_json,'$.signatureHex')=NEW.signature_hex
+ AND json_extract(NEW.scope_json,'$.historicalGapPolicy')='not-simulated',0)=0;
+ SELECT RAISE(ABORT,'current segment scope shape mismatch 2') WHERE COALESCE(json_extract(NEW.scope_json,'$.scopeId')=NEW.scope_id AND json_extract(NEW.scope_json,'$.scopeDigest')=NEW.scope_digest AND json_extract(NEW.scope_json,'$.signatureHex')=NEW.signature_hex
  AND json_extract(NEW.scope_json,'$.epochId')=NEW.epoch_id AND json_extract(NEW.scope_json,'$.epochAt')=NEW.epoch_at
- AND json_extract(NEW.scope_json,'$.manifestId')=NEW.manifest_id AND json_extract(NEW.scope_json,'$.sourceIdentityRoot')=NEW.source_identity_root
- AND json_extract(NEW.scope_json,'$.allocationHash')=NEW.allocation_hash AND json_extract(NEW.scope_json,'$.baseRangePlanHash')=NEW.base_range_plan_hash AND json_extract(NEW.scope_json,'$.appendTrancheId')=NEW.append_tranche_id
+ AND json_extract(NEW.scope_json,'$.manifestId')=NEW.manifest_id AND json_extract(NEW.scope_json,'$.sourceIdentityRoot')=NEW.source_identity_root,0)=0;
+ SELECT RAISE(ABORT,'current segment scope shape mismatch 3') WHERE COALESCE(json_extract(NEW.scope_json,'$.allocationHash')=NEW.allocation_hash AND json_extract(NEW.scope_json,'$.baseRangePlanHash')=NEW.base_range_plan_hash AND json_extract(NEW.scope_json,'$.appendTrancheId')=NEW.append_tranche_id
  AND json_extract(NEW.scope_json,'$.baselineWorldVersion')=NEW.baseline_world_version AND json_extract(NEW.scope_json,'$.baselineWorldMs')=NEW.baseline_world_ms
- AND json_extract(NEW.scope_json,'$.baselineClockRevision')=NEW.baseline_clock_revision AND json_extract(NEW.scope_json,'$.baselineClockWorldMs')=NEW.baseline_clock_world_ms
- AND json_extract(NEW.scope_json,'$.endWorldMs')=NEW.end_world_ms AND json_extract(NEW.scope_json,'$.issuedRealMs')=NEW.issued_real_ms AND json_extract(NEW.scope_json,'$.expiresRealMs')=NEW.expires_real_ms
+ AND json_extract(NEW.scope_json,'$.baselineClockRevision')=NEW.baseline_clock_revision AND json_extract(NEW.scope_json,'$.baselineClockWorldMs')=NEW.baseline_clock_world_ms,0)=0;
+ SELECT RAISE(ABORT,'current segment scope shape mismatch 4') WHERE COALESCE(json_extract(NEW.scope_json,'$.endWorldMs')=NEW.end_world_ms AND json_extract(NEW.scope_json,'$.issuedRealMs')=NEW.issued_real_ms AND json_extract(NEW.scope_json,'$.expiresRealMs')=NEW.expires_real_ms
  AND json_extract(NEW.scope_json,'$.approvedPartitionCount')=NEW.approved_partition_count AND json_extract(NEW.scope_json,'$.approvedInitializedCount')=NEW.approved_initialized_count
- AND json_type(NEW.scope_json,'$.entries')='array' AND json_array_length(NEW.scope_json,'$.entries')=NEW.approved_partition_count
- AND (SELECT SUM(json_extract(x.value,'$.initializedCount')) FROM json_each(NEW.scope_json,'$.entries') x)=NEW.approved_initialized_count
+ AND json_type(NEW.scope_json,'$.entries')='array' AND json_array_length(NEW.scope_json,'$.entries')=NEW.approved_partition_count,0)=0;
+ SELECT RAISE(ABORT,'current segment scope shape mismatch 5') WHERE COALESCE((SELECT SUM(json_extract(x.value,'$.initializedCount')) FROM json_each(NEW.scope_json,'$.entries') x)=NEW.approved_initialized_count
  AND (SELECT COUNT(DISTINCT json_extract(x.value,'$.stateId')) FROM json_each(NEW.scope_json,'$.entries') x)=NEW.approved_partition_count
  AND (SELECT COUNT(DISTINCT json_extract(x.value,'$.receiptId')) FROM json_each(NEW.scope_json,'$.entries') x)=NEW.approved_partition_count,0)=0;
  SELECT RAISE(ABORT,'current segment exact committed world or expiry changed') WHERE
@@ -42,18 +41,27 @@ CREATE TRIGGER world63_pop_current_epoch_guard_v1 BEFORE INSERT ON world63_pop_c
  SELECT 1 FROM (SELECT CAST(key AS INTEGER) position,json_extract(value,'$.firstOrdinal') first_ordinal,LAG(json_extract(value,'$.lastOrdinal')) OVER(ORDER BY CAST(key AS INTEGER)) previous_last FROM json_each(NEW.scope_json,'$.entries')) WHERE position>0 AND COALESCE(previous_last<first_ordinal,0)=0);
  -- An existing partition may renew only from its latest durable segment, without
  -- re-basing its cursor. Expired/revoked scopes cannot be reactivated.
- SELECT RAISE(ABORT,'overlapping active or unanchored segment') WHERE EXISTS(
+ SELECT RAISE(ABORT,'overlapping active segment') WHERE EXISTS(
  SELECT 1 FROM json_each(NEW.scope_json,'$.entries') x WHERE
  EXISTS(SELECT 1 FROM world63_pop_current_activity_epoch_v1 a JOIN json_each(a.scope_json,'$.entries') y
  WHERE a.epoch_id=NEW.epoch_id AND a.epoch_at=NEW.epoch_at AND json_extract(y.value,'$.firstOrdinal')<=json_extract(x.value,'$.lastOrdinal') AND json_extract(y.value,'$.lastOrdinal')>=json_extract(x.value,'$.firstOrdinal')
- AND a.expires_real_ms>CAST(strftime('%s','now') AS INTEGER)*1000 AND NOT EXISTS(SELECT 1 FROM world63_pop_current_activity_revocation_v1 z WHERE z.scope_id=a.scope_id))
- OR (json_extract(x.value,'$.previousScopeId') IS NULL AND (
+ AND a.expires_real_ms>CAST(strftime('%s','now') AS INTEGER)*1000 AND NOT EXISTS(SELECT 1 FROM world63_pop_current_activity_revocation_v1 z WHERE z.scope_id=a.scope_id)));
+ SELECT RAISE(ABORT,'existing segment cannot rebase') WHERE EXISTS(
+ SELECT 1 FROM json_each(NEW.scope_json,'$.entries') x WHERE
+(json_extract(x.value,'$.previousScopeId') IS NULL AND (
  json_extract(x.value,'$.currentSequence')<>0 OR json_extract(x.value,'$.currentHash') IS NOT NULL OR json_extract(x.value,'$.currentThroughWorldMs')<>NEW.baseline_world_ms 
- OR EXISTS(SELECT 1 FROM world63_pop_current_activity_epoch_v1 a JOIN json_each(a.scope_json,'$.entries') y WHERE json_extract(y.value,'$.stateId')=json_extract(x.value,'$.stateId'))))
- OR (json_extract(x.value,'$.previousScopeId') IS NOT NULL AND NOT EXISTS(
+ OR EXISTS(SELECT 1 FROM world63_pop_current_activity_epoch_v1 a JOIN json_each(a.scope_json,'$.entries') y WHERE json_extract(y.value,'$.stateId')=json_extract(x.value,'$.stateId')))));
+ SELECT RAISE(ABORT,'renewal predecessor is not latest durable scope') WHERE EXISTS(
+ SELECT 1 FROM json_each(NEW.scope_json,'$.entries') x WHERE
+(json_extract(x.value,'$.previousScopeId') IS NOT NULL AND NOT EXISTS(
  SELECT 1 FROM world63_pop_current_activity_epoch_v1 a JOIN json_each(a.scope_json,'$.entries') y ON json_extract(y.value,'$.stateId')=json_extract(x.value,'$.stateId')
  WHERE a.scope_id=json_extract(x.value,'$.previousScopeId') AND a.epoch_id=NEW.epoch_id AND a.epoch_at=NEW.epoch_at 
- AND a.rowid=(SELECT MAX(b.rowid) FROM world63_pop_current_activity_epoch_v1 b JOIN json_each(b.scope_json,'$.entries') z WHERE json_extract(z.value,'$.stateId')=json_extract(x.value,'$.stateId'))
+ AND a.rowid=(SELECT MAX(b.rowid) FROM world63_pop_current_activity_epoch_v1 b JOIN json_each(b.scope_json,'$.entries') z WHERE json_extract(z.value,'$.stateId')=json_extract(x.value,'$.stateId')))));
+ SELECT RAISE(ABORT,'renewal cursor is not exact durable head') WHERE EXISTS(
+ SELECT 1 FROM json_each(NEW.scope_json,'$.entries') x WHERE
+(json_extract(x.value,'$.previousScopeId') IS NOT NULL AND NOT EXISTS(
+ SELECT 1 FROM world63_pop_current_activity_epoch_v1 a JOIN json_each(a.scope_json,'$.entries') y ON json_extract(y.value,'$.stateId')=json_extract(x.value,'$.stateId')
+ WHERE a.scope_id=json_extract(x.value,'$.previousScopeId') AND a.epoch_id=NEW.epoch_id AND a.epoch_at=NEW.epoch_at 
  AND json_extract(x.value,'$.currentSequence')=COALESCE((SELECT sequence FROM world63_pop_current_activity_tick_v1 WHERE state_id=json_extract(x.value,'$.stateId') ORDER BY sequence DESC LIMIT 1),0)
  AND json_extract(x.value,'$.currentHash')=COALESCE((SELECT tick_hash FROM world63_pop_current_activity_tick_v1 WHERE state_id=json_extract(x.value,'$.stateId') ORDER BY sequence DESC LIMIT 1),json_extract(y.value,'$.currentHash'),a.scope_digest)
  AND json_extract(x.value,'$.currentThroughWorldMs')=COALESCE((SELECT through_world_ms FROM world63_pop_current_activity_tick_v1 WHERE state_id=json_extract(x.value,'$.stateId') ORDER BY sequence DESC LIMIT 1),json_extract(y.value,'$.currentThroughWorldMs'))
