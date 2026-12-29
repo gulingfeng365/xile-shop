@@ -28,7 +28,7 @@ function setup({mobile=true,native=true}={}){
  const media={matches:mobile,addEventListener(e,cb){assert.equal(e,'change');rotate=cb}};
  const state=install({frame,enter,leave,returnFocus,doc,media,notice:t=>calls.push(t)});
  return {calls,attrs,doc,frame,enter,leave,state,rotate(m){media.matches=m;rotate()},systemExit(){doc.fullscreenElement=null;entries.fullscreenchange()},
-  esc(){let prevented=false;entries.keydown({key:'Escape',preventDefault(){prevented=true}});return prevented}};
+  esc(){let prevented=false,stopped=false;entries.keydown({key:'Escape',preventDefault(){prevented=true},stopPropagation(){stopped=true}});assert.equal(stopped,prevented);return prevented}};
 }
 test('touch phone opens a true fullscreen of the game frame and system exit restores the view toggle',async()=>{
  const f=setup();
