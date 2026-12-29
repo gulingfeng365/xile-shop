@@ -84,15 +84,15 @@ export function createVerifiedNearbyPositionAggregate({motionRuntime,readMotionC
 }
 // Attach only to the existing authenticated final base scene DTO. This
 // private wrapper does not authorize the DTO itself or expose any raw seal.
-export async function attachCurrentActivitySceneReadout(env,uid,scene,{modelReader,readPositions,now=()=>Date.now(),timeoutMs=1000}={},authority){
+export async function attachCurrentActivitySceneReadout(env,uid,scene,{modelReader,readPositions,now=()=>Date.now(),timeoutMs=1000,includeModel=true}={},authority){
  if(authority!==currentActivitySceneReadAuthority||!scene||scene.ok!==true||scene.available!==true||scene.source!=='formal-npc-visual-viewport-v1'||scene.sceneLayer==='committed'||scene.formalPresence!==false||scene.writes!==0||!S(scene.viewerScope)||!S(scene.viewerCid)||!N(scene.viewerGeneration,1)||!Array.isArray(scene.modelPlans)||scene.modelPlans.length>24||!scene.modelPlans.every(p=>p?.source==='admitted-npc-model-scene-v1'&&p.formalPresence===false&&S(p.registeredCid)&&N(p.registeredGeneration,1)&&N(p.ordinal,1))||!scene.viewport||!validScope({...scene.scope,district:scene.viewport.district}))return scene;
  const q={...scene.scope,district:scene.viewport.district};
  try{
   let timer;const timeout=new Promise(resolve=>{timer=setTimeout(()=>resolve(null),N(timeoutMs,1)?Math.min(timeoutMs,2000):1000)});const result=await Promise.race([Promise.all([
-   modelReader?.read?modelReader.read(q,authority):no('current-activity-read-not-configured'),
+   includeModel!==true?null:modelReader?.read?modelReader.read(q,authority):no('current-activity-read-not-configured'),
    readRegisteredOnlineIdentityAggregate(env,q,authority,now()),
    typeof readPositions==='function'?readPositions(env,uid,scene,authority):null
   ]),timeout]);clearTimeout(timer);if(!result)return scene;const [model,online,positions]=result;
-  return {...scene,currentActivityReadout:{source:'current-activity-scene-readout-v1',district:q.district,epochId:q.epochId,epochAt:q.epochAt,worldVersion:q.worldVersion,model,modelPlanCount:new Set(scene.modelPlans.map(p=>p.registeredCid)).size,registeredOnline:online,verifiedNearbyPositions:positions,actualRendering:null,actualAttendance:null,formalWrites:0}};
+  return {...scene,currentActivityReadout:{source:'current-activity-scene-readout-v1',district:q.district,epochId:q.epochId,epochAt:q.epochAt,worldVersion:q.worldVersion,modelRequested:includeModel===true,model,modelPlanCount:new Set(scene.modelPlans.map(p=>p.registeredCid)).size,registeredOnline:online,verifiedNearbyPositions:positions,actualRendering:null,actualAttendance:null,formalWrites:0}};
  }catch{return scene}
 }
