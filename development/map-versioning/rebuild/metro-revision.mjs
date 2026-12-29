@@ -1,7 +1,7 @@
 // Invoked only by the verified map reader and the current live transport
 // owner. Neither a saved client pose nor a suggestion to enter a train can
 // act as source material for a receipt under a replacement map.
-import {isDeepStrictEqual as same} from 'node:util';
+import {sameRecord as same} from './json-equal.mjs';
 import {sameRevision,expectRevision} from '../../../site/city2d-map-contract.js';
 import {mapUpdate} from '../../../site/city2d-map-updates.js';
 import {compileMetroLine,createRebuildMetro,metroVisitProof} from '../../../site/city2d-rebuild-metro.js';

@@ -1,7 +1,7 @@
 // One process, one trusted snapshot. HTTP authentication supplies the scope.
 // A pose packet contains a path, never permission, transit proof or a clock.
 // No production save, building, tenancy, fare or vehicle data is modified.
-import {isDeepStrictEqual as equal} from 'node:util';
+import {sameRecord as equal} from './json-equal.mjs';
 import {across,deep,metre,streetRow,streetTop} from '../../../site/city2d-grid.js';
 import {expectRevision,requirePin,sameRevision,verifyLot} from '../../../site/city2d-map-contract.js';
 import {mapUpdate} from '../../../site/city2d-map-updates.js';

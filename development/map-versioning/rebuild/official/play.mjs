@@ -1,0 +1,143 @@
+// Run with tools/with-society-preview.mjs. All browser requests are routed to
+// the in-memory test owner and local map files. No external network fallback.
+import {createRequire} from 'node:module';
+import {createHash} from 'node:crypto';
+import {readFileSync,mkdirSync} from 'node:fs';
+import {gunzipSync} from 'node:zlib';
+import {resolve,join} from 'node:path';
+import {pathToFileURL} from 'node:url';
+import assert from 'node:assert/strict';
+import {database} from './isolated.mjs';
+import {world63VisualReturnScope} from '../../../society/world63-visual-return.mjs';
+const {chromium}=createRequire(import.meta.url)('playwright');
+const {CITY_URL:local,MAP_REVIEW_ROOT,WORKER_ARTIFACT,CHROMIUM_PATH,MAP_SHOTS}=process.env;
+assert(/^http:\/\/127\.0\.0\.1:\d+$/.test(local)&&MAP_REVIEW_ROOT&&WORKER_ARTIFACT&&MAP_SHOTS);
+const root=resolve(MAP_REVIEW_ROOT),file=k=>readFileSync(join(root,WORKER_ARTIFACT,k));
+const bundle=JSON.parse(file('handoff.json')),files=JSON.parse(file('owner-assets.json'));
+const {pin,browser:{prefix},prefix:api}=bundle;
+const sha=s=>createHash('sha256').update(s).digest('hex');
+const releaseDigest=sha('isolated-activation'),priorPrefix=prefix.slice('/world63-assets'.length);
+const shell=gunzipSync(Buffer.from(files[priorPrefix+'open-world.html'],'base64')).toString().replaceAll(prefix,'/world63-assets/');
+const epoch={request_id:'national-initial-world.formal.v2',world_ms:10000};
+const profile=await fetch(local+'/open-world',{redirect:'manual'});
+const trial=profile.headers.get('set-cookie')?.split(';')[0];
+assert(trial?.startsWith('trial_id='));
+const clean=[];
+const {db,d1,set}=database({after:f=>clean.push(f)});
+set('one');
+const activeUser='one';
+const visual=await world63VisualReturnScope(d1,activeUser,{generation:1},epoch);
+db.prepare('INSERT INTO society_presence VALUES(?,?,?,?,?,?)').run(activeUser,'shop:1',64,64,0,1);
+const time=Date.now();
+function sample(){
+ const motionMs=72000+Date.now()-time;
+ return {motionMs,worldMs:motionMs*50,revision:1,protocol:'world63-dual-phase-v1',rate:50,paused:false};
+}
+// Only used to construct a Request object passed directly to the handler.
+// Playwright itself navigates exclusively to the loopback preview.
+const owner='https://xn--fjqs1p.shop';
+const base={async fetch(req){
+ const u=new URL(req.url),path=u.pathname;
+ if(path==='/open-world')return new Response(shell,{headers:{'content-type':'text/html; charset=utf-8',
+  'content-security-policy':"default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src "+owner+"/api/world/"}});
+ if(path.startsWith('/api/world/world63/society')&&!u.searchParams.has('feed')){
+  const other=path.replace('/api/world/world63/','/api/world/');
+  if(!['/api/world/society','/api/world/society/presence'].includes(other))return Response.json({},{status:404});
+  const r=await fetch(local+other+u.search,{method:req.method,redirect:'manual',headers:{Cookie:trial,
+   Origin:local,'Content-Type':'application/json'},body:req.method==='POST'?await req.arrayBuffer():undefined});
+  const data=await r.json();
+  if(data.me){
+   data.visualReturnScope=visual;
+   data.trafficClock=sample();
+  }
+  return Response.json(data,{status:r.status});
+ }
+ if(path.startsWith('/world63-assets/')){
+  const name=path.slice('/world63-assets/'.length),b=files[priorPrefix+name];
+  if(b)return new Response(gunzipSync(Buffer.from(b,'base64')),{headers:{'Content-Type':name.endsWith('.css')?'text/css':'text/javascript'}});
+ }
+ return Response.json({ok:false},{status:404});
+}};
+const {attachNational}=await import(pathToFileURL(join(root,'scene.mjs')));
+const build=()=>attachNational(base,{bundle,bundleDigest:sha(file('handoff.json')),releaseDigest,
+ names:readFileSync(join(root,'places.b64'),'utf8'),prior:[],patched:Object.fromEntries(
+ Object.entries(files).map(([k,v])=>['/'+k.slice(priorPrefix.length),v])),
+ readRelease:()=>releaseDigest});
+const env={SOCIETY:'enabled',WORLD63_DUAL_PHASE:'cutover-v1',XILE_DB:d1,
+ WORLD_CLOCK:{fetch:async()=>Response.json(sample())},
+ XL_MAP_296_ASSETS:{async fetch(req){
+  const p=new URL(req.url).pathname.slice(api.length);
+  if(!bundle.resources.some(v=>v.path===p))return new Response(null,{status:404});
+  return new Response(file('map/'+p));
+ }}};
+let app=build();
+const browser=await chromium.launch({executablePath:CHROMIUM_PATH,headless:true,
+ args:['--enable-unsafe-swiftshader','--disable-dev-shm-usage']});
+const ctx=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,serviceWorkers:'block'});
+const errors=[],assets=new Set(),counts={};
+await ctx.route('**/*',async route=>{
+ const r=route.request(),u=new URL(r.url());
+ if(u.origin!==local)return route.abort();
+ try{
+  const h=new Headers(r.headers());
+  h.set('Cookie','__Host-xile_session=isolated-one');
+  if(h.get('origin')===local)h.set('Origin',owner);
+  const req=new Request(owner+u.pathname+u.search,{method:r.method(),headers:h,
+   body:r.method()==='POST'?r.postDataBuffer():undefined});
+  const out=await app.fetch(req,env,{});
+  if(u.pathname.startsWith(api)||u.pathname==='/open-world')counts[u.pathname.split('/').at(-1)]=out.status;
+  if(u.pathname.startsWith(prefix))assets.add(u.pathname);
+  if(out.status>=400&&!u.pathname.startsWith('/api/'))errors.push([u.pathname,out.status]);
+  const headers=Object.fromEntries(out.headers);
+  if(headers['content-security-policy'])headers['content-security-policy']=headers['content-security-policy'].replaceAll(owner,local);
+  return route.fulfill({status:out.status,headers,body:Buffer.from(await out.arrayBuffer())});
+ }catch(e){
+  errors.push([u.pathname,e.message.slice(0,80)]);await route.abort().catch(()=>{});
+ }
+});
+const page=await ctx.newPage();
+page.on('pageerror',e=>errors.push(['page',e.message.slice(0,125)]));
+mkdirSync(MAP_SHOTS,{recursive:true});
+const shot=name=>page.screenshot({path:join(MAP_SHOTS,name+'.png'),timeout:12000});
+const act=id=>page.locator('[data-map-action="'+id+'"]').tap({timeout:15000});
+const state=()=>page.locator('#game').evaluate(el=>[el.dataset.mapScene,el.dataset.mapDoor,el.dataset.near,el.dataset.mapRevision,el.dataset.x,el.dataset.y]);
+const scene=name=>page.locator('body:not([data-world63-map-loading]) #game[data-map-scene="'+name+'"]').waitFor({state:'visible',timeout:55000});
+try{
+ await page.goto(local+'/open-world',{waitUntil:'domcontentloaded',timeout:55000});
+ await scene('floor');
+ const p=await state();
+ assert.equal(p[1],'shop');assert.equal(p[3],pin.revision);
+ await shot('floor');
+ console.log('indoor',p);
+ assert(!Array.from(assets).some(p=>p.includes('three-walk/')));
+ await act('camera');
+ await page.locator('canvas#xlFloorEye').waitFor({state:'visible',timeout:15000});
+ await page.waitForFunction(()=>document.fullscreenElement&&document.querySelector('#xlFloorEye')?.width>0);
+ await page.waitForFunction(()=>performance.getEntriesByType('resource').some(r=>r.name.includes('three.core.min.js')));
+ await shot('camera');
+ await act('camera');
+ await page.locator('canvas#xlFloorEye').waitFor({state:'hidden'});
+ await act('exit');await scene('street');
+ await page.waitForFunction(()=>document.querySelector('#game')?.dataset.near==='shop');
+ const street=await state();
+ await shot('street');console.log('street',street);
+ app=build();
+ await page.reload({waitUntil:'domcontentloaded',timeout:55000});
+ await scene('street');
+ await page.waitForFunction(()=>document.querySelector('#game')?.dataset.near==='shop');
+ assert.deepEqual(await state(),street);
+ await shot('resumed');
+ await page.locator('#quick').tap({timeout:16000});
+ await scene('floor');assert.equal((await state())[1],'shop');
+ console.log('verified approved scene, fullscreen, exit, cold reload, reentry');
+ assert.equal(errors.length,0);
+} catch(e){
+ const note=await page.locator('#world63LoadingText').textContent({timeout:500}).catch(()=>null);
+ console.log('halted',note,await state().catch(()=>null));
+ await shot('failed').catch(()=>{});
+ throw e;
+}finally{
+ console.log(JSON.stringify({counts,errors:errors.slice(0,12),assets:assets.size}));
+ await browser.close();
+ for(const f of clean)f();
+}

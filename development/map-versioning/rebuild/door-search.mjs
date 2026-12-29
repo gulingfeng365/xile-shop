@@ -186,12 +186,21 @@ export function createDoorSearch(artifact) {
   return index(artifact);
 }
 
-function index(artifact,prior) {
+// A request-scoped search can narrow the already pinned national catalogue
+// to a few complete districts. The returned index cannot act as the parent
+// of a map revision. Full builds still require the complete directory.
+export function createDistrictDoorSearch(artifact,ids) {
+  const selected=new Set(ids);
+  requireIndex(selected.size>0&&selected.size===ids.length&&selected.size<=8);
+  return index(artifact,null,selected);
+}
+
+function index(artifact,prior,selected=null) {
   const pin=Object.freeze({...requirePin(artifact.pin)}),{manifest}=artifact;
   requireIndex(national&&pin.revision===manifest.revision&&manifest.districts.length===296);
   const old=new Map(prior?.old),prefixes=new Map(prior?.prefixes),styles=new Map(prior?.styles),byDistrict=new Map();
   const digests=new Map(manifest.districts.map(d=>[d.id,d.digest]));
-  const directory=artifact.directory();
+  const directory=artifact.directory().filter(row=>!selected||selected.has(row.id));
   if(prior){
     requireIndex(manifest.directory?.digest&&prior.directoryDigest===manifest.directory.digest);
     // Only declared land edits are eligible. A changed door directory
@@ -203,12 +212,14 @@ function index(artifact,prior) {
   }
   let bytes=0;
   for(const ref of manifest.districts){
+    if(selected&&!selected.has(ref.id))continue;
     const reuse=prior&&ref.digest&&ref.digest===prior.digests.get(ref.id);
     const entry=reuse?prior.byDistrict.get(ref.id):pack(artifact.district(ref.id),ref,styles,old,prefixes);
     byDistrict.set(entry.id,entry);bytes+=entry.bytes;
   }
   const all=[...byDistrict.values()],categories=[...styles.values()];
-  requireIndex(byDistrict.size===296&&directory.length===296&&new Set(directory.map(d=>d.id)).size===296);
+  const required=selected?.size??296;
+  requireIndex(byDistrict.size===required&&directory.length===required&&new Set(directory.map(d=>d.id)).size===required);
   for(const d of directory){
     const current=byDistrict.get(d.id);
     requireIndex(current&&current.places.length===d.places.length&&current.old.length===d.doors.length&&
@@ -216,8 +227,9 @@ function index(artifact,prior) {
       d.doors.every(key=>old.get(key)?.place.district===current)&&
       d.places.every(key=>prefixes.get(buildingPrefix(key))?.district===current));
   }
+  const sum=k=>manifest.districts.reduce((n,d)=>byDistrict.has(d.id)?n+d.summary.streets[k]:n,0);
   const info=Object.freeze({districts:all.length,settlements:prefixes.size,legacy:old.size,
-    buildings:manifest.summary.streets.buildings,blocks:manifest.summary.streets.blocks,packedBytes:bytes});
+    buildings:sum('buildings'),blocks:sum('blocks'),packedBytes:bytes});
   const cache=new Map();
   function lots(place,n) {
     const key=place.district.id+'/'+n;
@@ -312,7 +324,7 @@ function index(artifact,prior) {
     return best.results();
   }
   const result=Object.freeze({pin,info:()=>info,search});
-  packed.set(result,{old,prefixes,styles,byDistrict,digests,
+  if(!selected)packed.set(result,{old,prefixes,styles,byDistrict,digests,
     parent:manifest.amendment?.parent,directoryDigest:manifest.directory?.digest});
   return result;
 }

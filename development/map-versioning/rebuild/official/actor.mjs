@@ -1,0 +1,136 @@
+// One scene record per signed-in life and national world epoch. All owner
+// facts come from the original services. No ownership or session data is
+// copied into the journey table, sent to another user or returned as a key.
+import {housingAccess} from '../../../society/home-market.mjs';
+import {world63VisualReturnScope} from '../../../society/world63-visual-return.mjs';
+import {readPublicClock} from '../../../../site/city2d-world-calendar.js';
+import {railMotionProtocol} from '../../../../site/city2d-rail-resume.js';
+import {housingSlots} from '../../../../site/city2d-rebuild-housing.js';
+import {projectEntry,resolveBirth,formerStreet} from './entry-point.mjs';
+
+const epoch=`SELECT request_id,world_ms FROM society_receipts
+ WHERE actor='' AND command='initial-national-world' AND delta=0
+ AND ((request_id='national-initial-world.formal.v1' AND version=1) OR
+      (request_id='national-initial-world.formal.v2' AND version=2))
+ ORDER BY version DESC LIMIT 1`;
+const active=`p.kind='people' AND p.entity_id=?1 AND w.singleton=1
+ AND p.revision<=w.version AND json_extract(w.body,'$.format')=2
+ AND coalesce(json_extract(p.body,'$.lifeStatus'),'')!='deceased'
+ AND coalesce(json_extract(p.body,'$.deceased'),0)=0
+ AND coalesce(json_extract(p.body,'$.incident.stage'),'')!='dead'`;
+const actorSQL=`SELECT e.request_id epochId,e.world_ms epochAt,p.revision,
+ json_extract(p.body,'$.cid') cid,coalesce(json_extract(p.body,'$.generation'),1) generation,
+ json_extract(w.body,'$.tick') tick,json_extract(w.body,'$.now') worldMs,
+ json_extract(p.body,'$.homeTitle') title,json_extract(p.body,'$.homeRevision') homeRevision,
+ json_extract(p.body,'$.lease') lease,json_extract(p.body,'$.birthHome') birth,
+ a.room,a.x,a.y,a.vehicle, h.x mx,h.y my,h.real_ms since,a.seen
+ FROM society_entities p CROSS JOIN society_world w CROSS JOIN (${epoch}) e
+ LEFT JOIN society_presence a ON a.actor=p.entity_id
+ LEFT JOIN world63_formal_motion_heads h ON h.cid=json_extract(p.body,'$.cid')
+ AND h.generation=coalesce(json_extract(p.body,'$.generation'),1)
+ AND h.epoch_id=e.request_id AND h.epoch_at=e.world_ms AND h.subject_kind='player'
+ WHERE ${active} ORDER BY h.real_ms DESC LIMIT 1`;
+const ownerGuard=`SELECT 1 FROM society_entities p CROSS JOIN society_world w CROSS JOIN (${epoch}) e
+ WHERE ${active} AND p.revision=?2 AND e.request_id=?3 AND e.world_ms=?4
+ AND json_extract(p.body,'$.cid')=?5 AND coalesce(json_extract(p.body,'$.generation'),1)=?6
+ AND (?7 IS NULL OR json_extract(w.body,'$.tick')<?7)
+ AND json_extract(w.body,'$.now')>=?8`;
+const current=`SELECT seq,state_json FROM world63_map_journeys_v1 WHERE scope=?1 AND revision=?2`;
+// An old request can never recreate a missing row at an arbitrary sequence
+// or replace an existing journey using a different map or life. RETURNING
+// distinguishes a successful commit from a stale read or race.
+const insert=`INSERT INTO world63_map_journeys_v1(scope,revision,seq,state_json)
+ SELECT ?9,?10,1,?11 WHERE EXISTS(${ownerGuard})
+ ON CONFLICT(scope) DO NOTHING RETURNING seq`;
+const update=`UPDATE world63_map_journeys_v1 SET seq=seq+1,state_json=?11
+ WHERE scope=?9 AND revision=?10 AND seq=?12 AND EXISTS(${ownerGuard}) RETURNING seq`;
+const readGuard=`SELECT seq FROM world63_map_journeys_v1 WHERE scope=?9 AND revision=?10
+ AND seq=?11 AND EXISTS(${ownerGuard})`;
+const nat=n=>Number.isSafeInteger(n)&&n>=0;
+const parse=s=>s===null?null:JSON.parse(s);
+const check=v=>{if(!v)throw Error('unavailable scene owner')};
+
+export async function lifeScope(user,subject){
+ const {epochId,epochAt,cid,generation}=subject;
+ const key=new TextEncoder().encode(JSON.stringify(['world63-map-life-v1',epochId,epochAt,user,cid,generation]));
+ return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',key)),b=>b.toString(16).padStart(2,'0')).join('');
+}
+function residence(row) {
+ // Birth and last presence are navigation anchors only. They are not a
+ // grant of access, and an expired lease cannot reopen an apartment.
+ const title=parse(row.title),lease=parse(row.lease);
+ if(title&&lease?.until>row.tick)return null;
+ const valid=housingAccess({homeTitle:title,homeRevision:row.homeRevision,lease});
+ if(!valid||!title&&(!nat(valid.until)||valid.until<=row.tick))return null;
+ const {home,door,room,floor}=valid;
+ if(typeof door!=='string'||!nat(floor)||floor<1||typeof room!=='string'||home!==door+'#'+room)return null;
+ return {home,door,room,floor,expires:title?null:valid.until};
+}
+function visible(token,lot) {
+ if(!token||lot.id!==token.door||lot.spec.kind!=='housing'||token.floor>lot.spec.levels)return [];
+ return housingSlots(lot.spec,token.floor).some(u=>u.room===token.room)?[token.room]:[];
+}
+// The caller is createReviewedMapAssets, which authenticated the request
+// with the original World63 entry and verified the active release digest.
+export function liveActor({view,original,readClock,activeRelease,redirects}){
+ return async function openActor(env,context){
+  const {user,pin,bundleDigest,releaseDigest}=context,db=env.XILE_DB;
+  check(user&&view.pin.manifestDigest===pin.manifestDigest&&activeRelease()===releaseDigest);
+  const [row,clock]=await Promise.all([db.prepare(actorSQL).bind(user).first(),readClock(env)]);
+  check(row&&typeof row.cid==='string'&&row.cid&&nat(row.generation)&&row.generation>0&&
+   nat(row.revision)&&nat(row.tick)&&nat(row.epochAt)&&nat(row.worldMs)&&row.worldMs>=row.epochAt&&
+   readPublicClock(clock)?.epoch===railMotionProtocol&&clock.worldMs>=row.worldMs);
+  const {epochId,epochAt,cid,generation}=row;
+  // The authenticated browser already checks this public identity receipt.
+  // Keep its exact encoding. The private storage key additionally binds CID.
+  const subject={epochId,epochAt,cid,generation},key=await lifeScope(user,subject);
+  const scope=await world63VisualReturnScope(db,user,{generation},{request_id:epochId,world_ms:epochAt});
+  check(scope);
+  const saved=await db.prepare(current).bind(key,pin.revision).first();
+  const version=saved?.seq??0;
+  const data=saved?parse(saved.state_json):null;
+  check(!saved||data?.scope===key);
+  const record=saved?{...data,scope,subject}:null;
+  const claim=residence(row);
+  const visibleUnits=lot=>visible(claim,lot);
+  const birth=parse(row.birth);
+  const initial=record?{}:await projectEntry({row,claim,birth,view,original,redirects});
+  const args=[user,row.revision,epochId,epochAt,cid,generation,claim?.expires??null,row.worldMs,key,pin.revision];
+  return {verified:true,user,scope,pin,bundleDigest,releaseDigest,subject,version,record,clock,visibleUnits,...initial,
+   async destinationKey(term){
+    const q=term.trim().toLowerCase();
+    if(['我的家','回家','我的住宅'].includes(q)){
+     if(claim&&view.districtFor(claim.door))return claim.door;
+     return await resolveBirth(view,birth,redirects)??term;
+    }
+    if(['出生地','出生住宅','我的出生住宅','出生门牌',birth?.door].includes(q))
+     return await resolveBirth(view,birth,redirects)??term;
+    if(q===row.room?.split(':')[0]&&!view.districtFor(q)&&formerStreet(q)){
+     return (await projectEntry({row:{room:row.room},birth,claim,view,original,redirects})).initialDoor;
+    }
+    return term;
+   },
+   async finish(change){
+    if(change.scope!==scope||change.context!==context||change.version!==version||
+      change.context.releaseDigest!==activeRelease()||change.arrival!=null)return false;
+    const next=change.record;
+    if(!next){
+     const q=await db.prepare(readGuard).bind(...args,version).first();
+     return q?.seq===version;
+    }
+    const {subject:who,...journey}=next;
+    check(who.cid===cid&&who.generation===generation&&who.epochId===epochId&&who.epochAt===epochAt&&
+      journey.scope===scope&&journey.pin.manifestDigest===pin.manifestDigest);
+    const json=JSON.stringify({...journey,scope:key});
+    check(json.length<=65536);
+    const s=version===0?db.prepare(insert).bind(...args,json):
+     db.prepare(update).bind(...args,json,version);
+    const q=await s.first();
+    return q?.seq===version+1;
+   }
+  };
+ };
+}
+export async function playableAccount(db,user){
+ return !!await db.prepare(`SELECT 1 present FROM society_entities p CROSS JOIN society_world w WHERE ${active}`).bind(user).first();
+}

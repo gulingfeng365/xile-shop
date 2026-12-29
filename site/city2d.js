@@ -4626,6 +4626,9 @@ function resumeStreetView(){
  if(!visualReturn||!world)return true;
  const scope=society?.visualReturnScope()??null;
  if(scope!==visualScope){visualScope=scope;lastSafeStreet=null;ruralViewKey='';ruralRestoreCandidate=null;ruralTerrain?.setScope(scope)}
+ // The national owner restored one position and ride before mounting this
+ // world. A browser's older local coordinates must never override them.
+ if(rebuilt)return scope===rebuilt.session.scope&&!visualReturn.locked();
  // Preflight only validated-scope stored coordinates. The original observe
  // still performs real walkability and normal identity checks after loading.
  if(ruralTerrain&&!mapEntryPainted&&!visualReturn.locked()){const p=visualReturn.geometryCandidate(scope);if(p){const u=p.scene==='indoor'?p.streetX:p.x,v=p.scene==='indoor'?p.streetY:p.y;if(Number.isFinite(u)&&Number.isFinite(v)&&!ruralRegionReady(u,v)){ruralResumeWaiting=true;return false}}}
@@ -4707,6 +4710,7 @@ function savedRailArrivalPose(id){
  return saved?.scene===pose.scene&&saved.locationId===id&&saved.floor===1&&saved.x===x&&saved.y===y;
 }
 function rememberStreetView(force=false){
+ if(rebuilt)return;
  if(motionModalActive())return;
  if(!visualReturn||!world||!mapEntryPainted||!visualScope||society?.visualReturnScope()!==visualScope)return;
  const data=society.tradeSnapshot();

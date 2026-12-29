@@ -196,7 +196,10 @@ export function createOwnerScene({view,original=null,openActor,index}={}) {
     }else{
       if(!one(body,'term')||typeof body.term!=='string'||body.term.length>80)return reply(400);
       const p=ground.scene==='street'?ground.point:(await view.locate(ground.door,pin))?.point;
-      result={ok:true,pin,rows:await publicDoors(index,view,pin,body.term,p)};
+      // Resolve a personal landmark only inside this authenticated request.
+      // The public index receives an ordinary door id, never a room or UID.
+      const key=await owner.destinationKey?.(body.term)??body.term;
+      result={ok:true,pin,rows:await publicDoors(index,view,pin,key,p)};
     }
 
     const record=changed?{format,pin,scope,subject:actor,guide,

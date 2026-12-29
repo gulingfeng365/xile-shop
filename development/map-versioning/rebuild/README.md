@@ -1,10 +1,11 @@
 # 全国地图重建 · XL-MAP-02
 
-本目录交付原耽国 **12 州、63 市、296 区、18,138 个聚落** 的单一候选版本。原始地图和交接资料均不含玩家存档。官网继续使用原版本。合并代码、授权迁移、确认官网运行版本是独立操作。
+本目录交付原耽国 **12 州、63 市、296 区、18,138 个聚落** 的全国统一版本。原始地图和交接资料均不含玩家存档。代码、地图和官网部署分别核对，以发布回执和实际验收为准。
 
 - [八项接口及局部更新](INTERFACES.md)
 - [实际全国分片](candidate/) 与 [独立版本和验收结果](review/evidence/)
 - [原角色接口、权利核对与回退](release-gate.md)
+- [官网入口、角色行程与复核](official/README.md) 和 [浏览器实测](review/evidence/browser.json)
 
 ## 版本及来源
 
@@ -13,7 +14,7 @@
 | 地理 | YD · 350,000 km² · XL-KM-SE-1 · 24 游戏单位 / 米 |
 | 地图修订 | `xl-map-02-abaac880d253f4eb34be3271` |
 | 清单 SHA-256 | `83dec8a41e65826f5a3cc6227710e0a48525ca2949ecad6ac2fcd781fa8b34ee` |
-| 候选浏览器资源与地图交接摘要 | `e46918d9c7cf354cb478bf903fca8acde2f84f0be7d0d80975252a46031ae5ea` |
+| 候选浏览器资源与地图交接摘要 | `2fc8f5dfe01af8e5f1ac8172b2498507faedbe0c84ec4d81c418b6b77a3bf18e` |
 | 原始索引 | `dcf5642eff4f8f3c0ed7d1c6c9c78e564a242533` |
 | 修轨前量测版 | `xl-map-02-01d8bea03c29def0a16893cb` |
 
@@ -77,7 +78,7 @@ do
   node "$name-audit.mjs" "$ROOT" > "$TEMP_MAP/$name.json"
 done
 node worker-bundle.mjs prepare "$ROOT" "$PIN" "$OUT" > "$TEMP_MAP/worker.json"
-DIGEST=e46918d9c7cf354cb478bf903fca8acde2f84f0be7d0d80975252a46031ae5ea
+DIGEST=2fc8f5dfe01af8e5f1ac8172b2498507faedbe0c84ec4d81c418b6b77a3bf18e
 node worker-bundle.mjs verify "$OUT" "$PIN" "$DIGEST"
 node review/run-tests.mjs "$BASE" "$OUT" > "$TEMP_MAP/tests.json"
 ```

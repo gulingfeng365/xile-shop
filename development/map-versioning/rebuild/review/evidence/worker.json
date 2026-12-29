@@ -8,7 +8,7 @@
     "revision": "xl-map-02-abaac880d253f4eb34be3271",
     "manifestDigest": "83dec8a41e65826f5a3cc6227710e0a48525ca2949ecad6ac2fcd781fa8b34ee"
   },
-  "bundleDigest": "e46918d9c7cf354cb478bf903fca8acde2f84f0be7d0d80975252a46031ae5ea",
+  "bundleDigest": "2fc8f5dfe01af8e5f1ac8172b2498507faedbe0c84ec4d81c418b6b77a3bf18e",
   "mapDigest": "0d27b8c3c54f282b8003b9441772d02a539ee31de10503de2463af1b208c30ec",
   "districts": 296,
   "mapFiles": 298,
@@ -16,7 +16,7 @@
   "browser": {
     "builderDigest": "9f3feabd1ea8f4d8aacebbb8cda77f318f348e76e3be11333222cb2620cb079a",
     "count": 304,
-    "assetTreeDigest": "abfa589fdc163c4a1daafc7fa083544972bf0d4103009646f5ef2549210ad948",
+    "assetTreeDigest": "8107ec3566cbc488ab17db742bcf7ef98fba3a4c2532b89a53ceb6b60848968a",
     "prefix": "/world63-assets/national/xl-map-02-abaac880d253f4eb34be3271/",
     "links": [
       "/world63-assets/national/xl-map-02-abaac880d253f4eb34be3271/city2d.css?v=w63owner3-nation296",
@@ -24,8 +24,8 @@
       "/world63-assets/national/xl-map-02-abaac880d253f4eb34be3271/city2d.js?v=w63owner3-nation296"
     ],
     "references": 297,
-    "digest": "5568f04a6e9b7b56e860324659b00c82bbdc7573a7b8f7e4edf631bb9264b23d",
-    "bytes": 3016382
+    "digest": "a4e8f4bde070b6edb5411af14f3ea3d911467c238e0c826c48a6f736c3eac37d",
+    "bytes": 3016494
   },
   "releaseApproved": false,
   "authorizesWrite": false
