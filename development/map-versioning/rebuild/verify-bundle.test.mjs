@@ -102,10 +102,14 @@ test('a local pin, hashes or summary alone cannot cover substituted or extra fil
 
 test('pinned national replay derives physical totals from every district and all source programmes',
   {skip:!root || process.env.VERIFY_BUNDLE_FULL!=='1'},async t=>{
-    const expectedPin=read(root,'pin.json'),m=read(root,'manifest.json');
+    const expectedPin=process.env.VERIFY_BUNDLE_PIN?
+      JSON.parse(readFileSync(process.env.VERIFY_BUNDLE_PIN)):read(root,'pin.json'),m=read(root,'manifest.json');
     const parents=process.env.VERIFY_BUNDLE_PARENT?[process.env.VERIFY_BUNDLE_PARENT]:[];
-    const report=await verifyBundle(root,{expectedPin,parents});
+    const baseRoot=process.env.REGIONAL_BASE;
+    const report=await verifyBundle(root,{expectedPin,parents,baseRoot});
     assert.equal(report.ok,true);
+    assert.equal(report.baselineVerified,!!baseRoot);
+    assert.deepEqual(report.pin,expectedPin);
     assert.equal(report.writes,0);
     assert.equal(report.releaseApproved,false);
     assert.equal(report.liveRightsVerified,false);
