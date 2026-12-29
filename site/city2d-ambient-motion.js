@@ -189,6 +189,22 @@ export function parkTurnStep(turn,car,dt){
   axis:exit?1-axis:axis,d:exit&&axis?-d:d,outer:false,lane:0,parkTurn:turn}
 }
 const streetRoute=/^(?:[hv][0-9]+\/-?[0-9]+|a[0-9]+\/-?[0-9]+\/[0-9]+)\/-?1$/;
+// The legacy analytic timetable is a target, not permission to drive across
+// a rebuilt block. Use the measured map's road surface for ordinary traffic
+// admission and every accepted local movement. Manual driving, scheduled
+// transit, and legacy tiles keep their own existing semantics.
+function ordinaryRebuildRoad(world,route,bus,from,to){
+ if(bus||!streetRoute.test(route)||typeof world?.at!=='function')return true;
+ const a=world.at(from.x,from.y),b=world.at(to.x,to.y);
+ if(!a?.rebuild&&!b?.rebuild)return true;
+ const count=Math.max(1,Math.ceil(Math.hypot(to.x-from.x,to.y-from.y)/12));
+ for(let i=0;i<=count;i++){
+  const f=i/count,x=from.x+(to.x-from.x)*f,y=from.y+(to.y-from.y)*f;
+  const tile=i===0?a:i===count?b:world.at(x,y);
+  if(tile?.rebuild&&!tile.rebuild.onRoad?.(x,y))return false
+ }
+ return true
+}
 export function createAmbientMotion(){
  const previous=new Map();
  let lastTime=null,scope=null;
@@ -400,6 +416,7 @@ export function createAmbientMotion(){
     const arriving=previous.size>0&&isVisible(wanted);
     const obstaclesAtEntry=[...solid,...unmoved.values()];
     if(blocked||
+       !ordinaryRebuildRoad(world,key,wanted.bus,wantedBody,wantedBody)||
        rule.admit&&!rule.admit(wanted,wantedBody,obstaclesAtEntry,committed,arriving)||
        rule!==canAdvance&&canAdvance.admit&&!canAdvance.admit(wanted,wantedBody,obstaclesAtEntry,committed,arriving)||
        [...unmoved.values()].some(b=>taperConflict(wantedBody,b)||taperConflict(b,wantedBody))||
@@ -448,6 +465,7 @@ export function createAmbientMotion(){
     .filter(group=>group.length&&!group.some(b=>overlap(entry.body,b)));
    const signalActor=clearing.has(key)&&wanted.bus?{...wanted,bus:false}:wanted;
    const clear=b=>{
+    if(!ordinaryRebuildRoad(world,key,wanted.bus,entry.body,b))return false;
     if(obstacles.some(o=>taperConflict(b,o))||committed.some(q=>taperConflict(b,q.to)))return false;
     const paddedObstacles=obstacles.map(o=>neighbor(b,o));
     return rule(signalActor,entry.body,b,obstacles,committed)&&!roadVehicleContact(paddedObstacles,entry.body,b)&&
