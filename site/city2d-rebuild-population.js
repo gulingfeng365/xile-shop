@@ -8,7 +8,7 @@ const near=(a,b)=>Array.isArray(a)&&Array.isArray(b)&&Math.hypot(a[0]-b[0],a[1]-
 const fresh=300000,modes=['live-v1','historical-v1','off'];
 const validTime=t=>Number.isSafeInteger(t)&&t>=0;
 export function createStreetPopulation(session,{now=()=>performance.now(),enabled=true}={}){
- let mode=enabled?'live-v1':'off',packet=null,task=null,next=0,until=0,shown=0,hidden=true;
+ let mode=enabled?'live-v1':'off',packet=null,task=null,next=0,until=0,shown=0,hidden=true,last=null;
  let status=enabled?'idle':'not-enabled';
  const listeners=new Set();
  // Existing door-to-door visual walkers are distinct from sealed population
@@ -22,29 +22,43 @@ export function createStreetPopulation(session,{now=()=>performance.now(),enable
  function notify(){for(const fn of listeners)fn(snapshot())}
  function change(s){if(status!==s){status=s;notify()}}
  function clear(s){
-  task?.controller.abort();task=null;packet=null;next=until=shown=0;
+  task?.controller.abort();task=null;packet=null;last=null;next=until=shown=0;
   status=s;notify();
  }
  function setMode(m){
   if(!modes.includes(m))return false;
   mode=m;clear(m==='off'?'off':'idle');return true;
  }
+ // A network lapse cannot extend or renew a previously authenticated packet.
+ // Recheck the EXACT existing viewer/street/pin/viewport/time and original TTL.
+ // Explicit denied/mismatched/empty/new authoritative packets are never masked.
+ function retry(job){
+  next=now()+12000;
+  try{if(mode==='live-v1'&&last&&packet&&job.mode===mode&&job.scope===session.scope&&packet.viewerScope===session.scope&&
+    session.scene()==='street'&&sameRevision(session.map.view().pin,session.pin)&&sameRevision(packet.pin,session.pin)&&
+    last.d===packet.district&&near(last.p,packet.viewport)&&last.t>=packet.sealAsOfWorldMs&&
+    last.t-packet.sealAsOfWorldMs<=fresh&&now()<until){
+   change('retrying-verified');return;
+  }}catch{}
+  packet=null;change('projection-unavailable');
+ }
  async function read(p,d,stamp){
-  const job={controller:new AbortController(),p,d,mode};
+  const job={controller:new AbortController(),p,d,mode,scope:session.scope};
   task=job;next=stamp+12000;
   if(!packet)change('reading');
   const timeout=setTimeout(()=>job.controller.abort(),7100);
   try{
    const q=await session.population(mode,job.controller.signal);
-   if(task!==job||job.mode!==mode)return;
-   if(!q?.ok){packet=null;next=now()+12000;change(q?.reason??'unverified');return}
-   if(q.viewerScope!==session.scope||q.mode!==mode||!sameRevision(q.pin,session.pin)||
+   if(task!==job||job.mode!==mode||job.scope!==session.scope)return;
+   if(!q?.ok){if(q?.reason==='projection-timeout'){retry(job);return}packet=null;next=now()+12000;change(q?.reason??'unverified');return}
+   if(q.viewerScope!==session.scope||q.mode!==mode||q.surface!==undefined&&q.surface!=='street'||!sameRevision(q.pin,session.pin)||
     q.source!=='anonymous-current-street-scene-v1'||q.formalWrites!==0||q.formalPresence!==false||
     q.modelOnly!==true||q.district!==d||!near(q.viewport,p)||!Array.isArray(q.plans)||q.plans.length>8||
     q.available&&(q.scope?.topologyRevision!==parseInt(session.pin.manifestDigest.slice(0,13),16)||
      !validTime(q.worldMs)||!validTime(q.sealAsOfWorldMs)||q.worldMs<q.sealAsOfWorldMs))
-      throw Error('invalid projection scope');
+      {packet=null;next=now()+12000;change('projection-unavailable');return}
    if(!q.available){
+    if(q.reason==='projection-deadline'){retry(job);return}
     packet=null;next=now()+(q.reason==='sealed-model-stale'?30000:12000);
     change(q.reason);return;
    }
@@ -54,7 +68,7 @@ export function createStreetPopulation(session,{now=()=>performance.now(),enable
    next=now()+(mode==='live-v1'&&q.rate===50&&!q.paused?4500:11000);
    status=q.reason;notify();
   }catch{
-   if(task===job){packet=null;next=now()+12000;change('projection-unavailable')}
+   if(task===job)retry(job)
   }finally{clearTimeout(timeout);if(task===job)task=null}
  }
  function sample({active,x,y,worldMs}){
@@ -69,13 +83,16 @@ export function createStreetPopulation(session,{now=()=>performance.now(),enable
    if(packet||task)clear('street-required');
    return [];
   }
-  if((task&&(task.d!==d||!near(p,task.p)))||(packet&&(packet.district!==d||!near(p,packet.viewport)))){
+  const t=Math.floor(worldMs);
+  if(last&&(last.scope!==session.scope||mode==='live-v1'&&t<last.t)||
+    (task&&(task.scope!==session.scope||task.d!==d||!near(p,task.p)))||
+    (packet&&(packet.viewerScope!==session.scope||packet.district!==d||!near(p,packet.viewport)||!sameRevision(packet.pin,session.pin)))){
    clear('viewer-changed');next=stamp+400;
   }
+  last={scope:session.scope,d,p,t};
   if(!task&&stamp>=next)void read(p,d,stamp);
   if(!packet)return [];
   if(stamp>=until){packet=null;change('projection-expired');return []}
-  const t=Math.floor(worldMs);
   if(mode==='live-v1'&&t-packet.sealAsOfWorldMs>fresh){
    packet=null;change('sealed-model-stale');return [];
   }
@@ -96,6 +113,7 @@ export function streetPopulationText({mode,status,plans,shown,seal,time,fallback
  if(mode==='off')return '已关闭匿名行人，正式居民照常显示。';
  if(fallback)return '当前全国步行记录暂未核实，显示街区步行模型（非正式NPC在场记录）。';
  if(status==='sealed-model-stale')return '最近的全国记录已超过 5 个游戏分钟。可切换到历史快照查看当时的街道。';
+ if(status==='retrying-verified')return '连接暂不稳定；仅显示仍在原有效时窗内的已核实模型。';
  if(status==='idle'||status==='reading')return '正在核对这片街区的活动记录…';
  if(status==='not-enabled')return '这里尚未接入全国活动资料。';
  if(status==='street-required'||status==='viewer-changed')return '请在街道上稍作停留。';
