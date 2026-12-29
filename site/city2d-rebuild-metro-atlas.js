@@ -1,3 +1,4 @@
+import {bookSummary} from './city2d-rebuild-pay.js';
 import {metroBook} from './city2d-rebuild-metro-book.js';
 import {openLinePanel} from './city2d-rebuild-line-panel.js';
 import {territories} from './city2d-territories.js';
@@ -183,6 +184,19 @@ export function openMetroAtlas({session,context,cancelGuide,enter}){
    stop.append(tag('span','xl-ma-index',num(p.index)),tag('span',null,p.name),
     tag('small',null,(p.changes.length?'换乘 · ':'')+(p.rideMs?duration(p.rideMs):'所选站')));
    list.append(stop);
+  }
+  if(session.statement){
+   const ledger=button('查看本线经营','accounts',async()=>{
+    ledger.disabled=true;
+    try{
+     const bill=await session.statement(id);
+     if(!valid()||!ledger.isConnected)return;
+     if(bill)ledger.replaceWith(bookSummary(bill));
+     else say('本线暂未提供经营记录。');
+    }catch{say('经营记录暂时无法核实。')}
+    finally{ledger.disabled=false}
+   },'xl-ma-accounts');
+   base.append(ledger);
   }
   body.append(top,frame,base,tag('p','xl-ma-kicker','沿线车站 · 从所选站出发的车程'),list);
   body.scrollTop=0;

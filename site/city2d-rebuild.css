@@ -277,3 +277,40 @@ dialog#xlMetroAtlas{
  #xlMetroAtlas .xl-ma-body{overflow:visible}
  #xlMetroAtlas header{padding:7px 14px}
 }
+
+/* Confirm one vehicle on the authenticated leg. Avoid the lower thumb bar. */
+#xlFareGate {
+  padding:0;width:min(360px,calc(100vw - 30px));border:0;border-radius:21px;
+  background:#fbf8ef;color:#123c3a;box-shadow:0 22px 66px #031f2960;
+  max-height:calc(100dvh - 40px);overflow:auto;font:15px/1.5 system-ui,sans-serif;
+  margin:auto;box-sizing:border-box;position:fixed;inset:0;
+}
+#xlFareGate::backdrop{background:#0b302ea6;backdrop-filter:blur(3px)}
+#xlFareGate h2{font-size:18px;padding:17px 20px 10px;margin:0;color:white;background:#144541}
+#xlFareGate .xl-fee-summary{padding:4px 20px 19px;color:#ecf7ed;background:#144541}
+#xlFareGate .xl-fee-summary>span{font-size:13px;opacity:.85}
+#xlFareGate .xl-fee-summary strong{display:block;color:#ffda87;font-size:30px;margin-top:8px}
+#xlFareGate .xl-fare-route{font-size:16px;margin-top:6px}
+#xlFareGate .xl-fare-arrow{color:#78d9b8}
+#xlFareGate .xl-fee-details{padding:14px 20px}
+#xlFareGate .xl-fee-details p{color:#486864;font-size:14px;margin:10px 0 0}
+#xlFareGate .xl-fee-buttons{display:grid;grid-template-columns:1fr 2fr;gap:9px;padding:5px 18px 18px}
+#xlFareGate button{min-height:46px;color:#133e3a;border:1px solid #bdcec4;border-radius:12px;
+ background:#fffdf7;font:600 15px/1.33 system-ui,sans-serif}
+#xlFareGate button[data-fare-action="approve"]{color:white;background:#106454;border-color:#106454}
+#xlCityGuide .xl-card progress{display:block;width:100%;height:7px;margin:11px 0 6px;accent-color:#ffda87}
+#xlCityGuide .xl-card progress::-webkit-progress-bar{background:#42716a;border-radius:8px}
+#xlCityGuide .xl-card progress::-webkit-progress-value{background:#ffda87;border-radius:8px}
+#xlCityGuide .xl-card .xl-card-credit{color:#ffdf99}
+#xlCityGuide .xl-bill-panel{display:grid;gap:10px}
+#xlCityGuide .xl-bill-panel:empty{display:none}
+#xlCityGuide .xl-transit-book,#xlMetroAtlas .xl-transit-book{background:#fffdf7;padding:13px 15px;border-radius:14px;border:1px solid #dce4d4;line-height:1.45}
+#xlMetroAtlas .xl-transit-book{padding:0;border:0;margin:11px 0 0}
+#xlMetroAtlas .xl-ma-accounts{margin-top:10px;width:100%;color:#12604e;background:#f5f8ed}
+#xlCityGuide .xl-transit-book>strong,#xlMetroAtlas .xl-transit-book>strong{display:block;font-weight:700;font-size:16px;margin:0 0 6px}
+#xlCityGuide .xl-fare-item,#xlFareGate .xl-fare-item,#xlMetroAtlas .xl-fare-item{
+ display:grid;grid-template-columns:1fr auto;gap:1px 10px;font-size:14px;padding:6px 0;color:#16463e;
+ border-bottom:1px solid #e5e9dd;font-variant-numeric:tabular-nums}
+#xlCityGuide .xl-fare-item small{grid-column:1/-1;color:#577069;font-size:12px}
+#xlCityGuide .xl-book-net,#xlMetroAtlas .xl-book-net{font-weight:bold;color:#0d6153}
+#xlCityGuide .xl-transit-book p,#xlMetroAtlas .xl-transit-book p{margin:8px 0 0;color:#577069;line-height:1.45;font-size:13px}

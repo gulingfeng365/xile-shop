@@ -53,7 +53,7 @@ test('missing terms, a blocked person, changed contract and forged grade never a
   await f.step();assert.equal(f.offered('jobs'),undefined);assert.equal(f.offered('duty-list'),undefined);
   for(const missing of [null,{}, {...staff,revision:'other'},{...staff,contractId:''},
     {...staff,openings:['bad-role']},{...staff,openings:Array(1)},
-    ...[0,-1,101,1.1,Number.MAX_SAFE_INTEGER,NaN,Infinity,'12',false,undefined].map(cabin=>
+    ...[0,-1,501,1.1,Number.MAX_SAFE_INTEGER,NaN,Infinity,'12',false,undefined].map(cabin=>
       ({...staff,wages:{...staff.wages,cabin}})),
     ...[null,[],{other:12},Object.create({cabin:12})].map(wages=>({...staff,wages})),
     {...staff,employerName:'\nwrong'}]){
@@ -260,7 +260,7 @@ test('the explicit no-staff trial cannot generate a private attendance result or
   assert.equal(result.state.log.crew.cabin.duties,0);
 });
 test('rates, attendance duration and verified settlement are distinct',()=>{
-  assert.equal(wageText(null),'未核价');assert.equal(wageText(101),'未核价');
+  assert.equal(wageText(null),'未核价');assert.equal(wageText(501),'未核价');
   assert.equal(wageText(99),'99 联邦币 / 4 小时');
   assert.equal(workedText(0),'');assert.equal(workedText(1),'不足 1 秒');
   assert.equal(workedText(90000),'1分30秒');assert.equal(workedText(7202150),'2时0分2秒');

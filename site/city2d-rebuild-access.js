@@ -5,6 +5,7 @@ import {roadAt,addressOf} from './city2d-rebuild-place-roads.js';
 import {businessAt} from './city2d-rebuild-place-centres.js';
 import {airPin,nearestSites} from './city2d-rebuild-air-sites.js';
 import {sameRevision} from './city2d-map-contract.js';
+import {cardSummary,bookSummary} from './city2d-rebuild-pay.js';
 import {fareKinds,quoteRide,fareDescription,monthlyLimit,transferMs} from './city2d-rebuild-fares.js';
 
 const el=(tag,cls,text)=>{
@@ -153,7 +154,24 @@ export function createStreetAccess({session,context,navigate,actions=()=>[],onOp
   };
   list.onchange=calc;field.oninput=calc;calc();
   box.append(section('单程费用试算'),inputs,result,tip);
-  body.append(card,box,note('试算不扣款，不发卡，不占座。实际价格以正式购票时显示的金额为准。'));
+  const billing=el('div','xl-bill-panel');
+  body.append(card,billing,box,note('试算不扣款、不占座。购票以确认时显示的金额为准。'));
+  const expected=serial;
+  if(session.statement)void session.statement().then(q=>{
+   if(!q||expected!==serial||!panel.open)return;
+   billing.append(cardSummary(q,card),bookSummary(q));
+   if(q.pending&&q.claim){
+    const collect=tap('','领取待付班薪',async()=>{
+     collect.disabled=true;
+     let ok=false;
+     try{ok=await session.claimWage(q.claim)}catch{}
+     if(expected!==serial||!panel.open)return;
+     if(ok){show(2);say('该班工资已记入游戏存款。')}
+     else {say('未能入账，请核对账户后再试。');collect.disabled=false}
+    },'claim');
+    billing.prepend(collect);
+   }
+  }).catch(()=>{if(expected===serial)billing.append(note('本期交通卡暂时无法核对。'))});
  }
  async function civic(){
   const expected=serial;

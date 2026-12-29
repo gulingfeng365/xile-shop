@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import {transferAction,compileMetroLine} from '../../../../site/city2d-rebuild-metro.js';
 import {railYardGeometry} from '../../../../site/city2d-rebuild-yard.js';
 export async function playRail({page,click,act,shot,scene,reload,pin,trialDistrict,db}){
+ const commercial=process.argv.includes('--commerce');
  const {lines,yards}=trialDistrict.metro;
  const line=lines.find(l=>l.stations.length===20),origin=line.stations[0],stop=line.stations[2];
  const link=stop.transfers[0],target=lines.find(l=>l.id===link.lineId);
@@ -65,7 +66,18 @@ export async function playRail({page,click,act,shot,scene,reload,pin,trialDistri
   await act('wait');
   await page.waitForFunction(()=>document.querySelector('[data-map-action="board"]')?.disabled===false,
     null,{timeout:compileMetroLine(service).headwayMs+60000});
-  await act('board');const before=await stages('ride');
+  const label=await page.locator('[data-map-action="board"]').textContent();
+  await act('board');
+  if(commercial&&!label.includes('免付')){
+   const gate=page.locator('#xlFareGate'),approve=gate.locator('[data-fare-action="approve"]');
+   await approve.waitFor({timeout:7000});await shot(mark+'-fare');
+   assert((await approve.innerText()).match(/^支付 [1-5] 币 并上车$/));
+   assert(await gate.evaluate(r=>r.scrollWidth<=r.clientWidth+1));
+   const before=db.prepare('SELECT count(*) n FROM world63_transit_tickets_v1').get().n;
+   if(mark==='first')assert.equal(before,0);
+   await click(approve);
+  }
+  const before=await stages('ride');
   await shot(mark+'-train');await reload();await scene('metro');const current=await stages('ride');
   assert.equal(current[0],before[0]);assert.equal(current[1],service.id);
   assert.ok(Number(current[2])<=Number(before[2]));
@@ -92,6 +104,17 @@ export async function playRail({page,click,act,shot,scene,reload,pin,trialDistri
   await reload();await scene('street');
   assert.deepEqual(await page.locator('#game').evaluate(el=>[Number(el.dataset.x),Number(el.dataset.y)]),street);
   result.arrival=dest.name;
+  if(commercial){
+   const totals=db.prepare('SELECT COUNT(*) n,SUM(metres) m,SUM(paid) p FROM world63_transit_tickets_v1').get();
+   assert.equal(totals.n,2);assert.equal(totals.p,Math.min(5,Math.ceil(totals.m/10000)));
+   assert.equal(db.prepare("SELECT deposit FROM bank_accounts WHERE user_id='one'").get().deposit,300-totals.p);
+   await click(page.locator('#xlStreetSign'));
+   const q=page.locator('#xlCityGuide');
+   await click(q.locator('[data-place-action="tab-2"]'));
+   await q.locator('.xl-card progress').waitFor({timeout:10000});
+   assert.equal(await q.locator('.xl-card progress').getAttribute('value'),String(totals.p));
+   await shot('bills');result.fares=totals;
+  }
  }
  result.persisted=row();assert.equal(result.persisted.revision,pin.revision);return result;
 }

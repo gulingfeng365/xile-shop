@@ -153,7 +153,7 @@ export function journeyRevision(view,ownerGuard,onHold=code=>console.warn('natio
   // No mutation until the normal scene reader has verified ground, private
   // access, current clock, active transit and the action. A first GET also
   // pins the validated migration exactly once, even with no player input.
-  return {key:child,version,data,migrate:!!prior&&!current,async finish(ownerArgs,journey){
+  return {key:child,version,data,migrate:!!prior&&!current,async finish(ownerArgs,journey,post=null){
    expectRevision(view.pin,pin);
    const args=[...ownerArgs,key,parent.revision,pair.previousState,prior,child,pin.revision];
    if(current)args.push(current,pair.currentState);
@@ -167,7 +167,9 @@ export function journeyRevision(view,ownerGuard,onHold=code=>console.warn('natio
    check(json.length<=65536);
    args.push(json);
    if(!current)args.push(Number(moved));
-   const result=await db.prepare(current?sql.update:sql.insert).bind(...args).first();
+   const change=db.prepare(current?sql.update:sql.insert).bind(...args);
+   if(post)return post(change,child,version+1);
+   const result=await change.first();
    return result?.seq===version+1;
   }};
  };

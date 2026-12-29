@@ -24,7 +24,7 @@ const text=(s,length=160)=>typeof s==='string'&&s.trim()===s&&s.length>0&&s.leng
 const id=s=>text(s)&&/^[A-Za-z0-9._:/-]+$/.test(s);
 const employer=v=>whole(v)||id(v);
 const amount=v=>whole(v)&&v>0;
-const validRate=v=>amount(v)&&v<=100;
+const validRate=v=>amount(v)&&v<=500;
 const validRates=w=>w&&typeof w==='object'&&!Array.isArray(w)&&
   (Object.getPrototypeOf(w)===Object.prototype||Object.getPrototypeOf(w)===null)&&
   Object.keys(w).every(k=>airRoles.includes(k)&&(w[k]===null||validRate(w[k])));

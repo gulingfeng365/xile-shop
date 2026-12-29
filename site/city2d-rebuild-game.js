@@ -8,6 +8,7 @@ import {createRebuildWalkers} from './city2d-rebuild-walkers.js';
 import {contains} from './city2d-rebuild-block.js';
 import {createCrossingGuard,createDoorGuide,finderDoor,interchange,reachableGate,shoppingFrom,walkLabel} from './city2d-rebuild-guide.js';
 import {hallId,originalStation} from './city2d-rebuild-native.js';
+import {confirmPrice} from './city2d-rebuild-pay.js';
 import {openMetroAtlas} from './city2d-rebuild-metro-atlas.js';
 import {openLinePanel} from './city2d-rebuild-line-panel.js';
 import {streetFinder} from './city2d-rebuild-place-finder.js';
@@ -300,7 +301,20 @@ export async function prepareRebuildGame(binding) {
       }
       return;
     }
-    if(!await session.transition('ride',{id}))context.tell('车次或车门状态已更新，请查看站台提示。');
+    let approval;
+    const metro=session.metro();
+    if(id==='board'&&metro.metered()){
+      const q=metro.fare();
+      if(!q?.payable||!q.offer)return context.tell(q?.notice??'请重新核对车次与票价。');
+      context.hold();
+      approval=q.amount?await confirmPrice(context.viewport,q):q.offer;
+      if(!approval)return;
+      if(metro!==session.metro()||metro.fare()?.offer!==approval){
+        context.tell('该车次或价格已更改，请重新确认。');return;
+      }
+    }
+    if(!await session.transition('ride',{id,approval}))
+      context.tell(metro.lastError()==='fare-changed'?'票价、余票或存款有变动，请重新确认。':'车次或车门状态已更新，请查看站台提示。');
   }
   function controls(visit,pose){
     const n=visit.near(),out=[];

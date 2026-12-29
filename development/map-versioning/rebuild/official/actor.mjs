@@ -2,6 +2,7 @@
 // facts come from the original services. No ownership or session data is
 // copied into the journey table, sent to another user or returned as a key.
 import {legacyLinkColumns,legacyLinkOwner} from '../links/legacy.mjs';
+import {openCommerce} from '../mobility/account.mjs';
 import {travelOffers} from '../mobility/travel-offers.mjs';
 import {housingAccess} from '../../../society/home-market.mjs';
 import {world63VisualReturnScope} from '../../../society/world63-visual-return.mjs';
@@ -23,11 +24,14 @@ const active=`p.kind='people' AND p.entity_id=?1 AND w.singleton=1
  AND coalesce(json_extract(p.body,'$.deceased'),0)=0
  AND coalesce(json_extract(p.body,'$.incident.stage'),'')!='dead'`;
 const actorSQL=`SELECT e.request_id epochId,e.world_ms epochAt,p.revision,
+ EXISTS(SELECT 1 FROM sqlite_master WHERE type='table' AND name='world63_transit_operations_v1') AS commerce,
  json_extract(p.body,'$.cid') cid,coalesce(json_extract(p.body,'$.generation'),1) generation,
  json_extract(w.body,'$.tick') tick,json_extract(w.body,'$.now') worldMs,
  json_extract(p.body,'$.homeTitle') title,json_extract(p.body,'$.homeRevision') homeRevision,
  json_extract(p.body,'$.lease') lease,json_extract(p.body,'$.birthHome') birth,
  ${legacyLinkColumns},
+ (SELECT json_group_array(COALESCE(json_extract(j.value,'$.delayUntil'),0))
+   FROM json_each(w.body,'$.districts') j) AS tramDelayUntil,
  json_extract(p.body,'$.unit.branch') branch,
  CASE WHEN json_extract(p.body,'$.work') IS NOT NULL THEN
   coalesce(json_extract(p.body,'$.work.job'),json_extract(p.body,'$.role'),'duty') END work,
@@ -107,7 +111,7 @@ export function liveActor({view,original,readClock,activeRelease,redirects,onJou
   check(scope);
   const legacy=legacyLinkOwner(row);
   const rights={branch:row.branch,assigned:!!row.assigned,work:row.work==null?null:String(row.work),
-   vehicle:!!row.vehicle};
+   vehicle:!!row.vehicle,tramDelayUntil:JSON.parse(row.tramDelayUntil??'[]')};
   const transport=['air','link','metro'].includes(context.action)&&!rights.vehicle;
   const revised=transport?walking:normal;
   const branch=revised?await revised({db,key,subject,vehicle:row.vehicle}):null;
@@ -119,6 +123,8 @@ export function liveActor({view,original,readClock,activeRelease,redirects,onJou
   // The life key already binds the current subject. Do not duplicate
   // personal identifiers inside flight progress in the database.
   if(record?.air)record.air={...record.air,scope,subject};
+  const commerce=transport&&row.commerce?await openCommerce({db,key,user,subject,clock,record,
+   action:context.action,version,rights,ground:record?.ground?.pose}):null;
   const claim=residence(row);
   const visibleUnits=lot=>visible(claim,lot);
   const birth=parse(row.birth);
@@ -126,7 +132,8 @@ export function liveActor({view,original,readClock,activeRelease,redirects,onJou
   const ownerArgs=[user,row.revision,epochId,epochAt,cid,generation,claim?.expires??null,row.worldMs];
   const args=[...ownerArgs,key,pin.revision];
   return {verified:true,user,scope,pin,bundleDigest,releaseDigest,subject,version,record,clock,visibleUnits,...initial,
-   mobility:{tick:row.tick,rights,legacy,occupied:!!row.occupied,tickets:travelOffers()},
+   mobility:{tick:row.tick,rights,legacy,occupied:!!row.occupied,tickets:commerce?.tickets??travelOffers(),
+    commerce,airServices:commerce?.airServices},
    async destinationKey(term){
     const q=term.trim().toLowerCase();
     if(['我的家','回家','我的住宅'].includes(q)){
@@ -157,12 +164,14 @@ export function liveActor({view,original,readClock,activeRelease,redirects,onJou
      check(airScope===scope&&sameRecord(airSubject,subject));
      journey.air=flight;
     }
-    if(branch)return branch.finish(ownerArgs,journey);
+    const post=commerce?.attach(journey);
+    if(branch)return branch.finish(ownerArgs,journey,post);
     const json=JSON.stringify({...journey,scope:key});
     check(json.length<=65536);
     const prepare=sql=>db.prepare(transport?sql.replace(ownerGuard,atFoot):sql);
     const s=version===0?prepare(insert).bind(...args,json):
      prepare(update).bind(...args,json,version);
+    if(post)return post(s,key,version+1);
     const q=await s.first();
     return q?.seq===version+1;
    }

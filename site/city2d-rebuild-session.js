@@ -214,7 +214,7 @@ export async function openRebuildSession(binding) {
         return ok;
       }
       if(action==='ride'){
-        const ok=await metro.act(fields.id);
+        const ok=await metro.act(fields.id,fields.approval);
         if(ok)onChange('train');
         return ok;
       }
@@ -266,7 +266,7 @@ export async function openRebuildSession(binding) {
     }catch{
       // A lookup never requests a move. A failed write must not let a
       // pedestrian walk away until the committed pose is re-read.
-      if(fields&&!['inspect','plan','nearby'].includes(fields.id))transfers[mode]={...last,held:true};
+      if(fields&&!['inspect','plan','nearby','railPlan'].includes(fields.id))transfers[mode]={...last,held:true};
       return null;
     }finally{locked=false}
   }
@@ -292,6 +292,17 @@ export async function openRebuildSession(binding) {
   return Object.freeze({
     pin,map,world,scope,advance,ready,flush,mark,transition,search,destination,directions,bookmark,confirm,guide:()=>guide,
     travel,journey:kind=>transfers[kind],
+    async claimWage(receipt){
+      if(locked||fault||!await flush())return false;
+      const q=await exchange('metro',{id:'claim',receipt});
+      if(!q.ok)return false;
+      expectRevision(q.pin,pin);return true;
+    },
+    async statement(lineId=null){
+      const q=await exchange('metro',{id:'statement',lineId});
+      if(!q?.ok)return null;
+      expectRevision(q.pin,pin);return q.detail;
+    },
     listen(fn){onChange=fn},
     fault:()=>fault,locked:()=>locked||!!fault,saved:()=>saved,street:()=>[...street],
     floor:()=>floor,lot:()=>lot,metro:()=>metro,scene:()=>(landing||metro.pose())?'metro':floor?'floor':riding()??'street'

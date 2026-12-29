@@ -24,7 +24,7 @@ export function createMetroSession({pin,currentPin=()=>pin,lines,passages=[],rea
   const tubes=new Map(passages.map(p=>[p.id,compilePassage(p)]));
   if(tubes.size!==passages.length)throw Error('duplicate passage');
   let mirror=null,landing=null,anchor=null,seq=0,settled=false,error=null;
-  let linked=new Set(),confirmedStage=null;
+  let linked=new Set(),confirmedStage=null,fare=null,metered=false,card=null;
   let inflight=null,lastRead=-Infinity,lastExitRead=-Infinity,deadline=null,expired=false;
 
   function projected() {
@@ -111,6 +111,7 @@ export function createMetroSession({pin,currentPin=()=>pin,lines,passages=[],rea
     // geometry alone must never re-enable a rejected or blocked change.
     linked=new Set((reply.actions??[]).filter(q=>q.id?.startsWith('transfer:')&&!q.disabled).map(q=>q.id));
     confirmedStage=pose?.stage??null;
+    metered=reply.metered===true;fare=reply.fare?freeze(reply.fare):null;card=reply.card?freeze(reply.card):null;
     seq=reply.seq;settled=reply.settled===true;
     mirror=visit;landing=outside;
     expired=false;error=null;
@@ -122,7 +123,7 @@ export function createMetroSession({pin,currentPin=()=>pin,lines,passages=[],rea
       lastRead=now();
       const raw=request?await act({...request,seq}):await read();
       const ok=await accept(raw,!!request);
-      if (!ok&&request&&['out-of-date','action-unavailable','paused'].includes(error)) {
+      if (!ok&&request&&['out-of-date','action-unavailable','paused','fare-changed'].includes(error)) {
         const denied=error;
         await accept(await read(),false);
         error=denied;
@@ -168,16 +169,41 @@ export function createMetroSession({pin,currentPin=()=>pin,lines,passages=[],rea
     return planItinerary({pin:fixed,currentPin,metro,lines,from,to,ground,passages:[...tubes.values()],walkLimitM,walkMps,
       lineId,entryId,exitId,requireMetro});
   }
+  function currentFare(){
+    const p=pose();
+    if(!p||!metered||p.stage!=='platform'||!fare)return null;
+    if(!fare.payable)return fare;
+    if(fare.from!==p.stationId||fare.to!==p.toId||p.runId&&p.runId!==fare.runId)return null;
+    return fare;
+  }
   function actions() {
     return (mirror?.actions()??[]).filter(q=>!q.id.startsWith('transfer:')||linked.has(q.id))
-      .map(q=>({...q,disabled:q.disabled||!!inflight||expired}));
+      .map(q=>{
+        const out={...q,disabled:q.disabled||!!inflight||expired};
+        if(metered&&(q.id==='board'||q.id==='wait')){
+          const price=currentFare();
+          if(q.id==='board'&&(!price?.payable||!price.offer))out.disabled=true;
+          if(price?.payable)out.label+=' · '+(price.amount?price.amount+' 币':'免付');
+          else if(price?.notice)out.label=price.notice;
+          else if(q.id==='board')out.label='核对票价中';
+        }
+        return out;
+      });
   }
   return freeze({
-    sync,step,pose,actions,plan,
+    sync,step,pose,actions,plan,fare:currentFare,metered:()=>metered,card:()=>card,
     draw:(ctx,view)=>mirror?.draw(ctx,view),
     pending:()=>!!inflight,settled:()=>settled,lastError:()=>error,
     enter:async({lineId,stationId,exitId})=>!pose()&&send({id:'enter',lineId,stationId,exitId}),
-    act:async id=>actions().some(q=>q.id===id&&!q.disabled)&&send({id}),
+    act:async (id,approval)=>{
+      if(!actions().some(q=>q.id===id&&!q.disabled))return false;
+      if(metered&&id==='board'){
+        const q=currentFare();
+        if(!q?.payable||!q.offer||q.offer!==approval)return false;
+        return send({id,offer:q.offer});
+      }
+      return send({id});
+    },
     acknowledge:async()=>!!landing&&send({id:'ack'})
   });
 }

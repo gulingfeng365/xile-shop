@@ -7,6 +7,7 @@ import {gunzipSync} from 'node:zlib';
 import {resolve,join} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import assert from 'node:assert/strict';
+import {fakeLedger} from '../mobility/offline.mjs';
 import {database} from './isolated.mjs';
 import {world63VisualReturnScope} from '../../../society/world63-visual-return.mjs';
 const {chromium}=createRequire(import.meta.url)('playwright');
@@ -24,6 +25,9 @@ const trial=profile.headers.get('set-cookie')?.split(';')[0];
 assert(trial?.startsWith('trial_id='));
 const clean=[];
 const {db,d1,set}=database({after:f=>clean.push(f)});
+const commercial=process.argv.includes('--commerce');
+const billing=commercial?fakeLedger(db):d1;
+if(commercial)db.exec("INSERT INTO bank_accounts VALUES('one',300,0)");
 const directory=process.argv.includes('--directory');
 const combat=process.argv.includes('--combat');
 const mobility=process.argv.includes('--mobility');
@@ -76,7 +80,7 @@ const build=()=>attachNational(base,{bundle,bundleDigest:sha(file('handoff.json'
  names,prior:[],patched:Object.fromEntries(
  Object.entries(files).map(([k,v])=>['/'+k.slice(priorPrefix.length),v])),
  readRelease:()=>releaseDigest});
-const env={SOCIETY:'enabled',WORLD63_DUAL_PHASE:'cutover-v1',XILE_DB:d1,
+const env={SOCIETY:'enabled',WORLD63_DUAL_PHASE:'cutover-v1',XILE_DB:billing,
  WORLD_CLOCK:{fetch:async()=>Response.json(sample())},
  XL_MAP_296_ASSETS:{async fetch(req){
   const p=new URL(req.url).pathname.slice(api.length);

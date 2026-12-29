@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {fakeLedger} from '../mobility/offline.mjs';
 import {database} from './isolated.mjs';
 import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
@@ -42,7 +43,7 @@ run('all original absolute paths resolve to the same reviewed modules as the off
  assert(unpack('city2d.js').includes(prefix+'city2d-art.js'));
  assert(unpack('city2d-art.js').includes('block.rebuild.paint('));
 });
-async function setup(t){
+async function setup(t,{commercial=false}={}){
  const {db,d1,set}=database(t),bundle=JSON.parse(read('worker-r912/handoff.json'));
  const {pin}=bundle,releaseDigest=sha('isolated-test-release');
  const bundleDigest=sha(read('worker-r912/handoff.json'));
@@ -52,7 +53,7 @@ async function setup(t){
   .toString().replaceAll(bundle.browser.prefix,'/world63-assets/');
  const clock={motionMs:1000,worldMs:15000,rate:50,paused:false,protocol:'world63-dual-phase-v1',revision:1};
  let active=releaseDigest,bad=false;
- const env={SOCIETY:'enabled',WORLD63_DUAL_PHASE:'cutover-v1',XILE_DB:d1,
+ const env={SOCIETY:'enabled',WORLD63_DUAL_PHASE:'cutover-v1',XILE_DB:commercial?fakeLedger(db):d1,
   WORLD_CLOCK:{fetch:async()=>Response.json(clock)},
   XL_MAP_296_ASSETS:{async fetch(req){
    const path=new URL(req.url).pathname.slice(bundle.prefix.length);
@@ -84,6 +85,7 @@ async function setup(t){
   if(r.ok)return r.json();
  };
  set('one');set('two');set('unborn',null);
+ if(commercial)db.exec("INSERT INTO bank_accounts VALUES('one',300,0),('two',300,0)");
  const appReset=()=>app=attachNational(old,opts);
  return {pin,db,set,appReset,clock,app,send,call,bundle,stop:()=>active=null,damage:()=>bad=true};
 }
@@ -296,4 +298,180 @@ run('real K102 gate, confirmed free trial, wrong offers, cold resumption and arr
  assert.equal(end.link.pose,null);assert.deepEqual(end.pose.point,before.plan.toPoint);
  assert.equal(end.pose.seq,start.pose.seq+1);
  assert.equal(db.prepare('SELECT COUNT(*) n FROM society_receipts WHERE delta!=0').get().n,0);
+});
+
+run('paid metro checks the exact offer, commits once in the child branch and survives reload',async t=>{
+ const {db,call,clock,appReset}=await setup(t,{commercial:true});
+ const district='YD-XL-XLC-YX';
+ const {metro}=JSON.parse(read('worker-r912/map/districts/'+district+'.json'));
+ const line=metro.lines.find(l=>l.stations.length===20);
+ const [from]=line.stations,to=line.stations.at(-1);
+ const balance=()=>db.prepare("SELECT deposit FROM bank_accounts WHERE user_id='one'").get().deposit;
+ await call('pose');placeTestActor(db,from.point,district);
+ const entry=await call('metro',{id:'enter',lineId:line.id,stationId:from.id,exitId:from.id,seq:0});
+ assert(entry.ok&&entry.metered,entry.reason);
+ progress(clock,entry.saved.proof.readyMs+10);
+ const platform=await call('metro');
+ assert.equal(platform.pose.stage,'platform');
+ assert(platform.fare?.payable,JSON.stringify(platform.fare));
+ const choose=await call('metro',{id:'choose:'+to.id,seq:platform.seq});
+ assert.equal(choose.fare.amount,2);
+ const waiting=await call('metro',{id:'wait',seq:choose.seq});
+ assert(waiting.ok&&waiting.fare.offer);
+ progress(clock,Math.max(clock.motionMs,waiting.pose.openMs+20));
+ const bad=await call('metro',{id:'board',seq:waiting.seq});
+ assert.equal(bad.reason,'fare-changed');
+ const board={id:'board',seq:waiting.seq,offer:waiting.fare.offer};
+ assert.equal((await call('metro',{...board,offer:'0'.repeat(64)})).reason,'fare-changed');
+ assert.equal((await call('metro',{...board,amount:1})).reason,'fare-changed');
+ assert.equal(balance(),300);
+ const result=await call('metro',board);
+ assert(result.ok,result.reason);
+ assert.equal(result.pose.stage,'ride');
+ assert.equal(balance(),298);
+ assert.equal((await call('metro',board)).ok,false);
+ appReset();
+ const ride=await call('metro');
+ assert.equal(ride.pose.runId,waiting.pose.runId);
+ assert.equal(ride.card.spent,2);
+ assert.equal(balance(),298);
+ const ticket=db.prepare('SELECT * FROM world63_transit_tickets_v1').all();
+ assert.equal(ticket.length,1);assert.equal(ticket[0].destination,to.id);assert.equal(ticket[0].paid,2);
+ assert.equal(db.prepare('SELECT firm FROM world63_transit_operations_v1').get().firm,8);
+ const check=await call('metro',{id:'statement',lineId:line.id});
+ assert(check.ok);assert.equal(check.detail.rows[0].fares,2);
+ assert.equal(check.detail.rows[0].passengerLegs,1);
+ assert.equal(check.detail.tickets,undefined);
+ const account=await call('metro',{id:'statement',lineId:null});
+ assert.equal(account.detail.tickets[0].paid,2);
+ const other=await call('metro',{id:'statement',lineId:null},{user:'two'});
+ assert.equal(other.detail.tickets.length,0);
+ assert.equal(balance(),298);
+});
+
+run('HSR uses the carrier on the verified journey with an explicit price; boarding never debits twice',async t=>{
+ const {db,call,clock,appReset}=await setup(t,{commercial:true});
+ const {railOptions}=await import('../../../../site/city2d-rebuild-link-rail.js');
+ const start=await call('pose'),headers={'X-Map-Actor':start.scope};
+ const request=body=>call('link',body,{headers});
+ const get=await request({id:'nearby',seq:0});
+ const station=get.railway.find(s=>railOptions(s.siteId).some(a=>a.service.startsWith('G')));
+ const {siteId,to,service}=railOptions(station.siteId).find(a=>a.service.startsWith('G'));
+ const district=(await call('search',{term:siteId.slice(8)})).rows[0].district;
+ placeTestActor(db,station.point,district);
+ const before=await request({id:'plan',seq:0,siteId,to,service});
+ const q=before.plan.fare;
+ assert(q.amount>=5&&q.payable,JSON.stringify(q));
+ const begun=await request({id:'wait',seq:0,siteId,to,service});
+ const {readyMs,run}=begun.pose;progress(clock,Math.max(run.openMs,readyMs));
+ const menu=await request(),board=menu.actions.find(a=>a.id==='board');
+ assert.equal(board.disabled,false);
+ const ticket={id:'board',seq:menu.seq,runId:board.runId,offer:board.offer};
+ const invalid=await request({...ticket,offer:'0'.repeat(64)});assert(!invalid.ok);
+ const seat=await request(ticket);assert(seat.ok,seat.reason);assert.equal(seat.receipt.amount,q.amount);
+ appReset();
+ assert.equal((await request(ticket)).reason,'stale-visit');
+ assert.equal(db.prepare("SELECT deposit FROM bank_accounts WHERE user_id='one'").get().deposit,300-q.amount);
+ assert.equal(db.prepare('SELECT count(*) n FROM world63_transit_tickets_v1').get().n,1);
+ assert.equal(db.prepare('SELECT count(*) n FROM world63_transit_cards_v1').get().n,0);
+});
+
+async function paidTerminal(t){
+ const {call,clock,db,appReset}=await setup(t,{commercial:true});
+ const {airports}=await import('../../../../site/city2d-rebuild-air-airport.js');
+ const airport=airports[0],p=await call('pose'),headers={'X-Map-Actor':p.scope};
+ placeTestActor(db,airport.point,airport.district);
+ let state=await call('air',null,{headers});
+ async function send(body=null){
+  const reply=await call('air',body,{headers});
+  assert(reply.ok,(body?.id??'query')+' '+reply.reason);
+  state=reply;
+  return state;
+ }
+ function command(id,match=()=>true){
+  const candidate=state.actions.find(a=>a.id===id&&!a.disabled&&match(a.fields));
+  assert(candidate,id+' unavailable: '+JSON.stringify(state.actions.map(a=>a.id)));
+  return {id,seq:state.seq,...candidate.fields};
+ }
+ const step=(id,match)=>send(command(id,match));
+ const at=time=>{progress(clock,Math.max(time,clock.motionMs));return send()};
+ const ready=()=>state.pose?.remainingMs?at(clock.motionMs+state.pose.remainingMs):state;
+ await step('enter-airport');await ready();
+ assert.equal(state.pose.stage,'desk');
+ async function apron(role=null){
+  if(role)await step('duty-list',v=>v.role===role);else await step('flight-list');
+  const expected=state.departures[0].run;
+  await step('select-flight',v=>v.runId===expected.runId);
+  const {transfer,run}=state.connection;
+  await step('to-apron');
+  await at(Math.max(transfer.endMs,run.boardOpenMs));
+  assert.equal(state.pose.phase,'gate-open');
+  return run;
+ }
+ async function arrive(plan){
+  await at(plan.returning.endMs+15000);
+  assert.equal(state.pose.stage,'outside');
+  await step('ack');
+  assert(state.settled);
+ }
+ return {db,appReset,at,ready,step,command,send,apron,arrive,call,get q(){return state},
+  balance:()=>db.prepare("SELECT deposit FROM bank_accounts WHERE user_id='one'").get().deposit};
+}
+run('air ticket, seat, flight and income survive a cold scene without moving the old clock',async t=>{
+ const f=await paidTerminal(t);
+ const {airJourney}=await import('../../../../site/city2d-rebuild-air-journey.js');
+ const run=await f.apron();
+ const ticket=f.command('admit');
+ const seat=await f.send(ticket);
+ const row=f.db.prepare('SELECT * FROM world63_transit_tickets_v1').get();
+ assert.equal(row.seat,1);assert.equal(row.run,run.runId);
+ assert.equal(f.balance(),300-row.paid);assert(row.paid>40);
+ const plan=airJourney(seat.itinerary);
+ f.appReset();await f.send();assert.equal(f.q.itinerary.seat,1);
+ await f.arrive(plan);
+ assert.equal(f.balance(),300-row.paid);
+});
+for(const held of [false,true])run('air job applies, signs in, flies required tasks and posts one wage '+(held?'after an account hold':'to the original account'),async t=>{
+ const f=await paidTerminal(t);
+ const {airJourney}=await import('../../../../site/city2d-rebuild-air-journey.js');
+ const {dutyTasks}=await import('../air/mission.mjs');
+ await f.step('train-cabin');await f.ready();await f.step('jet-brief');await f.ready();
+ const row=Math.ceil(f.q.lesson.attention/2);
+ for(const id of ['jet-row-'+row,'jet-verify','jet-arm','jet-secure','jet-respond','jet-stash',
+  'jet-ready','jet-disarm','finish-training']){
+  await f.ready();await f.step(id);
+ }
+ await f.step('jobs');await f.step('apply-cabin');await f.step('accept-job');
+ const run=await f.apron('cabin');
+ const duty=await f.step('sign-duty');
+ const plan=airJourney(duty.itinerary);
+ const rolePay=f.db.prepare('SELECT wage,held FROM world63_transit_crews_v1 WHERE run=?').get(run.runId);
+ assert.equal(rolePay.wage,211); // 银杏区 714625 分 × 1.3 / 44 班
+ assert.equal(f.balance(),300);
+ f.appReset();
+ for(const q of dutyTasks(plan.carriage)){await f.at(q.openMs+1);await f.step(q.answer)}
+ const lastAction=dutyTasks(plan.carriage).at(-1).openMs+1;
+ const interval=(lastAction-duty.itinerary.at)*50;
+ const due=Math.floor(rolePay.wage*interval/14400000);assert(due>0&&due<=rolePay.held);
+ if(held)f.db.exec("UPDATE bank_accounts SET frozen=1 WHERE user_id='one'");
+ await f.arrive(plan);
+ if(held){
+  assert.equal(f.balance(),300);
+  const q=await f.call('metro',{id:'statement',lineId:null});
+  assert.equal(q.detail.pending,due);
+  const claim={id:'claim',receipt:q.detail.claim};
+  assert.equal((await f.call('metro',claim)).ok,false);
+  f.db.exec("UPDATE bank_accounts SET frozen=0 WHERE user_id='one'");
+  assert.equal((await f.call('metro',claim,{user:'two'})).ok,false);
+  assert.equal((await f.call('metro',claim)).ok,true);
+  assert.equal((await f.call('metro',claim)).ok,false);
+ }
+ assert.equal(f.balance(),300+due);
+ const payout=f.db.prepare('SELECT worked_ms,carry,earned FROM world63_transit_crews_v1 WHERE run=?').get(run.runId);
+ assert.deepEqual(Object.values(payout),[interval,rolePay.wage*interval%14400000,due]);
+ assert.equal(f.db.prepare('SELECT paid FROM world63_transit_crews_v1 WHERE run=?').get(run.runId).paid!=null,true);
+ f.appReset();await f.send();assert.equal(f.q.staff.last.status,'paid');
+ assert.equal(f.q.staff.last.amount,due);
+ assert.equal(f.balance(),300+due);assert.equal(f.db.prepare('SELECT SUM(wages) n FROM world63_transit_operations_v1').get().n,due);
+ assert.equal(f.db.prepare('SELECT SUM(reserve) n FROM world63_transit_operations_v1').get().n,0);
 });

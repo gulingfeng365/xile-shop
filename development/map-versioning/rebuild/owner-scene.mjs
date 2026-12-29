@@ -14,6 +14,8 @@ import {createMetroHost} from './metro-host.mjs';
 import {createPoseHost} from './pose-host.mjs';
 import {describePlace,searchPlaces} from '../../../site/city2d-rebuild-place-directory.js';
 
+import {startMeter,metroOffer,confirmMetro} from './mobility/metro-ticket.mjs';
+
 const freeze=Object.freeze;
 const format='xl-owner-scene-v1';
 const sha=value=>typeof value==='string'&&/^[a-f0-9]{64}$/.test(value);
@@ -174,6 +176,8 @@ export function createOwnerScene({view,original=null,openActor,index,read}={}) {
     let changed=first||ground.seq!==prior.ground.pose.seq;
     let air=prior?.air??null,link=prior?.link??null;
     const services=owner.mobility;
+    const commerce=services?.commerce;
+    let meter=prior?.metroMeter??null;
     const legacy=ground.scene==='street'&&!!services?.legacy?.active;
     const heldAir=!!air?.trip,heldLink=!!link?.trip,heldMetro=!!metro.read(actor).pose;
     const away=heldAir||heldLink||legacy;
@@ -191,6 +195,7 @@ export function createOwnerScene({view,original=null,openActor,index,read}={}) {
       if(context.ownerScope!==scope)return reply(409);
       const step=await travel(action,body);
       result=step.reply;
+      if(body)commerce?.checkIn(step);
       if(step.ok&&body&&step.changed!==false){
         if(step.land){
           check(step.reply.settled&&!step.state?.trip&&!heldMetro);
@@ -228,6 +233,19 @@ export function createOwnerScene({view,original=null,openActor,index,read}={}) {
         }
       }
       changed||=!!body&&move.ok;
+    }else if(action==='metro'&&body?.id==='claim'){
+      if(!commerce||heldMetro||away||ground.scene!=='street'||Object.keys(body).length!==2||
+          !await commerce.claim(body.receipt))return reply(200,{ok:false});
+      result={ok:true,pin};
+      changed=true;
+    }else if(action==='metro'&&body?.id==='statement'){
+      if(!commerce||Object.keys(body).length!==2||!Object.hasOwn(body,'lineId'))return reply(200,{ok:false});
+      const line=body.lineId;
+      const where=line===null?ground.district:typeof line==='string'&&line.length<=256&&view.lineDistrict(line);
+      if(!where||line!==null&&!(await view.district(where,pin)).metro?.lines.some(l=>l.id===line))
+        return reply(200,{ok:false});
+      const detail=await commerce.statement(view.hierarchy(where).city,line);
+      result={ok:true,pin,detail};
     }else if(action==='metro'){
       if(body&&(away||!heldMetro&&(services?.rights?.vehicle||services?.occupied)))
         return reply(200,{ok:false,reason:'journey-active'});
@@ -242,7 +260,23 @@ export function createOwnerScene({view,original=null,openActor,index,read}={}) {
         ground=pose.land(scope,outside.point,outside);
         check(ground);
       }
-      result=body?metro.act(actor,body,ground.scene==='street'?ground.point:null):metro.read(actor);
+      // Only entries initiated after activation carry a meter. A saved
+      // train/transfer in progress before the cutover finishes at no cost.
+      const served=district&&{...district,city:view.hierarchy(district.district)?.city};
+      let purchase=null,intent=body;
+      if(body?.id==='board'&&meter){
+        purchase=await confirmMetro(commerce,served,metro.read(actor),scope,meter,body);
+        if(!purchase)return reply(200,{ok:false,reason:'fare-changed'});
+        intent={id:'board',seq:body.seq};
+      }
+      result=intent?metro.act(actor,intent,ground.scene==='street'?ground.point:null):metro.read(actor);
+      if(result.ok){
+        if(body?.id==='enter'&&commerce&&result.saved?.stage!=='passage')meter=startMeter();
+        if(purchase)meter=purchase();
+        if(body?.id==='ack')meter=null;
+        if(commerce)result={...result,metered:!!meter,card:commerce.cardSnapshot(),
+          fare:await metroOffer(commerce,served,result,scope,meter)};
+      }
       if(body?.id==='ack')check(result.ok&&result.settled);
       changed||=!!body&&result.ok;
     }else if(action==='guide'){
@@ -262,7 +296,7 @@ export function createOwnerScene({view,original=null,openActor,index,read}={}) {
 
     const record=changed?{format,pin,scope,subject:actor,guide,
       ground:pose.checkpoint(scope),transit:metro.checkpoint(actor),
-      ...(air?{air}:{}),...(link?{link}:{})}:null;
+      ...(air?{air}:{}),...(link?{link}:{}),...(meter?{metroMeter:meter}:{})}:null;
     if(changed)check(record.ground&&record.ground.pose.seq===ground.seq);
     expectRevision(view.pin,pin);
     const accepted=await owner.finish({context,scope,subject:actor,version,tick,record,arrival});
