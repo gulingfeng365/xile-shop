@@ -15,7 +15,7 @@
   "originalGitBlob": "c25d1260bf85c6c397ab898337b1695d3454f1e9",
   "actualAndGitEqualAfterImportCacheTagNormalization": true,
   "originalPackedKeyUnique": true,
-  "needsFinalCurrentPackStrictInverse": true,
+  "needsFinalCurrentPackStrictInverse": false,
   "geometrySigned66ExcludesAsset": true,
   "nativeNode24": {
     "exactOriginalAndCandidatePublicSourceHashesVerified": true,
@@ -81,5 +81,18 @@
   "geometryChanges": 0,
   "clockChanges": 0,
   "formalWrites": 0,
-  "productionDeploy": false
+  "productionDeploy": false,
+  "r878ExactPack": {
+    "active": "4c4cd858-5419-402d-80d5-f7a1dc131e31",
+    "module": "worker.js",
+    "mainBefore": "472498cdc79c5d7aca6706ba146a78995726ff9eaa80b6a9f3d5e2c2631df3bb",
+    "mainAfter": "f58934dfae11f727c853c8605c2fa7f23e814b4dd284acb71db4a907a9dc9bd6",
+    "modules": 58,
+    "otherModulesUnmodified": 57,
+    "strictFullMultipartInverse": true,
+    "strictMainInverse": true,
+    "resourceMarkerCount": 1,
+    "bodyBeforeLength": 5741730,
+    "bodyAfterLength": 5742558
+  }
 }
