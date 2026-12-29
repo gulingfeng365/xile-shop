@@ -15,7 +15,8 @@ import {retirementInventory} from './journey-inventory.mjs';
 import {streetRevision} from './journey-footing.mjs';
 import {streetGround} from '../../../../site/city2d-rebuild-ground.js';
 import {streetX,streetY,verge,contains} from '../../../../site/city2d-rebuild-block.js';
-import {bridgeRails} from '../../../../site/city2d-rebuild-links.js';
+import {bridgeRails,channelHalf,crossesWater} from '../../../../site/city2d-rebuild-links.js';
+import {clip} from '../../../../site/city2d-rebuild-physics.js';
 
 const sha=s=>createHash('sha256').update(s).digest('hex');
 const home=fileURLToPath(new URL('../candidate',import.meta.url));
@@ -531,12 +532,31 @@ if(process.env.JOURNEY_CHILD||process.env.JOURNEY_CHILD_PIN)
   const original=nativeProjection(pinned).streets(expand(region(simulate(0)),0,()=>{}));
   const project=streetRevision(child,review,original);
   const ids=new Set(review.addedPassages),bridges=new Set(review.addedBridges.map(row=>row.join('/')));
-  const summary={gates:0,recovered:0,occupiedBefore:0,held:0,rails:0,railRecovered:0,railHeld:0};
+  const retired=new Set(review.retired);
+  const summary={retiredStations:0,retainedLines:0,entrances:0,gates:0,recovered:0,occupiedBefore:0,
+    rails:0,railRecovered:0,railWet:0,railBlocked:0};
   for(const row of child.manifest.districts){
    const district=row.id;
    if(row.digest===pinned.ref(district).digest)continue;
    const area=await child.district(district),previous=await pinned.district(district);
    const before=streetGround(previous,original),now=streetGround(area,original);
+   // A station may have multiple public doors. Every old settled landing
+   // keeps its exact coordinate, including those on a retired branch.
+   const lines=new Map(area.metro?.lines.map(l=>[l.id,l]));
+   for(const track of previous.metro?.lines??[]){
+    if(retired.delete(track.id)){
+     assert(!lines.has(track.id));
+     summary.retiredStations+=track.stations.length;
+    }else{
+     assert.deepEqual(lines.get(track.id),track);
+     summary.retainedLines++;
+    }
+    for(const station of track.stations)for(const gate of [station,...(station.exits??[])]){
+     assert(before.clear(gate.point,gate.point,8),gate.id);
+     assert(now.clear(gate.point,gate.point,8),gate.id);
+     summary.entrances++;
+    }
+   }
    for(const p of area.passages)if(ids.delete(p.id)){
     assert(!previous.passages.some(old=>old.id===p.id));
     for(const gate of p.ends){
@@ -544,8 +564,7 @@ if(process.env.JOURNEY_CHILD||process.env.JOURNEY_CHILD_PIN)
      assert.deepEqual(await project({district,point:gate.point}),gate.point);
      assert(!now.clear(gate.shaft,gate.shaft,8));
      if(!before.clear(gate.shaft,gate.shaft,8)){summary.occupiedBefore++;continue}
-     let next;
-     try{next=await project({district,point:gate.shaft})}catch{summary.held++;continue}
+     const next=await project({district,point:gate.shaft});
      assert(before.clear(gate.shaft,next,8));
      assert(now.clear(next,gate.point,8));
      assert(area.at(...next).walks.some(r=>contains(r,...next,8)));
@@ -555,12 +574,24 @@ if(process.env.JOURNEY_CHILD||process.env.JOURNEY_CHILD_PIN)
    }
    for(const {edge} of area.footways?.bridges??[])if(bridges.delete([district,...edge].join('/'))){
     assert(!previous.footways?.bridges?.some(b=>b.edge.join('/')===edge.join('/')));
-    for(const [x,y,w,h] of bridgeRails(edge))for(const part of [.2,.5,.8]){
+    for(const [side,[x,y,w,h]] of bridgeRails(edge).entries())for(const part of [.2,.5,.8]){
      summary.rails++;
      const point=[x+w*(edge[2] ? .5 : part),y+h*(edge[2]?part:.5)];
-     let next;
-     try{next=await project({district,point})}catch{summary.railHeld++;continue}
      assert(!now.clear(point,point,8));
+     // The centre of a six-unit rail is three units from the nearest
+     // edge. Compare the minimum safe separation against the actual parent.
+     const target=[...point];
+     target[1-edge[2]]+=(side?-1:1)*(3+8+1/1024);
+     const [a,b]=point,[c,d]=target;
+     const path=[Math.min(a,c),Math.min(b,d),Math.abs(c-a),Math.abs(d-b)];
+     const wet=crossesWater(point,target)||area.footways.bridges.some(r=>clip(path,...r.channel,channelHalf+8));
+     if(wet||!before.clear(point,target,8)||!now.clear(target,target,8)){
+      await assert.rejects(project({district,point}),/ground change not proven/);
+      if(wet)summary.railWet++;else summary.railBlocked++;
+      continue;
+     }
+     const next=await project({district,point});
+     assert.deepEqual(next,target);
      assert(before.clear(point,next,8));
      assert(now.clear(next,next,8));
      assert.equal(point[edge[2]],next[edge[2]]);
@@ -570,5 +601,7 @@ if(process.env.JOURNEY_CHILD||process.env.JOURNEY_CHILD_PIN)
   }
   assert.equal(ids.size,0);
   assert.equal(bridges.size,0);
+  assert.equal(retired.size,0);
+  assert.equal(summary.retiredStations,review.retired.length*2);
   t.diagnostic(JSON.stringify(summary));
  });
