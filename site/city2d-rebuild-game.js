@@ -560,6 +560,8 @@ export async function prepareRebuildGame(binding) {
   }
   return Object.freeze({managed:binding.mode==='managed-memory',session,world,population,bind,frame,active,inside,interact,walkers,hit,canvasClick,
     drawAirShaft,crossing:createCrossingGuard(),
+    // Original street board requests are just an intent, never a legacy seat.
+    publicTransport:(intent,complete)=>link?link.openNative(intent,complete):Promise.resolve(false),
     measuredKey,search:async term=>{
       const rows=(await session.search(/^hall\/metro-\d+$/.test(term)?term.slice(5):term)).map(finderDoor);
       const roads=inside()||!context?[]:streetFinder(world,term,context.point(),context.point);

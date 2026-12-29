@@ -24,7 +24,7 @@ export function createLinkGame(options){
   let transfers=[],railTarget=null,connection=null,railIndex=0;
   const resetRail=()=>{railTarget=connection=null;railIndex=0};
   const destinations=()=>survey.railway.filter(s=>s.siteId!==station.siteId);
-  let hint=null,nextStation=null,settledSeq=-1,retryAfter=0,failures=0;
+  let hint=null,nextStation=null,settledSeq=-1,retryAfter=0,failures=0,nativeArrival=null;
   const projected=at=>journey?.nowMs+Math.floor(Math.min(clockHold,Math.max(0,at-anchor)));
   const usable=()=>!hidden&&!held&&!journey?.paused&&!session.locked();
   const validOffer=()=>{
@@ -38,7 +38,7 @@ export function createLinkGame(options){
   }
   function closeView(){
     if(!page)return;
-    page=null;menuKey='';transfers=[];resetRail();hint=station=option=plan=path=nearMetro=choice=null;
+    page=null;nativeArrival=null;menuKey='';transfers=[];resetRail();hint=station=option=plan=path=nearMetro=choice=null;
     note('');controls.replaceChildren();controls.hidden=true;
     delete canvas.dataset.linkStage;
     if(canvas.dataset.mapScene==='link')delete canvas.dataset.mapScene;
@@ -62,11 +62,18 @@ export function createLinkGame(options){
       journey=pose=null;held=false;stamp='';closeView();
       context.tell('原行程已由其他页面处理，街面位置保持不变。');
     }else if(r.settled||journey&&r.seq>journey.seq){
-      const name=journey?.model.leg.to,back=pose?.cancelled;
+      const leg=journey?.model.leg,name=leg?.to,back=pose?.cancelled,arrival=nativeArrival;
       settledSeq=r.seq;journey=pose=armed=null;held=false;stamp='';acknowledging=false;
       closeView();
       const onward=r.nextRail?'打开公共交通，重新核对至'+r.nextRail.to+'的车次和票价。':'可打开公共交通继续换乘。';
       context.tell(back?'已返回候车前的位置。':(name?'已到'+name+'。':'已出站。')+onward);
+      // Same in-tab intent only. Never reconstruct a continuation from an old
+      // local bus record. The session has already verified the committed foot.
+      if(r.settled&&!back&&arrival&&leg?.mode===arrival.intent.mode&&leg.from===arrival.intent.from&&
+         leg.to===arrival.intent.to&&(arrival.intent.service==null||leg.service===arrival.intent.service)){
+        const p=session.street();if(Array.isArray(p)&&p.length===2&&p.every(Number.isFinite))
+          try{arrival.complete?.({mode:leg.mode,service:leg.service,from:leg.from,to:leg.to,point:p,seq:r.seq})}catch{/* settlement already committed */}
+      }
     }
   }
   function received(){
@@ -207,6 +214,34 @@ export function createLinkGame(options){
         else await planTrip();
       }
     }
+    return true;
+  }
+  // A native street vehicle is only an intent. Opening the current official
+  // owner never reserves a seat, charges, creates a trip or adopts the raw
+  // bus/tram position. Only its measured stop, live option and wait/board
+  // flow may move the actor. Ambiguous/missing services stay in the chooser.
+  async function openNative(intent,complete){
+    if(!intent||!['bus','tram'].includes(intent.mode)||typeof intent.from!=='string'||
+       typeof intent.to!=='string'||intent.to===intent.from||
+       intent.mode==='bus'&&typeof intent.service!=='string'||
+       intent.mode==='tram'&&typeof intent.siteId!=='string')return false;
+    nextStation=null;nativeArrival=null;
+    if(!await open())return false;
+    if(journey||held||!survey||page!=='list')return true;
+    const rows=survey.stations.filter(s=>s.kind===intent.mode&&s.name===intent.from);
+    const pair=intent.mode==='bus'?oldStopPair(survey.stations,intent):null;
+    const possible=intent.mode==='tram'?rows.filter(s=>s.siteId===intent.siteId):
+      pair?[pair.from]:rows;
+    if(possible.length!==1){note('原站点暂时无法唯一核对，请从当前正式站点中选择。');return true}
+    choice=possible[0];await inspect();
+    if(!station||station.siteId!==choice?.siteId||page!=='station')return true;
+    const matches=station.options.filter(o=>o.mode===intent.mode&&o.from===intent.from&&o.to===intent.to&&
+      (intent.service==null||o.service===intent.service));
+    if(matches.length!==1||pair&&!sameOldStops(pair,station)){
+      list();note('该车次尚未关联正式线路，请从当前车次中重新选择。');return true
+    }
+    option=matches[0];await planTrip();
+    if(page==='plan'&&plan?.canStart&&typeof complete==='function')nativeArrival={intent:{...intent},complete};
     return true;
   }
   async function oldWalk(){
@@ -517,5 +552,5 @@ export function createLinkGame(options){
     closeView();
   }
   received();
-  return Object.freeze({open,draw,step,close,active,dispose});
+  return Object.freeze({open,openNative,draw,step,close,active,dispose});
 }

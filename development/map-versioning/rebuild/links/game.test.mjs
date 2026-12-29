@@ -39,7 +39,7 @@ function client(l,{price=(l===bus?0:1),stall=false,legacy=false,previous,at}={})
   let time=run.openMs-2500-l.origin.access.durationMs,record=null,latest=null,paused=false;
   const point=at?.point??l.origin.street,tramDelayUntil=[];
   const ground={pin,point,seq:52,motionMs:time,district:view.districtAt(...point),scene:'street'};
-  const session={pin,scene:()=>'street',street:()=>point,locked:()=>false};
+  const session={pin,scene:()=>'street',street:()=>landed.at(-1)??point,locked:()=>false};
   const doc=new Page(),controls=doc.createElement(),readout=doc.createElement(),canvas=doc.createElement();
   controls.offsetHeight=95;
   const notices=[],requests=[],grants=[],landed=[],pending=new Set(),walks=[];
@@ -346,4 +346,35 @@ test('the interchange chooser walks to the selected reachable line from a signed
   assert.deepEqual(route.points.at(-1),target.entry.point);
   assert.ok(route.points.every((p,i)=>!i||ground.clear(route.points[i-1],p)));
   assert.notDeepEqual(route.points.at(-1),point);
+});
+
+test('native board gesture uses current formal stop and option, never creates a local ride or charge',async()=>{
+ for(const leg of [bus,tram]){
+   const c=client(leg);
+   const intent={mode:leg.mode,from:leg.from,to:leg.to,siteId:leg.siteId,service:leg.service};
+   assert.equal(await c.game.openNative({...intent,to:'unavailable stop'}),true);
+   assert.equal(c.canvas.dataset.linkStage,'list');
+   assert.equal(c.state(),null);assert.equal(c.grants.length,0);
+   assert.equal(c.game.close(),true);
+   const arrivals=[];
+   assert.equal(await c.game.openNative(intent,a=>arrivals.push(a)),true);
+   assert.equal(c.canvas.dataset.linkStage,'plan');
+   assert.equal(c.state(),null);assert.equal(c.grants.length,0);
+   assert.equal(c.requests.some(r=>r?.id==='board'||r?.id==='wait'),false);
+   await c.click('wait');
+   await c.step(c.run.openMs-2500);
+   await c.click('board');
+   await c.step(c.run.openMs+1);
+   assert.equal(c.grants.length,1,'one real formal owner authorization');
+   assert.ok(c.state()?.trip);
+   assert.equal(c.requests.filter(r=>r?.id==='board').length,1);
+   // Browser reload restores theformal ticket but never resurrects an old local continuation.
+   // In-tab continuation is tested through the same committed egress below.
+   await c.step(c.run.alightMs);await c.click('alight');
+   await c.step(c.run.clearMs);await c.click('exit');
+   await c.step(c.reply().pose.stageEndsMs+5);
+   assert.deepEqual(c.landed,[leg.destination.street]);
+   assert.equal(c.grants.length,1);assert.equal(c.requests.filter(r=>r?.id==='ack').length,1);
+   assert.equal(c.game.active(),false);assert.equal(arrivals.length,1);assert.deepEqual(arrivals[0].point,leg.destination.street);c.game.dispose();
+ }
 });
