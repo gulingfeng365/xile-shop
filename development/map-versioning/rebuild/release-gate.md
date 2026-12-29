@@ -18,8 +18,10 @@ export CITY_NATIONAL=1
 BASE=development/map-versioning/rebuild
 node "$BASE/worker-bundle.mjs" prepare "$SOURCE" "$PIN" "$OUT"
 node "$BASE/worker-bundle.mjs" verify "$OUT" "$PIN" "$DIGEST"
-node "$BASE/release-gate.mjs" "$OUT" "$PIN" "$DIGEST" "$GEOMETRY" "$COMPAT"
+node "$BASE/release-gate.mjs" "$OUT" "$PIN" "$DIGEST" "$GEOMETRY" "$COMPAT" "$REGIONAL_BASE"
 ```
+
+涉及城乡线路的版本须提供区域线路量测时冻结的完整 `REGIONAL_BASE` 目录。其独立 pin 对应 `regional-ledger.json` 的 `basePin`。以 `node "$BASE/compat-ledger.mjs" "$REGIONAL_BASE" "$SOURCE" "$PIN"` 预先复核全部楼块和车位。交接工具也会对 `OUT/map` 重做这一步。原无城乡线路的包可省略此参数。
 
 第三条只读命令不接收发布者或可执行插件。无官网持有人时应返回 `live-head-unconfirmed`、`attempted=false` 和退出码 2。更早失败表示包、独立 pin 或全量报告仍有缺项。该命令没有跳过核验的选项。
 
@@ -38,7 +40,7 @@ node "$BASE/release-gate.mjs" "$OUT" "$PIN" "$DIGEST" "$GEOMETRY" "$COMPAT"
 
 ## 一次切换与回退
 
-`createReleaseGate({root:OUT,expected,bundleDigest,geometry,compatibility,owner})` 接收两个原始报告 Buffer 和发布持有人的可信进程内接口。禁止接收普通用户请求作为 owner、审批或权利结果。工具没有默认线上实现。下列回调投影现有 #32 资料，不能以本地填表、布尔开关或测试报告代替原始凭证。
+`createReleaseGate({root:OUT,expected,bundleDigest,geometry,compatibility,regionalBase,owner})` 接收两个原始报告 Buffer 和发布持有人的可信进程内接口。禁止接收普通用户请求作为 owner、审批或权利结果。工具没有默认线上实现。下列回调投影现有 #32 资料，不能以本地填表、布尔开关或测试报告代替原始凭证。
 
 | 原持有人回调 | 必须核验的输入和结果 |
 |---|---|
@@ -47,6 +49,8 @@ node "$BASE/release-gate.mjs" "$OUT" "$PIN" "$DIGEST" "$GEOMETRY" "$COMPAT"
 | `readRights(scope)` | 以同一 epochId、epochAt、worldVersion、worldMs、geometryDigest 对账全部 296 区，绑定 direction、pin、sourceRevision 和 districtIds。原持有人验证 complete、allPrivateSavesVerified、proceduralReferencesVerified，missingBuildings、unresolved、conflicts 必须全为零。sourceInventoryDigest 和 recoveryInventoryDigest 必须可回查。counts 对 poses、addresses、families、titles、leases、parking 分别给出 inventoryDigest 和相等的 source、verified、mapped、recoverable 数量。仅返回摘要和计数。 |
 | `verifyReview(evidence)` | 使用原审查、授权与 #32 排他发布槽核验此方向和精确 `artifact.hash(evidence)`。只接受 formal-acceptance-verified、queue 32、相符的 direction、scopePinDigest、全部 districtIds、原 map-owner、B、C、D、E、F、rights-holder、H、publisher 的 authorities、有效的 slotDigest 和 receiptDigest。exclusiveSlot、specialReviewVerified、browserAcceptanceVerified、publicationScopeVerified 由各原始记录证明。 |
 | `compareAndSwap({evidence,proof,expected,destination,operationId})` | 仅由现有发布持有人执行。提交点须原子核对当前版本、完整制品、排他槽、权利版本、可恢复点与本方向授权，使用 operationId 持久去重。只切换已批准版本和同一地图，禁止顺带写数据、账户、时钟、生产绑定或票务。返回已核实的 confirmed、operationId、version 后，再由 readOfficial 实查。 |
+
+若 `scope.regional.retiredParking` 大于零，原停车权利持有人在同一权利快照下核实消失的每个旧车位。可在私有进程中向 `reviewRegionalIdentity({baseRoot,root,expected,onRetiredParking})` 提供回调取得排序后的公共车位键列表。仅向 `readRights` 的结果增加 `retiredParking` 摘要。其中 `basePin`、`bayDigest`、`verified` 分别对应原基准、`scope.regional.retiredParkingDigest` 和实际退役数，`inventoryDigest` 与 `counts.parking.inventoryDigest` 相同，`verificationDigest` 可独立追溯，`occupied`、`held`、`unresolved` 均为零。存在占用或权利冲突必须修改方案再审。所有原车位均保留时仍按全国停车权利总帐核实，无需额外的空置证明。
 
 先执行 `inspect()` 取得只读结果。只有原持有人持有相应授权且审核无误时才调用 `activate()`。两次观察之间的记录变化直接阻断。网络回执丢失、未确认或事后官网头不符均为 `outcome-unconfirmed`，不得自动重发或盲目回退。发布方先按原 operationId 和官网实际版本核清结果。
 

@@ -7,6 +7,7 @@ import {requirePin} from '../../../site/city2d-map-contract.js';
 import {hash,readArtifact,sha} from './artifact.mjs';
 import {reviewWorkerArtifacts} from './worker-bundle-artifact.mjs';
 import {verifyWorkerBundle} from './worker-bundle.mjs';
+import {reviewRegionalIdentity} from './compat-ledger.mjs';
 
 const categories=['poses','addresses','families','titles','leases','parking'];
 const owners=['map-owner','B','C','D','E','F','rights-holder','H','publisher'];
@@ -113,7 +114,7 @@ function reports(geometry,compatibility,bundle,manifest) {
 // reviewAddressCoverage and reviewHolderMigration explicitly cover supplied
 // records only. The original owners must reconcile their complete native,
 // external and procedural sources and the recovery inventory at ONE head.
-function rights(row,bundle,action) {
+function rights(row,bundle,action,regional) {
   check(row?.direction===action&&row.complete===true&&row.allPrivateSavesVerified===true&&
     equal(row.pin,bundle.pin)&&row.sourceRevision===bundle.sourceRevision&&sameSet(row.districtIds,bundle.districtIds)&&
     row.missingBuildings===0&&row.unresolved===0&&row.conflicts===0&&row.proceduralReferencesVerified===true&&
@@ -127,8 +128,21 @@ function rights(row,bundle,action) {
       digest(v.inventoryDigest),'unreconciled-'+category);
     counts[category]=select(v,['source','verified','mapped','recoverable','inventoryDigest']);
   }
+  const retired=verifyRetiredParking(row,regional);
   return {...select(row,['epochId','epochAt','worldVersion','worldMs','geometryDigest',
-    'sourceInventoryDigest','recoveryInventoryDigest']),counts};
+    'sourceInventoryDigest','recoveryInventoryDigest']),counts,...(retired?{retiredParking:retired}:{})};
+}
+
+// A station is not occupancy evidence. If the physical check finds no lost
+// ordinal, the ordinary nationwide parking reconciliation is sufficient.
+export function verifyRetiredParking(row,regional) {
+  if(!regional||regional.retiredParking===0)return null;
+  const p=row?.retiredParking;
+  check(positive(regional.retiredParking)&&equal(p?.basePin,regional.basePin)&&
+    p?.bayDigest===regional.retiredParkingDigest&&p.verified===regional.retiredParking&&
+    p.inventoryDigest===row.counts?.parking?.inventoryDigest&&digest(p.inventoryDigest)&&
+    p.held===0&&p.occupied===0&&p.unresolved===0&&digest(p.verificationDigest),'unverified-retired-parking');
+  return select(p,['basePin','bayDigest','verified','inventoryDigest','held','occupied','unresolved','verificationDigest']);
 }
 
 const invoke=async(fn,scope,reason)=>{
@@ -155,7 +169,7 @@ async function approval(owner,scope,rehearsal) {
 // It must recheck the current head, exclusive slot, scope, immutable recovery
 // point and rights fence in its single, durable, idempotent operation. An
 // ambiguous outcome is never retried or silently reversed.
-export function createReleaseGate({root,expected,bundleDigest,geometry,compatibility,owner,
+export function createReleaseGate({root,expected,bundleDigest,geometry,compatibility,regionalBase,owner,
   rehearsal=false}={}) {
   const pinned=freeze(structuredClone(expected));
   const reportGeometry=geometry&&Buffer.from(geometry),reportCompatibility=compatibility&&Buffer.from(compatibility);
@@ -184,6 +198,13 @@ export function createReleaseGate({root,expected,bundleDigest,geometry,compatibi
         try{bundle=await verifyWorkerBundle(target)}catch{throw new Blocked('bundle-unverified')}
         const {manifest}=readArtifact(join(root,'map'),pinned);
         checks=reports(reportGeometry,reportCompatibility,bundle,manifest);
+        const lines=manifest.districts.flatMap(d=>d.lines??[]).filter(id=>id.startsWith('xlr-'));
+        if(lines.length||manifest.summary.streets.regionalLines){
+          check(lines.length===manifest.summary.streets.regionalLines&&regionalBase,'regional-baseline-required');
+          try{
+            checks.regional=reviewRegionalIdentity({baseRoot:regionalBase,root:join(root,'map'),expected:pinned});
+          }catch{throw new Blocked('regional-identity-unconfirmed')}
+        }
       }
       const scope=freeze({service,queue:32,direction,pin:bundle.pin,bundleDigest,mapDigest:bundle.mapDigest,
         directoryDigest:bundle.directoryDigest,districtDigest:bundle.districtDigest,
@@ -210,7 +231,7 @@ export function createReleaseGate({root,expected,bundleDigest,geometry,compatibi
             priorOperation=ack.operationId;
           }
         }
-        const inventory=rights(await invoke(owner?.readRights,scope,'rights-owner-required'),bundle,direction);
+        const inventory=rights(await invoke(owner?.readRights,scope,'rights-owner-required'),bundle,direction,checks.regional);
         const evidence=freeze({...scope,...pairRecord,inventory,...(undo?{priorOperation}:{})});
         const proof=await approval(owner,evidence,rehearsal);
         return freeze({evidence,proof,pairRecord});
@@ -245,10 +266,10 @@ export function createReleaseGate({root,expected,bundleDigest,geometry,compatibi
 
 // Local inspection accepts no executable adapter and cannot invoke a switch.
 if(import.meta.main){
-  const [root,file,bundleDigest,g,c]=process.argv.slice(2);
-  check(root&&file&&digest(bundleDigest),'DIRECTORY PIN_FILE BUNDLE_DIGEST [GEOMETRY_REPORT COMPATIBILITY_REPORT]');
+  const [root,file,bundleDigest,g,c,regionalBase]=process.argv.slice(2);
+  check(root&&file&&digest(bundleDigest),'DIRECTORY PIN_FILE BUNDLE_DIGEST [GEOMETRY_REPORT COMPATIBILITY_REPORT REGIONAL_BASE]');
   const gate=createReleaseGate({root,expected:JSON.parse(readFileSync(file)),bundleDigest,
-    geometry:g&&readFileSync(g),compatibility:c&&readFileSync(c)});
+    geometry:g&&readFileSync(g),compatibility:c&&readFileSync(c),regionalBase});
   const result=await gate.inspect();
   console.log(JSON.stringify(result,null,2));
   if(!result.ok)process.exitCode=2;
