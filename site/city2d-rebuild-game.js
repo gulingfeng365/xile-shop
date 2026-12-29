@@ -149,7 +149,8 @@ export async function prepareRebuildGame(binding) {
     if(session.journey('air'))air=createAirGame(setup('air','航空操作'));
     if(session.journey('link'))link=createLinkGame({...setup('link','公共交通操作'),
       settleLegacy:()=>ui.settleLegacy?.(session.journey('link')?.legacyCommand)??false,
-      readLegacyIntent:()=>legacyBusIntent(ui.readLegacyRide?.(),session.scope)});
+      readLegacyIntent:()=>legacyBusIntent(ui.readLegacyRide?.(),session.scope),
+      resumeNative:(destination,arrival)=>ui.resumeNative?.(destination,arrival)});
     const actions=()=>[
       {id:'metro',label:'地铁',hint:'查线路、站口、换乘和场站',
        start:()=>openMetroAtlas({session,context:ui,cancelGuide,enter:interact})},
@@ -572,7 +573,7 @@ export async function prepareRebuildGame(binding) {
   return Object.freeze({managed:binding.mode==='managed-memory',session,world,population,bind,frame,active,inside,interact,walkers,hit,canvasClick,
     drawAirShaft,crossing:createCrossingGuard(),
     // Original street board requests are just an intent, never a legacy seat.
-    publicTransport:(intent,complete)=>link?link.openNative(intent,complete):Promise.resolve(false),
+    publicTransport:(intent,complete,destination)=>link?link.openNative(intent,complete,destination):Promise.resolve(false),
     measuredKey,search:async term=>{
       const rows=(await session.search(/^hall\/metro-\d+$/.test(term)?term.slice(5):term)).map(finderDoor);
       const roads=inside()||!context?[]:streetFinder(world,term,context.point(),context.point);

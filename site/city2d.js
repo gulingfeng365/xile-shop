@@ -8322,7 +8322,7 @@ function startReviewedSurfaceTransport(intent){
     // the original remaining route from its real, committed new foot.
     autoTrip={...trip,index:trip.index+1,state:'resume-connector',
       actualAlight:{name:arrival.to,x:arrival.point[0],y:arrival.point[1]}};
-   });
+   },continueTrip?trip.destination:null);
    if(!opened)tell('原站点或正式班次暂未核对，人物留在当前已确认位置。请重新选择线路。');
   }catch{tell('正式公交或电车暂未同步，人物留在当前已确认位置。')}
   finally{if(reviewedSurfaceOpening===ticket)reviewedSurfaceOpening=null}
@@ -11457,6 +11457,14 @@ function holdRebuildFrame(message){
 }
 if(rebuilt)rebuilt.bind({
  halt:holdRebuildFrame,
+ resumeNative:(destination,arrival)=>{
+  if(document.hidden||autoTrip||path.length||tripApproval.open||!canPlanAtFeet()||society?.live()!==true||society.sessionRejected()||
+     rebuilt.session.scope!==society.visualReturnScope()||!Array.isArray(arrival.point)||
+     Math.hypot(x-arrival.point[0],y-arrival.point[1])>.01)return;
+  // This is a fresh route preview from the committed street foot, not an
+  // order/boarding or stored route. The player must confirm it as usual.
+  offerAutomaticTrip(destination.name,destination.x,destination.y);
+ },
  readLegacyRide:()=>{
   const scope=society?.visualReturnScope();
   if(scope&&scope===rebuilt.session.scope&&!society.sessionRejected())return readBoardedRide(sessionStorage,scope);

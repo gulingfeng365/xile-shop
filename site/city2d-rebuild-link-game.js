@@ -3,6 +3,7 @@ import {linkPose} from './city2d-rebuild-link-visit.js';
 import {samePoint,metresBetween,isLinkPoint} from './city2d-rebuild-link-motion.js';
 import {followApproach,nearbyInterchanges,stopApproach} from './city2d-rebuild-link-guide.js';
 import {drawLinkView,serviceTitle,stationTitle} from './city2d-rebuild-link-view.js';
+import {matchesNativeResume,nativeDestination,nativeResumeStorage} from './city2d-rebuild-link-resume.js';
 
 const lookup=(r,id)=>r?.actions?.find(a=>a.id===id);
 const stationFields=(station,o)=>({siteId:station.siteId,service:o.service,to:o.to});
@@ -18,6 +19,7 @@ export function createLinkGame(options){
   const {session,context,act,read,navigate,controls,readout,sync}=options;
   const doc=controls.ownerDocument,canvas=context.canvas;
   const now=options.now??(()=>performance.now());
+  const resumeStore=nativeResumeStorage(options.nativeResumeStorage??(()=>doc.defaultView?.sessionStorage));
   let page=null,journey=null,pose=null,anchor=0,stamp='',lastRead=-Infinity;
   let stopped=false,held=false,hidden=doc.hidden,armed=null,acknowledging=false;
   let busy=null,serial=0,menuKey='',notice='',motion=0,local=0;
@@ -60,6 +62,25 @@ export function createLinkGame(options){
     delete canvas.dataset.linkStage;
     if(canvas.dataset.mapScene==='link')delete canvas.dataset.mapScene;
   }
+  function recoverNative(r){
+    if(!options.resumeNative)return;
+    const q=resumeStore.load();
+    if(!q||!matchesNativeResume(q,r,session)){
+      if(nativeArrival?.recovered)nativeArrival=null;
+      if(q)resumeStore.clear();return
+    }
+    if(!sameIdentity(q)){
+      if(nativeArrival?.recovered)nativeArrival=null;
+      // A cold or hidden page may not yet have its identity projection.
+      // Wait for that projection; only a confirmed different identity clears.
+      try{const identity=context.counter?.identity?.();if(identity&&identity!==q.scope)resumeStore.clear()}catch{}
+      return;
+    }
+    if(nativeArrival)return;
+    nativeArrival={scope:q.scope,pin:q.pin,siteId:q.siteId,service:q.service,receiptId:q.receiptId,recovered:true,
+      intent:{mode:q.mode,service:q.service,from:q.from,to:q.to},
+      complete:point=>{if(!hidden)options.resumeNative(q.destination,point)}};
+  }
   function accept(r,confirmed=false){
     if(!r||!r.ok||stopped)return;
     if(r.pose&&r.model){
@@ -68,6 +89,7 @@ export function createLinkGame(options){
       if(pendingApproach)cancelApproach();
       if(r.seq<=settledSeq)return;
       if(journey&&(r.seq<journey.seq||r.seq===journey.seq&&r.nowMs<journey.nowMs))return;
+      recoverNative(r);
       const k=r.seq+'/'+r.nowMs+'/'+r.paused+'/'+r.pose.stage+'/'+(r.model.visit.legacy?.phase??'')+
         '/'+!!r.pose.disrupted+'/'+!!r.pose.retired+'/'+(lookup(r,'board')?.offer??'');
       if(k===stamp&&(!confirmed||!held))return;
@@ -84,6 +106,7 @@ export function createLinkGame(options){
     }else if(r.settled||journey&&r.seq>journey.seq){
       const leg=journey?.model.leg,name=leg?.to,back=pose?.cancelled,arrival=nativeArrival,receipt=journey?.receipt;
       settledSeq=r.seq;journey=pose=armed=null;held=false;stamp='';acknowledging=false;
+      resumeStore.clear();
       closeView();
       const onward=r.nextRail?'打开公共交通，重新核对至'+r.nextRail.to+'的车次和票价。':'可打开公共交通继续换乘。';
       context.tell(back?'已返回候车前的位置。':(name?'已到'+name+'。':'已出站。')+onward);
@@ -103,6 +126,7 @@ export function createLinkGame(options){
     const r=read();
     if(r?.ok&&(r.pose||journey&&r.seq>journey.seq||journey?.model.visit.legacy?.phase==='resume'))accept(r);
     else if(r?.held&&!journey&&!page){held=true;page='hold';note('未能核对上次行程，请重新同步。')}
+    else if(r?.ok&&!r.pose&&!journey)resumeStore.clear();
   }
   function active(){
     if(stopped)return false;
@@ -159,8 +183,10 @@ export function createLinkGame(options){
     // local downstream intent. A competing page's journey never inherits it.
     if(native&&native===nativeArrival&&r?.ok&&sameVisit(native,r)){
       if(id==='wait'&&Number.isSafeInteger(r.seq)&&!r.receipt)native.visitSeq=r.seq;
-      if(id==='board'&&Number.isSafeInteger(native.visitSeq)&&r.seq===native.visitSeq+1&&typeof r.receipt?.id==='string')
+      if(id==='board'&&Number.isSafeInteger(native.visitSeq)&&r.seq===native.visitSeq+1&&typeof r.receipt?.id==='string'){
         native.receiptId=r.receipt.id;
+        if(native.destination)resumeStore.save(native,r,session);
+      }
     }
     if(!r?.ok&&journey&&page&&!hidden){
       const reason=notice;
@@ -262,7 +288,7 @@ export function createLinkGame(options){
   // owner never reserves a seat, charges, creates a trip or adopts the raw
   // bus/tram position. Only its measured stop, live option and wait/board
   // flow may move the actor. Ambiguous/missing services stay in the chooser.
-  async function openNative(intent,complete){
+  async function openNative(intent,complete,destination){
     if(!intent||!['bus','tram'].includes(intent.mode)||typeof intent.from!=='string'||
        typeof intent.to!=='string'||intent.to===intent.from||
        intent.mode==='bus'&&typeof intent.service!=='string'||
@@ -284,7 +310,8 @@ export function createLinkGame(options){
     }
     option=matches[0];await planTrip();
     if(page==='plan'&&plan&&typeof complete==='function')nativeArrival={intent:{...intent},complete,
-      scope:session.scope,pin:session.pin?.manifestDigest,siteId:station.siteId,service:option.service};
+      scope:session.scope,pin:session.pin?.manifestDigest,siteId:station.siteId,service:option.service,
+      destination:nativeDestination(destination)};
     return true;
   }
   async function oldWalk(){

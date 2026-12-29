@@ -7,6 +7,7 @@ import {linkGround} from './net.mjs';
 import {linkApproachGround} from '../../../../site/city2d-rebuild-link-ground.js';
 import {silverGroup} from './bus.mjs';
 import {createLinkGame} from '../../../../site/city2d-rebuild-link-game.js';
+import {matchesNativeResume} from '../../../../site/city2d-rebuild-link-resume.js';
 import {railSites,railOptions,railLeg} from '../../../../site/city2d-rebuild-link-rail.js';
 import {tramSites,tramOptions,tramLeg} from '../../../../site/city2d-rebuild-link-tram.js';
 import {busOptions,busLeg} from '../../../../site/city2d-rebuild-link-bus.js';
@@ -46,7 +47,8 @@ function client(l,{price=(l===bus?0:1),stall=false,legacy=false,previous,at}={})
     saved:()=>({...ground,point:[...(landed.at(-1)??ground.point)]}),metro:()=>null};
   const doc=new Page(),controls=doc.createElement(),readout=doc.createElement(),canvas=doc.createElement();
   controls.offsetHeight=95;
-  const notices=[],requests=[],grants=[],landed=[],pending=new Set(),walks=[];
+  const notices=[],requests=[],grants=[],landed=[],pending=new Set(),walks=[],resumes=[];
+  const stored=new Map(),storage={getItem:k=>stored.get(k)??null,setItem:(k,v)=>stored.set(k,v),removeItem:k=>stored.delete(k)};
   const person={cid:subject.cid,generation:subject.generation},settlements=[];
   const clockAt=()=>({motionMs:time,worldMs:time*50,revision:1,rate:50,paused,protocol:'world63-dual-phase-v1'});
   const check=(v,m)=>assert.ok(v,m);
@@ -101,6 +103,7 @@ function client(l,{price=(l===bus?0:1),stall=false,legacy=false,previous,at}={})
     }
   }
   const setup={context,session,act,controls,readout,read:()=>latest,now:()=>time,
+    nativeResumeStorage:()=>storage,resumeNative:(destination,arrival)=>resumes.push({destination,arrival}),
     readLegacyIntent:previous&&(()=>previous.intent),
     settleLegacy:async()=>{
       const cmd=latest.legacyCommand;
@@ -134,7 +137,7 @@ function client(l,{price=(l===bus?0:1),stall=false,legacy=false,previous,at}={})
     assert.equal(latest.pose.run.runId,run.runId);
   }
   return {start,click,step,doc,controls,readout,canvas,find,run,notices,requests,grants,landed,release,settle,
-    walks,oldArrival,settlements,sync:()=>act(null),tramDelayUntil,session,
+    walks,oldArrival,settlements,sync:()=>act(null),tramDelayUntil,session,stored,resumes,
     arriveLocally:p=>{point=[...p];walking=false},
     confirmFoot:(p,proof)=>{if(proof)Object.assign(ground,proof);else{ground.point=[...p];ground.district=view.districtAt(...p);ground.seq++;ground.motionMs=time}},
     time:()=>time,setTime:t=>{time=t},ownerAction:fields=>act(fields),
@@ -494,4 +497,71 @@ test('another page cannot adopt a local native remainder merely by boarding the 
  await c.step(boarded.pose.run.clearMs);await c.click('exit');await c.step(c.reply().pose.stageEndsMs+1);
  assert.deepEqual(c.landed,[bus.destination.street]);assert.equal(c.grants.length,1);
  assert.equal(arrivals.length,0);c.game.dispose();
+});
+
+async function originalBoarded(leg,destination){
+ const c=client(leg),arrivals=[];
+ const intent={mode:leg.mode,from:leg.from,to:leg.to,siteId:leg.siteId,service:leg.service};
+ assert.equal(await c.game.openNative(intent,a=>arrivals.push(a),destination),true);
+ assert.equal(c.stored.size,0);
+ await c.click('wait');assert.equal(c.stored.size,0);
+ await c.step(c.run.openMs+1);await c.click('board');
+ assert.equal(c.grants.length,1);assert.ok(c.state().trip);
+ if(destination)assert.equal(c.stored.size,1);
+ return {c,arrivals};
+}
+async function actualLand(c,leg){
+ await c.step(c.run.alightMs);await c.click('alight');
+ await c.step(c.run.clearMs);await c.click('exit');
+ await c.step(c.reply().pose.stageEndsMs+2);
+ assert.deepEqual(c.landed,[leg.destination.street]);
+ assert.equal(c.grants.length,1);assert.equal(c.requests.filter(q=>q?.id==='ack').length,1);
+ assert.equal(c.game.active(),false);
+}
+test('cold reload of a real boarded bus or tram retains only its validated destination hint until exact committed landing',async()=>{
+ for(const leg of [bus,tram]){
+  const home=await view.locate('xlb-yd-xl-xlc-main-0001-sqo',pin);
+  const destination={name:home.name,x:home.point[0],y:home.point[1]};
+  const {c,arrivals}=await originalBoarded(leg,destination);
+  await c.step(c.run.departMs+5);await c.sync();const prior=c.requests.length;
+  c.reload();assert.ok(c.game.active());await c.step();assert.equal(c.canvas.dataset.linkStage,'ride');assert.equal(c.resumes.length,0);
+  assert.equal(c.requests.length,prior,'reload itself never sends a booking, fare or movement');
+  await actualLand(c,leg);assert.equal(arrivals.length,0,'old callback not retained');
+  assert.deepEqual(c.resumes.map(r=>r.destination),[destination]);
+  assert.deepEqual(c.resumes[0].arrival.point,leg.destination.street);
+  assert.equal(c.stored.size,0);
+  c.reload();await c.step();assert.equal(c.resumes.length,1,'completed ride cannot replay a navigation hint');
+  assert.equal(c.grants.length,1);c.game.dispose();
+ }
+});
+test('tampered or unrelated local hints never resume after an actual owner ride and its normal settlement',async()=>{
+ const home=await view.locate('xlb-yd-xl-xlc-main-0001-sqo',pin),destination={name:home.name,x:home.point[0],y:home.point[1]};
+ for(const mutate of [q=>({...q,scope:'a'.repeat(64)}),q=>({...q,pin:'a'.repeat(64)}),q=>({...q,runId:'another-run'}),
+   q=>({...q,receiptId:'another-ticket'}),q=>({...q,from:'another-stop'}),q=>({...q,boardSeq:q.boardSeq-1,boardedMs:q.boardedMs-1}),
+   q=>({...q,destination:{name:'wrong',x:Infinity,y:0}})]){
+   const {c,arrivals}=await originalBoarded(bus,destination);
+   const [key,raw]=[...c.stored][0];c.stored.set(key,JSON.stringify(mutate(JSON.parse(raw))));
+   c.reload();assert.equal(c.stored.size,0);
+   await actualLand(c,bus);assert.equal(c.resumes.length,0);assert.equal(arrivals.length,0);c.game.dispose();
+ }
+});
+test('an unboarded, cancelled or competing page journey cannot inherit a local navigation hint',async()=>{
+ const home=await view.locate('xlb-yd-xl-xlc-main-0001-sqo',pin),destination={name:home.name,x:home.point[0],y:home.point[1]};
+ const c=client(bus),intent={mode:bus.mode,from:bus.from,to:bus.to,siteId:bus.siteId,service:bus.service};
+ assert.equal(await c.game.openNative(intent,()=>assert.fail('unexpected continuation'),destination),true);
+ await c.click('wait');assert.equal(c.stored.size,0);c.reload();assert.equal(c.stored.size,0);
+ await c.step(c.run.openMs-2500);await c.click('cancel');await c.step(c.reply().pose.stageEndsMs+2);
+ assert.equal(c.grants.length,0);assert.equal(c.resumes.length,0);assert.equal(c.stored.size,0);c.game.dispose();
+});
+
+test('valid real owner board receipt cannot retain an expired or withdrawn navigation-only hint',async()=>{
+ const home=await view.locate('xlb-yd-xl-xlc-main-0001-sqo',pin),destination={name:home.name,x:home.point[0],y:home.point[1]};
+ const {c}=await originalBoarded(bus,destination),[key,raw]=[...c.stored][0],q=JSON.parse(raw),r=c.reply();
+ assert.ok(matchesNativeResume(q,r,c.session));
+ // Negative guard inputs only: no clock/state/owner is written or advanced.
+ assert.equal(matchesNativeResume(q,{...r,nowMs:q.boardedMs+86400001},c.session),false);
+ assert.equal(matchesNativeResume(q,{...r,seq:q.boardSeq+3},c.session),false);
+ assert.equal(matchesNativeResume(q,{...r,receipt:null},c.session),false);
+ c.reload();assert.ok(c.game.active());c.stored.delete(key);await c.sync();await c.step();
+ await actualLand(c,bus);assert.equal(c.resumes.length,0);c.game.dispose();
 });
