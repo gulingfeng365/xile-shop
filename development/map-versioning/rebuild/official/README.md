@@ -4,6 +4,14 @@
 
 ## 地铁修订
 
+2026 年 12 月 29 日 16:36:04 UTC，主站部署 `3ca81c1e-a059-4103-a0ed-1de7d40c3f8c`，回读版本 `cabd0776-1ac1-49d2-a705-3f3dedc68c1f` 占 100% 流量。[发布回执](../review/stations/evidence/official-release.json)列出确切 Git 提交、前版、模块和公开资源摘要。[手机](../review/stations/evidence/official-transfer.json)和[桌面](../review/stations/evidence/official-desktop.json)记录来自隔离浏览器的临时租约，线上玩家的登录后操作未验。
+
+匿名访问页面按浏览器请求头返回 303，按通用客户端的请求头返回 401。两者均未取得玩家场景。分片和场景接口需要登录，主站 19 项公开访问检查和 51 个变更资源的摘要均匹配。下方命令把已封存的隔离制品、记录和离线地图放在一起核对。
+
+```sh
+node official/check-receipt.mjs "$WORKER_BUNDLE" review/stations/evidence "$ATLAS"
+```
+
 本次贯通涉及旧线路的在途行程，使用 [新版全国图](../rail-map/) 和[独立版本凭据](../review/stations/evidence/pin.json)。[逐线决策及复验方法](../review/stations/README.md)和[场站校核](../review/stations/YARDS.md)单独存放。切换前须核对旧行程、原站代码、绑定及旧版回退路径。下列旧回执保留供比对。
 
 ## 首次全国发布

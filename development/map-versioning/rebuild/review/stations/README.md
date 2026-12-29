@@ -1,5 +1,11 @@
 # 全国地铁贯通与站场
 
+本版于 2026 年 12 月 29 日 16:36 UTC 发布到原站，见[官网回执](evidence/official-release.json)和[交接记录](https://github.com/gulingfeng365/xile-shop/issues/32#issuecomment-8192525936)。[专项 95 项](evidence/tests.json)、[首次全国图回归 345 项与共享 230 项](evidence/regression.json)、隔离 Worker 8 项分别列示，覆盖项存在重叠。基于本版另改一栋住宅后[全国再验](evidence/building-after-rail.json)，仅改造区字节改变，回滚时恢复其旧版本。该次测试改造未上线。
+
+## 店铺和住宅
+
+全国 [29,828 栋零售建筑](evidence/retail.json)含沿街店铺 27,106、超市 2,371、整座商场 156、市场 118、烘焙店 77。商场内单店和市场摊位不另算楼。26,092 栋被选作至少一栋住宅的默认购物目的地。用途和容量来自规划，不能用这个数推断实际开业商户或客流。
+
 [本版全国地图](../../rail-map/) · [独立版本凭据](evidence/pin.json) · [逐线与旧站口对照程序](rail-register.mjs) · [车辆段说明](YARDS.md) · [上版全国地图](../../candidate/)
 
 ## 乘车
@@ -59,6 +65,8 @@ node rail-link-journeys.mjs rail-map "$proof/link-journeys.json" "$pin"
 JOURNEY_CHILD=rail-map JOURNEY_CHILD_PIN="$pin" node --test-reporter=tap metro-transfer-audit.test.mjs
 REGIONAL_TARGET=rail-map REGIONAL_PIN="$pin" node --test-reporter=tap compat-regional.test.mjs
 node services-national.mjs rail-map "$pin" 2 "$work/doors" > "$proof/services-national.json"
+node review/stations/retail.mjs rail-map "$pin" "$work/doors" "$proof/services-national.json" "$work/retail.json" > "$proof/retail.json"
+python3 review/stations/retail-book.py "$work/retail.json" "$work/stores.xlsx" > "$proof/retail-book.json"
 node review/transfers.mjs rail-map "$pin" "$work/doors" "$proof/services-national.json" > "$proof/interchanges.json"
 node review/build.mjs rail-map "$pin" "$work/map.html" "$work/doors" "$proof"
 node review/check.mjs "$work/map.html" "$work/pictures" --all

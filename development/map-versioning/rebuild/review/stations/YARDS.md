@@ -1,5 +1,7 @@
 # 车辆段和地下停车检修库
 
+此版于 2026 年 12 月 29 日 16:36 UTC 随全国图发布。[发布回执](evidence/official-release.json)与[车辆段核对](evidence/yards.json)分别记录线上版本和离线几何。
+
 本说明对应候选地图 `xl-map-02-05f56dbbb7a3b6f9ac5af2f9`。版本凭据为 `review/stations/evidence/pin.json`，按此版本读回的场站验收结果见 `review/stations/evidence/yards.json`。此表描述封版地图的物理容量。线上启用状态请查本目录的发布记录。
 
 ## 在游戏里查看
