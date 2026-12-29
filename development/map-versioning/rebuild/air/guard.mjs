@@ -44,6 +44,8 @@ export const reasonText=Object.freeze({
   'invalid-action':'该操作不符合当前进度，请重新同步。',
   'door-required':'请步行至通航楼或原机场正门，再申请进入。',
   'blocked-door':'通往入口的路径被阻挡，请从正门接近。',
+  'sim-controls':'无法重放这段操纵，已保留上一次确认的模拟进度。',
+  'sim-clock':'实训时钟尚未核准这段操纵，请同步后从上一次记录继续。',
   'needs-first-officer':'请先通过副驾驶实操，之后再进行机长训练。',
   'rotor-safety':'旋翼未停稳时须在等候线外。等机组发出登机指令后再靠近。',
   'priority-required':'救援任务优先。公众须留在通航侧安全线外，听候调度。',

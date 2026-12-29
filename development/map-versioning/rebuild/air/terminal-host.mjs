@@ -1,5 +1,6 @@
 import {airOperatorSite,airAirport} from '../../../../site/city2d-rebuild-air-airport.js';
 import {commercialStages} from '../../../../site/city2d-rebuild-air-journey.js';
+import {isManual,manualBoard,manualAct} from './manual.mjs';
 import {isPersonnel,jobsOption,startPersonnel,personnelBoard,personnelAct} from './personnel.mjs';
 import {serviceOptions,enterService,serviceBoard,serviceAct} from './commercial.mjs';
 import {airGap} from '../../../../site/city2d-rebuild-air-geometry.js';
@@ -25,6 +26,7 @@ function trainingOptions(record){
 export async function terminalBoard(context,record,blocked){
   const {trip,lock}=record,site=airAirport(trip.from);
   check(site&&site.district===lock.district&&airGap(lock.point,site.point)<=1.5,'record-unavailable');
+  if(isManual(trip))return manualBoard(context,record,blocked);
   if(isPersonnel(trip))return personnelBoard(context,record,blocked);
   if(trip.stage==='trainer')return trainingBoard(context,record,blocked);
   let itinerary,pose;
@@ -47,7 +49,7 @@ export async function terminalBoard(context,record,blocked){
       if(list.length)notice=jobs?'选择乘机、岗位训练或查看招聘。实班按合同签入。':
         '选择实班乘机或岗位训练。就地模拟训练不收费。';
       if(jobs)list.push(jobs);
-      actions.push(...list,...trainingOptions(record));
+      actions.push(...list,{id:'sim-open',label:'全程驾驶模拟'},...trainingOptions(record));
     }
     actions.push({id:'exit',label:'离开航站楼'});
   }else if(pose.stage==='exit')notice='正在沿公共走廊返回原机场门口。';
@@ -65,6 +67,7 @@ export async function terminalAct(context,record,board,action,blocked){
     return {trip:{...begin(site,'entry',nowMs),access:[...ground.point]}};
   }
   const site=airAirport(record.trip.from);
+  if(isManual(record.trip)||action.id==='sim-open')return manualAct(context,record,action,blocked);
   if(isPersonnel(record.trip))return personnelAct(context,record,action,blocked);
   if(record.trip.stage==='trainer'){
     return trainingAct(context,record,board,action,blocked,begin(site,'desk',nowMs));

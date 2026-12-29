@@ -26,6 +26,8 @@ export function projectAirport(itinerary,nowMs){
   if(!site||itinerary.kind!=='air'||!Number.isFinite(nowMs)||nowMs<at)throw Error('invalid airport visit');
   if(stage==='entry'||stage==='exit')return terminalPassage(site,stage,at,nowMs,access);
   if(stage==='trainer')return projectPractice(itinerary,nowMs);
+  if(stage==='sim-menu')return deskPose(site,stage);
+  if(stage==='sim')return {...deskPose(site,stage),phase:'sim-'+itinerary.model.status};
   if(['desk','jobs','contract'].includes(stage))return deskPose(site,stage);
   if(commercialStages.includes(stage))return projectJourney(itinerary,nowMs,deskPose,terminalPassage);
   throw Error('unknown air scene');

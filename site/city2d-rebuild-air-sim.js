@@ -18,7 +18,8 @@ export const simKeys=Object.freeze({
 export const simAid=Object.freeze({course:1,height:2,speed:4,gear:8,all:15});
 const {course,height,speed,gear,all}=simAid,k=simKeys;
 const symbols='0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz-_';
-const dt=simTickMs/1000,maxFrame=54000;
+const dt=simTickMs/1000;
+export const simFrameLimit=54000;
 const terminal=['landed','aborted','failed'];
 export const simFinished=s=>terminal.includes(s.status);
 const clamp=(x,a,b)=>Math.min(Math.max(x,a),b);
@@ -235,7 +236,7 @@ function flight(plan,s,q,guide){
 export function simAdvance(plan,s,command=0){
   requireSim(valid(command)&&!simFinished(s),'inactive simulator');
   const q={...s,frame:s.frame+1};
-  if(q.frame>=maxFrame||s.fuelKg<=0)return emergency(s,'fuel');
+  if(q.frame>=simFrameLimit||s.fuelKg<=0)return emergency(s,'fuel');
   if(q.status==='ready'){
     if(!(command&(k.toga|k.more))){
       if(command&k.aid)q.aid=s.aid===all?0:all;

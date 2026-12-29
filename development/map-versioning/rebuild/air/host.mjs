@@ -4,6 +4,7 @@
 import {airPin} from '../../../../site/city2d-rebuild-air-sites.js';
 import {Refused,requireAir,reasonText,selectAction,whole,flightRights,verifyMap,
   readAirRecord,saveAirRecord} from './guard.mjs';
+import {manualIntent} from './manual.mjs';
 import {validWorkforce,staffCard} from './workforce.mjs';
 import {carrier,gateIntent} from './admission.mjs';
 import {terminalDoors,terminalBoard,terminalAct} from './terminal-host.mjs';
@@ -57,7 +58,8 @@ export async function airStep(context={}){
         requireAir(false,'missed-connection');
       }
     }
-    const action=selectAction(body,record.seq,board.actions,context.clock.paused);
+    const legal=manualIntent(record,body,board.actions);
+    const action=selectAction(body,record.seq,legal,context.clock.paused);
     const apply=record.trip?.kind==='air'||action.id==='enter-airport'?terminalAct:rotorAct;
     const {land,settledNotice,dutyResult,jobChange,...next}=await apply(context,record,board,action,blocked);
     verifyMap(context);
