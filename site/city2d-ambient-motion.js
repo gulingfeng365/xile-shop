@@ -239,10 +239,11 @@ function ordinaryRebuildRoad(world,route,bus,from,to){
  }
  return true
 }
-// For ordinary rebuilt traffic the block sampler can first see a legal
+// For ordinary street traffic the block sampler can first see a legal
 // timetable slot after a queue clears. A clear road is not an on-screen
 // entrance: preserve cold starts, camera reveals, and an inward edge step.
 const inView=(r,x,y)=>r&&x>r.left&&x<r.right&&y>r.top&&y<r.bottom;
+const ordinaryStreet=car=>!!car&&!car.bus&&!car.parked&&!car.selfParked&&!car.depotKey&&streetRoute.test(car.route);
 function alreadyExposed(oldView,view,body,reach){
  const {x,y,c,s}=body;
  return inView(view,x,y)&&inView(oldView,x,y)&&inView(oldView,x-c*reach,y-s*reach);
@@ -361,12 +362,12 @@ export function createAmbientMotion(){
   if(typeof footprint!=='function')return [];
   if(!Number.isFinite(now)){
    // No clock means no motion or new nominal actors, not that the visible
-   // metal vanished. Keep only already committed ordinary rebuilt cars;
+   // metal vanished. Keep only already committed ordinary street cars;
    // a timetable bus, another scene, or hidden traffic is never invented.
    lastTime=null;
    const frozen=[];
    for(const [key,{car}] of previous){
-    if(!car.bus&&streetRoute.test(key)&&world?.at?.(car.x,car.y)?.rebuild){
+    if(ordinaryStreet(car)){
      if(isVisible(car))frozen.push({...car,stopped:true,brake:true});
      else previous.delete(key);
     }
@@ -508,7 +509,7 @@ export function createAmbientMotion(){
   const rebuiltGrant=reserveRebuiltJunctions(world,pending,previous,bodyAt,now);
   const committed=[],unmoved=new Map();
   for(const [key,entry] of previous){
-   if(!pending.has(key)&&!(entry.held&&isVisible(entry.car)))continue;
+   if(!pending.has(key)&&!((entry.held||ordinaryStreet(entry.car))&&isVisible(entry.car)))continue;
    unmoved.set(key,entry.body)
   }
   const sample=[...pending].sort(([a,va],[b,vb])=>{
@@ -519,9 +520,10 @@ export function createAmbientMotion(){
   const nextFrame=new Map();
   for(const [key,wanted] of sample){
    const entry=previous.get(key),current=entry?.car;
-   unmoved.delete(key);
    const wantedBody=bodyAt(wanted);
-   if(!wantedBody)continue;
+   // A transient incomplete nominal pose cannot remove an already drawn car.
+   if(!wantedBody){if(!(ordinaryStreet(current)&&isVisible(current)))unmoved.delete(key);continue}
+   unmoved.delete(key);
    const rule=approach(current??wanted);
    const keepClear=boxes.length&&wanted.axis===0&&wanted.d===-1&&/^h[0-9]/.test(key)
     ?boxes.filter(box=>!entry||box.signalProbe===null&&entry.body.x-entry.body.halfLength>box.x+box.halfLength):[];
@@ -538,8 +540,8 @@ export function createAmbientMotion(){
    if(!entry){
     // The visibility callback in the renderer follows the live camera.
     // Compare the previous snapshot rather than consulting that closure twice.
-    if(!wanted.bus&&streetRoute.test(key)&&alreadyExposed(oldView,lastView,wantedBody,
-       dt*ambientLimit(wanted,world))&&world?.at?.(wanted.x,wanted.y)?.rebuild)continue;
+    if(ordinaryStreet(wanted)&&world?.at?.(wanted.x,wanted.y)&&alreadyExposed(oldView,lastView,wantedBody,
+       dt*ambientLimit(wanted,world)))continue;
     // A missed timetable slot must wait outside the crossing.
     // No signal guard exists for the two decks of an overpass.
     if(previous.size&&isVisible(wanted)&&/^[av][0-9]/.test(key)){
@@ -681,7 +683,10 @@ export function createAmbientMotion(){
   // rejoin if its route sample becomes reachable again.
   for(const [key,body] of unmoved){
    const e=previous.get(key);
-   if(e.held&&isVisible(e.car)){output.push({...e.car,brake:true,stopped:true});nextFrame.set(key,{...e,car:{...e.car,brake:true,stopped:true},body})}
+   if((e.held||ordinaryStreet(e.car))&&isVisible(e.car)){
+    const car={...e.car,brake:true,stopped:true};
+    output.push(car);nextFrame.set(key,ordinaryStreet(e.car)?{...e,car,body,held:true,heldSince:e.heldSince??now,speed:0}:{...e,car,body})
+   }
   }
   previous.clear();for(const [key,entry] of nextFrame)previous.set(key,entry);
   return output;
