@@ -162,12 +162,14 @@ const profiles = {
 
 export const serviceTypes = Object.freeze(Object.keys(profiles));
 
-export function serviceShell(type, {use, levels = 1, programLevels = 1} = {}) {
+export function serviceShell(type, {use, levels = 1, programLevels = 1, cityHall = false} = {}) {
   if (!Object.hasOwn(profiles,type) || ![levels,programLevels].every(n => Number.isSafeInteger(n) && n > 0 && n <= 99))
     throw Error('invalid service programme');
   const p = profiles[type];
   const plan = type==='manufacturing-workshop' ? programLevels : Math.max(p.rows.length,programLevels);
-  return {kind:'service', type, label:p.label, use:use ?? p.use,
+  if(cityHall&&!['airport','terminal'].includes(type))throw Error('invalid terminal lounge');
+  const label=cityHall?(type==='airport'?'城市候机厅':'城市候车厅'):p.label;
+  return {kind:'service', type, label, ...(cityHall?{cityHall:true}:{}), use:use ?? p.use,
     frontage:2*(outer+p.bay+partition)+4*metre,
     depth:2*(outer+p.roomDepth+partition)+p.hall,
     levels:Math.max(plan,levels), programLevels:plan, capacity:{unit:p.unit, amount:0}};
@@ -190,6 +192,7 @@ const roomLabels = {
   materials:'样品间', studio:'录音室', theatre:'演出厅', exhibition:'展厅', gym:'训练馆',
   changing:'更衣室', suite:'客房', laundry:'洗衣房', lounge:'候车厅', platform:'站台通道',
   checkin:'值机大厅', ticketing:'售票处', baggage:'行李厅', transfer:'换乘厅', control:'控制室',
+  information:'换乘咨询处', timetable:'班次查询处',
   pump:'水泵间', transformer:'变压器间', 'treatment-plant':'处理间', equipment:'机房'
 };
 
@@ -321,13 +324,17 @@ export function serviceFloor(spec,level) {
     const end=start+p.bay, kinds=faces[i];
     walls.push([i%2 ? start-partition : end,north ? y : wallY,partition,d+partition]);
     let next=start, above=start;
-    for (const [j,kind] of kinds.entries()) {
+    for (const [j,programme] of kinds.entries()) {
+      // The satellite lounge offers travel information and waiting seats.
+      // Admission, ticket gates and vehicle access remain at the native site.
+      const kind=spec.cityHall ? ({checkin:'information',platform:'information',ticketing:'timetable'})[programme]??programme : programme;
+      const label=kind==='lounge'&&spec.type==='airport'?'候机厅':roomLabels[kind];
       const width=Math.floor((end-next+partition)/(kinds.length-j))-partition;
       const cx=next+width/2;
       const doorWidth=Math.min(width-24,p.hall>=4*metre ? 3*metre : 1.5*metre);
       walls.push([above,wallY,cx-doorWidth/2-above,partition]);
       above=cx+doorWidth/2;
-      const room={id:level+'-'+i+'-'+j,kind,label:roomLabels[kind],rect:[next,y,width,d],
+      const room={id:level+'-'+i+'-'+j,kind,label,rect:[next,y,width,d],
         door:[cx,wallY+partition/2],point:[cx,y+d/2]};
       furnish(room,fixtures,north,p.unit,spec.type);
       rooms.push(room);

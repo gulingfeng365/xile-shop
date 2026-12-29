@@ -1,16 +1,14 @@
 // Read-only geometry and continuity for an accepted trip. The transport
 // owner still controls admission, seats, ticketing, clocks and arrivals.
-import {blockKey,coreI,coreJ,metre} from './city2d-grid.js';
-export {originalTerminal,originalTerminalGate} from './city2d-rebuild-transit-station.js';
-import {expectRevision,requirePin,routeMetres,verifyLot} from './city2d-map-contract.js';
-import {fromFloor} from './city2d-rebuild-block.js';
-import {floorClear} from './city2d-rebuild-physics.js';
+import {blockKey,coreI,coreJ} from './city2d-grid.js';
+import {originalTerminalGate,terminalHall} from './city2d-rebuild-transit-station.js';
+export {originalTerminal,originalTerminalGate,terminalHall} from './city2d-rebuild-transit-station.js';
+import {expectRevision,requirePin,routeMetres} from './city2d-map-contract.js';
 import {blocker} from './city2d-geometry.js';
 import {width,originY} from './city2d-region.js';
 import {pedestrianRoadPlace} from './city2d-streets.js';
-import {serviceFloor} from './city2d-rebuild-services.js';
 import {lines,stops,officialCivilCharter,metro2ArrivalConfirmed} from './city2d-transit.js';
-import {terminals,hasOrdinaryRail} from './city2d-hubs.js';
+import {terminals} from './city2d-hubs.js';
 import {aircraft,flightPlan} from './city2d-aviation.js';
 import {pavement,metro2Gate,metro2Name,metro2Stops,metro2Run,metro2JourneyDuration,metro2Sample,metro2SampleAtMotion} from './city2d-corridors.js';
 import {railwayRestorablePassage,railwayReceiptConfirms,railwayElapsed,railMotionProtocol} from './city2d-rail-resume.js';
@@ -39,30 +37,6 @@ function stopAt(name) {
   if (!s) return null;
   const key=s.i===coreI && s.j===coreJ ? 0 : blockKey(s.i,s.j);
   return {id:name,name,city:s.city??null,i:s.i,j:s.j,key,terminal:hubs.get(name)?.mode??null};
-}
-
-// Ground-floor gate to the exact street marker used by pedestrian routing.
-// Separate ordinary-rail and express gates share the same hall. Transfer
-// through a terminal uses the ticket hall, not the aircraft boarding gate.
-function hall(stop,mode,lot) {
-  const id='metro-'+stop.key;
-  if (!lot || lot.id!==id || lot.source?.terminalMode && lot.source.terminalMode!==stop.terminal ||
-      lot.spec?.type!==(stop.terminal==='航空'?'airport':'terminal')) return null;
-  if (mode==='普通铁路' && !hasOrdinaryRail(stop.name)) return null;
-  if (mode!=='地铁' && mode!=='普通铁路' && mode!==stop.terminal) return null;
-  verifyLot(lot);
-  const floor=serviceFloor(lot.spec,1);
-  const kind=mode==='地铁'?'ticketing':mode==='航空'?'checkin':'platform';
-  const room=floor.rooms.find(r=>r.kind===kind);
-  if (!room) return null;
-  const [x,y]=room.point;
-  const target=[x,y+(mode==='普通铁路'?3*metre:0)];
-  const path=[floor.entry,floor.corridor,[x,floor.corridor[1]],room.door,target];
-  if (!path.every((p,i)=>!i || floorClear(lot.spec,floor,path[i-1],p))) return null;
-  const access=unique([[...lot.point],[...lot.threshold],...path.map(p=>fromFloor(lot,p))]);
-  return {name:stop.name,id,mode,level:1,room:id+':1',local:target,
-    checkpoint:mode==='普通铁路'?'ordinaryRail':mode==='地铁'?'transfer':'service',
-    street:access[0],point:access.at(-1),access};
 }
 
 // Protected old subway and tram cells retain their original interaction
@@ -276,11 +250,11 @@ function approvedTrip(saved,live,buses) {
   return null;
 }
 
-// lot(id,pin) and platform({name,mode,id,i,j},pin) are current public
+// terminal(id,pin), lot(id,pin) and platform({name,mode,id,i,j},pin) are public
 // geometry readers. walk(from,to,pin) returns the routing owner's verified
 // polyline. readAccepted(pin) must read an authenticated snapshot independently
 // of saved. Never pass saved coordinates, clocks or a cached result as proof.
-export function createRebuildTransit({pin,currentPin=()=>pin,lot,platform,walk,buses=[],readAccepted}) {
+export function createRebuildTransit({pin,currentPin=()=>pin,lot,terminal,platform,walk,buses=[],readAccepted}) {
   const fixed=Object.freeze({...requirePin(pin)});
   const check=()=>expectRevision(currentPin(),fixed);
   const read=fn=>(...args)=>{ check();try { return fn(...args); } finally { check(); } };
@@ -305,10 +279,22 @@ export function createRebuildTransit({pin,currentPin=()=>pin,lot,platform,walk,b
     if (l.mode==='公交') return physical.get(l.route)?.station(name)??null;
     const s=stopAt(name);
     if (!s) return null;
-    if (s.terminal) return hall(s,l.mode,lot?.('metro-'+s.key,fixed));
+    if (s.terminal) {
+      const id='metro-'+s.key,source=terminal?.(id,fixed);
+      if (!source||source.id!==id||source.name!==name||source.mode!==s.terminal||
+          source.i!==s.i||source.j!==s.j) return null;
+      if (source.pin) expectRevision(source.pin,fixed);
+      return originalTerminalGate(source,l.mode);
+    }
     if (l.mode==='地铁'||l.mode==='有轨电车') return stopPlatform(s,l.mode,platform,fixed);
     return null;
   };
+  const cityHall=read(id=>{
+    const building=lot?.(id,fixed);
+    if (!building||building.id!==id) return null;
+    if (building.pin) expectRevision(building.pin,fixed);
+    return terminalHall(building);
+  });
   const resolve=read(leg=>{
     if (!leg||!text(leg.from)||!text(leg.to)||leg.from===leg.to) return null;
     const {from,to}=leg;
@@ -369,5 +355,5 @@ export function createRebuildTransit({pin,currentPin=()=>pin,lot,platform,walk,b
     } finally { check(); }
   }
   check();
-  return Object.freeze({station,line,resolve,sample,transfer,resume});
+  return Object.freeze({station,line,cityHall,resolve,sample,transfer,resume});
 }

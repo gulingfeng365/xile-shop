@@ -1,6 +1,10 @@
 // A terminal has an original passenger entrance and a separate city waiting
 // hall. Its transport key belongs to the original rail/flight owner. An
 // identically numbered measured lot cannot substitute for this entrance.
+import {serviceFloor} from './city2d-rebuild-services.js';
+import {verifyLot} from './city2d-map-contract.js';
+import {fromFloor} from './city2d-rebuild-block.js';
+import {floorClear} from './city2d-rebuild-physics.js';
 import {blockKey,pixelsPerKm} from './city2d-grid.js';
 import {width,originY} from './city2d-region.js';
 import {districtAtKm} from './city2d-district-infill-geography.js';
@@ -53,4 +57,21 @@ export function originalTerminalGate(station,mode) {
   const access=path.map(p=>p.map((n,k)=>street[k]+n-localExit[k]));
   return {kind:'station',name:t.name,id:station.id,mode,level:1,room:station.room,local,street,
     checkpoint:ordinary?'ordinaryRail':mode==='地铁'?'transfer':'service',point:access.at(-1),access};
+}
+
+// City-hall door aliases are for the flat UI namespace only. The physical
+// building, parking ordinals and the directory retain the permanent plot ID.
+export function terminalHall(lot) {
+  const t=registry.get(lot?.id);
+  if(!t||lot.source?.terminalMode!==t.mode||lot.spec?.type!==(t.mode==='航空'?'airport':'terminal'))return null;
+  verifyLot(lot);
+  const floor=serviceFloor(lot.spec,1),room=floor.rooms.find(r=>r.kind==='lounge');
+  if(!room)return null;
+  const [x]=room.point;
+  const path=[floor.entry,floor.corridor,[x,floor.corridor[1]],room.door,room.point];
+  if(!path.every((p,i)=>!i||floorClear(lot.spec,floor,path[i-1],p)))return null;
+  const access=[[...lot.point],[...lot.threshold],...path.map(p=>fromFloor(lot,p))];
+  const name=t.name+(t.mode==='航空'?'城市候机厅':'城市候车厅');
+  return {kind:'door',name,id:'hall/'+lot.id,plotId:lot.id,district:lot.district,
+    point:access[0],local:[...room.point],access,level:1,checkpoint:null};
 }

@@ -131,7 +131,16 @@ export function streetGround(view,original=null) {
     }
     return null;
   }
-  const network=createStreetNetwork({...view,external,groundClear,cornerPoint,walkEdge});
+  const entries=new Map((view.metro?.terminals??[]).map(t=>[t.point.join(','),t]));
+  function footways(p){
+    const t=entries.get(p.join(','));
+    if(!t)return null;
+    const {tile}=lookup(t.i,t.j),marker=tile?.stops?.[t.id];
+    if(!marker||tile.terminal?.name!==t.name||marker[0]!==p[0]||marker[1]!==p[1])return [];
+    return t.anchors;
+  }
+  const network=createStreetNetwork({...view,external,groundClear,cornerPoint,walkEdge,
+    footways:entries.size?footways:null});
   return Object.freeze({...network,lookup,external,
     invalidate(){cache.clear();network.invalidate()}
   });

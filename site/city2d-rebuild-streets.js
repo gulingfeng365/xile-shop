@@ -127,7 +127,7 @@ function arc(a,b,center) {
 // neighbourhood. external accepts only a verified, physically connected
 // outside road. It must not return true for an unloaded neighbouring shard.
 export function createStreetNetwork({at,around,external=()=>false,rules=()=>[],
-  groundClear=()=>true,turnAllowed=()=>true,cornerPoint,walkEdge,cacheSize=4096}={}) {
+  groundClear=()=>true,turnAllowed=()=>true,cornerPoint,walkEdge,footways,cacheSize=4096}={}) {
   if(typeof at!=='function'||typeof around!=='function'||!Number.isSafeInteger(cacheSize)||cacheSize<1)
     throw Error('missing street geometry');
   const edges=new Map();
@@ -238,6 +238,15 @@ export function createStreetNetwork({at,around,external=()=>false,rules=()=>[],
   // median or taking a shortcut through a corner building/parked vehicle.
   function anchors(p) {
     if(!point(p)||!clear(p))return [];
+    // Protected old doors may be on a narrower, offset pavement. Its
+    // surveyed connection ends at an actual graph corner, and remains
+    // subject to the currently loaded surface, walls and crossing rules.
+    const paths=footways?.(p);
+    if(paths)return paths.flatMap(({corner,path})=>{
+      const n=node(...corner);
+      if(!hit(path[0],p)||!hit(path.at(-1),n.p)||!path.every((q,k)=>!k||clear(path[k-1],q)))return [];
+      return [{node:n,path}];
+    });
     const block=at(...p),door=block?.lots.find(l=>hit(l.point,p)||contains(l.approach,...p));
     const q=door?.sidewalk??p;
     const col=Math.floor((q[0]-420)/840),row=streetRow(q[1]);
@@ -269,7 +278,7 @@ export function createStreetNetwork({at,around,external=()=>false,rules=()=>[],
     const a=anchors(from),b=anchors(to);
     if(!a.length||!b.length)return null;
     let direct=null;
-    for(const u of a)for(const v of b)if(u.id===v.id&&u.sign===v.sign&&clear(u.contact,v.contact)){
+    for(const u of a)for(const v of b)if(u.id&&u.id===v.id&&u.sign===v.sign&&clear(u.contact,v.contact)){
       const trial=result('walk',[{id:u.id,path:[...u.path.slice(0,-1),...v.path.slice(0,-1).reverse()]}]);
       if(!direct||trial.distanceM<direct.distanceM)direct=trial;
     }
@@ -308,5 +317,10 @@ export function createStreetNetwork({at,around,external=()=>false,rules=()=>[],
     const parts=shortestPath(starts,goals,next,[streetX(u),streetY(v)],limit);
     return parts?result('drive',parts):null;
   }
-  return Object.freeze({walk,drive,segment,clear,invalidate:()=>edges.clear()});
+  function footCorner(i,j,x,y) {
+    if(!inside(i,j)||Math.abs(x)!==1||Math.abs(y)!==1)return null;
+    const n=node(i,j,x,y);
+    return clear(n.p)&&!neighbours(n).next().done?n.p:null;
+  }
+  return Object.freeze({walk,drive,segment,clear,footCorner,invalidate:()=>edges.clear()});
 }

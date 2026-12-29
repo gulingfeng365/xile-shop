@@ -79,10 +79,13 @@ test('same rail service, role and active clock survive a move, only a receipt co
       assert.equal(boarding.checkpoint,ordinary?'ordinaryRail':'service');
       assert.equal(alighting.name,to);
       assert.equal(boarding.level,1);
-      assert.ok(boarding.access.length>4);
+      assert.deepEqual(boarding.street,sources.terminal(boarding.id,pin).point);
+      assert.notDeepEqual(boarding.street,api.cityHall(boarding.id).point);
+      assert.equal(api.cityHall(boarding.id).checkpoint,null);
       const command={op:'board',line:line.name,from,to,request:'test-original-ride'};
       const gate=ordinary?ordinaryRailGate:metro2Gate;
-      railAction(live,live.me,command,check,{...gate,room:boarding.room},clock(live.motionMs));
+      assert.deepEqual(boarding.local,[gate.x,gate.y]);
+      railAction(live,live.me,command,check,{x:boarding.local[0],y:boarding.local[1],room:boarding.room},clock(live.motionMs));
       const ride=live.me.railJourney;
       Object.assign(ride,{cid:live.me.cid,worldScope:scope});
       const saved=structuredClone(live);
@@ -97,7 +100,8 @@ test('same rail service, role and active clock survive a move, only a receipt co
       const changed=structuredClone(saved);
       changed.me.railJourney.id+='-other';
       assert.equal((await api.resume(changed)).status,'pending');
-      assert.equal((await use({readAccepted,lot:()=>null}).resume(saved)).status,'pending');
+      assert.equal((await use({readAccepted,terminal:()=>null}).resume(saved)).status,'pending');
+      assert.equal((await use({readAccepted,lot:()=>null}).resume(saved)).status,'riding');
       live.motionMs=ride.arriveMotion;live.now=ride.until;
       assert.equal((await api.resume(saved)).status,'awaiting-exit');
       railAction(live,live.me,{op:'arrive',line:line.name,journey:ride.id},check,null,clock(live.motionMs));
@@ -149,6 +153,9 @@ test('air dispatch reuses both endpoints and original debit, with no new charge'
   assert.equal(result.status,'riding');
   assert.equal(result.line.name,aircraft[0].name);
   assert.equal(result.boarding.room,plan.gate);
+  assert.deepEqual(result.boarding.local,[flightGate.x,flightGate.y]);
+  assert.deepEqual(result.boarding.street,sources.terminal(result.boarding.id,pin).point);
+  assert.notDeepEqual(result.boarding.street,api.cityHall(result.boarding.id).point);
   assert.equal(result.alighting.name,plan.to);
   assert.deepEqual(live,before);
   live.ledger[0].world_ms++;
