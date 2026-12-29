@@ -35,3 +35,30 @@ test('the rebuild gate accepts public original rural line IDs only',async()=>{
   }
   await assert.rejects(candidate(data,31),/select 15, 30 or 45/);
 });
+
+import {readFileSync} from 'node:fs';
+import {join} from 'node:path';
+import {assemble,plan} from './schedule.mjs';
+import {stagger} from './retime.mjs';
+import {reserveOwners,intersectionPlan} from './conflicts.mjs';
+
+const input=process.env.RURAL_INPUT;
+test('redistribute drive slack without adding a vehicle or exceeding the original speed profile',
+  {skip:!input},()=>{
+    const read=name=>JSON.parse(readFileSync(join(input,name+'.json'))).rows;
+    const od=read('od'),round=read('round'),manager=intersectionPlan(reserveOwners());
+    for(const line of ['xlr-yd-sy-02-village-0128','xlr-yd-fy-02-hamlet-0047','xlr-yd-bc-03-village-0082']){
+      const row={...od.find(q=>q.line===line),...round.find(q=>q.line===line)};
+      const p=plan([row],[],15),draft=assemble(p,'测试',s=>s);
+      assert.equal(manager.find(draft).reason,'own-traffic');
+      const {draft:next,candidate}=stagger(draft,p,15,manager);
+      assert.deepEqual(next.vehicles,draft.vehicles);
+      assert.deepEqual(next.stations,draft.stations);
+      assert(Number.isSafeInteger(candidate.phaseMs));
+      assert(next.period/next.vehicles.length<=900_000);
+      for(const [i,c] of next.calls.entries()){
+        assert(c.travel>=row.legs[i].travel);
+        assert.deepEqual(c.rows.map(q=>q.slice(1)),draft.calls[i].rows.map(q=>q.slice(1)));
+      }
+    }
+  });

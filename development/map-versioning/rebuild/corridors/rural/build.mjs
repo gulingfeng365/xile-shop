@@ -34,7 +34,7 @@ export function reviewedData(input){
   assert.equal(round.rows.length,3526);assert.equal(access.rows.length,2961);
   return {source,round,links,history,access};
 }
-export async function candidate(data,minutes,exclude=[],progress=()=>{}){
+export async function candidate(data,minutes,exclude=[],progress=()=>{},{balance=false}={}){
   assert(sizing.casesMinutes.includes(minutes),'select 15, 30 or 45 minutes');
   const {source,round,links,history,access}=data;
   const known=new Set(source.rows.map(q=>q.line));
@@ -50,13 +50,13 @@ export async function candidate(data,minutes,exclude=[],progress=()=>{}){
   }
   const choices=plans(source,round,links,minutes,held);
   progress({choices:choices.offers.length,retained:choices.retained.size});
-  const result=await dispatchAll(choices,minutes,(groups,kept)=>progress({groups,kept}));
+  const result=await dispatchAll(choices,minutes,(groups,kept)=>progress({groups,kept}),{balance});
   const {groups,split,stats,failed}=result;
   const study=estimates(source.rows,result,history,access);
   assert(study.summary.maxHeadwayMs<=minutes*60_000);
   const independent={format:'world63-rural-survey-v1',pin:approved,mode:'survey-only',sizing,minutes,
     excluded:[...exclude].sort(compare),heldFoot:access.rows.filter(q=>q.reason).map(q=>q.line),
-    stats,split,failed,...study};
+    stats,split,failed,...balance?{staggered:result.staggered}:{},...study};
   return {groups,report:independent};
 }
 
@@ -90,8 +90,9 @@ export async function seal(output,records,{check=false}={}){
   return {...scan,receipt};
 }
 if(import.meta.main){
-  const args=process.argv.slice(2),mode=args.includes('--check'),[input,out,minutes,held]=args.filter(s=>s!=='--check');
-  assert(input&&out&&minutes,'supply INPUT OUT MINUTES [exclude.json] [--check]');
+  const args=process.argv.slice(2),mode=args.includes('--check'),balance=args.includes('--balance');
+  const [input,out,minutes,held]=args.filter(s=>s!=='--check'&&s!=='--balance');
+  assert(input&&out&&minutes,'supply INPUT OUT MINUTES [exclude.json] [--balance] [--check]');
   const exclude=held?JSON.parse(readFileSync(held)):[];
   let next=0;
   const data=reviewedData(input);
@@ -99,7 +100,7 @@ if(import.meta.main){
     if(!q.groups||q.groups>=next){
       console.error(new Date().toISOString(),q);next=(q.groups??0)+250;
     }
-  });
+  },{balance});
   const receipt=await seal(out,result,{check:mode});
   console.log(JSON.stringify(receipt));
 }

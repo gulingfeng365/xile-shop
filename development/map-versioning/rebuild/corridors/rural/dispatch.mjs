@@ -7,6 +7,7 @@ import {approved} from '../evidence.mjs';
 import {plan,pool,assemble,dispatch} from './schedule.mjs';
 import {intersectionPlan,reserveOwners,pathLimits} from './conflicts.mjs';
 import {ruralReplacements} from './replacement.mjs';
+import {stagger} from './retime.mjs';
 
 const districts=JSON.parse(readFileSync(new URL('../../../../../design/world/regions.json',import.meta.url)));
 const districtName=new Map(districts.filter(q=>q.tier==='district').map(q=>[q.id,q.name]));
@@ -76,7 +77,8 @@ function components(offers){
   return [...Map.groupBy(out,root).values()];
 }
 
-export async function dispatchAll(input,minutes,progress=()=>{}){
+export async function dispatchAll(input,minutes,progress=()=>{},{balance=false}={}){
+  const staggered=[];
   const {offers,retained,names,gates}=input;
   const reservations=reserveOwners(),groups=[],failed=[],split=[],stats={blocks:0,pairs:0};
   function within(bound,group){
@@ -89,9 +91,16 @@ export async function dispatchAll(input,minutes,progress=()=>{}){
     for(const entry of order){
       const {q}=entry;
       const line=q.rows.map(q=>q.line).sort(compare)[0];
-      const draft=assemble(q,names.get(line),id=>gates.get(id));
+      let draft=assemble(q,names.get(line),id=>gates.get(id));
       within(entry,draft);
-      const candidate=manager.find(draft);
+      let candidate=manager.find(draft);
+      if(balance&&candidate.reason==='own-traffic'&&q.rows.length===1){
+        const shift=stagger(draft,q,minutes,manager);
+        if(shift){
+          staggered.push({line,before:draft.calls.map(c=>c.travel),after:shift.draft.calls.map(c=>c.travel)});
+          draft=shift.draft;candidate=shift.candidate;
+        }
+      }
       if(candidate.reason){
         if(q.rows.length>1){
           split.push({members:q.rows.map(r=>r.line),reason:candidate.reason});
@@ -112,5 +121,5 @@ export async function dispatchAll(input,minutes,progress=()=>{}){
   const ids=union(groups,q=>ruralReplacements(q).map(l=>l.lineId));
   assert.equal(ids.size+retained.size,3526);
   assert([...ids].every(id=>!retained.has(id)));
-  return {groups,retained,failed,split,stats};
+  return {groups,retained,failed,split,stats,staggered};
 }

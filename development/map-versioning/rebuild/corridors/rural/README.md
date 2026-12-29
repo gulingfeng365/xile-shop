@@ -41,3 +41,15 @@ node corridors/rural/links.mjs "$INPUT/od.json" "$SCRATCH/roads.json" "$SCRATCH/
 node corridors/rural/history.mjs "$INPUT/od.json" "$INPUT/history.json"
 node corridors/rural/access.mjs "$INPUT/od.json" "$INPUT/history.json" "$INPUT/access.json"
 ```
+
+## 时钟复验与两车会车
+
+在同一条往返线上多车运行时，用 `--balance` 为无法安全交会的独立班组重分配折返余量，或在班距上限内放慢一段。车辆数不增加，各段不超原速度包络，停靠仍为 9 秒，跨组与本组碰撞都需重新检验。搭配 `--check` 时也应传入相同的开关和保留名单。
+
+```sh
+node corridors/rural/build.mjs "$INPUT" "$FAST" 15 "$HELD" --balance
+node corridors/rural/time.mjs "$INPUT" "$FAST" "$FAST_SURVEY_SHA256" "$TIMES"
+RURAL_INPUT="$INPUT" node corridors/rural/review.test.mjs
+```
+
+时间检验按每辆车和原线的两个方向，代入真实 `busCall`、`busLeg`、`busVehicle`。判定最后一毫秒能上车，下一毫秒只能等下一班，并按每栋的实际步程给出单方向中位数、各分位和最长耗时。
