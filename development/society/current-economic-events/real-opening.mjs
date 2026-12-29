@@ -1,0 +1,40 @@
+// Real-source nationwide isolation. Exact original sealed opening and source
+// roster inputs; synthetic clock advances one model hour, not actual production time.
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {resolve} from 'node:path';
+import {pathToFileURL} from 'node:url';
+import {fingerprint} from '../current-national-model-baseline/current-phase-owner.mjs';
+import {verifyCurrentOpening} from '../current-national-model-baseline/current-phase-opening-adapter.mjs';
+import {createCurrentDistrictEconomy,currentEconomicEventAuthority as A,summarizeCurrentDistrictEconomicReceipts} from './events.mjs';
+const rawBundle=readFileSync(process.env.MODEL_FIXTURE+'/model-build/national-life.mjs');
+assert.equal(await fingerprint(rawBundle),'33373dd3a8cbb6965150fccdc14713cc9b27b801c892afae42d2900ea19616a1');
+// Exact original signed offline model, not a potentially changed repo roster.
+const original=rawBundle.toString('utf8')+'\nexport{Lg as openingRoster,x8 as planWorksites,n5 as routeFor,E2 as entryStatus,j0 as resting,i1 as child,c1 as senior,C1 as wage};';
+const {openingRoster,child,senior,resting,entryStatus,wage,planWorksites,routeFor}=await import('data:text/javascript;base64,'+Buffer.from(original).toString('base64'));
+const f=process.env.OPENING_FIXTURE,src=process.env.MODEL_FIXTURE+'/inputs',m=JSON.parse(readFileSync(f+'/manifest.json')),catalogue=readFileSync(src+'/catalogue.json'),cat=JSON.parse(catalogue);
+assert.equal(await fingerprint(catalogue),m.sourceRoot);
+const {manifestHash,...body}=m;assert.equal(manifestHash,'14a52b8fcea05c90ed7c5f77304d81d873c48381b4f79e1aab7601a84435dcfd');assert.equal(await fingerprint(new TextEncoder().encode(JSON.stringify(body))),manifestHash);
+const roster={openingRoster,child,senior,resting,entryStatus,planWorksites,routeFor},[epochId,epoch,,opening]=m.anchor,through=opening+3600000;
+const clock=async()=>({ok:true,source:'authoritative-anonymous-model-elapsed-v1',epochId,epochAt:epoch,elapsedWorldMs:through-epoch,clockRevision:1,motionMs:123456,rate:1.5,paused:false,formalWrites:0,clockWrites:0,authorizesPay:false});
+const receipts=[];let pop=0,households=0,posts=0,initialCash=0,initialFunds=0,started=Date.now();
+for(const [i,entry] of m.entries.entries()){
+ const row=cat.rows[i],sourceBytes=readFileSync(src+'/districts/'+entry.district+'.json'),compressed=readFileSync(f+'/'+entry.sha+'.gz');
+ const v=await verifyCurrentOpening({manifest:m,entry,row,sourceBytes,compressed,roster,epoch,openingWorldMs:opening});const {d}=JSON.parse(sourceBytes);d.ordinalFirst=row.ordinalFirst;
+ const book=openingRoster(d);Object.assign(book,planWorksites(d,book));
+ const make=checkpoint=>createCurrentDistrictEconomy({verifiedOpening:v,book,wage,readModelClock:clock,checkpoint},A);
+ const owner=await make(),before=owner.inspect(),r=await owner.advance({expectedSequence:0,through});
+ assert.equal(r.actualWages,null);assert.equal(r.actualPurchases,null);assert.equal(r.actualRent,null);assert.equal(r.marketSourceHash,null);
+ assert.equal(r.events.shoppingModelSpent,0);assert.equal(r.events.rentModelPaid,0);
+ assert.equal(before.householdCash+before.businessFunds,r.closingModelHouseholdCash+r.closingModelBusinessFunds);
+ assert.equal(before.businessFunds-r.closingModelBusinessFunds,r.events.wageModelPaid);
+ assert.equal(r.closingModelHouseholdCash-before.householdCash,r.events.wageModelPaid);
+ if(i===0){const cp=await owner.exportPrivateCheckpoint(),restored=await make(cp);assert.equal(restored.inspect().digest,r.digest);assert.equal((await restored.advance({expectedSequence:0,through})).replayed,true)}
+ receipts.push(r);pop+=row.population;households+=row.households;posts+=row.employed;initialCash+=before.householdCash;initialFunds+=before.businessFunds;
+ if(i%32===31||i===295)console.log(JSON.stringify({districts:i+1,pop,households,posts,ms:Date.now()-started}));
+}
+const n=await summarizeCurrentDistrictEconomicReceipts({manifest:m,receipts,from:opening,through},A);
+assert.equal(pop,25000000);assert.equal(households,13227834);assert.equal(initialCash+initialFunds,n.closingModelHouseholdCash+n.closingModelBusinessFunds);
+assert.equal(initialFunds-n.closingModelBusinessFunds,n.events.wageModelPaid);
+assert.equal(n.closingModelHouseholdCash-initialCash,n.events.wageModelPaid);
+console.log(JSON.stringify({pop,households,posts,initialCash,initialFunds,ms:Date.now()-started,...n}));
