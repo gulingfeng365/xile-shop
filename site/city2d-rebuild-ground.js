@@ -10,6 +10,7 @@ import {pedestrianRoadPlace,onRoad,roadCenter,streetZebraOffset,
 import {settlementStreets,crossesWater} from './city2d-rebuild-links.js';
 import {airfieldShaft} from './city2d-rebuild-air-airport.js';
 import {section} from './city2d-corridors.js';
+import {coastPortFootway,coastCrossingTile} from './city2d-coast-port-access.js';
 
 export function streetGround(view,original=null) {
   const local=settlementStreets(view.footways);
@@ -229,6 +230,15 @@ export function streetGround(view,original=null) {
   }
   const entries=new Map((view.metro?.terminals??[]).map(t=>[t.point.join(','),t]));
   function footways(p){
+    const port=coastPortFootway(p);
+    if(port){
+      // Resolve only when the signed coastal district is actually loaded;
+      // the original native port tile must still exist and be unchanged.
+      if(view.district!=='YD-CG-03-D01'&&!view.districts?.has('YD-CG-03-D01'))return [];
+      const {stop}=port,info=lookup(Math.floor(stop.x/840),streetRow(stop.landY));
+      if(info.changed||coastCrossingTile(info.tile)!==stop)return [];
+      return [{corner:port.corner,path:port.path}];
+    }
     const t=entries.get(p.join(','));
     if(!t)return null;
     const {tile}=lookup(t.i,t.j),marker=tile?.stops?.[t.id];
@@ -236,7 +246,7 @@ export function streetGround(view,original=null) {
     return t.anchors;
   }
   const network=createStreetNetwork({...view,external,groundClear,cornerPoint,walkEdge,
-    footways:entries.size?footways:null});
+    footways});
   function segment(i,j,axis){
     const road=network.segment(i,j,axis);
     const extra=road&&local.roads.get(road.id);

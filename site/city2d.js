@@ -342,7 +342,7 @@ function walkable(x,y,i=+indoor()){
  if(i&&officialHomeBuild&&officialHomeBuild.room===room)return officialHomeBuild.view.canWalk(x,y);
  if(!i&&coastService&&nearCoastFerry(x,y)){
   if(coastFerryWater(x,y))return false;
-  if(coastSea(x,y))return coastDeck(x,y);
+  if(coastSea(x,y))return coastService.walkable(x,y);
  }
  return !blocker(i?roomKey():'street',x,y,world,true);
 }
@@ -9362,7 +9362,7 @@ function offerAutomaticTrip(name,px,py,allowedModes){
    return
   }
   if(plan.kind==='coast-ferry'){
-   tripSummary.textContent='步行到 '+plan.from+' 栈桥 → 等同一艘实船停稳，自动上船 → 在 '+plan.to+' 下船 → 步行至 '+name+'。晓港渡轮试点不扣费。';
+   tripSummary.textContent=rebuilt?.managed?'先核对 '+plan.from+' 的正式步行码头与实际原船班次 → 确认免费登船 → 在 '+plan.to+' 正式下船后继续步行。':'步行到 '+plan.from+' 栈桥 → 等同一艘实船停稳，自动上船 → 在 '+plan.to+' 下船 → 步行至 '+name+'。晓港渡轮试点不扣费。';
    return
   }
   if(plan.kind==='metro2'){
@@ -9406,6 +9406,7 @@ function offerAutomaticTrip(name,px,py,allowedModes){
   if(autoTrip)cancelAutoTrip();
   const partial=plan.kind==='bus-partial';
   if(plan.kind==='coast-ferry'){
+   if(rebuilt?.managed){openReviewedCoast(plan.from,plan.to,destination);return}
    const scope=coastScope();if(!scope)return;
    autoTrip={coast:true,plan,scope,destination,state:'coast-approach'};
    if(!startAutoWalk({...plan.board,exactFootPoint:true})){
@@ -9718,7 +9719,41 @@ const coastCaption=document.createElement('span');
 const coastScope=()=>coastPilotEnabled&&coastService&&!society?.sessionRejected()?society?.visualReturnScope():null;
 const coastNow=()=>performance.now();
 const coastBoard=button('上渡轮',()=>boardCoast(society?.trafficTime(),autoTrip?.coast?autoTrip:null));
+let reviewedCoastOpening=null;
+function openReviewedCoast(from,to,destination=null){
+ if(!rebuilt?.managed)return false;
+ if(reviewedCoastOpening)return true;
+ const scope=coastScope();
+ if(!scope||scope!==rebuilt.session.scope||rebuilt.session.locked()||rebuilt.active()||
+   !coastFerryStops.some(s=>s.name===from)||!coastFerryStops.some(s=>s.name===to)||from===to||
+   !canPlanAtFeet()||society?.live()!==true||paused()){
+  tell('正式渡轮的当前位置或角色尚未核对，请稍后重试。');return true
+ }
+ const intent={mode:'ferry',service:'north-bay-ferry:coast-pilot-v1',from,to};
+ reviewedCoastOpening=intent;
+ Promise.resolve().then(async()=>{
+  try{
+   if(reviewedCoastOpening!==intent||scope!==coastScope()||document.hidden)return;
+   if(autoTrip?.coast)cancelAutoTrip();
+   closeNavDialogs();stop();clearInput();transitGuide?.cancel();closePerspective();
+   const opened=await rebuilt.publicTransport(intent,arrival=>{
+    if(!destination||autoTrip||scope!==coastScope()||scope!==rebuilt.session.scope||
+       arrival.mode!=='ferry'||arrival.service!==intent.service||arrival.from!==from||arrival.to!==to||
+       !Array.isArray(arrival.point)||Math.hypot(x-arrival.point[0],y-arrival.point[1])>.01)return;
+    if(!startAutoWalk(destination))tell('已真实下船，暂未核对到目的地步行路线，请重新导航。');
+   });
+   if(!opened)tell('未核对到原码头正式行程，人物保留当前确认位置。');
+  }catch{tell('渡轮正式服务暂未同步，人物保留当前确认位置。')}
+  finally{if(reviewedCoastOpening===intent)reviewedCoastOpening=null}
+ });
+ return true
+}
 function boardCoast(phase,trip){
+ if(rebuilt?.managed){
+  const s=coastFerryStops.find(q=>Math.hypot(x-q.x,y-q.landY)<650);
+  const from=trip?.plan?.from??s?.name,to=trip?.plan?.to??coastFerryStops.find(q=>q.name!==from)?.name;
+  return from&&to?openReviewedCoast(from,to,trip?.destination):false;
+ }
  const boat=coastService?.at(phase);
  if(!coastCanBoard(boat))return false;
  if(trip&&!coastAutoBoard({trip,scope:coastScope(),service:coastService,voyage:boat,feet:[x,y],
@@ -9753,6 +9788,8 @@ function updateAutomaticCoast(trip){
 }
 coastHud.append(coastCaption,coastBoard);if(coastPilotEnabled)worldViewport.append(coastHud);
 function coastCanBoard(boat){
+ if(rebuilt?.managed)return !!coastScope()&&canPlanAtFeet()&&!rebuilt.active()&&!rebuilt.session.locked()&&
+  !paused()&&society?.live()===true&&!document.hidden&&coastFerryStops.some(s=>Math.hypot(x-s.x,y-s.landY)<650);
  const me=society?.tradeSnapshot()?.me,metro2Journey=me?.metro2Journey;
  const activeMetro=metro2Journey&&metro2Journey.generation===(me.generation??0);
  return !activeMetro&&!metro2Busy&&!trainRide&&!coastRide&&!car&&!cycleRide&&!cab&&!passage&&!bridgeRide&&!silverRide&&!inDetention()&&!indoor()&&
@@ -9767,6 +9804,12 @@ function updateCoastRide(){
  const stop=coastFerryStops.find(s=>Math.hypot(x-s.x,y-s.landY)<650);
  coastHud.hidden=(!coastRide&&!stop)||indoor();
  coastBoard.hidden=!coastCanBoard(boat);
+ if(rebuilt?.managed){
+  const title='查看正式渡轮',caption='晓港原免费渡轮：仅使用核验后的正式码头和乘船记录。';
+  if(coastBoard.textContent!==title)coastBoard.textContent=title;
+  if(coastCaption.textContent!==caption)coastCaption.textContent=caption;
+  return;
+ }
  if(coastRide){
   const trip=coastRide.trip;
   if(trip&&(society?.sessionRejected()||coastScope()&&trip.scope!==coastScope())){
