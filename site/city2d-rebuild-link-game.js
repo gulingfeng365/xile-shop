@@ -7,7 +7,7 @@ const lookup=(r,id)=>r?.actions?.find(a=>a.id===id);
 const stationFields=(station,o)=>({siteId:station.siteId,service:o.service,to:o.to});
 const feeText=f=>f?.payable?(f.free?'免付':f.amount+' 币'):'票务待核';
 const clockHold=8000,refreshMs=4000;
-const selectors=[['all','附近'],['rail','铁路'],['tram','电车'],['bus','公交'],['rural','乡村小巴']];
+const selectors=[['all','附近'],['rail','铁路'],['tram','电车'],['bus','公交'],['rural','乡村小巴'],['ferry','渡轮']];
 
 // The client only displays a projection of the owner's acknowledged visit.
 // A user's choice to board on opening is transient, scoped to one quoted
@@ -221,10 +221,10 @@ export function createLinkGame(options){
   // bus/tram position. Only its measured stop, live option and wait/board
   // flow may move the actor. Ambiguous/missing services stay in the chooser.
   async function openNative(intent,complete){
-    if(!intent||!['bus','tram'].includes(intent.mode)||typeof intent.from!=='string'||
+    if(!intent||!['bus','tram','ferry'].includes(intent.mode)||typeof intent.from!=='string'||
        typeof intent.to!=='string'||intent.to===intent.from||
        intent.mode==='bus'&&typeof intent.service!=='string'||
-       intent.mode==='tram'&&typeof intent.siteId!=='string')return false;
+       intent.mode==='tram'&&typeof intent.siteId!=='string'||intent.mode==='ferry'&&intent.service!=='north-bay-ferry:coast-pilot-v1')return false;
     nextStation=null;nativeArrival=null;
     if(!await open())return false;
     if(journey||held||!survey||page!=='list')return true;
@@ -479,11 +479,11 @@ export function createLinkGame(options){
       button('refresh','同步原行程',()=>send(null),!!busy);
     }else{
       if(stage==='wait'&&!pose.disrupted&&!pose.retired){
-        const title=armed?'撤销本班确认':(pose.vehicle?.canBoard?'现在上车':'确认本班开门上车')+' · '+feeText(journey.fare);
+        const title=armed?'撤销本班确认':(pose.vehicle?.canBoard?(pose.mode==='ferry'?'现在登船':'现在上车'):(pose.mode==='ferry'?'确认本班靠岸登船':'确认本班开门上车'))+' · '+feeText(journey.fare);
         button(armed?'disarm':'board',title,toggleBoard,!armed&&(disabled||!offer),true);
       }
       if(stage==='enter'||stage==='wait')button('cancel','取消候车并返回',()=>operate('cancel'),disabled);
-      if(stage==='ride')button('alight',pose.vehicle?.canAlight?'下车':'到站开门后下车',
+      if(stage==='ride')button('alight',pose.vehicle?.canAlight?(pose.mode==='ferry'?'下船':'下车'):(pose.mode==='ferry'?'靠岸后下船':'到站开门后下车'),
         ()=>operate('alight'),disabled||!pose.vehicle?.canAlight,true);
       if(stage==='platform')button('exit','步行出站',()=>operate('exit'),disabled,true);
       if(stage==='outside')button('ack','返回街面',()=>operate('ack'),disabled,true);

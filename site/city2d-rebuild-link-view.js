@@ -12,8 +12,8 @@ import {drawLinkPlan,linkPlanSections} from './city2d-rebuild-link-plan.js';
 
 const ink='#10373b',deep='#0b2e34',paper='#fffae9',mint='#8fe2c8',gold='#ffd071';
 const face='"Noto Sans CJK SC","PingFang SC","Microsoft YaHei",sans-serif';
-const hues={hsr:'#126aab',rail:'#287653',tram:'#b34324',bus:'#14755f',rural:'#875026',metro:'#136c8c',interchange:'#127984'};
-const modes={rail:'铁路',hsr:'高铁',bus:'公交',tram:'电车'};
+const hues={hsr:'#126aab',rail:'#287653',tram:'#b34324',bus:'#14755f',rural:'#875026',ferry:'#1b839a',metro:'#136c8c',interchange:'#127984'};
+const modes={rail:'铁路',hsr:'高铁',bus:'公交',tram:'电车',ferry:'渡轮'};
 const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
 const gap=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1])/24;
 const metres=d=>d>=1000?(d/1000).toFixed(2)+' 公里':Math.ceil(d)+' 米';
@@ -482,6 +482,35 @@ function info(v){
     note:'附近按直线 800 米筛选，选择后核对实际步行和换乘。'};
 }
 
+function ferryDisplay(c,v,w,h){
+ const {leg}=v.model,p=v.pose,r=p.run;
+ const left=leg.direction===0?leg.origin:leg.destination,right=leg.direction===0?leg.destination:leg.origin;
+ const top=Math.min(left.door[1],right.door[1])-90,bottom=Math.max(left.street[1],right.street[1])+60;
+ const scale=Math.min((w-60)/Math.max(1,right.door[0]-left.door[0]),(h-60)/Math.max(1,bottom-top));
+ const xy=q=>[w/2+(q[0]-(left.door[0]+right.door[0])/2)*scale,h/2+(q[1]-(top+bottom)/2)*scale];
+ rect(c,0,0,w,h,'#79b5c7');
+ // Only the two original surveyed piers and the vessel are drawn; this is
+ // a schematic view over the authoritative physical time and point.
+ for(const s of [left,right]){
+  const a=xy(s.street),b=xy(s.platform);
+  line(c,a[0],a[1],b[0],b[1],'#795b39',8);
+  line(c,a[0],a[1],b[0],b[1],'#ead1a0',4);
+  dot(c,a[0],a[1],5,'#1e5e72');
+  text(c,s.name,s===left?9:w-9,h-14,12,ink,w*.45,s===left?'left':'right');
+ }
+ const ship=p.vehicle;
+ if(ship){
+  const [x,y]=xy(ship.point);
+  c.save();c.translate(x,y);c.rotate(ship.heading);
+  poly(c,'#225669',-22,-8,15,-8,25,0,15,8,-22,8);
+  rect(c,-14,-5,21,10,paper,3);rect(c,-10,-3,7,6,'#80bfcd',1);
+  c.restore();
+ }
+ const [x,y]=xy(p.point);dot(c,x,y,5,gold);dot(c,x,y,2,deep);
+ text(c,p.status,w/2,15,13,ink,w*.80,'center');
+ if(r)text(c,'原免费班次',w/2,Math.min(h-28,32),10,'#235669',w*.5,'center');
+}
+
 export function drawLinkView(c,v){
   const {width:w,height:h}=v;
   if(!(w>0&&h>0))return;
@@ -501,7 +530,8 @@ export function drawLinkView(c,v){
     text(c,a.time,w-pad,top+header*.55,small?14:19,gold,w*.3,'right');
     if(bodyH>72&&w>145)clipped(c,0,top+header,w,bodyH,(u,z)=>{
       if(v.page==='visit'&&v.pose){
-        if(v.pose.stage==='legacy')legacyDisplay(c,v,u,z);
+        if(v.pose.mode==='ferry')ferryDisplay(c,v,u,z);
+        else if(v.pose.stage==='legacy')legacyDisplay(c,v,u,z);
         else if(['enter','exit','outside'].includes(v.pose.stage)){
           if(!drawRailCrossing(c,v,u,z,{rect,line,text,poly,gradient,city,player,hues,metres}))accessView(c,v,u,z);
         }else{
