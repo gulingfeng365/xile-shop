@@ -1,0 +1,42 @@
+{
+  "status": "source-only isolated native pass; not official QA",
+  "deployment": "R895 d030eecd-a003-4741-8615-51f6ce854a15",
+  "mainSHA": "ce30158b3bce19bcc866a89768477d656b5b60ef62c8aa84a66627a29a96587b",
+  "originalFixtureBlob": "7bbb71cf049ee9d80ee3eb1d28d32bbd90d3ce78",
+  "originalSQL": "6b2c6c4d1e4a9b4da59c431f73b3eecb455816d1470cf225857cdccf427b0d9a",
+  "actualAssets": 75,
+  "upstream": {
+    "1261": "original owner",
+    "1497": "dbdefb69995ff876d2678d5a9a7ca1d8b3cde4b9",
+    "1524": "e67a4737bc7bf3ef8aed6b8079a91ac6e129014f",
+    "1535": "4b8164de2c2f87819612da964d4103dbcf454d5d",
+    "1597": "493aeeaeb94aa3242975e37984a4e56ae21d9291",
+    "1622": "98a1199c465e1693bf051bfd63fa0879eb84bb60"
+  },
+  "runs": [
+    {
+      "scenario": "original actual line2 seat direct",
+      "exitCode": 0,
+      "pass": 1,
+      "fail": 0,
+      "durationMs": 50393.725514
+    },
+    {
+      "scenario": "original actual line2 seat offline missed dwell +120000 motion ms; actual original window plus current landing token required",
+      "exitCode": 0,
+      "pass": 1,
+      "fail": 0,
+      "durationMs": 46046.759647
+    }
+  ],
+  "actualCoverage": false,
+  "formalHandoffInserted": false,
+  "generatedNpcAuthority": false,
+  "atomicGrantConsumerInstalled": false,
+  "adapterReadSnapshot": null,
+  "productionWrites": 0,
+  "deployments": 0,
+  "officialAccountsAccessed": 0,
+  "officialAcceptance": false,
+  "note": "Original source/SQL/asset runtime with in-memory fixture roles/clock/external scene/synthetic occupancy; actual formal seat authority missing; no fabricated real-world/production evidence."
+}
