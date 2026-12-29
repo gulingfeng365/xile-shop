@@ -1,0 +1,33 @@
+/* Shared /open-world viewport. Keep input, focus and exit controls above
+   the same canvas when a passenger or an indoor camera owns the scene. */
+.world[data-map-scene] :is(#xlMapControls,#xlMapInformation,#xlMapStation){
+  position:absolute;z-index:10;left:50%;transform:translateX(-50%);
+  width:max-content;max-width:calc(100% - 20px);line-height:1.35;
+  box-shadow:0 3px 16px #142f3033;border-radius:16px;
+}
+.world[data-map-scene] :is(#xlMapControls,#xlMapInformation,#xlMapStation)[hidden]{display:none!important}
+#xlMapStation,#xlMapInformation{top:max(12px,env(safe-area-inset-top));font-weight:700}
+#xlMapStation{color:#164137;background:#fff8e4;border:1px solid #234f4640;min-height:40px;padding:8px 16px}
+#xlMapStation:hover{background:#ffe4a1}
+#xlMapInformation{padding:9px 16px;background:#143e38ec;color:#ffe8b2;text-align:center;pointer-events:none}
+#xlMapControls{bottom:max(12px,env(safe-area-inset-bottom));display:flex;align-items:center;justify-content:center;
+  flex-wrap:wrap;gap:5px;padding:5px;background:#123f39f2}
+#xlMapControls:empty{display:none}
+#xlMapControls button{padding:8px 14px;min-height:40px;max-width:100%;height:auto;
+  color:#143e37;background:#fff9e8;border-radius:12px;font-weight:700;white-space:normal}
+#xlMapControls button:first-child{background:#f7cc69}
+#xlMapControls button:disabled{background:#cad6c9;color:#476760;opacity:1}
+#xlFloorEye{display:block;position:absolute;inset:0;z-index:2;width:100%;height:100%;touch-action:none}
+.world:is([data-map-scene=floor],[data-map-scene=metro]) :is(#tools,#pin,#orbit,#wallet,#world63Condition,#viewToolsToggle,#zoom,#thumb,#formalSceneStatus,#meet,#walkingWith,#streetActions,#breath,#useItem,#combatFire),
+.world[data-map-scene=metro] #stick,
+main:has(.world:is([data-map-scene=metro],[data-map-scene=floor])) :is(.directions,#routeCard){display:none!important}
+.world[data-map-scene=floor] #stick{z-index:11}
+@media (max-width:760px),(max-height:500px){
+  .world[data-map-scene=street] #xlMapStation{
+    top:64px;left:10px;transform:none;max-width:calc(100% - 84px);
+    font-size:12px;padding:6px 10px;min-height:36px;
+  }
+  .world[data-map-scene=floor] #xlMapControls{left:auto;right:8px;transform:none;max-width:calc(100% - 146px)}
+  #xlMapControls button{min-height:36px;font-size:12px;padding:6px 10px}
+  #xlMapInformation{font-size:12px;max-width:calc(100% - 12px)}
+}

@@ -170,14 +170,29 @@ import {makeRuralVisitView,restoreRuralVisit,ruralVisitDoor,ruralVisitPose,rural
 import {superWalkPaces,sweepOwnerSteps} from './city2d-super-walk.js?v=w63owner2-r149-pr71';
 import {observers,speech,incidentSignal} from './city2d-witness.js?v=w63owner2-r149-pr71';
 const witnesses=observers();
-import {outsideCrowd,indoorCrowd,rosterPeople} from './city2d-crowd.js?v=w63owner2-r360-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8';
+import {outsideCrowd,indoorCrowd,rosterPeople,person as streetPerson} from './city2d-crowd.js?v=w63owner2-r360-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8';
 import {frontStamp,treeStamp,weatherLayer,reliefPost,streetMeeting,cityBackdrops,figure,upperRoom,motor,animateBlock,raceGate,shelves,fieldPhase,blockArt,lobby,furniture,detentionArt} from '/world63-assets/city2d-art.js?v=w63owner2-r359-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8';
 import {region,simulate,services,width,height,column,row,originY} from './city2d-region.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8';
 
 const world63ReadOnly=document.body.hasAttribute('data-world63-auth-readonly');
 import {lazyCrosstown} from './city2d-crosstown.js?v=w63owner2-r345-compact-route-v1';
 const world63OwnerPlay=document.body.hasAttribute('data-world63-owner-play');
-const ruralShardLoader=world63OwnerPlay&&national?createRuralDistrictShardLoader(ruralDistrictShards,{origin:location.origin,maxResident:8}):null;
+// Only a national host with an explicit revision binding may mount a new
+// map. Leave the existing world, storage and resource graph alone otherwise.
+const rebuildBinding=world63OwnerPlay&&national&&document.getElementById('nationalMapBinding');
+async function loadRebuild(){
+ try{
+  const binding=JSON.parse(rebuildBinding.textContent);
+  const {prepareRebuildGame}=await import('./city2d-rebuild-game.js');
+  return await prepareRebuildGame(binding);
+ }catch(error){
+  const note=document.getElementById('world63LoadingText');
+  if(note)note.textContent='全国地图或行程尚未核实，请重新连接。原存档已保留。';
+  throw error;
+ }
+}
+const rebuilt=rebuildBinding?await loadRebuild():null;
+const ruralShardLoader=world63OwnerPlay&&national&&!rebuilt?createRuralDistrictShardLoader(ruralDistrictShards,{origin:location.origin,maxResident:8}):null;
 if(ruralShardLoader)configureRuralParcelShards(ruralShardLoader);
 const ruralDistrictCache=new Map();
 function ruralTileDistrict(u,v){const i=column(u),j=row(v),k=i+':'+j;if(ruralDistrictCache.has(k))return ruralDistrictCache.get(k);const d=ruralDistrictAtKm(ruralProject(i*width+width/2,originY(j)+280+ruralStreetInset(j)));if(ruralDistrictCache.size>=4096)ruralDistrictCache.delete(ruralDistrictCache.keys().next().value);ruralDistrictCache.set(k,d);return d}
@@ -278,6 +293,7 @@ function preparePrivateMotion(){
  }).catch(()=>{/* Ordinary map remains available if optional resources are missing. */})
 }
 function prepareFormalEncounter(){
+ if(rebuilt&&rebuildBinding&&JSON.parse(rebuildBinding.textContent).mode==='managed-memory')return;
  if(!world63OwnerPlay||!national||!mapEntryPainted||!society?.visualReturnScope())return;
  if(formalEncounterView){formalEncounterView.refresh();return}
  if(formalEncounterLoad)return;formalEncounterLoad=true;
@@ -333,6 +349,7 @@ function walkable(x,y,i=+indoor()){
 const pois=()=>inStore()?store:indoor()?room:street;
 const local=()=>indoor()?pois():world.at(x,y).stops;
 let x=coreX+160,y=coreY+200,nav='',path=[],dir=0,phase=0,zoom=1,last=0,stick=[0,0],stickPointer=null;
+if(rebuilt)[x,y]=rebuilt.session.street();
 let ownerAk47Pulse=null;
 const down=new Set();
 let curbEgressPath=null;
@@ -428,6 +445,15 @@ function plan(k,tx,ty){
   if(cycleRide){tell('请停稳下车，再步行。');return}
   if(watching)autoWalk=false;
   if(k)[tx,ty]=pois()[k];
+  if(rebuilt&&k&&!car&&!indoor()&&(rebuilt.world.door(k)||rebuilt.world.gate(k))){
+   const route=rebuilt.world.walk([x,y],[tx,ty],{limit:4200});
+   if(route){
+    transitGuide?.cancel();nav=k;path=route.points.slice(1);
+    if(!path.length)nav='';
+    refresh();tell((path.length?'沿人行道前往':'已到达')+street[k][2]+' · '+Math.ceil(route.distanceM)+' 米。');
+    return;
+   }
+  }
   const mapWalk=world63OwnerPlay&&!indoor()&&Number.isFinite(tx)&&Number.isFinite(ty);
   if(mapWalk&&!car&&!cab&&!passage){
    transitGuide?.cancel();
@@ -454,6 +480,7 @@ function rebuild(){
   Object.assign(street,oldStreet);world.at(coreX,coreY).stops=world63OwnerPlay?{...oldStreet}:oldStreet;
   function register(tile,add){
     for(const [id,point] of Object.entries(tile.stops)){
+      if(rebuilt&&!tile.rebuild&&rebuilt.world.door(id))continue;
       if(!add){cache.delete(tile.key);grounds.delete(tile.key);delete street[id];delete locNames[id];delete guideLines[id];continue}
       street[id]=point;
       locNames[id]=id==='入口'?'湖畔公园':point[2];
@@ -470,7 +497,9 @@ function rebuild(){
     guideLines['metro-0']='喜乐 2 号线，试运行至喜乐市政厅。';
    }
   }
-  world.syncFronts(companyList);applyMeetings();world.at(x,y);
+  world.syncFronts(companyList);applyMeetings();
+  if(rebuilt)rebuilt.world.install(world,register);
+  world.at(x,y);
   lastPaint='';
 }
 const legacyWalkSelect=$('far');
@@ -1186,7 +1215,7 @@ document.addEventListener('fullscreenchange',()=>{
  if(document.fullscreenElement!==worldViewport&&!mapPresentation?.native()&&(eyeOpening!==null||perspective||worldViewport.classList.contains('eye-level')))closePerspective();
 });
 // Travel and camera are separate: only the presented view can restrict orbit.
-const canOrbit=()=>mapEntryPainted&&(!indoor()||!!exterior())&&!perspective&&
+const canOrbit=()=>!rebuilt?.active()&&mapEntryPainted&&(!indoor()||!!exterior())&&!perspective&&
  !worldViewport.classList.contains('flying')&&!document.querySelector('dialog:modal');
 function labelOrbit(){
  $('north').textContent=yaw?yaw*22.5+'°':'北 ↑';
@@ -1414,6 +1443,7 @@ function nearbyAssembly(){
  return society?.tradeSnapshot()?.associations?.events.find(e=>nearAssembly(e,society.sceneTime(),x,y))
 }
 function interact(preferStall=false){
+ if(rebuilt&&!indoor()&&!car&&!cab&&!paused()&&!path.length&&rebuilt.interact(near()))return;
  if(silverRide||coastRide||streetTramRide)return;
   if(cycleRide){dismountCycle();return}
   if(passage&&!paused()){
@@ -2761,6 +2791,9 @@ function draw(t){
        groundSources.push([tile,img]);
       }
       visible.push(tile.stops);blocks.push(tile);
+      if(tile.rebuild){
+       crowd.push(...rebuilt.walkers(tile,streetPerson,npcFrame,walkingClockScale));continue;
+      }
       const residents=outsideCrowd(tile,npcArtTime,npcHour,!!cab||scenes.some(s=>s.tram&&Math.abs(s.x-tile.x-631)<720&&Math.abs(s.y-tile.y-rail.mid)<rail.half),companyList.length>0,roadTime??streetTime,walkingClockScale);
       if(!companyList.length)crowd.push(...residents);
       else{
@@ -2971,7 +3004,7 @@ function draw(t){
   }
   if(companyList.length&&!inDetention()&&!inMetro()&&(!indoor()||floor===1||floor===3)){
    const place=roomKey();
-   crowd=fillScene(world,indoor()?[roomTile(world,place)]:blocks,place,companyList,npcFrame?.worldMs??society.sceneTime(),changes(),crowd,walkingClockScale*50);
+   crowd=fillScene(world,indoor()?[roomTile(world,place)]:rebuilt?blocks.filter(t=>!t.rebuild):blocks,place,companyList,npcFrame?.worldMs??society.sceneTime(),changes(),crowd,walkingClockScale*50);
   }
   if(world63OwnerPlay&&!indoor()){
    const metroTile=blocks.find(tile=>(tile.subway||tile.terminal)&&tile.stops?.['metro-'+tile.key]);
@@ -2997,7 +3030,7 @@ function draw(t){
     if(curb&&Math.hypot(curb.x-bus.x,curb.y-bus.y)<520)waitingStops.push(curb);
    }
    npcStreetMobility=sampleNpcStreetMobility({
-    tiles:npcMobilityTiles.length?npcMobilityTiles:blocks,crowd,ms:roadTime??npcArtTime,
+    tiles:npcMobilityTiles.length?npcMobilityTiles:rebuilt?blocks.filter(t=>!t.rebuild):blocks,crowd,ms:roadTime??npcArtTime,
     buses,busPhase:roadTime,waitingStops,metroDoors:0.8,metroStop,clearFootway,occupied:occupiedCars,stolen:stolenNpcCars
    });
    crowd=crowd.filter(p=>!npcStreetMobility.hidden.has(p.id));
@@ -4103,10 +4136,15 @@ canvas.addEventListener('pointerup',e=>{
  modal.showModal()
 });
 canvas.onclick=e=>{
+  if(rebuilt?.canvasClick(e))return;
   if(paused()||cab||passage?.windowSide?.()||performance.now()<blockTap||pointers.size>1||
      flatTrainCabin()&&cam.a!==angle())return;
   if(car){tell('请先下车，再与街坊互动。');return}
   const rect=canvas.getBoundingClientRect(),i=e.clientX-rect.left,j=e.clientY-rect.top,[a,b]=cam.point(i,j);
+  if(rebuilt&&!indoor()&&!pickingDestination){
+   const id=rebuilt.hit(a,b);
+   if(id)return near()===id&&!path.length?interact():plan(id);
+  }
   if(pickingDestination){
    // Closing Finder can expose the map while an old touch is still held.
    // A map choice must start on this canvas after the picker was armed.
@@ -4151,6 +4189,11 @@ addEventListener('keydown',e=>{
   if(motionModalActive())return;
   if(e.target===document.activeElement&&e.target.tagName==='SELECT'&&e.code.startsWith('Arrow'))return;
   if(e.metaKey||e.ctrlKey||e.altKey||e.target.tagName==='INPUT')return;
+  if(rebuilt?.active()){
+   if(['KeyQ','KeyC'].includes(e.code)){e.preventDefault();rebuilt.turn(e.code==='KeyQ'?-.18:.18);return}
+   if(e.code==='Escape')rebuilt.cancel();
+   if(['KeyF','KeyV','Space'].includes(e.code)){e.preventDefault();return}
+  }
   if(perspective&&['KeyQ','KeyC'].includes(e.code)){
    e.preventDefault();if(!e.repeat)perspective.turn(e.code==='KeyQ'?-.36:.36);return;
   }
@@ -4206,7 +4249,7 @@ if(world63OwnerPlay){
 let lastTrainFrame=0;
 // Visual-only national resume with either official clock state. No presence
 // payload, game transaction, interior entrance or transport state is restored.
-const visualReturn=world63OwnerPlay?visualReturnMemory({storage:()=>localStorage,
+const visualReturn=world63OwnerPlay&&!rebuilt?visualReturnMemory({storage:()=>localStorage,
  walkable:(a,b)=>!!world?.at(a,b)&&walkable(a,b,0)}):null;
 let visualChanged=false,visualScope=null,lastSafeStreet=null,previousStreetMovement=false;
 function stableStreetView(data){
@@ -4751,7 +4794,7 @@ function revealStreetView(){
  $('world63Loading')?.setAttribute('hidden','');
  canvas.parentElement.removeAttribute('aria-busy');
  document.body.removeAttribute('data-world63-map-loading');
- restoreHighwayJourney();
+ if(!rebuilt)restoreHighwayJourney();
  if(visualReturn&&!roadTrip){
   const pose=visualReturn.pose(),target=takeWalkIntent(()=>sessionStorage,visualScope,pose);
   if(pose?.scene==='street'&&pose.x<width&&pose.y<720)offerMisplacedRailExit(pose,visualScope);
@@ -4814,7 +4857,7 @@ function frame(t){
  ruralResumeWaiting=false;
  const changed=state==='identity-changed'||state==='ready'&&!resumeStreetView();
  if(ruralResumeWaiting){last=t;queueMainFrame();return}
- if(state==='ready'&&!changed)restorePersistedBusRide();
+ if(state==='ready'&&!changed&&!rebuilt)restorePersistedBusRide();
  if(state!=='ready'||changed){
   const note=$('world63LoadingText');
   if(changed&&!document.body.hasAttribute('data-world63-map-loading')){
@@ -4834,6 +4877,20 @@ function frame(t){
   if(libraryReaderPage!==null)closeLibraryReader();
   last=t;
   queueMainFrame();return
+ }
+ if(rebuilt){
+  if(society?.visualReturnScope()!==rebuilt.session.scope||society?.sessionRejected()){
+   holdRebuildFrame('角色已变化。请重新连接以核实该角色的地图位置。');
+   last=t;queueMainFrame();return;
+  }
+  const scene=rebuilt.frame({time:t,width:size.w,height:size.h,ratio:size.d,scale:zoom,
+   input:streetMovementInput(stick,down),paused:paused()||document.hidden,
+   run:running||down.has('ShiftLeft')||down.has('ShiftRight'),
+   onFoot:!indoor()&&!car&&!cab&&!cycleRide&&!passage&&!silverRide&&!streetTramRide&&!coastRide});
+  if(scene){
+   if(rebuilt.inside()&&!rebuilt.session.fault())revealStreetView();
+   last=t;queueMainFrame();return;
+  }
  }
  if(ruralTerrain&&!indoor()&&!ruralRegionReady(x,y,{view:true})){last=t;queueMainFrame();return}
  const manual=streetMovementInput(stick,down).some(Boolean);
@@ -10884,6 +10941,24 @@ if(worksDialog){
  };
  $('reloadWorks').onclick=worksReport
 }
+function holdRebuildFrame(message){
+ clearInput();path=[];nav='';
+ document.body.setAttribute('data-world63-map-loading','');
+ canvas.parentElement.setAttribute('aria-busy','true');
+ $('world63Loading')?.removeAttribute('hidden');
+ $('world63LoadingText').textContent=message;
+}
+if(rebuilt)rebuilt.bind({
+ viewport:worldViewport,canvas,ctx,tell,point:()=>[x,y],go:id=>plan(id),
+ invalidate:()=>{lastPaint='';cache.clear();grounds.clear();groundView=''},
+ hold:()=>{clearInput();path=[];nav='';transitGuide?.cancel();if(perspective)closePerspective()},
+ avatar:(c,p)=>figure(c,p.x,p.y,'#316dac',0,false,0),
+ place:point=>{
+  [x,y]=point;clearInput();path=[];nav='';lastPaint='';groundView='';
+  world.at(x,y);pedestrianRoadFramePending=true;
+ },
+ restoreUI:()=>{destinations();refresh();pad()}
+});
 destinations();resize();refresh();tell('点地点步行，走近门口互动。');queueMainFrame();
 
 
@@ -11342,7 +11417,7 @@ $('streetPhone').onclick=async()=>{
  $('streetPhoneDialog').showModal();
 };
 const online=neighborhood(()=>({room:roomKey(),emote:daily.key(),
- x:Math.round(x),y:Math.round(y),vehicle:car||!!cab,directing:!!society?.tradeSnapshot()?.me.work?.post&&society.tradeSnapshot().me.work.post.until>society.sceneTime(),driving:car&&!roadTrip&&!parking&&!reverse,parkingDriving:!!parkingTitle(),...(cab?{style:'tram',angle:cab.direction>0?0:Math.PI,paint:2}:car?{angle:bodyYaw,paint:garage.paint,livery:drivenStreetLivery(),style:drivenStreetStyle(),color:drivenStreetColor(),working:operating,brake:down.has('Space')}:gear.pose()) }),()=>!motionModalActive()&&!coastRide&&society?.live(),invitation=>{
+ x:Math.round(x),y:Math.round(y),vehicle:car||!!cab,directing:!!society?.tradeSnapshot()?.me.work?.post&&society.tradeSnapshot().me.work.post.until>society.sceneTime(),driving:car&&!roadTrip&&!parking&&!reverse,parkingDriving:!!parkingTitle(),...(cab?{style:'tram',angle:cab.direction>0?0:Math.PI,paint:2}:car?{angle:bodyYaw,paint:garage.paint,livery:drivenStreetLivery(),style:drivenStreetStyle(),color:drivenStreetColor(),working:operating,brake:down.has('Space')}:gear.pose()) }),()=>!rebuilt?.inside()&&!motionModalActive()&&!coastRide&&society?.live(),invitation=>{
  society?.refreshResidents();
  if(invitation)tell(invitation+'，在自由行动的语言栏选择对方回复。')
 },result=>{

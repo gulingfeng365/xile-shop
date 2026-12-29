@@ -1,0 +1,179 @@
+// Client side of the v1 game binding. Geometry is immutable. Sequence and
+// authorization are supplied by the position and transit owners. No writes to
+// legacy localStorage/sessionStorage and no client-selected location or pin.
+import {requirePin,expectRevision} from './city2d-map-contract.js';
+import {createNationalMap} from './city2d-map-reader.js';
+import {createRebuildWorld} from './city2d-rebuild-world.js';
+import {createFloorVisit} from './city2d-rebuild-floor.js';
+import {createMetroSession} from './city2d-rebuild-metro-session.js';
+
+const same=(a,b)=>a?.[0]===b?.[0]&&a?.[1]===b?.[1];
+const point=p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite);
+function append(steps,a,b){
+  if(!point(b)||same(a,b))return;
+  const previous=steps.at(-2);
+  if(previous&&same(steps.at(-1),a)){
+    const x=a[0]-previous[0],y=a[1]-previous[1],u=b[0]-a[0],v=b[1]-a[1];
+    if(x*v===y*u&&x*u+y*v>=0&&Math.hypot(x+u,y+v)<240)steps.pop();
+  }
+  steps.push([...b]);
+}
+
+export async function openRebuildSession(binding) {
+  const {mode}=binding,pin=Object.freeze({...requirePin(binding.pin)});
+  if(!['managed-memory','approved'].includes(mode)||mode==='managed-memory'&&location.hostname!=='127.0.0.1')
+    throw Error('untrusted national map binding');
+  const base='/world63-map/'+encodeURIComponent(pin.revision)+'/';
+  async function read(path){
+    const res=await fetch(base+path,{mode:'same-origin',credentials:'same-origin',redirect:'error'});
+    if(!res.ok)throw Error('missing map file');
+    return res.arrayBuffer();
+  }
+  async function exchange(path,request=null,keepalive=false){
+    const headers={'If-Match':'"'+pin.manifestDigest+'"'};
+    const options={headers,mode:'same-origin',credentials:'same-origin',redirect:'error',cache:'no-store',keepalive};
+    if(request){
+      options.method='POST';headers['Content-Type']='application/json';options.body=JSON.stringify(request);
+    }
+    const res=await fetch(base+'scene/'+path,options);
+    if(!res.ok)throw Error('scene unavailable');
+    return res.json();
+  }
+  const [map,initial,trip]=await Promise.all([
+    createNationalMap({pin,read,acceptCandidate:mode==='managed-memory',limit:12}),exchange('pose'),exchange('metro')
+  ]);
+  if(!initial.ok||!trip.ok||!/^[a-f0-9]{64}$/.test(initial.scope))throw Error('actor unavailable');
+  const scope=initial.scope,world=createRebuildWorld(map);
+  let saved,street,position,lot=null,floor=null,metro=null,lines=null;
+  let sending=null,locked=false,fault=null,steps=[],lastSave=0,onChange=()=>{};
+  function verified(reply){
+    const {pose:p}=reply;
+    expectRevision(p.pin,map.pin());
+    if(reply.scope!==scope||!Number.isSafeInteger(p.seq)||!point(p.point)||
+      !['street','indoor'].includes(p.scene))throw Error('invalid actor pose');
+    return p;
+  }
+  async function restore(reply) {
+    const p=verified(reply);
+    let home=null,visit=null;
+    if(p.scene==='indoor'){
+      home=await map.locate(p.door,pin);
+      if(home)visit=createFloorVisit({lot:home,level:p.level,point:p.point,visibleUnits:reply.units??[]});
+      if(!visit)throw Error('unavailable floor');
+    }
+    const foot=home?home.point:p.point;
+    await world.ensure(...foot);
+    lot=home;floor=visit;street=[...foot];saved=p;position=[...p.point];steps=[];
+  }
+  async function attachMetro(remote){
+    const served=new Map(world.area().metro.lines.map(l=>[l.id,l]));
+    const lineId=remote.pose?.lineId;
+    if(lineId&&!served.has(lineId)){
+      const district=map.view().lineDistrict(lineId);
+      const file=await map.district(district,pin);
+      for(const line of file.metro.lines)served.set(line.id,line);
+    }
+    lines=served;
+    let first=remote;
+    const session=createMetroSession({pin,currentPin:map.pin,lines:served.values(),
+      read:()=>{const value=first;first=null;return value??exchange('metro')},
+      act:request=>exchange('metro',request)
+    });
+    if(!await session.sync())throw Error('invalid metro receipt');
+    metro=session;
+  }
+  await restore(initial);
+  await attachMetro(trip);
+
+  function mark(p) {
+    if(locked||fault||metro.pose()||!point(p)||same(position,p))return;
+    append(steps,position,p);
+    position=[...p];
+    if(!floor)street=[...p];
+  }
+  async function write(action,fields={},keepalive=false) {
+    if(sending)await sending;
+    if(fault)return false;
+    if(action==='move'&&!steps.length)return true;
+    const points=steps.splice(0,512);
+    const request={pin,action,seq:saved.seq,points,...fields};
+    const flight=(async()=>{
+      try{
+        const reply=await exchange('pose',request,keepalive);
+        const p=verified(reply);
+        if(!reply.ok||p.seq!==request.seq+1){
+          // A rejected action is not permission to keep a speculative
+          // interior or to sign a transport receipt with an old position.
+          await restore(reply);
+          onChange('rejected',reply.reason);
+          return false;
+        }
+        if(action==='move')saved=p;
+        else {await restore(reply);onChange('scene')}
+        return true;
+      }catch{fault='角色位置未同步。请重新连接，已确认的位置已保留。';return false}
+    })();
+    sending=flight;
+    try{return await flight}finally{if(sending===flight)sending=null}
+  }
+  async function flush(keepalive=false){
+    if(sending&&!await sending)return false;
+    while(steps.length)if(!await write('move',{},keepalive))return false;
+    return !fault;
+  }
+  async function transition(action,fields) {
+    if(locked||fault||metro.pending())return false;
+    locked=true;
+    try{
+      if(!await flush())return false;
+      if(action==='metro'){
+        if(!lines.has(fields.lineId))await attachMetro(await exchange('metro'));
+        const ok=await metro.enter(fields);
+        if(ok)onChange('scene');
+        return ok;
+      }
+      if(action==='ride'){
+        const ok=await metro.act(fields.id);
+        if(ok)onChange('train');
+        return ok;
+      }
+      if(action==='landing'){
+        const end=metro.pose();
+        if(end?.stage!=='outside')return false;
+        await world.ensure(...end.point);
+        if(!await metro.acknowledge())throw Error('unconfirmed landing');
+        const result=await exchange('pose');
+        if(!result.ok||!same(result.pose?.point,end.point))throw Error('wrong landing');
+        await restore(result);onChange('scene');
+        return true;
+      }
+      return await write(action,fields);
+    }catch{fault='尚未确认行程。请重新连接以核对当前位置。';return false}
+    finally{locked=false}
+  }
+  function advance(now){
+    if(fault)return;
+    const p=metro.step();
+    if(p){
+      if(p.stage==='outside'&&!locked)void transition('landing');
+      return;
+    }
+    if(!locked&&!sending&&steps.length&&(now-lastSave>=500||steps.length>=160)){
+      lastSave=now;void flush();
+    }
+  }
+  function ready(x,y) {
+    if(!world.ready(x,y)){
+      if(!world.busy()&&!fault)void world.ensure(x,y).then(()=>onChange('district'))
+        .catch(()=>{fault='周边地图核验失败。请重新连接，原存档会保留。'});
+      return false;
+    }
+    return true;
+  }
+  return Object.freeze({
+    pin,map,world,scope,advance,ready,flush,mark,transition,
+    listen(fn){onChange=fn},
+    fault:()=>fault,locked:()=>locked||!!fault,saved:()=>saved,street:()=>[...street],
+    floor:()=>floor,lot:()=>lot,metro:()=>metro,scene:()=>metro.pose()?'metro':floor?'floor':'street'
+  });
+}

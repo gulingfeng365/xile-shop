@@ -37,7 +37,7 @@ function schoolYear(p,lot){
  if(!p.child||lot.use!=='education')return;
  p.schoolStage=schools[lot.schoolIndex]?.stage??(/小学/.test(lot.name)?0:/中学/.test(lot.name)?1:/大学|学院/.test(lot.name)?3:undefined)
 }
-function person(key,i,role,x,y,dir,step){
+export function person(key,i,role,x,y,dir,step){
   const n=(Math.imul(key+1,2654435761)+i*479)>>>0;
   const [job,greeting,reply]=voices[role];
   return {id:key+'-'+i,name:family[n%family.length]+given[Math.floor(n/37)%given.length],

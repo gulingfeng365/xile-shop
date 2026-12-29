@@ -1,0 +1,307 @@
+import {openRebuildSession} from './city2d-rebuild-session.js';
+import {createRebuildWalkers} from './city2d-rebuild-walkers.js';
+import {contains} from './city2d-rebuild-block.js';
+import {metre} from './city2d-grid.js';
+
+const distance=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+const describe=m=>m>=1000?(m/1000).toFixed(1)+' 公里':Math.ceil(m)+' 米';
+const $=id=>document.getElementById(id);
+const set=(el,value)=>{if(el.textContent!==value)el.textContent=value};
+const button=(id,name,action)=>{
+  const b=document.createElement('button');
+  b.type='button';b.dataset.mapAction=id;b.textContent=name;b.onclick=action;
+  return b;
+};
+
+// This layer hosts the map-specific scenes in the existing game. The native
+// world, input, street camera, society clock and controls keep their owners.
+export async function prepareRebuildGame(binding) {
+  const session=await openRebuildSession(binding),{world}=session;
+  const css=document.createElement('link');
+  css.rel='stylesheet';css.href=new URL('./city2d-rebuild.css',import.meta.url);
+  document.head.append(css);
+  let context,sampler,ground,floorPath=[],projection,first=null,viewCanvas,ticket=0;
+  let mode='',menu='',bar,readout,shortcut,nearestGate,gateKey='',priorTime=0;
+  const inside=()=>session.scene()!=='street';
+  const active=()=>inside()||session.locked();
+  function walkers(tile,person,frame,scale) {
+    if(ground!==world.ground()){
+      ground=world.ground();
+      sampler=createRebuildWalkers({ground,person});
+    }
+    return sampler.sample(tile,frame?.artMs,frame?.hour,scale);
+  }
+  function bind(ui){
+    context=ui;
+    const {viewport,canvas}=ui;
+    canvas.dataset.mapRevision=session.pin.revision;
+    bar=document.createElement('div');bar.id='xlMapControls';bar.hidden=true;
+    bar.setAttribute('role','group');bar.setAttribute('aria-label','建筑和地铁操作');
+    readout=document.createElement('output');readout.id='xlMapInformation';readout.hidden=true;
+    shortcut=button('station','附近地铁',()=>{
+      if(!nearestGate||active())return;
+      const {entry}=nearestGate;
+      world.at(...entry.point);
+      if(distance(ui.point(),entry.point)<=16)interact(entry.id);
+      else ui.go(entry.id);
+    });
+    shortcut.id='xlMapStation';shortcut.hidden=true;
+    viewport.append(bar,readout,shortcut);
+    document.addEventListener('fullscreenchange',()=>{
+      if(!document.fullscreenElement)closeFirst();
+    });
+    document.addEventListener('visibilitychange',()=>{
+      if(document.hidden)void session.flush(true);
+      else if(session.metro().pose())void session.metro().sync();
+    });
+    addEventListener('pagehide',()=>void session.flush(true));
+    session.listen((type,reason)=>{
+      if(type==='train')return;
+      if(type==='district'){ui.invalidate();return}
+      if(first&&(!session.floor()||type==='rejected'))closeFirst();
+      floorPath=[];projection=null;menu='';gateKey='';
+      ui.place(session.street());
+      if(type==='rejected')ui.tell(reason==='access-denied'?'这户住宅需要住户授权。':'已保留上次核实的位置，请从门口或楼梯旁继续。');
+      else if(!inside())ui.tell('已回到街面。');
+      sync();
+    });
+    sync();
+  }
+  function sync() {
+    const {viewport,canvas}=context;
+    const next=session.scene();
+    if(next===mode)return;
+    mode=next;menu='';gateKey='';nearestGate=null;
+    viewport.dataset.mapScene=mode;canvas.dataset.mapScene=mode;
+    shortcut.hidden=true;bar.hidden=readout.hidden=mode==='street';
+    bar.replaceChildren();
+    for(const field of ['metroStage','metroStatus','mapFloor','mapDoor','mapRemaining','mapLevel','mapStop','mapLine'])
+      delete canvas.dataset[field];
+    $('action').disabled=mode!=='street';
+    if(mode==='street')context.restoreUI();
+    if(mode==='metro')set($('action'),'地铁行程');
+    if(mode==='floor')set($('action'),'室内行走');
+  }
+  function closeFirst(){
+    ticket++;first?.dispose();first=null;
+    viewCanvas?.remove();viewCanvas=null;menu='';
+  }
+  async function toggleFirst(){
+    const {viewport,tell}=context;
+    if(viewCanvas){
+      closeFirst();
+      if(document.fullscreenElement===viewport)await document.exitFullscreen().catch(()=>{});
+      return;
+    }
+    const visit=session.floor(),request=++ticket;
+    if(!visit)return;
+    try{
+      if(!document.fullscreenElement)await viewport.requestFullscreen();
+      if(request!==ticket||!document.fullscreenElement?.contains(viewport)||visit!==session.floor())return;
+      const c=document.createElement('canvas');
+      c.id='xlFloorEye';c.setAttribute('aria-label','室内第一人称，拖动转头');
+      viewport.append(c);viewCanvas=c;
+      const camera=await visit.first(c,{pointer:true});
+      if(request!==ticket||!document.fullscreenElement?.contains(c)||visit!==session.floor()){
+        camera.dispose();c.remove();return;
+      }
+      first=camera;menu='';floorPath=[];
+    }catch{
+      if(request===ticket){
+        closeFirst();tell('浏览器未能打开室内第一人称，保留俯视地图。');
+        if(document.fullscreenElement===viewport)await document.exitFullscreen().catch(()=>{});
+      }
+    }
+  }
+  function offer(actions){
+    const signature=JSON.stringify(actions.map(a=>[a.id,a.label,!!a.disabled]));
+    if(signature===menu)return;
+    menu=signature;
+    bar.replaceChildren(...actions.map(({id,label,disabled})=>{
+      const b=button(id,label,()=>act(id));b.disabled=!!disabled;return b;
+    }));
+  }
+  function planFloor(p){
+    const v=session.floor(),pose=v?.pose();
+    if(!pose||!p)return;
+    const path=v.planTo(...p);
+    if(!path){context.tell('此处有墙面、家具或未授权房门。');return}
+    floorPath=path.slice(1);
+    if(floorPath.length)context.tell('正沿室内通道步行。');
+  }
+  function canvasClick(e){
+    if(!inside())return false;
+    if(session.floor()&&projection&&!first){
+      const box=context.canvas.getBoundingClientRect(),{x,y,scale}=projection;
+      planFloor([x+(e.clientX-box.left)/scale,y+(e.clientY-box.top)/scale]);
+    }
+    return true;
+  }
+  async function act(id){
+    if(session.locked())return;
+    const visit=session.floor(),pose=visit?.pose();
+    if(visit){
+      if(id==='camera')return toggleFirst();
+      if(id==='go-exit')return planFloor(pose.plan.entry);
+      if(id==='go-stairs')return planFloor(pose.plan.core);
+      if(id==='exit'){
+        if(visit.near()?.kind!=='exit')return;
+        closeFirst();
+        if(document.fullscreenElement===context.viewport)await document.exitFullscreen().catch(()=>{});
+        return session.transition('exit');
+      }
+      if(id.startsWith('level-')&&visit.near()?.kind==='stairs'){
+        closeFirst();
+        return session.transition('level',{level:Number(id.slice(6))});
+      }
+      return;
+    }
+    if(!await session.transition('ride',{id}))context.tell('车次或车门状态已更新，请查看站台提示。');
+  }
+  function controls(visit,pose){
+    const n=visit.near(),out=[];
+    if(n?.kind==='exit')out.push({id:'exit',label:'出门'});
+    else if(pose.level===1)out.push({id:'go-exit',label:'走到出口'});
+    if(n?.kind==='stairs'){
+      if(pose.level>1)out.push({id:'level-'+(pose.level-1),label:'下到 '+(pose.level-1)+' 层'});
+      if(pose.level<n.levels)out.push({id:'level-'+(pose.level+1),label:'上到 '+(pose.level+1)+' 层'});
+    }else if(pose.spec.levels>1&&pose.plan.core)out.push({id:'go-stairs',label:'去楼梯间'});
+    out.push({id:'camera',label:first?'回到俯视':'第一人称'});
+    const label=n?.locked?'住户门 · 需授权':n?.label;
+    set(readout,session.lot().name+'　'+pose.level+' / '+pose.spec.levels+' 层'+(label?'　'+label:''));
+    const main=n?.kind==='exit'?out[0]:n?.kind==='stairs'?out.find(a=>a.id.startsWith('level-')):null;
+    set($('action'),main?.label??'靠近出口或楼梯');
+    $('action').disabled=!main;
+    offer(out);
+    return main;
+  }
+  function interact(id){
+    if(session.locked())return true;
+    const v=session.floor();
+    if(v){
+      const primary=controls(v,v.pose());
+      if(primary)void act(primary.id);
+      return true;
+    }
+    if(session.metro().pose()){
+      const [primary]=session.metro().actions();
+      if(primary&&!primary.disabled)void act(primary.id);
+      return true;
+    }
+    const b=world.door(id),g=world.gate(id);
+    if(!b&&!g)return false;
+    const p=context.point(),door=b?.point??g.entry.point;
+    if(distance(p,door)>(b?29:16)||!world.ground().clear(p,door)){
+      context.go(id);return true;
+    }
+    session.mark(p);
+    context.hold();
+    if(g){
+      const {lineId,stationId,exitId}=g;
+      void session.transition('metro',{lineId,stationId,exitId}).then(ok=>{
+        if(!ok)context.tell('请走到站口地面标记，等待位置核验。');
+      });
+    }else void session.transition('enter',{door:b.id}).then(ok=>{
+      if(!ok&&b.spec.kind==='housing')context.tell('这户住宅需要住户授权。');
+    });
+    return true;
+  }
+  function move(visit,[dx,dy],dt,running){
+    let budget=dt*(running?82:36);
+    if(first){
+      const angle=first.heading()+Math.PI/2,c=Math.cos(angle),s=Math.sin(angle);
+      [dx,dy]=[dx*c-dy*s,dy*c+dx*s];
+    }
+    if(dx||dy){
+      floorPath=[];
+      const k=budget/Math.max(1,Math.hypot(dx,dy));
+      visit.move(dx*k,dy*k);
+      const p=visit.pose();session.mark([p.x,p.y]);
+    }else while(budget>0&&floorPath.length){
+      const {x,y}=visit.pose(),[u,v]=floorPath[0],d=Math.hypot(u-x,v-y);
+      if(d<.001){floorPath.shift();continue}
+      const stride=Math.min(budget,d);
+      if(!visit.move((u-x)*stride/d,(v-y)*stride/d)){floorPath=[];break}
+      const p=visit.pose();session.mark([p.x,p.y]);
+      budget-=stride;
+    }
+  }
+  function renderFloor(visit,dt,options) {
+    const {canvas,ctx}=context,{width,height,scale,input,run,paused}=options;
+    if(!paused&&!session.locked())move(visit,input,dt,run);
+    const p=visit.pose();
+    if(first)first.frame();
+    else{
+      const fit=Math.min((width-32)/(p.spec.frontage+32),(height-74)/(p.spec.depth+32));
+      projection=visit.draw(ctx,{width,height,scale:Math.max(1.08,Math.min(2.65,fit))*scale,
+        avatar:context.avatar});
+    }
+    canvas.dataset.mapDoor=session.lot().id;canvas.dataset.mapLevel=p.level;
+    canvas.dataset.mapFloor=p.spec.type;
+    canvas.dataset.x=Math.round(p.x);canvas.dataset.y=Math.round(p.y);
+    controls(visit,p);
+  }
+  function renderTrain(options) {
+    const metro=session.metro(),p=metro.pose(),{canvas,ctx}=context;
+    if(!p||p.stage==='outside')return;
+    const {width,height}=options;
+    metro.draw(ctx,{width,height,bottomInset:Math.min(92,height*.22)});
+    canvas.dataset.metroStage=p.stage;canvas.dataset.metroStatus=p.status??'';
+    canvas.dataset.mapStop=p.stationId;canvas.dataset.mapLine=p.lineId;
+    canvas.dataset.mapRemaining=Math.ceil((p.remainingMs??0)/1000);
+    canvas.dataset.x=Math.round(p.point[0]);canvas.dataset.y=Math.round(p.point[1]);
+    const actions=metro.actions();
+    offer(actions);
+    readout.hidden=!p.blocked;
+    if(p.blocked)set(readout,p.blocked==='paused'?'世界已暂停':'正在核对列车位置…');
+    set($('action'),actions[0]?.label??'通道内');$('action').disabled=!actions.length||actions[0].disabled;
+  }
+  function nearby(p){
+    const [x,y]=p;
+    const k=Math.round(x/12)+'/'+Math.round(y/12);
+    if(k===gateKey)return;
+    gateKey=k;
+    const area=world.area();
+    nearestGate=null;
+    let min=800*metre;
+    for(const gate of area.metro.gates.values()){
+      const d=distance(p,gate.entry.point);
+      if(d<min){min=d;nearestGate=gate}
+    }
+    shortcut.hidden=true;
+    if(!nearestGate)return;
+    const {entry}=nearestGate;
+    const arrived=min<=16,route=arrived?null:world.walk(p,entry.point,{limit:1800});
+    if(!arrived&&!route)return;
+    shortcut.hidden=false;
+    set(shortcut,arrived?'进站 · '+entry.name:'地铁　'+entry.name+'　'+describe(route.distanceM));
+  }
+  function frame(options) {
+    const {canvas,ctx,tell}=context,{time,ratio}=options;
+    const dt=Math.min(.08,Math.max(0,(time-priorTime)/1000));priorTime=time;
+    session.advance(time);
+    if(session.fault()) {context.halt(session.fault());return true}
+    sync();
+    if(mode==='street'){
+      if(!options.onFoot){shortcut.hidden=true;gateKey='';return session.locked()}
+      const p=context.point();
+      if(!session.ready(...p))return true;
+      session.mark(p);
+      nearby(p);
+      return session.locked();
+    }
+    ctx.setTransform(ratio,0,0,ratio,0,0);
+    if(mode==='floor')renderFloor(session.floor(),dt,options);
+    else renderTrain(options);
+    return true;
+  }
+  function hit(x,y){
+    const block=world.area().at(x,y);
+    if(!block)return null;
+    const item=[...(block.stations??[]),...block.lots].find(r=>contains(r.rect,x,y)||distance(r.point,[x,y])<22);
+    if(item){world.at(...item.point);return item.id}
+    return null;
+  }
+  return Object.freeze({session,world,bind,frame,active,inside,interact,walkers,hit,canvasClick,
+    turn:amount=>first?.turn(amount),cancel:()=>{floorPath=[]}});
+}
