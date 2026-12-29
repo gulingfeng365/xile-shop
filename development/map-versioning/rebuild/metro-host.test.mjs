@@ -216,3 +216,34 @@ test('clock extrapolation is 1x in motion units, rejects corrupt packets and nev
     assert.equal(trial.pose(),null);
   }
 });
+
+test('the shared session planner follows the verified host phase and refreshes an expired anchor',async()=>{
+  const {client,read,at}=world();
+  let local=0,reads=0;
+  const s=client({now:()=>local,read:()=>{reads++;return read();}});
+  const from={id:'from',point:[a.point[0]-24,a.point[1]]};
+  const to={id:'to',point:[b.point[0]+24,b.point[1]]};
+  const ground={walk(p,q){
+    if (Math.abs(p[0]-q[0])!==24) return null;
+    return {points:[p,q],streets:['platform'],distanceM:1};
+  }};
+  const plan=()=>s.plan({from,to,ground});
+  assert.ok(await s.sync());
+  assert.equal(reads,1);
+  local=160;
+  const result=plan();
+  assert.equal(result.startMs,160);
+  assert.equal(result.entry.lineId,line.id);
+  assert.equal(result.entry.stationId,a.id);
+  assert.equal(read().pose,null);
+  assert.equal(s.pose(),null);
+  local=31000;at(local);
+  assert.equal(plan(),null);
+  assert.equal(s.lastError(),'clock-expired');
+  assert.equal(s.pending(),true);
+  assert.ok(await s.sync());
+  assert.equal(reads,2);
+  assert.equal(plan().startMs,31000);
+  assert.equal(read().seq,0);
+  assert.ok(await s.enter(plan().entry));
+});

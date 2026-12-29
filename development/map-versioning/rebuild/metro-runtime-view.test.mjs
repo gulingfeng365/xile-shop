@@ -14,7 +14,8 @@ const close=(x,y)=>assert.ok(Math.abs(x-y)<1e-5,x+' versus '+y);
 // Retain the canvas host's transform and record painted geometry in CSS
 // pixels. This runs without a server, browser or additional dependencies.
 function drawing(view) {
-  const stack=[],text=[],rects=[];
+  const stack=[],text=[],rects=[],triangles=[];
+  let path=[];
   let state={x:0,y:0,sx:1,sy:1};
   function finite(...args) {
     assert.ok(args.every(v=>typeof v!=='number'||Number.isFinite(v)));
@@ -24,11 +25,16 @@ function drawing(view) {
     const {sx,sy}=state;
     rects.push({fill:ctx.fillStyle,w,h,r,x:state.x+sx*(x+w/2),y:state.y+sy*(y+h/2),sx,sy});
   }
-  const ctx={save(){stack.push({...state});},restore(){state=stack.pop();assert.ok(state);},
+  function vertex(x,y) {
+    finite(x,y);path.push([state.x+x*state.sx,state.y+y*state.sy]);
+  }
+  const ctx={orbit:Math.PI/2,flatOrbit:false,
+    save(){stack.push({...state});},restore(){state=stack.pop();assert.ok(state);},
     translate(x,y){finite(x,y);state.x+=state.sx*x;state.y+=state.sy*y;},
     scale(x,y){finite(x,y);state.sx*=x;state.sy*=y;},
     createLinearGradient(...args){finite(...args);return {addColorStop:finite};},
-    beginPath:finite,moveTo:finite,lineTo:finite,closePath:finite,stroke:finite,ellipse:finite,fill:finite,
+    beginPath(){path=[];},moveTo:vertex,lineTo:vertex,closePath:finite,stroke:finite,ellipse:finite,
+    fill(){if(path.length===3)triangles.push(path);},
     roundRect:rect,fillRect:rect,clip:finite,rect:finite,
     fillText(value,x,y,w) {
       finite(x,y,w);
@@ -37,11 +43,13 @@ function drawing(view) {
       text.push({value,x:state.x+state.sx*x,y:state.y+state.sy*y});
     }};
   drawMetroView(ctx,view);
+  assert.equal(ctx.orbit,Math.PI/2);
+  assert.equal(ctx.flatOrbit,false);
   assert.equal(stack.length,0);
   assert.deepEqual(state,{x:0,y:0,sx:1,sy:1});
   const labels=text.map(t=>t.value).join('\n');
   const cars=rects.filter(b=>b.w===transitSize['地铁'][0]&&b.r===10);
-  return {text,labels,rects,cars};
+  return {text,labels,rects,cars,triangles};
 }
 
 function setup() {
@@ -130,4 +138,22 @@ test('station section follows two real lifts and a gallery while leaving room fo
   const exit=api.exit(line.id,b.id,b.platform,gate.id);
   const {labels}=drawing({...frame(b),stage:'exit',job:exit,progress:api.accessAt(exit)});
   assert.match(labels,/前往出口/);
+});
+
+
+test('the station camera restores street orbit and the arrow clears every avatar crown',()=>{
+  const {line,frame}=setup();
+  for (const [height,age] of [[105,7],[170,40],[215,75]]) for(let hair=0;hair<7;hair++) {
+    const avatar={height,age,hair,gender:'女',build:1,outfit:3};
+    const v={...frame(line.stations[0]),width:1344,height:758,avatar};
+    const {rects,triangles}=drawing(v);
+    const face=rects.find(q=>q.fill==='#ffca91'&&q.w===18);
+    close(face.sx,face.sy);
+    const head=rects.find(q=>q.w===22&&q.h===19);
+    const arrows=triangles.filter(t=>Math.abs(t[2][0]-v.width/2)<1e-6&&t[0][1]===t[1][1]);
+    assert.ok(arrows.length>=2);
+    const lowest=Math.max(...arrows.flat().map(p=>p[1]));
+    const crown=head.y-head.sy*(head.h/2+(hair===1?7:hair===3?2:0));
+    assert.ok(lowest<crown,'arrow overlaps hair '+hair);
+  }
 });

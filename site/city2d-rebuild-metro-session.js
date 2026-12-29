@@ -6,6 +6,7 @@ import {clockAnchorAccepted,readPublicClock} from './city2d-world-calendar.js';
 import {railMotionProtocol} from './city2d-rail-resume.js';
 import {compileMetroLine,createRebuildMetro,metroVisitProof} from './city2d-rebuild-metro.js';
 import {resumeMetroVisit} from './city2d-rebuild-metro-trip.js';
+import {planItinerary} from './city2d-rebuild-itinerary.js';
 
 const samePoint=(p,q)=>Array.isArray(p)&&p.length===2&&p.every((n,i)=>n===q?.[i]);
 const freeze=Object.freeze;
@@ -120,11 +121,23 @@ export function createMetroSession({pin,currentPin=()=>pin,lines,read,act,clock,
         at-lastRead>=minimumReadInterval) void sync();
     return p;
   }
+  // Planning is read-only and uses the same server anchor even while the
+  // traveller is outside. A stale anchor cannot book or predict a train.
+  function plan({from,to,ground,walkLimitM,walkMps}) {
+    check();
+    const at=now(),age=anchor?at-anchor.receivedAt:Infinity;
+    if (age>=refreshMs&&!inflight&&at-lastRead>=minimumReadInterval) void sync();
+    if (age>=holdMs||age<0) { error='clock-expired';return null; }
+    const c=projected();
+    if (!c||c.paused) { error=c?.paused?'paused':'clock-unavailable';return null; }
+    const metro=createRebuildMetro({pin:fixed,currentPin,lines:roster,clock:()=>c});
+    return planItinerary({pin:fixed,currentPin,metro,lines:roster,from,to,ground,walkLimitM,walkMps});
+  }
   function actions() {
     return (mirror?.actions()??[]).map(q=>({...q,disabled:q.disabled||!!inflight||expired}));
   }
   return freeze({
-    sync,step,pose,actions,
+    sync,step,pose,actions,plan,
     draw:(ctx,view)=>mirror?.draw(ctx,view),
     pending:()=>!!inflight,settled:()=>settled,lastError:()=>error,
     enter:async({lineId,stationId,exitId})=>!pose()&&send({id:'enter',lineId,stationId,exitId}),

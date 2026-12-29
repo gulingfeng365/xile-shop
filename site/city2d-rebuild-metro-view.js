@@ -2,6 +2,7 @@
 // clock, DPR, controls and traveller. No decorative timetable or dummy car.
 import {metre} from './city2d-grid.js';
 import {figure} from './city2d-art.js';
+import {crown} from './city2d-avatar.js';
 import {transitDoorSlots,transitSize} from './city2d-vehicles.js';
 
 const [length,breadth,height]=transitSize['地铁'],doors=transitDoorSlots('地铁');
@@ -44,9 +45,21 @@ function label(c,text,x,y,size,color=ivory,align='center',width=1000) {
   c.fillText(text,x,y,width);
 }
 function player(c,v,x,y,scale=1,step=0,dir=0) {
-  c.save();c.translate(x,y);c.scale(scale,scale);
-  figure(c,0,0,v.shirt??'#d9502e',step,false,dir,{avatar:v.avatar});
-  c.restore();
+  // The street camera leaves custom orbit fields on the context. Canvas
+  // save()/restore() covers neither, and this elevation is already upright.
+  const orbit=c.orbit,flat=c.flatOrbit,hasOrbit=Object.hasOwn(c,'orbit'),hasFlat=Object.hasOwn(c,'flatOrbit');
+  c.save();
+  try {
+    c.translate(x,y);c.scale(scale,scale);
+    c.flatOrbit=true;c.orbit=0;
+    figure(c,0,0,v.shirt??'#d9502e',step,false,dir,{avatar:v.avatar});
+  } finally {
+    if (hasOrbit) c.orbit=orbit;else delete c.orbit;
+    if (hasFlat) c.flatOrbit=flat;else delete c.flatOrbit;
+    c.restore();
+  }
+  const arrow=scale*.72;
+  marker(c,x,y-crown(v.avatar)*scale-15*arrow,arrow);
 }
 function marker(c,x,y,s) {
   poly(c,ink,x-9*s,y,x+9*s,y,x,y+10*s);
@@ -245,7 +258,6 @@ function drawPlatform(c,v,w,h) {
   const [x,y]=basis.project(valid(v.position)?v.position:v.platform??v.station.platform);
   dot(c,'#fff9cecc',x,y,13,5);
   player(c,v,x,y,1.13);
-  marker(c,x,y-49,.8);
   c.restore();
 }
 
@@ -332,8 +344,7 @@ function drawAccess(c,v,w,h) {
   }
   const dir=v.job.kind==='enter'?1:-1;
   const phase=model.walkingNow?Math.sin(model.elapsed*.012)*2:0;
-  player(c,v,model.px,model.py,s,phase,model.walkingNow?dir:0);
-  marker(c,model.px,model.py-46*s,.82*s);
+  player(c,v,model.px,model.py,s*Math.min(1,36/crown(v.avatar)),phase,model.walkingNow?dir:0);
   label(c,'地面',w*.03,surface+19*s,12*s,ivory,'left');
   if (v.job.galleryDepthM) label(c,'夹层',w*.03,floor(v.job.galleryDepthM)-10*s,12*s,ivory,'left');
   label(c,'站台',w*.97,deck+17*s,12*s,ivory,'right');
@@ -445,7 +456,6 @@ function drawRide(c,v,w,h) {
     box(c,gold,x-2,-35,4,16);
   }
   player(c,v,0,16,1.56);
-  marker(c,0,-50,1.06);
   c.restore();
 }
 
