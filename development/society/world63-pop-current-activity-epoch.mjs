@@ -101,5 +101,6 @@ export function createCurrentModelSegmentOwner({deploymentApproval=null,readVeri
    return ok(nominal?'current-wave-committed':'current-wave-durable-recovered-no-resubmit',{confirmedNewTicks:nominal?rows.length:null,confirmedDurableTicks:rows.length,activeModelActorsAtTicks:durable.reduce((n,x)=>n+x.active_count,0),modeledPersonMs:durable.reduce((n,x)=>n+JSON.parse(x.activity_ms_json).reduce((a,b)=>a+b,0),0),ticks:durable.map(x=>({receiptId:x.receipt_id,sequence:x.sequence,tickHash:x.tick_hash,fromWorldMs:x.from_world_ms,throughWorldMs:x.through_world_ms,activeModelActors:x.active_count})),unchanged,headAdvanced,noResubmit:headAdvanced||!nominal,...knownGap(s)})
   }catch{return deny('current-wave-unavailable',{noResubmit:true})}
  }
- return Object.freeze({open,advanceWave})
+ async function inspect(env,s,authority){if(authority!==currentSegmentAuthority)return deny('authority-invalid');try{return await approved(env,s)?ok('verified-current-scope'):deny('signed-scope-unverified')}catch{return deny('signed-scope-unverified')}}
+ return Object.freeze({open,advanceWave,inspect})
 }
