@@ -7,6 +7,7 @@ import {isLinkPoint,motionTime,samePoint} from '../../../../site/city2d-rebuild-
 import {linkCall,linkVehicle,linkPose,stationEntry} from '../../../../site/city2d-rebuild-link-visit.js';
 import {busFleet,busSource,clockTag} from '../../../../site/city2d-rebuild-link-bus.js';
 import {linkCatalog} from './catalog.mjs';
+import {tableContext,heldTable} from './tables.mjs';
 import {priorStep} from './legacy-step.mjs';
 import {dispatchOf} from './dispatch.mjs';
 import {railConnection,railHint} from './rail-plan.mjs';
@@ -28,6 +29,7 @@ const labels={
   'not-here':'请步行到实际站口或候车位置。','unavailable':'这段交通服务暂未通过现场核验。',
   'closed':'当前班次尚未开门或已过检票时间。','wrong-run':'车次已经变化，请核对新班次。',
   'no-payment':'当前票务无法确认，未上车。','bad-receipt':'票据未通过核验，未上车。',
+  'retired-run':'这次候车的时刻表已更换，请取消候车并重新选班。',
   'fare-changed':'请重新核对当前票价和班次后确认乘车。',
   'rail-changed':'当前最早到达的换乘路线已变化，请重新核对首程。',
   'tram-suspended':'电车临时停运，恢复后请重新确认班次和票价。',
@@ -156,15 +158,16 @@ function verifyHistory(s,l,visit,original){
     linkPose(l,{...visit,exitMs:null},visit.exitMs,original)?.stage==='platform','recovery');
 }
 const action=(id,label,disabled=false,fields={})=>({id,label,disabled,...fields});
-async function current(leg,trip,pose,options,state){
+async function current(leg,trip,pose,options,state,archived=false){
   const {clock,tickets}=options;
   const disrupted=trip.boardedMs==null&&trip.cancelMs==null&&suspended(leg,options);
-  if(disrupted)pose=linkPose(leg,{...trip,disrupted},clock.motionMs);
+  const retired=archived&&leg.mode==='bus'&&trip.boardedMs==null&&trip.cancelMs==null;
+  if(disrupted||retired)pose=linkPose(leg,{...trip,disrupted,retired},clock.motionMs);
   const actions=[],{stage,vehicle,run}=pose;
   let fare;
   if(stage==='wait'||stage==='enter'){
-    fare=disrupted?noTram():quote(tickets,leg,run);
-    if(stage==='wait'&&!disrupted){
+    fare=retired?{payable:false,notice:labels['retired-run']}:disrupted?noTram():quote(tickets,leg,run);
+    if(stage==='wait'&&!disrupted&&!retired){
       const offer=fare.payable?await offerFor(state,leg,run,fare):null;
       actions.push(action('board',fare.payable?'上车 · '+(fare.free?'免付':fare.amount+' 币'):'票务待确认',
         !vehicle?.canBoard||!fare.payable,{runId:run.runId,...(offer?{offer}:{})}));
@@ -180,7 +183,7 @@ async function current(leg,trip,pose,options,state){
   if(clock.paused)for(const a of actions)a.disabled=true;
   const {enteredMs,start,runId,boardedMs,alightedMs,exitMs,cancelMs,receipt}=trip;
   const nextRail=cancelMs==null?railHint(leg.destination?.siteId,trip.destination):null;
-  return {pose,actions,fare,receipt,...(nextRail?{nextRail}:{}),model:{leg,visit:{enteredMs,start,runId,boardedMs,alightedMs,exitMs,cancelMs,...(disrupted?{disrupted}:{})}}};
+  return {pose,actions,fare,receipt,...(nextRail?{nextRail}:{}),model:{leg,visit:{enteredMs,start,runId,boardedMs,alightedMs,exitMs,cancelMs,...(disrupted?{disrupted}:{}),...(retired?{retired}:{})}}};
 }
 
 async function consultation(body,catalog,options){
@@ -254,7 +257,16 @@ export async function linkStep(options){
     if(!body&&!held)return {ok:true,state:record,changed:false,reply:base};
     if(writing)check(!clock.paused,'paused');
     check(ground.scene==='street'&&isLinkPoint(ground.point),'not-on-street');
-    const catalog=linkCatalog(options);
+    const table=tableContext(options,record?.trip);
+    check(table,'recovery');
+    if(table.archived){
+      // Rollback compatibility only. Old tables never offer or authorize
+      // tickets, even for an old wait already armed on another device.
+      check(!id||['cancel','alight','exit','ack'].includes(id),id==='board'?'retired-run':'busy');
+      if(record.trip.boardedMs!=null)check(record.trip.receipt?.runId===record.trip.runId&&
+        record.trip.receipt?.service===record.trip.service&&record.trip.receipt?.mode==='bus','recovery');
+    }
+    const catalog=linkCatalog(table.options);
     const save=async (trip,nextRail=null)=>writing?{format,pin,seq:seq+1,owner:record?.owner??await digest(identity),
       tick,motionMs:nowMs,revision:clock.revision,worldMs:clock.worldMs,trip,...(nextRail?{nextRail}:{})}:record;
     if(prior){
@@ -295,7 +307,7 @@ export async function linkStep(options){
         const first=q?.legs[0];
         check(first?.service===service&&first.to===to,'rail-changed');
       }
-      trip={siteId,service,to,...(linked?{destination:body.destination}:{}),enteredMs:nowMs,start:[...ground.point],anchorSeq:ground.seq,district:ground.district,
+      trip={siteId,service,to,...heldTable(options,siteId),...(linked?{destination:body.destination}:{}),enteredMs:nowMs,start:[...ground.point],anchorSeq:ground.seq,district:ground.district,
         ...(clockTag(leg)?{timetableTag:clockTag(leg)}:{})};
     }else{
       check(trip,'invalid-phase');
@@ -343,7 +355,7 @@ export async function linkStep(options){
       check(pose,'recovery');
     }
     const state=await save(trip,nextRail);
-    const reply={...base,seq:state.seq,...(trip?await current(leg,trip,pose,options,state):{settled:true,...(nextRail?{nextRail}:{})})};
+    const reply={...base,seq:state.seq,...(trip?await current(leg,trip,pose,options,state,table.archived):{settled:true,...(nextRail?{nextRail}:{})})};
     return {ok:true,state,changed:writing,reply,...(land?{land}:{})};
   }catch(error){
     return failure(error instanceof Refusal?error.message:'unavailable');

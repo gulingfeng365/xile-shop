@@ -49,12 +49,13 @@ export function createLinkGame(options){
       if(r.seq<=settledSeq)return;
       if(journey&&(r.seq<journey.seq||r.seq===journey.seq&&r.nowMs<journey.nowMs))return;
       const k=r.seq+'/'+r.nowMs+'/'+r.paused+'/'+r.pose.stage+'/'+(r.model.visit.legacy?.phase??'')+
-        '/'+!!r.pose.disrupted+'/'+(lookup(r,'board')?.offer??'');
+        '/'+!!r.pose.disrupted+'/'+!!r.pose.retired+'/'+(lookup(r,'board')?.offer??'');
       if(k===stamp&&(!confirmed||!held))return;
       if(journey?.pose.disrupted&&!r.pose.disrupted&&r.pose.stage==='wait')note('电车已恢复，请重新确认本班。');
       stamp=k;journey=r;pose=r.pose;anchor=now();motion=r.nowMs;
       held=false;page='visit';retryAfter=failures=0;
       if(r.paused)disarm('世界暂停，已撤销本班上车确认。');
+      else if(r.pose.retired)disarm('时刻表已更换，已撤销本班确认。');
       else if(r.pose.disrupted)disarm('电车临时停运，已撤销本班确认。');
       else if(armed&&armed.offer!==validOffer()?.offer)disarm('本班已过或票价变动，请重新确认。');
     }else if(journey?.model.visit.legacy?.phase==='resume'&&r.seq===journey.seq&&r.nowMs>=journey.nowMs){
@@ -442,7 +443,7 @@ export function createLinkGame(options){
       }
       button('refresh','同步原行程',()=>send(null),!!busy);
     }else{
-      if(stage==='wait'&&!pose.disrupted){
+      if(stage==='wait'&&!pose.disrupted&&!pose.retired){
         const title=armed?'撤销本班确认':(pose.vehicle?.canBoard?'现在上车':'确认本班开门上车')+' · '+feeText(journey.fare);
         button(armed?'disarm':'board',title,toggleBoard,!armed&&(disabled||!offer),true);
       }

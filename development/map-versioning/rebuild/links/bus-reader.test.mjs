@@ -175,3 +175,76 @@ test('turning overhang must clear a retained airport lift even when the axle mis
   assert.equal(busObstruction([rows[0],q],[open]),null);
   assert.equal(busObstruction([rows[0],q],[closed]).type,'new-structure');
 });
+
+test('private service assets use exact version-scoped names and only catalogue objects',async()=>{
+  const {physicalTableKey}=await import('./tables.mjs');
+  const {tableAssets}=await import('./table-assets.mjs');
+  const list=tableAssets(readSync,pin,anchor);
+  assert.equal(list.files,4);
+  assert.equal(list.objects.filter(r=>r.key.includes('/v-'+anchor.digest+'/')).length,list.files);
+  assert.equal(list.bytes,[...files.values()].reduce((n,b)=>n+b.length,0));
+  assert.throws(()=>tableAssets(k=>k===city?Buffer.from('corrupt'):readSync(k),pin,anchor));
+  for(const key of ['../manifest.json',busRoot+'../manifest.json',busRoot+'c-00.json?x',
+    busRoot+'g-bbbbbbbbbbbbbbbb.json','links/rural-map/c-00.json','survey/0001.json',busRoot+'r-1.json'])
+    assert.throws(()=>physicalTableKey(pin,anchor,key));
+  assert.throws(()=>physicalTableKey(pin,{...anchor,digest:'0'.repeat(63)},city));
+  assert.throws(()=>physicalTableKey({...pin,manifestDigest:'a'.repeat(64)},anchor,city));
+});
+
+test('private service archive finishes a paid trip but cannot admit a stale wait or charge twice',async()=>{
+  const {physicalTableKey}=await import('./tables.mjs');
+  const {linkPose}=await import('../../../../site/city2d-rebuild-link-visit.js');
+  const old={busTablePin:anchor};
+  const objects=new Map([...files].map(([k,v])=>[physicalTableKey(pin,anchor,k),v]));
+  const disabled={priorBusTables:[old]};
+  const point=from.street,ground={scene:'street',pin,seq:1,district:view.districtAt(...point),point,motionMs:0};
+  const subject={epochId:'offline-links',epochAt:0,cid:'fixture-restoration',generation:1};
+  const scope='8'.repeat(64),requests=[];
+  let quotes=0,charges=0;
+  const tickets={quote:()=>{quotes++;return {amount:3,free:false,payable:true,currency:'联邦币'}},
+    authorize:r=>{charges++;return {ok:true,free:false,amount:3,receipt:{id:'ticket',amount:3,...r}}}};
+  const execute=(linkTables,record,nowMs,id,fields={})=>{
+    const body=id?{seq:record?.seq??0,id,...fields}:null;
+    const clock={motionMs:nowMs,worldMs:50*nowMs,rate:50,paused:false,revision:1,protocol:'world63-dual-phase-v1'};
+    return linkStep({...fixture,linkTables,record:structuredClone(record),nowMs,clock,tick:7,body,
+      read:k=>{requests.push(k);return objects.get(k)},ground,subject,scope,tickets});
+  };
+  const {siteId,service,to}=option;
+  const a=await execute(old,null,1000,'wait',{siteId,service,to});
+  assert.equal(a.ok,true);assert.equal(a.state.trip.tableDigest,anchor.digest);
+  const {run}=a.reply.pose,t=Math.max(1000,a.reply.pose.readyMs,run.openMs);
+  const {runId,offer}=(await execute(old,a.state,t)).reply.actions[0];
+  const quoted=quotes;
+  const cancelled=await execute(disabled,a.state,t);
+  assert.ok(cancelled.ok&&!cancelled.changed&&cancelled.reply.pose.retired);
+  assert.deepEqual(cancelled.reply.actions.map(q=>q.id),['cancel']);
+  const {model,pose}=cancelled.reply;
+  assert.deepEqual(pose,linkPose(model.leg,model.visit,t));
+  assert.equal(pose.run,null);
+  assert.equal((await execute(disabled,a.state,t,'board',{runId,offer})).reason,'retired-run');
+  const back=await execute(disabled,a.state,t,'cancel');
+  assert.equal(back.reply.pose.stage,'outside');
+  assert.deepEqual((await execute(disabled,back.state,t,'ack')).land,point);
+  assert.equal(quoted,quotes);assert.equal(charges,0);
+  const paid=await execute(old,a.state,t,'board',{runId,offer});
+  assert.ok(paid.ok);assert.equal(charges,1);
+  const inFlight=Math.floor((run.departMs+run.arriveMs)/2);
+  const rejected=await execute({},paid.state,inFlight);
+  assert.equal(rejected.reason,'recovery');assert.ok(rejected.reply.held&&!rejected.changed);
+  const broken=structuredClone(paid.state);
+  broken.trip.receipt.runId='other';
+  assert.equal((await execute(disabled,broken,inFlight)).reason,'recovery');
+  const readBack=await execute(disabled,paid.state,inFlight);
+  assert.equal(readBack.reply.pose.stage,'ride');assert.equal(readBack.changed,false);
+  assert.deepEqual(readBack.state,paid.state);
+  const alight=await execute(disabled,readBack.state,run.alightMs,'alight');
+  const exit=await execute(disabled,alight.state,alight.reply.pose.stageEndsMs,'exit');
+  const finish=await execute(disabled,exit.state,exit.reply.pose.stageEndsMs,'ack');
+  assert.deepEqual(finish.land,leg.destination.street);assert.equal(finish.state.trip,null);
+  assert.equal(charges,1);assert.ok(requests.length>0);
+  requests.length=0;
+  const blocked=await execute(disabled,null,t,'wait',{siteId,service,to});
+  assert.ok(!blocked.ok);assert.deepEqual(requests,[]);
+  assert.equal((await execute(disabled,null,t,'wait',{siteId,service,to,tableDigest:anchor.digest})).reason,
+    'invalid-operation');
+});
