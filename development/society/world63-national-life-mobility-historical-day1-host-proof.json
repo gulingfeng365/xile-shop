@@ -26,5 +26,8 @@
     "reads": 4,
     "productionWrites": 0,
     "noNewBinding": true
-  }
+  },
+  "actualAdvancedPointerVerified": true,
+  "actualAdvancedSeal": "3d0c472f6c42fd2a69e8eb0d84c16bb26fc8b8ae0d651cf00264f69805aa2820",
+  "actualAdvancedReport": "9912ee6c982c1a6e065117d303d3d5dcf1018df94de57d31d8103cfa2d3bda2f"
 }
