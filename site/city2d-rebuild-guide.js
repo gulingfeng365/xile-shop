@@ -18,14 +18,28 @@ export function firstLeg(plan) {
   const {start,to,route}=plan;
   if(!route)return null;
   const foot=route.legs[0],points=foot.points;
-  const transfer=route.legs.find(q=>q.kind==='ride');
-  const next=transfer?route.legs.find(q=>q.kind==='enter').points[0]:to.point;
+  const transfer=route.legs.find(q=>q.kind==='ride'||q.kind==='passage');
+  const tube=transfer?.kind==='passage';
+  const next=tube?transfer.points[0]:transfer?route.legs.find(q=>q.kind==='enter').points[0]:to.point;
   if(!same(start,points[0])||!same(next,points.at(-1)))throw Error('disconnected door plan');
-  const message=transfer?
+  const message=tube?
+    '经'+transfer.lineName+'到'+transfer.toName.slice(-2)+' · 地道 '+walkLabel(transfer.distanceM)+
+    ' · 约 '+Math.ceil(transfer.durationMs/1000)+' 秒':transfer?
     transfer.lineName+' → '+transfer.toName+' · 步行 '+walkLabel(route.walkM)+
       ' · 含候车约 '+Math.ceil(route.durationMs/60000)+' 分钟':
     '步行到'+publicTitle(to)+' · '+walkLabel(route.distanceM);
-  return {id:transfer?route.entry.exitId:to.station??hallId(to.id),points,transfer,message};
+  return {id:tube?transfer.exitId:transfer?route.entry.exitId:to.station??hallId(to.id),points,transfer,message};
+}
+// The directory stores public ids, never personal destinations or receipts.
+// Outside housing with its own feeder may still need a second service.
+export function shoppingFrom(area,point){
+  const b=area.at(...point)?.lots.find(l=>l.spec.kind==='housing'&&length(l.point,point)<=29);
+  if(!b)return null;
+  const assigned=area.shops?.get(b.id);
+  if(assigned)return {...assigned,label:'乘地铁去商店',from:b.id};
+  const r=area.metro.regional?.find(q=>q.kind==='rural'&&q.settlement===b.settlementId);
+  if(!r)return null;
+  return {destination:r.targetDoor,lineId:r.line,from:b.id,label:r.line?'乘地铁去商店':'步行去商店'};
 }
 export function connectionFrom(area,point) {
   const block=area.at(...point);
@@ -35,11 +49,12 @@ export function connectionFrom(area,point) {
     const label=fromHall?'原站检票口':t.mode==='航空'?'城市候机厅':'城市候车厅';
     return {destination:fromHall?stationId(t.id):t.id,label:(t.line?'乘地铁去':'步行去')+label};
   }
-  if(!block?.extension)return null;
-  const lot=block.lots.find(l=>length(l.point,point)<=29);
-  if(!lot)return null;
-  const link=area.metro.access.find(l=>l.settlement===lot.settlementId);
-  return link?{...link,from:lot.id}:null;
+  if(block?.extension){
+    const lot=block.lots.find(l=>length(l.point,point)<=29);
+    const link=lot&&area.metro.access.find(l=>l.settlement===lot.settlementId);
+    if(link)return {...link,from:lot.id};
+  }
+  return shoppingFrom(area,point);
 }
 
 export function reachableGate(world,point,preferred=null) {
@@ -125,7 +140,7 @@ export function createDoorGuide(session,ui) {
       const ready=()=>current()&&job===serial&&!session.locked()&&session.scene()==='street'&&same(point,ui.point());
       if(!plan?.to||!ready())return false;
       const leg=firstLeg(plan);
-      if(leg?.transfer&&!ui.railEnabled())return false;
+      if(plan.route?.legs.some(l=>l.kind==='ride')&&!ui.railEnabled())return false;
       if(!direct&&!leg)return false;
       if(leg?.transfer){
         const gate=world.area().metro.gates.get(leg.id);

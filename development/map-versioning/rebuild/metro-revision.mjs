@@ -5,6 +5,8 @@ import {isDeepStrictEqual as same} from 'node:util';
 import {sameRevision,expectRevision} from '../../../site/city2d-map-contract.js';
 import {mapUpdate} from '../../../site/city2d-map-updates.js';
 import {compileMetroLine,createRebuildMetro,metroVisitProof} from '../../../site/city2d-rebuild-metro.js';
+import {compilePassage,isPassage} from '../../../site/city2d-rebuild-passage.js';
+import {createPassageVisit} from '../../../site/city2d-rebuild-passage-trip.js';
 import {resumeMetroVisit} from '../../../site/city2d-rebuild-metro-trip.js';
 
 function valid(condition) {
@@ -22,7 +24,14 @@ export async function confirmMetroChange({previous,current,event},roster,{onDema
     undo&&sameRevision(undo.parent,current.pin)?
     undo.changes.map(c=>({...c,before:c.after,after:c.before})):null;
   valid(changes&&same(mapUpdate(previous.pin,current.pin,changes),event));
-  const known=new Map(roster.map(l=>[l.id,l]));
+  const known=new Map(roster.filter(l=>!isPassage(l.id)).map(l=>[l.id,l]));
+  const passages=roster.filter(l=>isPassage(l.id));
+  for(const p of passages){
+    const a=await previous.district(p.district,previous.pin);
+    const b=await current.district(p.district,current.pin);
+    const before=a.passages?.find(q=>q.id===p.id),after=b.passages?.find(q=>q.id===p.id);
+    valid(before&&after&&same(compilePassage(before),p)&&same(before,after));
+  }
   const touched=new Set(event.districts.map(row=>row.district));
   const lines=new Set();
   for(const ref of current.manifest.districts){
@@ -44,6 +53,15 @@ export async function confirmMetroChange({previous,current,event},roster,{onDema
 }
 
 export async function rebindMetroVisit({source,lines,previous,current,row,livePin}) {
+  if(source?.stage==='passage'){
+    const passage=lines[0],proof=source.proof;
+    valid(isPassage(passage?.id)&&proof?.revision===previous.revision&&proof.manifestDigest===previous.manifestDigest);
+    const saved=Object.freeze({...source,proof:Object.freeze({...proof,
+      revision:current.revision,manifestDigest:current.manifestDigest})});
+    const visit=createPassageVisit({passage,pin:current,currentPin:livePin,clock:()=>row.clock,saved});
+    valid(visit&&!visit.pose().blocked);
+    return {visit,exit:saved};
+  }
   const proof=metroVisitProof(source?.proof);
   valid(proof&&proof.revision===previous.revision&&proof.manifestDigest===previous.manifestDigest);
   // The transport owner has checked identical lines and the live row.

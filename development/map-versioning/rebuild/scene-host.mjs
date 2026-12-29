@@ -4,6 +4,7 @@
 import {expand} from '../../../site/city2d-roam.js';
 import {region,simulate} from '../../../site/city2d-region.js';
 import {nativeProjection,guideDestination} from '../../../site/city2d-rebuild-native.js';
+import {isPassage} from '../../../site/city2d-rebuild-passage.js';
 import {expectRevision} from '../../../site/city2d-map-contract.js';
 import {reviseDoorSearch} from './door-search.mjs';
 import {createPoseHost} from './pose-host.mjs';
@@ -12,8 +13,10 @@ import {createMetroHost} from './metro-host.mjs';
 export function sceneHost({view,initial,lines,clock,scope,units,directory}) {
   let {pin}=view,staging=false;
   const metro=createMetroHost({pin,clock,lines,resolveLine:lines?undefined:(lineId,point)=>{
-    const id=view.lineDistrict(lineId);
-    if(!id||view.districtAt(...point)!==id)return null;
+    const id=view.districtAt(...point);
+    if(!id)return null;
+    if(isPassage(lineId))return view.cached(id)?.passages?.find(p=>p.id===lineId);
+    if(view.lineDistrict(lineId)!==id)return null;
     return view.cached(id)?.metro?.lines.find(l=>l.id===lineId);
   }});
   const native=expand(region(simulate(0)),0,()=>{});
@@ -76,7 +79,7 @@ export function sceneHost({view,initial,lines,clock,scope,units,directory}) {
     if(!body)return metro.read(key);
     let ground=positions.read(key);
     if(body.id==='enter'&&!lines&&ground?.scene==='street'){
-      const area=view.lineDistrict(body.lineId);
+      const area=isPassage(body.lineId)?view.districtAt(...ground.point):view.lineDistrict(body.lineId);
       if(area&&view.districtAt(...ground.point)===area)await view.district(area,pin);
     }
     if(body.id==='ack'){

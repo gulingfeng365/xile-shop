@@ -550,3 +550,92 @@ export function drawMetroView(ctx,view) {
     if (!v.access||v.job&&v.progress) foot(ctx,v,w,strip);
   } finally { ctx.restore(); }
 }
+
+// Side section of the underpass. A moving camera keeps the walking scale
+// independent of tunnel length. Both lifts and the traveller use the same
+// measured position as the authoritative ground handoff.
+export function drawPassageView(c,v) {
+  const {width:w,height:h,passage:p,pose:q,entrance,exit}=v;
+  const H=h-(v.bottomInset??0),head=Math.min(w<500?69:76,H*.2),foot=Math.min(70,H*.18);
+  const scene=H-head-foot;
+  if(!(w>0&&scene>0))return;
+  const span=p.distanceM-2*p.depthM-4.5,walk=q.travelledM;
+  const down=walk<2.25+p.depthM,up=walk>=2.25+p.depthM+span;
+  const x=down?Math.min(walk-2.25,0):up?Math.max(span,walk-2.25-2*p.depthM):walk-2.25-p.depthM;
+  const unit=Math.min(51,w/10,scene/6.2);
+  const floor=scene*.76-q.depthM*unit;
+  const sky='#b9d9d0',grout='#92acab',tile='#dfede6',dark='#082d34',sign='#086464';
+  const mode={approach:'进地道',open:'电梯开关门',down:'电梯下行',walk:'步行中',up:'电梯上行',leave:'走向出口'};
+  c.save();
+  try {
+    box(c,ink,0,0,w,h);
+    c.save();
+    c.translate(0,head);c.beginPath();c.rect(0,0,w,scene);c.clip();
+    c.translate(w*.44-x*unit,floor);c.scale(unit,unit);
+    const left=x-w/unit,right=x+w/unit;
+    box(c,sky,left,-12,right-left,12);
+    for(let i=Math.floor(left/4);i<right/4;i++){
+      const roof=-(4+Math.sin(i*11));
+      box(c,'#8fbbb6',i*4,roof,3.8,-roof);
+      for(let j=0;j<4;j++)for(let l=0;l<3;l++)
+        box(c,'#cfddd2',i*4+.36+j*.86,roof+.4+l*.87,.51,.45);
+    }
+    box(c,'#496267',left,0,right-left,12);
+    for(let i=0;i<20;i++)line(c,'#445a5e',left,.48*i,right,.48*i,.022);
+    box(c,'#e2dbbc',left,0,right-left,.2);
+    box(c,'#263e40',left,.2,right-left,.09);
+    const z=p.depthM;
+    const lo=Math.max(0,left),hi=Math.min(span,right);
+    box(c,dark,lo,z-3.6,hi-lo,4.03);
+    box(c,grout,lo,z-3.25,hi-lo,3.25);
+    for(let i=Math.floor(lo);i<hi;i++){
+      for(let k=1;k<=6;k++)box(c,tile,i,z-k*.5,.98,.48);
+      box(c,'#4e8d88',i,z-.77,1,.27);
+      box(c,'#c8ae61',i,z-.87,1,.06);
+      if(i%6===3){
+        const lamp=c.createRadialGradient(i,z-3,0,i,z-3,3.5);
+        lamp.addColorStop(0,'#fffeedcc');lamp.addColorStop(1,'#fffeed00');
+        box(c,lamp,i-3.5,z-3.17,7,3.17);
+        box(c,'#faffed',i-.85,z-3.19,1.7,.11,.035);
+        box(c,sign,i-1,z-2.51,2,.67,.1);
+        label(c,'出口  →',i,z-2.16,.37,'#fefde4','center',1.8);
+      }
+    }
+    box(c,'#627e7f',lo,z-1.07,hi-lo,.075);
+    box(c,'#51978c',lo,z-.22,hi-lo,.22);
+    box(c,'#b8c3b7',lo,z,hi-lo,.33);
+    for(let i=Math.ceil(lo);i<hi;i++)box(c,gold,i,z+.04,.62,.075);
+    for(const [k,u] of [0,span].entries()){
+      if(u<left-2||u>right+2)continue;
+      const active=k?up:down,depth=active?q.depthM:k?0:z;
+      box(c,'#244852',u-1.15,-2.7,2.3,z+3);
+      for(let j=-2;j<=z;j+=.6)box(c,'#4a6268',u-1.03,j,2.06,.05);
+      for(const s of [-1,1]){
+        box(c,'#a9ccc2',u+s*.96,-2.5,.06,z+2.5);
+        line(c,'#80a098',u+s*.43,-2.66,u+s*.43,depth-2.41,.035);
+      }
+      box(c,'#b7cac3',u-.93,depth-2.5,1.86,2.6);
+      box(c,'#648b94',u-.85,depth-2.36,1.7,2.32);
+      box(c,'#c5e4da',u-.74,depth-2.22,1.48,1.66);
+      box(c,'#fdf6c9',u-.53,depth-2.4,1.06,.06);
+      box(c,sign,u-1.15,-3.3,2.3,.64,.08);
+      label(c,(k?exit:entrance).name.slice(-2)+' ↕',u,-2.97,.39,ivory);
+    }
+    const walking=['approach','walk','leave'].includes(q.status);
+    const size=1.73/Math.max(18,crown(v.avatar));
+    dot(c,'#13393e55',x,q.depthM+.04,.43,.075);
+    player(c,v,x,q.depthM,size,walking?walk*4.45:0,walking?1:0);
+    c.restore();
+    const scale=Math.min(1,w/350,head/60),pad=18*scale;
+    label(c,p.name,pad,head*.33,17*scale,ivory,'left',w*.64);
+    label(c,(mode[q.status]??'通过地道')+'  ·  地下 '+q.depthM.toFixed(1)+' 米',
+      pad,head*.74,12*scale,aqua,'left',w*.66);
+    label(c,duration(q.remainingMs),w-pad,head*.51,16*scale,gold,'right',w*.28);
+    const y=H-foot*.59,extent=w-pad*2,k=clamp(walk/p.distanceM,0,1);
+    box(c,'#3a696a',pad,y,extent,4,2);box(c,aqua,pad,y,extent*k,4,2);
+    dot(c,gold,pad+extent*k,y+2,5);
+    label(c,entrance.name.slice(-2),pad,H-foot*.24,12*scale,aqua,'left');
+    label(c,'还剩 '+Math.ceil(p.distanceM-walk)+' 米',w/2,H-foot*.24,12*scale,ivory);
+    label(c,exit.name.slice(-2),w-pad,H-foot*.24,12*scale,ivory,'right');
+  } finally { c.restore(); }
+}

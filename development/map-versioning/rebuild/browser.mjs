@@ -15,7 +15,9 @@ if(!root||!/^http:\/\/127\.0\.0\.1:\d+$/.test(CITY_URL))throw Error('managed pre
 const artifact=readArtifact(root);
 const mobile=process.argv.includes('--mobile'),ride=process.argv.includes('--ride');
 const noCamera=process.argv.includes('--no-camera'),smoke=process.argv.includes('--smoke');
-const finder=process.argv.includes('--finder'),guided=process.argv.includes('--guided');
+const passage=process.argv.includes('--passage'),bridge=process.argv.includes('--bridge');
+const regional=process.argv.includes('--regional');
+const finder=process.argv.includes('--finder')||passage||bridge,guided=process.argv.includes('--guided')||regional;
 const counter=process.argv.includes('--counter'),changeFloor=process.argv.includes('--stairs');
 const city=process.argv.includes('--city');
 const name=mobile?'phone':'desktop';
@@ -145,7 +147,13 @@ try{
   const out=await state();
   assert.deepEqual([out.x,out.y],[foot.x,foot.y]);
   const access=district.metro?.access?.find(q=>q.settlement===lot.settlementId);
-  let destinationLot;
+  const tube=passage&&district.passages.find(q=>q.from===key);
+  const pair=bridge&&district.footways.pairs.find(q=>q.from===key);
+  const demand=regional&&district.metro.regional.find(q=>q.sourceDoor===key);
+  if(passage)assert(tube);
+  if(bridge)assert(pair);
+  if(regional)assert(demand?.line);
+  let destinationLot=regional?district.locate(demand.targetDoor):null;
   if(finder){
     await click(page.locator('#trip'));
     const box=page.locator('#findMapDestination');
@@ -157,7 +165,7 @@ try{
     await shot('search');
     await box.fill('101室');
     await civic.waitFor({state:'hidden'});
-    destinationLot=district.locate(access?.destination??lot.id);
+    destinationLot=district.locate(tube?.to??pair?.to??access?.destination??lot.id);
     await box.fill(destinationLot.id);
     const picked=row(destinationLot.id);
     await picked.waitFor({state:'visible'});
@@ -167,17 +175,70 @@ try{
     await page.locator('#travel').waitFor({state:'hidden'});
     status('selected measured route '+destinationLot.name);
   }
-  if(!smoke){
+  if(passage||bridge){
+    if(passage){
+      const [start,end]=tube.ends;
+      await wait('[data-route="idle"][data-near="'+start.id+'"]',180000);
+      const button=page.locator('#xlMapStation');
+      await button.waitFor({state:'visible'});
+      assert.match(await button.innerText(),/过地道/);
+      await shot('passage-entrance');
+      await click(button);
+      await wait('[data-metro-stage="passage"]');
+      await wait('[data-metro-status="down"]',16000);
+      await shot('passage-lift');
+      await wait('[data-metro-status="walk"]',16000);
+      const moving=await state();
+      assert.equal(moving.station,start.id);
+      await page.waitForTimeout(5000);
+      await shot('passage');
+      await reload();
+      await wait('[data-metro-stage="passage"]');
+      const saved=await state();
+      assert.equal(saved.station,start.id);
+      assert(Number(saved.remaining)<Number(moving.remaining)&&Number(saved.remaining)>0);
+      status('resumed underpass '+saved.remaining+'s left');
+      await wait('[data-map-scene="street"]',tube.durationMs+15000);
+      const place=await state();
+      assert(Math.hypot(place.x-end.point[0],place.y-end.point[1])<1);
+      assert(!events.some(x=>['board','alight','wait'].includes(x)));
+      await reload();
+      await wait('[data-near="'+end.id+'"]');
+      const next=page.locator('#xlMapConnection');
+      await next.waitFor({state:'visible'});
+      assert.match(await next.innerText(),/继续前往/);
+      await shot('passage-landing');
+      await click(next);
+    }else{
+      const edge=district.footways.bridges.find(b=>pair.roads?.some(r=>String(r)===String(b.edge)));
+      status('walking on bridge access '+JSON.stringify(edge?.edge??pair.from));
+      await wait('[data-route="walking"]');
+      await page.waitForTimeout(3000);
+      await shot('bridge');
+    }
+    await wait('[data-route="idle"][data-near="'+hallId(destinationLot.id)+'"]',240000);
+    const handoff=await state();
+    assert(Math.hypot(handoff.x-destinationLot.point[0],handoff.y-destinationLot.point[1])<1);
+    await reload();
+    await wait('[data-near="'+hallId(destinationLot.id)+'"]');
+    await shot('destination');
+    status('walked to verified destination '+destinationLot.name);
+  }else if(!smoke){
     const hub=district.metro.city?.stations.find(h=>h.plotId===lot.id);
-    const line=city?district.metro.lines.find(l=>l.id===hub?.lines[1]):
-      district.metro.lines.find(l=>l.stations.some(s=>s.plotId===lot.id)&&!l.id.startsWith('xlu-'));
+    const line=regional?district.metro.lines.find(l=>l.id===demand.line):city?district.metro.lines.find(l=>l.id===hub?.lines[1]):
+      district.metro.lines.find(l=>l.stations.some(s=>s.plotId===lot.id)&&/^(xlm|xlt)-/.test(l.id));
     assert.ok(line);
     const terminal=line.id.startsWith('xlt-');
-    const origin=line.stations.find(s=>s.plotId===lot.id&&(!terminal||s.id.endsWith('-hall')));
+    const origin=regional?line.stations[0]:line.stations.find(s=>s.plotId===lot.id&&(!terminal||s.id.endsWith('-hall')));
     const destination=city?line.stations.find((s,i)=>i&&i<line.stations.length-1&&
       Math.hypot(...s.platform.map((v,k)=>v-origin.platform[k]))>metre*900):line.stations.find(s=>s!==origin);
     assert.ok(destination);
-    if(guided&&!finder)await click(page.locator('#xlMapConnection'));
+    if(guided&&!finder){
+      const target=regional&&await page.locator('#xlMapShop').isVisible()?'#xlMapShop':'#xlMapConnection';
+      const item=page.locator(target);
+      if(regional)assert.match(await item.innerText(),/乘地铁去商店/);
+      await click(item);
+    }
     if(city){
       const chooser=page.locator('#xlMapLines');
       await chooser.waitFor({state:'visible'});
@@ -265,7 +326,7 @@ try{
   }
   assert.deepEqual(problems,[]);
   assert.ok(!await page.evaluate(()=>Object.keys(localStorage).some(k=>k.startsWith('xile.world63.visual-return.'))));
-  status(JSON.stringify({ok:true,name,ride,smoke,finder,guided,counter,changeFloor,city,actions:events.filter(e=>e!=='move'),requests:requests.length}));
+  status(JSON.stringify({ok:true,name,ride,smoke,finder,guided,counter,changeFloor,city,passage,regional,bridge,actions:events.filter(e=>e!=='move'),requests:requests.length}));
 }catch(e){
   console.warn(await state().catch(()=>null),await page.locator('body').innerText({timeout:3000}).then(s=>s.slice(-330)).catch(()=>''));
   await shot('failure').catch(()=>{});
