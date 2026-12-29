@@ -71,3 +71,15 @@ node corridors/rural/verify.mjs "$INPUT" "$PEAK" "$PEAK_SHA" "$PEAK_PROOF"
 按每组原有最短实驶时间加每站 9 秒求全圈理论下界。核对可用车型最大班距时取原班距和满足压力实座的班距两者较小值，并落在整数秒。每种车至少要配满“最短全圈时间除以最大班距，向上取整”。`study.json` 中 `pressure.gap` 记录实际车数超过该下界的数量。这个比较范围限于固定车组、原路和已测准入车型。原轨道车辆和拟初始化的公路车辆分列，目录估值不代表采购订单、扣款或处置收入。
 
 作为跨村直达服务的联络段没有客流凭据。压力只计算各原起终点之间的忙向直达席位，额外跨站乘客和突发集中出行仍需宿主按实时车辆余座核定。时间采用 `motionMs`，财务账期使用 `worldMs`。以世界速率 50 倍计，一个游戏日只有 1,728 交通秒，不将一交通小时的产能乘 24 当成游戏日运量。
+
+### 按滚动一小时的完整车次复核
+
+`pressure.mjs` 默认沿用长时平均运力，便于复现旧比较。实际选车优先加 `--whole-hours`，校验任意连续一交通小时的最低完整班次，按发车周期向下取整。每 23 分钟一辆 8 座车，长期平均每小时约 20.87 个席位，有的整小时只有两班、16 个席位。整班复核会将这些脆弱班组一并纳入。
+
+```sh
+node corridors/rural/pressure.mjs "$INPUT" "$BASE30" "$BASE_SHA" "$WHOLE" --whole-hours
+node corridors/rural/pressure.mjs "$INPUT" "$BASE30" "$BASE_SHA" "$WHOLE" --whole-hours --check
+node corridors/rural/time.mjs "$INPUT" "$WHOLE" "$WHOLE_SHA" "$WHOLE_TIMES"
+```
+
+该版按每次上车截止后 1 毫秒起算，实查一小时内末班和下一班，报告每方向最低整班数和整班席位。假设车辆已经按表循环，初始上线需核实首批车辆各自所处的循环位置。

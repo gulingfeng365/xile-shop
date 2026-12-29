@@ -5,6 +5,16 @@ import {checked} from '../evidence.mjs';
 import {load} from '../../artifact.mjs';
 import {requirements,pressureCase} from './pressure.mjs';
 
+test('a fractional extra bus cannot cover a rolling-hour peak',()=>{
+  const projected=55,load=projected*.5*.6,period=23*60_000;
+  const average=requirements(load,period,period,false)[0];
+  const full=requirements(load,period,period,false,true)[0];
+  assert.equal(average.count,1);
+  assert.equal(full.count,2);
+  assert.equal(full.limit,20*60_000);
+  assert(Math.floor(3_600_000/full.limit)*8>=load);
+  assert(Math.floor(3_600_000/(full.limit+1000))*8<load);
+});
 test('fixed-path capacity bound independently respects time, seats and vehicle width',()=>{
   const time=1_760_999,head=1_800_000;
   assert.deepEqual([pressureCase.share,pressureCase.busiest,pressureCase.usable],[.5,.6,1]);
@@ -30,7 +40,9 @@ test('originally adequate groups are byte-identical and pressurised duties keep 
     const prior=load(join(base,'study.json'),old.study);
     const refs=(root,pin)=>load(join(root,pin.key),pin).routes;
     const lookup=new Map(refs(root,scan.ruralTablePin).map(q=>[q.group,q]));
-    const crowded=new Set(prior.rows.filter(q=>q.peaks[2].exceedsSeats).map(q=>q.key));
+    const seats=new Map(prior.fleet.map(q=>[q.key,q.seats]));
+    const crowded=new Set(prior.rows.filter(q=>p.window?
+      q.projected*p.share*p.busiest>seats.get(q.key)*Math.floor(3_600_000/q.headwayMs):q.peaks[2].exceedsSeats).map(q=>q.key));
     const kept=new Set(next.retained.map(r=>r.line));
     for(const before of refs(base,old.ruralTablePin)){
       const after=lookup.get(before.group);

@@ -47,7 +47,14 @@ export function checkRide(clock,group,r,i){
   assert(leg&&leg.stops===1&&leg.vehicleId===group.vehicleId&&leg.fleet===group.fleet);
   assert.equal(leg.origin.anchorId,a.anchorId);assert.equal(leg.destination.anchorId,b.anchorId);
   assert.equal(leg.capacity,r.cost.seats);assert.equal(leg.travelMs,proposal.travelMs);
-  const ids=new Set(),values=[];
+  const ids=new Set(),values=[],windowMs=3_600_000;
+  const complete=Math.floor(windowMs/r.headwayMs);
+  const first=busCall(leg,0);
+  assert(first&&first.dockMs>=0&&first.dockMs<r.headwayMs,'missing launch slot '+r.lineId);
+  assert(busVehicle(leg,first,first.openMs).canBoard);
+  const firstOpens=Math.ceil((windowMs-first.openMs)/r.headwayMs);
+  const firstDeadlines=Math.ceil((windowMs-first.boardUntilMs)/r.headwayMs);
+  const startupMs=first.alightMs+b.doorMs+a.walkMs+b.walkMs;
   for(let k=0;k<group.vehicles.length;k++){
     const now=group.period*4+k*r.headwayMs+leg.offset;
     const board=busCall(leg,now),last=busCall(leg,board.boardUntilMs);
@@ -61,6 +68,12 @@ export function checkRide(clock,group,r,i){
     assert.equal(next.dockMs-board.dockMs,r.headwayMs);
     assert.equal(next.openMs-miss,proposal.worstWaitMs);
     assert.notEqual(next.runId,board.runId);
+    // Start a rolling hour immediately AFTER a deadline. The final
+    // complete call belongs inside it, the following call cannot.
+    const lastInside=busCall(leg,miss+(complete-1)*r.headwayMs);
+    const beyond=busCall(leg,lastInside.boardUntilMs+1);
+    assert.equal(lastInside.boardUntilMs,board.boardUntilMs+complete*r.headwayMs);
+    assert(lastInside.boardUntilMs<miss+windowMs&&beyond.boardUntilMs>=miss+windowMs);
     const fixed=b.doorMs+a.walkMs+b.walkMs;
     const fastest=board.alightMs-board.boardUntilMs+fixed,slowest=next.alightMs-miss+fixed;
     assert.equal(slowest,proposal.worstMs);
@@ -68,7 +81,7 @@ export function checkRide(clock,group,r,i){
     values.push(slowest);ids.add(board.vehicleId);
   }
   assert.equal(ids.size,group.vehicles.length);
-  return {slots:ids.size,meanMs:proposal.meanMs,worstMs:Math.max(...values),worstWaitMs:proposal.worstWaitMs};
+  return {slots:ids.size,complete,minSeats:complete*leg.capacity,firstOpens,firstDeadlines,startupMs,meanMs:proposal.meanMs,worstMs:Math.max(...values),worstWaitMs:proposal.worstWaitMs};
 }
 export async function verifyTimes({input,root,digest,clock}){
   clock??=await sampler();
@@ -80,6 +93,7 @@ export async function verifyTimes({input,root,digest,clock}){
   const table=ruralDirectory({view:{pin:approved},read:k=>readFileSync(join(root,k)),pin:approved,ruralTablePin:pin});
   const source=byLine(study),rows=[];
   let slots=0;
+  const startup={directions:0,maxMs:0,lessOpens:0,fewerDeadlines:0,overHour:0};
   const readers=[0,1].map(()=>({prior:readings(),mean:readings(),worst:readings()}));
   for(const ref of manifest.routes){
     const group=await table.group(ruralSiteId(ref.group,0));
@@ -89,6 +103,15 @@ export async function verifyTimes({input,root,digest,clock}){
       for(const i of [0,1]){
         const ride=checkRide(clock,group,r,i),walk=samples.map(q=>q[i]),oldMs=old.old[i].expectedMs;
         const maxMs=ride.worstMs+Math.max(...walk);
+        if(study.pressure?.window){
+          assert(ride.minSeats>=proof.projected*study.pressure.share*study.pressure.busiest);
+          startup.directions++;
+          if(ride.firstOpens<ride.complete)startup.lessOpens++;
+          if(ride.firstDeadlines<ride.complete)startup.fewerDeadlines++;
+          const ms=Math.max(maxMs,ride.startupMs+Math.max(...walk));
+          if(ms>3_600_000)startup.overHour++;
+          startup.maxMs=Math.max(ms,startup.maxMs);
+        }
         assert.equal(maxMs,proof.timing.maxByDirection[i]);
         for(const sample of samples){
           const n=sample[2],approach=sample[i];
@@ -98,7 +121,7 @@ export async function verifyTimes({input,root,digest,clock}){
         }
         const footMs=sum(samples,q=>q[i]*q[2])/proof.timing.units;
         slots+=ride.slots;
-        directions.push({maxMs,meanMs:round(ride.meanMs+footMs),priorMs:round(oldMs+footMs),
+        directions.push({maxMs,...study.pressure?.window?{callsPerHour:ride.complete,minHourlySeats:ride.minSeats}:{},meanMs:round(ride.meanMs+footMs),priorMs:round(oldMs+footMs),
           worstWaitMs:ride.worstWaitMs,walkMs:round(footMs)});
       }
       rows.push({line,district:r.district,key:r.key,units:proof.timing.units,headwayMs:r.headwayMs,directions});
@@ -111,7 +134,7 @@ export async function verifyTimes({input,root,digest,clock}){
     prior:v.prior.finish(),mean:v.mean.finish(),worst:v.worst.finish()}));
   for(const r of summary)assert.equal(r.worst.units,scan.summary.units);
   return {mode:'motion-clock-final-millisecond',digest,ruralTablePin:pin,slots,lines:rows.length,
-    homes:scan.summary.homes,summary,rows:rows.sort(order)};
+    homes:scan.summary.homes,summary,...study.pressure?.window?{startup}:{},rows:rows.sort(order)};
 }
 if(import.meta.main){
   const [input,root,digest,out]=process.argv.slice(2);

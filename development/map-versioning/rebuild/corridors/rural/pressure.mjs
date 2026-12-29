@@ -42,16 +42,20 @@ function arcIndex(round,links){
 // For fixed stops and speed limits the fastest cycle is the sum of the
 // measured minimum leg times and all mandatory dwells. Any smaller fleet
 // necessarily exceeds the peak headway or a physical time bound.
-export function requirements(requests,rawPeriod,baseHeadway,wide){
+export function requirements(requests,rawPeriod,baseHeadway,wide,whole=false){
   assert(rawPeriod>0&&requests>0&&baseHeadway<=30*60_000);
   return models.filter(f=>wide||f==='v-taxibus').map(fleet=>{
     const m=ruralModel(fleet);
-    const limit=Math.min(baseHeadway,Math.floor(m.seats*hour/requests/tick)*tick);
+    // The smallest number of complete calls in any rolling hour is
+    // floor(3600000 / headway), including when the hour starts one ms
+    // after a call. Requiring that integer supply removes fractional buses.
+    const bound=whole?hour/Math.ceil(requests/m.seats):m.seats*hour/requests;
+    const limit=Math.min(baseHeadway,Math.floor(bound/tick)*tick);
     assert(limit>dwellMs+100);
     return {fleet,limit,price:m.price,count:Math.ceil(rawPeriod/limit)};
   }).sort((a,b)=>a.count-b.count||a.price-b.price);
 }
-export function inspectDuty(group,rows,arcs,access){
+export function inspectDuty(group,rows,arcs,access,whole=false){
   const baseHeadway=group.period/group.vehicles.length;
   const reference=ruralReplacements(group);
   const load=reference.map(({lineId})=>{
@@ -59,7 +63,8 @@ export function inspectDuty(group,rows,arcs,access){
     return {line:lineId,peak,walk:[0,1].map(i=>Math.max(...access.get(lineId).samples.map(q=>q[i])))};
   });
   const requests=Math.max(...load.map(r=>r.peak));
-  const over=load.filter(q=>q.peak>ruralModel(group.fleet).seats*hour/baseHeadway).map(q=>q.line);
+  const available=ruralModel(group.fleet).seats*(whole?Math.floor(hour/baseHeadway):hour/baseHeadway);
+  const over=load.filter(q=>q.peak>available).map(q=>q.line);
   if(!over.length)return {group,baseHeadway,over,lower:group.vehicles.length,...pathLimits(group)};
   const bare=group.calls.map(c=>{
     const from=group.stations[c.from],to=group.stations[c.to];
@@ -71,8 +76,8 @@ export function inspectDuty(group,rows,arcs,access){
     return {...leg,wide:raw.fleet==='v-port'};
   });
   const rawPeriod=sum(bare,q=>q.travel+dwellMs),wide=bare.every(q=>q.wide);
-  const options=requirements(requests,rawPeriod,baseHeadway,wide);
-  return {group,baseHeadway,over,load:byLine(load),bare,requests,rawPeriod,options,
+  const options=requirements(requests,rawPeriod,baseHeadway,wide,whole);
+  return {group,baseHeadway,over,whole,load:byLine(load),bare,requests,rawPeriod,options,
     lower:options[0].count,...pathLimits(group)};
 }
 function adjusted(duty,model,count,headway,pivot){
@@ -108,7 +113,8 @@ function adjusted(duty,model,count,headway,pivot){
 function allowed(duty,draft){
   for(const r of ruralReplacements(draft)){
     const q=duty.load.get(r.lineId);
-    if(q.peak>r.cost.seatsPerDirectionPerMotionHour||
+    const seats=duty.whole?r.cost.seats*Math.floor(hour/r.headwayMs):r.cost.seatsPerDirectionPerMotionHour;
+    if(q.peak>seats||
       r.legs.some((l,i)=>l.worstMs+q.walk[i]>hour))return false;
   }
   return true;
@@ -146,7 +152,7 @@ async function choose(duty,manager){
   }
   return {reason:reason.size?[...reason].join('+'):'over-one-hour'};
 }
-export async function relieve(input,base,digest,progress=()=>{}){
+export async function relieve(input,base,digest,progress=()=>{},{whole=false}={}){
   const {source,history,round,links,access}=reviewedData(input);
   const scan=checked(join(base,'survey.json'),digest),{ruralTablePin:pin}=scan;
   assert.deepEqual(pin.pin,approved);assert.equal(scan.minutes,30);
@@ -159,13 +165,14 @@ export async function relieve(input,base,digest,progress=()=>{}){
   const duties=[];
   for(const ref of manifest.routes){
     const group=await reader.group(ruralSiteId(ref.group,0));
-    const d=inspectDuty(group,rows,arcs,walk);
+    const d=inspectDuty(group,rows,arcs,walk,whole);
     duties.push(d);
   }
   const busy=duties.filter(d=>d.over.length),over=sum(busy,d=>d.over.length);
   const beforeCount=sum(duties,d=>d.group.vehicles.length),minimum=sum(duties,d=>d.lower);
   assert.equal(beforeCount,scan.stats.vehicles);
-  assert.equal(over,before.summary.demand.find(q=>q.share===.5).aboveSeats);
+  if(!whole)assert.equal(over,before.summary.demand.find(q=>q.share===.5).aboveSeats);
+  else assert(over>=before.summary.demand.find(q=>q.share===.5).aboveSeats);
   progress({beforeCount,minimum,over,busy:busy.length});
   const owners=reserveOwners(),groups=[],failed=[],adjustments=[];
   const counts={blocks:0,pairs:0};
@@ -202,7 +209,20 @@ export async function relieve(input,base,digest,progress=()=>{}){
   const actual=study.summary.vehicleCount;
   const lower=minimum-sum(failed,e=>busy.find(d=>d.group.key===e.key).lower);
   assert(actual>=lower&&study.overHour.length===0&&study.summary.demand[2].aboveSeats===0);
-  const pressure={...pressureCase,baseDigest:digest,beforeCount,beforeOver:over,affected:busy.length,
+  const capacity={};
+  if(whole){
+    const source=new Map(study.fleet.map(g=>[g.key,g]));
+    const complete=study.rows.map(q=>{
+      const calls=Math.floor(hour/q.headwayMs),minSeats=source.get(q.key).seats*calls;
+      const requests=q.projected*pressureCase.share*pressureCase.busiest;
+      return {minSeats,calls,requests,load:requests/minSeats};
+    });
+    const maxLoad=Math.max(...complete.map(q=>q.load));
+    assert(maxLoad<=1);
+    capacity.window={mode:'rolling-whole-calls',ms:hour,aboveSeats:0,maxLoad,
+      minCalls:Math.min(...complete.map(q=>q.calls)),minSeats:Math.min(...complete.map(q=>q.minSeats))};
+  }
+  const pressure={...pressureCase,...capacity,baseDigest:digest,beforeCount,beforeOver:over,affected:busy.length,
     fixed:duties.length-busy.length,minimum,lower,actual,gap:actual-lower,adjustments,
     faster:adjustments.filter(v=>v.headwayMs<v.priorHeadwayMs).length,
     larger:adjustments.filter(v=>v.fleet==='v-port'&&v.priorFleet!==v.fleet).length};
@@ -211,15 +231,15 @@ export async function relieve(input,base,digest,progress=()=>{}){
   return {groups,report};
 }
 if(import.meta.main){
-  const args=process.argv.slice(2),check=args.includes('--check');
-  const [input,base,digest,out]=args.filter(q=>q!=='--check');
-  assert(out,'supply INPUT BASE30 BASE_SURVEY_SHA256 OUT [--check]');
+  const args=process.argv.slice(2),check=args.includes('--check'),whole=args.includes('--whole-hours');
+  const [input,base,digest,out]=args.filter(q=>q!=='--check'&&q!=='--whole-hours');
+  assert(out,'supply INPUT BASE30 BASE_SURVEY_SHA256 OUT [--whole-hours] [--check]');
   let next=0;
   const record=await relieve(input,base,digest,q=>{
     if(!q.verified||q.verified>=next){
       console.error(new Date().toISOString(),q);next=(q.verified??0)+250;
     }
-  });
+  },{whole});
   const result=await seal(out,record,{check});
   const {adjustments,...pressure}=record.report.pressure;
   console.log(JSON.stringify({pressure,...result}));
