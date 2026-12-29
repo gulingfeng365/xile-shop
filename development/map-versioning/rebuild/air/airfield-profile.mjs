@@ -57,5 +57,7 @@ export function deckHeight(frame,grade){
     const west=terrainEnvelope(pt(-x),pt(-x-20),24);
     height=Math.max(height,east+clear-rise,west+clear-glide);
   }
-  return Math.ceil(height);
+  // Allow for the aircraft's nose and tail before its centre crosses
+  // a reserve boundary, including the flare and the 20 m sample stride.
+  return Math.ceil(height)+3;
 }

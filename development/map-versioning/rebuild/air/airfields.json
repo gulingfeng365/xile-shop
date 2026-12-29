@@ -20,9 +20,9 @@
       "bays": 19,
       "liftM": [
         192,
-        177
+        180
       ],
-      "deckRiseM": 20,
+      "deckRiseM": 23,
       "tunnelM": 17083,
       "supports": 372,
       "spanRadiusM": 18,
@@ -39,9 +39,9 @@
       "bays": 6,
       "liftM": [
         149,
-        159
+        162
       ],
-      "deckRiseM": 20,
+      "deckRiseM": 23,
       "tunnelM": 11268,
       "supports": 90,
       "spanRadiusM": 38,
@@ -58,9 +58,9 @@
       "bays": 5,
       "liftM": [
         136,
-        156
+        159
       ],
-      "deckRiseM": 20,
+      "deckRiseM": 23,
       "tunnelM": 8108,
       "supports": 93,
       "spanRadiusM": 24,
@@ -77,9 +77,9 @@
       "bays": 2,
       "liftM": [
         136,
-        172
+        175
       ],
-      "deckRiseM": 20,
+      "deckRiseM": 23,
       "tunnelM": 7342,
       "supports": 62,
       "spanRadiusM": 38,
@@ -96,9 +96,9 @@
       "bays": 2,
       "liftM": [
         136,
-        156
+        159
       ],
-      "deckRiseM": 20,
+      "deckRiseM": 23,
       "tunnelM": 7176,
       "supports": 93,
       "spanRadiusM": 30,
@@ -115,9 +115,9 @@
       "bays": 2,
       "liftM": [
         145,
-        158
+        161
       ],
-      "deckRiseM": 20,
+      "deckRiseM": 23,
       "tunnelM": 5830,
       "supports": 374,
       "spanRadiusM": 17,
@@ -134,9 +134,9 @@
       "bays": 2,
       "liftM": [
         141,
-        165
+        168
       ],
-      "deckRiseM": 20,
+      "deckRiseM": 23,
       "tunnelM": 14252,
       "supports": 372,
       "spanRadiusM": 22,
@@ -153,9 +153,9 @@
       "bays": 2,
       "liftM": [
         136,
-        156
+        159
       ],
-      "deckRiseM": 20,
+      "deckRiseM": 23,
       "tunnelM": 9262,
       "supports": 368,
       "spanRadiusM": 24,
@@ -172,9 +172,9 @@
       "bays": 2,
       "liftM": [
         152,
-        156
+        159
       ],
-      "deckRiseM": 20,
+      "deckRiseM": 23,
       "tunnelM": 8171,
       "supports": 62,
       "spanRadiusM": 36,
@@ -191,9 +191,9 @@
       "bays": 2,
       "liftM": [
         152,
-        156
+        159
       ],
-      "deckRiseM": 20,
+      "deckRiseM": 23,
       "tunnelM": 7428,
       "supports": 93,
       "spanRadiusM": 26,
@@ -210,9 +210,9 @@
       "bays": 1,
       "liftM": [
         137,
-        167
+        170
       ],
-      "deckRiseM": 26,
+      "deckRiseM": 29,
       "tunnelM": 12789,
       "supports": 352,
       "spanRadiusM": 18,
@@ -229,9 +229,9 @@
       "bays": 1,
       "liftM": [
         142,
-        191
+        194
       ],
-      "deckRiseM": 20,
+      "deckRiseM": 23,
       "tunnelM": 11913,
       "supports": 90,
       "spanRadiusM": 38,
@@ -248,9 +248,9 @@
       "bays": 1,
       "liftM": [
         148,
-        157
+        160
       ],
-      "deckRiseM": 20,
+      "deckRiseM": 23,
       "tunnelM": 13883,
       "supports": 392,
       "spanRadiusM": 23,
@@ -267,9 +267,9 @@
       "bays": 1,
       "liftM": [
         140,
-        165
+        168
       ],
-      "deckRiseM": 20,
+      "deckRiseM": 23,
       "tunnelM": 12637,
       "supports": 350,
       "spanRadiusM": 25,
@@ -286,9 +286,9 @@
       "bays": 1,
       "liftM": [
         250,
-        282
+        285
       ],
-      "deckRiseM": 20,
+      "deckRiseM": 23,
       "tunnelM": 10805,
       "supports": 93,
       "spanRadiusM": 25,
@@ -305,9 +305,9 @@
       "bays": 1,
       "liftM": [
         219,
-        163
+        166
       ],
-      "deckRiseM": 22,
+      "deckRiseM": 25,
       "tunnelM": 11070,
       "supports": 87,
       "spanRadiusM": 36,
@@ -324,9 +324,9 @@
       "bays": 1,
       "liftM": [
         148,
-        174
+        177
       ],
-      "deckRiseM": 20,
+      "deckRiseM": 23,
       "tunnelM": 12791,
       "supports": 90,
       "spanRadiusM": 35,
@@ -343,9 +343,9 @@
       "bays": 1,
       "liftM": [
         194,
-        161
+        164
       ],
-      "deckRiseM": 20,
+      "deckRiseM": 23,
       "tunnelM": 10850,
       "supports": 372,
       "spanRadiusM": 18,
@@ -362,9 +362,9 @@
       "bays": 1,
       "liftM": [
         145,
-        174
+        177
       ],
-      "deckRiseM": 36,
+      "deckRiseM": 39,
       "tunnelM": 13970,
       "supports": 62,
       "spanRadiusM": 35,
@@ -381,9 +381,9 @@
       "bays": 1,
       "liftM": [
         143,
-        161
+        164
       ],
-      "deckRiseM": 20,
+      "deckRiseM": 23,
       "tunnelM": 11628,
       "supports": 378,
       "spanRadiusM": 19,
