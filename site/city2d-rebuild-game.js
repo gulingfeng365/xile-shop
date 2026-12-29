@@ -4,7 +4,8 @@ import {drawAirShaft} from './city2d-rebuild-air-airport.js';
 import {createAirGame} from './city2d-rebuild-air-game.js';
 import {legacyBusIntent} from './city2d-rebuild-link-intent.js';
 import {openRebuildSession} from './city2d-rebuild-session.js';
-import {createStreetPopulation} from './city2d-rebuild-population.js';
+import {createStreetPopulation} from './city2d-rebuild-population.js?v=retail-current-model-v1';
+import {createRetailModelVisitors,paintRetailModelVisitors} from './city2d-retail-model-visitors.js?v=retail-current-model-v1';
 import {createRebuildWalkers} from './city2d-rebuild-walkers.js';
 import {contains} from './city2d-rebuild-block.js';
 import {createCrossingGuard,createDoorGuide,createGatePreview,finderDoor,interchange,shoppingFrom,walkLabel} from './city2d-rebuild-guide.js';
@@ -66,6 +67,7 @@ export async function prepareRebuildGame(binding) {
   const inside=()=>current()!=='street';
   const active=()=>inside()||session.locked();
   const population=createStreetPopulation(session,{enabled:binding.mode==='approved'});
+  const retailModels=createRetailModelVisitors(session,{enabled:binding.mode==='approved',mode:()=>population.snapshot().mode});
   const gatePreview=createGatePreview();
   function walkers(tile,person,frame,scale) {
     // A fresh sealed sample stops NEW local trips, not people already on
@@ -404,11 +406,13 @@ export async function prepareRebuildGame(binding) {
     const p=visit.pose(),moved=Math.hypot(p.x-start.x,p.y-start.y);
     if(p.x!==start.x)face=Math.sign(p.x-start.x);
     stride=moved?stride+moved*.15:0;
-    if(first)first.frame();
+    if(first){retailModels.clear();canvas.dataset.sealedRetailModelCount='0';first.frame()}
     else{
+      const models=retailModels.sample({active:!document.hidden,worldMs:options.worldMs,lot:session.lot(),pose:p});
       const fit=Math.min((width-32)/(p.spec.frontage+32),(height-74)/(p.spec.depth+32));
       projection=visit.draw(ctx,{width,height,scale:Math.max(1.08,Math.min(2.65,fit))*scale,
-        avatar:(c,p)=>context.avatar(c,p,Math.sin(stride)*2.6,face)});
+        avatar:(c,p)=>{paintRetailModelVisitors(c,models);context.avatar(c,p,Math.sin(stride)*2.6,face)}});
+      canvas.dataset.sealedRetailModelCount=String(models.length);
     }
     canvas.dataset.mapDoor=session.lot().id;canvas.dataset.mapLevel=p.level;
     canvas.dataset.mapFloor=p.spec.type;
@@ -502,6 +506,7 @@ export async function prepareRebuildGame(binding) {
     session.advance(time);
     if(session.fault()) {context.halt(session.fault());return true}
     sync();
+    if(mode!=='floor'){retailModels.clear();delete context.canvas.dataset.sealedRetailModelCount}
     if(mode==='street'){
       const p=context.point();
       if(!options.onFoot){

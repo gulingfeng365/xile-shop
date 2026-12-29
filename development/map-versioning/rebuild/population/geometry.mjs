@@ -84,7 +84,7 @@ export function streetGeometry(district,position,original=null){
    cosmetic:{color:colors[seed%colors.length],hair:hair[(seed>>>5)%hair.length]},
    routeProof:'verified-public-walk-no-car-lane-v1'};
  }
- return {samplingPolicy:'public-only-v1',origins,route,
+ return {samplingPolicy:'public-only-v1',routeBudget:'verified-segments-v1',origins,route,
   sampleLegal:p=>point(p)&&distance(position,p)<=radius&&ground.clear(p,p)};
 }
 
