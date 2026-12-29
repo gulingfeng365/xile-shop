@@ -159,7 +159,7 @@ export async function prepareRebuildGame(binding) {
       if(!document.fullscreenElement)closeFirst();
     });
     document.addEventListener('visibilitychange',()=>{
-      if(document.hidden)void session.flush(true);
+      if(document.hidden){population.suspend();void session.flush(true);}
       else if(session.metro().pose())void session.metro().sync();
     });
     addEventListener('pagehide',()=>void session.flush(true));
@@ -183,7 +183,7 @@ export async function prepareRebuildGame(binding) {
     const next=current();
     if(next===mode)return;
     mode=next;menu='';gateKey='';nearestGate=null;travelNotice='';gatePreview.reset();
-    if(mode!=='street')access?.refresh(null,false);
+    if(mode!=='street'){population.suspend();access?.refresh(null,false);}
     if(mode!=='metro')$('xlRailPanel')?.close();
     viewport.dataset.mapScene=mode;canvas.dataset.mapScene=mode;
     choices.hidden=true;bar.hidden=readout.hidden=!['metro','floor'].includes(mode);
@@ -500,12 +500,12 @@ export async function prepareRebuildGame(binding) {
     const {ctx}=context,{time,ratio}=options;
     const dt=Math.min(.08,Math.max(0,(time-priorTime)/1000));priorTime=time;
     session.advance(time);
-    if(session.fault()) {context.halt(session.fault());return true}
+    if(session.fault()) {population.suspend();context.halt(session.fault());return true}
     sync();
     if(mode==='street'){
       const p=context.point();
       if(!options.onFoot){
-        access.refresh(null,false);
+        population.suspend();access.refresh(null,false);
         choices.hidden=true;gateKey='';gatePreview.reset();
         if(options.nativeTrip)away=true;
         // Driving needs the same district window as walking. A passenger
