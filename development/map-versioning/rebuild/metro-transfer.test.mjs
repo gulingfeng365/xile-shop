@@ -248,3 +248,37 @@ test('the client needs a live host option even when the map still shows the pass
  assert(!client.actions().some(q=>q.id.startsWith('transfer:')));
  assert.equal(await client.act(transferAction(b.id,b.stations[1].id)),false);
 });
+
+test('one platform offers two independently verifiable neighbouring lines without treating secondary doors as stations',async()=>{
+ const lines=network(),[a,b,c]=lines;
+ connect(a,1,c,0);
+ const stop=a.stations[1],other=[b.stations[1],c.stations[0]];
+ const point=[stop.point[0]+960,stop.point[1]],shaft=[stop.shaft[0]+960,stop.shaft[1]];
+ stop.exits=[{id:'side',name:'二号口',point,shaft,depthM:stop.depthM,galleryDepthM:12,
+  platform:stop.platform,access:[point,shaft,stop.shaft,stop.platform]}];
+ const w=world(lines);
+ w.foot(point);
+ const enter=w.run('enter',{lineId:a.id,stationId:stop.id,exitId:'side'});
+ w.advance(enter.pose.proof.readyMs);
+ const client=createMetroSession({pin,lines,now:()=>w.clock.motionMs,clock:()=>w.clock,act:w.act,read:w.read});
+ assert(await client.sync());
+ for(const [i,target] of [c,b].entries()){
+  const actions=client.actions().filter(a=>a.id.startsWith('transfer:'));
+  assert.equal(actions.length,2);
+  assert.deepEqual(actions.map(q=>q.targetStationId),other.map(q=>q.id));
+  assert.equal(await client.act('transfer:'+target.id+':side'),false);
+  const chosen=actions.find(q=>q.targetLineId===target.id);
+  assert(await client.act(chosen.id));
+  assert.equal(w.issue().anchor.exitId,'side');
+  w.advance(client.pose().proof.readyMs);
+  assert(await client.sync());
+  assert.equal(client.pose().stationId,other[1-i].id);
+  assert.equal(client.pose().lineId,target.id);
+  assert.deepEqual(client.pose().point,other[1-i].platform);
+  assert(await client.act(transferAction(a.id,stop.id)));
+  w.advance(client.pose().proof.readyMs);
+  assert(await client.sync());
+  assert.equal(client.pose().stationId,stop.id);
+  assert.deepEqual(client.pose().point,stop.platform);
+ }
+});

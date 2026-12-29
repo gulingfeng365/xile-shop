@@ -16,9 +16,9 @@ const line=metroLine('trial','市内线','test',ends.map((s,i)=>({
   id:s.plotId,name:s.name,point:[i*96000,-54],shaft:[i*96000,0]
 })));
 
-function example(){
+function example(lines=[line,tube]){
   const tick={protocol:railMotionProtocol,motionMs:0,worldMs:100000,rate:50,revision:1,paused:false};
-  const host=createMetroHost({pin,lines:[line,tube],clock:()=>tick});
+  const host=createMetroHost({pin,lines,clock:()=>tick});
   const q=()=>({...scope,worldMs:tick.worldMs});
   const at=t=>{tick.motionMs=t;tick.worldMs=100000+50*t};
   // The sampled surface owner can lag behind an active underground visit.
@@ -30,7 +30,7 @@ function example(){
   const read=(extra={},patch={})=>createRebuildActivity({...deps,...patch}).read({...q(),...extra},pin);
   const start=(lineId,stationId)=>host.act(scope,{seq:0,id:'enter',lineId,stationId,exitId:stationId},ends[0].point);
   const act=(seq,id,point)=>host.act(scope,{seq,id},point);
-  return {read,host,start,act,at,ground,q};
+  return {read,host,start,act,at,ground,q,tick};
 }
 
 test('a metro passenger follows the measured train, never a stale street, caller pose, or arrival claim',async()=>{
@@ -94,4 +94,65 @@ test('passage progress follows the clock and rejects mismatched pin, actor and t
   assert.equal(compact.plan.intent,'commute');
   assert.equal(result.writes,0);
   assert.equal(result.rightsAuthority,false);
+});
+
+
+test('interchange observation follows the actual lift and corridor, never a street, arrival or new boarding',async()=>{
+  const a=structuredClone(line),b=metroLine('connection','公园线','test',[
+    {id:'next',name:'公园站',point:[98400,-54],shaft:[98400,0]},
+    {id:'park',name:'北站',point:[194400,-54],shaft:[194400,0]}
+  ]);
+  for(const [s,l,t] of [[a.stations[1],b,b.stations[0]],[b.stations[0],a,a.stations[1]]]){
+    s.transfers=[{lineId:l.id,stationId:t.id,lineName:l.name,stationName:t.name,viaM:12,shaft:t.shaft}];
+  }
+  const {read,host,start,act,at,ground,q,tick}=example([a,b]);
+  const enter=start(a.id,'west');
+  at(enter.pose.proof.readyMs);
+  const wait=act(1,'wait');
+  at(Math.max(tick.motionMs,wait.pose.openMs));
+  const ride=act(2,'board');
+  at(ride.pose.trip.arriveMs+400);
+  assert.equal(act(3,'alight').pose.stage,'platform');
+  const change=act(4,'transfer:connection:next',ground.point);
+  const {startedMs,readyMs}=change.pose.proof;
+  const halfway=Math.floor((startedMs+readyMs)/2);
+  for(const ms of [startedMs+6358,halfway,readyMs-6358]){
+    at(ms);
+    const current=host.read(scope).pose;
+    const result=await read({position:ground,stage:'ride',toId:'park',ticketId:'ignored'});
+    const {actual,plan}=result;
+    assert.equal(actual.position.scene,'metro');
+    assert.equal(actual.position.stage,'transfer');
+    assert.equal(actual.position.status,ms===halfway?'walking':'lift');
+    assert.deepEqual(actual.position.point,current.point);
+    assert.equal(actual.position.depthM,current.depthM);
+    assert.equal(actual.position.lineId,b.id);
+    assert.equal(actual.position.stationId,'next');
+    assert.equal(actual.position.toId,null);
+    assert.equal(actual.walk,null);assert.equal(actual.crossing,null);
+    assert.equal(plan.route,null);
+    assert.equal(result.writes,0);assert.equal(result.authorizesMovement,false);
+    assert.equal(result.rightsAuthority,false);
+    for(const forbidden of ['trip','proof','ticketId','runId','seq','saved','actions','anchor'])
+      assert(!Object.hasOwn(actual.position,forbidden));
+    if(ms===halfway){
+      assert.equal(current.depthM,12);
+      assert(Math.abs(current.point[0]-97200)<1);
+      tick.paused=true;tick.rate=0;
+      const paused=(await read()).actual.position;
+      assert.equal(paused.status,'paused');
+      assert.deepEqual(paused.point,current.point);
+      const trusted=host.observe(q(),pin);
+      for(const patch of [{status:'ready-to-board'},{depthM:0},{toId:'park'}]){
+        const sample={...trusted,position:{...trusted.position,...patch}};
+        assert.equal((await read({},{readJourney:()=>sample})).code,'activity-unavailable');
+      }
+      tick.paused=false;tick.rate=50;tick.revision++;
+    }
+  }
+  at(readyMs);
+  const destination=(await read()).actual.position;
+  assert.equal(destination.stage,'platform');
+  assert.deepEqual(destination.point,b.stations[0].platform);
+  assert.deepEqual(ground.point,ends[0].point);
 });

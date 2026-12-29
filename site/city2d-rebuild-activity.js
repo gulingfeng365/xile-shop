@@ -97,9 +97,13 @@ function journeyPosition(sample,query,pin) {
   if(sample.state==='absent'&&sample.position===null)return undefined;
   if(sample.state==='handoff'&&sample.position===null)return null;
   const {stage,status,point:xy,depthM,lineId,stationId,toId}=sample.position??{};
-  if(sample.state!=='present'||!['enter','platform','ride','exit','passage'].includes(stage)||
+  if(sample.state!=='present'||!['enter','platform','ride','exit','passage','transfer'].includes(stage)||
      !point(xy)||!Number.isFinite(depthM)||depthM<0||![status,lineId,stationId].every(id)||
      (toId!==null&&!id(toId)))throw Error('invalid journey observation');
+  // A verified interchange stays underground with no selected train.
+  // The waiting and boarding stages belong to the destination platform.
+  if(stage==='transfer'&&(depthM<12||toId!==null||!['walking','lift','paused'].includes(status)))
+    throw Error('invalid interchange observation');
   return {scene:stage==='passage'?'passage':'metro',stage,status,point:[...xy],depthM,lineId,stationId,toId};
 }
 
