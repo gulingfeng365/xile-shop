@@ -48,16 +48,18 @@ const identitySQL=`WITH recent AS (
  SELECT p.actor FROM society_presence p WHERE p.seen BETWEEN ?1 AND ?2
 ), registered AS(
  SELECT m.cid,p.actor FROM recent p JOIN users u ON u.id=p.actor
- JOIN society_entities e ON e.kind='people' AND e.entity_id=u.id
+ JOIN society_entities e ON e.kind='people' AND e.entity_id=u.id JOIN society_outfits o ON o.actor=u.id JOIN society_world w ON w.singleton=1 AND w.version=?5
  JOIN society_pop_members m ON m.epoch_id=?3 AND m.epoch_at=?4 AND m.source_kind='player' AND m.source_key=u.id
  AND json_type(e.body,'$.cid')='text' AND json_extract(e.body,'$.cid')=m.cid AND json_type(e.body,'$.generation')='integer' AND json_extract(e.body,'$.generation')=m.generation
- WHERE m.generation>=1 AND COALESCE(json_extract(e.body,'$.deceased'),0)<>1 AND COALESCE(json_extract(e.body,'$.suspended'),0)<>1 AND COALESCE(json_extract(e.body,'$.lifeStatus'),'')<>'deceased'
+ WHERE m.generation>=1 AND json_type(o.detail,'$.onlineSince')='integer' AND json_extract(o.detail,'$.onlineSince') BETWEEN ?4 AND ?6
+ AND (m.generation=1 OR COALESCE((SELECT MAX(json_extract(value,'$.worldMs')) FROM json_each(w.body,'$.worldEventRelay.events') WHERE json_extract(value,'$.actor')=u.id AND json_extract(value,'$.kind')='life.succeeded' AND json_extract(value,'$.data.generation')=m.generation), (SELECT json_extract(a.body,'$.worldMs') FROM freedom_event_archive a WHERE a.actor=u.id AND a.sequence<=COALESCE(json_extract(w.body,'$.worldEventRelay.archivedThrough'),0) AND json_extract(a.body,'$.kind')='life.succeeded' AND json_extract(a.body,'$.data.generation')=m.generation ORDER BY a.sequence DESC LIMIT 1))<=json_extract(o.detail,'$.onlineSince'))
+ AND COALESCE(json_extract(e.body,'$.deceased'),0)<>1 AND COALESCE(json_extract(e.body,'$.suspended'),0)<>1 AND COALESCE(json_extract(e.body,'$.lifeStatus'),'')<>'deceased'
 ), unique_registered AS(SELECT cid FROM registered GROUP BY cid HAVING COUNT(DISTINCT actor)=1)
  SELECT CASE WHEN EXISTS(SELECT 1 FROM society_world w WHERE w.singleton=1 AND w.version=?5 AND json_extract(w.body,'$.format')=2)
  AND EXISTS(SELECT 1 FROM (SELECT request_id,world_ms FROM society_receipts WHERE actor='' AND command='initial-national-world' AND delta=0 AND ((request_id='national-initial-world.formal.v1' AND version=1) OR (request_id='national-initial-world.formal.v2' AND version=2)) ORDER BY version DESC LIMIT 1)e WHERE e.request_id=?3 AND e.world_ms=?4) THEN (SELECT COUNT(*) FROM unique_registered) ELSE NULL END AS registered_online`;
 export async function readRegisteredOnlineIdentityAggregate(env,scope,authority,now=Date.now()){
  if(authority!==currentActivitySceneReadAuthority||!validScope(scope)||!N(now,1)||!env?.XILE_DB?.prepare)return null;
- try{const r=await env.XILE_DB.prepare(identitySQL).bind(now-18000,now,scope.epochId,scope.epochAt,scope.worldVersion).first();return N(r?.registered_online)?{count:r.registered_online,source:'recent-authenticated-registered-identity-heartbeat-v1',windowRealMs:18000,positionVerified:false}:null}catch{return null}
+ try{const r=await env.XILE_DB.prepare(identitySQL).bind(now-18000,now,scope.epochId,scope.epochAt,scope.worldVersion,scope.worldMs).first();return N(r?.registered_online)?{count:r.registered_online,source:'recent-authenticated-registered-identity-heartbeat-v1',windowRealMs:18000,positionVerified:false}:null}catch{return null}
 }
 // Original motion owner is optional; if the viewer lacks a genuine own
 // motion receipt the verified formal position count is unknown, not zero.
