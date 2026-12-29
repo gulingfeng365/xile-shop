@@ -22,7 +22,7 @@ async function insertImmutable(bucket,key,bytes,sha){
 export async function createCurrentEconomicArchive({archive,manifest,enabled,loadOwner,publicationGuard,bindingProof}={},authority){
  check(authority===currentEconomicArchiveAuthority&&typeof archive?.get==='function'&&typeof archive?.put==='function'&&typeof enabled==='function'&&typeof loadOwner==='function'&&typeof publicationGuard==='function'&&bindingProof?.verified===true&&bindingProof?.modelOnly===true&&bindingProof?.distinctFromInputAndOpeningAndFormal===true,'private archive authority required');
  const {manifestHash,...body}=manifest;check(manifest.complete===true&&manifest.modelOnly===true&&manifest.formalWrites===0&&manifest.executedEvents===0&&manifest.priorHistoryReplayed===false&&H(manifestHash)&&await hash(body)===manifestHash&&manifest.entries.length===296,'verified opening manifest required');
- const scope='current-model-economic-v2/'+manifestHash+'/',rows=new Map(manifest.entries.map(x=>[x.district,x]));
+ const scope='current-model-economic-v3/'+manifestHash+'/',rows=new Map(manifest.entries.map(x=>[x.district,x]));
  check(rows.size===296&&[...rows.values()].every(x=>D(x.district)&&H(x.sha)),'manifest district proof');
  const opening=manifest.anchor[3],base=d=>scope+d+'/';
  async function readHead(d){
