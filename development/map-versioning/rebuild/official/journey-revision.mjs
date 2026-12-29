@@ -8,6 +8,7 @@ import {isPassage} from '../../../../site/city2d-rebuild-passage.js';
 import {sameRecord as same} from '../json-equal.mjs';
 import {createMetroHost} from '../metro-host.mjs';
 import {rebindMetroVisit} from '../metro-revision.mjs';
+import {streetRevision} from './journey-footing.mjs';
 
 const check=ok=>{if(!ok)throw Error('unverified journey revision')};
 const seq=n=>Number.isSafeInteger(n)&&n>=0&&n<Number.MAX_SAFE_INTEGER;
@@ -38,10 +39,13 @@ function prepared(ownerGuard){
  ((?12=0 AND NOT EXISTS(SELECT 1 FROM ${table} WHERE scope=?9)) OR
   (?12>0 AND EXISTS(SELECT 1 FROM ${table} WHERE scope=?9 AND revision=?10 AND seq=?12 AND state_json=?11)))`;
  const head=`scope=?13 AND revision=?14 AND seq=?15 AND state_json=?16 AND ${guard}`;
+ const insert=`INSERT INTO ${table}(scope,revision,seq,state_json)
+   SELECT ?13,?14,?12+1,?15 WHERE ${guard}
+   AND (?16=0 OR NOT EXISTS(SELECT 1 FROM society_presence WHERE actor=?1 AND coalesce(vehicle,0)<>0))
+   ON CONFLICT(scope) DO NOTHING RETURNING seq`;
  return {
   confirm:`SELECT seq FROM ${table} WHERE ${head}`,
-  insert:`INSERT INTO ${table}(scope,revision,seq,state_json)
-   SELECT ?13,?14,?12+1,?15 WHERE ${guard} ON CONFLICT(scope) DO NOTHING RETURNING seq`,
+  insert,
   update:`UPDATE ${table} SET seq=seq+1,state_json=?17 WHERE ${head} RETURNING seq`
  };
 }
@@ -74,7 +78,7 @@ async function resume(view,parent,pin,actor,ground,transit){
  return {...transit,pin,seq:transit.seq+1,saved:next};
 }
 
-export function journeyRevision(view,ownerGuard,onHold=code=>console.warn('national journey preserved',code)){
+export function journeyRevision(view,ownerGuard,onHold=code=>console.warn('national journey preserved',code),original){
  const review=view.manifest?.stationReview;
  if(review===undefined)return null;
  const pin=requirePin(view.pin),parent=requirePin(review?.parent);
@@ -83,12 +87,13 @@ export function journeyRevision(view,ownerGuard,onHold=code=>console.warn('natio
  check(retired.size===review.retired.length);
  for(const id of retired)check(typeof id==='string'&&/^xl[umtr]-[a-z0-9-]+$/.test(id)&&!view.lineDistrict(id));
  const sql=prepared(ownerGuard);
+ const project=streetRevision(view,review,original);
  function hold(code){
   // Stable operational category only. Never log a life key or location.
   onHold(code);
   throw Error('journey held for revision review');
  }
- return async function open({db,key,subject}){
+ return async function open({db,key,subject,vehicle}){
   const child=await digest(JSON.stringify(['world63-map-child-v1',key,parent.revision,parent.manifestDigest,
    pin.revision,pin.manifestDigest]));
   check(child!==key);
@@ -97,7 +102,7 @@ export function journeyRevision(view,ownerGuard,onHold=code=>console.warn('natio
   check(seq(prior)&&seq(current)&&(!prior||pair.previous===parent.revision)&&
    (!current||pair.currentRevision===pin.revision));
   const origin={pin:parent,seq:prior,digest:prior?await digest(pair.previousState):null};
-  let data=null;
+  let data=null,moved=false;
   if(current){
    const {parentCheckpoint,...record}=JSON.parse(pair.currentState);
    if(current<=prior||!same(parentCheckpoint,origin))hold('parent-progress-changed');
@@ -113,8 +118,16 @@ export function journeyRevision(view,ownerGuard,onHold=code=>console.warn('natio
    try{transit=await resume(view,parent,pin,subject,source.ground,source.transit)}
    catch{hold('unverified-parent-trip')}
    const {pose}=source.ground;
+   let point=pose.point;
+   if(pose.scene==='street'&&transit.saved===null){
+    try{
+     point=await project(pose);
+     moved=!same(point,pose.point);
+     check(!vehicle||!moved);
+    }catch{hold('unverified-street-clearance')}
+   }
    data={format:source.format,scope:child,pin,guide:source.guide,
-    ground:{...source.ground,pose:{...pose,pin,seq:pose.seq+1}},transit};
+    ground:{...source.ground,pose:{...pose,pin,point,seq:pose.seq+1}},transit};
   }
   const version=current||prior;
   // No mutation until the normal scene reader has verified ground, private
@@ -132,7 +145,9 @@ export function journeyRevision(view,ownerGuard,onHold=code=>console.warn('natio
    valid(state,child,pin);
    const json=JSON.stringify(state);
    check(json.length<=65536);
-   const result=await db.prepare(current?sql.update:sql.insert).bind(...args,json).first();
+   args.push(json);
+   if(!current)args.push(Number(moved));
+   const result=await db.prepare(current?sql.update:sql.insert).bind(...args).first();
    return result?.seq===version+1;
   }};
  };

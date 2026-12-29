@@ -75,7 +75,7 @@ function visible(token,lot) {
 // The caller is createReviewedMapAssets, which authenticated the request
 // with the original World63 entry and verified the active release digest.
 export function liveActor({view,original,readClock,activeRelease,redirects,onJourneyHold}){
- const revised=journeyRevision(view,ownerGuard,onJourneyHold);
+ const revised=journeyRevision(view,ownerGuard,onJourneyHold,original);
  return async function openActor(env,context){
   const {user,pin,bundleDigest,releaseDigest}=context,db=env.XILE_DB;
   check(user&&sameRecord(view.pin,pin)&&activeRelease()===releaseDigest);
@@ -89,7 +89,7 @@ export function liveActor({view,original,readClock,activeRelease,redirects,onJou
   const subject={epochId,epochAt,cid,generation},key=await lifeScope(user,subject);
   const scope=await world63VisualReturnScope(db,user,{generation},{request_id:epochId,world_ms:epochAt});
   check(scope);
-  const branch=revised?await revised({db,key,subject}):null;
+  const branch=revised?await revised({db,key,subject,vehicle:row.vehicle}):null;
   const saved=branch?null:await db.prepare(current).bind(key).first();
   const version=branch?.version??saved?.seq??0;
   const data=branch?branch.data:saved?parse(saved.state_json):null;
