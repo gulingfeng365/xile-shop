@@ -5,7 +5,7 @@ import {proportions} from './city2d-avatar.js';
 import {counters as marketStands} from './city2d-market.js';
 import {furniture,shelves,trees,southFronts,parkLakeSurface,streetBench} from './city2d-geometry.js';
 export {furniture,shelves,trees};
-import {upright as stand} from './city2d-projection.js';
+import {upright as stand,modelStreetFacing} from './city2d-projection.js';
 import {catalog} from './city2d-catalog.js';
 import {roadDetails,parkEntrances} from './city2d-network.js';
 import {rooftop,forecourt} from './city2d-towers.js';
@@ -207,6 +207,7 @@ export function figure(ctx,x,y,shirt,phase=0,hat=false,dir=0,style=null){
   // Keep the Ginkgo character silhouettes. A standing adult is 32 map pixels
   // from sole to crown, slightly taller than a sedan's roof above its axles.
   stand(c);
+  dir=modelStreetFacing(style,c.orbit,dir);
   const q=style?.avatar,model=q&&proportions(q);
   const size=model?.size??(style?.child?.66:.76),width=model?.width??1;
   const head=model?.head??1,shoulder=model?.shoulders??1,legs=model?.legs??1;
