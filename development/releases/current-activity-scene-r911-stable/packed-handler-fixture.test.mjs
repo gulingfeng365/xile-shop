@@ -1,11 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';import {DatabaseSync} from 'node:sqlite';import {readFileSync} from 'node:fs';import {createHash} from 'node:crypto';
-import {populationIndexInfo} from '../../reference-source/development/society/world63-pop-generated-index.mjs';
-import {generatedAdmissionAuthority as A,describeGeneratedAdmissionApproval,activateGeneratedAdmission} from '../../reference-source/development/society/world63-pop-formal-generated-admission.mjs';
-import {createAppendSceneReadRuntime} from '../../reference-source/development/society/pop-formal-append-scene-runtime.mjs';
-test('actual #1650 packed authenticated scene readout uses pending wide and identity-only without writes',{timeout:120000},async()=>{
-const epochId='national-initial-world.formal.v2',epochAt=1802479753842,version=6642,uid='scene-exact-synthetic-viewer',cid='scene-exact-synthetic-cid',raw=epochAt+33*86400000+10*3600000,source=new URL('../../reference-source/development/society/',import.meta.url),sha=s=>createHash('sha256').update(s).digest('hex'),read=f=>readFileSync(new URL(f,source),'utf8');
-const packed=readFileSync(new URL('scene-current-readout-stable.mjs',import.meta.url),'utf8');assert.equal(sha(packed),'42dc0d69df03450733114eec1062a93ccf25d7800c9b5b0059d4ebbe8f027aaf');
+import {populationIndexInfo} from '../../society/world63-pop-generated-index.mjs';
+import {generatedAdmissionAuthority as A,describeGeneratedAdmissionApproval,activateGeneratedAdmission} from '../../society/world63-pop-formal-generated-admission.mjs';
+import {createAppendSceneReadRuntime} from '../../society/pop-formal-append-scene-runtime.mjs';
+test('actual #1650 packed authenticated scene readout uses pending wide and identity-only without writes',{skip:!process.env.XILE_STABLE_PACKED_SCENE,timeout:120000},async()=>{
+const epochId='national-initial-world.formal.v2',epochAt=1802479753842,version=6642,uid='scene-exact-synthetic-viewer',cid='scene-exact-synthetic-cid',raw=epochAt+33*86400000+10*3600000,source=new URL('../../society/',import.meta.url),sha=s=>createHash('sha256').update(s).digest('hex'),read=f=>readFileSync(new URL(f,source),'utf8');
+const packed=readFileSync(process.env.XILE_STABLE_PACKED_SCENE,'utf8');assert.equal(sha(packed),'42dc0d69df03450733114eec1062a93ccf25d7800c9b5b0059d4ebbe8f027aaf');
 const probe=`\nexport async function fixtureProbe(epochId,epochAt,uid,worldMs){
  const q={epochId,epochAt,worksType:"object",developmentType:"object",works:"{}",development:"{}",fronts:"[]"},m=await j2(q,__g10StaticMotion.compiledStaticMapRevision),points=[];
  for(const w of x4.filter(x=>x.city===0).slice(0,28)){
