@@ -191,20 +191,22 @@ test('a centre island faces the selected direction and labels intermediate desti
   }
 });
 
-test('a transfer section stays underground and renders both lift rides and the corridor on small and large screens',()=>{
+for(const kind of ['shared','direct','bent'])
+test('a '+kind+' transfer renders both underground rides and the route on small and large screens',()=>{
   const first=metroLine('west','西线','test',[
     {id:'w1',name:'西站',point:[0,-54],shaft:[0,0]},
     {id:'w2',name:'西区公园',point:[50000,-54],shaft:[50000,0]}
   ]);
+  const x=kind==='shared'?50000:52000;
   const second=metroLine('east','东线','test',[
-    {id:'e1',name:'东区公园',point:[52000,-54],shaft:[52000,0]},
+    {id:'e1',name:'东区公园',point:[x,-54],shaft:[x,0]},
     {id:'e2',name:'东站',point:[120000,-54],shaft:[120000,0]}
-  ]);
+  ],{depthM:30});
   const a=first.stations[1],b=second.stations[0];
   const via=[[50500,420],[51500,420]];
   for(const [s,l,t] of [[a,second,b],[b,first,a]])s.transfers=[
     {lineId:l.id,lineName:l.name,stationId:t.id,stationName:t.name,viaM:12,shaft:t.shaft,
-     via:s===a?via:via.toReversed()}];
+     ...(kind==='bent'?{via:s===a?via:via.toReversed()}:{})}];
   const clock={protocol:railMotionProtocol,motionMs:0,paused:false};
   const api=createRebuildMetro({pin,lines:[first,second],clock:()=>clock});
   clock.motionMs=api.enter(first.id,a.id,a.point).readyMs;
@@ -219,7 +221,10 @@ test('a transfer section stays underground and renders both lift rides and the c
       const {labels,text,rects}=drawing(view);
       assert.match(labels,/换乘剖面/);
       assert.match(labels,/换乘层 · 12 m/);
-      assert.match(labels,/联络通道 · 平面/);
+      assert.equal(labels.includes('联络通道 · 平面'),kind==='bent');
+      const cabins=rects.filter(r=>['#f5bd55','#9bbba8'].includes(r.fill)&&Math.abs(r.w/r.h-32/42)<1e-6);
+      assert.equal(cabins.length,kind==='shared'?1:2);
+      assert.equal(cabins.filter(r=>r.fill==='#f5bd55').length,step.kind==='lift'?1:0);
       assert.match(labels,/西区公园/);assert.match(labels,/东区公园/);
       if(step.kind==='lift')assert.match(labels,/乘电梯/);
       if(step.fromM===12&&step.kind==='walking')assert.match(labels,/站内联络通道/);
