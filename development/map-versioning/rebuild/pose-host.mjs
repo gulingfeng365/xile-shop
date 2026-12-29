@@ -2,6 +2,7 @@
 // A pose packet contains a path, never permission, transit proof or a clock.
 // No production save, building, tenancy, fare or vehicle data is modified.
 import {sameRecord as equal} from './json-equal.mjs';
+import {stationChange} from './metro-revision.mjs';
 import {across,deep,metre,streetRow,streetTop} from '../../../site/city2d-grid.js';
 import {expectRevision,requirePin,sameRevision,verifyLot} from '../../../site/city2d-map-contract.js';
 import {mapUpdate} from '../../../site/city2d-map-updates.js';
@@ -441,10 +442,13 @@ export function createPoseHost({pin,view,initial,clock,access=()=>[],original=nu
     const next=Object.freeze({...requirePin(current.pin)});
     expectRevision(event.previous,bound);
     expectRevision(event.current,next);
-    const add=current.manifest.amendment,undo=previous.manifest.amendment;
-    const changes=add&&sameRevision(add.parent,bound)?add.changes:
-      undo&&sameRevision(undo.parent,next)?undo.changes.map(c=>({...c,before:c.after,after:c.before})):null;
-    check(changes&&equal(mapUpdate(bound,next,changes),event),'unexpected-map-change');
+    const rail=stationChange({previous,current,event});
+    if(!rail){
+      const add=current.manifest.amendment,undo=previous.manifest.amendment;
+      const changes=add&&sameRevision(add.parent,bound)?add.changes:
+        undo&&sameRevision(undo.parent,next)?undo.changes.map(c=>({...c,before:c.after,after:c.before})):null;
+      check(changes&&equal(mapUpdate(bound,next,changes),event),'unexpected-map-change');
+    }
     const token=transition={};
     const cancel=()=>{if(transition===token)transition=null};
     try {
@@ -461,6 +465,7 @@ export function createPoseHost({pin,view,initial,clock,access=()=>[],original=nu
           previous.districtFor(id)===a.district&&current.districtFor(id)===b.district&&
           a.spec.kind===b.spec.kind&&a.spec.use===b.spec.use,'changed-door');
         verifyLot(a);verifyLot(b);
+        if(rail)check(equal(a,b),'changed-rail-door');
         validGround(previous,from,a.point,network);
         validGround(current,to,b.point,updated);
         return {a,b};
@@ -474,6 +479,20 @@ export function createPoseHost({pin,view,initial,clock,access=()=>[],original=nu
         for(const passage of district.passages??[])for(const e of passage.ends)
           if(same(e.point,p))list.push([passage.id,e.id,e.id,e.plotId]);
         return list;
+      }
+      // Retiring an empty public gate does not invalidate a pedestrian's
+      // unchanged street point. A through service may retain that door as
+      // a secondary entrance. No such change authorizes boarding or a move.
+      function sameLanding(before,after){
+        if(!rail)return equal(before,after);
+        const base=rail.forward?before:after,child=rail.forward?after:before;
+        return base.every(entry=>{
+          const [line,,gate,plot]=entry;
+          if(!rail.removed.has(line))return child.some(q=>equal(entry,q));
+          const successor=rail.removed.get(line);
+          return !successor||child.some(([id,,g,p])=>id===successor&&g===gate&&p===plot);
+        })&&child.every(entry=>rail.added.has(entry[0])||rail.passages.has(entry[0])||
+          base.some(q=>equal(entry,q)));
       }
       // Group by district so the two bounded caches need not retain the
       // entire country. A staged record holds only its lot or street point.
@@ -509,14 +528,14 @@ export function createPoseHost({pin,view,initial,clock,access=()=>[],original=nu
           const lots=from.at(...p)?.lots.filter(q=>same(q.point,p))??[];
           check(lots.length<=1,'ambiguous-door');
           let position=p;
-          if(!stations.length&&lots.length){
+          if((rail||!stations.length)&&lots.length){
             // Bind only an exact verified doorstep. A nearby walker keeps
             // their street coordinate, even if a facade changed direction.
             const {a,b}=door(lots[0].id);
             check(same(a.point,p),'changed-source-door');
-            position=b.point;
+            if(!rail)position=b.point;
           }
-          check(equal(stations,gates(to,position)),'changed-station');
+          check(sameLanding(stations,gates(to,position)),'changed-station');
           validGround(current,to,position,updated);
           targets.set(scope,{old,position});
         }
@@ -527,6 +546,7 @@ export function createPoseHost({pin,view,initial,clock,access=()=>[],original=nu
       for(const [scope,{old,lot,position}] of targets){
         check(valid(scope)&&t.ms>=old.pose.motionMs&&t.revision>=old.revision,'stale-pose');
         const indoor=lot&&reenter(scope,old,lot);
+        if(rail&&lot)check(indoor&&same(indoor,old.pose.point),'changed-rail-interior');
         rows.set(scope,prepare(next,old,t,0,indoor??lot?.point??position,old.pose.district,
           indoor?lot:null,indoor?old.pose.level:null));
       }

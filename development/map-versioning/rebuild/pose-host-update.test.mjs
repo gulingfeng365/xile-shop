@@ -27,8 +27,9 @@ function snapshot(p,{station=false,axis=0,design=spec(2)}={}) {
   const base={id:place,name:'示例村',highWater:4,blocks:[block]};
   const raw={format:mapFormat,district,city:'YD-BC-02',state:'YD-BC',specs:[design],legacy:[],places:[base]};
   if(station){
-    block.push(0,[0,'station','示例站']);
-    raw.metro={links:[],lines:[{id:'line',stations:readBlock(raw,base,block).stations}]};
+    const shoulder=station==='shoulder';
+    block.push(0,[shoulder?-1:0,'station','示例站']);
+    raw.metro={links:[],lines:[{id:shoulder?'xlr-through-sample':'line',stations:readBlock(raw,base,block).stations}]};
   }
   const data=openDistrict(raw);
   const view={pin:p,manifest:p===child?{amendment:{parent:pin,changes}}:{},
@@ -136,6 +137,42 @@ test('station feet cannot follow a moved station or be overwritten by a cancelle
   live.commit();
   assert.deepEqual(host.read(street).point,a.gate.point);
   assert.equal(host.read(street).seq,p.seq+1);
+});
+
+test('a rail cutover refuses newly covered ground or changed interiors and never relocates the guest',async()=>{
+  const id='xlr-through-sample',changes=[{kind:'line',id,layer:'streets',after:side}];
+  const directory={digest:'4'.repeat(64),bytes:32};
+  function sample(p,design=spec(2)){
+    const out=snapshot(p,{station:p===child?'shoulder':false,design});
+    const ref={id:district,lines:p===child?[id]:[],digest:p.manifestDigest};
+    const stationReview=p===pin?null:{parent:pin,changes,dirty:[district],retired:[],crossTown:[{id,district}]};
+    Object.assign(out.view,{manifest:{stationReview,directory,districts:[ref]},ref:()=>ref,
+      lineDistrict:key=>ref.lines.includes(key)?district:null});
+    return out;
+  }
+  const a=sample(pin),b=sample(child),bad=sample(child,spec(3));
+  const {host,send,walkToRoom}=session(a);
+  const stage=(from,to)=>host.stageMapChange({previous:from.view,current:to.view,
+    event:mapUpdate(from.view.pin,to.view.pin,changes)});
+  for(const point of [a.initial.sidewalk,a.initial.corner,b.gate.point,b.gate.shaft])
+    await send(street,{points:[point]});
+  await walkToRoom(indoor,a.initial);
+  const blocked=host.read(street),room=host.read(indoor);
+  await assert.rejects(stage(a,b),/blocked-street/);
+  assert.equal(host.read(street),blocked);
+  assert.equal(host.read(indoor),room);
+  await send(street,{points:[b.gate.point]});
+  const before=host.read(street);
+  await assert.rejects(stage(a,bad),/changed-rail-door/);
+  assert.equal(host.read(street),before);
+  for(const [from,to] of [[a,b],[b,a]]){
+    const prepared=await stage(from,to);
+    prepared.commit();
+    assert.deepEqual(host.read(street).point,before.point);
+    assert.deepEqual(host.read(indoor).point,room.point);
+    assert.equal(host.read(indoor).door,room.door);
+    assert.equal(host.read(indoor).level,room.level);
+  }
 });
 
 test('pending input, unverified shards or walls at a street point block the swap without a partial write',async()=>{

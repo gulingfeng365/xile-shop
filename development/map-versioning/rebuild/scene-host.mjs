@@ -56,8 +56,6 @@ export function sceneHost({view,initial,lines,clock,scope,units,directory}) {
     }
     try{
       const next=change.current;
-      const index=directory&&reviseDoorSearch(directory,change.artifact);
-      if(index)expectRevision(index.pin,next.pin);
       const staged=[];
       try{
         for(const id of new Set(riders.values())){
@@ -70,6 +68,8 @@ export function sceneHost({view,initial,lines,clock,scope,units,directory}) {
       for(const id of new Set(guides.values())){
         if(!await guideDestination(next,id,next.pin))throw Error('unresolved destination');
       }
+      const index=directory&&reviseDoorSearch(directory,change.artifact);
+      if(index)expectRevision(index.pin,next.pin);
       return {cancel,commit(){
         travel.commit();foot.commit();
         view=next;pin=next.pin;directory=index;staging=false;

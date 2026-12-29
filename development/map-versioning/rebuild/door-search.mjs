@@ -176,7 +176,8 @@ function closest(limit,point) {
 // immutable tables across one exact parent/child revision in either direction.
 const packed=new WeakMap();
 export function reviseDoorSearch(previous,artifact) {
-  const stored=packed.get(previous),parent=artifact.manifest.amendment?.parent;
+  const stored=packed.get(previous),{manifest}=artifact;
+  const parent=(manifest.stationReview??manifest.amendment)?.parent;
   requireIndex(stored&&((parent&&sameRevision(parent,previous.pin))||
     (stored.parent&&sameRevision(stored.parent,artifact.pin))));
   return index(artifact,stored);
@@ -325,6 +326,6 @@ function index(artifact,prior,selected=null) {
   }
   const result=Object.freeze({pin,info:()=>info,search});
   if(!selected)packed.set(result,{old,prefixes,styles,byDistrict,digests,
-    parent:manifest.amendment?.parent,directoryDigest:manifest.directory?.digest});
+    parent:(manifest.stationReview??manifest.amendment)?.parent,directoryDigest:manifest.directory?.digest});
   return result;
 }
