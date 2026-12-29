@@ -16,6 +16,8 @@ import {createCommittedLocalSceneReader,committedLocalSceneAuthority} from './wo
 import {world63VisualReturnScope} from './world63-visual-return.mjs';
 import {staticMotionReleaseRuntime} from './world63-static-motion-release-adapter.mjs';
 import {stableFormalSceneSchedule} from './world63-formal-scene-elapsed-schedule.mjs';
+import {createCurrentAnonymousSceneSummary,createVerifiedNearbyPositionAggregate,attachCurrentActivitySceneReadout,currentActivitySceneReadAuthority} from './world63-current-anonymous-scene-readout.mjs';
+import * as currentActivityMotionRuntime from './world63-formal-motion-encounter.mjs';
 
 const api='/api/world/world63/society',feed='formal-local-scene';
 const headers={'Cache-Control':'private, no-store','Vary':'Cookie','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'};
@@ -237,8 +239,8 @@ export function createFormalLocalSceneRuntime(){
 }
 
 export async function readAuthorizedFormalLocalScene(env,user,authority,url,appendScene,refreshAuthority,committedC38){
- const requestedLayer=url.searchParams.get('layer'),committedOnly=requestedLayer==='committed-v1';
- if(url.pathname!==api||url.searchParams.getAll('feed').length!==1||url.searchParams.get('feed')!==feed||url.searchParams.getAll('layer').length>1||requestedLayer!==null&&!committedOnly||[...url.searchParams.keys()].some(k=>!['feed','layer'].includes(k)))return reply({error:'场景查询不接受坐标、角色或地区参数。'},400);
+ const requestedLayer=url.searchParams.get('layer'),committedOnly=requestedLayer==='committed-v1',requestedReadout=url.searchParams.get('activity-readout');
+ if(url.pathname!==api||url.searchParams.getAll('feed').length!==1||url.searchParams.get('feed')!==feed||url.searchParams.getAll('layer').length>1||requestedLayer!==null&&!committedOnly||url.searchParams.getAll('activity-readout').length>1||requestedReadout!==null&&(!['model-v1','identity-v1'].includes(requestedReadout)||committedOnly)||[...url.searchParams.keys()].some(k=>!['feed','layer','activity-readout'].includes(k)))return reply({error:'场景查询不接受坐标、角色或地区参数。'},400);
  if(committedOnly&&env.WORLD63_COMMITTED_LOCAL_SCENE_LAYER!=='committed')return absent('committed-layer-unavailable');
  if(!authority?.ok||authority.uid!==user||!N(authority.clock?.worldMs)||!N(authority.world?.version)||authority.world.version===0)return unavailable();
  if(authority.clock.paused)return absent('clock-paused');
@@ -292,8 +294,19 @@ export async function readAuthorizedFormalLocalScene(env,user,authority,url,appe
   if(plans.some(p=>p.admissionRange==='append')){const active=await db.prepare("SELECT 1 ok FROM society_pop_append_tranche_scope t JOIN society_pop_append_tranche_activations v USING(tranche_id) JOIN world63_c38_allocation_manifest m ON m.manifest_id=t.c38_manifest_id AND m.epoch_id=t.epoch_id AND m.epoch_at=t.epoch_at WHERE t.epoch_id=? AND t.epoch_at=? AND t.scope_kind='all-complement' AND NOT EXISTS(SELECT 1 FROM society_pop_append_tranche_revocations r WHERE r.approval_id=v.approval_id) AND NOT EXISTS(SELECT 1 FROM world63_c38_allocation_revocations r WHERE r.manifest_id=m.manifest_id)").bind(scope.epochId,scope.epochAt).first();if(active?.ok!==1)plans=plans.filter(q=>q.admissionRange!=='append')}
   const viewerScope=await world63VisualReturnScope(db,user,{generation:row.generation},{request_id:row.epochId,world_ms:row.epochAt});if(!S(viewerScope))return unavailable();
   const allowedIds=new Set(plans.map(p=>p.ordinal));
-  return reply({ok:true,available:true,source:'formal-npc-visual-viewport-v1',viewportBasis:'authenticated-recent-presence-visual-hint',formalPresence:false,
+  const finalDto={ok:true,available:true,source:'formal-npc-visual-viewport-v1',viewportBasis:'authenticated-recent-presence-visual-hint',formalPresence:false,
    viewerScope,viewerCid:row.cid,viewerGeneration:row.generation,viewport:{city,district,x:row.x,y:row.y,seen:row.seen,radius:1500},
-   scope:finalScope,...(committedOnly?{sceneLayer:'committed'}:{sceneLayer:'base',committedLayerAvailable:env.WORLD63_COMMITTED_LOCAL_SCENE_READ_EXTENSIONS==='verified-v1'}),...(scene.sceneDensityMode?{sceneDensityMode:scene.sceneDensityMode}:{}),checkedIdentities:scene.checkedIdentities,districtReads:scene.districtReads,modelPlans:plans.map(({modelHouseholdReference:_discardG10HouseholdReference,...publicPlan})=>publicPlan),entities:scope.worldMs===finalScope.worldMs?scene.entities.filter(q=>allowedIds.has(q.ordinal)&&q.positionAuthority==='model-visual-only'&&!q.formalPresence):[],writes:0,addedPopulation:0,actualAttendanceAdded:0});
+   scope:finalScope,...(committedOnly?{sceneLayer:'committed'}:{sceneLayer:'base',committedLayerAvailable:env.WORLD63_COMMITTED_LOCAL_SCENE_READ_EXTENSIONS==='verified-v1'}),...(scene.sceneDensityMode?{sceneDensityMode:scene.sceneDensityMode}:{}),checkedIdentities:scene.checkedIdentities,districtReads:scene.districtReads,modelPlans:plans.map(({modelHouseholdReference:_discardG10HouseholdReference,...publicPlan})=>publicPlan),entities:scope.worldMs===finalScope.worldMs?scene.entities.filter(q=>allowedIds.has(q.ordinal)&&q.positionAuthority==='model-visual-only'&&!q.formalPresence):[],writes:0,addedPopulation:0,actualAttendanceAdded:0};
+  if(requestedReadout!==null){
+   const reader=createCurrentAnonymousSceneSummary({archive:env.XILE_CURRENT_LIFE_R2,layout:env.WORLD63_CURRENT_ACTIVITY_SCENE_LAYOUT,enabled:()=>env.WORLD63_CURRENT_ACTIVITY_SCENE_READ==='owner-approved-read-v1'});
+   const readPositions=async(ev,uid,view,cap)=>{
+    try{const has=await db.prepare("SELECT 1 AS ok FROM world63_formal_motion_heads WHERE epoch_id=? AND epoch_at=? AND subject_kind='player' AND subject_key=?").bind(view.scope.epochId,view.scope.epochAt,uid).first();if(has?.ok!==1)return null;
+     const read=createVerifiedNearbyPositionAggregate({motionRuntime:currentActivityMotionRuntime,readMotionContext:(x,u)=>readFormalMotionContext(x,u,last,formalMotionContextAuthority)});return read(ev,uid,view,cap)
+    }catch{return null}
+   };
+   const withReadout=await attachCurrentActivitySceneReadout(env,user,finalDto,{modelReader:reader,readPositions,includeModel:requestedReadout==='model-v1',timeoutMs:700},currentActivitySceneReadAuthority);
+   if(withReadout!==finalDto){const checked=await db.prepare(recheckSQL).bind(user).first();if(!checked||!fresh(checked,Date.now())||checked.cid!==next.cid||checked.generation!==next.generation||checked.epochId!==next.epochId||checked.epochAt!==next.epochAt||checked.suspended||inCustody(parse(checked.legal))||checked.seen<next.seen||Math.hypot(checked.x-next.x,checked.y-next.y)>420||formalDistrictAtScene(checked.x,checked.y,city)!==district)return absent('viewport-changed');if(checked.version===next.version)return reply(withReadout);}
+  }
+  return reply(finalDto);
  }catch{return unavailable()}
 }

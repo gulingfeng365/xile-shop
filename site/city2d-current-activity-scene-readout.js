@@ -13,8 +13,8 @@ export function formatCurrentActivitySceneReadout(v,{renderedModelCount=null,ver
   const d=m.districtActivity,c=d.counts;
   const lag=m.lagWorldMs<60000?'不足1分钟':nice(Math.floor(m.lagWorldMs/60000))+'分钟';
   sections.push(details?'匿名模型：全国 '+nice(m.national.population)+' 人，本区 '+nice(d.population)+' 人；通勤计划 '+nice(d.commutePlanResidents)+' 人（每千人 '+nice(d.commutePlanPer1000)+'），工作计划 '+nice(c.plannedWork)+'，采购计划 '+nice(c.plannedShopping)+'；封存距当前游戏时间 '+lag:'2500万匿名封存 · 本区通勤计划 '+nice(d.commutePlanResidents)+'（滞后游戏时间 '+lag+'）');
- }else if(m?.source==='anonymous-current-activity-scene-summary-v1'&&m.available===false&&m.reason==='national-current-model-not-yet-sealed')sections.push('匿名活动模型：全国新一轮尚未封存（不是无人）');
- else sections.push('匿名活动模型：当前封存证据未核验');
+ }else if(m?.source==='anonymous-current-activity-scene-summary-v1'&&m.available===false&&m.reason==='national-current-model-not-yet-sealed')sections.push('2500万人匿名当前模型：全国新一轮尚未封存（不是无人）');
+ else sections.push('2500万人匿名当前模型：当前封存证据未核验');
  const plans=N(verifiedPlanCount)?verifiedPlanCount:v.modelPlanCount;
  sections.push('地图模型实际绘制 '+known(N(renderedModelCount)&&N(plans)&&renderedModelCount<=plans?renderedModelCount:null)+' / 已核验计划 '+known(plans)+'（非正式在场）');
  const o=v.registeredOnline,online=o?.source==='recent-authenticated-registered-identity-heartbeat-v1'&&o.positionVerified===false&&o.windowRealMs===18000&&N(o.count)?o.count:null;
