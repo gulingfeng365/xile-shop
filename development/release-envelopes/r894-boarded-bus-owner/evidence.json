@@ -1,0 +1,121 @@
+{
+  "version": "e8bf22ad-3096-41ab-9a46-f098007d0a46",
+  "workerMainSHA": "ce30158b3bce19bcc866a89768477d656b5b60ef62c8aa84a66627a29a96587b",
+  "railR868Evidence": {
+    "pr": 1542,
+    "head": "09bc868e60151d2eca25b3dae3af236c0bcc0404",
+    "candidateMain": "430e86ab48fcec9c03bad5315491b2197e66a729151ded668b0ff37e0eef009b",
+    "sourceOwnerNative": 5,
+    "throughStations": 10,
+    "throughLegs": 9,
+    "throughZeroDeltaReceipts": 12,
+    "exactAnchors": [
+      {
+        "i": 0,
+        "exact": true,
+        "sha": "99f57d27b15b5a40019e4f43c003a0637b455dcd268bad1da3168aabcc091118",
+        "oldLen": 33,
+        "newLen": 13263
+      },
+      {
+        "i": 1,
+        "exact": true,
+        "sha": "2a5f2ecf54a7cb71e785b0bd02be41676a50e3761f6d7c06a303a5a8bc23e78d",
+        "oldLen": 53,
+        "newLen": 89
+      },
+      {
+        "i": 2,
+        "exact": true,
+        "sha": "7aad91b70d3e57705d8a487659def33150813675134b4858c14b53a0c988390b",
+        "oldLen": 55,
+        "newLen": 328
+      },
+      {
+        "i": 3,
+        "exact": true,
+        "sha": "0b087644c9198e97918a3cf6bf9c0ce2a87110b96001b69f4bf951ab1503a75c",
+        "oldLen": 41,
+        "newLen": 68
+      },
+      {
+        "i": 4,
+        "exact": true,
+        "sha": "d280b44c3e934084488c818ddda772e6165da186a98b201b276547953f12db2a",
+        "oldLen": 79,
+        "newLen": 72
+      },
+      {
+        "i": 5,
+        "exact": true,
+        "sha": "3979c4d7f7f2d2e9102244b8eee2bc0f910cf66cf17b8d67ff5b6aa443a1eea7",
+        "oldLen": 103,
+        "newLen": 364
+      },
+      {
+        "i": 6,
+        "exact": true,
+        "sha": "550da4a998240631d5476273a1aed9c0adad62b9f16ccd299fe442abf3d17a7e",
+        "oldLen": 42,
+        "newLen": 158
+      },
+      {
+        "i": 7,
+        "exact": true,
+        "sha": "351da75f0001720f670846b40029a1f44e682575e9d9ed8946385a381e784bad",
+        "oldLen": 22,
+        "newLen": 189
+      },
+      {
+        "i": 8,
+        "exact": true,
+        "sha": "62a970aadeb2001a787475377de5af82f8ce227f0ceb5311b8a1e08c6f0d947a",
+        "oldLen": 16,
+        "newLen": 110
+      },
+      {
+        "i": 9,
+        "exact": true,
+        "sha": "27e7b777f6d02545284ec66f5417f4e67b794bb5f695a6f230ec3314acec802a",
+        "oldLen": 43,
+        "newLen": 571
+      },
+      {
+        "i": 10,
+        "exact": true,
+        "sha": "57c1d882330d89e5abca2f077df2de0cfdae964647af10a3d0d93e95dd157cba",
+        "oldLen": 61,
+        "newLen": 129
+      },
+      {
+        "i": 11,
+        "exact": true,
+        "sha": "05e4be0270f60cb724ce3123532f01b0b20230c65b90907267ef1ac8ac93393d",
+        "oldLen": 190,
+        "newLen": 412
+      },
+      {
+        "i": 12,
+        "exact": true,
+        "sha": "0b28fb62db5e9470b2ae6a875dd4c538c06eacd30d6c82555083b92534587a57",
+        "oldLen": 62,
+        "newLen": 202
+      }
+    ]
+  },
+  "referenceNative": {
+    "head": "076b0855bb51bbc92a960623f588808ffc6de6f0",
+    "test": "CITY_NATIONAL=1 node --test development/society/world63-rail-resume.test.mjs",
+    "passes": 6,
+    "failures": 0,
+    "scope": "original source-owner isolated SQLite/HTTP, not packed R894"
+  },
+  "candidateNative": {
+    "node": "v24.24.0",
+    "passes": 22,
+    "scope": "Native SQLite role/seat/bank/receipt transaction; all synthetic game fixtures"
+  },
+  "productionWrites": 0,
+  "deployed": false,
+  "formalAccountReads": 0
+}
