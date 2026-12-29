@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {linksFixture} from './fixture.mjs';
 import {tramSites,tramSite} from '../../../../site/city2d-rebuild-link-tram.js';
 import {linkApproachGround} from '../../../../site/city2d-rebuild-link-ground.js';
-import {stopApproach,nearbyInterchange,followApproach} from '../../../../site/city2d-rebuild-link-guide.js';
+import {stopApproach,nearbyInterchange,nearbyInterchanges,followApproach} from '../../../../site/city2d-rebuild-link-guide.js';
 import {streetGround} from '../../../../site/city2d-rebuild-ground.js';
 import {createRebuildMetro} from '../../../../site/city2d-rebuild-metro.js';
 import {planItinerary} from '../../../../site/city2d-rebuild-itinerary.js';
@@ -70,4 +70,16 @@ test('a blocked sign never fabricates a path or changes unrelated street walks',
   assert.equal(g.walk(stop.point,gate.entry.point),null);
   const sentinel={mode:'walk',points:[]};
   assert.equal(linkApproachGround({...ground,walk:()=>sentinel},[stop.point]).walk([0,0],[1,1]),sentinel);
+});
+
+test('a changed street, blocked entrance or cancelled request drops the transfer menu',async()=>{
+  const all=await nearbyInterchanges(session,stop.point);
+  assert.ok(all.length);
+  assert.deepEqual(nearbyInterchange(session,stop.point),all[0]);
+  assert.equal(all[0].accessM+all[0].walkM,all[0].distanceM);
+  assert.deepEqual(await nearbyInterchanges(session,stop.point,{cancelled:()=>true}),[]);
+  assert.deepEqual(await nearbyInterchanges({...session,locked:()=>true},stop.point),[]);
+  let i=0;
+  const changed={...world,ground:()=>++i===1?ground:{...ground}};
+  assert.deepEqual(await nearbyInterchanges({...session,world:changed},stop.point),[]);
 });

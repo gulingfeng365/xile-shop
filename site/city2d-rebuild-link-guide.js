@@ -53,31 +53,65 @@ export async function stopApproach(session,station,insideM=0,{walkOnly=false}={}
   return {mode:route.mode,start,walkM:route.walkM,durationMs:route.durationMs,route,leg};
 }
 
-export function nearbyInterchange(session,point){
-  if(!still(session,point))return null;
+// Several lines may share a physical entrance. Sweep its pavement once,
+// but measure each lift and paid platform separately. A nearby sign alone
+// is insufficient: the entire approach, including the lift, must fit.
+function* measureInterchanges(session,point,firstOnly){
+  if(!still(session,point))return [];
   const {world,pin}=session;
-  const ground=linkApproachGround(world.ground(),[point]);
-  const gates=Array.from(world.area().metro.gates.values()).filter(g=>!g.passage)
+  const current=world.ground(),ground=linkApproachGround(current,[point]);
+  const stationIndex=world.area().metro.gates;
+  const gates=Array.from(stationIndex.values()).filter(g=>!g.passage)
     .map(gate=>({gate,lowerM:metresBetween(point,gate.entry.point)}))
-    .filter(x=>x.lowerM<=800).sort((a,b)=>a.lowerM-b.lowerM);
-  let best;
+    .filter(x=>x.lowerM<=800).sort((a,b)=>a.lowerM-b.lowerM||a.gate.exitId.localeCompare(b.gate.exitId));
+  const choices=new Map(),paths=new Map(),lines=new Map();
+  let best=Infinity;
   for(const {gate,lowerM} of gates){
-    if(best&&lowerM>=best.distanceM)break;
-    const {line,station,entry,exitId}=gate;
-    const rail=createRebuildMetro({pin,lines:[line],clock:()=>null});
-    const access=rail.access(line.id,station.id,exitId);
-    if(!access||lowerM+access.distanceM>800)continue;
-    const arrived=lowerM*24<=16&&world.ground().clear(point,entry.point);
-    const path=arrived?{distanceM:lowerM,points:[point,entry.point]}:ground.walk(point,entry.point,{limit:6000});
+    if(firstOnly&&lowerM>=best)break;
+    yield;
+    if(!still(session,point)||world.ground()!==current||world.area().metro.gates!==stationIndex)return [];
+    const {line,station,entry,exitId}=gate,prior=choices.get(line.id);
+    if(prior&&lowerM>=prior.distanceM)continue;
+    if(!lines.has(line.id))lines.set(line.id,createRebuildMetro({pin,lines:[line],clock:()=>null}));
+    const access=lines.get(line.id).access(line.id,station.id,exitId);
+    if(!access||lowerM+access.distanceM>800||prior&&lowerM+access.distanceM>=prior.distanceM)continue;
+    const arrived=lowerM*24<=16&&current.clear(point,entry.point);
+    const key=entry.point.join(',');
+    if(!paths.has(key))paths.set(key,arrived?{distanceM:lowerM,points:[point,entry.point]}:
+      ground.walk(point,entry.point,{limit:6000}));
+    const path=paths.get(key);
     if(!path||!samePoint(path.points[0],point)||!samePoint(path.points.at(-1),entry.point))continue;
     const distanceM=path.distanceM+access.distanceM;
-    if(distanceM>800||best&&distanceM>=best.distanceM)continue;
+    if(distanceM>800||prior&&distanceM>=prior.distanceM)continue;
     const message='步行到'+entry.name+' · '+walkLabel(path.distanceM)+'，进站换乘'+line.name;
-    best={start:point,arrived,station:station.name,line:line.name,mode:'interchange',
+    choices.set(line.id,{start:point,arrived,station:station.name,line:line.name,mode:'interchange',
+      stationId:station.id,lineId:line.id,entry:entry.name,accessM:access.distanceM,
       distanceM,walkM:path.distanceM,durationMs:Math.ceil(path.distanceM*1000/1.4)+access.durationMs,
-      leg:{id:exitId,points:path.points,message}};
+      leg:{id:exitId,points:path.points,message}});
+    best=Math.min(distanceM,best);
   }
-  return best??null;
+  return [...choices.values()].sort((a,b)=>a.distanceM-b.distanceM||a.leg.id.localeCompare(b.leg.id));
+}
+
+export function nearbyInterchange(session,point){
+  const scan=measureInterchanges(session,point,true);
+  for(let q=scan.next();;q=scan.next())if(q.done)return q.value[0]??null;
+}
+
+// Let the client cancel a long scan, including a tab switch or a transfer
+// claimed by another window. Never display paths from a former ground.
+export async function nearbyInterchanges(session,point,{cancelled=()=>false}={}){
+  const scan=measureInterchanges(session,point,false);
+  let start=performance.now();
+  while(!cancelled()){
+    const q=scan.next();
+    if(q.done)return q.value;
+    if(performance.now()-start>12&&typeof requestAnimationFrame==='function'){
+      await new Promise(resolve=>requestAnimationFrame(resolve));
+      start=performance.now();
+    }
+  }
+  return [];
 }
 
 export async function followApproach({session,context,cancelGuide},path){

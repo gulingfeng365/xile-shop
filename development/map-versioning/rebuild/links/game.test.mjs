@@ -33,11 +33,11 @@ class Page extends EventTarget{
   createElement(){return new Element(this)}
   visibility(hidden){this.hidden=hidden;this.dispatchEvent(new Event('visibilitychange'))}
 }
-function client(l,{price=(l===bus?0:1),stall=false,legacy=false,previous}={}){
+function client(l,{price=(l===bus?0:1),stall=false,legacy=false,previous,at}={}){
   const subject={epochId:'local',epochAt:0,cid:'sample',generation:1},scope='f'.repeat(64);
   const run=linkCall(l,1_500_000);
   let time=run.openMs-2500-l.origin.access.durationMs,record=null,latest=null,paused=false;
-  const point=l.origin.street,tramDelayUntil=[];
+  const point=at?.point??l.origin.street,tramDelayUntil=[];
   const ground={pin,point,seq:52,motionMs:time,district:view.districtAt(...point),scene:'street'};
   const session={pin,scene:()=>'street',street:()=>point,locked:()=>false};
   const doc=new Page(),controls=doc.createElement(),readout=doc.createElement(),canvas=doc.createElement();
@@ -61,8 +61,8 @@ function client(l,{price=(l===bus?0:1),stall=false,legacy=false,previous}={}){
     }
   };
   const context={canvas,point:()=>point,walking:()=>false,appearance:()=>({shirt:'#1568ad'}),tell:t=>notices.push(t)};
-  if(previous){
-    session.world={ground:()=>previous.ground,at:()=>{}};
+  if(previous||at){
+    session.world=at?.world??{ground:()=>previous.ground,at:()=>{}};
     session.guide=()=>null;
     context.follow=q=>walks.push(q);
   }
@@ -315,4 +315,35 @@ test('the same-clock incident snapshot withdraws a pending confirmation until th
   assert.equal(c.reply().pose.disrupted,undefined);
   await c.click('alight');
   assert.equal(c.grants.length,1);
+});
+
+test('the interchange chooser walks to the selected reachable line from a signed residential door',async()=>{
+  const home=await view.locate('xlb-yd-xl-xlc-main-0001-sqo',pin),{point}=home;
+  const district=await view.district(home.district,pin),ground=await groundAt(point);
+  const gates=new Map();
+  for(const line of district.metro.lines)for(const station of line.stations)
+    for(const entry of [station,...station.exits??[]])gates.set(entry.id,{station,line,entry,exitId:entry.id});
+  const world={area:()=>({metro:{gates}}),ground:()=>ground,at:()=>{}};
+  const c=client(bus,{at:{point,world}});
+  assert.equal(await c.game.open(),true);
+  await c.click('interchange');
+  const menu=c.find('metro');
+  assert.ok(menu?.children.length>=2,c.readout.textContent);
+  const labels=menu.children.map(q=>q.textContent);
+  assert.ok(labels[0].includes('喜乐城外缘联络线'));
+  const index=labels.findIndex(s=>s.includes('喜乐城通勤1号线'));
+  assert.ok(index>0);
+  assert.equal(c.walks.length,0);
+  menu.selectedIndex=index;menu.onchange();
+  assert.equal(c.find('metro').selectedIndex,index);
+  await c.click('guide');
+  assert.equal(c.walks.length,1);
+  assert.equal(c.requests.length,1);
+  assert.equal(c.grants.length,0);
+  const [route]=c.walks,target=gates.get(route.id);
+  assert.deepEqual(route.points[0],point);
+  assert.equal(target.line.name,'喜乐城通勤1号线');
+  assert.deepEqual(route.points.at(-1),target.entry.point);
+  assert.ok(route.points.every((p,i)=>!i||ground.clear(route.points[i-1],p)));
+  assert.notDeepEqual(route.points.at(-1),point);
 });

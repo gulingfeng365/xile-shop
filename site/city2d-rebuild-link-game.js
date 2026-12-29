@@ -1,6 +1,6 @@
 import {oldStopPair,sameOldStops} from './city2d-rebuild-link-intent.js';
 import {linkPose} from './city2d-rebuild-link-visit.js';
-import {followApproach,nearbyInterchange,stopApproach} from './city2d-rebuild-link-guide.js';
+import {followApproach,nearbyInterchanges,stopApproach} from './city2d-rebuild-link-guide.js';
 import {drawLinkView,serviceTitle,stationTitle} from './city2d-rebuild-link-view.js';
 
 const lookup=(r,id)=>r?.actions?.find(a=>a.id===id);
@@ -21,6 +21,7 @@ export function createLinkGame(options){
   let stopped=false,held=false,hidden=doc.hidden,armed=null,acknowledging=false;
   let busy=null,serial=0,menuKey='',notice='',motion=0,local=0;
   let survey=null,filter='all',choice=null,station=null,option=null,plan=null,path=null,nearMetro=null;
+  let transfers=[];
   let hint=null,nextStation=null,settledSeq=-1,retryAfter=0,failures=0;
   const projected=at=>journey?.nowMs+Math.floor(Math.min(clockHold,Math.max(0,at-anchor)));
   const usable=()=>!hidden&&!held&&!journey?.paused&&!session.locked();
@@ -35,7 +36,7 @@ export function createLinkGame(options){
   }
   function closeView(){
     if(!page)return;
-    page=null;menuKey='';hint=station=option=plan=path=nearMetro=choice=null;
+    page=null;menuKey='';transfers=[];hint=station=option=plan=path=nearMetro=choice=null;
     note('');controls.replaceChildren();controls.hidden=true;
     delete canvas.dataset.linkStage;
     if(canvas.dataset.mapScene==='link')delete canvas.dataset.mapScene;
@@ -262,11 +263,24 @@ export function createLinkGame(options){
     }catch{}
     context.tell('未能核对完整接驳路线。请回到街面重新规划。');
   }
-  function interchange(){
-    if(busy)return;
-    try{nearMetro=nearbyInterchange(session,context.point())}catch{nearMetro=null}
-    if(!nearMetro){note('附近暂未找到步行与进站合计 800 米内的可用地铁口。');return}
-    note('');page='interchange';controlsForPage(true);
+  async function interchange(){
+    if(!usable()||busy||page!=='list')return;
+    const key=++serial,cancelled=()=>stopped||key!==serial||page!=='list'||!usable()||!!journey;
+    busy={key};note('正在核对各线最近的入口与站台距离。');controlsForPage(true);
+    try{
+      const found=await nearbyInterchanges(session,context.point(),{cancelled});
+      if(cancelled())return;
+      transfers=found;nearMetro=found[0];
+      if(!nearMetro){note('附近暂未找到步行与进站合计 800 米内的可用地铁口。');return}
+      note('');page='interchange';
+    }catch{
+      if(!cancelled())note('暂时无法核对换乘路线，请稍后重试。');
+    }finally{
+      if(busy?.key===key){
+        if(cancelled()&&page==='list')note('');
+        busy=null;controlsForPage(true);
+      }
+    }
   }
   function wait(){
     if(!station||!option||!plan?.canStart||!page||busy)return;
@@ -340,6 +354,11 @@ export function createLinkGame(options){
         button('oldGuide',path.leg.transfer?'步行至地道口':'步行到原目的站',()=>startWalk(path),disabled,true);
         button('back','返回',list,!!busy);
       }else if(page==='interchange'){
+        if(transfers.length>1){
+          select('metro','换乘线路与入口',transfers.map(q=>q.line+' · '+q.entry+' · '+Math.ceil(q.distanceM)+' 米'),
+            transfers.indexOf(nearMetro),i=>{nearMetro=transfers[i];controlsForPage(true)});
+          lineBreak();
+        }
         button('guide',nearMetro.arrived?'返回地铁口':'步行至地铁口',()=>startWalk(nearMetro),disabled,true);
         button('back','返回',list,!!busy);
       }

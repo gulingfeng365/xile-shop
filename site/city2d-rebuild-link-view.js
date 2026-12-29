@@ -443,7 +443,8 @@ function info(v){
   if(v.page==='interchange'){
     const q=v.interchange;
     return {mode:'interchange',title:q.station,sub:q.line,top:'换乘地铁',time:duration(q.durationMs),
-      cost:'含进站 '+metres(q.distanceM),note:'沿已核实的街面路径步行至站口，再选择线路进站。'};
+      cost:'含进站 '+metres(q.distanceM),
+      note:'街面 '+metres(q.walkM)+' · 进站 '+metres(q.accessM)+' · 在站口选择线路进站。'};
   }
   if(v.plan){
     const a=v.plan,f=a.fare,chart=linkPlanSections(v.path?.route);
