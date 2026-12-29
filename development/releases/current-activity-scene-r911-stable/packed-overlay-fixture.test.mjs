@@ -1,0 +1,26 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';import {createHash} from 'node:crypto';
+test('actual R911 overlay stable seal cache, retry, district/identity cancellation',async()=>{
+const read=n=>readFileSync(new URL(n,import.meta.url),'utf8'),old=read('overlay-r911.js'),next=read('overlay-current-readout-stable.js'),sha=s=>createHash('sha256').update(s).digest('hex');
+assert.equal(sha(old),'728479c2201724a40cc86d5acac4cd66393f21654f2b0c975c73e92c92d1a7b4');
+const oldCache=read('old-cache.js').replace('export function createCurrentActivityReadoutCache','function createCurrentActivityReadoutCache'),newCache=read('cache-source.js').replace('export function createCurrentActivityReadoutCache','function createCurrentActivityReadoutCache');assert.equal(next.replace(newCache,oldCache),old);
+const renderer='data:text/javascript,'+encodeURIComponent('export const sampleFormalVisualPlan=p=>({...p,x:10,y:20,activity:"fixture",phase:"fixture"});').replaceAll("'","%27");const module=await import('data:text/javascript;base64,'+Buffer.from(next.replace('./city2d-formal-local-scene-render.js?v=formal-scene-v5',renderer)).toString('base64'));
+let stamp=0,requests=[],region='YD-BC-01-D01',responseMode='sealed',viewer='view',cid='viewer';
+const scope={epochId:'national-initial-world.formal.v2',epochAt:1802479753842,worldVersion:6644,worldMs:1805065807469,sceneRevision:1,topologyRevision:1};
+const model={"source":"anonymous-current-activity-scene-summary-v1","available":true,"sealLayout":"wide-v1","modelOnly":true,"formalPresence":false,"actualMotionAuthority":false,"asOfWorldMs":1805046630409,"elapsedWorldMs":3600000,"lagWorldMs":19177060,"sequence":1,"district":"YD-BC-01-D01","national":{"population":25000000,"counts":{"home":20425597,"plannedOutbound":353571,"plannedWork":1535857,"plannedReturn":805276,"rest":0,"plannedStudy":825976,"seeking":241838,"retired":0,"inactive":0,"unreachable":0,"plannedShopping":186071,"plannedLeisure":625814},"commutePlanResidents":1158847,"commutePlanPer1000":46},"districtActivity":{"population":415574,"counts":{"home":337386,"plannedOutbound":5826,"plannedWork":29619,"plannedReturn":12596,"rest":0,"plannedStudy":13682,"seeking":3374,"retired":0,"inactive":0,"unreachable":0,"plannedShopping":3162,"plannedLeisure":9929},"commutePlanResidents":18422,"commutePlanPer1000":44}};
+const unknown={source:'anonymous-current-activity-scene-summary-v1',available:false,reason:'current-activity-read-timed-out',modelOnly:true,formalPresence:false,actualMotionAuthority:false};
+function packet(mode){return {ok:true,available:true,source:'formal-npc-visual-viewport-v1',formalPresence:false,writes:0,actualAttendanceAdded:0,addedPopulation:0,viewerScope:viewer,viewerCid:cid,viewerGeneration:1,scope,viewport:{district:region,x:10,y:20},modelPlans:[],currentActivityReadout:mode?{source:'current-activity-scene-readout-v1',district:region,epochId:scope.epochId,epochAt:scope.epochAt,worldVersion:scope.worldVersion,modelRequested:mode==='model-v1',model:mode==='model-v1'?(responseMode==='sealed'?model:unknown):null,modelPlanCount:0,registeredOnline:null,verifiedNearbyPositions:null,actualRendering:null,actualAttendance:null,formalWrites:0}:undefined};}
+const getMode=u=>new URL(u,'https://fixture.invalid').searchParams.get('activity-readout');
+const fetcher=async u=>{requests.push(u);return {ok:true,json:async()=>packet(getMode(u))}};
+const ov=module.createFormalLocalSceneOverlay({fetcher,now:()=>stamp}),context=()=>({active:true,actorScope:viewer,readScope:viewer,cid,generation:1,worldVersion:scope.worldVersion,worldMs:scope.worldMs,x:10,y:20,topology:1});
+const settle=async(a=ov)=>{a.update(context());await new Promise(r=>setImmediate(r));return a.update(context())},label=(a=ov)=>module.formatFormalLocalSceneStatus(a.status(),0,0);
+await settle();assert.match(label(),/2500万匿名封存/);assert.match(label(),/18,422/);assert.match(label(),/实际绘制 0 \/ 已核验计划 0/);assert.match(label(),/正式登记在线身份 未核验/);
+stamp=8001;await settle();assert.equal(getMode(requests.at(-1)),'identity-v1');assert.match(label(),/2500万匿名封存/);
+stamp=32001;responseMode='timeout';await settle();assert.equal(getMode(requests.at(-1)),'model-v1');assert.match(label(),/2500万匿名封存/);
+stamp=40002;responseMode='sealed';await settle();assert.equal(getMode(requests.at(-1)),'model-v1');assert.match(label(),/2500万匿名封存/);
+stamp=48003;region='YD-BC-01-D02';await settle();assert.doesNotMatch(label(),/2500万匿名封存/);assert.match(label(),/当前封存证据未核验/);
+stamp=56004;await settle();assert.equal(getMode(requests.at(-1)),'model-v1');assert.doesNotMatch(label(),/2500万匿名封存/);
+region='YD-BC-01-D01';stamp=0;requests=[];let oldSignal,finish;
+const delayed=module.createFormalLocalSceneOverlay({now:()=>stamp,fetcher:async (u,o)=>{oldSignal=o.signal;return new Promise(r=>{finish=()=>r({ok:true,json:async()=>packet(getMode(u))})})}});
+delayed.update(context());assert.ok(oldSignal&&!oldSignal.aborted);viewer='other-view';cid='other-cid';stamp=1;delayed.update(context());assert.equal(oldSignal.aborted,true);finish();await new Promise(r=>setImmediate(r));assert.equal(delayed.status().currentActivityReadout,null);assert.equal(delayed.status().plans,0);
+console.log('actual overlay cache/retry/identity cancellation/district invalidation passed',sha(next));
+});
