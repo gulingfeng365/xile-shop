@@ -222,10 +222,10 @@ function ruralRegionReady(u,v,{view=false}={}){
  if(key!==ruralViewKey){ruralViewKey=key;ruralViewPoints=[];for(let a=-radius;a<=radius;a++)for(let b=-radius;b<=radius;b++){const px=(i+a)*width+width/2,py=originY(j+b)+height/2;if(px>=0&&py>=world.top&&px<world.w&&py<world.h)ruralViewPoints.push([px,py])}ruralViewPoints.push([u,v]);const vstate=ruralTerrain.viewport(ruralViewPoints);ruralViewDistricts=vstate.districts??vstate.missing??[]}
  const info=ruralTerrain.statusDistricts(ruralViewDistricts);ruralLoadingState(info);return info.state==='ready'
 }
-function deferRuralRoute(name,u,v,action){
+function deferRuralRoute(name,u,v,action,{keepRoute=false}={}){
  if(!ruralTerrain||ruralPointReady(u,v))return false;
  const id=++ruralPendingRoute,from=[x,y],room=locationId;
- tell('正在加载目的地区域地图，位置不变。');
+ tell(keepRoute?'正在加载目的地区域地图，原路线暂时保留；位置变化后请重新确认目的地。':'正在加载目的地区域地图，位置不变。');
  void ruralTerrain.route([[u,v]],()=>{if(id!==ruralPendingRoute||x!==from[0]||y!==from[1]||locationId!==room)return;action()}).then(r=>{if(id===ruralPendingRoute&&r.state==='failed')tell('目的地区域地图未载入，请重试导航。')});
  return true
 }
@@ -444,7 +444,7 @@ function plan(k,tx,ty){
  if(registeredParkAwaitingCurrent()){tell('车辆已停车或等待原停车回执，请先核对合法下车侧门。');return}
   if(paused()||bridgeRide)return;
   if(cycleRide){tell('请停稳下车，再步行。');return}
-  if(watching)autoWalk=false;
+  if(watching&&(!world63OwnerPlay||indoor()||car||cab||passage))autoWalk=false;
   if(rebuilt&&k&&!indoor()&&!pois()[k]){
    if(rebuilt.measuredKey('door:'+k))openDestinationFinder(null,k);
    else tell('入口已经更改，请在找地点中重新选择。');
@@ -454,6 +454,7 @@ function plan(k,tx,ty){
   if(rebuilt&&k&&!car&&!indoor()&&(rebuilt.world.door(k)||rebuilt.world.gate(k))){
    const route=rebuilt.world.walk([x,y],[tx,ty],{limit:4200});
    if(route){
+    if(watching)autoWalk=false;
     transitGuide?.cancel();nav=k;path=rebuilt.crossing.follow(route.points);
     if(!path.length)nav='';
     refresh();tell((path.length?'沿人行道前往':'已到达')+street[k][2]+' · '+Math.ceil(route.distanceM)+' 米。');
@@ -462,11 +463,17 @@ function plan(k,tx,ty){
   }
   const mapWalk=world63OwnerPlay&&!indoor()&&Number.isFinite(tx)&&Number.isFinite(ty);
   if(mapWalk&&!car&&!cab&&!passage){
+   const name=k?(pois()[k][2]||'目的地'):'选定地点';
+   // Keep the old navigation until a new, validated destination is selected.
+   // The deferred loader already rejects stale points/rooms; re-enter plan
+   // so a new modal, vehicle or unavailable destination is checked again.
+   if(deferRuralRoute(name,tx,ty,()=>plan(k,tx,ty),{keepRoute:true}))return;
+   if(!walkable(tx,ty)){tell('这里走不通，试试门口的空地。');return}
+   if(watching)autoWalk=false;
    transitGuide?.cancel();
-   if(deferRuralRoute(k?(pois()[k][2]||'目的地'):'选定地点',tx,ty,()=>guideWalkingDestination(k?(pois()[k][2]||'目的地'):'选定地点',tx,ty)))return;
-   if(!walkable(tx,ty)){stop();tell('这里走不通，试试门口的空地。');return}
-   guideWalkingDestination(k?(pois()[k][2]||'目的地'):'选定地点',tx,ty);return
+   guideWalkingDestination(name,tx,ty);return
   }
+  if(watching)autoWalk=false;
   if(!indoor()&&Math.hypot(tx-x,ty-y)>12000){
     tell(mapWalk?'目的地较远，已保留方向和距离，可沿指引步行或在交通里规划。':'路途较远，请用「远行」选附近车站。');return
   }
