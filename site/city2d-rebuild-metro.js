@@ -249,7 +249,7 @@ export function nextMetroDeparture(line,from,to,motionMs) {
     if (base+slot.depart-openMs<motionMs) base+=line.cycleMs;
     if (best && best.dueMs<=base+slot.due) continue;
     const times=timing(line,slot,base,v.id),arriveMs=base+end.until;
-    best={...times,from,to,headsign:target.name,arriveMs,
+    best={...times,from,to,headsign:target.name,arriveMs,alightMs:arriveMs+openMs,
       canBoard:motionMs>=times.openMs&&motionMs<=times.closeMs,
       waitMs:Math.max(0,times.openMs-motionMs),rideMs:arriveMs-times.departMs};
   }
@@ -348,6 +348,16 @@ function accessPlan(line,id,exitId,direction=1) {
     segments:freeze(steps)});
 }
 
+// Only matching geometry grants an underground transfer. A distinct
+// station needs both measured passages and a verified surface walk.
+export function metroConcourse(a,b) {
+  if (!a||!b||a.depthM!==b.depthM) return null;
+  if (equal(a.platform,b.platform)) return freeze([]);
+  if (!equal(a.shaft,b.shaft)||a.galleryDepthM!=null||b.galleryDepthM!=null) return null;
+  const below=plan=>plan.segments.filter(s=>s.kind==='walking'&&s.fromM===plan.depthM);
+  return freeze([...reverseSteps(below(a)),...below(b)]);
+}
+
 function atProgress(job,now) {
   let dt=now-job.startedMs;
   if (dt<0) return null;
@@ -432,7 +442,11 @@ export function createRebuildMetro({pin,currentPin=()=>pin,lines,clock,walk,read
       .map(target=>nextMetroDeparture(l,from,target,c.motionMs)).filter(Boolean)
       .map(d=>c.paused?{...d,canBoard:false}:d).sort((a,b)=>a.departMs-b.departMs);
   });
-  const access=read((id,sid,exitId)=>accessPlan(all.get(id),sid,exitId));
+  const access=read((id,sid,exitId,direction=1)=>accessPlan(all.get(id),sid,exitId,direction));
+  const observe=read(()=>{
+    const c=time();
+    return c?freeze({protocol:c.protocol,motionMs:c.motionMs,paused:c.paused}):null;
+  });
   const passage=(kind,plan,startedMs)=>{
     const entering=kind==='enter';
     return freeze({...plan,...stamp,kind,startedMs,readyMs:startedMs+plan.durationMs,
@@ -572,14 +586,8 @@ export function createRebuildMetro({pin,currentPin=()=>pin,lines,clock,walk,read
       const a=accessPlan(all.get(previous.lineId),previous.to,exitId,previous.arrivalDirection);
       const b=accessPlan(l,from,entryId,d.direction);
       if (!a||!b) return null;
-      let segments=[],streets=[],outdoorM=0;
-      if (a.depthM===b.depthM&&equal(a.platform,b.platform)) {
-        // Same landing. Doors and departure are still checked by board().
-      } else if (a.depthM===b.depthM&&equal(a.shaft,b.shaft)&&
-          a.galleryDepthM==null&&b.galleryDepthM==null) {
-        const below=plan=>plan.segments.filter(s=>s.kind==='walking'&&s.fromM===plan.depthM);
-        segments=[...reverseSteps(below(a)),...below(b)];
-      } else {
+      let segments=metroConcourse(a,b),streets=[],outdoorM=0;
+      if (!segments) {
         let surface=[];
         if (!equal(a.point,b.point)) {
           if (!walk) return null;
@@ -616,5 +624,5 @@ export function createRebuildMetro({pin,currentPin=()=>pin,lines,clock,walk,read
       departure:ready?preview(job.lineId,job.from,job.to)[0]:job.departure};
   });
   check();
-  return freeze({line,train,trains,preview,access,enter,exit,accessAt,wait,board,ride,alight,resume,resumeAccess,transfer,transferAt});
+  return freeze({pin:fixed,clock:observe,line,train,trains,preview,access,enter,exit,accessAt,wait,board,ride,alight,resume,resumeAccess,transfer,transferAt});
 }
