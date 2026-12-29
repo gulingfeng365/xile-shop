@@ -107,3 +107,25 @@ test('nearby genuine phase-10 puts a bounded stay only in the retail channel; om
  const old=await r.read({scope:scope(target+300001),mode:'live-v1',...g},A);assert.equal(old.available,false);assert.equal(old.retailStays,undefined);
  console.log(JSON.stringify({genuineSeal:dto.sealSequence,nearbyPhase10:dto.retailStays.length,modeledMinutes:48,verifiedDoorGeometry:true,actualCustomers:null}));
 });
+
+test('real checked-in Xile City supermarket geometry and archived phase10 share door and floor identity',{skip:!FIXTURE,timeout:60000},async()=>{
+ const {openDistrict,readBlock}=await import('../../site/city2d-rebuild-district.js');
+ const {streetGeometry}=await import('../map-versioning/rebuild/population/geometry.mjs');
+ const {serviceFloor}=await import('../../site/city2d-rebuild-services.js');
+ const {projectSealedShopThreshold}=await import('../../site/city2d-sealed-shop-threshold.js');
+ const root=new URL('../map-versioning/rebuild/candidate/',import.meta.url),file=process.env.REBUILD_DISTRICT??new URL('districts/YD-XL-XLC-YX.json',root);
+ const bytes=readFileSync(file);assert.equal(sha(bytes),'8dde41e2dd3cb43bc5b4f79b6e83b59d868c0d6494909b0e780b9553920b70a4');
+ const pin=JSON.parse(readFileSync(process.env.REBUILD_PIN??new URL('pin.json',root)));assert.equal(pin.manifestDigest,'83dec8a41e65826f5a3cc6227710e0a48525ca2949ecad6ac2fcd781fa8b34ee');
+ const shard=JSON.parse(bytes),map=openDistrict(shard),place=shard.places.find(p=>p.id==='YD-XL-XLC/main/0001');
+ const block=readBlock(shard,place,place.blocks[6955]),position=block.lots.find(l=>l.spec.use==='retail').point,observer={room:'street',city:0,position};
+ const s={...scope(target+1000),topologyRevision:parseInt(pin.manifestDigest.slice(0,13),16)},f=fixtures(),db=storage(f);
+ const reader=createCurrentAnonymousStreetReader({archive:db.archive,input:db.archive,enabled:()=>true,includeRetailWindows:true});
+ const result=await reader.read({scope:s,mode:'live-v1',observer,geometry:streetGeometry(map,position)},A);
+ assert.equal(result.available,true);const p=result.retailStays.find(x=>x.venue==='xlb-yd-xl-xlc-main-0001-10zz');assert.ok(p);
+ const lot=map.locate(p.venue),floor={level:1,spec:lot.spec,plan:serviceFloor(lot.spec,1)};
+ assert.equal(lot.name,'喜乐城超市 47951号');assert.deepEqual(p.sidewalk,lot.sidewalk);assert.deepEqual(p.door,lot.point);
+ assert.equal(p.retailWindow.leftWorldMs-p.retailWindow.enteredWorldMs,75*60000);
+ const packet={...result,ok:true,pin,worldMs:s.worldMs,viewerScope:'isolated'},view={...s,active:true,mode:'live-v1',scene:'floor',viewerScope:'isolated',city:0,venue:lot.id,pin,level:1,sealSequence:result.sealSequence,sealAsOfWorldMs:result.sealAsOfWorldMs};
+ const inside=projectSealedShopThreshold({packet,plan:p,lot,floor,view});assert.ok(inside);assert.equal(inside.phase,'in-foyer');assert.equal(inside.id,p.modelId);assert.equal(inside.formalPresence,false);assert.deepEqual([inside.x,inside.y],[398,404]);
+ assert.equal(projectSealedShopThreshold({packet,plan:p,lot,floor,view:{...view,venue:'wrong-shop'}}),null);
+});
