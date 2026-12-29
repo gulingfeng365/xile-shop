@@ -47,3 +47,21 @@ CITY_NATIONAL=1 node development/map-versioning/rebuild/air/flight.test.mjs
 ```
 
 需要重建高度表时运行 `terrain.mjs --write`，核对并提交同版 `site/city2d-rebuild-air-grid.js`。
+
+## 直升机训练和恢复
+
+`airStep` 对每次操作重读原持有人已经提交的姿态、角色、地图和时钟。主机将原系统中尚未结束的出租车、包机、轨道和其他出行计入 `journeyBusy`，不要把当前航空记录本身重复计入。正在驾驶或值勤的角色须先返回原界面办理结束。起飞后资格发生变化时，只提供教练返场、进近、关车和离场等安全操作。公共教学无权调度军救飞机，不改变原调度流程。
+
+一次正常训练可按下面的顺序复核。每步请求都要从最新返回值取 `seq`，进入的 `siteId`、转场的 `siteId` 均取相应动作的 `fields`。运行时的动作和顺序以服务端 `actions` 为准。
+
+1. 在实测楼门 1.5 米内提交 `enter`。行走、电梯、候机坪、登机和到达由连续运动时钟推进。在抵达安全线前不能登机。
+2. `lesson`、`yield`、`inspect`、`board`、`secure`、`start`，完成调度、安全问答、实测舱门登机、系带和启动。首次带飞在原机坪练习。
+3. `lift`、`hover`、`left`、`forward`、`align`、`land`、`stop`、`alight`、`finish`。提前退出可安全离场，未完成的训练不给进度。
+4. 训练完成后可 `practice` 申请邻区转场。起飞后可用 `depart`、`course`、`fast`、`approach` 手动执行爬升、指向、飞行和进近。也可让教练 `navigate`，空中执行 `return` 会先减速再沿安全航路返场。两种方式均须实际落地后关车、离机。
+5. 在等候区选 `exit`，到达门外后选 `ack`。最后这个操作才会将 `land:[x,y]` 返回给私有主机。
+
+训练使用已停在公众机坪的陪飞机，在每个持有人独立的练习场景内做登机和调度。没有全服共享机位或其它玩家实况。教学进度只用于解锁后续游戏内带飞任务，不构成执照、正式雇佣、工资、产权或已付费记录。读取、重复请求、断线重连不产生奖励。私有检查点保存最后一次操纵、当时的位置和速度，按服务器运行时间重算，恢复后航段至多推进到下一处待操作状态。
+
+```sh
+CITY_NATIONAL=1 node development/map-versioning/rebuild/air/host.test.mjs
+```
