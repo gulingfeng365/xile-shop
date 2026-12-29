@@ -232,6 +232,24 @@ export function createPoseHost({pin,view,initial,clock,access=()=>[],original=nu
     });
   }
 
+  // A transfer reaches the primary public shaft of each station. A track
+  // record alone cannot open an inaccessible or replaced entrance.
+  function canTransfer(district,line,station){
+    try{
+      checkMap();
+      const id=district.district,p=station.point;
+      if(line.district!==id||view.lineDistrict(line.id)!==id||view.districtAt(...p)!==id)return false;
+      const block=district.at(...p);
+      if(!blockClear(block,p)||!ground(district).clear(p,p,8))return false;
+      const raw=district.metro.lines.find(l=>l.id===line.id)?.stations.find(s=>s.id===station.id);
+      const gate=raw?.hub?cityEntrance(district,line.id,station.id):
+        block.stations?.find(g=>g.id===station.id);
+      return !!gate&&gate.district===id&&gate.plotId===raw.plotId&&same(p,gate.point)&&
+        same(station.shaft,gate.shaft)&&equal(station.access,raw.access)&&
+        (!!raw.hub||equal(raw.access,[gate.point,gate.shaft,raw.platform]));
+    }catch{return false}
+  }
+
   // Called only by the server after a completed exit proof. A client cannot
   // supply this endpoint through move or choose a nearby 'close enough' bay.
   function land(scope,p,receipt) {
@@ -503,5 +521,5 @@ export function createPoseHost({pin,view,initial,clock,access=()=>[],original=nu
       return Object.freeze({commit,cancel});
     }catch(error){cancel();throw error}
   }
-  return Object.freeze({read,move,land,exportPose,recover,stageMapChange,checkpoint,restore,handoff});
+  return Object.freeze({read,move,land,canTransfer,exportPose,recover,stageMapChange,checkpoint,restore,handoff});
 }

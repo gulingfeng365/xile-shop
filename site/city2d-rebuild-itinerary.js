@@ -4,7 +4,7 @@
 import {compilePassage} from './city2d-rebuild-passage.js';
 import {metre} from './city2d-grid.js';
 import {expectRevision,requireId,requirePin,routeMetres} from './city2d-map-contract.js';
-import {metroConcourse,metroTrainAt,nextMetroDeparture} from './city2d-rebuild-metro.js';
+import {metroConcourse,transferAction,metroTrainAt,nextMetroDeparture} from './city2d-rebuild-metro.js';
 
 const point=p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite);
 const same=(p,q)=>p[0]===q[0]&&p[1]===q[1];
@@ -167,9 +167,11 @@ function approach(path,source,arrival,g,walk,limit) {
   const transfer={from:gateKey(arrival),to:gateKey(g)};
   if (interior) {
     const points=[arrival.platform,...interior.map(s=>s.b)];
-    if (routeMetres(points)>limit) return null;
+    const liftM=interior.reduce((n,s)=>n+Math.abs(s.fromM-s.toM),0);
+    if (routeMetres(points)+liftM>limit) return null;
+    const action=liftM?{actionId:transferAction(g.lineId,g.stationId),viaM:12}:{};
     return append(path,'transfer',points,sum(interior,'durationMs'),
-      {...transfer,segments:interior,depthM:g.depthM,outdoorM:0});
+      {...transfer,...action,segments:interior,depthM:g.depthM,liftM,outdoorM:0});
   }
   const surface=walk(arrival.point,g.point,arrival.distanceM+g.distanceM);
   if (!surface||arrival.distanceM+surface.distanceM+g.distanceM>limit) return null;

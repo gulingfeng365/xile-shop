@@ -96,3 +96,22 @@ test('the compiler rejects unavailable public land and a district boundary throu
   assert.throws(()=>planCityMetro(split,split.input,dry),/boundary|no physical interchange/);
   assert.equal(split.shard.metro,undefined);
 });
+
+test('verified common shafts keep distinct platforms and both timed lift stages at each city hub',()=>{
+  const map=example();
+  planCityMetro(map,map.input,dry);
+  const {metro}=map.shard;
+  for(const h of metro.city.stations.filter(q=>q.lines.length===2)){
+    const pair=h.lines.map(id=>metro.lines.find(l=>l.id===id));
+    for(const [a,b] of [pair,pair.toReversed()]){
+      const s=a.stations.find(s=>s.hub===h.id),t=b.stations.find(s=>s.hub===h.id);
+      s.transfers=[{lineId:b.id,lineName:b.name,stationId:t.id,stationName:t.name,viaM:12,shaft:t.shaft}];
+    }
+  }
+  const routes=[];
+  const stats=auditCityJourneys({pin,shards:[map.shard],routes});
+  assert.equal(stats.transferJourneys,8);
+  const legs=routes.flatMap(q=>q.legs.filter(l=>l.kind==='transfer'&&l.actionId));
+  assert(legs.length>=8);
+  assert(legs.every(l=>l.liftM===48&&l.segments.filter(s=>s.kind==='lift').length===4));
+});

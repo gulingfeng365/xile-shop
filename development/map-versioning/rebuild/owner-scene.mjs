@@ -113,7 +113,7 @@ export function createOwnerScene({view,original=null,openActor,index}={}) {
     // Retain the actual district object for this transaction. Other actors
     // may concurrently evict their own districts from the bounded cache.
     let district=null;
-    const metro=createMetroHost({pin,clock,resolveLine:(id,p)=>{
+    const metro=createMetroHost({pin,clock,canTransfer:(line,s)=>pose.canTransfer(district,line,s),resolveLine:(id,p)=>{
       if(!district||view.districtAt(...p)!==district.district)return null;
       if(isPassage(id))return district.passages?.find(t=>t.id===id);
       return view.lineDistrict(id)===district.district?district.metro.lines.find(l=>l.id===id):null;

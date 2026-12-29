@@ -52,7 +52,7 @@ export async function confirmMetroChange({previous,current,event},roster,{onDema
     previous.manifest.districts.length===current.manifest.districts.length);
 }
 
-export async function rebindMetroVisit({source,lines,previous,current,row,livePin}) {
+export async function rebindMetroVisit({source,lines,previous,current,row,livePin,resolveLine,canTransfer}) {
   if(source?.stage==='passage'){
     const passage=lines[0],proof=source.proof;
     valid(isPassage(passage?.id)&&proof?.revision===previous.revision&&proof.manifestDigest===previous.manifestDigest);
@@ -68,7 +68,7 @@ export async function rebindMetroVisit({source,lines,previous,current,row,livePi
   // Keep the original run, direction, seat, ticket and absolute clock.
   const confirmed=Object.freeze({...proof,revision:current.revision,manifestDigest:current.manifestDigest});
   const saved=Object.freeze({...source,proof:confirmed});
-  const metro=createRebuildMetro({pin:current,lines,currentPin:livePin,clock:()=>row.clock,
+  const metro=createRebuildMetro({pin:current,lines,resolveLine,canTransfer,currentPin:livePin,clock:()=>row.clock,
     readAccepted:()=>confirmed});
   const visit=await resumeMetroVisit({metro,saved});
   valid(visit&&(!visit.pose().blocked||row.clock.paused&&visit.pose().blocked==='paused'));

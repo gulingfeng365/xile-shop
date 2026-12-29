@@ -75,17 +75,18 @@ function frame(v) {
     fleet.push(v.train);
   const riding=stage==='ride';
   const train=fleet.find(t=>t.vehicleId===(riding?trip?.vehicleId:preview?.vehicleId));
-  const access=stage==='enter'||stage==='exit';
+  const transfer=stage==='transfer',access=stage==='enter'||stage==='exit'||transfer;
   const exit=station?.exits?.find(g=>g.id===job?.exitId);
   const current=train?.atStop??train?.to;
   const next=l.stations.find(s=>s.id===current);
-  const title=access?exit?.name??station?.name:riding?l.name:station?.name;
+  const title=transfer?'换乘 · '+station?.name:access?exit?.name??station?.name:riding?l.name:station?.name;
   const from=train?.atStop&&train.atStop===trip?.from&&train.motionMs<trip.departMs;
   const open=preview?.canBoard&&train?.canBoard&&train.runId===preview.runId&&train.atStop===station?.id;
   const eligible=!v.blocked&&open&&v.waiting!==false;
   const number=l.vehicles?.findIndex(q=>q.id===train?.vehicleId)??-1;
   const car=number<0?'':'列车 '+String(number+1).padStart(2,'0');
-  const status=access?progress?.status==='lift'?'乘电梯':progress?.depthM===job?.galleryDepthM?
+  const status=access?progress?.status==='lift'?'乘电梯':transfer?
+    progress?.depthM===job?.viaM?'站内联络通道':'换乘步行':progress?.depthM===job?.galleryDepthM?
     '夹层通道':stage==='enter'?'前往站台':'前往出口':
     riding?train?.atStop===trip?.to&&train?.doors>=.8?'车门已开':train?.docked?'停站中':'行驶中':
     eligible?'可以上车':train?.turning&&train.atStop===station?.id?'列车折返':'候车';
@@ -283,7 +284,7 @@ function section(v,w,h) {
     const next=x+step,ratio=clamp((elapsed-t)/s.durationMs,0,1);
     const active=elapsed>=t&&elapsed<t+s.durationMs;
     const depth=active?progress.depthM:ratio===0?s.fromM:s.toM;
-    const screen=u=>job.kind==='enter'?u:w-u;
+    const screen=u=>job.kind==='exit'?w-u:u;
     parts.push({lift,x:screen(x),u:screen(next),y:floor(s.fromM),v:floor(s.toM),cabin:floor(depth),active});
     if (active||elapsed>=t+s.durationMs) px=screen(x+step*ratio);
     if (active&&!lift) walkingNow=true;
@@ -345,12 +346,13 @@ function drawAccess(c,v,w,h) {
     box(c,ivory,x-10*s,y-36*s,20*s,1.6*s);
     box(c,pine,x-14*s,y-10*s,28*s,2*s);
   }
-  const dir=v.job.kind==='enter'?1:-1;
+  const dir=v.job.kind==='exit'?-1:1;
   const phase=model.walkingNow?Math.sin(model.elapsed*.012)*2:0;
   player(c,v,model.px,model.py,s*Math.min(1,36/crown(v.avatar)),phase,model.walkingNow?dir:0);
   label(c,'地面',w*.03,surface+19*s,12*s,ivory,'left');
+  if (v.job.kind==='transfer') label(c,'换乘层 · 12 m',w*.03,floor(v.job.viaM)-10*s,12*s,gold,'left');
   if (v.job.galleryDepthM) label(c,'夹层',w*.03,floor(v.job.galleryDepthM)-10*s,12*s,ivory,'left');
-  label(c,'站台',w*.97,deck+17*s,12*s,ivory,'right');
+  label(c,'站台',w*.97,(v.job.kind==='transfer'?floor(v.job.endDepthM):deck)+17*s,12*s,ivory,'right');
 }
 
 function seats(c,x,y,n) {
@@ -470,7 +472,8 @@ function foot(c,v,w,h) {
   box(c,'#49766c',0,0,w,2);
   if (v.access) {
     const ratio=clamp(1-p.remainingMs/job.durationMs,0,1);
-    label(c,v.status+'  ·  进出站剖面',x,h*.26,14*s,ivory,'left',span*.63);
+    const transfer=job.kind==='transfer';
+    label(c,v.status+(transfer?'  ·  换乘剖面':'  ·  进出站剖面'),x,h*.26,14*s,ivory,'left',span*.63);
     label(c,units(job.distanceM),end,h*.26,14*s,gold,'right',span*.31);
     box(c,'#466663',x,y-2*s,span,4*s,2*s);
     box(c,aqua,x,y-2*s,span*ratio,4*s,2*s);
@@ -481,8 +484,8 @@ function foot(c,v,w,h) {
       time+=step.durationMs;
     }
     dot(c,ivory,x+span*ratio,y,6*s);
-    label(c,job.kind==='enter'?'地面':'站台',x,h*.82,12*s,aqua,'left');
-    label(c,job.kind==='enter'?'站台':'地面',end,h*.82,12*s,aqua,'right');
+    label(c,transfer?job.fromName:job.kind==='enter'?'地面':'站台',x,h*.82,12*s,aqua,'left',span*.47);
+    label(c,transfer?job.toName:job.kind==='enter'?'站台':'地面',end,h*.82,12*s,aqua,'right',span*.47);
     return;
   }
   const [a,b]=[l.stations[0],l.stations.at(-1)];
