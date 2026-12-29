@@ -34,3 +34,16 @@ const air = await airStep({
 CITY_NATIONAL=1 node development/map-versioning/rebuild/air/survey.mjs
 CITY_NATIONAL=1 node development/map-versioning/rebuild/air/sites.test.mjs
 ```
+
+## 通航飞控
+
+`terrain.mjs` 从同一版 4 公里地形样点向上取整成每格 16 米的净空底表。原图最高实测楼 120.75 米，保留区高层按 36 层、每层 3.45 米计。上方设备和楼体合计按 140 米保护，另留至少 60 米。路线取直线两侧各 500 米及两端半圆组成的完整区域，含机尾扫掠余量，逐格连续相交取最高值，向上对齐到 25 米飞行层。起降区低空活动限于机坪中心半径 2 米以内，离开净空层后只能沿两端受保护的竖向空间进离场。没有已核实高度的独立山峰、临时空域管制和天气不由本层模拟。
+
+通航采用单段 85 公里的游戏内服务半径，296 个点间 5,292 个有向选择构成连通网络，每点至少可至 4 个邻区。这些是可申请的航段，没有预设已开航班或可出售机位。训练机从静止开始，水平最高 235 公里每小时，爬升不超过 6 米每秒，下降不超过 4 米每秒，最后接地不超过 0.88 米每秒。沿用城际交通 `serviceRate` 把物理时长换算为运行毫秒。手动航向将平滑转动，前进、后退、横向修正与悬停按实际加减速推进。转交教练前先沿原运动方向制动，安全返场也需完成相同的飞行。靠近楼顶后仍需对正、着陆和关车。
+
+```sh
+CITY_NATIONAL=1 node development/map-versioning/rebuild/air/terrain.mjs
+CITY_NATIONAL=1 node development/map-versioning/rebuild/air/flight.test.mjs
+```
+
+需要重建高度表时运行 `terrain.mjs --write`，核对并提交同版 `site/city2d-rebuild-air-grid.js`。
