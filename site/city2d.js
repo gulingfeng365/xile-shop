@@ -10888,7 +10888,7 @@ function installDestinationSearch(){
  group.after(directory.box,routeIndexPanel());
  input.addEventListener('input',update);
  input.addEventListener('keydown',e=>{
-  if(e.key==='Enter'&&matched.length===1){e.preventDefault();select(matched[0])}
+  if(e.key==='Enter'&&!e.isComposing&&e.keyCode!==229&&matched.length===1){e.preventDefault();select(matched[0])}
  });
  return (term='')=>{
   directory.reset(nearestSeat(...(finderWorldPoint()??[x,y])));
