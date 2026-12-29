@@ -1141,7 +1141,7 @@ function phoneWorldPresentation({frame,enter,leave,returnFocus,media,doc,notice}
   });
  doc.addEventListener('keydown',e=>{
    if(e.key!=='Escape'||e.defaultPrevented||mode!=='immersive'||doc.fullscreenElement||doc.querySelector('dialog:modal'))return;
-   e.preventDefault();exit()
+   e.preventDefault();e.stopPropagation();exit()
   });
  enter.onclick=open;leave.onclick=exit;sync();
  return {native:()=>mode==='native'&&doc.fullscreenElement===frame};
