@@ -105,12 +105,35 @@ function inspectTrack(geometry,part,track,start,stats,sweep,approach){
   }
 }
 
+// Rebuild a binary fan by shared prefixes, independently of the planner's
+// directed-segment accounting. A return onto a used branch would now count
+// twice and disagree with the claimed net addition.
+function measureFan(part,stats){
+  const previous=[],switches=[];
+  for(const {points} of part.tracks){
+    let fork=0;
+    for(const path of previous){
+      let j=1;
+      while(j<path.length&&j<points.length&&same(points[j],path[j]))j++;
+      assert.ok(j<path.length&&j<points.length,'shared terminal siding');
+      fork=Math.max(fork,j-1);
+    }
+    if(previous.length){
+      assert.ok(fork>0&&!switches.some(p=>same(p,points[fork])),'invalid binary switch');
+      switches.push(points[fork]);
+    }
+    previous.push(points);
+    stats.trackM+=routeMetres(points.slice(Math.max(fork,Number(part.inbound))));
+  }
+  stats.switches+=switches.length+Number(part.inbound);
+}
+
 export function verifyYardGeometry(shard,options,{sweep=true}={}){
   const site=yardSite(shard,options),lines=new Map(shard.metro.lines.map(l=>[l.id,l]));
   const services=new Map(shard.metro.lines.map(l=>[l.id,compileMetroLine(l)]));
   const remaining=new Set([...services.values()].flatMap(s=>s.vehicles.map(v=>v.id)));
   const names=new Set(),stats={lines:services.size,trains:remaining.size,bays:0,poses:0,tracks:0,
-    minRadiusM:Infinity,staffEntrances:0,shared:0,areaM2:0};
+    trackM:0,switches:0,minRadiusM:Infinity,staffEntrances:0,shared:0,areaM2:0};
   function reserve(part,adjoining){
     const check=site.check(part,adjoining);
     assert.ok(!check.reason,'yard overlaps '+check.reason+' '+part.id);
@@ -145,6 +168,7 @@ export function verifyYardGeometry(shard,options,{sweep=true}={}){
       const approach=station.galleryDepthM!=null?access.slice(-2):
         access.slice(access.findIndex(p=>same(p,station.shaft)));
       for(const track of part.tracks)inspectTrack(g,part,track,start,stats,sweep,approach);
+      measureFan(part,stats);
       stats.tracks+=part.tracks.length;
     }
     if(g.common){

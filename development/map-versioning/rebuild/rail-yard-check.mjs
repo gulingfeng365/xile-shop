@@ -22,12 +22,12 @@ export function checkRailYards(root,pin,{plan=false,draft=null}={}){
   const mode=draft?'draft':plan?'plan':'installed';
   const totals={},checks={};
   let districts=0,maxCapacity=0,bytes=0,minRadius=Infinity;
-  for(const {id} of source.manifest.districts){
+  for(const {id,summary} of source.manifest.districts){
     const shard=draft?read(join(draft,id+'.json')):source.district(id);
     assert.equal(shard.district,id,'different district');
     const options={boundary:boundaries.get(id),water};
     let stats;
-    if(mode==='installed')stats=auditRailYards(shard,options);
+    if(mode==='installed')stats=auditRailYards(shard,options,summary.streets);
     else {
       const result=planRailYards(shard,options);
       shard.metro.yards=result.yards;
@@ -36,7 +36,8 @@ export function checkRailYards(root,pin,{plan=false,draft=null}={}){
     const audit=verifyYardGeometry(shard,options);
     assert.ok(audit.lines===stats.yardLines&&audit.trains===stats.yardStorage&&
       audit.bays===stats.yardStorage+stats.yardInspection&&audit.tracks===stats.yardTracks&&
-      audit.shared===stats.yardShared&&Math.abs(audit.areaM2-stats.yardAreaM2)<.005001&&
+      audit.shared===stats.yardShared&&audit.switches===stats.yardSwitches&&
+      Math.abs(audit.trackM-stats.yardTrackM)<.005001&&Math.abs(audit.areaM2-stats.yardAreaM2)<.005001&&
       !stats.yardFoundationIntrusions&&!stats.yardSurfaceM2,'yard count mismatch '+id);
     districts++;
     for(const [k,v] of Object.entries(stats))totals[k]=(totals[k]??0)+v;
@@ -50,6 +51,7 @@ export function checkRailYards(root,pin,{plan=false,draft=null}={}){
   readArtifact(root,pin);
   checks.minRadiusM=Number.isFinite(minRadius)?Number(minRadius.toFixed(5)):null;
   checks.areaM2=Number(checks.areaM2.toFixed(2));
+  checks.trackM=Number(checks.trackM.toFixed(2));
   for(const k of ['yardTrackM','yardAreaM2'])totals[k]=Number(totals[k].toFixed(2));
   return {mode,revision:mode==='installed'?source.pin.revision:null,source:source.pin.revision,
     districts,maxCapacity,bytes,totals,checks};
