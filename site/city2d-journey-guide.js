@@ -859,7 +859,11 @@ export function createProgressFootQueue(){
   request(c,options){if(!c?.owner||!c.scene||get(c))return false;job={owner:c.owner,scene:c.scene,from:[...c.from],target:{x:c.target.x,y:c.target.y},generator:progressFootEscape(c.from,c.target,options),done:false,path:null};return true},
   pending(c){const j=get(c);return !!j&&!j.done},
   advance(c){const j=get(c);if(!j||j.done)return true;const r=j.generator.next();if(!r.done)return false;j.done=true;j.path=r.value;return true},
-  take(c){const j=get(c);if(!j)return null;if(!j.done)return {pending:true};const path=j.path;j.path=null;return {pending:false,failed:!path,path}},
+  // Completed search output is single-use, even when it failed or the
+  // caller's fresh collision sweep rejects it. Drop that spent job so a
+  // later ordinary bounded retry at the same feet may search current
+  // ground again after pedestrians/vehicles clear. No new timer.
+  take(c){const j=get(c);if(!j)return null;if(!j.done)return {pending:true};const path=j.path;job=null;return {pending:false,failed:!path,path}},
   reset(){job=null}
  }
 }
