@@ -45,11 +45,14 @@ export function createLinkGame(options){
     if(r.pose&&r.model){
       if(r.seq<=settledSeq)return;
       if(journey&&(r.seq<journey.seq||r.seq===journey.seq&&r.nowMs<journey.nowMs))return;
-      const k=r.seq+'/'+r.nowMs+'/'+r.paused+'/'+r.pose.stage+'/'+(r.model.visit.legacy?.phase??'');
+      const k=r.seq+'/'+r.nowMs+'/'+r.paused+'/'+r.pose.stage+'/'+(r.model.visit.legacy?.phase??'')+
+        '/'+!!r.pose.disrupted+'/'+(lookup(r,'board')?.offer??'');
       if(k===stamp&&(!confirmed||!held))return;
+      if(journey?.pose.disrupted&&!r.pose.disrupted&&r.pose.stage==='wait')note('电车已恢复，请重新确认本班。');
       stamp=k;journey=r;pose=r.pose;anchor=now();motion=r.nowMs;
       held=false;page='visit';retryAfter=failures=0;
       if(r.paused)disarm('世界暂停，已撤销本班上车确认。');
+      else if(r.pose.disrupted)disarm('电车临时停运，已撤销本班确认。');
       else if(armed&&armed.offer!==validOffer()?.offer)disarm('本班已过或票价变动，请重新确认。');
     }else if(journey?.model.visit.legacy?.phase==='resume'&&r.seq===journey.seq&&r.nowMs>=journey.nowMs){
       journey=pose=null;held=false;stamp='';closeView();
@@ -277,7 +280,7 @@ export function createLinkGame(options){
     const offer=validOffer(),disabled=!!busy||!usable();
     const signature=[page,stage,filter,!!survey,!!busy,disabled,!!armed,held,
       offer?.offer,!!pose?.vehicle?.canBoard,!!pose?.vehicle?.canAlight,pose?.run?.runId,
-      !!path,!!choice,!!plan?.canStart,pose?.cancelled,journey?.model.visit.legacy?.phase].join('|');
+      !!path,!!choice,!!plan?.canStart,!!plan?.disrupted,!!pose?.disrupted,pose?.cancelled,journey?.model.visit.legacy?.phase].join('|');
     if(!force&&signature===menuKey)return;
     menuKey=signature;
     canvas.dataset.mapScene='link';canvas.dataset.linkStage=stage??'hold';
@@ -329,7 +332,7 @@ export function createLinkGame(options){
         button('plan','查看班次和票价',planTrip,!option||disabled,true);
         button('back','换站',list,!!busy);
       }else if(page==='plan'){
-        if(plan.canStart)button('wait','进站候车',wait,disabled,true);
+        if(plan.canStart)button('wait',plan.disrupted?'到站台等候恢复':'进站候车',wait,disabled,true);
         else button('approach',path?.leg?.transfer?'步行至换乘口':'前往站点',
           ()=>startWalk(path??{mode:'registered'}),disabled||(!path&&station.kind!=='rail'),true);
         button('back','修改目的站',()=>{page='station';plan=path=null;note('');controlsForPage(true)},!!busy);
@@ -352,7 +355,7 @@ export function createLinkGame(options){
       }
       button('refresh','同步原行程',()=>send(null),!!busy);
     }else{
-      if(stage==='wait'){
+      if(stage==='wait'&&!pose.disrupted){
         const title=armed?'撤销本班确认':(pose.vehicle?.canBoard?'现在上车':'确认本班开门上车')+' · '+feeText(journey.fare);
         button(armed?'disarm':'board',title,toggleBoard,!armed&&(disabled||!offer),true);
       }
@@ -389,9 +392,9 @@ export function createLinkGame(options){
       void board(armed);return;
     }
     const prior=journey.model.visit.legacy;
-    const changed=p.stage==='wait'&&(journey.pose.stage!=='wait'||journey.pose.run.runId!==p.run.runId)||
+    const changed=p.stage==='wait'&&(journey.pose.stage!=='wait'||journey.pose.run?.runId!==p.run?.runId)||
       prior?.phase==='ride'&&motion>=prior.arriveMs;
-    const imminent=armed&&p.run.openMs-motion<1500;
+    const imminent=armed&&p.run?.openMs-motion<1500;
     if(!imminent&&local>=retryAfter&&(changed||age>=refreshMs||held)&&local-lastRead>650)void send(null);
   }
   function draw(ctx,frame){

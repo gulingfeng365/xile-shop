@@ -58,6 +58,12 @@ export function linkPose(leg,visit,nowMs,original){
       nowMs<leave?'电梯到层后返回':'沿进站路线返回',stageEndsMs:end,cancelled:true};
   }
   const paid=visit.boardedMs!=null;
+  if(leg.mode==='tram'&&!paid&&visit.disrupted){
+    if(nowMs<ready)return {...base,...linkWalker(enter,nowMs-entered),stage:'enter',disrupted:true,
+      status:'沿天桥与人行横道进站',stageEndsMs:ready};
+    return {...base,point:leg.origin.platform,stage:'wait',vehicle:null,run:null,disrupted:true,
+      status:'电车临时停运',stageEndsMs:null};
+  }
   const run=linkCall(leg,paid?visit.boardedMs:Math.max(nowMs,ready));
   if(!run||paid&&run.runId!==visit.runId)return null;
   base.run=run;

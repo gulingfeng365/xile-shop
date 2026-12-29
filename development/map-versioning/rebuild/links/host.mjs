@@ -26,6 +26,7 @@ const labels={
   'closed':'当前班次尚未开门或已过检票时间。','wrong-run':'车次已经变化，请核对新班次。',
   'no-payment':'当前票务无法确认，未上车。','bad-receipt':'票据未通过核验，未上车。',
   'fare-changed':'请重新核对当前票价和班次后确认乘车。',
+  'tram-suspended':'电车临时停运，恢复后请重新确认班次和票价。',
   'invalid-phase':'当前行程不支持这个操作。','recovery':'行程待核实，请重新同步。'
 };
 class Refusal extends Error{}
@@ -59,6 +60,18 @@ function verifyTime(options,state){
   if(state)check(number(state.tick)&&state.tick<=tick&&number(state.motionMs)&&state.motionMs<=nowMs&&
     number(state.revision)&&state.revision<=t.revision&&number(state.worldMs)&&state.worldMs<=t.worldMs,'stale-clock');
 }
+// The incident owner records world milliseconds. An early shuttle can
+// clear the hold even at the same clock value. A read never materializes
+// seats, a substitute shuttle or a future departure during a hold.
+function suspended(leg,{clock,rights}){
+  if(leg.mode!=='tram'||rights?.tramDelayUntil==null)return false;
+  const list=rights.tramDelayUntil;
+  if(typeof list!=='object')return true;
+  const until=list[leg.city];
+  return until!=null&&(!number(until)||until>clock.worldMs);
+}
+const noTram=()=>({payable:false,notice:labels['tram-suspended']});
+
 // This information is derived from a verified leg and one server clock,
 // never copied from the browser or from a price shown on the previous page.
 function requestOf(l,run){
@@ -132,12 +145,15 @@ function verifyHistory(s,l,visit,original){
     linkPose(l,{...visit,exitMs:null},visit.exitMs,original)?.stage==='platform','recovery');
 }
 const action=(id,label,disabled=false,fields={})=>({id,label,disabled,...fields});
-async function current(leg,trip,pose,{clock,tickets},state){
+async function current(leg,trip,pose,options,state){
+  const {clock,tickets}=options;
+  const disrupted=trip.boardedMs==null&&trip.cancelMs==null&&suspended(leg,options);
+  if(disrupted)pose=linkPose(leg,{...trip,disrupted},clock.motionMs);
   const actions=[],{stage,vehicle,run}=pose;
   let fare;
   if(stage==='wait'||stage==='enter'){
-    fare=quote(tickets,leg,run);
-    if(stage==='wait'){
+    fare=disrupted?noTram():quote(tickets,leg,run);
+    if(stage==='wait'&&!disrupted){
       const offer=fare.payable?await offerFor(state,leg,run,fare):null;
       actions.push(action('board',fare.payable?'上车 · '+(fare.free?'免付':fare.amount+' 币'):'票务待确认',
         !vehicle?.canBoard||!fare.payable,{runId:run.runId,...(offer?{offer}:{})}));
@@ -152,7 +168,7 @@ async function current(leg,trip,pose,{clock,tickets},state){
   }
   if(clock.paused)for(const a of actions)a.disabled=true;
   const {enteredMs,start,runId,boardedMs,alightedMs,exitMs,cancelMs,receipt}=trip;
-  return {pose,actions,fare,receipt,model:{leg,visit:{enteredMs,start,runId,boardedMs,alightedMs,exitMs,cancelMs}}};
+  return {pose,actions,fare,receipt,model:{leg,visit:{enteredMs,start,runId,boardedMs,alightedMs,exitMs,cancelMs,...(disrupted?{disrupted}:{})}}};
 }
 
 async function consultation(body,catalog,options){
@@ -166,16 +182,17 @@ async function consultation(body,catalog,options){
   check(l,'unavailable');
   const here=await catalog.canStart(l.origin.street);
   const access=stationEntry(l,{start:here?options.ground.point:l.origin.street});
-  const run=linkCall(l,options.nowMs+access.durationMs);
-  check(run,'unavailable');
-  const fare=quote(options.tickets,l,run);
+  const disrupted=suspended(l,options);
+  const run=disrupted?null:linkCall(l,options.nowMs+access.durationMs);
+  check(disrupted||run,'unavailable');
+  const fare=disrupted?noTram():quote(options.tickets,l,run);
   const {mode,label,from,to,siteId,service,km,name,stops,origin,destination}=l;
   const plan={mode,label,from,to,siteId,service,km,name,stops,fromPoint:origin.street,
     toPoint:destination.street,accessM:access.distanceM,accessMs:access.durationMs,
     exitM:destination.access.distanceM,exitMs:destination.access.durationMs,
-    canStart:here,run,fare,...(l.retiming?{retiming:l.retiming}:{}),
+    canStart:here,run,fare,...(disrupted?{disrupted,travelMs:l.travelMs}:{}),...(l.retiming?{retiming:l.retiming}:{}),
     ...(l.mode==='bus'?{source:l.source,fleet:l.fleet,capacity:l.capacity,headwayMs:l.headwayMs}:{})};
-  return {plan,actions:[action('wait','进站候车',!here||options.clock.paused,{siteId,service,to})]};
+  return {plan,actions:[action('wait',disrupted?'到站台等候恢复':'进站候车',!here||options.clock.paused,{siteId,service,to})]};
 }
 
 // No asynchronous action is taken by a read. The automatic alighting pose
@@ -249,6 +266,7 @@ export async function linkStep(options){
         trip.cancelMs=nowMs;
       }else if(id==='board'){
         check(stage==='wait','invalid-phase');
+        check(!suspended(leg,options),'tram-suspended');
         check(body.runId===run.runId,'wrong-run');
         check(vehicle?.canBoard&&vehicle.runId===run.runId&&vehicle.vehicleId===run.vehicleId,'closed');
         check(catalog.groundAt.stable(),'unavailable');

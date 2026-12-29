@@ -233,3 +233,39 @@ test('an original trial must have explicit free authorization, never a changed p
     assert.deepEqual(c.auth[0],c.prices.at(-1));
   }
 });
+
+test('only the authoritative district delay can hold a new tram ride; in-flight travel and cancellation remain valid',async()=>{
+  const leg=trams[0],c=client(leg);
+  const hold=(until,city=leg.city)=>({rights:{vehicle:false,tramDelayUntil:{[city]:until}}});
+  const later=Number.MAX_SAFE_INTEGER;
+  const preview=(await c.success(initial,'plan',args(leg),hold(later))).reply.plan;
+  assert.equal(preview.run,null);assert.equal(preview.disrupted,true);
+  assert.equal(preview.fare.payable,false);assert.equal(c.prices.length,0);
+  const start=await c.success(initial,'wait',args(leg),hold(later));
+  const t=start.reply.pose.readyMs;
+  const unavailable=await c.success(t,null,{},hold(later));
+  assert.equal(unavailable.reply.pose.stage,'wait');
+  assert.equal(unavailable.reply.pose.vehicle,null);
+  assert.deepEqual(unavailable.reply.actions.map(a=>a.id),['cancel']);
+  assert.deepEqual(linkPose(unavailable.reply.model.leg,unavailable.reply.model.visit,t),unavailable.reply.pose);
+  assert.equal(c.prices.length,0);
+  const open=await c.success(t,null,{},hold(t*50));
+  const at=Math.max(open.reply.pose.run.openMs,t);
+  const now=await c.success(at,null,{},hold(later,leg.city+1));
+  const offer=ticketChoice(now.reply);
+  for(const delay of [at*50+1,'unverified',NaN,-1])
+    assert.equal((await c.call(at,'board',offer,hold(delay))).reason,'tram-suspended');
+  assert.equal(c.auth.length,0);
+  await c.success(at,'board',offer,hold(0));
+  assert.equal(c.auth.length,1);
+  const arrive=now.reply.pose.run.alightMs;
+  const end=await c.success(arrive,'alight',{},hold(later));
+  assert.equal(end.reply.pose.stage,'alight');
+  const turn=client(leg);
+  const first=await turn.success(initial,'wait',args(leg),hold(later));
+  const cancel=await turn.success(first.reply.pose.readyMs,'cancel',{},hold(later));
+  assert.equal(cancel.reply.pose.stage,'exit');
+  const ack=await turn.success(cancel.reply.pose.stageEndsMs,'ack',{},hold(later));
+  assert.deepEqual(ack.land,leg.origin.street);
+  assert.equal(turn.auth.length,0);
+});

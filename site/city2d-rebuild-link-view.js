@@ -445,9 +445,9 @@ function info(v){
   }
   if(v.plan){
     const a=v.plan,f=a.fare,chart=linkPlanSections(v.path?.route);
-    return {mode:a.mode,title:a.from+'  →  '+a.to,sub:serviceTitle(a),top:'乘车 '+duration(a.run.arriveMs-a.run.departMs),
+    return {mode:a.mode,title:a.from+'  →  '+a.to,sub:serviceTitle(a),top:a.disrupted?'电车临时停运':'乘车 '+duration(a.run.arriveMs-a.run.departMs),
       time:metres(a.km*1000),cost:f.payable?(f.free?'本次免付':'预计 '+f.amount+' 币'):'票务待核',
-      note:(v.busy?'正在核对接驳路线':a.canStart?'站口至站台 '+metres(a.accessM)+' · '+duration(a.accessMs):
+      note:(a.disrupted?f.notice:v.busy?'正在核对接驳路线':a.canStart?'站口至站台 '+metres(a.accessM)+' · '+duration(a.accessMs):
         chart?.rides.length?'到站后确认实际车次。票价仅含本段，地铁另计。':
         v.path?'步行 '+metres(v.path.walkM)+' · 约 '+duration(v.path.durationMs):
         '尚未核实本站的接驳路径')};

@@ -37,7 +37,7 @@ function client(l,{price=(l===bus?0:1),stall=false,legacy=false,previous}={}){
   const subject={epochId:'local',epochAt:0,cid:'sample',generation:1},scope='f'.repeat(64);
   const run=linkCall(l,1_500_000);
   let time=run.openMs-2500-l.origin.access.durationMs,record=null,latest=null,paused=false;
-  const point=l.origin.street;
+  const point=l.origin.street,tramDelayUntil=[];
   const ground={pin,point,seq:52,motionMs:time,district:view.districtAt(...point),scene:'street'};
   const session={pin,scene:()=>'street',street:()=>point,locked:()=>false};
   const doc=new Page(),controls=doc.createElement(),readout=doc.createElement(),canvas=doc.createElement();
@@ -74,7 +74,7 @@ function client(l,{price=(l===bus?0:1),stall=false,legacy=false,previous}={}){
     const clock=clockAt();
     const q=await linkStep({...fixture,clock,nowMs:time,tick:1,subject,scope,ground,record,tickets,
       legacy:legacy?{active:!!person.railJourney,railJourney:person.railJourney,railHistory:person.railHistory?.[0]}:null,
-      rights:{vehicle:false},journeyBusy:false,body:fields?{...fields,seq:record?.seq??0}:null});
+      rights:{vehicle:false,tramDelayUntil},journeyBusy:false,body:fields?{...fields,seq:record?.seq??0}:null});
     if(q.ok)latest=q.reply;
     if(q.changed)record=JSON.parse(JSON.stringify(q.state));
     if(q.land)landed.push(q.land);
@@ -126,7 +126,7 @@ function client(l,{price=(l===bus?0:1),stall=false,legacy=false,previous}={}){
     assert.equal(latest.pose.run.runId,run.runId);
   }
   return {start,click,step,doc,controls,readout,canvas,find,run,notices,requests,grants,landed,release,settle,
-    walks,oldArrival,settlements,sync:()=>act(null),
+    walks,oldArrival,settlements,sync:()=>act(null),tramDelayUntil,
     get game(){return game},state:()=>record,reply:()=>latest,setPrice:p=>{price=p},pause:p=>{paused=p},
     reload:()=>{game.dispose();game=createLinkGame(setup)}};
 }
@@ -292,3 +292,27 @@ test('offline mobile and desktop canvases draw lists, platforms and rides withou
       c.game.dispose();
     }
   });
+
+test('the same-clock incident snapshot withdraws a pending confirmation until the owner reopens the line',async()=>{
+  const c=client(tram);
+  await c.start();await c.click('board');
+  assert.ok(c.find('disarm'));
+  c.tramDelayUntil[tram.city]=Number.MAX_SAFE_INTEGER;
+  await c.sync();await c.step();
+  assert.equal(c.reply().pose.vehicle,null);
+  assert.ok(c.find('cancel')&&!c.find('board')&&!c.find('disarm'));
+  await c.step(c.run.openMs+3);
+  assert.equal(c.grants.length,0);
+  assert.equal(c.reply().pose.disrupted,true);
+  c.tramDelayUntil[tram.city]=0;
+  await c.sync();await c.step();
+  assert.ok(!c.find('board').disabled);
+  assert.equal(c.grants.length,0);
+  await c.click('board');
+  assert.equal(c.grants.length,1);
+  c.tramDelayUntil[tram.city]=Number.MAX_SAFE_INTEGER;
+  await c.sync();await c.step(c.run.alightMs);
+  assert.equal(c.reply().pose.disrupted,undefined);
+  await c.click('alight');
+  assert.equal(c.grants.length,1);
+});

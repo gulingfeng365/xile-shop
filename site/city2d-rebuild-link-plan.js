@@ -220,7 +220,7 @@ function direct(c,v,q,w,h,ui){
   const data=[];
   if(q.canStart){
     if(q.accessMs)data.push(['步行至站台',clock(q.accessMs)+'  ·  '+distance(q.accessM)]);
-    data.push(['预计候车',clock(Math.max(0,q.run.openMs-q.quotedMs-q.accessMs))]);
+    data.push(['预计候车',q.disrupted?'待恢复':clock(Math.max(0,q.run.openMs-q.quotedMs-q.accessMs))]);
   }
   data.push(['车上时间',clock(travel)]);
   if(q.canStart&&q.exitMs)data.push(['下车出站',clock(q.exitMs)+'  ·  '+distance(q.exitM)]);
@@ -243,7 +243,7 @@ function direct(c,v,q,w,h,ui){
     if(i+1<data.length)line(c,ox+margin,y+slot/2,w-margin,y+slot/2,'#d5dfcf');
   }
   if(footer){
-    const note=q.canStart?'进站后按实际车次和车门乘车':v.busy?'正在核对接驳路线…':
+    const note=q.disrupted?'恢复后重新核对班次和票价':q.canStart?'进站后按实际车次和车门乘车':v.busy?'正在核对接驳路线…':
       v.plan?'还未核实到达本站的接驳路线':'选定目的站后可查看接驳与票价';
     text(c,note,ox+margin,h-footer*.52,12,muted,boxW-2*margin);
   }
