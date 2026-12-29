@@ -33,9 +33,18 @@ export function mapKey(kind,id) {
 
 // A serial is allocated once within the source settlement. Persist the
 // allocation with the object. Moving or resizing it must never reissue it.
+export function buildingPrefix(settlementId) {
+  const id=requireId(settlementId);
+  // Legacy aliases, floor selection and street lookups accept lowercase
+  // ASCII door tokens. Use the reversible city/kind/number form for the
+  // national catalogue. Other source keys have their own escaped namespace.
+  const slug=/^[A-Z0-9-]+\/[a-z]+\/\d+$/.test(id)?id.toLowerCase().replaceAll('/','-'):
+    'z'+Array.from(new TextEncoder().encode(id),n=>n.toString(16).padStart(2,'0')).join('');
+  return requireId('xlb-'+slug+'-');
+}
 export function newBuildingId(settlementId,serial) {
   if(!count(serial))throw Error('invalid building serial');
-  return 'xlb-'+encodeURIComponent(requireId(settlementId))+'-'+serial.toString(36);
+  return requireId(buildingPrefix(settlementId)+serial.toString(36));
 }
 export function nextBuildingSerial(highWater,countToAdd) {
   if(!Number.isSafeInteger(highWater)||highWater<0||!count(countToAdd)||!count(highWater+countToAdd))
@@ -126,6 +135,8 @@ export function buildingSpace(b) {
     freeM2:s.freeM2,walkableM2:s.walkableM2,
     door:{id,point:[...b.point],threshold:[...b.threshold],facing:b.facing,approach:[...b.approach]},
     units:s.kind==='housing'?s.units:0,parking:parkingSpaces(b),designCapacity:capacity,
+    beds:s.kind==='housing'?s.people:s.beds??null,workstations:s.workstations??null,
+    parkingCapacity:b.bays.length,
     operatingCapacity:null
   };
 }

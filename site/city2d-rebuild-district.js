@@ -1,6 +1,6 @@
-import {across,blockKey,streetRow} from './city2d-grid.js';
+import {across,deep,streetRow} from './city2d-grid.js';
 import {layoutBlock,streetRect,contains,overlaps} from './city2d-rebuild-block.js';
-import {mapFormat,newBuildingId,requireId,verifySpec} from './city2d-map-contract.js';
+import {mapFormat,buildingPrefix,requireId,verifySpec} from './city2d-map-contract.js';
 
 const homes={detached:'独立住宅',lowrise:'低层住宅',midrise:'多层公寓',tower:'高层公寓'};
 const integer=Number.isSafeInteger;
@@ -14,13 +14,14 @@ export function readBlock(shard,place,record) {
      ![0,1].includes(axis)||!Array.isArray(rowA)||!Array.isArray(rowB)||first<1)
     throw Error('invalid block record');
   let serial=first;
+  const prefix=buildingPrefix(place.id);
   function read(code) {
     if(!integer(code))throw Error('invalid building reference');
     const previous=code<0?shard.legacy[-code-1]:null;
     const spec=shard.specs[code<0?previous?.[1]:code];
     if(!spec)throw Error('unknown building design');
     const number=previous?null:serial++;
-    const id=previous?requireId(previous[0]):newBuildingId(place.id,number);
+    const id=previous?requireId(previous[0]):requireId(prefix+number.toString(36));
     const name=previous?.[2]||place.name+(homes[spec.type]||spec.label||spec.type)+' '+number+'号';
     return {id,district:shard.district,settlementId:place.id,spec,name,source:previous?.[3]??null};
   }
@@ -45,14 +46,18 @@ export function openDistrict(shard,{cacheLimit=128}={}) {
   if(!integer(cacheLimit)||cacheLimit<1)throw Error('invalid block cache size');
   const buckets=new Map(),legacy=new Map(),places=new Map(),cache=new Map();
   for(const place of shard.places) {
-    if(places.has(place.id))throw Error('duplicate settlement');
-    places.set(requireId(place.id),place);
+    const prefix=buildingPrefix(place.id);
+    if(places.has(prefix))throw Error('duplicate settlement');
+    places.set(prefix,place);
     let serial=1;
     for(const r of place.blocks){
       const [i,j,w,h,,a,b,first]=r;
-      if(![i,j,w,h,first].every(integer)||w<1||w>4||h<1||h>4||first!==serial)throw Error('corrupt serial ledger');
+      if(![i,j,w,h,first].every(integer)||i<0||j<0||i+w>=across||j+h>=deep||w<1||w>4||h<1||h>4||
+         first!==serial||![0,1].includes(r[4])||!Array.isArray(a)||!Array.isArray(b)||!(a.length+b.length))
+        throw Error('corrupt serial ledger');
       const entry={place,r};
       for(const code of [...a,...b]){
+        if(!integer(code)||code>=shard.specs.length)throw Error('unknown design code');
         if(code>=0){serial++;continue}
         const key=shard.legacy[-code-1]?.[0];
         if(!key||legacy.has(key))throw Error('duplicate or missing door');
@@ -94,8 +99,7 @@ export function openDistrict(shard,{cacheLimit=128}={}) {
     if(typeof id!=='string'||!id.startsWith('xlb-'))return null;
     const sep=id.lastIndexOf('-');
     if(sep<=4)return null;
-    let place;
-    try{place=places.get(decodeURIComponent(id.slice(4,sep)))}catch{return null}
+    const place=places.get(id.slice(0,sep+1));
     const serial=parseInt(id.slice(sep+1),36);
     if(!place||!integer(serial)||serial<1||serial>place.highWater)return null;
     let lo=0,hi=place.blocks.length;
