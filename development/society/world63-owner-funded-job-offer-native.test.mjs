@@ -28,6 +28,9 @@ test('original model / native SQLite CAS: owner funds one job offer, ordinary op
   const command={type:'jobOffer',op:'publish',request:'funded-job-offer-one',firm,role:0,shiftStart:now+shiftMs,quote:jobAt(s.firms[firm],0).pay};
   assert.equal((await go(e,a,null)).firms[firm].ownerFundedJobOfferAvailable,undefined);await assert.rejects(go(e,a,{...command,request:'default-off-offer'}));
   e.WORLD63_OWNER_FUNDED_JOB_OFFER=ownerFundedOfferFeature;
+  // Explicit isolated role fixture only; no formal identity or production record.
+  db.prepare("UPDATE society_entities SET body=json_set(body,'$.cid','fixture-funded-owner-cid','$.generation',1) WHERE kind='people' AND entity_id=?").run(a);
+  e.WORLD63_OWNER_FUNDED_JOB_OFFER_UID=a;e.WORLD63_OWNER_FUNDED_JOB_OFFER_CID='fixture-funded-owner-cid';e.WORLD63_OWNER_FUNDED_JOB_OFFER_GENERATION='1';e.WORLD63_OWNER_FUNDED_JOB_OFFER_FIRM=String(firm);
   const policy=createOwnerFundedOfferEconomy({enabled:true,mode:'original',jobAt},ownerFundedEconomyAuthority);
   const cash=s.firms[firm].cash,bank=balance(e,a),beforeStock=s.firms[firm].stock,totalBefore=await total(e);
   assert.equal(applyOwnerFundedOffer(s,a,command,null).ok,false);
