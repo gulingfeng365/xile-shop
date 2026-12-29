@@ -49,7 +49,7 @@ async function read(bucket,key,max){
 }
 export function createCurrentPhasePlanCache({archive,manifestHash,enabled,roster,epoch,openingWorldMs}){
  assert(H(manifestHash)&&typeof enabled==='function','cache scope');
- const root='current-phase-v3/'+manifestHash+'/plan-cache-v1/';
+ const root='current-phase-v3/'+manifestHash+'/wide-v1/plan-cache-v1/';
  const lane=(entry,first)=>root+entry.district+'/'+first+'/';
  async function get({row,entry,first,count}){
   assert(enabled(),'cache disabled');

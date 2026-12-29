@@ -9,7 +9,7 @@ import {createCurrentPhaseSealer} from './seal.mjs';
 const districts=Array.from({length:296},(_,i)=>({district:'fixture-'+i,population:i===0?25000000-295*80000:80000})),openingWorldMs=1,manifestHash='a'.repeat(64);
 export default {async fetch(req,env){
  const {op,target,expectedSequence,receipts,district,scenario}=await req.json();
- const inspect=async({district,first})=>{const d=districts.find(x=>x.district===district),count=Math.min(16384,d.population-first);return {count,sequence:1,through:scenario==='missing'&&first===0?target-1:target,digest:'b'.repeat(64),counts:[count,0,0,0,0,0,0,0,0,0,0,0]}};
+ const inspect=async({district,first})=>{const d=districts.find(x=>x.district===district),count=Math.min(65536,d.population-first);return {count,sequence:1,through:scenario==='missing'&&first===0?target-1:target,digest:'b'.repeat(64),counts:[count,0,0,0,0,0,0,0,0,0,0,0]}};
  const s=createCurrentPhaseSealer({archive:env.ARCHIVE,manifestHash,openingWorldMs,districts,inspect,enabled:()=>true});
  try{if(op==='seed'){const out=[];for(const d of districts.slice(district,district+30))out.push(await s.district({district:d.district,target}));return Response.json(out)}
  if(op==='district')return Response.json(await s.district({district,target}));

@@ -49,12 +49,12 @@ export async function createSealedCurrentPhaseHost({input,opening,archive,enable
  const engine=createCurrentPhaseOwner({archive,manifestHash,epochId:pin.anchor[0],epoch:pin.anchor[1],openingWorldMs:pin.anchor[3],districts:[...rows.values()].map(({r,e})=>({district:r.district,population:r.population,sha:e.sha})),loadVerifiedOpening,enabled,readModelClock},currentPhaseAuthority);
  const sealer=createCurrentPhaseSealer({archive,manifestHash,openingWorldMs:pin.anchor[3],districts:[...rows.values()].map(({r})=>({district:r.district,population:r.population})),inspect:engine.inspect,enabled});
  return {sealDistrict:sealer.district,sealNational:sealer.national,async continueBatch({district,first=0,limit=4,target}){
-  check(!active&&enabled()&&rows.has(district)&&N(first)&&first%16384===0&&first<rows.get(district).r.population&&N(limit)&&limit>=1&&limit<=4,'bounded scheduler range');
+  check(!active&&enabled()&&rows.has(district)&&N(first)&&first%65536===0&&first<rows.get(district).r.population&&N(limit)&&limit>=1&&limit<=4,'bounded scheduler range');
   active=true;try{
    const clock=await readModelClock(),results=[];let next=first;
    if(clock?.ok!==true||clock.paused!==false)return {district,nextFirst:first,results,stop:'clock-inactive',modelOnly:true,formalWrites:0};
    const observed=clock.epochAt+clock.elapsedWorldMs;check(target===undefined||(N(target)&&target<=observed&&target>pin.anchor[3]),'unverified model target');const throughMax=target??observed;
-   for(let i=0;i<limit&&next<rows.get(district).r.population;i++,next+=16384){
+   for(let i=0;i<limit&&next<rows.get(district).r.population;i++,next+=65536){
     const h=await engine.inspect({district,first:next}),through=Math.min(h.through+14400000,throughMax);
     if(through<=h.through){results.push({first:next,sequence:h.sequence,through:h.through,atClock:true});continue}
     const x=await engine.advance({district,first:next,expectedSequence:h.sequence,through});
@@ -63,8 +63,8 @@ export async function createSealedCurrentPhaseHost({input,opening,archive,enable
    return {district,nextFirst:next<rows.get(district).r.population?next:null,results,modelOnly:true,formalWrites:0};
   }finally{cached=null;active=false}
  },async inspectBatch({district,first=0,limit=4}){
-   check(enabled()&&rows.has(district)&&N(first)&&first%16384===0&&first<rows.get(district).r.population&&N(limit)&&limit>=1&&limit<=4,'bounded inspection');
-   const results=[];let next=first;for(let i=0;i<limit&&next<rows.get(district).r.population;i++,next+=16384)results.push(await engine.inspect({district,first:next}));
+   check(enabled()&&rows.has(district)&&N(first)&&first%65536===0&&first<rows.get(district).r.population&&N(limit)&&limit>=1&&limit<=4,'bounded inspection');
+   const results=[];let next=first;for(let i=0;i<limit&&next<rows.get(district).r.population;i++,next+=65536)results.push(await engine.inspect({district,first:next}));
    return {district,results,nextFirst:next<rows.get(district).r.population?next:null,modelOnly:true,formalWrites:0};
  },async advanceBatch({district,requests}){
   check(!active&&enabled()&&rows.has(district)&&Array.isArray(requests)&&requests.length>0&&requests.length<=4&&new Set(requests.map(x=>x.first)).size===requests.length,'bounded single district batch');

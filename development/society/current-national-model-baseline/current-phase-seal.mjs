@@ -12,15 +12,15 @@ async function immutable(bucket,key,b,digest){
 }
 export function createCurrentPhaseSealer({archive,manifestHash,openingWorldMs,districts,inspect,enabled}){
  check(H(manifestHash)&&N(openingWorldMs)&&Array.isArray(districts)&&typeof inspect==='function'&&typeof enabled==='function','seal parameters');
- const prefix='current-phase-v3/'+manifestHash+'/seals/',rows=new Map(districts.map(x=>[x.district,x]));
+ const prefix='current-phase-v3/'+manifestHash+'/wide-v1/seals/',rows=new Map(districts.map(x=>[x.district,x]));
  check(rows.size===296&&sum(districts.map(x=>x.population))===25000000,'national roster');
  async function district({district,target}){
   const r=rows.get(district);check(enabled()&&r&&N(target)&&target>openingWorldMs,'district seal scope');
   const counts=new Array(phaseNames.length).fill(0),lanes=[];
-  // At most 144 exact reads of lane heads + frames for the largest original
+  // At most 36 exact reads of lane heads + frames for the largest original
   // district, sequential, no fanout spike. Measured largest 2.34M people.
-  for(let first=0;first<r.population;first+=16384){
-   const h=await inspect({district,first});check(h.sequence>0&&h.through===target&&h.count===Math.min(16384,r.population-first)&&H(h.digest)&&h.counts?.length===counts.length&&sum(h.counts)===h.count,'district target not complete');
+  for(let first=0;first<r.population;first+=65536){
+   const h=await inspect({district,first});check(h.sequence>0&&h.through===target&&h.count===Math.min(65536,r.population-first)&&H(h.digest)&&h.counts?.length===counts.length&&sum(h.counts)===h.count,'district target not complete');
    for(let k=0;k<counts.length;k++)counts[k]+=h.counts[k];
    lanes.push([first,h.count,h.sequence,h.digest]);
   }
@@ -37,13 +37,13 @@ export function createCurrentPhaseSealer({archive,manifestHash,openingWorldMs,di
    const got=await read(archive,prefix+target+'/'+rec.district+'/'+rec.digest+'.json',1048576);
    check(got&&await fingerprint(got.b)===rec.digest,'district seal checksum');
    const d=parse(got.b);check(d.kind==='anonymous-current-district-seal-v3'&&d.manifestHash===manifestHash&&d.district===rec.district&&d.target===target&&d.population===r.population&&d.modelOnly===true&&d.formalWrites===0&&d.financialEvents===0&&d.counts?.length===counts.length&&sum(d.counts)===r.population,'district seal proof');
-   check(d.lanes?.length===Math.ceil(r.population/16384)&&d.lanes.every(([f,n,seq,h],i)=>f===16384*i&&n===Math.min(16384,r.population-f)&&N(seq)&&seq>0&&H(h)),'district lane coverage');
+   check(d.lanes?.length===Math.ceil(r.population/65536)&&d.lanes.every(([f,n,seq,h],i)=>f===65536*i&&n===Math.min(65536,r.population-f)&&N(seq)&&seq>0&&H(h)),'district lane coverage');
    for(let k=0;k<counts.length;k++)counts[k]+=d.counts[k];
    seen.add(rec.district);all.push([rec.district,rec.digest]);
   }
   all.sort((a,b)=>a[0].localeCompare(b[0]));
   check(enabled()&&sum(counts)===25000000,'national population not conserved');
-  const headKey=prefix+'national-head.json',old=await read(archive,headKey,16384),head=old?parse(old.b):null;
+  const headKey=prefix+'national-head.json',old=await read(archive,headKey,65536),head=old?parse(old.b):null;
   if(head){check(head.kind==='anonymous-current-national-head-v3'&&head.manifestHash===manifestHash&&H(head.digest)&&N(head.sequence)&&head.sequence>0&&N(head.target),'national head');
    const prev=await read(archive,prefix+head.target+'/national/'+head.digest+'.json',1048576);
    check(prev&&await fingerprint(prev.b)===head.digest,'national parent hash');
@@ -55,7 +55,7 @@ export function createCurrentPhaseSealer({archive,manifestHash,openingWorldMs,di
   check(enabled(),'scope changed');
   const next={kind:'anonymous-current-national-head-v3',manifestHash,target,sequence:record.sequence,digest,modelOnly:true};
   let put;try{put=await archive.put(headKey,json(next),{onlyIf:old?{etagMatches:old.etag}:{etagDoesNotMatch:'*'}})}catch{}
-  const observed=await read(archive,headKey,16384);
+  const observed=await read(archive,headKey,65536);
   if(!observed||JSON.stringify(parse(observed.b))!==JSON.stringify(next))return {ok:false,code:'national-seal-conflict-or-unconfirmed',noResubmit:true};
   return {ok:true,replayed:!put,...next,counts};
  }

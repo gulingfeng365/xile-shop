@@ -6,9 +6,9 @@ const districts=Array.from({length:296},(_,i)=>'fixture-'+i),root='a'.repeat(64)
 export default {async fetch(req,env){
  const args=await req.json(),queue=[];
  const readModelClock=async()=>({ok:true,source:'authoritative-anonymous-model-elapsed-v1',epochAt:0,elapsedWorldMs:14400001,rate:1.5,paused:args.paused===true});
- const rt={async continueBatch({district,first,target}){return district==='fixture-0'&&first===0?{nextFirst:16384,results:[]}:{nextFirst:null,results:[{ok:true,through:target}]}},async sealDistrict({district,target}){return {district,target,digest:'b'.repeat(64),modelOnly:true,population:1}},async sealNational({target,expectedSequence,receipts}){if(receipts.length!==296)throw Error('incomplete');return {ok:true,sequence:expectedSequence+1,counts:[25000000]}}};
+ const rt={async continueBatch({district,first,target}){return district==='fixture-0'&&first===0?{nextFirst:65536,results:[]}:{nextFirst:null,results:[{ok:true,through:target}]}},async sealDistrict({district,target}){return {district,target,digest:'b'.repeat(64),modelOnly:true,population:1}},async sealNational({target,expectedSequence,receipts}){if(receipts.length!==296)throw Error('incomplete');return {ok:true,sequence:expectedSequence+1,counts:[25000000]}}};
  const q={async send(body,options){if(args.dropStart&&body.op==='start')throw Error('simulated queue send failure');queue.push({body,options})},async sendBatch(items){queue.push(...items)}};
- const c=createCurrentPhaseCoordinator({archive:env.R2,manifestHash:root,openingWorldMs:1,districts,enabled:()=>!args.disabled,readModelClock,createRuntime:async()=>rt,queue:args.manual?null:q});
+ const c=createCurrentPhaseCoordinator({archive:env.R2,manifestHash:root,openingWorldMs:1,throughLimit:28800001,districts,enabled:()=>!args.disabled,readModelClock,createRuntime:async()=>rt,queue:args.manual?null:q});
  try{const value=args.op==='start'?await c.start():args.op==='status'?await c.status():args.op==='pending'?await c.pending(args):await c.handle(args.message);return Response.json({value,queue})}catch(e){return Response.json({error:e.message,queue},{status:422})}
 }};
 `;

@@ -122,13 +122,13 @@ export const currentPhaseAuthority=Symbol('private current model continuation ho
 export function createCurrentPhaseOwner({archive,manifestHash,epoch,epochId,openingWorldMs,districts,loadVerifiedOpening,readModelClock,enabled},authority){
  assert(authority===currentPhaseAuthority&&H(manifestHash)&&N(epoch)&&typeof epochId==='string'&&N(openingWorldMs)&&openingWorldMs>=epoch&&Array.isArray(districts)&&typeof loadVerifiedOpening==='function'&&typeof readModelClock==='function'&&typeof enabled==='function','owner authority');
  const byId=new Map(districts.map(d=>[d.district,d]));assert(byId.size===districts.length,'duplicate district');
- const root='current-phase-v3/'+manifestHash+'/';
+ const root='current-phase-v3/'+manifestHash+'/wide-v1/';
  const clockValid=(c,through)=>c?.ok===true&&c.source==='authoritative-anonymous-model-elapsed-v1'&&c.epochId===epochId&&c.epochAt===epoch&&N(c.elapsedWorldMs)&&c.elapsedWorldMs>=openingWorldMs-epoch&&through-epoch<=c.elapsedWorldMs&&N(c.clockRevision)&&N(c.motionMs)&&c.paused===false&&[1.5,50].includes(c.rate)&&c.authorizesPay===false&&c.clockWrites===0&&c.formalWrites===0;
  const sameClock=(fresh,old,through)=>clockValid(fresh,through)&&fresh.clockRevision===old.clockRevision&&fresh.rate===old.rate&&fresh.elapsedWorldMs>=old.elapsedWorldMs&&fresh.motionMs>=old.motionMs;
 
  async function inspect({district,first=0}){
   assert(enabled(),'inactive');
-  const row=byId.get(district),block=16384;
+  const row=byId.get(district),block=65536;
   assert(row&&N(first)&&first%block===0&&first<row.population,'invalid range');
   const count=Math.min(block,row.population-first),lane=root+district+'/'+first+'/';
   const h=await read(archive,lane+'head.json',16384);
@@ -146,7 +146,7 @@ export function createCurrentPhaseOwner({archive,manifestHash,epoch,epochId,open
  async function advance({district,first=0,expectedSequence,through}){
   assert(enabled()&&N(expectedSequence)&&N(through),'inactive or invalid request');
   const row=byId.get(district);assert(row&&/^YD-[A-Z0-9-]{3,40}$/.test(district)&&N(row.population)&&row.population>0&&H(row.sha),'unverified district');
-  const block=16384;assert(N(first)&&first%block===0&&first<row.population,'invalid range');const count=Math.min(block,row.population-first);
+  const block=65536;assert(N(first)&&first%block===0&&first<row.population,'invalid range');const count=Math.min(block,row.population-first);
   const clock=await readModelClock();assert(clockValid(clock,through),'authoritative model elapsed time unavailable');
   const lane=root+district+'/'+first+'/';const key=lane+'head.json',prev=await read(archive,key,16384);
   const head=prev?JSON.parse(dec.decode(prev.bytes)):null;

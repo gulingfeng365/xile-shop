@@ -1,0 +1,91 @@
+{
+  "kind": "current-model-private-release-v1",
+  "sourceRoot": "a3bdaddd5a666f73c5cdba4efb56d01e1c54ac7963c0fdddf28e76d4882221e5",
+  "originalBundleSha": "33373dd3a8cbb6965150fccdc14713cc9b27b801c892afae42d2900ea19616a1",
+  "entry": "current-phase-worker-entry.mjs",
+  "moduleCount": 12,
+  "artifacts": [
+    {
+      "name": "current-phase-owner.mjs",
+      "bytes": 15300,
+      "sha256": "f5847a86900a62379e3c2512f87fc46a176de4b0be62d883b135035b9b1a5312"
+    },
+    {
+      "name": "current-phase-opening-adapter.mjs",
+      "bytes": 5722,
+      "sha256": "3cfb184d7b7b757590a6a84d47ae5450d6d04c7bb93b8f3f440762cf683b665f"
+    },
+    {
+      "name": "current-phase-host.mjs",
+      "bytes": 9259,
+      "sha256": "99d2d682d029d3dbd0bd22384c8040d3635192b7513d2cb9aa74baed22f73ffe"
+    },
+    {
+      "name": "current-phase-clock.mjs",
+      "bytes": 1470,
+      "sha256": "6e8e325c6b6a67f4a6e40427ac11416f70ca60d90a48b8c7e7a0cc6ebdab8e71"
+    },
+    {
+      "name": "current-phase-seal.mjs",
+      "bytes": 5929,
+      "sha256": "e8566734224916c27b1302b5d22b6acbf81e15621f25e28674e3f39123df307d"
+    },
+    {
+      "name": "current-phase-runtime.mjs",
+      "bytes": 3076,
+      "sha256": "23c22e158c1f0e6d08cda4e4a3e6708675932426872bf4349526f96fa94a0868"
+    },
+    {
+      "name": "current-phase-plan-cache.mjs",
+      "bytes": 6514,
+      "sha256": "c58fa31eeac7bf692998f0022a3c38461e199b0e3e3bd09e8e4d573ab5c3f6b1"
+    },
+    {
+      "name": "current-phase-coordinator.mjs",
+      "bytes": 9295,
+      "sha256": "a06d72aa10347840efccde7a6b7e2ae1fa28f4f4d9026072257062397532ad24"
+    },
+    {
+      "name": "current-phase-worker.mjs",
+      "bytes": 3910,
+      "sha256": "fdf48444909bee0b1d5eb490f214ac14598a29236c42b8d104c08516fd87603d"
+    },
+    {
+      "name": "current-phase-worker-entry.mjs",
+      "bytes": 1597,
+      "sha256": "d724136fa6a91835360bf51f4ccfdac21dd6e266e010289ae1d92797f811a296"
+    },
+    {
+      "name": "original-roster.mjs",
+      "bytes": 916322,
+      "sha256": "83b7469eb3ee29f28e691fd5dc943347358d5a17500670a51d00b9a73beaff04"
+    },
+    {
+      "name": "current-phase-districts.mjs",
+      "bytes": 4507,
+      "sha256": "9edb91d328a994d824687230237cf749750a4b80bf5b80ecdb5354af0bac980f"
+    }
+  ],
+  "defaultEnabled": false,
+  "productionWrites": 0,
+  "noPublicRoutes": true,
+  "noCron": true,
+  "noHistoricalQueueAccess": true,
+  "bindings": {
+    "readOnlyInput": "WORLD63_NATIONAL_LIFE_INPUTS",
+    "readOnlyOpeningAndScopedOutput": "XILE_CURRENT_LIFE_R2",
+    "rawClockService": "WORLD_CLOCK",
+    "optionalDedicatedQueue": "WORLD63_CURRENT_PHASE_TASKS",
+    "dedicatedQueueName": "xile-national-current-phase-wide-v1-1h"
+  },
+  "privateEntrypoint": "CurrentPhaseControl",
+  "requiredScope": [
+    "WORLD63_CURRENT_PHASE_MODE",
+    "WORLD63_CURRENT_PHASE_MANIFEST_HASH",
+    "WORLD63_CURRENT_PHASE_CLOSURE_HASH",
+    "WORLD63_CURRENT_PHASE_SOURCE_ROOT",
+    "WORLD63_CURRENT_PHASE_EXPIRES_REAL_MS",
+    "WORLD63_CURRENT_PHASE_THROUGH_WORLD_MS"
+  ],
+  "outputPrefix": "current-phase-v3/14a52b8fcea05c90ed7c5f77304d81d873c48381b4f79e1aab7601a84435dcfd/wide-v1/"
+}

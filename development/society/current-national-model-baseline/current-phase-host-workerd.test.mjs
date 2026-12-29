@@ -28,7 +28,7 @@ export default {async fetch(req,env){
  let sourceReads=0,openingReads=0;const input={get(k){sourceReads++;return env.INPUT.get(k)}},opening={get(k){openingReads++;return env.OPENING.get(k)}};
  const h=await createSealedCurrentPhaseHost({input,opening,archive:env.OUT,enabled,readModelClock,roster,planCache:true},currentPhaseHostAuthority);
  const args=await req.json(),op=u.searchParams.get('op');if(op==='runtime'){
- const env2={WORLD63_NATIONAL_LIFE_INPUTS:env.INPUT,XILE_CURRENT_LIFE_R2:env.OPENING,XILE_CURRENT_PHASE_R2:env.OUT,WORLD_CLOCK:worldClock,WORLD63_CURRENT_PHASE_MODE:'owner-approved-current-activity-v3',WORLD63_CURRENT_PHASE_MANIFEST_HASH:pin.manifestHash,WORLD63_CURRENT_PHASE_CLOSURE_HASH:pin.closureHash,WORLD63_CURRENT_PHASE_SOURCE_ROOT:pin.sourceRoot,WORLD63_CURRENT_PHASE_EXPIRES_REAL_MS:scenario==='expired'?'1700000000000':'1999999999999'};
+ const env2={WORLD63_NATIONAL_LIFE_INPUTS:env.INPUT,XILE_CURRENT_LIFE_R2:env.OPENING,XILE_CURRENT_PHASE_R2:env.OUT,WORLD_CLOCK:worldClock,WORLD63_CURRENT_PHASE_MODE:'owner-approved-current-activity-v3',WORLD63_CURRENT_PHASE_MANIFEST_HASH:pin.manifestHash,WORLD63_CURRENT_PHASE_CLOSURE_HASH:pin.closureHash,WORLD63_CURRENT_PHASE_SOURCE_ROOT:pin.sourceRoot,WORLD63_CURRENT_PHASE_THROUGH_WORLD_MS:String(a[3]+7200000),WORLD63_CURRENT_PHASE_EXPIRES_REAL_MS:scenario==='expired'?'1700000000000':'1999999999999'};
  const rt=await createCurrentPhaseRuntime(env2,currentPhaseRuntimeAuthority);return Response.json(await rt.inspectBatch(args));
  }const result=await (op==='continue'?h.continueBatch(args):op==='inspect'?h.inspectBatch(args):h.advanceBatch(args));return Response.json({...result,sourceReads,openingReads})}catch(e){return Response.json({error:e.message},{status:422})}
 }};
@@ -45,15 +45,15 @@ try{
  const run=async(district,requests,s='')=>{const r=await mf.dispatchFetch('https://test.invalid/?s='+s,{method:'POST',body:JSON.stringify({district,requests})});return [r.status,await r.json()]};
  const t=m.anchor[3],d=cat.rows[0].district;
  const req=(first,expectedSequence,through)=>({first,expectedSequence,through});
- const a=await run(d,[req(0,0,t+3600000),req(16384,0,t+3600000)]);
+ const a=await run(d,[req(0,0,t+3600000),req(65536,0,t+3600000)]);
  assert.equal(a[0],200,JSON.stringify(a));assert.equal(a[1].results.length,2);assert.equal(a[1].results.filter(x=>x.ok).length,2);assert.equal(a[1].sourceReads,2);assert.equal(a[1].openingReads,3);
  const b=await run(d,[req(0,1,t+7200000)],'calendar-relabel');assert.equal(b[0],200,JSON.stringify(b));assert.equal(b[1].results[0].sequence,2);assert.equal(b[1].sourceReads,1);assert.equal(b[1].openingReads,2);
  const paused=await run(d,[req(0,2,t+7300000)],'paused');assert.equal(paused[0],422);
  const denied=await run(d,[req(0,2,t+7200000)],'disabled');assert.equal(denied[0],422);
- const tooMany=await run(d,[0,1,2,3,4].map(i=>req(i*16384,0,t+3600000)));assert.equal(tooMany[0],422);
+ const tooMany=await run(d,[0,1,2,3,4].map(i=>req(i*65536,0,t+3600000)));assert.equal(tooMany[0],422);
  const largest=m.entries.find(e=>e.bytes===4677978),c=await run(largest.district,[req(0,0,t+3600000)]);assert.equal(c[0],200,JSON.stringify(c));
  const auto=async(op,args)=>{const r=await mf.dispatchFetch('https://test.invalid/?op='+op,{method:'POST',body:JSON.stringify(args)});return [r.status,await r.json()]};
- const resumed=await auto('continue',{district:d,first:16384,limit:1});assert.equal(resumed[0],200,JSON.stringify(resumed));assert.equal(resumed[1].results[0].sequence,2);assert.equal(resumed[1].nextFirst,32768);
+ const resumed=await auto('continue',{district:d,first:65536,limit:1});assert.equal(resumed[0],200,JSON.stringify(resumed));assert.equal(resumed[1].results[0].sequence,2);assert.equal(resumed[1].nextFirst,131072);
  const inspect=await auto('inspect',{district:d,first:0,limit:2});assert.equal(inspect[0],200,JSON.stringify(inspect));assert.ok(inspect[1].results.every(x=>x.sequence===2&&x.through===t+7200000));
  const runtime=await auto('runtime',{district:d,first:0,limit:1});assert.equal(runtime[0],200,JSON.stringify(runtime));assert.equal(runtime[1].results[0].sequence,2);
  const expired=await mf.dispatchFetch('https://test.invalid/?op=runtime&s=expired',{method:'POST',body:JSON.stringify({district:d,first:0,limit:1})});assert.equal(expired.status,422);
