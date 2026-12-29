@@ -6,8 +6,11 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {mapFormat,newBuildingId,parkingSpaces} from '../../../site/city2d-map-contract.js';
 import {createMapUpdates} from '../../../site/city2d-map-updates.js';
+import {createRevisionCompatibility} from '../../../site/city2d-rebuild-compat.js';
 import {openDistrict} from '../../../site/city2d-rebuild-district.js';
-import {housingSlots} from '../../../site/city2d-rebuild-housing.js';
+import {housingFloor,housingSlots} from '../../../site/city2d-rebuild-housing.js';
+import {blockClear} from '../../../site/city2d-rebuild-physics.js';
+import {serviceFloor} from '../../../site/city2d-rebuild-services.js';
 import {districtPath,readArtifact} from './artifact.mjs';
 import {housingDesign} from './housing-design.mjs';
 import {designService} from './services.mjs';
@@ -28,6 +31,64 @@ function fixture() {
 }
 const turn={district,id,facing:'S',spec:large};
 const expand={district,id:second,spec:taller};
+
+const floorPlan=(spec,n)=>(spec.kind==='housing'?housingFloor:serviceFloor)(spec,n);
+function reader(a,b,sourcePin,pin,options={}) {
+  return createRevisionCompatibility({sourcePin,pin,previousLot:a.locate,locate:b.locate,floorPlan,
+    streetClear:(x,y)=>blockClear(b.at(x,y),[x,y]),
+    authorize:({home,actorId})=>!!home && actorId==='sample',...options});
+}
+function reenter(from,to,sourcePin,pin,door) {
+  const old=from.locate(door),next=to.locate(door);
+  const go=reader(from,to,sourcePin,pin),back=reader(to,from,pin,sourcePin);
+  const home=door+'#101',options={home,actorId:'sample'};
+  const f=old.spec.levels===2 && old.spec.type==='detached'?2:1;
+  const room=floorPlan(old.spec,f).rooms.find(r=>r.unit==='101');
+  const pose={mode:'national-63',version:2,scene:'indoor',locationId:door,floor:f,
+    x:room.point[0],y:room.point[1],streetX:old.point[0],streetY:old.point[1],mapRevision:sourcePin.revision};
+  const forward=go.restore(pose,options);
+  assert.equal(forward.reason,'same-home');
+  assert.equal(forward.pose.floor,f);
+  assert.equal(forward.pose.locationId,door);
+  assert.equal(forward.pose.mapManifestDigest,pin.manifestDigest);
+  assert.deepEqual([forward.pose.streetX,forward.pose.streetY],next.point);
+  assert.deepEqual(go.undo(forward.rollback),pose);
+  assert.equal(back.undo(forward.rollback),null);
+  const reversed=back.restore(forward.pose,options);
+  assert.equal(reversed.reason,'same-home');
+  assert.deepEqual([reversed.pose.streetX,reversed.pose.streetY],old.point);
+  assert.equal(go.restore(pose,{home}).reason,'public-door-only');
+  assert.equal(go.restore({...pose,mapRevision:undefined},options).reason,'unexpected-pose-revision');
+  assert.equal(go.restore({...pose,mapManifestDigest:pin.manifestDigest},options).reason,'unexpected-pose-revision');
+  assert.equal(go.restore({...pose,x:0,y:0},options).reason,'blocked-source-interior');
+}
+
+test('later revisions keep old and allocated room keys, fence both snapshots and reject invented bays',()=>{
+  const s=fixture(),a=openDistrict(s),b=openDistrict(previewGeometry(s,[turn,expand]).shard);
+  const parent={...mapFormat,revision:'a',manifestDigest:'1'.repeat(64)};
+  const child={...mapFormat,revision:'b',manifestDigest:'2'.repeat(64)};
+  reenter(a,b,parent,child,id);
+  reenter(a,b,parent,child,newBuildingId(place,2));
+  let current=parent;
+  const changed=reader(a,b,parent,child,{readSourcePin:()=>current,
+    previousLot:key=>{current=child;return a.locate(key)}});
+  assert.equal(changed.resolve(id).reason,'stale-map-revision');
+  assert.throws(()=>reader(a,b,parent,parent),/distinct/);
+  const store=b.locate(second);
+  const saved={mode:'national-63',version:2,scene:'indoor',locationId:second,floor:2,
+    x:200,y:200,streetX:store.point[0],streetY:store.point[1],mapRevision:child.revision};
+  const back=reader(b,a,child,parent);
+  const blocked=back.restore(saved);
+  assert.equal(blocked.reason,'target-floor-unavailable');
+  assert.deepEqual(back.undo(blocked.rollback),saved);
+  const bays=parkingSpaces(b.locate(id));
+  const move=reader(a,b,parent,child,{parking:key=>bays.find(r=>r.id===key),verifyRecord:()=>true});
+  const plan=old=>move.planMigration({sourceRevision:parent.revision,parkingAssignments:[
+    {id:'sample',vehicleId:'sample-car',buildingId:id,parkingId:old,targetParkingId:bays[0].id}
+  ]});
+  assert.equal(plan(bays[0].id).parkingAssignments[0].targetParkingId,bays[0].id);
+  assert.equal(plan(bays[1].id).reason,'previous-bay-unavailable');
+});
 
 test('one coherent edit preserves permanent serials, home slots and every existing bay',()=>{
   const input=fixture(),old=structuredClone(input),a=openDistrict(input);
@@ -123,8 +184,14 @@ test('real amended and restored national snapshots stay independently readable',
     .map(r=>r.id),[district]);
   assert.equal(child.manifest.summary.housing.units,baseline.summary.housing.units);
   assert.equal(child.manifest.summary.housing.bedPlaces,baseline.summary.housing.bedPlaces);
-  const old=openDistrict(parent.district(district)).locate(id);
-  const revised=openDistrict(child.district(district)).locate(id);
+  const former=openDistrict(parent.district(district)),current=openDistrict(child.district(district));
+  reenter(former,current,expected,result.pin,id);
+  const neighbour=former.at(...former.locate(id).point).lots.find(l=>l.id.startsWith('xlb-') &&
+    l.spec.kind==='housing' && housingSlots(l.spec,1).some(u=>u.room==='101'));
+  assert(neighbour);
+  reenter(former,current,expected,result.pin,neighbour.id);
+  const old=former.locate(id);
+  const revised=current.locate(id);
   assert.equal(revised.facing,'S');
   assert.notDeepEqual(old.point,revised.point);
   const delta=large.footprintM2-old.spec.footprintM2;
