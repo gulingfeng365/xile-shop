@@ -1,0 +1,87 @@
+/* Shared game strip and a native dialog inside the existing world viewport. */
+dialog.xl-air-panel{
+  box-sizing:border-box;position:fixed;inset:0;margin:auto;padding:0;border:0;
+  max-height:min(91dvh,820px);width:min(95vw,570px);max-width:95vw;overflow:auto;
+  font:15px/1.45 "Noto Sans CJK SC","Microsoft YaHei",system-ui,sans-serif;
+  color:#19443c;background:#f9f7ea;border-radius:22px;text-align:left;letter-spacing:0;
+  overscroll-behavior:contain;box-shadow:0 24px 76px #062522aa;isolation:isolate;
+}
+dialog.xl-air-panel::backdrop{background:#072c2ca6;backdrop-filter:blur(5px)}
+.xl-air-panel *,.xl-air-controls *{box-sizing:border-box;touch-action:manipulation}
+.xl-air-panel :is(h2,h3,p,small){margin:0;padding:0;font-family:inherit;letter-spacing:0}
+.xl-air-panel .xl-air-head{
+  display:flex;align-items:center;gap:12px;padding:15px 18px;background:#134844;color:#fff9e6;
+}
+.xl-air-head canvas.xl-air-badge{position:static;inset:auto;width:70px;height:70px;
+  background:#28635e;border:1px solid #488479;border-radius:50%;cursor:auto;flex:none}
+.xl-air-panel .xl-air-title{font-weight:850;font-size:21px;color:#fff9e6;text-align:left}
+.xl-air-head .xl-air-kicker{color:#b8e4d2;font-size:12px;font-weight:600}
+.xl-air-panel button.xl-air-button{position:static;margin:0;max-width:100%;width:auto;height:auto;
+  padding:9px 14px;border-radius:12px;min-height:40px;font:inherit;font-weight:700;
+  text-align:center;white-space:normal;border:1px solid #29544830;color:#163e37;background:#fffdf5;
+  cursor:pointer;box-shadow:none}
+.xl-air-head button.xl-air-button{margin-left:auto;flex:none;border-color:#fff8e84a;color:#fff9e6;background:#ffffff12}
+.xl-air-panel button.xl-air-main{color:#fff9e6;background:#165b52}
+.xl-air-panel button.xl-air-button:hover{background:#ffd767;color:#153937}
+.xl-air-panel button.xl-air-button:disabled,.xl-air-controls :disabled{opacity:.6;cursor:progress}
+.xl-air-panel .xl-air-body{padding:18px;display:flex;gap:13px;flex-direction:column}
+.xl-air-panel .xl-air-section{display:flex;gap:8px;align-items:center;justify-content:space-between}
+.xl-air-panel .xl-air-name{font-size:16px;color:#14423c;font-weight:800;text-align:left;line-height:1.35}
+.xl-air-panel .xl-air-note{display:block;font-size:13px;line-height:1.6;color:#4b6860}
+.xl-air-panel .xl-air-alert{display:block;font-size:14px;line-height:1.55;color:#663c17;
+  padding:10px 13px;border-radius:11px;background:#fae7be}
+.xl-air-panel .xl-air-alert[hidden]{display:none}
+.xl-air-panel input.xl-air-search,.xl-air-controls select.xl-air-select{
+  width:100%;max-width:100%;margin:0;min-height:40px;border-radius:11px;display:block;height:auto;
+  padding:7px 12px;color:#153d37;background:#fffef9;border:1px solid #1846374f;font:inherit;
+}
+.xl-air-panel .xl-air-list{display:flex;flex-direction:column;gap:8px;overflow:visible;margin:0;padding:0}
+.xl-air-panel .xl-air-card{display:flex;align-items:center;gap:12px;justify-content:space-between;
+  border-radius:15px;background:#f0efe2;border:1px solid #224c3f14;padding:13px}
+.xl-air-card .xl-air-button{flex:none}
+.xl-air-panel .xl-air-here{border:1px solid #89ba9d;background:#dcefdc}
+.xl-air-panel .xl-air-card strong{display:block;font-size:15px;line-height:1.45;color:#173d36}
+.xl-air-panel .xl-air-card small{font-size:12px;color:#4d695c;overflow-wrap:anywhere}
+.xl-air-panel .xl-air-card .xl-air-dist{color:#28594b;font-size:12px;font-weight:700}
+.xl-air-panel :focus-visible,.xl-air-controls :focus-visible{outline:3px solid #de9636;outline-offset:2px}
+.world[data-map-scene=air] .xl-air-controls:not([hidden]){
+  box-sizing:border-box;position:absolute;bottom:max(10px,env(safe-area-inset-bottom));z-index:12;
+  left:50%;transform:translateX(-50%);display:flex;flex-wrap:wrap;justify-content:center;
+  align-items:center;width:max-content;max-width:min(940px,calc(100% - 16px));padding:6px;gap:5px;
+  color:#fff8e2;background:#103d39f5;border-radius:16px;max-height:38%;overflow-y:auto;
+  overscroll-behavior:contain;box-shadow:0 4px 18px #122e3240;
+}
+.world[data-map-scene=air] .xl-air-controls:empty{display:none}
+.world[data-map-scene=air] .xl-air-readout:not([hidden]){
+  box-sizing:border-box;position:absolute;left:50%;transform:translateX(-50%);z-index:12;
+  top:max(10px,env(safe-area-inset-top));width:max-content;max-width:min(790px,calc(100% - 14px));
+  color:#ffedbb;background:#103d39f3;padding:8px 15px;border-radius:14px;
+  font-weight:700;text-align:center;line-height:1.4;pointer-events:none;
+}
+.world[data-map-scene=air] .xl-air-controls button.xl-air-button{
+  box-sizing:border-box;display:block;position:static;width:auto;height:auto;min-height:40px;
+  max-width:100%;padding:8px 13px;margin:0;font:inherit;font-weight:700;border:none;border-radius:12px;
+  white-space:normal;color:#153d37;background:#f9f7e8;cursor:pointer;
+}
+.world[data-map-scene=air] .xl-air-controls button.xl-air-main{color:#143d36;background:#ffcf67}
+.world[data-map-scene=air] .xl-air-controls button.xl-air-more{border:1px solid #93cdb9;color:#e0faed;background:#1a5d56}
+.world[data-map-scene=air] .xl-air-controls button.xl-air-alert{color:#7e2d21;background:#ffe0cf}
+.world[data-map-scene=air] .xl-air-controls button.xl-air-button:hover{background:#b7e5cd;color:#113935}
+.xl-air-controls select.xl-air-select{width:auto;max-width:min(320px,calc(100vw - 52px));font-weight:650}
+@media(max-width:760px),(max-height:500px){
+  .world[data-map-scene=air] .xl-air-controls button.xl-air-button,
+  .xl-air-controls select.xl-air-select{font-size:12px;min-height:36px;padding:6px 9px}
+  .world[data-map-scene=air] .xl-air-readout:not([hidden]){font-size:12px;padding:6px 10px;top:6px}
+  .xl-air-panel .xl-air-body{padding:13px;gap:10px}
+  .xl-air-panel .xl-air-head{padding:12px;gap:10px}
+  .xl-air-head canvas.xl-air-badge{width:52px;height:52px}
+  .xl-air-head .xl-air-kicker{font-size:11px}
+  .xl-air-panel .xl-air-title{font-size:18px}
+  .xl-air-panel .xl-air-card{padding:11px;gap:8px}
+  .xl-air-panel button.xl-air-button{font-size:13px;padding:7px 11px}
+}
+@media(max-width:374px){
+  .xl-air-head canvas.xl-air-badge{display:none}
+  .xl-air-panel .xl-air-card strong{font-size:14px}
+  .xl-air-panel .xl-air-card{align-items:flex-start}
+}

@@ -65,3 +65,13 @@ CITY_NATIONAL=1 node development/map-versioning/rebuild/air/flight.test.mjs
 ```sh
 CITY_NATIONAL=1 node development/map-versioning/rebuild/air/host.test.mjs
 ```
+
+## 客户端
+
+`createAirGame({session,context,act,read,navigate,controls,readout,sync})` 返回 `open()`、`active()`、`step(time)`、`draw(ctx,{width,height})`、`close()` 和 `dispose()`。使用原地图视口、独立控制条和信息栏。`city2d-rebuild-air-ui.css` 由初始化函数从当前资源版本加载。服务端投影是唯一有效进度，客户端只在已确认运行时间上短暂插值，临近阶段结束主动复核。写入结果不确定时只读回，不重试原指令。
+
+地面面板可以查区、查真实楼门并使用原导览。场景提供触屏按钮。飞行时还可用 T 起飞、方向键左右转向和上下调高度、W/S 微移、空格悬停、R 对正、L 着陆、N 教练领航、H 返场。键盘和按钮只能提交当前已开放的操作。在途不能关闭场景跳回街道。离线测试覆盖重连、丢失响应、重复动作、触屏操作与多种画布比例。空中航图按地图坐标显示机位与净空范围，机型符号适度放大用于识别。近地外视图按真实机身尺寸、旋翼和机坪绘制。
+
+```sh
+CITY_NATIONAL=1 node development/map-versioning/rebuild/air/game.test.mjs
+```

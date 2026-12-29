@@ -1,0 +1,237 @@
+// Native, keyboard-accessible street dialog. All content is assigned as
+// text; names, destinations and action fields come from pinned game data.
+import {nearestSites} from './city2d-rebuild-air-sites.js';
+import {distanceText,drawRotor} from './city2d-rebuild-air-art.js';
+
+export function loadAirStyles(doc){
+  const id='xlAirStyles';
+  if(doc.getElementById(id))return;
+  const link=doc.createElement('link');
+  link.id=id;link.rel='stylesheet';link.href=new URL('./city2d-rebuild-air-ui.css',import.meta.url).href;
+  doc.head.append(link);
+}
+const tag=(doc,name,classes='',text='')=>{
+  const element=doc.createElement(name);
+  element.className=classes;
+  if(text)element.textContent=text;
+  return element;
+};
+const button=(doc,id,label,handler,classes='')=>{
+  const b=tag(doc,'button','xl-air-button'+(classes?' '+classes:''),label);
+  b.type='button';b.dataset.mapAction='air-'+id;
+  b.onclick=handler;
+  return b;
+};
+export function airPanel({context,navigate,send}){
+  const {viewport}=context,doc=viewport.ownerDocument;
+  let panel=null;
+  function close(){
+    const previous=panel;
+    if(previous?.open)previous.close();
+    previous?.remove();
+    panel=null;
+  }
+  function show(reply,foot){
+    close();
+    const q=tag(doc,'dialog','xl-air-panel');
+    q.setAttribute('aria-labelledby','xlAirHeading');
+    q.id='xlAirPanel';
+    const handle=tag(doc,'div','xl-air-head');
+    const shot=tag(doc,'canvas','xl-air-badge');
+    shot.width=shot.height=150;shot.setAttribute('aria-hidden','true');
+    const pen=shot.getContext('2d');
+    if(pen)drawRotor(pen,{x:76,y:73,ppm:11,heading:-.54,shadow:3});
+    const intro=tag(doc,'div'),heading=tag(doc,'h2','xl-air-title','航空服务台');
+    heading.id='xlAirHeading';
+    intro.append(heading,tag(doc,'p','xl-air-kicker','公共通航 · 直升机带飞'));
+    handle.append(shot,intro,button(doc,'close',reply.blocked?'返回':'关闭',close));
+    const body=tag(doc,'div','xl-air-body');
+    const notice=tag(doc,'output','xl-air-alert');
+    notice.setAttribute('role','status');notice.hidden=true;
+    const tell=text=>{notice.textContent=text;notice.hidden=!text};
+    const all=nearestSites(foot,296);
+    const entry=reply.actions.find(a=>a.id==='enter');
+    const primary=entry?.fields?.siteId;
+    const training=reply.training;
+    const progress=training?.lessons?'已通过 '+training.lessons+' 次基础带飞，完成 '+training.journeys+' 次转场。':
+      '从文化馆或医院公共门厅乘电梯上楼。';
+    const headingRow=tag(doc,'div','xl-air-section');
+    headingRow.append(tag(doc,'h3','xl-air-name','找一处通航点'),tag(doc,'span','xl-air-note',all.length+' 处'));
+    const note=tag(doc,'p','xl-air-note',progress+' 教练陪同操纵，无需购买机票。教学进度只用于游戏内训练。');
+    const search=tag(doc,'input','xl-air-search');
+    search.type='search';search.placeholder='搜索区名、通航点或楼门牌';search.maxLength=64;
+    search.setAttribute('aria-label',search.placeholder);
+    const list=tag(doc,'div','xl-air-list');
+    let working=false;
+    async function invoke(site,here){
+      if(working||q!==panel||!q.open)return;
+      working=true;
+      search.disabled=true;
+      for(const b of list.querySelectorAll('button'))b.disabled=true;
+      try{
+        const result=here?await send(entry):await navigate(site.door);
+        if(panel!==q)return;
+        if(result===true)close();
+        else tell(here?'尚未确认到达通航楼正门，请刷新后重试。':'暂时无法核对步行或换乘路线。请选择其它入口。');
+      }catch{if(panel===q)tell('连接中断，稍后重新核实位置。')}
+      finally{
+        working=false;
+        if(panel===q){search.disabled=false;render()}
+      }
+    }
+    function render(){
+      const term=search.value.trim().toLowerCase();
+      const rows=all.filter(({site:s})=>[s.name,s.doorName,s.door,s.district]
+        .some(text=>text.toLowerCase().includes(term)));
+      if(primary){
+        const k=rows.findIndex(({site})=>site.id===primary);
+        if(k>0)rows.unshift(...rows.splice(k,1));
+      }
+      list.replaceChildren();
+      for(const {site:s,distanceM:d} of rows.slice(0,term?9:4)){
+        const here=s.id===primary;
+        const card=tag(doc,'div','xl-air-card'+(here?' xl-air-here':''));
+        const content=tag(doc,'div');
+        const status=here?'已在门外':'直线 '+distanceText(d);
+        content.append(tag(doc,'strong','',s.name),tag(doc,'small','',s.doorName),
+          tag(doc,'div','xl-air-dist',status+(s.reserve?'　救援坪优先使用':'')));
+        const next=button(doc,here?'enter':'guide',here?'进入':'导航',()=>void invoke(s,here),
+          here||!list.childElementCount?'xl-air-main':'');
+        next.dataset.airSite=s.id;
+        next.setAttribute('aria-label',next.textContent+' · '+s.name);
+        next.disabled=!!(working||reply.blocked||reply.paused);
+        card.append(content,next);list.append(card);
+      }
+      if(!rows.length)list.append(tag(doc,'p','xl-air-note','没有匹配的通航点，换一个区名试试。'));
+    }
+    if(reply.blocked||reply.paused||!reply.ok)tell(reply.notice);
+    search.oninput=render;render();
+    body.append(notice,headingRow,note,search,list);
+    const footnote=tag(doc,'p','xl-air-note','导航使用真实楼门，距离按直线列出。专用机请在原部门报到后按授权办理。');
+    body.append(footnote);q.append(handle,body);
+    q.addEventListener('close',()=>{if(panel===q)panel=null;q.remove()},{once:true});
+    panel=q;viewport.append(q);q.showModal();
+  }
+  return {show,close,opened:()=>!!panel?.open};
+}
+
+const keyMap=Object.freeze({
+  KeyT:'lift',KeyA:'left',ArrowLeft:'left',KeyD:'right',ArrowRight:'right',
+  KeyW:'forward',KeyS:'back',KeyE:'rise',ArrowUp:'rise',KeyQ:'lower',ArrowDown:'lower',
+  KeyR:'align',KeyL:'land',Space:'hover',KeyN:'navigate',KeyH:'return'
+});
+const keyName={lift:'T',left:'A',right:'D',forward:'W',back:'S',rise:'E',lower:'Q',align:'R',
+  land:'L',hover:'空格',navigate:'N',return:'H'};
+function best(reply){
+  const p=reply.pose,has=id=>reply.actions.some(a=>a.id===id);
+  if(p.stage==='brief'&&has('unsafe'))return null;
+  if(p.stage!=='flight'||!p.complete)return reply.actions[0]?.id;
+  if(p.from===p.to){
+    if(has('lower')&&p.deckM>8)return 'lower';
+    const i=reply.grade?.checks.findIndex(c=>!c.done);
+    const id=['lift','hover','left','forward',has('align')?'align':'land'][i];
+    if(has(id))return id;
+  }
+  if(p.above===p.to){
+    if(has('approach'))return 'approach';
+    if(has('align'))return 'align';
+    if(has('land'))return 'land';
+  }
+  return ['depart','course','fast','navigate','return','hover'].find(has);
+}
+
+export function airControls({context,controls,readout,send}){
+  const doc=controls.ownerDocument;
+  let current=null,signature='',more=false,selection='',locked=false;
+  const invoke=action=>{if(!locked&&current?.actions.includes(action))void send(action)};
+  function lock(value){
+    locked=value;
+    for(const b of controls.querySelectorAll('button,select'))b.disabled=value||b.dataset.airDisabled==='1';
+    controls.setAttribute('aria-busy',String(value));
+  }
+  function paint(){
+    const reply=current;
+    if(!reply)return;
+    const {actions}=reply,compact=context.viewport.clientWidth<540||context.viewport.clientHeight<390;
+    controls.replaceChildren();
+    const preferred=best(reply),choices=actions.filter(a=>a.id==='practice');
+    const main=actions.filter(a=>a.id!=='practice');
+    const rank=['hover','left','right','forward','back','align','land','depart','course','fast','approach',
+      'navigate','return','rise','lower','slow'];
+    const priority=q=>q.id===preferred?-1:rank.includes(q.id)?rank.indexOf(q.id):rank.length;
+    if(reply.pose.stage==='flight'){
+      if(reply.pose.from!==reply.pose.to)rank.unshift('navigate','return','hover','course','fast','approach','land');
+      main.sort((a,b)=>priority(a)-priority(b));
+    }
+    const count=compact?5:9;
+    const group=main.length>count?(more?main.slice(count):main.slice(0,count)):main;
+    for(const action of group){
+      const {id,label,disabled}=action;
+      const b=button(doc,id,label,()=>invoke(action),id===preferred?'xl-air-main':
+        id==='unsafe'?'xl-air-alert':'');
+      if(keyName[id])b.title=label+'　'+keyName[id];
+      b.dataset.airDisabled=disabled?'1':'0';
+      controls.append(b);
+    }
+    if(main.length>count)controls.append(button(doc,'more',more?'常用操纵':'更多操纵',()=>{
+      if(locked)return;
+      more=!more;paint();
+    },'xl-air-more'));
+    if(choices.length){
+      const select=tag(doc,'select','xl-air-select');
+      select.setAttribute('aria-label','申请转场带飞的目的地');
+      for(const a of choices){
+        const item=tag(doc,'option','',a.label);item.value=a.fields.siteId;select.append(item);
+      }
+      if(choices.some(q=>q.fields.siteId===selection))select.value=selection;
+      select.onchange=()=>{selection=select.value};
+      controls.append(select,button(doc,'practice','申请转场',()=>{
+        const selected=choices.find(q=>q.fields.siteId===select.value);
+        if(selected)invoke(selected);
+      },'xl-air-main'));
+    }
+    controls.hidden=!controls.childElementCount;
+    lock(locked);
+  }
+  function key(event){
+    if(!current||locked||event.repeat||event.metaKey||event.ctrlKey||event.altKey||
+      ['INPUT','SELECT','TEXTAREA'].includes(event.target?.tagName)||event.target?.isContentEditable)return;
+    const id=keyMap[event.code];
+    if(!id||event.code==='Space'&&event.target?.tagName==='BUTTON')return;
+    const a=current.actions.find(q=>q.id===id&&!q.disabled);
+    if(!a)return;
+    event.preventDefault();event.stopPropagation();
+    invoke(a);
+  }
+  function clear(){
+    if(!current)return;
+    current=null;signature='';more=false;locked=false;
+    controls.replaceChildren();controls.classList.remove('xl-air-controls');
+    readout.textContent='';readout.classList.remove('xl-air-readout');
+    controls.hidden=readout.hidden=true;
+    controls.removeAttribute('aria-busy');
+    for(const name of ['airStage','airStatus','airSite'])delete context.canvas.dataset[name];
+  }
+  function update(reply,message){
+    if(!reply?.pose){clear();return}
+    const {pose:p}=reply;
+    if(!current){
+      controls.classList.add('xl-air-controls');readout.classList.add('xl-air-readout');
+      readout.setAttribute('role','status');
+    }
+    context.canvas.dataset.airStage=p.stage;
+    context.canvas.dataset.airStatus=p.phase;
+    context.canvas.dataset.airSite=p.siteId;
+    const compact=context.viewport.clientWidth<540||context.viewport.clientHeight<390;
+    const offered=JSON.stringify([reply.seq,reply.actions,compact]);
+    if(current?.seq!==reply.seq)more=false;
+    if(signature!==offered||!current||reply.actions.length&&!controls.childElementCount){
+      current=reply;signature=offered;paint();
+    }
+    const note=message??reply.notice;
+    readout.hidden=!note;
+    if(readout.textContent!==note)readout.textContent=note;
+  }
+  context.viewport.addEventListener('keydown',key,true);
+  return {update,lock,clear,dispose(){clear();context.viewport.removeEventListener('keydown',key,true)}};
+}
