@@ -26,7 +26,8 @@ const summarySQL=`SELECT a.scope_id,a.scope_digest,a.approved_partition_count,a.
  MAX(COALESCE(t.through_world_ms,json_extract(x.value,'$.currentThroughWorldMs'))) maxCurrentThrough
  FROM world63_pop_current_activity_epoch_v1 a JOIN json_each(a.scope_json,'$.entries') x
  LEFT JOIN world63_pop_current_activity_tick_v1 t ON t.state_id=json_extract(x.value,'$.stateId')
- AND t.sequence=(SELECT MAX(sequence) FROM world63_pop_current_activity_tick_v1 WHERE state_id=json_extract(x.value,'$.stateId'))
+ AND t.activity_approval_id=a.scope_id AND t.approval_hash=a.scope_digest
+ AND t.sequence=(SELECT MAX(sequence) FROM world63_pop_current_activity_tick_v1 WHERE state_id=json_extract(x.value,'$.stateId') AND activity_approval_id=a.scope_id AND approval_hash=a.scope_digest)
  WHERE a.scope_id=? AND a.scope_digest=? AND NOT EXISTS(SELECT 1 FROM world63_pop_current_activity_revocation_v1 z WHERE z.scope_id=a.scope_id)
  GROUP BY a.scope_id`;
 async function opBody(request){
@@ -62,11 +63,19 @@ export function createCurrentModelSegmentRuntime({authorize,c38,readClock,readPr
   let op='status';if(request.method==='POST'){if(request.headers.get('Origin')!==u.origin||request.headers.get('X-Xile-Map-Mode')!=='national-63')return fail(400,'same-origin-required');op=await opBody(request);if(!op)return fail(400,'invalid-op')}
   if(busy)return fail(409,'wave-in-flight');busy=true;
   try{
-   if(await currentSegmentScopeDigest(s)!==s.scopeDigest||!H(s.scopeDigest)||now()<s.issuedRealMs||now()>=s.expiresRealMs||!await verifyDatabase(env))return fail(409,'signed-private-scope-or-initializer-unverified');
+   if(await currentSegmentScopeDigest(s)!==s.scopeDigest||!H(s.scopeDigest)||now()<s.issuedRealMs)return fail(409,'signed-private-scope-or-initializer-unverified');
+   if(now()>=s.expiresRealMs){
+    if(op!=='status')return fail(409,'current-model-scope-expired-read-only');
+    const durable=await owner.inspectDurable(env,s,currentSegmentAuthority);if(!durable.ok)return response(409,durable);
+    const summary=await env.XILE_DB.prepare(summarySQL).bind(s.scopeId,s.scopeDigest).first();if(!summary)return fail(409,'expired-durable-baseline-unverified');
+    if((request.headers.get('Accept')||'').split(',').some(x=>x.trim().split(';')[0]==='text/html'))return currentModelOwnerPage();
+    return response(200,{ok:true,code:'read-only-expired-model-status',scopeOpened:true,expired:true,readOnly:true,approvedPartitions:s.approvedPartitionCount,approvedInitializedCount:s.approvedInitializedCount,baselineWorldMs:s.baselineWorldMs,modelCurrentPartitionsWithReceipts:summary.currentPartitionsWithReceipts,modelActorsAtLastReceipts:summary.modelActorsAtLastReceipts,firstCurrentThrough:summary.minCurrentThrough,lastCurrentThrough:summary.maxCurrentThrough,historicalGapModeledPersonMs:0});
+   }
+   if(!await verifyDatabase(env))return fail(409,'signed-private-scope-or-initializer-unverified');
    const state=await owner.inspect(env,s,currentSegmentAuthority);if(!state.ok)return response(409,state);
    const c=await readProcessedClock(env);if(c?.ok!==true||c.source!=='formal-committed-processed-clock-v1'||!exact(c,s,['epochId','epochAt'])||!N(c.worldVersion)||!N(c.processedWorldMs)||!N(c.authoritativeWorldMs)||!N(c.clockRevision)||c.paused!==false||c.readyForActualActivities!==true||c.authoritativeWorldMs<c.processedWorldMs||c.authoritativeWorldMs-c.processedWorldMs>300000)return fail(409,'ordinary-committed-world-clock-catchup-needed');
    const db=env.XILE_DB;
-   if(op==='status'){const summary=await db.prepare(summarySQL).bind(s.scopeId,s.scopeDigest).first();return response(200,{ok:true,code:'read-only-model-status',scopeOpened:!!summary,approvedPartitions:s.approvedPartitionCount,approvedInitializedCount:s.approvedInitializedCount,baselineWorldMs:s.baselineWorldMs,modelCurrentPartitionsWithReceipts:summary?.currentPartitionsWithReceipts??0,modelActorsAtLastReceipts:summary?.modelActorsAtLastReceipts??0,firstCurrentThrough:summary?.minCurrentThrough??null,lastCurrentThrough:summary?.maxCurrentThrough??null,committedWorldMs:c.processedWorldMs,worldVersion:c.worldVersion,historicalGapModeledPersonMs:0})}
+   if(op==='status'){if((request.headers.get('Accept')||'').split(',').some(x=>x.trim().split(';')[0]==='text/html'))return currentModelOwnerPage();const summary=await db.prepare(summarySQL).bind(s.scopeId,s.scopeDigest).first();return response(200,{ok:true,code:'read-only-model-status',scopeOpened:!!summary,approvedPartitions:s.approvedPartitionCount,approvedInitializedCount:s.approvedInitializedCount,baselineWorldMs:s.baselineWorldMs,modelCurrentPartitionsWithReceipts:summary?.currentPartitionsWithReceipts??0,modelActorsAtLastReceipts:summary?.modelActorsAtLastReceipts??0,firstCurrentThrough:summary?.minCurrentThrough??null,lastCurrentThrough:summary?.maxCurrentThrough??null,committedWorldMs:c.processedWorldMs,worldVersion:c.worldVersion,historicalGapModeledPersonMs:0})}
    if(op==='open'){const out=await owner.open(env,s,currentSegmentAuthority);return response(out.ok?200:409,out)}
    const opened=await db.prepare('SELECT scope_id FROM world63_pop_current_activity_epoch_v1 WHERE scope_id=? AND scope_digest=? AND NOT EXISTS(SELECT 1 FROM world63_pop_current_activity_revocation_v1 z WHERE z.scope_id=?)').bind(s.scopeId,s.scopeDigest,s.scopeId).first();if(!opened)return fail(409,'baseline-missing-or-revoked');
    const due=(await db.prepare(tickPlanSQL).bind(s.scopeId,s.scopeDigest,c.processedWorldMs).all()).results;
@@ -76,4 +85,23 @@ export function createCurrentModelSegmentRuntime({authorize,c38,readClock,readPr
    const {ticks,unchanged,...publicSummary}=out;return response(out.ok?200:409,publicSummary);
   }catch{return fail(503,'current-model-owner-result-unknown')}finally{busy=false}
  };
+}
+
+function currentModelOwnerUI(){
+ const by=id=>document.getElementById(id),status=by('status'),out=by('out'),refresh=by('refresh'),open=by('open'),advance=by('advance'),stop=by('stop');
+ let busy=false,ready=false,opened=false,halt=false,expired=false;
+ function ui(){refresh.disabled=busy;open.disabled=busy||!ready||opened||expired;advance.disabled=busy||!ready||!opened||expired;stop.disabled=!busy}
+ async function call(op){const r=await fetch(location.pathname+location.search,{method:op?'POST':'GET',cache:'no-store',credentials:'same-origin',headers:{Accept:'application/json',...(op?{'Content-Type':'application/json','X-Xile-Map-Mode':'national-63'}:{})},...(op?{body:JSON.stringify({op})}:{})});const v=await r.json();out.textContent=JSON.stringify(v,null,2);if(!r.ok||v.ok!==true)throw Error(v.code||'核验失败');return v}
+ async function read(){const v=await call(null);if(!['read-only-model-status','read-only-expired-model-status'].includes(v.code)||typeof v.scopeOpened!=='boolean'||!Number.isSafeInteger(v.approvedPartitions)||!Number.isSafeInteger(v.approvedInitializedCount)||!Number.isSafeInteger(v.modelCurrentPartitionsWithReceipts)||!Number.isSafeInteger(v.modelActorsAtLastReceipts)||v.historicalGapModeledPersonMs!==0)throw Error('当前模型状态未核实');opened=v.scopeOpened;expired=v.code==='read-only-expired-model-status';ready=true;status.textContent=(expired?'授权期限已结束，仅可读取正式模型回执':opened?'正式当前模型基线已核验':'正式当前模型基线尚未登记')+'；当前模型活动回执覆盖 '+v.modelCurrentPartitionsWithReceipts+' / '+v.approvedPartitions+' 分区，'+v.modelActorsAtLastReceipts+' 人（模型）。';return v}
+ async function recover(){if(busy)return;busy=true;ready=false;ui();try{await read()}catch(e){status.textContent='核验失败，禁止写入：'+e.message}finally{busy=false;ui()}}
+ async function start(){if(busy||!ready||opened||expired)return;busy=true;ready=false;ui();try{const v=await call('open');if(!['baseline-opened-no-history-ticks','baseline-already-durable-no-resubmit','baseline-durable-recovered-no-resubmit'].includes(v.code)||v.confirmedNewTicks!==0)throw Error('基线回执尚未核实');await read();if(!opened)throw Error('基线未持久化')}catch(e){ready=false;status.textContent='已停止，无自动重试，请重新核查：'+e.message}finally{busy=false;ui()}}
+ async function run(){if(busy||!ready||!opened||expired)return;busy=true;halt=false;ready=false;ui();try{
+  for(let i=0;i<108&&!halt;i++){const v=await call('advance');if(v.noResubmit===true){status.textContent='已停止，无自动重试，请重新核查：'+v.code;return}if(!Number.isSafeInteger(v.confirmedNewTicks)||v.confirmedNewTicks<0||v.confirmedNewTicks>12)throw Error('新回执数量未核实');status.textContent='本轮第 '+(i+1)+' 批，新确认模型回执 '+v.confirmedNewTicks;if(!v.confirmedNewTicks)break;await new Promise(r=>setTimeout(r,100))}
+  await read();
+ }catch(e){ready=false;status.textContent='已停止，无自动重试，请重新核查：'+e.message}finally{busy=false;ui()}}
+ refresh.onclick=recover;open.onclick=start;advance.onclick=run;stop.onclick=()=>{halt=true;status.textContent='停止下一批，等待在途结果。'};ui();recover()
+}
+function currentModelOwnerPage(){
+ const nonce=crypto.randomUUID();
+ return new Response('<!doctype html><html lang="zh-CN"><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>全国当前人口模型</title><h1>全国当前人口模型</h1><p>仅已批准的当前模型基线和活动；不补历史缺口，不等于实际在场、就业、资产、工资或消费。</p><button id=refresh>核查正式当前模型状态</button> <button id=open disabled>登记一次当前模型基线</button> <button id=advance disabled>推进当前模型（最多108批）</button> <button id=stop disabled>停止后续</button><p id=status role=status></p><pre id=out></pre><script nonce="'+nonce+'">('+currentModelOwnerUI.toString()+')()</script>',{headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'private, no-store','Vary':'Cookie, Accept','X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'none'; script-src 'nonce-"+nonce+"'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"}});
 }
