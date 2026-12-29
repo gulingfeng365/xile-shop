@@ -1,5 +1,5 @@
 // Armored vehicles and Polish tanks are garage vehicles, never handheld guns.
-import {armoredVehicles,catalogItem} from './city2d-gear-catalog.js';
+import {armoredVehicles,catalogItem,reserveAmmo} from './city2d-gear-catalog.js';
 import {fleet} from './city2d-fleet.js';
 import {magazineSize} from './city2d-combat-controls.js';
 
@@ -30,12 +30,21 @@ export function grantCombatVehicle(armory,item){
  if(!armory||!item||item.kind!=='vehicle')return {ok:false,reason:'unknown-vehicle'};
  sanitizeHandheldVehicles(armory);
  armory.gear??={owned:{},worn:{}};
+ armory.gear.owned??={};
+ const previous=armory.gear.owned[item.id]>0&&armory.gear.vehicles?.[item.id];
  armory.gear.owned[item.id]=1;
  armory.gear.vehicles??={};
+ // Re-opening the garage must not restore durability, create a full
+ // magazine, or transfer another vehicle's rounds to the selected model.
+ if(previous&&previous.model===item.id){
+  if(previous.rounds==null)previous.rounds=0;
+  if(previous.ammo==null)previous.ammo=item.ammo||null;
+  return {ok:true,item,vehicle:previous,existing:true};
+ }
  armory.gear.vehicles[item.id]={
   model:item.id,
   ammo:item.ammo||null,
-  rounds:item.cannon?magazineSize(item.id):0,
+  rounds:0,
   durability:item.maxDurability||100,
   maxDurability:item.maxDurability||100,
   fleetIndex:combatVehicleFleetIndex(item.id),
@@ -48,6 +57,19 @@ export function grantCombatVehicle(armory,item){
 export function mountedCannonState(armory,vehicleId){
  const spec=catalogItem(vehicleId);
  if(!spec?.cannon||Number(armory?.gear?.owned?.[vehicleId]||0)<=0)return null;
- const record=armory?.gear?.vehicles?.[vehicleId]||grantCombatVehicle(armory,spec).vehicle;
+ const record=armory?.gear?.vehicles?.[vehicleId];
+ if(!record||record.model!==vehicleId||record.garageStyle!==spec.garageStyle||
+   record.ammo!==spec.ammo||!record.cannon||!Number.isSafeInteger(record.rounds)||
+   record.rounds<0||record.rounds>magazineSize(vehicleId))return null;
  return {spec,record};
+}
+
+// Driving takes precedence over a holstered hand item, including throwables.
+// A display read never creates a garage record or assumes a full magazine.
+export function mountedCannonDisplay(armory,vehicleId){
+ const state=mountedCannonState(armory,vehicleId);
+ if(!state||!(state.record.durability>0))return null;
+ const {record:{rounds},spec:{ammo}}=state;
+ return {model:vehicleId,rounds,ammo,mounted:true,visible:true,label:'主炮',
+  reserve:reserveAmmo(armory,ammo),reload:true,auto:false};
 }

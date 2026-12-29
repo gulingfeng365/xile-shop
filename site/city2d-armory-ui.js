@@ -10,6 +10,7 @@ import {
 } from './city2d-combat-controls.js';
 import {cameraShakeOffset,createCasingPool,createExplosionPool,createSmokePool,drawBloodlessImpact,drawImpactSpark,drawLayeredMuzzleFlash,drawMeleeArc,drawPredictedShotFx,drawThrowArc,drawTracer,muzzleFlashSpec,MUZZLE_FLASH_MS,TRACER_MS} from './city2d-combat-fx.js';
 import {weaponClassOf} from './city2d-gear-catalog.js';
+import {mountedCannonDisplay} from './city2d-combat-vehicles.js';
 import {armorPanelState,catalogEquipmentCards,equippedSlots,filterEquipmentTab} from './city2d-equipment-panel.js';
 import {applyHeldWeaponTransform,drawCatalogWeapon,heldWeaponWorldMuzzle} from './city2d-weapon-art.js';
 
@@ -28,6 +29,7 @@ export function armoryUI({snapshot,clock,position,submit,available,clear,notice,
  let autoTimer=0,holdingFire=false,fireSource=null,lastFxShot=null,lastFxAt=0,shakeAt=-Infinity,localSeq=0;
  const localShots=[],combatQueue=[];
  const pendingArmor=new Map();
+ const pendingSupply=new Set();
  let combatPumping=false,ownedTab='weapon',fxStamp=0;
  let autoTargetEnabled=AUTO_TARGET_DEFAULT,manualPinned=false,dragAim=null,fireGesture=null,lockTarget=null;
  let firePointer=null,triggerLatched=false;
@@ -78,38 +80,38 @@ export function armoryUI({snapshot,clock,position,submit,available,clear,notice,
  };
  const actor=()=>snapshot()?.me;
  const held=()=>{
+  if(drivingCannon())return undefined;
   const a=inventory();
   const selected=a?.selected;
   if(!selected)return undefined;
   const raw=a.items?.[selected]||Object.values(a.items||{}).find(entry=>entry?.model===selected||entry?.id===selected);
   const spec=catalogItem(selected);
   if(!raw){
-   if(spec&&spec.kind!=='vehicle')return {model:selected,rounds:spec.kind==='firearm'?1:1};
+   // Keep an already selected silhouette during a split inventory refresh.
+   // A missing magazine cannot provide a predicted round.
+   if(spec&&spec.kind!=='vehicle')return {model:selected,rounds:0,pending:true};
    return undefined;
   }
   const item=raw.model?raw:{...raw,model:selected};
   if(isVehicleItem(item.model))return undefined;
   return item;
  };
- const mounted=()=>{
-  const id=drivingCannon?.();
-  if(!id||!catalogItem(id)?.cannon)return null;
-  const record=inventory()?.gear?.vehicles?.[id];
-  return record?{model:id,rounds:record.rounds,ammo:record.ammo}: {model:id};
- };
- const combatHeld=()=>held()||mounted();
+ const mounted=()=>mountedCannonDisplay(rawInventory(),drivingCannon());
+ const combatHeld=()=>mounted()||held();
+ const throwing=()=>!drivingCannon()&&isThrowableHeld(inventory());
+ const melee=()=>!drivingCannon()&&isMeleeHeld(inventory());
  const carried=()=>{
   const item=snapshot()?.me?.carried;
   return item?.packed?undefined:item;
  };
  const canUse=()=>available()&&(combatHeld()||tossing&&carried());
  const aiming=()=>available()&&(combatHeld()||carried()||ordinary());
- const holdingCombat=()=>available()&&(isCombatHeld(inventory())||!!mounted());
+ const holdingCombat=()=>available()&&(drivingCannon()?!!mounted():isCombatHeld(inventory()));
  const throwMode=document.getElementById('throwMode');
  throwMode.onclick=()=>{cancelInput();tossing=!tossing;update()};
  function weaponReach(){
   const item=combatHeld();
-  if(isThrowableHeld(inventory()))return throwPreview(position(),position(),snapshot()?.me.fitness??50).maxRange;
+  if(throwing())return throwPreview(position(),position(),snapshot()?.me.fitness??50).maxRange;
   return models[item?.model]?.range||catalogItem(item?.model)?.range||200;
  }
  function currentAutoTarget(){
@@ -166,7 +168,7 @@ export function armoryUI({snapshot,clock,position,submit,available,clear,notice,
    ctx.strokeRect(sx-16,sy-28,32,40);
    ctx.restore();
   }
-  if(isThrowableHeld(inventory())){
+  if(throwing()){
    const preview=throwPreview(position(),{x:u,y:v},snapshot()?.me.fitness??50);
    const cs=Math.cos(cam.a),sn=Math.sin(cam.a);
    const lx=preview.landing.x-x,ly=preview.landing.y-y;
@@ -200,6 +202,7 @@ export function armoryUI({snapshot,clock,position,submit,available,clear,notice,
   return node;
  };
  function gearAction(spec,a,me){
+  if(spec.kind==='ammo')return ()=>post('issue',{model:spec.id});
   if(spec.kind==='vehicle')return ()=>{
    if(Number(a?.gear?.owned?.[spec.id]||0)>0)guideVehicle(spec.id);
    else post('issue',{model:spec.id});
@@ -229,19 +232,35 @@ export function armoryUI({snapshot,clock,position,submit,available,clear,notice,
   const sub=document.createElement('small');
   const seized=weaponConfiscated(spec,a);
   const armor=armorPanelState(me,spec);
-  const owned=!seized&&!!(armor.worn||a?.items?.[spec.id]||Number(a?.gear?.owned?.[spec.id]||0)>0||(spec.kind==='ammo'&&Number(a?.ammoByType?.[spec.ammo]||0)>0));
+  const owned=!seized&&(spec.kind==='ammo'?reserveAmmo(a,spec.ammo)>0:
+   !!(armor.worn||a?.items?.[spec.id]||Number(a?.gear?.owned?.[spec.id]||0)>0));
   const bay=spec.kind==='vehicle'&&owned?vehicleBay(spec.id):null;
-  sub.textContent=(spec.kind==='ammo'?spec.name+' ×'+Number(a?.ammoByType?.[spec.ammo]||0):(spec.category||''))
+  sub.textContent=(spec.kind==='ammo'?'库存 '+reserveAmmo(a,spec.ammo)+' 发':(spec.category||''))
    +(seized?' · 已扣押':armor.worn?' · 已装备':catalogMode?(owned?catalogOwnershipLabel(spec,a,me):' · 未拥有'):catalogOwnershipLabel(spec,a,me))
    +(armor.durability?' · 耐久 '+armor.durability.value+'/'+armor.durability.max:'')
    +(bay?.label?' · 停靠点：'+bay.label:'');
+  const separate=spec.explosive&&spec.ammo;
+  if(separate){
+   const gun=spec.cannon?a?.gear?.vehicles?.[spec.id]:a?.items?.[spec.id];
+   sub.textContent+=' · '+spec.ammo+' · '+(gun?'已装 '+(gun.rounds??0)+' / '+magazineSize(spec.id):'弹药另领')+
+    ' · 备弹 '+reserveAmmo(a,spec.ammo);
+  }
   const action=document.createElement('button');
   action.type='button';
   const worn=armor.worn||a?.selected===spec.id||a?.gear?.worn?.immunity===spec.id;
   action.textContent=seized?'已扣押':spec.kind==='vehicle'?(owned?(bay?.driving?'驾驶中':'去停靠点取车'):'领取'):worn?'卸下':owned?(spec.kind==='consumable'?'使用':'装备'):'领取';
-  action.disabled=seized||pendingArmor.has(spec.id);
+  if(spec.kind==='ammo')action.textContent=pendingSupply.has(spec.id)?'领取中…':'领取 ×'+spec.pack;
+  action.disabled=seized||pendingArmor.has(spec.id)||pendingSupply.has(spec.id)||!!bay?.driving;
   action.onclick=gearAction(spec,a,me);
   card.append(art,title,sub,action);
+  if(separate&&owned){
+   const pack=itemsByCategory('弹药').find(row=>row.ammo===separate);
+   if(pack){
+    const supply=button('领配套弹药 ×'+pack.pack,()=>post('issue',{model:pack.id}));
+    supply.type='button';supply.dataset.supply=pack.id;supply.disabled=pendingSupply.has(pack.id);
+    card.append(supply);
+   }
+  }
   return card;
  }
  function fillGearGrid(host,cards,a,me){
@@ -313,8 +332,12 @@ export function armoryUI({snapshot,clock,position,submit,available,clear,notice,
      const wait=nextServerShot-performance.now();
      if(wait>0){await new Promise(r=>setTimeout(r,wait));continue}
     }
-    const result=await submit(job.command);
-    if(result==null){await new Promise(r=>setTimeout(r,40));continue}
+    let result;
+    try{result=await submit(job.command)}catch{result={error:'未能确认本次操作，请核对库存后再试'}}
+    if(result==null){
+     if((job.unsent=(job.unsent||0)+1)<25){await new Promise(r=>setTimeout(r,40));continue}
+     result={error:'同步繁忙，请核对库存后再试'};
+    }
     if(result?.error&&/发射动作/.test(result.error)&&combatShotOp(op)){
      job.tries=(job.tries||0)+1;
      nextServerShot=performance.now()+80;
@@ -323,10 +346,14 @@ export function armoryUI({snapshot,clock,position,submit,available,clear,notice,
     combatQueue.shift();
     combatInFlight=Math.max(0,combatInFlight-1);
     if(combatShotOp(op)&&!result?.error)nextServerShot=performance.now()+fireSyncGapMs(job.command);
-    if(result?.error&&!/发射动作/.test(result.error))notice(result.error);
+    if(result?.error){
+     if(!combatQueue.length)optimistic=null;
+     if(!/发射动作/.test(result.error))notice(result.error);
+    }
     else if(result?.me?.armory&&optimistic){
      const server=result.me.armory;
-     if(server.selected===optimistic.selected){
+     if(!combatQueue.length)optimistic=null;
+     else if(server.selected===optimistic.selected){
       const model=server.selected,serverRounds=server.items?.[model]?.rounds;
       if(!Number.isFinite(optimistic.rounds?.[model])||serverRounds===optimistic.rounds[model])optimistic=null;
      }
@@ -355,9 +382,15 @@ export function armoryUI({snapshot,clock,position,submit,available,clear,notice,
   }
   const spec=catalogItem(fields.model);
   const armor=(spec?.kind==='armor'||spec?.id==='riotshield')&&['issue','equip','stow','unequip'].includes(op);
+  const supply=op==='issue'&&spec?.kind==='ammo';
+  if(supply&&pendingSupply.has(spec.id))return null;
   if(armor&&pendingArmor.has(spec.id))return null;
   if(!queued)pending=true;
   try{
+   if(supply){
+    pendingSupply.add(spec.id);
+    if(panel.open)render();
+   }
    if(armor){
     const verb=op==='stow'||op==='unequip'?'卸下':'穿戴';
     pendingArmor.set(spec.id,'正在'+verb+spec.name+'…');
@@ -368,6 +401,10 @@ export function armoryUI({snapshot,clock,position,submit,available,clear,notice,
    lastResult=result?.error||result?.me?.history?.[0]||(!result?.error&&result?.me
     ?(op==='stow'||op==='unequip'?'已卸下':op==='use'?'已使用 '+(spec?.name||fields.model||'物品'):op==='equip'||op==='issue'?'已装备 '+(spec?.name||fields.model||'装备'):'已完成')
     :queued?(result?.error||lastResult||''):'正在同步，请再试一次');
+   if(supply){
+    pendingSupply.delete(spec.id);
+    if(!result?.error&&result?.me?.armory)lastResult=spec.name+' · 库存 '+reserveAmmo(result.me.armory,spec.ammo)+' 发';
+   }
    if(!result?.error&&op==='issue'&&catalogItem(fields.model)?.kind==='vehicle')parkVehicle(fields.model);
    if(armor)pendingArmor.delete(spec.id);
    if(panel.open)render();
@@ -377,6 +414,7 @@ export function armoryUI({snapshot,clock,position,submit,available,clear,notice,
    return result;
   }finally{
    if(!queued)pending=false;
+   if(supply&&pendingSupply.delete(spec.id)&&panel.open)render();
    if(armor&&pendingArmor.delete(spec.id)&&panel.open)render();
   }
  }
@@ -567,7 +605,7 @@ export function armoryUI({snapshot,clock,position,submit,available,clear,notice,
  function trajectory(){
   const pos=position(),raw=targetPoint(),target=tossing||firstPerson()||manualPinned||dragAim||!autoTargetEnabled?raw:lockPoint(raw);
   let dx=target[0]-pos.x,dy=target[1]-pos.y;
-  const limit=tossing||isThrowableHeld(inventory())?throwPreview(pos,{x:target[0],y:target[1]},snapshot()?.me.fitness??50).maxRange:(models[combatHeld()?.model]?.range||catalogItem(combatHeld()?.model)?.range||200);
+  const limit=tossing||throwing()?throwPreview(pos,{x:target[0],y:target[1]},snapshot()?.me.fitness??50).maxRange:(models[combatHeld()?.model]?.range||catalogItem(combatHeld()?.model)?.range||200);
   const ratio=Math.min(1,limit/Math.max(1,Math.hypot(dx,dy)));
   dx*=ratio;dy*=ratio;
   const steps=Math.ceil(Math.hypot(dx,dy)/3);
@@ -601,7 +639,6 @@ export function armoryUI({snapshot,clock,position,submit,available,clear,notice,
    room:pos.room,x:pos.x,y:pos.y,dx,dy,at:clock(),item,source:snapshot()?.me?.alias||'local',born:performance.now()
   });
   if(localShots.length>12)localShots.shift();
-  if(item.rounds>0)item.rounds--;
   const canvas=document.getElementById('game');
   if(canvas)canvas.dataset.muzzleFlash='true';
  }
@@ -609,6 +646,7 @@ export function armoryUI({snapshot,clock,position,submit,available,clear,notice,
   if(!canUse())return;
   if(performance.now()<nextLocalShot)return;
   const item=combatHeld(),{dx,dy}=trajectory();
+  if(item?.pending){notice('正在核对已装备物品');return}
   if(tossing){
    if(Math.hypot(dx,dy)<8){notice('这里太近了，换一个落点');return}
    const {firm,ticket}=carried();
@@ -617,13 +655,13 @@ export function armoryUI({snapshot,clock,position,submit,available,clear,notice,
    });
    return;
   }
-  if(isThrowableHeld(inventory())){
+  if(throwing()){
    nextLocalShot=performance.now()+weaponFireDelayMs(item.model);
    predictShot(item,dx,dy);
    post('throw',{model:item.model,dx,dy,seed:item.model+':'+Math.round(dx)+':'+Math.round(dy)+':'+localSeq});
    return;
   }
-  if(isMeleeHeld(inventory())){
+  if(melee()){
    nextLocalShot=performance.now()+weaponFireDelayMs(item.model);
    lastFxShot={model:item.model,dx,dy,x:position().x,y:position().y,at:performance.now(),item,melee:true};
    lastFxAt=performance.now();
@@ -631,33 +669,38 @@ export function armoryUI({snapshot,clock,position,submit,available,clear,notice,
    post('strike',{model:item.model,dx,dy});
    return;
   }
-  if(item?.rounds===0){stopAuto();notice('子弹不足');return}
+  if(item?.rounds===0){
+   stopAuto();
+   const ammo=catalogItem(item.model)?.ammo||item.ammo;
+   notice(reserveAmmo(inventory(),ammo)>0?'请先装填'+ammo:'请在军械库单独领取'+(ammo||'弹药'));
+   return;
+  }
   nextLocalShot=performance.now()+weaponFireDelayMs(item.model);
   predictShot(item,dx,dy);
-  if(item?.model)touchOptimistic({rounds:{[item.model]:Math.max(0,(item.rounds??1)-1)}});
+  if(!item.mounted&&item.model)touchOptimistic({rounds:{[item.model]:Math.max(0,(item.rounds??1)-1)}});
   onStreetShot?.({model:item.model,dx,dy,x:position().x,y:position().y,melee:false});
   beep()();
-  post('fire',{model:item.model,dx,dy,mounted:!!mounted()&&!held(),seq:optimistic?.seq});
+  post('fire',{model:item.model,dx,dy,mounted:!!item.mounted,seq:optimistic?.seq});
   update();
  }
  function reload(){
   cancelInput();
   const item=combatHeld();
-  if(!item||isThrowableHeld(inventory())||isMeleeHeld(inventory()))return;
+  if(!item||throwing()||melee())return;
   const size=magazineSize(item.model),have=item.rounds??0,ammo=catalogItem(item.model)?.ammo||item.ammo;
   const loaded=Math.min(Math.max(0,size-have),reserveAmmo(inventory(),ammo)||0);
-  if(loaded>0){
+  if(loaded>0&&!item.mounted){
    touchOptimistic({rounds:{[item.model]:have+loaded}});
    update();
   }
-  post('reload',{model:item.model,mounted:!!mounted()&&!held(),seq:optimistic?.seq});
+  post('reload',{model:item.model,mounted:!!item.mounted,seq:optimistic?.seq});
  }
  // Schedule against the actual local cooldown. setInterval could arrive
  // fractionally early, miss a shot and then wait a whole extra period.
  function startAuto(source='stick'){
   if(holdingFire||!canUse()||document.hidden||(fireGesture&&source!=='stick'))return;
   const model=combatHeld()?.model,room=position().room;
-  if(!model||!isAutoFire(model)||tossing||isThrowableHeld(inventory())||isMeleeHeld(inventory())){fire();return}
+  if(!model||!isAutoFire(model)||tossing||throwing()||melee()){fire();return}
   holdingFire=true;fireSource=source;
   const pulse=()=>{
    if(!holdingFire||fireSource!==source)return;
@@ -718,7 +761,7 @@ export function armoryUI({snapshot,clock,position,submit,available,clear,notice,
   firePad?.setPointerCapture?.(e.pointerId);
   triggerLatched=false;
   setJoystickVisual('idle');
-  if(!tossing&&isAutoFire(g.model)&&!isThrowableHeld(inventory())&&!isMeleeHeld(inventory())){
+  if(!tossing&&isAutoFire(g.model)&&!throwing()&&!melee()){
    g.delay=setTimeout(()=>{
     if(!validGesture(g)||g.dragged||g.used)return;
     g.used=true;triggerLatched=true;setJoystickVisual('trigger');
@@ -739,7 +782,7 @@ export function armoryUI({snapshot,clock,position,submit,available,clear,notice,
    dragAim=relativeAim(position(),g.start,g.delta,aimPoint,weaponReach());
    lockTarget=null;
   }else{g.delta=null;dragAim=null}
-  if(!isThrowableHeld(inventory())&&!tossing){
+  if(!throwing()&&!tossing){
    const intent=fireJoystickIntent({zone,previousZone:g.zone,auto:isAutoFire(g.model)});
    if(zone==='trigger')g.used=true;
    applyJoystickIntent(intent);
@@ -758,7 +801,7 @@ export function armoryUI({snapshot,clock,position,submit,available,clear,notice,
   const g=fireGesture;
   if(g.delay!==null)clearTimeout(g.delay);
   const release=!cancelled&&validGesture(g)&&!g.used&&(!g.dragged||
-   (g.zone!=='idle'&&(isThrowableHeld(inventory())||tossing)));
+   (g.zone!=='idle'&&(throwing()||tossing)));
   stopAuto('stick');
   triggerLatched=false;
   setJoystickVisual('idle');
@@ -769,7 +812,7 @@ export function armoryUI({snapshot,clock,position,submit,available,clear,notice,
   if(!canUse()||e.button>0||holdingFire||fireGesture)return;
   e.stopImmediatePropagation();
   pad.setPointerCapture?.(e.pointerId);
-  if(isAutoFire(combatHeld()?.model)&&!isThrowableHeld(inventory())&&!isMeleeHeld(inventory()))startAuto(e.pointerId);
+  if(isAutoFire(combatHeld()?.model)&&!throwing()&&!melee())startAuto(e.pointerId);
   else fire();
  },true);
  pad.addEventListener('pointerup',e=>{if(fireSource===e.pointerId){e.stopImmediatePropagation();stopAuto(e.pointerId)}},true);
@@ -824,9 +867,9 @@ export function armoryUI({snapshot,clock,position,submit,available,clear,notice,
   }
   const a=inventory(), now=clock(), c=a?.case, pos=position();
   open.hidden=true;
-  if(!carried()||held())tossing=false;
+  if(!carried()||combatHeld())tossing=false;
   if(fireGesture&&!validGesture(fireGesture))cancelInput();
-  throwMode.hidden=!available()||!carried()||!!held();
+  throwMode.hidden=!available()||!carried()||!!combatHeld();
   throwMode.setAttribute('aria-pressed',String(tossing));
   const canvas=document.getElementById('game');
   const state=String(!!aiming());
@@ -841,11 +884,9 @@ export function armoryUI({snapshot,clock,position,submit,available,clear,notice,
    delete pad.dataset.sidearm;delete pad.dataset.throw;
    pad.hidden=true;pad.firstElementChild.textContent='使用';pad.setAttribute('aria-label','使用手持物品')
   }
-  const mountedCannon=!!mounted()&&!held();
-  const fireState=mountedCannon
-   ?{visible:true,label:'射击',rounds:mounted().rounds??5,reserve:0,ammo:mounted().ammo||catalogItem(mounted().model)?.ammo,reload:true}
-   :fireButtonState(inventory());
-  const combatHud=!!available()&&(combatJoystickVisible(inventory())||mountedCannon);
+  const cannon=mounted();
+  const fireState=cannon||fireButtonState(inventory());
+  const combatHud=!!available()&&(drivingCannon()?!!cannon:combatJoystickVisible(inventory()));
   const world=document.querySelector?.('.world');
   world?.classList?.toggle('combat-armed',combatHud);
   document.body?.classList?.toggle('combat-armed',combatHud);
@@ -863,7 +904,10 @@ export function armoryUI({snapshot,clock,position,submit,available,clear,notice,
    const caption=firePad.querySelector('span');
    if(caption)caption.textContent=fireState.label||'射击';
   }
-  if(reloadPad)reloadPad.hidden=!available()||!fireState.reload;
+  if(reloadPad){
+   reloadPad.hidden=!combatHud||!fireState.reload;
+   if(!reloadPad.hidden)reloadPad.setAttribute('aria-label','装填'+(fireState.ammo||'弹药')+'，备弹 '+fireState.reserve);
+  }
   if(autoTargetPad){
    autoTargetPad.hidden=!available()||!fireState.visible;
    autoTargetPad.setAttribute('aria-pressed',String(autoTargetEnabled));

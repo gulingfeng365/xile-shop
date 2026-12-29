@@ -5,7 +5,7 @@ import {resolveWorld63Damage,world63FistShieldDamage} from './world63-damage-rul
 import {catalogItem,weaponClassOf,armorTiers,defense,support,ammoTypeOf,reserveAmmo,addAmmoReserve,spendAmmoReserve,AMMO_BULLET} from '../../site/city2d-gear-catalog.js';
 import {seconds} from '../../site/city2d-armory.js';
 import {magazineSize,resolveThrowLanding} from '../../site/city2d-combat-controls.js';
-import {grantCombatVehicle,sanitizeHandheldVehicles} from '../../site/city2d-combat-vehicles.js';
+import {grantCombatVehicle,mountedCannonState,sanitizeHandheldVehicles} from '../../site/city2d-combat-vehicles.js';
 import {combatRecoverWorldMs,npcCombatRecoverMs,npcTakesActualCombatDamage,world63NpcCombatPolicy} from './world63-life-policy.mjs';
 
 const locations=new Set(['head','torso','chest','body','thigh','leg','legs','arm','arms','hand']);
@@ -361,21 +361,18 @@ export function grantCatalogLoadout(armory,itemId){
  armory.items??={};
  armory.ammoByType??={};
  if(item.kind==='ammo'){
-  addAmmoReserve(armory,item.ammo,item.pack||90);
-  armory.gear??={owned:{},worn:{}};
-  armory.gear.owned[item.id]=(armory.gear.owned[item.id]||0)+1;
+  if(!Number.isSafeInteger(reserveAmmo(armory,item.ammo)+item.pack))return {ok:false,reason:'capacity'};
+  // The typed round count is the stock. A permanent "owned pack" marker
+  // would survive consumption and make an empty inventory look full.
+  addAmmoReserve(armory,item.ammo,item.pack);
   return {ok:true,item};
  }
- if(item.kind==='vehicle'){
-  const granted=grantCombatVehicle(armory,item);
-  if(item.cannon&&item.ammo){
-   addAmmoReserve(armory,item.ammo,Math.max(0,90-reserveAmmo(armory,item.ammo)));
-  }
-  return granted;
- }
+ if(item.kind==='vehicle')return grantCombatVehicle(armory,item);
  if(item.kind==='firearm'||item.kind==='throwable'||item.kind==='melee'){
-  armory.items[item.id]={model:item.id,finish:0,trim:false,ammo:item.ammo,rounds:item.kind==='firearm'?magazineSize(item.id):1};
-  if(item.kind==='firearm'&&item.ammo){
+  const separate=item.kind==='firearm'&&item.explosive===true;
+  if(!separate||!armory.items[item.id])
+   armory.items[item.id]={model:item.id,finish:0,trim:false,ammo:item.ammo,rounds:item.kind==='firearm'?separate?0:magazineSize(item.id):1};
+  if(item.kind==='firearm'&&item.ammo&&!separate){
    addAmmoReserve(armory,item.ammo,Math.max(0,90-reserveAmmo(armory,item.ammo)));
   }
  }
@@ -393,10 +390,15 @@ export function oldSaveCompatible(actor){
 }
 
 export function reloadWorld63Magazine(armory,model){
- const item=armory?.items?.[model]||armory?.gear?.vehicles?.[model];
+ const spec=catalogItem(model);
+ const item=spec?.kind==='vehicle'?mountedCannonState(armory,model)?.record:armory?.items?.[model];
  if(!item)return {ok:false,reason:'no-item'};
+ if(spec&&spec.kind!=='firearm'&&!spec.cannon||spec?.cannon&&!(item.durability>0))
+  return {ok:false,reason:'unavailable'};
  const ammoType=ammoTypeOf(model)||item.ammo||AMMO_BULLET;
  const size=magazineSize(model);
+ if(spec?.explosive&&(!Number.isSafeInteger(item.rounds)||item.rounds<0||item.rounds>size||
+    item.model!==model||item.ammo!==ammoType))return {ok:false,reason:'wrong-ammo'};
  const need=Math.max(0,size-(item.rounds??0));
  const reserve=reserveAmmo(armory,ammoType);
  if(need<=0)return {ok:true,loaded:0,item,ammo:reserve,ammoType};

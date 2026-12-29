@@ -155,6 +155,8 @@ test('firing consumes matching caliber ammo, and VFX pools keep casings capped w
  blasts.spawn({x:10,y:10,radius:40});
  assert.equal(explosionKeepsBuildingsIntact(buildings,structuredClone(buildings)),true);
  command(s,'owner','issue',{model:'rpg7'});
+ command(s,'owner','issue',{model:'ammo-rpg'});
+ command(s,'owner','reload',{model:'rpg7'});
  const city=JSON.stringify(s.firms.map(f=>({name:f.name,open:f.open})));
  advance(s,s.now+seconds*2);
  command(s,'owner','fire',{dx:30,dy:10,model:'rpg7'});
@@ -305,7 +307,10 @@ test('Polish tanks lead 装甲车辆 with distinct cannon ammo and non-building 
  assert.equal(s.people.owner.armory.gear.vehicles['pt91-twardy'].ammo,AMMO_125MM);
  assert.equal(isCombatHeld(s.people.owner.armory),false);
  advance(s,s.now+seconds*2);
- command(s,'owner','fire',{dx:40,dy:0,model:'pt91-twardy',mounted:true});
+ const driver={...place,room:'street',vehicle:1,driverStyle:'v-pt91twardy'};
+ command(s,'owner','issue',{model:'ammo-125mm'});
+ command(s,'owner','reload',{model:'pt91-twardy',mounted:true},driver);
+ command(s,'owner','fire',{dx:40,dy:0,model:'pt91-twardy',mounted:true},driver);
  assert.equal(JSON.stringify(s.firms.map(f=>({name:f.name,open:f.open}))),city);
  assert.equal(s.combatBlasts.at(-1).buildingsIntact,true);
  assert.equal(s.combatBlasts.at(-1).model,'pt91-twardy');

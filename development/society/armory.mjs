@@ -79,6 +79,13 @@ export function armoryAction(s,p,command,spot,check,peers,personFor,actor,clock=
  }
  const a=p.armory??=freshArmory();
  sanitizeHandheldVehicles(a);
+ if(command.mounted===true&&(op==='fire'||op==='reload')){
+  const cannon=mountedCannonState(a,model);
+  check(cannon,'请先领取对应主炮车辆');
+  check(spot?.room==='street'&&spot.vehicle===1&&spot.driverStyle===cannon.spec.garageStyle&&
+    !p.tram&&!p.flight&&!p.railJourney,'请先驾驶对应车辆，等位置同步后再操作主炮');
+  check(cannon.record.durability>0,'载具已损坏，请先维修');
+ }
  if(spot)a.lastSpot={room:spot.room,x:spot.x,y:spot.y,alias:spot.alias,at:s.now};
  if(a.case&&!inCustody(a.case)){
   a.case.lastSeen=s.now;
@@ -163,7 +170,7 @@ export function armoryAction(s,p,command,spot,check,peers,personFor,actor,clock=
    return [0,'已领取'+granted.item.name];
   }
   if(granted.item.kind==='ammo'){
-   return [0,'已领取'+granted.item.name+' ×'+(granted.item.pack||90)];
+   return [0,'已领取'+granted.item.name+' ×'+granted.item.pack];
   }
   if(granted.item.kind==='immunity'||granted.item.id===WANTED_IMMUNITY_ID){
    a.gear??={owned:{},worn:{}};
@@ -179,7 +186,7 @@ export function armoryAction(s,p,command,spot,check,peers,personFor,actor,clock=
   if(granted.item.kind==='vehicle'){
    a.selected=a.selected===model?null:a.selected;
    if(a.items?.[model])delete a.items[model];
-   return [0,'已领取'+granted.item.name+'，车辆已停在指定停靠点，请步行前往取车'+(granted.item.cannon?'并使用主炮':'')];
+   return [0,(granted.existing?'已拥有':'已领取')+granted.item.name+'，请前往停靠点取车'+(granted.item.cannon?'。请在弹药栏单独领取'+granted.item.ammo+'，驾驶时装填':'')];
   }
   if(['optic','recon','stealth','mobility','support','legacy-mobility'].includes(granted.item.kind)){
    a.gear??={owned:{},worn:{}};
@@ -191,7 +198,8 @@ export function armoryAction(s,p,command,spot,check,peers,personFor,actor,clock=
   return [0,'已装备'+granted.item.name+(granted.item.ammo?' · '+granted.item.ammo:'')];
  }
  if(op==='reload'){
-  const reloadModel=command.mounted&&catalogItem(model)?.cannon?model:a.selected;
+  const reloadModel=command.mounted===true?model:a.selected;
+  if(command.mounted!==true)check(!catalogItem(model)?.cannon&&!catalogItem(reloadModel)?.cannon,'请先驾驶对应车辆');
   const loaded=reloadWorld63Magazine(a,reloadModel);
   check(loaded.ok,loaded.reason==='no-ammo'?(loaded.ammoType||'弹药')+'不足':'无法装填');
   return [0,'已装填'+(loaded.ammoType||'弹药')+' '+loaded.item.rounds+' · 剩余 '+(loaded.ammoType||'弹药')+' '+loaded.ammo];
@@ -332,6 +340,10 @@ export function armoryAction(s,p,command,spot,check,peers,personFor,actor,clock=
  check(Number.isFinite(reach)&&reach<=Math.max(280,fireSpec.range||0)+0.001,'目标不在游戏互动范围');
  const ratio=Math.min(1,fireSpec.range/Math.max(1,reach));
  const held=mounted?cannon.record:a.items[model];
+ if(catalogItem(model)?.explosive){
+  check(held?.ammo===catalogItem(model).ammo&&Number.isSafeInteger(held.rounds)&&held.rounds>0,
+   '尚未装填，请单独领取'+catalogItem(model).ammo+'并装填');
+ }
  if(held&&held.rounds!=null){
   if(held.rounds<=0){
    const loaded=reloadWorld63Magazine(a,model);

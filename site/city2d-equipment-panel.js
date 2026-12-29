@@ -62,7 +62,7 @@ export function equippedSlots(armory,actor){
 
 function ownsItem(armory,actor,spec){
  if(!spec)return false;
- if(spec.kind==='ammo')return Number(armory?.ammoByType?.[spec.ammo]||0)>0||ownedCount(armory,spec.id)>0;
+ if(spec.kind==='ammo')return Number(armory?.ammoByType?.[spec.ammo]||0)>0;
  if(armory?.items?.[spec.id])return true;
  if(ownedCount(armory,spec.id)>0)return true;
  if(armorPanelState(actor,spec).worn)return true;
@@ -88,7 +88,7 @@ export function ownedEquipmentCards(armory,actor){
     :(spec.ammo||spec.category||''),
    status:seized?'已扣押':worn?'已装备':vehicle?'已拥有 · 载具':'已拥有',
    ...(state.durability?{durability:state.durability}:{}),
-   action:seized?'已扣押':vehicle?'去停靠点取车':worn?(spec.kind==='ammo'?'领取':'卸下'):(spec.kind==='consumable'?'使用':'装备'),
+   action:seized?'已扣押':vehicle?'去停靠点取车':spec.kind==='ammo'?'领取 ×'+spec.pack:worn?'卸下':spec.kind==='consumable'?'使用':'装备',
    vehicle,
    seized,
    tab:spec.kind==='ammo'?'ammo':vehicle?'vehicle':spec.kind==='armor'||spec.kind==='immunity'||spec.id==='riotshield'?'armor':'weapon'
