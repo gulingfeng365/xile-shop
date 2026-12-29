@@ -5,12 +5,14 @@ import {railCall,railVehicle} from './city2d-rebuild-link-rail.js';
 import {tramCall,tramVehicle,renderTramVehicle} from './city2d-rebuild-link-tram.js';
 import {busCall,busVehicle} from './city2d-rebuild-link-bus.js';
 import {priorPose} from './city2d-rebuild-link-legacy.js';
+import {ferryCall,ferryVehicle} from './city2d-rebuild-link-ferry.js';
 
 export function linkCall(leg,t,admitted=null){
   switch(leg?.mode){
     case 'rail':case 'hsr':return railCall(leg,t,admitted);
     case 'tram':return tramCall(leg,t);
     case 'bus':return busCall(leg,t);
+    case 'ferry':return ferryCall(leg,t,admitted);
     default:return null;
   }
 }
@@ -19,6 +21,7 @@ export function linkVehicle(leg,run,t,original){
     case 'rail':case 'hsr':return railVehicle(leg,run,t);
     case 'tram':return original===undefined?renderTramVehicle(leg,run,t):tramVehicle(original,leg,run,t);
     case 'bus':return busVehicle(leg,run,t);
+    case 'ferry':return ferryVehicle(leg,run,t);
     default:return null;
   }
 }
@@ -74,7 +77,7 @@ export function linkPose(leg,visit,nowMs,original){
   if(!run||paid&&run.runId!==visit.runId)return null;
   base.run=run;
   if(nowMs<ready)return {...base,...linkWalker(enter,nowMs-entered),stage:'enter',
-    status:leg.mode==='tram'?'沿天桥与人行横道进站':leg.mode==='bus'?'步行到候车位':'检票口至站台',stageEndsMs:ready};
+    status:leg.mode==='tram'?'沿天桥与人行横道进站':leg.mode==='bus'?'步行到候车位':leg.mode==='ferry'?'沿原码头栈桥进站':'检票口至站台',stageEndsMs:ready};
   const v=linkVehicle(leg,run,nowMs,original);
   if(!paid){
     if(nowMs>=run.dockMs&&!v)return null;

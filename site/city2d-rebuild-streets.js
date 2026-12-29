@@ -127,7 +127,8 @@ function arc(a,b,center) {
 // neighbourhood. external accepts only a verified, physically connected
 // outside road. It must not return true for an unloaded neighbouring shard.
 export function createStreetNetwork({at,around,external=()=>false,rules=()=>[],
-  groundClear=()=>true,turnAllowed=()=>true,cornerPoint,walkEdge,footways,cacheSize=4096,
+  groundClear=()=>true,turnAllowed=()=>true,cornerPoint,walkEdge,footways,
+  driveLanePoint=(p)=>p,driveLaneLine=(a,b)=>[a,b],drivePavement=()=>true,cacheSize=4096,
   neighbourCacheSize=0}={}) {
   if(typeof at!=='function'||typeof around!=='function'||!Number.isSafeInteger(cacheSize)||cacheSize<1)
     throw Error('missing street geometry');
@@ -307,22 +308,28 @@ export function createStreetNetwork({at,around,external=()=>false,rules=()=>[],
     if(!inside(i,j)||!inside(u,v)||(i===u&&j===v))return null;
     function laneNode(x,y,dir) {
       const [dx,dy]=directions[dir];
-      return {i:x,j:y,dir,key:blockKey(x,y)*4+dir,
-        p:[streetX(x)-dx*lane-dy*lane/2,streetY(y)-dy*lane+dx*lane/2]};
+      const raw=[streetX(x)-dx*lane-dy*lane/2,streetY(y)-dy*lane+dx*lane/2];
+      return {i:x,j:y,dir,key:blockKey(x,y)*4+dir,raw,p:driveLanePoint(raw,dir)};
     }
     function enter(x,y,dir,previous){
       const e=allowed(x,y,dir);
       if(!e)return null;
       const [dx,dy]=directions[dir],end=laneNode(x+dx,y+dy,dir);
-      const start=[streetX(x)+dx*lane-dy*lane/2,streetY(y)+dy*lane+dx*lane/2];
-      const path=[];
+      const raw=[streetX(x)+dx*lane-dy*lane/2,streetY(y)+dy*lane+dx*lane/2];
+      const start=driveLanePoint(raw,dir),path=[];
+      const segment=(a,b,first,last)=>{
+        const points=driveLaneLine(a,b,dir);
+        if(!Array.isArray(points)||points.length<2||!hit(points[0],first)||!hit(points.at(-1),last))return false;
+        for(const p of points)push(path,p);
+        return true;
+      };
       if(previous){
         const p=previous.p;
-        if(previous.dir===dir)path.push(p,start);
+        if(previous.dir===dir){if(!segment(previous.raw,raw,p,start))return null}
         else path.push(...arc(p,start,previous.dir%2?[start[0],p[1]]:[p[0],start[1]]));
       }else path.push(start);
-      path.push(end.p);
-      if(!path.every((q,n)=>!n||clear(path[n-1],q,metre)))return null;
+      if(!segment(raw,end.raw,start,end.p))return null;
+      if(!path.every((q,n)=>!n||clear(path[n-1],q,metre)&&drivePavement(path[n-1],q)))return null;
       return {node:end,path,id:e.id};
     }
     const starts=directions.map((_,k)=>enter(i,j,k)).filter(Boolean);
