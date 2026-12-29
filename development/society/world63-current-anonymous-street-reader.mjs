@@ -1,7 +1,7 @@
 // Latest sealed anonymous activity -> bounded local visual plan. Not an actor
 // authority. No SQL writes, no lane-head mutation, no formal identity creation.
 import {populationIndexInfo} from './world63-pop-generated-index.mjs';
-import {inspectSealedTravelWindow} from './world63-current-anonymous-phase-window.mjs';
+import {inspectSealedTravelWindow,inspectSealedShopWindow} from './world63-current-anonymous-phase-window.mjs';
 export const anonymousCurrentStreetAuthority=Symbol('authenticated anonymous current street projection');
 export const ANON_STREET_PIN=Object.freeze({manifestHash:'14a52b8fcea05c90ed7c5f77304d81d873c48381b4f79e1aab7601a84435dcfd',sourceRoot:'a3bdaddd5a666f73c5cdba4efb56d01e1c54ac7963c0fdddf28e76d4882221e5',sourceKernel:'163849c9ec42f9432bee7b2a3bc369534042f2f59d55a0e83743c4453eb02f2e',plannerHash:'4b8ec7471a44e92c4c6f91190741bf0742082e4bddd9fa7b0aee98f045aae831',epochId:'national-initial-world.formal.v2',epochAt:1802479753842,openingWorldMs:1805043030409,openingPrefix:'current-opening/v6590/4b8ec7471a44e92c4c6f91190741bf0742082e4bddd9fa7b0aee98f045aae831/'});
 export const ANON_STREET_CAPS=Object.freeze({visibleTiles:6,lanes:3,perTile:2,plans:8,probesPerTile:256,routeAttempts:8,pathPoints:64,liveLagMs:300000,radius:1500});
@@ -111,7 +111,7 @@ function rangeFor(origin,place){
 }
 const gcd=(a,b)=>{while(b){const t=a%b;a=b;b=t}return a};
 function probes(range,key){const n=range.hi-range.lo,seed=hash(key),start=seed%n;let step=1+(hash(key+'/stride')%Math.max(1,n));while(gcd(step,n)!==1)step=step%n+1;return Array.from({length:Math.min(n,C.probesPerTile)},(_,i)=>range.base+range.stride*(range.lo+(start+i*step)%n))}
-export function createCurrentAnonymousStreetReader({archive,input,enabled=()=>false}={}){
+export function createCurrentAnonymousStreetReader({archive,input,enabled=()=>false,includeRetailWindows=false}={}){
  return Object.freeze({async read({scope,mode,observer,geometry,deadline=Date.now()+6000}={},authority){
   if(authority!==anonymousCurrentStreetAuthority||!N(deadline,Date.now()+1)||enabled()!==true||!validScope(scope)||!['live-v1','historical-v1'].includes(mode)||!xy(observer?.position)||observer.room!=='street'||observer.city!==index.get(scope.district).city||!archive?.get||!input?.get||typeof geometry?.origins!=='function'||typeof geometry?.route!=='function'||typeof geometry?.sampleLegal!=='function')return nope(mode,scope,'not-authorized');
   try{
@@ -120,21 +120,23 @@ export function createCurrentAnonymousStreetReader({archive,input,enabled=()=>fa
    const seal=await readSeals(archive,st,scope,h);if(Date.now()>=deadline)return nope(mode,scope,'projection-deadline');
    const statics=await readStatics(archive,input,st),row=statics.get(scope.district),places=await readSourcePlaces(input,st,row),byPlace=new Map(places.map(p=>[p.id,p]));
    if(Date.now()>=deadline)return nope(mode,scope,'projection-deadline');const origins=geometry.origins(places);assert(Array.isArray(origins)&&origins.length<=C.visibleTiles,'origin budget');
-   const usedLanes=new Map(),selected=new Set(),plans=[],ordinals=new Map();let checked=0,phaseMatches=0,windowMatches=0,routeAttempts=0,workOmitted=0;
+   const usedLanes=new Map(),selected=new Set(),plans=[],retailStays=[],ordinals=new Map();let checked=0,phaseMatches=0,windowMatches=0,routeAttempts=0,workOmitted=0;
    const sampleAt=mode==='historical-v1'?seal.h.target:scope.worldMs;
    for(const o of origins){
-    if(plans.length>=C.plans||routeAttempts>=C.routeAttempts||Date.now()>=deadline)break;
+    if(plans.length+retailStays.length>=C.plans||routeAttempts>=C.routeAttempts||Date.now()>=deadline)break;
     const place=byPlace.get(o.placeId),range=place&&rangeFor(o,place);if(!range)continue;
     let tileN=0;
     for(const offset of probes(range,row.district+'/'+place.id+'/'+o.index+'/'+o.count+(o.partition==='public-only-v1'?'':'/'+o.partition+'/'+o.slot+'/'+o.slots))){
-     if(tileN>=C.perTile||plans.length>=C.plans||routeAttempts>=C.routeAttempts||Date.now()>=deadline)break;
+     if(tileN>=C.perTile||plans.length+retailStays.length>=C.plans||routeAttempts>=C.routeAttempts||Date.now()>=deadline)break;
      const li=Math.floor(offset/65536);let pair=usedLanes.get(li);
      if(!pair){if(usedLanes.size>=C.lanes)continue;const lane=seal.d.lanes[li];if(!lane)continue;
       pair={lane,frame:await readFrame(archive,st,row,seal,lane),desc:null};usedLanes.set(li,pair)}
-     checked++;const i=offset-pair.lane[0],phase=pair.frame.phase[i];if(phase!==1&&phase!==3)continue;phaseMatches++;
+     checked++;const i=offset-pair.lane[0],phase=pair.frame.phase[i];if(phase!==1&&phase!==3&&!(includeRetailWindows===true&&mode==='live-v1'&&phase===10))continue;phaseMatches++;
      if(Date.now()>=deadline)break;if(!pair.desc)pair.desc=await readDescriptor(archive,st,row,pair.lane);if(Date.now()>=deadline)break;
      const desc=pair.desc.value(i),ordinal=row.ordinalFirst+offset;if(!desc||selected.has(ordinal))continue;
-     const win=inspectSealedTravelWindow({ordinal,...desc,phase,target:seal.h.target,epoch:P.epochAt,openingWorldMs:P.openingWorldMs});
+     const phaseInput={ordinal,...desc,phase,target:seal.h.target,epoch:P.epochAt,openingWorldMs:P.openingWorldMs};
+     const stay=phase===10?inspectSealedShopWindow(phaseInput):null;
+     const win=stay?{intent:'shopping',startWorldMs:stay.enteredWorldMs,endWorldMs:stay.leftWorldMs}:inspectSealedTravelWindow(phaseInput);
      if(!win||sampleAt<win.startWorldMs||sampleAt>=win.endWorldMs)continue;windowMatches++;
      // The original phase descriptor does not identify an exact workplace.
      // Until a distinct model workplace/place owner joins it, do not paint a
@@ -143,21 +145,28 @@ export function createCurrentAnonymousStreetReader({archive,input,enabled=()=>fa
      if(win.intent==='work'){workOmitted++;continue}
      const r=geometry.route(o,place,ordinal,win,()=>{if(routeAttempts>=C.routeAttempts||Date.now()>=deadline)return false;routeAttempts++;return true});
      if(!r||!Array.isArray(r.pathPoints)||r.pathPoints.length<2||r.pathPoints.length>C.pathPoints||!r.pathPoints.every(xy)||!S(r.destinationVenue)||!S(r.destinationName)||r.routeProof!=='verified-public-walk-no-car-lane-v1')continue;
-     const sample=samplePoints(r.pathPoints,win,sampleAt);if(!sample||!geometry.sampleLegal(sample))continue;
+     const sample=stay?r.pathPoints.at(-1):samplePoints(r.pathPoints,win,sampleAt);if(!sample||!geometry.sampleLegal(sample))continue;
+     // Optional consumer-only interval. Uses the same already verified lane descriptor;
+     // zero extra bucket reads, absent by default and never a formal visit.
+     const shop=stay??(includeRetailWindows===true&&win.intent==='shopping'?inspectSealedShopWindow(phaseInput):null);
      const id='anon-model-'+await sha(enc.encode(P.manifestHash+':'+P.epochId+':'+P.epochAt+':'+ordinal));
      selected.add(ordinal);ordinals.set(id,ordinal);tileN++;
-     plans.push({source:'anonymous-current-sealed-street-plan-v1',modelId:id,mode,district:scope.district,city:row.city,epochId:scope.epochId,epochAt:scope.epochAt,topologyRevision:scope.topologyRevision,sealSequence:seal.h.sequence,sealAsOfWorldMs:seal.h.target,sourcePlace:place.id,direction:win.direction,intent:win.intent,startWorldMs:win.startWorldMs,endWorldMs:win.endWorldMs,pathPoints:r.pathPoints,destination:{venue:r.destinationVenue,name:r.destinationName,confirmedVisit:false},origin:{type:'住宅片区公共步行点',confirmedHome:false},cosmetic:r.cosmetic,routeProof:r.routeProof,samplingPartition:o.partition,formalPresence:false,formalResidence:false,formalAssignment:false,formalPurchase:false,interactable:false,solid:false});
+     if(stay){
+      retailStays.push({source:'anonymous-sealed-retail-stay-v1',modelId:id,city:row.city,district:scope.district,venue:r.destinationVenue,
+       sidewalk:r.pathPoints.at(-2),door:r.pathPoints.at(-1),retailWindow:stay,modelOnly:true,formalPresence:false,formalPurchase:false,confirmedVisit:false});continue;
+     }
+     plans.push({source:'anonymous-current-sealed-street-plan-v1',modelId:id,mode,district:scope.district,city:row.city,epochId:scope.epochId,epochAt:scope.epochAt,topologyRevision:scope.topologyRevision,sealSequence:seal.h.sequence,sealAsOfWorldMs:seal.h.target,sourcePlace:place.id,direction:win.direction,intent:win.intent,startWorldMs:win.startWorldMs,endWorldMs:win.endWorldMs,pathPoints:r.pathPoints,destination:{venue:r.destinationVenue,name:r.destinationName,confirmedVisit:false},origin:{type:'住宅片区公共步行点',confirmedHome:false},...(shop?{retailWindow:shop}:{}),cosmetic:r.cosmetic,routeProof:r.routeProof,samplingPartition:o.partition,formalPresence:false,formalResidence:false,formalAssignment:false,formalPurchase:false,interactable:false,solid:false});
     }
    }
    if(Date.now()>=deadline)return nope(mode,scope,'projection-deadline');const last=await object(archive,prefix+'seals/national-head.json',16384);
    if(enabled()!==true||!eq(last,seal.h,headFields))return nope(mode,scope,'sealed-model-changed');
-   const result={...normal(mode,scope),available:true,reason:plans.length?'verified-model-plans':'no-verified-local-travel-path',sealAsOfWorldMs:seal.h.target,sealSequence:seal.h.sequence,samplingPolicy:geometry.samplingPolicy??'unknown',lagWorldMs:lag,modelPopulation:25000000,districtPopulation:row.population,checked,phaseMatches,windowMatches,workOmitted,routeAttempts,lanesRead:usedLanes.size,plans,scope:{epochId:scope.epochId,epochAt:scope.epochAt,worldVersion:scope.worldVersion,worldMs:scope.worldMs,topologyRevision:scope.topologyRevision}};candidateOrdinals.set(result,ordinals);return result;
+   const result={...normal(mode,scope),available:true,reason:plans.length?'verified-model-plans':'no-verified-local-travel-path',sealAsOfWorldMs:seal.h.target,sealSequence:seal.h.sequence,samplingPolicy:geometry.samplingPolicy??'unknown',lagWorldMs:lag,modelPopulation:25000000,districtPopulation:row.population,...(includeRetailWindows===true?{retailStays}:{}),checked,phaseMatches,windowMatches,workOmitted,routeAttempts,lanesRead:usedLanes.size,plans,scope:{epochId:scope.epochId,epochAt:scope.epochAt,worldVersion:scope.worldVersion,worldMs:scope.worldMs,topologyRevision:scope.topologyRevision}};candidateOrdinals.set(result,ordinals);return result;
   }catch{return nope(mode,scope,'sealed-model-projection-unavailable')}
  }});
 }
 
 // Server-private exact ordinal recheck. No ordinal or real CID crosses the DTO.
 export function readAnonymousStreetOrdinalCandidates(scene,authority){if(authority!==anonymousCurrentStreetAuthority)return null;const x=candidateOrdinals.get(scene);return x?[...x.values()]:scene?.available===false?[]:null}
-export function filterMaterializedAnonymousStreet(scene,materialized,authority){if(authority!==anonymousCurrentStreetAuthority||!Array.isArray(materialized)||!materialized.every(x=>N(x,1)))return null;const x=candidateOrdinals.get(scene);if(!x)return scene?.available===false?scene:null;const seen=new Set(materialized);const plans=scene.plans.filter(p=>!seen.has(x.get(p.modelId)));return {...scene,plans,reason:plans.length?'verified-model-plans':'no-verified-local-travel-path',materializedOmitted:scene.plans.length-plans.length}}
+export function filterMaterializedAnonymousStreet(scene,materialized,authority){if(authority!==anonymousCurrentStreetAuthority||!Array.isArray(materialized)||!materialized.every(x=>N(x,1)))return null;const x=candidateOrdinals.get(scene);if(!x)return scene?.available===false?scene:null;const seen=new Set(materialized);const plans=scene.plans.filter(p=>!seen.has(x.get(p.modelId)));const retailStays=scene.retailStays?.filter(p=>!seen.has(x.get(p.modelId)));return {...scene,plans,...(retailStays?{retailStays}:{}),reason:plans.length?'verified-model-plans':'no-verified-local-travel-path',materializedOmitted:scene.plans.length-plans.length+(scene.retailStays?.length??0)-(retailStays?.length??0)}}
 
 export function inspectAnonymousStreetSamplingOffsets(origin,place,authority){if(authority!==anonymousCurrentStreetAuthority)return null;const r=rangeFor(origin,place);return r?probes(r,place.id+'/'+origin.index+'/'+origin.count+'/'+origin.partition+'/'+origin.slot+'/'+origin.slots):[]}
