@@ -1,0 +1,175 @@
+{
+  "kind": "current-phase-first-hour-approved-plan-no-execution",
+  "worker": "xile-national-current-phase-wide-v1",
+  "queue": {
+    "name": "xile-national-current-phase-wide-v1-1h",
+    "id": "0e43178f05f14084bc422f655596a0a1",
+    "retentionSeconds": 7200
+  },
+  "releaseManifestSha": "33e141b735b1b5c1be410ea363b287b136a6b16c3978610d7cf4e2f88b4506b3",
+  "disabledMetadata": {
+    "main_module": "current-phase-worker-entry.mjs",
+    "compatibility_date": "2025-04-01",
+    "usage_model": "standard",
+    "bindings": [
+      {
+        "type": "r2_bucket",
+        "name": "WORLD63_NATIONAL_LIFE_INPUTS",
+        "bucket_name": "xile-national-life-v17-input-a3bdaddd"
+      },
+      {
+        "type": "r2_bucket",
+        "name": "XILE_CURRENT_LIFE_R2",
+        "bucket_name": "xile-current-life-v1-393539cd"
+      },
+      {
+        "type": "service",
+        "name": "WORLD_CLOCK",
+        "service": "xile-local-transit-scope"
+      },
+      {
+        "type": "queue",
+        "name": "WORLD63_CURRENT_PHASE_TASKS",
+        "queue_name": "xile-national-current-phase-wide-v1-1h"
+      },
+      {
+        "type": "plain_text",
+        "name": "WORLD63_CURRENT_PHASE_MODE",
+        "text": "disabled"
+      },
+      {
+        "type": "plain_text",
+        "name": "WORLD63_CURRENT_PHASE_MANIFEST_HASH",
+        "text": "14a52b8fcea05c90ed7c5f77304d81d873c48381b4f79e1aab7601a84435dcfd"
+      },
+      {
+        "type": "plain_text",
+        "name": "WORLD63_CURRENT_PHASE_CLOSURE_HASH",
+        "text": "0e23f5cd78e64744f28455a34177fe66b1cef8e58516b9cd97fad6e4dc9f7aeb"
+      },
+      {
+        "type": "plain_text",
+        "name": "WORLD63_CURRENT_PHASE_SOURCE_ROOT",
+        "text": "a3bdaddd5a666f73c5cdba4efb56d01e1c54ac7963c0fdddf28e76d4882221e5"
+      },
+      {
+        "type": "plain_text",
+        "name": "WORLD63_CURRENT_PHASE_EXPIRES_REAL_MS",
+        "text": "1798549306000"
+      },
+      {
+        "type": "plain_text",
+        "name": "WORLD63_CURRENT_PHASE_THROUGH_WORLD_MS",
+        "text": "1805046630409"
+      },
+      {
+        "type": "plain_text",
+        "name": "WORLD63_CURRENT_PHASE_QUEUE_MODE",
+        "text": "dedicated-v1"
+      },
+      {
+        "type": "plain_text",
+        "name": "WORLD63_CURRENT_PHASE_QUEUE_NAME",
+        "text": "xile-national-current-phase-wide-v1-1h"
+      }
+    ]
+  },
+  "activeMetadata": {
+    "main_module": "current-phase-worker-entry.mjs",
+    "compatibility_date": "2025-04-01",
+    "usage_model": "standard",
+    "bindings": [
+      {
+        "type": "r2_bucket",
+        "name": "WORLD63_NATIONAL_LIFE_INPUTS",
+        "bucket_name": "xile-national-life-v17-input-a3bdaddd"
+      },
+      {
+        "type": "r2_bucket",
+        "name": "XILE_CURRENT_LIFE_R2",
+        "bucket_name": "xile-current-life-v1-393539cd"
+      },
+      {
+        "type": "service",
+        "name": "WORLD_CLOCK",
+        "service": "xile-local-transit-scope"
+      },
+      {
+        "type": "queue",
+        "name": "WORLD63_CURRENT_PHASE_TASKS",
+        "queue_name": "xile-national-current-phase-wide-v1-1h"
+      },
+      {
+        "type": "plain_text",
+        "name": "WORLD63_CURRENT_PHASE_MODE",
+        "text": "owner-approved-current-activity-v3"
+      },
+      {
+        "type": "plain_text",
+        "name": "WORLD63_CURRENT_PHASE_MANIFEST_HASH",
+        "text": "14a52b8fcea05c90ed7c5f77304d81d873c48381b4f79e1aab7601a84435dcfd"
+      },
+      {
+        "type": "plain_text",
+        "name": "WORLD63_CURRENT_PHASE_CLOSURE_HASH",
+        "text": "0e23f5cd78e64744f28455a34177fe66b1cef8e58516b9cd97fad6e4dc9f7aeb"
+      },
+      {
+        "type": "plain_text",
+        "name": "WORLD63_CURRENT_PHASE_SOURCE_ROOT",
+        "text": "a3bdaddd5a666f73c5cdba4efb56d01e1c54ac7963c0fdddf28e76d4882221e5"
+      },
+      {
+        "type": "plain_text",
+        "name": "WORLD63_CURRENT_PHASE_EXPIRES_REAL_MS",
+        "text": "1798549306000"
+      },
+      {
+        "type": "plain_text",
+        "name": "WORLD63_CURRENT_PHASE_THROUGH_WORLD_MS",
+        "text": "1805046630409"
+      },
+      {
+        "type": "plain_text",
+        "name": "WORLD63_CURRENT_PHASE_QUEUE_MODE",
+        "text": "dedicated-v1"
+      },
+      {
+        "type": "plain_text",
+        "name": "WORLD63_CURRENT_PHASE_QUEUE_NAME",
+        "text": "xile-national-current-phase-wide-v1-1h"
+      }
+    ]
+  },
+  "limits": {
+    "cpu_ms": 60000,
+    "subrequests": 1000
+  },
+  "subdomain": {
+    "enabled": false,
+    "previews_enabled": false
+  },
+  "routes": [],
+  "cron": [],
+  "consumer": {
+    "type": "worker",
+    "script_name": "xile-national-current-phase-wide-v1",
+    "settings": {
+      "batch_size": 1,
+      "max_concurrency": 4,
+      "max_retries": 3,
+      "max_wait_time_ms": 1000,
+      "retry_delay": 30
+    }
+  },
+  "initialMessage": {
+    "content_type": "json",
+    "body": {
+      "op": "start"
+    }
+  },
+  "releaseOwner": "root-only",
+  "formalWrites": false,
+  "productionExecutedByThisPlan": false,
+  "hardStop": "exact national seal 1805046630409 or expiry, pause or disabled"
+}
