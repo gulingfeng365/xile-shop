@@ -12,12 +12,17 @@ export const isFerrySite=id=>typeof id==='string'&&stops.some(s=>s.siteId===id);
 const port=s=>[s.x,s.landY],deck=s=>[s.x,s.y+12],foot=s=>[s.x,s.endY],berth=s=>[s.x,s.berthY];
 const open=options=>options.coastPilot===true;
 const held=options=>isFerrySite(options.record?.trip?.siteId);
+// Immutable geometry proof only; never cache identity, pilot permission,
+// a quote, a journey, receipt or actual clock sample across requests.
+const surveyedCoasts=new WeakMap();
 
 export function ferryCatalog({original,view,pin,ground,...options},groundAt){
  let memo;
  async function survey(){
   if(!open(options)&&!held(options))return null;
   if(memo)return memo;
+  const revision=original?.busGroundRevision?.(),prior=surveyedCoasts.get(view);
+  if(revision!=null&&prior&&prior.original===original&&prior.revision===revision&&prior.pin===pin.manifestDigest&&groundAt.stable())return prior.value;
   memo=(async()=>{
    const ferry=createCoastFerry(original);
    if(!ferry?.result.ok||ferry.result.id!==serviceId||!groundAt.stable())return null;
@@ -33,7 +38,8 @@ export function ferryCatalog({original,view,pin,ground,...options},groundAt){
     // exact deck. Do not authorize arbitrary sea or road walking.
     const approach=ferry.portApproach?.(s.name);
     if(!Array.isArray(approach)||approach.length<2||approach.length>64||!approach.every(q=>Array.isArray(q)&&q.length===2&&q.every(Number.isFinite))||!samePoint(approach.at(-1),terminal)||
-       linkWalk(approach).distanceM>64||!approach.every((q,k)=>inland(...project(...q))&&network.clear(q)&&(!k||network.clear(approach[k-1],q))))return null;
+       linkWalk(approach).distanceM>64||!approach.every((q,k)=>inland(...project(...q))&&network.clear(q)&&(!k||network.clear(approach[k-1],q)))||
+       !network.anchors(approach[0]).length||!network.anchors(terminal).length||!network.walk(approach[0],terminal))return null;
     const points=ferry.portAccess?.(s.name)??[terminal,a,p];
     if(!Array.isArray(points)||points.length<2||points.length>64||!points.every(q=>Array.isArray(q)&&q.length===2&&q.every(Number.isFinite))||!samePoint(points[0],terminal)||!samePoint(points.at(-1),p)||
        linkWalk(points).distanceM>64)return null;
@@ -52,7 +58,10 @@ export function ferryCatalog({original,view,pin,ground,...options},groundAt){
     ports.push({siteId:s.siteId,name:s.name,city,district,street:terminal,platform:p,door:b,axisPoint:b,
       access:linkWalk(points),approach});
    }
-   return groundAt.stable()?{ferry,ports}:null;
+   if(!groundAt.stable())return null;
+   const value={ferry,ports};
+   if(revision!=null)surveyedCoasts.set(view,{original,revision,pin:pin.manifestDigest,value});
+   return value;
   })();
   return memo;
  }
