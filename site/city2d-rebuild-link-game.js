@@ -21,7 +21,9 @@ export function createLinkGame(options){
   let stopped=false,held=false,hidden=doc.hidden,armed=null,acknowledging=false;
   let busy=null,serial=0,menuKey='',notice='',motion=0,local=0;
   let survey=null,filter='all',choice=null,station=null,option=null,plan=null,path=null,nearMetro=null;
-  let transfers=[];
+  let transfers=[],railTarget=null,connection=null,railIndex=0;
+  const resetRail=()=>{railTarget=connection=null;railIndex=0};
+  const destinations=()=>survey.railway.filter(s=>s.siteId!==station.siteId);
   let hint=null,nextStation=null,settledSeq=-1,retryAfter=0,failures=0;
   const projected=at=>journey?.nowMs+Math.floor(Math.min(clockHold,Math.max(0,at-anchor)));
   const usable=()=>!hidden&&!held&&!journey?.paused&&!session.locked();
@@ -36,7 +38,7 @@ export function createLinkGame(options){
   }
   function closeView(){
     if(!page)return;
-    page=null;menuKey='';transfers=[];hint=station=option=plan=path=nearMetro=choice=null;
+    page=null;menuKey='';transfers=[];resetRail();hint=station=option=plan=path=nearMetro=choice=null;
     note('');controls.replaceChildren();controls.hidden=true;
     delete canvas.dataset.linkStage;
     if(canvas.dataset.mapScene==='link')delete canvas.dataset.mapScene;
@@ -62,7 +64,8 @@ export function createLinkGame(options){
       const name=journey?.model.leg.to,back=pose?.cancelled;
       settledSeq=r.seq;journey=pose=armed=null;held=false;stamp='';acknowledging=false;
       closeView();
-      context.tell(back?'已返回候车前的位置。':(name?'已到'+name+'。':'已出站。')+'可打开公共交通继续换乘。');
+      const onward=r.nextRail?'打开公共交通，重新核对至'+r.nextRail.to+'的车次和票价。':'可打开公共交通继续换乘。';
+      context.tell(back?'已返回候车前的位置。':(name?'已到'+name+'。':'已出站。')+onward);
     }
   }
   function received(){
@@ -172,7 +175,7 @@ export function createLinkGame(options){
     return filter==='all'?survey.stations:survey.stations.filter(s=>s.kind===filter);
   }
   function list(){
-    page='list';station=option=plan=path=null;
+    page='list';station=option=plan=path=null;resetRail();
     const rows=roster();
     choice=rows.find(s=>s.siteId===choice?.siteId)??rows[0]??null;
     controlsForPage(true);
@@ -198,7 +201,10 @@ export function createLinkGame(options){
     list();
     if(wanted&&choice?.siteId===wanted){
       await inspect();
-      if(station&&option&&nextStation?.siteId===wanted)await planTrip();
+      if(station&&option&&nextStation?.siteId===wanted){
+        if(nextStation.destination)await selectRoute(nextStation.destination);
+        else await planTrip();
+      }
     }
     return true;
   }
@@ -229,9 +235,45 @@ export function createLinkGame(options){
     if(!choice)return;
     const r=await send({id:'inspect',siteId:choice.siteId});
     if(!r?.station||!page||journey)return;
-    station=r.station;page='station';
+    station=r.station;page='station';resetRail();
     option=station.options.find(o=>o.service===nextStation?.service&&o.to===nextStation?.to)??station.options[0];
     plan=path=null;controlsForPage(true);
+  }
+  function targetPage(){
+    if(!station||station.kind!=='rail'||!usable()||busy)return;
+    const stops=destinations();
+    if(!stops.length){note('尚未核实可换乘的铁路站。');return}
+    railTarget=railTarget??stops.find(s=>!station.options.some(o=>o.to===s.name))??stops[0];
+    page='railTarget';connection=plan=path=null;note('');controlsForPage(true);
+  }
+  async function selectRoute(to=railTarget?.name){
+    if(!station||station.kind!=='rail'||!usable()||busy)return;
+    const target=destinations().find(s=>s.name===to);
+    if(!target){note('未找到这座铁路站，请重新选择。');return}
+    const r=await send({id:'railPlan',siteId:station.siteId,to});
+    if(!r?.railPlan||!r.plan||!page||journey)return;
+    const chosen=station.options.find(q=>q.service===r.plan.service&&q.to===r.plan.to);
+    if(!chosen||r.railPlan.siteId!==station.siteId||r.railPlan.to!==to){
+      note('首程线路已变化，请重新选站。');return;
+    }
+    connection=r.railPlan;railTarget=target;railIndex=0;option=chosen;
+    plan={...r.plan,quotedMs:r.nowMs};page='railPlan';path=null;
+    controlsForPage(true);
+  }
+  async function nextRail(){
+    const hint=survey?.nextRail;
+    if(!hint||!usable()||busy||page!=='list')return;
+    choice=survey.stations.find(q=>q.siteId===hint.siteId&&q.canStart);
+    if(!choice)return;
+    await inspect();
+    if(station?.siteId===hint.siteId&&page==='station')await selectRoute(hint.to);
+  }
+  async function dismissRail(){
+    if(!survey?.nextRail||!usable()||busy||page!=='list')return;
+    const r=await send({id:'dismissRail'},true);
+    if(r?.dismissed&&page==='list'){
+      survey={...survey,nextRail:null};note('已移除续程提示。');controlsForPage(true);
+    }
   }
   async function planTrip(){
     if(!station||!option)return;
@@ -254,7 +296,8 @@ export function createLinkGame(options){
   }
   async function startWalk(item){
     if(busy||!item)return;
-    const target=page==='plan'&&station&&option?stationFields(station,option):null;
+    const target=page==='plan'&&station&&option?{...stationFields(station,option),
+      ...(connection?{destination:connection.to}:{})}:null;
     if(!close())return;
     try{
       const ok=target?.siteId.startsWith('station/')&&navigate?
@@ -285,7 +328,9 @@ export function createLinkGame(options){
   function wait(){
     if(!station||!option||!plan?.canStart||!page||busy)return;
     nextStation=null;
-    void operate('wait',stationFields(station,option));
+    const fields=stationFields(station,option);
+    if(connection)void operate('waitRail',{...fields,destination:connection.to});
+    else void operate('wait',fields);
   }
 
   function controlsForPage(force=false){
@@ -337,6 +382,10 @@ export function createLinkGame(options){
         lineBreak();
         button('inspect','查看路线',inspect,!choice||disabled,true);
         button('interchange','换乘地铁',interchange,disabled);
+        if(survey?.nextRail){
+          button('continueRail','续至'+survey.nextRail.to,nextRail,disabled,true);
+          button('dismissRail','结束计划',dismissRail,disabled);
+        }
         if(hint)button('oldWalk','查看旧公交步行方案',oldWalk,disabled);
         if((!survey||survey.busNotice)&&!busy)button('retry','刷新',()=>open());
       }else if(page==='station'){
@@ -344,12 +393,31 @@ export function createLinkGame(options){
           station.options.indexOf(option),i=>{option=station.options[i];note('')});
         lineBreak();
         button('plan','查看班次和票价',planTrip,!option||disabled,true);
+        if(station.kind==='rail')button('railOptions','铁路换乘',targetPage,disabled);
         button('back','换站',list,!!busy);
+      }else if(page==='railTarget'){
+        const stations=destinations();
+        select('railTarget','铁路最终目的站',stations.map(q=>q.name),stations.indexOf(railTarget),
+          i=>{railTarget=stations[i];note('')});
+        lineBreak();
+        button('railPlan','查询最早到达',()=>selectRoute(),disabled,true);
+        button('back','返回本站',()=>{resetRail();page='station';note('');controlsForPage(true)},!!busy);
+      }else if(page==='railPlan'){
+        const {legs}=connection;
+        if(legs.length>1){
+          select('railLeg','查看各段时刻',legs.map((l,i)=>(i+1)+' · '+l.service+'  '+l.from+' → '+l.to),
+            railIndex,i=>{railIndex=i});
+          lineBreak();
+        }
+        button('firstRail','首程 '+legs[0].service,planTrip,disabled,true);
+        button('railPlan','更新时刻',()=>selectRoute(),disabled);
+        button('back','换终点',targetPage,disabled);
       }else if(page==='plan'){
         if(plan.canStart)button('wait',plan.disrupted?'到站台等候恢复':'进站候车',wait,disabled,true);
         else button('approach',path?.leg?.transfer?'步行至换乘口':'前往站点',
           ()=>startWalk(path??{mode:'registered'}),disabled||(!path&&station.kind!=='rail'),true);
-        button('back','修改目的站',()=>{page='station';plan=path=null;note('');controlsForPage(true)},!!busy);
+        if(connection)button('back','重新规划',()=>selectRoute(),disabled);
+        else button('back','修改目的站',()=>{page='station';plan=path=null;note('');controlsForPage(true)},!!busy);
       }else if(page==='oldWalk'){
         button('oldGuide',path.leg.transfer?'步行至地道口':'步行到原目的站',()=>startWalk(path),disabled,true);
         button('back','返回',list,!!busy);
@@ -423,6 +491,7 @@ export function createLinkGame(options){
     const bottomInset=Math.min(height*.56,Math.max(58,((controls.offsetHeight||48)+22)*height/h));
     drawLinkView(ctx,{width,height,bottomInset,topInset:notice?Math.min(62,height*.16):0,
       page,point:context.point(),survey,choice,station,option,plan,path,interchange:nearMetro,
+      railTarget,connection,railIndex,
       pose,model:journey?.model,fare:journey?.fare,receipt:journey?.receipt,
       motion,held,armed:!!armed,paused:!!journey?.paused,busy:!!busy,appearance:context.appearance?.(),
       avatar:context.avatar?.bind(context)});

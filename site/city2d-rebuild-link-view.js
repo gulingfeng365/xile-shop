@@ -5,6 +5,7 @@ import {crown} from './city2d-avatar.js';
 import {stationEntry} from './city2d-rebuild-link-visit.js';
 import {clamp01} from './city2d-rebuild-link-motion.js';
 import {busFleet} from './city2d-rebuild-link-bus.js';
+import {connectionInfo,drawConnection} from './city2d-rebuild-link-connection.js';
 import {drawSurfaceDisplay} from './city2d-rebuild-link-surface-view.js';
 import {drawRailCrossing,drawRailDisplay} from './city2d-rebuild-link-rail-view.js';
 import {drawLinkPlan,linkPlanSections} from './city2d-rebuild-link-plan.js';
@@ -425,6 +426,7 @@ function legacyDisplay(c,v,w,h){
 
 function info(v){
   const p=v.pose;
+  if(v.page==='railTarget'||v.page==='railPlan')return connectionInfo(v,{duration,metres});
   if(v.page==='visit'&&p){
     const l=v.model.leg,run=p.run;
     const seconds=p.stage==='wait'&&p.vehicle?.canBoard?run.boardUntilMs-v.motion:p.stageEndsMs-v.motion;
@@ -451,7 +453,8 @@ function info(v){
     const a=v.plan,f=a.fare,chart=linkPlanSections(v.path?.route);
     return {mode:a.mode,title:a.from+'  →  '+a.to,sub:serviceTitle(a),top:a.disrupted?'电车临时停运':'乘车 '+duration(a.run.arriveMs-a.run.departMs),
       time:metres(a.km*1000),cost:f.payable?(f.free?'本次免付':'预计 '+f.amount+' 币'):'票务待核',
-      note:(a.disrupted?f.notice:v.busy?'正在核对接驳路线':a.canStart?'站口至站台 '+metres(a.accessM)+' · '+duration(a.accessMs):
+      note:(a.disrupted?f.notice:v.busy?'正在核对接驳路线':a.canStart&&v.connection?.transfers?'仅购买首程。请在'+a.to+'出站，再确认下一程。':
+        a.canStart?'站口至站台 '+metres(a.accessM)+' · '+duration(a.accessMs):
         chart?.rides.length?'到站后确认实际车次。票价仅含本段，地铁另计。':
         v.path?'步行 '+metres(v.path.walkM)+' · 约 '+duration(v.path.durationMs):
         '尚未核实本站的接驳路径')};
@@ -505,6 +508,8 @@ export function drawLinkView(c,v){
           const inset=z>137&&u>227?(drawRailDisplay(c,v,u,z,board)||drawSurfaceDisplay(c,v,u,z,board)):0;
           clipped(c,0,inset,u,z-inset,(width,height)=>platform(c,v,width,height));
         }
+      }else if(v.page==='railTarget'||v.page==='railPlan'){
+        drawConnection(c,v,u,z,{rect,text,line,dot,duration});
       }else if(v.page==='plan'||v.page==='station'){
         drawLinkPlan(c,v,u,z,{rect,text,line,dot,clipped,serviceTitle,hues,busFleet});
       }else blueprint(c,v,u,z);
