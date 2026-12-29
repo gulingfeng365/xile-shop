@@ -1,0 +1,30 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {mountOwnerFundedJobOffer} from '../../site/city2d-owner-funded-job-offer.js';
+class E{constructor(tag,doc){Object.assign(this,{tag,ownerDocument:doc,children:[],dataset:{},isConnected:true,value:'',label:'',disabled:false});}append(...x){this.children.push(...x)}setAttribute(){}set textContent(x){this.label=x;this.children=[]}get textContent(){return [this.label,...this.children.map(c=>c.textContent)].join(' ')}}
+const doc={createElement:tag=>new E(tag,doc)},root=()=>new E('section',doc);
+const deep=(node,tag)=>node.tag===tag?node:node.children.map(x=>deep(x,tag)).find(Boolean);
+const fixture={mine:true,ownerFundedJobOfferAvailable:true,open:true,sealed:0,hiring:true,cash:200,staff:[4]},quotes=(_,role)=>({title:'岗位'+role,pay:role===1?250:12});
+const options={firm:756,firmState:fixture,worldNow:1000,shiftMs:500,jobAt:quotes,sync:async()=>null};
+const held={source:'world63-owner-funded-job-offer-v1',role:0,offerId:'real-server-offer-id',approvedReservedBudget:12,canCancel:true,actualVacancy:null,authorizesHire:false,authorizesPay:false};
+test('enterprise UI only uses existing guarded command path, never claims unverified recruitment',async()=>{
+ assert.equal(mountOwnerFundedJobOffer(root(),{...options,firmState:{...fixture,mine:false}}),null);
+ assert.equal(mountOwnerFundedJobOffer(root(),{...options,firmState:{...fixture,ownerFundedJobOfferAvailable:false}}),null);
+ const calls=[];let done=false,resolve;
+ const box=mountOwnerFundedJobOffer(root(),{...options,sync:c=>{calls.push(c);return new Promise(r=>resolve=r)}});
+ const select=deep(box,'select'),btn=deep(box,'button');
+ assert.equal(select.children.length,4);assert.match(box.textContent,/不自动录用/);
+ select.value='1';select.onchange();assert.equal(btn.disabled,true);
+ select.value='0';select.onchange();assert.equal(btn.disabled,false);
+ const p=btn.onclick();await btn.onclick();assert.equal(calls.length,1);
+ assert.deepEqual(calls[0],{type:'jobOffer',op:'publish',firm:756,role:0,shiftStart:1500});
+ assert.match(box.textContent,/等待原企业交易服务器确认/);
+ const firms=[];firms[756]={...fixture,fundedJobOffer:held};resolve({firms});await p;assert.match(box.textContent,/原企业服务器已确认/);
+ const cancel=mountOwnerFundedJobOffer(root(),{...options,firmState:{...fixture,fundedJobOffer:held},sync:async c=>{calls.push(c);const f=[];f[756]={...fixture};return {firms:f}}});
+ assert.match(cancel.textContent,/实际空岗待核实/);await deep(cancel,'button').onclick();
+ assert.deepEqual(calls[1],{type:'jobOffer',op:'cancel',firm:756,offerId:'real-server-offer-id'});
+ assert.match(cancel.textContent,/原企业服务器已确认/);
+ const pause=mountOwnerFundedJobOffer(root(),{...options,paused:true});assert.equal(deep(pause,'button').disabled,true);
+ const unknown=mountOwnerFundedJobOffer(root(),{...options,firmState:{...fixture,fundedJobOffer:{...held,authorizesPay:true}}});assert.equal(deep(unknown,'button'),undefined);
+ const stale=mountOwnerFundedJobOffer(root(),{...options,sync:async()=>({firms:[]})});await deep(stale,'button').onclick();assert.match(stale.textContent,/尚未确认/);
+});
