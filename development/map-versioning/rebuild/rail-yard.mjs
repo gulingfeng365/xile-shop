@@ -4,7 +4,7 @@ import {isDeepStrictEqual as same} from 'node:util';
 import {metre as m} from '../../../site/city2d-grid.js';
 import {compileMetroLine} from '../../../site/city2d-rebuild-metro.js';
 import {railYardGeometry,yardWorkroom} from '../../../site/city2d-rebuild-yard.js';
-import {yardSite} from './rail-yard-site.mjs';
+import {yardSite,workroomVolumes} from './rail-yard-site.mjs';
 
 const compare=(a,b)=>a.id<b.id?-1:a.id>b.id?1:0;
 const kind=count=>count>=4?'depot':'workshop';
@@ -31,7 +31,7 @@ function closestRoom(site,open,part){
     for(let room=0;room<7;room++){
       const common=yardWorkroom(old,part,room);
       if(!common||best&&best.common.distanceM<=common.distanceM)continue;
-      const tests=common.galleries.map(g=>site.check(g,[old.id]));
+      const tests=workroomVolumes(common).map(g=>site.check(g,[old.id]));
       if(tests.some(q=>q.reason))continue;
       best={old,common,room,projected:tests.flatMap(t=>t.projected)};
     }
@@ -110,7 +110,7 @@ export function planRailYards(shard,options){
       const index=open.get(join.old);
       yards[index]=pair(yards[index],yard,join.room);
       open.delete(join.old);
-      for(const g of join.common.galleries){
+      for(const g of workroomVolumes(join.common)){
         site.occupy({...g,id:yard.id+'/room'});
         stats.yardAreaM2+=g.areaM2;
       }

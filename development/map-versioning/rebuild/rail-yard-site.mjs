@@ -53,6 +53,17 @@ const bank=riverAxes.flatMap(path=>path.slice(1).map((b,i)=>{
 // not authorize underbuilding.
 export const foundationM=levels=>Number.isSafeInteger(levels)&&levels>0?3+.6*levels:Infinity;
 
+// The staff lift is entirely inside the two already counted workrooms.
+// Its vertical envelope still matters. A public gallery could otherwise
+// pass between two floors six metres clear of both.
+export function workroomVolumes(common){
+  if(!common.lift)return common.galleries;
+  const {shaft:[x,y],fromM,toM,sizeM}=common.lift;
+  const diameter=sizeM*m;
+  return [...common.galleries,{topM:Math.min(fromM,toM),depthM:Math.max(fromM,toM),
+    polygon:rect([x-diameter/2,y-diameter/2,diameter,diameter]),areaM2:0}];
+}
+
 export function yardSite(shard,{boundary,water}){
   if(!boundary||typeof water!=='function')throw Error('missing land or water survey');
   const district=surface(boundary),view=openDistrict(shard,{cacheLimit:512});
@@ -72,8 +83,9 @@ export function yardSite(shard,{boundary,water}){
     }
     return ground.anchors(point).some(a=>!ground.neighbours(a.node).next().done);
   }
-  function obstacle(kind,p,depthM,marginM,owner,surface=false){
-    barriers.push({kind,p,box:box(p),z:depthM,r:marginM*m,owner,surface});
+  function obstacle(kind,p,depthM,marginM,owner,surface=false,topM=depthM){
+    const interval=surface||kind==='gallery'||kind==='access'?6:12;
+    barriers.push({kind,p,box:box(p),top:surface?0:topM,z:depthM,r:marginM*m,owner,interval});
   }
   // Public interchange galleries, street passages and approaches all have
   // their own levels. Reserve each segment, including intermediate bends.
@@ -113,13 +125,12 @@ export function yardSite(shard,{boundary,water}){
   }
 
   function check(part,adjoining){
-    const p=part.polygon,z=part.depthM,b=box(p),[x,y,u,v]=b;
+    const p=part.polygon,z=part.depthM,top=part.topM??z,b=box(p),[x,y,u,v]=b;
     if(!district.contains([x-m,y-m,u-x+2*m,v-y+2*m]))return {reason:'boundary'};
     for(let i=0,j=p.length-1;i<p.length;j=i++)if(water(p[i],p[j]))return {reason:'water'};
     for(const q of bank)if(!apart(b,q.box,2*m)&&contact(p,q.p,2*m))return {reason:'river bank'};
     for(const q of barriers){
-      const interval=q.kind==='gallery'||q.kind==='access'?6:12;
-      if(q.surface?z-q.z>=6:Math.abs(z-q.z)>=interval)continue;
+      if(top-q.z>=q.interval||q.top-z>=q.interval)continue;
       if(apart(b,q.box,q.r))continue;
       if(q.kind==='yard'&&adjoining?.includes(q.owner))continue;
       if((q.kind==='platform'||q.kind==='access')&&q.owner===part.stationId)continue;
@@ -145,11 +156,11 @@ export function yardSite(shard,{boundary,water}){
     for(const block of view.around([x,y,u-x,v-y]))for(const lot of block.lots){
       const [a,c,w,h]=lot.rect;
       if(apart(b,[a,c,a+w,c+h],0)||!contact(p,rect(lot.rect),0))continue;
-      if(z-4<foundationM(lot.spec.levels)+2)return {reason:'foundation',owner:lot.id};
+      if(top-4<foundationM(lot.spec.levels)+2)return {reason:'foundation',owner:lot.id};
       projected.push(lot.id);
     }
     return {projected};
   }
-  function occupy(part){obstacle('yard',part.polygon,part.depthM,1,part.id)}
+  function occupy(part){obstacle('yard',part.polygon,part.depthM,1,part.id,false,part.topM)}
   return {check,occupy,access};
 }

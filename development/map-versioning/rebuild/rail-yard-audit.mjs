@@ -5,7 +5,7 @@ import {metre as m} from '../../../site/city2d-grid.js';
 import {routeMetres} from '../../../site/city2d-map-contract.js';
 import {compileMetroLine,metroTrainAt,nextMetroDeparture} from '../../../site/city2d-rebuild-metro.js';
 import {railYardGeometry,yardBody,yardMove} from '../../../site/city2d-rebuild-yard.js';
-import {inside,closeTo,yardSite} from './rail-yard-site.mjs';
+import {inside,closeTo,yardSite,workroomVolumes} from './rail-yard-site.mjs';
 import {touches} from './land.mjs';
 const gap=(p,q)=>Math.hypot(p[0]-q[0],p[1]-q[1]);
 const same=(p,q)=>gap(p,q)<1e-5;
@@ -130,10 +130,17 @@ export function verifyYardGeometry(shard,options,{sweep=true}={}){
       stats.tracks+=part.tracks.length;
     }
     if(g.common){
-      const owners=g.feeds.map(f=>f.id);
-      for(const zone of g.common.galleries){
+      const owners=g.feeds.map(f=>f.id),volumes=workroomVolumes(g.common);
+      if(g.common.lift){
+        const lift=volumes.at(-1);
+        for(const floor of g.common.galleries)assert.ok(lift.polygon.every(p=>inside(floor.polygon,p)),
+          'shared staff lift outside landing '+yard.id);
+      }
+      for(const zone of volumes){
         assert.ok(inside(zone.polygon,g.common.center));
-        reserve({...zone,id:yard.id+'/room'},owners);
+        const id=yard.id+'/room';
+        // The lift may only intersect its two reserved landing rooms.
+        reserve({...zone,id},zone.topM==null?owners:[...owners,id]);
       }
       stats.shared++;
     }
