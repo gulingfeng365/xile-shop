@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import {airports} from '../../../../site/city2d-rebuild-air-airport.js';
 import {airJourney} from '../../../../site/city2d-rebuild-air-journey.js';
+import {airWorkforce} from './workforce.mjs';
 import {airRoles} from './crew.mjs';
 import {airScheduleRevision,airRun} from './schedule.mjs';
 import {visit} from './airport-fixture.mjs';
@@ -19,7 +20,10 @@ export function isolatedCarrier(){
       return {ok:true,amount,free,receipt:{...q,amount,id:'test-only-receipt-'+calls.payments.length}};
     }
   };
-  const airServices={approved:true,revision:airScheduleRevision,
+  const wages=Object.fromEntries(airWorkforce.map(q=>[q.role,q.referencePay]));
+  const staff={revision:airScheduleRevision,employerId:'example-test-operator',employerName:'隔离试验航空队',
+    contractId:'test-employer-v1',wages,openings:airRoles.slice(),eligible:true};
+  const airServices={approved:true,revision:airScheduleRevision,staff,
     async confirm(run){
       calls.stock.push({...run});
       assert.deepEqual(run,airRun(run.runId));
@@ -34,12 +38,16 @@ export function isolatedCarrier(){
     },
     async reserveDuty(input){
       calls.duties.push({...input});
-      const {role,...run}=input;
+      const {role,contractId,wage,employerId,...run}=input;
+      if(!this.trial){
+        assert.equal(contractId,this.staff.contractId);assert.equal(employerId,this.staff.employerId);
+        assert.equal(wage,this.staff.wages[role]);
+      }
       assert.deepEqual(run,airRun(run.runId));
       return {ok:true,runId:run.runId,role};
     }
   };
-  return {calls,terms,inventory,tickets,airServices};
+  return {calls,terms,inventory,tickets,airServices,staff};
 }
 export async function atCounter(site=airports[0],options={}){
   const fixture=isolatedCarrier();
@@ -74,4 +82,16 @@ export async function streetExit(f){
   assert.deepEqual(result.land,leg.exit.point);
   assert.equal(result.state.trip,null);
   return result;
+}
+export async function hire(f,role){
+  await f.choose('jobs');
+  await f.choose('apply-'+role);
+  assert.equal(f.context.record.log.airJob,undefined);
+  const result=await f.choose('accept-job');
+  const {action,...job}=result.jobChange;
+  assert.equal(role,job.role);
+  assert.equal(action,'hire');
+  assert.deepEqual(job,f.context.record.log.airJob);
+  assert.equal(f.reply.jobChange,undefined);
+  return job;
 }

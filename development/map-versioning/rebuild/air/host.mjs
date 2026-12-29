@@ -4,6 +4,7 @@
 import {airPin} from '../../../../site/city2d-rebuild-air-sites.js';
 import {Refused,requireAir,reasonText,selectAction,whole,flightRights,verifyMap,
   readAirRecord,saveAirRecord} from './guard.mjs';
+import {validWorkforce,staffCard} from './workforce.mjs';
 import {carrier,gateIntent} from './admission.mjs';
 import {terminalDoors,terminalBoard,terminalAct} from './terminal-host.mjs';
 import {airQualifications,validCrewProgress} from './crew.mjs';
@@ -12,6 +13,7 @@ import {rotorDoors,rotorLog,validateRotorLog,rotorBoard,rotorAct} from './rotor.
 async function boardFor(context,record,blocked){
   validateRotorLog(record.log);
   requireAir(!Object.hasOwn(record.log,'crew')||validCrewProgress(record.log.crew),'record-unavailable');
+  requireAir(validWorkforce(record),'record-unavailable');
   if(!record.trip){
     const reason=blocked??(context.ground.scene==='street'?null:'ground-required');
     const actions=reason?[]:[...rotorDoors(context),...terminalDoors(context)];
@@ -28,6 +30,10 @@ function publicReply(context,record,board,blocked){
   const {lessons,journeys,metres}=record.log.rotor;
   const reply={...board,ok:true,seq:record.seq,pin:airPin,nowMs:context.nowMs,
     revision,paused,blocked,commercial:carrier(context),crew:airQualifications(record),training:{lessons,journeys,metres}};
+  if(!record.trip||board.pose?.kind==='air'){
+    const staff=staffCard(context,record);
+    if(staff)reply.staff=staff;
+  }
   if(paused){reply.actions=[];reply.notice=reasonText.paused}
   return reply;
 }
@@ -53,13 +59,13 @@ export async function airStep(context={}){
     }
     const action=selectAction(body,record.seq,board.actions,context.clock.paused);
     const apply=record.trip?.kind==='air'||action.id==='enter-airport'?terminalAct:rotorAct;
-    const {land,settledNotice,dutyResult,...next}=await apply(context,record,board,action,blocked);
+    const {land,settledNotice,dutyResult,jobChange,...next}=await apply(context,record,board,action,blocked);
     verifyMap(context);
     const state=saveAirRecord(context,record,next);
     const after=land?{pose:null,actions:[],settled:true,notice:settledNotice??'已从楼门回到街道。'}:
       await boardFor(context,state,blocked);
     const reply=publicReply(context,state,after,blocked);
-    return {ok:true,state,reply,...land?{land}:{},...dutyResult?{dutyResult}:{}};
+    return {ok:true,state,reply,...land?{land}:{},...dutyResult?{dutyResult}:{},...jobChange?{jobChange}:{}};
   }catch(error){
     const reason=error instanceof Refused?error.message:'air-unavailable';
     const base=snapshot??{pin:airPin,seq:0,

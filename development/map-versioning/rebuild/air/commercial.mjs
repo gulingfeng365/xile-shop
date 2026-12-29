@@ -8,6 +8,7 @@ import {projectAirport} from '../../../../site/city2d-rebuild-air-terminal.js';
 import {airJourney} from '../../../../site/city2d-rebuild-air-journey.js';
 import {jetSeat} from '../../../../site/city2d-rebuild-air-plane.js';
 import {verifyAirport} from './airport.mjs';
+import {canWork,trialOnly} from './workforce.mjs';
 import {airRoles,airQualifications,mayServe} from './crew.mjs';
 import {airRun,airScheduleRevision} from './schedule.mjs';
 import {channel,quoteFare,admit,counter,validAdmission} from './admission.mjs';
@@ -21,6 +22,8 @@ const atDesk=(from,at)=>({kind:'air',stage:'desk',from,at});
 const request=(from,role,at)=>({kind:'air',stage:'departures',from,at,role});
 const service=(from,role,runId,stage,at)=>({kind:'air',stage,from,role,runId,at,revision:airScheduleRevision});
 const credential=(record,role)=>role===null||mayServe(record,role);
+const restriction=(context,record,role)=>!channel(context,role)?'air-supply':
+  role&&!canWork(context,record,role)?'air-contract':null;
 const stamp=(q,t)=>{if(whole(t))q.refreshMs=t};
 const fareText=f=>f.free?'免付':f.amount+' 联邦币';
 const stationName=run=>run.service+' · '+airAirport(run.to).name;
@@ -29,21 +32,21 @@ export function serviceOptions(context,record){
   const options=[];
   if(channel(context,null))options.push(action('flight-list','客运航班'));
   const book=airQualifications(record);
-  for(const role of airRoles)if(book[role].qualified&&channel(context,role)){
-    options.push(action('duty-list',book[role].label+'值勤',{role}));
+  for(const role of airRoles)if(canWork(context,record,role)&&channel(context,role)){
+    options.push(action('duty-list',book[role].label+(trialOnly(context)?'试岗':'值勤'),{role}));
   }
   return options;
 }
 export function enterService(context,record,action){
   const role=action.id==='duty-list'?action.fields.role:null;
   check(channel(context,role),'air-supply');
-  check(credential(record,role),'air-qualification');
+  check(!role||canWork(context,record,role),'air-contract');
   return {trip:request(record.trip.from,role,context.nowMs)};
 }
 function roster(context,record,blocked){
   const {nowMs}=context,{from,at,role}=record.trip;
   const itinerary=request(from,role,at),duty=!!role;
-  const reason=blocked??(!channel(context,role)?'air-supply':null);
+  const reason=blocked??restriction(context,record,role);
   const schedule=reason?[]:airDepartures(from,nowMs,duty);
   const departures=schedule.map(({run,gate,closeMs,latestDeskMs,lastTrainMs,transfer})=>
     ({run,gate,closeMs,latestDeskMs,lastTrainMs,arriveGateMs:transfer.endMs}));
@@ -59,7 +62,7 @@ function selection(context,record,run,blocked){
   const {nowMs}=context,{from,role,at,runId}=record.trip;
   const itinerary=service(from,role,runId,'selection',at);
   const connection=airConnection(runId,nowMs,!!role);
-  const problem=blocked??(!channel(context,role)?'air-supply':!connection?.canReach?'missed-connection':null);
+  const problem=blocked??restriction(context,record,role)??(!connection?.canReach?'missed-connection':null);
   const actions=[];
   let quote=null;
   if(!problem){
@@ -85,8 +88,7 @@ function gateLabel(q,role,record){
 async function gateBoard(context,record,blocked,board){
   const {nowMs}=context,{run,pose}=board,{role}=record.trip,runId=run.runId;
   const actions=[cancel()];
-  const reason=blocked??(!channel(context,role)?'air-supply':
-    pose.phase==='gate-closed'?'boarding-closed':pose.phase==='gate-open'&&!atStand(run,nowMs)?'aircraft-unavailable':null);
+  const reason=blocked??restriction(context,record,role)??(pose.phase==='gate-closed'?'boarding-closed':pose.phase==='gate-open'&&!atStand(run,nowMs)?'aircraft-unavailable':null);
   if(reason)return {...board,notice:reasonText[reason],actions,checkin:{reason}};
   if(pose.phase==='wait-gate')return {...board,actions,notice:
     '已到机坪登机口。尚未开始办理，可在此候机或乘原捷运返回。'};
@@ -95,7 +97,8 @@ async function gateBoard(context,record,blocked,board){
     const label=gateLabel(q,role,record);
     actions.unshift(role?action('sign-duty',label,{runId,role}):action('admit',label,{runId,offer:q.offer}));
   }
-  const message=q.reason?reasonText[q.reason]:role?
+  const message=q.reason?reasonText[q.reason]:role&&trialOnly(context)?
+    '本次为隔离试岗，不登记完勤或工资。':role?
     '签入后保留岗位至任务结束。每项限时操作须本人完成，未按时确认由安全系统接替。':
     '核对座位和本次实际报价。确认后随该班起降。';
   return {...board,actions,notice:message,checkin:q};
@@ -153,7 +156,7 @@ export async function serviceBoard(context,record,blocked){
   if(pose.stage==='exit')board.notice='捷运已到航站楼。沿实际走廊步行出站。';
   if(pose.stage==='outside'){
     board.actions=[action('ack','回到街道')];
-    board.notice='已到'+leg.exit.name+'正门。'+(mission?mission.notice:'');
+    board.notice='已到'+leg.exit.name+'正门。'+(q.trial?'试岗完毕，不登记完勤或工资。':mission?mission.notice:'');
   }
   return board;
 }
@@ -168,14 +171,15 @@ async function finish(context,record,board){
   check(board.pose.stage==='outside'&&equal(board.pose.point,site.point),'door-required');
   check(await verifyAirport(context,site),'map-unavailable');
   const result={trip:null,land:[...site.point],settledNotice:'已从'+site.name+'回到街道。'};
-  if(role){
+  if(role&&record.trip.trial!==true){
     result.dutyResult=airDutyResult(record,context.nowMs);
     check(result.dutyResult&&result.dutyResult.passed===board.duty.passed,'record-unavailable');
+    result.log={...record.log,airAttendance:{...result.dutyResult,job:{...record.trip.job}}};
   }
   if(result.dutyResult?.passed){
     const {crew}=record.log,slot=crew[role],updated={...slot,duties:slot.duties+1};
     check(whole(updated.duties),'record-unavailable');
-    result.log={...record.log,crew:{...crew,[role]:updated}};
+    result.log={...result.log,crew:{...crew,[role]:updated}};
     result.settledNotice+=board.duty.label+'完勤已登记。';
   }
   return result;
@@ -196,6 +200,7 @@ export async function serviceAct(context,record,board,choice,blocked){
     return {trip:{...q,events:[...q.events,[id,nowMs]]}};
   }
   check(channel(context,role),'air-supply');
+  check(!role||canWork(context,record,role),'air-contract');
   if(id==='select-flight')return {trip:service(from,role,fields.runId,'selection',nowMs)};
   if(id==='to-apron'){
     const {connection}=board;

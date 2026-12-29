@@ -2,6 +2,7 @@
 // probes or staged intents, committed together with the resulting actor
 // record. There is no payment, wallet, inventory or duty write here.
 import {airScheduleRevision,dutyClose} from './schedule.mjs';
+import {canWork,staffTerms,trialOnly,validCrewSeat} from './workforce.mjs';
 import {airRoles,mayServe} from './crew.mjs';
 import {requireAir as check,whole} from './guard.mjs';
 
@@ -25,7 +26,8 @@ export function channel(context,role){
   if(!carrier(context))return false;
   const {tickets,airServices:s}=context;
   return role===null?typeof s.reserve==='function'&&typeof tickets?.quote==='function'&&
-    typeof tickets.authorize==='function':airRoles.includes(role)&&typeof s.reserveDuty==='function';
+    typeof tickets.authorize==='function':airRoles.includes(role)&&typeof s.reserveDuty==='function'&&
+    !!(staffTerms(context)||trialOnly(context));
 }
 export function quoteFare({tickets},run){
   try{
@@ -58,7 +60,7 @@ export async function counter(context,record,run,role){
   const {nowMs}=context;
   const fail=reason=>({reason});
   if(!channel(context,role))return fail('air-supply');
-  if(role&&!mayServe(record,role))return fail('air-qualification');
+  if(role&&!canWork(context,record,role))return fail('air-contract');
   if(nowMs>=(role?dutyClose(run):run.boardCloseMs))return fail('boarding-closed');
   const stock=await availability(context,run);
   if(!stock)return fail('air-inventory');
@@ -92,11 +94,13 @@ export async function admit(context,record,run,board,action){
   check(nowMs>=run.boardOpenMs&&nowMs<(role?dutyClose(run):run.boardCloseMs),'boarding-closed');
   check(q?.open&&!q.reason&&board.pose.stage==='gate'&&board.pose.phase==='gate-open','air-inventory');
   if(role!==null){
-    check(action.id==='sign-duty'&&q.role===role&&q.available&&mayServe(record,role),'air-qualification');
+    check(action.id==='sign-duty'&&q.role===role&&q.available&&canWork(context,record,role),'air-contract');
+    const trial=trialOnly(context),job=trial?null:{...record.log.airJob};
+    const terms=job?{contractId:job.contractId,wage:job.wage,employerId:job.employerId}:{};
     let hold;
-    try{hold=await s.reserveDuty({...run,role})}catch{}
+    try{hold=await s.reserveDuty({...run,role,...terms})}catch{}
     check(hold?.ok===true&&hold.runId===run.runId&&hold.role===role,'role-unavailable');
-    return {seat:null,receipt:null};
+    return {seat:null,receipt:null,job,trial};
   }
   const {seat}=q;
   check(action.id==='admit'&&validSeat(run,seat)&&q.remaining>0,'seat-unavailable');
@@ -122,5 +126,5 @@ export function validAdmission(record,run){
   const {runId,from,role,at,receipt,seat,revision}=record.trip;
   if(revision!==run.revision||runId!==run.runId||from!==run.from||at<run.boardOpenMs)return false;
   if(role===null)return at<run.boardCloseMs&&forRun(receipt,run)&&validSeat(run,seat);
-  return at<dutyClose(run)&&mayServe(record,role)&&receipt===null&&seat===null;
+  return at<dutyClose(run)&&mayServe(record,role)&&validCrewSeat(record)&&receipt===null&&seat===null;
 }

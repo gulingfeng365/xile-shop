@@ -50,6 +50,7 @@ export const reasonText=Object.freeze({
   'record-unavailable':'本角色的航空进度暂时无法恢复，原记录已保留。',
   'air-supply':'该运营版本尚未核准。请先返回航空服务台。',
   'air-inventory':'暂时无法核实本班的名额，请稍后刷新。',
+  'air-contract':'岗位或合同已变化，请先核对原雇主和最新岗位条件。',
   'air-qualification':'请先在航空服务台通过相应岗位的实操考核。',
   'missed-connection':'已错过可衔接的末班机场捷运，请重新选择航班。',
   'boarding-early':'本班尚未开始办理，请在机坪登机口等候。',

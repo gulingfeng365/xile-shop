@@ -21,7 +21,7 @@ const menu=airQualifications(prior?.air);
 
 ## 客运供给与座位
 
-主机向 `airStep` 传 `airServices={approved,revision,confirm,reserve,reserveDuty}` 和统一 `tickets`。以下回调由主机绑定实名主体，不接受客户端传入的身份、时钟或库存。确认表中的航站楼为原实地航站楼，不能用同号的城市候机厅替代。
+主机向 `airStep` 传 `airServices={approved,revision,staff,confirm,reserve,reserveDuty}` 和统一 `tickets`。以下回调由主机绑定实名主体，不接受客户端传入的身份、时钟或库存。确认表中的航站楼为原实地航站楼，不能用同号的城市候机厅替代。
 
 - `approved` 必须明确为 true，`revision` 必须是已登记、已核准的当前运营版本。未登记或失效时不售票。
 - `run` 使用 `{revision,service,runId,aircraftId,from,to,capacity,boardOpenMs,boardCloseMs,departMs,arriveMs,km}`，全部时间为服务端 `motionMs`，距离单位为公里。服务号沿用 XL 航路，班次号唯一。起讫站是原机场的 `metro-…` 门牌。
@@ -29,7 +29,7 @@ const menu=airQualifications(prior?.air);
 - `tickets.quote({mode:'air',service,runId,from,to,km})` 返回 `{amount,currency:'联邦币',payable,free,notice?}`。金额必须可核验。零价也必须有明确的免费授权。机票的提交动作应附原报价的 `offer`，金额变化先重新展示并由本人确认。
 - `tickets.authorize(...)` 用同一笔输入返回 `{ok:true,amount,free,receipt:{id,amount,mode,service,runId,from,to}}`。此时只登记待提交的意图，仍不得实际扣款。
 - `await airServices.reserve({...run,seat,receiptId})` 在登机窗口且本人已到登机点时预约座位，返回 `{ok:true,runId,seat}`。
-- `await airServices.reserveDuty({...run,role})` 在值勤窗口内从现场签入，返回 `{ok:true,runId,role}`。签入前取消不占岗位。签入后保持到该班任务结束，断线恢复原任务，不提前清空岗位。
+- `await airServices.reserveDuty({...run,role,employerId,contractId,wage})` 在值勤窗口内从现场签入，返回 `{ok:true,runId,role}`。签入前取消不占岗位。签入后保持到该班任务结束，断线恢复原任务，不提前清空岗位。
 
 主机仅在 `owner.finish` 重新核对同版、同人、时钟、班次、资格和价格后，一次性条件提交实名乘机或值勤名额、必要的支付凭据及场景记录。座位、岗位分别按运营版本加班次加座号或岗位唯一，两者另按运营版本加班次加主体合用一个互斥键。任何冲突整单回退，已超时的写入先只读确认结果。客户端看不到他人的名字、账户、岗位凭据或登记数据。
 
@@ -96,9 +96,9 @@ CITY_NATIONAL=1 node --test --test-concurrency=1 development/map-versioning/rebu
 
 ## 实班操作和考勤回执
 
-服务器在服务台提供 `flight-list` 及通过考核的 `duty-list {role}`。选择 `select-flight {runId}` 获得行程，`to-apron {runId}` 才按当前捷运发车时刻前往登机口。旅客到达且处于开放时间时，`admit {runId,offer}` 确认本次座位和报价。岗位使用 `sign-duty {runId,role}`，不签发普通乘客客票。报价摘要绑定主体、地图、服务端序号、运营版本、航段、分配座位、币种、金额及免费授权。服务端按实际报价重新生成摘要。任一项改变，须由本人再次确认。
+服务器在服务台提供 `flight-list` 及通过考核并已签入职合同的 `duty-list {role}`。选择 `select-flight {runId}` 获得行程，`to-apron {runId}` 才按当前捷运发车时刻前往登机口。旅客到达且处于开放时间时，`admit {runId,offer}` 确认本次座位和报价。岗位使用 `sign-duty {runId,role}`，不签发普通乘客客票。报价摘要绑定主体、地图、服务端序号、运营版本、航段、分配座位、币种、金额及免费授权。服务端按实际报价重新生成摘要。任一项改变，须由本人再次确认。
 
-- 已签入的私有记录保留 `trip={kind:'air',stage:'aboard',revision,from,runId,role,at,transferAt,seat,receipt,events}`。乘客的 `role` 为空，机组的 `seat` 和 `receipt` 为空。签入时刻为 `at`，原始捷运出发请求时刻为 `transferAt`。这些时间由交通时钟生成。浏览器不能设置或回填。
+- 已签入的私有记录保留 `trip={kind:'air',stage:'aboard',revision,from,runId,role,at,transferAt,seat,receipt,events}`，正式机组另含 `job` 和 `trial:false`。乘客的 `role` 为空，机组的 `seat` 和 `receipt` 为空。签入时刻为 `at`，原始捷运出发请求时刻为 `transferAt`。这些时间由交通时钟生成。浏览器不能设置或回填。
 - 每项工作在相应机位、客舱、驾驶舱和飞行阶段开放。服务器按真实时窗验收按键，每个时窗至少 10 秒。本班各岗位由安全系统接替任何错过或错误的操作，保持航机和客票的正常行程。接替不增加玩家完勤次数。采用标准场况，不读取未授权的实况气象。机长参与操纵确认，不能改变其他旅客的时刻表。自由操纵和中断起飞练习使用服务台模拟器。
 - 上岗后应预留岗位至任务结束。训练或值勤均不能产生正式执照。班次签入、出勤回执和实际工资由不同状态表示。地图模块不能自行计薪或宣称入账。
 
@@ -120,3 +120,52 @@ CITY_NATIONAL=1 node --test --test-concurrency=1 development/map-versioning/rebu
 ```
 
 上述测试只使用合成身份与隔离回调，覆盖首末可接班、最迟捷运、价格或座位变化、售罄、实名互斥前置校验、储存前拒绝、已登机冷启动、全部四职实操与任务、未完成接替、过期与重复确认。测试中的金额和库存不作为发布参数。
+
+## 人事、岗位与工资
+
+`air/workforce.mjs` 的 `airWorkforce` 读取 `site/city2d-jobs.js` 的交通物流行业 `sector=8`。原五个行业岗位的满班期为四个游戏小时，工资档为 12、14、16、18、20 联邦币。航空岗位使用独立岗位号，保留原职业、企业编制、其他角色及行业授薪条件。下表只给运营方提供定价参考，场景不会自行签发这些金额。
+
+| 航空岗位 | 岗位号 | 行业参考档（从 0 起） | 原档工资（联邦币） | 一班实操项 |
+| --- | --- | ---: | ---: | ---: |
+| 机长 | `extra:air-captain` | 4 | 20 | 7 |
+| 副驾驶 | `extra:air-first-officer` | 3 | 18 | 6 |
+| 空乘 | `extra:air-cabin` | 1 | 14 | 6 |
+| 地勤 | `extra:air-ground` | 0 | 12 | 4 |
+
+运营方可独立核准每航班完勤计件合同。批准时把实际单价登记为 `wages[role]`，只按该班的已签合同预留资金和核销。不能把一个短航段折算成普通岗位的四小时满班，不能占用旧 `base:0..4`、旧公交、货运或电车当班身份，不能从规划就业容量推断真实雇佣关系。
+
+### 持有人传入
+
+```js
+// Read only the active actor, actual departure carrier and approved terms.
+const staff={
+  revision:airScheduleRevision,
+  employerId:operator.id,
+  employerName:operator.name,
+  contractId:approvedContract.id,
+  wages:approvedContract.wages,
+  openings:approvedContract.openRoles,
+  eligible:personnel.permitsAirDuty,
+  notice:personnel.publicNotice,
+  last:lastVerifiedAttendance
+};
+const airServices={approved,revision:airScheduleRevision,staff,confirm,reserve,reserveDuty};
+const step=await airStep({...ownerContext,airServices,tickets});
+```
+
+- `employerId` 为原雇主键，支持非负安全整数或不超过 160 字符的标识。合同标识 `contractId` 使用字母、数字、点、下划线、冒号、斜杠或连字符，长度 1 至 160。雇主名不超过 80 字。合同内容发生变化应另发新合同号。
+- `wages` 是四项正整数，键为 `captain`、`first-officer`、`cabin`、`ground`。`openings` 是允许新签约的岗位代码数组。已持约角色上岗还须满足 `eligible===true`、本雇主、本合同、本单价、本人已通过实操，且 `confirm(run).roles` 包含该空岗。原有军警、救援、出租、驾驶、其它当班及人事限制由权威主机先核对。签约不自动解除任何旧职。
+- 缺少或无效的人事授权时不办理新签约或正式上岗。只有隔离夹具明确给出 `trial:true` 且不含 `staff` 字段时可演练无薪试岗。传 `staff:null` 即可显式封闭岗位。试岗不写正式考勤，不生成核销凭证。
+- `staff.last` 按当前实名主体跨城读取最近的已登记结果，可省略。格式为 `{id,runId,role,passed,status,amount,receiptId?}`，状态为 `pending`、`paid` 或 `not-earned`。只有 ID、班次、岗位、通过状态与原考勤匹配，金额等于原合同单价且存在真实支付回执时才显示“已入账”。已通过尚未验到账时仅显示完勤或待付。未通过必须留存结果且不计薪。私有凭据不进入客户端。
+- 现场 `jobs` 打开岗位卡。`apply-<role>` 核对合同，再由 `accept-job` 确认。实际离职分两步，先 `review-leave` 再 `leave-job`。在异地仍显示原雇主并允许核对原合同办理离职。本次出发承运方与已签合约不同，不能自动调岗。
+
+### 条件提交与核销
+
+1. 私有 `record.log.airJob` 保存 `{revision,employerId,employerName,contractId,role,wage,hiredMs}`。确认签约或离职时才有 `step.jobChange={action:'hire'|'leave',...airJob}`。主机以原实名记录核对。签约检查岗位空缺、未占其他合同、在场、有效培训和预算，离职检查同一旧约及无在途岗位，不能随异地服务台覆盖原雇主。失败时整单保留原记录。
+2. 登机口的 `reserveDuty` 在单班岗位和实名互斥键上核查空缺，按合同预留该班工资，申请体包括班次以及 `role,employerId,contractId,wage`。乘客 `reserve` 使用相同实名互斥键，另有席位和真实客票号，不能兼任该班付薪岗位。正式机组的私有 `trip.job` 固定签入时合同，异地承运方或后续报价不能改动它。
+3. 实班的唯一完工编号是 `step.dutyResult.id`。主机对比 `airDutyResult(prior.air,clock.motionMs)` 和本次结果，匹配原实名、原班次、角色、原合同和岗位占用，成功到达时保存结果。已完成及有接替这两种结果都保留在 `step.state.log.airAttendance`，其中 `job` 为原合约。若 `passed` 为假则工资为零，释放对应预留，拒绝补报、重复发薪、提前退出领薪。答错、缺项和超时均不能由后续重连补签。
+4. 工资与营运成本由统一账务主机处理。真实入账走原余额和条件提交机制，避免双重增加余额。沿用 `database/migrations/city2d-society.sql` 时，`society_guard` 校验下一世界版本、银行开户、冻结和存款安全范围，`society_post` 已按 `society_receipts.delta` 更新银行存款。该路径不可再直接增加同笔存款，不复用隔离工资演练的证据。支付没有有效凭据时不得把完勤显示为已付。
+
+```sh
+CITY_NATIONAL=1 node --test --test-concurrency=1 development/map-versioning/rebuild/air/{workforce,duty,commercial}.test.mjs
+```

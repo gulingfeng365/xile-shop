@@ -309,6 +309,7 @@ test('qualified crew use the duty selector without a passenger charge, guided by
   const {service,from}=q.read().itinerary,plan=airFlight(service,from);
   for(const id of ['jet-chocks','jet-fuel-'+plan.dispatch.fuelKg,'jet-unload','jet-remove','jet-move',
     'jet-report','finish-training'])await q.click(id);
+  await q.click('jobs');await q.click('apply-ground');await q.click('accept-job');
   const field=q.controls.querySelectorAll('select')[0];
   assert.equal(field.value,'ground');
   await q.click('duty-list',false);

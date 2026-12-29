@@ -108,6 +108,7 @@ export function dutyStatus(record,carriage,nowMs){
     passed:accepted===tasks.length,finished:!next};
   if(role==='cabin'&&next?.code==='round')duty.attention=2*carriage.patrol.row-1;
   const notice=active?next.prompt:next?'下一项 · '+title+'。到时请按提示操作。':
+    record.trip.trial?'试岗操作已结束，不登记完勤或工资。':
     duty.passed?'全部值勤操作已核实。离场时登记本次完勤。':
     '本班有操作由安全系统接替，不登记完勤。请按原行程离场。';
   return {duty,notice,actions:active?next.choices:[]};
@@ -119,7 +120,7 @@ export function dutyStatus(record,carriage,nowMs){
 export function airDutyResult(record,nowMs){
   try{
     const q=record?.trip,anchor=record?.anchor;
-    if(!q||q.kind!=='air'||q.stage!=='aboard'||!q.role||!whole(nowMs)||
+    if(!q||q.kind!=='air'||q.stage!=='aboard'||!q.role||q.trial!==false||!whole(nowMs)||
       !whole(anchor?.motionMs)||anchor.motionMs>nowMs||!whole(q.at)||q.at>anchor.motionMs)return null;
     const run=airRun(q.runId);
     if(!run||!validAdmission(record,run))return null;

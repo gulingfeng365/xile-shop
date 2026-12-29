@@ -9,7 +9,7 @@ import {airRoles,mayServe} from './crew.mjs';
 import {airDutyResult,dutyTasks,dutyStatus} from './mission.mjs';
 import {airStep} from './host.mjs';
 import {clone} from './fixture.mjs';
-import {atCounter,enterGate,streetExit} from './operator-fixture.mjs';
+import {atCounter,enterGate,hire,streetExit} from './operator-fixture.mjs';
 
 async function qualify(f,role){
   if(role==='captain')await qualify(f,'first-officer');
@@ -85,6 +85,8 @@ for(const [i,role] of airRoles.entries()){
   test(role+' performs training, checks into an actual departure and completes the shift after a cold restart',async()=>{
     const {f,calls,airServices}=await atCounter(airports[0]);
     await qualify(f,role);
+    assert.equal(f.offered('duty-list'),undefined);
+    const {wage,contractId,employerId}=await hire(f,role);
     const link=await enterGate(f,role,i%2?0:-1);
     assert.equal(f.offered('admit'),undefined);
     assert.ok(f.offered('sign-duty'));
@@ -95,7 +97,7 @@ for(const [i,role] of airRoles.entries()){
     assert.ok(f.context.record.trip.events.length===0);
     assert.equal(f.context.record.trip.seat,null);
     assert.equal(f.context.record.trip.receipt,null);
-    assert.deepEqual(calls.duties,[{...link.run,role}]);
+    assert.deepEqual(calls.duties,[{...link.run,role,wage,contractId,employerId}]);
     assert.equal(calls.seats.length+calls.quotes.length+calls.payments.length,0);
     const leg=airJourney(f.reply.itinerary);
     const steps=dutyTasks(leg.carriage);
@@ -147,6 +149,8 @@ for(const [i,role] of airRoles.entries()){
     assert.equal(result.reply.crew[role].duties,1);
     assert.equal(result.reply.crew[role].lessons,1);
     assert.equal(result.state.log.crew[role].duties,1);
+    assert.equal(result.state.log.airAttendance.passed,true);
+    assert.equal(result.state.log.airAttendance.id,resultAtGate.id);
     await f.step('ack',false);
     assert.equal(f.reply.crew[role].duties,1);
     assert.equal(calls.duties.length,1);
@@ -156,7 +160,7 @@ for(const [i,role] of airRoles.entries()){
 
 test('a sold-out cabin still has a separately validated crew list, and an occupied position or late shift is not replaceable',async()=>{
   const role='cabin',{f,inventory,calls,airServices}=await atCounter();
-  await qualify(f,role);
+  await qualify(f,role);await hire(f,role);
   inventory.nextSeat=null;inventory.remaining=0;
   const {run,closeMs}=await enterGate(f,role);
   assert.ok(f.offered('sign-duty'));
@@ -185,7 +189,7 @@ test('a sold-out cabin still has a separately validated crew list, and an occupi
 
 test('a wrong check and an unattended shift trigger safe handover without duty credit or delayed passengers',async()=>{
   const {f,calls}=await atCounter();
-  await qualify(f,'first-officer');
+  await qualify(f,'first-officer');await hire(f,'first-officer');
   const {run}=await enterGate(f,'first-officer');
   await f.choose('sign-duty');
   const {carriage}=airJourney(f.reply.itinerary);
