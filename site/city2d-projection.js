@@ -40,6 +40,23 @@ export function upright(c){
  c.rotate(-c.orbit);
  if(!c.flatOrbit)c.scale(1,1/groundPitch)
 }
+// Upright street-model sprites face along the projected (not world-X)
+// tangent of their already verified route. This is a cosmetic attribute
+// only: player, registered actors and other styles retain their old facing.
+export function modelStreetFacing(style,angle,original){
+ const anonymous=style?.source==='anonymous-sealed-model-visual-only'&&
+   style.formalPresence===false&&style.interactable===false&&style.solid===false;
+ const local=style?.activitySource==='rebuild-ambient-model-v1'&&
+   style.formalPresence===false&&style.modelOnly===true;
+ if((!anonymous&&!local)||!Array.isArray(style.visualTravel)||style.visualTravel.length!==2||
+    !style.visualTravel.every(Number.isFinite))return original;
+ const [dx,dy]=style.visualTravel,n=Math.hypot(dx,dy);
+ if(!(n>0))return original;
+ const a=Number.isFinite(angle)?angle:0,u=dx*Math.cos(a)-dy*Math.sin(a);
+ // The existing sprite has a frontal neutral look. When the path is
+ // effectively vertical on screen, avoid arbitrary left/right flicker.
+ return Math.abs(u)<=n*.075?0:Math.sign(u);
+}
 export function screenLift(a,h){
  const z=a?h/groundPitch:h;
  return [z*Math.sin(a),z*Math.cos(a)]
