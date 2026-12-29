@@ -1,0 +1,51 @@
+{
+  "active": "345323ca-df6e-4ffb-909c-009f07fd4bda",
+  "beforeMain": "6c9d036dbfd72d339e72824caadbf9e2a451db094f16f3f95312c77643d9d64e",
+  "afterMain": "e73e599f2d311d1d992c9589bfd64c4e73ab8f9eb6af31d409ba76f42a96417b",
+  "modules": 62,
+  "assets": 271,
+  "changed": 2,
+  "commutes": true,
+  "inverse": true,
+  "tagSuffix": "-bus-zebra-lifecycle-r891-v1",
+  "city": {
+    "before": "90e1067fc23e338c38b9935ad40bb55d79c3d02b99e603e4e01e15145fe5df11",
+    "after": "f772f34a183dc1cf5be97bd1dbe3e64ec7296171a3dcce31eaf1ecf089e40f23",
+    "beforeGzipText": "136701e687ec8be505608c50fd903c552d45c96c3217ca26c52e2e7baeb946ed",
+    "afterGzipText": "36fd896fa07208861eaa194d95b5bac83c7c0fbd3eea59e2066d6061ccf1ce10",
+    "beforeGzipBytes": "ebe692c0ea6d6d23d6bf9102ac04fd6dff3926891ab19d545ddcd68355daeefd",
+    "afterGzipBytes": "fee0cfc46f01bde2dcfd701fb2e266d58504b4b42a9a2061b9c68c038a06c32f",
+    "bytes": 715336
+  },
+  "html": {
+    "before": "89c27c1d0c740fbb66e35a393ac1cff50d3469e09598329bd735991b88874e2e",
+    "after": "6d08593e3222551b996a68fefa73a6bde99125a5501cfc2f649c26e8eb990d79",
+    "beforeGzipText": "0974d44c25223b9d8201be1460fe6566954632447405721ac1ae6e21b87a7a4b",
+    "afterGzipText": "de6c282abc8f56751acf14bed9b02c85e50986810a0b1d3eef2641be24b8eef8",
+    "beforeGzipBytes": "445084f8bc13f07a6a0f1a64783b4b4df920e023915aef10a55db626a58c5862",
+    "afterGzipBytes": "ad24493e1666b82d218be58af1e70fb1f1246445e6876e2a5199f9fd99e8eee5",
+    "bytes": 20936
+  },
+  "slices": {
+    "survey": {
+      "sha": "ca798672cc403b3106e502ca6f02dcfe544357257813dd74c52f3fde7402a6e0",
+      "length": 1661
+    },
+    "foot": {
+      "sha": "d78bc36de88bb4c0dc2d3ef8d2fd62347549c2cbc50d64f006146254db3c5fb8",
+      "length": 15128
+    },
+    "life": {
+      "sha": "0b1fda9dec4d376aa62d9a342fe43ced2dece11580e2ec32884221c6d30c5669",
+      "length": 2887
+    }
+  },
+  "tests": {
+    "sourcePR1604": "65cdcb7f128c14f4b397341067a142b7e80ee4a3",
+    "identicalCompiledFunctionSlices": true,
+    "pass": 10,
+    "fail": 0,
+    "elapsedMs": 8706.572793,
+    "description": "Node24 actual R891 composed extracted functions with original signed national map geometry and boarded bus continuation/clock fixture."
+  }
+}
