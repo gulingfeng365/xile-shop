@@ -87,7 +87,7 @@ async function setup(t,{commercial=false}={}){
  set('one');set('two');set('unborn',null);
  if(commercial)db.exec("INSERT INTO bank_accounts VALUES('one',300,0),('two',300,0)");
  const appReset=()=>app=attachNational(old,opts);
- return {pin,db,set,appReset,clock,app,send,call,bundle,stop:()=>active=null,damage:()=>bad=true};
+ return {pin,db,set,env,appReset,clock,app,send,call,bundle,stop:()=>active=null,damage:()=>bad=true};
 }
 
 test('JSON equality rejects different shapes and projections never invent a room',()=>{
@@ -474,4 +474,36 @@ for(const held of [false,true])run('air job applies, signs in, flies required ta
  assert.equal(f.q.staff.last.amount,due);
  assert.equal(f.balance(),300+due);assert.equal(f.db.prepare('SELECT SUM(wages) n FROM world63_transit_operations_v1').get().n,due);
  assert.equal(f.db.prepare('SELECT SUM(reserve) n FROM world63_transit_operations_v1').get().n,0);
+});
+
+run('sealed street observer rejects foreign, invented, first-open and unsupported data without saving',async t=>{
+ const {call,db,env}=await setup(t,{commercial:true});
+ const snap=()=>JSON.stringify(db.prepare('SELECT * FROM world63_map_journeys_v1 ORDER BY scope').all());
+ const before=snap();
+ const mode='historical-v1',body={mode};
+ await call('crowd',body,{status:403});
+ await call('crowd',null,{status:405});
+ const scope=sha(JSON.stringify(['xile-world63-visual-return:v1',epochId,epochAt,'one',1]));
+ const headers={'X-Map-Actor':scope},opts={headers};
+ assert.equal((await call('crowd',body,opts)).ok,false);
+ assert.equal(snap(),before);
+ const p=await call('pose');
+ assert.equal(p.scope,scope);
+ const saved=snap();
+ await call('crowd',body,{user:'two',headers,status:403});
+ assert.equal((await call('crowd',body,opts)).reason,'not-enabled');
+ let reads=0;
+ const bucket={get:async()=>{reads++;return null}};
+ Object.assign(env,{WORLD63_ANONYMOUS_STREET_PROJECTION:'owner-approved-read-v1',
+  WORLD63_CURRENT_ACTIVITY_SCENE_READ:'owner-approved-read-v1',
+  WORLD63_CURRENT_ACTIVITY_SCENE_LAYOUT:'wide-v1',XILE_CURRENT_LIFE_R2:bucket,WORLD63_NATIONAL_LIFE_INPUTS:bucket});
+ for(const bad of [{mode:'invented'},{mode,x:0,y:0},{mode,district:p.pose.district},{mode,ordinal:7}]){
+  const q=await call('crowd',bad,opts);
+  assert.equal(q.ok,false);assert.deepEqual(q.plans,[]);
+ }
+ const r=await call('crowd',body,opts);
+ // This local test clock predates the sealed epoch. Never read a frame
+ // from an unrelated generation or claim a current national result.
+ assert.equal(r.available,false);assert.equal(r.reason,'not-authorized');assert.deepEqual(r.plans,[]);
+ assert.equal(snap(),saved);assert.equal(reads,0);
 });

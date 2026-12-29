@@ -36,13 +36,14 @@ export async function openRebuildSession(binding) {
     if(!res.ok)throw Error('missing map file');
     return res.arrayBuffer();
   }
-  async function exchange(path,request=null,keepalive=false){
+  async function exchange(path,request=null,keepalive=false,signal){
     const headers={'If-Match':'"'+pin.manifestDigest+'"'};
-    if(path==='air'||path==='link')headers['X-Map-Actor']=scope;
+    if(path==='air'||path==='link'||path==='crowd')headers['X-Map-Actor']=scope;
     const options={headers,mode:'same-origin',credentials:'same-origin',redirect:'error',cache:'no-store',keepalive};
     if(request){
       options.method='POST';headers['Content-Type']='application/json';options.body=JSON.stringify(request);
     }
+    if(signal)options.signal=signal;
     const res=await fetch(base+'scene/'+path,options);
     if(!res.ok)throw Error('scene unavailable');
     return res.json();
@@ -298,6 +299,7 @@ export async function openRebuildSession(binding) {
       if(!q.ok)return false;
       expectRevision(q.pin,pin);return true;
     },
+    population:(mode,signal)=>exchange('crowd',{mode},false,signal),
     async statement(lineId=null){
       const q=await exchange('metro',{id:'statement',lineId});
       if(!q?.ok)return null;

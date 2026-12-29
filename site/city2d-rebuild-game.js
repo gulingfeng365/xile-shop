@@ -4,6 +4,7 @@ import {drawAirShaft} from './city2d-rebuild-air-airport.js';
 import {createAirGame} from './city2d-rebuild-air-game.js';
 import {legacyBusIntent} from './city2d-rebuild-link-intent.js';
 import {openRebuildSession} from './city2d-rebuild-session.js';
+import {createStreetPopulation} from './city2d-rebuild-population.js';
 import {createRebuildWalkers} from './city2d-rebuild-walkers.js';
 import {contains} from './city2d-rebuild-block.js';
 import {createCrossingGuard,createDoorGuide,finderDoor,interchange,reachableGate,shoppingFrom,walkLabel} from './city2d-rebuild-guide.js';
@@ -64,7 +65,9 @@ export async function prepareRebuildGame(binding) {
   const current=()=>link?.active()?'link':air?.active()?'air':session.scene();
   const inside=()=>current()!=='street';
   const active=()=>inside()||session.locked();
+  const population=createStreetPopulation(session,{enabled:binding.mode==='approved'});
   function walkers(tile,person,frame,scale) {
+    if(!population.ambient())return [];
     if(ground!==world.ground()){
       ground=world.ground();
       sampler=createRebuildWalkers({ground,person});
@@ -145,7 +148,7 @@ export async function prepareRebuildGame(binding) {
       ...(link?[{id:'link',label:'公交、电车与铁路',hint:'附近站点、车次、站台和换乘',start:()=>link.open()}]:[]),
       ...(air?[{id:'air',label:'航空与直升机',hint:'机场、机组训练和市内通航点',start:()=>air.open()}]:[])
     ];
-    access=createStreetAccess({session,context:ui,navigate,actions,onOpen:()=>ui.hold()});
+    access=createStreetAccess({session,population,context:ui,navigate,actions,onOpen:()=>ui.hold()});
     document.addEventListener('fullscreenchange',()=>{
       if(!document.fullscreenElement)closeFirst();
     });
@@ -548,7 +551,7 @@ export async function prepareRebuildGame(binding) {
     const id=key.slice(5);
     return id.startsWith('hall/')||(!originalStation(id)&&!!session.map.view().districtFor(id));
   }
-  return Object.freeze({managed:binding.mode==='managed-memory',session,world,bind,frame,active,inside,interact,walkers,hit,canvasClick,
+  return Object.freeze({managed:binding.mode==='managed-memory',session,world,population,bind,frame,active,inside,interact,walkers,hit,canvasClick,
     drawAirShaft,crossing:createCrossingGuard(),
     measuredKey,search:async term=>{
       const rows=(await session.search(/^hall\/metro-\d+$/.test(term)?term.slice(5):term)).map(finderDoor);

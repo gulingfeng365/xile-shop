@@ -47,6 +47,8 @@ async function readBody(request) {
   return null;
 }
 
+import {readStreetProjection} from './population/scene.mjs';
+
 function subject(owner,context) {
   check(owner?.verified===true&&owner.user===context.user&&sha(owner.scope)&&
     owner.bundleDigest===context.bundleDigest&&owner.releaseDigest===context.releaseDigest&&
@@ -98,6 +100,12 @@ export function createOwnerScene({view,original=null,openActor,index,read}={}) {
     const tick=freeze(structuredClone(owner.clock));
     check(readPublicClock(tick)?.epoch===railMotionProtocol&&tick.worldMs>=actor.epochAt);
     const clock=()=>tick;
+    if(action==='crowd'){
+      if(!body||context.ownerScope!==scope)return reply(403);
+      const result=await readStreetProjection({env,context,body,owner,view,original,
+        recheck:async()=>{const next=await openActor(env,context);subject(next,context);return next}});
+      return reply(200,result);
+    }
     const prior=structuredClone(owner.record);
     const first=prior===null;
     if(first){
@@ -307,7 +315,7 @@ export function createOwnerScene({view,original=null,openActor,index,read}={}) {
       const {user,action,bundleDigest,releaseDigest}=binding;
       check(sha(bundleDigest)&&sha(releaseDigest)&&typeof user==='string'&&user);
       expectRevision(binding.pin,pin);
-      if(!['pose','metro','air','link','guide','search'].includes(action))return reply(404);
+      if(!['pose','metro','air','link','guide','search','crowd'].includes(action))return reply(404);
       const post=request.method==='POST';
       if(!post&&(request.method!=='GET'||!['pose','metro','air','link'].includes(action)))return reply(405);
       if(request.headers.get('If-Match')!=='"'+pin.manifestDigest+'"')return reply(412);
@@ -316,7 +324,7 @@ export function createOwnerScene({view,original=null,openActor,index,read}={}) {
       const body=post?await readBody(request):null;
       if(post&&!body)return reply(400);
       const context=freeze({user,action,pin,bundleDigest,releaseDigest,
-        ...['link','air'].includes(action)?{ownerScope:request.headers.get('X-Map-Actor')}:{}});
+        ...['link','air','crowd'].includes(action)?{ownerScope:request.headers.get('X-Map-Actor')}:{}});
       const response=await execute(env,context,body);
       // The game opens pose and metro concurrently. A second first read
       // can observe the winner's committed record. Never retry a command.

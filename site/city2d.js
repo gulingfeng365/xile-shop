@@ -3472,6 +3472,33 @@ function draw(t){
     ctx.fillText((q.committedRoutine?'已提交日程 · ': '日程推演 · ')+(q.waiting?'等候 ':'步行 ')+q.ordinal,0,-47);ctx.restore();formalLocalScene.observeRenderCost(performance.now()-started)
    }});
   }
+  if(rebuilt?.population){
+   const population=rebuilt.population,painted=[];
+   const models=population.sample({active:world63OwnerPlay&&national&&mapEntryPainted&&society?.live()&&!society?.sessionRejected()&&
+    !document.hidden&&!indoor()&&!car&&!cab&&!bridgeRide&&!cycleRide&&!roadTrip&&!trainRide&&!passage&&!streetTramRide&&
+    !silverRide&&!coastRide&&!data?.me?.suspended&&society?.visualReturnScope()===rebuilt.session.scope&&data?.visualReturnScope===rebuilt.session.scope,
+    x,y,worldMs:society?.npcWorldTime()});
+   for(const q of models){
+    const close=p=>Math.hypot(p.x-q.x,p.y-q.y)<23;
+    if(!world.at(q.x,q.y)?.rebuild||!walkable(q.x,q.y,0)||Math.hypot(q.x-x,q.y-y)<26||
+     crowd.some(close)||players.some(close)||registeredScene.some(close)||painted.some(close))continue;
+    const sx=cam.sx+((q.x-x)*Math.cos(cam.a)-(q.y-y)*Math.sin(cam.a))*scale;
+    const sy=cam.sy+((q.x-x)*Math.sin(cam.a)+(q.y-y)*Math.cos(cam.a))*scale*cam.pitch;
+    if(sx<0||sx>w||sy<0||sy>h)continue;
+    const historical=population.historical();
+    painted.push(q);
+    actors.push({x:q.x,y:q.y,draw:()=>{
+     ctx.save();if(historical)ctx.globalAlpha*=.78;
+     figure(ctx,q.x,q.y,q.color||'#4d8079',q.step||0,false,q.dir,q);
+     ctx.translate(q.x,q.y);stand(ctx);ctx.font='bold 10px sans-serif';ctx.textAlign='center';
+     ctx.lineWidth=3;ctx.strokeStyle='#fff8e5';ctx.fillStyle=historical?'#744804':'#195d52';
+     const tag=historical?'历史快照':q.activity;
+     ctx.strokeText(tag,0,-47);ctx.fillText(tag,0,-47);ctx.restore();
+    }});
+   }
+   population.rendered(painted.length);
+   canvas.dataset.sealedStreetCount=String(painted.length);
+  }
   canvas.dataset.formalLocalSceneCount=String(formalVisualCount);canvas.dataset.formalCommittedLocalSceneCount=String(formalCommittedVisualCount);
   const formalSceneStatus=formalLocalScene.status();canvas.dataset.formalSceneDiagnostic=formalSceneStatus.diagnostic;canvas.dataset.formalSceneProbePending=formalSceneStatus.pending?'yes':'no';canvas.dataset.formalLocalScenePlans=String(formalSceneStatus.plans);canvas.dataset.formalLocalSceneAppendPlans=formalSceneStatus.rangeKnown?String(formalSceneStatus.appendPlans):'';canvas.dataset.formalLocalSceneAppendCount=formalSceneStatus.rangeKnown?String(formalAppendVisualCount):'';if(formalSceneReadout){const enabled=!rebuilt?.managed&&world63OwnerPlay&&national&&mapEntryPainted&&!indoor()&&!car&&!cab&&!bridgeRide&&!cycleRide&&!roadTrip&&!trainRide&&!passage&&!streetTramRide&&!silverRide&&!coastRide;formalSceneReadout.hidden=!enabled;if(enabled){const label=formatFormalLocalSceneStatus(formalSceneStatus,formalVisualCount,formalAppendVisualCount,formalCommittedVisualCount);if(formalSceneReadout.textContent!==label)formalSceneReadout.textContent=label;}}
   canvas.dataset.people=visiblePeople;

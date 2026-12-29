@@ -314,3 +314,7 @@ dialog#xlMetroAtlas{
 #xlCityGuide .xl-fare-item small{grid-column:1/-1;color:#577069;font-size:12px}
 #xlCityGuide .xl-book-net,#xlMetroAtlas .xl-book-net{font-weight:bold;color:#0d6153}
 #xlCityGuide .xl-transit-book p,#xlMetroAtlas .xl-transit-book p{margin:8px 0 0;color:#577069;line-height:1.45;font-size:13px}
+
+#xlCityGuide .xl-people-switch{display:grid;grid-template-columns:1fr 1.3fr 1fr;gap:6px;margin:14px 0}
+#xlCityGuide .xl-people-switch button{justify-content:center;border:1px solid #b8ccc2;padding:0;font-size:14px}
+#xlCityGuide .xl-people-switch button[aria-pressed=true]{background:#185c51;color:#fffcee;border-color:#185c51}

@@ -1,0 +1,97 @@
+// Render-only adapter for the #1664 plans. The authoritative viewport and
+// map revision travel with every response. Neither mode supplies an actor
+// to interactions, movement, witness collection, weapons or the economy.
+import {sampleAnonymousCurrentStreetPlan} from './city2d-anonymous-current-street-overlay.js';
+import {sameRevision} from './city2d-map-contract.js';
+
+const near=(a,b)=>Array.isArray(a)&&Array.isArray(b)&&Math.hypot(a[0]-b[0],a[1]-b[1])<=420;
+const fresh=300000,modes=['live-v1','historical-v1','off'];
+const validTime=t=>Number.isSafeInteger(t)&&t>=0;
+export function createStreetPopulation(session,{now=()=>performance.now(),enabled=true}={}){
+ let mode=enabled?'live-v1':'off',packet=null,task=null,next=0,until=0,shown=0,hidden=true;
+ let status=enabled?'idle':'not-enabled';
+ const listeners=new Set();
+ const snapshot=()=>({mode,status,shown,plans:packet?.plans?.length??0,seal:packet?.sealSequence,
+   time:packet?.sealAsOfWorldMs,lag:packet?.lagWorldMs,district:packet?.district});
+ function notify(){for(const fn of listeners)fn(snapshot())}
+ function change(s){if(status!==s){status=s;notify()}}
+ function clear(s){
+  task?.controller.abort();task=null;packet=null;next=until=shown=0;
+  status=s;notify();
+ }
+ function setMode(m){
+  if(!modes.includes(m))return false;
+  mode=m;clear(m==='off'?'off':'idle');return true;
+ }
+ async function read(p,d,stamp){
+  const job={controller:new AbortController(),p,d,mode};
+  task=job;next=stamp+12000;
+  if(!packet)change('reading');
+  const timeout=setTimeout(()=>job.controller.abort(),7100);
+  try{
+   const q=await session.population(mode,job.controller.signal);
+   if(task!==job||job.mode!==mode)return;
+   if(!q?.ok){packet=null;next=now()+12000;change(q?.reason??'unverified');return}
+   if(q.viewerScope!==session.scope||q.mode!==mode||!sameRevision(q.pin,session.pin)||
+    q.source!=='anonymous-current-street-scene-v1'||q.formalWrites!==0||q.formalPresence!==false||
+    q.modelOnly!==true||q.district!==d||!near(q.viewport,p)||!Array.isArray(q.plans)||q.plans.length>8||
+    q.available&&(q.scope?.topologyRevision!==parseInt(session.pin.manifestDigest.slice(0,13),16)||
+     !validTime(q.worldMs)||!validTime(q.sealAsOfWorldMs)||q.worldMs<q.sealAsOfWorldMs))
+      throw Error('invalid projection scope');
+   if(!q.available){
+    packet=null;next=now()+(q.reason==='sealed-model-stale'?30000:12000);
+    change(q.reason);return;
+   }
+   packet=q;until=now()+15000;
+   // At high clock speed one seal can expire within six wall seconds.
+   // Discard it at its real in-game deadline, regardless of network RTT.
+   next=now()+(mode==='live-v1'&&q.rate===50&&!q.paused?4500:11000);
+   status=q.reason;notify();
+  }catch{
+   if(task===job){packet=null;next=now()+12000;change('projection-unavailable')}
+  }finally{clearTimeout(timeout);if(task===job)task=null}
+ }
+ function sample({active,x,y,worldMs}){
+  if(!enabled||mode==='off')return [];
+  if(!active||!Number.isFinite(x)||!Number.isFinite(y)||!Number.isFinite(worldMs)){
+   if(!hidden)clear('idle');
+   hidden=true;return [];
+  }
+  hidden=false;
+  const p=[x,y],view=session.map.view(),d=view.districtAt(x,y),stamp=now();
+  if(!d||session.scene()!=='street'||!sameRevision(view.pin,session.pin)){
+   if(packet||task)clear('street-required');
+   return [];
+  }
+  if((task&&(task.d!==d||!near(p,task.p)))||(packet&&(packet.district!==d||!near(p,packet.viewport)))){
+   clear('viewer-changed');next=stamp+400;
+  }
+  if(!task&&stamp>=next)void read(p,d,stamp);
+  if(!packet||stamp>=until)return [];
+  const t=Math.floor(worldMs);
+  if(mode==='live-v1'&&t-packet.sealAsOfWorldMs>fresh){
+   packet=null;change('sealed-model-stale');return [];
+  }
+  const result=[];
+  for(const plan of packet.plans){
+   const q=sampleAnonymousCurrentStreetPlan(plan,packet,t);
+   if(q&&Math.hypot(x-q.x,y-q.y)<=1500&&view.districtAt(q.x,q.y)===d&&
+      session.world.ground().clear([q.x,q.y],[q.x,q.y]))result.push(q);
+  }
+  return result;
+ }
+ function rendered(n){if(shown!==n){shown=n;notify()}}
+ function watch(fn){listeners.add(fn);fn(snapshot());return ()=>listeners.delete(fn)}
+ return {sample,watch,setMode,rendered,snapshot,ambient:()=>!enabled||status==='not-enabled',
+  historical:()=>mode==='historical-v1',close:()=>clear('idle')};
+}
+export function streetPopulationText({mode,status,plans,shown,seal,time}){
+ if(mode==='off')return '已关闭匿名行人，正式居民照常显示。';
+ if(status==='sealed-model-stale')return '最近的全国记录已超过 5 个游戏分钟。可切换到历史快照查看当时的街道。';
+ if(status==='idle'||status==='reading')return '正在核对这片街区的活动记录…';
+ if(status==='not-enabled')return '这里尚未接入全国活动资料。';
+ if(status==='street-required'||status==='viewer-changed')return '请在街道上稍作停留。';
+ if(!seal)return '暂时无法核实本区记录，已隐藏匿名行人。';
+ const s=new Date(time+8*3600000).toISOString().slice(5,16).replace('T',' ');
+ return '第 '+seal+' 轮 · 游戏时间 '+s+' · '+(plans?'附近 '+plans+' 条可走路线，画面内 '+shown+' 人。':'附近没有可核实的步行路线。');
+}

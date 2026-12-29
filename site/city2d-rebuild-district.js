@@ -165,6 +165,15 @@ export function openDistrict(shard,{cacheLimit=128,seal=value=>value}={}) {
   }
   return Object.freeze({district:shard.district,around,at,locate,metro:shard.metro??null,footways:shard.footways??null,
     passages:shard.passages??[],shopping:shard.shopping??null,
+    // Stable settlement-local range for anonymous activity sampling. The
+    // ordinal partition must not depend on camera order or cache evictions.
+    blockSlot(block){
+      const id=block?.lots?.[0]?.settlementId;
+      const p=id&&places.get(buildingPrefix(id));
+      if(!p)return null;
+      const index=p.blocks.findIndex(r=>r[0]===block.i&&r[1]===block.j&&r[7]===block.first);
+      return index<0?null:{placeId:id,index,count:p.blocks.length};
+    },
     info:()=>({blocksCached:cache.size,buckets:buckets.size,legacy:legacy.size}),
     *blocks(){for(const place of shard.places)for(const r of place.blocks)yield open({place,r})}
   });

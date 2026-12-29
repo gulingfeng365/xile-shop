@@ -5,6 +5,7 @@ import {roadAt,addressOf} from './city2d-rebuild-place-roads.js';
 import {businessAt} from './city2d-rebuild-place-centres.js';
 import {airPin,nearestSites} from './city2d-rebuild-air-sites.js';
 import {sameRevision} from './city2d-map-contract.js';
+import {streetPopulationText} from './city2d-rebuild-population.js';
 import {cardSummary,bookSummary} from './city2d-rebuild-pay.js';
 import {fareKinds,quoteRide,fareDescription,monthlyLimit,transferMs} from './city2d-rebuild-fares.js';
 
@@ -32,7 +33,7 @@ export function locateSign(world,point){
   [place.cityName,place.districtName,place.address||place.label].filter(Boolean).join(' · '):'附近地点'};
 }
 
-export function createStreetAccess({session,context,navigate,actions=()=>[],onOpen=()=>{}}){
+export function createStreetAccess({session,population,context,navigate,actions=()=>[],onOpen=()=>{}}){
  const {world}=session,{viewport,point}=context;
  const sign=tap('xl-sign','',open,'open');sign.id='xlStreetSign';sign.hidden=true;
  sign.setAttribute('aria-haspopup','dialog');
@@ -53,7 +54,7 @@ export function createStreetAccess({session,context,navigate,actions=()=>[],onOp
  status.setAttribute('role','status');
  panel.append(head,location,panes,body,status);viewport.append(sign,panel);
  let serial=0,last='',shown='',here;
- panel.addEventListener('close',()=>{serial++;shown='';clear(body)});
+ panel.addEventListener('close',()=>{stopWatch?.();stopWatch=null;serial++;shown='';clear(body)});
  panel.addEventListener('keydown',e=>{if(e.key!=='Escape')e.stopPropagation()});
  panel.addEventListener('click',e=>{if(e.target!==panel)return;
   const r=panel.getBoundingClientRect();
@@ -196,8 +197,29 @@ export function createStreetAccess({session,context,navigate,actions=()=>[],onOp
   }
   say(responses.some(v=>v.status==='rejected')?'部分地点暂时查不到，请稍后再试。':seen.size?'':'暂未查到本地政务入口。');
  }
+ let stopWatch;
+ function pedestrians(){
+  body.append(section('全国活动 · 匿名行人'),note('只显示能从住宅门口沿人行道走到公共场所的活动。匿名行人不能交谈、作证或交易。正式居民单独显示。'));
+  const strip=el('div','xl-people-switch'),statusBox=note('');
+  const hint=note('');
+  statusBox.setAttribute('aria-live','polite');
+  for(const [key,title] of [['live-v1','实时'],['historical-v1','历史快照'],['off','关闭']]){
+   const b=tap('',title,()=>population.setMode(key),'people-'+key);
+   b.dataset.choice=key;strip.append(b);
+  }
+  body.append(strip,statusBox,hint);
+  stopWatch=population.watch(info=>{
+   for(const b of strip.children)b.setAttribute('aria-pressed',String(info.mode===b.dataset.choice));
+   statusBox.textContent=streetPopulationText(info);
+   hint.textContent=info.mode==='historical-v1'?'历史快照停在封存时刻。行人的位置由当时的活动计划推算。':
+    info.mode==='live-v1'?'资料超过 5 个游戏分钟就停止显示。未确认的工作地点不参与投影。':'';
+  });
+ }
  const tabs=[['附近',nearby],['出行',travel],['票价',fare],['政务',civic]];
+ if(population)tabs.push(['行人',pedestrians]);
+ panes.style.gridTemplateColumns='repeat('+tabs.length+',minmax(0,1fr))';
  function show(i){
+  stopWatch?.();stopWatch=null;
   serial++;clear(body);say('');panel.scrollTop=0;
   [...panes.children].forEach((b,j)=>b.setAttribute('aria-pressed',String(j===i)));
   tabs[i][1]();

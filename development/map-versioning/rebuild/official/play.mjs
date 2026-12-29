@@ -32,10 +32,12 @@ const directory=process.argv.includes('--directory');
 const combat=process.argv.includes('--combat');
 const mobility=process.argv.includes('--mobility');
 const atlas=process.argv.includes('--atlas');
-const rail=process.argv.includes('--rail')||directory||combat||mobility||atlas;
+const population=process.argv.includes('--population');
+const rail=population||process.argv.includes('--rail')||directory||combat||mobility||atlas;
 const desktop=process.argv.includes('--desktop');
 const trialDistrict=rail?JSON.parse(file('map/districts/YD-XL-XLC-YX.json')):null;
-const startDoor=trialDistrict?.metro.lines.find(l=>l.stations.length===20).stations[0].plotId;
+const plans=population?(await import('./play-population.mjs')).sampleStreet(trialDistrict,pin):null;
+const startDoor=plans?.home??trialDistrict?.metro.lines.find(l=>l.stations.length===20).stations[0].plotId;
 if(rail)set('one',{birthHome:{door:startDoor},lease:{until:450,door:startDoor,room:'101',home:startDoor+'#101',floor:1}});
 else set('one');
 const activeUser='one';
@@ -102,6 +104,11 @@ await ctx.route('**/*',async route=>{
   if(h.get('origin')===local)h.set('Origin',owner);
   const req=new Request(owner+u.pathname+u.search,{method:r.method(),headers:h,
    body:r.method()==='POST'?r.postDataBuffer():undefined});
+  if(population&&u.pathname===api+'scene/crowd'){
+   const json=plans.respond(r,visual,sample().worldMs);
+   counts.crowd=(counts.crowd??0)+1;
+   return route.fulfill({json});
+  }
   const out=await app.fetch(req,env,{});
   if(u.pathname.startsWith(api)||u.pathname==='/open-world')counts[u.pathname.split('/').at(-1)]=out.status;
   if(u.pathname.startsWith(prefix))assets.add(u.pathname);
@@ -126,7 +133,10 @@ const state=()=>page.locator('#game').evaluate(el=>[el.dataset.mapScene,el.datas
 const scene=(name,timeout=65000)=>page.locator('body:not([data-world63-map-loading]) #game[data-map-scene="'+name+'"]').waitFor({state:'visible',timeout});
 try{
  await page.goto(local+'/open-world',{waitUntil:'domcontentloaded',timeout:55000});
- if(atlas){
+ if(population){
+  const {playPeople}=await import('./play-population.mjs');
+  console.log('projection',JSON.stringify(await playPeople({page,click,shot,scene})));
+ }else if(atlas){
   const {playAtlas}=await import('./play-atlas.mjs');
   console.log('atlas',JSON.stringify(await playAtlas({page,click,shot,scene,desktop,trialDistrict})));
  }else if(mobility){

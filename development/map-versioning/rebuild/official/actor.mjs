@@ -23,7 +23,7 @@ const active=`p.kind='people' AND p.entity_id=?1 AND w.singleton=1
  AND coalesce(json_extract(p.body,'$.lifeStatus'),'')!='deceased'
  AND coalesce(json_extract(p.body,'$.deceased'),0)=0
  AND coalesce(json_extract(p.body,'$.incident.stage'),'')!='dead'`;
-const actorSQL=`SELECT e.request_id epochId,e.world_ms epochAt,p.revision,
+const actorSQL=`SELECT e.request_id epochId,e.world_ms epochAt,p.revision,w.version AS worldVersion,
  EXISTS(SELECT 1 FROM sqlite_master WHERE type='table' AND name='world63_transit_operations_v1') AS commerce,
  json_extract(p.body,'$.cid') cid,coalesce(json_extract(p.body,'$.generation'),1) generation,
  json_extract(w.body,'$.tick') tick,json_extract(w.body,'$.now') worldMs,
@@ -131,7 +131,7 @@ export function liveActor({view,original,readClock,activeRelease,redirects,onJou
   const initial=record?{}:await projectEntry({row,claim,birth,view,original,redirects});
   const ownerArgs=[user,row.revision,epochId,epochAt,cid,generation,claim?.expires??null,row.worldMs];
   const args=[...ownerArgs,key,pin.revision];
-  return {verified:true,user,scope,pin,bundleDigest,releaseDigest,subject,version,record,clock,visibleUnits,...initial,
+  return {verified:true,user,scope,pin,bundleDigest,releaseDigest,subject,version,record,clock,worldVersion:row.worldVersion,visibleUnits,...initial,
    mobility:{tick:row.tick,rights,legacy,occupied:!!row.occupied,tickets:commerce?.tickets??travelOffers(),
     commerce,airServices:commerce?.airServices},
    async destinationKey(term){
