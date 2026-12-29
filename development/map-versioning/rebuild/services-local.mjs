@@ -36,7 +36,7 @@ function centres(remaining){
 
 export function groupLocal(ground,water,homes,retail){
   const clusters=[];
-  let remaining=homes.toSorted((a,b)=>b.upperM-a.upperM||cmp(a,b));
+  let remaining=homes.toSorted((a,b)=>(b.priorityM??b.upperM)-(a.priorityM??a.upperM)||cmp(a,b));
   while(remaining.length){
     const sources=centres(remaining);
     const groups=new Map(sources.map(d=>[d.id,{door:d,members:[]}]));
@@ -51,7 +51,7 @@ export function groupLocal(ground,water,homes,retail){
     assert.ok(pending.length<remaining.length);
     for(const {door,members} of groups.values()){
       const sorted=retail.map(s=>({id:s.id,d:distance(s.point,door.point)})).sort((a,b)=>a.d-b.d||cmp(a,b));
-      const goals=[...new Set([sorted[0].id,door.witness,...sorted.map(s=>s.id)])].slice(0,16);
+      const goals=[...new Set([sorted[0].id,door.witness,...sorted.map(s=>s.id)].filter(Boolean))].slice(0,16);
       const maxWalkM=members.reduce((n,r)=>Math.max(n,r[1]),0);
       assert.ok(members.length&&maxWalkM<=radius);
       clusters.push({sourceDoor:door.id,goals,maxWalkM,members});
