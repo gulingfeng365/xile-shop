@@ -1,0 +1,28 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {fingerprint} from '../current-national-model-baseline/current-phase-owner.mjs';
+import {verifyCurrentOpening} from '../current-national-model-baseline/current-phase-opening-adapter.mjs';
+import {createCurrentDistrictEconomy,currentEconomicEventAuthority} from '../current-economic-events/events.mjs';
+import {createCurrentCompactEconomicArchive,currentCompactEconomicArchiveAuthority} from '../current-economic-events/archive-compact.mjs';
+import {createSealedPhaseEconomicBridge,createPhaseBoundPublication,phaseEconomicBridgeAuthority as A} from './phase-economic-bridge.mjs';
+import {createCombinedModelFoodBinding,combinedModelFoodBindingAuthority} from './combined-food-binding.mjs';
+const src=process.env.MODEL_FIXTURE,f=process.env.OPENING_FIXTURE,phase=process.env.PHASE_SEAL_FIXTURE;
+const rawModel=readFileSync(src+'/model-build/national-life.mjs');assert.equal(await fingerprint(rawModel),'33373dd3a8cbb6965150fccdc14713cc9b27b801c892afae42d2900ea19616a1');
+const original=rawModel.toString('utf8')+'\nexport{Lg as openingRoster,x8 as planWorksites,n5 as routeFor,E2 as entryStatus,j0 as resting,i1 as child,c1 as senior,C1 as wage,m1 as originalShiftMs,v0 as quote,B8 as closePayroll};';
+const roster=await import('data:text/javascript;base64,'+Buffer.from(original).toString('base64'));assert.equal(roster.originalShiftMs,4*3600000);
+const m=JSON.parse(readFileSync(f+'/manifest.json')),cat=readFileSync(src+'/inputs/catalogue.json');assert.equal(await fingerprint(cat),m.sourceRoot);
+import {buildEconomicLaneDescriptor,computeEconomicLaneCandidate,verifyEconomicLaneCandidate,economicLaneAuthority as L} from './economic-lane-candidate.mjs';
+import {reduceEconomicDistrictCandidates,openLaneCandidate,economicDistrictReducerAuthority as R} from './economic-district-reducer.mjs';
+import {privateEconomicReceiptAuthority} from '../current-economic-events/events.mjs';
+import {mkdirSync,writeFileSync} from 'node:fs';
+const district='YD-CG-03-D01',row=JSON.parse(cat).rows.find(x=>x.district===district),entry=m.entries.find(x=>x.district===district),[epochId,epoch,,opening]=m.anchor,through=1805046630409,phaseDigest='3289222b8aafbe994d5836e1bfe8382dd1637e72955b2028f5a6538c22ce2306';
+let book;const capture={...roster,planWorksites(o,b){book=b;return roster.planWorksites(o,b)}},v=await verifyCurrentOpening({manifest:m,entry,row,sourceBytes:readFileSync(src+'/inputs/districts/'+district+'.json'),compressed:readFileSync(f+'/'+entry.sha+'.gz'),roster:capture,epoch,openingWorldMs:opening});assert(book);
+import {makeEconomicLanePages,economicLanePageAuthority as P} from './economic-lane-pages.mjs';
+const out=process.env.LANE_WORKER_FIXTURE;mkdirSync(out,{recursive:true});
+const raw=v.openingColumns,dv=new DataView(raw.buffer,raw.byteOffset,raw.byteLength),base=Math.ceil((4+dv.getUint32(0,true))/8)*8,[p,h,j,e,u]=v.header.fields,cash=new Float64Array(h[2]),funds=new Float64Array(u[2]),need=new Uint8Array(h[2]);for(let i=0;i<cash.length;i++){cash[i]=dv.getFloat64(base+p[3]+8*i,true);for(let q=book.families[i];q<book.families[i+1];q++)need[i]+=book.flags[q]&1?1:2}for(let i=0;i<funds.length;i++)funds[i]=dv.getFloat64(base+p[3]+h[3]+j[3]+e[3]+8*i,true);
+const account=Buffer.concat([Buffer.from(cash.buffer),Buffer.from(funds.buffer),Buffer.from(need.buffer)]),accountSha=await fingerprint(account);writeFileSync(out+'/accounts.bin',account);
+const pages=[],offsets={},manifests=[];let offset=0;
+for(let first=0;first<row.population;first+=65536){const count=Math.min(65536,row.population-first),s=await buildEconomicLaneDescriptor({verifiedOpening:v,book,wage:roster.wage,first,count},L),record={...s.meta,sha:s.sha},c=await computeEconomicLaneCandidate({record,descriptor:s.bytes,phaseDescriptor:s.phaseRaw,row,entry,roster,from:opening,through,phaseSequence:1,phaseParentDigest:m.manifestHash,phaseDigest,verifySource:async r=>r.sha===s.sha},L),source={district,openingSha:entry.sha,phaseDigest,from:opening,through,first,count,sourceSha:s.sha};
+ const f=await makeEconomicLanePages({candidate:c,source,putPage:async p=>{const key=p.sha;if(!offsets[key]){offsets[key]=[offset,p.bytes.length];pages.push(Buffer.from(p.bytes));offset+=p.bytes.length}return true}},P);manifests.push({manifest:f.manifest,manifestSha:f.manifestSha,source:{...source,phaseParentDigest:m.manifestHash,phaseSequence:1}})}
+const phaseCounts=JSON.parse(readFileSync(phase+'/large-seq1.json')).counts,scope={modelOnly:true,formalWrites:0,district,openingSha:entry.sha,phaseDigest,phaseParentDigest:m.manifestHash,phaseCounts,population:row.population,households:row.households,units:row.units,sequence:1,from:opening,through,epoch,opening};
+const pagesBlob=Buffer.concat(pages);writeFileSync(out+'/pages.bin',pagesBlob);writeFileSync(out+'/reduce-fixture.json',JSON.stringify({scope,accountSha,offsets,manifests,stock:v.header.openingModelInventory,expected:{eventDigest:'f1304bfce76b5a70ec09b07bab85ac0ee06f1c971116e8600b7e648c4115b431',wage:971,shopping:1304,workedPersonMs:27224768392}}));console.log(JSON.stringify({modelOnly:true,district,population:row.population,lanes:manifests.length,accountBytes:account.length,pagesBytes:pagesBlob.length,pageCount:pages.length}));
