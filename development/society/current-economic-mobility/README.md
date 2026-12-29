@@ -159,3 +159,5 @@ transaction was used in these tests.
 ```sh
 node --test development/society/current-economic-mobility/current-plan.test.mjs development/society/current-economic-mobility/owner-attachment.test.mjs
 ```
+
+Original adjacent regression run: household-economy 3/3 and existing C38 read-runtime 1/1 passed. The original statistics-runtime suite stopped during import on `world63-pop-formal-local-scene.mjs:32` with `formal-scene-polygon-baseline-mismatch` in the pre-existing local source tree, before the statistics assertions. This candidate alters no scene/geometry files; the sole integrator must rerun the original statistics suite on a complete exact active map baseline before any shared route integration. New independent attachment+planner tests all 11/11 passed.
