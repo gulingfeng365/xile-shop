@@ -113,12 +113,17 @@ export function createRebuildWalkers({ground,person}={}) {
   // share a key even when the ground's block object has been re-created.
   const admitted=new Map(),maxLocalTrips=2048;
   let previous=null,previousMs=-1,previousScale=null,admitFrom=-Infinity,firstExpiry=Infinity;
-  let artAnchor=0,motionAnchor=0;
+  let artAnchor=0,motionAnchor=0,suspended=false;
   function reset(){
     admitted.clear();previous=null;previousMs=-1;previousScale=null;admitFrom=-Infinity;firstExpiry=Infinity;
-    artAnchor=motionAnchor=0;
+    artAnchor=motionAnchor=0;suspended=false;
   }
+  // A hidden scene is not an explicit model-mode shutdown. Keep only
+  // existing local artwork IDs and route deadlines, never sealed positions.
+  // Returning after real elapsed time admits no unseen mid-route departure.
+  function suspend(){if(previous!==null)suspended=true;}
   function sample(tile,ms,hour,scale=1,admission='start') {
+    if(admission==='suspend'){suspend();return []}
     if(admission!=='start'&&admission!=='drain'){reset();return []}
     const view=tile?.rebuild;
     if(!Number.isFinite(ms)||ms<0||ms>Number.MAX_SAFE_INTEGER/50||
@@ -140,6 +145,7 @@ export function createRebuildWalkers({ground,person}={}) {
       admitFrom=motionAnchor;
     }
     const motion=motionAnchor+(t-artAnchor)/scale;
+    if(suspended){admitFrom=motion;suspended=false;}
     // On a return to fallback don't materialize unseen people halfway along
     // their route. New trips start at their own measured door, on their clock.
     if(previous==='drain'&&admission==='start')admitFrom=motion;
@@ -168,5 +174,5 @@ export function createRebuildWalkers({ground,person}={}) {
     }
     return people;
   }
-  return Object.freeze({sample,invalidate(){paths=new WeakMap();reset()}});
+  return Object.freeze({sample,suspend,invalidate(){paths=new WeakMap();reset()}});
 }
